@@ -7,11 +7,11 @@
 <link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="./favicon-64.png?v=2" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2">
-<script src="./admin.js?v=20261129m"></script>
-<script src="./raids.js?v=20261129m"></script>
-<script src="./review.js?v=20261129m"></script>
-<script src="./review-fight.js?v=20261129m"></script>
-<script src="./sim.js?v=20261129m"></script>
+<script src="./admin.js?v=20261129n"></script>
+<script src="./raids.js?v=20261129n"></script>
+<script src="./review.js?v=20261129n"></script>
+<script src="./review-fight.js?v=20261129n"></script>
+<script src="./sim.js?v=20261129n"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -19,13 +19,13 @@
 <helmet>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
-<script src="./image-slot.js?v=20261129m"></script>
-<script src="./uwu-data.js?v=20261129m"></script>
-<script src="./notes-seq.js?v=20261129m"></script>
-<script src="./notes-ex.js?v=20261129m"></script>
-<script src="./notes-ex-more.js?v=20261129m"></script>
-<script src="./notes-seq-ex.js?v=20261129m"></script>
-<script src="./arena3d.js?v=20261129m"></script>
+<script src="./image-slot.js?v=20261129n"></script>
+<script src="./uwu-data.js?v=20261129n"></script>
+<script src="./notes-seq.js?v=20261129n"></script>
+<script src="./notes-ex.js?v=20261129n"></script>
+<script src="./notes-ex-more.js?v=20261129n"></script>
+<script src="./notes-seq-ex.js?v=20261129n"></script>
+<script src="./arena3d.js?v=20261129n"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -501,7 +501,7 @@ class Component extends DCLogic {
     let v=-d.v*16;const tick=()=>{v*=.93;el.scrollLeft+=v;if(Math.abs(v)>1.5)this._raf=requestAnimationFrame(tick);else this.snap(el,0)};
     if(Math.abs(v)>2)this._raf=requestAnimationFrame(tick);else this.snap(el,0);
     setTimeout(()=>{this._dragged=false},0)}
-  componentDidUpdate(pp,ps){this.applyTheme();if(ps.view!==this.state.view)window.scrollTo(0,0);this.wireLanding()}
+  componentDidUpdate(pp,ps){this.applyTheme();if(ps.view!==this.state.view){window.scrollTo(0,0);window.JAM_VIEW=this.state.view;try{dispatchEvent(new CustomEvent('jam:view',{detail:{id:this.state.view}}))}catch(e){}}this.wireLanding()}
   // 가로 줄(확장팩 한 줄) 마우스로 끌어서 넘기기 + 관성
   rowDown(e){if(e.pointerType!=='mouse'||e.button!==0)return;const el=e.currentTarget;cancelAnimationFrame(this._raf);this._drag={el,x:e.clientX,left:el.scrollLeft,t:performance.now(),v:0,lx:e.clientX};this._dragged=false}
   rowMove(e){const d=this._drag;if(!d)return;const dx=e.clientX-d.x;if(Math.abs(dx)>6){this._dragged=true;d.el.style.cursor='grabbing';if(this.state.flip&&(this.props.flipTrigger??'hover')==='hover')this.setState({flip:null})}
@@ -563,7 +563,7 @@ class Component extends DCLogic {
     let bi=-1;L.forEach(l=>{const i=ph.indexOf(l.best);if(i>bi)bi=i});
     const best=bi<0?'—':ph[bi];const last=L.length?[...L].sort((a,b)=>b.date.localeCompare(a.date))[0].date.replace(/-/g,'.'):'—';
     return {tries,hours,sessions:L.length,best,last,status:best==='클리어'?'Cleared':L.length?'진행 중':'기록 없음'}}
-  open(id){this.setState({view:id,flip:null,filter:'all',tab:'gimmick',editId:null,form:this.blankForm(id)})}
+  open(id){this.setState({view:id,flip:null,filter:'all',tab:'gimmick',editId:null,form:this.blankForm(id)});window.JAM_VIEW=id;setTimeout(()=>{try{dispatchEvent(new CustomEvent('jam:view',{detail:{id}}))}catch(e){}},0)}
   svgFor(k,d){this._svg=this._svg||{};if(!this._svg[k]&&window.UWU){const s=window.UWU.draw(d).replace('<svg ','<svg style="width:100%;height:auto;display:block;color:var(--ink)" ');this._svg[k]=React.createElement('div',{dangerouslySetInnerHTML:{__html:s}})}return this._svg[k]}
   toggle(key,k){this.setState(s=>{const v={...s[key],[k]:!s[key][k]};if(key==='learned')this.save('jml-learned-v1',v);return {[key]:v}})}
 
@@ -609,7 +609,7 @@ class Component extends DCLogic {
       prevStyle:arrow('l'),nextStyle:arrow('r')};
     const base={...strip,isLanding:!view,isDetail:!!view,cards,
       sections,expNav,flowCls,rowDown:e=>this.rowDown(e),rowMove:e=>this.rowMove(e),rowUp:e=>this.rowUp(e),totalLabel:`${String(RAIDS.length).padStart(2,"0")} Raids · 누적 ${grand}릴`,
-      hintLabel:mode==='hover'?'Hover to flip · Click to open':'Click to flip · 노트 열기 버튼으로 이동',goHome:()=>this.setState({view:null,flip:null})};
+      hintLabel:mode==='hover'?'Hover to flip · Click to open':'Click to flip · 노트 열기 버튼으로 이동',goHome:()=>{this.setState({view:null,flip:null});window.JAM_VIEW=null;try{dispatchEvent(new CustomEvent('jam:view',{detail:{id:null}}))}catch(e){}}};
     if(!view)return {...base,raid:{},minis:[],feed:[],chips:[],stats:[],logs:[],phaseOpts:[],flow:[],form};
 
     const raid=RAIDS.find(r=>r.id===view),U=window.JamNotes&&window.JamNotes.forRaid(view),isU=!!U;

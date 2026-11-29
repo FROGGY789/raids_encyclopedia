@@ -91,6 +91,18 @@
 
   /* ---------- UI ---------- */
   const css = `
+.rv-side{position:fixed;right:14px;top:84px;z-index:40;width:250px;max-height:calc(100vh - 150px);display:flex;flex-direction:column;border-radius:18px;background:color-mix(in srgb,var(--bg,#f6f5f8) 92%,transparent);border:1px solid var(--line,#dddbe2);box-shadow:0 12px 30px rgba(0,0,0,.12);backdrop-filter:blur(8px);font:13px/1.45 "Pretendard Variable",Pretendard,system-ui,sans-serif;color:var(--ink,#16151a)}
+.rv-side .hd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line,#dddbe2)}.rv-side .hd b{font-family:"Noto Serif KR",Georgia,serif;font-size:16px}.rv-side .hd span{font-size:11px;color:var(--sub,#6f6c78)}
+.rv-side .fold{margin-left:auto;border:0;background:var(--card,#ececef);border-radius:8px;width:26px;height:26px;cursor:pointer;font:inherit;font-weight:900;color:inherit}
+.rv-side.mini .bd{display:none}.rv-side.mini{width:auto}
+.rv-side .bd{overflow:auto;padding:10px 12px 12px}.rv-side .hint{color:var(--sub,#6f6c78);margin:4px 0}
+.rv-side .day{margin-top:10px}.rv-side .day>p{margin:0 0 6px;font-weight:800;font-size:13px}.rv-side .day>p span{font-weight:600;color:var(--sub,#6f6c78);font-size:11.5px;margin-left:4px}
+.rv-side button.t{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;width:100%;text-align:left;margin-bottom:5px;padding:7px 10px;border-radius:10px;border:1px solid var(--line,#dddbe2);background:var(--card,#ececef);cursor:pointer;font:inherit;color:inherit}
+.rv-side button.t:hover{border-color:var(--ink,#16151a)}.rv-side button.t b{font-size:12.5px}.rv-side button.t.kill b{color:#1f8a55}.rv-side button.t.wipe b{color:#c8103a}.rv-side button.t span{font-size:11.5px;color:var(--sub,#6f6c78)}
+.rv-side button.t i{font-style:normal;font-weight:900;font-size:11px;color:#fff;border-radius:999px;padding:1px 7px;background:var(--c,#8a8796)}
+.rv-side .g-S{--c:#7b4fd6}.rv-side .g-A{--c:#2e9e55}.rv-side .g-B{--c:#3f7fd6}.rv-side .g-C{--c:#e58a00}.rv-side .g-D{--c:#d6113f}
+.rv-side .cmpall{width:100%;border:1px dashed var(--line,#dddbe2);background:transparent;border-radius:10px;padding:7px;cursor:pointer;font:inherit;font-weight:700;color:inherit}
+@media(max-width:1100px){.rv-side{top:auto;bottom:60px;max-height:45vh}}
 .rv-fab{position:fixed;right:150px;bottom:14px;z-index:50;font:600 12px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;padding:8px 12px;min-height:34px;border-radius:999px;border:1px solid var(--line,#dddbe2);background:color-mix(in srgb,var(--bg,#f6f5f8) 88%,transparent);color:var(--ink,#16151a);cursor:pointer;backdrop-filter:blur(6px)}
 html.rv-on .rm-fab{right:220px}
 dialog.rv{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font:14px/1.5 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.3)}
@@ -246,7 +258,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => setTimeout(boot, 0)); else setTimeout(boot, 0);
 
-  function open(t) {
+  function open(t, skip) {
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
       dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><div class="tabs" role="tablist">
@@ -261,8 +273,42 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       dlg.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => show(b.dataset.t)));
     }
     if (!dlg.open) { dlg.showModal(); document.documentElement.style.overflow = 'hidden'; try { history.pushState({ rv: 1 }, '', '#회초리'); } catch (e) {} }
-    show(t || (cfg.id && cfg.name ? tab : 'set'));
+    if (!skip) show(t || (cfg.id && cfg.name ? tab : 'set'));
   }
+
+  /* ---------- 공략 페이지 오른쪽: 이 레이드의 내 트라이 ---------- */
+  let tp = null;
+  const normEn = s => String(s || '').toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9()]+/g, ' ').trim();
+  function triesFor(raid) {
+    const en = normEn(raid.en), nm = String(raid.name || '').replace(/\s*(토벌전|수렵전)$/, '');
+    const out = [];
+    (reps || []).forEach(r => (r.fights || []).forEach(f => {
+      if (!f.encounterID) return;
+      const zen = (f.gameZone && f.gameZone.name) || '', zk = koZone(zen, [f.name], []).name;
+      const hit = (en && normEn(zen) === en) || (en && normEn(zen) + ' (extreme)' === en && /극/.test(nm)) || zk.replace(/\s*토벌전$/, '') === nm || (nm && zk.startsWith(nm));
+      if (hit) out.push({ r, f, at: r.startTime + f.startTime });
+    }));
+    return out.sort((a, b) => b.at - a.at);
+  }
+  async function trySide(id) {
+    if (tp) { tp.remove(); tp = null; }
+    if (!id || !A().on || !cfg.name) return;
+    const raid = (window.JAM_RAIDS || []).find(x => x.id === id); if (!raid) return;
+    tp = document.createElement('aside'); tp.className = 'rv-side';
+    tp.innerHTML = `<div class="hd"><b>내 트라이</b><span>FFLogs</span><button type="button" class="fold" aria-label="접기">–</button></div><div class="bd"><p class="hint">불러오는 중…</p></div>`;
+    document.body.appendChild(tp);
+    tp.querySelector('.fold').addEventListener('click', () => { tp.classList.toggle('mini'); });
+    try { await loadReps(); } catch (e) { tp.querySelector('.bd').innerHTML = `<p class="hint">${e.message === 'NEED_LOGIN' ? '회초리 설정에서 FFLogs 연결 필요' : '불러오기 실패'}</p>`; return; }
+    if (!tp || window.JAM_VIEW !== id) return;
+    const list = triesFor(raid), b = tp.querySelector('.bd');
+    if (!list.length) { b.innerHTML = `<p class="hint">최근 FFLogs 기록에 「${esc(raid.name)}」 트라이가 없음.</p>`; return; }
+    const days = new Map(); list.forEach(x => { const k = new Date(x.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }); if (!days.has(k)) days.set(k, []); days.get(k).push(x); });
+    const sc = window.JamFight ? window.JamFight.scores() : {};
+    b.innerHTML = `<button type="button" class="cmpall">트라이 ${list.length}번 비교하기 →</button>` + [...days.entries()].map(([d, arr]) => `<div class="day"><p>${esc(d)} <span>${arr.length}번 · ${arr.some(x => x.f.kill) ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%'}</span></p>${arr.map(x => { const s = sc[x.r.code + ':' + x.f.id]; return `<button type="button" class="t ${x.f.kill ? 'kill' : 'wipe'}" data-o="${esc(x.r.code)}:${x.f.id}"><b>${x.f.kill ? '클리어' : (x.f.fightPercentage != null ? x.f.fightPercentage.toFixed(1) + '%' : '와이프')}</b><span>${new Date(x.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · ${mmss(x.f.endTime - x.f.startTime)}</span>${s ? `<i class="g-${s.grade}">${s.score}</i>` : ''}</button>`; }).join('')}</div>`).join('');
+    b.querySelectorAll('[data-o]').forEach(el => el.addEventListener('click', () => { const [c, f] = el.dataset.o.split(':'); open(null, true); openFight(c, +f); }));
+    b.querySelector('.cmpall').addEventListener('click', () => { open(null, true); openCompare(raid.name, raid.name, list.slice().sort((a, c) => a.at - c.at)); });
+  }
+  addEventListener('jam:view', e => trySide(e.detail && e.detail.id));
   function setErr(m) { const e = bd && bd.querySelector('.err'); if (e) e.textContent = m; }
   function show(t) {
     tab = t; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
