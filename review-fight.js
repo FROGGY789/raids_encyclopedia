@@ -190,6 +190,12 @@
     // 딜 표
     const dmgTot = (tdata(R.dmg).totalTime) || S.dur;
     S.dmgRows = entries(R.dmg).filter(e => e.type !== 'Pet').map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, total: e.total, dps: e.total / (dmgTot / 1000), active: e.activeTime != null ? e.activeTime / dmgTot : null }));
+    // 직업: 이 전투의 딜 표 → 그 사람 캐릭터(actor) 순으로. (같은 보고서에서 직업을 바꾸면 이름이 같은 캐릭터가 여럿이라 playerDetails 가 섞일 수 있음)
+    const okJob = j => !!JOB[j];
+    S.players.forEach(p => { if (!S.dmgRows.some(r => r.id === p.id)) { const byName = S.dmgRows.find(r => r.name === p.name); if (byName) p.id = byName.id; } });
+    if (!S.players.some(p => lc(p.name) === lc(S.opt.cfg.name) && p.id === S.meId)) { const me = S.players.find(p => lc(p.name) === lc(S.opt.cfg.name)); if (me) S.meId = me.id; }
+    S.players.forEach(p => { const d = S.dmgRows.find(r => r.id === p.id), a = S.actor.get(p.id); const j = (d && okJob(d.job) && d.job) || (a && okJob(a.subType) && a.subType) || p.job; p.job = j; });
+    S.players.sort((a, b) => ({ T: 0, H: 1, D: 2, L: 3 })[roleOf(a.job)] - ({ T: 0, H: 1, D: 2, L: 3 })[roleOf(b.job)]);
     const healTot = (tdata(R.heal).totalTime) || S.dur;
     S.healRows = entries(R.heal).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, total: e.total, hps: e.total / (healTot / 1000), over: e.overheal || 0 }));
     S.takenAb = entries(R.taken).map(e => ({ name: e.name, guid: e.guid, total: e.total, hits: e.hitCount || 0, icon: e.abilityIcon || e.icon }));
@@ -629,7 +635,8 @@
     const weaves = []; for (let i = 0; i < gcds.length; i++) { const a = gcds[i].t, b = i + 1 < gcds.length ? gcds[i + 1].t : dur; const og = acts.filter(x => !x.gcd && x.t > a && x.t < b); if (og.length >= 3 || (og.length >= 2 && b - a > gcd + 600 && i + 1 < gcds.length)) weaves.push({ t: a, n: og.length, delay: b - a - gcd }); }
     const abc = { up, n: gcds.length, gcd, gaps, idle: gaps.reduce((s, x) => s + x.d, 0), downMs: S.downMs || 0, effDur };
     // 3) 재사용 기술
-    const cds = (CD[job] || []).filter(([g]) => S.ab.has(g) || acts.some(a => a.g === g)).map(([g, cd]) => {
+    // 이 전투에서 한 번이라도 쓴 기술만 셈 → 레벨 제한 콘텐츠에서 아직 못 배운 기술을 '안 썼다'고 하지 않음
+    const cds = (CD[job] || []).filter(([g]) => acts.some(a => a.g === g)).map(([g, cd]) => {
       const uses = acts.filter(a => a.g === g); const first = uses.length ? uses[0].t : null;
       const max = Math.max(uses.length, Math.floor((effDur - Math.min(first == null ? 10000 : first, 15000)) / (cd * 1000)) + 1);
       let drift = 0; for (let k = 1; k < uses.length; k++) drift += Math.max(0, uses[k].t - uses[k - 1].t - cd * 1000);
