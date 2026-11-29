@@ -200,7 +200,11 @@
     S.healRows = entries(R.heal).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, total: e.total, hps: e.total / (healTot / 1000), over: e.overheal || 0 }));
     S.takenAb = entries(R.taken).map(e => ({ name: e.name, guid: e.guid, total: e.total, hits: e.hitCount || 0, icon: e.abilityIcon || e.icon }));
     S.takenBy = entries(R.takenBy).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, total: e.total }));
+    S.deathsAll = null;
     S.deaths = entries(R.deaths).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, t: (e.timestamp || 0) - S.t0, by: (e.killingBlow && e.killingBlow.name) || (e.ability && e.ability.name) || '알 수 없음', icon: e.killingBlow && e.killingBlow.abilityIcon }));
+    // 전멸 시점: 와이프면 파티 절반이 죽은 시각
+    S.wipeT = null;
+    if (!S.fight.kill && S.deaths.length) { const ts = S.deaths.map(d => d.t).sort((a, b) => a - b), half = Math.ceil((S.players.length || 8) / 2); if (ts.length >= half) S.wipeT = ts[half - 1]; }
     S.enemyAuras = entries(R.enemyDebuffs).map(a => ({ name: a.name, guid: a.guid, up: (a.totalUptime || 0) / ((tdata(R.enemyDebuffs).totalTime) || S.dur), uses: a.totalUses, n: a.totalUses, icon: a.abilityIcon || a.icon, bands: a.bands || [] }));
     // 순위
     S.rank = new Map();
@@ -381,11 +385,11 @@
       const keys = [...new Set(rows.flatMap(r => r.x ? r.x.sc.parts.map(q => q.k) : []))];
       const avg = rows.filter(r => r.x).reduce((a, r) => a + r.x.sc.total, 0) / Math.max(1, rows.filter(r => r.x).length);
       if (!S.el.contains(box)) return;
-      box.innerHTML = `<p class="meta" style="margin:0 0 8px">파티 평균 <b style="font-size:16px;color:var(--ink,#16151a)">${rows.some(r => r.x) ? Math.round(avg) : '-'}</b>점</p><div style="overflow-x:auto"><table class="ptab"><tr><th>이름</th><th class="n">점수</th>${keys.map(k => `<th class="n">${esc(k)}</th>`).join('')}<th class="n">GCD</th><th class="n">사망</th><th class="n">기믹 실수</th><th class="n">실전투 DPS</th></tr>
+      box.innerHTML = `<p class="meta" style="margin:0 0 8px">파티 평균 <b style="font-size:16px;color:var(--ink,#16151a)">${rows.some(r => r.x) ? Math.round(avg) : '-'}</b>점</p><div style="overflow-x:auto"><table class="ptab"><tr><th>이름</th><th class="n">점수</th>${keys.map(k => `<th class="n">${esc(k)}</th>`).join('')}<th class="n">GCD</th><th class="n">기믹 실수</th><th class="n">실전투 DPS</th></tr>
         ${rows.map(r => { const x = r.x, d = S.dmgRows.find(q => q.id === r.p.id); return `<tr class="click${r.p.id === S.target ? ' me' : ''}" data-pp="${r.p.id}"><td>${jobTag(r.p.job)}${esc(r.p.name)}${r.p.id === S.meId ? ' <span class="meta">(나)</span>' : ''}</td>
           ${x ? `<td class="n"><span class="psb g-${x.sc.grade}">${x.sc.total} ${x.sc.grade}</span></td>${keys.map(k => { const q = x.sc.parts.find(z => z.k === k); return `<td class="n"${q ? ` style="color:${q.v >= 80 ? '#1f8a55' : q.v >= 55 ? '#b86b00' : '#c8103a'};font-weight:700"` : ''}>${q ? q.v : '-'}</td>`; }).join('')}
-            <td class="n">${pct(x.A.abc.up)}</td><td class="n">${x.A.deaths.length}</td><td class="n">${x.A.onlyMe.reduce((a, y) => a + y.hits, 0) + x.A.vulns.reduce((a, y) => a + y.n, 0)}</td><td class="n">${d ? num(d.total / (x.A.abc.effDur / 1000)) : '-'}</td>`
-            : `<td class="n meta" colspan="${keys.length + 5}">${x === null ? '못 읽음' : '분석 중…'}</td>`}</tr>`; }).join('')}</table></div>`;
+            <td class="n">${pct(x.A.abc.up)}</td><td class="n">${x.A.onlyMe.reduce((a, y) => a + y.hits, 0) + x.A.vulns.reduce((a, y) => a + y.n, 0)}</td><td class="n">${d ? num(d.total / (x.A.abc.effDur / 1000)) : '-'}</td>`
+            : `<td class="n meta" colspan="${keys.length + 4}">${x === null ? '못 읽음' : '분석 중…'}</td>`}</tr>`; }).join('')}</table></div>`;
       box.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
     };
     draw();
@@ -658,7 +662,8 @@
     const onlyMe = mine.filter(e => e.hits > 0 && e.party > 0 && e.party <= e.hits + 1 && !/^(공격|attack)$/i.test(e.name) && roleOf(job) !== 'T');
     const vulns = entries(P.R.debuffs).filter(a => VULN.test(a.name || '')).map(a => ({ name: a.name, guid: a.guid, n: a.totalUses || 1 }));
     const pots = acts.filter(a => POT.test(nm(a.g)));
-    const deaths = S.deaths.filter(d => d.id === id);
+    // 와이프한 판: 파티 절반이 죽은 시점(전멸 시작) 이후의 사망은 셈하지 않음 → 진짜 실수로 먼저 죽은 것만
+    const deaths = S.deaths.filter(d => d.id === id && (S.wipeT == null || d.t < S.wipeT - 3000));
 
     // ---- 체크리스트 ----
     const ck = [];
@@ -813,7 +818,7 @@
       partyDeaths: S.deaths.length, firstDeath: S.deaths.slice().sort((x, y) => x.t - y.t).map(d => ({ t: d.t, who: d.name, by: d.by }))[0] || null,
       myDeaths: A.deaths.map(d => ({ t: d.t, by: d.by })), mistNames: A.onlyMe.map(x => x.name).concat(A.vulns.map(x => x.name)), idle: A.abc.idle, downMs: A.abc.downMs, v: 2 };
   }
-  const SC_KEY = 'jamkeon.review.scores2';  // 직업 판정 수정 전 점수는 버림(전투 원본은 저장돼 있어 다시 계산해도 FFLogs 사용량 거의 없음)
+  const SC_KEY = 'jamkeon.review.scores3';  // 직업 판정 수정 전 점수는 버림(전투 원본은 저장돼 있어 다시 계산해도 FFLogs 사용량 거의 없음)
   const scGet = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '{}'); } catch (e) { return {}; } };
   const scPut = x => { try { const m = scGet(); m[x.id] = x; localStorage.setItem(SC_KEY, JSON.stringify(m)); } catch (e) {} };
   // 화면 없이 분석만 (대시보드 일괄 분석용): 내 캐릭터 기준 요약
