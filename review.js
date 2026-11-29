@@ -55,8 +55,23 @@
     }
     return null;
   }
+  /* ---------- 전투 데이터 저장(IndexedDB) ----------
+   * 전투 하나(fightIDs)를 대상으로 한 질의는 끝난 전투라 결과가 안 바뀜 → 이 브라우저에 저장해 두고 다시 쓰면 FFLogs 사용량 0 */
+  let idb = null;
+  const openDB = () => idb || (idb = new Promise(res => { try { const q = indexedDB.open('jamkeon-fflogs', 1); q.onupgradeneeded = () => q.result.createObjectStore('q'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); } }));
+  const store = async (mode, fn) => { const db = await openDB(); if (!db) return null; return new Promise(res => { try { const tx = db.transaction('q', mode), st = tx.objectStore('q'), rq = fn(st); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); } catch (e) { res(null); } }); };
+  const cGet = k => store('readonly', st => st.get(k)), cPut = (k, v) => store('readwrite', st => st.put(v, k));
+  window.JamFFCache = { count: () => store('readonly', st => st.count()), clear: () => store('readwrite', st => st.clear()) };
+  const cacheable = (q, v) => /fightIDs:\$f/.test(q) && v && v.c && !/rateLimitData|characterData|userData/.test(q);
   let apiHost = 'https://ko.fflogs.com';
   async function gql(query, variables) {
+    const ck = cacheable(query, variables) ? query.replace(/\s+/g, ' ') + '|' + JSON.stringify(variables) : null;
+    if (ck) { const hit = await cGet(ck); if (hit) return hit; }
+    const data = await gqlNet(query, variables);
+    if (ck && data) cPut(ck, data);
+    return data;
+  }
+  async function gqlNet(query, variables) {
     const t = await token(); if (!t) throw new Error('NEED_LOGIN');
     // 한국어 이름(던전·보스·기술)을 받으려고 ko.fflogs.com 으로 물어봄. 안 되면 www 로
     const path = t.user ? '/api/v2/user' : '/api/v2/client', opt = { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t.t }, body: JSON.stringify({ query, variables }) };
@@ -69,7 +84,7 @@
     if (j && j.errors && j.errors.length) throw new Error(j.errors.map(e => e.message).join(' / '));
     if (!j || !j.data) {
       // 한국어 주소에서 이상한 응답이면 www 로 한 번 더
-      if (apiHost !== FF) { apiHost = FF; return gql(query, variables); }
+      if (apiHost !== FF) { apiHost = FF; return gqlNet(query, variables); }
       throw new Error(`FFLogs 응답 이상 (${r.status}) ${String((j && (j.error || j.message)) || txt).slice(0, 120)}`);
     }
     return j.data;
@@ -337,8 +352,10 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       </div>
       <div class="row"><button type="button" class="pri save">저장</button><button type="button" class="login">FFLogs 로그인</button><button type="button" class="out">연결 끊기</button>
       <span class="hint">${t && t.exp > Date.now() ? (t.user ? '내 계정으로 연결됨' : '키로 연결됨') : '연결 안 됨'}</span></div>
-      <p class="hint rl">FFLogs 사용량 확인 중…</p><div class="err" aria-live="polite"></div>`;
+      <p class="hint rl">FFLogs 사용량 확인 중…</p><p class="hint"><span class="cc">저장된 전투 데이터 확인 중…</span> <button type="button" class="ccl" style="padding:3px 10px;font-size:12px">저장 데이터 비우기</button></p><div class="err" aria-live="polite"></div>`;
     gql('query{rateLimitData{limitPerHour pointsSpentThisHour pointsResetIn}}').then(d => { const x = d.rateLimitData, el = bd.querySelector('.rl'); if (el && x) el.textContent = `FFLogs 사용량: 이번 1시간 ${Math.round(x.pointsSpentThisHour)} / ${x.limitPerHour} 포인트 · ${Math.ceil(x.pointsResetIn / 60)}분 뒤 초기화`; }).catch(e => { const el = bd.querySelector('.rl'); if (el) el.textContent = e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 씀 (1시간 안에 풀림)' : ''; });
+    window.JamFFCache.count().then(n => { const el = bd.querySelector('.cc'); if (el) el.textContent = `이 브라우저에 저장된 전투 데이터 ${n || 0}개 (다시 열 때 FFLogs 사용량 0)`; });
+    bd.querySelector('.ccl').addEventListener('click', async () => { if (!confirm('저장된 전투 데이터를 비울까? 다음에 열 때 FFLogs 에서 다시 받아옴.')) return; await window.JamFFCache.clear(); renderSet(); });
     const val = n => bd.querySelector(`[name=${n}]`).value.trim();
     const keep = () => { cfg = { id: val('id'), secret: val('secret'), name: val('name'), server: val('server'), region: 'KR' }; lsSet(LS, cfg); };
     bd.querySelector('.save').addEventListener('click', () => { keep(); lsSet(TOK, null); show('logs'); });
