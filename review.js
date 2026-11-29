@@ -120,6 +120,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv .fights button.kill{border-color:#3fbf7f;color:#1f8a55}
 .rv .fights button.trash{opacity:.8;font-size:12px}
 .rv .serif{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;letter-spacing:-.01em}
+.rv .dgrade b{display:inline-block;min-width:20px;text-align:center;border-radius:6px;color:#fff;font-weight:900;margin-right:2px}.rv .dgrade .gS{background:#7b4fd6}.rv .dgrade .gA{background:#2e9e55}.rv .dgrade .gB{background:#3f7fd6}.rv .dgrade .gC{background:#e58a00}.rv .dgrade .gD{background:#d6113f}
 .rv .dsty{display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px}
 @media(max-width:900px){.rv .dsty{grid-template-columns:1fr}.rv .dside{display:flex;flex-wrap:wrap;gap:4px}.rv .dside .dlab{width:100%}}
 .rv .dside{border-right:1px solid var(--line,#dddbe2);padding-right:14px;align-self:start;position:sticky;top:0}
@@ -429,7 +430,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   const weekKey = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d.getTime()); };
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   const gradeOf = v => v >= 90 ? 'S' : v >= 80 ? 'A' : v >= 65 ? 'B' : v >= 50 ? 'C' : 'D';
-  let dashBusy = false, dashFilter = null;
+  let dashBusy = false, dashFilter = null, dashJob = null;
   const PASTEL = ['#cfe6ee', '#dccbf1', '#def3c8', '#f4c9d9', '#f6e0c4', '#e9e6df', '#cfe9dc', '#f3e5a8'];
   const DOT = ['#3f8fb0', '#8a5fd0', '#5f9e2e', '#d0517e', '#d08a2e', '#8a8478', '#2e9e78', '#b8960e'];
   const colorOf = (() => { const m = new Map(); return k => { if (!m.has(k)) m.set(k, m.size % PASTEL.length); return m.get(k); }; })();
@@ -440,7 +441,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     const cand = []; (reps || []).forEach(r => (r.fights || []).forEach(f => { if (f.encounterID) cand.push({ r, f, id: r.code + ':' + f.id, at: r.startTime + f.startTime }); }));
     const sc = window.JamFight ? window.JamFight.scores() : {};
     const allList = Object.values(sc).filter(x => !String(x.id).includes('@')).sort((a, b) => a.at - b.at);
-    list = dashFilter ? allList.filter(x => x.boss === dashFilter) : allList;
+    list = allList.filter(x => (!dashFilter || x.boss === dashFilter) && (!dashJob || x.job === dashJob));
     const missing = cand.filter(c => !sc[c.id]);
     const now = Date.now(), today = dayKey(now), wk = weekKey(now), lastWk = weekKey(now - 7 * 864e5);
     const by = (keyFn) => { const m = new Map(); list.forEach(x => { const k = keyFn(x.at); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; };
@@ -453,18 +454,22 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     const fmt = v => v == null ? '-' : Math.round(v);
     const delta = (a, b) => a == null || b == null ? '' : `<em class="${a - b >= 0 ? 'up' : 'down'}">${a - b >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(a - b))}</em>`;
     const bosses = new Map(); allList.forEach(x => bosses.set(x.boss, (bosses.get(x.boss) || 0) + 1));
+    const jobs = new Map(); allList.forEach(x => { if (x.job) jobs.set(x.job, (jobs.get(x.job) || 0) + 1); });
+    const JOBC = { '나이트': '#2f6fe4', '전사': '#2f6fe4', '암흑기사': '#2f6fe4', '건브레이커': '#2f6fe4', '백마도사': '#2e9e55', '학자': '#2e9e55', '점성술사': '#2e9e55', '현자': '#2e9e55' };
     const fmtD = t => new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     bd.innerHTML = `<div class="dash dsty">
       <aside class="dside"><p class="dlab">최근</p><button type="button" class="dli${dashFilter ? '' : ' on'}" data-f=""><i style="background:#16151a"></i>전체<span>${allList.length}</span></button>
+        ${jobs.size ? `<p class="dlab">직업</p><button type="button" class="dli${dashJob ? '' : ' on'}" data-j=""><i style="background:#16151a"></i>모든 직업<span>${allList.length}</span></button>${[...jobs.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" class="dli${dashJob === k ? ' on' : ''}" data-j="${esc(k)}"><i style="background:${JOBC[k] || '#d24545'};border-radius:3px"></i>${esc(k)}<span>${n}</span></button>`).join('')}` : ''}
         <p class="dlab">콘텐츠</p>${[...bosses.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" class="dli${dashFilter === k ? ' on' : ''}" data-f="${esc(k)}"><i style="background:${DOT[colorOf(k)]}"></i>${esc(k)}<span>${n}</span></button>`).join('')}</aside>
       <div class="dmain">
-      <h2 class="dtitle">${esc(dashFilter || '나의 전투 기록')}</h2>
+      <h2 class="dtitle">${esc([dashJob, dashFilter].filter(Boolean).join(' · ') || '나의 전투 기록')}</h2>
       <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·생존·시너지를 100점으로 매김.` : 'FFLogs 에 올라간 내 보스 전투를 점수로 모아 본 곳. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·생존·시너지를 100점으로 매김. 왼쪽에서 콘텐츠를 고르면 그 전투만 봄.'}</p>
       <div class="dbar"><span class="hint">${list.length ? `점수가 매겨진 전투 ${list.length}개` : '아직 점수가 매겨진 전투가 없음'}${missing.length ? ` · 아직 분석 안 한 보스 전투 ${missing.length}개` : ''}</span>
         ${missing.length ? `<button type="button" class="dbtn runall">＋ 최근 전투 자동 분석 (${Math.min(15, missing.length)}개)</button>` : ''}<span class="prog hint"></span></div>
       <div class="dtiles">${[['오늘', tAvg, (days.get(today) || []).length + '판', 0], ['이번 주', wAvg, `${(weeks.get(wk) || []).length}판 ${delta(wAvg, lwAvg)}`, 1], ['지난주', lwAvg, (weeks.get(lastWk) || []).length + '판', 5],
         ['향상도', last10 != null && prev10 != null ? last10 - prev10 : null, '최근 10판 vs 그 전 10판', 2, 1], ['전체 평균', allAvg, list.length + '판', 3]].map(([k, v, sub, c, sign]) =>
         `<div class="dcard" style="background:${PASTEL[c]}"><span class="pill">${k}</span><b class="serif">${v == null ? '-' : (sign && v >= 0 ? '+' : '') + Math.round(v)}${v != null && !sign ? `<small> ${gradeOf(v)}</small>` : ''}</b><em>${sub}</em></div>`).join('')}</div>
+      <p class="hint dgrade">등급: <b class="gS">S</b> 90점 이상 · <b class="gA">A</b> 80~89 · <b class="gB">B</b> 65~79 · <b class="gC">C</b> 50~64 · <b class="gD">D</b> 50 미만</p>
       ${list.length ? `<div class="dtabs"><span class="on">점수 흐름</span></div><div class="dpanel"><div class="dtwo"><section><h3 class="serif">일별 평균 <small>최근 14일</small></h3>${lineChart([...days.entries()].sort().slice(-14).map(([k, v]) => [k.slice(5).replace('-', '/'), avg(v.map(x => x.score)), v.length]))}</section>
         <section><h3 class="serif">주간 평균 <small>최근 8주 · 월요일 시작</small></h3>${barChart([...weeks.entries()].sort().slice(-8).map(([k, v]) => [k.slice(5).replace('-', '/') + '주', avg(v.map(x => x.score)), v.length]))}</section></div>
         <div class="dtwo"><section><h3 class="serif">항목별 평균 <small>이번 주 vs 지난주</small></h3>${partsCmp(weeks.get(wk) || [], weeks.get(lastWk) || [])}</section>
@@ -477,6 +482,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
           <span class="bot"><span class="sc g-${x.grade}">${x.score}<small>${x.grade}</small></span><span class="ring" style="--v:${x.score}"></span></span></button>`).join('')}</div>` : '<p class="hint" style="margin-top:20px">전투를 열어 보거나 「최근 전투 자동 분석」을 누르면 점수가 쌓임. 점수는 이 브라우저에 저장됨.</p>'}
       </div></div>`;
     bd.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { dashFilter = b.dataset.f || null; renderDash(); }));
+    bd.querySelectorAll('[data-j]').forEach(b => b.addEventListener('click', () => { dashJob = b.dataset.j || null; renderDash(); }));
     bd.querySelectorAll('.dfc[data-o]').forEach(tr => tr.addEventListener('click', () => { const [c, f] = tr.dataset.o.split(':'); openFight(c, +f); }));
     bd.querySelectorAll('tr[data-o]').forEach(tr => tr.addEventListener('click', () => { const [c, f] = tr.dataset.o.split(':'); openFight(c, +f); }));
     const btn = bd.querySelector('.runall');
