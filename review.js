@@ -164,22 +164,24 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
 .rv .dgrid.small{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .rv .sec{margin:28px 0 12px;font-size:17px;font-weight:900}.rv .sec small{font-size:12px;color:var(--sub,#6f6c78);font-weight:600}
-.rv article.duty{border-radius:20px;padding:18px 18px 16px;background:var(--card,#ececef);border:1px solid var(--line,#dddbe2);display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.rv .dgrid{align-items:start}
+.rv article.duty{border-radius:18px;padding:16px;background:#e9e6df;border:1px solid rgba(0,0,0,.08);box-shadow:0 3px 0 rgba(0,0,0,.06);display:flex;flex-direction:column;gap:6px;color:#2a241d;transition:transform .18s,box-shadow .18s}
+.rv article.duty:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.1)}
+.rv article.t-던전{background:#cfe6ee}.rv article.t-토벌전{background:#f6e0c4}.rv article.t-레이드{background:#dccbf1}.rv article.t-필드{background:#def3c8}
 .rv article.duty header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.rv article.duty .badge{font-size:11.5px;font-weight:800;color:#fff;border-radius:999px;padding:3px 10px;background:#8a8796}
-.rv article.t-던전 .badge{background:#3f7fd6}.rv article.t-토벌전 .badge{background:#d2552b}.rv article.t-레이드 .badge{background:#7b4fd6}.rv article.t-필드 .badge{background:#6b8f5a}
-.rv article.duty .when{font-size:12.5px;color:var(--sub,#6f6c78);font-weight:700}
-.rv article.duty h4{margin:4px 0 0;font-size:21px;font-weight:900;letter-spacing:-.02em;line-height:1.25}
+.rv article.duty .badge{font-size:12px;font-weight:700;color:#3a332a;border-radius:999px;padding:2px 10px;background:rgba(255,255,255,.75)}
+.rv article.duty .when{font-size:12px;color:#5a5045;font-weight:700}
+.rv article.duty h4{margin:4px 0 0;font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-size:21px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
 .rv .dgrid.small article.duty h4{font-size:16px}
-.rv article.duty .stat{margin:0;padding:0;background:none;border-radius:0;font-size:13px;color:var(--sub,#6f6c78)}.rv article.duty .stat b{display:inline;font-size:inherit;font-weight:900;color:var(--ink,#16151a)}
-.rv article.duty .boss{margin-top:8px;padding-top:10px;border-top:1px dashed var(--line,#dddbe2)}
-.rv article.duty .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.rv article.duty .bh b{font-size:15px}.rv article.duty .bh span{font-size:12px;color:var(--sub,#6f6c78)}
+.rv article.duty .stat{margin:0;padding:0;background:none;border-radius:0;font-size:13px;color:#5a5045}.rv article.duty .stat b{display:inline;font-size:inherit;font-weight:900;color:#2a241d}
+.rv article.duty .boss{margin-top:8px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.15)}
+.rv article.duty .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.rv article.duty .bh b{font-size:14.5px}.rv article.duty .bh span{font-size:12px;color:#5a5045;white-space:nowrap}
 .rv article.duty .fights{display:flex;flex-direction:column;gap:6px;margin-top:8px}
-.rv article.duty .fights button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;font-size:13.5px;background:var(--bg,#f6f5f8);border:1.5px solid var(--line,#dddbe2)}
-.rv article.duty .fights button:hover{border-color:var(--ink,#16151a)}
-.rv article.duty .fights button.kill{border-color:#3fbf7f}.rv article.duty .fights button.kill b{color:#1f8a55}.rv article.duty .fights button.wipe b{color:#c8103a}
-.rv article.duty .fights button span{margin:0;font-size:12.5px;color:var(--sub,#6f6c78);font-weight:600;white-space:nowrap}
-.rv article.duty details.tr{margin-top:8px}.rv article.duty details.tr summary{cursor:pointer;font-size:13px;color:var(--sub,#6f6c78);font-weight:700}
+.rv article.duty .fights button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border-radius:12px;font-size:13.5px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.06);color:#2a241d}
+.rv article.duty .fights button:hover{background:#fff;border-color:rgba(0,0,0,.25)}
+.rv article.duty .fights button.kill b{color:#1f8a55}.rv article.duty .fights button.wipe b{color:#c8103a}
+.rv article.duty .fights button span{margin:0;font-size:12px;color:#5a5045;font-weight:600;white-space:nowrap}
+.rv article.duty details.tr{margin-top:8px}.rv article.duty details.tr summary{cursor:pointer;font-size:13px;color:#5a5045;font-weight:700}
 .rv .fights button span{color:var(--sub,#6f6c78);font-weight:500;margin-left:4px}
 .rv .tabs2{display:flex;gap:4px}
 .rv details.zone summary{display:flex;gap:10px;align-items:baseline;cursor:pointer;list-style:none}
@@ -327,12 +329,13 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   function koZone(en, bosses, trash) {
     const hard = /\s*\(Hard\)\s*$/i.test(en), base = en.replace(/\s*\((Hard|Extreme|Savage)\)\s*$/i, '');
     const ext = /\(Extreme\)/i.test(en), sav = /\(Savage\)/i.test(en);
-    let type = !bosses.length ? '필드' : RAID_RX.test(en) ? '레이드' : bosses.length >= 2 ? '던전' : '토벌전';
+    const multi = bosses.length === 1 && /\s\/\s/.test(bosses[0]);  // 한 전투에 보스가 여럿(마도성 등) → 토벌전 아님
+    let type = !bosses.length ? '필드' : RAID_RX.test(en) ? '레이드' : bosses.length >= 2 || multi ? '던전' : '토벌전';
     let name = ZONE_KO[base] ? ZONE_KO[base] + (hard ? '(어려움)' : '') : '';
     if (!name) {
       if (type === '토벌전') name = (ext ? '극 ' : '') + bosses[0] + ' 토벌전';
       else if (type === '필드') name = '필드 · ' + trash.slice(0, 2).join(', ') + (trash.length > 2 ? ' 외' : '');
-      else name = bosses.join(' → ') + (sav ? ' (영웅)' : '');
+      else name = (multi ? bosses[0].split(/\s*\/\s*/).slice(-1)[0] + ' 외' : bosses.join(' → ')) + (sav ? ' (영웅)' : '');
     }
     return { name, type };
   }

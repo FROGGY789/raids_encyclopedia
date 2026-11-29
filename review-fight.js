@@ -21,7 +21,7 @@
   /* 직업별 재사용 기술(게임 기술 ID, 재사용 초). 로그 언어와 상관없이 ID로 셈. 이름은 로그에서 가져옴 */
   const CD = {
     Paladin: [[20, 60], [7383, 60], [23, 30], [29, 30]], Warrior: [[7389, 60], [52, 60], [7387, 30]], DarkKnight: [[16472, 120], [7390, 60], [3639, 90], [3643, 60]], Gunbreaker: [[16138, 60], [16164, 120], [16146, 30], [16159, 60]],
-    WhiteMage: [[136, 120], [3571, 40], [16536, 120], [25861, 60]], Scholar: [[7436, 120], [166, 60], [3587, 180]], Astrologian: [[16552, 120], [3606, 60], [7439, 60]], Sage: [[24318, 120]],
+    WhiteMage: [[136, 120], [3571, 40]], Scholar: [[7436, 120], [166, 60]], Astrologian: [[16552, 120], [3606, 60]], Sage: [[24318, 120]],
     Monk: [[7396, 120], [7395, 60], [25766, 90]], Dragoon: [[3557, 120], [85, 60], [3555, 60], [96, 120], [16478, 30], [83, 40]], Ninja: [[2248, 120], [36957, 120], [2258, 60], [36958, 60], [7403, 120], [16493, 90], [2264, 60]],
     Samurai: [[16482, 120], [16481, 60]], Reaper: [[24405, 120], [24393, 60]], Viper: [[34647, 120]], Bard: [[118, 120], [25785, 110], [101, 120], [107, 120], [3562, 60]], Machinist: [[2878, 120], [7414, 120], [2876, 55], [25788, 60]],
     Dancer: [[15998, 120], [16011, 120], [15997, 30], [16013, 60]], BlackMage: [[3573, 120], [25796, 120], [158, 100]], Summoner: [[25801, 120], [16508, 60]], RedMage: [[7520, 120], [7521, 110], [7517, 25]], Pictomancer: [[34675, 120]]
@@ -125,6 +125,19 @@
 .jf .loading{padding:40px 0;text-align:center;color:var(--sub,#6f6c78)}
 .jf textarea{width:100%;min-height:110px;box-sizing:border-box}
 .jf details.diag{margin-top:10px}.jf details.diag textarea{width:100%;min-height:160px;font:12px/1.4 ui-monospace,monospace;margin-top:6px}
+.jf section.whip{border:2px solid #d6113f;background:color-mix(in srgb,#fff3f5 70%,var(--bg,#f6f5f8));padding:20px 22px}
+.jf section.whip.ok{border-color:#2e9e55;background:color-mix(in srgb,#effaf3 70%,var(--bg,#f6f5f8))}
+.jf .whip .wh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.jf .whip .wtag{font-family:"Noto Serif KR",Georgia,serif;font-weight:700;font-size:15px;color:#fff;background:#d6113f;border-radius:999px;padding:3px 14px}
+.jf .whip.ok .wtag{background:#2e9e55}
+.jf .whip .whead{margin:12px 0 6px;font-family:"Noto Serif KR",Georgia,serif;font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:-.01em;line-height:1.3;display:block}
+.jf .whip .wlead{margin:0 0 12px;font-size:15px;line-height:1.6;max-width:900px}
+.jf .whip .wline{margin:8px 0 12px}.jf .whip .wline svg{width:100%;height:34px;display:block}.jf .whip .wax{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub,#6f6c78)}
+.jf .whip .wtab{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 10px}.jf .whip .wtab td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,#d6113f 18%,transparent)}.jf .whip .wtab td:first-child{font-weight:800;white-space:nowrap}
+.jf .whip .wsub{display:block;margin-top:6px;font-size:14px}
+.jf .whip .wtodo{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--bg,#f6f5f8)}.jf .whip .wtodo b{font-size:14px}.jf .whip .wtodo ol{margin:6px 0 0;padding-left:20px}.jf .whip .wtodo li{margin:4px 0;font-size:14px;line-height:1.55}
+.jf .whip .wrest{margin:10px 0 0}
+@media(prefers-color-scheme:dark){.jf section.whip{background:color-mix(in srgb,#3a1820 60%,var(--bg))}.jf section.whip.ok{background:color-mix(in srgb,#16301f 60%,var(--bg))}}
 .jf section.score{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px 22px;align-items:center}
 .jf section.score .big{grid-row:span 2;width:120px;height:120px;border-radius:50%;display:grid;place-items:center;align-content:center;background:conic-gradient(var(--c) calc(var(--v)*1%),color-mix(in srgb,var(--line,#dddbe2) 80%,transparent) 0);position:relative}
 .jf section.score .big::before{content:'';position:absolute;inset:10px;border-radius:50%;background:var(--bg,#f6f5f8)}
@@ -248,7 +261,7 @@
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
     S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; render(S); }));
     S.el.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
-    if (S.tab === 'sum') bindMemo(S);
+    if (S.tab === 'sum') { bindMemo(S); whipFill(S); }
   }
 
   /* ---------- 공통 조각 ---------- */
@@ -280,6 +293,7 @@
       ${card(hr ? num(hr.hps) : '-', '초당 치유', hr && hr.total ? '오버힐 ' + pct(hr.over / (hr.over + hr.total)) : '')}
     </div>
     <section><h3>딜 그래프 <small>${esc(tname(S))} · 5초 평균 · 세로선 = 파티 시너지 / 빨간 점 = 사망</small></h3>${graph(S)}</section>
+    ${whip(S)}
     <div class="two">
       <section><h3>파티 딜 <small>DPS</small></h3><table>${S.dmgRows.slice().sort((a, b) => b.dps - a.dps).map(r => `<tr class="click${r.id === S.target ? ' me' : ''}" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td style="width:45%">${bar(r.dps, maxD, ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.dps)}</td></tr>`).join('')}</table></section>
       <section><h3>먼저 고칠 것 <small><button type="button" data-go="an" style="padding:2px 8px;font-size:12px">분석 전체 보기 →</button></small></h3>
@@ -320,6 +334,110 @@
       } catch (err) { S.el.querySelector('.svmsg').textContent = '저장 실패: ' + err.message; }
       e.target.disabled = false;
     });
+  }
+
+  /* ---------- 회초리: 가장 먼저 고칠 것 하나 ----------
+   * 점수 항목 중 잃은 점수((100 - 항목 점수) × 비중)가 가장 큰 항목을 고르고, 그 항목의 근거를 시간·기술·수치로 보여 줌 */
+  const Q_EV = `query($c:String,$f:[Int],$st:Float,$et:Float,$x:String){reportData{report(code:$c){events(fightIDs:$f,startTime:$st,endTime:$et,dataType:DamageTaken,filterExpression:$x,limit:400){data}}}}`;
+  function whipPick(S) {
+    const A = S.A, sc = S.SC; if (!A || !sc) return null;
+    const W = sc.parts.reduce((a, p) => a + p.w, 0);
+    const loss = sc.parts.map(p => ({ k: p.k, pts: (100 - p.v) * p.w / W })).sort((a, b) => b.pts - a.pts);
+    return { top: loss[0], loss };
+  }
+  function whip(S) {
+    const A = S.A, pk = whipPick(S); if (!pk || !S.P) return '';
+    const nm = g => abName(S, g), t = pk.top, gain = Math.round(t.pts);
+    if (t.pts < 3) return `<section class="whip ok"><div class="wh"><span class="wtag">회초리</span></div><h3 class="whead">이번 판은 크게 고칠 게 없음</h3><p class="wlead">모든 항목에서 잃은 점수가 3점 미만. 남은 건 스킬 순서·버스트 정렬 같은 세부라서 xivanalysis 에서 확인.</p></section>`;
+    let head = '', why = '', rows = [], marks = [], todo = [], ev = '';
+    const gcdDmg = (() => { const ab = entries(S.P.R.dmgAb).filter(x => A.gcdSet.has(x.guid)); const tot = ab.reduce((a, x) => a + (x.total || 0), 0); const n = A.acts.filter(a => a.gcd).length; return n ? tot / n : 0; })();
+    if (t.k === '생존' && A.deaths.length) {
+      const d = A.deaths[0], party = S.takenAb.find(x => x.name === d.by);
+      head = `${mmss(d.t)}에 「${d.by}」 맞고 사망`;
+      why = `사망 ${A.deaths.length}번 → 생존 점수 ${A.deaths.length === 1 ? 30 : 0}점. 죽은 뒤 ${mmss(S.dur - d.t)} 동안 딜·힐이 0이고, 부활 뒤에도 쇠약 때문에 약해짐.`;
+      rows = A.deaths.map(x => { const p = S.takenAb.find(y => y.name === x.by); return [mmss(x.t), x.by, p ? `파티 전체가 ${p.hits}번 맞은 기술` : '']; });
+      marks = A.deaths.map(x => [x.t, '사망']);
+      if (party) todo.push(`「${d.by}」는 이 전투에서 파티 전체가 ${party.hits}번 맞은 기술. ${party.hits <= 2 ? '거의 아무도 안 맞는 기술이라 위치·타이밍 실수일 가능성이 큼.' : '여럿이 같이 맞는 기술이면 그 순간 피가 모자랐던 것 → 경감기·힐 타이밍 문제.'}`);
+      todo.push('아래 「죽기 직전 맞은 공격」에서 어떤 공격이 연달아 들어왔는지 보고, 그 기믹 카드의 내 롤 위치를 공략 노트에서 다시 확인.');
+      ev = `<div class="wev" data-k="death" data-t="${d.t}"><p class="meta">죽기 직전 맞은 공격 불러오는 중…</p></div>`;
+    } else if (t.k === '기믹 처리') {
+      const x = A.onlyMe.slice().sort((a, b) => b.hits - a.hits)[0], v = A.vulns[0];
+      if (x) {
+        head = `「${x.name}」을 혼자 ${x.hits}번 맞음`;
+        why = `이 전투에서 파티 전체가 이 공격을 맞은 횟수 ${x.party}번 중 ${x.hits}번이 나 → 다른 사람은 피한 공격. 이걸로 받은 피해 ${num(x.total)}.`;
+        rows = A.onlyMe.map(y => [y.name, `${y.hits}번`, `파티 전체 ${y.party}번 · 피해 ${num(y.total)}`]).concat(A.vulns.map(y => [y.name, `${y.n}번`, '기믹 실패 디버프']));
+        ev = `<div class="wev" data-k="hits" data-n="${esc(x.name)}"><p class="meta">맞은 시각 불러오는 중…</p></div>`;
+        todo.push(`「${x.name}」이 나오는 기믹 카드를 공략 노트에서 찾아 3D로 한 번 보기. 아래 맞은 시각 직전에 어떤 시전 바가 떴는지가 핵심.`);
+      } else if (v) {
+        head = `기믹 실수 디버프 「${v.name}」 ${v.n}번`;
+        why = '기믹을 실패했을 때만 붙는 디버프. 붙어 있는 동안 받는 피해가 늘어서 다음 공격에 위험함.';
+        rows = A.vulns.map(y => [y.name, `${y.n}번`, '']);
+        todo.push('버프·디버프 탭에서 디버프가 붙은 구간을 보고, 그 직전 기믹을 공략 노트에서 확인.');
+      }
+    } else if (t.k === 'GCD 적용') {
+      const g = A.abc.gaps.slice(0, 6), lost = A.abc.idle / A.abc.gcd;
+      head = `GCD가 ${(A.abc.idle / 1000).toFixed(1)}초 비었음 → 약 ${Math.round(lost)}번 덜 누름`;
+      why = `GCD 적용 시간 ${pct(A.abc.up)} (실제 전투 ${mmss(A.abc.effDur)} 기준, 칠 수 없던 구간은 뺐음). GCD 1번 평균 피해 ${num(gcdDmg)} × ${Math.round(lost)}번 ≈ 피해 ${num(gcdDmg * lost)} 손해.`;
+      rows = g.map(x => { const before = A.acts.filter(a => a.t <= x.t).slice(-1)[0], after = A.acts.find(a => a.t > x.t + 500); return [`${mmss(x.t)} ~ ${mmss(x.t + x.d)}`, `${(x.d / 1000).toFixed(1)}초 공백`, `${before ? nm(before.g) : '-'} → ${after ? nm(after.g) : '-'}`]; });
+      marks = g.map(x => [x.t, (x.d / 1000).toFixed(0) + '초 공백']);
+      todo.push('위 공백 구간마다 그때 무슨 기믹이었는지 떠올리기. 이동이 필요했다면 이동 중에 쓸 수 있는 기술(즉시 시전·도트·능력)을 그 타이밍까지 남겨 두기.');
+      todo.push('캐스터·힐러는 시전 중에 걷지 않게, 다음 위치를 미리 보고 「시전 끝 → 이동 → 다음 시전」 리듬으로.');
+    } else if (t.k === '재사용 기술' && A.cds.length) {
+      const c = A.cds.slice().sort((a, b) => (b.max - b.uses) * (b.burst ? 2 : 1) - (a.max - a.uses) * (a.burst ? 2 : 1))[0];
+      const name = nm(c.g), dmg = entries(S.P.R.dmgAb).find(x => x.guid === c.g), per = dmg && c.uses ? dmg.total / c.uses : 0;
+      head = `「${name}」 ${c.uses}/${c.max}번 → ${c.max - c.uses}번 놓침`;
+      const idle = []; let ready = 0;
+      c.times.concat([S.dur]).forEach(u => { if (u - ready > 5000) idle.push([ready, u]); ready = u + c.cd * 1000; });
+      why = `재사용 ${c.cd}초 기술. 쿨이 돌아온 뒤 안 누르고 있던 시간 합계 ${Math.round(idle.reduce((a, x) => a + x[1] - x[0], 0) / 1000)}초.${per ? ` 1번당 피해 ${num(per)} × ${c.max - c.uses}번 ≈ ${num(per * (c.max - c.uses))} 손해.` : ''}${c.burst ? ' 2분 버스트 기술이라 파티 시너지 효과까지 같이 놓침.' : ''}`;
+      rows = [['사용한 시각', c.times.map(mmss).join(', ') || '없음', ''], ...idle.slice(0, 6).map(([a, b]) => ['쿨 돌아옴 → 안 누름', `${mmss(a)} ~ ${mmss(b)}`, `${((b - a) / 1000).toFixed(0)}초 대기`])];
+      marks = c.times.map(x => [x, '사용']).concat(idle.slice(0, 6).map(([a]) => [a, '쿨 돌아옴']));
+      todo.push(`「${name}」은 쿨이 돌아오면 바로(${c.burst ? '파티 시너지 타이밍과 같이' : '다음 GCD 사이에'}) 누르기. 핫바에서 쿨 표시가 잘 보이는 자리로 옮기면 놓치는 일이 줄어듦.`);
+    } else if (t.k === '시너지 맞추기') {
+      const bad = A.align.filter(a => !a.ok);
+      head = `2분 버스트 ${bad.length}번을 파티 시너지 없이 씀`;
+      why = '파티 시너지(전투 연도·연환계·점복 등)가 켜진 20초 안에 버스트를 넣으면 같은 기술로 더 큰 피해가 나옴.';
+      rows = bad.map(a => { const near = S.raid.filter(r => r.src !== S.target).sort((x, y) => Math.abs(x.t - a.t) - Math.abs(y.t - a.t))[0]; return [mmss(a.t) + ' ' + nm(a.g), near ? `가장 가까운 시너지: ${nm(near.id)} ${mmss(near.t)}` : '근처 시너지 없음', near ? `${Math.round((near.t - a.t) / 1000)}초 차이` : '']; });
+      marks = bad.map(a => [a.t, '버스트']);
+      todo.push('첫 버스트를 시작 후 2~3번째 GCD에 맞추고, 이후엔 2분마다 파티 시너지가 들어오는 걸 보고 같이 누르기.');
+    } else if (t.k === '오버힐' && A.heal) {
+      const r = A.heal.rows.filter(x => x.total + x.over > 0).sort((a, b) => b.over - a.over).slice(0, 5);
+      head = `오버힐 ${pct(A.heal.over)}`;
+      why = '이미 찬 피에 들어간 회복량. 그 GCD를 공격 마법으로 썼으면 파티 딜이 올라감.';
+      rows = r.map(x => [x.name, `오버힐 ${pct(x.over / (x.total + x.over))}`, `낭비 ${num(x.over)}`]);
+      todo.push('피가 70% 이상이면 GCD 힐 대신 공격. 능력(무료) 힐·보호막을 먼저 쓰기.');
+    } else if (t.k === '도트 유지' && A.dots.length) {
+      const d = A.dots.slice().sort((a, b) => a.up - b.up)[0];
+      head = `「${d.name}」 유지율 ${pct(d.up)}`;
+      const gaps = []; (d.bands || []).forEach((b, i, arr) => { if (i && b.startTime - arr[i - 1].endTime > 2000) gaps.push([arr[i - 1].endTime - S.t0, b.startTime - S.t0]); });
+      why = '지속 피해는 끊긴 시간만큼 그대로 딜 손실.';
+      rows = gaps.slice(0, 6).map(([a, b]) => ['끊긴 구간', `${mmss(a)} ~ ${mmss(b)}`, `${((b - a) / 1000).toFixed(0)}초`]);
+      marks = gaps.slice(0, 6).map(([a]) => [a, '끊김']);
+      todo.push('도트가 끝나기 3초 전쯤 갱신. 이동이 많은 기믹 직전에 미리 갱신해 두면 끊기지 않음.');
+    }
+    if (!head) return '';
+    const line = marks.length ? `<div class="wline"><svg viewBox="0 0 1000 34" preserveAspectRatio="none"><rect x="0" y="14" width="1000" height="6" rx="3" fill="currentColor" opacity=".12"/>${(S.down || []).map(d => `<rect x="${d.s / S.dur * 1000}" y="10" width="${(d.e - d.s) / S.dur * 1000}" height="14" fill="#8a8796" opacity=".25"/>`).join('')}${marks.map(([x, l]) => `<g><circle cx="${Math.max(6, Math.min(994, x / S.dur * 1000))}" cy="17" r="6" fill="#d6113f"/><title>${mmss(x)} ${esc(l)}</title></g>`).join('')}</svg><div class="wax"><span>0:00</span><span>${mmss(S.dur / 2)}</span><span>${mmss(S.dur)}</span></div></div>` : '';
+    return `<section class="whip"><div class="wh"><span class="wtag">회초리</span><span class="meta">가장 먼저 고칠 것 1가지 · 「${esc(t.k)}」에서 ${gain}점을 잃음 → 이것만 고쳐도 약 +${gain}점</span></div>
+      <h3 class="whead">${esc(head)}</h3><p class="wlead">${esc(why)}</p>${line}
+      ${rows.length ? `<table class="wtab">${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="meta">${esc(r[2] || '')}</td></tr>`).join('')}</table>` : ''}${ev}
+      ${todo.length ? `<div class="wtodo"><b>다음 판에 이렇게</b><ol>${todo.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
+      <p class="meta wrest">다른 항목에서 잃은 점수: ${pk.loss.slice(1).filter(x => x.pts >= 1).map(x => `${x.k} −${Math.round(x.pts)}`).join(' · ') || '거의 없음'}</p></section>`;
+  }
+  async function whipFill(S) {
+    const box = S.el.querySelector('.wev'); if (!box || !S.target) return;
+    const k = box.dataset.k, tgt = `target.id = ${S.target}`;
+    try {
+      if (k === 'death') {
+        const td = +box.dataset.t, st = S.t0 + Math.max(0, td - 10000), et = S.t0 + td + 200;
+        const d = (await S.opt.gql(Q_EV, { c: S.code, f: [S.fid], st, et, x: tgt })).reportData.report.events.data || [];
+        const hits = d.filter(e => e.type === 'damage' && e.amount != null).slice(-6);
+        box.innerHTML = hits.length ? `<b class="wsub">죽기 직전 10초 동안 맞은 공격</b><table class="wtab">${hits.map(e => `<tr><td>${mmss(e.timestamp - S.t0)}</td><td>${esc(abName(S, e.abilityGameID, '#' + e.abilityGameID))}</td><td>${num(e.amount)}${e.overkill ? ` <span class="meta">(넘친 피해 ${num(e.overkill)})</span>` : ''}${e.absorbed ? ` <span class="meta">보호막 ${num(e.absorbed)}</span>` : ''}</td></tr>`).join('')}</table>` : '<p class="meta">죽기 직전 맞은 공격 기록이 없음</p>';
+      } else if (k === 'hits') {
+        const n = box.dataset.n;
+        const d = (await S.opt.gql(Q_EV, { c: S.code, f: [S.fid], st: S.t0, et: S.t0 + S.dur, x: `${tgt} and ability.name = "${n.replace(/"/g, '')}"` })).reportData.report.events.data || [];
+        const hits = d.filter(e => e.type === 'damage' && e.amount != null);
+        box.innerHTML = hits.length ? `<b class="wsub">「${esc(n)}」 맞은 시각</b><table class="wtab">${hits.map(e => `<tr><td>${mmss(e.timestamp - S.t0)}</td><td>${num(e.amount)}</td><td class="meta">${e.absorbed ? '보호막 ' + num(e.absorbed) : ''}</td></tr>`).join('')}</table>` : '';
+      }
+    } catch (e) { box.innerHTML = `<p class="meta">세부 기록을 못 불러옴: ${esc(e.message)}</p>`; }
   }
 
   /* ---------- 딜 그래프 ---------- */
