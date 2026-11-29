@@ -58,7 +58,7 @@
   /* ---------- 전투 데이터 저장(IndexedDB) ----------
    * 전투 하나(fightIDs)를 대상으로 한 질의는 끝난 전투라 결과가 안 바뀜 → 이 브라우저에 저장해 두고 다시 쓰면 FFLogs 사용량 0 */
   let idb = null;
-  const openDB = () => idb || (idb = new Promise(res => { try { const q = indexedDB.open('jamkeon-fflogs', 1); q.onupgradeneeded = () => q.result.createObjectStore('q'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); } }));
+  const openDB = () => idb || (idb = new Promise(res => { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} try { const q = indexedDB.open('jamkeon-fflogs', 1); q.onupgradeneeded = () => q.result.createObjectStore('q'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); } }));
   const store = async (mode, fn) => { const db = await openDB(); if (!db) return null; return new Promise(res => { try { const tx = db.transaction('q', mode), st = tx.objectStore('q'), rq = fn(st); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); } catch (e) { res(null); } }); };
   const cGet = k => store('readonly', st => st.get(k)), cPut = (k, v) => store('readwrite', st => st.put(v, k));
   window.JamFFCache = { count: () => store('readonly', st => st.count()), clear: () => store('readwrite', st => st.clear()),
