@@ -129,6 +129,8 @@
 .jf .loading{padding:40px 0;text-align:center;color:var(--sub,#6f6c78)}
 .jf textarea{width:100%;min-height:110px;box-sizing:border-box}
 .jf details.diag{margin-top:10px}.jf details.diag textarea{width:100%;min-height:160px;font:12px/1.4 ui-monospace,monospace;margin-top:6px}
+.jf table.ptab{width:100%;border-collapse:collapse;font-size:13px}.jf table.ptab th{font-size:11.5px;color:var(--sub,#6f6c78);font-weight:800;padding:6px 8px;border-bottom:1px solid var(--line,#dddbe2);white-space:nowrap;text-align:left}.jf table.ptab td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,var(--line,#dddbe2) 60%,transparent);white-space:nowrap}
+.jf .psb{display:inline-block;min-width:52px;text-align:center;border-radius:999px;padding:2px 8px;color:#fff;font-weight:800;background:var(--c,#8a8796)}
 .jf section.whip{border:2px solid #d6113f;background:color-mix(in srgb,#fff3f5 70%,var(--bg,#f6f5f8));padding:20px 22px}
 .jf section.whip.ok{border-color:#2e9e55;background:color-mix(in srgb,#effaf3 70%,var(--bg,#f6f5f8))}
 .jf .whip .wh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -273,7 +275,7 @@
     S.el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', async () => {
       const i = +b.dataset.w, w = S.bossWins[i];
       S.win = i < 0 ? null : { s: w.s, e: w.e, i };
-      S.pc = new Map(); S.allCasts = null; S.raid = []; S.downDone = 0;
+      S.pc = new Map(); S.allCasts = null; S.raid = []; S.downDone = 0; S.party = {};
       S.el.innerHTML = '<p class="loading">이 보스 구간만 다시 불러오는 중…</p>';
       try { await loadBase(S); await loadTime(S, false); } catch (e) { S.perr = e.message; }
       pick(S, S.target);
@@ -287,9 +289,9 @@
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
     S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; render(S); }));
     S.el.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
-    if (S.tab === 'sum') { bindMemo(S); whipFill(S); }
+    if (S.tab === 'sum') { bindMemo(S); whipFill(S); partyScores(S); }
     const tg = S.el.querySelector('.dtog');
-    if (tg) tg.addEventListener('click', async () => { try { localStorage.setItem(DOWN_KEY, downOn() ? '0' : '1'); } catch (e) {} tg.disabled = true; S.downDone = 0; pick(S, S.target); });
+    if (tg) tg.addEventListener('click', async () => { try { localStorage.setItem(DOWN_KEY, downOn() ? '0' : '1'); } catch (e) {} tg.disabled = true; S.downDone = 0; S.party = {}; pick(S, S.target); });
   }
 
   /* ---------- 공통 조각 ---------- */
@@ -322,6 +324,7 @@
     </div>
     <section><h3>딜 그래프 <small>${esc(tname(S))} · 5초 평균 · 세로선 = 파티 시너지 / 빨간 점 = 사망</small></h3>${graph(S)}</section>
     ${whip(S)}
+    <section><h3>파티 점수 <small>파티원 모두 같은 기준(100점)으로 · 행을 누르면 그 사람 분석</small></h3><div class="pscores"><p class="meta">파티원 기록 분석하는 중…</p></div></section>
     <div class="two">
       <section><h3>파티 딜 <small>DPS</small></h3><table>${S.dmgRows.slice().sort((a, b) => b.dps - a.dps).map(r => `<tr class="click${r.id === S.target ? ' me' : ''}" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td style="width:45%">${bar(r.dps, maxD, ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.dps)}</td></tr>`).join('')}</table></section>
       <section><h3>먼저 고칠 것 <small><button type="button" data-go="an" style="padding:2px 8px;font-size:12px">분석 전체 보기 →</button></small></h3>
@@ -362,6 +365,30 @@
       } catch (err) { S.el.querySelector('.svmsg').textContent = '저장 실패: ' + err.message; }
       e.target.disabled = false;
     });
+  }
+
+  /* ---------- 파티 점수: 파티원 전원을 같은 기준으로 ---------- */
+  async function partyScores(S) {
+    const box = S.el.querySelector('.pscores'); if (!box) return;
+    S.party = S.party || {};
+    const draw = () => {
+      const rows = S.players.map(p => ({ p, x: S.party[p.id] })).sort((a, b) => (b.x ? b.x.sc.total : -1) - (a.x ? a.x.sc.total : -1));
+      const keys = [...new Set(rows.flatMap(r => r.x ? r.x.sc.parts.map(q => q.k) : []))];
+      const avg = rows.filter(r => r.x).reduce((a, r) => a + r.x.sc.total, 0) / Math.max(1, rows.filter(r => r.x).length);
+      if (!S.el.contains(box)) return;
+      box.innerHTML = `<p class="meta" style="margin:0 0 8px">파티 평균 <b style="font-size:16px;color:var(--ink,#16151a)">${rows.some(r => r.x) ? Math.round(avg) : '-'}</b>점</p><div style="overflow-x:auto"><table class="ptab"><tr><th>이름</th><th class="n">점수</th>${keys.map(k => `<th class="n">${esc(k)}</th>`).join('')}<th class="n">GCD</th><th class="n">사망</th><th class="n">기믹 실수</th><th class="n">실전투 DPS</th></tr>
+        ${rows.map(r => { const x = r.x, d = S.dmgRows.find(q => q.id === r.p.id); return `<tr class="click${r.p.id === S.target ? ' me' : ''}" data-pp="${r.p.id}"><td>${jobTag(r.p.job)}${esc(r.p.name)}${r.p.id === S.meId ? ' <span class="meta">(나)</span>' : ''}</td>
+          ${x ? `<td class="n"><span class="psb g-${x.sc.grade}">${x.sc.total} ${x.sc.grade}</span></td>${keys.map(k => { const q = x.sc.parts.find(z => z.k === k); return `<td class="n"${q ? ` style="color:${q.v >= 80 ? '#1f8a55' : q.v >= 55 ? '#b86b00' : '#c8103a'};font-weight:700"` : ''}>${q ? q.v : '-'}</td>`; }).join('')}
+            <td class="n">${pct(x.A.abc.up)}</td><td class="n">${x.A.deaths.length}</td><td class="n">${x.A.onlyMe.reduce((a, y) => a + y.hits, 0) + x.A.vulns.reduce((a, y) => a + y.n, 0)}</td><td class="n">${d ? num(d.total / (x.A.abc.effDur / 1000)) : '-'}</td>`
+            : `<td class="n meta" colspan="${keys.length + 5}">${x === null ? '못 읽음' : '분석 중…'}</td>`}</tr>`; }).join('')}</table></div>`;
+      box.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
+    };
+    draw();
+    for (const p of S.players) {
+      if (S.party[p.id] !== undefined) continue;
+      try { const P = await loadPlayer(S, p.id); const A = analyze(S, p.id, P); S.party[p.id] = { A, sc: scoreOf(S, A, p.id) }; } catch (e) { S.party[p.id] = null; }
+      draw();
+    }
   }
 
   /* ---------- 회초리: 가장 먼저 고칠 것 하나 ----------
