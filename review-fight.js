@@ -275,10 +275,13 @@
     debuffs:table(fightIDs:$f,startTime:$st,endTime:$et,dataType:Debuffs,hostilityType:Friendlies,sourceID:$p)}}}`;
   async function loadPlayer(S, id, light) {
     const hit = S.pc.get(id); if (hit && (light || !hit.light)) return hit;
-    const R = (await S.opt.gql(light ? Q_PL : Q_P, Object.assign({ c: S.code, f: [S.fid], p: id }, S.win ? { st: S.win.s, et: S.win.e } : {}))).reportData.report;
+    const vars = Object.assign({ c: S.code, f: [S.fid], p: id }, S.win ? { st: S.win.s, et: S.win.e } : {});
+    let R, lightOnly = !!light;
+    try { R = (await S.opt.gql(light ? Q_PL : Q_P, vars)).reportData.report; }
+    catch (e) { if (light) throw e; R = (await S.opt.gql(Q_PL, vars)).reportData.report; lightOnly = true; S.diag.fullFail = e.message; } // 한도 초과면 저장된 가벼운 데이터로라도
     const casts = (await allCasts(S)).filter(e => e.sourceID === id && (e.type === 'cast' || e.type === 'begincast') && e.timestamp >= S.t0 && e.timestamp <= S.t0 + S.dur);
     S.diag['p' + id] = { casts: casts.length, graph: JSON.stringify(R.graph).slice(0, 400), dmgAb: JSON.stringify(R.dmgAb).slice(0, 300), buffs: JSON.stringify(R.buffs).slice(0, 300) };
-    const P = { R, casts, light: !!light };
+    const P = { R, casts, light: lightOnly };
     S.pc.set(id, P); return P;
   }
 

@@ -67,12 +67,21 @@
   const cacheable = (q, v) => /fightIDs:\$f/.test(q) && v && v.c && !/rateLimitData|characterData|userData/.test(q);
   let apiHost = 'https://ko.fflogs.com';
   async function gql(query, variables) {
-    const ck = cacheable(query, variables) ? query.replace(/\s+/g, ' ') + '|' + JSON.stringify(variables) : null;
+    const key = query.replace(/\s+/g, ' ') + '|' + JSON.stringify(variables || {});
+    const ck = cacheable(query, variables) ? key : null;
     if (ck) { const hit = await cGet(ck); if (hit) return hit; }
-    const data = await gqlNet(query, variables);
-    if (ck && data) cPut(ck, data);
-    return data;
+    const live = !ck && !/rateLimitData/.test(query);
+    try {
+      const data = await gqlNet(query, variables);
+      if (data) cPut(ck || 'live|' + key, data);
+      return data;
+    } catch (e) {
+      // 목록처럼 매번 새로 받는 것도 마지막으로 받은 걸 저장해 둠 → 한도 초과·연결 끊김 때는 그걸 보여 줌
+      if (live && e.message !== 'NEED_LOGIN') { const old = await cGet('live|' + key); if (old) { staleNote = true; return old; } }
+      throw e;
+    }
   }
+  let staleNote = false;
   async function gqlNet(query, variables) {
     const t = await token(); if (!t) throw new Error('NEED_LOGIN');
     // 한국어 이름(던전·보스·기술)을 받으려고 ko.fflogs.com 으로 물어봄. 안 되면 www 로
@@ -428,6 +437,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     const l = bd.querySelector('.list'); if (!l) return;
     const old = (reps || []).length ? new Date(Math.min(...reps.map(r => r.startTime))) : null;
     const f = document.createElement('div'); f.className = 'lfoot';
+    if (staleNote) { const n = document.createElement('p'); n.className = 'err'; n.textContent = 'FFLogs 사용량 한도(또는 연결 문제) 때문에 마지막으로 저장해 둔 목록을 보여 주는 중. 새 트라이는 한도가 풀린 뒤 「새로고침」.'; l.prepend(n); staleNote = false; }
     f.innerHTML = `<span class="hint">FFLogs 에서 불러온 로그 ${(reps || []).length}개${old ? ` · ${old.toLocaleDateString('ko-KR')} 이후` : ''}. 찾는 전투가 없으면 → ${repMore ? '' : '더 예전 로그 없음 · '}FFLogs 에 그 로그가 올라가 있는지(업로드·공개 여부) 확인</span>${repMore ? '<button type="button" class="more">더 예전 로그 불러오기</button>' : ''}`;
     l.appendChild(f);
     const b = f.querySelector('.more');
