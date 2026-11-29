@@ -579,8 +579,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   async function renderCompare(run, after) {
     const C = cmpCtx; if (!C) return; const { boss, zone } = C;
     const sc = window.JamFight.scores();
-    const rows = C.arr.map((x, i) => ({ i: i + 1, x, s: (sc[x.r.code + ':' + x.f.id] && sc[x.r.code + ':' + x.f.id].v === 3) ? sc[x.r.code + ':' + x.f.id] : null }));
-    const todo = rows.filter(r => !r.s);
+    const rows = C.arr.map((x, i) => ({ i: i + 1, x, s: (sc[x.r.code + ':' + x.f.id] && sc[x.r.code + ':' + x.f.id].v >= 3) ? sc[x.r.code + ':' + x.f.id] : null }));
+    const todo = rows.filter(r => !r.s), stale = rows.filter(r => r.s && r.s.v < 4);  // stale: 예전 방식 점수 → 저장된 원본으로 조용히 다시 계산
     bd.innerHTML = `<div class="cmp"><div class="row" style="margin:0 0 10px"><button type="button" class="back">← 기록으로</button></div>
       <h2 class="dtitle">${esc(boss)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${rows.length}번 비교</small></h2>
       <p class="ddesc">${esc(zone)} · 트라이마다 보스 남은 HP, 내 점수와 항목, 사망·기믹 실수를 나란히 놓고 바로 앞 트라이와 비교함.</p>
@@ -592,7 +592,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       if (C.busy) { const p0 = bd.querySelector('.prog'); if (p0 && !onlyCached) p0.textContent = '이미 분석 중… 잠깐만'; return; }
       C.msg = '';
       let list = todo;
-      if (onlyCached) { list = []; for (const t of todo) if (await window.JamFFCache.has(t.x.r.code, t.x.f.id)) list.push(t); if (!list.length) return; }
+      if (onlyCached) { list = []; for (const t of todo.concat(stale)) if (await window.JamFFCache.has(t.x.r.code, t.x.f.id)) list.push(t); if (!list.length) return; }
       C.busy = 1; if (rb) rb.disabled = true; const pg = bd.querySelector('.prog');
       let n = 0;
       for (let k = 0; k < list.length; k++) {
@@ -604,7 +604,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     };
     if (rb && !run) rb.addEventListener('click', () => runAll(false));
     // 저장된 전투 원본이 있는 트라이는 열자마자 자동으로 다시 계산(FFLogs 사용량 거의 0)
-    if (todo.length && !C.autoDone) { C.autoDone = 1; runAll(true); }
+    if ((todo.length || stale.length) && !C.autoDone) { C.autoDone = 1; runAll(true); }
     drawCompare(rows);
   }
   function drawCompare(rows) {

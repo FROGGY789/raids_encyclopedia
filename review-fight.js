@@ -239,11 +239,23 @@
     Bard: [97, 16495, 98, 100, 118, 101, 3558], Machinist: [2866, 7411, 2868, 7412, 2878, 2876], Dancer: [15989, 15990, 15991, 15992, 15998, 16011, 15997],
     BlackMage: [141, 142, 152, 3577, 3573, 158, 7420], Summoner: [163, 25883, 25801, 7427, 16508], RedMage: [7503, 7505, 7507, 7520, 7521, 7517], Pictomancer: [34650, 34651, 34675]
   };
+  // 같은 보고서에서 직업을 바꾸면 FFLogs 가 같은 사람을 직업마다 다른 캐릭터(id)로 만듦 → 표에는 예전 직업 id, 시전 기록엔 새 직업 id 가 섞일 수 있음.
+  // 그래서 이름(·서버)이 같은 플레이어 id 를 전부 한 사람으로 봄
+  function sameIds(S, id) {
+    if (!S.sameC) S.sameC = new Map();
+    if (S.sameC.has(id)) return S.sameC.get(id);
+    const p = S.players.find(x => x.id === id), a = S.actor.get(id), nm0 = lc((p && p.name) || (a && a.name) || ''), sv = (a && a.server) || (p && p.server) || '';
+    const set = new Set([id]);
+    if (nm0) S.actor.forEach(x => { if (x.type === 'Player' && lc(x.name) === nm0 && (!sv || !x.server || x.server === sv)) set.add(x.id); });
+    S.sameC.set(id, set); return set;
+  }
   function inferJobs(S, all) {
     S.players.forEach(p => {
-      const mine = new Map(); all.forEach(e => { if (e.sourceID === p.id && e.type === 'cast') mine.set(e.abilityGameID, (mine.get(e.abilityGameID) || 0) + 1); });
+      const ids = sameIds(S, p.id);
+      const mine = new Map(); all.forEach(e => { if (ids.has(e.sourceID) && e.type === 'cast') mine.set(e.abilityGameID, (mine.get(e.abilityGameID) || 0) + 1); });
       let best = null, bv = 0;
       Object.entries(SIG).forEach(([j, ids]) => { const v = ids.reduce((a, g) => a + (mine.get(g) || 0), 0); if (v > bv) { bv = v; best = j; } });
+      S.diag.jobSig = (S.diag.jobSig || []).concat([[p.name, p.id, [...ids], best, bv]]);
       if (best && bv >= 3 && best !== p.job) { S.diag.jobFix = (S.diag.jobFix || []).concat([[p.name, p.job, best]]); p.job = best; }
     });
     const order = { T: 0, H: 1, D: 2, L: 3 }; S.players.sort((a, b) => order[roleOf(a.job)] - order[roleOf(b.job)]);
@@ -279,7 +291,7 @@
     let R, lightOnly = !!light;
     try { R = (await S.opt.gql(light ? Q_PL : Q_P, vars)).reportData.report; }
     catch (e) { if (light) throw e; R = (await S.opt.gql(Q_PL, vars)).reportData.report; lightOnly = true; S.diag.fullFail = e.message; } // 한도 초과면 저장된 가벼운 데이터로라도
-    const casts = (await allCasts(S)).filter(e => e.sourceID === id && (e.type === 'cast' || e.type === 'begincast') && e.timestamp >= S.t0 && e.timestamp <= S.t0 + S.dur);
+    const ids = sameIds(S, id), casts = (await allCasts(S)).filter(e => ids.has(e.sourceID) && (e.type === 'cast' || e.type === 'begincast') && e.timestamp >= S.t0 && e.timestamp <= S.t0 + S.dur);
     S.diag['p' + id] = { casts: casts.length, graph: String(JSON.stringify(R.graph) || '').slice(0, 400), dmgAb: String(JSON.stringify(R.dmgAb) || '').slice(0, 300), buffs: String(JSON.stringify(R.buffs) || '').slice(0, 300) };
     const P = { R, casts, light: lightOnly };
     S.pc.set(id, P); return P;
@@ -863,7 +875,7 @@
             mist: Ap.onlyMe.reduce((a, y) => a + y.hits, 0) + Ap.vulns.reduce((a, y) => a + y.n, 0), dps: d ? d.total / (Ap.abc.effDur / 1000) : null });
         } catch (e) {}
       }
-      x.v = 3;
+      x.v = 4;  // 4: 직업 바꾼 사람(같은 이름의 여러 캐릭터)을 한 사람으로 묶어 직업 판정
     }
     scPut(x); return x;
   }
