@@ -199,6 +199,10 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv .dgrid.small{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .rv .sec{margin:28px 0 12px;font-size:17px;font-weight:900}.rv .sec small{font-size:12px;color:var(--sub,#6f6c78);font-weight:600}
 .rv .dgrid{align-items:start}
+.rv article.duty .dtop{all:unset;display:flex;flex-direction:column;gap:6px;cursor:pointer;border-radius:12px}
+.rv article.duty .dtop:focus-visible{outline:2px solid #2a241d;outline-offset:4px}
+.rv article.duty .more2{align-self:flex-start;font-size:12px;font-weight:800;color:#5a5045;background:rgba(255,255,255,.6);border-radius:999px;padding:2px 10px;margin-top:2px}
+.rv article.duty .dtop:hover .more2{background:#fff}
 .rv .lfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
 .rv .seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--card,#ececef)}
 .rv .seg button{border-radius:999px;padding:6px 13px;background:transparent;font-size:13px}
@@ -468,6 +472,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     b.title = f.name; b.addEventListener('click', () => openFight(r.code, f.id)); return b;
   }
   // 던전·레이드(전투 지역) 하나 = 카드 하나. 안에 보스별 트라이, 잡몹은 접어 둠
+  const openCards = new Set();
   function drawZones(list) {
     const l = bd.querySelector('.list');
     const zones = new Map();
@@ -490,9 +495,14 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     const card = (z, small) => {
       const pulls = [...z.bosses.values()].flat(), kills = pulls.filter(x => x.f.kill).length;
       const c = document.createElement('article'); c.className = 'duty t-' + z.type;
-      c.innerHTML = `<header><span class="badge">${z.type}</span><span class="when">${when(z.last)}</span></header>
+      const key = 'z:' + z.en, isOpen = openCards.has(key);
+      const bestAll = pulls.length ? (kills ? '클리어' : '최고 ' + Math.min(...pulls.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%') : '';
+      c.innerHTML = `<button type="button" class="dtop" aria-expanded="${isOpen}"><header><span class="badge">${z.type}</span><span class="when">${when(z.last)}</span></header>
         <h4>${esc(z.name)}</h4>
-        <p class="stat">${pulls.length ? `보스전 <b>${pulls.length}</b>번 · 클리어 <b>${kills}</b>번` : ''}${z.trash.length ? `${pulls.length ? ' · ' : ''}잡몹 <b>${z.trash.length}</b>번` : ''}</p>`;
+        <p class="stat">${pulls.length ? `보스전 <b>${pulls.length}</b>번 · 클리어 <b>${kills}</b>번` : ''}${z.trash.length ? `${pulls.length ? ' · ' : ''}잡몹 <b>${z.trash.length}</b>번` : ''}${bestAll && !kills ? ` · <b>${bestAll}</b>` : ''}</p>
+        <span class="more2">${isOpen ? '접기 ▲' : '펼치기 ▼'}</span></button><div class="dbody" ${isOpen ? '' : 'hidden'}></div>`;
+      const body = c.querySelector('.dbody');
+      c.querySelector('.dtop').addEventListener('click', () => { const o = body.hidden; body.hidden = !o; c.querySelector('.dtop').setAttribute('aria-expanded', String(o)); c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; if (o) openCards.add(key); else openCards.delete(key); });
       z.bossOrder.forEach(bn => {
         const arr = z.bosses.get(bn).sort((a, b) => b.at - a.at);
         const best = arr.some(x => x.f.kill) ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%';
@@ -500,13 +510,13 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
         box.innerHTML = `<div class="bh"><b>${esc(bn)}</b><span>${arr.length}번 · ${best}</span></div>${arr.length >= 2 ? `<button type="button" class="cmpb">트라이 ${arr.length}번 비교하기 →</button>` : ''}<div class="fights"></div>`;
         const cb = box.querySelector('.cmpb'); if (cb) cb.addEventListener('click', () => openCompare(z.name, bn, arr.slice().sort((a, b) => a.at - b.at)));
         arr.forEach(x => box.querySelector('.fights').appendChild(fightBtn(x.r, x.f)));
-        c.appendChild(box);
+        body.appendChild(box);
       });
       if (z.trash.length) {
         const d = document.createElement('details'); d.className = 'tr'; if (small) d.open = true;
         d.innerHTML = `<summary>잡몹 ${z.trash.length}번</summary><div class="fights"></div>`;
         z.trash.sort((a, b) => a.at - b.at).forEach(x => d.querySelector('.fights').appendChild(fightBtn(x.r, x.f)));
-        c.appendChild(d);
+        body.appendChild(d);
       }
       return c;
     };
