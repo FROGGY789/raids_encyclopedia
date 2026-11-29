@@ -51,6 +51,10 @@
     takenAb:table(fightIDs:$f,startTime:$st,endTime:$et,dataType:DamageTaken,viewBy:Ability,sourceID:$p) buffs:table(fightIDs:$f,startTime:$st,endTime:$et,dataType:Buffs,sourceID:$p)
     debuffs:table(fightIDs:$f,startTime:$st,endTime:$et,dataType:Debuffs,hostilityType:Friendlies,sourceID:$p) graph:graph(fightIDs:$f,startTime:$st,endTime:$et,dataType:DamageDone,sourceID:$p)}}}`;
   // 시간 정보: 파티 딜 그래프(아무도 못 친 구간 = 칠 수 없는 구간) + 적이 받은 피해 그래프(보스별 등장 구간)
+  // 보스 선택 가능/불가 기록(가장 정확한 '칠 수 없는 구간')
+  const Q_TU = `query($c:String,$f:[Int],$st:Float,$et:Float){reportData{report(code:$c){events(fightIDs:$f,startTime:$st,endTime:$et,hostilityType:Enemies,filterExpression:"type = \\"targetabilityupdate\\"",limit:2000){data}}}}`;
+  const DOWN_KEY = 'jamkeon.review.down';
+  const downOn = () => { try { return localStorage.getItem(DOWN_KEY) !== '0'; } catch (e) { return true; } };
   const Q_TIME = `query($c:String,$f:[Int],$st:Float,$et:Float){reportData{report(code:$c){pg:graph(fightIDs:$f,startTime:$st,endTime:$et,dataType:DamageDone) eg:graph(fightIDs:$f,dataType:DamageTaken,hostilityType:Enemies)}}}`;
   // 시전 기록: 전투 전체(파티 모두)를 받아서 사람별로 나눔. 사람 하나로 걸러 받으면 비는 경우가 있어서
   const Q_CASTS = `query($c:String,$f:[Int],$st:Float,$et:Float){reportData{report(code:$c){events(fightIDs:$f,dataType:Casts,startTime:$st,endTime:$et,limit:10000){data nextPageTimestamp}}}}`;
@@ -212,6 +216,28 @@
     if (!S.raid.length) S.raid = out.filter(e => e.type === 'cast' && RAID.includes(e.abilityGameID)).map(e => ({ t: e.timestamp - S.t0, id: e.abilityGameID, src: e.sourceID }));
     return (S.allCasts = out);
   }
+  /* 칠 수 없는 구간(= 이동 시간): 파티 전원이 적에게 공격 기술을 하나도 안 쓴 시간.
+   * 시전 기록 중 대상이 적(플레이어·소환수가 아닌 대상)인 것만 공격으로 셈 → 이동기·버프·힐은 자동으로 빠짐.
+   * 공격과 공격 사이가 6초 넘게 비면, 앞 공격 뒤 2.5초(GCD 한 번)부터 다음 공격까지를 이동 시간으로 봄 */
+  async function computeDown(S) {
+    if (S.downDone) return; S.downDone = 1;
+    const all = await allCasts(S);
+    const friendly = new Set([...S.actor.values()].filter(a => a.type === 'Player' || a.type === 'Pet' || a.petOwner).map(a => a.id));
+    const party = new Set(S.players.map(p => p.id));
+    const isParty = id => party.has(id) || (S.actor.get(id) && party.has(S.actor.get(id).petOwner));
+    const tgOf = e => e.targetID != null ? e.targetID : (e.target && e.target.id);
+    const hits = all.filter(e => e.type === 'cast' && isParty(e.sourceID) && tgOf(e) != null && tgOf(e) !== -1 && !friendly.has(tgOf(e))).map(e => e.timestamp - S.t0).filter(t => t >= 0 && t <= S.dur).sort((a, b) => a - b);
+    const down = [];
+    if (hits.length) {
+      if (hits[0] >= 6000) down.push({ s: 0, e: hits[0] });
+      for (let i = 1; i < hits.length; i++) if (hits[i] - hits[i - 1] >= 6000) down.push({ s: hits[i - 1] + 2500, e: hits[i] });
+      if (S.dur - hits[hits.length - 1] >= 6000) down.push({ s: hits[hits.length - 1] + 2500, e: S.dur });
+    }
+    S.diag.downCasts = hits.length;
+    S.down = downOn() ? down : []; S.downMs = S.down.reduce((a, d) => a + d.e - d.s, 0);
+    S.downSrc = '파티 전원이 공격 기술을 안 쓴 시간(6초 이상)';
+    S.diag.down = S.down.map(d => [Math.round(d.s / 1000), Math.round(d.e / 1000)]);
+  }
   async function loadPlayer(S, id) {
     if (S.pc.has(id)) return S.pc.get(id);
     const R = (await S.opt.gql(Q_P, Object.assign({ c: S.code, f: [S.fid], p: id }, S.win ? { st: S.win.s, et: S.win.e } : {}))).reportData.report;
@@ -225,7 +251,7 @@
     S.target = id;
     S.el.innerHTML = head(S) + '<p class="loading">이 사람의 기록 분석하는 중…</p>';
     bindHead(S);
-    try { S.P = await loadPlayer(S, id); S.A = analyze(S, id, S.P); S.SC = scoreOf(S, S.A, id); if (id === S.meId && !S.win) scPut(summary(S, S.A, id)); } catch (e) { S.P = null; S.A = null; S.perr = e.message; }
+    try { await computeDown(S); S.P = await loadPlayer(S, id); S.A = analyze(S, id, S.P); S.SC = scoreOf(S, S.A, id); if (id === S.meId && !S.win) scPut(summary(S, S.A, id)); } catch (e) { S.P = null; S.A = null; S.perr = e.message; }
     render(S);
   }
 
@@ -247,7 +273,7 @@
     S.el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', async () => {
       const i = +b.dataset.w, w = S.bossWins[i];
       S.win = i < 0 ? null : { s: w.s, e: w.e, i };
-      S.pc = new Map(); S.allCasts = null; S.raid = [];
+      S.pc = new Map(); S.allCasts = null; S.raid = []; S.downDone = 0;
       S.el.innerHTML = '<p class="loading">이 보스 구간만 다시 불러오는 중…</p>';
       try { await loadBase(S); await loadTime(S, false); } catch (e) { S.perr = e.message; }
       pick(S, S.target);
@@ -262,6 +288,8 @@
     S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; render(S); }));
     S.el.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
     if (S.tab === 'sum') { bindMemo(S); whipFill(S); }
+    const tg = S.el.querySelector('.dtog');
+    if (tg) tg.addEventListener('click', async () => { try { localStorage.setItem(DOWN_KEY, downOn() ? '0' : '1'); } catch (e) {} tg.disabled = true; S.downDone = 0; pick(S, S.target); });
   }
 
   /* ---------- 공통 조각 ---------- */
@@ -283,7 +311,7 @@
     const eff = A ? A.abc.effDur : S.dur, realDps = me ? me.total / (eff / 1000) : null, sc = S.SC;
     return `${sc ? `<section class="score"><div class="big g-${sc.grade}" style="--v:${sc.total}"><b>${sc.total}</b><span>${sc.grade}</span></div>
       <div class="parts">${sc.parts.map(p => `<div><span>${esc(p.k)} <small>${p.w}%</small></span>${bar(p.v, 100, p.v >= 80 ? '#2e9e55' : p.v >= 55 ? '#e58a00' : '#d6113f')}<b>${p.v}</b></div>`).join('')}</div>
-      <p class="meta">실제 전투 ${mmss(eff)} 기준${A && A.abc.downMs ? ` (칠 수 없던 ${Math.round(A.abc.downMs / 1000)}초 제외)` : ''} · 점수 = GCD 적용 30 · 재사용 기술 20 · 기믹 20 · 생존 15 · 시너지 10 · 도트/오버힐 5</p></section>` : ''}
+      <p class="meta">실제 전투 ${mmss(eff)} 기준${A && A.abc.downMs ? ` (칠 수 없던 ${Math.round(A.abc.downMs / 1000)}초 제외 · 근거: ${esc(S.downSrc || '')})` : ''} <button type="button" class="dtog" style="padding:2px 9px;font-size:11.5px">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button> · 점수 = GCD 적용 30 · 재사용 기술 20 · 기믹 20 · 생존 15 · 시너지 10 · 도트/오버힐 5</p></section>` : ''}
     <div class="cards">
       ${card(realDps != null ? num(realDps) : '-', '실전투 DPS', rk ? 'rDPS ' + num(rk.amount) + ' · 전체 시간 DPS ' + num(me && me.dps) : me ? '전체 시간 DPS ' + num(me.dps) : '')}
       ${card(rk && rk.pct != null ? Math.round(rk.pct) + '%' : '-', '순위', rk ? '같은 직업 중 백분위' : '순위 없음(공개 순위 없는 전투)')}
@@ -491,9 +519,33 @@
       const close = end => { if (run != null && end - run >= 5) S.down.push({ s: run * 1000, e: Math.min(S.dur, end * 1000) }); run = null; };
       for (let g = 0; g <= N; g++) { if (!act[g]) { if (run == null) run = g; } else close(g); }
       close(N);
-      // 그래프가 비정상(거의 다 비어 있음)이면 믿지 않음
+      // 딜 그래프로 추측한 구간은 보수적으로: 8초 이상만, 합계가 전투의 25%를 넘으면 믿지 않음
+      S.down = S.down.filter(d => d.e - d.s >= 8000);
       const dsum = S.down.reduce((a, d) => a + d.e - d.s, 0);
-      if (!ser.length || dsum > S.dur * 0.45) { S.diag.downIgnored = Math.round(dsum / 1000); S.down = []; }
+      if (!ser.length || dsum > S.dur * 0.25) { S.diag.downIgnored = Math.round(dsum / 1000); S.down = []; }
+      S.downSrc = S.down.length ? '딜 그래프(파티 전원 8초 이상 딜 0)' : '';
+      // 보스 선택 불가 기록이 있으면 그걸로 대체 (xivanalysis 와 같은 방식)
+      try {
+        const ev = ((await S.opt.gql(Q_TU, { c: S.code, f: [S.fid], st: S.t0, et: S.t0 + S.dur })).reportData.report.events.data || []).filter(e => e.type === 'targetabilityupdate');
+        if (ev.length) {
+          const names = String(S.fight.name || '').split(/\s*\/\s*/).filter(Boolean);
+          const bossIds = new Set([...S.actor.values()].filter(a => a.type === 'NPC' && (names.includes(a.name) || a.subType === 'Boss')).map(a => a.id));
+          const evs = ev.filter(e => bossIds.size ? bossIds.has(e.sourceID) : true).sort((a, b) => a.timestamp - b.timestamp);
+          if (evs.length) {
+            const state = new Map(); // 보스별 선택 가능 여부. 첫 기록이 '가능'이면 그 전엔 불가였던 것
+            evs.forEach(e => { if (!state.has(e.sourceID)) state.set(e.sourceID, e.targetable ? 0 : 1); });
+            const tl = []; let prevAny = [...state.values()].some(v => v), cur = 0;
+            const mark = t => { const any = [...state.values()].some(v => v); if (any !== prevAny) { tl.push([t, any]); prevAny = any; } };
+            if (!prevAny) tl.push([0, false]);
+            evs.forEach(e => { state.set(e.sourceID, e.targetable ? 1 : 0); mark(Math.max(0, e.timestamp - S.t0)); });
+            const down = []; let st = null;
+            tl.forEach(([t, any]) => { if (!any && st == null) st = t; if (any && st != null) { if (t - st >= 2000) down.push({ s: st, e: t }); st = null; } });
+            if (st != null && S.dur - st >= 2000) down.push({ s: st, e: S.dur });
+            S.down = down; S.downSrc = '보스 선택 불가 기록';
+          }
+        }
+      } catch (e) { S.diag.tuErr = e.message; }
+      if (!downOn()) { S.down = []; S.downSrc = ''; }
       S.downMs = S.down.reduce((a, d) => a + d.e - d.s, 0);
       S.diag.down = S.down.map(d => [Math.round(d.s / 1000), Math.round(d.e / 1000)]);
       if (first) {
@@ -734,7 +786,7 @@
     const S = { opt, code: opt.code, fid: opt.fid, pc: new Map(), diag: {} };
     await loadBase(S); await loadTime(S, false);
     const me = S.players.find(p => lc(p.name) === lc(opt.cfg.name)); if (!me) return null;
-    const P = await loadPlayer(S, me.id); const A = analyze(S, me.id, P);
+    await computeDown(S); const P = await loadPlayer(S, me.id); const A = analyze(S, me.id, P);
     const x = summary(S, A, me.id); scPut(x); return x;
   }
   window.JamFight = { open, analyzeOnly, scores: scGet };
