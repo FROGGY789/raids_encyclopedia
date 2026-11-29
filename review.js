@@ -166,6 +166,11 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv .dgrid.small{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .rv .sec{margin:28px 0 12px;font-size:17px;font-weight:900}.rv .sec small{font-size:12px;color:var(--sub,#6f6c78);font-weight:600}
 .rv .dgrid{align-items:start}
+.rv .lfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+.rv .seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--card,#ececef)}
+.rv .seg button{border-radius:999px;padding:6px 13px;background:transparent;font-size:13px}
+.rv .seg button[aria-pressed=true]{background:var(--ink,#16151a);color:var(--bg,#f6f5f8)}
+.rv .cust{display:inline-flex;gap:6px;align-items:center;font-size:13px}.rv .cust input{padding:6px 9px}
 .rv article.duty{border-radius:18px;padding:16px;background:#e9e6df;border:1px solid rgba(0,0,0,.08);box-shadow:0 3px 0 rgba(0,0,0,.06);display:flex;flex-direction:column;gap:6px;color:#2a241d;transition:transform .18s,box-shadow .18s}
 .rv article.duty:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.1)}
 .rv article.t-던전{background:#cfe6ee}.rv article.t-토벌전{background:#f6e0c4}.rv article.t-레이드{background:#dccbf1}.rv article.t-필드{background:#def3c8}
@@ -279,11 +284,27 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   }
 
   let view = lsGet('jamkeon.review.view', 'zone'), reps = null;
+  let { lfType = '전체', lfPer = 'all', lfFrom = '', lfTo = '' } = lsGet('jamkeon.review.lf', {});
+  // 기간 필터: [시작, 끝) 밀리초
+  function lfRange() {
+    const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    if (lfPer === '1') return [d0.getTime(), Infinity];
+    if (lfPer === '7' || lfPer === '30') return [d0.getTime() - (+lfPer - 1) * 864e5, Infinity];
+    if (lfPer === 'custom') { const a = lfFrom ? new Date(lfFrom + 'T00:00:00').getTime() : -Infinity, b = lfTo ? new Date(lfTo + 'T00:00:00').getTime() + 864e5 : Infinity; return [a, b]; }
+    return [-Infinity, Infinity];
+  }
+  const inRange = t => { const [a, b] = lfRange(); return t >= a && t < b; };
   async function renderLogs(force) {
     bd.innerHTML = `<div class="row" style="margin:0 0 12px"><div class="tabs2"><button type="button" data-v="zone">던전·레이드별</button><button type="button" data-v="rep">로그별</button></div>
       <button type="button" class="re" style="margin-left:auto">새로고침</button></div>
+      <div class="lfil"><div class="seg" role="group" aria-label="분류">${['전체', '던전', '토벌전', '레이드', '필드'].map(k => `<button type="button" data-ty="${k}" aria-pressed="${lfType === k}">${k}</button>`).join('')}</div>
+        <div class="seg" role="group" aria-label="기간">${[['all', '전체 기간'], ['1', '오늘'], ['7', '7일'], ['30', '30일'], ['custom', '직접 지정']].map(([k, n]) => `<button type="button" data-pe="${k}" aria-pressed="${lfPer === k}">${n}</button>`).join('')}</div>
+        <span class="cust" ${lfPer === 'custom' ? '' : 'hidden'}><input type="date" class="d1" value="${lfFrom}"> ~ <input type="date" class="d2" value="${lfTo}"></span></div>
       <div class="err" aria-live="polite"></div><div class="list"><p class="hint">최근 전투 불러오는 중…</p></div>
       <details class="byurl"><summary class="hint">목록에 없는 로그를 주소로 열기</summary><div class="row"><input class="url" placeholder="https://www.fflogs.com/reports/AbCd1234#fight=5" style="flex:1;min-width:240px"><button type="button" class="go">열기</button></div></details>`;
+    bd.querySelectorAll('[data-ty]').forEach(b => b.addEventListener('click', () => { lfType = b.dataset.ty; lsSet('jamkeon.review.lf', { lfType, lfPer, lfFrom, lfTo }); renderLogs(); }));
+    bd.querySelectorAll('[data-pe]').forEach(b => b.addEventListener('click', () => { lfPer = b.dataset.pe; if (lfPer === 'custom' && !lfFrom) { lfTo = dayKey(Date.now()); lfFrom = dayKey(Date.now() - 6 * 864e5); } lsSet('jamkeon.review.lf', { lfType, lfPer, lfFrom, lfTo }); renderLogs(); }));
+    bd.querySelectorAll('.cust input').forEach(inp => inp.addEventListener('change', () => { lfFrom = bd.querySelector('.d1').value; lfTo = bd.querySelector('.d2').value; lsSet('jamkeon.review.lf', { lfType, lfPer, lfFrom, lfTo }); draw(); }));
     bd.querySelectorAll('[data-v]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === view)); b.addEventListener('click', () => { view = b.dataset.v; lsSet('jamkeon.review.view', view); renderLogs(); }); });
     bd.querySelector('.re').addEventListener('click', () => renderLogs(true));
     bd.querySelector('.go').addEventListener('click', async () => {
@@ -310,7 +331,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       draw();
     } catch (e) { fail(e); }
   }
-  function draw() { if (view === 'rep') drawReports(reps); else drawZones(reps); }
+  function draw() { if (view === 'rep') drawReports((reps || []).filter(r => (r.fights || []).some(f => inRange(r.startTime + f.startTime)))); else drawZones(reps); }
   /* 지역 이름(영문 → 한섭). FFLogs 는 보스·몬스터 이름은 한국어로 주지만 지역 이름은 영어로 줌 */
   const ZONE_KO = {
     'Sastasha': '사스타샤 침식 동굴', 'The Tam-Tara Deepcroft': '탐타라 묘소', 'Copperbell Mines': '구리종 광산', 'Halatali': '할라탈리 수련장', 'The Thousand Maws of Toto-Rak': '토토라크 감옥', 'Haukke Manor': '하우케타 별궁',
@@ -354,17 +375,19 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     const l = bd.querySelector('.list');
     const zones = new Map();
     (list || []).forEach(r => (r.fights || []).forEach(f => {
+      if (!inRange(r.startTime + f.startTime)) return;
       const zn = (f.gameZone && f.gameZone.name) || (r.zone && r.zone.name) || '기타', key = (f.gameZone && f.gameZone.id) || zn;
       if (!zones.has(key)) zones.set(key, { en: zn, last: 0, first: Infinity, bosses: new Map(), trash: [] });
       const z = zones.get(key), at = r.startTime + f.startTime; z.last = Math.max(z.last, at); z.first = Math.min(z.first, at);
       if (f.encounterID) { if (!z.bosses.has(f.name)) z.bosses.set(f.name, []); z.bosses.get(f.name).push({ r, f, at }); }
       else z.trash.push({ r, f, at });
     }));
-    if (!zones.size) { l.innerHTML = '<p class="hint">최근 전투 기록 없음. FFLogs 에 로그가 올라가 있는지, 설정의 캐릭터 이름·서버를 확인.</p>'; return; }
+    if (!zones.size) { l.innerHTML = `<p class="hint">${lfPer !== 'all' ? '이 기간에 전투 기록 없음.' : '최근 전투 기록 없음. FFLogs 에 로그가 올라가 있는지, 설정의 캐릭터 이름·서버를 확인.'}</p>`; return; }
     const all = [...zones.values()].map(z => {
       const bossOrder = [...z.bosses.entries()].sort((a, b) => Math.min(...a[1].map(x => x.at)) - Math.min(...b[1].map(x => x.at))).map(e => e[0]);
       return Object.assign(z, koZone(z.en, bossOrder, [...new Set(z.trash.map(x => x.f.name))]), { bossOrder });
-    }).sort((a, b) => b.last - a.last);
+    }).filter(z => lfType === '전체' || z.type === lfType).sort((a, b) => b.last - a.last);
+    if (!all.length) { l.innerHTML = `<p class="hint">「${lfType}」 기록이 이 기간에 없음.</p>`; return; }
     const duties = all.filter(z => z.type !== '필드'), fields = all.filter(z => z.type === '필드');
     l.innerHTML = `<div class="dgrid"></div>${fields.length ? `<h3 class="sec">필드 · 잡몹 <small>${fields.length}곳</small></h3><div class="dgrid small"></div>` : ''}`;
     const card = (z, small) => {
