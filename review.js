@@ -119,6 +119,21 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv .fights button{font-size:12.5px;padding:6px 10px;background:var(--bg,#f6f5f8);border:1px solid var(--line,#dddbe2)}
 .rv .fights button.kill{border-color:#3fbf7f;color:#1f8a55}
 .rv .fights button.trash{opacity:.8;font-size:12px}
+.rv .dash .dbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.rv .dtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.rv .dt{border-radius:18px;padding:16px;background:var(--card,#ececef);border-top:4px solid var(--c,#8a8796)}
+.rv .dt b{display:block;font-size:34px;font-weight:900;letter-spacing:-.02em;line-height:1.05;color:var(--c,inherit)}.rv .dt span{font-size:13px;font-weight:800}.rv .dt small{display:block;font-size:12px;color:var(--sub,#6f6c78);margin-top:3px}
+.rv .g-S{--c:#7b4fd6}.rv .g-A{--c:#2e9e55}.rv .g-B{--c:#3f7fd6}.rv .g-C{--c:#e58a00}.rv .g-D{--c:#d6113f}.rv .dt.up{--c:#2e9e55}.rv .dt.down{--c:#d6113f}
+.rv em.up{color:#2e9e55;font-style:normal;font-weight:800}.rv em.down{color:#d6113f;font-style:normal;font-weight:800}
+.rv .dtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:14px}@media(max-width:900px){.rv .dtwo{grid-template-columns:1fr}}
+.rv .dash section{border:1px solid var(--line,#dddbe2);border-radius:18px;padding:14px 16px;background:color-mix(in srgb,var(--card,#ececef) 35%,transparent)}
+.rv .dash section h3{margin:0 0 8px;font-size:15px;font-weight:900}.rv .dash section h3 small{font-size:12px;color:var(--sub,#6f6c78);font-weight:600}
+.rv svg.ch{width:100%;height:auto;display:block}.rv svg.ch text{font:600 11px "Pretendard Variable",Pretendard,system-ui,sans-serif;fill:var(--sub,#6f6c78)}.rv svg.ch text.v{fill:var(--ink,#16151a);font-weight:800}
+.rv table.dtab{width:100%;border-collapse:collapse;font-size:13px}.rv table.dtab td,.rv table.dtab th{padding:6px 8px;border-bottom:1px solid var(--line,#dddbe2)}.rv table.dtab .n{text-align:right;white-space:nowrap}
+.rv table.dtab tr.click{cursor:pointer}.rv table.dtab tr.click:hover td{background:color-mix(in srgb,#a597e3 10%,transparent)}
+.rv .sb{display:inline-block;min-width:44px;text-align:center;border-radius:999px;padding:2px 8px;color:#fff;font-weight:800;background:var(--c,#8a8796)}
+.rv span.k{font-size:11px;color:#1f8a55;font-weight:800}.rv span.w{font-size:11px;color:#c8103a;font-weight:800}
+.rv .pbar{position:relative;height:14px;border-radius:5px;background:color-mix(in srgb,var(--line,#dddbe2) 70%,transparent)}.rv .pbar u{position:absolute;inset:0 auto 0 0;border-radius:5px;background:#7b68d6}.rv .pbar i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink,#16151a)}
 .rv .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
 .rv .dgrid.small{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .rv .sec{margin:28px 0 12px;font-size:17px;font-weight:900}.rv .sec small{font-size:12px;color:var(--sub,#6f6c78);font-weight:600}
@@ -191,7 +206,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
       dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><div class="tabs" role="tablist">
-        <button type="button" data-t="logs">내 기록</button><button type="button" data-t="notes">반성노트</button><button type="button" data-t="set">설정</button></div>
+        <button type="button" data-t="logs">내 기록</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="notes">반성노트</button><button type="button" data-t="set">설정</button></div>
         <button type="button" class="x" aria-label="닫기">✕</button></div><div class="rv-bd"></div></div>`;
       document.body.appendChild(dlg);
       bd = dlg.querySelector('.rv-bd');
@@ -207,7 +222,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   function setErr(m) { const e = bd && bd.querySelector('.err'); if (e) e.textContent = m; }
   function show(t) {
     tab = t; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
-    if (t === 'set') renderSet(); else if (t === 'notes') renderNotes(); else renderLogs();
+    if (t === 'set') renderSet(); else if (t === 'notes') renderNotes(); else if (t === 'dash') renderDash(); else renderLogs();
   }
 
   function renderSet() {
@@ -368,6 +383,86 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     tab = 'fight'; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     bd.scrollTop = 0;
     window.JamFight.open(bd, { code, fid, gql, cfg, back: () => show('logs'), saveNote, loadNotes });
+  }
+
+  /* ---------- 대시보드: 전투 점수 모음 (일별 평균 · 주간 · 향상도) ---------- */
+  async function loadReps() {
+    if (reps) return reps;
+    const all = new Map();
+    if (cfg.name) { const c = (await gql(Q_CHAR, { n: cfg.name, s: cfg.server, r: cfg.region })).characterData.character; ((c && c.recentReports && c.recentReports.data) || []).forEach(r => all.set(r.code, r)); }
+    const t = lsGet(TOK, null);
+    if (t && t.user) { try { const u = (await gql(Q_MINE)).userData.currentUser; if (u) ((await gql(Q_UREP, { u: u.id })).reportData.reports.data || []).forEach(r => { if (!all.has(r.code)) all.set(r.code, r); }); } catch (e) {} }
+    return (reps = [...all.values()].sort((a, b) => b.startTime - a.startTime));
+  }
+  const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const weekKey = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d.getTime()); };
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const gradeOf = v => v >= 90 ? 'S' : v >= 80 ? 'A' : v >= 65 ? 'B' : v >= 50 ? 'C' : 'D';
+  let dashBusy = false;
+  async function renderDash() {
+    bd.innerHTML = '<p class="hint">불러오는 중…</p>';
+    let list;
+    try { await loadReps(); } catch (e) { bd.innerHTML = `<div class="err">${esc(e.message === 'NEED_LOGIN' ? 'FFLogs 연결이 필요함 → 설정 탭' : e.message)}</div>`; return; }
+    const cand = []; (reps || []).forEach(r => (r.fights || []).forEach(f => { if (f.encounterID) cand.push({ r, f, id: r.code + ':' + f.id, at: r.startTime + f.startTime }); }));
+    const sc = window.JamFight ? window.JamFight.scores() : {};
+    list = Object.values(sc).filter(x => !String(x.id).includes('@')).sort((a, b) => a.at - b.at);
+    const missing = cand.filter(c => !sc[c.id]);
+    const now = Date.now(), today = dayKey(now), wk = weekKey(now), lastWk = weekKey(now - 7 * 864e5);
+    const by = (keyFn) => { const m = new Map(); list.forEach(x => { const k = keyFn(x.at); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; };
+    const days = by(dayKey), weeks = by(weekKey);
+    const tAvg = avg((days.get(today) || []).map(x => x.score)), wAvg = avg((weeks.get(wk) || []).map(x => x.score)), lwAvg = avg((weeks.get(lastWk) || []).map(x => x.score));
+    const allAvg = avg(list.map(x => x.score));
+    // 향상도: 최근 10판 평균 - 그 전 10판 평균
+    const last10 = avg(list.slice(-10).map(x => x.score)), prev10 = avg(list.slice(-20, -10).map(x => x.score));
+    const tile = (v, k, sub, cls) => `<div class="dt ${cls || ''}"><b>${v}</b><span>${k}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    const fmt = v => v == null ? '-' : Math.round(v);
+    const delta = (a, b) => a == null || b == null ? '' : `<em class="${a - b >= 0 ? 'up' : 'down'}">${a - b >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(a - b))}</em>`;
+    bd.innerHTML = `<div class="dash">
+      <div class="dbar"><span class="hint">${list.length ? `점수가 매겨진 전투 ${list.length}개` : '아직 점수가 매겨진 전투가 없음'}${missing.length ? ` · 아직 분석 안 한 보스 전투 ${missing.length}개` : ''}</span>
+        ${missing.length ? `<button type="button" class="pri runall">최근 전투 자동 분석 (${Math.min(15, missing.length)}개)</button>` : ''}<span class="prog hint"></span></div>
+      <div class="dtiles">${tile(fmt(tAvg), '오늘 평균', (days.get(today) || []).length + '판', tAvg != null ? 'g-' + gradeOf(tAvg) : '')}${tile(fmt(wAvg), '이번 주 평균', `${(weeks.get(wk) || []).length}판 ${delta(wAvg, lwAvg)}`, wAvg != null ? 'g-' + gradeOf(wAvg) : '')}
+        ${tile(fmt(lwAvg), '지난주 평균', (weeks.get(lastWk) || []).length + '판')}${tile(last10 != null && prev10 != null ? (last10 - prev10 >= 0 ? '+' : '') + Math.round(last10 - prev10) : '-', '향상도', '최근 10판 vs 그 전 10판', last10 != null && prev10 != null ? (last10 >= prev10 ? 'up' : 'down') : '')}
+        ${tile(fmt(allAvg), '전체 평균', list.length + '판')}</div>
+      ${list.length ? `<div class="dtwo"><section><h3>일별 평균 점수 <small>최근 14일</small></h3>${lineChart([...days.entries()].sort().slice(-14).map(([k, v]) => [k.slice(5).replace('-', '/'), avg(v.map(x => x.score)), v.length]))}</section>
+        <section><h3>주간 평균 점수 <small>최근 8주 · 월요일 시작</small></h3>${barChart([...weeks.entries()].sort().slice(-8).map(([k, v]) => [k.slice(5).replace('-', '/') + '주', avg(v.map(x => x.score)), v.length]))}</section></div>
+      <div class="dtwo"><section><h3>항목별 평균 <small>이번 주 vs 지난주</small></h3>${partsCmp(weeks.get(wk) || [], weeks.get(lastWk) || [])}</section>
+        <section><h3>콘텐츠별 <small>평균 · 최고 · 판 수</small></h3>${contentTable(list)}</section></div>
+      <section><h3>최근 전투 <small>누르면 상세 분석</small></h3><table class="dtab"><tr><th>날짜</th><th>콘텐츠</th><th>직업</th><th class="n">점수</th><th class="n">GCD</th><th class="n">사망</th><th class="n">기믹 실수</th><th class="n">실전투 DPS</th></tr>
+        ${list.slice(-25).reverse().map(x => `<tr class="click" data-o="${esc(x.code)}:${x.fid}"><td>${new Date(x.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</td><td>${esc(x.boss)}${x.kill ? ' <span class="k">클리어</span>' : x.pct != null ? ` <span class="w">${Number(x.pct).toFixed(1)}%</span>` : ''}</td><td>${esc(x.job || '')}</td><td class="n"><span class="sb g-${x.grade}">${x.score} ${x.grade}</span></td><td class="n">${x.up != null ? (x.up * 100).toFixed(1) + '%' : '-'}</td><td class="n">${x.deaths}</td><td class="n">${x.mist}</td><td class="n">${x.dps != null ? Math.round(x.dps).toLocaleString() : '-'}</td></tr>`).join('')}</table></section>` : '<p class="hint" style="margin-top:20px">전투를 열어 보거나 「최근 전투 자동 분석」을 누르면 점수가 쌓임. 점수는 이 브라우저에 저장됨.</p>'}
+    </div>`;
+    bd.querySelectorAll('tr[data-o]').forEach(tr => tr.addEventListener('click', () => { const [c, f] = tr.dataset.o.split(':'); openFight(c, +f); }));
+    const btn = bd.querySelector('.runall');
+    if (btn) btn.addEventListener('click', async () => {
+      if (dashBusy) return; dashBusy = true; btn.disabled = true;
+      const todo = missing.sort((a, b) => b.at - a.at).slice(0, 15), pg = bd.querySelector('.prog');
+      for (let i = 0; i < todo.length; i++) {
+        pg.textContent = `${i + 1}/${todo.length} · ${todo[i].f.name} 분석 중…`;
+        try { await window.JamFight.analyzeOnly({ code: todo[i].r.code, fid: todo[i].f.id, gql, cfg }); } catch (e) { pg.textContent = '중단: ' + e.message; break; }
+      }
+      dashBusy = false; if (tab === 'dash') renderDash();
+    });
+  }
+  function lineChart(pts) {
+    if (!pts.length) return '<p class="hint">데이터 없음</p>';
+    const W = 560, H = 200, L = 30, B = 26, X = i => L + (pts.length === 1 ? (W - L) / 2 : i * (W - L - 16) / (pts.length - 1)), Y = v => H - B - v / 100 * (H - B - 12);
+    let g = ''; [50, 65, 80, 90].forEach(v => { g += `<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".08"/><text x="${L - 4}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`; });
+    const path = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
+    return `<svg class="ch" viewBox="0 0 ${W} ${H}">${g}<polyline points="${path}" fill="none" stroke="#7b68d6" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p[1])}" r="4.5" fill="#7b68d6"><title>${p[0]} · ${Math.round(p[1])}점 · ${p[2]}판</title></circle><text x="${X(i)}" y="${Y(p[1]) - 9}" text-anchor="middle" class="v">${Math.round(p[1])}</text><text x="${X(i)}" y="${H - 8}" text-anchor="middle">${p[0]}</text>`).join('')}</svg>`;
+  }
+  function barChart(pts) {
+    if (!pts.length) return '<p class="hint">데이터 없음</p>';
+    const W = 560, H = 200, L = 10, B = 26, bw = Math.min(54, (W - L) / pts.length - 12), Y = v => H - B - v / 100 * (H - B - 18);
+    return `<svg class="ch" viewBox="0 0 ${W} ${H}">${pts.map((p, i) => { const x = L + i * (W - L) / pts.length + 6, c = p[1] >= 80 ? '#2e9e55' : p[1] >= 65 ? '#3f7fd6' : p[1] >= 50 ? '#e58a00' : '#d6113f'; return `<rect x="${x}" y="${Y(p[1])}" width="${bw}" height="${H - B - Y(p[1])}" rx="5" fill="${c}"><title>${p[0]} · ${Math.round(p[1])}점 · ${p[2]}판</title></rect><text x="${x + bw / 2}" y="${Y(p[1]) - 5}" text-anchor="middle" class="v">${Math.round(p[1])}</text><text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${p[0]}</text>`; }).join('')}</svg>`;
+  }
+  function partsCmp(a, b) {
+    const keys = [...new Set([...a, ...b].flatMap(x => (x.parts || []).map(p => p.k)))];
+    if (!keys.length) return '<p class="hint">이번 주·지난주 기록이 없음</p>';
+    const pa = k => avg(a.flatMap(x => (x.parts || []).filter(p => p.k === k).map(p => p.v))), pb = k => avg(b.flatMap(x => (x.parts || []).filter(p => p.k === k).map(p => p.v)));
+    return `<table class="dtab">${keys.map(k => { const x = pa(k), y = pb(k); return `<tr><td>${esc(k)}</td><td style="width:46%"><div class="pbar"><u style="width:${x == null ? 0 : x}%"></u><i style="left:${y == null ? -10 : y}%" title="지난주"></i></div></td><td class="n">${x == null ? '-' : Math.round(x)}</td><td class="n">${x != null && y != null ? `<em class="${x >= y ? 'up' : 'down'}">${x >= y ? '▲' : '▼'}${Math.abs(Math.round(x - y))}</em>` : ''}</td></tr>`; }).join('')}</table><p class="hint">막대 = 이번 주, 세로선 = 지난주</p>`;
+  }
+  function contentTable(list) {
+    const m = new Map(); list.forEach(x => { const k = x.boss; if (!m.has(k)) m.set(k, []); m.get(k).push(x); });
+    return `<table class="dtab"><tr><th>콘텐츠</th><th class="n">평균</th><th class="n">최고</th><th class="n">판</th></tr>${[...m.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([k, v]) => { const a = avg(v.map(x => x.score)); return `<tr><td>${esc(k)}</td><td class="n"><span class="sb g-${gradeOf(a)}">${Math.round(a)}</span></td><td class="n">${Math.max(...v.map(x => x.score))}</td><td class="n">${v.length}</td></tr>`; }).join('')}</table>`;
   }
 
   async function renderNotes() {
