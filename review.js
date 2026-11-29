@@ -63,6 +63,14 @@
   const cGet = k => store('readonly', st => st.get(k)), cPut = (k, v) => store('readwrite', st => st.put(v, k));
   window.JamFFCache = { count: () => store('readonly', st => st.count()), clear: () => store('readwrite', st => st.clear()),
     // 그 전투의 기본 데이터(파티·딜 표)가 저장돼 있나
+    // 저장된 전투 기본 데이터로 목록 다시 만들기(목록도 못 받을 때)
+    reports: async () => {
+      const db = await openDB(); if (!db) return [];
+      const rows = await new Promise(res => { try { const out = [], tx = db.transaction('q', 'readonly'), cur = tx.objectStore('q').openCursor(); cur.onsuccess = () => { const c = cur.result; if (!c) return res(out); if (String(c.key).includes('playerDetails')) out.push(c.value); c.continue(); }; cur.onerror = () => res(out); } catch (e) { res([]); } });
+      const m = new Map();
+      rows.forEach(d => { const r = d && d.reportData && d.reportData.report; if (!r || !r.fights) return; if (!m.has(r.code)) m.set(r.code, { code: r.code, title: r.title, startTime: r.startTime, zone: r.zone, fights: [] }); const x = m.get(r.code); r.fights.forEach(f => { if (!x.fights.some(y => y.id === f.id)) x.fights.push(Object.assign({ encounterID: f.encounterID != null ? f.encounterID : 1 }, f)); }); });
+      return [...m.values()].sort((a, b) => b.startTime - a.startTime);
+    },
     has: async (c, f) => { const keys = (await store('readonly', st => st.getAllKeys())) || []; const tag = `"c":"${c}","f":[${f}]`; return keys.some(k => String(k).includes('playerDetails') && String(k).includes(tag)); } };
   const cacheable = (q, v) => /fightIDs:\$f/.test(q) && v && v.c && !/rateLimitData|characterData|userData/.test(q);
   let apiHost = 'https://ko.fflogs.com';
@@ -412,7 +420,13 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       try { const r = (await gql(Q_REPORT, { c: m[1] })).reportData.report; reps = [r].concat((reps || []).filter(x => x.code !== r.code)); draw(); } catch (e) { fail(e); }
     });
     if (reps && !force) { draw(); return; }
-    try { repPage = 0; repMore = true; reps = []; await fetchPage(); draw(); } catch (e) { fail(e); }
+    try { repPage = 0; repMore = true; reps = []; await fetchPage(); draw(); }
+    catch (e) {
+      // 목록을 못 받으면(한도 초과 등) 지금까지 열어 본 전투로 목록을 만들어 보여 줌
+      const cached = e.message !== 'NEED_LOGIN' ? await window.JamFFCache.reports() : [];
+      if (cached.length) { reps = cached; repMore = false; staleNote = true; draw(); const er = bd.querySelector('.err'); if (er) er.textContent = ''; }
+      else fail(e);
+    }
   }
   // 로그 한 쪽(40개)씩: 캐릭터가 나온 로그 + (FFLogs 로그인이면) 내가 올린 로그
   let repPage = 0, repMore = true;
