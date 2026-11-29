@@ -64,8 +64,14 @@
     if (apiHost !== FF) { try { r = await fetch(apiHost + path, opt); if (!r.ok && r.status !== 401) throw 0; } catch (e) { apiHost = FF; r = null; } }
     if (!r) r = await fetch(FF + path, opt);
     if (r.status === 401) { lsSet(TOK, null); throw new Error('NEED_LOGIN'); }
-    const j = await r.json();
-    if (j.errors && j.errors.length) throw new Error(j.errors.map(e => e.message).join(' / '));
+    let j = null; const txt = await r.text(); try { j = JSON.parse(txt); } catch (e) {}
+    if (r.status === 429 || /rate|too many|limit/i.test((j && (j.error || j.message)) || '')) throw new Error('RATE');
+    if (j && j.errors && j.errors.length) throw new Error(j.errors.map(e => e.message).join(' / '));
+    if (!j || !j.data) {
+      // 한국어 주소에서 이상한 응답이면 www 로 한 번 더
+      if (apiHost !== FF) { apiHost = FF; return gql(query, variables); }
+      throw new Error(`FFLogs 응답 이상 (${r.status}) ${String((j && (j.error || j.message)) || txt).slice(0, 120)}`);
+    }
     return j.data;
   }
 
@@ -331,7 +337,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       </div>
       <div class="row"><button type="button" class="pri save">저장</button><button type="button" class="login">FFLogs 로그인</button><button type="button" class="out">연결 끊기</button>
       <span class="hint">${t && t.exp > Date.now() ? (t.user ? '내 계정으로 연결됨' : '키로 연결됨') : '연결 안 됨'}</span></div>
-      <div class="err" aria-live="polite"></div>`;
+      <p class="hint rl">FFLogs 사용량 확인 중…</p><div class="err" aria-live="polite"></div>`;
+    gql('query{rateLimitData{limitPerHour pointsSpentThisHour pointsResetIn}}').then(d => { const x = d.rateLimitData, el = bd.querySelector('.rl'); if (el && x) el.textContent = `FFLogs 사용량: 이번 1시간 ${Math.round(x.pointsSpentThisHour)} / ${x.limitPerHour} 포인트 · ${Math.ceil(x.pointsResetIn / 60)}분 뒤 초기화`; }).catch(e => { const el = bd.querySelector('.rl'); if (el) el.textContent = e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 씀 (1시간 안에 풀림)' : ''; });
     const val = n => bd.querySelector(`[name=${n}]`).value.trim();
     const keep = () => { cfg = { id: val('id'), secret: val('secret'), name: val('name'), server: val('server'), region: 'KR' }; lsSet(LS, cfg); };
     bd.querySelector('.save').addEventListener('click', () => { keep(); lsSet(TOK, null); show('logs'); });
@@ -491,6 +498,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     const g2 = l.querySelector('.dgrid.small'); if (g2) fields.forEach(z => g2.appendChild(card(z, 1)));
   }
   function fail(e) {
+    if (e.message === 'RATE') { setErr('FFLogs 사용량 한도(1시간 단위)를 다 썼음. 보통 1시간 안에 풀림. 설정 탭에서 남은 양 확인 가능.'); const l = bd.querySelector('.list'); if (l) l.innerHTML = ''; return; }
     if (e.message === 'NEED_LOGIN') { bd.querySelector('.list').innerHTML = '<p class="hint">FFLogs 연결이 필요함 → 설정 탭에서 로그인.</p>'; return; }
     setErr('불러오기 실패: ' + e.message + ' (네트워크나 FFLogs 설정 확인)'); const l = bd.querySelector('.list'); if (l) l.innerHTML = '';
   }
@@ -529,7 +537,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     const rb = bd.querySelector('.runc');
     if (rb && !run) rb.addEventListener('click', async () => {
       rb.disabled = true; const pg = bd.querySelector('.prog');
-      for (let k = 0; k < todo.length; k++) { pg.textContent = `${k + 1}/${todo.length} 분석 중…`; try { await window.JamFight.analyzeOnly({ code: todo[k].x.r.code, fid: todo[k].x.f.id, gql, cfg, party: true }); } catch (e) { pg.textContent = '중단: ' + e.message; break; } }
+      for (let k = 0; k < todo.length; k++) { pg.textContent = `${k + 1}/${todo.length} 분석 중…`; try { await window.JamFight.analyzeOnly({ code: todo[k].x.r.code, fid: todo[k].x.f.id, gql, cfg, party: true }); } catch (e) { pg.textContent = e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 써서 멈춤 — 1시간 안에 풀리면 다시 누르기' : '중단: ' + e.message; break; } }
       renderCompare();
     });
     drawCompare(rows);
@@ -697,7 +705,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       const todo = missing.sort((a, b) => b.at - a.at).slice(0, 15), pg = bd.querySelector('.prog');
       for (let i = 0; i < todo.length; i++) {
         pg.textContent = `${i + 1}/${todo.length} · ${todo[i].f.name} 분석 중…`;
-        try { await window.JamFight.analyzeOnly({ code: todo[i].r.code, fid: todo[i].f.id, gql, cfg }); } catch (e) { pg.textContent = '중단: ' + e.message; break; }
+        try { await window.JamFight.analyzeOnly({ code: todo[i].r.code, fid: todo[i].f.id, gql, cfg }); } catch (e) { pg.textContent = e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 써서 멈춤 — 1시간 안에 풀리면 다시 누르기' : '중단: ' + e.message; break; }
       }
       dashBusy = false; if (tab === 'dash') renderDash();
     });

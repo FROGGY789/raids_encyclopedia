@@ -164,7 +164,7 @@
     root.innerHTML = '<div class="jf"><p class="loading">전투 기록 불러오는 중…</p></div>';
     const el = root.firstChild;
     loadBase(S).then(() => loadTime(S, true)).then(() => { pick(S, S.meId); }).catch(e => {
-      el.innerHTML = `<button type="button" class="back">← 기록으로</button><p class="err">${esc(e.message === 'NEED_LOGIN' ? 'FFLogs 연결이 필요함 → 설정 탭' : '불러오기 실패: ' + e.message)}</p>`;
+      el.innerHTML = `<button type="button" class="back">← 기록으로</button><p class="err">${esc(e.message === 'NEED_LOGIN' ? 'FFLogs 연결이 필요함 → 설정 탭' : e.message === 'RATE' ? 'FFLogs 사용량 한도(1시간 단위)를 다 썼음. 1시간 안에 풀림.' : '불러오기 실패: ' + e.message)}</p>`;
       el.querySelector('.back').addEventListener('click', opt.back);
     });
     S.el = el;
@@ -275,7 +275,7 @@
     S.el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', async () => {
       const i = +b.dataset.w, w = S.bossWins[i];
       S.win = i < 0 ? null : { s: w.s, e: w.e, i };
-      S.pc = new Map(); S.allCasts = null; S.raid = []; S.downDone = 0; S.party = {};
+      S.pc = new Map(); S.allCasts = null; S.raid = []; S.downDone = 0; S.party = S.party ? {} : null;
       S.el.innerHTML = '<p class="loading">이 보스 구간만 다시 불러오는 중…</p>';
       try { await loadBase(S); await loadTime(S, false); } catch (e) { S.perr = e.message; }
       pick(S, S.target);
@@ -289,9 +289,9 @@
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
     S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; render(S); }));
     S.el.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
-    if (S.tab === 'sum') { bindMemo(S); whipFill(S); partyScores(S); }
+    if (S.tab === 'sum') { bindMemo(S); whipFill(S); if (S.party) partyScores(S); const pr = S.el.querySelector('.prun'); if (pr) pr.addEventListener('click', () => { S.party = {}; partyScores(S); }); }
     const tg = S.el.querySelector('.dtog');
-    if (tg) tg.addEventListener('click', async () => { try { localStorage.setItem(DOWN_KEY, downOn() ? '0' : '1'); } catch (e) {} tg.disabled = true; S.downDone = 0; S.party = {}; pick(S, S.target); });
+    if (tg) tg.addEventListener('click', async () => { try { localStorage.setItem(DOWN_KEY, downOn() ? '0' : '1'); } catch (e) {} tg.disabled = true; S.downDone = 0; S.party = S.party ? {} : null; pick(S, S.target); });
   }
 
   /* ---------- 공통 조각 ---------- */
@@ -324,7 +324,7 @@
     </div>
     <section><h3>딜 그래프 <small>${esc(tname(S))} · 5초 평균 · 세로선 = 파티 시너지 / 빨간 점 = 사망</small></h3>${graph(S)}</section>
     ${whip(S)}
-    <section><h3>파티 점수 <small>파티원 모두 같은 기준(100점)으로 · 행을 누르면 그 사람 분석</small></h3><div class="pscores"><p class="meta">파티원 기록 분석하는 중…</p></div></section>
+    <section><h3>파티 점수 <small>파티원 모두 같은 기준(100점)으로 · 행을 누르면 그 사람 분석</small></h3><div class="pscores">${S.party ? '<p class="meta">파티원 기록 분석하는 중…</p>' : '<button type="button" class="prun">파티원 8명 점수 계산하기</button> <span class="meta">FFLogs 사용량을 꽤 씀(사람마다 질의 1번)</span>'}</div></section>
     <div class="two">
       <section><h3>파티 딜 <small>DPS</small></h3><table>${S.dmgRows.slice().sort((a, b) => b.dps - a.dps).map(r => `<tr class="click${r.id === S.target ? ' me' : ''}" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td style="width:45%">${bar(r.dps, maxD, ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.dps)}</td></tr>`).join('')}</table></section>
       <section><h3>먼저 고칠 것 <small><button type="button" data-go="an" style="padding:2px 8px;font-size:12px">분석 전체 보기 →</button></small></h3>
@@ -369,8 +369,7 @@
 
   /* ---------- 파티 점수: 파티원 전원을 같은 기준으로 ---------- */
   async function partyScores(S) {
-    const box = S.el.querySelector('.pscores'); if (!box) return;
-    S.party = S.party || {};
+    const box = S.el.querySelector('.pscores'); if (!box || !S.party) return;
     const draw = () => {
       const rows = S.players.map(p => ({ p, x: S.party[p.id] })).sort((a, b) => (b.x ? b.x.sc.total : -1) - (a.x ? a.x.sc.total : -1));
       const keys = [...new Set(rows.flatMap(r => r.x ? r.x.sc.parts.map(q => q.k) : []))];
