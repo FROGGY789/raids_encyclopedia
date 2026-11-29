@@ -382,6 +382,7 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-cap{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:10px;align-items:center;pointer-events:none}
 .a3d-cap>div{background:color-mix(in srgb,var(--a3d-bg) 88%,transparent);border:1px solid var(--a3d-line);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.45;max-width:560px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
 .a3d-cap b{display:inline-block;margin-right:8px;font-weight:800}
+.a3d-cap .tgt{display:block;margin-top:4px;font-size:12px;font-weight:800;color:#e23b5a}
 .a3d-cap>div:has(.kp){max-width:min(400px,calc(50% - 190px))}
 @media(max-width:900px){.a3d-cap>div:has(.kp){max-width:none}}
 .a3d-cap .kp{margin-top:8px;padding-top:7px;border-top:1px dashed var(--a3d-line);font-size:13px;line-height:1.5}
@@ -1125,7 +1126,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     }
     if (seq && seq.length) {
       seq.forEach(f => {
-        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro });
+        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg });
         extend();
         const i = STEPS.length - 1;
         if (f.mv && f.mv['*'] === 'home') pawnsE.forEach(e => { e.pos[i] = e.p0; });
@@ -1175,7 +1176,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     while ((pawnsE[0] || unitsE[0]) && (pawnsE[0] ? pawnsE[0].pos : unitsE[0].upos).length < STEPS.length) extend();
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.gone) e.goneAt = o.gone - 1; });
     // 직접 짠 동선(seq)에서 '장판' 단계에 나오는 게 없으면 그 단계를 빼서 동작이 끊기지 않게
-    if (seq && seq.length && (!STEPS[1].cast || seq.some(f => f.cast)) && !ENT.some(e => e.at === 1)) {
+    if (seq && seq.length && !ENT.some(e => e.at === 1)) {
       STEPS.splice(1, 1); FIRST_SEQ = 1;
       pawnsE.forEach(e => { e.pos.splice(1, 1); e.paths.splice(1, 1); });
       unitsE.forEach(e => e.upos.splice(1, 1));
@@ -1239,6 +1240,27 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       let ag = agLocal || aggroOf();
       for (let j = 0; j <= i; j++) if (STEPS[j].aggro) ag = STEPS[j].aggro;
       setAggro(ag);
+      // 딜 대상: seq 의 tg:'가루다' 또는 {D1:'흑마', '*':'왕'} → 롤에서 대상까지 빨간 점선. 다음 tg 가 나올 때까지 유지('' = 끔)
+      let tg = null; for (let j = 0; j <= i; j++) if (STEPS[j].tg !== undefined) tg = STEPS[j].tg;
+      drawTargets(tg);
+    }
+    const tgPos = new Float32Array(16 * 6);
+    const tgGeo = track(new T.BufferGeometry()); tgGeo.setAttribute('position', new T.BufferAttribute(tgPos, 3));
+    const tgLine = new T.LineSegments(tgGeo, track(new T.LineDashedMaterial({ color: 0xff2d55, dashSize: 3, gapSize: 1.4, transparent: true, opacity: .95, depthTest: false })));
+    tgLine.renderOrder = 5; G.floor.add(tgLine);
+    function drawTargets(tg) {
+      let n = 0;
+      if (tg) {
+        const map = typeof tg === 'string' ? { D1: tg, D2: tg, D3: tg, D4: tg } : tg;
+        pawnsE.forEach(e => {
+          const nm = map[e.role] != null ? map[e.role] : (map['*'] != null && /^D/.test(e.role) ? map['*'] : null);
+          if (!nm || n >= 16 || !e.g.visible) return;
+          const u = unitBy(nm); if (!u || !u.g.visible) return;
+          const a = e.g.position, b = u.g.position, k = n * 6;
+          tgPos[k] = a.x; tgPos[k + 1] = 1.2; tgPos[k + 2] = a.z; tgPos[k + 3] = b.x; tgPos[k + 4] = 1.2; tgPos[k + 5] = b.z; n++;
+        });
+      }
+      tgGeo.setDrawRange(0, n * 2); tgGeo.attributes.position.needsUpdate = true; tgLine.computeLineDistances(); tgLine.visible = n > 0;
     }
     function renderCast(i, u, active) {
       const c = active && STEPS[i] && STEPS[i].cast;
@@ -1401,6 +1423,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const i1 = document.createElement('i'); i1.textContent = `${cur + 1} / ${STEPS.length}`;
       const b1 = document.createElement('b'); b1.textContent = stp.name === String(cur + 1) ? '' : stp.name;
       box.append(i1, b1, document.createTextNode(stp.cap));
+      { let tg = null; for (let j = 0; j <= cur; j++) if (STEPS[j].tg !== undefined) tg = STEPS[j].tg;
+        if (tg) { const t = document.createElement('span'); t.className = 'tgt'; t.textContent = '딜 대상: ' + (typeof tg === 'string' ? tg : [...new Set(Object.values(tg))].map(v => String(v).replace(/#\d+$/, '')).join(' · ')); box.appendChild(t); } }
       // KEY POINT: 이 기믹의 핵심 패턴(첫 줄)과 처리(둘째 줄)
       const kp = meta && window.JamNotes && window.JamNotes.keyPoint && window.JamNotes.keyPoint(meta.key);
       if (kp) { const k = document.createElement('div'); k.className = 'kp'; const em = document.createElement('em'); em.textContent = 'KEY POINT'; k.appendChild(em); kp.forEach(t => { const p = document.createElement('p'); p.textContent = t; k.appendChild(p); }); box.appendChild(k); }
