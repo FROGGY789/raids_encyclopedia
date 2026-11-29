@@ -231,9 +231,28 @@
   /* 칠 수 없는 구간(= 이동 시간): 파티 전원이 적에게 공격 기술을 하나도 안 쓴 시간.
    * 시전 기록 중 대상이 적(플레이어·소환수가 아닌 대상)인 것만 공격으로 셈 → 이동기·버프·힐은 자동으로 빠짐.
    * 공격과 공격 사이가 6초 넘게 비면, 앞 공격 뒤 2.5초(GCD 한 번)부터 다음 공격까지를 이동 시간으로 봄 */
+  // 직업별 대표 기술(게임 기술 ID). 그 전투에서 실제로 쓴 기술로 직업을 정함
+  const SIG = {
+    Paladin: [9, 15, 21, 3539, 20, 7383, 16461, 25747, 7381], Warrior: [31, 37, 42, 45, 3549, 7389, 52, 7387, 16465], DarkKnight: [3617, 3623, 3632, 7392, 16470, 7390, 16472, 3643], Gunbreaker: [16137, 16139, 16145, 16146, 16162, 16138, 16164, 16153],
+    WhiteMage: [119, 127, 3568, 7431, 16533, 25859, 16532, 121, 136, 3571, 16535], Scholar: [163, 3584, 7435, 16541, 25865, 16540, 185, 7436, 166, 17864], Astrologian: [3596, 7442, 16555, 25871, 3599, 16554, 16552, 3606], Sage: [24283, 24306, 24312, 24290, 24293, 24318, 24285],
+    Monk: [53, 74, 54, 56, 66, 7396, 7395], Dragoon: [75, 78, 84, 88, 3557, 85, 3555], Ninja: [2240, 2242, 2255, 3563, 2248, 2258, 36957], Samurai: [7477, 7478, 7479, 7480, 7481, 16482, 7499], Reaper: [24373, 24374, 24375, 24405, 24393], Viper: [34606, 34607, 34608, 34647],
+    Bard: [97, 16495, 98, 100, 118, 101, 3558], Machinist: [2866, 7411, 2868, 7412, 2878, 2876], Dancer: [15989, 15990, 15991, 15992, 15998, 16011, 15997],
+    BlackMage: [141, 142, 152, 3577, 3573, 158, 7420], Summoner: [163, 25883, 25801, 7427, 16508], RedMage: [7503, 7505, 7507, 7520, 7521, 7517], Pictomancer: [34650, 34651, 34675]
+  };
+  function inferJobs(S, all) {
+    S.players.forEach(p => {
+      const mine = new Map(); all.forEach(e => { if (e.sourceID === p.id && e.type === 'cast') mine.set(e.abilityGameID, (mine.get(e.abilityGameID) || 0) + 1); });
+      let best = null, bv = 0;
+      Object.entries(SIG).forEach(([j, ids]) => { const v = ids.reduce((a, g) => a + (mine.get(g) || 0), 0); if (v > bv) { bv = v; best = j; } });
+      if (best && bv >= 3 && best !== p.job) { S.diag.jobFix = (S.diag.jobFix || []).concat([[p.name, p.job, best]]); p.job = best; }
+    });
+    const order = { T: 0, H: 1, D: 2, L: 3 }; S.players.sort((a, b) => order[roleOf(a.job)] - order[roleOf(b.job)]);
+    [S.dmgRows, S.healRows, S.takenBy, S.deaths].forEach(L => (L || []).forEach(r => { const p = S.players.find(x => x.id === r.id); if (p) r.job = p.job; }));
+  }
   async function computeDown(S) {
     if (S.downDone) return; S.downDone = 1;
     const all = await allCasts(S);
+    inferJobs(S, all);
     const friendly = new Set([...S.actor.values()].filter(a => a.type === 'Player' || a.type === 'Pet' || a.petOwner).map(a => a.id));
     const party = new Set(S.players.map(p => p.id));
     const isParty = id => party.has(id) || (S.actor.get(id) && party.has(S.actor.get(id).petOwner));
@@ -818,7 +837,7 @@
       partyDeaths: S.deaths.length, firstDeath: S.deaths.slice().sort((x, y) => x.t - y.t).map(d => ({ t: d.t, who: d.name, by: d.by }))[0] || null,
       myDeaths: A.deaths.map(d => ({ t: d.t, by: d.by })), mistNames: A.onlyMe.map(x => x.name).concat(A.vulns.map(x => x.name)), idle: A.abc.idle, downMs: A.abc.downMs, v: 2 };
   }
-  const SC_KEY = 'jamkeon.review.scores3';  // 직업 판정 수정 전 점수는 버림(전투 원본은 저장돼 있어 다시 계산해도 FFLogs 사용량 거의 없음)
+  const SC_KEY = 'jamkeon.review.scores4';  // 직업 판정 수정 전 점수는 버림(전투 원본은 저장돼 있어 다시 계산해도 FFLogs 사용량 거의 없음)
   const scGet = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '{}'); } catch (e) { return {}; } };
   const scPut = x => { try { const m = scGet(); m[x.id] = x; localStorage.setItem(SC_KEY, JSON.stringify(m)); } catch (e) {} };
   // 화면 없이 분석만 (대시보드 일괄 분석용): 내 캐릭터 기준 요약
