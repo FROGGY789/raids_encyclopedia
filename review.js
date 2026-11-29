@@ -584,12 +584,13 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     bd.innerHTML = `<div class="cmp"><div class="row" style="margin:0 0 10px"><button type="button" class="back">← 기록으로</button></div>
       <h2 class="dtitle">${esc(boss)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${rows.length}번 비교</small></h2>
       <p class="ddesc">${esc(zone)} · 트라이마다 보스 남은 HP, 내 점수와 항목, 사망·기믹 실수를 나란히 놓고 바로 앞 트라이와 비교함.</p>
-      ${todo.length ? `<div class="dbar"><span class="hint">아직 분석 안 한 트라이 ${todo.length}개 (파티원 전원 점수까지 · 트라이당 몇 초)</span><button type="button" class="dbtn runc">${run ? '분석 중…' : '전부 분석하기'}</button><span class="prog hint"></span></div>` : ''}
+      ${todo.length ? `<div class="dbar"><span class="hint">아직 분석 안 한 트라이 ${todo.length}개 (파티원 전원 점수까지 · 트라이당 몇 초)</span><button type="button" class="dbtn runc">${run ? '분석 중…' : '전부 분석하기'}</button><span class="prog hint"${C.msg ? ' style="color:#d6113f;font-weight:700"' : ''}>${esc(C.msg || '')}</span></div>` : ''}
       <div class="cbody"></div></div>`;
     bd.querySelector('.back').addEventListener('click', () => show('logs'));
     const rb = bd.querySelector('.runc');
     const runAll = async (onlyCached) => {
-      if (C.busy) return;
+      if (C.busy) { const p0 = bd.querySelector('.prog'); if (p0 && !onlyCached) p0.textContent = '이미 분석 중… 잠깐만'; return; }
+      C.msg = '';
       let list = todo;
       if (onlyCached) { list = []; for (const t of todo) if (await window.JamFFCache.has(t.x.r.code, t.x.f.id)) list.push(t); if (!list.length) return; }
       C.busy = 1; if (rb) rb.disabled = true; const pg = bd.querySelector('.prog');
@@ -597,7 +598,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       for (let k = 0; k < list.length; k++) {
         if (cmpCtx !== C) break;
         if (pg) pg.textContent = `${k + 1}/${list.length} 분석 중…${onlyCached ? ' (저장된 데이터로 다시 계산)' : ''}`;
-        try { await window.JamFight.analyzeOnly({ code: list[k].x.r.code, fid: list[k].x.f.id, gql, cfg, party: true }); n++; } catch (e) { if (pg) pg.textContent = e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 써서 멈춤 — 1시간 안에 풀리면 다시 누르기' : '중단: ' + e.message; break; }
+        try { await window.JamFight.analyzeOnly({ code: list[k].x.r.code, fid: list[k].x.f.id, gql, cfg, party: true }); n++; } catch (e) { C.msg = (e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 써서 멈춤 — 1시간 안에 풀리면 다시 누르기' : e.message === 'NEED_LOGIN' ? 'FFLogs 로그인이 풀림 — 설정에서 다시 연결' : '중단: ' + e.message) + (n ? ` (그 전까지 ${n}개는 분석 완료)` : ''); break; }
       }
       C.busy = 0; if (cmpCtx === C) renderCompare(false, true);
     };
