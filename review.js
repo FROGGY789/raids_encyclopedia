@@ -119,6 +119,25 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv .fights button{font-size:12.5px;padding:6px 10px;background:var(--bg,#f6f5f8);border:1px solid var(--line,#dddbe2)}
 .rv .fights button.kill{border-color:#3fbf7f;color:#1f8a55}
 .rv .fights button.trash{opacity:.8;font-size:12px}
+.rv .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.rv .dgrid.small{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.rv .sec{margin:28px 0 12px;font-size:17px;font-weight:900}.rv .sec small{font-size:12px;color:var(--sub,#6f6c78);font-weight:600}
+.rv article.duty{border-radius:20px;padding:18px 18px 16px;background:var(--card,#ececef);border:1px solid var(--line,#dddbe2);display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.rv article.duty header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rv article.duty .badge{font-size:11.5px;font-weight:800;color:#fff;border-radius:999px;padding:3px 10px;background:#8a8796}
+.rv article.t-던전 .badge{background:#3f7fd6}.rv article.t-토벌전 .badge{background:#d2552b}.rv article.t-레이드 .badge{background:#7b4fd6}.rv article.t-필드 .badge{background:#6b8f5a}
+.rv article.duty .when{font-size:12.5px;color:var(--sub,#6f6c78);font-weight:700}
+.rv article.duty h4{margin:4px 0 0;font-size:21px;font-weight:900;letter-spacing:-.02em;line-height:1.25}
+.rv .dgrid.small article.duty h4{font-size:16px}
+.rv article.duty .stat{margin:0;padding:0;background:none;border-radius:0;font-size:13px;color:var(--sub,#6f6c78)}.rv article.duty .stat b{display:inline;font-size:inherit;font-weight:900;color:var(--ink,#16151a)}
+.rv article.duty .boss{margin-top:8px;padding-top:10px;border-top:1px dashed var(--line,#dddbe2)}
+.rv article.duty .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.rv article.duty .bh b{font-size:15px}.rv article.duty .bh span{font-size:12px;color:var(--sub,#6f6c78)}
+.rv article.duty .fights{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.rv article.duty .fights button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;font-size:13.5px;background:var(--bg,#f6f5f8);border:1.5px solid var(--line,#dddbe2)}
+.rv article.duty .fights button:hover{border-color:var(--ink,#16151a)}
+.rv article.duty .fights button.kill{border-color:#3fbf7f}.rv article.duty .fights button.kill b{color:#1f8a55}.rv article.duty .fights button.wipe b{color:#c8103a}
+.rv article.duty .fights button span{margin:0;font-size:12.5px;color:var(--sub,#6f6c78);font-weight:600;white-space:nowrap}
+.rv article.duty details.tr{margin-top:8px}.rv article.duty details.tr summary{cursor:pointer;font-size:13px;color:var(--sub,#6f6c78);font-weight:700}
 .rv .fights button span{color:var(--sub,#6f6c78);font-weight:500;margin-left:4px}
 .rv .tabs2{display:flex;gap:4px}
 .rv details.zone summary{display:flex;gap:10px;align-items:baseline;cursor:pointer;list-style:none}
@@ -246,42 +265,86 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     } catch (e) { fail(e); }
   }
   function draw() { if (view === 'rep') drawReports(reps); else drawZones(reps); }
+  /* 지역 이름(영문 → 한섭). FFLogs 는 보스·몬스터 이름은 한국어로 주지만 지역 이름은 영어로 줌 */
+  const ZONE_KO = {
+    'Sastasha': '사스타샤 침식 동굴', 'The Tam-Tara Deepcroft': '탐타라 묘소', 'Copperbell Mines': '구리종 광산', 'Halatali': '할라탈리 수련장', 'The Thousand Maws of Toto-Rak': '토토라크 감옥', 'Haukke Manor': '하우케타 별궁',
+    "Brayflox's Longstop": '브레이플록스의 야영지', 'The Sunken Temple of Qarn': '카른의 무너진 사원', 'The Stone Vigil': '돌방패 경계초소', 'Dzemael Darkhold': '제멜 요새', 'The Aurum Vale': '금빛 골짜기', "The Wanderer's Palace": '방랑자의 궁전',
+    'Castrum Meridianum': '카스트룸 메리디아눔', 'The Praetorium': '마도성 프라이토리움', 'Amdapor Keep': '옛 암다포르 성', 'Pharos Sirius': '시리우스 대등대', 'The Sirensong Sea': '세이렌 해', 'The Ridorana Lighthouse': '리도라나 대등대',
+    "Saint Mocianne's Arboretum": '성 모샨 식물원', 'The Aery': '용의 둥지', 'The Vault': '성 이슈가르드 교황청', 'The Great Gubal Library': '구브라 환상도서관', 'Sohm Al': '솜 알', 'The Dusk Vigil': '어스름 요새',
+    'Central Thanalan': '중부 다날란', 'Western Thanalan': '서부 다날란', 'Eastern Thanalan': '동부 다날란', 'Southern Thanalan': '남부 다날란', 'Northern Thanalan': '북부 다날란',
+    'Central Shroud': '검은장막 숲 중부삼림', 'East Shroud': '검은장막 숲 동부삼림', 'South Shroud': '검은장막 숲 남부삼림', 'North Shroud': '검은장막 숲 북부삼림',
+    'Middle La Noscea': '중부 라노시아', 'Lower La Noscea': '저지 라노시아', 'Eastern La Noscea': '동부 라노시아', 'Western La Noscea': '서부 라노시아', 'Upper La Noscea': '고지 라노시아', 'Outer La Noscea': '외지 라노시아',
+    'Coerthas Central Highlands': '커르다스 중앙고지', 'Coerthas Western Highlands': '커르다스 서부고지', 'Mor Dhona': '모르도나',
+    'The Sea of Clouds': '아발라시아 구름바다', 'Azys Lla': '아지스 라', 'The Dravanian Forelands': '고지 드라바니아', 'The Dravanian Hinterlands': '저지 드라바니아', 'The Churning Mists': '드라바니아 구름바다',
+    'The Fringes': '기라바니아 변경지대', 'The Peaks': '기라바니아 산악지대', 'The Lochs': '기라바니아 호반지대', 'The Ruby Sea': '홍옥해', 'Yanxia': '얀샤', 'The Azim Steppe': '아지무 대초원',
+    'Lakeland': '레이크랜드', 'Kholusia': '콜루시아 섬', 'Amh Araeng': '아므 아랭', 'Il Mheg': '일 메그', "The Rak'tika Greatwood": '라케티카 대삼림', 'The Tempest': '템페스트',
+    'Labyrinthos': '라비린토스', 'Thavnair': '사베네어 섬', 'Garlemald': '갈레말드', 'Mare Lamentorum': '비탄의 바다', 'Elpis': '엘피스', 'Ultima Thule': '울티마 툴레'
+  };
+  const RAID_RX = /(Alexander|Deltascape|Sigmascape|Alphascape|Eden|Pandaemonium|Arcadion|Bahamut|Coil|Labyrinth of the Ancients|Syrcus|World of Darkness|Void Ark|Weeping City|Dun Scaith|Royal City|Orbonne|Copied Factory|Puppets|Tower at Paradigm|Aglaia|Euphrosyne|Thaleia|Jeuno)/i;
+  function koZone(en, bosses, trash) {
+    const hard = /\s*\(Hard\)\s*$/i.test(en), base = en.replace(/\s*\((Hard|Extreme|Savage)\)\s*$/i, '');
+    const ext = /\(Extreme\)/i.test(en), sav = /\(Savage\)/i.test(en);
+    let type = !bosses.length ? '필드' : RAID_RX.test(en) ? '레이드' : bosses.length >= 2 ? '던전' : '토벌전';
+    let name = ZONE_KO[base] ? ZONE_KO[base] + (hard ? '(어려움)' : '') : '';
+    if (!name) {
+      if (type === '토벌전') name = (ext ? '극 ' : '') + bosses[0] + ' 토벌전';
+      else if (type === '필드') name = '필드 · ' + trash.slice(0, 2).join(', ') + (trash.length > 2 ? ' 외' : '');
+      else name = bosses.join(' → ') + (sav ? ' (영웅)' : '');
+    }
+    return { name, type };
+  }
+  window.JamZoneKo = (en, boss) => koZone(en || '', boss ? [boss] : [], []).name;
+  const when = t => new Date(t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   function fightBtn(r, f) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = f.kill ? 'kill' : '';
-    if (!f.encounterID) { b.className = 'trash'; b.innerHTML = `<b>${esc(f.name)}</b> · ${mmss(f.endTime - f.startTime)}`; b.title = f.name; b.addEventListener('click', () => openFight(r.code, f.id)); return b; }
-    b.innerHTML = `<b>${f.kill ? '클리어' : (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '와이프')}</b> · ${mmss(f.endTime - f.startTime)} <span>${new Date(r.startTime + f.startTime).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>`;
+    const b = document.createElement('button'); b.type = 'button';
+    const at = r.startTime + f.startTime;
+    if (!f.encounterID) { b.className = 'trash'; b.innerHTML = `<b>${esc(f.name)}</b><span>${mmss(f.endTime - f.startTime)} · ${when(at)}</span>`; }
+    else { b.className = f.kill ? 'kill' : 'wipe'; b.innerHTML = `<b>${f.kill ? '클리어' : (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '와이프')} · ${mmss(f.endTime - f.startTime)}</b><span>${when(at)}</span>`; }
     b.title = f.name; b.addEventListener('click', () => openFight(r.code, f.id)); return b;
   }
-  // 던전·레이드(전투 지역) → 보스 → 트라이
+  // 던전·레이드(전투 지역) 하나 = 카드 하나. 안에 보스별 트라이, 잡몹은 접어 둠
   function drawZones(list) {
     const l = bd.querySelector('.list');
     const zones = new Map();
     (list || []).forEach(r => (r.fights || []).forEach(f => {
-      const zn = (f.gameZone && f.gameZone.name) || (r.zone && r.zone.name) || '기타';
-      if (!zones.has(zn)) zones.set(zn, { name: zn, last: 0, bosses: new Map() });
-      const z = zones.get(zn), at = r.startTime + f.startTime; z.last = Math.max(z.last, at);
-      const bn = f.encounterID ? f.name : '잡몹 구간';
-      if (!z.bosses.has(bn)) z.bosses.set(bn, []);
-      z.bosses.get(bn).push({ r, f, at });
+      const zn = (f.gameZone && f.gameZone.name) || (r.zone && r.zone.name) || '기타', key = (f.gameZone && f.gameZone.id) || zn;
+      if (!zones.has(key)) zones.set(key, { en: zn, last: 0, first: Infinity, bosses: new Map(), trash: [] });
+      const z = zones.get(key), at = r.startTime + f.startTime; z.last = Math.max(z.last, at); z.first = Math.min(z.first, at);
+      if (f.encounterID) { if (!z.bosses.has(f.name)) z.bosses.set(f.name, []); z.bosses.get(f.name).push({ r, f, at }); }
+      else z.trash.push({ r, f, at });
     }));
     if (!zones.size) { l.innerHTML = '<p class="hint">최근 전투 기록 없음. FFLogs 에 로그가 올라가 있는지, 설정의 캐릭터 이름·서버를 확인.</p>'; return; }
-    l.innerHTML = '';
-    [...zones.values()].sort((a, b) => b.last - a.last).forEach(z => {
-      const pulls = [...z.bosses.values()].flat().filter(x => x.f.encounterID), kills = pulls.filter(x => x.f.kill).length, trash = (z.bosses.get('잡몹 구간') || []).length;
-      const d = document.createElement('details'); d.className = 'rep zone';
-      if (l.children.length < 2) d.open = true;
-      d.innerHTML = `<summary><h4>${esc(z.name)}</h4><span class="meta">보스전 ${pulls.length}번 · 클리어 ${kills}번${trash ? ` · 잡몹 ${trash}번` : ''} · 마지막 ${new Date(z.last).toLocaleDateString('ko-KR')}</span></summary>`;
-      [...z.bosses.entries()].sort((a, b) => (a[0] === '잡몹 구간') - (b[0] === '잡몹 구간') || Math.min(...a[1].map(x => x.at)) - Math.min(...b[1].map(x => x.at))).forEach(([bn, arr]) => {
-        const isTrash = bn === '잡몹 구간';
-        arr.sort((a, b) => isTrash ? a.at - b.at : b.at - a.at);
-        const best = isTrash ? '시간 순' : arr.some(x => x.f.kill) ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%';
+    const all = [...zones.values()].map(z => {
+      const bossOrder = [...z.bosses.entries()].sort((a, b) => Math.min(...a[1].map(x => x.at)) - Math.min(...b[1].map(x => x.at))).map(e => e[0]);
+      return Object.assign(z, koZone(z.en, bossOrder, [...new Set(z.trash.map(x => x.f.name))]), { bossOrder });
+    }).sort((a, b) => b.last - a.last);
+    const duties = all.filter(z => z.type !== '필드'), fields = all.filter(z => z.type === '필드');
+    l.innerHTML = `<div class="dgrid"></div>${fields.length ? `<h3 class="sec">필드 · 잡몹 <small>${fields.length}곳</small></h3><div class="dgrid small"></div>` : ''}`;
+    const card = (z, small) => {
+      const pulls = [...z.bosses.values()].flat(), kills = pulls.filter(x => x.f.kill).length;
+      const c = document.createElement('article'); c.className = 'duty t-' + z.type;
+      c.innerHTML = `<header><span class="badge">${z.type}</span><span class="when">${when(z.last)}</span></header>
+        <h4>${esc(z.name)}</h4>
+        <p class="stat">${pulls.length ? `보스전 <b>${pulls.length}</b>번 · 클리어 <b>${kills}</b>번` : ''}${z.trash.length ? `${pulls.length ? ' · ' : ''}잡몹 <b>${z.trash.length}</b>번` : ''}</p>`;
+      z.bossOrder.forEach(bn => {
+        const arr = z.bosses.get(bn).sort((a, b) => b.at - a.at);
+        const best = arr.some(x => x.f.kill) ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%';
         const box = document.createElement('div'); box.className = 'boss';
-        box.innerHTML = `<div class="bh"><b>${esc(bn)}</b><span class="meta">${arr.length}번 · ${best}</span></div><div class="fights"></div>`;
-        const fw = box.querySelector('.fights'); arr.forEach(x => fw.appendChild(fightBtn(x.r, x.f)));
-        d.appendChild(box);
+        box.innerHTML = `<div class="bh"><b>${esc(bn)}</b><span>${arr.length}번 · ${best}</span></div><div class="fights"></div>`;
+        arr.forEach(x => box.querySelector('.fights').appendChild(fightBtn(x.r, x.f)));
+        c.appendChild(box);
       });
-      l.appendChild(d);
-    });
+      if (z.trash.length) {
+        const d = document.createElement('details'); d.className = 'tr'; if (small) d.open = true;
+        d.innerHTML = `<summary>잡몹 ${z.trash.length}번</summary><div class="fights"></div>`;
+        z.trash.sort((a, b) => a.at - b.at).forEach(x => d.querySelector('.fights').appendChild(fightBtn(x.r, x.f)));
+        c.appendChild(d);
+      }
+      return c;
+    };
+    const g1 = l.querySelector('.dgrid'); duties.forEach(z => g1.appendChild(card(z)));
+    if (!duties.length) g1.innerHTML = '<p class="hint">최근 던전·레이드 기록 없음.</p>';
+    const g2 = l.querySelector('.dgrid.small'); if (g2) fields.forEach(z => g2.appendChild(card(z, 1)));
   }
   function fail(e) {
     if (e.message === 'NEED_LOGIN') { bd.querySelector('.list').innerHTML = '<p class="hint">FFLogs 연결이 필요함 → 설정 탭에서 로그인.</p>'; return; }
