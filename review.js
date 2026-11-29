@@ -70,9 +70,9 @@
   }
 
   /* ---------- 데이터 ---------- */
-  const Q_CHAR = `query($n:String,$s:String,$r:String){characterData{character(name:$n,serverSlug:$s,serverRegion:$r){id name recentReports(limit:40){data{code title startTime zone{name} fights(killType:All){id name kill fightPercentage startTime endTime difficulty encounterID gameZone{id name}}}}}}}`;
+  const Q_CHAR = `query($n:String,$s:String,$r:String,$p:Int){characterData{character(name:$n,serverSlug:$s,serverRegion:$r){id name recentReports(limit:40,page:$p){has_more_pages data{code title startTime zone{name} fights(killType:All){id name kill fightPercentage startTime endTime difficulty encounterID gameZone{id name}}}}}}}`;
   const Q_MINE = `query{userData{currentUser{id}}}`;
-  const Q_UREP = `query($u:Int){reportData{reports(userID:$u,limit:40){data{code title startTime zone{name} fights(killType:All){id name kill fightPercentage startTime endTime difficulty encounterID gameZone{id name}}}}}}`;
+  const Q_UREP = `query($u:Int,$p:Int){reportData{reports(userID:$u,limit:40,page:$p){has_more_pages data{code title startTime zone{name} fights(killType:All){id name kill fightPercentage startTime endTime difficulty encounterID gameZone{id name}}}}}}`;
   const Q_REPORT = `query($c:String){reportData{report(code:$c){code title startTime zone{name} fights(killType:All){id name kill fightPercentage startTime endTime difficulty encounterID gameZone{id name}}}}}`;
   const entries = t => { const d = t && (t.data || t); return (d && (d.entries || d.auras || d.damageTaken)) || []; };
 
@@ -170,6 +170,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv .seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--card,#ececef)}
 .rv .seg button{border-radius:999px;padding:6px 13px;background:transparent;font-size:13px}
 .rv .seg button[aria-pressed=true]{background:var(--ink,#16151a);color:var(--bg,#f6f5f8)}
+.rv .lq{min-width:180px;padding:7px 12px!important;border-radius:999px!important}
+.rv .lfoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .rv .cust{display:inline-flex;gap:6px;align-items:center;font-size:13px}.rv .cust input{padding:6px 9px}
 .rv article.duty{border-radius:18px;padding:16px;background:#e9e6df;border:1px solid rgba(0,0,0,.08);box-shadow:0 3px 0 rgba(0,0,0,.06);display:flex;flex-direction:column;gap:6px;color:#2a241d;transition:transform .18s,box-shadow .18s}
 .rv article.duty:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.1)}
@@ -299,11 +301,13 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       <button type="button" class="re" style="margin-left:auto">새로고침</button></div>
       <div class="lfil"><div class="seg" role="group" aria-label="분류">${['전체', '던전', '토벌전', '레이드', '필드'].map(k => `<button type="button" data-ty="${k}" aria-pressed="${lfType === k}">${k}</button>`).join('')}</div>
         <div class="seg" role="group" aria-label="기간">${[['all', '전체 기간'], ['1', '오늘'], ['7', '7일'], ['30', '30일'], ['custom', '직접 지정']].map(([k, n]) => `<button type="button" data-pe="${k}" aria-pressed="${lfPer === k}">${n}</button>`).join('')}</div>
+        <input type="search" class="lq" placeholder="이름으로 찾기 (예: 라무)" value="${esc(lfQ)}">
         <span class="cust" ${lfPer === 'custom' ? '' : 'hidden'}><input type="date" class="d1" value="${lfFrom}"> ~ <input type="date" class="d2" value="${lfTo}"></span></div>
       <div class="err" aria-live="polite"></div><div class="list"><p class="hint">최근 전투 불러오는 중…</p></div>
       <details class="byurl"><summary class="hint">목록에 없는 로그를 주소로 열기</summary><div class="row"><input class="url" placeholder="https://www.fflogs.com/reports/AbCd1234#fight=5" style="flex:1;min-width:240px"><button type="button" class="go">열기</button></div></details>`;
     bd.querySelectorAll('[data-ty]').forEach(b => b.addEventListener('click', () => { lfType = b.dataset.ty; lsSet('jamkeon.review.lf', { lfType, lfPer, lfFrom, lfTo }); renderLogs(); }));
     bd.querySelectorAll('[data-pe]').forEach(b => b.addEventListener('click', () => { lfPer = b.dataset.pe; if (lfPer === 'custom' && !lfFrom) { lfTo = dayKey(Date.now()); lfFrom = dayKey(Date.now() - 6 * 864e5); } lsSet('jamkeon.review.lf', { lfType, lfPer, lfFrom, lfTo }); renderLogs(); }));
+    const lq = bd.querySelector('.lq'); lq.addEventListener('input', () => { lfQ = lq.value.trim(); draw(); });
     bd.querySelectorAll('.cust input').forEach(inp => inp.addEventListener('change', () => { lfFrom = bd.querySelector('.d1').value; lfTo = bd.querySelector('.d2').value; lsSet('jamkeon.review.lf', { lfType, lfPer, lfFrom, lfTo }); draw(); }));
     bd.querySelectorAll('[data-v]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === view)); b.addEventListener('click', () => { view = b.dataset.v; lsSet('jamkeon.review.view', view); renderLogs(); }); });
     bd.querySelector('.re').addEventListener('click', () => renderLogs(true));
@@ -315,23 +319,38 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       try { const r = (await gql(Q_REPORT, { c: m[1] })).reportData.report; reps = [r].concat((reps || []).filter(x => x.code !== r.code)); draw(); } catch (e) { fail(e); }
     });
     if (reps && !force) { draw(); return; }
-    try {
-      // 캐릭터의 최근 로그 + (FFLogs 로그인이면) 내가 올린 로그를 합침
-      const all = new Map();
-      if (cfg.name) {
-        const c = (await gql(Q_CHAR, { n: cfg.name, s: cfg.server, r: cfg.region })).characterData.character;
-        ((c && c.recentReports && c.recentReports.data) || []).forEach(r => all.set(r.code, r));
-        if (!c) setErr(`FFLogs 에서 "${cfg.name}" (${cfg.server}) 캐릭터를 못 찾음. 설정에서 이름·서버 확인.`);
-      }
-      const t = lsGet(TOK, null);
-      if (t && t.user) {
-        try { const u = (await gql(Q_MINE)).userData.currentUser; if (u) ((await gql(Q_UREP, { u: u.id })).reportData.reports.data || []).forEach(r => { if (!all.has(r.code)) all.set(r.code, r); }); } catch (e) {}
-      }
-      reps = [...all.values()].sort((a, b) => b.startTime - a.startTime);
-      draw();
-    } catch (e) { fail(e); }
+    try { repPage = 0; repMore = true; reps = []; await fetchPage(); draw(); } catch (e) { fail(e); }
   }
-  function draw() { if (view === 'rep') drawReports((reps || []).filter(r => (r.fights || []).some(f => inRange(r.startTime + f.startTime)))); else drawZones(reps); }
+  // 로그 한 쪽(40개)씩: 캐릭터가 나온 로그 + (FFLogs 로그인이면) 내가 올린 로그
+  let repPage = 0, repMore = true;
+  async function fetchPage() {
+    repPage++;
+    const all = new Map((reps || []).map(r => [r.code, r])); let more = false;
+    if (cfg.name) {
+      const c = (await gql(Q_CHAR, { n: cfg.name, s: cfg.server, r: cfg.region, p: repPage })).characterData.character;
+      ((c && c.recentReports && c.recentReports.data) || []).forEach(r => all.set(r.code, r));
+      if (c && c.recentReports && c.recentReports.has_more_pages) more = true;
+      if (!c) setErr(`FFLogs 에서 "${cfg.name}" (${cfg.server}) 캐릭터를 못 찾음. 설정에서 이름·서버 확인.`);
+    }
+    const t = lsGet(TOK, null);
+    if (t && t.user) {
+      try { const u = (await gql(Q_MINE)).userData.currentUser; if (u) { const q = (await gql(Q_UREP, { u: u.id, p: repPage })).reportData.reports; (q.data || []).forEach(r => { if (!all.has(r.code)) all.set(r.code, r); }); if (q.has_more_pages) more = true; } } catch (e) {}
+    }
+    repMore = more;
+    reps = [...all.values()].sort((a, b) => b.startTime - a.startTime);
+  }
+  let lfQ = '';
+  function drawFoot() {
+    const l = bd.querySelector('.list'); if (!l) return;
+    const old = (reps || []).length ? new Date(Math.min(...reps.map(r => r.startTime))) : null;
+    const f = document.createElement('div'); f.className = 'lfoot';
+    f.innerHTML = `<span class="hint">FFLogs 에서 불러온 로그 ${(reps || []).length}개${old ? ` · ${old.toLocaleDateString('ko-KR')} 이후` : ''}. 찾는 전투가 없으면 → ${repMore ? '' : '더 예전 로그 없음 · '}FFLogs 에 그 로그가 올라가 있는지(업로드·공개 여부) 확인</span>${repMore ? '<button type="button" class="more">더 예전 로그 불러오기</button>' : ''}`;
+    l.appendChild(f);
+    const b = f.querySelector('.more');
+    if (b) b.addEventListener('click', async () => { b.disabled = true; b.textContent = '불러오는 중…'; try { await fetchPage(); draw(); } catch (e) { fail(e); } });
+  }
+  function draw() { drawMain(); drawFoot(); }
+  function drawMain() { if (view === 'rep') drawReports((reps || []).filter(r => (r.fights || []).some(f => inRange(r.startTime + f.startTime)))); else drawZones(reps); }
   /* 지역 이름(영문 → 한섭). FFLogs 는 보스·몬스터 이름은 한국어로 주지만 지역 이름은 영어로 줌 */
   const ZONE_KO = {
     'Sastasha': '사스타샤 침식 동굴', 'The Tam-Tara Deepcroft': '탐타라 묘소', 'Copperbell Mines': '구리종 광산', 'Halatali': '할라탈리 수련장', 'The Thousand Maws of Toto-Rak': '토토라크 감옥', 'Haukke Manor': '하우케타 별궁',
@@ -347,7 +366,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     'Lakeland': '레이크랜드', 'Kholusia': '콜루시아 섬', 'Amh Araeng': '아므 아랭', 'Il Mheg': '일 메그', "The Rak'tika Greatwood": '라케티카 대삼림', 'The Tempest': '템페스트',
     'Labyrinthos': '라비린토스', 'Thavnair': '사베네어 섬', 'Garlemald': '갈레말드', 'Mare Lamentorum': '비탄의 바다', 'Elpis': '엘피스', 'Ultima Thule': '울티마 툴레'
   };
-  const RAID_RX = /(Alexander|Deltascape|Sigmascape|Alphascape|Eden|Pandaemonium|Arcadion|Bahamut|Coil|Labyrinth of the Ancients|Syrcus|World of Darkness|Void Ark|Weeping City|Dun Scaith|Royal City|Orbonne|Copied Factory|Puppets|Tower at Paradigm|Aglaia|Euphrosyne|Thaleia|Jeuno)/i;
+  const RAID_RX = /(Ridorana|Rabanastre|Orbonne|Omega|Deltascape|Sigmascape|Alphascape|Gates of Pandaemonium|Mythic|Aloalo|Alexander|Deltascape|Sigmascape|Alphascape|Eden|Pandaemonium|Arcadion|Bahamut|Coil|Labyrinth of the Ancients|Syrcus|World of Darkness|Void Ark|Weeping City|Dun Scaith|Royal City|Orbonne|Copied Factory|Puppets|Tower at Paradigm|Aglaia|Euphrosyne|Thaleia|Jeuno)/i;
   function koZone(en, bosses, trash) {
     const hard = /\s*\(Hard\)\s*$/i.test(en), base = en.replace(/\s*\((Hard|Extreme|Savage)\)\s*$/i, '');
     const ext = /\(Extreme\)/i.test(en), sav = /\(Savage\)/i.test(en);
@@ -386,7 +405,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     const all = [...zones.values()].map(z => {
       const bossOrder = [...z.bosses.entries()].sort((a, b) => Math.min(...a[1].map(x => x.at)) - Math.min(...b[1].map(x => x.at))).map(e => e[0]);
       return Object.assign(z, koZone(z.en, bossOrder, [...new Set(z.trash.map(x => x.f.name))]), { bossOrder });
-    }).filter(z => lfType === '전체' || z.type === lfType).sort((a, b) => b.last - a.last);
+    }).filter(z => (lfType === '전체' || z.type === lfType) && (!lfQ || [z.name, z.en, ...z.bossOrder, ...z.trash.map(x => x.f.name)].some(t => String(t).toLowerCase().includes(lfQ.toLowerCase())))).sort((a, b) => b.last - a.last);
     if (!all.length) { l.innerHTML = `<p class="hint">「${lfType}」 기록이 이 기간에 없음.</p>`; return; }
     const duties = all.filter(z => z.type !== '필드'), fields = all.filter(z => z.type === '필드');
     l.innerHTML = `<div class="dgrid"></div>${fields.length ? `<h3 class="sec">필드 · 잡몹 <small>${fields.length}곳</small></h3><div class="dgrid small"></div>` : ''}`;
