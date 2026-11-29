@@ -55,9 +55,14 @@
     }
     return null;
   }
+  let apiHost = 'https://ko.fflogs.com';
   async function gql(query, variables) {
     const t = await token(); if (!t) throw new Error('NEED_LOGIN');
-    const r = await fetch(FF + (t.user ? '/api/v2/user' : '/api/v2/client'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t.t }, body: JSON.stringify({ query, variables }) });
+    // 한국어 이름(던전·보스·기술)을 받으려고 ko.fflogs.com 으로 물어봄. 안 되면 www 로
+    const path = t.user ? '/api/v2/user' : '/api/v2/client', opt = { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t.t }, body: JSON.stringify({ query, variables }) };
+    let r;
+    if (apiHost !== FF) { try { r = await fetch(apiHost + path, opt); if (!r.ok && r.status !== 401) throw 0; } catch (e) { apiHost = FF; r = null; } }
+    if (!r) r = await fetch(FF + path, opt);
     if (r.status === 401) { lsSet(TOK, null); throw new Error('NEED_LOGIN'); }
     const j = await r.json();
     if (j.errors && j.errors.length) throw new Error(j.errors.map(e => e.message).join(' / '));
@@ -65,10 +70,10 @@
   }
 
   /* ---------- 데이터 ---------- */
-  const Q_CHAR = `query($n:String,$s:String,$r:String){characterData{character(name:$n,serverSlug:$s,serverRegion:$r){id name recentReports(limit:40){data{code title startTime zone{name} fights(killType:Encounters){id name kill fightPercentage startTime endTime difficulty encounterID gameZone{id name}}}}}}}`;
+  const Q_CHAR = `query($n:String,$s:String,$r:String){characterData{character(name:$n,serverSlug:$s,serverRegion:$r){id name recentReports(limit:40){data{code title startTime zone{name} fights(killType:All){id name kill fightPercentage startTime endTime difficulty encounterID gameZone{id name}}}}}}}`;
   const Q_MINE = `query{userData{currentUser{id}}}`;
-  const Q_UREP = `query($u:Int){reportData{reports(userID:$u,limit:40){data{code title startTime zone{name} fights(killType:Encounters){id name kill fightPercentage startTime endTime difficulty encounterID gameZone{id name}}}}}}`;
-  const Q_REPORT = `query($c:String){reportData{report(code:$c){code title startTime zone{name} fights(killType:Encounters){id name kill fightPercentage startTime endTime difficulty encounterID gameZone{id name}}}}}`;
+  const Q_UREP = `query($u:Int){reportData{reports(userID:$u,limit:40){data{code title startTime zone{name} fights(killType:All){id name kill fightPercentage startTime endTime difficulty encounterID gameZone{id name}}}}}}`;
+  const Q_REPORT = `query($c:String){reportData{report(code:$c){code title startTime zone{name} fights(killType:All){id name kill fightPercentage startTime endTime difficulty encounterID gameZone{id name}}}}}`;
   const entries = t => { const d = t && (t.data || t); return (d && (d.entries || d.auras || d.damageTaken)) || []; };
 
   /* ---------- 저장 ---------- */
@@ -113,6 +118,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv .fights{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .rv .fights button{font-size:12.5px;padding:6px 10px;background:var(--bg,#f6f5f8);border:1px solid var(--line,#dddbe2)}
 .rv .fights button.kill{border-color:#3fbf7f;color:#1f8a55}
+.rv .fights button.trash{opacity:.8;font-size:12px}
 .rv .fights button span{color:var(--sub,#6f6c78);font-weight:500;margin-left:4px}
 .rv .tabs2{display:flex;gap:4px}
 .rv details.zone summary{display:flex;gap:10px;align-items:baseline;cursor:pointer;list-style:none}
@@ -242,6 +248,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   function draw() { if (view === 'rep') drawReports(reps); else drawZones(reps); }
   function fightBtn(r, f) {
     const b = document.createElement('button'); b.type = 'button'; b.className = f.kill ? 'kill' : '';
+    if (!f.encounterID) { b.className = 'trash'; b.innerHTML = `<b>${esc(f.name)}</b> · ${mmss(f.endTime - f.startTime)}`; b.title = f.name; b.addEventListener('click', () => openFight(r.code, f.id)); return b; }
     b.innerHTML = `<b>${f.kill ? '클리어' : (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '와이프')}</b> · ${mmss(f.endTime - f.startTime)} <span>${new Date(r.startTime + f.startTime).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>`;
     b.title = f.name; b.addEventListener('click', () => openFight(r.code, f.id)); return b;
   }
@@ -253,19 +260,21 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       const zn = (f.gameZone && f.gameZone.name) || (r.zone && r.zone.name) || '기타';
       if (!zones.has(zn)) zones.set(zn, { name: zn, last: 0, bosses: new Map() });
       const z = zones.get(zn), at = r.startTime + f.startTime; z.last = Math.max(z.last, at);
-      if (!z.bosses.has(f.name)) z.bosses.set(f.name, []);
-      z.bosses.get(f.name).push({ r, f, at });
+      const bn = f.encounterID ? f.name : '잡몹 구간';
+      if (!z.bosses.has(bn)) z.bosses.set(bn, []);
+      z.bosses.get(bn).push({ r, f, at });
     }));
     if (!zones.size) { l.innerHTML = '<p class="hint">최근 전투 기록 없음. FFLogs 에 로그가 올라가 있는지, 설정의 캐릭터 이름·서버를 확인.</p>'; return; }
     l.innerHTML = '';
     [...zones.values()].sort((a, b) => b.last - a.last).forEach(z => {
-      const pulls = [...z.bosses.values()].flat(), kills = pulls.filter(x => x.f.kill).length;
+      const pulls = [...z.bosses.values()].flat().filter(x => x.f.encounterID), kills = pulls.filter(x => x.f.kill).length, trash = (z.bosses.get('잡몹 구간') || []).length;
       const d = document.createElement('details'); d.className = 'rep zone';
       if (l.children.length < 2) d.open = true;
-      d.innerHTML = `<summary><h4>${esc(z.name)}</h4><span class="meta">전투 ${pulls.length}번 · 클리어 ${kills}번 · 마지막 ${new Date(z.last).toLocaleDateString('ko-KR')}</span></summary>`;
-      [...z.bosses.entries()].forEach(([bn, arr]) => {
-        arr.sort((a, b) => b.at - a.at);
-        const best = arr.some(x => x.f.kill) ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%';
+      d.innerHTML = `<summary><h4>${esc(z.name)}</h4><span class="meta">보스전 ${pulls.length}번 · 클리어 ${kills}번${trash ? ` · 잡몹 ${trash}번` : ''} · 마지막 ${new Date(z.last).toLocaleDateString('ko-KR')}</span></summary>`;
+      [...z.bosses.entries()].sort((a, b) => (a[0] === '잡몹 구간') - (b[0] === '잡몹 구간') || Math.min(...a[1].map(x => x.at)) - Math.min(...b[1].map(x => x.at))).forEach(([bn, arr]) => {
+        const isTrash = bn === '잡몹 구간';
+        arr.sort((a, b) => isTrash ? a.at - b.at : b.at - a.at);
+        const best = isTrash ? '시간 순' : arr.some(x => x.f.kill) ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%';
         const box = document.createElement('div'); box.className = 'boss';
         box.innerHTML = `<div class="bh"><b>${esc(bn)}</b><span class="meta">${arr.length}번 · ${best}</span></div><div class="fights"></div>`;
         const fw = box.querySelector('.fights'); arr.forEach(x => fw.appendChild(fightBtn(x.r, x.f)));

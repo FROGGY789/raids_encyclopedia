@@ -1109,16 +1109,32 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       else { e.delay = CAST_END + 0.25; e.span = 0.3; }
     });
     const seq = (items.find(o => o && o.seq) || {}).seq;
-    const extend = () => pawnsE.forEach(e => e.pos.push(e.pos[e.pos.length - 1]));
+    // 보스·쫄도 단계마다 움직일 수 있음: seq 항목의 bm:{'가루다':[x,y]} (같은 이름이 여럿이면 '이름#2')
+    const unitsE = ENT.filter(e => e.kind === 'unit');
+    unitsE.forEach(e => { e.home = e.home || [e.g.position.x, e.g.position.z]; e.upos = [e.home, e.home]; });
+    const unitBy = key => { const m = String(key).match(/^(.*?)(?:#(\d+))?$/), n = +(m[2] || 1); return unitsE.filter(e => { const o = items[e.idx]; return o && (o.b === m[1] || o.m === m[1]); })[n - 1]; };
+    const extend = () => { pawnsE.forEach(e => e.pos.push(e.pos[e.pos.length - 1])); unitsE.forEach(e => e.upos.push(e.upos[e.upos.length - 1])); };
+    const seqItem = items.find(o => o && o.seq) || {};
+    if (seq && seq.length && seqItem.start) {
+      // 시작 위치(풀링 전 등): 배치·장판 단계는 여기서 시작
+      Object.entries(seqItem.start).forEach(([k, v]) => {
+        const q = !Array.isArray(v) && v.at ? at(v) : xy(v);
+        const pe = pawnsE.find(x => x.role === k); if (pe) { pe.pos[0] = pe.pos[1] = q; pe.p0s = q; return; }
+        const ue = unitBy(k); if (ue) { ue.upos[0] = ue.upos[1] = q; }
+      });
+    }
     if (seq && seq.length) {
       seq.forEach(f => {
-        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.cast ? 2 : 1.3, cast: f.cast ? { boss: bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro });
+        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro });
         extend();
         const i = STEPS.length - 1;
+        if (f.mv && f.mv['*'] === 'home') pawnsE.forEach(e => { e.pos[i] = e.p0; });
+        if (f.bm && f.bm['*'] === 'home') unitsE.forEach(e => { e.upos[i] = e.home; });
         Object.entries(f.mv || {}).forEach(([role, v]) => {
-          const e = pawnsE.find(x => x.role === role); if (!e) return;
+          const e = pawnsE.find(x => x.role === role); if (!e || v === 'home') return;
           e.pos[i] = !Array.isArray(v) && v.at ? at(v) : xy(v);
         });
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const e = k !== '*' && unitBy(k); if (e) e.upos[i] = !Array.isArray(v) && v.at ? at(v) : xy(v); });
       });
       ENT.forEach(e => { if (e.kind === 'arrow') e.at = STEPS.length - 1; });
     } else {
@@ -1150,12 +1166,23 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         });
       });
     }
-    const LAST = STEPS.length - 1;
+    let LAST = STEPS.length - 1, FIRST_SEQ = 2;
     // 항목에 step:N 이 있으면 그 단계(1부터)에서 나타남. 예) 장판이 깔린 뒤 생기는 회오리
+    ENT.forEach(e => { const o = items[e.idx]; if (o && o.sq) o.step = o.sq + 2; if (o && o.gq) o.gone = o.gq + 2; });
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.step) { e.at = Math.min(LAST, Math.max(0, o.step - 1)); e.delay = 0; e.span = e.kind === 'zone' ? 0.6 : 1; } });
     // 지형(env:1): 물·돌기둥처럼 처음부터 그대로 있음. 등장 애니메이션 없음, 연속 재생 때도 안 사라짐
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.env) { e.env = true; e.at = -1; e.delay = 0; e.span = 1e-4; } });
-    while (pawnsE.length && pawnsE[0].pos.length < STEPS.length) extend();
+    while ((pawnsE[0] || unitsE[0]) && (pawnsE[0] ? pawnsE[0].pos : unitsE[0].upos).length < STEPS.length) extend();
+    ENT.forEach(e => { const o = items[e.idx]; if (o && o.gone) e.goneAt = o.gone - 1; });
+    // 직접 짠 동선(seq)에서 '장판' 단계에 나오는 게 없으면 그 단계를 빼서 동작이 끊기지 않게
+    if (seq && seq.length && (!STEPS[1].cast || seq.some(f => f.cast)) && !ENT.some(e => e.at === 1)) {
+      STEPS.splice(1, 1); FIRST_SEQ = 1;
+      pawnsE.forEach(e => { e.pos.splice(1, 1); e.paths.splice(1, 1); });
+      unitsE.forEach(e => e.upos.splice(1, 1));
+      ENT.forEach(e => { if (e.at > 1) e.at--; if (e.goneAt != null && e.goneAt >= 1) e.goneAt = Math.max(1, e.goneAt - 1); });
+      STEPS.forEach((x, k) => { if (/^\d+$/.test(x.name)) x.name = String(k + 1); });
+      LAST = STEPS.length - 1;
+    }
 
     const easeO = t => 1 - Math.pow(1 - t, 3);
     const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -1188,6 +1215,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             const f = i > 0 ? 1 : easeIO(u);
             e.g.position.set(e.carry[0] + (e.home[0] - e.carry[0]) * f, 0, e.carry[1] + (e.home[1] - e.carry[1]) * f);
           } else { e.g.visible = v > 0; e.g.scale.setScalar(Math.max(0.001, backO(v))); }
+          if (e.upos && i > 0 && (e.upos[i] !== e.upos[i - 1])) { const a = e.upos[i - 1], b = e.upos[i], f = easeIO(u); e.g.position.set(a[0] + (b[0] - a[0]) * f, 0, a[1] + (b[1] - a[1]) * f); }
+          else if (e.upos && (i > 0 || !e.carry)) e.g.position.set(e.upos[i][0], 0, e.upos[i][1]);
         } else if (e.kind === 'zone') {
           // 장판: 테두리가 먼저 번쩍 → 바닥이 중심에서 퍼지며 차오름 → 벽이 솟음
           const z = e.g.userData.z, w = easeO(v);
@@ -1203,7 +1232,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         }
       });
       // gone:N 항목(먹은 구슬 등)은 N번째 단계 끝에서 작아지며 사라짐
-      ENT.forEach(e => { const o = items[e.idx]; if (!o || !o.gone) return; const g = o.gone - 1;
+      ENT.forEach(e => { if (e.goneAt == null) return; const g = e.goneAt;
         if (i > g) e.g.visible = false;
         else if (i === g) { const k = 1 - clamp01((u - 0.7) / 0.3); e.g.scale.setScalar(Math.max(0.001, k)); if (k <= 0.01) e.g.visible = false; } });
       // 어그로: 그 단계까지 마지막으로 지정된 탱커
@@ -1337,6 +1366,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     // 공략 순서 문장 ↔ 재생 단계: 카드에 stepMap:[단계번호,...] 이 있으면 그걸 쓰고, 없으면 순서대로 고르게 나눔
     const lineCount = meta ? (meta.c.steps || []).length : (OPTS.steps || []).length;
     const lineStep = i => {
+      const sqm = meta && meta.c.seqMap;
+      if (sqm && sqm[i] != null) return Math.min(LAST, Math.max(0, FIRST_SEQ + sqm[i] - 1));
       const m = meta && meta.c.stepMap;
       if (m && m[i] != null) return Math.min(LAST, Math.max(0, m[i] - 1));
       return lineCount > 1 ? Math.round(i * LAST / (lineCount - 1)) : LAST;
