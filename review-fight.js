@@ -269,12 +269,16 @@
     S.downSrc = '파티 전원이 공격 기술을 안 쓴 시간(6초 이상)';
     S.diag.down = S.down.map(d => [Math.round(d.s / 1000), Math.round(d.e / 1000)]);
   }
-  async function loadPlayer(S, id) {
-    if (S.pc.has(id)) return S.pc.get(id);
-    const R = (await S.opt.gql(Q_P, Object.assign({ c: S.code, f: [S.fid], p: id }, S.win ? { st: S.win.s, et: S.win.e } : {}))).reportData.report;
+ // 점수 계산에만 필요한 가벼운 질의(받은 피해·디버프·치유). 기술별 딜·버프·그래프는 화면에서 그 사람을 볼 때만
+  const Q_PL = `query($c:String,$f:[Int],$p:Int,$st:Float,$et:Float){reportData{report(code:$c){
+    healAb:table(fightIDs:$f,startTime:$st,endTime:$et,dataType:Healing,viewBy:Ability,sourceID:$p) takenAb:table(fightIDs:$f,startTime:$st,endTime:$et,dataType:DamageTaken,viewBy:Ability,sourceID:$p)
+    debuffs:table(fightIDs:$f,startTime:$st,endTime:$et,dataType:Debuffs,hostilityType:Friendlies,sourceID:$p)}}}`;
+  async function loadPlayer(S, id, light) {
+    const hit = S.pc.get(id); if (hit && (light || !hit.light)) return hit;
+    const R = (await S.opt.gql(light ? Q_PL : Q_P, Object.assign({ c: S.code, f: [S.fid], p: id }, S.win ? { st: S.win.s, et: S.win.e } : {}))).reportData.report;
     const casts = (await allCasts(S)).filter(e => e.sourceID === id && (e.type === 'cast' || e.type === 'begincast') && e.timestamp >= S.t0 && e.timestamp <= S.t0 + S.dur);
     S.diag['p' + id] = { casts: casts.length, graph: JSON.stringify(R.graph).slice(0, 400), dmgAb: JSON.stringify(R.dmgAb).slice(0, 300), buffs: JSON.stringify(R.buffs).slice(0, 300) };
-    const P = { R, casts };
+    const P = { R, casts, light: !!light };
     S.pc.set(id, P); return P;
   }
 
@@ -414,7 +418,7 @@
     draw();
     for (const p of S.players) {
       if (S.party[p.id] !== undefined) continue;
-      try { const P = await loadPlayer(S, p.id); const A = analyze(S, p.id, P); S.party[p.id] = { A, sc: scoreOf(S, A, p.id) }; } catch (e) { S.party[p.id] = null; }
+      try { const P = await loadPlayer(S, p.id, true); const A = analyze(S, p.id, P); S.party[p.id] = { A, sc: scoreOf(S, A, p.id) }; } catch (e) { S.party[p.id] = null; }
       draw();
     }
   }
@@ -845,13 +849,13 @@
     const S = { opt, code: opt.code, fid: opt.fid, pc: new Map(), diag: {} };
     await loadBase(S); await loadTime(S, false);
     const me = S.players.find(p => lc(p.name) === lc(opt.cfg.name)); if (!me) return null;
-    await computeDown(S); const P = await loadPlayer(S, me.id); const A = analyze(S, me.id, P);
+    await computeDown(S); const P = await loadPlayer(S, me.id, true); const A = analyze(S, me.id, P);
     const x = summary(S, A, me.id);
     if (opt.party) {  // 파티원 전원 점수도 (트라이 비교용)
       x.party = [];
       for (const p of S.players) {
         try {
-          const Pp = p.id === me.id ? P : await loadPlayer(S, p.id), Ap = p.id === me.id ? A : analyze(S, p.id, Pp), sc = scoreOf(S, Ap, p.id), d = S.dmgRows.find(q => q.id === p.id);
+          const Pp = p.id === me.id ? P : await loadPlayer(S, p.id, true), Ap = p.id === me.id ? A : analyze(S, p.id, Pp), sc = scoreOf(S, Ap, p.id), d = S.dmgRows.find(q => q.id === p.id);
           x.party.push({ id: p.id, name: p.name, job: jobKo(p.job), role: roleOf(p.job), me: p.id === me.id, score: sc.total, grade: sc.grade, parts: sc.parts, up: Ap.abc.up, deaths: Ap.deaths.length,
             mist: Ap.onlyMe.reduce((a, y) => a + y.hits, 0) + Ap.vulns.reduce((a, y) => a + y.n, 0), dps: d ? d.total / (Ap.abc.effDur / 1000) : null });
         } catch (e) {}
