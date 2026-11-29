@@ -50,7 +50,10 @@
     dmgAb:table(fightIDs:$f,dataType:DamageDone,viewBy:Ability,sourceID:$p) healAb:table(fightIDs:$f,dataType:Healing,viewBy:Ability,sourceID:$p)
     takenAb:table(fightIDs:$f,dataType:DamageTaken,viewBy:Ability,sourceID:$p) buffs:table(fightIDs:$f,dataType:Buffs,sourceID:$p)
     debuffs:table(fightIDs:$f,dataType:Debuffs,hostilityType:Friendlies,sourceID:$p) graph:graph(fightIDs:$f,dataType:DamageDone,sourceID:$p)}}}`;
-  const Q_CASTS = `query($c:String,$f:[Int],$p:Int,$st:Float){reportData{report(code:$c){events(fightIDs:$f,dataType:Casts,sourceID:$p,startTime:$st,limit:10000){data nextPageTimestamp}}}}`;
+  // 시전 기록: 전투 전체(파티 모두)를 받아서 사람별로 나눔. 사람 하나로 걸러 받으면 비는 경우가 있어서
+  const Q_CASTS = `query($c:String,$f:[Int],$st:Float,$et:Float){reportData{report(code:$c){events(fightIDs:$f,dataType:Casts,startTime:$st,endTime:$et,limit:10000){data nextPageTimestamp}}}}`;
+  const srcOf = e => e.sourceID != null ? e.sourceID : (e.source && e.source.id);
+  const abOf = e => e.abilityGameID != null ? e.abilityGameID : (e.ability && (e.ability.guid || e.ability.gameID));
 
   const tdata = t => (t && t.data) || t || {};
   const entries = t => { const d = tdata(t); return d.entries || d.auras || d.damageTaken || d.playerDetails || []; };
@@ -118,13 +121,14 @@
 .jf .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .jf .loading{padding:40px 0;text-align:center;color:var(--sub,#6f6c78)}
 .jf textarea{width:100%;min-height:110px;box-sizing:border-box}
+.jf details.diag{margin-top:10px}.jf details.diag textarea{width:100%;min-height:160px;font:12px/1.4 ui-monospace,monospace;margin-top:6px}
 .jf .empty{color:var(--sub,#6f6c78);font-size:13px;margin:0}
 `;
   let cssOn = false;
 
   function open(root, opt) {
     if (!cssOn) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); cssOn = true; }
-    const S = { opt, code: opt.code, fid: opt.fid, tab: 'sum', pc: new Map(), target: null };
+    const S = { opt, code: opt.code, fid: opt.fid, tab: 'sum', pc: new Map(), target: null, diag: {} };
     root.innerHTML = '<div class="jf"><p class="loading">전투 기록 불러오는 중…</p></div>';
     const el = root.firstChild;
     loadBase(S).then(() => { pick(S, S.meId); }).catch(e => {
@@ -166,15 +170,26 @@
     S.raid = ((R.raid && R.raid.data) || []).filter(e => e.type === 'cast').map(e => ({ t: e.timestamp - S.t0, id: e.abilityGameID, src: e.sourceID }));
   }
 
+  async function allCasts(S) {
+    if (S.allCasts) return S.allCasts;
+    let out = [], st = S.fight.startTime, raw = null;
+    for (let k = 0; k < 20 && st != null; k++) {
+      const q = (await S.opt.gql(Q_CASTS, { c: S.code, f: [S.fid], st, et: S.fight.endTime })).reportData.report.events;
+      const d = Array.isArray(q.data) ? q.data : (q.data && q.data.events) || [];
+      if (!raw) raw = d.slice(0, 3);
+      out = out.concat(d); st = q.nextPageTimestamp;
+    }
+    out.forEach(e => { e.sourceID = srcOf(e); e.abilityGameID = abOf(e); });
+    S.diag.castsRaw = raw; S.diag.castsN = out.length;
+    // 파티 시너지는 시전 기록에서 다시 뽑음(위 raid 질의가 비었을 때 대비)
+    if (!S.raid.length) S.raid = out.filter(e => e.type === 'cast' && RAID.includes(e.abilityGameID)).map(e => ({ t: e.timestamp - S.t0, id: e.abilityGameID, src: e.sourceID }));
+    return (S.allCasts = out);
+  }
   async function loadPlayer(S, id) {
     if (S.pc.has(id)) return S.pc.get(id);
     const R = (await S.opt.gql(Q_P, { c: S.code, f: [S.fid], p: id })).reportData.report;
-    let casts = [], st = S.fight.startTime;
-    for (let k = 0; k < 8 && st != null; k++) {
-      const q = (await S.opt.gql(Q_CASTS, { c: S.code, f: [S.fid], p: id, st })).reportData.report.events;
-      casts = casts.concat((q.data || []).filter(e => e.sourceID === id && (e.type === 'cast' || e.type === 'begincast')));
-      st = q.nextPageTimestamp;
-    }
+    const casts = (await allCasts(S)).filter(e => e.sourceID === id && (e.type === 'cast' || e.type === 'begincast'));
+    S.diag['p' + id] = { casts: casts.length, graph: JSON.stringify(R.graph).slice(0, 400), dmgAb: JSON.stringify(R.dmgAb).slice(0, 300), buffs: JSON.stringify(R.buffs).slice(0, 300) };
     const P = { R, casts };
     S.pc.set(id, P); return P;
   }
@@ -243,8 +258,27 @@
       <section><h3>먼저 고칠 것 <small><button type="button" data-go="an" style="padding:2px 8px;font-size:12px">분석 전체 보기 →</button></small></h3>
         ${top.length ? top.map(sgHtml(S)).join('') : '<p class="empty">눈에 띄는 문제 없음.</p>'}</section>
     </div>
+    ${more(S)}
     <section><h3>반성 메모 <small>요약과 같이 반성노트에 저장</small></h3><textarea class="memo" placeholder="다음 트라이에서 고칠 것"></textarea>
-      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="pri savebtn">반성노트에 저장</button><span class="meta svmsg"></span></div></section>`;
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="pri savebtn">반성노트에 저장</button><span class="meta svmsg"></span></div></section>
+    <details class="diag"><summary class="meta">데이터 확인 (분석이 이상하면 이걸 복사해서 보내줘)</summary><textarea readonly>${esc(JSON.stringify({ fight: S.fight && { id: S.fight.id, s: S.fight.startTime, e: S.fight.endTime }, target: S.target, players: S.players.map(p => [p.id, p.name, p.job]), raid: S.raid.length, diag: S.diag, analyze: S.A ? { acts: S.A.acts.length, gcd: S.A.abc.n } : null }, null, 1))}</textarea></details>`;
+  }
+  // 개요 아래쪽: 내 딜 구성 · 많이 맞은 공격 · 버프 유지율 · 사망 기록
+  function more(S) {
+    const P = S.P; if (!P) return '';
+    const ab = entries(P.R.dmgAb).slice().sort((a, b) => (b.total || 0) - (a.total || 0)), abT = ab.reduce((t, x) => t + (x.total || 0), 0), abM = Math.max(1, ...ab.map(x => x.total || 0));
+    const tk = S.A ? S.A.mine.slice().sort((a, b) => b.total - a.total).slice(0, 7) : [], tkM = Math.max(1, ...tk.map(x => x.total));
+    const tt = tdata(P.R.buffs).totalTime || S.dur;
+    const bf = entries(P.R.buffs).map(a => ({ name: a.name, guid: a.guid, icon: a.abilityIcon || a.icon, up: (a.totalUptime || 0) / tt })).sort((a, b) => b.up - a.up).slice(0, 7);
+    const cnt = S.A ? [...new Set(S.A.acts.map(a => a.g))].map(g => ({ g, n: S.A.acts.filter(a => a.g === g).length })).sort((a, b) => b.n - a.n).slice(0, 7) : [], cM = Math.max(1, ...cnt.map(c => c.n));
+    const row = (ic, name, w, color, right) => `<tr><td><span class="ab">${ic}${esc(name)}</span></td><td style="width:38%"><div class="bar"><u style="width:${Math.max(0, Math.min(100, w * 100)).toFixed(1)}%;background:${color}"></u></div></td><td class="n">${right}</td></tr>`;
+    return `<div class="two">
+      <section><h3>내 딜 구성 <small>기술별 피해 비율</small></h3>${ab.length ? `<table>${ab.slice(0, 7).map(x => row(icon(S, x.guid, x.abilityIcon), x.name, (x.total || 0) / abM, '#7b68d6', pct((x.total || 0) / abT))).join('')}</table>` : '<p class="empty">기록 없음</p>'}</section>
+      <section><h3>많이 누른 기술 <small>시전 횟수</small></h3>${cnt.length ? `<table>${cnt.map(c => row(icon(S, c.g), abName(S, c.g), c.n / cM, S.A.gcdSet.has(c.g) ? '#7b68d6' : '#3f7fd6', c.n + '번')).join('')}</table>` : '<p class="empty">시전 기록 없음</p>'}</section>
+      <section><h3>많이 맞은 공격 <small>${esc(tname(S))}</small></h3>${tk.length ? `<table>${tk.map(x => row(icon(S, x.guid), x.name, x.total / tkM, '#d24545', num(x.total) + ` <span class="meta">${x.hits}번</span>`)).join('')}</table>` : '<p class="empty">기록 없음</p>'}</section>
+      <section><h3>버프 유지율</h3>${bf.length ? `<table>${bf.map(a => row(a.icon ? `<img data-ic src="${ICON}${esc(a.icon)}" alt="">` : '', a.name, a.up, '#2e9e55', pct(a.up))).join('')}</table>` : '<p class="empty">기록 없음</p>'}</section>
+    </div>
+    ${S.deaths.length ? `<section><h3>사망 기록 <small>파티 ${S.deaths.length}번</small></h3><table>${S.deaths.slice().sort((a, b) => a.t - b.t).map(d => `<tr class="click${d.id === S.target ? ' me' : ''}" data-pp="${d.id}"><td class="n" style="width:60px">${mmss(d.t)}</td><td>${jobTag(d.job)}${esc(d.name)}</td><td>${esc(d.by)}</td></tr>`).join('')}</table></section>` : ''}`;
   }
   function bindMemo(S) {
     const id = S.code + ':' + S.fid, ta = S.el.querySelector('.memo'), f = S.fight;
@@ -266,23 +300,27 @@
     const P = S.P; if (!P) return '<p class="empty">그래프 없음</p>';
     const g = tdata(P.R.graph); const ser = (g.series || []).slice().sort((a, b) => sum(b.data) - sum(a.data))[0];
     if (!ser || !ser.data || !ser.data.length) return '<p class="empty">그래프 데이터 없음</p>';
-    const step = ser.pointInterval || (S.dur / ser.data.length), start = (ser.pointStart || S.fight.startTime) - S.t0;
-    const vals = ser.data.map(v => Array.isArray(v) ? v[1] : v);
+    // 점 형식: 숫자 / [시간, 값] / {x, y}. 시간 기준(보고서 기준·전투 기준·실제 시각)을 맞춤
+    const val = v => Array.isArray(v) ? +v[1] : v && typeof v === 'object' ? +(v.y != null ? v.y : v.value) : +v;
+    const tim = (v, i) => Array.isArray(v) ? +v[0] : v && typeof v === 'object' && v.x != null ? +v.x : (ser.pointStart || 0) + i * (ser.pointInterval || S.dur / ser.data.length);
+    const fix = t => { const f = S.fight; if (t >= f.startTime - 10000 && t <= f.endTime + 10000) return t - f.startTime; if (t > 1e12) return t - (S.R.startTime + f.startTime); if (t <= S.dur + 10000) return t; return t - f.startTime; };
+    const ts = ser.data.map((v, i) => fix(tim(v, i))), vals = ser.data.map(val).map(v => isFinite(v) ? v : 0);
+    const step = ts.length > 1 ? Math.max(1, (ts[ts.length - 1] - ts[0]) / (ts.length - 1)) : 1000, start = ts[0] || 0;
     // 5초 이동 평균
     const k = Math.max(1, Math.round(5000 / step)), sm = vals.map((_, i) => { let a = 0, n = 0; for (let j = Math.max(0, i - k + 1); j <= i; j++) { a += vals[j]; n++; } return a / n; });
     const W = 1000, H = 220, L = 46, B = 22, max = Math.max(1, ...sm) * 1.1;
     const X = t => L + (t / S.dur) * (W - L - 8), Y = v => H - B - (v / max) * (H - B - 10);
-    const pts = sm.map((v, i) => `${X(start + i * step).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    const pts = sm.map((v, i) => `${X(ts[i]).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
     let ticks = ''; for (let t = 0; t <= S.dur; t += 60000) ticks += `<line x1="${X(t)}" x2="${X(t)}" y1="10" y2="${H - B}" stroke="currentColor" opacity=".08"/><text x="${X(t)}" y="${H - 6}" text-anchor="${S.dur - t < 30000 ? 'end' : 'middle'}">${mmss(t)}</text>`;
     for (let q = 1; q <= 3; q++) { const v = max / 4 * q; ticks += `<text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${num(v)}</text><line x1="${L}" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".06"/>`; }
     const raid = S.raid.map(r => `<line x1="${X(r.t)}" x2="${X(r.t)}" y1="10" y2="${H - B}" stroke="#e5a400" stroke-width="1.5" opacity=".55"><title>${esc(abName(S, r.id))} ${mmss(r.t)}</title></line>`).join('');
     const dth = S.deaths.map(d => `<circle cx="${X(d.t)}" cy="${H - B - 4}" r="4.5" fill="#d6113f"><title>${esc(d.name)} 사망 ${mmss(d.t)} · ${esc(d.by)}</title></circle>`).join('');
     return `<div class="graph"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="딜 그래프">${ticks}${raid}
-      <polyline points="${L},${H - B} ${pts} ${X(start + (sm.length - 1) * step)},${H - B}" fill="color-mix(in srgb,#a597e3 25%,transparent)" stroke="none"/>
+      <polyline points="${L},${H - B} ${pts} ${X(ts[ts.length - 1])},${H - B}" fill="color-mix(in srgb,#a597e3 25%,transparent)" stroke="none"/>
       <polyline points="${pts}" fill="none" stroke="#7b68d6" stroke-width="2" stroke-linejoin="round"/>${dth}</svg>
       <div class="legend"><span><i style="background:#7b68d6"></i>DPS</span><span><i style="background:#e5a400"></i>파티 시너지 사용</span><span><i style="background:#d6113f;border-radius:50%"></i>사망</span></div></div>`;
   }
-  const sum = a => (a || []).reduce((s, v) => s + (Array.isArray(v) ? v[1] : v || 0), 0);
+  const sum = a => (a || []).reduce((s, v) => s + (+(Array.isArray(v) ? v[1] : v && typeof v === 'object' ? (v.y != null ? v.y : v.value) : v) || 0), 0);
 
   /* ================= 분석 (xivanalysis 방식) ================= */
   function analyze(S, id, P) {
