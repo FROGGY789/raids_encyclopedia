@@ -91,6 +91,13 @@
 
   /* ---------- UI ---------- */
   const css = `
+html:not(.adm-on) .rv-fab{right:100px}
+dialog.rv-gate{border:0;border-radius:20px;padding:24px;width:min(340px,calc(100vw - 32px));background:var(--bg,#f6f5f8);color:var(--ink,#16151a);box-shadow:0 30px 80px rgba(0,0,0,.3);font:14px/1.5 "Pretendard Variable",Pretendard,system-ui,sans-serif}
+dialog.rv-gate::backdrop{background:rgba(20,18,26,.45)}
+dialog.rv-gate h2{margin:0 0 4px;font-family:"Noto Serif KR",Georgia,serif;font-size:24px}dialog.rv-gate p{margin:0 0 10px;color:var(--sub,#6f6c78)}
+dialog.rv-gate input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#dddbe2);background:var(--card,#ececef);color:inherit;font:inherit}
+dialog.rv-gate .err{color:#c0392b;min-height:1.2em;margin:6px 0}dialog.rv-gate .r{display:flex;gap:8px;justify-content:flex-end}
+dialog.rv-gate button{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;background:var(--card,#ececef);color:inherit}dialog.rv-gate button.pri{background:var(--ink,#16151a);color:var(--bg,#f6f5f8)}
 .rv-side{position:fixed;right:14px;top:84px;z-index:40;width:250px;max-height:calc(100vh - 150px);display:flex;flex-direction:column;border-radius:18px;background:color-mix(in srgb,var(--bg,#f6f5f8) 92%,transparent);border:1px solid var(--line,#dddbe2);box-shadow:0 12px 30px rgba(0,0,0,.12);backdrop-filter:blur(8px);font:13px/1.45 "Pretendard Variable",Pretendard,system-ui,sans-serif;color:var(--ink,#16151a)}
 .rv-side .hd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line,#dddbe2)}.rv-side .hd b{font-family:"Noto Serif KR",Georgia,serif;font-size:16px}.rv-side .hd span{font-size:11px;color:var(--sub,#6f6c78)}
 .rv-side .fold{margin-left:auto;border:0;background:var(--card,#ececef);border-radius:8px;width:26px;height:26px;cursor:pointer;font:inherit;font-weight:900;color:inherit}
@@ -241,19 +248,64 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 @media(prefers-color-scheme:dark){.rv .fb li{background:rgba(0,0,0,.25)}.rv .fb{background:#3a1820;color:#ffe3e8;border-color:#7a2a3a}.rv .fb h3,.rv .fb li b{color:#ff8fa3}.rv .good{background:#16301f;color:#d9f5e3;border-color:#2c6a43}.rv .good h3{color:#7fe0a6}}
 `;
   let dlg, bd, tab = 'logs', cur = null;
+  /* ---------- 외부인 입장: 비밀번호(해시만 코드에 둠) ---------- */
+  const GATE = '7e85d2665f9cc162c616c38ace60d5f1bab1d3ac5156d4dbf54c1962f811f600', GATE_KEY = 'jamkeon.review.gate', SHARED = 'review-config.json';
+  const gateOk = () => A().on || lsGet(GATE_KEY, '') === GATE;
+  // SHA-256 (crypto.subtle 이 없는 환경 대비 직접 계산)
+  function sha256(bytes) {
+    const K = [], H = [], isP = n => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+    const frac = x => ((x - Math.floor(x)) * 4294967296) | 0;
+    for (let n = 2, c = 0; c < 64; n++) if (isP(n)) { if (c < 8) H[c] = frac(Math.pow(n, 1 / 2)); K[c++] = frac(Math.pow(n, 1 / 3)); }
+    const l = bytes.length, m = new Uint8Array(((l + 9 + 63) >> 6) << 6); m.set(bytes); m[l] = 0x80;
+    const dv = new DataView(m.buffer); dv.setUint32(m.length - 4, l * 8); dv.setUint32(m.length - 8, Math.floor(l * 8 / 4294967296));
+    const w = new Int32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let o = 0; o < m.length; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getInt32(o + i * 4);
+      for (let i = 16; i < 64; i++) { const a = w[i - 15], b = w[i - 2]; w[i] = (w[i - 16] + (r(a, 7) ^ r(a, 18) ^ (a >>> 3)) + w[i - 7] + (r(b, 17) ^ r(b, 19) ^ (b >>> 10))) | 0; }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+  async function sha(t) { return sha256(new TextEncoder().encode(t)); }
+  function askGate() {
+    return new Promise(res => {
+      const d = document.createElement('dialog'); d.className = 'rv-gate';
+      d.innerHTML = `<form method="dialog"><h2>회초리</h2><p>들어가려면 비밀번호를 입력</p><input type="password" autocomplete="off" aria-label="비밀번호"><p class="err" aria-live="polite"></p><div class="r"><button value="no" type="button" class="no">취소</button><button type="submit" class="pri">입장</button></div></form>`;
+      document.body.appendChild(d); d.showModal();
+      const inp = d.querySelector('input'), err = d.querySelector('.err'); inp.focus();
+      d.querySelector('.no').addEventListener('click', () => { d.close(); d.remove(); res(false); });
+      d.querySelector('form').addEventListener('submit', async e => {
+        e.preventDefault();
+        if (await sha(inp.value.trim()) === GATE) { lsSet(GATE_KEY, GATE); d.close(); d.remove(); res(true); }
+        else { err.textContent = '비밀번호가 틀림'; inp.select(); }
+      });
+    });
+  }
+  async function enter(t) { if (gateOk() || await askGate()) { await loadShared(); open(t); trySide(window.JAM_VIEW); } }
+  // 관리자가 공유해 둔 FFLogs 설정(Client ID·캐릭터·서버. 비밀 키는 공유 안 함)
+  let sharedLoaded = false;
+  async function loadShared() {
+    if (sharedLoaded) return; sharedLoaded = true;
+    if (cfg.id && cfg.name) return;
+    try { const t = await A().read(SHARED); if (t) { const j = JSON.parse(t); cfg = Object.assign({}, cfg, { id: cfg.id || j.id || '', name: cfg.name || j.name || '', server: cfg.server || j.server || 'moogle', region: 'KR' }); } } catch (e) {}
+  }
   function boot() {
-    if (!A().on) return;
     document.documentElement.classList.add('rv-on');
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     const fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap'; document.head.appendChild(fl);
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rv-fab'; b.textContent = '회초리';
-    b.title = 'FFLogs 기록으로 반성노트'; b.addEventListener('click', () => open());
+    b.title = 'FFLogs 기록으로 반성노트'; b.addEventListener('click', () => enter());
     document.body.appendChild(b);
     // FFLogs 로그인에서 돌아온 경우
     const q = new URLSearchParams(location.search);
     if (q.get('code') && q.get('state') && lsGet(PK, null)) {
       history.replaceState(null, '', location.pathname + location.hash);
-      finishPkce(q.get('code'), q.get('state')).then(() => open('logs')).catch(e => { open('set'); setErr(e.message); });
+      finishPkce(q.get('code'), q.get('state')).then(() => enter('logs')).catch(e => { open('set'); setErr(e.message); });
     }
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => setTimeout(boot, 0)); else setTimeout(boot, 0);
@@ -292,7 +344,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   }
   async function trySide(id) {
     if (tp) { tp.remove(); tp = null; }
-    if (!id || !A().on || !cfg.name) return;
+    if (!id || !gateOk()) return;
+    await loadShared(); if (!cfg.name) return;
     const raid = (window.JAM_RAIDS || []).find(x => x.id === id); if (!raid) return;
     tp = document.createElement('aside'); tp.className = 'rv-side';
     tp.innerHTML = `<div class="hd"><b>내 트라이</b><span>FFLogs</span><button type="button" class="fold" aria-label="접기">–</button></div><div class="bd"><p class="hint">불러오는 중…</p></div>`;
@@ -327,7 +380,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
         <label>캐릭터 이름<input name="name" value="${esc(cfg.name)}" placeholder="예: 우연히살았네"></label>
         <label>서버<select name="server">${SERVERS.map(([v, n]) => `<option value="${v}" ${cfg.server === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       </div>
-      <div class="row"><button type="button" class="pri save">저장</button><button type="button" class="login">FFLogs 로그인</button><button type="button" class="out">연결 끊기</button>
+      ${A().on ? `<p class="hint" style="margin-top:12px">외부인(비밀번호로 입장)은 아래 「외부인과 공유」로 저장한 Client ID·캐릭터·서버를 그대로 씀. 비밀 키는 공유 안 됨 → 외부인은 「FFLogs 로그인」(Public Client)으로 연결.</p>` : `<p class="hint" style="margin-top:12px">FFLogs 계정으로 「FFLogs 로그인」을 하면 기록을 볼 수 있음(아무 FFLogs 계정이나 됨).</p>`}
+      <div class="row"><button type="button" class="pri save">저장</button>${A().on ? '<button type="button" class="share">외부인과 공유</button>' : ''}<button type="button" class="login">FFLogs 로그인</button><button type="button" class="out">연결 끊기</button>
       <span class="hint">${t && t.exp > Date.now() ? (t.user ? '내 계정으로 연결됨' : '키로 연결됨') : '연결 안 됨'}</span></div>
       <div class="err" aria-live="polite"></div>`;
     const val = n => bd.querySelector(`[name=${n}]`).value.trim();
@@ -335,6 +389,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     bd.querySelector('.save').addEventListener('click', () => { keep(); lsSet(TOK, null); show('logs'); });
     bd.querySelector('.login').addEventListener('click', () => { keep(); if (!cfg.id) { setErr('Client ID 를 넣어야 함'); return; } startPkce(); });
     bd.querySelector('.out').addEventListener('click', () => { lsSet(TOK, null); renderSet(); });
+    const sh = bd.querySelector('.share');
+    if (sh) sh.addEventListener('click', async () => { keep(); try { await A().save(SHARED, JSON.stringify({ id: cfg.id, name: cfg.name, server: cfg.server }, null, 1), '회초리 공유 설정', '외부인용 설정 저장됨'); sh.textContent = '공유됨'; } catch (e) { setErr('저장 실패: ' + e.message); } });
   }
 
   let view = lsGet('jamkeon.review.view', 'zone'), reps = null;
@@ -596,7 +652,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   function openFight(code, fid) {
     tab = 'fight'; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     bd.scrollTop = 0;
-    window.JamFight.open(bd, { code, fid, gql, cfg, back: () => show('logs'), saveNote, loadNotes });
+    window.JamFight.open(bd, { code, fid, gql, cfg, back: () => show('logs'), saveNote, loadNotes, canSave: !!A().on });
   }
 
   /* ---------- 대시보드: 전투 점수 모음 (일별 평균 · 주간 · 향상도) ---------- */
@@ -709,10 +765,10 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     list.forEach(n => {
       const d = document.createElement('div'); d.className = 'note';
       d.innerHTML = `<div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>${esc(n.boss)}</b><span class="meta">${n.kill ? '클리어' : (n.pct != null ? Number(n.pct).toFixed(1) + '%' : '와이프')} · ${new Date(n.at).toLocaleString('ko-KR')}${n.job ? ' · ' + esc(n.job) : ''}${n.rank != null ? ' · 순위 ' + Math.round(n.rank) + '%' : ''} · 사망 ${n.deaths || 0}</span>
-        <span style="margin-left:auto;display:flex;gap:6px"><button type="button" class="op">열기</button><button type="button" class="del">삭제</button></span></div>
+        <span style="margin-left:auto;display:flex;gap:6px"><button type="button" class="op">열기</button>${A().on ? '<button type="button" class="del">삭제</button>' : ''}</span></div>
         ${n.fb && n.fb.length ? `<ol style="margin:8px 0 0;padding-left:20px;font-size:13px">${n.fb.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${n.memo ? `<p>${esc(n.memo)}</p>` : ''}`;
       d.querySelector('.op').addEventListener('click', () => openFight(n.code, n.fid));
-      d.querySelector('.del').addEventListener('click', async () => {
+      const del = d.querySelector('.del'); if (del) del.addEventListener('click', async () => {
         if (!confirm('이 반성노트를 지울까?')) return;
         list.splice(list.indexOf(n), 1); await A().save(FILE, JSON.stringify(list, null, 1), '회초리 노트 삭제', '삭제됨'); renderNotes();
       });

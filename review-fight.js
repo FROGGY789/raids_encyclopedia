@@ -328,8 +328,8 @@
         ${top.length ? top.map(sgHtml(S)).join('') : '<p class="empty">눈에 띄는 문제 없음.</p>'}</section>
     </div>
     ${more(S)}
-    <section><h3>반성 메모 <small>요약과 같이 반성노트에 저장</small></h3><textarea class="memo" placeholder="다음 트라이에서 고칠 것"></textarea>
-      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="pri savebtn">반성노트에 저장</button><span class="meta svmsg"></span></div></section>
+    ${S.opt.canSave === false ? '' : `<section><h3>반성 메모 <small>요약과 같이 반성노트에 저장</small></h3><textarea class="memo" placeholder="다음 트라이에서 고칠 것"></textarea>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="pri savebtn">반성노트에 저장</button><span class="meta svmsg"></span></div></section>`}
     <details class="diag"><summary class="meta">데이터 확인 (분석이 이상하면 이걸 복사해서 보내줘)</summary><textarea readonly>${esc(JSON.stringify({ fight: S.fight && { id: S.fight.id, s: S.fight.startTime, e: S.fight.endTime }, target: S.target, players: S.players.map(p => [p.id, p.name, p.job]), raid: S.raid.length, diag: S.diag, analyze: S.A ? { acts: S.A.acts.length, gcd: S.A.abc.n } : null }, null, 1))}</textarea></details>`;
   }
   // 개요 아래쪽: 내 딜 구성 · 많이 맞은 공격 · 버프 유지율 · 사망 기록
@@ -350,7 +350,7 @@
     ${S.deaths.length ? `<section><h3>사망 기록 <small>파티 ${S.deaths.length}번</small></h3><table>${S.deaths.slice().sort((a, b) => a.t - b.t).map(d => `<tr class="click${d.id === S.target ? ' me' : ''}" data-pp="${d.id}"><td class="n" style="width:60px">${mmss(d.t)}</td><td>${jobTag(d.job)}${esc(d.name)}</td><td>${esc(d.by)}</td></tr>`).join('')}</table></section>` : ''}`;
   }
   function bindMemo(S) {
-    const id = S.code + ':' + S.fid, ta = S.el.querySelector('.memo'), f = S.fight;
+    const id = S.code + ':' + S.fid, ta = S.el.querySelector('.memo'), f = S.fight; if (!ta) return;
     S.opt.loadNotes().then(list => { const n = list.find(x => x.id === id); if (n && ta && !ta.value) ta.value = n.memo || ''; });
     S.el.querySelector('.savebtn').addEventListener('click', async e => {
       e.target.disabled = true; const rk = S.rank.get(lc(tname(S)));
