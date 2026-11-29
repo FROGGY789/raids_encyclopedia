@@ -61,7 +61,9 @@
   const openDB = () => idb || (idb = new Promise(res => { try { const q = indexedDB.open('jamkeon-fflogs', 1); q.onupgradeneeded = () => q.result.createObjectStore('q'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); } }));
   const store = async (mode, fn) => { const db = await openDB(); if (!db) return null; return new Promise(res => { try { const tx = db.transaction('q', mode), st = tx.objectStore('q'), rq = fn(st); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); } catch (e) { res(null); } }); };
   const cGet = k => store('readonly', st => st.get(k)), cPut = (k, v) => store('readwrite', st => st.put(v, k));
-  window.JamFFCache = { count: () => store('readonly', st => st.count()), clear: () => store('readwrite', st => st.clear()) };
+  window.JamFFCache = { count: () => store('readonly', st => st.count()), clear: () => store('readwrite', st => st.clear()),
+    // 그 전투의 기본 데이터(파티·딜 표)가 저장돼 있나
+    has: async (c, f) => { const keys = (await store('readonly', st => st.getAllKeys())) || []; const tag = `"c":"${c}","f":[${f}]`; return keys.some(k => String(k).includes('playerDetails') && String(k).includes(tag)); } };
   const cacheable = (q, v) => /fightIDs:\$f/.test(q) && v && v.c && !/rateLimitData|characterData|userData/.test(q);
   let apiHost = 'https://ko.fflogs.com';
   async function gql(query, variables) {
@@ -550,7 +552,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     renderCompare();
   }
-  async function renderCompare(run) {
+  async function renderCompare(run, after) {
     const C = cmpCtx; if (!C) return; const { boss, zone } = C;
     const sc = window.JamFight.scores();
     const rows = C.arr.map((x, i) => ({ i: i + 1, x, s: (sc[x.r.code + ':' + x.f.id] && sc[x.r.code + ':' + x.f.id].v === 3) ? sc[x.r.code + ':' + x.f.id] : null }));
@@ -562,11 +564,22 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       <div class="cbody"></div></div>`;
     bd.querySelector('.back').addEventListener('click', () => show('logs'));
     const rb = bd.querySelector('.runc');
-    if (rb && !run) rb.addEventListener('click', async () => {
-      rb.disabled = true; const pg = bd.querySelector('.prog');
-      for (let k = 0; k < todo.length; k++) { pg.textContent = `${k + 1}/${todo.length} 분석 중…`; try { await window.JamFight.analyzeOnly({ code: todo[k].x.r.code, fid: todo[k].x.f.id, gql, cfg, party: true }); } catch (e) { pg.textContent = e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 써서 멈춤 — 1시간 안에 풀리면 다시 누르기' : '중단: ' + e.message; break; } }
-      renderCompare();
-    });
+    const runAll = async (onlyCached) => {
+      if (C.busy) return;
+      let list = todo;
+      if (onlyCached) { list = []; for (const t of todo) if (await window.JamFFCache.has(t.x.r.code, t.x.f.id)) list.push(t); if (!list.length) return; }
+      C.busy = 1; if (rb) rb.disabled = true; const pg = bd.querySelector('.prog');
+      let n = 0;
+      for (let k = 0; k < list.length; k++) {
+        if (cmpCtx !== C) break;
+        if (pg) pg.textContent = `${k + 1}/${list.length} 분석 중…${onlyCached ? ' (저장된 데이터로 다시 계산)' : ''}`;
+        try { await window.JamFight.analyzeOnly({ code: list[k].x.r.code, fid: list[k].x.f.id, gql, cfg, party: true }); n++; } catch (e) { if (pg) pg.textContent = e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 써서 멈춤 — 1시간 안에 풀리면 다시 누르기' : '중단: ' + e.message; break; }
+      }
+      C.busy = 0; if (cmpCtx === C) renderCompare(false, true);
+    };
+    if (rb && !run) rb.addEventListener('click', () => runAll(false));
+    // 저장된 전투 원본이 있는 트라이는 열자마자 자동으로 다시 계산(FFLogs 사용량 거의 0)
+    if (todo.length && !C.autoDone) { C.autoDone = 1; runAll(true); }
     drawCompare(rows);
   }
   function drawCompare(rows) {
@@ -726,6 +739,14 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     bd.querySelectorAll('[data-j]').forEach(b => b.addEventListener('click', () => { dashJob = b.dataset.j || null; renderDash(); }));
     bd.querySelectorAll('.dfc[data-o]').forEach(tr => tr.addEventListener('click', () => { const [c, f] = tr.dataset.o.split(':'); openFight(c, +f); }));
     bd.querySelectorAll('tr[data-o]').forEach(tr => tr.addEventListener('click', () => { const [c, f] = tr.dataset.o.split(':'); openFight(c, +f); }));
+    // 저장된 전투 원본이 있는 전투는 자동으로 다시 계산(FFLogs 사용량 거의 0)
+    if (missing.length && !dashBusy && !renderDash.auto) {
+      renderDash.auto = 1;
+      (async () => { dashBusy = true; const pg = bd.querySelector('.prog'); let n = 0;
+        const tried = renderDash.tried || (renderDash.tried = new Set());
+        for (const m of missing) { if (tab !== 'dash') break; if (tried.has(m.id)) continue; tried.add(m.id); if (!(await window.JamFFCache.has(m.r.code, m.f.id))) continue; if (pg) pg.textContent = `저장된 데이터로 다시 계산 중… ${++n}`; try { await window.JamFight.analyzeOnly({ code: m.r.code, fid: m.f.id, gql, cfg }); } catch (e) { break; } }
+        dashBusy = false; renderDash.auto = 0; if (n && tab === 'dash') renderDash(); })();
+    }
     const btn = bd.querySelector('.runall');
     if (btn) btn.addEventListener('click', async () => {
       if (dashBusy) return; dashBusy = true; btn.disabled = true;
