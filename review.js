@@ -518,18 +518,18 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   async function renderCompare(run) {
     const C = cmpCtx; if (!C) return; const { boss, zone } = C;
     const sc = window.JamFight.scores();
-    const rows = C.arr.map((x, i) => ({ i: i + 1, x, s: (sc[x.r.code + ':' + x.f.id] && sc[x.r.code + ':' + x.f.id].v === 2) ? sc[x.r.code + ':' + x.f.id] : null }));
+    const rows = C.arr.map((x, i) => ({ i: i + 1, x, s: (sc[x.r.code + ':' + x.f.id] && sc[x.r.code + ':' + x.f.id].v === 3) ? sc[x.r.code + ':' + x.f.id] : null }));
     const todo = rows.filter(r => !r.s);
     bd.innerHTML = `<div class="cmp"><div class="row" style="margin:0 0 10px"><button type="button" class="back">← 기록으로</button></div>
       <h2 class="dtitle">${esc(boss)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${rows.length}번 비교</small></h2>
       <p class="ddesc">${esc(zone)} · 트라이마다 보스 남은 HP, 내 점수와 항목, 사망·기믹 실수를 나란히 놓고 바로 앞 트라이와 비교함.</p>
-      ${todo.length ? `<div class="dbar"><span class="hint">아직 분석 안 한 트라이 ${todo.length}개</span><button type="button" class="dbtn runc">${run ? '분석 중…' : '전부 분석하기'}</button><span class="prog hint"></span></div>` : ''}
+      ${todo.length ? `<div class="dbar"><span class="hint">아직 분석 안 한 트라이 ${todo.length}개 (파티원 전원 점수까지 · 트라이당 몇 초)</span><button type="button" class="dbtn runc">${run ? '분석 중…' : '전부 분석하기'}</button><span class="prog hint"></span></div>` : ''}
       <div class="cbody"></div></div>`;
     bd.querySelector('.back').addEventListener('click', () => show('logs'));
     const rb = bd.querySelector('.runc');
     if (rb && !run) rb.addEventListener('click', async () => {
       rb.disabled = true; const pg = bd.querySelector('.prog');
-      for (let k = 0; k < todo.length; k++) { pg.textContent = `${k + 1}/${todo.length} 분석 중…`; try { await window.JamFight.analyzeOnly({ code: todo[k].x.r.code, fid: todo[k].x.f.id, gql, cfg }); } catch (e) { pg.textContent = '중단: ' + e.message; break; } }
+      for (let k = 0; k < todo.length; k++) { pg.textContent = `${k + 1}/${todo.length} 분석 중…`; try { await window.JamFight.analyzeOnly({ code: todo[k].x.r.code, fid: todo[k].x.f.id, gql, cfg, party: true }); } catch (e) { pg.textContent = '중단: ' + e.message; break; } }
       renderCompare();
     });
     drawCompare(rows);
@@ -579,6 +579,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
         <div class="badd"><b>부족해진 것</b>${worse.length ? '<ul>' + worse.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">-</p>'}</div></div>
         ${rep.length || wipe.size ? `<div class="repx"><b>계속 반복되는 것</b><ul>${rep.slice(0, 5).map(([k, c]) => `<li>${esc(k)} — ${c}번의 트라이에서</li>`).join('')}${[...wipe.entries()].filter(([, c]) => c >= 2).map(([k, c]) => `<li>파티 첫 사망 원인 「${esc(k)}」 — ${c}번</li>`).join('')}</ul></div>` : ''}
         ${!done.length ? '<p class="hint">「전부 분석하기」를 누르면 점수·항목 비교가 채워짐.</p>' : ''}</section></div>
+      ${partyCmp(rows)}
       <section><h3 class="serif">트라이별 <small>▲▼ = 바로 앞 트라이보다 좋아짐/나빠짐 · 열을 누르면 그 트라이 상세</small></h3><div style="overflow-x:auto"><table class="dtab ctab">
         <tr><th></th>${rows.map(r => `<th class="n click" data-o="${esc(r.x.r.code)}:${r.x.f.id}">${r.i}트<br><span class="meta">${fmtT(r.x.at)}</span></th>`).join('')}</tr>
         <tr><td>결과</td>${rows.map(r => `<td class="n">${r.x.f.kill ? '<span class="k">클리어</span>' : `<span class="w">${remain(r).toFixed(1)}%</span>`}</td>`).join('')}</tr>
@@ -593,6 +594,27 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
         <tr><td>처음 죽은 사람</td>${rows.map(r => `<td class="n" style="white-space:normal;min-width:110px">${r.s && r.s.firstDeath ? `${mmss(r.s.firstDeath.t)} ${esc(r.s.firstDeath.who)}<br><span class="meta">${esc(r.s.firstDeath.by)}</span>` : r.s ? '-' : '<span class="meta">-</span>'}</td>`).join('')}</tr>
       </table></div></section>`;
     body.querySelectorAll('[data-o]').forEach(th => th.addEventListener('click', () => { const [c, f] = th.dataset.o.split(':'); openFight(c, +f); }));
+  }
+
+  // 트라이 비교: 파티원별 점수 흐름
+  function partyCmp(rows) {
+    const done = rows.filter(r => r.s && r.s.party);
+    if (!done.length) return '';
+    const people = new Map(); done.forEach(r => r.s.party.forEach(p => { if (!people.has(p.name)) people.set(p.name, p); }));
+    const order = { T: 0, H: 1, D: 2 }, list = [...people.values()].sort((a, b) => (order[a.role] - order[b.role]) || a.name.localeCompare(b.name));
+    const get = (r, n) => r.s && r.s.party ? r.s.party.find(p => p.name === n) : null;
+    const avgOf = r => r.s && r.s.party && r.s.party.length ? Math.round(r.s.party.reduce((a, p) => a + p.score, 0) / r.s.party.length) : null;
+    const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
+    // 첫 트라이 → 마지막 트라이 변화가 큰 사람
+    const first = done[0], last = done[done.length - 1];
+    const ch = list.map(p => { const a = get(first, p.name), b = get(last, p.name); return a && b ? { n: p.name, d: b.score - a.score } : null; }).filter(Boolean).sort((a, b) => b.d - a.d);
+    const cell = (r, i, n) => { const p = get(r, n); if (!p) return '<td class="n meta">-</td>'; const q = i ? get(rows[i - 1], n) : null; const dl = q ? (p.score > q.score ? ' <em class="up">▲</em>' : p.score < q.score ? ' <em class="down">▼</em>' : '') : ''; return `<td class="n" title="GCD ${(p.up * 100).toFixed(1)}% · 사망 ${p.deaths} · 기믹 실수 ${p.mist}"><span class="sb g-${p.grade}">${p.score}</span>${dl}${p.deaths ? ` <span class="w">☠${p.deaths}</span>` : ''}</td>`; };
+    return `<section><h3 class="serif">파티원 점수 <small>트라이마다 파티원 전원 같은 기준 · ▲▼ = 앞 트라이 대비 · ☠ = 사망 · 칸에 마우스를 올리면 GCD·기믹 실수</small></h3>
+      ${done.length >= 2 && ch.length ? `<p class="hint" style="margin:0 0 8px">${done.length}번 중 첫 트라이 → 마지막 트라이: 가장 좋아진 사람 <b>${esc(ch[0].n)}</b> (${ch[0].d >= 0 ? '+' : ''}${ch[0].d}점) · 가장 떨어진 사람 <b>${esc(ch[ch.length - 1].n)}</b> (${ch[ch.length - 1].d >= 0 ? '+' : ''}${ch[ch.length - 1].d}점)</p>` : ''}
+      <div style="overflow-x:auto"><table class="dtab ctab"><tr><th></th>${rows.map(r => `<th class="n">${r.i}트</th>`).join('')}</tr>
+      <tr><td><b>파티 평균</b></td>${rows.map((r, i) => { const v = avgOf(r), pv = i ? avgOf(rows[i - 1]) : null; return `<td class="n"><b>${v == null ? '-' : v}</b>${v != null && pv != null && v !== pv ? ` <em class="${v > pv ? 'up' : 'down'}">${v > pv ? '▲' : '▼'}</em>` : ''}</td>`; }).join('')}</tr>
+      ${list.map(p => `<tr><td><span style="display:inline-block;font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px;background:${RC[p.role] || '#888'}">${esc(p.job)}</span>${esc(p.name)}${p.me ? ' <span class="meta">(나)</span>' : ''}</td>${rows.map((r, i) => cell(r, i, p.name)).join('')}</tr>`).join('')}
+      </table></div></section>`;
   }
 
   function openFight(code, fid) {

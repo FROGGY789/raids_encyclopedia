@@ -816,7 +816,19 @@
     await loadBase(S); await loadTime(S, false);
     const me = S.players.find(p => lc(p.name) === lc(opt.cfg.name)); if (!me) return null;
     await computeDown(S); const P = await loadPlayer(S, me.id); const A = analyze(S, me.id, P);
-    const x = summary(S, A, me.id); scPut(x); return x;
+    const x = summary(S, A, me.id);
+    if (opt.party) {  // 파티원 전원 점수도 (트라이 비교용)
+      x.party = [];
+      for (const p of S.players) {
+        try {
+          const Pp = p.id === me.id ? P : await loadPlayer(S, p.id), Ap = p.id === me.id ? A : analyze(S, p.id, Pp), sc = scoreOf(S, Ap, p.id), d = S.dmgRows.find(q => q.id === p.id);
+          x.party.push({ id: p.id, name: p.name, job: jobKo(p.job), role: roleOf(p.job), me: p.id === me.id, score: sc.total, grade: sc.grade, parts: sc.parts, up: Ap.abc.up, deaths: Ap.deaths.length,
+            mist: Ap.onlyMe.reduce((a, y) => a + y.hits, 0) + Ap.vulns.reduce((a, y) => a + y.n, 0), dps: d ? d.total / (Ap.abc.effDur / 1000) : null });
+        } catch (e) {}
+      }
+      x.v = 3;
+    }
+    scPut(x); return x;
   }
   window.JamFight = { open, analyzeOnly, scores: scGet };
 })();
