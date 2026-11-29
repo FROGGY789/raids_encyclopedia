@@ -479,13 +479,21 @@
     try {
       const T = (await S.opt.gql(Q_TIME, Object.assign({ c: S.code, f: [S.fid] }, S.win ? { st: S.win.s, et: S.win.e } : {}))).reportData.report;
       const ser = (tdata(T.pg).series || []).filter(x => !/^total$/i.test(x.name || ''));
-      const buckets = new Map();
-      ser.forEach(x => points(S, x).forEach(p => { const k = Math.round(p.t / 250) * 250; buckets.set(k, (buckets.get(k) || 0) + p.v); }));
-      const ks = [...buckets.keys()].sort((a, b) => a - b);
+      // 1초 칸마다 '누구라도 딜을 넣었나'. 사람마다 그래프 점 간격·시각이 달라서, 점 하나가 자기 간격만큼의 시간을 덮는다고 봄
+      const N = Math.ceil(S.dur / 1000), act = new Uint8Array(N + 1);
+      ser.forEach(x => {
+        const pts = points(S, x).sort((a, b) => a.t - b.t); if (!pts.length) return;
+        const df = []; for (let i = 1; i < pts.length; i++) df.push(pts[i].t - pts[i - 1].t); df.sort((a, b) => a - b);
+        const iv = Math.max(500, df.length ? df[Math.floor(df.length / 2)] : 1000);
+        pts.forEach(p => { if (p.v > 0) for (let g = Math.max(0, Math.floor((p.t - iv) / 1000)); g <= Math.min(N, Math.ceil((p.t + iv) / 1000)); g++) act[g] = 1; });
+      });
       let run = null;
-      const close = end => { if (run != null) { const a = Math.max(0, run), b = Math.min(S.dur, end); if (b - a >= 3500) S.down.push({ s: a, e: b }); } run = null; };
-      ks.filter(k => k >= 0 && k <= S.dur).forEach(k => { if (buckets.get(k) <= 0) { if (run == null) run = k; } else close(k); });
-      close(ks.length ? ks[ks.length - 1] : 0);
+      const close = end => { if (run != null && end - run >= 5) S.down.push({ s: run * 1000, e: Math.min(S.dur, end * 1000) }); run = null; };
+      for (let g = 0; g <= N; g++) { if (!act[g]) { if (run == null) run = g; } else close(g); }
+      close(N);
+      // 그래프가 비정상(거의 다 비어 있음)이면 믿지 않음
+      const dsum = S.down.reduce((a, d) => a + d.e - d.s, 0);
+      if (!ser.length || dsum > S.dur * 0.45) { S.diag.downIgnored = Math.round(dsum / 1000); S.down = []; }
       S.downMs = S.down.reduce((a, d) => a + d.e - d.s, 0);
       S.diag.down = S.down.map(d => [Math.round(d.s / 1000), Math.round(d.e / 1000)]);
       if (first) {
@@ -528,8 +536,10 @@
     const iv = []; for (let i = 1; i < gcds.length; i++) { const d = gcds[i].t - gcds[i - 1].t; if (d >= 1400 && d <= 3600) iv.push(d); }
     iv.sort((a, b) => a - b); const gcd = iv.length ? iv[Math.floor(iv.length * 0.3)] : 2500;
     // 칠 수 없는 구간(보스가 사라짐·무적 등)은 공백·전투 시간에서 뺌
-    const down = S.down || [], downIn = (a, b) => down.reduce((x, d) => x + Math.max(0, Math.min(b, d.e) - Math.max(a, d.s)), 0);
-    const effDur = Math.max(1000, dur - (S.downMs || 0));
+    const downIn = (a, b) => (S.down || []).reduce((x, d) => x + Math.max(0, Math.min(b, d.e) - Math.max(a, d.s)), 0);
+    let effDur = Math.max(1000, dur - (S.downMs || 0));
+    // 칠 수 없는 구간을 너무 많이 뺀 경우(GCD가 남은 시간보다 많음) → 빼지 않고 전체 시간으로
+    if (S.downMs && gcds.length * 2100 > effDur) { effDur = dur; S.down = []; S.downMs = 0; }
     const up = Math.min(1, gcds.length * gcd / effDur);
     const gaps = [];
     const gap = (t, d, extra) => { const real = d - downIn(t, t + d + gcd); if (real > 1500) gaps.push(Object.assign({ t, d: real }, extra)); };
