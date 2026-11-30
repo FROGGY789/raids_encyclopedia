@@ -49,10 +49,10 @@
     'ifex1:0': [['d', '열화상', '화염 숨결을 맞은 탱커', '맞을 때마다 최대 HP가 줄어드는 디버프가 쌓임', '3스택(공대에 따라 4)에서 T2가 도발로 교대 · 풀릴 때까지 쉬기']],
     'ifex1:1': [['b', '넉백 방지(견고한 마법·거리 유지)', '본인', '넉백만 막음(피해는 그대로)', '외곽 불벽 쪽으로 밀릴 것 같으면 사용']],
     'ifex1:2': [['m', '작열', '힐러 1명', '대상 위치에 여러 번 폭발 + 넉백', '3시·9시 외곽으로 혼자 빠지기'], ['m', '용암 분출 3연속', '딜러 3명(차례로)', '팡·팡·팡 차례로 발밑 원형 장판', '딜러 4명이 이프리트 뒤에 모여 있다가 장판마다 덩어리째 한 걸음씩'], ['m', '용암 분출 단발', 'T2', '발밑 원형 장판 1번', '오른쪽 다리에서 바깥으로 한 걸음 빠졌다가 복귀']],
-    'ifex1:3': [['d', '받는 피해 증가', '전원', '말뚝이 부서질 때마다 쌓임', '한 개씩 부수고 힐 확인 후 다음']],
+    'ifex1:3': [['d', '받는 피해 증가', '전원', '말뚝이 부서질 때마다 전체 피해(인퍼널 서지) + 쌓임', '한 개씩 부수고 힐 확인 후 다음'], ['m', '용암 분출 단발', 'T2', '말뚝 치는 동안 T2 발밑 1번', '한 걸음 빠졌다가 복귀']],
     'ifex1:4': [['b', '보호막', '전원', '지옥의 화염 피해를 줄임', '말뚝 마지막 하나 전에 미리']],
-    'ifex2:0': [['d', '받는 피해 증가', '전원', '말뚝 8개라 2배로 쌓임', '한 개씩, 힐 확인 후 다음'], ['m', '작열', '힐러 1명', '반복 폭발 + 넉백', '북쪽으로 빠져 있다가 끝나면 합류']],
-    'ifex2:1': [['d', '염옥의 사슬', '두 명(보통 T2 + 딜러)', '둘이 멀어질수록 피해가 커짐', '붙어서 같이 움직이기']],
+    'ifex2:0': [['d', '받는 피해 증가', '전원', '말뚝 7개라 더 많이 쌓임', '한 개씩, 힐 확인 후 다음'], ['m', '작열', '힐러 1명', '반복 폭발 + 넉백', '북쪽으로 빠져 있다가 끝나면 합류'], ['m', '용암 분출 단발', 'T2', '발밑 장판 1번', '한 걸음 빠졌다가 복귀']],
+    'ifex2:1': [['d', '염옥의 사슬', 'T2 + 딜러 1명', '받는 피해 증가 + 지속 피해 + 주는 피해 감소 · 둘이 멀수록 셈', 'T2가 딜러 쪽으로 와서 붙어 같이 이동']],
     'ifex2:2': [['b', '보호막', '전원', '지옥의 화염 피해를 줄임', '말뚝이 거의 다 부서질 때 미리']],
     'ifex3:0': [['d', '받는 피해 증가', '전원', '13개라 크게 쌓임', '힐러는 부서질 때마다 피 채우기'], ['e', '지옥의 화염 앞당김', '이프리트', '이프리트 HP가 많이 떨어지면 화염이 빨라짐', '말뚝 페이즈에는 이프리트 딜 금지']],
     'ifex3:1': [['b', '보호막', '전원', '지옥의 화염 피해를 줄임', '13개 다 부수기 직전에']],
@@ -60,30 +60,31 @@
     /* ---------- 극 타이탄 ---------- */
     'tiex1:0': [['b', '넉백 방지', '탱커', '산사태 넉백을 막음', '정면에서 받을 때 사용(낙사 방지)']],
     'tiex1:1': [['m', '대지의 무게', '무작위 대상들', '서 있던 자리에 원형 장판', '6시에 모였다가 다 같이 한 방향으로']],
-    'tiex2:0': [['d', '화강암 감옥', '딜러 1명 + 힐러 1명', '갇혀서 못 움직임 · 계속 피해', '딜러는 타이탄 밑, 힐러는 남쪽 외곽 → 순서대로 구출']],
+    'tiex2:0': [['d', '화강암 감옥', '딜러 1명 + 힐러 1명', '갇혀서 못 움직임 · 계속 피해 · 둘 사이 노란 선 = 너무 가까움', '딜러는 타이탄 밑, 힐러는 남쪽 외곽 → 딜러 먼저 구출']],
     'tiex2:2': [['b', '넉백 방지', '탱커', '대격진 넉백을 막음', '외곽을 등지고 있을 때 사용']],
     'tiex3:0': [['e', '무적', '타이탄', '심장이 있는 동안 타이탄은 무적', '시너지·LB를 심장에'], ['d', '격진', '전원', '여러 번 이어지는 전체 피해', '힐러는 지속 회복 · 파티 경감']],
-    'tiex4:0': [['e', '강화', '타이탄', '간수가 타이탄 근처에 있으면 타이탄이 강해짐', 'T2가 간수를 3시 외곽으로'], ['d', '지속 피해 + 감속 장판', '간수가 죽은 자리', '밟으면 지속 피해·감속', '이후 동선에서 빼기']],
+    'tiex4:0': [['e', '소프트 전멸', '타이탄', '전투 10분이 지나면 대격진(넉백)을 계속 씀', '넉백 방지로 잠깐 버틸 뿐 → 그 전에 처치']],
 
     /* ---------- 극 가루다 ---------- */
     'gaex1:0': [['d', '기절', '반동 기류에 맞은 사람', '정면 부채꼴 + 기절', '정면은 T1만']],
     'gaex1:1': [['m', '바람의 칼날', '무작위 대상', '대상 주변 피해', '원딜·힐러는 살짝 퍼지기']],
     'gaex1:2': [['d', '태풍의 눈(보라 영역)', '외곽에 서 있는 사람', '외곽 보라 영역에서 지속 피해', '기둥 안쪽으로'], ['b', '돌기둥 엄폐', '기둥 뒤에 숨은 사람', '삭풍의 노래를 막아 줌', '가루다와 나 사이에 기둥']],
-    'gaex1:3': [['d', '수면 등', '깃털 근처', '깃털을 오래 두면 불리한 효과', '보라 깃털 먼저 → 나머지']],
+    'gaex1:3': [['d', '수면', '전원', '부드러운 깃털(Satin Plume)을 남겨 두면 전원 잠듦', '부드러운 깃털(수면) 먼저 → 나머지']],
     'gaex2:0': [['e', '피해 감소(최대 8중첩)', '치라다·수파르나', '서로 가까우면 쌓임', '남북으로 멀리 떼기']],
     'gaex2:2': [['b', '돌기둥', '전원', '남은 기둥이 많을수록 전체 공격이 약해짐', '그 전까지 기둥 보존']],
-    'gaex3:0': [['d', '저기압', '초록 깃털이 공격한 사람(탱커)', '쌓임 · 3스택이면 큰 피해', '2스택에서 도발로 교대']],
+    'gaex3:0': [['d', '저기압', '초록 깃털이 공격한 사람(탱커)', '쌓임 · 3스택이면 전멸', '2스택에서 도발로 교대']],
     'gaex3:1': [['b', '고기압 영역', '안에 들어간 사람', '삭풍의 비명 피해를 막아 줌', '폭발이 끝난 뒤 전원 안으로']],
     'gaex4:0': [['d', '저기압', '탱커', '쌓임', 'P3처럼 2스택 교대']],
     'gaex4:1': [['b', '고기압 영역', '안에 들어간 사람', '삭풍의 비명 피해를 막아 줌', '초록 깃털 → 폭발 피하고 → 안으로']],
 
     /* ---------- 극 모그루 모그 ---------- */
-    'mgex1:1': [['e', '투혼', '왕 주변 모그리', '왕 근처 모그리에게 강화가 쌓임', '2중첩이면 반대 탱커가 왕만 도발해서 떼어 놓기']],
-    'mgex3:1': [['e', '플레어·홀리 시전', '흑마·백마 모그리', '끝까지 시전되면 큰 전체 피해', '딜을 넣어 끊기(죽이지는 않기)']],
-    'mgex3:2': [['d', '손바닥 디버프', '무작위 2명', '안 풀면 큰 피해로 사망할 수 있음', '에스나로 바로 해제(H1 첫째 · H2 둘째)']],
-    'mgex3:3': [['m', '개인 표식', '무작위', '대상 주변 작은 범위', '다른 사람과 떨어진 외곽으로']],
-    'mgex3:4': [['d', '나이트의 연결 디버프', '선이 이어진 3명', '선이 사라지면 해제 가능한 디버프', '힐러가 바로 에스나']],
-    'mgex4:0': [['m', '메테오(쉐어)', '8명 전원', '중앙에 쉐어 피해 · 인원이 적으면 아픔', '전원 중앙에 모이기']],
+    'mgex1:1': [['e', '투혼', '왕 주변 모그리', '왕 근처 모그리에게 강화가 쌓임', '3중첩이면 반대 탱커가 왕만 도발해서 떼어 놓기']],
+    'mgex3:1': [['e', '플레어·홀리 시전', '흑마(4)·백마(3)', '흑마 플레어는 끝까지 시전되면 전멸', '5번 때려서 끊기(횟수 기준 · 죽이지는 않기)']],
+    'mgex3:2': [['d', '빨간 디버프(모글 고 라운드)', '무작위 2명', '약 4초 안에 안 풀면 사망', '대상은 중앙으로 · H1은 파티 목록 위에서, H2는 아래에서 에스나'], ['e', '홀리 시전', '백마(3)', '바닥이 보라빛으로 바뀌며 동시에 시전', '5번 때려서 끊기']],
+    'mgex3:3': [['m', '흑마 메테오 2연속', '무작위 위치', '작은 원 1세트 → 약 2초 뒤 2세트', '두 번 다 확인하고 빠지기 · 두 번 맞으면 위험']],
+    'mgex3:4': [['d', '홈갱 사슬', '나이트에 가장 가까운 3명', '묶여서 못 움직임', '에스나: 힐러 → 딜러 → 탱커 순'], ['m', '죽음의 비(노란 표식)', '나이트에서 가장 먼 3명', '궁수에게 멀수록 피해가 큼', '궁수 쪽으로 가까이, 서로 겹치지 않기']],
+    'mgex3:5': [['e', '어그로 초기화', '전 탱커', '바닥에서 별이 터지면 어그로가 리셋', '탱커가 즉시 담당을 다시 도발'], ['m', '죽음의 비', '3명', '궁수에게 멀수록 아픔', '궁수 쪽으로 빨리 달리기'], ['m', '오버파워', '나이트·전사 앞', '바닥에 주황색 가는 부채꼴', '안에 있으면 빠지기']],
+    'mgex4:0': [['e', '전체 메테오', '전원', '소형이 죽을 때마다 왕이 쓰는 피할 수 없는 전체 공격', '중앙에 모여 광역 회복·보호막 · 피 꽉 채우기'], ['d', '쇠약', '부활한 사람', '이 상태로 메테오를 맞으면 거의 사망', '부활 직후엔 우선 힐']],
 
     /* ---------- 극 리바이어선 ---------- */
     'lvex1:0': [['e', '물리 반사', '머리', '물리 원거리 공격을 반사', '물리 딜러는 꼬리'], ['e', '마법 반사', '꼬리', '마법 공격을 반사', '마법 딜러는 머리']],
@@ -149,27 +150,27 @@
       ['ultima', 1185, '에테르 폭뢰 1번째', 'big'], ['ultima', 1195, '에테르 폭뢰 2번째', 'big'], ['ultima', 1205, '에테르 폭뢰 3번째', 'big'], ['ultima', 1240, '지옥의 화염·대지의 분노', 'big']
     ] },
     ifex: { lv: 50, ev: [
-      ['ifex1', 15, '화염 숨결', 'tb', 'T1'], ['ifex1', 35, '폭렬 난사', 'kb'], ['ifex1', 70, '화염 숨결(교대 후)', 'tb', 'T2'], ['ifex1', 110, '말뚝 4개 파괴', 'aoe'], ['ifex1', 135, '지옥의 화염', 'big'],
-      ['ifex2', 200, '폭렬 난사', 'kb'], ['ifex2', 235, '화염 숨결', 'tb', 'T1'], ['ifex2', 270, '말뚝 8개 파괴', 'aoe'], ['ifex2', 300, '지옥의 화염', 'big'],
-      ['ifex3', 365, '폭렬 난사', 'kb'], ['ifex3', 400, '화염 숨결', 'tb', 'T2'], ['ifex3', 440, '말뚝 13개 파괴', 'aoe'], ['ifex3', 470, '지옥의 화염', 'big'], ['ifex3', 540, '폭렬 난사', 'kb'], ['ifex3', 570, '화염 숨결', 'tb', 'T1']
+      ['ifex1', 15, '화염 숨결 ×3', 'tb', 'T1', 0], ['ifex1', 35, '폭렬 난사', 'kb', null, 1], ['ifex1', 55, '작열 + 용암 분출(힐러 1명 이탈)', 'aoe', null, 2], ['ifex1', 70, '화염 숨결(교대 후)', 'tb', 'T2', 0], ['ifex1', 110, '말뚝 4개 파괴(파괴마다 전체 피해)', 'aoe', null, 3], ['ifex1', 135, '지옥의 화염(HP 50%)', 'big', null, 4],
+      ['ifex2', 200, '폭렬 난사', 'kb', null, 1], ['ifex2', 235, '화염 숨결 + 염옥의 사슬', 'tb', 'T2', 1], ['ifex2', 270, '말뚝 7개 파괴', 'aoe', null, 0], ['ifex2', 300, '지옥의 화염(HP 30%)', 'big', null, 2],
+      ['ifex3', 365, '폭렬 난사', 'kb', null, 0], ['ifex3', 400, '화염 숨결', 'tb', 'T2', 0], ['ifex3', 440, '말뚝 13개 파괴', 'aoe', null, 0], ['ifex3', 470, '지옥의 화염(HP 10%)', 'big', null, 1], ['ifex3', 540, '폭렬 난사', 'kb', null, 2], ['ifex3', 570, '화염 숨결', 'tb', 'T1', 2]
     ] },
     tiex: { lv: 50, ev: [
-      ['tiex1', 15, '산 쪼개기', 'tb', 'T1'], ['tiex1', 45, '산 쪼개기(교대)', 'tb', 'T2'], ['tiex1', 70, '대지 붕괴', 'aoe'],
-      ['tiex2', 110, '대격진', 'kb'], ['tiex2', 150, '산 쪼개기', 'tb', 'T1'], ['tiex2', 190, '대지 붕괴', 'aoe'],
-      ['tiex3', 230, '격진 연속(심장)', 'big'], ['tiex3', 290, '대지 붕괴', 'aoe'],
-      ['tiex4', 330, '산 쪼개기', 'tb', 'T2'], ['tiex4', 370, '대격진', 'kb'], ['tiex4', 420, '격진 연속', 'big'], ['tiex4', 470, '산 쪼개기', 'tb', 'T1'], ['tiex4', 510, '대격진', 'kb']
+      ['tiex1', 15, '산 쪼개기(스택)', 'tb', 'T1', 0], ['tiex1', 40, '격진 4회', 'aoe', null, 0], ['tiex1', 60, '산 쪼개기(교대 후)', 'tb', 'T2', 0], ['tiex1', 80, '대지 붕괴(점프)', 'aoe', null, 2],
+      ['tiex2', 115, '화강암 감옥(2명 갇힘 피해)', 'aoe', null, 0], ['tiex2', 130, '대격진', 'kb', null, 2], ['tiex2', 150, '격진 4회', 'aoe', null, 3], ['tiex2', 175, '산 쪼개기', 'tb', 'T1', 3], ['tiex2', 210, '바위 폭탄', 'aoe', null, 1],
+      ['tiex3', 250, '대지 붕괴 → 심장', 'aoe', null, 0], ['tiex3', 275, '대격진', 'kb', null, 0], ['tiex3', 295, '격진 4회', 'big', null, 1], ['tiex3', 330, '격진 4회', 'big', null, 1],
+      ['tiex4', 365, '점프 → 큰 전체 공격', 'big', null, 0], ['tiex4', 395, '산 쪼개기', 'tb', 'T1', 0], ['tiex4', 440, '대격진', 'kb', null, 2], ['tiex4', 470, '격진 4회', 'aoe', null, 2], ['tiex4', 500, '산 쪼개기', 'tb', 'T2', 3], ['tiex4', 530, '전장 폭탄 + 격진 4회', 'big', null, 4]
     ] },
     gaex: { lv: 50, ev: [
-      ['gaex1', 15, '하강 기류', 'tb', 'T1'], ['gaex1', 40, '바람의 칼날', 'aoe'], ['gaex1', 85, '삭풍의 노래(기둥 뒤)', 'aoe'],
-      ['gaex2', 150, '분신 원형 장판', 'aoe'], ['gaex2', 215, '대기 폭발(50%)', 'big'],
-      ['gaex3', 260, '하강 기류', 'tb', 'T1'], ['gaex3', 300, '삭풍의 비명(고기압)', 'big'],
-      ['gaex4', 360, '하강 기류', 'tb', 'T2'], ['gaex4', 420, '삭풍의 비명(고기압)', 'big'], ['gaex4', 480, '하강 기류', 'tb', 'T1'], ['gaex4', 540, '삭풍의 비명(고기압)', 'big']
+      ['gaex1', 15, '하강 기류', 'tb', 'T1', 0], ['gaex1', 40, '바람의 칼날 · 마녀의 수레바퀴', 'aoe', null, 1], ['gaex1', 85, '삭풍의 노래(기둥 뒤) + 깃털비', 'aoe', null, 2],
+      ['gaex2', 150, '자매 원형 장판', 'aoe', null, 1], ['gaex2', 215, '50% 중앙 전체 공격(기둥 수만큼)', 'big', null, 2],
+      ['gaex3', 260, '저기압 쌓이는 탱커(지속 피해)', 'tb', 'T1', 0], ['gaex3', 300, '가루다 귀환 공격(고기압 안)', 'big', null, 1],
+      ['gaex4', 360, '저기압 교대 탱커', 'tb', 'T2', 0], ['gaex4', 420, '가루다 귀환 공격(고기압 안)', 'big', null, 1], ['gaex4', 480, '저기압 교대 탱커', 'tb', 'T1', 0], ['gaex4', 540, '가루다 귀환 공격(고기압 안)', 'big', null, 1]
     ] },
     mgex: { lv: 50, ev: [
-      ['mgex1', 40, '왕 교대', 'tb', 'T2'],
-      ['mgex3', 120, '중앙 삼각형 공격', 'aoe'], ['mgex3', 165, '플레어·홀리(못 끊었을 때)', 'big'], ['mgex3', 210, '모글 고 라운드', 'aoe'],
-      ['mgex2', 260, '체력 공유 1회', 'aoe'], ['mgex2', 330, '체력 공유 2회', 'aoe'],
-      ['mgex4', 345, '메테오(8인 쉐어)', 'big'], ['mgex4', 400, '메멘토 모그리 전 마무리', 'aoe']
+      ['mgex1', 40, '왕 교대(투혼 3중첩)', 'tb', 'T2', 1],
+      ['mgex3', 110, '델타(중앙 삼각형)', 'aoe', null, 0], ['mgex3', 150, '홀리 + 모글 고 라운드', 'aoe', null, 2], ['mgex3', 185, '궁수 콤보(사슬·죽음의 비)', 'aoe', null, 4], ['mgex3', 210, '어그로 초기화 + 죽음의 비', 'aoe', null, 5],
+      ['mgex2', 240, '공유 1회 직후', 'aoe', null, 1], ['mgex4', 245, '전체 메테오(소형 처치)', 'big', null, 0], ['mgex2', 330, '공유 2회 직후', 'aoe', null, 1], ['mgex4', 335, '전체 메테오(소형 처치)', 'big', null, 0],
+      ['mgex4', 380, '마무리 중 소형 처치 메테오', 'big', null, 1]
     ] },
     lvex: { lv: 50, ev: [
       ['lvex1', 30, '드레드 워터', 'tb', 'T1'], ['lvex1', 55, '바디 슬램', 'kb'], ['lvex1', 95, '바디 슬램', 'kb'],
@@ -219,7 +220,7 @@
     const ready = (x, t) => !last.has(id(x)) || last.get(id(x)) + x.s[2] <= t;
     const nextBig = (t, cd) => D.ev.some(e => e[3] === 'big' && e[1] > t && e[1] < t + cd);
     const rows = D.ev.map(e => {
-      const [ph, t, name, kind, tank] = e, use = [];
+      const [ph, t, name, kind, tank, ci, sq] = e, use = [];
       if (kind === 'tb') {
         const who = String(tank || 'T1').split('·');
         who.forEach(w => {
@@ -236,7 +237,7 @@
         const seen = new Set();
         for (const x of pool) { if (use.length >= want) break; if (seen.has(x.k)) continue; seen.add(x.k); use.push(x); last.set(id(x), t); }
       }
-      return { ph, t, name, kind, use: use.map(x => x.txt ? x : { who: x.who, name: x.s[0], cd: x.s[2], back: t + x.s[2] }), shield: kind === 'big' || kind === 'kb' || kind === 'stack' };
+      return { ph, ci, sq, t, name, kind, use: use.map(x => x.txt ? x : { who: x.who, k: x.k, name: x.s[0], cd: x.s[2], back: t + x.s[2] }), shield: kind === 'big' || kind === 'kb' || kind === 'stack' };
     });
     return { lv, rows, kit: T };
   }
@@ -276,9 +277,19 @@
 
   /* ---------- 카드 안 버프·디버프 상자 ---------- */
   const FK = { d: ['디버프', '#c0392b', '#fdecee'], b: ['버프', '#2e9e55', '#e9f7ee'], e: ['적 강화', '#c26a12', '#fdf1e4'], m: ['징표', '#6b4bb0', '#f1ecfb'] };
-  function fxHtml(key) {
-    const L = FX[key]; if (!L || !L.length) return '';
-    return `<div class="jam-fx" style="margin-top:12px;display:grid;gap:6px">${L.map(([k, n, who, eff, todo]) => {
+  // 이 카드에서 외생기를 써야 하는 순간 (페이즈 표와 같은 계산 결과에서 이 카드에 연결된 공격만)
+  function cardMit(key, jobs) {
+    const [ph, ci] = key.split(':'), set = setOfPhase(ph); if (!set) return '';
+    const P = plan(set, jobs); if (!P) return '';
+    const rows = P.rows.filter(r => r.ph === ph && r.ci === +ci); if (!rows.length) return '';
+    return `<div style="border-left:4px solid #2f6fe4;background:color-mix(in srgb, #e8f0fd 70%, var(--bg,#f6f5f8));border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:10.5px;font-weight:800;color:#fff;background:#2f6fe4;border-radius:999px;padding:1px 8px">🛡 외생기</span><b style="font-size:14px;color:#2f6fe4">이 카드에서 경감 쓰는 순간</b><span style="color:var(--sub,#6f6c78);font-size:12px">Lv${P.lv} · ${jobs && Object.keys(jobs).length ? '최근 트라이 직업' : '흔한 구성 가정'}</span></div>
+      ${rows.map(r => { const k = KIND[r.kind] || ['', '#888']; return `<div style="margin-top:6px"><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--sub,#6f6c78)">약 ${mmss(r.t)}</span> <b>${esc(r.name)}</b> <span style="font-size:11px;font-weight:700;color:${k[1]}">${k[0]}</span>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:3px">${r.use.map(chip).join('') || (r.kind === 'big' ? '<span style="font-size:12.5px;font-weight:700;color:#c0392b">돌아온 파티 경감 없음 → 강한 보호막 + 각자 개인 생존기</span>' : '<span style="font-size:12.5px;color:var(--sub,#6f6c78)">힐로 충분</span>')}${r.shield ? '<span style="display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;border:1px dashed var(--line,#dddbe2);font-size:12px">+ 힐러 보호막</span>' : ''}</div></div>`; }).join('')}</div>`;
+  }
+  function fxHtml(key, jobs) {
+    const L = FX[key] || [], M = cardMit(key, jobs); if (!L.length && !M) return '';
+    return `<div class="jam-fx" style="margin-top:12px;display:grid;gap:6px">${M}${L.map(([k, n, who, eff, todo]) => {
       const c = FK[k] || FK.d;
       return `<div style="border-left:4px solid ${c[1]};background:color-mix(in srgb, ${c[2]} 70%, var(--bg,#f6f5f8));border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:10.5px;font-weight:800;color:#fff;background:${c[1]};border-radius:999px;padding:1px 8px">${c[0]}</span><b style="font-size:14px;color:${c[1]}">${esc(n)}</b><span style="color:var(--sub,#6f6c78);font-size:12.5px">→ ${esc(who)}</span></div>
@@ -288,5 +299,42 @@
   const fxNames = key => (FX[key] || []).map(x => ({ n: x[1].replace(/\(.*\)$/, '').trim(), k: x[0] })).filter(x => x.n.length >= 2);
   const fxColor = k => (FK[k] || FK.d)[1];
 
-  window.JamMit = { fx: k => FX[k] || [], fxHtml, fxNames, fxColor, phaseHtml, kitHtml, plan, setOfPhase, _FX: FX, _EV: EV };
+  /* ---------- 공략 순서를 시간순으로 ----------
+   * 카드 문장(steps)마다 3D 단계(seqMap)가 붙어 있는데, 문장 순서와 3D 순서가 어긋나면
+   * 문장을 따라 넘길 때 2 → 4 → 3 처럼 왔다 갔다 함. 3D 단계 순서대로 문장을 다시 줄 세움(같은 단계끼리는 원래 순서 유지).
+   * 문장별 설명(SW)도 같이 옮김. */
+  function sortStepsByTime() {
+    const J = window.JamNotes; if (!J) return 0;
+    const sets = [J.bySet && J.bySet('uwu')].concat(J.sets || []).filter(Boolean);
+    let n = 0;
+    sets.forEach(S => (S.PH || []).forEach(ph => ph.cards.forEach((c, ci) => {
+      const m = c.seqMap; if (!m || !c.steps || m.length !== c.steps.length) return;
+      const ord = c.steps.map((_, i) => i).sort((a, b) => (m[a] - m[b]) || (a - b));
+      if (ord.every((v, i) => v === i)) return;
+      c.steps = ord.map(i => c.steps[i]); c.seqMap = ord.map(i => m[i]);
+      const key = ph.id + ':' + ci, sw = S.SW && S.SW[key];
+      if (sw) { const old = Object.assign({}, sw); Object.keys(sw).forEach(k => { if (/^\d+$/.test(k)) delete sw[k]; }); ord.forEach((from, to) => { if (old[from] != null) sw[to] = old[from]; }); }
+      n++;
+    })));
+    return n;
+  }
+  const SORTED = sortStepsByTime();
+
+  /* 3D 재생용: 이 카드의 seq 단계(1부터) → 그때 누를 외생기 [{who, k(아이콘 파일), name, at}]
+   * 이벤트에 단계 번호(7번째 값)가 없으면 공격 이름과 가장 잘 맞는 시전(cast) 단계, 없으면 첫 시전 단계 */
+  function mitSteps(key, seq, jobs) {
+    const [ph, ci] = key.split(':'), set = setOfPhase(ph); if (!set || !seq || !seq.length) return {};
+    const P = plan(set, jobs); if (!P) return {};
+    const out = {}, words = n => String(n).replace(/\(.*?\)/g, ' ').split(/[\s·+→,]+/).filter(w => w.length >= 2);
+    P.rows.filter(r => r.ph === ph && r.ci === +ci).forEach(r => {
+      let at = r.sq;
+      if (!at) { const ws = words(r.name); let best = 0, bi = 0;
+        seq.forEach((f, i) => { const txt = (f.cast || '') + ' ' + (f.s || ''); const sc = ws.filter(w => txt.includes(w)).length * 2 + (f.cast ? 1 : 0); if (sc > best) { best = sc; bi = i + 1; } });
+        at = bi || 1; }
+      r.use.filter(u => !u.txt).forEach(u => (out[at] = out[at] || []).push({ who: u.who, k: u.k, name: u.name, at: r.name }));
+    });
+    return out;
+  }
+
+  window.JamMit = { sorted: SORTED, mitSteps, fx: k => FX[k] || [], fxHtml, fxNames, fxColor, phaseHtml, kitHtml, plan, setOfPhase, _FX: FX, _EV: EV };
 })();

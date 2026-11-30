@@ -7,11 +7,11 @@
 <link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="./favicon-64.png?v=2" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2">
-<script src="./admin.js?v=20261130h"></script>
-<script src="./raids.js?v=20261130h"></script>
-<script src="./review.js?v=20261130h"></script>
-<script src="./review-fight.js?v=20261130h"></script>
-<script src="./sim.js?v=20261130h"></script>
+<script src="./admin.js?v=20261201a"></script>
+<script src="./raids.js?v=20261201a"></script>
+<script src="./review.js?v=20261201a"></script>
+<script src="./review-fight.js?v=20261201a"></script>
+<script src="./sim.js?v=20261201a"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -19,14 +19,14 @@
 <helmet>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
-<script src="./image-slot.js?v=20261130h"></script>
-<script src="./uwu-data.js?v=20261130h"></script>
-<script src="./notes-seq.js?v=20261130h"></script>
-<script src="./notes-ex.js?v=20261130h"></script>
-<script src="./notes-ex-more.js?v=20261130h"></script>
-<script src="./notes-seq-ex.js?v=20261130h"></script>
-<script src="./notes-mit.js?v=20261130h"></script>
-<script src="./arena3d.js?v=20261130h"></script>
+<script src="./image-slot.js?v=20261201a"></script>
+<script src="./uwu-data.js?v=20261201a"></script>
+<script src="./notes-seq.js?v=20261201a"></script>
+<script src="./notes-ex.js?v=20261201a"></script>
+<script src="./notes-ex-more.js?v=20261201a"></script>
+<script src="./notes-seq-ex.js?v=20261201a"></script>
+<script src="./notes-mit.js?v=20261201a"></script>
+<script src="./arena3d.js?v=20261201a"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -630,7 +630,7 @@ class Component extends DCLogic {
       cardStyle:{background:'var(--card)',borderRadius:14,padding:8,cursor:a?'default':'pointer',transition:'box-shadow .3s',boxShadow:a?'0 0 0 2px var(--accent), 0 16px 30px -20px rgba(0,0,0,.45)':'0 12px 28px -22px rgba(0,0,0,.4)'}}});
     const feed=[];let total=0,learnedN=0;
     // 외생기 계획에 쓸 공대 직업: 이 공략의 가장 최근 트라이 기록에 적힌 직업
-    const jobsNow=(()=>{const L=[...(this.state.logs[view]||[])].filter(l=>l.jobs&&Object.keys(l.jobs).length).sort((a,b)=>String(b.date).localeCompare(String(a.date)));return L[0]?L[0].jobs:null})(),jobsKey=JSON.stringify(jobsNow||{});
+    const jobsNow=(()=>{const L=[...(this.state.logs[view]||[])].filter(l=>l.jobs&&Object.keys(l.jobs).length).sort((a,b)=>String(b.date).localeCompare(String(a.date)));return L[0]?L[0].jobs:null})(),jobsKey=JSON.stringify(jobsNow||{});window.JAM_JOBS=jobsNow;
     if(isU)U.PH.forEach(ph=>{const n=ph.cards.length;
       ph.cards.forEach((c,ci)=>{total++;if(this.state.learned[ph.id+'-'+ci])learnedN++});
       if(filter!=='all'&&filter!==ph.id)return;
@@ -640,7 +640,7 @@ class Component extends DCLogic {
         feed.push({isPhase:false,isPost:true,phase:ph.name,initial:ph.name.split(' ')[1][0],meta:`기믹 ${String(ci+1).padStart(2,'0')} / ${String(n).padStart(2,'0')}`,
           avatarStyle:{width:36,height:36,borderRadius:'50%',background:ph.color,color:'#fff',display:'grid',placeItems:'center',fontSize:14,fontWeight:700,flex:'none'},
           h:c.h,en:c.en,cap:c.cap,diagram:this.svgFor(k,c.d),steps:c.steps.map((x,si)=>({segs:fxSegs(segs(x),ph.id+':'+ci),why:ph.id+':'+ci+'|#'+si})),
-          ...(()=>{const h=window.JamMit&&window.JamMit.fxHtml(ph.id+':'+ci);return {hasFx:!!h,fx:h?this.htmlEl('fx:'+ph.id+':'+ci,h):null}})(),hasTip:!!c.tip,tip:c.tip?dec(c.tip.replace(/<[^>]+>/g,'')):'',
+          ...(()=>{const h=window.JamMit&&window.JamMit.fxHtml(ph.id+':'+ci,jobsNow);return {hasFx:!!h,fx:h?this.htmlEl('fx:'+ph.id+':'+ci+':'+jobsKey,h):null}})(),hasTip:!!c.tip,tip:c.tip?dec(c.tip.replace(/<[^>]+>/g,'')):'',
           learned:lr,learnLabel:lr?'✓ 익힘':'익힘',
           learnBtnStyle:{border:'none',padding:'8px 12px',borderRadius:10,fontSize:13,fontWeight:600,cursor:'pointer',color:'var(--ink)',background:lr?'color-mix(in srgb, var(--accent) 30%, transparent)':'transparent'},
           toggleLearned:()=>this.toggle('learned',k),hasRoles:!!R,rolesWrap:{display:'grid',gridTemplateRows:op&&R?'1fr':'0fr',opacity:op?1:0,transition:'grid-template-rows .45s cubic-bezier(.2,.8,.2,1), opacity .35s'},rolesLabel:op?'역할별 할 일 접기':'T1~D4 역할별 할 일',toggleRoles:()=>this.toggle('open',k),

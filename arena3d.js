@@ -382,7 +382,7 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-cap{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:10px;align-items:center;pointer-events:none}
 .a3d-cap>div{background:color-mix(in srgb,var(--a3d-bg) 88%,transparent);border:1px solid var(--a3d-line);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.45;max-width:560px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
 .a3d-cap b{display:inline-block;margin-right:8px;font-weight:800}
-.a3d-cap .tgt{display:block;margin-top:4px;font-size:12px;font-weight:800;color:#e23b5a}
+.a3d-cap .tgt{display:block;margin-top:4px;font-size:12px;font-weight:800;color:#e23b5a}.a3d-cap .mit{display:block;margin-top:3px;font-size:12px;font-weight:800;color:#2f6fe4}
 .a3d-cap>div:has(.kp){max-width:min(400px,calc(50% - 190px))}
 @media(max-width:900px){.a3d-cap>div:has(.kp){max-width:none}}
 .a3d-cap .kp{margin-top:8px;padding-top:7px;border-top:1px dashed var(--a3d-line);font-size:13px;line-height:1.5}
@@ -545,7 +545,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     document.addEventListener('keydown', e => {
       if (!dlg.open || e.defaultPrevented) return;
       if (e.target.closest && e.target.closest('input, textarea, select, dialog.adm, dialog.rm')) return;
-      if (e.key === ' ' && e.target.closest && e.target.closest('button, [tabindex]:not(canvas)')) return; // 버튼에 포커스가 있으면 그 버튼이 눌림
+      // 스페이스·좌우 화살표는 마지막으로 누른 버튼·문장과 상관없이 항상 재생 조작 (버튼이 다시 눌리지 않게 포커스도 풂)
+      if ((e.key === ' ' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') && document.activeElement && document.activeElement !== document.body && dlg.contains(document.activeElement) && !document.activeElement.matches('input, textarea, select')) document.activeElement.blur();
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y') && OPTS.onUndo && CUR) {
         e.preventDefault();
         const redo = e.key.toLowerCase() === 'y' || e.shiftKey;
@@ -559,8 +560,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (e.key === ' ' && R && R.togglePlay) { e.preventDefault(); R.togglePlay(); }
       else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); toggleFull(); }
       // ←/→: 이 기믹 안에서 한 단계씩 (부드럽게 앞뒤로), 끝에 닿으면 이전·다음 기믹으로
-      else if (e.key === 'ArrowRight' && !e.target.closest('ol.go')) { e.preventDefault(); CONT = false; if (R && R.stepBy) R.stepBy(1); else go(1, false); }
-      else if (e.key === 'ArrowLeft' && !e.target.closest('ol.go')) { e.preventDefault(); CONT = false; if (R && R.stepBy) R.stepBy(-1); else go(-1, false); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); CONT = false; if (R && R.stepBy) R.stepBy(1); else go(1, false); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); CONT = false; if (R && R.stepBy) R.stepBy(-1); else go(-1, false); }
     });
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener('cancel', e => { if (EDIT && dirty() && !confirm('저장 안 한 편집이 있음. 닫을까?')) e.preventDefault(); });
@@ -677,7 +678,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (meta) { li.setAttribute('data-why', meta.key + '|#' + i); if (hasStepWhy(meta.key, i)) li.classList.add('has-why'); li.setAttribute('data-star', '1'); }
       const go = () => R && R.gotoLine && R.gotoLine(i);
       li.addEventListener('click', go);
-      li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      li.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
       ol.appendChild(li);
     });
     sideEl.appendChild(ol);
@@ -900,6 +901,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const ring = new T.Mesh(track(new T.RingGeometry(7, 9, 48)), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.6;
       g.add(ring);
       const tag = label(role, { color: '#fff', bg: col, size: 5.5 }); tag.position.y = 21; tag.userData.role = role; g.add(tag);
+      g.userData.mitIcons = {};
       // 마우스로 잡기 쉽게 보이지 않는 넓은 영역
       const hit = new T.Mesh(track(new T.CylinderGeometry(8, 8, 30, 12)), track(new T.MeshBasicMaterial({ visible: false })));
       hit.position.y = 14; hit.userData.role = role; g.add(hit);
@@ -1124,9 +1126,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const ue = unitBy(k); if (ue) { ue.upos[0] = ue.upos[1] = q; }
       });
     }
+    // 외생기: 그 공격 단계에 누를 사람 머리 위에 스킬 아이콘 (notes-mit.js · 최근 트라이 직업 기준)
+    const MITS = (seq && seq.length && meta && window.JamMit && window.JamMit.mitSteps) ? window.JamMit.mitSteps(meta.key, seq, window.JAM_JOBS || null) : {};
     if (seq && seq.length) {
-      seq.forEach(f => {
-        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg });
+      seq.forEach((f, si) => {
+        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mit: MITS[si + 1] || null });
         extend();
         const i = STEPS.length - 1;
         if (f.mv && f.mv['*'] === 'home') pawnsE.forEach(e => { e.pos[i] = e.p0; });
@@ -1240,9 +1244,28 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       let ag = agLocal || aggroOf();
       for (let j = 0; j <= i; j++) if (STEPS[j].aggro) ag = STEPS[j].aggro;
       setAggro(ag);
+      showMit(STEPS[i] && STEPS[i].mit, u);
       // 딜 대상: seq 의 tg:'가루다' 또는 {D1:'흑마', '*':'왕'} → 롤에서 대상까지 빨간 점선. 다음 tg 가 나올 때까지 유지('' = 끔)
       let tg = null; for (let j = 0; j <= i; j++) if (STEPS[j].tg !== undefined) tg = STEPS[j].tg;
       drawTargets(tg);
+    }
+    // 외생기 아이콘: 머리 위(이름표보다 위)에 떠서 살짝 통통 튐
+    const mitTex = {};
+    function mitIcon(g, k) {
+      if (g.userData.mitIcons[k]) return g.userData.mitIcons[k];
+      const tex = mitTex[k] || (mitTex[k] = track(new T.TextureLoader().load('./assets/skills/' + k + '.png')));
+      tex.colorSpace = T.SRGBColorSpace;
+      const sp = new T.Sprite(track(new T.SpriteMaterial({ map: tex, depthTest: false, transparent: true })));
+      sp.scale.set(9, 9, 1); sp.renderOrder = 20; sp.visible = false; g.add(sp);
+      return (g.userData.mitIcons[k] = sp);
+    }
+    function showMit(list, u) {
+      const by = {}; (list || []).forEach(m => (by[m.who] = by[m.who] || []).push(m.k));
+      pawnsE.forEach(e => {
+        const ic = e.g.userData.mitIcons; if (!ic) return;
+        Object.values(ic).forEach(sp => { sp.visible = false; });
+        (by[e.role] || []).forEach((k, n, arr) => { const sp = mitIcon(e.g, k); sp.visible = true; sp.position.set((n - (arr.length - 1) / 2) * 10, 30 + Math.sin(performance.now() / 180) * 0.8, 0); const sc = 9 * (0.6 + 0.4 * Math.min(1, (u == null ? 1 : u) * 3)); sp.scale.set(sc, sc, 1); });
+      });
     }
     const tgPos = new Float32Array(16 * 6);
     const tgGeo = track(new T.BufferGeometry()); tgGeo.setAttribute('position', new T.BufferAttribute(tgPos, 3));
@@ -1425,6 +1448,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       box.append(i1, b1, document.createTextNode(stp.cap));
       { let tg = null; for (let j = 0; j <= cur; j++) if (STEPS[j].tg !== undefined) tg = STEPS[j].tg;
         if (tg) { const t = document.createElement('span'); t.className = 'tgt'; t.textContent = '딜 대상: ' + (typeof tg === 'string' ? tg : [...new Set(Object.values(tg))].map(v => String(v).replace(/#\d+$/, '')).join(' · ')); box.appendChild(t); } }
+      if (stp.mit && stp.mit.length) { const t = document.createElement('span'); t.className = 'mit'; t.textContent = '🛡 외생기: ' + stp.mit.map(m => m.who + ' ' + m.name).join(' · '); box.appendChild(t); }
       // KEY POINT: 이 기믹의 핵심 패턴(첫 줄)과 처리(둘째 줄)
       const kp = meta && window.JamNotes && window.JamNotes.keyPoint && window.JamNotes.keyPoint(meta.key);
       if (kp) { const k = document.createElement('div'); k.className = 'kp'; const em = document.createElement('em'); em.textContent = 'KEY POINT'; k.appendChild(em); kp.forEach(t => { const p = document.createElement('p'); p.textContent = t; k.appendChild(p); }); box.appendChild(k); }
