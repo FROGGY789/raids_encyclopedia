@@ -1,8 +1,19 @@
 [
  {
-  "id": "rmwx4od9t",
+  "id": "rmwx4oe7v",
   "kind": "ex",
   "no": "01",
+  "code": "EX",
+  "name": "극 가루다",
+  "en": "The Howling Eye (Extreme)",
+  "exp": "arr",
+  "ph": "극 가루다 사진",
+  "n": 4
+ },
+ {
+  "id": "rmwx4od9t",
+  "kind": "ex",
+  "no": "02",
   "code": "EX",
   "name": "극 이프리트",
   "en": "The Bowl of Embers (Extreme)",
@@ -13,7 +24,7 @@
  {
   "id": "rmwx4odr3",
   "kind": "ex",
-  "no": "02",
+  "no": "03",
   "code": "EX",
   "name": "극 타이탄",
   "en": "The Navel (Extreme)",
@@ -22,20 +33,9 @@
   "n": 4
  },
  {
-  "id": "rmwx4oe7v",
-  "kind": "ex",
-  "no": "03",
-  "code": "EX",
-  "name": "극 가루다",
-  "en": "The Howling Eye (Extreme)",
-  "exp": "arr",
-  "ph": "극 가루다 사진",
-  "n": 4
- },
- {
   "id": "rmwygec0v",
   "kind": "ex",
-  "no": "05",
+  "no": "04",
   "code": "EX",
   "name": "극 리바이어선",
   "en": "The Whorleater (Extreme)",
@@ -46,16 +46,18 @@
  {
   "id": "rmwygxqk3",
   "kind": "ex",
+  "no": "05",
   "code": "EX",
   "name": "극 라무",
   "en": "The Striking Tree (Extreme)",
-  "n": 3,
-  "exp": "arr"
+  "exp": "arr",
+  "ph": "극 라무 사진",
+  "n": 3
  },
  {
   "id": "rmwyd487n",
   "kind": "ex",
-  "no": "04",
+  "no": "06",
   "code": "EX",
   "name": "극 모그루 모그 12세",
   "en": "Thornmarch (Extreme)",
@@ -66,79 +68,95 @@
  {
   "id": "rmwygxqk4",
   "kind": "ex",
+  "no": "07",
   "code": "EX",
   "name": "극 시바",
   "en": "The Akh Afah Amphitheatre (Extreme)",
-  "n": 4,
-  "exp": "arr"
+  "exp": "arr",
+  "ph": "극 시바 사진",
+  "n": 4
  },
  {
   "id": "rmwygxqk5",
   "kind": "ex",
+  "no": "08",
   "code": "EX",
   "name": "극 비스마르크",
   "en": "The Limitless Blue (Extreme)",
-  "n": 1,
-  "exp": "hw"
+  "exp": "hw",
+  "ph": "극 비스마르크 사진",
+  "n": 1
  },
  {
   "id": "rmwygxqk6",
   "kind": "ex",
+  "no": "09",
   "code": "EX",
   "name": "극 라바나",
   "en": "Thok ast Thok (Extreme)",
-  "n": 1,
-  "exp": "hw"
+  "exp": "hw",
+  "ph": "극 라바나 사진",
+  "n": 1
  },
  {
   "id": "rmwygxqk7",
   "kind": "ex",
+  "no": "10",
   "code": "EX",
   "name": "극 나이츠 오브 라운드",
   "en": "The Minstrel's Ballad: Thordan's Reign",
-  "n": 2,
-  "exp": "hw"
+  "exp": "hw",
+  "ph": "극 나이츠 오브 라운드 사진",
+  "n": 2
  },
  {
   "id": "rmwygxqk8",
   "kind": "ex",
+  "no": "11",
   "code": "EX",
   "name": "극 세피로트",
   "en": "Containment Bay S1T7 (Extreme)",
-  "n": 2,
-  "exp": "hw"
+  "exp": "hw",
+  "ph": "극 세피로트 사진",
+  "n": 2
  },
  {
   "id": "rmwygxqk9",
   "kind": "ex",
+  "no": "12",
   "code": "EX",
   "name": "극 니드호그",
   "en": "The Minstrel's Ballad: Nidhogg's Rage",
-  "n": 2,
-  "exp": "hw"
+  "exp": "hw",
+  "ph": "극 니드호그 사진",
+  "n": 2
  },
  {
   "id": "rmwygxqka",
   "kind": "ex",
+  "no": "13",
   "code": "EX",
   "name": "극 소피아",
   "en": "Containment Bay P1T6 (Extreme)",
-  "n": 2,
-  "exp": "hw"
+  "exp": "hw",
+  "ph": "극 소피아 사진",
+  "n": 2
  },
  {
   "id": "rmwygxqkb",
   "kind": "ex",
+  "no": "14",
   "code": "EX",
   "name": "극 주르반",
   "en": "Containment Bay Z1T9 (Extreme)",
-  "n": 2,
-  "exp": "hw"
+  "exp": "hw",
+  "ph": "극 주르반 사진",
+  "n": 2
  },
  {
   "id": "ucob",
   "kind": "ex",
-  "no": "06",
+  "no": "15",
   "code": "EX",
   "name": "극 리오레우스",
   "en": "The Great Hunt (Extreme)",
@@ -149,7 +167,7 @@
  {
   "id": "uwu",
   "kind": "ult",
-  "no": "07",
+  "no": "16",
   "code": "UWU",
   "name": "절 알테마",
   "tag": "웨폰 파괴작전",
