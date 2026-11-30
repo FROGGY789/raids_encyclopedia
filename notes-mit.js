@@ -1,0 +1,292 @@
+/* notes-mit.js — 카드별 버프·디버프 표시 + 페이즈별 외생기(파티 경감기) 타이밍
+ *
+ * window.JamMit
+ *   fx(key)                 'phaseId:카드번호' 의 버프·디버프 목록
+ *   fxHtml(key)             카드 안에 넣는 "걸리는 버프·디버프" 상자 HTML
+ *   fxNames(key)            공략 문장에서 강조할 이름들
+ *   phaseHtml(set, phId, jobs)  페이즈 머리에 넣는 외생기 타이밍 표 HTML (jobs: {T1:'WAR',...} 없으면 역할 기준)
+ *   kitHtml(set, jobs)      그 공략 레벨에서 쓸 수 있는 / 못 쓰는 외생기 목록 HTML
+ *
+ * 스킬 이름·습득 레벨·재사용 시간은 한국 서버 게임 데이터(Action) 기준.
+ * 시각은 보통 클리어 기준 어림값(체력으로 넘어가는 페이즈는 딜에 따라 당겨지거나 밀림).
+ */
+(function () {
+  'use strict';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  /* ================= 버프·디버프 =================
+   * [종류, 이름, 누구에게, 효과, 할 일]
+   * 종류: d = 나쁜 디버프 · b = 좋은 버프/우리 편 효과 · e = 적 강화 · m = 징표·표식(대상 지정) */
+  const FX = {
+    /* ---------- 절 알테마 ---------- */
+    'garuda:0': [['m', '삭풍의 노래 징표', '힐러 1명', '징표 대상 방향으로 150° 부채꼴 피해', 'T2가 가루다와 힐러 사이에 서서 대신 맞음'], ['d', '기절', '반동 기류에 맞은 사람', '전방 부채꼴에 맞으면 기절', 'T1 말고는 정면에 서지 않기']],
+    'garuda:1': [['d', '저기압', '가시깃털 돌개바람에 맞은 사람(T2)', '맞을 때마다 1스택 · 3스택이 되면 전멸급 피해', '2스택에서 멈추고 3번째 공격 전에 가시깃털 처치'], ['d', '수면', '부드러운 깃털 근처', '깃털을 오래 두면 잠듦', '부드러운 깃털은 광역으로 빨리 처치']],
+    'garuda:2': [['b', '고기압 장판(초록 거품)', '장판 안에 들어간 사람', '들어가는 순간 저기압 스택이 전부 정화됨', '정해진 사람만 정해진 순서로 들어가기'], ['e', '가루다 스택', '가루다', '누가 정화할 때마다 가루다 1스택 · 4스택이면 각성', '정화 횟수를 세면서 진행'], ['d', '저기압', '바람의 칼날을 장판 밖에서 맞은 사람', '+1스택', 'T2·D1·D2만 1스택 남는 게 정상']],
+    'garuda:3': [['d', '저기압', '바람의 칼날을 맞은 전원', '전원 +1스택(T2·D1·D2는 2스택)', 'D1 → 힐 → D2 순서로 장판에서 정화'], ['e', '가루다 스택', '가루다', '정화 2번 → 가루다 3스택', '4스택(각성)은 뇌우고기압 때']],
+    'garuda:4': [['m', '삭풍의 노래 징표', '탱커가 아닌 2명', '각 자매 방향으로 부채꼴 피해', 'T1은 반시계, T2는 시계로 찾아서 자매 앞을 막기']],
+    'garuda:5': [['m', '뇌우고기압 줄', '서쪽 = T2 · 동쪽 = D4', '줄이 터지면 대상 주변 광역 피해', '본대에서 멀리 떨어져서 받기'], ['e', '각성', '가루다', '4스택 → 각성 · 공격이 세짐', '생존기·파티 경감 준비']],
+    'garuda:6': [['e', '각성', '가루다', '하강 기류가 쉐어 공격으로 바뀜', '쉐어 인원 미리 정하기'], ['b', '한계 돌파 빛 장판', '처치 자리', '밟은 사람에게 LB 게이지', '힐러가 밟기']],
+    'ifrit:1': [['b', '보호막', '전원', '보호막이 폭렬 난사 피해를 다 막으면 넉백도 안 됨', '힐러가 지옥의 화염 뒤 바로 다시 씌우기'], ['b', '넉백 방지(견고한 마법·거리 유지)', '본인', '넉백만 막아 줌(피해는 그대로)', '보호막이 모자랄 때 대신']],
+    'ifrit:2': [['m', '작열', '무작위 힐러 1명', '대상 주변에 일정 간격으로 폭발', 'T1 반대편 외곽으로 혼자 빠지기'], ['d', '염옥의 사슬', '무작위 딜러 + 어그로 2순위', '두 사람을 잇는 사슬, 멀리 떨어질수록 아픔', '연결된 둘이 너무 벌어지지 않게'], ['e', '각성(파란 이프리트)', '이프리트', '말뚝 4개를 다 처리하면 파란 오라로 각성', '이후 돌진 뒤에 X자 잔불이 깔림']],
+    'ifrit:3': [['m', '작열', '힐러 2명(차례로)', '대상 주변에 반복 폭발', '첫 번째는 왼쪽 아래, 두 번째는 반대편'], ['m', '화염 작열(쉐어)', '딜러 1명', '대상 위치에 쉐어 피해', '작열 힐러 둘을 뺀 6명이 모여 나눠 맞기']],
+    'ifrit:4': [['e', '각성 잔불', '파란(진짜) 이프리트', '지나간 뒤 약 3초 후 X자 잔불(예고 없음)', '파란 이프리트 기준 90°·180° 위치에서 멈추기']],
+    'ifrit:5': [['m', '화염 작열(쉐어)', '딜러 1명', '8명 쉐어', '전원 모여 맞기'], ['b', '한계 돌파 빛 장판', '처치 자리', 'LB 게이지', '캐스터가 타이탄 착지 뒤에 밟기']],
+    'titan:0': [['b', '한계 돌파 빛 장판', '이프리트 처치 자리', 'LB 게이지', '대지 붕괴가 끝난 뒤 캐스터가 밟기']],
+    'titan:1': [['m', '화강암 감옥 징표', '3명', '잠시 뒤 그 자리에 갇힘', '다음 카드의 우선순위대로 일렬로 서기']],
+    'titan:2': [['d', '화강암 감옥', '징표 받은 3명', '갇혀서 못 움직임 · 갇힌 채 피해를 받음', '첫 산사태만 피하고, 두 번째는 맞아도 됨'], ['e', '각성 스택', '타이탄', '진흙 장판이 타이탄 발밑까지 이어지면 스택', '감옥 순서·위치를 지켜야 이어짐']],
+    'titan:3': [['e', '각성', '타이탄', '산사태 2세트가 예고 없이 사이를 가름', '1세트가 지나간 자리로 들어가기'], ['d', '화강암 감옥', '무작위 힐러 1명', '갇힘', '산사태 전에 바로 부수기']],
+    'titan:4': [['b', '한계 돌파 빛 장판', '처치 자리', 'LB 게이지', '근딜이 밟기']],
+    'laha:0': [['d', '죽음의 선고(파멸)', '전원', 'HP 1 + 시간이 끝나면 사망', '힐러 LB3로 한 번에 해제'], ['m', '마도비트 자폭', '마도비트 6개', '12초 뒤 자폭', '캐스터 LB3로 처리, 남은 건 각자']],
+    'ultima:0': [['m', '유도 레이저', '어그로 2순위', '강한 단일 공격', 'T1 1위 · T2 2위 유지']],
+    'ultima:1': [['m', '흡착식 에테르 폭뢰', '현재 탱커', '터질 때 큰 피해', '탱커가 생존기로 받기'], ['m', '유도 레이저', '어그로 2순위', '강한 단일 공격', 'T1이 잠깐 교대해서 무적기']],
+    'ultima:2': [['d', '저기압', 'D3(1스택 보유)', '쌓이면 위험', '뇌우고기압 줄을 D3가 받아 정화'], ['m', '뇌우고기압 줄', '첫 번째 D3 · 두 번째 작열 힐러', '대상 주변 광역', '본대에서 떨어져 받기'], ['m', '작열', '힐러 1명', '대상 주변 반복 폭발', '남쪽으로 빠지기'], ['m', '화염 작열(쉐어)', '1명', '쉐어 피해', '뭉쳐서 나눠 맞기']],
+    'ultima:3': [['b', '보호막', '전원', '폭렬 난사 넉백을 보호막으로 막음', '폭렬 난사 전에 반드시'], ['m', '유도 레이저', '어그로 2순위', '강한 단일 공격', '한 번은 T1, 다음은 T2가 무적기']],
+    'ultima:4': [['m', '용암 분출 대상', '산개한 사람 중 일부', '발밑 장판', '산개 자리를 지키며 확인'], ['m', '삭풍의 노래 징표', '2명', '자매 방향 부채꼴', '탱커 뒤로 숨기'], ['d', '화강암 감옥', '징표 대상', '갇힘', '빨리 부숴 주기'], ['m', '뇌우고기압 줄', 'T1(저기압 보유)', '대상 주변 광역', '본대와 떨어지기']],
+    'ultima:5': [['b', '넉백 방지', '본인', '에테르 폭발 넉백은 넉백 방지로 막을 수 있음', '구슬 동선이 꼬이면 사용']],
+    'ultima:6': [['m', '흡착식 에테르 폭뢰', '3명', '하나씩 터질 때마다 큰 피해', '1번째 T1+H2 · 2번째 D3+강한 보호막 · 3번째 T2+H2 경감']],
+
+    /* ---------- 극 이프리트 ---------- */
+    'ifex1:0': [['d', '열화상', '화염 숨결을 맞은 탱커', '맞을 때마다 최대 HP가 줄어드는 디버프가 쌓임', '3스택(공대에 따라 4)에서 T2가 도발로 교대 · 풀릴 때까지 쉬기']],
+    'ifex1:1': [['b', '넉백 방지(견고한 마법·거리 유지)', '본인', '넉백만 막음(피해는 그대로)', '외곽 불벽 쪽으로 밀릴 것 같으면 사용']],
+    'ifex1:2': [['m', '작열', '힐러 1명', '대상 위치에 여러 번 폭발 + 넉백', '3시·9시 외곽으로 혼자 빠지기'], ['m', '용암 분출', '딜러 발밑(연속)', '발밑 장판', '외곽에 깔고 옆으로 빠짐']],
+    'ifex1:3': [['d', '받는 피해 증가', '전원', '말뚝이 부서질 때마다 쌓임', '한 개씩 부수고 힐 확인 후 다음']],
+    'ifex1:4': [['b', '보호막', '전원', '지옥의 화염 피해를 줄임', '말뚝 마지막 하나 전에 미리']],
+    'ifex2:0': [['d', '받는 피해 증가', '전원', '말뚝 8개라 2배로 쌓임', '한 개씩, 힐 확인 후 다음'], ['m', '작열', '힐러 1명', '반복 폭발 + 넉백', '북쪽으로 빠져 있다가 끝나면 합류']],
+    'ifex2:1': [['d', '염옥의 사슬', '두 명(보통 T2 + 딜러)', '둘이 멀어질수록 피해가 커짐', '붙어서 같이 움직이기']],
+    'ifex2:2': [['b', '보호막', '전원', '지옥의 화염 피해를 줄임', '말뚝이 거의 다 부서질 때 미리']],
+    'ifex3:0': [['d', '받는 피해 증가', '전원', '13개라 크게 쌓임', '힐러는 부서질 때마다 피 채우기'], ['e', '지옥의 화염 앞당김', '이프리트', '이프리트 HP가 많이 떨어지면 화염이 빨라짐', '말뚝 페이즈에는 이프리트 딜 금지']],
+    'ifex3:1': [['b', '보호막', '전원', '지옥의 화염 피해를 줄임', '13개 다 부수기 직전에']],
+
+    /* ---------- 극 타이탄 ---------- */
+    'tiex1:0': [['b', '넉백 방지', '탱커', '산사태 넉백을 막음', '정면에서 받을 때 사용(낙사 방지)']],
+    'tiex1:1': [['m', '대지의 무게', '무작위 대상들', '서 있던 자리에 원형 장판', '6시에 모였다가 다 같이 한 방향으로']],
+    'tiex2:0': [['d', '화강암 감옥', '딜러 1명 + 힐러 1명', '갇혀서 못 움직임 · 계속 피해', '딜러는 타이탄 밑, 힐러는 남쪽 외곽 → 순서대로 구출']],
+    'tiex2:2': [['b', '넉백 방지', '탱커', '대격진 넉백을 막음', '외곽을 등지고 있을 때 사용']],
+    'tiex3:0': [['e', '무적', '타이탄', '심장이 있는 동안 타이탄은 무적', '시너지·LB를 심장에'], ['d', '격진', '전원', '여러 번 이어지는 전체 피해', '힐러는 지속 회복 · 파티 경감']],
+    'tiex4:0': [['e', '강화', '타이탄', '간수가 타이탄 근처에 있으면 타이탄이 강해짐', 'T2가 간수를 3시 외곽으로'], ['d', '지속 피해 + 감속 장판', '간수가 죽은 자리', '밟으면 지속 피해·감속', '이후 동선에서 빼기']],
+
+    /* ---------- 극 가루다 ---------- */
+    'gaex1:0': [['d', '기절', '반동 기류에 맞은 사람', '정면 부채꼴 + 기절', '정면은 T1만']],
+    'gaex1:1': [['m', '바람의 칼날', '무작위 대상', '대상 주변 피해', '원딜·힐러는 살짝 퍼지기']],
+    'gaex1:2': [['d', '태풍의 눈(보라 영역)', '외곽에 서 있는 사람', '외곽 보라 영역에서 지속 피해', '기둥 안쪽으로'], ['b', '돌기둥 엄폐', '기둥 뒤에 숨은 사람', '삭풍의 노래를 막아 줌', '가루다와 나 사이에 기둥']],
+    'gaex1:3': [['d', '수면 등', '깃털 근처', '깃털을 오래 두면 불리한 효과', '보라 깃털 먼저 → 나머지']],
+    'gaex2:0': [['e', '피해 감소(최대 8중첩)', '치라다·수파르나', '서로 가까우면 쌓임', '남북으로 멀리 떼기']],
+    'gaex2:2': [['b', '돌기둥', '전원', '남은 기둥이 많을수록 전체 공격이 약해짐', '그 전까지 기둥 보존']],
+    'gaex3:0': [['d', '저기압', '초록 깃털이 공격한 사람(탱커)', '쌓임 · 3스택이면 큰 피해', '2스택에서 도발로 교대']],
+    'gaex3:1': [['b', '고기압 영역', '안에 들어간 사람', '삭풍의 비명 피해를 막아 줌', '폭발이 끝난 뒤 전원 안으로']],
+    'gaex4:0': [['d', '저기압', '탱커', '쌓임', 'P3처럼 2스택 교대']],
+    'gaex4:1': [['b', '고기압 영역', '안에 들어간 사람', '삭풍의 비명 피해를 막아 줌', '초록 깃털 → 폭발 피하고 → 안으로']],
+
+    /* ---------- 극 모그루 모그 ---------- */
+    'mgex1:1': [['e', '투혼', '왕 주변 모그리', '왕 근처 모그리에게 강화가 쌓임', '2중첩이면 반대 탱커가 왕만 도발해서 떼어 놓기']],
+    'mgex3:1': [['e', '플레어·홀리 시전', '흑마·백마 모그리', '끝까지 시전되면 큰 전체 피해', '딜을 넣어 끊기(죽이지는 않기)']],
+    'mgex3:2': [['d', '손바닥 디버프', '무작위 2명', '안 풀면 큰 피해로 사망할 수 있음', '에스나로 바로 해제(H1 첫째 · H2 둘째)']],
+    'mgex3:3': [['m', '개인 표식', '무작위', '대상 주변 작은 범위', '다른 사람과 떨어진 외곽으로']],
+    'mgex3:4': [['d', '나이트의 연결 디버프', '선이 이어진 3명', '선이 사라지면 해제 가능한 디버프', '힐러가 바로 에스나']],
+    'mgex4:0': [['m', '메테오(쉐어)', '8명 전원', '중앙에 쉐어 피해 · 인원이 적으면 아픔', '전원 중앙에 모이기']],
+
+    /* ---------- 극 리바이어선 ---------- */
+    'lvex1:0': [['e', '물리 반사', '머리', '물리 원거리 공격을 반사', '물리 딜러는 꼬리'], ['e', '마법 반사', '꼬리', '마법 공격을 반사', '마법 딜러는 머리']],
+    'lvex2:0': [['d', '공포', '드레드 스톰 장판에 맞은 사람', '마음대로 도망침(낙사 위험)', '장판 피하기(스턴 불가)'], ['d', '공포', '전원(드레드 위시)', '마음대로 도망침', '시전 보이면 바로 스턴']],
+    'lvex2:1': [['d', '수경(힐 사거리 감소)', 'T2를 힐한 힐러', '힐할 때마다 쌓임 · 최대 16중첩이면 사실상 힐 불가 · 45초 지속', 'H1·H2가 번갈아 T2 힐']],
+    'lvex3:2': [['b', '방어막', '갑판 전체', '장치를 켜면 타이달 웨이브 피해를 막음', '돌진을 피한 직후 켜기']],
+
+    /* ---------- 극 시바 ---------- */
+    'shex1:0': [['d', '지팡이 내성 감소', '검을 든 시바의 탱커', '다음 지팡이 공격에 약해짐', '다음 무기가 지팡이면 교대'], ['d', '검 내성 감소', '지팡이를 든 시바의 탱커', '다음 검 공격에 약해짐', '다음 무기가 검이면 교대']],
+    'shex1:1': [['m', '아이스 브랜드(쉐어)', 'T1', '같이 맞으면 나뉨', '7명이 T1 근처로']],
+    'shex1:2': [['b', '보호막', '전원', '피해를 다 막으면 넉백도 안 됨', '헤븐리 스트라이크 전에'], ['d', '얼어붙음', '벽에 닿은 사람', '움직일 수 없음', '파티가 구해 줘야 함']],
+    'shex1:3': [['m', '헤일 스톰 마커', '무작위', '발밑 범위', '8방향 산개']],
+    'shex1:4': [['e', '피해 증가', '시바', '꿈의 얼음을 쓸 때마다 쌓임', '뒤로 갈수록 경감을 더 크게']],
+    'shex2:1': [['m', '하늘색 마커', '4명', '대상 원형 피해', '대상끼리 떨어지기']],
+    'shex3:0': [['d', '미끄러짐(얼음 바닥)', '전원', '움직이면 한 방향으로 쭉 미끄러짐', '딜 자리에서 멈춰 있기']],
+    'shex3:2': [['d', '얼어붙음', '전원', '다이아몬드 더스트 동안 얼어붙음', '골렘을 다 잡아야 큰 광역으로 끝남']],
+    'shex4:1': [['m', '아발란체 마커', '1명', '마커 방향 직선 + 넉백', '6시 방향 선에서 받기'], ['d', '얼음 감옥', '외곽 밖으로 밀린 사람', '얼어붙음', '파티가 때려서 구출']],
+
+    /* ---------- 극 라무 ---------- */
+    'rmex1:1': [['m', '썬더 스톰', '무작위', '따라오는 원 + 고정 원', '서로 떨어지기, 물에 들어가지 않기']],
+    'rmex1:2': [['b', '도전', '구슬 1~2개', '10초 지속', '딜러가 남은 구슬 치울 때'], ['b', '피뢰', '구슬 3개', '60초 지속 · 쇼크 스트라이크 경감', 'T2가 먹고 도발'], ['d', '축전', '구슬 4~6개', '받는 회복량 감소', '4개 이상 먹지 않기']],
+    'rmex1:3': [['d', '혼돈(공포)', '가장 먼 1명 + 무작위 1명', '썬더 스파크 때 중앙으로 끌려감', 'A로 모여 썬더 스톰을 맞아 해제']],
+    'rmex1:4': [['d', '유혹', '공포를 못 푼 사람', '중앙으로 끌려가 썬더 스파크를 맞음', '카오틱 스트라이크를 꼭 풀기'], ['b', '피뢰', '탱커', '쇼크 스트라이크 경감', '피뢰 상태로 받기']],
+    'rmex2:1': [['e', '전멸 조건', '라무', '쫄이 하나라도 남아 있으면 전멸', '전부 처치 후 언덕 위에 모이기']],
+    'rmex3:0': [['d', '라이고 연결', '무작위 2명', '계속 피해 · 거리로는 안 풀림', '둘 중 한 명이 구슬 3개(피뢰)']],
+    'rmex3:1': [['b', '피뢰', '탱커·라이고 대상', '구슬 3개씩', '교대용 3개와 라이고용 3개를 미리 나누기']]
+  };
+
+  /* ================= 외생기(파티 경감) 데이터 =================
+   * 스킬: [이름, 습득 레벨, 재사용(초), 지속(초), 누가, 종류]  종류: party = 파티 전체 · self = 본인(탱커) */
+  const SK = {
+    reprisal: ['앙갚음', 22, 60, 15, 'T', 'party'], rampart: ['철벽 방어', 8, 90, 20, 'T', 'self'],
+    addle: ['정신 교란', 8, 90, 15, 'caster', 'party'], feint: ['견제', 22, 90, 15, 'melee', 'party'],
+    // 탱커 직업 파티 경감
+    PLD_p: ['신성한 보호막', 56, 90, 30, 'PLD', 'party'], PLD_p2: ['결연한 수호자', 70, 120, 18, 'PLD', 'party'],
+    WAR_p: ['뿌리치기', 68, 90, 30, 'WAR', 'party'], DRK_p: ['어둠의 포교자', 66, 90, 15, 'DRK', 'party'], GNB_p: ['빛의 심장', 64, 90, 15, 'GNB', 'party'],
+    // 탱커 직업 개인 생존기
+    PLD_s: ['경계', 38, 120, 15, 'PLD', 'self'], WAR_s: ['보복', 38, 120, 15, 'WAR', 'self'], DRK_s: ['그림자 장벽', 38, 120, 15, 'DRK', 'self'], GNB_s: ['성운', 38, 120, 15, 'GNB', 'self'],
+    WAR_s2: ['전투의 짜릿함', 30, 90, 10, 'WAR', 'self'], DRK_s2: ['어두운 감정', 45, 60, 10, 'DRK', 'self'], GNB_s2: ['위장술', 6, 90, 20, 'GNB', 'self'],
+    // 힐러 직업 파티 경감
+    SCH_soil: ['야전치유진', 50, 30, 15, 'SCH', 'party'], SCH_fey: ['요정의 광휘', 40, 120, 20, 'SCH', 'party'], SCH_dep: ['전개전술', 56, 120, 0, 'SCH', 'party'],
+    AST_cu: ['운명의 수레바퀴', 58, 60, 15, 'AST', 'party'], WHM_tp: ['절제', 80, 120, 20, 'WHM', 'party'], SGE_k: ['케이라콜레', 50, 30, 15, 'SGE', 'party'], SGE_h: ['전체론', 76, 120, 20, 'SGE', 'party'],
+    // 원거리 물리 파티 경감
+    BRD_p: ['방랑하는 음악가', 62, 120, 15, 'BRD', 'party'], MCH_p: ['책략가', 56, 120, 15, 'MCH', 'party'], DNC_p: ['수세의 삼바', 56, 120, 15, 'DNC', 'party']
+  };
+  const MELEE = ['MNK', 'DRG', 'NIN', 'SAM', 'RPR', 'VPR'], CASTER = ['BLM', 'SMN', 'RDM', 'PCT'], TANK = ['PLD', 'WAR', 'DRK', 'GNB'];
+  const ROLES = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
+  const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
+  // 직업 정보가 없을 때: 흔한 구성으로 가정 (D1·D2 근딜, D3 원딜, D4 캐스터, 힐러는 보호막 힐러 + 순수 힐러)
+  const GENERIC = { T1: 'T', T2: 'T', H1: 'H', H2: 'H', D1: 'melee', D2: 'melee', D3: 'ranged', D4: 'caster' };
+
+  /* 시각(초, 풀 기준 어림) · 공격 이름 · 종류 · 탱커(탱버일 때)
+   * 종류: big = 아주 센 전체 공격 · aoe = 전체 공격 · kb = 넉백 + 피해(보호막) · stack = 쉐어 · tb = 탱커 강공격 */
+  const EV = {
+    uwu: { lv: 70, ev: [
+      ['garuda', 25, '삭풍의 노래', 'tb', 'T2'], ['garuda', 60, '대형 돌개바람(정화)', 'aoe'], ['garuda', 95, '바람의 칼날 ×2', 'aoe'], ['garuda', 150, '삭풍의 노래 ×2(자매)', 'tb', 'T1·T2'], ['garuda', 185, '뇌우고기압 · 각성', 'big'], ['garuda', 215, '각성 하강 기류(쉐어)', 'stack'],
+      ['ifrit', 255, '지옥의 화염', 'big'], ['ifrit', 265, '폭렬 난사', 'kb'], ['ifrit', 285, '화염 숨결 ×3', 'tb', 'T2'], ['ifrit', 350, '말뚝 처리(파괴 피해)', 'aoe'], ['ifrit', 395, '화염 작열(6인 쉐어)', 'stack'], ['ifrit', 440, '화염 숨결 ×3', 'tb', 'T1'], ['ifrit', 455, '화염 작열(8인 쉐어)', 'stack'],
+      ['titan', 480, '대지 붕괴(착지)', 'aoe'], ['titan', 495, '대지의 분노', 'big'], ['titan', 510, '바위 쪼개기 → 산 쪼개기', 'tb', 'T1'], ['titan', 560, '대격진', 'aoe'], ['titan', 610, '감옥·산사태', 'aoe'], ['titan', 650, '격진 8회', 'big'],
+      ['laha', 700, '유폭', 'aoe'], ['laha', 735, '알테마', 'big'],
+      ['ultima', 760, '마도 플레어', 'aoe'], ['ultima', 790, '유도 레이저', 'tb', 'T2'], ['ultima', 860, '유도 레이저', 'tb', 'T1'], ['ultima', 900, '화염 작열(쉐어)', 'stack'], ['ultima', 935, '마도 플레어', 'aoe'],
+      ['ultima', 990, '폭렬 난사 + 폭풍의 눈', 'kb'], ['ultima', 1010, '유도 레이저', 'tb', 'T2'], ['ultima', 1030, '폭렬 난사 + 폭풍의 눈', 'kb'],
+      ['ultima', 1085, '화염 작열(쉐어)', 'stack'], ['ultima', 1100, '마도 플레어', 'aoe'], ['ultima', 1130, '알테마', 'big'], ['ultima', 1140, '에테르 폭발', 'kb'],
+      ['ultima', 1185, '에테르 폭뢰 1번째', 'big'], ['ultima', 1195, '에테르 폭뢰 2번째', 'big'], ['ultima', 1205, '에테르 폭뢰 3번째', 'big'], ['ultima', 1240, '지옥의 화염·대지의 분노', 'big']
+    ] },
+    ifex: { lv: 50, ev: [
+      ['ifex1', 15, '화염 숨결', 'tb', 'T1'], ['ifex1', 35, '폭렬 난사', 'kb'], ['ifex1', 70, '화염 숨결(교대 후)', 'tb', 'T2'], ['ifex1', 110, '말뚝 4개 파괴', 'aoe'], ['ifex1', 135, '지옥의 화염', 'big'],
+      ['ifex2', 200, '폭렬 난사', 'kb'], ['ifex2', 235, '화염 숨결', 'tb', 'T1'], ['ifex2', 270, '말뚝 8개 파괴', 'aoe'], ['ifex2', 300, '지옥의 화염', 'big'],
+      ['ifex3', 365, '폭렬 난사', 'kb'], ['ifex3', 400, '화염 숨결', 'tb', 'T2'], ['ifex3', 440, '말뚝 13개 파괴', 'aoe'], ['ifex3', 470, '지옥의 화염', 'big'], ['ifex3', 540, '폭렬 난사', 'kb'], ['ifex3', 570, '화염 숨결', 'tb', 'T1']
+    ] },
+    tiex: { lv: 50, ev: [
+      ['tiex1', 15, '산 쪼개기', 'tb', 'T1'], ['tiex1', 45, '산 쪼개기(교대)', 'tb', 'T2'], ['tiex1', 70, '대지 붕괴', 'aoe'],
+      ['tiex2', 110, '대격진', 'kb'], ['tiex2', 150, '산 쪼개기', 'tb', 'T1'], ['tiex2', 190, '대지 붕괴', 'aoe'],
+      ['tiex3', 230, '격진 연속(심장)', 'big'], ['tiex3', 290, '대지 붕괴', 'aoe'],
+      ['tiex4', 330, '산 쪼개기', 'tb', 'T2'], ['tiex4', 370, '대격진', 'kb'], ['tiex4', 420, '격진 연속', 'big'], ['tiex4', 470, '산 쪼개기', 'tb', 'T1'], ['tiex4', 510, '대격진', 'kb']
+    ] },
+    gaex: { lv: 50, ev: [
+      ['gaex1', 15, '하강 기류', 'tb', 'T1'], ['gaex1', 40, '바람의 칼날', 'aoe'], ['gaex1', 85, '삭풍의 노래(기둥 뒤)', 'aoe'],
+      ['gaex2', 150, '분신 원형 장판', 'aoe'], ['gaex2', 215, '대기 폭발(50%)', 'big'],
+      ['gaex3', 260, '하강 기류', 'tb', 'T1'], ['gaex3', 300, '삭풍의 비명(고기압)', 'big'],
+      ['gaex4', 360, '하강 기류', 'tb', 'T2'], ['gaex4', 420, '삭풍의 비명(고기압)', 'big'], ['gaex4', 480, '하강 기류', 'tb', 'T1'], ['gaex4', 540, '삭풍의 비명(고기압)', 'big']
+    ] },
+    mgex: { lv: 50, ev: [
+      ['mgex1', 40, '왕 교대', 'tb', 'T2'],
+      ['mgex3', 120, '중앙 삼각형 공격', 'aoe'], ['mgex3', 165, '플레어·홀리(못 끊었을 때)', 'big'], ['mgex3', 210, '모글 고 라운드', 'aoe'],
+      ['mgex2', 260, '체력 공유 1회', 'aoe'], ['mgex2', 330, '체력 공유 2회', 'aoe'],
+      ['mgex4', 345, '메테오(8인 쉐어)', 'big'], ['mgex4', 400, '메멘토 모그리 전 마무리', 'aoe']
+    ] },
+    lvex: { lv: 50, ev: [
+      ['lvex1', 30, '드레드 워터', 'tb', 'T1'], ['lvex1', 55, '바디 슬램', 'kb'], ['lvex1', 95, '바디 슬램', 'kb'],
+      ['lvex2', 140, '드레드 위시(스턴 실패 시)', 'aoe'], ['lvex2', 175, '꼬리 탱커 연속 피해', 'tb', 'T2'],
+      ['lvex3', 230, '타이달 로어', 'aoe'], ['lvex3', 275, '타이달 웨이브(방어막)', 'big'],
+      ['lvex4', 330, '타이달 로어 2연타', 'big'], ['lvex4', 380, '파란 거품 폭발', 'tb', 'T2'], ['lvex4', 430, '타이달 로어 2연타', 'big'], ['lvex4', 490, '타이달 웨이브', 'big']
+    ] },
+    shex: { lv: 50, ev: [
+      ['shex1', 20, '아이스 브랜드(쉐어)', 'stack'], ['shex1', 50, '헤븐리 스트라이크', 'kb'], ['shex1', 95, '절대 영도', 'big'],
+      ['shex2', 140, '아이시클 임팩트', 'aoe'],
+      ['shex3', 200, '골렘 처리 중 탱킹', 'tb', 'T2'], ['shex3', 240, '다이아몬드 더스트', 'big'],
+      ['shex4', 290, '빙설 난무', 'aoe'], ['shex4', 330, '아발란체', 'kb'], ['shex4', 375, '절대 영도', 'big'], ['shex4', 420, '헤븐리 스트라이크', 'kb'], ['shex4', 470, '절대 영도', 'big']
+    ] },
+    rmex: { lv: 50, ev: [
+      ['rmex1', 20, '쇼크 스트라이크', 'tb', 'T1'], ['rmex1', 45, '썬더 스톰', 'aoe'], ['rmex1', 80, '쇼크 스트라이크(교대)', 'tb', 'T2'], ['rmex1', 110, '썬더 스파크', 'aoe'],
+      ['rmex2', 190, '심판의 번개', 'big'],
+      ['rmex3', 240, '라이고 · 썬더 스톰', 'aoe'], ['rmex3', 275, '쇼크 스트라이크', 'tb', 'T1'], ['rmex3', 320, '썬더 스파크', 'aoe'], ['rmex3', 360, '박쥐 피해 + 썬더 스톰', 'aoe']
+    ] }
+  };
+  const setOfPhase = ph => { for (const k in EV) if (EV[k].ev.some(e => e[0] === ph)) return k; return null; };
+
+  // 역할 칸(T1..D4)마다 들고 있는 외생기 → [{k, who}]
+  function toolsOf(jobs, lv) {
+    const out = [], bad = [];
+    const push = (k, who) => { const s = SK[k]; if (!s) return; (s[1] <= lv ? out : bad).push({ k, who, s }); };
+    ROLES.forEach(r => {
+      const j = jobs && jobs[r];
+      const g = j || GENERIC[r];
+      if (r[0] === 'T') { push('reprisal', r); push('rampart', r); if (TANK.includes(g)) { push(g + '_p', r); push(g + '_p2', r); push(g + '_s', r); push(g + '_s2', r); } }
+      else if (r[0] === 'H') { if (g === 'SCH') { push('SCH_soil', r); push('SCH_fey', r); push('SCH_dep', r); } else if (g === 'AST') push('AST_cu', r); else if (g === 'WHM') push('WHM_tp', r); else if (g === 'SGE') { push('SGE_k', r); push('SGE_h', r); } }
+      else {
+        if (MELEE.includes(g) || g === 'melee') push('feint', r);
+        else if (CASTER.includes(g) || g === 'caster') push('addle', r);
+        else if (['BRD', 'MCH', 'DNC'].includes(g)) push(g + '_p', r);
+      }
+    });
+    return { ok: out, bad };
+  }
+
+  const mmss = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+  // 시간 순서대로 쿨이 돌아온 경감기를 배정. 센 공격엔 긴 쿨 기술, 약한 공격엔 짧은 쿨 기술을 먼저.
+  // 약한 공격에 긴 쿨 기술을 쓰면 다음 센 공격 때 쿨이 안 돌아오는 경우는 건너뜀.
+  function plan(set, jobs) {
+    const D = EV[set]; if (!D) return null;
+    const lv = D.lv, T = toolsOf(jobs, lv), party = T.ok.filter(x => x.s[5] === 'party'), self = T.ok.filter(x => x.s[5] === 'self');
+    const last = new Map(), id = x => x.k + '@' + x.who;
+    const ready = (x, t) => !last.has(id(x)) || last.get(id(x)) + x.s[2] <= t;
+    const nextBig = (t, cd) => D.ev.some(e => e[3] === 'big' && e[1] > t && e[1] < t + cd);
+    const rows = D.ev.map(e => {
+      const [ph, t, name, kind, tank] = e, use = [];
+      if (kind === 'tb') {
+        const who = String(tank || 'T1').split('·');
+        who.forEach(w => {
+          const mine = self.filter(x => x.who === w && ready(x, t)).sort((a, b) => b.s[2] - a.s[2]);
+          if (mine[0]) { use.push(mine[0]); last.set(id(mine[0]), t); }
+          // 다른 탱커의 앙갚음도 탱버에 도움
+        });
+        if (!jobs || !who.some(w => jobs[w])) use.push({ txt: '(직업별) 큰 생존기' });
+      } else {
+        const want = kind === 'big' ? 4 : kind === 'kb' ? 1 : kind === 'stack' ? 2 : 1;
+        let pool = party.filter(x => ready(x, t));
+        if (kind === 'big') pool.sort((a, b) => b.s[2] - a.s[2]);
+        else { pool = pool.filter(x => x.s[2] <= 60 || !nextBig(t, x.s[2])); pool.sort((a, b) => a.s[2] - b.s[2]); }
+        const seen = new Set();
+        for (const x of pool) { if (use.length >= want) break; if (seen.has(x.k)) continue; seen.add(x.k); use.push(x); last.set(id(x), t); }
+      }
+      return { ph, t, name, kind, use: use.map(x => x.txt ? x : { who: x.who, name: x.s[0], cd: x.s[2], back: t + x.s[2] }), shield: kind === 'big' || kind === 'kb' || kind === 'stack' };
+    });
+    return { lv, rows, kit: T };
+  }
+
+  const KIND = { big: ['아주 센 전체', '#c0392b'], aoe: ['전체', '#d2752b'], kb: ['넉백+피해', '#7b61ff'], stack: ['쉐어', '#2e86c1'], tb: ['탱버', '#2f6fe4'] };
+  const dot = r => `<span style="display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:${RC[r[0]] || '#888'};color:#fff;font-size:9.5px;font-weight:700;flex:none">${esc(r)}</span>`;
+  const chip = u => u.txt ? `<span style="font-size:12.5px;color:var(--sub,#6f6c78)">${esc(u.txt)}</span>`
+    : `<span title="재사용 ${u.cd}초 · ${mmss(u.back)}부터 다시" style="display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 2px;border-radius:999px;background:var(--bg,#f6f5f8);font-size:12.5px;font-weight:600;white-space:nowrap">${dot(u.who)}${esc(u.name)}<small style="font-weight:500;color:var(--sub,#6f6c78)">${u.cd}초</small></span>`;
+  const jobsLabel = jobs => jobs && Object.keys(jobs).length ? '최근 트라이에 적은 직업 기준' : '직업 정보가 없어서 흔한 구성(근딜 2 · 원딜 1 · 캐스터 1)으로 가정 — 트라이 일지에 직업을 적으면 그 구성으로 다시 짜 줌';
+
+  function phaseHtml(phId, jobs) {
+    const set = setOfPhase(phId); if (!set) return '';
+    const P = plan(set, jobs); if (!P) return '';
+    const rows = P.rows.filter(r => r.ph === phId); if (!rows.length) return '';
+    const body = rows.map(r => {
+      const k = KIND[r.kind] || ['', '#888'];
+      return `<tr><td style="padding:7px 8px 7px 0;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--sub,#6f6c78);white-space:nowrap;vertical-align:top">약 ${mmss(r.t)}</td>
+        <td style="padding:7px 8px;vertical-align:top"><b style="font-size:13.5px">${esc(r.name)}</b><br><span style="display:inline-block;margin-top:2px;font-size:11px;font-weight:700;color:${k[1]}">${k[0]}</span></td>
+        <td style="padding:7px 0;vertical-align:top"><div style="display:flex;flex-wrap:wrap;gap:5px">${r.use.map(chip).join('') || (r.kind === 'big' ? '<span style="font-size:12.5px;font-weight:700;color:#c0392b">돌아온 파티 경감 없음 → 강한 보호막 + 각자 개인 생존기</span>' : '<span style="font-size:12.5px;color:var(--sub,#6f6c78)">힐로 충분</span>')}${r.shield ? '<span style="display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;border:1px dashed var(--line,#dddbe2);font-size:12px">+ 힐러 보호막</span>' : ''}</div></td></tr>`;
+    }).join('');
+    return `<details class="jam-mit" style="margin-top:10px;background:var(--card,#ececef);border-radius:14px;padding:10px 14px">
+      <summary style="cursor:pointer;font-size:14px;font-weight:700">🛡 이 페이즈 외생기 타이밍 <span style="font-weight:500;font-size:12px;color:var(--sub,#6f6c78)">· Lv${P.lv} 기준 · ${rows.length}개</span></summary>
+      <p style="margin:8px 0 4px;font-size:12px;color:var(--sub,#6f6c78);line-height:1.5">${esc(jobsLabel(jobs))}. 시각은 보통 클리어 기준 어림값이고, 재사용 시간을 계산해서 그때 쿨이 돌아와 있는 것만 넣음(칩에 마우스를 올리면 다시 쓸 수 있는 시각).</p>
+      <table style="width:100%;border-collapse:collapse">${body}</table></details>`;
+  }
+  function kitHtml(set, jobs) {
+    const D = EV[set]; if (!D) return '';
+    const T = toolsOf(jobs, D.lv), seen = new Set();
+    const line = arr => arr.filter(x => { const k = x.s[0]; if (seen.has(k)) return false; seen.add(k); return true; }).map(x => `<span style="white-space:nowrap">${esc(x.s[0])} <small style="color:var(--sub,#6f6c78)">${x.s[2]}초</small></span>`).join(' · ');
+    const ok = line(T.ok.filter(x => x.s[5] === 'party')), self = line(T.ok.filter(x => x.s[5] === 'self'));
+    seen.clear(); const no = T.bad.filter(x => { if (seen.has(x.s[0])) return false; seen.add(x.s[0]); return true; }).map(x => `<span style="white-space:nowrap">${esc(x.s[0])} <small>Lv${x.s[1]}</small></span>`).join(' · ');
+    return `<div style="margin-top:12px;background:var(--card,#ececef);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.7">
+      <b>🛡 Lv${D.lv} 레벨 싱크에서 쓸 수 있는 외생기</b> <span style="font-size:12px;color:var(--sub,#6f6c78)">(${esc(jobsLabel(jobs))})</span><br>
+      파티 경감: ${ok || '없음'}<br>탱커 개인: ${self || '없음'}${no ? `<br><span style="color:var(--sub,#6f6c78)">레벨이 모자라 못 쓰는 것: ${no}</span>` : ''}
+      <br><span style="font-size:12px;color:var(--sub,#6f6c78)">각 페이즈 제목 아래 「외생기 타이밍」을 펼치면 공격별로 누가 뭘 쓸지 나옴.</span></div>`;
+  }
+
+  /* ---------- 카드 안 버프·디버프 상자 ---------- */
+  const FK = { d: ['디버프', '#c0392b', '#fdecee'], b: ['버프', '#2e9e55', '#e9f7ee'], e: ['적 강화', '#c26a12', '#fdf1e4'], m: ['징표', '#6b4bb0', '#f1ecfb'] };
+  function fxHtml(key) {
+    const L = FX[key]; if (!L || !L.length) return '';
+    return `<div class="jam-fx" style="margin-top:12px;display:grid;gap:6px">${L.map(([k, n, who, eff, todo]) => {
+      const c = FK[k] || FK.d;
+      return `<div style="border-left:4px solid ${c[1]};background:color-mix(in srgb, ${c[2]} 70%, var(--bg,#f6f5f8));border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:10.5px;font-weight:800;color:#fff;background:${c[1]};border-radius:999px;padding:1px 8px">${c[0]}</span><b style="font-size:14px;color:${c[1]}">${esc(n)}</b><span style="color:var(--sub,#6f6c78);font-size:12.5px">→ ${esc(who)}</span></div>
+        <div style="margin-top:2px">${esc(eff)}${todo ? `<br><b>할 일:</b> ${esc(todo)}` : ''}</div></div>`;
+    }).join('')}</div>`;
+  }
+  const fxNames = key => (FX[key] || []).map(x => ({ n: x[1].replace(/\(.*\)$/, '').trim(), k: x[0] })).filter(x => x.n.length >= 2);
+  const fxColor = k => (FK[k] || FK.d)[1];
+
+  window.JamMit = { fx: k => FX[k] || [], fxHtml, fxNames, fxColor, phaseHtml, kitHtml, plan, setOfPhase, _FX: FX, _EV: EV };
+})();

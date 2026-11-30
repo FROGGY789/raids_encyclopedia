@@ -7,11 +7,11 @@
 <link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="./favicon-64.png?v=2" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2">
-<script src="./admin.js?v=20261130f"></script>
-<script src="./raids.js?v=20261130f"></script>
-<script src="./review.js?v=20261130f"></script>
-<script src="./review-fight.js?v=20261130f"></script>
-<script src="./sim.js?v=20261130f"></script>
+<script src="./admin.js?v=20261130g"></script>
+<script src="./raids.js?v=20261130g"></script>
+<script src="./review.js?v=20261130g"></script>
+<script src="./review-fight.js?v=20261130g"></script>
+<script src="./sim.js?v=20261130g"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -19,13 +19,14 @@
 <helmet>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
-<script src="./image-slot.js?v=20261130f"></script>
-<script src="./uwu-data.js?v=20261130f"></script>
-<script src="./notes-seq.js?v=20261130f"></script>
-<script src="./notes-ex.js?v=20261130f"></script>
-<script src="./notes-ex-more.js?v=20261130f"></script>
-<script src="./notes-seq-ex.js?v=20261130f"></script>
-<script src="./arena3d.js?v=20261130f"></script>
+<script src="./image-slot.js?v=20261130g"></script>
+<script src="./uwu-data.js?v=20261130g"></script>
+<script src="./notes-seq.js?v=20261130g"></script>
+<script src="./notes-ex.js?v=20261130g"></script>
+<script src="./notes-ex-more.js?v=20261130g"></script>
+<script src="./notes-seq-ex.js?v=20261130g"></script>
+<script src="./notes-mit.js?v=20261130g"></script>
+<script src="./arena3d.js?v=20261130g"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -35,7 +36,7 @@ input,select,textarea,button{font:inherit;color:inherit}
 @keyframes dropIn{from{opacity:0;translate:0 -70px}to{opacity:1;translate:0 0}}
 @keyframes rise{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
 .post-body{display:grid;grid-template-columns:minmax(0,1fr);column-gap:22px}
-@media(min-width:1180px){.post-body{grid-template-columns:minmax(0,360px) minmax(0,1fr)}.post-body>ol{margin-top:22px!important}}
+@media(min-width:1180px){.post-body{grid-template-columns:minmax(0,360px) minmax(0,1fr)}.post-body>ol,.post-body>div>ol{margin-top:22px!important}.post-body>div>.jam-fx{margin-top:22px!important}.post-body>div>.jam-fx+ol{margin-top:12px!important}}
 .log-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
 @media(min-width:900px){.log-grid{grid-template-columns:minmax(300px,380px) minmax(0,1fr)}}
 .log-photo{aspect-ratio:16/9;height:auto;margin:0 0 10px;border-radius:12px;overflow:hidden} /* 파판 스샷(16:9)이 거의 그대로 보이게 */
@@ -251,6 +252,7 @@ html{scroll-behavior:smooth}
                 <div style="{{ f.style }}"><div style="font-size:15px;font-weight:700;line-height:1.25">{{ f.n }}</div><div style="font-size:12px;opacity:.92;margin-top:4px;line-height:1.4">{{ f.s }}</div><div style="display:inline-block;margin-top:8px;background:rgba(255,255,255,.22);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700">{{ f.lp }}</div></div>
               </sc-for>
             </div>
+            <sc-if value="{{ hasKit }}">{{ kit }}</sc-if>
           </article>
         </sc-if>
 
@@ -263,6 +265,7 @@ html{scroll-behavior:smooth}
                   <div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--sub,#6f6c78)">{{ it.count }}</div>
                   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:2px"><div style="font-size:26px;font-weight:600;letter-spacing:-.03em">{{ it.name }}</div><button onClick="{{ it.playPhase }}" title="이 페이즈 기믹을 3D로 이어서 재생" style="{{ it.playStyle }}">▶ 연속 재생</button></div>
                   <p style="margin:6px 0 0;font-size:14px;color:var(--sub,#6f6c78);line-height:1.6;text-wrap:pretty">{{ it.wake }}</p>
+                  <sc-if value="{{ it.hasMit }}">{{ it.mit }}</sc-if>
                 </div>
               </div>
             </sc-if>
@@ -280,9 +283,12 @@ html{scroll-behavior:smooth}
                   <div style="width:100%;max-width:330px">{{ it.diagram }}</div>
                   <div style="font-size:12px;color:var(--sub,#6f6c78);margin-top:6px;text-align:center">{{ it.cap }}</div>
                 </div>
-                <ol style="margin:14px 0 0;padding-left:20px;font-size:14.5px;line-height:1.65;display:grid;gap:4px;align-content:start">
+                <div style="min-width:0">
+                <sc-if value="{{ it.hasFx }}">{{ it.fx }}</sc-if>
+                <ol style="margin:12px 0 0;padding-left:20px;font-size:14.5px;line-height:1.65;display:grid;gap:4px;align-content:start">
                   <sc-for list="{{ it.steps }}" as="st"><li data-why="{{ st.why }}" style="text-wrap:pretty"><sc-for list="{{ st.segs }}" as="s"><span style="{{ s.style }}">{{ s.t }}</span></sc-for></li></sc-for>
                 </ol>
+                </div>
                 </div>
                 <sc-if value="{{ it.hasTip }}"><p style="margin:12px 0 0;padding-top:10px;border-top:1px dashed var(--line,#dddbe2);font-size:13px;color:var(--sub,#6f6c78);line-height:1.55">{{ it.tip }}</p></sc-if>
                 <div style="{{ it.rolesWrap }}"><div style="overflow:hidden;min-height:0">
@@ -455,6 +461,10 @@ const dec=t=>t.replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&');
 const segs=html=>{const out=[];let b=0,hl=0;String(html).split(/(<\/?b>|<span class="hl">|<\/span>)/).forEach(tok=>{
  if(tok==='<b>')b++;else if(tok==='</b>')b--;else if(tok==='<span class="hl">')hl++;else if(tok==='</span>')hl--;
  else if(tok)out.push({t:dec(tok.replace(/<[^>]+>/g,'')),style:{fontWeight:b?700:'inherit',background:hl?'linear-gradient(transparent 42%, color-mix(in srgb, var(--accent) 38%, transparent) 42%)':'none',borderRadius:2}})});return out};
+// 공략 문장 안의 버프·디버프 이름을 색 글씨로 강조
+const fxSegs=(list,key)=>{const N=window.JamMit?window.JamMit.fxNames(key):[];if(!N.length)return list;
+ const rx=new RegExp('('+N.map(x=>x.n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).sort((a,b)=>b.length-a.length).join('|')+')');
+ const out=[];list.forEach(sg=>String(sg.t).split(rx).forEach(t=>{if(!t)return;const f=N.find(x=>x.n===t);out.push(f?{t,style:{...sg.style,fontWeight:700,color:window.JamMit.fxColor(f.k),background:'color-mix(in srgb, '+window.JamMit.fxColor(f.k)+' 12%, transparent)',borderRadius:4,padding:'0 2px'}}:{t,style:sg.style})}));return out};
 const fmtH=h=>(Math.round(h*10)/10)+'시간';
 // 시작~끝 시각으로 시간 계산 (자정 넘기면 다음 날로)
 // 기록 분류: 트라이(진도 뚫기) / 반복클리어(파밍) / 숙련(손에 익히기) / 재활(오랜만에 감 찾기)
@@ -564,6 +574,7 @@ class Component extends DCLogic {
     const best=bi<0?'—':ph[bi];const last=L.length?[...L].sort((a,b)=>b.date.localeCompare(a.date))[0].date.replace(/-/g,'.'):'—';
     return {tries,hours,sessions:L.length,best,last,status:best==='클리어'?'Cleared':L.length?'진행 중':'기록 없음'}}
   open(id){this.setState({view:id,flip:null,filter:'all',tab:'gimmick',editId:null,form:this.blankForm(id)});window.JAM_VIEW=id;setTimeout(()=>{try{dispatchEvent(new CustomEvent('jam:view',{detail:{id}}))}catch(e){}},0)}
+  htmlEl(k,h){this._html=this._html||{};const c=this._html[k];if(c&&c.h===h)return c.el;const el=React.createElement('div',{dangerouslySetInnerHTML:{__html:h}});this._html[k]={h,el};return el}
   svgFor(k,d){this._svg=this._svg||{};if(!this._svg[k]&&window.UWU){const s=window.UWU.draw(d).replace('<svg ','<svg style="width:100%;height:auto;display:block;color:var(--ink)" ');this._svg[k]=React.createElement('div',{dangerouslySetInnerHTML:{__html:s}})}return this._svg[k]}
   toggle(key,k){this.setState(s=>{const v={...s[key],[k]:!s[key][k]};if(key==='learned')this.save('jml-learned-v1',v);return {[key]:v}})}
 
@@ -618,14 +629,18 @@ class Component extends DCLogic {
       wrapStyle:{transformOrigin:'50% 0',transform:`rotate(${a?0:(i%2?1.8:-1.8)}deg)`,transition:'transform .5s',animation:`dropIn .65s cubic-bezier(.2,.8,.2,1) ${i*80}ms both`},
       cardStyle:{background:'var(--card)',borderRadius:14,padding:8,cursor:a?'default':'pointer',transition:'box-shadow .3s',boxShadow:a?'0 0 0 2px var(--accent), 0 16px 30px -20px rgba(0,0,0,.45)':'0 12px 28px -22px rgba(0,0,0,.4)'}}});
     const feed=[];let total=0,learnedN=0;
+    // 외생기 계획에 쓸 공대 직업: 이 공략의 가장 최근 트라이 기록에 적힌 직업
+    const jobsNow=(()=>{const L=[...(this.state.logs[view]||[])].filter(l=>l.jobs&&Object.keys(l.jobs).length).sort((a,b)=>String(b.date).localeCompare(String(a.date)));return L[0]?L[0].jobs:null})(),jobsKey=JSON.stringify(jobsNow||{});
     if(isU)U.PH.forEach(ph=>{const n=ph.cards.length;
       ph.cards.forEach((c,ci)=>{total++;if(this.state.learned[ph.id+'-'+ci])learnedN++});
       if(filter!=='all'&&filter!==ph.id)return;
-      feed.push({isPhase:true,isPost:false,name:ph.name,wake:ph.wake,playPhase:()=>window.Arena3D&&window.Arena3D.playPhase&&window.Arena3D.playPhase(ph.id),playStyle:{border:'none',borderRadius:999,padding:'7px 14px',fontSize:13,fontWeight:700,cursor:'pointer',background:ph.color,color:'#fff',boxShadow:'0 4px 14px -6px '+ph.color},count:`${String(n).padStart(2,'0')} gimmicks`,barStyle:{width:4,borderRadius:4,background:ph.color,flex:'none'}});
+      const mitH=window.JamMit?window.JamMit.phaseHtml(ph.id,jobsNow):'';
+      feed.push({isPhase:true,isPost:false,name:ph.name,wake:ph.wake,hasMit:!!mitH,mit:mitH?this.htmlEl('mit:'+ph.id+':'+jobsKey,mitH):null,playPhase:()=>window.Arena3D&&window.Arena3D.playPhase&&window.Arena3D.playPhase(ph.id),playStyle:{border:'none',borderRadius:999,padding:'7px 14px',fontSize:13,fontWeight:700,cursor:'pointer',background:ph.color,color:'#fff',boxShadow:'0 4px 14px -6px '+ph.color},count:`${String(n).padStart(2,'0')} gimmicks`,barStyle:{width:4,borderRadius:4,background:ph.color,flex:'none'}});
       ph.cards.forEach((c,ci)=>{const k=ph.id+'-'+ci,lr=!!this.state.learned[k],op=!!this.state.open[k],R=(U.RL[ph.id]||[])[ci];
         feed.push({isPhase:false,isPost:true,phase:ph.name,initial:ph.name.split(' ')[1][0],meta:`기믹 ${String(ci+1).padStart(2,'0')} / ${String(n).padStart(2,'0')}`,
           avatarStyle:{width:36,height:36,borderRadius:'50%',background:ph.color,color:'#fff',display:'grid',placeItems:'center',fontSize:14,fontWeight:700,flex:'none'},
-          h:c.h,en:c.en,cap:c.cap,diagram:this.svgFor(k,c.d),steps:c.steps.map((x,si)=>({segs:segs(x),why:ph.id+':'+ci+'|#'+si})),hasTip:!!c.tip,tip:c.tip?dec(c.tip.replace(/<[^>]+>/g,'')):'',
+          h:c.h,en:c.en,cap:c.cap,diagram:this.svgFor(k,c.d),steps:c.steps.map((x,si)=>({segs:fxSegs(segs(x),ph.id+':'+ci),why:ph.id+':'+ci+'|#'+si})),
+          ...(()=>{const h=window.JamMit&&window.JamMit.fxHtml(ph.id+':'+ci);return {hasFx:!!h,fx:h?this.htmlEl('fx:'+ph.id+':'+ci,h):null}})(),hasTip:!!c.tip,tip:c.tip?dec(c.tip.replace(/<[^>]+>/g,'')):'',
           learned:lr,learnLabel:lr?'✓ 익힘':'익힘',
           learnBtnStyle:{border:'none',padding:'8px 12px',borderRadius:10,fontSize:13,fontWeight:600,cursor:'pointer',color:'var(--ink)',background:lr?'color-mix(in srgb, var(--accent) 30%, transparent)':'transparent'},
           toggleLearned:()=>this.toggle('learned',k),hasRoles:!!R,rolesWrap:{display:'grid',gridTemplateRows:op&&R?'1fr':'0fr',opacity:op?1:0,transition:'grid-template-rows .45s cubic-bezier(.2,.8,.2,1), opacity .35s'},rolesLabel:op?'역할별 할 일 접기':'T1~D4 역할별 할 일',toggleRoles:()=>this.toggle('open',k),
@@ -636,7 +651,7 @@ class Component extends DCLogic {
     const st=this.statsOf(view),L=[...(this.state.logs[view]||[])].sort((a,b)=>b.date.localeCompare(a.date));
     const setF=k=>e=>{const v=e.target.value;this.setState(s=>({form:{...s.form,[k]:v}}))};
     return {...base,raid:{...raid,suffix:suffixOf(raid),tag:tagOf(raid),hasTag:!!tagOf(raid),kindLabel:({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[raid.kind||'ult']||'Ultimate'},minis,feed,chips,hasNotes:isU,isEmpty:!isU,tabGimmick:this.state.tab!=='log'&&this.state.tab!=='sim',tabLog:this.state.tab==='log',tabSim:this.state.tab==='sim',logCount:L.length,
-      toGimmick:()=>this.setState({tab:'gimmick'}),toLog:()=>this.setState({tab:'log'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='log'&&this.state.tab!=='sim'),tabLStyle:tabS(this.state.tab==='log'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',
+      toGimmick:()=>this.setState({tab:'gimmick'}),toLog:()=>this.setState({tab:'log'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='log'&&this.state.tab!=='sim'),tabLStyle:tabS(this.state.tab==='log'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',...(()=>{const h=isU&&window.JamMit?window.JamMit.kitHtml(U.key||'',jobsNow):'';return {hasKit:!!h,kit:h?this.htmlEl('kit:'+view+':'+jobsKey,h):null}})(),
       ovTitle:isU&&U.ov?U.ov.title:'',ovText:isU&&U.ov?U.ov.text:'',flow:((isU&&U.ov&&U.ov.flow)||FLOW).map(f=>({n:f[0],s:f[1],lp:f[2],style:{background:f[3],color:'#fff',borderRadius:14,padding:12}})),
       progressStyle:{height:'100%',width:(total?learnedN/total*100:0)+'%',background:'var(--accent)',transition:'width .4s'},progressLabel:`익힘 ${learnedN} / ${total}`,
       stats:[{l:'트라이',v:st.tries+'릴'},{l:'총 시간',v:fmtH(st.hours)},{l:'평균',v:st.sessions?fmtH(st.hours/st.sessions):'—'},{l:'최고 진도',v:st.best}],
