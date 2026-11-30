@@ -350,6 +350,33 @@
     })));
     return n;
   }
+  /* ---------- 같은 순간은 한 페이지로 ----------
+   * 3D 단계 중 화면이 전혀 안 바뀌는 단계(이동·시전·보스 이동·어그로·딜 대상·장판 생김/사라짐이 하나도 없이 설명만 있는 단계)는
+   * 바로 앞 단계와 같은 순간으로 보고 합침. 장판 등 항목의 단계 번호(sq/gq)와 문장 연결(seqMap)도 같이 옮김. */
+  function mergeQuietSteps() {
+    const J = window.JamNotes; if (!J) return 0;
+    const sets = [J.bySet && J.bySet('uwu')].concat(J.sets || []).filter(Boolean);
+    let n = 0;
+    sets.forEach(S => (S.PH || []).forEach(ph => ph.cards.forEach(c => {
+      const holder = (c.d || []).find(o => o && o.seq); if (!holder || holder.seq.length < 2) return;
+      const seq = holder.seq, items = c.d.filter(o => o !== holder), vis = new Set();
+      items.forEach(o => { if (o.sq != null) vis.add(o.sq); if (o.gq != null) vis.add(o.gq); });
+      const quiet = (f, j) => j > 0 && !f.mv && !f.bm && !f.cast && !f.aggro && f.tg === undefined && !f.by && !vis.has(j + 1);
+      const map = [0], out = [];
+      seq.forEach((f, j) => {
+        if (quiet(f, j) && out.length) { const p = out[out.length - 1]; p.s = (p.s || '') + ' → ' + (f.s || ''); if (f.dur) p.dur = Math.max(p.dur || 0, f.dur); map.push(out.length); n++; }
+        else { out.push(Object.assign({}, f)); map.push(out.length); }
+      });
+      if (out.length === seq.length) return;
+      holder.seq = out;
+      const m = x => x == null ? x : map[Math.min(x, map.length - 1)];
+      items.forEach(o => { if (o.sq != null) o.sq = m(o.sq); if (o.gq != null) o.gq = m(o.gq); });
+      if (c.seqMap) c.seqMap = c.seqMap.map(v => m(v));
+      c._seqRemap = map;
+    })));
+    return n;
+  }
+  const MERGED = mergeQuietSteps();
   const SORTED = sortStepsByTime();
 
   /* 3D 재생용: 이 카드의 seq 단계(1부터) → 그때 누를 외생기 [{who, k(아이콘 파일), name, at}]
@@ -359,7 +386,8 @@
     const P = plan(set, jobs); if (!P) return {};
     const out = {}, words = n => String(n).replace(/\(.*?\)/g, ' ').split(/[\s·+→,]+/).filter(w => w.length >= 2);
     P.rows.filter(r => r.ph === ph && r.ci === +ci).forEach(r => {
-      let at = r.sq;
+      const cc = (() => { const J = window.JamNotes; const S = J && [J.bySet && J.bySet('uwu')].concat(J.sets || []).find(x => x && x.PH.some(p => p.id === ph)); const P = S && S.PH.find(p => p.id === ph); return P && P.cards[+ci]; })();
+      let at = r.sq && cc && cc._seqRemap ? cc._seqRemap[r.sq] : r.sq;
       if (!at) { const ws = words(r.name); let best = 0, bi = 0;
         seq.forEach((f, i) => { const txt = (f.cast || '') + ' ' + (f.s || ''); const sc = ws.filter(w => txt.includes(w)).length * 2 + (f.cast ? 1 : 0); if (sc > best) { best = sc; bi = i + 1; } });
         at = bi || 1; }
@@ -368,5 +396,5 @@
     return out;
   }
 
-  window.JamMit = { sorted: SORTED, mitSteps, fx: k => FX[k] || [], fxHtml, fxNames, fxColor, phaseHtml, kitHtml, plan, setOfPhase, _FX: FX, _EV: EV };
+  window.JamMit = { sorted: SORTED, merged: MERGED, mitSteps, fx: k => FX[k] || [], fxHtml, fxNames, fxColor, phaseHtml, kitHtml, plan, setOfPhase, _FX: FX, _EV: EV };
 })();
