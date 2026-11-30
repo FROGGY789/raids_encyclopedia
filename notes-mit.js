@@ -200,6 +200,8 @@
       ['rmex3', 240, '라이고 · 썬더 스톰', 'aoe', null, 0], ['rmex3', 275, '쇼크 스트라이크', 'tb', 'T1', 1], ['rmex3', 320, '썬더 스톰(잦아짐)', 'aoe', null, 1], ['rmex3', 360, '쇼크 스트라이크', 'tb', 'T2', 1]
     ] }
   };
+  // 창천 극(notes-hw.js 로 등록된 공략)의 버프·디버프와 외생기 타이밍 합치기
+  { const H = window.JAM_HW_MIT; if (H) { Object.assign(FX, H.FX || {}); Object.assign(EV, H.EV || {}); } }
   const setOfPhase = ph => { for (const k in EV) if (EV[k].ev.some(e => e[0] === ph)) return k; return null; };
 
   // 역할 칸(T1..D4)마다 들고 있는 외생기 → [{k, who}]
@@ -297,6 +299,7 @@
     rmex: '극 라무 · consolegameswiki 대조(피뢰 없으면 쇼크 스트라이크 즉사, 혼돈 대상 무작위 2명, 심판자 6마리 6시부터 시계)',
     uwu: '절 알테마 · PF 공략(Aether PF Strats) 대조(Z 순서 말뚝, 먼 2명 분출 유도, 작열 힐러 뒷벽, 타이탄 화살표 자리, 파란 분신 1·3 = 한 칸 / 2·4 = 두 칸)'
   };
+  { const H = window.JAM_HW_MIT; if (H && H.AUDIT) Object.assign(AUDIT, H.AUDIT); }
   function kitHtml(set, jobs) {
     const D = EV[set]; if (!D) return '';
     const T = toolsOf(jobs, D.lv), seen = new Set();
