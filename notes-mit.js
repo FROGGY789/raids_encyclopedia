@@ -133,6 +133,8 @@
     // 유격 직업을 모를 때: 음유·기공·무도 공통 파티 경감(가장 낮은 습득 레벨 56 기준, 아이콘은 책략가)
     RNG_p: ['유격 파티 경감', 56, 120, 15, 'ranged', 'party', 'MCH_p'],
     // 힐러 힐업·생존기 (heal1 = 한 명(탱커)용 · healA = 파티 전체용)
+    // 백마 Lv50: 거룩한 축복(위급할 때만 · 다른 게 없을 때 배정) · 메디카라(광역 지속 회복 GCD, 미리 깔기)
+    WHM_bene: ['거룩한 축복', 50, 180, 0, 'WHM', 'heal1', null, 'last'], WHM_med2: ['메디카라', 50, 3, 15, 'WHM', 'healA', null, 'gcd'],
     WHM_tet: ['신의 이름', 60, 60, 0, 'WHM', 'heal1'], WHM_ben: ['신성한 축복', 66, 30, 15, 'WHM', 'heal1'], WHM_aqu: ['물의 장막', 86, 60, 8, 'WHM', 'heal1'],
     WHM_asy: ['성소', 52, 90, 24, 'WHM', 'healA'], WHM_ple: ['대사면', 70, 60, 0, 'WHM', 'healA'],
     SGE_dru: ['드루오콜레', 45, 1, 0, 'SGE', 'heal1'], SGE_tau: ['타우로콜레', 62, 45, 15, 'SGE', 'heal1'], SGE_hai: ['혈액', 70, 120, 15, 'SGE', 'heal1'],
@@ -210,7 +212,7 @@
       if (r[0] === 'T') { push('reprisal', r); push('rampart', r); if (TANK.includes(g)) { push(g + '_p', r); push(g + '_p2', r); push(g + '_s', r); push(g + '_s2', r); } }
       else if (r[0] === 'H') {
         if (g === 'SCH') { push('SCH_soil', r); push('SCH_fey', r); push('SCH_dep', r); } else if (g === 'AST') push('AST_cu', r);
-        else if (g === 'WHM') ['WHM_tp', 'WHM_tet', 'WHM_ben', 'WHM_aqu', 'WHM_asy', 'WHM_ple'].forEach(k => push(k, r));
+        else if (g === 'WHM') ['WHM_tp', 'WHM_tet', 'WHM_ben', 'WHM_aqu', 'WHM_asy', 'WHM_ple', 'WHM_bene', 'WHM_med2'].forEach(k => push(k, r));
         else if (g === 'SGE') ['SGE_k', 'SGE_h', 'SGE_dru', 'SGE_tau', 'SGE_hai', 'SGE_ixo', 'SGE_phy', 'SGE_pan', 'SGE_zoe'].forEach(k => push(k, r));
       }
       else {
@@ -244,7 +246,7 @@
         });
         if (!jobs || !who.some(w => jobs[w])) use.push({ txt: '(직업별) 큰 생존기' });
         // 힐러: 탱커에게 거는 한 명용 힐업·보호막 (힐러마다 쿨이 돌아온 것 중 긴 쿨 우선, 둘 중 하나만)
-        const h = heal1.filter(x => ready(x, t)).sort((a, b) => b.s[2] - a.s[2])[0];
+        const h = heal1.filter(x => ready(x, t)).sort((a, b) => ((a.s[7] === 'last') - (b.s[7] === 'last')) || (b.s[2] - a.s[2]))[0];
         if (h) { use.push(h); last.set(id(h), t); }
       } else {
         const want = kind === 'big' ? 4 : kind === 'kb' ? 1 : kind === 'stack' ? 2 : 1;
@@ -255,7 +257,7 @@
         for (const x of pool) { if (use.length >= want) break; if (seen.has(x.k)) continue; seen.add(x.k); use.push(x); last.set(id(x), t); }
         // 힐러 힐업: 센 공격이면 힐러마다 하나씩, 보통 전체 공격·쉐어·넉백이면 한 명만
         const hw = kind === 'big' ? 2 : 1, used = new Set();
-        healA.filter(x => ready(x, t) && (kind === 'big' || x.s[2] <= 60 || !nextBig(t, x.s[2]))).sort((a, b) => kind === 'big' ? b.s[2] - a.s[2] : a.s[2] - b.s[2])
+        healA.filter(x => ready(x, t) && (kind === 'big' || x.s[2] <= 60 || !nextBig(t, x.s[2]))).sort((a, b) => ((a.s[7] === 'gcd') - (b.s[7] === 'gcd')) || (kind === 'big' ? b.s[2] - a.s[2] : a.s[2] - b.s[2]))
           .forEach(x => { if (used.size >= hw || used.has(x.who)) return; used.add(x.who); use.push(x); last.set(id(x), t); });
       }
       return { ph, ci, sq, t, name, kind, use: use.map(x => x.txt ? x : { who: x.who, k: x.s[6] || x.k, name: x.s[0], cd: x.s[2], back: t + x.s[2], heal: /^heal/.test(x.s[5]) }), shield: kind === 'big' || kind === 'kb' || kind === 'stack' };
@@ -396,5 +398,26 @@
     return out;
   }
 
-  window.JamMit = { sorted: SORTED, merged: MERGED, mitSteps, fx: k => FX[k] || [], fxHtml, fxNames, fxColor, phaseHtml, kitHtml, plan, setOfPhase, _FX: FX, _EV: EV };
+  /* ---------- 공략 문장 → 핵심 한 줄 + 점 목록 ----------
+   * 첫 문장(또는 '기믹 이름:' 앞)을 핵심으로, 나머지 문장을 목록으로. 굵게·강조 태그가 잘려도 짝을 맞춤 */
+  function fixTags(h) {
+    let o = (h.match(/<b>/g) || []).length - (h.match(/<\/b>/g) || []).length;
+    while (o > 0) { h += '</b>'; o--; } while (o < 0) { h = '<b>' + h; o++; }
+    let so = (h.match(/<span class="hl">/g) || []).length - (h.match(/<\/span>/g) || []).length;
+    while (so > 0) { h += '</span>'; so--; } while (so < 0) { h = '<span class="hl">' + h; so++; }
+    return h.trim();
+  }
+  const plainLen = h => h.replace(/<[^>]+>/g, '').length;
+  function splitStep(html) {
+    let parts = String(html).split(/(?<=[.!?])\s+(?=\S)/).map(x => x.trim()).filter(Boolean);
+    let head = parts.shift() || '';
+    const ci = head.indexOf(':');
+    if (ci > 0 && plainLen(head.slice(0, ci)) <= 26) { const after = head.slice(ci + 1).trim(); head = head.slice(0, ci); if (after) parts.unshift(after); }
+    else if (plainLen(head) > 52 && head.includes('→')) { const k = head.indexOf('→'); parts.unshift(head.slice(k + 1).trim()); head = head.slice(0, k).trim(); }
+    const dot = h => h.replace(/\.((?:\s*<\/[^>]+>)*)\s*$/, '$1');
+    head = dot(fixTags(head));
+    return { head: head.replace(/<\/?b>/g, ''), items: parts.map(x => dot(fixTags(x))).filter(x => plainLen(x) > 0) };
+  }
+
+  window.JamMit = { sorted: SORTED, merged: MERGED, mitSteps, splitStep, fx: k => FX[k] || [], fxHtml, fxNames, fxColor, phaseHtml, kitHtml, plan, setOfPhase, _FX: FX, _EV: EV };
 })();

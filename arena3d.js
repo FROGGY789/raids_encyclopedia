@@ -431,7 +431,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 .a3d-side ol{margin:0;padding-inline-start:20px}.a3d-side li{margin:4px 0}
 .a3d-side ol.go li{cursor:pointer;border-radius:8px;padding:3px 6px;margin:2px -6px}
 .a3d-side ol.go li:hover{background:color-mix(in srgb,var(--a3d-ink) 7%,transparent)}
-.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
+.a3d-side ol.go li b{display:block}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
 .a3d-side .gohint{font-size:12px;color:var(--a3d-sub);margin:0 0 6px}
 .a3d-side .hist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
 .a3d-side .hist li{border:1px solid var(--a3d-line);border-radius:10px;padding:8px 10px;margin:0}
@@ -674,7 +674,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const hint = document.createElement('p'); hint.className = 'gohint'; hint.textContent = '문장을 누르면 그 장면으로 이동함'; sideEl.appendChild(hint);
     const ol = document.createElement('ol'); ol.className = 'go';
     steps.forEach((t, i) => {
-      const li = document.createElement('li'); li.textContent = t; li.dataset.i = i; li.tabIndex = 0;
+      const li = document.createElement('li'); li.dataset.i = i; li.tabIndex = 0;
+      { const raw = meta ? (meta.c.steps || [])[i] : t, sp = window.JamMit && window.JamMit.splitStep && raw != null ? window.JamMit.splitStep(raw) : null;
+        if (sp) { const hb = document.createElement('b'); hb.textContent = htmlText(sp.head); li.appendChild(hb); sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
+        else li.textContent = t; }
       if (meta) { li.setAttribute('data-why', meta.key + '|#' + i); if (hasStepWhy(meta.key, i)) li.classList.add('has-why'); li.setAttribute('data-star', '1'); }
       const go = () => R && R.gotoLine && R.gotoLine(i);
       li.addEventListener('click', go);

@@ -7,12 +7,12 @@
 <link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="./favicon-64.png?v=2" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2">
-<script src="./admin.js?v=20261201f"></script>
-<script src="./raids.js?v=20261201f"></script>
-<script src="./review.js?v=20261201f"></script>
-<script src="./review-fight.js?v=20261201f"></script>
-<script src="./act-live.js?v=20261201f"></script>
-<script src="./sim.js?v=20261201f"></script>
+<script src="./admin.js?v=20261201g"></script>
+<script src="./raids.js?v=20261201g"></script>
+<script src="./review.js?v=20261201g"></script>
+<script src="./review-fight.js?v=20261201g"></script>
+<script src="./act-live.js?v=20261201g"></script>
+<script src="./sim.js?v=20261201g"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -20,14 +20,14 @@
 <helmet>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
-<script src="./image-slot.js?v=20261201f"></script>
-<script src="./uwu-data.js?v=20261201f"></script>
-<script src="./notes-seq.js?v=20261201f"></script>
-<script src="./notes-ex.js?v=20261201f"></script>
-<script src="./notes-ex-more.js?v=20261201f"></script>
-<script src="./notes-seq-ex.js?v=20261201f"></script>
-<script src="./notes-mit.js?v=20261201f"></script>
-<script src="./arena3d.js?v=20261201f"></script>
+<script src="./image-slot.js?v=20261201g"></script>
+<script src="./uwu-data.js?v=20261201g"></script>
+<script src="./notes-seq.js?v=20261201g"></script>
+<script src="./notes-ex.js?v=20261201g"></script>
+<script src="./notes-ex-more.js?v=20261201g"></script>
+<script src="./notes-seq-ex.js?v=20261201g"></script>
+<script src="./notes-mit.js?v=20261201g"></script>
+<script src="./arena3d.js?v=20261201g"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -287,7 +287,7 @@ html{scroll-behavior:smooth}
                 <div style="min-width:0">
                 <sc-if value="{{ it.hasFx }}">{{ it.fx }}</sc-if>
                 <ol style="margin:12px 0 0;padding-left:20px;font-size:14.5px;line-height:1.65;display:grid;gap:4px;align-content:start">
-                  <sc-for list="{{ it.steps }}" as="st"><li data-why="{{ st.why }}" style="text-wrap:pretty"><sc-for list="{{ st.segs }}" as="s"><span style="{{ s.style }}">{{ s.t }}</span></sc-for></li></sc-for>
+                  <sc-for list="{{ it.steps }}" as="st"><li data-why="{{ st.why }}" style="text-wrap:pretty"><div style="font-weight:700"><sc-for list="{{ st.segs }}" as="s"><span style="{{ s.style }}">{{ s.t }}</span></sc-for></div><sc-if value="{{ st.hasBul }}"><ul style="margin:3px 0 6px;padding-left:16px;font-size:13.5px;line-height:1.55;color:color-mix(in srgb,var(--ink,#16151a) 82%,transparent);list-style:disc"><sc-for list="{{ st.bullets }}" as="bl"><li style="margin:1px 0"><sc-for list="{{ bl.segs }}" as="s"><span style="{{ s.style }}">{{ s.t }}</span></sc-for></li></sc-for></ul></sc-if></li></sc-for>
                 </ol>
                 </div>
                 </div>
@@ -640,7 +640,7 @@ class Component extends DCLogic {
       ph.cards.forEach((c,ci)=>{const k=ph.id+'-'+ci,lr=!!this.state.learned[k],op=!!this.state.open[k],R=(U.RL[ph.id]||[])[ci];
         feed.push({isPhase:false,isPost:true,phase:ph.name,initial:ph.name.split(' ')[1][0],meta:`기믹 ${String(ci+1).padStart(2,'0')} / ${String(n).padStart(2,'0')}`,
           avatarStyle:{width:36,height:36,borderRadius:'50%',background:ph.color,color:'#fff',display:'grid',placeItems:'center',fontSize:14,fontWeight:700,flex:'none'},
-          h:c.h,en:c.en,cap:c.cap,diagram:this.svgFor(k,c.d),steps:c.steps.map((x,si)=>({segs:fxSegs(segs(x),ph.id+':'+ci),why:ph.id+':'+ci+'|#'+si})),
+          h:c.h,en:c.en,cap:c.cap,diagram:this.svgFor(k,c.d),steps:c.steps.map((x,si)=>{const sp=window.JamMit&&window.JamMit.splitStep?window.JamMit.splitStep(x):{head:x,items:[]};return {segs:fxSegs(segs(sp.head),ph.id+':'+ci),bullets:sp.items.map(b=>({segs:fxSegs(segs(b),ph.id+':'+ci)})),hasBul:sp.items.length>0,why:ph.id+':'+ci+'|#'+si}}),
           ...(()=>{const h=window.JamMit&&window.JamMit.fxHtml(ph.id+':'+ci,jobsNow);return {hasFx:!!h,fx:h?this.htmlEl('fx:'+ph.id+':'+ci+':'+jobsKey,h):null}})(),hasTip:!!c.tip,tip:c.tip?dec(c.tip.replace(/<[^>]+>/g,'')):'',
           learned:lr,learnLabel:lr?'✓ 익힘':'익힘',
           learnBtnStyle:{border:'none',padding:'8px 12px',borderRadius:10,fontSize:13,fontWeight:600,cursor:'pointer',color:'var(--ink)',background:lr?'color-mix(in srgb, var(--accent) 30%, transparent)':'transparent'},
