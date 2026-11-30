@@ -1,0 +1,261 @@
+/* act-live.js — ACT(OverlayPlugin) 실시간 연결 → 전투마다 요약 → 비공개 저장소(survival_diary_data)에 저장
+ *
+ * 게임 PC: ACT ▸ Plugins ▸ OverlayPlugin.dll ▸ WSServer 에서 127.0.0.1:10501 로 Start (SSL 끔)
+ * 이 페이지가 ws://127.0.0.1:10501/ws 에 붙어서 LogLine 을 받음. 전투가 끝나면 요약을 만들어
+ *   fights/YYYY-MM/<id>.json  +  index.json(목록)
+ * 으로 저장. 다른 PC 는 관리자 로그인만 하면 같은 기록을 읽음.
+ *
+ * window.JamLive
+ *   render(el)   회초리 "실시간" 탭 그리기
+ *   state        연결 상태
+ *   feed(line)   테스트용: 로그 한 줄(배열)을 직접 넣기
+ */
+(function () {
+  'use strict';
+  const WS_URL = 'ws://127.0.0.1:10501/ws';
+  const AUTO_KEY = 'jamkeon.live.auto', LOCAL_KEY = 'jamkeon.live.local';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const JOB = { 19: 'PLD', 20: 'MNK', 21: 'WAR', 22: 'DRG', 23: 'BRD', 24: 'WHM', 25: 'BLM', 27: 'SMN', 28: 'SCH', 30: 'NIN', 31: 'MCH', 32: 'DRK', 33: 'AST', 34: 'SAM', 35: 'RDM', 37: 'GNB', 38: 'DNC', 39: 'RPR', 40: 'SGE', 41: 'VPR', 42: 'PCT' };
+  const JOB_KO = { PLD: '나이트', WAR: '전사', DRK: '암흑기사', GNB: '건브레이커', WHM: '백마도사', SCH: '학자', AST: '점성술사', SGE: '현자', MNK: '몽크', DRG: '용기사', NIN: '닌자', SAM: '사무라이', RPR: '리퍼', VPR: '바이퍼', BRD: '음유시인', MCH: '기공사', DNC: '무도가', BLM: '흑마도사', SMN: '소환사', RDM: '적마도사', PCT: '픽토맨서' };
+  const ROLE = j => ['PLD', 'WAR', 'DRK', 'GNB'].includes(j) ? 'T' : ['WHM', 'SCH', 'AST', 'SGE'].includes(j) ? 'H' : 'D';
+  const isPlayer = id => /^10/i.test(id || '');
+  const isEnemy = id => /^40/i.test(id || '');
+  // ACT 피해 값 풀기 (cactbot 방식): 앞 두 바이트가 피해, 셋째 바이트가 4x 면 넷째 바이트를 위 자리로
+  function dmgOf(field) {
+    if (!field) return 0; const len = field.length; if (len <= 4) return 0;
+    let d = parseInt(field.slice(0, len - 4), 16);
+    if (field[len - 4] === '4') { const r = parseInt(field.slice(len - 2), 16); d = d - r + (r << 16); }
+    return d || 0;
+  }
+  const tms = s => { const t = Date.parse(s); return isNaN(t) ? Date.now() : t; };
+
+  /* ---------- 상태 ---------- */
+  const S = { ws: null, status: 'off', msg: '', me: null, meId: null, zone: { id: '', name: '' }, actors: new Map(), party: new Set(), fight: null, lastSaved: null, retry: null, seen: 0, listeners: new Set() };
+  const emit = () => S.listeners.forEach(f => { try { f(); } catch (e) {} });
+
+  function newFight(t) {
+    return { start: t, last: t, end: null, zone: Object.assign({}, S.zone), result: null, P: new Map(), enemies: new Map(), bossCasts: [], hits: new Map(), deaths: [] };
+  }
+  const pOf = (F, id) => {
+    let p = F.P.get(id); if (p) return p;
+    const a = S.actors.get(id) || {};
+    p = { id, name: a.name || id, job: a.job || '', dmg: 0, heal: 0, casts: [], taken: {}, debuffs: {}, deaths: [] };
+    F.P.set(id, p); return p;
+  };
+  const ownerOf = id => { const a = S.actors.get(id); return a && a.owner && parseInt(a.owner, 16) ? String(a.owner).toUpperCase() : id; };
+
+  /* ---------- 로그 한 줄 처리 ---------- */
+  function feed(L) {
+    if (!L || !L.length) return;
+    S.seen++;
+    const type = String(L[0]), t = tms(L[1]);
+    if (type === '01') { endFight(t, 'zone'); S.zone = { id: L[2], name: L[3] }; emit(); return; }
+    if (type === '02') { S.meId = L[2]; S.me = L[3]; emit(); return; }
+    if (type === '03') { S.actors.set(L[2], { name: L[3], job: JOB[parseInt(L[4], 16)] || '', owner: L[6], maxHp: +L[12] || 0 }); return; }
+    if (type === '11') { S.party = new Set(L.slice(3, 3 + (+L[2] || 0))); return; }
+    if (type === '260') { // 전투 시작·끝 (게임 기준)
+      const inGame = L[3] === '1';
+      if (inGame && !S.fight) { S.fight = newFight(t); emit(); }
+      else if (!inGame && S.fight) endFight(t, 'combat');
+      return;
+    }
+    if (type === '33') { // 승리·전멸 신호
+      const cmd = String(L[3] || '').toUpperCase();
+      if (S.fight && cmd === '40000003') S.fight.result = 'kill';
+      if (S.fight && (cmd === '40000005' || cmd === '40000010' || cmd === '4000000F')) S.fight.result = S.fight.result || 'wipe';
+      return;
+    }
+    if (type === '21' || type === '22') return onAbility(L, t);
+    if (type === '20') { // 시전 시작 (보스 시전 기록용)
+      if (S.fight && isEnemy(L[2])) S.fight.bossCasts.push([t - S.fight.start, L[5], 'begin']);
+      return;
+    }
+    if (type === '25') {
+      const F = S.fight; if (!F || !isPlayer(L[2])) return;
+      const p = pOf(F, L[2]); const by = lastHitOn(F, L[2]);
+      const d = { t: t - F.start, by: by || L[5] || '' }; p.deaths.push(d); F.deaths.push(Object.assign({ name: p.name }, d));
+      F.last = t; return;
+    }
+    if (type === '26') { // 효과 받음 (디버프 기록)
+      const F = S.fight; if (!F || !isPlayer(L[7]) || !isEnemy(L[5])) return;
+      const p = pOf(F, L[7]); p.debuffs[L[3]] = (p.debuffs[L[3]] || 0) + 1; return;
+    }
+  }
+  function lastHitOn(F, id) { const h = F.lastHit && F.lastHit[id]; return h || ''; }
+
+  function onAbility(L, t) {
+    const src = L[2], tgt = L[6], abil = L[5] || L[4];
+    // 자동 전투 감지: 260 줄이 없을 때를 대비해 파티가 적을 치면 시작
+    if (!S.fight && ((isPlayer(src) && isEnemy(tgt)) || (isEnemy(src) && isPlayer(tgt)))) S.fight = newFight(t);
+    const F = S.fight; if (!F) return;
+    F.last = t;
+    // 효과 8쌍(플래그, 값) 중 피해·회복 찾기
+    let dmg = 0, heal = 0;
+    for (let k = 8; k < 24; k += 2) {
+      const f = L[k]; if (!f) continue; const kind = parseInt(f, 16) & 0xff;
+      if (kind === 3 || kind === 5 || kind === 6) dmg += dmgOf(L[k + 1]);
+      else if (kind === 4) heal += dmgOf(L[k + 1]);
+    }
+    const sid = ownerOf(src);
+    if (isPlayer(sid)) {
+      const p = pOf(F, sid);
+      if (src === sid) { // 같은 시전이 여러 대상에 찍히면 한 번만
+        const key = L[4] + '@' + Math.floor(t / 100);
+        if (p._lk !== key) { p.casts.push([t - F.start, parseInt(L[4], 16) || 0, abil]); p._lk = key; }
+      }
+      if (isEnemy(tgt)) {
+        p.dmg += dmg;
+        const e = F.enemies.get(tgt) || { name: L[7], max: 0, hp: 0, dmg: 0 };
+        e.dmg += dmg; const hp = +L[24], mx = +L[25]; if (mx) { e.max = mx; e.hp = hp; } F.enemies.set(tgt, e);
+      } else if (isPlayer(tgt)) p.heal += heal;
+    }
+    if (isEnemy(src) && isPlayer(tgt)) {
+      const p = pOf(F, tgt); const k = abil;
+      const x = p.taken[k] || (p.taken[k] = { n: 0, dmg: 0 }); x.n++; x.dmg += dmg;
+      const hk = k + '@' + Math.floor(t / 1000); // 같은 공격에 몇 명이 맞았는지
+      F.hits.set(hk, (F.hits.get(hk) || new Set()).add(tgt));
+      (F.lastHit = F.lastHit || {})[tgt] = abil;
+      if (!F.bossCasts.length || F.bossCasts[F.bossCasts.length - 1][1] !== abil || t - F.start - F.bossCasts[F.bossCasts.length - 1][0] > 3000) F.bossCasts.push([t - F.start, abil, 'hit']);
+    }
+  }
+
+  // 일정 시간 전투 기록이 없으면 끝난 걸로 (260 줄을 못 받는 환경 대비)
+  setInterval(() => { const F = S.fight; if (F && Date.now() - F.last > 25000 && S.status === 'on') endFight(F.last, 'idle'); }, 5000);
+
+  function endFight(t, why) {
+    const F = S.fight; if (!F) return; S.fight = null; F.end = Math.max(t, F.last);
+    const dur = F.end - F.start;
+    const players = [...F.P.values()].filter(p => isPlayer(p.id) && (p.dmg > 0 || p.heal > 0 || p.casts.length));
+    if (dur < 15000 || !players.length || ![...F.enemies.values()].some(e => e.dmg > 0)) { emit(); return; }
+    const sum = summarize(F, players, dur);
+    S.lastSaved = sum; lsSet(LOCAL_KEY, [sum].concat(lsGet(LOCAL_KEY, []).filter(x => x.id !== sum.id)).slice(0, 30));
+    saveRemote(sum).then(() => { S.msg = '저장됨: ' + sum.title; emit(); }).catch(e => { S.msg = '저장 실패(이 PC에는 남아 있음): ' + e.message; emit(); });
+    emit();
+  }
+
+  function summarize(F, players, dur) {
+    const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
+    const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
+    const result = F.result || (bossPct === 0 ? 'kill' : 'wipe');
+    const hitCount = {}; F.hits.forEach((set, k) => { const n = k.split('@')[0]; hitCount[n] = hitCount[n] || []; hitCount[n].push(set.size); });
+    const P = players.map(p => {
+      const a = S.actors.get(p.id) || {};
+      const taken = Object.entries(p.taken).map(([n, x]) => ({ n, hits: x.n, dmg: x.dmg, solo: (hitCount[n] || []).every(c => c <= 2) })).sort((x, y) => y.dmg - x.dmg).slice(0, 20);
+      return { id: p.id, name: p.name, job: p.job || a.job || '', me: p.id === S.meId || p.name === S.me, dps: Math.round(p.dmg / (dur / 1000)), dmg: p.dmg, heal: p.heal, deaths: p.deaths, casts: p.casts, taken, debuffs: p.debuffs };
+    }).sort((a, b) => ({ T: 0, H: 1, D: 2 })[ROLE(a.job)] - ({ T: 0, H: 1, D: 2 })[ROLE(b.job)]);
+    const d = new Date(F.start), id = 'act-' + F.start;
+    return { v: 1, src: 'act', id, start: F.start, dur, zone: F.zone, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
+  }
+
+  /* ---------- 비공개 저장소 ---------- */
+  const D = () => window.JamAdmin && window.JamAdmin.on && window.JamAdmin.data;
+  async function saveRemote(sum) {
+    const data = D(); if (!data) throw new Error('관리자 로그인 필요');
+    await data.put(`fights/${sum.month}/${sum.id}.json`, JSON.stringify(sum), '전투 기록: ' + sum.title);
+    for (let k = 0; k < 3; k++) { // 목록 갱신 (동시에 저장될 때를 대비해 몇 번 재시도)
+      try {
+        const cur = await data.getJson('index.json');
+        const list = (cur && cur.list) || [];
+        const row = { id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' };
+        const next = [row].concat(list.filter(x => x.id !== sum.id)).sort((a, b) => b.start - a.start);
+        await data.put('index.json', JSON.stringify({ v: 1, list: next }), '전투 목록 갱신');
+        return;
+      } catch (e) { if (k === 2) throw e; await new Promise(r => setTimeout(r, 800)); }
+    }
+  }
+
+  /* ---------- 연결 ---------- */
+  function connect() {
+    if (S.ws && (S.ws.readyState === 0 || S.ws.readyState === 1)) return;
+    clearTimeout(S.retry); S.status = 'connecting'; emit();
+    let ws; try { ws = new WebSocket(WS_URL); } catch (e) { S.status = 'off'; S.msg = '연결 실패: ' + e.message; emit(); return; }
+    S.ws = ws;
+    ws.onopen = () => { S.status = 'on'; S.msg = 'ACT 연결됨'; ws.send(JSON.stringify({ call: 'subscribe', events: ['LogLine', 'ChangeZone', 'ChangePrimaryPlayer'] })); ws.send(JSON.stringify({ call: 'getCombatants', rseq: 1 })); emit(); };
+    ws.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === 'LogLine' && m.line) feed(m.line);
+      else if (m.type === 'ChangePrimaryPlayer') { S.me = m.charName; S.meId = (m.charID != null) ? Number(m.charID).toString(16).toUpperCase() : S.meId; emit(); }
+      else if (m.type === 'ChangeZone') { S.zone = { id: m.zoneID, name: m.zoneName || S.zone.name }; emit(); }
+      else if (m.rseq === 1 && m.combatants) m.combatants.forEach(c => { const id = Number(c.ID).toString(16).toUpperCase(); S.actors.set(id, { name: c.Name, job: JOB[c.Job] || '', owner: c.OwnerID ? Number(c.OwnerID).toString(16).toUpperCase() : '0' }); });
+    };
+    ws.onclose = () => { S.ws = null; if (S.status !== 'stopped') { S.status = 'off'; S.msg = S.msg && S.status === 'on' ? S.msg : 'ACT에 연결 안 됨 · 10초 뒤 다시 시도'; S.retry = setTimeout(connect, 10000); } emit(); };
+    ws.onerror = () => { S.msg = 'ACT에 연결 안 됨 — ACT ▸ OverlayPlugin ▸ WSServer 가 Running 인지, 크롬 주소창 왼쪽 사이트 설정에서 「로컬 네트워크 액세스」가 허용인지 확인'; };
+  }
+  function stop() { S.status = 'stopped'; clearTimeout(S.retry); if (S.ws) try { S.ws.close(); } catch (e) {} S.ws = null; emit(); }
+
+  // 이 PC를 "게임 PC"로 정해 두면 페이지를 열 때마다 자동 연결
+  addEventListener('load', () => { if (lsGet(AUTO_KEY, false)) setTimeout(connect, 1500); });
+
+  /* ---------- 화면 ---------- */
+  const mmss = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const num = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
+  let host = null, view = 'list', curSum = null, listCache = null;
+  S.listeners.add(() => { if (host && host.isConnected && view === 'list') drawTop(); });
+  setInterval(() => { if (host && host.isConnected && view === 'list' && (S.fight || S.status === 'on')) drawTop(); }, 1000);
+
+  function render(el) { host = el; view = 'list'; drawList(); }
+  function drawTop() {
+    const box = host && host.querySelector('.lv-top'); if (!box) return;
+    const st = { on: ['연결됨', '#2e9e55'], connecting: ['연결 중…', '#c26a12'], off: ['연결 안 됨', '#c0392b'], stopped: ['꺼짐', '#6f6c78'] }[S.status] || ['?', '#888'];
+    const F = S.fight, auto = lsGet(AUTO_KEY, false);
+    box.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span style="display:inline-flex;align-items:center;gap:6px;font-weight:800"><i style="width:10px;height:10px;border-radius:50%;background:${st[1]};display:inline-block"></i>ACT ${st[0]}</span>
+        ${S.status === 'on' || S.status === 'connecting' ? '<button type="button" class="dbtn lv-stop">연결 끊기</button>' : '<button type="button" class="dbtn lv-go">연결하기</button>'}
+        <label style="font-size:13px"><input type="checkbox" class="lv-auto" ${auto ? 'checked' : ''}> 이 PC는 게임 PC (열 때마다 자동 연결)</label>
+      </div>
+      <p class="hint">${esc(S.msg || '게임 PC에서 ACT ▸ Plugins ▸ OverlayPlugin.dll ▸ WSServer 를 127.0.0.1 · 10501 · SSL 끔으로 Start 한 뒤 연결하기. 크롬이 「이 기기의 다른 앱·서비스에 접근」을 물으면 허용.')}</p>
+      <p class="hint">${S.me ? `캐릭터: <b>${esc(S.me)}</b> · ` : ''}${S.zone.name ? `지역: <b>${esc(S.zone.name)}</b> · ` : ''}받은 로그 ${S.seen}줄${F ? ` · <b style="color:#c0392b">전투 중 ${mmss(Date.now() - F.start)}</b>` : ''}</p>`;
+    const q = s => box.querySelector(s);
+    q('.lv-go') && q('.lv-go').addEventListener('click', () => { S.status = 'off'; connect(); });
+    q('.lv-stop') && q('.lv-stop').addEventListener('click', stop);
+    q('.lv-auto').addEventListener('change', e => { lsSet(AUTO_KEY, e.target.checked); if (e.target.checked && S.status !== 'on') connect(); });
+  }
+  async function drawList() {
+    view = 'list';
+    host.innerHTML = `<div class="lv-top"></div><h3 style="margin:18px 0 6px">실시간 기록 <small class="hint">어느 PC에서든 관리자 로그인이면 보임</small></h3><div class="lv-list"><p class="hint">불러오는 중…</p></div>`;
+    drawTop();
+    const box = host.querySelector('.lv-list');
+    let list = [];
+    try { const data = D(); if (!data) throw new Error('관리자 로그인 필요'); const j = await data.getJson('index.json'); list = (j && j.list) || []; listCache = list; }
+    catch (e) { box.innerHTML = `<p class="hint" style="color:#c0392b">저장소에서 목록을 못 읽음: ${esc(e.message)} · 이 PC에 남은 기록만 표시</p>`; list = lsGet(LOCAL_KEY, []).map(s => ({ id: s.id, start: s.start, dur: s.dur, zone: s.zone && s.zone.name, boss: s.boss, bossPct: s.bossPct, result: s.result, month: s.month, local: 1 })); }
+    if (!list.length) { box.insertAdjacentHTML('beforeend', '<p class="hint">아직 기록 없음. 게임 PC에서 연결한 뒤 전투를 하면 끝날 때마다 여기에 쌓임.</p>'); return; }
+    box.innerHTML += list.slice(0, 200).map(r => `<button type="button" class="lv-row" data-id="${esc(r.id)}" data-m="${esc(r.month)}" style="display:flex;width:100%;gap:12px;align-items:center;text-align:left;border:none;background:var(--card,#ececef);border-radius:12px;padding:10px 14px;margin:6px 0;cursor:pointer">
+        <span style="font-weight:800;min-width:46px;color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</span>
+        <span style="flex:1;min-width:0"><b>${esc(r.zone || '')}</b> ${esc(r.boss || '')}<br><small class="hint">${new Date(r.start).toLocaleString('ko-KR')} · ${mmss(r.dur)}${r.me ? ' · ' + esc(JOB_KO[r.me] || r.me) : ''}</small></span></button>`).join('');
+    box.querySelectorAll('.lv-row').forEach(b => b.addEventListener('click', () => openFight(b.dataset.id, b.dataset.m)));
+  }
+  async function openFight(id, month) {
+    view = 'fight';
+    host.innerHTML = '<p class="hint">불러오는 중…</p>';
+    let s = lsGet(LOCAL_KEY, []).find(x => x.id === id);
+    if (!s) { try { s = await D().getJson(`fights/${month}/${id}.json`); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
+    curSum = s; drawFight(s);
+  }
+  function drawFight(s) {
+    const me = s.players.find(p => p.me) || s.players[0] || {};
+    const maxD = Math.max(1, ...s.players.map(p => p.dps));
+    // 내 행동 공백: 3초 넘게 아무것도 안 누른 구간
+    const gaps = []; let prev = 0; (me.casts || []).forEach(c => { if (c[0] - prev > 3000) gaps.push([prev, c[0]]); prev = c[0]; }); if (s.dur - prev > 3000) gaps.push([prev, s.dur]);
+    const idle = gaps.reduce((a, g) => a + g[1] - g[0] - 2500, 0);
+    const avoid = (me.taken || []).filter(x => x.solo).slice(0, 6);
+    host.innerHTML = `<div class="row" style="margin:0 0 10px"><button type="button" class="dbtn lv-back">← 실시간 기록</button></div>
+      <h2 class="dtitle" style="margin:0">${esc(s.zone && s.zone.name || '')} <small class="hint">${esc(s.boss || '')}</small></h2>
+      <p class="hint">${new Date(s.start).toLocaleString('ko-KR')} · ${mmss(s.dur)} · <b style="color:${s.result === 'kill' ? '#2e9e55' : '#c0392b'}">${s.result === 'kill' ? '클리어' : '전멸' + (s.bossPct != null ? ` (보스 ${s.bossPct}% 남음)` : '')}</b> · ACT 실시간 기록</p>
+      <section style="margin-top:14px"><h3 style="margin:0 0 6px">파티</h3><table style="width:100%;border-collapse:collapse;font-size:13.5px">
+        <tr style="text-align:left;color:var(--sub,#6f6c78)"><th>이름</th><th>직업</th><th>DPS</th><th></th><th>회복</th><th>사망</th></tr>
+        ${s.players.map(p => `<tr style="border-top:1px solid var(--line,#dddbe2)${p.me ? ';font-weight:800' : ''}"><td style="padding:6px 4px">${esc(p.name)}</td><td>${esc(JOB_KO[p.job] || p.job || '-')}</td><td>${num(p.dps)}</td><td style="width:30%"><i style="display:block;height:8px;border-radius:4px;background:${({ T: '#2f6fe4', H: '#2e9e55', D: '#d24545' })[ROLE(p.job)]};width:${p.dps / maxD * 100}%"></i></td><td>${num(p.heal)}</td><td>${p.deaths.length || ''}</td></tr>`).join('')}
+      </table></section>
+      ${s.deaths.length ? `<section style="margin-top:14px"><h3 style="margin:0 0 6px">사망</h3>${s.deaths.map(d => `<div class="hint" style="font-size:13.5px">${mmss(d.t)} · <b>${esc(d.name)}</b> ← ${esc(d.by || '?')}</div>`).join('')}</section>` : ''}
+      <section style="margin-top:14px"><h3 style="margin:0 0 6px">내 기록 (${esc(me.name || '')})</h3>
+        <p style="margin:0;font-size:14px">행동이 3초 넘게 비었던 시간: <b>약 ${Math.max(0, Math.round(idle / 1000))}초</b>${(() => { const L = gaps.filter(g => g[1] - g[0] > 6000).slice(0, 6); return L.length ? ' · 긴 공백 ' + L.map(g => mmss(g[0]) + '~' + mmss(g[1])).join(', ') : ''; })()}</p>
+        ${avoid.length ? `<p style="margin:8px 0 0;font-size:14px">나 혼자(또는 2명 이하) 맞은 공격: ${avoid.map(x => `<b>${esc(x.n)}</b> ${x.hits}번`).join(' · ')}</p>` : '<p class="hint">혼자 맞은 공격 없음</p>'}
+        <p class="hint">받은 피해 상위: ${(me.taken || []).slice(0, 6).map(x => `${esc(x.n)} ${num(x.dmg)}`).join(' · ') || '-'}</p>
+      </section>
+      <section style="margin-top:14px"><h3 style="margin:0 0 6px">보스 공격 흐름</h3><div class="hint" style="font-size:13px;line-height:1.7">${(s.bossCasts || []).filter(c => c[2] === 'begin').slice(0, 80).map(c => `${mmss(c[0])} ${esc(c[1])}`).join(' · ') || '-'}</div></section>`;
+    host.querySelector('.lv-back').addEventListener('click', drawList);
+  }
+
+  window.JamLive = { render, feed, connect, stop, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+})();

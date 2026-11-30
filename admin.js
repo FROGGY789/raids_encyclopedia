@@ -95,6 +95,27 @@
       },
       async save(name, content, message, okMsg) { await put(name, content, message); toast(okMsg || '저장됨 · 사이트 반영까지 1~2분', 3000); },
       read: name => readFresh(name),
+      // 회초리 실시간 기록용 비공개 저장소 (같은 관리자 토큰 · 토큰 권한에 이 저장소도 추가해야 함)
+      data: (() => {
+        const DAPI = `https://api.github.com/repos/${REPO.split('/')[0]}/survival_diary_data/contents/`;
+        const call = (path, opts = {}) => fetch(DAPI + path.split('/').map(encodeURIComponent).join('/'), Object.assign({}, opts, { cache: 'no-store', headers: Object.assign({ Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28' }, opts.headers || {}) }));
+        const why = st => st === 404 ? '저장소 survival_diary_data 를 못 찾음(이름·토큰 권한 확인)' : st === 403 ? '토큰에 survival_diary_data 쓰기 권한이 없음' : '(' + st + ')';
+        return {
+          async getJson(path) {
+            const r = await call(path, { headers: { Accept: 'application/vnd.github.raw+json' } });
+            if (r.status === 404) return null;
+            if (!r.ok) throw new Error('읽기 실패 ' + why(r.status));
+            return JSON.parse(await r.text());
+          },
+          async put(path, content, message) {
+            let sha;
+            const m = await call(path);
+            if (m.ok) sha = (await m.json()).sha; else if (m.status !== 404) throw new Error('확인 실패 ' + why(m.status));
+            const r = await call(path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ message, content: b64(content) }, sha ? { sha } : {})) });
+            if (!r.ok) throw new Error('저장 실패 ' + why(r.status));
+          }
+        };
+      })(),
       // 그 파일의 커밋 목록 (최신순)
       async history(name) {
         const r = await gh(`/commits?path=${encodeURIComponent(name)}&sha=${BRANCH}&per_page=40`);

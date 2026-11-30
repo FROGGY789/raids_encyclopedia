@@ -308,7 +308,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
       dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><div class="tabs" role="tablist">
-        <button type="button" data-t="logs">내 기록</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="notes">반성노트</button><button type="button" data-t="set">설정</button></div>
+        <button type="button" data-t="logs">내 기록</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="live">실시간</button><button type="button" data-t="notes">반성노트</button><button type="button" data-t="set">설정</button></div>
         <button type="button" class="x" aria-label="닫기">✕</button></div><div class="rv-bd"></div></div>`;
       document.body.appendChild(dlg);
       bd = dlg.querySelector('.rv-bd');
@@ -358,7 +358,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   function setErr(m) { const e = bd && bd.querySelector('.err'); if (e) e.textContent = m; }
   function show(t) {
     tab = t; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
-    if (t === 'set') renderSet(); else if (t === 'notes') renderNotes(); else if (t === 'dash') renderDash(); else renderLogs();
+    if (t === 'live') { if (window.JamLive) window.JamLive.render(bd); else bd.innerHTML = '<p class="hint">실시간 모듈을 못 불러옴</p>'; }
+    else if (t === 'set') renderSet(); else if (t === 'notes') renderNotes(); else if (t === 'dash') renderDash(); else renderLogs();
   }
 
   function renderSet() {
