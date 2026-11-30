@@ -1239,7 +1239,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       // gone:N 항목(먹은 구슬 등)은 N번째 단계 끝에서 작아지며 사라짐
       ENT.forEach(e => { if (e.goneAt == null) return; const g = e.goneAt;
         if (i > g) e.g.visible = false;
-        else if (i === g) { const k = 1 - clamp01((u - 0.7) / 0.3); e.g.scale.setScalar(Math.max(0.001, k)); if (k <= 0.01) e.g.visible = false; } });
+        else if (i === g && g !== e.at) { const k = 1 - clamp01((u - 0.7) / 0.3); e.g.scale.setScalar(Math.max(0.001, k)); if (k <= 0.01) e.g.visible = false; } });
       // 어그로: 그 단계까지 마지막으로 지정된 탱커
       let ag = agLocal || aggroOf();
       for (let j = 0; j <= i; j++) if (STEPS[j].aggro) ag = STEPS[j].aggro;

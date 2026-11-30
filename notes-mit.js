@@ -129,13 +129,20 @@
     SCH_soil: ['야전치유진', 50, 30, 15, 'SCH', 'party'], SCH_fey: ['요정의 광휘', 40, 120, 20, 'SCH', 'party'], SCH_dep: ['전개전술', 56, 120, 0, 'SCH', 'party'],
     AST_cu: ['운명의 수레바퀴', 58, 60, 15, 'AST', 'party'], WHM_tp: ['절제', 80, 120, 20, 'WHM', 'party'], SGE_k: ['케이라콜레', 50, 30, 15, 'SGE', 'party'], SGE_h: ['전체론', 76, 120, 20, 'SGE', 'party'],
     // 원거리 물리 파티 경감
-    BRD_p: ['방랑하는 음악가', 62, 120, 15, 'BRD', 'party'], MCH_p: ['책략가', 56, 120, 15, 'MCH', 'party'], DNC_p: ['수세의 삼바', 56, 120, 15, 'DNC', 'party']
+    BRD_p: ['방랑하는 음악가', 62, 120, 15, 'BRD', 'party'], MCH_p: ['책략가', 56, 120, 15, 'MCH', 'party'], DNC_p: ['수세의 삼바', 56, 120, 15, 'DNC', 'party'],
+    // 유격 직업을 모를 때: 음유·기공·무도 공통 파티 경감(가장 낮은 습득 레벨 56 기준, 아이콘은 책략가)
+    RNG_p: ['유격 파티 경감', 56, 120, 15, 'ranged', 'party', 'MCH_p'],
+    // 힐러 힐업·생존기 (heal1 = 한 명(탱커)용 · healA = 파티 전체용)
+    WHM_tet: ['신의 이름', 60, 60, 0, 'WHM', 'heal1'], WHM_ben: ['신성한 축복', 66, 30, 15, 'WHM', 'heal1'], WHM_aqu: ['물의 장막', 86, 60, 8, 'WHM', 'heal1'],
+    WHM_asy: ['성소', 52, 90, 24, 'WHM', 'healA'], WHM_ple: ['대사면', 70, 60, 0, 'WHM', 'healA'],
+    SGE_dru: ['드루오콜레', 45, 1, 0, 'SGE', 'heal1'], SGE_tau: ['타우로콜레', 62, 45, 15, 'SGE', 'heal1'], SGE_hai: ['혈액', 70, 120, 15, 'SGE', 'heal1'],
+    SGE_ixo: ['익소콜레', 52, 30, 0, 'SGE', 'healA'], SGE_phy: ['퓌시스 2', 60, 60, 15, 'SGE', 'healA'], SGE_pan: ['온혈액', 80, 120, 15, 'SGE', 'healA'], SGE_zoe: ['생명력', 56, 120, 30, 'SGE', 'healA']
   };
   const MELEE = ['MNK', 'DRG', 'NIN', 'SAM', 'RPR', 'VPR'], CASTER = ['BLM', 'SMN', 'RDM', 'PCT'], TANK = ['PLD', 'WAR', 'DRK', 'GNB'];
   const ROLES = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
   const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
-  // 직업 정보가 없을 때: 흔한 구성으로 가정 (D1·D2 근딜, D3 원딜, D4 캐스터, 힐러는 보호막 힐러 + 순수 힐러)
-  const GENERIC = { T1: 'T', T2: 'T', H1: 'H', H2: 'H', D1: 'melee', D2: 'melee', D3: 'ranged', D4: 'caster' };
+  // 직업 정보가 없을 때 기본 구성: H1 백마 · H2 현자 · D1·D2 근딜 · D3 유격 · D4 마딜 (탱커는 직업 모름)
+  const GENERIC = { T1: 'T', T2: 'T', H1: 'WHM', H2: 'SGE', D1: 'melee', D2: 'melee', D3: 'ranged', D4: 'caster' };
 
   /* 시각(초, 풀 기준 어림) · 공격 이름 · 종류 · 탱커(탱버일 때)
    * 종류: big = 아주 센 전체 공격 · aoe = 전체 공격 · kb = 넉백 + 피해(보호막) · stack = 쉐어 · tb = 탱커 강공격 */
@@ -151,9 +158,9 @@
       ['ultima', 1185, '에테르 폭뢰 1번째', 'big', null, 6], ['ultima', 1195, '에테르 폭뢰 2번째', 'big', null, 6], ['ultima', 1205, '에테르 폭뢰 3번째', 'big', null, 6], ['ultima', 1240, '지옥의 화염·대지의 분노', 'big', null, 6]
     ] },
     ifex: { lv: 50, ev: [
-      ['ifex1', 15, '화염 숨결 ×3', 'tb', 'T1', 0], ['ifex1', 35, '폭렬 난사', 'kb', null, 1], ['ifex1', 55, '작열 + 용암 분출(힐러 1명 이탈)', 'aoe', null, 2], ['ifex1', 70, '화염 숨결(교대 후)', 'tb', 'T2', 0], ['ifex1', 110, '말뚝 4개 파괴(파괴마다 전체 피해)', 'aoe', null, 3], ['ifex1', 135, '지옥의 화염(HP 50%)', 'big', null, 4],
-      ['ifex2', 200, '폭렬 난사', 'kb', null, 1], ['ifex2', 235, '화염 숨결 + 염옥의 사슬', 'tb', 'T2', 1], ['ifex2', 270, '말뚝 7개 파괴', 'aoe', null, 0], ['ifex2', 300, '지옥의 화염(HP 30%)', 'big', null, 2],
-      ['ifex3', 365, '폭렬 난사', 'kb', null, 0], ['ifex3', 400, '화염 숨결', 'tb', 'T2', 0], ['ifex3', 440, '말뚝 13개 파괴', 'aoe', null, 0], ['ifex3', 470, '지옥의 화염(HP 10%)', 'big', null, 1], ['ifex3', 540, '폭렬 난사', 'kb', null, 2], ['ifex3', 570, '화염 숨결', 'tb', 'T1', 2]
+      ['ifex1', 15, '화염 숨결 ×3', 'tb', 'T1', 0], ['ifex1', 35, '폭렬 난사', 'kb', null, 1], ['ifex1', 55, '작열 + 용암 분출(힐러 1명 이탈)', 'aoe', null, 2], ['ifex1', 70, '화염 숨결(교대 후)', 'tb', 'T2', 0], ['ifex1', 110, '말뚝 4개 파괴(파괴마다 전체 피해)', 'aoe', null, 3, 3], ['ifex1', 135, '지옥의 화염(HP 50%)', 'big', null, 4],
+      ['ifex2', 200, '폭렬 난사', 'kb', null, 1], ['ifex2', 235, '화염 숨결 + 염옥의 사슬', 'tb', 'T2', 1], ['ifex2', 270, '말뚝 7개 파괴', 'aoe', null, 0, 3], ['ifex2', 300, '지옥의 화염(HP 30%)', 'big', null, 2],
+      ['ifex3', 365, '폭렬 난사', 'kb', null, 0], ['ifex3', 400, '화염 숨결', 'tb', 'T2', 0], ['ifex3', 440, '말뚝 13개 파괴', 'aoe', null, 0, 3], ['ifex3', 470, '지옥의 화염(HP 10%)', 'big', null, 1], ['ifex3', 540, '폭렬 난사', 'kb', null, 2], ['ifex3', 570, '화염 숨결', 'tb', 'T1', 2]
     ] },
     tiex: { lv: 50, ev: [
       ['tiex1', 15, '산 쪼개기(스택)', 'tb', 'T1', 0], ['tiex1', 40, '격진 4회', 'aoe', null, 0], ['tiex1', 60, '산 쪼개기(교대 후)', 'tb', 'T2', 0], ['tiex1', 80, '대지 붕괴(점프)', 'aoe', null, 2],
@@ -201,11 +208,16 @@
       const j = jobs && jobs[r];
       const g = j || GENERIC[r];
       if (r[0] === 'T') { push('reprisal', r); push('rampart', r); if (TANK.includes(g)) { push(g + '_p', r); push(g + '_p2', r); push(g + '_s', r); push(g + '_s2', r); } }
-      else if (r[0] === 'H') { if (g === 'SCH') { push('SCH_soil', r); push('SCH_fey', r); push('SCH_dep', r); } else if (g === 'AST') push('AST_cu', r); else if (g === 'WHM') push('WHM_tp', r); else if (g === 'SGE') { push('SGE_k', r); push('SGE_h', r); } }
+      else if (r[0] === 'H') {
+        if (g === 'SCH') { push('SCH_soil', r); push('SCH_fey', r); push('SCH_dep', r); } else if (g === 'AST') push('AST_cu', r);
+        else if (g === 'WHM') ['WHM_tp', 'WHM_tet', 'WHM_ben', 'WHM_aqu', 'WHM_asy', 'WHM_ple'].forEach(k => push(k, r));
+        else if (g === 'SGE') ['SGE_k', 'SGE_h', 'SGE_dru', 'SGE_tau', 'SGE_hai', 'SGE_ixo', 'SGE_phy', 'SGE_pan', 'SGE_zoe'].forEach(k => push(k, r));
+      }
       else {
         if (MELEE.includes(g) || g === 'melee') push('feint', r);
         else if (CASTER.includes(g) || g === 'caster') push('addle', r);
         else if (['BRD', 'MCH', 'DNC'].includes(g)) push(g + '_p', r);
+        else if (g === 'ranged') push('RNG_p', r);
       }
     });
     return { ok: out, bad };
@@ -216,7 +228,8 @@
   // 약한 공격에 긴 쿨 기술을 쓰면 다음 센 공격 때 쿨이 안 돌아오는 경우는 건너뜀.
   function plan(set, jobs) {
     const D = EV[set]; if (!D) return null;
-    const lv = D.lv, T = toolsOf(jobs, lv), party = T.ok.filter(x => x.s[5] === 'party'), self = T.ok.filter(x => x.s[5] === 'self');
+    const lv = D.lv, T = toolsOf(jobs, lv), party = T.ok.filter(x => x.s[5] === 'party'), self = T.ok.filter(x => x.s[5] === 'self'),
+      heal1 = T.ok.filter(x => x.s[5] === 'heal1'), healA = T.ok.filter(x => x.s[5] === 'healA');
     const last = new Map(), id = x => x.k + '@' + x.who;
     const ready = (x, t) => !last.has(id(x)) || last.get(id(x)) + x.s[2] <= t;
     const nextBig = (t, cd) => D.ev.some(e => e[3] === 'big' && e[1] > t && e[1] < t + cd);
@@ -230,6 +243,9 @@
           // 다른 탱커의 앙갚음도 탱버에 도움
         });
         if (!jobs || !who.some(w => jobs[w])) use.push({ txt: '(직업별) 큰 생존기' });
+        // 힐러: 탱커에게 거는 한 명용 힐업·보호막 (힐러마다 쿨이 돌아온 것 중 긴 쿨 우선, 둘 중 하나만)
+        const h = heal1.filter(x => ready(x, t)).sort((a, b) => b.s[2] - a.s[2])[0];
+        if (h) { use.push(h); last.set(id(h), t); }
       } else {
         const want = kind === 'big' ? 4 : kind === 'kb' ? 1 : kind === 'stack' ? 2 : 1;
         let pool = party.filter(x => ready(x, t));
@@ -237,8 +253,12 @@
         else { pool = pool.filter(x => x.s[2] <= 60 || !nextBig(t, x.s[2])); pool.sort((a, b) => a.s[2] - b.s[2]); }
         const seen = new Set();
         for (const x of pool) { if (use.length >= want) break; if (seen.has(x.k)) continue; seen.add(x.k); use.push(x); last.set(id(x), t); }
+        // 힐러 힐업: 센 공격이면 힐러마다 하나씩, 보통 전체 공격·쉐어·넉백이면 한 명만
+        const hw = kind === 'big' ? 2 : 1, used = new Set();
+        healA.filter(x => ready(x, t) && (kind === 'big' || x.s[2] <= 60 || !nextBig(t, x.s[2]))).sort((a, b) => kind === 'big' ? b.s[2] - a.s[2] : a.s[2] - b.s[2])
+          .forEach(x => { if (used.size >= hw || used.has(x.who)) return; used.add(x.who); use.push(x); last.set(id(x), t); });
       }
-      return { ph, ci, sq, t, name, kind, use: use.map(x => x.txt ? x : { who: x.who, k: x.k, name: x.s[0], cd: x.s[2], back: t + x.s[2] }), shield: kind === 'big' || kind === 'kb' || kind === 'stack' };
+      return { ph, ci, sq, t, name, kind, use: use.map(x => x.txt ? x : { who: x.who, k: x.s[6] || x.k, name: x.s[0], cd: x.s[2], back: t + x.s[2], heal: /^heal/.test(x.s[5]) }), shield: kind === 'big' || kind === 'kb' || kind === 'stack' };
     });
     return { lv, rows, kit: T };
   }
@@ -247,7 +267,7 @@
   const dot = r => `<span style="display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:${RC[r[0]] || '#888'};color:#fff;font-size:9.5px;font-weight:700;flex:none">${esc(r)}</span>`;
   const chip = u => u.txt ? `<span style="font-size:12.5px;color:var(--sub,#6f6c78)">${esc(u.txt)}</span>`
     : `<span title="재사용 ${u.cd}초 · ${mmss(u.back)}부터 다시" style="display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 2px;border-radius:999px;background:var(--bg,#f6f5f8);font-size:12.5px;font-weight:600;white-space:nowrap">${dot(u.who)}${esc(u.name)}<small style="font-weight:500;color:var(--sub,#6f6c78)">${u.cd}초</small></span>`;
-  const jobsLabel = jobs => jobs && Object.keys(jobs).length ? '최근 트라이에 적은 직업 기준' : '직업 정보가 없어서 흔한 구성(근딜 2 · 원딜 1 · 캐스터 1)으로 가정 — 트라이 일지에 직업을 적으면 그 구성으로 다시 짜 줌';
+  const jobsLabel = jobs => jobs && Object.keys(jobs).length ? '최근 트라이에 적은 직업 기준' : '기본 구성 H1 백마 · H2 현자 · D1·D2 근딜 · D3 유격 · D4 마딜 기준 — 트라이 일지에 직업을 적으면 그 구성으로 다시 짜 줌';
 
   function phaseHtml(phId, jobs) {
     const set = setOfPhase(phId); if (!set) return '';
