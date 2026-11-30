@@ -264,6 +264,17 @@
       <p style="margin:8px 0 4px;font-size:12px;color:var(--sub,#6f6c78);line-height:1.5">${esc(jobsLabel(jobs))}. 시각은 보통 클리어 기준 어림값이고, 재사용 시간을 계산해서 그때 쿨이 돌아와 있는 것만 넣음(칩에 마우스를 올리면 다시 쓸 수 있는 시각).</p>
       <table style="width:100%;border-collapse:collapse">${body}</table></details>`;
   }
+  // 공략 점검 기록: 어느 자료와 대조했는지
+  const AUDIT = {
+    ifex: '극 이프리트 · consolegameswiki 대조(용암 분출 3연속·T2 단발, 말뚝 4→7→13, HP 50/30/10% 지옥의 화염, 사슬 T2+딜러, 분신 가장 왼쪽부터)',
+    tiex: '극 타이탄 · consolegameswiki 대조(격진 4회, 감옥 노란 선, 절 알테마식 간수 설명 제거, 10분 소프트 전멸)',
+    gaex: '극 가루다 · consolegameswiki 대조(부드러운 깃털=수면 먼저, 저기압 3스택=전멸, 50% 중앙 모이기, P4 안전 구석)',
+    mgex: '극 모그 · consolegameswiki 대조(투혼 3중첩, 차단은 5번 타격, 홈갱 사슬·죽음의 비·어그로 초기화, 소형 처치 = 전체 메테오)',
+    lvex: '극 리바이어선 · consolegameswiki 대조(꼬리치기 나눠 맞기, 사하긴 종류, 그랜드 폴 무거움, 파란 거품 처리)',
+    shex: '극 시바 · consolegameswiki 대조(빙하 강타·화이트아웃 추가, 70% 이후 벽 동결, 얼음 병사 60초, 11중첩 전멸, 빙설 난무 270°)',
+    rmex: '극 라무 · consolegameswiki 대조(피뢰 없으면 쇼크 스트라이크 즉사, 혼돈 대상 무작위 2명, 심판자 6마리 6시부터 시계)',
+    uwu: '절 알테마 · PF 공략(Aether PF Strats) 대조(Z 순서 말뚝, 먼 2명 분출 유도, 작열 힐러 뒷벽, 타이탄 화살표 자리, 파란 분신 1·3 = 한 칸 / 2·4 = 두 칸)'
+  };
   function kitHtml(set, jobs) {
     const D = EV[set]; if (!D) return '';
     const T = toolsOf(jobs, D.lv), seen = new Set();
@@ -273,7 +284,7 @@
     return `<div style="margin-top:12px;background:var(--card,#ececef);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.7">
       <b>🛡 Lv${D.lv} 레벨 싱크에서 쓸 수 있는 외생기</b> <span style="font-size:12px;color:var(--sub,#6f6c78)">(${esc(jobsLabel(jobs))})</span><br>
       파티 경감: ${ok || '없음'}<br>탱커 개인: ${self || '없음'}${no ? `<br><span style="color:var(--sub,#6f6c78)">레벨이 모자라 못 쓰는 것: ${no}</span>` : ''}
-      <br><span style="font-size:12px;color:var(--sub,#6f6c78)">각 페이즈 제목 아래 「외생기 타이밍」을 펼치면 공격별로 누가 뭘 쓸지 나옴.</span></div>`;
+      <br><span style="font-size:12px;color:var(--sub,#6f6c78)">각 페이즈 제목 아래 「외생기 타이밍」을 펼치면 공격별로 누가 뭘 쓸지 나옴. 3D 재생에서는 그 순간 누를 사람 머리 위에 스킬 아이콘이 뜸.</span>${AUDIT[set] ? `<br><span style="font-size:12px;color:#2e9e55">✔ 점검(2026-12-01): ${esc(AUDIT[set])}</span>` : ''}</div>`;
   }
 
   /* ---------- 카드 안 버프·디버프 상자 ---------- */
