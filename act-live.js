@@ -175,6 +175,7 @@
     ws.onopen = () => { S.status = 'on'; S.msg = 'ACT 연결됨'; ws.send(JSON.stringify({ call: 'subscribe', events: ['LogLine', 'ChangeZone', 'ChangePrimaryPlayer'] })); ws.send(JSON.stringify({ call: 'getCombatants', rseq: 1 })); emit(); };
     ws.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      S.msgs = (S.msgs || 0) + 1; const ty = m.type || (m.rseq != null ? '응답' : '?'); S.types = S.types || {}; S.types[ty] = (S.types[ty] || 0) + 1;
       if (m.type === 'LogLine' && m.line) feed(m.line);
       else if (m.type === 'ChangePrimaryPlayer') { S.me = m.charName; S.meId = (m.charID != null) ? Number(m.charID).toString(16).toUpperCase() : S.meId; emit(); }
       else if (m.type === 'ChangeZone') { S.zone = { id: m.zoneID, name: m.zoneName || S.zone.name }; emit(); }
@@ -203,10 +204,10 @@
     box.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <span style="display:inline-flex;align-items:center;gap:6px;font-weight:800"><i style="width:10px;height:10px;border-radius:50%;background:${st[1]};display:inline-block"></i>ACT ${st[0]}</span>
         ${S.status === 'on' || S.status === 'connecting' ? '<button type="button" class="dbtn lv-stop">연결 끊기</button>' : '<button type="button" class="dbtn lv-go">연결하기</button>'}
-        <label style="font-size:13px"><input type="checkbox" class="lv-auto" ${auto ? 'checked' : ''}> 이 PC는 게임 PC (열 때마다 자동 연결)</label>
+        <label style="font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" class="lv-auto" style="width:auto;margin:0" ${auto ? 'checked' : ''}>이 PC는 게임 PC (열 때마다 자동 연결)</label>
       </div>
       <p class="hint">${esc(S.msg || '게임 PC에서 ACT ▸ Plugins ▸ OverlayPlugin.dll ▸ WSServer 를 127.0.0.1 · 10501 · SSL 끔으로 Start 한 뒤 연결하기. 크롬이 「이 기기의 다른 앱·서비스에 접근」을 물으면 허용.')}</p>
-      <p class="hint">${S.me ? `캐릭터: <b>${esc(S.me)}</b> · ` : ''}${S.zone.name ? `지역: <b>${esc(S.zone.name)}</b> · ` : ''}받은 로그 ${S.seen}줄${F ? ` · <b style="color:#c0392b">전투 중 ${mmss(Date.now() - F.start)}</b>` : ''}</p>`;
+      <p class="hint">${S.me ? `캐릭터: <b>${esc(S.me)}</b> · ` : ''}${S.zone.name ? `지역: <b>${esc(S.zone.name)}</b> · ` : ''}받은 로그 ${S.seen}줄${S.msgs ? ` · 받은 메시지 ${S.msgs}개(${Object.entries(S.types || {}).map(([k, v]) => k + ' ' + v).join(', ')})` : ''}${F ? ` · <b style="color:#c0392b">전투 중 ${mmss(Date.now() - F.start)}</b>` : ''}</p>`;
     const q = s => box.querySelector(s);
     q('.lv-go') && q('.lv-go').addEventListener('click', () => { S.status = 'off'; connect(); });
     q('.lv-stop') && q('.lv-stop').addEventListener('click', stop);
