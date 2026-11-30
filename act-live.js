@@ -29,6 +29,17 @@
     if (field[len - 4] === '4') { const r = parseInt(field.slice(len - 2), 16); d = d - r + (r << 16); }
     return d || 0;
   }
+  // 지역 → 종류 (act-zones.js 표: 한섭 게임 데이터). 표에 없으면 필드
+  const KIND = { d: '던전', t: '토벌전', r: '레이드' };
+  function zoneKind(z) {
+    const T = window.JAM_ZONE_KIND || { t: {}, n: {} }; if (!z) return '필드';
+    const name = typeof z === 'string' ? z : z.name, id = typeof z === 'string' ? null : z.id;
+    let k = null;
+    if (id != null && id !== '') { const h = (typeof id === 'number' ? id.toString(16) : String(id)).toLowerCase().replace(/^0+/, ''); k = T.t[h]; }
+    if (!k && name) k = T.n[String(name).trim()];
+    if (!k && name && /토벌전/.test(name)) k = 't';
+    return KIND[k] || '필드';
+  }
   const tms = s => { const t = Date.parse(s); return isNaN(t) ? Date.now() : t; };
 
   /* ---------- 상태 ---------- */
@@ -36,12 +47,12 @@
   const emit = () => S.listeners.forEach(f => { try { f(); } catch (e) {} });
 
   function newFight(t) {
-    return { start: t, last: t, end: null, inst: !!S.inst, zone: Object.assign({}, S.zone), result: null, P: new Map(), enemies: new Map(), bossCasts: [], hits: new Map(), deaths: [] };
+    return { start: t, last: t, end: null, inst: !!S.inst, zone: Object.assign({}, S.zone), result: null, P: new Map(), enemies: new Map(), bossCasts: [], hits: new Map(), deaths: [], ab: {}, au: new Map(), tu: [] };
   }
   const pOf = (F, id) => {
     let p = F.P.get(id); if (p) return p;
     const a = S.actors.get(id) || {};
-    p = { id, name: a.name || id, job: a.job || '', dmg: 0, heal: 0, casts: [], taken: {}, debuffs: {}, deaths: [] };
+    p = { id, name: a.name || id, job: a.job || '', dmg: 0, heal: 0, casts: [], taken: {}, debuffs: {}, deaths: [], dab: {}, hab: {}, g: [], th: [] };
     F.P.set(id, p); return p;
   };
   const ownerOf = id => { const a = S.actors.get(id); return a && a.owner && parseInt(a.owner, 16) ? String(a.owner).toUpperCase() : id; };
@@ -71,18 +82,35 @@
     if (type === '21' || type === '22') return onAbility(L, t);
     if (type === '20') { // 시전 시작 (보스 시전 기록용)
       if (S.fight && isEnemy(L[2])) S.fight.bossCasts.push([t - S.fight.start, L[5], 'begin']);
+      else if (S.fight && isPlayer(L[2])) { const g = parseInt(L[4], 16) || 0; S.fight.ab[g] = L[5]; pOf(S.fight, L[2]).casts.push([t - S.fight.start, g, L[5], 'b']); }
       return;
     }
     if (type === '25') {
       const F = S.fight; if (F && isEnemy(L[2])) { const e = F.enemies.get(L[2]); if (e) { e.hp = 0; e.dead = true; } F.last = t; return; }
       if (!F || !isPlayer(L[2])) return;
       const p = pOf(F, L[2]); const by = lastHitOn(F, L[2]);
-      const d = { t: t - F.start, by: by || L[5] || '' }; p.deaths.push(d); F.deaths.push(Object.assign({ name: p.name }, d));
+      const d = { t: t - F.start, by: by || L[5] || '' }; p.deaths.push(d); F.deaths.push(Object.assign({ name: p.name, id: L[2] }, d));
       F.last = t; return;
     }
-    if (type === '26') { // 효과 받음 (디버프 기록)
-      const F = S.fight; if (!F || !isPlayer(L[7]) || !isEnemy(L[5])) return;
-      const p = pOf(F, L[7]); p.debuffs[L[3]] = (p.debuffs[L[3]] || 0) + 1; return;
+    if (type === '26' || type === '30') { // 효과 얻음·잃음 → 켜져 있던 구간
+      const F = S.fight; if (!F) return;
+      const tgt = L[7], src = L[5], name = L[3]; if (!name) return;
+      const forP = isPlayer(tgt), forE = isEnemy(tgt) && isPlayer(ownerOf(src));
+      if (!forP && !forE) return;
+      const k = tgt + '|' + name, rt = t - F.start;
+      let a = F.au.get(k);
+      if (type === '26') {
+        if (forP && isEnemy(src)) { const p = pOf(F, tgt); p.debuffs[name] = (p.debuffs[name] || 0) + 1; }
+        if (!a) { a = { tgt, name, id: parseInt(L[2], 16) || 0, en: isEnemy(src), src: ownerOf(src), b: [], open: null, exp: 0 }; F.au.set(k, a); }
+        const exp = rt + Math.max(0, +L[4] || 0) * 1000;
+        if (a.open == null) { a.open = rt; a.n = (a.n || 0) + 1; }
+        a.exp = +L[4] > 0 ? exp : 9e9;
+      } else if (a && a.open != null) { a.b.push([a.open, rt]); a.open = null; }
+      return;
+    }
+    if (type === '34') { // 선택 가능·불가 (보스가 사라지는 구간)
+      const F = S.fight; if (F && isEnemy(L[2])) F.tu.push([t - F.start, L[2], L[6] === '01' || L[6] === '1' ? 1 : 0]);
+      return;
     }
   }
   function lastHitOn(F, id) { const h = F.lastHit && F.lastHit[id]; return h || ''; }
@@ -94,28 +122,35 @@
     const F = S.fight; if (!F) return;
     F.last = t;
     // 효과 8쌍(플래그, 값) 중 피해·회복 찾기
-    let dmg = 0, heal = 0;
+    let dmg = 0, heal = 0, crit = 0, dh = 0;
     for (let k = 8; k < 24; k += 2) {
-      const f = L[k]; if (!f) continue; const kind = parseInt(f, 16) & 0xff;
-      if (kind === 3 || kind === 5 || kind === 6) dmg += dmgOf(L[k + 1]);
+      const f = L[k]; if (!f) continue; const fv = parseInt(f, 16), kind = fv & 0xff;
+      if (kind === 3 || kind === 5 || kind === 6) { dmg += dmgOf(L[k + 1]); if (fv & 0x2000) crit = 1; if (fv & 0x4000) dh = 1; }
       else if (kind === 4) heal += dmgOf(L[k + 1]);
     }
+    const g = parseInt(L[4], 16) || 0, rt = t - F.start; if (abil) F.ab[g] = abil;
     const sid = ownerOf(src);
     if (isPlayer(sid)) {
       const p = pOf(F, sid);
       if (src === sid) { // 같은 시전이 여러 대상에 찍히면 한 번만
         const key = L[4] + '@' + Math.floor(t / 100);
-        if (p._lk !== key) { p.casts.push([t - F.start, parseInt(L[4], 16) || 0, abil]); p._lk = key; }
+        if (p._lk !== key) { p.casts.push([rt, g, abil, isEnemy(tgt) ? 'e' : '']); p._lk = key; }
       }
       if (isEnemy(tgt)) {
         p.dmg += dmg;
+        if (dmg) { const x = p.dab[g] || (p.dab[g] = [0, 0, 0, 0]); x[0] += dmg; x[1]++; x[2] += crit; x[3] += dh; const sec = Math.floor(rt / 1000); p.g[sec] = (p.g[sec] || 0) + dmg; }
         const e = F.enemies.get(tgt) || { name: L[7], max: 0, hp: 0, dmg: 0 };
         e.dmg += dmg; const hp = +L[24], mx = +L[25]; if (mx) { e.max = mx; e.hp = hp; } F.enemies.set(tgt, e);
-      } else if (isPlayer(tgt)) p.heal += heal;
+      } else if (isPlayer(tgt) && heal) {
+        p.heal += heal;
+        const hp = +L[24], mx = +L[25], over = mx ? Math.max(0, Math.min(heal, heal - (mx - hp))) : 0;
+        const x = p.hab[g] || (p.hab[g] = [0, 0, 0]); x[0] += heal - over; x[1] += over; x[2]++;
+      }
     }
     if (isEnemy(src) && isPlayer(tgt)) {
       const p = pOf(F, tgt); const k = abil;
-      const x = p.taken[k] || (p.taken[k] = { n: 0, dmg: 0 }); x.n++; x.dmg += dmg;
+      const x = p.taken[k] || (p.taken[k] = { n: 0, dmg: 0, g }); x.n++; x.dmg += dmg;
+      if (p.th.length < 3000) p.th.push([rt, g, dmg]);
       const hk = k + '@' + Math.floor(t / 1000); // 같은 공격에 몇 명이 맞았는지
       F.hits.set(hk, (F.hits.get(hk) || new Set()).add(tgt));
       (F.lastHit = F.lastHit || {})[tgt] = abil;
@@ -129,6 +164,7 @@
   function endFight(t, why) {
     const F = S.fight; if (!F) return; S.fight = null; F.end = Math.max(t, F.last);
     const dur = F.end - F.start;
+    F.au.forEach(a => { if (a.open != null) { a.b.push([a.open, Math.min(dur, a.exp)]); a.open = null; } });
     const players = [...F.P.values()].filter(p => isPlayer(p.id) && (p.dmg > 0 || p.heal > 0 || p.casts.length));
     if (dur < 15000 || !players.length || ![...F.enemies.values()].some(e => e.dmg > 0)) { emit(); return; }
     // 필드(인스턴스 밖) 전투는 저장 안 함
@@ -146,11 +182,18 @@
     const hitCount = {}; F.hits.forEach((set, k) => { const n = k.split('@')[0]; hitCount[n] = hitCount[n] || []; hitCount[n].push(set.size); });
     const P = players.map(p => {
       const a = S.actors.get(p.id) || {};
-      const taken = Object.entries(p.taken).map(([n, x]) => ({ n, hits: x.n, dmg: x.dmg, solo: (hitCount[n] || []).every(c => c <= 2) })).sort((x, y) => y.dmg - x.dmg).slice(0, 20);
-      return { id: p.id, name: p.name, job: p.job || a.job || '', me: p.id === S.meId || p.name === S.me, dps: Math.round(p.dmg / (dur / 1000)), dmg: p.dmg, heal: p.heal, deaths: p.deaths, casts: p.casts, taken, debuffs: p.debuffs };
+      const taken = Object.entries(p.taken).map(([n, x]) => ({ n, g: x.g, hits: x.n, dmg: x.dmg, solo: (hitCount[n] || []).every(c => c <= 2) })).sort((x, y) => y.dmg - x.dmg);
+      const aur = en => [...F.au.values()].filter(x => x.tgt === p.id && x.en === en && x.b.length).map(x => ({ n: x.name, id: x.id, c: x.n || x.b.length, b: x.b }));
+      const gr = []; for (let i = 0; i < Math.ceil(dur / 1000); i++) gr.push(p.g[i] || 0);
+      return { id: p.id, name: p.name, job: p.job || a.job || '', me: p.id === S.meId || p.name === S.me, dps: Math.round(p.dmg / (dur / 1000)), dmg: p.dmg, heal: p.heal, deaths: p.deaths, casts: p.casts, taken, debuffs: p.debuffs,
+        dab: p.dab, hab: p.hab, buffs: aur(false), dbf: aur(true), g: gr, th: p.th };
     }).sort((a, b) => ({ T: 0, H: 1, D: 2 })[ROLE(a.job)] - ({ T: 0, H: 1, D: 2 })[ROLE(b.job)]);
     const d = new Date(F.start), id = 'act-' + F.start;
-    return { v: 1, src: 'act', id, start: F.start, dur, zone: F.zone, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
+    // 적에게 걸린 디버프(파티가 건 것): 이름별로 구간 합치기
+    const EA = new Map(); F.au.forEach(x => { if (!isEnemy(x.tgt) || !x.b.length) return; const e = EA.get(x.name) || { n: x.name, id: x.id, c: 0, b: [] }; e.c += x.n || x.b.length; e.b = e.b.concat(x.b); EA.set(x.name, e); });
+    EA.forEach(e => { e.b.sort((a, b) => a[0] - b[0]); const m = []; e.b.forEach(r => { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); }); e.b = m; });
+    const enemies = [...F.enemies.entries()].map(([eid, e]) => ({ id: eid, name: e.name, max: e.max, dmg: e.dmg, boss: e === boss }));
+    return { v: 2, src: 'act', id, start: F.start, dur, zone: F.zone, kind: zoneKind(F.zone), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
   }
 
   /* ---------- 비공개 저장소 ---------- */
@@ -162,7 +205,7 @@
       try {
         const cur = await data.getJson('index.json');
         const list = (cur && cur.list) || [];
-        const row = { id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' };
+        const row = { id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' };
         const next = [row].concat(list.filter(x => x.id !== sum.id)).sort((a, b) => b.start - a.start);
         await data.put('index.json', JSON.stringify({ v: 1, list: next }), '전투 목록 갱신');
         return;
@@ -236,7 +279,8 @@
     host.innerHTML = '<p class="hint">불러오는 중…</p>';
     let s = lsGet(LOCAL_KEY, []).find(x => x.id === id);
     if (!s) { try { s = await D().getJson(`fights/${month}/${id}.json`); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
-    curSum = s; drawFight(s);
+    curSum = s;
+    if (window.JamActFight && window.JamFight) window.JamActFight.open(host, s, { back: drawList }); else drawFight(s);
   }
   function drawFight(s) {
     const me = s.players.find(p => p.me) || s.players[0] || {};
@@ -278,8 +322,9 @@
     [...Z.entries()].sort((a, b) => Math.max(...b[1].map(x => x.start)) - Math.max(...a[1].map(x => x.start))).slice(0, 12).forEach(([zn, arr]) => {
       arr.sort((a, b) => b.start - a.start);
       const kills = arr.filter(x => x.result === 'kill').length, best = kills ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.bossPct != null ? x.bossPct : 100)) + '%';
-      const c = document.createElement('article'); c.className = 'duty t-ACT';
-      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false"><header><span class="badge">ACT</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat">전투 <b>${arr.length}</b>번 · 클리어 <b>${kills}</b>번 · <b>${best}</b></p><span class="more2">펼치기 ▼</span></button><div class="dbody" hidden></div>`;
+      const kind = arr.find(x => x.kind && x.kind !== '필드') ? arr.find(x => x.kind && x.kind !== '필드').kind : zoneKind(zn);
+      const c = document.createElement('article'); c.className = 'duty t-' + kind;
+      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false"><header><span class="badge">${kind} · ACT</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat">전투 <b>${arr.length}</b>번 · 클리어 <b>${kills}</b>번 · <b>${best}</b></p><span class="more2">펼치기 ▼</span></button><div class="dbody" hidden></div>`;
       const body = c.querySelector('.dbody');
       body.innerHTML = arr.map(r => `<button type="button" class="lv-go2" data-id="${esc(r.id)}" data-m="${esc(r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:6px 4px;cursor:pointer;font-size:13.5px"><b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b> ${esc(r.boss || '')} <small class="hint">${new Date(r.start).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · ${mmss(r.dur)}</small></button>`).join('');
       c.querySelector('.dtop').addEventListener('click', () => { const o = body.hidden; body.hidden = !o; c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });

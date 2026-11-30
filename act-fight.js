@@ -1,0 +1,106 @@
+/* act-fight.js — ACT 실시간 기록을 FFLogs 분석 화면(review-fight.js)으로 열기
+ *
+ * review-fight.js 는 FFLogs GraphQL 응답을 받아 그리는데, 여기서는 ACT 로 저장한 전투 요약(act-live.js summarize)을
+ * 같은 모양의 응답으로 바꿔 주는 가짜 gql 을 만들어 넘김. 그래서 점수·회초리·딜량·치유량·받은 피해·사망·버프·타임라인이
+ * FFLogs 기록과 똑같이 나옴. (순위·rDPS 는 FFLogs 서버 계산이라 없음)
+ *
+ * window.JamActFight.open(root, sum, { back })
+ */
+(function () {
+  'use strict';
+  const JOBN = { PLD: 'Paladin', WAR: 'Warrior', DRK: 'DarkKnight', GNB: 'Gunbreaker', WHM: 'WhiteMage', SCH: 'Scholar', AST: 'Astrologian', SGE: 'Sage',
+    MNK: 'Monk', DRG: 'Dragoon', NIN: 'Ninja', SAM: 'Samurai', RPR: 'Reaper', VPR: 'Viper', BRD: 'Bard', MCH: 'Machinist', DNC: 'Dancer',
+    BLM: 'BlackMage', SMN: 'Summoner', RDM: 'RedMage', PCT: 'Pictomancer' };
+  const ROLE = j => ['PLD', 'WAR', 'DRK', 'GNB'].includes(j) ? 'tanks' : ['WHM', 'SCH', 'AST', 'SGE'].includes(j) ? 'healers' : 'dps';
+  const up = b => (b || []).reduce((a, r) => a + Math.max(0, r[1] - r[0]), 0);
+  const bands = b => (b || []).map(r => ({ startTime: r[0], endTime: r[1] }));
+
+  function build(sum) {
+    const dur = sum.dur, PL = sum.players || [];
+    // ACT 아이디(16진 문자열) → 숫자 아이디
+    const pid = new Map(PL.map((p, i) => [p.id, i + 1]));
+    const EN = (sum.enemies || []);
+    const eid = new Map(EN.map((e, i) => [e.id, 100 + i]));
+    const bossName = sum.boss || (EN.find(e => e.boss) || {}).name || '';
+    // 기술 이름: 저장된 표 + 시전·맞은 기록에서
+    const ab = new Map(Object.entries(sum.ab || {}).map(([g, n]) => [+g, n]));
+    PL.forEach(p => (p.casts || []).forEach(c => { if (c[1] && c[2] && !ab.has(c[1])) ab.set(c[1], c[2]); }));
+    const nameOf = g => ab.get(+g) || ('#' + g);
+    const actors = PL.map(p => ({ id: pid.get(p.id), name: p.name, type: 'Player', subType: JOBN[p.job] || p.job || '', server: '' }))
+      .concat(EN.map(e => ({ id: eid.get(e.id), name: e.name, type: 'NPC', subType: e.boss || e.name === bossName ? 'Boss' : 'NPC' })));
+    const abilities = [...ab.entries()].map(([g, n]) => ({ gameID: g, name: n, icon: null, type: 0 }));
+    const det = { tanks: [], healers: [], dps: [] };
+    PL.forEach(p => det[ROLE(p.job)].push({ id: pid.get(p.id), name: p.name, type: JOBN[p.job] || p.job || '', server: '' }));
+    const jobOf = p => JOBN[p.job] || p.job || '';
+    // 파티 전체가 맞은 공격(기술별)
+    const takenAll = new Map();
+    PL.forEach(p => (p.taken || []).forEach(x => { const t = takenAll.get(x.n) || { name: x.n, guid: x.g || 0, total: 0, hitCount: 0 }; t.total += x.dmg || 0; t.hitCount += x.hits || 0; takenAll.set(x.n, t); }));
+    const deaths = [];
+    PL.forEach(p => (p.deaths || []).forEach(d => deaths.push({ id: pid.get(p.id), name: p.name, type: jobOf(p), timestamp: d.t, killingBlow: { name: d.by || '알 수 없음' } })));
+    const auraRows = L => (L || []).map(a => ({ name: a.n, guid: a.id || 0, totalUptime: up(a.b), totalUses: a.c || (a.b || []).length, bands: bands(a.b) }));
+    const series = p => ({ name: p.name, pointStart: 0, pointInterval: 1000, data: (p.g || []).map((v, i) => [i * 1000 + 500, v]) });
+    const fight = { id: 1, name: bossName || (sum.zone && sum.zone.name) || '전투', kill: sum.result === 'kill', fightPercentage: sum.result === 'kill' ? 0 : sum.bossPct, bossPercentage: sum.bossPct,
+      startTime: 0, endTime: dur, friendlyPlayers: PL.map(p => pid.get(p.id)), gameZone: { name: (sum.zone && sum.zone.name) || '' }, enemyNPCs: EN.map(e => ({ id: eid.get(e.id), gameID: 0 })) };
+    const base = {
+      code: sum.id, title: sum.title || '', startTime: sum.start, zone: { name: (sum.zone && sum.zone.name) || '' },
+      masterData: { actors, abilities }, fights: [fight],
+      playerDetails: { data: { playerDetails: det } },
+      dmg: { data: { totalTime: dur, entries: PL.map(p => ({ id: pid.get(p.id), name: p.name, type: jobOf(p), total: p.dmg || 0, activeTime: null })) } },
+      heal: { data: { totalTime: dur, entries: PL.map(p => { const o = Object.values(p.hab || {}).reduce((a, x) => a + x[1], 0); return { id: pid.get(p.id), name: p.name, type: jobOf(p), total: Math.max(0, (p.heal || 0) - o), overheal: o }; }) } },
+      taken: { data: { entries: [...takenAll.values()] } },
+      takenBy: { data: { entries: PL.map(p => ({ id: pid.get(p.id), name: p.name, type: jobOf(p), total: (p.taken || []).reduce((a, x) => a + (x.dmg || 0), 0) })) } },
+      deaths: { data: { entries: deaths } },
+      enemyDebuffs: { data: { totalTime: dur, auras: auraRows(sum.ea) } },
+      rankings: { data: [] }, raid: { data: [] }
+    };
+    const byNum = n => PL.find(p => pid.get(p.id) === n);
+    const player = n => {
+      const p = byNum(n) || {};
+      return {
+        dmgAb: { data: { entries: Object.entries(p.dab || {}).map(([g, x]) => ({ name: nameOf(g), guid: +g, total: x[0], hitCount: x[1], critHitCount: x[2], directHitCount: x[3] })) } },
+        healAb: { data: { entries: Object.entries(p.hab || {}).map(([g, x]) => ({ name: nameOf(g), guid: +g, total: x[0], overheal: x[1], hitCount: x[2] })) } },
+        takenAb: { data: { entries: (p.taken || []).map(x => ({ name: x.n, guid: x.g || 0, total: x.dmg || 0, hitCount: x.hits || 0 })) } },
+        buffs: { data: { totalTime: dur, auras: auraRows(p.buffs) } },
+        // 옛 기록(v1)은 디버프 이름·횟수만 있음
+        debuffs: { data: { totalTime: dur, auras: p.dbf ? auraRows(p.dbf) : Object.entries(p.debuffs || {}).map(([n, c]) => ({ name: n, guid: 0, totalUptime: 0, totalUses: c, bands: [] })) } },
+        graph: { data: { series: p.g ? [series(p)] : [] } }
+      };
+    };
+    const casts = [];
+    PL.forEach(p => (p.casts || []).forEach(c => {
+      const e = { type: c[3] === 'b' ? 'begincast' : 'cast', timestamp: c[0], sourceID: pid.get(p.id), abilityGameID: c[1] };
+      if (c[3] !== 'b') e.targetID = c[3] === 'e' ? 100 : (c[3] == null ? 100 : pid.get(p.id)); // 옛 기록은 대상 정보가 없어 전부 공격으로 봄
+      casts.push(e);
+    }));
+    casts.sort((a, b) => a.timestamp - b.timestamp);
+    // 보스 선택 가능·불가
+    const tu = (sum.tu || []).filter(x => eid.has(x[1])).map(x => ({ type: 'targetabilityupdate', timestamp: x[0], sourceID: eid.get(x[1]), targetable: x[2] }));
+    // 맞은 공격 시각 (회초리 근거)
+    function hitEvents(v) {
+      const m = /target\.id\s*=\s*(\d+)/.exec(v.x || ''), nm = /ability\.name\s*=\s*"([^"]*)"/.exec(v.x || '');
+      const p = m ? byNum(+m[1]) : null; if (!p) return [];
+      return (p.th || []).filter(h => h[0] >= v.st && h[0] <= v.et && (!nm || nameOf(h[1]) === nm[1])).map(h => ({ type: 'damage', timestamp: h[0], abilityGameID: h[1], amount: h[2], targetID: +m[1] }));
+    }
+    return async function gql(q, v) {
+      v = v || {};
+      let report;
+      if (/masterData/.test(q)) report = base;
+      else if (/healAb:table/.test(q)) report = player(v.p);
+      else if (/targetabilityupdate/.test(q)) report = { events: { data: tu } };
+      else if (/pg:graph/.test(q)) report = { pg: { data: { series: PL.filter(p => p.g).map(series) } }, eg: { data: { series: [] } } };
+      else if (/dataType:Casts/.test(q)) report = { events: { data: casts, nextPageTimestamp: null } };
+      else if (/dataType:DamageTaken,filterExpression/.test(q)) report = { events: { data: hitEvents(v) } };
+      else report = {};
+      return { reportData: { report } };
+    };
+  }
+
+  function open(root, sum, opt) {
+    if (!window.JamFight) { root.innerHTML = '<p class="hint">분석 화면을 못 불러옴</p>'; return; }
+    const me = (sum.players || []).find(p => p.me) || (sum.players || [])[0] || {};
+    window.JamFight.open(root, { code: sum.id, fid: 1, gql: build(sum), cfg: { name: me.name || sum.me || '' }, back: opt.back, canSave: false, src: 'act',
+      note: sum.v >= 2 ? '' : '이 기록은 예전 방식으로 저장돼서 기술별 딜·치유·버프·딜 그래프가 없음. 앞으로 하는 전투부터는 전부 나옴.',
+      saveNote: async () => {}, loadNotes: async () => [] });
+  }
+  window.JamActFight = { open, build };
+})();

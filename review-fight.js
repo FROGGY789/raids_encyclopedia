@@ -160,7 +160,7 @@
 
   function open(root, opt) {
     if (!cssOn) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); cssOn = true; }
-    const S = { opt, code: opt.code, fid: opt.fid, tab: 'sum', pc: new Map(), target: null, diag: {} };
+    const S = { opt, code: opt.code, fid: opt.fid, tab: 'sum', pc: new Map(), target: null, diag: {}, party: opt.src === 'act' ? {} : null };
     root.innerHTML = '<div class="jf"><p class="loading">전투 기록 불러오는 중…</p></div>';
     const el = root.firstChild;
     loadBase(S).then(() => loadTime(S, true)).then(() => { pick(S, S.meId); }).catch(e => {
@@ -301,7 +301,7 @@
     S.target = id;
     S.el.innerHTML = head(S) + '<p class="loading">이 사람의 기록 분석하는 중…</p>';
     bindHead(S);
-    try { await computeDown(S); S.P = await loadPlayer(S, id); S.A = analyze(S, id, S.P); S.SC = scoreOf(S, S.A, id); if (id === S.meId && !S.win) scPut(summary(S, S.A, id)); } catch (e) { S.P = null; S.A = null; S.perr = e.message; }
+    try { await computeDown(S); S.P = await loadPlayer(S, id); S.A = analyze(S, id, S.P); S.SC = scoreOf(S, S.A, id); if (id === S.meId && !S.win && S.opt.src !== 'act') scPut(summary(S, S.A, id)); } catch (e) { S.P = null; S.A = null; S.perr = e.message; }
     render(S);
   }
 
@@ -310,9 +310,9 @@
     const f = S.fight, R = S.R;
     return `<div class="top"><button type="button" class="back">← 기록으로</button>
       <h2>${esc(f.name)}</h2><span class="chip ${f.kill ? 'kill' : 'wipe'}">${f.kill ? '클리어' : '와이프 ' + (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '')}</span>
-      <span class="meta">${esc(((n) => window.JamZoneKo ? window.JamZoneKo(n, f.name) : n)((f.gameZone && f.gameZone.name) || (R.zone && R.zone.name) || ''))} · ${mmss(S.dur)} · ${new Date(R.startTime + f.startTime).toLocaleString('ko-KR')}</span>
-      <span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
-      <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>
+      <span class="meta">${esc(((n) => window.JamZoneKo && S.opt.src !== 'act' ? window.JamZoneKo(n, f.name) : n)((f.gameZone && f.gameZone.name) || (R.zone && R.zone.name) || ''))} · ${mmss(S.dur)} · ${new Date(R.startTime + f.startTime).toLocaleString('ko-KR')}</span>
+      ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span></div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
+      <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
       <div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}"><i style="background:${ROLE_C[roleOf(p.job)]}">${esc(jobKo(p.job))}</i>${esc(p.name)}${p.id === S.meId ? ' (나)' : ''}</button>`).join('')}</div>
       <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>`;

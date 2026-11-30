@@ -235,8 +235,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv .lq{min-width:180px;padding:7px 12px!important;border-radius:999px!important}
 .rv .lfoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .rv .cust{display:inline-flex;gap:6px;align-items:center;font-size:13px}.rv .cust input{padding:6px 9px}
-.rv article.duty{--ac:#6a7a8a;--t1:#f4f5f7;--t2:#e8eaee;position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 26px;background:linear-gradient(160deg,var(--t1) 0%,var(--t2) 100%);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 28px -18px rgba(60,40,90,.35),inset 0 1px 0 rgba(255,255,255,.9);display:flex;flex-direction:column;gap:8px;color:#1f2430;transition:transform .2s,box-shadow .2s}
-.rv article.duty::after{content:"";position:absolute;left:16px;right:16px;bottom:9px;height:12px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ac) 30%,transparent) 0 2px,transparent 2px 7px);border-radius:3px;opacity:.7;pointer-events:none}
+.rv article.duty{--ac:#6a7a8a;--t1:#f4f5f7;--t2:#e8eaee;position:relative;overflow:hidden;border-radius:22px;padding:18px;background:linear-gradient(160deg,var(--t1) 0%,var(--t2) 100%);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 28px -18px rgba(60,40,90,.35),inset 0 1px 0 rgba(255,255,255,.9);display:flex;flex-direction:column;gap:8px;color:#1f2430;transition:transform .2s,box-shadow .2s}
 .rv article.duty:hover{transform:translateY(-3px);box-shadow:0 18px 34px -18px rgba(60,40,90,.45),inset 0 1px 0 rgba(255,255,255,.9)}
 .rv article.t-던전{--ac:#2f7fc9;--t1:#eef6fc;--t2:#dcebf8}.rv article.t-토벌전{--ac:#c8742a;--t1:#fdf5ea;--t2:#f9e4cb}.rv article.t-레이드{--ac:#7556d8;--t1:#f4f1fd;--t2:#e4dcfa}.rv article.t-필드{--ac:#3b9a5c;--t1:#f0f9f0;--t2:#dcf1df}.rv article.t-ACT{--ac:#d0547a;--t1:#fdf1f4;--t2:#f8dfe6}
 .rv article.duty header{display:flex;justify-content:space-between;align-items:center;gap:8px}
