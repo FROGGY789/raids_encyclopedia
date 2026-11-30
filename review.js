@@ -220,7 +220,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv .dgrid{align-items:start}
 .rv article.duty .dtop{all:unset;display:flex;flex-direction:column;gap:6px;cursor:pointer;border-radius:12px}
 .rv article.duty .dtop:focus-visible{outline:2px solid #2a241d;outline-offset:4px}
-.rv article.duty .more2{align-self:flex-start;font-size:12px;font-weight:800;color:#5a5045;background:rgba(255,255,255,.6);border-radius:999px;padding:2px 10px;margin-top:2px}
+.rv article.duty .more2{align-self:flex-start;font-size:11.5px;font-weight:800;color:var(--ac);background:rgba(255,255,255,.7);border-radius:999px;padding:3px 11px;margin-top:2px}
 .rv article.duty .dtop:hover .more2{background:#fff}
 .rv .lfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
 .rv .seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--card,#ececef)}
@@ -235,15 +235,16 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv .lq{min-width:180px;padding:7px 12px!important;border-radius:999px!important}
 .rv .lfoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .rv .cust{display:inline-flex;gap:6px;align-items:center;font-size:13px}.rv .cust input{padding:6px 9px}
-.rv article.duty{border-radius:18px;padding:16px;background:#e9e6df;border:1px solid rgba(0,0,0,.08);box-shadow:0 3px 0 rgba(0,0,0,.06);display:flex;flex-direction:column;gap:6px;color:#2a241d;transition:transform .18s,box-shadow .18s}
-.rv article.duty:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.1)}
-.rv article.t-던전{background:#cfe6ee}.rv article.t-토벌전{background:#f6e0c4}.rv article.t-레이드{background:#dccbf1}.rv article.t-필드{background:#def3c8}
+.rv article.duty{--ac:#6a7a8a;--t1:#f4f5f7;--t2:#e8eaee;position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 26px;background:linear-gradient(160deg,var(--t1) 0%,var(--t2) 100%);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 28px -18px rgba(60,40,90,.35),inset 0 1px 0 rgba(255,255,255,.9);display:flex;flex-direction:column;gap:8px;color:#1f2430;transition:transform .2s,box-shadow .2s}
+.rv article.duty::after{content:"";position:absolute;left:16px;right:16px;bottom:9px;height:12px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ac) 30%,transparent) 0 2px,transparent 2px 7px);border-radius:3px;opacity:.7;pointer-events:none}
+.rv article.duty:hover{transform:translateY(-3px);box-shadow:0 18px 34px -18px rgba(60,40,90,.45),inset 0 1px 0 rgba(255,255,255,.9)}
+.rv article.t-던전{--ac:#2f7fc9;--t1:#eef6fc;--t2:#dcebf8}.rv article.t-토벌전{--ac:#c8742a;--t1:#fdf5ea;--t2:#f9e4cb}.rv article.t-레이드{--ac:#7556d8;--t1:#f4f1fd;--t2:#e4dcfa}.rv article.t-필드{--ac:#3b9a5c;--t1:#f0f9f0;--t2:#dcf1df}.rv article.t-ACT{--ac:#d0547a;--t1:#fdf1f4;--t2:#f8dfe6}
 .rv article.duty header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.rv article.duty .badge{font-size:12px;font-weight:700;color:#3a332a;border-radius:999px;padding:2px 10px;background:rgba(255,255,255,.75)}
-.rv article.duty .when{font-size:12px;color:#5a5045;font-weight:700}
-.rv article.duty h4{margin:4px 0 0;font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-size:21px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.rv article.duty .badge{font-size:11.5px;font-weight:800;color:var(--ac);border-radius:999px;padding:3px 10px;background:rgba(255,255,255,.85);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.rv article.duty .when{font-size:12px;color:var(--ac);font-weight:700}
+.rv article.duty h4{margin:2px 0 0;font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.3;color:#1f2430}
 .rv .dgrid.small article.duty h4{font-size:16px}
-.rv article.duty .stat{margin:0;padding:0;background:none;border-radius:0;font-size:13px;color:#5a5045}.rv article.duty .stat b{display:inline;font-size:inherit;font-weight:900;color:#2a241d}
+.rv article.duty .stat{align-self:flex-start;margin:4px 0 0;padding:8px 12px;background:#fff;border-radius:14px;box-shadow:0 6px 16px -10px rgba(40,30,70,.35);font-size:12.5px;color:#5b6070;font-weight:600}.rv article.duty .stat b{display:inline;font-size:20px;font-weight:900;letter-spacing:-.03em;color:var(--ac);margin:0 1px}
 .rv article.duty .boss{margin-top:8px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.15)}
 .rv article.duty .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.rv article.duty .bh b{font-size:14.5px}.rv article.duty .bh span{font-size:12px;color:#5a5045;white-space:nowrap}
 .rv article.duty .fights{display:flex;flex-direction:column;gap:6px;margin-top:8px}
@@ -458,7 +459,12 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     const b = f.querySelector('.more');
     if (b) b.addEventListener('click', async () => { b.disabled = true; b.textContent = '불러오는 중…'; try { await fetchPage(); draw(); } catch (e) { fail(e); } });
   }
-  function draw() { drawMain(); drawFoot(); }
+  function draw() {
+    drawMain(); drawFoot();
+    // ACT 실시간 기록을 내 기록 맨 위에 묶어서 (누르면 실시간 탭에서 그 전투 열기)
+    const l = bd && bd.querySelector('.list');
+    if (l && window.JamLive && window.JamLive.mountSummary) window.JamLive.mountSummary(l, (id, m) => { show('live'); window.JamLive.openIn(bd, id, m); });
+  }
   function drawMain() { if (view === 'rep') drawReports((reps || []).filter(r => (r.fights || []).some(f => inRange(r.startTime + f.startTime)))); else drawZones(reps); }
   /* 지역 이름(영문 → 한섭). FFLogs 는 보스·몬스터 이름은 한국어로 주지만 지역 이름은 영어로 줌 */
   const ZONE_KO = {

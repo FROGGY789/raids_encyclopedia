@@ -36,7 +36,7 @@
   const emit = () => S.listeners.forEach(f => { try { f(); } catch (e) {} });
 
   function newFight(t) {
-    return { start: t, last: t, end: null, zone: Object.assign({}, S.zone), result: null, P: new Map(), enemies: new Map(), bossCasts: [], hits: new Map(), deaths: [] };
+    return { start: t, last: t, end: null, inst: !!S.inst, zone: Object.assign({}, S.zone), result: null, P: new Map(), enemies: new Map(), bossCasts: [], hits: new Map(), deaths: [] };
   }
   const pOf = (F, id) => {
     let p = F.P.get(id); if (p) return p;
@@ -51,7 +51,7 @@
     if (!L || !L.length) return;
     S.seen++;
     const type = String(L[0]), t = tms(L[1]);
-    if (type === '01') { endFight(t, 'zone'); S.zone = { id: L[2], name: L[3] }; emit(); return; }
+    if (type === '01') { endFight(t, 'zone'); S.zone = { id: L[2], name: L[3] }; S.inst = false; emit(); return; }
     if (type === '02') { S.meId = L[2]; S.me = L[3]; emit(); return; }
     if (type === '03') { S.actors.set(L[2], { name: L[3], job: JOB[parseInt(L[4], 16)] || '', owner: L[6], maxHp: +L[12] || 0 }); return; }
     if (type === '11') { S.party = new Set(L.slice(3, 3 + (+L[2] || 0))); return; }
@@ -61,7 +61,8 @@
       else if (!inGame && S.fight) endFight(t, 'combat');
       return;
     }
-    if (type === '33') { // 승리·전멸 신호
+    if (type === '33') { // 승리·전멸 신호 (인스턴스 안에서만 나옴)
+      S.inst = true; if (S.fight) S.fight.inst = true;
       const cmd = String(L[3] || '').toUpperCase();
       if (S.fight && cmd === '40000003') S.fight.result = 'kill';
       if (S.fight && (cmd === '40000005' || cmd === '40000010' || cmd === '4000000F')) S.fight.result = S.fight.result || 'wipe';
@@ -73,7 +74,8 @@
       return;
     }
     if (type === '25') {
-      const F = S.fight; if (!F || !isPlayer(L[2])) return;
+      const F = S.fight; if (F && isEnemy(L[2])) { const e = F.enemies.get(L[2]); if (e) { e.hp = 0; e.dead = true; } F.last = t; return; }
+      if (!F || !isPlayer(L[2])) return;
       const p = pOf(F, L[2]); const by = lastHitOn(F, L[2]);
       const d = { t: t - F.start, by: by || L[5] || '' }; p.deaths.push(d); F.deaths.push(Object.assign({ name: p.name }, d));
       F.last = t; return;
@@ -129,6 +131,8 @@
     const dur = F.end - F.start;
     const players = [...F.P.values()].filter(p => isPlayer(p.id) && (p.dmg > 0 || p.heal > 0 || p.casts.length));
     if (dur < 15000 || !players.length || ![...F.enemies.values()].some(e => e.dmg > 0)) { emit(); return; }
+    // 필드(인스턴스 밖) 전투는 저장 안 함
+    if (!F.inst && !S.inst) { S.msg = '필드 전투라 저장 안 함: ' + (F.zone.name || ''); emit(); return; }
     const sum = summarize(F, players, dur);
     S.lastSaved = sum; lsSet(LOCAL_KEY, [sum].concat(lsGet(LOCAL_KEY, []).filter(x => x.id !== sum.id)).slice(0, 30));
     saveRemote(sum).then(() => { S.msg = '저장됨: ' + sum.title; emit(); }).catch(e => { S.msg = '저장 실패(이 PC에는 남아 있음): ' + e.message; emit(); });
@@ -138,7 +142,7 @@
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
-    const result = F.result || (bossPct === 0 ? 'kill' : 'wipe');
+    const result = F.result === 'kill' || bossPct === 0 || boss.dead ? 'kill' : 'wipe';
     const hitCount = {}; F.hits.forEach((set, k) => { const n = k.split('@')[0]; hitCount[n] = hitCount[n] || []; hitCount[n].push(set.size); });
     const P = players.map(p => {
       const a = S.actors.get(p.id) || {};
@@ -258,5 +262,35 @@
     host.querySelector('.lv-back').addEventListener('click', drawList);
   }
 
-  window.JamLive = { render, feed, connect, stop, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  async function list() {
+    const data = D(); if (!data) return lsGet(LOCAL_KEY, []).map(s2 => ({ id: s2.id, start: s2.start, dur: s2.dur, zone: s2.zone && s2.zone.name, boss: s2.boss, bossPct: s2.bossPct, result: s2.result, month: s2.month }));
+    if (listCache && Date.now() - (listCache._t || 0) < 60000) return listCache;
+    const j = await data.getJson('index.json'); listCache = (j && j.list) || []; listCache._t = Date.now(); return listCache;
+  }
+  // 「내 기록」 맨 위: ACT 기록을 지역별 카드로 묶어서
+  async function mountSummary(el, go) {
+    let L = []; try { L = await list(); } catch (e) { return; }
+    if (!L.length || !el.isConnected) return;
+    const Z = new Map(); L.forEach(r => { const k = r.zone || '기타'; if (!Z.has(k)) Z.set(k, []); Z.get(k).push(r); });
+    const box = document.createElement('section'); box.className = 'lv-sum';
+    box.innerHTML = `<h3 class="sec" style="margin-top:4px">ACT 실시간 기록 <small>${L.length}전투 · 누르면 바로 보기</small></h3><div class="dgrid"></div><h3 class="sec" style="margin-top:30px">FFLogs 기록</h3>`;
+    const grid = box.querySelector('.dgrid');
+    [...Z.entries()].sort((a, b) => Math.max(...b[1].map(x => x.start)) - Math.max(...a[1].map(x => x.start))).slice(0, 12).forEach(([zn, arr]) => {
+      arr.sort((a, b) => b.start - a.start);
+      const kills = arr.filter(x => x.result === 'kill').length, best = kills ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.bossPct != null ? x.bossPct : 100)) + '%';
+      const c = document.createElement('article'); c.className = 'duty t-ACT';
+      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false"><header><span class="badge">ACT</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat">전투 <b>${arr.length}</b>번 · 클리어 <b>${kills}</b>번 · <b>${best}</b></p><span class="more2">펼치기 ▼</span></button><div class="dbody" hidden></div>`;
+      const body = c.querySelector('.dbody');
+      body.innerHTML = arr.map(r => `<button type="button" class="lv-go2" data-id="${esc(r.id)}" data-m="${esc(r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:6px 4px;cursor:pointer;font-size:13.5px"><b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b> ${esc(r.boss || '')} <small class="hint">${new Date(r.start).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · ${mmss(r.dur)}</small></button>`).join('');
+      c.querySelector('.dtop').addEventListener('click', () => { const o = body.hidden; body.hidden = !o; c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });
+      body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => go(b.dataset.id, b.dataset.m)));
+      grid.appendChild(c);
+    });
+    if (!el.isConnected) return;
+    el.querySelectorAll('.lv-sum').forEach(x => x.remove());
+    el.prepend(box);
+  }
+  function openIn(el, id, month) { host = el; openFight(id, month); }
+
+  window.JamLive = { render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();
