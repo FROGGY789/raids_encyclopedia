@@ -19,7 +19,7 @@
 /* ---- 바다 ---- */
 /* ---- 글자 ---- */
 .jh-bg{position:fixed;inset:0;overflow:hidden;background:#7fb8d8}
-.jh-bg i{position:absolute;inset:-40px;background:url('./assets/costa-del-sol.jpg') center 62%/cover no-repeat;filter:blur(14px) saturate(1.15) brightness(1.06);transform:scale(1.04);animation:jhBg 28s ease-in-out infinite alternate}
+.jh-bg i{position:absolute;inset:-40px;background:url('./assets/costa-del-sol-blur.jpg') center 62%/cover no-repeat;transform:scale(1.04);animation:jhBg 28s ease-in-out infinite alternate}
 @keyframes jhBg{to{transform:scale(1.1) translate(-1.2%,-.8%)}}
 .jh-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,255,255,.08),rgba(6,30,52,.28) 85%)}
 .jh-in{position:relative;min-height:100%;display:grid;place-items:center;padding:40px 18px;box-sizing:border-box}
@@ -34,9 +34,6 @@
 .jh-card:hover .shine::before{left:130%}
 @media(max-width:560px){.jh-cards{gap:18px}.jh-card{width:28vw}}
 /* 카드 → 화면 전체 */
-.jh-expand{position:fixed;z-index:9999;border-radius:30px;pointer-events:none;overflow:hidden;background:radial-gradient(circle at 50% 30%,#4d9cf0,#1a4fae 60%,#0b2461)}
-.jh-expand::after{content:"";position:absolute;inset:0;background:var(--to,#f6f5f8);opacity:0;transition:opacity .45s .2s}
-.jh-expand.fill::after{opacity:1}
 /* ---- 위쪽 메뉴 (리퀴드 글래스) ---- */
 .jnav{position:fixed;z-index:70;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px;
   background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.8);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 14px 30px -18px rgba(10,40,70,.45),inset 0 1px 0 rgba(255,255,255,.9);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
@@ -171,7 +168,7 @@ html.jh-pad body{padding-top:0}
   }
 
   /* ---------- 페이지 이동 ---------- */
-  function show(k, push) {
+  function show(k, push, keep) {
     if (k === cur) return;
     const prev = cur; cur = k;
     if (push !== false) try { history.pushState({ jh: k }, '', location.pathname + location.search); } catch (e) {}
@@ -181,7 +178,7 @@ html.jh-pad body{padding-top:0}
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden';
       setTimeout(() => hub.classList.remove('in'), 700); refreshMeta();
     } else {
-      hub.classList.add('out'); setTimeout(() => { if (cur !== 'hub') hub.hidden = true; }, 650);
+      if (!keep) { hub.classList.add('out'); setTimeout(() => { if (cur !== 'hub') hub.hidden = true; }, 650); }
       document.documentElement.style.overflow = '';
       if (k === 'board') { buildBoard(); board.hidden = false; board.classList.remove('in'); void board.offsetWidth; board.classList.add('in'); }
       else if (board) board.hidden = true;
@@ -194,23 +191,37 @@ html.jh-pad body{padding-top:0}
     navMark(k);
   }
   // 카드를 화면 전체로 키운 뒤 다음 페이지
+  // 누른 아이콘 자리에서 다음 페이지가 동그랗게 번져 나오며 열림 (입구는 그 구멍으로 사라짐)
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   function go(k, card) {
     if (k === 'review' && !(window.JamAdmin && window.JamAdmin.on)) { if (window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
     if (!card || RM) { show(k); return; }
-    const r = card.getBoundingClientRect(), p = PAGES.find(x => x.k === k) || {};
-    const ex = document.createElement('div'); ex.className = 'jh-expand'; ex.style.setProperty('--to', p.to || '#f6f5f8');
-    Object.assign(ex.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    // 카드 모양 그대로 복사해서 커지게 (글자는 커지면서 사라짐)
-    const cl = card.cloneNode(true); Object.assign(cl.style, { position: 'absolute', left: 0, top: 0, width: r.width + 'px', height: r.height + 'px', margin: 0, transform: 'none', transition: 'opacity .35s', pointerEvents: 'none' });
-    ex.appendChild(cl); document.body.appendChild(ex); requestAnimationFrame(() => { cl.style.opacity = '0'; });
-    card.style.visibility = 'hidden';
-    const a = ex.animate([{ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: '26px' }, { left: '0px', top: '0px', width: innerWidth + 'px', height: innerHeight + 'px', borderRadius: '0px' }],
-      { duration: 640, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' });
-    requestAnimationFrame(() => ex.classList.add('fill'));
-    a.onfinish = () => {
-      show(k);
-      setTimeout(() => { card.style.visibility = ''; ex.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease', fill: 'forwards' }).onfinish = () => ex.remove(); }, 80);
-    };
+    const r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const R = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 80;
+    const anims = [card.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' })];
+    hub.querySelectorAll('.jh-card').forEach(c => { if (c !== card) anims.push(c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }], { duration: 360, easing: 'ease', fill: 'forwards' })); });
+    const done = () => { hub.hidden = true; hub.style.webkitMaskImage = hub.style.maskImage = ''; anims.forEach(a => a.cancel()); };
+    setTimeout(() => {
+      show(k, true, true);
+      // 열린 페이지는 살짝 커지며 또렷해짐
+      const page = k === 'notes' ? document.querySelector('.landing') || document.querySelector('x-dc') : k === 'board' ? board : null;
+      if (page && page.animate) page.animate([{ transform: 'scale(1.035)', filter: 'blur(6px)', opacity: .4 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (k === 'review') { // 회초리는 맨 위 층(dialog)이라 그 창 자체를 동그랗게 열기
+        const d = document.querySelector('dialog.rv');
+        if (d && d.animate) { d.animate([{ clipPath: `circle(0px at ${cx}px ${cy}px)` }, { clipPath: `circle(${R}px at ${cx}px ${cy}px)` }], { duration: 820, easing: 'cubic-bezier(.65,0,.25,1)' }).onfinish = done; }
+        else done();
+        return;
+      }
+      // 입구에 구멍을 내서 아래 페이지가 보이게 (가장자리는 부드럽게)
+      const t0 = performance.now(), D = 820;
+      const step = now => {
+        const t = Math.min(1, (now - t0) / D), rr = ease(t) * R;
+        const m = `radial-gradient(circle at ${cx}px ${cy}px, transparent ${rr.toFixed(1)}px, #000 ${(rr + 90).toFixed(1)}px)`;
+        hub.style.webkitMaskImage = m; hub.style.maskImage = m;
+        if (t < 1) requestAnimationFrame(step); else done();
+      };
+      requestAnimationFrame(step);
+    }, 140);
   }
 
   function boot() {
