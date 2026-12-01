@@ -316,7 +316,7 @@
       <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
       <div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}"><i style="background:${ROLE_C[roleOf(p.job)]}">${esc(jobKo(p.job))}</i>${esc(p.name)}${(S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>
-      <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>`;
+      <div class="tabs" role="tablist">${TABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>`;
   }
   function bindHead(S) {
     S.el.querySelector('.back').addEventListener('click', S.opt.back);
@@ -332,12 +332,15 @@
     S.el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(S); }));
   }
   function render(S) {
-    const body = { sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
+    if (S._rpOff) { S._rpOff(); S._rpOff = null; }
+    const body = S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
     S.el.innerHTML = head(S) + (S.perr && !S.P ? `<p class="err">이 사람 기록을 못 읽음: ${esc(S.perr)}</p>` : '') + body;
     bindHead(S);
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
     S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; render(S); }));
     if (window.JamNoteLink) window.JamNoteLink.bind(S.el);
+    if (S.tab === 'rp' && window.JamReplay) S._rpOff = window.JamReplay.mount(S.el.querySelector('.rp-host'), S.opt.replay, { zone: zoneOf(S), t0: S.rpT || 0, onTime: t => { S.rpT = t; } });
+    S.el.querySelectorAll('[data-rp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); S.rpT = Math.max(0, +b.dataset.rp - 6000); S.tab = 'rp'; render(S); }));
     S.el.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
     if (S.tab === 'sum') { bindMemo(S); whipFill(S); if (S.party) partyScores(S); const pr = S.el.querySelector('.prun'); if (pr) pr.addEventListener('click', () => { S.party = {}; partyScores(S); }); }
     const tg = S.el.querySelector('.dtog');
@@ -917,7 +920,7 @@
       <h3 class="whead">${mmss(wipe.first.d.t)} ${esc(wipe.first.name)} — ${esc(CAT[wipe.first.cat][0])}에서 시작</h3><p class="wlead">${esc(wipe.first.why)}</p>
       <table class="wtab">${wipe.chain.map((x, i) => `<tr><td>${mmss(x.d.t)}${i ? ` <span class="meta">+${Math.round((x.d.t - wipe.chain[i - 1].d.t) / 1000)}초</span>` : ''}</td><td>${jobTag(x.job)}${esc(x.name)}</td><td>${tag(x.cat)} <span class="meta">${esc(x.why)}</span></td></tr>`).join('')}</table></section>` : '';
     return `${wipeHtml}<section><h3>사망 ${D.length}번 <small>${Object.entries(cnt).map(([k, v]) => `${CAT[k][0]} ${v}`).join(' · ')}</small></h3>
-      ${D.map(x => `<details class="ck ${x.cat === 'mech' ? 'bad' : x.cat === 'etc' ? 'ok' : 'warn'}"${x.id === S.target ? ' open' : ''}><summary><span class="ic">✕</span><span>${mmss(x.d.t)} · ${esc(x.name)} ${tag(x.cat)}</span><span class="v">${x.hpB != null ? Math.round(x.hpB) + '%' : ''}</span><span class="meta">${esc(x.kb ? abName(S, x.kb.g) : x.d.by)}${nl(S, x.kb ? abName(S, x.kb.g) : x.d.by)}</span></summary>
+      ${D.map(x => `<details class="ck ${x.cat === 'mech' ? 'bad' : x.cat === 'etc' ? 'ok' : 'warn'}"${x.id === S.target ? ' open' : ''}><summary><span class="ic">✕</span><span>${mmss(x.d.t)} · ${esc(x.name)} ${tag(x.cat)}</span><span class="v">${x.hpB != null ? Math.round(x.hpB) + '%' : ''}</span><span class="meta">${esc(x.kb ? abName(S, x.kb.g) : x.d.by)}${nl(S, x.kb ? abName(S, x.kb.g) : x.d.by)}${S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? `<button type="button" data-rp="${x.d.t}" style="border:1px solid var(--line,#dddbe2);background:var(--bg,#fff);border-radius:999px;padding:1px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;margin-left:4px;color:#7b4fd6">리플레이</button>` : ''}</span></summary>
         <div class="bd"><p>${esc(x.why)}</p>
         <ul><li>그때 켜져 있던 경감·보호막: ${x.mit.length ? x.mit.map(a => esc(a.n)).join(' · ') : '<b style="color:#c8103a">없음</b>'}${x.en.length ? ` · 적 약화: ${x.en.map(esc).join(' · ')}` : ''}</li>
         ${x.bad.length ? `<li>붙어 있던 실수 디버프: ${x.bad.map(a => esc(a.n)).join(' · ')}</li>` : ''}
