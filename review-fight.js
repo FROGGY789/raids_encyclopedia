@@ -362,7 +362,7 @@
     const eff = A ? A.abc.effDur : S.dur, realDps = me ? me.total / (eff / 1000) : null, sc = S.SC;
     return `${sc ? `<section class="score"><div class="big g-${sc.grade}" style="--v:${sc.total}"><b>${sc.total}</b><span>${sc.grade}</span></div>
       <div class="parts">${sc.parts.map(p => `<div><span>${esc(p.k)} <small>${p.w}%</small></span>${bar(p.v, 100, p.v >= 80 ? '#2e9e55' : p.v >= 55 ? '#e58a00' : '#d6113f')}<b>${p.v}</b></div>`).join('')}</div>
-      <p class="meta">실제 전투 ${mmss(eff)} 기준${A && A.abc.downMs ? ` (칠 수 없던 ${Math.round(A.abc.downMs / 1000)}초 제외 · 근거: ${esc(S.downSrc || '')})` : ''} <button type="button" class="dtog" style="padding:2px 9px;font-size:11.5px">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button> · 점수 = GCD 적용 30 · 재사용 기술 20 · 기믹 20 · 딜사이클 20(직업 검사가 있는 직업) · 생존 15 · 시너지 10 · 도트/오버힐 5</p></section>` : ''}
+      <p class="meta">실제 전투 ${mmss(eff)} 기준${A && A.abc.downMs ? ` (칠 수 없던 ${Math.round(A.abc.downMs / 1000)}초 제외 · 근거: ${esc(S.downSrc || '')})` : ''} <button type="button" class="dtog" style="padding:2px 9px;font-size:11.5px">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button> · 점수 = GCD 적용 30 · 재사용 기술 20 · 기믹 20 · 딜사이클 20(직업 검사가 있는 직업) · 생존 15 · 시너지 10 · 도트 5 · 오버힐 15(힐러)</p></section>` : ''}
     ${sc && A ? scoreWhy(S, A, sc) : ''}
     <div class="cards">
       ${card(realDps != null ? num(realDps) : '-', '실전투 DPS', rk ? 'rDPS ' + num(rk.amount) + ' · 전체 시간 DPS ' + num(me && me.dps) : me ? '전체 시간 DPS ' + num(me.dps) : '')}
@@ -753,7 +753,7 @@
       const B = P.R && P.R.buffs ? new Map() : null;
       if (B) entries(P.R.buffs).forEach(a => { const sid = (a.guid || 0) >= 1e6 ? a.guid - 1e6 : (a.guid || 0); const arr = (a.bands || []).map(x => ({ s: x.startTime - t0, e: x.endTime - t0 })); if (arr.length) B.set(sid, (B.get(sid) || []).concat(arr)); });
       const E = new Map(); (S.enemyAuras || []).forEach(a => { const sid = (a.guid || 0) >= 1e6 ? a.guid - 1e6 : (a.guid || 0); const arr = (a.bands || []).map(x => ({ s: x.startTime - t0, e: x.endTime - t0 })); if (arr.length) E.set(sid, (E.get(sid) || []).concat(arr)); });
-      if (window.JamJobRules) jr = window.JamJobRules.run({ job, acts, nm, gcd, dur, effDur, down: S.down || [], buffs: B, enemy: E.size ? E : null });
+      if (window.JamJobRules) jr = window.JamJobRules.run({ job, acts, nm, gcd, dur, effDur, down: S.down || [], buffs: B, enemy: E.size ? E : null, heal: heal ? heal.rows.map(r => Object.assign({}, r, { gcd: window.JAM_GCD_IDS ? window.JAM_GCD_IDS.has(r.guid) : r.gcd })) : null });
     } catch (e) { S.diag.jobErr = e.message; }
     if (jr) { jr.ck.forEach(c => ck.push(Object.assign({ job: 1 }, c))); jr.sugg.forEach(x => sugg.push(x)); }
     sugg.sort((a, b) => b.sev - a.sev);
@@ -882,7 +882,7 @@
     if (A.jr) parts.push(['딜사이클', 20, A.jr.v * 100]);
     parts.push(['생존', 15, A.deaths.length === 0 ? 100 : A.deaths.length === 1 ? 30 : 0]);
     if (A.align.length) parts.push(['시너지 맞추기', 10, A.align.filter(a => a.ok).length / A.align.length * 100]);
-    if (HEALER.test(job) && A.heal) parts.push(['오버힐', 5, pw(1 - A.heal.over, C_OH)]);
+    if (HEALER.test(job) && A.heal) parts.push(['오버힐', 15, pw(1 - A.heal.over, C_OH)]); // 힐러는 오버힐 비중 크게
     else if (A.dots.length) parts.push(['도트 유지', 5, pw(Math.min(...A.dots.map(d => d.up)), C_DOT)]);
     const w = parts.reduce((a, x) => a + x[1], 0);
     const total = Math.round(parts.reduce((a, x) => a + x[1] * x[2], 0) / w);

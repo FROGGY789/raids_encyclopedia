@@ -107,6 +107,25 @@
       sugg: v < 0.95 ? [{ sev: 2, text: `노래 공백 줄이기 (켜진 시간 ${pct(v)}).`, why: gaps.slice(0, 3).map(([a, b]) => `${mmss(a)}~${mmss(b)}`).join(', ') || '보스가 사라지는 구간 확인' }] : [] };
   }
 
+  // 쿨마다 쓰기 (예: 철벽 방어·자각몽) — 한 번이라도 쓴 기술만
+  function usage(ctx, id, cd, title, why, good) {
+    const U = ctx.acts.filter(a => a.g === id); if (!U.length) return null;
+    const max = Math.max(U.length, Math.floor(ctx.effDur / (cd * 1000)) + 1), v = U.length / max;
+    return { ck: { k: 'us' + id, title, v, cls: lvl(v, good || 0.8, (good || 0.8) - 0.25), desc: why, items: [`${U.length} / ${max}번 (${U.map(a => mmss(a.t)).join(', ')})`] },
+      sugg: v < (good || 0.8) ? [{ sev: 1, text: `「${ctx.nm(id)}」 더 자주 쓰기 (${U.length}/${max}번).`, why, g: id }] : [] };
+  }
+  // 힐러: 능력(무료) 힐 비중 — 치유량 중 능력 힐이 차지하는 비율
+  function freeHeal(ctx) {
+    const H = ctx.heal; if (!H || !H.length) return null;
+    const tot = H.reduce((a, x) => a + x.total, 0); if (!tot) return null;
+    const g = H.filter(x => x.gcd), gt = g.reduce((a, x) => a + x.total, 0), v = 1 - gt / tot;
+    return { ck: { k: 'free', title: '능력(무료) 힐 먼저 쓰기', v, cls: lvl(v, 0.55, 0.4), desc: 'GCD 힐 한 번 = 공격 마법 한 번을 버리는 것. 능력 힐·보호막·지속 회복을 먼저 쓰고, 모자랄 때만 GCD 힐.',
+      items: [`능력 힐 비중 ${pct(v)} · GCD 힐 ${pct(1 - v)}`, ...g.sort((a, b) => b.total - a.total).slice(0, 5).map(x => `GCD 힐 「${x.name}」 ${Math.round(x.total).toLocaleString('ko-KR')} (오버힐 ${pct(x.over / Math.max(1, x.total + x.over))})`)] },
+      sugg: v < 0.55 ? [{ sev: v < 0.4 ? 3 : 2, text: `GCD 힐 비중 줄이기 (지금 ${pct(1 - v)}).`, why: '능력 힐 쿨이 남아 있을 때 GCD 힐을 쓰면 딜도 줄고 오버힐도 늘어남' }] : [] };
+  }
+  const healerCommon = ctx => [freeHeal(ctx), usage(ctx, 7562, 60, '자각몽 쿨마다', 'MP 회복 능력. 쿨마다 써야 MP 가 모자라 공격 마법을 못 쓰는 일이 없음.', 0.7)];
+  const tankCommon = ctx => [combo(ctx, []), usage(ctx, 7531, 90, '철벽 방어 쿨마다', '받는 피해 20% 감소. 강한 탱버·평타 구간마다 돌려 쓰기.', 0.6), usage(ctx, 7535, 60, '앙갚음 쿨마다', '적이 주는 피해 10% 감소(파티 전체). 전체 공격 직전에.', 0.6)];
+
   /* ---------- 직업별 ---------- */
   const R = {
     // 사무라이: 풍월·풍화 유지, 피안화(도트는 공통에서), 난설월화 → 반전, 명경지수 동안 마무리 기술, 의기충천은 쿨 검사(공통)
@@ -199,6 +218,27 @@
       window_(ctx, 1239, '성원', 20, 1, '성원(파티 시너지 20초) 동안 GCD 를 비우지 않기.'),
       follow(ctx, [7521], [7527, 7504, 45961], 15000, '마나 증량 뒤 근접 연계', '마나 증량으로 마나를 채웠으면 바로 근접 연계(리포스트)로.')
     ],
+    // ===== 탱커 =====
+    Paladin: ctx => [...tankCommon(ctx), window_(ctx, 76, '임전무퇴', 20, 1, '임전무퇴(20초) 동안 GCD 를 꽉 채우기 — 강한 기술을 이 안에 모으기.')],
+    Warrior: ctx => [...tankCommon(ctx),
+      keep(ctx, 2677, '전장의 폭풍', 0.93, '전장의 폭풍(폭풍의 눈으로 켬)은 주는 피해 증가. 끊기지 않게.'), keep(ctx, 90, '폭풍의 눈', 0.9, '폭풍의 눈(옛 레벨)은 주는 피해 증가. 끊기지 않게.'),
+      window_(ctx, 1177, '원초의 해방', 10, 0, '원초의 해방 동안은 무기 기술이 극대·직격. GCD 를 비우지 않기.')],
+    DarkKnight: ctx => [...tankCommon(ctx), window_(ctx, 742, '피의 칼날', 10, 0, '피의 칼날 동안 GCD 를 비우지 않기.'), window_(ctx, 1972, '피의 열광', 15, 1, '피의 열광 동안 GCD 를 비우지 않기.')],
+    Gunbreaker: ctx => [...tankCommon(ctx), window_(ctx, 1831, '무자비', 20, 1, '무자비(20초) 동안 강한 기술을 모아 GCD 를 꽉 채우기.')],
+    // ===== 힐러 =====
+    WhiteMage: ctx => {
+      const out = healerCommon(ctx);
+      const lily = ctx.acts.filter(a => a.g === 16531 || a.g === 16534).length, mis = ctx.acts.filter(a => a.g === 16535).length;
+      if (lily >= 3 && ctx.acts.some(a => a.g === 16535 || a.g === 16531)) {
+        const want = Math.floor(lily / 3), v = want ? Math.min(1, mis / want) : 1;
+        out.push({ ck: { k: 'lily', title: '백합 3번 → 참담한 마음', v, cls: lvl(v, 0.99, 0.7), desc: '백합 힐(위로의 마음·황홀한 마음)을 3번 쓰면 피의 백합이 차서 참담한 마음(강한 공격)을 쓸 수 있음. 백합 힐은 사실상 공짜 힐.', items: [`백합 힐 ${lily}번 → 참담한 마음 ${mis} / ${want}번`] },
+          sugg: mis < want ? [{ sev: 2, text: `참담한 마음 ${want - mis}번 놓침.`, why: '피의 백합이 차면 바로 참담한 마음' }] : [] });
+      }
+      return out;
+    },
+    Scholar: ctx => healerCommon(ctx),
+    Astrologian: ctx => healerCommon(ctx),
+    Sage: ctx => healerCommon(ctx),
     // 픽토맨서: 하늘 구현 구간
     Pictomancer: ctx => [
       window_(ctx, 3685, '하늘 구현', 20, 1, '하늘 구현(파티 시너지 20초) 동안 GCD 를 꽉 채우기.')
