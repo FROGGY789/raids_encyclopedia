@@ -66,7 +66,23 @@
 
   /* ================= 화면 ================= */
   const css = `
-.jf{--bar:#a597e3;max-width:1400px;margin:0 auto}
+.jf{--bar:#8b6cff;max-width:1400px;margin:0 auto;color:#1b1420;background:linear-gradient(160deg,#fff1e6 0%,#ffe6ee 45%,#ece6ff 100%);border-radius:30px;padding:22px 24px 26px}
+.jf section{background:#ffffffc8!important;border:1px solid #fff!important;border-radius:26px!important;box-shadow:0 18px 44px -30px #7a3a5a66;backdrop-filter:blur(8px)}
+.jf section>h3{font-weight:800;color:#3b2e40}.jf section>h3 small,.jf .meta{color:#7d6f80}
+.jf .card{background:#ffffffc8!important;border:1px solid #fff;border-radius:22px!important;box-shadow:0 14px 34px -26px #7a3a5a77}
+.jf .tabs{border-bottom:0!important;background:#ffffff99;border-radius:999px;padding:4px;display:inline-flex!important;gap:2px;margin:14px 0 16px!important;max-width:100%}
+.jf .tabs button{border:0!important;border-radius:999px!important;padding:8px 14px!important;color:#7d6f80!important}
+.jf .tabs button[aria-selected=true]{background:#1b1420!important;color:#fff!important}
+.jf .pl{background:#ffffffb0!important;border-color:#fff!important}
+.jf .hero{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:16px;margin-bottom:14px}
+@media(max-width:900px){.jf .hero{grid-template-columns:1fr}}
+.jf .hero .ringc{display:flex;align-items:center;gap:16px;margin:0}
+.jf .hero .leg{display:grid;gap:10px;font-size:13px;flex:1}.jf .hero .leg div{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}.jf .hero .leg i{width:12px;height:12px;border-radius:50%}.jf .hero .leg b{font-size:19px;font-weight:900}
+.jf .hero .leg .dtog{justify-self:start;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid #eadde3;background:#fff;color:#7d6f80;cursor:pointer}
+.jf .hero .story{margin:0}.jf .hero .story h2{margin:2px 0 8px;font-size:clamp(20px,2.2vw,28px);line-height:1.3;letter-spacing:-.03em}.jf .hero .story p{margin:0;color:#5d5161;font-size:14px;line-height:1.6}
+.jf .hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .hero .chips span{background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #7a3a5a66}
+.jf section.whip{background:#fff6f6d8!important;border:1px solid #ffd9dd!important}
+.jf .chip{border-radius:999px}
 .jf .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .jf .top h2{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em}
 .jf .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:#8a8796;white-space:nowrap}
@@ -368,9 +384,7 @@
     const top = A ? A.sugg.slice(0, 5) : [];
     const maxD = Math.max(1, ...S.dmgRows.map(r => r.dps));
     const eff = A ? A.abc.effDur : S.dur, realDps = me ? me.total / (eff / 1000) : null, sc = S.SC;
-    return `${sc ? `<section class="score"><div class="big g-${sc.grade}" style="--v:${sc.total}"><b>${sc.total}</b><span>${sc.grade}</span></div>
-      <div class="parts">${sc.parts.map(p => `<div><span>${esc(p.k)} <small>${p.w}%</small></span>${bar(p.v, 100, p.v >= 80 ? '#2e9e55' : p.v >= 55 ? '#e58a00' : '#d6113f')}<b>${p.v}</b></div>`).join('')}</div>
-      <p class="meta">실제 전투 ${mmss(eff)} 기준${A && A.abc.downMs ? ` (칠 수 없던 ${Math.round(A.abc.downMs / 1000)}초 제외 · 근거: ${esc(S.downSrc || '')})` : ''} <button type="button" class="dtog" style="padding:2px 9px;font-size:11.5px">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button> · 점수 = GCD 적용 30 · 재사용 기술 20 · 기믹 20 · 딜사이클 20(직업 검사가 있는 직업) · 생존 15 · 시너지 10 · 도트 5 · 오버힐 15(힐러)</p></section>` : ''}
+    return `${hero(S)}
     ${deathBrief(S)}
     ${whip(S)}
     ${jobBlock(S)}
@@ -966,6 +980,27 @@
     return `<section><h3>${esc(jobKo(job))} 점검 <small>${esc(me)} · 직업별로 잘해야 하는 것 <button type="button" data-go="an" style="padding:2px 8px;font-size:12px">자세히 →</button></small></h3>
       <table>${rows.map(r => `<tr><td style="width:22px"><span class="chip" style="background:${r[2] === 'ok' ? '#2e9e55' : r[2] === 'warn' ? '#e58a00' : '#d6113f'};padding:2px 6px">${r[2] === 'ok' ? '✓' : '✕'}</span></td><td><b>${esc(r[0])}</b><div class="meta">${esc(r[3])}</div></td><td class="n" style="width:60px"><b>${pct(r[1], 0)}</b></td></tr>`).join('')}</table>
       ${noBuff ? '<p class="meta" style="margin:6px 0 0">이 기록엔 버프 구간이 없어서 유지율·버스트 구간·탱버 생존기 항목 일부가 빠짐 (새로 기록한 전투부터 다 나옴).</p>' : ''}</section>`;
+  }
+  /* 맨 위 요약 (밝은 파스텔): 링 3개(딜 · 쿨·시너지 · 생존·기믹) + 이번 판 한 줄 + 숫자 칩 */
+  function hero(S) {
+    const A = S.A, sc = S.SC; if (!sc) return '';
+    const P = k => (sc.parts.find(p => p.k === k) || {}).v, av = a => { const v = a.filter(x => x != null); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null; };
+    const rings = [['딜', av([P('GCD 적용'), P('딜사이클'), P('도트 유지')]), '#ff4d6d'], ['쿨·시너지', av([P('재사용 기술'), P('시너지 맞추기'), P('오버힐')]), '#ff9a3c'], ['생존·기믹', av([P('생존'), P('기믹 처리')]), '#1fbf75']];
+    const ring = (r, v, c) => { const L = 2 * Math.PI * r, f = v == null ? 0 : v / 100; return `<circle cx="100" cy="100" r="${r}" stroke="${c}26"/>${f > 0.005 ? `<circle cx="100" cy="100" r="${r}" stroke="${c}" style="stroke-dasharray:${(L * f).toFixed(1)} ${L.toFixed(1)}"/>` : ''}`; };
+    // 한 줄: 전멸 원인 → 회초리 제목 순
+    const pk = whipPick(S), dc = S.dc && !S.dc.err ? S.dc : null;
+    let head = '', sub = '';
+    if (dc && dc.wipe) { const w = dc.wipe; head = `${mmss(w.first.d.t)} ${w.first.name}의 「${w.first.kb ? abName(S, w.first.kb.g) : w.first.d.by}」에서 시작해 ${w.chain.length}명이 쓰러지며 전멸`; sub = w.first.why; }
+    else if (S.fight.kill) { head = '클리어! ' + (pk && pk.top.pts >= 3 ? `다음엔 「${pk.top.k}」만 챙기면 더 좋아요` : '크게 고칠 게 없는 판'); }
+    else if (pk) { head = `가장 아쉬운 건 「${pk.top.k}」 (−${Math.round(pk.top.pts)}점)`; }
+    const me = S.deaths.filter(d => d.id === S.target), tb = dc && roleOf(tjob(S)) === 'T' ? dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === tname(S))) : [];
+    const chips = [A && A.loss ? `💥 딜 손해 −${pct(A.loss.total / A.loss.tot, 1)}` : null, A ? `⏱ GCD 공백 ${Math.round(A.abc.idle / 1000)}초` : null, `☠ 사망 ${S.deaths.length}${me.length ? ` (나 ${me.length})` : ''}`,
+      tb.length ? `🛡 탱버 생존기 ${tb.filter(b => b.tankMit.find(x => x.who === tname(S)).on.length).length}/${tb.length}` : null, A && A.posi ? `🧭 방향 ${pct(A.posi.v, 0)}` : null].filter(Boolean);
+    return `<div class="hero"><section class="ringc"><svg viewBox="0 0 200 200" width="190" height="190"><g transform="rotate(-90 100 100)" fill="none" stroke-linecap="round" stroke-width="15">${ring(84, rings[0][1], rings[0][2])}${ring(64, rings[1][1], rings[1][2])}${ring(44, rings[2][1], rings[2][2])}</g>
+        <text x="100" y="100" text-anchor="middle" font-size="40" font-weight="900" fill="currentColor">${sc.total}</text><text x="100" y="123" text-anchor="middle" font-size="13" font-weight="800" fill="#7a5cff">${sc.grade}</text></svg>
+        <div class="leg">${rings.map(r => `<div><i style="background:${r[2]}"></i><span>${r[0]}</span><b>${r[1] == null ? '-' : r[1]}</b></div>`).join('')}
+        <button type="button" class="dtog">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button></div></section>
+      <section class="story"><h3>이번 판 한 줄 <small>${esc(tname(S))} · ${esc(jobKo(tjob(S)))}</small></h3><h2>${esc(head || '분석하는 중…')}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}<div class="chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div></section></div>`;
   }
   // 개요 맨 위 한 줄: 전멸·사망 원인 요약 (분석이 끝나면 다시 그림)
   function deathBrief(S) {
