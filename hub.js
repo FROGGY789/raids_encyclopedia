@@ -56,17 +56,9 @@ html.jh-pad body{padding-top:0}
 .jb-in{max-width:1500px;margin:0 auto;padding:78px clamp(16px,4vw,48px) 60px}
 .jb h1{margin:0;font:700 clamp(34px,4vw,54px)/1 'Gowun Batang',serif;letter-spacing:-.04em}
 .jb .lead{margin:10px 0 0;color:var(--sub,#6f6c78);font-size:14px;max-width:640px;line-height:1.6}
-.jb-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;margin-top:26px;align-items:start}
-@media(max-width:900px){.jb-grid{grid-template-columns:1fr}}
-.jb-list{position:sticky;top:70px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 90px);overflow:auto;padding-right:4px}
-.jb-list input{box-sizing:border-box;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#dddbe2);background:var(--card,#fff);font:inherit;font-size:14px;color:inherit}
-.jb-r{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:flex-end;min-height:64px;padding:10px 12px;border-radius:14px;cursor:pointer;overflow:hidden;background:var(--card,#ececef);color:#fff}
-.jb-r .im{position:absolute;inset:0;background:#55616f center/cover no-repeat;transition:transform .5s}
-.jb-r .im::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,20,32,.78),rgba(8,20,32,.25) 70%,rgba(8,20,32,.1))}
-.jb-r:hover .im{transform:scale(1.05)}
-.jb-r b,.jb-r small{position:relative}.jb-r b{font-size:14.5px;font-weight:800;letter-spacing:-.01em}.jb-r small{margin-left:auto;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.22);border-radius:999px;padding:3px 8px}
-.jb-r[aria-current="true"]{outline:3px solid #2a7fd4;outline-offset:2px}
-.jb-r .k{position:absolute;left:12px;top:8px;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.14em;opacity:.85}
+.jb-head{display:flex;align-items:flex-end;gap:18px 28px;flex-wrap:wrap;margin-bottom:22px}
+.jb-pick{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--sub,#6f6c78)}
+.jb-pick select{font:inherit;font-size:15px;font-weight:700;color:var(--ink,#16151a);padding:10px 40px 10px 14px;border-radius:12px;border:1px solid var(--line,#dddbe2);background:var(--card,#fff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23555' stroke-width='1.8' fill='none'/%3E%3C/svg%3E") right 14px center/12px no-repeat;appearance:none;-webkit-appearance:none;min-width:240px;cursor:pointer}
 .jb-main h2{margin:0 0 12px;font-size:22px;font-weight:800;letter-spacing:-.02em}
 .jb-empty{padding:60px 20px;text-align:center;color:var(--sub,#6f6c78);border:1.5px dashed var(--line,#dddbe2);border-radius:18px}
 `;
@@ -159,7 +151,6 @@ html.jh-pad body{padding-top:0}
   }
 
   /* ---------- 전략게시판 ---------- */
-  const zimg = r => { const f = window.JamZoneImg; if (!f || !r) return null; const n = String(r.name || '').replace(/\s*(토벌전)?$/, ''); return f(n + ' 토벌전') || f(n) || f(n.replace(/^절 /, '절 ') + ' 파괴작전') || null; };
   async function loadStrats() {
     let s = {}; try { const r = await fetch('./strategies.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) s = await r.json(); } catch (e) {}
     try { const l = JSON.parse(localStorage.getItem('jamkeon.sim') || '{}'); Object.entries(l).forEach(([k, v]) => { if (Array.isArray(v)) s[k] = (s[k] || []).concat(v.filter(x => !(s[k] || []).some(y => y.id === x.id))); }); } catch (e) {}
@@ -173,11 +164,10 @@ html.jh-pad body{padding-top:0}
     const sel = pick || board._sel || (R.find(r => cnt(r)) || R[0] || {}).id;
     board._sel = sel;
     const sorted = R.slice().sort((a, b) => cnt(b) - cnt(a));
-    board.innerHTML = `<div class="jb-in"><h1>전략게시판</h1><p class="lead">레이드를 고르고 판 위에 역할·장판·화살표를 올려 전략을 그려요. 관리자가 저장하면 부대 전체가 같이 보고, 3D로도 확인할 수 있어요.</p>
-      <div class="jb-grid"><div class="jb-list"><input type="search" placeholder="레이드 찾기" aria-label="레이드 찾기">${sorted.map(r => { const im = zimg(r); return `<button type="button" class="jb-r" data-id="${esc(r.id)}" aria-current="${r.id === sel}"><span class="im"${im ? ` style="background-image:url('${im}')"` : ''}></span><span class="k">${esc(r.code || '')}</span><b>${esc(r.name)}</b><small>${cnt(r) ? '전략 ' + cnt(r) : '새로 그리기'}</small></button>`; }).join('')}</div>
-      <div class="jb-main">${sel ? `<h2>${esc((R.find(r => r.id === sel) || {}).name || '')}</h2><div id="sim-root" data-raid="${esc(sel)}"></div>` : '<div class="jb-empty">레이드가 아직 없어요.</div>'}</div></div></div>`;
-    board.querySelectorAll('.jb-r').forEach(b => b.addEventListener('click', () => buildBoard(b.dataset.id)));
-    const q = board.querySelector('.jb-list input'); q.addEventListener('input', () => { const v = q.value.trim(); board.querySelectorAll('.jb-r').forEach(b => { b.hidden = !!v && !b.textContent.includes(v); }); });
+        board.innerHTML = `<div class="jb-in"><div class="jb-head"><h1>전략게시판</h1>
+      <label class="jb-pick"><span>레이드</span><select aria-label="레이드 고르기">${sorted.map(r => `<option value="${esc(r.id)}"${r.id === sel ? ' selected' : ''}>${esc(r.name)}${cnt(r) ? ` · 전략 ${cnt(r)}` : ''}</option>`).join('')}</select></label></div>
+      <div class="jb-main">${sel ? `<div id="sim-root" data-raid="${esc(sel)}"></div>` : '<div class="jb-empty">레이드가 아직 없어요.</div>'}</div></div>`;
+    board.querySelector('.jb-pick select').addEventListener('change', e => buildBoard(e.target.value));
   }
 
   /* ---------- 페이지 이동 ---------- */

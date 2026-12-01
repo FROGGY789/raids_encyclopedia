@@ -244,6 +244,9 @@ html.jh-on .rv-fab{display:none}
 .rv article.t-던전{--ac:#2f7fc9;--t1:#eef6fc;--t2:#dcebf8}.rv article.t-토벌전{--ac:#c8742a;--t1:#fdf5ea;--t2:#f9e4cb}.rv article.t-레이드{--ac:#7556d8;--t1:#f4f1fd;--t2:#e4dcfa}.rv article.t-필드{--ac:#3b9a5c;--t1:#f0f9f0;--t2:#dcf1df}.rv article.t-ACT{--ac:#d0547a;--t1:#fdf1f4;--t2:#f8dfe6}
 .rv article.duty.hasimg{min-height:176px;padding:0}
 .rv article.duty .dimg{position:absolute;left:0;top:0;bottom:0;width:64%;background:#cfd6de center/cover no-repeat;pointer-events:none;--cut:26%;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%));mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%));animation:rvImg 1.5s cubic-bezier(.65,0,.25,1) both}
+.rv article.duty.open .dimg{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%)),linear-gradient(180deg,#000 55%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%)),linear-gradient(180deg,#000 55%,transparent 100%);mask-composite:intersect}
+.rv article.duty{transition:transform .2s,box-shadow .2s,background-color .6s}
+.rv article.duty .dbody{overflow:hidden}
 .rv article.duty .dimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,20,30,.18))}
 @property --cut{syntax:'<percentage>';inherits:false;initial-value:26%}
 @keyframes rvImg{0%{--cut:100%;transform:scale(1.07);opacity:0}18%{opacity:1}42%{--cut:100%}100%{--cut:26%;transform:none}}
@@ -564,13 +567,14 @@ html.jh-on .rv-fab{display:none}
       const c = document.createElement('article'); c.className = 'duty t-' + z.type;
       const key = 'z:' + z.en, isOpen = openCards.has(key);
       const bestAll = pulls.length ? (kills ? '클리어' : '최고 ' + Math.min(...pulls.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%') : '';
-      const zi = window.JamZoneImg && window.JamZoneImg(z.name); if (zi) c.classList.add('hasimg');
+      const zi = window.JamZoneImg && window.JamZoneImg(z.name); if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
+      if (isOpen) c.classList.add('open');
       c.innerHTML = `<button type="button" class="dtop" aria-expanded="${isOpen}">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${z.type}</span><span class="when">${when(z.last)}</span></header>
         <h4>${esc(z.name)}</h4>
         <p class="stat">${pulls.length ? `보스전 <b>${pulls.length}</b>번 · 클리어 <b>${kills}</b>번` : ''}${z.trash.length ? `${pulls.length ? ' · ' : ''}잡몹 <b>${z.trash.length}</b>번` : ''}${bestAll && !kills ? ` · <b>${bestAll}</b>` : ''}</p>
         <span class="more2">${isOpen ? '접기 ▲' : '펼치기 ▼'}</span></button><div class="dbody" ${isOpen ? '' : 'hidden'}></div>`;
       const body = c.querySelector('.dbody');
-      c.querySelector('.dtop').addEventListener('click', () => { const o = body.hidden; body.hidden = !o; c.querySelector('.dtop').setAttribute('aria-expanded', String(o)); c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; if (o) openCards.add(key); else openCards.delete(key); });
+      c.querySelector('.dtop').addEventListener('click', () => { const o = !c.classList.contains('open'); window.JamFold ? window.JamFold(body, o, c) : (body.hidden = !o); c.querySelector('.dtop').setAttribute('aria-expanded', String(o)); c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; if (o) openCards.add(key); else openCards.delete(key); });
       z.bossOrder.forEach(bn => {
         const arr = z.bosses.get(bn).sort((a, b) => b.at - a.at);
         const best = arr.some(x => x.f.kill) ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%';

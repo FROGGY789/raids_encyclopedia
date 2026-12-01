@@ -387,13 +387,13 @@
       const kills = arr.filter(x => x.result === 'kill').length, best = kills ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.bossPct != null ? x.bossPct : 100)) + '%';
       const kind = arr.find(x => x.kind && x.kind !== '필드') ? arr.find(x => x.kind && x.kind !== '필드').kind : zoneKind(zn);
       const c = document.createElement('article'); c.className = 'duty t-' + kind;
-      const zi = window.JamZoneImg && window.JamZoneImg(zn); if (zi) c.classList.add('hasimg');
+      const zi = window.JamZoneImg && window.JamZoneImg(zn); if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
       c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind} · ACT</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat">전투 <b>${arr.length}</b>번 · 클리어 <b>${kills}</b>번 · <b>${best}</b></p><span class="more2">펼치기 ▼</span></button><div class="dbody" hidden></div>`;
       const body = c.querySelector('.dbody');
       // 던전은 마지막이 클리어면 중간 잡몹 전투의 남은 체력은 의미 없어서 숨김 (토벌전·레이드는 트라이마다 남은 체력이 중요해서 그대로)
       const quiet = kind === '던전' && arr[0].result === 'kill';
       body.innerHTML = arr.map(r => `<button type="button" class="lv-go2" data-id="${esc(r.id)}" data-m="${esc(r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:6px 4px;cursor:pointer;font-size:13.5px">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${esc(r.boss || '')} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.dur)}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`).join('');
-      c.querySelector('.dtop').addEventListener('click', () => { const o = body.hidden; body.hidden = !o; c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });
+      c.querySelector('.dtop').addEventListener('click', () => { const o = !c.classList.contains('open'); window.JamFold ? window.JamFold(body, o, c) : (body.hidden = !o); c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });
       body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who)));
       grid.appendChild(c);
     });
