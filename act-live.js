@@ -309,15 +309,24 @@
     const data = D(); if (!data) throw new Error('관리자 로그인 필요');
     const cur = await data.getJson('index.json').catch(() => null), list = (cur && cur.list) || [], have = new Set(list.map(r => r.id));
     const fresh = found.filter(x => !have.has(x.id));
-    for (let i = 0; i < fresh.length; i++) { if (prog) prog(`저장 중 ${i + 1} / ${fresh.length}`); await data.put(`fights/${fresh[i].month}/${fresh[i].id}.json`, JSON.stringify(fresh[i]), '지난 로그 가져오기: ' + fresh[i].title); }
-    if (fresh.length) {
-      const now = await data.getJson('index.json').catch(() => null), L2 = (now && now.list) || [];
-      const next = fresh.map(rowOf).concat(L2.filter(x => !fresh.some(f => f.id === x.id))).sort((a, b) => b.start - a.start);
-      await data.put('index.json', JSON.stringify({ v: 1, list: next }), `지난 로그 가져오기: 전투 ${fresh.length}개`);
-      listCache = null;
-      fresh.forEach(queueTryLog);
+    // 하나씩 저장(사이사이 잠깐 쉼). 중간에 실패해도 저장된 것까지는 목록에 넣음
+    const ok = []; let fail = null;
+    for (let i = 0; i < fresh.length; i++) {
+      if (prog) prog(`저장 중 ${i + 1} / ${fresh.length}`);
+      try { await data.put(`fights/${fresh[i].month}/${fresh[i].id}.json`, JSON.stringify(fresh[i]), '지난 로그 가져오기: ' + fresh[i].title); ok.push(fresh[i]); }
+      catch (e) { fail = e; break; }
+      await new Promise(r => setTimeout(r, 350));
     }
-    return { lines: n, found: found.length, saved: fresh.length, skipped: found.length - fresh.length };
+    if (ok.length) {
+      if (prog) prog('전투 목록 갱신 중');
+      const now = await data.getJson('index.json').catch(() => null), L2 = (now && now.list) || [];
+      const next = ok.map(rowOf).concat(L2.filter(x => !ok.some(f => f.id === x.id))).sort((a, b) => b.start - a.start);
+      await data.put('index.json', JSON.stringify({ v: 1, list: next }), `지난 로그 가져오기: 전투 ${ok.length}개`);
+      listCache = null;
+      ok.forEach(queueTryLog);
+    }
+    if (fail) throw new Error(`${fail.message} · ${ok.length}개는 저장됨, 같은 파일 다시 올리면 나머지 이어서 저장`);
+    return { lines: n, found: found.length, saved: ok.length, skipped: found.length - fresh.length };
   }
   function stop() { S.status = 'stopped'; clearTimeout(S.retry); if (S.ws) try { S.ws.close(); } catch (e) {} S.ws = null; emit(); }
 

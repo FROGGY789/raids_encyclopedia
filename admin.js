@@ -108,11 +108,16 @@
             return JSON.parse(await r.text());
           },
           async put(path, content, message) {
-            let sha;
-            const m = await call(path);
-            if (m.ok) sha = (await m.json()).sha; else if (m.status !== 404) throw new Error('확인 실패 ' + why(m.status));
-            const r = await call(path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ message, content: b64(content) }, sha ? { sha } : {})) });
-            if (!r.ok) throw new Error('저장 실패 ' + why(r.status));
+            // 연달아 저장하면 GitHub가 409/422(버전 꼬임)를 줄 때가 있음 → 최신 sha 다시 받아 잠깐 쉬고 재시도
+            for (let k = 0; ; k++) {
+              let sha;
+              const m = await call(path);
+              if (m.ok) sha = (await m.json()).sha; else if (m.status !== 404) throw new Error('확인 실패 ' + why(m.status));
+              const r = await call(path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ message, content: b64(content) }, sha ? { sha } : {})) });
+              if (r.ok) return;
+              if ((r.status === 409 || r.status === 422 || r.status >= 500) && k < 5) { await new Promise(f => setTimeout(f, 800 * 2 ** k + Math.random() * 400)); continue; }
+              throw new Error('저장 실패 ' + why(r.status));
+            }
           }
         };
       })(),
