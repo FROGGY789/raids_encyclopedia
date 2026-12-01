@@ -362,7 +362,7 @@
     const eff = A ? A.abc.effDur : S.dur, realDps = me ? me.total / (eff / 1000) : null, sc = S.SC;
     return `${sc ? `<section class="score"><div class="big g-${sc.grade}" style="--v:${sc.total}"><b>${sc.total}</b><span>${sc.grade}</span></div>
       <div class="parts">${sc.parts.map(p => `<div><span>${esc(p.k)} <small>${p.w}%</small></span>${bar(p.v, 100, p.v >= 80 ? '#2e9e55' : p.v >= 55 ? '#e58a00' : '#d6113f')}<b>${p.v}</b></div>`).join('')}</div>
-      <p class="meta">실제 전투 ${mmss(eff)} 기준${A && A.abc.downMs ? ` (칠 수 없던 ${Math.round(A.abc.downMs / 1000)}초 제외 · 근거: ${esc(S.downSrc || '')})` : ''} <button type="button" class="dtog" style="padding:2px 9px;font-size:11.5px">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button> · 점수 = GCD 적용 30 · 재사용 기술 20 · 기믹 20 · 생존 15 · 시너지 10 · 도트/오버힐 5</p></section>` : ''}
+      <p class="meta">실제 전투 ${mmss(eff)} 기준${A && A.abc.downMs ? ` (칠 수 없던 ${Math.round(A.abc.downMs / 1000)}초 제외 · 근거: ${esc(S.downSrc || '')})` : ''} <button type="button" class="dtog" style="padding:2px 9px;font-size:11.5px">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button> · 점수 = GCD 적용 30 · 재사용 기술 20 · 기믹 20 · 딜사이클 20(직업 검사가 있는 직업) · 생존 15 · 시너지 10 · 도트/오버힐 5</p></section>` : ''}
     ${sc && A ? scoreWhy(S, A, sc) : ''}
     <div class="cards">
       ${card(realDps != null ? num(realDps) : '-', '실전투 DPS', rk ? 'rDPS ' + num(rk.amount) + ' · 전체 시간 DPS ' + num(me && me.dps) : me ? '전체 시간 DPS ' + num(me.dps) : '')}
@@ -381,7 +381,7 @@
         ${top.length ? top.map(sgHtml(S)).join('') : '<p class="empty">눈에 띄는 문제 없음.</p>'}</section>
     </div>
     ${more(S)}
-    ${S.opt.canSave === false ? '' : `<section><h3>반성 메모 <small>요약과 같이 반성노트에 저장</small></h3><textarea class="memo" placeholder="다음 트라이에서 고칠 것"></textarea>
+    ${'' /* 반성 메모 칸은 뺌 */}${true ? '' : `<section><h3>반성 메모 <small>요약과 같이 반성노트에 저장</small></h3><textarea class="memo" placeholder="다음 트라이에서 고칠 것"></textarea>
       <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="pri savebtn">반성노트에 저장</button><span class="meta svmsg"></span></div></section>`}
     <details class="diag"><summary class="meta">데이터 확인 (분석이 이상하면 이걸 복사해서 보내줘)</summary><textarea readonly>${esc(JSON.stringify({ fight: S.fight && { id: S.fight.id, s: S.fight.startTime, e: S.fight.endTime }, target: S.target, players: S.players.map(p => [p.id, p.name, p.job]), raid: S.raid.length, diag: S.diag, analyze: S.A ? { acts: S.A.acts.length, gcd: S.A.abc.n } : null }, null, 1))}</textarea></details>`;
   }
@@ -747,8 +747,16 @@
     if (heal && HEALER.test(job) && heal.over > 0.4) add(heal.over > 0.55 ? 2 : 1, 'GCD 힐을 줄이고 능력(무료) 힐·보호막을 먼저 쓰기.', `오버힐 ${pct(heal.over)}`);
     if (!pots.length && dur > 180000 && !HEALER.test(job) && roleOf(job) !== 'L') add(1, '탕약을 쓰지 않음. 첫 버스트와 6분 버스트에 맞춰 쓰기.', '연습 트라이라면 무시해도 됨');
     if (up < 0.9) add(up < 0.8 ? 3 : 2, '항상 무언가를 시전하기.', `GCD 적용 시간 ${pct(up)}`);
+    // 직업별 딜사이클 (job-rules.js)
+    let jr = null;
+    try {
+      const B = P.R && P.R.buffs ? new Map() : null;
+      if (B) entries(P.R.buffs).forEach(a => { const sid = (a.guid || 0) >= 1e6 ? a.guid - 1e6 : (a.guid || 0); const arr = (a.bands || []).map(x => ({ s: x.startTime - t0, e: x.endTime - t0 })); if (arr.length) B.set(sid, (B.get(sid) || []).concat(arr)); });
+      if (window.JamJobRules) jr = window.JamJobRules.run({ job, acts, nm, gcd, dur, effDur, down: S.down || [], buffs: B });
+    } catch (e) { S.diag.jobErr = e.message; }
+    if (jr) { jr.ck.forEach(c => ck.push(Object.assign({ job: 1 }, c))); jr.sugg.forEach(x => sugg.push(x)); }
     sugg.sort((a, b) => b.sev - a.sev);
-    return { abc, cds, align, dots, heal, onlyMe, vulns, deaths, interrupted, weaves, pots, ck, sugg, acts, gcdSet, mine };
+    return { jr, abc, cds, align, dots, heal, onlyMe, vulns, deaths, interrupted, weaves, pots, ck, sugg, acts, gcdSet, mine };
   }
   const iconTxt = (S, g) => icon(S, g) ? icon(S, g).replace('<img', '<img style="width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:4px"') : '';
 
@@ -840,13 +848,14 @@
     const nm = g => abName(S, g), job = tjob(S);
     const line = p => {
       let how = '', mine = '';
-      if (p.k === 'GCD 적용') { how = 'GCD 기술(공용 쿨 기술)을 쉬지 않고 누른 비율. 78% 이하 0점 → 98% 이상 100점, 그 사이는 비례.'; mine = `${pct(A.abc.up)} (GCD ${A.abc.n}번 × ${(A.abc.gcd / 1000).toFixed(2)}초 ÷ 실제 전투 ${mmss(A.abc.effDur)}) · 빈 시간 약 ${(A.abc.idle / 1000).toFixed(0)}초${A.abc.gaps.length ? ` · 가장 긴 공백 ${A.abc.gaps.slice(0, 3).map(g => `${mmss(g.t)} ${(g.d / 1000).toFixed(1)}초`).join(', ')}` : ''}`; }
-      else if (p.k === '재사용 기술') { const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0); how = '쿨이 돌 때마다 쓸 수 있었던 횟수 중 실제로 쓴 비율. 50% 이하 0점 → 100% 만점.'; mine = `${u} / ${m}번 (${pct(m ? u / m : 1, 0)}) · ${A.cds.map(c => `${nm(c.g)} ${c.uses}/${c.max}`).join(', ')}`; }
+      if (p.k === 'GCD 적용') { how = 'GCD 기술(공용 쿨 기술)을 쉬지 않고 누른 비율. 98% 이상 100점 · 90% 80점 · 80% 55점 · 60% 20점 · 40% 이하 0점 (사이는 비례).'; mine = `${pct(A.abc.up)} (GCD ${A.abc.n}번 × ${(A.abc.gcd / 1000).toFixed(2)}초 ÷ 실제 전투 ${mmss(A.abc.effDur)}) · 빈 시간 약 ${(A.abc.idle / 1000).toFixed(0)}초${A.abc.gaps.length ? ` · 가장 긴 공백 ${A.abc.gaps.slice(0, 3).map(g => `${mmss(g.t)} ${(g.d / 1000).toFixed(1)}초`).join(', ')}` : ''}`; }
+      else if (p.k === '재사용 기술') { const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0); how = '쿨이 돌 때마다 쓸 수 있었던 횟수 중 실제로 쓴 비율. 다 쓰면 100점 · 80% 75점 · 50% 40점 · 0%면 0점 (사이는 비례).'; mine = `${u} / ${m}번 (${pct(m ? u / m : 1, 0)}) · ${A.cds.map(c => `${nm(c.g)} ${c.uses}/${c.max}`).join(', ')}`; }
       else if (p.k === '기믹 처리') { const n = A.onlyMe.reduce((a, x) => a + x.hits, 0), v = A.vulns.reduce((a, x) => a + x.n, 0); how = '파티에서 나만(거의 나만) 맞은 공격 + 기믹 실패 디버프. 1번에 20점씩 깎음.'; mine = n + v ? `${n + v}번 → −${(n + v) * 20}점 · ${A.onlyMe.map(x => `${x.name} ${x.hits}번`).concat(A.vulns.map(x => `${x.name} ${x.n}번`)).join(', ')}` : '실수 없음'; }
       else if (p.k === '생존') { how = '사망 0번 100점 · 1번 30점 · 2번 이상 0점 (전멸 시작 뒤 죽은 건 안 셈).'; mine = A.deaths.length ? A.deaths.map(d => `${mmss(d.t)} 「${d.by}」`).join(', ') : '사망 없음'; }
       else if (p.k === '시너지 맞추기') { const ok = A.align.filter(a => a.ok).length; how = '2분 버스트를 다른 파티원의 시너지(전투 연도·연환계 등) 앞뒤 10초 안에 썼는지.'; mine = `${ok} / ${A.align.length}번 맞춤 · ${A.align.map(a => `${mmss(a.t)} ${nm(a.g)} ${a.ok ? '○' : '✕'}`).join(', ')}`; }
-      else if (p.k === '오버힐') { how = '치유량 중 이미 찬 피에 들어간 비율. 오버힐 55% 이상 0점 → 20% 이하 100점.'; mine = `오버힐 ${pct(A.heal.over)}${HEALER.test(job) && A.heal.gcdOver != null ? ` · GCD 힐 오버힐 ${pct(A.heal.gcdOver)}` : ''}`; }
-      else if (p.k === '도트 유지') { how = '지속 피해가 적에게 걸려 있던 비율(가장 낮은 것 기준). 75% 이하 0점 → 95% 이상 100점.'; mine = A.dots.map(d => `${d.name} ${pct(d.up)}`).join(', '); }
+      else if (p.k === '딜사이클') { how = '직업별 검사(콤보·핵심 버프 유지·버스트 구간 GCD·이어 써야 하는 기술) 항목들의 평균. 「분석」 탭 체크리스트에서 직업 항목을 보면 자세히 나옴.'; mine = A.jr.ck.map(c => `${c.title} ${pct(c.v, 0)}`).join(' · '); }
+      else if (p.k === '오버힐') { how = '치유량 중 이미 찬 피에 들어간 비율. 오버힐 20% 이하 100점 · 40% 70점 · 60% 30점 · 80% 이상 0점.'; mine = `오버힐 ${pct(A.heal.over)}${HEALER.test(job) && A.heal.gcdOver != null ? ` · GCD 힐 오버힐 ${pct(A.heal.gcdOver)}` : ''}`; }
+      else if (p.k === '도트 유지') { how = '지속 피해가 적에게 걸려 있던 비율(가장 낮은 것 기준). 95% 이상 100점 · 85% 75점 · 70% 40점 · 50% 이하 0점.'; mine = A.dots.map(d => `${d.name} ${pct(d.up)}`).join(', '); }
       return `<tr><td><b>${esc(p.k)}</b> <span class="meta">${p.w}%</span></td><td class="n"><b style="color:${p.v >= 80 ? '#1f8a55' : p.v >= 55 ? '#b86b00' : '#c8103a'}">${p.v}점</b></td><td><div>${esc(mine)}</div><div class="meta">${esc(how)}</div></td></tr>`;
     };
     const W = sc.parts.reduce((a, p) => a + p.w, 0);
@@ -857,18 +866,23 @@
 
   /* ---------- 점수 (100점) ----------
    * GCD 적용 30 · 재사용 기술 20 · 기믹 처리 20 · 생존 15 · 시너지 맞추기 10 · 도트/오버힐 5. 없는 항목은 빼고 비율 맞춤 */
+  // 구간별 직선: 조금 모자란 건 조금만, 많이 모자랄수록 더 깎음 (한 번에 0점으로 떨어지지 않게)
+  const pw = (v, pts) => { if (v >= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) { const [x1, y1] = pts[i - 1], [x0, y0] = pts[i]; if (v >= x0) return y0 + (v - x0) / (x1 - x0) * (y1 - y0); } return pts[pts.length - 1][1]; };
+  const C_GCD = [[0.98, 100], [0.9, 80], [0.8, 55], [0.6, 20], [0.4, 0]], C_CD = [[1, 100], [0.8, 75], [0.5, 40], [0, 0]];
+  const C_OH = [[0.8, 100], [0.6, 70], [0.4, 30], [0.2, 0]], C_DOT = [[0.95, 100], [0.85, 75], [0.7, 40], [0.5, 0]];
   const lin = (v, lo, hi) => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
   function scoreOf(S, A, id) {
     const job = (S.players.find(p => p.id === id) || {}).job || '';
     const parts = [];
-    parts.push(['GCD 적용', 30, lin(A.abc.up, 0.78, 0.98)]);
-    if (A.cds.length) { const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0); parts.push(['재사용 기술', 20, m ? lin(u / m, 0.5, 1) : 100]); }
+    parts.push(['GCD 적용', 30, pw(A.abc.up, C_GCD)]);
+    if (A.cds.length) { const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0); parts.push(['재사용 기술', 20, m ? pw(u / m, C_CD) : 100]); }
     const mist = A.onlyMe.reduce((a, x) => a + x.hits, 0) + A.vulns.reduce((a, x) => a + x.n, 0);
     parts.push(['기믹 처리', 20, Math.max(0, 100 - mist * 20)]);
+    if (A.jr) parts.push(['딜사이클', 20, A.jr.v * 100]);
     parts.push(['생존', 15, A.deaths.length === 0 ? 100 : A.deaths.length === 1 ? 30 : 0]);
     if (A.align.length) parts.push(['시너지 맞추기', 10, A.align.filter(a => a.ok).length / A.align.length * 100]);
-    if (HEALER.test(job) && A.heal) parts.push(['오버힐', 5, lin(1 - A.heal.over, 0.45, 0.8)]);
-    else if (A.dots.length) parts.push(['도트 유지', 5, lin(Math.min(...A.dots.map(d => d.up)), 0.75, 0.95)]);
+    if (HEALER.test(job) && A.heal) parts.push(['오버힐', 5, pw(1 - A.heal.over, C_OH)]);
+    else if (A.dots.length) parts.push(['도트 유지', 5, pw(Math.min(...A.dots.map(d => d.up)), C_DOT)]);
     const w = parts.reduce((a, x) => a + x[1], 0);
     const total = Math.round(parts.reduce((a, x) => a + x[1] * x[2], 0) / w);
     return { total, parts: parts.map(([k, wt, v]) => ({ k, w: wt, v: Math.round(v) })), grade: total >= 90 ? 'S' : total >= 80 ? 'A' : total >= 65 ? 'B' : total >= 50 ? 'C' : 'D' };

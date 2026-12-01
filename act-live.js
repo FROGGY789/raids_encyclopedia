@@ -113,6 +113,14 @@
       return;
     }
   }
+  // 다시보기: 사람·적마다 1초에 한 번 [초, x, y, 방향, HP%]
+  function posAt(F, id, rt, x, y, h, hp, mx) {
+    if (!id || !(isPlayer(id) || isEnemy(id)) || x == null || x === '') return;
+    const sec = Math.floor(rt / 1000), P = F.pos || (F.pos = {}), a = P[id] || (P[id] = []);
+    if (a.length && a[a.length - 1][0] === sec) return; if (a.length > 3600) return;
+    const X = +x, Y = +y; if (!isFinite(X) || !isFinite(Y)) return;
+    a.push([sec, Math.round(X * 10) / 10, Math.round(Y * 10) / 10, Math.round((+h || 0) * 100) / 100, +mx ? Math.round(+hp / +mx * 100) : null]);
+  }
   function lastHitOn(F, id) { const h = F.lastHit && F.lastHit[id]; return h || ''; }
 
   function onAbility(L, t) {
@@ -129,6 +137,7 @@
       else if (kind === 4) heal += dmgOf(L[k + 1]);
     }
     const g = parseInt(L[4], 16) || 0, rt = t - F.start; if (abil) F.ab[g] = abil;
+    posAt(F, src, rt, L[40], L[41], L[43], L[34], L[35]); posAt(F, tgt, rt, L[30], L[31], L[33], L[24], L[25]);
     const sid = ownerOf(src);
     if (isPlayer(sid)) {
       const p = pOf(F, sid);
@@ -178,7 +187,9 @@
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
-    const result = F.result === 'kill' || bossPct === 0 || boss.dead ? 'kill' : 'wipe';
+    // 전멸 = 게임의 전멸 신호 or 파티 절반 이상 사망. 그게 아닌데 보스 피가 10% 미만이면 잡은 것(마지막 일격 줄을 못 받은 경우)
+    const wiped = F.result === 'wipe' || F.deaths.length >= Math.ceil(players.length / 2);
+    const result = F.result === 'kill' || bossPct === 0 || boss.dead || (!wiped && bossPct != null && bossPct < 10) ? 'kill' : 'wipe';
     const hitCount = {}; F.hits.forEach((set, k) => { const n = k.split('@')[0]; hitCount[n] = hitCount[n] || []; hitCount[n].push(set.size); });
     const P = players.map(p => {
       const a = S.actors.get(p.id) || {};
@@ -193,7 +204,7 @@
     const EA = new Map(); F.au.forEach(x => { if (!isEnemy(x.tgt) || !x.b.length) return; const e = EA.get(x.name) || { n: x.name, id: x.id, c: 0, b: [] }; e.c += x.n || x.b.length; e.b = e.b.concat(x.b); EA.set(x.name, e); });
     EA.forEach(e => { e.b.sort((a, b) => a[0] - b[0]); const m = []; e.b.forEach(r => { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); }); e.b = m; });
     const enemies = [...F.enemies.entries()].map(([eid, e]) => ({ id: eid, name: e.name, max: e.max, dmg: e.dmg, boss: e === boss }));
-    return { v: 2, src: 'act', id, start: F.start, dur, zone: F.zone, kind: zoneKind(F.zone), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
+    return { v: 2, src: 'act', id, start: F.start, dur, zone: F.zone, kind: zoneKind(F.zone), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
   }
 
   /* ---------- 비공개 저장소 ---------- */
@@ -205,7 +216,7 @@
       try {
         const cur = await data.getJson('index.json');
         const list = (cur && cur.list) || [];
-        const row = { id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' };
+        const row = { id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, deaths: (sum.deaths || []).length, boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' };
         const next = [row].concat(list.filter(x => x.id !== sum.id)).sort((a, b) => b.start - a.start);
         await data.put('index.json', JSON.stringify({ v: 1, list: next }), '전투 목록 갱신');
         return;
@@ -307,7 +318,7 @@
   }
 
   // 필드(잡몹) 기록은 화면에서 뺌 (예전에 저장된 것 포함)
-  const noField = L => L.filter(r => (r.kind || zoneKind(r.zone)) !== '필드');
+  const noField = L => L.filter(r => (r.kind || zoneKind(r.zone)) !== '필드').map(r => (r.result !== 'kill' && r.deaths == null && r.bossPct != null && r.bossPct < 10 ? Object.assign({}, r, { result: 'kill' }) : r));
   async function list() {
     const data = D(); if (!data) return noField(lsGet(LOCAL_KEY, []).map(s2 => ({ id: s2.id, start: s2.start, dur: s2.dur, zone: s2.zone && s2.zone.name, boss: s2.boss, bossPct: s2.bossPct, result: s2.result, month: s2.month })));
     if (listCache && Date.now() - (listCache._t || 0) < 60000) return listCache;

@@ -308,7 +308,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
       dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><div class="tabs" role="tablist">
-        <button type="button" data-t="logs">내 기록</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="live">실시간</button><button type="button" data-t="notes">반성노트</button><button type="button" data-t="set">설정</button></div>
+        <button type="button" data-t="logs">내 기록</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="live">실시간</button><button type="button" data-t="set">설정</button></div>
         <button type="button" class="x" aria-label="닫기">✕</button></div><div class="rv-bd"></div></div>`;
       document.body.appendChild(dlg);
       bd = dlg.querySelector('.rv-bd');
@@ -319,7 +319,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       dlg.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => show(b.dataset.t)));
     }
     if (!dlg.open) { dlg.showModal(); document.documentElement.style.overflow = 'hidden'; try { history.pushState({ rv: 1 }, '', '#회초리'); } catch (e) {} }
-    if (!skip) show(t || (cfg.id && cfg.name ? tab : 'set'));
+    if (!skip) show(t || (tab && tab !== 'set' && tab !== 'notes' ? tab : 'logs')); // FFLogs 연결이 없어도 내 기록(ACT 기록)부터
   }
 
   /* ---------- 공략 페이지 오른쪽: 이 레이드의 내 트라이 ---------- */
@@ -559,9 +559,12 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     if (!duties.length) g1.innerHTML = '<p class="hint">최근 던전·레이드 기록 없음.</p>';
     const g2 = l.querySelector('.dgrid.small'); if (g2) fields.forEach(z => g2.appendChild(card(z, 1)));
   }
+  // ACT 실시간 기록 묶음 (FFLogs 가 안 될 때도 보이게)
+  const mountAct = l => { if (l && window.JamLive && window.JamLive.mountSummary) window.JamLive.mountSummary(l, (id, m) => { show('live'); window.JamLive.openIn(bd, id, m); }); };
   function fail(e) {
+    setTimeout(() => mountAct(bd.querySelector('.list')), 0);
     if (e.message === 'RATE') { setErr('FFLogs 사용량 한도(1시간 단위)를 다 썼음. 보통 1시간 안에 풀림. 설정 탭에서 남은 양 확인 가능.'); const l = bd.querySelector('.list'); if (l) l.innerHTML = ''; return; }
-    if (e.message === 'NEED_LOGIN') { bd.querySelector('.list').innerHTML = '<p class="hint">FFLogs 연결이 필요함 → 설정 탭에서 로그인.</p>'; return; }
+    if (e.message === 'NEED_LOGIN') { bd.querySelector('.list').innerHTML = '<p class="hint">FFLogs 기록을 보려면 설정 탭에서 FFLogs 연결 (이 PC에서 한 번).</p>'; return; }
     setErr('불러오기 실패: ' + e.message + ' (네트워크나 FFLogs 설정 확인)'); const l = bd.querySelector('.list'); if (l) l.innerHTML = '';
   }
   function drawReports(reps) {
