@@ -67,7 +67,8 @@
       };
     };
     const casts = [];
-    PL.forEach(p => (p.casts || []).forEach(c => {
+    // 자동 공격(7 공격 · 8 사격)은 누른 기술이 아니라서 뺌 (예전 기록엔 섞여 있음)
+    PL.forEach(p => (p.casts || []).filter(c => c[1] !== 7 && c[1] !== 8).forEach(c => {
       const e = { type: c[3] === 'b' ? 'begincast' : 'cast', timestamp: c[0], sourceID: pid.get(p.id), abilityGameID: c[1] };
       if (c[3] !== 'b') e.targetID = c[3] === 'e' ? 100 : (c[3] == null ? 100 : pid.get(p.id)); // 옛 기록은 대상 정보가 없어 전부 공격으로 봄
       casts.push(e);

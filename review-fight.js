@@ -640,7 +640,7 @@
     const job = (S.players.find(p => p.id === id) || {}).job || '', t0 = S.t0, dur = S.dur;
     const nm = g => abName(S, g);
     // 1) 시전: begincast → cast 묶기, 끊긴 시전 찾기
-    const ev = P.casts.slice().sort((a, b) => a.timestamp - b.timestamp);
+    const ev = P.casts.filter(e => e.abilityGameID !== 7 && e.abilityGameID !== 8).sort((a, b) => a.timestamp - b.timestamp);
     const acts = [], interrupted = [];
     for (let i = 0; i < ev.length; i++) {
       const e = ev[i];
@@ -656,7 +656,9 @@
     // 2) GCD 가르기: 직전 GCD 에서 1.5초 이상 지나 처음 누른 기술 = GCD 후보 → 기술별 다수결
     let last = -1e9; const vote = new Map();
     acts.forEach(a => { const isG = !OGCD.has(a.g) && !POT.test(nm(a.g)) && a.t - last >= 1450; if (isG) last = a.t; const v = vote.get(a.g) || [0, 0]; v[isG ? 0 : 1]++; vote.set(a.g, v); });
-    const gcdSet = new Set([...vote].filter(([g, v]) => !OGCD.has(g) && v[0] >= v[1] * 1.5).map(([g]) => g));
+    // GCD 여부: 한섭 게임 데이터(gcd-ids.js)에 있는 기술은 그대로, 표보다 새 기술만 시전 간격 다수결로
+    const GI = window.JAM_GCD_IDS, GMAX = GI ? Math.max(...GI) : 0;
+    const gcdSet = new Set([...vote].filter(([g, v]) => GI && g <= GMAX ? GI.has(g) : (!OGCD.has(g) && v[0] >= v[1] * 1.5)).map(([g]) => g));
     acts.forEach(a => { a.gcd = gcdSet.has(a.g) && !POT.test(nm(a.g)); });
     const gcds = acts.filter(a => a.gcd);
     const iv = []; for (let i = 1; i < gcds.length; i++) { const d = gcds[i].t - gcds[i - 1].t; if (d >= 1400 && d <= 3600) iv.push(d); }
@@ -858,7 +860,29 @@
   }
   const SC_KEY = 'jamkeon.review.scores4';  // 직업 판정 수정 전 점수는 버림(전투 원본은 저장돼 있어 다시 계산해도 FFLogs 사용량 거의 없음)
   const scGet = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '{}'); } catch (e) { return {}; } };
-  const scPut = x => { try { const m = scGet(); m[x.id] = x; localStorage.setItem(SC_KEY, JSON.stringify(m)); } catch (e) {} };
+  const scPut = x => { try { const m = scGet(); m[x.id] = x; localStorage.setItem(SC_KEY, JSON.stringify(m)); } catch (e) {} pushLater(); };
+  /* 분석 점수를 비공개 저장소(survival_diary_data/ffscores.json)에도 둬서 다른 PC에서도 보이게 (관리자 로그인 때만) */
+  const SYNC = 'ffscores.json', DD = () => window.JamAdmin && window.JamAdmin.on && window.JamAdmin.data;
+  let pushT = null, pulled = null;
+  function pushLater() {
+    clearTimeout(pushT); if (!DD()) return;
+    pushT = setTimeout(async () => { try { const r = await DD().getJson(SYNC).catch(() => null); const m = Object.assign({}, (r && r.m) || {}, scGet()); await DD().put(SYNC, JSON.stringify({ v: 1, m }), '회초리 분석 점수 동기화'); } catch (e) {} }, 5000);
+  }
+  // 저장소에만 있는 점수를 이 PC로 가져옴. 새로 가져온 개수를 돌려줌
+  function pull() {
+    if (pulled) return pulled;
+    if (!DD()) return Promise.resolve(0);
+    pulled = (async () => {
+      try {
+        const r = await DD().getJson(SYNC); const rm = (r && r.m) || {}, m = scGet(); let n = 0;
+        Object.entries(rm).forEach(([k, v]) => { if (!m[k] || (v.v || 0) > (m[k].v || 0)) { m[k] = v; n++; } });
+        if (n) localStorage.setItem(SC_KEY, JSON.stringify(m));
+        if (Object.keys(m).length > Object.keys(rm).length) pushLater(); // 이 PC에만 있던 점수는 올림
+        return n;
+      } catch (e) { pulled = null; return 0; }
+    })();
+    return pulled;
+  }
   // 화면 없이 분석만 (대시보드 일괄 분석용): 내 캐릭터 기준 요약
   async function analyzeOnly(opt) {
     const S = { opt, code: opt.code, fid: opt.fid, pc: new Map(), diag: {} };
@@ -879,5 +903,5 @@
     }
     scPut(x); return x;
   }
-  window.JamFight = { open, analyzeOnly, scores: scGet };
+  window.JamFight = { open, analyzeOnly, scores: scGet, pull };
 })();

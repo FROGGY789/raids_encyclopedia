@@ -134,7 +134,7 @@
       const p = pOf(F, sid);
       if (src === sid) { // 같은 시전이 여러 대상에 찍히면 한 번만
         const key = L[4] + '@' + Math.floor(t / 100);
-        if (p._lk !== key) { p.casts.push([rt, g, abil, isEnemy(tgt) ? 'e' : '']); p._lk = key; }
+        if (g !== 7 && g !== 8 && p._lk !== key) { p.casts.push([rt, g, abil, isEnemy(tgt) ? 'e' : '']); p._lk = key; }
       }
       if (isEnemy(tgt)) {
         p.dmg += dmg;

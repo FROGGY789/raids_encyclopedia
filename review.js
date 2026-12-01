@@ -356,7 +356,9 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   }
   addEventListener('jam:view', e => trySide(e.detail && e.detail.id));
   function setErr(m) { const e = bd && bd.querySelector('.err'); if (e) e.textContent = m; }
+  let pulledOnce = false;
   function show(t) {
+    if (!pulledOnce && window.JamFight && window.JamFight.pull) { pulledOnce = true; window.JamFight.pull().then(n => { if (n && tab === t && t !== 'live' && t !== 'set') show(tab); }); }
     tab = t; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
     if (t === 'live') { if (window.JamLive) window.JamLive.render(bd); else bd.innerHTML = '<p class="hint">실시간 모듈을 못 불러옴</p>'; }
     else if (t === 'set') renderSet(); else if (t === 'notes') renderNotes(); else if (t === 'dash') renderDash(); else renderLogs();
