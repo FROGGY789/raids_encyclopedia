@@ -638,7 +638,7 @@ html.jh-on .rv-fab{display:none}
     const todo = rows.filter(r => !r.s), stale = rows.filter(r => r.s && r.s.v < 4);  // stale: 예전 방식 점수 → 저장된 원본으로 조용히 다시 계산
     bd.innerHTML = `<div class="cmp"><div class="row" style="margin:0 0 10px"><button type="button" class="back">← 기록으로</button></div>
       <h2 class="dtitle">${esc(boss)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${rows.length}번 비교</small></h2>
-      <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름.` : `${actMode && who !== '나' ? esc(who) + '의' : '내'} 보스 전투를 점수로 모아 본 곳.`} 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·딜사이클·생존·시너지를 100점으로 매김. 왼쪽에서 사람·직업·콘텐츠를 고르면 그것만 봄.</p>
+      <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름.` : `내 보스 전투를 점수로 모아 본 곳.`} 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·딜사이클·생존·시너지를 100점으로 매김. 왼쪽에서 사람·직업·콘텐츠를 고르면 그것만 봄.</p>
       ${todo.length ? `<div class="dbar"><span class="hint">아직 분석 안 한 트라이 ${todo.length}개 (파티원 전원 점수까지 · 트라이당 몇 초)</span><button type="button" class="dbtn runc">${run ? '분석 중…' : '전부 분석하기'}</button><span class="prog hint"${C.msg ? ' style="color:#d6113f;font-weight:700"' : ''}>${esc(C.msg || '')}</span></div>` : ''}
       <div class="cbody"></div></div>`;
     bd.querySelector('.back').addEventListener('click', () => show('logs'));
