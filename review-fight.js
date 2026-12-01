@@ -155,6 +155,7 @@
 .jf section.score>p{grid-column:2;margin:0}
 @media(max-width:700px){.jf section.score{grid-template-columns:1fr}.jf section.score>p{grid-column:1}}
 .jf section.why .wt td{padding:8px;vertical-align:top}.jf section.why .wt td:first-child{white-space:nowrap;width:1%}.jf section.why .wt td.n{width:1%}.jf section.why .wt .meta{margin-top:2px}
+.jf details.jmore{margin:0 0 14px}.jf details.jmore>summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--sub,#6f6c78);padding:6px 2px}.jf details.jmore[open]>summary{margin-bottom:8px}
 .jf .empty{color:var(--sub,#6f6c78);font-size:13px;margin:0}
 `;
   let cssOn = false;
@@ -370,8 +371,10 @@
     return `${sc ? `<section class="score"><div class="big g-${sc.grade}" style="--v:${sc.total}"><b>${sc.total}</b><span>${sc.grade}</span></div>
       <div class="parts">${sc.parts.map(p => `<div><span>${esc(p.k)} <small>${p.w}%</small></span>${bar(p.v, 100, p.v >= 80 ? '#2e9e55' : p.v >= 55 ? '#e58a00' : '#d6113f')}<b>${p.v}</b></div>`).join('')}</div>
       <p class="meta">실제 전투 ${mmss(eff)} 기준${A && A.abc.downMs ? ` (칠 수 없던 ${Math.round(A.abc.downMs / 1000)}초 제외 · 근거: ${esc(S.downSrc || '')})` : ''} <button type="button" class="dtog" style="padding:2px 9px;font-size:11.5px">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button> · 점수 = GCD 적용 30 · 재사용 기술 20 · 기믹 20 · 딜사이클 20(직업 검사가 있는 직업) · 생존 15 · 시너지 10 · 도트 5 · 오버힐 15(힐러)</p></section>` : ''}
-    ${sc && A ? scoreWhy(S, A, sc) : ''}
+    ${deathBrief(S)}
+    ${whip(S)}
     ${A && A.loss ? `<section><h3>딜 손해 추정 <small>이 실수들만 없었으면 약 ${num(A.loss.total)} 더 (지금 총 피해의 ${pct(A.loss.total / A.loss.tot, 0)})</small></h3><table>${A.loss.rows.map(r => `<tr><td><b>${esc(r[0])}</b></td><td style="width:34%">${bar(r[1], A.loss.rows[0][1], '#d6113f')}</td><td class="n">${num(r[1])}</td><td class="meta">${esc(r[2])}</td></tr>`).join('')}</table><p class="meta" style="margin:6px 0 0">기술 1번 평균 피해로 단순 계산한 추정치. 버프 기술(직접 피해 없음)은 빠짐.</p></section>` : ''}
+    <details class="jmore"><summary>점수 해설 보기 (항목별 근거·계산식)</summary>${sc && A ? scoreWhy(S, A, sc) : ''}</details>
     <div class="cards">
       ${card(realDps != null ? num(realDps) : '-', '실전투 DPS', rk ? 'rDPS ' + num(rk.amount) + ' · 전체 시간 DPS ' + num(me && me.dps) : me ? '전체 시간 DPS ' + num(me.dps) : '')}
       ${card(rk && rk.pct != null ? Math.round(rk.pct) + '%' : '-', '순위', rk ? '같은 직업 중 백분위' : '순위 없음(공개 순위 없는 전투)')}
@@ -381,15 +384,13 @@
       ${card(hr ? num(hr.hps) : '-', '초당 치유', hr && hr.total ? '오버힐 ' + pct(hr.over / (hr.over + hr.total)) : '')}
     </div>
     <section><h3>딜 그래프 <small>${esc(tname(S))} · 5초 평균 · 세로선 = 파티 시너지 / 빨간 점 = 사망</small></h3>${graph(S)}</section>
-    ${deathBrief(S)}
-    ${whip(S)}
     <section><h3>파티 점수 <small>파티원 모두 같은 기준(100점)으로 · 행을 누르면 그 사람 분석</small></h3><div class="pscores">${S.party ? '<p class="meta">파티원 기록 분석하는 중…</p>' : '<button type="button" class="prun">파티원 8명 점수 계산하기</button> <span class="meta">FFLogs 사용량을 꽤 씀(사람마다 질의 1번)</span>'}</div></section>
     <div class="two">
       <section><h3>파티 딜 <small>DPS</small></h3><table>${S.dmgRows.slice().sort((a, b) => b.dps - a.dps).map(r => `<tr class="click${r.id === S.target ? ' me' : ''}" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td style="width:45%">${bar(r.dps, maxD, ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.dps)}</td></tr>`).join('')}</table></section>
       <section><h3>먼저 고칠 것 <small><button type="button" data-go="an" style="padding:2px 8px;font-size:12px">분석 전체 보기 →</button></small></h3>
         ${top.length ? top.map(sgHtml(S)).join('') : '<p class="empty">눈에 띄는 문제 없음.</p>'}</section>
     </div>
-    ${more(S)}
+    <details class="jmore"><summary>내 딜 구성 · 많이 누른 기술 · 많이 맞은 공격 · 버프 유지율 더 보기</summary>${more(S)}</details>
     ${'' /* 반성 메모 칸은 뺌 */}${true ? '' : `<section><h3>반성 메모 <small>요약과 같이 반성노트에 저장</small></h3><textarea class="memo" placeholder="다음 트라이에서 고칠 것"></textarea>
       <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="pri savebtn">반성노트에 저장</button><span class="meta svmsg"></span></div></section>`}
     <details class="diag"><summary class="meta">데이터 확인 (분석이 이상하면 이걸 복사해서 보내줘)</summary><textarea readonly>${esc(JSON.stringify({ fight: S.fight && { id: S.fight.id, s: S.fight.startTime, e: S.fight.endTime }, target: S.target, players: S.players.map(p => [p.id, p.name, p.job]), raid: S.raid.length, diag: S.diag, analyze: S.A ? { acts: S.A.acts.length, gcd: S.A.abc.n } : null }, null, 1))}</textarea></details>`;

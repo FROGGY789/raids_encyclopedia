@@ -393,7 +393,9 @@ html.jh-on .rv-fab{display:none}
 
   function renderSet() {
     const t = lsGet(TOK, null);
-    bd.innerHTML = `<h3 style="margin:0 0 4px">FFLogs 연결</h3>
+    bd.innerHTML = `<h3 style="margin:0 0 4px">공대원 명단</h3><p class="hint">대시보드 「누구」·공대 비교·주간 리포트에 쓰는 이름 (게임 캐릭터 이름 그대로, 쉼표나 줄바꿈으로 구분). 이 PC에 저장.</p>
+      <div class="row" style="gap:8px;align-items:flex-start"><textarea class="memtx" style="flex:1;min-height:60px;font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#dddbe2)">${esc((window.JamLive ? window.JamLive.members() : []).join(', '))}</textarea><button type="button" class="dbtn memsv">저장</button></div><p class="hint memmsg"></p>
+      <h3 style="margin:18px 0 4px">FFLogs 연결</h3>
       <p class="hint">① <a href="${FF}/api/clients" target="_blank" rel="noopener">fflogs.com/api/clients</a> 에서 클라이언트 만들기 · Redirect URL 에 <code>${esc(redirect())}</code> 그대로 넣기<br>
       ② 비공개 로그도 보려면 <b>Public Client</b>(PKCE) 체크 → Client ID 만 넣고 "FFLogs 로그인"<br>
       ③ 공개 로그만이면 Client ID + Secret 을 넣어도 됨(이 브라우저에만 저장)</p>
@@ -408,6 +410,7 @@ html.jh-on .rv-fab{display:none}
       <p class="hint rl">FFLogs 사용량 확인 중…</p><p class="hint"><span class="cc">저장된 전투 데이터 확인 중…</span> <button type="button" class="ccl" style="padding:3px 10px;font-size:12px">저장 데이터 비우기</button></p><div class="err" aria-live="polite"></div>`;
     gql('query{rateLimitData{limitPerHour pointsSpentThisHour pointsResetIn}}').then(d => { const x = d.rateLimitData, el = bd.querySelector('.rl'); if (el && x) el.textContent = `FFLogs 사용량: 이번 1시간 ${Math.round(x.pointsSpentThisHour)} / ${x.limitPerHour} 포인트 · ${Math.ceil(x.pointsResetIn / 60)}분 뒤 초기화`; }).catch(e => { const el = bd.querySelector('.rl'); if (el) el.textContent = e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 씀 (1시간 안에 풀림)' : ''; });
     window.JamFFCache.count().then(n => { const el = bd.querySelector('.cc'); if (el) el.textContent = `이 브라우저에 저장된 전투 데이터 ${n || 0}개 (다시 열 때 FFLogs 사용량 0)`; });
+    bd.querySelector('.memsv').addEventListener('click', () => { const v = bd.querySelector('.memtx').value.split(/[,\n]+/).map(x => x.trim()).filter(Boolean); lsSet('jamkeon.live.members', v); bd.querySelector('.memmsg').textContent = `저장됨 · ${v.length}명`; });
     bd.querySelector('.ccl').addEventListener('click', async () => { if (!confirm('저장된 전투 데이터를 비울까? 다음에 열 때 FFLogs 에서 다시 받아옴.')) return; await window.JamFFCache.clear(); renderSet(); });
     const val = n => bd.querySelector(`[name=${n}]`).value.trim();
     const keep = () => { cfg = { id: val('id'), secret: val('secret'), name: val('name'), server: val('server'), region: 'KR' }; lsSet(LS, cfg); };
@@ -790,6 +793,54 @@ html.jh-on .rv-fab{display:none}
     }
     return { C, L };
   }
+  /* ---------- 공대 비교 · 주간 리포트 ---------- */
+  const PART_TIP = { 'GCD 적용': '이동 중에도 쓸 수 있는 기술로 GCD 이어 가기', '재사용 기술': '쿨이 돌아오면 바로 누르기', '기믹 처리': '혼자 맞는 공격 피하기', '생존': '죽지 않기 — 사망·전멸 탭에서 원인 확인', '딜사이클': '분석 탭의 직업 체크리스트 확인', '시너지 맞추기': '2분 버스트를 파티 시너지에 맞추기', '오버힐': '능력 힐·보호막 먼저, GCD 힐 줄이기', '도트 유지': '도트 끊기지 않게' };
+  function teamStats(R) {
+    const M = new Map(), names = ['나', ...(window.JamLive ? window.JamLive.members() : [])];
+    R.L.forEach(r => { const c = R.C[r.id]; if (!c || !c.party) return; c.party.forEach(q => { const key = q.me ? '나' : q.name; if (!names.includes(key)) return; const m = M.get(key) || M.set(key, { name: key, real: q.name, rows: [] }).get(key); m.rows.push({ at: c.at, score: q.score, deaths: q.deaths, mist: q.mist, parts: q.parts || [], job: q.job, boss: c.boss }); }); });
+    return names.map(n => M.get(n)).filter(Boolean).map(m => {
+      m.rows.sort((a, b) => a.at - b.at);
+      const av = k => m.rows.reduce((a, x) => a + (x[k] || 0), 0) / m.rows.length;
+      const pa = {}; m.rows.forEach(x => x.parts.forEach(p => { (pa[p.k] = pa[p.k] || []).push(p.v); }));
+      const weak = Object.entries(pa).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => a[1] - b[1])[0];
+      const l5 = m.rows.slice(-5), p5 = m.rows.slice(-10, -5), avg = a => a.length ? a.reduce((x, y) => x + y.score, 0) / a.length : null;
+      return { name: m.name, real: m.real, n: m.rows.length, score: av('score'), deaths: av('deaths'), mist: av('mist'), weak, trend: p5.length ? avg(l5) - avg(p5) : null, rows: m.rows, job: m.rows[m.rows.length - 1].job };
+    });
+  }
+  function teamTable(T) {
+    const c = v => v >= 80 ? '#1f8a55' : v >= 65 ? '#2a6fd0' : v >= 50 ? '#b86b00' : '#c8103a';
+    return `<section style="margin:0 0 14px"><h3 class="serif" style="margin:0 0 8px">공대 비교 <small class="hint">ACT 기록 전체 · 행을 누르면 그 사람만</small></h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13.5px">
+      <tr style="text-align:left;color:var(--sub,#6f6c78)"><th style="padding:6px">이름</th><th>판</th><th>평균 점수</th><th>최근 변화</th><th>판당 사망</th><th>판당 기믹 실수</th><th>가장 약한 항목</th></tr>
+      ${T.sort((a, b) => b.score - a.score).map(t => `<tr data-tw="${esc(t.name)}" style="border-top:1px solid var(--line,#dddbe2);cursor:pointer"><td style="padding:7px 6px"><b>${esc(t.name === '나' ? t.real + ' (나)' : t.name)}</b> <small class="hint">${esc(t.job || '')}</small></td><td>${t.n}</td><td><b style="color:${c(t.score)}">${Math.round(t.score)}</b> <small class="hint">${gradeOf(t.score)}</small></td>
+        <td>${t.trend == null ? '-' : `<b style="color:${t.trend >= 0 ? '#1f8a55' : '#c8103a'}">${t.trend >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(t.trend))}</b>`}</td><td>${t.deaths.toFixed(1)}</td><td>${t.mist.toFixed(1)}</td><td>${t.weak ? `${esc(t.weak[0])} <small class="hint">${Math.round(t.weak[1])}점</small>` : '-'}</td></tr>`).join('')}</table></div></section>`;
+  }
+  async function renderWeekly() {
+    const R = renderDash.R; if (!R) return;
+    const now = Date.now(), wk = weekKey(now), lw = weekKey(now - 7 * 864e5);
+    bd.innerHTML = '<p class="hint">이번 주 기록 모으는 중…</p>';
+    const T = teamStats(R), inW = (x, k) => weekKey(x.at) === k;
+    // 반복 실수: 이번 주 전투의 사망·혼자 맞은 공격을 사람별로
+    const rows = R.L.filter(r => weekKey(r.start) === wk), MIS = new Map();
+    for (let i = 0; i < rows.length; i += 6) await Promise.all(rows.slice(i, i + 6).map(async r => { try { const sm = await window.JamLive.getSum(r.id, r.month);
+      (sm.deaths || []).forEach(d => { const m = MIS.get(d.name) || MIS.set(d.name, new Map()).get(d.name); m.set(d.by, (m.get(d.by) || 0) + 3); });
+      (sm.players || []).forEach(p => (p.taken || []).filter(x => x.solo && x.n && !/^(공격|attack|unknown_)/i.test(x.n)).forEach(x => { const m = MIS.get(p.name) || MIS.set(p.name, new Map()).get(p.name); m.set(x.n, (m.get(x.n) || 0) + x.hits); }));
+    } catch (e) {} }));
+    const L = T.map(t => { const a = t.rows.filter(x => inW(x, wk)), b = t.rows.filter(x => inW(x, lw)), av = z => z.length ? z.reduce((p, q) => p + q.score, 0) / z.length : null;
+      const top = [...(MIS.get(t.real) || new Map())].sort((x, y) => y[1] - x[1])[0];
+      const tip = top ? `「${top[0]}」 피하기·버티기` : t.weak ? PART_TIP[t.weak[0]] || t.weak[0] : '-';
+      return { t, n: a.length, now: av(a), prev: av(b), deaths: a.reduce((p, q) => p + q.deaths, 0), top, tip }; }).filter(x => x.n || x.prev != null);
+    const fights = rows.length, kills = rows.filter(r => r.result === 'kill').length;
+    const txt = [`**우연 공대 주간 리포트 (${wk} 주)**`, `전투 ${fights}판 · 클리어 ${kills}판`, ...L.map(x => `- ${x.t.name === '나' ? x.t.real : x.t.name}: ${x.now != null ? Math.round(x.now) + '점' : '이번 주 기록 없음'}${x.now != null && x.prev != null ? ` (${x.now - x.prev >= 0 ? '+' : ''}${Math.round(x.now - x.prev)})` : ''} · 사망 ${x.deaths} · 고칠 것: ${x.tip}`)].join('\n');
+    bd.innerHTML = `<div class="row" style="margin:0 0 12px"><button type="button" class="dbtn wkb">← 대시보드</button></div>
+      <h2 class="dtitle">주간 공대 리포트 <small class="hint">${wk} 주 (월요일 시작) · 지난주와 비교</small></h2>
+      <p class="hint">전투 ${fights}판 · 클리어 ${kills}판</p>
+      <div class="dfights">${L.map(x => `<div class="dfc" style="cursor:default;background:${PASTEL[(x.t.name.length) % PASTEL.length]}"><span class="top"><span class="pill">${esc(x.t.name === '나' ? x.t.real + ' (나)' : x.t.name)}</span><span>${x.n}판</span></span>
+        <b class="serif">${x.now != null ? Math.round(x.now) + '점' : '-'}${x.now != null && x.prev != null ? ` <small style="font-size:14px;color:${x.now >= x.prev ? '#1f8a55' : '#c8103a'}">${x.now >= x.prev ? '▲' : '▼'} ${Math.abs(Math.round(x.now - x.prev))}</small>` : ''}</b>
+        <span class="meta2">사망 ${x.deaths}${x.top ? ` · 가장 많이 걸린 것 「${esc(x.top[0])}」` : ''}</span><span class="meta2"><b>고칠 것 1개:</b> ${esc(x.tip)}</span></div>`).join('') || '<p class="hint">이번 주 ACT 기록 없음</p>'}</div>
+      <section style="margin-top:16px"><h3 style="margin:0 0 6px">디스코드에 붙여 넣기</h3><textarea class="wktxt" readonly style="width:100%;min-height:160px;box-sizing:border-box;font:13px/1.5 ui-monospace,monospace">${esc(txt)}</textarea><button type="button" class="dbtn wkc" style="margin-top:6px">복사</button> <span class="hint wkm"></span></section>`;
+    bd.querySelector('.wkb').addEventListener('click', () => renderDash());
+    bd.querySelector('.wkc').addEventListener('click', () => { const ta = bd.querySelector('.wktxt'); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => { bd.querySelector('.wkm').textContent = '복사됨'; }).catch(() => { ta.select(); document.execCommand('copy'); bd.querySelector('.wkm').textContent = '복사됨'; }); });
+  }
   async function renderDash() {
     bd.innerHTML = '<p class="hint">불러오는 중…</p>';
     let list, cand = [], allList, sc = {};
@@ -804,6 +855,8 @@ html.jh-on .rv-fab{display:none}
       R.L.forEach(r => { const c = R.C[r.id]; if (!c || !c.party) return; const p = c.party.find(q => (who === '나' ? q.me : q.name === who)); if (!p) return;
         allList.push({ act: 1, id: c.id, month: c.month, at: c.at, boss: c.boss, job: p.job, score: p.score, grade: p.grade, parts: p.parts, up: p.up, deaths: p.deaths, mist: p.mist, dps: p.dps, kill: c.kill, pct: c.pct }); });
       allList.sort((a, b) => a.at - b.at);
+      renderDash.team = teamStats(R);
+      renderDash.R = R;
       renderDash.cnt = name => R.L.reduce((a, r) => a + (R.C[r.id] && (R.C[r.id].party || []).some(q => (name === '나' ? q.me : q.name === name)) ? 1 : 0), 0);
     } else {
     try { await loadReps(); } catch (e) { bd.innerHTML = `<div class="err">${esc(e.message === 'NEED_LOGIN' ? 'FFLogs 연결이 필요함 → 설정 탭' : e.message)}</div>`; return; }
@@ -834,6 +887,8 @@ html.jh-on .rv-fab{display:none}
       <div class="dmain">
       <h2 class="dtitle">${esc([actMode && who !== '나' ? who : '', dashJob, dashFilter].filter(Boolean).join(' · ') || (actMode && who !== '나' ? who + '의 전투 기록' : '나의 전투 기록'))}</h2>
       <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·생존·시너지를 100점으로 매김.` : (actMode ? `ACT로 기록한 전투를 ${who === '나' ? '내' : esc(who) + '의'} 기준으로 점수 매겨 모아 본 곳. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·딜사이클·생존·시너지를 100점으로 매김. 왼쪽에서 사람·직업·콘텐츠를 고르면 그것만 봄.` : 'FFLogs 에 올라간 내 보스 전투를 점수로 모아 본 곳. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·생존·시너지를 100점으로 매김. 왼쪽에서 콘텐츠를 고르면 그 전투만 봄.')}</p>
+      ${actMode && who === '나' && renderDash.team && renderDash.team.length ? teamTable(renderDash.team) : ''}
+      ${actMode ? '<div class="dbar" style="margin-bottom:6px"><button type="button" class="dbtn wkrep">주간 공대 리포트 →</button><span class="hint">이번 주 공대원 점수 변화 · 각자 고칠 것 1개 · 디스코드에 붙여 넣을 글</span></div>' : ''}
       <div class="dbar"><span class="hint">${list.length ? `점수가 매겨진 전투 ${list.length}개` : '아직 점수가 매겨진 전투가 없음'}${missing.length ? ` · 아직 분석 안 한 보스 전투 ${missing.length}개` : ''}</span>
         ${missing.length ? `<button type="button" class="dbtn runall">＋ 최근 전투 자동 분석 (${Math.min(15, missing.length)}개)</button>` : ''}<span class="prog hint"></span></div>
       <div class="dtiles">${[['오늘', tAvg, (days.get(today) || []).length + '판', 0], ['이번 주', wAvg, `${(weeks.get(wk) || []).length}판 ${delta(wAvg, lwAvg)}`, 1], ['지난주', lwAvg, (weeks.get(lastWk) || []).length + '판', 5],
@@ -854,6 +909,8 @@ html.jh-on .rv-fab{display:none}
     bd.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { dashFilter = b.dataset.f || null; renderDash(); }));
     bd.querySelectorAll('[data-j]').forEach(b => b.addEventListener('click', () => { dashJob = b.dataset.j || null; renderDash(); }));
     bd.querySelectorAll('.dfc[data-o]').forEach(tr => tr.addEventListener('click', () => { const o = tr.dataset.o; if (o.startsWith('act|')) { const [, id, m] = o.split('|'); window.JamLive.setBack(() => show('dash')); tab = 'fight'; window.JamLive.openIn(bd, id, m, who === '나' ? '' : who); return; } const [c, f] = o.split(':'); openFight(c, +f); }));
+    { const wr = bd.querySelector('.wkrep'); if (wr) wr.addEventListener('click', () => renderWeekly()); }
+    bd.querySelectorAll('tr[data-tw]').forEach(tr => tr.addEventListener('click', () => { lsSet(WHO_D, tr.dataset.tw); dashJob = null; renderDash(); }));
     bd.querySelectorAll('[data-who]').forEach(b => b.addEventListener('click', () => { lsSet(WHO_D, b.dataset.who); dashJob = null; renderDash(); }));
     bd.querySelectorAll('tr[data-o]').forEach(tr => tr.addEventListener('click', () => { const [c, f] = tr.dataset.o.split(':'); openFight(c, +f); }));
     // 저장된 전투 원본이 있는 전투는 자동으로 다시 계산(FFLogs 사용량 거의 0)
