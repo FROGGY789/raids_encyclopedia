@@ -202,7 +202,7 @@
     const sum = summarize(F, players, dur);
     if (S.batch) { S.batch.push(sum); return; } // 지난 로그 가져오는 중: 모았다가 한 번에 저장
     S.lastSaved = sum; lsSet(LOCAL_KEY, [sum].concat(lsGet(LOCAL_KEY, []).filter(x => x.id !== sum.id)).slice(0, 30));
-    saveRemote(sum).then(() => { S.msg = '저장됨: ' + sum.title; emit(); queueTryLog(sum); }).catch(e => { S.msg = '저장 실패(이 PC에는 남아 있음): ' + e.message; emit(); });
+    saveRemote(sum).then(() => { S.msg = '저장됨: ' + sum.title; emit(); queueTryLog(sum); refreshViews(); }).catch(e => { S.msg = '저장 실패(이 PC에는 남아 있음): ' + e.message; emit(); });
     emit();
   }
 
@@ -449,13 +449,29 @@
   async function list() {
     const data = D(); if (!data) return noField(lsGet(LOCAL_KEY, []).map(s2 => ({ id: s2.id, start: s2.start, dur: s2.dur, zone: s2.zone && s2.zone.name, boss: s2.boss, bossPct: s2.bossPct, result: s2.result, month: s2.month })));
     if (listCache && Date.now() - (listCache._t || 0) < 60000) return listCache;
-    const j = await data.getJson('index.json'); listCache = noField((j && j.list) || []); listCache._t = Date.now();
+    const j = await data.getJson('index.json'); listCache = noField((j && j.list) || []); listCache._t = Date.now(); lastTop = (j && j.list && j.list[0] && j.list[0].id) || lastTop;
     await fillParty(listCache);
     return listCache;
   }
   // 「내 기록」 맨 위: ACT 기록을 지역별 카드로 묶어서
+  // 저장되면 열려 있는 목록들을 바로 다시 그림 (내 기록 카드 · 실시간 목록)
+  const MOUNTS = [];
+  function refreshViews() {
+    listCache = null;
+    for (let i = MOUNTS.length - 1; i >= 0; i--) { const m = MOUNTS[i]; if (!m[0].isConnected) { MOUNTS.splice(i, 1); continue; } mountSummary(m[0], m[1], Object.assign({}, m[2], { _re: 1 })); }
+    if (host && host.isConnected && view === 'list') drawList();
+  }
+  // 다른 곳(ACT 오버레이)에서 저장한 것도 보이게: 탭으로 돌아오면 · 1분마다 새로 확인
+  let lastTop = null;
+  async function poll() {
+    if (document.hidden || !D() || (!MOUNTS.some(m => m[0].isConnected) && !(host && host.isConnected))) return;
+    try { const j = await D().getJson('index.json'), top = j && j.list && j.list[0] && j.list[0].id; if (lastTop && top && top !== lastTop) refreshViews(); lastTop = top || lastTop; } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  setInterval(poll, 60000);
   async function mountSummary(el, go, opt) {
     opt = opt || {};
+    if (!opt._re && !MOUNTS.some(m => m[0] === el)) MOUNTS.push([el, go, opt]);
     let L0 = []; try { L0 = await list(); } catch (e) { if (opt.only) el.innerHTML = `<p class="hint" style="color:#c0392b">ACT 기록을 못 읽음: ${esc(e.message)}</p>`; return; }
     if (!el.isConnected) return;
     if (!L0.length) { if (opt.only) el.innerHTML = '<p class="hint">아직 ACT 기록 없음. 게임 PC에서 「실시간」 탭으로 ACT에 연결하면 전투마다 쌓임.</p>'; return; }
