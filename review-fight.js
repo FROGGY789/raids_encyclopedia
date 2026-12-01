@@ -66,14 +66,17 @@
 
   /* ================= 화면 ================= */
   const css = `
-.jf{--bar:#8b6cff;max-width:1400px;margin:0 auto;color:#1b1420;background:linear-gradient(160deg,#fff1e6 0%,#ffe6ee 45%,#ece6ff 100%);border-radius:30px;padding:22px 24px 26px}
+.jf{--bar:#8b6cff;max-width:1400px;margin:0 auto;color:#1b1420;background:none;padding:6px 0 30px}
+.rv:has(.jf),dialog.rv:has(.jf){background:linear-gradient(160deg,#fff1e6 0%,#ffe6ee 45%,#ece6ff 100%) fixed!important;color:#1b1420}
+.rv:has(.jf) .rv-hd{border-bottom-color:#ffffffaa}
+.rv:has(.jf) .rv-hd .tabs button:not([aria-pressed=true]){background:#ffffff8c}
 .jf section{background:#ffffffc8!important;border:1px solid #fff!important;border-radius:26px!important;box-shadow:0 18px 44px -30px #7a3a5a66;backdrop-filter:blur(8px)}
 .jf section>h3{font-weight:800;color:#3b2e40}.jf section>h3 small,.jf .meta{color:#7d6f80}
 .jf .card{background:#ffffffc8!important;border:1px solid #fff;border-radius:22px!important;box-shadow:0 14px 34px -26px #7a3a5a77}
 .jf .tabs{border-bottom:0!important;background:#ffffff99;border-radius:999px;padding:4px;display:inline-flex!important;gap:2px;margin:14px 0 16px!important;max-width:100%}
 .jf .tabs button{border:0!important;border-radius:999px!important;padding:8px 14px!important;color:#7d6f80!important}
 .jf .tabs button[aria-selected=true]{background:#1b1420!important;color:#fff!important}
-.jf .pl{background:#ffffffb0!important;border-color:#fff!important}
+.jf .pl{background:#ffffffb0!important;border-color:#fff!important;color:#1b1420!important}.jf .pl[aria-pressed=true]{background:#1b1420!important;border-color:#1b1420!important;color:#fff!important;box-shadow:0 6px 16px -8px #1b142088}
 .jf .hero{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:16px;margin-bottom:14px}
 @media(max-width:900px){.jf .hero{grid-template-columns:1fr}}
 .jf .hero .ringc{display:flex;align-items:center;gap:16px;margin:0}
