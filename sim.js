@@ -117,6 +117,7 @@
     const fresh = () => ({ id: null, name: '', memo: '', items: [], from: '', plans: blankPlans() });
     let cur = fresh(), pi = 0;
     let sel = -1, kind = 'bad', dirty = false, autoT = 0;
+    const multi = new Set(); // Ctrl(⌘)+클릭으로 여러 개 고르기. 고른 것들 중 하나가 sel
     // 바뀌면 자동 저장 (이름 붙여 한 번 저장한 전략만)
     function touch() {
       dirty = true; status(cur.id ? '저장 대기…' : '저장 안 됨 · 이름 적고 저장', '');
@@ -338,7 +339,7 @@
       const pp = pal.querySelector('.props'); if (!pp) return;
       pp.innerHTML = '';
       const o = cur.items[sel];
-      if (!o) { pp.innerHTML = '<p class="note">판에서 손잡이를 누르면 여기서 크기·방향·글자를 고칠 수 있음</p>'; return; }
+      if (!o) { pp.innerHTML = '<p class="note">Ctrl(맥은 ⌘)+클릭으로 여러 개를 골라 같이 옮길 수 있음. 판에서 손잡이를 누르면 여기서 크기·방향·글자를 고칠 수 있음</p>'; return; }
       const field = (label, key, type, opts) => {
         const l = document.createElement('label'); l.textContent = label;
         let i;
@@ -388,12 +389,13 @@
       { const ag = cur.items.find(o => o && o.p === aggroOf() && o.xy);
         if (ag) { const [x, y] = ag.xy, r = 4.2, pts = Array.from({ length: 10 }, (_, k) => { const a = Math.PI / 5 * k - Math.PI / 2, rr = k % 2 ? r * 0.45 : r; return `${(x + 7 + Math.cos(a) * rr).toFixed(1)},${(y - 7 + Math.sin(a) * rr).toFixed(1)}`; }).join(' ');
           svg.insertAdjacentHTML('beforeend', `<polygon class="aggro" points="${pts}" fill="#f5c518" stroke="#8a6d00" stroke-width=".8" pointer-events="none"><title>어그로</title></polygon>`); } }
+      if (sel < 0) multi.clear(); [...multi].forEach(i => { if (!cur.items[i]) multi.delete(i); });
       const ns = 'http://www.w3.org/2000/svg', g = document.createElementNS(ns, 'g');
       cur.items.forEach((o, i) => handlesOf(o, i).forEach(h => {
         const c = document.createElementNS(ns, 'circle');
         c.setAttribute('cx', h.p[0]); c.setAttribute('cy', h.p[1]); c.setAttribute('r', h.r);
         c.setAttribute('class', 'h'); c.dataset.i = h.i; c.dataset.k = h.k;
-        const on = h.i === sel;
+        const on = h.i === sel || multi.has(h.i);
         c.setAttribute('fill', h.ring ? (on ? '#a597e3' : '#fff') : 'transparent');
         c.setAttribute('stroke', on ? '#a597e3' : h.ring ? '#7a7590' : 'rgba(0,0,0,0)');
         c.setAttribute('stroke-width', on ? 2 : 1.2);
@@ -440,15 +442,28 @@
       const p0 = svgPt(e);
       let i, k;
       if (h) { i = +h.dataset.i; k = h.dataset.k; }
-      else { i = hitTest(p0); k = 'body'; if (i < 0) { if (sel >= 0) { sel = -1; render(); props(); } return; } }
+      else { i = hitTest(p0); k = 'body'; if (i < 0) { if (sel >= 0 || multi.size) { sel = -1; multi.clear(); render(); props(); } return; } }
       e.preventDefault();
-      sel = i; drag = { k, p0, o0: clone(cur.items[sel]), pre: snap() };
+      // Ctrl(⌘)+클릭: 여러 개 고르기 (다시 누르면 빼기)
+      if (e.ctrlKey || e.metaKey) {
+        if (!multi.size && sel >= 0) multi.add(sel);
+        if (multi.has(i)) { multi.delete(i); sel = multi.size ? [...multi].pop() : -1; render(); props(); status(multi.size > 1 ? `${multi.size}개 선택 · 끌어서 같이 옮기기` : '', ''); return; }
+        multi.add(i); sel = i; k = 'body';
+        status(`${multi.size}개 선택 · 끌어서 같이 옮기기`, '');
+      } else if (!((k === 'body' || k === 'xy') && multi.has(i) && multi.size > 1)) multi.clear();
+      sel = i;
+      if ((k === 'body' || k === 'xy') && multi.size > 1) drag = { k: 'group', p0, o0s: new Map([...multi].map(j => [j, clone(cur.items[j])])), pre: snap() };
+      else drag = { k, p0, o0: clone(cur.items[sel]), pre: snap() };
       board.setPointerCapture(e.pointerId); render(); props();
     });
     board.addEventListener('pointermove', e => {
       if (!drag) { if (e.pointerType === 'mouse') board.classList.toggle('over', !!(e.target.closest && e.target.closest('.h')) || hitTest(svgPt(e)) >= 0); return; }
       const p = svgPt(e), dx = p[0] - drag.p0[0], dy = p[1] - drag.p0[1], o = cur.items[sel], o0 = drag.o0;
       const mv = q => [r1(q[0] + dx), r1(q[1] + dy)];
+      if (drag.k === 'group') { // 고른 것 전부 같이 옮기기
+        drag.o0s.forEach((b0, j) => { const t = cur.items[j]; if (!t) return; if (b0.xy) t.xy = mv(b0.xy); if (b0.z === 'band') { t.a = mv(b0.a); t.b = mv(b0.b); } if (b0.ar) t.ar = b0.ar.map(mv); if (b0.te) t.te = b0.te.map(mv); });
+        touch(); render(); return;
+      }
       switch (drag.k) {
         case 'xy': o.xy = mv(o0.xy); break;
         case 'body': // 통째로 옮기기
@@ -474,7 +489,7 @@
     const end = () => { if (drag) { if (snap() !== drag.pre) record(drag.pre); drag = null; props(); } };
     board.addEventListener('pointerup', end); board.addEventListener('pointercancel', end);
     root.addEventListener('keydown', e => {
-      if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0 && !e.target.closest('input,textarea,select')) { e.preventDefault(); record(); cur.items.splice(sel, 1); sel = -1; touch(); render(); props(); }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0 && !e.target.closest('input,textarea,select')) { e.preventDefault(); record(); const del = multi.size > 1 ? [...multi].sort((a, b) => b - a) : [sel]; del.forEach(j => cur.items.splice(j, 1)); sel = -1; multi.clear(); touch(); render(); props(); }
     });
     board.tabIndex = 0;
     root.querySelector('.undo').addEventListener('click', undo);
