@@ -21,6 +21,7 @@
     const pid = new Map(PL.map((p, i) => [p.id, i + 1]));
     const EN = (sum.enemies || []);
     const eid = new Map(EN.map((e, i) => [e.id, 100 + i]));
+    sum._num2act = Object.fromEntries([...pid].map(([a, n]) => [n, a])); sum._bossAct = (EN.find(e => e.boss) || EN[0] || {}).id; // 방향 판정용
     const bossName = sum.boss || (EN.find(e => e.boss) || {}).name || '';
     // 기술 이름: 저장된 표 + 시전·맞은 기록에서
     const ab = new Map(Object.entries(sum.ab || {}).map(([g, n]) => [+g, n]));

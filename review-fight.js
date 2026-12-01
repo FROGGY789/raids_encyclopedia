@@ -348,7 +348,10 @@
   }
 
   /* ---------- 공통 조각 ---------- */
-  const icon = (S, guid, ic) => { const a = S.ab.get(guid); const f = ic || (a && a.icon); return f ? `<img data-ic src="${ICON}${esc(f)}" alt="" loading="lazy">` : ''; };
+  // 아이콘: FFLogs 가 준 것 → 없으면(ACT 기록) 게임 데이터 아이콘(xivapi). 100만 이상은 상태(버프·디버프)
+  const gIcon = guid => window.JamIcon ? (guid >= 1e6 ? window.JamIcon(guid - 1e6, true) : window.JamIcon(guid)) : null;
+  const icon = (S, guid, ic) => { const a = S.ab.get(guid); const f = ic || (a && a.icon); if (f) return `<img data-ic src="${ICON}${esc(f)}" alt="" loading="lazy">`; const g = guid != null && gIcon(+guid); return g ? `<img data-ic src="${esc(g)}" alt="" loading="lazy">` : ''; };
+  const auraImg = a => a.icon ? `<img data-ic src="${ICON}${esc(a.icon)}" alt="">` : (a.guid && gIcon(a.guid < 1e6 ? a.guid + 1e6 : a.guid) ? `<img data-ic src="${esc(gIcon(a.guid < 1e6 ? a.guid + 1e6 : a.guid))}" alt="">` : '');
   const abName = (S, guid, fallback) => { const a = S.ab.get(guid); return (a && a.name) || fallback || ('#' + guid); };
   const bar = (v, max, color) => `<div class="bar"><u style="width:${Math.max(0, Math.min(100, max ? v / max * 100 : 0)).toFixed(1)}%${color ? ';background:' + color : ''}"></u></div>`;
   const jobTag = j => `<span class="job" style="background:${ROLE_C[roleOf(j)]}">${esc(jobKo(j))}</span>`;
@@ -368,6 +371,7 @@
       <div class="parts">${sc.parts.map(p => `<div><span>${esc(p.k)} <small>${p.w}%</small></span>${bar(p.v, 100, p.v >= 80 ? '#2e9e55' : p.v >= 55 ? '#e58a00' : '#d6113f')}<b>${p.v}</b></div>`).join('')}</div>
       <p class="meta">실제 전투 ${mmss(eff)} 기준${A && A.abc.downMs ? ` (칠 수 없던 ${Math.round(A.abc.downMs / 1000)}초 제외 · 근거: ${esc(S.downSrc || '')})` : ''} <button type="button" class="dtog" style="padding:2px 9px;font-size:11.5px">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button> · 점수 = GCD 적용 30 · 재사용 기술 20 · 기믹 20 · 딜사이클 20(직업 검사가 있는 직업) · 생존 15 · 시너지 10 · 도트 5 · 오버힐 15(힐러)</p></section>` : ''}
     ${sc && A ? scoreWhy(S, A, sc) : ''}
+    ${A && A.loss ? `<section><h3>딜 손해 추정 <small>이 실수들만 없었으면 약 ${num(A.loss.total)} 더 (지금 총 피해의 ${pct(A.loss.total / A.loss.tot, 0)})</small></h3><table>${A.loss.rows.map(r => `<tr><td><b>${esc(r[0])}</b></td><td style="width:34%">${bar(r[1], A.loss.rows[0][1], '#d6113f')}</td><td class="n">${num(r[1])}</td><td class="meta">${esc(r[2])}</td></tr>`).join('')}</table><p class="meta" style="margin:6px 0 0">기술 1번 평균 피해로 단순 계산한 추정치. 버프 기술(직접 피해 없음)은 빠짐.</p></section>` : ''}
     <div class="cards">
       ${card(realDps != null ? num(realDps) : '-', '실전투 DPS', rk ? 'rDPS ' + num(rk.amount) + ' · 전체 시간 DPS ' + num(me && me.dps) : me ? '전체 시간 DPS ' + num(me.dps) : '')}
       ${card(rk && rk.pct != null ? Math.round(rk.pct) + '%' : '-', '순위', rk ? '같은 직업 중 백분위' : '순위 없음(공개 순위 없는 전투)')}
@@ -403,7 +407,7 @@
       <section><h3>내 딜 구성 <small>기술별 피해 비율</small></h3>${ab.length ? `<table>${ab.slice(0, 7).map(x => row(icon(S, x.guid, x.abilityIcon), x.name, (x.total || 0) / abM, '#7b68d6', pct((x.total || 0) / abT))).join('')}</table>` : '<p class="empty">기록 없음</p>'}</section>
       <section><h3>많이 누른 기술 <small>시전 횟수</small></h3>${cnt.length ? `<table>${cnt.map(c => row(icon(S, c.g), abName(S, c.g), c.n / cM, S.A.gcdSet.has(c.g) ? '#7b68d6' : '#3f7fd6', c.n + '번')).join('')}</table>` : '<p class="empty">시전 기록 없음</p>'}</section>
       <section><h3>많이 맞은 공격 <small>${esc(tname(S))}</small></h3>${tk.length ? `<table>${tk.map(x => row(icon(S, x.guid), x.name, x.total / tkM, '#d24545', num(x.total) + ` <span class="meta">${x.hits}번</span>`)).join('')}</table>` : '<p class="empty">기록 없음</p>'}</section>
-      <section><h3>버프 유지율</h3>${bf.length ? `<table>${bf.map(a => row(a.icon ? `<img data-ic src="${ICON}${esc(a.icon)}" alt="">` : '', a.name, a.up, '#2e9e55', pct(a.up))).join('')}</table>` : '<p class="empty">기록 없음</p>'}</section>
+      <section><h3>버프 유지율</h3>${bf.length ? `<table>${bf.map(a => row(auraImg(a), a.name, a.up, '#2e9e55', pct(a.up))).join('')}</table>` : '<p class="empty">기록 없음</p>'}</section>
     </div>
     ${S.deaths.length ? `<section><h3>사망 기록 <small>파티 ${S.deaths.length}번</small></h3><table>${S.deaths.slice().sort((a, b) => a.t - b.t).map(d => `<tr class="click${d.id === S.target ? ' me' : ''}" data-pp="${d.id}"><td class="n" style="width:60px">${mmss(d.t)}</td><td>${jobTag(d.job)}${esc(d.name)}</td><td>${esc(d.by)}</td></tr>`).join('')}</table></section>` : ''}`;
   }
@@ -588,6 +592,7 @@
     try {
       const T = (await S.opt.gql(Q_TIME, Object.assign({ c: S.code, f: [S.fid] }, S.win ? { st: S.win.s, et: S.win.e } : {}))).reportData.report;
       const ser = (tdata(T.pg).series || []).filter(x => !/^total$/i.test(x.name || ''));
+      if (first || !S.pg) S.pg = ser; // 시너지 기여 계산용(사람별 딜 그래프)
       // 1초 칸마다 '누구라도 딜을 넣었나'. 사람마다 그래프 점 간격·시각이 달라서, 점 하나가 자기 간격만큼의 시간을 덮는다고 봄
       const N = Math.ceil(S.dur / 1000), act = new Uint8Array(N + 1);
       ser.forEach(x => {
@@ -760,9 +765,42 @@
       const E = new Map(); (S.enemyAuras || []).forEach(a => { const sid = (a.guid || 0) >= 1e6 ? a.guid - 1e6 : (a.guid || 0); const arr = (a.bands || []).map(x => ({ s: x.startTime - t0, e: x.endTime - t0 })); if (arr.length) E.set(sid, (E.get(sid) || []).concat(arr)); });
       if (window.JamJobRules) jr = window.JamJobRules.run({ job, acts, nm, gcd, dur, effDur, down: S.down || [], buffs: B, enemy: E.size ? E : null, heal: heal ? heal.rows.map(r => Object.assign({}, r, { gcd: window.JAM_GCD_IDS ? window.JAM_GCD_IDS.has(r.guid) : r.gcd })) : null });
     } catch (e) { S.diag.jobErr = e.message; }
-    if (jr) { jr.ck.forEach(c => ck.push(Object.assign({ job: 1 }, c))); jr.sugg.forEach(x => sugg.push(x)); }
+    // 방향 판정 (ACT 위치 기록이 있을 때): 측면·후방 기술을 보스 기준 맞는 방향에서 썼나. 진북(1250) 켜져 있으면 성공
+    const POSI = { 66: 'r', 56: 'f', 36947: 'f', 88: 'r', 25772: 'r', 3556: 'r', 3554: 'f', 2255: 'r', 3563: 'f', 2258: 'r', 7481: 'r', 7482: 'f', 24382: 'f', 24383: 'r', 36970: 'f', 36971: 'r', 34610: 'f', 34611: 'f', 34612: 'r', 34613: 'r', 34621: 'f', 34622: 'r' };
+    let posi = null;
+    try {
+      const RP = S.opt.replay, me = RP && RP._num2act && RP._num2act[id], bo = RP && RP._bossAct, pos = RP && RP.pos;
+      const used = acts.filter(a => POSI[a.g]);
+      if (me && bo && pos && pos[me] && pos[bo] && used.length) {
+        const smp = (arr, t) => { const s0 = t / 1000; let b = null; for (const x of arr) { if (x[0] > s0 + 0.5) break; b = x; } return b; };
+        const tn = (P.R.buffs ? entries(P.R.buffs) : []).filter(a => ((a.guid || 0) % 1e6) === 1250).flatMap(a => (a.bands || []).map(x => [x.startTime - t0, x.endTime - t0]));
+        const rows = used.map(a => { const p = smp(pos[me], a.t), b = smp(pos[bo], a.t); if (!p || !b) return null;
+          const vx = p[1] - b[1], vy = p[2] - b[2], L = Math.hypot(vx, vy) || 1, fx = Math.sin(b[3] || 0), fy = Math.cos(b[3] || 0), ang = Math.acos(Math.max(-1, Math.min(1, (vx * fx + vy * fy) / L))) * 180 / Math.PI;
+          const side = ang > 135 ? 'r' : ang > 45 ? 'f' : 'front', need = POSI[a.g], tnOn = tn.some(x => a.t >= x[0] - 300 && a.t <= x[1] + 300);
+          return { a, ok: tnOn || side === need, side, need, tnOn }; }).filter(Boolean);
+        if (rows.length >= 3) {
+          const bad = rows.filter(r => !r.ok), v = 1 - bad.length / rows.length, SN = { r: '후방', f: '측면', front: '정면' };
+          posi = { v, n: rows.length, bad };
+          ck.push({ k: 'posi', job: 1, title: '방향 맞추기 (측면·후방)', v, cls: lvl(v, 0.9, 0.75), desc: '측면·후방 기술은 보스의 그 방향에서 써야 추가 위력이 붙음. 못 맞출 때는 진북을 쓰기. 위치 기록(1초 간격)으로 판정해서 경계에 서 있으면 조금 틀릴 수 있음.',
+            items: [`${rows.length}번 중 ${rows.length - bad.length}번 성공`, ...bad.slice(0, 6).map(r => `${mmss(r.a.t)} ${nm(r.a.g)} — ${SN[r.need]} 기술인데 ${SN[r.side]}에서 씀`)] });
+          if (bad.length) sugg.push({ sev: bad.length >= 4 ? 3 : 2, text: `방향 기술 ${bad.length}번 실패. 보스 측면·후방 자리를 미리 잡거나 진북을 쓰기.`, why: bad.slice(0, 4).map(r => `${mmss(r.a.t)} ${nm(r.a.g)}`).join(', '), g: bad[0].a.g });
+        }
+      }
+    } catch (e) { S.diag.posiErr = e.message; }
+    if (jr) { jr.ck.forEach(c => ck.push(Object.assign({ job: 1 }, c))); jr.sugg.forEach(x => sugg.push(x)); if (posi) jr.v = (jr.v * jr.ck.length + posi.v) / (jr.ck.length + 1); }
+    // 딜 손해 추정: GCD 공백 · 놓친 재사용 기술 · 사망
+    const loss = (() => {
+      const ab = entries(P.R && P.R.dmgAb), tot = ab.reduce((x, y) => x + (y.total || 0), 0); if (!tot) return null;
+      const gd = ab.filter(x => gcdSet.has(x.guid)).reduce((x, y) => x + (y.total || 0), 0), ng = acts.filter(a => a.gcd).length;
+      const perG = ng ? (gd || tot * 0.7) / ng : 0, rows = [];
+      if (abc.idle > 0 && perG) rows.push(['GCD 공백', abc.idle / gcd * perG, `약 ${(abc.idle / 1000).toFixed(0)}초 = GCD ${Math.round(abc.idle / gcd)}번 × 1번 평균 ${Math.round(perG).toLocaleString('ko-KR')}`]);
+      cds.forEach(c => { const miss = c.max - c.uses; if (miss <= 0) return; const d = ab.find(x => x.guid === c.g), per = d && c.uses ? d.total / c.uses : 0; if (per) rows.push([`「${nm(c.g)}」 놓침`, miss * per, `${miss}번 × 1번 평균 ${Math.round(per).toLocaleString('ko-KR')}`]); });
+      deaths.forEach(d => { const end = S.wipeT != null ? Math.min(S.wipeT, dur) : dur, dead = Math.max(0, end - d.t - 10000); if (dead > 0) rows.push([`${mmss(d.t)} 사망`, dead / 1000 * tot / Math.max(1, (effDur - dead) / 1000), `쓰러져 있던 약 ${Math.round(dead / 1000)}초(부활 10초 빼고) × 평소 DPS`]); });
+      rows.sort((a, b) => b[1] - a[1]);
+      return rows.length ? { rows, total: rows.reduce((x, y) => x + y[1], 0), tot } : null;
+    })();
     sugg.sort((a, b) => b.sev - a.sev);
-    return { jr, abc, cds, align, dots, heal, onlyMe, vulns, deaths, interrupted, weaves, pots, ck, sugg, acts, gcdSet, mine };
+    return { loss, posi, jr, abc, cds, align, dots, heal, onlyMe, vulns, deaths, interrupted, weaves, pots, ck, sugg, acts, gcdSet, mine };
   }
   const iconTxt = (S, g) => icon(S, g) ? icon(S, g).replace('<img', '<img style="width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:4px"') : '';
 
@@ -782,8 +820,24 @@
     const ab = S.P ? entries(S.P.R.dmgAb).slice().sort((a, b) => b.total - a.total) : [], abT = ab.reduce((s, x) => s + (x.total || 0), 0), abM = Math.max(1, ...ab.map(x => x.total || 0));
     return `<section><h3>파티 딜량 <small>행을 누르면 그 사람으로 분석</small></h3><table><tr><th>이름</th><th>비율</th><th class="n">총 피해</th><th class="n">DPS</th><th class="n">rDPS</th><th class="n">순위</th><th class="n">활동 시간</th></tr>
       ${rows.map(r => { const rk = S.rank.get(lc(r.name)); return `<tr class="click${r.id === S.target ? ' me' : ''}" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td style="width:28%">${bar(r.total, max, ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.total)} <span class="meta">${pct(r.total / tot)}</span></td><td class="n">${num(r.dps)}</td><td class="n">${rk ? num(rk.amount) : '-'}</td><td class="n">${rk && rk.pct != null ? Math.round(rk.pct) + '%' : '-'}</td><td class="n">${pct(r.active)}</td></tr>`; }).join('')}</table></section>
+      ${(() => { const C = contrib(S); if (!C) return ''; const eff = S.A ? S.A.abc.effDur / 1000 : S.dur / 1000, mx = Math.max(1, ...C.map(x => x.r.total - x.rc + x.g)); return `<section><h3>시너지 기여 (추정) <small>준 딜 = 내 시너지로 남들이 더 낸 몫 · 받은 딜 = 남의 시너지 덕에 내가 더 낸 몫 · 조정 DPS = 받은 건 빼고 준 건 더한 것(FFLogs rDPS 비슷)</small></h3><table><tr><th>이름</th><th></th><th class="n">준 딜</th><th class="n">받은 딜</th><th class="n">조정 DPS</th></tr>
+        ${C.slice().sort((a, b) => (b.r.total - b.rc + b.g) - (a.r.total - a.rc + a.g)).map(x => `<tr class="click${x.r.id === S.target ? ' me' : ''}" data-pp="${x.r.id}"><td>${jobTag(x.r.job)}${esc(x.r.name)}</td><td style="width:26%">${bar(x.r.total - x.rc + x.g, mx, ROLE_C[roleOf(x.r.job)])}</td><td class="n">${x.g ? num(x.g) : '-'}</td><td class="n">${x.rc ? num(x.rc) : '-'}</td><td class="n"><b>${num((x.r.total - x.rc + x.g) / eff)}</b></td></tr>`).join('')}</table></section>`; })()}
       <section><h3>기술별 딜 <small>${esc(tname(S))}</small></h3>${ab.length ? `<table><tr><th>기술</th><th>비율</th><th class="n">총 피해</th><th class="n">횟수</th><th class="n">1회 평균</th><th class="n">극대</th><th class="n">직격</th></tr>
       ${ab.map(x => `<tr><td><span class="ab">${icon(S, x.guid, x.abilityIcon)}${esc(x.name)}</span></td><td style="width:24%">${bar(x.total, abM)}</td><td class="n">${num(x.total)} <span class="meta">${pct(x.total / abT)}</span></td><td class="n">${num(x.hitCount)}</td><td class="n">${num(x.hitCount ? x.total / x.hitCount : null)}</td><td class="n">${x.critHitCount != null && x.hitCount ? pct(x.critHitCount / x.hitCount, 0) : '-'}</td><td class="n">${x.directHitCount != null && x.hitCount ? pct(x.directHitCount / x.hitCount, 0) : '-'}</td></tr>`).join('')}</table>` : '<p class="empty">기록 없음</p>'}</section>`;
+  }
+  /* ---------- 시너지 기여 (rDPS 비슷한 추정) ----------
+   * 파티 시너지(전투 연도·점복 등)가 켜진 동안 다른 사람이 낸 딜 중 시너지 몫을 시너지를 건 사람에게 돌려줌 */
+  const RBUF = { 16552: [.06, 20], 7396: [.05, 20], 3557: [.05, 20], 7520: [.05, 20], 24405: [.03, 20], 25801: [.05, 20], 16004: [.05, 20], 118: [.05, 20], 25785: [.06, 20], 7436: [.05, 20], 2248: [.05, 20], 36957: [.05, 20], 34675: [.05, 20], 2258: [.05, 15] };
+  function contrib(S) {
+    if (!S.pg || !S.pg.length || !S.raid || !S.raid.length) return null;
+    const byName = new Map(S.players.map(p => [p.name, p]));
+    const SER = S.pg.map(x => ({ p: byName.get(x.name), pts: points(S, x).sort((a, b) => a.t - b.t) })).filter(x => x.p && x.pts.length);
+    if (!SER.length) return null;
+    const dmgIn = (x, a, b) => x.pts.reduce((s, q) => s + (q.t >= a && q.t < b ? q.v : 0), 0) * ((x.pts.length > 1 ? (x.pts[x.pts.length - 1].t - x.pts[0].t) / (x.pts.length - 1) : 1000) / 1000);
+    const G = new Map(), Rv = new Map();
+    S.raid.forEach(r => { const b = RBUF[r.id]; if (!b) return; SER.forEach(x => { if (x.p.id === r.src) return; const d = dmgIn(x, r.t, r.t + b[1] * 1000), c = d * b[0] / (1 + b[0]); G.set(r.src, (G.get(r.src) || 0) + c); Rv.set(x.p.id, (Rv.get(x.p.id) || 0) + c); }); });
+    if (!G.size) return null;
+    return S.dmgRows.map(r => ({ r, g: G.get(r.id) || 0, rc: Rv.get(r.id) || 0 }));
   }
   /* ---------- 치유량 ---------- */
   function vHeal(S) {
@@ -946,7 +1000,7 @@
     const db = P ? entries(P.R.debuffs).map(a => ({ name: a.name, guid: a.guid, icon: a.abilityIcon || a.icon, up: (a.totalUptime || 0) / tt, n: a.totalUses, bands: a.bands || [] })).sort((a, b) => b.n - a.n) : [];
     const en = S.enemyAuras.slice().sort((a, b) => b.up - a.up);
     const bands = (b, c) => `<div class="bar" style="height:14px">${(b || []).map(x => `<u style="left:${((x.startTime - S.t0) / S.dur * 100).toFixed(2)}%;width:${Math.max(0.3, (x.endTime - x.startTime) / S.dur * 100).toFixed(2)}%;background:${c};border-radius:2px"></u>`).join('')}</div>`;
-    const tbl = (rows, c, vuln) => rows.length ? `<table><tr><th>이름</th><th>켜져 있던 구간</th><th class="n">유지율</th><th class="n">횟수</th></tr>${rows.map(a => `<tr ${vuln && VULN.test(a.name) ? 'style="box-shadow:inset 3px 0 0 #d6113f"' : ''}><td><span class="ab">${a.icon ? `<img data-ic src="${ICON}${esc(a.icon)}" alt="">` : ''}${esc(a.name)}</span></td><td style="width:40%">${a.bands.length ? bands(a.bands, c) : bar(a.up, 1, c)}</td><td class="n">${pct(a.up)}</td><td class="n">${num(a.n)}</td></tr>`).join('')}</table>` : '<p class="empty">기록 없음</p>';
+    const tbl = (rows, c, vuln) => rows.length ? `<table><tr><th>이름</th><th>켜져 있던 구간</th><th class="n">유지율</th><th class="n">횟수</th></tr>${rows.map(a => `<tr ${vuln && VULN.test(a.name) ? 'style="box-shadow:inset 3px 0 0 #d6113f"' : ''}><td><span class="ab">${auraImg(a)}${esc(a.name)}</span></td><td style="width:40%">${a.bands.length ? bands(a.bands, c) : bar(a.up, 1, c)}</td><td class="n">${pct(a.up)}</td><td class="n">${num(a.n)}</td></tr>`).join('')}</table>` : '<p class="empty">기록 없음</p>';
     return `<section><h3>버프 <small>${esc(tname(S))}에게 걸린 버프</small></h3>${tbl(bf, '#2e9e55')}</section>
       <section><h3>디버프 <small>${esc(tname(S))}에게 걸린 디버프 · 빨간 줄 = 기믹 실수로 붙는 것</small></h3>${tbl(db, '#d24545', 1)}</section>
       <section><h3>적에게 걸린 디버프 <small>도트·파티 시너지 유지율</small></h3>${tbl(en, '#7b68d6')}</section>`;
