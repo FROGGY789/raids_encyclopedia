@@ -23,22 +23,18 @@
 @keyframes jhBg{to{transform:scale(1.1) translate(-1.2%,-.8%)}}
 .jh-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,255,255,.08),rgba(6,30,52,.28) 85%)}
 .jh-in{position:relative;min-height:100%;display:grid;place-items:center;padding:40px 18px;box-sizing:border-box}
-.jh-cards{display:grid;grid-template-columns:repeat(3,clamp(200px,20vw,280px));gap:clamp(16px,2.2vw,30px);perspective:1200px}
-@media(max-width:760px){.jh-cards{grid-template-columns:min(80vw,320px)}.jh-card{aspect-ratio:auto!important;min-height:190px!important}.jh-card .art svg{height:96px!important}}
-.jh-card{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2vh,22px);aspect-ratio:4/5;padding:28px 20px 26px;border-radius:30px;cursor:pointer;color:#fff;
-  background:linear-gradient(150deg,rgba(255,255,255,.34),rgba(255,255,255,.1) 55%,rgba(255,255,255,.18));border:1px solid rgba(255,255,255,.55);
-  -webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
-  box-shadow:0 40px 80px -40px rgba(4,30,54,.6),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.18);transform-style:preserve-3d;transition:transform .4s cubic-bezier(.2,.8,.2,1),background .35s,box-shadow .35s;will-change:transform}
-.jh-card:hover{background:linear-gradient(150deg,rgba(255,255,255,.46),rgba(255,255,255,.16) 55%,rgba(255,255,255,.26));box-shadow:0 50px 90px -40px rgba(4,30,54,.7),inset 0 1px 0 rgba(255,255,255,.9)}
-.jh-card:focus-visible{outline:2px solid #fff;outline-offset:5px}
-.jh-card .glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(360px circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.38),rgba(255,255,255,0) 60%);opacity:0;transition:opacity .3s}
-.jh-card:hover .glare{opacity:1}
-.jh-card .art{display:grid;place-items:center;width:100%}
-.jh-card .art svg{width:auto;max-width:92%;height:clamp(120px,17vh,190px);overflow:visible;filter:drop-shadow(0 10px 18px rgba(4,30,54,.25));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-.jh-card:hover .art svg{transform:translateY(-4px) scale(1.04)}
-.jh-card h2{margin:0;font:700 clamp(22px,1.9vw,30px)/1 'Gowun Batang',serif;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 12px rgba(4,30,54,.35)}
+.jh-cards{display:flex;gap:clamp(26px,5vw,72px);align-items:center;justify-content:center;flex-wrap:wrap}
+.jh-card{all:unset;box-sizing:border-box;position:relative;display:block;width:clamp(128px,14vw,200px);aspect-ratio:1;cursor:pointer;border-radius:28%;transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s;will-change:transform;filter:drop-shadow(0 18px 26px rgba(3,20,48,.45))}
+.jh-card svg{display:block;width:100%;height:100%;overflow:visible}
+.jh-card:hover{transform:translateY(-8px) scale(1.06);filter:drop-shadow(0 26px 34px rgba(3,20,48,.5)) drop-shadow(0 0 22px rgba(120,190,255,.55))}
+.jh-card:active{transform:translateY(-2px) scale(.98)}
+.jh-card:focus-visible{outline:3px solid #ffe7a6;outline-offset:6px}
+.jh-card .shine{position:absolute;inset:7%;border-radius:24%;pointer-events:none;overflow:hidden}
+.jh-card .shine::before{content:"";position:absolute;top:-60%;left:-80%;width:50%;height:220%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:rotate(25deg);transition:left .7s cubic-bezier(.3,.7,.2,1)}
+.jh-card:hover .shine::before{left:130%}
+@media(max-width:560px){.jh-cards{gap:18px}.jh-card{width:28vw}}
 /* 카드 → 화면 전체 */
-.jh-expand{position:fixed;z-index:9999;border-radius:26px;pointer-events:none;overflow:hidden;background:linear-gradient(140deg,rgba(255,255,255,.6),rgba(255,255,255,.3));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.jh-expand{position:fixed;z-index:9999;border-radius:30px;pointer-events:none;overflow:hidden;background:radial-gradient(circle at 50% 30%,#4d9cf0,#1a4fae 60%,#0b2461)}
 .jh-expand::after{content:"";position:absolute;inset:0;background:var(--to,#f6f5f8);opacity:0;transition:opacity .45s .2s}
 .jh-expand.fill::after{opacity:1}
 /* ---- 위쪽 메뉴 (리퀴드 글래스) ---- */
@@ -78,15 +74,36 @@ html.jh-pad body{padding-top:0}
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
 
   /* ---------- 카드 그림 (선 그림) ---------- */
+  /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
+  function badge(id, glyph) {
+    return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
+      <linearGradient id="gr${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4c8"/><stop offset=".28" stop-color="#e2bb63"/><stop offset=".55" stop-color="#8f6524"/><stop offset=".8" stop-color="#d9b25c"/><stop offset="1" stop-color="#6f4a17"/></linearGradient>
+      <radialGradient id="bg${id}" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#66b9ff"/><stop offset=".45" stop-color="#2a6fd0"/><stop offset=".85" stop-color="#0f3784"/><stop offset="1" stop-color="#0a2461"/></radialGradient>
+      <linearGradient id="gl${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="gy${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6e7ff"/></linearGradient>
+      <filter id="sh${id}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.2" stdDeviation="1.6" flood-color="#061a44" flood-opacity=".75"/></filter></defs>
+      <rect x="3" y="3" width="114" height="114" rx="30" fill="#2b1d08"/>
+      <rect x="5" y="5" width="110" height="110" rx="28" fill="url(#gr${id})"/>
+      <rect x="11" y="11" width="98" height="98" rx="23" fill="#1b1206" opacity=".55"/>
+      <rect x="12.5" y="12.5" width="95" height="95" rx="21.5" fill="url(#bg${id})"/>
+      <path d="M14 40 Q60 22 106 40 L106 34 Q106 14 86 14 L34 14 Q14 14 14 34Z" fill="url(#gl${id})"/>
+      <rect x="12.5" y="12.5" width="95" height="95" rx="21.5" fill="none" stroke="#9fd2ff" stroke-opacity=".45" stroke-width="1"/>
+      <g filter="url(#sh${id})" fill="url(#gy${id})" stroke="none">${glyph}</g></svg>`;
+  }
   const ART = {
-    notes: `<svg viewBox="52 2 146 116"><circle cx="110" cy="60" r="52" fill="rgba(255,255,255,.14)" stroke="#fff" stroke-width="1.4"/><circle cx="110" cy="60" r="30" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 5"/>
-      <path d="M110 8 L110 112 M58 60 L162 60" stroke="#fff" stroke-width=".8" opacity=".35"/>${[[110, 22, '#2f6fe4'], [146, 42, '#2f6fe4'], [146, 80, '#2e9e55'], [110, 98, '#2e9e55'], [74, 80, '#d24545'], [74, 42, '#d24545'], [124, 60, '#d24545'], [96, 60, '#d24545']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="6" fill="${c}" stroke="#fff" stroke-width="1.6"/>`).join('')}
-      <path d="M150 20 q 20 -14 34 4" stroke="#fff" stroke-width="1.4" fill="none" marker-end="url(#jhA)"/></svg>`,
-    review: `<svg viewBox="10 4 204 108"><path d="M14 104 H206" stroke="#fff" stroke-width="1" opacity=".4"/>${[38, 62, 50, 78, 70, 92].map((h, i) => `<rect x="${24 + i * 30}" y="${104 - h}" width="16" height="${h}" rx="5" fill="${i === 5 ? '#fff' : 'rgba(255,255,255,.55)'}" stroke="#fff" stroke-width="1.2"/>`).join('')}
-      <path d="M32 60 C 70 70, 110 24, 182 14" stroke="#e0533c" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="182" cy="14" r="4" fill="#e0533c"/></svg>`,
-    board: `<svg viewBox="14 4 192 112"><rect x="20" y="10" width="180" height="100" rx="14" fill="rgba(255,255,255,.14)" stroke="#fff" stroke-width="1.4"/>${[50, 80, 110, 140, 170].map(x => `<path d="M${x} 16 V104" stroke="#fff" stroke-width=".6" opacity=".25"/>`).join('')}${[40, 60, 80].map(y => `<path d="M26 ${y} H194" stroke="#fff" stroke-width=".6" opacity=".25"/>`).join('')}
-      <circle cx="70" cy="70" r="20" fill="rgba(224,83,60,.25)" stroke="#e0533c" stroke-width="1.4"/><path d="M92 66 C 118 40, 140 40, 158 52" stroke="#fff" stroke-width="1.8" fill="none" stroke-dasharray="5 4"/><path d="M152 46 l8 7 -10 3" stroke="#fff" stroke-width="1.8" fill="none"/>
-      <rect x="146" y="70" width="22" height="22" rx="6" fill="#2f6fe4" stroke="#fff" stroke-width="1.5"/><text x="157" y="85" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">T</text></svg>`
+    // 공략일지: 펼친 책 + 가운데 책갈피
+    notes: badge('n', `<path d="M60 44 C 50 37, 38 35, 27 36 L27 82 C 38 81, 50 83, 60 90Z"/><path d="M60 44 C 70 37, 82 35, 93 36 L93 82 C 82 81, 70 83, 60 90Z" opacity=".92"/>
+      <path d="M32 46 C 40 45.5, 47 47, 54 50 M32 54 C 40 53.5, 47 55, 54 58 M32 62 C 40 61.5, 47 63, 54 66 M66 50 C 73 47, 80 45.5, 88 46 M66 58 C 73 55, 80 53.5, 88 54 M66 66 C 73 63, 80 61.5, 88 62" stroke="#2a6fd0" stroke-width="2" fill="none" stroke-linecap="round" opacity=".55"/>
+      <path d="M78 34 L86 34 L86 50 L82 46.5 L78 50Z" fill="#ffd56b"/>`),
+    // 회초리: 비스듬한 회초리(손잡이 + 가는 끝) + 휘두른 자국
+    review: badge('r', `<rect x="68" y="66" width="13" height="30" rx="5" transform="rotate(42 74 81)"/><path d="M66 70 L36 34 Q33 30 36 28 Q39 26 42 30 L71 66Z"/>
+      <path d="M30 56 Q 24 44, 30 32" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".85"/><path d="M40 62 Q 31 52, 34 40" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".6"/>
+      <path d="M86 32 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z" fill="#ffd56b"/>`),
+    // 전략게시판: 필드 마커(A·1)와 이동 화살표가 놓인 원판
+    board: badge('b', `<circle cx="60" cy="62" r="33" fill="none" stroke="#fff" stroke-width="4.5"/><circle cx="60" cy="62" r="17" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 5" opacity=".8"/>
+      <circle cx="43" cy="49" r="9" fill="#ff6b6b" stroke="#fff" stroke-width="2.5"/><text x="43" y="53.5" font-size="12" font-weight="900" text-anchor="middle" fill="#fff" font-family="Pretendard Variable,system-ui,sans-serif">A</text>
+      <rect x="69" y="66" width="16" height="16" rx="3.5" fill="#ffd56b" stroke="#fff" stroke-width="2.5"/><text x="77" y="78.5" font-size="11" font-weight="900" text-anchor="middle" fill="#7a4b00" font-family="Pretendard Variable,system-ui,sans-serif">1</text>
+      <path d="M50 58 C 56 66, 62 70, 66 72" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="1 6"/><path d="M62 74 L69 74 L66 67Z"/>`)
   };
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선, 트라이 일지. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
@@ -106,15 +123,11 @@ html.jh-pad body{padding-top:0}
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연히 살았네 입구');
     const now = new Date();
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in">
-      <div class="jh-cards">${PAGES.map(p => `<button type="button" class="jh-card" data-go="${p.k}" aria-label="${p.t}"><span class="glare"></span><span class="art">${ART[p.k]}</span><h2>${p.t}</h2></button>`).join('')}</div></div>
+      <div class="jh-cards">${PAGES.map(p => `<button type="button" class="jh-card" data-go="${p.k}" aria-label="${p.t}" title="${p.t}">${ART[p.k]}<span class="shine"></span></button>`).join('')}</div></div>
       <svg width="0" height="0" style="position:absolute"><defs><marker id="jhA" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#fff"/></marker></defs></svg>`;
     document.body.appendChild(hub);
     hub.querySelectorAll('.jh-card').forEach(c => {
       c.addEventListener('click', () => go(c.dataset.go, c));
-      if (!RM) {
-        c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; c.style.transform = `translateY(-6px) rotateX(${(0.5 - y) * 7}deg) rotateY(${(x - 0.5) * 9}deg)`; c.style.setProperty('--gx', x * 100 + '%'); c.style.setProperty('--gy', y * 100 + '%'); });
-        c.addEventListener('pointerleave', () => { c.style.transform = ''; });
-      }
     });
   }
   // 카드가 한가운데 겹쳐 있다가 휘리릭 펼쳐짐
