@@ -14,11 +14,12 @@
 <script src="./mit-ids.js?v=20261202a"></script>
 <script src="./combo-ids.js?v=20261202a"></script>
 <script src="./job-rules.js?v=20261202g"></script>
-<script src="./review-fight.js?v=20261203b"></script>
+<script src="./review-fight.js?v=20261203c"></script>
 <script src="./act-zones.js?v=20261202j"></script>
 <script src="./act-fight.js?v=20261203a"></script>
-<script src="./act-live.js?v=20261203a"></script>
+<script src="./act-live.js?v=20261203d"></script>
 <script src="./sim.js?v=20261202l"></script>
+<script src="./notes-link.js?v=20261203a"></script>
 <script src="./hub.js?v=20261202k"></script>
 <script src="./support.js"></script>
 </head>
@@ -499,6 +500,8 @@ class Component extends DCLogic {
   componentDidMount(){
     try{const g=localStorage.getItem('jml-learned-v1');if(g)this.setState({learned:JSON.parse(g)})}catch(e){}
     this.loadLogs();
+    window.JamOpenRaid=id=>{if(RAIDS.some(r=>r.id===id))this.open(id)}; // 회초리에서 공략 카드로 바로 가기
+    window.JamTryLogs={get:()=>this.state.logs,reload:()=>this.loadLogs()};
     this.applyTheme();
     if(!window.UWU)this._t=setInterval(()=>{if(window.UWU){clearInterval(this._t);this.forceUpdate()}},120);
     this._onRaids=()=>this.forceUpdate();addEventListener('jam-raids',this._onRaids);

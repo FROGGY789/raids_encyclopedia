@@ -337,6 +337,7 @@
     bindHead(S);
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
     S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; render(S); }));
+    if (window.JamNoteLink) window.JamNoteLink.bind(S.el);
     S.el.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
     if (S.tab === 'sum') { bindMemo(S); whipFill(S); if (S.party) partyScores(S); const pr = S.el.querySelector('.prun'); if (pr) pr.addEventListener('click', () => { S.party = {}; partyScores(S); }); }
     const tg = S.el.querySelector('.dtog');
@@ -900,6 +901,8 @@
       ${wipe ? `<p style="margin:0 0 6px">${line(wipe.first)}</p><p class="meta" style="margin:0">이어서 ${wipe.chain.slice(1).map(x => `${mmss(x.d.t)} ${esc(x.name)}`).join(' → ') || '-'} → 전멸</p>` : D.slice(0, 3).map(x => `<p style="margin:0 0 4px">${line(x)}</p>`).join('')}
       ${mine.length ? `<p style="margin:8px 0 0"><b>${esc(tname(S))}</b>: ${mine.map(line).join(' · ')}</p>` : ''}</section>`;
   }
+  const zoneOf = S => (S.fight && S.fight.gameZone && S.fight.gameZone.name) || (S.R && S.R.zone && S.R.zone.name) || '';
+  const nl = (S, ab) => window.JamNoteLink ? window.JamNoteLink.btns(zoneOf(S), ab) : '';
   const CAT = { mech: ['기믹 실수', '#d6113f'], mit: ['경감 부족', '#7b4fd6'], heal: ['힐 늦음', '#e58a00'], tank: ['탱커 생존기 부족', '#2f6fe4'], burst: ['연속 피격', '#b45309'], etc: ['기타', '#6f6c78'] };
   const tag = c => `<span class="chip" style="background:${CAT[c][1]}">${CAT[c][0]}</span>`;
   const waitDC = (S, tab) => { if (!S.dc) { loadDC(S).then(() => { if (S.tab === tab || S.tab === 'sum') render(S); }); return '<p class="loading">사망·피격 기록 분석하는 중…</p>'; } return null; };
@@ -914,7 +917,7 @@
       <h3 class="whead">${mmss(wipe.first.d.t)} ${esc(wipe.first.name)} — ${esc(CAT[wipe.first.cat][0])}에서 시작</h3><p class="wlead">${esc(wipe.first.why)}</p>
       <table class="wtab">${wipe.chain.map((x, i) => `<tr><td>${mmss(x.d.t)}${i ? ` <span class="meta">+${Math.round((x.d.t - wipe.chain[i - 1].d.t) / 1000)}초</span>` : ''}</td><td>${jobTag(x.job)}${esc(x.name)}</td><td>${tag(x.cat)} <span class="meta">${esc(x.why)}</span></td></tr>`).join('')}</table></section>` : '';
     return `${wipeHtml}<section><h3>사망 ${D.length}번 <small>${Object.entries(cnt).map(([k, v]) => `${CAT[k][0]} ${v}`).join(' · ')}</small></h3>
-      ${D.map(x => `<details class="ck ${x.cat === 'mech' ? 'bad' : x.cat === 'etc' ? 'ok' : 'warn'}"${x.id === S.target ? ' open' : ''}><summary><span class="ic">✕</span><span>${mmss(x.d.t)} · ${esc(x.name)} ${tag(x.cat)}</span><span class="v">${x.hpB != null ? Math.round(x.hpB) + '%' : ''}</span><span class="meta">${esc(x.kb ? abName(S, x.kb.g) : x.d.by)}</span></summary>
+      ${D.map(x => `<details class="ck ${x.cat === 'mech' ? 'bad' : x.cat === 'etc' ? 'ok' : 'warn'}"${x.id === S.target ? ' open' : ''}><summary><span class="ic">✕</span><span>${mmss(x.d.t)} · ${esc(x.name)} ${tag(x.cat)}</span><span class="v">${x.hpB != null ? Math.round(x.hpB) + '%' : ''}</span><span class="meta">${esc(x.kb ? abName(S, x.kb.g) : x.d.by)}${nl(S, x.kb ? abName(S, x.kb.g) : x.d.by)}</span></summary>
         <div class="bd"><p>${esc(x.why)}</p>
         <ul><li>그때 켜져 있던 경감·보호막: ${x.mit.length ? x.mit.map(a => esc(a.n)).join(' · ') : '<b style="color:#c8103a">없음</b>'}${x.en.length ? ` · 적 약화: ${x.en.map(esc).join(' · ')}` : ''}</li>
         ${x.bad.length ? `<li>붙어 있던 실수 디버프: ${x.bad.map(a => esc(a.n)).join(' · ')}</li>` : ''}
@@ -929,7 +932,7 @@
     const none = B.filter(b => !b.party.length && !b.en.length);
     return `<section><h3>큰 공격과 그때 켜 둔 경감 <small>전체 공격(4명 이상) ${B.filter(b => b.raid).length}번 · 큰 탱버 ${B.filter(b => !b.raid).length}번${none.length ? ` · <b style="color:#c8103a">경감 없이 맞은 것 ${none.length}번</b>` : ''}</small></h3>
       <table><tr><th>시간</th><th>공격</th><th class="n">맞은 사람</th><th class="n">1인 평균</th><th>켜져 있던 경감·보호막</th><th>적 약화</th><th>사망</th></tr>
-      ${B.map(b => `<tr ${!b.party.length && !b.en.length ? 'style="box-shadow:inset 3px 0 0 #d6113f"' : ''}><td class="n">${mmss(b.t)}</td><td><b>${esc(b.n)}</b>${b.raid ? '' : ` <span class="meta">탱버 · ${esc(b.who)}</span>`}${b.note ? ` <span class="chip" style="background:#2a8f5f">공략 노트: ${b.note === 'tb' ? '탱버 경감' : '경감 필요'}</span>` : ''}</td><td class="n">${b.hit}</td><td class="n">${num(b.avg)}</td>
+      ${B.map(b => `<tr ${!b.party.length && !b.en.length ? 'style="box-shadow:inset 3px 0 0 #d6113f"' : ''}><td class="n">${mmss(b.t)}</td><td><b>${esc(b.n)}</b>${nl(S, b.n)}${b.raid ? '' : ` <span class="meta">탱버 · ${esc(b.who)}</span>`}${b.note ? ` <span class="chip" style="background:#2a8f5f">공략 노트: ${b.note === 'tb' ? '탱버 경감' : '경감 필요'}</span>` : ''}</td><td class="n">${b.hit}</td><td class="n">${num(b.avg)}</td>
         <td>${b.party.length ? b.party.map(esc).join(' · ') : b.en.length ? '<span class="meta">없음</span>' : '<b style="color:#c8103a">없음</b>'}</td><td>${b.en.length ? b.en.map(esc).join(' · ') : '-'}</td><td>${b.dead.length ? `<b style="color:#c8103a">${b.dead.map(esc).join(', ')}</b>` : ''}</td></tr>`).join('')}</table>
       <p class="meta">전체 공격은 맞은 사람 절반 이상에게 걸려 있던 경감만 셈(파티 경감). 적 약화 = 앙갚음·견제·정신 교란처럼 적이 주는 피해를 줄이는 것. 「공략 노트」 표시는 우리 공략에서 경감을 쓰라고 적어 둔 공격.</p></section>`;
   }
