@@ -402,8 +402,15 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   }
   const inRange = t => { const [a, b] = lfRange(); return t >= a && t < b; };
   async function renderLogs(force) {
+    if (!ffOn()) {
+      bd.innerHTML = `<div class="err" aria-live="polite"></div><div class="list"><p class="hint">ACT 기록 불러오는 중…</p></div>
+        <div class="row" style="margin-top:28px;gap:10px;align-items:center"><button type="button" class="ffon">FFLogs 기록도 보기</button><span class="hint">예전 FFLogs 기록(가루다 트라이 등)을 볼 때만 · FFLogs 사용량을 씀</span></div>`;
+      bd.querySelector('.ffon').addEventListener('click', () => { lsSet(FF_KEY, true); renderLogs(); });
+      mountAct(bd.querySelector('.list'), true);
+      return;
+    }
     bd.innerHTML = `<div class="row" style="margin:0 0 12px"><div class="tabs2"><button type="button" data-v="zone">던전·레이드별</button><button type="button" data-v="rep">로그별</button></div>
-      <button type="button" class="re" style="margin-left:auto">새로고침</button></div>
+      <button type="button" class="re" style="margin-left:auto">새로고침</button><button type="button" class="ffoff">ACT 기록만 보기</button></div>
       <div class="lfil"><div class="seg" role="group" aria-label="분류">${['전체', '던전', '토벌전', '레이드'].map(k => `<button type="button" data-ty="${k}" aria-pressed="${lfType === k}">${k}</button>`).join('')}</div>
         <div class="seg" role="group" aria-label="기간">${[['all', '전체 기간'], ['1', '오늘'], ['7', '7일'], ['30', '30일'], ['custom', '직접 지정']].map(([k, n]) => `<button type="button" data-pe="${k}" aria-pressed="${lfPer === k}">${n}</button>`).join('')}</div>
         <input type="search" class="lq" placeholder="이름으로 찾기 (예: 라무)" value="${esc(lfQ)}">
@@ -416,6 +423,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     bd.querySelectorAll('.cust input').forEach(inp => inp.addEventListener('change', () => { lfFrom = bd.querySelector('.d1').value; lfTo = bd.querySelector('.d2').value; lsSet('jamkeon.review.lf', { lfType, lfPer, lfFrom, lfTo }); draw(); }));
     bd.querySelectorAll('[data-v]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === view)); b.addEventListener('click', () => { view = b.dataset.v; lsSet('jamkeon.review.view', view); renderLogs(); }); });
     bd.querySelector('.re').addEventListener('click', () => renderLogs(true));
+    bd.querySelector('.ffoff').addEventListener('click', () => { lsSet(FF_KEY, false); renderLogs(); });
     bd.querySelector('.go').addEventListener('click', async () => {
       const u = bd.querySelector('.url').value.trim(); const m = u.match(/reports\/([A-Za-z0-9]+)/) || u.match(/^([A-Za-z0-9]{12,})$/);
       if (!m) { setErr('로그 주소에서 코드를 못 찾음'); return; }
@@ -465,7 +473,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     drawMain(); drawFoot();
     // ACT 실시간 기록을 내 기록 맨 위에 묶어서 (누르면 실시간 탭에서 그 전투 열기)
     const l = bd && bd.querySelector('.list');
-    if (l && window.JamLive && window.JamLive.mountSummary) window.JamLive.mountSummary(l, (id, m) => { show('live'); window.JamLive.openIn(bd, id, m); });
+    mountAct(l);
   }
   function drawMain() { if (view === 'rep') drawReports((reps || []).filter(r => (r.fights || []).some(f => inRange(r.startTime + f.startTime)))); else drawZones(reps); }
   /* 지역 이름(영문 → 한섭). FFLogs 는 보스·몬스터 이름은 한국어로 주지만 지역 이름은 영어로 줌 */
@@ -560,7 +568,10 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     const g2 = l.querySelector('.dgrid.small'); if (g2) fields.forEach(z => g2.appendChild(card(z, 1)));
   }
   // ACT 실시간 기록 묶음 (FFLogs 가 안 될 때도 보이게)
-  const mountAct = l => { if (l && window.JamLive && window.JamLive.mountSummary) window.JamLive.mountSummary(l, (id, m) => { show('live'); window.JamLive.openIn(bd, id, m); }); };
+  const openAct = (id, m, who) => { tab = 'fight'; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === 'logs'))); window.JamLive.setBack(() => show('logs')); window.JamLive.openIn(bd, id, m, who); };
+  const mountAct = (l, only) => { if (l && window.JamLive && window.JamLive.mountSummary) window.JamLive.mountSummary(l, openAct, { only }); };
+  // FFLogs 는 사용량 제한이 있어서 기본은 ACT 기록만. 버튼으로 켤 때만 FFLogs 목록을 불러옴
+  const FF_KEY = 'jamkeon.review.ffOn', ffOn = () => lsGet(FF_KEY, false);
   function fail(e) {
     setTimeout(() => mountAct(bd.querySelector('.list')), 0);
     if (e.message === 'RATE') { setErr('FFLogs 사용량 한도(1시간 단위)를 다 썼음. 보통 1시간 안에 풀림. 설정 탭에서 남은 양 확인 가능.'); const l = bd.querySelector('.list'); if (l) l.innerHTML = ''; return; }

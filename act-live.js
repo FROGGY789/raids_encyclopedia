@@ -216,7 +216,7 @@
       try {
         const cur = await data.getJson('index.json');
         const list = (cur && cur.list) || [];
-        const row = { id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, deaths: (sum.deaths || []).length, boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' };
+        const row = { id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, deaths: (sum.deaths || []).length, pt: ptOf(sum), mn: (sum.players.find(p => p.me) || {}).name || sum.me || '', boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' };
         const next = [row].concat(list.filter(x => x.id !== sum.id)).sort((a, b) => b.start - a.start);
         await data.put('index.json', JSON.stringify({ v: 1, list: next }), '전투 목록 갱신');
         return;
@@ -250,7 +250,7 @@
   /* ---------- 화면 ---------- */
   const mmss = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const num = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
-  let host = null, view = 'list', curSum = null, listCache = null;
+  let host = null, view = 'list', curSum = null, listCache = null, backTo = null;
   S.listeners.add(() => { if (host && host.isConnected && view === 'list') drawTop(); });
   setInterval(() => { if (host && host.isConnected && view === 'list' && (S.fight || S.status === 'on')) drawTop(); }, 1000);
 
@@ -285,13 +285,13 @@
         <span style="flex:1;min-width:0"><b>${esc(r.zone || '')}</b> ${esc(r.boss || '')}<br><small class="hint">${new Date(r.start).toLocaleString('ko-KR')} · ${mmss(r.dur)}${r.me ? ' · ' + esc(JOB_KO[r.me] || r.me) : ''}</small></span></button>`).join('');
     box.querySelectorAll('.lv-row').forEach(b => b.addEventListener('click', () => openFight(b.dataset.id, b.dataset.m)));
   }
-  async function openFight(id, month) {
+  async function openFight(id, month, who) {
     view = 'fight';
     host.innerHTML = '<p class="hint">불러오는 중…</p>';
     let s = lsGet(LOCAL_KEY, []).find(x => x.id === id);
     if (!s) { try { s = await D().getJson(`fights/${month}/${id}.json`); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
     curSum = s;
-    if (window.JamActFight && window.JamFight) window.JamActFight.open(host, s, { back: drawList }); else drawFight(s);
+    if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who }); backTo = null; } else drawFight(s);
   }
   function drawFight(s) {
     const me = s.players.find(p => p.me) || s.players[0] || {};
@@ -319,18 +319,48 @@
 
   // 필드(잡몹) 기록은 화면에서 뺌 (예전에 저장된 것 포함)
   const noField = L => L.filter(r => (r.kind || zoneKind(r.zone)) !== '필드').map(r => (r.result !== 'kill' && r.deaths == null && r.bossPct != null && r.bossPct < 10 ? Object.assign({}, r, { result: 'kill' }) : r));
+  const ptOf = s2 => (s2.players || []).map(p => [p.name, p.job || '']);
+  // 공대원 (내 기록에서 골라 보기). 설정에서 바꿀 수 있게 이 PC에 저장
+  const MEM_KEY = 'jamkeon.live.members', WHO_KEY = 'jamkeon.live.who';
+  const DEF_MEM = ['키오레', '팔콘', 'Ember', '홀가분', '민돌이', '피토', '김현재'];
+  const members = () => { const m = lsGet(MEM_KEY, null); return Array.isArray(m) && m.length ? m : DEF_MEM; };
+  // 예전 목록 줄에 파티 정보가 없으면 전투 파일을 읽어 채우고, 다 채우면 목록 파일도 갱신
+  let fillP = null;
+  function fillParty(L) {
+    const data = D(); const need = L.filter(r => !r.pt && !r.local); if (!data || !need.length) return Promise.resolve(false);
+    if (fillP) return fillP;
+    fillP = (async () => {
+      const got = new Map();
+      for (let i = 0; i < need.length; i += 6) await Promise.all(need.slice(i, i + 6).map(async r => { try { const f = await data.getJson(`fights/${r.month}/${r.id}.json`); if (f) got.set(r.id, { pt: ptOf(f), mn: (f.players.find(p => p.me) || {}).name || f.me || '', deaths: (f.deaths || []).length }); } catch (e) {} }));
+      L.forEach(r => { const g = got.get(r.id); if (g) Object.assign(r, g); });
+      try { const cur = await data.getJson('index.json'); const list = (cur && cur.list) || []; let ch = 0; list.forEach(r => { const g = got.get(r.id); if (g && !r.pt) { Object.assign(r, g); ch++; } }); if (ch) await data.put('index.json', JSON.stringify({ v: 1, list }), '전투 목록: 파티 정보 채움'); } catch (e) {}
+      return got.size > 0;
+    })();
+    return fillP;
+  }
   async function list() {
     const data = D(); if (!data) return noField(lsGet(LOCAL_KEY, []).map(s2 => ({ id: s2.id, start: s2.start, dur: s2.dur, zone: s2.zone && s2.zone.name, boss: s2.boss, bossPct: s2.bossPct, result: s2.result, month: s2.month })));
     if (listCache && Date.now() - (listCache._t || 0) < 60000) return listCache;
-    const j = await data.getJson('index.json'); listCache = noField((j && j.list) || []); listCache._t = Date.now(); return listCache;
+    const j = await data.getJson('index.json'); listCache = noField((j && j.list) || []); listCache._t = Date.now();
+    await fillParty(listCache);
+    return listCache;
   }
   // 「내 기록」 맨 위: ACT 기록을 지역별 카드로 묶어서
-  async function mountSummary(el, go) {
-    let L = []; try { L = await list(); } catch (e) { return; }
-    if (!L.length || !el.isConnected) return;
+  async function mountSummary(el, go, opt) {
+    opt = opt || {};
+    let L0 = []; try { L0 = await list(); } catch (e) { if (opt.only) el.innerHTML = `<p class="hint" style="color:#c0392b">ACT 기록을 못 읽음: ${esc(e.message)}</p>`; return; }
+    if (!el.isConnected) return;
+    if (!L0.length) { if (opt.only) el.innerHTML = '<p class="hint">아직 ACT 기록 없음. 게임 PC에서 「실시간」 탭으로 ACT에 연결하면 전투마다 쌓임.</p>'; return; }
+    const who = lsGet(WHO_KEY, '나');
+    const hasName = (r, n) => n === '전체' || (n === '나' ? true : (r.pt || []).some(p => p[0] === n));
+    const jobIn = (r, n) => { const p = (r.pt || []).find(x => x[0] === (n === '나' ? r.mn : n)); return p ? (JOB_KO[p[1]] || p[1]) : ''; };
+    const L = L0.filter(r => hasName(r, who));
     const Z = new Map(); L.forEach(r => { const k = r.zone || '기타'; if (!Z.has(k)) Z.set(k, []); Z.get(k).push(r); });
     const box = document.createElement('section'); box.className = 'lv-sum';
-    box.innerHTML = `<h3 class="sec" style="margin-top:4px">ACT 실시간 기록 <small>${L.length}전투 · 누르면 바로 보기</small></h3><div class="dgrid"></div><h3 class="sec" style="margin-top:30px">FFLogs 기록</h3>`;
+    const chips = ['나', ...members(), '전체'].map(n => `<button type="button" class="pl lv-who" data-w="${esc(n)}" aria-pressed="${n === who}" style="display:inline-flex;align-items:center;border:1.5px solid var(--line,#dddbe2);background:${n === who ? 'var(--ink,#16151a)' : 'var(--bg,#f6f5f8)'};color:${n === who ? '#fff' : 'inherit'};border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer">${esc(n)}${n !== '나' && n !== '전체' ? ` <small style="opacity:.7;margin-left:4px">${L0.filter(r => hasName(r, n)).length}</small>` : ''}</button>`).join('');
+    box.innerHTML = `<h3 class="sec" style="margin-top:4px">ACT 실시간 기록 <small>${L.length}전투 · 누르면 바로 보기${who !== '나' && who !== '전체' ? ` · ${esc(who)} 기준으로 분석` : ''}</small></h3>
+      <div role="group" aria-label="누구 기록" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px">${chips}</div><div class="dgrid"></div>${L.length ? '' : `<p class="hint">${esc(who)}이(가) 함께한 ACT 기록 없음.</p>`}${opt.only ? '' : '<h3 class="sec" style="margin-top:30px">FFLogs 기록</h3>'}`;
+    box.querySelectorAll('.lv-who').forEach(b => b.addEventListener('click', () => { lsSet(WHO_KEY, b.dataset.w); mountSummary(el, go, opt); }));
     const grid = box.querySelector('.dgrid');
     [...Z.entries()].sort((a, b) => Math.max(...b[1].map(x => x.start)) - Math.max(...a[1].map(x => x.start))).slice(0, 12).forEach(([zn, arr]) => {
       arr.sort((a, b) => b.start - a.start);
@@ -341,16 +371,17 @@
       const body = c.querySelector('.dbody');
       // 던전은 마지막이 클리어면 중간 잡몹 전투의 남은 체력은 의미 없어서 숨김 (토벌전·레이드는 트라이마다 남은 체력이 중요해서 그대로)
       const quiet = kind === '던전' && arr[0].result === 'kill';
-      body.innerHTML = arr.map(r => `<button type="button" class="lv-go2" data-id="${esc(r.id)}" data-m="${esc(r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:6px 4px;cursor:pointer;font-size:13.5px">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${esc(r.boss || '')} <small class="hint">${new Date(r.start).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · ${mmss(r.dur)}</small></button>`).join('');
+      body.innerHTML = arr.map(r => `<button type="button" class="lv-go2" data-id="${esc(r.id)}" data-m="${esc(r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:6px 4px;cursor:pointer;font-size:13.5px">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${esc(r.boss || '')} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.dur)}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`).join('');
       c.querySelector('.dtop').addEventListener('click', () => { const o = body.hidden; body.hidden = !o; c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });
-      body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => go(b.dataset.id, b.dataset.m)));
+      body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who)));
       grid.appendChild(c);
     });
     if (!el.isConnected) return;
+    if (opt.only) { el.innerHTML = ''; el.appendChild(box); return; }
     el.querySelectorAll('.lv-sum').forEach(x => x.remove());
     el.prepend(box);
   }
-  function openIn(el, id, month) { host = el; openFight(id, month); }
+  function openIn(el, id, month, who) { host = el; openFight(id, month, who); }
 
-  window.JamLive = { render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();

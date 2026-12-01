@@ -99,7 +99,7 @@
   function open(root, sum, opt) {
     if (!window.JamFight) { root.innerHTML = '<p class="hint">분석 화면을 못 불러옴</p>'; return; }
     const me = (sum.players || []).find(p => p.me) || (sum.players || [])[0] || {};
-    window.JamFight.open(root, { code: sum.id, fid: 1, gql: build(sum), cfg: { name: me.name || sum.me || '' }, back: opt.back, canSave: false, src: 'act',
+    window.JamFight.open(root, { code: sum.id, fid: 1, gql: build(sum), cfg: { name: opt.who || me.name || sum.me || '' }, meName: me.name || sum.me || '', back: opt.back, canSave: false, src: 'act',
       note: sum.v >= 2 ? '' : '이 기록은 예전 방식으로 저장돼서 기술별 딜·치유·버프·딜 그래프가 없음. 앞으로 하는 전투부터는 전부 나옴.',
       saveNote: async () => {}, loadNotes: async () => [] });
   }
