@@ -168,7 +168,7 @@
     const players = [...F.P.values()].filter(p => isPlayer(p.id) && (p.dmg > 0 || p.heal > 0 || p.casts.length));
     if (dur < 15000 || !players.length || ![...F.enemies.values()].some(e => e.dmg > 0)) { emit(); return; }
     // 필드(인스턴스 밖) 전투는 저장 안 함
-    if (!F.inst && !S.inst) { S.msg = '필드 전투라 저장 안 함: ' + (F.zone.name || ''); emit(); return; }
+    if ((!F.inst && !S.inst) || zoneKind(F.zone) === '필드') { S.msg = '필드 전투라 저장 안 함: ' + (F.zone.name || ''); emit(); return; }
     const sum = summarize(F, players, dur);
     S.lastSaved = sum; lsSet(LOCAL_KEY, [sum].concat(lsGet(LOCAL_KEY, []).filter(x => x.id !== sum.id)).slice(0, 30));
     saveRemote(sum).then(() => { S.msg = '저장됨: ' + sum.title; emit(); }).catch(e => { S.msg = '저장 실패(이 PC에는 남아 있음): ' + e.message; emit(); });
@@ -266,8 +266,8 @@
     drawTop();
     const box = host.querySelector('.lv-list');
     let list = [];
-    try { const data = D(); if (!data) throw new Error('관리자 로그인 필요'); const j = await data.getJson('index.json'); list = (j && j.list) || []; listCache = list; }
-    catch (e) { box.innerHTML = `<p class="hint" style="color:#c0392b">저장소에서 목록을 못 읽음: ${esc(e.message)} · 이 PC에 남은 기록만 표시</p>`; list = lsGet(LOCAL_KEY, []).map(s => ({ id: s.id, start: s.start, dur: s.dur, zone: s.zone && s.zone.name, boss: s.boss, bossPct: s.bossPct, result: s.result, month: s.month, local: 1 })); }
+    try { const data = D(); if (!data) throw new Error('관리자 로그인 필요'); const j = await data.getJson('index.json'); list = noField((j && j.list) || []); }
+    catch (e) { box.innerHTML = `<p class="hint" style="color:#c0392b">저장소에서 목록을 못 읽음: ${esc(e.message)} · 이 PC에 남은 기록만 표시</p>`; list = noField(lsGet(LOCAL_KEY, []).map(s => ({ id: s.id, start: s.start, dur: s.dur, zone: s.zone && s.zone.name, boss: s.boss, bossPct: s.bossPct, result: s.result, month: s.month, local: 1 }))); }
     if (!list.length) { box.insertAdjacentHTML('beforeend', '<p class="hint">아직 기록 없음. 게임 PC에서 연결한 뒤 전투를 하면 끝날 때마다 여기에 쌓임.</p>'); return; }
     box.innerHTML += list.slice(0, 200).map(r => `<button type="button" class="lv-row" data-id="${esc(r.id)}" data-m="${esc(r.month)}" style="display:flex;width:100%;gap:12px;align-items:center;text-align:left;border:none;background:var(--card,#ececef);border-radius:12px;padding:10px 14px;margin:6px 0;cursor:pointer">
         <span style="font-weight:800;min-width:46px;color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</span>
@@ -306,10 +306,12 @@
     host.querySelector('.lv-back').addEventListener('click', drawList);
   }
 
+  // 필드(잡몹) 기록은 화면에서 뺌 (예전에 저장된 것 포함)
+  const noField = L => L.filter(r => (r.kind || zoneKind(r.zone)) !== '필드');
   async function list() {
-    const data = D(); if (!data) return lsGet(LOCAL_KEY, []).map(s2 => ({ id: s2.id, start: s2.start, dur: s2.dur, zone: s2.zone && s2.zone.name, boss: s2.boss, bossPct: s2.bossPct, result: s2.result, month: s2.month }));
+    const data = D(); if (!data) return noField(lsGet(LOCAL_KEY, []).map(s2 => ({ id: s2.id, start: s2.start, dur: s2.dur, zone: s2.zone && s2.zone.name, boss: s2.boss, bossPct: s2.bossPct, result: s2.result, month: s2.month })));
     if (listCache && Date.now() - (listCache._t || 0) < 60000) return listCache;
-    const j = await data.getJson('index.json'); listCache = (j && j.list) || []; listCache._t = Date.now(); return listCache;
+    const j = await data.getJson('index.json'); listCache = noField((j && j.list) || []); listCache._t = Date.now(); return listCache;
   }
   // 「내 기록」 맨 위: ACT 기록을 지역별 카드로 묶어서
   async function mountSummary(el, go) {

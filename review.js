@@ -389,6 +389,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 
   let view = lsGet('jamkeon.review.view', 'zone'), reps = null;
   let { lfType = '전체', lfPer = 'all', lfFrom = '', lfTo = '' } = lsGet('jamkeon.review.lf', {});
+  if (lfType === '필드') lfType = '전체'; // 필드(잡몹) 기록은 분석 의미가 없어서 안 보임
   // 기간 필터: [시작, 끝) 밀리초
   function lfRange() {
     const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
@@ -401,7 +402,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   async function renderLogs(force) {
     bd.innerHTML = `<div class="row" style="margin:0 0 12px"><div class="tabs2"><button type="button" data-v="zone">던전·레이드별</button><button type="button" data-v="rep">로그별</button></div>
       <button type="button" class="re" style="margin-left:auto">새로고침</button></div>
-      <div class="lfil"><div class="seg" role="group" aria-label="분류">${['전체', '던전', '토벌전', '레이드', '필드'].map(k => `<button type="button" data-ty="${k}" aria-pressed="${lfType === k}">${k}</button>`).join('')}</div>
+      <div class="lfil"><div class="seg" role="group" aria-label="분류">${['전체', '던전', '토벌전', '레이드'].map(k => `<button type="button" data-ty="${k}" aria-pressed="${lfType === k}">${k}</button>`).join('')}</div>
         <div class="seg" role="group" aria-label="기간">${[['all', '전체 기간'], ['1', '오늘'], ['7', '7일'], ['30', '30일'], ['custom', '직접 지정']].map(([k, n]) => `<button type="button" data-pe="${k}" aria-pressed="${lfPer === k}">${n}</button>`).join('')}</div>
         <input type="search" class="lq" placeholder="이름으로 찾기 (예: 라무)" value="${esc(lfQ)}">
         <span class="cust" ${lfPer === 'custom' ? '' : 'hidden'}><input type="date" class="d1" value="${lfFrom}"> ~ <input type="date" class="d2" value="${lfTo}"></span></div>
@@ -520,7 +521,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
     const all = [...zones.values()].map(z => {
       const bossOrder = [...z.bosses.entries()].sort((a, b) => Math.min(...a[1].map(x => x.at)) - Math.min(...b[1].map(x => x.at))).map(e => e[0]);
       return Object.assign(z, koZone(z.en, bossOrder, [...new Set(z.trash.map(x => x.f.name))]), { bossOrder });
-    }).filter(z => (lfType === '전체' || z.type === lfType) && (!lfQ || [z.name, z.en, ...z.bossOrder, ...z.trash.map(x => x.f.name)].some(t => String(t).toLowerCase().includes(lfQ.toLowerCase())))).sort((a, b) => b.last - a.last);
+    }).filter(z => z.type !== '필드' && (lfType === '전체' || z.type === lfType) && (!lfQ || [z.name, z.en, ...z.bossOrder, ...z.trash.map(x => x.f.name)].some(t => String(t).toLowerCase().includes(lfQ.toLowerCase())))).sort((a, b) => b.last - a.last);
     if (!all.length) { l.innerHTML = `<p class="hint">「${lfType}」 기록이 이 기간에 없음.</p>`; return; }
     const duties = all.filter(z => z.type !== '필드'), fields = all.filter(z => z.type === '필드');
     l.innerHTML = `<div class="dgrid"></div>${fields.length ? `<h3 class="sec">필드 · 잡몹 <small>${fields.length}곳</small></h3><div class="dgrid small"></div>` : ''}`;
