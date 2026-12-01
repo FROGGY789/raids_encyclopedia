@@ -196,9 +196,10 @@
     const dur = F.end - F.start;
     F.au.forEach(a => { if (a.open != null) { a.b.push([a.open, Math.min(dur, a.exp)]); a.open = null; } });
     const players = [...F.P.values()].filter(p => isPlayer(p.id) && (p.dmg > 0 || p.heal > 0 || p.casts.length));
-    if (dur < 15000 || !players.length || ![...F.enemies.values()].some(e => e.dmg > 0)) { emit(); return; }
+    if (dur < 15000 || !players.length || ![...F.enemies.values()].some(e => e.dmg > 0)) { skip(F, dur < 15000 ? '15초 미만' : !players.length ? '파티 정보 없음' : '적에게 준 피해 없음'); emit(); return; }
     // 필드(인스턴스 밖) 전투는 저장 안 함
-    if ((!F.inst && !S.inst) || zoneKind(F.zone) === '필드') { S.msg = '필드 전투라 저장 안 함: ' + (F.zone.name || ''); emit(); return; }
+    const inInst = F.inst || S.inst, zk = zoneKind(F.zone);
+    if (!inInst && zk === '필드') { S.msg = '필드 전투라 저장 안 함: ' + (F.zone.name || ''); skip(F, '필드 전투'); emit(); return; }
     const sum = summarize(F, players, dur);
     if (S.batch) { S.batch.push(sum); return; } // 지난 로그 가져오는 중: 모았다가 한 번에 저장
     S.lastSaved = sum; lsSet(LOCAL_KEY, [sum].concat(lsGet(LOCAL_KEY, []).filter(x => x.id !== sum.id)).slice(0, 30));
@@ -206,6 +207,8 @@
     emit();
   }
 
+  // 저장 안 한 전투 기록 (실시간 탭에 이유 표시)
+  function skip(F, why) { if (S.batch) return; S.skips = [{ t: F.start, zone: F.zone && F.zone.name, why }].concat(S.skips || []).slice(0, 8); }
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
@@ -226,7 +229,7 @@
     const EA = new Map(); F.au.forEach(x => { if (!isEnemy(x.tgt) || !x.b.length) return; const e = EA.get(x.name) || { n: x.name, id: x.id, c: 0, b: [] }; e.c += x.n || x.b.length; e.b = e.b.concat(x.b); EA.set(x.name, e); });
     EA.forEach(e => { e.b.sort((a, b) => a[0] - b[0]); const m = []; e.b.forEach(r => { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); }); e.b = m; });
     const enemies = [...F.enemies.entries()].map(([eid, e]) => ({ id: eid, name: e.name, max: e.max, dmg: e.dmg, boss: e === boss }));
-    return { v: 2, src: 'act', id, zin: F.zin, wiped: result !== 'kill' && wiped, phases: F.phases || 1, start: F.start, dur, zone: F.zone, kind: zoneKind(F.zone), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
+    return { v: 2, src: 'act', id, zin: F.zin, wiped: result !== 'kill' && wiped, phases: F.phases || 1, start: F.start, dur, zone: F.zone, kind: (k => k === '필드' ? '던전' : k)(zoneKind(F.zone)), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
   }
 
   /* ---------- 비공개 저장소 ---------- */
@@ -351,7 +354,7 @@
         <label style="font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" class="lv-auto" style="width:auto;margin:0" ${auto ? 'checked' : ''}>이 PC는 게임 PC (열 때마다 자동 연결)</label>
       </div>
       <p class="hint">${esc(S.msg || '게임 PC에서 ACT ▸ Plugins ▸ OverlayPlugin.dll ▸ WSServer 를 127.0.0.1 · 10501 · SSL 끔으로 Start 한 뒤 연결하기. 크롬이 「이 기기의 다른 앱·서비스에 접근」을 물으면 허용.')}</p>
-      <p class="hint">${S.me ? `캐릭터: <b>${esc(S.me)}</b> · ` : ''}${S.zone.name ? `지역: <b>${esc(S.zone.name)}</b> · ` : ''}받은 로그 ${S.seen}줄${S.msgs ? ` · 받은 메시지 ${S.msgs}개(${Object.entries(S.types || {}).map(([k, v]) => k + ' ' + v).join(', ')})` : ''}${F ? ` · <b style="color:#c0392b">전투 중 ${mmss(Date.now() - F.start)}</b>` : ''}</p>`;
+      <p class="hint">${S.me ? `캐릭터: <b>${esc(S.me)}</b> · ` : ''}${S.zone.name ? `지역: <b>${esc(S.zone.name)}</b> · ` : ''}받은 로그 ${S.seen}줄${S.msgs ? ` · 받은 메시지 ${S.msgs}개(${Object.entries(S.types || {}).map(([k, v]) => k + ' ' + v).join(', ')})` : ''}${F ? ` · <b style="color:#c0392b">전투 중 ${mmss(Date.now() - F.start)}</b>` : ''}</p>${(S.skips || []).length ? `<p class="hint" style="color:#b0602a">저장 안 한 전투: ${S.skips.map(x => `${new Date(x.t).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} ${esc(x.zone || '')} (${esc(x.why)})`).join(' · ')}</p>` : ''}${S.lastSaved ? `<p class="hint">마지막 저장: <b>${esc(S.lastSaved.title || '')}</b> · ${new Date(S.lastSaved.start).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}</p>` : ''}`;
     const q = s => box.querySelector(s);
     q('.lv-go') && q('.lv-go').addEventListener('click', () => { S.status = 'off'; connect(); });
     q('.lv-stop') && q('.lv-stop').addEventListener('click', stop);
@@ -493,7 +496,7 @@
       const kills = items.filter(x => x.result === 'kill').length, best = kills ? '클리어' : '최고 ' + Math.min(...items.map(x => x.bossPct != null ? x.bossPct : 100)) + '%';
       const c = document.createElement('article'); c.className = 'duty t-' + kind;
       const zi = window.JamZoneImg && window.JamZoneImg(zn); if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
-      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind || "기타"}</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat">${multi ? '트라이' : '전투'} <b>${items.length}</b>번 · 클리어 <b>${kills}</b>번 · <b>${best}</b></p><span class="more2">펼치기 ▼</span></button><div class="dbody" hidden></div>`;
+      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind || "기타"}</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat"><span class="nb">${multi ? '트라이' : '전투'} <b>${items.length}</b>번</span> · <span class="nb">클리어 <b>${kills}</b>번</span> · <span class="nb"><b>${best}</b></span></p><span class="more2">펼치기 ▼</span></button><div class="dbody" hidden></div>`;
       const body = c.querySelector('.dbody');
       // 던전은 마지막이 클리어면 중간 잡몹 전투의 남은 체력은 의미 없어서 숨김 (토벌전·레이드는 트라이마다 남은 체력이 중요해서 그대로)
       const quiet = kind === '던전' && arr[0].result === 'kill';
