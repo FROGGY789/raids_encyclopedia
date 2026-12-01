@@ -17,55 +17,26 @@
 .jh.out{animation:jhOut .5s .1s ease both}@keyframes jhOut{to{opacity:0;visibility:hidden}}
 .jh.in{animation:jhIn .6s ease both}@keyframes jhIn{from{opacity:0}}
 /* ---- 바다 ---- */
-.jh-scene{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,#9fd6ef 0%,#c8e9f6 24%,#eef7f6 41%,#fff3de 47.5%)}
-.jh-sun{position:absolute;right:16%;top:15%;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#fffdf3 0 32%,rgba(255,244,210,.9) 46%,rgba(255,236,190,0) 70%);filter:blur(.5px);transform:translate(var(--mx,0),var(--my,0))}
-.jh-sun::after{content:"";position:absolute;inset:-160px;border-radius:50%;background:radial-gradient(circle,rgba(255,246,220,.55),rgba(255,246,220,0) 60%)}
-.jh-cloud{position:absolute;height:26px;border-radius:40px;background:#fff;opacity:.75;filter:blur(7px);animation:jhCloud linear infinite}
-@keyframes jhCloud{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
-.jh-sea{position:absolute;left:0;right:0;top:47%;bottom:0;background:linear-gradient(180deg,#1a5f9e 0%,#1f78b4 18%,#2496c2 38%,#3fb8cc 58%,#7fd7d3 74%,#bfe9de 84%)}
-.jh-horizon{position:absolute;left:0;right:0;top:47%;height:1px;background:rgba(255,255,255,.75);box-shadow:0 0 12px 2px rgba(255,255,255,.55)}
-.jh-glint{position:absolute;top:47%;right:calc(16% - 40px);width:200px;height:34%;background:linear-gradient(180deg,rgba(255,250,225,.85),rgba(255,250,225,0));clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);mix-blend-mode:soft-light;opacity:.9;animation:jhGl 5s ease-in-out infinite alternate}
-@keyframes jhGl{to{opacity:.55;transform:scaleX(1.12)}}
-.jh-wave{position:absolute;left:0;width:200%;height:60px;animation:jhWave linear infinite}
-.jh-wave svg{width:100%;height:100%;display:block}
-@keyframes jhWave{to{transform:translateX(-50%)}}
-.jh-spark{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px rgba(255,255,255,.9);opacity:0;animation:jhSpark ease-in-out infinite}
-@keyframes jhSpark{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
-.jh-sand{position:absolute;left:-5%;right:-5%;bottom:-2%;height:22%;background:linear-gradient(180deg,#f2dfbd 0%,#f6e7c9 40%,#f1dcb7 100%);border-radius:50% 50% 0 0/30px 30px 0 0}
-.jh-wet{position:absolute;left:-5%;right:-5%;bottom:calc(20% - 8px);height:26px;background:linear-gradient(180deg,rgba(200,170,120,.0),rgba(185,160,115,.35));animation:jhWash 7s ease-in-out infinite}
-.jh-foam{position:absolute;left:-5%;width:110%;bottom:calc(20% + 6px);height:30px;animation:jhWash 7s ease-in-out infinite}
-@keyframes jhWash{0%,100%{transform:translateY(0)}50%{transform:translateY(16px)}}
-.jh-palm{position:absolute;pointer-events:none;transform-origin:var(--ox) var(--oy);animation:jhSway 9s ease-in-out infinite}
-@keyframes jhSway{0%,100%{transform:rotate(0)}50%{transform:rotate(1.6deg)}}
-.jh-shade{position:absolute;bottom:0;left:0;right:0;height:40%;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,248,236,.25))}
 /* ---- 글자 ---- */
-.jh-in{position:relative;min-height:100%;display:flex;flex-direction:column;padding:28px clamp(18px,5vw,72px) 40px;box-sizing:border-box}
-.jh-top{display:flex;justify-content:space-between;align-items:center;font:600 11px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:rgba(10,40,64,.72)}
-.jh-top i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffb347;margin-right:8px;vertical-align:1px}
-.jh-hero{margin:clamp(26px,7vh,80px) 0 clamp(20px,4vh,40px)}
-.jh-hero h1{margin:0;font:700 clamp(40px,6.4vw,92px)/.98 'Gowun Batang',serif;letter-spacing:-.04em;color:#0b2740}
-.jh-hero h1 span{display:inline-block;animation:jhUp .9s cubic-bezier(.2,.9,.2,1) both}
-.jh-hero p{margin:14px 0 0;max-width:520px;font-size:15px;line-height:1.6;color:rgba(11,39,64,.78);animation:jhUp .9s .25s cubic-bezier(.2,.9,.2,1) both}
-@keyframes jhUp{from{opacity:0;transform:translateY(26px)}}
-.jh-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,26px);margin-top:auto;perspective:1200px}
-@media(max-width:860px){.jh-cards{grid-template-columns:1fr}.jh-card{min-height:200px!important}}
-.jh-card{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;min-height:clamp(260px,40vh,380px);padding:22px 22px 20px;border-radius:26px;cursor:pointer;color:#0b2740;
-  background:linear-gradient(140deg,rgba(255,255,255,.52),rgba(255,255,255,.18) 60%,rgba(255,255,255,.28));border:1px solid rgba(255,255,255,.7);
-  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
-  box-shadow:0 40px 70px -40px rgba(8,52,84,.55),0 2px 0 rgba(255,255,255,.75) inset,0 -1px 0 rgba(255,255,255,.25) inset;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,background .35s;will-change:transform}
-.jh-card:focus-visible{outline:2px solid #fff;outline-offset:4px}
-.jh-card:hover{background:linear-gradient(140deg,rgba(255,255,255,.66),rgba(255,255,255,.26) 60%,rgba(255,255,255,.36));box-shadow:0 50px 80px -40px rgba(8,52,84,.62),0 2px 0 rgba(255,255,255,.85) inset}
-.jh-card .glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(320px circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.45),rgba(255,255,255,0) 60%);opacity:0;transition:opacity .3s}
+.jh-bg{position:fixed;inset:0;overflow:hidden;background:#7fb8d8}
+.jh-bg i{position:absolute;inset:-40px;background:url('./assets/costa-del-sol.jpg') center 62%/cover no-repeat;filter:blur(14px) saturate(1.15) brightness(1.06);transform:scale(1.04);animation:jhBg 28s ease-in-out infinite alternate}
+@keyframes jhBg{to{transform:scale(1.1) translate(-1.2%,-.8%)}}
+.jh-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,255,255,.08),rgba(6,30,52,.28) 85%)}
+.jh-in{position:relative;min-height:100%;display:grid;place-items:center;padding:40px 18px;box-sizing:border-box}
+.jh-cards{display:grid;grid-template-columns:repeat(3,clamp(200px,20vw,280px));gap:clamp(16px,2.2vw,30px);perspective:1200px}
+@media(max-width:760px){.jh-cards{grid-template-columns:min(80vw,320px)}.jh-card{aspect-ratio:auto!important;min-height:190px!important}.jh-card .art svg{height:96px!important}}
+.jh-card{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2vh,22px);aspect-ratio:4/5;padding:28px 20px 26px;border-radius:30px;cursor:pointer;color:#fff;
+  background:linear-gradient(150deg,rgba(255,255,255,.34),rgba(255,255,255,.1) 55%,rgba(255,255,255,.18));border:1px solid rgba(255,255,255,.55);
+  -webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+  box-shadow:0 40px 80px -40px rgba(4,30,54,.6),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.18);transform-style:preserve-3d;transition:transform .4s cubic-bezier(.2,.8,.2,1),background .35s,box-shadow .35s;will-change:transform}
+.jh-card:hover{background:linear-gradient(150deg,rgba(255,255,255,.46),rgba(255,255,255,.16) 55%,rgba(255,255,255,.26));box-shadow:0 50px 90px -40px rgba(4,30,54,.7),inset 0 1px 0 rgba(255,255,255,.9)}
+.jh-card:focus-visible{outline:2px solid #fff;outline-offset:5px}
+.jh-card .glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(360px circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.38),rgba(255,255,255,0) 60%);opacity:0;transition:opacity .3s}
 .jh-card:hover .glare{opacity:1}
-.jh-card .no{font:500 12px/1 'JetBrains Mono',monospace;letter-spacing:.16em;color:rgba(11,39,64,.6)}
-.jh-card .art{flex:1;display:grid;place-items:center;margin:8px 0 6px;min-height:90px}
-.jh-card .art svg{width:min(100%,220px);height:auto;overflow:visible}
-.jh-card h2{margin:0;font:700 clamp(26px,2.4vw,34px)/1.1 'Gowun Batang',serif;letter-spacing:-.03em}
-.jh-card p{margin:8px 0 0;font-size:13.5px;line-height:1.55;color:rgba(11,39,64,.75)}
-.jh-card .meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(11,39,64,.12);font-size:12px;font-weight:700;color:rgba(11,39,64,.72)}
-.jh-card .go{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#0b2740;color:#fff;font-size:15px;transition:transform .3s}
-.jh-card:hover .go{transform:translateX(4px)}
-.jh-foot{margin-top:18px;font-size:11.5px;color:rgba(11,39,64,.55);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.jh-card .art{display:grid;place-items:center;width:100%}
+.jh-card .art svg{width:auto;max-width:92%;height:clamp(120px,17vh,190px);overflow:visible;filter:drop-shadow(0 10px 18px rgba(4,30,54,.25));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.jh-card:hover .art svg{transform:translateY(-4px) scale(1.04)}
+.jh-card h2{margin:0;font:700 clamp(22px,1.9vw,30px)/1 'Gowun Batang',serif;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 12px rgba(4,30,54,.35)}
 /* 카드 → 화면 전체 */
 .jh-expand{position:fixed;z-index:9999;border-radius:26px;pointer-events:none;overflow:hidden;background:linear-gradient(140deg,rgba(255,255,255,.6),rgba(255,255,255,.3));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .jh-expand::after{content:"";position:absolute;inset:0;background:var(--to,#f6f5f8);opacity:0;transition:opacity .45s .2s}
@@ -106,41 +77,15 @@ html.jh-pad body{padding-top:0}
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
 
-  /* ---------- 바다 장면 ---------- */
-  const wavePath = (amp, len, h, phase) => { let d = `M0 ${h / 2}`; for (let x = 0; x <= 2880; x += 24) d += ` L${x} ${(h / 2 + Math.sin((x / len) * Math.PI * 2 + phase) * amp).toFixed(1)}`; return d + ` L2880 ${h} L0 ${h}Z`; };
-  function palm(side) {
-    // 줄기 + 잎 9장 (간단한 실루엣)
-    const leaves = []; for (let i = 0; i < 9; i++) {
-      const a = -160 + i * 22 + (i % 2 ? 6 : -4), L = 150 + (i % 3) * 30;
-      leaves.push(`<path transform="rotate(${a})" d="M0 0 C ${L * .35} -26, ${L * .7} -18, ${L} 18 C ${L * .7} -2, ${L * .35} -6, 0 6 Z" fill="#1d4a46" opacity=".92"/>`);
-    }
-    const flip = side === 'r' ? 'scale(-1,1) translate(-420,0)' : '';
-    return `<svg viewBox="0 0 420 640" width="420" height="640" aria-hidden="true"><g transform="${flip}"><path d="M70 640 C 92 470, 118 330, 190 210" stroke="#3a3328" stroke-width="16" fill="none" stroke-linecap="round"/>
-      <path d="M70 640 C 92 470, 118 330, 190 210" stroke="#5a4d3a" stroke-width="16" fill="none" stroke-dasharray="3 14" stroke-linecap="round" opacity=".6"/><g transform="translate(190 210)">${leaves.join('')}</g></g></svg>`;
-  }
-  function scene() {
-    const sp = []; for (let i = 0; i < 46; i++) sp.push(`<i class="jh-spark" style="left:${(Math.random() * 100).toFixed(1)}%;top:${(49 + Math.random() * 30).toFixed(1)}%;animation-duration:${(2 + Math.random() * 3).toFixed(1)}s;animation-delay:${(Math.random() * 4).toFixed(1)}s"></i>`);
-    const cl = [[14, 220, 70], [24, 160, 95], [9, 300, 120], [30, 120, 80]].map(([t, w, d], i) => `<i class="jh-cloud" style="top:${t}%;width:${w}px;animation-duration:${d}s;animation-delay:-${i * 23}s"></i>`).join('');
-    const wv = (top, amp, len, h, col, dur, op) => `<div class="jh-wave" style="top:${top}%;height:${h}px;animation-duration:${dur}s;opacity:${op}"><svg viewBox="0 0 2880 ${h}" preserveAspectRatio="none"><path d="${wavePath(amp, len, h, 0)}" fill="${col}"/></svg></div>`;
-    return `<div class="jh-scene" aria-hidden="true">${cl}<div class="jh-sun"></div><div class="jh-sea"></div><div class="jh-horizon"></div><div class="jh-glint"></div>
-      ${wv(52, 3, 360, 26, 'rgba(255,255,255,.16)', 60, 1)}${wv(58, 5, 520, 34, 'rgba(255,255,255,.14)', 44, 1)}${wv(66, 6, 640, 40, 'rgba(14,90,140,.18)', 36, 1)}${wv(72, 8, 720, 46, 'rgba(255,255,255,.18)', 28, 1)}
-      ${sp.join('')}
-      <div class="jh-wet"></div><div class="jh-sand"></div>
-      <svg class="jh-foam" viewBox="0 0 1440 30" preserveAspectRatio="none"><path d="${'M0 18 ' + Array.from({ length: 37 }, (_, i) => `Q ${i * 40 + 20} ${i % 2 ? 26 : 8} ${i * 40 + 40} 18`).join(' ')} L1480 30 L0 30Z" fill="rgba(255,255,255,.85)"/></svg>
-      <div class="jh-shade"></div>
-      <div class="jh-palm" style="left:-120px;bottom:-60px;--ox:70px;--oy:640px">${palm('l')}</div>
-      <div class="jh-palm" style="right:-150px;bottom:-110px;--ox:350px;--oy:640px;animation-delay:-4s;transform:scale(.9)">${palm('r')}</div></div>`;
-  }
-
   /* ---------- 카드 그림 (선 그림) ---------- */
   const ART = {
-    notes: `<svg viewBox="0 0 220 120"><circle cx="110" cy="60" r="52" fill="rgba(255,255,255,.35)" stroke="#0b2740" stroke-width="1.4"/><circle cx="110" cy="60" r="30" fill="none" stroke="#0b2740" stroke-width="1" stroke-dasharray="3 5"/>
-      <path d="M110 8 L110 112 M58 60 L162 60" stroke="#0b2740" stroke-width=".8" opacity=".35"/>${[[110, 22, '#2f6fe4'], [146, 42, '#2f6fe4'], [146, 80, '#2e9e55'], [110, 98, '#2e9e55'], [74, 80, '#d24545'], [74, 42, '#d24545'], [124, 60, '#d24545'], [96, 60, '#d24545']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="6" fill="${c}" stroke="#fff" stroke-width="1.6"/>`).join('')}
-      <path d="M150 20 q 20 -14 34 4" stroke="#0b2740" stroke-width="1.4" fill="none" marker-end="url(#jhA)"/></svg>`,
-    review: `<svg viewBox="0 0 220 120"><path d="M14 104 H206" stroke="#0b2740" stroke-width="1" opacity=".4"/>${[38, 62, 50, 78, 70, 92].map((h, i) => `<rect x="${24 + i * 30}" y="${104 - h}" width="16" height="${h}" rx="5" fill="${i === 5 ? '#0b2740' : 'rgba(255,255,255,.55)'}" stroke="#0b2740" stroke-width="1.2"/>`).join('')}
+    notes: `<svg viewBox="52 2 146 116"><circle cx="110" cy="60" r="52" fill="rgba(255,255,255,.14)" stroke="#fff" stroke-width="1.4"/><circle cx="110" cy="60" r="30" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 5"/>
+      <path d="M110 8 L110 112 M58 60 L162 60" stroke="#fff" stroke-width=".8" opacity=".35"/>${[[110, 22, '#2f6fe4'], [146, 42, '#2f6fe4'], [146, 80, '#2e9e55'], [110, 98, '#2e9e55'], [74, 80, '#d24545'], [74, 42, '#d24545'], [124, 60, '#d24545'], [96, 60, '#d24545']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="6" fill="${c}" stroke="#fff" stroke-width="1.6"/>`).join('')}
+      <path d="M150 20 q 20 -14 34 4" stroke="#fff" stroke-width="1.4" fill="none" marker-end="url(#jhA)"/></svg>`,
+    review: `<svg viewBox="10 4 204 108"><path d="M14 104 H206" stroke="#fff" stroke-width="1" opacity=".4"/>${[38, 62, 50, 78, 70, 92].map((h, i) => `<rect x="${24 + i * 30}" y="${104 - h}" width="16" height="${h}" rx="5" fill="${i === 5 ? '#fff' : 'rgba(255,255,255,.55)'}" stroke="#fff" stroke-width="1.2"/>`).join('')}
       <path d="M32 60 C 70 70, 110 24, 182 14" stroke="#e0533c" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="182" cy="14" r="4" fill="#e0533c"/></svg>`,
-    board: `<svg viewBox="0 0 220 120"><rect x="20" y="10" width="180" height="100" rx="14" fill="rgba(255,255,255,.35)" stroke="#0b2740" stroke-width="1.4"/>${[50, 80, 110, 140, 170].map(x => `<path d="M${x} 16 V104" stroke="#0b2740" stroke-width=".6" opacity=".25"/>`).join('')}${[40, 60, 80].map(y => `<path d="M26 ${y} H194" stroke="#0b2740" stroke-width=".6" opacity=".25"/>`).join('')}
-      <circle cx="70" cy="70" r="20" fill="rgba(224,83,60,.25)" stroke="#e0533c" stroke-width="1.4"/><path d="M92 66 C 118 40, 140 40, 158 52" stroke="#0b2740" stroke-width="1.8" fill="none" stroke-dasharray="5 4"/><path d="M152 46 l8 7 -10 3" stroke="#0b2740" stroke-width="1.8" fill="none"/>
+    board: `<svg viewBox="14 4 192 112"><rect x="20" y="10" width="180" height="100" rx="14" fill="rgba(255,255,255,.14)" stroke="#fff" stroke-width="1.4"/>${[50, 80, 110, 140, 170].map(x => `<path d="M${x} 16 V104" stroke="#fff" stroke-width=".6" opacity=".25"/>`).join('')}${[40, 60, 80].map(y => `<path d="M26 ${y} H194" stroke="#fff" stroke-width=".6" opacity=".25"/>`).join('')}
+      <circle cx="70" cy="70" r="20" fill="rgba(224,83,60,.25)" stroke="#e0533c" stroke-width="1.4"/><path d="M92 66 C 118 40, 140 40, 158 52" stroke="#fff" stroke-width="1.8" fill="none" stroke-dasharray="5 4"/><path d="M152 46 l8 7 -10 3" stroke="#fff" stroke-width="1.8" fill="none"/>
       <rect x="146" y="70" width="22" height="22" rx="6" fill="#2f6fe4" stroke="#fff" stroke-width="1.5"/><text x="157" y="85" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">T</text></svg>`
   };
   const PAGES = [
@@ -160,11 +105,9 @@ html.jh-pad body{padding-top:0}
   function buildHub() {
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연히 살았네 입구');
     const now = new Date();
-    hub.innerHTML = `${scene()}<div class="jh-in"><div class="jh-top"><span><i></i>«우연» 부대 · Raid Journal</span><span>${now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</span></div>
-      <div class="jh-hero"><h1>${'우연히 살았네'.split(' ').map((w, i) => `<span style="animation-delay:${i * 0.12}s">${w}</span>`).join(' ')}</h1><p>살아남은 건 우연이었지만, 다음 판은 우연이 아니게. 공략을 쌓고, 기록을 보고, 같이 전략을 짜는 곳.</p></div>
-      <div class="jh-cards">${PAGES.map(p => `<button type="button" class="jh-card" data-go="${p.k}" aria-label="${p.t}"><span class="glare"></span><span class="no">${p.no}</span><span class="art">${ART[p.k]}</span><h2>${p.t}</h2><p>${p.d}</p><span class="meta"><span class="m">${metaOf(p.k)}</span><span class="go" aria-hidden="true">→</span></span></button>`).join('')}</div>
-      <div class="jh-foot"><span>Costa del Sol · 오늘도 무사히</span><span>FINAL FANTASY XIV 부대 공략 사이트</span></div></div>
-      <svg width="0" height="0" style="position:absolute"><defs><marker id="jhA" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#0b2740"/></marker></defs></svg>`;
+    hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in">
+      <div class="jh-cards">${PAGES.map(p => `<button type="button" class="jh-card" data-go="${p.k}" aria-label="${p.t}"><span class="glare"></span><span class="art">${ART[p.k]}</span><h2>${p.t}</h2></button>`).join('')}</div></div>
+      <svg width="0" height="0" style="position:absolute"><defs><marker id="jhA" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#fff"/></marker></defs></svg>`;
     document.body.appendChild(hub);
     hub.querySelectorAll('.jh-card').forEach(c => {
       c.addEventListener('click', () => go(c.dataset.go, c));
@@ -173,7 +116,6 @@ html.jh-pad body{padding-top:0}
         c.addEventListener('pointerleave', () => { c.style.transform = ''; });
       }
     });
-    if (!RM) hub.addEventListener('pointermove', e => { const s = hub.querySelector('.jh-sun'); if (s) { s.style.setProperty('--mx', ((e.clientX / innerWidth) - 0.5) * -18 + 'px'); s.style.setProperty('--my', ((e.clientY / innerHeight) - 0.5) * -10 + 'px'); } });
   }
   // 카드가 한가운데 겹쳐 있다가 휘리릭 펼쳐짐
   function deal() {
