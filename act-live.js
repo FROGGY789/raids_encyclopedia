@@ -60,6 +60,7 @@
   /* ---------- 로그 한 줄 처리 ---------- */
   function feed(L) {
     if (!L || !L.length) return;
+    if (S.batch && !S._imp) { (S.liveQ = S.liveQ || []).push(L); return; } // 가져오는 중 들어온 실시간 줄은 잠깐 모아 둠
     S.seen++;
     const type = String(L[0]), t = tms(L[1]);
     if (type === '01') { endFight(t, 'zone'); S.zone = { id: L[2], name: L[3] }; S.inst = false; S.zin = t; emit(); return; }
@@ -294,7 +295,7 @@
       const F = S.fight; // 로그 시각 기준으로 쉼·끝 판정
       if (F && F.pause && t - F.pause > 30000) endFight(F.pause, 'combat');
       else if (S.fight && !S.fight.pause && t - S.fight.last > 25000) endFight(S.fight.last, 'idle');
-      feed(L); n++;
+      S._imp = true; try { feed(L); } finally { S._imp = false; } n++;
     };
     try {
       for (;;) {
@@ -308,28 +309,33 @@
       if (S.fight) endFight(S.fight.last, 'import');
     } finally { }
     const found = S.batch; S.batch = null; Object.assign(S, keep);
+    const LQ = S.liveQ || []; S.liveQ = null; LQ.forEach(x => feed(typeof x === 'string' ? x.split('|') : x)); // 가져오는 동안 쌓인 실시간 줄 처리
     // 저장: 이미 있는 전투는 건너뜀
     const data = D(); if (!data) throw new Error('관리자 로그인 필요');
     const cur = await data.getJson('index.json').catch(() => null), list = (cur && cur.list) || [], have = new Set(list.map(r => r.id));
     const fresh = found.filter(x => !have.has(x.id));
     // 하나씩 저장(사이사이 잠깐 쉼). 중간에 실패해도 저장된 것까지는 목록에 넣음
-    const ok = []; let fail = null;
+    const ok = []; let fail = null, done = 0;
+    // 목록(index.json)은 15개마다 + 끝날 때 갱신 → 가져오는 중에도 화면에 바로 보임
+    const flush = async () => {
+      const add = ok.slice(done); if (!add.length) return;
+      if (prog) prog('전투 목록 갱신 중');
+      const now = await data.getJson('index.json').catch(() => null), L2 = (now && now.list) || [];
+      const next = add.map(rowOf).concat(L2.filter(x => !add.some(f => f.id === x.id))).sort((a, b) => b.start - a.start);
+      await data.put('index.json', JSON.stringify({ v: 1, list: next }), `지난 로그 가져오기: 전투 ${add.length}개`);
+      done = ok.length; listCache = null; add.forEach(queueTryLog); refreshViews();
+    };
     for (let i = 0; i < fresh.length; i++) {
       if (prog) prog(`저장 중 ${i + 1} / ${fresh.length}`);
       try { await data.put(`fights/${fresh[i].month}/${fresh[i].id}.json`, JSON.stringify(fresh[i]), '지난 로그 가져오기: ' + fresh[i].title); ok.push(fresh[i]); }
       catch (e) { fail = e; break; }
+      if (ok.length - done >= 15) await flush().catch(() => {});
       await new Promise(r => setTimeout(r, 350));
     }
-    if (ok.length) {
-      if (prog) prog('전투 목록 갱신 중');
-      const now = await data.getJson('index.json').catch(() => null), L2 = (now && now.list) || [];
-      const next = ok.map(rowOf).concat(L2.filter(x => !ok.some(f => f.id === x.id))).sort((a, b) => b.start - a.start);
-      await data.put('index.json', JSON.stringify({ v: 1, list: next }), `지난 로그 가져오기: 전투 ${ok.length}개`);
-      listCache = null;
-      ok.forEach(queueTryLog);
-    }
+    await flush();
     if (fail) throw new Error(`${fail.message} · ${ok.length}개는 저장됨, 같은 파일 다시 올리면 나머지 이어서 저장`);
-    return { lines: n, found: found.length, saved: ok.length, skipped: found.length - fresh.length };
+    const dd = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
+    return { lines: n, found: found.length, saved: ok.length, skipped: found.length - fresh.length, range: found.length ? `${dd(found[0].start)}~${dd(found[found.length - 1].start)}` : '' };
   }
   function stop() { S.status = 'stopped'; clearTimeout(S.retry); if (S.ws) try { S.ws.close(); } catch (e) {} S.ws = null; emit(); }
 
@@ -376,9 +382,9 @@
     host.querySelector('.lv-ovc').addEventListener('click', e => { const i = host.querySelector('input[readonly]'); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { e.target.textContent = '복사됨'; }).catch(() => { i.select(); document.execCommand('copy'); e.target.textContent = '복사됨'; }); });
     host.querySelector('.lv-file').addEventListener('change', async e => {
       const out = host.querySelector('.lv-imp'), files = [...e.target.files]; if (!files.length) return;
-      let tot = { found: 0, saved: 0, skipped: 0 };
-      try { for (const [i, f] of files.entries()) { const r = await importLog(f, m => { out.textContent = `${i + 1}/${files.length} ${f.name} · ${m}`; }); tot.found += r.found; tot.saved += r.saved; tot.skipped += r.skipped; }
-        const msg = `끝: 전투 ${tot.found}개 찾음 · 새로 저장 ${tot.saved}개 · 이미 있음 ${tot.skipped}개`; await drawList(); const o2 = host.querySelector('.lv-imp'); if (o2) { o2.textContent = msg; o2.closest('details').open = true; } }
+      let tot = { found: 0, saved: 0, skipped: 0 }, rg = [];
+      try { for (const [i, f] of files.entries()) { const r = await importLog(f, m => { out.textContent = `${i + 1}/${files.length} ${f.name} · ${m}`; }); tot.found += r.found; tot.saved += r.saved; tot.skipped += r.skipped; if (r.range) rg.push(r.range); }
+        const msg = `끝: 전투 ${tot.found}개 찾음 · 새로 저장 ${tot.saved}개 · 이미 있음 ${tot.skipped}개${rg.length ? ` · 날짜 ${rg.join(', ')}` : ''}`; await drawList(); const o2 = host.querySelector('.lv-imp'); if (o2) { o2.textContent = msg; o2.closest('details').open = true; } }
       catch (err) { out.textContent = '실패: ' + err.message; }
     });
     const box = host.querySelector('.lv-list');
