@@ -19,9 +19,9 @@
 /* ---- 바다 ---- */
 /* ---- 글자 ---- */
 .jh-bg{position:fixed;inset:0;overflow:hidden;background:#7fb8d8}
-.jh-bg i{position:absolute;inset:-40px;background:url('./assets/costa-del-sol-blur.jpg?v=2') center 62%/cover no-repeat;transform:scale(1.04);animation:jhBg 28s ease-in-out infinite alternate}
+.jh-bg i{position:absolute;inset:-40px;background:url('./assets/costa-del-sol-blur.jpg?v=3') center 55%/cover no-repeat;transform:scale(1.04);animation:jhBg 28s ease-in-out infinite alternate}
 @keyframes jhBg{to{transform:scale(1.1) translate(-1.2%,-.8%)}}
-.jh-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,255,255,.08),rgba(6,30,52,.28) 85%)}
+.jh-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.12),rgba(255,255,255,0) 55%,rgba(6,30,52,.12) 100%)}
 .jh-in{position:relative;min-height:100%;display:grid;place-items:center;padding:40px 18px;box-sizing:border-box}
 .jh-cards{display:flex;gap:clamp(26px,5vw,72px);align-items:center;justify-content:center;flex-wrap:wrap}
 .jh-card{all:unset;box-sizing:border-box;position:relative;display:block;width:clamp(128px,14vw,200px);aspect-ratio:1;cursor:pointer;border-radius:28%;transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s;will-change:transform;filter:drop-shadow(0 18px 26px rgba(3,20,48,.45))}
