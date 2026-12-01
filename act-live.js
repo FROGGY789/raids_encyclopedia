@@ -47,7 +47,7 @@
   const emit = () => S.listeners.forEach(f => { try { f(); } catch (e) {} });
 
   function newFight(t) {
-    return { start: t, last: t, end: null, inst: !!S.inst, zone: Object.assign({}, S.zone), result: null, P: new Map(), enemies: new Map(), bossCasts: [], hits: new Map(), deaths: [], ab: {}, au: new Map(), tu: [] };
+    return { zin: S.zin || null, start: t, last: t, end: null, inst: !!S.inst, zone: Object.assign({}, S.zone), result: null, P: new Map(), enemies: new Map(), bossCasts: [], hits: new Map(), deaths: [], ab: {}, au: new Map(), tu: [] };
   }
   const pOf = (F, id) => {
     let p = F.P.get(id); if (p) return p;
@@ -62,14 +62,19 @@
     if (!L || !L.length) return;
     S.seen++;
     const type = String(L[0]), t = tms(L[1]);
-    if (type === '01') { endFight(t, 'zone'); S.zone = { id: L[2], name: L[3] }; S.inst = false; emit(); return; }
+    if (type === '01') { endFight(t, 'zone'); S.zone = { id: L[2], name: L[3] }; S.inst = false; S.zin = t; emit(); return; }
     if (type === '02') { S.meId = L[2]; S.me = L[3]; emit(); return; }
     if (type === '03') { S.actors.set(L[2], { name: L[3], job: JOB[parseInt(L[4], 16)] || '', owner: L[6], maxHp: +L[12] || 0 }); return; }
     if (type === '11') { S.party = new Set(L.slice(3, 3 + (+L[2] || 0))); return; }
     if (type === '260') { // 전투 시작·끝 (게임 기준)
       const inGame = L[3] === '1';
       if (inGame && !S.fight) { S.fight = newFight(t); emit(); }
-      else if (!inGame && S.fight) endFight(t, 'combat');
+      else if (!inGame && S.fight) {
+        const k = zoneKind(S.fight.zone);
+        if ((k === '토벌전' || k === '레이드') && !S.fight.result) { S.fight.pause = t; emit(); } // 30초 안에 다시 붙으면 같은 판(다음 페이즈)
+        else endFight(t, 'combat');
+      }
+      else if (inGame && S.fight && S.fight.pause) { S.fight.phases = (S.fight.phases || 1) + 1; S.fight.pause = null; }
       return;
     }
     if (type === '33') { // 승리·전멸 신호 (인스턴스 안에서만 나옴)
@@ -77,6 +82,7 @@
       const cmd = String(L[3] || '').toUpperCase();
       if (S.fight && cmd === '40000003') S.fight.result = 'kill';
       if (S.fight && (cmd === '40000005' || cmd === '40000010' || cmd === '4000000F')) S.fight.result = S.fight.result || 'wipe';
+      if (S.fight && S.fight.pause && S.fight.result) endFight(S.fight.pause, 'combat');
       return;
     }
     if (type === '21' || type === '22') return onAbility(L, t);
@@ -183,7 +189,7 @@
   }
 
   // 일정 시간 전투 기록이 없으면 끝난 걸로 (260 줄을 못 받는 환경 대비)
-  setInterval(() => { const F = S.fight; if (F && Date.now() - F.last > 25000 && S.status === 'on') endFight(F.last, 'idle'); }, 5000);
+  setInterval(() => { const F = S.fight; if (F && F.pause && Date.now() - F.pause > 30000 && S.status === 'on') { endFight(F.pause, 'combat'); return; } if (F && Date.now() - F.last > (F.pause ? 35000 : 25000) && S.status === 'on') endFight(F.last, 'idle'); }, 5000);
 
   function endFight(t, why) {
     const F = S.fight; if (!F) return; S.fight = null; F.end = Math.max(t, F.last);
@@ -219,7 +225,7 @@
     const EA = new Map(); F.au.forEach(x => { if (!isEnemy(x.tgt) || !x.b.length) return; const e = EA.get(x.name) || { n: x.name, id: x.id, c: 0, b: [] }; e.c += x.n || x.b.length; e.b = e.b.concat(x.b); EA.set(x.name, e); });
     EA.forEach(e => { e.b.sort((a, b) => a[0] - b[0]); const m = []; e.b.forEach(r => { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); }); e.b = m; });
     const enemies = [...F.enemies.entries()].map(([eid, e]) => ({ id: eid, name: e.name, max: e.max, dmg: e.dmg, boss: e === boss }));
-    return { v: 2, src: 'act', id, start: F.start, dur, zone: F.zone, kind: zoneKind(F.zone), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
+    return { v: 2, src: 'act', id, zin: F.zin, wiped: result !== 'kill' && wiped, phases: F.phases || 1, start: F.start, dur, zone: F.zone, kind: zoneKind(F.zone), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
   }
 
   /* ---------- 비공개 저장소 ---------- */
@@ -231,7 +237,7 @@
       try {
         const cur = await data.getJson('index.json');
         const list = (cur && cur.list) || [];
-        const row = { id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, deaths: (sum.deaths || []).length, pt: ptOf(sum), mn: (sum.players.find(p => p.me) || {}).name || sum.me || '', boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' };
+        const row = { zin: sum.zin, wiped: sum.wiped, id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, deaths: (sum.deaths || []).length, pt: ptOf(sum), mn: (sum.players.find(p => p.me) || {}).name || sum.me || '', boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' };
         const next = [row].concat(list.filter(x => x.id !== sum.id)).sort((a, b) => b.start - a.start);
         await data.put('index.json', JSON.stringify({ v: 1, list: next }), '전투 목록 갱신');
         return;
@@ -384,19 +390,20 @@
     const grid = box.querySelector('.dgrid');
     [...Z.entries()].sort((a, b) => Math.max(...b[1].map(x => x.start)) - Math.max(...a[1].map(x => x.start))).slice(0, 12).forEach(([zn, arr]) => {
       arr.sort((a, b) => b.start - a.start);
-      const kills = arr.filter(x => x.result === 'kill').length, best = kills ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.bossPct != null ? x.bossPct : 100)) + '%';
       const kind = arr.find(x => x.kind && x.kind !== '필드') ? arr.find(x => x.kind && x.kind !== '필드').kind : zoneKind(zn);
+      const multi = kind === '토벌전' || kind === '레이드', items = multi ? pullsOf(arr).reverse() : arr;
+      const kills = items.filter(x => x.result === 'kill').length, best = kills ? '클리어' : '최고 ' + Math.min(...items.map(x => x.bossPct != null ? x.bossPct : 100)) + '%';
       const c = document.createElement('article'); c.className = 'duty t-' + kind;
       const zi = window.JamZoneImg && window.JamZoneImg(zn); if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
-      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind} · ACT</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat">전투 <b>${arr.length}</b>번 · 클리어 <b>${kills}</b>번 · <b>${best}</b></p><span class="more2">펼치기 ▼</span></button><div class="dbody" hidden></div>`;
+      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind} · ACT</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat">${multi ? '트라이' : '전투'} <b>${items.length}</b>번 · 클리어 <b>${kills}</b>번 · <b>${best}</b></p><span class="more2">펼치기 ▼</span></button><div class="dbody" hidden></div>`;
       const body = c.querySelector('.dbody');
       // 던전은 마지막이 클리어면 중간 잡몹 전투의 남은 체력은 의미 없어서 숨김 (토벌전·레이드는 트라이마다 남은 체력이 중요해서 그대로)
       const quiet = kind === '던전' && arr[0].result === 'kill';
-      body.innerHTML = arr.map(r => `<button type="button" class="lv-go2" data-id="${esc(r.id)}" data-m="${esc(r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:6px 4px;cursor:pointer;font-size:13.5px">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${esc(r.boss || '')} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.dur)}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`).join('');
+      body.innerHTML = items.map(r => (r.rows && r.rows.length > 1 ? `<div class="hint" style="margin:6px 4px 0;font-size:12px">${r.rows.map((x, i) => `<button type="button" class="lv-go2" data-id="${esc(x.id)}" data-m="${esc(x.month)}" style="border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.7);border-radius:999px;padding:1px 9px;margin-right:4px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">${i + 1}페 ${mmss(x.dur)}</button>`).join('')} 한 판 안의 페이즈</div>` : '') + `<button type="button" class="lv-go2" data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:6px 4px;cursor:pointer;font-size:13.5px">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${esc(r.boss || '')} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.fightDur || r.dur)}${r.phases > 1 ? ' · 페이즈 ' + r.phases + '개' : ''}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`).join('');
       c.querySelector('.dtop').addEventListener('click', () => { const o = !c.classList.contains('open'); window.JamFold ? window.JamFold(body, o, c) : (body.hidden = !o); c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });
       body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who)));
-      if ((kind === '토벌전' || kind === '레이드') && arr.length >= 2) {
-        body.insertAdjacentHTML('afterbegin', `<button type="button" class="lv-cmp" style="display:block;width:100%;margin:6px 0 8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.8);font:inherit;font-size:13.5px;font-weight:800;color:var(--ac);cursor:pointer;text-align:left">트라이 ${arr.length}번 비교 →</button>`);
+      if (multi && items.length >= 2) {
+        body.insertAdjacentHTML('afterbegin', `<button type="button" class="lv-cmp" style="display:block;width:100%;margin:6px 0 8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.8);font:inherit;font-size:13.5px;font-weight:800;color:var(--ac);cursor:pointer;text-align:left">트라이 ${items.length}번 비교 →</button>`);
         body.querySelector('.lv-cmp').addEventListener('click', () => { const bd = el.closest('.rv-bd') || el; backTo = null; compare(bd, zn, arr.slice(), () => { if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('logs'); }); });
       }
       grid.appendChild(c);
@@ -405,6 +412,21 @@
     if (opt.only) { el.innerHTML = ''; el.appendChild(box); return; }
     el.querySelectorAll('.lv-sum').forEach(x => x.remove());
     el.prepend(box);
+  }
+  /* 한 판(트라이) 묶기: 토벌전·레이드에서 페이즈가 넘어갈 때 잠깐 전투가 끊겨 ACT 기록이 둘로 나뉜 경우,
+   * 같은 인스턴스 안(들어온 시각이 같음 · 옛 기록은 15분 안)이고 앞 기록에서 전멸도 클리어도 안 했으면 같은 판(1페→2페, 사이 컷신 포함)으로 봄 */
+  function pullsOf(rows) {
+    const A = rows.slice().sort((a, b) => a.start - b.start), out = [];
+    A.forEach(r => {
+      const p = out[out.length - 1], pe = p ? p.start + p.dur : 0;
+      const half = Math.ceil(((p && p.pt || []).length || 8) / 2);
+      const sameInst = p && (p.zin != null && r.zin != null ? p.zin === r.zin : r.start - pe < 15 * 60000);
+      const notWiped = p && (p.lastWiped != null ? !p.lastWiped : (p.lastDeaths == null || p.lastDeaths < half));
+      if (p && p.result !== 'kill' && r.start - pe >= -2000 && sameInst && notWiped) {
+        p.rows.push(r); p.dur = r.start + r.dur - p.start; p.result = r.result; p.bossPct = r.bossPct; p.boss = r.boss; p.phases += (r.phases || 1); p.deaths = (p.deaths || 0) + (r.deaths || 0); p.lastId = r.id; p.lastM = r.month; p.lastDeaths = r.deaths; p.lastWiped = r.wiped; p.fightDur = (p.fightDur || 0) + r.dur;
+      } else out.push(Object.assign({}, r, { rows: [r], fightDur: r.dur, phases: r.phases || 1, lastId: r.id, lastM: r.month, lastDeaths: r.deaths, lastWiped: r.wiped }));
+    });
+    return out;
   }
   /* ---------- 트라이 비교 (같은 지역 여러 판) ---------- */
   const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
@@ -430,20 +452,21 @@
     rows.sort((a, b) => a.start - b.start);
     el.innerHTML = '<p class="hint">트라이 기록 불러오는 중…</p>';
     const sums = await loadAll(rows), st = tryStats(sums), nl = (a) => window.JamNoteLink ? window.JamNoteLink.btns(zone, a) : '';
-    const top = rows.map((r, i) => ({ r, s: sums[i], i })), best = Math.min(...rows.map(r => r.result === 'kill' ? 0 : (r.bossPct != null ? r.bossPct : 100)));
-    const W = 640, H = 150, bw = Math.max(6, Math.min(36, (W - 40) / rows.length - 4));
-    const bars = top.map(({ r }, i) => { const v = r.result === 'kill' ? 100 : 100 - (r.bossPct != null ? r.bossPct : 100), h = v / 100 * (H - 30), x = 30 + i * (bw + 4); return `<rect x="${x}" y="${H - 20 - h}" width="${bw}" height="${Math.max(1, h)}" rx="3" fill="${r.result === 'kill' ? '#2e9e55' : '#7b68d6'}"><title>${i + 1}트 · ${r.result === 'kill' ? '클리어' : '보스 ' + r.bossPct + '% 남음'}</title></rect>${rows.length <= 24 ? `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">${i + 1}</text>` : ''}`; }).join('');
+    const PU = pullsOf(rows), sumOf = new Map(rows.map((r, i) => [r.id, sums[i]]));
+    const top = PU.map((r, i) => ({ r, s: { deaths: r.rows.flatMap(x => { const sm = sumOf.get(x.id); return sm ? (sm.deaths || []).map(d => Object.assign({}, d, { t: d.t + (x.start - r.start) })) : []; }) }, i })), best = Math.min(...PU.map(r => r.result === 'kill' ? 0 : (r.bossPct != null ? r.bossPct : 100)));
+    const W = 640, H = 150, bw = Math.max(6, Math.min(36, (W - 40) / PU.length - 4));
+    const bars = top.map(({ r }, i) => { const v = r.result === 'kill' ? 100 : 100 - (r.bossPct != null ? r.bossPct : 100), h = v / 100 * (H - 30), x = 30 + i * (bw + 4); return `<rect x="${x}" y="${H - 20 - h}" width="${bw}" height="${Math.max(1, h)}" rx="3" fill="${r.result === 'kill' ? '#2e9e55' : '#7b68d6'}"><title>${i + 1}트 · ${r.result === 'kill' ? '클리어' : '보스 ' + r.bossPct + '% 남음'}</title></rect>${PU.length <= 24 ? `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">${i + 1}</text>` : ''}`; }).join('');
     const topAb = st.AB[0];
     el.innerHTML = `<div class="row" style="margin:0 0 12px"><button type="button" class="dbtn lv-bk">← 내 기록</button></div>
-      <h2 class="dtitle" style="margin:0">${esc(zone)} <small class="hint">트라이 ${rows.length}번 비교</small></h2>
-      <p class="hint">${hhmm(rows[0].start)} ~ ${hhmm(rows[rows.length - 1].start + rows[rows.length - 1].dur)} · 클리어 ${rows.filter(r => r.result === 'kill').length}번 · 최고 ${best === 0 ? '클리어' : '보스 ' + best + '% 남음'}</p>
+      <h2 class="dtitle" style="margin:0">${esc(zone)} <small class="hint">트라이 ${PU.length}번 비교</small></h2>
+      <p class="hint">${hhmm(rows[0].start)} ~ ${hhmm(rows[rows.length - 1].start + rows[rows.length - 1].dur)} · 클리어 ${PU.filter(r => r.result === 'kill').length}번 · 최고 ${best === 0 ? '클리어' : '보스 ' + best + '% 남음'}</p>
       ${topAb ? `<section class="fb" style="margin:14px 0"><h3 style="margin:0 0 6px">가장 많이 막힌 기믹: 「${esc(topAb.n)}」${nl(topAb.n)}</h3><p style="margin:0">사망 ${topAb.d}번${topAb.s ? ` · 혼자 맞음 ${topAb.s}번` : ''} · 주로 ${[...topAb.dBy, ...topAb.sBy].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, v]) => `${esc(n)} ${v}`).join(', ')}</p></section>` : ''}
-      <section style="margin-top:14px"><h3 style="margin:0 0 6px">트라이별 진행도 <small class="hint">막대가 높을수록 보스를 많이 깎음 · 초록 = 클리어</small></h3><svg viewBox="0 0 ${Math.max(W, 40 + rows.length * (bw + 4))} ${H}" style="width:100%;max-width:900px;height:auto;color:var(--ink,#16151a)">${[25, 50, 75, 100].map(v => `<line x1="26" x2="100%" y1="${H - 20 - v / 100 * (H - 30)}" y2="${H - 20 - v / 100 * (H - 30)}" stroke="currentColor" opacity=".08"/><text x="22" y="${H - 16 - v / 100 * (H - 30)}" text-anchor="end" font-size="9" fill="currentColor" opacity=".5">${v}</text>`).join('')}${bars}</svg></section>
+      <section style="margin-top:14px"><h3 style="margin:0 0 6px">트라이별 진행도 <small class="hint">막대가 높을수록 보스를 많이 깎음 · 초록 = 클리어</small></h3><svg viewBox="0 0 ${Math.max(W, 40 + PU.length * (bw + 4))} ${H}" style="width:100%;max-width:900px;height:auto;color:var(--ink,#16151a)">${[25, 50, 75, 100].map(v => `<line x1="26" x2="100%" y1="${H - 20 - v / 100 * (H - 30)}" y2="${H - 20 - v / 100 * (H - 30)}" stroke="currentColor" opacity=".08"/><text x="22" y="${H - 16 - v / 100 * (H - 30)}" text-anchor="end" font-size="9" fill="currentColor" opacity=".5">${v}</text>`).join('')}${bars}</svg></section>
       <section style="margin-top:14px"><h3 style="margin:0 0 6px">기믹별 <small class="hint">사망 × 3 + 혼자 맞은 횟수 순</small></h3><table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr style="text-align:left;color:var(--sub,#6f6c78)"><th>공격</th><th>사망</th><th>혼자 맞음</th><th>누가</th></tr>
         ${st.AB.slice(0, 14).map(a => `<tr style="border-top:1px solid var(--line,#dddbe2)"><td style="padding:6px 4px"><b>${esc(a.n)}</b>${nl(a.n)}</td><td>${a.d || ''}</td><td>${a.s || ''}</td><td class="hint">${[...new Map([...a.dBy].concat([...a.sBy].map(([k, v]) => [k, (a.dBy.get(k) || 0) + v])))].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([n, v]) => `${esc(n)} ${v}`).join(' · ')}</td></tr>`).join('')}</table></section>
       <section style="margin-top:14px"><h3 style="margin:0 0 6px">사람별</h3><table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr style="text-align:left;color:var(--sub,#6f6c78)"><th>이름</th><th>사망</th><th>첫 번째로 쓰러짐</th><th>혼자 맞음</th><th>참여</th></tr>
         ${st.PP.map(q => `<tr style="border-top:1px solid var(--line,#dddbe2)"><td style="padding:6px 4px"><b>${esc(q.n)}</b> <small class="hint">${esc(JOB_KO[q.job] || q.job)}</small></td><td>${q.d || ''}</td><td>${q.first || ''}</td><td>${q.s || ''}</td><td>${q.tries}판</td></tr>`).join('')}</table></section>
-      <section style="margin-top:14px"><h3 style="margin:0 0 6px">트라이 목록</h3>${top.slice().reverse().map(({ r, s, i }) => { const D = (s && s.deaths || []).slice().sort((a, b) => a.t - b.t); return `<button type="button" class="lv-go3" data-id="${esc(r.id)}" data-m="${esc(r.month)}" style="display:flex;gap:10px;width:100%;text-align:left;border:none;background:transparent;padding:7px 4px;cursor:pointer;font-size:13.5px;border-top:1px solid var(--line,#dddbe2)"><b style="min-width:34px">${i + 1}트</b><b style="min-width:64px;color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b><span class="hint">${hhmm(r.start)} · ${mmss(r.dur)} · 사망 ${D.length}${D[0] ? ` · 첫 사망 ${mmss(D[0].t)} ${esc(D[0].name)} ← ${esc(D[0].by)}` : ''}</span></button>`; }).join('')}</section>`;
+      <section style="margin-top:14px"><h3 style="margin:0 0 6px">트라이 목록</h3>${top.slice().reverse().map(({ r, s, i }) => { const D = (s && s.deaths || []).slice().sort((a, b) => a.t - b.t); return `<button type="button" class="lv-go3" data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:flex;gap:10px;width:100%;text-align:left;border:none;background:transparent;padding:7px 4px;cursor:pointer;font-size:13.5px;border-top:1px solid var(--line,#dddbe2)"><b style="min-width:34px">${i + 1}트</b><b style="min-width:64px;color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b><span class="hint">${hhmm(r.start)} · ${mmss(r.dur)}${r.phases > 1 ? ` · 페이즈 ${r.phases}개` : ''} · 사망 ${D.length}${D[0] ? ` · 첫 사망 ${mmss(D[0].t)} ${esc(D[0].name)} ← ${esc(D[0].by)}` : ''}</span></button>`; }).join('')}</section>`;
     el.querySelector('.lv-bk').addEventListener('click', back);
     el.querySelectorAll('.lv-go3').forEach(b => b.addEventListener('click', () => { backTo = () => compare(el, zone, rows, back); host = el; openFight(b.dataset.id, b.dataset.m); }));
     if (window.JamNoteLink) window.JamNoteLink.bind(el);
@@ -466,14 +489,14 @@
       const [r, day] = key.split('|');
       const rows = L.filter(x => dayKey(x.start) === day && window.JamNoteLink.raidOf(x.zone) === r).sort((a, b) => a.start - b.start); if (!rows.length) continue;
       const sums = (await loadAll(rows)).filter(Boolean), st = tryStats(sums);
-      const kills = rows.filter(x => x.result === 'kill').length, best = Math.min(...rows.map(x => x.result === 'kill' ? 0 : (x.bossPct != null ? x.bossPct : 100)));
+      const PU = pullsOf(rows), kills = PU.filter(x => x.result === 'kill').length, best = Math.min(...PU.map(x => x.result === 'kill' ? 0 : (x.bossPct != null ? x.bossPct : 100)));
       const last = rows[rows.length - 1], pt = last.pt || [], members = {}, jobs = {}, used = { T: 0, H: 0, D: 0 };
       pt.forEach(([n, j]) => { const ro = ROLE(j), sl = SLOT[ro][used[ro]++]; if (sl) { members[sl] = n; jobs[sl] = j; } });
-      const auto = `[ACT 자동 기록] 트라이 ${rows.length}번 · 클리어 ${kills}번 · ${best === 0 ? '클리어' : '최고 보스 HP ' + best + '% 남음'}${(() => { const td = st.AB.filter(x => x.d).sort((x, y) => y.d - x.d)[0]; return td ? ` · 가장 많이 죽은 기믹 「${td.n}」 ${td.d}번` : ''; })()}`;
+      const auto = `[ACT 자동 기록] 트라이 ${PU.length}번 · 클리어 ${kills}번 · ${best === 0 ? '클리어' : '최고 보스 HP ' + best + '% 남음'}${(() => { const td = st.AB.filter(x => x.d).sort((x, y) => y.d - x.d)[0]; return td ? ` · 가장 많이 죽은 기믹 「${td.n}」 ${td.d}번` : ''; })()}`;
       const arr = logs[r] = logs[r] || [], ex = arr.find(e => e.act === key), end = last.start + last.dur;
       const e = ex || { id: Date.now(), act: key, cat: 'try' };
       Object.assign(e, { date: day, start: hhmm(rows[0].start), end: hhmm(end), hours: Math.round((end - rows[0].start) / 360000) / 10, best: kills ? '클리어' : `보스 ${best}%`, members, jobs,
-        memo: !ex || ex.memo === ex.auto ? auto : ex.memo, auto, tries: rows.length });
+        memo: !ex || ex.memo === ex.auto ? auto : ex.memo, auto, tries: PU.length });
       if (!ex) arr.unshift(e);
     }
     try { await A.save('try-logs.json', JSON.stringify(logs, null, 1), '트라이 일지: ACT 자동 기록'); if (window.JamTryLogs) window.JamTryLogs.reload(); } catch (e) {}
