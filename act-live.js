@@ -212,7 +212,7 @@
       const aur = en => [...F.au.values()].filter(x => x.tgt === p.id && x.en === en && x.b.length).map(x => ({ n: x.name, id: x.id, c: x.n || x.b.length, b: x.b }));
       const gr = []; for (let i = 0; i < Math.ceil(dur / 1000); i++) gr.push(p.g[i] || 0);
       return { id: p.id, name: p.name, job: p.job || a.job || '', me: p.id === S.meId || p.name === S.me, dps: Math.round(p.dmg / (dur / 1000)), dmg: p.dmg, heal: p.heal, deaths: p.deaths, casts: p.casts, taken, debuffs: p.debuffs,
-        dab: p.dab, hab: p.hab, buffs: aur(false), dbf: aur(true), g: gr, th: p.th };
+        dab: p.dab, hab: p.hab, buffs: aur(false), dbf: aur(true), g: gr, th: p.th, maxHp: a.maxHp || 0 };
     }).sort((a, b) => ({ T: 0, H: 1, D: 2 })[ROLE(a.job)] - ({ T: 0, H: 1, D: 2 })[ROLE(b.job)]);
     const d = new Date(F.start), id = 'act-' + F.start;
     // 적에게 걸린 디버프(파티가 건 것): 이름별로 구간 합치기

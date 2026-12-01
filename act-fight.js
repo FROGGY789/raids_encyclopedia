@@ -77,6 +77,23 @@
     // 보스 선택 가능·불가
     const tu = (sum.tu || []).filter(x => eid.has(x[1])).map(x => ({ type: 'targetabilityupdate', timestamp: x[0], sourceID: eid.get(x[1]), targetable: x[2] }));
     // 맞은 공격 시각 (회초리 근거)
+    // 맞은 순간 HP%: 위치 기록(1초 간격, 맞기 직전 HP)에서 가장 가까운 것
+    const hpAt = (p, rt) => { const a = (sum.pos || {})[p.id]; if (!a || !a.length) return null; const s0 = Math.floor(rt / 1000); let best = null; for (const x of a) { if (x[0] > s0) break; best = x; } return best && best[4] != null ? best[4] : null; };
+    // 파티 전원이 맞은 공격 (사망 원인·강한 공격 분석용)
+    function allHits(v) {
+      const out = [];
+      PL.forEach(p => (p.th || []).forEach(h => { if (h[0] < (v.st || 0) || h[0] > (v.et == null ? 9e12 : v.et)) return; const hp = hpAt(p, h[0]); out.push({ type: 'damage', timestamp: h[0], sourceID: 100, targetID: pid.get(p.id), abilityGameID: h[1], amount: h[2], hpBefore: hp }); }));
+      return out.sort((a, b) => a.timestamp - b.timestamp);
+    }
+    // 걸린 효과 구간 → 얻음·잃음 이벤트 (경감·보호막·실수 디버프)
+    function auraEvents(debuff) {
+      const out = [];
+      PL.forEach(p => ((debuff ? p.dbf : p.buffs) || []).forEach(a => (a.b || []).forEach(r => {
+        out.push({ type: debuff ? 'applydebuff' : 'applybuff', timestamp: r[0], targetID: pid.get(p.id), abilityGameID: 1000000 + (a.id || 0), name: a.n });
+        out.push({ type: debuff ? 'removedebuff' : 'removebuff', timestamp: r[1], targetID: pid.get(p.id), abilityGameID: 1000000 + (a.id || 0), name: a.n });
+      })));
+      return out.sort((a, b) => a.timestamp - b.timestamp);
+    }
     function hitEvents(v) {
       const m = /target\.id\s*=\s*(\d+)/.exec(v.x || ''), nm = /ability\.name\s*=\s*"([^"]*)"/.exec(v.x || '');
       const p = m ? byNum(+m[1]) : null; if (!p) return [];
@@ -91,6 +108,9 @@
       else if (/pg:graph/.test(q)) report = { pg: { data: { series: PL.filter(p => p.g).map(series) } }, eg: { data: { series: [] } } };
       else if (/dataType:Casts/.test(q)) report = { events: { data: casts, nextPageTimestamp: null } };
       else if (/dataType:DamageTaken,filterExpression/.test(q)) report = { events: { data: hitEvents(v) } };
+      else if (/dataType:DamageTaken,hostilityType:Friendlies/.test(q)) report = { events: { data: allHits(v), nextPageTimestamp: null } };
+      else if (/dataType:Buffs,hostilityType:Friendlies/.test(q)) report = { events: { data: auraEvents(false), nextPageTimestamp: null } };
+      else if (/dataType:Debuffs,hostilityType:Friendlies/.test(q)) report = { events: { data: auraEvents(true), nextPageTimestamp: null } };
       else report = {};
       return { reportData: { report } };
     };

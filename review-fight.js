@@ -306,7 +306,7 @@
     render(S);
   }
 
-  const TABS = [['sum', '개요'], ['an', '분석'], ['dmg', '딜량'], ['heal', '치유량'], ['taken', '받은 피해'], ['death', '사망'], ['aura', '버프·디버프'], ['tl', '시전 타임라인']];
+  const TABS = [['sum', '개요'], ['an', '분석'], ['death', '사망·전멸'], ['mit', '큰 공격·경감'], ['dmg', '딜량'], ['heal', '치유량'], ['taken', '받은 피해'], ['aura', '버프·디버프'], ['tl', '시전 타임라인']];
   function head(S) {
     const f = S.fight, R = S.R;
     return `<div class="top"><button type="button" class="back">← 기록으로</button>
@@ -332,7 +332,7 @@
     S.el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(S); }));
   }
   function render(S) {
-    const body = { sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, aura: vAura, tl: vTl }[S.tab](S);
+    const body = { sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
     S.el.innerHTML = head(S) + (S.perr && !S.P ? `<p class="err">이 사람 기록을 못 읽음: ${esc(S.perr)}</p>` : '') + body;
     bindHead(S);
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
@@ -373,6 +373,7 @@
       ${card(hr ? num(hr.hps) : '-', '초당 치유', hr && hr.total ? '오버힐 ' + pct(hr.over / (hr.over + hr.total)) : '')}
     </div>
     <section><h3>딜 그래프 <small>${esc(tname(S))} · 5초 평균 · 세로선 = 파티 시너지 / 빨간 점 = 사망</small></h3>${graph(S)}</section>
+    ${deathBrief(S)}
     ${whip(S)}
     <section><h3>파티 점수 <small>파티원 모두 같은 기준(100점)으로 · 행을 누르면 그 사람 분석</small></h3><div class="pscores">${S.party ? '<p class="meta">파티원 기록 분석하는 중…</p>' : '<button type="button" class="prun">파티원 8명 점수 계산하기</button> <span class="meta">FFLogs 사용량을 꽤 씀(사람마다 질의 1번)</span>'}</div></section>
     <div class="two">
@@ -799,10 +800,138 @@
       <section><h3>사람별</h3><table>${by.map(r => `<tr class="click${r.id === S.target ? ' me' : ''}" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td style="width:45%">${bar(r.total, mb, ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.total)}</td></tr>`).join('')}</table></section></div>`;
   }
   /* ---------- 사망 ---------- */
+  /* ================= 사망·전멸 원인 · 큰 공격과 경감 =================
+   * 파티 전원이 맞은 공격(피해 받음 이벤트) + 걸려 있던 효과(경감·보호막·실수 디버프) + 적에게 건 약화(앙갚음 등)로
+   * 사망마다 원인을 하나로 정하고, 전멸까지의 연쇄와 큰 공격마다 켜 둔 경감을 보여 줌.
+   * 상태 종류는 한섭 게임 데이터 설명으로 고름(mit-ids.js): m 경감 · s 보호막 · e 적 약화 · v 받는 피해 증가 · doom 선고 */
+  const Q_DTE = `query($c:String,$f:[Int],$st:Float,$et:Float){reportData{report(code:$c){events(fightIDs:$f,startTime:$st,endTime:$et,dataType:DamageTaken,hostilityType:Friendlies,limit:10000){data nextPageTimestamp}}}}`;
+  const Q_BUF = `query($c:String,$f:[Int],$st:Float,$et:Float){reportData{report(code:$c){events(fightIDs:$f,startTime:$st,endTime:$et,dataType:Buffs,hostilityType:Friendlies,limit:10000){data nextPageTimestamp}}}}`;
+  const Q_DBF = `query($c:String,$f:[Int],$st:Float,$et:Float){reportData{report(code:$c){events(fightIDs:$f,startTime:$st,endTime:$et,dataType:Debuffs,hostilityType:Friendlies,limit:10000){data nextPageTimestamp}}}}`;
+  const KIND = id => (window.JAM_STATUS_KIND || {})[String(id >= 1e6 ? id - 1e6 : id)] || null;
+  async function pages(S, Q) {
+    let out = [], st = S.t0;
+    for (let k = 0; k < 12 && st != null; k++) {
+      const q = (await S.opt.gql(Q, { c: S.code, f: [S.fid], st, et: S.t0 + S.dur })).reportData.report.events;
+      out = out.concat(Array.isArray(q.data) ? q.data : []); st = q.nextPageTimestamp || null;
+    }
+    return out;
+  }
+  async function loadDC(S) {
+    if (S.dc || S.dcBusy) return; S.dcBusy = 1;
+    try {
+      const [dt, bf, db] = await Promise.all([pages(S, Q_DTE), pages(S, Q_BUF).catch(() => []), pages(S, Q_DBF).catch(() => [])]);
+      const pids = new Set(S.players.map(p => p.id)), job = new Map(S.players.map(p => [p.id, p.job]));
+      const H = dt.filter(e => e.type === 'damage' && pids.has(e.targetID != null ? e.targetID : e.target && e.target.id)).map(e => ({ t: e.timestamp - S.t0, tid: e.targetID != null ? e.targetID : e.target.id, g: abOf(e), amt: e.amount || 0, abs: e.absorbed || 0, over: e.overkill || 0, hpA: e.hitPoints != null ? e.hitPoints : null, hpB: e.hpBefore != null ? e.hpBefore : null }));
+      // 효과 구간: 대상별 [상태, 종류, 이름, 시작, 끝]
+      const AU = new Map(), open = new Map();
+      bf.concat(db).sort((a, b) => a.timestamp - b.timestamp).forEach(e => {
+        const tid = e.targetID != null ? e.targetID : e.target && e.target.id; if (!pids.has(tid)) return;
+        const g = abOf(e), k = KIND(g); if (!k) return;
+        const key = tid + '|' + g, t = e.timestamp - S.t0;
+        if (/^apply/.test(e.type) || /^refresh/.test(e.type)) { if (!open.has(key)) open.set(key, { tid, g, k, n: e.name || abName(S, g), s: t }); }
+        else if (/^remove/.test(e.type) && !/stack/.test(e.type)) { const o = open.get(key); if (o) { open.delete(key); (AU.get(tid) || AU.set(tid, []).get(tid)).push(Object.assign(o, { e: t })); } }
+      });
+      open.forEach(o => (AU.get(o.tid) || AU.set(o.tid, []).get(o.tid)).push(Object.assign(o, { e: S.dur })));
+      const EN = (S.enemyAuras || []).filter(a => KIND(a.guid) === 'e').map(a => ({ n: a.name, b: (a.bands || []).map(x => [x.startTime - S.t0, x.endTime - S.t0]) }));
+      const on = (tid, t, kinds) => (AU.get(tid) || []).filter(a => kinds.includes(a.k) && t >= a.s - 250 && t <= a.e + 250);
+      const enemyOn = t => EN.filter(a => a.b.some(x => t >= x[0] - 250 && t <= x[1] + 250)).map(a => a.n);
+      // 같은 공격 묶음: 이름이 같고 1.2초 안
+      const CL = []; H.forEach(h => { const n = abName(S, h.g); let c = CL.length ? CL.slice(-6).reverse().find(x => x.n === n && h.t - x.t <= 1200) : null; if (!c) { c = { t: h.t, n, g: h.g, tg: new Set(), tot: 0, max: 0, ev: [] }; CL.push(c); } c.tg.add(h.tid); c.tot += h.amt; c.max = Math.max(c.max, h.amt); c.ev.push(h); });
+      const clOf = h => CL.find(c => c.ev.includes(h));
+      const nm = id => (S.players.find(p => p.id === id) || {}).name || '?';
+      // ---- 사망마다 ----
+      const D = S.deaths.slice().sort((a, b) => a.t - b.t).map(d => {
+        const ev = H.filter(h => h.tid === d.id && h.t >= d.t - 10000 && h.t <= d.t + 400);
+        const kb = ev.length ? ev[ev.length - 1] : null, c = kb ? clOf(kb) : null, n = c ? c.tg.size : 0;
+        const tank = roleOf(job.get(d.id)) === 'T', tt = kb ? kb.t : d.t;
+        const mit = on(d.id, tt, ['m', 's']), bad = on(d.id, tt, ['v', 'doom']), en = enemyOn(tt);
+        const prev = ev.length > 1 ? ev[ev.length - 2] : null;
+        const hpB = kb && kb.hpB != null ? kb.hpB : prev && prev.hpA != null ? prev.hpA : null;
+        const burst = ev.filter(h => h.t >= d.t - 3000).length;
+        let cat, why;
+        const kbn = kb ? abName(S, kb.g) : d.by;
+        if (bad.some(a => a.k === 'doom')) { cat = 'mech'; why = `「${bad.find(a => a.k === 'doom').n}」(선고류)를 못 풀어서 사망`; }
+        else if (bad.length && n <= 2) { cat = 'mech'; why = `실수 디버프 「${bad.map(a => a.n).join('·')}」가 붙은 상태에서 「${kbn}」에 맞음`; }
+        else if (kb && n <= 2 && !tank) { cat = 'mech'; why = `「${kbn}」는 이 순간 ${n}명만 맞은 공격 → 피했어야 하는 기믹`; }
+        else if (kb && n <= 2 && tank) { cat = mit.length ? 'heal' : 'tank'; why = mit.length ? `탱버 「${kbn}」 때 생존기(${mit.map(a => a.n).join('·')})는 켰지만 HP가 모자람${hpB != null ? ` (맞기 전 HP ${Math.round(hpB)}%)` : ''}` : `탱버 「${kbn}」 때 켜 둔 생존기가 없음`; }
+        else if (kb && n >= 4) {
+          if (!mit.length && !en.length) { cat = 'mit'; why = `전체 공격 「${kbn}」(${n}명 맞음) 때 경감·보호막이 하나도 없었음`; }
+          else if (hpB != null && hpB < 70) { cat = 'heal'; why = `전체 공격 「${kbn}」 맞기 전 HP가 ${Math.round(hpB)}%뿐 → 그 전에 회복이 늦음`; }
+          else { cat = 'mit'; why = `전체 공격 「${kbn}」 피해가 경감(${mit.concat(en.map(x => ({ n: x }))).map(a => a.n).join('·')})보다 큼 → 경감을 더 겹쳐야 함`; }
+        } else if (burst >= 3) { cat = 'burst'; why = `죽기 전 3초 동안 ${burst}번 연속으로 맞음 (${ev.slice(-burst).map(h => abName(S, h.g)).join(' → ')})`; }
+        else if (hpB != null && hpB < 50) { cat = 'heal'; why = `「${kbn}」 맞기 전 HP ${Math.round(hpB)}% → 회복이 늦음`; }
+        else { cat = 'etc'; why = kb ? `「${kbn}」에 맞고 사망 (${n}명 맞은 공격)` : `「${d.by}」로 사망 (직전 피격 기록 없음)`; }
+        return { d, ev, kb, n, mit, bad, en, hpB, cat, why, name: d.name || nm(d.id), id: d.id, job: d.job || job.get(d.id) };
+      });
+      // ---- 전멸 ----
+      const half = Math.ceil((S.players.length || 8) / 2);
+      let wipe = null;
+      if (!S.fight.kill && D.length >= half) {
+        const wt = D[half - 1].d.t, chain = D.filter(x => x.d.t <= wt + 6000);
+        wipe = { t: wt, chain, first: chain[0] };
+      }
+      // ---- 큰 공격 ----
+      const notes = noteNames();
+      const big = CL.filter(c => c.tg.size >= 4 || (c.max > 0 && c.tg.size <= 2 && S.players.some(p => c.tg.has(p.id) && roleOf(p.job) === 'T') && c.max >= 0.25 * Math.max(...CL.map(x => x.max)))).map(c => {
+        const tg = [...c.tg], raid = tg.length >= 4;
+        const cnt = new Map(); tg.forEach(tid => on(tid, c.t, ['m', 's']).forEach(a => cnt.set(a.n, (cnt.get(a.n) || 0) + 1)));
+        const party = [...cnt].filter(([, v]) => raid ? v >= Math.max(2, tg.length / 2) : true).map(([k]) => k);
+        const en = enemyOn(c.t), dead = D.filter(x => x.kb && c.ev.includes(x.kb)).map(x => x.name);
+        return { t: c.t, n: c.n, g: c.g, raid, hit: tg.length, tot: c.tot, avg: c.tot / tg.length, party, en, dead, note: notes.get(normN(c.n)) || null, who: raid ? '' : tg.map(nm).join(', ') };
+      });
+      S.dc = { D, wipe, big };
+    } catch (e) { S.dc = { err: e.message }; }
+    S.dcBusy = 0;
+  }
+  const normN = n => String(n || '').replace(/\s*[×x]\s*\d.*$|\(.*?\)|\s*[·→/].*$/g, '').trim();
+  function noteNames() {
+    const m = new Map(), EV = window.JamMit && window.JamMit._EV; if (!EV) return m;
+    Object.values(EV).forEach(r => (r.ev || []).forEach(x => { const n = normN(x[2]); if (n && !m.has(n)) m.set(n, x[3]); }));
+    return m;
+  }
+  // 개요 맨 위 한 줄: 전멸·사망 원인 요약 (분석이 끝나면 다시 그림)
+  function deathBrief(S) {
+    if (!S.deaths.length) return '';
+    if (!S.dc) { if (!S.dcBusy) loadDC(S).then(() => { if (S.tab === 'sum') render(S); }); return ''; }
+    if (S.dc.err || !S.dc.D.length) return '';
+    const { D, wipe } = S.dc, mine = D.filter(x => x.id === S.target);
+    const line = x => `${mmss(x.d.t)} ${esc(x.name)} ${tag(x.cat)} <span class="meta">${esc(x.why)}</span>`;
+    return `<section><h3>${wipe ? '전멸 원인' : '사망 원인'} <small><button type="button" data-go="death" style="padding:2px 8px;font-size:12px">사망·전멸 자세히 →</button></small></h3>
+      ${wipe ? `<p style="margin:0 0 6px">${line(wipe.first)}</p><p class="meta" style="margin:0">이어서 ${wipe.chain.slice(1).map(x => `${mmss(x.d.t)} ${esc(x.name)}`).join(' → ') || '-'} → 전멸</p>` : D.slice(0, 3).map(x => `<p style="margin:0 0 4px">${line(x)}</p>`).join('')}
+      ${mine.length ? `<p style="margin:8px 0 0"><b>${esc(tname(S))}</b>: ${mine.map(line).join(' · ')}</p>` : ''}</section>`;
+  }
+  const CAT = { mech: ['기믹 실수', '#d6113f'], mit: ['경감 부족', '#7b4fd6'], heal: ['힐 늦음', '#e58a00'], tank: ['탱커 생존기 부족', '#2f6fe4'], burst: ['연속 피격', '#b45309'], etc: ['기타', '#6f6c78'] };
+  const tag = c => `<span class="chip" style="background:${CAT[c][1]}">${CAT[c][0]}</span>`;
+  const waitDC = (S, tab) => { if (!S.dc) { loadDC(S).then(() => { if (S.tab === tab || S.tab === 'sum') render(S); }); return '<p class="loading">사망·피격 기록 분석하는 중…</p>'; } return null; };
+  /* ---------- 사망·전멸 ---------- */
   function vDeath(S) {
-    if (!S.deaths.length) return '<section><h3>사망</h3><p class="empty">이 전투에서 아무도 죽지 않음.</p></section>';
-    return `<section><h3>사망 <small>${S.deaths.length}번</small></h3><table><tr><th class="n">시간</th><th>이름</th><th>죽인 공격</th></tr>
-      ${S.deaths.slice().sort((a, b) => a.t - b.t).map(d => `<tr class="click${d.id === S.target ? ' me' : ''}" data-pp="${d.id}"><td class="n">${mmss(d.t)}</td><td>${jobTag(d.job)}${esc(d.name)}</td><td><span class="ab">${d.icon ? `<img data-ic src="${ICON}${esc(d.icon)}" alt="">` : ''}${esc(d.by)}</span></td></tr>`).join('')}</table></section>`;
+    const w = waitDC(S, 'death'); if (w) return w;
+    if (S.dc.err) return `<p class="err">분석 실패: ${esc(S.dc.err)}</p>`;
+    const { D, wipe } = S.dc;
+    if (!D.length) return '<section><h3>사망</h3><p class="empty">이 전투에서 아무도 죽지 않음.</p></section>';
+    const cnt = {}; D.forEach(x => { cnt[x.cat] = (cnt[x.cat] || 0) + 1; });
+    const wipeHtml = wipe ? `<section class="whip"><div class="wh"><span class="wtag">전멸 원인</span><span class="meta">파티 절반이 쓰러진 시점 ${mmss(wipe.t)}</span></div>
+      <h3 class="whead">${mmss(wipe.first.d.t)} ${esc(wipe.first.name)} — ${esc(CAT[wipe.first.cat][0])}에서 시작</h3><p class="wlead">${esc(wipe.first.why)}</p>
+      <table class="wtab">${wipe.chain.map((x, i) => `<tr><td>${mmss(x.d.t)}${i ? ` <span class="meta">+${Math.round((x.d.t - wipe.chain[i - 1].d.t) / 1000)}초</span>` : ''}</td><td>${jobTag(x.job)}${esc(x.name)}</td><td>${tag(x.cat)} <span class="meta">${esc(x.why)}</span></td></tr>`).join('')}</table></section>` : '';
+    return `${wipeHtml}<section><h3>사망 ${D.length}번 <small>${Object.entries(cnt).map(([k, v]) => `${CAT[k][0]} ${v}`).join(' · ')}</small></h3>
+      ${D.map(x => `<details class="ck ${x.cat === 'mech' ? 'bad' : x.cat === 'etc' ? 'ok' : 'warn'}"${x.id === S.target ? ' open' : ''}><summary><span class="ic">✕</span><span>${mmss(x.d.t)} · ${esc(x.name)} ${tag(x.cat)}</span><span class="v">${x.hpB != null ? Math.round(x.hpB) + '%' : ''}</span><span class="meta">${esc(x.kb ? abName(S, x.kb.g) : x.d.by)}</span></summary>
+        <div class="bd"><p>${esc(x.why)}</p>
+        <ul><li>그때 켜져 있던 경감·보호막: ${x.mit.length ? x.mit.map(a => esc(a.n)).join(' · ') : '<b style="color:#c8103a">없음</b>'}${x.en.length ? ` · 적 약화: ${x.en.map(esc).join(' · ')}` : ''}</li>
+        ${x.bad.length ? `<li>붙어 있던 실수 디버프: ${x.bad.map(a => esc(a.n)).join(' · ')}</li>` : ''}
+        <li>죽기 전 10초 맞은 공격: ${x.ev.length ? x.ev.slice(-8).map(h => `${mmss(h.t)} ${esc(abName(S, h.g))} ${num(h.amt)}${h.hpB != null ? ` <span class="meta">(맞기 전 ${Math.round(h.hpB)}%)</span>` : h.hpA != null ? ` <span class="meta">(맞은 뒤 ${Math.round(h.hpA)}%)</span>` : ''}`).join(' → ') : '기록 없음'}</li></ul></div></details>`).join('')}</section>
+      <p class="meta">원인 판정: 혼자(2명 이하) 맞은 공격·실수 디버프 = 기믹 실수 · 전체 공격(4명 이상)에 경감 없음/모자람 = 경감 부족 · 맞기 전 HP가 낮음 = 힐 늦음 · 탱버에 생존기 없음 = 탱커 생존기 부족 · 3초 안에 3번 이상 = 연속 피격.</p>`;
+  }
+  /* ---------- 큰 공격과 경감 ---------- */
+  function vMit(S) {
+    const w = waitDC(S, 'mit'); if (w) return w;
+    if (S.dc.err) return `<p class="err">분석 실패: ${esc(S.dc.err)}</p>`;
+    const B = S.dc.big; if (!B.length) return '<section><h3>큰 공격</h3><p class="empty">전체 공격·큰 탱버로 잡힌 공격이 없음.</p></section>';
+    const none = B.filter(b => !b.party.length && !b.en.length);
+    return `<section><h3>큰 공격과 그때 켜 둔 경감 <small>전체 공격(4명 이상) ${B.filter(b => b.raid).length}번 · 큰 탱버 ${B.filter(b => !b.raid).length}번${none.length ? ` · <b style="color:#c8103a">경감 없이 맞은 것 ${none.length}번</b>` : ''}</small></h3>
+      <table><tr><th>시간</th><th>공격</th><th class="n">맞은 사람</th><th class="n">1인 평균</th><th>켜져 있던 경감·보호막</th><th>적 약화</th><th>사망</th></tr>
+      ${B.map(b => `<tr ${!b.party.length && !b.en.length ? 'style="box-shadow:inset 3px 0 0 #d6113f"' : ''}><td class="n">${mmss(b.t)}</td><td><b>${esc(b.n)}</b>${b.raid ? '' : ` <span class="meta">탱버 · ${esc(b.who)}</span>`}${b.note ? ` <span class="chip" style="background:#2a8f5f">공략 노트: ${b.note === 'tb' ? '탱버 경감' : '경감 필요'}</span>` : ''}</td><td class="n">${b.hit}</td><td class="n">${num(b.avg)}</td>
+        <td>${b.party.length ? b.party.map(esc).join(' · ') : b.en.length ? '<span class="meta">없음</span>' : '<b style="color:#c8103a">없음</b>'}</td><td>${b.en.length ? b.en.map(esc).join(' · ') : '-'}</td><td>${b.dead.length ? `<b style="color:#c8103a">${b.dead.map(esc).join(', ')}</b>` : ''}</td></tr>`).join('')}</table>
+      <p class="meta">전체 공격은 맞은 사람 절반 이상에게 걸려 있던 경감만 셈(파티 경감). 적 약화 = 앙갚음·견제·정신 교란처럼 적이 주는 피해를 줄이는 것. 「공략 노트」 표시는 우리 공략에서 경감을 쓰라고 적어 둔 공격.</p></section>`;
   }
   /* ---------- 버프·디버프 ---------- */
   function vAura(S) {
