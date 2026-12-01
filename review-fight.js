@@ -752,7 +752,8 @@
     try {
       const B = P.R && P.R.buffs ? new Map() : null;
       if (B) entries(P.R.buffs).forEach(a => { const sid = (a.guid || 0) >= 1e6 ? a.guid - 1e6 : (a.guid || 0); const arr = (a.bands || []).map(x => ({ s: x.startTime - t0, e: x.endTime - t0 })); if (arr.length) B.set(sid, (B.get(sid) || []).concat(arr)); });
-      if (window.JamJobRules) jr = window.JamJobRules.run({ job, acts, nm, gcd, dur, effDur, down: S.down || [], buffs: B });
+      const E = new Map(); (S.enemyAuras || []).forEach(a => { const sid = (a.guid || 0) >= 1e6 ? a.guid - 1e6 : (a.guid || 0); const arr = (a.bands || []).map(x => ({ s: x.startTime - t0, e: x.endTime - t0 })); if (arr.length) E.set(sid, (E.get(sid) || []).concat(arr)); });
+      if (window.JamJobRules) jr = window.JamJobRules.run({ job, acts, nm, gcd, dur, effDur, down: S.down || [], buffs: B, enemy: E.size ? E : null });
     } catch (e) { S.diag.jobErr = e.message; }
     if (jr) { jr.ck.forEach(c => ck.push(Object.assign({ job: 1 }, c))); jr.sugg.forEach(x => sugg.push(x)); }
     sugg.sort((a, b) => b.sev - a.sev);

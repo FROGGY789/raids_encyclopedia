@@ -90,6 +90,7 @@
     }
   }
   let staleNote = false;
+  window.JamReviewGql = (q, v) => gql(q, v); // ACT 기록과 FFLogs 비교용
   async function gqlNet(query, variables) {
     const t = await token(); if (!t) throw new Error('NEED_LOGIN');
     // 한국어 이름(던전·보스·기술)을 받으려고 ko.fflogs.com 으로 물어봄. 안 되면 www 로
@@ -738,7 +739,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   const colorOf = (() => { const m = new Map(); return k => { if (!m.has(k)) m.set(k, m.size % PASTEL.length); return m.get(k); }; })();
   /* ---------- 대시보드(ACT): 공대원 각자의 점수 흐름 ----------
    * ACT 전투마다 파티 전원을 같은 기준으로 한 번 분석해 이 PC에 저장(분석은 FFLogs 를 안 써서 공짜). 규칙이 바뀌면 ACT_V 를 올려 다시 계산 */
-  const ACT_V = 3, ACT_SC = 'jamkeon.act.scores', WHO_D = 'jamkeon.dash.who';
+  const ACT_V = 4, ACT_SC = 'jamkeon.act.scores', WHO_D = 'jamkeon.dash.who';
   let actBusy = false;
   async function actScores(onProg) {
     const L = (await window.JamLive.list()).filter(r => { const k = r.kind || window.JamLive.zoneKind(r.zone); return k !== '필드' && (k !== '던전' || r.dur >= 60000); });

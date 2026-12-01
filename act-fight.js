@@ -99,9 +99,39 @@
   function open(root, sum, opt) {
     if (!window.JamFight) { root.innerHTML = '<p class="hint">분석 화면을 못 불러옴</p>'; return; }
     const me = (sum.players || []).find(p => p.me) || (sum.players || [])[0] || {};
-    window.JamFight.open(root, { code: sum.id, fid: 1, gql: build(sum), cfg: { name: opt.who || me.name || sum.me || '' }, meName: me.name || sum.me || '', back: opt.back, canSave: false, src: 'act',
+    // 아래쪽: 같은 판을 FFLogs 에 올렸으면 숫자 맞춰 보기 (ACT 해석이 맞는지 확인용)
+    root.innerHTML = '<div class="af-main"></div><details class="af-cmp" style="max-width:1400px;margin:10px auto 0"><summary class="meta" style="cursor:pointer;font-weight:700">FFLogs 기록과 숫자 맞춰 보기 (같은 판을 FFLogs 에 올렸을 때)</summary><div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><input class="af-url" placeholder="https://www.fflogs.com/reports/AbCd1234#fight=5" style="flex:1;min-width:260px"><button type="button" class="af-go">비교</button></div><div class="af-out"></div></details>';
+    const cmp = root.querySelector('.af-cmp');
+    cmp.querySelector('.af-go').addEventListener('click', () => compare(cmp, sum));
+    const main = root.querySelector('.af-main');
+    window.JamFight.open(main, { code: sum.id, fid: 1, gql: build(sum), cfg: { name: opt.who || me.name || sum.me || '' }, meName: me.name || sum.me || '', back: opt.back, canSave: false, src: 'act',
       note: sum.v >= 2 ? '' : '이 기록은 예전 방식으로 저장돼서 기술별 딜·치유·버프·딜 그래프가 없음. 앞으로 하는 전투부터는 전부 나옴.',
       saveNote: async () => {}, loadNotes: async () => [] });
+  }
+  const Q_CMP = `query($c:String,$f:[Int]){reportData{report(code:$c){fights(fightIDs:$f){id name startTime endTime kill}
+    dmg:table(fightIDs:$f,dataType:DamageDone) heal:table(fightIDs:$f,dataType:Healing) deaths:table(fightIDs:$f,dataType:Deaths) casts:table(fightIDs:$f,dataType:Casts)}}}`;
+  const ent = t => { const d = (t && t.data) || t || {}; return d.entries || []; };
+  async function compare(box, sum) {
+    const out = box.querySelector('.af-out'), u = box.querySelector('.af-url').value.trim();
+    const m = u.match(/reports\/([A-Za-z0-9]+)/), f = u.match(/fight=(\d+)/);
+    if (!m || !f) { out.innerHTML = '<p class="meta">주소에 보고서 코드와 #fight= 번호가 있어야 함</p>'; return; }
+    if (!window.JamReviewGql) { out.innerHTML = '<p class="meta">FFLogs 연결 모듈 없음</p>'; return; }
+    out.innerHTML = '<p class="meta">FFLogs 에서 불러오는 중… (질의 1번)</p>';
+    let R; try { R = (await window.JamReviewGql(Q_CMP, { c: m[1], f: [+f[1]] })).reportData.report; } catch (e) { out.innerHTML = `<p class="meta">못 불러옴: ${e.message === 'NEED_LOGIN' ? '설정에서 FFLogs 연결 필요' : e.message}</p>`; return; }
+    const fl = R.fights[0] || {}, fdur = (fl.endTime - fl.startTime) || 1;
+    const by = (t, k) => new Map(ent(t).map(e => [e.name, k(e)]));
+    const D = by(R.dmg, e => e.total || 0), H = by(R.heal, e => e.total || 0), O = by(R.heal, e => e.overheal || 0), C = by(R.casts, e => e.total || 0);
+    const DT = new Map(); ent(R.deaths).forEach(e => DT.set(e.name, (DT.get(e.name) || 0) + 1));
+    const n = v => v == null ? '-' : Math.round(v).toLocaleString('ko-KR');
+    const diff = (a, b) => { if (a == null || b == null || !b) return ''; const d = (a - b) / b * 100; const c = Math.abs(d) <= 3 ? '#1f8a55' : Math.abs(d) <= 10 ? '#b86b00' : '#c8103a'; return ` <b style="color:${c}">${d >= 0 ? '+' : ''}${d.toFixed(1)}%</b>`; };
+    const rows = (sum.players || []).map(p => {
+      const hab = Object.values(p.hab || {}), over = hab.reduce((a, x) => a + x[1], 0), eff = hab.length ? hab.reduce((a, x) => a + x[0], 0) : p.heal;
+      const casts = (p.casts || []).filter(c => c[1] !== 7 && c[1] !== 8 && c[3] !== 'b').length;
+      return `<tr><td>${p.name}</td><td class="n">${n(p.dmg)} / ${n(D.get(p.name))}${diff(p.dmg, D.get(p.name))}</td><td class="n">${n(eff)} / ${n(H.get(p.name))}${diff(eff, H.get(p.name))}</td><td class="n">${n(over)} / ${n(O.get(p.name))}</td><td class="n">${casts} / ${n(C.get(p.name))}</td><td class="n">${(p.deaths || []).length} / ${DT.get(p.name) || 0}</td></tr>`;
+    }).join('');
+    out.innerHTML = `<p class="meta">ACT / FFLogs · 전투 시간 ${Math.round(sum.dur / 1000)}초 / ${Math.round(fdur / 1000)}초${diff(sum.dur, fdur)} · 색: 3% 안 초록 · 10% 안 주황 · 그 밖 빨강. FFLogs 는 같은 ACT 로그를 자기 방식으로 해석한 것이라 정답지로 씀.</p>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left">이름</th><th class="n">피해</th><th class="n">치유</th><th class="n">오버힐</th><th class="n">시전 횟수</th><th class="n">사망</th></tr>${rows}</table></div>
+      <p class="meta">차이가 크면 이 화면을 캡처해서 보내 주면 ACT 해석을 고침.</p>`;
   }
   window.JamActFight = { open, build };
 })();

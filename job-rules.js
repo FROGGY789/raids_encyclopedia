@@ -84,6 +84,29 @@
       sugg: bad.length ? [{ sev: 2, text: `「${ctx.nm(b)}」를 「${ctx.nm(a)}」와 같이 쓰기.`, why: bad.slice(0, 4).map(x => mmss(x.t)).join(', '), g: b }] : [] };
   }
 
+  // 적에게 거는 디버프 유지율 (예: 리퍼 죽음 설계)
+  function keepE(ctx, id, name, good, why) {
+    const b = ctx.enemy && ctx.enemy.get(id); if (!b || !b.length) return null;
+    const r = keep(Object.assign({}, ctx, { buffs: new Map([[id, b]]) }), id, name, good, why); if (r) r.ck.k = 'ke' + id; return r;
+  }
+  // 이 기술 다음 GCD 는 강한 기술이어야 함 (예: 생명력 쇄도·정비 → 큰 기술)
+  function nextGcd(ctx, from, good, title, why) {
+    const A = ctx.acts.filter(a => from.includes(a.g)); if (!A.length) return null;
+    const bad = A.filter(a => { const n = ctx.acts.find(x => x.gcd && x.t > a.t - 100 && x !== a); return n && !good.includes(n.g); });
+    const v = 1 - bad.length / A.length;
+    return { ck: { k: 'ng' + from[0], title, v, cls: lvl(v, 0.99, 0.8), desc: why, items: bad.length ? bad.slice(0, 6).map(a => { const n = ctx.acts.find(x => x.gcd && x.t > a.t - 100 && x !== a); return `${mmss(a.t)} ${ctx.nm(a.g)} → ${n ? ctx.nm(n.g) : '-'}`; }) : [`${A.length}번 모두 맞게 씀`] },
+      sugg: bad.length ? [{ sev: 2, text: `「${ctx.nm(from[0])}」은 바로 다음 GCD 가 큰 기술일 때 쓰기 (${bad.length}번 낭비).`, why: bad.slice(0, 4).map(a => mmss(a.t)).join(', '), g: from[0] }] : [] };
+  }
+  // 노래(음유시인): 노래가 하나라도 켜져 있던 비율. 노래는 45초, 다음 노래를 부르면 끊김
+  function songs(ctx) {
+    const S = [3559, 114, 116, 36975, 36976, 36977]; const c = ctx.acts.filter(a => S.includes(a.g)); if (c.length < 2) return null;
+    let cov = 0; c.forEach((a, i) => { const end = Math.min(a.t + 45000, i + 1 < c.length ? c[i + 1].t : ctx.dur, ctx.dur); cov += Math.max(0, end - a.t); });
+    const v = Math.min(1, cov / ctx.effDur);
+    const gaps = []; c.forEach((a, i) => { const end = a.t + 45000, nx = i + 1 < c.length ? c[i + 1].t : null; if (nx && nx - end > 3000) gaps.push([end, nx]); });
+    return { ck: { k: 'song', title: '노래 끊기지 않게', v, cls: lvl(v, 0.95, 0.88), desc: '음유시인 노래(여행신의 무곡·현인의 담시곡·군신의 찬가)는 딜의 핵심. 하나가 끝나기 전에 다음 노래로 넘어가야 함.', items: [`노래 켜진 시간 ${pct(v)}`, ...gaps.slice(0, 5).map(([a, b]) => `${mmss(a)} ~ ${mmss(b)} 노래 없음`)] },
+      sugg: v < 0.95 ? [{ sev: 2, text: `노래 공백 줄이기 (켜진 시간 ${pct(v)}).`, why: gaps.slice(0, 3).map(([a, b]) => `${mmss(a)}~${mmss(b)}`).join(', ') || '보스가 사라지는 구간 확인' }] : [] };
+  }
+
   /* ---------- 직업별 ---------- */
   const R = {
     // 사무라이: 풍월·풍화 유지, 피안화(도트는 공통에서), 난설월화 → 반전, 명경지수 동안 마무리 기술, 의기충천은 쿨 검사(공통)
@@ -103,6 +126,82 @@
       window_(ctx, 1181, '홍련의 극의', 20, 1, '홍련의 극의(20초) 동안 주는 피해가 크게 늘어서, 이 구간 GCD를 하나도 비우면 안 됨.'),
       follow(ctx, [69], [25764, 25765, 25767, 25768, 25769, 3545, 36948, 36949, 36950], 20000, '진각 뒤 필살기', '진각으로 품새 3개를 모으면 바로 필살기(창기포·봉황의 춤 등)를 써야 진각을 낭비하지 않음.'),
       together(ctx, 7395, 7396, 6000, '도원결의를 홍련의 극의와 같이', '도원결의(파티 시너지)와 홍련의 극의를 같이 켜야 2분 버스트가 겹침.')
+    ],
+    // 용기사: 용창(파워 서지) 유지, 꽃잎 폭풍/만발 도트, 돌격하는 창 구간 GCD, 생명력 쇄도는 큰 기술에, 전투 기도와 돌격하는 창 같이
+    Dragoon: ctx => [
+      combo(ctx, []),
+      keep(ctx, 2720, '용창', 0.93, '용창(관통/소용돌이 찌르기로 켬)은 주는 피해 증가. 끊기지 않게 콤보 순서를 지키기.'),
+      keepE(ctx, 2719, '꽃잎 만발', 0.9, '꽃잎 만발(도트)은 적에게 계속 걸려 있어야 함.'), keepE(ctx, 1312, '꽃잎 폭풍', 0.9, '꽃잎 폭풍(도트)은 적에게 계속 걸려 있어야 함.'), keepE(ctx, 118, '꽃잎 폭풍', 0.9, '꽃잎 폭풍(도트)은 적에게 계속 걸려 있어야 함.'),
+      window_(ctx, 1864, '돌격하는 창', 20, 1, '돌격하는 창(20초) 동안 GCD 를 비우지 않기.'),
+      nextGcd(ctx, [83], [84, 25771, 3554, 3556, 36952, 3555, 16477, 7399], '생명력 쇄도는 큰 기술 직전에', '생명력 쇄도는 다음 무기 기술을 무조건 극대로 만듦. 올려 찌르기·하늘 찌르기·용의 꼬리 같은 큰 기술 바로 앞에 써야 이득.'),
+      together(ctx, 85, 3557, 8000, '전투 기도를 돌격하는 창과 같이', '전투 기도(파티 시너지)와 돌격하는 창을 같이 켜야 버스트가 겹침.')
+    ],
+    // 닌자: 풍둔(옛 레벨) 유지, 생사여탈 → 빙정난류/겁화멸각, 속임수 공격과 강탈 같이
+    Ninja: ctx => [
+      combo(ctx, []),
+      keep(ctx, 500, '풍둔술', 0.95, '풍둔(옛 레벨)은 공격 속도 증가. 꺼지면 GCD 가 느려짐 — 쾌속의 술(아마테라스)·무리한 돌진으로 갱신.'),
+      follow(ctx, [2264], [16492, 16491, 2267, 2268], 15000, '생사여탈 뒤 큰 인술', '생사여탈은 다음 인술 위력을 크게 올림. 15초 안에 빙정난류술·겁화멸각술(옛 레벨은 화둔·뇌둔)로.'),
+      together(ctx, 2258, 2248, 8000, '강탈을 속임수 공격과 같이', '강탈(파티 시너지)과 속임수 공격을 같이 써야 2분 버스트가 겹침.'),
+      together(ctx, 2258, 36957, 8000, '강탈(독수리)을 속임수 공격과 같이', '강탈과 속임수 공격(쿠나이)을 같이 써야 2분 버스트가 겹침.')
+    ],
+    // 리퍼: 죽음 설계 유지, 신비의 원 구간
+    Reaper: ctx => [
+      combo(ctx, []),
+      keepE(ctx, 2586, '죽음 설계', 0.95, '죽음 설계(그림자 낫으로 적에게 검)는 내 피해 증가. 끊기면 모든 기술 피해가 줄어듦.'),
+      window_(ctx, 2599, '신비의 원', 20, 1, '신비의 원(파티 시너지 20초) 동안 GCD 를 꽉 채우기.')
+    ],
+    // 바이퍼: 맹습·질주 유지
+    Viper: ctx => [
+      combo(ctx, []),
+      keep(ctx, 3668, '맹습', 0.95, '맹습은 주는 피해 증가. 꺼지지 않게 콤보 갈래를 번갈아.'),
+      keep(ctx, 3669, '질주', 0.95, '질주는 GCD 속도 증가. 꺼지면 GCD 가 느려짐.')
+    ],
+    // 음유시인: 노래 유지, 도트(공통), 용맹한 사격 구간, 전장의 노래와 같이
+    Bard: ctx => [
+      songs(ctx),
+      window_(ctx, 125, '용맹한 사격', 20, 1, '용맹한 사격(20초) 동안 GCD 를 비우지 않기.'),
+      together(ctx, 101, 118, 6000, '용맹한 사격과 전장의 노래 같이', '버스트 기술은 한 번에 겹쳐야 효과가 큼.')
+    ],
+    // 기공사: 과충전 → 열기 분사 5번, 정비는 큰 기술에, 소이탄 동안 무기 기술
+    Machinist: ctx => {
+      const out = [combo(ctx, [])];
+      const H = ctx.acts.filter(a => a.g === 17209);
+      if (H.length) {
+        const heat = [7410, 36978, 16501, 36979];
+        const rows = H.map(h => ({ t: h.t, n: ctx.acts.filter(x => heat.includes(x.g) && x.t > h.t && x.t <= h.t + 11000).length }));
+        const bad = rows.filter(r => r.n < 5), v = rows.reduce((a, r) => a + Math.min(1, r.n / 5), 0) / rows.length;
+        out.push({ ck: { k: 'hyper', title: '과충전 동안 열기 분사 5번', v, cls: lvl(v, 0.99, 0.9), desc: '과충전(10초) 동안 열기 분사(맹염탄)를 5번 넣어야 과충전이 낭비되지 않음.', items: rows.map(r => `${mmss(r.t)} ${r.n} / 5번${r.n < 5 ? ' ✕' : ''}`) },
+          sugg: bad.length ? [{ sev: 2, text: `과충전 동안 열기 분사 5번 채우기 (${bad.length}번 모자람).`, why: bad.slice(0, 4).map(r => `${mmss(r.t)} ${r.n}번`).join(', ') }] : [] });
+      }
+      out.push(nextGcd(ctx, [2876], [16498, 16500, 25788, 36981, 2872, 7413, 7411, 2866, 2868, 2873], '정비는 큰 기술 직전에', '정비는 다음 무기 기술을 극대·직격으로 만듦. 드릴·사슬닻·회전톱 앞에.'));
+      return out;
+    },
+    // 무도가: 정석 마무리 유지, 기교 무도 → 기교 마무리, 기교 마무리 구간
+    Dancer: ctx => [
+      combo(ctx, []),
+      keep(ctx, 1821, '정석 마무리', 0.95, '정석 마무리 효과(나와 파트너 피해 증가)는 끊기지 않게 정석 무도를 쿨마다.'),
+      follow(ctx, [15998], [16004, 16005, 16006, 16007], 20000, '기교 무도 뒤 기교 마무리', '기교 무도를 시작했으면 스텝 4개 뒤 기교 마무리까지.'),
+      window_(ctx, 1822, '기교 마무리', 20, 1, '기교 마무리(파티 시너지 20초) 동안 GCD 를 꽉 채우기.')
+    ],
+    // 흑마도사: 흑마법 문양 구간 GCD, 선더 도트(공통)
+    BlackMage: ctx => [
+      window_(ctx, 737, '흑마법 문양', 30, 2, '흑마법 문양 위에서는 시전이 빨라짐. 문양을 깔고 그 안에서 벗어나지 않기.')
+    ],
+    // 소환사: 타오르는 빛 구간, 바하무트·피닉스 → 점화
+    Summoner: ctx => [
+      window_(ctx, 2703, '타오르는 빛', 20, 1, '타오르는 빛(파티 시너지 20초) 동안 GCD 를 비우지 않기.'),
+      follow(ctx, [7427], [7429], 15000, '바하무트 소환 뒤 점화', '바하무트가 있는 15초 안에 바하무트 점화.'),
+      follow(ctx, [25831], [16516], 15000, '피닉스 소환 뒤 점화', '피닉스가 있는 15초 안에 피닉스 점화.')
+    ],
+    // 적마도사: 마법 연계(콤보), 성원 구간, 마나 증량 뒤 근접 연계
+    RedMage: ctx => [
+      combo(ctx, []),
+      window_(ctx, 1239, '성원', 20, 1, '성원(파티 시너지 20초) 동안 GCD 를 비우지 않기.'),
+      follow(ctx, [7521], [7527, 7504, 45961], 15000, '마나 증량 뒤 근접 연계', '마나 증량으로 마나를 채웠으면 바로 근접 연계(리포스트)로.')
+    ],
+    // 픽토맨서: 하늘 구현 구간
+    Pictomancer: ctx => [
+      window_(ctx, 3685, '하늘 구현', 20, 1, '하늘 구현(파티 시너지 20초) 동안 GCD 를 꽉 채우기.')
     ]
   };
 

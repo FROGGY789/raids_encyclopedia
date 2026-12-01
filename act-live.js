@@ -80,6 +80,21 @@
       return;
     }
     if (type === '21' || type === '22') return onAbility(L, t);
+    if (type === '24') { // 도트·힐 틱 (지속 피해·지속 회복)
+      const F = S.fight; if (!F) return;
+      const tgt = L[2], which = String(L[4] || '').toUpperCase(), eff = parseInt(L[5], 16) || 0, amt = parseInt(L[6], 16) || 0, src = ownerOf(L[17] || '');
+      if (!amt || !isPlayer(src)) return;
+      const rt = t - F.start, g = 1000000 + eff, p = pOf(F, src); F.last = t;
+      if (!F.ab[g]) { const a = [...F.au.values()].find(x => x.id === eff); F.ab[g] = (a ? a.name : '지속 효과 #' + eff) + (which === 'HOT' ? ' (지속 회복)' : ' (지속 피해)'); }
+      if (which === 'DOT' && isEnemy(tgt)) {
+        p.dmg += amt; const x = p.dab[g] || (p.dab[g] = [0, 0, 0, 0]); x[0] += amt; x[1]++; const sec = Math.floor(rt / 1000); p.g[sec] = (p.g[sec] || 0) + amt;
+        const e = F.enemies.get(tgt); if (e) e.dmg += amt;
+      } else if (which === 'HOT' && isPlayer(tgt)) {
+        const hp = +L[7], mx = +L[8], over = mx ? Math.max(0, Math.min(amt, amt - (mx - hp))) : 0;
+        p.heal += amt; const x = p.hab[g] || (p.hab[g] = [0, 0, 0]); x[0] += amt - over; x[1] += over; x[2]++;
+      }
+      return;
+    }
     if (type === '20') { // 시전 시작 (보스 시전 기록용)
       if (S.fight && isEnemy(L[2])) S.fight.bossCasts.push([t - S.fight.start, L[5], 'begin']);
       else if (S.fight && isPlayer(L[2])) { const g = parseInt(L[4], 16) || 0; S.fight.ab[g] = L[5]; pOf(S.fight, L[2]).casts.push([t - S.fight.start, g, L[5], 'b']); }
