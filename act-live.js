@@ -90,7 +90,7 @@
       const F = S.fight; if (!F) return;
       const tgt = L[2], which = String(L[4] || '').toUpperCase(), eff = parseInt(L[5], 16) || 0, amt = parseInt(L[6], 16) || 0, src = ownerOf(L[17] || '');
       if (!amt || !isPlayer(src)) return;
-      const rt = t - F.start, g = 1000000 + eff, p = pOf(F, src); F.last = t;
+      const rt = t - F.start, g = 1000000 + eff, p = pOf(F, src); F.last = Math.max(F.last, t);
       if (!F.ab[g]) { const a = [...F.au.values()].find(x => x.id === eff); F.ab[g] = (a ? a.name : '지속 효과 #' + eff) + (which === 'HOT' ? ' (지속 회복)' : ' (지속 피해)'); }
       if (which === 'DOT' && isEnemy(tgt)) {
         p.dmg += amt; const x = p.dab[g] || (p.dab[g] = [0, 0, 0, 0]); x[0] += amt; x[1]++; const sec = Math.floor(rt / 1000); p.g[sec] = (p.g[sec] || 0) + amt;
@@ -107,11 +107,11 @@
       return;
     }
     if (type === '25') {
-      const F = S.fight; if (F && isEnemy(L[2])) { const e = F.enemies.get(L[2]); if (e) { e.hp = 0; e.dead = true; } F.last = t; return; }
+      const F = S.fight; if (F && isEnemy(L[2])) { const e = F.enemies.get(L[2]); if (e) { e.hp = 0; e.dead = true; } F.last = Math.max(F.last, t); return; }
       if (!F || !isPlayer(L[2])) return;
       const p = pOf(F, L[2]); const by = lastHitOn(F, L[2]);
       const d = { t: t - F.start, by: by || L[5] || '' }; p.deaths.push(d); F.deaths.push(Object.assign({ name: p.name, id: L[2] }, d));
-      F.last = t; return;
+      F.last = Math.max(F.last, t); return;
     }
     if (type === '26' || type === '30') { // 효과 얻음·잃음 → 켜져 있던 구간
       const F = S.fight; if (!F) return;
@@ -149,7 +149,7 @@
     // 자동 전투 감지: 260 줄이 없을 때를 대비해 파티가 적을 치면 시작
     if (!S.fight && ((isPlayer(src) && isEnemy(tgt)) || (isEnemy(src) && isPlayer(tgt)))) S.fight = newFight(t);
     const F = S.fight; if (!F) return;
-    F.last = t;
+    F.last = Math.max(F.last, t);
     // 효과 8쌍(플래그, 값) 중 피해·회복 찾기
     let dmg = 0, heal = 0, crit = 0, dh = 0;
     for (let k = 8; k < 24; k += 2) {
@@ -189,7 +189,7 @@
   }
 
   // 일정 시간 전투 기록이 없으면 끝난 걸로 (260 줄을 못 받는 환경 대비)
-  setInterval(() => { const F = S.fight; if (F && F.pause && Date.now() - F.pause > 30000 && S.status === 'on') { endFight(F.pause, 'combat'); return; } if (F && Date.now() - F.last > (F.pause ? 35000 : 25000) && S.status === 'on') endFight(F.last, 'idle'); }, 5000);
+  setInterval(() => { if (S.batch) return; const F = S.fight; if (F && F.pause && Date.now() - F.pause > 30000 && S.status === 'on') { endFight(F.pause, 'combat'); return; } if (F && Date.now() - F.last > (F.pause ? 35000 : 25000) && S.status === 'on') endFight(F.last, 'idle'); }, 5000);
 
   function endFight(t, why) {
     const F = S.fight; if (!F) return; S.fight = null; F.end = Math.max(t, F.last);
@@ -200,6 +200,7 @@
     // 필드(인스턴스 밖) 전투는 저장 안 함
     if ((!F.inst && !S.inst) || zoneKind(F.zone) === '필드') { S.msg = '필드 전투라 저장 안 함: ' + (F.zone.name || ''); emit(); return; }
     const sum = summarize(F, players, dur);
+    if (S.batch) { S.batch.push(sum); return; } // 지난 로그 가져오는 중: 모았다가 한 번에 저장
     S.lastSaved = sum; lsSet(LOCAL_KEY, [sum].concat(lsGet(LOCAL_KEY, []).filter(x => x.id !== sum.id)).slice(0, 30));
     saveRemote(sum).then(() => { S.msg = '저장됨: ' + sum.title; emit(); queueTryLog(sum); }).catch(e => { S.msg = '저장 실패(이 PC에는 남아 있음): ' + e.message; emit(); });
     emit();
@@ -230,6 +231,7 @@
 
   /* ---------- 비공개 저장소 ---------- */
   const D = () => window.JamAdmin && window.JamAdmin.on && window.JamAdmin.data;
+  const rowOf = sum => ({ zin: sum.zin, wiped: sum.wiped, id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, deaths: (sum.deaths || []).length, pt: ptOf(sum), mn: (sum.players.find(p => p.me) || {}).name || sum.me || '', boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' });
   async function saveRemote(sum) {
     const data = D(); if (!data) throw new Error('관리자 로그인 필요');
     await data.put(`fights/${sum.month}/${sum.id}.json`, JSON.stringify(sum), '전투 기록: ' + sum.title);
@@ -237,7 +239,7 @@
       try {
         const cur = await data.getJson('index.json');
         const list = (cur && cur.list) || [];
-        const row = { zin: sum.zin, wiped: sum.wiped, id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, deaths: (sum.deaths || []).length, pt: ptOf(sum), mn: (sum.players.find(p => p.me) || {}).name || sum.me || '', boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' };
+        const row = rowOf(sum);
         const next = [row].concat(list.filter(x => x.id !== sum.id)).sort((a, b) => b.start - a.start);
         await data.put('index.json', JSON.stringify({ v: 1, list: next }), '전투 목록 갱신');
         return;
@@ -263,10 +265,64 @@
     ws.onclose = () => { S.ws = null; if (S.status !== 'stopped') { S.status = 'off'; S.msg = S.msg && S.status === 'on' ? S.msg : 'ACT에 연결 안 됨 · 10초 뒤 다시 시도'; S.retry = setTimeout(connect, 10000); } emit(); };
     ws.onerror = () => { S.msg = 'ACT에 연결 안 됨 — ACT ▸ OverlayPlugin ▸ WSServer 가 Running 인지, 크롬 주소창 왼쪽 사이트 설정에서 「로컬 네트워크 액세스」가 허용인지 확인'; };
   }
+  /* ---------- ACT 오버레이로 열렸을 때: OverlayPlugin 이 주는 이벤트를 그대로 받음 (크롬·웹소켓 필요 없음) ---------- */
+  function useOverlay() {
+    if (!window.addOverlayListener || S.overlay) return false;
+    S.overlay = true; S.status = 'on'; S.msg = 'ACT 오버레이로 연결됨';
+    window.addOverlayListener('LogLine', e => { S.msgs = (S.msgs || 0) + 1; if (e && e.line) feed(e.line); });
+    window.addOverlayListener('ChangePrimaryPlayer', e => { S.me = e.charName; if (e.charID != null) S.meId = Number(e.charID).toString(16).toUpperCase(); emit(); });
+    window.addOverlayListener('ChangeZone', e => { S.zone = { id: e.zoneID, name: e.zoneName || S.zone.name }; emit(); });
+    if (window.startOverlayEvents) window.startOverlayEvents();
+    if (window.callOverlayHandler) window.callOverlayHandler({ call: 'getCombatants' }).then(r => (r && r.combatants || []).forEach(c => { const id = Number(c.ID).toString(16).toUpperCase(); S.actors.set(id, { name: c.Name, job: JOB[c.Job] || '', owner: c.OwnerID ? Number(c.OwnerID).toString(16).toUpperCase() : '0', maxHp: c.MaxHP || 0 }); })).catch(() => {});
+    emit(); return true;
+  }
+  /* ---------- 지난 로그 파일(FFXIVLogs/Network_….log) 가져오기 ----------
+   * 한 줄씩 읽어서 실시간과 같은 해석기에 넣고, 전투마다 요약을 모았다가 저장소에 한 번에 저장(이미 있는 전투는 건너뜀) */
+  const KEEP = new Set(['01', '02', '03', '11', '20', '21', '22', '24', '25', '26', '30', '33', '34', '260']);
+  async function importLog(file, prog) {
+    if (S.fight) endFight(S.fight.last, 'import');
+    const keep = { fight: S.fight, zone: S.zone, inst: S.inst, me: S.me, meId: S.meId };
+    S.batch = []; S.fight = null;
+    const rd = file.stream().pipeThrough(new TextDecoderStream()).getReader();
+    let buf = '', n = 0, read = 0; const total = file.size || 1;
+    const line = raw => {
+      const i = raw.indexOf('|'); if (i < 1) return; const ty = raw.slice(0, i); if (!KEEP.has(ty)) return;
+      const L = raw.split('|'), t = tms(L[1]);
+      const F = S.fight; // 로그 시각 기준으로 쉼·끝 판정
+      if (F && F.pause && t - F.pause > 30000) endFight(F.pause, 'combat');
+      else if (S.fight && !S.fight.pause && t - S.fight.last > 25000) endFight(S.fight.last, 'idle');
+      feed(L); n++;
+    };
+    try {
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        read += value.length; buf += value; let k;
+        while ((k = buf.indexOf('\n')) >= 0) { line(buf.slice(0, k).replace(/\r$/, '')); buf = buf.slice(k + 1); }
+        if (prog) prog(`읽는 중 ${Math.min(99, Math.round(read / total * 100))}% · 전투 ${S.batch.length}개`);
+        await new Promise(r => setTimeout(r, 0));
+      }
+      if (buf) line(buf);
+      if (S.fight) endFight(S.fight.last, 'import');
+    } finally { }
+    const found = S.batch; S.batch = null; Object.assign(S, keep);
+    // 저장: 이미 있는 전투는 건너뜀
+    const data = D(); if (!data) throw new Error('관리자 로그인 필요');
+    const cur = await data.getJson('index.json').catch(() => null), list = (cur && cur.list) || [], have = new Set(list.map(r => r.id));
+    const fresh = found.filter(x => !have.has(x.id));
+    for (let i = 0; i < fresh.length; i++) { if (prog) prog(`저장 중 ${i + 1} / ${fresh.length}`); await data.put(`fights/${fresh[i].month}/${fresh[i].id}.json`, JSON.stringify(fresh[i]), '지난 로그 가져오기: ' + fresh[i].title); }
+    if (fresh.length) {
+      const now = await data.getJson('index.json').catch(() => null), L2 = (now && now.list) || [];
+      const next = fresh.map(rowOf).concat(L2.filter(x => !fresh.some(f => f.id === x.id))).sort((a, b) => b.start - a.start);
+      await data.put('index.json', JSON.stringify({ v: 1, list: next }), `지난 로그 가져오기: 전투 ${fresh.length}개`);
+      listCache = null;
+      fresh.forEach(queueTryLog);
+    }
+    return { lines: n, found: found.length, saved: fresh.length, skipped: found.length - fresh.length };
+  }
   function stop() { S.status = 'stopped'; clearTimeout(S.retry); if (S.ws) try { S.ws.close(); } catch (e) {} S.ws = null; emit(); }
 
   // 이 PC를 "게임 PC"로 정해 두면 페이지를 열 때마다 자동 연결
-  addEventListener('load', () => { if (lsGet(AUTO_KEY, false)) setTimeout(connect, 1500); });
+  addEventListener('load', () => { if (window.JAM_OVERLAY) { if (!useOverlay()) setTimeout(useOverlay, 800); return; } if (lsGet(AUTO_KEY, false)) setTimeout(connect, 1500); });
 
   /* ---------- 화면 ---------- */
   const mmss = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -294,8 +350,25 @@
   }
   async function drawList() {
     view = 'list';
-    host.innerHTML = `<div class="lv-top"></div><h3 style="margin:18px 0 6px">실시간 기록 <small class="hint">어느 PC에서든 관리자 로그인이면 보임</small></h3><div class="lv-list"><p class="hint">불러오는 중…</p></div>`;
+    const OV = location.origin + location.pathname.replace(/[^/]*$/, '') + 'overlay.html';
+    host.innerHTML = `<div class="lv-top"></div>
+      <details style="margin:14px 0 0;border:1px solid var(--line,#dddbe2);border-radius:14px;padding:10px 14px;background:var(--card,#fff)"><summary style="cursor:pointer;font-weight:800">ACT 안에 넣어서 자동 기록 (크롬 없이) · 지난 로그 파일 올리기</summary>
+        <p style="margin:10px 0 4px;font-weight:800">① ACT 오버레이로 자동 기록</p>
+        <ol class="hint" style="margin:0;padding-left:18px;line-height:1.8"><li>ACT ▸ Plugins ▸ OverlayPlugin.dll ▸ 왼쪽 아래 <b>추가(New)</b></li><li>이름은 아무거나(예: 회초리), 프리셋 <b>Custom</b>, 종류 <b>MiniParse</b> → 확인</li><li>만든 오버레이 ▸ General ▸ <b>URL</b>에 아래 주소 붙여 넣기 → Reload</li><li>오버레이 창에서 <b>관리자 로그인</b> 한 번 (비밀번호) — 그다음부터 ACT만 켜 두면 전투마다 자동 저장</li></ol>
+        <div style="display:flex;gap:6px;margin:8px 0"><input readonly value="${OV}" style="flex:1;font:12.5px ui-monospace,monospace;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#dddbe2)"><button type="button" class="dbtn lv-ovc">복사</button></div>
+        <p style="margin:14px 0 4px;font-weight:800">② 지난 로그 파일 올리기 (예전 전투 복구)</p>
+        <p class="hint" style="margin:0">ACT 폴더(보통 <code>%APPDATA%\\Advanced Combat Tracker\\FFXIVLogs</code>)의 <code>Network_….log</code> 파일을 고르면 새 해석기로 다시 읽어서 전투를 저장함. 이미 있는 전투는 건너뜀. 큰 파일은 몇 분 걸릴 수 있음.</p>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="dbtn" style="cursor:pointer">파일 고르기<input type="file" class="lv-file" accept=".log,.txt" multiple hidden></label><span class="hint lv-imp"></span></div></details>
+      <h3 style="margin:18px 0 6px">실시간 기록 <small class="hint">어느 PC에서든 관리자 로그인이면 보임</small></h3><div class="lv-list"><p class="hint">불러오는 중…</p></div>`;
     drawTop();
+    host.querySelector('.lv-ovc').addEventListener('click', e => { const i = host.querySelector('input[readonly]'); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { e.target.textContent = '복사됨'; }).catch(() => { i.select(); document.execCommand('copy'); e.target.textContent = '복사됨'; }); });
+    host.querySelector('.lv-file').addEventListener('change', async e => {
+      const out = host.querySelector('.lv-imp'), files = [...e.target.files]; if (!files.length) return;
+      let tot = { found: 0, saved: 0, skipped: 0 };
+      try { for (const [i, f] of files.entries()) { const r = await importLog(f, m => { out.textContent = `${i + 1}/${files.length} ${f.name} · ${m}`; }); tot.found += r.found; tot.saved += r.saved; tot.skipped += r.skipped; }
+        const msg = `끝: 전투 ${tot.found}개 찾음 · 새로 저장 ${tot.saved}개 · 이미 있음 ${tot.skipped}개`; await drawList(); const o2 = host.querySelector('.lv-imp'); if (o2) { o2.textContent = msg; o2.closest('details').open = true; } }
+      catch (err) { out.textContent = '실패: ' + err.message; }
+    });
     const box = host.querySelector('.lv-list');
     let list = [];
     try { const data = D(); if (!data) throw new Error('관리자 로그인 필요'); const j = await data.getJson('index.json'); list = noField((j && j.list) || []); }
@@ -509,5 +582,5 @@
 
   function openIn(el, id, month, who) { host = el; openFight(id, month, who); }
 
-  window.JamLive = { compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();

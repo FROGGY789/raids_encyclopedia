@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>회초리 오버레이</title>
+<!-- ACT ▸ OverlayPlugin (MiniParse) 안에서 여는 페이지: 크롬 없이 전투를 받아서 전투마다 저장소에 저장 -->
+<script>window.JAM_OVERLAY = 1;</script>
+<script src="https://ngld.github.io/OverlayPlugin/assets/shared/common.min.js"></script>
+<script src="./admin.js?v=20261203q"></script>
+<script src="./act-zones.js?v=20261203q"></script>
+<script src="./notes-link.js?v=20261203q"></script>
+<script src="./act-live.js?v=20261203r"></script>
+<style>
+:root{color-scheme:light}
+html,body{margin:0;background:transparent;font:13px/1.45 "Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif;color:#1b1420}
+.box{margin:6px;padding:10px 12px;border-radius:16px;background:linear-gradient(160deg,#fff1e6f2,#ffe6eef2 50%,#ece6fff2);box-shadow:0 8px 24px -12px #0006;max-width:380px}
+.hd{display:flex;align-items:center;gap:8px}.hd b{font-size:14px}.dot{width:9px;height:9px;border-radius:50%;background:#bbb;flex:none}
+.on .dot{background:#1fbf75;box-shadow:0 0 8px #1fbf75}.fight .dot{background:#ff4d6d;box-shadow:0 0 8px #ff4d6d}
+.sub{color:#6e6272;font-size:12px;margin-top:4px}.last{margin-top:6px;padding-top:6px;border-top:1px solid #0001;font-size:12.5px}
+button{font:inherit;font-size:12px;font-weight:800;border:0;border-radius:999px;padding:5px 11px;background:#1b1420;color:#fff;cursor:pointer;margin-left:auto}
+.adm-fab,.rm-fab{display:none!important}
+</style>
+</head>
+<body>
+<div class="box" id="ov"><div class="hd"><span class="dot"></span><b>회초리</b><span class="sub" id="st" style="margin:0">준비 중…</span><button type="button" id="login" hidden>관리자 로그인</button></div>
+<div class="sub" id="zone"></div><div class="last" id="last" hidden></div></div>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  // 트라이 일지 자동 기록용: 공략일지 레이드 목록
+  fetch('./raids.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(j => { if (Array.isArray(j)) window.JAM_RAIDS = j; }).catch(() => {});
+  $('login').addEventListener('click', () => window.JamAdmin && window.JamAdmin.login());
+  function draw() {
+    const L = window.JamLive; if (!L) return; const S = L.state, A = window.JamAdmin;
+    const box = $('ov'); box.classList.toggle('on', S.status === 'on'); box.classList.toggle('fight', !!S.fight);
+    $('login').hidden = !!(A && A.on);
+    $('st').textContent = !window.addOverlayListener ? 'ACT 오버레이 안에서 열어야 함' : !(A && A.on) ? '로그인하면 전투마다 저장' : S.fight ? `전투 중 ${mmss(Date.now() - S.fight.start)}` : 'ACT 연결됨 · 대기';
+    $('zone').textContent = [S.me, S.zone && S.zone.name].filter(Boolean).join(' · ') + (S.msgs ? ` · 받은 로그 ${S.msgs}` : '');
+    const s = S.lastSaved; $('last').hidden = !s && !S.msg;
+    $('last').textContent = s ? `${S.msg || ''}${S.msg ? ' · ' : ''}${s.result === 'kill' ? '클리어' : '보스 ' + (s.bossPct != null ? s.bossPct + '%' : '전멸')} · ${mmss(s.dur)}` : (S.msg || '');
+  }
+  setInterval(draw, 1000); draw();
+})();
+</script>
+</body>
+</html>
