@@ -148,6 +148,9 @@
 html.rv-on .rm-fab{right:220px}
 dialog.rv{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font:14px/1.5 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.3)}
 dialog.rv::backdrop{background:rgba(20,18,26,.45)}
+dialog.rv.pg{animation:rvPg .5s cubic-bezier(.2,.8,.2,1) both}@keyframes rvPg{from{opacity:0;transform:translateY(14px)}}
+dialog.rv.pg .rv-hd{padding-top:64px}
+html.jh-on .rv-fab{display:none}
 .rv-in{display:grid;grid-template-rows:auto 1fr;height:100%}
 .rv-hd{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,3vw,40px);border-bottom:1px solid var(--line,#dddbe2)}
 .rv-hd h2{margin:0;font-size:19px;font-weight:900;letter-spacing:-.01em}
@@ -239,6 +242,19 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 .rv article.duty{--ac:#6a7a8a;--t1:#f4f5f7;--t2:#e8eaee;position:relative;overflow:hidden;border-radius:22px;padding:18px;background:linear-gradient(160deg,var(--t1) 0%,var(--t2) 100%);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 28px -18px rgba(60,40,90,.35),inset 0 1px 0 rgba(255,255,255,.9);display:flex;flex-direction:column;gap:8px;color:#1f2430;transition:transform .2s,box-shadow .2s}
 .rv article.duty:hover{transform:translateY(-3px);box-shadow:0 18px 34px -18px rgba(60,40,90,.45),inset 0 1px 0 rgba(255,255,255,.9)}
 .rv article.t-던전{--ac:#2f7fc9;--t1:#eef6fc;--t2:#dcebf8}.rv article.t-토벌전{--ac:#c8742a;--t1:#fdf5ea;--t2:#f9e4cb}.rv article.t-레이드{--ac:#7556d8;--t1:#f4f1fd;--t2:#e4dcfa}.rv article.t-필드{--ac:#3b9a5c;--t1:#f0f9f0;--t2:#dcf1df}.rv article.t-ACT{--ac:#d0547a;--t1:#fdf1f4;--t2:#f8dfe6}
+.rv article.duty.hasimg{min-height:176px;padding:0}
+.rv article.duty .dimg{position:absolute;left:0;top:0;bottom:0;width:64%;background:#cfd6de center/cover no-repeat;pointer-events:none;--cut:26%;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%));mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%));animation:rvImg 1.5s cubic-bezier(.65,0,.25,1) both}
+.rv article.duty .dimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,20,30,.18))}
+@property --cut{syntax:'<percentage>';inherits:false;initial-value:26%}
+@keyframes rvImg{0%{--cut:100%;transform:scale(1.07);opacity:0}18%{opacity:1}42%{--cut:100%}100%{--cut:26%;transform:none}}
+.rv article.duty.hasimg>.dtop{position:relative;padding:18px 16px 16px 43%;min-height:176px;box-sizing:border-box;justify-content:center;border-radius:22px 22px 0 0}
+.rv article.duty.hasimg>.dtop>:not(.dimg){position:relative;animation:rvTxt .6s .75s cubic-bezier(.2,.8,.2,1) both}
+.rv article.duty.hasimg>.dtop>:nth-child(2){animation-delay:.82s}.rv article.duty.hasimg>.dtop>:nth-child(3){animation-delay:.9s}.rv article.duty.hasimg>.dtop>:nth-child(4){animation-delay:.98s}
+@keyframes rvTxt{from{opacity:0;transform:translateX(16px)}}
+.rv article.duty.hasimg .dbody{padding:0 18px 18px;position:relative}
+.rv article.duty.hasimg header{flex-direction:column;align-items:flex-start;gap:4px}
+.rv article.duty.hasimg .stat{padding:6px 10px;font-size:11.5px;white-space:nowrap;max-width:100%;box-sizing:border-box}.rv article.duty.hasimg .stat b{font-size:16px}
+@media(prefers-reduced-motion:reduce){.rv article.duty .dimg,.rv article.duty.hasimg>.dtop>*{animation:none}}
 .rv article.duty header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .rv article.duty .badge{font-size:11.5px;font-weight:800;color:var(--ac);border-radius:999px;padding:3px 10px;background:rgba(255,255,255,.85);box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .rv article.duty .when{font-size:12px;color:var(--ac);font-weight:700}
@@ -305,6 +321,13 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => setTimeout(boot, 0)); else setTimeout(boot, 0);
 
+  // 입구(hub.js)에서 쓰는 열기·닫기. 페이지처럼 열 때 위쪽 메뉴를 회초리 안으로 옮겨 같이 보이게
+  let quietClose = false;
+  window.JamReview = {
+    open: t => { open(t); dlg.classList.add('pg'); const nv = document.querySelector('.jnav'); if (nv) dlg.appendChild(nv); },
+    close: quiet => { quietClose = !!quiet; if (dlg && dlg.open) dlg.close(); else quietClose = false; },
+    isOpen: () => !!(dlg && dlg.open)
+  };
   function open(t, skip) {
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
@@ -315,7 +338,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       bd = dlg.querySelector('.rv-bd');
       const shut = () => { if (dlg.open) dlg.close(); };
       dlg.querySelector('.x').addEventListener('click', () => { if (history.state && history.state.rv) history.back(); else shut(); });
-      dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; if (history.state && history.state.rv) history.back(); });
+      dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; const nv = dlg.querySelector('.jnav'); if (nv) document.body.appendChild(nv); if (history.state && history.state.rv) history.back(); if (!quietClose) { try { dispatchEvent(new CustomEvent('jam:review-close')); } catch (e) {} } quietClose = false; });
       addEventListener('popstate', () => { if (dlg.open && !(history.state && history.state.rv)) shut(); });
       dlg.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => show(b.dataset.t)));
     }
@@ -541,7 +564,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.45)}
       const c = document.createElement('article'); c.className = 'duty t-' + z.type;
       const key = 'z:' + z.en, isOpen = openCards.has(key);
       const bestAll = pulls.length ? (kills ? '클리어' : '최고 ' + Math.min(...pulls.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%') : '';
-      c.innerHTML = `<button type="button" class="dtop" aria-expanded="${isOpen}"><header><span class="badge">${z.type}</span><span class="when">${when(z.last)}</span></header>
+      const zi = window.JamZoneImg && window.JamZoneImg(z.name); if (zi) c.classList.add('hasimg');
+      c.innerHTML = `<button type="button" class="dtop" aria-expanded="${isOpen}">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${z.type}</span><span class="when">${when(z.last)}</span></header>
         <h4>${esc(z.name)}</h4>
         <p class="stat">${pulls.length ? `보스전 <b>${pulls.length}</b>번 · 클리어 <b>${kills}</b>번` : ''}${z.trash.length ? `${pulls.length ? ' · ' : ''}잡몹 <b>${z.trash.length}</b>번` : ''}${bestAll && !kills ? ` · <b>${bestAll}</b>` : ''}</p>
         <span class="more2">${isOpen ? '접기 ▲' : '펼치기 ▼'}</span></button><div class="dbody" ${isOpen ? '' : 'hidden'}></div>`;

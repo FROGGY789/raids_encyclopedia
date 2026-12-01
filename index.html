@@ -9,15 +9,16 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2">
 <script src="./admin.js?v=20261201i"></script>
 <script src="./raids.js?v=20261201i"></script>
-<script src="./review.js?v=20261202f"></script>
+<script src="./review.js?v=20261202i"></script>
 <script src="./gcd-ids.js?v=20261201o"></script>
 <script src="./combo-ids.js?v=20261202a"></script>
 <script src="./job-rules.js?v=20261202g"></script>
 <script src="./review-fight.js?v=20261202h"></script>
-<script src="./act-zones.js?v=20261201l"></script>
+<script src="./act-zones.js?v=20261202i"></script>
 <script src="./act-fight.js?v=20261202f"></script>
-<script src="./act-live.js?v=20261202f"></script>
+<script src="./act-live.js?v=20261202i"></script>
 <script src="./sim.js?v=20261201i"></script>
+<script src="./hub.js?v=20261202b"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -232,7 +233,6 @@ html{scroll-behavior:smooth}
       <div style="display:inline-flex;gap:4px;margin-top:20px;padding:4px;border-radius:999px;background:var(--card,#ececef)">
         <button onClick="{{ toGimmick }}" style="{{ tabGStyle }}">기믹</button>
         <button onClick="{{ toLog }}" style="{{ tabLStyle }}">트라이 일지 · {{ logCount }}</button>
-        <button onClick="{{ toSim }}" style="{{ tabSStyle }}">전략 시뮬레이션</button>
       </div>
       <sc-if value="{{ tabGimmick }}" hint-placeholder-val="{{ true }}"><div style="animation:rise .4s both">
 
@@ -328,7 +328,6 @@ html{scroll-behavior:smooth}
         </sc-if>
       </div>
       </div></sc-if>
-      <sc-if value="{{ tabSim }}" hint-placeholder-val="{{ false }}"><div id="sim-root" data-raid="{{ raid.id }}" style="animation:rise .4s both"></div></sc-if>
       <sc-if value="{{ tabLog }}" hint-placeholder-val="{{ false }}">
       <div class="log-grid" style="margin-top:22px;animation:rise .4s both">
       <div style="background:var(--card,#ececef);border-radius:20px;padding:18px">
