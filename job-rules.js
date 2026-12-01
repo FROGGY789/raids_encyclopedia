@@ -245,9 +245,64 @@
     ]
   };
 
+  /* ---------- 게이지 낭비 추정 ----------
+   * 로그엔 게이지 숫자가 없어서, 게이지를 채우는 기술·쓰는 기술 횟수로 시간순 계산: 최대치를 넘으면 그만큼 버려진 것
+   * def = { name, cap, gen: {기술: +양}, every: [ms, +양](시간마다 차는 것), spend: {기술: 양}, free: [기술, 몇 번, ms](이 기술 뒤 몇 번은 공짜) } */
+  const GAUGE = {
+    Warrior: { name: '야수 게이지', cap: 100, gen: { 37: 10, 42: 20, 45: 10, 52: 50, 16462: 20, 41: 10 }, spend: { 3549: 50, 49: 50, 51: 50, 3550: 50, 16465: 50, 16463: 50 }, free: [7389, 3, 15000], unit: 50, sp: '페이탈 클리브' },
+    DarkKnight: { name: '피 게이지', cap: 100, gen: { 3632: 20, 16468: 20 }, spend: { 7392: 50, 7391: 50 }, free: [7390, 3, 15000], unit: 50, sp: '피보라' },
+    Gunbreaker: { name: '탄환', cap: c => c.acts.some(a => a.g === 25760) ? 3 : 2, gen: { 16145: 1, 16149: 1, 16164: 3 }, spend: { 16162: 1, 16163: 1, 16146: 1, 25760: 2 }, unit: 1, sp: '탄환 기술' },
+    Ninja: { name: '인술 기운(닌키)', cap: 100, gen: { 2240: 5, 2242: 5, 2255: 15, 3563: 15, 2254: 5, 16488: 5, 2248: 40, 36957: 40 }, spend: { 7401: 50, 7402: 50, 16493: 50, 36960: 50 }, unit: 50, sp: '바바차크라' },
+    Machinist: { name: '열기', cap: 100, gen: { 2866: 5, 2868: 5, 2873: 5, 7411: 5, 7412: 5, 7413: 5, 7414: 50 }, spend: { 17209: 50 }, unit: 50, sp: '과충전' },
+    WhiteMage: { name: '백합', cap: 3, every: [20000, 1], spend: { 16531: 1, 16534: 1 }, unit: 1, sp: '백합 힐' },
+    Sage: { name: '애더스갈', cap: 3, every: [20000, 1], gen: { 24309: 1 }, spend: { 24296: 1, 24299: 1, 24298: 1, 24303: 1 }, unit: 1, sp: '애더스갈 힐' },
+    Scholar: { name: '에테르 순환', cap: 3, gen: { 166: 3, 3587: 3 }, spend: { 189: 1, 3583: 1, 7434: 1, 188: 1, 167: 1 }, unit: 1, sp: '에테르 순환 기술' },
+    BlackMage: { name: '폴리글롯', cap: c => c.acts.some(a => a.g === 16507) ? 2 : 1, every: [30000, 1], spend: { 16507: 1, 7422: 1 }, unit: 1, sp: '제노글로시·파울' }
+  };
+  function gauge(ctx) {
+    const G = GAUGE[ctx.job]; if (!G) return null;
+    const ids = new Set(Object.keys(G.gen || {}).concat(Object.keys(G.spend || {})).map(Number));
+    const ev = ctx.acts.filter(a => ids.has(a.g)); if (ev.length < 4 && !G.every) return null;
+    if (!ctx.acts.some(a => G.spend[a.g])) return null; // 이 레벨에서 쓰는 기술이 없으면 검사 안 함
+    const cap = typeof G.cap === 'function' ? G.cap(ctx) : G.cap;
+    let g = 0, waste = 0, freeN = 0, freeEnd = -1, lastT = 0; const over = [];
+    const tick = t => { if (!G.every) return; const [ms, n] = G.every; const k = Math.floor(t / ms) - Math.floor(lastT / ms); if (k > 0) { const add = k * n, nx = g + add; if (nx > cap) { waste += nx - cap; over.push(t); } g = Math.min(cap, nx); } lastT = t; };
+    ctx.acts.forEach(a => {
+      tick(a.t);
+      if (G.free && a.g === G.free[0]) { freeN = G.free[1]; freeEnd = a.t + G.free[2]; }
+      if (G.gen && G.gen[a.g]) { const nx = g + G.gen[a.g]; if (nx > cap) { waste += nx - cap; over.push(a.t); } g = Math.min(cap, nx); }
+      if (G.spend[a.g]) { if (freeN > 0 && a.t <= freeEnd) freeN--; else g = Math.max(0, g - G.spend[a.g]); }
+    });
+    tick(ctx.dur);
+    const lost = waste / G.unit, gen = ev.filter(a => G.gen && G.gen[a.g]).reduce((x, a) => x + G.gen[a.g], 0) + (G.every ? Math.floor(ctx.dur / G.every[0]) * G.every[1] : 0);
+    const v = gen ? Math.max(0, 1 - waste / gen) : 1;
+    return { ck: { k: 'gauge', title: `${G.name} 넘치지 않게`, v, cls: lvl(v, 0.97, 0.9), desc: `${G.name}가 최대치(${cap})를 넘으면 그만큼 버려짐. 차기 전에 ${G.sp}로 써 주기. 로그에 게이지 숫자가 없어서 채우는·쓰는 기술 횟수로 계산한 추정.`,
+      items: [waste ? `버려진 양 약 ${Math.round(waste)} (= ${G.sp} 약 ${lost.toFixed(1)}번)` : '넘친 적 없음', ...[...new Set(over.map(t => mmss(t)))].slice(0, 6).map(t => `${t} 무렵 최대치 넘음`)] },
+      sugg: lost >= 1 ? [{ sev: lost >= 3 ? 3 : 2, text: `${G.name}가 넘쳐서 ${G.sp} 약 ${Math.round(lost)}번을 버림.`, why: `처음 넘친 시각: ${[...new Set(over.map(t => mmss(t)))].slice(0, 4).join(', ')} · 최대치 근처면 먼저 쓰기` }] : [] };
+  }
+  /* ---------- 2분 버스트·오프너 ----------
+   * 직업마다 "시너지 안에 넣어야 하는 큰 기술" — 그 전투에서 쓴 것만. 파티 시너지(점복·도원결의 등)가 켜진 20초 안에 썼나 */
+  const BIG = {
+    Samurai: [7487, 16486, 16481, 25781, 36966, 36968, 16487], Monk: [25768, 25769, 3545, 36948, 36949, 36950, 7395], Dragoon: [3555, 16480, 25773, 7399, 36952, 85],
+    Ninja: [2258, 36957, 16493, 7402, 36960, 2248], Reaper: [24394, 24398, 24393, 24405], Viper: [34647, 34627, 34626], Bard: [25785, 107, 101], Machinist: [2878, 16498, 25788, 16500, 36981],
+    Dancer: [16011, 16004, 25792], BlackMage: [3573, 158, 36989], Summoner: [25801, 7427, 25831, 36998], RedMage: [7521, 7520, 25858, 37005], Pictomancer: [34675, 34681, 34688],
+    Paladin: [20, 7383, 16459, 25748], Warrior: [7389, 25753, 36925], DarkKnight: [16472, 25757, 36932], Gunbreaker: [16138, 25760, 16146, 16164]
+  };
+  function burst(ctx) {
+    const B = BIG[ctx.job]; if (!B || !ctx.raid || !ctx.raid.length) return null;
+    const use = ctx.acts.filter(a => B.includes(a.g)); if (use.length < 2) return null;
+    const win = ctx.raid.map(r => [r.t - 2000, r.t + (r.d || 20000)]);
+    const inW = a => win.some(w => a.t >= w[0] && a.t <= w[1]);
+    const bad = use.filter(a => !inW(a)), v = 1 - bad.length / use.length;
+    const open = use.filter(a => a.t < 25000), names = [...new Set(use.map(a => a.g))];
+    return { ck: { k: 'burst', title: '큰 기술은 파티 시너지 안에', v, cls: lvl(v, 0.85, 0.65), desc: '2분 버스트 기술은 파티 시너지(점복·도원결의·전투 기도 등)가 켜진 20초 안에 몰아 써야 같은 기술로 피해가 더 나옴. 오프너(처음 25초)에 버스트를 다 쏟는지도 봄.',
+      items: [`${use.length}번 중 ${use.length - bad.length}번 시너지 안`, `오프너(0:00~0:25)에 쓴 큰 기술: ${open.length ? [...new Set(open.map(a => ctx.nm(a.g)))].join(' · ') : '없음'} (${new Set(open.map(a => a.g)).size}/${names.length}종)`, ...bad.slice(0, 5).map(a => `${mmss(a.t)} ${ctx.nm(a.g)} — 시너지 밖`)] },
+      sugg: bad.length >= 2 ? [{ sev: 2, text: `큰 기술 ${bad.length}번을 파티 시너지 밖에서 씀.`, why: bad.slice(0, 4).map(a => `${mmss(a.t)} ${ctx.nm(a.g)}`).join(', ') + ' · 쿨이 조금 남았으면 시너지까지 기다리기', g: bad[0].g }] : [] };
+  }
+
   function run(ctx) {
     const f = R[ctx.job]; if (!f) return null;
-    const parts = f(ctx).filter(Boolean);
+    const parts = f(ctx).concat([gauge(ctx), burst(ctx)]).filter(Boolean);
     if (!parts.length) return null;
     const ck = parts.map(p => p.ck), sugg = parts.flatMap(p => p.sugg || []);
     return { ck, sugg, v: ck.reduce((a, c) => a + Math.max(0, Math.min(1, c.v)), 0) / ck.length };

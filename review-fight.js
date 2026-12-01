@@ -763,7 +763,7 @@
       const B = P.R && P.R.buffs ? new Map() : null;
       if (B) entries(P.R.buffs).forEach(a => { const sid = (a.guid || 0) >= 1e6 ? a.guid - 1e6 : (a.guid || 0); const arr = (a.bands || []).map(x => ({ s: x.startTime - t0, e: x.endTime - t0 })); if (arr.length) B.set(sid, (B.get(sid) || []).concat(arr)); });
       const E = new Map(); (S.enemyAuras || []).forEach(a => { const sid = (a.guid || 0) >= 1e6 ? a.guid - 1e6 : (a.guid || 0); const arr = (a.bands || []).map(x => ({ s: x.startTime - t0, e: x.endTime - t0 })); if (arr.length) E.set(sid, (E.get(sid) || []).concat(arr)); });
-      if (window.JamJobRules) jr = window.JamJobRules.run({ job, acts, nm, gcd, dur, effDur, down: S.down || [], buffs: B, enemy: E.size ? E : null, heal: heal ? heal.rows.map(r => Object.assign({}, r, { gcd: window.JAM_GCD_IDS ? window.JAM_GCD_IDS.has(r.guid) : r.gcd })) : null });
+      if (window.JamJobRules) jr = window.JamJobRules.run({ raid: (S.raid || []).filter(r => RBUF[r.id]).map(r => ({ t: r.t, d: RBUF[r.id][1] * 1000 })), job, acts, nm, gcd, dur, effDur, down: S.down || [], buffs: B, enemy: E.size ? E : null, heal: heal ? heal.rows.map(r => Object.assign({}, r, { gcd: window.JAM_GCD_IDS ? window.JAM_GCD_IDS.has(r.guid) : r.gcd })) : null });
     } catch (e) { S.diag.jobErr = e.message; }
     // 방향 판정 (ACT 위치 기록이 있을 때): 측면·후방 기술을 보스 기준 맞는 방향에서 썼나. 진북(1250) 켜져 있으면 성공
     const POSI = { 66: 'r', 56: 'f', 36947: 'f', 88: 'r', 25772: 'r', 3556: 'r', 3554: 'f', 2255: 'r', 3563: 'f', 2258: 'r', 7481: 'r', 7482: 'f', 24382: 'f', 24383: 'r', 36970: 'f', 36971: 'r', 34610: 'f', 34611: 'f', 34612: 'r', 34613: 'r', 34621: 'f', 34622: 'r' };
