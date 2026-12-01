@@ -376,6 +376,14 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-stage{position:relative;min-height:0;touch-action:none}
 .a3d-stage canvas{display:block;width:100%!important;height:100%!important;outline:none}
 .a3d-stage.editing canvas{cursor:grab}
+.a3d-handles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.a3d-h{position:absolute;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:rgba(255,255,255,.92);border:2px solid #7b61ff;box-shadow:0 1px 4px rgba(0,0,0,.35);pointer-events:auto;cursor:grab;transition:width .15s,height .15s,margin .15s,background .15s;box-sizing:border-box;display:grid;place-items:center;font:700 11px/1 system-ui,sans-serif;color:#7b61ff}
+.a3d-h:hover,.a3d-h.on{width:18px;height:18px;margin:-9px 0 0 -9px;background:#7b61ff;color:#fff}
+.a3d-h.size{border-radius:3px;border-color:#e0533c}.a3d-h.size:hover,.a3d-h.size.on{background:#e0533c}
+.a3d-h.rot{width:20px;height:20px;margin:-10px 0 0 -10px;border-color:#2a8f5f;color:#2a8f5f}.a3d-h.rot:hover,.a3d-h.rot.on{background:#2a8f5f;color:#fff;width:24px;height:24px;margin:-12px 0 0 -12px}
+.a3d-h.end{border-radius:2px;transform-origin:center;border-color:#1f6fd1;width:13px;height:13px;margin:-6.5px 0 0 -6.5px}.a3d-h.end::after{content:"";position:absolute;inset:2px;background:#1f6fd1;border-radius:1px}.a3d-h.end:hover,.a3d-h.end.on{background:#cfe2ff}
+.a3d-legend{position:absolute;left:12px;top:58px;z-index:3;display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--a3d-sub);background:color-mix(in srgb,var(--a3d-bg) 80%,transparent);padding:5px 10px;border-radius:8px;pointer-events:none}
+.a3d-legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border:2px solid #7b61ff;border-radius:50%;background:#fff}.a3d-legend i.s{border-color:#e0533c;border-radius:2px}.a3d-legend i.r{border-color:#2a8f5f}.a3d-legend i.e{border-color:#1f6fd1;border-radius:1px;background:#1f6fd1}
 .a3d-hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--a3d-sub);pointer-events:none;background:color-mix(in srgb,var(--a3d-bg) 75%,transparent);padding:3px 8px;border-radius:6px}
 .a3d-load{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:10px;font-size:15px;font-weight:700;color:var(--a3d-ink);text-align:center;padding:24px;background:var(--a3d-bg);z-index:3}
 .a3d-load small{display:block;font-size:12px;font-weight:500;color:var(--a3d-sub)}
@@ -555,7 +563,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         return;
       }
       if ((e.key === 'Delete' || e.key === 'Backspace') && EDIT && SEL >= 0 && CUR && !metaOf(CUR) && OPTS.onEdit) {
-        e.preventDefault(); CUR.splice(SEL, 1); SEL = -1; OPTS.onEdit(CUR); open(CUR, Object.assign({}, OPTS, { keepCam: true, autoplay: false })); return;
+        e.preventDefault(); (MSEL.size > 1 ? [...MSEL].sort((a, b) => b - a) : [SEL]).forEach(j => CUR.splice(j, 1)); SEL = -1; MSEL.clear(); OPTS.onEdit(CUR); open(CUR, Object.assign({}, OPTS, { keepCam: true, autoplay: false })); return;
       }
       if (e.key === ' ' && R && R.togglePlay) { e.preventDefault(); R.togglePlay(); }
       else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); toggleFull(); }
@@ -600,6 +608,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   let CONT_PHASE = null;   // 연속 재생 범위: 페이즈 id (null 이면 전체)
   let CARRY = null;        // 연속 재생 때 이전 기믹 끝 위치 (말·보스가 이어서 걸어감)
   let SEL = -1;            // 3D 편집에서 고른 항목 번호 (items 안의 위치)
+  const MSEL = new Set();  // Ctrl(⌘)+클릭으로 같이 고른 항목들
   // 화질 단계: 0 기본 · 1 그림자 끔 · 2 해상도 낮춤 · 3 더 낮춤. 끊기면 자동으로 한 단계씩 내려감(이 탭에서 유지)
   let QLV = 0;
   const PX_BUDGET = [2.6e6, 2.0e6, 1.3e6, 0.85e6];
@@ -612,7 +621,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   let EDIT = false;        // 편집 모드
   let camState = null;     // 카드 넘길 때 카메라 유지
   let POP3D = true;        // 3D 안 설명 팝오버
-  let PEN = false;         // 강조펜 버튼 (터치 기기용). Ctrl/⌘ 누른 채 끌어도 됨
+  let PEN = false;         // 강조펜 버튼 (터치 기기용). Shift 누른 채 끌어도 됨
   let LOCKCAM = false;     // 시점 고정: 회전·이동 막음 (확대/축소는 됨)
   try { POP3D = localStorage.getItem('jamkeon.pop3d') !== '0'; LOCKCAM = localStorage.getItem('jamkeon.lockcam') === '1'; } catch (e) {}
   const dirty = () => JSON.stringify(EDITS) !== JSON.stringify(SAVED);
@@ -629,7 +638,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     ensureDialog();
     if (EDIT && dirty() && items !== CUR && !confirm('저장 안 한 편집이 있음. 버리고 넘어갈까?')) return;
     if (items !== CUR && dirty()) { EDITS = JSON.parse(JSON.stringify(SAVED)); applyAll(); refresh2D(); }
-    if (items !== CUR) { EDIT = EDIT && !!metaOf(items); SEL = -1; }
+    if (items !== CUR) { EDIT = EDIT && !!metaOf(items); SEL = -1; MSEL.clear(); }
     if (!opts.keepCam) camState = null;
     else if (R) camState = R.cam();
     CUR = items; OPTS = opts;
@@ -1538,7 +1547,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     mo.addEventListener('click', () => { REDUCED = !REDUCED; mo.setAttribute('aria-checked', String(!REDUCED)); try { localStorage.setItem('jamkeon.motion', REDUCED ? 'off' : 'on'); } catch (e) {} });
     gl.appendChild(mo);
     const penBtn = btn('✎ 강조펜', PEN, b => { PEN = !PEN; b.setAttribute('aria-pressed', String(PEN)); stage.classList.toggle('pen', PEN); applyLock(); });
-    penBtn.title = '켜면 끌어서 그리기 (Ctrl/⌘ 누른 채 끌어도 됨). 떼면 사라짐';
+    penBtn.title = '켜면 끌어서 그리기 (Shift 누른 채 끌어도 됨). 떼면 사라짐';
     gl.appendChild(penBtn); stage.classList.toggle('pen', PEN);
     [['장판', 'zones'], ['롤·보스', 'units'], ['화살표·줄', 'guides'], ['글자', 'labels']].forEach(([t, k]) => {
       if (!G[k].children.length) return;
@@ -1675,7 +1684,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       sideEl.appendChild(reset);
     }
 
-    /* --- 강조펜: Ctrl(⌘)+끌기 또는 펜 버튼. 떼면 서서히 사라짐 --- */
+    /* --- 강조펜: Shift+끌기 또는 펜 버튼. 떼면 서서히 사라짐 (Ctrl/⌘+클릭은 여러 개 고르기) --- */
     const ink = document.createElement('canvas'); ink.className = 'a3d-ink'; stage.appendChild(ink);
     const ictx = ink.getContext('2d');
     const strokes = []; let curStroke = null;
@@ -1684,7 +1693,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     sizeInk();
     const inkPt = e => { const r = renderer.domElement.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const penDown = e => {
-      if (!(e.ctrlKey || e.metaKey || PEN) || e.button > 0) return;
+      if (!(e.shiftKey || PEN) || e.button > 0) return;
+      // 편집 중 장판·말 위에서 Shift+끌기는 원래 기능(직선 장판 회전·보스만 옮기기)
+      if (!PEN && EDIT) { setRay(e); if (ray.intersectObjects([G.units, G.labels, G.guides, G.zones], true).some(h => { const en = entOf(h.object); return en && !en.fixed && en.kind !== 'tether'; })) return; }
       e.preventDefault(); e.stopImmediatePropagation();
       controls.enabled = false; showPop(null);
       curStroke = { pts: [inkPt(e)], end: 0 }; strokes.push(curStroke);
@@ -1715,8 +1726,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     /* --- 마우스: 클릭 = 롤 강조 / 편집 모드에서 드래그 = 옮기기 --- */
     const hintEl = stage.querySelector('.a3d-hint');
     const HINT = EDIT
-      ? '편집 중: 끌어서 옮김 · 직선 장판 끝을 끌면 길이 · 부채꼴: 꼭짓점 쪽을 끌면 이동 · 가운데는 회전 · 바깥쪽은 길이+방향 · 원형 장판 테두리를 끌면 크기 · 직선 장판 Shift+끌기: 회전 · 보스를 옮기면 장판도 같이(Shift: 보스만) · 탱커 우클릭: 어그로 별'
-      : '드래그: 회전 · 휠/핀치: 확대 · 우클릭/두 손가락: 이동 · Ctrl+끌기: 강조펜 · 말 클릭: 강조 · 탱커 우클릭: 어그로 별 켜기/끄기';
+      ? '편집 중: 끌어서 옮김 · Ctrl(⌘)+클릭: 여러 개 고르기 → 같이 옮기기 · 빈 곳 Shift+끌기: 강조펜 · 직선 장판 끝을 끌면 길이 · 부채꼴: 꼭짓점 쪽을 끌면 이동 · 가운데는 회전 · 바깥쪽은 길이+방향 · 원형 장판 테두리를 끌면 크기 · 직선 장판 Shift+끌기: 회전 · 보스를 옮기면 장판도 같이(Shift: 보스만) · 탱커 우클릭: 어그로 별'
+      : '드래그: 회전 · 휠/핀치: 확대 · 우클릭/두 손가락: 이동 · Shift+끌기: 강조펜 · 말 클릭: 강조 · 탱커 우클릭: 어그로 별 켜기/끄기';
     const ray = new T.Raycaster(), ndc = new T.Vector2();
     const ground = new T.Plane(new T.Vector3(0, 1, 0), 0);
     const setRay = e => { const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); };
@@ -1733,12 +1744,25 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (!ent || ent.fixed || ent.kind === 'tether') continue;
         const p0 = groundAt(e); if (!p0) break;
         const o = items[ent.idx] || {};
+        // Ctrl(⌘)+클릭: 여러 개 고르기 (다시 누르면 빼기)
+        if (e.ctrlKey || e.metaKey) {
+          if (!MSEL.size && SEL >= 0) MSEL.add(SEL);
+          if (MSEL.has(ent.idx)) { MSEL.delete(ent.idx); pick(MSEL.size ? [...MSEL].pop() : -1, true); }
+          else { MSEL.add(ent.idx); pick(ent.idx, true); }
+          hintEl.textContent = MSEL.size > 1 ? `${MSEL.size}개 선택 · 끌면 같이 옮겨짐 · Delete: 같이 지우기` : HINT;
+          e.stopImmediatePropagation(); down = null; break;
+        }
+        if (!(MSEL.size > 1 && MSEL.has(ent.idx))) MSEL.clear();
         drag = { ent, p0, home: ent.g.position.clone(), mode: 'move', followers: [] };
+        if (MSEL.size > 1) { // 고른 것 전부 같이 옮기기
+          drag.followers = ENT.filter(f => MSEL.has(f.idx) && f !== ent && !f.fixed && f.kind !== 'tether').map(f => ({ ent: f, home: f.g.position.clone() }));
+          drag.group = true;
+        }
         // 보스를 옮기면 보스 자리에서 시작하는 장판(부채꼴 꼭짓점, 원·도넛 중심)도 같이 따라감
-        if (o.b != null && !o.z && !e.shiftKey) drag.followers = followersOf(o).map(f => ({ ent: f, home: f.g.position.clone() }));
+        if (!drag.group && o.b != null && !o.z && !e.shiftKey) drag.followers = followersOf(o).map(f => ({ ent: f, home: f.g.position.clone() }));
         // 부채꼴: 그냥 끌면 시전 위치(꼭짓점) 기준 회전 / 직선 장판: Shift+끌기로 가운데 기준 회전
         // 크기 조절: 직선 장판 끝 / 부채꼴 바깥쪽 / 원형 장판 테두리
-        if (!e.shiftKey && ent.kind === 'zone') {
+        if (!drag.group && !e.shiftKey && ent.kind === 'zone') {
           const q = [p0.x, p0.z];
           if (o.z === 'band') {
             const a = xy(o.a), b = xy(o.b), L = Math.hypot(b[0] - a[0], b[1] - a[1]), near = Math.max(12, L * 0.2);
@@ -1751,8 +1775,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           }
         }
         // 부채꼴: 꼭짓점 근처(안쪽 30%)를 잡으면 통째로 이동, 가운데는 회전, 바깥쪽은 길이+방향
+        if (!drag.group && o.ar && !e.shiftKey) { const A = xy(o.ar[0]), B = xy(o.ar[1]), L = Math.hypot(B[0] - A[0], B[1] - A[1]), da = Math.hypot(p0.x - A[0], p0.z - A[1]), db = Math.hypot(p0.x - B[0], p0.z - B[1]); if (Math.min(da, db) < Math.max(6, L * 0.25)) { drag.mode = 'aend'; drag.end = da < db ? 0 : 1; } }
         const nearApex = o.z === 'cone' && (() => { const c = at(o); return Math.hypot(p0.x - c[0], p0.z - c[1]) < Math.max(10, o.len * 0.3); })();
-        const rotCone = drag.mode === 'move' && o.z === 'cone' && !e.shiftKey && !nearApex, rotBand = o.z === 'band' && e.shiftKey;
+        const rotCone = !drag.group && drag.mode === 'move' && o.z === 'cone' && !e.shiftKey && !nearApex, rotBand = !drag.group && o.z === 'band' && e.shiftKey;
         if (rotCone || rotBand) {
           const piv = rotCone ? at(o) : (() => { const a = xy(o.a), b = xy(o.b); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; })();
           drag.mode = 'rot'; drag.piv = piv; drag.a0 = compass(p0.x - piv[0], p0.z - piv[1]); drag.delta = 0;
@@ -1774,6 +1799,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         return;
       }
       const p = groundAt(e); if (!p) return;
+      if (drag.mode === 'aend') {
+        const o = items[drag.ent.idx], q = [r1(p.x), r1(p.z)], A = xy(o.ar[0]), B = xy(o.ar[1]);
+        const ar = drag.end === 0 ? [q, [r1(B[0]), r1(B[1])]] : [[r1(A[0]), r1(A[1])], q];
+        if (Math.hypot(ar[1][0] - ar[0][0], ar[1][1] - ar[0][1]) < 4) return;
+        drag.patch = { ar }; showArrowPreview(ar[0], ar[1]); ENT.filter(f => f.idx === drag.ent.idx).forEach(f => { f.g.visible = false; });
+        hintEl.textContent = `화살표 길이 ${Math.round(Math.hypot(ar[1][0] - ar[0][0], ar[1][1] - ar[0][1]))} · 방향 ${Math.round(compass(ar[1][0] - ar[0][0], ar[1][1] - ar[0][1]))}°`;
+        return;
+      }
       if (drag.mode === 'size') {
         const o = items[drag.ent.idx], q = [r1(p.x), r1(p.z)], patch = {};
         if (o.z === 'band') { const a = xy(o.a), b = xy(o.b); patch.a = drag.end === 'a' ? q : [r1(a[0]), r1(a[1])]; patch.b = drag.end === 'b' ? q : [r1(b[0]), r1(b[1])]; }
@@ -1804,7 +1837,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const ent = drag.ent, dx = r1(ent.g.position.x - drag.home.x), dz = r1(ent.g.position.z - drag.home.z);
         const dd = drag;
         drag = null; controls.enabled = true; stage.style.cursor = ''; hintEl.textContent = HINT;
-        if (dd.mode === 'size') { clearSizePreview(); ent.g.visible = true; pick(ent.idx); if (dd.patch) applyPatches({ [ent.idx]: dd.patch }); return; }
+        if (dd.mode === 'size' || dd.mode === 'aend') { clearSizePreview(); ENT.filter(f => f.idx === ent.idx).forEach(f => { f.g.visible = true; }); pick(ent.idx, true); if (dd.patch) applyPatches({ [ent.idx]: dd.patch }); return; }
         pick(ent.idx);
         if (dd.mode === 'rot' && dd.delta) commitRotate(ent, dd.delta, dd.piv);
         else if (dd.mode !== 'rot' && Math.abs(dx) + Math.abs(dz) >= 0.5) commitMove(ent, dx, dz, dd.followers.map(f => f.ent));
@@ -1828,7 +1861,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     function showSel() {
       clearSel();
       if (!EDIT || SEL < 0) return;
-      const ents = ENT.filter(f => f.idx === SEL && f.g.visible !== false); if (!ents.length) return;
+      const ents = ENT.filter(f => (f.idx === SEL || MSEL.has(f.idx)) && f.g.visible !== false); if (!ents.length) return;
       const box = new T.Box3(); ents.forEach(f => box.expandByObject(f.g)); if (box.isEmpty()) return;
       const pad = 3, x0 = box.min.x - pad, x1 = box.max.x + pad, z0 = box.min.z - pad, z1 = box.max.z + pad, y = Math.max(0.9, box.min.y + 0.9);
       const geo = new T.BufferGeometry().setFromPoints([V(x0, y, z0), V(x1, y, z0), V(x1, y, z1), V(x0, y, z1), V(x0, y, z0)]);
@@ -1840,7 +1873,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       selBox = new T.Group(); selBox.add(fill, line); selBox.userData.line = line; scene.add(selBox);
     }
     animators.push(t => { if (selBox) selBox.userData.line.material.opacity = 0.6 + 0.4 * Math.sin(t * 5); });
-    function pick(i) { SEL = i; showSel(); if (OPTS.onSelect) OPTS.onSelect(i); }
+    function pick(i, keep) { SEL = i; if (i < 0 || !keep && !MSEL.has(i)) MSEL.clear(); showSel(); if (OPTS.onSelect) OPTS.onSelect(i); }
     // 크기 조절 미리보기 (가벼운 윤곽 + 반투명 면)
     let sizePrev = null;
     function shapeOf(o) {
@@ -1917,6 +1950,81 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       } else return;
       applyPatches({ [ent.idx]: patch });
     }
+    /* --- 편집 손잡이: 어디를 잡으면 무엇이 되는지 화면에 표시 (손잡이를 직접 끌어도 됨) --- */
+    stage.querySelectorAll('.a3d-handles').forEach(x => x.remove()); // 다시 그릴 때 이전 손잡이 지우기
+    const hwrap = document.createElement('div'); hwrap.className = 'a3d-handles'; stage.appendChild(hwrap);
+    const HL = { move: '끌어서 옮기기', size: '크기·길이', rot: '돌리기', end: '끝점: 방향·길이', rotS: 'Shift+끌기: 돌리기' };
+    function handlesOf(o) {
+      const L = []; if (!o) return L;
+      const c = (o.xy || o.at) ? at(o) : null, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (o.ar) { const a = xy(o.ar[0]), b = xy(o.ar[1]); L.push(['end', a, 0], ['end', b, 1], ['move', mid(a, b)]); }
+      else if (o.z === 'c') L.push(['move', c], ['size', [c[0] + o.r * 0.9, c[1]]]);
+      else if (o.z === 'donut') L.push(['move', c]);
+      else if (o.z === 'cone') { const m = P(o.dir, o.len * 0.5), t = P(o.dir, o.len * 0.88); L.push(['move', c], ['rot', [c[0] + m[0], c[1] + m[1]]], ['size', [c[0] + t[0], c[1] + t[1]]]); }
+      else if (o.z === 'band') { const a = xy(o.a), b = xy(o.b); L.push(['size', a, 'a'], ['size', b, 'b'], ['move', mid(a, b)]); }
+      else if (c && !o.te && !o.arc && !o.arena) L.push(['move', c]);
+      return L;
+    }
+    let HN = [];
+    function buildHandles() {
+      hwrap.innerHTML = ''; HN = [];
+      if (!EDIT) return;
+      hwrap.insertAdjacentHTML('beforeend', '<div class="a3d-legend"><span><i></i>옮기기</span><span><i class="s"></i>크기·길이</span><span><i class="r"></i>돌리기</span><span><i class="e"></i>화살표 끝(방향)</span><span>Ctrl+클릭: 여러 개</span></div>');
+      items.forEach((o, i) => {
+        if (!o || !ENT.some(f => f.idx === i && !f.fixed && f.kind !== 'tether')) return;
+        handlesOf(o).forEach(([k, q, x]) => {
+          const el = document.createElement('span'); el.className = 'a3d-h ' + k; el.title = k === 'move' && o.z === 'band' ? HL.move + ' · ' + HL.rotS : HL[k];
+          if (k === 'rot') el.textContent = '↻';
+          el.addEventListener('pointerdown', e => handleDown(e, i, k, x));
+          hwrap.appendChild(el); HN.push({ el, i, k, q, y: o.p || o.b != null ? 1 : 0.6 });
+        });
+      });
+    }
+    const hv = new T.Vector3();
+    function placeHandles() {
+      if (!HN.length) return;
+      const w = W(), h = H(), live = drag && drag.ent ? drag.ent.idx : -1;
+      HN.forEach(n => {
+        hv.set(n.q[0], n.y, n.q[1]).project(camera);
+        const on = n.i === SEL || MSEL.has(n.i);
+        n.el.style.transform = `translate(${((hv.x + 1) / 2 * w).toFixed(1)}px,${((1 - hv.y) / 2 * h).toFixed(1)}px)`;
+        n.el.classList.toggle('on', on); n.el.style.visibility = n.i === live || hv.z > 1 ? 'hidden' : '';
+      });
+    }
+    // 손잡이를 직접 누르면 그 동작으로 끌기 시작
+    function handleDown(e, idx, k, x) {
+      if (e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      const ent = ENT.find(f => f.idx === idx && !f.fixed && f.kind !== 'tether'); if (!ent) return;
+      if (e.ctrlKey || e.metaKey) { if (!MSEL.size && SEL >= 0) MSEL.add(SEL); if (MSEL.has(idx)) { MSEL.delete(idx); pick(MSEL.size ? [...MSEL].pop() : -1, true); } else { MSEL.add(idx); pick(idx, true); } hintEl.textContent = MSEL.size > 1 ? `${MSEL.size}개 선택 · 끌면 같이 옮겨짐 · Delete: 같이 지우기` : HINT; return; }
+      const p0 = groundAt(e); if (!p0) return;
+      const o = items[idx] || {};
+      if (!(MSEL.size > 1 && MSEL.has(idx))) MSEL.clear();
+      drag = { ent, p0, home: ent.g.position.clone(), mode: 'move', followers: [] };
+      if (k === 'move' && MSEL.size > 1) { drag.followers = ENT.filter(f => MSEL.has(f.idx) && f !== ent && !f.fixed && f.kind !== 'tether').map(f => ({ ent: f, home: f.g.position.clone() })); drag.group = true; }
+      else if (k === 'move') {
+        ENT.filter(f => f.idx === idx && f !== ent && !f.fixed).forEach(f => drag.followers.push({ ent: f, home: f.g.position.clone() }));
+        if (o.b != null && !o.z && !e.shiftKey) followersOf(o).forEach(f => drag.followers.push({ ent: f, home: f.g.position.clone() }));
+        if (o.z === 'band' && e.shiftKey) { const a = xy(o.a), b = xy(o.b), piv = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; drag.mode = 'rot'; drag.piv = piv; drag.a0 = compass(p0.x - piv[0], p0.z - piv[1]); drag.delta = 0; }
+      }
+      else if (k === 'size') { drag.mode = 'size'; if (o.z === 'band') drag.end = x; }
+      else if (k === 'rot') { const piv = at(o); drag.mode = 'rot'; drag.piv = piv; drag.a0 = compass(p0.x - piv[0], p0.z - piv[1]); drag.delta = 0; }
+      else if (k === 'end') { drag.mode = 'aend'; drag.end = x; }
+      pick(idx, true);
+      controls.enabled = false; stage.style.cursor = 'grabbing';
+      const mv = ev => onMove(ev), up = ev => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); down = null; onUp(ev); };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up);
+    }
+    // 화살표 끝을 끌 때 미리보기 (선 + 화살촉)
+    function showArrowPreview(a, b) {
+      clearSizePreview();
+      const g = new T.Group(), y = 2.2;
+      g.add(new T.Line(new T.BufferGeometry().setFromPoints([V(a[0], y, a[1]), V(b[0], y, b[1])]), new T.LineBasicMaterial({ color: 0x7b61ff })));
+      const head = new T.Mesh(new T.ConeGeometry(2.2, 5, 14), new T.MeshBasicMaterial({ color: 0x7b61ff }));
+      head.position.set(b[0], y, b[1]); head.rotation.order = 'YXZ'; head.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); head.rotation.x = Math.PI / 2; g.add(head);
+      scene.add(g); sizePrev = { g };
+    }
+    buildHandles();
     renderer.domElement.addEventListener('pointerdown', onDown, true);
     renderer.domElement.addEventListener('pointermove', onMove);
     renderer.domElement.addEventListener('pointerup', onUp);
@@ -1966,6 +2074,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (FOCUS && pawns[FOCUS]) { const s = 1 + 0.15 * Math.sin(t * 4); pawns[FOCUS].ring.scale.set(s, s, s); }
       controls.update();
       renderer.render(scene, camera);
+      if (EDIT) placeHandles();
       // 계속 프레임을 재서(60프레임마다) 평균 40fps 아래면 화질을 한 단계씩 내림 → 전체화면·연속 재생에서도 안 끊기게
       if (QLV < 3) {
         const now = performance.now();
