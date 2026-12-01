@@ -80,7 +80,7 @@
 .jf .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line,#dddbe2);margin:14px 0 16px;overflow-x:auto;scrollbar-width:none}
 .jf .tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;font:inherit;font-weight:800;color:var(--sub,#6f6c78);cursor:pointer;white-space:nowrap}
 .jf .tabs button[aria-selected=true]{color:var(--ink,#16151a);border-bottom-color:var(--bar)}
-.jf .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.jf .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 .jf .card{border-radius:16px;padding:14px;background:var(--card,#ececef)}
 .jf .card b{display:block;font-size:24px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
 .jf .card span{font-size:12px;color:var(--sub,#6f6c78);font-weight:700}
@@ -154,6 +154,7 @@
 .jf section.score .parts small{color:var(--sub,#6f6c78);font-weight:600}.jf section.score .parts b{text-align:right}
 .jf section.score>p{grid-column:2;margin:0}
 @media(max-width:700px){.jf section.score{grid-template-columns:1fr}.jf section.score>p{grid-column:1}}
+.jf section.why .wt td{padding:8px;vertical-align:top}.jf section.why .wt td:first-child{white-space:nowrap;width:1%}.jf section.why .wt td.n{width:1%}.jf section.why .wt .meta{margin-top:2px}
 .jf .empty{color:var(--sub,#6f6c78);font-size:13px;margin:0}
 `;
   let cssOn = false;
@@ -362,6 +363,7 @@
     return `${sc ? `<section class="score"><div class="big g-${sc.grade}" style="--v:${sc.total}"><b>${sc.total}</b><span>${sc.grade}</span></div>
       <div class="parts">${sc.parts.map(p => `<div><span>${esc(p.k)} <small>${p.w}%</small></span>${bar(p.v, 100, p.v >= 80 ? '#2e9e55' : p.v >= 55 ? '#e58a00' : '#d6113f')}<b>${p.v}</b></div>`).join('')}</div>
       <p class="meta">실제 전투 ${mmss(eff)} 기준${A && A.abc.downMs ? ` (칠 수 없던 ${Math.round(A.abc.downMs / 1000)}초 제외 · 근거: ${esc(S.downSrc || '')})` : ''} <button type="button" class="dtog" style="padding:2px 9px;font-size:11.5px">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button> · 점수 = GCD 적용 30 · 재사용 기술 20 · 기믹 20 · 생존 15 · 시너지 10 · 도트/오버힐 5</p></section>` : ''}
+    ${sc && A ? scoreWhy(S, A, sc) : ''}
     <div class="cards">
       ${card(realDps != null ? num(realDps) : '-', '실전투 DPS', rk ? 'rDPS ' + num(rk.amount) + ' · 전체 시간 DPS ' + num(me && me.dps) : me ? '전체 시간 DPS ' + num(me.dps) : '')}
       ${card(rk && rk.pct != null ? Math.round(rk.pct) + '%' : '-', '순위', rk ? '같은 직업 중 백분위' : '순위 없음(공개 순위 없는 전투)')}
@@ -688,7 +690,8 @@
     });
     // 4) 시너지 맞추기: 내 2분 버스트 때 파티 시너지가 근처(±10초)에 있었나
     const others = S.raid.filter(r => r.src !== id);
-    const align = cds.filter(c => c.burst && c.cd >= 110).flatMap(c => c.times.map(t => ({ g: c.g, t, ok: others.some(r => Math.abs(r.t - t) <= 10000) })));
+    // 파티에 시너지 기술이 하나도 없으면(4인 토벌전 등) 맞출 대상이 없으니 이 항목은 빼고 계산
+    const align = !others.length ? [] : cds.filter(c => c.burst && c.cd >= 110).flatMap(c => c.times.map(t => ({ g: c.g, t, ok: others.some(r => Math.abs(r.t - t) <= 10000) })));
     // 5) 도트: 적에게 걸린 디버프 중 내가 쓴 기술과 이름이 같은 것
     const myNames = new Set(acts.map(a => nm(a.g)));
     const dots = S.enemyAuras.filter(a => myNames.has(a.name) && a.up > 0.05 && !RAID.some(g => nm(g) === a.name));
@@ -830,6 +833,26 @@
     const cnt = [...new Set(A.acts.map(a => a.g))].map(g => { const u = A.acts.filter(a => a.g === g); return { g, n: u.length, first: u[0].t, gcd: A.gcdSet.has(g) }; }).sort((a, b) => b.n - a.n);
     return `<section><h3>시전 타임라인 <small>${esc(tname(S))} · 보라 = GCD · 노랑 = 버스트 · 파랑 = 능력 · 빨간 칸 = GCD 공백 · 회색 = 칠 수 없는 구간 · ✕ = 시전 끊김 · 노란 배경 = 파티 시너지</small></h3><div class="tl">${svg}</div></section>
       <section><h3>기술별 사용 횟수</h3><table><tr><th>기술</th><th>종류</th><th class="n">횟수</th><th class="n">첫 사용</th></tr>${cnt.map(c => `<tr><td><span class="ab">${icon(S, c.g)}${esc(nm(c.g))}</span></td><td>${c.gcd ? 'GCD' : '능력'}</td><td class="n">${c.n}</td><td class="n">${mmss(c.first)}</td></tr>`).join('')}</table></section>`;
+  }
+
+  /* 점수 해설: 항목마다 '무엇을 쟀고 → 이 사람 값 → 몇 점' */
+  function scoreWhy(S, A, sc) {
+    const nm = g => abName(S, g), job = tjob(S);
+    const line = p => {
+      let how = '', mine = '';
+      if (p.k === 'GCD 적용') { how = 'GCD 기술(공용 쿨 기술)을 쉬지 않고 누른 비율. 78% 이하 0점 → 98% 이상 100점, 그 사이는 비례.'; mine = `${pct(A.abc.up)} (GCD ${A.abc.n}번 × ${(A.abc.gcd / 1000).toFixed(2)}초 ÷ 실제 전투 ${mmss(A.abc.effDur)}) · 빈 시간 약 ${(A.abc.idle / 1000).toFixed(0)}초${A.abc.gaps.length ? ` · 가장 긴 공백 ${A.abc.gaps.slice(0, 3).map(g => `${mmss(g.t)} ${(g.d / 1000).toFixed(1)}초`).join(', ')}` : ''}`; }
+      else if (p.k === '재사용 기술') { const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0); how = '쿨이 돌 때마다 쓸 수 있었던 횟수 중 실제로 쓴 비율. 50% 이하 0점 → 100% 만점.'; mine = `${u} / ${m}번 (${pct(m ? u / m : 1, 0)}) · ${A.cds.map(c => `${nm(c.g)} ${c.uses}/${c.max}`).join(', ')}`; }
+      else if (p.k === '기믹 처리') { const n = A.onlyMe.reduce((a, x) => a + x.hits, 0), v = A.vulns.reduce((a, x) => a + x.n, 0); how = '파티에서 나만(거의 나만) 맞은 공격 + 기믹 실패 디버프. 1번에 20점씩 깎음.'; mine = n + v ? `${n + v}번 → −${(n + v) * 20}점 · ${A.onlyMe.map(x => `${x.name} ${x.hits}번`).concat(A.vulns.map(x => `${x.name} ${x.n}번`)).join(', ')}` : '실수 없음'; }
+      else if (p.k === '생존') { how = '사망 0번 100점 · 1번 30점 · 2번 이상 0점 (전멸 시작 뒤 죽은 건 안 셈).'; mine = A.deaths.length ? A.deaths.map(d => `${mmss(d.t)} 「${d.by}」`).join(', ') : '사망 없음'; }
+      else if (p.k === '시너지 맞추기') { const ok = A.align.filter(a => a.ok).length; how = '2분 버스트를 다른 파티원의 시너지(전투 연도·연환계 등) 앞뒤 10초 안에 썼는지.'; mine = `${ok} / ${A.align.length}번 맞춤 · ${A.align.map(a => `${mmss(a.t)} ${nm(a.g)} ${a.ok ? '○' : '✕'}`).join(', ')}`; }
+      else if (p.k === '오버힐') { how = '치유량 중 이미 찬 피에 들어간 비율. 오버힐 55% 이상 0점 → 20% 이하 100점.'; mine = `오버힐 ${pct(A.heal.over)}${HEALER.test(job) && A.heal.gcdOver != null ? ` · GCD 힐 오버힐 ${pct(A.heal.gcdOver)}` : ''}`; }
+      else if (p.k === '도트 유지') { how = '지속 피해가 적에게 걸려 있던 비율(가장 낮은 것 기준). 75% 이하 0점 → 95% 이상 100점.'; mine = A.dots.map(d => `${d.name} ${pct(d.up)}`).join(', '); }
+      return `<tr><td><b>${esc(p.k)}</b> <span class="meta">${p.w}%</span></td><td class="n"><b style="color:${p.v >= 80 ? '#1f8a55' : p.v >= 55 ? '#b86b00' : '#c8103a'}">${p.v}점</b></td><td><div>${esc(mine)}</div><div class="meta">${esc(how)}</div></td></tr>`;
+    };
+    const W = sc.parts.reduce((a, p) => a + p.w, 0);
+    return `<section class="why"><h3>점수 해설 <small>항목 점수 × 비중을 합쳐서 ${sc.total}점 · 없는 항목(쓸 기술이 없거나 시너지가 없는 파티)은 빼고 비중을 다시 맞춤</small></h3>
+      <table class="wt">${sc.parts.map(line).join('')}</table>
+      <p class="meta" style="margin:8px 0 0">계산: ${sc.parts.map(p => `${p.k} ${p.v}×${p.w}`).join(' + ')} = ${Math.round(sc.parts.reduce((a, p) => a + p.v * p.w, 0))} ÷ ${W} → <b>${sc.total}점</b> · 등급 S 90↑ · A 80↑ · B 65↑ · C 50↑ · D 그 아래</p></section>`;
   }
 
   /* ---------- 점수 (100점) ----------
