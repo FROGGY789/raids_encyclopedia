@@ -373,6 +373,7 @@
       <p class="meta">실제 전투 ${mmss(eff)} 기준${A && A.abc.downMs ? ` (칠 수 없던 ${Math.round(A.abc.downMs / 1000)}초 제외 · 근거: ${esc(S.downSrc || '')})` : ''} <button type="button" class="dtog" style="padding:2px 9px;font-size:11.5px">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button> · 점수 = GCD 적용 30 · 재사용 기술 20 · 기믹 20 · 딜사이클 20(직업 검사가 있는 직업) · 생존 15 · 시너지 10 · 도트 5 · 오버힐 15(힐러)</p></section>` : ''}
     ${deathBrief(S)}
     ${whip(S)}
+    ${jobBlock(S)}
     ${A && A.loss ? `<section><h3>딜 손해 추정 <small>이 실수들만 없었으면 약 ${num(A.loss.total)} 더 (지금 총 피해의 ${pct(A.loss.total / A.loss.tot, 0)})</small></h3><table>${A.loss.rows.map(r => `<tr><td><b>${esc(r[0])}</b></td><td style="width:34%">${bar(r[1], A.loss.rows[0][1], '#d6113f')}</td><td class="n">${num(r[1])}</td><td class="meta">${esc(r[2])}</td></tr>`).join('')}</table><p class="meta" style="margin:6px 0 0">기술 1번 평균 피해로 단순 계산한 추정치. 버프 기술(직접 피해 없음)은 빠짐.</p></section>` : ''}
     <details class="jmore"><summary>점수 해설 보기 (항목별 근거·계산식)</summary>${sc && A ? scoreWhy(S, A, sc) : ''}</details>
     <div class="cards">
@@ -950,6 +951,21 @@
     const m = new Map(), EV = window.JamMit && window.JamMit._EV; if (!EV) return m;
     Object.values(EV).forEach(r => (r.ev || []).forEach(x => { const n = normN(x[2]); if (n && !m.has(n)) m.set(n, x[3]); }));
     return m;
+  }
+  /* 직업 점검: 분석 탭 체크리스트 중 직업 항목 + 탱커는 탱버 때 생존기, 힐러는 전체 공격 전 보호막 */
+  function jobBlock(S) {
+    const A = S.A; if (!A) return '';
+    const job = tjob(S), role = roleOf(job), me = tname(S), rows = [];
+    A.ck.filter(c => c.job || ['cd', 'al', 'dot', 'oh'].includes(c.k)).forEach(c => rows.push([c.title, c.v, c.cls, (c.items || []).slice(0, 2).map(x => String(x).replace(/<[^>]+>/g, '')).join(' · ')]));
+    if (S.dc && !S.dc.err) {
+      if (role === 'T') { const tb = S.dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === me)); if (tb.length) { const ok = tb.filter(b => b.tankMit.find(x => x.who === me).on.length); rows.unshift(['탱버에 생존기 켜고 받기', ok.length / tb.length, ok.length === tb.length ? 'ok' : ok.length / tb.length >= 0.6 ? 'warn' : 'bad', tb.filter(b => !b.tankMit.find(x => x.who === me).on.length).slice(0, 3).map(b => `${mmss(b.t)} ${b.n} 생존기 없음`).join(' · ') || `${tb.length}번 모두 생존기 켬`]); } }
+      if (role === 'H') { const rw = S.dc.big.filter(b => b.raid); if (rw.length) { const ok = rw.filter(b => b.shield >= 0.5); rows.unshift(['전체 공격 전에 보호막(파티 절반 이상)', ok.length / rw.length, ok.length / rw.length >= 0.7 ? 'ok' : ok.length / rw.length >= 0.4 ? 'warn' : 'bad', rw.filter(b => b.shield < 0.5).slice(0, 3).map(b => `${mmss(b.t)} ${b.n} 보호막 ${Math.round(b.shield * 100)}%`).join(' · ') || '모두 미리 걸었음']); } }
+    } else if (!S.dcBusy && (role === 'T' || role === 'H')) loadDC(S).then(() => { if (S.tab === 'sum') render(S); });
+    if (!rows.length) return '';
+    const noBuff = !(S.P && S.P.R && entries(S.P.R.buffs).length);
+    return `<section><h3>${esc(jobKo(job))} 점검 <small>${esc(me)} · 직업별로 잘해야 하는 것 <button type="button" data-go="an" style="padding:2px 8px;font-size:12px">자세히 →</button></small></h3>
+      <table>${rows.map(r => `<tr><td style="width:22px"><span class="chip" style="background:${r[2] === 'ok' ? '#2e9e55' : r[2] === 'warn' ? '#e58a00' : '#d6113f'};padding:2px 6px">${r[2] === 'ok' ? '✓' : '✕'}</span></td><td><b>${esc(r[0])}</b><div class="meta">${esc(r[3])}</div></td><td class="n" style="width:60px"><b>${pct(r[1], 0)}</b></td></tr>`).join('')}</table>
+      ${noBuff ? '<p class="meta" style="margin:6px 0 0">이 기록엔 버프 구간이 없어서 유지율·버스트 구간·탱버 생존기 항목 일부가 빠짐 (새로 기록한 전투부터 다 나옴).</p>' : ''}</section>`;
   }
   // 개요 맨 위 한 줄: 전멸·사망 원인 요약 (분석이 끝나면 다시 그림)
   function deathBrief(S) {
