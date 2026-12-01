@@ -452,7 +452,7 @@
   function whip(S) {
     const A = S.A, pk = whipPick(S); if (!pk || !S.P) return '';
     const nm = g => abName(S, g), t = pk.top, gain = Math.round(t.pts);
-    if (t.pts < 3) return `<section class="whip ok"><div class="wh"><span class="wtag">회초리</span></div><h3 class="whead">이번 판은 크게 고칠 게 없음</h3><p class="wlead">모든 항목에서 잃은 점수가 3점 미만. 남은 건 스킬 순서·버스트 정렬 같은 세부라서 xivanalysis 에서 확인.</p></section>`;
+    if (t.pts < 3) return `<section class="whip ok"><div class="wh"><span class="wtag">회초리</span></div><h3 class="whead">이번 판은 크게 고칠 게 없음</h3><p class="wlead">모든 항목에서 잃은 점수가 3점 미만. 남은 건 직업별 딜사이클 세부(콤보·버스트 구간·핵심 버프 유지 등) — 「분석」 탭 체크리스트에서 확인.</p></section>`;
     let head = '', why = '', rows = [], marks = [], todo = [], ev = '';
     const gcdDmg = (() => { const ab = entries(S.P.R.dmgAb).filter(x => A.gcdSet.has(x.guid)); const tot = ab.reduce((a, x) => a + (x.total || 0), 0); const n = A.acts.filter(a => a.gcd).length; return n ? tot / n : 0; })();
     if (t.k === '생존' && A.deaths.length) {
@@ -768,7 +768,7 @@
       ${A.ck.map(c => `<details class="ck ${c.cls}" ${c.cls !== 'ok' ? 'open' : ''}><summary><span class="ic">${c.cls === 'ok' ? '✓' : '✕'}</span><span>${esc(c.title)}</span><span class="v">${pct(c.v)}</span>${bar(c.v, 1)}</summary>
         <div class="bd"><p>${esc(c.desc)}</p><ul>${c.items.map(i => `<li>${c.html ? i : esc(i)}</li>`).join('')}</ul></div></details>`).join('')}</section>
       <section><h3>제안 <small>중요한 것부터</small></h3>${A.sugg.length ? A.sugg.map(sgHtml(S)).join('') : '<p class="empty">제안 없음 — 잘했음.</p>'}</section>
-      <p class="meta">GCD는 시전 간격으로 추정함. 보스가 사라지는 구간도 공백으로 셈. 직업별 세부(스킬 순서·게이지 낭비)는 xivanalysis 버튼으로.</p>`;
+      <p class="meta">GCD 여부는 한섭 게임 데이터 기준. 보스가 사라지는 구간은 빼고 계산. 직업별 딜사이클(콤보·버스트 구간·핵심 버프·이어 써야 하는 기술)은 위 체크리스트에 같이 나옴. 게이지(검기·마나 등) 낭비는 ACT 로그에 다른 사람 게이지가 안 남아서 아직 못 봄.</p>`;
   }
 
   /* ---------- 딜량 ---------- */
