@@ -1958,22 +1958,21 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const L = []; if (!o) return L;
       const c = (o.xy || o.at) ? at(o) : null, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       if (o.ar) { const a = xy(o.ar[0]), b = xy(o.ar[1]); L.push(['end', a, 0], ['end', b, 1], ['move', mid(a, b)]); }
-      else if (o.z === 'c') L.push(['move', c], ['size', [c[0] + o.r * 0.9, c[1]]]);
-      else if (o.z === 'donut') L.push(['move', c]);
-      else if (o.z === 'cone') { const m = P(o.dir, o.len * 0.5), t = P(o.dir, o.len * 0.88); L.push(['move', c], ['rot', [c[0] + m[0], c[1] + m[1]]], ['size', [c[0] + t[0], c[1] + t[1]]]); }
-      else if (o.z === 'band') { const a = xy(o.a), b = xy(o.b); L.push(['size', a, 'a'], ['size', b, 'b'], ['move', mid(a, b)]); }
-      else if (c && !o.te && !o.arc && !o.arena) L.push(['move', c]);
+      else if (o.z === 'c') L.push(['size', [c[0] + o.r * 0.9, c[1]]]);
+      else if (o.z === 'cone') { const m = P(o.dir, o.len * 0.5), t = P(o.dir, o.len * 0.88); L.push(['rot', [c[0] + m[0], c[1] + m[1]]], ['size', [c[0] + t[0], c[1] + t[1]]]); }
+      else if (o.z === 'band') { const a = xy(o.a), b = xy(o.b); L.push(['size', a, 'a'], ['size', b, 'b']); }
+      // 말·보스·마커·글자는 그대로 잡아 끌면 되니 손잡이 없음
       return L;
     }
     let HN = [];
     function buildHandles() {
       hwrap.innerHTML = ''; HN = [];
       if (!EDIT) return;
-      hwrap.insertAdjacentHTML('beforeend', '<div class="a3d-legend"><span><i></i>옮기기</span><span><i class="s"></i>크기·길이</span><span><i class="r"></i>돌리기</span><span><i class="e"></i>화살표 끝(방향)</span><span>Ctrl+클릭: 여러 개</span></div>');
+      hwrap.insertAdjacentHTML('beforeend', '<div class="a3d-legend"><span>말·장판은 그대로 끌기</span><span><i class="s"></i>크기·길이</span><span><i class="r"></i>돌리기</span><span><i class="e"></i>화살표 끝(방향)</span><span><i></i>화살표 옮기기</span><span>Ctrl+클릭: 여러 개</span></div>');
       items.forEach((o, i) => {
         if (!o || !ENT.some(f => f.idx === i && !f.fixed && f.kind !== 'tether')) return;
         handlesOf(o).forEach(([k, q, x]) => {
-          const el = document.createElement('span'); el.className = 'a3d-h ' + k; el.title = k === 'move' && o.z === 'band' ? HL.move + ' · ' + HL.rotS : HL[k];
+          const el = document.createElement('span'); el.className = 'a3d-h ' + k; el.style.visibility = 'hidden'; el.title = k === 'move' && o.z === 'band' ? HL.move + ' · ' + HL.rotS : HL[k];
           if (k === 'rot') el.textContent = '↻';
           el.addEventListener('pointerdown', e => handleDown(e, i, k, x));
           hwrap.appendChild(el); HN.push({ el, i, k, q, y: o.p || o.b != null ? 1 : 0.6 });
@@ -2044,6 +2043,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       else { camera.position.set(0, 330, 40); controls.target.set(0, 0, 0); controls.update(); moveCam(qp, qt); tween.d = 1100; }
     }
     hintEl.textContent = HINT;
+    camera.updateMatrixWorld(); placeHandles();
 
     const ro = new ResizeObserver(() => { renderer.setPixelRatio(prFor(W(), H())); renderer.setSize(W(), H(), false); fpsT0 = 0; fpsN = 0; camera.aspect = W() / H(); camera.updateProjectionMatrix(); sizeInk(); });
     ro.observe(stage);
