@@ -19,7 +19,7 @@
 /* ---- 바다 ---- */
 /* ---- 글자 ---- */
 .jh-bg{position:fixed;inset:0;overflow:hidden;background:#7fb8d8}
-.jh-bg i{position:absolute;inset:-40px;background:url('./assets/costa-del-sol-blur.jpg') center 62%/cover no-repeat;transform:scale(1.04);animation:jhBg 28s ease-in-out infinite alternate}
+.jh-bg i{position:absolute;inset:-40px;background:url('./assets/costa-del-sol-blur.jpg?v=2') center 62%/cover no-repeat;transform:scale(1.04);animation:jhBg 28s ease-in-out infinite alternate}
 @keyframes jhBg{to{transform:scale(1.1) translate(-1.2%,-.8%)}}
 .jh-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,255,255,.08),rgba(6,30,52,.28) 85%)}
 .jh-in{position:relative;min-height:100%;display:grid;place-items:center;padding:40px 18px;box-sizing:border-box}
@@ -232,7 +232,10 @@ html.jh-pad body{padding-top:0}
     else { cur = 'hub'; document.documentElement.style.overflow = 'hidden'; requestAnimationFrame(deal); }
     addEventListener('popstate', e => { const s = e.state || {}; if (s.rv) return; show(s.jh || 'hub', false); });
     addEventListener('jam:review-close', () => { if (cur === 'review') { try { history.back(); } catch (e) { show('hub'); } } });
-    let n = 0; const iv = setInterval(() => { refreshMeta(); if (++n > 20) clearInterval(iv); }, 500);
+    // 오른쪽 아래 「카드 관리」를 「관리자」 버튼 바로 옆에 붙임 (가운데 빈칸 없애기)
+    const fabs = () => { const ad = document.querySelector('.adm-fab'), cm = document.querySelector('.rm-fab'); if (ad && cm) cm.style.right = Math.round(innerWidth - ad.getBoundingClientRect().left + 8) + 'px'; };
+    addEventListener('resize', fabs);
+    let n = 0; const iv = setInterval(() => { refreshMeta(); fabs(); if (++n > 20) clearInterval(iv); }, 500);
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
   window.JamHub = { go: k => go(k), show };
