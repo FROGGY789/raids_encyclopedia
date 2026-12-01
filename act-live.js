@@ -285,6 +285,11 @@
         <span style="flex:1;min-width:0"><b>${esc(r.zone || '')}</b> ${esc(r.boss || '')}<br><small class="hint">${new Date(r.start).toLocaleString('ko-KR')} · ${mmss(r.dur)}${r.me ? ' · ' + esc(JOB_KO[r.me] || r.me) : ''}</small></span></button>`).join('');
     box.querySelectorAll('.lv-row').forEach(b => b.addEventListener('click', () => openFight(b.dataset.id, b.dataset.m)));
   }
+  async function getSum(id, month) {
+    const s = lsGet(LOCAL_KEY, []).find(x => x.id === id); if (s) return s;
+    const data = D(); if (!data) throw new Error('관리자 로그인 필요');
+    return data.getJson(`fights/${month}/${id}.json`);
+  }
   async function openFight(id, month, who) {
     view = 'fight';
     host.innerHTML = '<p class="hint">불러오는 중…</p>';
@@ -351,7 +356,7 @@
     let L0 = []; try { L0 = await list(); } catch (e) { if (opt.only) el.innerHTML = `<p class="hint" style="color:#c0392b">ACT 기록을 못 읽음: ${esc(e.message)}</p>`; return; }
     if (!el.isConnected) return;
     if (!L0.length) { if (opt.only) el.innerHTML = '<p class="hint">아직 ACT 기록 없음. 게임 PC에서 「실시간」 탭으로 ACT에 연결하면 전투마다 쌓임.</p>'; return; }
-    const who = lsGet(WHO_KEY, '나');
+    const who = '나'; // 사람별 보기는 대시보드에서
     const hasName = (r, n) => n === '전체' || (n === '나' ? true : (r.pt || []).some(p => p[0] === n));
     const jobIn = (r, n) => { const p = (r.pt || []).find(x => x[0] === (n === '나' ? r.mn : n)); return p ? (JOB_KO[p[1]] || p[1]) : ''; };
     const L = L0.filter(r => hasName(r, who));
@@ -359,7 +364,7 @@
     const box = document.createElement('section'); box.className = 'lv-sum';
     const chips = ['나', ...members(), '전체'].map(n => `<button type="button" class="pl lv-who" data-w="${esc(n)}" aria-pressed="${n === who}" style="display:inline-flex;align-items:center;border:1.5px solid var(--line,#dddbe2);background:${n === who ? 'var(--ink,#16151a)' : 'var(--bg,#f6f5f8)'};color:${n === who ? '#fff' : 'inherit'};border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer">${esc(n)}${n !== '나' && n !== '전체' ? ` <small style="opacity:.7;margin-left:4px">${L0.filter(r => hasName(r, n)).length}</small>` : ''}</button>`).join('');
     box.innerHTML = `<h3 class="sec" style="margin-top:4px">ACT 실시간 기록 <small>${L.length}전투 · 누르면 바로 보기${who !== '나' && who !== '전체' ? ` · ${esc(who)} 기준으로 분석` : ''}</small></h3>
-      <div role="group" aria-label="누구 기록" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px">${chips}</div><div class="dgrid"></div>${L.length ? '' : `<p class="hint">${esc(who)}이(가) 함께한 ACT 기록 없음.</p>`}${opt.only ? '' : '<h3 class="sec" style="margin-top:30px">FFLogs 기록</h3>'}`;
+      <div class="dgrid"></div>${L.length ? '' : `<p class="hint">${esc(who)}이(가) 함께한 ACT 기록 없음.</p>`}${opt.only ? '' : '<h3 class="sec" style="margin-top:30px">FFLogs 기록</h3>'}`;
     box.querySelectorAll('.lv-who').forEach(b => b.addEventListener('click', () => { lsSet(WHO_KEY, b.dataset.w); mountSummary(el, go, opt); }));
     const grid = box.querySelector('.dgrid');
     [...Z.entries()].sort((a, b) => Math.max(...b[1].map(x => x.start)) - Math.max(...a[1].map(x => x.start))).slice(0, 12).forEach(([zn, arr]) => {
@@ -383,5 +388,5 @@
   }
   function openIn(el, id, month, who) { host = el; openFight(id, month, who); }
 
-  window.JamLive = { setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();

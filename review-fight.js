@@ -938,7 +938,7 @@
       }
       x.v = 4;  // 4: 직업 바꾼 사람(같은 이름의 여러 캐릭터)을 한 사람으로 묶어 직업 판정
     }
-    scPut(x); return x;
+    if (!opt.noStore) scPut(x); return x;
   }
   window.JamFight = { open, analyzeOnly, scores: scGet, pull };
 })();
