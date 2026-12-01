@@ -381,6 +381,30 @@
     })));
     return n;
   }
+  /* ---------- 같은 시간에 일어나는 카드 둘을 한 장으로 ----------
+   * 카드 b 를 카드 a 에 붙이고 b 는 지움. 뒤 카드 번호(키 'ph:번호')는 하나씩 당김: FX·EV·RL(롤별 할 일)·RW·SW·KEY POINT */
+  function mergeCards(phId, a, b, title, mapTo) {
+    const J = window.JamNotes; if (!J) return;
+    const set = [J.bySet && J.bySet('uwu')].concat(J.sets || []).find(s => s && s.PH.some(p => p.id === phId)); if (!set) return;
+    const ph = set.PH.find(p => p.id === phId), ca = ph.cards[a], cb = ph.cards[b]; if (!ca || !cb || ca._merged) return;
+    const n0 = (ca.steps || []).length, K = i => phId + ':' + i;
+    ca.h = title || (ca.h + ' + ' + cb.h); ca.en = [ca.en, cb.en].filter(Boolean).join(' + ');
+    ca.steps = (ca.steps || []).concat(cb.steps || []);
+    if (ca.seqMap) ca.seqMap = ca.seqMap.concat((cb.steps || []).map(() => mapTo || 1));
+    if (cb.tip) ca.tip = ca.tip ? ca.tip + ' ' + cb.tip : cb.tip;
+    const join = (x, y) => !x ? y : !y || x === y ? x : x + ' · ' + y;
+    if (set.RL && set.RL[phId]) { const A = set.RL[phId][a], B = set.RL[phId][b]; if (A && B) set.RL[phId][a] = A.map((r, i) => [join(r[0], B[i] && B[i][0]), join(r[1], B[i] && B[i][1])]); set.RL[phId].splice(b, 1); }
+    const shift = (M, merge) => { if (!M) return; if (M[K(b)]) { M[K(a)] = merge(M[K(a)], M[K(b)]); } const n = ph.cards.length; for (let i = b; i < n; i++) { if (i + 1 < n && M[K(i + 1)] !== undefined) M[K(i)] = M[K(i + 1)]; else delete M[K(i)]; } };
+    shift(set.RW, (x, y) => { const o = Object.assign({}, x || {}); Object.entries(y || {}).forEach(([r, t]) => { o[r] = join(o[r], t); }); return o; });
+    shift(set.SW, (x, y) => { const o = Object.assign({}, x || {}); Object.entries(y || {}).forEach(([i, t]) => { o[+i + n0] = t; }); return o; });
+    shift(FX, (x, y) => (x || []).concat((y || []).filter(r => !(x || []).some(q => q[1] === r[1]))));
+    Object.values(EV).forEach(r => (r.ev || []).forEach(e => { if (e[0] !== phId) return; if (e[5] === b) e[5] = a; else if (e[5] > b) e[5]--; }));
+    const kp = J.keyPoint; // KEY POINT: 번호가 당겨진 만큼 옛 번호로 찾기
+    J.keyPoint = k => { const [p, i] = String(k).split(':'); if (p !== phId) return kp.call(J, k); const ci = +i; if (ci === a) { const x = kp.call(J, K(a)), y = kp.call(J, K(b)); return x && y ? [x[0] + ' + ' + y[0], x[1] + ' · ' + y[1]] : x || y; } return kp.call(J, ci >= b ? K(ci + 1) : k); };
+    ph.cards.splice(b, 1); ca._merged = 1;
+  }
+  // 극 이프리트 P2: 말뚝 7개와 염옥의 사슬은 같은 시간 → 한 장 (사슬 설명은 3D 2단계로)
+  mergeCards('ifex2', 0, 1, '말뚝 7개 + 염옥의 사슬 · 남동쪽부터 시계 방향', 2);
   const MERGED = mergeQuietSteps();
   const SORTED = sortStepsByTime();
 

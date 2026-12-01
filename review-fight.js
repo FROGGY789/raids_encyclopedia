@@ -935,7 +935,10 @@
         const cnt = new Map(); tg.forEach(tid => on(tid, c.t, ['m', 's']).forEach(a => cnt.set(a.n, (cnt.get(a.n) || 0) + 1)));
         const party = [...cnt].filter(([, v]) => raid ? v >= Math.max(2, tg.length / 2) : true).map(([k]) => k);
         const en = enemyOn(c.t), dead = D.filter(x => x.kb && c.ev.includes(x.kb)).map(x => x.name);
-        return { t: c.t, n: c.n, g: c.g, raid, hit: tg.length, tot: c.tot, avg: c.tot / tg.length, party, en, dead, note: notes.get(normN(c.n)) || null, who: raid ? '' : tg.map(nm).join(', ') };
+        // 탱버: 맞은 탱커에게 경감이 있었나 · 전체 공격: 맞은 사람 절반 이상에게 보호막이 미리 있었나
+        const tankMit = raid ? null : tg.filter(tid => roleOf(job.get(tid)) === 'T').map(tid => ({ who: nm(tid), on: on(tid, c.t, ['m']).map(a => a.n) }));
+        const shielded = raid ? tg.filter(tid => on(tid, c.t, ['s']).length).length : 0;
+        return { tankMit, shield: raid ? shielded / tg.length : null, t: c.t, n: c.n, g: c.g, raid, hit: tg.length, tot: c.tot, avg: c.tot / tg.length, party, en, dead, note: notes.get(normN(c.n)) || null, who: raid ? '' : tg.map(nm).join(', ') };
       });
       S.dc = { D, wipe, big };
     } catch (e) { S.dc = { err: e.message }; }
@@ -987,7 +990,14 @@
     if (S.dc.err) return `<p class="err">분석 실패: ${esc(S.dc.err)}</p>`;
     const B = S.dc.big; if (!B.length) return '<section><h3>큰 공격</h3><p class="empty">전체 공격·큰 탱버로 잡힌 공격이 없음.</p></section>';
     const none = B.filter(b => !b.party.length && !b.en.length);
-    return `<section><h3>큰 공격과 그때 켜 둔 경감 <small>전체 공격(4명 이상) ${B.filter(b => b.raid).length}번 · 큰 탱버 ${B.filter(b => !b.raid).length}번${none.length ? ` · <b style="color:#c8103a">경감 없이 맞은 것 ${none.length}번</b>` : ''}</small></h3>
+    const tb = B.filter(b => b.tankMit && b.tankMit.length), tbOk = tb.filter(b => b.tankMit.every(x => x.on.length));
+    const rw = B.filter(b => b.raid), rwSh = rw.filter(b => b.shield >= 0.5);
+    const timing = `<section><h3>탱커·힐러 타이밍</h3><div class="cards">
+      <div class="card"><b>${tb.length ? `${tbOk.length}/${tb.length}` : '-'}</b><span>탱버에 생존기 켜고 받음</span><small>${tb.filter(b => !b.tankMit.every(x => x.on.length)).slice(0, 4).map(b => `${mmss(b.t)} ${esc(b.n)}(${b.tankMit.filter(x => !x.on.length).map(x => esc(x.who)).join(',')})`).join(' · ') || (tb.length ? '모두 생존기 있음' : '탱버 없음')}</small></div>
+      <div class="card"><b>${rw.length ? `${rwSh.length}/${rw.length}` : '-'}</b><span>전체 공격 전에 보호막(절반 이상)</span><small>${rw.filter(b => b.shield < 0.5).slice(0, 4).map(b => `${mmss(b.t)} ${esc(b.n)} ${Math.round(b.shield * 100)}%`).join(' · ') || (rw.length ? '모두 보호막 있음' : '전체 공격 없음')}</small></div>
+      <div class="card"><b>${rw.length ? `${rw.filter(b => b.party.length || b.en.length).length}/${rw.length}` : '-'}</b><span>전체 공격에 파티 경감·적 약화</span><small>앙갚음·견제·파티 경감 중 하나라도</small></div></div>
+      <p class="meta" style="margin:0">탱버 = 1~2명만 맞은 큰 공격(탱커 포함). 보호막은 맞은 사람 절반 이상에게 걸려 있으면 '미리 걸었음'으로 셈.</p></section>`;
+    return `${timing}<section><h3>큰 공격과 그때 켜 둔 경감 <small>전체 공격(4명 이상) ${B.filter(b => b.raid).length}번 · 큰 탱버 ${B.filter(b => !b.raid).length}번${none.length ? ` · <b style="color:#c8103a">경감 없이 맞은 것 ${none.length}번</b>` : ''}</small></h3>
       <table><tr><th>시간</th><th>공격</th><th class="n">맞은 사람</th><th class="n">1인 평균</th><th>켜져 있던 경감·보호막</th><th>적 약화</th><th>사망</th></tr>
       ${B.map(b => `<tr ${!b.party.length && !b.en.length ? 'style="box-shadow:inset 3px 0 0 #d6113f"' : ''}><td class="n">${mmss(b.t)}</td><td><b>${esc(b.n)}</b>${nl(S, b.n)}${b.raid ? '' : ` <span class="meta">탱버 · ${esc(b.who)}</span>`}${b.note ? ` <span class="chip" style="background:#2a8f5f">공략 노트: ${b.note === 'tb' ? '탱버 경감' : '경감 필요'}</span>` : ''}</td><td class="n">${b.hit}</td><td class="n">${num(b.avg)}</td>
         <td>${b.party.length ? b.party.map(esc).join(' · ') : b.en.length ? '<span class="meta">없음</span>' : '<b style="color:#c8103a">없음</b>'}</td><td>${b.en.length ? b.en.map(esc).join(' · ') : '-'}</td><td>${b.dead.length ? `<b style="color:#c8103a">${b.dead.map(esc).join(', ')}</b>` : ''}</td></tr>`).join('')}</table>
