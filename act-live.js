@@ -454,7 +454,7 @@
     view = 'list';
     const OV = location.origin + location.pathname.replace(/[^/]*$/, '') + 'overlay.html';
     host.innerHTML = `<div class="lv-top"></div>
-      <details style="margin:14px 0 0;border:1px solid var(--line,#dddbe2);border-radius:14px;padding:10px 14px;background:var(--card,#fff)"><summary style="cursor:pointer;font-weight:800">ACT 안에 넣어서 자동 기록 (크롬 없이) · 공략 가이드 오버레이 · 지난 로그 파일 올리기</summary>
+      <details ${S.impMsg ? 'open' : ''} style="margin:14px 0 0;border:1px solid var(--line,#dddbe2);border-radius:14px;padding:10px 14px;background:var(--card,#fff)"><summary style="cursor:pointer;font-weight:800">ACT 안에 넣어서 자동 기록 (크롬 없이) · 공략 가이드 오버레이 · 지난 로그 파일 올리기</summary>
         <p style="margin:10px 0 4px;font-weight:800">① ACT 오버레이로 자동 기록</p>
         <ol class="hint" style="margin:0;padding-left:18px;line-height:1.8"><li>ACT ▸ Plugins ▸ OverlayPlugin.dll ▸ 왼쪽 아래 <b>추가(New)</b></li><li>이름은 아무거나(예: 회초리), 프리셋 <b>Custom</b>, 종류 <b>MiniParse</b> → 확인</li><li>만든 오버레이 ▸ General ▸ <b>URL</b>에 아래 주소 붙여 넣기 → Reload</li><li>오버레이 창에서 <b>관리자 로그인</b> 한 번 (비밀번호) — 그다음부터 ACT만 켜 두면 전투마다 자동 저장</li></ol>
         <div style="display:flex;gap:6px;margin:8px 0"><input readonly value="${OV}" style="flex:1;font:12.5px ui-monospace,monospace;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#dddbe2)"><button type="button" class="dbtn lv-ovc">복사</button></div>
@@ -463,17 +463,18 @@
         <div style="display:flex;gap:6px;margin:8px 0"><input readonly class="lv-gurl" value="${OV.replace(/overlay\.html$/, 'guide.html')}" style="flex:1;font:12.5px ui-monospace,monospace;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#dddbe2)"><button type="button" class="dbtn lv-guc">복사</button></div>
         <p style="margin:14px 0 4px;font-weight:800">② 지난 로그 파일 올리기 (예전 전투 복구) <span class="hint" style="font-weight:600">· 해석기 ${PARSER_V}</span></p>
         <p class="hint" style="margin:0">ACT 폴더(보통 <code>%APPDATA%\\Advanced Combat Tracker\\FFXIVLogs</code>)의 <code>Network_….log</code> 파일을 고르면 새 해석기로 다시 읽어서 전투를 저장함. 이미 있는 전투는 건너뜀. 큰 파일은 몇 분 걸릴 수 있음.</p>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="dbtn" style="cursor:pointer">파일 고르기<input type="file" class="lv-file" accept=".log,.txt" multiple hidden></label><label class="hint" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" class="lv-force" style="width:auto;margin:0">이미 있는 전투도 새 해석으로 덮어쓰기</label><label class="hint" style="display:inline-flex;gap:4px;align-items:center" title="파일의 마지막 전투 원본 줄 일부를 비공개 데이터 저장소에 저장 (해석기 고칠 때 씀)"><input type="checkbox" class="lv-dbg" style="width:auto;margin:0">진단 자료도 저장</label><span class="hint lv-imp"></span></div></details>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="dbtn" style="cursor:pointer">파일 고르기<input type="file" class="lv-file" accept=".log,.txt" multiple hidden></label><label class="hint" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" class="lv-force" style="width:auto;margin:0">이미 있는 전투도 새 해석으로 덮어쓰기</label><label class="hint" style="display:inline-flex;gap:4px;align-items:center" title="파일의 마지막 전투 원본 줄 일부를 비공개 데이터 저장소에 저장 (해석기 고칠 때 씀)"><input type="checkbox" class="lv-dbg" style="width:auto;margin:0">진단 자료도 저장</label><span class="hint lv-imp" style="font-weight:700">${esc(S.impMsg || '')}</span></div></details>
       <h3 style="margin:18px 0 6px">실시간 기록 <small class="hint">어느 PC에서든 관리자 로그인이면 보임</small></h3><div class="lv-list"><p class="hint">불러오는 중…</p></div>`;
     drawTop();
     host.querySelector('.lv-guc').addEventListener('click', e => { const i = host.querySelector('.lv-gurl'); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { e.target.textContent = '복사됨'; }).catch(() => { i.select(); document.execCommand('copy'); e.target.textContent = '복사됨'; }); });
     host.querySelector('.lv-ovc').addEventListener('click', e => { const i = host.querySelector('input[readonly]'); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { e.target.textContent = '복사됨'; }).catch(() => { i.select(); document.execCommand('copy'); e.target.textContent = '복사됨'; }); });
     host.querySelector('.lv-file').addEventListener('change', async e => {
-      const out = host.querySelector('.lv-imp'), files = [...e.target.files]; if (!files.length) return;
+      const files = [...e.target.files]; if (!files.length) return;
+      const say = (t2, done) => { S.impMsg = t2; S.importing = !done; const o = host && host.querySelector('.lv-imp'); if (o) { o.textContent = t2; const d = o.closest('details'); if (d) d.open = true; } }, out = { set textContent(v) { say(v, /^끝|^실패/.test(v)); } };
       let tot = { found: 0, saved: 0, skipped: 0 }, rg = [];
       try { for (const [i, f] of files.entries()) { const r = await importLog(f, m => { out.textContent = `${i + 1}/${files.length} ${f.name} · ${m}`; }, !!(host.querySelector('.lv-force') || {}).checked, !!(host.querySelector('.lv-dbg') || {}).checked); tot.found += r.found; tot.saved += r.saved; tot.skipped += r.skipped; if (r.range) rg.push(r.range); }
-        const msg = `끝: 전투 ${tot.found}개 찾음 · 새로 저장 ${tot.saved}개 · 이미 있음 ${tot.skipped}개${rg.length ? ` · 날짜 ${rg.join(', ')}` : ''}`; await drawList(); const o2 = host.querySelector('.lv-imp'); if (o2) { o2.textContent = msg; o2.closest('details').open = true; } }
-      catch (err) { out.textContent = '실패: ' + err.message; }
+        const msg = `✅ 끝: 전투 ${tot.found}개 찾음 · 새로 저장 ${tot.saved}개 · 이미 있음 ${tot.skipped}개${rg.length ? ` · 날짜 ${rg.join(', ')}` : ''} · 해석기 ${PARSER_V}`; S.importing = false; await drawList(); say(msg, true); }
+      catch (err) { say('❌ 실패: ' + err.message, true); }
     });
     const box = host.querySelector('.lv-list');
     let list = [];
@@ -556,7 +557,7 @@
   function refreshViews() {
     listCache = null;
     for (let i = MOUNTS.length - 1; i >= 0; i--) { const m = MOUNTS[i]; if (!m[0].isConnected) { MOUNTS.splice(i, 1); continue; } mountSummary(m[0], m[1], Object.assign({}, m[2], { _re: 1 })); }
-    if (host && host.isConnected && view === 'list') drawList();
+    if (host && host.isConnected && view === 'list' && !S.importing) drawList();
   }
   // 다른 곳(ACT 오버레이)에서 저장한 것도 보이게: 탭으로 돌아오면 · 1분마다 새로 확인
   let lastTop = null;
