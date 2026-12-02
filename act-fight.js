@@ -45,8 +45,18 @@
     }
     PL.forEach(p => { delete p._zdab; delete p._zhab; });
   }
+  // 도트·회복 틱(효과 번호)과 그걸 건 기술이 이름이 같으면 한 줄로 (FFLogs 처럼 「에어로라」 = 시전 + 틱)
+  function mergeTicks(sum) {
+    if (sum._merged) return; sum._merged = 1;
+    const ab = sum.ab || {}, nm = g => String(ab[g] || '').replace(/\s*\(지속 (회복|피해)\)$/, '').trim();
+    (sum.players || []).forEach(p => ['dab', 'hab'].forEach(key => {
+      const T = p[key]; if (!T) return;
+      const byName = new Map(Object.keys(T).filter(g => +g < 1000000).map(g => [nm(g), g]));
+      Object.keys(T).filter(g => +g >= 1000000 && +g < 1999999).forEach(g => { const to = byName.get(nm(g)); if (!to || !nm(g)) return; T[g].forEach((v, i) => { T[to][i] = (T[to][i] || 0) + (v || 0); }); delete T[g]; });
+    }));
+  }
   function build(sum) {
-    fixCombined(sum);
+    fixCombined(sum); mergeTicks(sum);
     const dur = sum.dur, PL = sum.players || [];
     // ACT 아이디(16진 문자열) → 숫자 아이디
     const pid = new Map(PL.map((p, i) => [p.id, i + 1]));
@@ -164,7 +174,7 @@
     dmg:table(fightIDs:$f,dataType:DamageDone) heal:table(fightIDs:$f,dataType:Healing) deaths:table(fightIDs:$f,dataType:Deaths) casts:table(fightIDs:$f,dataType:Casts)}}}`;
   const ent = t => { const d = (t && t.data) || t || {}; return d.entries || []; };
   async function compare(box, sum) {
-    fixCombined(sum);
+    fixCombined(sum); mergeTicks(sum);
     const out = box.querySelector('.af-out'), u = box.querySelector('.af-url').value.trim();
     // 보고서 주소면 아무거나: fight 번호가 없거나 last 면 이 ACT 판과 시각이 가장 가까운 전투를 찾음
     const m = u.match(/reports\/(?:a:)?([A-Za-z0-9]{8,})/) || u.match(/^([A-Za-z0-9]{12,})$/), f = u.match(/fight=(\d+)/);
