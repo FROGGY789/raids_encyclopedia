@@ -278,6 +278,8 @@
 
   // 저장 안 한 전투 기록 (실시간 탭에 이유 표시)
   function skip(F, why) { if (S.batch) return; S.skips = [{ t: F.start, zone: F.zone && F.zone.name, why }].concat(S.skips || []).slice(0, 8); }
+  // 해석기 버전 — 고칠 때마다 올림. 화면 · 저장 파일에 남아서 어느 해석기로 저장됐는지 알 수 있음
+  const PARSER_V = '12-05·5';
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
@@ -298,7 +300,7 @@
     const EA = new Map(); F.au.forEach(x => { if (!isEnemy(x.tgt) || !x.b.length) return; const e = EA.get(x.name) || { n: x.name, id: x.id, c: 0, b: [] }; e.c += x.n || x.b.length; e.b = e.b.concat(x.b); EA.set(x.name, e); });
     EA.forEach(e => { e.b.sort((a, b) => a[0] - b[0]); const m = []; e.b.forEach(r => { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); }); e.b = m; });
     const enemies = [...F.enemies.entries()].map(([eid, e]) => ({ id: eid, name: e.name, max: e.max, dmg: e.dmg, boss: e === boss }));
-    return { v: 2, src: 'act', id, zin: F.zin, wiped: result !== 'kill' && wiped, phases: F.phases || 1, start: F.start, dur, zone: F.zone, kind: (k => k === '필드' ? '던전' : k)(zoneKind(F.zone)), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
+    return { v: 2, pv: PARSER_V, src: 'act', id, zin: F.zin, wiped: result !== 'kill' && wiped, phases: F.phases || 1, start: F.start, dur, zone: F.zone, kind: (k => k === '필드' ? '던전' : k)(zoneKind(F.zone)), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
   }
 
   /* ---------- 비공개 저장소 ---------- */
@@ -459,7 +461,7 @@
         <p style="margin:14px 0 4px;font-weight:800">③ 공략 가이드 오버레이 (전투 중 공략 카드 띄우기)</p>
         <p class="hint" style="margin:0">위 ①과 같은 방법으로 오버레이를 하나 더 만들고 이 주소를 넣으면, 보스가 기술을 시전할 때마다 공략일지의 그 기믹 카드(그림 · 내 롤 할 일 · 다음 기믹)가 떠요. 로그인 필요 없음.</p>
         <div style="display:flex;gap:6px;margin:8px 0"><input readonly class="lv-gurl" value="${OV.replace(/overlay\.html$/, 'guide.html')}" style="flex:1;font:12.5px ui-monospace,monospace;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#dddbe2)"><button type="button" class="dbtn lv-guc">복사</button></div>
-        <p style="margin:14px 0 4px;font-weight:800">② 지난 로그 파일 올리기 (예전 전투 복구)</p>
+        <p style="margin:14px 0 4px;font-weight:800">② 지난 로그 파일 올리기 (예전 전투 복구) <span class="hint" style="font-weight:600">· 해석기 ${PARSER_V}</span></p>
         <p class="hint" style="margin:0">ACT 폴더(보통 <code>%APPDATA%\\Advanced Combat Tracker\\FFXIVLogs</code>)의 <code>Network_….log</code> 파일을 고르면 새 해석기로 다시 읽어서 전투를 저장함. 이미 있는 전투는 건너뜀. 큰 파일은 몇 분 걸릴 수 있음.</p>
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="dbtn" style="cursor:pointer">파일 고르기<input type="file" class="lv-file" accept=".log,.txt" multiple hidden></label><label class="hint" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" class="lv-force" style="width:auto;margin:0">이미 있는 전투도 새 해석으로 덮어쓰기</label><label class="hint" style="display:inline-flex;gap:4px;align-items:center" title="파일의 마지막 전투 원본 줄 일부를 비공개 데이터 저장소에 저장 (해석기 고칠 때 씀)"><input type="checkbox" class="lv-dbg" style="width:auto;margin:0">진단 자료도 저장</label><span class="hint lv-imp"></span></div></details>
       <h3 style="margin:18px 0 6px">실시간 기록 <small class="hint">어느 PC에서든 관리자 로그인이면 보임</small></h3><div class="lv-list"><p class="hint">불러오는 중…</p></div>`;
@@ -747,5 +749,5 @@
 
   function openIn(el, id, month, who) { host = el; openFight(id, month, who); }
 
-  window.JamLive = { clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();
