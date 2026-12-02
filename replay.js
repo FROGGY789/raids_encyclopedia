@@ -97,13 +97,13 @@
     if (!D) { el.innerHTML = '<p class="empty">이 기록에는 위치 정보가 없어서 리플레이를 못 함. 위치 기록을 시작한 뒤(ACT 실시간) 한 전투부터 볼 수 있음.</p>'; return () => {}; }
     // 사망 원인(분석 결과가 있으면)
     const CZ = opt.causes || [];
-    D.deaths.forEach(d => { const c = CZ.find(x => (x.id === d.id || x.name === d.name) && Math.abs(x.t - d.t) < 2500); if (c) { d.why = c.why; d.cat = c.cat; } });
+    D.deaths.forEach(d => { const c = CZ.find(x => (x.id === d.id || x.name === d.name) && Math.abs(x.t - d.t) < 2500); if (c) { d.why = c.why; if (c.sk) d.by = c.sk; } });
     let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = true, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '';
     el.innerHTML = `<div class="jrp"><div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div></div>
       <div class="ctl"><button type="button" class="pp">▶ 재생</button>${[1, 2, 4, 8].map(v => `<button type="button" class="sp" data-v="${v}" aria-pressed="${v === speed}">${v}x</button>`).join('')}
         <label><input type="checkbox" class="gh" checked> 공략 위치</label><label><input type="checkbox" class="zn" checked> 바닥 기믹</label><label><input type="checkbox" class="sd" checked> 사망 때 잠깐 멈춤</label><span class="tm" style="margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums"></span>
         <div class="bar"><input type="range" min="0" max="${D.dur}" step="100" value="${t}" aria-label="시간">${D.deaths.map(d => `<i class="dm" data-t="${d.t}" style="left:${d.t / D.dur * 100}%" title="${mmss(d.t)} ${esc(d.name)} 사망 · ${esc(d.why || d.by)}"></i>`).join('')}</div></div>
-      ${D.deaths.length ? `<div class="djump"><span>사망 바로 가기</span>${D.deaths.map(d => `<button type="button" data-t="${d.t}">${mmss(d.t)} ${esc(d.name)}${d.cat ? ` · ${esc(d.cat)}` : ''}</button>`).join('')}</div>` : ''}
+      ${D.deaths.length ? `<div class="djump"><span>사망 바로 가기</span>${D.deaths.map(d => `<button type="button" data-t="${d.t}">${mmss(d.t)} ${esc(d.name)}${d.by ? ` · ${esc(d.by)}` : ''}</button>`).join('')}</div>` : ''}
       <p class="ghostnote"></p></div>
       <div class="side"><div class="rpl">${D.PL.map(p => `<div class="p" data-id="${p.id}"><i style="background:${RC[p._role]}">${esc(JOBK[p.job] || '?')}</i><span>${esc(p.name)}${p._slot ? ` <small style="color:var(--sub,#6f6c78)">${p._slot}</small>` : ''}</span><span class="hp"><u></u></span></div>`).join('')}</div><div class="ev"></div></div></div>`;
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), castEl = el.querySelector('.cast'), banEl = el.querySelector('.dban'), rng = el.querySelector('input[type=range]'), tmEl = el.querySelector('.tm'), evEl = el.querySelector('.ev'), gnEl = el.querySelector('.ghostnote');
@@ -174,13 +174,13 @@
         ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - tw / 2, y - 38, tw, 20, 10) : ctx.rect(x - tw / 2, y - 38, tw, 20); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(label, x, y - 23.5);
         ban = d;
       });
-      const bt = ban ? `✕ ${mmss(ban.t)} ${ban.name} — 「${ban.by}」${ban.cat ? ' · ' + ban.cat : ''}${ban.why ? `<small>${esc(ban.why)}</small>` : ''}` : '';
-      if (banEl._k !== bt) { banEl._k = bt; banEl.innerHTML = ban ? `<b>✕ ${mmss(ban.t)} ${esc(ban.name)}</b> 「${esc(ban.by)}」${ban.cat ? ` · ${esc(ban.cat)}` : ''}${ban.why ? `<small>${esc(ban.why)}</small>` : ''}` : ''; banEl.style.opacity = ban ? 1 : 0; }
+      const bt = ban ? `✕ ${mmss(ban.t)} ${ban.name} — 「${ban.by}」${ban.why ? `<small>${esc(ban.why)}</small>` : ''}` : '';
+      if (banEl._k !== bt) { banEl._k = bt; banEl.innerHTML = ban ? `<b>✕ ${mmss(ban.t)} ${esc(ban.name)}</b> 「${esc(ban.by)}」${ban.why ? `<small>${esc(ban.why)}</small>` : ''}` : ''; banEl.style.opacity = ban ? 1 : 0; }
       if (side) {
         lastSide = Math.floor(t / 150);
         const tm = `${mmss(t)} / ${mmss(D.dur)}`; if (tmEl.textContent !== tm) tmEl.textContent = tm;
         if (document.activeElement !== rng) rng.value = t;
-        const evs = D.deaths.filter(d => d.t <= t && t - d.t < 20000).map(d => `<div class="evd"><b>${mmss(d.t)} ${esc(d.name)} 사망</b> ← 「${esc(d.by)}」${d.cat ? ` <em>${esc(d.cat)}</em>` : ''}</div>`).concat(D.casts.filter(x => x.t <= t && t - x.t < 15000).slice(-5).reverse().map(x => `<div>${mmss(x.t)} 보스 시전 「${esc(x.n)}」</div>`));
+        const evs = D.deaths.filter(d => d.t <= t && t - d.t < 20000).map(d => `<div class="evd"><b>${mmss(d.t)} ${esc(d.name)} 사망</b> ← 「${esc(d.by)}」</div>`).concat(D.casts.filter(x => x.t <= t && t - x.t < 15000).slice(-5).reverse().map(x => `<div>${mmss(x.t)} 보스 시전 「${esc(x.n)}」</div>`));
         const k2 = evs.join(''); if (k2 !== evKey) { evKey = k2; evEl.innerHTML = k2 || '<div>-</div>'; }
         if (opt.onTime) opt.onTime(t);
       }
