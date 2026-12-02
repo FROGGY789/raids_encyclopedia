@@ -542,7 +542,8 @@
     A.forEach(r => {
       const p = out[out.length - 1], pe = p ? p.start + p.dur : 0;
       const half = Math.ceil(((p && p.pt || []).length || 8) / 2);
-      const sameInst = p && (p.zin != null && r.zin != null ? p.zin === r.zin : r.start - pe < 15 * 60000);
+      // 같은 판: 같은 인스턴스 · 또는 15분 안 (알테마 파괴작전처럼 1페가 끝나면 다른 맵으로 옮겨 2페를 하는 것 포함 — 아래에서 전멸 안 했을 때만)
+      const sameInst = p && ((p.zin != null && r.zin != null && p.zin === r.zin) || r.start - pe < 15 * 60000);
       const notWiped = p && (p.lastWiped != null ? !p.lastWiped : (p.lastDeaths == null || p.lastDeaths < half));
       if (p && p.result !== 'kill' && r.start - pe >= -2000 && sameInst && notWiped) {
         p.rows.push(r); p.dur = r.start + r.dur - p.start; p.result = r.result; p.bossPct = r.bossPct; p.boss = r.boss; p.phases += (r.phases || 1); p.deaths = (p.deaths || 0) + (r.deaths || 0); p.lastId = r.id; p.lastM = r.month; p.lastDeaths = r.deaths; p.lastWiped = r.wiped; p.fightDur = (p.fightDur || 0) + r.dur;
