@@ -236,6 +236,16 @@ html.jh-on .rv-fab{display:none}
 .rv .repx{margin-top:10px;border-radius:12px;padding:10px 12px;background:#fff4dc;color:#3a2a10}
 .rv .ctab th.click{cursor:pointer}.rv .ctab th.click:hover{background:color-mix(in srgb,#a597e3 14%,transparent)}.rv .ctab td:first-child{white-space:nowrap;font-weight:700}
 .rv .cmp .dtitle small{font-weight:600}
+.rv:has(.cmp),dialog.rv:has(.cmp){background:linear-gradient(160deg,#eaf4ff 0%,#e8fbf3 50%,#efeaff 100%) fixed!important}
+.rv .cmp section{background:#ffffffd9;border:1px solid #fff;border-radius:22px;padding:16px 18px;box-shadow:0 18px 44px -30px #2a3a6a66}
+.rv .cmp .tjump{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:20px;background:#ffffffb3;box-shadow:0 14px 34px -28px #2a3a6a77}
+.rv .cmp .tjump>.hint{font-weight:800;margin-right:2px}
+.rv .cmp .tj{display:grid;gap:1px;justify-items:start;text-align:left;border:1px solid #e6e9f2!important;background:#fff!important;border-radius:14px!important;padding:7px 11px!important;cursor:pointer;min-width:84px;transition:transform .12s,box-shadow .12s}
+.rv .cmp .tj:hover{transform:translateY(-2px);box-shadow:0 10px 22px -14px #2a3a6a88}
+.rv .cmp .tj b{font-size:13px}.rv .cmp .tj small{font-size:11px;color:var(--sub,#6f6c78);font-weight:600}
+.rv .cmp .tj.kill{border-color:#bfe8cf!important}
+.rv .cmp .k.nail{color:#fff!important;background:linear-gradient(90deg,#1f8a55,#2fb874);border-radius:999px;padding:1px 8px}
+.rv .cmp .k.close{color:#b86b00!important}
 .rv .lq{min-width:180px;padding:7px 12px!important;border-radius:999px!important}
 .rv .lfoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .rv .cust{display:inline-flex;gap:6px;align-items:center;font-size:13px}.rv .cust input{padding:6px 9px}
@@ -329,7 +339,8 @@ html.jh-on .rv-fab{display:none}
   window.JamReview = {
     open: t => { open(t); dlg.classList.add('pg'); const nv = document.querySelector('.jnav'); if (nv) dlg.appendChild(nv); },
     close: quiet => { quietClose = !!quiet; if (dlg && dlg.open) dlg.close(); else quietClose = false; },
-    isOpen: () => !!(dlg && dlg.open)
+    isOpen: () => !!(dlg && dlg.open),
+    compareAct: (zone, pulls) => compareAct(zone, pulls)
   };
   function open(t, skip) {
     if (!dlg) {
@@ -626,6 +637,42 @@ html.jh-on .rv-fab{display:none}
 
   /* ---------- 트라이 비교: 같은 보스의 트라이들을 나란히 ---------- */
   let cmpCtx = null;
+  /* ACT 기록 트라이 비교 — FFLogs 비교와 같은 화면. 트라이마다 점수(파티원 전원)를 ACT 원본으로 계산해서 이 PC에 저장 */
+  const ACT_CMP = 'jamkeon.act.cmp1';
+  async function compareAct(zone, pulls) {
+    tab = 'cmp'; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    const arr = pulls.map(p => ({ act: 1, month: p.month, at: p.start, deaths: p.deaths, r: { code: p.id }, f: { id: 1, kill: p.result === 'kill', fightPercentage: p.result === 'kill' ? 0 : (p.bossPct != null ? p.bossPct : null), startTime: 0, endTime: p.dur } }));
+    const C = cmpCtx = { zone, boss: zone, arr, act: 1 };
+    const cache = lsGet(ACT_CMP, {});
+    const rowsOf = () => arr.map((x, i) => ({ i: i + 1, x, s: cache[x.r.code] || null }));
+    bd.innerHTML = `<div class="cmp"><div class="row" style="margin:0 0 10px"><button type="button" class="back">← 기록으로</button></div>
+      <h2 class="dtitle">${esc(zone)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${arr.length}번 비교</small></h2>
+      <p class="ddesc">트라이마다 파티원 전원을 같은 기준(100점)으로 매김. 실제 전투 시간(칠 수 없는 구간 제외) 기준.</p>
+      <div class="dbar"><span class="prog hint"></span></div><div class="cbody"></div></div>`;
+    bd.querySelector('.back').addEventListener('click', () => show('logs'));
+    const pg = bd.querySelector('.prog');
+    drawCompare(rowsOf());
+    const todo = arr.filter(x => !cache[x.r.code]);
+    for (let k = 0; k < todo.length; k++) {
+      if (cmpCtx !== C) return;
+      if (pg) pg.textContent = `점수 계산 중 ${k + 1} / ${todo.length}…`;
+      const x = todo[k];
+      try {
+        const sum = await window.JamLive.getSum(x.r.code, x.month);
+        const meN = ((sum.players || []).find(p => p.me) || {}).name || sum.me || '';
+        const y = await window.JamFight.analyzeOnly({ code: sum.id, fid: 1, gql: window.JamActFight.build(sum), cfg: { name: meN }, party: true, noStore: true });
+        if (y) cache[x.r.code] = y;
+      } catch (e) {}
+      if (k % 3 === 2 || k === todo.length - 1) { lsSet(ACT_CMP, cache); if (cmpCtx === C) drawCompare(rowsOf()); }
+    }
+    if (pg) pg.textContent = '';
+  }
+  // 클리어 판 세분: 파티 사망 수(파티 인원 대비)로 완벽 / 무난 / 간신히
+  function clearTag(deaths, size) {
+    if (deaths == null) return { t: '클리어', c: 'k' };
+    const r = deaths / Math.max(1, size || 8);
+    return deaths === 0 ? { t: '완벽 클리어', c: 'k nail' } : r <= 0.25 ? { t: '무난 클리어', c: 'k' } : { t: '간신히 클리어', c: 'k close' };
+  }
   async function openCompare(zone, boss, arr) {
     tab = 'cmp'; cmpCtx = { zone, boss, arr, a: null, b: null };
     dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', 'false'));
@@ -701,7 +748,9 @@ html.jh-on .rv-fab{display:none}
     // ③ 트라이별 표
     const cell = (r, f, good, prevR) => { if (!r.s) return '<td class="n meta">-</td>'; const v = f(r.s), pv = prevR && prevR.s ? f(prevR.s) : null; let dl = ''; if (pv != null && v != null && typeof v === 'number' && v !== pv) { const up = v > pv; dl = ` <em class="${up === good ? 'up' : 'down'}">${up ? '▲' : '▼'}</em>`; } return `<td class="n">${v == null ? '-' : typeof v === 'number' && v % 1 ? v.toFixed(1) : v}${dl}</td>`; };
     const keys = [...new Set(done.flatMap(r => (r.s.parts || []).map(p => p.k)))];
-    body.innerHTML = `<div class="dtwo"><section><h3 class="serif">트라이 흐름 <small>빨강 = 보스 남은 HP(낮을수록 좋음) · 보라 점선 = 내 점수</small></h3>${svg}</section>
+    const tag = r => { if (!r.x.f.kill) return `<span class="w">${remain(r).toFixed(1)}%</span>`; const d = r.s ? r.s.partyDeaths : r.x.deaths, t = clearTag(d, r.s && r.s.party ? r.s.party.length : 8); return `<span class="${t.c}">${t.t}</span>`; };
+    body.innerHTML = `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${r.s ? ` · ${r.s.score}점` : ''}</small></button>`).join('')}</div>
+      <div class="dtwo"><section><h3 class="serif">트라이 흐름 <small>빨강 = 보스 남은 HP(낮을수록 좋음) · 보라 점선 = 내 점수</small></h3>${svg}</section>
       <section><h3 class="serif">${rows.length >= 2 ? `${rows[rows.length - 1].i}트 vs ${rows[rows.length - 2].i}트` : '비교'} <small>바로 앞 트라이와 비교</small></h3>
         <div class="bw2"><div class="good"><b>나아진 것</b>${better.length ? '<ul>' + better.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">-</p>'}</div>
         <div class="badd"><b>부족해진 것</b>${worse.length ? '<ul>' + worse.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">-</p>'}</div></div>
@@ -709,8 +758,8 @@ html.jh-on .rv-fab{display:none}
         ${!done.length ? '<p class="hint">「전부 분석하기」를 누르면 점수·항목 비교가 채워짐.</p>' : ''}</section></div>
       ${partyCmp(rows)}
       <section><h3 class="serif">트라이별 <small>▲▼ = 바로 앞 트라이보다 좋아짐/나빠짐 · 열을 누르면 그 트라이 상세</small></h3><div style="overflow-x:auto"><table class="dtab ctab">
-        <tr><th></th>${rows.map(r => `<th class="n click" data-o="${esc(r.x.r.code)}:${r.x.f.id}">${r.i}트<br><span class="meta">${fmtT(r.x.at)}</span></th>`).join('')}</tr>
-        <tr><td>결과</td>${rows.map(r => `<td class="n">${r.x.f.kill ? '<span class="k">클리어</span>' : `<span class="w">${remain(r).toFixed(1)}%</span>`}</td>`).join('')}</tr>
+        <tr><th></th>${rows.map(r => `<th class="n click" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}">${r.i}트<br><span class="meta">${fmtT(r.x.at)}</span></th>`).join('')}</tr>
+        <tr><td>결과</td>${rows.map(r => `<td class="n">${tag(r)}</td>`).join('')}</tr>
         <tr><td>전투 시간</td>${rows.map(r => `<td class="n">${mmss(r.x.f.endTime - r.x.f.startTime)}</td>`).join('')}</tr>
         <tr><td><b>내 점수</b></td>${rows.map((r, i) => r.s ? `<td class="n"><span class="sb g-${r.s.grade}">${r.s.score}</span>${i && rows[i - 1].s ? (r.s.score > rows[i - 1].s.score ? ' <em class="up">▲</em>' : r.s.score < rows[i - 1].s.score ? ' <em class="down">▼</em>' : '') : ''}</td>` : '<td class="n meta">-</td>').join('')}</tr>
         ${keys.map(k => `<tr><td>${esc(k)}</td>${rows.map((r, i) => cell(r, s => ((s.parts || []).find(p => p.k === k) || {}).v, true, rows[i - 1])).join('')}</tr>`).join('')}
@@ -721,7 +770,7 @@ html.jh-on .rv-fab{display:none}
         <tr><td>실전투 DPS</td>${rows.map((r, i) => cell(r, s => s.dps != null ? Math.round(s.dps) : null, true, rows[i - 1])).join('')}</tr>
         <tr><td>처음 죽은 사람</td>${rows.map(r => `<td class="n" style="white-space:normal;min-width:110px">${r.s && r.s.firstDeath ? `${mmss(r.s.firstDeath.t)} ${esc(r.s.firstDeath.who)}<br><span class="meta">${esc(r.s.firstDeath.by)}</span>` : r.s ? '-' : '<span class="meta">-</span>'}</td>`).join('')}</tr>
       </table></div></section>`;
-    body.querySelectorAll('[data-o]').forEach(th => th.addEventListener('click', () => { const [c, f] = th.dataset.o.split(':'); openFight(c, +f); }));
+    body.querySelectorAll('[data-o]').forEach(th => th.addEventListener('click', () => { const [c, f, m] = th.dataset.o.split(':'); if (m != null) { const C0 = cmpCtx; tab = 'fight'; window.JamLive.setBack(() => { cmpCtx = C0; compareAct(C0.zone, C0.arr.map(x => ({ id: x.r.code, month: x.month, start: x.at, dur: x.f.endTime, result: x.f.kill ? 'kill' : 'wipe', bossPct: x.f.fightPercentage, deaths: x.deaths }))); }); window.JamLive.openIn(bd, c, m); return; } openFight(c, +f); }));
   }
 
   // 트라이 비교: 파티원별 점수 흐름

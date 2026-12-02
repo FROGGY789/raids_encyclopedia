@@ -397,7 +397,7 @@
     catch (e) { box.innerHTML = `<p class="hint" style="color:#c0392b">저장소에서 목록을 못 읽음: ${esc(e.message)} · 이 PC에 남은 기록만 표시</p>`; list = noField(lsGet(LOCAL_KEY, []).map(s => ({ id: s.id, start: s.start, dur: s.dur, zone: s.zone && s.zone.name, boss: s.boss, bossPct: s.bossPct, result: s.result, month: s.month, local: 1 }))); }
     if (!list.length) { box.insertAdjacentHTML('beforeend', '<p class="hint">아직 기록 없음. 게임 PC에서 연결한 뒤 전투를 하면 끝날 때마다 여기에 쌓임.</p>'); return; }
     box.innerHTML += list.slice(0, 200).map(r => `<button type="button" class="lv-row" data-id="${esc(r.id)}" data-m="${esc(r.month)}" style="display:flex;width:100%;gap:12px;align-items:center;text-align:left;border:none;background:var(--card,#ececef);border-radius:12px;padding:10px 14px;margin:6px 0;cursor:pointer">
-        <span style="font-weight:800;min-width:46px;color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</span>
+        <span style="font-weight:800;min-width:46px;color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? clearOf(r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths, sizeOf(r)) : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</span>
         <span style="flex:1;min-width:0"><b>${esc(r.zone || '')}</b> ${esc(r.boss || '')}<br><small class="hint">${new Date(r.start).toLocaleString('ko-KR')} · ${mmss(r.dur)}${r.me ? ' · ' + esc(JOB_KO[r.me] || r.me) : ''}</small></span></button>`).join('');
     box.querySelectorAll('.lv-row').forEach(b => b.addEventListener('click', () => openFight(b.dataset.id, b.dataset.m)));
   }
@@ -510,7 +510,7 @@
       const body = c.querySelector('.dbody');
       // 던전은 마지막이 클리어면 중간 잡몹 전투의 남은 체력은 의미 없어서 숨김 (토벌전·레이드는 트라이마다 남은 체력이 중요해서 그대로)
       const quiet = kind === '던전' && arr[0].result === 'kill';
-      const rowBtn = (r, big) => `<button type="button" class="lv-go2" data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:${big ? '6px 4px' : '2px 4px 2px 22px'};cursor:pointer;font-size:${big ? 13.5 : 12.5}px${big ? '' : ';opacity:.8'}">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${big ? '' : '└ '}${esc(r.boss || '')}${r._ph ? ` <small class="hint">${r._ph}</small>` : ''} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.fightDur || r.dur)}${r.phases > 1 ? ' · 페이즈 ' + r.phases + '개' : ''}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`;
+      const rowBtn = (r, big) => `<button type="button" class="lv-go2" data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:${big ? '6px 4px' : '2px 4px 2px 22px'};cursor:pointer;font-size:${big ? 13.5 : 12.5}px${big ? '' : ';opacity:.8'}">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? clearOf(r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths, sizeOf(r)) : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${big ? '' : '└ '}${esc(r.boss || '')}${r._ph ? ` <small class="hint">${r._ph}</small>` : ''} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.fightDur || r.dur)}${r.phases > 1 ? ' · 페이즈 ' + r.phases + '개' : ''}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`;
       // 페이즈가 여러 개인 판: 마지막(최종) 페이즈를 크게, 앞 페이즈는 아래에 작게 (던전 카드처럼)
       body.innerHTML = items.map(r => r.rows && r.rows.length > 1
         ? rowBtn(Object.assign({}, r, { _ph: `${r.rows.length}페 · 최종` }), true) + r.rows.slice(0, -1).reverse().map((x, k) => rowBtn(Object.assign({}, x, { _ph: `${r.rows.length - 1 - k}페` }), false)).join('')
@@ -519,7 +519,11 @@
       body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who)));
       if (multi && items.length >= 2) {
         body.insertAdjacentHTML('afterbegin', `<button type="button" class="lv-cmp" style="display:block;width:100%;margin:6px 0 8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.8);font:inherit;font-size:13.5px;font-weight:800;color:var(--ac);cursor:pointer;text-align:left">트라이 ${items.length}번 비교 →</button>`);
-        body.querySelector('.lv-cmp').addEventListener('click', () => { const bd = el.closest('.rv-bd') || el; backTo = null; compare(bd, zn, arr.slice(), () => { if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('logs'); }); });
+        body.querySelector('.lv-cmp').addEventListener('click', () => {
+          // FFLogs 비교와 같은 화면으로 (트라이 = 페이즈 묶은 한 판, 마지막 페이즈 기록으로 분석)
+          if (window.JamReview && window.JamReview.compareAct) { const P = pullsOf(arr.slice()).sort((a, b) => a.start - b.start).map(r => { const last = r.rows ? r.rows[r.rows.length - 1] : r; return { id: last.id, month: last.month, start: r.start, dur: last.dur, result: r.result, bossPct: r.bossPct, deaths: r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths }; }); window.JamReview.compareAct(zn, P); return; }
+          const bd = el.closest('.rv-bd') || el; backTo = null; compare(bd, zn, arr.slice(), () => { if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('logs'); });
+        });
       }
       grid.appendChild(c);
     });
@@ -530,6 +534,9 @@
   }
   /* 한 판(트라이) 묶기: 토벌전·레이드에서 페이즈가 넘어갈 때 잠깐 전투가 끊겨 ACT 기록이 둘로 나뉜 경우,
    * 같은 인스턴스 안(들어온 시각이 같음 · 옛 기록은 15분 안)이고 앞 기록에서 전멸도 클리어도 안 했으면 같은 판(1페→2페, 사이 컷신 포함)으로 봄 */
+  // 클리어 세분: 파티 사망 0 = 완벽, 인원의 1/4 이하 = 무난, 그 이상 = 간신히
+  const clearOf = (deaths, size) => deaths == null ? '클리어' : deaths === 0 ? '완벽 클리어' : deaths / Math.max(1, size || 8) <= 0.25 ? '무난 클리어' : '간신히 클리어';
+  const sizeOf = r => (r.pt && r.pt.length) || 8;
   function pullsOf(rows) {
     const A = rows.slice().sort((a, b) => a.start - b.start), out = [];
     A.forEach(r => {
@@ -617,7 +624,7 @@
         ${st.AB.slice(0, 14).map(a => `<tr style="border-top:1px solid var(--line,#dddbe2)"><td style="padding:6px 4px"><b>${esc(a.n)}</b>${nl(a.n)}</td><td>${a.d || ''}</td><td>${a.s || ''}</td><td class="hint">${[...new Map([...a.dBy].concat([...a.sBy].map(([k, v]) => [k, (a.dBy.get(k) || 0) + v])))].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([n, v]) => `${esc(n)} ${v}`).join(' · ')}</td></tr>`).join('')}</table></section>
       <section style="margin-top:14px"><h3 style="margin:0 0 6px">사람별</h3><table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr style="text-align:left;color:var(--sub,#6f6c78)"><th>이름</th><th>사망</th><th>첫 번째로 쓰러짐</th><th>혼자 맞음</th><th>참여</th></tr>
         ${st.PP.map(q => `<tr style="border-top:1px solid var(--line,#dddbe2)"><td style="padding:6px 4px"><b>${esc(q.n)}</b> <small class="hint">${esc(JOB_KO[q.job] || q.job)}</small></td><td>${q.d || ''}</td><td>${q.first || ''}</td><td>${q.s || ''}</td><td>${q.tries}판</td></tr>`).join('')}</table></section>
-      <section style="margin-top:14px"><h3 style="margin:0 0 6px">트라이 목록</h3>${top.slice().reverse().map(({ r, s, i }) => { const D = (s && s.deaths || []).slice().sort((a, b) => a.t - b.t); return `<button type="button" class="lv-go3" data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:flex;gap:10px;width:100%;text-align:left;border:none;background:transparent;padding:7px 4px;cursor:pointer;font-size:13.5px;border-top:1px solid var(--line,#dddbe2)"><b style="min-width:34px">${i + 1}트</b><b style="min-width:64px;color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? '클리어' : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b><span class="hint">${hhmm(r.start)} · ${mmss(r.dur)}${r.phases > 1 ? ` · 페이즈 ${r.phases}개` : ''} · 사망 ${D.length}${D[0] ? ` · 첫 사망 ${mmss(D[0].t)} ${esc(D[0].name)} ← ${esc(D[0].by)}` : ''}</span></button>`; }).join('')}</section>`;
+      <section style="margin-top:14px"><h3 style="margin:0 0 6px">트라이 목록</h3>${top.slice().reverse().map(({ r, s, i }) => { const D = (s && s.deaths || []).slice().sort((a, b) => a.t - b.t); return `<button type="button" class="lv-go3" data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:flex;gap:10px;width:100%;text-align:left;border:none;background:transparent;padding:7px 4px;cursor:pointer;font-size:13.5px;border-top:1px solid var(--line,#dddbe2)"><b style="min-width:34px">${i + 1}트</b><b style="min-width:64px;color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? clearOf(r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths, sizeOf(r)) : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b><span class="hint">${hhmm(r.start)} · ${mmss(r.dur)}${r.phases > 1 ? ` · 페이즈 ${r.phases}개` : ''} · 사망 ${D.length}${D[0] ? ` · 첫 사망 ${mmss(D[0].t)} ${esc(D[0].name)} ← ${esc(D[0].by)}` : ''}</span></button>`; }).join('')}</section>`;
     el.querySelector('.lv-bk').addEventListener('click', back);
     partyScores(el, PU, sumOf, () => compare(el, zone, rows, back));
     el.querySelectorAll('.lv-go3').forEach(b => b.addEventListener('click', () => { backTo = () => compare(el, zone, rows, back); host = el; openFight(b.dataset.id, b.dataset.m); }));
@@ -657,5 +664,5 @@
 
   function openIn(el, id, month, who) { host = el; openFight(id, month, who); }
 
-  window.JamLive = { useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();
