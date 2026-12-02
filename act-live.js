@@ -79,7 +79,7 @@
     if (S.batch && !S._imp) { (S.liveQ = S.liveQ || []).push(L); return; } // 가져오는 중 들어온 실시간 줄은 잠깐 모아 둠
     S.seen++;
     const type = String(L[0]), t = tms(L[1]);
-    if (type === '01') { endFight(t, 'zone'); S.zone = { id: L[2], name: L[3] }; S.inst = false; S.zin = t; emit(); return; }
+    if (type === '01') { endFight(t, 'zone'); S.zone = { id: L[2], name: L[3] }; S.inst = false; S.zin = t; S.wmPre = {}; emit(); return; }
     if (type === '02') { S.meId = L[2]; S.me = L[3]; emit(); return; }
     if (type === '03') {
       S.actors.set(L[2], { name: L[3], job: JOB[parseInt(L[4], 16)] || '', owner: L[6], maxHp: +L[12] || 0 });
@@ -161,6 +161,14 @@
       });
       return;
     }
+    if (type === '27' || type === '28' || type === '35') { // 머리 위 징 · 필드 마커 · 선(테더) — 다시보기용
+      const F = S.fight; if (!F) { if (type === '28') { (S.wmPre = S.wmPre || {})[L[3]] = L[2] === 'Delete' ? null : [+L[6], +L[7]]; } return; }
+      const rt = t - F.start;
+      if (type === '27') (F.mk || (F.mk = [])).push([rt, L[2], L[6]]);
+      else if (type === '28') (F.wm || (F.wm = [])).push([rt, L[3], L[2] === 'Delete' ? null : Math.round(+L[6] * 10) / 10, L[2] === 'Delete' ? null : Math.round(+L[7] * 10) / 10]);
+      else (F.te || (F.te = [])).push([rt, L[2], L[4], L[8]]);
+      return;
+    }
     if (type === '263') { // 시전의 바닥 위치(땅에 찍는 기술): 시전 기록에 실제 터질 자리 붙이기
       const F = S.fight; if (!F || !F.ec) return;
       for (let i = F.ec.length - 1; i >= 0 && i >= F.ec.length - 60; i--) { const c = F.ec[i]; if (c[2] === L[2] && c[8] === L[3]) { c[4] = Math.round(+L[4] * 10) / 10; c[5] = Math.round(+L[5] * 10) / 10; c[6] = Math.round((+L[7] || 0) * 100) / 100; c[9] = 1; break; } }
@@ -206,11 +214,11 @@
       return;
     }
   }
-  // 다시보기: 사람·적마다 1초에 한 번 [초, x, y, 방향, HP%]
+  // 다시보기: 사람·적마다 0.5초에 한 번 [초, x, y, 방향, HP%]
   function posAt(F, id, rt, x, y, h, hp, mx) {
     if (!id || !(isPlayer(id) || isEnemy(id)) || x == null || x === '') return;
-    const sec = Math.floor(rt / 1000), P = F.pos || (F.pos = {}), a = P[id] || (P[id] = []);
-    if (a.length && a[a.length - 1][0] === sec) return; if (a.length > 3600) return;
+    const sec = Math.floor(rt / 500) / 2, P = F.pos || (F.pos = {}), a = P[id] || (P[id] = []);
+    if (a.length && a[a.length - 1][0] === sec) return; if (a.length > 7200) return;
     const X = +x, Y = +y; if (!isFinite(X) || !isFinite(Y)) return;
     a.push([sec, Math.round(X * 10) / 10, Math.round(Y * 10) / 10, Math.round((+h || 0) * 100) / 100, +mx ? (isEnemy(id) ? Math.round(+hp / +mx * 10000) / 100 : Math.round(+hp / +mx * 100)) : null]);
   }
@@ -227,7 +235,7 @@
     // 다시보기용: 적 기술이 실제로 터진 자리 [ms, 이름, 시전자, x, y, 방향, 대상] (같은 시전자·기술은 1.5초에 한 번)
     if (isEnemy(src) && !/^(공격|attack)$|ＡＡ|\/AA/i.test(abil) && L[40] !== '' && L[40] != null) {
       const rt = t - F.start, er = F.er || (F.er = []), k = src + L[4], lk = F._erK || (F._erK = {});
-      if (er.length < 3000 && !(lk[k] != null && rt - lk[k] < 1500)) { lk[k] = rt; let gx = +L[40], gy = +L[41], gh = +L[43] || 0, gd = 0; const ec = F.ec || []; for (let i = ec.length - 1; i >= 0 && i >= ec.length - 80; i--) { const c = ec[i]; if (rt - c[0] > 15000) break; if (c[2] === src && c[8] === L[4]) { if (c[9]) { gx = c[4]; gy = c[5]; gh = c[6]; gd = 1; } break; } } er.push([rt, abil, src, Math.round(gx * 10) / 10, Math.round(gy * 10) / 10, Math.round(gh * 100) / 100, isPlayer(tgt) ? tgt : '', gd]); }
+      if (er.length < 3000 && !(lk[k] != null && rt - lk[k] < 1500)) { lk[k] = rt; let gx = +L[40], gy = +L[41], gh = +L[43] || 0, gd = 0; const ec = F.ec || []; for (let i = ec.length - 1; i >= 0 && i >= ec.length - 80; i--) { const c = ec[i]; if (rt - c[0] > 15000) break; if (c[2] === src && c[8] === L[4]) { if (c[9]) { gx = c[4]; gy = c[5]; gh = c[6]; gd = 1; } break; } } er.push([rt, abil, src, Math.round(gx * 10) / 10, Math.round(gy * 10) / 10, Math.round(gh * 100) / 100, isPlayer(tgt) ? tgt : '', gd, L[4]]); }
     }
     // 효과 8쌍(플래그, 값) 중 피해·회복 찾기
     let dmg = 0, heal = 0, crit = 0, dh = 0; S._ls = 0;
@@ -300,7 +308,7 @@
   // 저장 안 한 전투 기록 (실시간 탭에 이유 표시)
   function skip(F, why) { if (S.batch) return; S.skips = [{ t: F.start, zone: F.zone && F.zone.name, why }].concat(S.skips || []).slice(0, 8); }
   // 해석기 버전 — 고칠 때마다 올림. 화면 · 저장 파일에 남아서 어느 해석기로 저장됐는지 알 수 있음
-  const PARSER_V = '12-06·2';
+  const PARSER_V = '12-06·3';
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
@@ -321,7 +329,7 @@
     const EA = new Map(); F.au.forEach(x => { if (!isEnemy(x.tgt) || !x.b.length) return; const e = EA.get(x.name) || { n: x.name, id: x.id, c: 0, b: [] }; e.c += x.n || x.b.length; e.b = e.b.concat(x.b); EA.set(x.name, e); });
     EA.forEach(e => { e.b.sort((a, b) => a[0] - b[0]); const m = []; e.b.forEach(r => { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); }); e.b = m; });
     const enemies = [...F.enemies.entries()].map(([eid, e]) => ({ id: eid, name: e.name, max: e.max, dmg: e.dmg, boss: e === boss }));
-    return { v: 2, pv: PARSER_V, src: 'act', id, zin: F.zin, wiped: result !== 'kill' && wiped, phases: F.phases || 1, start: F.start, dur, zone: F.zone, kind: (k => k === '필드' ? '던전' : k)(zoneKind(F.zone)), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, ec: F.ec || [], er: F.er || [], title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
+    return { v: 2, pv: PARSER_V, src: 'act', id, zin: F.zin, wiped: result !== 'kill' && wiped, phases: F.phases || 1, start: F.start, dur, zone: F.zone, kind: (k => k === '필드' ? '던전' : k)(zoneKind(F.zone)), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, ec: F.ec || [], er: F.er || [], mk: F.mk || [], te: F.te || [], wm: (F.wm || []).concat(Object.entries(S.wmPre || {}).filter(([, v]) => v).map(([k, v]) => [-1, k, Math.round(v[0] * 10) / 10, Math.round(v[1] * 10) / 10])), title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
   }
 
   /* ---------- 비공개 저장소 ---------- */
@@ -373,7 +381,7 @@
   }
   /* ---------- 지난 로그 파일(FFXIVLogs/Network_….log) 가져오기 ----------
    * 한 줄씩 읽어서 실시간과 같은 해석기에 넣고, 전투마다 요약을 모았다가 저장소에 한 번에 저장(이미 있는 전투는 건너뜀) */
-  const KEEP = new Set(['01', '02', '03', '11', '20', '21', '22', '24', '25', '26', '30', '33', '34', '37', '38', '39', '260', '263']);
+  const KEEP = new Set(['01', '02', '03', '11', '20', '21', '22', '24', '25', '26', '30', '33', '34', '37', '38', '39', '260', '263', '27', '28', '35']);
   async function importLog(file, prog, force, dbg, opt) {
     opt = opt || {}; let stop = false; // opt.at = 이 판(시작 시각)만: 그 시간대만 읽고 그 판 하나만 저장
     // 진단 자료: 마지막 전투의 피해·회복·효과·보호막(37) 줄을 데이터 저장소 debug/ 에 저장 (해석기 맞추기용)

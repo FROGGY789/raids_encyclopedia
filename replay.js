@@ -61,7 +61,34 @@
     [/에어로가|aerial blast|대기 폭발|영원한 낙원|열풍|헬파이어|hellfire|다이아몬드 더스트|diamond dust|대해일|tidal wave|심판의 번개|judgment bolt|궁극|ultima$/i, { k: 'none' }],
   ];
   const LB = n => window.JamNoteLink && window.JamNoteLink.label ? window.JamNoteLink.label(n) : n;
-  const shapeOf = (n, helper, hasTgt) => { for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
+  /* 게임 데이터(Action 시트)의 장판 모양·크기: CastType · EffectRange · XAxisModifier · Omen(부채꼴 각도)
+   * 기술 번호마다 한 번 받아서 이 브라우저에 저장. 못 받으면 위 이름 표로 */
+  const GEO_KEY = 'jamkeon.actGeo.v1';
+  let GEO = {}; try { GEO = JSON.parse(localStorage.getItem(GEO_KEY) || '{}') || {}; } catch (e) { GEO = {}; }
+  const geoWait = new Set();
+  function geoLoad(ids, done) {
+    const need = [...new Set(ids.map(x => typeof x === 'number' ? x : parseInt(x, 16)).filter(x => x > 0 && !(x in GEO) && !geoWait.has(x)))]; if (!need.length) return;
+    need.forEach(x => geoWait.add(x));
+    const chunks = []; for (let i = 0; i < need.length; i += 80) chunks.push(need.slice(i, i + 80));
+    Promise.all(chunks.map(c => fetch(`https://v2.xivapi.com/api/sheet/Action?rows=${c.join(',')}&fields=CastType,EffectRange,XAxisModifier,Omen.Path`).then(r => r.ok ? r.json() : { rows: [] }).catch(() => ({ rows: [] }))))
+      .then(rs => { rs.forEach(r => (r.rows || []).forEach(x => { const f = x.fields || {}, om = (f.Omen && f.Omen.fields && f.Omen.fields.Path) || '', fan = /fan(\d{2,3})/.exec(om); GEO[x.row_id] = [f.CastType || 0, f.EffectRange || 0, f.XAxisModifier || 0, fan ? +fan[1] : 0, /sircle|donut/.test(om) ? 1 : 0]; }));
+        need.forEach(x => { if (!(x in GEO)) GEO[x] = null; geoWait.delete(x); }); try { localStorage.setItem(GEO_KEY, JSON.stringify(GEO)); } catch (e) { } if (done) done(); });
+  }
+  function geoShape(id) {
+    const g = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)]; if (!g) return null;
+    const [ct, er, xw, fan, dn] = g;
+    if (er >= 30 && (ct === 2 || ct === 5 || ct === 1)) return { k: 'none' }; // 전체 공격
+    if (ct === 1) return er > 0 ? { k: 'tgt', r: er } : { k: 'tgt', r: 2.5 };
+    if (dn || ct === 10) return { k: 'donut', ri: Math.max(2, er * 0.35), ro: er + 1 };
+    if (ct === 2 || ct === 7) return { k: 'c', r: er };
+    if (ct === 5 || ct === 6) return { k: 'c', r: er };
+    if (ct === 3 || ct === 13) return { k: 'cone', r: er + 1, deg: fan || 90 };
+    if (ct === 4 || ct === 8) return { k: 'line', w: xw || 4, l: er + 1 };
+    if (ct === 12) return { k: 'line2', w: xw || 4, l: er };
+    if (ct === 11) return { k: 'cross', w: xw || 4, l: er };
+    return null;
+  }
+  const shapeOf = (n, helper, hasTgt, id) => { const g = geoShape(id); if (g) return g.k === 'tgt' && !hasTgt ? { k: 'none' } : g; for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
   function prep(sum) {
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
     if (!PL.length) return null;
@@ -74,7 +101,8 @@
     let cx = qs(all, q => q[1]), cy = qs(all, q => q[2]);
     if (!all.length) { cx = median(pts.map(q => q[1])); cy = median(pts.map(q => q[2])); }
     const dists = PL.flatMap(p => pos[p.id].map(q => Math.hypot(q[1] - cx, q[2] - cy))).sort((a, b) => a - b);
-    const R = Math.max(12, Math.min(50, (dists[Math.floor(dists.length * 0.96)] || 20) * 1.12));
+    const eR = (sum.ec || []).filter(c => c[9]).map(c => Math.hypot(c[4] - cx, c[5] - cy)).sort((a, b) => a - b), eMax = eR.length ? eR[Math.floor(eR.length * 0.98)] : 0;
+    const R = Math.max(18, Math.min(50, Math.max((dists[Math.floor(dists.length * 0.98)] || 20) * 1.08, eMax + 3)));
     // 역할 칸: T1 T2 H1 H2 D1~D4 (직업 순서대로)
     const used = { T: 0, H: 0, D: 0 }, SL = { T: ['T1', 'T2'], H: ['H1', 'H2'], D: ['D1', 'D2', 'D3', 'D4'] };
     PL.forEach(p => { const r = ROLE(p.job); p._slot = SL[r][used[r]++] || null; p._role = r; });
@@ -89,21 +117,21 @@
       const near = (arr, tt) => { if (!arr || !arr.length) return null; let b = arr[0]; for (const q of arr) { if (q[0] * 1000 > tt + 1000) break; b = q; } return b; };
       PL.forEach(p => (p.th || []).forEach(h => {
         const n = String(abn[h[1]] || ''); if (!n || /^(공격|attack)$|ＡＡ|\/AA/i.test(n)) return;
-        const sh = shapeOf(n, true, true); if (sh.k === 'none') return;
+        const sh = shapeOf(n, true, true, h[1]); if (sh.k === 'none') return;
         const me = near(pos[p.id], h[0]); if (!me) return;
         let x = me[1], y = me[2], hd = 0, tg = p.id;
         if ((sh.k === 'line' || sh.k === 'cone') && bid) { const bp = near(pos[bid], h[0]); if (bp) { x = bp[1]; y = bp[2]; hd = Math.atan2(me[1] - bp[1], me[2] - bp[2]); tg = ''; } }
         else if (sh.k === 'c' && /폭발|폭탄|bomb|burst/i.test(n)) { let best = null, bd = 1e9, bi = ''; EN.forEach(e => { if (!/폭탄|bomb/i.test(e.name || '')) return; const q = near(pos[e.id], h[0]); if (!q || q[0] * 1000 < h[0] - 15000) return; const d = Math.hypot(q[1] - me[1], q[2] - me[2]); if (d < bd) { bd = d; best = q; bi = e.id; } }); if (best && bd < 9) { x = best[1]; y = best[2]; tg = ''; } h._bomb = best && bd < 9 ? bi : ''; }
         else if (sh.k === 'c') tg = '';
         if (rr.some(r => r[1] === n && Math.abs(r[0] - h[0]) < 400 && (sh.k === 'line' || sh.k === 'cone' ? Math.abs(Math.atan2(Math.sin(r[5] - hd), Math.cos(r[5] - hd))) < 0.3 : Math.hypot(r[3] - x, r[4] - y) < 2.5))) return;
-        rr.push([h[0], n, sh.k === 'line' || sh.k === 'cone' ? bid : h._bomb || '~', x, y, hd, tg, 1]);
+        rr.push([h[0], n, sh.k === 'line' || sh.k === 'cone' ? bid : h._bomb || '~', x, y, hd, tg, 1, h[1]]);
       }));
       rr.sort((a, b) => a[0] - b[0]); erS = rr;
       // 시전 중 표시: 같은 이름의 시전 시작이 8초 안에 있었으면 그때부터
-      ecS = rr.map(r => { const b = [...begins].reverse().find(c => c[1] === r[1] && c[0] <= r[0] && r[0] - c[0] < 8000); return b ? [b[0], r[1], r[2], r[0] - b[0], r[3], r[4], r[5], r[6], '', 1] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0]);
+      ecS = rr.map(r => { const b = [...begins].reverse().find(c => c[1] === r[1] && c[0] <= r[0] && r[0] - c[0] < 8000); return b ? [b[0], r[1], r[2], r[0] - b[0], r[3], r[4], r[5], r[6], r[8], 1] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0]);
       erS._syn = 1;
     }
-    return { pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, real: !!(ecS.length || erS.length) };
+    return { pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: sum.mk || [], real: !!(ecS.length || erS.length) };
   }
   // 1초 간격(빈 곳 있음) 기록을 시간으로 보간
   function at(arr, t) {
@@ -134,6 +162,15 @@
   }
 
   function mount(el, sum, opt) {
+    // 게임 데이터(장판 모양)가 아직 없는 기술이 있으면 받아 온 뒤 같은 시점에서 다시 그림
+    let off = null, curT = (opt || {}).t0 || 0;
+    const ids = [].concat((sum.ec || []).map(c => c[8]), (sum.er || []).map(r => r[8]), ...(sum.players || []).map(p => (p.th || []).map(h => h[1]))).filter(x => x != null && x !== '');
+    const o2 = Object.assign({}, opt || {}, { onTime: tt => { curT = tt; if (opt && opt.onTime) opt.onTime(tt); } });
+    off = mount0(el, sum, o2);
+    geoLoad(ids, () => { if (!el.isConnected) return; if (off) off(); off = mount0(el, sum, Object.assign({}, o2, { t0: curT })); });
+    return () => { if (off) off(); };
+  }
+  function mount0(el, sum, opt) {
     opt = opt || {};
     if (!cssOn) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); cssOn = true; }
     const D = prep(sum);
@@ -185,6 +222,7 @@
       else if (sh.k === 'donut') { ctx.arc(sx, sy, sh.ro * k, 0, Math.PI * 2); ctx.arc(sx, sy, sh.ri * k, 0, Math.PI * 2, true); }
       else if (sh.k === 'line') { const px = -fy * sh.w / 2 * k, py = fx * sh.w / 2 * k, ex = sx + fx * sh.l * k, ey = sy + fy * sh.l * k; ctx.moveTo(sx + px, sy + py); ctx.lineTo(ex + px, ey + py); ctx.lineTo(ex - px, ey - py); ctx.lineTo(sx - px, sy - py); ctx.closePath(); }
       else if (sh.k === 'cone') { const d = Math.atan2(fy, fx), w = sh.deg * Math.PI / 360; ctx.moveTo(sx, sy); ctx.arc(sx, sy, sh.r * k, d - w, d + w); ctx.closePath(); }
+      else if (sh.k === 'line2' || sh.k === 'cross') { const seg = (ax, ay) => { const px = -ay * sh.w / 2 * k, py = ax * sh.w / 2 * k, ex = ax * sh.l * k, ey = ay * sh.l * k; ctx.moveTo(sx - ex + px, sy - ey + py); ctx.lineTo(sx + ex + px, sy + ey + py); ctx.lineTo(sx + ex - px, sy + ey - py); ctx.lineTo(sx - ex - px, sy - ey - py); ctx.closePath(); }; seg(fx, fy); if (sh.k === 'cross') seg(-fy, fx); }
       else return false;
       return true;
     }
@@ -212,28 +250,30 @@
       if (kind === 'tgt') return { f: `rgba(255,196,0,${.18 + .3 * u})`, s: '#ffd23f', lw: 2.5 };
       return { f: `rgba(255,120,30,${.16 + .34 * u})`, s: '#ff9a3d', lw: 2.5 };
     }
-    function fillZone(sh, x, y, h, kind, u, label) {
+    function fillZone(sh, x, y, h, kind, u, label, later) {
       if (!shapePath(sh, x, y, h)) return;
-      const st = zoneStyle(kind, u); ctx.fillStyle = st.f; ctx.fill('evenodd'); ctx.strokeStyle = st.s; ctx.lineWidth = st.lw; ctx.stroke();
-      // 시전 진행: 같은 모양이 안에서 차오름
-      if (kind === 'cast' && u > 0 && (sh.k === 'c' || sh.k === 'tgt')) { const k = KK(), [sx, sy] = toS(x, y); ctx.fillStyle = 'rgba(255,120,30,.28)'; ctx.beginPath(); ctx.arc(sx, sy, sh.r * k * u, 0, Math.PI * 2); ctx.fill(); }
+      const st = zoneStyle(kind, u);
+      if (later) { ctx.setLineDash([7, 6]); ctx.strokeStyle = 'rgba(255,170,90,.75)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
+      else { ctx.fillStyle = st.f; ctx.fill('evenodd'); ctx.strokeStyle = st.s; ctx.lineWidth = st.lw; ctx.stroke(); }
       if (label) { const k = KK(), [sx, sy] = toS(x, y), fx = Math.sin(h), fy = Math.cos(h); let lx = sx, ly = sy; if (sh.k === 'line') { lx += fx * sh.l * k * 0.35; ly += fy * sh.l * k * 0.35; } else if (sh.k === 'cone') { lx += fx * sh.r * k * 0.55; ly += fy * sh.r * k * 0.55; } outlined(label, lx, ly, 12 * U(), '#fff3e0'); }
     }
     function drawReal() {
       const bars = new Map(), labeled = new Set();
+      // 지금 시전 중인 것 중 가장 먼저 터지는 묶음만 진하게, 나중 것은 점선 테두리만 (무엇을 먼저 피할지 한눈에)
+      let firstEnd = 1e15; for (const c of D.ec) { if (c[0] > t) break; const e2 = c[0] + (c[3] || 0); if (c[3] && t <= e2 && shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]).k !== 'none') firstEnd = Math.min(firstEnd, e2); }
       for (let i = 0; i < D.ec.length; i++) {
         const c = D.ec[i]; if (c[0] > t) break; const end = c[0] + (c[3] || 0); if (t > end || !c[3]) continue;
-        const u = (t - c[0]) / c[3], tg = c[7] ? posAt2(c[7], t) : null, me = c[9] ? null : posAt2(c[2], t), sh = shapeOf(c[1], isHelper(c[2]), !!c[7]);
+        const u = (t - c[0]) / c[3], tg = c[7] ? posAt2(c[7], t) : null, me = c[9] ? null : posAt2(c[2], t), sh = shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]);
         const [x, y] = sh.k === 'tgt' && tg ? tg : me || [c[4], c[5]], hd = c[9] ? c[6] : me ? me[2] : c[6];
         if (zonesOn && sh.k !== 'none' && !((sh.k === 'c' || sh.k === 'donut') && isHelper(c[2]) && parked(D.ec, i, 0, 4, 5, 9))) {
           const lk = c[1] + '@' + Math.round(c[0] / 400), first = !labeled.has(lk); labeled.add(lk);
-          fillZone(sh, x, y, sh.k === 'tgt' ? 0 : hd, sh.k === 'tgt' ? 'tgt' : 'cast', u, first ? `${LB(c[1])} ${((end - t) / 1000).toFixed(1)}` : ((end - t) / 1000).toFixed(1));
+          const isBombCaster = D.EN.some(e => e.id === c[2] && /폭탄|bomb/i.test(e.name || '')); fillZone(sh, x, y, sh.k === 'tgt' ? 0 : hd, sh.k === 'tgt' ? 'tgt' : 'cast', u, isBombCaster ? '' : first ? `${LB(c[1])} ${((end - t) / 1000).toFixed(1)}` : '', end - firstEnd > 400);
         }
         const bk = c[1] + '@' + Math.round(c[0] / 400); const b = bars.get(bk) || bars.set(bk, { n: c[1], s: c[0], e: end, cnt: 0 }).get(bk); b.cnt++;
       }
       if (zonesOn) for (let i = 0; i < D.er.length; i++) {
         const r = D.er[i]; if (r[0] > t) break; const age = t - r[0]; if (age > 900) continue;
-        const sh = shapeOf(r[1], isHelper(r[2]), !!r[6]); if (sh.k === 'none') continue;
+        const sh = shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]); if (sh.k === 'none') continue;
         if ((sh.k === 'c' || sh.k === 'donut') && isHelper(r[2]) && parked(D.er, i, 0, 3, 4, 7)) continue;
         const tg = r[6] ? posAt2(r[6], r[0]) : null, [x, y] = sh.k === 'tgt' && tg ? tg : [r[3], r[4]];
         ctx.globalAlpha = 1 - age / 900; fillZone(sh, x, y, r[5], 'hit', 1, age < 500 ? LB(r[1]) : ''); ctx.globalAlpha = 1;
@@ -260,6 +300,12 @@
       ctx.strokeStyle = 'rgba(210,205,235,.55)'; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.strokeStyle = 'rgba(210,205,235,.13)'; ctx.lineWidth = 1; ctx.beginPath(); [0.25, 0.5, 0.75].forEach(f => { ctx.moveTo(ox + rr * f, oy); ctx.arc(ox, oy, rr * f, 0, Math.PI * 2); }); ctx.moveTo(ox - rr, oy); ctx.lineTo(ox + rr, oy); ctx.moveTo(ox, oy - rr); ctx.lineTo(ox, oy + rr); ctx.stroke();
       [['북', 0, -1], ['동', 1, 0], ['남', 0, 1], ['서', -1, 0]].forEach(([s, dx, dy]) => outlined(s, ox + dx * (rr - 16 * uu), oy + dy * (rr - 16 * uu) + 5 * uu, 14 * uu, s === '북' ? '#ffd23f' : 'rgba(230,226,245,.75)'));
+      // 필드 마커 (A B C D = 원, 1 2 3 4 = 네모)
+      { const cur = {}; D.wm.forEach(m => { if (m[0] <= t) cur[m[1]] = m[2] == null ? null : m; });
+        const WMC = ['#ff5d6c', '#ffd23f', '#5aa9ff', '#c77dff'], WML = ['A', 'B', 'C', 'D', '1', '2', '3', '4'];
+        Object.entries(cur).forEach(([k, m]) => { if (!m) return; const i = +k, [x, y] = toS(m[2], m[3]), r = 14 * uu, col = WMC[i % 4];
+          ctx.globalAlpha = .9; ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.fillStyle = col + '33'; ctx.beginPath(); if (i < 4) ctx.arc(x, y, r, 0, Math.PI * 2); else ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
+          ctx.font = `900 ${15 * uu}px ${FONT}`; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(WML[i] || '?', x, y + 1); ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }); }
       // 보스 시전 → 공략 카드 (장판 + 서야 할 자리)
       const c = curCast(), live = c && t - c.t < 12000 ? c : null;
       castEl.style.opacity = c && t - c.t < 4000 ? 1 : 0; if (c && castEl.textContent !== LB(c.n)) castEl.textContent = LB(c.n);
@@ -334,6 +380,12 @@
         ctx.globalAlpha = 1;
         if (side) { const R0 = rows.get(String(p.id)); if (R0) { const hp = dd ? 0 : Math.round(a[4] != null ? a[4] : 100); if (R0.dead !== dd) { R0.r.classList.toggle('dead', dd); R0.dead = dd; } if (R0.hp !== hp) { R0.u.style.width = Math.max(0, Math.min(100, hp)) + '%'; R0.u.style.background = hp < 30 ? '#d6113f' : hp < 60 ? '#e58a00' : '#2e9e55'; R0.hp = hp; } } }
       });
+      // 선(테더): 생긴 뒤 10초 동안 두 대상 사이 노란 선
+      D.te.forEach(q => { const age = t - q[0]; if (age < 0 || age > 10000) return; const a = posAt2(q[1], t), b = posAt2(q[2], t); if (!a || !b) return; const [ax, ay] = toS(a[0], a[1]), [bx, by] = toS(b[0], b[1]);
+        ctx.globalAlpha = Math.min(1, (10000 - age) / 1500); ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 4 * uu; ctx.setLineDash([10 * uu, 6 * uu]); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; });
+      // 머리 위 징: 6초 동안 대상 머리 위 표시
+      D.mk.forEach(q => { const age = t - q[0]; if (age < 0 || age > 6000) return; const a = posAt2(q[1], t); if (!a) return; const [x, y] = toS(a[0], a[1]);
+        ctx.globalAlpha = Math.min(1, (6000 - age) / 1000); pill('징 ' + String(q[2] || '').replace(/^0+/, ''), x, y - PR - 34 * uu, '#ffd23f', '#2a1600', 11 * uu, 900); ctx.globalAlpha = 1; });
       // 사망 강조: 쓰러진 자리에 퍼지는 빨간 고리 + 이름·기술 (5초)
       let ban = null;
       D.deaths.forEach(d => {
