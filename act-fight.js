@@ -121,7 +121,7 @@
     if (!window.JamFight) { root.innerHTML = '<p class="hint">분석 화면을 못 불러옴</p>'; return; }
     const me = (sum.players || []).find(p => p.me) || (sum.players || [])[0] || {};
     // 아래쪽: 같은 판을 FFLogs 에 올렸으면 숫자 맞춰 보기 (ACT 해석이 맞는지 확인용)
-    root.innerHTML = '<div class="af-main"></div><details class="af-cmp" style="max-width:1400px;margin:10px auto 0"><summary class="meta" style="cursor:pointer;font-weight:700">FFLogs 기록과 숫자 맞춰 보기 (같은 판을 FFLogs 에 올렸을 때)</summary><div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><input class="af-url" placeholder="https://www.fflogs.com/reports/AbCd1234#fight=5" style="flex:1;min-width:260px"><button type="button" class="af-go">비교</button></div><div class="af-out"></div></details>';
+    root.innerHTML = '<div class="af-main"></div><details class="af-cmp" style="max-width:1400px;margin:10px auto 0"><summary class="meta" style="cursor:pointer;font-weight:700">FFLogs 기록과 숫자 맞춰 보기 (같은 판을 FFLogs 에 올렸을 때)</summary><div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><input class="af-url" placeholder="FFLogs 보고서 주소 (예: https://www.fflogs.com/reports/AbCd1234) — fight 번호 없어도 같은 시각 판을 찾아 줌" style="flex:1;min-width:260px"><button type="button" class="af-go">비교</button></div><div class="af-out"></div></details>';
     const cmp = root.querySelector('.af-cmp');
     cmp.querySelector('.af-go').addEventListener('click', () => compare(cmp, sum));
     const main = root.querySelector('.af-main');
@@ -134,11 +134,22 @@
   const ent = t => { const d = (t && t.data) || t || {}; return d.entries || []; };
   async function compare(box, sum) {
     const out = box.querySelector('.af-out'), u = box.querySelector('.af-url').value.trim();
-    const m = u.match(/reports\/([A-Za-z0-9]+)/), f = u.match(/fight=(\d+)/);
-    if (!m || !f) { out.innerHTML = '<p class="meta">주소에 보고서 코드와 #fight= 번호가 있어야 함</p>'; return; }
+    // 보고서 주소면 아무거나: fight 번호가 없거나 last 면 이 ACT 판과 시각이 가장 가까운 전투를 찾음
+    const m = u.match(/reports\/(?:a:)?([A-Za-z0-9]{8,})/) || u.match(/^([A-Za-z0-9]{12,})$/), f = u.match(/fight=(\d+)/);
+    if (!m) { out.innerHTML = '<p class="meta">FFLogs 보고서 주소(…fflogs.com/reports/코드)를 붙여 넣어 줘</p>'; return; }
     if (!window.JamReviewGql) { out.innerHTML = '<p class="meta">FFLogs 연결 모듈 없음</p>'; return; }
-    out.innerHTML = '<p class="meta">FFLogs 에서 불러오는 중… (질의 1번)</p>';
-    let R; try { R = (await window.JamReviewGql(Q_CMP, { c: m[1], f: [+f[1]] })).reportData.report; } catch (e) { out.innerHTML = `<p class="meta">못 불러옴: ${e.message === 'NEED_LOGIN' ? '설정에서 FFLogs 연결 필요' : e.message}</p>`; return; }
+    let fid = f ? +f[1] : null;
+    if (!fid) {
+      out.innerHTML = '<p class="meta">보고서에서 이 판과 같은 시각의 전투 찾는 중…</p>';
+      try {
+        const L = (await window.JamReviewGql(`query($c:String){reportData{report(code:$c){startTime fights{id name startTime endTime kill encounterID}}}}`, { c: m[1] })).reportData.report;
+        const cand = (L.fights || []).filter(x => x.encounterID || x.kill != null).map(x => ({ x, d: Math.abs(L.startTime + x.startTime - sum.start) })).sort((a, b) => a.d - b.d)[0];
+        if (!cand || cand.d > 180000) { out.innerHTML = `<p class="meta">이 보고서에 이 판(${new Date(sum.start).toLocaleTimeString('ko-KR')})과 같은 시각의 전투가 없음. 같은 날 같은 판을 올린 보고서인지 확인해 줘.</p>`; return; }
+        fid = cand.x.id;
+      } catch (e) { out.innerHTML = `<p class="meta">못 불러옴: ${e.message === 'NEED_LOGIN' ? '이 PC에서 회초리 ▸ 설정에 FFLogs 연결이 필요' : e.message}</p>`; return; }
+    }
+    out.innerHTML = '<p class="meta">FFLogs 에서 불러오는 중…</p>';
+    let R; try { R = (await window.JamReviewGql(Q_CMP, { c: m[1], f: [fid] })).reportData.report; } catch (e) { out.innerHTML = `<p class="meta">못 불러옴: ${e.message === 'NEED_LOGIN' ? '이 PC에서 회초리 ▸ 설정에 FFLogs 연결이 필요' : e.message}</p>`; return; }
     const fl = R.fights[0] || {}, fdur = (fl.endTime - fl.startTime) || 1;
     const by = (t, k) => new Map(ent(t).map(e => [e.name, k(e)]));
     const D = by(R.dmg, e => e.total || 0), H = by(R.heal, e => e.total || 0), O = by(R.heal, e => e.overheal || 0), C = by(R.casts, e => e.total || 0);
