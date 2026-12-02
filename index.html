@@ -15,13 +15,13 @@
 <script src="./icon-ids.js?v=20261203a"></script>
 <script src="./combo-ids.js?v=20261202a"></script>
 <script src="./job-rules.js?v=20261203i"></script>
-<script src="./review-fight.js?v=20261204c"></script>
+<script src="./review-fight.js?v=20261204e"></script>
 <script src="./act-zones.js?v=20261202j"></script>
 <script src="./act-fight.js?v=20261203f"></script>
-<script src="./act-live.js?v=20261203w"></script>
+<script src="./act-live.js?v=20261204e"></script>
 <script src="./sim.js?v=20261204d"></script>
 <script src="./notes-link.js?v=20261203a"></script>
-<script src="./replay.js?v=20261203c"></script>
+<script src="./replay.js?v=20261204e"></script>
 <script src="./hub.js?v=20261202k"></script>
 <script src="./support.js"></script>
 </head>
@@ -33,14 +33,14 @@
 <script src="./image-slot.js?v=20261201i"></script>
 <script src="./uwu-data.js?v=20261201i"></script>
 <script src="./notes-seq.js?v=20261201i"></script>
-<script src="./notes-ex.js?v=20261204a"></script>
+<script src="./notes-ex.js?v=20261204e"></script>
 <script src="./notes-ex-more.js?v=20261201i"></script>
 <script src="./notes-seq-ex.js?v=20261203g"></script>
 <script src="./notes-hw.js?v=20261201i"></script>
 <script src="./notes-hw-1.js?v=20261201i"></script>
 <script src="./notes-hw-2.js?v=20261201i"></script>
 <script src="./notes-hw-3.js?v=20261201i"></script>
-<script src="./notes-mit.js?v=20261204a"></script>
+<script src="./notes-mit.js?v=20261204e"></script>
 <script src="./arena3d.js?v=20261204d"></script>
 <style>
 *{box-sizing:border-box}
@@ -71,6 +71,8 @@ html.adm-on .log-photo:not(:has(image-slot[data-filled])){aspect-ratio:auto;heig
 .landing::before,.landing::after{content:'';position:fixed;inset:-25%;z-index:-1;pointer-events:none;filter:blur(70px)}
 .landing::before{opacity:.85;background:radial-gradient(38% 30% at 22% 28%,color-mix(in srgb,var(--aur-a,#a597e3) 80%,transparent),transparent 70%),radial-gradient(32% 26% at 78% 22%,color-mix(in srgb,var(--aur-b,#50c8b9) 62%,transparent),transparent 70%);animation:aur1 20s ease-in-out infinite alternate}
 .landing::after{opacity:.7;background:radial-gradient(42% 32% at 62% 78%,color-mix(in srgb,var(--aur-c,#6e96ff) 58%,transparent),transparent 70%),radial-gradient(28% 26% at 28% 82%,color-mix(in srgb,var(--aur-a,#ffa5d2) 46%,transparent),transparent 70%);animation:aur2 26s ease-in-out infinite alternate}
+/* 회초리·전략게시판처럼 화면을 다 덮는 창이 열려 있으면 뒤 배경 애니메이션은 멈춤 (가려져 있는데 매 프레임 다시 그려서 버벅임) */
+html:has(dialog[open]) .landing::before,html:has(dialog[open]) .landing::after,html:has(dialog[open]) .pearl,html:has(dialog[open]) .jh-bg i{animation:none!important;display:none!important}
 /* 진주 광택: 무지갯빛이 은은하게 도는 막 */
 .pearl{position:fixed;inset:-30%;z-index:-1;pointer-events:none;opacity:.55;mix-blend-mode:soft-light;filter:blur(40px);
   background:conic-gradient(from 0deg at 50% 50%,#ffffff,#ffe4f2,#e4f0ff,#e8fff6,#fff6e0,#f0e6ff,#ffffff);animation:pearlSpin 60s linear infinite}
