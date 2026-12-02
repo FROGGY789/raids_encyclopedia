@@ -146,7 +146,7 @@
       const W = parts.reduce((p2, x) => p2 + x.w, 0) || 1;
       parts.forEach(x => {
         const share = amt * x.w / W, over = overAll * x.w / W, g = x.regen ? 1999999 : 1000000 + x.eff, p = pOf(F, x.src);
-        if (!F.ab[g]) { const a = [...F.au.values()].find(y => y.id === x.eff); F.ab[g] = x.regen ? '재생' : (a ? a.name : '지속 효과 #' + x.eff) + (hot ? ' (지속 회복)' : ''); }
+        if (!F.ab[g]) { const a = [...F.au.values()].find(y => y.id === x.eff); F.ab[g] = x.regen ? '재생' : (a ? a.name : ({ 501: '토둔술' }[x.eff] || '지속 효과 #' + x.eff)) + (hot ? ' (지속 회복)' : ''); } // 장판 도트(토둔술)는 효과 줄이 없어서 이름을 직접
         if (dot) {
           p.dmg += share; const y = p.dab[g] || (p.dab[g] = [0, 0, 0, 0]); y[0] += share; y[1]++; const sec = Math.floor(rt / 1000); p.g[sec] = (p.g[sec] || 0) + share;
           const e = F.enemies.get(tgt); if (e) e.dmg += share;

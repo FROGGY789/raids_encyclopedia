@@ -48,7 +48,8 @@
   // 도트·회복 틱(효과 번호)과 그걸 건 기술이 이름이 같으면 한 줄로 (FFLogs 처럼 「에어로라」 = 시전 + 틱)
   function mergeTicks(sum) {
     if (sum._merged) return; sum._merged = 1;
-    const ab = sum.ab || {}, nm = g => String(ab[g] || '').replace(/\s*\(지속 (회복|피해)\)$/, '').trim();
+    const ab = sum.ab || {}; if (ab['1000501'] && /#501/.test(ab['1000501'])) ab['1000501'] = '토둔술';
+    const nm = g => String(ab[g] || '').replace(/\s*\(지속 (회복|피해)\)$/, '').trim();
     (sum.players || []).forEach(p => ['dab', 'hab'].forEach(key => {
       const T = p[key]; if (!T) return;
       const byName = new Map(Object.keys(T).filter(g => +g < 1000000).map(g => [nm(g), g]));
