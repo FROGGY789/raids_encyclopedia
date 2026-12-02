@@ -1246,7 +1246,7 @@
   const CAT = { mech: ['기믹 실수', '#d6113f'], mit: ['경감 부족', '#7b4fd6'], heal: ['힐 늦음', '#e58a00'], tank: ['탱커 생존기 부족', '#2f6fe4'], burst: ['연속 피격', '#b45309'], etc: ['기타', '#6f6c78'] };
   const tag = c => `<span class="chip" style="background:${CAT[c][1]}">${CAT[c][0]}</span>`;
   const skOf = (S, x) => x.kb ? abName(S, x.kb.g) : x.d.by;
-  const stag = (S, x) => `<span class="chip" style="background:${CAT[x.cat][1]};margin-left:10px" title="${esc(CAT[x.cat][0])}">${esc(skOf(S, x))}</span>`;
+  const stag = (S, x) => `<span class="chip" style="background:${CAT[x.cat][1]};margin-left:10px" title="${esc(CAT[x.cat][0])}">${esc(window.JamNoteLink && window.JamNoteLink.label ? window.JamNoteLink.label(skOf(S, x)) : skOf(S, x))}</span>`;
   const waitDC = (S, tab) => { if (!S.dc) { loadDC(S).then(() => { if (S.tab === tab || DCT.has(S.tab)) render(S); }); return '<p class="loading">사망·피격 기록 분석하는 중…</p>'; } return null; };
   /* ---------- 사망·전멸 ---------- */
   function vDeath(S) {

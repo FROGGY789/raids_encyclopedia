@@ -81,7 +81,12 @@
     const type = String(L[0]), t = tms(L[1]);
     if (type === '01') { endFight(t, 'zone'); S.zone = { id: L[2], name: L[3] }; S.inst = false; S.zin = t; emit(); return; }
     if (type === '02') { S.meId = L[2]; S.me = L[3]; emit(); return; }
-    if (type === '03') { S.actors.set(L[2], { name: L[3], job: JOB[parseInt(L[4], 16)] || '', owner: L[6], maxHp: +L[12] || 0 }); return; }
+    if (type === '03') {
+      S.actors.set(L[2], { name: L[3], job: JOB[parseInt(L[4], 16)] || '', owner: L[6], maxHp: +L[12] || 0 });
+      // 다시보기용: 쫄(폭탄·감옥 등)이 생긴 자리 — 아무도 안 때려도 위치가 남게
+      if (S.fight && isEnemy(L[2]) && L[17] !== '' && L[17] != null) { const F = S.fight, rt = t - F.start; posAt(F, L[2], rt, L[17], L[18], L[20], L[11], L[12]); const sp = F.sp || (F.sp = {}); if (!sp[L[2]]) sp[L[2]] = [rt, window.JamKoName ? window.JamKoName(L[3]) : L[3]]; }
+      return;
+    }
     if (type === '11') { S.party = new Set(L.slice(3, 3 + (+L[2] || 0))); return; }
     if (type === '260') { // 전투 시작·끝 (게임 기준)
       const inGame = L[3] === '1';
@@ -156,12 +161,17 @@
       });
       return;
     }
+    if (type === '263') { // 시전의 바닥 위치(땅에 찍는 기술): 시전 기록에 실제 터질 자리 붙이기
+      const F = S.fight; if (!F || !F.ec) return;
+      for (let i = F.ec.length - 1; i >= 0 && i >= F.ec.length - 60; i--) { const c = F.ec[i]; if (c[2] === L[2] && c[8] === L[3]) { c[4] = Math.round(+L[4] * 10) / 10; c[5] = Math.round(+L[5] * 10) / 10; c[6] = Math.round((+L[7] || 0) * 100) / 100; c[9] = 1; break; } }
+      return;
+    }
     if (type === '20') { // 시전 시작 (보스 시전 기록용)
       if (S.fight && isEnemy(L[2])) {
         const F = S.fight, rt = t - F.start, nm = window.JamKoName ? window.JamKoName(L[5]) : L[5];
         F.bossCasts.push([rt, nm, 'begin']);
         // 다시보기용: 누가·어디서·몇 초 시전·누구를 노림 [ms, 이름, 시전자, 시전ms, x, y, 방향, 대상]
-        const ec = F.ec || (F.ec = []); if (ec.length < 2000) ec.push([rt, nm, L[2], Math.round((+L[8] || 0) * 1000), Math.round(+L[9] * 10) / 10, Math.round(+L[10] * 10) / 10, Math.round((+L[12] || 0) * 100) / 100, L[6] && L[6] !== 'E0000000' && L[6] !== L[2] ? L[6] : '']);
+        const ec = F.ec || (F.ec = []); if (ec.length < 2000) ec.push([rt, nm, L[2], Math.round((+L[8] || 0) * 1000), Math.round(+L[9] * 10) / 10, Math.round(+L[10] * 10) / 10, Math.round((+L[12] || 0) * 100) / 100, L[6] && L[6] !== 'E0000000' && L[6] !== L[2] ? L[6] : '', L[4]]);
         posAt(F, L[2], rt, L[9], L[10], L[12], null, null);
       }
       else if (S.fight && isPlayer(L[2])) { const g = parseInt(L[4], 16) || 0; S.fight.ab[g] = L[5]; pOf(S.fight, L[2]).casts.push([t - S.fight.start, g, L[5], 'b']); }
@@ -217,7 +227,7 @@
     // 다시보기용: 적 기술이 실제로 터진 자리 [ms, 이름, 시전자, x, y, 방향, 대상] (같은 시전자·기술은 1.5초에 한 번)
     if (isEnemy(src) && !/^(공격|attack)$|ＡＡ|\/AA/i.test(abil) && L[40] !== '' && L[40] != null) {
       const rt = t - F.start, er = F.er || (F.er = []), k = src + L[4], lk = F._erK || (F._erK = {});
-      if (er.length < 3000 && !(lk[k] != null && rt - lk[k] < 1500)) { lk[k] = rt; er.push([rt, abil, src, Math.round(+L[40] * 10) / 10, Math.round(+L[41] * 10) / 10, Math.round((+L[43] || 0) * 100) / 100, isPlayer(tgt) ? tgt : '']); }
+      if (er.length < 3000 && !(lk[k] != null && rt - lk[k] < 1500)) { lk[k] = rt; let gx = +L[40], gy = +L[41], gh = +L[43] || 0, gd = 0; const ec = F.ec || []; for (let i = ec.length - 1; i >= 0 && i >= ec.length - 80; i--) { const c = ec[i]; if (rt - c[0] > 15000) break; if (c[2] === src && c[8] === L[4]) { if (c[9]) { gx = c[4]; gy = c[5]; gh = c[6]; gd = 1; } break; } } er.push([rt, abil, src, Math.round(gx * 10) / 10, Math.round(gy * 10) / 10, Math.round(gh * 100) / 100, isPlayer(tgt) ? tgt : '', gd]); }
     }
     // 효과 8쌍(플래그, 값) 중 피해·회복 찾기
     let dmg = 0, heal = 0, crit = 0, dh = 0; S._ls = 0;
@@ -363,7 +373,7 @@
   }
   /* ---------- 지난 로그 파일(FFXIVLogs/Network_….log) 가져오기 ----------
    * 한 줄씩 읽어서 실시간과 같은 해석기에 넣고, 전투마다 요약을 모았다가 저장소에 한 번에 저장(이미 있는 전투는 건너뜀) */
-  const KEEP = new Set(['01', '02', '03', '11', '20', '21', '22', '24', '25', '26', '30', '33', '34', '37', '38', '39', '260']);
+  const KEEP = new Set(['01', '02', '03', '11', '20', '21', '22', '24', '25', '26', '30', '33', '34', '37', '38', '39', '260', '263']);
   async function importLog(file, prog, force, dbg, opt) {
     opt = opt || {}; let stop = false; // opt.at = 이 판(시작 시각)만: 그 시간대만 읽고 그 판 하나만 저장
     // 진단 자료: 마지막 전투의 피해·회복·효과·보호막(37) 줄을 데이터 저장소 debug/ 에 저장 (해석기 맞추기용)

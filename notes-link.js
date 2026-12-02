@@ -82,5 +82,7 @@
     document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
     document.body.appendChild(w);
   }
-  window.JamNoteLink = { raidOf, cardOf, open, open3d, btns, bind, popup };
+  // 화면에 보일 이름: 로그 기술 이름 + (공략일지에서 부르는 기믹 이름)
+  const label = ab => { const k = String(ab || '').trim(); return ALIAS[k] ? `${k} (${ALIAS[k]})` : k; };
+  window.JamNoteLink = { raidOf, cardOf, open, open3d, btns, bind, popup, label };
 })();
