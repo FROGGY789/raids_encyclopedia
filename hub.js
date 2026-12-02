@@ -193,6 +193,32 @@ html.jh-pad body{padding-top:0}
   // 카드를 화면 전체로 키운 뒤 다음 페이지
   // 누른 아이콘 자리에서 다음 페이지가 동그랗게 번져 나오며 열림 (입구는 그 구멍으로 사라짐)
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  /* 입장 화면: 관리자 비밀번호를 한 번 넣어야 들어옴 (한 번 맞으면 이 브라우저에선 다시 안 물음) */
+  function gate() {
+    const A = window.JamAdmin; if (!A || A.on || !A.unlock) return;
+    const st = document.createElement('style');
+    st.textContent = `.jgate{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(240,246,255,.18);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);opacity:0;transition:opacity .5s}
+.jgate.in{opacity:1}
+.jgate form{display:flex;gap:8px;padding:10px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:0 20px 60px -20px rgba(20,40,80,.45),inset 0 0 0 1px rgba(255,255,255,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.jgate input{width:min(240px,52vw);border:0;outline:0;border-radius:999px;padding:12px 18px;font:600 16px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;background:rgba(255,255,255,.85);color:#16151a;letter-spacing:.2em}
+.jgate button{border:0;border-radius:999px;padding:0 20px;font:800 15px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;background:#16243f;color:#fff;cursor:pointer}
+.jgate button:disabled{opacity:.6;cursor:wait}
+.jgate.bad form{animation:jgShake .4s}.jgate.bad input{box-shadow:inset 0 0 0 2px #e5484d}
+@keyframes jgShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+html.jgated body{overflow:hidden}`;
+    document.head.appendChild(st);
+    const g = document.createElement('div'); g.className = 'jgate';
+    g.innerHTML = '<form><input type="password" autocomplete="current-password" aria-label="비밀번호" required><button type="submit" aria-label="확인">확인</button></form>';
+    document.body.appendChild(g); document.documentElement.classList.add('jgated');
+    requestAnimationFrame(() => g.classList.add('in'));
+    const inp = g.querySelector('input'), btn = g.querySelector('button');
+    setTimeout(() => inp.focus(), 50);
+    g.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault(); btn.disabled = true; g.classList.remove('bad');
+      try { await A.unlock(inp.value); } // 맞으면 새로고침
+      catch (err) { btn.disabled = false; void g.offsetWidth; g.classList.add('bad'); inp.select(); inp.title = err.message; }
+    });
+  }
   function go(k, card) {
     if (k === 'review' && !(window.JamAdmin && window.JamAdmin.on)) { if (window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
     if (!card || RM) { show(k); return; }
@@ -226,6 +252,7 @@ html.jh-pad body{padding-top:0}
 
   function boot() {
     addCss(); buildHub(); buildNav(); document.documentElement.classList.add('jh-on');
+    gate();
     try { history.replaceState({ jh: 'hub' }, '', location.pathname + location.search + (location.hash && location.hash !== '#회초리' ? location.hash : '')); } catch (e) {}
     // FFLogs 로그인에서 돌아온 경우(?code=)엔 회초리가 바로 열리니 입구는 건너뜀
     if (new URLSearchParams(location.search).get('code')) { cur = 'review'; hub.hidden = true; navMark('review'); }

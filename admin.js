@@ -14,7 +14,7 @@
   const REPO = (() => {
     const h = location.hostname, seg = location.pathname.split('/').filter(Boolean)[0];
     if (/\.github\.io$/i.test(h) && seg) return h.split('.')[0] + '/' + seg;
-    return 'FROGGY789/survival_diary';
+    return 'FROGGY789/raids_encyclopedia';
   })();
   const BRANCH = 'gh-pages';
   const STATE = '.image-slots.state.json';
@@ -129,7 +129,9 @@
       }
     };
   } else {
-    window.JamAdmin = { on: false, login: () => openLogin(), read: name => readFresh(name) };
+    window.JamAdmin = { on: false, login: () => openLogin(), read: name => readFresh(name),
+      // 입장 화면용: 비밀번호로 바로 잠금 해제 (맞으면 저장하고 새로고침)
+      async unlock(pw) { const t = await unlockToken(pw); await checkToken(t); localStorage.setItem(KEY, t); location.reload(); } };
   }
 
   // 누구나: 저장소(gh-pages)에서 최신 파일을 바로 읽음. Pages 반영(1~2분)을 안 기다려도 됨. 실패하면 Pages 파일
