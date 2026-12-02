@@ -159,11 +159,28 @@
     const rows = (sum.players || []).map(p => {
       const hab = Object.values(p.hab || {}), over = hab.reduce((a, x) => a + x[1], 0), eff = hab.length ? hab.reduce((a, x) => a + x[0], 0) : p.heal;
       const casts = (p.casts || []).filter(c => c[1] !== 7 && c[1] !== 8 && c[3] !== 'b').length;
-      return `<tr><td>${p.name}</td><td class="n">${n(p.dmg)} / ${n(D.get(p.name))}${diff(p.dmg, D.get(p.name))}</td><td class="n">${n(eff)} / ${n(H.get(p.name))}${diff(eff, H.get(p.name))}</td><td class="n">${n(over)} / ${n(O.get(p.name))}</td><td class="n">${casts} / ${n(C.get(p.name))}</td><td class="n">${(p.deaths || []).length} / ${DT.get(p.name) || 0}</td></tr>`;
+      return `<tr class="af-row" data-n="${p.name}" style="cursor:pointer" title="눌러서 기술별로 비교"><td>▸ ${p.name}</td><td class="n">${n(p.dmg)} / ${n(D.get(p.name))}${diff(p.dmg, D.get(p.name))}</td><td class="n">${n(eff)} / ${n(H.get(p.name))}${diff(eff, H.get(p.name))}</td><td class="n">${n(over)} / ${n(O.get(p.name))}</td><td class="n">${casts} / ${n(C.get(p.name))}</td><td class="n">${(p.deaths || []).length} / ${DT.get(p.name) || 0}</td></tr>`;
     }).join('');
     out.innerHTML = `<p class="meta">ACT / FFLogs · 전투 시간 ${Math.round(sum.dur / 1000)}초 / ${Math.round(fdur / 1000)}초${diff(sum.dur, fdur)} · 색: 3% 안 초록 · 10% 안 주황 · 그 밖 빨강. FFLogs 는 같은 ACT 로그를 자기 방식으로 해석한 것이라 정답지로 씀.</p>
       <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left">이름</th><th class="n">피해</th><th class="n">치유</th><th class="n">오버힐</th><th class="n">시전 횟수</th><th class="n">사망</th></tr>${rows}</table></div>
-      <p class="meta">차이가 크면 이 화면을 캡처해서 보내 주면 ACT 해석을 고침.</p>`;
+      <div class="af-ab"></div><p class="meta">이름을 누르면 그 사람의 기술별 ACT / FFLogs 숫자가 나옴. 차이가 크면 그 화면을 캡처해서 보내 주면 ACT 해석을 고침.</p>`;
+    // 사람 행 → 기술별 비교 (FFLogs 질의 1번)
+    const fidOf = new Map(ent(R.dmg).concat(ent(R.heal)).map(e => [e.name, e.id]));
+    out.querySelectorAll('.af-row').forEach(tr => tr.addEventListener('click', async () => {
+      const nm0 = tr.dataset.n, p = (sum.players || []).find(x => x.name === nm0), sid = fidOf.get(nm0), box2 = out.querySelector('.af-ab');
+      if (!p || sid == null) { box2.innerHTML = '<p class="meta">FFLogs 쪽에서 이 사람을 못 찾음</p>'; return; }
+      box2.innerHTML = `<p class="meta">${nm0} 기술별 불러오는 중…</p>`;
+      let Q; try { Q = (await window.JamReviewGql(`query($c:String,$f:[Int],$p:Int){reportData{report(code:$c){d:table(fightIDs:$f,dataType:DamageDone,sourceID:$p,viewBy:Ability) h:table(fightIDs:$f,dataType:Healing,sourceID:$p,viewBy:Ability)}}}`, { c: m[1], f: [fid], p: sid })).reportData.report; } catch (e) { box2.innerHTML = `<p class="meta">못 불러옴: ${e.message}</p>`; return; }
+      const nmA = g => (sum.ab && sum.ab[g]) || ('#' + g);
+      const side = (act, ff, kOf) => {
+        const M = new Map();
+        Object.entries(act || {}).forEach(([g, x]) => { const k = String(g); M.set(k, { n: nmA(g), a: x[0] || 0, f: null }); });
+        ent(ff).forEach(e => { const k = String(e.guid), cur = M.get(k) || { n: e.name, a: null, f: 0 }; cur.f = (cur.f || 0) + (kOf(e) || 0); if (!M.has(k)) cur.n = e.name; M.set(k, cur); });
+        return [...M.values()].sort((a, b) => Math.max(b.a || 0, b.f || 0) - Math.max(a.a || 0, a.f || 0));
+      };
+      const tbl = (title, L) => `<h4 style="margin:12px 0 4px">${title}</h4><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th style="text-align:left">기술</th><th class="n">ACT</th><th class="n">FFLogs</th><th class="n">차이</th></tr>${L.slice(0, 25).map(x => `<tr><td>${x.n}</td><td class="n">${n(x.a)}</td><td class="n">${n(x.f)}</td><td class="n">${x.a == null ? '<b style="color:#c8103a">ACT에 없음</b>' : x.f == null ? '<b style="color:#c8103a">FFLogs에 없음</b>' : diff(x.a, x.f)}</td></tr>`).join('')}</table>`;
+      box2.innerHTML = `<div style="margin-top:10px;padding:10px 12px;border-radius:14px;background:#ffffffb3"><b>${nm0}</b> 기술별 (ACT / FFLogs)${tbl('피해', side(p.dab, Q.d, e => e.total))}${tbl('치유 (오버힐 뺀 값)', side(p.hab, Q.h, e => e.total))}</div>`;
+    }));
   }
   window.JamActFight = { open, build };
 })();
