@@ -574,7 +574,7 @@
   const auraImg = a => a.icon ? `<img data-ic src="${ICON}${esc(a.icon)}" alt="">` : (a.guid && gIcon(a.guid < 1e6 ? a.guid + 1e6 : a.guid) ? `<img data-ic src="${esc(gIcon(a.guid < 1e6 ? a.guid + 1e6 : a.guid))}" alt="">` : '');
   // FFLogs 가 붙이는 영어 묶음 이름은 한국어로
   const FF_KO = { 'combined dots': '지속 피해(도트 합계)', 'combined hots': '지속 회복(합계)', 'attack': '공격', 'melee': '공격', 'shot': '사격' };
-  const koAb = n => FF_KO[String(n || '').trim().toLowerCase()] || n;
+  const koAb = n => { const k = FF_KO[String(n || '').trim().toLowerCase()]; return k || (window.JamKoName ? window.JamKoName(n) : n); };
   const abName = (S, guid, fallback) => { const a = S.ab.get(guid); return koAb((a && a.name) || fallback || ('#' + guid)); };
   const bar = (v, max, color) => `<div class="bar"><u style="width:${Math.max(0, Math.min(100, max ? v / max * 100 : 0)).toFixed(1)}%${color ? ';background:' + color : ''}"></u></div>`;
   const jobTag = j => `<span class="job" style="background:${ROLE_C[roleOf(j)]}">${esc(jobKo(j))}</span>`;

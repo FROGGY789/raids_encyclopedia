@@ -638,7 +638,7 @@ html.jh-on .rv-fab{display:none}
   /* ---------- 트라이 비교: 같은 보스의 트라이들을 나란히 ---------- */
   let cmpCtx = null;
   /* ACT 기록 트라이 비교 — FFLogs 비교와 같은 화면. 트라이마다 점수(파티원 전원)를 ACT 원본으로 계산해서 이 PC에 저장 */
-  const ACT_CMP = 'jamkeon.act.cmp1';
+  const ACT_CMP = 'jamkeon.act.cmp2'; // 해석기·이름 고칠 때 올리면 트라이 비교 점수를 새로 계산
   async function compareAct(zone, pulls) {
     tab = 'cmp'; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     const arr = pulls.map(p => ({ act: 1, month: p.month, at: p.start, deaths: p.deaths, r: { code: p.id }, f: { id: 1, kill: p.result === 'kill', fightPercentage: p.result === 'kill' ? 0 : (p.bossPct != null ? p.bossPct : null), startTime: 0, endTime: p.dur } }));

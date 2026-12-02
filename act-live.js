@@ -157,7 +157,7 @@
       return;
     }
     if (type === '20') { // 시전 시작 (보스 시전 기록용)
-      if (S.fight && isEnemy(L[2])) S.fight.bossCasts.push([t - S.fight.start, L[5], 'begin']);
+      if (S.fight && isEnemy(L[2])) S.fight.bossCasts.push([t - S.fight.start, window.JamKoName ? window.JamKoName(L[5]) : L[5], 'begin']);
       else if (S.fight && isPlayer(L[2])) { const g = parseInt(L[4], 16) || 0; S.fight.ab[g] = L[5]; pOf(S.fight, L[2]).casts.push([t - S.fight.start, g, L[5], 'b']); }
       return;
     }
@@ -203,7 +203,7 @@
   // 리미트 브레이크(게임 데이터 ActionCategory 9) — FFLogs 처럼 개인 피해·치유에서 뺌
   const LB_IDS = new Set([197,198,199,200,201,202,203,204,205,206,207,208,4238,4239,4240,4241,4242,4243,4244,4245,4246,4247,4248,4313,7801,7861,7862,10001,10002,10894,11193,16578,17084,17105,17106,17211,17221,17259,17576,17627,17993,17994,17995,17996,17997,17998,18781,18782,24858,24859,25526,25527,25528,25529,25640,26496,26702,28277,28329,29775,29936,29986,31372,32618,34386,34866,34867,37129,37352,37509,38956,38994,44287,44288]);
   function onAbility(L, t) {
-    const src = L[2], tgt = L[6], abil = L[5] || L[4];
+    const src = L[2], tgt = L[6], abil = (window.JamKoName ? window.JamKoName(L[5]) : L[5]) || L[4];
     // 자동 전투 감지: 260 줄이 없을 때를 대비해 파티가 적을 치면 시작
     if (!S.fight && ((isPlayer(src) && isEnemy(tgt)) || (isEnemy(src) && isPlayer(tgt)))) S.fight = newFight(t);
     const F = S.fight; if (!F) return;
@@ -279,7 +279,7 @@
   // 저장 안 한 전투 기록 (실시간 탭에 이유 표시)
   function skip(F, why) { if (S.batch) return; S.skips = [{ t: F.start, zone: F.zone && F.zone.name, why }].concat(S.skips || []).slice(0, 8); }
   // 해석기 버전 — 고칠 때마다 올림. 화면 · 저장 파일에 남아서 어느 해석기로 저장됐는지 알 수 있음
-  const PARSER_V = '12-05·6';
+  const PARSER_V = '12-06·1';
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
@@ -353,7 +353,8 @@
   /* ---------- 지난 로그 파일(FFXIVLogs/Network_….log) 가져오기 ----------
    * 한 줄씩 읽어서 실시간과 같은 해석기에 넣고, 전투마다 요약을 모았다가 저장소에 한 번에 저장(이미 있는 전투는 건너뜀) */
   const KEEP = new Set(['01', '02', '03', '11', '20', '21', '22', '24', '25', '26', '30', '33', '34', '37', '38', '39', '260']);
-  async function importLog(file, prog, force, dbg) {
+  async function importLog(file, prog, force, dbg, opt) {
+    opt = opt || {}; let stop = false; // opt.at = 이 판(시작 시각)만: 그 시간대만 읽고 그 판 하나만 저장
     // 진단 자료: 마지막 전투의 피해·회복·효과·보호막(37) 줄을 데이터 저장소 debug/ 에 저장 (해석기 맞추기용)
     const DBG = new Set(['01', '03', '21', '22', '24', '26', '30', '37', '38', '39']); let dbuf = [], dF = null, dLast = null, dId = null, dCnt = 0;
     if (S.fight) endFight(S.fight.last, 'import');
@@ -366,6 +367,7 @@
       if (dbg && DBG.has(ty)) { if (S.fight !== dF) { if (dF && S.batch && S.batch.length > dCnt) { if (!dLast || dbuf.length > dLast.length) { dLast = dbuf; dId = S.batch[S.batch.length - 1]; } dCnt = S.batch.length; } dF = S.fight; dbuf = []; } if (S.fight && dbuf.length < 20000) dbuf.push(raw); }
       if (!KEEP.has(ty)) return;
       const L = raw.split('|'), t = tms(L[1]);
+      if (opt.at) { if (t > opt.at + (opt.dur || 0) + 90000) { stop = true; return; } if (t < opt.at - 180000 && !/^(01|02|03|11)$/.test(ty)) return; }
       const F = S.fight; // 로그 시각 기준으로 쉼·끝 판정
       if (F && F.pause && t - F.pause > 30000) endFight(F.pause, 'combat');
       else if (S.fight && !S.fight.pause && t - S.fight.last > 25000) endFight(S.fight.last, 'idle');
@@ -373,13 +375,15 @@
     };
     try {
       for (;;) {
-        const { done, value } = await rd.read(); if (done) break;
-        read += value.length; buf += value; let k;
-        while ((k = buf.indexOf('\n')) >= 0) { line(buf.slice(0, k).replace(/\r$/, '')); buf = buf.slice(k + 1); }
+        const { done, value } = await rd.read(); if (done || stop) break;
+        read += value.length; buf += value;
+        const parts = buf.split('\n'); buf = parts.pop(); // 줄 단위로 한 번에 (빠름)
+        for (const ln of parts) { line(ln.endsWith('\r') ? ln.slice(0, -1) : ln); if (stop) break; }
+        if (stop) break;
         if (prog) prog(`읽는 중 ${Math.min(99, Math.round(read / total * 100))}% · 전투 ${S.batch.length}개`);
         await new Promise(r => setTimeout(r, 0));
       }
-      if (buf) line(buf);
+      if (buf && !stop) line(buf);
       if (S.fight) endFight(S.fight.last, 'import');
     } finally { }
     if (dbg && dF && S.batch && S.batch.length > dCnt && (!dLast || dbuf.length > dLast.length)) { dLast = dbuf; dId = S.batch[S.batch.length - 1]; }
@@ -388,6 +392,7 @@
     // 저장: 이미 있는 전투는 건너뜀
     const data = D(); if (!data) throw new Error('관리자 로그인 필요');
     const cur = await data.getJson('index.json').catch(() => null), list = (cur && cur.list) || [], have = new Set(list.map(r => r.id));
+    if (opt.at) { found.splice(0, found.length, ...found.filter(x => Math.abs(x.start - opt.at) < 15000)); force = true; }
     const fresh = force ? found : found.filter(x => !have.has(x.id)); // 덮어쓰기면 이미 있는 판도 새 해석으로 다시 저장
     // 하나씩 저장(사이사이 잠깐 쉼). 중간에 실패해도 저장된 것까지는 목록에 넣음
     const ok = []; let fail = null, done = 0;
@@ -415,7 +420,7 @@
     if (force && ok.length) { // 다시 해석한 판: 이 PC에 남은 예전 계산(점수·비교·로컬 사본)은 지움
       const ids = new Set(ok.map(x => x.id));
       lsSet(LOCAL_KEY, lsGet(LOCAL_KEY, []).filter(x => !ids.has(x.id)));
-      ['jamkeon.act.cmp1', 'jamkeon.act.scores'].forEach(k => { const c = lsGet(k, {}); ids.forEach(id => delete c[id]); lsSet(k, c); });
+      ['jamkeon.act.cmp2', 'jamkeon.act.scores'].forEach(k => { const c = lsGet(k, {}); ids.forEach(id => delete c[id]); lsSet(k, c); });
     }
     if (fail) throw new Error(`${fail.message} · ${ok.length}개는 저장됨, 같은 파일 다시 올리면 나머지 이어서 저장`);
     const dd = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
@@ -497,7 +502,7 @@
     let s = lsGet(LOCAL_KEY, []).find(x => x.id === id);
     if (!s) { try { s = await D().getJson(`fights/${month}/${id}.json`); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
     curSum = s;
-    if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who }); backTo = null; } else drawFight(s);
+    if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, reopen: () => openFight(id, month, who) }); backTo = null; } else drawFight(s);
   }
   function drawFight(s) {
     const me = s.players.find(p => p.me) || s.players[0] || {};

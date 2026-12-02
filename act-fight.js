@@ -162,9 +162,20 @@
     if (!window.JamFight) { root.innerHTML = '<p class="hint">분석 화면을 못 불러옴</p>'; return; }
     const me = (sum.players || []).find(p => p.me) || (sum.players || [])[0] || {};
     // 아래쪽: 같은 판을 FFLogs 에 올렸으면 숫자 맞춰 보기 (ACT 해석이 맞는지 확인용)
-    root.innerHTML = '<div class="af-main"></div><details class="af-cmp" style="max-width:1400px;margin:10px auto 0"><summary class="meta" style="cursor:pointer;font-weight:700">FFLogs 기록과 숫자 맞춰 보기 (같은 판을 FFLogs 에 올렸을 때)</summary><div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><input class="af-url" placeholder="FFLogs 보고서 주소 (예: https://www.fflogs.com/reports/AbCd1234) — fight 번호 없어도 같은 시각 판을 찾아 줌" style="flex:1;min-width:260px"><button type="button" class="af-go">비교</button></div><div class="af-out"></div></details>';
+    root.innerHTML = '<div class="af-main"></div><details class="af-cmp" style="max-width:1400px;margin:10px auto 0"><summary class="meta" style="cursor:pointer;font-weight:700">FFLogs 기록과 숫자 맞춰 보기 (같은 판을 FFLogs 에 올렸을 때)</summary><div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><input class="af-url" placeholder="FFLogs 보고서 주소 (예: https://www.fflogs.com/reports/AbCd1234) — fight 번호 없어도 같은 시각 판을 찾아 줌" style="flex:1;min-width:260px"><button type="button" class="af-go">비교</button></div><div class="af-out"></div></details><div class="af-re" style="max-width:1400px;margin:8px auto 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="dbtn" style="cursor:pointer;font-weight:800">🔁 이 판만 다시 해석<input type="file" accept=".log,.txt" hidden></label><span class="meta af-reo">그 날 ACT 로그 파일(Network_…)을 고르면 이 판 시간대만 읽어서 이 판 하나만 새 해석기로 다시 저장 (빠름)</span></div>';
     const cmp = root.querySelector('.af-cmp');
     cmp.querySelector('.af-go').addEventListener('click', () => compare(cmp, sum));
+    // 이 판만 다시 해석: 그 날 로그 파일에서 이 판 시간대만 읽어 이 판 하나만 다시 저장
+    const re = root.querySelector('.af-re input'), reo = root.querySelector('.af-reo');
+    re.addEventListener('change', async () => {
+      const f = re.files && re.files[0]; if (!f || !window.JamLive || !window.JamLive.importLog) return;
+      try {
+        const r = await window.JamLive.importLog(f, m => { reo.textContent = '⏳ ' + m; }, true, false, { at: sum.start, dur: sum.dur });
+        reo.innerHTML = r.saved ? `✅ 이 판을 해석기 ${window.JamLive.PARSER_V}로 다시 저장함 — <a href="#" class="af-reload">다시 열기</a>` : '❌ 이 파일에서 이 판(같은 시각)을 못 찾음. 그 날 파일이 맞는지 확인해 줘.';
+        const a = reo.querySelector('.af-reload'); if (a) a.addEventListener('click', e => { e.preventDefault(); if (opt.reopen) opt.reopen(); else if (opt.back) opt.back(); });
+      } catch (e) { reo.textContent = '❌ 실패: ' + e.message; }
+      re.value = '';
+    });
     const main = root.querySelector('.af-main');
     window.JamFight.open(main, { code: sum.id, fid: 1, gql: build(sum), cfg: { name: opt.who || me.name || sum.me || '' }, meName: me.name || sum.me || '', back: opt.back, canSave: false, src: 'act', replay: sum,
       note: sum.v >= 2 ? '' : '이 기록은 예전 방식으로 저장돼서 기술별 딜·치유·버프·딜 그래프가 없음. 앞으로 하는 전투부터는 전부 나옴.',
