@@ -49,7 +49,7 @@
     const r = raidOf(zone); if (!r) return '';
     const f = cardOf(r, ab);
     const bs = 'display:inline-flex;align-items:center;gap:3px;width:auto;flex:none;border:1px solid #dfe6f5;background:#f3f7ff;border-radius:999px;padding:2px 9px;font:inherit;font-size:11.5px;line-height:1.4;font-weight:800;cursor:pointer;margin:0 0 0 4px;color:#2a6fd0;white-space:nowrap;vertical-align:middle';
-    return f ? `<button type="button" class="jnl" data-r="${esc(r)}" data-ab="${esc(ab)}" data-k="card" style="${bs}" title="${esc(f.title)}">📖 공략</button><button type="button" class="jnl" data-r="${esc(r)}" data-ab="${esc(ab)}" data-k="3d" style="${bs};background:#2a6fd0;color:#fff;border-color:#2a6fd0" title="「${esc(f.title)}」 공략 순서를 3D로 재생">▶ 3D 순서</button>` : '';
+    return f ? `<button type="button" class="jnl" data-r="${esc(r)}" data-ab="${esc(ab)}" data-k="card" style="${bs}" title="${esc(f.title)}">📖 공략</button><button type="button" class="jnl" data-r="${esc(r)}" data-ab="${esc(ab)}" data-k="3d" style="${bs};background:#2a6fd0;color:#fff;border-color:#2a6fd0" title="「${esc(f.title)}」 공략 순서를 3D로 재생">▶ 3D</button>` : '';
   }
   function bind(el) {
     if (!el) return;

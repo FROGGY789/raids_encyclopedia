@@ -114,10 +114,10 @@
 
   /* ---------- 시전 바 기술 이름: 한국 서버 표기 ---------- */
   const KO_CAST = {
-    'incinerate': '화염 숨결', 'vulcan burst': '폭렬 난사', 'eruption': '용암 분출', 'searing wind': '작열', 'hellfire': '지옥의 화염',
+    'incinerate': '소각', 'vulcan burst': '폭렬 난사', 'eruption': '용암 분출', 'searing wind': '열풍', 'hellfire': '지옥의 화염',
     'radiant plume': '광휘의 불기둥', 'crimson cyclone': '진홍 회오리', 'infernal nails': '염옥의 말뚝', 'infernal nail': '염옥의 말뚝', 'infernal fetters': '염옥의 사슬',
     'landslide': '산사태', 'weight of the land': '대지의 무게', 'geocrush': '대지 붕괴', 'earthen fury': '대지의 분노', 'upheaval': '대격진', 'tumult': '격진',
-    'rock buster': '바위 쪼개기', 'mountain buster': '산 쪼개기', 'granite gaol': '화강암 감옥', 'bomb boulders': '바위 폭탄', 'rock throw': '바위 던지기',
+    'rock buster': '바위 쪼개기', 'mountain buster': '산 쪼개기', 'granite gaol': '화강암 감옥', 'bomb boulders': '바위폭탄', 'rock throw': '바위 던지기',
     'slipstream': '반동 기류', 'downburst': '하강 기류', 'mistral song': '삭풍의 노래', 'mistral shriek': '삭풍의 비명', 'friction': '바람의 칼날',
     'aerial blast': '대기 폭발', 'feather rain': '깃털비', 'wicked wheel': '마녀의 수레바퀴', 'wicked tornado': '마녀의 회오리', 'eye of the storm': '태풍의 눈',
     'flare': '플레어', 'holy': '홀리', 'meteor': '메테오'
