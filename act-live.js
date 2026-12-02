@@ -60,6 +60,7 @@
     '바람 화살': 20, '독화살': 15, '폭풍 독화살': 25, '부식 독화살': 20, '정상건강: 도시스': 30, '정상건강: 도시스 II': 60, '정상건강: 도시스 III': 75, '정상건강: 디스크라시아': 40, '콤뷰스트': 40, '콤뷰스트라': 50, '콤뷰스트쟈': 70,
     '리제네': 250, '메디카라': 150, '메디카가': 175, '오로라': 200, '퓌시스': 100, '퓌시스 II': 130, '케이라콜레': 100, '심각인': 100, '아스펙트 베네픽': 250, '아스펙트 헬리오스': 150, '헬리오스 콘준티오': 175, '성수': 100, '위안': 0 };
   const potOf = n => { const k = String(n || '').replace(/\s*\(지속.*?\)$/, '').trim(); return TICK_POT[k] || 0; };
+  const SHIELD_NAME = /예후|진단|마배리어|잔영|탄피|방벽|보호막|갑옷|결의|장막|에우크라|셸|헤일로|요정의 축복|광휘|삼중 방벽|신성한 축복|아쿠아|성역|천궁/;
   // 도트·회복 효과 이름 (합친 틱을 나눌 때, 아직 따로 찍힌 틱을 못 본 효과도 후보로)
   const DOT_NAME = /에어로|디아|바이오|미아즈|선더|독화살|바람 화살|폭풍.*화살|독.*화살|도시스|콤뷰스트|소닉 브레이크|보우 쇼크|출혈|혼돈|치명상|원초의 혼|교차베기|피의 비|화염|독/;
   const HOT_NAME = /리제네|메디카|오로라|피지스|생명의 고동|애스펙트|아스펙트|아스펙티드|헬리오스|켈레|퓌시스|심각인|케이라콜레|위안|천궁|은총|자연의 축복|재생|회복|소생|요정|영혼의/;
@@ -102,6 +103,17 @@
       return;
     }
     if (type === '21' || type === '22') return onAbility(L, t);
+    if (type === '39') { const F = S.fight; if (F && isPlayer(L[2])) (F.hpNow || (F.hpNow = {}))[L[2]] = +L[4]; return; }
+    if (type === '37' || type === '38') { // 보호막 %: 피격 뒤 줄어든 만큼 = 보호막이 막은 양 → 걸려 있던 보호막 주인에게 치유로
+      const F = S.fight, tgt = L[2], sh = +L[9] || 0, mx = +L[6] || 0; if (!F || !isPlayer(tgt)) return;
+      F.shield = F.shield || {}; const prev = F.shield[tgt] || 0; F.shield[tgt] = sh; if (L[5] !== '') (F.hpNow || (F.hpNow = {}))[tgt] = +L[5];
+      if (type === '37' && prev > sh && mx && F.hitSeq && F.hitSeq.has(tgt + '|' + L[4])) {
+        const amt = (prev - sh) * mx / 100, rt = t - F.start, K = window.JAM_STATUS_KIND || {};
+        const on = [...F.au.values()].filter(x => x.tgt === tgt && x.open != null && rt <= x.exp + 1500 && isPlayer(x.src) && (/s/.test(K[x.id] || '') || SHIELD_NAME.test(x.name)));
+        on.forEach(x => { const g = 1000000 + x.id, p = pOf(F, x.src), v = amt / on.length; if (!F.ab[g]) F.ab[g] = x.name; p.heal += v; const y = p.hab[g] || (p.hab[g] = [0, 0, 0]); y[0] += v; y[2]++; });
+      }
+      return;
+    }
     if (type === '24') { // 도트·힐 틱 (지속 피해·지속 회복)
       const F = S.fight; if (!F) return;
       const tgt = L[2], which = String(L[4] || '').toUpperCase(), eff = parseInt(L[5], 16) || 0, amt0 = parseInt(L[6], 16) || 0, src0 = ownerOf(L[17] || '');
@@ -119,7 +131,7 @@
       else {
         const K = window.JAM_STATUS_KIND || {};
         const on = [...F.au.values()].filter(x => x.tgt === tgt && x.open != null && rt <= x.exp + 1500 && isPlayer(x.src) && (dot ? !/[evms]/.test(K[x.id] || '') : !/[evs]/.test(K[x.id] || '')) && (dot ? true : (F.hotIds.has(x.id) || HOT_NAME.test(x.name))) && (!dot || F.dotIds.has(x.id) || DOT_NAME.test(x.name)));
-        if (on.length) { const avg = x => { const d = F.tickAvg[x.id]; return d && d[1] ? d[0] / d[1] : 0; }, known = on.map(avg).filter(Boolean), base = known.length ? known.reduce((p2, q) => p2 + q, 0) / known.length : 0; parts = on.map(x => ({ src: x.src, eff: x.id, w: avg(x) || (potOf(x.name) ? potOf(x.name) * (base ? base / 40 : 1) : (base || (dot ? 40 : 150))) })); }
+        if (on.length) { const avg = x => { const d = F.tickAvg[x.id]; return d && d[1] ? d[0] / d[1] : 0; }, known = on.map(avg).filter(Boolean), base = known.length ? known.reduce((p2, q) => p2 + q, 0) / known.length : 0; parts = on.map(x => ({ src: x.src, eff: x.id, w: avg(x) || (potOf(x.name) ? potOf(x.name) * (base ? base / 40 : 1) : (base || (dot ? 40 : 150))) })); if (hot) parts.push({ src: tgt, eff: 0, w: (window.JAM_REGEN_POT || 120) * (base ? base / 40 : 1), regen: 1 }); }
         else if (hot) parts = [{ src: tgt, eff: 0, w: 1, regen: 1 }]; // 걸린 회복 효과가 없으면 자연 회복(FFLogs 「재생」)
         else return; // 주인 모를 도트는 버림
       }
@@ -188,11 +200,11 @@
     const F = S.fight; if (!F) return;
     F.last = Math.max(F.last, t);
     // 효과 8쌍(플래그, 값) 중 피해·회복 찾기
-    let dmg = 0, heal = 0, crit = 0, dh = 0;
+    let dmg = 0, heal = 0, crit = 0, dh = 0; S._ls = 0;
     for (let k = 8; k < 24; k += 2) {
       const f = L[k]; if (!f) continue; const fv = parseInt(f, 16), kind = fv & 0xff;
       if (kind === 3 || kind === 5 || kind === 6) { dmg += dmgOf(L[k + 1]); if (fv & 0x2000) crit = 1; if (fv & 0x4000) dh = 1; }
-      else if (kind === 4) heal += dmgOf(L[k + 1]);
+      else if (kind === 4) { heal += dmgOf(L[k + 1]); if (fv & 0x100) S._ls = 1; }
     }
     const g = parseInt(L[4], 16) || 0, rt = t - F.start; if (abil) F.ab[g] = abil;
     posAt(F, src, rt, L[40], L[41], L[43], L[34], L[35]); posAt(F, tgt, rt, L[30], L[31], L[33], L[24], L[25]);
@@ -209,12 +221,19 @@
         if (dmg) { const x = p.dab[g] || (p.dab[g] = [0, 0, 0, 0]); x[0] += dmg; x[1]++; x[2] += crit; x[3] += dh; const sec = Math.floor(rt / 1000); p.g[sec] = (p.g[sec] || 0) + dmg; }
         const e = F.enemies.get(tgt) || { name: L[7], max: 0, hp: 0, dmg: 0 };
         e.dmg += dmg; const hp = +L[24], mx = +L[25]; if (mx) { e.max = mx; e.hp = hp; } F.enemies.set(tgt, e);
+      }
+      // 적을 때린 줄 안의 회복 = 자기 회복(폭풍 쐐기·잔혹한 탄피) 또는 흡혈(피의 갈증) → 시전자 몫 (넘친 양은 시전자 HP로)
+      if (isEnemy(tgt) && heal) {
+        const hp = +L[34], mx = +L[35], over = mx ? Math.max(0, Math.min(heal, heal - (mx - hp))) : 0, g2 = S._ls ? 9000001 : g;
+        if (S._ls && !F.ab[g2]) F.ab[g2] = '피의 갈증';
+        p.heal += heal; const x = p.hab[g2] || (p.hab[g2] = [0, 0, 0]); x[0] += heal - over; x[1] += over; x[2]++;
       } else if (isPlayer(tgt) && heal) {
         p.heal += heal;
-        const hp = +L[24], mx = +L[25], over = mx ? Math.max(0, Math.min(heal, heal - (mx - hp))) : 0;
+        const hpN = F.hpNow && F.hpNow[tgt], hp = hpN != null ? Math.min(hpN, +L[24] || hpN) : +L[24], mx = +L[25], over = mx ? Math.max(0, Math.min(heal, heal - (mx - hp))) : 0;
         const x = p.hab[g] || (p.hab[g] = [0, 0, 0]); x[0] += heal - over; x[1] += over; x[2]++;
       }
     }
+    if (isEnemy(src) && isPlayer(tgt) && L[44]) (F.hitSeq || (F.hitSeq = new Set())).add(tgt + '|' + L[44]);
     if (isEnemy(src) && isPlayer(tgt)) {
       const p = pOf(F, tgt); const k = abil;
       const x = p.taken[k] || (p.taken[k] = { n: 0, dmg: 0, g }); x.n++; x.dmg += dmg;
@@ -319,7 +338,7 @@
   }
   /* ---------- 지난 로그 파일(FFXIVLogs/Network_….log) 가져오기 ----------
    * 한 줄씩 읽어서 실시간과 같은 해석기에 넣고, 전투마다 요약을 모았다가 저장소에 한 번에 저장(이미 있는 전투는 건너뜀) */
-  const KEEP = new Set(['01', '02', '03', '11', '20', '21', '22', '24', '25', '26', '30', '33', '34', '260']);
+  const KEEP = new Set(['01', '02', '03', '11', '20', '21', '22', '24', '25', '26', '30', '33', '34', '37', '38', '39', '260']);
   async function importLog(file, prog, force, dbg) {
     // 진단 자료: 마지막 전투의 피해·회복·효과·보호막(37) 줄을 데이터 저장소 debug/ 에 저장 (해석기 맞추기용)
     const DBG = new Set(['01', '03', '21', '22', '24', '26', '30', '37', '38', '39']); let dbuf = [], dF = null, dLast = null, dId = null, dCnt = 0;
