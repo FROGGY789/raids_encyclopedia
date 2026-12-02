@@ -58,12 +58,12 @@
   // 도트·회복 틱 위력(대략) — 여러 효과를 합친 틱을 나눌 때 비율. 모르는 건 중간값
   const TICK_POT = { '에어로': 30, '에어로라': 50, '디아': 75, '바이오': 20, '바이오라': 40, '비루라': 80, '바이오가': 70, '미아즈마': 25, '미아즈라': 50, '선더': 30, '선더라': 30, '선더가': 50, '선더쟈': 35, '하이 선더': 60, '하이 선더라': 40,
     '바람 화살': 20, '독화살': 15, '폭풍 독화살': 25, '부식 독화살': 20, '정상건강: 도시스': 30, '정상건강: 도시스 II': 60, '정상건강: 도시스 III': 75, '정상건강: 디스크라시아': 40, '콤뷰스트': 40, '콤뷰스트라': 50, '콤뷰스트쟈': 70,
-    '리제네': 250, '메디카라': 150, '메디카가': 175, '오로라': 200, '퓌시스': 100, '퓌시스 II': 130, '케이라콜레': 100, '심각인': 100, '아스펙트 베네픽': 250, '아스펙트 헬리오스': 150, '헬리오스 콘준티오': 175, '성수': 100, '위안': 0 };
+    '리제네': 400, '메디카라': 250, '메디카가': 175, '오로라': 400, '퓌시스': 100, '퓌시스 II': 130,  '아스펙트 베네픽': 250, '아스펙트 헬리오스': 150, '헬리오스 콘준티오': 175, '성수': 100, '위안': 0 };
   const potOf = n => { const k = String(n || '').replace(/\s*\(지속.*?\)$/, '').trim(); return TICK_POT[k] || 0; };
   const SHIELD_NAME = /예후|진단|마배리어|잔영|탄피|방벽|보호막|갑옷|결의|장막|에우크라|셸|헤일로|요정의 축복|광휘|삼중 방벽|신성한 축복|아쿠아|성역|천궁/;
   // 도트·회복 효과 이름 (합친 틱을 나눌 때, 아직 따로 찍힌 틱을 못 본 효과도 후보로)
   const DOT_NAME = /에어로|디아|바이오|미아즈|선더|독화살|바람 화살|폭풍.*화살|독.*화살|도시스|콤뷰스트|소닉 브레이크|보우 쇼크|출혈|혼돈|치명상|원초의 혼|교차베기|피의 비|화염|독/;
-  const HOT_NAME = /리제네|메디카|오로라|피지스|생명의 고동|애스펙트|아스펙트|아스펙티드|헬리오스|켈레|퓌시스|심각인|케이라콜레|위안|천궁|은총|자연의 축복|재생|회복|소생|요정|영혼의/;
+  const HOT_NAME = /리제네|메디카|오로라|피지스|생명의 고동|애스펙트|아스펙트|아스펙티드|헬리오스|켈레|퓌시스|위안|천궁|은총|자연의 축복|재생|회복|소생|요정|영혼의/;
   // 적 남은 HP까지만 피해로 셈 (같은 순간 여러 대가 들어오면 앞에서 깎인 만큼 줄여 감)
   function capHit(F, tgt, dmg, hpB, t) {
     if (!(hpB > 0)) return dmg;
@@ -138,7 +138,7 @@
       else {
         const K = window.JAM_STATUS_KIND || {};
         const on = [...F.au.values()].filter(x => x.tgt === tgt && x.open != null && rt <= x.exp + 1500 && isPlayer(x.src) && (dot ? !/[evms]/.test(K[x.id] || '') : !/[evs]/.test(K[x.id] || '')) && (dot ? true : (F.hotIds.has(x.id) || HOT_NAME.test(x.name))) && (!dot || F.dotIds.has(x.id) || DOT_NAME.test(x.name)));
-        if (on.length) { const avg = x => { const d = F.tickAvg[x.id]; return d && d[1] ? d[0] / d[1] : 0; }, known = on.map(avg).filter(Boolean), base = known.length ? known.reduce((p2, q) => p2 + q, 0) / known.length : 0; parts = on.map(x => ({ src: x.src, eff: x.id, w: avg(x) || (potOf(x.name) ? potOf(x.name) * (base ? base / 40 : 1) : (base || (dot ? 40 : 150))) })); if (hot) parts.push({ src: tgt, eff: 0, w: (window.JAM_REGEN_POT || 120) * (base ? base / 40 : 1), regen: 1 }); }
+        if (on.length) { const avg = x => { const d = F.tickAvg[x.id]; return d && d[1] ? d[0] / d[1] : 0; }, known = on.map(avg).filter(Boolean), base = known.length ? known.reduce((p2, q) => p2 + q, 0) / known.length : 0; parts = on.map(x => ({ src: x.src, eff: x.id, w: avg(x) || (potOf(x.name) ? potOf(x.name) * (base ? base / 40 : 1) : (base || (dot ? 40 : 150))) })); if (hot) parts.push({ src: tgt, eff: 0, w: (window.JAM_REGEN_POT || 80) * (base ? base / 40 : 1), regen: 1 }); }
         else if (hot) parts = [{ src: tgt, eff: 0, w: 1, regen: 1 }]; // 걸린 회복 효과가 없으면 자연 회복(FFLogs 「재생」)
         else return; // 주인 모를 도트는 버림
       }
@@ -279,7 +279,7 @@
   // 저장 안 한 전투 기록 (실시간 탭에 이유 표시)
   function skip(F, why) { if (S.batch) return; S.skips = [{ t: F.start, zone: F.zone && F.zone.name, why }].concat(S.skips || []).slice(0, 8); }
   // 해석기 버전 — 고칠 때마다 올림. 화면 · 저장 파일에 남아서 어느 해석기로 저장됐는지 알 수 있음
-  const PARSER_V = '12-05·5';
+  const PARSER_V = '12-05·6';
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;

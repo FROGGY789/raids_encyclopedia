@@ -20,7 +20,7 @@
   // 도트·회복 틱 위력(대략) — 여러 효과를 합친 틱을 나눌 때 비율. 모르는 건 중간값
   const TICK_POT = { '에어로': 30, '에어로라': 50, '디아': 75, '바이오': 20, '바이오라': 40, '비루라': 80, '바이오가': 70, '미아즈마': 25, '미아즈라': 50, '선더': 30, '선더라': 30, '선더가': 50, '선더쟈': 35, '하이 선더': 60, '하이 선더라': 40,
     '바람 화살': 20, '독화살': 15, '폭풍 독화살': 25, '부식 독화살': 20, '정상건강: 도시스': 30, '정상건강: 도시스 II': 60, '정상건강: 도시스 III': 75, '정상건강: 디스크라시아': 40, '콤뷰스트': 40, '콤뷰스트라': 50, '콤뷰스트쟈': 70,
-    '리제네': 250, '메디카라': 150, '메디카가': 175, '오로라': 200, '퓌시스': 100, '퓌시스 II': 130, '케이라콜레': 100, '심각인': 100, '아스펙트 베네픽': 250, '아스펙트 헬리오스': 150, '헬리오스 콘준티오': 175, '성수': 100, '위안': 0 };
+    '리제네': 400, '메디카라': 250, '메디카가': 175, '오로라': 400, '퓌시스': 100, '퓌시스 II': 130,  '아스펙트 베네픽': 250, '아스펙트 헬리오스': 150, '헬리오스 콘준티오': 175, '성수': 100, '위안': 0 };
   const potOf = n => { const k = String(n || '').replace(/\s*\(지속.*?\)$/, '').trim(); return TICK_POT[k] || 0; };
   function fixCombined(sum) {
     if (sum._fixed) return; sum._fixed = 1;
@@ -40,7 +40,7 @@
     // 회복: 파티원에게 걸려 있던 회복 효과(리제네·메디카라·오로라 …) 중 누군가 같은 이름의 기술을 쓴 것 · 없으면 각자 「재생」
     const hPool = take('hab');
     if (hPool > 0) {
-      const M = new Map(); PL.forEach(q => (q.buffs || []).forEach(bf => { if (/[evms]/.test(K[bf.id] || '')) return; const p = ownerOf(bf.n); if (!p || !/리제네|메디카|오로라|퓌시스|피지스|케이라콜레|헬리오스|베네픽|아스펙트|성수|축복|재생|회복|요정|위안|은총|고동/.test(bf.n)) return; const k = bf.n; const c = M.get(k) || M.set(k, { p, id: bf.id, n: bf.n, w: 0 }).get(k); c.w += up(bf.b) * (potOf(bf.n) || 150); }));
+      const M = new Map(); PL.forEach(q => (q.buffs || []).forEach(bf => { if (/[evms]/.test(K[bf.id] || '')) return; const p = ownerOf(bf.n); if (!p || !/리제네|메디카|오로라|퓌시스|피지스|헬리오스|베네픽|아스펙트|성수|축복|재생|회복|요정|위안|은총|고동/.test(bf.n)) return; const k = bf.n; const c = M.get(k) || M.set(k, { p, id: bf.id, n: bf.n, w: 0 }).get(k); c.w += up(bf.b) * (potOf(bf.n) || 150); }));
       if (!give('hab', [...M.values()], hPool)) PL.forEach(p => { const x = p._zhab; if (!x) return; p.hab['1999999'] = [x[0], x[1] || 0, x[2] || 0]; p.heal += x[0] + (x[1] || 0); sum.ab['1999999'] = '재생'; });
     }
     PL.forEach(p => { delete p._zdab; delete p._zhab; });
