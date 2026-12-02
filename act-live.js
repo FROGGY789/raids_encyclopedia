@@ -62,7 +62,7 @@
   const potOf = n => { const k = String(n || '').replace(/\s*\(지속.*?\)$/, '').trim(); return TICK_POT[k] || 0; };
   // 도트·회복 효과 이름 (합친 틱을 나눌 때, 아직 따로 찍힌 틱을 못 본 효과도 후보로)
   const DOT_NAME = /에어로|디아|바이오|미아즈|선더|독화살|바람 화살|폭풍.*화살|독.*화살|도시스|콤뷰스트|소닉 브레이크|보우 쇼크|출혈|혼돈|치명상|원초의 혼|교차베기|피의 비|화염|독/;
-  const HOT_NAME = /리제네|메디카|오로라|피지스|생명의 고동|애스펙트|아스펙트|아스펙티드|헬리오스|켈레|진단|예후|위안|천궁|은총|자연의 축복|재생|회복|소생|요정|영혼의/;
+  const HOT_NAME = /리제네|메디카|오로라|피지스|생명의 고동|애스펙트|아스펙트|아스펙티드|헬리오스|켈레|퓌시스|심각인|케이라콜레|위안|천궁|은총|자연의 축복|재생|회복|소생|요정|영혼의/;
   // 적 남은 HP까지만 피해로 셈 (같은 순간 여러 대가 들어오면 앞에서 깎인 만큼 줄여 감)
   function capHit(F, tgt, dmg, hpB, t) {
     if (!(hpB > 0)) return dmg;
@@ -320,14 +320,18 @@
   /* ---------- 지난 로그 파일(FFXIVLogs/Network_….log) 가져오기 ----------
    * 한 줄씩 읽어서 실시간과 같은 해석기에 넣고, 전투마다 요약을 모았다가 저장소에 한 번에 저장(이미 있는 전투는 건너뜀) */
   const KEEP = new Set(['01', '02', '03', '11', '20', '21', '22', '24', '25', '26', '30', '33', '34', '260']);
-  async function importLog(file, prog, force) {
+  async function importLog(file, prog, force, dbg) {
+    // 진단 자료: 마지막 전투의 피해·회복·효과·보호막(37) 줄을 데이터 저장소 debug/ 에 저장 (해석기 맞추기용)
+    const DBG = new Set(['01', '03', '21', '22', '24', '26', '30', '37', '38', '39']); let dbuf = [], dF = null, dLast = null, dId = null, dCnt = 0;
     if (S.fight) endFight(S.fight.last, 'import');
     const keep = { fight: S.fight, zone: S.zone, inst: S.inst, me: S.me, meId: S.meId };
     S.batch = []; S.fight = null;
     const rd = file.stream().pipeThrough(new TextDecoderStream()).getReader();
     let buf = '', n = 0, read = 0; const total = file.size || 1;
     const line = raw => {
-      const i = raw.indexOf('|'); if (i < 1) return; const ty = raw.slice(0, i); if (!KEEP.has(ty)) return;
+      const i = raw.indexOf('|'); if (i < 1) return; const ty = raw.slice(0, i);
+      if (dbg && DBG.has(ty)) { if (S.fight !== dF) { if (dF && S.batch && S.batch.length > dCnt) { if (!dLast || dbuf.length > dLast.length) { dLast = dbuf; dId = S.batch[S.batch.length - 1]; } dCnt = S.batch.length; } dF = S.fight; dbuf = []; } if (S.fight && dbuf.length < 20000) dbuf.push(raw); }
+      if (!KEEP.has(ty)) return;
       const L = raw.split('|'), t = tms(L[1]);
       const F = S.fight; // 로그 시각 기준으로 쉼·끝 판정
       if (F && F.pause && t - F.pause > 30000) endFight(F.pause, 'combat');
@@ -345,6 +349,7 @@
       if (buf) line(buf);
       if (S.fight) endFight(S.fight.last, 'import');
     } finally { }
+    if (dbg && dF && S.batch && S.batch.length > dCnt && (!dLast || dbuf.length > dLast.length)) { dLast = dbuf; dId = S.batch[S.batch.length - 1]; }
     const found = S.batch; S.batch = null; Object.assign(S, keep);
     const LQ = S.liveQ || []; S.liveQ = null; LQ.forEach(x => feed(typeof x === 'string' ? x.split('|') : x)); // 가져오는 동안 쌓인 실시간 줄 처리
     // 저장: 이미 있는 전투는 건너뜀
@@ -370,6 +375,10 @@
       await new Promise(r => setTimeout(r, 350));
     }
     await flush();
+    if (dbg && dLast && dLast.length && found.length) {
+      const last = dId || found[found.length - 1]; // 가장 긴 전투(보통 보스전)
+      try { await data.put(`debug/${last.id}.log`, dLast.join('\n'), '진단 자료: ' + last.title); if (prog) prog('진단 자료 저장함'); } catch (e) {}
+    }
     if (force && ok.length) { // 다시 해석한 판: 이 PC에 남은 예전 계산(점수·비교·로컬 사본)은 지움
       const ids = new Set(ok.map(x => x.id));
       lsSet(LOCAL_KEY, lsGet(LOCAL_KEY, []).filter(x => !ids.has(x.id)));
@@ -421,7 +430,7 @@
         <div style="display:flex;gap:6px;margin:8px 0"><input readonly class="lv-gurl" value="${OV.replace(/overlay\.html$/, 'guide.html')}" style="flex:1;font:12.5px ui-monospace,monospace;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#dddbe2)"><button type="button" class="dbtn lv-guc">복사</button></div>
         <p style="margin:14px 0 4px;font-weight:800">② 지난 로그 파일 올리기 (예전 전투 복구)</p>
         <p class="hint" style="margin:0">ACT 폴더(보통 <code>%APPDATA%\\Advanced Combat Tracker\\FFXIVLogs</code>)의 <code>Network_….log</code> 파일을 고르면 새 해석기로 다시 읽어서 전투를 저장함. 이미 있는 전투는 건너뜀. 큰 파일은 몇 분 걸릴 수 있음.</p>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="dbtn" style="cursor:pointer">파일 고르기<input type="file" class="lv-file" accept=".log,.txt" multiple hidden></label><label class="hint" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" class="lv-force" style="width:auto;margin:0">이미 있는 전투도 새 해석으로 덮어쓰기</label><span class="hint lv-imp"></span></div></details>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="dbtn" style="cursor:pointer">파일 고르기<input type="file" class="lv-file" accept=".log,.txt" multiple hidden></label><label class="hint" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" class="lv-force" style="width:auto;margin:0">이미 있는 전투도 새 해석으로 덮어쓰기</label><label class="hint" style="display:inline-flex;gap:4px;align-items:center" title="파일의 마지막 전투 원본 줄 일부를 비공개 데이터 저장소에 저장 (해석기 고칠 때 씀)"><input type="checkbox" class="lv-dbg" style="width:auto;margin:0">진단 자료도 저장</label><span class="hint lv-imp"></span></div></details>
       <h3 style="margin:18px 0 6px">실시간 기록 <small class="hint">어느 PC에서든 관리자 로그인이면 보임</small></h3><div class="lv-list"><p class="hint">불러오는 중…</p></div>`;
     drawTop();
     host.querySelector('.lv-guc').addEventListener('click', e => { const i = host.querySelector('.lv-gurl'); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { e.target.textContent = '복사됨'; }).catch(() => { i.select(); document.execCommand('copy'); e.target.textContent = '복사됨'; }); });
@@ -429,7 +438,7 @@
     host.querySelector('.lv-file').addEventListener('change', async e => {
       const out = host.querySelector('.lv-imp'), files = [...e.target.files]; if (!files.length) return;
       let tot = { found: 0, saved: 0, skipped: 0 }, rg = [];
-      try { for (const [i, f] of files.entries()) { const r = await importLog(f, m => { out.textContent = `${i + 1}/${files.length} ${f.name} · ${m}`; }, !!(host.querySelector('.lv-force') || {}).checked); tot.found += r.found; tot.saved += r.saved; tot.skipped += r.skipped; if (r.range) rg.push(r.range); }
+      try { for (const [i, f] of files.entries()) { const r = await importLog(f, m => { out.textContent = `${i + 1}/${files.length} ${f.name} · ${m}`; }, !!(host.querySelector('.lv-force') || {}).checked, !!(host.querySelector('.lv-dbg') || {}).checked); tot.found += r.found; tot.saved += r.saved; tot.skipped += r.skipped; if (r.range) rg.push(r.range); }
         const msg = `끝: 전투 ${tot.found}개 찾음 · 새로 저장 ${tot.saved}개 · 이미 있음 ${tot.skipped}개${rg.length ? ` · 날짜 ${rg.join(', ')}` : ''}`; await drawList(); const o2 = host.querySelector('.lv-imp'); if (o2) { o2.textContent = msg; o2.closest('details').open = true; } }
       catch (err) { out.textContent = '실패: ' + err.message; }
     });
