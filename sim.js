@@ -94,6 +94,7 @@
 .sim .pal .g{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .sim .pal .g>span{font-size:11.5px;color:var(--sub,#6f6c78);width:100%}
 .sim .pal .role{color:#fff;border-color:transparent;min-width:40px}
+.sim .pal .role[aria-pressed=true]{outline:3px solid var(--ink,#16151a);outline-offset:2px;box-shadow:0 0 0 5px #fff inset}
 .sim .props{display:grid;gap:7px;font-size:12.5px}
 .sim .props label{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:6px;color:var(--sub,#6f6c78)}
 .sim .props input,.sim .props select{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--line,#dddbe2);background:var(--bg,#f6f5f8);color:var(--ink,#16151a);width:100%;box-sizing:border-box}
@@ -250,7 +251,7 @@
           pal = container.querySelector('.pal'); bridge3d = api; sel = -1; buildPalette(); props();
         },
         toolsClose: () => { bridge3d = null; pal = $('.pal'); buildPalette(); props(); },
-        onSelect: i => { sel = i; render(); props(); }
+        onSelect: (i, m) => { sel = i; multi.clear(); (m || []).forEach(x => multi.add(x)); render(); props(); }
       });
     });
 
@@ -297,7 +298,17 @@
       const b = (parent, t, fn, cls, style) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; if (cls) x.className = cls; if (style) x.style.cssText = style; x.addEventListener('click', fn); parent.appendChild(x); return x; };
       const gr = g('롤 (누르면 판에 놓임)');
       b(gr, 'T1~D4 전부', () => addAllRoles(), '', 'font-weight:700').title = '빠진 롤을 한 번에 판에 놓음';
-      ROLES.forEach(r => b(gr, r, () => { const ex = cur.items.findIndex(o => o.p === r); if (ex >= 0) { sel = ex; render(); props(); return; } add({ p: r, xy: off() }); }, 'role', `background:${RC[r[0]]}`));
+      ROLES.forEach(r => { const x = b(gr, r, () => {}, 'role', `background:${RC[r[0]]}`); x.addEventListener('click', e => {
+        const ex = cur.items.findIndex(o => o.p === r);
+        if (ex < 0) { add({ p: r, xy: off() }); return; }
+        // Ctrl(⌘)+클릭: 이미 놓인 롤을 여러 명 같이 고르기 (3D에서 콕 집기 어려울 때) · 다시 누르면 빼기
+        if (e.ctrlKey || e.metaKey) {
+          if (!multi.size && sel >= 0) multi.add(sel);
+          if (multi.has(ex)) { multi.delete(ex); sel = multi.size ? [...multi].pop() : -1; } else { multi.add(ex); sel = ex; }
+          status(multi.size > 1 ? `${multi.size}명 같이 고름 · 판(또는 3D)에서 하나를 끌면 같이 옮겨짐` : '', '');
+        } else { multi.clear(); sel = ex; }
+        render(); props();
+      }); x.title = `${r} 놓기 · 이미 있으면 고르기 · Ctrl+클릭: 여러 명 같이 고르기`; });
       // 어그로(별) 고르기: 탱커 말 오른쪽 클릭으로도 바뀜
       const ga = g('어그로 (별 표시) · 탱커 말 우클릭으로도 바뀜');
       const agBtns = [['T1', 'T1'], ['T2', 'T2'], ['none', '없음']].map(([v, t]) => b(ga, t, () => setAggro(v), '', 'min-width:52px'));
@@ -403,7 +414,8 @@
         g.appendChild(c);
       }));
       svg.appendChild(g);
-      if (bridge3d) bridge3d.refresh(clone(cur.items), sel);
+      if (bridge3d) bridge3d.refresh(clone(cur.items), sel, [...multi]);
+      if (pal) pal.querySelectorAll('button.role').forEach(x => { const i = cur.items.findIndex(o => o && o.p === x.textContent); x.setAttribute('aria-pressed', String(i >= 0 && (i === sel || multi.has(i)))); });
       if (root.querySelector('.plans .pl')) syncPlans();
     }
     let drag = null;

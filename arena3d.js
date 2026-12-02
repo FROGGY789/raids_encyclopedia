@@ -167,6 +167,7 @@
         if (p.xy) { delete o.at; o.xy = p.xy.slice(); }
         if (p.a) { o.a = p.a.slice(); o.b = p.b.slice(); }
         if (p.ar) o.ar = p.ar.map(q => q.slice());
+        if (p.te) o.te = p.te.map(q => q.slice());
         if (p.dir != null) o.dir = p.dir;
         ['len', 'r', 'w'].forEach(f => { if (p[f] != null) o[f] = p[f]; });
       }
@@ -1577,8 +1578,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (EDIT && sideEl.dataset.mode !== 'tools') {
           sideEl.dataset.mode = 'tools'; sideEl.innerHTML = ''; sideEl.classList.add('on'); sideBtn.setAttribute('aria-pressed', 'false');
           OPTS.tools(sideEl, {
-            refresh: (its, sel) => {
-              if (sel != null && sel !== SEL) { SEL = sel; if (R && R.select) R.select(sel); }
+            refresh: (its, sel, multi) => {
+              const mk = [...MSEL].sort().join(), nk = (multi || []).slice().sort().join();
+              if (multi && mk !== nk) { MSEL.clear(); multi.forEach(x => MSEL.add(x)); }
+              if (sel != null && (sel !== SEL || (multi && mk !== nk))) { SEL = sel; if (R && R.select) R.select(sel); }
               if (!CUR || JSON.stringify(its) === JSON.stringify(CUR)) return;
               CUR.length = 0; its.forEach(o => CUR.push(o));
               open(CUR, Object.assign({}, OPTS, { keepCam: true, autoplay: false }));
@@ -1885,7 +1888,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       selBox = new T.Group(); selBox.add(fill, line); selBox.userData.line = line; scene.add(selBox);
     }
     animators.push(t => { if (selBox) selBox.userData.line.material.opacity = 0.6 + 0.4 * Math.sin(t * 5); });
-    function pick(i, keep) { SEL = i; if (i < 0 || !keep && !MSEL.has(i)) MSEL.clear(); showSel(); if (OPTS.onSelect) OPTS.onSelect(i); }
+    function pick(i, keep) { SEL = i; if (i < 0 || !keep && !MSEL.has(i)) MSEL.clear(); showSel(); if (OPTS.onSelect) OPTS.onSelect(i, MSEL.size > 1 ? [...MSEL] : []); }
     // 크기 조절 미리보기 (가벼운 윤곽 + 반투명 면)
     let sizePrev = null;
     function shapeOf(o) {
