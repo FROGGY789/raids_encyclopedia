@@ -201,14 +201,14 @@ html.jh-pad body{padding-top:0}
 .jgate.in{opacity:1}
 .jgate form{display:flex;gap:8px;padding:10px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:0 20px 60px -20px rgba(20,40,80,.45),inset 0 0 0 1px rgba(255,255,255,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .jgate input{width:min(240px,52vw);border:0;outline:0;border-radius:999px;padding:12px 18px;font:600 16px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;background:rgba(255,255,255,.85);color:#16151a;letter-spacing:.2em}
-.jgate button{border:0;border-radius:999px;padding:0 20px;font:800 15px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;background:#16243f;color:#fff;cursor:pointer}
+.jgate button{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:50%;padding:0;font:800 15px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;background:#16243f;color:#fff;cursor:pointer}
 .jgate button:disabled{opacity:.6;cursor:wait}
 .jgate.bad form{animation:jgShake .4s}.jgate.bad input{box-shadow:inset 0 0 0 2px #e5484d}
 @keyframes jgShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 html.jgated body{overflow:hidden}`;
     document.head.appendChild(st);
     const g = document.createElement('div'); g.className = 'jgate';
-    g.innerHTML = '<form><input type="password" autocomplete="current-password" aria-label="비밀번호" required><button type="submit" aria-label="확인">확인</button></form>';
+    g.innerHTML = '<form><input type="password" autocomplete="current-password" aria-label="비밀번호" required><button type="submit" aria-label="들어가기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>';
     document.body.appendChild(g); document.documentElement.classList.add('jgated');
     requestAnimationFrame(() => g.classList.add('in'));
     const inp = g.querySelector('input'), btn = g.querySelector('button');
