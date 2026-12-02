@@ -86,6 +86,32 @@
 .jf .hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .hero .chips span{background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #7a3a5a66}
 .jf section.whip{background:#fff6f6d8!important;border:1px solid #ffd9dd!important}
 .jf .chip{border-radius:999px}
+.rv:has(.jf.pmode),dialog.rv:has(.jf.pmode){background:linear-gradient(160deg,#eaf4ff 0%,#e8fbf3 50%,#efeaff 100%) fixed!important}
+.jf .jmode{display:flex;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
+.jf .jmode button{display:flex;align-items:center;gap:8px;padding:11px 18px!important;border-radius:18px!important;font-size:15px!important;font-weight:900!important;background:#ffffff8c!important;color:#7d6f80!important;border:0!important}
+.jf .jmode button small{font-size:11.5px;font-weight:700;opacity:.75}
+.jf .jmode button[aria-pressed=true]{background:#3a1430!important;color:#fff!important;box-shadow:0 12px 28px -14px #3a1430}
+.jf.pmode .jmode button[aria-pressed=true]{background:#1d2b4f!important;box-shadow:0 12px 28px -14px #1d2b4f}
+.jf.pmode .tabs button[aria-selected=true]{background:#1d2b4f!important}
+.jf.pmode section{box-shadow:0 18px 44px -30px #2a3a6a66}
+.jf .pgrid1{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:14px;margin-bottom:14px}.jf .pgrid1>section{margin:0}
+.jf .pgrid3{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:14px;margin-bottom:14px}.jf .pgrid3>section{margin:0}
+@media(max-width:1000px){.jf .pgrid1,.jf .pgrid3{grid-template-columns:1fr}}
+.jf .pres .big{font:900 50px/1 system-ui;letter-spacing:-.04em;margin-top:6px}.jf .pres .big small{font-size:16px;color:#7d6f80;font-weight:800;margin-left:6px;letter-spacing:0}
+.jf .story h2{margin:2px 0 8px;font-size:clamp(19px,2vw,25px);line-height:1.3;letter-spacing:-.03em}.jf .story p{margin:0;color:#4d5568;font-size:14px;line-height:1.6}
+.jf .chain{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .chain span{background:#fff;border-radius:12px;padding:7px 11px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #3a2a5a55}.jf .chain b{color:#e5484d}
+.jf .pleg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.jf .pleg button{display:inline-flex;align-items:center;gap:6px;font-size:12.5px!important;font-weight:800!important;padding:5px 10px!important;border-radius:999px!important;background:#fff!important;border:1px solid #eef0f6!important;color:#1b1420!important}
+.jf .pleg button[aria-pressed=true]{outline:2px solid #1b1420}.jf .pleg i,.jf i.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.jf .pgr polyline{transition:opacity .15s,stroke-width .15s}
+.jf .drows{display:grid;gap:2px}.jf .drow{display:grid;grid-template-columns:44px minmax(110px,auto) auto 1fr;gap:8px;align-items:center;padding:7px 4px;border-top:1px solid #eef0f6;font-size:13px;cursor:pointer;border-radius:8px}.jf .drow:first-child{border:0}.jf .drow:hover{background:#00000006}.jf .drow .dtm{font-variant-numeric:tabular-nums;color:#c0283a}
+.jf .gk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid #eef0f6;font-size:13.5px}.jf .gk:first-of-type{border:0}.jf .gk small{grid-column:1/-1;color:#7d6f80;font-size:12px}
+.jf .sy{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:start;padding:6px 0;font-size:12.5px}.jf .sy .row{display:flex;gap:4px;flex-wrap:wrap}.jf .sy .row span{border-radius:8px;padding:3px 7px;font-weight:800;font-size:11.5px;background:#e6f7ee;color:#167a4a}.jf .sy .row span.late{background:#ffe7e9;color:#c0283a}
+.jf td.go{font-size:12px;font-weight:800;color:#7a5cff;white-space:nowrap}
+.jf .bwin{display:block;padding:14px 0;border-top:1px solid #eef0f6}.jf .bwin:first-of-type{border:0}.jf .bwhd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.jf .bwhd .up{font-weight:900;font-size:13px}.jf .bwhd .up.p{color:#1f8a55}.jf .bwhd .up.m{color:#c0283a}.jf .bwhd .up small{font-weight:700;color:#7d6f80}
+.jf .bwchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.jf .bu{display:inline-flex;align-items:center;gap:5px;background:#e6f7ee;color:#14532d;border-radius:10px;padding:4px 9px;font-size:12.5px;font-weight:800}.jf .bu img{width:18px;height:18px;border-radius:4px}.jf .bu small{font-weight:700;opacity:.75}.jf .bu.late{background:#fff1e0;color:#9a3412}.jf .bu.miss{background:#ffe7e9;color:#c0283a}
+.jf table.bwtop{margin-top:8px;max-width:720px}.jf table.bwtop td{padding:4px 6px;font-size:12.5px}
+.jf .bus{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.jf .bu{display:inline-flex;align-items:center;gap:5px;background:#e6f7ee;color:#14532d;border-radius:10px;padding:4px 9px;font-size:12.5px;font-weight:800}.jf .bu img{width:18px;height:18px;border-radius:4px}.jf .bu small{font-weight:700;opacity:.75}.jf .bu.late{background:#fff1e0;color:#9a3412}.jf .bu.miss{background:#ffe7e9;color:#c0283a}
+.jf .btop{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 18px;margin-top:10px}.jf .btop>div{display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;font-size:12.5px}.jf .btop b{text-align:right;font-variant-numeric:tabular-nums}
 .jf .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .jf .top h2{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em}
 .jf .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:#8a8796;white-space:nowrap}
@@ -181,7 +207,8 @@
 
   function open(root, opt) {
     if (!cssOn) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); cssOn = true; }
-    const S = { opt, code: opt.code, fid: opt.fid, tab: 'sum', pc: new Map(), target: null, diag: {}, party: opt.src === 'act' ? {} : null };
+    const coach0 = !!(opt.cfg && opt.cfg.name && opt.meName && opt.cfg.name !== opt.meName);
+    const S = { opt, code: opt.code, fid: opt.fid, mode: coach0 ? 'coach' : 'party', tab: coach0 ? 'sum' : 'ps', pc: new Map(), target: null, diag: {}, party: opt.src === 'act' ? {} : null };
     root.innerHTML = '<div class="jf"><p class="loading">전투 기록 불러오는 중…</p></div>';
     const el = root.firstChild;
     loadBase(S).then(() => loadTime(S, true)).then(() => { pick(S, S.meId); }).catch(e => {
@@ -326,6 +353,8 @@
     render(S);
   }
 
+  const PTABS = [['ps', '요약'], ['pdmg', '딜·버스트'], ['death', '사망·전멸'], ['mit', '기믹·경감'], ['ppl', '파티원']];
+  const CTABS = [['sum', '성적표'], ['an', '딜사이클·점검'], ['aura', '버프·디버프'], ['tl', '타임라인'], ['why', '점수 해설']];
   const TABS = [['sum', '개요'], ['an', '분석'], ['death', '사망·전멸'], ['mit', '큰 공격·경감'], ['dmg', '딜량'], ['heal', '치유량'], ['taken', '받은 피해'], ['aura', '버프·디버프'], ['tl', '시전 타임라인']];
   function head(S) {
     const f = S.fight, R = S.R;
@@ -335,8 +364,9 @@
       ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span></div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
       <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
-      <div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}"><i style="background:${ROLE_C[roleOf(p.job)]}">${esc(jobKo(p.job))}</i>${esc(p.name)}${(S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>
-      <div class="tabs" role="tablist">${TABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>`;
+      <div class="jmode" role="group" aria-label="보기"><button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>사람별 피드백</small></button></div>
+      ${S.mode === 'coach' ? `<div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}"><i style="background:${ROLE_C[roleOf(p.job)]}">${esc(jobKo(p.job))}</i>${esc(p.name)}${(S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>` : ''}
+      <div class="tabs" role="tablist">${(S.mode === 'party' ? PTABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []) : CTABS).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>`;
   }
   function bindHead(S) {
     S.el.querySelector('.back').addEventListener('click', S.opt.back);
@@ -350,10 +380,12 @@
       pick(S, S.target);
     }));
     S.el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(S); }));
+    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.mode = m; S.tab = m === 'party' ? 'ps' : 'sum'; render(S); }));
   }
   function render(S) {
     if (S._rpOff) { S._rpOff(); S._rpOff = null; }
-    const body = S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
+    const body = S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
+    S.el.classList.toggle('pmode', S.mode === 'party');
     S.el.innerHTML = head(S) + (S.perr && !S.P ? `<p class="err">이 사람 기록을 못 읽음: ${esc(S.perr)}</p>` : '') + body;
     bindHead(S);
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
@@ -361,10 +393,144 @@
     if (window.JamNoteLink) window.JamNoteLink.bind(S.el);
     if (S.tab === 'rp' && window.JamReplay) S._rpOff = window.JamReplay.mount(S.el.querySelector('.rp-host'), S.opt.replay, { zone: zoneOf(S), t0: S.rpT || 0, onTime: t => { S.rpT = t; } });
     S.el.querySelectorAll('[data-rp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); S.rpT = Math.max(0, +b.dataset.rp - 6000); S.tab = 'rp'; render(S); }));
-    S.el.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
-    if (S.tab === 'sum') { bindMemo(S); whipFill(S); if (S.party) partyScores(S); const pr = S.el.querySelector('.prun'); if (pr) pr.addEventListener('click', () => { S.party = {}; partyScores(S); }); }
+    S.el.querySelectorAll('[data-pp]').forEach(tr => tr.addEventListener('click', () => { if (S.mode === 'party') { S.mode = 'coach'; S.tab = 'sum'; } pick(S, +tr.dataset.pp); }));
+    S.el.querySelectorAll('.pleg [data-hl]').forEach(b => b.addEventListener('click', () => { const sv = S.el.querySelector('.pgr svg'); const on = b.getAttribute('aria-pressed') !== 'true'; S.el.querySelectorAll('.pleg [data-hl]').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', String(on)); sv.querySelectorAll('[data-ln]').forEach(l => { const me = l.dataset.ln === b.dataset.hl; l.style.opacity = !on || me ? '' : '.12'; l.style.strokeWidth = on && me ? '3.2' : ''; }); }));
+    if (S.tab === 'sum') { bindMemo(S); whipFill(S); }
+    if (S.tab === 'ppl') { if (S.party) partyScores(S); const pr = S.el.querySelector('.prun'); if (pr) pr.addEventListener('click', () => { S.party = {}; partyScores(S); }); }
     const tg = S.el.querySelector('.dtog');
     if (tg) tg.addEventListener('click', async () => { try { localStorage.setItem(DOWN_KEY, downOn() ? '0' : '1'); } catch (e) {} tg.disabled = true; S.downDone = 0; S.party = S.party ? {} : null; pick(S, S.target); });
+  }
+
+  /* ================= 전투 리포트 (파티 전체) =================
+   * 누구를 골랐는지와 상관없는 이야기: 결과 · 사망과 원인 · 사람별 딜 흐름 · 시너지(버스트) 구간 · 큰 공격 */
+  const PCOL = ['#3d7bff', '#7a5cff', '#20a86a', '#12a5a5', '#e5484d', '#ff8a3d', '#d4a017', '#c2410c', '#db2777', '#0ea5e9'];
+  // 사람별 1초 칸 딜 (S.pg: 사람별 딜 그래프)
+  function serOf(S) {
+    if (S._ser && S._ser.pg === S.pg) return S._ser.v;
+    const N = Math.max(1, Math.ceil(S.dur / 1000)), byName = new Map(S.players.map(p => [p.name, p]));
+    const order = S.dmgRows.slice().sort((a, b) => b.total - a.total).map(r => r.id);
+    const v = (S.pg || []).map(x => {
+      const p = byName.get(x.name); if (!p) return null;
+      const pts = points(S, x).sort((a, b) => a.t - b.t); if (!pts.length) return null;
+      const df = []; for (let i = 1; i < pts.length; i++) df.push(pts[i].t - pts[i - 1].t); df.sort((a, b) => a - b);
+      const iv = Math.max(250, df.length ? df[Math.floor(df.length / 2)] : 1000), sec = new Float64Array(N);
+      pts.forEach(q => { const g = Math.floor(q.t / 1000); if (g >= 0 && g < N) sec[g] += q.v * iv / 1000; });
+      return { p, sec };
+    }).filter(Boolean).sort((a, b) => order.indexOf(a.p.id) - order.indexOf(b.p.id));
+    v.forEach((x, i) => { x.c = PCOL[i % PCOL.length]; });
+    S._ser = { pg: S.pg, v }; return v;
+  }
+  const secSum = (sec, a, b) => { let t = 0; for (let g = Math.max(0, Math.floor(a / 1000)); g < Math.min(sec.length, Math.ceil(b / 1000)); g++) t += sec[g]; return t; };
+  // 파티 시너지 사용을 '버스트 구간'으로 묶기: 앞 사용에서 15초 안이면 같은 구간
+  function bursts(S) {
+    const R = (S.raid || []).slice().sort((a, b) => a.t - b.t), W = [];
+    R.forEach(r => { const d = ((RBUF[r.id] || [0, 20])[1]) * 1000, w = W[W.length - 1]; if (w && r.t - w.s <= 15000) { w.u.push(r); w.e = Math.max(w.e, r.t + d); } else W.push({ s: r.t, e: r.t + d, u: [r] }); });
+    const owners = new Map(); R.forEach(r => { const k = r.src + ':' + r.id; owners.set(k, r); });
+    W.forEach(w => { w.e = Math.min(w.e, S.dur); const got = new Set(w.u.map(r => r.src + ':' + r.id)); w.miss = [...owners.entries()].filter(([k]) => !got.has(k)).map(([, r]) => r); });
+    return W;
+  }
+  const pnm = (S, id) => (S.players.find(p => p.id === id) || {}).name || '?';
+  const dcOf = (S, d) => S.dc && !S.dc.err ? S.dc.D.find(x => x.d === d || (x.id === d.id && Math.abs(x.d.t - d.t) < 50)) : null;
+  // 사람별 딜 흐름 그래프 (5초 평균) + 버스트 구간 + 칠 수 없는 구간 + 사망
+  function partyGraph(S, opt) {
+    opt = opt || {};
+    const SR = serOf(S); if (!SR.length) return '<p class="empty">사람별 딜 그래프 데이터가 없음.</p>';
+    const W = 1000, L = 52, B = 26, N = SR[0].sec.length, K = 8;
+    // 사망 이름표가 겹치지 않게 줄을 나눔
+    const Xr = t => L + (t / S.dur) * (W - L - 8), rowEnd = [], lab = S.deaths.slice().sort((a, b) => a.t - b.t).map(d => { const w = String(d.name).length * 11 + 18, x = Xr(d.t); let r = 0; while (r < 5 && rowEnd[r] != null && rowEnd[r] > x - w / 2) r++; rowEnd[r] = x + w / 2; return { d, r }; });
+    const T = 16 + (rowEnd.length || 1) * 14, H = (opt.h || 300) + T - 30;
+    const sm = sec => { const o = new Float64Array(sec.length); let a = 0; for (let i = 0; i < sec.length; i++) { a += sec[i]; if (i >= K) a -= sec[i - K]; o[i] = a / Math.min(K, i + 1); } return o; };
+    const lines = SR.map(x => ({ x, v: sm(x.sec) })), tot = sm(SR.reduce((acc, x) => { x.sec.forEach((v, i) => { acc[i] += v; }); return acc; }, new Float64Array(N)));
+    const max = Math.max(1, ...lines.map(l => Math.max(...l.v))) * 1.08;
+    const X = t => L + (t / S.dur) * (W - L - 8), Y = v => H - B - (v / max) * (H - B - T);
+    let g = '';
+    (S.down || []).forEach(d => { g += `<rect x="${X(d.s)}" y="${T}" width="${Math.max(1, X(d.e) - X(d.s))}" height="${H - B - T}" fill="#8a8796" opacity=".14"><title>칠 수 없는 구간 ${mmss(d.s)}~${mmss(d.e)}</title></rect>`; });
+    bursts(S).forEach((w, i) => { g += `<rect x="${X(w.s)}" y="${T}" width="${Math.max(2, X(w.e) - X(w.s))}" height="${H - B - T}" fill="#ffc83d" opacity=".22"><title>버스트 ${i + 1} · ${mmss(w.s)}~${mmss(w.e)}</title></rect><text x="${X(w.s) + 4}" y="${T + 12}" style="font-size:11px;font-weight:800;fill:#a16207">버스트 ${i + 1}</text>`; });
+    for (let t = 0; t <= S.dur; t += 30000) g += `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H - B}" stroke="currentColor" opacity="${t % 60000 ? .04 : .1}"/>${t % 60000 ? '' : `<text x="${X(t)}" y="${H - 8}" text-anchor="${S.dur - t < 30000 ? 'end' : 'middle'}">${mmss(t)}</text>`}`;
+    for (let q = 1; q <= 3; q++) { const v = max / 4 * q; g += `<text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${num(v)}</text><line x1="${L}" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".05"/>`; }
+    const pl = arr => Array.from(arr, (v, i) => `${X(i * 1000 + 500).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    if (opt.total) { const mt = Math.max(1, ...tot) * 1.08, Yt = v => H - B - (v / mt) * (H - B - T); g += `<polyline points="${L},${H - B} ${Array.from(tot, (v, i) => `${X(i * 1000 + 500).toFixed(1)},${Yt(v).toFixed(1)}`).join(' ')} ${X(S.dur)},${H - B}" fill="#3d7bff14" stroke="none"/>`; }
+    lines.forEach(l => { g += `<polyline data-ln="${l.x.p.id}" points="${pl(l.v)}" fill="none" stroke="${l.x.c}" stroke-width="1.8" stroke-linejoin="round" opacity=".9"><title>${esc(l.x.p.name)}</title></polyline>`; });
+    // 사망: 그 사람 선 위에 ✕ + 이름
+    lab.forEach(({ d, r }) => {
+      const l = lines.find(z => z.x.p.id === d.id), gi = Math.max(0, Math.min(N - 1, Math.floor(d.t / 1000))), y = l ? Y(l.v[Math.max(0, gi - 1)]) : H - B - 6, c = dcOf(S, d), ty = 13 + r * 14;
+      g += `<g><line x1="${X(d.t)}" x2="${X(d.t)}" y1="${ty + 3}" y2="${H - B}" stroke="#e5484d" stroke-dasharray="3 3" opacity=".5"/><circle cx="${X(d.t)}" cy="${y}" r="5.5" fill="#e5484d" stroke="#fff" stroke-width="2"/><text x="${X(d.t)}" y="${ty}" text-anchor="middle" style="font-size:11px;font-weight:900;fill:#c0283a">✕ ${esc(d.name)}</text><title>${mmss(d.t)} ${esc(d.name)} 사망 · ${esc(c ? c.why : d.by)}</title></g>`;
+    });
+    const leg = SR.map(x => `<button type="button" data-hl="${x.p.id}" aria-pressed="false"><i style="background:${x.c}"></i>${esc(x.p.name)}</button>`).join('');
+    return `<div class="pgr graph"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="사람별 딜 그래프">${g}</svg></div><div class="pleg">${leg}<span class="meta">8초 평균 DPS · 이름을 누르면 그 사람 선만 강조 · 노란 칸 = 파티 시너지(버스트) · 회색 = 칠 수 없는 구간 · ✕ = 사망</span></div>`;
+  }
+  // 사망 목록 (시간 · 누구 · 원인 분류 · 이유)
+  function deathRows(S, max) {
+    if (!S.deaths.length) return '<p class="empty" style="margin:0">아무도 안 죽음 👍</p>';
+    if (!S.dc) { if (!S.dcBusy) loadDC(S).then(() => { if (DCT.has(S.tab)) render(S); }); }
+    const D = S.dc && !S.dc.err ? S.dc.D : S.deaths.map(d => ({ d, name: d.name, id: d.id, job: (S.players.find(p => p.id === d.id) || {}).job, cat: null, why: '「' + d.by + '」에 맞고 사망' }));
+    return `<div class="drows">${D.slice(0, max || 99).map(x => `<div class="drow" data-pp="${x.id}"><b class="dtm">${mmss(x.d.t)}</b><span>${jobTag(x.job)}${esc(x.name)}</span><span>${x.cat ? tag(x.cat) : ''}</span><span class="meta">${esc(x.why)}</span></div>`).join('')}${!S.dc ? '<p class="meta" style="margin:4px 0 0">원인 분석하는 중…</p>' : ''}</div>`;
+  }
+  // 버스트 구간 표
+  function burstTable(S, full) {
+    const W = bursts(S), SR = serOf(S); if (!W.length) return '<p class="empty" style="margin:0">파티 시너지 사용 기록이 없음.</p>';
+    const totAll = SR.reduce((a, x) => a + x.sec.reduce((p, v) => p + v, 0), 0), avg = totAll / Math.max(1, S.dur / 1000 - (S.downMs || 0) / 1000);
+    return W.map((w, i) => {
+      const t0 = w.u[0].t, dmg = SR.reduce((a, x) => a + secSum(x.sec, w.s, w.e), 0), dps = dmg / Math.max(1, (w.e - w.s) / 1000), up = avg ? dps / avg - 1 : 0;
+      const top = SR.map(x => ({ x, d: secSum(x.sec, w.s, w.e) })).sort((a, b) => b.d - a.d).slice(0, full ? 8 : 3), dd = S.deaths.filter(d => d.t >= w.s - 5000 && d.t <= w.e);
+      const u = w.u.map(r => { const late = Math.round((r.t - t0) / 1000); return `<span class="bu${late > 4 ? ' late' : ''}">${icon(S, r.id)}${esc(abName(S, r.id))} <small>${esc(pnm(S, r.src))}${late > 0 ? ` +${late}초` : ''}</small></span>`; }).join('');
+      const miss = w.miss.map(r => `<span class="bu miss">${esc(abName(S, r.id))} <small>${esc(pnm(S, r.src))} 안 씀</small></span>`).join('');
+      return `<div class="bwin"><div class="bwhd"><b>버스트 ${i + 1}</b><span class="meta">${mmss(w.s)} ~ ${mmss(w.e)}</span><span class="up ${up >= 0 ? 'p' : 'm'}">파티 DPS ${up >= 0 ? '+' : ''}${Math.round(up * 100)}% <small>평소 대비</small></span>${dd.length ? `<span class="chip" style="background:#e5484d">사망 ${dd.map(d => esc(d.name)).join('·')}</span>` : ''}</div>
+        <div class="bwchips">${u}${miss}</div>
+        ${full ? `<table class="bwtop">${top.map(q => `<tr><td>${jobTag(q.x.p.job)}${esc(q.x.p.name)}${S.deaths.some(d => d.id === q.x.p.id && d.t < w.s) ? ' <span class="meta" style="color:#c0283a">✕ 이미 사망</span>' : ''}</td><td style="width:55%">${bar(q.d, top[0].d, q.x.c)}</td><td class="n">${num(q.d / Math.max(1, (w.e - w.s) / 1000))}</td></tr>`).join('')}</table>` : `<p class="meta" style="margin:6px 0 0">많이 넣은 사람: ${top.map(q => `${esc(q.x.p.name)} ${num(q.d / Math.max(1, (w.e - w.s) / 1000))}`).join(' · ')}</p>`}</div>`;
+    }).join('');
+  }
+  /* 요약 */
+  function vPS(S) {
+    const f = S.fight, dc = S.dc && !S.dc.err ? S.dc : null; if (!S.dc && !S.dcBusy && S.deaths.length) loadDC(S).then(() => { if (DCT.has(S.tab)) render(S); });
+    const totD = S.dmgRows.reduce((a, r) => a + r.total, 0), W = bursts(S);
+    const res = f.kill ? '<div class="big">클리어</div>' : `<div class="big">${f.fightPercentage != null ? (+f.fightPercentage).toFixed(1) + '%' : '-'}<small>남기고 전멸</small></div>`;
+    let head = '', sub = '';
+    if (dc && dc.wipe) { const w = dc.wipe; head = `${mmss(w.first.d.t)} ${w.first.name}의 「${w.first.kb ? abName(S, w.first.kb.g) : w.first.d.by}」에서 시작해 ${w.chain.length}명이 연달아 쓰러지며 전멸`; sub = w.first.why; }
+    else if (S.deaths.length) { head = `사망 ${S.deaths.length}번${f.kill ? ' · 그래도 클리어' : ''}`; sub = '아래 사망 목록에서 원인 확인'; }
+    else head = f.kill ? '아무도 안 죽고 클리어!' : '사망 없이 시간 초과 또는 중단';
+    const chain = dc && dc.wipe ? `<div class="chain">${dc.wipe.chain.map((x, i) => `<span>${i ? '→ ' : ''}${mmss(x.d.t)} ${esc(x.name)} <b>✕</b> ${esc(x.kb ? abName(S, x.kb.g) : x.d.by)}</span>`).join('')}<span>→ 전멸</span></div>` : '';
+    const big = dc ? dc.big.slice().sort((a, b) => (b.dead.length - a.dead.length) || ((!b.party.length && !b.en.length) - (!a.party.length && !a.en.length)) || (b.tot - a.tot)).slice(0, 4) : [];
+    const rows = S.dmgRows.slice().sort((a, b) => b.total - a.total), mx = Math.max(1, ...rows.map(r => r.dps));
+    return `<div class="pgrid1"><section class="pres"><h3>결과</h3>${res}<p class="meta" style="margin:8px 0 0">${mmss(S.dur)} · 파티 DPS <b>${num(totD / (S.dur / 1000))}</b> · 사망 <b>${S.deaths.length}</b> · 버스트 <b>${W.length}</b>번</p></section>
+      <section class="story"><h3>${dc && dc.wipe ? '왜 무너졌나' : '이번 판'} <small><button type="button" data-go="death" style="padding:2px 8px;font-size:12px">사망·전멸 자세히 →</button></small></h3><h2>${esc(head)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}${chain}</section></div>
+      <section><h3>딜 흐름 · 버스트 · 사망 <small><button type="button" data-go="pdmg" style="padding:2px 8px;font-size:12px">딜·버스트 자세히 →</button></small></h3>${partyGraph(S, { h: 240, total: 1 })}</section>
+      <div class="pgrid3"><section><h3>사망과 원인</h3>${deathRows(S, 6)}</section>
+        <section><h3>주요 기믹 <small><button type="button" data-go="mit" style="padding:2px 8px;font-size:12px">기믹·경감 →</button></small></h3>${dc ? (big.length ? big.map(b => `<div class="gk"><b>${esc(b.n)}</b>${nl(S, b.n)}<span>${b.dead.length ? `<span class="chip" style="background:#e5484d">사망 ${b.dead.length}</span>` : !b.party.length && !b.en.length ? '<span class="chip" style="background:#7b4fd6">경감 없음</span>' : ''}</span><small>${mmss(b.t)} · ${b.raid ? `${b.hit}명 맞음 · 경감 ${b.party.concat(b.en).map(esc).join('·') || '없음'}` : `탱버 · ${esc(b.who)}`}</small></div>`).join('') : '<p class="empty" style="margin:0">큰 공격 없음</p>') : '<p class="loading" style="margin:0">분석하는 중…</p>'}</section>
+        <section><h3>시너지 타이밍</h3>${W.length ? W.map((w, i) => `<div class="sy"><b>${mmss(w.s)}</b><div class="row">${w.u.map(r => { const l = Math.round((r.t - w.u[0].t) / 1000); return `<span class="${l > 4 ? 'late' : ''}">${esc(abName(S, r.id))}${l > 4 ? ` +${l}초` : ''}</span>`; }).join('')}${w.miss.map(r => `<span class="late">${esc(abName(S, r.id))} 안 씀</span>`).join('')}</div></div>`).join('') + `<p class="meta" style="margin:6px 0 0">${W.length}번 중 <b>${W.filter(w => !w.miss.length && w.u.every(r => r.t - w.u[0].t <= 4000)).length}번</b> 다 같이 맞음</p>` : '<p class="empty" style="margin:0">시너지 기록 없음</p>'}</section></div>
+      <section><h3>파티원 <small>이름을 누르면 그 사람 개인 코칭으로</small></h3><table><tr><th>이름</th><th>DPS</th><th></th><th class="n">딜 비중</th><th class="n">받은 피해</th><th>사망</th><th></th></tr>
+        ${rows.map(r => { const tk = S.takenBy.find(x => x.id === r.id), md = S.deaths.filter(d => d.id === r.id); return `<tr class="click" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td class="n">${num(r.dps)}</td><td style="width:26%">${bar(r.dps, mx, ROLE_C[roleOf(r.job)])}</td><td class="n">${pct(r.total / Math.max(1, totD), 1)}</td><td class="n">${tk ? num(tk.total) : '-'}</td><td>${md.length ? md.map(d => `<b style="color:#c0283a">${mmss(d.t)}</b>`).join(' ') : '-'}</td><td class="go">개인 코칭 →</td></tr>`; }).join('')}</table></section>`;
+  }
+  /* 딜·버스트: 사람별 딜 흐름을 크게 + 버스트 구간별 · 사람별 표 · 사망 */
+  function vPDmg(S) {
+    const SR = serOf(S), W = bursts(S), rows = S.dmgRows.slice().sort((a, b) => b.total - a.total), totD = rows.reduce((a, r) => a + r.total, 0), C = contrib(S);
+    const inB = (sec, f) => W.reduce((a, w) => a + secSum(sec, w.s, w.e), 0), bMs = W.reduce((a, w) => a + (w.e - w.s), 0), live = Math.max(1, S.dur - (S.downMs || 0));
+    const mx = Math.max(1, ...rows.map(r => r.dps));
+    const tbl = rows.map(r => {
+      const x = SR.find(z => z.p.id === r.id), b = x ? inB(x.sec) : null, bd = b != null && bMs ? b / (bMs / 1000) : null, od = b != null ? (r.total - b) / Math.max(1, (live - bMs) / 1000) : null;
+      const md = S.deaths.filter(d => d.id === r.id), cc = C && C.find(q => q.r.id === r.id);
+      return `<tr class="click" data-pp="${r.id}"><td>${x ? `<i class="sw" style="background:${x.c}"></i>` : ''}${jobTag(r.job)}${esc(r.name)}</td><td class="n">${num(r.total)}</td><td style="width:20%">${bar(r.dps, mx, x ? x.c : ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.dps)}</td><td class="n">${pct(r.total / Math.max(1, totD), 1)}</td>
+        <td class="n">${b != null && r.total ? pct(b / r.total, 0) : '-'}</td><td class="n">${bd != null && od ? `<b style="color:${bd / od >= 1.15 ? '#1f8a55' : '#b86b00'}">×${(bd / od).toFixed(2)}</b>` : '-'}</td><td class="n">${cc && cc.g ? '+' + num(cc.g / (S.dur / 1000)) : '-'}</td>
+        <td>${md.length ? md.map(d => { const c = dcOf(S, d); return `<b style="color:#c0283a">${mmss(d.t)}</b>${c ? ' ' + tag(c.cat) : ''}`; }).join('<br>') : '-'}</td></tr>`;
+    }).join('');
+    return `<section><h3>사람별 딜 흐름 <small>이름을 눌러서 한 사람씩 보면 편함</small></h3>${partyGraph(S, { h: 340 })}</section>
+      <section><h3>사람별 딜 <small>버스트 비중 = 버스트 구간 안에서 넣은 딜 비율 · 버스트 배율 = 버스트 안 DPS ÷ 평소 DPS (1.15배 이상이면 초록) · 시너지 기여 = 내 시너지로 남들이 더 넣은 딜(초당, 추정)</small></h3>
+        <div style="overflow-x:auto"><table><tr><th>이름</th><th class="n">총 피해</th><th></th><th class="n">DPS</th><th class="n">비중</th><th class="n">버스트 비중</th><th class="n">버스트 배율</th><th class="n">시너지 기여</th><th>사망</th></tr>${tbl}</table></div></section>
+      <section><h3>버스트 구간 ${W.length}번 <small>누가 언제 시너지를 눌렀나 · +초 = 첫 시너지보다 늦게 씀(4초 넘으면 빨강) · 안 씀 = 다른 구간엔 썼는데 여기선 빠짐</small></h3>${burstTable(S, true)}</section>
+      <section><h3>사망 시점과 원인 <small>행을 누르면 그 사람 개인 코칭</small></h3>${deathRows(S)}</section>`;
+  }
+  /* 파티원: 점수 · 딜 · 치유 · 받은 피해 표 */
+  function vPpl(S) {
+    return `<section><h3>파티 점수 <small>파티원 모두 같은 기준(100점) · 행을 누르면 그 사람 개인 코칭</small></h3><div class="pscores">${S.party ? '<p class="meta">파티원 기록 분석하는 중…</p>' : '<button type="button" class="prun">파티원 8명 점수 계산하기</button>'}</div></section>
+      ${vDmg(S, 1)}${vHeal(S, 1)}${vTaken(S, 1)}`;
+  }
+  /* 개인 코칭: 점수 해설 탭 */
+  function vWhy(S) { return S.A && S.SC ? `<section><h3>점수 해설 <small>${esc(tname(S))} · 항목별 근거·계산식</small></h3>${scoreWhy(S, S.A, S.SC)}</section>` : '<p class="empty">점수 없음</p>'; }
+  // 개인 코칭 성적표: 그 사람 사망만
+  function myDeaths(S) {
+    const md = S.deaths.filter(d => d.id === S.target); if (!md.length) return '';
+    if (!S.dc && !S.dcBusy) loadDC(S).then(() => { if (DCT.has(S.tab)) render(S); });
+    return `<section><h3>사망 ${md.length}번</h3>${md.map(d => { const c = dcOf(S, d); return `<p style="margin:0 0 4px"><b>${mmss(d.t)}</b> ${c ? tag(c.cat) : ''} <span class="meta">${esc(c ? c.why : '「' + d.by + '」에 맞고 사망')}</span></p>`; }).join('')}</section>`;
   }
 
   /* ---------- 공통 조각 ---------- */
@@ -388,11 +554,10 @@
     const maxD = Math.max(1, ...S.dmgRows.map(r => r.dps));
     const eff = A ? A.abc.effDur : S.dur, realDps = me ? me.total / (eff / 1000) : null, sc = S.SC;
     return `${hero(S)}
-    ${deathBrief(S)}
+    ${myDeaths(S)}
     ${whip(S)}
     ${jobBlock(S)}
     ${A && A.loss ? `<section><h3>딜 손해 추정 <small>이 실수들만 없었으면 약 ${num(A.loss.total)} 더 (지금 총 피해의 ${pct(A.loss.total / A.loss.tot, 0)})</small></h3><table>${A.loss.rows.map(r => `<tr><td><b>${esc(r[0])}</b></td><td style="width:34%">${bar(r[1], A.loss.rows[0][1], '#d6113f')}</td><td class="n">${num(r[1])}</td><td class="meta">${esc(r[2])}</td></tr>`).join('')}</table><p class="meta" style="margin:6px 0 0">기술 1번 평균 피해로 단순 계산한 추정치. 버프 기술(직접 피해 없음)은 빠짐.</p></section>` : ''}
-    <details class="jmore"><summary>점수 해설 보기 (항목별 근거·계산식)</summary>${sc && A ? scoreWhy(S, A, sc) : ''}</details>
     <div class="cards">
       ${card(realDps != null ? num(realDps) : '-', '실전투 DPS', rk ? 'rDPS ' + num(rk.amount) + ' · 전체 시간 DPS ' + num(me && me.dps) : me ? '전체 시간 DPS ' + num(me.dps) : '')}
       ${card(rk && rk.pct != null ? Math.round(rk.pct) + '%' : '-', '순위', rk ? '같은 직업 중 백분위' : '순위 없음(공개 순위 없는 전투)')}
@@ -402,12 +567,8 @@
       ${card(hr ? num(hr.hps) : '-', '초당 치유', hr && hr.total ? '오버힐 ' + pct(hr.over / (hr.over + hr.total)) : '')}
     </div>
     <section><h3>딜 그래프 <small>${esc(tname(S))} · 5초 평균 · 세로선 = 파티 시너지 / 빨간 점 = 사망</small></h3>${graph(S)}</section>
-    <section><h3>파티 점수 <small>파티원 모두 같은 기준(100점)으로 · 행을 누르면 그 사람 분석</small></h3><div class="pscores">${S.party ? '<p class="meta">파티원 기록 분석하는 중…</p>' : '<button type="button" class="prun">파티원 8명 점수 계산하기</button> <span class="meta">FFLogs 사용량을 꽤 씀(사람마다 질의 1번)</span>'}</div></section>
-    <div class="two">
-      <section><h3>파티 딜 <small>DPS</small></h3><table>${S.dmgRows.slice().sort((a, b) => b.dps - a.dps).map(r => `<tr class="click${r.id === S.target ? ' me' : ''}" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td style="width:45%">${bar(r.dps, maxD, ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.dps)}</td></tr>`).join('')}</table></section>
       <section><h3>먼저 고칠 것 <small><button type="button" data-go="an" style="padding:2px 8px;font-size:12px">분석 전체 보기 →</button></small></h3>
         ${top.length ? top.map(sgHtml(S)).join('') : '<p class="empty">눈에 띄는 문제 없음.</p>'}</section>
-    </div>
     <details class="jmore"><summary>내 딜 구성 · 많이 누른 기술 · 많이 맞은 공격 · 버프 유지율 더 보기</summary>${more(S)}</details>
     ${'' /* 반성 메모 칸은 뺌 */}${true ? '' : `<section><h3>반성 메모 <small>요약과 같이 반성노트에 저장</small></h3><textarea class="memo" placeholder="다음 트라이에서 고칠 것"></textarea>
       <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="pri savebtn">반성노트에 저장</button><span class="meta svmsg"></span></div></section>`}
@@ -695,8 +856,10 @@
     const iv = []; for (let i = 1; i < gcds.length; i++) { const d = gcds[i].t - gcds[i - 1].t; if (d >= 1400 && d <= 3600) iv.push(d); }
     iv.sort((a, b) => a - b); const gcd = iv.length ? iv[Math.floor(iv.length * 0.3)] : 2500;
     // 칠 수 없는 구간(보스가 사라짐·무적 등)은 공백·전투 시간에서 뺌
-    const downIn = (a, b) => (S.down || []).reduce((x, d) => x + Math.max(0, Math.min(b, d.e) - Math.max(a, d.s)), 0);
-    let effDur = Math.max(1000, dur - (S.downMs || 0));
+    // 죽어 있던 시간(사망 → 다음 행동)도 칠 수 없는 구간처럼 뺌
+    const deadIv = S.deaths.filter(d => d.id === id).map(d => { const nx = acts.find(a => a.t > d.t + 1000); return { s: d.t, e: nx ? nx.t : dur }; }), deadMs = deadIv.reduce((a, d) => a + d.e - d.s, 0);
+    const downIn = (a, b) => (S.down || []).concat(deadIv).reduce((x, d) => x + Math.max(0, Math.min(b, d.e) - Math.max(a, d.s)), 0);
+    let effDur = Math.max(1000, dur - (S.downMs || 0) - deadMs);
     // 칠 수 없는 구간을 너무 많이 뺀 경우(GCD가 남은 시간보다 많음) → 빼지 않고 전체 시간으로
     if (S.downMs && gcds.length * 2100 > effDur) { effDur = dur; S.down = []; S.downMs = 0; }
     const up = Math.min(1, gcds.length * gcd / effDur);
@@ -834,15 +997,15 @@
   }
 
   /* ---------- 딜량 ---------- */
-  function vDmg(S) {
+  function vDmg(S, po) {
     const rows = S.dmgRows.slice().sort((a, b) => b.total - a.total), tot = rows.reduce((s, r) => s + r.total, 0), max = Math.max(1, ...rows.map(r => r.total));
     const ab = S.P ? entries(S.P.R.dmgAb).slice().sort((a, b) => b.total - a.total) : [], abT = ab.reduce((s, x) => s + (x.total || 0), 0), abM = Math.max(1, ...ab.map(x => x.total || 0));
     return `<section><h3>파티 딜량 <small>행을 누르면 그 사람으로 분석</small></h3><table><tr><th>이름</th><th>비율</th><th class="n">총 피해</th><th class="n">DPS</th><th class="n">rDPS</th><th class="n">순위</th><th class="n">활동 시간</th></tr>
       ${rows.map(r => { const rk = S.rank.get(lc(r.name)); return `<tr class="click${r.id === S.target ? ' me' : ''}" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td style="width:28%">${bar(r.total, max, ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.total)} <span class="meta">${pct(r.total / tot)}</span></td><td class="n">${num(r.dps)}</td><td class="n">${rk ? num(rk.amount) : '-'}</td><td class="n">${rk && rk.pct != null ? Math.round(rk.pct) + '%' : '-'}</td><td class="n">${pct(r.active)}</td></tr>`; }).join('')}</table></section>
       ${(() => { const C = contrib(S); if (!C) return ''; const eff = S.A ? S.A.abc.effDur / 1000 : S.dur / 1000, mx = Math.max(1, ...C.map(x => x.r.total - x.rc + x.g)); return `<section><h3>시너지 기여 (추정) <small>준 딜 = 내 시너지로 남들이 더 낸 몫 · 받은 딜 = 남의 시너지 덕에 내가 더 낸 몫 · 조정 DPS = 받은 건 빼고 준 건 더한 것(FFLogs rDPS 비슷)</small></h3><table><tr><th>이름</th><th></th><th class="n">준 딜</th><th class="n">받은 딜</th><th class="n">조정 DPS</th></tr>
         ${C.slice().sort((a, b) => (b.r.total - b.rc + b.g) - (a.r.total - a.rc + a.g)).map(x => `<tr class="click${x.r.id === S.target ? ' me' : ''}" data-pp="${x.r.id}"><td>${jobTag(x.r.job)}${esc(x.r.name)}</td><td style="width:26%">${bar(x.r.total - x.rc + x.g, mx, ROLE_C[roleOf(x.r.job)])}</td><td class="n">${x.g ? num(x.g) : '-'}</td><td class="n">${x.rc ? num(x.rc) : '-'}</td><td class="n"><b>${num((x.r.total - x.rc + x.g) / eff)}</b></td></tr>`).join('')}</table></section>`; })()}
-      <section><h3>기술별 딜 <small>${esc(tname(S))}</small></h3>${ab.length ? `<table><tr><th>기술</th><th>비율</th><th class="n">총 피해</th><th class="n">횟수</th><th class="n">1회 평균</th><th class="n">극대</th><th class="n">직격</th></tr>
-      ${ab.map(x => `<tr><td><span class="ab">${icon(S, x.guid, x.abilityIcon)}${esc(x.name)}</span></td><td style="width:24%">${bar(x.total, abM)}</td><td class="n">${num(x.total)} <span class="meta">${pct(x.total / abT)}</span></td><td class="n">${num(x.hitCount)}</td><td class="n">${num(x.hitCount ? x.total / x.hitCount : null)}</td><td class="n">${x.critHitCount != null && x.hitCount ? pct(x.critHitCount / x.hitCount, 0) : '-'}</td><td class="n">${x.directHitCount != null && x.hitCount ? pct(x.directHitCount / x.hitCount, 0) : '-'}</td></tr>`).join('')}</table>` : '<p class="empty">기록 없음</p>'}</section>`;
+      ${po ? '' : `<section><h3>기술별 딜 <small>${esc(tname(S))}</small></h3>${ab.length ? `<table><tr><th>기술</th><th>비율</th><th class="n">총 피해</th><th class="n">횟수</th><th class="n">1회 평균</th><th class="n">극대</th><th class="n">직격</th></tr>
+      ${ab.map(x => `<tr><td><span class="ab">${icon(S, x.guid, x.abilityIcon)}${esc(x.name)}</span></td><td style="width:24%">${bar(x.total, abM)}</td><td class="n">${num(x.total)} <span class="meta">${pct(x.total / abT)}</span></td><td class="n">${num(x.hitCount)}</td><td class="n">${num(x.hitCount ? x.total / x.hitCount : null)}</td><td class="n">${x.critHitCount != null && x.hitCount ? pct(x.critHitCount / x.hitCount, 0) : '-'}</td><td class="n">${x.directHitCount != null && x.hitCount ? pct(x.directHitCount / x.hitCount, 0) : '-'}</td></tr>`).join('')}</table>` : '<p class="empty">기록 없음</p>'}</section>`}`;
   }
   /* ---------- 시너지 기여 (rDPS 비슷한 추정) ----------
    * 파티 시너지(전투 연도·점복 등)가 켜진 동안 다른 사람이 낸 딜 중 시너지 몫을 시너지를 건 사람에게 돌려줌 */
@@ -859,16 +1022,16 @@
     return S.dmgRows.map(r => ({ r, g: G.get(r.id) || 0, rc: Rv.get(r.id) || 0 }));
   }
   /* ---------- 치유량 ---------- */
-  function vHeal(S) {
+  function vHeal(S, po) {
     const rows = S.healRows.slice().sort((a, b) => b.total - a.total), max = Math.max(1, ...rows.map(r => r.total));
     const ab = S.P ? entries(S.P.R.healAb).slice().sort((a, b) => b.total - a.total) : [], abM = Math.max(1, ...ab.map(x => (x.total || 0) + (x.overheal || 0)));
     return `<section><h3>파티 치유량</h3><table><tr><th>이름</th><th>치유 / 오버힐</th><th class="n">총 치유</th><th class="n">HPS</th><th class="n">오버힐</th></tr>
       ${rows.map(r => `<tr class="click${r.id === S.target ? ' me' : ''}" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td style="width:30%"><div class="bar"><u style="width:${(r.total / max * 100).toFixed(1)}%;background:#2e9e55"></u></div></td><td class="n">${num(r.total)}</td><td class="n">${num(r.hps)}</td><td class="n">${pct(r.over / (r.over + r.total || 1))}</td></tr>`).join('')}</table></section>
-      <section><h3>기술별 치유 <small>${esc(tname(S))}</small></h3>${ab.length ? `<table><tr><th>기술</th><th>치유(초록) · 오버힐(회색)</th><th class="n">치유</th><th class="n">오버힐</th><th class="n">횟수</th></tr>
-      ${ab.map(x => { const o = x.overheal || 0, t = x.total || 0; return `<tr><td><span class="ab">${icon(S, x.guid, x.abilityIcon)}${esc(x.name)}</span></td><td style="width:30%"><div class="bar"><u style="width:${(t / abM * 100).toFixed(1)}%;background:#2e9e55"></u><u style="left:${(t / abM * 100).toFixed(1)}%;width:${(o / abM * 100).toFixed(1)}%;background:#b9b6c3;border-radius:0 5px 5px 0"></u></div></td><td class="n">${num(t)}</td><td class="n">${pct(o / (o + t || 1))}</td><td class="n">${num(x.hitCount)}</td></tr>`; }).join('')}</table>` : '<p class="empty">치유 기록 없음</p>'}</section>`;
+      ${po ? '' : `<section><h3>기술별 치유 <small>${esc(tname(S))}</small></h3>${ab.length ? `<table><tr><th>기술</th><th>치유(초록) · 오버힐(회색)</th><th class="n">치유</th><th class="n">오버힐</th><th class="n">횟수</th></tr>
+      ${ab.map(x => { const o = x.overheal || 0, t = x.total || 0; return `<tr><td><span class="ab">${icon(S, x.guid, x.abilityIcon)}${esc(x.name)}</span></td><td style="width:30%"><div class="bar"><u style="width:${(t / abM * 100).toFixed(1)}%;background:#2e9e55"></u><u style="left:${(t / abM * 100).toFixed(1)}%;width:${(o / abM * 100).toFixed(1)}%;background:#b9b6c3;border-radius:0 5px 5px 0"></u></div></td><td class="n">${num(t)}</td><td class="n">${pct(o / (o + t || 1))}</td><td class="n">${num(x.hitCount)}</td></tr>`; }).join('')}</table>` : '<p class="empty">치유 기록 없음</p>'}</section>`}`;
   }
   /* ---------- 받은 피해 ---------- */
-  function vTaken(S) {
+  function vTaken(S, po) {
     const ab = S.takenAb.slice().sort((a, b) => b.total - a.total), m = Math.max(1, ...ab.map(x => x.total));
     const by = S.takenBy.slice().sort((a, b) => b.total - a.total), mb = Math.max(1, ...by.map(x => x.total));
     const mine = S.A ? new Map(S.A.mine.map(x => [x.name, x])) : new Map(), only = new Set(S.A ? S.A.onlyMe.map(x => x.name) : []);
@@ -977,7 +1140,7 @@
     if (S.dc && !S.dc.err) {
       if (role === 'T') { const tb = S.dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === me)); if (tb.length) { const ok = tb.filter(b => b.tankMit.find(x => x.who === me).on.length); rows.unshift(['탱버에 생존기 켜고 받기', ok.length / tb.length, ok.length === tb.length ? 'ok' : ok.length / tb.length >= 0.6 ? 'warn' : 'bad', tb.filter(b => !b.tankMit.find(x => x.who === me).on.length).slice(0, 3).map(b => `${mmss(b.t)} ${b.n} 생존기 없음`).join(' · ') || `${tb.length}번 모두 생존기 켬`]); } }
       if (role === 'H') { const rw = S.dc.big.filter(b => b.raid); if (rw.length) { const ok = rw.filter(b => b.shield >= 0.5); rows.unshift(['전체 공격 전에 보호막(파티 절반 이상)', ok.length / rw.length, ok.length / rw.length >= 0.7 ? 'ok' : ok.length / rw.length >= 0.4 ? 'warn' : 'bad', rw.filter(b => b.shield < 0.5).slice(0, 3).map(b => `${mmss(b.t)} ${b.n} 보호막 ${Math.round(b.shield * 100)}%`).join(' · ') || '모두 미리 걸었음']); } }
-    } else if (!S.dcBusy && (role === 'T' || role === 'H')) loadDC(S).then(() => { if (S.tab === 'sum') render(S); });
+    } else if (!S.dcBusy && (role === 'T' || role === 'H')) loadDC(S).then(() => { if (DCT.has(S.tab)) render(S); });
     if (!rows.length) return '';
     const noBuff = !(S.P && S.P.R && entries(S.P.R.buffs).length);
     return `<section><h3>${esc(jobKo(job))} 점검 <small>${esc(me)} · 직업별로 잘해야 하는 것 <button type="button" data-go="an" style="padding:2px 8px;font-size:12px">자세히 →</button></small></h3>
@@ -993,7 +1156,9 @@
     // 한 줄: 전멸 원인 → 회초리 제목 순
     const pk = whipPick(S), dc = S.dc && !S.dc.err ? S.dc : null;
     let head = '', sub = '';
-    if (dc && dc.wipe) { const w = dc.wipe; head = `${mmss(w.first.d.t)} ${w.first.name}의 「${w.first.kb ? abName(S, w.first.kb.g) : w.first.d.by}」에서 시작해 ${w.chain.length}명이 쓰러지며 전멸`; sub = w.first.why; }
+    // 개인 코칭이라 그 사람 얘기만: 본인이 죽었으면 그 사망, 아니면 가장 아쉬운 항목
+    const myD = dc ? dc.D.filter(x => x.id === S.target) : [];
+    if (myD.length) { const x = myD[0]; head = `${mmss(x.d.t)} 「${x.kb ? abName(S, x.kb.g) : x.d.by}」에 쓰러짐 · ${CAT[x.cat][0]}`; sub = x.why + (pk && pk.top.pts >= 3 ? ` · 점수로는 「${pk.top.k}」에서 가장 많이 잃음(−${Math.round(pk.top.pts)}점)` : ''); }
     else if (S.fight.kill) { head = '클리어! ' + (pk && pk.top.pts >= 3 ? `다음엔 「${pk.top.k}」만 챙기면 더 좋아요` : '크게 고칠 게 없는 판'); }
     else if (pk) { head = `가장 아쉬운 건 「${pk.top.k}」 (−${Math.round(pk.top.pts)}점)`; }
     const me = S.deaths.filter(d => d.id === S.target), tb = dc && roleOf(tjob(S)) === 'T' ? dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === tname(S))) : [];
@@ -1008,7 +1173,7 @@
   // 개요 맨 위 한 줄: 전멸·사망 원인 요약 (분석이 끝나면 다시 그림)
   function deathBrief(S) {
     if (!S.deaths.length) return '';
-    if (!S.dc) { if (!S.dcBusy) loadDC(S).then(() => { if (S.tab === 'sum') render(S); }); return ''; }
+    if (!S.dc) { if (!S.dcBusy) loadDC(S).then(() => { if (DCT.has(S.tab)) render(S); }); return ''; }
     if (S.dc.err || !S.dc.D.length) return '';
     const { D, wipe } = S.dc, mine = D.filter(x => x.id === S.target);
     const line = x => `${mmss(x.d.t)} ${esc(x.name)} ${tag(x.cat)} <span class="meta">${esc(x.why)}</span>`;
@@ -1018,9 +1183,10 @@
   }
   const zoneOf = S => (S.fight && S.fight.gameZone && S.fight.gameZone.name) || (S.R && S.R.zone && S.R.zone.name) || '';
   const nl = (S, ab) => window.JamNoteLink ? window.JamNoteLink.btns(zoneOf(S), ab) : '';
+  const DCT = new Set(['sum', 'ps', 'pdmg']);
   const CAT = { mech: ['기믹 실수', '#d6113f'], mit: ['경감 부족', '#7b4fd6'], heal: ['힐 늦음', '#e58a00'], tank: ['탱커 생존기 부족', '#2f6fe4'], burst: ['연속 피격', '#b45309'], etc: ['기타', '#6f6c78'] };
   const tag = c => `<span class="chip" style="background:${CAT[c][1]}">${CAT[c][0]}</span>`;
-  const waitDC = (S, tab) => { if (!S.dc) { loadDC(S).then(() => { if (S.tab === tab || S.tab === 'sum') render(S); }); return '<p class="loading">사망·피격 기록 분석하는 중…</p>'; } return null; };
+  const waitDC = (S, tab) => { if (!S.dc) { loadDC(S).then(() => { if (S.tab === tab || DCT.has(S.tab)) render(S); }); return '<p class="loading">사망·피격 기록 분석하는 중…</p>'; } return null; };
   /* ---------- 사망·전멸 ---------- */
   function vDeath(S) {
     const w = waitDC(S, 'death'); if (w) return w;
