@@ -524,6 +524,24 @@
     if (!s) { try { s = await D().getJson(`fights/${month}/${id}.json`); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
     curSum = s;
     if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, reopen: () => openFight(id, month, who) }); backTo = null; } else drawFight(s);
+    drawTries(id, who);
+  }
+  // 트라이 목록 서랍(왼쪽): 같은 묶음의 다른 트라이로 바로 이동
+  const TR_KEY = 'jamkeon.act.trOpen';
+  function drawTries(id, who) {
+    const T = S.tries; if (!T || !T.list || T.list.length < 2 || !T.list.some(x => x.id === id)) return;
+    const open = lsGet(TR_KEY, true), back = backTo;
+    const w = document.createElement('div'); w.className = 'lv-tr';
+    w.style.cssText = 'position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:60;display:flex;align-items:center;max-height:80vh;pointer-events:none';
+    const pct = x => x.kill ? '<b style="color:#1f9d55">클리어</b>' : x.pct != null ? `<b style="color:#d6113f">${Math.round(x.pct * 10) / 10}%</b>` : '';
+    w.innerHTML = `<div class="tr-p" style="pointer-events:auto;${open ? '' : 'display:none;'}background:var(--card,#fff);border:1px solid var(--line,#dddbe2);border-left:0;border-radius:0 14px 14px 0;box-shadow:0 10px 30px -12px rgba(0,0,0,.35);max-height:80vh;overflow:auto;width:178px;padding:8px 6px">
+      <div style="font-size:12px;font-weight:800;color:var(--sub,#6f6c78);padding:2px 6px 6px">${esc(T.zone || '')} · ${T.list.length}트</div>
+      ${T.list.map(x => `<button type="button" data-id="${esc(x.id)}" data-m="${esc(x.m)}" style="display:flex;gap:6px;align-items:center;width:100%;text-align:left;border:0;border-radius:9px;padding:5px 6px;margin:1px 0;font:inherit;font-size:12.5px;cursor:pointer;background:${x.id === id ? 'rgba(42,111,208,.14);outline:2px solid #2a6fd0' : 'transparent'};color:var(--ink,#16151a)"><span style="min-width:30px;font-weight:800">${x.n}트</span>${pct(x)}<span style="margin-left:auto;color:var(--sub,#6f6c78);font-size:11px">${x.dur ? mmss(x.dur) : ''}</span></button>`).join('')}</div>
+      <button type="button" class="tr-t" style="pointer-events:auto;border:1px solid var(--line,#dddbe2);border-left:0;background:var(--card,#fff);border-radius:0 10px 10px 0;padding:10px 5px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;writing-mode:vertical-rl;box-shadow:0 6px 18px -10px rgba(0,0,0,.35)">${open ? '◀ 접기' : '트라이 ▶'}</button>`;
+    w.querySelector('.tr-t').addEventListener('click', () => { const p = w.querySelector('.tr-p'), o = p.style.display === 'none'; p.style.display = o ? '' : 'none'; lsSet(TR_KEY, o); w.querySelector('.tr-t').textContent = o ? '◀ 접기' : '트라이 ▶'; });
+    w.querySelectorAll('.tr-p button').forEach(b => b.addEventListener('click', () => { if (b.dataset.id === id) return; backTo = back; openFight(b.dataset.id, b.dataset.m, who); }));
+    host.appendChild(w);
+    const cur = w.querySelector('.tr-p button[style*="outline"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
   }
   function drawFight(s) {
     const me = s.players.find(p => p.me) || s.players[0] || {};
@@ -629,7 +647,7 @@
         ? rowBtn(Object.assign({}, r, { _ph: `${r.rows.length}페 · 최종` }), true) + r.rows.slice(0, -1).reverse().map((x, k) => rowBtn(Object.assign({}, x, { _ph: `${r.rows.length - 1 - k}페` }), false)).join('')
         : rowBtn(r, true))).join('');
       c.querySelector('.dtop').addEventListener('click', () => { const o = !c.classList.contains('open'); window.JamFold ? window.JamFold(body, o, c) : (body.hidden = !o); c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });
-      body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who)));
+      body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => (S.tries = { zone: zn, list: items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0) })) }), go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who)));
       if (multi && items.length >= 2) {
         body.insertAdjacentHTML('afterbegin', `<button type="button" class="lv-cmp" style="display:block;width:100%;margin:6px 0 8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.8);font:inherit;font-size:13.5px;font-weight:800;color:var(--ac);cursor:pointer;text-align:left">트라이 ${items.length}번 비교 →</button>`);
         body.querySelector('.lv-cmp').addEventListener('click', () => {
