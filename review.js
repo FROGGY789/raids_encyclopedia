@@ -638,7 +638,7 @@ html.jh-on .rv-fab{display:none}
   /* ---------- 트라이 비교: 같은 보스의 트라이들을 나란히 ---------- */
   let cmpCtx = null;
   /* ACT 기록 트라이 비교 — FFLogs 비교와 같은 화면. 트라이마다 점수(파티원 전원)를 ACT 원본으로 계산해서 이 PC에 저장 */
-  const ACT_CMP = 'jamkeon.act.cmp2'; // 해석기·이름 고칠 때 올리면 트라이 비교 점수를 새로 계산
+  const ACT_CMP = 'jamkeon.act.cmp3'; // 해석기·이름 고칠 때 올리면 트라이 비교 점수를 새로 계산
   async function compareAct(zone, pulls) {
     tab = 'cmp'; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     const arr = pulls.map(p => ({ act: 1, month: p.month, at: p.start, deaths: p.deaths, r: { code: p.id }, f: { id: 1, kill: p.result === 'kill', fightPercentage: p.result === 'kill' ? 0 : (p.bossPct != null ? p.bossPct : null), startTime: 0, endTime: p.dur } }));
@@ -819,7 +819,7 @@ html.jh-on .rv-fab{display:none}
   const colorOf = (() => { const m = new Map(); return k => { if (!m.has(k)) m.set(k, m.size % PASTEL.length); return m.get(k); }; })();
   /* ---------- 대시보드(ACT): 공대원 각자의 점수 흐름 ----------
    * ACT 전투마다 파티 전원을 같은 기준으로 한 번 분석해 이 PC에 저장(분석은 FFLogs 를 안 써서 공짜). 규칙이 바뀌면 ACT_V 를 올려 다시 계산 */
-  const ACT_V = 5, ACT_SC = 'jamkeon.act.scores', WHO_D = 'jamkeon.dash.who';
+  const ACT_V = 6, ACT_SC = 'jamkeon.act.scores', WHO_D = 'jamkeon.dash.who';
   let actBusy = false;
   async function actScores(onProg) {
     const L = (await window.JamLive.list()).filter(r => { const k = r.kind || window.JamLive.zoneKind(r.zone); return k !== '필드' && (k !== '던전' || r.dur >= 60000); });

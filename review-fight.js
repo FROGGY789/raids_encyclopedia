@@ -499,7 +499,7 @@
       const g = G.get(c.n) || G.set(c.n, { n: c.n, casts: 0, deaths: 0, miss: 0, hit: 0, who: new Map(), dead: [], first: null, tot: 0 }).get(c.n);
       g.casts++; g.hit += c.tg.size; g.tot += c.tot;
       const tankOnly = [...c.tg].every(id => role.get(id) === 'T');
-      if (c.tg.size <= 2 && !tankOnly) { g.miss += c.tg.size; c.tg.forEach(id => g.who.set(nm.get(id), (g.who.get(nm.get(id)) || 0) + 1)); if (g.first == null) g.first = c.t; }
+      if (c.tg.size <= 2 && !tankOnly && !FORCED.test(c.n)) { g.miss += c.tg.size; c.tg.forEach(id => g.who.set(nm.get(id), (g.who.get(nm.get(id)) || 0) + 1)); if (g.first == null) g.first = c.t; }
     });
     dc.D.forEach(x => { if (!x.kb) return; const c = dc.CL.find(c => c.ev.includes(x.kb)); if (!c || AUTO.test(c.n)) return; const g = G.get(c.n); g.deaths++; g.dead.push(x); g.who.set(x.name, (g.who.get(x.name) || 0) + 1); if (g.first == null || x.d.t < g.first) g.first = x.d.t; });
     return [...G.values()].map(g => Object.assign(g, { pain: g.deaths * 3 + g.miss })).filter(g => g.pain > 0).sort((a, b) => b.pain - a.pain || b.tot - a.tot);
@@ -865,6 +865,9 @@
   const sum = a => (a || []).reduce((s, v) => s + (+(Array.isArray(v) ? v[1] : v && typeof v === 'object' ? (v.y != null ? v.y : v.value) : v) || 0), 0);
 
   /* ================= 분석 (xivanalysis 방식) ================= */
+  // 강제 지정 기믹: 무작위(또는 정해진) 사람에게 거는 것이라 피할 수 없음 → 「혼자 맞음」·기믹 실수에서 뺌
+  //   화강암 감옥(타이탄), 징표·표식·사슬·선고처럼 대상을 찍는 것. 필요하면 여기 이름을 더 넣으면 됨
+  const FORCED = /화강암 감옥|岩の牢獄|granite gaol|rock throw|감옥|징표|표식|사슬|선고|낙인/i;
   function analyze(S, id, P) {
     const job = (S.players.find(p => p.id === id) || {}).job || '', t0 = S.t0, dur = S.dur;
     const nm = g => abName(S, g);
@@ -931,7 +934,7 @@
     // 7) 맞은 공격
     const party = new Map(S.takenAb.map(e => [e.name, e.hits]));
     const mine = entries(P.R.takenAb).map(e => ({ name: e.name, guid: e.guid, hits: e.hitCount || 0, total: e.total || 0, party: party.get(e.name) || 0 }));
-    const onlyMe = mine.filter(e => e.hits > 0 && e.party > 0 && e.party <= e.hits + 1 && !/^(공격|attack)$/i.test(e.name) && roleOf(job) !== 'T');
+    const onlyMe = mine.filter(e => e.hits > 0 && e.party > 0 && e.party <= e.hits + 1 && !/^(공격|attack)$/i.test(e.name) && !FORCED.test(e.name) && roleOf(job) !== 'T');
     const vulns = entries(P.R.debuffs).filter(a => VULN.test(a.name || '')).map(a => ({ name: a.name, guid: a.guid, n: a.totalUses || 1 }));
     const pots = acts.filter(a => POT.test(nm(a.g)));
     // 와이프한 판: 파티 절반이 죽은 시점(전멸 시작) 이후의 사망은 셈하지 않음 → 진짜 실수로 먼저 죽은 것만
@@ -1129,6 +1132,7 @@
         const kbn = kb ? abName(S, kb.g) : d.by;
         if (bad.some(a => a.k === 'doom')) { cat = 'mech'; why = `「${bad.find(a => a.k === 'doom').n}」(선고류)를 못 풀어서 사망`; }
         else if (bad.length && n <= 2) { cat = 'mech'; why = `실수 디버프 「${bad.map(a => a.n).join('·')}」가 붙은 상태에서 「${kbn}」에 맞음`; }
+        else if (kb && n <= 2 && !tank && FORCED.test(kbn)) { cat = hpB != null && hpB < 60 ? 'heal' : 'etc'; why = `「${kbn}」는 대상을 찍어서 거는 기믹(피할 수 없음) — 맞기 전 HP ${hpB != null ? Math.round(hpB) + '%' : '알 수 없음'}`; }
         else if (kb && n <= 2 && !tank) { cat = 'mech'; why = `「${kbn}」는 이 순간 ${n}명만 맞은 공격 → 피했어야 하는 기믹`; }
         else if (kb && n <= 2 && tank) { cat = mit.length ? 'heal' : 'tank'; why = mit.length ? `탱버 「${kbn}」 때 생존기(${mit.map(a => a.n).join('·')})는 켰지만 HP가 모자람${hpB != null ? ` (맞기 전 HP ${Math.round(hpB)}%)` : ''}` : `탱버 「${kbn}」 때 켜 둔 생존기가 없음`; }
         else if (kb && n >= 4) {
@@ -1317,7 +1321,7 @@
       let how = '', mine = '';
       if (p.k === 'GCD 적용') { how = 'GCD 기술(공용 쿨 기술)을 쉬지 않고 누른 비율. 98% 이상 100점 · 90% 80점 · 80% 55점 · 60% 20점 · 40% 이하 0점 (사이는 비례).'; mine = `${pct(A.abc.up)} (GCD ${A.abc.n}번 × ${(A.abc.gcd / 1000).toFixed(2)}초 ÷ 실제 전투 ${mmss(A.abc.effDur)}) · 빈 시간 약 ${(A.abc.idle / 1000).toFixed(0)}초${A.abc.gaps.length ? ` · 가장 긴 공백 ${A.abc.gaps.slice(0, 3).map(g => `${mmss(g.t)} ${(g.d / 1000).toFixed(1)}초`).join(', ')}` : ''}`; }
       else if (p.k === '재사용 기술') { const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0); how = '쿨이 돌 때마다 쓸 수 있었던 횟수 중 실제로 쓴 비율. 다 쓰면 100점 · 80% 75점 · 50% 40점 · 0%면 0점 (사이는 비례).'; mine = `${u} / ${m}번 (${pct(m ? u / m : 1, 0)}) · ${A.cds.map(c => `${nm(c.g)} ${c.uses}/${c.max}`).join(', ')}`; }
-      else if (p.k === '기믹 처리') { const n = A.onlyMe.reduce((a, x) => a + x.hits, 0), v = A.vulns.reduce((a, x) => a + x.n, 0); how = '파티에서 나만(거의 나만) 맞은 공격 + 기믹 실패 디버프. 1번에 20점씩 깎음.'; mine = n + v ? `${n + v}번 → −${(n + v) * 20}점 · ${A.onlyMe.map(x => `${x.name} ${x.hits}번`).concat(A.vulns.map(x => `${x.name} ${x.n}번`)).join(', ')}` : '실수 없음'; }
+      else if (p.k === '기믹 처리') { const n = A.onlyMe.reduce((a, x) => a + x.hits, 0), v = A.vulns.reduce((a, x) => a + x.n, 0); how = '파티에서 나만(거의 나만) 맞은 공격 + 기믹 실패 디버프. 1번에 20점씩 깎음. 화강암 감옥·징표·표식처럼 대상을 찍어서 거는 기믹(피할 수 없음)은 안 셈.'; mine = n + v ? `${n + v}번 → −${(n + v) * 20}점 · ${A.onlyMe.map(x => `${x.name} ${x.hits}번`).concat(A.vulns.map(x => `${x.name} ${x.n}번`)).join(', ')}` : '실수 없음'; }
       else if (p.k === '생존') { how = '사망 0번 100점 · 1번 30점 · 2번 이상 0점 (전멸 시작 뒤 죽은 건 안 셈).'; mine = A.deaths.length ? A.deaths.map(d => `${mmss(d.t)} 「${d.by}」`).join(', ') : '사망 없음'; }
       else if (p.k === '시너지 맞추기') { const ok = A.align.filter(a => a.ok).length; how = '2분 버스트를 다른 파티원의 시너지(전투 연도·연환계 등) 앞뒤 10초 안에 썼는지.'; mine = `${ok} / ${A.align.length}번 맞춤 · ${A.align.map(a => `${mmss(a.t)} ${nm(a.g)} ${a.ok ? '○' : '✕'}`).join(', ')}`; }
       else if (p.k === '딜사이클') { how = '직업별 검사(콤보·핵심 버프 유지·버스트 구간 GCD·이어 써야 하는 기술) 항목들의 평균. 「분석」 탭 체크리스트에서 직업 항목을 보면 자세히 나옴.'; mine = A.jr.ck.map(c => `${c.title} ${pct(c.v, 0)}`).join(' · '); }
