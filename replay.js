@@ -319,7 +319,7 @@
       } else if (gnEl.textContent) gnEl.textContent = '';
       if (D.real) drawReal();
       // 적
-      D.EN.forEach(e => { const P = D.pos[e.id], big = e === D.boss; if (!big && (t / 1000 < P[0][0] - 0.5 || t > Math.max(P[P.length - 1][0] * 1000 + 1500, D.until[e.id] || 0))) return; // 쫄은 나타난 동안만(죽거나 터지면 사라짐)
+      D.EN.forEach(e => { const P = D.pos[e.id], big = e === D.boss; if (!big && (t / 1000 < P[0][0] - 0.5 || t > (D.until[e.id] || (P[P.length - 1][0] * 1000 + (/폭탄|bomb|감옥|gaol/i.test(e.name || '') ? 10000 : 1500))))) return; // 쫄은 생긴 뒤 터지거나(폭발 시각) 죽을 때까지 그 자리에 // 쫄은 나타난 동안만(죽거나 터지면 사라짐)
         const a = at(P, t); if (a[4] === 0) return; const [x, y] = toS(a[1], a[2]);
         let gone = false; for (const u of D.tu) { if (u[0] > t) break; if (u[1] === e.id) gone = !u[2]; }
         const nm = String(e.name || ''), gaol = /감옥|牢獄|gaol/i.test(nm), bomb = /폭탄|bomb/i.test(nm);
