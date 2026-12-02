@@ -80,7 +80,30 @@
     PL.forEach(p => { const r = ROLE(p.job); p._slot = SL[r][used[r]++] || null; p._role = r; });
     const deaths = (sum.deaths || []).map(d => ({ t: d.t, id: d.id, name: d.name, by: d.by })).sort((a, b) => a.t - b.t);
     const casts = (sum.bossCasts || []).filter(c => c[2] === 'begin').map(c => ({ t: c[0], n: c[1] })).filter((c, i, A) => !A.slice(Math.max(0, i - 8), i).some(x => x.n === c.n && c.t - x.t < 1500)); // 쫄 여럿이 같은 기술 → 한 번만
-    return { pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], until: (() => { const u = {}; (sum.ec || []).forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); (sum.er || []).forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), ec: sum.ec || [], er: sum.er || [], real: !!((sum.ec && sum.ec.length) || (sum.er && sum.er.length)) };
+    // 예전 판(시전·장판 기록 없음): 파티원이 맞은 기록으로 장판을 거꾸로 복원
+    //  - 직선·부채꼴(산사태 등): 보스 자리에서 맞은 사람 쪽으로 · 폭탄: 가장 가까운 폭탄 자리 · 나머지: 맞은 사람 발밑
+    //  - 시전 시작(보스 시전 기록 'begin') ~ 맞은 순간을 시전 시간으로
+    let ecS = sum.ec || [], erS = sum.er || [];
+    if (!erS.length) {
+      const abn = sum.ab || {}, bid = boss && boss.id, rr = [], begins = (sum.bossCasts || []).filter(c => c[2] === 'begin');
+      const near = (arr, tt) => { if (!arr || !arr.length) return null; let b = arr[0]; for (const q of arr) { if (q[0] * 1000 > tt + 1000) break; b = q; } return b; };
+      PL.forEach(p => (p.th || []).forEach(h => {
+        const n = String(abn[h[1]] || ''); if (!n || /^(공격|attack)$|ＡＡ|\/AA/i.test(n)) return;
+        const sh = shapeOf(n, true, true); if (sh.k === 'none') return;
+        const me = near(pos[p.id], h[0]); if (!me) return;
+        let x = me[1], y = me[2], hd = 0, tg = p.id;
+        if ((sh.k === 'line' || sh.k === 'cone') && bid) { const bp = near(pos[bid], h[0]); if (bp) { x = bp[1]; y = bp[2]; hd = Math.atan2(me[1] - bp[1], me[2] - bp[2]); tg = ''; } }
+        else if (sh.k === 'c' && /폭발|폭탄|bomb|burst/i.test(n)) { let best = null, bd = 1e9, bi = ''; EN.forEach(e => { if (!/폭탄|bomb/i.test(e.name || '')) return; const q = near(pos[e.id], h[0]); if (!q || q[0] * 1000 < h[0] - 15000) return; const d = Math.hypot(q[1] - me[1], q[2] - me[2]); if (d < bd) { bd = d; best = q; bi = e.id; } }); if (best && bd < 9) { x = best[1]; y = best[2]; tg = ''; } h._bomb = best && bd < 9 ? bi : ''; }
+        else if (sh.k === 'c') tg = '';
+        if (rr.some(r => r[1] === n && Math.abs(r[0] - h[0]) < 400 && (sh.k === 'line' || sh.k === 'cone' ? Math.abs(Math.atan2(Math.sin(r[5] - hd), Math.cos(r[5] - hd))) < 0.3 : Math.hypot(r[3] - x, r[4] - y) < 2.5))) return;
+        rr.push([h[0], n, sh.k === 'line' || sh.k === 'cone' ? bid : h._bomb || '~', x, y, hd, tg, 1]);
+      }));
+      rr.sort((a, b) => a[0] - b[0]); erS = rr;
+      // 시전 중 표시: 같은 이름의 시전 시작이 8초 안에 있었으면 그때부터
+      ecS = rr.map(r => { const b = [...begins].reverse().find(c => c[1] === r[1] && c[0] <= r[0] && r[0] - c[0] < 8000); return b ? [b[0], r[1], r[2], r[0] - b[0], r[3], r[4], r[5], r[6], '', 1] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0]);
+      erS._syn = 1;
+    }
+    return { pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, real: !!(ecS.length || erS.length) };
   }
   // 1초 간격(빈 곳 있음) 기록을 시간으로 보간
   function at(arr, t) {
@@ -126,6 +149,7 @@
         <div class="lane" aria-label="보스 기믹 흐름">${D.casts.map(c => `<i class="mk" data-t="${c.t}" style="left:${c.t / D.dur * 100}%" title="${mmss(c.t)} ${esc(c.n)}"></i>`).join('')}</div>
         <div class="nx"></div></div>
       ${D.deaths.length ? `<div class="djump"><span>사망 바로 가기</span>${D.deaths.map(d => `<button type="button" data-t="${d.t}">${mmss(d.t)} ${esc(d.name)}${d.by ? ` · ${esc(LB(d.by))}` : ''}</button>`).join('')}</div>` : ''}
+      ${D.syn ? `<p class="ghostnote" style="color:#b45309;font-weight:700">⚠ 예전 해석기로 저장된 판이라 장판·폭탄은 「맞은 기록」으로 추정한 것 (맞은 사람이 없는 장판·폭탄은 안 보임). 전투 화면 아래 「🔁 이 판만 다시 해석」으로 로그를 다시 읽히면 실제 시전 위치·폭탄 전부·터지는 순서가 정확히 나옴.</p>` : ''}
       <p class="ghostnote"></p></div>
       <div class="side"><div class="rpl">${D.PL.map(p => `<div class="p" data-id="${p.id}"><i style="background:${RC[p._role]}">${esc(JOBK[p.job] || '?')}</i><span>${esc(p.name)}${p._slot ? ` <small style="color:var(--sub,#6f6c78)">${p._slot}</small>` : ''}</span><span class="hp"><u></u></span><em class="st"></em></div>`).join('')}</div><div class="ev"></div></div></div>`;
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), castEl = el.querySelector('.cast'), banEl = el.querySelector('.dban'), rng = el.querySelector('input[type=range]'), tmEl = el.querySelector('.tm'), evEl = el.querySelector('.ev'), nxEl = el.querySelector('.nx'), gnEl = el.querySelector('.ghostnote');
@@ -266,7 +290,13 @@
         if (bomb && zonesOn) { const k = KK(); ctx.fillStyle = 'rgba(255,150,40,.12)'; ctx.beginPath(); ctx.arc(x, y, 6 * k, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,170,60,.75)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
         const r = 10 * uu; ctx.fillStyle = gaol ? '#a9a6b8' : bomb ? '#ff9a3d' : '#b0637a';
         if (gaol) { ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x - r, y - r, r * 2, r * 2); } else { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
-        outlined(gaol ? '감옥' : bomb ? '폭탄' : nm.replace(/^타이탄의 /, '').slice(0, 4), x, y + r + 13 * uu, 11 * uu, gaol ? '#e3e0f0' : bomb ? '#ffcf99' : '#f0c6d2');
+        let lbl = gaol ? '감옥' : bomb ? '폭탄' : nm.replace(/^타이탄의 /, '').slice(0, 4);
+        if (bomb && D.boom[e.id] && D.boom[e.id] >= t) { // 터지는 순서(지금 떠 있는 폭탄 중 몇 번째) + 남은 초
+          const mine2 = D.boom[e.id], order = new Set(D.EN.filter(o => /폭탄|bomb/i.test(o.name || '') && D.boom[o.id] >= t && D.boom[o.id] - t < 20000 && D.pos[o.id][0][0] * 1000 <= t + 500).map(o => Math.round(D.boom[o.id] / 700))), rank = [...order].sort((a, b) => a - b).indexOf(Math.round(mine2 / 700)) + 1;
+          ctx.font = `900 ${12 * uu}px ${FONT}`; ctx.fillStyle = '#2a1600'; ctx.textBaseline = 'middle'; ctx.fillText(String(rank), x, y + 0.5); ctx.textBaseline = 'alphabetic';
+          lbl = `${rank}번 · ${((mine2 - t) / 1000).toFixed(1)}초`;
+        }
+        outlined(lbl, x, y + r + 13 * uu, 11 * uu, gaol ? '#e3e0f0' : bomb ? '#ffcf99' : '#f0c6d2');
         ctx.globalAlpha = 1; });
       // 사람
       const dead = new Set(D.deaths.filter(d => d.t <= t).map(d => d.id)), side = Math.floor(t / 150) !== lastSide || force;
