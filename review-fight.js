@@ -349,7 +349,16 @@
     catch (e) { if (light) throw e; R = (await S.opt.gql(Q_PL, vars)).reportData.report; lightOnly = true; S.diag.fullFail = e.message; } // 한도 초과면 저장된 가벼운 데이터로라도
     const ids = sameIds(S, id), casts = (await allCasts(S)).filter(e => ids.has(e.sourceID) && (e.type === 'cast' || e.type === 'begincast') && e.timestamp >= S.t0 && e.timestamp <= S.t0 + S.dur);
     S.diag['p' + id] = { casts: casts.length, graph: String(JSON.stringify(R.graph) || '').slice(0, 400), dmgAb: String(JSON.stringify(R.dmgAb) || '').slice(0, 300), buffs: String(JSON.stringify(R.buffs) || '').slice(0, 300) };
-    const P = { R, casts, light: lightOnly };
+    const P = { R, casts, light: lightOnly, jail: [] };
+    // 갇히는 기믹(화강암 감옥 등)에 걸린 시각: 갇혀 있는 동안은 아무것도 못 누르므로 GCD 공백에서 뺌
+    const JAIL = /감옥|牢獄|gaol/i;
+    for (const e of entries(R.takenAb).filter(e => JAIL.test(e.name || '') && (e.hitCount || 0) > 0)) {
+      try {
+        const ev = ((await S.opt.gql(Q_EV, Object.assign({}, vars, { st: S.win ? S.win.s : S.t0, et: S.win ? S.win.e : S.t0 + S.dur, x: `target.id = ${id} and ability.name = "${String(e.name).replace(/"/g, '')}"` }))).reportData.report.events || {}).data || [];
+        ev.forEach(h => { const t = h.timestamp - S.t0; if (!P.jail.some(x => Math.abs(x - t) < 4000)) P.jail.push(t); });
+      } catch (er) { /* 못 가져오면 그냥 안 뺌 */ }
+    }
+    P.jail.sort((a, b) => a - b);
     S.pc.set(id, P); return P;
   }
 
@@ -598,7 +607,7 @@
     <div class="cards">
       ${card(realDps != null ? num(realDps) : '-', '실전투 DPS', rk ? 'rDPS ' + num(rk.amount) + ' · 전체 시간 DPS ' + num(me && me.dps) : me ? '전체 시간 DPS ' + num(me.dps) : '')}
       ${card(rk && rk.pct != null ? Math.round(rk.pct) + '%' : '-', '순위', rk ? '같은 직업 중 백분위' : '순위 없음(공개 순위 없는 전투)')}
-      ${card(A ? pct(A.abc.up) : '-', 'GCD 적용 시간', A ? `GCD ${A.abc.n}번 · 평균 ${(A.abc.gcd / 1000).toFixed(2)}초${A.abc.downMs ? ` · 칠 수 없는 ${Math.round(A.abc.downMs / 1000)}초 제외` : ''}` : '')}
+      ${card(A ? pct(A.abc.up) : '-', 'GCD 적용 시간', A ? `GCD ${A.abc.n}번 · 평균 ${(A.abc.gcd / 1000).toFixed(2)}초${A.abc.downMs ? ` · 칠 수 없는 ${Math.round(A.abc.downMs / 1000)}초 제외` : ''}${A.abc.jailMs ? ` · 감옥 ${Math.round(A.abc.jailMs / 1000)}초 제외` : ''}` : '')}
       ${card(md.length, '사망', md.length ? md.map(d => mmss(d.t)).join(', ') : '사망 없음')}
       ${card(tk ? num(tk.total) : '-', '받은 피해', A ? `혼자 맞은 공격 ${A.onlyMe.reduce((a, x) => a + x.hits, 0)}번` : '')}
       ${card(hr ? num(hr.hps) : '-', '초당 치유', hr && hr.total ? '오버힐 ' + pct(hr.over / (hr.over + hr.total)) : '')}
@@ -897,7 +906,7 @@
     iv.sort((a, b) => a - b); const gcd = iv.length ? iv[Math.floor(iv.length * 0.3)] : 2500;
     // 칠 수 없는 구간(보스가 사라짐·무적 등)은 공백·전투 시간에서 뺌
     // 죽어 있던 시간(사망 → 다음 행동)도 칠 수 없는 구간처럼 뺌
-    const deadIv = S.deaths.filter(d => d.id === id).map(d => { const nx = acts.find(a => a.t > d.t + 1000); return { s: d.t, e: nx ? nx.t : dur }; }), deadMs = deadIv.reduce((a, d) => a + d.e - d.s, 0);
+    const deadIv = S.deaths.filter(d => d.id === id).map(d => { const nx = acts.find(a => a.t > d.t + 1000); return { s: d.t, e: nx ? nx.t : dur }; }).concat((P.jail || []).map(tj => { const nx = acts.find(a => a.t > tj + 500); return { s: tj, e: Math.min(nx ? nx.t : dur, tj + 20000), jail: 1 }; }).filter(j => !S.deaths.some(d => d.id === id && d.t >= j.s && d.t <= j.e))), jailMs = deadIv.filter(d => d.jail).reduce((a, d) => a + d.e - d.s, 0), deadMs = deadIv.reduce((a, d) => a + d.e - d.s, 0);
     const downIn = (a, b) => (S.down || []).concat(deadIv).reduce((x, d) => x + Math.max(0, Math.min(b, d.e) - Math.max(a, d.s)), 0);
     let effDur = Math.max(1000, dur - (S.downMs || 0) - deadMs);
     // 칠 수 없는 구간을 너무 많이 뺀 경우(GCD가 남은 시간보다 많음) → 빼지 않고 전체 시간으로
@@ -911,7 +920,7 @@
     gaps.sort((a, b) => b.d - a.d);
     // 위빙: GCD 사이 능력 3개 이상 = GCD 밀림
     const weaves = []; for (let i = 0; i < gcds.length; i++) { const a = gcds[i].t, b = i + 1 < gcds.length ? gcds[i + 1].t : dur; const og = acts.filter(x => !x.gcd && x.t > a && x.t < b); if (og.length >= 3 || (og.length >= 2 && b - a > gcd + 600 && i + 1 < gcds.length)) weaves.push({ t: a, n: og.length, delay: b - a - gcd }); }
-    const abc = { up, n: gcds.length, gcd, gaps, idle: gaps.reduce((s, x) => s + x.d, 0), downMs: S.downMs || 0, effDur };
+    const abc = { up, n: gcds.length, gcd, gaps, idle: gaps.reduce((s, x) => s + x.d, 0), downMs: S.downMs || 0, effDur, jailMs, jailN: deadIv.filter(d => d.jail).length };
     // 3) 재사용 기술
     // 이 전투에서 한 번이라도 쓴 기술만 셈 → 레벨 제한 콘텐츠에서 아직 못 배운 기술을 '안 썼다'고 하지 않음
     const cds = (CD[job] || []).filter(([g]) => acts.some(a => a.g === g)).map(([g, cd]) => {
@@ -1236,6 +1245,8 @@
   const DCT = new Set(['sum', 'ps', 'pdmg']);
   const CAT = { mech: ['기믹 실수', '#d6113f'], mit: ['경감 부족', '#7b4fd6'], heal: ['힐 늦음', '#e58a00'], tank: ['탱커 생존기 부족', '#2f6fe4'], burst: ['연속 피격', '#b45309'], etc: ['기타', '#6f6c78'] };
   const tag = c => `<span class="chip" style="background:${CAT[c][1]}">${CAT[c][0]}</span>`;
+  const skOf = (S, x) => x.kb ? abName(S, x.kb.g) : x.d.by;
+  const stag = (S, x) => `<span class="chip" style="background:${CAT[x.cat][1]};margin-left:10px" title="${esc(CAT[x.cat][0])}">${esc(skOf(S, x))}</span>`;
   const waitDC = (S, tab) => { if (!S.dc) { loadDC(S).then(() => { if (S.tab === tab || DCT.has(S.tab)) render(S); }); return '<p class="loading">사망·피격 기록 분석하는 중…</p>'; } return null; };
   /* ---------- 사망·전멸 ---------- */
   function vDeath(S) {
@@ -1245,10 +1256,10 @@
     if (!D.length) return '<section><h3>사망</h3><p class="empty">이 전투에서 아무도 죽지 않음.</p></section>';
     const cnt = {}; D.forEach(x => { cnt[x.cat] = (cnt[x.cat] || 0) + 1; });
     const wipeHtml = wipe ? `<section class="whip"><div class="wh"><span class="wtag">전멸 원인</span><span class="meta">파티 절반이 쓰러진 시점 ${mmss(wipe.t)}</span></div>
-      <h3 class="whead">${mmss(wipe.first.d.t)} ${esc(wipe.first.name)} — ${esc(CAT[wipe.first.cat][0])}에서 시작</h3><p class="wlead">${esc(wipe.first.why)}</p>
-      <table class="wtab">${wipe.chain.map((x, i) => `<tr><td>${mmss(x.d.t)}${i ? ` <span class="meta">+${Math.round((x.d.t - wipe.chain[i - 1].d.t) / 1000)}초</span>` : ''}</td><td>${jobTag(x.job)}${esc(x.name)}</td><td>${tag(x.cat)} <span class="meta">${esc(x.why)}</span></td></tr>`).join('')}</table></section>` : '';
+      <h3 class="whead">${mmss(wipe.first.d.t)} ${esc(wipe.first.name)} — 「${esc(skOf(S, wipe.first))}」에서 시작</h3><p class="wlead">${esc(wipe.first.why)}</p>
+      <table class="wtab">${wipe.chain.map((x, i) => `<tr><td>${mmss(x.d.t)}${i ? ` <span class="meta">+${Math.round((x.d.t - wipe.chain[i - 1].d.t) / 1000)}초</span>` : ''}</td><td>${jobTag(x.job)}${esc(x.name)}</td><td>${stag(S, x)} <span class="meta">${esc(x.why)}</span></td></tr>`).join('')}</table></section>` : '';
     return `${wipeHtml}<section><h3>사망 ${D.length}번 <small>${Object.entries(cnt).map(([k, v]) => `${CAT[k][0]} ${v}`).join(' · ')}</small></h3>
-      ${D.map(x => `<details class="ck ${x.cat === 'mech' ? 'bad' : x.cat === 'etc' ? 'ok' : 'warn'}"${x.id === S.target ? ' open' : ''}><summary><span class="ic">✕</span><span>${mmss(x.d.t)} · ${esc(x.name)} ${tag(x.cat)}</span><span class="v">${x.hpB != null ? Math.round(x.hpB) + '%' : ''}</span><span class="meta">${esc(x.kb ? abName(S, x.kb.g) : x.d.by)}${nl(S, x.kb ? abName(S, x.kb.g) : x.d.by)}${S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? `<button type="button" data-rp="${x.d.t}" style="border:1px solid var(--line,#dddbe2);background:var(--bg,#fff);border-radius:999px;padding:1px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;margin-left:4px;color:#7b4fd6">리플레이</button>` : ''}</span></summary>
+      ${D.map(x => `<details class="ck ${x.cat === 'mech' ? 'bad' : x.cat === 'etc' ? 'ok' : 'warn'}"${x.id === S.target ? ' open' : ''}><summary><span class="ic">✕</span><span>${mmss(x.d.t)} · ${esc(x.name)}${stag(S, x)}</span><span class="v">${x.hpB != null ? Math.round(x.hpB) + '%' : ''}</span><span class="meta">${nl(S, x.kb ? abName(S, x.kb.g) : x.d.by)}${S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? `<button type="button" data-rp="${x.d.t}" style="border:1px solid var(--line,#dddbe2);background:var(--bg,#fff);border-radius:999px;padding:1px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;margin-left:4px;color:#7b4fd6">리플레이</button>` : ''}</span></summary>
         <div class="bd"><p>${esc(x.why)}</p>
         <ul><li>그때 켜져 있던 경감·보호막: ${x.mit.length ? x.mit.map(a => esc(a.n)).join(' · ') : '<b style="color:#c8103a">없음</b>'}${x.en.length ? ` · 적 약화: ${x.en.map(esc).join(' · ')}` : ''}</li>
         ${x.bad.length ? `<li>붙어 있던 실수 디버프: ${x.bad.map(a => esc(a.n)).join(' · ')}</li>` : ''}
@@ -1319,7 +1330,7 @@
     const nm = g => abName(S, g), job = tjob(S);
     const line = p => {
       let how = '', mine = '';
-      if (p.k === 'GCD 적용') { how = 'GCD 기술(공용 쿨 기술)을 쉬지 않고 누른 비율. 98% 이상 100점 · 90% 80점 · 80% 55점 · 60% 20점 · 40% 이하 0점 (사이는 비례).'; mine = `${pct(A.abc.up)} (GCD ${A.abc.n}번 × ${(A.abc.gcd / 1000).toFixed(2)}초 ÷ 실제 전투 ${mmss(A.abc.effDur)}) · 빈 시간 약 ${(A.abc.idle / 1000).toFixed(0)}초${A.abc.gaps.length ? ` · 가장 긴 공백 ${A.abc.gaps.slice(0, 3).map(g => `${mmss(g.t)} ${(g.d / 1000).toFixed(1)}초`).join(', ')}` : ''}`; }
+      if (p.k === 'GCD 적용') { how = 'GCD 기술(공용 쿨 기술)을 쉬지 않고 누른 비율. 98% 이상 100점 · 90% 80점 · 80% 55점 · 60% 20점 · 40% 이하 0점 (사이는 비례).'; mine = `${pct(A.abc.up)} (GCD ${A.abc.n}번 × ${(A.abc.gcd / 1000).toFixed(2)}초 ÷ 실제 전투 ${mmss(A.abc.effDur)})${A.abc.jailMs ? ` · 감옥에 갇힌 ${Math.round(A.abc.jailMs / 1000)}초(${A.abc.jailN}번) 뺌` : ''} · 빈 시간 약 ${(A.abc.idle / 1000).toFixed(0)}초${A.abc.gaps.length ? ` · 가장 긴 공백 ${A.abc.gaps.slice(0, 3).map(g => `${mmss(g.t)} ${(g.d / 1000).toFixed(1)}초`).join(', ')}` : ''}`; }
       else if (p.k === '재사용 기술') { const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0); how = '쿨이 돌 때마다 쓸 수 있었던 횟수 중 실제로 쓴 비율. 다 쓰면 100점 · 80% 75점 · 50% 40점 · 0%면 0점 (사이는 비례).'; mine = `${u} / ${m}번 (${pct(m ? u / m : 1, 0)}) · ${A.cds.map(c => `${nm(c.g)} ${c.uses}/${c.max}`).join(', ')}`; }
       else if (p.k === '기믹 처리') { const n = A.onlyMe.reduce((a, x) => a + x.hits, 0), v = A.vulns.reduce((a, x) => a + x.n, 0); how = '파티에서 나만(거의 나만) 맞은 공격 + 기믹 실패 디버프. 1번에 20점씩 깎음. 화강암 감옥·징표·표식처럼 대상을 찍어서 거는 기믹(피할 수 없음)은 안 셈.'; mine = n + v ? `${n + v}번 → −${(n + v) * 20}점 · ${A.onlyMe.map(x => `${x.name} ${x.hits}번`).concat(A.vulns.map(x => `${x.name} ${x.n}번`)).join(', ')}` : '실수 없음'; }
       else if (p.k === '생존') { how = '사망 0번 100점 · 1번 30점 · 2번 이상 0점 (전멸 시작 뒤 죽은 건 안 셈).'; mine = A.deaths.length ? A.deaths.map(d => `${mmss(d.t)} 「${d.by}」`).join(', ') : '사망 없음'; }

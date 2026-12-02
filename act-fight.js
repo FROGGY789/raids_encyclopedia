@@ -140,7 +140,7 @@
     function hitEvents(v) {
       const m = /target\.id\s*=\s*(\d+)/.exec(v.x || ''), nm = /ability\.name\s*=\s*"([^"]*)"/.exec(v.x || '');
       const p = m ? byNum(+m[1]) : null; if (!p) return [];
-      return (p.th || []).filter(h => h[0] >= v.st && h[0] <= v.et && (!nm || nameOf(h[1]) === nm[1])).map(h => ({ type: 'damage', timestamp: h[0], abilityGameID: h[1], amount: h[2], targetID: +m[1] }));
+      return (p.th || []).filter(h => h[0] >= v.st && h[0] <= v.et && (!nm || nameOf(h[1]) === nm[1] || (p.taken || []).some(x => x.n === nm[1] && x.g && +x.g === +h[1]))).map(h => ({ type: 'damage', timestamp: h[0], abilityGameID: h[1], amount: h[2], targetID: +m[1] }));
     }
     return async function gql(q, v) {
       v = v || {};

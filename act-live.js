@@ -420,7 +420,7 @@
     if (force && ok.length) { // 다시 해석한 판: 이 PC에 남은 예전 계산(점수·비교·로컬 사본)은 지움
       const ids = new Set(ok.map(x => x.id));
       lsSet(LOCAL_KEY, lsGet(LOCAL_KEY, []).filter(x => !ids.has(x.id)));
-      ['jamkeon.act.cmp3', 'jamkeon.act.scores'].forEach(k => { const c = lsGet(k, {}); ids.forEach(id => delete c[id]); lsSet(k, c); });
+      ['jamkeon.act.cmp4', 'jamkeon.act.scores'].forEach(k => { const c = lsGet(k, {}); ids.forEach(id => delete c[id]); lsSet(k, c); });
     }
     if (fail) throw new Error(`${fail.message} · ${ok.length}개는 저장됨, 같은 파일 다시 올리면 나머지 이어서 저장`);
     const dd = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
@@ -662,7 +662,7 @@
     return { AB: [...AB.values()].sort((a, b) => (b.d * 3 + b.s) - (a.d * 3 + a.s)), PP: [...PP.values()].sort((a, b) => (b.d * 3 + b.s + b.first * 2) - (a.d * 3 + a.s + a.first * 2)) };
   }
   /* 트라이 비교: 파티원 점수를 트라이마다 (대시보드와 같은 점수 · 저장해 둔 건 다시 안 셈) */
-  const ACT_SC = 'jamkeon.act.scores', ACT_V = 6;
+  const ACT_SC = 'jamkeon.act.scores', ACT_V = 7;
   async function partyScores(el, PU, sumOf, again) {
     const box = el.querySelector('.lv-psc'); if (!box || !window.JamFight || !window.JamFight.analyzeOnly || !window.JamActFight) { if (box) box.remove(); return; }
     const C = lsGet(ACT_SC, {}), msg = box.querySelector('.lv-pscm');
