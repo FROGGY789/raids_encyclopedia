@@ -97,7 +97,15 @@
 .jf .pgrid1{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:14px;margin-bottom:14px}.jf .pgrid1>section{margin:0}
 .jf .pgrid3{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:14px;margin-bottom:14px}.jf .pgrid3>section{margin:0}
 @media(max-width:1000px){.jf .pgrid1,.jf .pgrid3{grid-template-columns:1fr}}
-.jf .pres .big{font:900 50px/1 system-ui;letter-spacing:-.04em;margin-top:6px}.jf .pres .big small{font-size:16px;color:#7d6f80;font-weight:800;margin-left:6px;letter-spacing:0}
+.jf .rbadge{display:inline-flex;align-items:center;gap:7px;margin-top:6px;padding:6px 14px 6px 6px;border-radius:999px;font-size:14px;font-weight:900;letter-spacing:-.01em;color:#fff;box-shadow:0 10px 24px -12px currentColor}
+.jf .rbadge i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffffff38;font-style:normal;font-size:13px}
+.jf .rbadge.nail{background:linear-gradient(120deg,#16a36a,#3ccf8e 55%,#8be3b9)}
+.jf .rbadge.ok{background:linear-gradient(120deg,#2f6fe4,#5f9bff)}
+.jf .rbadge.close{background:linear-gradient(120deg,#e07b12,#f6ac4a)}
+.jf .rbadge.wipe{background:linear-gradient(120deg,#d6334b,#f0687c)}
+.jf .rnum{display:flex;align-items:baseline;gap:8px;margin-top:12px;font:800 40px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.jf .rnum small{font-size:13px;font-weight:700;color:#7d6f80;letter-spacing:0}
+.jf .rbar{height:8px;border-radius:99px;background:#eef0f6;margin-top:10px;overflow:hidden}.jf .rbar u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f0687c,#d6334b)}
+.jf .rchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.jf .rchips span{background:#f4f6fb;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:#4d5568}.jf .rchips b{color:#1b1420}
 .jf .story h2{margin:2px 0 8px;font-size:clamp(19px,2vw,25px);line-height:1.3;letter-spacing:-.03em}.jf .story p{margin:0;color:#4d5568;font-size:14px;line-height:1.6}
 .jf .chain{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .chain span{background:#fff;border-radius:12px;padding:7px 11px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #3a2a5a55}.jf .chain b{color:#e5484d}
 .jf .pleg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.jf .pleg button{display:inline-flex;align-items:center;gap:6px;font-size:12.5px!important;font-weight:800!important;padding:5px 10px!important;border-radius:999px!important;background:#fff!important;border:1px solid #eef0f6!important;color:#1b1420!important}
@@ -506,14 +514,19 @@
   function vPS(S) {
     const f = S.fight, dc = S.dc && !S.dc.err ? S.dc : null; if (!S.dc && !S.dcBusy && S.deaths.length) loadDC(S).then(() => { if (DCT.has(S.tab)) render(S); });
     const totD = S.dmgRows.reduce((a, r) => a + r.total, 0), W = bursts(S);
-    const res = f.kill ? '<div class="big">클리어</div>' : `<div class="big">${f.fightPercentage != null ? (+f.fightPercentage).toFixed(1) + '%' : '-'}<small>남기고 전멸</small></div>`;
+    // 결과 칸: 클리어면 등급 배지 + 클리어 시간, 전멸이면 보스를 얼마나 깎았는지 막대
+    const nd = S.deaths.length, grade = nd === 0 ? ['완벽 클리어', 'nail', '✦'] : nd / Math.max(1, S.players.length || 8) <= 0.25 ? ['무난 클리어', 'ok', '✓'] : ['간신히 클리어', 'close', '!'];
+    const left = f.fightPercentage != null ? +f.fightPercentage : null;
+    const res = f.kill
+      ? `<span class="rbadge ${grade[1]}"><i>${grade[2]}</i>${grade[0]}</span><div class="rnum">${mmss(S.dur)}<small>클리어 시간</small></div>`
+      : `<span class="rbadge wipe"><i>✕</i>전멸</span><div class="rnum">${left != null ? left.toFixed(1) + '%' : '-'}<small>보스 남은 HP</small></div>${left != null ? `<div class="rbar"><u style="width:${Math.max(0, Math.min(100, 100 - left)).toFixed(1)}%"></u></div><div class="meta" style="margin-top:4px">${(100 - left).toFixed(1)}% 깎음</div>` : ''}`;
     let head = '', sub = '';
     if (dc && dc.wipe) { const w = dc.wipe; head = `${mmss(w.first.d.t)} ${w.first.name}의 「${w.first.kb ? abName(S, w.first.kb.g) : w.first.d.by}」에서 시작해 ${w.chain.length}명이 연달아 쓰러지며 전멸`; sub = w.first.why; }
     else if (S.deaths.length) { head = `사망 ${S.deaths.length}번${f.kill ? ' · 그래도 클리어' : ''}`; sub = '아래 사망 목록에서 원인 확인'; }
     else head = f.kill ? '아무도 안 죽고 클리어!' : '사망 없이 시간 초과 또는 중단';
     const chain = dc && dc.wipe ? `<div class="chain">${dc.wipe.chain.map((x, i) => `<span>${i ? '→ ' : ''}${mmss(x.d.t)} ${esc(x.name)} <b>✕</b> ${esc(x.kb ? abName(S, x.kb.g) : x.d.by)}</span>`).join('')}<span>→ 전멸</span></div>` : '';
     const rows = S.dmgRows.slice().sort((a, b) => b.total - a.total), mx = Math.max(1, ...rows.map(r => r.dps));
-    return `<div class="pgrid1"><section class="pres"><h3>결과</h3>${res}<p class="meta" style="margin:8px 0 0">${mmss(S.dur)} · 파티 DPS <b>${num(totD / (S.dur / 1000))}</b> · 사망 <b>${S.deaths.length}</b> · 버스트 <b>${W.length}</b>번</p></section>
+    return `<div class="pgrid1"><section class="pres"><h3>결과</h3>${res}<div class="rchips">${f.kill ? '' : `<span>⏱ ${mmss(S.dur)}</span>`}<span>⚔ 파티 DPS <b>${num(totD / (S.dur / 1000))}</b></span><span>☠ 사망 <b>${nd}</b></span><span>✨ 버스트 <b>${W.length}</b></span></div></section>
       <section class="story"><h3>${dc && dc.wipe ? '왜 무너졌나' : '이번 판'} <small><button type="button" data-go="death" style="padding:2px 8px;font-size:12px">사망·전멸 자세히 →</button></small></h3><h2>${esc(head)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}${chain}</section></div>
       <section><h3>딜 흐름 · 버스트 · 사망 <small><button type="button" data-go="pdmg" style="padding:2px 8px;font-size:12px">딜·버스트 자세히 →</button></small></h3>${partyGraph(S, { h: 240, total: 1 })}</section>
       <div class="pgrid3"><section><h3>사망과 원인</h3>${deathRows(S, 6)}</section>
