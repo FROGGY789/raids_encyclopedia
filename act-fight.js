@@ -215,8 +215,10 @@
       Object.entries(act || {}).forEach(([g, x]) => { M.set(String(g), { n: nmA(g), a: x[0] || 0, f: null }); });
       ent(ff).forEach(e => {
         let k = String(e.guid);
-        if (!M.has(k)) { const same = [...M.entries()].find(([, v]) => v.f == null && v.n.replace(/\s*\(지속.*\)$/, '') === e.name); if (same) k = same[0]; } // 번호가 달라도 이름이 같으면 같은 줄
-        const cur = M.get(k) || { n: e.name, a: null, f: 0 }; cur.f = (cur.f || 0) + (kOf(e) || 0); M.set(k, cur);
+        // FFLogs 가 영어로 쓰는 이름 → 한섭 이름
+        const EN = { 'Aurora': '오로라', 'Physis': '퓌시스', 'Kardia': '심각인', 'Brutal Shell': '잔혹한 탄피', 'Eukrasian Dosis': '정상건강: 도시스', "Mage's Ballad": '현자의 담시곡', "Army's Paeon": '군신의 찬가', 'Combined DoTs': '지속 피해(합계)' }, en = EN[e.name] || e.name;
+        if (!M.has(k)) { const same = [...M.entries()].find(([, v]) => v.f == null && v.n.replace(/\s*\(지속.*\)$/, '') === en); if (same) k = same[0]; } // 번호가 달라도 이름이 같으면 같은 줄
+        const cur = M.get(k) || { n: en, a: null, f: 0 }; cur.f = (cur.f || 0) + (kOf(e) || 0); M.set(k, cur);
       });
       return [...M.values()].sort((a, b) => Math.max(b.a || 0, b.f || 0) - Math.max(a.a || 0, a.f || 0));
     };

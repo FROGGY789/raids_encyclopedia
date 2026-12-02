@@ -103,10 +103,17 @@
       return;
     }
     if (type === '21' || type === '22') return onAbility(L, t);
-    if (type === '39') { const F = S.fight; if (F && isPlayer(L[2])) (F.hpNow || (F.hpNow = {}))[L[2]] = +L[4]; return; }
+    if (type === '39') { const F = S.fight; if (F && isPlayer(L[2])) { (F.hpNow || (F.hpNow = {}))[L[2]] = +L[4]; if (+L[5]) (F.mxHp || (F.mxHp = {}))[L[2]] = +L[5]; } return; }
     if (type === '37' || type === '38') { // 보호막 %: 피격 뒤 줄어든 만큼 = 보호막이 막은 양 → 걸려 있던 보호막 주인에게 치유로
-      const F = S.fight, tgt = L[2], sh = +L[9] || 0, mx = +L[6] || 0; if (!F || !isPlayer(tgt)) return;
-      F.shield = F.shield || {}; const prev = F.shield[tgt] || 0; F.shield[tgt] = sh; if (L[5] !== '') (F.hpNow || (F.hpNow = {}))[tgt] = +L[5];
+      const F = S.fight, tgt = L[2], sh = +L[9] || 0; if (!F || !isPlayer(tgt)) return;
+      F.mxHp = F.mxHp || {}; if (+L[6]) F.mxHp[tgt] = +L[6]; const mx = +L[6] || F.mxHp[tgt] || 0; // 37줄은 최대 HP 칸이 비는 경우가 많음 → 다른 줄에서 본 값
+      F.shield = F.shield || {}; const prev = F.shield[tgt] || 0; F.shield[tgt] = sh;
+      const hpPrev = F.hpNow && F.hpNow[tgt]; if (L[5] !== '') (F.hpNow || (F.hpNow = {}))[tgt] = +L[5];
+      const ph = type === '37' && F.pendHeal && F.pendHeal[tgt + '|' + L[4]];
+      if (ph && L[5] !== '' && mx) { // 결과 HP가 최대 HP보다 낮으면 넘친 양 0, 꽉 찼으면 직전 HP 기준
+        const hpA = +L[5], over = hpA < mx ? 0 : Math.max(0, Math.min(ph.heal, ph.heal - (mx - ph.hp0))), d = over - ph.over; // 직전 HP = 회복 줄 때의 HP (그 사이 39줄은 이미 회복이 반영돼 있을 수 있음)
+        ph.x[0] -= d; ph.x[1] += d; delete F.pendHeal[tgt + '|' + L[4]];
+      }
       if (type === '37' && prev > sh && mx && F.hitSeq && F.hitSeq.has(tgt + '|' + L[4])) {
         const amt = (prev - sh) * mx / 100, rt = t - F.start, K = window.JAM_STATUS_KIND || {};
         const on = [...F.au.values()].filter(x => x.tgt === tgt && x.open != null && rt <= x.exp + 1500 && isPlayer(x.src) && (/s/.test(K[x.id] || '') || SHIELD_NAME.test(x.name)));
@@ -193,6 +200,8 @@
   }
   function lastHitOn(F, id) { const h = F.lastHit && F.lastHit[id]; return h || ''; }
 
+  // 리미트 브레이크(게임 데이터 ActionCategory 9) — FFLogs 처럼 개인 피해·치유에서 뺌
+  const LB_IDS = new Set([197,198,199,200,201,202,203,204,205,206,207,208,4238,4239,4240,4241,4242,4243,4244,4245,4246,4247,4248,4313,7801,7861,7862,10001,10002,10894,11193,16578,17084,17105,17106,17211,17221,17259,17576,17627,17993,17994,17995,17996,17997,17998,18781,18782,24858,24859,25526,25527,25528,25529,25640,26496,26702,28277,28329,29775,29936,29986,31372,32618,34386,34866,34867,37129,37352,37509,38956,38994,44287,44288]);
   function onAbility(L, t) {
     const src = L[2], tgt = L[6], abil = L[5] || L[4];
     // 자동 전투 감지: 260 줄이 없을 때를 대비해 파티가 적을 치면 시작
@@ -209,6 +218,7 @@
     const g = parseInt(L[4], 16) || 0, rt = t - F.start; if (abil) F.ab[g] = abil;
     posAt(F, src, rt, L[40], L[41], L[43], L[34], L[35]); posAt(F, tgt, rt, L[30], L[31], L[33], L[24], L[25]);
     const sid = ownerOf(src);
+    if (LB_IDS.has(g)) { if (isPlayer(sid) && src === sid) pOf(F, sid).casts.push([rt, g, abil, 'lb']); return; }
     if (isPlayer(sid)) {
       const p = pOf(F, sid);
       if (src === sid) { // 같은 시전이 여러 대상에 찍히면 한 번만
@@ -229,8 +239,10 @@
         p.heal += heal; const x = p.hab[g2] || (p.hab[g2] = [0, 0, 0]); x[0] += heal - over; x[1] += over; x[2]++;
       } else if (isPlayer(tgt) && heal) {
         p.heal += heal;
+        if (+L[25]) (F.mxHp || (F.mxHp = {}))[tgt] = +L[25];
         const hpN = F.hpNow && F.hpNow[tgt], hp = hpN != null ? Math.min(hpN, +L[24] || hpN) : +L[24], mx = +L[25], over = mx ? Math.max(0, Math.min(heal, heal - (mx - hp))) : 0;
         const x = p.hab[g] || (p.hab[g] = [0, 0, 0]); x[0] += heal - over; x[1] += over; x[2]++;
+        if (L[44]) (F.pendHeal || (F.pendHeal = {}))[tgt + '|' + L[44]] = { x, heal, over, hp0: hp }; // 같은 순번 37줄(실제 결과 HP)이 오면 넘친 양 다시 계산
       }
     }
     if (isEnemy(src) && isPlayer(tgt) && L[44]) (F.hitSeq || (F.hitSeq = new Set())).add(tgt + '|' + L[44]);
