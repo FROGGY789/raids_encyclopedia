@@ -151,7 +151,13 @@
         if (g && ghost) Object.entries(g.roles).forEach(([role, q]) => { const [x, y] = noteS(q); ctx.globalAlpha = .28; ctx.fillStyle = RC[role[0]] || '#888'; ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = .7; ctx.fillStyle = '#fff'; ctx.font = '800 10px system-ui,sans-serif'; ctx.fillText(role, x, y + 3.5); ctx.globalAlpha = 1; });
       } else if (gnEl.textContent) gnEl.textContent = '';
       // 적
-      D.EN.forEach(e => { const a = at(D.pos[e.id], t); if (a[4] === 0) return; const [x, y] = toS(a[1], a[2]), big = e === D.boss; ctx.fillStyle = big ? '#b3263a' : '#7a3b4a'; ctx.beginPath(); ctx.arc(x, y, big ? 15 : 8, 0, Math.PI * 2); ctx.fill(); if (big) { ctx.fillStyle = '#5a1f2b'; ctx.font = '800 11px system-ui,sans-serif'; ctx.fillText(String(e.name || '').slice(0, 8), x, y - 20); } });
+      D.EN.forEach(e => { const P = D.pos[e.id], big = e === D.boss; if (!big && (t / 1000 < P[0][0] - 0.5 || t / 1000 > P[P.length - 1][0] + 1.5)) return; // 쫄은 나타난 동안만(죽거나 터지면 사라짐)
+        const a = at(P, t); if (a[4] === 0) return; const [x, y] = toS(a[1], a[2]);
+        const nm = String(e.name || ''), gaol = /감옥|牢獄|gaol/i.test(nm), bomb = /폭탄|bomb/i.test(nm);
+        ctx.fillStyle = big ? '#b3263a' : gaol ? '#8a8796' : bomb ? '#e07b1a' : '#7a3b4a';
+        if (gaol) { ctx.fillRect(x - 9, y - 9, 18, 18); } else { ctx.beginPath(); ctx.arc(x, y, big ? 15 : 8, 0, Math.PI * 2); ctx.fill(); }
+        if (!big) { const lb = gaol ? '감옥' : bomb ? '폭탄' : nm.replace(/^타이탄의 /, '').slice(0, 4); ctx.fillStyle = '#3b2a30'; ctx.font = '700 10px system-ui,sans-serif'; ctx.fillText(lb, x, y + 20); }
+        if (big) { ctx.fillStyle = '#5a1f2b'; ctx.font = '800 11px system-ui,sans-serif'; ctx.fillText(String(e.name || '').slice(0, 8), x, y - 20); } });
       // 사람
       const dead = new Set(D.deaths.filter(d => d.t <= t).map(d => d.id)), side = Math.floor(t / 150) !== lastSide || force;
       D.PL.forEach(p => {
