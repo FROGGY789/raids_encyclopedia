@@ -254,7 +254,7 @@
     S.players.sort((a, b) => ({ T: 0, H: 1, D: 2, L: 3 })[roleOf(a.job)] - ({ T: 0, H: 1, D: 2, L: 3 })[roleOf(b.job)]);
     const healTot = (tdata(R.heal).totalTime) || S.dur;
     S.healRows = entries(R.heal).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, total: e.total, hps: e.total / (healTot / 1000), over: e.overheal || 0 }));
-    S.takenAb = entries(R.taken).map(e => ({ name: e.name, guid: e.guid, total: e.total, hits: e.hitCount || 0, icon: e.abilityIcon || e.icon }));
+    S.takenAb = entries(R.taken).map(e => ({ name: koAb(e.name), guid: e.guid, total: e.total, hits: e.hitCount || 0, icon: e.abilityIcon || e.icon }));
     S.takenBy = entries(R.takenBy).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, total: e.total }));
     S.deathsAll = null;
     S.deaths = entries(R.deaths).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, t: (e.timestamp || 0) - S.t0, by: (e.killingBlow && e.killingBlow.name) || (e.ability && e.ability.name) || '알 수 없음', icon: e.killingBlow && e.killingBlow.abilityIcon }));
@@ -493,7 +493,7 @@
     const dc = S.dc; if (!dc || dc.err || !dc.CL) return [];
     const role = new Map(S.players.map(p => [p.id, roleOf(p.job)])), nm = new Map(S.players.map(p => [p.id, p.name]));
     const G = new Map();
-    const AUTO = /^(공격|attack|auto-?attack|평타)$/i; // 평타는 기믹이 아님
+    const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|combined dots|지속 피해.*)$/i; // 평타·도트 틱은 기믹이 아님
     dc.CL.forEach(c => {
       if (AUTO.test(c.n)) return;
       const g = G.get(c.n) || G.set(c.n, { n: c.n, casts: 0, deaths: 0, miss: 0, hit: 0, who: new Map(), dead: [], first: null, tot: 0 }).get(c.n);
@@ -572,7 +572,10 @@
   const gIcon = guid => window.JamIcon ? (guid >= 1e6 ? window.JamIcon(guid - 1e6, true) : window.JamIcon(guid)) : null;
   const icon = (S, guid, ic) => { const a = S.ab.get(guid); const f = ic || (a && a.icon); if (f) return `<img data-ic src="${ICON}${esc(f)}" alt="" loading="lazy">`; const g = guid != null && gIcon(+guid); return g ? `<img data-ic src="${esc(g)}" alt="" loading="lazy">` : ''; };
   const auraImg = a => a.icon ? `<img data-ic src="${ICON}${esc(a.icon)}" alt="">` : (a.guid && gIcon(a.guid < 1e6 ? a.guid + 1e6 : a.guid) ? `<img data-ic src="${esc(gIcon(a.guid < 1e6 ? a.guid + 1e6 : a.guid))}" alt="">` : '');
-  const abName = (S, guid, fallback) => { const a = S.ab.get(guid); return (a && a.name) || fallback || ('#' + guid); };
+  // FFLogs 가 붙이는 영어 묶음 이름은 한국어로
+  const FF_KO = { 'combined dots': '지속 피해(도트 합계)', 'combined hots': '지속 회복(합계)', 'attack': '공격', 'melee': '공격', 'shot': '사격' };
+  const koAb = n => FF_KO[String(n || '').trim().toLowerCase()] || n;
+  const abName = (S, guid, fallback) => { const a = S.ab.get(guid); return koAb((a && a.name) || fallback || ('#' + guid)); };
   const bar = (v, max, color) => `<div class="bar"><u style="width:${Math.max(0, Math.min(100, max ? v / max * 100 : 0)).toFixed(1)}%${color ? ';background:' + color : ''}"></u></div>`;
   const jobTag = j => `<span class="job" style="background:${ROLE_C[roleOf(j)]}">${esc(jobKo(j))}</span>`;
   const card = (v, k, s) => `<div class="card"><b>${v}</b><span>${k}</span>${s ? `<small>${s}</small>` : ''}</div>`;
@@ -731,7 +734,7 @@
       head = `오버힐 ${pct(A.heal.over)}`;
       why = '이미 찬 피에 들어간 회복량. 그 GCD를 공격 마법으로 썼으면 파티 딜이 올라감.';
       rows = r.map(x => [x.name, `오버힐 ${pct(x.over / (x.total + x.over))}`, `낭비 ${num(x.over)}`]);
-      todo.push('피가 70% 이상이면 GCD 힐 대신 공격. 능력(무료) 힐·보호막을 먼저 쓰기.');
+      todo.push((/^(WHM|WhiteMage)$/.test(tjob(S)) && lvOf(S) && lvOf(S) < 60) ? '피가 70% 이상이면 GCD 힐 대신 공격 (이 레벨 백마는 능력 힐이 쾌유뿐이라 힐 타이밍을 아끼는 게 핵심).' : '피가 70% 이상이면 GCD 힐 대신 공격. 능력(무료) 힐·보호막을 먼저 쓰기.');
     } else if (t.k === '도트 유지' && A.dots.length) {
       const d = A.dots.slice().sort((a, b) => a.up - b.up)[0];
       head = `「${d.name}」 유지율 ${pct(d.up)}`;
@@ -970,7 +973,7 @@
     dots.filter(d => d.up < 0.9).forEach(d => add(2, `「${d.name}」 유지율을 올리기.`, `적용 시간 ${pct(d.up)}`));
     onlyMe.slice(0, 5).forEach(x => add(2, `「${x.name}」 피하기.`, `${x.hits}번 맞음 · 파티 전체 ${x.party}번 → 나만 맞은 공격`, x.guid));
     vulns.forEach(x => add(2, `「${x.name}」이 ${x.n}번 붙음. 원인 기믹 찾기.`, '기믹 실패 때 붙는 디버프', x.guid));
-    if (heal && HEALER.test(job) && heal.over > 0.4) add(heal.over > 0.55 ? 2 : 1, 'GCD 힐을 줄이고 능력(무료) 힐·보호막을 먼저 쓰기.', `오버힐 ${pct(heal.over)}`);
+    if (heal && HEALER.test(job) && heal.over > 0.4) add(heal.over > 0.55 ? 2 : 1, (/^(WHM|WhiteMage)$/.test(job) && lvOf(S) && lvOf(S) < 60) ? 'HP가 충분하면 힐 대신 공격 · 힐은 꼭 필요할 때만 (이 레벨 백마는 능력 힐이 쾌유뿐).' : 'GCD 힐을 줄이고 능력(무료) 힐·보호막을 먼저 쓰기.', `오버힐 ${pct(heal.over)}`);
     if (!pots.length && dur > 180000 && !HEALER.test(job) && roleOf(job) !== 'L') add(1, '탕약을 쓰지 않음. 첫 버스트와 6분 버스트에 맞춰 쓰기.', '연습 트라이라면 무시해도 됨');
     if (up < 0.9) add(up < 0.8 ? 3 : 2, '항상 무언가를 시전하기.', `GCD 적용 시간 ${pct(up)}`);
     // 직업별 딜사이클 (job-rules.js)
@@ -979,7 +982,7 @@
       const B = P.R && P.R.buffs ? new Map() : null;
       if (B) entries(P.R.buffs).forEach(a => { const sid = (a.guid || 0) >= 1e6 ? a.guid - 1e6 : (a.guid || 0); const arr = (a.bands || []).map(x => ({ s: x.startTime - t0, e: x.endTime - t0 })); if (arr.length) B.set(sid, (B.get(sid) || []).concat(arr)); });
       const E = new Map(); (S.enemyAuras || []).forEach(a => { const sid = (a.guid || 0) >= 1e6 ? a.guid - 1e6 : (a.guid || 0); const arr = (a.bands || []).map(x => ({ s: x.startTime - t0, e: x.endTime - t0 })); if (arr.length) E.set(sid, (E.get(sid) || []).concat(arr)); });
-      if (window.JamJobRules) jr = window.JamJobRules.run({ raid: (S.raid || []).filter(r => RBUF[r.id]).map(r => ({ t: r.t, d: RBUF[r.id][1] * 1000 })), job, acts, nm, gcd, dur, effDur, down: S.down || [], buffs: B, enemy: E.size ? E : null, heal: heal ? heal.rows.map(r => Object.assign({}, r, { gcd: window.JAM_GCD_IDS ? window.JAM_GCD_IDS.has(r.guid) : r.gcd })) : null });
+      if (window.JamJobRules) jr = window.JamJobRules.run({ lv: lvOf(S), raid: (S.raid || []).filter(r => RBUF[r.id]).map(r => ({ t: r.t, d: RBUF[r.id][1] * 1000 })), job, acts, nm, gcd, dur, effDur, down: S.down || [], buffs: B, enemy: E.size ? E : null, heal: heal ? heal.rows.map(r => Object.assign({}, r, { gcd: window.JAM_GCD_IDS ? window.JAM_GCD_IDS.has(r.guid) : r.gcd })) : null });
     } catch (e) { S.diag.jobErr = e.message; }
     // 방향 판정 (ACT 위치 기록이 있을 때): 측면·후방 기술을 보스 기준 맞는 방향에서 썼나. 진북(1250) 켜져 있으면 성공
     const POSI = { 66: 'r', 56: 'f', 36947: 'f', 88: 'r', 25772: 'r', 3556: 'r', 3554: 'f', 2255: 'r', 3563: 'f', 2258: 'r', 7481: 'r', 7482: 'f', 24382: 'f', 24383: 'r', 36970: 'f', 36971: 'r', 34610: 'f', 34611: 'f', 34612: 'r', 34613: 'r', 34621: 'f', 34622: 'r' };
@@ -1167,17 +1170,26 @@
     return m;
   }
   /* 직업 점검: 분석 탭 체크리스트 중 직업 항목 + 탱커는 탱버 때 생존기, 힐러는 전체 공격 전 보호막 */
+  // 레벨 싱크: 공략일지 레이드의 확장팩 최고 레벨 (극 신생 = 50 · 창천 = 60 · 홍련/절 알테마 = 70 …). 모르면 null
+  const EXP_LV = { arr: 50, hw: 60, sb: 70, shb: 80, ew: 90, dt: 100 };
+  function lvOf(S) {
+    if (S._lv !== undefined) return S._lv;
+    const L = window.JamNoteLink, id = L && L.raidOf(zoneOf(S)), r = id && (window.JAM_RAIDS || []).find(x => x.id === id);
+    return (S._lv = r && EXP_LV[r.exp] || null);
+  }
+  // 그 레벨에 보호막 기술이 있나 (백마 66 신성한 축복 · 점성 74 천궁의 교차 전엔 없음)
+  const hasShield = (job, lv) => !lv || !((/^(WHM|WhiteMage)$/.test(job) && lv < 66) || (/^(AST|Astrologian)$/.test(job) && lv < 74));
   function jobBlock(S) {
     const A = S.A; if (!A) return '';
     const job = tjob(S), role = roleOf(job), me = tname(S), rows = [];
     A.ck.filter(c => c.job || ['cd', 'al', 'dot', 'oh'].includes(c.k)).forEach(c => rows.push([c.title, c.v, c.cls, (c.items || []).slice(0, 2).map(x => String(x).replace(/<[^>]+>/g, '')).join(' · ')]));
     if (S.dc && !S.dc.err) {
       if (role === 'T') { const tb = S.dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === me)); if (tb.length) { const ok = tb.filter(b => b.tankMit.find(x => x.who === me).on.length); rows.unshift(['탱버에 생존기 켜고 받기', ok.length / tb.length, ok.length === tb.length ? 'ok' : ok.length / tb.length >= 0.6 ? 'warn' : 'bad', tb.filter(b => !b.tankMit.find(x => x.who === me).on.length).slice(0, 3).map(b => `${mmss(b.t)} ${b.n} 생존기 없음`).join(' · ') || `${tb.length}번 모두 생존기 켬`]); } }
-      if (role === 'H') { const rw = S.dc.big.filter(b => b.raid); if (rw.length) { const ok = rw.filter(b => b.shield >= 0.5); rows.unshift(['전체 공격 전에 보호막(파티 절반 이상)', ok.length / rw.length, ok.length / rw.length >= 0.7 ? 'ok' : ok.length / rw.length >= 0.4 ? 'warn' : 'bad', rw.filter(b => b.shield < 0.5).slice(0, 3).map(b => `${mmss(b.t)} ${b.n} 보호막 ${Math.round(b.shield * 100)}%`).join(' · ') || '모두 미리 걸었음']); } }
+      if (role === 'H' && hasShield(job, lvOf(S))) { const rw = S.dc.big.filter(b => b.raid); if (rw.length) { const ok = rw.filter(b => b.shield >= 0.5); rows.unshift(['전체 공격 전에 보호막(파티 절반 이상)', ok.length / rw.length, ok.length / rw.length >= 0.7 ? 'ok' : ok.length / rw.length >= 0.4 ? 'warn' : 'bad', rw.filter(b => b.shield < 0.5).slice(0, 3).map(b => `${mmss(b.t)} ${b.n} 보호막 ${Math.round(b.shield * 100)}%`).join(' · ') || '모두 미리 걸었음']); } }
     } else if (!S.dcBusy && (role === 'T' || role === 'H')) loadDC(S).then(() => { if (DCT.has(S.tab)) render(S); });
     if (!rows.length) return '';
     const noBuff = !(S.P && S.P.R && entries(S.P.R.buffs).length);
-    return `<section><h3>${esc(jobKo(job))} 점검 <small>${esc(me)} · 직업별로 잘해야 하는 것 <button type="button" data-go="an" style="padding:2px 8px;font-size:12px">자세히 →</button></small></h3>
+    return `<section><h3>${esc(jobKo(job))} 점검 <small>${esc(me)}${lvOf(S) ? ` · Lv${lvOf(S)} 싱크 기준` : ''} · 직업별로 잘해야 하는 것 <button type="button" data-go="an" style="padding:2px 8px;font-size:12px">자세히 →</button></small></h3>
       <table>${rows.map(r => `<tr><td style="width:22px"><span class="chip" style="background:${r[2] === 'ok' ? '#2e9e55' : r[2] === 'warn' ? '#e58a00' : '#d6113f'};padding:2px 6px">${r[2] === 'ok' ? '✓' : '✕'}</span></td><td><b>${esc(r[0])}</b><div class="meta">${esc(r[3])}</div></td><td class="n" style="width:60px"><b>${pct(r[1], 0)}</b></td></tr>`).join('')}</table>
       ${noBuff ? '<p class="meta" style="margin:6px 0 0">이 기록엔 버프 구간이 없어서 유지율·버스트 구간·탱버 생존기 항목 일부가 빠짐 (새로 기록한 전투부터 다 나옴).</p>' : ''}</section>`;
   }

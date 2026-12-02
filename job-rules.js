@@ -116,6 +116,8 @@
   }
   // 힐러: 능력(무료) 힐 비중 — 치유량 중 능력 힐이 차지하는 비율
   function freeHeal(ctx) {
+    // 레벨 싱크로 능력 힐이 거의 없는 직업은 안 봄 (백마도사: 60 전엔 쾌유뿐 — 은총·위안은 56·60)
+    if (ctx.lv && /^(WHM|WhiteMage)$/.test(ctx.job) && ctx.lv < 60) return null;
     const H = ctx.heal; if (!H || !H.length) return null;
     const tot = H.reduce((a, x) => a + x.total, 0); if (!tot) return null;
     const g = H.filter(x => x.gcd), gt = g.reduce((a, x) => a + x.total, 0), v = 1 - gt / tot;
