@@ -42,7 +42,7 @@
 <script src="./notes-hw-2.js?v=20261201i"></script>
 <script src="./notes-hw-3.js?v=20261201i"></script>
 <script src="./notes-mit.js?v=20261204e"></script>
-<script src="./arena3d.js?v=20261204f"></script>
+<script src="./arena3d.js?v=20261204l"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -258,11 +258,7 @@ html{scroll-behavior:smooth}
       <div style="display:grid;gap:16px;margin-top:14px">
         <sc-if value="{{ showOverview }}" hint-placeholder-val="{{ true }}">
           <article style="background:var(--card,#ececef);border-radius:20px;padding:18px 20px 20px;animation:rise .5s both">
-            <div style="display:flex;align-items:center;gap:10px">
-              <div style="width:36px;height:36px;border-radius:50%;background:var(--ink,#16151a);color:var(--bg,#f6f5f8);display:grid;place-items:center;font-size:13px;font-weight:700">전</div>
-              <div style="flex:1"><div style="font-size:14px;font-weight:600">전멸 연구소</div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--sub,#6f6c78)">Pinned · 한눈에 보기</div></div>
-            </div>
-            <h3 style="margin:14px 0 6px;font-size:19px;font-weight:600;letter-spacing:-.02em">{{ ovTitle }}</h3>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 8px"><h3 style="margin:0;font-size:21px;font-weight:700;letter-spacing:-.02em">{{ ovTitle }}</h3><button onClick="{{ playAll }}" title="처음 기믹부터 마지막까지 3D로 이어서 재생" style="{{ playAllStyle }}">▶ 전체 재생</button></div>
             <p style="margin:0;font-size:14.5px;line-height:1.65;text-wrap:pretty">{{ ovText }}</p>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:14px">
               <sc-for list="{{ flow }}" as="f" hint-placeholder-count="5">
@@ -669,8 +665,8 @@ class Component extends DCLogic {
     const st=this.statsOf(view),L=[...(this.state.logs[view]||[])].sort((a,b)=>b.date.localeCompare(a.date));
     const setF=k=>e=>{const v=e.target.value;this.setState(s=>({form:{...s.form,[k]:v}}))};
     return {...base,raid:{...raid,suffix:suffixOf(raid),tag:tagOf(raid),hasTag:!!tagOf(raid),kindLabel:({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[raid.kind||'ult']||'Ultimate'},minis,feed,chips,hasNotes:isU,isEmpty:!isU,tabGimmick:this.state.tab!=='log'&&this.state.tab!=='sim',tabLog:this.state.tab==='log',tabSim:this.state.tab==='sim',logCount:L.length,
-      toGimmick:()=>this.setState({tab:'gimmick'}),toLog:()=>this.setState({tab:'log'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='log'&&this.state.tab!=='sim'),tabLStyle:tabS(this.state.tab==='log'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',...(()=>{const h=isU&&window.JamMit?window.JamMit.kitHtml(U.key||'',jobsNow):'';return {hasKit:!!h,kit:h?this.htmlEl('kit:'+view+':'+jobsKey,h):null}})(),
-      ovTitle:isU&&U.ov?U.ov.title:'',ovText:isU&&U.ov?U.ov.text:'',flow:((isU&&U.ov&&U.ov.flow)||FLOW).map(f=>({n:f[0],s:f[1],lp:f[2],style:{background:f[3],color:'#fff',borderRadius:14,padding:12}})),
+      toGimmick:()=>this.setState({tab:'gimmick'}),toLog:()=>this.setState({tab:'log'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='log'&&this.state.tab!=='sim'),tabLStyle:tabS(this.state.tab==='log'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',...(()=>{const h=isU&&window.JamMit?window.JamMit.kitHtml(U.key||'',jobsNow):'';return {hasKit:false,kit:h?this.htmlEl('kit:'+view+':'+jobsKey,h):null}})(),
+      ovTitle:isU&&U.ov?String(U.ov.title).replace(/^한눈에 보는\s*/,'')+' 3줄요약':'',playAll:()=>{const p=isU&&U.PH&&U.PH[0];if(p&&window.Arena3D&&window.Arena3D.playAll)window.Arena3D.playAll(p.id)},playAllStyle:{border:'none',borderRadius:999,padding:'7px 14px',fontSize:13,fontWeight:700,cursor:'pointer',background:'var(--ink,#16151a)',color:'#fff',boxShadow:'0 4px 14px -6px rgba(0,0,0,.4)'},ovText:isU&&U.ov?U.ov.text:'',flow:((isU&&U.ov&&U.ov.flow)||FLOW).map(f=>({n:f[0],s:f[1],lp:f[2],style:{background:f[3],color:'#fff',borderRadius:14,padding:12}})),
       progressStyle:{height:'100%',width:(total?learnedN/total*100:0)+'%',background:'var(--accent)',transition:'width .4s'},progressLabel:`익힘 ${learnedN} / ${total}`,
       stats:[{l:'트라이',v:st.tries+'릴'},{l:'총 시간',v:fmtH(st.hours)},{l:'평균',v:st.sessions?fmtH(st.hours/st.sessions):'—'},{l:'최고 진도',v:st.best}],
       form,phaseOpts:this.phasesOf(view),setDate:setF('date'),setStart:setF('start'),setEnd:setF('end'),

@@ -107,6 +107,8 @@
   window.Arena3D = {
     open: (items, opts) => open(items, opts), register: items => REG.push(items) - 1,
     // 페이즈 연속 재생: 그 페이즈 첫 기믹부터 끝까지 이어서
+    // 레이드 전체 연속 재생: 첫 페이즈 첫 기믹부터 마지막 페이즈 끝까지
+    playAll: pid => { const u = U(); const ph = u && u.PH.find(p => p.id === pid); if (!ph || !ph.cards.length) return; CONT = true; CONT_PHASE = null; CARRY = null; open(ph.cards[0].d, { autoplay: true }); goFull(); },
     playPhase: pid => { const u = U(); const ph = u && u.PH.find(p => p.id === pid); if (!ph || !ph.cards.length) return; CONT = true; CONT_PHASE = pid; CARRY = null; open(ph.cards[0].d, { autoplay: true }); goFull(); }
   };
 
