@@ -47,7 +47,7 @@
   const emit = () => S.listeners.forEach(f => { try { f(); } catch (e) {} });
 
   function newFight(t) {
-    return { zin: S.zin || null, start: t, last: t, end: null, inst: !!S.inst, zone: Object.assign({}, S.zone), result: null, P: new Map(), enemies: new Map(), bossCasts: [], hits: new Map(), deaths: [], ab: {}, au: new Map(), tu: [] };
+    return { zin: S.zin || null, start: t, last: t, end: null, inst: !!S.inst, zone: Object.assign({}, S.zone), result: null, P: new Map(), enemies: new Map(), tickAvg: {}, dotIds: new Set(), hotIds: new Set(), bossCasts: [], hits: new Map(), deaths: [], ab: {}, au: new Map(), tu: [] };
   }
   const pOf = (F, id) => {
     let p = F.P.get(id); if (p) return p;
@@ -55,6 +55,16 @@
     p = { id, name: a.name || id, job: a.job || '', dmg: 0, heal: 0, casts: [], taken: {}, debuffs: {}, deaths: [], dab: {}, hab: {}, g: [], th: [] };
     F.P.set(id, p); return p;
   };
+  // 도트·회복 효과 이름 (합친 틱을 나눌 때, 아직 따로 찍힌 틱을 못 본 효과도 후보로)
+  const DOT_NAME = /에어로|디아|바이오|미아즈|선더|독화살|바람 화살|폭풍.*화살|독.*화살|도시스|콤뷰스트|소닉 브레이크|보우 쇼크|출혈|혼돈|치명상|원초의 혼|교차베기|피의 비|화염|독/;
+  const HOT_NAME = /리제네|메디카|오로라|피지스|생명의 고동|애스펙트|아스펙트|아스펙티드|헬리오스|켈레|진단|예후|위안|천궁|은총|자연의 축복|재생|회복|소생|요정|영혼의/;
+  // 적 남은 HP까지만 피해로 셈 (같은 순간 여러 대가 들어오면 앞에서 깎인 만큼 줄여 감)
+  function capHit(F, tgt, dmg, hpB, t) {
+    if (!(hpB > 0)) return dmg;
+    const e = F.enemies.get(tgt) || {}; const rem = e._remT != null && t - e._remT < 1500 ? Math.min(e._rem, hpB) : hpB;
+    const v = Math.max(0, Math.min(dmg, rem)); e._rem = rem - v; e._remT = t; if (F.enemies.has(tgt)) F.enemies.set(tgt, e);
+    return v;
+  }
   const ownerOf = id => { const a = S.actors.get(id); return a && a.owner && parseInt(a.owner, 16) ? String(a.owner).toUpperCase() : id; };
 
   /* ---------- 로그 한 줄 처리 ---------- */
@@ -89,17 +99,37 @@
     if (type === '21' || type === '22') return onAbility(L, t);
     if (type === '24') { // 도트·힐 틱 (지속 피해·지속 회복)
       const F = S.fight; if (!F) return;
-      const tgt = L[2], which = String(L[4] || '').toUpperCase(), eff = parseInt(L[5], 16) || 0, amt = parseInt(L[6], 16) || 0, src = ownerOf(L[17] || '');
-      if (!amt || !isPlayer(src)) return;
-      const rt = t - F.start, g = 1000000 + eff, p = pOf(F, src); F.last = Math.max(F.last, t);
-      if (!F.ab[g]) { const a = [...F.au.values()].find(x => x.id === eff); F.ab[g] = (a ? a.name : '지속 효과 #' + eff) + (which === 'HOT' ? ' (지속 회복)' : ' (지속 피해)'); }
-      if (which === 'DOT' && isEnemy(tgt)) {
-        p.dmg += amt; const x = p.dab[g] || (p.dab[g] = [0, 0, 0, 0]); x[0] += amt; x[1]++; const sec = Math.floor(rt / 1000); p.g[sec] = (p.g[sec] || 0) + amt;
-        const e = F.enemies.get(tgt); if (e) e.dmg += amt;
-      } else if (which === 'HOT' && isPlayer(tgt)) {
-        const hp = +L[7], mx = +L[8], over = mx ? Math.max(0, Math.min(amt, amt - (mx - hp))) : 0;
-        p.heal += amt; const x = p.hab[g] || (p.hab[g] = [0, 0, 0]); x[0] += amt - over; x[1] += over; x[2]++;
+      const tgt = L[2], which = String(L[4] || '').toUpperCase(), eff = parseInt(L[5], 16) || 0, amt0 = parseInt(L[6], 16) || 0, src0 = ownerOf(L[17] || '');
+      if (!amt0) return;
+      const rt = t - F.start; F.last = Math.max(F.last, t);
+      const dot = which === 'DOT' && isEnemy(tgt), hot = which === 'HOT' && isPlayer(tgt);
+      if (!dot && !hot) return;
+      // 오버킬 빼기 (적 남은 HP까지만)
+      let amt = amt0;
+      if (dot) amt = capHit(F, tgt, amt0, +L[7], t);
+      const hp = +L[7], mx = +L[8], overAll = hot && mx ? Math.max(0, Math.min(amt, amt - (mx - hp))) : 0;
+      // 누구 몫인지: 효과 번호가 있고 주인이 플레이어면 그대로. 0(여러 개 합친 틱)이거나 주인을 모르면 그 순간 대상에 걸린 도트·회복 효과들에 나눔
+      let parts;
+      if (eff && isPlayer(src0)) { parts = [{ src: src0, eff, w: 1 }]; const d = F.tickAvg[eff] || (F.tickAvg[eff] = [0, 0]); d[0] += amt; d[1]++; }
+      else {
+        const K = window.JAM_STATUS_KIND || {};
+        const on = [...F.au.values()].filter(x => x.tgt === tgt && x.open != null && rt <= x.exp + 1500 && isPlayer(x.src) && (dot ? !/[evms]/.test(K[x.id] || '') : !/[evs]/.test(K[x.id] || '')) && (dot ? true : (F.hotIds.has(x.id) || HOT_NAME.test(x.name))) && (!dot || F.dotIds.has(x.id) || DOT_NAME.test(x.name)));
+        if (on.length) { const avg = x => { const d = F.tickAvg[x.id]; return d && d[1] ? d[0] / d[1] : 0; }, known = on.map(avg).filter(Boolean), base = known.length ? known.reduce((p2, q) => p2 + q, 0) / known.length : 1; parts = on.map(x => ({ src: x.src, eff: x.id, w: avg(x) || base })); }
+        else if (hot) parts = [{ src: tgt, eff: 0, w: 1, regen: 1 }]; // 걸린 회복 효과가 없으면 자연 회복(FFLogs 「재생」)
+        else return; // 주인 모를 도트는 버림
       }
+      if (eff && isPlayer(src0)) (dot ? F.dotIds : F.hotIds).add(eff);
+      const W = parts.reduce((p2, x) => p2 + x.w, 0) || 1;
+      parts.forEach(x => {
+        const share = amt * x.w / W, over = overAll * x.w / W, g = x.regen ? 1999999 : 1000000 + x.eff, p = pOf(F, x.src);
+        if (!F.ab[g]) { const a = [...F.au.values()].find(y => y.id === x.eff); F.ab[g] = x.regen ? '재생' : (a ? a.name : '지속 효과 #' + x.eff) + (hot ? ' (지속 회복)' : ''); }
+        if (dot) {
+          p.dmg += share; const y = p.dab[g] || (p.dab[g] = [0, 0, 0, 0]); y[0] += share; y[1]++; const sec = Math.floor(rt / 1000); p.g[sec] = (p.g[sec] || 0) + share;
+          const e = F.enemies.get(tgt); if (e) e.dmg += share;
+        } else {
+          p.heal += share; const y = p.hab[g] || (p.hab[g] = [0, 0, 0]); y[0] += share - over; y[1] += over; y[2]++;
+        }
+      });
       return;
     }
     if (type === '20') { // 시전 시작 (보스 시전 기록용)
@@ -125,6 +155,7 @@
         if (forP && isEnemy(src)) { const p = pOf(F, tgt); p.debuffs[name] = (p.debuffs[name] || 0) + 1; }
         if (!a) { a = { tgt, name, id: parseInt(L[2], 16) || 0, en: isEnemy(src), src: ownerOf(src), b: [], open: null, exp: 0 }; F.au.set(k, a); }
         const exp = rt + Math.max(0, +L[4] || 0) * 1000;
+        a.src = ownerOf(src); // 같은 효과를 다시 걸면 건 사람 갱신
         if (a.open == null) { a.open = rt; a.n = (a.n || 0) + 1; }
         a.exp = +L[4] > 0 ? exp : 9e9;
       } else if (a && a.open != null) { a.b.push([a.open, rt]); a.open = null; }
@@ -168,6 +199,7 @@
         if (g !== 7 && g !== 8 && p._lk !== key) { p.casts.push([rt, g, abil, isEnemy(tgt) ? 'e' : '']); p._lk = key; }
       }
       if (isEnemy(tgt)) {
+        if (dmg) dmg = capHit(F, tgt, dmg, +L[24], t); // 쫄 잡을 때 넘친 피해(오버킬)는 뺌 (FFLogs 와 같게)
         p.dmg += dmg;
         if (dmg) { const x = p.dab[g] || (p.dab[g] = [0, 0, 0, 0]); x[0] += dmg; x[1]++; x[2] += crit; x[3] += dh; const sec = Math.floor(rt / 1000); p.g[sec] = (p.g[sec] || 0) + dmg; }
         const e = F.enemies.get(tgt) || { name: L[7], max: 0, hp: 0, dmg: 0 };
@@ -283,7 +315,7 @@
   /* ---------- 지난 로그 파일(FFXIVLogs/Network_….log) 가져오기 ----------
    * 한 줄씩 읽어서 실시간과 같은 해석기에 넣고, 전투마다 요약을 모았다가 저장소에 한 번에 저장(이미 있는 전투는 건너뜀) */
   const KEEP = new Set(['01', '02', '03', '11', '20', '21', '22', '24', '25', '26', '30', '33', '34', '260']);
-  async function importLog(file, prog) {
+  async function importLog(file, prog, force) {
     if (S.fight) endFight(S.fight.last, 'import');
     const keep = { fight: S.fight, zone: S.zone, inst: S.inst, me: S.me, meId: S.meId };
     S.batch = []; S.fight = null;
@@ -313,7 +345,7 @@
     // 저장: 이미 있는 전투는 건너뜀
     const data = D(); if (!data) throw new Error('관리자 로그인 필요');
     const cur = await data.getJson('index.json').catch(() => null), list = (cur && cur.list) || [], have = new Set(list.map(r => r.id));
-    const fresh = found.filter(x => !have.has(x.id));
+    const fresh = force ? found : found.filter(x => !have.has(x.id)); // 덮어쓰기면 이미 있는 판도 새 해석으로 다시 저장
     // 하나씩 저장(사이사이 잠깐 쉼). 중간에 실패해도 저장된 것까지는 목록에 넣음
     const ok = []; let fail = null, done = 0;
     // 목록(index.json)은 15개마다 + 끝날 때 갱신 → 가져오는 중에도 화면에 바로 보임
@@ -333,6 +365,11 @@
       await new Promise(r => setTimeout(r, 350));
     }
     await flush();
+    if (force && ok.length) { // 다시 해석한 판: 이 PC에 남은 예전 계산(점수·비교·로컬 사본)은 지움
+      const ids = new Set(ok.map(x => x.id));
+      lsSet(LOCAL_KEY, lsGet(LOCAL_KEY, []).filter(x => !ids.has(x.id)));
+      ['jamkeon.act.cmp1', 'jamkeon.act.scores'].forEach(k => { const c = lsGet(k, {}); ids.forEach(id => delete c[id]); lsSet(k, c); });
+    }
     if (fail) throw new Error(`${fail.message} · ${ok.length}개는 저장됨, 같은 파일 다시 올리면 나머지 이어서 저장`);
     const dd = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
     return { lines: n, found: found.length, saved: ok.length, skipped: found.length - fresh.length, range: found.length ? `${dd(found[0].start)}~${dd(found[found.length - 1].start)}` : '' };
@@ -379,7 +416,7 @@
         <div style="display:flex;gap:6px;margin:8px 0"><input readonly class="lv-gurl" value="${OV.replace(/overlay\.html$/, 'guide.html')}" style="flex:1;font:12.5px ui-monospace,monospace;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#dddbe2)"><button type="button" class="dbtn lv-guc">복사</button></div>
         <p style="margin:14px 0 4px;font-weight:800">② 지난 로그 파일 올리기 (예전 전투 복구)</p>
         <p class="hint" style="margin:0">ACT 폴더(보통 <code>%APPDATA%\\Advanced Combat Tracker\\FFXIVLogs</code>)의 <code>Network_….log</code> 파일을 고르면 새 해석기로 다시 읽어서 전투를 저장함. 이미 있는 전투는 건너뜀. 큰 파일은 몇 분 걸릴 수 있음.</p>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="dbtn" style="cursor:pointer">파일 고르기<input type="file" class="lv-file" accept=".log,.txt" multiple hidden></label><span class="hint lv-imp"></span></div></details>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="dbtn" style="cursor:pointer">파일 고르기<input type="file" class="lv-file" accept=".log,.txt" multiple hidden></label><label class="hint" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" class="lv-force" style="width:auto;margin:0">이미 있는 전투도 새 해석으로 덮어쓰기</label><span class="hint lv-imp"></span></div></details>
       <h3 style="margin:18px 0 6px">실시간 기록 <small class="hint">어느 PC에서든 관리자 로그인이면 보임</small></h3><div class="lv-list"><p class="hint">불러오는 중…</p></div>`;
     drawTop();
     host.querySelector('.lv-guc').addEventListener('click', e => { const i = host.querySelector('.lv-gurl'); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { e.target.textContent = '복사됨'; }).catch(() => { i.select(); document.execCommand('copy'); e.target.textContent = '복사됨'; }); });
@@ -387,7 +424,7 @@
     host.querySelector('.lv-file').addEventListener('change', async e => {
       const out = host.querySelector('.lv-imp'), files = [...e.target.files]; if (!files.length) return;
       let tot = { found: 0, saved: 0, skipped: 0 }, rg = [];
-      try { for (const [i, f] of files.entries()) { const r = await importLog(f, m => { out.textContent = `${i + 1}/${files.length} ${f.name} · ${m}`; }); tot.found += r.found; tot.saved += r.saved; tot.skipped += r.skipped; if (r.range) rg.push(r.range); }
+      try { for (const [i, f] of files.entries()) { const r = await importLog(f, m => { out.textContent = `${i + 1}/${files.length} ${f.name} · ${m}`; }, !!(host.querySelector('.lv-force') || {}).checked); tot.found += r.found; tot.saved += r.saved; tot.skipped += r.skipped; if (r.range) rg.push(r.range); }
         const msg = `끝: 전투 ${tot.found}개 찾음 · 새로 저장 ${tot.saved}개 · 이미 있음 ${tot.skipped}개${rg.length ? ` · 날짜 ${rg.join(', ')}` : ''}`; await drawList(); const o2 = host.querySelector('.lv-imp'); if (o2) { o2.textContent = msg; o2.closest('details').open = true; } }
       catch (err) { out.textContent = '실패: ' + err.message; }
     });
