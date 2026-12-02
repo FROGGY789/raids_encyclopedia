@@ -27,11 +27,12 @@
   }
   function cardOf(raidId, ab) {
     const set = raidId && window.JamNotes && window.JamNotes.forRaid(raidId); const a = abN(ab);
-    if (!set || a.length < 2) return null;
+    const aEn = abN((window.JAM_AB_EN || {})[String(ab || '').trim()] || '').toLowerCase(); // 한섭 이름 → 영어(공략 카드 en 칸)
+    if (!set || a.length < 2 || /^(공격|attack|autoattack)$/i.test(a)) return null; // 평타 이름으로 엉뚱한 카드가 걸리지 않게
     let best = null, bs = 0;
     (set.PH || []).forEach(ph => (ph.cards || []).forEach((c, ci) => {
       const h = abN(txt(c.h)), cast = abN(txt(c.cast)), st = abN((c.steps || []).map(txt).join(' '));
-      const sc = h.includes(a) ? 3 : cast.includes(a) ? 2 : st.includes(a) ? 1 : 0;
+      const en = abN(txt(c.en)).toLowerCase(), sc = h.includes(a) ? 3 : cast.includes(a) ? 2 : (aEn && en.includes(aEn)) ? 2 : st.includes(a) ? 1 : 0;
       if (sc > bs) { bs = sc; best = { set, ph, ci, card: c, title: txt(c.h).replace(/\s+/g, ' ').trim() }; }
     }));
     return best;
@@ -41,13 +42,14 @@
     if (window.JamHub) window.JamHub.show('notes');
     setTimeout(() => { if (window.JamOpenRaid) window.JamOpenRaid(raidId); }, 120);
   }
-  function open3d(f) { if (f && window.Arena3D && f.card && f.card.d) window.Arena3D.open(f.card.d, { title: f.title }); }
+  // 공략 카드 순서(1배치 → 장판 → …)까지 3D로: 공략일지 카드면 순서가 붙어서 열림, 아니면 카드의 순서 글로
+  function open3d(f) { if (f && window.Arena3D && f.card && f.card.d) window.Arena3D.open(f.card.d, { title: f.title, steps: (f.card.steps || []).map(txt).filter(Boolean), autoplay: true }); }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function btns(zone, ab) {
     const r = raidOf(zone); if (!r) return '';
     const f = cardOf(r, ab);
-    const bs = 'border:1px solid var(--line,#dddbe2);background:var(--bg,#fff);border-radius:999px;padding:1px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;margin-left:4px;color:#2a6fd0';
-    return f ? `<button type="button" class="jnl" data-r="${esc(r)}" data-ab="${esc(ab)}" data-k="card" style="${bs}" title="${esc(f.title)}">공략 카드</button><button type="button" class="jnl" data-r="${esc(r)}" data-ab="${esc(ab)}" data-k="3d" style="${bs}">3D</button>` : '';
+    const bs = 'display:inline-flex;align-items:center;gap:3px;width:auto;flex:none;border:1px solid #dfe6f5;background:#f3f7ff;border-radius:999px;padding:2px 9px;font:inherit;font-size:11.5px;line-height:1.4;font-weight:800;cursor:pointer;margin:0 0 0 4px;color:#2a6fd0;white-space:nowrap;vertical-align:middle';
+    return f ? `<button type="button" class="jnl" data-r="${esc(r)}" data-ab="${esc(ab)}" data-k="card" style="${bs}" title="${esc(f.title)}">📖 공략</button><button type="button" class="jnl" data-r="${esc(r)}" data-ab="${esc(ab)}" data-k="3d" style="${bs};background:#2a6fd0;color:#fff;border-color:#2a6fd0" title="「${esc(f.title)}」 공략 순서를 3D로 재생">▶ 3D 순서</button>` : '';
   }
   function bind(el) {
     if (!el) return;

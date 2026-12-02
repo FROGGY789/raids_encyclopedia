@@ -104,7 +104,7 @@
 .jf .pleg button[aria-pressed=true]{outline:2px solid #1b1420}.jf .pleg i,.jf i.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
 .jf .pgr polyline{transition:opacity .15s,stroke-width .15s}
 .jf .drows{display:grid;gap:2px}.jf .drow{display:grid;grid-template-columns:44px minmax(110px,auto) auto 1fr;gap:8px;align-items:center;padding:7px 4px;border-top:1px solid #eef0f6;font-size:13px;cursor:pointer;border-radius:8px}.jf .drow:first-child{border:0}.jf .drow:hover{background:#00000006}.jf .drow .dtm{font-variant-numeric:tabular-nums;color:#c0283a}
-.jf .gk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid #eef0f6;font-size:13.5px}.jf .gk:first-of-type{border:0}.jf .gk small{grid-column:1/-1;color:#7d6f80;font-size:12px}
+.jf .gk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid #eef0f6;font-size:13.5px;align-items:center}.jf .gkn{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}.jf .gkn button,.jf .gkn a{width:auto!important;flex:none;padding:1px 8px!important;font-size:11px!important;margin:0!important}.jf .gkc{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}.jf .gk:first-of-type{border:0}.jf .gk small{grid-column:1/-1;color:#7d6f80;font-size:12px}
 .jf .sy{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:start;padding:6px 0;font-size:12.5px}.jf .sy .row{display:flex;gap:4px;flex-wrap:wrap}.jf .sy .row span{border-radius:8px;padding:3px 7px;font-weight:800;font-size:11.5px;background:#e6f7ee;color:#167a4a}.jf .sy .row span.late{background:#ffe7e9;color:#c0283a}
 .jf td.go{font-size:12px;font-weight:800;color:#7a5cff;white-space:nowrap}
 .jf .bwin{display:block;padding:14px 0;border-top:1px solid #eef0f6}.jf .bwin:first-of-type{border:0}.jf .bwhd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.jf .bwhd .up{font-weight:900;font-size:13px}.jf .bwhd .up.p{color:#1f8a55}.jf .bwhd .up.m{color:#c0283a}.jf .bwhd .up small{font-weight:700;color:#7d6f80}
@@ -480,6 +480,28 @@
         ${full ? `<table class="bwtop">${top.map(q => `<tr><td>${jobTag(q.x.p.job)}${esc(q.x.p.name)}${S.deaths.some(d => d.id === q.x.p.id && d.t < w.s) ? ' <span class="meta" style="color:#c0283a">✕ 이미 사망</span>' : ''}</td><td style="width:55%">${bar(q.d, top[0].d, q.x.c)}</td><td class="n">${num(q.d / Math.max(1, (w.e - w.s) / 1000))}</td></tr>`).join('')}</table>` : `<p class="meta" style="margin:6px 0 0">많이 넣은 사람: ${top.map(q => `${esc(q.x.p.name)} ${num(q.d / Math.max(1, (w.e - w.s) / 1000))}`).join(' · ')}</p>`}</div>`;
     }).join('');
   }
+  /* 뼈아픈 기믹: 이 판에서 사람을 죽였거나, 피할 수 있었는데 (1~2명만) 맞은 공격 순 */
+  function painful(S) {
+    const dc = S.dc; if (!dc || dc.err || !dc.CL) return [];
+    const role = new Map(S.players.map(p => [p.id, roleOf(p.job)])), nm = new Map(S.players.map(p => [p.id, p.name]));
+    const G = new Map();
+    const AUTO = /^(공격|attack|auto-?attack|평타)$/i; // 평타는 기믹이 아님
+    dc.CL.forEach(c => {
+      if (AUTO.test(c.n)) return;
+      const g = G.get(c.n) || G.set(c.n, { n: c.n, casts: 0, deaths: 0, miss: 0, hit: 0, who: new Map(), dead: [], first: null, tot: 0 }).get(c.n);
+      g.casts++; g.hit += c.tg.size; g.tot += c.tot;
+      const tankOnly = [...c.tg].every(id => role.get(id) === 'T');
+      if (c.tg.size <= 2 && !tankOnly) { g.miss += c.tg.size; c.tg.forEach(id => g.who.set(nm.get(id), (g.who.get(nm.get(id)) || 0) + 1)); if (g.first == null) g.first = c.t; }
+    });
+    dc.D.forEach(x => { if (!x.kb) return; const c = dc.CL.find(c => c.ev.includes(x.kb)); if (!c || AUTO.test(c.n)) return; const g = G.get(c.n); g.deaths++; g.dead.push(x); g.who.set(x.name, (g.who.get(x.name) || 0) + 1); if (g.first == null || x.d.t < g.first) g.first = x.d.t; });
+    return [...G.values()].map(g => Object.assign(g, { pain: g.deaths * 3 + g.miss })).filter(g => g.pain > 0).sort((a, b) => b.pain - a.pain || b.tot - a.tot);
+  }
+  function painHtml(S, max) {
+    const L = painful(S).slice(0, max || 5);
+    if (!L.length) return '<p class="empty" style="margin:0">사망도 실수 피격도 없음 👍</p>';
+    return L.map(g => `<div class="gk"><span class="gkn"><b>${esc(g.n)}</b>${nl(S, g.n)}</span><span class="gkc">${g.deaths ? `<span class="chip" style="background:#e5484d">사망 ${g.deaths}</span>` : ''}${g.miss ? `<span class="chip" style="background:#e58a00">실수 맞음 ${g.miss}</span>` : ''}</span>
+      <small>${g.first != null ? `처음 ${mmss(g.first)} · ` : ''}${g.casts}번 나옴${g.who.size ? ' · ' + [...g.who].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([n, v]) => `${esc(n)} ${v}`).join(' · ') : ''}</small></div>`).join('') + '<p class="meta" style="margin:6px 0 0">사망 × 3 + 실수로 맞은 횟수(1~2명만 맞은 공격, 탱버 제외) 순</p>';
+  }
   /* 요약 */
   function vPS(S) {
     const f = S.fight, dc = S.dc && !S.dc.err ? S.dc : null; if (!S.dc && !S.dcBusy && S.deaths.length) loadDC(S).then(() => { if (DCT.has(S.tab)) render(S); });
@@ -490,13 +512,12 @@
     else if (S.deaths.length) { head = `사망 ${S.deaths.length}번${f.kill ? ' · 그래도 클리어' : ''}`; sub = '아래 사망 목록에서 원인 확인'; }
     else head = f.kill ? '아무도 안 죽고 클리어!' : '사망 없이 시간 초과 또는 중단';
     const chain = dc && dc.wipe ? `<div class="chain">${dc.wipe.chain.map((x, i) => `<span>${i ? '→ ' : ''}${mmss(x.d.t)} ${esc(x.name)} <b>✕</b> ${esc(x.kb ? abName(S, x.kb.g) : x.d.by)}</span>`).join('')}<span>→ 전멸</span></div>` : '';
-    const big = dc ? dc.big.slice().sort((a, b) => (b.dead.length - a.dead.length) || ((!b.party.length && !b.en.length) - (!a.party.length && !a.en.length)) || (b.tot - a.tot)).slice(0, 4) : [];
     const rows = S.dmgRows.slice().sort((a, b) => b.total - a.total), mx = Math.max(1, ...rows.map(r => r.dps));
     return `<div class="pgrid1"><section class="pres"><h3>결과</h3>${res}<p class="meta" style="margin:8px 0 0">${mmss(S.dur)} · 파티 DPS <b>${num(totD / (S.dur / 1000))}</b> · 사망 <b>${S.deaths.length}</b> · 버스트 <b>${W.length}</b>번</p></section>
       <section class="story"><h3>${dc && dc.wipe ? '왜 무너졌나' : '이번 판'} <small><button type="button" data-go="death" style="padding:2px 8px;font-size:12px">사망·전멸 자세히 →</button></small></h3><h2>${esc(head)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}${chain}</section></div>
       <section><h3>딜 흐름 · 버스트 · 사망 <small><button type="button" data-go="pdmg" style="padding:2px 8px;font-size:12px">딜·버스트 자세히 →</button></small></h3>${partyGraph(S, { h: 240, total: 1 })}</section>
       <div class="pgrid3"><section><h3>사망과 원인</h3>${deathRows(S, 6)}</section>
-        <section><h3>주요 기믹 <small><button type="button" data-go="mit" style="padding:2px 8px;font-size:12px">기믹·경감 →</button></small></h3>${dc ? (big.length ? big.map(b => `<div class="gk"><b>${esc(b.n)}</b>${nl(S, b.n)}<span>${b.dead.length ? `<span class="chip" style="background:#e5484d">사망 ${b.dead.length}</span>` : !b.party.length && !b.en.length ? '<span class="chip" style="background:#7b4fd6">경감 없음</span>' : ''}</span><small>${mmss(b.t)} · ${b.raid ? `${b.hit}명 맞음 · 경감 ${b.party.concat(b.en).map(esc).join('·') || '없음'}` : `탱버 · ${esc(b.who)}`}</small></div>`).join('') : '<p class="empty" style="margin:0">큰 공격 없음</p>') : '<p class="loading" style="margin:0">분석하는 중…</p>'}</section>
+        <section><h3>뼈아픈 기믹 <small><button type="button" data-go="mit" style="padding:2px 8px;font-size:12px">기믹·경감 →</button></small></h3>${dc ? painHtml(S, 5) : '<p class="loading" style="margin:0">분석하는 중…</p>'}</section>
         <section><h3>시너지 타이밍</h3>${W.length ? W.map((w, i) => `<div class="sy"><b>${mmss(w.s)}</b><div class="row">${w.u.map(r => { const l = Math.round((r.t - w.u[0].t) / 1000); return `<span class="${l > 4 ? 'late' : ''}">${esc(abName(S, r.id))}${l > 4 ? ` +${l}초` : ''}</span>`; }).join('')}${w.miss.map(r => `<span class="late">${esc(abName(S, r.id))} 안 씀</span>`).join('')}</div></div>`).join('') + `<p class="meta" style="margin:6px 0 0">${W.length}번 중 <b>${W.filter(w => !w.miss.length && w.u.every(r => r.t - w.u[0].t <= 4000)).length}번</b> 다 같이 맞음</p>` : '<p class="empty" style="margin:0">시너지 기록 없음</p>'}</section></div>
       <section><h3>파티원 <small>이름을 누르면 그 사람 개인 코칭으로</small></h3><table><tr><th>이름</th><th>DPS</th><th></th><th class="n">딜 비중</th><th class="n">받은 피해</th><th>사망</th><th></th></tr>
         ${rows.map(r => { const tk = S.takenBy.find(x => x.id === r.id), md = S.deaths.filter(d => d.id === r.id); return `<tr class="click" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td class="n">${num(r.dps)}</td><td style="width:26%">${bar(r.dps, mx, ROLE_C[roleOf(r.job)])}</td><td class="n">${pct(r.total / Math.max(1, totD), 1)}</td><td class="n">${tk ? num(tk.total) : '-'}</td><td>${md.length ? md.map(d => `<b style="color:#c0283a">${mmss(d.t)}</b>`).join(' ') : '-'}</td><td class="go">개인 코칭 →</td></tr>`; }).join('')}</table></section>`;
@@ -1122,7 +1143,7 @@
         const shielded = raid ? tg.filter(tid => on(tid, c.t, ['s']).length).length : 0;
         return { tankMit, shield: raid ? shielded / tg.length : null, t: c.t, n: c.n, g: c.g, raid, hit: tg.length, tot: c.tot, avg: c.tot / tg.length, party, en, dead, note: notes.get(normN(c.n)) || null, who: raid ? '' : tg.map(nm).join(', ') };
       });
-      S.dc = { D, wipe, big };
+      S.dc = { D, wipe, big, CL };
     } catch (e) { S.dc = { err: e.message }; }
     S.dcBusy = 0;
   }
