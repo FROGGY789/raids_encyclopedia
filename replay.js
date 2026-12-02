@@ -29,6 +29,7 @@
 .jrp .bar i{position:absolute;top:0;width:2px;height:10px;transform:translateX(-1px);pointer-events:none}
 .jrp .side{font-size:13px;display:flex;flex-direction:column;gap:6px}
 .jrp .side .p{display:grid;grid-template-columns:22px minmax(0,1fr) 46px;gap:6px;align-items:center;padding:4px 6px;border-radius:8px}
+.jrp .side .p .st{grid-column:2/4;font-style:normal;font-size:11px;font-weight:700;color:#7b4fd6;line-height:1.3;min-height:0}.jrp .side .p .st:empty{display:none}
 .jrp .side .p.dead{opacity:.45;text-decoration:line-through}
 .jrp .side .p i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-style:normal;font-size:11px;font-weight:800}
 .jrp .side .hp{height:6px;border-radius:3px;background:color-mix(in srgb,var(--line,#dddbe2) 70%,transparent);overflow:hidden}.jrp .side .hp u{display:block;height:100%;background:#2e9e55}
@@ -40,11 +41,21 @@
 .jrp .djump{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:12px}.jrp .djump span{color:var(--sub,#6f6c78);font-weight:700}
 .jrp .djump button{font:inherit;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;border:0;background:#ffe7e9;color:#c0283a;cursor:pointer}
 .jrp .side .ev .evd{background:#ffe7e9;border-radius:8px;padding:4px 8px;margin:2px 0;color:#8a1c2b}.jrp .side .ev .evd em{font-style:normal;font-weight:800}
+.jrp .abk{font:inherit;font-size:12px;font-weight:800;border:0;border-radius:999px;padding:2px 9px;margin-left:2px;background:#c0283a;color:#fff;cursor:pointer;pointer-events:auto}.jrp .abk:hover{background:#9e1b2c}.jrp .dban .abk{background:#fff;color:#c0283a}
 .jrp label{font-size:13px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .jrp .ghostnote{font-size:12px;color:var(--sub,#6f6c78)}
 `;
   let cssOn = false;
 
+  /* 실제 적 시전의 바닥 징: 기술 이름 → 모양 (게임 단위 m). 없으면 기본 규칙
+   * c: 원(r) · line: 앞으로 뻗는 직선(w 폭, l 길이) · cone: 부채꼴(r, deg) · donut(ri, ro) · tgt: 대상 머리 위 원(r) · none: 전체 공격 등 바닥 없음 */
+  const SHAPE = [
+    [/산사태|landslide/i, { k: 'line', w: 6, l: 40 }], [/대폭발|bomb boulder|burst/i, { k: 'c', r: 5 }], [/대지의 무게|weight of the land/i, { k: 'c', r: 6 }],
+    [/산 쪼개기|mountain buster/i, { k: 'cone', r: 16, deg: 120 }], [/화강암 감옥|바위 던지기|rock throw|granite gaol/i, { k: 'tgt', r: 3 }],
+    [/격진|대지의 분노|대지진|tumult|earthen fury|지진|화강암 무덤|granite sepulchre/i, { k: 'none' }],
+    [/에어로가|aerial blast|대기 폭발|영원한 낙원|열풍|헬파이어|hellfire|다이아몬드 더스트|diamond dust|대해일|tidal wave|심판의 번개|judgment bolt|궁극|ultima$/i, { k: 'none' }],
+  ];
+  const shapeOf = (n, helper, hasTgt) => { for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
   function prep(sum) {
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
     if (!PL.length) return null;
@@ -52,7 +63,10 @@
     const boss = EN.find(e => e.boss) || EN.sort((a, b) => (b.max || 0) - (a.max || 0))[0];
     // 판 가운데: 보스가 서 있던 자리(중앙값) 또는 파티 평균
     const pts = boss ? pos[boss.id] : PL.flatMap(p => pos[p.id]);
-    const cx = median(pts.map(q => q[1])), cy = median(pts.map(q => q[2]));
+    // 판 가운데: 파티가 퍼져 다닌 범위의 한가운데 (보스 자리로 하면 보스가 늘 가운데에 박혀 보임)
+    const all = PL.flatMap(p => pos[p.id]), qs = (arr, f) => { const v = arr.map(f).sort((a, b) => a - b); return v.length ? (v[Math.floor(v.length * 0.02)] + v[Math.floor(v.length * 0.98)]) / 2 : 0; };
+    let cx = qs(all, q => q[1]), cy = qs(all, q => q[2]);
+    if (!all.length) { cx = median(pts.map(q => q[1])); cy = median(pts.map(q => q[2])); }
     const dists = PL.flatMap(p => pos[p.id].map(q => Math.hypot(q[1] - cx, q[2] - cy))).sort((a, b) => a - b);
     const R = Math.max(12, Math.min(50, (dists[Math.floor(dists.length * 0.96)] || 20) * 1.12));
     // 역할 칸: T1 T2 H1 H2 D1~D4 (직업 순서대로)
@@ -60,7 +74,7 @@
     PL.forEach(p => { const r = ROLE(p.job); p._slot = SL[r][used[r]++] || null; p._role = r; });
     const deaths = (sum.deaths || []).map(d => ({ t: d.t, id: d.id, name: d.name, by: d.by })).sort((a, b) => a.t - b.t);
     const casts = (sum.bossCasts || []).filter(c => c[2] === 'begin').map(c => ({ t: c[0], n: c[1] })).filter((c, i, A) => !A.slice(Math.max(0, i - 8), i).some(x => x.n === c.n && c.t - x.t < 1500)); // 쫄 여럿이 같은 기술 → 한 번만
-    return { pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur };
+    return { pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], ec: sum.ec || [], er: sum.er || [], real: !!(sum.ec && sum.ec.length) };
   }
   // 1초 간격(빈 곳 있음) 기록을 시간으로 보간
   function at(arr, t) {
@@ -105,9 +119,9 @@
         <div class="bar"><input type="range" min="0" max="${D.dur}" step="100" value="${t}" aria-label="시간">${D.deaths.map(d => `<i class="dm" data-t="${d.t}" style="left:${d.t / D.dur * 100}%" title="${mmss(d.t)} ${esc(d.name)} 사망 · ${esc(d.why || d.by)}"></i>`).join('')}</div></div>
       ${D.deaths.length ? `<div class="djump"><span>사망 바로 가기</span>${D.deaths.map(d => `<button type="button" data-t="${d.t}">${mmss(d.t)} ${esc(d.name)}${d.by ? ` · ${esc(d.by)}` : ''}</button>`).join('')}</div>` : ''}
       <p class="ghostnote"></p></div>
-      <div class="side"><div class="rpl">${D.PL.map(p => `<div class="p" data-id="${p.id}"><i style="background:${RC[p._role]}">${esc(JOBK[p.job] || '?')}</i><span>${esc(p.name)}${p._slot ? ` <small style="color:var(--sub,#6f6c78)">${p._slot}</small>` : ''}</span><span class="hp"><u></u></span></div>`).join('')}</div><div class="ev"></div></div></div>`;
+      <div class="side"><div class="rpl">${D.PL.map(p => `<div class="p" data-id="${p.id}"><i style="background:${RC[p._role]}">${esc(JOBK[p.job] || '?')}</i><span>${esc(p.name)}${p._slot ? ` <small style="color:var(--sub,#6f6c78)">${p._slot}</small>` : ''}</span><span class="hp"><u></u></span><em class="st"></em></div>`).join('')}</div><div class="ev"></div></div></div>`;
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), castEl = el.querySelector('.cast'), banEl = el.querySelector('.dban'), rng = el.querySelector('input[type=range]'), tmEl = el.querySelector('.tm'), evEl = el.querySelector('.ev'), gnEl = el.querySelector('.ghostnote');
-    const rows = new Map([...el.querySelectorAll('.rpl .p')].map(r => [r.dataset.id, { r, u: r.querySelector('u'), dead: null, hp: -1 }]));
+    const rows = new Map([...el.querySelectorAll('.rpl .p')].map(r => [r.dataset.id, { r, u: r.querySelector('u'), st: r.querySelector('.st'), stk: '', dead: null, hp: -1 }]));
     const ppB = el.querySelector('.pp');
     let cw = 0; // 판 크기는 바뀔 때만 잼 (매 프레임 재면 버벅임)
     const fit = () => { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cw = r.width; cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); draw(true); };
@@ -130,6 +144,47 @@
         ctx.fill('evenodd'); ctx.globalAlpha = .5 * fade; ctx.stroke(); ctx.globalAlpha = 1;
       });
     }
+    // 실제 시전: 바닥 징(시전 중엔 점점 진하게, 터지는 순간 번쩍) + 시전바 목록
+    const posAt2 = (id, tt) => { const P = id && D.pos[id]; if (!P || !P.length) return null; const a = at(P, tt); return [a[1], a[2], a[3]]; };
+    function shapePath(sh, x, y, h) {
+      const k = cw / 2 / (D.R * 1.08), [sx, sy] = toS(x, y), fx = Math.sin(h), fy = Math.cos(h); // 게임 방향 0 = 남쪽
+      ctx.beginPath();
+      if (sh.k === 'c' || sh.k === 'tgt') ctx.arc(sx, sy, sh.r * k, 0, Math.PI * 2);
+      else if (sh.k === 'donut') { ctx.arc(sx, sy, sh.ro * k, 0, Math.PI * 2); ctx.arc(sx, sy, sh.ri * k, 0, Math.PI * 2, true); }
+      else if (sh.k === 'line') { const px = -fy * sh.w / 2 * k, py = fx * sh.w / 2 * k, ex = sx + fx * sh.l * k, ey = sy + fy * sh.l * k; ctx.moveTo(sx + px, sy + py); ctx.lineTo(ex + px, ey + py); ctx.lineTo(ex - px, ey - py); ctx.lineTo(sx - px, sy - py); ctx.closePath(); }
+      else if (sh.k === 'cone') { const d = Math.atan2(fy, fx), w = sh.deg * Math.PI / 360; ctx.moveTo(sx, sy); ctx.arc(sx, sy, sh.r * k, d - w, d + w); ctx.closePath(); }
+      else return false;
+      return true;
+    }
+    const isHelper = id => !D.boss || id !== D.boss.id;
+    function drawReal() {
+      const bars = new Map();
+      for (const c of D.ec) {
+        if (c[0] > t) break; const end = c[0] + (c[3] || 0); if (t > end || !c[3]) continue;
+        const u = (t - c[0]) / c[3], tg = c[7] ? posAt2(c[7], t) : null, me = posAt2(c[2], t), sh = shapeOf(c[1], isHelper(c[2]), !!c[7]);
+        const [x, y, h] = sh.k === 'tgt' && tg ? tg : me || [c[4], c[5], c[6]];
+        if (zonesOn && sh.k !== 'none' && shapePath(sh, x, y, sh.k === 'tgt' ? 0 : (me ? me[2] : c[6]))) {
+          ctx.globalAlpha = .1 + .25 * u; ctx.fillStyle = sh.k === 'tgt' ? '#f0a020' : '#e5484d'; ctx.fill('evenodd'); ctx.globalAlpha = .6; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
+        }
+        const bk = c[1] + '@' + Math.round(c[0] / 400); const b = bars.get(bk) || bars.set(bk, { n: c[1], s: c[0], e: end, cnt: 0 }).get(bk); b.cnt++;
+      }
+      if (zonesOn) for (const r of D.er) {
+        if (r[0] > t) break; const age = t - r[0]; if (age > 700) continue;
+        const sh = shapeOf(r[1], isHelper(r[2]), !!r[6]); if (sh.k === 'none') continue;
+        const tg = r[6] ? posAt2(r[6], r[0]) : null, [x, y] = sh.k === 'tgt' && tg ? tg : [r[3], r[4]];
+        if (shapePath(sh, x, y, r[5])) { const f = 1 - age / 700; ctx.globalAlpha = .45 * f; ctx.fillStyle = '#ff2d3d'; ctx.fill('evenodd'); ctx.globalAlpha = .9 * f; ctx.strokeStyle = '#b3001a'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.globalAlpha = 1; }
+      }
+      // 시전바: 왼쪽 위에 지금 시전 중인 것들
+      const B = [...bars.values()].sort((a, b) => a.e - b.e).slice(0, 5);
+      ctx.textAlign = 'left';
+      B.forEach((b, i) => {
+        const x0 = 10, y0 = 10 + i * 26, W = Math.min(220, cw * 0.42), u = Math.min(1, (t - b.s) / Math.max(1, b.e - b.s));
+        ctx.fillStyle = 'rgba(30,24,40,.72)'; ctx.fillRect(x0, y0, W, 20); ctx.fillStyle = '#ff8a3d'; ctx.fillRect(x0, y0 + 16, W * u, 4);
+        ctx.fillStyle = '#fff'; ctx.font = '800 11px system-ui,sans-serif'; ctx.fillText(`${b.n}${b.cnt > 1 ? ' ×' + b.cnt : ''}`, x0 + 6, y0 + 12);
+        ctx.textAlign = 'right'; ctx.fillText(((b.e - t) / 1000).toFixed(1) + '초', x0 + W - 6, y0 + 12); ctx.textAlign = 'left';
+      });
+      ctx.textAlign = 'center';
+    }
     function draw(force) {
       const w = cw; if (!w) return;
       ctx.clearRect(0, 0, w, w);
@@ -145,19 +200,23 @@
       if ((ghost || zonesOn) && live) {
         if (ghostCache.k !== live.n) ghostCache = { k: live.n, g: ghostOf(opt.zone, live.n) };
         const g = ghostCache.g, fade = Math.max(0.25, 1 - (t - live.t) / 12000);
-        const note = g ? `「${g.title}」 카드 기준 · ${zonesOn && g.zones.length ? '빨강 = 맞으면 안 되는 바닥 · ' : ''}${ghost ? '반투명 원 = 서야 할 자리' : ''}` : '';
+        const note = g ? `「${g.title}」 카드 기준 · ${zonesOn && g.zones.length && !D.real ? '빨강 = 맞으면 안 되는 바닥 · ' : ''}${ghost ? '반투명 원 = 서야 할 자리' : ''}` : '';
         if (gnEl.textContent !== note) gnEl.textContent = note;
-        if (g && zonesOn) drawZones(g, fade);
+        if (g && zonesOn && !D.real) drawZones(g, fade);
         if (g && ghost) Object.entries(g.roles).forEach(([role, q]) => { const [x, y] = noteS(q); ctx.globalAlpha = .28; ctx.fillStyle = RC[role[0]] || '#888'; ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = .7; ctx.fillStyle = '#fff'; ctx.font = '800 10px system-ui,sans-serif'; ctx.fillText(role, x, y + 3.5); ctx.globalAlpha = 1; });
       } else if (gnEl.textContent) gnEl.textContent = '';
+      if (D.real) drawReal();
       // 적
       D.EN.forEach(e => { const P = D.pos[e.id], big = e === D.boss; if (!big && (t / 1000 < P[0][0] - 0.5 || t / 1000 > P[P.length - 1][0] + 1.5)) return; // 쫄은 나타난 동안만(죽거나 터지면 사라짐)
         const a = at(P, t); if (a[4] === 0) return; const [x, y] = toS(a[1], a[2]);
+        let gone = false; for (const u of D.tu) { if (u[0] > t) break; if (u[1] === e.id) gone = !u[2]; }
+        if (big) { const hp = a[4] != null ? a[4] : null; if (hp != null) { const W = Math.min(260, cw * .45), x0 = cw - W - 10, y0 = 10; ctx.fillStyle = 'rgba(30,24,40,.72)'; ctx.fillRect(x0, y0, W, 20); ctx.fillStyle = '#d6113f'; ctx.fillRect(x0, y0 + 16, W * hp / 100, 4); ctx.fillStyle = '#fff'; ctx.font = '800 11px system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(String(e.name || '보스').slice(0, 10) + (gone ? ' (사라짐·점프)' : ''), x0 + 6, y0 + 12); ctx.textAlign = 'right'; ctx.fillText(hp + '%', x0 + W - 6, y0 + 12); ctx.textAlign = 'center'; } }
+        if (gone) ctx.globalAlpha = .28;
         const nm = String(e.name || ''), gaol = /감옥|牢獄|gaol/i.test(nm), bomb = /폭탄|bomb/i.test(nm);
         ctx.fillStyle = big ? '#b3263a' : gaol ? '#8a8796' : bomb ? '#e07b1a' : '#7a3b4a';
         if (gaol) { ctx.fillRect(x - 9, y - 9, 18, 18); } else { ctx.beginPath(); ctx.arc(x, y, big ? 15 : 8, 0, Math.PI * 2); ctx.fill(); }
         if (!big) { const lb = gaol ? '감옥' : bomb ? '폭탄' : nm.replace(/^타이탄의 /, '').slice(0, 4); ctx.fillStyle = '#3b2a30'; ctx.font = '700 10px system-ui,sans-serif'; ctx.fillText(lb, x, y + 20); }
-        if (big) { ctx.fillStyle = '#5a1f2b'; ctx.font = '800 11px system-ui,sans-serif'; ctx.fillText(String(e.name || '').slice(0, 8), x, y - 20); } });
+        if (big) { ctx.fillStyle = '#5a1f2b'; ctx.font = '800 11px system-ui,sans-serif'; ctx.fillText(String(e.name || '').slice(0, 8), x, y - 20); } ctx.globalAlpha = 1; });
       // 사람
       const dead = new Set(D.deaths.filter(d => d.t <= t).map(d => d.id)), side = Math.floor(t / 150) !== lastSide || force;
       D.PL.forEach(p => {
@@ -167,6 +226,26 @@
         ctx.strokeStyle = '#fff'; ctx.lineWidth = p.me ? 3 : 2; ctx.stroke();
         if (!dd && a[3] != null) { const hx = x + Math.sin(a[3]) * 13, hy = y + Math.cos(a[3]) * 13; /* 게임 방향: 0 = 남쪽 */ ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(hx, hy); ctx.stroke(); }
         ctx.fillStyle = '#fff'; ctx.font = '800 10px system-ui,sans-serif'; ctx.fillText(dd ? '✕' : (p._slot || JOBK[p.job] || ''), x, y + 3.5);
+        if (!dd) {
+          // 맞은 공격: 맞는 순간 빨간 테두리 + 피해 숫자·기술 이름이 위로 떠오름 (평타는 숫자만 작게)
+          const th = p.th || []; let fl = 0;
+          for (let i = th.length - 1; i >= 0; i--) {
+            const h = th[i], age = t - h[0]; if (age < 0) continue; if (age > 1600) break;
+            const nm = String(D.ab[h[1]] || ''), auto = !nm || /^(공격|attack)$|ＡＡ|\/AA/i.test(nm);
+            if (age < 260) { ctx.strokeStyle = '#ff2d3d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.stroke(); }
+            if (fl > 2 || (auto && h[2] < 1)) continue;
+            const yy = y - 16 - age / 1600 * 22 - fl * 12; ctx.globalAlpha = Math.max(0, 1 - age / 1600);
+            ctx.font = auto ? '700 9px system-ui,sans-serif' : '800 11px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)';
+            const tx = auto ? `-${h[2]}` : `-${h[2]} ${nm}`; ctx.strokeText(tx, x, yy); ctx.fillStyle = auto ? '#a0606a' : '#d6113f'; ctx.fillText(tx, x, yy); ctx.globalAlpha = 1; fl++;
+          }
+          // 방금 누른 기술(1.4초)
+          const cs = p.casts || []; let lc = null; for (let i = cs.length - 1; i >= 0; i--) { if (cs[i][0] <= t) { if (t - cs[i][0] < 1400) lc = cs[i]; break; } }
+          if (lc && lc[2]) { ctx.globalAlpha = .85; ctx.font = '700 9.5px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; const tx = String(lc[2]).slice(0, 10); ctx.strokeText(tx, x, y + 22); ctx.fillStyle = '#3d3a48'; ctx.fillText(tx, x, y + 22); ctx.globalAlpha = 1; }
+          // 실수 디버프가 붙어 있으면 보라 점
+          const db = (p.dbf || []).filter(d => (d.b || []).some(q => q[0] <= t && t <= q[1]));
+          if (db.length) { ctx.fillStyle = '#7b4fd6'; ctx.beginPath(); ctx.arc(x + 9, y - 9, 4.5, 0, Math.PI * 2); ctx.fill(); }
+          if (side) { const R0 = rows.get(String(p.id)); if (R0) { const k = db.map(d => d.n).join(' · '); if (R0.stk !== k) { R0.stk = k; R0.st.textContent = k ? '⚠ ' + k : ''; } } }
+        } else if (side) { const R0 = rows.get(String(p.id)); if (R0 && R0.stk) { R0.stk = ''; R0.st.textContent = ''; } }
         if (side) { const R0 = rows.get(String(p.id)); if (R0) { const hp = dd ? 0 : Math.round(a[4] != null ? a[4] : 100); if (R0.dead !== dd) { R0.r.classList.toggle('dead', dd); R0.dead = dd; } if (R0.hp !== hp) { R0.u.style.width = Math.max(0, Math.min(100, hp)) + '%'; R0.u.style.background = hp < 30 ? '#d6113f' : hp < 60 ? '#e58a00' : '#2e9e55'; R0.hp = hp; } } }
       });
       // 사망 강조: 쓰러진 자리에 퍼지는 빨간 고리 + 이름·원인 (5초)
@@ -181,12 +260,12 @@
         ban = d;
       });
       const bt = ban ? `✕ ${mmss(ban.t)} ${ban.name} — 「${ban.by}」${ban.why ? `<small>${esc(ban.why)}</small>` : ''}` : '';
-      if (banEl._k !== bt) { banEl._k = bt; banEl.innerHTML = ban ? `<b>✕ ${mmss(ban.t)} ${esc(ban.name)}</b> 「${esc(ban.by)}」${ban.why ? `<small>${esc(ban.why)}</small>` : ''}` : ''; banEl.style.opacity = ban ? 1 : 0; }
+      if (banEl._k !== bt) { banEl._k = bt; banEl.innerHTML = ban ? `<b>✕ ${mmss(ban.t)} ${esc(ban.name)}</b> <button type="button" class="abk" data-ab="${esc(ban.by)}" title="누르면 이 기믹 공략">${esc(ban.by)} 📖</button>${ban.why ? `<small>${esc(ban.why)}</small>` : ''}` : ''; banEl.style.opacity = ban ? 1 : 0; }
       if (side) {
         lastSide = Math.floor(t / 150);
         const tm = `${mmss(t)} / ${mmss(D.dur)}`; if (tmEl.textContent !== tm) tmEl.textContent = tm;
         if (document.activeElement !== rng) rng.value = t;
-        const evs = D.deaths.filter(d => d.t <= t && t - d.t < 20000).map(d => `<div class="evd"><b>${mmss(d.t)} ${esc(d.name)} 사망</b> ← 「${esc(d.by)}」</div>`).concat(D.casts.filter(x => x.t <= t && t - x.t < 15000).slice(-5).reverse().map(x => `<div>${mmss(x.t)} 보스 시전 「${esc(x.n)}」</div>`));
+        const evs = D.deaths.filter(d => d.t <= t && t - d.t < 20000).map(d => `<div class="evd"><b>${mmss(d.t)} ${esc(d.name)} 사망</b> ← <button type="button" class="abk" data-ab="${esc(d.by)}" title="누르면 이 기믹 공략">${esc(d.by)} 📖</button></div>`).concat(D.casts.filter(x => x.t <= t && t - x.t < 15000).slice(-5).reverse().map(x => `<div>${mmss(x.t)} 보스 시전 「${esc(x.n)}」</div>`));
         const k2 = evs.join(''); if (k2 !== evKey) { evKey = k2; evEl.innerHTML = k2 || '<div>-</div>'; }
         if (opt.onTime) opt.onTime(t);
       }
@@ -206,6 +285,7 @@
     ppB.addEventListener('click', () => { play = !play; if (t >= D.dur) t = 0; ppB.textContent = play ? '❚❚ 멈춤' : '▶ 재생'; });
     el.querySelectorAll('.sp').forEach(b => b.addEventListener('click', () => { speed = +b.dataset.v; el.querySelectorAll('.sp').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
     el.querySelector('.gh').addEventListener('change', e => { ghost = e.target.checked; draw(true); });
+    el.addEventListener('click', e => { const b = e.target.closest('.abk'); if (!b) return; e.stopPropagation(); play = false; ppB.textContent = '▶ 재생'; if (window.JamNoteLink && window.JamNoteLink.popup) window.JamNoteLink.popup(opt.zone, b.dataset.ab); });
     el.querySelector('.zn').addEventListener('change', e => { zonesOn = e.target.checked; draw(true); });
     el.querySelector('.sd').addEventListener('change', e => { stopAtDeath = e.target.checked; });
     rng.addEventListener('input', () => { t = +rng.value; draw(true); });

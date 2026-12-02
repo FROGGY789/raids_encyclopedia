@@ -25,7 +25,13 @@
     }
     RO.set(z, hit); return hit;
   }
+  // 터지는 기술 이름 ↔ 공략 카드에 적힌 기믹 이름
+  const ALIAS = { '대폭발': '바위폭탄', '충격': '바위폭탄' };
   function cardOf(raidId, ab) {
+    if (ALIAS[String(ab || '').trim()]) { const x = cardOf0(raidId, ab); return x || cardOf0(raidId, ALIAS[String(ab).trim()]); }
+    return cardOf0(raidId, ab);
+  }
+  function cardOf0(raidId, ab) {
     const set = raidId && window.JamNotes && window.JamNotes.forRaid(raidId); const a = abN(ab);
     const aEn = abN((window.JAM_AB_EN || {})[String(ab || '').trim()] || '').toLowerCase(); // 한섭 이름 → 영어(공략 카드 en 칸)
     if (!set || a.length < 2 || /^(공격|attack|autoattack)$/i.test(a)) return null; // 평타 이름으로 엉뚱한 카드가 걸리지 않게
@@ -55,5 +61,26 @@
     if (!el) return;
     el.querySelectorAll('button.jnl').forEach(b => { if (b._b) return; b._b = 1; b.addEventListener('click', e => { e.stopPropagation(); const r = b.dataset.r; if (b.dataset.k === '3d') open3d(cardOf(r, b.dataset.ab)); else open(r); }); });
   }
-  window.JamNoteLink = { raidOf, cardOf, open, open3d, btns, bind };
+  // 그 공격의 공략 카드를 작은 창으로 (제목·요약·순서·팁 + 3D · 공략일지로)
+  function popup(zone, ab) {
+    const r = raidOf(zone), f = r && cardOf(r, ab);
+    const old = document.getElementById('jnl-pop'); if (old) old.remove();
+    const w = document.createElement('div'); w.id = 'jnl-pop';
+    w.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(20,16,30,.42);display:flex;align-items:center;justify-content:center;padding:16px';
+    const c = f && f.card, B = 'border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer';
+    w.innerHTML = `<div style="background:var(--bg,#fff);color:var(--ink,#16151a);max-width:560px;width:100%;max-height:82vh;overflow:auto;border-radius:16px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+      <div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;font-weight:800;color:#c0283a;background:#ffe7e9;border-radius:999px;padding:3px 10px">「${esc(ab)}」</span><button type="button" class="x" style="margin-left:auto;${B};background:transparent;font-size:18px;padding:2px 8px" aria-label="닫기">✕</button></div>
+      ${c ? `<h3 style="margin:10px 0 4px;font-size:18px">${esc(f.title)}</h3>${c.cap ? `<p style="margin:0 0 8px;color:var(--sub,#6f6c78);font-size:13px">${esc(txt(c.cap))}</p>` : ''}
+        <ol style="margin:6px 0 8px;padding-left:20px;line-height:1.65;font-size:14px">${(c.steps || []).map(x => `<li>${x}</li>`).join('')}</ol>
+        ${c.tip ? `<p style="margin:0 0 10px;font-size:13px;background:#fff6e0;border-radius:10px;padding:8px 10px">💡 ${c.tip}</p>` : ''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${c.d && window.Arena3D ? `<button type="button" class="d3" style="${B};background:#2a6fd0;color:#fff">▶ 3D로 보기</button>` : ''}<button type="button" class="go" style="${B};background:#eef2fb;color:#2a6fd0">📖 공략일지에서 열기</button></div>`
+      : `<p style="margin:12px 0 0;color:var(--sub,#6f6c78)">이 공격에 맞는 공략 카드가 아직 없음${r ? '' : ' (이 지역 공략일지가 없음)'}.</p>`}</div>`;
+    const close = () => w.remove();
+    w.addEventListener('click', e => { if (e.target === w || e.target.closest('.x')) close(); });
+    const d3 = w.querySelector('.d3'); if (d3) d3.addEventListener('click', () => { close(); open3d(f); });
+    const go = w.querySelector('.go'); if (go) go.addEventListener('click', () => { close(); open(r); });
+    document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
+    document.body.appendChild(w);
+  }
+  window.JamNoteLink = { raidOf, cardOf, open, open3d, btns, bind, popup };
 })();

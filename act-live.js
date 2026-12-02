@@ -157,7 +157,13 @@
       return;
     }
     if (type === '20') { // 시전 시작 (보스 시전 기록용)
-      if (S.fight && isEnemy(L[2])) S.fight.bossCasts.push([t - S.fight.start, window.JamKoName ? window.JamKoName(L[5]) : L[5], 'begin']);
+      if (S.fight && isEnemy(L[2])) {
+        const F = S.fight, rt = t - F.start, nm = window.JamKoName ? window.JamKoName(L[5]) : L[5];
+        F.bossCasts.push([rt, nm, 'begin']);
+        // 다시보기용: 누가·어디서·몇 초 시전·누구를 노림 [ms, 이름, 시전자, 시전ms, x, y, 방향, 대상]
+        const ec = F.ec || (F.ec = []); if (ec.length < 2000) ec.push([rt, nm, L[2], Math.round((+L[8] || 0) * 1000), Math.round(+L[9] * 10) / 10, Math.round(+L[10] * 10) / 10, Math.round((+L[12] || 0) * 100) / 100, L[6] && L[6] !== 'E0000000' && L[6] !== L[2] ? L[6] : '']);
+        posAt(F, L[2], rt, L[9], L[10], L[12], null, null);
+      }
       else if (S.fight && isPlayer(L[2])) { const g = parseInt(L[4], 16) || 0; S.fight.ab[g] = L[5]; pOf(S.fight, L[2]).casts.push([t - S.fight.start, g, L[5], 'b']); }
       return;
     }
@@ -208,6 +214,11 @@
     if (!S.fight && ((isPlayer(src) && isEnemy(tgt)) || (isEnemy(src) && isPlayer(tgt)))) S.fight = newFight(t);
     const F = S.fight; if (!F) return;
     F.last = Math.max(F.last, t);
+    // 다시보기용: 적 기술이 실제로 터진 자리 [ms, 이름, 시전자, x, y, 방향, 대상] (같은 시전자·기술은 1.5초에 한 번)
+    if (isEnemy(src) && !/^(공격|attack)$|ＡＡ|\/AA/i.test(abil) && L[40] !== '' && L[40] != null) {
+      const rt = t - F.start, er = F.er || (F.er = []), k = src + L[4], lk = F._erK || (F._erK = {});
+      if (er.length < 3000 && !(lk[k] != null && rt - lk[k] < 1500)) { lk[k] = rt; er.push([rt, abil, src, Math.round(+L[40] * 10) / 10, Math.round(+L[41] * 10) / 10, Math.round((+L[43] || 0) * 100) / 100, isPlayer(tgt) ? tgt : '']); }
+    }
     // 효과 8쌍(플래그, 값) 중 피해·회복 찾기
     let dmg = 0, heal = 0, crit = 0, dh = 0; S._ls = 0;
     for (let k = 8; k < 24; k += 2) {
@@ -279,7 +290,7 @@
   // 저장 안 한 전투 기록 (실시간 탭에 이유 표시)
   function skip(F, why) { if (S.batch) return; S.skips = [{ t: F.start, zone: F.zone && F.zone.name, why }].concat(S.skips || []).slice(0, 8); }
   // 해석기 버전 — 고칠 때마다 올림. 화면 · 저장 파일에 남아서 어느 해석기로 저장됐는지 알 수 있음
-  const PARSER_V = '12-06·1';
+  const PARSER_V = '12-06·2';
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
@@ -300,7 +311,7 @@
     const EA = new Map(); F.au.forEach(x => { if (!isEnemy(x.tgt) || !x.b.length) return; const e = EA.get(x.name) || { n: x.name, id: x.id, c: 0, b: [] }; e.c += x.n || x.b.length; e.b = e.b.concat(x.b); EA.set(x.name, e); });
     EA.forEach(e => { e.b.sort((a, b) => a[0] - b[0]); const m = []; e.b.forEach(r => { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); }); e.b = m; });
     const enemies = [...F.enemies.entries()].map(([eid, e]) => ({ id: eid, name: e.name, max: e.max, dmg: e.dmg, boss: e === boss }));
-    return { v: 2, pv: PARSER_V, src: 'act', id, zin: F.zin, wiped: result !== 'kill' && wiped, phases: F.phases || 1, start: F.start, dur, zone: F.zone, kind: (k => k === '필드' ? '던전' : k)(zoneKind(F.zone)), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
+    return { v: 2, pv: PARSER_V, src: 'act', id, zin: F.zin, wiped: result !== 'kill' && wiped, phases: F.phases || 1, start: F.start, dur, zone: F.zone, kind: (k => k === '필드' ? '던전' : k)(zoneKind(F.zone)), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, ec: F.ec || [], er: F.er || [], title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
   }
 
   /* ---------- 비공개 저장소 ---------- */
@@ -602,9 +613,11 @@
       const quiet = kind === '던전' && arr[0].result === 'kill';
       const rowBtn = (r, big) => `<button type="button" class="lv-go2" data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:${big ? '6px 4px' : '2px 4px 2px 22px'};cursor:pointer;font-size:${big ? 13.5 : 12.5}px${big ? '' : ';opacity:.8'}">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? clearOf(r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths, sizeOf(r)) : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${big ? '' : '└ '}${esc(r.boss || '')}${r._ph ? ` <small class="hint">${r._ph}</small>` : ''} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.fightDur || r.dur)}${r.phases > 1 ? ' · 페이즈 ' + r.phases + '개' : ''}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`;
       // 페이즈가 여러 개인 판: 마지막(최종) 페이즈를 크게, 앞 페이즈는 아래에 작게 (던전 카드처럼)
-      body.innerHTML = items.map(r => r.rows && r.rows.length > 1
+      // 트라이 번호(오래된 판 = 1트) 를 왼쪽에 크게
+      const num = (i, html) => items.length >= 2 ? html.replace('<button type="button" class="lv-go2"', `<button type="button" class="lv-go2" data-n="${items.length - i}"`).replace(/(<button type="button" class="lv-go2"[^>]*>)/, `$1<span style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;margin-right:8px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.07);font-weight:800;font-size:12px;color:var(--ink,#16151a);vertical-align:middle">${items.length - i}트</span>`) : html;
+      body.innerHTML = items.map((r, i) => num(i, r.rows && r.rows.length > 1
         ? rowBtn(Object.assign({}, r, { _ph: `${r.rows.length}페 · 최종` }), true) + r.rows.slice(0, -1).reverse().map((x, k) => rowBtn(Object.assign({}, x, { _ph: `${r.rows.length - 1 - k}페` }), false)).join('')
-        : rowBtn(r, true)).join('');
+        : rowBtn(r, true))).join('');
       c.querySelector('.dtop').addEventListener('click', () => { const o = !c.classList.contains('open'); window.JamFold ? window.JamFold(body, o, c) : (body.hidden = !o); c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });
       body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who)));
       if (multi && items.length >= 2) {
