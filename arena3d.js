@@ -1055,7 +1055,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       } else if (o.te) {
         const a = xy(o.te[0]), b = xy(o.te[1]); const pts = [];
         for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(V(a[0] + (b[0] - a[0]) * u, 10 + Math.sin(u * Math.PI) * 8, a[1] + (b[1] - a[1]) * u)); }
-        add('tether', tubeAlong(pts, resolveColor(o.c || '#27a35a').hex, { dash: true, head: false, radius: 0.7 }), { idx, fixed: 1 });
+        add('tether', tubeAlong(pts, resolveColor(o.c || '#27a35a').hex, { dash: true, head: false, radius: 0.7 }), { idx }); // 끝점 손잡이로 방향·거리 조절
       } else if (o.b != null) {
         add('unit', boss(o.b, at(o), o), { idx });
       } else if (o.p) {
@@ -1706,7 +1706,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const penDown = e => {
       if (!(e.shiftKey || PEN) || e.button > 0) return;
       // 편집 중 장판·말 위에서 Shift+끌기는 원래 기능(직선 장판 회전·보스만 옮기기)
-      if (!PEN && EDIT) { setRay(e); if (ray.intersectObjects([G.units, G.labels, G.guides, G.zones], true).some(h => { const en = entOf(h.object); return en && !en.fixed && en.kind !== 'tether'; })) return; }
+      if (!PEN && EDIT) { setRay(e); if (ray.intersectObjects([G.units, G.labels, G.guides, G.zones], true).some(h => { const en = entOf(h.object); return en && !en.fixed; })) return; }
       e.preventDefault(); e.stopImmediatePropagation();
       controls.enabled = false; showPop(null);
       curStroke = { pts: [inkPt(e)], end: 0 }; strokes.push(curStroke);
@@ -1750,9 +1750,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (!EDIT || e.button !== 0) return; // 오른쪽 버튼은 어그로 토글·시점 이동용
       setRay(e);
       const hits = ray.intersectObjects([G.units, G.labels, G.guides, G.zones], true);
-      for (const h of hits) {
-        const ent = entOf(h.object);
-        if (!ent || ent.fixed || ent.kind === 'tether') continue;
+      // 커서 아래 겹친 것들: 지금 골라 둔 게 있으면 그걸 잡음 (말 위의 화살표도 계속 조작 가능)
+      const cands = []; hits.forEach(h => { const en = entOf(h.object); if (en && !en.fixed && !cands.some(c => c.idx === en.idx)) cands.push(en); });
+      const pref = cands.find(c => c.idx === SEL) || cands[0];
+      for (const ent of pref ? [pref] : []) {
         const p0 = groundAt(e); if (!p0) break;
         const o = items[ent.idx] || {};
         // Ctrl(⌘)+클릭: 여러 개 고르기 (다시 누르면 빼기)
@@ -1764,9 +1765,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           e.stopImmediatePropagation(); down = null; break;
         }
         if (!(MSEL.size > 1 && MSEL.has(ent.idx))) MSEL.clear();
-        drag = { ent, p0, home: ent.g.position.clone(), mode: 'move', followers: [] };
+        drag = { ent, p0, home: ent.g.position.clone(), mode: 'move', followers: [], cands, wasSel: ent.idx === SEL };
         if (MSEL.size > 1) { // 고른 것 전부 같이 옮기기
-          drag.followers = ENT.filter(f => MSEL.has(f.idx) && f !== ent && !f.fixed && f.kind !== 'tether').map(f => ({ ent: f, home: f.g.position.clone() }));
+          drag.followers = ENT.filter(f => MSEL.has(f.idx) && f !== ent && !f.fixed).map(f => ({ ent: f, home: f.g.position.clone() }));
           drag.group = true;
         }
         // 보스를 옮기면 보스 자리에서 시작하는 장판(부채꼴 꼭짓점, 원·도넛 중심)도 같이 따라감
@@ -1786,7 +1787,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           }
         }
         // 부채꼴: 꼭짓점 근처(안쪽 30%)를 잡으면 통째로 이동, 가운데는 회전, 바깥쪽은 길이+방향
-        if (!drag.group && o.ar && !e.shiftKey) { const A = xy(o.ar[0]), B = xy(o.ar[1]), L = Math.hypot(B[0] - A[0], B[1] - A[1]), da = Math.hypot(p0.x - A[0], p0.z - A[1]), db = Math.hypot(p0.x - B[0], p0.z - B[1]); if (Math.min(da, db) < Math.max(6, L * 0.25)) { drag.mode = 'aend'; drag.end = da < db ? 0 : 1; } }
+        if (!drag.group && (o.ar || o.te) && !e.shiftKey) { const A = xy((o.ar || o.te)[0]), B = xy((o.ar || o.te)[1]), L = Math.hypot(B[0] - A[0], B[1] - A[1]), da = Math.hypot(p0.x - A[0], p0.z - A[1]), db = Math.hypot(p0.x - B[0], p0.z - B[1]); if (Math.min(da, db) < Math.max(6, L * 0.25)) { drag.mode = 'aend'; drag.end = da < db ? 0 : 1; } }
         const nearApex = o.z === 'cone' && (() => { const c = at(o); return Math.hypot(p0.x - c[0], p0.z - c[1]) < Math.max(10, o.len * 0.3); })();
         const rotCone = !drag.group && drag.mode === 'move' && o.z === 'cone' && !e.shiftKey && !nearApex, rotBand = !drag.group && o.z === 'band' && e.shiftKey;
         if (rotCone || rotBand) {
@@ -1811,11 +1812,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       }
       const p = groundAt(e); if (!p) return;
       if (drag.mode === 'aend') {
-        const o = items[drag.ent.idx], q = [r1(p.x), r1(p.z)], A = xy(o.ar[0]), B = xy(o.ar[1]);
+        const o = items[drag.ent.idx], LN = o.ar || o.te, q = [r1(p.x), r1(p.z)], A = xy(LN[0]), B = xy(LN[1]);
         const ar = drag.end === 0 ? [q, [r1(B[0]), r1(B[1])]] : [[r1(A[0]), r1(A[1])], q];
         if (Math.hypot(ar[1][0] - ar[0][0], ar[1][1] - ar[0][1]) < 4) return;
-        drag.patch = { ar }; showArrowPreview(ar[0], ar[1]); ENT.filter(f => f.idx === drag.ent.idx).forEach(f => { f.g.visible = false; });
-        hintEl.textContent = `화살표 길이 ${Math.round(Math.hypot(ar[1][0] - ar[0][0], ar[1][1] - ar[0][1]))} · 방향 ${Math.round(compass(ar[1][0] - ar[0][0], ar[1][1] - ar[0][1]))}°`;
+        drag.patch = o.ar ? { ar } : { te: ar }; showArrowPreview(ar[0], ar[1]); ENT.filter(f => f.idx === drag.ent.idx).forEach(f => { f.g.visible = false; });
+        hintEl.textContent = `${o.ar ? '화살표' : '줄'} 길이 ${Math.round(Math.hypot(ar[1][0] - ar[0][0], ar[1][1] - ar[0][1]))} · 방향 ${Math.round(compass(ar[1][0] - ar[0][0], ar[1][1] - ar[0][1]))}°`;
         return;
       }
       if (drag.mode === 'size') {
@@ -1852,7 +1853,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         pick(ent.idx);
         if (dd.mode === 'rot' && dd.delta) commitRotate(ent, dd.delta, dd.piv);
         else if (dd.mode !== 'rot' && Math.abs(dx) + Math.abs(dz) >= 0.5) commitMove(ent, dx, dz, dd.followers.map(f => f.ent));
-        else { ent.g.position.copy(dd.home); ent.g.rotation.y = 0; } // 그냥 누름 = 선택
+        else { ent.g.position.copy(dd.home); ent.g.rotation.y = 0; if (dd.wasSel && dd.cands && dd.cands.length > 1) { const L = dd.cands, nx = L[(L.findIndex(c => c.idx === ent.idx) + 1) % L.length]; pick(nx.idx, true); hintEl.textContent = '겹친 것 중 다음 것을 고름 · 한 번 더 누르면 또 다음 것'; } } // 그냥 누름 = 선택
         return;
       }
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
@@ -1927,6 +1928,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           if (p.xy) { delete o.at; o.xy = p.xy; }
           if (p.a) { o.a = p.a; o.b = p.b; }
           if (p.ar) o.ar = p.ar;
+          if (p.te) o.te = p.te;
           if (p.dir != null) o.dir = p.dir;
           ['len', 'r', 'w'].forEach(f => { if (p[f] != null) o[f] = p[f]; });
         }
@@ -1941,6 +1943,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const patch = Object.assign({}, cur[e2.idx]);
         const mv = q => { const v = xy(q); return [r1(v[0] + dx), r1(v[1] + dz)]; };
         if (o.ar) patch.ar = [mv(o.ar[0]), mv(o.ar[1])];
+        else if (o.te) patch.te = [mv(o.te[0]), mv(o.te[1])];
         else if (o.z === 'band') { patch.a = mv(o.a); patch.b = mv(o.b); }
         else if (o.xy || o.at) { const c = at(o); patch.xy = [r1(c[0] + dx), r1(c[1] + dz)]; }
         else return;
@@ -1968,7 +1971,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     function handlesOf(o) {
       const L = []; if (!o) return L;
       const c = (o.xy || o.at) ? at(o) : null, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      if (o.ar) { const a = xy(o.ar[0]), b = xy(o.ar[1]); L.push(['end', a, 0], ['end', b, 1], ['move', mid(a, b)]); }
+      if (o.ar || (o.te && !o.teP)) { const LN = o.ar || o.te, a = xy(LN[0]), b = xy(LN[1]); L.push(['end', a, 0], ['end', b, 1], ['move', mid(a, b)]); }
       else if (o.z === 'c') L.push(['size', [c[0] + o.r * 0.9, c[1]]]);
       else if (o.z === 'cone') { const m = P(o.dir, o.len * 0.5), t = P(o.dir, o.len * 0.88); L.push(['rot', [c[0] + m[0], c[1] + m[1]]], ['size', [c[0] + t[0], c[1] + t[1]]]); }
       else if (o.z === 'band') { const a = xy(o.a), b = xy(o.b); L.push(['size', a, 'a'], ['size', b, 'b']); }
@@ -1979,9 +1982,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     function buildHandles() {
       hwrap.innerHTML = ''; HN = [];
       if (!EDIT) return;
-      hwrap.insertAdjacentHTML('beforeend', '<div class="a3d-legend"><span>말·장판은 그대로 끌기</span><span><i class="s"></i>크기·길이</span><span><i class="r"></i>돌리기</span><span><i class="e"></i>화살표 끝(방향)</span><span><i></i>화살표 옮기기</span><span>Ctrl+클릭: 여러 개</span></div>');
+      hwrap.insertAdjacentHTML('beforeend', '<div class="a3d-legend"><span>말·장판은 그대로 끌기</span><span><i class="s"></i>크기·길이</span><span><i class="r"></i>돌리기</span><span><i class="e"></i>화살표·줄 끝(방향·거리)</span><span><i></i>화살표·줄 옮기기</span><span>겹치면 한 번 더 눌러 다음 것</span><span>Ctrl+클릭: 여러 개</span></div>');
       items.forEach((o, i) => {
-        if (!o || !ENT.some(f => f.idx === i && !f.fixed && f.kind !== 'tether')) return;
+        if (!o || !ENT.some(f => f.idx === i && !f.fixed)) return;
         handlesOf(o).forEach(([k, q, x]) => {
           const el = document.createElement('span'); el.className = 'a3d-h ' + k; el.style.visibility = 'hidden'; el.title = k === 'move' && o.z === 'band' ? HL.move + ' · ' + HL.rotS : HL[k];
           if (k === 'rot') el.textContent = '↻';
@@ -2005,13 +2008,13 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     function handleDown(e, idx, k, x) {
       if (e.button !== 0) return;
       e.preventDefault(); e.stopPropagation();
-      const ent = ENT.find(f => f.idx === idx && !f.fixed && f.kind !== 'tether'); if (!ent) return;
+      const ent = ENT.find(f => f.idx === idx && !f.fixed); if (!ent) return;
       if (e.ctrlKey || e.metaKey) { if (!MSEL.size && SEL >= 0) MSEL.add(SEL); if (MSEL.has(idx)) { MSEL.delete(idx); pick(MSEL.size ? [...MSEL].pop() : -1, true); } else { MSEL.add(idx); pick(idx, true); } hintEl.textContent = MSEL.size > 1 ? `${MSEL.size}개 선택 · 끌면 같이 옮겨짐 · Delete: 같이 지우기` : HINT; return; }
       const p0 = groundAt(e); if (!p0) return;
       const o = items[idx] || {};
       if (!(MSEL.size > 1 && MSEL.has(idx))) MSEL.clear();
       drag = { ent, p0, home: ent.g.position.clone(), mode: 'move', followers: [] };
-      if (k === 'move' && MSEL.size > 1) { drag.followers = ENT.filter(f => MSEL.has(f.idx) && f !== ent && !f.fixed && f.kind !== 'tether').map(f => ({ ent: f, home: f.g.position.clone() })); drag.group = true; }
+      if (k === 'move' && MSEL.size > 1) { drag.followers = ENT.filter(f => MSEL.has(f.idx) && f !== ent && !f.fixed).map(f => ({ ent: f, home: f.g.position.clone() })); drag.group = true; }
       else if (k === 'move') {
         ENT.filter(f => f.idx === idx && f !== ent && !f.fixed).forEach(f => drag.followers.push({ ent: f, home: f.g.position.clone() }));
         if (o.b != null && !o.z && !e.shiftKey) followersOf(o).forEach(f => drag.followers.push({ ent: f, home: f.g.position.clone() }));

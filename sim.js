@@ -426,10 +426,13 @@
         if (o.t != null) return Math.abs(p[0] - o.xy[0]) <= Math.max(10, String(o.t).length * 4.5) && Math.abs(p[1] + 3 - o.xy[1]) <= 7;
         return false;
       };
+      return hitAll(p, hit)[0] ?? -1;
+    }
+    // 커서 아래 겹친 것 전부: 작은 것(롤·화살표 등) 먼저, 그다음 장판
+    function hitAll(p, hit) {
       const idx = cur.items.map((o, i) => i).reverse();
       const small = idx.filter(i => !cur.items[i].z), zones = idx.filter(i => cur.items[i].z);
-      for (const i of small.concat(zones)) if (cur.items[i] && hit(cur.items[i])) return i;
-      return -1;
+      const L = small.concat(zones).filter(i => cur.items[i] && hit(cur.items[i])); hitTest.cands = L; return L;
     }
     // 탱커 말을 오른쪽 클릭: 어그로 별 켜기/끄기
     board.addEventListener('contextmenu', e => {
@@ -442,7 +445,14 @@
       const p0 = svgPt(e);
       let i, k;
       if (h) { i = +h.dataset.i; k = h.dataset.k; }
-      else { i = hitTest(p0); k = 'body'; if (i < 0) { if (sel >= 0 || multi.size) { sel = -1; multi.clear(); render(); props(); } return; } }
+      let cands = [], wasSel = false;
+      if (!h || h.dataset.k === 'xy') { hitTest(p0); cands = hitTest.cands || []; }
+      if (h) { i = +h.dataset.i; k = h.dataset.k; wasSel = i === sel; if (k === 'xy' && !cands.includes(i)) cands.unshift(i); }
+      else {
+        k = 'body'; if (!cands.length) { if (sel >= 0 || multi.size) { sel = -1; multi.clear(); render(); props(); } return; }
+        // 겹쳐 있으면: 지금 골라 둔 것을 우선 잡음 (말 위에 화살표가 있어도 화살표를 계속 조작 가능)
+        i = cands.includes(sel) ? sel : cands[0]; wasSel = i === sel;
+      }
       e.preventDefault();
       // Ctrl(⌘)+클릭: 여러 개 고르기 (다시 누르면 빼기)
       if (e.ctrlKey || e.metaKey) {
@@ -453,12 +463,13 @@
       } else if (!((k === 'body' || k === 'xy') && multi.has(i) && multi.size > 1)) multi.clear();
       sel = i;
       if ((k === 'body' || k === 'xy') && multi.size > 1) drag = { k: 'group', p0, o0s: new Map([...multi].map(j => [j, clone(cur.items[j])])), pre: snap() };
-      else drag = { k, p0, o0: clone(cur.items[sel]), pre: snap() };
+      else drag = { k, p0, o0: clone(cur.items[sel]), pre: snap(), cands, wasSel, moved: false };
       board.setPointerCapture(e.pointerId); render(); props();
     });
     board.addEventListener('pointermove', e => {
       if (!drag) { if (e.pointerType === 'mouse') board.classList.toggle('over', !!(e.target.closest && e.target.closest('.h')) || hitTest(svgPt(e)) >= 0); return; }
       const p = svgPt(e), dx = p[0] - drag.p0[0], dy = p[1] - drag.p0[1], o = cur.items[sel], o0 = drag.o0;
+      if (Math.abs(dx) + Math.abs(dy) > 1.5) drag.moved = true; else if (!drag.moved) return;
       const mv = q => [r1(q[0] + dx), r1(q[1] + dy)];
       if (drag.k === 'group') { // 고른 것 전부 같이 옮기기
         drag.o0s.forEach((b0, j) => { const t = cur.items[j]; if (!t) return; if (b0.xy) t.xy = mv(b0.xy); if (b0.z === 'band') { t.a = mv(b0.a); t.b = mv(b0.b); } if (b0.ar) t.ar = b0.ar.map(mv); if (b0.te) t.te = b0.te.map(mv); });
@@ -486,7 +497,12 @@
       }
       touch(); render();
     });
-    const end = () => { if (drag) { if (snap() !== drag.pre) record(drag.pre); drag = null; props(); } };
+    const end = () => {
+      if (!drag) return;
+      // 이미 골라 둔 것을 안 움직이고 다시 누름 → 겹친 다음 것으로 바꿔 고르기
+      if (!drag.moved && drag.wasSel && drag.cands && drag.cands.length > 1) { const L = drag.cands; sel = L[(L.indexOf(sel) + 1) % L.length]; drag = null; render(); props(); status('겹친 것 중 다음 것을 고름 · 한 번 더 누르면 또 다음 것', ''); return; }
+      if (snap() !== drag.pre) record(drag.pre); drag = null; props();
+    };
     board.addEventListener('pointerup', end); board.addEventListener('pointercancel', end);
     root.addEventListener('keydown', e => {
       if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0 && !e.target.closest('input,textarea,select')) { e.preventDefault(); record(); const del = multi.size > 1 ? [...multi].sort((a, b) => b - a) : [sel]; del.forEach(j => cur.items.splice(j, 1)); sel = -1; multi.clear(); touch(); render(); props(); }
