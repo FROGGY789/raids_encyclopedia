@@ -15,7 +15,38 @@
   const up = b => (b || []).reduce((a, r) => a + Math.max(0, r[1] - r[0]), 0);
   const bands = b => (b || []).map(r => ({ startTime: r[0], endTime: r[1] }));
 
+  /* 예전 해석으로 저장된 판 고치기: 여러 도트·회복을 합친 틱(효과 #0)이 엉뚱한 사람 몫으로 들어가 있음
+   * → 모두 모아서, 각자 따로 찍힌 도트(회복) 양에 비례해 주인들에게 다시 나눔. 회복은 주인이 없으면 각자 「재생」으로 */
+  // 도트·회복 틱 위력(대략) — 여러 효과를 합친 틱을 나눌 때 비율. 모르는 건 중간값
+  const TICK_POT = { '에어로': 30, '에어로라': 50, '디아': 75, '바이오': 20, '바이오라': 40, '비루라': 80, '바이오가': 70, '미아즈마': 25, '미아즈라': 50, '선더': 30, '선더라': 30, '선더가': 50, '선더쟈': 35, '하이 선더': 60, '하이 선더라': 40,
+    '바람 화살': 20, '독화살': 15, '폭풍 독화살': 25, '부식 독화살': 20, '정상건강: 도시스': 30, '정상건강: 도시스 II': 60, '정상건강: 도시스 III': 75, '정상건강: 디스크라시아': 40, '콤뷰스트': 40, '콤뷰스트라': 50, '콤뷰스트쟈': 70,
+    '리제네': 250, '메디카라': 150, '메디카가': 175, '오로라': 200, '퓌시스': 100, '퓌시스 II': 130, '케이라콜레': 100, '심각인': 100, '아스펙트 베네픽': 250, '아스펙트 헬리오스': 150, '헬리오스 콘준티오': 175, '성수': 100, '위안': 0 };
+  const potOf = n => { const k = String(n || '').replace(/\s*\(지속.*?\)$/, '').trim(); return TICK_POT[k] || 0; };
+  function fixCombined(sum) {
+    if (sum._fixed) return; sum._fixed = 1;
+    const PL = sum.players || [], Z = '1000000', K = window.JAM_STATUS_KIND || {};
+    const up = bands => (bands || []).reduce((a, x) => a + Math.max(0, x[1] - x[0]), 0);
+    const ownerOf = name => PL.find(p => (p.casts || []).some(c => c[2] === name));
+    sum.ab = sum.ab || {};
+    const take = key => { let n = 0; PL.forEach(p => { const x = (p[key] || {})[Z]; if (x) { n += x[0]; if (key === 'dab') p.dmg -= x[0]; else p.heal -= x[0] + (x[1] || 0); p['_z' + key] = x; delete p[key][Z]; } }); return n; };
+    const give = (key, C, pool) => { const W = C.reduce((a, c) => a + c.w, 0); if (!(W > 0)) return false;
+      C.forEach(c => { const v = pool * c.w / W, g = String(1000000 + c.id); c.p[key] = c.p[key] || {}; const y = c.p[key][g] || (c.p[key][g] = key === 'dab' ? [0, 0, 0, 0] : [0, 0, 0]); y[0] += v; if (key === 'dab') c.p.dmg += v; else c.p.heal += v; if (!sum.ab[g]) sum.ab[g] = c.n; }); return true; };
+    // 도트: 그 판에 적에게 걸려 있던 효과 중 누군가 같은 이름의 기술을 쓴 것 (= 그 사람이 건 도트) · 걸려 있던 시간 비율로
+    const dPool = take('dab');
+    if (dPool > 0) {
+      const C = []; (sum.ea || []).forEach(e => { if (/[evms]/.test(K[e.id] || '')) return; const p = ownerOf(e.n); if (p) C.push({ p, id: e.id, n: e.n, w: up(e.b) * (potOf(e.n) || 40) }); });
+      give('dab', C, dPool);
+    }
+    // 회복: 파티원에게 걸려 있던 회복 효과(리제네·메디카라·오로라 …) 중 누군가 같은 이름의 기술을 쓴 것 · 없으면 각자 「재생」
+    const hPool = take('hab');
+    if (hPool > 0) {
+      const M = new Map(); PL.forEach(q => (q.buffs || []).forEach(bf => { if (/[evms]/.test(K[bf.id] || '')) return; const p = ownerOf(bf.n); if (!p || !/리제네|메디카|오로라|퓌시스|피지스|케이라콜레|헬리오스|베네픽|아스펙트|성수|축복|재생|회복|요정|위안|은총|고동/.test(bf.n)) return; const k = bf.n; const c = M.get(k) || M.set(k, { p, id: bf.id, n: bf.n, w: 0 }).get(k); c.w += up(bf.b) * (potOf(bf.n) || 150); }));
+      if (!give('hab', [...M.values()], hPool)) PL.forEach(p => { const x = p._zhab; if (!x) return; p.hab['1999999'] = [x[0], x[1] || 0, x[2] || 0]; p.heal += x[0] + (x[1] || 0); sum.ab['1999999'] = '재생'; });
+    }
+    PL.forEach(p => { delete p._zdab; delete p._zhab; });
+  }
   function build(sum) {
+    fixCombined(sum);
     const dur = sum.dur, PL = sum.players || [];
     // ACT 아이디(16진 문자열) → 숫자 아이디
     const pid = new Map(PL.map((p, i) => [p.id, i + 1]));
@@ -133,6 +164,7 @@
     dmg:table(fightIDs:$f,dataType:DamageDone) heal:table(fightIDs:$f,dataType:Healing) deaths:table(fightIDs:$f,dataType:Deaths) casts:table(fightIDs:$f,dataType:Casts)}}}`;
   const ent = t => { const d = (t && t.data) || t || {}; return d.entries || []; };
   async function compare(box, sum) {
+    fixCombined(sum);
     const out = box.querySelector('.af-out'), u = box.querySelector('.af-url').value.trim();
     // 보고서 주소면 아무거나: fight 번호가 없거나 last 면 이 ACT 판과 시각이 가장 가까운 전투를 찾음
     const m = u.match(/reports\/(?:a:)?([A-Za-z0-9]{8,})/) || u.match(/^([A-Za-z0-9]{12,})$/), f = u.match(/fight=(\d+)/);
