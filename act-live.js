@@ -370,15 +370,19 @@
     view = 'list';
     const OV = location.origin + location.pathname.replace(/[^/]*$/, '') + 'overlay.html';
     host.innerHTML = `<div class="lv-top"></div>
-      <details style="margin:14px 0 0;border:1px solid var(--line,#dddbe2);border-radius:14px;padding:10px 14px;background:var(--card,#fff)"><summary style="cursor:pointer;font-weight:800">ACT 안에 넣어서 자동 기록 (크롬 없이) · 지난 로그 파일 올리기</summary>
+      <details style="margin:14px 0 0;border:1px solid var(--line,#dddbe2);border-radius:14px;padding:10px 14px;background:var(--card,#fff)"><summary style="cursor:pointer;font-weight:800">ACT 안에 넣어서 자동 기록 (크롬 없이) · 공략 가이드 오버레이 · 지난 로그 파일 올리기</summary>
         <p style="margin:10px 0 4px;font-weight:800">① ACT 오버레이로 자동 기록</p>
         <ol class="hint" style="margin:0;padding-left:18px;line-height:1.8"><li>ACT ▸ Plugins ▸ OverlayPlugin.dll ▸ 왼쪽 아래 <b>추가(New)</b></li><li>이름은 아무거나(예: 회초리), 프리셋 <b>Custom</b>, 종류 <b>MiniParse</b> → 확인</li><li>만든 오버레이 ▸ General ▸ <b>URL</b>에 아래 주소 붙여 넣기 → Reload</li><li>오버레이 창에서 <b>관리자 로그인</b> 한 번 (비밀번호) — 그다음부터 ACT만 켜 두면 전투마다 자동 저장</li></ol>
         <div style="display:flex;gap:6px;margin:8px 0"><input readonly value="${OV}" style="flex:1;font:12.5px ui-monospace,monospace;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#dddbe2)"><button type="button" class="dbtn lv-ovc">복사</button></div>
+        <p style="margin:14px 0 4px;font-weight:800">③ 공략 가이드 오버레이 (전투 중 공략 카드 띄우기)</p>
+        <p class="hint" style="margin:0">위 ①과 같은 방법으로 오버레이를 하나 더 만들고 이 주소를 넣으면, 보스가 기술을 시전할 때마다 공략일지의 그 기믹 카드(그림 · 내 롤 할 일 · 다음 기믹)가 떠요. 로그인 필요 없음.</p>
+        <div style="display:flex;gap:6px;margin:8px 0"><input readonly class="lv-gurl" value="${OV.replace(/overlay\.html$/, 'guide.html')}" style="flex:1;font:12.5px ui-monospace,monospace;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#dddbe2)"><button type="button" class="dbtn lv-guc">복사</button></div>
         <p style="margin:14px 0 4px;font-weight:800">② 지난 로그 파일 올리기 (예전 전투 복구)</p>
         <p class="hint" style="margin:0">ACT 폴더(보통 <code>%APPDATA%\\Advanced Combat Tracker\\FFXIVLogs</code>)의 <code>Network_….log</code> 파일을 고르면 새 해석기로 다시 읽어서 전투를 저장함. 이미 있는 전투는 건너뜀. 큰 파일은 몇 분 걸릴 수 있음.</p>
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="dbtn" style="cursor:pointer">파일 고르기<input type="file" class="lv-file" accept=".log,.txt" multiple hidden></label><span class="hint lv-imp"></span></div></details>
       <h3 style="margin:18px 0 6px">실시간 기록 <small class="hint">어느 PC에서든 관리자 로그인이면 보임</small></h3><div class="lv-list"><p class="hint">불러오는 중…</p></div>`;
     drawTop();
+    host.querySelector('.lv-guc').addEventListener('click', e => { const i = host.querySelector('.lv-gurl'); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { e.target.textContent = '복사됨'; }).catch(() => { i.select(); document.execCommand('copy'); e.target.textContent = '복사됨'; }); });
     host.querySelector('.lv-ovc').addEventListener('click', e => { const i = host.querySelector('input[readonly]'); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { e.target.textContent = '복사됨'; }).catch(() => { i.select(); document.execCommand('copy'); e.target.textContent = '복사됨'; }); });
     host.querySelector('.lv-file').addEventListener('change', async e => {
       const out = host.querySelector('.lv-imp'), files = [...e.target.files]; if (!files.length) return;

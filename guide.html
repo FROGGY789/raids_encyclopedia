@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공략 가이드 오버레이</title>
+<!-- ACT ▸ OverlayPlugin (MiniParse) 안에서 여는 페이지:
+     보스가 기술을 시전하면 공략일지에서 그 기믹 카드를 찾아 그림 · 서야 할 자리 · 내 롤 할 일을 띄움 -->
+<script>window.JAM_OVERLAY_GUIDE = 1;</script>
+<script src="https://ngld.github.io/OverlayPlugin/assets/shared/common.min.js"></script>
+<script src="./uwu-data.js?v=20261201i"></script>
+<script src="./notes-seq.js?v=20261201i"></script>
+<script src="./notes-ex.js?v=20261204e"></script>
+<script src="./notes-ex-more.js?v=20261201i"></script>
+<script src="./notes-seq-ex.js?v=20261203g"></script>
+<script src="./notes-hw.js?v=20261201i"></script>
+<script src="./notes-hw-1.js?v=20261201i"></script>
+<script src="./notes-hw-2.js?v=20261201i"></script>
+<script src="./notes-hw-3.js?v=20261201i"></script>
+<script src="./ab-en.js?v=20261204h"></script>
+<script src="./notes-link.js?v=20261204i"></script>
+<script src="./arena3d.js?v=20261204f"></script>
+<style>
+:root{color-scheme:light;--ink:#1b1420;--sub:#6e6272;
+  --floor:#ece7dc;--rim:#b9b1a1;--bad:rgba(226,64,52,.30);--badS:rgba(200,40,30,.75);--safe:rgba(40,170,90,.25);--safeS:rgba(30,140,70,.9);--buf:rgba(60,170,220,.25);--bufS:rgba(40,130,190,.9)}
+html,body{margin:0;background:transparent;font:13px/1.45 "Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif;color:var(--ink)}
+.g{margin:6px;padding:10px 12px 12px;border-radius:18px;background:linear-gradient(160deg,#fff1e6f4,#ffe6eef4 50%,#ece6fff4);box-shadow:0 8px 24px -12px #0007;max-width:460px}
+.hd{display:flex;align-items:center;gap:8px}.hd b{font-size:13.5px}.dot{width:9px;height:9px;border-radius:50%;background:#bbb;flex:none}
+.on .dot{background:#1fbf75;box-shadow:0 0 8px #1fbf75}
+.hd .sub{color:var(--sub);font-size:12px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd button,.ctl button{font:inherit;font-size:11.5px;font-weight:800;border:0;border-radius:999px;padding:4px 9px;background:#ffffffb0;color:var(--ink);cursor:pointer}
+.hd button.on{background:var(--ink);color:#fff}
+.cast{margin-top:8px;display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px}
+.cast .bar{flex:1;height:6px;border-radius:9px;background:#0001;overflow:hidden}.cast .bar u{display:block;height:100%;background:#ff4d6d;width:0}
+.card{margin-top:6px}
+.card h3{margin:0 0 2px;font-size:16px;letter-spacing:-.02em;line-height:1.3}.card .ph{font-size:11.5px;color:var(--sub);font-weight:700}
+.fig{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;margin-top:6px;align-items:start}
+.fig svg{width:170px;height:170px;display:block}
+.me{background:#1b1420;color:#fff;border-radius:12px;padding:7px 9px;font-size:12.5px;line-height:1.45}.me b{color:#ffd24a}.me small{display:block;opacity:.8;margin-top:2px}
+.kp{margin-top:6px;font-size:12px;line-height:1.5}.kp div{margin:2px 0}.kp div::before{content:"• ";color:#ff4d6d;font-weight:900}
+.next{margin-top:8px;padding-top:6px;border-top:1px solid #0001;font-size:12px;color:var(--sub)}.next b{color:var(--ink)}
+.ctl{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.roles{display:flex;gap:3px;flex-wrap:wrap}.roles button{min-width:30px;padding:3px 6px}.roles button.on{background:var(--ink);color:#fff}
+.wait{margin-top:6px;color:var(--sub);font-size:12px}
+.fig svg .meRing{animation:mr 1.1s ease-in-out infinite alternate}@keyframes mr{to{opacity:.35}}
+.mini .fig,.mini .kp,.mini .ctl .roles{display:none}
+.adm-fab,.rm-fab,.a3d-btn{display:none!important}
+</style>
+</head>
+<body>
+<div class="g" id="g">
+  <div class="hd"><span class="dot"></span><b>공략 가이드</b><span class="sub" id="st">준비 중…</span><button type="button" id="mini" title="작게 / 크게">－</button></div>
+  <div id="cast" class="cast" hidden><span id="castN"></span><span class="bar"><u id="castB"></u></span></div>
+  <div id="body"><p class="wait">공략일지에 정리된 레이드에 들어가면 보스 시전에 맞춰 공략 카드가 떠요.</p></div>
+  <div class="ctl"><button type="button" id="prev" title="앞 카드">◀</button><button type="button" id="nextB" title="다음 카드">▶</button><button type="button" id="b3d" title="이 카드 공략 순서를 3D로">▶ 3D</button>
+    <span style="margin-left:auto;font-size:11px;color:var(--sub);font-weight:700">내 롤</span><span class="roles" id="roles"></span></div>
+</div>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const txt = s => { const d = document.createElement('div'); d.innerHTML = String(s == null ? '' : s); return d.textContent.replace(/\s+/g, ' ').trim(); };
+  const RN = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  const G = { zone: '', raid: null, set: null, list: [], cur: -1, role: ls('jamkeon.guide.role') || '', mini: ls('jamkeon.guide.mini') === '1', cast: null, ok: false };
+  const box = $('g'); box.classList.toggle('mini', G.mini); $('mini').textContent = G.mini ? '＋' : '－';
+  // 레이드 목록(공략일지) → 지역 이름으로 레이드 찾기
+  fetch('./raids.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(j => { if (Array.isArray(j)) window.JAM_RAIDS = j; G.ok = true; if (G.zone) setZone(G.zone); draw(); }).catch(() => {});
+  function setZone(name) {
+    G.zone = name || ''; G.cur = -1; G.cast = null;
+    const L = window.JamNoteLink, r = G.ok && L ? L.raidOf(G.zone) : null;
+    G.raid = r; G.set = r && window.JamNotes ? window.JamNotes.forRaid(r) : null;
+    G.list = G.set ? G.set.PH.flatMap(ph => ph.cards.map((c, ci) => ({ ph, ci, c, key: ph.id + ':' + ci }))) : [];
+    draw();
+  }
+  // 기술 이름(한섭) → 카드: 지금 카드 이후에서 먼저 찾음 (같은 기술이 여러 페이즈에 나와도 진행 순서대로)
+  const N = s => String(s || '').replace(/\s+/g, '').replace(/[「」'"]/g, '').toLowerCase();
+  function findCard(ab) {
+    const a = N(ab), aEn = N((window.JAM_AB_EN || {})[String(ab || '').trim()] || '');
+    if (a.length < 2 || /^(공격|attack)$/.test(a)) return -1;
+    const sc = it => { const c = it.c, h = N(txt(c.h)), cast = N(txt(c.cast)), en = N(txt(c.en)); return (h.includes(a) || (aEn && (cast.includes(aEn) || en.includes(aEn)))) ? 3 : cast.includes(a) ? 2 : N((c.steps || []).map(txt).join(' ')).includes(a) ? 1 : 0; };
+    const S = G.list.map((it, i) => ({ i, s: sc(it) })).filter(x => x.s >= 2);
+    if (!S.length) return -1;
+    // 1) 지금 페이즈 안의 카드 (같은 기술이 페이즈 안에서 반복) → 2) 앞으로 나올 카드 → 3) 아무거나
+    const cp = G.list[G.cur] && G.list[G.cur].ph, same = cp ? S.filter(x => G.list[x.i].ph === cp) : [];
+    if (same.length) return (same.find(x => x.i >= G.cur) || same[0]).i;
+    const ahead = S.filter(x => x.i > G.cur);
+    return (ahead.length ? ahead : S)[0].i;
+  }
+  function onCast(src, ab, sec) {
+    if (!G.list.length) return;
+    const i = findCard(ab);
+    G.cast = { n: ab, t: Date.now(), d: Math.max(0.5, +sec || 3) * 1000 };
+    if (i >= 0) G.cur = i;
+    draw();
+  }
+  function reset() { G.cur = -1; G.cast = null; draw(); }
+  // 롤 버튼
+  $('roles').innerHTML = RN.map(r => `<button type="button" data-r="${r}" class="${r === G.role ? 'on' : ''}">${r}</button>`).join('');
+  $('roles').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.role = G.role === b.dataset.r ? '' : b.dataset.r; ls('jamkeon.guide.role', G.role); $('roles').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.r === G.role)); draw(); });
+  $('mini').addEventListener('click', () => { G.mini = !G.mini; ls('jamkeon.guide.mini', G.mini ? '1' : '0'); box.classList.toggle('mini', G.mini); $('mini').textContent = G.mini ? '＋' : '－'; });
+  $('prev').addEventListener('click', () => { if (G.list.length) { G.cur = Math.max(0, G.cur - 1); draw(); } });
+  $('nextB').addEventListener('click', () => { if (G.list.length) { G.cur = Math.min(G.list.length - 1, G.cur + 1); draw(); } });
+  $('b3d').addEventListener('click', () => { const it = G.list[G.cur]; if (it && window.Arena3D) window.Arena3D.open(it.c.d, { autoplay: true }); });
+  function draw() {
+    const live = !!window.addOverlayListener;
+    box.classList.toggle('on', live);
+    $('st').textContent = !live ? 'ACT 오버레이 안에서 열어야 함' : !G.zone ? 'ACT 연결됨 · 대기' : G.set ? G.zone : `${G.zone} · 정리된 공략 없음`;
+    const it = G.list[G.cur];
+    if (!G.set) { $('body').innerHTML = '<p class="wait">공략일지에 정리된 레이드에 들어가면 보스 시전에 맞춰 공략 카드가 떠요.</p>'; return; }
+    if (!it) { const f = G.list[0]; $('body').innerHTML = `<p class="wait">전투가 시작되면 보스 시전에 맞춰 카드가 바뀌어요.${f ? `<br>첫 카드: <b>${esc(txt(f.c.h))}</b>` : ''}</p>`; return; }
+    const c = it.c, ri = RN.indexOf(G.role), RL = (((G.set.RL || {})[it.ph.id] || [])[it.ci] || [])[ri], RW = ((G.set.RW || {})[it.key] || {})[G.role];
+    const kp = window.JamNotes && window.JamNotes.keyPoint ? window.JamNotes.keyPoint(it.key) : null;
+    const steps = kp && kp.length ? kp : (c.steps || []).slice(0, 3).map(txt);
+    const nx = G.list[G.cur + 1];
+    const svg = window.UWU && window.UWU.draw ? window.UWU.draw(c.d) : '';
+    $('body').innerHTML = `<div class="card"><div class="ph">${esc(it.ph.name)} · ${it.ci + 1}/${it.ph.cards.length}</div><h3>${esc(txt(c.h))}</h3>
+      <div class="fig"><div>${svg}</div><div>${G.role ? `<div class="me"><b>${esc(G.role)}</b> ${RL ? esc(RL[0]) : '카드 그림의 내 자리'}${RL && RL[1] ? `<small>⚠ ${esc(RL[1])}</small>` : ''}${RW ? `<small>${esc(RW)}</small>` : ''}</div>` : '<div class="me">오른쪽 아래에서 <b>내 롤</b>을 고르면 내 할 일만 크게 보여줘요</div>'}
+        <div class="kp">${steps.map(s => `<div>${esc(typeof s === 'string' ? s : txt(s))}</div>`).join('')}</div></div></div></div>
+      ${nx ? `<div class="next">다음: <b>${esc(txt(nx.c.h))}</b>${nx.ph !== it.ph ? ` <span>(${esc(nx.ph.name)})</span>` : ''}</div>` : ''}`;
+    // 그림에서 내 롤 강조
+    if (G.role) $('body').querySelectorAll('.fig svg text').forEach(t => { if (t.textContent.trim() !== G.role) return; const c0 = t.previousElementSibling; if (c0 && /circle/i.test(c0.tagName)) { const r = c0.cloneNode(); r.setAttribute('r', (+c0.getAttribute('r') || 8) + 6); r.setAttribute('fill', 'none'); r.setAttribute('stroke', '#ffb800'); r.setAttribute('stroke-width', '3'); r.setAttribute('class', 'meRing'); c0.parentNode.insertBefore(r, c0); } });
+  }
+  // 시전 바
+  setInterval(() => { const C = G.cast; if (!C) { $('cast').hidden = true; return; } const k = (Date.now() - C.t) / C.d; if (k > 1.6) { G.cast = null; $('cast').hidden = true; return; } $('cast').hidden = false; $('castN').textContent = C.n; $('castB').style.width = Math.min(100, k * 100) + '%'; }, 100);
+  // ACT 로그
+  function line(L) {
+    if (!L || !L.length) return;
+    const ty = String(L[0]);
+    if (ty === '01') { setZone(L[3]); return; }
+    if (ty === '20' && /^4/.test(String(L[2] || ''))) { onCast(L[3], L[5], L[8]); return; } // 적이 시전 시작
+    if (ty === '33') { const cmd = String(L[3] || '').toUpperCase(); if (/^4000000[15F]$|^40000010$/.test(cmd)) reset(); } // 시작·전멸·재도전
+  }
+  function connect() {
+    if (!window.addOverlayListener) { draw(); return false; }
+    window.addOverlayListener('LogLine', e => { if (e && e.line) line(e.line); });
+    window.addOverlayListener('ChangeZone', e => { if (e && e.zoneName) setZone(e.zoneName); });
+    if (window.startOverlayEvents) window.startOverlayEvents();
+    draw(); return true;
+  }
+  window.JamGuide = { line, setZone, onCast, state: G };
+  addEventListener('load', () => { if (!connect()) setTimeout(connect, 800); });
+  draw();
+})();
+</script>
+</body>
+</html>
