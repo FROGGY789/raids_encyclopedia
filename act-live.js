@@ -212,7 +212,7 @@
     const sec = Math.floor(rt / 1000), P = F.pos || (F.pos = {}), a = P[id] || (P[id] = []);
     if (a.length && a[a.length - 1][0] === sec) return; if (a.length > 3600) return;
     const X = +x, Y = +y; if (!isFinite(X) || !isFinite(Y)) return;
-    a.push([sec, Math.round(X * 10) / 10, Math.round(Y * 10) / 10, Math.round((+h || 0) * 100) / 100, +mx ? Math.round(+hp / +mx * 100) : null]);
+    a.push([sec, Math.round(X * 10) / 10, Math.round(Y * 10) / 10, Math.round((+h || 0) * 100) / 100, +mx ? (isEnemy(id) ? Math.round(+hp / +mx * 10000) / 100 : Math.round(+hp / +mx * 100)) : null]);
   }
   function lastHitOn(F, id) { const h = F.lastHit && F.lastHit[id]; return h || ''; }
 
