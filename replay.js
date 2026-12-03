@@ -355,7 +355,7 @@
     const parked = (L, i, ti, xi, yi, gi) => { const c = L[i]; if (c[gi]) return false; let n = 0; for (let j = Math.max(0, i - 12); j < Math.min(L.length, i + 12); j++) { const o = L[j]; if (o !== c && Math.abs(o[ti] - c[ti]) < 300 && o[2] !== c[2] && o[xi] === c[xi] && o[yi] === c[yi]) n++; } return n >= 1; };
     // ---------- 그리기 (어두운 바닥 + 밝은 말 + 선명한 장판) ----------
     const FONT = 'system-ui,"Pretendard","Apple SD Gothic Neo",sans-serif';
-    const U = () => Math.max(0.85, cw / 600); // 화면 크기에 맞춘 글자·말 크기 배율
+    const U = () => Math.max(0.85, Math.min(1.3, cw / 600)); // 화면 크기에 맞춘 글자·말 크기 배율
     const KK = () => cw / 2 / (D.R * 1.08);   // 게임 1m → 화면 px
     function pill(txt, x, y, bg, fg, fs, bold) {
       ctx.font = `${bold || 800} ${fs}px ${FONT}`; const w = ctx.measureText(txt).width + fs * 0.9, h = fs * 1.55;
@@ -477,7 +477,7 @@
         ctx.globalAlpha = 1; });
       // 사람
       const deadD = new Map(D.deaths.filter(d => d.t <= t && t < d.rv).map(d => [d.id, d])), dead = new Set(deadD.keys()), side = Math.floor(t / 150) !== lastSide || force;
-      const PR = (namesOn ? 31 : 25) * uu, scrPos = new Map();
+      const PR = (namesOn ? 25 : 21) * uu, scrPos = new Map();
       // 지금 어그로 잡은 사람 (마지막 보스 평타 대상, 10초 넘게 평타가 없으면 그대로 유지)
       let agI = -1; for (let i = 0; i < D.agg.length; i++) { if (D.agg[i][0] > t) break; agI = i; }
       let agNow = agI >= 0 ? D.agg[agI][1] : null, agPrev = null, agAt = 0; if (agI >= 0) { for (let i = agI; i >= 0; i--) if (D.agg[i][1] !== agNow) { agPrev = D.agg[i][1]; agAt = D.agg[i + 1][0]; break; } }

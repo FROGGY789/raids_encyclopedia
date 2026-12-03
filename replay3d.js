@@ -114,8 +114,7 @@
     function placeLabels() {
       const w = root.clientWidth, h = root.clientHeight, seen = new Set();
       for (const L of fixedLbl.concat(lblList)) {
-        if (L.g && L.g.userData.plate.visible) { const g = L.g; L.pos.set(g.position.x, g.position.y + (g.userData.plate.position.y + 0.55) * g.scale.y, g.position.z); }
-        let d = LBL.get(L.key); if (!d) { d = document.createElement('div'); ov.appendChild(d); LBL.set(L.key, d); }
+                let d = LBL.get(L.key); if (!d) { d = document.createElement('div'); ov.appendChild(d); LBL.set(L.key, d); }
         if (d._c !== L.cls) { d.className = 'lb ' + L.cls; d._c = L.cls; } if (d._h !== L.html) { d.innerHTML = L.html; d._h = L.html; }
         v.copy(L.pos).project(cam); const vis = v.z < 1 && v.z > -1;
         d.style.display = vis ? '' : 'none'; if (vis) d.style.transform = `translate(${(v.x + 1) / 2 * w}px,${(1 - v.y) / 2 * h}px) translate(-50%,${/cp|zl|wl/.test(L.cls) ? '-50%' : '-100%'})`;
@@ -151,7 +150,7 @@
       const nose = new T.Mesh(new T.ConeGeometry(0.22, 0.5, 12).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })); nose.position.set(0, 1.05, 0.5); g.add(nose);
       const base = new T.Mesh(new T.RingGeometry(0.55, 0.72, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 })); base.position.y = 0.03; g.add(base);
       const cage = new T.Mesh(new T.BoxGeometry(1.9, 2.5, 1.9), new T.MeshStandardMaterial({ color: 0xa9a6b8, transparent: true, opacity: 0.55, roughness: 0.9 })); cage.position.y = 1.25; cage.castShadow = true; cage.visible = false; g.add(cage);
-      const plate = new T.Sprite(new T.SpriteMaterial({ depthTest: true, depthWrite: false, transparent: true })); plate.position.y = 2.35; plate.renderOrder = 2; g.add(plate);
+      const plate = new T.Sprite(new T.SpriteMaterial({ depthTest: false, depthWrite: false, transparent: true })); plate.center.set(0.5, 1.25); plate.renderOrder = 5; g.add(plate);
       g.scale.setScalar(2.4); g.userData = { mat, body, nose, base, cage, col, plate, pk: '' }; scene.add(g); g.userData.pick = { k: 'pl', id: p.id }; PL.set(p.id, g); return g;
     }
     function enemyMesh(e) {
@@ -212,10 +211,10 @@
         u.base.material.color.set(p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(p.fo ? 1.6 : 1);
         u.cage.visible = p.jl;
         const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mk.has(p.id) ? `<div class="mk">징 ${esc(mk.get(p.id))}</div>` : '');
-        const pk = [p.slot || p.job, p.name, p.role, !!p.dd].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.name, p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.78 * o.ar, 0.78, 1); u.ar = o.ar; }
-        u.base0 = p.dd ? 1.3 : 2.55; u.plate.visible = S.nm !== false || p.fo;
+        const pk = [p.slot || p.job, p.name, p.role, !!p.dd].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.name, p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.56 * o.ar, 0.56, 1); u.ar = o.ar; }
+        u.base0 = 0.02; u.plate.position.y = 0.02; u.plate.visible = S.nm !== false || p.fo;
         const star = S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<div class="ag">★</div>' : '';
-        if (top || star) label('p' + p.id, P3(p.x, p.y, p.dd ? 4.6 : 8.6), '', `<div style="display:flex;flex-direction:column;align-items:center">${top}${star}</div>`, g); });
+        if (top || star) label('p' + p.id, P3(p.x, p.y, p.dd ? 2.4 : 5.0), '', `<div style="display:flex;flex-direction:column;align-items:center">${top}${star}</div>`, g); });
       PL.forEach((g, k) => { if (!plSeen.has(k)) g.visible = false; });
       // 탱교: 별이 이전 탱커 머리 위에서 포물선으로 새 탱커에게 날아감
       if (S.agP && S.agMs < 1100) { const A = (S.pl || []).find(q => q.id === S.agP), B = (S.pl || []).find(q => q.id === S.ag);
@@ -238,7 +237,7 @@
     function frame() {
       raf = requestAnimationFrame(frame);
       if (fol && last) { const p = (last.pl || []).find(q => q.id === fol); if (p) { ctr.copy(P3(p.x, p.y, 0)); const d = ctr.clone().sub(ctl.target).multiplyScalar(0.15); ctl.target.add(d); cam.position.add(d); } }
-      ctl.update(); layoutPlates(); renderer.render(scene, cam); placeLabels();
+      ctl.update(); renderer.render(scene, cam); placeLabels();
     }
     frame();
     return {
