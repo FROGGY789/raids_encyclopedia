@@ -16,7 +16,7 @@
   const P = (a, d) => { const r = a * Math.PI / 180; return [Math.sin(r) * d, -Math.cos(r) * d]; };
   const median = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
   const css = `
-.jrp{display:grid;grid-template-columns:minmax(0,min(90vh,1200px)) 250px;gap:14px;align-items:start;justify-content:center}
+.jrp{display:grid;grid-template-columns:minmax(0,min(90vh,1100px)) minmax(300px,400px);gap:14px;align-items:start;justify-content:center}
 @media(max-width:900px){.jrp{grid-template-columns:1fr}}
 .jrp .stage{position:relative;background:#17161f;border-radius:18px;overflow:hidden;aspect-ratio:1;max-height:90vh}
 .jrp canvas{display:block;width:100%;height:100%}
@@ -67,7 +67,7 @@
 .jrp.fsm .stage{flex:none;max-height:none;height:var(--sw,auto)}
 .jrp.fsm .ctl{margin-top:6px;gap:6px}.jrp.fsm .ctl .bar{height:22px}
 .jrp.fsm .ghostnote{margin:4px 0 0;font-size:11.5px}.jrp.fsm .djump{margin-top:4px}
-.jrp.fsm .side{font-size:14.5px;height:100%;overflow:auto;padding-right:4px;gap:10px}.jrp.fsm .side .hud{margin:0}.jrp.fsm .side .ctl{margin:0}.jrp.fsm .side .djump{margin:0}.jrp.fsm .side .rpl{border-top:1px solid var(--line);padding-top:8px}.jrp.fsm .side .ev{max-height:none}
+.jrp.fsm .side{font-size:14.5px;height:100%;overflow:auto;padding-right:4px}.jrp .side{gap:10px}.jrp .side .hud{margin:0}.jrp .side .ctl{margin:0}.jrp .side .djump{margin:0}.jrp .side .ghostnote{margin:0}.jrp .side .rpl{border-top:1px solid var(--line,#dddbe2);padding-top:8px}.jrp.fsm .side .ev{max-height:none}
 .jrp.fsm:not(.lt) .side .ev .fo-h{background:#1d2a45;color:#cfe0ff}.jrp.fsm:not(.lt) .side .ev .evd{background:#3a1a22;color:#ffc9d0}
 .jrp.fsm:not(.lt) .cb .nocast{color:var(--sub)}
 .jrp.fsm:not(.lt) .djump button{background:#3a1a22;color:#ffb3bd}
@@ -257,9 +257,11 @@
     // 전체보기: 왼쪽은 판만 크게, 나머지(보스 체력·조작·시간바·사망 바로 가기)는 오른쪽 목록 쪽으로 옮김
     const LC = jrp.firstElementChild, stEl = el.querySelector('.stage'), sideEl = el.querySelector('.side'), rplEl = el.querySelector('.rpl'), evEl0 = el.querySelector('.side .ev');
     let movedEls = null;
-    const fsOn = () => { if (isFs()) return; movedEls = [...LC.children].filter(c => c !== stEl);
-      movedEls.forEach(c => { if (c.classList.contains('hud') || c.classList.contains('ctl')) sideEl.insertBefore(c, rplEl); else sideEl.insertBefore(c, evEl0); });
-      jrp.classList.add('fsm'); };
+    // 전체보기가 아니어도 같은 배치: 왼쪽은 판, 나머지(보스 체력·조작·시간바·사망 바로 가기)는 오른쪽
+    movedEls = [...LC.children].filter(c => c !== stEl);
+    movedEls.forEach(c => { if (c.classList.contains('hud') || c.classList.contains('ctl')) sideEl.insertBefore(c, rplEl); else sideEl.insertBefore(c, evEl0); });
+    movedEls = null;
+    const fsOn = () => { if (isFs()) return; jrp.classList.add('fsm'); };
     const fsOff = () => { if (!isFs()) return; jrp.classList.remove('fsm'); if (movedEls) { const hd0 = movedEls.find(c => c.classList.contains('hud')); if (hd0) LC.insertBefore(hd0, stEl); movedEls.filter(c => c !== hd0).forEach(c => LC.appendChild(c)); movedEls = null; } };
     // 전체보기: 판 크기를 (화면 높이 − 위·아래 정보) 와 (가로 − 오른쪽 목록) 중 작은 쪽에 맞춰 한 화면에 다 들어오게
     const fsSize = () => { if (!isFs()) { jrp.style.removeProperty('--sw'); return; } const L = jrp.firstElementChild, st = el.querySelector('.stage'); let other = 0; [...L.children].forEach(c => { if (c !== st) other += c.offsetHeight + 6; });
