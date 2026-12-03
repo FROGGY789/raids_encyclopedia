@@ -349,11 +349,11 @@
       if (sh.k === 'cone') return d <= sh.r && Math.acos(Math.max(-1, Math.min(1, f / (d || 1)))) <= sh.deg * Math.PI / 360; return false; };
     function hover(ev) {
       const rc = cv.getBoundingClientRect(), mx = ev.clientX - rc.left, my = ev.clientY - rc.top, s0 = cw / 2 / (D.R * 1.08), gx = (mx - cw / 2) / s0 + D.cx, gy = (my - cw / 2) / s0 + D.cy;
-      showTip(tipHtml(gx, gy, [...HOV].reverse().find(h => h.ent && Math.hypot(h.sx - mx, h.sy - my) <= h.rad)), mx, my, cw, cw);
+      showTip(tipHtml(gx, gy, [...HOV].reverse().find(h => h.ent === 1 && Math.hypot(h.sx - mx, h.sy - my) <= h.rad)), mx, my, cw, cw);
     }
     // 3D에서도 같은 설명: 3D 쪽이 바닥 좌표(gx,gy)와 마우스로 짚은 물체(사람/적 id)를 넘겨줌
     function hover3(gx, gy, pick, mx, my, w, h) {
-      const ent = !pick ? null : pick.k === 'pl' ? HOV.find(q => q.ent === 2 && String(q.p.id) === pick.id) : pick.k === 'ag' ? { ent: 3 } : HOV.find(q => q.ent === 1 && q.id === pick.id);
+      const ent = pick && pick.k === 'en' ? HOV.find(q => q.ent === 1 && q.id === pick.id) : null; // 마우스 설명은 기믹(장판·폭탄·감옥)만
       showTip(gx == null && !ent ? '' : tipHtml(gx, gy, ent), mx, my, w, h);
     }
     function showTip(html, mx, my, w, h) {
