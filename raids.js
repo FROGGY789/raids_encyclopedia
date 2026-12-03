@@ -36,7 +36,7 @@
       ['극 발리가르만다', 'Worqor Lar Dor (Extreme)', 'EX', 2], ['극 졸랄 자', 'Everkeep (Extreme)', 'EX', 2], ['극 스페네', "The Minstrel's Ballad: Sphene's Burden", 'EX', 2],
       ['극 알슈베르도', 'The Windward Wilds (Extreme)', 'EX', 2], ['극 네크론', "The Minstrel's Ballad: Necron's Embrace", 'EX', 2]]),
     D('raid', [
-      ['대미궁 바하무트: 해후편', 'The Binding Coil of Bahamut', 'T1-T5', 5], ['대미궁 바하무트: 침공편', 'The Second Coil of Bahamut', 'T6-T9', 4], ['대미궁 바하무트: 침공편 (영웅)', 'The Second Coil of Bahamut (Savage)', 'T6S-T9S', 4], ['대미궁 바하무트: 진성편', 'The Final Coil of Bahamut', 'T10-T13', 4],
+      ['대미궁 바하무트: 해후편', 'The Binding Coil of Bahamut', 'T1-T5', 5], ['대미궁 바하무트: 침공편', 'The Second Coil of Bahamut', 'T6-T9', 4], ['대미궁 바하무트: 침공편(영웅)', 'The Second Coil of Bahamut (Savage)', 'T6S-T9S', 4], ['대미궁 바하무트: 진성편', 'The Final Coil of Bahamut', 'T10-T13', 4],
       ['알렉산더 기동편', 'Alexander: Gordias', 'A1-A4', 4], ['알렉산더 기동편 영식', 'Alexander: Gordias (Savage)', 'A1S-A4S', 4], ['알렉산더 율동편', 'Alexander: Midas', 'A5-A8', 4], ['알렉산더 율동편 영식', 'Alexander: Midas (Savage)', 'A5S-A8S', 4],
       ['알렉산더 천동편', 'Alexander: The Creator', 'A9-A12', 4], ['알렉산더 천동편 영식', 'Alexander: The Creator (Savage)', 'A9S-A12S', 4],
       ['오메가 델타편', 'Omega: Deltascape', 'O1-O4', 4], ['오메가 델타편 영식', 'Omega: Deltascape (Savage)', 'O1S-O4S', 4], ['오메가 시그마편', 'Omega: Sigmascape', 'O5-O8', 4], ['오메가 시그마편 영식', 'Omega: Sigmascape (Savage)', 'O5S-O8S', 4],
