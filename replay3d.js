@@ -52,7 +52,7 @@
     const R = o.R, cx = o.cx, cy = o.cy, P3 = (x, y, h) => new T.Vector3(x - cx, h || 0, y - cy);
     const root = document.createElement('div'); root.className = 'r3'; el.appendChild(root);
     const renderer = new T.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
     root.appendChild(renderer.domElement);
     const ov = document.createElement('div'); ov.className = 'ov'; root.appendChild(ov);
     root.insertAdjacentHTML('beforeend', `<div class="vw"><button type="button" data-v="free" aria-pressed="true">비스듬히</button><button type="button" data-v="top">위에서</button><button type="button" data-v="low">낮게</button><select class="fol" title="이 사람을 따라가며 보기"><option value="">따라가기 없음</option>${(o.players || []).map(p => `<option value="${esc(p.id)}">${esc(p.slot ? p.slot + ' ' : '')}${esc(p.name)}</option>`).join('')}</select></div><div class="hint">끌기 = 돌리기 · 오른쪽 끌기 = 옮기기 · 휠 = 확대</div>`);
@@ -69,18 +69,44 @@
     // 빛
     scene.add(new T.HemisphereLight(0xffffff, 0x3a3550, 1.15));
     const sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(R * 0.6, R * 2, R * 0.9); sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -R * 1.3, right: R * 1.3, top: R * 1.3, bottom: -R * 1.3, near: 1, far: R * 6 }); scene.add(sun);
+    sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -R * 1.3, right: R * 1.3, top: R * 1.3, bottom: -R * 1.3, near: 1, far: R * 6 }); scene.add(sun);
     // 바닥: 원판 + 테두리 + 동심원·십자
-    const floor = new T.Mesh(new T.CylinderGeometry(R, R * 1.02, 1.2, 128), new T.MeshStandardMaterial({ roughness: 0.95 }));
-    floor.position.y = -0.6; floor.receiveShadow = true; scene.add(floor);
-    const rim = new T.Mesh(new T.RingGeometry(R - 0.3, R, 128).rotateX(-Math.PI / 2), new T.MeshBasicMaterial()); rim.position.y = 0.01; scene.add(rim);
+    // 보스 대표색 (바닥 석판·테두리에 씀)
+    const BC = [[/타이탄|titan/i, 0xb07a3a], [/이프리트|ifrit/i, 0xd2452a], [/가루다|garuda/i, 0x3fae6a], [/리바이어선|leviathan/i, 0x2a7fd0], [/라무|ramuh/i, 0x8a5fd0], [/시바|shiva/i, 0x6ec3e8], [/모그|mog/i, 0xe06aa0], [/비스마르크|bismarck/i, 0x4aa8c8], [/라바나|ravana/i, 0xc04a8a], [/토르당|thordan/i, 0x5a7ad8], [/세피로트|sephirot/i, 0x7fb04a], [/니드호그|nidhogg/i, 0x9a2a3a], [/소피아|sophia/i, 0xd8c060], [/주르반|zurvan/i, 0xd06a2a], [/알테마|ultima/i, 0x6a5ad0]];
+    const bossCol = new T.Color((BC.find(b => b[0].test((o.boss || '') + ' ' + (o.zone || ''))) || [0, 0x7b72a8])[1]);
+    const floorTex = lt => { const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), m = N / 2, col = bossCol.clone();
+      const mix = (k, to) => '#' + col.clone().lerp(new T.Color(to), k).getHexString();
+      const g = x.createRadialGradient(m, m, 0, m, m, m); g.addColorStop(0, mix(lt ? .78 : .55, lt ? 0xffffff : 0x2a2733)); g.addColorStop(.7, mix(lt ? .7 : .62, lt ? 0xf2eee6 : 0x221f2a)); g.addColorStop(1, mix(lt ? .55 : .72, lt ? 0xd8d0c4 : 0x15131b)); x.fillStyle = g; x.fillRect(0, 0, N, N);
+      let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      // 석판: 동심 고리마다 엇갈린 조각, 조각마다 살짝 다른 밝기
+      const rings = [0, .16, .3, .44, .58, .72, .86, .985];
+      for (let i = 0; i < rings.length - 1; i++) { const r0 = rings[i] * m, r1 = rings[i + 1] * m, n = i === 0 ? 1 : 6 + i * 5, off = rnd() * Math.PI;
+        for (let j = 0; j < n; j++) { const a0 = off + j / n * Math.PI * 2, a1 = off + (j + 1) / n * Math.PI * 2; x.beginPath(); x.arc(m, m, r1, a0, a1); x.arc(m, m, r0, a1, a0, true); x.closePath();
+          x.fillStyle = (rnd() < .5 ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + (rnd() * (lt ? .07 : .1)).toFixed(3) + ')'; x.fill();
+          x.strokeStyle = lt ? 'rgba(60,40,20,.16)' : 'rgba(0,0,0,.38)'; x.lineWidth = 3; x.stroke(); } }
+      // 잔금·얼룩
+      for (let k = 0; k < 900; k++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * m * .98; x.fillStyle = `rgba(${rnd() < .5 ? '255,255,255' : '0,0,0'},${(rnd() * .06).toFixed(3)})`; x.beginPath(); x.arc(m + Math.cos(a) * r, m + Math.sin(a) * r, 2 + rnd() * 9, 0, 6.283); x.fill(); }
+      // 가운데 문양: 보스 색으로 빛나는 고리 + 눈금
+      x.strokeStyle = '#' + col.clone().lerp(new T.Color(lt ? 0x000000 : 0xffffff), lt ? .1 : .25).getHexString(); x.globalAlpha = lt ? .45 : .5;
+      [[.5, 6], [.47, 2], [.24, 4]].forEach(([f, w]) => { x.lineWidth = w; x.beginPath(); x.arc(m, m, f * m, 0, 6.283); x.stroke(); });
+      x.lineWidth = 3; for (let k = 0; k < 48; k++) { const a = k / 48 * 6.283, r0 = .47 * m, r1 = (k % 4 ? .49 : .53) * m; x.beginPath(); x.moveTo(m + Math.cos(a) * r0, m + Math.sin(a) * r0); x.lineTo(m + Math.cos(a) * r1, m + Math.sin(a) * r1); x.stroke(); }
+      x.globalAlpha = 1;
+      // 가장자리 어두운 띠
+      const eg = x.createRadialGradient(m, m, m * .9, m, m, m); eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, lt ? 'rgba(60,40,20,.25)' : 'rgba(0,0,0,.5)'); x.fillStyle = eg; x.fillRect(0, 0, N, N);
+      const tx = new T.CanvasTexture(c); if (T.SRGBColorSpace) tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; return tx; };
+    const floorSide = new T.MeshStandardMaterial({ roughness: 0.9 }), floorTop = new T.MeshStandardMaterial({ roughness: 0.92 });
+    const floor = new T.Mesh(new T.CylinderGeometry(R, R * 0.94, 2.4, 128, 1), [floorSide, floorTop, floorSide]);
+    floor.position.y = -1.2; floor.receiveShadow = true; scene.add(floor);
+    const rim = new T.Mesh(new T.TorusGeometry(R, 0.32, 10, 160).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.55 })); rim.position.y = 0.02; scene.add(rim);
+    const glow = new T.Mesh(new T.RingGeometry(R + 0.3, R + 2.6, 128).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.22 })); glow.position.y = -0.05; scene.add(glow);
     { const pts = []; [0.25, 0.5, 0.75].forEach(f => { for (let i = 0; i < 96; i++) { const a1 = i / 96 * Math.PI * 2, a2 = (i + 1) / 96 * Math.PI * 2; pts.push(new T.Vector3(Math.cos(a1) * R * f, 0.012, Math.sin(a1) * R * f), new T.Vector3(Math.cos(a2) * R * f, 0.012, Math.sin(a2) * R * f)); } });
       pts.push(new T.Vector3(-R, 0.012, 0), new T.Vector3(R, 0.012, 0), new T.Vector3(0, 0.012, -R), new T.Vector3(0, 0.012, R));
       var gridL = new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ transparent: true })); scene.add(gridL); }
     // 배경·판 색: 2D 와 같은 테마(하얀 배경 / 어두운 배경)
-    let lightOn = !!o.light;
-    const theme = lt => { lightOn = lt; scene.background = new T.Color(lt ? 0xf4f3f8 : 0x17161f); floor.material.color.set(lt ? 0xffffff : 0x34323f); rim.material.color.set(lt ? 0x8a84a8 : 0xbdb7d8);
-      gridL.material.color.set(lt ? 0x6a6488 : 0xd2cdeb); gridL.material.opacity = lt ? 0.22 : 0.18; root.classList.toggle('lt', lt);
+    let lightOn = !!o.light, RW = 1, RH = 1;
+    const theme = lt => { lightOn = lt; scene.background = new T.Color(lt ? 0xf4f3f8 : 0x17161f); if (floorTop.map) floorTop.map.dispose(); floorTop.map = floorTex(lt); floorTop.needsUpdate = true; floorSide.color.copy(bossCol).lerp(new T.Color(lt ? 0x6a6050 : 0x0c0b10), lt ? .45 : .62);
+      rim.material.color.copy(bossCol).lerp(new T.Color(lt ? 0x3a3020 : 0xffffff), lt ? .2 : .15); rim.material.emissive = bossCol.clone().multiplyScalar(lt ? 0 : 0.25); glow.material.color.copy(bossCol); glow.material.opacity = lt ? 0.16 : 0.28;
+      gridL.material.color.set(lt ? 0x5a4a38 : 0xd2cdeb); gridL.material.opacity = lt ? 0.12 : 0.1; root.classList.toggle('lt', lt);
       fixedLbl.forEach(L => { L.html = `<span style="color:${L.key === 'cp북' ? (lt ? '#b07800' : '#ffd23f') : lt ? '#4a4660' : '#e6e2f5'}">${L.key.slice(2)}</span>`; }); };
 
     // 글자(화면에 띄우는 이름표): 매 화면마다 3D 위치를 화면 좌표로 바꿔서 옮김
@@ -113,7 +139,7 @@
       o.tip(gx, gy, pick, mx, my, r.width, r.height); });
     renderer.domElement.addEventListener('mouseleave', () => { if (o.tip) o.tip(null, null, null, 0, 0, 1, 1); });
     function placeLabels() {
-      const w = root.clientWidth, h = root.clientHeight, seen = new Set();
+      const w = RW, h = RH, seen = new Set();
       for (const L of fixedLbl.concat(lblList)) {
                 let d = LBL.get(L.key); if (!d) { d = document.createElement('div'); ov.appendChild(d); LBL.set(L.key, d); }
         if (d._c !== L.cls) { d.className = 'lb ' + L.cls; d._c = L.cls; } if (d._h !== L.html) { d.innerHTML = L.html; d._h = L.html; }
@@ -199,14 +225,14 @@
           GC.chunks = []; const N = 36; for (let i = 0; i < N; i++) { const m = new T.Mesh(new T.RingGeometry(0.5, 1, 4, 1, i / N * Math.PI * 2 + 0.01, Math.PI * 2 / N - 0.02).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x5a4636, transparent: true, side: T.DoubleSide })); m.visible = false; scene.add(m); GC.chunks.push(m); } }
         GC.abyss.material.color.set(lightOn ? 0xcfccd8 : 0x07060b);
         const show = !!(G && G.r < R - 0.5); GC.abyss.visible = GC.edge.visible = show;
-        if (show) { GC.abyss.scale.setScalar(1); GC.abyss.geometry.dispose(); GC.abyss.geometry = new T.RingGeometry(G.r, R * 1.03, 128).rotateX(-Math.PI / 2); GC.edge.geometry.dispose(); GC.edge.geometry = new T.RingGeometry(G.r - 0.25, G.r, 128).rotateX(-Math.PI / 2); }
+        if (show && GC._r !== G.r) { GC._r = G.r; GC.abyss.scale.setScalar(1); GC.abyss.geometry.dispose(); GC.abyss.geometry = new T.RingGeometry(G.r, R * 1.03, 128).rotateX(-Math.PI / 2); GC.edge.geometry.dispose(); GC.edge.geometry = new T.RingGeometry(G.r - 0.25, G.r, 128).rotateX(-Math.PI / 2); }
         const cr = G && G.cr; GC.chunks.forEach((m, i) => { if (!cr) { m.visible = false; return; } const dl = ((i * 37) % 11) / 11 * .35, qq = Math.max(0, Math.min(1, (cr.q - dl) / .55)); m.visible = qq < 1;
           if (m.userData.r0 !== cr.r0) { m.geometry.dispose(); m.geometry = new T.RingGeometry(cr.r1, cr.r0, 4, 1, i / GC.chunks.length * Math.PI * 2 + 0.01, Math.PI * 2 / GC.chunks.length - 0.02).rotateX(-Math.PI / 2); m.userData.r0 = cr.r0; }
           m.position.y = 0.06 - qq * qq * 9; m.rotation.x = qq * 0.4 * (i % 2 ? 1 : -1); m.material.opacity = 1 - qq; m.material.color.set(qq > 0 ? 0x5a4636 : (lightOn ? 0xffffff : 0x34323f)); });
         if (cr && cr.q < .6) shake = Math.max(shake, 0.12);
         const w = G && G.warn; GC.prox.visible = GC.warn.visible = !!w;
         if (w) { GC.prox.position.x = w.x - cx; GC.prox.position.z = w.y - cy; GC.prox.scale.set(R * 1.1, 1, R * 1.1); GC.prox.material.opacity = 0.7 + 0.3 * w.q;
-          GC.warn.visible = w.r1 < w.r0 - 0.5; if (GC.warn.visible) { GC.warn.geometry.dispose(); GC.warn.geometry = new T.RingGeometry(w.r1, w.r0, 128).rotateX(-Math.PI / 2); GC.warn.material.opacity = 0.25 + 0.15 * Math.sin(performance.now() / 150);
+          GC.warn.visible = w.r1 < w.r0 - 0.5; if (GC.warn.visible) { const wk = w.r1.toFixed(1) + ':' + w.r0.toFixed(1); if (GC._wk !== wk) { GC._wk = wk; GC.warn.geometry.dispose(); GC.warn.geometry = new T.RingGeometry(w.r1, w.r0, 128).rotateX(-Math.PI / 2); } GC.warn.material.opacity = 0.25 + 0.15 * Math.sin(performance.now() / 150);
             label('gcw', P3(cx, cy + (w.r1 + w.r0) / 2, 0.3), 'zl', '여기 무너짐'); } } }
       // 필드 마커
       const wmSeen = new Set();
@@ -247,7 +273,7 @@
         u.base.material.color.set(p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(p.fo ? 1.6 : 1);
         u.cage.visible = p.jl;
         const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mk.has(p.id) ? `<div class="mk">징 ${esc(mk.get(p.id))}</div>` : '');
-        const pk = [p.slot || p.job, p.name, p.role, !!p.dd].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.name, p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.02 * o.ar, 0.02, 1); u.ar = o.ar; }
+        const pk = [p.slot || p.job, p.name, p.role, !!p.dd, !!p.fo].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.fo ? p.name : (Array.from(String(p.name || ''))[0] || ''), p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.02 * o.ar, 0.02, 1); u.ar = o.ar; }
         u.base0 = 0.02; u.plate.position.y = 0.02; u.plate.visible = S.nm !== false || p.fo;
         const star = S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<div class="ag">★</div>' : '';
         const ca = p.ca && !p.dd ? `<div class="ci" style="opacity:${Math.max(0.2, 1 - p.ca.a / 1400).toFixed(2)}">${p.ca.u ? `<img src="${esc(p.ca.u)}" alt="">` : ''}<span>${esc(p.ca.n.slice(0, 10))}</span></div>` : '';
@@ -269,7 +295,7 @@
     root.querySelector('.fol').addEventListener('change', e => { fol = e.target.value; });
     const ctr = new T.Vector3();
     let raf = 0;
-    const fit = () => { const w = root.clientWidth || 1, h = root.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!moved && !fol) view(curView); };
+    const fit = () => { const w = root.clientWidth || 1, h = root.clientHeight || 1; RW = w; RH = h; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!moved && !fol) view(curView); };
     const ro = new ResizeObserver(fit); ro.observe(root); fit();
     function frame() {
       raf = requestAnimationFrame(frame);

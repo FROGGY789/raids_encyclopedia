@@ -145,7 +145,12 @@
 .jrp.fsm .side .p{grid-template-columns:22px minmax(0,1fr) 56px;gap:7px;padding:3px 5px 3px 6px;font-size:13px}.jrp.fsm .side .p>i{width:22px;height:22px;font-size:11px}
 .jrp.fsm .side .p .bf{grid-column:2/4;grid-row:2;justify-content:flex-start}.jrp.fsm .side .p .bf i{width:16px;height:16px}.jrp.fsm .side .p .hp{grid-column:3;grid-row:1}
 .jrp.fsm .side .p .st{grid-column:2/4;font-size:10.5px}
-.jrp.fsm .rpl.rc{width:auto}.jrp.fsm .rpl.rc .p{display:inline-grid;grid-template-columns:22px;margin:2px;padding:2px;border-left-width:0;border-bottom:3px solid var(--rc)}.jrp.fsm .rpl.rc .p>:not(i){display:none}
+.jrp .rpl .p .ji{display:none}
+.jrp.fsm .stl{z-index:12}
+.jrp.fsm .rpl.rc{width:auto}.jrp.fsm .rpl.rc .p{display:inline-flex!important;flex-direction:column;align-items:center;gap:3px;width:34px;margin:2px 1px;padding:3px 2px 2px;border-left-width:0;border-radius:9px;background:transparent}.jrp.fsm .rpl.rc .p>:not(.ji):not(.hp){display:none}
+.jrp.fsm .rpl.rc .p .ji{display:block;width:28px;height:28px;border-radius:7px;background:color-mix(in srgb,var(--rc) 85%,#000);padding:2px;box-sizing:border-box;box-shadow:0 0 0 1.5px var(--rc)}
+.jrp.fsm .rpl.rc .p .hp{display:block!important;width:28px!important;height:4px!important;grid-column:auto!important;grid-row:auto!important}
+.jrp.fsm .rpl.rc .p:not(:has(.ji))>i{display:grid}
 .jrp.fsm .ev,.jrp.fsm .ghostnote{display:none}
 .jrp.fsm .ctl{position:absolute;z-index:8;left:20px;right:20px;bottom:16px;margin:0!important;border-radius:18px;transition:opacity .3s}
 .jrp.fsm .dban{left:20px;bottom:180px;transform:none;max-width:420px;text-align:left}
@@ -321,8 +326,8 @@
             <div class="phd"></div><input type="range" min="0" max="${D.dur}" step="100" value="${t}" aria-label="시간"></div></div></div></div>
       <div class="side"><div class="hud">${D.syn ? `<div class="oldw"><b>⚠ 이 판은 예전 해석기로 저장돼서 보스 장판 예고·대상 징·폭탄 순서 기록이 없음</b><span>지금 보이는 장판은 「누가 맞았는지」로 거꾸로 짐작한 것뿐 (맞은 사람이 없으면 안 보임). 그 날 ACT 로그 파일로 다시 읽히면 실제 예고 장판·징·폭탄 순서가 다 나옴.</span><button type="button" class="oldre">📂 로그 파일 골라 이 판 다시 해석</button></div>` : ''}<div class="bh" hidden><span class="bn"></span><span class="bg"></span><span class="bp"></span><i><u></u></i></div></div>
         <div class="nowc nx"></div>
-        <div class="rpl"><h4><span>파티</span><button type="button" class="rcb" title="파티창 접기/펴기">‹ 접기</button><span class="hph">HP</span></h4>${D.PL.map(p => `<div class="p" data-id="${p.id}" style="--rc:${RC[p._role]}"><i>${esc(JOBK[p.job] || '?')}</i><span class="pn2">${esc(p.name)}${p._slot ? ` <small>${p._slot}</small>` : ''}</span><span class="hp"><u></u></span><em class="st"></em><span class="bf"></span></div>`).join('')}</div><div class="ev"></div><p class="ghostnote"></p></div></div>`;
-    const phEl = el.querySelector('.phd'), cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), castEl = el.querySelector('.cast'), banEl = el.querySelector('.dban'), rng = el.querySelector('input[type=range]'), tmEl = el.querySelector('.tm'), evEl = el.querySelector('.ev'), nxEl = el.querySelector('.nx'), gnEl = el.querySelector('.ghostnote');
+        <div class="rpl"><h4><span>파티</span><button type="button" class="rcb" title="파티창 접기/펴기">‹ 접기</button><span class="hph">HP</span></h4>${D.PL.map(p => `<div class="p" data-id="${p.id}" style="--rc:${RC[p._role]}"><i>${esc(JOBK[p.job] || '?')}</i><img class="ji" alt="" src="./assets/jobs/${esc(p.job)}.png" onerror="this.remove()"><span class="pn2">${esc(p.name)}${p._slot ? ` <small>${p._slot}</small>` : ''}</span><span class="hp"><u></u></span><em class="st"></em><span class="bf"></span></div>`).join('')}</div><div class="ev"></div><p class="ghostnote"></p></div></div>`;
+    const phEl = el.querySelector('.phd'), cv = el.querySelector('canvas'), ctx0 = cv.getContext('2d'), castEl = el.querySelector('.cast'), banEl = el.querySelector('.dban'), rng = el.querySelector('input[type=range]'), tmEl = el.querySelector('.tm'), evEl = el.querySelector('.ev'), nxEl = el.querySelector('.nx'), gnEl = el.querySelector('.ghostnote');
     const rows = new Map([...el.querySelectorAll('.rpl .p')].map(r => [r.dataset.id, { r, u: r.querySelector('u'), st: r.querySelector('.st'), bf: r.querySelector('.bf'), bfk: '', stk: '', dead: null, hp: -1 }]));
     // 아이콘 설명(한섭 게임 데이터 설명문)은 다시보기를 열 때 한 번만 불러옴
     if (!window.JAM_DESC_S && !document.querySelector('script[data-kodesc]')) { const sc = document.createElement('script'); sc.src = './ko-desc.js?v=20261207a'; sc.dataset.kodesc = '1'; document.head.appendChild(sc); }
@@ -368,7 +373,7 @@
       if (!window.JamReplay3D) { alert('3D 보기를 불러오지 못함. 새로고침(Ctrl+F5) 후 다시 해 주세요.'); return; }
       const d = document.createElement('div'); d.className = 'v3d'; el.querySelector('.stage').appendChild(d);
       b3.setAttribute('aria-pressed', 'true'); s2.setAttribute('aria-pressed', 'false');
-      window.JamReplay3D.mount(d, { R: D.R, cx: D.cx, cy: D.cy, light, tip: hover3, players: D.PL.map(p => ({ id: String(p.id), name: String(p.name || '').replace(/'$/, ''), role: p._role, slot: p._slot || '', me: !!p.me })) }).then(h => { if (!d.isConnected) { h.dispose(); return; } v3 = h; draw(true); }).catch(e => { d.innerHTML = '<p style="color:#fff;padding:20px">3D 불러오기 실패: ' + esc(e.message || e) + '</p>'; });
+      window.JamReplay3D.mount(d, { R: D.R, cx: D.cx, cy: D.cy, light, boss: String((D.boss && D.boss.name) || ''), zone: String(opt.zone || ''), tip: hover3, players: D.PL.map(p => ({ id: String(p.id), name: String(p.name || '').replace(/'$/, ''), role: p._role, slot: p._slot || '', me: !!p.me })) }).then(h => { if (!d.isConnected) { h.dispose(); return; } v3 = h; draw(true); }).catch(e => { d.innerHTML = '<p style="color:#fff;padding:20px">3D 불러오기 실패: ' + esc(e.message || e) + '</p>'; });
     });
     const isFs = () => jrp.classList.contains('fsm');
     // 전체보기: 왼쪽은 판만 크게, 나머지(보스 체력·조작·시간바·사망 바로 가기)는 오른쪽 목록 쪽으로 옮김
@@ -522,7 +527,11 @@
       setCasts([...bars.values()].sort((a, b) => a.e - b.e).slice(0, 3));
       ctx.textAlign = 'center';
     }
+    // 3D 보기 중에는 안 보이는 2D 판을 그리지 않음(장면 데이터 SC 만 만듦) → 렉 줄이기
+    const NUL = new Proxy({}, { get: (o, k) => k === 'measureText' ? () => ({ width: 0 }) : /^create|^get/.test(k) ? () => ({ addColorStop() {} }) : k === 'canvas' ? cv : () => {}, set: () => true });
+    let ctx = ctx0;
     function draw(force) {
+      ctx = v3 ? NUL : ctx0;
       const w = cw; if (!w) return; const uu = U(); HOV.length = 0;
       { let rS = D.R; D.gc.forEach(g => { if (t >= g.t + 1600) rS = g.r; }); const vT = Math.min(D.R, rS < D.R - .5 ? rS + 2.5 : D.R); if (!VR || force || !play) VR = vT; else VR += (vT - VR) * 0.06; } SC = { z: [], en: [], pl: [], wm: [], te: [], t, nm: namesOn, vr: VR };
       ctx.clearRect(0, 0, w, w);
@@ -652,7 +661,7 @@
         ctx.strokeStyle = hitNow && !dd ? '#ff3b4d' : '#fff'; ctx.lineWidth = hitNow && !dd ? 4.5 : p.me ? 3.5 : 2.5; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.font = `900 ${12.5 * uu}px ${FONT}`; ctx.fillStyle = dd ? '#d0cdd8' : '#fff'; ctx.fillText(dd ? '✕' : (p._slot || JOBK[p.job] || ''), x, y + 0.5);
-        if (namesOn || mine) pill(String(p.name || '').replace(/'$/, '').slice(0, 7), x, y + PR + 9 * uu, dd ? 'rgba(80,78,90,.9)' : 'rgba(12,10,18,.8)', dd ? '#bbb' : '#fff', 10.5 * uu, 800);
+        if (namesOn || mine) pill(mine ? String(p.name || '').replace(/'$/, '').slice(0, 7) : (Array.from(String(p.name || '').replace(/'$/, ''))[0] || ''), x, y + PR + 9 * uu, dd ? 'rgba(80,78,90,.9)' : 'rgba(12,10,18,.8)', dd ? '#bbb' : '#fff', 10.5 * uu, 800);
         ctx.textBaseline = 'alphabetic';
         if (!dd) {
           // 맞은 공격: 기술 이름·피해가 위로 떠오름 (평타는 집중 보기일 때만)
