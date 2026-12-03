@@ -150,8 +150,12 @@
       const nose = new T.Mesh(new T.ConeGeometry(0.22, 0.5, 12).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })); nose.position.set(0, 1.05, 0.5); g.add(nose);
       const base = new T.Mesh(new T.RingGeometry(0.55, 0.72, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 })); base.position.y = 0.03; g.add(base);
       const cage = new T.Mesh(new T.BoxGeometry(1.9, 2.5, 1.9), new T.MeshStandardMaterial({ color: 0xa9a6b8, transparent: true, opacity: 0.55, roughness: 0.9 })); cage.position.y = 1.25; cage.castShadow = true; cage.visible = false; g.add(cage);
-      const plate = new T.Sprite(new T.SpriteMaterial({ depthTest: false, depthWrite: false, transparent: true })); plate.center.set(0.5, 1.25); plate.renderOrder = 5; g.add(plate);
-      g.scale.setScalar(1.5); g.userData = { mat, body, nose, base, cage, col, plate, pk: '' }; scene.add(g); g.userData.pick = { k: 'pl', id: p.id }; PL.set(p.id, g); return g;
+      const plate = new T.Sprite(new T.SpriteMaterial({ depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false })); plate.center.set(0.5, 1.25); plate.renderOrder = 5; g.add(plate);
+      // 눈 (주둥이랑 같이 보면 오리 같아서 귀여움)
+      const eyeW = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }), eyeB = new T.MeshBasicMaterial({ color: 0x111111 });
+      [-1, 1].forEach(sx => { const ew = new T.Mesh(new T.SphereGeometry(0.13, 14, 10), eyeW); ew.position.set(sx * 0.17, 0.42, 0.33); body.add(ew); const pu = new T.Mesh(new T.SphereGeometry(0.065, 10, 8), eyeB); pu.position.set(sx * 0.17, 0.43, 0.44); body.add(pu); });
+      nose.material.color.set(0xffa928);
+      g.scale.setScalar(1.1); g.userData = { mat, body, nose, base, cage, col, plate, pk: '' }; scene.add(g); g.userData.pick = { k: 'pl', id: p.id }; PL.set(p.id, g); return g;
     }
     function enemyMesh(e) {
       let g = EN.get(e.id); if (g) return g;
@@ -173,9 +177,9 @@
       const W = Math.ceil(sw + nw + 44); c.width = W; c.height = H; ctx.fillStyle = dd ? 'rgba(80,78,90,.9)' : 'rgba(14,12,20,.96)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(2, 6, W - 4, H - 12, 40) : ctx.rect(2, 6, W - 4, H - 12); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = dd ? '#8c8999' : (RC[role] || '#888'); ctx.stroke();
       ctx.textBaseline = 'middle'; let x = 18; if (slot) { ctx.fillStyle = dd ? '#6d6a78' : (RC[role] || '#888'); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 4, 16, sw - 8, H - 32, 30) : ctx.rect(x - 4, 16, sw - 8, H - 32); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `900 54px ${FONT}`; ctx.fillText(slot, x + 9, H / 2 + 2); x += sw; }
       ctx.fillStyle = dd ? '#d0cdd8' : '#fff'; ctx.font = `800 58px ${FONT}`; ctx.fillText(name, x, H / 2 + 2); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; return { tx, ar: W / H }; };
-    let fol = '', last = null;
+    let fol = '', last = null, shake = 0;
     function update(S) {
-      last = S; lblList = [];
+      last = S; lblList = []; shake = 0;
       // 필드 마커
       const wmSeen = new Set();
       (S.wm || []).forEach(m => { const k = 'w' + m.i; wmSeen.add(k); let g = WM.get(k); const col = new T.Color(WMC[m.i % 4]);
@@ -196,6 +200,10 @@
       // 적
       const enSeen = new Set(), jailed = new Set();
       (S.en || []).forEach(e => { enSeen.add(e.id); const g = enemyMesh(e); g.visible = true; g.position.copy(P3(e.x, e.y, 0)); if (e.h != null && e.k === 'boss') g.rotation.y = e.h;
+        if (e.k === 'boss') { const u = g.userData; u.m.position.y = 2.1; g.scale.setScalar(1); if (!u.sw) { u.sw = new T.Mesh(new T.RingGeometry(0.85, 1, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff8a3d, transparent: true, depthWrite: false })); u.sw.position.y = 0.05; g.add(u.sw); } u.sw.visible = false;
+          if (e.gone) { const q = Math.min(1, (e.evA || 0) / 600); if (q >= 1) { g.visible = false; enSeen.delete(e.id); return; } g.position.y = q * q * 14; }
+          else if (e.land) { const a = e.evA || 0, d0 = Math.min(1, a / 220); g.position.y = (1 - d0) * (1 - d0) * 14; if (a > 180) { const w = (a - 180) / 720; u.sw.visible = true; u.sw.scale.setScalar(2 + w * 10); u.sw.material.opacity = Math.max(0, 1 - w); }
+            if (a > 180 && a < 420) shake = (420 - a) / 240 * 0.35; } }
         if (e.k === 'gaol' && e.jailed) { jailed.add(e.jailed); g.visible = false; return; }
         if (e.k === 'boss') { const cs = (S.casts || []).slice(0, 2).map(b => { const u = b.e ? Math.min(1, (S.t - b.s) / Math.max(1, b.e - b.s)) : 1; return `<div class="r3c"><u style="width:${(u * 100).toFixed(1)}%"></u><span>${esc(LB(b.n))}${b.cnt > 1 ? ' ×' + b.cnt : ''}</span>${b.e ? `<em>${((b.e - S.t) / 1000).toFixed(1)}초</em>` : ''}</div>`; }).join('');
           label('e' + e.id, P3(e.x, e.y, 5.4), 'bs', `${cs}<div class="bn">${esc(e.n)}</div>`); }
@@ -211,10 +219,10 @@
         u.base.material.color.set(p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(p.fo ? 1.6 : 1);
         u.cage.visible = p.jl;
         const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mk.has(p.id) ? `<div class="mk">징 ${esc(mk.get(p.id))}</div>` : '');
-        const pk = [p.slot || p.job, p.name, p.role, !!p.dd].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.name, p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.85 * o.ar, 0.85, 1); u.ar = o.ar; }
+        const pk = [p.slot || p.job, p.name, p.role, !!p.dd].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.name, p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.02 * o.ar, 0.02, 1); u.ar = o.ar; }
         u.base0 = 0.02; u.plate.position.y = 0.02; u.plate.visible = S.nm !== false || p.fo;
         const star = S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<div class="ag">★</div>' : '';
-        if (top || star) label('p' + p.id, P3(p.x, p.y, p.dd ? 1.8 : 3.4), '', `<div style="display:flex;flex-direction:column;align-items:center">${top}${star}</div>`, g); });
+        if (top || star) label('p' + p.id, P3(p.x, p.y, p.dd ? 1.4 : 2.7), '', `<div style="display:flex;flex-direction:column;align-items:center">${top}${star}</div>`, g); });
       PL.forEach((g, k) => { if (!plSeen.has(k)) g.visible = false; });
       // 탱교: 별이 이전 탱커 머리 위에서 포물선으로 새 탱커에게 날아감
       if (S.agP && S.agMs < 1100) { const A = (S.pl || []).find(q => q.id === S.agP), B = (S.pl || []).find(q => q.id === S.ag);
@@ -237,7 +245,7 @@
     function frame() {
       raf = requestAnimationFrame(frame);
       if (fol && last) { const p = (last.pl || []).find(q => q.id === fol); if (p) { ctr.copy(P3(p.x, p.y, 0)); const d = ctr.clone().sub(ctl.target).multiplyScalar(0.15); ctl.target.add(d); cam.position.add(d); } }
-      ctl.update(); renderer.render(scene, cam); placeLabels();
+      ctl.update(); const cp0 = shake ? cam.position.clone() : null; if (shake) { cam.position.x += (Math.random() - .5) * shake; cam.position.y += (Math.random() - .5) * shake; } renderer.render(scene, cam); if (cp0) cam.position.copy(cp0); placeLabels();
     }
     frame();
     return {

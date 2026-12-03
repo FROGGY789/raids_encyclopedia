@@ -75,6 +75,54 @@
 .jrp .v3d{position:absolute;inset:0;z-index:3;background:#17161f}.jrp.lt .v3d{background:#f4f3f8}.jrp .dban{z-index:6}.jrp .b3d[aria-pressed=true]{background:#2a6fd0;color:#fff;border-color:#2a6fd0}
 .jrp label{font-size:13px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .jrp .ghostnote{font-size:12px;color:var(--sub,#6f6c78)}
+/* ---- 새 배치: 판 + 아래 타임라인 | 오른쪽 지금 카드·파티 ---- */
+.jrp{--cd:color-mix(in srgb,var(--ink,#16151a) 4.5%,transparent);--ln2:color-mix(in srgb,var(--ink,#16151a) 10%,transparent)}
+.jrp .stage{background:radial-gradient(70% 70% at 50% 50%,#24212f,#17161f)}.jrp.lt .stage{background:radial-gradient(70% 70% at 50% 50%,#fff,#eeedf3)}
+.jrp .stl{position:absolute;left:12px;top:12px;z-index:7;display:flex;gap:6px;align-items:flex-start}
+.jrp .stl .seg{display:flex;background:rgba(20,18,28,.72);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:3px;backdrop-filter:blur(6px)}
+.jrp .stl .seg button{font:inherit;font-size:12.5px;font-weight:900;border:0;background:transparent;color:#bdb8d0;padding:5px 11px;border-radius:8px;cursor:pointer}.jrp .stl .seg button[aria-pressed=true]{background:#fff;color:#15141b}
+.jrp .stl .ib{width:36px;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(20,18,28,.72);color:#fff;font-size:16px;cursor:pointer;backdrop-filter:blur(6px)}.jrp .stl .ib[aria-pressed=true]{background:#2a6fd0;border-color:#2a6fd0}
+.jrp.lt .stl .seg,.jrp.lt .stl .ib{background:rgba(255,255,255,.9);border-color:#dddbe2;color:#16151a}.jrp.lt .stl .seg button{color:#6f6c78}.jrp.lt .stl .seg button[aria-pressed=true]{background:#16151a;color:#fff}.jrp.lt .stl .ib[aria-pressed=true]{background:#2a6fd0;color:#fff}
+.jrp .opt{position:absolute;left:0;top:44px;width:210px;background:rgba(24,22,34,.97);color:#eeecf5;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 14px;box-shadow:0 20px 40px -12px #000}.jrp .opt[hidden]{display:none}
+.jrp .opt h5{margin:4px 0 4px;font-size:11.5px;color:#8d8a9c;font-weight:800}.jrp .opt h5+label{margin-top:0}
+.jrp .opt label{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px;font-weight:700;width:100%}
+.jrp .opt input{appearance:none;-webkit-appearance:none;width:34px;height:20px;border-radius:99px;background:#45424f;position:relative;cursor:pointer;margin:0;transition:background .15s;flex:none}.jrp .opt input:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}.jrp .opt input:checked{background:#2a6fd0}.jrp .opt input:checked:after{left:16px}
+.jrp .ctl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;margin-top:10px;background:var(--cd);border:1px solid var(--ln2);border-radius:16px;padding:10px 14px 8px}
+.jrp .pc{display:flex;flex-direction:column;gap:8px}.jrp .pr1{display:flex;align-items:center;gap:10px}
+.jrp .ctl .pp{width:48px;height:48px;border-radius:50%;border:0;background:var(--ink,#16151a);color:var(--bg,#fff);font-size:17px;padding:0;flex:none}
+.jrp .ctl .tm{font-weight:900;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jrp .sps{display:flex;gap:3px}.jrp .ctl .sps button{font-size:11px;padding:3px 6px;border-radius:7px;border:0;background:var(--ln2)}.jrp .ctl .sps button[aria-pressed=true]{background:#2a6fd0;color:#fff}
+.jrp .kh{font-size:10.5px;color:var(--sub,#6f6c78)}
+.jrp .tlw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;min-width:0}
+.jrp .tll{display:flex;flex-direction:column;font-size:10.5px;font-weight:800;line-height:14px;text-align:right;white-space:nowrap}.jrp .tll span{height:14px;overflow:hidden;max-width:86px;text-overflow:ellipsis}.jrp .tll .dl{color:#e5484d;height:20px;line-height:20px}
+.jrp .trk{position:relative;min-width:0}
+.jrp .trk .ln{position:relative;height:14px}.jrp .trk .ln:nth-child(odd){background:color-mix(in srgb,var(--ink,#16151a) 3%,transparent)}
+.jrp .trk i.cb2{position:absolute;top:3px;height:8px;border-radius:3px;cursor:pointer;opacity:.9}.jrp .trk i.cb2:hover{opacity:1;outline:2px solid var(--ink,#16151a)}
+.jrp .trk .dln{height:20px;background:none!important}.jrp .trk b.dm{position:absolute;top:1px;transform:translateX(-50%);font-size:12px;letter-spacing:-3px;cursor:pointer;line-height:18px;white-space:nowrap}
+.jrp .trk .ru{position:relative;height:14px;border-top:1px solid var(--ln2)}.jrp .trk .ru span{position:absolute;top:1px;font-size:9.5px;color:var(--sub,#6f6c78);transform:translateX(-50%);font-variant-numeric:tabular-nums}.jrp .trk .ru span:first-child{transform:none}
+.jrp .trk .phd{position:absolute;top:0;bottom:12px;width:2px;margin-left:-1px;background:var(--ink,#16151a);pointer-events:none;box-shadow:0 0 6px color-mix(in srgb,var(--ink,#16151a) 50%,transparent)}
+.jrp .trk input[type=range]{position:absolute;left:0;right:0;bottom:-6px;width:100%;margin:0;height:18px;opacity:.9;accent-color:#2a6fd0;cursor:pointer}
+.jrp .side .hud .bh{border-radius:14px}
+.jrp .nowc{background:var(--cd);border:1px solid var(--ln2);border-radius:16px;padding:12px 14px;min-height:64px}
+.jrp .nowc .k{font-size:11px;color:var(--sub,#6f6c78);font-weight:800;letter-spacing:.03em}
+.jrp .nowc .nm2{font-size:21px;font-weight:900;margin:2px 0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.jrp .nowc .nm2 em{font-style:normal;font-size:13.5px;color:#e07b00;font-variant-numeric:tabular-nums}.jrp .nowc .nm2.wait{font-size:17px}
+.jrp .nowc .cbar{height:6px;border-radius:99px;background:rgba(255,138,61,.18);overflow:hidden;margin:6px 0 8px}.jrp .nowc .cbar i{display:block;height:100%;background:#ff8a3d;transition:width .15s linear}
+.jrp .nowc .tipl{font-size:12.5px;line-height:1.5;color:var(--sub,#6f6c78)}.jrp .nowc .tipl b{color:#b07800}
+.jrp .nowc .nx2{display:flex;gap:6px;margin-top:8px}.jrp .nowc .nx2 div{flex:1;min-width:0;background:var(--cd);border-radius:9px;padding:5px 8px;font-size:11px;color:var(--sub,#6f6c78)}.jrp .nowc .nx2 b{display:block;color:var(--ink,#16151a);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jrp .nowc .pbf{margin-top:7px;font-size:11.5px;color:var(--sub,#6f6c78)}.jrp .nowc .pbf b{color:#2e9e55}
+.jrp .rpl{background:var(--cd);border:1px solid var(--ln2);border-radius:16px;padding:8px 10px}.jrp .side .rpl{border-top:1px solid var(--ln2);padding-top:8px}
+.jrp .rpl h4{margin:0 0 4px;font-size:11px;color:var(--sub,#6f6c78);font-weight:800;display:flex;justify-content:space-between;padding:0 4px}
+.jrp .side .p{grid-template-columns:28px minmax(0,1fr) 92px;gap:9px;padding:5px 6px 5px 8px;border-left:3px solid var(--rc,#888);border-radius:6px 10px 10px 6px;margin:2px 0}
+.jrp .side .p>i{width:28px;height:28px;border-radius:8px;background:var(--rc,#888);font-size:12px}
+.jrp .side .p .pn2{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jrp .side .p .pn2 small{color:var(--sub,#6f6c78);font-weight:700;font-size:11px;margin-left:3px}
+.jrp .side .hp{height:8px;border-radius:99px}.jrp .side .hp u{border-radius:99px}
+.jrp .side .p .st{grid-column:2/4}
+.jrp .side .ev{border-top:0;padding-top:0}
+.jrp .nowc{flex:none!important;color:var(--ink,#16151a)}.jrp .nowc .nm2{color:var(--ink,#16151a)}
+.jrp .trk{display:flex;flex-direction:column}.jrp .trk input[type=range]{position:relative;bottom:auto;order:1;height:14px;margin:2px 0 0}.jrp .trk .ru{order:2;border-top:0}.jrp .trk .phd{bottom:30px}
+.jrp .ink{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+.jrp.fsm .ctl{margin-top:8px}
+@media(max-width:700px){.jrp .ctl{grid-template-columns:1fr}.jrp .tll{display:none}.jrp .tlw{grid-template-columns:1fr}}
 `;
   let cssOn = false;
 
@@ -219,17 +267,25 @@
     let skStop = false, stopAtSkill = false, boost = false, spDown = 0, spWas = false, spTimer = 0;
     let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = true, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '', focus = null, namesOn = true, castsOn = false, light = false;
     try { light = localStorage.getItem('jamkeon.rp.light') === '1'; } catch (e) { }
-    el.innerHTML = `<div class="jrp${light ? ' lt' : ''}"><div><div class="hud">${D.syn ? `<div class="oldw"><b>⚠ 이 판은 예전 해석기로 저장돼서 보스 장판 예고·대상 징·폭탄 순서 기록이 없음</b><span>지금 보이는 장판은 「누가 맞았는지」로 거꾸로 짐작한 것뿐 (맞은 사람이 없으면 안 보임). 그 날 ACT 로그 파일로 다시 읽히면 실제 예고 장판·징·폭탄 순서가 다 나옴.</span><button type="button" class="oldre">📂 로그 파일 골라 이 판 다시 해석</button></div>` : ''}<div class="bh" hidden><span class="bn"></span><span class="bg"></span><span class="bp"></span><i><u></u></i></div></div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div></div>
-      <div class="ctl"><button type="button" class="pp">▶ 재생</button>${[0.5, 1, 2, 4, 8].map(v => `<button type="button" class="sp" data-v="${v}" aria-pressed="${v === speed}">${v}x</button>`).join('')}
-        <label><input type="checkbox" class="gh" checked> 공략 위치</label><label><input type="checkbox" class="zn" checked> 바닥 기믹</label><label><input type="checkbox" class="sd" checked> 사망 때 잠깐 멈춤</label><label title="보스가 기술을 쓰기 시작할 때마다 멈춤 (스페이스로 이어서 재생)"><input type="checkbox" class="sk"> 보스 기술마다 멈춤</label><label><input type="checkbox" class="nm" checked> 이름</label><label><input type="checkbox" class="cs"> 누른 기술</label><label><input type="checkbox" class="lg"${light ? ' checked' : ''}> 하얀 배경</label><button type="button" class="fsb">⛶ 전체보기</button><button type="button" class="b3d" title="같은 전투를 3D로 (마우스로 돌리기·휠로 확대)">🧊 3D로 보기</button><span class="tm" style="margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums"></span>
-        <div class="bar"><input type="range" min="0" max="${D.dur}" step="100" value="${t}" aria-label="시간">${D.deaths.map(d => `<i class="dm" data-t="${d.t}" style="left:${d.t / D.dur * 100}%" title="${mmss(d.t)} ${esc(d.name)} 사망 · ${esc(d.why || d.by)}"></i>`).join('')}</div>
-        <div class="lane" aria-label="보스 기믹 흐름">${D.casts.map(c => `<i class="mk" data-t="${c.t}" style="left:${c.t / D.dur * 100}%" title="${mmss(c.t)} ${esc(c.n)}"></i>`).join('')}</div>
-        <div class="nx"></div></div>
-      ${D.deaths.length ? `<div class="djump"><span>사망 바로 가기</span>${D.deaths.map(d => `<button type="button" data-t="${d.t}">${mmss(d.t)} ${esc(d.name)}${d.by ? ` · ${esc(LB(d.by))}` : ''}</button>`).join('')}</div>` : ''}
-
-      <p class="ghostnote"></p></div>
-      <div class="side"><div class="rpl">${D.PL.map(p => `<div class="p" data-id="${p.id}"><i style="background:${RC[p._role]}">${esc(JOBK[p.job] || '?')}</i><span>${esc(p.name)}${p._slot ? ` <small style="color:var(--sub,#6f6c78)">${p._slot}</small>` : ''}</span><span class="hp"><u></u></span><em class="st"></em></div>`).join('')}</div><div class="ev"></div></div></div>`;
-    const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), castEl = el.querySelector('.cast'), banEl = el.querySelector('.dban'), rng = el.querySelector('input[type=range]'), tmEl = el.querySelector('.tm'), evEl = el.querySelector('.ev'), nxEl = el.querySelector('.nx'), gnEl = el.querySelector('.ghostnote');
+    // 타임라인: 보스 기술을 종류별 줄로 (막대 길이 = 시전 시간)
+    const TLC = (() => { const out = []; if (D.ec.length) { for (const c of D.ec) { const o = out.find(x => x.n === c[1] && c[0] - x.s < 1500); if (o) continue; out.push({ n: c[1], s: c[0], d: c[3] || 1200 }); } } else D.casts.forEach(c => out.push({ n: c.n, s: c.t, d: c.e ? Math.max(600, c.e - c.t) : 1200 })); return out; })();
+    const TLN = (() => { const cnt = new Map(); TLC.forEach(c => cnt.set(c.n, (cnt.get(c.n) || 0) + 1)); let ns = [...cnt.keys()]; if (ns.length > 7) { const keep = new Set([...cnt].sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0])); TLC.forEach(c => { if (!keep.has(c.n)) c.g = '기타'; }); ns = ns.filter(n => keep.has(n)).concat(['기타']); } return ns; })();
+    const TLCOL = ['#ff8a3d', '#e5484d', '#f5b041', '#9b8cff', '#ff5fa2', '#3fb8e8', '#5cc98a', '#a3a0b5'];
+    const pct = v => (v / D.dur * 100).toFixed(3) + '%';
+    const dGroups = []; D.deaths.forEach(d => { const g = dGroups.find(g2 => Math.abs(g2.t - d.t) < 2500); if (g) g.a.push(d); else dGroups.push({ t: d.t, a: [d] }); });
+    el.innerHTML = `<div class="jrp${light ? ' lt' : ''}"><div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div><canvas class="ink"></canvas>
+        <div class="stl"><div class="seg"><button type="button" class="s2d" aria-pressed="true">2D</button><button type="button" class="b3d" aria-pressed="false" title="같은 전투를 3D로 (마우스로 돌리기·휠로 확대)">3D</button></div><button type="button" class="ib fsb" title="전체보기">⛶</button><button type="button" class="ib opb" title="보기 설정">⚙</button>
+          <div class="opt" hidden><h5>보기 설정</h5><label><span>공략 위치</span><input type="checkbox" class="gh" checked></label><label><span>바닥 기믹</span><input type="checkbox" class="zn" checked></label><label><span>이름</span><input type="checkbox" class="nm" checked></label><label><span>누른 기술</span><input type="checkbox" class="cs"></label><label><span>하얀 배경</span><input type="checkbox" class="lg"${light ? ' checked' : ''}></label><h5>자동 멈춤</h5><label><span>사망 때 잠깐</span><input type="checkbox" class="sd" checked></label><label title="보스가 기술을 쓰기 시작할 때마다 멈춤 (스페이스로 이어서 재생)"><span>보스 기술마다</span><input type="checkbox" class="sk"></label></div></div></div>
+      <div class="ctl"><div class="pc"><div class="pr1"><button type="button" class="pp" title="재생/멈춤 (스페이스 · 꾹 누르면 2배)">▶</button><span class="tm"></span></div><div class="sps">${[0.5, 1, 2, 4, 8].map(v => `<button type="button" class="sp" data-v="${v}" aria-pressed="${v === speed}">${v}×</button>`).join('')}</div><div class="kh">스페이스 = 재생 · 꾹 = 2배</div></div>
+        <div class="tlw"><div class="tll">${TLN.map((n, k) => `<span style="color:${TLCOL[k % TLCOL.length]}">${esc(LB(n))}</span>`).join('')}${D.deaths.length ? '<span class="dl">사망</span>' : ''}</div>
+          <div class="trk">${TLN.map((n, k) => `<div class="ln">${TLC.filter(c => (c.g || c.n) === n).map(c => `<i class="cb2" data-t="${c.s}" style="left:${pct(c.s)};width:max(4px,${pct(c.d)});background:${TLCOL[k % TLCOL.length]}" title="${mmss(c.s)} ${esc(LB(c.n))} · 시전 ${(c.d / 1000).toFixed(1)}초"></i>`).join('')}</div>`).join('')}
+            ${D.deaths.length ? `<div class="ln dln">${dGroups.map(g => `<b class="dm" data-t="${g.t}" style="left:${pct(g.t)}" title="${g.a.map(d => `${mmss(d.t)} ${esc(d.name)} 사망 · ${esc(LB(d.why || d.by || ''))}`).join('\n')}">${'💀'.repeat(Math.min(4, g.a.length))}</b>`).join('')}</div>` : ''}
+            <div class="ru">${Array.from({ length: Math.floor(D.dur / 30000) + 1 }, (_, k) => `<span style="left:${pct(k * 30000)}">${mmss(k * 30000)}</span>`).join('')}</div>
+            <div class="phd"></div><input type="range" min="0" max="${D.dur}" step="100" value="${t}" aria-label="시간"></div></div></div></div>
+      <div class="side"><div class="hud">${D.syn ? `<div class="oldw"><b>⚠ 이 판은 예전 해석기로 저장돼서 보스 장판 예고·대상 징·폭탄 순서 기록이 없음</b><span>지금 보이는 장판은 「누가 맞았는지」로 거꾸로 짐작한 것뿐 (맞은 사람이 없으면 안 보임). 그 날 ACT 로그 파일로 다시 읽히면 실제 예고 장판·징·폭탄 순서가 다 나옴.</span><button type="button" class="oldre">📂 로그 파일 골라 이 판 다시 해석</button></div>` : ''}<div class="bh" hidden><span class="bn"></span><span class="bg"></span><span class="bp"></span><i><u></u></i></div></div>
+        <div class="nowc nx"></div>
+        <div class="rpl"><h4><span>파티</span><span>HP</span></h4>${D.PL.map(p => `<div class="p" data-id="${p.id}" style="--rc:${RC[p._role]}"><i>${esc(JOBK[p.job] || '?')}</i><span class="pn2">${esc(p.name)}${p._slot ? ` <small>${p._slot}</small>` : ''}</span><span class="hp"><u></u></span><em class="st"></em></div>`).join('')}</div><div class="ev"></div><p class="ghostnote"></p></div></div>`;
+    const phEl = el.querySelector('.phd'), cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), castEl = el.querySelector('.cast'), banEl = el.querySelector('.dban'), rng = el.querySelector('input[type=range]'), tmEl = el.querySelector('.tm'), evEl = el.querySelector('.ev'), nxEl = el.querySelector('.nx'), gnEl = el.querySelector('.ghostnote');
     const rows = new Map([...el.querySelectorAll('.rpl .p')].map(r => [r.dataset.id, { r, u: r.querySelector('u'), st: r.querySelector('.st'), stk: '', dead: null, hp: -1 }]));
     const ppB = el.querySelector('.pp'), tipEl = el.querySelector('.tip'), jrp = el.querySelector('.jrp');
     const bhEl = el.querySelector('.bh'), bnEl = el.querySelector('.bn'), bgEl = el.querySelector('.bg'), bpEl = el.querySelector('.bp'), buEl = el.querySelector('.bh u'), cbEl = el.querySelector('.cb');
@@ -251,12 +307,13 @@
     { const ob = el.querySelector('.oldre'); if (ob) { const fi = () => document.querySelector('.af-re input[type=file]'); ob.addEventListener('click', () => { const f = fi(); if (isFs()) fsB.click(); if (f) f.click(); else alert('전투 화면 맨 아래 「🔁 이 판만 다시 해석」에서 그 날 ACT 로그 파일을 골라 주세요.'); }); } }
     // 3D 보기: 같은 장면 데이터(SC)를 replay3d.js 로 넘김
     const b3 = el.querySelector('.b3d');
-    const off3 = () => { tipEl.hidden = true; if (v3) { v3.dispose(); v3 = null; } const d = el.querySelector('.v3d'); if (d) d.remove(); b3.setAttribute('aria-pressed', 'false'); b3.textContent = '🧊 3D로 보기'; };
+    const s2 = el.querySelector('.s2d'); const off3 = () => { tipEl.hidden = true; if (v3) { v3.dispose(); v3 = null; } const d = el.querySelector('.v3d'); if (d) d.remove(); b3.setAttribute('aria-pressed', 'false'); s2.setAttribute('aria-pressed', 'true'); };
+    s2.addEventListener('click', () => { if (v3 || el.querySelector('.v3d')) { off3(); draw(true); } });
     b3.addEventListener('click', () => {
-      if (v3 || el.querySelector('.v3d')) { off3(); draw(true); return; }
+      if (v3 || el.querySelector('.v3d')) return;
       if (!window.JamReplay3D) { alert('3D 보기를 불러오지 못함. 새로고침(Ctrl+F5) 후 다시 해 주세요.'); return; }
       const d = document.createElement('div'); d.className = 'v3d'; el.querySelector('.stage').appendChild(d);
-      b3.setAttribute('aria-pressed', 'true'); b3.textContent = '🗺 2D로 보기';
+      b3.setAttribute('aria-pressed', 'true'); s2.setAttribute('aria-pressed', 'false');
       window.JamReplay3D.mount(d, { R: D.R, cx: D.cx, cy: D.cy, light, tip: hover3, players: D.PL.map(p => ({ id: String(p.id), name: String(p.name || '').replace(/'$/, ''), role: p._role, slot: p._slot || '', me: !!p.me })) }).then(h => { if (!d.isConnected) { h.dispose(); return; } v3 = h; draw(true); }).catch(e => { d.innerHTML = '<p style="color:#fff;padding:20px">3D 불러오기 실패: ' + esc(e.message || e) + '</p>'; });
     });
     const isFs = () => jrp.classList.contains('fsm');
@@ -264,16 +321,16 @@
     const LC = jrp.firstElementChild, stEl = el.querySelector('.stage'), sideEl = el.querySelector('.side'), rplEl = el.querySelector('.rpl'), evEl0 = el.querySelector('.side .ev');
     let movedEls = null;
     // 전체보기가 아니어도 같은 배치: 왼쪽은 판, 나머지(보스 체력·조작·시간바·사망 바로 가기)는 오른쪽
-    movedEls = [...LC.children].filter(c => c !== stEl);
-    movedEls.forEach(c => { if (c.classList.contains('hud') || c.classList.contains('ctl')) sideEl.insertBefore(c, rplEl); else sideEl.insertBefore(c, evEl0); });
-    movedEls = null;
     const fsOn = () => { if (isFs()) return; jrp.classList.add('fsm'); };
     const fsOff = () => { if (!isFs()) return; jrp.classList.remove('fsm'); if (movedEls) { const hd0 = movedEls.find(c => c.classList.contains('hud')); if (hd0) LC.insertBefore(hd0, stEl); movedEls.filter(c => c !== hd0).forEach(c => LC.appendChild(c)); movedEls = null; } };
     // 전체보기: 판 크기를 (화면 높이 − 위·아래 정보) 와 (가로 − 오른쪽 목록) 중 작은 쪽에 맞춰 한 화면에 다 들어오게
     const fsSize = () => { if (!isFs()) { jrp.style.removeProperty('--sw'); return; } const L = jrp.firstElementChild, st = el.querySelector('.stage'); let other = 0; [...L.children].forEach(c => { if (c !== st) other += c.offsetHeight + 6; });
       const cs = getComputedStyle(jrp), H = jrp.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - other - 4, W = jrp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 430 - 20; jrp.style.setProperty('--sw', Math.max(240, Math.floor(Math.min(H, W))) + 'px'); };
     window.addEventListener('resize', () => requestAnimationFrame(fsSize));
-    const fsSync = () => { fsB.textContent = isFs() ? '✕ 전체보기 끄기' : '⛶ 전체보기'; };
+    const fsSync = () => { fsB.textContent = isFs() ? '✕' : '⛶'; fsB.title = isFs() ? '전체보기 끄기' : '전체보기'; };
+    // ⚙ 보기 설정: 누르면 펼침, 바깥 누르면 닫힘
+    { const ob = el.querySelector('.opb'), op = el.querySelector('.opt'); ob.addEventListener('click', e => { e.stopPropagation(); op.hidden = !op.hidden; ob.setAttribute('aria-pressed', String(!op.hidden)); });
+      op.addEventListener('click', e => e.stopPropagation()); document.addEventListener('click', () => { if (!op.hidden) { op.hidden = true; ob.setAttribute('aria-pressed', 'false'); } }); }
     fsB.addEventListener('click', () => {
       if (isFs()) { fsOff(); if (document.fullscreenElement === jrp) document.exitFullscreen().catch(() => { }); fsSync(); fsSize(); return; }
       fsOn(); fsSync(); fsSize(); if (jrp.requestFullscreen) jrp.requestFullscreen().catch(() => { }).then(() => requestAnimationFrame(fsSize));
@@ -355,7 +412,7 @@
     const parked = (L, i, ti, xi, yi, gi) => { const c = L[i]; if (c[gi]) return false; let n = 0; for (let j = Math.max(0, i - 12); j < Math.min(L.length, i + 12); j++) { const o = L[j]; if (o !== c && Math.abs(o[ti] - c[ti]) < 300 && o[2] !== c[2] && o[xi] === c[xi] && o[yi] === c[yi]) n++; } return n >= 1; };
     // ---------- 그리기 (어두운 바닥 + 밝은 말 + 선명한 장판) ----------
     const FONT = 'system-ui,"Pretendard","Apple SD Gothic Neo",sans-serif';
-    const U = () => Math.max(0.85, Math.min(1.3, cw / 600)); // 화면 크기에 맞춘 글자·말 크기 배율
+    const U = () => Math.max(0.85, Math.min(1.25, cw / 600)); // 화면 크기에 맞춘 글자·말 크기 배율
     const KK = () => cw / 2 / (D.R * 1.08);   // 게임 1m → 화면 px
     function pill(txt, x, y, bg, fg, fs, bold) {
       ctx.font = `${bold || 800} ${fs}px ${FONT}`; const w = ctx.measureText(txt).width + fs * 0.9, h = fs * 1.55;
@@ -451,16 +508,30 @@
         if (isG) { e._pin = e._gi.pin; if (e._gi.pid) jailNow.set(String(e._gi.pid), e); }
         const [x, y] = e._pin ? toS(e._pin[0], e._pin[1]) : toS(a[1], a[2]);
         const sce = { id: e.id, x: e._pin ? e._pin[0] : a[1], y: e._pin ? e._pin[1] : a[2], h: a[3], n: String(e.name || ''), boss: big, k: big ? 'boss' : isG ? 'gaol' : isB ? 'bomb' : 'add', jailed: isG && e._gi.pid ? String(e._gi.pid) : '' }; SC.en.push(sce);
-        let gone = false; for (const u of D.tu) { if (u[0] > t) break; if (u[1] === e.id) gone = !u[2]; }
+        let gone = false, evT = -1e9, wasGone = false; for (const u of D.tu) { if (u[0] > t) break; if (u[1] === e.id) { wasGone = gone; gone = !u[2]; evT = u[0]; } }
+        const evA = t - evT; sce.gone = gone; sce.evA = evA; sce.land = !gone && wasGone && evA < 900;
         const nm = String(e.name || ''), gaol = /감옥|牢獄|gaol/i.test(nm), bomb = /폭탄|bomb/i.test(nm);
         if (big) {
           const hp = hpStep(P, t);
           if (hp != null) { bhEl.hidden = false; if (bnEl.textContent !== nm) bnEl.textContent = nm; const gt = gone ? '사라짐(점프 중)' : ''; if (bgEl.textContent !== gt) bgEl.textContent = gt; const ht = fmtHp(hp); if (bpEl.textContent !== ht) { bpEl.textContent = ht; buEl.style.width = hp + '%'; } }
-          ctx.globalAlpha = gone ? .3 : 1; const R = 26 * uu; bossXY = [x, y, R];
+          const R = 26 * uu; bossXY = [x, y, R];
+          // 점프: 사라질 때 위로 뛰어오르며 커지고 흐려짐 → 사라진 동안은 바닥에 그림자 점선 → 돌아올 때 위에서 쿵 떨어지며 충격파
+          if (gone) { const q = Math.min(1, evA / 550);
+            ctx.save(); ctx.globalAlpha = .35 + .25 * Math.sin(t / 220); ctx.setLineDash([5 * uu, 5 * uu]); ctx.strokeStyle = '#ffb3b8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); ctx.restore();
+            if (q < 1) { ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(x, y - q * 60 * uu); ctx.scale(1 + q * .9, 1 + q * .9); ctx.fillStyle = '#c0283a'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.restore(); }
+            else outlined('⤴ 점프 중', x, y + 5 * uu, 12 * uu, '#ffb3b8');
+            bossXY = null; ctx.globalAlpha = 1; return; }
+          let sc = 1, al = 1;
+          if (sce.land) { const q = evA / 900, d0 = Math.min(1, evA / 220); sc = 1 + (1 - d0) * 1.2; al = d0;
+            if (evA > 180) { const w = (evA - 180) / 720; for (let k = 0; k < 2; k++) { const ww = w - k * .18; if (ww <= 0) continue; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - ww) * .9; ctx.strokeStyle = k ? '#ffd7a8' : '#ff8a3d'; ctx.lineWidth = (6 - k * 2) * uu * (1 - ww) + 1; ctx.beginPath(); ctx.arc(x, y, R + ww * R * 4.5, 0, 7); ctx.stroke(); ctx.restore(); }
+              if (evA < 700) { ctx.save(); ctx.globalAlpha = Math.min(1, (700 - evA) / 200); outlined('쿵!', x + R * 1.3, y - R * 1.2 - (evA - 180) / 520 * 10 * uu, 18 * uu, '#ffd23f'); ctx.restore(); } }
+            const sh = evA > 180 && evA < 420 ? (420 - evA) / 240 * 4 * uu : 0; if (sh) cv.style.transform = `translate(${(Math.random() - .5) * sh}px,${(Math.random() - .5) * sh}px)`; else cv.style.transform = ''; }
+          else if (cv.style.transform) cv.style.transform = '';
+          ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
           // 정면 부채꼴(보스가 바라보는 쪽)
           if (a[3] != null) { const d = Math.atan2(Math.cos(a[3]), Math.sin(a[3])); ctx.fillStyle = 'rgba(229,72,77,.28)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, R * 2.1, d - 0.5, d + 0.5); ctx.closePath(); ctx.fill(); }
           ctx.fillStyle = '#c0283a'; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#ffb3b8'; ctx.lineWidth = 3; ctx.stroke();
-          outlined(nm.slice(0, 8), x, y + 5 * uu, 13 * uu, '#fff'); ctx.globalAlpha = 1; return;
+          outlined(nm.slice(0, 8), x, y + 5 * uu, 13 * uu, '#fff'); ctx.restore(); ctx.globalAlpha = 1; return;
         }
         ctx.globalAlpha = gone ? .3 : 1;
         if (bomb && zonesOn && D.syn) { const k = KK(); ctx.fillStyle = 'rgba(255,150,40,.12)'; ctx.beginPath(); ctx.arc(x, y, 6 * k, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,170,60,.75)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
@@ -477,7 +548,7 @@
         ctx.globalAlpha = 1; });
       // 사람
       const deadD = new Map(D.deaths.filter(d => d.t <= t && t < d.rv).map(d => [d.id, d])), dead = new Set(deadD.keys()), side = Math.floor(t / 150) !== lastSide || force;
-      const PR = (namesOn ? 20 : 17) * uu, scrPos = new Map();
+      const PR = 14 * uu, scrPos = new Map();
       // 지금 어그로 잡은 사람 (마지막 보스 평타 대상, 10초 넘게 평타가 없으면 그대로 유지)
       let agI = -1; for (let i = 0; i < D.agg.length; i++) { if (D.agg[i][0] > t) break; agI = i; }
       let agNow = agI >= 0 ? D.agg[agI][1] : null, agPrev = null, agAt = 0; if (agI >= 0) { for (let i = agI; i >= 0; i--) if (D.agg[i][1] !== agNow) { agPrev = D.agg[i][1]; agAt = D.agg[i + 1][0]; break; } }
@@ -498,11 +569,8 @@
         ctx.fillStyle = dd ? '#6d6a78' : col; ctx.beginPath(); ctx.arc(x, y, p.me ? PR * 1.12 : PR, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = hitNow && !dd ? '#ff3b4d' : '#fff'; ctx.lineWidth = hitNow && !dd ? 4.5 : p.me ? 3.5 : 2.5; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        if (namesOn) { // 이름을 말 안에 직접 씀 (아래 이름표가 서로 겹치지 않게) · 자리(T1/D3)는 오른쪽 위 작은 딱지
-          const nm = String(p.name || '').replace(/'$/, ''), mw = PR * 1.72; let fs = 17 * uu; ctx.font = `900 ${fs}px ${FONT}`; const tw = ctx.measureText(nm).width; if (tw > mw) { fs = Math.max(9 * uu, fs * mw / tw); ctx.font = `900 ${fs}px ${FONT}`; }
-          ctx.fillStyle = dd ? '#d0cdd8' : '#fff'; ctx.fillText(nm, x, y + 0.5, mw);
-          const sl = dd ? '✕' : (p._slot || JOBK[p.job] || ''); if (sl) { const bx = x + PR * .72, by = y - PR * .78, bf = 11 * uu; ctx.font = `900 ${bf}px ${FONT}`; const bw = Math.max(bf * 1.9, ctx.measureText(sl).width + 8 * uu); ctx.fillStyle = 'rgba(12,10,18,.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx - bw / 2, by - bf * .75, bw, bf * 1.5, bf * .75) : ctx.rect(bx - bw / 2, by - bf * .75, bw, bf * 1.5); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(sl, bx, by + .5); } }
-        else { ctx.font = `900 ${19 * uu}px ${FONT}`; ctx.fillText(dd ? '✕' : (p._slot || JOBK[p.job] || ''), x, y + 0.5); if (mine) pill(String(p.name || '').replace(/'$/, '').slice(0, 7), x, y + PR + 14 * uu, 'rgba(12,10,18,.78)', '#fff', 15 * uu, 800); }
+        ctx.font = `900 ${12.5 * uu}px ${FONT}`; ctx.fillStyle = dd ? '#d0cdd8' : '#fff'; ctx.fillText(dd ? '✕' : (p._slot || JOBK[p.job] || ''), x, y + 0.5);
+        if (namesOn || mine) pill(String(p.name || '').replace(/'$/, '').slice(0, 7), x, y + PR + 9 * uu, dd ? 'rgba(80,78,90,.9)' : 'rgba(12,10,18,.8)', dd ? '#bbb' : '#fff', 10.5 * uu, 800);
         ctx.textBaseline = 'alphabetic';
         if (!dd) {
           // 맞은 공격: 기술 이름·피해가 위로 떠오름 (평타는 집중 보기일 때만)
@@ -570,13 +638,19 @@
       if (side) {
         lastSide = Math.floor(t / 150);
         const tm = `${mmss(t)} / ${mmss(D.dur)}`; if (tmEl.textContent !== tm) tmEl.textContent = tm;
-        if (document.activeElement !== rng) rng.value = t;
+        if (document.activeElement !== rng) rng.value = t; phEl.style.left = pct(t);
         const evs = D.deaths.filter(d => d.t <= t && t - d.t < 20000).map(d => `<div class="evd"><b>${mmss(d.t)} ${esc(d.name)} 사망</b> ← <button type="button" class="abk" data-ab="${esc(d.by)}" title="누르면 이 기믹 공략">${esc(LB(d.by))} 📖</button></div>`).concat(D.casts.filter(x => x.t <= t && t - x.t < 15000).slice(-5).reverse().map(x => `<div>${mmss(x.t)} 보스 시전 「${esc(x.n)}」</div>`));
         // 파티 절반 이상에게 걸린 버프(시너지·파티 경감)
         const bc = new Map(); D.PL.forEach(p => (p.buffs || []).forEach(b => { if ((b.b || []).some(q => q[0] <= t && t <= q[1])) bc.set(b.n, (bc.get(b.n) || 0) + 1); }));
         const pb = [...bc].filter(([, n]) => n >= Math.max(3, Math.ceil(D.PL.length / 2))).map(([n]) => n);
-        const nx = D.casts.find(x => x.t > t), cur = [...D.casts].reverse().find(x => x.t <= t && t - x.t < 6000);
-        const nxh = [cur ? `지금 <b>${esc(LB(cur.n))}</b>` : '', nx ? `다음 기믹 <b>${esc(LB(nx.n))}</b> ${((nx.t - t) / 1000).toFixed(0)}초 뒤` : '', pb.length ? `파티에 걸린 버프: <b style="color:#2e7d4f">${pb.map(esc).join(' · ')}</b>` : ''].filter(Boolean).join(' · ');
+        // 「지금」 카드: 시전 중인 기술 · 남은 초 · 공략 한 줄 · 다음/그다음
+        const cn = castsNow[0], up = D.casts.filter(x => x.t > t && (!cn || x.n !== cn.n)).slice(0, 2), c2 = cn ? cardTxt(cn.n) : (up[0] ? cardTxt(up[0].n) : null);
+        const u0 = cn && cn.e ? Math.min(1, (t - cn.s) / Math.max(1, cn.e - cn.s)) : 0;
+        const nxh = (cn ? `<div class="k">지금 시전 중</div><div class="nm2">${esc(LB(cn.n))}${cn.cnt > 1 ? ` ×${cn.cnt}` : ''}${cn.e ? `<em>${Math.max(0, (cn.e - t) / 1000).toFixed(1)}초 뒤</em>` : ''}</div><div class="cbar"><i style="width:${(u0 * 100).toFixed(0)}%"></i></div>`
+            : up[0] ? `<div class="k">다음 기믹</div><div class="nm2 wait">${esc(LB(up[0].n))}<em>${((up[0].t - t) / 1000).toFixed(0)}초 뒤</em></div>` : `<div class="k">다음 기믹</div><div class="nm2 wait">—</div>`)
+          + (c2 ? `<div class="tipl">📖 <b>${esc(c2.t)}</b> — ${esc(c2.s)}</div>` : '')
+          + (cn && up.length ? `<div class="nx2">${up.map((x, k) => `<div>${k ? '그다음' : '다음'}<b>${esc(LB(x.n))} · ${((x.t - t) / 1000).toFixed(0)}초</b></div>`).join('')}</div>` : '')
+          + (pb.length ? `<div class="pbf">파티 버프 <b>${pb.map(esc).join(' · ')}</b></div>` : '');
         if (nxEl._k !== nxh) { nxEl._k = nxh; nxEl.innerHTML = nxh; }
         if (focus) { const p = D.PL.find(q => String(q.id) === focus); if (p) {
           const hs = (p.th || []).filter(h => h[0] <= t && t - h[0] < 10000).slice(-6).reverse().map(h => `${mmss(h[0])} ${esc(D.ab[h[1]] || '공격')} <b>-${h[2]}</b>`);
@@ -590,47 +664,65 @@
       if (v3) { SC.casts = castsNow; SC.t = t; v3.update(SC); }
     }
     function loop(now) {
-      raf = requestAnimationFrame(loop);
+      raf = requestAnimationFrame(loop); drawInk(now);
       if (!play) { last = now; return; }
       const dt = Math.min(100, now - (last || now)); last = now; // 탭이 멈췄다 돌아와도 한 번에 튀지 않게
       if (now < holdUntil) { draw(); return; }
       const t1 = Math.min(D.dur, t + dt * speed * (boost ? 2 : 1));
       // 보스 기술마다 멈춤 (꾹 눌러 2배로 보는 중에도 멈춤 → 손을 떼도 멈춘 채로)
-      if (stopAtSkill) { const c = D.casts.find(x => x.t > t && x.t <= t1); if (c) { t = c.t; play = false; if (boost) { boost = false; spWas = false; skStop = true; } ppB.textContent = '▶ 재생'; draw(true); return; } }
+      if (stopAtSkill) { const c = D.casts.find(x => x.t > t && x.t <= t1); if (c) { t = c.t; play = false; if (boost) { boost = false; spWas = false; skStop = true; } ppB.textContent = '▶'; draw(true); return; } }
       // 사망 순간에 1.2초 멈춤
       if (stopAtDeath) { const d = D.deaths.find(x => x.t > t && x.t <= t1); if (d) { t = d.t; holdUntil = now + 1200; draw(true); return; } }
       t = t1;
-      if (t >= D.dur) { play = false; ppB.textContent = '▶ 재생'; }
+      if (t >= D.dur) { play = false; ppB.textContent = '▶'; }
       draw();
     }
     el.querySelector('.sk').addEventListener('change', e => { stopAtSkill = e.target.checked; });
-    ppB.addEventListener('click', () => { play = !play; if (t >= D.dur) t = 0; ppB.textContent = play ? '❚❚ 멈춤' : '▶ 재생'; });
+    ppB.addEventListener('click', () => { play = !play; if (t >= D.dur) t = 0; ppB.textContent = play ? '❚❚' : '▶'; });
     el.querySelectorAll('.sp').forEach(b => b.addEventListener('click', () => { speed = +b.dataset.v; el.querySelectorAll('.sp').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
     el.querySelector('.gh').addEventListener('change', e => { ghost = e.target.checked; draw(true); });
-    el.addEventListener('click', e => { const b = e.target.closest('.abk'); if (!b) return; e.stopPropagation(); play = false; ppB.textContent = '▶ 재생'; if (window.JamNoteLink && window.JamNoteLink.popup) window.JamNoteLink.popup(opt.zone, b.dataset.ab, el); });
+    el.addEventListener('click', e => { const b = e.target.closest('.abk'); if (!b) return; e.stopPropagation(); play = false; ppB.textContent = '▶'; if (window.JamNoteLink && window.JamNoteLink.popup) window.JamNoteLink.popup(opt.zone, b.dataset.ab, el); });
     el.querySelector('.zn').addEventListener('change', e => { zonesOn = e.target.checked; draw(true); });
     el.querySelector('.sd').addEventListener('change', e => { stopAtDeath = e.target.checked; });
     el.querySelector('.nm').addEventListener('change', e => { namesOn = e.target.checked; draw(true); });
     el.querySelector('.cs').addEventListener('change', e => { castsOn = e.target.checked; draw(true); });
     rng.addEventListener('input', () => { t = +rng.value; draw(true); });
     el.querySelectorAll('.rpl .p').forEach(r => r.addEventListener('click', () => { focus = focus === r.dataset.id ? null : r.dataset.id; el.querySelectorAll('.rpl .p').forEach(x => x.classList.toggle('fo', x.dataset.id === focus)); evKey = ''; draw(true); }));
-    el.querySelectorAll('.lane i.mk').forEach(b => b.addEventListener('click', () => { t = Math.max(0, +b.dataset.t - 1000); draw(true); }));
+    el.querySelectorAll('.trk i.cb2').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); t = Math.max(0, +b.dataset.t - 1000); draw(true); }));
     // 키보드: 스페이스 재생/멈춤 · ←→ 5초 · , . 1초
     // 키보드: 스페이스 = 재생/멈춤 (꾹 누르면 누르는 동안 2배) · ←→ 5초 · , . 1초. 옵션 버튼에 커서가 있어도 스페이스는 재생에만 씀
     const keyOk = e => { if (!el.isConnected) { off(); return false; } if (document.getElementById('jnl-pop')) return false; const a = document.activeElement || {}; if (/TEXTAREA|SELECT/.test(a.tagName || '') || (a.tagName === 'INPUT' && !/checkbox|range|radio|button/.test(a.type))) return false; if (a.isContentEditable) return false; return el.offsetParent !== null || jrp.classList.contains('fsm'); };
     const onKey = e => { if (!keyOk(e)) return;
       if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
         spDown = performance.now(); spWas = play; clearTimeout(spTimer);
-        spTimer = setTimeout(() => { boost = true; if (!play) { play = true; if (t >= D.dur) t = 0; } ppB.textContent = '⏩ 2배'; }, 280); return; }
+        spTimer = setTimeout(() => { boost = true; if (!play) { play = true; if (t >= D.dur) t = 0; } ppB.textContent = '⏩'; }, 280); return; }
       const k = e.key; let used = true; if (k === 'ArrowRight') t = Math.min(D.dur, t + 5000); else if (k === 'ArrowLeft') t = Math.max(0, t - 5000); else if (k === '.') t = Math.min(D.dur, t + 1000); else if (k === ',') t = Math.max(0, t - 1000); else used = false;
       if (used) { e.preventDefault(); draw(true); } };
     const onKeyUp = e => { if (!(e.key === ' ' || e.code === 'Space') || !keyOk(e)) return; e.preventDefault(); e.stopPropagation(); clearTimeout(spTimer);
-      if (boost) { boost = false; play = spWas; ppB.textContent = play ? '❚❚ 멈춤' : '▶ 재생'; } else if (skStop) { /* 꾹 누르는 중 보스 기술에서 멈춤 → 뗄 때는 그대로 멈춤 */ } else if (spDown) ppB.click(); skStop = false; spDown = 0; };
+      if (boost) { boost = false; play = spWas; ppB.textContent = play ? '❚❚' : '▶'; } else if (skStop) { /* 꾹 누르는 중 보스 기술에서 멈춤 → 뗄 때는 그대로 멈춤 */ } else if (spDown) ppB.click(); skStop = false; spDown = 0; };
     const off = () => { document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKeyUp, true); };
     document.addEventListener('keydown', onKey, true); document.addEventListener('keyup', onKeyUp, true);
     // 옵션은 마우스로만: 누른 뒤 포커스를 빼서 스페이스가 옵션을 바꾸지 않게
-    el.querySelectorAll('.ctl input[type=checkbox], .ctl button').forEach(x => x.addEventListener('click', () => setTimeout(() => x.blur(), 0)));
-    el.querySelectorAll('.djump button, .bar i.dm').forEach(b => b.addEventListener('click', () => { t = Math.max(0, +b.dataset.t - 3000); draw(true); }));
+    el.querySelectorAll('.opt input[type=checkbox], .ctl button, .stl button').forEach(x => x.addEventListener('click', () => setTimeout(() => x.blur(), 0)));
+    el.querySelectorAll('.trk b.dm').forEach(b => b.addEventListener('click', () => { t = Math.max(0, +b.dataset.t - 3000); draw(true); }));
+    // Shift + 끌기 = 강조펜 (빨간 빛 선, 손 떼면 0.7초 뒤 사라짐) · 2D·3D 둘 다
+    const inkCv = el.querySelector('canvas.ink'), ictx = inkCv.getContext('2d'), strokes = []; let curStroke = null, inkW = 0, inkH = 0;
+    const inkPt = e => { const r = stEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    stEl.addEventListener('pointerdown', e => { if (!e.shiftKey || e.button > 0 || e.target.closest('.stl')) return; e.preventDefault(); e.stopImmediatePropagation(); tipEl.hidden = true;
+      curStroke = { pts: [inkPt(e)], end: 0 }; strokes.push(curStroke); try { stEl.setPointerCapture(e.pointerId); } catch (e2) { } }, true);
+    stEl.addEventListener('pointermove', e => { if (!curStroke) return; e.stopImmediatePropagation(); const p = inkPt(e), l = curStroke.pts[curStroke.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 1.5) curStroke.pts.push(p); }, true);
+    const penUp = e => { if (!curStroke) return; e.stopImmediatePropagation(); curStroke.end = performance.now(); curStroke = null; };
+    stEl.addEventListener('pointerup', penUp, true); stEl.addEventListener('pointercancel', penUp, true);
+    function drawInk(now) {
+      if (!strokes.length && !inkCv._d) return; const r = stEl.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      if (r.width !== inkW || r.height !== inkH) { inkW = r.width; inkH = r.height; inkCv.width = inkW * d; inkCv.height = inkH * d; }
+      ictx.setTransform(d, 0, 0, d, 0, 0); ictx.clearRect(0, 0, inkW, inkH); inkCv._d = strokes.length > 0;
+      for (let i = strokes.length - 1; i >= 0; i--) { const st = strokes[i], a = st.end ? 1 - (now - st.end) / 700 : 1; if (a <= 0) { strokes.splice(i, 1); continue; }
+        if (st.pts.length < 2) { ictx.globalAlpha = a; ictx.fillStyle = '#ff3b30'; ictx.beginPath(); ictx.arc(st.pts[0][0], st.pts[0][1], 4, 0, 7); ictx.fill(); continue; }
+        const path = () => { ictx.beginPath(); ictx.moveTo(st.pts[0][0], st.pts[0][1]); for (let k = 1; k < st.pts.length - 1; k++) ictx.quadraticCurveTo(st.pts[k][0], st.pts[k][1], (st.pts[k][0] + st.pts[k + 1][0]) / 2, (st.pts[k][1] + st.pts[k + 1][1]) / 2); const l = st.pts[st.pts.length - 1]; ictx.lineTo(l[0], l[1]); };
+        ictx.lineCap = ictx.lineJoin = 'round'; ictx.globalAlpha = a * .9; ictx.shadowColor = 'rgba(255,59,48,.9)'; ictx.shadowBlur = 14; ictx.strokeStyle = '#ff3b30'; ictx.lineWidth = 6; path(); ictx.stroke();
+        ictx.shadowBlur = 0; ictx.globalAlpha = a; ictx.strokeStyle = 'rgba(255,255,255,.85)'; ictx.lineWidth = 2; path(); ictx.stroke(); }
+      ictx.globalAlpha = 1; ictx.shadowBlur = 0; }
     const ro = new ResizeObserver(fit); ro.observe(cv);
     raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); if (v3) { v3.dispose(); v3 = null; } off(); };
