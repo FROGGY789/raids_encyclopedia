@@ -828,7 +828,7 @@ html.jh-on .rv-fab{display:none}
     { const H = L.filter(x => x.role === 'H'); if (H.length) { const q = pick(H.slice().sort((a, b) => b.avg - a.avg)); add('💚', '생명보험 설계사상', q, `힐러 평균 ${Math.round(q.avg)}점`, `이 사람 있을 땐 HP바가 이상하게 안 닳음. 보장 범위 넓음`, '#2e9e55'); } }
     { const Dd = L.filter(x => x.role === 'D'); if (Dd.length) { const q = pick(Dd.slice().sort((a, b) => b.avg - a.avg)); add('⚔️', '딜 미터기 파괴자상', q, `딜러 평균 ${Math.round(q.avg)}점`, `보스 HP가 이 사람 근처에서 유독 빨리 녹음. 딜 미터기 AS 접수 중`, '#d24545'); } }
     { const C = L.filter(x => x.sc.length >= 4); if (C.length) { const q = pick(C.slice().sort((a, b) => (a.sc[0] - av(a.sc)) - (b.sc[0] - av(b.sc)))); if (av(q.sc) - q.sc[0] >= 5) add('☕', '예열 장인상', q, `첫 판 ${q.sc[0]}점 → 평균 ${Math.round(av(q.sc))}점`, `첫 판은 몸풀기일 뿐. 커피 한 잔 들어가면 그때부터 진짜 시작`, '#b5838d'); } }
-    { const Z = L.filter(x => x.m === 0 && x.tr >= 3), q = Z.length ? pick(Z) : null; if (q) add('👻', '유령상', q, `${q.tr}판 기믹 실수 0`, `장판이 이 사람을 못 찾음. 혹시 투명 망토 착용 중?`, '#9d4edd'); }
+    { const pav = av(L.map(x => x.avg)), q = pick(L.slice().sort((a, b) => Math.abs(a.avg - pav) - Math.abs(b.avg - pav))); add('🪞', '파티의 거울상', q, `평균 ${Math.round(q.avg)}점 (파티 평균 ${Math.round(pav)}점)`, `이 사람 점수만 보면 오늘 파티 컨디션이 다 보임. 걸어 다니는 파티 평균`, '#4d908e'); }
     const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
     return `<section><h3 class="serif">🏆 ${esc(zn)} 어워드 <small>${done.length}판 기준 · 절반 넘게 함께한 사람만 후보 · 재미로 보는 상</small></h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">${A.map(a => `<div style="border-radius:16px;padding:14px 16px;background:linear-gradient(160deg,${a.c}22,var(--card,#fff) 70%);border:1px solid ${a.c}55">
