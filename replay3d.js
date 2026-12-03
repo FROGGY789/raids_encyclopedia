@@ -57,6 +57,7 @@
     const ov = document.createElement('div'); ov.className = 'ov'; root.appendChild(ov);
     root.insertAdjacentHTML('beforeend', `<div class="vw"><button type="button" data-v="free" aria-pressed="true">비스듬히</button><button type="button" data-v="top">위에서</button><button type="button" data-v="low">낮게</button><select class="fol" title="이 사람을 따라가며 보기"><option value="">따라가기 없음</option>${(o.players || []).map(p => `<option value="${esc(p.id)}">${esc(p.slot ? p.slot + ' ' : '')}${esc(p.name)}</option>`).join('')}</select></div><div class="hint">끌기 = 돌리기 · 오른쪽 끌기 = 옮기기 · 휠 = 확대</div>`);
     const scene = new T.Scene();
+    const BADI = window.__jamBadSet || (window.__jamBadSet = new Set()); window.__jamBadIco = im => { BADI.add(im.getAttribute('src')); im.remove(); }; // 못 불러온 아이콘은 깨진 그림 대신 글자만
     const cam = new T.PerspectiveCamera(42, 1, 0.1, 800);
     const ctl = new OC(cam, renderer.domElement); ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minDistance = 6; ctl.maxDistance = R * 6;
     // 시점: 판 전체(+방위 글자)가 화면 비율에 맞게 꼭 들어오도록 거리를 계산
@@ -256,11 +257,19 @@
         u.mat.color.set(p.dd ? 0x6d6a78 : u.col); u.mat.emissive.set(p.hit && !p.dd ? 0xff2030 : 0x000000); u.mat.emissiveIntensity = p.hit ? 0.9 : 0;
         u.base.material.color.set(p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(p.fo ? 1.6 : 1);
         u.cage.visible = p.jl;
+        // 영혼: 죽으면 몸에서 빠져나가 위로 둥실, 부활하면 위에서 내려와 몸으로 쏙
+        { const sd = p.sd, sr = p.sr, on = (sd != null && sd < 2200) || (sr != null && sr < 1300);
+          if (on && !u.soul) { const sg = new T.Group(), sm = new T.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, depthWrite: false }); const hd = new T.Mesh(new T.SphereGeometry(0.38, 16, 12), sm); hd.position.y = 0.45; const tl = new T.Mesh(new T.ConeGeometry(0.38, 0.9, 16, 1, true).rotateX(Math.PI), sm); sg.add(hd, tl);
+            const em = new T.MeshBasicMaterial({ color: 0x223, transparent: true, depthWrite: false }); [-0.13, 0.13].forEach(x => { const e = new T.Mesh(new T.SphereGeometry(0.06, 8, 6), em); e.position.set(x, 0.5, 0.34); sg.add(e); }); sg.renderOrder = 6; g.add(sg); u.soul = sg; u.soulM = [sm, em]; }
+          if (u.soul) { u.soul.visible = on; if (on) { let y, a, sc = 1; const now = performance.now() / 1000;
+              if (sd != null) { const q = sd / 2200; y = 0.6 + q * 4.2; a = q < .15 ? q / .15 : 1 - Math.max(0, (q - .55) / .45); sc = 0.6 + Math.min(1, q * 3) * 0.4; u.soul.position.x = Math.sin(now * 5 + q * 6) * 0.35 * q; }
+              else { const q = sr / 1300, e = 1 - Math.pow(1 - q, 2); y = 4.6 - e * 3.9; a = q < .2 ? q / .2 : q > .85 ? (1 - q) / .15 : 1; sc = 1 - q * 0.35; u.soul.position.x = Math.sin(now * 6) * 0.2 * (1 - q); }
+              u.soul.position.y = y; u.soul.scale.setScalar(sc); u.soul.rotation.y = -g.rotation.y; u.soulM[0].opacity = 0.75 * a; u.soulM[1].opacity = 0.9 * a; } } }
         const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mk.has(p.id) ? `<div class="mk">징 ${esc(mk.get(p.id))}</div>` : '');
         const pk = [p.slot || p.job, p.name, p.role, !!p.dd, !!p.fo].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.fo ? p.name : (Array.from(String(p.name || ''))[0] || ''), p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.02 * o.ar, 0.02, 1); u.ar = o.ar; }
         u.base0 = 0.02; u.plate.position.y = 0.02; u.plate.visible = S.nm !== false || p.fo;
         const star = S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<div class="ag">★</div>' : '';
-        const ca = p.ca && !p.dd ? `<div class="ci" style="opacity:${Math.max(0.2, 1 - p.ca.a / 1400).toFixed(2)}">${p.ca.u ? `<img src="${esc(p.ca.u)}" alt="">` : ''}<span>${esc(p.ca.n.slice(0, 10))}</span></div>` : '';
+        const ca = p.ca && !p.dd ? `<div class="ci" style="opacity:${Math.max(0.2, 1 - p.ca.a / 1400).toFixed(2)}">${p.ca.u && !BADI.has(p.ca.u) ? `<img src="${esc(p.ca.u)}" alt="" onerror="window.__jamBadIco&&window.__jamBadIco(this)">` : ''}<span>${esc(p.ca.n.slice(0, 10))}</span></div>` : '';
         if (top || star || ca) label('p' + p.id, P3(p.x, p.y, p.dd ? 1.4 : 2.7), '', `<div style="display:flex;flex-direction:column;align-items:center">${ca}${top}${star}</div>`, g); });
       PL.forEach((g, k) => { if (!plSeen.has(k)) g.visible = false; });
       // 탱교: 별이 이전 탱커 머리 위에서 포물선으로 새 탱커에게 날아감

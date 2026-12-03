@@ -550,7 +550,7 @@
       ctx.textAlign = 'center';
     }
     // 3D 보기 중에는 안 보이는 2D 판을 그리지 않음(장면 데이터 SC 만 만듦) → 렉 줄이기
-    const NUL = new Proxy({}, { get: (o, k) => k === 'measureText' ? () => ({ width: 0 }) : /^create|^get/.test(k) ? () => ({ addColorStop() {} }) : k === 'canvas' ? cv : () => {}, set: () => true });
+    const NST = [], NUL = new Proxy({ globalAlpha: 1 }, { get: (o, k) => k in o ? o[k] : k === 'save' ? () => NST.push(o.globalAlpha) : k === 'restore' ? () => { if (NST.length) o.globalAlpha = NST.pop(); } : k === 'measureText' ? () => ({ width: 0 }) : /^create|^get/.test(k) ? () => ({ addColorStop() {} }) : k === 'canvas' ? cv : () => {}, set: (o, k, v) => { if (k === 'globalAlpha') o[k] = v; return true; } }); // 장판 투명도(globalAlpha)는 3D 로 넘기므로 기억
     let ctx = ctx0;
     function draw(force) {
       ctx = v3 ? NUL : ctx0;
@@ -678,7 +678,7 @@
  const r2 = PR * 1.65; ctx.fillStyle = 'rgba(170,166,190,.35)'; ctx.fillRect(x - r2, y - r2, r2 * 2, r2 * 2); ctx.strokeStyle = '#d9d6e8'; ctx.lineWidth = 3.5; ctx.strokeRect(x - r2, y - r2, r2 * 2, r2 * 2); ctx.lineWidth = 2; ctx.beginPath(); [-0.5, 0, 0.5].forEach(f => { ctx.moveTo(x + f * r2, y - r2); ctx.lineTo(x + f * r2, y + r2); }); ctx.stroke(); const ghp = hpStep(D.pos[jl.id], t); pill('🔒 감옥' + (ghp != null ? ' ' + Math.round(ghp) + '%' : ''), x, y - r2 - 11 * uu, '#e4e1f2', '#1c1a24', 12 * uu, 900); }
         HOV.push({ ent: 2, sx: x, sy: y, rad: PR + 3, p, dd, hp: a[4], jl: !!jl });
         scrPos.set(String(p.id), [x, y]);
-        SC.pl.push({ id: String(p.id), x: jl ? jl._gi.pin[0] : a[1], y: jl ? jl._gi.pin[1] : a[2], h: a[3], role: p._role, slot: p._slot || '', name: String(p.name || '').replace(/'$/, ''), job: JOBK[p.job] || '', dd, jl: !!jl, hit: hitNow, me: !!p.me, fo: mine, hp: a[4] });
+        SC.pl.push({ id: String(p.id), x: jl ? jl._gi.pin[0] : a[1], y: jl ? jl._gi.pin[1] : a[2], h: a[3], role: p._role, slot: p._slot || '', name: String(p.name || '').replace(/'$/, ''), job: JOBK[p.job] || '', dd, jl: !!jl, hit: hitNow, me: !!p.me, fo: mine, hp: a[4], sd: dd ? t - deadD.get(p.id).t : null, sr: (() => { const r = D.deaths.find(d => d.id === p.id && d.rv <= t && t - d.rv < 1600); return r ? t - r.rv : null; })() }); // sd=죽은 지 몇 ms(영혼 나감), sr=부활한 지 몇 ms(영혼 들어옴)
         ctx.fillStyle = dd ? '#6d6a78' : col; ctx.beginPath(); ctx.arc(x, y, p.me ? PR * 1.12 : PR, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = hitNow && !dd ? '#ff3b4d' : '#fff'; ctx.lineWidth = hitNow && !dd ? 4.5 : p.me ? 3.5 : 2.5; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
