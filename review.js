@@ -761,7 +761,11 @@ html.jh-on .rv-fab{display:none}
     const cell = (r, f, good, prevR) => { if (!r.s) return '<td class="n meta">-</td>'; const v = f(r.s), pv = prevR && prevR.s ? f(prevR.s) : null; let dl = ''; if (pv != null && v != null && typeof v === 'number' && v !== pv) { const up = v > pv; dl = ` <em class="${up === good ? 'up' : 'down'}">${up ? '▲' : '▼'}</em>`; } return `<td class="n">${v == null ? '-' : typeof v === 'number' && v % 1 ? v.toFixed(1) : v}${dl}</td>`; };
     const keys = [...new Set(done.flatMap(r => (r.s.parts || []).map(p => p.k)))];
     const tag = r => { if (!r.x.f.kill) return `<span class="w">${remain(r).toFixed(1)}%</span>`; const d = r.s ? r.s.partyDeaths : r.x.deaths, t = clearTag(d, r.s && r.s.party ? r.s.party.length : 8); return `<span class="${t.c}">${t.t}</span>`; };
-    body.innerHTML = `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${r.s ? ` · ${r.s.score}점` : ''}</small></button>`).join('')}</div>
+    const C0 = cmpCtx || {}, ct = C0.ctab || 'all', zn = String(C0.zone || C0.boss || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, '');
+    const tabsH = `<div class="ctabs" role="tablist" style="display:flex;gap:6px;margin:0 0 14px"><button type="button" role="tab" data-ct="all" aria-selected="${ct === 'all'}" style="${ctS(ct === 'all')}">📊 한눈에 비교</button><button type="button" role="tab" data-ct="aw" aria-selected="${ct === 'aw'}" style="${ctS(ct === 'aw')}">🏆 ${esc(zn)} 어워드</button></div>`;
+    const bindCt = () => body.querySelectorAll('[data-ct]').forEach(b => b.addEventListener('click', () => { if (cmpCtx) cmpCtx.ctab = b.dataset.ct; drawCompare(rows); }));
+    if (ct === 'aw') { body.innerHTML = tabsH + awards(rows, zn); bindCt(); return; }
+    body.innerHTML = tabsH + `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${r.s ? ` · ${r.s.score}점` : ''}</small></button>`).join('')}</div>
       <div class="dtwo"><section><h3 class="serif">트라이 흐름 <small>빨강 = 보스 남은 HP(낮을수록 좋음) · 보라 점선 = 내 점수</small></h3>${svg}</section>
       <section><h3 class="serif">${rows.length >= 2 ? `${rows[rows.length - 1].i}트 vs ${rows[rows.length - 2].i}트` : '비교'} <small>바로 앞 트라이와 비교</small></h3>
         <div class="bw2"><div class="good"><b>나아진 것</b>${better.length ? '<ul>' + better.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">-</p>'}</div>
@@ -782,9 +786,42 @@ html.jh-on .rv-fab{display:none}
         <tr><td>실전투 DPS</td>${rows.map((r, i) => cell(r, s => s.dps != null ? Math.round(s.dps) : null, true, rows[i - 1])).join('')}</tr>
         <tr><td>처음 죽은 사람</td>${rows.map(r => `<td class="n" style="white-space:normal;min-width:110px">${r.s && r.s.firstDeath ? `${mmss(r.s.firstDeath.t)} ${esc(r.s.firstDeath.who)}<br><span class="meta">${esc(r.s.firstDeath.by)}</span>` : r.s ? '-' : '<span class="meta">-</span>'}</td>`).join('')}</tr>
       </table></div></section>`;
+    bindCt();
     body.querySelectorAll('[data-o]').forEach(th => th.addEventListener('click', () => { const [c, f, m] = th.dataset.o.split(':'); if (m != null) { const C0 = cmpCtx; tab = 'fight'; window.JamLive.setBack(() => { cmpCtx = C0; compareAct(C0.zone, C0.arr.map(x => ({ id: x.r.code, month: x.month, start: x.at, dur: x.f.endTime, result: x.f.kill ? 'kill' : 'wipe', bossPct: x.f.fightPercentage, deaths: x.deaths }))); }); window.JamLive.openIn(bd, c, m); return; } openFight(c, +f); }));
   }
 
+  const ctS = on => `width:auto;border:1px solid ${on ? '#2a6fd0' : 'var(--line,#dddbe2)'};background:${on ? '#2a6fd0' : 'var(--card,#fff)'};color:${on ? '#fff' : 'var(--ink,#16151a)'};border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer`;
+  // 어워드: 트라이 전체를 놓고 파티원에게 주는 (웃긴) 상
+  function awards(rows, zn) {
+    const done = rows.filter(r => r.s && r.s.party && r.s.party.length);
+    if (done.length < 2) return '<p class="hint">트라이 점수가 2판 이상 계산되면 시상식이 열림 🎤 (위에서 점수 계산이 끝날 때까지 잠깐만)</p>';
+    const P = new Map();
+    done.forEach((r, k) => r.s.party.forEach(p => { const q = P.get(p.name) || P.set(p.name, { n: p.name, job: p.job, role: p.role, me: p.me, sc: [], d: 0, m: 0, up: [], fd: 0, tr: 0, idx: [] }).get(p.name);
+      q.sc.push(p.score); q.idx.push(k); q.d += p.deaths || 0; q.m += p.mist || 0; if (p.up != null) q.up.push(p.up); q.tr++; }));
+    done.forEach(r => { const w = r.s.firstDeath && r.s.firstDeath.who; if (w && P.has(w)) P.get(w).fd++; });
+    const L = [...P.values()].filter(q => q.tr >= Math.max(2, Math.ceil(done.length / 2)));
+    if (!L.length) return '<p class="hint">여러 트라이에 함께한 사람이 없어서 시상 보류 🙈</p>';
+    const av = a => a.reduce((x, y) => x + y, 0) / a.length, sd = a => { const m = av(a); return Math.sqrt(av(a.map(x => (x - m) ** 2))); };
+    L.forEach(q => { q.avg = av(q.sc); q.sd = sd(q.sc); const h = Math.max(1, Math.floor(q.sc.length / 3)); q.gr = av(q.sc.slice(-h)) - av(q.sc.slice(0, h)); q.dpt = q.d / q.tr; q.mpt = q.m / q.tr; q.upA = q.up.length ? av(q.up) : null; });
+    const W = new Set(), pick = arr => arr.find(x => !W.has(x.n)) || arr[0], top = (f, dir) => pick(L.slice().sort((a, b) => dir * (f(b) - f(a))));
+    const A = [];
+    const add = (ic, t, q, v, line, c) => { if (q) { W.add(q.n); A.push({ ic, t, q, v, line, c }); } };
+    { const q = top(x => x.avg, 1); add('👑', '이 구역의 주인공상', q, `평균 ${Math.round(q.avg)}점`, `${done.length}판 내내 점수판 꼭대기. 다들 이 사람 따라 하면 됨`, '#d6a700'); }
+    { const q = top(x => x.gr, 1); if (q.gr > 0) add('🚀', '폭풍 성장상', q, `초반 대비 +${Math.round(q.gr)}점`, `처음엔 누구셨더라… 지금은 완전 다른 사람. 트라이가 사람을 만든다`, '#2e9e55'); }
+    { const C = L.filter(x => x.tr >= 3); const q = C.length ? pick(C.slice().sort((a, b) => a.sd - b.sd)) : null; if (q) add('🤖', '인간 메트로놈상', q, `점수 흔들림 ±${q.sd.toFixed(1)}`, `무슨 일이 터져도 늘 그 점수. 혹시 사람 아니고 봇 아님?`, '#5b6bd6'); }
+    { const q = top(x => -x.dpt, 1); add('🪶', '불사조상', q, q.d ? `${q.tr}판 동안 ${q.d}번 사망` : `${q.tr}판 동안 사망 0`, q.d ? `바닥에 거의 안 누움. 목숨 관리 장인` : `한 번도 안 누웠음. 신내림 의심`, '#e0533c'); }
+    { const q = top(x => -x.mpt, 1); add('🕺', '장판 위의 무용수상', q, `기믹 실수 판당 ${q.mpt.toFixed(1)}번`, `장판이 알아서 비켜 가는 수준. 스텝이 예술`, '#8a5fd0'); }
+    { const C = L.filter(x => x.upA != null); const q = C.length ? pick(C.slice().sort((a, b) => b.upA - a.upA)) : null; if (q) add('⌨️', '손가락 과열상', q, `GCD ${(q.upA * 100).toFixed(1)}%`, `글쿨이 쉴 틈이 없음. 키보드 수리비 청구 예정`, '#2a6fd0'); }
+    { const q = L.slice().sort((a, b) => b.fd - a.fd)[0]; if (q.fd >= 2) add('🎬', '오프닝 테이프 커팅상', q, `파티 첫 사망 ${q.fd}번`, `전멸의 서막은 늘 이 분이 엶. 길을 몸소 알려 주는 선구자`, '#c0283a'); }
+    { const q = L.slice().sort((a, b) => b.dpt - a.dpt)[0]; if (q.d >= 3) add('🛏️', '바닥 체험단상', q, `${q.tr}판 동안 ${q.d}번 사망`, `바닥 온도·질감 리뷰 가능. 다음엔 서서 리뷰 부탁`, '#6f6c78'); }
+    { const C = L.filter(x => x.tr >= 3); const q = C.length ? pick(C.slice().sort((a, b) => b.sd - a.sd)) : null; if (q && q.sd >= 8) add('🎢', '롤러코스터상', q, `최고 ${Math.max(...q.sc)} · 최저 ${Math.min(...q.sc)}`, `잘할 땐 에이스, 아닐 땐… 다음 판 운세가 제일 궁금한 사람`, '#d08a2e'); }
+    const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
+    return `<section><h3 class="serif">🏆 ${esc(zn)} 어워드 <small>${done.length}판 기준 · 절반 넘게 함께한 사람만 후보 · 재미로 보는 상</small></h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">${A.map(a => `<div style="border-radius:16px;padding:14px 16px;background:linear-gradient(160deg,${a.c}22,var(--card,#fff) 70%);border:1px solid ${a.c}55">
+        <div style="font-size:30px;line-height:1">${a.ic}</div><div style="margin:6px 0 2px;font-size:12.5px;font-weight:800;color:${a.c}">${esc(a.t)}</div>
+        <div style="font-size:19px;font-weight:900"><span style="display:inline-block;font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:3px;background:${RC[a.q.role] || '#888'}">${esc(a.q.job || '')}</span>${esc(a.q.n)}${a.q.me ? ' <span class="meta" style="font-size:12px">(나)</span>' : ''}</div>
+        <div style="font-size:13px;font-weight:800;margin:4px 0">${esc(a.v)}</div><div class="meta" style="font-size:12.5px;line-height:1.5">${esc(a.line)}</div></div>`).join('')}</div></section>`;
+  }
   // 트라이 비교: 파티원별 점수 흐름
   function partyCmp(rows) {
     const done = rows.filter(r => r.s && r.s.party);

@@ -104,7 +104,7 @@
 
   /* ---------- 레지스트리: draw() 에서 호출 ---------- */
   const REG = (window.__arena = window.__arena || []);
-  window.Arena3D = {
+  window.Arena3D = { _stepSkill: (c, i, r) => stepSkill(c, i, r),
     open: (items, opts) => open(items, opts), register: items => REG.push(items) - 1,
     // 페이즈 연속 재생: 그 페이즈 첫 기믹부터 끝까지 이어서
     // 레이드 전체 연속 재생: 첫 페이즈 첫 기믹부터 마지막 페이즈 끝까지
@@ -131,6 +131,35 @@
     return h || name;
   }
 
+  // 공략 순서 각 줄의 굵은 제목 앞에 붙일 [기술 이름]: 그 줄에 나오는 보스 기술 → 없으면 그 줄이 재생하는 장면의 시전 → 없으면 카드의 대표 기술
+  const SKN = new Map();
+  function skillNames() {
+    if (SKN.size) return SKN;
+    const AE = window.JAM_AB_EN || {}; Object.keys(AE).forEach(k => { if (/[가-힣]/.test(k)) SKN.set(String(AE[k]).toLowerCase(), k); });
+    Object.keys(KO_CAST).forEach(k => SKN.set(k, KO_CAST[k])); return SKN;
+  }
+  function cardSkills(c) {
+    const M = skillNames(), out = [];
+    const add = n => { n = String(n || '').trim(); if (n && !out.includes(n)) out.push(n); };
+    const enOf = t => String(t || '').split(/\s*(?:\/|→|->|·|,|\+)\s*/).map(x => x.replace(/\(.*?\)|[×x]\s*\d+|#\d+/g, '').trim().toLowerCase()).filter(Boolean);
+    enOf(htmlText(c.cast)).concat(enOf(htmlText(c.en))).forEach(e => { if (M.get(e)) add(M.get(e)); });
+    (c.d || []).forEach(o => (o.seq || []).forEach(f => { if (f.cast) { const k = koCast(f.cast, null); if (/[가-힣]/.test(k)) add(k); } }));
+    return out;
+  }
+  function findSk(t, CS) { const M = skillNames(), all = CS.concat([...new Set(M.values())].filter(n => n.length >= 3 && !CS.includes(n)));
+    let best = null, bp = 1e9; all.forEach(n => { const k = t.indexOf(n); if (k >= 0 && (k < bp || (k === bp && n.length > best.length))) { best = n; bp = k; } }); return best; }
+  function stepSkill(c, i, raw) {
+    const CS = cardSkills(c), sp = window.JamMit && window.JamMit.splitStep ? window.JamMit.splitStep(raw) : { head: raw };
+    const h = findSk(htmlText(sp.head), CS); if (h) return h; // 굵은 제목에 기술 이름이 있으면 그것
+    const GIM = { '말뚝': '염옥의 말뚝' }, ht = htmlText(c.h); for (const k in GIM) if (ht.startsWith(k) || htmlText(sp.head).includes(k)) return GIM[k]; // 기술 이름 대신 물건 이름으로 부르는 기믹
+    const sq = c.seqMap && c.seqMap[i]; if (sq != null) { let n = 0; for (const o of c.d || []) for (const f of o.seq || []) { n++; if (n === sq && f.cast) return koCast(f.cast, c); } }
+    if (c._sk0 == null) { // 카드 대표: 시전 칸 → 카드에서 가장 많이 나오는 기술 → 장면 시전
+      const M = skillNames(), en = String(htmlText(c.cast) || '').split(/\s*(?:\/|→|->)\s*/)[0].replace(/\(.*?\)|[×x]\s*\d+|#\d+/g, '').trim().toLowerCase();
+      let k0 = M.get(en) || '';
+      if (!k0) { const cnt = new Map(); [htmlText(c.h)].concat((c.steps || []).map(htmlText)).forEach(t => { const f = findSk(t, CS); if (f) cnt.set(f, (cnt.get(f) || 0) + 1); }); k0 = [...cnt].sort((x, y) => y[1] - x[1])[0]; k0 = k0 ? k0[0] : (CS[0] || ''); }
+      c._sk0 = k0; }
+    return c._sk0;
+  }
   /* ---------- 카드 정보 (window.UWU) ---------- */
   const U = () => (window.JamNotes && window.UWU && window.UWU.PH) ? window.JamNotes.all() : (window.UWU && window.UWU.PH ? window.UWU : null);
   function metaOf(items) {
@@ -442,7 +471,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 .a3d-side ol{margin:0;padding-inline-start:20px}.a3d-side li{margin:4px 0}
 .a3d-side ol.go li{cursor:pointer;border-radius:8px;padding:3px 6px;margin:2px -6px}
 .a3d-side ol.go li:hover{background:color-mix(in srgb,var(--a3d-ink) 7%,transparent)}
-.a3d-side ol.go li b{display:block}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
+.a3d-side ol.go li b{display:block}.a3d-side ol.go li b .stk{color:#c0283a;margin-right:5px}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
 .a3d-side .gohint{font-size:12px;color:var(--a3d-sub);margin:0 0 6px}
 .a3d-side .hist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
 .a3d-side .hist li{border:1px solid var(--a3d-line);border-radius:10px;padding:8px 10px;margin:0}
@@ -688,7 +717,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     steps.forEach((t, i) => {
       const li = document.createElement('li'); li.dataset.i = i; li.tabIndex = 0;
       { const raw = meta ? (meta.c.steps || [])[i] : t, sp = window.JamMit && window.JamMit.splitStep && raw != null ? window.JamMit.splitStep(raw) : null;
-        if (sp) { const hb = document.createElement('b'); hb.textContent = htmlText(sp.head); li.appendChild(hb); sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
+        if (sp && meta) { const sk = stepSkill(meta.c, i, raw); if (sk) { const hp = htmlText(sp.head).replace(/[\s.:]+$/, '');
+            if (hp.startsWith(sk)) { let rest = hp.slice(sk.length).trim(); const pm = rest.match(/^\((.+)\)$/); if (pm) rest = pm[1]; if (!rest || pm) sp.head = rest || (sp.items.length ? sp.items.shift() : ''); }
+            li._sk = sk; } }
+        if (sp) { const hb = document.createElement('b'); if (li._sk) { const tg = document.createElement('span'); tg.className = 'stk'; tg.textContent = '[' + li._sk + ']'; hb.appendChild(tg); } hb.appendChild(document.createTextNode(htmlText(sp.head))); li.appendChild(hb); sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
         else li.textContent = t; }
       if (meta) { li.setAttribute('data-why', meta.key + '|#' + i); if (hasStepWhy(meta.key, i)) li.classList.add('has-why'); li.setAttribute('data-star', '1'); }
       const go = () => R && R.gotoLine && R.gotoLine(i);

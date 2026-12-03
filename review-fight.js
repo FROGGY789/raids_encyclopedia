@@ -383,9 +383,9 @@
       ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span></div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
       <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
-      <div class="jmode" role="group" aria-label="보기"><button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>사람별 피드백</small></button></div>
+      <div class="jmode" role="group" aria-label="보기"><button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div>
       ${S.mode === 'coach' ? `<div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}"><i style="background:${ROLE_C[roleOf(p.job)]}">${esc(jobKo(p.job))}</i>${esc(p.name)}${(S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>` : ''}
-      <div class="tabs" role="tablist">${(S.mode === 'party' ? PTABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []) : CTABS).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>`;
+      <div class="tabs" role="tablist">${(S.mode === 'party' ? PTABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []).concat(gdSet(S) ? [['gd', '📖 공략 보기']] : []) : CTABS).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>`;
   }
   function bindHead(S) {
     S.el.querySelector('.back').addEventListener('click', S.opt.back);
@@ -403,13 +403,15 @@
   }
   function render(S) {
     if (S._rpOff) { S._rpOff(); S._rpOff = null; }
-    const body = S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
+    const body = S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { gd: vGd, ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
     S.el.classList.toggle('pmode', S.mode === 'party');
     S.el.innerHTML = head(S) + (S.perr && !S.P ? `<p class="err">이 사람 기록을 못 읽음: ${esc(S.perr)}</p>` : '') + body;
     bindHead(S);
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
     S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; render(S); }));
     if (window.JamNoteLink) window.JamNoteLink.bind(S.el);
+    S.el.querySelectorAll('[data-g3]').forEach(b => b.addEventListener('click', () => { const G = gdSet(S), [pi, ci] = b.dataset.g3.split(':').map(Number), ph = G.set.PH[pi], c = ph.cards[ci]; window.JamNoteLink.open3d({ set: G.set, ph, ci, card: c, title: gdTxt(c.h) }); }));
+    S.el.querySelectorAll('[data-gopen]').forEach(b => b.addEventListener('click', () => window.JamNoteLink.open(gdSet(S).r)));
     if (S.tab === 'rp' && window.JamReplay) { if (!S.dc && !S.dcBusy && S.deaths.length) loadDC(S).then(() => { if (S.tab === 'rp') render(S); }); S._rpOff = window.JamReplay.mount(S.el.querySelector('.rp-host'), S.opt.replay, { zone: zoneOf(S), t0: S.rpT || 0, onTime: t => { S.rpT = t; }, causes: S.dc && !S.dc.err ? S.dc.D.map(x => ({ t: x.d.t, id: x.id, name: x.name, why: x.why, sk: x.kb ? abName(S, x.kb.g) : x.d.by })) : null }); }
     S.el.querySelectorAll('[data-rp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); S.rpT = Math.max(0, +b.dataset.rp - 6000); S.tab = 'rp'; render(S); }));
     S.el.querySelectorAll('[data-pp]').forEach(tr => tr.addEventListener('click', () => { if (S.mode === 'party') { S.mode = 'coach'; S.tab = 'sum'; } pick(S, +tr.dataset.pp); }));
@@ -499,6 +501,16 @@
         ${full ? `<table class="bwtop">${top.map(q => `<tr><td>${jobTag(q.x.p.job)}${esc(q.x.p.name)}${S.deaths.some(d => d.id === q.x.p.id && d.t < w.s) ? ' <span class="meta" style="color:#c0283a">✕ 이미 사망</span>' : ''}</td><td style="width:55%">${bar(q.d, top[0].d, q.x.c)}</td><td class="n">${num(q.d / Math.max(1, (w.e - w.s) / 1000))}</td></tr>`).join('')}</table>` : `<p class="meta" style="margin:6px 0 0">많이 넣은 사람: ${top.map(q => `${esc(q.x.p.name)} ${num(q.d / Math.max(1, (w.e - w.s) / 1000))}`).join(' · ')}</p>`}</div>`;
     }).join('');
   }
+  /* 공략 보기: 이 레이드 공략일지 카드를 페이즈 순서대로 · 카드마다 3D */
+  const gdTxt = h => { const d = document.createElement('div'); d.innerHTML = String(h || ''); return d.textContent.replace(/\s+/g, ' ').trim(); };
+  function gdSet(S) { const L = window.JamNoteLink, r = L && window.JamNotes && L.raidOf(zoneOf(S)), set = r && window.JamNotes.forRaid(r); return set && set.PH && set.PH.length ? { r, set } : null; }
+  function vGd(S) {
+    const G = gdSet(S); if (!G) return '<p class="empty">이 지역 공략일지가 아직 없음</p>';
+    return `<section><h3>공략 보기 <small><button type="button" data-gopen="1" style="padding:2px 8px;font-size:12px">공략일지에서 열기 →</button></small></h3><p class="meta" style="margin:0 0 10px">카드의 ▶ 3D 를 누르면 그 기믹을 순서대로 재생</p>
+      ${G.set.PH.map((ph, pi) => `<h4 style="margin:16px 0 8px;color:${esc(ph.color || '#555')}">${esc(gdTxt(ph.name))}</h4><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">
+        ${(ph.cards || []).map((c, ci) => `<div style="border:1px solid var(--line,#e6e3ee);border-radius:12px;padding:10px 12px;background:var(--card,#fff)"><div style="display:flex;gap:8px;align-items:flex-start"><b style="flex:1;font-size:14.5px">${esc(gdTxt(c.h))}</b>${c.d && window.Arena3D ? `<button type="button" data-g3="${pi}:${ci}" style="flex:none;width:auto;border:0;border-radius:999px;padding:3px 11px;background:#2a6fd0;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer">▶ 3D</button>` : ''}</div>
+          <ol style="margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.6">${(c.steps || []).map(x => `<li>${x}</li>`).join('')}</ol>${c.tip ? `<p style="margin:6px 0 0;font-size:12.5px;background:#fff6e0;border-radius:8px;padding:6px 8px">💡 ${c.tip}</p>` : ''}</div>`).join('')}</div>`).join('')}</section>`;
+  }
   /* 뼈아픈 기믹: 이 판에서 사람을 죽였거나, 피할 수 있었는데 (1~2명만) 맞은 공격 순 */
   function painful(S) {
     const dc = S.dc; if (!dc || dc.err || !dc.CL) return [];
@@ -518,8 +530,35 @@
   function painHtml(S, max) {
     const L = painful(S).slice(0, max || 5);
     if (!L.length) return '<p class="empty" style="margin:0">사망도 실수 피격도 없음 👍</p>';
-    return L.map(g => `<div class="gk"><span class="gkn"><b>${esc(g.n)}</b>${nl(S, g.n)}</span><span class="gkc">${g.deaths ? `<span class="chip" style="background:#e5484d">사망 ${g.deaths}</span>` : ''}${g.miss ? `<span class="chip" style="background:#e58a00">피격 ${g.miss}</span>` : ''}</span>
+    return L.map(g => `<div class="gk"><span class="gkn"><b>${esc(g.n)}</b></span><span class="gkc">${g.deaths ? `<span class="chip" style="background:#e5484d">사망 ${g.deaths}</span>` : ''}${g.miss ? `<span class="chip" style="background:#e58a00">피격 ${g.miss}</span>` : ''}</span>
       <small>${g.first != null ? `처음 ${mmss(g.first)} · ` : ''}${g.casts}번 나옴${g.who.size ? ' · ' + [...g.who].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([n, v]) => `${esc(n)} ${v}`).join(' · ') : ''}</small></div>`).join('') + '<p class="meta" style="margin:6px 0 0">사망 × 3 + 피격 수 순 · 피격 = 1~2명만 맞은 공격(탱버 제외)</p>';
+  }
+  /* 이번 판을 속보 기사 단신처럼 (재미로) */
+  function newsHtml(S, dc, f, head, sub) {
+    const seed = String(S.code || '') + ':' + (S.fid || '') + ':' + Math.round(S.dur || 0); let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const pk = a => a[(h = (h * 1103515245 + 12345) >>> 0) % a.length];
+    const nm = n => String(n || '').replace(/'$/, ''), zn = String(zoneOf(S) || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전)$/, '') || '전장', boss = nm(f.name || '보스');
+    const left = f.fightPercentage != null ? (+f.fightPercentage).toFixed(1) : null, nd = S.deaths.length;
+    let kick = '속보', hl = '', body = '';
+    if (dc && dc.wipe) {
+      const w = dc.wipe, who = nm(w.first.name), sk = w.first.kb ? abName(S, w.first.kb.g) : w.first.d.by, n = w.chain.length;
+      hl = pk([`「${sk}」 한 방에 파티 와르르… ${who} 씨 첫 희생 후 ${n}명 연쇄 붕괴`, `${boss}, 「${sk}」로 파티 도미노 격파… "${who} 씨부터 넘어졌다"`, `[단독] ${mmss(w.first.d.t)} 「${sk}」 참사… ${n}명 줄줄이 바닥행`]);
+      body = `【${esc(zn)}=회초리 통신】 ${mmss(w.first.d.t)}경 ${esc(who)} 씨가 「${esc(sk)}」에 맞아 쓰러지면서 파티가 걷잡을 수 없이 무너졌다. ` +
+        (sub ? `현장 관계자는 "${esc(sub.replace(/[.。]\s*$/, ''))}"라고 전했다. ` : '') +
+        `이후 ${n}명이 잇달아 바닥에 누웠고${left != null ? `, ${esc(boss)}${JO(boss, '은')} 체력 ${left}%를 남긴 채 유유히 자리를 지켰다` : ', 파티는 결국 전멸했다'}. ` +
+        pk([`파티원들은 "다음엔 진짜 된다"며 재도전 의지를 불태우는 것으로 알려졌다.`, `일각에서는 "공략을 한 번만 더 보자"는 목소리가 나오고 있다.`, `현장에는 한동안 무거운 침묵이 흘렀다는 후문이다.`]);
+    } else if (f.kill && !nd) {
+      kick = '경축'; hl = pk([`${boss}, 끝내 무릎 꿇어… 파티 전원 무사 귀환`, `[호외] 사망자 0명! ${boss} 상대로 완벽한 승리`, `"아무도 안 죽었다" ${boss} 토벌 작전 대성공`]);
+      body = `【${esc(zn)}=회초리 통신】 파티가 ${mmss(S.dur)} 만에 ${esc(boss)}${JO(boss, '을')} 쓰러뜨렸다. 단 한 명의 낙오자도 없는 깔끔한 승리였다. ` + pk([`관계자들은 "이게 원래 우리 실력"이라며 담담한 반응을 보였다.`, `축하 파티(?)는 다음 트라이까지 이어질 전망이다.`, `${esc(boss)} 측은 "할 말 없다"며 말을 아꼈다.`]);
+    } else if (f.kill) {
+      kick = '속보'; hl = pk([`상처뿐인 영광… 사망 ${nd}번 끝에 ${boss} 격파`, `넘어지고 또 일어나… 파티, ${boss} 결국 잡았다`, `"이겼으면 된 거 아님?" 사망 ${nd}번에도 클리어`]);
+      body = `【${esc(zn)}=회초리 통신】 파티가 ${mmss(S.dur)} 만에 ${esc(boss)} 토벌에 성공했다. 다만 이 과정에서 ${nd}번의 사망이 발생해 뒷맛을 남겼다. ` + pk([`전문가들은 "이긴 날 복기해야 진짜 실력이 는다"고 조언했다.`, `사망 기록은 아래 목록에 남아 있어 당사자들의 해명이 기대된다.`]);
+    } else {
+      hl = nd ? `사망 ${nd}번… ${boss} 앞에서 발길 돌려` : `아무도 안 죽었는데 왜?… ${boss} 전 미스터리한 중단`;
+      body = `【${esc(zn)}=회초리 통신】 ${esc(head)}. ${sub ? esc(sub) : ''}`;
+    }
+    return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0 6px"><span style="background:${kick === '경축' ? '#1f9d55' : '#d6113f'};color:#fff;font-weight:900;font-size:12px;letter-spacing:.08em;border-radius:4px;padding:2px 8px">${kick}</span><span class="meta" style="font-size:12px">회초리 통신 · ${esc(new Date(S.R && S.R.startTime ? S.R.startTime + (f.startTime || 0) : Date.now()).toLocaleDateString('ko-KR'))}</span></div>
+      <h2 style="font-family:var(--serif,serif)">${esc(hl)}</h2><p style="text-align:justify">${body}</p><p class="meta" style="margin:6px 0 0;font-size:11.5px;text-align:right">— 회초리 통신 전장 특파원 · 재미로 쓴 기사임</p>`;
   }
   /* 요약 */
   function vPS(S) {
@@ -538,7 +577,7 @@
     const chain = dc && dc.wipe ? `<div class="chain">${dc.wipe.chain.map((x, i) => `<span>${i ? '→ ' : ''}${mmss(x.d.t)} ${esc(x.name)} <b>✕</b> ${esc(x.kb ? abName(S, x.kb.g) : x.d.by)}</span>`).join('')}<span>→ 전멸</span></div>` : '';
     const rows = S.dmgRows.slice().sort((a, b) => b.total - a.total), mx = Math.max(1, ...rows.map(r => r.dps));
     return `<div class="pgrid1"><section class="pres"><h3>결과</h3>${res}<div class="rchips">${f.kill ? '' : `<span>⏱ ${mmss(S.dur)}</span>`}<span>⚔ 파티 DPS <b>${num(totD / (S.dur / 1000))}</b></span><span>☠ 사망 <b>${nd}</b></span><span>✨ 버스트 <b>${W.length}</b></span></div></section>
-      <section class="story"><h3>${dc && dc.wipe ? '왜 무너졌나' : '이번 판'} <small><button type="button" data-go="death" style="padding:2px 8px;font-size:12px">사망·전멸 자세히 →</button></small></h3><h2>${esc(head)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}${chain}</section></div>
+      <section class="story news"><h3>${dc && dc.wipe ? '왜 무너졌나' : '이번 판'} <small><button type="button" data-go="death" style="padding:2px 8px;font-size:12px">사망·전멸 자세히 →</button></small></h3>${newsHtml(S, dc, f, head, sub)}${chain}</section></div>
       <section><h3>딜 흐름 · 버스트 · 사망 <small><button type="button" data-go="pdmg" style="padding:2px 8px;font-size:12px">딜·버스트 자세히 →</button></small></h3>${partyGraph(S, { h: 240, total: 1 })}</section>
       <div class="pgrid3"><section><h3>사망과 원인</h3>${deathRows(S, 6)}</section>
         <section><h3>뼈아픈 기믹 <small><button type="button" data-go="mit" style="padding:2px 8px;font-size:12px">기믹·경감 →</button></small></h3>${dc ? painHtml(S, 5) : '<p class="loading" style="margin:0">분석하는 중…</p>'}</section>
