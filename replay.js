@@ -738,9 +738,11 @@
         const pb = [...bc].filter(([, n]) => n >= Math.max(3, Math.ceil(D.PL.length / 2))).map(([n]) => n);
         // 파티창: 지금 걸린 버프·디버프 아이콘 (남은 초) — 마우스 올리면 이름·효과
         D.PL.forEach(p => { const R0 = rows.get(String(p.id)); if (!R0) return; const on = [];
-          [[p.buffs, 0], [p.dbf, 1]].forEach(([L, bad]) => (L || []).forEach(b => { const q = (b.b || []).find(z => z[0] <= t && t <= z[1]); if (q) on.push({ id: b.id, n: b.n, bad, left: Math.ceil((q[1] - t) / 1000) }); }));
-          on.sort((a, b) => b.bad - a.bad || a.left - b.left); const k = on.map(o => o.id + ':' + o.left).join(',');
-          if (k !== R0.bfk) { R0.bfk = k; R0.bf.innerHTML = on.slice(0, 12).map(o => { const u = o.id ? ICO(o.id, true) : null; return `<i class="${o.bad ? 'bd' : ''}" data-st="${o.id || ''}" data-n="${esc(o.n)}" data-k="${o.bad ? '디버프' : '버프'}" data-r="${o.left}초 남음">${u ? `<img src="${esc(u)}" alt="">` : `<span>${esc(String(o.n).slice(0, 2))}</span>`}<small>${o.left > 99 ? '' : o.left}</small></i>`; }).join(''); } });
+          [[p.buffs, 0], [p.dbf, 1]].forEach(([L, bad]) => (L || []).forEach(b => { const q = (b.b || []).find(z => z[0] <= t && t <= z[1]); if (q) on.push({ id: b.id, n: b.n, bad, s0: q[0], left: Math.ceil((q[1] - t) / 1000) }); }));
+          on.sort((a, b) => b.bad - a.bad || a.s0 - b.s0 || String(a.id).localeCompare(String(b.id))); const k = on.map(o => o.id + ':' + o.s0).join(',');
+          // 아이콘 줄은 버프가 새로 걸리거나 풀릴 때만 다시 만들고, 남은 초만 바뀌면 숫자만 고침 (깜빡임 방지)
+          if (k === R0.bfk) { const it = R0.bf.children; on.slice(0, 12).forEach((o, j) => { const n = it[j]; if (!n) return; const sm = n.lastElementChild, tx = o.left > 99 ? '' : String(o.left); if (sm && sm.textContent !== tx) sm.textContent = tx; n.dataset.r = o.left + '초 남음'; }); }
+          else { R0.bfk = k; R0.bf.innerHTML = on.slice(0, 12).map(o => { const u = o.id ? ICO(o.id, true) : null; return `<i class="${o.bad ? 'bd' : ''}" data-st="${o.id || ''}" data-n="${esc(o.n)}" data-k="${o.bad ? '디버프' : '버프'}" data-r="${o.left}초 남음">${u ? `<img src="${esc(u)}" alt="">` : `<span>${esc(String(o.n).slice(0, 2))}</span>`}<small>${o.left > 99 ? '' : o.left}</small></i>`; }).join(''); } });
         // 「지금」 카드: 시전 중인 기술 · 남은 초 · 공략 한 줄 · 다음/그다음
         const cn = castsNow[0], up = D.casts.filter(x => x.t > t && (!cn || x.n !== cn.n)).slice(0, 2), c2 = cn ? cardTxt(cn.n) : (up[0] ? cardTxt(up[0].n) : null);
         const u0 = cn && cn.e ? Math.min(1, (t - cn.s) / Math.max(1, cn.e - cn.s)) : 0;
