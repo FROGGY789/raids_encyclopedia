@@ -137,7 +137,8 @@
     // 부활: 죽은 뒤 HP 가 다시 생기거나 기술을 누른 첫 시각 (그 전까지는 쓰러진 자리에 고정)
     deaths.forEach(d => { const p = PL.find(q => q.id === d.id); let rv = Infinity; if (p) { const q = (pos[p.id] || []).find(z => z[0] * 1000 > d.t + 1500 && z[4] > 0); if (q) rv = q[0] * 1000; const c = (p.casts || []).find(z => z[0] > d.t + 1500); if (c) rv = Math.min(rv, c[0]); }
       const nx = deaths.find(z => z.id === d.id && z.t > d.t); if (nx) rv = Math.min(rv, nx.t); d.rv = rv; });
-    const casts = (sum.bossCasts || []).filter(c => c[2] === 'begin').map(c => ({ t: c[0], n: c[1] })).filter((c, i, A) => !A.slice(Math.max(0, i - 8), i).some(x => x.n === c.n && c.t - x.t < 1500)); // 쫄 여럿이 같은 기술 → 한 번만
+    const BC = sum.bossCasts || [];
+    const casts = BC.filter(c => c[2] === 'begin').map(c => { const h = BC.find(z => z[2] !== 'begin' && z[1] === c[1] && z[0] > c[0] + 300 && z[0] - c[0] < 12000); return { t: c[0], n: c[1], e: h ? h[0] : 0 }; }).filter((c, i, A) => !A.slice(Math.max(0, i - 8), i).some(x => x.n === c.n && c.t - x.t < 1500)); // 쫄 여럿이 같은 기술 → 한 번만
     // 예전 판(시전·장판 기록 없음): 파티원이 맞은 기록으로 장판을 거꾸로 복원
     //  - 직선·부채꼴(산사태 등): 보스 자리에서 맞은 사람 쪽으로 · 폭탄: 가장 가까운 폭탄 자리 · 나머지: 맞은 사람 발밑
     //  - 시전 시작(보스 시전 기록 'begin') ~ 맞은 순간을 시전 시간으로
@@ -402,7 +403,7 @@
         if (g && zonesOn && !D.real) drawZones(g, fade);
         if (g && ghost) Object.entries(g.roles).forEach(([role, q]) => { const [x, y] = noteS(q); ctx.globalAlpha = .75; ctx.setLineDash([4, 4]); ctx.strokeStyle = RC[role[0]] || '#aaa'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 15 * uu, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); outlined(role, x, y + 4 * uu, 11 * uu, 'rgba(255,255,255,.8)'); ctx.globalAlpha = 1; });
       } else if (gnEl.textContent) gnEl.textContent = '';
-      if (D.real) drawReal(); else setCasts(c && t - c.t < 4000 ? [{ n: c.n, s: c.t, e: 0, cnt: 1 }] : []);
+      if (D.real) drawReal(); if (!D.ec.length) setCasts(c && (c.e ? t <= c.e : t - c.t < 4000) ? [{ n: c.n, s: c.t, e: c.e, cnt: 1 }] : []); // 예전 기록: 시전 시작~맞은 시각으로 시전바
       bossXY = null; jailNow = new Map();
       // 적
       const dead0 = new Set(D.deaths.filter(d => d.t <= t && t < d.rv).map(d => d.id));
