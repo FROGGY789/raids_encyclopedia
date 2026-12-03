@@ -372,7 +372,10 @@
       if (D.real) drawReal(); else setCasts([]);
       // 적
       D.EN.forEach(e => { const P = D.pos[e.id], big = e === D.boss; if (!big && (t / 1000 < P[0][0] - 0.5 || t > (D.until[e.id] || (P[P.length - 1][0] * 1000 + (/폭탄|bomb|감옥|gaol/i.test(e.name || '') ? 10000 : 1500))))) return; // 쫄은 생긴 뒤 터지거나(폭발 시각) 죽을 때까지 그 자리에 // 쫄은 나타난 동안만(죽거나 터지면 사라짐)
-        const a = at(P, t); if (a[4] === 0) return; const [x, y] = toS(a[1], a[2]);
+        const a = at(P, t); if (a[4] === 0) return;
+        const nm0 = String(e.name || ''); if (!big && /폭탄|bomb|감옥|牢獄|gaol/i.test(nm0)) { // 감옥·폭탄은 땅에 박혀 안 움직임 → 기록된 자리들의 가운데값으로 고정 (위치 기록 흔들림 때문에 미끄러져 보이던 것)
+          if (!e._pin) e._pin = [median(P.map(q => q[1])), median(P.map(q => q[2]))]; }
+        const [x, y] = e._pin ? toS(e._pin[0], e._pin[1]) : toS(a[1], a[2]);
         let gone = false; for (const u of D.tu) { if (u[0] > t) break; if (u[1] === e.id) gone = !u[2]; }
         const nm = String(e.name || ''), gaol = /감옥|牢獄|gaol/i.test(nm), bomb = /폭탄|bomb/i.test(nm);
         if (big) {
