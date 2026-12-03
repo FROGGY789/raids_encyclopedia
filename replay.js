@@ -118,7 +118,10 @@
   function prep(sum) {
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
     if (!PL.length) return null;
-    const EN = (sum.enemies || []).filter(e => pos[e.id] && pos[e.id].length);
+    // 바위폭탄처럼 아무도 안 때린 쫄은 적 목록에 빠져 있음 → 폭발·착지 기술을 쓴 대상이면 폭탄으로 채워 넣음
+    const en0 = (sum.enemies || []).slice(), have = new Set(en0.map(e => String(e.id))), bombNm = (en0.find(e => /폭탄|bomb/i.test(e.name || '')) || {}).name || '폭탄';
+    [...(sum.ec || []), ...(sum.er || [])].forEach(c => { const id = String(c[2]); if (!have.has(id) && pos[id] && /폭발|충격|burst|impact/i.test(c[1] || '')) { have.add(id); en0.push({ id, name: bombNm, boss: false, max: 0 }); } });
+    const EN = en0.filter(e => pos[e.id] && pos[e.id].length);
     const boss = EN.find(e => e.boss) || EN.sort((a, b) => (b.max || 0) - (a.max || 0))[0];
     // 판 가운데: 보스가 서 있던 자리(중앙값) 또는 파티 평균
     const pts = boss ? pos[boss.id] : PL.flatMap(p => pos[p.id]);

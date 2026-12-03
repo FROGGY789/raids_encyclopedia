@@ -179,6 +179,7 @@
         const F = S.fight, rt = t - F.start, nm = window.JamKoName ? window.JamKoName(L[5]) : L[5];
         F.bossCasts.push([rt, nm, 'begin']);
         // 다시보기용: 누가·어디서·몇 초 시전·누구를 노림 [ms, 이름, 시전자, 시전ms, x, y, 방향, 대상]
+        { const cn = F.cnm || (F.cnm = {}); if (L[3] && !cn[L[2]]) cn[L[2]] = L[3]; } // 시전한 적 이름 (아무도 안 때린 바위폭탄 등도 목록에 넣으려고)
         const ec = F.ec || (F.ec = []); if (ec.length < 2000) ec.push([rt, nm, L[2], Math.round((+L[8] || 0) * 1000), Math.round(+L[9] * 10) / 10, Math.round(+L[10] * 10) / 10, Math.round((+L[12] || 0) * 100) / 100, L[6] && L[6] !== 'E0000000' && L[6] !== L[2] ? L[6] : '', L[4]]);
         posAt(F, L[2], rt, L[9], L[10], L[12], null, null);
       }
@@ -308,7 +309,7 @@
   // 저장 안 한 전투 기록 (실시간 탭에 이유 표시)
   function skip(F, why) { if (S.batch) return; S.skips = [{ t: F.start, zone: F.zone && F.zone.name, why }].concat(S.skips || []).slice(0, 8); }
   // 해석기 버전 — 고칠 때마다 올림. 화면 · 저장 파일에 남아서 어느 해석기로 저장됐는지 알 수 있음
-  const PARSER_V = '12-06·3';
+  const PARSER_V = '12-07·1';
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
@@ -329,6 +330,7 @@
     const EA = new Map(); F.au.forEach(x => { if (!isEnemy(x.tgt) || !x.b.length) return; const e = EA.get(x.name) || { n: x.name, id: x.id, c: 0, b: [] }; e.c += x.n || x.b.length; e.b = e.b.concat(x.b); EA.set(x.name, e); });
     EA.forEach(e => { e.b.sort((a, b) => a[0] - b[0]); const m = []; e.b.forEach(r => { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); }); e.b = m; });
     const enemies = [...F.enemies.entries()].map(([eid, e]) => ({ id: eid, name: e.name, max: e.max, dmg: e.dmg, boss: e === boss }));
+    Object.entries(F.cnm || {}).forEach(([eid, nm]) => { if (!F.enemies.has(eid) && F.pos && F.pos[eid] && nm) enemies.push({ id: eid, name: nm, max: 0, dmg: 0, boss: false }); });
     return { v: 2, pv: PARSER_V, src: 'act', id, zin: F.zin, wiped: result !== 'kill' && wiped, phases: F.phases || 1, start: F.start, dur, zone: F.zone, kind: (k => k === '필드' ? '던전' : k)(zoneKind(F.zone)), ab: F.ab, ea: [...EA.values()], tu: F.tu, enemies, pos: F.pos || {}, ec: F.ec || [], er: F.er || [], mk: F.mk || [], te: F.te || [], wm: (F.wm || []).concat(Object.entries(S.wmPre || {}).filter(([, v]) => v).map(([k, v]) => [-1, k, Math.round(v[0] * 10) / 10, Math.round(v[1] * 10) / 10])), title: (F.zone.name || '전투') + ' · ' + (boss.name || ''), boss: boss.name || '', bossPct, result, me: S.me, players: P, deaths: F.deaths, bossCasts: F.bossCasts.slice(0, 400), month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` };
   }
 
