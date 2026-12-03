@@ -645,11 +645,11 @@
     [...Z.entries()].sort((a, b) => Math.max(...b[1].map(x => x.start)) - Math.max(...a[1].map(x => x.start))).forEach(([zn, arr], zi0) => {
       arr.sort((a, b) => b.start - a.start);
       const kind = arr.find(x => x.kind && x.kind !== '필드') ? arr.find(x => x.kind && x.kind !== '필드').kind : zoneKind(zn);
-      const multi = kind === '토벌전' || kind === '레이드', items = multi ? pullsOf(arr).reverse() : arr;
+      const multi = kind === '토벌전' || kind === '레이드', dun = !multi, items = multi ? pullsOf(arr).reverse() : runsOf(arr).reverse();
       const kills = items.filter(x => x.result === 'kill').length, best = kills ? '클리어' : '최고 ' + Math.min(...items.map(x => x.bossPct != null ? x.bossPct : 100)) + '%';
       const c = document.createElement('article'); c.className = 'duty t-' + kind;
       const zi = window.JamZoneImg && window.JamZoneImg(zn); if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
-      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind || "기타"}</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat"><span class="nb">${multi ? '트라이' : '전투'} <b>${items.length}</b>번</span> · <span class="nb">클리어 <b>${kills}</b>번</span> · <span class="nb"><b>${best}</b></span></p><span class="more2">펼치기 ▼</span></button><div class="dbody" hidden></div>`;
+      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind || "기타"}</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat"><span class="nb">${multi ? '트라이' : '입장'} <b>${items.length}</b>번${dun && arr.length > items.length ? ` <small>(전투 ${arr.length})</small>` : ''}</span> · <span class="nb">클리어 <b>${kills}</b>번</span> · <span class="nb"><b>${best}</b></span></p><span class="more2">펼치기 ▼</span></button><div class="dbody" hidden></div>`;
       const body = c.querySelector('.dbody');
       // 던전은 마지막이 클리어면 중간 잡몹 전투의 남은 체력은 의미 없어서 숨김 (토벌전·레이드는 트라이마다 남은 체력이 중요해서 그대로)
       const quiet = kind === '던전' && arr[0].result === 'kill';
@@ -658,7 +658,10 @@
       // 트라이 번호(오래된 판 = 1트) 를 왼쪽에 크게
       const num = (i, html) => items.length >= 2 ? html.replace('<button type="button" class="lv-go2"', `<button type="button" class="lv-go2" data-n="${items.length - i}"`).replace(/(<button type="button" class="lv-go2"[^>]*>)/, `$1<span style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;margin-right:8px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.07);font-weight:800;font-size:12px;color:var(--ink,#16151a);vertical-align:middle">${items.length - i}트</span>`) : html;
       body.innerHTML = items.map((r, i) => num(i, r.rows && r.rows.length > 1
-        ? rowBtn(Object.assign({}, r, { _ph: `${r.rows.length}페 · 최종` }), true) + r.rows.slice(0, -1).reverse().map((x, k) => rowBtn(Object.assign({}, x, { _ph: `${r.rows.length - 1 - k}페` }), false)).join('')
+        ? (dun
+          // 던전: 한 번 들어간 것 = 한 판. 맨 위는 마지막 전투(보통 막보), 아래에 그 판의 보스·쫄 전투를 작게
+          ? rowBtn(Object.assign({}, r, { _ph: `${r.rows.length}전투 · 전체 시간`, fightDur: r.dur }), true) + r.rows.slice(0, -1).reverse().map(x => rowBtn(x, false)).join('')
+          : rowBtn(Object.assign({}, r, { _ph: `${r.rows.length}페 · 최종` }), true) + r.rows.slice(0, -1).reverse().map((x, k) => rowBtn(Object.assign({}, x, { _ph: `${r.rows.length - 1 - k}페` }), false)).join(''))
         : rowBtn(r, true))).join('');
       c.querySelector('.dtop').addEventListener('click', () => { const o = !c.classList.contains('open'); window.JamFold ? window.JamFold(body, o, c) : (body.hidden = !o); c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });
       body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => { S.tries = { zone: zn, list: items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0) })) }; go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who); }));
@@ -691,6 +694,21 @@
   // 클리어 세분: 파티 사망 0 = 완벽, 인원의 1/4 이하 = 무난, 그 이상 = 간신히
   const clearOf = (deaths, size) => deaths == null ? '클리어' : deaths === 0 ? '완벽 클리어' : deaths / Math.max(1, size || 8) <= 0.25 ? '무난 클리어' : '간신히 클리어';
   const sizeOf = r => (r.pt && r.pt.length) || 8;
+  /* 던전 한 판 묶기: 같은 입장(들어온 시각 zin이 같음). 옛 기록처럼 zin이 없으면 앞 전투가 끝나고 20분 안이면 같은 판 */
+  function runsOf(rows) {
+    const A = rows.slice().sort((a, b) => a.start - b.start), out = [];
+    A.forEach(r => {
+      const p = out[out.length - 1], pe = p ? p.start + p.dur : 0;
+      const nm = (r.pt || []).map(q => q[0]);
+      // 같은 입장 → 같은 판. 프라이토리움처럼 던전 안에서 맵이 바뀌면 입장 시각이 새로 찍히므로, 20분 안이고 파티가 거의 같으면 같은 판
+      // (전투에 일부만 끼어 파티가 덜 찍힌 기록도 있어서: 이 전투 인원의 3/4 이상이 그 판 사람이면 같은 판)
+      const samePt = p && (!nm.length || !p._nm.size || nm.filter(n => p._nm.has(n)).length >= Math.ceil(nm.length * 0.75));
+      const same = p && ((p.zin != null && r.zin != null && p.zin === r.zin) || (r.start - pe < 20 * 60000 && samePt));
+      if (same) { p.rows.push(r); p.dur = r.start + r.dur - p.start; p.result = r.result; p.bossPct = r.bossPct; p.boss = r.boss; p.deaths = (p.deaths || 0) + (r.deaths || 0); p.lastId = r.id; p.lastM = r.month; p.fightDur = (p.fightDur || 0) + r.dur; nm.forEach(n => p._nm.add(n)); }
+      else out.push(Object.assign({}, r, { rows: [r], fightDur: r.dur, lastId: r.id, lastM: r.month, _nm: new Set(nm) }));
+    });
+    return out;
+  }
   function pullsOf(rows) {
     const A = rows.slice().sort((a, b) => a.start - b.start), out = [];
     A.forEach(r => {
