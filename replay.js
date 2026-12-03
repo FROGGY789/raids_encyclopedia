@@ -251,6 +251,28 @@
       ecS = []; // 시전 시작 시각·위치는 추정하지 않음(틀린 카운트다운이 생김)
       erS._syn = 1;
     }
+    // 발밑에 떨어지는 장판(대지의 무게 등): ACT 가 실제 자리를 안 남기면 보조 시전자가 모두 같은 가짜 자리(예: 0,-20)로 찍힘
+    //  → 시전 시작 순간 파티원 발밑 자리로 복원 (붙어 있는 사람은 한 장판으로 묶음, 실제로 맞은 사람 쪽을 먼저)
+    if (!erS._syn && ecS.length) {
+      const FEET = /대지의 무게|weight of the land|깃털비|feather rain|고드름 낙하|icicle impact|용암 분출|eruption/i;
+      const pAt = (id, tt) => { const P = pos[id]; if (!P || !P.length) return null; let b = null; for (const q of P) { if (q[0] * 1000 > tt) break; b = q; } return b || P[0]; };
+      const out = [], used = new Set(), erDrop = new Set(), erAdd = [];
+      ecS.forEach((c, i) => {
+        if (used.has(i)) return; if (c[9] || !FEET.test(c[1] || '')) { out.push(c); return; }
+        const B = []; for (let j = i; j < ecS.length && ecS[j][0] - c[0] < 400; j++) if (!used.has(j) && ecS[j][1] === c[1] && !ecS[j][9]) B.push(j);
+        const dup = B.length >= 2 && B.some(j => B.some(k => k !== j && ecS[k][2] !== ecS[j][2] && ecS[k][4] === ecS[j][4] && ecS[k][5] === ecS[j][5]));
+        if (!dup) { out.push(c); return; }
+        B.forEach(j => used.add(j));
+        const dur = Math.max(...B.map(j => ecS[j][3] || 0)), t0 = c[0], tEnd = t0 + dur + 1500;
+        const hitIds = new Set(); erS.forEach((r, ri) => { if (r[1] === c[1] && r[0] >= t0 && r[0] <= tEnd) { erDrop.add(ri); if (r[6]) hitIds.add(String(r[6])); } });
+        const cl = []; PL.forEach(p => { const q = pAt(p.id, t0); if (!q || q[4] === 0) return; let g = cl.find(z => Math.hypot(z.x - q[1], z.y - q[2]) < 2.5); if (!g) cl.push(g = { x: 0, y: 0, n: 0, hit: 0 }); g.x = (g.x * g.n + q[1]) / (g.n + 1); g.y = (g.y * g.n + q[2]) / (g.n + 1); g.n++; if (hitIds.has(String(p.id))) g.hit++; });
+        cl.sort((a, b) => b.hit - a.hit || b.n - a.n);
+        const hitT = (erS.find((r, ri) => erDrop.has(ri) && r[0] >= t0) || [t0 + dur])[0];
+        cl.slice(0, B.length).forEach((g, k) => { const src = ecS[B[k % B.length]][2], x = Math.round(g.x * 10) / 10, y = Math.round(g.y * 10) / 10;
+          out.push([t0, c[1], src, dur, x, y, 0, '', c[8], 1]); erAdd.push([hitT, c[1], src, x, y, 0, '', 1, c[8]]); });
+      });
+      if (erDrop.size || erAdd.length) { ecS = out.sort((a, b) => a[0] - b[0]); erS = erS.filter((r, ri) => !erDrop.has(ri)).concat(erAdd).sort((a, b) => a[0] - b[0]); }
+    }
     // 어그로: 보스 평타(「공격」)를 맞은 사람 = 그때 어그로 잡은 사람
     const abm = sum.ab || {}, agg = []; PL.forEach(p => (p.th || []).forEach(h => { if (/^(공격|attack)$/i.test(abm[h[1]] || '')) agg.push([h[0], String(p.id)]); })); agg.sort((a, b) => a[0] - b[0]);
     const land = {}; erS.forEach(r => { if (/^충격$|^impact$/i.test(r[1])) land[r[2]] = Math.min(land[r[2]] || 1e15, r[0]); }); // 바위폭탄이 땅에 떨어진 시각
