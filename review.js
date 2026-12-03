@@ -800,24 +800,35 @@ html.jh-on .rv-fab{display:none}
     if (done.length < 2) return '<p class="hint">트라이 점수가 2판 이상 계산되면 시상식이 열림 🎤 (위에서 점수 계산이 끝날 때까지 잠깐만)</p>';
     const P = new Map();
     done.forEach((r, k) => r.s.party.forEach(p => { const q = P.get(p.name) || P.set(p.name, { n: p.name, job: p.job, role: p.role, me: p.me, sc: [], d: 0, m: 0, up: [], fd: 0, tr: 0, idx: [] }).get(p.name);
-      q.sc.push(p.score); q.idx.push(k); q.d += p.deaths || 0; q.m += p.mist || 0; if (p.up != null) q.up.push(p.up); q.tr++; }));
+      q.sc.push(p.score); q.idx.push(k); q.d += p.deaths || 0; q.z = (q.z || 0) + (p.deaths ? 0 : 1); q.m += p.mist || 0; if (p.up != null) q.up.push(p.up); q.tr++; }));
     done.forEach(r => { const w = r.s.firstDeath && r.s.firstDeath.who; if (w && P.has(w)) P.get(w).fd++; });
     const L = [...P.values()].filter(q => q.tr >= Math.max(2, Math.ceil(done.length / 2)));
     if (!L.length) return '<p class="hint">여러 트라이에 함께한 사람이 없어서 시상 보류 🙈</p>';
     const av = a => a.reduce((x, y) => x + y, 0) / a.length, sd = a => { const m = av(a); return Math.sqrt(av(a.map(x => (x - m) ** 2))); };
     L.forEach(q => { q.avg = av(q.sc); q.sd = sd(q.sc); const h = Math.max(1, Math.floor(q.sc.length / 3)); q.gr = av(q.sc.slice(-h)) - av(q.sc.slice(0, h)); q.dpt = q.d / q.tr; q.mpt = q.m / q.tr; q.upA = q.up.length ? av(q.up) : null; });
-    const W = new Set(), pick = arr => arr.find(x => !W.has(x.n)) || arr[0], top = (f, dir) => pick(L.slice().sort((a, b) => dir * (f(b) - f(a))));
+    const W = new Map(), wc = x => W.get(x.n) || 0, pick = arr => { const c3 = arr.slice(0, 3), m = Math.min(...c3.map(wc)); return c3.find(x => wc(x) === m) || arr[0]; }, top = (f, dir) => pick(L.slice().sort((a, b) => dir * (f(b) - f(a))));
     const A = [];
-    const add = (ic, t, q, v, line, c) => { if (q) { W.add(q.n); A.push({ ic, t, q, v, line, c }); } };
+    const add = (ic, t, q, v, line, c) => { if (q) { W.set(q.n, wc(q) + 1); A.push({ ic, t, q, v, line, c }); } };
     { const q = top(x => x.avg, 1); add('👑', '이 구역의 주인공상', q, `평균 ${Math.round(q.avg)}점`, `${done.length}판 내내 점수판 꼭대기. 다들 이 사람 따라 하면 됨`, '#d6a700'); }
-    { const q = top(x => x.gr, 1); if (q.gr > 0) add('🚀', '폭풍 성장상', q, `초반 대비 +${Math.round(q.gr)}점`, `처음엔 누구셨더라… 지금은 완전 다른 사람. 트라이가 사람을 만든다`, '#2e9e55'); }
+    { const q = top(x => x.gr, 1); if (q.gr > 0) add('🚀', '폭풍 성장상', q, `초반 대비 +${Math.round(q.gr)}점`, `처음이랑 지금이랑 완전 다른 사람. 트라이가 사람을 만든다는 산증인`, '#2e9e55'); }
     { const C = L.filter(x => x.tr >= 3); const q = C.length ? pick(C.slice().sort((a, b) => a.sd - b.sd)) : null; if (q) add('🤖', '인간 메트로놈상', q, `점수 흔들림 ±${q.sd.toFixed(1)}`, `무슨 일이 터져도 늘 그 점수. 혹시 사람 아니고 봇 아님?`, '#5b6bd6'); }
     { const q = top(x => -x.dpt, 1); add('🪶', '불사조상', q, q.d ? `${q.tr}판 동안 ${q.d}번 사망` : `${q.tr}판 동안 사망 0`, q.d ? `바닥에 거의 안 누움. 목숨 관리 장인` : `한 번도 안 누웠음. 신내림 의심`, '#e0533c'); }
     { const q = top(x => -x.mpt, 1); add('🕺', '장판 위의 무용수상', q, `기믹 실수 판당 ${q.mpt.toFixed(1)}번`, `장판이 알아서 비켜 가는 수준. 스텝이 예술`, '#8a5fd0'); }
     { const C = L.filter(x => x.upA != null); const q = C.length ? pick(C.slice().sort((a, b) => b.upA - a.upA)) : null; if (q) add('⌨️', '손가락 과열상', q, `GCD ${(q.upA * 100).toFixed(1)}%`, `글쿨이 쉴 틈이 없음. 키보드 수리비 청구 예정`, '#2a6fd0'); }
-    { const q = L.slice().sort((a, b) => b.fd - a.fd)[0]; if (q.fd >= 2) add('🎬', '오프닝 테이프 커팅상', q, `파티 첫 사망 ${q.fd}번`, `전멸의 서막은 늘 이 분이 엶. 길을 몸소 알려 주는 선구자`, '#c0283a'); }
-    { const q = L.slice().sort((a, b) => b.dpt - a.dpt)[0]; if (q.d >= 3) add('🛏️', '바닥 체험단상', q, `${q.tr}판 동안 ${q.d}번 사망`, `바닥 온도·질감 리뷰 가능. 다음엔 서서 리뷰 부탁`, '#6f6c78'); }
-    { const C = L.filter(x => x.tr >= 3); const q = C.length ? pick(C.slice().sort((a, b) => b.sd - a.sd)) : null; if (q && q.sd >= 8) add('🎢', '롤러코스터상', q, `최고 ${Math.max(...q.sc)} · 최저 ${Math.min(...q.sc)}`, `잘할 땐 에이스, 아닐 땐… 다음 판 운세가 제일 궁금한 사람`, '#d08a2e'); }
+    { const q = L.slice().sort((a, b) => b.fd - a.fd)[0]; if (q.fd >= 2) add('🎬', '오프닝 테이프 커팅상', q, `파티 첫 사망 ${q.fd}번`, `기믹을 제일 먼저 몸으로 확인해 주는 정찰대장. 덕분에 다들 배워 감`, '#c0283a'); }
+    { const q = L.slice().sort((a, b) => b.dpt - a.dpt)[0]; if (q.d >= 3) add('🦸', '몸 사리지 않는 상', q, `${q.tr}판 동안 ${q.d}번 사망`, `누구보다 먼저 기믹에 뛰어드는 용기. 그 용기, 다음엔 살짝만 아껴 두기`, '#6f6c78'); }
+    { const C = L.filter(x => x.tr >= 3); const q = C.length ? pick(C.slice().sort((a, b) => b.sd - a.sd)) : null; if (q && q.sd >= 8) add('🎢', '롤러코스터상', q, `최고 ${Math.max(...q.sc)} · 최저 ${Math.min(...q.sc)}`, `터질 땐 확실히 터지는 한 방의 소유자. 최고점 다시 찍을 날 기대 중`, '#d08a2e'); }
+    // ── 추가 상 ──
+    { const q = top(x => Math.max(...x.sc), 1); const mx = Math.max(...q.sc), at = done[q.idx[q.sc.indexOf(mx)]]; add('🎯', '인생 트라이상', q, `최고 ${mx}점 (${at ? at.i + '트' : ''})`, `그 판만큼은 게임이 이 사람을 위해 존재했음. 액자에 걸어 둘 기록`, '#e0533c'); }
+    { const q = top(x => x.sc[x.sc.length - 1], 1); add('🏁', '막판 스퍼트상', q, `마지막 판 ${q.sc[q.sc.length - 1]}점`, `끝날수록 더 잘함. 엔진 예열이 끝나면 아무도 못 말림`, '#2a9d8f'); }
+    { let best = null; L.forEach(x => { for (let i = 1; i < x.sc.length; i++) { const d = x.sc[i] - x.sc[i - 1]; if (!best || d > best.d) best = { q: x, d, i }; } }); if (best && best.d >= 8) add('🔄', '역전의 명수상', best.q, `한 판 만에 +${best.d}점`, `어제의 나를 한 판 만에 따라잡은 사람. 반성 속도 세계 1위`, '#3a86ff'); }
+    { const q = top(x => x.z / x.tr, 1); if (q.z >= 2) add('🧷', '끝까지 버틴 상', q, `${q.tr}판 중 ${q.z}판 생존`, `파티가 무너져도 마지막까지 서 있던 사람. 불 꺼진 무대의 마지막 조명`, '#8338ec'); }
+    { const S2 = L.slice().sort((a, b) => b.tr - a.tr), q = S2[0]; if (q.tr >= 3 && (!S2[1] || S2[1].tr < q.tr)) add('📅', '개근상', q, `${q.tr}판 출석`, `한 판도 안 빠지고 출근 도장. 체력이 무한인지 연구가 필요함`, '#6c757d'); }
+    { const T = L.filter(x => x.role === 'T'); if (T.length) { const q = pick(T.slice().sort((a, b) => b.avg - a.avg)); add('🛡️', '움직이는 성벽상', q, `탱커 평균 ${Math.round(q.avg)}점`, `보스가 이 사람만 보면 한숨 쉼. 파티의 등짝을 책임지는 사람`, '#2f6fe4'); } }
+    { const H = L.filter(x => x.role === 'H'); if (H.length) { const q = pick(H.slice().sort((a, b) => b.avg - a.avg)); add('💚', '생명보험 설계사상', q, `힐러 평균 ${Math.round(q.avg)}점`, `이 사람 있을 땐 HP바가 이상하게 안 닳음. 보장 범위 넓음`, '#2e9e55'); } }
+    { const Dd = L.filter(x => x.role === 'D'); if (Dd.length) { const q = pick(Dd.slice().sort((a, b) => b.avg - a.avg)); add('⚔️', '딜 미터기 파괴자상', q, `딜러 평균 ${Math.round(q.avg)}점`, `보스 HP가 이 사람 근처에서 유독 빨리 녹음. 딜 미터기 AS 접수 중`, '#d24545'); } }
+    { const C = L.filter(x => x.sc.length >= 4); if (C.length) { const q = pick(C.slice().sort((a, b) => (a.sc[0] - av(a.sc)) - (b.sc[0] - av(b.sc)))); if (av(q.sc) - q.sc[0] >= 5) add('☕', '예열 장인상', q, `첫 판 ${q.sc[0]}점 → 평균 ${Math.round(av(q.sc))}점`, `첫 판은 몸풀기일 뿐. 커피 한 잔 들어가면 그때부터 진짜 시작`, '#b5838d'); } }
+    { const Z = L.filter(x => x.m === 0 && x.tr >= 3), q = Z.length ? pick(Z) : null; if (q) add('👻', '유령상', q, `${q.tr}판 기믹 실수 0`, `장판이 이 사람을 못 찾음. 혹시 투명 망토 착용 중?`, '#9d4edd'); }
     const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
     return `<section><h3 class="serif">🏆 ${esc(zn)} 어워드 <small>${done.length}판 기준 · 절반 넘게 함께한 사람만 후보 · 재미로 보는 상</small></h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">${A.map(a => `<div style="border-radius:16px;padding:14px 16px;background:linear-gradient(160deg,${a.c}22,var(--card,#fff) 70%);border:1px solid ${a.c}55">
