@@ -36,7 +36,7 @@
       ['극 발리가르만다', 'Worqor Lar Dor (Extreme)', 'EX', 2], ['극 졸랄 자', 'Everkeep (Extreme)', 'EX', 2], ['극 스페네', "The Minstrel's Ballad: Sphene's Burden", 'EX', 2],
       ['극 알슈베르도', 'The Windward Wilds (Extreme)', 'EX', 2], ['극 네크론', "The Minstrel's Ballad: Necron's Embrace", 'EX', 2]]),
     D('raid', [
-      ['대미궁 바하무트 해후편', 'The Binding Coil of Bahamut', 'T1-T5', 5], ['대미궁 바하무트 침공편', 'The Second Coil of Bahamut', 'T6-T9', 4], ['대미궁 바하무트 침공편 영식', 'The Second Coil of Bahamut (Savage)', 'T6S-T9S', 4], ['대미궁 바하무트 진성편', 'The Final Coil of Bahamut', 'T10-T13', 4],
+      ['대미궁 바하무트: 해후편', 'The Binding Coil of Bahamut', 'T1-T5', 5], ['대미궁 바하무트: 침공편', 'The Second Coil of Bahamut', 'T6-T9', 4], ['대미궁 바하무트: 침공편 (영웅)', 'The Second Coil of Bahamut (Savage)', 'T6S-T9S', 4], ['대미궁 바하무트: 진성편', 'The Final Coil of Bahamut', 'T10-T13', 4],
       ['알렉산더 기동편', 'Alexander: Gordias', 'A1-A4', 4], ['알렉산더 기동편 영식', 'Alexander: Gordias (Savage)', 'A1S-A4S', 4], ['알렉산더 율동편', 'Alexander: Midas', 'A5-A8', 4], ['알렉산더 율동편 영식', 'Alexander: Midas (Savage)', 'A5S-A8S', 4],
       ['알렉산더 천동편', 'Alexander: The Creator', 'A9-A12', 4], ['알렉산더 천동편 영식', 'Alexander: The Creator (Savage)', 'A9S-A12S', 4],
       ['오메가 델타편', 'Omega: Deltascape', 'O1-O4', 4], ['오메가 델타편 영식', 'Omega: Deltascape (Savage)', 'O1S-O4S', 4], ['오메가 시그마편', 'Omega: Sigmascape', 'O5-O8', 4], ['오메가 시그마편 영식', 'Omega: Sigmascape (Savage)', 'O5S-O8S', 4],
@@ -48,7 +48,7 @@
       ['아르카디아 라이트헤비급', 'AAC Light-heavyweight', 'M1-M4', 4], ['아르카디아 라이트헤비급 영식', 'AAC Light-heavyweight (Savage)', 'M1S-M4S', 4], ['아르카디아 크루저급', 'AAC Cruiserweight', 'M5-M8', 4], ['아르카디아 크루저급 영식', 'AAC Cruiserweight (Savage)', 'M5S-M8S', 4],
       ['아르카디아 헤비급', 'AAC Heavyweight', 'M9-M12', 4], ['아르카디아 헤비급 영식', 'AAC Heavyweight (Savage)', 'M9S-M12S', 4]]),
     D('ally', [
-      ['크리스탈 타워: 고대인의 미궁', 'Labyrinth of the Ancients', 'CT1', 3], ['크리스탈 타워: 시르쿠스의 탑', 'Syrcus Tower', 'CT2', 3], ['크리스탈 타워: 어둠의 세계', 'The World of Darkness', 'CT3', 3],
+      ['크리스탈 타워: 고대인의 미궁', 'Labyrinth of the Ancients', 'CT1', 3], ['크리스탈 타워: 시르쿠스 탑', 'Syrcus Tower', 'CT2', 3], ['크리스탈 타워: 어둠의 세계', 'The World of Darkness', 'CT3', 3],
       ['마하의 그림자: 보이드의 방주', 'The Void Ark', 'MH1', 3], ['마하의 그림자: 마하의 우는 도시', 'The Weeping City of Mhach', 'MH2', 3], ['마하의 그림자: 둔 스카', 'Dun Scaith', 'MH3', 3],
       ['이발리스: 왕도 라바나스터', 'The Royal City of Rabanastre', 'IV1', 3], ['이발리스: 리돌라나 대등대', 'The Ridorana Lighthouse', 'IV2', 3], ['이발리스: 오본느 수도원', 'The Orbonne Monastery', 'IV3', 3],
       ['요르하: 복제 제조 공장', 'The Copied Factory', 'NR1', 3], ['요르하: 인형들의 군사기지', "The Puppets' Bunker", 'NR2', 3], ['요르하: 패러다임스 브리치의 탑', "The Tower at Paradigm's Breach", 'NR3', 3],

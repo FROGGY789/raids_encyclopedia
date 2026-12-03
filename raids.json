@@ -175,5 +175,82 @@
   "exp": "sb",
   "ph": "절 알테마 사진",
   "n": 5
+ },
+ {
+  "id": "arrbc1",
+  "kind": "raid",
+  "no": "17",
+  "code": "T1-T5",
+  "name": "대미궁 바하무트: 해후편",
+  "en": "The Binding Coil of Bahamut",
+  "exp": "arr",
+  "ph": "대미궁 바하무트: 해후편 사진",
+  "n": 5
+ },
+ {
+  "id": "arrbc2",
+  "kind": "raid",
+  "no": "18",
+  "code": "T6-T9",
+  "name": "대미궁 바하무트: 침공편",
+  "en": "The Second Coil of Bahamut",
+  "exp": "arr",
+  "ph": "대미궁 바하무트: 침공편 사진",
+  "n": 4
+ },
+ {
+  "id": "arrbc2s",
+  "kind": "raid",
+  "no": "19",
+  "code": "T6S-T9S",
+  "name": "대미궁 바하무트: 침공편 (영웅)",
+  "en": "The Second Coil of Bahamut (Savage)",
+  "exp": "arr",
+  "ph": "대미궁 바하무트: 침공편 (영웅) 사진",
+  "n": 4
+ },
+ {
+  "id": "arrbc3",
+  "kind": "raid",
+  "no": "20",
+  "code": "T10-T13",
+  "name": "대미궁 바하무트: 진성편",
+  "en": "The Final Coil of Bahamut",
+  "exp": "arr",
+  "ph": "대미궁 바하무트: 진성편 사진",
+  "n": 4
+ },
+ {
+  "id": "arrct1",
+  "kind": "ally",
+  "no": "21",
+  "code": "CT1",
+  "name": "크리스탈 타워: 고대인의 미궁",
+  "en": "Labyrinth of the Ancients",
+  "exp": "arr",
+  "ph": "크리스탈 타워: 고대인의 미궁 사진",
+  "n": 4
+ },
+ {
+  "id": "arrct2",
+  "kind": "ally",
+  "no": "22",
+  "code": "CT2",
+  "name": "크리스탈 타워: 시르쿠스 탑",
+  "en": "Syrcus Tower",
+  "exp": "arr",
+  "ph": "크리스탈 타워: 시르쿠스 탑 사진",
+  "n": 4
+ },
+ {
+  "id": "arrct3",
+  "kind": "ally",
+  "no": "23",
+  "code": "CT3",
+  "name": "크리스탈 타워: 어둠의 세계",
+  "en": "The World of Darkness",
+  "exp": "arr",
+  "ph": "크리스탈 타워: 어둠의 세계 사진",
+  "n": 4
  }
 ]
