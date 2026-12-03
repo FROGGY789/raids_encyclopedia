@@ -189,6 +189,7 @@ html.jh-pad body{padding-top:0}
       if (k === 'notes') window.scrollTo(0, 0);
     }
     navMark(k);
+    try { dispatchEvent(new CustomEvent('jam:page', { detail: { k } })); } catch (e) {}
   }
   // 카드를 화면 전체로 키운 뒤 다음 페이지
   // 누른 아이콘 자리에서 다음 페이지가 동그랗게 번져 나오며 열림 (입구는 그 구멍으로 사라짐)

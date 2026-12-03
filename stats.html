@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>방문 통계</title>
+<link rel="icon" href="./favicon.svg">
+<script src="./admin.js?v=20261209a"></script>
+<style>
+:root{--bg:#f6f5f8;--card:#fff;--ink:#16151a;--sub:#6f6c78;--line:#e7e4ee;--acc:#6b5bd6;--acc2:#b9b0f0;--warn:#b5651d;--good:#2f8a55;--bad:#c0392b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121117;--card:#1c1a24;--ink:#ecebf2;--sub:#a29fb0;--line:#2d2a38;--acc:#a294ff;--acc2:#4c4380;--warn:#e0a060;--good:#5cc08a;--bad:#ff7a6b}}
+:root[data-theme="dark"]{--bg:#121117;--card:#1c1a24;--ink:#ecebf2;--sub:#a29fb0;--line:#2d2a38;--acc:#a294ff;--acc2:#4c4380;--warn:#e0a060;--good:#5cc08a;--bad:#ff7a6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 16px 80px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;justify-content:space-between;margin-bottom:18px}
+h1{font-size:26px;margin:0}
+.sub{color:var(--sub);font-size:13px}
+a{color:var(--acc)}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:var(--sub);font:inherit;font-size:13px;padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;margin-bottom:16px}
+.card h2{font-size:17px;margin:0 0 2px}
+.card .why{color:var(--sub);font-size:13px;margin:0 0 14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tile b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.tile span{color:var(--sub);font-size:12px}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:5px 8px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .1s}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.list h3{font-size:13px;color:var(--sub);margin:0 0 6px;font-weight:600}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;font-size:13px;padding:4px 0;position:relative}
+.row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative;z-index:1}
+.row .v{font-variant-numeric:tabular-nums;color:var(--sub);position:relative;z-index:1}
+.row .bar{position:absolute;left:0;top:3px;bottom:3px;background:var(--acc2);opacity:.45;border-radius:0 4px 4px 0}
+.empty{color:var(--sub);font-size:13px;padding:8px 0}
+.note{font-size:13px;border-left:3px solid var(--warn);padding:6px 10px;background:color-mix(in srgb,var(--warn) 8%,transparent);border-radius:0 8px 8px 0;margin:8px 0}
+.note.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,transparent)}
+label.f{display:block;font-size:13px;margin:10px 0 4px;font-weight:600}
+input[type=text],input[type=password]{width:100%;max-width:420px;font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn{border:0;background:var(--acc);color:#fff;font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:10px;cursor:pointer;margin:8px 6px 0 0}
+.btn.ghost{background:none;color:var(--acc);border:1px solid var(--line)}
+ol.steps{font-size:13px;padding-left:20px;margin:6px 0}
+ol.steps li{margin:3px 0}
+iframe.gc{width:100%;height:900px;border:1px solid var(--line);border-radius:12px;background:#fff}
+details summary{cursor:pointer;font-size:13px;color:var(--sub)}
+table.tv{border-collapse:collapse;font-size:12px;margin-top:8px}
+table.tv td,table.tv th{border-bottom:1px solid var(--line);padding:3px 10px 3px 0;text-align:left;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>방문 통계</h1><div class="sub">사이트에 누가 얼마나 들어오는지, 코드를 받아 간 흔적이 있는지 · <a href="./">← 사이트로</a></div></div>
+    <div class="seg" id="range"><button data-d="7">7일</button><button data-d="30" class="on">30일</button><button data-d="90">90일</button></div>
+  </header>
+
+  <div id="needLogin" class="card" hidden>
+    <h2>관리자 로그인이 필요해요</h2>
+    <p class="why">오른쪽 아래 「관리자」 버튼으로 로그인하면 이 페이지가 열려요.</p>
+  </div>
+
+  <section class="card" id="site">
+    <h2>사이트 방문 <span class="sub">· GoatCounter</span></h2>
+    <p class="why">사이트 화면을 연 횟수. 쿠키를 쓰지 않고 개인을 식별하지 않아서, "누가"가 아니라 "몇 명이 · 어디서 링크를 타고 · 어느 나라에서"까지 보여요.</p>
+    <div id="siteBody"><div class="empty">불러오는 중…</div></div>
+  </section>
+
+  <section class="card" id="repo">
+    <h2>코드 저장소 조회 <span class="sub">· 따라하기 감시 · 최근 14일</span></h2>
+    <p class="why">저장소가 공개라 코드와 공략 내용을 GitHub에서 누구나 볼 수 있어요. 여기 숫자는 사이트가 아니라 <b>저장소 페이지</b>를 본 횟수와 <b>코드를 통째로 받아 간(Clone) 횟수</b>예요. 우리 배포 말고 Clone이 늘면 누가 가져간 신호예요.</p>
+    <div id="repoBody"><div class="empty">불러오는 중…</div></div>
+  </section>
+
+  <section class="card" id="setup">
+    <h2>설정</h2>
+    <div id="setupBody"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const REPO = (() => { const h = location.hostname, seg = location.pathname.split('/').filter(Boolean)[0]; return /\.github\.io$/i.test(h) && seg ? h.split('.')[0] + '/' + seg : 'FROGGY789/raids_encyclopedia'; })();
+  const LS = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+  const token = LS.get('jamkeon.adminToken');
+  let days = 30, gcCode = '';
+  const nf = n => (n || 0).toLocaleString('ko-KR');
+
+  /* ---------- 막대 차트 (한 줄 · 한 색) ---------- */
+  function bars(el, pts, label) {
+    // pts: [{d:'2026-12-01', v:3}]
+    if (!pts.length) { el.innerHTML = '<div class="empty">기록 없음</div>'; return; }
+    const W = 960, Hh = 180, padL = 34, padB = 22, max = Math.max(1, ...pts.map(p => p.v)), n = pts.length, bw = (W - padL) / n, gap = Math.min(2, bw * .25);
+    const nice = max <= 4 ? max : Math.ceil(max / 4) * 4, y = v => Hh - padB - (v / nice) * (Hh - padB - 8);
+    let g = '';
+    [0, .5, 1].forEach(t => { const v = Math.round(nice * t), yy = y(v); g += `<line x1="${padL}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${padL - 6}" y="${yy + 4}" text-anchor="end" font-size="11" fill="var(--sub)">${v}</text>`; });
+    pts.forEach((p, i) => {
+      const x = padL + i * bw + gap / 2, w = Math.max(1, bw - gap), top = y(p.v), h = Hh - padB - top, r = Math.min(4, w / 2, h);
+      if (p.v > 0) g += `<path d="M${x},${Hh - padB} V${top + r} Q${x},${top} ${x + r},${top} H${x + w - r} Q${x + w},${top} ${x + w},${top + r} V${Hh - padB} Z" fill="var(--acc)"/>`;
+      g += `<rect x="${padL + i * bw}" y="0" width="${bw}" height="${Hh - padB}" fill="transparent" data-i="${i}"/>`;
+      if (n <= 14 || i % Math.ceil(n / 10) === 0) g += `<text x="${x + w / 2}" y="${Hh - 6}" text-anchor="middle" font-size="11" fill="var(--sub)">${p.d.slice(5).replace('-', '/')}</text>`;
+    });
+    el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(label)}">${g}</svg><div class="tip"></div></div>
+      <details><summary>표로 보기</summary><table class="tv"><tr><th>날짜</th><th>${esc(label)}</th></tr>${pts.map(p => `<tr><td>${p.d}</td><td>${p.v}</td></tr>`).join('')}</table></details>`;
+    const svg = el.querySelector('svg'), tip = el.querySelector('.tip');
+    svg.addEventListener('mousemove', e => { const i = e.target.dataset && e.target.dataset.i; if (i == null) { tip.style.opacity = 0; return; }
+      const p = pts[i], r = svg.getBoundingClientRect(), x = (padL + (+i + .5) * bw) / W * r.width, yy = y(p.v) / Hh * r.height;
+      tip.textContent = `${p.d} · ${label} ${p.v}`; tip.style.left = x + 'px'; tip.style.top = yy + 'px'; tip.style.opacity = 1; });
+    svg.addEventListener('mouseleave', () => tip.style.opacity = 0);
+  }
+  function list(title, rows) {
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    return `<div class="list"><h3>${esc(title)}</h3>${rows.length ? rows.map(([n, v, t]) => `<div class="row" title="${esc(t || n)}"><span class="bar" style="width:${(v / max * 100).toFixed(1)}%"></span><span class="nm">${esc(n)}</span><span class="v">${nf(v)}</span></div>`).join('') : '<div class="empty">기록 없음</div>'}</div>`;
+  }
+  const dayList = (from, to) => { const out = []; for (let t = new Date(from); t <= to; t.setUTCDate(t.getUTCDate() + 1)) out.push(t.toISOString().slice(0, 10)); return out; };
+
+  /* ---------- 1. 사이트 방문 (GoatCounter API) ---------- */
+  async function loadSite() {
+    const body = $('#siteBody'), key = LS.get('jamkeon.gcKey');
+    if (!gcCode) { body.innerHTML = `<div class="note">아직 GoatCounter가 연결되지 않았어요. 아래 <b>설정</b>에서 사이트 코드를 넣으면 그때부터 세기 시작해요(지난 방문은 못 셈).</div>`; return; }
+    if (!key) { body.innerHTML = `<div class="note ok">방문 기록은 <b>${esc(gcCode)}</b> 코드로 쌓이고 있어요. 여기서 보려면 아래 설정에 GoatCounter <b>API 키</b>를 넣어 주세요. 키 없이 보려면 <a href="https://${esc(gcCode)}.goatcounter.com" target="_blank" rel="noopener">GoatCounter 대시보드</a>에서 바로 볼 수 있어요.</div>`; return; }
+    const end = new Date(); end.setUTCMinutes(0, 0, 0); end.setUTCHours(end.getUTCHours() + 1);
+    const start = new Date(end); start.setUTCDate(start.getUTCDate() - days); start.setUTCHours(0);
+    const qs = `start=${encodeURIComponent(start.toISOString().slice(0, 19) + 'Z')}&end=${encodeURIComponent(end.toISOString().slice(0, 19) + 'Z')}`;
+    const api = p => fetch(`https://${gcCode}.goatcounter.com/api/v0${p}${p.includes('?') ? '&' : '?'}${qs}`, { headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' } })
+      .then(r => { if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return r.json(); });
+    body.innerHTML = '<div class="empty">불러오는 중…</div>';
+    try {
+      const [tot, hits, refs, locs, brw, sys] = await Promise.all([api('/stats/total'), api('/stats/hits?limit=15'), api('/stats/toprefs?limit=10'), api('/stats/locations?limit=10'), api('/stats/browsers?limit=6'), api('/stats/systems?limit=6')]);
+      const daily = (tot.stats || []).map(s => ({ d: String(s.day).slice(0, 10), v: s.daily || 0 }));
+      const best = daily.reduce((a, b) => b.v > a.v ? b : a, { d: '-', v: 0 }), today = daily.length ? daily[daily.length - 1].v : 0;
+      const pages = (hits.hits || []).map(h => [pageName(h.path, h.title), h.count, h.path]);
+      body.innerHTML = `<div class="tiles"><div class="tile"><b>${nf(tot.total)}</b><span>방문자 · 최근 ${days}일</span></div><div class="tile"><b>${nf(today)}</b><span>오늘</span></div><div class="tile"><b>${nf(best.v)}</b><span>가장 많던 날 · ${best.d.slice(5).replace('-', '/')}</span></div><div class="tile"><b>${nf((refs.stats || []).length)}</b><span>들어온 경로 종류</span></div></div>
+        <div id="gcChart"></div>
+        <div class="grid2" style="margin-top:14px">${list('많이 본 화면', pages)}${list('어디서 링크 타고 왔나', (refs.stats || []).map(s => [s.name || '(직접 입력 · 즐겨찾기)', s.count]))}${list('나라', (locs.stats || []).map(s => [s.name || s.id, s.count]))}${list('브라우저 · 기기', [...(brw.stats || []), ...(sys.stats || [])].map(s => [s.name || s.id, s.count]))}</div>
+        <p class="sub" style="margin-top:10px">「어디서 링크 타고 왔나」에 모르는 사이트·카페·디스코드가 보이면 누가 우리 주소를 퍼뜨린 거예요.</p>`;
+      bars($('#gcChart'), daily, '방문자');
+    } catch (e) {
+      const auth = e.status === 401 || e.status === 403;
+      body.innerHTML = `<div class="note">${auth ? 'API 키가 틀렸거나 권한이 없어요. GoatCounter에서 <b>Read statistics</b> 권한으로 키를 다시 만들어 주세요.' : 'GoatCounter에서 숫자를 직접 못 받아왔어요(브라우저 보안 정책일 수 있음). 아래에 대시보드를 그대로 띄워요. 처음 한 번은 GoatCounter 설정 → <b>Sites that can embed GoatCounter</b>에 <code>' + esc(location.host) + '</code>를 넣고, 창 안에서 로그인해 주세요.'}</div>
+        ${auth ? '' : `<iframe class="gc" src="https://${esc(gcCode)}.goatcounter.com/?hideui=1" loading="lazy" title="GoatCounter 대시보드"></iframe>`}`;
+    }
+  }
+  function pageName(p, t) {
+    const m = /^\/raid\/(.+)$/.exec(p || ''); if (m) return '레이드 · ' + (t || m[1]);
+    const k = { '/index': '첫 화면', '/index/notes': '공략일지', '/index/board': '전략게시판', '/index/review': '리뷰', '/guide': 'ACT 공략 오버레이', '/stats': '이 통계 페이지' }[p];
+    return k || t || p;
+  }
+
+  /* ---------- 2. 저장소 조회 (GitHub traffic) ---------- */
+  async function loadRepo() {
+    const body = $('#repoBody');
+    const gh = p => fetch(`https://api.github.com/repos/${REPO}${p}`, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28' } })
+      .then(r => { if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return r.json(); });
+    try {
+      const info = await gh('');
+      const forks = info.forks_count ? await gh('/forks?per_page=30') : [];
+      let tr = null;
+      try { const [views, clones, refs, paths] = await Promise.all([gh('/traffic/views'), gh('/traffic/clones'), gh('/traffic/popular/referrers'), gh('/traffic/popular/paths')]); tr = { views, clones, refs, paths }; } catch (e) { tr = { err: e.status }; }
+      const end = new Date(); end.setUTCHours(0, 0, 0, 0); const st = new Date(end); st.setUTCDate(st.getUTCDate() - 13);
+      const fill = (arr, f) => { const m = {}; (arr || []).forEach(x => m[x.timestamp.slice(0, 10)] = x[f]); return dayList(st, end).map(d => ({ d, v: m[d] || 0 })); };
+      let h = `<div class="tiles"><div class="tile"><b>${info.private ? '비공개' : '공개'}</b><span>저장소 상태</span></div><div class="tile"><b>${nf(info.forks_count)}</b><span>포크(통째 복사)</span></div><div class="tile"><b>${nf(info.stargazers_count)}</b><span>스타</span></div>`;
+      if (tr.err) {
+        h += `</div><div class="note">조회수·Clone 기록은 관리자 토큰에 <b>Administration: Read-only</b> 권한이 있어야 보여요. GitHub → Settings → Developer settings → Fine-grained tokens에서 지금 토큰을 열고 Repository permissions의 <b>Administration</b>을 Read-only로 바꿔 저장하면 바로 보여요(토큰 값은 안 바뀜).</div>`;
+      } else {
+        h += `<div class="tile"><b>${nf(tr.views.uniques)}</b><span>저장소를 본 사람 · 14일</span></div><div class="tile"><b>${nf(tr.clones.uniques)}</b><span>코드를 받아 간 곳 · 14일</span></div></div>
+          <div class="list"><h3>저장소 조회(사람 수)</h3></div><div id="ghViews"></div>
+          <div class="list" style="margin-top:12px"><h3>코드 받아 감(Clone · 곳 수)</h3></div><div id="ghClones"></div>
+          <p class="sub">Clone에는 우리 배포(GitHub Pages 빌드)와 작업 도구도 섞여 하루 1~3곳은 늘 잡혀요. 갑자기 튀는 날이 있으면 의심해 보세요.</p>
+          <div class="grid2" style="margin-top:10px">${list('저장소로 들어온 경로', (tr.refs || []).map(r => [r.referrer, r.uniques]))}${list('많이 본 파일·페이지', (tr.paths || []).map(p => [p.title || p.path, p.uniques, p.path]))}</div>`;
+      }
+      if (forks.length) h += list('포크한 계정', forks.map(f => [f.full_name + ' · ' + f.created_at.slice(0, 10), f.stargazers_count || 0]));
+      body.innerHTML = h;
+      if (!tr.err) { bars($('#ghViews'), fill(tr.views.views, 'uniques'), '본 사람'); bars($('#ghClones'), fill(tr.clones.clones, 'uniques'), '받아 간 곳'); }
+    } catch (e) { body.innerHTML = `<div class="note">저장소 정보를 못 불러왔어요 (${esc(e.message)}).</div>`; }
+  }
+
+  /* ---------- 3. 설정 ---------- */
+  function setup() {
+    const noTrack = LS.get('jamkeon.noTrack') === '1';
+    $('#setupBody').innerHTML = `
+      <h3 style="font-size:14px;margin:0">GoatCounter 연결 (처음 한 번)</h3>
+      <ol class="steps">
+        <li><a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">goatcounter.com/signup</a>에서 무료 가입. <b>Code</b>에 영어로 이름을 정함(예: <code>jamkeon</code>) → 통계 주소가 <code>jamkeon.goatcounter.com</code>이 됨.</li>
+        <li>그 코드를 아래 칸에 넣고 「저장」 → 사이트에 반영되면(1~10분) 그때부터 방문을 셈.</li>
+        <li>여기서 숫자를 보려면: GoatCounter 오른쪽 위 이름 → <b>API</b> → 새 키 만들기(<b>Read statistics</b>만 체크) → 아래 「API 키」 칸에 붙여 넣기. 키는 이 브라우저에만 저장돼요.</li>
+      </ol>
+      <label class="f" for="gcCode">GoatCounter 사이트 코드</label>
+      <input type="text" id="gcCode" placeholder="예: jamkeon" value="${esc(gcCode)}" autocomplete="off" spellcheck="false">
+      <div><button class="btn" id="saveCode">저장 (사이트에 반영)</button><span class="sub" id="codeMsg"></span></div>
+      <label class="f" for="gcKey">GoatCounter API 키 <span class="sub">(이 브라우저에만 저장)</span></label>
+      <input type="password" id="gcKey" placeholder="API 키" value="${esc(LS.get('jamkeon.gcKey'))}" autocomplete="off">
+      <div><button class="btn" id="saveKey">키 저장</button><button class="btn ghost" id="delKey">키 지우기</button></div>
+      <label class="f">내 방문</label>
+      <div class="sub">${noTrack ? '이 브라우저의 방문은 지금 <b>세지 않아요</b>.' : '이 브라우저의 방문도 지금 세고 있어요.'}</div>
+      <button class="btn ghost" id="toggleMe">${noTrack ? '다시 세기' : '내 방문은 빼기'}</button>`;
+    $('#saveKey').onclick = () => { LS.set('jamkeon.gcKey', $('#gcKey').value.trim()); loadSite(); };
+    $('#delKey').onclick = () => { LS.set('jamkeon.gcKey', ''); $('#gcKey').value = ''; loadSite(); };
+    $('#toggleMe').onclick = () => { LS.set('jamkeon.noTrack', noTrack ? '' : '1'); setup(); };
+    $('#saveCode').onclick = saveCode;
+  }
+  async function saveCode() {
+    const msg = $('#codeMsg'), code = $('#gcCode').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\.goatcounter\.com.*$/, '');
+    if (code && !/^[a-z0-9-]{2,50}$/.test(code)) { msg.textContent = ' 코드는 영어 소문자·숫자·- 만'; return; }
+    msg.textContent = ' 저장 중…';
+    const H = { Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28' };
+    try {
+      const cur = await fetch(`https://api.github.com/repos/${REPO}/contents/analytics.json?ref=gh-pages`, { cache: 'no-store', headers: H });
+      const sha = cur.ok ? (await cur.json()).sha : undefined;
+      const content = btoa(JSON.stringify({ goatcounter: code }) + '\n');
+      const r = await fetch(`https://api.github.com/repos/${REPO}/contents/analytics.json`, { method: 'PUT', headers: H, body: JSON.stringify({ message: '방문 통계 코드 ' + (code || '해제'), content, sha, branch: 'gh-pages' }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      gcCode = code; msg.textContent = ' 저장됨 · 사이트 반영까지 1~10분'; loadSite();
+    } catch (e) { msg.textContent = ' 저장 실패 (' + e.message + ')'; }
+  }
+
+  /* ---------- 시작 ---------- */
+  document.querySelectorAll('#range button').forEach(b => b.onclick = () => { document.querySelectorAll('#range button').forEach(x => x.classList.toggle('on', x === b)); days = +b.dataset.d; loadSite(); });
+  if (!token) { $('#needLogin').hidden = false; ['#site', '#repo', '#setup'].forEach(s => $(s).hidden = true); return; }
+  fetch('./analytics.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(c => { gcCode = String(c.goatcounter || '').trim().toLowerCase(); setup(); loadSite(); });
+  loadRepo();
+})();
+</script>
+<script src="./track.js?v=20261209a"></script>
+</body>
+</html>
