@@ -562,7 +562,7 @@
       body = `【${esc(zn)}=회초리 통신】 ${esc(head)}. ${sub ? esc(sub) : ''}`;
     }
     return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0 6px"><span style="background:${kick === '경축' ? '#1f9d55' : '#d6113f'};color:#fff;font-weight:900;font-size:12px;letter-spacing:.08em;border-radius:4px;padding:2px 8px">${kick}</span><span class="meta" style="font-size:12px">회초리 통신 · ${esc(new Date(S.R && S.R.startTime ? S.R.startTime + (f.startTime || 0) : Date.now()).toLocaleDateString('ko-KR'))}</span></div>
-      <h2 style="font-family:var(--serif,serif)">${esc(hl)}</h2><p style="text-align:justify">${body}</p><p class="meta" style="margin:6px 0 0;font-size:11.5px;text-align:right">— 회초리 통신 전장 특파원 · 재미로 쓴 기사임</p>`;
+      <h2 style="font-family:var(--serif,serif)">${esc(hl)}</h2><p style="line-height:1.8">${body.replace(/([다음됨까])([.?!])\s+/g, '$1$2<br>')}</p><p class="meta" style="margin:6px 0 0;font-size:11.5px;text-align:right">— 회초리 통신 전장 특파원 · 재미로 쓴 기사임</p>`;
   }
   /* 요약 */
   function vPS(S) {
