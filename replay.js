@@ -106,20 +106,25 @@
 .jrp .nowc{background:var(--cd);border:1px solid var(--ln2);border-radius:16px;padding:12px 14px;min-height:64px}
 .jrp .nowc .k{font-size:11px;color:var(--sub,#6f6c78);font-weight:800;letter-spacing:.03em}
 .jrp .nowc .nm2{font-size:21px;font-weight:900;margin:2px 0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.jrp .nowc .nm2 em{font-style:normal;font-size:13.5px;color:#e07b00;font-variant-numeric:tabular-nums}.jrp .nowc .nm2.wait{font-size:17px}
-.jrp .nowc .cbar{height:6px;border-radius:99px;background:rgba(255,138,61,.18);overflow:hidden;margin:6px 0 8px}.jrp .nowc .cbar i{display:block;height:100%;background:#ff8a3d;transition:width .15s linear}
+.jrp .nowc .cbar{height:6px;border-radius:99px;background:rgba(255,138,61,.18);overflow:hidden;margin:6px 0 8px}.jrp .nowc .cbar i{display:block;height:100%;background:#ff8a3d}
 .jrp .nowc .tipl{font-size:12.5px;line-height:1.5;color:var(--sub,#6f6c78)}.jrp .nowc .tipl b{color:#b07800}
 .jrp .nowc .nx2{display:flex;gap:6px;margin-top:8px}.jrp .nowc .nx2 div{flex:1;min-width:0;background:var(--cd);border-radius:9px;padding:5px 8px;font-size:11px;color:var(--sub,#6f6c78)}.jrp .nowc .nx2 b{display:block;color:var(--ink,#16151a);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jrp .nowc .pbf{margin-top:7px;font-size:11.5px;color:var(--sub,#6f6c78)}.jrp .nowc .pbf b{color:#2e9e55}
 .jrp .rpl{background:var(--cd);border:1px solid var(--ln2);border-radius:16px;padding:8px 10px}.jrp .side .rpl{border-top:1px solid var(--ln2);padding-top:8px}
 .jrp .rpl h4{margin:0 0 4px;font-size:11px;color:var(--sub,#6f6c78);font-weight:800;display:flex;justify-content:space-between;padding:0 4px}
-.jrp .side .p{grid-template-columns:28px minmax(0,1fr) 92px;gap:9px;padding:5px 6px 5px 8px;border-left:3px solid var(--rc,#888);border-radius:6px 10px 10px 6px;margin:2px 0}
-.jrp .side .p>i{width:28px;height:28px;border-radius:8px;background:var(--rc,#888);font-size:12px}
+.jrp .side .p{grid-template-columns:26px auto minmax(0,1fr) 64px;gap:9px;padding:5px 6px 5px 8px;border-left:3px solid var(--rc,#888);border-radius:6px 10px 10px 6px;margin:2px 0}
+.jrp .side .p>i{width:26px;height:26px;border-radius:8px;background:var(--rc,#888);font-size:12px}
 .jrp .side .p .pn2{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jrp .side .p .pn2 small{color:var(--sub,#6f6c78);font-weight:700;font-size:11px;margin-left:3px}
 .jrp .side .hp{height:8px;border-radius:99px}.jrp .side .hp u{border-radius:99px}
-.jrp .side .p .st{grid-column:2/4}
+.jrp .side .p .st{grid-column:2/5}.jrp .side .p .hp{grid-column:4;grid-row:1}
 .jrp .side .ev{border-top:0;padding-top:0}
 .jrp .nowc{flex:none!important;color:var(--ink,#16151a)}.jrp .nowc .nm2{color:var(--ink,#16151a)}
 .jrp .trk{display:flex;flex-direction:column}.jrp .trk input[type=range]{position:relative;bottom:auto;order:1;height:14px;margin:2px 0 0}.jrp .trk .ru{order:2;border-top:0}.jrp .trk .phd{bottom:30px}
+.jrp .side .p .bf{grid-column:3;grid-row:1;display:flex;flex-wrap:nowrap;gap:2px;justify-content:flex-end;overflow:hidden;min-width:0}.jrp .side .p .bf:empty{display:none}
+.jrp .side .p .bf i{flex:none;position:relative;width:19px;height:19px;border-radius:5px;overflow:hidden;background:#2a2733;display:grid;place-items:center;cursor:help;box-shadow:0 0 0 1px rgba(46,158,85,.6)}
+.jrp .side .p .bf i.bd{box-shadow:0 0 0 1.5px #b07bff}.jrp .side .p .bf img{width:100%;height:100%;object-fit:cover;display:block}.jrp .side .p .bf span{font-size:9px;font-weight:800;color:#fff}
+.jrp .side .p .bf small{position:absolute;right:0;bottom:0;font-size:8.5px;font-weight:900;color:#fff;background:rgba(0,0,0,.65);padding:0 2px;border-top-left-radius:3px;line-height:1.2;font-variant-numeric:tabular-nums}
+.jrp .bft{position:fixed;z-index:2147483600;max-width:280px;background:rgba(12,10,18,.96);color:#f3f1fa;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.55;pointer-events:none;box-shadow:0 12px 30px -10px rgba(0,0,0,.6)}.jrp .bft[hidden]{display:none}.jrp .bft b{font-size:13px}.jrp .bft .k{color:#ffb86b;font-weight:800}.jrp .bft .s{color:#bdb8d0}
 .jrp .ink{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
 .jrp.fsm .ctl{margin-top:8px}
 @media(max-width:700px){.jrp .ctl{grid-template-columns:1fr}.jrp .tll{display:none}.jrp .tlw{grid-template-columns:1fr}}
@@ -289,9 +294,19 @@
             <div class="phd"></div><input type="range" min="0" max="${D.dur}" step="100" value="${t}" aria-label="시간"></div></div></div></div>
       <div class="side"><div class="hud">${D.syn ? `<div class="oldw"><b>⚠ 이 판은 예전 해석기로 저장돼서 보스 장판 예고·대상 징·폭탄 순서 기록이 없음</b><span>지금 보이는 장판은 「누가 맞았는지」로 거꾸로 짐작한 것뿐 (맞은 사람이 없으면 안 보임). 그 날 ACT 로그 파일로 다시 읽히면 실제 예고 장판·징·폭탄 순서가 다 나옴.</span><button type="button" class="oldre">📂 로그 파일 골라 이 판 다시 해석</button></div>` : ''}<div class="bh" hidden><span class="bn"></span><span class="bg"></span><span class="bp"></span><i><u></u></i></div></div>
         <div class="nowc nx"></div>
-        <div class="rpl"><h4><span>파티</span><span>HP</span></h4>${D.PL.map(p => `<div class="p" data-id="${p.id}" style="--rc:${RC[p._role]}"><i>${esc(JOBK[p.job] || '?')}</i><span class="pn2">${esc(p.name)}${p._slot ? ` <small>${p._slot}</small>` : ''}</span><span class="hp"><u></u></span><em class="st"></em></div>`).join('')}</div><div class="ev"></div><p class="ghostnote"></p></div></div>`;
+        <div class="rpl"><h4><span>파티</span><span>HP</span></h4>${D.PL.map(p => `<div class="p" data-id="${p.id}" style="--rc:${RC[p._role]}"><i>${esc(JOBK[p.job] || '?')}</i><span class="pn2">${esc(p.name)}${p._slot ? ` <small>${p._slot}</small>` : ''}</span><span class="hp"><u></u></span><em class="st"></em><span class="bf"></span></div>`).join('')}</div><div class="ev"></div><p class="ghostnote"></p></div></div>`;
     const phEl = el.querySelector('.phd'), cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), castEl = el.querySelector('.cast'), banEl = el.querySelector('.dban'), rng = el.querySelector('input[type=range]'), tmEl = el.querySelector('.tm'), evEl = el.querySelector('.ev'), nxEl = el.querySelector('.nx'), gnEl = el.querySelector('.ghostnote');
-    const rows = new Map([...el.querySelectorAll('.rpl .p')].map(r => [r.dataset.id, { r, u: r.querySelector('u'), st: r.querySelector('.st'), stk: '', dead: null, hp: -1 }]));
+    const rows = new Map([...el.querySelectorAll('.rpl .p')].map(r => [r.dataset.id, { r, u: r.querySelector('u'), st: r.querySelector('.st'), bf: r.querySelector('.bf'), bfk: '', stk: '', dead: null, hp: -1 }]));
+    // 아이콘 설명(한섭 게임 데이터 설명문)은 다시보기를 열 때 한 번만 불러옴
+    if (!window.JAM_DESC_S && !document.querySelector('script[data-kodesc]')) { const sc = document.createElement('script'); sc.src = './ko-desc.js?v=20261207a'; sc.dataset.kodesc = '1'; document.head.appendChild(sc); }
+    const ICO = (id, st) => window.JamIcon ? window.JamIcon(id, st) : null;
+    const IMGC = new Map(); const imgOf = id => { if (IMGC.has(id)) { const im = IMGC.get(id); return im.complete && im.naturalWidth ? im : null; } const u = ICO(id); const im = new Image(); IMGC.set(id, im); if (u) { im.crossOrigin = 'anonymous'; im.src = u; } return null; };
+    // 버프·기술 아이콘에 마우스: 이름 + 효과
+    const bft = document.createElement('div'); bft.className = 'bft'; bft.hidden = true; el.querySelector('.jrp').appendChild(bft);
+    el.addEventListener('mouseover', e => { const ic = e.target.closest && e.target.closest('[data-st],[data-ac]'); if (!ic) return; const st = ic.dataset.st, ac = ic.dataset.ac, d = st ? (window.JAM_DESC_S || {})[st] : (window.JAM_DESC_A || {})[ac];
+      bft.innerHTML = `<b>${esc(ic.dataset.n || '')}</b>${ic.dataset.k ? ` <span class="s">${esc(ic.dataset.k)}</span>` : ''}${ic.dataset.r ? `<br><span class="k">${esc(ic.dataset.r)}</span>` : ''}<br>${d ? esc(d) : '<span class="s">설명 불러오는 중…</span>'}`;
+      bft.hidden = false; const r = ic.getBoundingClientRect(), jr = el.querySelector('.jrp').getBoundingClientRect(); const w = bft.offsetWidth; bft.style.left = Math.max(4, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; bft.style.top = (r.bottom + 6) + 'px'; });
+    el.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('[data-st],[data-ac]')) bft.hidden = true; });
     const ppB = el.querySelector('.pp'), tipEl = el.querySelector('.tip'), jrp = el.querySelector('.jrp');
     const bhEl = el.querySelector('.bh'), bnEl = el.querySelector('.bn'), bgEl = el.querySelector('.bg'), bpEl = el.querySelector('.bp'), buEl = el.querySelector('.bh u'), cbEl = el.querySelector('.cb');
     let cbKey = null;
@@ -358,7 +373,8 @@
     }
     // 3D에서도 같은 설명: 3D 쪽이 바닥 좌표(gx,gy)와 마우스로 짚은 물체(사람/적 id)를 넘겨줌
     function hover3(gx, gy, pick, mx, my, w, h) {
-      const ent = pick && pick.k === 'en' ? HOV.find(q => q.ent === 1 && q.id === pick.id) : null; // 마우스 설명은 기믹(장판·폭탄·감옥)만
+      let ent = pick && pick.k === 'en' ? HOV.find(q => q.ent === 1 && q.id === pick.id) : null;
+      if (pick && pick.k === 'pl' && jailNow.has(pick.id)) ent = HOV.find(q => q.ent === 1 && q.id === jailNow.get(pick.id).id) || null; // 3D: 갇힌 사람(철창)을 짚으면 감옥 설명 // 마우스 설명은 기믹(장판·폭탄·감옥)만
       showTip(gx == null && !ent ? '' : tipHtml(gx, gy, ent), mx, my, w, h);
     }
     function showTip(html, mx, my, w, h) {
@@ -370,7 +386,7 @@
       let html = '';
       if (ent && ent.ent === 3) html = `<b>★ 어그로</b><br><span class="s">보스 평타를 맞고 있는 사람 (탱교하면 별이 옮겨 감)</span>`;
       else if (ent && ent.ent === 2) { const p = ent.p; html = `<b>${esc(p.name)}</b> <span class="s">${esc(p._slot || '')} · ${esc(p.job || '')}</span><br>${ent.jl ? '<span class="k">🔒 감옥에 갇혀 있음 — 감옥을 부숴야 나옴</span><br>' : ''}${ent.dd ? '쓰러져 있음' : `HP ${Math.round(ent.hp != null ? ent.hp : 100)}%`}<br><span class="s">누르면(오른쪽 목록) 이 사람만 집중 보기</span>`; }
-      else if (ent) html = `<b>${esc(ent.bomb ? '바위폭탄' : ent.n)}</b>${ent.boom && ent.boom >= t ? `<br><span class="k">${((ent.boom - t) / 1000).toFixed(1)}초 뒤 터짐</span>` : ''}${ent.bomb ? '<br><span class="s">터지면 주변 원형 피해 — 점선 원 = 폭발 범위</span>' : ent.gaol ? '<br><span class="s">갇힌 사람을 꺼내려면 감옥을 부숴야 함</span>' : ''}`;
+      else if (ent) html = `<b>${esc(ent.bomb ? '바위폭탄' : ent.n)}</b>${ent.boom && ent.boom >= t ? `<br><span class="k">${((ent.boom - t) / 1000).toFixed(1)}초 뒤 터짐</span>` : ''}${ent.bomb ? '<br><span class="s">터지면 주변 원형 피해 — 점선 원 = 폭발 범위</span>' : ent.gaol ? `${ent.pid ? `<br>갇힌 사람 <b>${esc(nameOfId(ent.pid))}</b>` : ''}${ent.hp != null ? ` · 감옥 HP <b>${Math.round(ent.hp)}%</b>` : ''}<br><span class="s">감옥을 부숴야 나옴 — 딜러가 빨리 쳐서 꺼내 주기</span>` : ''}`;
       else { const zs = HOV.filter(h => h.sh && inShape(h, gx, gy)), seen = new Set(), parts = [];
         zs.reverse().forEach(h => { if (seen.has(h.n)) return; seen.add(h.n); const c2 = cardTxt(h.n), tg = h.tg ? nameOfId(h.tg) : '';
           parts.push(`<b>${esc(LB(h.n))}</b> <span class="s">${esc(h.prox ? '가까울수록 아픔 · 멀리 갈수록 피해 줄어듦' : SHN(h.sh))}</span><br>${h.kind === 'hit' ? `<span class="k">방금 터짐</span>${h.syn ? ' <span class="s">(맞은 기록으로 추정한 자리)</span>' : ''}` : `<span class="k">${((h.end - t) / 1000).toFixed(1)}초 뒤 터짐</span>${h.later ? ' <span class="s">(먼저 터지는 것 다음 차례)</span>' : ''}`}${tg ? ` · 대상 <b>${esc(tg)}</b>` : ''}${c2 ? `<br><span class="s">📖 ${esc(c2.t)} — ${esc(c2.s)}</span>` : ''}`); });
@@ -564,7 +580,7 @@
         }
         ctx.globalAlpha = gone ? .3 : 1;
         if (bomb && zonesOn && D.syn) { const k = KK(); ctx.fillStyle = 'rgba(255,150,40,.12)'; ctx.beginPath(); ctx.arc(x, y, 6 * k, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,170,60,.75)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
-        const r = 11 * uu; HOV.push({ ent: 1, id: e.id, sx: x, sy: y, rad: gaol && e._gi.pid ? 17 * uu * 1.7 : r + 4, n: nm, bomb, gaol, boom: D.boom[e.id], hp: a[4] });
+        const r = 11 * uu; HOV.push({ ent: 1, id: e.id, sx: x, sy: y, rad: gaol && e._gi.pid ? Math.max(r + 4, 14 * uu * 1.9) : r + 4, n: nm, bomb, gaol, pid: gaol && e._gi && e._gi.pid, boom: D.boom[e.id], hp: a[4] });
         if (gaol && e._gi.pid && jailNow.get(String(e._gi.pid)) === e && !dead0.has(e._gi.pid)) { ctx.globalAlpha = 1; return; } // 갇힌 사람 쪽에서 철창으로 그림 ctx.fillStyle = gaol ? '#a9a6b8' : bomb ? '#ff9a3d' : '#b0637a';
         if (gaol) { ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x - r, y - r, r * 2, r * 2); } else { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
         let lbl = gaol ? (e._gi && e._gi.pid ? '감옥 · ' + String(nameOfId(e._gi.pid)).replace(/'$/, '') : '감옥') : bomb ? '폭탄' : nm.replace(/^타이탄의 /, '').slice(0, 4);
@@ -613,7 +629,9 @@
             ctx.globalAlpha = focus && !mine ? .3 : 1; fl++;
           }
           // 방금 누른 기술(켰을 때만)
-          if (castsOn || mine) { const cs = p.casts || []; let lc = null; for (let i = cs.length - 1; i >= 0; i--) { if (cs[i][0] <= t) { if (t - cs[i][0] < 1400) lc = cs[i]; break; } } if (lc && lc[2]) outlined(String(lc[2]).slice(0, 10), x, y + PR + (namesOn || mine ? 28 : 14) * uu, 10.5 * uu, '#cfe3ff', 700); }
+          if (castsOn || mine) { const cs = p.casts || []; let lc = null; for (let i = cs.length - 1; i >= 0; i--) { if (cs[i][0] <= t) { if (t - cs[i][0] < 1400) lc = cs[i]; break; } } if (lc && lc[2]) { const yy = y + PR + (namesOn || mine ? 24 : 12) * uu, im = imgOf(lc[1]), sz = 16 * uu; ctx.font = `700 ${10.5 * uu}px ${FONT}`; const tw = ctx.measureText(String(lc[2]).slice(0, 10)).width, x0 = x - (tw + (im ? sz + 3 : 0)) / 2;
+              if (im) { ctx.drawImage(im, x0, yy - sz / 2 - 3 * uu, sz, sz); } outlined(String(lc[2]).slice(0, 10), x0 + (im ? sz + 3 : 0) + tw / 2, yy + 1, 10.5 * uu, '#cfe3ff', 700);
+              const spl = SC.pl[SC.pl.length - 1]; if (spl) spl.ca = { id: lc[1], n: String(lc[2]), u: ICO(lc[1]), a: t - lc[0] }; } }
           // 실수 디버프
           const db = (p.dbf || []).filter(d => (d.b || []).some(q => q[0] <= t && t <= q[1]));
           if (db.length) { ctx.fillStyle = '#b07bff'; ctx.beginPath(); ctx.arc(x + PR * .8, y - PR * .8, 5.5 * uu, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
@@ -672,10 +690,15 @@
         // 파티 절반 이상에게 걸린 버프(시너지·파티 경감)
         const bc = new Map(); D.PL.forEach(p => (p.buffs || []).forEach(b => { if ((b.b || []).some(q => q[0] <= t && t <= q[1])) bc.set(b.n, (bc.get(b.n) || 0) + 1); }));
         const pb = [...bc].filter(([, n]) => n >= Math.max(3, Math.ceil(D.PL.length / 2))).map(([n]) => n);
+        // 파티창: 지금 걸린 버프·디버프 아이콘 (남은 초) — 마우스 올리면 이름·효과
+        D.PL.forEach(p => { const R0 = rows.get(String(p.id)); if (!R0) return; const on = [];
+          [[p.buffs, 0], [p.dbf, 1]].forEach(([L, bad]) => (L || []).forEach(b => { const q = (b.b || []).find(z => z[0] <= t && t <= z[1]); if (q) on.push({ id: b.id, n: b.n, bad, left: Math.ceil((q[1] - t) / 1000) }); }));
+          on.sort((a, b) => b.bad - a.bad || a.left - b.left); const k = on.map(o => o.id + ':' + o.left).join(',');
+          if (k !== R0.bfk) { R0.bfk = k; R0.bf.innerHTML = on.slice(0, 12).map(o => { const u = o.id ? ICO(o.id, true) : null; return `<i class="${o.bad ? 'bd' : ''}" data-st="${o.id || ''}" data-n="${esc(o.n)}" data-k="${o.bad ? '디버프' : '버프'}" data-r="${o.left}초 남음">${u ? `<img src="${esc(u)}" alt="">` : `<span>${esc(String(o.n).slice(0, 2))}</span>`}<small>${o.left > 99 ? '' : o.left}</small></i>`; }).join(''); } });
         // 「지금」 카드: 시전 중인 기술 · 남은 초 · 공략 한 줄 · 다음/그다음
         const cn = castsNow[0], up = D.casts.filter(x => x.t > t && (!cn || x.n !== cn.n)).slice(0, 2), c2 = cn ? cardTxt(cn.n) : (up[0] ? cardTxt(up[0].n) : null);
         const u0 = cn && cn.e ? Math.min(1, (t - cn.s) / Math.max(1, cn.e - cn.s)) : 0;
-        const nxh = (cn ? `<div class="k">지금 시전 중</div><div class="nm2">${esc(LB(cn.n))}${cn.cnt > 1 ? ` ×${cn.cnt}` : ''}${cn.e ? `<em>${Math.max(0, (cn.e - t) / 1000).toFixed(1)}초 뒤</em>` : ''}</div><div class="cbar"><i style="width:${(u0 * 100).toFixed(0)}%"></i></div>`
+        const nxh = (cn ? `<div class="k">지금 시전 중</div><div class="nm2">${esc(LB(cn.n))}${cn.cnt > 1 ? ` ×${cn.cnt}` : ''}${cn.e ? `<em></em>` : ''}</div><div class="cbar"><i style="width:${(u0 * 100).toFixed(2)}%"></i></div>`
             : up[0] ? `<div class="k">다음 기믹</div><div class="nm2 wait">${esc(LB(up[0].n))}<em>${((up[0].t - t) / 1000).toFixed(0)}초 뒤</em></div>` : `<div class="k">다음 기믹</div><div class="nm2 wait">—</div>`)
           + (c2 ? `<div class="tipl">📖 <b>${esc(c2.t)}</b> — ${esc(c2.s)}</div>` : '')
           + (cn && up.length ? `<div class="nx2">${up.map((x, k) => `<div>${k ? '그다음' : '다음'}<b>${esc(LB(x.n))} · ${((x.t - t) / 1000).toFixed(0)}초</b></div>`).join('')}</div>` : '')
@@ -690,6 +713,8 @@
         const k2 = evs.join(''); if (k2 !== evKey) { evKey = k2; evEl.innerHTML = k2 || '<div>-</div>'; }
         if (opt.onTime) opt.onTime(t);
       }
+      // 「지금」 카드 시전 게이지는 매 프레임 부드럽게
+      { const cn = castsNow[0], bar = nxEl.querySelector('.cbar i'); if (bar && cn && cn.e) { const u0 = Math.min(1, Math.max(0, (t - cn.s) / Math.max(1, cn.e - cn.s))); bar.style.width = (u0 * 100).toFixed(2) + '%'; const em = nxEl.querySelector('.nm2 em'); if (em) em.textContent = Math.max(0, (cn.e - t) / 1000).toFixed(1) + '초 뒤'; } }
       if (v3) { SC.casts = castsNow; SC.t = t; v3.update(SC); }
     }
     function loop(now) {

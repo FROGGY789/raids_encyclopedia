@@ -29,6 +29,7 @@
 .r3 .pn.dd{background:rgba(80,78,90,.85);color:#c9c6d4}.r3 .pn.me{outline:2px solid #8ab4ff}
 .r3 .jl{background:#e4e1f2;color:#1c1a24;font-size:11.5px;font-weight:900;padding:1px 7px;border-radius:999px;margin-bottom:3px;text-align:center}
 .r3 .ag{color:#ffd23f;font-size:22px;line-height:1;text-shadow:0 0 3px #3a2a00,0 0 2px #3a2a00;margin-bottom:1px;animation:r3ag .45s ease-out}.r3 .ag.fly{font-size:32px;animation:none;filter:drop-shadow(0 0 6px #ffd23f)}@keyframes r3ag{from{transform:translateY(-14px) scale(1.6);opacity:.2}}
+.r3 .ci{display:flex;align-items:center;gap:4px;background:rgba(12,10,18,.82);color:#cfe3ff;font-size:11px;font-weight:800;padding:2px 7px 2px 2px;border-radius:7px;margin-bottom:3px}.r3 .ci img{width:22px;height:22px;border-radius:5px;display:block}
 .r3 .mk{background:#ffd23f;color:#2a1600;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;margin-bottom:3px;text-align:center}
 .r3 .bs{display:flex;flex-direction:column;align-items:center;gap:2px}
 .r3 .bn{color:#fff;font-weight:900;font-size:13px;text-shadow:0 0 4px #000,0 0 2px #000}
@@ -162,7 +163,7 @@
       g = new T.Group(); let m;
       if (e.k === 'boss') {
         m = new T.Mesh(new T.CylinderGeometry(1.5, 1.8, 3.6, 32), new T.MeshStandardMaterial({ color: 0xb0283a, roughness: 0.6 })); m.position.y = 2.1;
-        const top = new T.Mesh(new T.ConeGeometry(1.2, 1.6, 4).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffb3b8 })); top.position.set(0, 3.2, 1.9); g.add(top);
+        const top = new T.Mesh(new T.ConeGeometry(1.2, 1.6, 4).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffb3b8 })); top.position.set(0, 3.2, 1.9); // 얼굴이 정면을 보여 주니 뾰족이는 뺌
         // 머리통 + 화난 눈 (사납게 째려봄)
         const head = new T.Mesh(new T.SphereGeometry(1.35, 28, 20), new T.MeshStandardMaterial({ color: 0x9e1f30, roughness: 0.55 })); head.position.y = 4.95; head.castShadow = true; g.add(head);
         const wM = new T.MeshStandardMaterial({ color: 0xfff4d6, roughness: 0.3, emissive: 0x332200 }), bM = new T.MeshBasicMaterial({ color: 0x0b0b0b });
@@ -248,7 +249,8 @@
         const pk = [p.slot || p.job, p.name, p.role, !!p.dd].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.name, p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.02 * o.ar, 0.02, 1); u.ar = o.ar; }
         u.base0 = 0.02; u.plate.position.y = 0.02; u.plate.visible = S.nm !== false || p.fo;
         const star = S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<div class="ag">★</div>' : '';
-        if (top || star) label('p' + p.id, P3(p.x, p.y, p.dd ? 1.4 : 2.7), '', `<div style="display:flex;flex-direction:column;align-items:center">${top}${star}</div>`, g); });
+        const ca = p.ca && !p.dd ? `<div class="ci" style="opacity:${Math.max(0.2, 1 - p.ca.a / 1400).toFixed(2)}">${p.ca.u ? `<img src="${esc(p.ca.u)}" alt="">` : ''}<span>${esc(p.ca.n.slice(0, 10))}</span></div>` : '';
+        if (top || star || ca) label('p' + p.id, P3(p.x, p.y, p.dd ? 1.4 : 2.7), '', `<div style="display:flex;flex-direction:column;align-items:center">${ca}${top}${star}</div>`, g); });
       PL.forEach((g, k) => { if (!plSeen.has(k)) g.visible = false; });
       // 탱교: 별이 이전 탱커 머리 위에서 포물선으로 새 탱커에게 날아감
       if (S.agP && S.agMs < 1100) { const A = (S.pl || []).find(q => q.id === S.agP), B = (S.pl || []).find(q => q.id === S.ag);
