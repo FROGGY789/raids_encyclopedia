@@ -336,7 +336,9 @@
 
   /* ---------- 비공개 저장소 ---------- */
   const D = () => window.JamAdmin && window.JamAdmin.on && window.JamAdmin.data;
-  const rowOf = sum => ({ zin: sum.zin, wiped: sum.wiped, id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, deaths: (sum.deaths || []).length, pt: ptOf(sum), mn: (sum.players.find(p => p.me) || {}).name || sum.me || '', boss: sum.boss, bossPct: sum.bossPct, result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' });
+  const rowOf = sum => ({ zin: sum.zin, wiped: sum.wiped, id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, deaths: (sum.deaths || []).length, pt: ptOf(sum), mn: (sum.players.find(p => p.me) || {}).name || sum.me || '', boss: sum.boss, bossPct: sum.bossPct, hp: hpOf(sum), result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' });
+  // 그 전투에서 가장 센 적의 최대 HP — 던전에서 보스/쫄 가르는 데 씀
+  function hpOf(f) { return Math.max(0, ...((f && f.enemies) || []).map(e => +e.max || 0)); }
   async function saveRemote(sum) {
     const data = D(); if (!data) throw new Error('관리자 로그인 필요');
     await data.put(`fights/${sum.month}/${sum.id}.json`, JSON.stringify(sum), '전투 기록: ' + sum.title);
@@ -589,7 +591,19 @@
   const DEF_MEM = ['키오레', '팔콘', 'Ember', '홀가분', '민돌이', '피토', '김현재'];
   const members = () => { const m = lsGet(MEM_KEY, null); return Array.isArray(m) && m.length ? m : DEF_MEM; };
   // 예전 목록 줄에 파티 정보가 없으면 전투 파일을 읽어 채우고, 다 채우면 목록 파일도 갱신
-  let fillP = null;
+  let fillP = null, fillH = null;
+  // 던전 줄에 적 최대 HP(hp)가 없으면 전투 파일에서 채움 (보스만 보여 주려고). 뒤에서 돌리고 다 되면 다시 그림
+  function fillHp(L) {
+    const data = D(); const need = L.filter(r => r.hp == null && !r.local && (r.kind || zoneKind(r.zone)) === '던전');
+    if (!data || !need.length || fillH) return;
+    fillH = (async () => {
+      const got = new Map();
+      for (let i = 0; i < need.length; i += 6) await Promise.all(need.slice(i, i + 6).map(async r => { try { const f = await data.getJson(`fights/${r.month}/${r.id}.json`); if (f) got.set(r.id, hpOf(f)); } catch (e) {} }));
+      if (!got.size) return;
+      try { const cur = await data.getJson('index.json'); const list = (cur && cur.list) || []; let ch = 0; list.forEach(r => { if (got.has(r.id) && r.hp == null) { r.hp = got.get(r.id); ch++; } }); if (ch) await data.put('index.json', JSON.stringify({ v: 1, list }), '전투 목록: 적 HP 채움'); } catch (e) {}
+      refreshViews();
+    })();
+  }
   function fillParty(L) {
     const data = D(); const need = L.filter(r => !r.pt && !r.local); if (!data || !need.length) return Promise.resolve(false);
     if (fillP) return fillP;
@@ -607,6 +621,7 @@
     if (listCache && Date.now() - (listCache._t || 0) < 60000) return listCache;
     const j = await data.getJson('index.json'); listCache = noField((j && j.list) || []); listCache._t = Date.now(); lastTop = (j && j.list && j.list[0] && j.list[0].id) || lastTop;
     await fillParty(listCache);
+    fillHp(listCache);
     return listCache;
   }
   // 「내 기록」 맨 위: ACT 기록을 지역별 카드로 묶어서
@@ -653,18 +668,22 @@
       const body = c.querySelector('.dbody');
       // 던전은 마지막이 클리어면 중간 잡몹 전투의 남은 체력은 의미 없어서 숨김 (토벌전·레이드는 트라이마다 남은 체력이 중요해서 그대로)
       const quiet = kind === '던전' && arr[0].result === 'kill';
-      const rowBtn = (r, big) => `<button type="button" class="lv-go2" data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:${big ? '6px 4px' : '2px 4px 2px 22px'};cursor:pointer;font-size:${big ? 13.5 : 12.5}px${big ? '' : ';opacity:.8'}">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? clearOf(r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths, sizeOf(r)) : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${big ? '' : '└ '}${esc(r.boss || '')}${r._ph ? ` <small class="hint">${r._ph}</small>` : ''} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.fightDur || r.dur)}${r.phases > 1 ? ' · 페이즈 ' + r.phases + '개' : ''}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`;
+      // 던전 보스 가르기: 이 던전 전투들의 적 최대 HP 하위 25% 값의 3배 이상이면 보스 (쫄 무리는 HP가 훨씬 낮음)
+      const hps = arr.map(x => x.hp).filter(h => h > 0).sort((a, b) => a - b), cut = hps.length >= 3 ? hps[Math.floor(hps.length / 4)] * 3 : null;
+      const isB = x => cut == null || !(x.hp > 0) || x.hp >= cut;
+      const rowBtn = (r, big) => `<button type="button" class="lv-go2"${r._run ? ' data-run="1" aria-expanded="false"' : ''} data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:${big ? '6px 4px' : '2px 4px 2px 22px'};cursor:pointer;font-size:${big ? 13.5 : 12.5}px${big ? '' : ';opacity:.8'}">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? clearOf(r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths, sizeOf(r)) : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${big ? '' : '└ '}${esc(r.boss || '')}${r._ph ? ` <small class="hint">${r._ph}</small>` : ''} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.fightDur || r.dur)}${r.phases > 1 ? ' · 페이즈 ' + r.phases + '개' : ''}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`;
       // 페이즈가 여러 개인 판: 마지막(최종) 페이즈를 크게, 앞 페이즈는 아래에 작게 (던전 카드처럼)
       // 트라이 번호(오래된 판 = 1트) 를 왼쪽에 크게
       const num = (i, html) => items.length >= 2 ? html.replace('<button type="button" class="lv-go2"', `<button type="button" class="lv-go2" data-n="${items.length - i}"`).replace(/(<button type="button" class="lv-go2"[^>]*>)/, `$1<span style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;margin-right:8px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.07);font-weight:800;font-size:12px;color:var(--ink,#16151a);vertical-align:middle">${items.length - i}트</span>`) : html;
       body.innerHTML = items.map((r, i) => num(i, r.rows && r.rows.length > 1
         ? (dun
           // 던전: 한 번 들어간 것 = 한 판. 맨 위는 마지막 전투(보통 막보), 아래에 그 판의 보스·쫄 전투를 작게
-          ? rowBtn(Object.assign({}, r, { _ph: `${r.rows.length}전투 · 전체 시간`, fightDur: r.dur }), true) + r.rows.slice(0, -1).reverse().map(x => rowBtn(x, false)).join('')
+          // 쫄 전투는 빼고 보스만. 판 줄을 누르면 그 판의 보스 목록이 펼쳐지고, 보스를 누르면 그 전투로
+          ? (() => { const last = r.rows[r.rows.length - 1], B = r.rows.filter(x => isB(x) || (x === last && x.result !== 'kill')); return rowBtn(Object.assign({}, r, { _run: 1, _ph: `보스 ${B.length} · 전체 시간 <span class="lv-car">▾</span>`, fightDur: r.dur }), true) + `<div class="lv-runb" hidden>${B.slice().reverse().map(x => rowBtn(x, false)).join('')}</div>`; })()
           : rowBtn(Object.assign({}, r, { _ph: `${r.rows.length}페 · 최종` }), true) + r.rows.slice(0, -1).reverse().map((x, k) => rowBtn(Object.assign({}, x, { _ph: `${r.rows.length - 1 - k}페` }), false)).join(''))
         : rowBtn(r, true))).join('');
       c.querySelector('.dtop').addEventListener('click', () => { const o = !c.classList.contains('open'); window.JamFold ? window.JamFold(body, o, c) : (body.hidden = !o); c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });
-      body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => { S.tries = { zone: zn, list: items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0) })) }; go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who); }));
+      body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => { if (b.dataset.run) { const sub = b.nextElementSibling, o = sub.hidden; sub.hidden = !o; b.setAttribute('aria-expanded', o); const c2 = b.querySelector('.lv-car'); if (c2) c2.textContent = o ? '▴' : '▾'; return; } S.tries = { zone: zn, list: items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0) })) }; go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who); }));
       if (multi && items.length >= 2) {
         body.insertAdjacentHTML('afterbegin', `<button type="button" class="lv-cmp" style="display:block;width:100%;margin:6px 0 8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.8);font:inherit;font-size:13.5px;font-weight:800;color:var(--ac);cursor:pointer;text-align:left">트라이 ${items.length}번 비교 →</button>`);
         body.querySelector('.lv-cmp').addEventListener('click', () => {
