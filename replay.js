@@ -210,11 +210,12 @@
     // 사망 원인(분석 결과가 있으면)
     const CZ = opt.causes || [];
     D.deaths.forEach(d => { const c = CZ.find(x => (x.id === d.id || x.name === d.name) && Math.abs(x.t - d.t) < 2500); if (c) { d.why = c.why; if (c.sk) d.by = c.sk; } });
+    let stopAtSkill = false, boost = false, spDown = 0, spWas = false, spTimer = 0;
     let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = true, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '', focus = null, namesOn = true, castsOn = false, light = false;
     try { light = localStorage.getItem('jamkeon.rp.light') === '1'; } catch (e) { }
     el.innerHTML = `<div class="jrp${light ? ' lt' : ''}"><div><div class="hud">${D.syn ? `<div class="oldw"><b>⚠ 이 판은 예전 해석기로 저장돼서 보스 장판 예고·대상 징·폭탄 순서 기록이 없음</b><span>지금 보이는 장판은 「누가 맞았는지」로 거꾸로 짐작한 것뿐 (맞은 사람이 없으면 안 보임). 그 날 ACT 로그 파일로 다시 읽히면 실제 예고 장판·징·폭탄 순서가 다 나옴.</span><button type="button" class="oldre">📂 로그 파일 골라 이 판 다시 해석</button></div>` : ''}<div class="bh" hidden><span class="bn"></span><span class="bg"></span><span class="bp"></span><i><u></u></i></div></div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div></div>
       <div class="ctl"><button type="button" class="pp">▶ 재생</button>${[0.5, 1, 2, 4, 8].map(v => `<button type="button" class="sp" data-v="${v}" aria-pressed="${v === speed}">${v}x</button>`).join('')}
-        <label><input type="checkbox" class="gh" checked> 공략 위치</label><label><input type="checkbox" class="zn" checked> 바닥 기믹</label><label><input type="checkbox" class="sd" checked> 사망 때 잠깐 멈춤</label><label><input type="checkbox" class="nm" checked> 이름</label><label><input type="checkbox" class="cs"> 누른 기술</label><label><input type="checkbox" class="lg"${light ? ' checked' : ''}> 하얀 배경</label><button type="button" class="fsb">⛶ 전체보기</button><button type="button" class="b3d" title="같은 전투를 3D로 (마우스로 돌리기·휠로 확대)">🧊 3D로 보기</button><span class="tm" style="margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums"></span>
+        <label><input type="checkbox" class="gh" checked> 공략 위치</label><label><input type="checkbox" class="zn" checked> 바닥 기믹</label><label><input type="checkbox" class="sd" checked> 사망 때 잠깐 멈춤</label><label title="보스가 기술을 쓰기 시작할 때마다 멈춤 (스페이스로 이어서 재생)"><input type="checkbox" class="sk"> 보스 기술마다 멈춤</label><label><input type="checkbox" class="nm" checked> 이름</label><label><input type="checkbox" class="cs"> 누른 기술</label><label><input type="checkbox" class="lg"${light ? ' checked' : ''}> 하얀 배경</label><button type="button" class="fsb">⛶ 전체보기</button><button type="button" class="b3d" title="같은 전투를 3D로 (마우스로 돌리기·휠로 확대)">🧊 3D로 보기</button><span class="tm" style="margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums"></span>
         <div class="bar"><input type="range" min="0" max="${D.dur}" step="100" value="${t}" aria-label="시간">${D.deaths.map(d => `<i class="dm" data-t="${d.t}" style="left:${d.t / D.dur * 100}%" title="${mmss(d.t)} ${esc(d.name)} 사망 · ${esc(d.why || d.by)}"></i>`).join('')}</div>
         <div class="lane" aria-label="보스 기믹 흐름">${D.casts.map(c => `<i class="mk" data-t="${c.t}" style="left:${c.t / D.dur * 100}%" title="${mmss(c.t)} ${esc(c.n)}"></i>`).join('')}</div>
         <div class="nx"></div></div>
@@ -548,13 +549,16 @@
       if (!play) { last = now; return; }
       const dt = Math.min(100, now - (last || now)); last = now; // 탭이 멈췄다 돌아와도 한 번에 튀지 않게
       if (now < holdUntil) { draw(); return; }
-      const t1 = Math.min(D.dur, t + dt * speed);
+      const t1 = Math.min(D.dur, t + dt * speed * (boost ? 2 : 1));
+      // 보스 기술마다 멈춤 (꾹 눌러 빨리 보기 중에는 안 멈춤)
+      if (stopAtSkill && !boost) { const c = D.casts.find(x => x.t > t && x.t <= t1); if (c) { t = c.t; play = false; ppB.textContent = '▶ 재생'; draw(true); return; } }
       // 사망 순간에 1.2초 멈춤
       if (stopAtDeath) { const d = D.deaths.find(x => x.t > t && x.t <= t1); if (d) { t = d.t; holdUntil = now + 1200; draw(true); return; } }
       t = t1;
       if (t >= D.dur) { play = false; ppB.textContent = '▶ 재생'; }
       draw();
     }
+    el.querySelector('.sk').addEventListener('change', e => { stopAtSkill = e.target.checked; });
     ppB.addEventListener('click', () => { play = !play; if (t >= D.dur) t = 0; ppB.textContent = play ? '❚❚ 멈춤' : '▶ 재생'; });
     el.querySelectorAll('.sp').forEach(b => b.addEventListener('click', () => { speed = +b.dataset.v; el.querySelectorAll('.sp').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
     el.querySelector('.gh').addEventListener('change', e => { ghost = e.target.checked; draw(true); });
@@ -567,14 +571,24 @@
     el.querySelectorAll('.rpl .p').forEach(r => r.addEventListener('click', () => { focus = focus === r.dataset.id ? null : r.dataset.id; el.querySelectorAll('.rpl .p').forEach(x => x.classList.toggle('fo', x.dataset.id === focus)); evKey = ''; draw(true); }));
     el.querySelectorAll('.lane i.mk').forEach(b => b.addEventListener('click', () => { t = Math.max(0, +b.dataset.t - 1000); draw(true); }));
     // 키보드: 스페이스 재생/멈춤 · ←→ 5초 · , . 1초
-    const onKey = e => { if (!el.isConnected) { document.removeEventListener('keydown', onKey); return; } if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') && document.activeElement !== rng) return; if (document.getElementById('jnl-pop')) return;
-      const k = e.key; let used = true; if (k === ' ') { ppB.click(); } else if (k === 'ArrowRight') t = Math.min(D.dur, t + 5000); else if (k === 'ArrowLeft') t = Math.max(0, t - 5000); else if (k === '.') t = Math.min(D.dur, t + 1000); else if (k === ',') t = Math.max(0, t - 1000); else used = false;
+    // 키보드: 스페이스 = 재생/멈춤 (꾹 누르면 누르는 동안 2배) · ←→ 5초 · , . 1초. 옵션 버튼에 커서가 있어도 스페이스는 재생에만 씀
+    const keyOk = e => { if (!el.isConnected) { off(); return false; } if (document.getElementById('jnl-pop')) return false; const a = document.activeElement || {}; if (/TEXTAREA|SELECT/.test(a.tagName || '') || (a.tagName === 'INPUT' && !/checkbox|range|radio|button/.test(a.type))) return false; if (a.isContentEditable) return false; return el.offsetParent !== null || jrp.classList.contains('fsm'); };
+    const onKey = e => { if (!keyOk(e)) return;
+      if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
+        spDown = performance.now(); spWas = play; clearTimeout(spTimer);
+        spTimer = setTimeout(() => { boost = true; if (!play) { play = true; if (t >= D.dur) t = 0; } ppB.textContent = '⏩ 2배'; }, 280); return; }
+      const k = e.key; let used = true; if (k === 'ArrowRight') t = Math.min(D.dur, t + 5000); else if (k === 'ArrowLeft') t = Math.max(0, t - 5000); else if (k === '.') t = Math.min(D.dur, t + 1000); else if (k === ',') t = Math.max(0, t - 1000); else used = false;
       if (used) { e.preventDefault(); draw(true); } };
-    document.addEventListener('keydown', onKey);
+    const onKeyUp = e => { if (!(e.key === ' ' || e.code === 'Space') || !keyOk(e)) return; e.preventDefault(); e.stopPropagation(); clearTimeout(spTimer);
+      if (boost) { boost = false; play = spWas; ppB.textContent = play ? '❚❚ 멈춤' : '▶ 재생'; } else if (spDown) ppB.click(); spDown = 0; };
+    const off = () => { document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKeyUp, true); };
+    document.addEventListener('keydown', onKey, true); document.addEventListener('keyup', onKeyUp, true);
+    // 옵션은 마우스로만: 누른 뒤 포커스를 빼서 스페이스가 옵션을 바꾸지 않게
+    el.querySelectorAll('.ctl input[type=checkbox], .ctl button').forEach(x => x.addEventListener('click', () => setTimeout(() => x.blur(), 0)));
     el.querySelectorAll('.djump button, .bar i.dm').forEach(b => b.addEventListener('click', () => { t = Math.max(0, +b.dataset.t - 3000); draw(true); }));
     const ro = new ResizeObserver(fit); ro.observe(cv);
     raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); if (v3) { v3.dispose(); v3 = null; } document.removeEventListener('keydown', onKey); };
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); if (v3) { v3.dispose(); v3 = null; } off(); };
   }
   window.JamReplay = { mount, prep };
 })();

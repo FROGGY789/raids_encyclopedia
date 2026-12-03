@@ -82,7 +82,7 @@
     document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
     // 모달 창(dialog) 안에서 부르면 그 안에 붙여야 위에 보임 (body 에 붙이면 모달 뒤에 깔림)
     const fse = document.fullscreenElement || document.querySelector('.jrp.fsm'); // 전체보기 중이면 그 안에 붙여야 보임
-    const dlg = (fse && (!from || fse.contains(from)) ? fse : null) || (from && from.closest && from.closest('dialog[open]')) || document.querySelector('dialog[open]');
+    const dlg = (fse && (!from || fse.contains(from) || (from.contains && from.contains(fse))) ? fse : null) || (from && from.closest && from.closest('dialog[open]')) || document.querySelector('dialog[open]');
     (dlg || document.body).appendChild(w);
   }
   // 화면에 보일 이름: 로그 기술 이름 + (공략일지에서 부르는 기믹 이름)
