@@ -10,6 +10,8 @@
  */
 (function () {
   'use strict';
+  // 조사: 앞 글자 받침에 맞춰 은/는 · 이/가 · 을/를 · 과/와
+  const JO = (w, j) => { const P = { '은': ['은', '는'], '는': ['은', '는'], '이': ['이', '가'], '가': ['이', '가'], '을': ['을', '를'], '를': ['을', '를'], '과': ['과', '와'], '와': ['과', '와'] }[j]; if (!P) return j; const s = String(w == null ? '' : w).replace(/[\s'"」)\]]+$/, ''), c = s.charCodeAt(s.length - 1); let has; if (c >= 0xAC00 && c <= 0xD7A3) has = (c - 0xAC00) % 28 !== 0; else if (/[0-9]$/.test(s)) has = /[013678]$/.test(s); else if (/[a-z]$/i.test(s)) has = /[lmnr]$/i.test(s); else return j; return has ? P[0] : P[1]; };
   const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const pct = v => (v * 100).toFixed(1) + '%';
   const lvl = (v, g, w) => v >= g ? 'ok' : v >= w ? 'warn' : 'bad';
@@ -81,7 +83,7 @@
     const bad = B.filter(x => !A.some(y => Math.abs(y.t - x.t) <= ms));
     const v = 1 - bad.length / B.length;
     return { ck: { k: 'tg' + a, title, v, cls: lvl(v, 0.99, 0.75), desc: why, items: B.map(x => `${mmss(x.t)} ${ctx.nm(b)} ${bad.includes(x) ? '— 「' + ctx.nm(a) + '」와 따로 씀 ✕' : '○'}`) },
-      sugg: bad.length ? [{ sev: 2, text: `「${ctx.nm(b)}」를 「${ctx.nm(a)}」와 같이 쓰기.`, why: bad.slice(0, 4).map(x => mmss(x.t)).join(', '), g: b }] : [] };
+      sugg: bad.length ? [{ sev: 2, text: `「${ctx.nm(b)}」${JO(ctx.nm(b), '를')} 「${ctx.nm(a)}」${JO(ctx.nm(a), '와')} 같이 쓰기.`, why: bad.slice(0, 4).map(x => mmss(x.t)).join(', '), g: b }] : [] };
   }
 
   // 적에게 거는 디버프 유지율 (예: 리퍼 죽음 설계)
@@ -95,7 +97,7 @@
     const bad = A.filter(a => { const n = ctx.acts.find(x => x.gcd && x.t > a.t - 100 && x !== a); return n && !good.includes(n.g); });
     const v = 1 - bad.length / A.length;
     return { ck: { k: 'ng' + from[0], title, v, cls: lvl(v, 0.99, 0.8), desc: why, items: bad.length ? bad.slice(0, 6).map(a => { const n = ctx.acts.find(x => x.gcd && x.t > a.t - 100 && x !== a); return `${mmss(a.t)} ${ctx.nm(a.g)} → ${n ? ctx.nm(n.g) : '-'}`; }) : [`${A.length}번 모두 맞게 씀`] },
-      sugg: bad.length ? [{ sev: 2, text: `「${ctx.nm(from[0])}」은 바로 다음 GCD 가 큰 기술일 때 쓰기 (${bad.length}번 낭비).`, why: bad.slice(0, 4).map(a => mmss(a.t)).join(', '), g: from[0] }] : [] };
+      sugg: bad.length ? [{ sev: 2, text: `「${ctx.nm(from[0])}」${JO(ctx.nm(from[0]), '은')} 바로 다음 GCD 가 큰 기술일 때 쓰기 (${bad.length}번 낭비).`, why: bad.slice(0, 4).map(a => mmss(a.t)).join(', '), g: from[0] }] : [] };
   }
   // 노래(음유시인): 노래가 하나라도 켜져 있던 비율. 노래는 45초, 다음 노래를 부르면 끊김
   function songs(ctx) {
@@ -278,9 +280,9 @@
     tick(ctx.dur);
     const lost = waste / G.unit, gen = ev.filter(a => G.gen && G.gen[a.g]).reduce((x, a) => x + G.gen[a.g], 0) + (G.every ? Math.floor(ctx.dur / G.every[0]) * G.every[1] : 0);
     const v = gen ? Math.max(0, 1 - waste / gen) : 1;
-    return { ck: { k: 'gauge', title: `${G.name} 넘치지 않게`, v, cls: lvl(v, 0.97, 0.9), desc: `${G.name}가 최대치(${cap})를 넘으면 그만큼 버려짐. 차기 전에 ${G.sp}로 써 주기. 로그에 게이지 숫자가 없어서 채우는·쓰는 기술 횟수로 계산한 추정.`,
+    return { ck: { k: 'gauge', title: `${G.name} 넘치지 않게`, v, cls: lvl(v, 0.97, 0.9), desc: `${G.name}${JO(G.name, '가')} 최대치(${cap})를 넘으면 그만큼 버려짐. 차기 전에 ${G.sp}로 써 주기. 로그에 게이지 숫자가 없어서 채우는·쓰는 기술 횟수로 계산한 추정.`,
       items: [waste ? `버려진 양 약 ${Math.round(waste)} (= ${G.sp} 약 ${lost.toFixed(1)}번)` : '넘친 적 없음', ...[...new Set(over.map(t => mmss(t)))].slice(0, 6).map(t => `${t} 무렵 최대치 넘음`)] },
-      sugg: lost >= 1 ? [{ sev: lost >= 3 ? 3 : 2, text: `${G.name}가 넘쳐서 ${G.sp} 약 ${Math.round(lost)}번을 버림.`, why: `처음 넘친 시각: ${[...new Set(over.map(t => mmss(t)))].slice(0, 4).join(', ')} · 최대치 근처면 먼저 쓰기` }] : [] };
+      sugg: lost >= 1 ? [{ sev: lost >= 3 ? 3 : 2, text: `${G.name}${JO(G.name, '가')} 넘쳐서 ${G.sp} 약 ${Math.round(lost)}번을 버림.`, why: `처음 넘친 시각: ${[...new Set(over.map(t => mmss(t)))].slice(0, 4).join(', ')} · 최대치 근처면 먼저 쓰기` }] : [] };
   }
   /* ---------- 2분 버스트·오프너 ----------
    * 직업마다 "시너지 안에 넣어야 하는 큰 기술" — 그 전투에서 쓴 것만. 파티 시너지(점복·도원결의 등)가 켜진 20초 안에 썼나 */

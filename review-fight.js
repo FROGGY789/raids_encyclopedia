@@ -6,6 +6,8 @@
  */
 (function () {
   'use strict';
+  // 조사: 앞 글자 받침에 맞춰 은/는 · 이/가 · 을/를 · 과/와
+  const JO = (w, j) => { const P = { '은': ['은', '는'], '는': ['은', '는'], '이': ['이', '가'], '가': ['이', '가'], '을': ['을', '를'], '를': ['을', '를'], '과': ['과', '와'], '와': ['과', '와'] }[j]; if (!P) return j; const s = String(w == null ? '' : w).replace(/[\s'"」)\]]+$/, ''), c = s.charCodeAt(s.length - 1); let has; if (c >= 0xAC00 && c <= 0xD7A3) has = (c - 0xAC00) % 28 !== 0; else if (/[0-9]$/.test(s)) has = /[013678]$/.test(s); else if (/[a-z]$/i.test(s)) has = /[lmnr]$/i.test(s); else return j; return has ? P[0] : P[1]; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const num = n => n == null || isNaN(n) ? '-' : Math.round(n).toLocaleString('ko-KR');
@@ -696,17 +698,17 @@
       why = `사망 ${A.deaths.length}번 → 생존 점수 ${A.deaths.length === 1 ? 30 : 0}점. 죽은 뒤 ${mmss(S.dur - d.t)} 동안 딜·힐이 0이고, 부활 뒤에도 쇠약 때문에 약해짐.`;
       rows = A.deaths.map(x => { const p = S.takenAb.find(y => y.name === x.by); return [mmss(x.t), x.by, p ? `파티 전체가 ${p.hits}번 맞은 기술` : '']; });
       marks = A.deaths.map(x => [x.t, '사망']);
-      if (party) todo.push(`「${d.by}」는 이 전투에서 파티 전체가 ${party.hits}번 맞은 기술. ${party.hits <= 2 ? '거의 아무도 안 맞는 기술이라 위치·타이밍 실수일 가능성이 큼.' : '여럿이 같이 맞는 기술이면 그 순간 피가 모자랐던 것 → 경감기·힐 타이밍 문제.'}`);
+      if (party) todo.push(`「${d.by}」${JO(d.by, '는')} 이 전투에서 파티 전체가 ${party.hits}번 맞은 기술. ${party.hits <= 2 ? '거의 아무도 안 맞는 기술이라 위치·타이밍 실수일 가능성이 큼.' : '여럿이 같이 맞는 기술이면 그 순간 피가 모자랐던 것 → 경감기·힐 타이밍 문제.'}`);
       todo.push('아래 「죽기 직전 맞은 공격」에서 어떤 공격이 연달아 들어왔는지 보고, 그 기믹 카드의 내 롤 위치를 공략 노트에서 다시 확인.');
       ev = `<div class="wev" data-k="death" data-t="${d.t}"><p class="meta">죽기 직전 맞은 공격 불러오는 중…</p></div>`;
     } else if (t.k === '기믹 처리') {
       const x = A.onlyMe.slice().sort((a, b) => b.hits - a.hits)[0], v = A.vulns[0];
       if (x) {
-        head = `「${x.name}」을 혼자 ${x.hits}번 맞음`;
+        head = `「${x.name}」${JO(x.name, '을')} 혼자 ${x.hits}번 맞음`;
         why = `이 전투에서 파티 전체가 이 공격을 맞은 횟수 ${x.party}번 중 ${x.hits}번이 나 → 다른 사람은 피한 공격. 이걸로 받은 피해 ${num(x.total)}.`;
         rows = A.onlyMe.map(y => [y.name, `${y.hits}번`, `파티 전체 ${y.party}번 · 피해 ${num(y.total)}`]).concat(A.vulns.map(y => [y.name, `${y.n}번`, '기믹 실패 디버프']));
         ev = `<div class="wev" data-k="hits" data-n="${esc(x.name)}"><p class="meta">맞은 시각 불러오는 중…</p></div>`;
-        todo.push(`「${x.name}」이 나오는 기믹 카드를 공략 노트에서 찾아 3D로 한 번 보기. 아래 맞은 시각 직전에 어떤 시전 바가 떴는지가 핵심.`);
+        todo.push(`「${x.name}」${JO(x.name, '이')} 나오는 기믹 카드를 공략 노트에서 찾아 3D로 한 번 보기. 아래 맞은 시각 직전에 어떤 시전 바가 떴는지가 핵심.`);
       } else if (v) {
         head = `기믹 실수 디버프 「${v.name}」 ${v.n}번`;
         why = '기믹을 실패했을 때만 붙는 디버프. 붙어 있는 동안 받는 피해가 늘어서 다음 공격에 위험함.';
@@ -730,7 +732,7 @@
       why = `재사용 ${c.cd}초 기술. 쿨이 돌아온 뒤 안 누르고 있던 시간 합계 ${Math.round(idle.reduce((a, x) => a + x[1] - x[0], 0) / 1000)}초.${per ? ` 1번당 피해 ${num(per)} × ${c.max - c.uses}번 ≈ ${num(per * (c.max - c.uses))} 손해.` : ''}${c.burst ? ' 2분 버스트 기술이라 파티 시너지 효과까지 같이 놓침.' : ''}`;
       rows = [['사용한 시각', c.times.map(mmss).join(', ') || '없음', ''], ...idle.slice(0, 6).map(([a, b]) => ['쿨 돌아옴 → 안 누름', `${mmss(a)} ~ ${mmss(b)}`, `${((b - a) / 1000).toFixed(0)}초 대기`])];
       marks = c.times.map(x => [x, '사용']).concat(idle.slice(0, 6).map(([a]) => [a, '쿨 돌아옴']));
-      todo.push(`「${name}」은 쿨이 돌아오면 바로(${c.burst ? '파티 시너지 타이밍과 같이' : '다음 GCD 사이에'}) 누르기. 핫바에서 쿨 표시가 잘 보이는 자리로 옮기면 놓치는 일이 줄어듦.`);
+      todo.push(`「${name}」${JO(name, '은')} 쿨이 돌아오면 바로(${c.burst ? '파티 시너지 타이밍과 같이' : '다음 GCD 사이에'}) 누르기. 핫바에서 쿨 표시가 잘 보이는 자리로 옮기면 놓치는 일이 줄어듦.`);
     } else if (t.k === '시너지 맞추기') {
       const bad = A.align.filter(a => !a.ok);
       head = `2분 버스트 ${bad.length}번을 파티 시너지 없이 씀`;
@@ -977,14 +979,14 @@
     if (abc.idle > 5000) add(abc.idle > 15000 ? 3 : 2, `GCD가 끊긴 구간이 있음. 이동 중에도 쓸 수 있는 기술로 GCD를 이어 가기.`, `가장 긴 공백: ${gaps.slice(0, 3).map(x => `${mmss(x.t)} ${(x.d / 1000).toFixed(1)}초`).join(', ')} (칠 수 없는 구간은 이미 뺐음)`);
     cds.forEach(c => {
       const miss = c.max - c.uses;
-      if (miss > 0) add(miss >= 2 || c.burst ? 3 : 2, `「${nm(c.g)}」을 최대한 자주 사용하기.`, `총 사용 가능 횟수 ${c.max}번 중 ${miss}번 놓침${c.drift > 8000 ? ` · 쿨이 돌아온 뒤 평균 ${Math.round(c.drift / 1000 / Math.max(1, c.uses - 1))}초씩 늦게 누름` : ''}`, c.g);
-      if (c.burst && c.first != null && c.first > 15000) add(1, `첫 「${nm(c.g)}」을 ${mmss(c.first)}에 사용함. 보통 시작 후 2~3번째 GCD에 파티 시너지와 같이.`, '첫 버스트가 늦으면 이후 2분 주기도 같이 밀림', c.g);
+      if (miss > 0) add(miss >= 2 || c.burst ? 3 : 2, `「${nm(c.g)}」${JO(nm(c.g), '을')} 최대한 자주 사용하기.`, `총 사용 가능 횟수 ${c.max}번 중 ${miss}번 놓침${c.drift > 8000 ? ` · 쿨이 돌아온 뒤 평균 ${Math.round(c.drift / 1000 / Math.max(1, c.uses - 1))}초씩 늦게 누름` : ''}`, c.g);
+      if (c.burst && c.first != null && c.first > 15000) add(1, `첫 「${nm(c.g)}」${JO(nm(c.g), '을')} ${mmss(c.first)}에 사용함. 보통 시작 후 2~3번째 GCD에 파티 시너지와 같이.`, '첫 버스트가 늦으면 이후 2분 주기도 같이 밀림', c.g);
     });
     weaves.length && add(weaves.length >= 4 ? 2 : 1, `GCD 사이에 능력 기술을 너무 많이 끼워 넣지 않기.`, `GCD가 밀렸을 가능성이 있는 구간 ${weaves.length}번 · ${weaves.slice(0, 4).map(w => `${mmss(w.t)} (${w.n}개)`).join(', ')}`);
     align.filter(a => !a.ok).length && add(2, `2분 버스트를 파티 시너지에 맞추기.`, `시너지 없이 쓴 버스트 ${align.filter(a => !a.ok).length}번: ${align.filter(a => !a.ok).slice(0, 4).map(a => mmss(a.t)).join(', ')}`);
     dots.filter(d => d.up < 0.9).forEach(d => add(2, `「${d.name}」 유지율을 올리기.`, `적용 시간 ${pct(d.up)}`));
     onlyMe.slice(0, 5).forEach(x => add(2, `「${x.name}」 피하기.`, `${x.hits}번 맞음 · 파티 전체 ${x.party}번 → 나만 맞은 공격`, x.guid));
-    vulns.forEach(x => add(2, `「${x.name}」이 ${x.n}번 붙음. 원인 기믹 찾기.`, '기믹 실패 때 붙는 디버프', x.guid));
+    vulns.forEach(x => add(2, `「${x.name}」${JO(x.name, '이')} ${x.n}번 붙음. 원인 기믹 찾기.`, '기믹 실패 때 붙는 디버프', x.guid));
     if (heal && HEALER.test(job) && heal.over > 0.4) add(heal.over > 0.55 ? 2 : 1, (/^(WHM|WhiteMage)$/.test(job) && lvOf(S) && lvOf(S) < 60) ? 'HP가 충분하면 힐 대신 공격 · 힐은 꼭 필요할 때만 (이 레벨 백마는 능력 힐이 쾌유뿐).' : 'GCD 힐을 줄이고 능력(무료) 힐·보호막을 먼저 쓰기.', `오버힐 ${pct(heal.over)}`);
     if (!pots.length && dur > 180000 && !HEALER.test(job) && roleOf(job) !== 'L') add(1, '탕약을 쓰지 않음. 첫 버스트와 6분 버스트에 맞춰 쓰기.', '연습 트라이라면 무시해도 됨');
     if (up < 0.9) add(up < 0.8 ? 3 : 2, '항상 무언가를 시전하기.', `GCD 적용 시간 ${pct(up)}`);
@@ -1140,9 +1142,9 @@
         let cat, why;
         const kbn = kb ? abName(S, kb.g) : d.by;
         if (bad.some(a => a.k === 'doom')) { cat = 'mech'; why = `「${bad.find(a => a.k === 'doom').n}」(선고류)를 못 풀어서 사망`; }
-        else if (bad.length && n <= 2) { cat = 'mech'; why = `실수 디버프 「${bad.map(a => a.n).join('·')}」가 붙은 상태에서 「${kbn}」에 맞음`; }
-        else if (kb && n <= 2 && !tank && FORCED.test(kbn)) { cat = hpB != null && hpB < 60 ? 'heal' : 'etc'; why = `「${kbn}」는 대상을 찍어서 거는 기믹(피할 수 없음) — 맞기 전 HP ${hpB != null ? Math.round(hpB) + '%' : '알 수 없음'}`; }
-        else if (kb && n <= 2 && !tank) { cat = 'mech'; why = `「${kbn}」는 이 순간 ${n}명만 맞은 공격 → 피했어야 하는 기믹`; }
+        else if (bad.length && n <= 2) { cat = 'mech'; why = `실수 디버프 「${bad.map(a => a.n).join('·')}」${JO(bad.map(a => a.n).join('·'), '가')} 붙은 상태에서 「${kbn}」에 맞음`; }
+        else if (kb && n <= 2 && !tank && FORCED.test(kbn)) { cat = hpB != null && hpB < 60 ? 'heal' : 'etc'; why = `「${kbn}」${JO(kbn, '는')} 대상을 찍어서 거는 기믹(피할 수 없음) — 맞기 전 HP ${hpB != null ? Math.round(hpB) + '%' : '알 수 없음'}`; }
+        else if (kb && n <= 2 && !tank) { cat = 'mech'; why = `「${kbn}」${JO(kbn, '는')} 이 순간 ${n}명만 맞은 공격 → 피했어야 하는 기믹`; }
         else if (kb && n <= 2 && tank) { cat = mit.length ? 'heal' : 'tank'; why = mit.length ? `탱버 「${kbn}」 때 생존기(${mit.map(a => a.n).join('·')})는 켰지만 HP가 모자람${hpB != null ? ` (맞기 전 HP ${Math.round(hpB)}%)` : ''}` : `탱버 「${kbn}」 때 켜 둔 생존기가 없음`; }
         else if (kb && n >= 4) {
           if (!mit.length && !en.length) { cat = 'mit'; why = `전체 공격 「${kbn}」(${n}명 맞음) 때 경감·보호막이 하나도 없었음`; }

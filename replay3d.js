@@ -60,9 +60,9 @@
     const cam = new T.PerspectiveCamera(42, 1, 0.1, 800);
     const ctl = new OC(cam, renderer.domElement); ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minDistance = 6; ctl.maxDistance = R * 6;
     // 시점: 판 전체(+방위 글자)가 화면 비율에 맞게 꼭 들어오도록 거리를 계산
-    let curView = 'free', moved = false;
+    let curView = 'free', moved = false, fitR = R, fitT = R;
     const view = v => { curView = v; moved = false; ctl.target.set(0, 0, 0);
-      const asp = Math.max(0.3, cam.aspect || 1), half = Math.tan(cam.fov * Math.PI / 360), need = (R + 3) / half / Math.min(1, asp);
+      const asp = Math.max(0.3, cam.aspect || 1), half = Math.tan(cam.fov * Math.PI / 360), need = (fitR + 3) / half / Math.min(1, asp);
       const dir = v === 'top' ? [0, 1, 0.0001] : v === 'low' ? [0, 0.28, 1] : [0, 0.78, 0.82], L = Math.hypot(...dir), k = v === 'top' ? need : need * (v === 'low' ? 0.95 : 1.05);
       cam.position.set(dir[0] / L * k, dir[1] / L * k, dir[2] / L * k); cam.lookAt(0, 0, 0); };
     ctl.addEventListener('start', () => { moved = true; });
@@ -177,6 +177,7 @@
         m = new T.Mesh(new T.IcosahedronGeometry(0.95, 1), new T.MeshStandardMaterial({ color: 0xff9a3d, roughness: 0.7, flatShading: true })); m.position.y = 0.95;
         const ring = new T.Mesh(new T.RingGeometry(5.8, 6, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffaa3c, transparent: true, opacity: 0.6, depthWrite: false })); ring.position.y = 0.025; ring.visible = false; g.add(ring); g.userData.ring = ring; // 폭발 범위는 시전(대폭발) 장판으로 보여 줌
       } else if (e.k === 'gaol') { m = new T.Mesh(new T.BoxGeometry(1.8, 2.4, 1.8), new T.MeshStandardMaterial({ color: 0xa9a6b8, roughness: 0.9 })); m.position.y = 1.2; }
+      else if (/감옥|gaol/i.test(e.n)) { m = new T.Mesh(new T.DodecahedronGeometry(1.15, 0), new T.MeshStandardMaterial({ color: 0x8d7a66, roughness: 0.85, flatShading: true })); m.position.y = 1.15; } // 걸어다니는 쫄(감옥 간수)
       else { m = new T.Mesh(new T.CylinderGeometry(0.7, 0.8, 1.6, 16), new T.MeshStandardMaterial({ color: 0xb0637a })); m.position.y = 0.8; }
       m.castShadow = true; g.add(m); g.userData.m = m; scene.add(g); g.userData.pick = { k: 'en', id: e.id }; EN.set(e.id, g); return g;
     }
@@ -188,7 +189,7 @@
       ctx.fillStyle = dd ? '#d0cdd8' : '#fff'; ctx.font = `800 58px ${FONT}`; ctx.fillText(name, x, H / 2 + 2); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; return { tx, ar: W / H }; };
     let fol = '', last = null, shake = 0; const GC = {};
     function update(S) {
-      last = S; lblList = []; shake = 0;
+      last = S; lblList = []; shake = 0; if (S.vr) fitT = Math.min(R, S.vr);
       // 대지 붕괴: 낭떠러지(판 가장자리 없어짐) · 무너질 때 조각이 떨어짐 · 시전 중 범위
       { const G = S.gc; if (!GC.abyss) { GC.abyss = new T.Mesh(new T.RingGeometry(0.98, 1.08, 128).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x07060b })); GC.abyss.position.y = 0.035; scene.add(GC.abyss);
           GC.edge = new T.Mesh(new T.RingGeometry(0.985, 1, 128).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x6b4a2e })); GC.edge.position.y = 0.04; scene.add(GC.edge);
@@ -273,6 +274,7 @@
     function frame() {
       raf = requestAnimationFrame(frame);
       if (fol && last) { const p = (last.pl || []).find(q => q.id === fol); if (p) { ctr.copy(P3(p.x, p.y, 0)); const d = ctr.clone().sub(ctl.target).multiplyScalar(0.15); ctl.target.add(d); cam.position.add(d); } }
+      if (Math.abs(fitT - fitR) > 0.02) { fitR += (fitT - fitR) * 0.08; if (!moved && !fol) view(curView); }
       ctl.update(); const cp0 = shake ? cam.position.clone() : null; if (shake) { cam.position.x += (Math.random() - .5) * shake; cam.position.y += (Math.random() - .5) * shake; } renderer.render(scene, cam); if (cp0) cam.position.copy(cp0); placeLabels();
     }
     frame();

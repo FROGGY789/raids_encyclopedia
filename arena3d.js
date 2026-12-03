@@ -243,7 +243,7 @@
     const wb = document.createElement('div'); wb.className = 'a3d-why';
     const wt = document.createElement('b'); wt.textContent = '왜?'; wb.appendChild(wt);
     if (editable) {
-      const ta = document.createElement('textarea'); ta.value = why; ta.placeholder = `${role}가 이렇게 움직이는 이유를 적기 (저장을 눌러야 반영)`;
+      const ta = document.createElement('textarea'); ta.value = why; ta.placeholder = `${role}${(r => { const c = r.charCodeAt(r.length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? ((c - 0xAC00) % 28 ? '이' : '가') : /[013678lmnr]$/i.test(r) ? '이' : '가'; })(String(role))} 이렇게 움직이는 이유를 적기 (저장을 눌러야 반영)`;
       ta.setAttribute('aria-label', `${role} 이유`);
       ta.addEventListener('input', () => onInput && onInput(ta.value));
       wb.appendChild(ta);
