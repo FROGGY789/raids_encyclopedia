@@ -104,7 +104,7 @@
 
   /* ---------- 레지스트리: draw() 에서 호출 ---------- */
   const REG = (window.__arena = window.__arena || []);
-  window.Arena3D = { _stepSkill: (c, i, r) => stepSkill(c, i, r),
+  window.Arena3D = { _stepSkill: (c, i, r) => stepSkill(c, i, r), _stepKind: (c, i, r) => stepKind(c, i, r),
     open: (items, opts) => open(items, opts), register: items => REG.push(items) - 1,
     // 페이즈 연속 재생: 그 페이즈 첫 기믹부터 끝까지 이어서
     // 레이드 전체 연속 재생: 첫 페이즈 첫 기믹부터 마지막 페이즈 끝까지
@@ -157,8 +157,21 @@
       const M = skillNames(), en = String(htmlText(c.cast) || '').split(/\s*(?:\/|→|->)\s*/)[0].replace(/\(.*?\)|[×x]\s*\d+|#\d+/g, '').trim().toLowerCase();
       let k0 = M.get(en) || '';
       if (!k0) { const cnt = new Map(); [htmlText(c.h)].concat((c.steps || []).map(htmlText)).forEach(t => { const f = findSk(t, CS); if (f) cnt.set(f, (cnt.get(f) || 0) + 1); }); k0 = [...cnt].sort((x, y) => y[1] - x[1])[0]; k0 = k0 ? k0[0] : (CS[0] || ''); }
+      if (!k0) k0 = htmlText(c.h).split(/\s*[·→\/(]\s*/)[0].trim(); // 기술이 안 잡히는 카드는 카드 제목 앞부분으로
       c._sk0 = k0; }
     return c._sk0;
+  }
+  // 그 줄이 기술이 터지는 순간(cast)인지, 그 전에 자리 잡는 준비(prep)인지
+  const EFX = /피해|넉백|터지|터짐|폭발|떨어지|떨어짐|착지|맞으면|맞음|맞는|시전|탱버|전체 공격|장판이 (깔|생기|뜨|보)|덮음|돌진|직선|부채꼴|원형|쉐어|연속|\d+회|발동|날아|밀려|사라졌|솟아|부서질/;
+  const PRP = /모여|모임|모이|서기|서 있|끌고|끌어|붙기|붙어|대기|기다|미리|전에|자리|이동|쪽으로|배치|정면은|위치|준비|대비|빠져|흩어|정함|맡고|담당|교대|돌림/;
+  function stepKind(c, i, raw) {
+    const sp = window.JamMit && window.JamMit.splitStep ? window.JamMit.splitStep(raw) : { head: raw }, sk = stepSkill(c, i, raw), hd = htmlText(sp.head).replace(/[\s.:]+$/, '');
+    if (sk && hd.replace(/\s/g, '') === sk.replace(/\s/g, '')) return 'cast'; // 「산사태: …」처럼 기술 이름이 제목 = 기술 설명
+    const e = EFX.test(hd), p = PRP.test(hd);
+    if (e && !p) return 'cast'; if (p && !e) return 'prep'; if (e && p) return /전에|미리|대비|준비|기다|대기|있다가/.test(hd) || hd.search(PRP) < hd.search(EFX) ? 'prep' : 'cast';
+    const sq = c.seqMap && c.seqMap[i]; if (sq != null) { let n = 0, f0 = null, castAt = []; for (const o of c.d || []) for (const f of o.seq || []) { n++; if (n === sq) f0 = f; if (f.cast) castAt.push(n); } if (f0 && f0.cast) return 'cast'; if (castAt.some(k => k > sq)) return 'prep'; }
+    const all = (c.steps || []).map(x => { const s2 = window.JamMit && window.JamMit.splitStep ? window.JamMit.splitStep(x) : { head: x }; return EFX.test(htmlText(s2.head)); }), fc = all.indexOf(true);
+    return fc >= 0 && i < fc ? 'prep' : 'cast';
   }
   /* ---------- 카드 정보 (window.UWU) ---------- */
   const U = () => (window.JamNotes && window.UWU && window.UWU.PH) ? window.JamNotes.all() : (window.UWU && window.UWU.PH ? window.UWU : null);
@@ -471,7 +484,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 .a3d-side ol{margin:0;padding-inline-start:20px}.a3d-side li{margin:4px 0}
 .a3d-side ol.go li{cursor:pointer;border-radius:8px;padding:3px 6px;margin:2px -6px}
 .a3d-side ol.go li:hover{background:color-mix(in srgb,var(--a3d-ink) 7%,transparent)}
-.a3d-side ol.go li b{display:block}.a3d-side ol.go li b .stk{color:#c0283a;margin-right:5px}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
+.a3d-side ol.go li b{display:block}.a3d-side ol.go li b .stk{color:#d6113f;margin-right:5px}.a3d-side ol.go li b .stk.prep{color:#2a6fd0}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
 .a3d-side .gohint{font-size:12px;color:var(--a3d-sub);margin:0 0 6px}
 .a3d-side .hist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
 .a3d-side .hist li{border:1px solid var(--a3d-line);border-radius:10px;padding:8px 10px;margin:0}
@@ -719,8 +732,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       { const raw = meta ? (meta.c.steps || [])[i] : t, sp = window.JamMit && window.JamMit.splitStep && raw != null ? window.JamMit.splitStep(raw) : null;
         if (sp && meta) { const sk = stepSkill(meta.c, i, raw); if (sk) { const hp = htmlText(sp.head).replace(/[\s.:]+$/, '');
             if (hp.startsWith(sk)) { let rest = hp.slice(sk.length).trim(); const pm = rest.match(/^\((.+)\)$/); if (pm) rest = pm[1]; if (!rest || pm) sp.head = rest || (sp.items.length ? sp.items.shift() : ''); }
-            li._sk = sk; } }
-        if (sp) { const hb = document.createElement('b'); if (li._sk) { const tg = document.createElement('span'); tg.className = 'stk'; tg.textContent = '[' + li._sk + ']'; hb.appendChild(tg); } hb.appendChild(document.createTextNode(htmlText(sp.head))); li.appendChild(hb); sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
+            li._sk = sk; li._kd = stepKind(meta.c, i, raw); } }
+        if (sp) { const hb = document.createElement('b'); if (li._sk) { const tg = document.createElement('span'); tg.className = 'stk' + (li._kd === 'prep' ? ' prep' : ''); tg.textContent = '[' + li._sk + (li._kd === 'prep' ? ' 대비' : '') + ']'; hb.appendChild(tg); } hb.appendChild(document.createTextNode(htmlText(sp.head))); li.appendChild(hb); sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
         else li.textContent = t; }
       if (meta) { li.setAttribute('data-why', meta.key + '|#' + i); if (hasStepWhy(meta.key, i)) li.classList.add('has-why'); li.setAttribute('data-star', '1'); }
       const go = () => R && R.gotoLine && R.gotoLine(i);
