@@ -8,7 +8,7 @@
 <link rel="icon" href="./favicon-64.png?v=2" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2">
 <script src="./admin.js?v=20261209a"></script>
-<script src="./raids.js?v=20261208g"></script>
+<script src="./raids.js?v=20261210a"></script>
 <script src="./review.js?v=20261208c"></script>
 <script src="./gcd-ids.js?v=20261201o"></script>
 <script src="./mit-ids.js?v=20261202a"></script>
@@ -39,14 +39,14 @@
 <script src="./notes-ex.js?v=20261206h"></script>
 <script src="./notes-ex-more.js?v=20261204m"></script>
 <script src="./notes-seq-ex.js?v=20261204m"></script>
-<script src="./notes-hw.js?v=20261201i"></script>
+<script src="./notes-hw.js?v=20261210a"></script>
 <script src="./notes-hw-1.js?v=20261201i"></script>
 <script src="./notes-hw-2.js?v=20261201i"></script>
 <script src="./notes-hw-3.js?v=20261201i"></script>
-<script src="./notes-arr-r1.js?v=20261208a"></script>
-<script src="./notes-arr-r2.js?v=20261208a"></script>
-<script src="./notes-arr-r2s.js?v=20261208a"></script>
-<script src="./notes-arr-r3.js?v=20261208a"></script>
+<script src="./notes-arr-r1.js?v=20261210a"></script>
+<script src="./notes-arr-r2.js?v=20261210a"></script>
+<script src="./notes-arr-r2s.js?v=20261210a"></script>
+<script src="./notes-arr-r3.js?v=20261210a"></script>
 <script src="./notes-arr-ct.js?v=20261208a"></script>
 <script src="./notes-hw-r1.js?v=20261209a"></script>
 <script src="./notes-hw-r2.js?v=20261209a"></script>
@@ -112,6 +112,7 @@ html{scroll-behavior:smooth}
 .exp-tabs button i{font-style:normal;font:500 10.5px/1 'JetBrains Mono',monospace;color:var(--sub,#6f6c78)}
 .exp-tabs button:hover:not([disabled]):not(.on){background:color-mix(in srgb,var(--accent,#a597e3) 18%,transparent)}
 .exp-tabs button.on{background:var(--ink,#16151a);color:var(--bg,#f6f5f8)}.exp-tabs button.on b,.exp-tabs button.on i{color:color-mix(in srgb,var(--bg,#f6f5f8) 75%,transparent)}
+.kind-tabs{margin-top:10px;padding:4px}.kind-tabs button{padding:7px 14px;font-size:13px}
 .exp-tabs button[disabled]{opacity:.38;cursor:default}
 .exp-tabs button:focus-visible{outline:2px solid var(--accent,#a597e3);outline-offset:2px}
 @media (max-width:760px){.exp-tabs{width:auto;border-radius:18px;overflow-x:auto;flex-wrap:nowrap}.exp-tabs button{padding:8px 12px;flex:none}}
@@ -165,6 +166,9 @@ html{scroll-behavior:smooth}
   <nav class="exp-tabs" aria-label="확장팩 고르기">
     <sc-for list="{{ expNav }}" as="n"><button type="button" onClick="{{ n.go }}" aria-label="{{ n.aria }}" aria-pressed="{{ n.cur }}" class="{{ n.cls }}" disabled="{{ n.off }}"><b>{{ n.code }}</b><span>{{ n.label }}</span><i>{{ n.cnt }}</i></button></sc-for>
   </nav>
+  <sc-if value="{{ showKind }}"><nav class="exp-tabs kind-tabs" aria-label="종류 고르기">
+    <sc-for list="{{ kindNav }}" as="n"><button type="button" onClick="{{ n.go }}" aria-label="{{ n.aria }}" aria-pressed="{{ n.cur }}" class="{{ n.cls }}"><span>{{ n.label }}</span><i>{{ n.cnt }}</i></button></sc-for>
+  </nav></sc-if>
 
   <div class="{{ flowCls }}" style="position:relative;margin-top:18px">
     <svg class="flow-link" aria-hidden="true" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none"><path d="" fill="none" stroke="var(--sub,#6f6c78)" stroke-width="1.1" stroke-linecap="round" opacity=".75"></path></svg>
@@ -191,7 +195,7 @@ html{scroll-behavior:smooth}
                     <div style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card,#ececef);border-radius:18px;padding:12px 12px 14px;display:flex;flex-direction:column;box-shadow:0 20px 40px -26px rgba(20,20,40,.45)">
                       <div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--sub,#6f6c78)"><span>{{ c.kindLabel }} · {{ c.code }}</span><span>#{{ c.no }}</span></div>
                       <div style="height:{{ c.imgH }}px;margin-top:12px;border-radius:14px;overflow:hidden">
-                        <image-slot id="raid-{{ c.id }}" shape="rounded" radius="14" placeholder="{{ c.ph }}"></image-slot>
+                        <image-slot id="raid-{{ c.id }}" src="{{ c.img }}" shape="rounded" radius="14" placeholder="{{ c.ph }}"></image-slot>
                       </div>
                       <div style="margin-top:12px;font-size:clamp(18px,1.6vw,23px);font-weight:600;letter-spacing:-.03em;line-height:1.2">{{ c.name }}<span style="color:#d24545;font-weight:inherit;white-space:nowrap">{{ c.suffix }}</span></div>
                       <div style="font-size:12px;color:var(--sub,#6f6c78);margin-top:2px">{{ c.en }}</div>
@@ -241,7 +245,7 @@ html{scroll-behavior:smooth}
             <div style="width:18px;height:12px;margin:0 auto -5px;border-radius:5px 5px 3px 3px;background:var(--rim,#b5b0c2);position:relative;z-index:2"></div>
             <div onClick="{{ m.go }}" style="{{ m.cardStyle }}">
               <div style="height:92px;border-radius:9px;overflow:hidden;pointer-events:none">
-                <image-slot id="raid-{{ m.id }}" shape="rounded" radius="9" placeholder="{{ m.ph }}"></image-slot>
+                <image-slot id="raid-{{ m.id }}" src="{{ m.img }}" shape="rounded" radius="9" placeholder="{{ m.ph }}"></image-slot>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:8px"><span style="font-size:14px;font-weight:600;letter-spacing:-.02em">{{ m.name }}<span style="color:#d24545;font-weight:inherit">{{ m.suffix }}</span></span><span style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;color:var(--sub,#6f6c78)">{{ m.code }}</span></div>
               <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--sub,#6f6c78);margin-top:3px">{{ m.triesLabel }}</div>
@@ -513,7 +517,7 @@ const spanH=(a,b)=>{if(!a||!b)return 0;const m=t=>{const[h,mi]=t.split(':').map(
 const logH=l=>l.start&&l.end?spanH(l.start,l.end):(+l.hours||0);
 
 class Component extends DCLogic {
-  state={exp:(()=>{try{return localStorage.getItem('jamkeon.exp')||'all'}catch(e){return 'all'}})(),view:null,flip:null,logs:SEED,learned:{},open:{},filter:'all',form:this.blankForm('uwu')};
+  state={exp:(()=>{try{return localStorage.getItem('jamkeon.exp')||'all'}catch(e){return 'all'}})(),kindF:(()=>{try{return localStorage.getItem('jamkeon.kind')||'all'}catch(e){return 'all'}})(),view:null,flip:null,logs:SEED,learned:{},open:{},filter:'all',form:this.blankForm('uwu')};
   blankForm(id){const last=this.state&&((this.state.logs||{})[id]||[])[0];return {date:new Date().toISOString().slice(0,10),start:'20:00',end:'',best:this.phasesOf(id)[0],cat:(last&&last.cat)||'try',memo:'',members:{...((last&&last.members)||{})},jobs:{...((last&&last.jobs)||{})}}}
   phasesOf(id){const r=RAIDS.find(x=>x.id===id);const ns=window.JamNotes&&window.JamNotes.forRaid(id);if(ns)return [...ns.PH.map(p=>p.name),'클리어'];
     if(id==='uwu')return ['P1 가루다','P2 이프리트','P3 타이탄','P4 라하브레아','P5 알테마','클리어'];
@@ -622,7 +626,12 @@ class Component extends DCLogic {
     const KORD={ex:0,raid:1,ally:3,ult:4,etc:5},kOrd=r=>KORD[r.kind||'ult']??5; // 레이드 안에서는 등록 순서(일반 → 영웅 → 다음 편)
     const allG=[...EXPS.map(([k,t,code])=>({k,t,code})),{k:'etc',t:'기타',code:'ETC'}].map(g=>({...g,list:RAIDS.filter(r=>(this.expOf(r)||'etc')===g.k).map((r,i)=>[r,i]).sort((a,b)=>kOrd(a[0])-kOrd(b[0])||a[1]-b[1]).map(x=>x[0])})).filter(g=>g.list.length||g.k!=='etc');
     const selK=(allG.find(g=>g.k===this.state.exp&&g.list.length)||allG.find(g=>g.list.length)||{}).k;
-    const groups=allG.filter(g=>g.k===selK);
+    // 종류 탭: 토벌전 / 레이드 / 연합 레이드 / 절 (고른 확장팩 안에서 있는 것만)
+    const KT=[['all','전체'],['ex','토벌전'],['raid','레이드'],['ally','연합 레이드'],['ult','절']],kOf=r=>r.kind||'ult';
+    const selG=allG.find(g=>g.k===selK)||{list:[]},kCnt=k=>k==='all'?selG.list.length:selG.list.filter(r=>kOf(r)===k).length;
+    const kSel=(this.state.kindF&&kCnt(this.state.kindF))?this.state.kindF:'all';
+    const kindNav=KT.filter(([k])=>kCnt(k)).map(([k,t])=>({label:t,cnt:kCnt(k),cur:k===kSel?'true':'false',cls:k===kSel?'on':'',aria:t+' 보기',go:()=>{try{localStorage.setItem('jamkeon.kind',k)}catch(e){}this.setState({kindF:k,flip:null})}}));
+    const groups=allG.filter(g=>g.k===selK).map(g=>({...g,list:kSel==='all'?g.list:g.list.filter(r=>kOf(r)===kSel)}));
     const mkCard=(r,i,NC,fx)=>{const f=fx!=null?fx:(i+.5)/NC,tt=20+80*f*(1-f),top=128+DROPS[i%6]*.7,st=this.statsOf(r.id),fl=flip===r.id;
       return {...r,suffix:suffixOf(r),kindLabel:r.kind==='raid'&&/savage/i.test(r.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[r.kind||'ult']||'Ultimate',tries:st.tries,status:st.status,
         rows:[{l:'총 시간',v:fmtH(st.hours)},{l:'평균',v:st.sessions?fmtH(st.hours/st.sessions):'—'},{l:'최고 진도',v:st.best},{l:'마지막 트라이',v:st.last}],
@@ -656,7 +665,7 @@ class Component extends DCLogic {
       edgeLeave:()=>{if(this.state.edge)this.setState({edge:null})},
       prevStyle:arrow('l'),nextStyle:arrow('r')};
     const base={...strip,isLanding:!view,isDetail:!!view,cards,
-      sections,expNav,flowCls,rowDown:e=>this.rowDown(e),rowMove:e=>this.rowMove(e),rowUp:e=>this.rowUp(e),totalLabel:`${String(RAIDS.length).padStart(2,"0")} Raids · 누적 ${grand}릴`,
+      sections,expNav,kindNav,showKind:kindNav.length>2,flowCls,rowDown:e=>this.rowDown(e),rowMove:e=>this.rowMove(e),rowUp:e=>this.rowUp(e),totalLabel:`${String(RAIDS.length).padStart(2,"0")} Raids · 누적 ${grand}릴`,
       hintLabel:mode==='hover'?'Hover to flip · Click to open':'Click to flip · 노트 열기 버튼으로 이동',goHome:()=>{this.setState({view:null,flip:null});window.JAM_VIEW=null;try{dispatchEvent(new CustomEvent('jam:view',{detail:{id:null}}))}catch(e){}}};
     if(!view)return {...base,raid:{},minis:[],feed:[],chips:[],stats:[],logs:[],phaseOpts:[],flow:[],form};
 
@@ -688,7 +697,10 @@ class Component extends DCLogic {
     const st=this.statsOf(view),L=[...(this.state.logs[view]||[])].sort((a,b)=>b.date.localeCompare(a.date));
     const setF=k=>e=>{const v=e.target.value;this.setState(s=>({form:{...s.form,[k]:v}}))};
     return {...base,raid:{...raid,suffix:suffixOf(raid),tag:tagOf(raid),hasTag:!!tagOf(raid),kindLabel:raid.kind==='raid'&&/savage/i.test(raid.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[raid.kind||'ult']||'Ultimate'},minis,feed,chips,hasNotes:isU,isEmpty:!isU,tabGimmick:this.state.tab!=='log'&&this.state.tab!=='sim',tabLog:this.state.tab==='log',tabSim:this.state.tab==='sim',logCount:L.length,
-      toGimmick:()=>this.setState({tab:'gimmick'}),toLog:()=>this.setState({tab:'log'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='log'&&this.state.tab!=='sim'),tabLStyle:tabS(this.state.tab==='log'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',...(()=>{const h=isU&&window.JamMit?window.JamMit.kitHtml(U.key||'',jobsNow):'';return {hasKit:false,kit:h?this.htmlEl('kit:'+view+':'+jobsKey,h):null}})(),
+      toGimmick:()=>this.setState({tab:'gimmick'}),toLog:()=>this.setState({tab:'log'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='log'&&this.state.tab!=='sim'),tabLStyle:tabS(this.state.tab==='log'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',...(()=>{const e=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),A=(isU&&U.SRC)||[],V=(isU&&U.VID)||[];if(!A.length&&!V.length)return {hasKit:false,kit:null};
+        const a=l=>l.map(x=>`<a href="${e(x[1])}" target="_blank" rel="noopener" style="color:var(--accent,#6b5bd6);white-space:nowrap">${e(x[0])}</a>${x[2]?` <small style="color:var(--sub,#6f6c78)">${e(x[2])}</small>`:''}`).join(' · ');
+        const h=`<details style="margin-top:14px;font-size:13px;line-height:1.8"><summary style="cursor:pointer;color:var(--sub,#6f6c78)">📚 이 공략을 만들 때 대조한 자료 ${A.length}곳${V.length?` · 🎬 영상 ${V.length}개`:''}</summary>${A.length?`<div><b>자료</b> ${a(A)}</div>`:''}${V.length?`<div><b>영상 공략</b> ${a(V)}</div>`:''}${U.audit?`<div style="color:#2e9e55;font-size:12px">✔ ${e(U.audit)}</div>`:''}</details>`;
+        return {hasKit:true,kit:this.htmlEl('src:'+view,h)}})(),
       ovTitle:isU&&U.ov?String(U.ov.title).replace(/^한눈에 보는\s*/,'')+' 3줄요약':'',playAll:()=>{const p=isU&&U.PH&&U.PH[0];if(p&&window.Arena3D&&window.Arena3D.playAll)window.Arena3D.playAll(p.id)},playAllStyle:{border:'none',borderRadius:999,padding:'7px 14px',fontSize:13,fontWeight:700,cursor:'pointer',background:'var(--ink,#16151a)',color:'#fff',boxShadow:'0 4px 14px -6px rgba(0,0,0,.4)'},ovText:isU&&U.ov?U.ov.text:'',flow:((isU&&U.ov&&U.ov.flow)||FLOW).map(f=>({n:f[0],s:f[1],lp:f[2],style:{background:f[3],color:'#fff',borderRadius:14,padding:12}})),
       progressStyle:{height:'100%',width:(total?learnedN/total*100:0)+'%',background:'var(--accent)',transition:'width .4s'},progressLabel:`익힘 ${learnedN} / ${total}`,
       stats:[{l:'트라이',v:st.tries+'릴'},{l:'총 시간',v:fmtH(st.hours)},{l:'평균',v:st.sessions?fmtH(st.hours/st.sessions):'—'},{l:'최고 진도',v:st.best}],

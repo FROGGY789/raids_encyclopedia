@@ -32,7 +32,7 @@
     // 시계 자리(12시부터 8방향)에 산개: order = 12시부터 시계 방향 롤 순서
     clock: (d = 70, order = ['T1', 'T2', 'H2', 'D2', 'D4', 'H1', 'D1', 'D3']) => Object.fromEntries(order.map((r, i) => [r, P(i * 45, d)])),
     add(def) {
-      const set = { key: def.key, raid: def.raid, en: def.en, names: def.names, BC: def.BC || {}, ov: def.ov, PH: [], RL: {}, RW: {}, SW: {}, GL: def.GL || [], RN: R8.slice(), RC: { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' } };
+      const set = { key: def.key, raid: def.raid, en: def.en, names: def.names, BC: def.BC || {}, ov: def.ov, PH: [], RL: {}, RW: {}, SW: {}, GL: def.GL || [], SRC: def.SRC || [], VID: def.VID || [], audit: def.audit || '', RN: R8.slice(), RC: { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' } };
       def.PH.forEach(ph => {
         const P2 = { id: ph.id, name: ph.name, color: ph.color, wake: ph.wake, cards: [], set: def.key, raid: def.raid };
         set.RL[ph.id] = [];
@@ -55,6 +55,20 @@
       const i = J.sets.findIndex(s => s.key === def.key);
       if (i >= 0) J.sets.splice(i, 1, set); else J.sets.push(set);
       return set;
+    },
+    // 층별로 나눠 등록: 한 파일에 적은 여러 층을 층마다 따로 된 공략으로
+    addFloors(def, floors) {
+      floors.forEach(f => {
+        const PH = def.PH.filter(p => f.ph.includes(p.id));
+        const keep = f.gl ? (g => f.gl.includes(g[0])) : (() => true);
+        this.add(Object.assign({}, def, {
+          key: f.key, raid: f.name, en: [f.en.toLowerCase()], names: [f.name],
+          ov: f.ov || { title: f.name, text: (PH[0] && PH[0].wake) || '', flow: [] },
+          GL: (f.GL || []).concat((def.GL || []).filter(keep)),
+          EV: (def.EV || []).filter(e => f.ph.includes(e[0])).concat(f.EV || []),
+          SRC: f.SRC || [], VID: f.VID || [], audit: f.audit || '', PH
+        }));
+      });
     }
   };
 })();
