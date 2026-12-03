@@ -48,6 +48,19 @@
 .jrp .djump button{font:inherit;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;border:0;background:#ffe7e9;color:#c0283a;cursor:pointer}
 .jrp .side .ev .evd{background:#ffe7e9;border-radius:8px;padding:4px 8px;margin:2px 0;color:#8a1c2b}.jrp .side .ev .evd em{font-style:normal;font-weight:800}
 .jrp .abk{font:inherit;font-size:12px;font-weight:800;border:0;border-radius:999px;padding:2px 9px;margin-left:2px;background:#c0283a;color:#fff;cursor:pointer;pointer-events:auto}.jrp .abk:hover{background:#9e1b2c}.jrp .dban .abk{background:#fff;color:#c0283a}
+.jrp .hud{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.jrp .bh{position:relative;display:flex;align-items:center;gap:10px;background:#1c1a24;color:#fff;border-radius:12px;padding:8px 14px 12px;font-weight:800;font-size:15px}
+.jrp .bh .bp{margin-left:auto;font-variant-numeric:tabular-nums;font-size:16px}.jrp .bh .bg{color:#ffcf99;font-size:12.5px}
+.jrp .bh i{position:absolute;left:10px;right:10px;bottom:5px;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.jrp .bh i u{display:block;height:100%;background:#e5484d;transition:width .15s}
+.jrp .cb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-height:38px}
+.jrp .cb div{position:relative;background:#2a2433;color:#fff;border-radius:10px;padding:6px 10px 9px;font-size:13px;font-weight:800;display:flex;gap:6px;overflow:hidden;white-space:nowrap}
+.jrp .cb div span{overflow:hidden;text-overflow:ellipsis}.jrp .cb div em{margin-left:auto;font-style:normal;color:#ffcf99;font-variant-numeric:tabular-nums}
+.jrp .cb div i{position:absolute;left:0;bottom:0;height:4px;background:#ff9a3d}
+.jrp .cb .nocast{grid-column:1/-1;background:transparent;color:var(--sub,#6f6c78);font-weight:600;font-size:12.5px;padding:8px 2px}
+.jrp.lt .stage{background:#f4f3f8;border:1px solid var(--line,#dddbe2)}
+.jrp:fullscreen,.jrp.fs{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#fff);padding:14px 18px;overflow:auto;grid-template-columns:minmax(0,calc(100vh - 250px)) 280px;margin:0}
+.jrp:fullscreen .stage,.jrp.fs .stage{max-height:calc(100vh - 250px)}
+.jrp:fullscreen .side .ev,.jrp.fs .side .ev{max-height:calc(100vh - 380px)}
 .jrp label{font-size:13px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .jrp .ghostnote{font-size:12px;color:var(--sub,#6f6c78)}
 `;
@@ -101,6 +114,8 @@
     const all = PL.flatMap(p => pos[p.id]), qs = (arr, f) => { const v = arr.map(f).sort((a, b) => a - b); return v.length ? (v[Math.floor(v.length * 0.02)] + v[Math.floor(v.length * 0.98)]) / 2 : 0; };
     let cx = qs(all, q => q[1]), cy = qs(all, q => q[2]);
     if (!all.length) { cx = median(pts.map(q => q[1])); cy = median(pts.map(q => q[2])); }
+    // 게임 전투판은 거의 다 (0,0) 또는 (100,100) 이 정가운데 → 가까우면 그 점으로 맞춤 (파티가 한쪽에 몰려 다녀도 판이 안 쏠리게)
+    { const C = [[0, 0], [100, 100]].map(q => [q, Math.hypot(q[0] - cx, q[1] - cy)]).sort((a, b) => a[1] - b[1])[0]; if (C[1] < 15) { cx = C[0][0]; cy = C[0][1]; } }
     const dists = PL.flatMap(p => pos[p.id].map(q => Math.hypot(q[1] - cx, q[2] - cy))).sort((a, b) => a - b);
     const eR = (sum.ec || []).filter(c => c[9]).map(c => Math.hypot(c[4] - cx, c[5] - cy)).sort((a, b) => a - b), eMax = eR.length ? eR[Math.floor(eR.length * 0.98)] : 0;
     const R = Math.max(18, Math.min(50, Math.max((dists[Math.floor(dists.length * 0.98)] || 20) * 1.08, eMax + 3)));
@@ -179,10 +194,11 @@
     // 사망 원인(분석 결과가 있으면)
     const CZ = opt.causes || [];
     D.deaths.forEach(d => { const c = CZ.find(x => (x.id === d.id || x.name === d.name) && Math.abs(x.t - d.t) < 2500); if (c) { d.why = c.why; if (c.sk) d.by = c.sk; } });
-    let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = true, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '', focus = null, namesOn = true, castsOn = false;
-    el.innerHTML = `<div class="jrp"><div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div></div>
+    let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = true, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '', focus = null, namesOn = true, castsOn = false, light = false;
+    try { light = localStorage.getItem('jamkeon.rp.light') === '1'; } catch (e) { }
+    el.innerHTML = `<div class="jrp${light ? ' lt' : ''}"><div><div class="hud"><div class="bh" hidden><span class="bn"></span><span class="bg"></span><span class="bp"></span><i><u></u></i></div><div class="cb"></div></div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div></div>
       <div class="ctl"><button type="button" class="pp">▶ 재생</button>${[0.5, 1, 2, 4, 8].map(v => `<button type="button" class="sp" data-v="${v}" aria-pressed="${v === speed}">${v}x</button>`).join('')}
-        <label><input type="checkbox" class="gh" checked> 공략 위치</label><label><input type="checkbox" class="zn" checked> 바닥 기믹</label><label><input type="checkbox" class="sd" checked> 사망 때 잠깐 멈춤</label><label><input type="checkbox" class="nm" checked> 이름</label><label><input type="checkbox" class="cs"> 누른 기술</label><span class="tm" style="margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums"></span>
+        <label><input type="checkbox" class="gh" checked> 공략 위치</label><label><input type="checkbox" class="zn" checked> 바닥 기믹</label><label><input type="checkbox" class="sd" checked> 사망 때 잠깐 멈춤</label><label><input type="checkbox" class="nm" checked> 이름</label><label><input type="checkbox" class="cs"> 누른 기술</label><label><input type="checkbox" class="lg"${light ? ' checked' : ''}> 하얀 배경</label><button type="button" class="fsb">⛶ 전체보기</button><span class="tm" style="margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums"></span>
         <div class="bar"><input type="range" min="0" max="${D.dur}" step="100" value="${t}" aria-label="시간">${D.deaths.map(d => `<i class="dm" data-t="${d.t}" style="left:${d.t / D.dur * 100}%" title="${mmss(d.t)} ${esc(d.name)} 사망 · ${esc(d.why || d.by)}"></i>`).join('')}</div>
         <div class="lane" aria-label="보스 기믹 흐름">${D.casts.map(c => `<i class="mk" data-t="${c.t}" style="left:${c.t / D.dur * 100}%" title="${mmss(c.t)} ${esc(c.n)}"></i>`).join('')}</div>
         <div class="nx"></div></div>
@@ -192,7 +208,24 @@
       <div class="side"><div class="rpl">${D.PL.map(p => `<div class="p" data-id="${p.id}"><i style="background:${RC[p._role]}">${esc(JOBK[p.job] || '?')}</i><span>${esc(p.name)}${p._slot ? ` <small style="color:var(--sub,#6f6c78)">${p._slot}</small>` : ''}</span><span class="hp"><u></u></span><em class="st"></em></div>`).join('')}</div><div class="ev"></div></div></div>`;
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), castEl = el.querySelector('.cast'), banEl = el.querySelector('.dban'), rng = el.querySelector('input[type=range]'), tmEl = el.querySelector('.tm'), evEl = el.querySelector('.ev'), nxEl = el.querySelector('.nx'), gnEl = el.querySelector('.ghostnote');
     const rows = new Map([...el.querySelectorAll('.rpl .p')].map(r => [r.dataset.id, { r, u: r.querySelector('u'), st: r.querySelector('.st'), stk: '', dead: null, hp: -1 }]));
-    const ppB = el.querySelector('.pp'), tipEl = el.querySelector('.tip');
+    const ppB = el.querySelector('.pp'), tipEl = el.querySelector('.tip'), jrp = el.querySelector('.jrp');
+    const bhEl = el.querySelector('.bh'), bnEl = el.querySelector('.bn'), bgEl = el.querySelector('.bg'), bpEl = el.querySelector('.bp'), buEl = el.querySelector('.bh u'), cbEl = el.querySelector('.cb');
+    let cbKey = null;
+    function setCasts(B) { // 시전바: 판 위(판을 안 가리게)
+      const key = B.map(b => b.n + b.s + 'x' + b.cnt).join('|');
+      if (key !== cbKey) { cbKey = key; cbEl.innerHTML = B.length ? B.map(b => `<div><span>${esc(LB(b.n))}${b.cnt > 1 ? ' ×' + b.cnt : ''}</span><em></em><i></i></div>`).join('') : '<div class="nocast">지금 시전 중인 기술 없음</div>'; }
+      [...cbEl.children].forEach((d, i) => { const b = B[i]; if (!b) return; const u = Math.min(1, (t - b.s) / Math.max(1, b.e - b.s)); d.querySelector('i').style.width = (u * 100) + '%'; d.querySelector('em').textContent = ((b.e - t) / 1000).toFixed(1) + '초'; });
+    }
+    const TH = () => light ? { bg: '#f4f3f8', a0: '#ffffff', a1: '#e8e6ef', ring: 'rgba(60,55,85,.6)', grid: 'rgba(60,55,85,.13)', cmp: 'rgba(60,55,85,.85)' } : { bg: '#17161f', a0: '#3a3848', a1: '#2a2936', ring: 'rgba(210,205,235,.55)', grid: 'rgba(210,205,235,.13)', cmp: 'rgba(230,226,245,.75)' };
+    el.querySelector('.lg').addEventListener('change', e => { light = e.target.checked; jrp.classList.toggle('lt', light); try { localStorage.setItem('jamkeon.rp.light', light ? '1' : '0'); } catch (e2) { } draw(true); });
+    const fsB = el.querySelector('.fsb');
+    const isFs = () => document.fullscreenElement === jrp || jrp.classList.contains('fs');
+    const fsSync = () => { fsB.textContent = isFs() ? '✕ 전체보기 끄기' : '⛶ 전체보기'; };
+    fsB.addEventListener('click', () => {
+      if (isFs()) { if (document.fullscreenElement === jrp) document.exitFullscreen(); else jrp.classList.remove('fs'); fsSync(); return; }
+      if (jrp.requestFullscreen) jrp.requestFullscreen().catch(() => jrp.classList.add('fs')).then(fsSync); else { jrp.classList.add('fs'); fsSync(); }
+    });
+    document.addEventListener('fullscreenchange', fsSync);
     const HOV = [];
     // 마우스를 올린 장판·적·파티원 설명
     const SHN = sh => sh.k === 'c' ? `원 · 반지름 ${sh.r}m` : sh.k === 'tgt' ? `대상 머리 위 원 · ${sh.r}m` : sh.k === 'line' ? `직선 · 길이 ${Math.round(sh.l)}m · 폭 ${sh.w}m` : sh.k === 'line2' ? `양쪽 직선 · 폭 ${sh.w}m` : sh.k === 'cross' ? `십자 · 폭 ${sh.w}m` : sh.k === 'cone' ? `부채꼴 · ${sh.deg}° · ${Math.round(sh.r)}m` : sh.k === 'donut' ? `도넛 · 안쪽 ${Math.round(sh.ri)}m 안전` : '';
@@ -265,9 +298,9 @@
       ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 0.5); ctx.textBaseline = 'alphabetic';
       return w;
     }
-    function outlined(txt, x, y, fs, fill, weight) {
+    function outlined(txt, x, y, fs, fill, weight, stroke) {
       ctx.font = `${weight || 800} ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(3, fs * 0.32); ctx.strokeStyle = 'rgba(15,14,22,.92)'; ctx.strokeText(txt, x, y); ctx.fillStyle = fill; ctx.fillText(txt, x, y);
+      ctx.lineWidth = Math.max(3, fs * 0.32); ctx.strokeStyle = stroke || 'rgba(15,14,22,.92)'; ctx.strokeText(txt, x, y); ctx.fillStyle = fill; ctx.fillText(txt, x, y);
     }
     const hpStep = (P, tt) => { let v = null; for (let i = 0; i < P.length; i++) { if (P[i][0] * 1000 > tt) break; if (P[i][4] != null) v = P[i][4]; } return v; };
     const fmtHp = v => (Math.floor(v * 100) / 100).toFixed(v % 1 ? 2 : 0).replace(/\.?0+$/, '') + '%';
@@ -305,28 +338,20 @@
         const tg = r[6] ? posAt2(r[6], r[0]) : null, [x, y] = sh.k === 'tgt' && tg ? tg : [r[3], r[4]];
         ctx.globalAlpha = 1 - age / 900; fillZone(sh, x, y, r[5], 'hit', 1, age < 500 ? LB(r[1]) : '', false, { n: r[1], at: r[0], tg: r[6], syn: D.syn }); ctx.globalAlpha = 1;
       }
-      // 시전바: 왼쪽 위
-      const B = [...bars.values()].sort((a, b) => a.e - b.e).slice(0, 5), uu = U();
-      B.forEach((b, i) => {
-        const fs = 13 * uu, x0 = 12, y0 = 12 + i * (fs * 2.3), W = Math.min(300 * uu, cw * 0.46), H = fs * 1.9, u = Math.min(1, (t - b.s) / Math.max(1, b.e - b.s));
-        ctx.fillStyle = 'rgba(12,10,18,.82)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y0, W, H, 8) : ctx.rect(x0, y0, W, H); ctx.fill();
-        ctx.fillStyle = '#ff9a3d'; ctx.fillRect(x0 + 4, y0 + H - 6, (W - 8) * u, 3.5);
-        ctx.font = `800 ${fs}px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(`${LB(b.n)}${b.cnt > 1 ? ' ×' + b.cnt : ''}`, x0 + 9, y0 + fs * 1.05);
-        ctx.textAlign = 'right'; ctx.fillStyle = '#ffcf99'; ctx.fillText(((b.e - t) / 1000).toFixed(1) + '초', x0 + W - 9, y0 + fs * 1.05);
-      });
+      setCasts([...bars.values()].sort((a, b) => a.e - b.e).slice(0, 3));
       ctx.textAlign = 'center';
     }
     function draw(force) {
       const w = cw; if (!w) return; const uu = U(); HOV.length = 0;
       ctx.clearRect(0, 0, w, w);
       // 판: 어두운 바닥 + 방위
-      ctx.fillStyle = '#17161f'; ctx.fillRect(0, 0, w, w);
+      const th = TH(); ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, w);
       const [ox, oy] = toS(D.cx, D.cy), rr = w / 2 / 1.08;
-      const gr = ctx.createRadialGradient(ox, oy, rr * .1, ox, oy, rr); gr.addColorStop(0, '#3a3848'); gr.addColorStop(1, '#2a2936');
+      const gr = ctx.createRadialGradient(ox, oy, rr * .1, ox, oy, rr); gr.addColorStop(0, th.a0); gr.addColorStop(1, th.a1);
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(ox, oy, rr, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(210,205,235,.55)'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.strokeStyle = 'rgba(210,205,235,.13)'; ctx.lineWidth = 1; ctx.beginPath(); [0.25, 0.5, 0.75].forEach(f => { ctx.moveTo(ox + rr * f, oy); ctx.arc(ox, oy, rr * f, 0, Math.PI * 2); }); ctx.moveTo(ox - rr, oy); ctx.lineTo(ox + rr, oy); ctx.moveTo(ox, oy - rr); ctx.lineTo(ox, oy + rr); ctx.stroke();
-      [['북', 0, -1], ['동', 1, 0], ['남', 0, 1], ['서', -1, 0]].forEach(([s, dx, dy]) => outlined(s, ox + dx * (rr - 16 * uu), oy + dy * (rr - 16 * uu) + 5 * uu, 14 * uu, s === '북' ? '#ffd23f' : 'rgba(230,226,245,.75)'));
+      ctx.strokeStyle = th.ring; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = th.grid; ctx.lineWidth = 1; ctx.beginPath(); [0.25, 0.5, 0.75].forEach(f => { ctx.moveTo(ox + rr * f, oy); ctx.arc(ox, oy, rr * f, 0, Math.PI * 2); }); ctx.moveTo(ox - rr, oy); ctx.lineTo(ox + rr, oy); ctx.moveTo(ox, oy - rr); ctx.lineTo(ox, oy + rr); ctx.stroke();
+      [['북', 0, -1], ['동', 1, 0], ['남', 0, 1], ['서', -1, 0]].forEach(([s, dx, dy]) => outlined(s, ox + dx * (rr - 16 * uu), oy + dy * (rr - 16 * uu) + 5 * uu, 14 * uu, s === '북' ? (light ? '#b07800' : '#ffd23f') : th.cmp, 800, light ? 'rgba(255,255,255,.95)' : null));
       // 필드 마커 (A B C D = 원, 1 2 3 4 = 네모)
       { const cur = {}; D.wm.forEach(m => { if (m[0] <= t) cur[m[1]] = m[2] == null ? null : m; });
         const WMC = ['#ff5d6c', '#ffd23f', '#5aa9ff', '#c77dff'], WML = ['A', 'B', 'C', 'D', '1', '2', '3', '4'];
@@ -344,7 +369,7 @@
         if (g && zonesOn && !D.real) drawZones(g, fade);
         if (g && ghost) Object.entries(g.roles).forEach(([role, q]) => { const [x, y] = noteS(q); ctx.globalAlpha = .75; ctx.setLineDash([4, 4]); ctx.strokeStyle = RC[role[0]] || '#aaa'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 15 * uu, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); outlined(role, x, y + 4 * uu, 11 * uu, 'rgba(255,255,255,.8)'); ctx.globalAlpha = 1; });
       } else if (gnEl.textContent) gnEl.textContent = '';
-      if (D.real) drawReal();
+      if (D.real) drawReal(); else setCasts([]);
       // 적
       D.EN.forEach(e => { const P = D.pos[e.id], big = e === D.boss; if (!big && (t / 1000 < P[0][0] - 0.5 || t > (D.until[e.id] || (P[P.length - 1][0] * 1000 + (/폭탄|bomb|감옥|gaol/i.test(e.name || '') ? 10000 : 1500))))) return; // 쫄은 생긴 뒤 터지거나(폭발 시각) 죽을 때까지 그 자리에 // 쫄은 나타난 동안만(죽거나 터지면 사라짐)
         const a = at(P, t); if (a[4] === 0) return; const [x, y] = toS(a[1], a[2]);
@@ -352,7 +377,7 @@
         const nm = String(e.name || ''), gaol = /감옥|牢獄|gaol/i.test(nm), bomb = /폭탄|bomb/i.test(nm);
         if (big) {
           const hp = hpStep(P, t);
-          if (hp != null) { const W = Math.min(420 * uu, cw * .5), x0 = w - W - 12, y0 = 12, fs = 13 * uu, H = fs * 1.9; ctx.fillStyle = 'rgba(12,10,18,.82)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y0, W, H, 8) : ctx.rect(x0, y0, W, H); ctx.fill(); ctx.fillStyle = '#e5484d'; ctx.fillRect(x0 + 4, y0 + H - 6, (W - 8) * hp / 100, 3.5); ctx.font = `800 ${fs}px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(nm.slice(0, 10) + (gone ? ' · 사라짐(점프)' : ''), x0 + 9, y0 + fs * 1.05); ctx.textAlign = 'right'; ctx.fillText(fmtHp(hp), x0 + W - 9, y0 + fs * 1.05); ctx.textAlign = 'center'; }
+          if (hp != null) { bhEl.hidden = false; if (bnEl.textContent !== nm) bnEl.textContent = nm; const gt = gone ? '사라짐(점프 중)' : ''; if (bgEl.textContent !== gt) bgEl.textContent = gt; const ht = fmtHp(hp); if (bpEl.textContent !== ht) { bpEl.textContent = ht; buEl.style.width = hp + '%'; } }
           ctx.globalAlpha = gone ? .3 : 1; const R = 24 * uu;
           // 정면 부채꼴(보스가 바라보는 쪽)
           if (a[3] != null) { const d = Math.atan2(Math.cos(a[3]), Math.sin(a[3])); ctx.fillStyle = 'rgba(229,72,77,.28)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, R * 2.1, d - 0.5, d + 0.5); ctx.closePath(); ctx.fill(); }
