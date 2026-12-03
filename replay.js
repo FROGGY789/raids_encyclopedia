@@ -211,7 +211,7 @@
     // 사망 원인(분석 결과가 있으면)
     const CZ = opt.causes || [];
     D.deaths.forEach(d => { const c = CZ.find(x => (x.id === d.id || x.name === d.name) && Math.abs(x.t - d.t) < 2500); if (c) { d.why = c.why; if (c.sk) d.by = c.sk; } });
-    let stopAtSkill = false, boost = false, spDown = 0, spWas = false, spTimer = 0;
+    let skStop = false, stopAtSkill = false, boost = false, spDown = 0, spWas = false, spTimer = 0;
     let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = true, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '', focus = null, namesOn = true, castsOn = false, light = false;
     try { light = localStorage.getItem('jamkeon.rp.light') === '1'; } catch (e) { }
     el.innerHTML = `<div class="jrp${light ? ' lt' : ''}"><div><div class="hud">${D.syn ? `<div class="oldw"><b>⚠ 이 판은 예전 해석기로 저장돼서 보스 장판 예고·대상 징·폭탄 순서 기록이 없음</b><span>지금 보이는 장판은 「누가 맞았는지」로 거꾸로 짐작한 것뿐 (맞은 사람이 없으면 안 보임). 그 날 ACT 로그 파일로 다시 읽히면 실제 예고 장판·징·폭탄 순서가 다 나옴.</span><button type="button" class="oldre">📂 로그 파일 골라 이 판 다시 해석</button></div>` : ''}<div class="bh" hidden><span class="bn"></span><span class="bg"></span><span class="bp"></span><i><u></u></i></div></div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div></div>
@@ -461,7 +461,7 @@
         ctx.globalAlpha = 1; });
       // 사람
       const deadD = new Map(D.deaths.filter(d => d.t <= t && t < d.rv).map(d => [d.id, d])), dead = new Set(deadD.keys()), side = Math.floor(t / 150) !== lastSide || force;
-      const PR = 17 * uu;
+      const PR = 21 * uu;
       D.PL.forEach(p => {
         const dd = dead.has(p.id), a = at(D.pos[p.id], dd ? deadD.get(p.id).t : t); let [x, y] = toS(a[1], a[2]); const col = RC[p._role], mine = focus === String(p.id);
         if (ghost && mine && ghostCache.g && live && p._slot && ghostCache.g.roles[p._slot]) { const [gx, gy] = noteS(ghostCache.g.roles[p._slot]); ctx.strokeStyle = col; ctx.globalAlpha = .5; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(gx, gy); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
@@ -477,8 +477,8 @@
         SC.pl.push({ id: String(p.id), x: jl ? jl._gi.pin[0] : a[1], y: jl ? jl._gi.pin[1] : a[2], h: a[3], role: p._role, slot: p._slot || '', name: String(p.name || '').replace(/'$/, ''), job: JOBK[p.job] || '', dd, jl: !!jl, hit: hitNow, me: !!p.me, fo: mine, hp: a[4] });
         ctx.fillStyle = dd ? '#6d6a78' : col; ctx.beginPath(); ctx.arc(x, y, p.me ? PR * 1.12 : PR, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = hitNow && !dd ? '#ff3b4d' : '#fff'; ctx.lineWidth = hitNow && !dd ? 4.5 : p.me ? 3.5 : 2.5; ctx.stroke();
-        ctx.font = `900 ${13 * uu}px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(dd ? '✕' : (p._slot || JOBK[p.job] || ''), x, y + 0.5); ctx.textBaseline = 'alphabetic';
-        if (namesOn || mine) pill(String(p.name || '').replace(/'$/, '').slice(0, 7), x, y + PR + 11 * uu, dd ? 'rgba(80,78,90,.9)' : 'rgba(12,10,18,.78)', dd ? '#bbb' : '#fff', 11 * uu, 700);
+        ctx.font = `900 ${16 * uu}px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(dd ? '✕' : (p._slot || JOBK[p.job] || ''), x, y + 0.5); ctx.textBaseline = 'alphabetic';
+        if (namesOn || mine) pill(String(p.name || '').replace(/'$/, '').slice(0, 7), x, y + PR + 13 * uu, dd ? 'rgba(80,78,90,.9)' : 'rgba(12,10,18,.78)', dd ? '#bbb' : '#fff', 13 * uu, 800);
         if (!dd) {
           // 맞은 공격: 기술 이름·피해가 위로 떠오름 (평타는 집중 보기일 때만)
           let fl = 0;
@@ -556,8 +556,8 @@
       const dt = Math.min(100, now - (last || now)); last = now; // 탭이 멈췄다 돌아와도 한 번에 튀지 않게
       if (now < holdUntil) { draw(); return; }
       const t1 = Math.min(D.dur, t + dt * speed * (boost ? 2 : 1));
-      // 보스 기술마다 멈춤 (꾹 눌러 빨리 보기 중에는 안 멈춤)
-      if (stopAtSkill && !boost) { const c = D.casts.find(x => x.t > t && x.t <= t1); if (c) { t = c.t; play = false; ppB.textContent = '▶ 재생'; draw(true); return; } }
+      // 보스 기술마다 멈춤 (꾹 눌러 2배로 보는 중에도 멈춤 → 손을 떼도 멈춘 채로)
+      if (stopAtSkill) { const c = D.casts.find(x => x.t > t && x.t <= t1); if (c) { t = c.t; play = false; if (boost) { boost = false; spWas = false; skStop = true; } ppB.textContent = '▶ 재생'; draw(true); return; } }
       // 사망 순간에 1.2초 멈춤
       if (stopAtDeath) { const d = D.deaths.find(x => x.t > t && x.t <= t1); if (d) { t = d.t; holdUntil = now + 1200; draw(true); return; } }
       t = t1;
@@ -586,7 +586,7 @@
       const k = e.key; let used = true; if (k === 'ArrowRight') t = Math.min(D.dur, t + 5000); else if (k === 'ArrowLeft') t = Math.max(0, t - 5000); else if (k === '.') t = Math.min(D.dur, t + 1000); else if (k === ',') t = Math.max(0, t - 1000); else used = false;
       if (used) { e.preventDefault(); draw(true); } };
     const onKeyUp = e => { if (!(e.key === ' ' || e.code === 'Space') || !keyOk(e)) return; e.preventDefault(); e.stopPropagation(); clearTimeout(spTimer);
-      if (boost) { boost = false; play = spWas; ppB.textContent = play ? '❚❚ 멈춤' : '▶ 재생'; } else if (spDown) ppB.click(); spDown = 0; };
+      if (boost) { boost = false; play = spWas; ppB.textContent = play ? '❚❚ 멈춤' : '▶ 재생'; } else if (skStop) { /* 꾹 누르는 중 보스 기술에서 멈춤 → 뗄 때는 그대로 멈춤 */ } else if (spDown) ppB.click(); skStop = false; spDown = 0; };
     const off = () => { document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKeyUp, true); };
     document.addEventListener('keydown', onKey, true); document.addEventListener('keyup', onKeyUp, true);
     // 옵션은 마우스로만: 누른 뒤 포커스를 빼서 스페이스가 옵션을 바꾸지 않게

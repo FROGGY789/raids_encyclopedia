@@ -24,8 +24,8 @@
 .r3 canvas{display:block;width:100%;height:100%;cursor:grab}.r3 canvas:active{cursor:grabbing}
 .r3 .ov{position:absolute;inset:0;pointer-events:none}
 .r3 .lb{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;will-change:transform}
-.r3 .pn{background:rgba(12,10,18,.8);color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;display:flex;gap:5px;align-items:center}
-.r3 .pn i{font-style:normal;font-size:11px;font-weight:900;border-radius:999px;padding:0 5px;color:#fff}
+.r3 .pn{background:rgba(12,10,18,.8);color:#fff;font-size:13.5px;font-weight:800;padding:2px 8px;border-radius:999px;display:flex;gap:5px;align-items:center}
+.r3 .pn i{font-style:normal;font-size:12.5px;font-weight:900;border-radius:999px;padding:0 5px;color:#fff}
 .r3 .pn.dd{background:rgba(80,78,90,.85);color:#c9c6d4}.r3 .pn.me{outline:2px solid #8ab4ff}
 .r3 .jl{background:#e4e1f2;color:#1c1a24;font-size:11.5px;font-weight:900;padding:1px 7px;border-radius:999px;margin-bottom:3px;text-align:center}
 .r3 .mk{background:#ffd23f;color:#2a1600;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;margin-bottom:3px;text-align:center}
@@ -126,7 +126,7 @@
       const nose = new T.Mesh(new T.ConeGeometry(0.22, 0.5, 12).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })); nose.position.set(0, 1.05, 0.5); g.add(nose);
       const base = new T.Mesh(new T.RingGeometry(0.55, 0.72, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 })); base.position.y = 0.03; g.add(base);
       const cage = new T.Mesh(new T.BoxGeometry(1.9, 2.5, 1.9), new T.MeshStandardMaterial({ color: 0xa9a6b8, transparent: true, opacity: 0.55, roughness: 0.9 })); cage.position.y = 1.25; cage.castShadow = true; cage.visible = false; g.add(cage);
-      g.userData = { mat, body, nose, base, cage, col }; scene.add(g); PL.set(p.id, g); return g;
+      g.scale.setScalar(1.45); g.userData = { mat, body, nose, base, cage, col }; scene.add(g); PL.set(p.id, g); return g;
     }
     function enemyMesh(e) {
       let g = EN.get(e.id); if (g) return g;
@@ -181,7 +181,7 @@
         u.base.material.color.set(p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(p.fo ? 1.6 : 1);
         u.cage.visible = p.jl;
         const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mk.has(p.id) ? `<div class="mk">징 ${esc(mk.get(p.id))}</div>` : '');
-        label('p' + p.id, P3(p.x, p.y, p.dd ? 1.2 : 2.3), '', `<div style="display:flex;flex-direction:column;align-items:center">${top}<div class="pn${p.dd ? ' dd' : ''}${p.me ? ' me' : ''}"><i style="background:${RC[p.role] || '#888'}">${p.dd ? '✕' : esc(p.slot || p.job)}</i>${esc(p.name)}</div></div>`); });
+        label('p' + p.id, P3(p.x, p.y, p.dd ? 1.6 : 3.2), '', `<div style="display:flex;flex-direction:column;align-items:center">${top}<div class="pn${p.dd ? ' dd' : ''}${p.me ? ' me' : ''}"><i style="background:${RC[p.role] || '#888'}">${p.dd ? '✕' : esc(p.slot || p.job)}</i>${esc(p.name)}</div></div>`); });
       PL.forEach((g, k) => { if (!plSeen.has(k)) g.visible = false; });
       // 선(테더)
       (S.te || []).forEach((q, i) => { let l = TE[i]; if (!l) { l = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: 0xffe14d, transparent: true })); scene.add(l); TE[i] = l; }
