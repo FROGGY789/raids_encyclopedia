@@ -81,7 +81,7 @@
     const go = w.querySelector('.go'); if (go) go.addEventListener('click', () => { close(); open(r); });
     document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
     // 모달 창(dialog) 안에서 부르면 그 안에 붙여야 위에 보임 (body 에 붙이면 모달 뒤에 깔림)
-    const fse = document.fullscreenElement || document.querySelector('.jrp.fs'); // 전체보기 중이면 그 안에 붙여야 보임
+    const fse = document.fullscreenElement || document.querySelector('.jrp.fsm'); // 전체보기 중이면 그 안에 붙여야 보임
     const dlg = (fse && (!from || fse.contains(from)) ? fse : null) || (from && from.closest && from.closest('dialog[open]')) || document.querySelector('dialog[open]');
     (dlg || document.body).appendChild(w);
   }

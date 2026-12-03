@@ -51,6 +51,7 @@
 .jrp .hud{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
 .jrp .bh{position:relative;display:flex;align-items:center;gap:10px;background:#1c1a24;color:#fff;border-radius:12px;padding:8px 14px 12px;font-weight:800;font-size:15px}
 .jrp .bh .bp{margin-left:auto;font-variant-numeric:tabular-nums;font-size:16px}.jrp .bh .bg{color:#ffcf99;font-size:12.5px}
+.jrp .bh[hidden]{display:none}
 .jrp .bh i{position:absolute;left:10px;right:10px;bottom:5px;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.jrp .bh i u{display:block;height:100%;background:#e5484d;transition:width .15s}
 .jrp .cb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-height:38px}
 .jrp .cb div{position:relative;background:#2a2433;color:#fff;border-radius:10px;padding:6px 10px 9px;font-size:13px;font-weight:800;display:flex;gap:6px;overflow:hidden;white-space:nowrap}
@@ -58,9 +59,18 @@
 .jrp .cb div i{position:absolute;left:0;bottom:0;height:4px;background:#ff9a3d}
 .jrp .cb .nocast{grid-column:1/-1;background:transparent;color:var(--sub,#6f6c78);font-weight:600;font-size:12.5px;padding:8px 2px}
 .jrp.lt .stage{background:#f4f3f8;border:1px solid var(--line,#dddbe2)}
-.jrp:fullscreen,.jrp.fs{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#fff);padding:14px 18px;overflow:auto;grid-template-columns:minmax(0,calc(100vh - 250px)) 280px;margin:0}
-.jrp:fullscreen .stage,.jrp.fs .stage{max-height:calc(100vh - 250px)}
-.jrp:fullscreen .side .ev,.jrp.fs .side .ev{max-height:calc(100vh - 380px)}
+.jrp.fsm{position:fixed;inset:0;z-index:2147483000;margin:0;padding:12px 16px;box-sizing:border-box;height:100vh;overflow:hidden;grid-template-columns:auto 300px;justify-content:center;gap:18px;align-items:stretch;background:var(--bg);color:var(--ink)}
+.jrp.fsm:not(.lt){--bg:#121119;--ink:#f0eef6;--sub:#a9a4ba;--line:#34323f;--card:#1c1a24}
+.jrp.fsm.lt{--bg:#f4f3f8;--ink:#16151a;--sub:#6f6c78;--line:#dddbe2}
+.jrp.fsm>div:first-child{display:flex;flex-direction:column;min-height:0;height:100%;align-items:center}
+.jrp.fsm>div:first-child>*{width:var(--sw,100%);max-width:100%}
+.jrp.fsm .stage{flex:none;max-height:none;height:var(--sw,auto)}
+.jrp.fsm .ctl{margin-top:6px;gap:6px}.jrp.fsm .ctl .bar{height:22px}
+.jrp.fsm .ghostnote{margin:4px 0 0;font-size:11.5px}.jrp.fsm .djump{margin-top:4px}
+.jrp.fsm .side{height:100%;overflow:auto;padding-right:2px}.jrp.fsm .side .ev{max-height:none}
+.jrp.fsm:not(.lt) .side .ev .fo-h{background:#1d2a45;color:#cfe0ff}.jrp.fsm:not(.lt) .side .ev .evd{background:#3a1a22;color:#ffc9d0}
+.jrp.fsm:not(.lt) .cb .nocast{color:var(--sub)}
+.jrp.fsm:not(.lt) .djump button{background:#3a1a22;color:#ffb3bd}
 .jrp label{font-size:13px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .jrp .ghostnote{font-size:12px;color:var(--sub,#6f6c78)}
 `;
@@ -219,13 +229,18 @@
     const TH = () => light ? { bg: '#f4f3f8', a0: '#ffffff', a1: '#e8e6ef', ring: 'rgba(60,55,85,.6)', grid: 'rgba(60,55,85,.13)', cmp: 'rgba(60,55,85,.85)' } : { bg: '#17161f', a0: '#3a3848', a1: '#2a2936', ring: 'rgba(210,205,235,.55)', grid: 'rgba(210,205,235,.13)', cmp: 'rgba(230,226,245,.75)' };
     el.querySelector('.lg').addEventListener('change', e => { light = e.target.checked; jrp.classList.toggle('lt', light); try { localStorage.setItem('jamkeon.rp.light', light ? '1' : '0'); } catch (e2) { } draw(true); });
     const fsB = el.querySelector('.fsb');
-    const isFs = () => document.fullscreenElement === jrp || jrp.classList.contains('fs');
+    const isFs = () => jrp.classList.contains('fsm');
+    // 전체보기: 판 크기를 (화면 높이 − 위·아래 정보) 와 (가로 − 오른쪽 목록) 중 작은 쪽에 맞춰 한 화면에 다 들어오게
+    const fsSize = () => { if (!isFs()) { jrp.style.removeProperty('--sw'); return; } const L = jrp.firstElementChild, st = el.querySelector('.stage'); let other = 0; [...L.children].forEach(c => { if (c !== st) other += c.offsetHeight + 6; });
+      const cs = getComputedStyle(jrp), H = jrp.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - other - 4, W = jrp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 300 - 18; jrp.style.setProperty('--sw', Math.max(240, Math.floor(Math.min(H, W))) + 'px'); };
+    window.addEventListener('resize', () => requestAnimationFrame(fsSize));
     const fsSync = () => { fsB.textContent = isFs() ? '✕ 전체보기 끄기' : '⛶ 전체보기'; };
     fsB.addEventListener('click', () => {
-      if (isFs()) { if (document.fullscreenElement === jrp) document.exitFullscreen(); else jrp.classList.remove('fs'); fsSync(); return; }
-      if (jrp.requestFullscreen) jrp.requestFullscreen().catch(() => jrp.classList.add('fs')).then(fsSync); else { jrp.classList.add('fs'); fsSync(); }
+      if (isFs()) { jrp.classList.remove('fsm'); if (document.fullscreenElement === jrp) document.exitFullscreen().catch(() => { }); fsSync(); fsSize(); return; }
+      jrp.classList.add('fsm'); fsSync(); fsSize(); if (jrp.requestFullscreen) jrp.requestFullscreen().catch(() => { }).then(() => requestAnimationFrame(fsSize));
     });
-    document.addEventListener('fullscreenchange', fsSync);
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && isFs()) { jrp.classList.remove('fsm'); fsSync(); } requestAnimationFrame(fsSize); });
+    el.addEventListener('keydown', e => { if (e.key === 'Escape' && isFs() && !document.fullscreenElement) { jrp.classList.remove('fsm'); fsSync(); fsSize(); } });
     const HOV = [];
     // 마우스를 올린 장판·적·파티원 설명
     const SHN = sh => sh.k === 'c' ? `원 · 반지름 ${sh.r}m` : sh.k === 'tgt' ? `대상 머리 위 원 · ${sh.r}m` : sh.k === 'line' ? `직선 · 길이 ${Math.round(sh.l)}m · 폭 ${sh.w}m` : sh.k === 'line2' ? `양쪽 직선 · 폭 ${sh.w}m` : sh.k === 'cross' ? `십자 · 폭 ${sh.w}m` : sh.k === 'cone' ? `부채꼴 · ${sh.deg}° · ${Math.round(sh.r)}m` : sh.k === 'donut' ? `도넛 · 안쪽 ${Math.round(sh.ri)}m 안전` : '';
@@ -404,7 +419,7 @@
       const PR = 15 * uu;
       D.PL.forEach(p => {
         const a = at(D.pos[p.id], t), [x, y] = toS(a[1], a[2]), dd = dead.has(p.id), col = RC[p._role], mine = focus === String(p.id);
-        if (ghost && ghostCache.g && live && p._slot && ghostCache.g.roles[p._slot]) { const [gx, gy] = noteS(ghostCache.g.roles[p._slot]); ctx.strokeStyle = col; ctx.globalAlpha = .5; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(gx, gy); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+        if (ghost && mine && ghostCache.g && live && p._slot && ghostCache.g.roles[p._slot]) { const [gx, gy] = noteS(ghostCache.g.roles[p._slot]); ctx.strokeStyle = col; ctx.globalAlpha = .5; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(gx, gy); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
         ctx.globalAlpha = focus && !mine ? .3 : 1;
         if (mine) { ctx.fillStyle = 'rgba(120,170,255,.22)'; ctx.beginPath(); ctx.arc(x, y, PR * 2, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#8ab4ff'; ctx.lineWidth = 2.5; ctx.stroke(); }
         // 맞는 순간 빨간 테두리
