@@ -252,5 +252,104 @@
   "exp": "arr",
   "ph": "크리스탈 타워: 어둠의 세계 사진",
   "n": 4
+ },
+ {
+  "id": "hwa1",
+  "kind": "raid",
+  "no": "24",
+  "code": "A1-A4",
+  "name": "기공성 알렉산더: 기동편",
+  "en": "Alexander: Gordias",
+  "exp": "hw",
+  "ph": "기공성 알렉산더: 기동편 사진",
+  "n": 4
+ },
+ {
+  "id": "hwa1s",
+  "kind": "raid",
+  "no": "25",
+  "code": "A1S-A4S",
+  "name": "기공성 알렉산더: 기동편(영웅)",
+  "en": "Alexander: Gordias (Savage)",
+  "exp": "hw",
+  "ph": "기공성 알렉산더: 기동편(영웅) 사진",
+  "n": 4
+ },
+ {
+  "id": "hwa2",
+  "kind": "raid",
+  "no": "26",
+  "code": "A5-A8",
+  "name": "기공성 알렉산더: 율동편",
+  "en": "Alexander: Midas",
+  "exp": "hw",
+  "ph": "기공성 알렉산더: 율동편 사진",
+  "n": 4
+ },
+ {
+  "id": "hwa2s",
+  "kind": "raid",
+  "no": "27",
+  "code": "A5S-A8S",
+  "name": "기공성 알렉산더: 율동편(영웅)",
+  "en": "Alexander: Midas (Savage)",
+  "exp": "hw",
+  "ph": "기공성 알렉산더: 율동편(영웅) 사진",
+  "n": 4
+ },
+ {
+  "id": "hwa3",
+  "kind": "raid",
+  "no": "28",
+  "code": "A9-A12",
+  "name": "기공성 알렉산더: 천동편",
+  "en": "Alexander: The Creator",
+  "exp": "hw",
+  "ph": "기공성 알렉산더: 천동편 사진",
+  "n": 4
+ },
+ {
+  "id": "hwa3s",
+  "kind": "raid",
+  "no": "29",
+  "code": "A9S-A12S",
+  "name": "기공성 알렉산더: 천동편(영웅)",
+  "en": "Alexander: The Creator (Savage)",
+  "exp": "hw",
+  "ph": "기공성 알렉산더: 천동편(영웅) 사진",
+  "n": 4
+ },
+ {
+  "id": "hwmh1",
+  "kind": "ally",
+  "no": "30",
+  "code": "MH1",
+  "name": "보이드의 방주",
+  "en": "The Void Ark",
+  "exp": "hw",
+  "ph": "보이드의 방주 사진",
+  "n": 3
+ },
+ {
+  "id": "hwmh2",
+  "kind": "ally",
+  "no": "31",
+  "code": "MH2",
+  "name": "금기도시 마하",
+  "en": "The Weeping City of Mhach",
+  "exp": "hw",
+  "ph": "금기도시 마하 사진",
+  "n": 3
+ },
+ {
+  "id": "hwmh3",
+  "kind": "ally",
+  "no": "32",
+  "code": "MH3",
+  "name": "둔 스카",
+  "en": "Dun Scaith",
+  "exp": "hw",
+  "ph": "둔 스카 사진",
+  "n": 3
  }
 ]
