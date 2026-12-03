@@ -150,6 +150,10 @@ dialog.rv{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;paddi
 dialog.rv::backdrop{background:rgba(20,18,26,.45)}
 dialog.rv.pg{animation:rvPg .5s cubic-bezier(.2,.8,.2,1) both}@keyframes rvPg{from{opacity:0;transform:translateY(14px)}}
 dialog.rv.pg .rv-hd{padding-top:64px}
+.rv-hd{transition:margin-top .38s cubic-bezier(.2,.8,.2,1),opacity .28s}
+dialog.rv.hdh .rv-hd{margin-top:calc(-1 * var(--hdH,130px));opacity:0;pointer-events:none}
+dialog.rv .jnav{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .28s}
+dialog.rv.hdh .jnav{transform:translate(-50%,-150%);opacity:0;pointer-events:none}
 html.jh-on .rv-fab{display:none}
 .rv-in{display:grid;grid-template-rows:auto 1fr;height:100%}
 .rv-hd{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,3vw,40px);border-bottom:1px solid var(--line,#dddbe2)}
@@ -350,6 +354,13 @@ html.jh-on .rv-fab{display:none}
         <button type="button" class="x" aria-label="닫기">✕</button></div><div class="rv-bd"></div></div>`;
       document.body.appendChild(dlg);
       bd = dlg.querySelector('.rv-bd');
+      // 아래로 스크롤하면 위쪽 메뉴·탭 줄이 부드럽게 접히고, 위로 올리면 다시 나옴
+      { let lastY = 0, hid = false; const hd = dlg.querySelector('.rv-hd');
+        bd.addEventListener('scroll', () => { const y = bd.scrollTop, dy = y - lastY; let h = hid;
+          if (y < 40) h = false; else if (dy > 8) h = true; else if (dy < -8) h = false;
+          if (Math.abs(dy) > 8 || y < 40) lastY = y;
+          if (h !== hid) { if (h) dlg.style.setProperty('--hdH', hd.offsetHeight + 'px'); hid = h; dlg.classList.toggle('hdh', h); } }, { passive: true });
+        dlg.addEventListener('close', () => { hid = false; lastY = 0; dlg.classList.remove('hdh'); }); }
       const shut = () => { if (dlg.open) dlg.close(); };
       dlg.querySelector('.x').addEventListener('click', () => { if (history.state && history.state.rv) history.back(); else shut(); });
       dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; const nv = dlg.querySelector('.jnav'); if (nv) document.body.appendChild(nv); if (history.state && history.state.rv) history.back(); if (!quietClose) { try { dispatchEvent(new CustomEvent('jam:review-close')); } catch (e) {} } quietClose = false; });
@@ -396,6 +407,7 @@ html.jh-on .rv-fab{display:none}
   function setErr(m) { const e = bd && bd.querySelector('.err'); if (e) e.textContent = m; }
   let pulledOnce = false;
   function show(t) {
+    if (dlg) dlg.classList.remove('hdh');
     if (!pulledOnce && window.JamFight && window.JamFight.pull) { pulledOnce = true; window.JamFight.pull().then(n => { if (n && tab === t && t !== 'live' && t !== 'set') show(tab); }); }
     tab = t; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
     if (t === 'live') { if (window.JamLive) window.JamLive.render(bd); else bd.innerHTML = '<p class="hint">실시간 모듈을 못 불러옴</p>'; }
