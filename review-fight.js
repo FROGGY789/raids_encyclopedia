@@ -182,7 +182,7 @@
 .jf .loading{padding:40px 0;text-align:center;color:var(--sub,#6f6c78)}
 .jf textarea{width:100%;min-height:110px;box-sizing:border-box}
 .jf details.diag{margin-top:10px}.jf details.diag textarea{width:100%;min-height:160px;font:12px/1.4 ui-monospace,monospace;margin-top:6px}
-.jf table.ptab{width:100%;border-collapse:collapse;font-size:13px}.jf table.ptab th{font-size:11.5px;color:var(--sub,#6f6c78);font-weight:800;padding:6px 8px;border-bottom:1px solid var(--line,#dddbe2);white-space:nowrap;text-align:left}.jf table.ptab td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,var(--line,#dddbe2) 60%,transparent);white-space:nowrap}
+.jf table.ptab{width:100%;border-collapse:collapse;font-size:13px}.jf table.ptab th{font-size:11.5px;color:var(--sub,#6f6c78);font-weight:800;padding:6px 8px;border-bottom:1px solid var(--line,#dddbe2);white-space:nowrap;text-align:left}.jf table.ptab td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,var(--line,#dddbe2) 60%,transparent);white-space:nowrap}.jf table.ptab th.n,.jf table.ptab td.n{text-align:center!important;font-variant-numeric:tabular-nums}
 .jf .psb{display:inline-block;min-width:52px;text-align:center;border-radius:999px;padding:2px 8px;color:#fff;font-weight:800;background:var(--c,#8a8796)}
 .jf section.whip{border:2px solid #d6113f;background:color-mix(in srgb,#fff3f5 70%,var(--bg,#f6f5f8));padding:20px 22px}
 .jf section.whip.ok{border-color:#2e9e55;background:color-mix(in srgb,#effaf3 70%,var(--bg,#f6f5f8))}
