@@ -71,6 +71,7 @@
 .jrp.fsm:not(.lt) .side .ev .fo-h{background:#1d2a45;color:#cfe0ff}.jrp.fsm:not(.lt) .side .ev .evd{background:#3a1a22;color:#ffc9d0}
 .jrp.fsm:not(.lt) .cb .nocast{color:var(--sub)}
 .jrp.fsm:not(.lt) .djump button{background:#3a1a22;color:#ffb3bd}
+.jrp .oldw{display:flex;flex-direction:column;gap:4px;background:#fff4e0;border:2px solid #f0a020;color:#6b3d00;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.5}.jrp .oldw b{font-size:14.5px;color:#8a4a00}.jrp .oldw button{align-self:flex-start;font:inherit;font-weight:800;border:0;border-radius:999px;padding:6px 14px;background:#e07b00;color:#fff;cursor:pointer;margin-top:2px}
 .jrp label{font-size:13px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .jrp .ghostnote{font-size:12px;color:var(--sub,#6f6c78)}
 `;
@@ -209,14 +210,14 @@
     D.deaths.forEach(d => { const c = CZ.find(x => (x.id === d.id || x.name === d.name) && Math.abs(x.t - d.t) < 2500); if (c) { d.why = c.why; if (c.sk) d.by = c.sk; } });
     let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = true, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '', focus = null, namesOn = true, castsOn = false, light = false;
     try { light = localStorage.getItem('jamkeon.rp.light') === '1'; } catch (e) { }
-    el.innerHTML = `<div class="jrp${light ? ' lt' : ''}"><div><div class="hud"><div class="bh" hidden><span class="bn"></span><span class="bg"></span><span class="bp"></span><i><u></u></i></div></div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div></div>
+    el.innerHTML = `<div class="jrp${light ? ' lt' : ''}"><div><div class="hud">${D.syn ? `<div class="oldw"><b>⚠ 이 판은 예전 해석기로 저장돼서 보스 장판 예고·대상 징·폭탄 순서 기록이 없음</b><span>지금 보이는 장판은 「누가 맞았는지」로 거꾸로 짐작한 것뿐 (맞은 사람이 없으면 안 보임). 그 날 ACT 로그 파일로 다시 읽히면 실제 예고 장판·징·폭탄 순서가 다 나옴.</span><button type="button" class="oldre">📂 로그 파일 골라 이 판 다시 해석</button></div>` : ''}<div class="bh" hidden><span class="bn"></span><span class="bg"></span><span class="bp"></span><i><u></u></i></div></div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div></div>
       <div class="ctl"><button type="button" class="pp">▶ 재생</button>${[0.5, 1, 2, 4, 8].map(v => `<button type="button" class="sp" data-v="${v}" aria-pressed="${v === speed}">${v}x</button>`).join('')}
         <label><input type="checkbox" class="gh" checked> 공략 위치</label><label><input type="checkbox" class="zn" checked> 바닥 기믹</label><label><input type="checkbox" class="sd" checked> 사망 때 잠깐 멈춤</label><label><input type="checkbox" class="nm" checked> 이름</label><label><input type="checkbox" class="cs"> 누른 기술</label><label><input type="checkbox" class="lg"${light ? ' checked' : ''}> 하얀 배경</label><button type="button" class="fsb">⛶ 전체보기</button><span class="tm" style="margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums"></span>
         <div class="bar"><input type="range" min="0" max="${D.dur}" step="100" value="${t}" aria-label="시간">${D.deaths.map(d => `<i class="dm" data-t="${d.t}" style="left:${d.t / D.dur * 100}%" title="${mmss(d.t)} ${esc(d.name)} 사망 · ${esc(d.why || d.by)}"></i>`).join('')}</div>
         <div class="lane" aria-label="보스 기믹 흐름">${D.casts.map(c => `<i class="mk" data-t="${c.t}" style="left:${c.t / D.dur * 100}%" title="${mmss(c.t)} ${esc(c.n)}"></i>`).join('')}</div>
         <div class="nx"></div></div>
       ${D.deaths.length ? `<div class="djump"><span>사망 바로 가기</span>${D.deaths.map(d => `<button type="button" data-t="${d.t}">${mmss(d.t)} ${esc(d.name)}${d.by ? ` · ${esc(LB(d.by))}` : ''}</button>`).join('')}</div>` : ''}
-      ${D.syn ? `<p class="ghostnote" style="color:#b45309;font-weight:700">⚠ 예전 해석기로 저장된 판이라 장판·폭탄은 「맞은 기록」으로 추정한 것 (맞은 사람이 없는 장판·폭탄은 안 보임). 전투 화면 아래 「🔁 이 판만 다시 해석」으로 로그를 다시 읽히면 실제 시전 위치·폭탄 전부·터지는 순서가 정확히 나옴.</p>` : ''}
+
       <p class="ghostnote"></p></div>
       <div class="side"><div class="rpl">${D.PL.map(p => `<div class="p" data-id="${p.id}"><i style="background:${RC[p._role]}">${esc(JOBK[p.job] || '?')}</i><span>${esc(p.name)}${p._slot ? ` <small style="color:var(--sub,#6f6c78)">${p._slot}</small>` : ''}</span><span class="hp"><u></u></span><em class="st"></em></div>`).join('')}</div><div class="ev"></div></div></div>`;
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), castEl = el.querySelector('.cast'), banEl = el.querySelector('.dban'), rng = el.querySelector('input[type=range]'), tmEl = el.querySelector('.tm'), evEl = el.querySelector('.ev'), nxEl = el.querySelector('.nx'), gnEl = el.querySelector('.ghostnote');
@@ -238,6 +239,7 @@
     const TH = () => light ? { bg: '#f4f3f8', a0: '#ffffff', a1: '#e8e6ef', ring: 'rgba(60,55,85,.6)', grid: 'rgba(60,55,85,.13)', cmp: 'rgba(60,55,85,.85)' } : { bg: '#17161f', a0: '#3a3848', a1: '#2a2936', ring: 'rgba(210,205,235,.55)', grid: 'rgba(210,205,235,.13)', cmp: 'rgba(230,226,245,.75)' };
     el.querySelector('.lg').addEventListener('change', e => { light = e.target.checked; jrp.classList.toggle('lt', light); try { localStorage.setItem('jamkeon.rp.light', light ? '1' : '0'); } catch (e2) { } draw(true); });
     const fsB = el.querySelector('.fsb');
+    { const ob = el.querySelector('.oldre'); if (ob) { const fi = () => document.querySelector('.af-re input[type=file]'); ob.addEventListener('click', () => { const f = fi(); if (isFs()) fsB.click(); if (f) f.click(); else alert('전투 화면 맨 아래 「🔁 이 판만 다시 해석」에서 그 날 ACT 로그 파일을 골라 주세요.'); }); } }
     const isFs = () => jrp.classList.contains('fsm');
     // 전체보기: 왼쪽은 판만 크게, 나머지(보스 체력·조작·시간바·사망 바로 가기)는 오른쪽 목록 쪽으로 옮김
     const LC = jrp.firstElementChild, stEl = el.querySelector('.stage'), sideEl = el.querySelector('.side'), rplEl = el.querySelector('.rpl'), evEl0 = el.querySelector('.side .ev');
