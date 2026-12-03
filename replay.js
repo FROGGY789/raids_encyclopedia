@@ -163,7 +163,8 @@
       ecS = []; // 시전 시작 시각·위치는 추정하지 않음(틀린 카운트다운이 생김)
       erS._syn = 1;
     }
-    return { pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: sum.mk || [], real: !!(ecS.length || erS.length) };
+    const land = {}; erS.forEach(r => { if (/^충격$|^impact$/i.test(r[1])) land[r[2]] = Math.min(land[r[2]] || 1e15, r[0]); }); // 바위폭탄이 땅에 떨어진 시각
+    return { land, pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: sum.mk || [], real: !!(ecS.length || erS.length) };
   }
   // 1초 간격(빈 곳 있음) 기록을 시간으로 보간
   function at(arr, t) {
@@ -382,6 +383,8 @@
       }
       if (zonesOn) for (let i = 0; i < D.er.length; i++) {
         const r = D.er[i]; if (r[0] > t) break; const age = t - r[0]; if (age > 900) continue;
+        if (D.land[r[2]] === r[0] && /^충격$|^impact$/i.test(r[1])) { // 폭탄 떨어짐: 피해 거의 없음 → 큰 장판 대신 작은 착지 표시만
+          const [sx, sy] = toS(r[3], r[4]), k = KK(); ctx.globalAlpha = 1 - age / 900; ctx.strokeStyle = '#ffcf99'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, (1.2 + age / 900 * 1.8) * k, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; continue; }
         const sh = shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]); if (sh.k === 'none') continue;
         if ((sh.k === 'c' || sh.k === 'donut') && isHelper(r[2]) && parked(D.er, i, 0, 3, 4, 7)) continue;
         const tg = r[6] ? posAt2(r[6], r[0]) : null, [x, y] = sh.k === 'tgt' && tg ? tg : [r[3], r[4]];
@@ -425,6 +428,7 @@
       D.EN.forEach(e => { const P = D.pos[e.id], big = e === D.boss, isG = /감옥|牢獄|gaol/i.test(e.name || ''), isB = /폭탄|bomb/i.test(e.name || '');
         if (isG && !e._gi) e._gi = gaolInfo(e);
         if (!big && (t < (isG ? e._gi.t0 : (P[0][0] - 0.5) * 1000) || t > (isG ? e._gi.t1 : D.until[e.id] || (P[P.length - 1][0] * 1000 + (isB ? 10000 : 1500))))) return; // 쫄은 생긴 뒤 터지거나(폭발 시각) 죽을 때까지 그 자리에
+        if (isB && D.land[e.id] && t < D.land[e.id] - 150) return; // 떨어지기 전(공중)에는 안 보임
         const a = at(P, t); if (a[4] === 0 && !isG) return;
         // 감옥·폭탄은 땅에 박혀 안 움직임 → 고정 자리에 그림
         if (isB && !e._pin) e._pin = [median(P.map(q => q[1])), median(P.map(q => q[2]))];
@@ -443,7 +447,7 @@
           outlined(nm.slice(0, 8), x, y + 5 * uu, 13 * uu, '#fff'); ctx.globalAlpha = 1; return;
         }
         ctx.globalAlpha = gone ? .3 : 1;
-        if (bomb && zonesOn) { const k = KK(); ctx.fillStyle = 'rgba(255,150,40,.12)'; ctx.beginPath(); ctx.arc(x, y, 6 * k, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,170,60,.75)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
+        if (bomb && zonesOn && D.syn) { const k = KK(); ctx.fillStyle = 'rgba(255,150,40,.12)'; ctx.beginPath(); ctx.arc(x, y, 6 * k, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,170,60,.75)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
         const r = 11 * uu; HOV.push({ ent: 1, sx: x, sy: y, rad: gaol && e._gi.pid ? 17 * uu * 1.7 : r + 4, n: nm, bomb, gaol, boom: D.boom[e.id], hp: a[4] });
         if (gaol && e._gi.pid && jailNow.get(String(e._gi.pid)) === e && !dead0.has(e._gi.pid)) { ctx.globalAlpha = 1; return; } // 갇힌 사람 쪽에서 철창으로 그림 ctx.fillStyle = gaol ? '#a9a6b8' : bomb ? '#ff9a3d' : '#b0637a';
         if (gaol) { ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x - r, y - r, r * 2, r * 2); } else { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
