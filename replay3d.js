@@ -32,8 +32,8 @@
 .r3 .mk{background:#ffd23f;color:#2a1600;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;margin-bottom:3px;text-align:center}
 .r3 .bs{display:flex;flex-direction:column;align-items:center;gap:2px}
 .r3 .bn{color:#fff;font-weight:900;font-size:13px;text-shadow:0 0 4px #000,0 0 2px #000}
-.r3 .cb{position:relative;min-width:92px;background:rgba(14,12,20,.8);border:1px solid #ff9a3d;border-radius:5px;padding:0 5px;color:#fff;font-weight:800;font-size:10px;line-height:1.5;gap:6px!important;display:flex;gap:10px;overflow:hidden}
-.r3 .cb u{position:absolute;left:0;top:0;bottom:0;background:rgba(255,154,61,.45)}.r3 .cb span{position:relative}.r3 .cb em{position:relative;margin-left:auto;font-style:normal;color:#ffd7a8}
+.r3 .r3c{position:relative;box-sizing:border-box;min-width:96px;height:17px;background:rgba(14,12,20,.82);border:1px solid #ff9a3d;border-radius:4px;padding:0 5px;color:#fff;font-weight:800;font-size:10.5px;line-height:15px;display:flex;gap:6px;overflow:hidden;margin-bottom:2px}
+.r3 .r3c u{position:absolute;left:0;top:0;bottom:0;background:rgba(255,154,61,.45)}.r3 .r3c span{position:relative}.r3 .r3c em{position:relative;margin-left:auto;font-style:normal;color:#ffd7a8}
 .r3 .el{color:#ffe0bd;font-size:12px;font-weight:800;text-shadow:0 0 3px #000,0 0 2px #000}
 .r3 .zl{color:#fff3e0;font-size:12.5px;font-weight:900;text-shadow:0 0 4px #000,0 0 2px #000;transform:translate(-50%,-50%)}
 .r3 .cp{font-size:16px;font-weight:900;text-shadow:0 0 4px #000;transform:translate(-50%,-50%)}.r3.lt .cp{text-shadow:0 0 4px #fff,0 0 2px #fff}.r3.lt .hint{color:rgba(40,36,60,.5)}.r3.lt .vw button,.r3.lt .vw select{background:rgba(255,255,255,.92);color:#16151a;border-color:#dddbe2}.r3.lt .vw button[aria-pressed=true]{background:#2a6fd0;color:#fff;border-color:#2a6fd0}
@@ -84,13 +84,37 @@
 
     // 글자(화면에 띄우는 이름표): 매 화면마다 3D 위치를 화면 좌표로 바꿔서 옮김
     const LBL = new Map(); let lblList = [];
-    const label = (key, pos, cls, html) => lblList.push({ key, pos, cls, html });
+    const label = (key, pos, cls, html, g) => lblList.push({ key, pos, cls, html, g });
     const fixedLbl = [['북', 0, -1, '#ffd23f'], ['동', 1, 0, '#e6e2f5'], ['남', 0, 1, '#e6e2f5'], ['서', -1, 0, '#e6e2f5']].map(([s, dx, dz, c]) => ({ key: 'cp' + s, pos: new T.Vector3(dx * (R + 1.8), 0.1, dz * (R + 1.8)), cls: 'cp', html: `<span style="color:${c}">${s}</span>` }));
     theme(lightOn);
     const v = new T.Vector3();
+    // 이름판 겹침 풀기: 화면에서 아래(가까운) 사람부터 자리를 잡고, 겹치면 위로 한 칸씩 올림
+    const pv = new T.Vector3(), pv2 = new T.Vector3();
+    function layoutPlates() {
+      const w = root.clientWidth, h = root.clientHeight, items = [];
+      PL.forEach(g => { const u = g.userData; if (!g.visible || !u.plate.visible || !u.ar) return; const sc = g.scale.y, hw = 0.78 * sc;
+        pv.set(g.position.x, g.position.y + u.base0 * sc, g.position.z).project(cam); pv2.set(g.position.x, g.position.y + u.base0 * sc + hw, g.position.z).project(cam);
+        const cy = (1 - pv.y) / 2 * h, hp = Math.abs(pv2.y - pv.y) / 2 * h; if (!(hp > 0) || pv.z > 1) { u.plate.position.y = u.base0; return; }
+        items.push({ u, sc, hw, cx: (pv.x + 1) / 2 * w, cy, hp, wp: hp * u.ar, d: pv.z }); });
+      items.sort((a, b) => b.cy - a.cy); const placed = [];
+      items.forEach(it => { let y = it.cy;
+        for (let n = 0; n < 12; n++) { const hit = placed.find(q => Math.abs(q.cx - it.cx) < (q.wp + it.wp) / 2 + 2 && Math.abs(q.y - y) < (q.hp + it.hp) / 2 + 2); if (!hit) break; y = hit.y - (hit.hp + it.hp) / 2 - 3; }
+        placed.push({ cx: it.cx, y, wp: it.wp, hp: it.hp }); it.u.plate.position.y = it.u.base0 + (it.cy - y) / it.hp * it.hw / it.sc; });
+    }
+    // 마우스를 올리면 2D와 같은 설명(장판·폭탄·감옥·사람)
+    const rc3 = new T.Raycaster(), m2 = new T.Vector2(), gPlane = new T.Plane(new T.Vector3(0, 1, 0), 0), gHit = new T.Vector3(); let dragging = false;
+    ctl.addEventListener('start', () => { dragging = true; if (o.tip) o.tip(null, null, null, 0, 0, 1, 1); }); ctl.addEventListener('end', () => { dragging = false; });
+    renderer.domElement.addEventListener('mousemove', ev => { if (!o.tip || dragging || !last) return; const r = renderer.domElement.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+      m2.set(mx / r.width * 2 - 1, -(my / r.height) * 2 + 1); rc3.setFromCamera(m2, cam);
+      const objs = []; PL.forEach(g => { if (g.visible) objs.push(g); }); EN.forEach(g => { if (g.visible) objs.push(g); });
+      let pick = null; const hit = rc3.intersectObjects(objs, true).find(h => h.object.visible && !(h.object.isSprite)); if (hit) { let q = hit.object; while (q && !q.userData.pick) q = q.parent; pick = q && q.userData.pick; }
+      let gx = null, gy = null; if (rc3.ray.intersectPlane(gPlane, gHit) && Math.hypot(gHit.x, gHit.z) <= R + 1) { gx = gHit.x + cx; gy = gHit.z + cy; }
+      o.tip(gx, gy, pick, mx, my, r.width, r.height); });
+    renderer.domElement.addEventListener('mouseleave', () => { if (o.tip) o.tip(null, null, null, 0, 0, 1, 1); });
     function placeLabels() {
       const w = root.clientWidth, h = root.clientHeight, seen = new Set();
       for (const L of fixedLbl.concat(lblList)) {
+        if (L.g && L.g.userData.plate.visible) { const g = L.g; L.pos.set(g.position.x, g.position.y + (g.userData.plate.position.y + 0.55) * g.scale.y, g.position.z); }
         let d = LBL.get(L.key); if (!d) { d = document.createElement('div'); ov.appendChild(d); LBL.set(L.key, d); }
         if (d._c !== L.cls) { d.className = 'lb ' + L.cls; d._c = L.cls; } if (d._h !== L.html) { d.innerHTML = L.html; d._h = L.html; }
         v.copy(L.pos).project(cam); const vis = v.z < 1 && v.z > -1;
@@ -127,7 +151,8 @@
       const nose = new T.Mesh(new T.ConeGeometry(0.22, 0.5, 12).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })); nose.position.set(0, 1.05, 0.5); g.add(nose);
       const base = new T.Mesh(new T.RingGeometry(0.55, 0.72, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 })); base.position.y = 0.03; g.add(base);
       const cage = new T.Mesh(new T.BoxGeometry(1.9, 2.5, 1.9), new T.MeshStandardMaterial({ color: 0xa9a6b8, transparent: true, opacity: 0.55, roughness: 0.9 })); cage.position.y = 1.25; cage.castShadow = true; cage.visible = false; g.add(cage);
-      g.scale.setScalar(1.8); g.userData = { mat, body, nose, base, cage, col }; scene.add(g); PL.set(p.id, g); return g;
+      const plate = new T.Sprite(new T.SpriteMaterial({ depthTest: true, depthWrite: false, transparent: true })); plate.position.y = 2.35; plate.renderOrder = 2; g.add(plate);
+      g.scale.setScalar(2.4); g.userData = { mat, body, nose, base, cage, col, plate, pk: '' }; scene.add(g); g.userData.pick = { k: 'pl', id: p.id }; PL.set(p.id, g); return g;
     }
     function enemyMesh(e) {
       let g = EN.get(e.id); if (g) return g;
@@ -141,9 +166,14 @@
         const ring = new T.Mesh(new T.RingGeometry(5.8, 6, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffaa3c, transparent: true, opacity: 0.6, depthWrite: false })); ring.position.y = 0.025; ring.visible = false; g.add(ring); g.userData.ring = ring; // 폭발 범위는 시전(대폭발) 장판으로 보여 줌
       } else if (e.k === 'gaol') { m = new T.Mesh(new T.BoxGeometry(1.8, 2.4, 1.8), new T.MeshStandardMaterial({ color: 0xa9a6b8, roughness: 0.9 })); m.position.y = 1.2; }
       else { m = new T.Mesh(new T.CylinderGeometry(0.7, 0.8, 1.6, 16), new T.MeshStandardMaterial({ color: 0xb0637a })); m.position.y = 0.8; }
-      m.castShadow = true; g.add(m); g.userData.m = m; scene.add(g); EN.set(e.id, g); return g;
+      m.castShadow = true; g.add(m); g.userData.m = m; scene.add(g); g.userData.pick = { k: 'en', id: e.id }; EN.set(e.id, g); return g;
     }
 
+    // 이름표: 말 머리 위에 붙는 판(3D 물체라 앞사람이 뒷사람 이름표를 자연스럽게 가림 → 글자끼리 뒤엉키지 않음)
+    const plateTex = (slot, name, role, dd) => { const c = document.createElement('canvas'), H = 96, ctx = c.getContext('2d'); ctx.font = `900 54px ${FONT}`; const sw = slot ? ctx.measureText(slot).width + 34 : 0; ctx.font = `800 58px ${FONT}`; const nw = ctx.measureText(name).width;
+      const W = Math.ceil(sw + nw + 44); c.width = W; c.height = H; ctx.fillStyle = dd ? 'rgba(80,78,90,.9)' : 'rgba(14,12,20,.96)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(2, 6, W - 4, H - 12, 40) : ctx.rect(2, 6, W - 4, H - 12); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = dd ? '#8c8999' : (RC[role] || '#888'); ctx.stroke();
+      ctx.textBaseline = 'middle'; let x = 18; if (slot) { ctx.fillStyle = dd ? '#6d6a78' : (RC[role] || '#888'); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 4, 16, sw - 8, H - 32, 30) : ctx.rect(x - 4, 16, sw - 8, H - 32); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `900 54px ${FONT}`; ctx.fillText(slot, x + 9, H / 2 + 2); x += sw; }
+      ctx.fillStyle = dd ? '#d0cdd8' : '#fff'; ctx.font = `800 58px ${FONT}`; ctx.fillText(name, x, H / 2 + 2); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; return { tx, ar: W / H }; };
     let fol = '', last = null;
     function update(S) {
       last = S; lblList = [];
@@ -168,7 +198,7 @@
       const enSeen = new Set(), jailed = new Set();
       (S.en || []).forEach(e => { enSeen.add(e.id); const g = enemyMesh(e); g.visible = true; g.position.copy(P3(e.x, e.y, 0)); if (e.h != null && e.k === 'boss') g.rotation.y = e.h;
         if (e.k === 'gaol' && e.jailed) { jailed.add(e.jailed); g.visible = false; return; }
-        if (e.k === 'boss') { const cs = (S.casts || []).slice(0, 2).map(b => { const u = b.e ? Math.min(1, (S.t - b.s) / Math.max(1, b.e - b.s)) : 1; return `<div class="cb"><u style="width:${(u * 100).toFixed(1)}%"></u><span>${esc(LB(b.n))}${b.cnt > 1 ? ' ×' + b.cnt : ''}</span>${b.e ? `<em>${((b.e - S.t) / 1000).toFixed(1)}초</em>` : ''}</div>`; }).join('');
+        if (e.k === 'boss') { const cs = (S.casts || []).slice(0, 2).map(b => { const u = b.e ? Math.min(1, (S.t - b.s) / Math.max(1, b.e - b.s)) : 1; return `<div class="r3c"><u style="width:${(u * 100).toFixed(1)}%"></u><span>${esc(LB(b.n))}${b.cnt > 1 ? ' ×' + b.cnt : ''}</span>${b.e ? `<em>${((b.e - S.t) / 1000).toFixed(1)}초</em>` : ''}</div>`; }).join('');
           label('e' + e.id, P3(e.x, e.y, 5.4), 'bs', `${cs}<div class="bn">${esc(e.n)}</div>`); }
         else if (e.lbl) label('e' + e.id, P3(e.x, e.y, e.k === 'bomb' ? 2.2 : 2.8), 'el', esc(e.lbl)); });
       EN.forEach((g, k) => { if (!enSeen.has(k)) g.visible = false; });
@@ -182,7 +212,10 @@
         u.base.material.color.set(p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(p.fo ? 1.6 : 1);
         u.cage.visible = p.jl;
         const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mk.has(p.id) ? `<div class="mk">징 ${esc(mk.get(p.id))}</div>` : '');
-        label('p' + p.id, P3(p.x, p.y, p.dd ? 1.6 : 3.2), '', `<div style="display:flex;flex-direction:column;align-items:center">${top}${S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<div class="ag">★</div>' : ''}<div class="pn${p.dd ? ' dd' : ''}${p.me ? ' me' : ''}"><i style="background:${RC[p.role] || '#888'}">${p.dd ? '✕' : esc(p.slot || p.job)}</i>${esc(p.name)}</div></div>`); });
+        const pk = [p.slot || p.job, p.name, p.role, !!p.dd].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.name, p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.78 * o.ar, 0.78, 1); u.ar = o.ar; }
+        u.base0 = p.dd ? 1.3 : 2.55; u.plate.visible = S.nm !== false || p.fo;
+        const star = S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<div class="ag">★</div>' : '';
+        if (top || star) label('p' + p.id, P3(p.x, p.y, p.dd ? 4.6 : 8.6), '', `<div style="display:flex;flex-direction:column;align-items:center">${top}${star}</div>`, g); });
       PL.forEach((g, k) => { if (!plSeen.has(k)) g.visible = false; });
       // 탱교: 별이 이전 탱커 머리 위에서 포물선으로 새 탱커에게 날아감
       if (S.agP && S.agMs < 1100) { const A = (S.pl || []).find(q => q.id === S.agP), B = (S.pl || []).find(q => q.id === S.ag);
@@ -205,7 +238,7 @@
     function frame() {
       raf = requestAnimationFrame(frame);
       if (fol && last) { const p = (last.pl || []).find(q => q.id === fol); if (p) { ctr.copy(P3(p.x, p.y, 0)); const d = ctr.clone().sub(ctl.target).multiplyScalar(0.15); ctl.target.add(d); cam.position.add(d); } }
-      ctl.update(); renderer.render(scene, cam); placeLabels();
+      ctl.update(); layoutPlates(); renderer.render(scene, cam); placeLabels();
     }
     frame();
     return {
