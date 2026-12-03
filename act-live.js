@@ -642,7 +642,7 @@
       <div class="dgrid"></div>${L.length ? '' : `<p class="hint">${esc(who)}이(가) 함께한 ACT 기록 없음.</p>`}${opt.only ? '' : '<h3 class="sec" style="margin-top:30px">FFLogs 기록</h3>'}`;
     box.querySelectorAll('.lv-who').forEach(b => b.addEventListener('click', () => { lsSet(WHO_KEY, b.dataset.w); mountSummary(el, go, opt); }));
     const grid = box.querySelector('.dgrid');
-    [...Z.entries()].sort((a, b) => Math.max(...b[1].map(x => x.start)) - Math.max(...a[1].map(x => x.start))).slice(0, 12).forEach(([zn, arr]) => {
+    [...Z.entries()].sort((a, b) => Math.max(...b[1].map(x => x.start)) - Math.max(...a[1].map(x => x.start))).forEach(([zn, arr], zi0) => {
       arr.sort((a, b) => b.start - a.start);
       const kind = arr.find(x => x.kind && x.kind !== '필드') ? arr.find(x => x.kind && x.kind !== '필드').kind : zoneKind(zn);
       const multi = kind === '토벌전' || kind === '레이드', items = multi ? pullsOf(arr).reverse() : arr;
@@ -670,8 +670,17 @@
           const bd = el.closest('.rv-bd') || el; backTo = null; compare(bd, zn, arr.slice(), () => { if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('logs'); });
         });
       }
+      if (zi0 >= 12) { c.hidden = true; c.classList.add('lv-old'); }
       grid.appendChild(c);
     });
+    // 최근 12곳만 먼저 · 나머지는 버튼으로 (지난 기록이 사라진 것처럼 보이지 않게)
+    if (Z.size > 12) {
+      const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'dbtn lv-more';
+      mb.style.cssText = 'display:block;margin:12px auto 0;padding:8px 18px;border-radius:999px;font-weight:700;cursor:pointer';
+      mb.textContent = `지난 기록 더 보기 (${Z.size - 12}곳)`;
+      mb.addEventListener('click', () => { const hid = grid.querySelectorAll('.lv-old[hidden]'); const open = hid.length > 0; grid.querySelectorAll('.lv-old').forEach(x => { x.hidden = !open; }); mb.textContent = open ? '지난 기록 접기' : `지난 기록 더 보기 (${Z.size - 12}곳)`; });
+      grid.after(mb);
+    }
     if (!el.isConnected) return;
     if (opt.only) { el.innerHTML = ''; el.appendChild(box); return; }
     el.querySelectorAll('.lv-sum').forEach(x => x.remove());

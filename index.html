@@ -18,7 +18,7 @@
 <script src="./review-fight.js?v=20261208c"></script>
 <script src="./act-zones.js?v=20261202j"></script>
 <script src="./act-fight.js?v=20261207v"></script>
-<script src="./act-live.js?v=20261207r"></script>
+<script src="./act-live.js?v=20261210b"></script>
 <script src="./sim.js?v=20261204f"></script>
 <script src="./ab-en.js?v=20261206a"></script>
 <script src="./notes-link.js?v=20261207a"></script>
@@ -643,13 +643,13 @@ class Component extends DCLogic {
         leave:()=>{if(mode==='hover')this.setState({flip:null})},
         click:e=>{if(this._dragged||(e.target.closest&&e.target.closest('image-slot')))return;if(mode==='click')this.setState(s=>({flip:s.flip===r.id?null:r.id}));else this.open(r.id)},
         open:e=>{e.stopPropagation();if(!this._dragged)this.open(r.id)}}};
-    // 한 줄에 들어갈 카드 수: 화면 폭 기준(카드 최소 240px). 넘치면 줄을 나눠 고르게(7장 → 4+3). 폰은 한 줄 가로 스크롤
+    // 한 줄에 카드 4장(화면이 좁으면 더 적게). 카드 폭 = 줄 폭의 1/4로 고정해 마지막 줄도 같은 크기. 폰은 한 줄 가로 스크롤
     const vw=this.state.vw||innerWidth,avail=Math.min(1720,vw)-Math.min(120,Math.max(64,vw*.07))-Math.min(56,Math.max(16,vw*.04));
     const MINW=280,CARD_H=470,IMG_H=290,narrow=avail<2*MINW;
-    const sections=groups.map((g,si)=>{const n=g.list.length,per=narrow?n:Math.max(1,Math.floor(avail/MINW)),nl=Math.ceil(n/per),each=Math.ceil(n/nl);
+    const sections=groups.map((g,si)=>{const n=g.list.length,per=narrow?n:Math.max(1,Math.min(4,Math.floor(avail/MINW))),nl=Math.ceil(n/per),each=narrow?n:per;
       const lines=Array.from({length:nl},(_,li)=>g.list.slice(li*each,li*each+each)).filter(x=>x.length).map((list,li)=>{const NC=list.length,cols=narrow?NC:each;
         // 데스크톱: 줄(빨랫줄)은 항상 전체 폭, 카드 묶음만 가운데. 실이 걸리는 높이는 전체 폭 기준 위치로 계산
-        const g=narrow?1:Math.min(NC/each,NC*360/avail),off=(1-g)/2;
+        const g=narrow?1:NC/each,off=(1-g)/2;
         return {stripStyle:{position:'relative',height:CARD_H+190,width:narrow?`max(100%, ${NC*290}px)`:'100%'},
           gridStyle:{position:'absolute',top:0,bottom:0,left:(off*100)+'%',width:(g*100)+'%',display:'grid',gridTemplateColumns:`repeat(${NC},minmax(0,1fr))`},
           cards:list.map((r,i)=>({...mkCard(r,i,NC,narrow?null:off+g*(i+.5)/NC),cardH:CARD_H,imgH:IMG_H,dropStyle:{animationDelay:((li*each+i)*70+150)+'ms'}}))}});
