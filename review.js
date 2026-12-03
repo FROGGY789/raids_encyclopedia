@@ -356,10 +356,13 @@ html.jh-on .rv-fab{display:none}
       bd = dlg.querySelector('.rv-bd');
       // 아래로 스크롤하면 위쪽 메뉴·탭 줄이 부드럽게 접히고, 위로 올리면 다시 나옴
       { let lastY = 0, hid = false; const hd = dlg.querySelector('.rv-hd');
-        bd.addEventListener('scroll', () => { const y = bd.scrollTop, dy = y - lastY; let h = hid;
-          if (y < 40) h = false; else if (dy > 8) h = true; else if (dy < -8) h = false;
+        // 메뉴가 접히고 펴질 때 화면 높이가 바뀌어 스크롤이 튀면 다시 펴지고 접히는 걸 반복(덜덜)했음 → 바꾼 직후 잠깐 무시 + 충분히 길 때만 접음
+        let lock = 0;
+        bd.addEventListener('scroll', () => { const y = bd.scrollTop, now = performance.now(); if (now < lock) { lastY = y; return; } const dy = y - lastY; let h = hid;
+          const room = bd.scrollHeight - bd.clientHeight > hd.offsetHeight + 160;
+          if (y < 40 || !room) h = false; else if (dy > 8) h = true; else if (dy < -8) h = false;
           if (Math.abs(dy) > 8 || y < 40) lastY = y;
-          if (h !== hid) { if (h) dlg.style.setProperty('--hdH', hd.offsetHeight + 'px'); hid = h; dlg.classList.toggle('hdh', h); } }, { passive: true });
+          if (h !== hid) { if (h) dlg.style.setProperty('--hdH', hd.offsetHeight + 'px'); hid = h; dlg.classList.toggle('hdh', h); lock = now + 450; } }, { passive: true });
         dlg.addEventListener('close', () => { hid = false; lastY = 0; dlg.classList.remove('hdh'); }); }
       const shut = () => { if (dlg.open) dlg.close(); };
       dlg.querySelector('.x').addEventListener('click', () => { if (history.state && history.state.rv) history.back(); else shut(); });

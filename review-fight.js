@@ -7,7 +7,8 @@
 (function () {
   'use strict';
   // 조사: 앞 글자 받침에 맞춰 은/는 · 이/가 · 을/를 · 과/와
-  const JO = (w, j) => { const P = { '은': ['은', '는'], '는': ['은', '는'], '이': ['이', '가'], '가': ['이', '가'], '을': ['을', '를'], '를': ['을', '를'], '과': ['과', '와'], '와': ['과', '와'] }[j]; if (!P) return j; const s = String(w == null ? '' : w).replace(/[\s'"」)\]]+$/, ''), c = s.charCodeAt(s.length - 1); let has; if (c >= 0xAC00 && c <= 0xD7A3) has = (c - 0xAC00) % 28 !== 0; else if (/[0-9]$/.test(s)) has = /[013678]$/.test(s); else if (/[a-z]$/i.test(s)) has = /[lmnr]$/i.test(s); else return j; return has ? P[0] : P[1]; };
+  const JO = (w, j) => { const P = { '은': ['은', '는'], '는': ['은', '는'], '이': ['이', '가'], '가': ['이', '가'], '을': ['을', '를'], '를': ['을', '를'], '과': ['과', '와'], '와': ['과', '와'], '이라고': ['이라고', '라고'], '라고': ['이라고', '라고'], '으로': ['으로', '로'], '로': ['으로', '로'], '이다': ['이다', '다'], '이야': ['이야', '야'], '이에요': ['이에요', '예요'], '예요': ['이에요', '예요'], '이랑': ['이랑', '랑'], '랑': ['이랑', '랑'], '이나': ['이나', '나'], '나': ['이나', '나'] }[j]; if (!P) return j; const s = String(w == null ? '' : w).replace(/[\s'"」』)\]]+$/, ''), c = s.charCodeAt(s.length - 1); let has, ri = false; if (c >= 0xAC00 && c <= 0xD7A3) { const jj = (c - 0xAC00) % 28; has = jj !== 0; ri = jj === 8; } else if (/[0-9]$/.test(s)) { has = /[0136789]$/.test(s); ri = /[178]$/.test(s); } else if (/[a-z]$/i.test(s)) { has = /[lmnr]$/i.test(s); ri = /l$/i.test(s); } else return j; if (P[0] === '으로') return has && !ri ? '으로' : '로'; return has ? P[0] : P[1]; }; // 한국어 조사: 받침 따라 은/는·이/가·을/를·과/와·이라고/라고·으로/로(ㄹ받침은 로)…
+  if (!window.JamJosa) window.JamJosa = JO;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const num = n => n == null || isNaN(n) ? '-' : Math.round(n).toLocaleString('ko-KR');
@@ -535,26 +536,29 @@
   }
   /* 이번 판을 속보 기사 단신처럼 (재미로) */
   function newsHtml(S, dc, f, head, sub) {
-    const seed = String(S.code || '') + ':' + (S.fid || '') + ':' + Math.round(S.dur || 0); let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    const pk = a => a[(h = (h * 1103515245 + 12345) >>> 0) % a.length];
+    const w0 = dc && dc.wipe, seed = [S.code, S.fid, Math.round(S.dur || 0), S.deaths.length, w0 ? w0.first.d.t : 0, w0 ? w0.first.name : ''].join(':'); let h = 2166136261; for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const pk = a => { h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0; return a[h % a.length]; };
     const nm = n => String(n || '').replace(/'$/, ''), zn = String(zoneOf(S) || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전)$/, '') || '전장', boss = nm(f.name || '보스');
-    const left = f.fightPercentage != null ? (+f.fightPercentage).toFixed(1) : null, nd = S.deaths.length;
+    const left = f.fightPercentage != null ? (+f.fightPercentage).toFixed(1) : null, nd = S.deaths.length, J = JO;
     let kick = '속보', hl = '', body = '';
-    if (dc && dc.wipe) {
-      const w = dc.wipe, who = nm(w.first.name), sk = w.first.kb ? abName(S, w.first.kb.g) : w.first.d.by, n = w.chain.length;
-      hl = pk([`「${sk}」 한 방에 파티 와르르… ${who} 씨 첫 희생 후 ${n}명 연쇄 붕괴`, `${boss}, 「${sk}」로 파티 도미노 격파… "${who} 씨부터 넘어졌다"`, `[단독] ${mmss(w.first.d.t)} 「${sk}」 참사… ${n}명 줄줄이 바닥행`]);
-      body = `【${esc(zn)}=회초리 통신】 ${mmss(w.first.d.t)}경 ${esc(who)} 씨가 「${esc(sk)}」에 맞아 쓰러지면서 파티가 걷잡을 수 없이 무너졌다. ` +
-        (sub ? `현장 관계자는 "${esc(sub.replace(/[.。]\s*$/, ''))}"라고 전했다. ` : '') +
-        `이후 ${n}명이 잇달아 바닥에 누웠고${left != null ? `, ${esc(boss)}${JO(boss, '은')} 체력 ${left}%를 남긴 채 유유히 자리를 지켰다` : ', 파티는 결국 전멸했다'}. ` +
-        pk([`파티원들은 "다음엔 진짜 된다"며 재도전 의지를 불태우는 것으로 알려졌다.`, `일각에서는 "공략을 한 번만 더 보자"는 목소리가 나오고 있다.`, `현장에는 한동안 무거운 침묵이 흘렀다는 후문이다.`]);
+    if (w0) {
+      const who = nm(w0.first.name), sk = w0.first.kb ? abName(S, w0.first.kb.g) : w0.first.d.by, n = w0.chain.length, T = mmss(w0.first.d.t), q = `「${sk}」`;
+      kick = pk(['속보', '속보', '단독', '긴급', '현장']);
+      hl = pk([`${q} 한 방에 파티 와르르… ${who} 씨 첫 희생 후 ${n}명 연쇄 붕괴`, `${boss}, ${q}${J(sk, '로')} 파티 도미노 격파… "${who} 씨부터 넘어졌다"`, `${T} ${q} 참사… ${n}명 줄줄이 바닥행`, `"분명 피했다고 생각했는데"… ${who} 씨, ${q}에 무릎`, left != null ? `${boss}, 체력 ${left}% 남기고 승리 선언… 파티는 "다음엔 진짜"` : `${boss}, 오늘도 승리 선언… 파티는 "다음엔 진짜"`, `${q} 떨어지자 파티 증발… 목격자 "순식간이었다"`, `${who} 씨 쓰러진 지 몇 초 만에… ${n}명 연쇄 다운, 결국 전멸`, `${boss} 전 또 실패… 원인은 또 ${q}?`, `"나 죽었어?" ${who} 씨 마지막 한마디… ${T} ${q}에 파티 와해`, `바닥은 차갑고 ${q}${J(sk, '는')} 뜨거웠다… ${n}명 동시 체험`]);
+      const lede = pk([`${T}경 ${esc(who)} 씨가 ${esc(q)}에 맞아 쓰러지면서 파티가 걷잡을 수 없이 무너졌다.`, `사건은 ${T}에 시작됐다. ${esc(who)} 씨가 ${esc(q)}${J(sk, '을')} 정통으로 맞은 것이다.`, `${T}, 평화롭던 전장에 ${esc(q)}${J(sk, '이')} 떨어졌고 첫 희생자는 ${esc(who)} 씨였다.`, `${esc(q)}${J(sk, '은')} 예고돼 있었다. 그러나 ${T}, ${esc(who)} 씨는 하필 그 자리에 있었다.`, `${esc(who)} 씨는 ${T}까지만 해도 멀쩡했다. ${esc(q)}${J(sk, '이')} 오기 전까지는.`]);
+      const mid = pk([`이후 ${n}명이 잇달아 바닥에 누웠고`, `연쇄 사망은 ${n}명까지 이어졌고`, `불과 몇 초 사이 ${n}명이 같은 길을 걸었고`, `힐러의 손이 닿기도 전에 ${n}명이 차례로 쓰러졌고`]) + (left != null ? `, ${esc(boss)}${J(boss, '은')} 체력 ${left}%를 남긴 채 유유히 자리를 지켰다.` : ', 파티는 결국 전멸했다.');
+      const end = pk([`파티원들은 "다음엔 진짜 된다"며 재도전 의지를 불태우는 것으로 알려졌다.`, `일각에서는 "공략을 한 번만 더 보자"는 목소리가 나오고 있다.`, `현장에는 한동안 무거운 침묵이 흘렀다는 후문이다.`, `힐러 측은 "할 만큼 했다"며 억울함을 호소했다.`, `탱커 측은 "보스는 잘 잡고 있었다"고 해명했다.`, `파티장은 "괜찮아요, 다시 가요"라는 짧은 말을 남겼다.`, `일부 파티원은 조용히 음식 버프를 다시 먹은 것으로 확인됐다.`, `전문가들은 "같은 실수를 두 번 하면 그건 패턴"이라고 지적했다.`, `${esc(boss)} 측은 별다른 입장을 내놓지 않았다.`, `회초리 통신은 다음 트라이 결과를 계속 지켜볼 예정이다.`]);
+      const sb = sub ? sub.replace(/[.。]\s*$/, '') : '';
+      body = `【${esc(zn)}=회초리 통신】 ${lede} ` + (sb ? `현장 관계자는 "${esc(sb)}"${J(sb, '라고')} 전했다. ` : '') + mid + ' ' + end;
     } else if (f.kill && !nd) {
-      kick = '경축'; hl = pk([`${boss}, 끝내 무릎 꿇어… 파티 전원 무사 귀환`, `[호외] 사망자 0명! ${boss} 상대로 완벽한 승리`, `"아무도 안 죽었다" ${boss} 토벌 작전 대성공`]);
-      body = `【${esc(zn)}=회초리 통신】 파티가 ${mmss(S.dur)} 만에 ${esc(boss)}${JO(boss, '을')} 쓰러뜨렸다. 단 한 명의 낙오자도 없는 깔끔한 승리였다. ` + pk([`관계자들은 "이게 원래 우리 실력"이라며 담담한 반응을 보였다.`, `축하 파티(?)는 다음 트라이까지 이어질 전망이다.`, `${esc(boss)} 측은 "할 말 없다"며 말을 아꼈다.`]);
+      kick = pk(['경축', '호외', '경축']);
+      hl = pk([`${boss}, 끝내 무릎 꿇어… 파티 전원 무사 귀환`, `사망자 0명! ${boss} 상대로 완벽한 승리`, `"아무도 안 죽었다" ${boss} 토벌 작전 대성공`, `${mmss(S.dur)} 만에 끝난 ${boss}… "생각보다 쉬웠다"`, `${boss}, 8명 앞에 속수무책… 반격 한 번 못 해`, `완벽 클리어에 전장 술렁… "이게 우리 파티 맞나"`, `${boss} 토벌, 상처 하나 없이 마무리`, `[호외] 오늘의 MVP는 '파티 전원'`, `${boss}의 기믹, 오늘은 아무도 못 잡았다`, `"이 맛에 레이드 한다" 무사고 클리어 달성`]);
+      body = `【${esc(zn)}=회초리 통신】 파티가 ${mmss(S.dur)} 만에 ${esc(boss)}${J(boss, '을')} 쓰러뜨렸다. 단 한 명의 낙오자도 없는 깔끔한 승리였다. ` + pk([`관계자들은 "이게 원래 우리 실력"이라며 담담한 반응을 보였다.`, `축하 파티(?)는 다음 트라이까지 이어질 전망이다.`, `${esc(boss)} 측은 "할 말 없다"며 말을 아꼈다.`, `힐러들은 "오늘은 좀 심심했다"는 소감을 남겼다.`, `전리품 주사위 결과에 관심이 쏠리고 있다.`]);
     } else if (f.kill) {
-      kick = '속보'; hl = pk([`상처뿐인 영광… 사망 ${nd}번 끝에 ${boss} 격파`, `넘어지고 또 일어나… 파티, ${boss} 결국 잡았다`, `"이겼으면 된 거 아님?" 사망 ${nd}번에도 클리어`]);
-      body = `【${esc(zn)}=회초리 통신】 파티가 ${mmss(S.dur)} 만에 ${esc(boss)} 토벌에 성공했다. 다만 이 과정에서 ${nd}번의 사망이 발생해 뒷맛을 남겼다. ` + pk([`전문가들은 "이긴 날 복기해야 진짜 실력이 는다"고 조언했다.`, `사망 기록은 아래 목록에 남아 있어 당사자들의 해명이 기대된다.`]);
+      hl = pk([`상처뿐인 영광… 사망 ${nd}번 끝에 ${boss} 격파`, `넘어지고 또 일어나… 파티, ${boss} 결국 잡았다`, `"이겼으면 된 거 아님?" 사망 ${nd}번에도 클리어`, `부활 마법 풀가동… ${boss} 간신히 쓰러뜨려`, `${boss} 토벌 성공, 그러나 바닥에는 ${nd}번의 흔적이`, `힐러 MP는 바닥났지만… ${boss} 클리어`, `"누가 죽었는지는 묻지 말자" ${boss} 격파`, `피 튀기는 접전 끝 ${boss} 함락… 사망 ${nd}번`, `이긴 건 이긴 것… ${boss} 클리어, 복기는 숙제로`, `${mmss(S.dur)}의 사투, ${boss} 결국 쓰러져`]);
+      body = `【${esc(zn)}=회초리 통신】 파티가 ${mmss(S.dur)} 만에 ${esc(boss)} 토벌에 성공했다. 다만 이 과정에서 ${nd}번의 사망이 발생해 뒷맛을 남겼다. ` + pk([`전문가들은 "이긴 날 복기해야 진짜 실력이 는다"고 조언했다.`, `사망 기록은 아래 목록에 남아 있어 당사자들의 해명이 기대된다.`, `부활을 맡은 힐러는 "다음엔 좀 덜 눕자"고 당부했다.`, `파티원들은 승리의 기쁨과 민망함을 동시에 느낀 것으로 전해졌다.`]);
     } else {
-      hl = nd ? `사망 ${nd}번… ${boss} 앞에서 발길 돌려` : `아무도 안 죽었는데 왜?… ${boss} 전 미스터리한 중단`;
+      hl = nd ? pk([`사망 ${nd}번… ${boss} 앞에서 발길 돌려`, `${boss} 전 중단… 바닥에 ${nd}번 누운 뒤 철수`, `"오늘은 여기까지" 사망 ${nd}번 끝에 후퇴`]) : `아무도 안 죽었는데 왜?… ${boss} 전 미스터리한 중단`;
       body = `【${esc(zn)}=회초리 통신】 ${esc(head)}. ${sub ? esc(sub) : ''}`;
     }
     return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0 6px"><span style="background:${kick === '경축' ? '#1f9d55' : '#d6113f'};color:#fff;font-weight:900;font-size:12px;letter-spacing:.08em;border-radius:4px;padding:2px 8px">${kick}</span><span class="meta" style="font-size:12px">회초리 통신 · ${esc(new Date(S.R && S.R.startTime ? S.R.startTime + (f.startTime || 0) : Date.now()).toLocaleDateString('ko-KR'))}</span></div>

@@ -172,7 +172,7 @@
       const f = re.files && re.files[0]; if (!f || !window.JamLive || !window.JamLive.importLog) return;
       try {
         const r = await window.JamLive.importLog(f, m => { reo.textContent = '⏳ ' + m; }, true, false, { at: sum.start, dur: sum.dur });
-        reo.innerHTML = r.saved ? `✅ 이 판을 해석기 ${window.JamLive.PARSER_V}로 다시 저장함 — <a href="#" class="af-reload">다시 열기</a>` : '❌ 이 파일에서 이 판(같은 시각)을 못 찾음. 그 날 파일이 맞는지 확인해 줘.';
+        reo.innerHTML = r.saved ? `✅ 이 판을 해석기 ${window.JamLive.PARSER_V}${window.JamJosa ? window.JamJosa(window.JamLive.PARSER_V, '로') : '로'} 다시 저장함 — <a href="#" class="af-reload">다시 열기</a>` : '❌ 이 파일에서 이 판(같은 시각)을 못 찾음. 그 날 파일이 맞는지 확인해 줘.';
         const a = reo.querySelector('.af-reload'); if (a) a.addEventListener('click', e => { e.preventDefault(); if (opt.reopen) opt.reopen(); else if (opt.back) opt.back(); });
       } catch (e) { reo.textContent = '❌ 실패: ' + e.message; }
       re.value = '';
