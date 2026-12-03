@@ -16,9 +16,9 @@
   const P = (a, d) => { const r = a * Math.PI / 180; return [Math.sin(r) * d, -Math.cos(r) * d]; };
   const median = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
   const css = `
-.jrp{display:grid;grid-template-columns:minmax(0,min(82vh,920px)) 260px;gap:14px;align-items:start}
+.jrp{display:grid;grid-template-columns:minmax(0,min(90vh,1200px)) 250px;gap:14px;align-items:start;justify-content:center}
 @media(max-width:900px){.jrp{grid-template-columns:1fr}}
-.jrp .stage{position:relative;background:#17161f;border-radius:18px;overflow:hidden;aspect-ratio:1;max-height:82vh}
+.jrp .stage{position:relative;background:#17161f;border-radius:18px;overflow:hidden;aspect-ratio:1;max-height:90vh}
 .jrp canvas{display:block;width:100%;height:100%}
 .jrp .cast{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);background:rgba(20,18,26,.82);color:#fff;font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .2s}
 .jrp .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
@@ -462,7 +462,7 @@
     ppB.addEventListener('click', () => { play = !play; if (t >= D.dur) t = 0; ppB.textContent = play ? '❚❚ 멈춤' : '▶ 재생'; });
     el.querySelectorAll('.sp').forEach(b => b.addEventListener('click', () => { speed = +b.dataset.v; el.querySelectorAll('.sp').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
     el.querySelector('.gh').addEventListener('change', e => { ghost = e.target.checked; draw(true); });
-    el.addEventListener('click', e => { const b = e.target.closest('.abk'); if (!b) return; e.stopPropagation(); play = false; ppB.textContent = '▶ 재생'; if (window.JamNoteLink && window.JamNoteLink.popup) window.JamNoteLink.popup(opt.zone, b.dataset.ab); });
+    el.addEventListener('click', e => { const b = e.target.closest('.abk'); if (!b) return; e.stopPropagation(); play = false; ppB.textContent = '▶ 재생'; if (window.JamNoteLink && window.JamNoteLink.popup) window.JamNoteLink.popup(opt.zone, b.dataset.ab, el); });
     el.querySelector('.zn').addEventListener('change', e => { zonesOn = e.target.checked; draw(true); });
     el.querySelector('.sd').addEventListener('change', e => { stopAtDeath = e.target.checked; });
     el.querySelector('.nm').addEventListener('change', e => { namesOn = e.target.checked; draw(true); });

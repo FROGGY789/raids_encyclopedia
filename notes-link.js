@@ -62,7 +62,7 @@
     el.querySelectorAll('button.jnl').forEach(b => { if (b._b) return; b._b = 1; b.addEventListener('click', e => { e.stopPropagation(); const r = b.dataset.r; if (b.dataset.k === '3d') open3d(cardOf(r, b.dataset.ab)); else open(r); }); });
   }
   // 그 공격의 공략 카드를 작은 창으로 (제목·요약·순서·팁 + 3D · 공략일지로)
-  function popup(zone, ab) {
+  function popup(zone, ab, from) {
     const r = raidOf(zone), f = r && cardOf(r, ab);
     const old = document.getElementById('jnl-pop'); if (old) old.remove();
     const w = document.createElement('div'); w.id = 'jnl-pop';
@@ -80,7 +80,9 @@
     const d3 = w.querySelector('.d3'); if (d3) d3.addEventListener('click', () => { close(); open3d(f); });
     const go = w.querySelector('.go'); if (go) go.addEventListener('click', () => { close(); open(r); });
     document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
-    document.body.appendChild(w);
+    // 모달 창(dialog) 안에서 부르면 그 안에 붙여야 위에 보임 (body 에 붙이면 모달 뒤에 깔림)
+    const dlg = (from && from.closest && from.closest('dialog[open]')) || document.querySelector('dialog[open]');
+    (dlg || document.body).appendChild(w);
   }
   // 화면에 보일 이름: 로그 기술 이름 + (공략일지에서 부르는 기믹 이름)
   const label = ab => { const k = String(ab || '').trim(); return ALIAS[k] ? `${k} (${ALIAS[k]})` : k; };
