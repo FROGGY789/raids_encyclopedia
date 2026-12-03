@@ -1,0 +1,201 @@
+/* replay3d.js — 다시보기(replay.js)를 3D 로 보기
+ *
+ * replay.js 가 매 장면마다 만드는 장면 데이터(SC)를 받아 Three.js 로 그림.
+ *   SC.pl  파티원 {id, x, y, h, role, slot, name, dd(쓰러짐), jl(감옥), hit, me, fo}
+ *   SC.en  적 {id, x, y, h, n, k: boss|bomb|gaol|add, jailed, lbl}
+ *   SC.z   바닥 장판 {sh, x, y, h, kind: cast|tgt|hit, u(진행 0~1), later, a(투명도), n, label}
+ *   SC.wm  필드 마커 {i, x, y} · SC.te 선 {a, b, f} · SC.mk 머리 위 징 {id, s} · SC.casts 보스 시전 {n, s, e, cnt}
+ * 좌표: 게임 (x, y) → 3D (x - cx, 0, y - cy). 북쪽 = -z. 방향 h: 앞 = (sin h, cos h)
+ */
+(function () {
+  'use strict';
+  if (window.JamReplay3D) return;
+  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
+  const ORBIT_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm';
+  let libs = null;
+  const load = () => libs || (libs = Promise.all([import(THREE_URL), import(ORBIT_URL)]).then(([T, O]) => ({ T, OC: O.OrbitControls })));
+  const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
+  const WMC = ['#ff5d6c', '#ffd23f', '#5aa9ff', '#c77dff'], WML = ['A', 'B', 'C', 'D', '1', '2', '3', '4'];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const LB = n => (window.JamNoteLink && window.JamNoteLink.label ? window.JamNoteLink.label(n) : n);
+  const FONT = '"Pretendard Variable",Pretendard,system-ui,sans-serif';
+  const css = `
+.r3{position:absolute;inset:0;overflow:hidden;font-family:${FONT}}
+.r3 canvas{display:block;width:100%;height:100%;cursor:grab}.r3 canvas:active{cursor:grabbing}
+.r3 .ov{position:absolute;inset:0;pointer-events:none}
+.r3 .lb{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;will-change:transform}
+.r3 .pn{background:rgba(12,10,18,.8);color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;display:flex;gap:5px;align-items:center}
+.r3 .pn i{font-style:normal;font-size:11px;font-weight:900;border-radius:999px;padding:0 5px;color:#fff}
+.r3 .pn.dd{background:rgba(80,78,90,.85);color:#c9c6d4}.r3 .pn.me{outline:2px solid #8ab4ff}
+.r3 .jl{background:#e4e1f2;color:#1c1a24;font-size:11.5px;font-weight:900;padding:1px 7px;border-radius:999px;margin-bottom:3px;text-align:center}
+.r3 .mk{background:#ffd23f;color:#2a1600;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;margin-bottom:3px;text-align:center}
+.r3 .bs{display:flex;flex-direction:column;align-items:center;gap:3px}
+.r3 .bn{color:#fff;font-weight:900;font-size:15px;text-shadow:0 0 4px #000,0 0 2px #000}
+.r3 .cb{position:relative;min-width:140px;background:rgba(14,12,20,.85);border:1.5px solid #ff9a3d;border-radius:7px;padding:2px 7px;color:#fff;font-weight:800;font-size:11.5px;display:flex;gap:10px;overflow:hidden}
+.r3 .cb u{position:absolute;left:0;top:0;bottom:0;background:rgba(255,154,61,.45)}.r3 .cb span{position:relative}.r3 .cb em{position:relative;margin-left:auto;font-style:normal;color:#ffd7a8}
+.r3 .el{color:#ffe0bd;font-size:12px;font-weight:800;text-shadow:0 0 3px #000,0 0 2px #000}
+.r3 .zl{color:#fff3e0;font-size:12.5px;font-weight:900;text-shadow:0 0 4px #000,0 0 2px #000;transform:translate(-50%,-50%)}
+.r3 .cp{font-size:16px;font-weight:900;text-shadow:0 0 4px #000;transform:translate(-50%,-50%)}
+.r3 .wl{font-size:15px;font-weight:900;text-shadow:0 0 3px #000;transform:translate(-50%,-50%)}
+.r3 .vw{position:absolute;right:10px;top:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%;pointer-events:auto}
+.r3 .vw button,.r3 .vw select{font:inherit;font-size:12px;font-weight:800;border:1px solid rgba(255,255,255,.25);background:rgba(20,18,28,.85);color:#fff;border-radius:999px;padding:5px 11px;cursor:pointer}
+.r3 .vw button[aria-pressed=true]{background:#2a6fd0;border-color:#2a6fd0}
+.r3 .hint{position:absolute;left:10px;bottom:8px;color:rgba(255,255,255,.55);font-size:11.5px;pointer-events:none}
+`;
+  let cssOn = false;
+
+  async function mount(el, o) {
+    const { T, OC } = await load();
+    if (!cssOn) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); cssOn = true; }
+    const R = o.R, cx = o.cx, cy = o.cy, P3 = (x, y, h) => new T.Vector3(x - cx, h || 0, y - cy);
+    const root = document.createElement('div'); root.className = 'r3'; el.appendChild(root);
+    const renderer = new T.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    root.appendChild(renderer.domElement);
+    const ov = document.createElement('div'); ov.className = 'ov'; root.appendChild(ov);
+    root.insertAdjacentHTML('beforeend', `<div class="vw"><button type="button" data-v="free" aria-pressed="true">비스듬히</button><button type="button" data-v="top">위에서</button><button type="button" data-v="low">낮게</button><select class="fol" title="이 사람을 따라가며 보기"><option value="">따라가기 없음</option>${(o.players || []).map(p => `<option value="${esc(p.id)}">${esc(p.slot ? p.slot + ' ' : '')}${esc(p.name)}</option>`).join('')}</select></div><div class="hint">끌기 = 돌리기 · 오른쪽 끌기 = 옮기기 · 휠 = 확대</div>`);
+    const scene = new T.Scene(); scene.background = new T.Color(0x121119);
+    const cam = new T.PerspectiveCamera(42, 1, 0.1, 800);
+    const ctl = new OC(cam, renderer.domElement); ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minDistance = 6; ctl.maxDistance = R * 6;
+    const view = v => { ctl.target.set(0, 0, 0); if (v === 'top') cam.position.set(0, R * 2.9, 0.01); else if (v === 'low') cam.position.set(0, R * 0.45, R * 1.75); else cam.position.set(0, R * 1.9, R * 2.05); cam.lookAt(0, 0, 0); };
+    view('free');
+    // 빛
+    scene.add(new T.HemisphereLight(0xffffff, 0x3a3550, 1.15));
+    const sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(R * 0.6, R * 2, R * 0.9); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -R * 1.3, right: R * 1.3, top: R * 1.3, bottom: -R * 1.3, near: 1, far: R * 6 }); scene.add(sun);
+    // 바닥: 원판 + 테두리 + 동심원·십자
+    const floor = new T.Mesh(new T.CylinderGeometry(R, R * 1.02, 1.2, 128), new T.MeshStandardMaterial({ color: o.light ? 0xe9e6f2 : 0x34323f, roughness: 0.95 }));
+    floor.position.y = -0.6; floor.receiveShadow = true; scene.add(floor);
+    const rim = new T.Mesh(new T.RingGeometry(R - 0.3, R, 128).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xbdb7d8 })); rim.position.y = 0.01; scene.add(rim);
+    { const pts = []; [0.25, 0.5, 0.75].forEach(f => { for (let i = 0; i < 96; i++) { const a1 = i / 96 * Math.PI * 2, a2 = (i + 1) / 96 * Math.PI * 2; pts.push(new T.Vector3(Math.cos(a1) * R * f, 0.012, Math.sin(a1) * R * f), new T.Vector3(Math.cos(a2) * R * f, 0.012, Math.sin(a2) * R * f)); } });
+      pts.push(new T.Vector3(-R, 0.012, 0), new T.Vector3(R, 0.012, 0), new T.Vector3(0, 0.012, -R), new T.Vector3(0, 0.012, R));
+      scene.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: o.light ? 0x6a6488 : 0xd2cdeb, transparent: true, opacity: 0.18 }))); }
+
+    // 글자(화면에 띄우는 이름표): 매 화면마다 3D 위치를 화면 좌표로 바꿔서 옮김
+    const LBL = new Map(); let lblList = [];
+    const label = (key, pos, cls, html) => lblList.push({ key, pos, cls, html });
+    const fixedLbl = [['북', 0, -1, '#ffd23f'], ['동', 1, 0, '#e6e2f5'], ['남', 0, 1, '#e6e2f5'], ['서', -1, 0, '#e6e2f5']].map(([s, dx, dz, c]) => ({ key: 'cp' + s, pos: new T.Vector3(dx * (R + 1.8), 0.1, dz * (R + 1.8)), cls: 'cp', html: `<span style="color:${c}">${s}</span>` }));
+    const v = new T.Vector3();
+    function placeLabels() {
+      const w = root.clientWidth, h = root.clientHeight, seen = new Set();
+      for (const L of fixedLbl.concat(lblList)) {
+        let d = LBL.get(L.key); if (!d) { d = document.createElement('div'); ov.appendChild(d); LBL.set(L.key, d); }
+        if (d._c !== L.cls) { d.className = 'lb ' + L.cls; d._c = L.cls; } if (d._h !== L.html) { d.innerHTML = L.html; d._h = L.html; }
+        v.copy(L.pos).project(cam); const vis = v.z < 1 && v.z > -1;
+        d.style.display = vis ? '' : 'none'; if (vis) d.style.transform = `translate(${(v.x + 1) / 2 * w}px,${(1 - v.y) / 2 * h}px) translate(-50%,${/cp|zl|wl/.test(L.cls) ? '-50%' : '-100%'})`;
+        seen.add(L.key);
+      }
+      LBL.forEach((d, k) => { if (!seen.has(k)) { d.remove(); LBL.delete(k); } });
+    }
+
+    // 말·적·장판은 id 별로 만들어 두고 다시 씀
+    const PL = new Map(), EN = new Map(), ZP = [], WM = new Map(), TE = [];
+    const GEO = new Map();
+    function zoneGeo(sh) {
+      const k = JSON.stringify(sh); let g = GEO.get(k); if (g) return g;
+      const half = (sh.deg || 90) * Math.PI / 360;
+      if (sh.k === 'c' || sh.k === 'tgt') g = new T.CircleGeometry(sh.r, 64);
+      else if (sh.k === 'donut') g = new T.RingGeometry(sh.ri, sh.ro, 64);
+      else if (sh.k === 'line') g = new T.PlaneGeometry(sh.w, sh.l).translate(0, -sh.l / 2, 0);
+      else if (sh.k === 'line2') g = new T.PlaneGeometry(sh.w, sh.l * 2);
+      else if (sh.k === 'cone') g = new T.CircleGeometry(sh.r, 48, -Math.PI / 2 - half, half * 2);
+      else if (sh.k === 'cross') { const a = sh.w / 2, l = sh.l, s = new T.Shape(); [[-a, -l], [a, -l], [a, -a], [l, -a], [l, a], [a, a], [a, l], [-a, l], [-a, a], [-l, a], [-l, -a], [-a, -a]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); g = new T.ShapeGeometry(s); }
+      else return null;
+      g.rotateX(-Math.PI / 2); GEO.set(k, g); return g;
+    }
+    const zoneMat = () => new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide });
+    function zoneMesh(i) { let m = ZP[i]; if (!m) { m = new T.Mesh(undefined, zoneMat()); m.renderOrder = 2; scene.add(m); ZP[i] = m; const e = new T.LineSegments(undefined, new T.LineBasicMaterial({ transparent: true, depthWrite: false })); e.renderOrder = 3; scene.add(e); m._e = e; } return m; }
+    const EDG = new Map(); const edgeOf = g => { let e = EDG.get(g); if (!e) { e = new T.EdgesGeometry(g, 1); EDG.set(g, e); } return e; };
+
+    function playerMesh(p) {
+      let g = PL.get(p.id); if (g) return g;
+      g = new T.Group(); const col = new T.Color(RC[p.role] || '#888');
+      const mat = new T.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.05, emissive: 0x000000 });
+      const body = new T.Mesh(new T.CapsuleGeometry(0.42, 0.85, 4, 14), mat); body.position.y = 0.85; body.castShadow = true; g.add(body);
+      const nose = new T.Mesh(new T.ConeGeometry(0.22, 0.5, 12).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })); nose.position.set(0, 1.05, 0.5); g.add(nose);
+      const base = new T.Mesh(new T.RingGeometry(0.55, 0.72, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 })); base.position.y = 0.03; g.add(base);
+      const cage = new T.Mesh(new T.BoxGeometry(1.9, 2.5, 1.9), new T.MeshStandardMaterial({ color: 0xa9a6b8, transparent: true, opacity: 0.55, roughness: 0.9 })); cage.position.y = 1.25; cage.castShadow = true; cage.visible = false; g.add(cage);
+      g.userData = { mat, body, nose, base, cage, col }; scene.add(g); PL.set(p.id, g); return g;
+    }
+    function enemyMesh(e) {
+      let g = EN.get(e.id); if (g) return g;
+      g = new T.Group(); let m;
+      if (e.k === 'boss') {
+        m = new T.Mesh(new T.CylinderGeometry(1.9, 2.3, 4.2, 32), new T.MeshStandardMaterial({ color: 0xb0283a, roughness: 0.6 })); m.position.y = 2.1;
+        const top = new T.Mesh(new T.ConeGeometry(1.2, 1.6, 4).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffb3b8 })); top.position.set(0, 3.2, 1.9); g.add(top);
+        const fc = new T.Mesh(new T.CircleGeometry(5, 32, -Math.PI / 2 - 0.5, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xe5484d, transparent: true, opacity: 0.25, depthWrite: false })); fc.position.y = 0.02; g.add(fc);
+      } else if (e.k === 'bomb') {
+        m = new T.Mesh(new T.IcosahedronGeometry(0.95, 1), new T.MeshStandardMaterial({ color: 0xff9a3d, roughness: 0.7, flatShading: true })); m.position.y = 0.95;
+        const ring = new T.Mesh(new T.RingGeometry(5.8, 6, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffaa3c, transparent: true, opacity: 0.6, depthWrite: false })); ring.position.y = 0.025; g.add(ring); g.userData.ring = ring;
+      } else if (e.k === 'gaol') { m = new T.Mesh(new T.BoxGeometry(1.8, 2.4, 1.8), new T.MeshStandardMaterial({ color: 0xa9a6b8, roughness: 0.9 })); m.position.y = 1.2; }
+      else { m = new T.Mesh(new T.CylinderGeometry(0.7, 0.8, 1.6, 16), new T.MeshStandardMaterial({ color: 0xb0637a })); m.position.y = 0.8; }
+      m.castShadow = true; g.add(m); g.userData.m = m; scene.add(g); EN.set(e.id, g); return g;
+    }
+
+    let fol = '', last = null;
+    function update(S) {
+      last = S; lblList = [];
+      // 필드 마커
+      const wmSeen = new Set();
+      (S.wm || []).forEach(m => { const k = 'w' + m.i; wmSeen.add(k); let g = WM.get(k); const col = new T.Color(WMC[m.i % 4]);
+        if (!g) { g = new T.Mesh(m.i < 4 ? new T.RingGeometry(1.05, 1.35, 40).rotateX(-Math.PI / 2) : new T.PlaneGeometry(2.4, 2.4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: m.i < 4 ? 0.9 : 0.35, depthWrite: false })); scene.add(g); WM.set(k, g); }
+        g.position.copy(P3(m.x, m.y, 0.03)); g.visible = true; label(k, P3(m.x, m.y, 0.05), 'wl', `<span style="color:${WMC[m.i % 4]}">${WML[m.i] || '?'}</span>`); });
+      WM.forEach((g, k) => { if (!wmSeen.has(k)) g.visible = false; });
+      // 장판
+      let zi = 0;
+      (S.z || []).forEach(z => { const g = zoneGeo(z.sh); if (!g) return; const m = zoneMesh(zi), e = m._e; zi++;
+        m.geometry = g; e.geometry = edgeOf(g); m.visible = !z.later; e.visible = true;
+        const p = P3(z.x, z.y, 0.04 + zi * 0.004); m.position.copy(p); e.position.copy(p); const ry = z.sh.k === 'tgt' ? 0 : (z.h || 0); m.rotation.y = ry; e.rotation.y = ry;
+        const a = z.a == null ? 1 : z.a;
+        if (z.kind === 'hit') { m.material.color.set(0xff3b30); m.material.opacity = 0.55 * a; e.material.color.set(0xffd0c8); e.material.opacity = a; }
+        else if (z.kind === 'tgt') { m.material.color.set(0xffc23f); m.material.opacity = (0.2 + 0.3 * (z.u || 0)) * a; e.material.color.set(0xffd23f); e.material.opacity = 0.9 * a; }
+        else { m.material.color.set(0xff7a1a); m.material.opacity = (0.16 + 0.34 * (z.u || 0)) * a; e.material.color.set(z.later ? 0xffb070 : 0xffa040); e.material.opacity = (z.later ? 0.7 : 0.95) * a; }
+        if (z.label) { const f = z.sh.k === 'line' ? z.sh.l * 0.35 : z.sh.k === 'cone' ? z.sh.r * 0.55 : 0, hh = z.h || 0; label('z' + zi, P3(z.x + Math.sin(hh) * f, z.y + Math.cos(hh) * f, 0.1), 'zl', esc(z.label)); } });
+      for (let i = zi; i < ZP.length; i++) { ZP[i].visible = false; ZP[i]._e.visible = false; }
+      // 적
+      const enSeen = new Set(), jailed = new Set();
+      (S.en || []).forEach(e => { enSeen.add(e.id); const g = enemyMesh(e); g.visible = true; g.position.copy(P3(e.x, e.y, 0)); if (e.h != null && e.k === 'boss') g.rotation.y = e.h;
+        if (e.k === 'gaol' && e.jailed) { jailed.add(e.jailed); g.visible = false; return; }
+        if (e.k === 'boss') { const cs = (S.casts || []).slice(0, 2).map(b => { const u = b.e ? Math.min(1, (S.t - b.s) / Math.max(1, b.e - b.s)) : 1; return `<div class="cb"><u style="width:${(u * 100).toFixed(1)}%"></u><span>${esc(LB(b.n))}${b.cnt > 1 ? ' ×' + b.cnt : ''}</span>${b.e ? `<em>${((b.e - S.t) / 1000).toFixed(1)}초</em>` : ''}</div>`; }).join('');
+          label('e' + e.id, P3(e.x, e.y, 5.4), 'bs', `${cs}<div class="bn">${esc(e.n)}</div>`); }
+        else if (e.lbl) label('e' + e.id, P3(e.x, e.y, e.k === 'bomb' ? 2.2 : 2.8), 'el', esc(e.lbl)); });
+      EN.forEach((g, k) => { if (!enSeen.has(k)) g.visible = false; });
+      // 사람
+      const mk = new Map((S.mk || []).map(q => [q.id, q.s]));
+      const plSeen = new Set();
+      (S.pl || []).forEach(p => { plSeen.add(p.id); const g = playerMesh(p), u = g.userData; g.visible = true;
+        g.position.copy(P3(p.x, p.y, 0)); if (p.h != null && !p.dd) g.rotation.y = p.h;
+        u.body.rotation.x = p.dd ? Math.PI / 2 : 0; u.body.position.y = p.dd ? 0.45 : 0.85; u.nose.visible = !p.dd;
+        u.mat.color.set(p.dd ? 0x6d6a78 : u.col); u.mat.emissive.set(p.hit && !p.dd ? 0xff2030 : 0x000000); u.mat.emissiveIntensity = p.hit ? 0.9 : 0;
+        u.base.material.color.set(p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(p.fo ? 1.6 : 1);
+        u.cage.visible = p.jl;
+        const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mk.has(p.id) ? `<div class="mk">징 ${esc(mk.get(p.id))}</div>` : '');
+        label('p' + p.id, P3(p.x, p.y, p.dd ? 1.2 : 2.3), '', `<div style="display:flex;flex-direction:column;align-items:center">${top}<div class="pn${p.dd ? ' dd' : ''}${p.me ? ' me' : ''}"><i style="background:${RC[p.role] || '#888'}">${p.dd ? '✕' : esc(p.slot || p.job)}</i>${esc(p.name)}</div></div>`); });
+      PL.forEach((g, k) => { if (!plSeen.has(k)) g.visible = false; });
+      // 선(테더)
+      (S.te || []).forEach((q, i) => { let l = TE[i]; if (!l) { l = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: 0xffe14d, transparent: true })); scene.add(l); TE[i] = l; }
+        l.geometry.setFromPoints([P3(q.a[0], q.a[1], 1.2), P3(q.b[0], q.b[1], 1.2)]); l.material.opacity = q.f; l.visible = true; });
+      for (let i = (S.te || []).length; i < TE.length; i++) TE[i].visible = false;
+    }
+
+    // 시점 버튼 · 따라가기
+    const vbs = [...root.querySelectorAll('.vw [data-v]')];
+    vbs.forEach(b => b.addEventListener('click', () => { vbs.forEach(x => x.setAttribute('aria-pressed', String(x === b))); fol = ''; root.querySelector('.fol').value = ''; view(b.dataset.v); }));
+    root.querySelector('.fol').addEventListener('change', e => { fol = e.target.value; });
+    const ctr = new T.Vector3();
+    let raf = 0;
+    const fit = () => { const w = root.clientWidth || 1, h = root.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+    const ro = new ResizeObserver(fit); ro.observe(root); fit();
+    function frame() {
+      raf = requestAnimationFrame(frame);
+      if (fol && last) { const p = (last.pl || []).find(q => q.id === fol); if (p) { ctr.copy(P3(p.x, p.y, 0)); const d = ctr.clone().sub(ctl.target).multiplyScalar(0.15); ctl.target.add(d); cam.position.add(d); } }
+      ctl.update(); renderer.render(scene, cam); placeLabels();
+    }
+    frame();
+    return {
+      update,
+      dispose() { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); renderer.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); root.remove(); }
+    };
+  }
+  window.JamReplay3D = { mount, preload: load };
+})();
