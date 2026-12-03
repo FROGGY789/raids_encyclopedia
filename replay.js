@@ -131,7 +131,7 @@
   const SHAPE = [
     [/산사태|landslide/i, { k: 'line', w: 6, l: 40 }], [/대폭발|bomb boulder|burst/i, { k: 'c', r: 6 }], [/대지의 무게|weight of the land/i, { k: 'c', r: 6 }],
     [/산 쪼개기|mountain buster/i, { k: 'cone', r: 16, deg: 120 }], [/화강암 감옥|바위 던지기|rock throw|granite gaol/i, { k: 'tgt', r: 3 }],
-    [/격진|대지의 분노|대지진|tumult|earthen fury|지진|화강암 무덤|granite sepulchre/i, { k: 'none' }],
+    [/대지 붕괴|geocrush|격진|대지의 분노|대지진|tumult|earthen fury|지진|화강암 무덤|granite sepulchre/i, { k: 'none' }],
     [/에어로가|aerial blast|대기 폭발|영원한 낙원|열풍|헬파이어|hellfire|다이아몬드 더스트|diamond dust|대해일|tidal wave|심판의 번개|judgment bolt|궁극|ultima$/i, { k: 'none' }],
   ];
   const LB = n => window.JamNoteLink && window.JamNoteLink.label ? window.JamNoteLink.label(n) : n;
@@ -217,7 +217,12 @@
     // 어그로: 보스 평타(「공격」)를 맞은 사람 = 그때 어그로 잡은 사람
     const abm = sum.ab || {}, agg = []; PL.forEach(p => (p.th || []).forEach(h => { if (/^(공격|attack)$/i.test(abm[h[1]] || '')) agg.push([h[0], String(p.id)]); })); agg.sort((a, b) => a[0] - b[0]);
     const land = {}; erS.forEach(r => { if (/^충격$|^impact$/i.test(r[1])) land[r[2]] = Math.min(land[r[2]] || 1e15, r[0]); }); // 바위폭탄이 땅에 떨어진 시각
-    return { agg, land, pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: sum.mk || [], real: !!(ecS.length || erS.length) };
+    // 대지 붕괴(점프 후 착지): 가까울수록 아픈 원 + 착지 뒤 판 가장자리가 무너져 판이 작아짐 (작아진 반지름은 그 뒤 사람들이 선 자리로 잼)
+    const gc = []; { const GCR = /대지 붕괴|geocrush/i, hits = erS.filter(r => GCR.test(r[1] || '')).map(r => r[0]).filter((v, i, A) => !A.some((w, j) => j < i && Math.abs(w - v) < 1500)); let prevR = R;
+      hits.forEach((ht, i) => { const nx = hits[i + 1] || sum.dur, c = ecS.find(c2 => GCR.test(c2[1] || '') && c2[0] <= ht && ht - c2[0] < 6000); let m = 0, n = 0;
+        PL.forEach(p => (pos[p.id] || []).forEach(q => { const tt = q[0] * 1000; if (tt > ht + 2500 && tt < nx && (q[4] == null || q[4] > 0)) { m = Math.max(m, Math.hypot(q[1] - cx, q[2] - cy)); n++; } }));
+        const r = n > 20 ? Math.ceil((m + 0.8) * 2) / 2 : prevR; gc.push({ t: ht, s: c ? c[0] : ht - 3000, e: c ? c[0] + (c[3] || 0) : ht, x: c ? c[4] : cx, y: c ? c[5] : cy, r0: prevR, r: Math.min(prevR, r) }); prevR = Math.min(prevR, r); }); }
+    return { gc, agg, land, pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: sum.mk || [], real: !!(ecS.length || erS.length) };
   }
   // 1초 간격(빈 곳 있음) 기록을 시간으로 보간
   function at(arr, t) {
@@ -368,7 +373,7 @@
       else if (ent) html = `<b>${esc(ent.bomb ? '바위폭탄' : ent.n)}</b>${ent.boom && ent.boom >= t ? `<br><span class="k">${((ent.boom - t) / 1000).toFixed(1)}초 뒤 터짐</span>` : ''}${ent.bomb ? '<br><span class="s">터지면 주변 원형 피해 — 점선 원 = 폭발 범위</span>' : ent.gaol ? '<br><span class="s">갇힌 사람을 꺼내려면 감옥을 부숴야 함</span>' : ''}`;
       else { const zs = HOV.filter(h => h.sh && inShape(h, gx, gy)), seen = new Set(), parts = [];
         zs.reverse().forEach(h => { if (seen.has(h.n)) return; seen.add(h.n); const c2 = cardTxt(h.n), tg = h.tg ? nameOfId(h.tg) : '';
-          parts.push(`<b>${esc(LB(h.n))}</b> <span class="s">${esc(SHN(h.sh))}</span><br>${h.kind === 'hit' ? `<span class="k">방금 터짐</span>${h.syn ? ' <span class="s">(맞은 기록으로 추정한 자리)</span>' : ''}` : `<span class="k">${((h.end - t) / 1000).toFixed(1)}초 뒤 터짐</span>${h.later ? ' <span class="s">(먼저 터지는 것 다음 차례)</span>' : ''}`}${tg ? ` · 대상 <b>${esc(tg)}</b>` : ''}${c2 ? `<br><span class="s">📖 ${esc(c2.t)} — ${esc(c2.s)}</span>` : ''}`); });
+          parts.push(`<b>${esc(LB(h.n))}</b> <span class="s">${esc(h.prox ? '가까울수록 아픔 · 멀리 갈수록 피해 줄어듦' : SHN(h.sh))}</span><br>${h.kind === 'hit' ? `<span class="k">방금 터짐</span>${h.syn ? ' <span class="s">(맞은 기록으로 추정한 자리)</span>' : ''}` : `<span class="k">${((h.end - t) / 1000).toFixed(1)}초 뒤 터짐</span>${h.later ? ' <span class="s">(먼저 터지는 것 다음 차례)</span>' : ''}`}${tg ? ` · 대상 <b>${esc(tg)}</b>` : ''}${c2 ? `<br><span class="s">📖 ${esc(c2.t)} — ${esc(c2.s)}</span>` : ''}`); });
         html = parts.slice(0, 3).join('<hr style="border:0;border-top:1px solid rgba(255,255,255,.12);margin:6px 0">'); }
       return html;
     }
@@ -477,6 +482,30 @@
       ctx.strokeStyle = th.ring; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.strokeStyle = th.grid; ctx.lineWidth = 1; ctx.beginPath(); [0.25, 0.5, 0.75].forEach(f => { ctx.moveTo(ox + rr * f, oy); ctx.arc(ox, oy, rr * f, 0, Math.PI * 2); }); ctx.moveTo(ox - rr, oy); ctx.lineTo(ox + rr, oy); ctx.moveTo(ox, oy - rr); ctx.lineTo(ox, oy + rr); ctx.stroke();
       [['북', 0, -1], ['동', 1, 0], ['남', 0, 1], ['서', -1, 0]].forEach(([s, dx, dy]) => outlined(s, ox + dx * (rr - 16 * uu), oy + dy * (rr - 16 * uu) + 5 * uu, 14 * uu, s === '북' ? (light ? '#b07800' : '#ffd23f') : th.cmp, 800, light ? 'rgba(255,255,255,.95)' : null));
+      // 대지 붕괴: 무너진 가장자리(낭떠러지) · 무너지는 순간 조각이 떨어짐 · 시전 중엔 범위 예고
+      { const k = KK(); let rNow = D.R; SC.gc = null;
+        D.gc.forEach(g => { if (t >= g.t) rNow = g.r; });
+        const abyss = (r0, a) => { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = light ? '#cfccd8' : '#07060b'; ctx.beginPath(); ctx.arc(ox, oy, rr + 3, 0, Math.PI * 2); ctx.arc(ox, oy, r0 * k, Math.PI * 2, 0, true); ctx.fill('evenodd');
+          ctx.strokeStyle = light ? '#8a6a4a' : '#6b4a2e'; ctx.lineWidth = 3; ctx.setLineDash([7, 4, 2, 4]); ctx.beginPath(); ctx.arc(ox, oy, r0 * k, 0, 7); ctx.stroke(); ctx.restore(); };
+        const cr = D.gc.find(g => t >= g.t && t - g.t < 1600 && g.r < g.r0 - .5);
+        if (cr) { const q = (t - cr.t) / 1600; abyss(cr.r, 1); // 무너지는 띠: 조각들이 흔들리다 꺼지며 떨어짐
+          const N = 36; for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2, dl = ((i * 37) % 11) / 11 * .35, qq = Math.max(0, Math.min(1, (q - dl) / .55)); if (qq >= 1) continue;
+            const sc2 = 1 - qq * .35, jx = qq < .05 ? (Math.random() - .5) * 2 : 0; ctx.save(); ctx.globalAlpha = 1 - qq; ctx.translate(ox + jx, oy); ctx.scale(sc2, sc2); ctx.fillStyle = qq > 0 ? (light ? '#b7a28a' : '#5a4636') : th.a1;
+            ctx.beginPath(); ctx.arc(0, 0, cr.r0 * k / sc2 * (1 - qq * .02), a0 + .01, a1 - .01); ctx.arc(0, 0, cr.r * k / sc2, a1 - .01, a0 + .01, true); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
+          if (q < .8) outlined('판 가장자리 무너짐!', ox, oy - cr.r * k - 10 * uu, 14 * uu, '#ffb36b');
+          SC.gc = { r: cr.r, cr: { r0: cr.r0, r1: cr.r, q } }; }
+        else if (rNow < D.R - .5) { abyss(rNow, 1); SC.gc = { r: rNow }; }
+        const wg = D.gc.find(g => t >= g.s - 200 && t < g.t);
+        if (wg && zonesOn) { const [gx2, gy2] = toS(wg.x, wg.y), q = Math.min(1, (t - wg.s) / Math.max(1, wg.t - wg.s)), rad = rr * 1.1;
+          const g2 = ctx.createRadialGradient(gx2, gy2, 0, gx2, gy2, rad); g2.addColorStop(0, `rgba(229,40,60,${.55 + .2 * q})`); g2.addColorStop(.35, 'rgba(229,72,77,.28)'); g2.addColorStop(1, 'rgba(229,72,77,0)');
+          ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(ox, oy, rr, 0, 7); ctx.fill();
+          ctx.save(); ctx.strokeStyle = 'rgba(255,120,120,.55)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1.5; [6, 12, 18].forEach(m => { ctx.beginPath(); ctx.arc(gx2, gy2, m * k, 0, 7); ctx.stroke(); }); ctx.restore();
+          if (wg.r < wg.r0 - .5) { ctx.save(); ctx.globalAlpha = .45 + .25 * Math.sin(t / 150); ctx.fillStyle = 'rgba(255,140,40,.35)'; ctx.beginPath(); ctx.arc(ox, oy, wg.r0 * k, 0, Math.PI * 2); ctx.arc(ox, oy, wg.r * k, Math.PI * 2, 0, true); ctx.fill('evenodd'); ctx.restore();
+            ctx.save(); ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.arc(ox, oy, wg.r * k, 0, 7); ctx.stroke(); ctx.restore();
+            outlined('여기 무너짐', ox, oy + (wg.r + (wg.r0 - wg.r) / 2) * k + 5 * uu, 12 * uu, '#ffcf99'); }
+          outlined(`대지 붕괴 ${Math.max(0, (wg.t - t) / 1000).toFixed(1)} · 멀리 갈수록 덜 아픔`, gx2, gy2 - 6 * k - 8 * uu, 13 * uu, '#ffd0d0');
+          HOV.push({ sh: { k: 'c', r: 99 }, x: wg.x, y: wg.y, h: 0, kind: 'cast', n: '대지 붕괴', end: wg.t, prox: 1 });
+          SC.gc = Object.assign(SC.gc || { r: rNow }, { warn: { x: wg.x, y: wg.y, q, r0: wg.r0, r1: wg.r } }); } }
       // 필드 마커 (A B C D = 원, 1 2 3 4 = 네모)
       { const cur = {}; D.wm.forEach(m => { if (m[0] <= t) cur[m[1]] = m[2] == null ? null : m; });
         const WMC = ['#ff5d6c', '#ffd23f', '#5aa9ff', '#c77dff'], WML = ['A', 'B', 'C', 'D', '1', '2', '3', '4'];
