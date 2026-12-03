@@ -59,7 +59,7 @@
 .jrp .cb div i{position:absolute;left:0;bottom:0;height:4px;background:#ff9a3d}
 .jrp .cb .nocast{grid-column:1/-1;background:transparent;color:var(--sub,#6f6c78);font-weight:600;font-size:12.5px;padding:8px 2px}
 .jrp.lt .stage{background:#f4f3f8;border:1px solid var(--line,#dddbe2)}
-.jrp.fsm{position:fixed;inset:0;z-index:2147483000;margin:0;padding:12px 16px;box-sizing:border-box;height:100vh;overflow:hidden;grid-template-columns:auto 300px;justify-content:center;gap:18px;align-items:stretch;background:var(--bg);color:var(--ink)}
+.jrp.fsm{position:fixed;inset:0;z-index:2147483000;margin:0;padding:12px 16px;box-sizing:border-box;height:100vh;overflow:hidden;grid-template-columns:auto 430px;justify-content:center;gap:20px;align-items:stretch;background:var(--bg);color:var(--ink)}
 .jrp.fsm:not(.lt){--bg:#121119;--ink:#f0eef6;--sub:#a9a4ba;--line:#34323f;--card:#1c1a24}
 .jrp.fsm.lt{--bg:#f4f3f8;--ink:#16151a;--sub:#6f6c78;--line:#dddbe2}
 .jrp.fsm>div:first-child{display:flex;flex-direction:column;min-height:0;height:100%;align-items:center}
@@ -67,7 +67,7 @@
 .jrp.fsm .stage{flex:none;max-height:none;height:var(--sw,auto)}
 .jrp.fsm .ctl{margin-top:6px;gap:6px}.jrp.fsm .ctl .bar{height:22px}
 .jrp.fsm .ghostnote{margin:4px 0 0;font-size:11.5px}.jrp.fsm .djump{margin-top:4px}
-.jrp.fsm .side{height:100%;overflow:auto;padding-right:2px}.jrp.fsm .side .ev{max-height:none}
+.jrp.fsm .side{font-size:14.5px;height:100%;overflow:auto;padding-right:4px;gap:10px}.jrp.fsm .side .hud{margin:0}.jrp.fsm .side .ctl{margin:0}.jrp.fsm .side .djump{margin:0}.jrp.fsm .side .rpl{border-top:1px solid var(--line);padding-top:8px}.jrp.fsm .side .ev{max-height:none}
 .jrp.fsm:not(.lt) .side .ev .fo-h{background:#1d2a45;color:#cfe0ff}.jrp.fsm:not(.lt) .side .ev .evd{background:#3a1a22;color:#ffc9d0}
 .jrp.fsm:not(.lt) .cb .nocast{color:var(--sub)}
 .jrp.fsm:not(.lt) .djump button{background:#3a1a22;color:#ffb3bd}
@@ -239,17 +239,24 @@
     el.querySelector('.lg').addEventListener('change', e => { light = e.target.checked; jrp.classList.toggle('lt', light); try { localStorage.setItem('jamkeon.rp.light', light ? '1' : '0'); } catch (e2) { } draw(true); });
     const fsB = el.querySelector('.fsb');
     const isFs = () => jrp.classList.contains('fsm');
+    // 전체보기: 왼쪽은 판만 크게, 나머지(보스 체력·조작·시간바·사망 바로 가기)는 오른쪽 목록 쪽으로 옮김
+    const LC = jrp.firstElementChild, stEl = el.querySelector('.stage'), sideEl = el.querySelector('.side'), rplEl = el.querySelector('.rpl'), evEl0 = el.querySelector('.side .ev');
+    let movedEls = null;
+    const fsOn = () => { if (isFs()) return; movedEls = [...LC.children].filter(c => c !== stEl);
+      movedEls.forEach(c => { if (c.classList.contains('hud') || c.classList.contains('ctl')) sideEl.insertBefore(c, rplEl); else sideEl.insertBefore(c, evEl0); });
+      jrp.classList.add('fsm'); };
+    const fsOff = () => { if (!isFs()) return; jrp.classList.remove('fsm'); if (movedEls) { const hd0 = movedEls.find(c => c.classList.contains('hud')); if (hd0) LC.insertBefore(hd0, stEl); movedEls.filter(c => c !== hd0).forEach(c => LC.appendChild(c)); movedEls = null; } };
     // 전체보기: 판 크기를 (화면 높이 − 위·아래 정보) 와 (가로 − 오른쪽 목록) 중 작은 쪽에 맞춰 한 화면에 다 들어오게
     const fsSize = () => { if (!isFs()) { jrp.style.removeProperty('--sw'); return; } const L = jrp.firstElementChild, st = el.querySelector('.stage'); let other = 0; [...L.children].forEach(c => { if (c !== st) other += c.offsetHeight + 6; });
-      const cs = getComputedStyle(jrp), H = jrp.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - other - 4, W = jrp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 300 - 18; jrp.style.setProperty('--sw', Math.max(240, Math.floor(Math.min(H, W))) + 'px'); };
+      const cs = getComputedStyle(jrp), H = jrp.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - other - 4, W = jrp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 430 - 20; jrp.style.setProperty('--sw', Math.max(240, Math.floor(Math.min(H, W))) + 'px'); };
     window.addEventListener('resize', () => requestAnimationFrame(fsSize));
     const fsSync = () => { fsB.textContent = isFs() ? '✕ 전체보기 끄기' : '⛶ 전체보기'; };
     fsB.addEventListener('click', () => {
-      if (isFs()) { jrp.classList.remove('fsm'); if (document.fullscreenElement === jrp) document.exitFullscreen().catch(() => { }); fsSync(); fsSize(); return; }
-      jrp.classList.add('fsm'); fsSync(); fsSize(); if (jrp.requestFullscreen) jrp.requestFullscreen().catch(() => { }).then(() => requestAnimationFrame(fsSize));
+      if (isFs()) { fsOff(); if (document.fullscreenElement === jrp) document.exitFullscreen().catch(() => { }); fsSync(); fsSize(); return; }
+      fsOn(); fsSync(); fsSize(); if (jrp.requestFullscreen) jrp.requestFullscreen().catch(() => { }).then(() => requestAnimationFrame(fsSize));
     });
-    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && isFs()) { jrp.classList.remove('fsm'); fsSync(); } requestAnimationFrame(fsSize); });
-    el.addEventListener('keydown', e => { if (e.key === 'Escape' && isFs() && !document.fullscreenElement) { jrp.classList.remove('fsm'); fsSync(); fsSize(); } });
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && isFs()) { fsOff(); fsSync(); } requestAnimationFrame(fsSize); });
+    el.addEventListener('keydown', e => { if (e.key === 'Escape' && isFs() && !document.fullscreenElement) { fsOff(); fsSync(); fsSize(); } });
     const HOV = [];
     // 마우스를 올린 장판·적·파티원 설명
     const SHN = sh => sh.k === 'c' ? `원 · 반지름 ${sh.r}m` : sh.k === 'tgt' ? `대상 머리 위 원 · ${sh.r}m` : sh.k === 'line' ? `직선 · 길이 ${Math.round(sh.l)}m · 폭 ${sh.w}m` : sh.k === 'line2' ? `양쪽 직선 · 폭 ${sh.w}m` : sh.k === 'cross' ? `십자 · 폭 ${sh.w}m` : sh.k === 'cone' ? `부채꼴 · ${sh.deg}° · ${Math.round(sh.r)}m` : sh.k === 'donut' ? `도넛 · 안쪽 ${Math.round(sh.ri)}m 안전` : '';
