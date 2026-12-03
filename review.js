@@ -247,7 +247,7 @@ html.jh-on .rv-fab{display:none}
 .rv .cmp .tj{display:grid;gap:1px;justify-items:start;text-align:left;border:1px solid #e6e9f2!important;background:#fff!important;border-radius:14px!important;padding:7px 11px!important;cursor:pointer;min-width:84px;transition:transform .12s,box-shadow .12s}
 .rv .cmp .tj:hover{transform:translateY(-2px);box-shadow:0 10px 22px -14px #2a3a6a88}
 .rv .cmp .tj b{font-size:13px}.rv .cmp .tj small{font-size:11px;color:var(--sub,#6f6c78);font-weight:600}
-.rv .cmp .tj.kill{border-color:#bfe8cf!important}
+.rv .cmp .tj.kill{border-color:#bfe8cf!important}.rv .cmp .tj[style*='--tjh'] .w{color:hsl(var(--tjh) 75% 38%)!important;font-weight:900}
 .rv .cmp .k.nail{color:#fff!important;background:linear-gradient(90deg,#1f8a55,#2fb874);border-radius:999px;padding:1px 8px}
 .rv .cmp .k.close{color:#b86b00!important}
 .rv .lq{min-width:180px;padding:7px 12px!important;border-radius:999px!important}
@@ -763,12 +763,15 @@ html.jh-on .rv-fab{display:none}
     // ③ 트라이별 표
     const cell = (r, f, good, prevR) => { if (!r.s) return '<td class="n meta">-</td>'; const v = f(r.s), pv = prevR && prevR.s ? f(prevR.s) : null; let dl = ''; if (pv != null && v != null && typeof v === 'number' && v !== pv) { const up = v > pv; dl = ` <em class="${up === good ? 'up' : 'down'}">${up ? '▲' : '▼'}</em>`; } return `<td class="n">${v == null ? '-' : typeof v === 'number' && v % 1 ? v.toFixed(1) : v}${dl}</td>`; };
     const keys = [...new Set(done.flatMap(r => (r.s.parts || []).map(p => p.k)))];
+    // 보스 체력을 깎을수록 빨강 → 주황 → 노랑 → 초록으로 (배경·테두리·글씨·아래 진행 막대)
+    const tjSty = r => { if (r.x.f.kill) return ''; const rm = Math.max(0, Math.min(100, remain(r))), q = Math.max(0, Math.min(1, 1 - rm / 70)), h = Math.round((350 + q * 140) % 360);
+      return `--tjh:${h};--tjp:${(100 - rm).toFixed(1)}%;background:linear-gradient(90deg,hsl(${h} 85% 50%/.16) var(--tjp),transparent 0) bottom/100% 4px no-repeat,hsl(${h} 90% 97%)!important;border-color:hsl(${h} 70% 82%)!important`; };
     const tag = r => { if (!r.x.f.kill) return `<span class="w">${remain(r).toFixed(1)}%</span>`; const d = r.s ? r.s.partyDeaths : r.x.deaths, t = clearTag(d, r.s && r.s.party ? r.s.party.length : 8); return `<span class="${t.c}">${t.t}</span>`; };
     const C0 = cmpCtx || {}, ct = C0.ctab || 'all', zn = String(C0.zone || C0.boss || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, '');
     const tabsH = `<div class="ctabs" role="tablist" style="display:flex;gap:6px;margin:0 0 14px"><button type="button" role="tab" data-ct="all" aria-selected="${ct === 'all'}" style="${ctS(ct === 'all')}">📊 한눈에 비교</button><button type="button" role="tab" data-ct="aw" aria-selected="${ct === 'aw'}" style="${ctS(ct === 'aw')}">🏆 ${esc(zn)} 어워드</button></div>`;
     const bindCt = () => body.querySelectorAll('[data-ct]').forEach(b => b.addEventListener('click', () => { if (cmpCtx) cmpCtx.ctab = b.dataset.ct; drawCompare(rows); }));
     if (ct === 'aw') { body.innerHTML = tabsH + awards(rows, zn); bindCt(); return; }
-    body.innerHTML = tabsH + `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${r.s ? ` · ${r.s.score}점` : ''}</small></button>`).join('')}</div>
+    body.innerHTML = tabsH + `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" style="${tjSty(r)}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${r.s ? ` · ${r.s.score}점` : ''}</small></button>`).join('')}</div>
       <div class="dtwo"><section><h3 class="serif">트라이 흐름 <small>빨강 = 보스 남은 HP(낮을수록 좋음) · 보라 점선 = 내 점수</small></h3>${svg}</section>
       <section><h3 class="serif">${rows.length >= 2 ? `${rows[rows.length - 1].i}트 vs ${rows[rows.length - 2].i}트` : '비교'} <small>바로 앞 트라이와 비교</small></h3>
         <div class="bw2"><div class="good"><b>나아진 것</b>${better.length ? '<ul>' + better.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">-</p>'}</div>

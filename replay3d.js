@@ -57,7 +57,8 @@
     const ov = document.createElement('div'); ov.className = 'ov'; root.appendChild(ov);
     root.insertAdjacentHTML('beforeend', `<div class="vw"><button type="button" data-v="free" aria-pressed="true">비스듬히</button><button type="button" data-v="top">위에서</button><button type="button" data-v="low">낮게</button><select class="fol" title="이 사람을 따라가며 보기"><option value="">따라가기 없음</option>${(o.players || []).map(p => `<option value="${esc(p.id)}">${esc(p.slot ? p.slot + ' ' : '')}${esc(p.name)}</option>`).join('')}</select></div><div class="hint">끌기 = 돌리기 · 오른쪽 끌기 = 옮기기 · 휠 = 확대</div>`);
     const scene = new T.Scene();
-    const BADI = window.__jamBadSet || (window.__jamBadSet = new Set()); window.__jamBadIco = im => { BADI.add(im.getAttribute('src')); im.remove(); }; // 못 불러온 아이콘은 깨진 그림 대신 글자만
+    const BADI = window.__jamBadSet || (window.__jamBadSet = new Set()), ALTU = window.__jamAltMap || (window.__jamAltMap = new Map()); // 못 불러온 아이콘: 예비 서버 → 그래도 안 되면 글자만
+    window.__jamBadIco = im => { const o = im.dataset.o, a = window.JamIconAlt && JamIconAlt(o); if (a && !ALTU.has(o)) { ALTU.set(o, a); im.src = a; return; } BADI.add(o); im.remove(); };
     const cam = new T.PerspectiveCamera(42, 1, 0.1, 800);
     const ctl = new OC(cam, renderer.domElement); ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minDistance = 6; ctl.maxDistance = R * 6;
     // 시점: 판 전체(+방위 글자)가 화면 비율에 맞게 꼭 들어오도록 거리를 계산
@@ -269,7 +270,7 @@
         const pk = [p.slot || p.job, p.name, p.role, !!p.dd, !!p.fo].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.fo ? p.name : (Array.from(String(p.name || ''))[0] || ''), p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.02 * o.ar, 0.02, 1); u.ar = o.ar; }
         u.base0 = 0.02; u.plate.position.y = 0.02; u.plate.visible = S.nm !== false || p.fo;
         const star = S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<div class="ag">★</div>' : '';
-        const ca = p.ca && !p.dd ? `<div class="ci" style="opacity:${Math.max(0.2, 1 - p.ca.a / 1400).toFixed(2)}">${p.ca.u && !BADI.has(p.ca.u) ? `<img src="${esc(p.ca.u)}" alt="" onerror="window.__jamBadIco&&window.__jamBadIco(this)">` : ''}<span>${esc(p.ca.n.slice(0, 10))}</span></div>` : '';
+        const ca = p.ca && !p.dd ? `<div class="ci" style="opacity:${Math.max(0.2, 1 - p.ca.a / 1400).toFixed(2)}">${p.ca.u && !BADI.has(p.ca.u) ? `<img src="${esc(ALTU.get(p.ca.u) || p.ca.u)}" data-o="${esc(p.ca.u)}" alt="" onerror="window.__jamBadIco&&window.__jamBadIco(this)">` : ''}<span>${esc(p.ca.n.slice(0, 10))}</span></div>` : '';
         if (top || star || ca) label('p' + p.id, P3(p.x, p.y, p.dd ? 1.4 : 2.7), '', `<div style="display:flex;flex-direction:column;align-items:center">${ca}${top}${star}</div>`, g); });
       PL.forEach((g, k) => { if (!plSeen.has(k)) g.visible = false; });
       // 탱교: 별이 이전 탱커 머리 위에서 포물선으로 새 탱커에게 날아감

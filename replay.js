@@ -122,7 +122,7 @@
 .jrp .trk{display:flex;flex-direction:column}.jrp .trk input[type=range]{position:relative;bottom:auto;order:1;height:14px;margin:2px 0 0}.jrp .trk .ru{order:2;border-top:0}.jrp .trk .phd{bottom:30px}
 .jrp .side .p .bf{grid-column:3;grid-row:1;display:flex;flex-wrap:nowrap;gap:2px;justify-content:flex-end;overflow:hidden;min-width:0}.jrp .side .p .bf:empty{display:none}
 .jrp .side .p .bf i{flex:none;position:relative;width:19px;height:19px;border-radius:5px;overflow:hidden;background:#2a2733;display:grid;place-items:center;cursor:help;box-shadow:0 0 0 1px rgba(46,158,85,.6)}
-.jrp .side .p .bf i.bd{box-shadow:0 0 0 1.5px #b07bff}.jrp .side .p .bf img{width:100%;height:100%;object-fit:cover;display:block}.jrp .side .p .bf span{font-size:9px;font-weight:800;color:#fff}
+.jrp .side .p .bf i.bd{box-shadow:0 0 0 1.5px #b07bff}.jrp .side .p .bf img{width:100%;height:100%;object-fit:contain;display:block}.jrp .side .p .bf span{font-size:9px;font-weight:800;color:#fff}
 .jrp .side .p .bf small{position:absolute;right:0;bottom:0;font-size:8.5px;font-weight:900;color:#fff;background:rgba(0,0,0,.65);padding:0 2px;border-top-left-radius:3px;line-height:1.2;font-variant-numeric:tabular-nums}
 .jrp .bft{position:fixed;z-index:2147483600;max-width:280px;background:rgba(12,10,18,.96);color:#f3f1fa;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.55;pointer-events:none;box-shadow:0 12px 30px -10px rgba(0,0,0,.6)}.jrp .bft[hidden]{display:none}.jrp .bft b{font-size:13px}.jrp .bft .k{color:#ffb86b;font-weight:800}.jrp .bft .s{color:#bdb8d0}
 .jrp .rpl h4 .rcb{display:none}
@@ -354,7 +354,7 @@
     // 아이콘 설명(한섭 게임 데이터 설명문)은 다시보기를 열 때 한 번만 불러옴
     if (!window.JAM_DESC_S && !document.querySelector('script[data-kodesc]')) { const sc = document.createElement('script'); sc.src = './ko-desc.js?v=20261207a'; sc.dataset.kodesc = '1'; document.head.appendChild(sc); }
     const ICO = (id, st) => window.JamIcon ? window.JamIcon(id, st) : null;
-    const IMGC = new Map(); const imgOf = id => { if (IMGC.has(id)) { const im = IMGC.get(id); return im.complete && im.naturalWidth ? im : null; } const u = ICO(id); const im = new Image(); IMGC.set(id, im); if (u) { im.crossOrigin = 'anonymous'; im.src = u; } return null; };
+    const IMGC = new Map(); const imgOf = id => { if (IMGC.has(id)) { const im = IMGC.get(id); return im.complete && im.naturalWidth ? im : null; } const u = ICO(id); const im = new Image(); IMGC.set(id, im); if (u) { im.crossOrigin = 'anonymous'; im.onerror = () => { const a = window.JamIconAlt && JamIconAlt(u); if (a && !im._f) { im._f = 1; im.src = a; } }; im.src = u; } return null; };
     // 버프·기술 아이콘에 마우스: 이름 + 효과
     const bft = document.createElement('div'); bft.className = 'bft'; bft.hidden = true; el.querySelector('.jrp').appendChild(bft);
     el.addEventListener('mouseover', e => { const ic = e.target.closest && e.target.closest('[data-st],[data-ac]'); if (!ic) return; const st = ic.dataset.st, ac = ic.dataset.ac, d = st ? (window.JAM_DESC_S || {})[st] : (window.JAM_DESC_A || {})[ac];
@@ -764,7 +764,7 @@
           on.sort((a, b) => b.bad - a.bad || a.s0 - b.s0 || String(a.id).localeCompare(String(b.id))); const k = on.map(o => o.id + ':' + o.s0).join(',');
           // 아이콘 줄은 버프가 새로 걸리거나 풀릴 때만 다시 만들고, 남은 초만 바뀌면 숫자만 고침 (깜빡임 방지)
           if (k === R0.bfk) { const it = R0.bf.children; on.slice(0, 12).forEach((o, j) => { const n = it[j]; if (!n) return; const sm = n.lastElementChild, tx = o.left > 99 ? '' : String(o.left); if (sm && sm.textContent !== tx) sm.textContent = tx; n.dataset.r = o.left + '초 남음'; }); }
-          else { R0.bfk = k; R0.bf.innerHTML = on.slice(0, 12).map(o => { const u = o.id ? ICO(o.id, true) : null; return `<i class="${o.bad ? 'bd' : ''}" data-st="${o.id || ''}" data-n="${esc(o.n)}" data-k="${o.bad ? '디버프' : '버프'}" data-r="${o.left}초 남음">${u ? `<img src="${esc(u)}" alt="">` : `<span>${esc(String(o.n).slice(0, 2))}</span>`}<small>${o.left > 99 ? '' : o.left}</small></i>`; }).join(''); } });
+          else { R0.bfk = k; R0.bf.innerHTML = on.slice(0, 12).map(o => { const u = o.id ? ICO(o.id, true) : null; return `<i class="${o.bad ? 'bd' : ''}" data-st="${o.id || ''}" data-n="${esc(o.n)}" data-k="${o.bad ? '디버프' : '버프'}" data-r="${o.left}초 남음">${u ? `<img src="${esc(u)}" alt="" onerror="window.JamIconErr&&JamIconErr(this)">` : `<span>${esc(String(o.n).slice(0, 2))}</span>`}<small>${o.left > 99 ? '' : o.left}</small></i>`; }).join(''); } });
         // 「지금」 카드: 시전 중인 기술 · 남은 초 · 공략 한 줄 · 다음/그다음
         const cn = castsNow[0], up = D.casts.filter(x => x.t > t && (!cn || x.n !== cn.n)).slice(0, 2), c2 = cn ? cardTxt(cn.n) : (up[0] ? cardTxt(up[0].n) : null);
         const u0 = cn && cn.e ? Math.min(1, (t - cn.s) / Math.max(1, cn.e - cn.s)) : 0;

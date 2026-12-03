@@ -155,7 +155,7 @@
 .jf .bar{position:relative;height:16px;border-radius:5px;background:color-mix(in srgb,var(--line,#dddbe2) 70%,transparent);min-width:90px;overflow:hidden}
 .jf .bar>u{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--bar)}
 .jf .ab{display:inline-flex;align-items:center;gap:7px}
-.jf .ab img{width:20px;height:20px;border-radius:4px;flex:none}
+.jf .ab img{width:20px;height:20px;border-radius:4px;flex:none}.jf img[data-ic]{object-fit:contain}
 .jf .job{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px}
 .jf .ck{border:1px solid var(--line,#dddbe2);border-radius:14px;margin-bottom:8px;background:var(--bg,#f6f5f8)}
 .jf .ck>summary{display:grid;grid-template-columns:22px minmax(0,1fr) 64px minmax(80px,200px);gap:10px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none;font-weight:800}
@@ -625,8 +625,8 @@
   /* ---------- 공통 조각 ---------- */
   // 아이콘: FFLogs 가 준 것 → 없으면(ACT 기록) 게임 데이터 아이콘(xivapi). 100만 이상은 상태(버프·디버프)
   const gIcon = guid => window.JamIcon ? (guid >= 1e6 ? window.JamIcon(guid - 1e6, true) : window.JamIcon(guid)) : null;
-  const icon = (S, guid, ic) => { const a = S.ab.get(guid); const f = ic || (a && a.icon); if (f) return `<img data-ic src="${ICON}${esc(f)}" alt="" loading="lazy">`; const g = guid != null && gIcon(+guid); return g ? `<img data-ic src="${esc(g)}" alt="" loading="lazy">` : ''; };
-  const auraImg = a => a.icon ? `<img data-ic src="${ICON}${esc(a.icon)}" alt="">` : (a.guid && gIcon(a.guid < 1e6 ? a.guid + 1e6 : a.guid) ? `<img data-ic src="${esc(gIcon(a.guid < 1e6 ? a.guid + 1e6 : a.guid))}" alt="">` : '');
+  const icon = (S, guid, ic) => { const a = S.ab.get(guid); const f = ic || (a && a.icon); if (f) return `<img data-ic onerror="window.JamIconErr&&JamIconErr(this)" src="${ICON}${esc(f)}" alt="" loading="lazy">`; const g = guid != null && gIcon(+guid); return g ? `<img data-ic onerror="window.JamIconErr&&JamIconErr(this)" src="${esc(g)}" alt="" loading="lazy">` : ''; };
+  const auraImg = a => a.icon ? `<img data-ic onerror="window.JamIconErr&&JamIconErr(this)" src="${ICON}${esc(a.icon)}" alt="">` : (a.guid && gIcon(a.guid < 1e6 ? a.guid + 1e6 : a.guid) ? `<img data-ic onerror="window.JamIconErr&&JamIconErr(this)" src="${esc(gIcon(a.guid < 1e6 ? a.guid + 1e6 : a.guid))}" alt="">` : '');
   // FFLogs 가 붙이는 영어 묶음 이름은 한국어로
   const FF_KO = { 'combined dots': '지속 피해(도트 합계)', 'combined hots': '지속 회복(합계)', 'attack': '공격', 'melee': '공격', 'shot': '사격' };
   const koAb = n => { const k = FF_KO[String(n || '').trim().toLowerCase()]; return k || (window.JamKoName ? window.JamKoName(n) : n); };
