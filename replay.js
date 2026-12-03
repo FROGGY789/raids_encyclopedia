@@ -388,7 +388,7 @@
     { const ob = el.querySelector('.oldre'); if (ob) { const fi = () => document.querySelector('.af-re input[type=file]'); ob.addEventListener('click', () => { const f = fi(); if (isFs()) fsB.click(); if (f) f.click(); else alert('전투 화면 맨 아래 「🔁 이 판만 다시 해석」에서 그 날 ACT 로그 파일을 골라 주세요.'); }); } }
     // 3D 보기: 같은 장면 데이터(SC)를 replay3d.js 로 넘김
     const b3 = el.querySelector('.b3d');
-    const s2 = el.querySelector('.s2d'); const off3 = () => { tipEl.hidden = true; if (v3) { v3.dispose(); v3 = null; } const d = el.querySelector('.v3d'); if (d) d.remove(); b3.setAttribute('aria-pressed', 'false'); s2.setAttribute('aria-pressed', 'true'); };
+    const s2 = el.querySelector('.s2d'); const off3 = () => { tipEl.hidden = true; if (v3) { try { v3.dispose(); } catch (e) {} v3 = null; } const d = el.querySelector('.v3d'); if (d) d.remove(); b3.setAttribute('aria-pressed', 'false'); s2.setAttribute('aria-pressed', 'true'); };
     s2.addEventListener('click', () => { if (v3 || el.querySelector('.v3d')) { off3(); draw(true); } });
     b3.addEventListener('click', () => {
       if (v3 || el.querySelector('.v3d')) return;

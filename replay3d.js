@@ -300,7 +300,7 @@
     frame();
     return {
       update, setTheme: theme,
-      dispose() { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); renderer.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); root.remove(); }
+      dispose() { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); renderer.dispose(); root.remove(); scene.traverse(x => { try { if (x.geometry) x.geometry.dispose(); [].concat(x.material || []).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } catch (e) {} }); }
     };
   }
   window.JamReplay3D = { mount, preload: load };
