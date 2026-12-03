@@ -35,7 +35,7 @@
 .r3 .cb u{position:absolute;left:0;top:0;bottom:0;background:rgba(255,154,61,.45)}.r3 .cb span{position:relative}.r3 .cb em{position:relative;margin-left:auto;font-style:normal;color:#ffd7a8}
 .r3 .el{color:#ffe0bd;font-size:12px;font-weight:800;text-shadow:0 0 3px #000,0 0 2px #000}
 .r3 .zl{color:#fff3e0;font-size:12.5px;font-weight:900;text-shadow:0 0 4px #000,0 0 2px #000;transform:translate(-50%,-50%)}
-.r3 .cp{font-size:16px;font-weight:900;text-shadow:0 0 4px #000;transform:translate(-50%,-50%)}
+.r3 .cp{font-size:16px;font-weight:900;text-shadow:0 0 4px #000;transform:translate(-50%,-50%)}.r3.lt .cp{text-shadow:0 0 4px #fff,0 0 2px #fff}.r3.lt .hint{color:rgba(40,36,60,.5)}.r3.lt .vw button,.r3.lt .vw select{background:rgba(255,255,255,.92);color:#16151a;border-color:#dddbe2}.r3.lt .vw button[aria-pressed=true]{background:#2a6fd0;color:#fff;border-color:#2a6fd0}
 .r3 .wl{font-size:15px;font-weight:900;text-shadow:0 0 3px #000;transform:translate(-50%,-50%)}
 .r3 .vw{position:absolute;right:10px;top:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%;pointer-events:auto}
 .r3 .vw button,.r3 .vw select{font:inherit;font-size:12px;font-weight:800;border:1px solid rgba(255,255,255,.25);background:rgba(20,18,28,.85);color:#fff;border-radius:999px;padding:5px 11px;cursor:pointer}
@@ -54,27 +54,38 @@
     root.appendChild(renderer.domElement);
     const ov = document.createElement('div'); ov.className = 'ov'; root.appendChild(ov);
     root.insertAdjacentHTML('beforeend', `<div class="vw"><button type="button" data-v="free" aria-pressed="true">비스듬히</button><button type="button" data-v="top">위에서</button><button type="button" data-v="low">낮게</button><select class="fol" title="이 사람을 따라가며 보기"><option value="">따라가기 없음</option>${(o.players || []).map(p => `<option value="${esc(p.id)}">${esc(p.slot ? p.slot + ' ' : '')}${esc(p.name)}</option>`).join('')}</select></div><div class="hint">끌기 = 돌리기 · 오른쪽 끌기 = 옮기기 · 휠 = 확대</div>`);
-    const scene = new T.Scene(); scene.background = new T.Color(0x121119);
+    const scene = new T.Scene();
     const cam = new T.PerspectiveCamera(42, 1, 0.1, 800);
     const ctl = new OC(cam, renderer.domElement); ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minDistance = 6; ctl.maxDistance = R * 6;
-    const view = v => { ctl.target.set(0, 0, 0); if (v === 'top') cam.position.set(0, R * 2.9, 0.01); else if (v === 'low') cam.position.set(0, R * 0.45, R * 1.75); else cam.position.set(0, R * 1.9, R * 2.05); cam.lookAt(0, 0, 0); };
-    view('free');
+    // 시점: 판 전체(+방위 글자)가 화면 비율에 맞게 꼭 들어오도록 거리를 계산
+    let curView = 'free', moved = false;
+    const view = v => { curView = v; moved = false; ctl.target.set(0, 0, 0);
+      const asp = Math.max(0.3, cam.aspect || 1), half = Math.tan(cam.fov * Math.PI / 360), need = (R + 3) / half / Math.min(1, asp);
+      const dir = v === 'top' ? [0, 1, 0.0001] : v === 'low' ? [0, 0.28, 1] : [0, 0.78, 0.82], L = Math.hypot(...dir), k = v === 'top' ? need : need * (v === 'low' ? 0.95 : 1.05);
+      cam.position.set(dir[0] / L * k, dir[1] / L * k, dir[2] / L * k); cam.lookAt(0, 0, 0); };
+    ctl.addEventListener('start', () => { moved = true; });
     // 빛
     scene.add(new T.HemisphereLight(0xffffff, 0x3a3550, 1.15));
     const sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(R * 0.6, R * 2, R * 0.9); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -R * 1.3, right: R * 1.3, top: R * 1.3, bottom: -R * 1.3, near: 1, far: R * 6 }); scene.add(sun);
     // 바닥: 원판 + 테두리 + 동심원·십자
-    const floor = new T.Mesh(new T.CylinderGeometry(R, R * 1.02, 1.2, 128), new T.MeshStandardMaterial({ color: o.light ? 0xe9e6f2 : 0x34323f, roughness: 0.95 }));
+    const floor = new T.Mesh(new T.CylinderGeometry(R, R * 1.02, 1.2, 128), new T.MeshStandardMaterial({ roughness: 0.95 }));
     floor.position.y = -0.6; floor.receiveShadow = true; scene.add(floor);
-    const rim = new T.Mesh(new T.RingGeometry(R - 0.3, R, 128).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xbdb7d8 })); rim.position.y = 0.01; scene.add(rim);
+    const rim = new T.Mesh(new T.RingGeometry(R - 0.3, R, 128).rotateX(-Math.PI / 2), new T.MeshBasicMaterial()); rim.position.y = 0.01; scene.add(rim);
     { const pts = []; [0.25, 0.5, 0.75].forEach(f => { for (let i = 0; i < 96; i++) { const a1 = i / 96 * Math.PI * 2, a2 = (i + 1) / 96 * Math.PI * 2; pts.push(new T.Vector3(Math.cos(a1) * R * f, 0.012, Math.sin(a1) * R * f), new T.Vector3(Math.cos(a2) * R * f, 0.012, Math.sin(a2) * R * f)); } });
       pts.push(new T.Vector3(-R, 0.012, 0), new T.Vector3(R, 0.012, 0), new T.Vector3(0, 0.012, -R), new T.Vector3(0, 0.012, R));
-      scene.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: o.light ? 0x6a6488 : 0xd2cdeb, transparent: true, opacity: 0.18 }))); }
+      var gridL = new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ transparent: true })); scene.add(gridL); }
+    // 배경·판 색: 2D 와 같은 테마(하얀 배경 / 어두운 배경)
+    let lightOn = !!o.light;
+    const theme = lt => { lightOn = lt; scene.background = new T.Color(lt ? 0xf4f3f8 : 0x17161f); floor.material.color.set(lt ? 0xffffff : 0x34323f); rim.material.color.set(lt ? 0x8a84a8 : 0xbdb7d8);
+      gridL.material.color.set(lt ? 0x6a6488 : 0xd2cdeb); gridL.material.opacity = lt ? 0.22 : 0.18; root.classList.toggle('lt', lt);
+      fixedLbl.forEach(L => { L.html = `<span style="color:${L.key === 'cp북' ? (lt ? '#b07800' : '#ffd23f') : lt ? '#4a4660' : '#e6e2f5'}">${L.key.slice(2)}</span>`; }); };
 
     // 글자(화면에 띄우는 이름표): 매 화면마다 3D 위치를 화면 좌표로 바꿔서 옮김
     const LBL = new Map(); let lblList = [];
     const label = (key, pos, cls, html) => lblList.push({ key, pos, cls, html });
     const fixedLbl = [['북', 0, -1, '#ffd23f'], ['동', 1, 0, '#e6e2f5'], ['남', 0, 1, '#e6e2f5'], ['서', -1, 0, '#e6e2f5']].map(([s, dx, dz, c]) => ({ key: 'cp' + s, pos: new T.Vector3(dx * (R + 1.8), 0.1, dz * (R + 1.8)), cls: 'cp', html: `<span style="color:${c}">${s}</span>` }));
+    theme(lightOn);
     const v = new T.Vector3();
     function placeLabels() {
       const w = root.clientWidth, h = root.clientHeight, seen = new Set();
@@ -121,7 +132,7 @@
       let g = EN.get(e.id); if (g) return g;
       g = new T.Group(); let m;
       if (e.k === 'boss') {
-        m = new T.Mesh(new T.CylinderGeometry(1.9, 2.3, 4.2, 32), new T.MeshStandardMaterial({ color: 0xb0283a, roughness: 0.6 })); m.position.y = 2.1;
+        m = new T.Mesh(new T.CylinderGeometry(1.5, 1.8, 3.6, 32), new T.MeshStandardMaterial({ color: 0xb0283a, roughness: 0.6 })); m.position.y = 2.1;
         const top = new T.Mesh(new T.ConeGeometry(1.2, 1.6, 4).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffb3b8 })); top.position.set(0, 3.2, 1.9); g.add(top);
         const fc = new T.Mesh(new T.CircleGeometry(5, 32, -Math.PI / 2 - 0.5, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xe5484d, transparent: true, opacity: 0.25, depthWrite: false })); fc.position.y = 0.02; g.add(fc);
       } else if (e.k === 'bomb') {
@@ -184,7 +195,7 @@
     root.querySelector('.fol').addEventListener('change', e => { fol = e.target.value; });
     const ctr = new T.Vector3();
     let raf = 0;
-    const fit = () => { const w = root.clientWidth || 1, h = root.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+    const fit = () => { const w = root.clientWidth || 1, h = root.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!moved && !fol) view(curView); };
     const ro = new ResizeObserver(fit); ro.observe(root); fit();
     function frame() {
       raf = requestAnimationFrame(frame);
@@ -193,7 +204,7 @@
     }
     frame();
     return {
-      update,
+      update, setTheme: theme,
       dispose() { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); renderer.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); root.remove(); }
     };
   }

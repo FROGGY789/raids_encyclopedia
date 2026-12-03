@@ -72,7 +72,7 @@
 .jrp.fsm:not(.lt) .cb .nocast{color:var(--sub)}
 .jrp.fsm:not(.lt) .djump button{background:#3a1a22;color:#ffb3bd}
 .jrp .oldw{display:flex;flex-direction:column;gap:4px;background:#fff4e0;border:2px solid #f0a020;color:#6b3d00;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.5}.jrp .oldw b{font-size:14.5px;color:#8a4a00}.jrp .oldw button{align-self:flex-start;font:inherit;font-weight:800;border:0;border-radius:999px;padding:6px 14px;background:#e07b00;color:#fff;cursor:pointer;margin-top:2px}
-.jrp .v3d{position:absolute;inset:0;z-index:3;background:#0d0c12}.jrp .dban{z-index:6}.jrp .b3d[aria-pressed=true]{background:#2a6fd0;color:#fff;border-color:#2a6fd0}
+.jrp .v3d{position:absolute;inset:0;z-index:3;background:#17161f}.jrp.lt .v3d{background:#f4f3f8}.jrp .dban{z-index:6}.jrp .b3d[aria-pressed=true]{background:#2a6fd0;color:#fff;border-color:#2a6fd0}
 .jrp label{font-size:13px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .jrp .ghostnote{font-size:12px;color:var(--sub,#6f6c78)}
 `;
@@ -241,7 +241,7 @@
       return { pin: [median(P.map(q => q[1])), median(P.map(q => q[2]))], pid: null, t0: P[0][0] * 1000, t1: end };
     }
     const TH = () => light ? { bg: '#f4f3f8', a0: '#ffffff', a1: '#e8e6ef', ring: 'rgba(60,55,85,.6)', grid: 'rgba(60,55,85,.13)', cmp: 'rgba(60,55,85,.85)' } : { bg: '#17161f', a0: '#3a3848', a1: '#2a2936', ring: 'rgba(210,205,235,.55)', grid: 'rgba(210,205,235,.13)', cmp: 'rgba(230,226,245,.75)' };
-    el.querySelector('.lg').addEventListener('change', e => { light = e.target.checked; jrp.classList.toggle('lt', light); try { localStorage.setItem('jamkeon.rp.light', light ? '1' : '0'); } catch (e2) { } draw(true); });
+    el.querySelector('.lg').addEventListener('change', e => { light = e.target.checked; jrp.classList.toggle('lt', light); if (v3 && v3.setTheme) v3.setTheme(light); try { localStorage.setItem('jamkeon.rp.light', light ? '1' : '0'); } catch (e2) { } draw(true); });
     const fsB = el.querySelector('.fsb');
     { const ob = el.querySelector('.oldre'); if (ob) { const fi = () => document.querySelector('.af-re input[type=file]'); ob.addEventListener('click', () => { const f = fi(); if (isFs()) fsB.click(); if (f) f.click(); else alert('전투 화면 맨 아래 「🔁 이 판만 다시 해석」에서 그 날 ACT 로그 파일을 골라 주세요.'); }); } }
     // 3D 보기: 같은 장면 데이터(SC)를 replay3d.js 로 넘김
