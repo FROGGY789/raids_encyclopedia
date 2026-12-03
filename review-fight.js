@@ -981,7 +981,11 @@
     const align = !others.length ? [] : cds.filter(c => c.burst && c.cd >= 110).flatMap(c => c.times.map(t => ({ g: c.g, t, ok: others.some(r => Math.abs(r.t - t) <= 10000) })));
     // 5) 도트: 적에게 걸린 디버프 중 내가 쓴 기술과 이름이 같은 것
     const myNames = new Set(acts.map(a => nm(a.g)));
-    const dots = S.enemyAuras.filter(a => myNames.has(a.name) && a.up > 0.05 && !RAID.some(g => nm(g) === a.name));
+    // GCD 로 거는 도트만 '유지' 대상. 능력 기술 도트(파멸의 진·충격파 등 — 쿨이 지속시간보다 길어서 유지 불가)와
+    // 적 약화(앙갚음·견제 — 전체 공격 직전에 쓰는 것)는 빼고, 그런 건 재사용 기술·경감 항목에서 봄
+    const gcdNames = new Set(acts.filter(a => gcdSet.has(a.g)).map(a => nm(a.g)));
+    const kindOf = g => (window.JAM_STATUS_KIND || {})[String(g >= 1e6 ? g - 1e6 : g)] || null;
+    const dots = S.enemyAuras.filter(a => myNames.has(a.name) && gcdNames.has(a.name) && !['e', 'm', 'v'].includes(kindOf(a.guid || 0)) && a.up > 0.05 && !RAID.some(g => nm(g) === a.name));
     // 6) 힐
     const healAb = entries(P.R.healAb).map(e => ({ name: e.name, guid: e.guid, total: e.total || 0, over: e.overheal || 0, gcd: gcdSet.has(e.guid) }));
     const hTot = healAb.reduce((s, x) => s + x.total, 0), hOver = healAb.reduce((s, x) => s + x.over, 0);
