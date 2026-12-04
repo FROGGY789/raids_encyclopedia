@@ -740,6 +740,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const seq = (items.find(o => o && o.seq) || {}).seq || [];
     const casts = new Set([c.cast, ...seq.map(f => f.cast)].filter(Boolean).map(x => htmlText(String(x))));
     if (casts.has(name)) return 'cast';
+    // 「기술 · 기술」로 묶은 키워드: 하나라도 이 카드에서 쓰는 기술이면 기술
+    if (name.split(/\s*·\s*/).some(x => casts.has(x))) return 'cast';
     const isMob = n => (c.mobk || []).includes(n) || items.some(o => o && typeof o.b === 'string' && (o.b === n || base(o.b) === n));
     if (isMob(name)) return 'mob';
     // 몹 이름 여러 개를 「 · 」로 묶은 키워드도 몹
