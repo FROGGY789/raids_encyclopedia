@@ -537,6 +537,17 @@
     curSum = s;
     if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, reopen: () => openFight(id, month, who) }); backTo = null; } else drawFight(s);
     drawTries(id, who);
+    sqTop(id);
+  }
+  // 전투 화면 맨 위 오른쪽: 공격대에 담기/빼기
+  function sqTop(id) {
+    const put = () => { if (!host || host.querySelector('.lv-sqtop')) return; const on = isSq((listCache || []).find(r => r.id === id) || { id });
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'dbtn lv-sqtop';
+      b.style.cssText = 'float:right;margin:0 0 8px 8px;font-weight:800;' + (on ? 'color:#b07d00' : '');
+      b.textContent = on ? '★ 공격대에 담김' : '☆ 공격대에 담기';
+      b.addEventListener('click', () => { const now = b.textContent.startsWith('☆'); b.textContent = now ? '★ 공격대에 담김' : '☆ 공격대에 담기'; b.style.color = now ? '#b07d00' : ''; setSq(id, now); });
+      host.prepend(b); };
+    put(); setTimeout(put, 400);
   }
   // 트라이 목록 서랍(왼쪽): 같은 묶음의 다른 트라이로 바로 이동
   const TR_KEY = 'jamkeon.act.trOpen';
@@ -592,6 +603,17 @@
   const members = () => { const m = lsGet(MEM_KEY, null); return Array.isArray(m) && m.length ? m : DEF_MEM; };
   // 예전 목록 줄에 파티 정보가 없으면 전투 파일을 읽어 채우고, 다 채우면 목록 파일도 갱신
   let fillP = null, fillH = null;
+  /* 공격대: 내가 골라 담아 둔 전투. 기록 저장소 index.json 줄에 sq:1 (관리자). 저장소에 못 쓰면 이 PC에만 */
+  const SQ_KEY = 'jamkeon.live.squad';
+  const sqLocal = () => new Set(lsGet(SQ_KEY, []));
+  const isSq = r => !!(r && (r.sq || sqLocal().has(r.id)));
+  async function setSq(id, on) {
+    const loc = sqLocal(); on ? loc.add(id) : loc.delete(id); lsSet(SQ_KEY, [...loc]);
+    if (listCache) listCache.forEach(r => { if (r.id === id) r.sq = on ? 1 : 0; });
+    const data = D(); if (data) { try { const cur = await data.getJson('index.json'); const list = (cur && cur.list) || []; const r = list.find(x => x.id === id); if (r && !!r.sq !== on) { if (on) r.sq = 1; else delete r.sq; await data.put('index.json', JSON.stringify({ v: 1, list }), on ? '공격대에 담기' : '공격대에서 빼기'); } } catch (e) {} }
+    refreshViews();
+  }
+  const sqBtn = (id, on) => `<span class="lv-sq" role="button" tabindex="0" data-sq="${esc(id)}" title="${on ? '공격대에서 빼기' : '공격대에 담기'}" style="display:inline-block;margin-left:6px;padding:0 4px;font-size:15px;line-height:1;color:${on ? '#e0a400' : 'rgba(0,0,0,.28)'};cursor:pointer;vertical-align:middle">${on ? '★' : '☆'}</span>`;
   // 던전 줄에 적 최대 HP(hp)가 없으면 전투 파일에서 채움 (보스만 보여 주려고). 뒤에서 돌리고 다 되면 다시 그림
   function fillHp(L) {
     const data = D(); const need = L.filter(r => r.hp == null && !r.local && (r.kind || zoneKind(r.zone)) === '던전');
@@ -646,6 +668,7 @@
     let L0 = []; try { L0 = await list(); } catch (e) { if (opt.only) el.innerHTML = `<p class="hint" style="color:#c0392b">ACT 기록을 못 읽음: ${esc(e.message)}</p>`; return; }
     if (!el.isConnected) return;
     if (!L0.length) { if (opt.only) el.innerHTML = '<p class="hint">아직 ACT 기록 없음. 게임 PC에서 「실시간」 탭으로 ACT에 연결하면 전투마다 쌓임.</p>'; return; }
+    if (opt.sq) { L0 = L0.filter(isSq); if (!L0.length) { el.innerHTML = '<p class="hint">아직 담아 둔 전투 없음. 「내 기록」에서 전투 줄 끝의 ☆을 누르거나, 전투 화면 위의 「☆ 공격대에 담기」를 누르면 여기 모임.</p>'; return; } }
     const who = '나'; // 사람별 보기는 대시보드에서
     const hasName = (r, n) => n === '전체' || (n === '나' ? true : (r.pt || []).some(p => p[0] === n));
     const jobIn = (r, n) => { const p = (r.pt || []).find(x => x[0] === (n === '나' ? r.mn : n)); return p ? (JOB_KO[p[1]] || p[1]) : ''; };
@@ -653,7 +676,7 @@
     const Z = new Map(); L.forEach(r => { const k = r.zone || '기타'; if (!Z.has(k)) Z.set(k, []); Z.get(k).push(r); });
     const box = document.createElement('section'); box.className = 'lv-sum';
     const chips = ['나', ...members(), '전체'].map(n => `<button type="button" class="pl lv-who" data-w="${esc(n)}" aria-pressed="${n === who}" style="display:inline-flex;align-items:center;border:1.5px solid var(--line,#dddbe2);background:${n === who ? 'var(--ink,#16151a)' : 'var(--bg,#f6f5f8)'};color:${n === who ? '#fff' : 'inherit'};border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer">${esc(n)}${n !== '나' && n !== '전체' ? ` <small style="opacity:.7;margin-left:4px">${L0.filter(r => hasName(r, n)).length}</small>` : ''}</button>`).join('');
-    box.innerHTML = `<h3 class="sec" style="margin-top:4px">전투 기록 <small>${L.length}전투 · 누르면 바로 보기${who !== '나' && who !== '전체' ? ` · ${esc(who)} 기준으로 분석` : ''}</small></h3>
+    box.innerHTML = `<h3 class="sec" style="margin-top:4px">${opt.sq ? '공격대 · 담아 둔 전투' : '전투 기록'} <small>${L.length}전투 · 누르면 바로 보기${opt.sq ? ' · ★ 누르면 빼기' : ''}${who !== '나' && who !== '전체' ? ` · ${esc(who)} 기준으로 분석` : ''}</small></h3>
       <div class="dgrid"></div>${L.length ? '' : `<p class="hint">${esc(who)}이(가) 함께한 ACT 기록 없음.</p>`}${opt.only ? '' : '<h3 class="sec" style="margin-top:30px">FFLogs 기록</h3>'}`;
     box.querySelectorAll('.lv-who').forEach(b => b.addEventListener('click', () => { lsSet(WHO_KEY, b.dataset.w); mountSummary(el, go, opt); }));
     const grid = box.querySelector('.dgrid');
@@ -671,7 +694,7 @@
       // 던전 보스 가르기: 이 던전 전투들의 적 최대 HP 하위 25% 값의 3배 이상이면 보스 (쫄 무리는 HP가 훨씬 낮음)
       const hps = arr.map(x => x.hp).filter(h => h > 0).sort((a, b) => a - b), cut = hps.length >= 3 ? hps[Math.floor(hps.length / 4)] * 3 : null;
       const isB = x => cut == null || !(x.hp > 0) || x.hp >= cut;
-      const rowBtn = (r, big) => `<button type="button" class="lv-go2"${r._run ? ' data-run="1" aria-expanded="false"' : ''} data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:${big ? '6px 4px' : '2px 4px 2px 22px'};cursor:pointer;font-size:${big ? 13.5 : 12.5}px${big ? '' : ';opacity:.8'}">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? clearOf(r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths, sizeOf(r)) : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${big ? '' : '└ '}${esc(r.boss || '')}${r._ph ? ` <small class="hint">${r._ph}</small>` : ''} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.fightDur || r.dur)}${r.phases > 1 ? ' · 페이즈 ' + r.phases + '개' : ''}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`;
+      const rowBtn = (r, big) => `<button type="button" class="lv-go2"${r._run ? ' data-run="1" aria-expanded="false"' : ''} data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:${big ? '6px 4px' : '2px 4px 2px 22px'};cursor:pointer;font-size:${big ? 13.5 : 12.5}px${big ? '' : ';opacity:.8'}">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? clearOf(r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths, sizeOf(r)) : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${big ? '' : '└ '}${esc(r.boss || '')}${r._ph ? ` <small class="hint">${r._ph}</small>` : ''} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.fightDur || r.dur)}${r.phases > 1 ? ' · 페이즈 ' + r.phases + '개' : ''}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small>${r._run ? '' : sqBtn(r.lastId || r.id, (r.rows || [r]).some(isSq))}</button>`;
       // 페이즈가 여러 개인 판: 마지막(최종) 페이즈를 크게, 앞 페이즈는 아래에 작게 (던전 카드처럼)
       // 트라이 번호(오래된 판 = 1트) 를 왼쪽에 크게
       const num = (i, html) => items.length >= 2 ? html.replace('<button type="button" class="lv-go2"', `<button type="button" class="lv-go2" data-n="${items.length - i}"`).replace(/(<button type="button" class="lv-go2"[^>]*>)/, `$1<span style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;margin-right:8px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.07);font-weight:800;font-size:12px;color:var(--ink,#16151a);vertical-align:middle">${items.length - i}트</span>`) : html;
@@ -683,6 +706,7 @@
           : rowBtn(Object.assign({}, r, { _ph: `${r.rows.length}페 · 최종` }), true) + r.rows.slice(0, -1).reverse().map((x, k) => rowBtn(Object.assign({}, x, { _ph: `${r.rows.length - 1 - k}페` }), false)).join(''))
         : rowBtn(r, true))).join('');
       c.querySelector('.dtop').addEventListener('click', () => { const o = !c.classList.contains('open'); window.JamFold ? window.JamFold(body, o, c) : (body.hidden = !o); c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });
+      body.querySelectorAll('.lv-sq').forEach(x => { const f = e => { e.stopPropagation(); e.preventDefault(); const r0 = arr.find(q => q.id === x.dataset.sq); const run = items.find(q => (q.lastId || q.id) === x.dataset.sq); const ids = run && run.rows && !dun ? run.rows.map(q => q.id) : [x.dataset.sq]; const on = !(r0 ? isSq(r0) : false) && !(run && (run.rows || [run]).some(isSq)); x.textContent = on ? '★' : '☆'; x.style.color = on ? '#e0a400' : 'rgba(0,0,0,.28)'; ids.reduce((p, i) => p.then(() => setSq(i, on)), Promise.resolve()); }; x.addEventListener('click', f); x.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') f(e); }); });
       body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => { if (b.dataset.run) { const sub = b.nextElementSibling, o = sub.hidden; sub.hidden = !o; b.setAttribute('aria-expanded', o); const c2 = b.querySelector('.lv-car'); if (c2) c2.textContent = o ? '▴' : '▾'; return; } S.tries = { zone: zn, list: items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0) })) }; go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who); }));
       if (multi && items.length >= 2) {
         body.insertAdjacentHTML('afterbegin', `<button type="button" class="lv-cmp" style="display:block;width:100%;margin:6px 0 8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.8);font:inherit;font-size:13.5px;font-weight:800;color:var(--ac);cursor:pointer;text-align:left">트라이 ${items.length}번 비교 →</button>`);
@@ -856,5 +880,5 @@
 
   function openIn(el, id, month, who) { host = el; openFight(id, month, who); }
 
-  window.JamLive = { PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, isSq, setSq, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();

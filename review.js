@@ -350,7 +350,7 @@ html.jh-on .rv-fab{display:none}
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
       dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><div class="tabs" role="tablist">
-        <button type="button" data-t="logs">내 기록</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="live">실시간</button><button type="button" data-t="set">설정</button></div>
+        <button type="button" data-t="logs">내 기록</button><button type="button" data-t="squad">공격대</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="live">실시간</button><button type="button" data-t="set">설정</button></div>
         <button type="button" class="x" aria-label="닫기">✕</button></div><div class="rv-bd"></div></div>`;
       document.body.appendChild(dlg);
       bd = dlg.querySelector('.rv-bd');
@@ -414,7 +414,7 @@ html.jh-on .rv-fab{display:none}
     if (!pulledOnce && window.JamFight && window.JamFight.pull) { pulledOnce = true; window.JamFight.pull().then(n => { if (n && tab === t && t !== 'live' && t !== 'set') show(tab); }); }
     tab = t; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
     if (t === 'live') { if (window.JamLive) window.JamLive.render(bd); else bd.innerHTML = '<p class="hint">실시간 모듈을 못 불러옴</p>'; }
-    else if (t === 'set') renderSet(); else if (t === 'notes') renderNotes(); else if (t === 'dash') renderDash(); else renderLogs();
+    else if (t === 'set') renderSet(); else if (t === 'notes') renderNotes(); else if (t === 'dash') renderDash(); else if (t === 'squad') renderSquad(); else renderLogs();
   }
 
   function renderSet() {
@@ -627,6 +627,13 @@ html.jh-on .rv-fab{display:none}
   }
   // ACT 실시간 기록 묶음 (FFLogs 가 안 될 때도 보이게)
   const openAct = (id, m, who) => { tab = 'fight'; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === 'logs'))); window.JamLive.setBack(() => show('logs')); window.JamLive.openIn(bd, id, m, who); };
+  // 공격대 탭: 내가 담아 둔 ACT 전투만
+  function renderSquad() {
+    if (!window.JamLive || !window.JamLive.mountSummary) { bd.innerHTML = '<p class="hint">ACT 모듈을 못 불러옴</p>'; return; }
+    bd.innerHTML = '<div class="list"><p class="hint">불러오는 중…</p></div>';
+    const go = (id, m, who) => { tab = 'fight'; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === 'squad'))); window.JamLive.setBack(() => show('squad')); window.JamLive.openIn(bd, id, m, who); };
+    window.JamLive.mountSummary(bd.querySelector('.list'), go, { only: 1, sq: 1 });
+  }
   const mountAct = (l, only) => { if (l && window.JamLive && window.JamLive.mountSummary) window.JamLive.mountSummary(l, openAct, { only }); };
   // FFLogs 는 사용량 제한이 있어서 기본은 ACT 기록만. 버튼으로 켤 때만 FFLogs 목록을 불러옴
   const FF_KEY = 'jamkeon.review.ffOn', ffOn = () => lsGet(FF_KEY, false);
