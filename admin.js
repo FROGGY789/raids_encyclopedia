@@ -191,7 +191,7 @@ html.adm-on image-slot{outline:2px dashed color-mix(in srgb,var(--accent,#a597e3
     fab.type = 'button'; fab.className = 'adm-fab' + (token ? ' on' : '');
     fab.innerHTML = token ? '<i></i>관리자 · 로그아웃' : '관리자';
     fab.title = token ? '사진 칸에 이미지를 끌어다 놓거나 클릭해서 올림' : '관리자 로그인';
-    fab.addEventListener('click', () => token ? (confirm('관리자 로그아웃?') && logout()) : openLogin());
+    fab.addEventListener('click', async () => token ? ((await JamUI.confirm('관리자에서 로그아웃할까?', { ok: '로그아웃' })) && logout()) : openLogin());
     document.body.appendChild(fab);
     // 방문 통계 페이지 바로가기 (로그인했을 때만 · 통계 페이지 자신에서는 숨김)
     if (token && !/stats\.html$/.test(location.pathname)) {

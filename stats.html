@@ -6,7 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>방문 통계</title>
 <link rel="icon" href="./favicon.svg">
-<script src="./admin.js?v=20261209a"></script>
+<script src="./ui-dialog.js?v=20261214c"></script>
+<script src="./admin.js?v=20261214c"></script>
 <style>
 :root{--bg:#f6f5f8;--card:#fff;--ink:#16151a;--sub:#6f6c78;--line:#e7e4ee;--acc:#6b5bd6;--acc2:#b9b0f0;--warn:#b5651d;--good:#2f8a55;--bad:#c0392b}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121117;--card:#1c1a24;--ink:#ecebf2;--sub:#a29fb0;--line:#2d2a38;--acc:#a294ff;--acc2:#4c4380;--warn:#e0a060;--good:#5cc08a;--bad:#ff7a6b}}
@@ -202,7 +203,7 @@ table.tv td,table.tv th{border-bottom:1px solid var(--line);padding:3px 10px 3px
       const refName = s => s.name ? s.name : '(직접 입력 · 즐겨찾기 · 메신저)';
       const stamp = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
       body.innerHTML = `
-        <div class="bar2"><span class="sub">마지막 갱신 ${stamp} · 5분마다 자동 갱신</span><button class="btn ghost sm" id="reload">지금 새로고침</button><a class="sub" href="https://${esc(gcCode)}.goatcounter.com" target="_blank" rel="noopener">GoatCounter에서 크게 보기 ↗</a></div>
+        <div class="bar2"><span class="sub">마지막 갱신 ${stamp} · 새로 보려면 「지금 새로고침」</span><button class="btn ghost sm" id="reload">지금 새로고침</button><a class="sub" href="https://${esc(gcCode)}.goatcounter.com" target="_blank" rel="noopener">GoatCounter에서 크게 보기 ↗</a></div>
         <div class="tiles">
           <div class="tile big"><b>${nf(total)}</b><span>방문자 · 최근 ${days}일 ${delta(total, ptotal)}</span><small>이전 ${days}일 ${nf(ptotal)}명</small></div>
           <div class="tile"><b>${nf(today)}</b><span>오늘 ${delta(today, yday)}</span><small>어제 ${nf(yday)}명</small></div>
@@ -219,7 +220,6 @@ table.tv td,table.tv th{border-bottom:1px solid var(--line);padding:3px 10px 3px
         <p class="sub" style="margin-top:12px">「어디서 링크 타고 왔나」에 모르는 카페·디스코드·사이트가 보이면 누가 주소를 퍼뜨린 거예요. 시간이 이상하면 GoatCounter Settings에서 시간대를 <b>Asia/Seoul</b>로 바꿔 주세요.</p>`;
       bars($('#gcChart'), daily, '방문자');
       $('#reload').onclick = () => loadSite();
-      refreshT = setTimeout(() => { if (!document.hidden) loadSite(); }, 5 * 60 * 1000);
     } catch (e) {
       const auth = e.status === 401 || e.status === 403;
       body.innerHTML = auth ? keyForm('API 키가 틀렸거나 권한이 없어요 — 다시 넣어 주세요') : `<div class="note">GoatCounter에서 숫자를 못 받아왔어요 (${esc(e.message)}). 광고 차단기가 goatcounter.com을 막고 있으면 이 페이지에서만 꺼 주세요. <button class="btn ghost sm" id="reload">다시 시도</button></div>`;

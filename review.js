@@ -479,7 +479,7 @@ html.jh-on .rv-fab{display:none}
     gql('query{rateLimitData{limitPerHour pointsSpentThisHour pointsResetIn}}').then(d => { const x = d.rateLimitData, el = bd.querySelector('.rl'); if (el && x) el.textContent = `FFLogs 사용량: 이번 1시간 ${Math.round(x.pointsSpentThisHour)} / ${x.limitPerHour} 포인트 · ${Math.ceil(x.pointsResetIn / 60)}분 뒤 초기화`; }).catch(e => { const el = bd.querySelector('.rl'); if (el) el.textContent = e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 씀 (1시간 안에 풀림)' : ''; });
     window.JamFFCache.count().then(n => { const el = bd.querySelector('.cc'); if (el) el.textContent = `이 브라우저에 저장된 전투 데이터 ${n || 0}개 (다시 열 때 FFLogs 사용량 0)`; });
     bd.querySelector('.memsv').addEventListener('click', () => { const v = bd.querySelector('.memtx').value.split(/[,\n]+/).map(x => x.trim()).filter(Boolean); lsSet('jamkeon.live.members', v); bd.querySelector('.memmsg').textContent = `저장됨 · ${v.length}명`; });
-    bd.querySelector('.ccl').addEventListener('click', async () => { if (!confirm('저장된 전투 데이터를 비울까? 다음에 열 때 FFLogs 에서 다시 받아옴.')) return; await window.JamFFCache.clear(); renderSet(); });
+    bd.querySelector('.ccl').addEventListener('click', async () => { if (!await JamUI.confirm('저장된 전투 데이터를 비울까?\n다음에 열 때 FFLogs 에서 다시 받아옴.', { ok: '비우기' })) return; await window.JamFFCache.clear(); renderSet(); });
     const val = n => bd.querySelector(`[name=${n}]`).value.trim();
     const keep = () => { cfg = { id: val('id'), secret: val('secret'), name: val('name'), server: val('server'), region: 'KR' }; lsSet(LS, cfg); };
     bd.querySelector('.save').addEventListener('click', () => { keep(); lsSet(TOK, null); show('logs'); });
@@ -1133,7 +1133,7 @@ html.jh-on .rv-fab{display:none}
         ${n.fb && n.fb.length ? `<ol style="margin:8px 0 0;padding-left:20px;font-size:13px">${n.fb.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${n.memo ? `<p>${esc(n.memo)}</p>` : ''}`;
       d.querySelector('.op').addEventListener('click', () => openFight(n.code, n.fid));
       const del = d.querySelector('.del'); if (del) del.addEventListener('click', async () => {
-        if (!confirm('이 반성노트를 지울까?')) return;
+        if (!await JamUI.confirm('이 반성노트를 지울까?', { ok: '지우기' })) return;
         list.splice(list.indexOf(n), 1); await A().save(FILE, JSON.stringify(list, null, 1), '회초리 노트 삭제', '삭제됨'); renderNotes();
       });
       bd.appendChild(d);

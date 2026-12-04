@@ -202,9 +202,9 @@ dialog.rm::backdrop{background:rgba(10,12,20,.45)}
           mk('↑', '위로', () => { if (i > 0) { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; render(); } }),
           mk('↓', '아래로', () => { if (i < rows.length - 1) { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; render(); } }),
           mk('⤓', '맨 아래로', () => { if (i < rows.length - 1) { rows.push(rows.splice(i, 1)[0]); render(); } }),
-          mk('삭제', '이 카드 삭제', () => {
+          mk('삭제', '이 카드 삭제', async () => {
             const extra = r.id === 'uwu' ? '\n(절테마 기믹 노트가 연결된 카드임)' : '';
-            if (confirm(`"${r.name}" 카드를 지울까?${extra}`)) { rows.splice(i, 1); render(); }
+            if (await JamUI.confirm(`"${r.name}" 카드를 지울까?${extra}`, { ok: '지우기' })) { rows.splice(i, 1); render(); }
           }, 'del'));
         row.appendChild(ops);
         list.appendChild(row);

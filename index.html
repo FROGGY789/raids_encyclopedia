@@ -7,10 +7,11 @@
 <link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="./favicon-64.png?v=2" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2">
-<script src="./admin.js?v=20261209a"></script>
-<script src="./visitor.js?v=20261211e"></script>
-<script src="./raids.js?v=20261210a"></script>
-<script src="./review.js?v=20261214b"></script>
+<script src="./ui-dialog.js?v=20261214c"></script>
+<script src="./admin.js?v=20261214c"></script>
+<script src="./visitor.js?v=20261214c"></script>
+<script src="./raids.js?v=20261214c"></script>
+<script src="./review.js?v=20261214c"></script>
 <script src="./gcd-ids.js?v=20261201o"></script>
 <script src="./mit-ids.js?v=20261202a"></script>
 <script src="./lv-data.js?v=20261211a"></script>
@@ -20,11 +21,11 @@
 <script src="./review-fight.js?v=20261211b"></script>
 <script src="./act-zones.js?v=20261202j"></script>
 <script src="./act-fight.js?v=20261211b"></script>
-<script src="./act-live.js?v=20261214b"></script>
-<script src="./sim.js?v=20261204f"></script>
+<script src="./act-live.js?v=20261214c"></script>
+<script src="./sim.js?v=20261214c"></script>
 <script src="./ab-en.js?v=20261206a"></script>
 <script src="./notes-link.js?v=20261207a"></script>
-<script src="./replay.js?v=20261208d"></script>
+<script src="./replay.js?v=20261214c"></script>
 <script src="./replay3d.js?v=20261208d"></script>
 <script src="./hub.js?v=20261211e"></script>
 <script src="./track.js?v=20261209a"></script>
@@ -41,12 +42,12 @@
 <script src="./notes-ex.js?v=20261206h"></script>
 <script src="./notes-ex-more.js?v=20261204m"></script>
 <script src="./notes-seq-ex.js?v=20261204m"></script>
-<script src="./notes-hw.js?v=20261214b"></script>
+<script src="./notes-hw.js?v=20261214c"></script>
 <script src="./notes-hw-1.js?v=20261201i"></script>
 <script src="./notes-hw-2.js?v=20261201i"></script>
 <script src="./notes-hw-3.js?v=20261201i"></script>
-<script src="./notes-arr-r1.js?v=20261214a"></script>
-<script src="./notes-arr-r2.js?v=20261214a"></script>
+<script src="./notes-arr-r1.js?v=20261214c"></script>
+<script src="./notes-arr-r2.js?v=20261214c"></script>
 <script src="./notes-arr-r2s.js?v=20261214a"></script>
 <script src="./notes-arr-r3.js?v=20261214a"></script>
 <script src="./notes-arr-ct.js?v=20261208a"></script>
@@ -56,7 +57,7 @@
 <script src="./notes-hw-ct.js?v=20261209a"></script>
 <script src="./notes-mit.js?v=20261212a"></script>
 <script src="./cast-ko.js?v=20261211d"></script>
-<script src="./arena3d.js?v=20261214a"></script>
+<script src="./arena3d.js?v=20261214c"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -743,7 +744,7 @@ class Component extends DCLogic {
         canEdit:!!(window.JamAdmin&&window.JamAdmin.on),
         edit:()=>{this.setState({editId:l.id,form:{date:l.date,start:l.start||'',end:l.end||'',best:l.best,cat:l.cat||'try',memo:l.memo||'',members:{...(l.members||{})},jobs:{...(l.jobs||{})}}});
           setTimeout(()=>{const t=document.querySelector('textarea[placeholder^="오늘 막힌 곳"]');if(t){t.scrollIntoView({block:'center',behavior:'smooth'});t.focus()}},50)},
-        remove:()=>{if(!confirm(`${l.date} 기록을 삭제할까?`))return;this.persistLogs(L=>{L[view]=(L[view]||[]).filter(x=>x.id!==l.id)},`트라이 일지 삭제: ${view} ${l.date}`)}})),
+        remove:async()=>{if(!await JamUI.confirm(`${l.date} 기록을 삭제할까?`,{ok:'삭제'}))return;this.persistLogs(L=>{L[view]=(L[view]||[]).filter(x=>x.id!==l.id)},`트라이 일지 삭제: ${view} ${l.date}`)}})),
       noLogs:!L.length};
   }
 }

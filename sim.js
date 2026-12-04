@@ -170,8 +170,8 @@
       loadSel.innerHTML = h;
       loadSel.value = cur.id != null ? 's:' + list.findIndex(s => s.id === cur.id) : '';
     }
-    loadSel.addEventListener('change', () => {
-      if (dirty && !confirm('저장 안 한 변경이 있음. 버리고 불러올까?')) { fillLoad(); return; }
+    loadSel.addEventListener('change', async () => {
+      if (dirty && !await JamUI.confirm('저장 안 한 변경이 있음. 버리고 불러올까?', { ok: '불러오기' })) { fillLoad(); return; }
       const v = loadSel.value;
       clearTimeout(autoT);
       if (!v) cur = fresh();
@@ -198,10 +198,10 @@
     root.querySelectorAll('.plans .pl').forEach(b => b.addEventListener('click', () => { if (+b.dataset.p === pi) return; storePlan(); loadPlan(+b.dataset.p); }));
     root.querySelector('.plans .cp').addEventListener('click', () => { CLIP = { type: 'plan', items: clone(cur.items), memo: cur.memo || '', label: `${pi + 1}안` }; syncPlans(); status(`${pi + 1}안 복사함 · 다른 안에서 붙여넣기`, 'ok'); });
     root.querySelector('.plans .ps').addEventListener('click', paste);
-    function paste() {
+    async function paste() {
       if (!CLIP) return;
       if (CLIP.type === 'item') { record(); const o = clone(CLIP.item); nudge(o); cur.items.push(o); sel = cur.items.length - 1; touch(); render(); props(); syncPlans(); return; }
-      if (cur.items.length && !confirm(`${pi + 1}안을 ${CLIP.label} 내용으로 바꿀까? (Ctrl+Z로 되돌릴 수 있음)`)) return;
+      if (cur.items.length && !await JamUI.confirm(`${pi + 1}안을 ${CLIP.label} 내용으로 바꿀까?\n(Ctrl+Z로 되돌릴 수 있음)`, { ok: '바꾸기' })) return;
       record(); cur.items = clone(CLIP.items); if (CLIP.memo && !cur.memo) { cur.memo = CLIP.memo; memo.value = cur.memo; }
       sel = -1; touch(); render(); props(); syncPlans();
     }
@@ -230,7 +230,7 @@
     $('.saveas').addEventListener('click', () => save(true));
     $('.rm').addEventListener('click', async () => {
       if (!cur.id) { cur = fresh(); nm.value = ''; loadPlan(0); return; }
-      if (!confirm(`"${cur.name}" 전략을 삭제할까?`)) return;
+      if (!await JamUI.confirm(`"${cur.name}" 전략을 삭제할까?`, { ok: '삭제' })) return;
       list = store[raid] = list.filter(s => s.id !== cur.id);
       try { await persist(raid, list, `전략 삭제: ${cur.name}`); } catch (e) { alert('삭제 실패: ' + e.message); }
       cur = fresh(); nm.value = ''; fillLoad(); loadPlan(0); status('삭제함', '');
@@ -341,7 +341,7 @@
       const h = document.createElement('h4'); h.textContent = '선택한 항목'; pal.appendChild(h);
       const pp = document.createElement('div'); pp.className = 'props'; pal.appendChild(pp);
       const cl = document.createElement('div'); cl.className = 'g';
-      b(cl, '전체 지우기', () => { if (cur.items.length && confirm('판을 모두 지울까? (Ctrl+Z로 되돌릴 수 있음)')) { record(); cur.items = []; sel = -1; touch(); render(); props(); } }, 'del');
+      b(cl, '전체 지우기', async () => { if (cur.items.length && await JamUI.confirm('판을 모두 지울까?\n(Ctrl+Z로 되돌릴 수 있음)', { ok: '모두 지우기' })) { record(); cur.items = []; sel = -1; touch(); render(); props(); } }, 'del');
       pal.appendChild(cl);
     }
 

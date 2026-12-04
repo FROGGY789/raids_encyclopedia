@@ -620,7 +620,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       else if (e.key === 'ArrowLeft') { e.preventDefault(); CONT = false; if (R && R.stepBy) R.stepBy(-1); else go(-1, false); }
     });
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-    dlg.addEventListener('cancel', e => { if (EDIT && dirty() && !confirm('저장 안 한 편집이 있음. 닫을까?')) e.preventDefault(); });
+    dlg.addEventListener('cancel', e => { if (EDIT && dirty()) { e.preventDefault(); JamUI.confirm('저장 안 한 편집이 있음. 닫을까?', { ok: '닫기' }).then(y => { if (y) { EDITS = JSON.parse(JSON.stringify(SAVED)); applyAll(); refresh2D(); dlg.close(); } }); } });
     dlg.addEventListener('close', () => { if (sideEl.dataset.mode === 'tools') { sideEl.dataset.mode = ''; sideEl.innerHTML = ''; sideEl.classList.remove('on'); if (OPTS.toolsClose) OPTS.toolsClose(); } if (document.fullscreenElement && dlg.contains(document.fullscreenElement)) document.exitFullscreen().catch(() => {}); CONT = false; CONT_PHASE = null; CARRY = null; EDIT = false; VIEWOFF = 0; SEL = -1; camState = null; CUR = null; if (dirty()) { EDITS = JSON.parse(JSON.stringify(SAVED)); applyAll(); refresh2D(); } teardown(); dropRenderer(); });
   }
 
@@ -684,7 +684,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 
   async function open(items, opts = {}) {
     ensureDialog();
-    if (EDIT && dirty() && items !== CUR && !confirm('저장 안 한 편집이 있음. 버리고 넘어갈까?')) return;
+    if (EDIT && dirty() && items !== CUR && !await JamUI.confirm('저장 안 한 편집이 있음. 버리고 넘어갈까?', { ok: '버리기' })) return;
     if (items !== CUR && dirty()) { EDITS = JSON.parse(JSON.stringify(SAVED)); applyAll(); refresh2D(); }
     if (items !== CUR) { EDIT = EDIT && !!metaOf(items); SEL = -1; MSEL.clear(); }
     if (!opts.keepCam) camState = null;
@@ -1280,6 +1280,49 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       LAST = STEPS.length - 1;
     }
 
+    /* 원칙: 공략 순서의 모든 줄에는 자기 장면이 있음.
+     * 같은 장면(같은 배치)에 줄이 여럿 걸리면, 두 번째 줄부터는 그 장면을 복사한 「강조 장면」을 끼워 넣고
+     * 그 줄이 말하는 것(롤 · 보스/쫄 · 징 · 글자)을 빛나는 고리와 말풍선으로 짚어 줌 */
+    const LINES0 = meta ? (meta.c.steps || []) : (OPTS.steps || []);
+    const baseLine = i => {
+      const sqm = meta && meta.c.seqMap; if (sqm && sqm[i] != null) return Math.min(LAST, Math.max(0, FIRST_SEQ + sqm[i] - 1));
+      const m = meta && meta.c.stepMap; if (m && m[i] != null) return Math.min(LAST, Math.max(0, m[i] - 1));
+      return LINES0.length > 1 ? Math.round(i * LAST / (LINES0.length - 1)) : LAST;
+    };
+    const LINEMAP = [];
+    if (LINES0.length) {
+      const grp = new Map(); LINES0.forEach((_, i) => { const b = baseLine(i); if (!grp.has(b)) grp.set(b, []); grp.get(b).push(i); });
+      const insertAt = (idx, line) => {
+        STEPS.splice(idx, 0, { name: '강조', cap: strip(htmlText(String(LINES0[line] || ''))).replace(/^\[[^\]]*\]\s*/, '').slice(0, 80), dur: 1.6, emph: line });
+        pawnsE.forEach(e => { e.pos.splice(idx, 0, e.pos[idx - 1]); e.paths.splice(idx, 0, undefined); });
+        unitsE.forEach(e => e.upos.splice(idx, 0, e.upos[idx - 1]));
+        ENT.forEach(e => { if (e.at >= idx) e.at++; if (e.goneAt != null && e.goneAt >= idx) e.goneAt++; });
+      };
+      let off = 0;
+      for (let st = 0; st <= LAST; st++) {
+        const ls = grp.get(st); if (!ls) continue;
+        const b = st + off; LINEMAP[ls[0]] = b;
+        for (let j = 1; j < ls.length; j++) { insertAt(b + j, ls[j]); LINEMAP[ls[j]] = b + j; }
+        off += ls.length - 1;
+      }
+      if (off) { LAST = STEPS.length - 1; STEPS.forEach((x, k) => { if (/^\d+$/.test(x.name)) x.name = String(k + 1); }); }
+      // 강조 대상: 줄 글에서 롤 · 보스/쫄 이름 · 징 · 그림 속 글자 찾기
+      const ROLEW = { '탱커': ['T1', 'T2'], '힐러': ['H1', 'H2'], '근딜': ['D1', 'D2'], '원딜': ['D3', 'D4'], '딜러': ['D1', 'D2', 'D3', 'D4'], 'MT': ['T1'], 'ST': ['T2'] };
+      // 화면이 하나도 안 바뀌는 장면(이동·보스 이동·시전·새로 생기거나 사라지는 것 없음)도 그 줄을 강조로 보여 줌
+      const moved = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5;
+      const changed = k => !!(STEPS[k].cast || pawnsE.some(e => moved(e.pos[k], e.pos[k - 1]) || e.paths[k]) || unitsE.some(e => moved(e.upos[k], e.upos[k - 1])) || ENT.some(e => e.at === k || e.goneAt === k));
+      for (let k = 1; k <= LAST; k++) if (STEPS[k].emph == null && !changed(k)) { const li = LINEMAP.indexOf(k); if (li >= 0) STEPS[k].emph = li; }
+      STEPS.forEach((x, k) => {
+        const li = x.emph != null ? x.emph : null; if (li == null) return;
+        const t = htmlText(String(LINES0[li] || '')), roles = new Set(), units = [];
+        (t.match(/\b[THD][1-4]\b/g) || []).forEach(r => roles.add(r));
+        Object.entries(ROLEW).forEach(([w, rs]) => { if (t.includes(w)) rs.forEach(r => roles.add(r)); });
+        unitsE.forEach(e => { const o = items[e.idx]; const n = o && (o.b != null ? strip(String(o.b)).replace(/#\d+$/, '') : ''); if (n && n.length >= 2 && t.includes(n)) units.push(e); });
+        ENT.forEach(e => { const o = items[e.idx]; if (e.kind !== 'unit' && o && o.t && strip(o.t).length >= 2 && t.includes(strip(o.t).slice(0, 6))) units.push(e); });
+        x.hi = { roles: [...roles].filter(r => pawnsE.some(p => p.role === r)), units };
+      });
+    }
+
     const easeO = t => 1 - Math.pow(1 - t, 3);
     const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     const backO = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
@@ -1502,6 +1545,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     // 공략 순서 문장 ↔ 재생 단계: 카드에 stepMap:[단계번호,...] 이 있으면 그걸 쓰고, 없으면 순서대로 고르게 나눔
     const lineCount = meta ? (meta.c.steps || []).length : (OPTS.steps || []).length;
     const lineStep = i => {
+      if (LINEMAP[i] != null) return LINEMAP[i];
       const sqm = meta && meta.c.seqMap;
       if (sqm && sqm[i] != null) return Math.min(LAST, Math.max(0, FIRST_SEQ + sqm[i] - 1));
       const m = meta && meta.c.stepMap;
@@ -1693,8 +1737,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     }
     if (A && A.on && meta) {
       const ge = grp('편집');
-      ge.appendChild(btn(EDIT ? '편집 끝내기' : '✎ 편집', EDIT, () => {
-        if (EDIT && dirty() && !confirm('저장 안 한 편집이 있음. 편집 취소하고 끝낼까?')) return;
+      ge.appendChild(btn(EDIT ? '편집 끝내기' : '✎ 편집', EDIT, async () => {
+        if (EDIT && dirty() && !await JamUI.confirm('저장 안 한 편집이 있음. 편집 취소하고 끝낼까?')) return;
         if (EDIT && dirty()) { EDITS = JSON.parse(JSON.stringify(SAVED)); applyAll(); refresh2D(); }
         EDIT = !EDIT; rebuild();
       }));
@@ -1712,9 +1756,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           } catch (e) { alert('저장 실패: ' + e.message); b.textContent = '저장'; b.disabled = false; }
         }));
         ge.appendChild(btn('편집 취소', null, () => { EDITS = JSON.parse(JSON.stringify(SAVED)); applyAll(); refresh2D(); rebuild(); }));
-        ge.appendChild(btn('이 기믹 원래대로', null, () => {
+        ge.appendChild(btn('이 기믹 원래대로', null, async () => {
           if (!EDITS[meta.key]) { alert('이 기믹은 편집한 적 없음 (원래 상태)'); return; }
-          if (!confirm('이 기믹의 위치 편집을 모두 지우고 처음 데이터로 돌림. 저장을 눌러야 반영됨.')) return;
+          if (!await JamUI.confirm('이 기믹의 위치 편집을 모두 지우고 처음 데이터로 돌림.\n저장을 눌러야 반영됨.', { ok: '되돌리기' })) return;
           delete EDITS[meta.key]; applyCard(meta.ph, meta.ci); refresh2D(); rebuild();
         }, 'warn'));
         ge.appendChild(btn('편집 이력', null, () => showHistory()));
@@ -1743,7 +1787,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (i > 0) {
           const b = document.createElement('button'); b.type = 'button'; b.textContent = '이 버전으로 되돌리기';
           b.addEventListener('click', async () => {
-            if (!confirm(`${s.textContent} 버전으로 모든 기믹 편집을 되돌림. 진행?`)) return;
+            if (!await JamUI.confirm(`${s.textContent} 버전으로 모든 기믹 편집을 되돌릴까?`, { ok: '되돌리기' })) return;
             b.disabled = true; b.textContent = '되돌리는 중…';
             try {
               const txt = await A.get(EDITS_FILE, c.sha);
@@ -1759,7 +1803,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       });
       const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'sbtn'; reset.textContent = '모든 편집 지우기 (전부 원래 데이터로)';
       reset.addEventListener('click', async () => {
-        if (!confirm('모든 기믹의 편집을 지우고 처음 데이터로 돌림. 진행?')) return;
+        if (!await JamUI.confirm('모든 기믹의 편집을 지우고 처음 데이터로 돌릴까?', { ok: '모두 지우기', danger: true })) return;
         try { await A.save(EDITS_FILE, '{}', '모든 기믹 편집 초기화'); EDITS = {}; SAVED = {}; applyAll(); refresh2D(); rebuild(); setTimeout(showHistory, 600); }
         catch (e) { alert('실패: ' + e.message); }
       });
@@ -2136,6 +2180,24 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     let fpsT0 = 0, fpsN = 0;
     let raf = 0, viewOff = dlg.open ? VIEWOFF : 0; // 편집으로 다시 그릴 때 화면이 옆으로 튀지 않게 이전 값 유지
     const clock = new T.Clock();
+    // 강조 장면: 줄이 말하는 대상 밑에 금색 고리 + 위에 말풍선 (같은 배치에서 설명만 늘어난 줄도 눈에 보이게)
+    const HLX = { rings: [], cap: new Map() };
+    const hlRing = () => { const m = new T.Mesh(track(new T.RingGeometry(9, 12.5, 48)), track(new T.MeshBasicMaterial({ color: '#ffc21a', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }))); m.rotation.x = -Math.PI / 2; m.position.y = 0.9; m.visible = false; m.renderOrder = 5; G.units.add(m); return m; };
+    const hlCap = i => { if (HLX.cap.has(i)) return HLX.cap.get(i); const raw = String(STEPS[i].cap || ''); const sp = window.JamMit && window.JamMit.splitStep ? window.JamMit.splitStep(raw) : { head: raw };
+      let t = strip(htmlText(sp.head || raw)).replace(/[\s.:]+$/, ''); if (t.length > 26) t = t.slice(0, 25) + '…';
+      const l = label('★ ' + t, { color: '#1a1406', bg: '#ffd34d', size: 5.2 }); l.visible = false; G.units.add(l); HLX.cap.set(i, l); return l; };
+    function drawHL(t) {
+      const sx = STEPS[cur], hi = sx && sx.hi; let n = 0;
+      HLX.cap.forEach((l, i) => { if (i !== cur) l.visible = false; });
+      if (hi) {
+        const tg = hi.roles.map(r => pawns[r] && pawns[r].g).filter(Boolean).concat(hi.units.map(e => e.g).filter(g => g && g.visible !== false));
+        const k = REDUCED ? 0.6 : (Math.sin(t * 5) + 1) / 2;
+        tg.slice(0, 8).forEach(g => { const r = HLX.rings[n] || (HLX.rings[n] = hlRing()); r.visible = true; r.position.x = g.position.x; r.position.z = g.position.z; const sc = 1 + 0.3 * k; r.scale.set(sc, sc, 1); r.material.opacity = 0.45 + 0.5 * k; n++; });
+        const l = hlCap(cur); l.visible = true; const g0 = tg[0];
+        l.position.set(g0 ? g0.position.x : 0, (g0 ? 36 : 30) + (REDUCED ? 0 : Math.sin(t * 2.5) * 1.5), g0 ? g0.position.z : 0);
+      }
+      for (let j = n; j < HLX.rings.length; j++) HLX.rings[j].visible = false;
+    }
     (function loop() {
       raf = requestAnimationFrame(loop);
       const t = clock.getElapsedTime();
@@ -2157,6 +2219,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (strokes.length) ink._dirty = 1;
       if (!REDUCED) animators.forEach(f => f(t));
       if (FOCUS && pawns[FOCUS]) { const s = 1 + 0.15 * Math.sin(t * 4); pawns[FOCUS].ring.scale.set(s, s, s); }
+      drawHL(t);
       ENT.forEach(e => { const w = e.kind === 'unit' && e.g.userData.wm; if (!w) return; const on = GLOW.has(w.m);
         w.ring.visible = on;
         if (on) { const k = REDUCED ? 0.5 : (Math.sin(t * 6) + 1) / 2, sc = 1 + 0.35 * k; w.ring.scale.set(sc, sc, 1); w.ring.material.opacity = 0.35 + 0.55 * k;
