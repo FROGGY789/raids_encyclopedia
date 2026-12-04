@@ -48,7 +48,7 @@
 <script src="./notes-arr-r1.js?v=20261213a"></script>
 <script src="./notes-arr-r2.js?v=20261212c"></script>
 <script src="./notes-arr-r2s.js?v=20261213a"></script>
-<script src="./notes-arr-r3.js?v=20261210a"></script>
+<script src="./notes-arr-r3.js?v=20261213a"></script>
 <script src="./notes-arr-ct.js?v=20261208a"></script>
 <script src="./notes-hw-r1.js?v=20261209a"></script>
 <script src="./notes-hw-r2.js?v=20261209a"></script>
@@ -117,6 +117,13 @@ html{scroll-behavior:smooth}
 .exp-tabs button.on{background:var(--ink,#16151a);color:var(--bg,#f6f5f8)}.exp-tabs button.on b,.exp-tabs button.on i{color:color-mix(in srgb,var(--bg,#f6f5f8) 75%,transparent)}
 .kind-tabs{margin-top:10px;padding:4px}.kind-tabs button{padding:7px 14px;font-size:13px}
 .exp-tabs button[disabled]{opacity:.38;cursor:default}
+.nav-hov{position:relative;outline:none}
+.nav-hint{margin-left:6px;padding:4px 9px;border-radius:999px;letter-spacing:.08em;background:color-mix(in srgb,var(--accent,#a597e3) 16%,transparent);color:var(--ink,#16151a);transition:opacity .25s}
+.nav-drop{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s ease,opacity .25s}
+.nav-drop>div{overflow:hidden;padding:0 30px 30px 2px;margin:0 -30px -30px -2px}
+.nav-hov:hover .nav-drop,.nav-hov:focus-within .nav-drop{grid-template-rows:1fr;opacity:1}
+.nav-hov:hover .nav-hint,.nav-hov:focus-within .nav-hint{opacity:.45}
+@media (hover:none){.nav-drop{grid-template-rows:1fr;opacity:1}.nav-hint{display:none}}
 .exp-tabs button:focus-visible{outline:2px solid var(--accent,#a597e3);outline-offset:2px}
 @media (max-width:760px){.exp-tabs{width:auto;border-radius:18px;overflow-x:auto;flex-wrap:nowrap}.exp-tabs button{padding:8px 12px;flex:none}}
 .exp-nav{position:fixed;left:clamp(10px,1.6vw,26px);top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:6px}
@@ -150,11 +157,13 @@ html{scroll-behavior:smooth}
 
 <sc-if value="{{ isLanding }}" hint-placeholder-val="{{ true }}">
 <div class="landing" data-screen-label="Landing" style="padding:36px clamp(16px,4vw,56px) 80px clamp(64px,7vw,120px);max-width:1720px;margin:0 auto;min-height:100vh;box-sizing:border-box;position:relative"><div class="pearl" aria-hidden="true"></div>
+  <div class="nav-hov" tabindex="-1">
   <div style="display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap;align-items:flex-start">
     <div>
       <div style="display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--sub,#6f6c78)">
         <span style="width:6px;height:6px;border-radius:50%;background:var(--accent,#a597e3)"></span>
         <span>&lt;&lt;우연&gt;&gt; 부대 레이드 헤딩일지</span>
+        <span class="nav-hint">확장팩 · 분류 ▾</span>
       </div>
     </div>
     <div style="max-width:290px">
@@ -165,13 +174,15 @@ html{scroll-behavior:smooth}
     </div>
   </div>
 
-
+  <div class="nav-drop"><div>
   <nav class="exp-tabs" aria-label="확장팩 고르기">
     <sc-for list="{{ expNav }}" as="n"><button type="button" onClick="{{ n.go }}" aria-label="{{ n.aria }}" aria-pressed="{{ n.cur }}" class="{{ n.cls }}" disabled="{{ n.off }}"><b>{{ n.code }}</b><span>{{ n.label }}</span><i>{{ n.cnt }}</i></button></sc-for>
   </nav>
   <sc-if value="{{ showKind }}"><nav class="exp-tabs kind-tabs" aria-label="종류 고르기">
     <sc-for list="{{ kindNav }}" as="n"><button type="button" onClick="{{ n.go }}" aria-label="{{ n.aria }}" aria-pressed="{{ n.cur }}" class="{{ n.cls }}"><span>{{ n.label }}</span><i>{{ n.cnt }}</i></button></sc-for>
   </nav></sc-if>
+  </div></div>
+  </div>
 
   <div class="{{ flowCls }}" style="position:relative;margin-top:18px">
     <svg class="flow-link" aria-hidden="true" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none"><path d="" fill="none" stroke="var(--sub,#6f6c78)" stroke-width="1.1" stroke-linecap="round" opacity=".75"></path></svg>
@@ -239,7 +250,7 @@ html{scroll-behavior:smooth}
 <sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;align-items:flex-start;min-height:100vh" data-screen-label="Detail">
   <aside style="flex:0 0 228px;position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line,#dddbe2);padding:22px 0 48px">
-    <button onClick="{{ goHome }}" style="border:none;background:none;cursor:pointer;display:flex;gap:8px;align-items:center;padding:0 22px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink,#16151a)"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent,#a597e3)"></span><span>← 전멸 연구소</span></button>
+    <button onClick="{{ goHome }}" style="border:none;background:none;cursor:pointer;display:flex;gap:8px;align-items:center;padding:0 22px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink,#16151a)"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent,#a597e3)"></span><span>← 뒤로가기</span></button>
     <div style="position:relative;margin-top:22px;padding:0 30px">
       <div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--sub,#6f6c78);opacity:.4"></div>
       <div style="display:flex;flex-direction:column;gap:26px;position:relative">
