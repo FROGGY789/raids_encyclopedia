@@ -137,7 +137,8 @@
   function skillNames() {
     if (SKN.size) return SKN;
     const AE = window.JAM_AB_EN || {}; Object.keys(AE).forEach(k => { if (/[가-힣]/.test(k)) SKN.set(String(AE[k]).toLowerCase(), k); });
-    Object.keys(KO_CAST).forEach(k => SKN.set(k, KO_CAST[k])); return SKN;
+    Object.keys(KO_CAST).forEach(k => SKN.set(k, KO_CAST[k]));
+    const CK = window.JAM_CAST_KO || {}; Object.keys(CK).forEach(k => { if (!SKN.has(k)) SKN.set(k, CK[k]); }); return SKN;
   }
   function cardSkills(c) {
     const M = skillNames(), out = [];
@@ -158,7 +159,7 @@
       const M = skillNames(), en = String(htmlText(c.cast) || '').split(/\s*(?:\/|→|->)\s*/)[0].replace(/\(.*?\)|[×x]\s*\d+|#\d+/g, '').trim().toLowerCase();
       let k0 = M.get(en) || '';
       if (!k0) { const cnt = new Map(); [htmlText(c.h)].concat((c.steps || []).map(htmlText)).forEach(t => { const f = findSk(t, CS); if (f) cnt.set(f, (cnt.get(f) || 0) + 1); }); k0 = [...cnt].sort((x, y) => y[1] - x[1])[0]; k0 = k0 ? k0[0] : (CS[0] || ''); }
-      if (!k0) k0 = htmlText(c.h).split(/\s*[·→\/(]\s*/)[0].trim(); // 기술이 안 잡히는 카드는 카드 제목 앞부분으로
+      // 기술이 안 잡히는 카드는 접두어를 안 붙임 (카드 제목 앞부분 「1단계 순서」 같은 게 기술처럼 붙던 문제)
       c._sk0 = k0; }
     return c._sk0;
   }
