@@ -959,11 +959,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     /* --- 머리 위 표시: 보석(징표), 별(어그로) --- */
     function gem(color) {
       const g = new T.Group();
-      const m = new T.Mesh(track(new T.OctahedronGeometry(2.6)), track(new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.3 })));
+      const m = new T.Mesh(track(new T.OctahedronGeometry(3.4)), track(new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.3 })));
       m.scale.set(1, 1.5, 1); m.castShadow = true; g.add(m);
       const halo = new T.Mesh(track(new T.RingGeometry(3.2, 4, 32)), track(new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false })));
       g.add(halo);
-      animators.push(t => { m.rotation.y = t * 2.2; g.position.y = g.userData.y + Math.sin(t * 3) * 0.6; halo.lookAt(camera.position); halo.scale.setScalar(1 + 0.15 * Math.sin(t * 4)); });
+      animators.push(t => { m.rotation.y = t * 2.2; const ic = g.parent && g.parent.userData && g.parent.userData.mitIcons, up = ic && Object.values(ic).some(x => x.visible) ? 26 : 0; g.position.y = g.userData.y + up + Math.sin(t * 3) * 0.6; halo.lookAt(camera.position); halo.scale.setScalar(1 + 0.15 * Math.sin(t * 4)); });
       return g;
     }
     function star() {
@@ -1129,8 +1129,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const end = (r, f) => pawns[r] ? [pawns[r].g.position.x, pawns[r].g.position.z] : xy(f);
         const upd = () => { const a = end(o.teP[0], o.te[0]), b = end(o.teP[1], o.te[1]), k = a.concat(b).map(v => v.toFixed(1)).join(); if (k === key) return; key = k;
           g.children.slice().forEach(c => { g.remove(c); c.geometry && c.geometry.dispose(); });
-          const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(V(a[0] + (b[0] - a[0]) * u, 10 + Math.sin(u * Math.PI) * 6, a[1] + (b[1] - a[1]) * u)); }
-          g.add(tubeAlong(pts, col, { dash: true, head: false, radius: 0.7 })); };
+          const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(V(a[0] + (b[0] - a[0]) * u, 14 + Math.sin(u * Math.PI) * 8, a[1] + (b[1] - a[1]) * u)); }
+          g.add(tubeAlong(pts, col, { dash: false, head: false, radius: 1.6 })); };
         g.userData.reveal = u => g.children.forEach(c => c.userData.reveal && c.userData.reveal(u)); // 나타날 때 줄이 그려지듯
         const upd0 = upd; let rv = 1; const upd2 = () => { upd0(); g.children.forEach(c => c.userData.reveal && c.userData.reveal(rv)); };
         g.userData.reveal = u => { rv = u; g.children.forEach(c => c.userData.reveal && c.userData.reveal(u)); };
@@ -2247,7 +2247,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       let t = strip(htmlText(sp.head || raw)).replace(/[\s.:]+$/, '');
       // 자르지 않고 여러 줄로: 한 줄 18자 안팎에서 띄어쓰기 기준으로 줄바꿈
       { const words = ('★ ' + t).split(' '), rows = ['']; words.forEach(wd => { const cur = rows[rows.length - 1]; if (cur && (cur + ' ' + wd).length > 18) rows.push(wd); else rows[rows.length - 1] = cur ? cur + ' ' + wd : wd; }); t = rows.join('\n'); }
-      const l = label(t, { color: '#1a1406', bg: '#ffd34d', size: 5.2 }); l.visible = false; G.units.add(l); HLX.cap.set(i, l); return l; };
+      const l = label(t, { color: '#1a1406', bg: '#ffd34d', size: 5.2 }); l.visible = false; l.material.depthTest = false; l.renderOrder = 40; G.units.add(l); HLX.cap.set(i, l); return l; };
     function drawHL(t) {
       const sx = STEPS[cur], hi = sx && sx.hi; let n = 0;
       HLX.cap.forEach((l, i) => { if (i !== cur) l.visible = false; });
@@ -2256,7 +2256,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const k = REDUCED ? 0.6 : (Math.sin(t * 5) + 1) / 2;
         tg.slice(0, 8).forEach(g => { const r = HLX.rings[n] || (HLX.rings[n] = hlRing()); r.visible = true; r.position.x = g.position.x; r.position.z = g.position.z; const sc = 1 + 0.3 * k; r.scale.set(sc, sc, 1); r.material.opacity = 0.45 + 0.5 * k; n++; });
         const l = hlCap(cur); l.visible = true; const g0 = tg[0];
-        l.position.set(g0 ? g0.position.x : 0, (g0 ? 36 : 30) + (REDUCED ? 0 : Math.sin(t * 2.5) * 1.5), g0 ? g0.position.z : 0);
+        // 이름표·징 위로 올려서 가리지 않게
+        let top = 0; if (g0) g0.traverse(o => { if (o.visible === false) return; const y = o.isSprite ? o.position.y + o.scale.y / 2 : (o.geometry && (o.geometry.boundingBox || (o.geometry.computeBoundingBox(), 1)) ? o.position.y + o.geometry.boundingBox.max.y * o.scale.y : 0); if (y > top && o.parent === g0) top = y; });
+        l.position.set(g0 ? g0.position.x : 0, (g0 ? Math.max(36, top + l.scale.y / 2 + 3) : 30) + (REDUCED ? 0 : Math.sin(t * 2.5) * 1.5), g0 ? g0.position.z : 0);
       }
       for (let j = n; j < HLX.rings.length; j++) HLX.rings[j].visible = false;
     }

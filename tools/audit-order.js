@@ -39,4 +39,9 @@ raw.forEach(def => (def.PH || []).forEach(ph => (ph.cards || []).forEach((c, ci)
       out.push(`${id} 「${c.h}」  ${nm}: 그림 등장 ${minApp} vs 글 등장 ${spawnSeq} → 너무 늦게\n      » ${lines[firstSpawn].slice(0,150)}`);
   });
 })));
+// 이어짐 점검: 앞 카드가 끝난 자리 ↔ 다음 카드 시작 자리(같은 전투 안, 카드 넘어갈 때 뚝 끊기면 안 됨)
+raw.forEach(def => { const cs = []; (def.PH || []).forEach(ph => (ph.cards || []).forEach((c, ci) => { if (c.start && c.seq) cs.push([ph.id + ':' + ci, c]); }));
+  cs.forEach(([id, c], i) => { if (!i) return; const pv = cs[i - 1][1], end = Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
+    const far = Object.keys(c.start).filter(r => Array.isArray(end[r]) && Array.isArray(c.start[r]) && Math.hypot(end[r][0] - c.start[r][0], end[r][1] - c.start[r][1]) > 12);
+    if (far.length) out.push(`${def.key}/${id} 「${c.h}」  앞 카드 끝 자리와 시작 자리가 다름(${far.join(' ')}) → 뚝 끊김`); }); });
 console.log(out.join('\n') || 'OK'); console.error('cards', seen.size, 'defs', raw.length);
