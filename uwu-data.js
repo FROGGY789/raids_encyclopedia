@@ -4,7 +4,7 @@ const BC={'가루다':'#2f7d5b','이프리트':'#d2552b','타이탄':'#a07228','
 const P=(a,d)=>{const r=a*Math.PI/180;return [+(Math.sin(r)*d).toFixed(1),+(-Math.cos(r)*d).toFixed(1)]};
 const xy=v=>v.length===2&&v.pol?P(v[0],v[1]):v;
 const at=o=>o.xy?o.xy:P(o.at[0],o.at[1]);
-const K={bad:['var(--bad)','var(--badS)'],safe:['var(--safe)','var(--safeS)'],buf:['var(--buf)','var(--bufS)']};
+const K={bad:['var(--bad)','var(--badS)'],safe:['var(--safe)','var(--safeS)'],buf:['var(--buf)','var(--bufS)'],warn:['rgba(230,160,40,.30)','#d08a1a']};
 let aid=0;
 function draw(items){
   const id='m'+(aid++);
@@ -21,7 +21,7 @@ function draw(items){
   const top=[];
   for(const o of items){
     if(o.only3d)continue;
-    const k=K[o.k||'bad'];
+    const k=K[o.k]||K.bad;
     if(o.z==='c'){const [x,y]=at(o);s+=`<circle cx="${x}" cy="${y}" r="${o.r}" fill="${k[0]}" stroke="${k[1]}" stroke-width="1.2"/>`}
     else if(o.z==='donut'){const [x,y]=at(o);s+=`<path fill-rule="evenodd" d="M${x-o.r2} ${y}a${o.r2} ${o.r2} 0 1 0 ${o.r2*2} 0a${o.r2} ${o.r2} 0 1 0 ${-o.r2*2} 0zM${x-o.r1} ${y}a${o.r1} ${o.r1} 0 1 0 ${o.r1*2} 0a${o.r1} ${o.r1} 0 1 0 ${-o.r1*2} 0z" fill="${k[0]}" stroke="${k[1]}" stroke-width="1.2"/>`}
     else if(o.z==='cone'){const [x,y]=at(o);const a1=o.dir-o.w/2,a2=o.dir+o.w/2;const [x1,y1]=P(a1,o.len),[x2,y2]=P(a2,o.len);s+=`<path d="M${x} ${y}L${x+x1} ${y+y1}A${o.len} ${o.len} 0 ${o.w>180?1:0} 1 ${x+x2} ${y+y2}Z" fill="${k[0]}" stroke="${k[1]}" stroke-width="1.2"/>`}
