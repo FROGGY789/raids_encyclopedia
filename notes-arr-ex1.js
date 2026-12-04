@@ -90,12 +90,7 @@
     kp: ['분신 옆 → 시계 방향', '열풍 힐러는 한 칸 뒤']
   });
 
-  /* --- 카드 이어 붙이기: 다음 카드는 앞 카드가 끝난 자리에서 시작하고, 첫 장면에서 제자리로 걸어감(뚝 끊기지 않게) --- */
-  const chain = PH => { const cs = PH.flatMap(ph => ph.cards).filter(c => c.start && c.seq && c.seq.length); const K = v => JSON.stringify(v);
-    cs.forEach((c, i) => { if (!i) return; const pv = cs[i - 1], end = Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
-      const diff = Object.keys(c.start).some(r => end[r] && K(end[r]) !== K(c.start[r])); if (!diff) return;
-      c.seq[0].mv = Object.assign({}, c.start, c.seq[0].mv || {}); c.start = Object.assign({}, c.start, end); });
-    return PH; };
+  const chain = H.chain;
 
   H.add({
     key: 'ifex', raid: '극 이프리트', en: ['the bowl of embers (extreme)'], names: ['극 이프리트'], lv: 50,
