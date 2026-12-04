@@ -22,7 +22,7 @@ raw.forEach(def => (def.PH || []).forEach(ph => (ph.cards || []).forEach((c, ci)
   (c.d || []).forEach(o => { if (o && typeof o.b === 'string' && /^\s*\d+\s*$/.test(o.b)) out.push(`${id} 「${c.h}」  이름이 숫자뿐: '${o.b}' → '쫄 이름 + 번호'로`); });
   const names = {};
   (c.d || []).forEach(o => { if (!o || typeof o.b !== 'string') return; const base = o.b.replace(/\s*\d+$/, ''); (names[base] = names[base] || []).push(o); });
-  Object.entries(names).forEach(([nm, objs]) => {
+  Object.entries(names).forEach(([nm, objs]) => { if (!nm.trim()) return;
     // 등장 시점(seq 기준 1-based, 0 = 처음부터)
     const app = objs.map(o => o.sq ? o.sq : o.step ? Math.max(0, o.step - 2) : 0);
     const minApp = Math.min(...app);
