@@ -541,7 +541,11 @@
     if (!s) { try { s = await getFight(id, month); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
     if (window.JamUnk) await window.JamUnk.fix(s); // 「Unknown_번호」 기술 이름 → 게임 데이터 이름
     curSum = s;
-    if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, reopen: () => openFight(id, month, who) }); backTo = null; } else drawFight(s);
+    const cmpSquad = () => { const T = S.tries; const L = T && T.list ? T.list.filter(x => isSq(x)) : [];
+      if (L.length < 2) { (window.JamUI ? window.JamUI.alert : alert)('공격대에 담긴 트라이가 2개 이상이어야 비교할 수 있어요.\n「공격대」 탭 → 「＋ 전투 추가」로 담아 주세요.'); return; }
+      const P = L.sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths }));
+      document.querySelectorAll('.lv-tr').forEach(n => n.remove()); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(T.zone, P); };
+    if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, reopen: () => openFight(id, month, who), cmpSquad: window.JamReview && window.JamReview.compareAct ? cmpSquad : null }); backTo = null; } else drawFight(s);
     drawTries(id, who);
   }
   // 트라이 목록 서랍(왼쪽): 같은 묶음의 다른 트라이로 바로 이동
@@ -554,7 +558,8 @@
     // 트라이 줄 = 보스 체력바: 많이 깎을수록 게이지가 길어지고 빨강 → 주황 → 노랑 → 초록 (클리어는 꽉 찬 초록)
     const hpCol = d => d >= 1 ? '#1f9d55' : d >= .8 ? '#5cb85c' : d >= .6 ? '#c9b400' : d >= .4 ? '#e88a1a' : '#d6113f';
     const hpBg = x => { const d = x.kill ? 1 : x.pct != null ? Math.max(0, Math.min(1, 1 - x.pct / 100)) : 0, c = hpCol(d), w = (d * 100).toFixed(1);
-      return `linear-gradient(90deg,color-mix(in srgb,${c} 30%,transparent) 0,color-mix(in srgb,${c} 18%,transparent) ${w}%,transparent ${w}%)`; };
+      // 바 안에서 왼쪽 → 오른쪽으로 빨강 → 주황 → 노랑 → 초록 (전체 칸 기준 색이라 많이 깎을수록 초록까지 닿음) · 은은하게
+      return `linear-gradient(90deg,transparent ${w}%,var(--card,#fff) ${w}%),linear-gradient(90deg,rgba(214,17,63,.13),rgba(232,138,26,.14) 40%,rgba(201,180,0,.15) 65%,rgba(31,157,85,.17) 100%)`; };
     const pct = x => x.kill ? '<b style="color:#1f9d55">클리어</b>' : x.pct != null ? `<b style="color:${hpCol(1 - x.pct / 100)}">${Math.round(x.pct * 10) / 10}%</b>` : '';
     w.innerHTML = `<div class="tr-p" style="pointer-events:auto;transition:opacity .25s;${open ? '' : 'opacity:0;'}background:var(--card,#fff);border:1px solid var(--line,#dddbe2);border-left:0;border-radius:0 14px 14px 0;box-shadow:0 10px 30px -12px rgba(0,0,0,.35);max-height:80vh;overflow:auto;width:178px;padding:8px 6px">
       <div style="font-size:12px;font-weight:800;color:var(--sub,#6f6c78);padding:2px 6px 6px">${esc(T.zone || '')} · ${T.list.length}트</div>
@@ -566,7 +571,7 @@
     const place = anim => { const p = w.querySelector('.tr-p'); if (!anim) w.style.transition = 'none'; w.style.transform = `translateY(-50%) translateX(${isOpen ? 0 : -p.offsetWidth}px)`; p.style.opacity = isOpen ? '' : '0'; if (!anim) { void w.offsetWidth; w.style.transition = 'transform .32s cubic-bezier(.22,.8,.3,1)'; } };
     w.querySelector('.tr-t').addEventListener('click', () => { isOpen = !isOpen; place(true); lsSet(TR_KEY, isOpen); w.querySelector('.tr-t').textContent = isOpen ? '◀ 접기' : '트라이 ▶'; });
     { const cb = w.querySelector('.tr-cmp'); if (cb) cb.addEventListener('click', () => { const P = T.list.slice().sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths })); w.remove(); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(T.zone, P); }); }
-    w.querySelectorAll('.tr-p button[data-id]').forEach(b => b.addEventListener('click', () => { if (b.dataset.id === id) return; backTo = back; openFight(b.dataset.id, b.dataset.m, who); }));
+    w.querySelectorAll('.tr-p button[data-id]').forEach(b => b.addEventListener('click', () => { if (b.dataset.id === id) return; lsSet(TR_KEY, false); /* 하나 고르면 칸은 접힘 */ backTo = back; openFight(b.dataset.id, b.dataset.m, who); }));
     host.appendChild(w); place(false);
     const cur = w.querySelector('.tr-p button[style*="outline"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
   }
