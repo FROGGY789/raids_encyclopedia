@@ -197,6 +197,44 @@ html.jh-on .rv-fab{display:none}
 .rv .dtabs{display:flex;gap:4px;margin:26px 0 0}.rv .dtabs span{padding:10px 18px;border-radius:14px 14px 0 0;background:color-mix(in srgb,#e8d9bd 70%,transparent);font-weight:800;font-size:14px;color:#3a332a}.rv .dtabs span.on{background:var(--card,#ececef);border:1px solid var(--line,#dddbe2);border-bottom:0}
 .rv .dpanel{border:1px solid var(--line,#dddbe2);border-radius:0 16px 16px 16px;padding:16px;background:var(--card,#ececef)}
 .rv .dpanel section{background:var(--bg,#f6f5f8)!important}
+/* ---- 대시보드: 리퀴드 글래스 ---- */
+.rv .dash.dsty{position:relative;isolation:isolate;gap:26px;padding:4px 2px 30px}
+.rv .dash.dsty::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60vw 50vh at 8% 0%,rgba(165,151,227,.55),transparent 70%),radial-gradient(50vw 45vh at 100% 10%,rgba(120,200,235,.45),transparent 70%),radial-gradient(55vw 50vh at 70% 100%,rgba(246,190,160,.45),transparent 70%),radial-gradient(40vw 40vh at 0% 100%,rgba(170,225,190,.4),transparent 70%),var(--bg,#f6f5f8)}
+.rv .dash.dsty{--gl:rgba(255,255,255,.46);--gl2:rgba(255,255,255,.7);--gb:rgba(255,255,255,.75);--gsh:0 18px 40px -24px rgba(40,30,90,.35),inset 0 1px 0 rgba(255,255,255,.9)}
+.rv .dash.dsty .dside,.rv .dash.dsty section,.rv .dash.dsty .dpanel,.rv .dash.dsty .dcard,.rv .dash.dsty .dfc,.rv .dash.dsty .dtabs span{-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7)}
+.rv .dash.dsty .dside{border:1px solid var(--gb);border-radius:22px;padding:14px 10px;background:var(--gl);box-shadow:var(--gsh);top:8px}
+.rv .dash.dsty .dside .dlab{padding:0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--sub,#6f6c78)}
+.rv .dash.dsty .dside .dli{border-radius:12px;padding:7px 10px;transition:background .2s,transform .15s}
+.rv .dash.dsty .dside .dli:hover{background:rgba(255,255,255,.55);transform:translateX(2px)}
+.rv .dash.dsty .dside .dli.on{background:rgba(255,255,255,.85);box-shadow:0 6px 16px -10px rgba(40,30,90,.45),inset 0 0 0 1px rgba(255,255,255,.9)}
+.rv .dash.dsty .dtitle{background:linear-gradient(100deg,#2a2160,#6b4fd0 55%,#c0567f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rv .dash.dsty .dtiles{gap:14px}
+.rv .dash.dsty .dcard{position:relative;overflow:hidden;border:1px solid var(--gb);border-radius:22px;box-shadow:var(--gsh);background:linear-gradient(140deg,color-mix(in srgb,var(--tint,#fff) 88%,rgba(255,255,255,.4)),rgba(255,255,255,.28))!important;transition:transform .2s,box-shadow .2s}
+.rv .dash.dsty .dcard::after,.rv .dash.dsty .dfc::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(120deg,rgba(255,255,255,.55),rgba(255,255,255,0) 38%)}
+.rv .dash.dsty .dcard:hover{transform:translateY(-3px);box-shadow:0 24px 44px -24px rgba(40,30,90,.45),inset 0 1px 0 #fff}
+.rv .dash.dsty .dcard .pill,.rv .dash.dsty .dfc .pill{background:rgba(255,255,255,.7);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;align-self:flex-start}
+.rv .dash.dsty .dtabs{margin-top:24px}
+.rv .dash.dsty .dtabs span{background:rgba(255,255,255,.55);border:1px solid var(--gb);border-bottom:0;color:var(--ink,#16151a)}
+.rv .dash.dsty .dpanel{border:1px solid var(--gb);border-radius:0 24px 24px 24px;background:rgba(255,255,255,.32);box-shadow:var(--gsh)}
+.rv .dash.dsty section,.rv .dash.dsty .dpanel section{border:1px solid var(--gb);border-radius:20px;background:var(--gl)!important;box-shadow:var(--gsh)}
+.rv .dash.dsty .dfc{position:relative;overflow:hidden;border:1px solid var(--gb)!important;border-radius:22px!important;box-shadow:var(--gsh);background:linear-gradient(150deg,color-mix(in srgb,var(--tint,#fff) 85%,rgba(255,255,255,.35)),rgba(255,255,255,.3))!important}
+.rv .dash.dsty .dfc:hover{transform:translateY(-4px);box-shadow:0 26px 46px -24px rgba(40,30,90,.5),inset 0 1px 0 #fff}
+.rv .dash.dsty .dfc .ring{background:conic-gradient(var(--c,#6b4fd0) calc(var(--v)*1%),rgba(0,0,0,.1) 0)}
+.rv .dash.dsty .dbtn,.rv .dash.dsty .dbar .dbtn{border:1px solid var(--gb);background:rgba(255,255,255,.65);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:999px;box-shadow:0 8px 18px -12px rgba(40,30,90,.4)}
+.rv .dash.dsty .dhead::after{background:linear-gradient(90deg,rgba(107,79,208,.35),transparent)}
+.rv .dash.dsty table.dtab td,.rv .dash.dsty table.dtab th{border-bottom-color:rgba(255,255,255,.7)}
+.rv .dash.dsty .pbar{background:rgba(255,255,255,.6)}.rv .dash.dsty .pbar u{background:linear-gradient(90deg,#8f7be8,#6b4fd0)}
+@media(prefers-color-scheme:dark){
+.rv .dash.dsty::before{background:radial-gradient(60vw 50vh at 8% 0%,rgba(110,90,210,.4),transparent 70%),radial-gradient(50vw 45vh at 100% 10%,rgba(40,120,170,.35),transparent 70%),radial-gradient(55vw 50vh at 70% 100%,rgba(170,80,110,.3),transparent 70%),var(--bg,#111)}
+.rv .dash.dsty{--gl:rgba(40,40,56,.5);--gl2:rgba(60,60,80,.7);--gb:rgba(255,255,255,.12);--gsh:0 18px 40px -24px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08)}
+.rv .dash.dsty .dside .dli:hover{background:rgba(255,255,255,.08)}.rv .dash.dsty .dside .dli.on{background:rgba(255,255,255,.14)}
+.rv .dash.dsty .dtitle{background:linear-gradient(100deg,#e6defc,#b9a6ff 55%,#ff9fc0);-webkit-background-clip:text;background-clip:text}
+.rv .dash.dsty .dcard,.rv .dash.dsty .dfc{background:linear-gradient(140deg,color-mix(in srgb,var(--tint,#444) 30%,rgba(40,40,56,.6)),rgba(30,30,44,.45))!important;color:#eee!important}
+.rv .dash.dsty .dcard em,.rv .dash.dsty .dfc .meta2,.rv .dash.dsty .dfc .top{color:#c9c4d6}
+.rv .dash.dsty .dcard::after,.rv .dash.dsty .dfc::after{background:linear-gradient(120deg,rgba(255,255,255,.1),rgba(255,255,255,0) 38%)}
+.rv .dash.dsty .dcard .pill,.rv .dash.dsty .dfc .pill,.rv .dash.dsty .dtabs span,.rv .dash.dsty .dbtn{background:rgba(255,255,255,.1);color:#eee}
+.rv .dash.dsty .dpanel{background:rgba(30,30,44,.35)}
+}
 .rv .dhead{display:flex;gap:12px;align-items:center;margin:26px 0 12px;font-weight:800}.rv .dhead::after{content:'';flex:1;height:1px;background:var(--line,#dddbe2)}
 .rv .dfights{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .rv .dfc{display:flex;flex-direction:column;gap:8px;text-align:left;min-height:190px;border-radius:16px!important;padding:14px!important;border:1px solid rgba(0,0,0,.08)!important;box-shadow:0 3px 0 rgba(0,0,0,.07);color:#2a241d!important;transition:transform .18s,box-shadow .18s}
@@ -783,7 +821,7 @@ html.jh-on .rv-fab{display:none}
     const bindCt = () => body.querySelectorAll('[data-ct]').forEach(b => b.addEventListener('click', () => { if (cmpCtx) cmpCtx.ctab = b.dataset.ct; drawCompare(rows); }));
     // 어워드는 「공격대」 탭에 담아 둔 전투만 (ACT 기록)
     if (ct === 'aw') { const sq = rows.filter(r => r.x.act && window.JamLive && window.JamLive.isSq && window.JamLive.isSq({ id: r.x.r.code }));
-      body.innerHTML = tabsH + `<p class="hint" style="margin:0 0 10px">🏆 어워드는 「공격대」에 담아 둔 트라이만으로 뽑음 · 이 비교 ${rows.length}판 중 ${sq.length}판 담김 (전투 화면 왼쪽 트라이 서랍 → 「⭐ 공격대에 담기」)</p>` + (sq.length >= 2 ? awards(sq, zn) : '<p class="hint">공격대에 담은 트라이가 2판 이상이어야 시상식이 열림 🎤</p>'); bindCt(); return; }
+      body.innerHTML = tabsH + `<p class="hint" style="margin:0 0 10px">🏆 어워드는 「공격대」에 담아 둔 트라이만으로 뽑음 · 이 비교 ${rows.length}판 중 ${sq.length}판 담김 (「공격대」 탭 → 「＋ 전투 추가」)</p>` + (sq.length >= 2 ? awards(sq, zn) : '<p class="hint">공격대에 담은 트라이가 2판 이상이어야 시상식이 열림 🎤</p>'); bindCt(); return; }
     body.innerHTML = tabsH + `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" style="${tjSty(r)}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${r.s ? ` · ${r.s.score}점` : ''}</small></button>`).join('')}</div>
       <div class="dtwo"><section><h3 class="serif">트라이 흐름 <small>빨강 = 보스 남은 HP(낮을수록 좋음) · 보라 점선 = 내 점수</small></h3>${svg}</section>
       <section><h3 class="serif">${rows.length >= 2 ? `${rows[rows.length - 1].i}트 vs ${rows[rows.length - 2].i}트` : '비교'} <small>바로 앞 트라이와 비교</small></h3>
@@ -1021,14 +1059,14 @@ html.jh-on .rv-fab{display:none}
         ${missing.length ? `<button type="button" class="dbtn runall">＋ 최근 전투 자동 분석 (${Math.min(15, missing.length)}개)</button>` : ''}<span class="prog hint"></span></div>
       <div class="dtiles">${[['오늘', tAvg, (days.get(today) || []).length + '판', 0], ['이번 주', wAvg, `${(weeks.get(wk) || []).length}판 ${delta(wAvg, lwAvg)}`, 1], ['지난주', lwAvg, (weeks.get(lastWk) || []).length + '판', 5],
         ['향상도', last10 != null && prev10 != null ? last10 - prev10 : null, '최근 10판 vs 그 전 10판', 2, 1], ['전체 평균', allAvg, list.length + '판', 3]].map(([k, v, sub, c, sign]) =>
-        `<div class="dcard" style="background:${PASTEL[c]}"><span class="pill">${k}</span><b class="serif">${v == null ? '-' : (sign && v >= 0 ? '+' : '') + Math.round(v)}${v != null && !sign ? `<small> ${gradeOf(v)}</small>` : ''}</b><em>${sub}</em></div>`).join('')}</div>
+        `<div class="dcard" style="background:${PASTEL[c]};--tint:${PASTEL[c]}"><span class="pill">${k}</span><b class="serif">${v == null ? '-' : (sign && v >= 0 ? '+' : '') + Math.round(v)}${v != null && !sign ? `<small> ${gradeOf(v)}</small>` : ''}</b><em>${sub}</em></div>`).join('')}</div>
       <p class="hint dgrade">등급: <b class="gS">S</b> 90점 이상 · <b class="gA">A</b> 80~89 · <b class="gB">B</b> 65~79 · <b class="gC">C</b> 50~64 · <b class="gD">D</b> 50 미만</p>
       ${list.length ? `<div class="dtabs"><span class="on">점수 흐름</span></div><div class="dpanel"><div class="dtwo"><section><h3 class="serif">일별 평균 <small>최근 14일</small></h3>${lineChart([...days.entries()].sort().slice(-14).map(([k, v]) => [k.slice(5).replace('-', '/'), avg(v.map(x => x.score)), v.length]))}</section>
         <section><h3 class="serif">주간 평균 <small>최근 8주 · 월요일 시작</small></h3>${barChart([...weeks.entries()].sort().slice(-8).map(([k, v]) => [k.slice(5).replace('-', '/') + '주', avg(v.map(x => x.score)), v.length]))}</section></div>
         <div class="dtwo"><section><h3 class="serif">항목별 평균 <small>이번 주 vs 지난주</small></h3>${partsCmp(weeks.get(wk) || [], weeks.get(lastWk) || [])}</section>
         <section><h3 class="serif">콘텐츠별 <small>평균 · 최고 · 판 수</small></h3>${contentTable(list)}</section></div></div>
       <div class="dhead"><span>전투 (${list.length})</span><span class="hint">최근 것부터 · 누르면 상세 분석</span></div>
-      <div class="dfights">${list.slice(-24).reverse().map(x => `<button type="button" class="dfc" data-o="${x.act ? `act|${esc(x.id)}|${esc(x.month)}` : `${esc(x.code)}:${x.fid}`}" style="background:${PASTEL[colorOf(x.boss)]}">
+      <div class="dfights">${list.slice(-24).reverse().map(x => `<button type="button" class="dfc" data-o="${x.act ? `act|${esc(x.id)}|${esc(x.month)}` : `${esc(x.code)}:${x.fid}`}" style="background:${PASTEL[colorOf(x.boss)]};--tint:${PASTEL[colorOf(x.boss)]}">
           <span class="top"><span class="pill">${fmtD(x.at)}</span><span>${esc(x.job || '')}</span></span>
           <b class="serif">${esc(x.boss)}</b>
           <span class="meta2">${x.kill ? '클리어' : x.pct != null ? '와이프 ' + Number(x.pct).toFixed(1) + '%' : ''} · GCD ${x.up != null ? (x.up * 100).toFixed(1) + '%' : '-'} · 사망 ${x.deaths} · 기믹 실수 ${x.mist}${x.dps != null ? ' · 실전투 DPS ' + Math.round(x.dps).toLocaleString() : ''}</span>

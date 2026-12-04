@@ -54,6 +54,11 @@
         });
         set.PH.push(P2);
       });
+      // 한 번 찍은 필드 마커(징)는 뒤 카드에도 계속 깔림. 카드에 같은 징이 있으면 그 자리로 옮김 · 「준비 …」 페이즈가 나오면 새로 찍는 것으로 보고 비움
+      { let carry = {};
+        set.PH.forEach(P2 => { if (/^준비/.test(P2.name || '')) carry = {};
+          P2.cards.forEach(card => { const own = card.d.filter(o => o && o.m); own.forEach(o => { carry[o.m] = o; });
+            const have = new Set(own.map(o => o.m)); Object.values(carry).forEach(o => { if (!have.has(o.m)) card.d.push(Object.assign({}, o)); }); }); }); }
       if (def.EV) MIT.EV[def.key] = { lv: def.lv || 60, ev: def.EV };
       if (def.audit) MIT.AUDIT[def.key] = def.audit;
       // 같은 열쇠가 이미 있으면 바꿔 끼움
