@@ -302,7 +302,7 @@
         cards: [
           { h: '대지의 분노 → 화강암 간수 · B(3시)에서', en: 'Earthen Fury → Granite Gaolers', cast: '대지의 분노',
             d: [TIT({ gq: 1 }), RING(R2), ZQ(0, 0, 96, 1, 'bad', 1), TIT({ sq: 2, fx: 'drop' }),
-              B('화강암 간수 1', 270, 50, ROCK, { r: 9, sq: 2, gq: 3, fx: 'drop' }), B('화강암 간수 2', 90, 50, ROCK, { r: 9, sq: 2, gq: 3, fx: 'drop' }),
+              B('화강암 간수 1', 270, 50, ROCK, { r: 9, sq: 2, gq: 4, fx: 'drop' }), B('화강암 간수 2', 90, 50, ROCK, { r: 9, sq: 2, gq: 4, fx: 'drop' }),
               ZQ(90, 62, 14, 4, 'buf')],
             cap: '간수 둘 다 B(3시) 끝으로 · 얼굴은 바깥 · 죽은 자리에 감속 장판 → 3시 한 곳에만',
             start: BASE,
