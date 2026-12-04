@@ -978,7 +978,9 @@
     // 4) 시너지 맞추기: 내 2분 버스트 때 파티 시너지가 근처(±10초)에 있었나
     const others = S.raid.filter(r => r.src !== id);
     // 파티에 시너지 기술이 하나도 없으면(4인 토벌전 등) 맞출 대상이 없으니 이 항목은 빼고 계산
-    const align = !others.length ? [] : cds.filter(c => c.burst && c.cd >= 110).flatMap(c => c.times.map(t => ({ g: c.g, t, ok: others.some(r => Math.abs(r.t - t) <= 10000) })));
+    const lvNow = lvOf(S);
+    // 레벨 70 아래(옛 극·신생 레이드 등)는 2분 파티 시너지가 거의 없어서 시너지 맞추기는 안 봄
+    const align = !others.length || (lvNow && lvNow < 70) ? [] : cds.filter(c => c.burst && c.cd >= 110).flatMap(c => c.times.map(t => ({ g: c.g, t, ok: others.some(r => Math.abs(r.t - t) <= 10000) })));
     // 5) 도트: 적에게 걸린 디버프 중 내가 쓴 기술과 이름이 같은 것
     const myNames = new Set(acts.map(a => nm(a.g)));
     // GCD 로 거는 도트만 '유지' 대상. 능력 기술 도트(파멸의 진·충격파 등 — 쿨이 지속시간보다 길어서 유지 불가)와
@@ -1011,7 +1013,9 @@
     }
     if (align.length) { const ok = align.filter(a => a.ok).length; ck.push({ k: 'al', title: '파티 시너지에 버스트 맞추기', v: ok / align.length, cls: lvl(ok / align.length, 0.9, 0.7), desc: '2분 버스트를 파티 시너지(전투 연도·연환계·점복 등)가 켜진 동안 쓰면 같은 기술로 더 큰 딜이 나옴.',
       items: align.map(a => `${mmss(a.t)} ${esc(nm(a.g))} — ${a.ok ? '시너지와 겹침' : '시너지 없이 사용'}`) }); }
-    dots.forEach(d => ck.push({ k: 'dot', title: `「${d.name}」 유지하기`, v: d.up, cls: lvl(d.up, 0.92, 0.85), desc: '지속 피해는 끊기지 않게 유지해야 딜 손실이 없음. 너무 일찍 갱신해도 손해라서, 끝나기 직전에 갱신.', items: [`적용 시간: ${pct(d.up, 2)}`] }));
+    // 보스가 사라진(칠 수 없던) 시간은 빼고 계산 · 힐러는 힐 GCD 때문에 기준을 조금 낮춤
+    dots.forEach(d => { const up = Math.min(1, d.up * dur / Math.max(1, effDur)), H = HEALER.test(job), g = H ? 0.85 : 0.92, w = H ? 0.7 : 0.85;
+      ck.push({ k: 'dot', title: `「${d.name}」 유지하기`, v: up, cls: lvl(up, g, w), desc: '지속 피해는 끊기지 않게 유지해야 딜 손실이 없음. 너무 일찍 갱신해도 손해라서, 끝나기 직전에 갱신.' + (H ? ' 힐러는 힐 때문에 잠깐 끊기는 건 괜찮아서 기준을 85%로.' : ''), items: [`적용 시간: ${pct(up, 2)}${effDur < dur - 2000 ? ' (보스를 칠 수 없던 시간 뺌)' : ''}`] }); });
     if (heal && HEALER.test(job)) ck.push({ k: 'oh', title: '필요 이상으로 치유하지 않기 (오버힐)', v: 1 - heal.over, cls: lvl(1 - heal.over, 0.75, 0.6), desc: '필요 이상으로 치유하지 말 것. 불필요한 GCD 힐을 줄이고 그 시간에 공격 마법을 쓰면 파티 딜이 올라감.',
       items: [`전체 오버힐: ${pct(heal.over)}`, heal.gcdOver != null ? `GCD 힐 오버힐: ${pct(heal.gcdOver)}` : null, ...heal.rows.filter(r => r.total + r.over > 0).sort((a, b) => (b.over) - (a.over)).slice(0, 5).map(r => `${esc(r.name)}: 오버힐 ${pct(r.over / (r.total + r.over))}`)].filter(Boolean) });
     ck.push({ k: 'dead', title: '죽지 않기', v: deaths.length ? 0 : 1, cls: deaths.length ? 'bad' : 'ok', desc: '죽으면 그동안 딜·힐이 0이 되고, 부활과 쇠약 때문에 파티 전체가 손해.', items: deaths.length ? deaths.map(d => `${mmss(d.t)} 「${esc(d.by)}」`) : ['사망 없음'] });
@@ -1212,7 +1216,8 @@
       }
       // ---- 큰 공격 ----
       const notes = noteNames();
-      const big = CL.filter(c => c.tg.size >= 4 || (c.max > 0 && c.tg.size <= 2 && S.players.some(p => c.tg.has(p.id) && roleOf(p.job) === 'T') && c.max >= 0.25 * Math.max(...CL.map(x => x.max)))).map(c => {
+      // 자동 공격(평타)·이름 없는 기술(unknown_…)은 탱버·전체 공격으로 안 봄
+      const big = CL.filter(c => !/^(공격|attack|unknown_|#)/i.test(String(c.n || '').trim())).filter(c => c.tg.size >= 4 || (c.max > 0 && c.tg.size <= 2 && S.players.some(p => c.tg.has(p.id) && roleOf(p.job) === 'T') && c.max >= 0.25 * Math.max(...CL.map(x => x.max)))).map(c => {
         const tg = [...c.tg], raid = tg.length >= 4;
         const cnt = new Map(); tg.forEach(tid => on(tid, c.t, ['m', 's']).forEach(a => cnt.set(a.n, (cnt.get(a.n) || 0) + 1)));
         const party = [...cnt].filter(([, v]) => raid ? v >= Math.max(2, tg.length / 2) : true).map(([k]) => k);
@@ -1237,6 +1242,9 @@
   const EXP_LV = { arr: 50, hw: 60, sb: 70, shb: 80, ew: 90, dt: 100 };
   function lvOf(S) {
     if (S._lv !== undefined) return S._lv;
+    // ACT 기록: 지역 ID(게임 지역 번호) → 그 임무의 레벨 동기화 (게임 데이터 ContentFinderCondition)
+    const zid = S.fight && S.fight.gameZone && S.fight.gameZone.id, zl = zid && window.JAM_ZONE_LV && window.JAM_ZONE_LV[zid];
+    if (zl) return (S._lv = zl);
     const L = window.JamNoteLink, id = L && L.raidOf(zoneOf(S)), r = id && (window.JAM_RAIDS || []).find(x => x.id === id);
     return (S._lv = r && EXP_LV[r.exp] || null);
   }

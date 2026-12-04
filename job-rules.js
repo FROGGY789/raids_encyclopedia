@@ -70,13 +70,15 @@
   function window_(ctx, id, name, sec, minus, why) {
     const b = ctx.buffs && ctx.buffs.get(id); if (!b || !b.length) return null;
     const want = Math.max(1, Math.floor(sec * 1000 / ctx.gcd) - (minus || 0));
-    const rows = b.filter(x => x.e - x.s >= sec * 1000 * 0.6 && x.e < ctx.dur - 1000).map(x => ({ s: x.s, n: ctx.acts.filter(a => a.gcd && a.t >= x.s - 200 && a.t <= x.e).length }));
+    // 보스를 칠 수 없던 시간(사라짐·컷신)·전투 끝은 빼고, 그 구간에서 칠 수 있던 시간만큼만 목표로
+    const dn = (s, e) => (ctx.down || []).reduce((a, d) => a + Math.max(0, Math.min(e, d.e) - Math.max(s, d.s)), 0);
+    const rows = b.filter(x => x.e - x.s >= sec * 1000 * 0.6 && x.e < ctx.dur - 1000).map(x => { const e = Math.min(x.e, x.s + sec * 1000, ctx.dur), live = e - x.s - dn(x.s, e); return { s: x.s, n: ctx.acts.filter(a => a.gcd && a.t >= x.s - 200 && a.t <= x.e).length, w: Math.max(1, Math.min(want, Math.floor(live / ctx.gcd) - (minus || 0))), live }; }).filter(r => r.live >= sec * 1000 * 0.6);
     if (!rows.length) return null;
-    const bad = rows.filter(r => r.n < want);
-    const v = rows.reduce((a, r) => a + Math.min(1, r.n / want), 0) / rows.length;
+    const bad = rows.filter(r => r.n < r.w);
+    const v = rows.reduce((a, r) => a + Math.min(1, r.n / r.w), 0) / rows.length;
     return { ck: { k: 'win' + id, title: `「${name}」 동안 GCD 꽉 채우기`, v, cls: lvl(v, 0.98, 0.9), desc: why + ` 이번 전투 GCD(${(ctx.gcd / 1000).toFixed(2)}초) 기준 ${sec}초 동안 ${want}번이 목표.`,
-      items: rows.map(r => `${mmss(r.s)} 구간: GCD ${r.n} / ${want}번${r.n < want ? ' ✕' : ''}`) },
-      sugg: bad.length ? [{ sev: 2, text: `「${name}」 구간에 GCD를 ${want}번 넣기 (${bad.length}번 모자람).`, why: bad.slice(0, 4).map(r => `${mmss(r.s)} ${r.n}번`).join(', ') + ' · 버프 켜기 직전에 이동·시전 기술이 걸리지 않게' }] : [] };
+      items: rows.map(r => `${mmss(r.s)} 구간: GCD ${r.n} / ${r.w}번${r.n < r.w ? ' ✕' : ''}`) },
+      sugg: bad.length ? [{ sev: 2, text: `「${name}」 구간에 GCD를 꽉 채우기 (${bad.length}번 모자람).`, why: bad.slice(0, 4).map(r => `${mmss(r.s)} ${r.n}/${r.w}번`).join(', ') + ' · 버프 켜기 직전에 이동·시전 기술이 걸리지 않게' }] : [] };
   }
   // 두 버프·기술을 같이 쓰기 (예: 홍련의 극의 + 도원결의)
   function together(ctx, a, b, ms, title, why) {
@@ -121,6 +123,7 @@
   function freeHeal(ctx) {
     // 레벨 싱크로 능력 힐이 거의 없는 직업은 안 봄 (백마도사: 60 전엔 쾌유뿐 — 은총·위안은 56·60)
     if (ctx.lv && /^(WHM|WhiteMage)$/.test(ctx.job) && ctx.lv < 60) return null;
+    if (ctx.lv && /^(AST|Astrologian)$/.test(ctx.job) && ctx.lv < 60) return null; // 점성: 별의 극성·성천 개척 전엔 능력 힐이 거의 없음
     const H = ctx.heal; if (!H || !H.length) return null;
     const tot = H.reduce((a, x) => a + x.total, 0); if (!tot) return null;
     const g = H.filter(x => x.gcd), gt = g.reduce((a, x) => a + x.total, 0), v = 1 - gt / tot;
@@ -129,7 +132,8 @@
       sugg: v < 0.55 ? [{ sev: v < 0.4 ? 3 : 2, text: `GCD 힐 비중 줄이기 (지금 ${pct(1 - v)}).`, why: '능력 힐 쿨이 남아 있을 때 GCD 힐을 쓰면 딜도 줄고 오버힐도 늘어남' }] : [] };
   }
   const healerCommon = ctx => [freeHeal(ctx), usage(ctx, 7562, 60, '자각몽 쿨마다', 'MP 회복 능력. 쿨마다 써야 MP 가 모자라 공격 마법을 못 쓰는 일이 없음.', 0.7)];
-  const tankCommon = ctx => [combo(ctx, []), usage(ctx, 7531, 90, '철벽 방어 쿨마다', '받는 피해 20% 감소. 강한 탱버·평타 구간마다 돌려 쓰기.', 0.6)];  // 앙갚음은 쿨마다 굴리는 게 아니라 전체 공격·탱버 직전에 쓰는 것 → 「경감」 항목(전체 공격에 적 약화)에서 봄
+  // 철벽 방어 같은 생존기는 쿨마다 돌리는 것보다 탱버·강한 평타 구간에 제때 쓰는 게 중요 → 「탱버에 생존기 켜고 받기」에서 봄
+  const tankCommon = ctx => [combo(ctx, [])];  // 앙갚음은 쿨마다 굴리는 게 아니라 전체 공격·탱버 직전에 쓰는 것 → 「경감」 항목(전체 공격에 적 약화)에서 봄
 
   /* ---------- 직업별 ---------- */
   const R = {
@@ -295,9 +299,12 @@
   };
   function burst(ctx) {
     const B = BIG[ctx.job]; if (!B || !ctx.raid || !ctx.raid.length) return null;
+    if (ctx.lv && ctx.lv < 70) return null; // 70 아래는 2분 파티 시너지가 거의 없음 → 쿨마다 쓰는 게 맞음
     const use = ctx.acts.filter(a => B.includes(a.g)); if (use.length < 2) return null;
     const win = ctx.raid.map(r => [r.t - 2000, r.t + (r.d || 20000)]);
-    const inW = a => win.some(w => a.t >= w[0] && a.t <= w[1]);
+    const inW0 = a => win.some(w => a.t >= w[0] && a.t <= w[1]);
+    // 1분 쿨 기술(임전무퇴 등)은 두 번에 한 번만 시너지와 겹치는 게 정상 → 앞뒤 쓴 것(50~75초 간격) 중 하나가 시너지 안이면 통과
+    const inW = a => inW0(a) || use.some(b => b.g === a.g && b !== a && Math.abs(b.t - a.t) >= 50000 && Math.abs(b.t - a.t) <= 75000 && inW0(b));
     const bad = use.filter(a => !inW(a)), v = 1 - bad.length / use.length;
     const open = use.filter(a => a.t < 25000), names = [...new Set(use.map(a => a.g))];
     return { ck: { k: 'burst', title: '큰 기술은 파티 시너지 안에', v, cls: lvl(v, 0.85, 0.65), desc: '2분 버스트 기술은 파티 시너지(점복·도원결의·전투 기도 등)가 켜진 20초 안에 몰아 써야 같은 기술로 피해가 더 나옴. 오프너(처음 25초)에 버스트를 다 쏟는지도 봄.',

@@ -83,7 +83,7 @@
     const auraRows = L => (L || []).map(a => ({ name: a.n, guid: a.id || 0, totalUptime: up(a.b), totalUses: a.c || (a.b || []).length, bands: bands(a.b) }));
     const series = p => ({ name: p.name, pointStart: 0, pointInterval: 1000, data: (p.g || []).map((v, i) => [i * 1000 + 500, v]) });
     const fight = { id: 1, name: bossName || (sum.zone && sum.zone.name) || '전투', kill: sum.result === 'kill', fightPercentage: sum.result === 'kill' ? 0 : sum.bossPct, bossPercentage: sum.bossPct,
-      startTime: 0, endTime: dur, friendlyPlayers: PL.map(p => pid.get(p.id)), gameZone: { name: (sum.zone && sum.zone.name) || '' }, enemyNPCs: EN.map(e => ({ id: eid.get(e.id), gameID: 0 })) };
+      startTime: 0, endTime: dur, friendlyPlayers: PL.map(p => pid.get(p.id)), gameZone: { name: (sum.zone && sum.zone.name) || '', id: (sum.zone && sum.zone.id) || null }, enemyNPCs: EN.map(e => ({ id: eid.get(e.id), gameID: 0 })) };
     const base = {
       code: sum.id, title: sum.title || '', startTime: sum.start, zone: { name: (sum.zone && sum.zone.name) || '' },
       masterData: { actors, abilities }, fights: [fight],
