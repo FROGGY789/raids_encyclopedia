@@ -25,14 +25,14 @@
   const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
   const BC = { '가루다': '#2f7d5b', '이프리트': '#d2552b', '타이탄': '#a07228', '알테마': '#14868c', '라하브레아': '#6b4bb0' };
   const RN0 = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
-  const FALLBACK = { '--warn': 'rgba(240,160,40,.30)', '--warnS': 'rgba(205,125,20,.85)',
+  const FALLBACK = { '--lit': 'rgba(250,250,245,.85)', '--litS': 'rgba(200,200,190,.9)', '--shade': 'rgba(30,30,45,.80)', '--shadeS': 'rgba(10,10,20,.9)', '--warn': 'rgba(240,160,40,.30)', '--warnS': 'rgba(205,125,20,.85)',
     '--bad': 'rgba(226,64,52,.30)', '--badS': 'rgba(200,40,30,.8)',
     '--safe': 'rgba(40,170,90,.25)', '--safeS': 'rgba(30,140,70,.9)',
     '--buf': 'rgba(60,170,220,.25)', '--bufS': 'rgba(40,130,190,.9)',
     '--ink': '#141b2d', '--sub': '#525b70', '--card': '#ffffff', '--bg': '#fbfaf7',
     '--floor': '#ece7dc', '--rim': '#b9b1a1', '--line': '#dcd8cf'
   };
-  const ZH = { bad: 10, safe: 5, buf: 7, warn: 4 }; // 장판 벽 높이
+  const ZH = { bad: 10, safe: 5, buf: 7, warn: 4, lit: 0.6, shade: 0.6 }; // 장판 벽 높이
   // 애니메이션: 기본은 항상 켬 (회사 PC처럼 윈도우 '애니메이션 효과'가 꺼져 있어도 부드럽게).
   // 3D 화면 아래 '애니메이션' 스위치로 끌 수 있고, 끈 상태는 브라우저에 기억됨
   let REDUCED = false;
@@ -781,7 +781,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   function palette() {
     const g = k => resolveColor(`var(${k})`, FALLBACK[k]);
     return { card: g('--card'), ink: g('--ink'), sub: g('--sub'), line: g('--line'), floor: g('--floor'), rim: g('--rim'),
-      bad: g('--bad'), badS: g('--badS'), safe: g('--safe'), safeS: g('--safeS'), buf: g('--buf'), bufS: g('--bufS'), warn: g('--warn'), warnS: g('--warnS') }; // warn = 금 간 바닥 · 예고(주황)
+      bad: g('--bad'), badS: g('--badS'), safe: g('--safe'), safeS: g('--safeS'), buf: g('--buf'), bufS: g('--bufS'), warn: g('--warn'), warnS: g('--warnS'), lit: g('--lit'), litS: g('--litS'), shade: g('--shade'), shadeS: g('--shadeS') }; // lit · shade = 흰 · 검은 바닥(츠쿠요미) // warn = 금 간 바닥 · 예고(주황)
   }
 
   /* ---------- 장면 만들기 ---------- */
