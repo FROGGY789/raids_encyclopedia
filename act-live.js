@@ -537,22 +537,11 @@
     curSum = s;
     if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, reopen: () => openFight(id, month, who) }); backTo = null; } else drawFight(s);
     drawTries(id, who);
-    sqTop(id);
-  }
-  // 전투 화면 맨 위 오른쪽: 공격대에 담기/빼기
-  function sqTop(id) {
-    const put = () => { if (!host || host.querySelector('.lv-sqtop')) return; const on = isSq((listCache || []).find(r => r.id === id) || { id });
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'dbtn lv-sqtop';
-      b.style.cssText = 'float:right;margin:0 0 8px 8px;font-weight:800;' + (on ? 'color:#b07d00' : '');
-      b.textContent = on ? '★ 공격대에 담김' : '☆ 공격대에 담기';
-      b.addEventListener('click', () => { const now = b.textContent.startsWith('☆'); b.textContent = now ? '★ 공격대에 담김' : '☆ 공격대에 담기'; b.style.color = now ? '#b07d00' : ''; setSq(id, now); });
-      host.prepend(b); };
-    put(); setTimeout(put, 400);
   }
   // 트라이 목록 서랍(왼쪽): 같은 묶음의 다른 트라이로 바로 이동
   const TR_KEY = 'jamkeon.act.trOpen';
   function drawTries(id, who) {
-    const T = S.tries; if (!T || !T.list || T.list.length < 2 || !T.list.some(x => x.id === id)) return;
+    const T = S.tries; if (!T || !T.list || !T.list.length || !T.list.some(x => x.id === id)) return;
     const open = lsGet(TR_KEY, true), back = backTo;
     const w = document.createElement('div'); w.className = 'lv-tr';
     w.style.cssText = 'position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:60;display:flex;align-items:center;max-height:80vh;pointer-events:none;transition:transform .32s cubic-bezier(.22,.8,.3,1)';
@@ -560,13 +549,25 @@
     w.innerHTML = `<div class="tr-p" style="pointer-events:auto;transition:opacity .25s;${open ? '' : 'opacity:0;'}background:var(--card,#fff);border:1px solid var(--line,#dddbe2);border-left:0;border-radius:0 14px 14px 0;box-shadow:0 10px 30px -12px rgba(0,0,0,.35);max-height:80vh;overflow:auto;width:178px;padding:8px 6px">
       <div style="font-size:12px;font-weight:800;color:var(--sub,#6f6c78);padding:2px 6px 6px">${esc(T.zone || '')} · ${T.list.length}트</div>
       ${window.JamReview && window.JamReview.compareAct ? `<button type="button" class="tr-cmp" style="display:block;width:100%;margin:0 0 6px;border:0;border-radius:9px;padding:7px 8px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#2a6fd0;color:#fff;text-align:center">📊 전체 비교</button>` : ''}
-      ${T.list.map(x => `<button type="button" data-id="${esc(x.id)}" data-m="${esc(x.m)}" style="display:flex;gap:6px;align-items:center;width:100%;text-align:left;border:0;border-radius:9px;padding:5px 6px;margin:1px 0;font:inherit;font-size:12.5px;cursor:pointer;background:${x.id === id ? 'rgba(42,111,208,.14);outline:2px solid #2a6fd0' : 'transparent'};color:var(--ink,#16151a)"><span style="min-width:30px;font-weight:800">${x.n}트</span>${pct(x)}<span style="margin-left:auto;color:var(--sub,#6f6c78);font-size:11px">${x.dur ? mmss(x.dur) : ''}</span></button>`).join('')}</div>
+      ${T.list.map(x => `<button type="button" data-id="${esc(x.id)}" data-m="${esc(x.m)}" style="display:flex;gap:6px;align-items:center;width:100%;text-align:left;border:0;border-radius:9px;padding:5px 6px;margin:1px 0;font:inherit;font-size:12.5px;cursor:pointer;background:${x.id === id ? 'rgba(42,111,208,.14);outline:2px solid #2a6fd0' : 'transparent'};color:var(--ink,#16151a)"><span style="min-width:30px;font-weight:800;${x.lab ? 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' : ''}">${x.lab ? esc(x.lab) : x.n + '트'}</span>${pct(x)}<span style="margin-left:auto;color:var(--sub,#6f6c78);font-size:11px">${x.dur ? mmss(x.dur) : ''}</span></button>`).join('')}
+      ${T.sq ? `<div style="border-top:1px solid var(--line,#dddbe2);margin-top:6px;padding:6px 4px 2px;font-size:11.5px;color:var(--sub,#6f6c78)">⭐ 공격대 기록 · ${esc(T.sqName || '')}</div>` : (() => { const asc = T.list.map((x, i) => [x, i]).reverse(), cur = T.list.find(x => x.id === id) || T.list[0], dd = cur.start ? dayOf(cur.start) : '', same = asc.filter(([x]) => x.start && dayOf(x.start) === dd), a0 = same.length ? same[0][1] : asc[0][1], b0 = same.length ? same[same.length - 1][1] : asc[asc.length - 1][1], opt = sel => asc.map(([x, i]) => `<option value="${i}"${i === sel ? ' selected' : ''}>${esc(x.lab || x.n + '트')}${x.start ? ' · ' + dayOf(x.start) : ''}</option>`).join('');
+        return `<div class="tr-sq" style="border-top:1px solid var(--line,#dddbe2);margin-top:6px;padding:6px 4px 2px"><div style="font-size:12px;font-weight:800;margin:0 0 4px">⭐ 공격대에 담기</div>
+        <select class="sq-a" style="width:100%;font:inherit;font-size:12px;margin:0 0 3px">${opt(a0)}</select><div style="font-size:11px;text-align:center;color:var(--sub,#6f6c78)">부터 ~ 까지</div><select class="sq-b" style="width:100%;font:inherit;font-size:12px;margin:3px 0 5px">${opt(b0)}</select>
+        <button type="button" class="sq-go" style="display:block;width:100%;border:0;border-radius:9px;padding:7px 8px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#e0a400;color:#fff">담기</button><div class="sq-msg" style="font-size:11.5px;color:var(--sub,#6f6c78);margin-top:4px"></div></div>`; })()}</div>
       <button type="button" class="tr-t" style="pointer-events:auto;border:1px solid var(--line,#dddbe2);border-left:0;background:var(--card,#fff);border-radius:0 10px 10px 0;padding:10px 5px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;writing-mode:vertical-rl;box-shadow:0 6px 18px -10px rgba(0,0,0,.35)">${open ? '◀ 접기' : '트라이 ▶'}</button>`;
     let isOpen = open;
     const place = anim => { const p = w.querySelector('.tr-p'); if (!anim) w.style.transition = 'none'; w.style.transform = `translateY(-50%) translateX(${isOpen ? 0 : -p.offsetWidth}px)`; p.style.opacity = isOpen ? '' : '0'; if (!anim) { void w.offsetWidth; w.style.transition = 'transform .32s cubic-bezier(.22,.8,.3,1)'; } };
     w.querySelector('.tr-t').addEventListener('click', () => { isOpen = !isOpen; place(true); lsSet(TR_KEY, isOpen); w.querySelector('.tr-t').textContent = isOpen ? '◀ 접기' : '트라이 ▶'; });
     { const cb = w.querySelector('.tr-cmp'); if (cb) cb.addEventListener('click', () => { const P = T.list.slice().sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths })); w.remove(); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(T.zone, P); }); }
     w.querySelectorAll('.tr-p button[data-id]').forEach(b => b.addEventListener('click', () => { if (b.dataset.id === id) return; backTo = back; openFight(b.dataset.id, b.dataset.m, who); }));
+    { const g = w.querySelector('.sq-go'); if (g) g.addEventListener('click', async () => {
+      let a = +w.querySelector('.sq-a').value, b = +w.querySelector('.sq-b').value; if (a < b) [a, b] = [b, a]; // T.list 는 최신이 앞 → 인덱스 큰 쪽이 오래된 것
+      const part = T.list.slice(b, a + 1), old = part[part.length - 1], neu = part[0], msg = w.querySelector('.sq-msg');
+      g.disabled = true; msg.textContent = '담는 중…';
+      const L = (await sqLoad()).slice(), e = { k: Date.now(), zone: T.zone || '', day: old.start ? dayOf(old.start) : '', from: old.lab || old.n + '트', to: neu.lab || neu.n + '트', ids: part };
+      L.unshift(e); const ok = await sqSave(L);
+      msg.textContent = `담음: ${e.day} ${e.zone} ${e.from}~${e.to} (${part.length}판)${ok ? '' : ' · 저장소 저장 실패, 이 PC에만'}`; g.disabled = false; refreshViews();
+    }); }
     host.appendChild(w); place(false);
     const cur = w.querySelector('.tr-p button[style*="outline"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
   }
@@ -603,17 +604,18 @@
   const members = () => { const m = lsGet(MEM_KEY, null); return Array.isArray(m) && m.length ? m : DEF_MEM; };
   // 예전 목록 줄에 파티 정보가 없으면 전투 파일을 읽어 채우고, 다 채우면 목록 파일도 갱신
   let fillP = null, fillH = null;
-  /* 공격대: 내가 골라 담아 둔 전투. 기록 저장소 index.json 줄에 sq:1 (관리자). 저장소에 못 쓰면 이 PC에만 */
-  const SQ_KEY = 'jamkeon.live.squad';
-  const sqLocal = () => new Set(lsGet(SQ_KEY, []));
-  const isSq = r => !!(r && (r.sq || sqLocal().has(r.id) || (listCache || []).some(x => x.id === r.id && x.sq)));
-  async function setSq(id, on) {
-    const loc = sqLocal(); on ? loc.add(id) : loc.delete(id); lsSet(SQ_KEY, [...loc]);
-    if (listCache) listCache.forEach(r => { if (r.id === id) r.sq = on ? 1 : 0; });
-    const data = D(); if (data) { try { const cur = await data.getJson('index.json'); const list = (cur && cur.list) || []; const r = list.find(x => x.id === id); if (r && !!r.sq !== on) { if (on) r.sq = 1; else delete r.sq; await data.put('index.json', JSON.stringify({ v: 1, list }), on ? '공격대에 담기' : '공격대에서 빼기'); } } catch (e) {} }
-    refreshViews();
+  /* 공격대: 「몇월 며칠 극 타이탄 3트~24트」처럼 트라이 묶음을 골라 담아 둠. 기록 저장소 squad.json (관리자) · 못 쓰면 이 PC에만 */
+  const SQ_KEY = 'jamkeon.live.squad2'; let sqList = null;
+  async function sqLoad() {
+    if (sqList) return sqList;
+    let L = null; const d = D();
+    if (d) { try { const j = await d.getJson('squad.json'); L = (j && j.list) || []; } catch (e) { L = null; } }
+    if (!L) L = lsGet(SQ_KEY, []); else lsSet(SQ_KEY, L);
+    return (sqList = L);
   }
-  const sqBtn = (id, on) => `<span class="lv-sq" role="button" tabindex="0" data-sq="${esc(id)}" title="${on ? '공격대에서 빼기' : '공격대에 담기'}" style="display:inline-block;margin-left:6px;padding:0 4px;font-size:15px;line-height:1;color:${on ? '#e0a400' : 'rgba(0,0,0,.28)'};cursor:pointer;vertical-align:middle">${on ? '★' : '☆'}</span>`;
+  async function sqSave(L) { sqList = L; lsSet(SQ_KEY, L); const d = D(); if (d) { try { await d.put('squad.json', JSON.stringify({ v: 1, list: L }), '공격대 기록'); } catch (e) { return false; } } return true; }
+  const isSq = r => { const id = r && r.id; return !!id && (sqList || lsGet(SQ_KEY, [])).some(e => (e.ids || []).some(x => x.id === id)); };
+  const dayOf = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
   // 던전 줄에 적 최대 HP(hp)가 없으면 전투 파일에서 채움 (보스만 보여 주려고). 뒤에서 돌리고 다 되면 다시 그림
   function fillHp(L) {
     const data = D(); const need = L.filter(r => r.hp == null && !r.local && (r.kind || zoneKind(r.zone)) === '던전');
@@ -662,13 +664,33 @@
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   setInterval(poll, 60000);
+  // 공격대 탭: 담아 둔 묶음(몇월 며칠 · 어디 · 몇트~몇트)을 카드로. 누르면 그 묶음의 가장 최근 트라이로 → 서랍엔 그 묶음만
+  async function mountSquad(el, go) {
+    const L = await sqLoad(); if (!el.isConnected) return;
+    if (!L.length) { el.innerHTML = '<p class="hint">아직 담아 둔 기록 없음. 「내 기록」에서 카드를 눌러 전투를 열고, 왼쪽 트라이 서랍 아래 「⭐ 공격대에 담기」에서 몇 트부터 몇 트까지 골라 담기.</p>'; return; }
+    const box = document.createElement('section'); box.className = 'lv-sum';
+    box.innerHTML = `<h3 class="sec" style="margin-top:4px">공격대 기록 <small>${L.length}묶음 · 누르면 그 묶음의 마지막 트라이부터 · 어워드도 여기 담긴 트라이로만</small></h3><div class="dgrid"></div>`;
+    const grid = box.querySelector('.dgrid');
+    L.forEach(e => {
+      const ids = e.ids || [], kills = ids.filter(x => x.kill).length, best = kills ? '클리어' : '최고 ' + Math.min(...ids.map(x => x.pct != null ? x.pct : 100)) + '%';
+      const kind = zoneKind(e.zone), zi = window.JamZoneImg && window.JamZoneImg(e.zone);
+      const c = document.createElement('article'); c.className = 'duty t-' + kind; if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
+      c.innerHTML = `<button type="button" class="dtop">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">⭐ 공격대</span><span class="when">${esc(e.day || '')}</span></header><h4>${esc(e.zone)}</h4><p class="stat"><span class="nb"><b>${esc(e.from)}</b> ~ <b>${esc(e.to)}</b></span> · <span class="nb">${ids.length}판</span> · <span class="nb">클리어 <b>${kills}</b></span> · <span class="nb"><b>${best}</b></span></p><span class="more2">열기 → <span class="sq-del" role="button" tabindex="0" title="공격대에서 빼기" style="margin-left:10px;opacity:.6">✕ 빼기</span></span></button>`;
+      c.querySelector('.dtop').addEventListener('click', ev => {
+        if (ev.target.closest('.sq-del')) { ev.stopPropagation(); if (!confirm(`${e.day} ${e.zone} ${e.from}~${e.to} 묶음을 공격대에서 뺄까?`)) return; sqSave(L.filter(x => x.k !== e.k)).then(() => mountSquad(el, go)); return; }
+        if (!ids.length) return; S.tries = { zone: e.zone, list: ids, sq: e.k, sqName: `${e.day} ${e.from}~${e.to}` }; go(ids[0].id, ids[0].m, '');
+      });
+      grid.appendChild(c);
+    });
+    el.innerHTML = ''; el.appendChild(box);
+  }
   async function mountSummary(el, go, opt) {
     opt = opt || {};
     if (!opt._re && !MOUNTS.some(m => m[0] === el)) MOUNTS.push([el, go, opt]);
     let L0 = []; try { L0 = await list(); } catch (e) { if (opt.only) el.innerHTML = `<p class="hint" style="color:#c0392b">ACT 기록을 못 읽음: ${esc(e.message)}</p>`; return; }
     if (!el.isConnected) return;
     if (!L0.length) { if (opt.only) el.innerHTML = '<p class="hint">아직 ACT 기록 없음. 게임 PC에서 「실시간」 탭으로 ACT에 연결하면 전투마다 쌓임.</p>'; return; }
-    if (opt.sq) { L0 = L0.filter(isSq); if (!L0.length) { el.innerHTML = '<p class="hint">아직 담아 둔 전투 없음. 「내 기록」에서 전투 줄 끝의 ☆을 누르거나, 전투 화면 위의 「☆ 공격대에 담기」를 누르면 여기 모임.</p>'; return; } }
+    if (opt.sq) return mountSquad(el, go, L0);
     const who = '나'; // 사람별 보기는 대시보드에서
     const hasName = (r, n) => n === '전체' || (n === '나' ? true : (r.pt || []).some(p => p[0] === n));
     const jobIn = (r, n) => { const p = (r.pt || []).find(x => x[0] === (n === '나' ? r.mn : n)); return p ? (JOB_KO[p[1]] || p[1]) : ''; };
@@ -676,7 +698,7 @@
     const Z = new Map(); L.forEach(r => { const k = r.zone || '기타'; if (!Z.has(k)) Z.set(k, []); Z.get(k).push(r); });
     const box = document.createElement('section'); box.className = 'lv-sum';
     const chips = ['나', ...members(), '전체'].map(n => `<button type="button" class="pl lv-who" data-w="${esc(n)}" aria-pressed="${n === who}" style="display:inline-flex;align-items:center;border:1.5px solid var(--line,#dddbe2);background:${n === who ? 'var(--ink,#16151a)' : 'var(--bg,#f6f5f8)'};color:${n === who ? '#fff' : 'inherit'};border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer">${esc(n)}${n !== '나' && n !== '전체' ? ` <small style="opacity:.7;margin-left:4px">${L0.filter(r => hasName(r, n)).length}</small>` : ''}</button>`).join('');
-    box.innerHTML = `<h3 class="sec" style="margin-top:4px">${opt.sq ? '공격대 · 담아 둔 전투' : '전투 기록'} <small>${L.length}전투 · 누르면 바로 보기${opt.sq ? ' · ★ 누르면 빼기' : ''}${who !== '나' && who !== '전체' ? ` · ${esc(who)} 기준으로 분석` : ''}</small></h3>
+    box.innerHTML = `<h3 class="sec" style="margin-top:4px">전투 기록 <small>${L.length}전투 · 누르면 바로 보기${who !== '나' && who !== '전체' ? ` · ${esc(who)} 기준으로 분석` : ''}</small></h3>
       <div class="dgrid"></div>${L.length ? '' : `<p class="hint">${esc(who)}이(가) 함께한 ACT 기록 없음.</p>`}${opt.only ? '' : '<h3 class="sec" style="margin-top:30px">FFLogs 기록</h3>'}`;
     box.querySelectorAll('.lv-who').forEach(b => b.addEventListener('click', () => { lsSet(WHO_KEY, b.dataset.w); mountSummary(el, go, opt); }));
     const grid = box.querySelector('.dgrid');
@@ -687,14 +709,14 @@
       const kills = items.filter(x => x.result === 'kill').length, best = kills ? '클리어' : '최고 ' + Math.min(...items.map(x => x.bossPct != null ? x.bossPct : 100)) + '%';
       const c = document.createElement('article'); c.className = 'duty t-' + kind;
       const zi = window.JamZoneImg && window.JamZoneImg(zn); if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
-      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind || "기타"}</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat"><span class="nb">${multi ? '트라이' : '입장'} <b>${items.length}</b>번${dun && arr.length > items.length ? ` <small>(전투 ${arr.length})</small>` : ''}</span> · <span class="nb">클리어 <b>${kills}</b>번</span> · <span class="nb"><b>${best}</b></span></p><span class="more2">펼치기 ▼</span></button><div class="dbody" hidden></div>`;
+      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind || "기타"}</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat"><span class="nb">${multi ? '트라이' : '입장'} <b>${items.length}</b>번${dun && arr.length > items.length ? ` <small>(전투 ${arr.length})</small>` : ''}</span> · <span class="nb">클리어 <b>${kills}</b>번</span> · <span class="nb"><b>${best}</b></span></p><span class="more2">최신 트라이 열기 →</span></button><div class="dbody" hidden></div>`;
       const body = c.querySelector('.dbody');
       // 던전은 마지막이 클리어면 중간 잡몹 전투의 남은 체력은 의미 없어서 숨김 (토벌전·레이드는 트라이마다 남은 체력이 중요해서 그대로)
       const quiet = kind === '던전' && arr[0].result === 'kill';
       // 던전 보스 가르기: 이 던전 전투들의 적 최대 HP 하위 25% 값의 3배 이상이면 보스 (쫄 무리는 HP가 훨씬 낮음)
       const hps = arr.map(x => x.hp).filter(h => h > 0).sort((a, b) => a - b), cut = hps.length >= 3 ? hps[Math.floor(hps.length / 4)] * 3 : null;
       const isB = x => cut == null || !(x.hp > 0) || x.hp >= cut;
-      const rowBtn = (r, big) => `<button type="button" class="lv-go2"${r._run ? ' data-run="1" aria-expanded="false"' : ''} data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:${big ? '6px 4px' : '2px 4px 2px 22px'};cursor:pointer;font-size:${big ? 13.5 : 12.5}px${big ? '' : ';opacity:.8'}">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? clearOf(r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths, sizeOf(r)) : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${big ? '' : '└ '}${esc(r.boss || '')}${r._ph ? ` <small class="hint">${r._ph}</small>` : ''} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.fightDur || r.dur)}${r.phases > 1 ? ' · 페이즈 ' + r.phases + '개' : ''}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small>${r._run ? '' : sqBtn(r.lastId || r.id, (r.rows || [r]).some(isSq))}</button>`;
+      const rowBtn = (r, big) => `<button type="button" class="lv-go2"${r._run ? ' data-run="1" aria-expanded="false"' : ''} data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:${big ? '6px 4px' : '2px 4px 2px 22px'};cursor:pointer;font-size:${big ? 13.5 : 12.5}px${big ? '' : ';opacity:.8'}">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? clearOf(r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths, sizeOf(r)) : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${big ? '' : '└ '}${esc(r.boss || '')}${r._ph ? ` <small class="hint">${r._ph}</small>` : ''} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.fightDur || r.dur)}${r.phases > 1 ? ' · 페이즈 ' + r.phases + '개' : ''}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`;
       // 페이즈가 여러 개인 판: 마지막(최종) 페이즈를 크게, 앞 페이즈는 아래에 작게 (던전 카드처럼)
       // 트라이 번호(오래된 판 = 1트) 를 왼쪽에 크게
       const num = (i, html) => items.length >= 2 ? html.replace('<button type="button" class="lv-go2"', `<button type="button" class="lv-go2" data-n="${items.length - i}"`).replace(/(<button type="button" class="lv-go2"[^>]*>)/, `$1<span style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;margin-right:8px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.07);font-weight:800;font-size:12px;color:var(--ink,#16151a);vertical-align:middle">${items.length - i}트</span>`) : html;
@@ -705,8 +727,11 @@
           ? (() => { const last = r.rows[r.rows.length - 1], B = r.rows.filter(x => isB(x) || (x === last && x.result !== 'kill')); return rowBtn(Object.assign({}, r, { _run: 1, _ph: `보스 ${B.length} · 전체 시간 <span class="lv-car">▾</span>`, fightDur: r.dur }), true) + `<div class="lv-runb" hidden>${B.slice().reverse().map(x => rowBtn(x, false)).join('')}</div>`; })()
           : rowBtn(Object.assign({}, r, { _ph: `${r.rows.length}페 · 최종` }), true) + r.rows.slice(0, -1).reverse().map((x, k) => rowBtn(Object.assign({}, x, { _ph: `${r.rows.length - 1 - k}페` }), false)).join(''))
         : rowBtn(r, true))).join('');
-      c.querySelector('.dtop').addEventListener('click', () => { const o = !c.classList.contains('open'); window.JamFold ? window.JamFold(body, o, c) : (body.hidden = !o); c.querySelector('.more2').textContent = o ? '접기 ▲' : '펼치기 ▼'; });
-      body.querySelectorAll('.lv-sq').forEach(x => { const f = e => { e.stopPropagation(); e.preventDefault(); const r0 = arr.find(q => q.id === x.dataset.sq); const run = items.find(q => (q.lastId || q.id) === x.dataset.sq); const ids = run && run.rows && !dun ? run.rows.map(q => q.id) : [x.dataset.sq]; const on = !(r0 ? isSq(r0) : false) && !(run && (run.rows || [run]).some(isSq)); x.textContent = on ? '★' : '☆'; x.style.color = on ? '#e0a400' : 'rgba(0,0,0,.28)'; ids.reduce((p, i) => p.then(() => setSq(i, on)), Promise.resolve()); }; x.addEventListener('click', f); x.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') f(e); }); });
+      // 카드를 누르면 가장 최근 트라이로 바로 이동 → 왼쪽 트라이 서랍으로 옮겨 다님 (아래로 길게 펼치지 않음)
+      // 던전은 판마다 보스 전투만 서랍에 (「3판 수전노의 아내」)
+      const TL = dun ? items.flatMap((r, i) => { const rs = r.rows || [r], last = rs[rs.length - 1]; return rs.filter(x => isB(x) || (x === last && x.result !== 'kill')).slice().reverse().map(x => ({ id: x.id, m: x.month, n: items.length - i, lab: `${items.length - i}판 ${x.boss || ''}`, kill: x.result === 'kill', pct: x.bossPct, start: x.start, dur: x.dur })); })
+        : items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0) }));
+      c.querySelector('.dtop').addEventListener('click', () => { if (!TL.length) return; S.tries = { zone: zn, list: TL }; go(TL[0].id, TL[0].m, who === '나' || who === '전체' ? '' : who); });
       body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => { if (b.dataset.run) { const sub = b.nextElementSibling, o = sub.hidden; sub.hidden = !o; b.setAttribute('aria-expanded', o); const c2 = b.querySelector('.lv-car'); if (c2) c2.textContent = o ? '▴' : '▾'; return; } S.tries = { zone: zn, list: items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0) })) }; go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who); }));
       if (multi && items.length >= 2) {
         body.insertAdjacentHTML('afterbegin', `<button type="button" class="lv-cmp" style="display:block;width:100%;margin:6px 0 8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.8);font:inherit;font-size:13.5px;font-weight:800;color:var(--ac);cursor:pointer;text-align:left">트라이 ${items.length}번 비교 →</button>`);
@@ -880,5 +905,5 @@
 
   function openIn(el, id, month, who) { host = el; openFight(id, month, who); }
 
-  window.JamLive = { PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, isSq, setSq, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();

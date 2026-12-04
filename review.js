@@ -779,7 +779,7 @@ html.jh-on .rv-fab{display:none}
     const bindCt = () => body.querySelectorAll('[data-ct]').forEach(b => b.addEventListener('click', () => { if (cmpCtx) cmpCtx.ctab = b.dataset.ct; drawCompare(rows); }));
     // 어워드는 「공격대」 탭에 담아 둔 전투만 (ACT 기록)
     if (ct === 'aw') { const sq = rows.filter(r => r.x.act && window.JamLive && window.JamLive.isSq && window.JamLive.isSq({ id: r.x.r.code }));
-      body.innerHTML = tabsH + `<p class="hint" style="margin:0 0 10px">🏆 어워드는 「공격대」에 담아 둔 트라이만으로 뽑음 · 이 비교 ${rows.length}판 중 ${sq.length}판 담김 (전투 줄 ☆ / 전투 화면 「공격대에 담기」)</p>` + (sq.length >= 2 ? awards(sq, zn) : '<p class="hint">공격대에 담은 트라이가 2판 이상이어야 시상식이 열림 🎤</p>'); bindCt(); return; }
+      body.innerHTML = tabsH + `<p class="hint" style="margin:0 0 10px">🏆 어워드는 「공격대」에 담아 둔 트라이만으로 뽑음 · 이 비교 ${rows.length}판 중 ${sq.length}판 담김 (전투 화면 왼쪽 트라이 서랍 → 「⭐ 공격대에 담기」)</p>` + (sq.length >= 2 ? awards(sq, zn) : '<p class="hint">공격대에 담은 트라이가 2판 이상이어야 시상식이 열림 🎤</p>'); bindCt(); return; }
     body.innerHTML = tabsH + `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" style="${tjSty(r)}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${r.s ? ` · ${r.s.score}점` : ''}</small></button>`).join('')}</div>
       <div class="dtwo"><section><h3 class="serif">트라이 흐름 <small>빨강 = 보스 남은 HP(낮을수록 좋음) · 보라 점선 = 내 점수</small></h3>${svg}</section>
       <section><h3 class="serif">${rows.length >= 2 ? `${rows[rows.length - 1].i}트 vs ${rows[rows.length - 2].i}트` : '비교'} <small>바로 앞 트라이와 비교</small></h3>

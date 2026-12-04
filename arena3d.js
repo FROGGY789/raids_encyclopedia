@@ -126,6 +126,7 @@
   function koCast(name, card) {
     const first = String(name || '').split(/\s*(?:\/|→|->)\s*/)[0].replace(/\(.*?\)|[×x]\s*\d+|#\d+/g, '').trim().toLowerCase();
     if (KO_CAST[first]) return KO_CAST[first];
+    { const k = window.JamKoCast && window.JamKoCast(String(name || '').split(/\s*(?:\/|→|->)\s*/)[0]); if (k) return k; }
     if (/[가-힣]/.test(name)) return name;
     const h = card ? htmlText(card.h).split('·')[0].trim() : '';
     return h || name;
@@ -695,7 +696,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     dlg.style.setProperty('--a3d-line', pal.line.css);
     const list = allCards(items), idx = list.indexOf(items);
     titleEl.textContent = meta ? htmlText(meta.c.h) : (opts.title || '기믹 3D 보기');
-    subEl.textContent = meta ? `${meta.ph.name} · ${idx + 1}/${list.length}${meta.c.en ? ' · ' + htmlText(meta.c.en) : ''}` : '';
+    subEl.textContent = meta ? `${meta.ph.name} · ${idx + 1}/${list.length}${meta.c.en ? ' · ' + ((window.JamKoCast && window.JamKoCast(htmlText(meta.c.en))) || koCast(meta.c.cast || htmlText(meta.c.en), meta.c)) : ''}` : '';
     prevBtn.hidden = nextBtn.hidden = idx < 0;
     prevBtn.disabled = idx <= 0; nextBtn.disabled = idx < 0 || idx >= list.length - 1;
     const steps = meta ? (meta.c.steps || []).map(htmlText) : (opts.steps || []);
