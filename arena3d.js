@@ -25,14 +25,14 @@
   const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
   const BC = { '가루다': '#2f7d5b', '이프리트': '#d2552b', '타이탄': '#a07228', '알테마': '#14868c', '라하브레아': '#6b4bb0' };
   const RN0 = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
-  const FALLBACK = {
+  const FALLBACK = { '--warn': 'rgba(240,160,40,.30)', '--warnS': 'rgba(205,125,20,.85)',
     '--bad': 'rgba(226,64,52,.30)', '--badS': 'rgba(200,40,30,.8)',
     '--safe': 'rgba(40,170,90,.25)', '--safeS': 'rgba(30,140,70,.9)',
     '--buf': 'rgba(60,170,220,.25)', '--bufS': 'rgba(40,130,190,.9)',
     '--ink': '#141b2d', '--sub': '#525b70', '--card': '#ffffff', '--bg': '#fbfaf7',
     '--floor': '#ece7dc', '--rim': '#b9b1a1', '--line': '#dcd8cf'
   };
-  const ZH = { bad: 10, safe: 5, buf: 7 }; // 장판 벽 높이
+  const ZH = { bad: 10, safe: 5, buf: 7, warn: 4 }; // 장판 벽 높이
   // 애니메이션: 기본은 항상 켬 (회사 PC처럼 윈도우 '애니메이션 효과'가 꺼져 있어도 부드럽게).
   // 3D 화면 아래 '애니메이션' 스위치로 끌 수 있고, 끈 상태는 브라우저에 기억됨
   let REDUCED = false;
@@ -781,7 +781,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   function palette() {
     const g = k => resolveColor(`var(${k})`, FALLBACK[k]);
     return { card: g('--card'), ink: g('--ink'), sub: g('--sub'), line: g('--line'), floor: g('--floor'), rim: g('--rim'),
-      bad: g('--bad'), badS: g('--badS'), safe: g('--safe'), safeS: g('--safeS'), buf: g('--buf'), bufS: g('--bufS') };
+      bad: g('--bad'), badS: g('--badS'), safe: g('--safe'), safeS: g('--safeS'), buf: g('--buf'), bufS: g('--bufS'), warn: g('--warn'), warnS: g('--warnS') }; // warn = 금 간 바닥 · 예고(주황)
   }
 
   /* ---------- 장면 만들기 ---------- */
@@ -830,7 +830,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     scene.add(sun);
 
     const G = { floor: new T.Group(), zones: new T.Group(), units: new T.Group(), guides: new T.Group(), labels: new T.Group() };
-    Object.values(G).forEach(g => scene.add(g));
+    // ROOT: 바닥과 그 위 모든 것을 한 덩어리로 기울이기 위한 받침 (seq 의 tilt · 소피아 저울 등)
+    const ROOT = new T.Group(); scene.add(ROOT);
+    Object.values(G).forEach(g => ROOT.add(g));
     const disposables = [];
     const track = o => { disposables.push(o); return o; };
     const animators = [];
@@ -1079,8 +1081,16 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const rm = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.6 }));
         [[0, -h, w * 2, 1.6], [0, h, w * 2, 1.6], [-w, 0, 1.6, h * 2], [w, 0, 1.6, h * 2]].forEach(([x, z, sx, sz]) => { const r = new T.Mesh(track(new T.BoxGeometry(sx, 3, sz)), rm); r.position.set(x, 1.5, z); G.floor.add(r); });
       }
+      // tiles: n → n×n 바둑판 발판(극 신룡 등). 칸마다 색을 번갈아 칠하고 칸 사이에 홈
+      if (AR.tiles) {
+        const n = AR.tiles, cw = w * 2 / n, ch = h * 2 / n, c0 = new T.Color(pal.floor.hex), c1 = c0.clone().lerp(new T.Color(pal.rim.hex), 0.28);
+        for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
+          const t = new T.Mesh(track(new T.PlaneGeometry(cw - 1.6, ch - 1.6)), track(new T.MeshStandardMaterial({ color: (a + b) % 2 ? c1 : c0, roughness: 0.9 })));
+          t.rotation.x = -Math.PI / 2; t.position.set(-w + cw * (a + 0.5), 0.06, -h + ch * (b + 0.5)); t.receiveShadow = true; G.floor.add(t);
+        }
+      }
       const dm = track(new T.LineDashedMaterial({ color: pal.rim.hex, dashSize: 2.5, gapSize: 3 }));
-      [[V(0, .15, -h), V(0, .15, h)], [V(-w, .15, 0), V(w, .15, 0)]].forEach(pp => { const l = new T.LineSegments(track(new T.BufferGeometry().setFromPoints(pp)), dm); l.computeLineDistances(); G.floor.add(l); });
+      if (!AR.tiles) [[V(0, .15, -h), V(0, .15, h)], [V(-w, .15, 0), V(w, .15, 0)]].forEach(pp => { const l = new T.LineSegments(track(new T.BufferGeometry().setFromPoints(pp)), dm); l.computeLineDistances(); G.floor.add(l); });
       [['북', 0, -h - 12], ['남', 0, h + 12], ['서', -w - 12, 0], ['동', w + 12, 0]].forEach(([t, x, z]) => { const lb = label(t, { color: pal.sub.hex, halo: pal.card.hex, size: 8 }); lb.position.set(x, 4, z); G.floor.add(lb); });
       return deck;
     })() : (function floor() {
@@ -1242,7 +1252,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const MITS = (seq && seq.length && meta && window.JamMit && window.JamMit.mitSteps) ? window.JamMit.mitSteps(meta.key, seq, window.JAM_JOBS || null) : {};
     if (seq && seq.length) {
       seq.forEach((f, si) => {
-        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mit: MITS[si + 1] || null });
+        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mit: MITS[si + 1] || null, tilt: f.tilt });
         extend();
         const i = STEPS.length - 1;
         if (f.mv && f.mv['*'] === 'home') pawnsE.forEach(e => { e.pos[i] = e.p0; });
@@ -1387,7 +1397,13 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const m = new T.Mesh(new T.RingGeometry(2, 3.2, 40), new T.MeshBasicMaterial({ color: 0x8a6a4a, transparent: true, opacity: 0.8, side: T.DoubleSide, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.position.set(x, 0.4, z); scene.add(m); const t0 = performance.now();
       const f = () => { const k = (performance.now() - t0) / 600; if (k >= 1) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); return; } m.scale.setScalar(1 + k * 5); m.material.opacity = 0.8 * (1 - k); requestAnimationFrame(f); }; requestAnimationFrame(f); }
+    // 바닥 기울기: tilt = 숫자(동쪽이 내려감 +도) 또는 [동서, 남북(북쪽이 내려감 +도)]. 안 쓰면 앞 단계 기울기 유지
+    let TILTS = null;
+    const tiltAt = k => { if (!TILTS) { TILTS = []; let c = (AR && AR.tilt) || 0; STEPS.forEach((x, j) => { if (x.tilt != null) c = x.tilt; TILTS[j] = c; }); }
+      const t = TILTS[Math.max(0, Math.min(k, TILTS.length - 1))] || 0; return Array.isArray(t) ? [+t[0] || 0, +t[1] || 0] : [+t || 0, 0]; };
     function renderStep(i, u) {
+      { const a = tiltAt(i - 1), b = tiltAt(i), f = i > 0 ? easeIO(clamp01(u == null ? 1 : u)) : 1, D = Math.PI / 180;
+        ROOT.rotation.z = -(a[0] + (b[0] - a[0]) * f) * D; ROOT.rotation.x = -(a[1] + (b[1] - a[1]) * f) * D; }
       ENT.forEach(e => {
         const v = i > e.at ? 1 : i === e.at ? clamp01((u - e.delay) / e.span) : 0;
         if (e.kind === 'pawn') {
