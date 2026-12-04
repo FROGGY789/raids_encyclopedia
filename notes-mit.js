@@ -435,15 +435,18 @@
     return h.trim();
   }
   const plainLen = h => h.replace(/<[^>]+>/g, '').length;
+  // 줄 앞 [기술] = 보스가 그 기술을 씀 · [기술 전조] = 그 기술 오기 전 자리 잡기 → tag/kd 로 따로 돌려줌
   function splitStep(html) {
+    let tag = null, kd = null; const tm = String(html).match(/^\s*\[([^\]]+)\]\s*/);
+    if (tm) { tag = tm[1].replace(/\s*(전조|대비)$/, ''); kd = /(전조|대비)$/.test(tm[1]) ? 'prep' : 'cast'; html = String(html).slice(tm[0].length); }
     let parts = String(html).split(/(?<=[.!?])\s+(?=\S)/).map(x => x.trim()).filter(Boolean);
     let head = parts.shift() || '';
-    const ci = head.indexOf(':');
+    let ci = -1; for (let i = 0, dp = 0; i < head.length; i++) { const ch = head[i]; if (ch === '(' || ch === '（') dp++; else if (ch === ')' || ch === '）') dp = Math.max(0, dp - 1); else if (ch === ':' && !dp) { ci = i; break; } }
     if (ci > 0 && plainLen(head.slice(0, ci)) <= 26) { const after = head.slice(ci + 1).trim(); head = head.slice(0, ci); if (after) parts.unshift(after); }
     else if (plainLen(head) > 52 && head.includes('→')) { const k = head.indexOf('→'); parts.unshift(head.slice(k + 1).trim()); head = head.slice(0, k).trim(); }
     const dot = h => h.replace(/\.((?:\s*<\/[^>]+>)*)\s*$/, '$1');
     head = dot(fixTags(head));
-    return { head: head.replace(/<\/?b>/g, ''), items: parts.map(x => dot(fixTags(x))).filter(x => plainLen(x) > 0) };
+    return { tag, kd, head: head.replace(/<\/?b>/g, ''), items: parts.map(x => dot(fixTags(x))).filter(x => plainLen(x) > 0) };
   }
 
   window.JamMit = { sorted: SORTED, merged: MERGED, mitSteps, splitStep, fx: k => FX[k] || [], fxHtml, fxNames, fxColor, phaseHtml, kitHtml, plan, setOfPhase, _FX: FX, _EV: EV };

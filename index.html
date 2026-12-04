@@ -46,7 +46,7 @@
 <script src="./notes-hw-2.js?v=20261201i"></script>
 <script src="./notes-hw-3.js?v=20261201i"></script>
 <script src="./notes-arr-r1.js?v=20261210a"></script>
-<script src="./notes-arr-r2.js?v=20261210a"></script>
+<script src="./notes-arr-r2.js?v=20261212a"></script>
 <script src="./notes-arr-r2s.js?v=20261210a"></script>
 <script src="./notes-arr-r3.js?v=20261210a"></script>
 <script src="./notes-arr-ct.js?v=20261208a"></script>
@@ -54,9 +54,9 @@
 <script src="./notes-hw-r2.js?v=20261209a"></script>
 <script src="./notes-hw-r3.js?v=20261209a"></script>
 <script src="./notes-hw-ct.js?v=20261209a"></script>
-<script src="./notes-mit.js?v=20261204m"></script>
+<script src="./notes-mit.js?v=20261212a"></script>
 <script src="./cast-ko.js?v=20261211d"></script>
-<script src="./arena3d.js?v=20261211f"></script>
+<script src="./arena3d.js?v=20261212a"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -688,7 +688,7 @@ class Component extends DCLogic {
       ph.cards.forEach((c,ci)=>{const k=ph.id+'-'+ci,lr=!!this.state.learned[k],op=!!this.state.open[k],R=(U.RL[ph.id]||[])[ci];
         feed.push({isPhase:false,isPost:true,phase:ph.name,initial:(ph.name.split(' ')[1]||ph.name)[0],meta:`기믹 ${String(ci+1).padStart(2,'0')} / ${String(n).padStart(2,'0')}`,
           avatarStyle:{width:36,height:36,borderRadius:'50%',background:ph.color,color:'#fff',display:'grid',placeItems:'center',fontSize:14,fontWeight:700,flex:'none'},
-          h:c.h,en:c.en,cap:c.cap,diagram:this.svgFor(k,c.d),steps:c.steps.map((x,si)=>{const sp=window.JamMit&&window.JamMit.splitStep?window.JamMit.splitStep(x):{head:x,items:[]};return {segs:fxSegs(segs(sp.head),ph.id+':'+ci),bullets:sp.items.map(b=>({segs:fxSegs(segs(b),ph.id+':'+ci)})),hasBul:sp.items.length>0,why:ph.id+':'+ci+'|#'+si}}),
+          h:c.h,en:c.en,cap:c.cap,diagram:this.svgFor(k,c.d),steps:c.steps.map((x,si)=>{const sp=window.JamMit&&window.JamMit.splitStep?window.JamMit.splitStep(x):{head:x,items:[]};const tg=sp.tag?[{t:sp.kd==='prep'?sp.tag+' 전조':sp.tag,style:sp.kd==='prep'?'display:inline-block;color:#2a6fd0;box-shadow:inset 0 0 0 1.5px #2a6fd0;border-radius:6px;padding:0 6px;margin-right:6px;font-size:.92em':'display:inline-block;background:#d6113f;color:#fff;border-radius:6px;padding:0 6px;margin-right:6px;font-size:.92em'}]:[];return {segs:tg.concat(fxSegs(segs(sp.head),ph.id+':'+ci)),bullets:sp.items.map(b=>({segs:fxSegs(segs(b),ph.id+':'+ci)})),hasBul:sp.items.length>0,why:ph.id+':'+ci+'|#'+si}}),
           ...(()=>{const h=window.JamMit&&window.JamMit.fxHtml(ph.id+':'+ci,jobsNow);return {hasFx:!!h,fx:h?this.htmlEl('fx:'+ph.id+':'+ci+':'+jobsKey,h):null}})(),hasTip:!!c.tip,tip:c.tip?dec(c.tip.replace(/<[^>]+>/g,'')):'',
           learned:lr,learnLabel:lr?'✓ 익힘':'익힘',
           learnBtnStyle:{border:'none',padding:'8px 12px',borderRadius:10,fontSize:13,fontWeight:600,cursor:'pointer',color:'var(--ink)',background:lr?'color-mix(in srgb, var(--accent) 30%, transparent)':'transparent'},

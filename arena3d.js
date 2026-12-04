@@ -486,7 +486,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 .a3d-side ol{margin:0;padding-inline-start:20px}.a3d-side li{margin:4px 0}
 .a3d-side ol.go li{cursor:pointer;border-radius:8px;padding:3px 6px;margin:2px -6px}
 .a3d-side ol.go li:hover{background:color-mix(in srgb,var(--a3d-ink) 7%,transparent)}
-.a3d-side ol.go li b{display:block}.a3d-side ol.go li b .stk{color:#d6113f;margin-right:5px}.a3d-side ol.go li b .stk.prep{color:#2a6fd0}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
+.a3d-side ol.go li b{display:block}.a3d-side ol.go li b .stk{display:inline-block;background:#d6113f;color:#fff;border-radius:6px;padding:0 6px;margin-right:6px;font-size:.92em}.a3d-side ol.go li b .stk.prep{background:transparent;color:#2a6fd0;box-shadow:inset 0 0 0 1.5px #2a6fd0}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
 .a3d-side .gohint{font-size:12px;color:var(--a3d-sub);margin:0 0 6px}
 .a3d-side .hist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
 .a3d-side .hist li{border:1px solid var(--a3d-line);border-radius:10px;padding:8px 10px;margin:0}
@@ -732,10 +732,13 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     steps.forEach((t, i) => {
       const li = document.createElement('li'); li.dataset.i = i; li.tabIndex = 0;
       { const raw = meta ? (meta.c.steps || [])[i] : t, sp = window.JamMit && window.JamMit.splitStep && raw != null ? window.JamMit.splitStep(raw) : null;
-        if (sp && meta) { const sk = stepSkill(meta.c, i, raw); if (sk) { const hp = htmlText(sp.head).replace(/[\s.:]+$/, '');
+        // 줄 맨 앞에 [기술명] / [기술명 전조] 를 직접 적은 줄은 그대로 씀 (보스가 그 기술을 쓰는 줄만 [기술명], 미리 자리 잡는 줄은 [… 전조])
+        const em = raw != null && String(raw).match(/^\s*\[([^\]]+)\]\s*/);
+        if (em && sp) { const s2 = window.JamMit.splitStep(String(raw).slice(em[0].length)); sp.head = s2.head; sp.items = s2.items; li._sk = em[1].replace(/\s*(전조|대비)$/, ''); li._kd = /(전조|대비)$/.test(em[1]) ? 'prep' : 'cast'; }
+        else if (sp && meta && !(meta.c.steps || []).some(x => /^\s*\[/.test(String(x)))) { const sk = stepSkill(meta.c, i, raw); if (sk && stepKind(meta.c, i, raw) === 'cast') { const hp = htmlText(sp.head).replace(/[\s.:]+$/, '');
             if (hp.startsWith(sk)) { let rest = hp.slice(sk.length).trim(); const pm = rest.match(/^\((.+)\)$/); if (pm) rest = pm[1]; if (!rest || pm) sp.head = rest || (sp.items.length ? sp.items.shift() : ''); }
             li._sk = sk; li._kd = stepKind(meta.c, i, raw); } }
-        if (sp) { const hb = document.createElement('b'); if (li._sk) { const tg = document.createElement('span'); tg.className = 'stk' + (li._kd === 'prep' ? ' prep' : ''); tg.textContent = '[' + li._sk + (li._kd === 'prep' ? ' 대비' : '') + ']'; hb.appendChild(tg); } hb.appendChild(document.createTextNode(htmlText(sp.head))); li.appendChild(hb); sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
+        if (sp) { const hb = document.createElement('b'); if (li._sk) { const tg = document.createElement('span'); tg.className = 'stk' + (li._kd === 'prep' ? ' prep' : ''); tg.textContent = li._sk + (li._kd === 'prep' ? ' 전조' : ''); hb.appendChild(tg); } hb.appendChild(document.createTextNode(htmlText(sp.head))); li.appendChild(hb); sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
         else li.textContent = t; }
       if (meta) { li.setAttribute('data-why', meta.key + '|#' + i); if (hasStepWhy(meta.key, i)) li.classList.add('has-why'); li.setAttribute('data-star', '1'); }
       const go = () => R && R.gotoLine && R.gotoLine(i);
