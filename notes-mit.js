@@ -144,6 +144,7 @@
   const ROLES = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
   const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
   // 직업 정보가 없을 때 기본 구성: H1 백마 · H2 현자 · D1·D2 근딜 · D3 유격 · D4 마딜 (탱커는 직업 모름)
+  const JOB_MIN = { SGE: 70, RPR: 70, VPR: 80, PCT: 80, GNB: 60, DNC: 60, SAM: 50, RDM: 50, DRK: 30, AST: 30, MCH: 30 };
   const GENERIC = { T1: 'T', T2: 'T', H1: 'WHM', H2: 'SGE', D1: 'melee', D2: 'melee', D3: 'ranged', D4: 'caster' };
 
   /* 시각(초, 풀 기준 어림) · 공격 이름 · 종류 · 탱커(탱버일 때)
@@ -210,7 +211,9 @@
     const push = (k, who) => { const s = SK[k]; if (!s) return; (s[1] <= lv ? out : bad).push({ k, who, s }); };
     ROLES.forEach(r => {
       const j = jobs && jobs[r];
-      const g = j || GENERIC[r];
+      let g = j || GENERIC[r];
+      // 직업 자체가 그 레벨에 없으면(현자 70 · 리퍼 70 · 건브레이커 60 · 무도가 60 …) 그 레벨에 있는 같은 역할로 바꿈
+      if ((JOB_MIN[g] || 1) > lv) g = r[0] === 'T' ? 'T' : r[0] === 'H' ? (g === 'SGE' ? 'SCH' : 'WHM') : MELEE.includes(g) ? 'melee' : CASTER.includes(g) ? 'caster' : 'ranged';
       if (r[0] === 'T') { push('reprisal', r); push('rampart', r); if (TANK.includes(g)) { push(g + '_p', r); push(g + '_p2', r); push(g + '_s', r); push(g + '_s2', r); } }
       else if (r[0] === 'H') {
         if (g === 'SCH') { push('SCH_soil', r); push('SCH_fey', r); push('SCH_dep', r); } else if (g === 'AST') push('AST_cu', r);
