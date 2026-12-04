@@ -755,11 +755,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       { const raw = meta ? (meta.c.steps || [])[i] : t, sp = window.JamMit && window.JamMit.splitStep && raw != null ? window.JamMit.splitStep(raw) : null;
         // 줄 맨 앞에 [기술명] / [기술명 전조] 를 직접 적은 줄은 그대로 씀 (보스가 그 기술을 쓰는 줄만 [기술명], 미리 자리 잡는 줄은 [… 전조])
         const em = raw != null && String(raw).match(/^\s*\[([^\]]+)\]\s*/);
-        if (em && sp) { const s2 = window.JamMit.splitStep(String(raw).slice(em[0].length)); sp.head = s2.head; sp.items = s2.items; li._sk = em[1].replace(/\s*(전조|대비)$/, ''); li._kd = /(전조|대비)$/.test(em[1]) ? 'prep' : chipKind(meta, li._sk); }
+        if (em && sp) { const s2 = window.JamMit.splitStep(String(raw).slice(em[0].length)); sp.head = s2.head; sp.items = s2.items; li._sk = em[1].replace(/\s*(전조|대비)$/, ''); li._kd = /(전조|대비)$/.test(em[1]) ? 'prep' : chipKind(meta, li._sk); li._sx = (em[1].match(/(전조|대비)$/) || [])[1] || '전조'; }
         else if (sp && meta && !(meta.c.steps || []).some(x => /^\s*\[/.test(String(x)))) { const sk = stepSkill(meta.c, i, raw); if (sk && stepKind(meta.c, i, raw) === 'cast') { const hp = htmlText(sp.head).replace(/[\s.:]+$/, '');
             if (hp.startsWith(sk)) { let rest = hp.slice(sk.length).trim(); const pm = rest.match(/^\((.+)\)$/); if (pm) rest = pm[1]; if (!rest || pm) sp.head = rest || (sp.items.length ? sp.items.shift() : ''); }
             li._sk = sk; li._kd = stepKind(meta.c, i, raw); } }
-        if (sp) { const hb = document.createElement('b'); if (li._sk) { const tg = document.createElement('span'); tg.className = 'stk' + (li._kd && li._kd !== 'cast' ? ' ' + li._kd : ''); tg.textContent = li._sk + (li._kd === 'prep' ? ' 전조' : ''); hb.appendChild(tg); } hb.appendChild(document.createTextNode(htmlText(sp.head))); li.appendChild(hb); sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
+        if (sp) { const hb = document.createElement('b'); if (li._sk) { const tg = document.createElement('span'); tg.className = 'stk' + (li._kd && li._kd !== 'cast' ? ' ' + li._kd : ''); tg.textContent = li._sk + (li._kd === 'prep' ? ' ' + (li._sx || '전조') : ''); hb.appendChild(tg); } hb.appendChild(document.createTextNode(htmlText(sp.head))); li.appendChild(hb); sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
         else li.textContent = t; }
       if (meta) { li.setAttribute('data-why', meta.key + '|#' + i); if (hasStepWhy(meta.key, i)) li.classList.add('has-why'); li.setAttribute('data-star', '1'); }
       const go = () => R && R.gotoLine && R.gotoLine(i);
