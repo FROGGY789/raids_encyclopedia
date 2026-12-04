@@ -370,6 +370,9 @@ html.jh-on .rv-fab{display:none}
       addEventListener('popstate', () => { if (dlg.open && !(history.state && history.state.rv)) shut(); });
       dlg.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => show(b.dataset.t)));
     }
+    // 방문자: 「공격대」 탭만
+    const vis = !!(window.JamVisitor && window.JamVisitor.on);
+    if (vis) { dlg.querySelectorAll('[data-t]').forEach(b => { b.hidden = b.dataset.t !== 'squad'; }); t = 'squad'; tab = 'squad'; }
     if (!dlg.open) { dlg.showModal(); document.documentElement.style.overflow = 'hidden'; try { history.pushState({ rv: 1 }, '', '#회초리'); } catch (e) {} }
     if (!skip) show(t || (tab && tab !== 'set' && tab !== 'notes' ? tab : 'logs')); // FFLogs 연결이 없어도 내 기록(ACT 기록)부터
   }
@@ -411,6 +414,7 @@ html.jh-on .rv-fab{display:none}
   let pulledOnce = false;
   function show(t) {
     if (dlg) dlg.classList.remove('hdh');
+    if (window.JamVisitor && window.JamVisitor.on && t !== 'squad') t = 'squad';
     if (!pulledOnce && window.JamFight && window.JamFight.pull) { pulledOnce = true; window.JamFight.pull().then(n => { if (n && tab === t && t !== 'live' && t !== 'set') show(tab); }); }
     tab = t; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
     if (t === 'live') { if (window.JamLive) window.JamLive.render(bd); else bd.innerHTML = '<p class="hint">실시간 모듈을 못 불러옴</p>'; }

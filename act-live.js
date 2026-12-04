@@ -526,14 +526,19 @@
   }
   async function getSum(id, month) {
     const s = lsGet(LOCAL_KEY, []).find(x => x.id === id); if (s) return s;
-    const data = D(); if (!data) throw new Error('관리자 로그인 필요');
-    return data.getJson(`fights/${month}/${id}.json`);
+    return getFight(id, month);
+  }
+  // 전투 파일: 이 PC → 비공개 저장소(관리자) → 방문자는 공격대에 담겨 공개된 암호문
+  async function getFight(id, month) {
+    const data = D(); if (data) return data.getJson(`fights/${month}/${id}.json`);
+    if (window.JamVisitor && window.JamVisitor.has()) { const f = await window.JamVisitor.readEnc(`squad-f-${id}.enc`); if (f) return f; throw new Error('공격대에 공개된 기록이 아님'); }
+    throw new Error('관리자 로그인 필요');
   }
   async function openFight(id, month, who) {
     view = 'fight';
     host.innerHTML = '<p class="hint">불러오는 중…</p>';
     let s = lsGet(LOCAL_KEY, []).find(x => x.id === id);
-    if (!s) { try { s = await D().getJson(`fights/${month}/${id}.json`); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
+    if (!s) { try { s = await getFight(id, month); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
     curSum = s;
     if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, reopen: () => openFight(id, month, who) }); backTo = null; } else drawFight(s);
     drawTries(id, who);
@@ -610,10 +615,25 @@
     if (sqList) return sqList;
     let L = null; const d = D();
     if (d) { try { const j = await d.getJson('squad.json'); L = (j && j.list) || []; } catch (e) { L = null; } }
+    else if (window.JamVisitor && window.JamVisitor.has()) { try { const j = await window.JamVisitor.readEnc('squad-list.enc'); L = (j && j.list) || []; } catch (e) { L = null; } }
     if (!L) L = lsGet(SQ_KEY, []); else lsSet(SQ_KEY, L);
     return (sqList = L);
   }
-  async function sqSave(L) { sqList = L; lsSet(SQ_KEY, L); const d = D(); if (d) { try { await d.put('squad.json', JSON.stringify({ v: 1, list: L }), '공격대 기록'); } catch (e) { return false; } } return true; }
+  async function sqSave(L) { sqList = L; lsSet(SQ_KEY, L); const d = D(); if (d) { try { await d.put('squad.json', JSON.stringify({ v: 1, list: L }), '공격대 기록'); } catch (e) { return false; } sqPublish(L); } return true; }
+  /* 방문자용 공개: 공격대 묶음 목록 + 그 전투 파일들을 방문자 열쇠로 암호화해서 사이트에 올림 (이미 올린 전투는 건너뜀) */
+  const PUB_KEY = 'jamkeon.squadPub'; let pubBusy = null;
+  function sqPublish(L) {
+    const A = window.JamAdmin, V = window.JamVisitor; if (!A || !A.on || !A.save || !V) return;
+    pubBusy = (pubBusy || Promise.resolve()).then(async () => {
+      if (!(await V.ensure())) return;
+      const done = new Set(lsGet(PUB_KEY, [])), data = D();
+      for (const e of L) for (const x of e.ids || []) {
+        if (done.has(x.id)) continue;
+        try { const f = await data.getJson(`fights/${x.m}/${x.id}.json`); if (f) { await A.save(`squad-f-${x.id}.enc`, await V.encrypt(f), '공격대 기록(암호화) 공개', '공격대 기록 공개 중…'); done.add(x.id); lsSet(PUB_KEY, [...done]); } } catch (err) {}
+      }
+      try { await A.save('squad-list.enc', await V.encrypt({ v: 1, list: L }), '공격대 목록(암호화) 공개', '공격대 기록 방문자 공개 완료 · 반영까지 1~2분'); } catch (err) {}
+    });
+  }
   const isSq = r => { const id = r && r.id; return !!id && (sqList || lsGet(SQ_KEY, [])).some(e => (e.ids || []).some(x => x.id === id)); };
   const dayOf = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
   // 던전 줄에 적 최대 HP(hp)가 없으면 전투 파일에서 채움 (보스만 보여 주려고). 뒤에서 돌리고 다 되면 다시 그림
@@ -675,7 +695,7 @@
       const ids = e.ids || [], kills = ids.filter(x => x.kill).length, best = kills ? '클리어' : '최고 ' + Math.min(...ids.map(x => x.pct != null ? x.pct : 100)) + '%';
       const kind = zoneKind(e.zone), zi = window.JamZoneImg && window.JamZoneImg(e.zone);
       const c = document.createElement('article'); c.className = 'duty t-' + kind; if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
-      c.innerHTML = `<button type="button" class="dtop">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">⭐ 공격대</span><span class="when">${esc(e.day || '')}</span></header><h4>${esc(e.zone)}</h4><p class="stat"><span class="nb"><b>${esc(e.from)}</b> ~ <b>${esc(e.to)}</b></span> · <span class="nb">${ids.length}판</span> · <span class="nb">클리어 <b>${kills}</b></span> · <span class="nb"><b>${best}</b></span></p><span class="more2">열기 → <span class="sq-del" role="button" tabindex="0" title="공격대에서 빼기" style="margin-left:10px;opacity:.6">✕ 빼기</span></span></button>`;
+      c.innerHTML = `<button type="button" class="dtop">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">⭐ 공격대</span><span class="when">${esc(e.day || '')}</span></header><h4>${esc(e.zone)}</h4><p class="stat"><span class="nb"><b>${esc(e.from)}</b> ~ <b>${esc(e.to)}</b></span> · <span class="nb">${ids.length}판</span> · <span class="nb">클리어 <b>${kills}</b></span> · <span class="nb"><b>${best}</b></span></p><span class="more2">열기 → ${D() ? '<span class="sq-del" role="button" tabindex="0" title="공격대에서 빼기" style="margin-left:10px;opacity:.6">✕ 빼기</span>' : ''}</span></button>`;
       c.querySelector('.dtop').addEventListener('click', ev => {
         if (ev.target.closest('.sq-del')) { ev.stopPropagation(); if (!confirm(`${e.day} ${e.zone} ${e.from}~${e.to} 묶음을 공격대에서 뺄까?`)) return; sqSave(L.filter(x => x.k !== e.k)).then(() => mountSquad(el, go)); return; }
         if (!ids.length) return; S.tries = { zone: e.zone, list: ids, sq: e.k, sqName: `${e.day} ${e.from}~${e.to}` }; go(ids[0].id, ids[0].m, '');

@@ -102,9 +102,10 @@ html.jh-pad body{padding-top:0}
 
   /* ---------- 상태 ---------- */
   let hub, nav, board, cur = null;
+  const VIS = () => !!(window.JamVisitor && window.JamVisitor.on); // 방문자: 공략 + 회초리 「공격대」 탭만
   function metaOf(k) {
     if (k === 'notes') { const R = window.JAM_RAIDS || []; return `공략 ${R.length}개`; }
-    if (k === 'review') return window.JamAdmin && window.JamAdmin.on ? '전투 기록 보기' : '관리자 로그인 필요';
+    if (k === 'review') return window.JamAdmin && window.JamAdmin.on ? '전투 기록 보기' : VIS() ? '공격대 기록 보기' : '관리자 로그인 필요';
     if (k === 'board') return board && board._n != null ? `전략 ${board._n}개` : '레이드별 전략';
     return '';
   }
@@ -183,7 +184,7 @@ html.jh-pad body{padding-top:0}
       if (k === 'board') { buildBoard(); board.hidden = false; board.classList.remove('in'); void board.offsetWidth; board.classList.add('in'); }
       else if (board) board.hidden = true;
       if (k === 'review') {
-        if (window.JamReview && window.JamAdmin && window.JamAdmin.on) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
+        if (window.JamReview && ((window.JamAdmin && window.JamAdmin.on) || VIS())) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
         else { cur = prev || 'hub'; if (cur === 'hub') { hub.hidden = false; hub.classList.remove('out'); } if (window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); navMark(cur); return; }
       } else if (window.JamReview && window.JamReview.isOpen()) window.JamReview.close(true);
       if (k === 'notes') window.scrollTo(0, 0);
@@ -196,7 +197,7 @@ html.jh-pad body{padding-top:0}
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   /* 입장 화면: 관리자 비밀번호를 한 번 넣어야 들어옴 (한 번 맞으면 이 브라우저에선 다시 안 물음) */
   function gate() {
-    const A = window.JamAdmin; if (!A || A.on || !A.unlock) return;
+    const A = window.JamAdmin; if (!A || A.on || !A.unlock || VIS()) return;
     const st = document.createElement('style');
     st.textContent = `.jgate{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(240,246,255,.18);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);opacity:0;transition:opacity .5s}
 .jgate.in{opacity:1}
@@ -216,12 +217,14 @@ html.jgated body{overflow:hidden}`;
     setTimeout(() => inp.focus(), 50);
     g.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault(); btn.disabled = true; g.classList.remove('bad');
-      try { await A.unlock(inp.value); } // 맞으면 새로고침
-      catch (err) { btn.disabled = false; void g.offsetWidth; g.classList.add('bad'); inp.select(); inp.title = err.message; }
+      try { await A.unlock(inp.value); } // 관리자 비밀번호면 새로고침
+      catch (err) {
+        // 아니면 방문자 비밀번호인지 (맞으면 공략 + 공격대 기록만)
+        try { if (window.JamVisitor) { await window.JamVisitor.unlock(inp.value); location.reload(); return; } } catch (e2) {} btn.disabled = false; void g.offsetWidth; g.classList.add('bad'); inp.select(); inp.title = err.message; }
     });
   }
   function go(k, card) {
-    if (k === 'review' && !(window.JamAdmin && window.JamAdmin.on)) { if (window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
+    if (k === 'review' && !(window.JamAdmin && window.JamAdmin.on) && !VIS()) { if (window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
     if (!card || RM) { show(k); return; }
     const r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const R = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 80;
