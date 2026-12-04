@@ -41,22 +41,22 @@
 <script src="./notes-ex.js?v=20261206h"></script>
 <script src="./notes-ex-more.js?v=20261204m"></script>
 <script src="./notes-seq-ex.js?v=20261204m"></script>
-<script src="./notes-hw.js?v=20261210a"></script>
+<script src="./notes-hw.js?v=20261214a"></script>
 <script src="./notes-hw-1.js?v=20261201i"></script>
 <script src="./notes-hw-2.js?v=20261201i"></script>
 <script src="./notes-hw-3.js?v=20261201i"></script>
-<script src="./notes-arr-r1.js?v=20261213a"></script>
-<script src="./notes-arr-r2.js?v=20261212c"></script>
-<script src="./notes-arr-r2s.js?v=20261213a"></script>
-<script src="./notes-arr-r3.js?v=20261213b"></script>
+<script src="./notes-arr-r1.js?v=20261214a"></script>
+<script src="./notes-arr-r2.js?v=20261214a"></script>
+<script src="./notes-arr-r2s.js?v=20261214a"></script>
+<script src="./notes-arr-r3.js?v=20261214a"></script>
 <script src="./notes-arr-ct.js?v=20261208a"></script>
-<script src="./notes-hw-r1.js?v=20261209a"></script>
+<script src="./notes-hw-r1.js?v=20261214a"></script>
 <script src="./notes-hw-r2.js?v=20261209a"></script>
 <script src="./notes-hw-r3.js?v=20261209a"></script>
 <script src="./notes-hw-ct.js?v=20261209a"></script>
 <script src="./notes-mit.js?v=20261212a"></script>
 <script src="./cast-ko.js?v=20261211d"></script>
-<script src="./arena3d.js?v=20261212a"></script>
+<script src="./arena3d.js?v=20261214a"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -117,13 +117,20 @@ html{scroll-behavior:smooth}
 .exp-tabs button.on{background:var(--ink,#16151a);color:var(--bg,#f6f5f8)}.exp-tabs button.on b,.exp-tabs button.on i{color:color-mix(in srgb,var(--bg,#f6f5f8) 75%,transparent)}
 .kind-tabs{margin-top:10px;padding:4px}.kind-tabs button{padding:7px 14px;font-size:13px}
 .exp-tabs button[disabled]{opacity:.38;cursor:default}
-.nav-hov{position:relative;outline:none}
-.nav-hint{margin-left:6px;padding:4px 9px;border-radius:999px;letter-spacing:.08em;background:color-mix(in srgb,var(--accent,#a597e3) 16%,transparent);color:var(--ink,#16151a);transition:opacity .25s}
-.nav-drop{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s ease,opacity .25s}
-.nav-drop>div{overflow:hidden;padding:0 30px 30px 2px;margin:0 -30px -30px -2px}
-.nav-hov:hover .nav-drop,.nav-hov:focus-within .nav-drop{grid-template-rows:1fr;opacity:1}
-.nav-hov:hover .nav-hint,.nav-hov:focus-within .nav-hint{opacity:.45}
-@media (hover:none){.nav-drop{grid-template-rows:1fr;opacity:1}.nav-hint{display:none}}
+/* 위쪽 메뉴 「공략일지」 바로 밑: 지금 고른 확장팩 · 분류 알약 → 마우스 올리면 아래로 펼쳐짐 */
+.nav-hov{position:fixed;z-index:69;top:62px;left:var(--selx,50%);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;outline:none;padding:0 0 0;pointer-events:auto}
+.nav-sel{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:5px 13px;border-radius:999px;font-size:12px;font-weight:700;color:#0b2740;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.8);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:0 10px 22px -16px rgba(10,40,70,.5);transition:background .25s,box-shadow .25s;white-space:nowrap}
+.nav-sel em{font-style:normal;font-size:10px;opacity:.6;transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+.nav-sel:focus-visible{outline:2px solid var(--accent,#a597e3);outline-offset:2px}
+.nav-drop{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-6px) scaleY(.96);transform-origin:top center;transition:grid-template-rows .45s cubic-bezier(.3,.9,.3,1),opacity .3s,transform .45s cubic-bezier(.3,.9,.3,1);pointer-events:none}
+.nav-drop>div{overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:0 30px 30px;margin:0 -30px -30px}
+.nav-drop .exp-tabs{margin:8px auto 0}
+.nav-hov:hover .nav-drop,.nav-hov:has(:focus-visible) .nav-drop,.nav-hov.open .nav-drop{grid-template-rows:1fr;opacity:1;transform:none;pointer-events:auto}
+.nav-hov:hover .nav-sel em,.nav-hov:has(:focus-visible) .nav-sel em,.nav-hov.open .nav-sel em{transform:rotate(180deg)}
+.nav-hov:hover .nav-sel,.nav-hov:has(:focus-visible) .nav-sel{background:rgba(255,255,255,.8)}
+@media(prefers-color-scheme:dark){.nav-sel{background:rgba(30,34,44,.6);border-color:rgba(255,255,255,.14);color:#e8ecf3}.nav-hov:hover .nav-sel{background:rgba(30,34,44,.85)}}
+html.jh-on.jh-hubview .nav-hov{display:none}
+@media (max-width:760px){.nav-hov{left:50%!important;width:calc(100vw - 24px)}.nav-drop .exp-tabs{max-width:100%}}
 .exp-tabs button:focus-visible{outline:2px solid var(--accent,#a597e3);outline-offset:2px}
 @media (max-width:760px){.exp-tabs{width:auto;border-radius:18px;overflow-x:auto;flex-wrap:nowrap}.exp-tabs button{padding:8px 12px;flex:none}}
 .exp-nav{position:fixed;left:clamp(10px,1.6vw,26px);top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:6px}
@@ -157,13 +164,11 @@ html{scroll-behavior:smooth}
 
 <sc-if value="{{ isLanding }}" hint-placeholder-val="{{ true }}">
 <div class="landing" data-screen-label="Landing" style="padding:36px clamp(16px,4vw,56px) 80px clamp(64px,7vw,120px);max-width:1720px;margin:0 auto;min-height:100vh;box-sizing:border-box;position:relative"><div class="pearl" aria-hidden="true"></div>
-  <div class="nav-hov" tabindex="-1">
   <div style="display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap;align-items:flex-start">
     <div>
       <div style="display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--sub,#6f6c78)">
         <span style="width:6px;height:6px;border-radius:50%;background:var(--accent,#a597e3)"></span>
         <span>&lt;&lt;우연&gt;&gt; 부대 레이드 헤딩일지</span>
-        <span class="nav-hint">확장팩 · 분류 ▾</span>
       </div>
     </div>
     <div style="max-width:290px">
@@ -174,6 +179,8 @@ html{scroll-behavior:smooth}
     </div>
   </div>
 
+  <div class="nav-hov" tabindex="-1">
+  <button type="button" class="nav-sel" aria-label="확장팩 · 분류 고르기"><span>{{ selLabel }}</span><em>▾</em></button>
   <div class="nav-drop"><div>
   <nav class="exp-tabs" aria-label="확장팩 고르기">
     <sc-for list="{{ expNav }}" as="n"><button type="button" onClick="{{ n.go }}" aria-label="{{ n.aria }}" aria-pressed="{{ n.cur }}" class="{{ n.cls }}" disabled="{{ n.off }}"><b>{{ n.code }}</b><span>{{ n.label }}</span><i>{{ n.cnt }}</i></button></sc-for>
@@ -679,7 +686,7 @@ class Component extends DCLogic {
       edgeLeave:()=>{if(this.state.edge)this.setState({edge:null})},
       prevStyle:arrow('l'),nextStyle:arrow('r')};
     const base={...strip,isLanding:!view,isDetail:!!view,cards,
-      sections,expNav,kindNav,showKind:kindNav.length>2,flowCls,rowDown:e=>this.rowDown(e),rowMove:e=>this.rowMove(e),rowUp:e=>this.rowUp(e),totalLabel:`${String(RAIDS.length).padStart(2,"0")} Raids · 누적 ${grand}릴`,
+      sections,expNav,kindNav,showKind:kindNav.length>2,selLabel:[(expNav.find(n=>n.cur==='true')||{}).label,kindNav.length>2?(kindNav.find(n=>n.cur==='true')||{}).label:''].filter(Boolean).join(' · ')||'확장팩 · 분류',flowCls,rowDown:e=>this.rowDown(e),rowMove:e=>this.rowMove(e),rowUp:e=>this.rowUp(e),totalLabel:`${String(RAIDS.length).padStart(2,"0")} Raids · 누적 ${grand}릴`,
       hintLabel:mode==='hover'?'Hover to flip · Click to open':'Click to flip · 노트 열기 버튼으로 이동',goHome:()=>{this.setState({view:null,flip:null});window.JAM_VIEW=null;try{dispatchEvent(new CustomEvent('jam:view',{detail:{id:null}}))}catch(e){}}};
     if(!view)return {...base,raid:{},minis:[],feed:[],chips:[],stats:[],logs:[],phaseOpts:[],flow:[],form};
 
@@ -740,6 +747,25 @@ class Component extends DCLogic {
       noLogs:!L.length};
   }
 }
+</script>
+<script>
+/* 확장팩·분류 알약을 위쪽 메뉴 「공략일지」 버튼 바로 밑에 붙임. 다른 화면(입구·회초리·게시판)에선 숨김. 터치는 눌러서 열고 닫기 */
+(function(){
+  let last='';
+  function place(){
+    const h=document.querySelector('.nav-hov'); if(!h) return;
+    const nav=document.querySelector('.jnav'), b=nav&&nav.querySelector('button[data-go="notes"]');
+    const show=!nav||(!nav.hidden&&b&&b.getAttribute('aria-current')==='page');
+    h.style.visibility=show?'':'hidden';
+    if(b&&show){const r=b.getBoundingClientRect(),nr=nav.getBoundingClientRect(),k=Math.round(r.left+r.width/2)+'|'+Math.round(nr.bottom);
+      if(k!==last){last=k;h.style.setProperty('--selx',(r.left+r.width/2)+'px');h.style.top=(nr.bottom+6)+'px';}}
+    else if(!nav&&last!=='-'){last='-';h.style.top='14px';}
+  }
+  setInterval(place,250); addEventListener('resize',place);
+  document.addEventListener('click',e=>{const h=document.querySelector('.nav-hov');if(!h)return;
+    if(e.target.closest('.nav-sel')){h.classList.toggle('open');return;}
+    if(!e.target.closest('.nav-hov'))h.classList.remove('open'); else if(e.target.closest('.exp-tabs button'))setTimeout(()=>{h.classList.remove('open');h.blur&&document.activeElement&&document.activeElement.blur()},250);});
+})();
 </script>
 </body>
 </html>

@@ -151,6 +151,7 @@
   function findSk(t, CS) { const M = skillNames(), all = CS.concat([...new Set(M.values())].filter(n => n.length >= 3 && !CS.includes(n)));
     let best = null, bp = 1e9; all.forEach(n => { const k = t.indexOf(n); if (k >= 0 && (k < bp || (k === bp && n.length > best.length))) { best = n; bp = k; } }); return best; }
   function stepSkill(c, i, raw) {
+    if (c.cast === '' || /^(추천 |준비)/.test(htmlText(c.h))) return ''; // 준비·추천 징 카드: 기술 태그 안 붙임
     const CS = cardSkills(c), sp = window.JamMit && window.JamMit.splitStep ? window.JamMit.splitStep(raw) : { head: raw };
     const h = findSk(htmlText(sp.head), CS); if (h) return h; // 굵은 제목에 기술 이름이 있으면 그것
     const GIM = { '말뚝': '염옥의 말뚝' }, ht = htmlText(c.h); for (const k in GIM) if (ht.startsWith(k) || htmlText(sp.head).includes(k)) return GIM[k]; // 기술 이름 대신 물건 이름으로 부르는 기믹
@@ -722,6 +723,15 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     bar.innerHTML = '';
     R = build(L, items, pal, { meta, autoplay: !!opts.autoplay });
   }
+  // 문장에서 가리키는 필드 마커(A~D, 1~4) 뽑기: "바닥징 A", "A = 서쪽", "숫자징 1·2", "B(동)". 1명·공격1·D3·A조 같은 건 제외
+  let GLOW = new Set();
+  function markRefs(raw) {
+    const t = htmlText(String(raw || '')), out = new Set();
+    if (!/징|마커|=/.test(t)) return out;
+    const re = /(^|[\s·(,/「'"])([A-D1-4])(?=$|[\s·=(),/」'":]|(?:로|으로|에서|에|는|은|와|과|가|이|를|을|쪽|까지|부터|만)(?![가-힣]))/g;
+    let m; while ((m = re.exec(t))) { out.add(m[2]); re.lastIndex = m.index + m[0].length; }
+    return out;
+  }
   function showSteps() {
     const meta = metaOf(CUR);
     const steps = meta ? (meta.c.steps || []).map(htmlText) : (OPTS.steps || []);
@@ -759,6 +769,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 
   /* ---------- 장면 만들기 ---------- */
   function build({ T, OrbitControls }, items, pal, { meta, autoplay }) {
+    GLOW = new Set();
     const W = () => stage.clientWidth || 800, H = () => stage.clientHeight || 600;
     if (!RENDERER) {
       RENDERER = new T.WebGLRenderer({ antialias: true, alpha: false });
@@ -1024,6 +1035,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const beam = new T.Mesh(wallGeo([loop], 26), wallMat(parseRGBA(col), 0.55));
       g.add(beam);
       const tag = label(m, { color: '#fff', bg: col, size: 4.5 }); tag.position.y = 30; g.add(tag);
+      // 공략 순서에서 이 징을 말하는 줄이면 반짝임 (빛 고리 + 기둥 출렁임)
+      const ring = new T.Mesh(track(new T.RingGeometry(S * 1.15, S * 1.6, sq ? 4 : 40, 1, sq ? Math.PI / 4 : 0)), track(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.7; ring.visible = false; g.add(ring);
+      g.userData.wm = { m, ring, beam, tile, tag, ty: tag.position.y };
       g.position.copy(W3(p));
       G.units.add(g);
       return g;
@@ -1495,11 +1510,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     };
     let pickLine = -1;
     function syncLines() {
-      if (sideEl.dataset.mode !== 'steps') return;
       let on = -1;
       if (pickLine >= 0 && lineStep(pickLine) === cur) on = pickLine;
       else { for (let i = 0; i < lineCount; i++) if (lineStep(i) === cur) { on = i; break; } }
       if (on < 0) for (let i = 0; i < lineCount; i++) if (lineStep(i) <= cur) on = i;
+      GLOW = on >= 0 && meta ? markRefs((meta.c.steps || [])[on]) : new Set();
+      if (sideEl.dataset.mode !== 'steps') return;
       sideEl.querySelectorAll('ol.go li').forEach(li => li.classList.toggle('on', +li.dataset.i === on));
     }
     function startStep(i) {
@@ -2141,6 +2157,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (strokes.length) ink._dirty = 1;
       if (!REDUCED) animators.forEach(f => f(t));
       if (FOCUS && pawns[FOCUS]) { const s = 1 + 0.15 * Math.sin(t * 4); pawns[FOCUS].ring.scale.set(s, s, s); }
+      ENT.forEach(e => { const w = e.kind === 'unit' && e.g.userData.wm; if (!w) return; const on = GLOW.has(w.m);
+        w.ring.visible = on;
+        if (on) { const k = REDUCED ? 0.5 : (Math.sin(t * 6) + 1) / 2, sc = 1 + 0.35 * k; w.ring.scale.set(sc, sc, 1); w.ring.material.opacity = 0.35 + 0.55 * k;
+          w.tile.scale.set(1 + 0.18 * k, 1 + 0.18 * k, 1); w.beam.scale.y = 1 + 0.6 * k; w.tag.position.y = w.ty + 6 * k; }
+        else if (w.beam.scale.y !== 1) { w.tile.scale.set(1, 1, 1); w.beam.scale.y = 1; w.tag.position.y = w.ty; } });
       controls.update();
       renderer.render(scene, camera);
       if (EDIT) placeHandles();

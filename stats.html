@@ -47,6 +47,19 @@ input[type=text],input[type=password]{width:100%;max-width:420px;font:inherit;fo
 ol.steps{font-size:13px;padding-left:20px;margin:6px 0}
 ol.steps li{margin:3px 0}
 iframe.gc{width:100%;height:900px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.keybox{border:2px dashed var(--acc2);border-radius:14px;padding:16px 18px;background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.keybox h3{margin:0 0 4px;font-size:16px}
+.krow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.krow input{flex:1;min-width:200px}.krow .btn{margin:0}
+.bar2{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.btn.sm{padding:5px 10px;font-size:12px;margin:0}
+.tile small{display:block;color:var(--sub);font-size:11px;margin-top:2px}
+.tile.big b{font-size:32px}
+em.dl{font-style:normal;font-size:11px;font-weight:700;margin-left:4px;color:var(--sub)}em.dl.up{color:var(--good)}em.dl.dn{color:var(--bad)}
+h3.sec{font-size:13px;color:var(--sub);margin:16px 0 6px;font-weight:600}
+.heat{display:grid;grid-template-columns:22px repeat(24,1fr);gap:2px;font-size:10px;color:var(--sub)}
+.heat .hc{aspect-ratio:1;border-radius:3px;min-height:10px}.heat .hl{display:flex;align-items:center}.heat .hx{text-align:left}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.row.sp3{grid-template-columns:1fr auto auto}.row svg.sp{width:70px;height:18px;position:relative;z-index:1}
 details summary{cursor:pointer;font-size:13px;color:var(--sub)}
 table.tv{border-collapse:collapse;font-size:12px;margin-top:8px}
 table.tv td,table.tv th{border-bottom:1px solid var(--line);padding:3px 10px 3px 0;text-align:left;font-variant-numeric:tabular-nums}
@@ -120,33 +133,100 @@ table.tv td,table.tv th{border-bottom:1px solid var(--line);padding:3px 10px 3px
   }
   const dayList = (from, to) => { const out = []; for (let t = new Date(from); t <= to; t.setUTCDate(t.getUTCDate() + 1)) out.push(t.toISOString().slice(0, 10)); return out; };
 
-  /* ---------- 1. 사이트 방문 (GoatCounter API) ---------- */
+  /* ---------- 1. 사이트 방문 (GoatCounter API · 브라우저에서 바로 · CORS 허용) ---------- */
+  let refreshT = null;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const pct = (a, b) => b ? Math.round((a - b) / b * 100) : (a ? 100 : 0);
+  const delta = (a, b) => { const p = pct(a, b); return `<em class="dl ${p > 0 ? 'up' : p < 0 ? 'dn' : ''}">${p > 0 ? '▲' : p < 0 ? '▼' : '–'} ${Math.abs(p)}%</em>`; };
+  function keyForm(msg) {
+    return `<div class="keybox">
+      <h3>${msg || '마지막 한 단계: GoatCounter API 키 넣기'}</h3>
+      <p class="sub">방문은 <b>${esc(gcCode)}</b> 코드로 이미 세고 있어요. 그 숫자를 여기 그래프로 띄우려면 키가 한 번 필요해요. 키는 <b>이 브라우저에만</b> 저장되고 사이트 코드·저장소엔 안 올라가요.</p>
+      <ol class="steps">
+        <li><a href="https://${esc(gcCode)}.goatcounter.com/user/api" target="_blank" rel="noopener">${esc(gcCode)}.goatcounter.com → Settings → API</a> 열기 (가입 이메일 인증을 먼저 해야 할 수도 있어요)</li>
+        <li><b>New API token</b> → 이름 아무거나 → <b>Read statistics</b>만 체크 → 만들기</li>
+        <li>나온 키를 복사해서 아래 칸에 붙여 넣고 「연결」</li>
+      </ol>
+      <div class="krow"><input type="password" id="gcKeyTop" placeholder="API 키 붙여 넣기" autocomplete="off"><button class="btn" id="gcKeyGo">연결</button></div>
+    </div>`;
+  }
   async function loadSite() {
+    clearTimeout(refreshT);
     const body = $('#siteBody'), key = LS.get('jamkeon.gcKey');
-    if (!gcCode) { body.innerHTML = `<div class="note">아직 GoatCounter가 연결되지 않았어요. 아래 <b>설정</b>에서 사이트 코드를 넣으면 그때부터 세기 시작해요(지난 방문은 못 셈).</div>`; return; }
-    if (!key) { body.innerHTML = `<div class="note ok">방문 기록은 <b>${esc(gcCode)}</b> 코드로 쌓이고 있어요. 여기서 보려면 아래 설정에 GoatCounter <b>API 키</b>를 넣어 주세요. 키 없이 보려면 <a href="https://${esc(gcCode)}.goatcounter.com" target="_blank" rel="noopener">GoatCounter 대시보드</a>에서 바로 볼 수 있어요.</div>`; return; }
+    if (!gcCode) { body.innerHTML = `<div class="note">아직 GoatCounter 코드가 없어요. 아래 <b>설정</b>에서 사이트 코드를 넣어 주세요.</div>`; return; }
+    const bindKey = () => { const go = $('#gcKeyGo'); if (go) go.onclick = () => { const v = $('#gcKeyTop').value.trim(); if (!v) return; LS.set('jamkeon.gcKey', v); setup(); loadSite(); }; };
+    if (!key) { body.innerHTML = keyForm(); bindKey(); return; }
+    const hr = d => d.toISOString().slice(0, 13) + ':00:00Z';
     const end = new Date(); end.setUTCMinutes(0, 0, 0); end.setUTCHours(end.getUTCHours() + 1);
     const start = new Date(end); start.setUTCDate(start.getUTCDate() - days); start.setUTCHours(0);
-    const qs = `start=${encodeURIComponent(start.toISOString().slice(0, 19) + 'Z')}&end=${encodeURIComponent(end.toISOString().slice(0, 19) + 'Z')}`;
-    const api = p => fetch(`https://${gcCode}.goatcounter.com/api/v0${p}${p.includes('?') ? '&' : '?'}${qs}`, { headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' } })
-      .then(r => { if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return r.json(); });
-    body.innerHTML = '<div class="empty">불러오는 중…</div>';
+    const pstart = new Date(start); pstart.setUTCDate(pstart.getUTCDate() - days);
+    const q = (s, e) => `start=${encodeURIComponent(hr(s))}&end=${encodeURIComponent(hr(e))}`;
+    const api = async (p, s = start, e = end) => {
+      for (let t = 0; t < 3; t++) {
+        const r = await fetch(`https://${gcCode}.goatcounter.com/api/v0${p}${p.includes('?') ? '&' : '?'}${q(s, e)}`, { headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' } });
+        if (r.status === 429) { await sleep(1200); continue; }
+        if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+        return r.json();
+      }
+      throw new Error('요청이 너무 많아요');
+    };
+    if (!body.querySelector('.tiles')) body.innerHTML = '<div class="empty">GoatCounter에서 불러오는 중…</div>';
     try {
-      const [tot, hits, refs, locs, brw, sys] = await Promise.all([api('/stats/total'), api('/stats/hits?limit=15'), api('/stats/toprefs?limit=10'), api('/stats/locations?limit=10'), api('/stats/browsers?limit=6'), api('/stats/systems?limit=6')]);
-      const daily = (tot.stats || []).map(s => ({ d: String(s.day).slice(0, 10), v: s.daily || 0 }));
-      const best = daily.reduce((a, b) => b.v > a.v ? b : a, { d: '-', v: 0 }), today = daily.length ? daily[daily.length - 1].v : 0;
-      const pages = (hits.hits || []).map(h => [pageName(h.path, h.title), h.count, h.path]);
-      body.innerHTML = `<div class="tiles"><div class="tile"><b>${nf(tot.total)}</b><span>방문자 · 최근 ${days}일</span></div><div class="tile"><b>${nf(today)}</b><span>오늘</span></div><div class="tile"><b>${nf(best.v)}</b><span>가장 많던 날 · ${best.d.slice(5).replace('-', '/')}</span></div><div class="tile"><b>${nf((refs.stats || []).length)}</b><span>들어온 경로 종류</span></div></div>
-        <div id="gcChart"></div>
-        <div class="grid2" style="margin-top:14px">${list('많이 본 화면', pages)}${list('어디서 링크 타고 왔나', (refs.stats || []).map(s => [s.name || '(직접 입력 · 즐겨찾기)', s.count]))}${list('나라', (locs.stats || []).map(s => [s.name || s.id, s.count]))}${list('브라우저 · 기기', [...(brw.stats || []), ...(sys.stats || [])].map(s => [s.name || s.id, s.count]))}</div>
-        <p class="sub" style="margin-top:10px">「어디서 링크 타고 왔나」에 모르는 사이트·카페·디스코드가 보이면 누가 우리 주소를 퍼뜨린 거예요.</p>`;
+      // 초당 4회 제한 → 3개씩 끊어서
+      const [tot, prev, hits] = await Promise.all([api('/stats/total'), api('/stats/total', pstart, start), api('/stats/hits?limit=60&group=day')]);
+      await sleep(400);
+      const [refs, locs, brw] = await Promise.all([api('/stats/toprefs?limit=12'), api('/stats/locations?limit=12'), api('/stats/browsers?limit=8')]);
+      await sleep(400);
+      const [sys, sizes, langs] = await Promise.all([api('/stats/systems?limit=8'), api('/stats/sizes?limit=6'), api('/stats/languages?limit=8').catch(() => ({ stats: [] }))]);
+
+      const daily = (tot.stats || []).map(s => ({ d: String(s.day).slice(0, 10), v: s.daily || 0, h: s.hourly || [] }));
+      const today = daily.length ? daily[daily.length - 1].v : 0, yday = daily.length > 1 ? daily[daily.length - 2].v : 0;
+      const best = daily.reduce((a, b) => b.v > a.v ? b : a, { d: '-', v: 0 });
+      const total = tot.total || 0, ptotal = prev.total || 0, avg = daily.length ? total / daily.length : 0;
+      // 요일 × 시간 히트맵 (GoatCounter 설정의 시간대 기준)
+      const heat = Array.from({ length: 7 }, () => Array(24).fill(0));
+      daily.forEach(x => { const wd = new Date(x.d + 'T00:00:00Z').getUTCDay(); x.h.forEach((v, i) => heat[wd][i] += v || 0); });
+      const hmax = Math.max(1, ...heat.flat());
+      const hourTot = Array(24).fill(0); heat.forEach(r => r.forEach((v, i) => hourTot[i] += v));
+      const peakH = hourTot.indexOf(Math.max(...hourTot));
+      const WD = ['일', '월', '화', '수', '목', '금', '토'];
+      const heatHtml = `<div class="heat"><div class="hl"></div>${Array.from({ length: 24 }, (_, i) => `<div class="hx">${i % 3 ? '' : i}</div>`).join('')}
+        ${[1, 2, 3, 4, 5, 6, 0].map(w => `<div class="hl">${WD[w]}</div>${heat[w].map((v, i) => `<div class="hc" title="${WD[w]}요일 ${i}시 · ${v}명" style="background:color-mix(in srgb,var(--acc) ${v ? Math.round(12 + v / hmax * 88) : 0}%,var(--line))"></div>`).join('')}`).join('')}</div>`;
+      // 화면별 (작은 추세선 포함)
+      const spark = st => { const v = (st || []).map(s => s.daily || 0); if (v.length < 2) return ''; const m = Math.max(1, ...v), W = 70, H = 18;
+        return `<svg class="sp" viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="var(--acc)" stroke-width="1.5" points="${v.map((x, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(H - 1 - x / m * (H - 2)).toFixed(1)}`).join(' ')}"/></svg>`; };
+      const hl = (hits.hits || []).filter(h => !h.event);
+      const raids = hl.filter(h => /^\/raid\//.test(h.path)), pages = hl.filter(h => !/^\/raid\//.test(h.path));
+      const rowsWithSpark = (title, arr) => { const max = Math.max(1, ...arr.map(h => h.count));
+        return `<div class="list"><h3>${esc(title)}</h3>${arr.length ? arr.slice(0, 15).map(h => `<div class="row sp3" title="${esc(h.path)}"><span class="bar" style="width:${(h.count / max * 100).toFixed(1)}%"></span><span class="nm">${esc(pageName(h.path, h.title))}</span>${spark(h.stats)}<span class="v">${nf(h.count)}</span></div>`).join('') : '<div class="empty">기록 없음</div>'}</div>`; };
+      const refName = s => s.name ? s.name : '(직접 입력 · 즐겨찾기 · 메신저)';
+      const stamp = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+      body.innerHTML = `
+        <div class="bar2"><span class="sub">마지막 갱신 ${stamp} · 5분마다 자동 갱신</span><button class="btn ghost sm" id="reload">지금 새로고침</button><a class="sub" href="https://${esc(gcCode)}.goatcounter.com" target="_blank" rel="noopener">GoatCounter에서 크게 보기 ↗</a></div>
+        <div class="tiles">
+          <div class="tile big"><b>${nf(total)}</b><span>방문자 · 최근 ${days}일 ${delta(total, ptotal)}</span><small>이전 ${days}일 ${nf(ptotal)}명</small></div>
+          <div class="tile"><b>${nf(today)}</b><span>오늘 ${delta(today, yday)}</span><small>어제 ${nf(yday)}명</small></div>
+          <div class="tile"><b>${avg.toFixed(1)}</b><span>하루 평균</span></div>
+          <div class="tile"><b>${nf(best.v)}</b><span>가장 많던 날</span><small>${best.d === '-' ? '-' : best.d.slice(5).replace('-', '/')}</small></div>
+          <div class="tile"><b>${hourTot[peakH] ? peakH + '시' : '-'}</b><span>제일 붐비는 시간</span></div>
+          <div class="tile"><b>${nf(raids.reduce((a, h) => a + h.count, 0))}</b><span>레이드 공략 열람</span></div>
+        </div>
+        <h3 class="sec">날짜별 방문자</h3><div id="gcChart"></div>
+        <h3 class="sec">요일 × 시간 <span class="sub">· 진할수록 많이 들어옴</span></h3>${heatHtml}
+        <div class="grid2" style="margin-top:16px">${rowsWithSpark('많이 본 화면', pages)}${rowsWithSpark('인기 레이드 공략', raids)}</div>
+        <div class="grid2" style="margin-top:16px">${list('어디서 링크 타고 왔나', (refs.stats || []).map(s => [refName(s), s.count]))}${list('나라', (locs.stats || []).map(s => [s.name || s.id, s.count]))}</div>
+        <div class="grid3" style="margin-top:16px">${list('브라우저', (brw.stats || []).map(s => [s.name || '?', s.count]))}${list('기기 · OS', (sys.stats || []).map(s => [s.name || '?', s.count]))}${list('화면 크기', (sizes.stats || []).map(s => [sizeName(s.name || s.id), s.count]))}${list('언어', (langs.stats || []).map(s => [s.name || s.id || '?', s.count]))}</div>
+        <p class="sub" style="margin-top:12px">「어디서 링크 타고 왔나」에 모르는 카페·디스코드·사이트가 보이면 누가 주소를 퍼뜨린 거예요. 시간이 이상하면 GoatCounter Settings에서 시간대를 <b>Asia/Seoul</b>로 바꿔 주세요.</p>`;
       bars($('#gcChart'), daily, '방문자');
+      $('#reload').onclick = () => loadSite();
+      refreshT = setTimeout(() => { if (!document.hidden) loadSite(); }, 5 * 60 * 1000);
     } catch (e) {
       const auth = e.status === 401 || e.status === 403;
-      body.innerHTML = `<div class="note">${auth ? 'API 키가 틀렸거나 권한이 없어요. GoatCounter에서 <b>Read statistics</b> 권한으로 키를 다시 만들어 주세요.' : 'GoatCounter에서 숫자를 직접 못 받아왔어요(브라우저 보안 정책일 수 있음). 아래에 대시보드를 그대로 띄워요. 처음 한 번은 GoatCounter 설정 → <b>Sites that can embed GoatCounter</b>에 <code>' + esc(location.host) + '</code>를 넣고, 창 안에서 로그인해 주세요.'}</div>
-        ${auth ? '' : `<iframe class="gc" src="https://${esc(gcCode)}.goatcounter.com/?hideui=1" loading="lazy" title="GoatCounter 대시보드"></iframe>`}`;
+      body.innerHTML = auth ? keyForm('API 키가 틀렸거나 권한이 없어요 — 다시 넣어 주세요') : `<div class="note">GoatCounter에서 숫자를 못 받아왔어요 (${esc(e.message)}). 광고 차단기가 goatcounter.com을 막고 있으면 이 페이지에서만 꺼 주세요. <button class="btn ghost sm" id="reload">다시 시도</button></div>`;
+      if (auth) { LS.set('jamkeon.gcKey', ''); bindKey(); } else $('#reload').onclick = () => loadSite();
     }
   }
+  const sizeName = s => ({ phone: '휴대폰', largephone: '큰 휴대폰', tablet: '태블릿', desktop: '데스크톱', desktophd: '큰 모니터', unknown: '알 수 없음' }[String(s).toLowerCase()] || s);
   function pageName(p, t) {
     const m = /^\/raid\/(.+)$/.exec(p || ''); if (m) return '레이드 · ' + (t || m[1]);
     const k = { '/index': '첫 화면', '/index/notes': '공략일지', '/index/board': '전략게시판', '/index/review': '리뷰', '/guide': 'ACT 공략 오버레이', '/stats': '이 통계 페이지' }[p];

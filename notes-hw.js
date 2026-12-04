@@ -40,6 +40,11 @@
           const key = ph.id + ':' + ci;
           const card = { h: c.h, en: c.en || '', cast: c.cast, d: (c.d || []).slice(), cap: c.cap || '', steps: c.steps, tip: c.tip };
           if (c.seq) { card.d.push({ seq: c.seq, start: c.start }); card.seqMap = c.seqMap || c.steps.map((_, i) => Math.min(c.seq.length, i + 1)); }
+          // 말(파티원)을 그림에 안 깔고 시작 위치(start)·이동(mv)만 적은 카드 → 그 위치로 8명을 자동으로 깔아 줌
+          if (c.seq && !card.d.some(o => o && o.p)) {
+            const first = {}; (c.seq || []).forEach(f => Object.entries(f.mv || {}).forEach(([r, v]) => { if (!(r in first)) first[r] = v; }));
+            R8.forEach(r => { const v = (c.start && c.start[r]) || first[r]; if (Array.isArray(v)) card.d.push({ p: r, xy: [v[0], v[1]] }); });
+          }
           P2.cards.push(card);
           set.RL[ph.id][ci] = c.roles || null;
           if (c.why) { const w = {}; Object.entries(c.why).forEach(([k, v]) => k.split(',').forEach(r => { w[r.trim()] = v; })); set.RW[key] = w; }
