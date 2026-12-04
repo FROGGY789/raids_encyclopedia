@@ -336,9 +336,10 @@
     roles.forEach(r => { const w = whyFor(key, r); if (w) byText.set(w, (byText.get(w) || []).concat(r)); });
     const gl = glFor(key), hits = [];
     [...gl].sort((x, y) => y[0].length - x[0].length).forEach(g => { if (hits.length < 3 && text.includes(g[0]) && !hits.some(h => h[0].includes(g[0]))) hits.push(g); });
-    return { ph, own, reasons: [...byText].map(([w, rs]) => [rs, w]), hits };
+    return { ph, own, reasons: [], hits: [] };
   }
-  const hasStepWhy = (key, idx) => { const s = stepParts(key, idx); return !!(s && (s.own || s.reasons.length || s.hits.length)); };
+  // 줄의 「왜?」는 직접 적은 이유(sw)가 있을 때만: 롤 이유 · 용어 풀이를 자동으로 붙이지 않음
+  const hasStepWhy = (key, idx) => { const s = stepParts(key, idx); return !!(s && s.own); };
   function buildStepInfo(key, idx) {
     const f = document.createDocumentFragment(), sp = stepParts(key, idx); if (!sp) return f;
     const head = document.createElement('b'); head.className = 'lb'; head.textContent = '왜?'; f.appendChild(head);
@@ -487,7 +488,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 .a3d-side ol{margin:0;padding-inline-start:20px}.a3d-side li{margin:4px 0}
 .a3d-side ol.go li{cursor:pointer;border-radius:8px;padding:3px 6px;margin:2px -6px}
 .a3d-side ol.go li:hover{background:color-mix(in srgb,var(--a3d-ink) 7%,transparent)}
-.a3d-side ol.go li b{display:block}.a3d-side ol.go li b .stk{display:inline-block;background:#d6113f;color:#fff;border-radius:6px;padding:0 6px;margin-right:6px;font-size:.92em}.a3d-side ol.go li b .stk.prep{background:transparent;color:#2a6fd0;box-shadow:inset 0 0 0 1.5px #2a6fd0}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
+.a3d-side ol.go li b{display:block}.a3d-side ol.go li b .stk{display:inline-block;background:#d6113f;color:#fff;border-radius:6px;padding:0 6px;margin-right:6px;font-size:.92em}.a3d-side ol.go li b .stk.prep{background:transparent;color:#2a6fd0;box-shadow:inset 0 0 0 1.5px #2a6fd0}.a3d-side ol.go li b .stk.mob{background:#2f8f5b}.a3d-side ol.go li b .stk.gim{background:#7b4fd0}.a3d-side .gohint .stl{display:inline-flex;gap:4px;margin-top:4px;flex-wrap:wrap}.a3d-side .gohint .stk{font-style:normal;font-weight:700;display:inline-block;background:#d6113f;color:#fff;border-radius:6px;padding:0 6px;font-size:11px}.a3d-side .gohint .stk.prep{background:transparent;color:#2a6fd0;box-shadow:inset 0 0 0 1.5px #2a6fd0}.a3d-side .gohint .stk.mob{background:#2f8f5b}.a3d-side .gohint .stk.gim{background:#7b4fd0}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
 .a3d-side .gohint{font-size:12px;color:var(--a3d-sub);margin:0 0 6px}
 .a3d-side .hist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
 .a3d-side .hist li{border:1px solid var(--a3d-line);border-radius:10px;padding:8px 10px;margin:0}
@@ -732,23 +733,33 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     let m; while ((m = re.exec(t))) { out.add(m[2]); re.lastIndex = m.index + m[0].length; }
     return out;
   }
+  // 줄 맨 앞 [키워드] 의 종류: 보스가 쓰는 기술(빨강) · 전조/대비(파랑 테두리) · 몹 이름(초록) · 그 밖의 기믹 이름(보라)
+  function chipKind(meta, name) {
+    if (!meta) return 'cast';
+    const c = meta.c, items = c.d || [], base = x => String(x || '').replace(/\s*\d+$/, '').trim();
+    const seq = (items.find(o => o && o.seq) || {}).seq || [];
+    const casts = new Set([c.cast, ...seq.map(f => f.cast)].filter(Boolean).map(x => htmlText(String(x))));
+    if (casts.has(name)) return 'cast';
+    if (items.some(o => o && typeof o.b === 'string' && (o.b === name || base(o.b) === name))) return 'mob';
+    return 'gim';
+  }
   function showSteps() {
     const meta = metaOf(CUR);
     const steps = meta ? (meta.c.steps || []).map(htmlText) : (OPTS.steps || []);
     sideEl.dataset.mode = 'steps'; sideEl.innerHTML = '';
     const h = document.createElement('h3'); h.textContent = '공략 순서'; sideEl.appendChild(h);
-    const hint = document.createElement('p'); hint.className = 'gohint'; hint.textContent = '문장을 누르면 그 장면으로 이동함'; sideEl.appendChild(hint);
+    const hint = document.createElement('p'); hint.className = 'gohint'; hint.innerHTML = '문장을 누르면 그 장면으로 이동함<br><span class="stl"><i class="stk">기술</i><i class="stk prep">전조 · 대비</i><i class="stk mob">몹</i><i class="stk gim">기믹</i></span>'; sideEl.appendChild(hint);
     const ol = document.createElement('ol'); ol.className = 'go';
     steps.forEach((t, i) => {
       const li = document.createElement('li'); li.dataset.i = i; li.tabIndex = 0;
       { const raw = meta ? (meta.c.steps || [])[i] : t, sp = window.JamMit && window.JamMit.splitStep && raw != null ? window.JamMit.splitStep(raw) : null;
         // 줄 맨 앞에 [기술명] / [기술명 전조] 를 직접 적은 줄은 그대로 씀 (보스가 그 기술을 쓰는 줄만 [기술명], 미리 자리 잡는 줄은 [… 전조])
         const em = raw != null && String(raw).match(/^\s*\[([^\]]+)\]\s*/);
-        if (em && sp) { const s2 = window.JamMit.splitStep(String(raw).slice(em[0].length)); sp.head = s2.head; sp.items = s2.items; li._sk = em[1].replace(/\s*(전조|대비)$/, ''); li._kd = /(전조|대비)$/.test(em[1]) ? 'prep' : 'cast'; }
+        if (em && sp) { const s2 = window.JamMit.splitStep(String(raw).slice(em[0].length)); sp.head = s2.head; sp.items = s2.items; li._sk = em[1].replace(/\s*(전조|대비)$/, ''); li._kd = /(전조|대비)$/.test(em[1]) ? 'prep' : chipKind(meta, li._sk); }
         else if (sp && meta && !(meta.c.steps || []).some(x => /^\s*\[/.test(String(x)))) { const sk = stepSkill(meta.c, i, raw); if (sk && stepKind(meta.c, i, raw) === 'cast') { const hp = htmlText(sp.head).replace(/[\s.:]+$/, '');
             if (hp.startsWith(sk)) { let rest = hp.slice(sk.length).trim(); const pm = rest.match(/^\((.+)\)$/); if (pm) rest = pm[1]; if (!rest || pm) sp.head = rest || (sp.items.length ? sp.items.shift() : ''); }
             li._sk = sk; li._kd = stepKind(meta.c, i, raw); } }
-        if (sp) { const hb = document.createElement('b'); if (li._sk) { const tg = document.createElement('span'); tg.className = 'stk' + (li._kd === 'prep' ? ' prep' : ''); tg.textContent = li._sk + (li._kd === 'prep' ? ' 전조' : ''); hb.appendChild(tg); } hb.appendChild(document.createTextNode(htmlText(sp.head))); li.appendChild(hb); sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
+        if (sp) { const hb = document.createElement('b'); if (li._sk) { const tg = document.createElement('span'); tg.className = 'stk' + (li._kd && li._kd !== 'cast' ? ' ' + li._kd : ''); tg.textContent = li._sk + (li._kd === 'prep' ? ' 전조' : ''); hb.appendChild(tg); } hb.appendChild(document.createTextNode(htmlText(sp.head))); li.appendChild(hb); sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
         else li.textContent = t; }
       if (meta) { li.setAttribute('data-why', meta.key + '|#' + i); if (hasStepWhy(meta.key, i)) li.classList.add('has-why'); li.setAttribute('data-star', '1'); }
       const go = () => R && R.gotoLine && R.gotoLine(i);
@@ -828,7 +839,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const c = document.createElement('canvas'), x = c.getContext('2d');
       const font = `${bold} ${px}px "Noto Sans KR","Pretendard Variable",Pretendard,system-ui,sans-serif`;
       x.font = font;
-      const w = Math.ceil(x.measureText(text).width) + pad * 2, h = px + pad * 1.4;
+      const LN = String(text).split('\n'), lh = px * 1.15;
+      const w = Math.ceil(Math.max(...LN.map(q => x.measureText(q).width))) + pad * 2, h = Math.round(lh * (LN.length - 1) + px + pad * 1.4);
       c.width = w; c.height = h;
       x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle';
       if (bg) {
@@ -838,14 +850,17 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       } else {
         x.lineWidth = 16; x.lineJoin = 'round'; x.strokeStyle = halo; x.strokeText(text, w / 2, h / 2 + 3);
       }
-      x.fillStyle = color; x.fillText(text, w / 2, h / 2 + 3);
+      const y0 = h / 2 + 3 - lh * (LN.length - 1) / 2;
+      if (LN.length > 1 && !bg) LN.forEach((q, i) => x.strokeText(q, w / 2, y0 + i * lh));
+      x.fillStyle = color; LN.forEach((q, i) => x.fillText(q, w / 2, y0 + i * lh));
       const tex = track(new T.CanvasTexture(c));
       tex.colorSpace = T.SRGBColorSpace;
       tex.anisotropy = 4;
       const mat = track(new T.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
       const s = new T.Sprite(mat);
       const hw = size * 1.35;
-      s.scale.set(hw * w / h, hw, 1);
+      const nl = LN.length, hh = hw * (h / (px + pad * 1.4)) * (nl > 1 ? 0.8 : 1);
+      s.scale.set(hh * w / h, hh, 1);
       s.renderOrder = 10;
       return s;
     }
@@ -1293,7 +1308,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     if (LINES0.length) {
       const grp = new Map(); LINES0.forEach((_, i) => { const b = baseLine(i); if (!grp.has(b)) grp.set(b, []); grp.get(b).push(i); });
       const insertAt = (idx, line) => {
-        STEPS.splice(idx, 0, { name: '강조', cap: strip(htmlText(String(LINES0[line] || ''))).replace(/^\[[^\]]*\]\s*/, '').slice(0, 80), dur: 1.6, emph: line });
+        STEPS.splice(idx, 0, { name: '강조', cap: strip(htmlText(String(LINES0[line] || ''))).replace(/^\[[^\]]*\]\s*/, ''), dur: 1.6, emph: line });
         pawnsE.forEach(e => { e.pos.splice(idx, 0, e.pos[idx - 1]); e.paths.splice(idx, 0, undefined); });
         unitsE.forEach(e => e.upos.splice(idx, 0, e.upos[idx - 1]));
         ENT.forEach(e => { if (e.at >= idx) e.at++; if (e.goneAt != null && e.goneAt >= idx) e.goneAt++; });
@@ -2229,8 +2244,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const HLX = { rings: [], cap: new Map() };
     const hlRing = () => { const m = new T.Mesh(track(new T.RingGeometry(9, 12.5, 48)), track(new T.MeshBasicMaterial({ color: '#ffc21a', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }))); m.rotation.x = -Math.PI / 2; m.position.y = 0.9; m.visible = false; m.renderOrder = 5; G.units.add(m); return m; };
     const hlCap = i => { if (HLX.cap.has(i)) return HLX.cap.get(i); const raw = String(STEPS[i].cap || ''); const sp = window.JamMit && window.JamMit.splitStep ? window.JamMit.splitStep(raw) : { head: raw };
-      let t = strip(htmlText(sp.head || raw)).replace(/[\s.:]+$/, ''); if (t.length > 26) t = t.slice(0, 25) + '…';
-      const l = label('★ ' + t, { color: '#1a1406', bg: '#ffd34d', size: 5.2 }); l.visible = false; G.units.add(l); HLX.cap.set(i, l); return l; };
+      let t = strip(htmlText(sp.head || raw)).replace(/[\s.:]+$/, '');
+      // 자르지 않고 여러 줄로: 한 줄 18자 안팎에서 띄어쓰기 기준으로 줄바꿈
+      { const words = ('★ ' + t).split(' '), rows = ['']; words.forEach(wd => { const cur = rows[rows.length - 1]; if (cur && (cur + ' ' + wd).length > 18) rows.push(wd); else rows[rows.length - 1] = cur ? cur + ' ' + wd : wd; }); t = rows.join('\n'); }
+      const l = label(t, { color: '#1a1406', bg: '#ffd34d', size: 5.2 }); l.visible = false; G.units.add(l); HLX.cap.set(i, l); return l; };
     function drawHL(t) {
       const sx = STEPS[cur], hi = sx && sx.hi; let n = 0;
       HLX.cap.forEach((l, i) => { if (i !== cur) l.visible = false; });

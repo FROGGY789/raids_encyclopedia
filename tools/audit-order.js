@@ -19,6 +19,7 @@ raw.forEach(def => (def.PH || []).forEach(ph => (ph.cards || []).forEach((c, ci)
   const id = def.key + '/' + ph.id + ':' + ci; if (seen.has(id)) return; seen.add(id);
   const lines = c.steps.map(s => String(s).replace(/<[^>]+>/g, ''));
   const seqMap = c.seqMap || lines.map((_, i) => Math.min(c.seq.length, i + 1));
+  (c.d || []).forEach(o => { if (o && typeof o.b === 'string' && /^\s*\d+\s*$/.test(o.b)) out.push(`${id} 「${c.h}」  이름이 숫자뿐: '${o.b}' → '쫄 이름 + 번호'로`); });
   const names = {};
   (c.d || []).forEach(o => { if (!o || typeof o.b !== 'string') return; const base = o.b.replace(/\s*\d+$/, ''); (names[base] = names[base] || []).push(o); });
   Object.entries(names).forEach(([nm, objs]) => {
