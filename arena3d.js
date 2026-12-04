@@ -1330,10 +1330,17 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const lineOf = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
       STEPS.forEach((x, k) => { if (x.mk) return; const t = lineOf(k); if (!MKW.test(t)) return;
         const rs = [...new Set(t.match(/\b[THD][1-4]\b/g) || [])].filter(r => pawnsE.some(p => p.role === r)); if (rs.length && rs.length < 8) x.mk = rs; });
+      // 징 색: 줄 글에 적힌 색(빨강 표식 → 빨간 보석). 없으면 보라
+      const MKC = [[/빨강|빨간|붉은/, '#e5394b'], [/파랑|파란|푸른/, '#2f6fe4'], [/초록|녹색/, '#2e9e55'], [/노랑|노란/, '#f5c542'], [/주황/, '#ff8a3d'], [/분홍/, '#ff6fb5'], [/하늘/, '#5ac8fa'], [/보라/, '#a24bff']];
+      STEPS.forEach((x, k) => { if (!x.mk || x.mkc) return; const t = lineOf(k); const c = MKC.find(([re]) => re.test(t)); x.mkc = c ? c[1] : '#c13cff'; });
       ENT.forEach(e => { if (e.kind !== 'unit' || e.carry || !(e.at > 0)) return; const o = items[e.idx] || {};
         if (o.fx) { e.fx = o.fx; return; }
         const t = lineOf(e.at) + ' ' + strip(String(o.b || ''));
         e.fx = /솟/.test(t) ? 'rise' : /박|떨어|낙하|폭탄|바위|운석|말뚝/.test(t) ? 'drop' : null; }); }
+    // 보스 · 쫄이 뛰어올라 다른 자리에 내려찍는 장면 (리플레이처럼): 그 줄이나 시전 이름에 강하 · 점프 · 도약 · 뛰어 · 내려찍 · 착지가 있으면 포물선으로 날아가서 쿵
+    { const JW = /강하|점프|도약|뛰어|내려찍|착지|날아올|뛰어내/, lineOf = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
+      unitsE.forEach(e => { e.jumps = new Set(); for (let k = 1; k < STEPS.length; k++) { const a = e.upos[k - 1], b = e.upos[k]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) continue;
+        const t = lineOf(k) + ' ' + ((STEPS[k].cast && STEPS[k].cast.name) || ''); if (JW.test(t)) e.jumps.add(k); } }); }
 
     const easeO = t => 1 - Math.pow(1 - t, 3);
     const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -1350,7 +1357,13 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     }
     const MKG = {}; // 롤별 머리 위 징(보석)
     // 땅에 박힐 때 먼지 고리
-    function thud(x, z) { if (REDUCED) return; const m = new T.Mesh(new T.RingGeometry(2, 3.2, 40), new T.MeshBasicMaterial({ color: 0x8a6a4a, transparent: true, opacity: 0.8, side: T.DoubleSide, depthWrite: false }));
+    function thud(x, z, big) { if (REDUCED) return;
+      if (big) { const el = renderer.domElement, t1 = performance.now(); const sh = () => { const k = (performance.now() - t1) / 320; if (k >= 1) { el.style.transform = ''; return; } const a = (1 - k) * 5; el.style.transform = `translate(${(Math.random() - .5) * a}px,${(Math.random() - .5) * a}px)`; requestAnimationFrame(sh); }; requestAnimationFrame(sh);
+        [0, 140].forEach(d => setTimeout(() => { const r = new T.Mesh(new T.RingGeometry(10, 13, 64), new T.MeshBasicMaterial({ color: d ? 0xffd7a8 : 0xff8a3d, transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false }));
+          r.rotation.x = -Math.PI / 2; r.position.set(x, 0.5, z); scene.add(r); const t0 = performance.now();
+          const f = () => { const k = (performance.now() - t0) / 700; if (k >= 1) { scene.remove(r); r.geometry.dispose(); r.material.dispose(); return; } r.scale.setScalar(1 + k * 3); r.material.opacity = 0.9 * (1 - k); requestAnimationFrame(f); }; requestAnimationFrame(f); }, d));
+        return; }
+      const m = new T.Mesh(new T.RingGeometry(2, 3.2, 40), new T.MeshBasicMaterial({ color: 0x8a6a4a, transparent: true, opacity: 0.8, side: T.DoubleSide, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.position.set(x, 0.4, z); scene.add(m); const t0 = performance.now();
       const f = () => { const k = (performance.now() - t0) / 600; if (k >= 1) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); return; } m.scale.setScalar(1 + k * 5); m.material.opacity = 0.8 * (1 - k); requestAnimationFrame(f); }; requestAnimationFrame(f); }
     function renderStep(i, u) {
@@ -1376,7 +1389,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             e.g.userData.fy = y; if (e.fx === 'drop' && v >= 0.7 && !e.g.userData.thud) { e.g.userData.thud = 1; thud(e.g.position.x, e.g.position.z); }
             if (v < 0.7) e.g.userData.thud = 0;
           } else { e.g.visible = v > 0; e.g.scale.setScalar(Math.max(0.001, backO(v))); e.g.userData.fy = 0; }
-          if (e.upos && i > 0 && (e.upos[i] !== e.upos[i - 1])) { const a = e.upos[i - 1], b = e.upos[i], f = easeIO(u); e.g.position.set(a[0] + (b[0] - a[0]) * f, 0, a[1] + (b[1] - a[1]) * f); }
+          if (e.upos && i > 0 && e.jumps && e.jumps.has(i)) { // 뛰어올라 → 공중 → 쿵
+            const a = e.upos[i - 1], b = e.upos[i], f = clamp01(u / 0.8), h = Math.sin(Math.PI * f) * 70; e.g.position.set(a[0] + (b[0] - a[0]) * f, h, a[1] + (b[1] - a[1]) * f);
+            e.g.scale.setScalar(1 + 0.25 * Math.sin(Math.PI * f));
+            if (f >= 1 && e.g.userData.jl !== i) { e.g.userData.jl = i; thud(b[0], b[1], 1); }
+            if (f < 1 && e.g.userData.jl === i) e.g.userData.jl = null; }
+          else if (e.upos && i > 0 && (e.upos[i] !== e.upos[i - 1])) { const a = e.upos[i - 1], b = e.upos[i], f = easeIO(u); e.g.position.set(a[0] + (b[0] - a[0]) * f, 0, a[1] + (b[1] - a[1]) * f); }
           else if (e.upos && (i > 0 || !e.carry)) e.g.position.set(e.upos[i][0], 0, e.upos[i][1]);
           if (e.g.userData.fy) e.g.position.y = e.g.userData.fy;
         } else if (e.kind === 'zone') {
@@ -1401,9 +1419,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       let ag = agLocal || aggroOf();
       for (let j = 0; j <= i; j++) if (STEPS[j].aggro) ag = STEPS[j].aggro;
       setAggro(ag);
-      { const mk = (STEPS[i] && STEPS[i].mk) || []; Object.keys(pawns).forEach(r => { const on = mk.includes(r); let g = MKG[r];
-          if (on && !g) { const pw = pawns[r]; g = MKG[r] = gem('#c13cff'); g.userData.y = pw.topY + 6; pw.g.add(g); }
-          if (g) g.visible = on; }); }
+      { const mk = (STEPS[i] && STEPS[i].mk) || [], col = (STEPS[i] && STEPS[i].mkc) || '#c13cff';
+        Object.keys(pawns).forEach(r => { const on = mk.includes(r); let g = MKG[r + col];
+          if (on && !g) { const pw = pawns[r]; g = MKG[r + col] = gem(col); g.userData.y = pw.topY + 6; pw.g.add(g); }
+          Object.keys(MKG).forEach(k => { if (k.startsWith(r + '#')) MKG[k].visible = on && k === r + col; }); }); }
       showMit(STEPS[i] && STEPS[i].mit, u);
       // 딜 대상: seq 의 tg:'가루다' 또는 {D1:'흑마', '*':'왕'} → 롤에서 대상까지 빨간 점선. 다음 tg 가 나올 때까지 유지('' = 끔)
       let tg = null; for (let j = 0; j <= i; j++) if (STEPS[j].tg !== undefined) tg = STEPS[j].tg;
