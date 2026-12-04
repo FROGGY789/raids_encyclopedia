@@ -989,7 +989,7 @@ html.jh-on .rv-fab{display:none}
     const rows = R.L.filter(r => weekKey(r.start) === wk), MIS = new Map();
     for (let i = 0; i < rows.length; i += 6) await Promise.all(rows.slice(i, i + 6).map(async r => { try { const sm = await window.JamLive.getSum(r.id, r.month);
       (sm.deaths || []).forEach(d => { const m = MIS.get(d.name) || MIS.set(d.name, new Map()).get(d.name); m.set(d.by, (m.get(d.by) || 0) + 3); });
-      (sm.players || []).forEach(p => (p.taken || []).filter(x => x.solo && x.n && !/^(공격|attack|unknown_)/i.test(x.n)).forEach(x => { const m = MIS.get(p.name) || MIS.set(p.name, new Map()).get(p.name); m.set(x.n, (m.get(x.n) || 0) + x.hits); }));
+      (sm.players || []).forEach(p => (p.taken || []).filter(x => x.solo && x.n && !/^(공격|attack|unknown_|이름 없는 기술)/i.test(x.n)).forEach(x => { const m = MIS.get(p.name) || MIS.set(p.name, new Map()).get(p.name); m.set(x.n, (m.get(x.n) || 0) + x.hits); }));
     } catch (e) {} }));
     const L = T.map(t => { const a = t.rows.filter(x => inW(x, wk)), b = t.rows.filter(x => inW(x, lw)), av = z => z.length ? z.reduce((p, q) => p + q.score, 0) / z.length : null;
       const top = [...(MIS.get(t.real) || new Map())].sort((x, y) => y[1] - x[1])[0];

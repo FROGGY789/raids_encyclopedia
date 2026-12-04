@@ -14,3 +14,38 @@ window.JamKoName = (function () {
     return p.length > 1 ? `${p[p.length - 1]} (${p.slice(0, -1).join(' · ')})` : (p[0] || n);
   };
 })();
+/* 한섭 데이터에 이름이 빈 기술은 로그에 「Unknown_7A4F」(뒤는 기술 번호)로 찍힘.
+ * 같은 번호를 게임 데이터(xivapi)에서 일본어 · 영어 이름으로 찾아 위 JamKoName 으로 읽히게 바꿈. 못 찾으면 「이름 없는 기술」.
+ * JamUnk.fix(sum) → 전투 기록 안의 모든 글자를 한 번에 바꿔 줌 (Promise) · JamUnk.label(n) → 이미 찾아 둔 것만 바로 */
+window.JamUnk = (function () {
+  const KEY = 'jamkeon.unkAb', RE = /^unknown_([0-9a-f]{1,6})$/i;
+  let C = {}; try { C = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { C = {}; }
+  const ko = n => (window.JamKoName ? window.JamKoName(n) : n);
+  const label = n => { const m = RE.exec(String(n || '').trim()); if (!m) return n; const v = C[parseInt(m[1], 16)]; return v || '이름 없는 기술'; };
+  function walk(o, f, d = 0) {
+    if (!o || typeof o !== 'object' || d > 6) return;
+    for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'string') { if (RE.test(v.trim())) o[k] = f(v); } else if (v && typeof v === 'object') walk(v, f, d + 1); }
+  }
+  function ids(o, out, d = 0) {
+    if (!o || typeof o !== 'object' || d > 6) return out;
+    for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'string') { const m = RE.exec(v.trim()); if (m) out.add(parseInt(m[1], 16)); } else if (v && typeof v === 'object') ids(v, out, d + 1); }
+    return out;
+  }
+  async function fix(sum) {
+    if (!sum) return sum;
+    const need = [...ids(sum, new Set())].filter(x => x > 0 && x < 1e6 && !(x in C));
+    for (let i = 0; i < need.length; i += 80) {
+      const c = need.slice(i, i + 80);
+      const get = async rows => { try { const r = await fetch(`https://v2.xivapi.com/api/sheet/Action?rows=${rows.join(',')}&fields=Name@ja,Name@en`); return r.ok ? (await r.json()).rows || [] : null; } catch (e) { return []; } };
+      let rows = await get(c);
+      if (rows === null) { rows = []; for (const x of c) rows.push(...((await get([x])) || [])); } // 없는 번호 하나 때문에 묶음 전체가 거절되면 하나씩
+      rows.forEach(x => { const f = x.fields || {}, ja = (f['Name@ja'] || '').trim(), en = (f['Name@en'] || '').trim(), k = ja ? ko(ja) : '';
+        C[x.row_id] = k && !/[぀-ヿ一-鿿]/.test(k) ? k : en || k || ''; });
+      c.forEach(x => { if (!(x in C)) C[x] = ''; });
+    }
+    if (need.length) try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (e) { }
+    walk(sum, label);
+    return sum;
+  }
+  return { fix, label };
+})();

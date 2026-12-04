@@ -525,8 +525,8 @@
     box.querySelectorAll('.lv-row').forEach(b => b.addEventListener('click', () => openFight(b.dataset.id, b.dataset.m)));
   }
   async function getSum(id, month) {
-    const s = lsGet(LOCAL_KEY, []).find(x => x.id === id); if (s) return s;
-    return getFight(id, month);
+    const s = lsGet(LOCAL_KEY, []).find(x => x.id === id) || await getFight(id, month);
+    return window.JamUnk ? window.JamUnk.fix(s) : s;
   }
   // 전투 파일: 이 PC → 비공개 저장소(관리자) → 방문자는 공격대에 담겨 공개된 암호문
   async function getFight(id, month) {
@@ -539,6 +539,7 @@
     host.innerHTML = '<p class="hint">불러오는 중…</p>';
     let s = lsGet(LOCAL_KEY, []).find(x => x.id === id);
     if (!s) { try { s = await getFight(id, month); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
+    if (window.JamUnk) await window.JamUnk.fix(s); // 「Unknown_번호」 기술 이름 → 게임 데이터 이름
     curSum = s;
     if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, reopen: () => openFight(id, month, who) }); backTo = null; } else drawFight(s);
     drawTries(id, who);
@@ -870,7 +871,7 @@
     const pp = n => PP.get(n) || PP.set(n, { n, job: '', d: 0, first: 0, s: 0, tries: 0 }).get(n);
     sums.forEach(s => {
       if (!s) return;
-      (s.players || []).forEach(p => { const q = pp(p.name); q.tries++; q.job = p.job || q.job; (p.taken || []).filter(x => x.solo && x.n && !/^(공격|attack|unknown_)/i.test(x.n)).forEach(x => { const a = ab(x.n); a.s += x.hits; a.sBy.set(p.name, (a.sBy.get(p.name) || 0) + x.hits); q.s += x.hits; }); });
+      (s.players || []).forEach(p => { const q = pp(p.name); q.tries++; q.job = p.job || q.job; (p.taken || []).filter(x => x.solo && x.n && !/^(공격|attack|unknown_|이름 없는 기술)/i.test(x.n)).forEach(x => { const a = ab(x.n); a.s += x.hits; a.sBy.set(p.name, (a.sBy.get(p.name) || 0) + x.hits); q.s += x.hits; }); });
       const D = (s.deaths || []).slice().sort((a, b) => a.t - b.t);
       D.forEach((d, i) => { const a = ab(d.by || '?'); a.d++; a.dBy.set(d.name, (a.dBy.get(d.name) || 0) + 1); const q = pp(d.name); q.d++; if (!i) q.first++; });
     });

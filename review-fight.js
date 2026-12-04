@@ -1217,7 +1217,7 @@
       // ---- 큰 공격 ----
       const notes = noteNames();
       // 자동 공격(평타)·이름 없는 기술(unknown_…)은 탱버·전체 공격으로 안 봄
-      const big = CL.filter(c => !/^(공격|attack|unknown_|#)/i.test(String(c.n || '').trim())).filter(c => c.tg.size >= 4 || (c.max > 0 && c.tg.size <= 2 && S.players.some(p => c.tg.has(p.id) && roleOf(p.job) === 'T') && c.max >= 0.25 * Math.max(...CL.map(x => x.max)))).map(c => {
+      const big = CL.filter(c => !/^(공격|attack|unknown_|이름 없는 기술|#)/i.test(String(c.n || '').trim())).filter(c => c.tg.size >= 4 || (c.max > 0 && c.tg.size <= 2 && S.players.some(p => c.tg.has(p.id) && roleOf(p.job) === 'T') && c.max >= 0.25 * Math.max(...CL.map(x => x.max)))).map(c => {
         const tg = [...c.tg], raid = tg.length >= 4;
         const cnt = new Map(); tg.forEach(tid => on(tid, c.t, ['m', 's']).forEach(a => cnt.set(a.n, (cnt.get(a.n) || 0) + 1)));
         const party = [...cnt].filter(([, v]) => raid ? v >= Math.max(2, tg.length / 2) : true).map(([k]) => k);

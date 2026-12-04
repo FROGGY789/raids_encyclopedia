@@ -205,7 +205,7 @@
     if (!PL.length) return null;
     // 바위폭탄처럼 아무도 안 때린 쫄은 적 목록에 빠져 있음 → 폭발·착지 기술을 쓴 대상이면 폭탄으로 채워 넣음
     const en0 = (sum.enemies || []).slice(), have = new Set(en0.map(e => String(e.id))), bombNm = (en0.find(e => /폭탄|bomb/i.test(e.name || '')) || {}).name || '폭탄';
-    [...(sum.ec || []), ...(sum.er || [])].forEach(c => { const id = String(c[2]); if (!have.has(id) && pos[id] && /폭발|충격|burst|impact/i.test(c[1] || '')) { have.add(id); en0.push({ id, name: bombNm, boss: false, max: 0 }); } });
+    if (en0.some(e => /폭탄|bomb/i.test(e.name || ''))) [...(sum.ec || []), ...(sum.er || [])].forEach(c => { const id = String(c[2]); if (!have.has(id) && pos[id] && /폭발|충격|burst|impact/i.test(c[1] || '')) { have.add(id); en0.push({ id, name: bombNm, boss: false, max: 0 }); } });
     const EN = en0.filter(e => pos[e.id] && pos[e.id].length);
     const boss = EN.find(e => e.boss) || EN.sort((a, b) => (b.max || 0) - (a.max || 0))[0];
     // 판 가운데: 보스가 서 있던 자리(중앙값) 또는 파티 평균
@@ -611,6 +611,8 @@
       // 적
       const dead0 = new Set(D.deaths.filter(d => d.t <= t && t < d.rv).map(d => d.id));
       D.EN.forEach(e => { const P = D.pos[e.id], big = e === D.boss, isG = isGaolE(e), isB = /폭탄|bomb/i.test(e.name || '');
+        // 기술만 쓰는 안 보이는 보조 개체(아무도 못 때림 · 보통 보스와 이름이 같음)는 몸을 안 그림. 그 개체가 쓴 장판은 따로 그려짐
+        if (!big && !isG && !isB && !isGdr(e) && !(e.dmg > 0) && (e.dmg === 0 || (D.boss && e.name === D.boss.name))) return;
         if (isG && !e._gi) e._gi = gaolInfo(e);
         if (!big && (t < (isG ? e._gi.t0 : (P[0][0] - 0.5) * 1000) || t > (isG ? e._gi.t1 : isB ? D.until[e.id] || (P[P.length - 1][0] * 1000 + 10000) : Math.max(D.until[e.id] || 0, P[P.length - 1][0] * 1000 + 1500)))) return; // 쫄은 생긴 뒤 터지거나(폭발 시각) 죽을 때까지 그 자리에
         if (isB && D.land[e.id] && t < D.land[e.id] - 150) return; // 떨어지기 전(공중)에는 안 보임
