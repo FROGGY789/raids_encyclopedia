@@ -606,7 +606,7 @@
   /* 공격대: 내가 골라 담아 둔 전투. 기록 저장소 index.json 줄에 sq:1 (관리자). 저장소에 못 쓰면 이 PC에만 */
   const SQ_KEY = 'jamkeon.live.squad';
   const sqLocal = () => new Set(lsGet(SQ_KEY, []));
-  const isSq = r => !!(r && (r.sq || sqLocal().has(r.id)));
+  const isSq = r => !!(r && (r.sq || sqLocal().has(r.id) || (listCache || []).some(x => x.id === r.id && x.sq)));
   async function setSq(id, on) {
     const loc = sqLocal(); on ? loc.add(id) : loc.delete(id); lsSet(SQ_KEY, [...loc]);
     if (listCache) listCache.forEach(r => { if (r.id === id) r.sq = on ? 1 : 0; });
