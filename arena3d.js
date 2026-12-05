@@ -896,7 +896,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     }
 
     let zIndex = 0;
-    function zone(shape, kind) {
+    function zone(shape, kind, flat) {
       const fill = pal[kind] || pal.bad, stroke = pal[kind + 'S'] || pal.badS;
       const y = 0.25 + (zIndex++) * 0.03;
       const g = new T.Group();
@@ -921,7 +921,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       // 재생 때 장판 중심에서 퍼지도록 그룹 원점을 장판 중심으로 옮김
       const c = new T.Box3().setFromObject(g).getCenter(V(0, 0, 0));
       g.children.forEach(ch => { ch.position.x -= c.x; ch.position.z -= c.z; });
-      let zy = typeof heightAt === 'function' ? heightAt(c.x, c.z) : 0;
+      let zy = !flat && typeof heightAt === 'function' ? heightAt(c.x, c.z) : 0; // flat = 가운데 발판이 있어도 바닥 높이(경기장 테두리 고리 등)
       if (zy < 0) { const sz = new T.Box3().setFromObject(g).getSize(V(0, 0, 0)), rr = Math.max(sz.x, sz.z) / 2; if (PITS.some(p => Math.hypot(c.x - p.x, c.z - p.z) + rr > p.r * 0.62)) zy = 0; } // 구덩이보다 큰 장판은 바닥 높이
       g.position.set(c.x, zy, c.z);
       g.userData.z = { fill: m, baseOp, lineMat, lineOp, wall, home: g.position.clone() };
@@ -1183,7 +1183,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const [x, y] = at(o); const s = new T.Shape(); s.absarc(x, y, o.r, 0, Math.PI * 2, false); add('zone', zone(s, k), { idx });
       } else if (o.z === 'donut') {
         const [x, y] = at(o); const s = new T.Shape(); s.absarc(x, y, o.r2, 0, Math.PI * 2, false);
-        const hole = new T.Path(); hole.absarc(x, y, o.r1, 0, Math.PI * 2, true); s.holes.push(hole); add('zone', zone(s, k), { idx });
+        const hole = new T.Path(); hole.absarc(x, y, o.r1, 0, Math.PI * 2, true); s.holes.push(hole); add('zone', zone(s, k, o.flat || o.r1 > 30), { idx });
       } else if (o.z === 'cone') {
         const [x, y] = at(o); const s = new T.Shape(); s.moveTo(x, y);
         const n = Math.max(8, Math.ceil(o.w / 4));
