@@ -1156,9 +1156,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       } else if (o.z === 'band') {
         const [x1, y1] = xy(o.a), [x2, y2] = xy(o.b); const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L * o.w / 2, ny = dx / L * o.w / 2;
         const s = new T.Shape(); s.moveTo(x1 + nx, y1 + ny); s.lineTo(x2 + nx, y2 + ny); s.lineTo(x2 - nx, y2 - ny); s.lineTo(x1 - nx, y1 - ny); s.lineTo(x1 + nx, y1 + ny); add('zone', zone(s, k), { idx });
+      } else if (o.ring) { // 공중에 뜬 고리: {ring:[x,z], y, r, dir(날아가는 방향 °, 북=0 시계)}
+        const p = xy(o.ring), rm = new T.Mesh(track(new T.TorusGeometry(o.r || 7, 1.1, 10, 40)), track(new T.MeshStandardMaterial({ color: resolveColor(o.c || '#3d8fe0').hex, emissive: resolveColor(o.c || '#3d8fe0').hex, emissiveIntensity: 0.5, transparent: true, opacity: 1 })));
+        rm.position.set(p[0], o.y || 20, p[1]); rm.rotation.y = -(o.dir || 0) * Math.PI / 180; G.labels.add(rm); add('label', rm, { idx });
       } else if (o.ar) {
         const a = xy(o.ar[0]), b = xy(o.ar[1]);
-        const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push(V(a[0] + (b[0] - a[0]) * u, 2 + Math.sin(u * Math.PI) * 3, a[1] + (b[1] - a[1]) * u)); }
+        const ha = heightAt(a[0], a[1]), hb = heightAt(b[0], b[1]), arcH = ha || hb ? 16 : 3; const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push(V(a[0] + (b[0] - a[0]) * u, ha + (hb - ha) * u + 2 + Math.sin(u * Math.PI) * arcH, a[1] + (b[1] - a[1]) * u)); }
         add('arrow', tubeAlong(pts, resolveColor(o.c || 'var(--ink)').hex, { dash: !!o.dash }), { idx, dash: !!o.dash, path: [a, b], reach: 20 });
       } else if (o.arc) {
         const { r, a1, a2 } = o.arc; const n = Math.max(12, Math.ceil(Math.abs(a2 - a1) / 5)); const pts = [], path = [];
@@ -1201,7 +1204,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         return;
       }
       const s = label(o.t, { color: resolveColor(o.c || 'var(--ink)').hex, halo: pal.floor.hex, size: (o.fs || 9) * 0.85 });
-      s.position.copy(W3(p, 6)); G.labels.add(s);
+      s.position.copy(W3(p, 6 + heightAt(p[0], p[1]))); G.labels.add(s);
       add('label', s, { idx });
     });
     // 어그로 탱커 별
@@ -1276,7 +1279,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const MITS = (seq && seq.length && meta && window.JamMit && window.JamMit.mitSteps) ? window.JamMit.mitSteps(meta.key, seq, window.JAM_JOBS || null) : {};
     if (seq && seq.length) {
       seq.forEach((f, si) => {
-        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mit: MITS[si + 1] || null, tilt: f.tilt });
+        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mit: MITS[si + 1] || null, tilt: f.tilt, hop: f.hop });
         extend();
         const i = STEPS.length - 1;
         if (f.mv && f.mv['*'] === 'home') pawnsE.forEach(e => { e.pos[i] = e.p0; });
@@ -1438,7 +1441,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           else if (i === 0) q = e.pos[0];
           else if (e.paths[i]) q = alongPath(e.paths[i], easeIO(u));
           else { const a = e.pos[i - 1], b = e.pos[i], f = easeIO(u); q = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
-          e.g.position.set(q[0], easeY(e.g, heightAt(q[0], q[1])), q[1]);
+          { const hop = i > 0 && STEPS[i] && STEPS[i].hop && !(e.paths[i]);
+            if (hop && (e.pos[i - 1][0] !== e.pos[i][0] || e.pos[i - 1][1] !== e.pos[i][1])) { // 점프대: 포물선으로 날아감
+              const a = e.pos[i - 1], b = e.pos[i], f = easeIO(u), ya = heightAt(a[0], a[1]), yb = heightAt(b[0], b[1]);
+              const y = ya + (yb - ya) * f + Math.sin(Math.PI * f) * (STEPS[i].hop === true ? 28 : STEPS[i].hop); e.g.userData.hy = y; e.g.position.set(q[0], y, q[1]);
+            } else e.g.position.set(q[0], easeY(e.g, heightAt(q[0], q[1])), q[1]); }
         } else if (e.kind === 'unit') {
           if (e.carry) {
             e.g.visible = true; e.g.scale.setScalar(1);
