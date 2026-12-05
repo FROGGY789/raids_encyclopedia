@@ -1114,6 +1114,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         });
         if (!REDUCED) animators.push(t => { bars.forEach((b, i) => { b.position.y = -50 + ((Math.floor(i % 9) * 14 + t * 9) % 126); }); });
       }
+      // hall: 실내 통로(침공편 3 입장 등). 바다 대신 서 · 동 양옆에 높은 벽
+      if (AR.hall) {
+        sea.visible = false; hull.scale.y = 3; hull.position.y = -20;
+        const hm = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.85, transparent: true, opacity: 0.5, side: T.DoubleSide }));
+        [-w - 1, w + 1].forEach(x => { const wl = new T.Mesh(track(new T.PlaneGeometry(h * 2, 34)), hm); wl.position.set(x, 15, 0); wl.rotation.y = Math.PI / 2; G.floor.add(wl); });
+      }
       const dm = track(new T.LineDashedMaterial({ color: pal.rim.hex, dashSize: 2.5, gapSize: 3 }));
       if (!AR.tiles) [[V(0, .15, -h), V(0, .15, h)], [V(-w, .15, 0), V(w, .15, 0)]].forEach(pp => { const l = new T.LineSegments(track(new T.BufferGeometry().setFromPoints(pp)), dm); l.computeLineDistances(); G.floor.add(l); });
       [['북', 0, -h - 12], ['남', 0, h + 12], ['서', -w - 12, 0], ['동', w + 12, 0]].forEach(([t, x, z]) => { const lb = label(t, { color: pal.sub.hex, halo: pal.card.hex, size: 8 }); lb.position.set(x, 4, z); G.floor.add(lb); });
