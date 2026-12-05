@@ -1204,7 +1204,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         for (let i = 0; i <= n; i++) { const q = P(a1 + (a2 - a1) * i / n, r); path.push(q); pts.push(W3(q, 2)); }
         add('arrow', tubeAlong(pts, resolveColor(o.c || 'var(--ink)').hex, { dash: !!o.dash }), { idx, dash: !!o.dash, path, reach: 26, fixed: 1 });
       } else if (o.te && o.teP) { // 두 사람을 잇는 사슬: 말이 움직이면 따라감
-        const col = resolveColor(o.c || '#27a35a').hex, g = new T.Group(); let key = '';
+        const col = resolveColor(o.c || '#27a35a').hex, g = new T.Group(); G.guides.add(g); let key = ''; // tubeAlong은 G.guides에 붙이지만 아래 g.add로 옮겨오므로 g 자체를 장면에 붙여야 보임
         const end = (r, f) => pawns[r] ? [pawns[r].g.position.x, pawns[r].g.position.z] : xy(f);
         const upd = () => { const a = end(o.teP[0], o.te[0]), b = end(o.teP[1], o.te[1]), k = a.concat(b).map(v => v.toFixed(1)).join(); if (k === key) return; key = k;
           g.children.slice().forEach(c => { g.remove(c); c.geometry && c.geometry.dispose(); });
@@ -1213,7 +1213,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         g.userData.reveal = u => g.children.forEach(c => c.userData.reveal && c.userData.reveal(u)); // 나타날 때 줄이 그려지듯
         const upd0 = upd; let rv = 1; const upd2 = () => { upd0(); g.children.forEach(c => c.userData.reveal && c.userData.reveal(rv)); };
         g.userData.reveal = u => { rv = u; g.children.forEach(c => c.userData.reveal && c.userData.reveal(u)); };
-        add('tether', g, { idx, fixed: 1 }); animators.push(upd2); setTimeout(upd2, 0);
+        add('tether', g, { idx, fixed: 1 }); upd2.always = 1; animators.push(upd2); setTimeout(upd2, 0);
       } else if (o.te) {
         const a = xy(o.te[0]), b = xy(o.te[1]); const pts = [];
         for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(V(a[0] + (b[0] - a[0]) * u, 10 + Math.sin(u * Math.PI) * 8, a[1] + (b[1] - a[1]) * u)); }
@@ -2371,7 +2371,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       tickPlay(performance.now());
       if (strokes.length) drawInk(performance.now()); else if (ink._dirty !== 0) { ictx.clearRect(0, 0, W(), H()); ink._dirty = 0; }
       if (strokes.length) ink._dirty = 1;
-      if (!REDUCED) animators.forEach(f => f(t));
+      animators.forEach(f => { if (!REDUCED || f.always) f(t); }); // 줄(teP)은 움직임 줄이기에서도 말을 따라가야 함
       if (FOCUS && pawns[FOCUS]) { const s = 1 + 0.15 * Math.sin(t * 4); pawns[FOCUS].ring.scale.set(s, s, s); }
       drawHL(t);
       ENT.forEach(e => { const w = e.kind === 'unit' && e.g.userData.wm; if (!w) return; const on = GLOW.has(w.m);
