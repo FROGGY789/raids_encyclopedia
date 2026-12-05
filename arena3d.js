@@ -921,7 +921,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       // 재생 때 장판 중심에서 퍼지도록 그룹 원점을 장판 중심으로 옮김
       const c = new T.Box3().setFromObject(g).getCenter(V(0, 0, 0));
       g.children.forEach(ch => { ch.position.x -= c.x; ch.position.z -= c.z; });
-      g.position.set(c.x, (typeof heightAt === 'function' ? heightAt(c.x, c.z) : 0), c.z);
+      let zy = typeof heightAt === 'function' ? heightAt(c.x, c.z) : 0;
+      if (zy < 0) { const sz = new T.Box3().setFromObject(g).getSize(V(0, 0, 0)), rr = Math.max(sz.x, sz.z) / 2; if (PITS.some(p => Math.hypot(c.x - p.x, c.z - p.z) + rr > p.r * 0.62)) zy = 0; } // 구덩이보다 큰 장판은 바닥 높이
+      g.position.set(c.x, zy, c.z);
       g.userData.z = { fill: m, baseOp, lineMat, lineOp, wall, home: g.position.clone() };
       G.zones.add(g);
       return g;
@@ -1075,7 +1077,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (o.plat === 'path') { const a = xy(o.from), b = xy(o.to); return { o, a, b, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, r: 0, h: o.h || 0, w: o.w || 12, len: Math.hypot(b[0] - a[0], b[1] - a[1]) }; }
       const [x, z] = at(o); return { o, x, z, r: o.r || 20, h: o.h || 0, w: o.w, d: o.d }; });
     const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
-    function heightAt(x, z) { let y = 0; PLATS.forEach(p => { const k = p.o.plat; const inn = k === 'path' ? segD(x, z, p.a, p.b) <= p.w / 2 : k === 'box' ? Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2 : Math.hypot(x - p.x, z - p.z) <= p.r * (k === 'hex' ? 0.88 : 1); if (inn && p.h > y) y = p.h; }); return y; }
+    const PITS = PLATS.filter(p => p.o.plat === 'pit'); // pit = 움푹 파인 곳 {plat:'pit', at|xy, r, h(깊이)} · 바닥 r*0.55 안이 가장 깊고 둘레까지 비탈
+    function pitAt(x, z) { let y = 0; PITS.forEach(p => { const d = Math.hypot(x - p.x, z - p.z), rb = p.r * 0.55; if (d >= p.r) return; const v = d <= rb ? -p.h : -p.h * (p.r - d) / (p.r - rb); if (v < y) y = v; }); return y; }
+    function heightAt(x, z) { let y = pitAt(x, z); PLATS.forEach(p => { const k = p.o.plat; if (k === 'pit') return; const inn = k === 'path' ? segD(x, z, p.a, p.b) <= p.w / 2 : k === 'box' ? Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2 : Math.hypot(x - p.x, z - p.z) <= p.r * (k === 'hex' ? 0.88 : 1); if (inn && p.h > y) y = p.h; }); return y; }
     const easeY = (g, y) => { const c = g.userData.hy; g.userData.hy = c == null ? y : c + (y - c) * 0.22; return g.userData.hy; };
     const floorDisc = AR ? (function deck() {
       // 직사각형 갑판 (극 리바이어선 등): 반폭 w, 반길이 h. 주변은 바다. rail:false 면 난간 없음
@@ -1116,7 +1120,20 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       return deck;
     })() : (function floor() {
       const fm = track(new T.MeshStandardMaterial({ color: pal.floor.hex, roughness: 0.95 }));
-      const disc = new T.Mesh(track(new T.CylinderGeometry(100, 100, 4, 128)), fm); disc.position.y = -2; disc.receiveShadow = true; G.floor.add(disc);
+      let disc;
+      if (PITS.length) { // 구덩이가 있으면 바닥에 구멍을 뚫고 비탈 + 바닥을 따로
+        const sh = new T.Shape(); sh.absarc(0, 0, 100, 0, Math.PI * 2, false);
+        PITS.forEach(p => { const hl = new T.Path(); hl.absarc(p.x, -p.z, p.r, 0, Math.PI * 2, true); sh.holes.push(hl); });
+        const eg = new T.ExtrudeGeometry(sh, { depth: 4, bevelEnabled: false, curveSegments: 96 }); eg.rotateX(-Math.PI / 2); eg.translate(0, -4, 0);
+        disc = new T.Mesh(track(eg), fm); disc.receiveShadow = true; G.floor.add(disc);
+        const pm = track(new T.MeshStandardMaterial({ color: new T.Color(pal.floor.hex).lerp(new T.Color(pal.rim.hex), 0.7), roughness: 0.95, side: T.DoubleSide }));
+        PITS.forEach(p => {
+          const wall = new T.Mesh(track(new T.CylinderGeometry(p.r, p.r * 0.55, p.h, 64, 1, true)), pm); wall.position.set(p.x, -p.h / 2, p.z); wall.receiveShadow = true; G.floor.add(wall);
+          const bot = new T.Mesh(track(new T.CircleGeometry(p.r * 0.55, 64)), pm); bot.rotation.x = -Math.PI / 2; bot.position.set(p.x, -p.h + 0.02, p.z); bot.receiveShadow = true; G.floor.add(bot);
+          const rimL = new T.Mesh(track(new T.TorusGeometry(p.r, 0.7, 8, 96)), track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.6 }))); rimL.rotation.x = Math.PI / 2; rimL.position.set(p.x, 0.2, p.z); G.floor.add(rimL);
+          if (p.o.lb) { const lb = label(p.o.lb, { color: pal.sub.hex, halo: pal.card.hex, size: 7 }); lb.position.set(p.x, 4, p.z + p.r + 4); G.floor.add(lb); }
+        });
+      } else { disc = new T.Mesh(track(new T.CylinderGeometry(100, 100, 4, 128)), fm); disc.position.y = -2; disc.receiveShadow = true; G.floor.add(disc); }
       const rim = new T.Mesh(track(new T.TorusGeometry(100.5, 1.4, 12, 160)), track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.6 })));
       rim.rotation.x = Math.PI / 2; rim.position.y = 0.2; G.floor.add(rim);
       const skirt = new T.Mesh(track(new T.CylinderGeometry(101, 96, 22, 128, 1, true)), track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.9, side: T.DoubleSide })));
@@ -1133,7 +1150,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       return disc;
     })();
     // 지형 발판 그리기: 옆면은 테두리색, 윗면은 바닥색, 위 테두리에 밝은 선
-    PLATS.forEach(p => {
+    PLATS.forEach(p => { if (p.o.plat === 'pit') return;
       const top = track(new T.MeshStandardMaterial({ color: new T.Color(pal.floor.hex).lerp(new T.Color('#ffffff'), 0.12), roughness: 0.9 }));
       const side = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.8 }));
       const H = Math.max(0.6, p.h), dep = H + 6; let geo;
@@ -1553,7 +1570,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const f = clamp01(u / end);
       castEl.style.display = 'block';
       castEl.classList.toggle('done', f >= 1);
-      castEl.querySelector('small').textContent = c.boss ? `${c.boss} 시전` : '시전';
+      castEl.querySelector('small').textContent = c.boss ? `${String(c.boss).replace(/#\d+$/, "")} 시전` : '시전';
       castEl.querySelector('.nm').textContent = c.name;
       castEl.querySelector('.bar>i').style.width = (f * 100) + '%';
       castEl.style.opacity = f >= 1 ? String(clamp01(1 - (u - end) / 0.5)) : '1';
