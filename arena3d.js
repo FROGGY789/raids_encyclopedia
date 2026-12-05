@@ -921,7 +921,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       // 재생 때 장판 중심에서 퍼지도록 그룹 원점을 장판 중심으로 옮김
       const c = new T.Box3().setFromObject(g).getCenter(V(0, 0, 0));
       g.children.forEach(ch => { ch.position.x -= c.x; ch.position.z -= c.z; });
-      g.position.set(c.x, 0, c.z);
+      g.position.set(c.x, (typeof heightAt === 'function' ? heightAt(c.x, c.z) : 0), c.z);
       g.userData.z = { fill: m, baseOp, lineMat, lineOp, wall, home: g.position.clone() };
       G.zones.add(g);
       return g;
@@ -1069,6 +1069,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 
     /* --- 필드 --- */
     const AR = items.find(o => o && o.arena === 'rect');
+    // 지형: {plat:'hex'|'round'|'box', at|xy, r, h, w?, d?} → 솟은 발판. 폰·보스·장판이 그 높이에 섬
+    const PLATS = items.filter(o => o && o.plat).map(o => { const [x, z] = at(o); return { o, x, z, r: o.r || 20, h: o.h || 0, w: o.w, d: o.d }; });
+    function heightAt(x, z) { let y = 0; PLATS.forEach(p => { const inn = p.o.plat === 'box' ? Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2 : Math.hypot(x - p.x, z - p.z) <= p.r * (p.o.plat === 'hex' ? 0.88 : 1); if (inn && p.h > y) y = p.h; }); return y; }
+    const easeY = (g, y) => { const c = g.userData.hy; g.userData.hy = c == null ? y : c + (y - c) * 0.22; return g.userData.hy; };
     const floorDisc = AR ? (function deck() {
       // 직사각형 갑판 (극 리바이어선 등): 반폭 w, 반길이 h. 주변은 바다. rail:false 면 난간 없음
       const w = AR.w || 64, h = AR.h || 96;
@@ -1111,6 +1115,20 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       });
       return disc;
     })();
+    // 지형 발판 그리기: 옆면은 테두리색, 윗면은 바닥색, 위 테두리에 밝은 선
+    PLATS.forEach(p => {
+      const top = track(new T.MeshStandardMaterial({ color: new T.Color(pal.floor.hex).lerp(new T.Color('#ffffff'), 0.12), roughness: 0.9 }));
+      const side = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.8 }));
+      const H = Math.max(0.6, p.h), dep = H + 6; let geo;
+      if (p.o.plat === 'box') geo = new T.BoxGeometry(p.w, dep, p.d);
+      else geo = new T.CylinderGeometry(p.r, p.r, dep, p.o.plat === 'hex' ? 6 : 64);
+      const m = new T.Mesh(track(geo), [side, top, side]); if (p.o.plat === 'box') m.material = [side, side, top, side, side, side];
+      m.position.set(p.x, H - dep / 2, p.z); if (p.o.plat === 'hex') m.rotation.y = Math.PI / 6 + (p.o.rot || 0) * Math.PI / 180;
+      m.castShadow = true; m.receiveShadow = true; G.floor.add(m);
+      const eg = new T.LineSegments(track(new T.EdgesGeometry(geo, 30)), track(new T.LineBasicMaterial({ color: pal.rim.hex })));
+      eg.position.copy(m.position); eg.rotation.copy(m.rotation); G.floor.add(eg);
+      if (p.o.lb) { const lb = label(p.o.lb, { color: pal.sub.hex, halo: pal.card.hex, size: 7 }); lb.position.set(p.x, H + 3, p.z - p.r * 0.75); G.floor.add(lb); }
+    });
 
     /* --- 데이터 → 오브젝트 --- */
     const ENT = []; // {kind, g, idx, at, delay, span, ...}
@@ -1414,7 +1432,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           else if (i === 0) q = e.pos[0];
           else if (e.paths[i]) q = alongPath(e.paths[i], easeIO(u));
           else { const a = e.pos[i - 1], b = e.pos[i], f = easeIO(u); q = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
-          e.g.position.set(q[0], 0, q[1]);
+          e.g.position.set(q[0], easeY(e.g, heightAt(q[0], q[1])), q[1]);
         } else if (e.kind === 'unit') {
           if (e.carry) {
             e.g.visible = true; e.g.scale.setScalar(1);
@@ -1433,7 +1451,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             if (f < 1 && e.g.userData.jl === i) e.g.userData.jl = null; }
           else if (e.upos && i > 0 && (e.upos[i] !== e.upos[i - 1])) { const a = e.upos[i - 1], b = e.upos[i], f = easeIO(u); e.g.position.set(a[0] + (b[0] - a[0]) * f, 0, a[1] + (b[1] - a[1]) * f); }
           else if (e.upos && (i > 0 || !e.carry)) e.g.position.set(e.upos[i][0], 0, e.upos[i][1]);
-          if (e.g.userData.fy) e.g.position.y = e.g.userData.fy;
+          { const hy = easeY(e.g, heightAt(e.g.position.x, e.g.position.z)); if (!(e.upos && i > 0 && e.jumps && e.jumps.has(i))) e.g.position.y = hy; else e.g.position.y += hy; }
+          if (e.g.userData.fy) e.g.position.y += e.g.userData.fy;
         } else if (e.kind === 'zone') {
           // 장판: 테두리가 먼저 번쩍 → 바닥이 중심에서 퍼지며 차오름 → 벽이 솟음
           const z = e.g.userData.z, w = easeO(v);
