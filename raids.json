@@ -8,7 +8,8 @@
   "en": "The Howling Eye (Extreme)",
   "exp": "arr",
   "ph": "극 가루다 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/rmwx4oe7v.webp"
  },
  {
   "id": "rmwx4od9t",
@@ -19,7 +20,8 @@
   "en": "The Bowl of Embers (Extreme)",
   "exp": "arr",
   "ph": "극 이프리트 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/rmwx4od9t.webp"
  },
  {
   "id": "rmwx4odr3",
@@ -30,7 +32,8 @@
   "en": "The Navel (Extreme)",
   "exp": "arr",
   "ph": "극 타이탄 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/rmwx4odr3.webp"
  },
  {
   "id": "rmwygec0v",
@@ -41,7 +44,8 @@
   "en": "The Whorleater (Extreme)",
   "exp": "arr",
   "ph": "극 리바이어선 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/rmwygec0v.webp"
  },
  {
   "id": "rmwygxqk3",
@@ -52,7 +56,8 @@
   "en": "The Striking Tree (Extreme)",
   "exp": "arr",
   "ph": "극 라무 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/rmwygxqk3.webp"
  },
  {
   "id": "rmwyd487n",
@@ -63,7 +68,8 @@
   "en": "Thornmarch (Extreme)",
   "exp": "arr",
   "ph": "극 모그루 모그 12세 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/rmwyd487n.webp"
  },
  {
   "id": "rmwygxqk4",
@@ -74,7 +80,8 @@
   "en": "The Akh Afah Amphitheatre (Extreme)",
   "exp": "arr",
   "ph": "극 시바 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/rmwygxqk4.webp"
  },
  {
   "id": "rmwygxqk5",
@@ -85,7 +92,8 @@
   "en": "The Limitless Blue (Extreme)",
   "exp": "hw",
   "ph": "극 비스마르크 사진",
-  "n": 1
+  "n": 1,
+  "img": "assets/raids/rmwygxqk5.webp"
  },
  {
   "id": "rmwygxqk6",
@@ -96,7 +104,8 @@
   "en": "Thok ast Thok (Extreme)",
   "exp": "hw",
   "ph": "극 라바나 사진",
-  "n": 1
+  "n": 1,
+  "img": "assets/raids/rmwygxqk6.webp"
  },
  {
   "id": "rmwygxqk7",
@@ -107,7 +116,8 @@
   "en": "The Minstrel's Ballad: Thordan's Reign",
   "exp": "hw",
   "ph": "극 나이츠 오브 라운드 사진",
-  "n": 2
+  "n": 2,
+  "img": "assets/raids/rmwygxqk7.webp"
  },
  {
   "id": "rmwygxqk8",
@@ -118,7 +128,8 @@
   "en": "Containment Bay S1T7 (Extreme)",
   "exp": "hw",
   "ph": "극 세피로트 사진",
-  "n": 2
+  "n": 2,
+  "img": "assets/raids/rmwygxqk8.webp"
  },
  {
   "id": "rmwygxqk9",
@@ -129,7 +140,8 @@
   "en": "The Minstrel's Ballad: Nidhogg's Rage",
   "exp": "hw",
   "ph": "극 니드호그 사진",
-  "n": 2
+  "n": 2,
+  "img": "assets/raids/rmwygxqk9.webp"
  },
  {
   "id": "rmwygxqka",
@@ -140,7 +152,8 @@
   "en": "Containment Bay P1T6 (Extreme)",
   "exp": "hw",
   "ph": "극 소피아 사진",
-  "n": 2
+  "n": 2,
+  "img": "assets/raids/rmwygxqka.webp"
  },
  {
   "id": "rmwygxqkb",
@@ -151,7 +164,8 @@
   "en": "Containment Bay Z1T9 (Extreme)",
   "exp": "hw",
   "ph": "극 주르반 사진",
-  "n": 2
+  "n": 2,
+  "img": "assets/raids/rmwygxqkb.webp"
  },
  {
   "id": "sbsus",
@@ -162,7 +176,8 @@
   "exp": "sb",
   "ph": "극 스사노오 사진",
   "n": 2,
-  "no": "15"
+  "no": "15",
+  "img": "assets/raids/sbsus.webp"
  },
  {
   "id": "sblak",
@@ -173,7 +188,8 @@
   "exp": "sb",
   "ph": "극 락슈미 사진",
   "n": 2,
-  "no": "16"
+  "no": "16",
+  "img": "assets/raids/sblak.webp"
  },
  {
   "id": "sbshi",
@@ -184,7 +200,8 @@
   "exp": "sb",
   "ph": "극 신룡 사진",
   "n": 2,
-  "no": "17"
+  "no": "17",
+  "img": "assets/raids/sbshi.webp"
  },
  {
   "id": "sbbya",
@@ -195,7 +212,8 @@
   "exp": "sb",
   "ph": "극 백호 사진",
   "n": 2,
-  "no": "18"
+  "no": "18",
+  "img": "assets/raids/sbbya.webp"
  },
  {
   "id": "ucob",
@@ -206,7 +224,8 @@
   "en": "The Great Hunt (Extreme)",
   "exp": "sb",
   "ph": "극 리오레우스 사진",
-  "n": 2
+  "n": 2,
+  "img": "assets/raids/ucob.webp"
  },
  {
   "id": "sbtsu",
@@ -217,7 +236,8 @@
   "exp": "sb",
   "ph": "극 츠쿠요미 사진",
   "n": 2,
-  "no": "20"
+  "no": "20",
+  "img": "assets/raids/sbtsu.webp"
  },
  {
   "id": "sbsuz",
@@ -228,7 +248,8 @@
   "exp": "sb",
   "ph": "극 주작 사진",
   "n": 2,
-  "no": "21"
+  "no": "21",
+  "img": "assets/raids/sbsuz.webp"
  },
  {
   "id": "sbsei",
@@ -239,7 +260,8 @@
   "exp": "sb",
   "ph": "극 청룡 사진",
   "n": 2,
-  "no": "22"
+  "no": "22",
+  "img": "assets/raids/sbsei.webp"
  },
  {
   "id": "uwu",
@@ -251,7 +273,8 @@
   "en": "The Weapon's Refrain",
   "exp": "sb",
   "ph": "절 알테마 사진",
-  "n": 5
+  "n": 5,
+  "img": "assets/raids/uwu.webp"
  },
  {
   "id": "bcob1",
@@ -483,7 +506,8 @@
   "en": "Labyrinth of the Ancients",
   "exp": "arr",
   "ph": "크리스탈 타워: 고대인의 미궁 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/arrct1.webp"
  },
  {
   "id": "arrct2",
@@ -494,7 +518,8 @@
   "en": "Syrcus Tower",
   "exp": "arr",
   "ph": "크리스탈 타워: 시르쿠스 탑 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/arrct2.webp"
  },
  {
   "id": "arrct3",
@@ -505,7 +530,8 @@
   "en": "The World of Darkness",
   "exp": "arr",
   "ph": "크리스탈 타워: 어둠의 세계 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/arrct3.webp"
  },
  {
   "id": "hwa1",
@@ -516,7 +542,8 @@
   "en": "Alexander: Gordias",
   "exp": "hw",
   "ph": "기공성 알렉산더: 기동편 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/hwa1.webp"
  },
  {
   "id": "hwa1s",
@@ -527,7 +554,8 @@
   "en": "Alexander: Gordias (Savage)",
   "exp": "hw",
   "ph": "기공성 알렉산더: 기동편(영웅) 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/hwa1s.webp"
  },
  {
   "id": "hwa2",
@@ -538,7 +566,8 @@
   "en": "Alexander: Midas",
   "exp": "hw",
   "ph": "기공성 알렉산더: 율동편 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/hwa2.webp"
  },
  {
   "id": "hwa2s",
@@ -549,7 +578,8 @@
   "en": "Alexander: Midas (Savage)",
   "exp": "hw",
   "ph": "기공성 알렉산더: 율동편(영웅) 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/hwa2s.webp"
  },
  {
   "id": "hwa3",
@@ -560,7 +590,8 @@
   "en": "Alexander: The Creator",
   "exp": "hw",
   "ph": "기공성 알렉산더: 천동편 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/hwa3.webp"
  },
  {
   "id": "hwa3s",
@@ -571,7 +602,8 @@
   "en": "Alexander: The Creator (Savage)",
   "exp": "hw",
   "ph": "기공성 알렉산더: 천동편(영웅) 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/hwa3s.webp"
  },
  {
   "id": "hwmh1",
@@ -582,7 +614,8 @@
   "en": "The Void Ark",
   "exp": "hw",
   "ph": "보이드의 방주 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/hwmh1.webp"
  },
  {
   "id": "hwmh2",
@@ -593,7 +626,8 @@
   "en": "The Weeping City of Mhach",
   "exp": "hw",
   "ph": "금기도시 마하 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/hwmh2.webp"
  },
  {
   "id": "hwmh3",
@@ -604,6 +638,7 @@
   "en": "Dun Scaith",
   "exp": "hw",
   "ph": "둔 스카 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/hwmh3.webp"
  }
 ]
