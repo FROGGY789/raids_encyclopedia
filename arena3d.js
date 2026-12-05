@@ -1070,8 +1070,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     /* --- 필드 --- */
     const AR = items.find(o => o && o.arena === 'rect');
     // 지형: {plat:'hex'|'round'|'box', at|xy, r, h, w?, d?} → 솟은 발판. 폰·보스·장판이 그 높이에 섬
-    const PLATS = items.filter(o => o && o.plat).map(o => { const [x, z] = at(o); return { o, x, z, r: o.r || 20, h: o.h || 0, w: o.w, d: o.d }; });
-    function heightAt(x, z) { let y = 0; PLATS.forEach(p => { const inn = p.o.plat === 'box' ? Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2 : Math.hypot(x - p.x, z - p.z) <= p.r * (p.o.plat === 'hex' ? 0.88 : 1); if (inn && p.h > y) y = p.h; }); return y; }
+    // path = 두 점(from, to) 사이 너비 w 통로
+    const PLATS = items.filter(o => o && o.plat).map(o => {
+      if (o.plat === 'path') { const a = xy(o.from), b = xy(o.to); return { o, a, b, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, r: 0, h: o.h || 0, w: o.w || 12, len: Math.hypot(b[0] - a[0], b[1] - a[1]) }; }
+      const [x, z] = at(o); return { o, x, z, r: o.r || 20, h: o.h || 0, w: o.w, d: o.d }; });
+    const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+    function heightAt(x, z) { let y = 0; PLATS.forEach(p => { const k = p.o.plat; const inn = k === 'path' ? segD(x, z, p.a, p.b) <= p.w / 2 : k === 'box' ? Math.abs(x - p.x) <= p.w / 2 && Math.abs(z - p.z) <= p.d / 2 : Math.hypot(x - p.x, z - p.z) <= p.r * (k === 'hex' ? 0.88 : 1); if (inn && p.h > y) y = p.h; }); return y; }
     const easeY = (g, y) => { const c = g.userData.hy; g.userData.hy = c == null ? y : c + (y - c) * 0.22; return g.userData.hy; };
     const floorDisc = AR ? (function deck() {
       // 직사각형 갑판 (극 리바이어선 등): 반폭 w, 반길이 h. 주변은 바다. rail:false 면 난간 없음
@@ -1121,8 +1125,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const side = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.8 }));
       const H = Math.max(0.6, p.h), dep = H + 6; let geo;
       if (p.o.plat === 'box') geo = new T.BoxGeometry(p.w, dep, p.d);
+      else if (p.o.plat === 'path') geo = new T.BoxGeometry(p.w, dep, p.len);
       else geo = new T.CylinderGeometry(p.r, p.r, dep, p.o.plat === 'hex' ? 6 : 64);
-      const m = new T.Mesh(track(geo), [side, top, side]); if (p.o.plat === 'box') m.material = [side, side, top, side, side, side];
+      const m = new T.Mesh(track(geo), [side, top, side]); if (p.o.plat === 'box' || p.o.plat === 'path') m.material = [side, side, top, side, side, side];
+      if (p.o.plat === 'path') m.rotation.y = Math.atan2(p.b[0] - p.a[0], p.b[1] - p.a[1]);
       m.position.set(p.x, H - dep / 2, p.z); if (p.o.plat === 'hex') m.rotation.y = Math.PI / 6 + (p.o.rot || 0) * Math.PI / 180;
       m.castShadow = true; m.receiveShadow = true; G.floor.add(m);
       const eg = new T.LineSegments(track(new T.EdgesGeometry(geo, 30)), track(new T.LineBasicMaterial({ color: pal.rim.hex })));
@@ -1135,7 +1141,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const textItems = [];
     const add = (kind, g, extra) => { const e = Object.assign({ kind, g, delay: 0, span: 1 }, extra); g.userData.ent = e; ENT.push(e); return e; };
     items.forEach((o, idx) => {
-      if (!o || typeof o !== 'object') return;
+      if (!o || typeof o !== 'object' || o.plat) return;
       const k = o.k || 'bad';
       if (o.z === 'c') {
         const [x, y] = at(o); const s = new T.Shape(); s.absarc(x, y, o.r, 0, Math.PI * 2, false); add('zone', zone(s, k), { idx });
