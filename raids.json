@@ -329,6 +329,58 @@
   "no": "27"
  },
  {
+  "id": "sgm1",
+  "kind": "raid",
+  "code": "O5",
+  "name": "차원의 틈 오메가: 시그마편 1",
+  "tag": "마열차",
+  "en": "Sigmascape V1.0",
+  "exp": "sb",
+  "ph": "차원의 틈 오메가: 시그마편 1 사진",
+  "n": 1,
+  "img": "assets/raids/sgm1.webp",
+  "no": "28"
+ },
+ {
+  "id": "sgm2",
+  "kind": "raid",
+  "code": "O6",
+  "name": "차원의 틈 오메가: 시그마편 2",
+  "tag": "차다르누크 악령",
+  "en": "Sigmascape V2.0",
+  "exp": "sb",
+  "ph": "차원의 틈 오메가: 시그마편 2 사진",
+  "n": 1,
+  "img": "assets/raids/sgm2.webp",
+  "no": "29"
+ },
+ {
+  "id": "sgm3",
+  "kind": "raid",
+  "code": "O7",
+  "name": "차원의 틈 오메가: 시그마편 3",
+  "tag": "가디언",
+  "en": "Sigmascape V3.0",
+  "exp": "sb",
+  "ph": "차원의 틈 오메가: 시그마편 3 사진",
+  "n": 1,
+  "img": "assets/raids/sgm3.webp",
+  "no": "30"
+ },
+ {
+  "id": "sgm4",
+  "kind": "raid",
+  "code": "O8",
+  "name": "차원의 틈 오메가: 시그마편 4",
+  "tag": "케프카",
+  "en": "Sigmascape V4.0",
+  "exp": "sb",
+  "ph": "차원의 틈 오메가: 시그마편 4 사진",
+  "n": 1,
+  "img": "assets/raids/sgm4.webp",
+  "no": "31"
+ },
+ {
   "id": "dlts1",
   "kind": "raid",
   "code": "O1S",
@@ -339,7 +391,7 @@
   "ph": "차원의 틈 오메가(영웅): 델타편 1 사진",
   "n": 1,
   "img": "assets/raids/dlts1.webp",
-  "no": "28"
+  "no": "32"
  },
  {
   "id": "dlts2",
@@ -352,7 +404,7 @@
   "ph": "차원의 틈 오메가(영웅): 델타편 2 사진",
   "n": 1,
   "img": "assets/raids/dlts2.webp",
-  "no": "29"
+  "no": "33"
  },
  {
   "id": "dlts3",
@@ -365,7 +417,7 @@
   "ph": "차원의 틈 오메가(영웅): 델타편 3 사진",
   "n": 1,
   "img": "assets/raids/dlts3.webp",
-  "no": "30"
+  "no": "34"
  },
  {
   "id": "dlts4",
@@ -378,7 +430,59 @@
   "ph": "차원의 틈 오메가(영웅): 델타편 4 사진",
   "n": 1,
   "img": "assets/raids/dlts4.webp",
-  "no": "31"
+  "no": "35"
+ },
+ {
+  "id": "sgms1",
+  "kind": "raid",
+  "code": "O5S",
+  "name": "차원의 틈 오메가(영웅): 시그마편 1",
+  "tag": "마열차",
+  "en": "Sigmascape V1.0 (Savage)",
+  "exp": "sb",
+  "ph": "차원의 틈 오메가(영웅): 시그마편 1 사진",
+  "n": 1,
+  "img": "assets/raids/sgms1.webp",
+  "no": "36"
+ },
+ {
+  "id": "sgms2",
+  "kind": "raid",
+  "code": "O6S",
+  "name": "차원의 틈 오메가(영웅): 시그마편 2",
+  "tag": "차다르누크 악령",
+  "en": "Sigmascape V2.0 (Savage)",
+  "exp": "sb",
+  "ph": "차원의 틈 오메가(영웅): 시그마편 2 사진",
+  "n": 1,
+  "img": "assets/raids/sgms2.webp",
+  "no": "37"
+ },
+ {
+  "id": "sgms3",
+  "kind": "raid",
+  "code": "O7S",
+  "name": "차원의 틈 오메가(영웅): 시그마편 3",
+  "tag": "가디언",
+  "en": "Sigmascape V3.0 (Savage)",
+  "exp": "sb",
+  "ph": "차원의 틈 오메가(영웅): 시그마편 3 사진",
+  "n": 1,
+  "img": "assets/raids/sgms3.webp",
+  "no": "38"
+ },
+ {
+  "id": "sgms4",
+  "kind": "raid",
+  "code": "O8S",
+  "name": "차원의 틈 오메가(영웅): 시그마편 4",
+  "tag": "케프카 · 신 케프카",
+  "en": "Sigmascape V4.0 (Savage)",
+  "exp": "sb",
+  "ph": "차원의 틈 오메가(영웅): 시그마편 4 사진",
+  "n": 1,
+  "img": "assets/raids/sgms4.webp",
+  "no": "39"
  },
  {
   "id": "bcob1",
@@ -391,7 +495,7 @@
   "ph": "대미궁 바하무트: 해후편 1 사진",
   "n": 1,
   "img": "assets/raids/bcob1.webp",
-  "no": "32"
+  "no": "40"
  },
  {
   "id": "bcob2",
@@ -404,7 +508,7 @@
   "ph": "대미궁 바하무트: 해후편 2 사진",
   "n": 1,
   "img": "assets/raids/bcob2.webp",
-  "no": "33"
+  "no": "41"
  },
  {
   "id": "bcob3",
@@ -417,7 +521,7 @@
   "ph": "대미궁 바하무트: 해후편 3 사진",
   "n": 1,
   "img": "assets/raids/bcob3.webp",
-  "no": "34"
+  "no": "42"
  },
  {
   "id": "bcob4",
@@ -430,7 +534,7 @@
   "ph": "대미궁 바하무트: 해후편 4 사진",
   "n": 1,
   "img": "assets/raids/bcob4.webp",
-  "no": "35"
+  "no": "43"
  },
  {
   "id": "bcob5",
@@ -443,7 +547,7 @@
   "ph": "대미궁 바하무트: 해후편 5 사진",
   "n": 1,
   "img": "assets/raids/bcob5.webp",
-  "no": "36"
+  "no": "44"
  },
  {
   "id": "scob1",
@@ -456,7 +560,7 @@
   "ph": "대미궁 바하무트: 침공편 1 사진",
   "n": 1,
   "img": "assets/raids/scob1.webp",
-  "no": "37"
+  "no": "45"
  },
  {
   "id": "scob2",
@@ -469,7 +573,7 @@
   "ph": "대미궁 바하무트: 침공편 2 사진",
   "n": 1,
   "img": "assets/raids/scob2.webp",
-  "no": "38"
+  "no": "46"
  },
  {
   "id": "scob3",
@@ -482,7 +586,7 @@
   "ph": "대미궁 바하무트: 침공편 3 사진",
   "n": 1,
   "img": "assets/raids/scob3.webp",
-  "no": "39"
+  "no": "47"
  },
  {
   "id": "scob4",
@@ -495,7 +599,7 @@
   "ph": "대미궁 바하무트: 침공편 4 사진",
   "n": 1,
   "img": "assets/raids/scob4.webp",
-  "no": "40"
+  "no": "48"
  },
  {
   "id": "fcob1",
@@ -508,7 +612,7 @@
   "ph": "대미궁 바하무트: 진성편 1 사진",
   "n": 1,
   "img": "assets/raids/fcob1.webp",
-  "no": "41"
+  "no": "49"
  },
  {
   "id": "fcob2",
@@ -521,7 +625,7 @@
   "ph": "대미궁 바하무트: 진성편 2 사진",
   "n": 1,
   "img": "assets/raids/fcob2.webp",
-  "no": "42"
+  "no": "50"
  },
  {
   "id": "fcob3",
@@ -534,7 +638,7 @@
   "ph": "대미궁 바하무트: 진성편 3 사진",
   "n": 1,
   "img": "assets/raids/fcob3.webp",
-  "no": "43"
+  "no": "51"
  },
  {
   "id": "fcob4",
@@ -547,7 +651,7 @@
   "ph": "대미궁 바하무트: 진성편 4 사진",
   "n": 1,
   "img": "assets/raids/fcob4.webp",
-  "no": "44"
+  "no": "52"
  },
  {
   "id": "scobs1",
@@ -560,7 +664,7 @@
   "ph": "대미궁 바하무트: 침공편(영웅) 1 사진",
   "n": 1,
   "img": "assets/raids/scobs1.webp",
-  "no": "45"
+  "no": "53"
  },
  {
   "id": "scobs2",
@@ -573,7 +677,7 @@
   "ph": "대미궁 바하무트: 침공편(영웅) 2 사진",
   "n": 1,
   "img": "assets/raids/scobs2.webp",
-  "no": "46"
+  "no": "54"
  },
  {
   "id": "scobs3",
@@ -586,7 +690,7 @@
   "ph": "대미궁 바하무트: 침공편(영웅) 3 사진",
   "n": 1,
   "img": "assets/raids/scobs3.webp",
-  "no": "47"
+  "no": "55"
  },
  {
   "id": "scobs4",
@@ -599,12 +703,12 @@
   "ph": "대미궁 바하무트: 침공편(영웅) 4 사진",
   "n": 1,
   "img": "assets/raids/scobs4.webp",
-  "no": "48"
+  "no": "56"
  },
  {
   "id": "arrct1",
   "kind": "ally",
-  "no": "49",
+  "no": "57",
   "code": "CT1",
   "name": "크리스탈 타워: 고대인의 미궁",
   "en": "Labyrinth of the Ancients",
@@ -616,7 +720,7 @@
  {
   "id": "arrct2",
   "kind": "ally",
-  "no": "50",
+  "no": "58",
   "code": "CT2",
   "name": "크리스탈 타워: 시르쿠스 탑",
   "en": "Syrcus Tower",
@@ -628,7 +732,7 @@
  {
   "id": "arrct3",
   "kind": "ally",
-  "no": "51",
+  "no": "59",
   "code": "CT3",
   "name": "크리스탈 타워: 어둠의 세계",
   "en": "The World of Darkness",
@@ -648,7 +752,7 @@
   "ph": "기공성 알렉산더: 기동편 1 사진",
   "n": 1,
   "img": "assets/raids/gord1.webp",
-  "no": "52"
+  "no": "60"
  },
  {
   "id": "gord2",
@@ -661,7 +765,7 @@
   "ph": "기공성 알렉산더: 기동편 2 사진",
   "n": 1,
   "img": "assets/raids/gord2.webp",
-  "no": "53"
+  "no": "61"
  },
  {
   "id": "gord3",
@@ -674,7 +778,7 @@
   "ph": "기공성 알렉산더: 기동편 3 사진",
   "n": 1,
   "img": "assets/raids/gord3.webp",
-  "no": "54"
+  "no": "62"
  },
  {
   "id": "gord4",
@@ -687,7 +791,7 @@
   "ph": "기공성 알렉산더: 기동편 4 사진",
   "n": 1,
   "img": "assets/raids/gord4.webp",
-  "no": "55"
+  "no": "63"
  },
  {
   "id": "mida1",
@@ -700,7 +804,7 @@
   "ph": "기공성 알렉산더: 율동편 1 사진",
   "n": 1,
   "img": "assets/raids/mida1.webp",
-  "no": "56"
+  "no": "64"
  },
  {
   "id": "mida2",
@@ -713,7 +817,7 @@
   "ph": "기공성 알렉산더: 율동편 2 사진",
   "n": 1,
   "img": "assets/raids/mida2.webp",
-  "no": "57"
+  "no": "65"
  },
  {
   "id": "mida3",
@@ -726,7 +830,7 @@
   "ph": "기공성 알렉산더: 율동편 3 사진",
   "n": 1,
   "img": "assets/raids/mida3.webp",
-  "no": "58"
+  "no": "66"
  },
  {
   "id": "mida4",
@@ -739,7 +843,7 @@
   "ph": "기공성 알렉산더: 율동편 4 사진",
   "n": 1,
   "img": "assets/raids/mida4.webp",
-  "no": "59"
+  "no": "67"
  },
  {
   "id": "crea1",
@@ -752,7 +856,7 @@
   "ph": "기공성 알렉산더: 천동편 1 사진",
   "n": 1,
   "img": "assets/raids/crea1.webp",
-  "no": "60"
+  "no": "68"
  },
  {
   "id": "crea2",
@@ -765,7 +869,7 @@
   "ph": "기공성 알렉산더: 천동편 2 사진",
   "n": 1,
   "img": "assets/raids/crea2.webp",
-  "no": "61"
+  "no": "69"
  },
  {
   "id": "crea3",
@@ -778,7 +882,7 @@
   "ph": "기공성 알렉산더: 천동편 3 사진",
   "n": 1,
   "img": "assets/raids/crea3.webp",
-  "no": "62"
+  "no": "70"
  },
  {
   "id": "crea4",
@@ -791,7 +895,7 @@
   "ph": "기공성 알렉산더: 천동편 4 사진",
   "n": 1,
   "img": "assets/raids/crea4.webp",
-  "no": "63"
+  "no": "71"
  },
  {
   "id": "gords1",
@@ -804,7 +908,7 @@
   "ph": "기공성 알렉산더: 기동편(영웅) 1 사진",
   "n": 1,
   "img": "assets/raids/gords1.webp",
-  "no": "64"
+  "no": "72"
  },
  {
   "id": "gords2",
@@ -817,7 +921,7 @@
   "ph": "기공성 알렉산더: 기동편(영웅) 2 사진",
   "n": 1,
   "img": "assets/raids/gords2.webp",
-  "no": "65"
+  "no": "73"
  },
  {
   "id": "gords3",
@@ -830,7 +934,7 @@
   "ph": "기공성 알렉산더: 기동편(영웅) 3 사진",
   "n": 1,
   "img": "assets/raids/gords3.webp",
-  "no": "66"
+  "no": "74"
  },
  {
   "id": "gords4",
@@ -843,7 +947,7 @@
   "ph": "기공성 알렉산더: 기동편(영웅) 4 사진",
   "n": 1,
   "img": "assets/raids/gords4.webp",
-  "no": "67"
+  "no": "75"
  },
  {
   "id": "midas1",
@@ -856,7 +960,7 @@
   "ph": "기공성 알렉산더: 율동편(영웅) 1 사진",
   "n": 1,
   "img": "assets/raids/midas1.webp",
-  "no": "68"
+  "no": "76"
  },
  {
   "id": "midas2",
@@ -869,7 +973,7 @@
   "ph": "기공성 알렉산더: 율동편(영웅) 2 사진",
   "n": 1,
   "img": "assets/raids/midas2.webp",
-  "no": "69"
+  "no": "77"
  },
  {
   "id": "midas3",
@@ -882,7 +986,7 @@
   "ph": "기공성 알렉산더: 율동편(영웅) 3 사진",
   "n": 1,
   "img": "assets/raids/midas3.webp",
-  "no": "70"
+  "no": "78"
  },
  {
   "id": "midas4",
@@ -895,7 +999,7 @@
   "ph": "기공성 알렉산더: 율동편(영웅) 4 사진",
   "n": 1,
   "img": "assets/raids/midas4.webp",
-  "no": "71"
+  "no": "79"
  },
  {
   "id": "creas1",
@@ -908,7 +1012,7 @@
   "ph": "기공성 알렉산더: 천동편(영웅) 1 사진",
   "n": 1,
   "img": "assets/raids/creas1.webp",
-  "no": "72"
+  "no": "80"
  },
  {
   "id": "creas2",
@@ -921,7 +1025,7 @@
   "ph": "기공성 알렉산더: 천동편(영웅) 2 사진",
   "n": 1,
   "img": "assets/raids/creas2.webp",
-  "no": "73"
+  "no": "81"
  },
  {
   "id": "creas3",
@@ -934,7 +1038,7 @@
   "ph": "기공성 알렉산더: 천동편(영웅) 3 사진",
   "n": 1,
   "img": "assets/raids/creas3.webp",
-  "no": "74"
+  "no": "82"
  },
  {
   "id": "creas4",
@@ -947,12 +1051,12 @@
   "ph": "기공성 알렉산더: 천동편(영웅) 4 사진",
   "n": 1,
   "img": "assets/raids/creas4.webp",
-  "no": "75"
+  "no": "83"
  },
  {
   "id": "hwmh1",
   "kind": "ally",
-  "no": "76",
+  "no": "84",
   "code": "MH1",
   "name": "보이드의 방주",
   "en": "The Void Ark",
@@ -964,7 +1068,7 @@
  {
   "id": "hwmh2",
   "kind": "ally",
-  "no": "77",
+  "no": "85",
   "code": "MH2",
   "name": "금기도시 마하",
   "en": "The Weeping City of Mhach",
@@ -976,7 +1080,7 @@
  {
   "id": "hwmh3",
   "kind": "ally",
-  "no": "78",
+  "no": "86",
   "code": "MH3",
   "name": "둔 스카",
   "en": "Dun Scaith",
