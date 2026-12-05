@@ -1020,7 +1020,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         d.scale.set(1, 1.45, 1); d.position.y = r * 1.6 + 2; d.castShadow = true; g.add(d);
         const base = new T.Mesh(track(new T.CylinderGeometry(r * 0.9, r * 1.05, 1.2, 4)), mat); base.rotation.y = Math.PI / 4; base.position.y = 0.6; g.add(base);
         animators.push(t => { d.rotation.y = t * 1.2; d.position.y = r * 1.6 + 2 + Math.sin(t * 2 + p[0]) * 0.6; });
-        if (name) { const l = label(name, { size: 5 }); l.position.y = r * 3.4 + 6; g.add(l); }
+        if (name && !(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ""), { size: 5 }); l.position.y = r * 3.4 + 6; g.add(l); }
       } else if (!name && r < 8) {
         const s = new T.Mesh(track(new T.IcosahedronGeometry(r * 0.9, 1)), mat); s.position.y = r + 2; s.castShadow = true; g.add(s);
         animators.push(t => { s.position.y = r + 2 + Math.sin(t * 2 + p[0]) * 0.8; s.rotation.y = t * 0.6; });
@@ -1032,7 +1032,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         animators.push(t => { gm.rotation.y = t * 0.8; gm.position.y = h + r * 0.75 + Math.sin(t * 1.6) * 0.7; });
         const base = new T.Mesh(track(new T.CircleGeometry(r, 48)), track(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.25, depthWrite: false })));
         base.rotation.x = -Math.PI / 2; base.position.y = 0.4; g.add(base);
-        if (name) { const l = label(name, { size: 6 }); l.position.y = h + r * 1.6 + 6; g.add(l); }
+        if (name && !(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ""), { size: 6 }); l.position.y = h + r * 1.6 + 6; g.add(l); }
       }
       g.position.copy(W3(p));
       G.units.add(g);
@@ -1096,6 +1096,19 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           const t = new T.Mesh(track(new T.PlaneGeometry(cw - 1.6, ch - 1.6)), track(new T.MeshStandardMaterial({ color: (a + b) % 2 ? c1 : c0, roughness: 0.9 })));
           t.rotation.x = -Math.PI / 2; t.position.set(-w + cw * (a + 0.5), 0.06, -h + ch * (b + 0.5)); t.receiveShadow = true; G.floor.add(t);
         }
+      }
+      // lift: 엘리베이터(해후편 4 등). 바다 대신 수직 통로 벽(북 · 서 · 동) + 가로대가 위로 흘러감 = 내려가는 중
+      if (AR.lift) {
+        sea.visible = false; hull.scale.y = 3; hull.position.y = -20;
+        const g = w + 8, gh = h + 8, wm = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.85, transparent: true, opacity: 0.55, side: T.DoubleSide }));
+        const bm = track(new T.MeshStandardMaterial({ color: new T.Color(pal.rim.hex).lerp(new T.Color('#000000'), 0.25), roughness: 0.7 }));
+        const walls = [[0, -gh, g * 2, 0, 0], [-g, 0, gh * 2, 0, Math.PI / 2], [g, 0, gh * 2, 0, Math.PI / 2]];
+        const bars = [];
+        walls.forEach(([x, z, len, , ry]) => {
+          const wl = new T.Mesh(track(new T.PlaneGeometry(len, 120)), wm); wl.position.set(x, 10, z); wl.rotation.y = ry; G.floor.add(wl);
+          for (let k = 0; k < 9; k++) { const b = new T.Mesh(track(new T.BoxGeometry(len, 1.6, 1.6)), bm); b.position.set(x, -50 + k * 14, z); b.rotation.y = ry; G.floor.add(b); bars.push(b); }
+        });
+        if (!REDUCED) animators.push(t => { bars.forEach((b, i) => { b.position.y = -50 + ((Math.floor(i % 9) * 14 + t * 9) % 126); }); });
       }
       const dm = track(new T.LineDashedMaterial({ color: pal.rim.hex, dashSize: 2.5, gapSize: 3 }));
       if (!AR.tiles) [[V(0, .15, -h), V(0, .15, h)], [V(-w, .15, 0), V(w, .15, 0)]].forEach(pp => { const l = new T.LineSegments(track(new T.BufferGeometry().setFromPoints(pp)), dm); l.computeLineDistances(); G.floor.add(l); });
