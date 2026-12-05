@@ -394,58 +394,6 @@
   "no": "32"
  },
  {
-  "id": "scobs1",
-  "kind": "raid",
-  "code": "T6S",
-  "name": "대미궁 바하무트: 침공편(영웅) 1",
-  "tag": "라플레시아",
-  "en": "The Second Coil of Bahamut (Savage) - Turn 1",
-  "exp": "arr",
-  "ph": "대미궁 바하무트: 침공편(영웅) 1 사진",
-  "n": 1,
-  "img": "assets/raids/scobs1.webp",
-  "no": "33"
- },
- {
-  "id": "scobs2",
-  "kind": "raid",
-  "code": "T7S",
-  "name": "대미궁 바하무트: 침공편(영웅) 2",
-  "tag": "멜뤼진",
-  "en": "The Second Coil of Bahamut (Savage) - Turn 2",
-  "exp": "arr",
-  "ph": "대미궁 바하무트: 침공편(영웅) 2 사진",
-  "n": 1,
-  "img": "assets/raids/scobs2.webp",
-  "no": "34"
- },
- {
-  "id": "scobs3",
-  "kind": "raid",
-  "code": "T8S",
-  "name": "대미궁 바하무트: 침공편(영웅) 3",
-  "tag": "아바타",
-  "en": "The Second Coil of Bahamut (Savage) - Turn 3",
-  "exp": "arr",
-  "ph": "대미궁 바하무트: 침공편(영웅) 3 사진",
-  "n": 1,
-  "img": "assets/raids/scobs3.webp",
-  "no": "35"
- },
- {
-  "id": "scobs4",
-  "kind": "raid",
-  "code": "T9S",
-  "name": "대미궁 바하무트: 침공편(영웅) 4",
-  "tag": "넬 데우스 다르누스",
-  "en": "The Second Coil of Bahamut (Savage) - Turn 4",
-  "exp": "arr",
-  "ph": "대미궁 바하무트: 침공편(영웅) 4 사진",
-  "n": 1,
-  "img": "assets/raids/scobs4.webp",
-  "no": "36"
- },
- {
   "id": "fcob1",
   "kind": "raid",
   "code": "T10",
@@ -456,7 +404,7 @@
   "ph": "대미궁 바하무트: 진성편 1 사진",
   "n": 1,
   "img": "assets/raids/fcob1.webp",
-  "no": "37"
+  "no": "33"
  },
  {
   "id": "fcob2",
@@ -469,7 +417,7 @@
   "ph": "대미궁 바하무트: 진성편 2 사진",
   "n": 1,
   "img": "assets/raids/fcob2.webp",
-  "no": "38"
+  "no": "34"
  },
  {
   "id": "fcob3",
@@ -482,7 +430,7 @@
   "ph": "대미궁 바하무트: 진성편 3 사진",
   "n": 1,
   "img": "assets/raids/fcob3.webp",
-  "no": "39"
+  "no": "35"
  },
  {
   "id": "fcob4",
@@ -495,6 +443,58 @@
   "ph": "대미궁 바하무트: 진성편 4 사진",
   "n": 1,
   "img": "assets/raids/fcob4.webp",
+  "no": "36"
+ },
+ {
+  "id": "scobs1",
+  "kind": "raid",
+  "code": "T6S",
+  "name": "대미궁 바하무트: 침공편(영웅) 1",
+  "tag": "라플레시아",
+  "en": "The Second Coil of Bahamut (Savage) - Turn 1",
+  "exp": "arr",
+  "ph": "대미궁 바하무트: 침공편(영웅) 1 사진",
+  "n": 1,
+  "img": "assets/raids/scobs1.webp",
+  "no": "37"
+ },
+ {
+  "id": "scobs2",
+  "kind": "raid",
+  "code": "T7S",
+  "name": "대미궁 바하무트: 침공편(영웅) 2",
+  "tag": "멜뤼진",
+  "en": "The Second Coil of Bahamut (Savage) - Turn 2",
+  "exp": "arr",
+  "ph": "대미궁 바하무트: 침공편(영웅) 2 사진",
+  "n": 1,
+  "img": "assets/raids/scobs2.webp",
+  "no": "38"
+ },
+ {
+  "id": "scobs3",
+  "kind": "raid",
+  "code": "T8S",
+  "name": "대미궁 바하무트: 침공편(영웅) 3",
+  "tag": "아바타",
+  "en": "The Second Coil of Bahamut (Savage) - Turn 3",
+  "exp": "arr",
+  "ph": "대미궁 바하무트: 침공편(영웅) 3 사진",
+  "n": 1,
+  "img": "assets/raids/scobs3.webp",
+  "no": "39"
+ },
+ {
+  "id": "scobs4",
+  "kind": "raid",
+  "code": "T9S",
+  "name": "대미궁 바하무트: 침공편(영웅) 4",
+  "tag": "넬 데우스 다르누스",
+  "en": "The Second Coil of Bahamut (Savage) - Turn 4",
+  "exp": "arr",
+  "ph": "대미궁 바하무트: 침공편(영웅) 4 사진",
+  "n": 1,
+  "img": "assets/raids/scobs4.webp",
   "no": "40"
  },
  {
@@ -546,21 +546,9 @@
   "img": "assets/raids/hwa1.webp"
  },
  {
-  "id": "hwa1s",
-  "kind": "raid",
-  "no": "45",
-  "code": "A1S-A4S",
-  "name": "기공성 알렉산더: 기동편(영웅)",
-  "en": "Alexander: Gordias (Savage)",
-  "exp": "hw",
-  "ph": "기공성 알렉산더: 기동편(영웅) 사진",
-  "n": 4,
-  "img": "assets/raids/hwa1s.webp"
- },
- {
   "id": "hwa2",
   "kind": "raid",
-  "no": "46",
+  "no": "45",
   "code": "A5-A8",
   "name": "기공성 알렉산더: 율동편",
   "en": "Alexander: Midas",
@@ -570,21 +558,9 @@
   "img": "assets/raids/hwa2.webp"
  },
  {
-  "id": "hwa2s",
-  "kind": "raid",
-  "no": "47",
-  "code": "A5S-A8S",
-  "name": "기공성 알렉산더: 율동편(영웅)",
-  "en": "Alexander: Midas (Savage)",
-  "exp": "hw",
-  "ph": "기공성 알렉산더: 율동편(영웅) 사진",
-  "n": 4,
-  "img": "assets/raids/hwa2s.webp"
- },
- {
   "id": "hwa3",
   "kind": "raid",
-  "no": "48",
+  "no": "46",
   "code": "A9-A12",
   "name": "기공성 알렉산더: 천동편",
   "en": "Alexander: The Creator",
@@ -592,6 +568,30 @@
   "ph": "기공성 알렉산더: 천동편 사진",
   "n": 4,
   "img": "assets/raids/hwa3.webp"
+ },
+ {
+  "id": "hwa1s",
+  "kind": "raid",
+  "no": "47",
+  "code": "A1S-A4S",
+  "name": "기공성 알렉산더: 기동편(영웅)",
+  "en": "Alexander: Gordias (Savage)",
+  "exp": "hw",
+  "ph": "기공성 알렉산더: 기동편(영웅) 사진",
+  "n": 4,
+  "img": "assets/raids/hwa1s.webp"
+ },
+ {
+  "id": "hwa2s",
+  "kind": "raid",
+  "no": "48",
+  "code": "A5S-A8S",
+  "name": "기공성 알렉산더: 율동편(영웅)",
+  "en": "Alexander: Midas (Savage)",
+  "exp": "hw",
+  "ph": "기공성 알렉산더: 율동편(영웅) 사진",
+  "n": 4,
+  "img": "assets/raids/hwa2s.webp"
  },
  {
   "id": "hwa3s",
