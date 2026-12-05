@@ -1300,7 +1300,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     // 보스·쫄도 단계마다 움직일 수 있음: seq 항목의 bm:{'가루다':[x,y]} (같은 이름이 여럿이면 '이름#2')
     const unitsE = ENT.filter(e => e.kind === 'unit');
     unitsE.forEach(e => { e.home = e.home || [e.g.position.x, e.g.position.z]; e.upos = [e.home, e.home]; });
-    const unitBy = key => { const m = String(key).match(/^(.*?)(?:#(\d+))?$/), n = +(m[2] || 1); return unitsE.filter(e => { const o = items[e.idx]; return o && (o.b === m[1] || o.m === m[1]); })[n - 1]; };
+    const unitBy = key => { const exact = unitsE.find(e => { const o = items[e.idx]; return o && o.b === String(key); }); if (exact) return exact;   // '이름#2'로 직접 지은 유닛
+      const m = String(key).match(/^(.*?)(?:#(\d+))?$/), n = +(m[2] || 1); return unitsE.filter(e => { const o = items[e.idx]; return o && (o.b === m[1] || o.m === m[1]); })[n - 1]; };
     const extend = () => { pawnsE.forEach(e => e.pos.push(e.pos[e.pos.length - 1])); unitsE.forEach(e => e.upos.push(e.upos[e.upos.length - 1])); };
     const seqItem = items.find(o => o && o.seq) || {};
     if (seq && seq.length && seqItem.start) {
