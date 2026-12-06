@@ -4,13 +4,15 @@ window.JAM_AB_EN={"エーテル吸収":"Aether Drain","プレイ":"Prey","ボデ
 /* 한섭에 번역이 안 된 내부 기술 이름(일본어, 예: 「透明：タイタン：岩の牢獄」)을 읽을 수 있게.
  * 「透明」 = 보이지 않는 보조 몬스터. 뒤쪽 기술 이름 + (누가) 로 바꿈 → 「화강암 감옥 (타이탄)」 */
 window.JamKoName = (function () {
-  const W = [['透明：', ''], ['ギミック汎用', '기믹'], ['タイタン', '타이탄'], ['イフリート', '이프리트'], ['ガルーダ', '가루다'], ['リヴァイアサン', '리바이어선'], ['シヴァ', '시바'], ['ラムウ', '라무'], ['モーグリ', '모그리'], ['善王モグル・モグXII世', '선왕 모그루 모그 XII세'], ['アルテマウェポン', '알테마 웨폰'], ['ビスマルク', '비스마르크'], ['ラーヴァナ', '라바나'],
+  const W = [['透明：', ''], ['ターゲッティング/ノーマル', '일반 조준 공격'], ['ターゲッティング', '조준 공격'], ['ノーマル', '일반'], ['ギミック汎用', '기믹'], ['タイタン', '타이탄'], ['イフリート', '이프리트'], ['ガルーダ', '가루다'], ['リヴァイアサン', '리바이어선'], ['シヴァ', '시바'], ['ラムウ', '라무'], ['モーグリ', '모그리'], ['善王モグル・モグXII世', '선왕 모그루 모그 XII세'], ['アルテマウェポン', '알테마 웨폰'], ['ビスマルク', '비스마르크'], ['ラーヴァナ', '라바나'],
     ['岩の牢獄', '화강암 감옥'], ['引き寄せ', '끌어당기기'], ['炎獄の楔', '염옥의 말뚝'], ['攻撃', '공격'], ['登場', '등장'], ['ジャンプ', '점프'], ['着地', '착지'], ['召喚', '소환'], ['出現', '출현'], ['復活', '부활'], ['怒りオン', '분노'], ['角', '뿔'], ['爆発', '폭발'], ['消去', '사라짐'], ['移動', '이동'], ['ワープ', '순간이동'], ['退場', '퇴장'], ['範囲', '범위'], ['ノックバック', '넉백']];
   const JP = /[぀-ヿ一-鿿]/;
   return n => {
     if (!n || !JP.test(n)) return n;
     let s = String(n); W.forEach(([a, b]) => { s = s.split(a).join(b); });
-    const p = s.split('：').map(x => x.trim()).filter(Boolean);
+    // 표에 없는 일본어가 남으면: 앞(누가 · 어디서) 조각은 빼고, 기술 이름 자리는 「이름 없는 기술」
+    let p = s.split('：').map(x => x.trim()).filter(Boolean);
+    if (p.some(x => JP.test(x))) { const last = p[p.length - 1]; p = p.slice(0, -1).filter(x => !JP.test(x)).concat(JP.test(last) ? last.replace(/^([^(]*?)(\s*\([^)]*\))?$/, (m, a, b) => (JP.test(a) ? '이름 없는 기술' : a) + (b && !JP.test(b) ? b : '')) : last); }
     return p.length > 1 ? `${p[p.length - 1]} (${p.slice(0, -1).join(' · ')})` : (p[0] || n);
   };
 })();
@@ -25,6 +27,11 @@ window.JamUnk = (function () {
   function walk(o, f, d = 0) {
     if (!o || typeof o !== 'object' || d > 6) return;
     for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'string') { if (RE.test(v.trim())) o[k] = f(v); } else if (v && typeof v === 'object') walk(v, f, d + 1); }
+  }
+  const JPR = /[぀-ヿ]/;
+  function jp(o, d = 0) {
+    if (!o || typeof o !== 'object' || d > 6) return;
+    for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'string') { if (JPR.test(v) && !/^(name|who|real|player|by)$/.test(k)) o[k] = ko(v); } else if (v && typeof v === 'object') jp(v, d + 1); }
   }
   function ids(o, out, d = 0) {
     if (!o || typeof o !== 'object' || d > 6) return out;
@@ -45,6 +52,7 @@ window.JamUnk = (function () {
     }
     if (need.length) try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (e) { }
     walk(sum, label);
+    jp(sum);   // 예전에 저장된 기록 안에 남은 일본어 기술 이름도 한국어로
     return sum;
   }
   return { fix, label };

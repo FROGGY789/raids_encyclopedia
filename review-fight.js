@@ -533,7 +533,8 @@
   function painHtml(S, max) {
     const L = painful(S).slice(0, max || 5);
     if (!L.length) return '<p class="empty" style="margin:0">사망도 실수 피격도 없음 👍</p>';
-    return L.map(g => `<div class="gk"><span class="gkn"><b>${esc(g.n)}</b></span><span class="gkc">${g.deaths ? `<span class="chip" style="background:#e5484d">사망 ${g.deaths}</span>` : ''}${g.miss ? `<span class="chip" style="background:#e58a00">피격 ${g.miss}</span>` : ''}</span>
+    const KN = n => (window.JamKoName ? window.JamKoName(n) : n);
+    return L.map(g => `<div class="gk"><span class="gkn"><b>${esc(KN(g.n))}</b></span><span class="gkc">${g.deaths ? `<span class="chip" style="background:#e5484d">사망 ${g.deaths}</span>` : ''}${g.miss ? `<span class="chip" style="background:#e58a00">피격 ${g.miss}</span>` : ''}</span>
       <small>${g.first != null ? `처음 ${mmss(g.first)} · ` : ''}${g.casts}번 나옴${g.who.size ? ' · ' + [...g.who].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([n, v]) => `${esc(n)} ${v}`).join(' · ') : ''}</small></div>`).join('') + '<p class="meta" style="margin:6px 0 0">사망 × 3 + 피격 수 순 · 피격 = 1~2명만 맞은 공격(탱버 제외)</p>';
   }
   /* 이번 판을 속보 기사 단신처럼 (재미로) */
