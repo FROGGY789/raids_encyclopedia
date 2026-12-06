@@ -626,14 +626,19 @@
   function sqPublish(L, G) {
     const A = window.JamAdmin, V = window.JamVisitor; if (!A || !A.on || !A.save || !V) return;
     pubBusy = (pubBusy || Promise.resolve()).then(async () => {
-      if (!(await V.ensure())) return;
+      if (!(await V.ensure())) return false;
+      // 숨긴 공대(hide)는 방문자 목록 · 전투 파일에서 뺌
+      const Gs = G || [], hid = new Set(Gs.filter(g => g.hide).map(g => g.id));
+      L = L.filter(e => !hid.has(e.g)); G = Gs.filter(g => !g.hide);
       const done = new Set(lsGet(PUB_KEY, [])), data = D();
       for (const e of L) for (const x of e.ids || []) {
         if (done.has(x.id)) continue;
         try { const f = await data.getJson(`fights/${x.m}/${x.id}.json`); if (f) { await A.save(`squad-f-${x.id}.enc`, await V.encrypt(f), '공격대 기록(암호화) 공개', '공격대 기록 공개 중…'); done.add(x.id); lsSet(PUB_KEY, [...done]); } } catch (err) {}
       }
-      try { await A.save('squad-list.enc', await V.encrypt({ v: 2, list: L, groups: G || [] }), '공격대 목록(암호화) 공개', '공격대 기록 방문자 공개 완료 · 반영까지 1~2분'); } catch (err) {}
+      try { await A.save('squad-list.enc', await V.encrypt({ v: 2, list: L, groups: G || [] }), '공격대 목록(암호화) 공개', '공격대 기록 방문자 공개 완료 · 반영까지 1~2분'); } catch (err) { return false; }
+      return true;
     });
+    return pubBusy;
   }
   const isSq = r => { const id = r && r.id; return !!id && (sqList || lsGet(SQ_KEY, [])).some(e => (e.ids || []).some(x => x.id === id)); };
   const dayOf = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
@@ -699,14 +704,17 @@
     box.innerHTML = `<h3 class="sec" style="margin-top:4px">공격대 기록 <small>${L.length}묶음 · 누르면 그 묶음의 가장 최근 트라이부터 · 어워드도 여기 담긴 트라이로만</small></h3>
       <div class="sq-bar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px">${chip('all', '전체', L.length)}${G.map(g => chip(g.id, g.name, L.filter(e => e.g === g.id).length)).join('')}${hasNone ? chip('none', '공대 없음', L.filter(e => !e.g || !G.some(g => g.id === e.g)).length) : ''}
         ${adm ? `<button type="button" class="sq-new" style="border:1.5px dashed var(--line,#dddbe2);background:transparent;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer">＋ 공격대 만들기</button>
-        ${sel !== 'all' && sel !== 'none' ? `<button type="button" class="sq-ren" title="이 공격대 이름 바꾸기" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.7">✎ 이름 바꾸기</button><button type="button" class="sq-rm" title="이 공격대 지우기" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.7">🗑 공대 지우기</button>` : ''}
-        <button type="button" class="sq-add" style="margin-left:auto;border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;background:#e0a400;color:#fff">＋ 전투 추가</button>` : ''}</div>
+        ${sel !== 'all' && sel !== 'none' ? `<button type="button" class="sq-vis" title="방문자에게 이 공대를 보여 줄지" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.85">${(G.find(g => g.id === sel) || {}).hide ? '🙈 방문자에게 숨김 · 눌러서 보이기' : '👁 방문자에게 보임 · 눌러서 숨기기'}</button><button type="button" class="sq-ren" title="이 공격대 이름 바꾸기" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.7">✎ 이름 바꾸기</button><button type="button" class="sq-rm" title="이 공격대 지우기" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.7">🗑 공대 지우기</button>` : ''}
+        <button type="button" class="sq-pub" title="공격대 기록을 방문자용으로 다시 올림 (방문자 비밀번호가 이 브라우저에 없으면 물어봄)" style="margin-left:auto;border:1.5px solid var(--line,#dddbe2);background:transparent;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">${window.JamVisitor && window.JamVisitor.has() ? '🔓 방문자 공개 켜짐 · 다시 올리기' : '🔒 방문자 공개 꺼짐 · 눌러서 켜기'}</button>
+        <button type="button" class="sq-add" style="border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;background:#e0a400;color:#fff">＋ 전투 추가</button>` : ''}</div>
       <div class="sq-form" hidden style="border:1px solid var(--line,#dddbe2);border-radius:14px;padding:12px;margin:0 0 14px;background:var(--card,#fff)"></div>
       <div class="dgrid"></div>${shown.length ? '' : `<p class="hint">${L.length ? '이 공격대에 담은 기록 없음.' : '아직 담아 둔 기록 없음.'}${adm ? ' 오른쪽 「＋ 전투 추가」로 어느 공대 · 어디 · 몇 트 ~ 몇 트를 골라 담기.' : ''}</p>`}`;
     const redraw = () => mountSquad(el, go, L0);
     box.querySelectorAll('.sq-chip').forEach(b => b.addEventListener('click', () => { lsSet(SQSEL_KEY, b.dataset.g); redraw(); }));
     const newG = async () => { const n = ((await JamUI.prompt('새 공격대 이름', '', { placeholder: '예: 우연 고정공대 · 목요 극 파티', ok: '만들기' })) || '').trim(); if (!n) return null; const g = { id: 'g' + Date.now().toString(36), name: n.slice(0, 30) }; await sqSave(L, G.concat([g])); return g; };
     { const b = box.querySelector('.sq-new'); if (b) b.addEventListener('click', async () => { const g = await newG(); if (g) { lsSet(SQSEL_KEY, g.id); redraw(); } }); }
+    { const b = box.querySelector('.sq-vis'); if (b) b.addEventListener('click', async () => { await sqSave(L, G.map(g => g.id === sel ? Object.assign({}, g, { hide: !g.hide }) : g)); redraw(); }); }
+    { const b = box.querySelector('.sq-pub'); if (b) b.addEventListener('click', async () => { b.disabled = true; b.textContent = '올리는 중…'; const ok = await sqPublish(L, G); redraw(); if (ok) (window.JamUI ? window.JamUI.alert : alert)('방문자 공개 완료 · 사이트 반영까지 1~2분'); }); }
     { const b = box.querySelector('.sq-ren'); if (b) b.addEventListener('click', async () => { const n = ((await JamUI.prompt('공격대 이름 바꾸기', gName(sel), { ok: '바꾸기' })) || '').trim(); if (!n) return; await sqSave(L, G.map(g => g.id === sel ? Object.assign({}, g, { name: n.slice(0, 30) }) : g)); redraw(); }); }
     { const b = box.querySelector('.sq-rm'); if (b) b.addEventListener('click', async () => { const n = L.filter(e => e.g === sel).length; if (!await JamUI.confirm(`「${gName(sel)}」 공격대를 지울까?` + (n ? `\n안에 담긴 ${n}묶음은 지워지지 않고 「공대 없음」으로 감.` : ''))) return; await sqSave(L.map(e => e.g === sel ? Object.assign({}, e, { g: '' }) : e), G.filter(g => g.id !== sel)); lsSet(SQSEL_KEY, 'all'); redraw(); }); }
     // ＋ 전투 추가: 공대 → 어디(토벌전·레이드) → 몇 트 ~ 몇 트

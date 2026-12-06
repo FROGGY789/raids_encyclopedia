@@ -45,9 +45,13 @@
   // 관리자: 열쇠가 없으면 방문자 비밀번호를 한 번 물어서 풀어 둠
   async function ensure() {
     if (get()) return true;
-    const pw = await JamUI.prompt('공격대 기록을 방문자에게 보여 주려면 방문자 비밀번호가 한 번 필요해 (이 브라우저에 기억)', '', { type: 'password', placeholder: '방문자 비밀번호', ok: '확인' });
-    if (!pw) return false;
-    try { await unlock(pw); return true; } catch (e) { alert(e.message); return false; }
+    let msg = '공격대 기록을 방문자에게 보여 주려면 방문자 비밀번호가 한 번 필요해 (이 브라우저에 기억)';
+    for (let i = 0; i < 5; i++) {  // 틀려도 바로 다시 입력 (취소하면 그만 · 나중에 「방문자 공개」 버튼으로 다시)
+      const pw = await JamUI.prompt(msg, '', { type: 'password', placeholder: '방문자 비밀번호', ok: '확인' });
+      if (!pw) return false;
+      try { await unlock(pw); return true; } catch (e) { msg = '❌ ' + e.message + ' · 다시 입력 (입장 화면에 치는 방문자 비밀번호 · 띄어쓰기 주의)'; }
+    }
+    return false;
   }
   const isAdmin = () => !!(window.JamAdmin && window.JamAdmin.on);
   window.JamVisitor = { get on() { return !!get() && !isAdmin(); }, has: () => !!get(), unlock, encrypt, decrypt, readEnc, ensure, logout: () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); } };
