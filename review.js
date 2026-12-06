@@ -418,10 +418,14 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         let lock = 0;
         bd.addEventListener('scroll', () => { const y = bd.scrollTop, now = performance.now(); if (now < lock) { lastY = y; return; } const dy = y - lastY; let h = hid;
           const room = bd.scrollHeight - bd.clientHeight > hd.offsetHeight + 160;
-          if (y < 40 || !room) h = false; else if (dy > 8) h = true; else if (dy < -8) h = false;
+          if (y < 40 || !room || tab === 'dash') h = false; else if (dy > 8) h = true; else if (dy < -8) h = false;   // 대시보드는 메뉴를 늘 보임
           if (Math.abs(dy) > 8 || y < 40) lastY = y;
           if (h !== hid) { if (h) dlg.style.setProperty('--hdH', hd.offsetHeight + 'px'); hid = h; dlg.classList.toggle('hdh', h); lock = now + 450; } }, { passive: true });
-        dlg.addEventListener('close', () => { hid = false; lastY = 0; dlg.classList.remove('hdh'); }); }
+        dlg.addEventListener('close', () => { hid = false; lastY = 0; dlg.classList.remove('hdh'); });
+        // 내용이 바뀌어 짧아지면(스크롤할 곳이 없어지면) 메뉴가 숨은 채로 갇히지 않게 다시 보임 · 위로 굴리기만 해도 보임
+        const unhide = () => { if (hid) { hid = false; dlg.classList.remove('hdh'); lock = performance.now() + 450; } };
+        new MutationObserver(() => { if (hid && (tab === 'dash' || bd.scrollHeight - bd.clientHeight < 40 || bd.scrollTop < 40)) unhide(); }).observe(bd, { childList: true });
+        bd.addEventListener('wheel', e => { if (e.deltaY < -4) unhide(); }, { passive: true }); }
       const shut = () => { if (dlg.open) dlg.close(); };
       dlg.querySelector('.x').addEventListener('click', () => { if (history.state && history.state.rv) history.back(); else shut(); });
       dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; const nv = dlg.querySelector('.jnav'); if (nv) document.body.appendChild(nv); if (history.state && history.state.rv) history.back(); if (!quietClose) { try { dispatchEvent(new CustomEvent('jam:review-close')); } catch (e) {} } quietClose = false; });
