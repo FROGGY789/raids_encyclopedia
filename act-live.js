@@ -467,7 +467,7 @@
   /* ---------- 화면 ---------- */
   const mmss = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const num = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
-  let host = null, view = 'list', curSum = null, listCache = null, backTo = null;
+  let host = null, view = 'list', curSum = null, listCache = null, backTo = null, modeNext = null;
   S.listeners.add(() => { if (host && host.isConnected && view === 'list') drawTop(); });
   setInterval(() => { if (host && host.isConnected && view === 'list' && (S.fight || S.status === 'on')) drawTop(); }, 1000);
 
@@ -544,8 +544,8 @@
     const cmpSquad = () => { const T = S.tries; const L = T && T.list ? T.list.filter(x => isSq(x)) : [];
       if (L.length < 2) { (window.JamUI ? window.JamUI.alert : alert)('공격대에 담긴 트라이가 2개 이상이어야 비교할 수 있어요.\n「공격대」 탭 → 「＋ 전투 추가」로 담아 주세요.'); return; }
       const P = L.sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths }));
-      document.querySelectorAll('.lv-tr').forEach(n => n.remove()); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(T.zone, P); };
-    if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, reopen: () => openFight(id, month, who), cmpSquad: window.JamReview && window.JamReview.compareAct ? cmpSquad : null }); backTo = null; } else drawFight(s);
+      document.querySelectorAll('.lv-tr').forEach(n => n.remove()); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(T.zone, P, { id, month, who }); };
+    if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, mode: modeNext, reopen: () => openFight(id, month, who), cmpSquad: window.JamReview && window.JamReview.compareAct ? cmpSquad : null }); backTo = null; modeNext = null; } else drawFight(s);
     drawTries(id, who);
   }
   // 트라이 목록 서랍(왼쪽): 같은 묶음의 다른 트라이로 바로 이동
@@ -974,7 +974,7 @@
   }
   addEventListener('beforeunload', () => { if (TLQ.size) flushTryLog(); });
 
-  function openIn(el, id, month, who) { host = el; openFight(id, month, who); }
+  function openIn(el, id, month, who, mode) { host = el; modeNext = mode || null; openFight(id, month, who); }
 
   window.JamLive = { PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();

@@ -382,7 +382,7 @@ html.jh-on .rv-fab{display:none}
     open: t => { open(t); dlg.classList.add('pg'); const nv = document.querySelector('.jnav'); if (nv) dlg.appendChild(nv); },
     close: quiet => { quietClose = !!quiet; if (dlg && dlg.open) dlg.close(); else quietClose = false; },
     isOpen: () => !!(dlg && dlg.open),
-    compareAct: (zone, pulls) => compareAct(zone, pulls)
+    compareAct: (zone, pulls, from) => compareAct(zone, pulls, from)
   };
   function open(t, skip) {
     if (!dlg) {
@@ -703,17 +703,20 @@ html.jh-on .rv-fab{display:none}
   let cmpCtx = null;
   /* ACT 기록 트라이 비교 — FFLogs 비교와 같은 화면. 트라이마다 점수(파티원 전원)를 ACT 원본으로 계산해서 이 PC에 저장 */
   const ACT_CMP = 'jamkeon.act.cmp4'; // 해석기·이름 고칠 때 올리면 트라이 비교 점수를 새로 계산
-  async function compareAct(zone, pulls) {
+  async function compareAct(zone, pulls, from) {
     tab = 'cmp'; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     const arr = pulls.map(p => ({ act: 1, month: p.month, at: p.start, deaths: p.deaths, r: { code: p.id }, f: { id: 1, kill: p.result === 'kill', fightPercentage: p.result === 'kill' ? 0 : (p.bossPct != null ? p.bossPct : null), startTime: 0, endTime: p.dur } }));
     const C = cmpCtx = { zone, boss: zone, arr, act: 1 };
     const cache = lsGet(ACT_CMP, {});
     const rowsOf = () => arr.map((x, i) => ({ i: i + 1, x, s: cache[x.r.code] || null }));
-    bd.innerHTML = `<div class="cmp"><div class="row" style="margin:0 0 10px"><button type="button" class="back">← 기록으로</button></div>
+    // 보던 판이 있으면 위 메뉴(트라이 비교 · 전투 리포트 · 개인 코칭)를 그대로 보여 줌 → 언제든 그 판으로 돌아감
+    const modeBar = from ? `<div class="jf" style="padding:0;margin:0 0 12px"><div class="jmode" role="group" aria-label="보기"><button type="button" aria-pressed="true">📊 트라이 비교<small>공격대에 담은 판만</small></button><button type="button" data-fm="party" aria-pressed="false">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-fm="coach" aria-pressed="false">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div></div>` : '';
+    bd.innerHTML = `<div class="cmp"><div class="row" style="margin:0 0 10px"><button type="button" class="back">← 기록으로</button></div>${modeBar}
       <h2 class="dtitle">${esc(zone)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${arr.length}번 비교</small></h2>
       <p class="ddesc">트라이마다 파티원 전원을 같은 기준(100점)으로 매김. 실제 전투 시간(칠 수 없는 구간 제외) 기준.</p>
       <div class="dbar"><span class="prog hint"></span></div><div class="cbody"></div></div>`;
     bd.querySelector('.back').addEventListener('click', () => show('logs'));
+    bd.querySelectorAll('[data-fm]').forEach(b => b.addEventListener('click', () => { cmpCtx = null; tab = 'fight'; window.JamLive.setBack(() => show('logs')); window.JamLive.openIn(bd, from.id, from.month, from.who, b.dataset.fm); }));
     const pg = bd.querySelector('.prog');
     drawCompare(rowsOf());
     const todo = arr.filter(x => !cache[x.r.code]);

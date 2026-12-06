@@ -219,7 +219,8 @@
   function open(root, opt) {
     if (!cssOn) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); cssOn = true; }
     const coach0 = !!(opt.cfg && opt.cfg.name && opt.meName && opt.cfg.name !== opt.meName);
-    const S = { opt, code: opt.code, fid: opt.fid, mode: coach0 ? 'coach' : 'party', tab: coach0 ? 'sum' : 'ps', pc: new Map(), target: null, diag: {}, party: opt.src === 'act' ? {} : null };
+    const m0 = opt.mode === 'coach' || opt.mode === 'party' ? opt.mode : (coach0 ? 'coach' : 'party');
+    const S = { opt, code: opt.code, fid: opt.fid, mode: m0, tab: m0 === 'coach' ? 'sum' : 'ps', pc: new Map(), target: null, diag: {}, party: opt.src === 'act' ? {} : null };
     root.innerHTML = '<div class="jf"><p class="loading">전투 기록 불러오는 중…</p></div>';
     const el = root.firstChild;
     loadBase(S).then(() => loadTime(S, true)).then(() => { pick(S, S.meId); }).catch(e => {
