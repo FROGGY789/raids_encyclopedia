@@ -196,8 +196,14 @@ html.jh-pad body{padding-top:0}
   // 누른 아이콘 자리에서 다음 페이지가 동그랗게 번져 나오며 열림 (입구는 그 구멍으로 사라짐)
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   /* 입장 화면: 관리자 비밀번호를 한 번 넣어야 들어옴 (한 번 맞으면 이 브라우저에선 다시 안 물음) */
-  function gate() {
+  // 비밀번호 없이 들어온 손님: 공략만 (회초리 · 전략게시판은 다시 비밀번호)
+  const GUEST = 'jamkeon.guest';
+  const isGuest = () => { try { return sessionStorage.getItem(GUEST) === '1'; } catch (e) { return false; } };
+  const locked = () => !(window.JamAdmin && window.JamAdmin.on) && !VIS();
+  function gate(force) {
     const A = window.JamAdmin; if (!A || A.on || !A.unlock || VIS()) return;
+    if (!force && isGuest()) return;
+    if (document.querySelector('.jgate')) return;
     const st = document.createElement('style');
     st.textContent = `.jgate{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(240,246,255,.18);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);opacity:0;transition:opacity .5s}
 .jgate.in{opacity:1}
@@ -207,13 +213,22 @@ html.jh-pad body{padding-top:0}
 .jgate button:disabled{opacity:.6;cursor:wait}
 .jgate.bad form{animation:jgShake .4s}.jgate.bad input{box-shadow:inset 0 0 0 2px #e5484d}
 @keyframes jgShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.jgate .jg-in{display:grid;justify-items:center;gap:14px}
+.jgate .jg-guest{width:auto;height:auto;padding:10px 18px;border-radius:999px;font:700 13.5px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;background:rgba(255,255,255,.42);color:#16243f;border:1px solid rgba(255,255,255,.75);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 12px 30px -18px rgba(20,40,80,.5);transition:background .2s,transform .2s}
+.jgate .jg-guest:hover{background:rgba(255,255,255,.7);transform:translateY(-2px)}
+.jgate .jg-msg{margin:0;font:600 13px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;color:#16243f;opacity:.75;text-align:center}
 html.jgated body{overflow:hidden}`;
     document.head.appendChild(st);
     const g = document.createElement('div'); g.className = 'jgate';
-    g.innerHTML = '<form><input type="password" autocomplete="current-password" aria-label="비밀번호" required><button type="submit" aria-label="들어가기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>';
+    g.innerHTML = (force ? '<p class="jg-msg">여기는 비밀번호가 있어야 볼 수 있어요</p>' : '') + '<div class="jg-in"><form><input type="password" autocomplete="current-password" aria-label="비밀번호" required><button type="submit" aria-label="들어가기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><button type="button" class="jg-guest">' + (force ? '← 공략으로 돌아가기' : '방문객') + '</button></div>';
     document.body.appendChild(g); document.documentElement.classList.add('jgated');
     requestAnimationFrame(() => g.classList.add('in'));
-    const inp = g.querySelector('input'), btn = g.querySelector('button');
+    const inp = g.querySelector('input'), btn = g.querySelector('form button');
+    g.querySelector('.jg-guest').addEventListener('click', () => {
+      try { sessionStorage.setItem(GUEST, '1'); } catch (e) {}
+      g.classList.remove('in'); document.documentElement.classList.remove('jgated'); setTimeout(() => g.remove(), 500);
+      if (force || cur === 'hub') show('notes', true);
+    });
     setTimeout(() => inp.focus(), 50);
     g.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault(); btn.disabled = true; g.classList.remove('bad');
@@ -224,7 +239,7 @@ html.jgated body{overflow:hidden}`;
     });
   }
   function go(k, card) {
-    if (k === 'review' && !(window.JamAdmin && window.JamAdmin.on) && !VIS()) { if (window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
+    if ((k === 'review' || k === 'board') && locked()) { if (isGuest()) gate(true); else if (k === 'review' && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
     if (!card || RM) { show(k); return; }
     const r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const R = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 80;
