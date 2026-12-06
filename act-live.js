@@ -758,8 +758,9 @@
   async function mountSummary(el, go, opt) {
     opt = opt || {};
     if (!opt._re && !MOUNTS.some(m => m[0] === el)) MOUNTS.push([el, go, opt]);
-    let L0 = []; try { L0 = await list(); } catch (e) { if (opt.only) el.innerHTML = `<p class="hint" style="color:#c0392b">ACT 기록을 못 읽음: ${esc(e.message)}</p>`; return; }
+    let L0 = []; try { L0 = await list(); } catch (e) { if (!opt.sq) { if (opt.only) el.innerHTML = `<p class="hint" style="color:#c0392b">ACT 기록을 못 읽음: ${esc(e.message)}</p>`; return; } L0 = []; }
     if (!el.isConnected) return;
+    if (opt.sq) return mountSquad(el, go, L0); // 공격대는 내 기록이 없어도(방문자) 공개된 묶음으로 보여 줌
     if (!L0.length) { if (opt.only) el.innerHTML = '<p class="hint">아직 ACT 기록 없음. 게임 PC에서 「실시간」 탭으로 ACT에 연결하면 전투마다 쌓임.</p>'; return; }
     if (opt.sq) return mountSquad(el, go, L0);
     const who = '나'; // 사람별 보기는 대시보드에서

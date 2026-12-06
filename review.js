@@ -355,15 +355,34 @@ html.jh-on .rv-fab{display:none}
 .rv .note .meta{font-size:12px;color:var(--sub,#6f6c78)}
 .rv .note p{white-space:pre-wrap;margin:6px 0 0}
 @media(prefers-color-scheme:dark){.rv .fb li{background:rgba(0,0,0,.25)}.rv .fb{background:#3a1820;color:#ffe3e8;border-color:#7a2a3a}.rv .fb h3,.rv .fb li b{color:#ff8fa3}.rv .good{background:#16301f;color:#d9f5e3;border-color:#2c6a43}.rv .good h3{color:#7fe0a6}}
+/* 글래스: 은은한 색 번짐 위에 반투명 유리 (테마 색 그대로 따라감) */
+dialog.rv{background:radial-gradient(55% 45% at 8% 0%,rgba(120,170,255,.22),transparent 70%),radial-gradient(45% 40% at 95% 6%,rgba(214,140,255,.18),transparent 70%),radial-gradient(60% 50% at 75% 100%,rgba(90,210,170,.16),transparent 70%),radial-gradient(40% 40% at 0% 90%,rgba(255,170,120,.14),transparent 70%),var(--bg,#f6f5f8)}
+dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.rv-hd{position:relative;z-index:2;background:color-mix(in srgb,var(--bg,#f6f5f8) 52%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border-bottom:1px solid color-mix(in srgb,#fff 55%,transparent);box-shadow:0 12px 32px -26px rgba(30,40,90,.55)}
+.rv-hd .tabs{background:color-mix(in srgb,var(--bg,#f6f5f8) 45%,transparent);border:1px solid color-mix(in srgb,#fff 70%,transparent);border-radius:999px;padding:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 22px -18px rgba(30,40,90,.5)}
+.rv-hd .tabs button{border-radius:999px;background:transparent;padding:7px 15px;transition:background .25s,color .25s,box-shadow .25s}
+.rv-hd .tabs button:hover{background:color-mix(in srgb,#fff 40%,transparent)}
+.rv-hd .tabs button[aria-pressed=true]{background:color-mix(in srgb,var(--ink,#16151a) 88%,transparent);color:var(--bg,#fff);box-shadow:0 10px 22px -12px rgba(20,20,50,.65)}
+.rv .x{border-radius:50%;background:color-mix(in srgb,var(--bg,#f6f5f8) 45%,transparent);border:1px solid color-mix(in srgb,#fff 70%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 20px -14px rgba(30,40,90,.5);transition:transform .2s}
+.rv .x:hover{transform:rotate(90deg)}
+.rv .sq-chip[aria-pressed=false]{background:color-mix(in srgb,var(--bg,#f6f5f8) 45%,transparent)!important;border-color:color-mix(in srgb,#fff 75%,transparent)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 16px -12px rgba(30,40,90,.45)}
+.rv .duty{border:1px solid color-mix(in srgb,#fff 70%,transparent);box-shadow:0 20px 44px -30px rgba(30,40,90,.55),inset 0 1px 0 rgba(255,255,255,.55);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.rv .duty:hover{transform:translateY(-4px);box-shadow:0 28px 54px -30px rgba(30,40,90,.6),inset 0 1px 0 rgba(255,255,255,.6)}
 `;
   let dlg, bd, tab = 'logs', cur = null;
   const gateOk = () => A().on;
   async function enter(t) { if (gateOk()) { open(t); trySide(window.JAM_VIEW); } }
+  // 회초리 꾸밈: 관리자 · 방문자 둘 다 (방문자는 boot 를 안 거치니 열 때 넣음)
+  let cssOn = false;
+  function ensureCss() {
+    if (cssOn) return; cssOn = true;
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    const fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap'; document.head.appendChild(fl);
+  }
   function boot() {
     if (!A().on) return;
     document.documentElement.classList.add('rv-on');
-    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    const fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap'; document.head.appendChild(fl);
+    ensureCss();
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rv-fab'; b.textContent = '회초리';
     b.title = 'FFLogs 기록으로 반성노트'; b.addEventListener('click', () => enter());
     document.body.appendChild(b);
@@ -385,6 +404,7 @@ html.jh-on .rv-fab{display:none}
     compareAct: (zone, pulls, from) => compareAct(zone, pulls, from)
   };
   function open(t, skip) {
+    ensureCss();
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
       dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><div class="tabs" role="tablist">
