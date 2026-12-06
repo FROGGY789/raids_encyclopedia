@@ -979,6 +979,8 @@
     flow: [['P1 가루다', '저기압 스택으로 각성', '빛 장판 → 힐러', '#2f7d5b'], ['P2 이프리트', '말뚝 4개로 각성', '빛 장판 → 캐스터', '#d2552b'], ['P3 타이탄', '감옥 연쇄로 각성', '빛 장판 → 근딜', '#a07228'], ['P4 라하브레아', 'LB3 네 번 연속', '캐스터→힐러→근딜→탱커', '#6b4bb0'], ['P5 알테마 웨폰', '세 야만신 기믹 복합', '게이지 100 = 전멸', '#14868c']] };
   let uwuSet = null;
   function uwu() {
+    const hw = SETS.find(s => s.key === 'uwu');   // 새 형식(notes-sb-uwu.js)이 있으면 그것을 씀 · 2D 그림은 uwu-data.js
+    if (hw) { if (!hw.draw && window.UWU) hw.draw = window.UWU.draw; return hw; }
     const u = window.UWU; if (!u || !u.PH) return null;
     if (!uwuSet || uwuSet.PH !== u.PH) { u.PH.forEach(ph => { if (!ph.set) { ph.set = 'uwu'; ph.raid = u.raid; } }); uwuSet = Object.assign({}, u, { key: 'uwu', ov: UWU_OV }); }
     return uwuSet;
@@ -999,7 +1001,7 @@
     all() {
       const u = uwu();
       if (merged && merged._u === u) return merged;
-      const list = [u, ...SETS].filter(Boolean), base = u || {};
+      const list = [u, ...SETS].filter((x, i, a) => x && a.indexOf(x) === i), base = u || {};
       merged = { _u: u, PH: list.flatMap(s => s.PH), RL: Object.assign({}, ...list.map(s => s.RL || {})), RW: Object.assign({}, ...list.map(s => s.RW || {})), SW: Object.assign({}, ...list.map(s => s.SW || {})),
         GL: list.flatMap(s => s.GL || []), BC: Object.assign({}, ...list.map(s => s.BC || {})), RN: base.RN || ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'], RC: base.RC || { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' }, draw: base.draw, raid: base.raid };
       return merged;

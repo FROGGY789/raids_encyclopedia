@@ -345,7 +345,7 @@
    * 문장별 설명(SW)도 같이 옮김. */
   function sortStepsByTime() {
     const J = window.JamNotes; if (!J) return 0;
-    const sets = [J.bySet && J.bySet('uwu')].concat(J.sets || []).filter(Boolean);
+    const sets = [J.bySet && J.bySet('uwu')].concat(J.sets || []).filter((x, i, a) => x && a.indexOf(x) === i);
     let n = 0;
     sets.forEach(S => (S.PH || []).forEach(ph => ph.cards.forEach((c, ci) => {
       const m = c.seqMap; if (!m || !c.steps || m.length !== c.steps.length) return;
@@ -363,7 +363,7 @@
    * 바로 앞 단계와 같은 순간으로 보고 합침. 장판 등 항목의 단계 번호(sq/gq)와 문장 연결(seqMap)도 같이 옮김. */
   function mergeQuietSteps() {
     const J = window.JamNotes; if (!J) return 0;
-    const sets = [J.bySet && J.bySet('uwu')].concat(J.sets || []).filter(Boolean);
+    const sets = [J.bySet && J.bySet('uwu')].concat(J.sets || []).filter((x, i, a) => x && a.indexOf(x) === i);
     let n = 0;
     sets.forEach(S => (S.PH || []).forEach(ph => ph.cards.forEach(c => {
       const holder = (c.d || []).find(o => o && o.seq); if (!holder || holder.seq.length < 2) return;
