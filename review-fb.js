@@ -416,8 +416,23 @@
     st.slice(0, 4).forEach((x, i) => flow.push(`${i + 1}. ${x.h}`));
     if (c.tip) flow.push('💡 ' + tx(c.tip));
     if (nc) flow.push(`이거 넘기면 다음은 「${tx(nc.h)}」 — 처리 끝난 자리에서 바로 준비`);
+    // 앞뒤 패턴: 페이즈 설명의 「흐름: A → B → C」에서 이 기술 앞뒤 → 없으면 앞뒤 카드. 각각 그 카드의 「끝 자리」 · 「첫 움직임」
+    const nb0 = t => String(t || '').replace(/^\[[^\]]+\]\s*/, ''), cut = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; };
+    const own = (c.steps || []).map(tx).filter(Boolean), tagIs = (t, n) => { const m = String(t).match(/^\[([^\]]+)\]/); return m && n && (m[1].includes(n) || n.includes(m[1])); };
+    // 그 패턴의 처리: 같은 카드 안이면 그 단계, 다른 카드면 그 카드 단계들
+    const stepsOf = n => { if (!n) return null; const mine = own.filter(t => tagIs(t, n)); if (mine.length) return mine; const g = NL.cardOf(r, n); return g && g.card !== c ? (g.card.steps || []).map(tx).filter(Boolean) : null; };
+    let ctx = null; try {
+      const fl = String(tx(f.ph.wake || '')).match(/흐름[^:：]*[:：]\s*([^.。]+)/), key = [abNm, tx(c.cast || '')].filter(Boolean);
+      if (fl) { const it = fl[1].split(/\s*→\s*/).map(z => z.trim()).filter(Boolean), cl = z => z.replace(/\([^)]*\)/g, '').replace(/\s*[×x]\s*\d+.*$/, '').trim();
+        const hit = q => it.findIndex(z => cl(z).includes(q) || (q.includes(cl(z)) && cl(z).length > 1));
+        let k = hit(key[0]); if (k < 0 && key[1]) k = hit(key[1]);
+        const same = z => z && cl(z).includes(key[0] || "\u0000");
+        if (k >= 0) { const pn = same(it[k - 1]) ? '' : it[k - 1] || '', nn = same(it[k + 1]) ? '' : it[k + 1] || '', ps = stepsOf(cl(pn)), ns = stepsOf(cl(nn));
+          ctx = { pv: pn, pvEnd: ps ? nb0(ps[ps.length - 1]) : '', nx: nn, nxGo: ns ? nb0(ns[0]) : '' }; } }
+      if (!ctx || (!ctx.pv && !ctx.nx)) ctx = { pv: prevT ? prevT.split(/\s*[=→·]\s*/)[0] : '', pvEnd: prevLast, nx: nc ? tx(nc.h).split(/\s*[=→·]\s*/)[0] : '', nxGo: nc && (nc.steps || []).length ? nb0(tx(nc.steps[0])) : '' };
+    } catch (e) {}
     let mit = [], fx = []; try { const M = window.JamMit, key = ph + ':' + ci; fx = M ? M.fx(key) : []; const set = M && M.setOfPhase(ph), P = set && M.plan(set); if (P) mit = P.rows.filter(rw => rw.ph === ph && rw.ci === ci); } catch (e) {}
-    return { ab: via || ab, via, mit, fx, prevT, nextT: nc ? tx(nc.h) : '', r, f, title: f.title, cap: tx(c.cap), st, tip: tipTxt.length > 90 ? tipTxt.slice(0, 90) + '…' : tipTxt, flow, has3d: !!(c.d && window.Arena3D) };
+    return { ab: via || ab, via, ctx, mit, fx, prevT, nextT: nc ? tx(nc.h) : '', r, f, title: f.title, cap: tx(c.cap), st, tip: tipTxt.length > 90 ? tipTxt.slice(0, 90) + '…' : tipTxt, flow, has3d: !!(c.d && window.Arena3D) };
   }
   // 실전 피드백: 공략 카드(처리 순서·직전/다음 패턴·경감 계획·징)를 붙여서 무슨 일이 / 리플레이로 보면 / 이렇게 고치기
   function prac(x, zone, c) { // c = PPT용 압축 (칸 안에 딱 끝나게)
@@ -437,15 +452,19 @@
     const nb = t => String(t || '').replace(/^\[[^\]]+\]\s*/, ''), i0 = Math.max(0, ci.st.findIndex(q => q.h.includes(nmA)));
     const pv = i0 > 0 ? (ci.st[i0 - 1].h.match(/^\[([^\]]+)\]/) || [])[1] || nb(ci.st[i0 - 1].h) : ci.prevT ? nb(ci.prevT).split(/\s*→\s*/)[0] : '';
     const S0 = ci.st.slice(i0);
-    if (pv) fix.push(`➡ 직전 「${short(pv, c ? 12 : 24)}」 끝나면: ${short(nb(S0[0] ? S0[0].h : ci.title), c ? 28 : 60)}`);
-    S0.slice(pv ? 1 : 0, c ? 3 : 4).forEach((q, k) => fix.push(`${k + (pv ? 2 : 1)}. ${short(c ? nb(q.h) : q.h, c ? 40 : 70)}`));
-    ci.fx.slice(0, c ? 1 : 2).forEach(q => fix.push(`🎯 ${q[1]} → ${short(q[2], 40)}`));
-    ci.mit.slice(0, c ? 1 : 2).forEach(rw => { const u = rw.use.map(v => v.txt ? v.txt : `${v.who} ${v.name}`).join(' · '); if (u) fix.push(`🛡️ ${c ? '' : rw.name + ': '}${short(u, c ? 30 : 60)}`); });
-    if (ci.nextT && !c) fix.push(`↪ 다음 「${short(ci.nextT.replace(/^\[[^\]]+\]\s*/, ''), 24)}」 — 처리 끝난 자리에서 바로 준비`);
+    const X = ci.ctx || {}, now = nb(S0[0] ? S0[0].h : ci.title), here = short(nmA, c ? 10 : 20);
+    if (X.pv) fix.push(`⏮ 직전 「${short(X.pv, c ? 12 : 24)}」${X.pvEnd ? ` 처리하고 서 있던 자리: ${short(X.pvEnd, c ? 22 : 70)}` : ''}`);
+    else if (pv) fix.push(`⏮ 직전 「${short(pv, c ? 12 : 24)}」 끝나면`);
+    fix.push(`▶ 그 자리에서 이번 「${here}」: ${short(now, c ? 26 : 70)}`);
+    S0.slice(1, c ? 1 : 4).forEach((q, k) => fix.push(`${k + 2}. ${short(c ? nb(q.h) : q.h, c ? 40 : 70)}`));
+    ci.fx.slice(0, c ? 0 : 2).forEach(q => fix.push(`🎯 ${q[1]} → ${short(q[2], 40)}`));
+    ci.mit.slice(0, c ? 0 : 2).forEach(rw => { const u = rw.use.map(v => v.txt ? v.txt : `${v.who} ${v.name}`).join(' · '); if (u) fix.push(`🛡️ ${c ? '' : rw.name + ': '}${short(u, c ? 30 : 60)}`); });
+    if (X.nx) fix.push(`⏭ 끝나면 바로 다음 「${short(X.nx, c ? 12 : 24)}」${X.nxGo ? `: ${short(X.nxGo, c ? 22 : 70)}` : ' — 끝난 자리에서 바로 준비'}`);
+    else if (ci.nextT && !c) fix.push(`⏭ 다음 「${short(ci.nextT.replace(/^\[[^\]]+\]\s*/, ''), 24)}」 — 처리 끝난 자리에서 바로 준비`);
     if (x.fix.some(t => /부활/.test(t)) && !c) fix.push('사망 나오면 바로 부활 → 경감으로 이어 받기');
     return { ci, what: x.what.slice(0, c ? 3 : 9), seen, fix, tt: short(ci.title.split(/\s*→\s*/)[0], 18) };
   }
-  const bl = L => `<ul class="bl">${L.filter(Boolean).map(t => `<li${/^(\d+\.|➡|↪|🎯|🛡|💡)/u.test(t) ? ' class="nb"' : ''}>${hi(t)}</li>`).join('')}</ul>`;
+  const bl = L => `<ul class="bl">${L.filter(Boolean).map(t => `<li${/^(\d+\.|➡|↪|⏮|▶|⏭|🎯|🛡|💡)/u.test(t) ? ' class="nb"' : ''}>${hi(t)}</li>`).join('')}</ul>`;
   // 「기술 이름」에 마우스를 올리면 무슨 기술인지
   const tipName = (t, zone, ab) => { const ci = cardInfo(zone, ab); const h = esc(t); if (!ci || !ci.tip) return h; return h.replace(/「([^」]+)」/, (m, n) => `「<span class="fbtip" tabindex="0" data-tip="${esc(ci.tip)}">${n}</span>」`); };
   const g3dBtn = (x, zone, cls) => { if (!x.nl) return ''; const ci = cardInfo(zone, x.nl); return ci ? `<button type="button" class="fb3d ${cls || ''}" data-ab="${esc(ci.ab)}" title="「${esc(ci.title)}」 공략">📖 공략 보기</button>` : ''; };
