@@ -73,7 +73,7 @@
 /* 발표용 슬라이드 */
 .fbppt{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(70% 60% at 10% 0%,#3a2f7a,transparent 70%),radial-gradient(60% 60% at 100% 100%,#6a1f4f,transparent 70%),#120f24;color:#fff;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;--u:min(1vw,1.7778vh);opacity:0;transition:opacity .35s}
 .fbppt.on{opacity:1}
-.fbppt .stage{position:relative;width:calc(100*var(--u));height:calc(56.25*var(--u))}
+.fbppt>.stage{position:relative;width:calc(100*var(--u));height:calc(56.25*var(--u))}
 .fbppt .sl{position:absolute;inset:0;padding:calc(4.2*var(--u)) calc(5.5*var(--u));box-sizing:border-box;display:flex;flex-direction:column;opacity:0;transform:translateX(3%) scale(.985);filter:blur(6px);transition:opacity .55s cubic-bezier(.2,.8,.2,1),transform .55s cubic-bezier(.2,.8,.2,1),filter .55s;pointer-events:none}
 .fbppt .sl.cur{opacity:1;transform:none;filter:none;pointer-events:auto}
 .fbppt .sl.past{transform:translateX(-3%) scale(.985)}

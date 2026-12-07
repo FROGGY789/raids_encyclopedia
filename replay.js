@@ -16,7 +16,7 @@
   const P = (a, d) => { const r = a * Math.PI / 180; return [Math.sin(r) * d, -Math.cos(r) * d]; };
   const median = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
   const css = `
-.jrp{display:grid;grid-template-columns:minmax(0,min(90vh,1100px)) minmax(300px,400px);gap:14px;align-items:start;justify-content:center}.jrp.mini{grid-template-columns:minmax(0,1fr)!important}.jrp.mini>.side{display:none!important}
+.jrp{display:grid;grid-template-columns:minmax(0,min(90vh,1100px)) minmax(300px,400px);gap:14px;align-items:start;justify-content:center}.jrp.mini{grid-template-columns:minmax(0,1fr)!important}.jrp .cban{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:8;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 10px;max-width:80%;background:rgba(14,12,22,.82);color:#fff;border:1px solid rgba(255,140,60,.55);border-radius:16px;padding:8px 18px 10px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}.jrp .cban b{font-size:clamp(18px,3.2vw,30px);font-weight:900;color:#ffb070;letter-spacing:-.01em}.jrp .cban b.w{color:#e8e6f0}.jrp .cban small{font-size:14px;font-weight:800;opacity:.7}.jrp .cban em{font-style:normal;font-size:clamp(14px,2vw,20px);font-weight:800;color:#ffd23f;font-variant-numeric:tabular-nums}.jrp .cban i{flex:1 1 100%;height:5px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}.jrp .cban i u{display:block;height:100%;background:#ff8a3d}.jrp .cban[hidden]{display:none}.jrp.mini>.side{display:none!important}
 @media(max-width:900px){.jrp{grid-template-columns:1fr}}
 .jrp .stage{position:relative;background:#17161f;border-radius:18px;overflow:hidden;aspect-ratio:1;max-height:90vh}
 .jrp canvas{display:block;width:100%;height:100%}
@@ -204,6 +204,12 @@
   const cardDonut = n => { if (!n || !CURZ) return false; const k = CURZ + '|' + n; if (DON.has(k)) return DON.get(k); let v = false;
     try { const NL = window.JamNoteLink, r = NL && NL.raidOf(CURZ), f = r && NL.cardOf(r, n); if (f) { const d = document.createElement('div'); d.innerHTML = (f.card.h || '') + ' · ' + (f.card.cap || ''); const seg = d.textContent.split(/\s[·→]\s|\s*→\s*/).filter(x => x.includes(n)); v = seg.some(x => /도넛|donut/i.test(x)); } } catch (e) {}
     DON.set(k, v); return v; };
+  // 같은 자리에서 동시에 여러 갈래로 쏘는 부채꼴(열전자 폭발 8갈래 등): 게임 데이터 각도(90°)보다 갈래 사이 간격이 좁으면 그 간격이 실제 폭
+  let FANW = {};
+  const fanW = (n, t, sh) => { if (!sh || sh.k !== 'cone') return sh; const L = FANW[n]; if (!L) return sh; let b = null; for (const q of L) if (Math.abs(q[0] - t) < 6000 && (!b || Math.abs(q[0] - t) < Math.abs(b[0] - t))) b = q; return b && b[1] < (sh.deg || 90) ? Object.assign({}, sh, { deg: b[1] }) : sh; };
+  function buildFanW(list) { FANW = {}; const G = new Map(); list.forEach(c => { const k = c[1] + '|' + Math.round(c[0] / 400) + '|' + Math.round(c[4]) + ',' + Math.round(c[5]); (G.get(k) || G.set(k, []).get(k)).push(c); });
+    G.forEach(A => { if (A.length < 3) return; const hs = [...new Set(A.map(c => Math.round(((c[6] * 180 / Math.PI) % 360 + 360) % 360 * 10) / 10))].sort((a, b) => a - b); if (hs.length < 3) return;
+      let g = 360; for (let i = 0; i < hs.length; i++) { const d = ((hs[(i + 1) % hs.length] - hs[i]) + 360) % 360; if (d > 1 && d < g) g = d; } if (g < 80) (FANW[A[0][1]] || (FANW[A[0][1]] = [])).push([A[0][0], Math.round(g * 10) / 10]); }); }
   const shapeOf = (n, helper, hasTgt, id) => { if (cardDonut(n)) { const g0 = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)], er = g0 && g0[1] > 0 && g0[1] < 40 ? g0[1] : 20; return { k: 'donut', ri: Math.max(4, Math.round(er * 0.3)), ro: er + 1 }; } const g = geoShape(id); if (g) return g.k === 'tgt' && !hasTgt ? { k: 'none' } : g; for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
   function prep(sum) {
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
@@ -236,7 +242,11 @@
     // 예전 판(시전·장판 기록 없음): 파티원이 맞은 기록으로 장판을 거꾸로 복원
     //  - 직선·부채꼴(산사태 등): 보스 자리에서 맞은 사람 쪽으로 · 폭탄: 가장 가까운 폭탄 자리 · 나머지: 맞은 사람 발밑
     //  - 시전 시작(보스 시전 기록 'begin') ~ 맞은 순간을 시전 시간으로
-    let ecS = sum.ec || [], erS = sum.er || [];
+    // 플레이어 소환수(학자 요정 · 소환사 에기 · 기공사 포탑 · 초코보 …) 기술은 보스 장판이 아님 → 적 목록에 없는 시전자가 쓴 이 이름들은 뺌
+    const PET = /^(빛의 치유|빛의 속삭임|빛의 침묵|광휘의 속삭임|수호의 빛|요정의 광휘|요정의 빛|요정의 결합|요정의 달빛|요정의 서약|요정의 축복|요정의 햇빛|빛의 순환|세라핌의 보호|위안|지옥의 화염|대지의 분노|대기 폭발|에메랄드의 광휘|토파즈의 빛|역화|하강 기류|산 쪼개기|진홍 회오리|비룡파|아크 몬|불타는 일격|화염 작열|초열지옥|바람의 마검|에테르 박격포|충전 박격포|충전 포격|룩 과부하|퀸 돌격|퀸 충돌기|퀸 파일벙커|퀸 펀치|초코 .+|embrace|whispering dawn|fey .+|aerial blast|earthen fury|inferno|wyrmwave|akh morn)$/i, enIds = new Set((sum.enemies || []).map(e => String(e.id)));
+    const notPet = c => !(PET.test(String(c[1] || '').trim()) && !enIds.has(String(c[2])));
+    let ecS = (sum.ec || []).filter(notPet), erS = (sum.er || []).filter(notPet);
+    buildFanW(ecS);
     if (!erS.length) {
       const abn = sum.ab || {}, bid = boss && boss.id, rr = [], begins = (sum.bossCasts || []).filter(c => c[2] === 'begin');
       const near = (arr, tt) => { if (!arr || !arr.length) return null; let b = arr[0]; for (const q of arr) { if (q[0] * 1000 > tt + 1000) break; b = q; } return b; };
@@ -540,7 +550,7 @@
       let firstEnd = 1e15; for (const c of D.ec) { if (c[0] > t) break; const e2 = c[0] + (c[3] || 0); if (c[3] && t <= e2 && shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]).k !== 'none') firstEnd = Math.min(firstEnd, e2); }
       for (let i = 0; i < D.ec.length; i++) {
         const c = D.ec[i]; if (c[0] > t) break; const end = c[0] + (c[3] || 0); if (t > end || !c[3]) continue;
-        const u = (t - c[0]) / c[3], tg = c[7] ? posAt2(c[7], t) : null, me = c[9] ? null : posAt2(c[2], t), sh = shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]);
+        const u = (t - c[0]) / c[3], tg = c[7] ? posAt2(c[7], t) : null, me = c[9] ? null : posAt2(c[2], t), sh = fanW(c[1], c[0] + (c[3] || 0), shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]));
         const [x, y] = sh.k === 'tgt' && tg ? tg : me || [c[4], c[5]], hd = c[9] ? c[6] : me ? me[2] : c[6];
         if (zonesOn && sh.k !== 'none' && !((sh.k === 'c' || sh.k === 'donut') && isHelper(c[2]) && parked(D.ec, i, 0, 4, 5, 9))) {
           const lk = c[1] + '@' + Math.round(c[0] / 400), first = !labeled.has(lk); labeled.add(lk);
@@ -552,7 +562,7 @@
         const r = D.er[i]; if (r[0] > t) break; const age = t - r[0]; if (age > 900) continue;
         if (D.land[r[2]] === r[0] && /^충격$|^impact$/i.test(r[1])) { // 폭탄 떨어짐: 피해 거의 없음 → 큰 장판 대신 작은 착지 표시만
           const [sx, sy] = toS(r[3], r[4]), k = KK(); ctx.globalAlpha = 1 - age / 900; ctx.strokeStyle = '#ffcf99'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, (1.2 + age / 900 * 1.8) * k, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; continue; }
-        const sh = shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]); if (sh.k === 'none') continue;
+        const sh = fanW(r[1], r[0], shapeOf(r[1], isHelper(r[2]), !!r[6], r[8])); if (sh.k === 'none') continue;
         if ((sh.k === 'c' || sh.k === 'donut') && isHelper(r[2]) && parked(D.er, i, 0, 3, 4, 7)) continue;
         const tg = r[6] ? posAt2(r[6], r[0]) : null, [x, y] = sh.k === 'tgt' && tg ? tg : [r[3], r[4]];
         ctx.globalAlpha = 1 - age / 900; fillZone(sh, x, y, r[5], 'hit', 1, age < 500 ? LB(r[1]) : '', false, { n: r[1], at: r[0], tg: r[6], syn: D.syn }); ctx.globalAlpha = 1;
@@ -793,6 +803,11 @@
           + (cn && up.length ? `<div class="nx2">${up.map((x, k) => `<div>${k ? '그다음' : '다음'}<b>${esc(LB(x.n))} · ${((x.t - t) / 1000).toFixed(0)}초</b></div>`).join('')}</div>` : '')
           + (pb.length ? `<div class="pbf">파티 버프 <b>${pb.map(esc).join(' · ')}</b></div>` : '');
         if (nxEl._k !== nxh) { nxEl._k = nxh; nxEl.innerHTML = nxh; }
+        // 작은 창(장면 보기 · PPT)에서는 옆 칸이 없으니 → 판 위쪽 가운데에 「지금 쓰는 기술」을 크게
+        if (jrp.classList.contains('mini')) { let cb = stEl.querySelector('.cban'); if (!cb) { cb = document.createElement('div'); cb.className = 'cban'; stEl.appendChild(cb); }
+          const ch = cn ? `<b>${esc(LB(cn.n))}${cn.cnt > 1 ? ` ×${cn.cnt}` : ''}</b>${cn.e ? `<em>${Math.max(0, (cn.e - t) / 1000).toFixed(1)}초</em>` : ''}<i><u style="width:${(u0 * 100).toFixed(1)}%"></u></i>`
+            : up[0] && up[0].t - t < 8000 ? `<small>다음</small><b class="w">${esc(LB(up[0].n))}</b><em>${((up[0].t - t) / 1000).toFixed(0)}초 뒤</em>` : '';
+          if (cb._k !== ch) { cb._k = ch; cb.innerHTML = ch; cb.hidden = !ch; } }
         if (focus) { const p = D.PL.find(q => String(q.id) === focus); if (p) {
           const hs = (p.th || []).filter(h => h[0] <= t && t - h[0] < 10000).slice(-6).reverse().map(h => `${mmss(h[0])} ${esc(D.ab[h[1]] || '공격')} <b>-${h[2]}</b>`);
           const cs = (p.casts || []).filter(c => c[0] <= t && t - c[0] < 10000).slice(-6).reverse().map(c => esc(c[2] || ''));
