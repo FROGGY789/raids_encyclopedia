@@ -1198,6 +1198,8 @@
       const [dt, bf, db] = await Promise.all([pages(S, Q_DTE), pages(S, Q_BUF).catch(() => []), pages(S, Q_DBF).catch(() => [])]);
       const pids = new Set(S.players.map(p => p.id)), job = new Map(S.players.map(p => [p.id, p.job]));
       const H = dt.filter(e => e.type === 'damage' && pids.has(e.targetID != null ? e.targetID : e.target && e.target.id)).map(e => ({ t: e.timestamp - S.t0, tid: e.targetID != null ? e.targetID : e.target.id, g: abOf(e), amt: e.amount || 0, abs: e.absorbed || 0, over: e.overkill || 0, hpA: e.hitPoints != null ? e.hitPoints : null, hpB: e.hpBefore != null ? e.hpBefore : null }));
+      // 펫 힐·버프(요정의 「빛의 치유」 등)가 피해 0으로 기록되는 경우 → 이 판에서 한 번도 피해를 안 준 기술은 '맞은 것'에서 뺌 (사망 원인·기믹 피격이 엉뚱하게 잡히던 원인)
+      { const dmgG = new Set(); H.forEach(h => { if (h.amt > 0 || h.abs > 0) dmgG.add(h.g); }); for (let i = H.length - 1; i >= 0; i--) if (!dmgG.has(H[i].g)) H.splice(i, 1); }
       // 효과 구간: 대상별 [상태, 종류, 이름, 시작, 끝]
       const AU = new Map(), open = new Map();
       bf.concat(db).sort((a, b) => a.timestamp - b.timestamp).forEach(e => {
@@ -1215,6 +1217,28 @@
       const CL = []; H.forEach(h => { const n = abName(S, h.g); let c = CL.length ? CL.slice(-6).reverse().find(x => x.n === n && h.t - x.t <= 1200) : null; if (!c) { c = { t: h.t, n, g: h.g, tg: new Set(), tot: 0, max: 0, ev: [] }; CL.push(c); } c.tg.add(h.tid); c.tot += h.amt; c.max = Math.max(c.max, h.amt); c.ev.push(h); });
       const clOf = h => CL.find(c => c.ev.includes(h));
       const nm = id => (S.players.find(p => p.id === id) || {}).name || '?';
+      // ---- 대상자 장판 휘말림(스플뎀): 특정 사람에게 찍히는 공격(er[6]=대상)이 대상이 아닌 사람까지 맞힌 경우 ----
+      const SPL = []; try {
+        const RP = S.opt.replay, a2n = {}; if (RP && RP._num2act) Object.entries(RP._num2act).forEach(([n, a]) => { a2n[String(a).toUpperCase()] = isNaN(+n) ? n : +n; });
+        const pidOf = a => { const k = String(a || '').toUpperCase(); return a2n[k] != null ? a2n[k] : pids.has(a) ? a : pids.has(+a) ? +a : null; };
+        const G = []; ((RP && RP.er) || []).forEach(r => { const pid = pidOf(r[6]); if (pid == null || !pids.has(pid)) return; let g = G.find(x => x.n === r[1] && Math.abs(x.t - r[0]) <= 400); if (!g) { g = { n: r[1], t: r[0], car: new Set(), dd: [] }; G.push(g); } g.car.add(pid);
+          // er 좌표 = 공격을 쓴 몹의 자리. 그 몹이 대상자 몸 위에 있으면(대상자에게 떨어지는 장판·내려찍기) → 대상자가 장판을 들고 다니는 기믹
+          const P = RP.pos && RP.pos[r[6]]; if (P && P.length && r[3] != null) { let b = null; for (const q of P) { if (q[0] * 1000 > r[0]) break; b = q; } if (b) g.dd.push(Math.hypot(b[1] - r[3], b[2] - r[4])); } });
+        G.forEach(g => { g.hit = new Map(); H.forEach(h => { if (h.t >= g.t - 300 && h.t <= g.t + 1500 && (h.amt > 0 || h.abs > 0) && abName(S, h.g) === g.n && !g.hit.has(h.tid)) g.hit.set(h.tid, h.t); }); g.ex = [...g.hit.keys()].filter(id => !g.car.has(id)); });
+        const byN = new Map(); G.filter(g => g.hit.size).forEach(g => (byN.get(g.n) || byN.set(g.n, []).get(g.n)).push(g));
+        const med = A => { const v = A.slice().sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : 0; };
+        byN.forEach((L, n) => {
+          const solo = L.filter(g => !g.ex.length).length / L.length;
+          // 혼자 맞는 공격이 맞는지: 대부분 대상만 맞았거나(50%↑), 대상 말고 맞은 사람이 보통 1~2명뿐(쉐어·전체 공격이 아님)
+          const one = solo >= .5 || (med(L.map(g => g.ex.length)) <= 2 && med(L.map(g => g.hit.size)) <= 3 && L.every(g => g.hit.size < Math.max(4, S.players.length * .75)));
+          const dd = L.flatMap(g => g.dd), onMe = dd.length && med(dd) <= 2; // 보스 자리에서 쏘는 공격(도넛·부채꼴·탱버)은 대상자 탓이 아님
+          // 한 판 안에선 표본이 적어서: 몹이 대상자 몸 바로 위(1m 안)에 생기는 공격이면 쉐어(같이 맞는 기믹)가 아닌 한 대상자 장판으로 봄
+          const stack = (() => { try { const NL = window.JamNoteLink, r = NL && NL.raidOf(zoneOf(S)), f = r && NL.cardOf(r, n); return !!(f && /쉐어|분담|모여서|같이 맞|나눠 맞|stack/i.test(JSON.stringify(f.card))); } catch (e) { return false; } })();
+          const allBig = L.every(g => g.hit.size >= Math.max(4, S.players.length * .75)); // 매번 파티 대부분이 맞는 공격 = 전체 공격·쉐어
+          if (!onMe || stack || allBig || !(one || med(dd) <= 1)) return;
+          L.filter(g => g.ex.length).forEach(g => SPL.push({ n, t: g.t, car: [...g.car], ex: g.ex, dead: g.ex.filter(id => S.deaths.some(d => d.id === id && d.t >= g.hit.get(id) - 200 && d.t <= g.hit.get(id) + 3000)) }));
+        });
+      } catch (e) {}
       // ---- 사망마다 ----
       const D = S.deaths.slice().sort((a, b) => a.t - b.t).map(d => {
         const ev = H.filter(h => h.tid === d.id && h.t >= d.t - 10000 && h.t <= d.t + 400);
@@ -1226,7 +1250,9 @@
         const burst = ev.filter(h => h.t >= d.t - 3000).length;
         let cat, why;
         const kbn = kb ? abName(S, kb.g) : d.by;
-        if (bad.some(a => a.k === 'doom')) { cat = 'mech'; why = `「${bad.find(a => a.k === 'doom').n}」(선고류)를 못 풀어서 사망`; }
+        const sp = SPL.find(q => q.dead.includes(d.id) && d.t >= q.t - 300 && d.t <= q.t + 4500);
+        if (sp) { cat = 'mech'; why = `다른 사람에게 찍힌 「${sp.n}」(대상: ${sp.car.map(nm).join('·')})에 같이 휘말려 사망 — 대상자는 바로 무리에서 빠지고, 나머지는 대상자 곁을 비워야 함`; }
+        else if (bad.some(a => a.k === 'doom')) { cat = 'mech'; why = `「${bad.find(a => a.k === 'doom').n}」(선고류)를 못 풀어서 사망`; }
         else if (bad.length && n <= 2) { cat = 'mech'; why = `실수 디버프 「${bad.map(a => a.n).join('·')}」${JO(bad.map(a => a.n).join('·'), '가')} 붙은 상태에서 「${kbn}」에 맞음`; }
         else if (kb && n <= 2 && !tank && FORCED.test(kbn)) { cat = hpB != null && hpB < 60 ? 'heal' : 'etc'; why = `「${kbn}」${JO(kbn, '는')} 대상을 찍어서 거는 기믹(피할 수 없음) — 맞기 전 HP ${hpB != null ? Math.round(hpB) + '%' : '알 수 없음'}`; }
         else if (kb && n <= 2 && !tank) { cat = 'mech'; why = `「${kbn}」${JO(kbn, '는')} 이 순간 ${n}명만 맞은 공격 → 피했어야 하는 기믹`; }
@@ -1238,7 +1264,7 @@
         } else if (burst >= 3) { cat = 'burst'; why = `죽기 전 3초 동안 ${burst}번 연속으로 맞음 (${ev.slice(-burst).map(h => abName(S, h.g)).join(' → ')})`; }
         else if (hpB != null && hpB < 50) { cat = 'heal'; why = `「${kbn}」 맞기 전 HP ${Math.round(hpB)}% → 회복이 늦음`; }
         else { cat = 'etc'; why = kb ? `「${kbn}」에 맞고 사망 (${n}명 맞은 공격)` : `「${d.by}」로 사망 (직전 피격 기록 없음)`; }
-        return { d, ev, kb, n, mit, bad, en, hpB, cat, why, name: d.name || nm(d.id), id: d.id, job: d.job || job.get(d.id) };
+        return { d, ev, kb, n, mit, bad, en, hpB, cat, why, sp: sp ? { n: sp.n, car: sp.car.map(nm) } : null, name: d.name || nm(d.id), id: d.id, job: d.job || job.get(d.id) };
       });
       // ---- 전멸 ----
       const half = Math.ceil((S.players.length || 8) / 2);
@@ -1260,7 +1286,7 @@
         const shielded = raid ? tg.filter(tid => on(tid, c.t, ['s']).length).length : 0;
         return { tankMit, shield: raid ? shielded / tg.length : null, t: c.t, n: c.n, g: c.g, raid, hit: tg.length, tot: c.tot, avg: c.tot / tg.length, party, en, dead, note: notes.get(normN(c.n)) || null, who: raid ? '' : tg.map(nm).join(', ') };
       });
-      S.dc = { D, wipe, big, CL };
+      S.dc = { D, wipe, big, CL, spl: SPL.map(q => Object.assign({}, q, { carN: q.car.map(nm), exN: q.ex.map(nm), deadN: q.dead.map(nm) })) };
     } catch (e) { S.dc = { err: e.message }; }
     S.dcBusy = 0;
   }
@@ -1535,17 +1561,18 @@
         // 탱커: 큰 탱버를 생존기 켜고 받은 수
         const tb = dc ? dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === p.name)) : [], tbOk = tb.filter(b => b.tankMit.some(x => x.who === p.name && x.on.length)).length;
         players.push({ name: p.name, job: jobKo(p.job), jc: p.job, role: roleOf(p.job), score: sc.total, grade: sc.grade, parts: (sc.parts || []).map(x => ({ k: x.k, v: x.v })), up: A.abc.up, deaths: A.deaths.length,
-          mist: A.onlyMe.reduce((a, y) => a + y.hits, 0) + A.vulns.reduce((a, y) => a + y.n, 0), dps: d ? d.total / (A.abc.effDur / 1000) : null, mv, syn: mine.length, synOk: mine.filter(v => v <= 4000).length, synMiss: miss, tb: tb.length, tbOk });
+          mist: A.onlyMe.reduce((a, y) => a + y.hits, 0) + A.vulns.reduce((a, y) => a + y.n, 0), dps: d ? d.total / (A.abc.effDur / 1000) : null, mv, syn: mine.length, synOk: mine.filter(v => v <= 4000).length, synMiss: miss, tb: tb.length, tbOk, rz: (() => { const rp = o.replay && (o.replay.players || []).find(q => String(q.id) === String(PK(p.id))); return rp ? (rp.casts || []).filter(c => /^(레이즈|부활|소생술|버레이즈|어센드|에게이로|raise|resurrection|ascend|egeiro|verraise)$/i.test(String(c[2] || '').trim())).length : 0; })() });
       } catch (e) {}
     }
     const half = Math.ceil((S.players.length || 8) / 2);
-    return { v: 2, id: o.code, kill: !!S.fight.kill, pct: S.fight.fightPercentage, dur: S.dur, size: S.players.length,
+    return { v: 3, id: o.code, kill: !!S.fight.kill, pct: S.fight.fightPercentage, dur: S.dur, size: S.players.length,
       deaths: dc ? dc.D.map(x => ({ t: x.d.t, cat: x.cat, sk: x.kb ? abName(S, x.kb.g) : x.d.by, n: x.n, name: x.name, role: role.get(x.id) || 'D' })) : S.deaths.map(d => ({ t: d.t, cat: 'etc', sk: d.by, n: 0, name: d.name, role: role.get(d.id) || 'D' })),
       wipe: dc && dc.wipe ? { t: dc.wipe.t, sk: dc.wipe.first.kb ? abName(S, dc.wipe.first.kb.g) : dc.wipe.first.d.by, cat: dc.wipe.first.cat, chain: dc.wipe.chain.length } : null,
       timeout: !S.fight.kill && S.deaths.length < half,
       pain: [...pain.values()].map(g => ({ n: g.n, hits: g.hits, deaths: g.deaths, casts: g.casts, far: g.far, pack: g.pack, t: g.ts.length ? Math.min(...g.ts) : null })),
       big: dc ? dc.big.map(b => ({ n: b.n, t: b.t, raid: b.raid, hit: b.hit, party: b.party, en: b.en, shield: b.shield, dead: b.dead.length, tankNoMit: b.tankMit ? b.tankMit.filter(x => !x.on.length).length : 0 })) : [],
       burst: { n: W.length, synced: W.filter(w => !w.miss.length && w.u.every(r => r.t - w.u[0].t <= 4000)).length, late: W.reduce((a, w) => a + w.u.filter(r => r.t - w.u[0].t > 4000).length, 0), miss: W.reduce((a, w) => a + w.miss.length, 0) },
+      spl: dc && dc.spl ? dc.spl.map(q => ({ n: q.n, t: q.t, c: q.carN, x: q.exN, d: q.deadN })) : [],
       healDeaths: dc ? dc.D.filter(x => x.cat === 'heal').length : 0, live, players, nm: [...nmOf.values()] };
   }
   // 파티 피드백 화면에 넘겨 주는 도구들

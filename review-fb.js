@@ -3,9 +3,16 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 2;
+  const FB_KEY = 'jamkeon.fb.d1', DV = 3;
   const lsGet = () => { try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}'); } catch (e) { return {}; } };
   const lsPut = (id, d) => { try { const m = lsGet(); m[id] = d; const ks = Object.keys(m); if (ks.length > 160) ks.slice(0, ks.length - 160).forEach(k => delete m[k]); localStorage.setItem(FB_KEY, JSON.stringify(m)); } catch (e) {} };
+  const JOp = w => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '은' : '는'; };
+  // 칭찬·오답노트 강조: 숫자(점·번·%) 굵게, 「기술」 굵게, ' — ' 뒤 핵심 문장은 형광펜
+  const hi = t => { let h = esc(t).replace(/&lt;(\/?)(b|em)&gt;/g, '<$1$2>');
+    if (!/<b>/.test(h)) h = h.replace(/(?<![#\w.])(\d+(?:\.\d+)?)(\s?(?:%|점|번|트|명|초|개))?/g, m => `<b>${m}</b>`);
+    h = h.replace(/「([^」<]+)」/g, '<b class="k">「$1」</b>');
+    if (!/<em>/.test(h)) h = h.replace(/ — (.+)$/, ' — <em>$1</em>');
+    return h; };
   const KN = n => (window.JamKoName ? window.JamKoName(n) : n);
   const av = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const r1 = v => Math.round(v * 10) / 10;
@@ -26,16 +33,21 @@
 .jf .fbtrend b{font-size:14px}.jf .fbtrend ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.7}
 .jf .fbprog{font-weight:800;color:#6b6480}
 .jf .stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
-.jf .stc{position:relative;border-radius:26px;padding:20px 20px 18px;background:#ffffffe0;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88;overflow:hidden}
-.jf .stc::before{content:"";position:absolute;inset:0 0 auto 0;height:90px;background:linear-gradient(120deg,var(--c1),var(--c2));opacity:.18}
-.jf .stc .st{position:absolute;top:14px;right:14px;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:900;font-size:12.5px;line-height:1.15;color:#fff;background:radial-gradient(circle at 35% 30%,#ffffff55,transparent 45%),linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 10px 22px -10px var(--c2),inset 0 0 0 4px #ffffff55;transform:rotate(-12deg)}
-.jf .stc .st span{font-size:26px;display:block;line-height:1}
-.jf .stc h4{position:relative;margin:4px 0 2px;font-size:21px;font-weight:900;letter-spacing:-.02em;padding-right:90px}
-.jf .stc .hl{position:relative;margin:6px 0 12px;font-size:15px;font-weight:800;color:#3b2e40;padding-right:80px;line-height:1.5}
+.jf .stc{position:relative;border-radius:26px;background:#fff;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88;overflow:hidden;display:flex;flex-direction:column}
+.jf .stc .sth{position:relative;display:flex;align-items:center;gap:14px;padding:18px 18px 16px 20px;border-bottom:1px solid #00000008}
+.jf .stc .sth::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,var(--c1),var(--c2));opacity:.16;pointer-events:none}
+.jf .stc .stn{position:relative;flex:1;min-width:0}
+.jf .stc .st{position:relative;flex:none;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:900;font-size:11.5px;line-height:1.15;color:#fff;background:radial-gradient(circle at 35% 30%,#ffffff55,transparent 45%),linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 10px 22px -10px var(--c2),inset 0 0 0 4px #ffffff55;transform:rotate(-10deg)}
+.jf .stc .st span{font-size:22px;display:block;line-height:1;margin-bottom:2px}
+.jf .stc h4{margin:0 0 4px;font-size:20px;font-weight:900;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jf .stc .meta{font-size:13px;font-weight:700;color:#6b6480}
+.jf .stc .stb{padding:14px 20px 18px}
+.jf .stc .hl{margin:0 0 10px;font-size:15px;font-weight:800;color:#3b2e40;line-height:1.5}
 .jf .stc ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .jf .stc li{display:grid;grid-template-columns:26px 1fr;gap:6px;font-size:14px;line-height:1.55;color:#2b2433}
+.jf .stc .stb b{font-weight:900;color:var(--c2)}.jf .stc .stb em,.jf .on em,.fbppt em{font-style:normal;font-weight:800;background:linear-gradient(transparent 58%,#ffe48a 58%);border-radius:2px;padding:0 1px}
+.jf .on .pt>div>div b,.fbppt .opt .glass>div b{font-weight:900;color:#c0304d}.jf .on .pt>.f>div b,.fbppt .opt .f>div b{color:#1f8a55}.jf .on b.k,.fbppt b.k{color:#4b3bd6}.jf .stc b.k{color:#4b3bd6}
 .jf .stc li>i{font-style:normal;font-size:17px;line-height:1.3}
-.jf .stc .meta{position:relative}
 .jf .onote{display:grid;gap:16px}
 .jf .on{position:relative;display:grid;grid-template-columns:86px 1fr;gap:4px 18px;border-radius:26px;padding:22px 22px 20px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88}
 .jf .on .no{grid-row:1/span 3;font:900 62px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.05em;color:var(--oc);text-align:center}
@@ -166,7 +178,7 @@
 
   /* ---------- 모으기 ---------- */
   const PART_PRAISE = { 'GCD 적용': '이동 중에도 글쿨을 안 놓침', '재사용 기술': '쿨 돌아오면 바로바로, 버리는 쿨이 없음', '기믹 처리': '장판을 읽는 눈이 좋음', '생존': '목숨 관리가 안정적', '딜사이클': '스킬 순서가 깔끔함', '시너지 맞추기': '버스트 타이밍 감각이 좋음', '오버힐': '힐을 낭비 없이 딱 필요한 만큼', '도트 유지': '도트 관리가 꼼꼼함' };
-  const STAMP = [['참 잘했어요', '💮', '#ff8a5b', '#e8457c'], ['최고예요', '🏅', '#ffb347', '#e07b12'], ['훌륭해요', '🌟', '#7c6cff', '#4b3bd6'], ['멋져요', '✨', '#3bc9a6', '#1f8a6a'], ['든든해요', '🛡️', '#5f9bff', '#2f6fe4'], ['성장왕', '🚀', '#58d68d', '#1f9d55']];
+  const STAMP = [['참 잘했어요', '🌸', '#ff8a5b', '#e8457c'], ['최고예요', '🏅', '#ffb347', '#e07b12'], ['훌륭해요', '🌟', '#7c6cff', '#4b3bd6'], ['멋져요', '✨', '#3bc9a6', '#1f8a6a'], ['든든해요', '🛡️', '#5f9bff', '#2f6fe4'], ['성장왕', '🚀', '#58d68d', '#1f9d55'], ['수호천사', '👼', '#ffc94d', '#f08a24']];
   function agg(D, R, api) {
     D = D.slice().sort((a, b) => (a.n || 0) - (b.n || 0));
     const N = D.length, out = { N, D, R };
@@ -180,6 +192,7 @@
     const mem = [...M.values()].filter(m => m.rows.length >= Math.max(1, Math.ceil(N / 2)));
     mem.forEach(m => { const r = m.rows; m.tr = r.length; m.avg = av(r.map(x => x.score)); m.first = r[0].score; m.last = r[r.length - 1].score; m.bestR = r.slice().sort((a, b) => b.score - a.score)[0];
       m.dead = r.reduce((a, x) => a + x.deaths, 0); m.alive = r.filter(x => !x.deaths).length; m.mpt = av(r.map(x => x.mist)); m.up = av(r.filter(x => x.up != null).map(x => x.up));
+      m.rz = r.reduce((a, x) => a + (x.rz || 0), 0);
       m.syn = r.reduce((a, x) => a + (x.syn || 0), 0); m.synOk = r.reduce((a, x) => a + (x.synOk || 0), 0); m.tb = r.reduce((a, x) => a + (x.tb || 0), 0); m.tbOk = r.reduce((a, x) => a + (x.tbOk || 0), 0);
       const mv = r.map(x => x.mv).filter(v => v != null); m.mv = mv.length ? av(mv) : null; const dp = r.map(x => x.dps).filter(v => v != null); m.dps = dp.length ? av(dp) : null;
       const pa = {}; r.forEach(x => (x.parts || []).forEach(p => (pa[p.k] = pa[p.k] || []).push(p.v))); m.parts = Object.entries(pa).map(([k, v]) => ({ k, v: Math.round(av(v)) })).sort((a, b) => b.v - a.v); });
@@ -191,9 +204,14 @@
       const add = (w, ic, t, cat) => C.push({ w, ic, t, cat });
       if (m.alive === m.tr) add(10, '🪶', `${m.tr}트 내내 한 번도 안 쓰러짐 — 파티가 기댈 수 있는 기둥`, 1);
       else if (m.alive / m.tr >= .6) add(6 + m.alive / m.tr * 2, '🪶', `${m.tr}트 중 ${m.alive}트를 끝까지 버팀`, 1);
-      if (m.mpt === 0) add(10, '🕺', '피해야 할 기믹은 단 한 번도 안 맞음 — 스텝이 교과서', 2);
-      else if (m.mpt <= .5) add(9, '🕺', `피할 기믹 피격이 판당 ${r1(m.mpt)}번뿐 — 장판을 읽는 눈이 좋음`, 2);
-      else if (m.mpt <= 1) add(6, '🕺', `피할 기믹 피격 판당 ${r1(m.mpt)}번 — 스텝이 안정적`, 2);
+      // 부활: 쓰러진 사람 일으켜 세운 횟수 — 이건 진짜 고생한 거라 크게
+      if (m.rz >= 1) { const pt = r1(m.rz / m.tr); add(m.rz >= 8 ? 13 : m.rz >= 4 ? 11 : 8, '🪽', m.rz >= 8 ? `<b>부활 ${m.rz}번</b> — 이 릴의 진짜 MVP. 쓰러진 사람 다 주워 담은 <em>공대의 수호천사</em> 👼 이 사람 없었으면 트라이 절반은 일찍 끝났음` : m.rz >= 4 ? `<b>부활 ${m.rz}번</b> (판당 ${pt}번) — 바닥에 누운 사람 하나도 안 버리고 <em>다 일으켜 세움</em>. 힐하면서 부활까지, 손이 몇 개야 🙌` : `<b>부활 ${m.rz}번</b> — 위기 순간에 쓰러진 사람 <em>바로 일으켜 세움</em> 🙏`, 11); }
+      // 자기에게 찍힌 장판을 파티 쪽에 떨어뜨린(스플뎀) 판이 있으면 '기믹 잘 피함' 칭찬은 안 줌
+      m.spl = 0; D.forEach(d => (d.spl || []).forEach(q => { if ((q.c || []).includes(m.name)) m.spl++; }));
+      if (m.spl) { /* 칭찬 생략 */ }
+      else if (m.mpt === 0) add(10, '🕺', '피해야 할 기믹은 단 한 번도 안 맞음 — 스텝이 교과서', 2);
+      else if (m.mpt <= .5 && !m.spl) add(9, '🕺', `피할 기믹 피격이 판당 ${r1(m.mpt)}번뿐 — 장판을 읽는 눈이 좋음`, 2);
+      else if (m.mpt <= 1 && !m.spl) add(6, '🕺', `피할 기믹 피격 판당 ${r1(m.mpt)}번 — 스텝이 안정적`, 2);
       if (m.up >= .9) add(8 + (rUp(m) === 1 ? 1 : 0), '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 기믹 도는 중에도 손이 안 쉼`, 3);
       else if (m.up >= .8) add(7, '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 손이 꾸준히 돌아감`, 3);
       if (m.syn >= 2 && m.synOk / m.syn >= .9) add(8, '⏱️', `시너지 ${m.syn}번을 ${m.synOk === m.syn ? '전부' : m.synOk + '번'} 파티 버스트에 딱 맞춤`, 4);
@@ -201,7 +219,7 @@
       if (m.tr >= 3 && m.last - m.first >= 5) add(8 + Math.min(3, (m.last - m.first) / 6), '🚀', `첫 트 ${m.first}점 → 마지막 ${m.last}점, 릴 안에서 +${m.last - m.first}점 성장`, 6);
       if (m.avg >= 85) add(9, '👑', `평균 ${Math.round(m.avg)}점 — 트라이마다 안정적으로 잘함`, 7);
       else if (m.avg >= 75) add(5, '👑', `평균 ${Math.round(m.avg)}점 — 기본기가 탄탄함`, 7);
-      if (m.parts[0] && m.parts[0].v >= 80) add(6 + (m.parts[0].v - 80) / 10, '🎯', `「${m.parts[0].k}」 ${m.parts[0].v}점 — ${PART_PRAISE[m.parts[0].k] || '이 부분은 이미 완성형'}`, 8);
+      { const P0 = m.parts.find(x => !(m.spl && /기믹|생존/.test(x.k))); if (P0 && P0.v >= 80) add(6 + (P0.v - 80) / 10, '🎯', `「${P0.k}」 ${P0.v}점 — ${PART_PRAISE[P0.k] || '이 부분은 이미 완성형'}`, 8); }
       { const dc = (m.parts.find(x => x.k === '딜사이클') || {}).v, ds = m.dps != null ? ` (DPS ${Math.round(m.dps).toLocaleString()})` : '';
         if (m.role === 'D' && dc >= 80) add(8, '⚔️', `딜을 잘 넣었음 — 딜사이클 ${dc}점${ds}`, 9);
         else if (m.role !== 'D' && m.up >= .85 && m.dps != null) add(6, '⚔️', m.role === 'H' ? `힐 챙기면서 딜도 잘 넣었음${ds}` : `탱킹하면서 딜도 잘 넣었음${ds}`, 9); }
@@ -211,7 +229,7 @@
       C.sort((a, b) => b.w - a.w);
       const seen = new Set(); m.praise = C.filter(c => !seen.has(c.cat) && seen.add(c.cat)).slice(0, 5);
       const top = m.praise[0] ? m.praise[0].cat : 0;
-      m.stamp = STAMP[top === 6 ? 5 : top === 5 ? 4 : top === 7 ? 1 : top === 1 ? 0 : top === 2 ? 3 : 2];
+      m.stamp = STAMP[top === 11 ? 6 : top === 6 ? 5 : top === 5 ? 4 : top === 7 ? 1 : top === 1 ? 0 : top === 2 ? 3 : 2];
     });
     const RO = { T: 0, H: 1, D: 2 };
     out.mem = mem.sort((a, b) => (RO[a.role] - RO[b.role]) || a.name.localeCompare(b.name));
@@ -223,9 +241,11 @@
     const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|unknown_.*|빛의 치유|요정의 속삭임|빛의 순환|요정의 빛|embrace|whispering dawn|fey illumination)$/i; // 끝 몇 개 = 학자 요정(펫) 힐이 맞은 것처럼 잡히는 경우
     D.forEach((d, i) => { d.pain.forEach(p => { if (AUTO.test(String(p.n || '').trim())) return; const g = G.get(p.n) || G.set(p.n, { n: p.n, hits: 0, deaths: 0, far: 0, pack: 0, tr: new Set(), ts: [], wipes: 0, h1: 0, h2: 0 }).get(p.n); g.hits += p.hits; g.deaths += p.deaths; g.far += p.far; g.pack += p.pack; if (p.hits || p.deaths) { g.tr.add(i); if (p.t != null && p.hits + p.deaths >= (g.exv || 0)) { g.exv = p.hits + p.deaths; g.ex = { id: d.id, n: d.n, t: p.t }; } } if (p.t != null) g.ts.push(p.t); if (i < hz) g.h1 += p.hits + p.deaths; else g.h2 += p.hits + p.deaths; });
       if (d.wipe) { const g = G.get(d.wipe.sk); if (g) g.wipes++; } });
+    const SPN = new Set(); D.forEach(d => (d.spl || []).forEach(q => SPN.add(q.n)));
     const tbN = new Set(); D.forEach(d => d.big.forEach(b => { if (!b.raid) tbN.add(b.n); }));
     G.forEach(g => {
       if (tbN.has(g.n)) return; // 탱버는 아래 ③에서
+      if (SPN.has(g.n)) return; // 대상자 장판 휘말림은 아래 ⑥에서
       const tr = g.tr.size, sev = g.wipes * 6 + g.deaths * 3 + g.hits + tr; if (sev < 3 && tr < 2) return;
       const T = med(g.ts), pf = g.far + g.pack, nm = /^(이름 없는 기술|unknown)/i.test(g.n) && T != null ? `${api.mmss(T)}쯤 오는 이름 모를 공격` : KN(g.n);
       const what = [`${N}트 중 ${tr}트에서 「${nm}」에 사고가 났어요.`, `모두 합쳐 사망 ${g.deaths}번, 피할 수 있던 피격 ${g.hits}번.`];
@@ -280,6 +300,16 @@
         seen: ['탱커 혼자의 문제가 아니라 파티 쿨표 문제예요 — 생존기 순서가 정해져 있지 않으면 쿨이 엇갈립니다.'],
         fix: ['탱버마다 「탱커 생존기 하나 + 힐러 단일 외생기 하나」를 짝지어 쿨표에 넣기.', '탱버 직전 콜: "탱버 3초!"'], nl: q.n, rp: q.ex });
     });
+    // ⑥ 대상자 장판 휘말림: 한 사람에게 찍힌 공격이 곁에 있던 사람까지 맞힘 (누가 맞았나만 세던 예전 방식으로는 '피할 기믹'으로만 보였음)
+    { const SP = new Map(); D.forEach(d => (d.spl || []).forEach(q => { const g = SP.get(q.n) || SP.set(q.n, { n: q.n, c: 0, x: 0, dead: 0, tr: new Set(), h1: 0, h2: 0 }).get(q.n); g.c++; g.x += q.x.length; g.dead += (q.d || []).length; g.tr.add(d.id); if (H1.includes(d)) g.h1++; else g.h2++;
+        const sc = q.x.length + (q.d || []).length * 3; if (!g.ex || sc > g.exS) { g.ex = { id: d.id, n: d.n, t: q.t }; g.exS = sc; } }));
+      SP.forEach(g => { const nm = KN(g.n), tr = g.tr.size;
+        const what = [`「${nm}」${JOp(nm)} 한 사람에게 찍히는 공격인데, 대상자 곁에 있던 사람까지 같이 맞은 게 ${g.c}번 (휘말린 사람 ${g.x}명${g.dead ? ` · 그중 ${g.dead}명 사망` : ''}).`];
+        if (g.dead) what.push('맞은 사람 잘못이 아니라 "대상자가 어디로 들고 갔나"가 문제인 사망이에요.');
+        const seen = [g.c >= 2 ? `${tr}트에 걸쳐 반복 — 대상자가 빠지는 방향·타이밍이 파티 안에서 안 정해진 상태.` : '한 번 나온 실수 — 대상자가 늦게 빠졌거나 무리 쪽으로 빠진 경우.'];
+        if (N >= 3 && g.c >= 2) seen.push(g.h2 < g.h1 ? `후반엔 ${g.h1} → ${g.h2}번으로 줄어드는 중 👍` : g.h2 > g.h1 ? `후반에 ${g.h1} → ${g.h2}번으로 늘었어요.` : `전반·후반 둘 다 ${g.h1}번.`);
+        const fix = ['대상자 = 징·표식이 뜨는 즉시 정해 둔 자리(필드 마커 바깥쪽 등)로 혼자 빠지기.', '나머지 = 대상자 쪽으로 붙지 말고 반대편·정해진 자리 유지. 탱커도 대상자가 아니면 보스를 끌고 거리 두기.'];
+        I.push({ sev: g.c * 2 + g.dead * 5 + tr, ic: '💥', t: `「${nm}」 대상자 곁에서 같이 맞음${g.dead ? ' → 사망까지' : ''}`, ch: [`${tr}/${N}트`, `${g.c}번`, `휘말림 ${g.x}명`, g.dead ? ['r', `사망 ${g.dead}`] : null].filter(Boolean), what, seen, fix, nl: g.n, rp: g.ex }); }); }
     // ④ 회복 늦음
     const hd = D.reduce((a, d) => a + d.healDeaths, 0);
     if (hd >= 2) I.push({ sev: hd * 2, ic: '💚', t: '맞기 전 HP가 낮아서 쓰러짐', ch: [`${hd}번`],
@@ -339,10 +369,9 @@
   function stickers(A, api) {
     if (!A.mem.length) return '<p class="empty">함께한 멤버 기록이 부족해요.</p>';
     return `<div class="stk">${A.mem.map(m => { const st = m.stamp, p0 = m.praise[0];
-      return `<div class="stc" style="--c1:${st[2]};--c2:${st[3]}"><div class="st"><div><span>${st[1]}</span>${st[0]}</div></div>
-        <h4>${api.jobTag(m.jc)}${esc(m.name)}</h4><div class="meta">${m.tr}트 함께 · 평균 ${Math.round(m.avg)}점</div>
-        ${p0 ? `<p class="hl">${p0.ic} ${esc(p0.t)}</p>` : ''}
-        <ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${esc(c.t)}</span></li>`).join('')}</ul></div>`; }).join('')}</div>`;
+      return `<div class="stc" style="--c1:${st[2]};--c2:${st[3]}"><div class="sth"><div class="stn"><h4>${api.jobTag(m.jc)}${esc(m.name)}</h4><div class="meta">${m.tr}트 함께 · 평균 ${Math.round(m.avg)}점</div></div><div class="st"><div><span>${st[1]}</span>${st[0]}</div></div></div>
+        <div class="stb">${p0 ? `<p class="hl">${p0.ic} ${hi(p0.t)}</p>` : ''}
+        <ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div></div>`; }).join('')}</div>`;
   }
   /* ---------- 그 장면 리플레이: 문제 기믹이 나온 트라이를 그 몇 초 전부터 자동 재생 ---------- */
   const rpBtn = (x, big) => x.rp ? `<button type="button" class="fbrpb${big ? ' big' : ''}" data-fr="${esc(x.rp.id)}" data-ft="${x.rp.t}" data-ab="${esc(x.nl || '')}">▶ ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 보기</button>` : '';
@@ -390,7 +419,7 @@
     if (window.JamUnk) await window.JamUnk.fix(sum);
     if (!rh.isConnected) return null;
     if (mEl) mEl.textContent = `${it.n ? it.n + '트 · ' : ''}${mmT(t)} 조금 전부터 재생 · 반투명 원 = 공략 정답 자리`;
-    const off = window.JamReplay.mount(rh, sum, { zone: zone || (sum.zone && sum.zone.name) || '', t0: Math.max(0, t - 4000) });
+    const off = window.JamReplay.mount(rh, sum, { zone: zone || (sum.zone && sum.zone.name) || '', t0: Math.max(0, t - 4000), mini: 1 });
     setTimeout(() => { const pp = rh.querySelector('.pp'); if (pp && pp.textContent.trim() === '▶') pp.click(); }, 400);
     return off;
   }
@@ -407,7 +436,7 @@
     ov.addEventListener('click', e => { if (e.target === ov) close(); });
     try { off = await rpMount(ov.querySelector('.rh'), ov.querySelector('.m'), R, id, t, zone); } catch (e) { ov.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; }
   }
-  const rpBind = (root, S, api, host) => root.querySelectorAll('.fbrpb').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); rpOpen(host || document.body, (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, api.zoneOf(S), b.dataset.ab); }));
+  const rpBind = (root, S, api, host) => root.querySelectorAll('.fbrpb').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); rpOpen((host && host.closest && host.closest('dialog')) || [...document.querySelectorAll('dialog[open]')].pop() || document.body, (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, api.zoneOf(S), b.dataset.ab); }));
   // 오답노트 탭: 항목 바로 아래에 펼쳐서 (페이지 이동 없이) 공략 + 그 장면 리플레이
   const inBtn = x => (x.rp || x.nl) ? `<button type="button" class="fbrpi" data-ab="${esc(x.nl || '')}"${x.rp ? ` data-fr="${esc(x.rp.id)}" data-ft="${x.rp.t}"` : ''}>${x.rp ? `<span class="pl">▶</span> ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 보기` : '📖 공략 펼치기'}</button>` : '';
   function inBind(root, S, api) {
@@ -431,7 +460,7 @@
     return `<p class="meta" style="margin:0 0 12px;font-size:13.5px">파티 전체가 같이 고칠 것만, 클리어에 가장 방해되는 것부터 번호를 매겼어요. 누가 맞았는지는 적지 않아요 — 사람별은 「개인 코칭」에서.</p><div class="onote">${A.notes.map((x, i) => { const sc = SEVC(i);
       return `<div class="on" style="--oc:${sc[0]}"><div class="no">${i + 1}<small>${sc[1]}</small></div>
         <div><h4>${x.ic} ${tipName(x.t, api.zoneOf(S), x.nl)}</h4><div class="ch">${x.ch.map(c => Array.isArray(c) ? `<span class="r">${esc(c[1])}</span>` : `<span>${esc(c)}</span>`).join('')}${inBtn(x)}${g3dBtn(x, api.zoneOf(S))}</div></div>
-        <div class="pt"><div class="w"><b>무슨 일이</b>${x.what.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="s"><b>리플레이로 보면</b>${x.seen.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="f"><b>이렇게 고치기</b>${(() => { const ci = x.nl && cardInfo(api.zoneOf(S), x.nl); return (ci ? `<div class="pat">📖 이 패턴은 「${esc(ci.title)}」${ci.cap ? ' — ' + esc(ci.cap) : ''}</div>` + ci.flow.map(t => `<div>✔ ${esc(t)}</div>`).join('') : '') + (ci ? x.fix.slice(-1) : x.fix).map(t => `<div>✔ ${esc(t)}</div>`).join(''); })()}</div></div></div>`; }).join('')}</div>`;
+        <div class="pt"><div class="w"><b>무슨 일이</b>${x.what.map(t => `<div>${hi(t)}</div>`).join('')}</div><div class="s"><b>리플레이로 보면</b>${x.seen.map(t => `<div>${hi(t)}</div>`).join('')}</div><div class="f"><b>이렇게 고치기</b>${(() => { const ci = x.nl && cardInfo(api.zoneOf(S), x.nl); return (ci ? `<div class="pat">📖 이 패턴은 「${esc(ci.title)}」${ci.cap ? ' — ' + esc(ci.cap) : ''}</div>` + ci.flow.map(t => `<div>✔ ${esc(t)}</div>`).join('') : '') + (ci ? x.fix.slice(-1) : x.fix).map(t => `<div>✔ ${hi(t)}</div>`).join(''); })()}</div></div></div>`; }).join('')}</div>`;
   }
   function view(S, api) {
     addCss();
@@ -453,7 +482,7 @@
     out.push(`<div class="kk" style="margin-top:auto">PART 1</div><h1 style="margin-bottom:auto">🌟 칭찬스티커<div class="sub">한 명 한 명, 오늘 제일 빛났던 순간</div></h1>`);
     A.mem.forEach(m => { const st = m.stamp, p0 = m.praise[0];
       out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="job" style="background:${api.ROLE_C[m.role] || '#888'}">${esc(m.job)}</span>${esc(m.name)}</h2>
-        <div class="stkl"><div>${p0 ? `<div style="font-size:calc(2.6*var(--u));font-weight:900;line-height:1.35">${p0.ic} ${esc(p0.t)}</div>` : ''}<ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${esc(c.t)}</span></li>`).join('')}</ul></div>
+        <div class="stkl"><div>${p0 ? `<div style="font-size:calc(2.6*var(--u));font-weight:900;line-height:1.35">${p0.ic} ${hi(p0.t)}</div>` : ''}<ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div>
         <div class="bigst" style="--c1:${st[2]};--c2:${st[3]}"><div><span>${st[1]}</span>${st[0]}</div></div></div>`); });
     out.push(`<div class="kk" style="margin-top:auto">PART 2</div><h1 style="margin-bottom:auto">📝 오답노트<div class="sub">파티 전체가 같이 고칠 것 · 클리어에 가장 방해되는 것부터</div></h1>`);
     const ZN = api.zoneOf(S);
@@ -462,7 +491,7 @@
       const col2 = ci ? `<b>📖 이 패턴은</b><div class="pt1">「${esc(ci.title)}」</div>${ci.cap ? `<div class="pcap">${esc(ci.cap)}</div>` : ''}${ci.st.slice(0, 3).map((q, k) => `<div>${k + 1}. ${esc(q.h)}</div>`).join('')}` : `<b>리플레이로 보면</b>${x.seen.map(t => `<div>${esc(t)}</div>`).join('')}`;
       const col3 = ci ? ci.flow.filter(t => !/^\d+\. /.test(t)).concat(x.fix.slice(0, 1)) : x.fix;
       out.push(`<div class="onum" style="--oc:${sc[0]}"><b>${i + 1}</b><div><div class="kk">오답노트 · ${sc[1]}</div><h2 style="margin-bottom:calc(.8*var(--u))">${x.ic} ${tipName(x.t, ZN, x.nl)}</h2><div class="chips" style="margin:0">${x.ch.map(c => `<span>${esc(Array.isArray(c) ? c[1] : c)}</span>`).join('')}${rpBtn(x, 1)}${g3dBtn(x, ZN, 'big')}</div></div></div>
-        <div class="opt"><div class="glass"><b>무슨 일이</b>${col1.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="glass">${col2}</div><div class="glass f"><b>이렇게 고치기</b>${col3.map(t => `<div>✔ ${esc(t)}</div>`).join('')}</div></div>`); });
+        <div class="opt"><div class="glass"><b>무슨 일이</b>${col1.map(t => `<div>${hi(t)}</div>`).join('')}</div><div class="glass">${col2}</div><div class="glass f"><b>이렇게 고치기</b>${col3.map(t => `<div>✔ ${hi(t)}</div>`).join('')}</div></div>`); });
     if (!A.notes.length) out.push(`<h2 style="margin:auto 0">반복해서 틀린 게 없어요 👍<div class="sub">다음은 딜·버스트 다듬기</div></h2>`);
     out.push(`<div class="kk">NEXT TRY</div><h2>다음 트라이 체크리스트</h2><div class="glass" style="flex:1"><ul style="font-size:calc(2.2*var(--u));list-style:none;padding:0">${(A.notes.length ? A.notes.slice(0, 3) : [{ t: '버스트 맞추기', fix: ['시너지 3·2·1 콜'] }]).map((x, i) => `<li style="margin:calc(1.2*var(--u)) 0"><b>${i + 1}.</b> ${esc(x.t)}<div style="font-size:calc(1.6*var(--u));opacity:.8;margin-top:calc(.3*var(--u))">✔ ${esc(x.fix[0])}</div></li>`).join('')}</ul></div>
       <div style="text-align:right;font-size:calc(2.4*var(--u));font-weight:900;margin-top:calc(1.4*var(--u))">수고했어요 👏</div>`);
@@ -479,7 +508,7 @@
     const go = i => { if (!N) return; cur = Math.max(0, Math.min(N - 1, i)); stage.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; };
     const close = () => { document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 350); };
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
-    const key = e => { if (!ov.isConnected || ov.querySelector('.fbrp')) return; { const dl = e.target && e.target.closest && e.target.closest('dialog'); if (dl && !dl.contains(ov)) return; } const k = e.key;
+    const key = e => { if (!ov.isConnected || document.querySelector('.fbrp')) return; { const dl = e.target && e.target.closest && e.target.closest('dialog'); if (dl && !dl.contains(ov)) return; } const k = e.key;
       if (k === 'Escape') { if (document.fullscreenElement) return; e.preventDefault(); e.stopPropagation(); close(); }
       else if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); e.stopPropagation(); go(cur + 1); }
       else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); e.stopPropagation(); go(cur - 1); }

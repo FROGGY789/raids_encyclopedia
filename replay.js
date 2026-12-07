@@ -16,7 +16,7 @@
   const P = (a, d) => { const r = a * Math.PI / 180; return [Math.sin(r) * d, -Math.cos(r) * d]; };
   const median = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
   const css = `
-.jrp{display:grid;grid-template-columns:minmax(0,min(90vh,1100px)) minmax(300px,400px);gap:14px;align-items:start;justify-content:center}
+.jrp{display:grid;grid-template-columns:minmax(0,min(90vh,1100px)) minmax(300px,400px);gap:14px;align-items:start;justify-content:center}.jrp.mini{grid-template-columns:minmax(0,1fr)!important}.jrp.mini>.side{display:none!important}
 @media(max-width:900px){.jrp{grid-template-columns:1fr}}
 .jrp .stage{position:relative;background:#17161f;border-radius:18px;overflow:hidden;aspect-ratio:1;max-height:90vh}
 .jrp canvas{display:block;width:100%;height:100%}
@@ -274,14 +274,19 @@
       if (erDrop.size || erAdd.length) { ecS = out.sort((a, b) => a[0] - b[0]); erS = erS.filter((r, ri) => !erDrop.has(ri)).concat(erAdd).sort((a, b) => a[0] - b[0]); }
     }
     // 어그로: 보스 평타(「공격」)를 맞은 사람 = 그때 어그로 잡은 사람
-    const abm = sum.ab || {}, agg = []; PL.forEach(p => (p.th || []).forEach(h => { if (/^(공격|attack)$/i.test(abm[h[1]] || '')) agg.push([h[0], String(p.id)]); })); agg.sort((a, b) => a[0] - b[0]);
+    const abm = sum.ab || {}, agg0 = []; PL.forEach(p => (p.th || []).forEach(h => { if (/^(공격|attack)$/i.test(abm[h[1]] || '')) agg0.push([h[0], String(p.id), h[3] ? String(h[3]).toUpperCase() : '']); })); agg0.sort((a, b) => a[0] - b[0]);
+    // 몹마다 따로: 평타를 가장 많이 친 몹(보스) = 노란 별, 나머지 몹(쫄) = 다른 색 별 (예전 기록은 몹 구분이 없어 별 하나)
+    const agN = {}; agg0.forEach(a => { agN[a[2]] = (agN[a[2]] || 0) + 1; }); const agMain = Object.keys(agN).sort((a, b) => agN[b] - agN[a])[0] || '';
+    const agg = agg0.filter(a => a[2] === agMain), AGC = ['#5ad1ff', '#ff7ad9', '#7dff8a', '#ff9a3d', '#c79bff', '#ffffff'];
+    const aggX = Object.keys(agN).filter(k => k && k !== agMain).sort((a, b) => agN[b] - agN[a]).slice(0, 6).map((k, i) => ({ src: k, col: AGC[i], nm: ((sum.enemies || []).find(e => String(e.id).toUpperCase() === k) || {}).name || '쫄몹', L: agg0.filter(a => a[2] === k) }));
+    const agMainNm = agMain ? ((sum.enemies || []).find(e => String(e.id).toUpperCase() === agMain) || {}).name || '보스' : '보스';
     const land = {}; erS.forEach(r => { if (/^충격$|^impact$/i.test(r[1])) land[r[2]] = Math.min(land[r[2]] || 1e15, r[0]); }); // 바위폭탄이 땅에 떨어진 시각
     // 대지 붕괴(점프 후 착지): 가까울수록 아픈 원 + 착지 뒤 판 가장자리가 무너져 판이 작아짐 (작아진 반지름은 그 뒤 사람들이 선 자리로 잼)
     const gc = []; { const GCR = /대지 붕괴|geocrush/i, hits = erS.filter(r => GCR.test(r[1] || '')).map(r => r[0]).filter((v, i, A) => !A.some((w, j) => j < i && Math.abs(w - v) < 1500)); let prevR = R;
       hits.forEach((ht, i) => { const nx = hits[i + 1] || sum.dur, c = ecS.find(c2 => GCR.test(c2[1] || '') && c2[0] <= ht && ht - c2[0] < 6000); let m = 0, n = 0;
         PL.forEach(p => (pos[p.id] || []).forEach(q => { const tt = q[0] * 1000; if (tt > ht + 2500 && tt < nx && (q[4] == null || q[4] > 0)) { m = Math.max(m, Math.hypot(q[1] - cx, q[2] - cy)); n++; } }));
         const r = n > 20 ? Math.ceil((m + 0.8) * 2) / 2 : prevR; gc.push({ t: ht, s: c ? c[0] : ht - 3000, e: c ? c[0] + (c[3] || 0) : ht, x: c ? c[4] : cx, y: c ? c[5] : cy, r0: prevR, r: Math.min(prevR, r) }); prevR = Math.min(prevR, r); }); }
-    return { gc, agg, land, pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: sum.mk || [], real: !!(ecS.length || erS.length) };
+    return { gc, agg, aggX, agMainNm, land, pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: sum.mk || [], real: !!(ecS.length || erS.length) };
   }
   // 1초 간격(빈 곳 있음) 기록을 시간으로 보간
   function at(arr, t) {
@@ -445,7 +450,7 @@
     }
     function tipHtml(gx, gy, ent) {
       let html = '';
-      if (ent && ent.ent === 3) html = `<b>★ 어그로</b><br><span class="s">보스 평타를 맞고 있는 사람 (탱교하면 별이 옮겨 감)</span>`;
+      if (ent && ent.ent === 3) html = `<b><span style="color:${ent.col || '#ffd23f'}">★</span> 어그로 · ${esc(ent.nm || '보스')}</b><br><span class="s">${ent.sub ? '이 몹 평타를 맞고 있는 사람 · 몹마다 별 색이 다름' : '보스 평타를 맞고 있는 사람 (탱교하면 별이 옮겨 감)'}</span>`;
       else if (ent && ent.ent === 2) { const p = ent.p; html = `<b>${esc(p.name)}</b> <span class="s">${esc(p._slot || '')} · ${esc(p.job || '')}</span><br>${ent.jl ? '<span class="k">🔒 감옥에 갇혀 있음 — 감옥을 부숴야 나옴</span><br>' : ''}${ent.dd ? '쓰러져 있음' : `HP ${Math.round(ent.hp != null ? ent.hp : 100)}%`}<br><span class="s">누르면(오른쪽 목록) 이 사람만 집중 보기</span>`; }
       else if (ent) html = `<b>${esc(ent.bomb ? '바위폭탄' : ent.n)}</b>${ent.boom && ent.boom >= t ? `<br><span class="k">${((ent.boom - t) / 1000).toFixed(1)}초 뒤 터짐</span>` : ''}${ent.bomb ? '<br><span class="s">터지면 주변 원형 피해 — 점선 원 = 폭발 범위</span>' : ent.gaol ? `${ent.pid ? `<br>갇힌 사람 <b>${esc(nameOfId(ent.pid))}</b>` : ''}${ent.hp != null ? ` · 감옥 HP <b>${Math.round(ent.hp)}%</b>` : ''}<br><span class="s">감옥을 부숴야 나옴 — 딜러가 빨리 쳐서 꺼내 주기</span>` : `${ent.hp != null ? `<br>HP <b>${Math.round(ent.hp)}%</b>` : ''}${ent.gdr ? '<br><span class="s">중반에 두 마리 나오는 쫄 — 탱커가 하나씩 잡아서 보스와 떨어뜨려 놓고, 딜러가 빨리 잡기. 놔두면 산사태(직선 넉백)를 씀</span>' : ''}`}`;
       else { const zs = HOV.filter(h => h.sh && inShape(h, gx, gy)), seen = new Set(), parts = [];
@@ -723,7 +728,13 @@
           else { const q = (ms - 1100) / 300; r1 = base * (1.35 - .35 * q + Math.sin(q * Math.PI) * .25);  // ③ 착지 + 퍼지는 고리
             ctx.save(); ctx.globalAlpha = .8 * (1 - q); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3 * uu * (1 - q) + 1; ctx.beginPath(); ctx.arc(nx, ny, PR + 4 * uu + 22 * uu * q, 0, 7); ctx.stroke(); ctx.restore(); }
           if (ms > 200 && ms < 1300) { ctx.save(); ctx.globalAlpha = Math.min(1, (1300 - ms) / 200); pill('🛡 탱교', (scrPos.get(agPrev)[0] + nx) / 2, Math.min(scrPos.get(agPrev)[1], ny) - hgt * .6 - 18 * uu, 'rgba(90,64,0,.92)', '#ffe48a', 13 * uu, 900); ctx.restore(); } }
-        STAR(cx2, cy2, r1, rot, 1); HOV.push({ ent: 3, sx: cx2, sy: cy2, rad: r1 + 2 }); SC.ag = agNow; SC.agP = fly ? agPrev : null; SC.agMs = ms; }
+        STAR(cx2, cy2, r1, rot, 1); HOV.push({ ent: 3, sx: cx2, sy: cy2, rad: r1 + 2, nm: D.agMainNm, col: '#ffd23f' }); SC.ag = agNow; SC.agP = fly ? agPrev : null; SC.agMs = ms; }
+      // 쫄몹 어그로: 몹마다 색이 다른 작은 별 (최근 8초 안에 평타를 친 몹만, 같은 사람에게 여러 개면 옆으로 나란히)
+      { const cnt = new Map(); if (agNow) cnt.set(agNow, 1); SC.agX = [];
+        (D.aggX || []).forEach(X => { let j = -1; for (let i = 0; i < X.L.length; i++) { if (X.L[i][0] > t) break; j = i; } if (j < 0 || t - X.L[j][0] > 8000) return; const who = X.L[j][1]; if (!scrPos.has(who)) return;
+          const k = cnt.get(who) || 0; cnt.set(who, k + 1); const [px, py] = scrPos.get(who), r1 = 10 * uu, sx = px - PR + k * r1 * 1.9, sy = py - PR * 1.0;
+          ctx.save(); ctx.translate(sx, sy); ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? r1 * .45 : r1, an = -Math.PI / 2 + i * Math.PI / 5; ctx.lineTo(Math.cos(an) * r, Math.sin(an) * r); } ctx.closePath(); ctx.fillStyle = X.col; ctx.fill(); ctx.strokeStyle = '#1a1a2a'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+          HOV.push({ ent: 3, sx, sy, rad: r1 + 2, nm: X.nm, col: X.col, sub: 1 }); SC.agX.push({ id: who, col: X.col, n: X.nm }); }); }
       // 보스 시전바: 보스 바로 아래 (이름 · 남은 초 · 진행 막대)
       if (bossXY && castsNow.length) { const [bx, by, bR] = bossXY, W = 150 * uu, H = 19 * uu, fs = 11 * uu; ctx.globalAlpha = .88;
         castsNow.slice(0, 2).forEach((b, i) => { const x0 = Math.max(6, Math.min(w - W - 6, bx - W / 2)), nB = Math.min(2, castsNow.length), up = by - bR - 6 * uu - nB * (H + 3 * uu) > 4, y0 = up ? by - bR - 6 * uu - (i + 1) * H - i * 3 * uu : by + bR + 6 * uu + i * (H + 3 * uu), u = b.e ? Math.min(1, (t - b.s) / Math.max(1, b.e - b.s)) : 1;
@@ -851,6 +862,11 @@
       ictx.globalAlpha = 1; ictx.shadowBlur = 0; }
     const ro = new ResizeObserver(fit); ro.observe(cv);
     raf = requestAnimationFrame(loop);
+    // 기본 보기 = 3D (마지막으로 고른 2D/3D를 기억) · opt.mini = 오른쪽 패널(보스 HP·시전·파티) 숨기고 판만
+    if (opt.mini) { const j = el.querySelector('.jrp'); if (j) j.classList.add('mini'); }
+    { let pv = '3d'; try { pv = localStorage.getItem('jamkeon.rp.view') || '3d'; } catch (e) {}
+      s2.addEventListener('click', () => { try { localStorage.setItem('jamkeon.rp.view', '2d'); } catch (e) {} }); b3.addEventListener('click', () => { try { localStorage.setItem('jamkeon.rp.view', '3d'); } catch (e) {} });
+      if (pv === '3d' && window.JamReplay3D) setTimeout(() => { if (el.isConnected && !v3) b3.click(); }, 60); }
     return () => { cancelAnimationFrame(raf); ro.disconnect(); if (v3) { v3.dispose(); v3 = null; } off(); };
   }
   window.JamReplay = { mount, prep };

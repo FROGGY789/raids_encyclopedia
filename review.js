@@ -273,9 +273,13 @@ html.jh-on .rv-fab{display:none}
 .rv .seg button{border-radius:999px;padding:6px 13px;background:transparent;font-size:13px}
 .rv .seg button[aria-pressed=true]{background:var(--ink,#16151a);color:var(--bg,#f6f5f8)}
 .rv .cmpb{margin-top:6px;width:100%;border-radius:10px!important;padding:7px 10px!important;font-size:12.5px!important;background:rgba(255,255,255,.55)!important;border:1px dashed rgba(0,0,0,.2)!important;color:#2a241d!important}
-.rv .bw2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rv .bw2>div{border-radius:12px;padding:10px 12px}.rv .bw2 ul,.rv .repx ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}.rv .bw2 li,.rv .repx li{margin:3px 0}
-.rv .bw2 .good{background:#e6f6ec;color:#163a24}.rv .bw2 .badd{background:#fde8ec;color:#3a1820}
-.rv .repx{margin-top:10px;border-radius:12px;padding:10px 12px;background:#fff4dc;color:#3a2a10}
+.rv .bw2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}@media(max-width:700px){.rv .bw2{grid-template-columns:1fr}}
+.rv .bw2>.good,.rv .bw2>.badd,.rv .repx{margin:0;border:0;border-radius:16px;padding:14px 14px 12px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}.rv .bw2>.good{background:#ecf8f1;color:#163a24}.rv .bw2>.badd{background:#fdeef1;color:#3a1820}
+.rv .bw2>div>b,.rv .repx>b{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:900;margin:0 0 9px}.rv .bw2>.good>b{color:#1f8a55}.rv .bw2>.badd>b{color:#c0304d}.rv .repx>b{color:#a35f00}
+.rv .bw2 ul,.rv .repx ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.rv .bw2 li,.rv .repx li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0;padding:7px 11px;border-radius:10px;background:rgba(255,255,255,.7);font-size:13.5px;line-height:1.45}
+.rv .bw2 li .v,.rv .repx li .v{flex:none;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums}.rv .bw2 li .v i{font-style:normal;opacity:.45;margin:0 4px}.rv .bw2 .hint{margin:0;opacity:.6}
+.rv .repx{margin-top:12px;background:#fff6e2;color:#3a2a10}
+@media(prefers-color-scheme:dark){.rv .bw2>.good{background:#16301f;color:#d9f5e3}.rv .bw2>.badd{background:#3a1820;color:#ffe3e8}.rv .repx{background:#3a2e14;color:#fbecc8}.rv .bw2 li,.rv .repx li{background:rgba(0,0,0,.22)}.rv .bw2>.good>b{color:#7fe0a6}.rv .bw2>.badd>b{color:#ff8fa3}.rv .repx>b{color:#ffc76a}}
 .rv .ctab th.click{cursor:pointer}.rv .ctab th.click:hover{background:color-mix(in srgb,#a597e3 14%,transparent)}.rv .ctab td:first-child{white-space:nowrap;font-weight:700}
 .rv .cmp .dtitle small{font-weight:600}
 .rv:has(.cmp),dialog.rv:has(.cmp){background:radial-gradient(60% 50% at 0% 0%,#dfe7ff 0%,transparent 70%),radial-gradient(50% 45% at 100% 0%,#efe2ff 0%,transparent 70%),radial-gradient(60% 55% at 85% 100%,#ffe4ee 0%,transparent 70%),radial-gradient(55% 50% at 0% 100%,#dff6ee 0%,transparent 70%),#f4f3fa fixed!important}
@@ -286,7 +290,7 @@ html.jh-on .rv-fab{display:none}
 .rv .cmp .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px}
 .rv .cmp .kpis>div{border-radius:20px;padding:14px 16px;background:#ffffffd0;border:1px solid #fff;box-shadow:0 14px 34px -28px #2a2a6a77}
 .rv .cmp .kpis b{display:block;font:900 26px/1.1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.03em;margin-top:4px}.rv .cmp .kpis span{font-size:12.5px;font-weight:800;color:var(--sub,#6f6c78)}.rv .cmp .kpis small{display:block;font-size:12px;color:var(--sub,#6f6c78);margin-top:3px}
-.rv .cmp .bw2 .good,.rv .cmp .bw2 .badd{border-radius:16px;padding:12px 14px}.rv .cmp .bw2 b{font-size:14px}.rv .cmp .bw2 li{font-size:14px;line-height:1.6}
+
 .rv .cmp details.ctd>summary{cursor:pointer;font-weight:800;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}.rv .cmp details.ctd>summary::before{content:'▸';transition:transform .25s}.rv .cmp details.ctd[open]>summary::before{transform:rotate(90deg)}.rv .cmp details.ctd>summary small{font-weight:600;color:var(--sub,#6f6c78);font-size:12.5px}
 .rv .cmp section{background:#ffffffd9;border:1px solid #fff;border-radius:22px;padding:16px 18px;box-shadow:0 18px 44px -30px #2a3a6a66}
 .rv .cmp .tjump{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:20px;background:#ffffffb3;box-shadow:0 14px 34px -28px #2a3a6a77}
@@ -328,6 +332,15 @@ html.jh-on .rv-fab{display:none}
 .rv article.duty h4{margin:2px 0 0;font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.3;color:#1f2430}
 .rv .dgrid.small article.duty h4{font-size:16px}
 .rv article.duty .stat{align-self:flex-start;margin:4px 0 0;padding:8px 12px;background:#fff;border-radius:14px;box-shadow:0 6px 16px -10px rgba(40,30,70,.35);font-size:12.5px;color:#5b6070;font-weight:600}.rv article.duty .stat b{display:inline;font-size:20px;font-weight:900;letter-spacing:-.03em;color:var(--ac);margin:0 1px}
+.rv article.duty.sqc{container-type:inline-size}
+.rv article.duty.sqc header{flex-direction:row!important;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px;min-width:0;max-width:100%;padding-right:28px;box-sizing:border-box}
+.rv article.duty.sqc .badge{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(10px,2.6cqi,11.5px)}
+.rv article.duty.sqc .when{flex:none;white-space:nowrap;font-size:clamp(10px,2.7cqi,12px)}
+.rv article.duty .sqs{align-self:flex-start;display:flex;max-width:100%;margin:4px 0 0;background:#fff;border-radius:14px;box-shadow:0 6px 16px -10px rgba(40,30,70,.35);overflow:hidden}
+.rv article.duty .sqs>span{display:flex;flex-direction:column;gap:1px;padding:7px 12px;min-width:0}
+.rv article.duty .sqs>span+span{border-left:1px solid rgba(0,0,0,.07)}
+.rv article.duty .sqs small{font-size:10.5px;font-weight:700;color:#8a8f9c;white-space:nowrap}
+.rv article.duty .sqs b{font-size:clamp(13px,3.6cqi,17px);font-weight:900;letter-spacing:-.02em;color:var(--ac);white-space:nowrap;font-variant-numeric:tabular-nums}
 .rv article.duty .boss{margin-top:8px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.15)}
 .rv article.duty .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.rv article.duty .bh b{font-size:14.5px}.rv article.duty .bh span{font-size:12px;color:#5a5045;white-space:nowrap}
 .rv article.duty .fights{display:flex;flex-direction:column;gap:6px;margin-top:8px}
@@ -746,7 +759,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const cache = lsGet(ACT_CMP, {});
     const rowsOf = () => arr.map((x, i) => ({ i: i + 1, x, s: cache[x.r.code] || null }));
     // 보던 판이 있으면 위 메뉴(트라이 비교 · 전투 리포트 · 개인 코칭)를 그대로 보여 줌 → 언제든 그 판으로 돌아감
-    const modeBar = from ? `<div class="jf" style="padding:0;margin:0 0 12px"><div class="jmode" role="group" aria-label="보기"><button type="button" aria-pressed="true">📊 트라이 비교<small>공격대에 담은 판만</small></button>${window.JamFB ? '<button type="button" data-fm="fb" aria-pressed="false">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>' : ''}<button type="button" data-fm="party" aria-pressed="false">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-fm="coach" aria-pressed="false">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div></div>` : '';
+    const modeBar = from ? `<div class="jf" style="padding:0;margin:0 0 12px"><div class="jmode" role="group" aria-label="보기"><button type="button" aria-pressed="true">📊 트라이 비교<small>${from.all ? '이 목록의 트라이 전부' : '공격대에 담은 판만'}</small></button>${window.JamFB ? '<button type="button" data-fm="fb" aria-pressed="false">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>' : ''}<button type="button" data-fm="party" aria-pressed="false">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-fm="coach" aria-pressed="false">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div></div>` : '';
     bd.innerHTML = `<div class="cmp${from ? ' cmpj' : ''}"><div class="row ctop" style="margin:0 0 2px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px"><button type="button" class="back">← 기록으로</button>${from ? `<h2 class="ctt">${esc(String(zone).replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, ''))}</h2><span class="meta">${esc(zone)} · 트라이 ${arr.length}번 비교</span>` : ''}</div>${modeBar}
       ${from ? '' : `<h2 class="dtitle">${esc(zone)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${arr.length}번 비교</small></h2>`}
       <p class="ddesc">트라이마다 파티원 전원을 같은 기준(100점)으로 매김. 실제 전투 시간(칠 수 없는 구간 제외) 기준.</p>
@@ -868,12 +881,13 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       body.innerHTML = tabsH + `<p class="hint" style="margin:0 0 10px">🏆 어워드는 「공격대」에 담아 둔 트라이만으로 뽑음 · 이 비교 ${rows.length}판 중 ${sq.length}판 담김 (「공격대」 탭 → 「＋ 전투 추가」)</p>` + (sq.length >= 2 ? awards(sq, zn) : '<p class="hint">공격대에 담은 트라이가 2판 이상이어야 시상식이 열림 🎤</p>'); bindCt(); return; }
     const kills = rows.filter(r => r.x.f.kill).length, bestAll = kills ? 0 : Math.min(...rows.map(remain)), pa = rows.map(pAvg).filter(v => v != null);
     const kpis = `<div class="kpis"><div><span>트라이</span><b>${rows.length}번</b><small>${dayLbl ? `${esc(dayLbl)} ${DR === dayRows ? DR.length + '번' : ''}` : ''}</small></div><div><span>${kills ? '클리어' : '최고 기록'}</span><b>${kills ? kills + '번' : bestAll.toFixed(1) + '%'}</b><small>${kills ? `첫 클리어 ${rows.find(r => r.x.f.kill).i}트` : `${rows.find(r => remain(r) === bestAll).i}트 · 보스 남은 HP`}</small></div><div><span>트라이당 파티 사망</span><b>${(avA(rows.map(r => r.s ? r.s.partyDeaths : r.x.deaths)) || 0).toFixed(1)}번</b><small>모든 트라이 평균</small></div><div><span>파티 평균 점수</span><b>${pa.length ? Math.round(pa[pa.length - 1]) + '점' : '-'}</b><small>${pa.length >= 2 ? `처음 ${Math.round(pa[0])}점 → 마지막` : '마지막 트라이'}</small></div></div>`;
+    const bwLi = x => { const m = String(x).match(/^(.*\S)\s+(\S+)\s*→\s*(\S+)$/); return m ? `<li><span>${esc(m[1])}</span><span class="v">${esc(m[2])}<i>→</i>${esc(m[3])}</span></li>` : `<li><span>${esc(x)}</span></li>`; };
     body.innerHTML = tabsH + kpis + `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" style="${tjSty(r)}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${r.s ? ` · ${r.s.score}점` : ''}</small></button>`).join('')}</div>
       <div class="dtwo"><section><h3 class="serif">트라이 흐름 <small>빨강 = 보스 남은 HP(낮을수록 좋음) · 보라 점선 = 내 점수</small></h3>${svg}</section>
       <section><h3 class="serif">${esc(dayLbl)} 트라이 ${DR.length}번 <small>${E2.length ? `전반 ${E1.length}트 → 후반 ${E2.length}트 흐름` : '트라이가 2번 이상이면 흐름이 보임'}</small></h3>
-        <div class="bw2"><div class="good"><b>🌱 나아진 것</b>${better.length ? '<ul>' + better.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">-</p>'}</div>
-        <div class="badd"><b>🔧 아직 부족한 것</b>${worse.length ? '<ul>' + worse.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">-</p>'}</div></div>
-        ${rep.length || wipe.size ? `<div class="repx"><b>계속 반복되는 것</b><ul>${rep.slice(0, 5).map(([k, c]) => `<li>${esc(k)} — ${c}번의 트라이에서</li>`).join('')}${[...wipe.entries()].filter(([, c]) => c >= 2).map(([k, c]) => `<li>파티 첫 사망 원인 「${esc(k)}」 — ${c}번</li>`).join('')}</ul></div>` : ''}
+        <div class="bw2"><div class="good"><b>🌱 나아진 것</b>${better.length ? '<ul>' + better.map(bwLi).join('') + '</ul>' : '<p class="hint">눈에 띄게 달라진 건 아직 없음</p>'}</div>
+        <div class="badd"><b>🔧 아직 부족한 것</b>${worse.length ? '<ul>' + worse.map(bwLi).join('') + '</ul>' : '<p class="hint">전반보다 나빠진 건 없음 👍</p>'}</div></div>
+        ${rep.length || wipe.size ? `<div class="repx"><b>🔁 계속 반복되는 것</b><ul>${rep.slice(0, 5).map(([k, c]) => `<li><span>${esc(k)}</span><span class="v">${c}트에서</span></li>`).join('')}${[...wipe.entries()].filter(([, c]) => c >= 2).map(([k, c]) => `<li><span>파티 첫 사망 원인 「${esc(k)}」</span><span class="v">${c}번</span></li>`).join('')}</ul></div>` : ''}
         ${!done.length ? '<p class="hint">「전부 분석하기」를 누르면 점수·항목 비교가 채워짐.</p>' : ''}</section></div>
       ${partyCmp(rows)}
       <section><details class="ctd"><summary>트라이별 세부 표 <small>점수 항목 · GCD · DPS · 처음 죽은 사람 · ▲▼ = 바로 앞 트라이 대비 · 열을 누르면 그 트라이 상세</small></summary><div style="overflow-x:auto;margin-top:10px"><table class="dtab ctab">
