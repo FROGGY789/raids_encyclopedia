@@ -557,9 +557,10 @@
       if (!shapePath(sh, x, y, h)) return;
       if (info) HOV.push(Object.assign({ sh, x, y, h, kind }, info));
       SC.z.push({ sh, x, y, h, kind, u, later, a: ctx.globalAlpha, n: info && info.n, label, rem: info && info.end != null ? info.end - t : null, age: info && info.at != null ? t - info.at : null });
-      const st = zoneStyle(kind, u);
+      const el = kind === 'hit' && info && info.n && window.JamEL ? JamEL.EL(info.n) : null, st = el ? Object.assign({ lw: 3 }, JamEL.COL[el]) : zoneStyle(kind, u);
       if (later) { ctx.setLineDash([7, 6]); ctx.strokeStyle = 'rgba(255,170,90,.75)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
       else { ctx.fillStyle = st.f; ctx.fill('evenodd'); ctx.strokeStyle = st.s; ctx.lineWidth = st.lw; ctx.stroke(); }
+      if (el && (sh.k === 'c' || sh.k === 'tgt' || sh.k === 'donut') && info.at != null) { const k = KK(), [sx, sy] = toS(x, y), ga = ctx.globalAlpha; ctx.globalAlpha = 1; JamEL.draw2D(ctx, sx, sy, (sh.k === 'donut' ? sh.ri : sh.r) * k, el, t - info.at, Math.round(x * 13 + y * 7)); ctx.globalAlpha = ga; }
       if (label) { const k = KK(), [sx, sy] = toS(x, y), fx = Math.sin(h), fy = Math.cos(h); let lx = sx, ly = sy; if (sh.k === 'line') { lx += fx * sh.l * k * 0.35; ly += fy * sh.l * k * 0.35; } else if (sh.k === 'cone') { lx += fx * sh.r * k * 0.55; ly += fy * sh.r * k * 0.55; } outlined(label, lx, ly, 12 * U(), '#fff3e0'); }
     }
     function drawReal() {

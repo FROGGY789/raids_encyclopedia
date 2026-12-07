@@ -1473,13 +1473,18 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const lineOf2 = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
       ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (o.z !== 'c' || o.fall === 0) return;
         const cn = STEPS[e.at] && STEPS[e.at].cast && STEPS[e.at].cast.name, t = o.fall ? 'x운석' : cn ? cn + ' ' + String(o.t || o.lb || '') : lineOf2(e.at); if (!FW.test(t)) return;
-        const fire = FIRE.test(t), sz = Math.max(5, Math.min(16, (o.r || 10) * 0.45)), grp = new T.Group();
-        const rock = new T.Mesh(track(new T.IcosahedronGeometry(sz, 1)), track(new T.MeshStandardMaterial({ color: fire ? 0xffb347 : 0x6b4a36, emissive: fire ? 0xff5a00 : 0xff6a1a, emissiveIntensity: fire ? 1.4 : 0.8, roughness: 0.9, flatShading: true })));
-        const trail = new T.Mesh(track(new T.ConeGeometry(sz * 0.95, sz * 5, 16, 1, true)), track(new T.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })));
+        const fire = FIRE.test(t), ice = !fire && window.JamEL && JamEL.EL(t) === 'ice', sz = Math.max(5, Math.min(16, (o.r || 10) * 0.45)), grp = new T.Group();
+        const rock = new T.Mesh(track(new T.IcosahedronGeometry(sz, 1)), track(new T.MeshStandardMaterial({ color: fire ? 0xffb347 : ice ? 0xd8f6ff : 0x6b4a36, emissive: fire ? 0xff5a00 : ice ? 0x2a8fc8 : 0xff6a1a, emissiveIntensity: fire ? 1.4 : 0.8, roughness: 0.9, flatShading: true })));
+        const trail = new T.Mesh(track(new T.ConeGeometry(sz * 0.95, sz * 5, 16, 1, true)), track(new T.MeshBasicMaterial({ color: ice ? 0x9fe6ff : 0xffa040, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })));
         trail.position.set(sz * 0.6, sz * 2.6, -sz * 0.2); trail.rotation.z = -0.22; grp.add(rock, trail); grp.visible = false; G.zones.add(grp);
         const shadow = new T.Mesh(track(new T.CircleGeometry(sz * 1.4, 40)), track(new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false })));
         shadow.rotation.x = -Math.PI / 2; shadow.visible = false; G.zones.add(shadow);
-        e.fall = { grp, shadow, sz, fire, r: o.r || 10 }; }); }
+        e.fall = { grp, shadow, sz, fire, ice, r: o.r || 10 }; }); }
+    // 속성 효과(불기둥·얼음 가시·회오리·낙뢰·물기둥·바위): 원형 '피할 장판'이 다 퍼지는 순간 한 번 터짐 — 리플레이와 같은 elfx.js
+    { const lineOf3 = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
+      if (window.JamEL) ENT.forEach(e => { if (e.kind !== 'zone' || e.fall) return; const o = items[e.idx] || {}; if (o.z !== 'c' || (o.k && o.k !== 'bad') || o.el === 0) return;
+        const cn = STEPS[e.at] && STEPS[e.at].cast && STEPS[e.at].cast.name, el = o.el || JamEL.EL(String(o.t || o.lb || '') + ' ' + (cn || '')) || (cn ? null : JamEL.EL(lineOf3(e.at)));
+        if (el) e.elx = { el, r: o.r || 10 }; }); }
     // 충격: 섬광 기둥 + 충격파(thud) + 파편 + 패인 자국
     function boom(x, z, r, fire) { if (REDUCED) return; thud(x, z, 1); const t0 = performance.now(), objs = [];
       const fl = new T.Mesh(new T.CylinderGeometry(r * 0.25, r, r * 2.2, 40, 1, true).translate(0, r * 1.1, 0), new T.MeshBasicMaterial({ color: fire ? 0xffd27a : 0xffb070, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })); fl.position.set(x, 0.5, z); scene.add(fl); objs.push(fl);
@@ -1563,7 +1568,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           if (e.fall) { const F = e.fall, FD = 0.24, fs = Math.max(0, e.delay - FD), q = i > e.at ? 1 : i === e.at ? clamp01((u - fs) / Math.max(0.05, e.delay - fs)) : 0, x0 = e.g.position.x, z0 = e.g.position.z, y0 = e.g.position.y;
             const fly = i === e.at && q > 0 && q < 1; F.grp.visible = F.shadow.visible = fly;
             if (fly) { const h = Math.pow(1 - q, 1.6) * 110, off = (1 - q) * 30; F.grp.position.set(x0 + off, y0 + h + F.sz, z0 - off * 0.3); F.grp.rotation.set(q * 6, q * 4, 0); F.shadow.position.set(x0, y0 + 0.4, z0); F.shadow.scale.setScalar(0.4 + q * 0.9); F.shadow.material.opacity = 0.2 + q * 0.4; }
-            if (i === e.at && q >= 1 && !F.hit) { F.hit = 1; boom(x0, z0, F.r, F.fire); } if (i < e.at || (i === e.at && q < 1)) F.hit = 0; }
+            if (i === e.at && q >= 1 && !F.hit) { F.hit = 1; if (F.ice) { thud(x0, z0, 1); if (!REDUCED) JamEL.burst3D(T, scene, x0, y0 + 0.5, z0, F.r, 'ice', 5); } else boom(x0, z0, F.r, F.fire); } if (i < e.at || (i === e.at && q < 1)) F.hit = 0; }
+          if (e.elx) { if (i === e.at && v >= 1 && !e.elx.hit && !REDUCED) { e.elx.hit = 1; JamEL.burst3D(T, scene, e.g.position.x, e.g.position.y + 0.5, e.g.position.z, e.elx.r, e.elx.el, 5); } if (i < e.at || (i === e.at && v < 1)) e.elx.hit = 0; }
           const z = e.g.userData.z, w = easeO(v);
           e.g.visible = v > 0;
           e.g.scale.set(0.12 + 0.88 * w, 1, 0.12 + 0.88 * w);

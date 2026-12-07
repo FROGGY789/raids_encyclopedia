@@ -244,8 +244,8 @@
         g.crater = add(new T.Mesh(new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x1a1210, transparent: true, depthWrite: false })), 3);
         g.deb = []; for (let k = 0; k < 10; k++) g.deb.push(add(new T.Mesh(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: 0x7a5a42, roughness: 1, flatShading: true }))));
         g.all = [g.rock, g.trail, g.dot, g.flash, g.wave, g.crater, ...g.deb];
-        Object.defineProperty(g, 'visible', { set(v) { if (!v) g.all.forEach(m => { m.visible = false; }); }, get() { return true; } }); }
-      g.all.forEach(m => { m.visible = false; }); return g; }
+        Object.defineProperty(g, 'visible', { set(v) { if (!v) { g.all.forEach(m => { m.visible = false; }); if (g.el && g.elOn) { g.el.hide(); g.elOn = 0; } } }, get() { return true; } }); }
+      g.all.forEach(m => { m.visible = false; }); if (g.el && g.elOn) { g.el.hide(); g.elOn = 0; } return g; }
     function update(S) {
       last = S; lblList = []; shake = 0; if (S.vr) fitT = Math.min(R, S.vr);
       // 대지 붕괴: 낭떠러지(판 가장자리 없어짐) · 무너질 때 조각이 떨어짐 · 시전 중 범위
@@ -278,7 +278,7 @@
         m.geometry = g; e.geometry = edgeOf(g); m.visible = !z.later; e.visible = true;
         const p = P3(z.x, z.y, 0.04 + zi * 0.004); m.position.copy(p); e.position.copy(p); const ry = z.sh.k === 'tgt' ? 0 : (z.h || 0); m.rotation.y = ry; e.rotation.y = ry;
         const a = z.a == null ? 1 : z.a;
-        if (z.kind === 'hit') { m.material.color.set(0xff3b30); m.material.opacity = 0.55 * a; e.material.color.set(0xffd0c8); e.material.opacity = a; }
+        if (z.kind === 'hit') { const el = window.JamEL && JamEL.EL(z.n), C = el && JamEL.COL[el]; m.material.color.set(C ? C.h : 0xff3b30); m.material.opacity = 0.55 * a; e.material.color.set(C ? C.s : 0xffd0c8); e.material.opacity = a; }
         else if (z.kind === 'tgt') { m.material.color.set(0xffc23f); m.material.opacity = (0.2 + 0.3 * (z.u || 0)) * a; e.material.color.set(0xffd23f); e.material.opacity = 0.9 * a; }
         else { m.material.color.set(0xff7a1a); m.material.opacity = (0.16 + 0.34 * (z.u || 0)) * a; e.material.color.set(z.later ? 0xffb070 : 0xffa040); e.material.opacity = (z.later ? 0.7 : 0.95) * a; }
         if (z.label) { const f = z.sh.k === 'line' ? z.sh.l * 0.35 : z.sh.k === 'cone' ? z.sh.r * 0.55 : 0, hh = z.h || 0; label('z' + zi, P3(z.x + Math.sin(hh) * f, z.y + Math.cos(hh) * f, 0.1), 'zl', esc(z.label)); } });
@@ -286,18 +286,20 @@
       // 실감 효과: 하늘에서 떨어지는 공격(운석·별조각·메가플레어·강하…) = 시전 끝 1초 동안 위에서 떨어지고, 터지면 섬광·충격파·파편·패인 자국·화면 흔들림
       { let fi = 0; const seen = new Set();
         (S.fall || []).forEach(z => { if (fi >= FXN) return; const f = fxObj(fi++), q = z.rem / 1100, hgt = Math.pow(q, 1.5) * 24, sz = Math.max(0.7, Math.min(3.2, z.r * 0.32)), fire = FIRE.test(z.n);
-          f.rock.visible = f.trail.visible = true; f.rock.material.color.set(fire ? 0xffb347 : 0x6b4a36); f.rock.material.emissive.set(fire ? 0xff5a00 : 0xff6a1a); f.rock.material.emissiveIntensity = fire ? 1.4 : 0.55 + (1 - q) * 0.6;
+          f.rock.visible = f.trail.visible = true; const ice = window.JamEL && JamEL.EL(z.n) === 'ice'; f.rock.material.color.set(ice ? 0xd8f6ff : fire ? 0xffb347 : 0x6b4a36); f.rock.material.emissive.set(ice ? 0x2a8fc8 : fire ? 0xff5a00 : 0xff6a1a); f.trail.material.color.set(ice ? 0x9fe6ff : 0xffa040); f.rock.material.emissiveIntensity = fire ? 1.4 : 0.55 + (1 - q) * 0.6;
           const ox = q * 6; f.rock.position.copy(P3(z.x + ox, z.y - ox * .3, hgt + sz)); f.rock.scale.setScalar(sz); f.rock.rotation.set(q * 7, q * 5, 0); f.trail.position.copy(P3(z.x + ox + sz * .5, z.y - ox * .3, hgt + sz + sz * 2.2)); f.trail.scale.set(sz * 0.95, sz * 4.5, sz * 0.95); f.trail.rotation.z = -0.25;
           f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(sz * (1.6 - q * 0.9)); f.dot.material.opacity = 0.25 + (1 - q) * 0.45; });
         const zs = (S.imp || []).map(q => ({ n: q.n, x: q.x, y: q.y, kind: 'hit', age: q.age, sh: { k: 'c', r: q.r }, imp: 1 })).concat((S.z || []).filter(z => z.n && !FALL.test(z.n)));
         zs.forEach(z => { if (fi >= FXN || z.later) return; const k = z.sh.k, r = k === 'c' || k === 'tgt' ? z.sh.r : k === 'donut' ? z.sh.ri : 0; if (!r) return;
           const fall = !!z.imp, key = Math.round(z.x / 2) + ':' + Math.round(z.y / 2) + ':' + z.kind; if (seen.has(key)) return; seen.add(key);
+          const el = !fall && window.JamEL ? JamEL.EL(z.n) : null;
+          if (el && z.kind === 'hit' && z.age != null && z.age < 1100) { const f = fxObj(fi++); if (!f.el) f.el = JamEL.make3D(T, scene); const p = P3(z.x, z.y, 0); f.el.set(p.x, p.y, p.z, r, el, z.age, 1); f.elOn = 1; if (el === 'thunder' && z.age < 200) shake = Math.max(shake, 0.25); if ((el === 'earth' || el === 'ice') && z.age < 200) shake = Math.max(shake, 0.18); return; }
           if (z.kind === 'hit' && z.age != null && z.age < 1100) { const f = fxObj(fi++), a = z.age, big = fall || r >= 8, fire = FIRE.test(z.n);
             f.flash.visible = a < 380; if (f.flash.visible) { f.flash.position.copy(P3(z.x, z.y, 0)); f.flash.scale.set(r * (0.35 + a / 420), (fall ? 7 : 3.5) * (1 - a / 380) + 0.2, r * (0.35 + a / 420)); f.flash.material.color.set(fire ? 0xffd27a : fall ? 0xffb070 : 0xff7a5a); f.flash.material.opacity = 0.85 * (1 - a / 380); }
             f.wave.visible = a < 750; if (f.wave.visible) { const w = a / 750; f.wave.position.copy(P3(z.x, z.y, 0.09)); f.wave.scale.setScalar(r * (0.6 + w * (big ? 1.4 : 0.8))); f.wave.material.opacity = (1 - w) * 0.9; }
             if (fall) { f.crater.visible = true; f.crater.position.copy(P3(z.x, z.y, 0.06)); f.crater.scale.setScalar(Math.max(1, r * 0.55)); f.crater.material.opacity = 0.75 * Math.min(1, (1100 - a) / 400);
               f.deb.forEach((m, i) => { const tt = a / 1000, ang = i / f.deb.length * Math.PI * 2 + (i % 3) * 0.4, sp = 5 + (i * 7 % 5) * 1.6, vy = 7 + (i * 5 % 4) * 2, y = vy * tt - 14 * tt * tt; m.visible = y > -0.1 && a < 1000; if (!m.visible) return;
-                const d0 = r * 0.25 + sp * tt; m.position.copy(P3(z.x + Math.sin(ang) * d0, z.y + Math.cos(ang) * d0, Math.max(0.1, y))); m.rotation.set(tt * 9 + i, tt * 7, i); m.scale.setScalar(Math.max(0.25, Math.min(0.8, r * 0.07))); m.material.color.set(fire ? 0xffa040 : 0x7a5a42); });
+                const d0 = r * 0.25 + sp * tt; m.position.copy(P3(z.x + Math.sin(ang) * d0, z.y + Math.cos(ang) * d0, Math.max(0.1, y))); m.rotation.set(tt * 9 + i, tt * 7, i); m.scale.setScalar(Math.max(0.25, Math.min(0.8, r * 0.07))); m.material.color.set(fire ? 0xffa040 : window.JamEL && JamEL.EL(z.n) === 'ice' ? 0xcff2ff : 0x7a5a42); });
               if (a < 380) shake = Math.max(shake, 0.45 * (1 - a / 380) * Math.min(1, r / 6)); } } });
         for (let i = fi; i < FX.length; i++) FX[i].visible = false; }
       // 적
