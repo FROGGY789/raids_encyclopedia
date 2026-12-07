@@ -33,6 +33,9 @@
   const CATS = [['mech', '① 기믹·이동', '#d6113f'], ['mit', '② 외생기', '#7b4fd6'], ['rot', '③ 스킬 꼬임·순서', '#2a6fd0'], ['live', '④ 생존·사망', '#b45309']];
   const CATN = Object.fromEntries(CATS.map(c => [c[0], c]));
   const txt = h => { const d = document.createElement('div'); d.innerHTML = String(h || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+  // 도장: 잘한 건 「참 잘했어요」 꽝
+  const jst = (l1, l2, cls) => `<div class="jst${cls ? ' ' + cls : ''}" role="img" aria-label="${l1 || '참 잘했어요'}"><b>${l1 || '참 잘했어요'}</b>${l2 === '' ? '' : `<small>${l2 || '이대로만!'}</small>`}</div>`;
+  const okLine = t => `<div class="tu-ok">${jst('참 잘했어요', '', 'sm')}<p><b>${t}</b><span>이대로만 하면 됨!</span></p></div>`;
   const sec = ms => (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + '초';
   const DIR8 = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
   const dirOf = (x, y) => DIR8[Math.round(((Math.atan2(x, -y) * 180 / Math.PI) + 360) % 360 / 45) % 8];
@@ -242,16 +245,20 @@
     return `<div class="tu-strip">${lv.map((l, i) => `<i data-rp="${i * 10000}" style="background:${col(l)}" title="${U.mmss(i * 10000)}~${U.mmss(Math.min(S.dur, (i + 1) * 10000))}${why[i].length ? '\n' + U.esc([...new Set(why[i])].slice(0, 4).join('\n')) : ' 문제 없음'}"></i>`).join('')}</div>
       <div class="tu-ru">${Array.from({ length: Math.floor(S.dur / 60000) + 1 }, (_, k) => `<span style="left:${(k * 60000 / S.dur * 100).toFixed(2)}%">${k}:00</span>`).join('')}</div>`;
   }
+  function verdictOf(R) {
+    const n = R.top.length, g = R.grade, worst = CATS.filter(c => g[c[0]] != null).sort((a, b) => g[a[0]] - g[b[0]])[0];
+    return !n ? '크게 고칠 게 없는 판. 아래 장에서 세부만 다듬자.' : `${worst ? `제일 약한 건 ${worst[1].slice(2)}. ` : ''}1번 숙제(${R.top[0].title.replace(/^\d+:\d+\s*/, '')})부터 잡자.`;
+  }
   function cover(S, R) {
     const n = R.top.length, g = R.grade, worst = CATS.filter(c => g[c[0]] != null).sort((a, b) => g[a[0]] - g[b[0]])[0];
-    const verdict = !n ? '크게 고칠 게 없는 판. 아래 장에서 세부만 다듬자.' : `${worst ? `제일 약한 건 ${worst[1].slice(2)}. ` : ''}1번 숙제(${R.top[0].title.replace(/^\d+:\d+\s*/, '')})부터 잡자.`;
+    const verdict = verdictOf(R);
     return `<section class="tu-cover"><div class="tu-big"><b>${n}</b><span>고치면 되는 것</span></div>
-      <div class="tu-grades">${CATS.map(c => `<div class="tu-g"><span>${c[1].slice(2)}</span><b style="color:${GC(g[c[0]])}">${GRADE(g[c[0]])}</b><small>${g[c[0]] == null ? '볼 것 없음' : g[c[0]] + '점'}</small></div>`).join('')}</div>
+      <div class="tu-grades">${CATS.map(c => `<div class="tu-g">${g[c[0]] != null && g[c[0]] >= 90 ? jst('참 잘했어요', '', 'xs') : ''}<span>${c[1].slice(2)}</span><b style="color:${GC(g[c[0]])}">${GRADE(g[c[0]])}</b><small>${g[c[0]] == null ? '볼 것 없음' : g[c[0]] + '점'}</small></div>`).join('')}</div>
       <p class="tu-verdict">${U.esc(verdict)}</p>
       <div class="tu-stripw"><div class="meta" style="margin:0 0 4px">10초 칸 · 빨강 = 사망·피격 · 노랑 = 경감 비움·콤보 끊김·공백 · 회색 = 쓰러져 있음 · 칸을 누르면 그 시점 리플레이</div>${strip(S, R)}</div></section>`;
   }
   function hwCards(S, R) {
-    if (!R.top.length) return '<section><h3>숙제</h3><p class="empty">이번 판 숙제 없음 👍</p></section>';
+    if (!R.top.length) return `<section><h3>숙제</h3>${okLine('이번 판 숙제 없음')}</section>`;
     return `<section><h3>숙제 TOP${R.top.length} <small>클리어에 영향이 큰 순서 · 사망 > 피할 수 있던 피격 > 탱버·경감 > 딜사이클</small></h3><div class="tu-hw">${R.top.map((h, i) => `<article class="tu-card" style="--c:${CATN[h.cat][2]}">
       <div class="tu-num">${i + 1}</div><div class="tu-cb"><span class="tu-chip">${CATN[h.cat][1]}</span><h4>${U.esc(h.title)}</h4>
       <div class="tu-wh"><b>무슨 일</b><ul>${h.what.map(w => `<li>${U.esc(w)}</li>`).join('')}</ul></div>
@@ -302,7 +309,7 @@
 
   /* ---------- 분야별 장 ---------- */
   function chMech(S, R) {
-    if (!R.mech.length) return '<p class="empty">피할 수 있던 피격·실수 디버프 없음 👍</p>';
+    if (!R.mech.length) return okLine('피할 수 있던 피격·실수 디버프 없음');
     const groups = []; R.mech.forEach(m => { const g = groups.find(x => x.n === m.n && x.k === m.k); if (g) g.L.push(m); else groups.push({ n: m.n, k: m.k, L: [m] }); });
     return groups.map(g => {
       const head = g.k === 'vuln' ? `실수 디버프 「${g.n}」` : g.k === 'spl' ? `「${g.n}」 휘말림` : g.k === 'carry' ? `내 「${g.n}」에 남을 끌어들임` : `「${g.n}」 피격`;
@@ -334,7 +341,7 @@
     const nm = g => U.abName(S, g), X = R.rot, out = [];
     // 콤보
     out.push(`<h4>콤보 ${X.comboN ? `<span class="meta">${X.comboN - X.combo.length} / ${X.comboN}번 정상</span>` : ''}</h4>`);
-    if (!X.combo.length) out.push(`<p class="meta">${X.comboN ? '콤보 끊긴 적 없음 👍' : '이 직업은 콤보 검사 대상이 아님'}</p>`);
+    if (!X.combo.length) out.push(X.comboN ? okLine('콤보 끊긴 적 없음') : '<p class="meta">이 직업은 콤보 검사 대상이 아님</p>');
     X.combo.slice(0, 6).forEach(c => out.push(`<div class="tu-row"><p><b>${U.mmss(c.t)}</b> ${U.esc(comboLine(S, c).replace(/^\d+:\d+\s*/, ''))}</p>
       <div class="tu-seq"><span class="lb">내 순서</span>${c.before.map(q => ic(S, q.g, 30, c.inter.includes(q) ? 'bad' : c.chain.includes(q.g) ? 'okk' : '')).join('<i>›</i>')}<i>›</i>${ic(S, c.g, 30, 'bad2')}</div>
       <div class="tu-seq"><span class="lb">이렇게</span>${c.chain.map((g, i) => ic(S, g, 30, c.missing.includes(g) ? 'need' : '') + (i < c.chain.length - 1 ? '<i>›</i>' : '')).join('')}<span class="meta" style="margin-left:6px">${c.chain.length}단계를 이어서 · 사이에 다른 무기 기술 금지</span></div>${rpBtn(S, c.t)}</div>`));
@@ -343,7 +350,7 @@
     const B = X.burst.slice().sort((a, b) => b.bad - a.bad).slice(0, 2).filter(b => b.bad > 0);
     out.push(`<h4>버스트 <span class="meta">시너지 구간 ${X.burst.length}번 중 아쉬운 ${B.length}번</span></h4>`);
     if (!X.burst.length) out.push('<p class="meta">파티 시너지·버스트 구간이 없는 판</p>');
-    else if (!B.length) out.push('<p class="meta">버스트 구간마다 큰 기술·GCD 다 채움 👍</p>');
+    else if (!B.length) out.push(okLine('버스트 구간마다 큰 기술·GCD 다 채움'));
     const BIG = new Set(X.bigUsed);
     B.forEach(b => {
       const seq = b.seq.slice(0, 16), rec = seq.filter(a => U.BURST.has(a.g)).concat(b.miss.map(m => ({ g: m.g, add: 1 }))).concat(seq.filter(a => BIG.has(a.g) && !U.BURST.has(a.g))).concat(seq.filter(a => a.gcd && !BIG.has(a.g) && !U.BURST.has(a.g)).slice(0, Math.max(2, b.want - 3)));
@@ -360,7 +367,7 @@
     return out.join('');
   }
   function chLive(S, R) {
-    if (!R.live.length) return '<p class="empty">이 판에서 안 죽음 👍</p>';
+    if (!R.live.length) return okLine('이 판에서 안 죽음');
     return R.live.map(l => `<div class="tu-ev"><h4>${U.mmss(l.t)} 「${U.esc(l.sk)}」 — 사망 ${l.first ? '<span class="tu-chip" style="background:#d6113f">전멸의 시작</span>' : l.inChain ? '<span class="tu-chip" style="background:#e58a00">전멸 연쇄 중</span>' : ''}${U.nl(S, l.sk)}</h4>
       <p>${U.esc(l.x.why)}</p><ul>
         <li>맞기 전 HP: ${l.x.hpB != null ? Math.round(l.x.hpB) + '%' : '기록 없음'}</li>
@@ -397,7 +404,15 @@
   }
 
   /* ================= 화면 ================= */
-  const CSS = `.tu-top{display:flex;justify-content:flex-end;margin:0 0 10px}.tu .tu-ppt{width:auto;border:0;border-radius:14px;padding:10px 18px;background:linear-gradient(135deg,#d6113f,#7b4fd6);color:#fff;font:inherit;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(123,79,214,.3)}.tu .tu-ppt small{display:block;font-weight:600;font-size:11.5px;opacity:.85}
+  const CSS = `.jst{--s:86px;position:relative;flex:none;width:var(--s);height:var(--s);border-radius:50%;box-sizing:border-box;border:calc(var(--s)*.055) solid #d81e3a;box-shadow:inset 0 0 0 calc(var(--s)*.035) #fff,inset 0 0 0 calc(var(--s)*.06) #d81e3a;color:#d81e3a;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:rotate(-14deg);font-weight:900;line-height:1.05;letter-spacing:-.02em;opacity:.9;background:radial-gradient(circle,rgba(216,30,58,.06),rgba(216,30,58,0) 70%);animation:jstIn .5s cubic-bezier(.3,.7,.4,1) var(--d,.2s) both;pointer-events:none;user-select:none}
+  .jst b{font-size:calc(var(--s)*.135);white-space:nowrap;letter-spacing:-.04em}.jst small{font-size:calc(var(--s)*.12);margin-top:calc(var(--s)*.05);border-top:calc(var(--s)*.025) solid currentColor;padding-top:calc(var(--s)*.04)}
+  .jst::after{content:'';position:absolute;inset:-12%;border-radius:50%;border:2px solid #d81e3a;opacity:0;animation:jstRing .6s ease-out calc(var(--d,.2s) + .22s)}
+  .jst.sm{--s:58px}.jst.xs{--s:44px;position:absolute;top:-8px;right:-6px}.jst.xs b{font-size:calc(var(--s)*.14)}.tu-g{position:relative}
+  @keyframes jstIn{0%{transform:rotate(-14deg) scale(2.6);opacity:0}55%{transform:rotate(-14deg) scale(.9);opacity:.95}75%{transform:rotate(-14deg) scale(1.05)}100%{transform:rotate(-14deg) scale(1);opacity:.9}}
+  @keyframes jstRing{0%{opacity:.6;transform:scale(.8)}100%{opacity:0;transform:scale(1.35)}}
+  .tu-ok{display:flex;align-items:center;gap:16px;padding:8px 6px}.tu-ok p{margin:0;display:flex;flex-direction:column}.tu-ok p b{font-size:15px}.tu-ok p span{font-size:13px;color:#d81e3a;font-weight:800}
+  @media (prefers-reduced-motion:reduce){.jst,.jst::after{animation:none}}
+.tu-top{display:flex;justify-content:flex-end;margin:0 0 10px}.tu .tu-ppt{width:auto;border:0;border-radius:14px;padding:10px 18px;background:linear-gradient(135deg,#d6113f,#7b4fd6);color:#fff;font:inherit;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(123,79,214,.3)}.tu .tu-ppt small{display:block;font-weight:600;font-size:11.5px;opacity:.85}
   .tu-cover{display:grid;grid-template-columns:auto 1fr;gap:14px 22px;align-items:center;background:linear-gradient(135deg,#fff4f6,#f3efff);border-radius:18px;padding:18px 20px}
   .tu-big{display:flex;flex-direction:column;align-items:center;min-width:120px}.tu-big b{font-size:72px;line-height:1;font-weight:900;color:#d6113f;font-family:var(--serif,inherit)}.tu-big span{font-weight:800;font-size:13px;color:#6f6c78}
   .tu-grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.tu-g{background:rgba(255,255,255,.75);border-radius:12px;padding:8px 6px;text-align:center}.tu-g span{display:block;font-size:12px;font-weight:700;color:#6f6c78}.tu-g b{display:block;font-size:30px;font-weight:900;line-height:1.15}.tu-g small{font-size:11px;color:#8a8796}
@@ -515,13 +530,26 @@
     return '';
   }
   let R0 = null;
+  const good = (kick, color, title, text) => `<div class="tp-good"><div><div class="tp-kick" style="color:${color}">${kick}</div><h2>${title}</h2><p class="tp-big">${text}</p><p class="tp-sub">이대로만 하면 됨 👏</p></div>${jst('참 잘했어요', '이대로만!', 'big')}</div>`;
   function deck(S, R) {
     R0 = R; const D = [], me = U.esc(R.me), job = U.esc(U.jobKo(R.job)), g = R.grade;
     const zone = U.esc(U.zoneOf(S));
     // 1. 표지
-    D.push({ cls: 'tp-cover', html: `<div class="tp-kick">1:1 과외 · ${zone}</div><h1>${me} <small>${job}</small></h1>
-      <div class="tp-cv"><div class="tp-bign"><b>${R.top.length}</b><span>고치면 되는 것</span></div><div class="tp-gr">${CATS.map(c => `<div><span>${c[1].slice(2)}</span><b style="color:${GC(g[c[0]])}">${GRADE(g[c[0]])}</b><small>${g[c[0]] == null ? '볼 것 없음' : g[c[0]] + '점'}</small></div>`).join('')}</div></div>
-      <div class="tp-strip">${strip(S, R)}</div>` });
+    { const vs = CATS.map(c => g[c[0]]).filter(v => v != null), OV = vs.length ? Math.round(vs.reduce((a, b) => a + b, 0) / vs.length) : null;
+      const M0 = R.mit, X0 = R.rot, noN = M0.rows.filter(r => r.st === 'none' && !r.weak).length;
+      const SUM = { mech: R.mech.length ? `피할 수 있던 것 ${R.mech.length}번` : '기믹 실수 없음', mit: M0.rows.length ? `안 막은 강한 공격 ${noN}번 · 허공 ${M0.wasted.length}번` : '볼 공격 없음', rot: `콤보 끊김 ${X0.combo.length} · GCD 공백 ${sec(X0.idle || 0)}`, live: R.live.length ? `사망 ${R.live.length}번` : '안 죽음' };
+      D.push({ cls: 'tp-cover', html: `<div class="tc">
+        <div class="tc-hd"><div><div class="tp-kick">1:1 과외 · ${zone}</div><h1>${me} <small>${job}</small></h1></div>
+          <div class="tc-ov" style="--gc:${GC(OV)}"><b>${GRADE(OV)}</b><span>종합 ${OV == null ? '-' : OV + '점'}</span></div></div>
+        <div class="tc-mid">
+          <div class="tc-hw">${R.top.length ? `<div class="tc-n"><b>${R.top.length}</b><span>오늘<br>고칠 것</span></div><p class="tc-vd">${U.esc(verdictOf(R))}</p>
+            <ol>${R.top.map((h, i) => `<li style="--c:${CATN[h.cat][2]}"><em>${i + 1}</em><div><i>${CATN[h.cat][1]}</i><span>${U.esc(h.title)}</span></div></li>`).join('')}</ol>
+            ${(() => { const gd = CATS.filter(c => g[c[0]] != null && g[c[0]] >= 90); return gd.length ? `<div class="tc-good">${jst('참 잘했어요', '', 'sm')}<p><b>잘한 것</b>${gd.map(c => U.esc(c[1].slice(2))).join(' · ')}<span>이대로만!</span></p></div>` : ''; })()}`
+            : `<div class="tc-allgood">${jst('참 잘했어요', '이대로만!', 'big')}<p>오늘은 고칠 게 없어!<br><small>아래 장에서 잘한 점만 확인하자</small></p></div>`}</div>
+          <div class="tc-gr">${CATS.map((c, k) => { const v = g[c[0]]; return `<div class="tc-g" style="--gc:${GC(v)};--d:${(.5 + k * .12).toFixed(2)}s"><span>${c[1]}</span><b>${GRADE(v)}</b><em>${v == null ? '볼 것 없음' : v + '점'}</em><i class="tc-bar"><u style="width:${v == null ? 0 : v}%"></u></i><small>${U.esc(SUM[c[0]])}</small>${v != null && v >= 90 ? jst('참 잘했어요', '', 'sm') : ''}</div>`; }).join('')}</div>
+        </div>
+        <div class="tc-st"><div class="tc-lg"><span>전투 흐름 · 10초 칸</span><i style="--c:#4cc38a">문제 없음</i><i style="--c:#f2b33d">경감 비움·콤보·공백</i><i style="--c:#e5484d">사망·피격</i><i style="--c:#b9b6c4">쓰러져 있음</i></div>${strip(S, R)}</div>
+      </div>` }); }
     // 2. 숙제 한눈에
     if (R.top.length) D.push({ html: `<div class="tp-kick">오늘의 숙제</div><h2>이 ${R.top.length}개만 고치면 된다</h2><div class="tp-ov">${R.top.map((h, i) => `<div style="--c:${CATN[h.cat][2]}"><b>${i + 1}</b><span class="tu-chip">${CATN[h.cat][1]}</span><p>${U.esc(h.title)}</p></div>`).join('')}</div>` });
     // 3. 숙제마다
@@ -540,29 +568,30 @@
     // 4. 분야별
     // ① 기믹
     const groups = []; R.mech.forEach(m => { const x = groups.find(q => q.n === m.n && q.k === m.k); if (x) x.L.push(m); else groups.push({ n: m.n, k: m.k, L: [m] }); });
-    D.push({ html: `<div class="tp-kick" style="color:${CATN.mech[2]}">① 기믹·이동</div><h2>${groups.length ? `피할 수 있던 것 ${R.mech.length}번` : '기믹 실수 없음 👍'}</h2>${groups.length ? `<div class="tp-list">${groups.map(x => `<div><b>${U.esc(x.k === 'vuln' ? `디버프 「${x.n}」` : x.k === 'carry' ? `내 「${x.n}」에 남이 휘말림` : `「${x.n}」`)}</b><span>${x.L.length}번 · ${x.L.map(m => U.mmss(m.t)).join(', ')}</span></div>`).join('')}</div>` : '<p class="tp-big">이 판은 장판·징 처리 깔끔했음</p>'}` });
+    D.push({ html: groups.length ? `<div class="tp-kick" style="color:${CATN.mech[2]}">① 기믹·이동</div><h2>피할 수 있던 것 ${R.mech.length}번</h2><div class="tp-list">${groups.map(x => `<div><b>${U.esc(x.k === 'vuln' ? `디버프 「${x.n}」` : x.k === 'carry' ? `내 「${x.n}」에 남이 휘말림` : `「${x.n}」`)}</b><span>${x.L.length}번 · ${x.L.map(m => U.mmss(m.t)).join(', ')}</span></div>`).join('')}</div>` : good('① 기믹·이동', CATN.mech[2], '기믹 실수 0번', '장판·징·디버프 처리 깔끔했음') });
     groups.filter(x => (x.k === 'hit' || x.k === 'spl') && !done.has('hit:' + x.n)).slice(0, 2).forEach(x => { const m = x.L[0], mm = miniMap(S, m); evSlide('① 기믹·이동', `${U.mmss(m.t)} 「${x.n}」 ${x.k === 'spl' ? '휘말림' : '피격'}`, CATN.mech[2], mm ? mm.lines : [], howCard(S, x.n), { k: 'mech', m }); });
     // ② 외생기
     const M = R.mit, ok = M.rows.filter(r => r.st === 'mine').length, pa = M.rows.filter(r => r.st === 'party').length, no = M.rows.filter(r => r.st === 'none' && !r.weak).length;
-    D.push({ html: `<div class="tp-kick" style="color:${CATN.mit[2]}">② 외생기</div><h2>외생기 점수 <b style="color:${GC(M.score)}">${M.score == null ? '-' : M.score}</b></h2>
+    D.push({ html: `<div class="tp-kick" style="color:${CATN.mit[2]}">② 외생기</div><h2>외생기 점수 <b style="color:${GC(M.score)}">${M.score == null ? '-' : M.score}</b></h2>${M.score != null && M.score >= 90 ? jst('참 잘했어요', '이대로만!', 'corner') : ''}
       <div class="tp-three"><div><b style="color:#1f8a55">${ok}</b><span>✔ 내가 막음</span></div><div><b style="color:#8a7a3a">${pa}</b><span>○ 파티가 막음</span></div><div><b style="color:#d6113f">${no}</b><span>✘ 아무도 안 막음</span></div><div><b style="color:#e58a00">${M.wasted.length}</b><span>허공에 쓴 경감</span></div></div>
       ${M.rows.filter(r => r.st === 'none' && !r.weak).slice(0, 4).map(r => `<p class="tp-line"><b>${U.mmss(r.t)}</b> 「${U.esc(r.n)}」 ✘ ${r.ready.length ? `→ ${U.mmss(Math.max(0, r.t - 8000))}~${U.mmss(Math.max(0, r.t - 1000))} 「${U.esc(r.ready[0])}」` : '(내 경감은 쿨)'}</p>`).join('')}
       ${M.never.length ? `<p class="tp-line">한 번도 안 쓴 기본 경감기: <b style="color:#d6113f">${M.never.map(U.esc).join(' · ')}</b></p>` : ''}` });
     // ③ 스킬
     const X = R.rot, wb = X.burst.slice().sort((a, b) => b.bad - a.bad)[0];
-    D.push({ html: `<div class="tp-kick" style="color:${CATN.rot[2]}">③ 스킬 꼬임·순서</div><h2>딜사이클 ${g.rot == null ? '' : `<b style="color:${GC(g.rot)}">${GRADE(g.rot)}</b>`}</h2>
+    D.push({ html: `<div class="tp-kick" style="color:${CATN.rot[2]}">③ 스킬 꼬임·순서</div><h2>딜사이클 ${g.rot == null ? '' : `<b style="color:${GC(g.rot)}">${GRADE(g.rot)}</b>`}</h2>${g.rot != null && g.rot >= 90 ? jst('참 잘했어요', '이대로만!', 'corner') : ''}
       <div class="tp-three"><div><b>${X.combo.length}</b><span>콤보 끊김${X.comboN ? ` / ${X.comboN}` : ''}</span></div><div><b>${sec(X.idle || 0)}</b><span>GCD 공백</span></div><div><b>${X.burst.filter(b => b.bad > 0).length}</b><span>아쉬운 버스트</span></div><div><b>${X.intr.length}</b><span>시전 끊김</span></div></div>
       ${X.combo.slice(0, 3).map(c => `<p class="tp-line">${U.esc(comboLine(S, c))}</p>`).join('')}${X.gaps.slice(0, 2).map(x => `<p class="tp-line"><b>${U.mmss(x.t)}</b> GCD ${sec(x.d)} 비움${x.during.length ? ` (보스: ${U.esc(x.during.join(', '))})` : ''}</p>`).join('')}` });
     if (X.combo.length && !done.has('combo')) evSlide('③ 스킬 꼬임·순서', '콤보 끊김', CATN.rot[2], X.combo.slice(0, 3).map(c => comboLine(S, c)), ['콤보 중간에 다른 무기 기술 금지'], { k: 'combo', c: X.combo[0] });
     if (wb && wb.bad >= 3 && !done.has('burst')) evSlide('③ 스킬 꼬임·순서', `${U.mmss(wb.s)} 버스트`, CATN.rot[2], [`GCD ${wb.got} / ${wb.want}번`], ['시너지 → 내 버프 → 큰 기술 순서로 20초 안에'], { k: 'burst', b: wb });
     // ④ 생존
-    D.push({ html: `<div class="tp-kick" style="color:${CATN.live[2]}">④ 생존·사망</div><h2>${R.live.length ? `사망 ${R.live.length}번` : '안 죽음 👍'}</h2>${R.live.map(l => `<p class="tp-line"><b>${U.mmss(l.t)}</b> 「${U.esc(l.sk)}」 ${l.first ? '<span class="tu-chip" style="background:#d6113f">전멸의 시작</span> ' : ''}— ${U.esc(l.x.why)}</p>`).join('')}` });
+    if (!R.live.length) D.push({ html: good('④ 생존·사망', CATN.live[2], '끝까지 안 죽음', '살아 있는 게 최고의 딜·힐') });
+    else D.push({ html: `<div class="tp-kick" style="color:${CATN.live[2]}">④ 생존·사망</div><h2>사망 ${R.live.length}번</h2>${R.live.map(l => `<p class="tp-line"><b>${U.mmss(l.t)}</b> 「${U.esc(l.sk)}」 ${l.first ? '<span class="tu-chip" style="background:#d6113f">전멸의 시작</span> ' : ''}— ${U.esc(l.x.why)}</p>`).join('')}` });
     R.live.filter(l => l.early && !done.has('death:' + l.sk)).slice(0, 2).forEach(l => evSlide('④ 생존·사망', `${U.mmss(l.t)} 「${l.sk}」 — 사망`, CATN.live[2], [l.x.why], howDeath(S, l), { k: 'death', l }));
     // 역할 점검
     D.push({ html: `<div class="tp-kick">${{ T: '탱커', H: '힐러', D: '딜러' }[R.role] || ''} 점검</div><h2>${job}로서 꼭 볼 것</h2><div class="tp-list">${R.roleck.map(r => `<div><b><span class="tu-dot" style="background:${r[2] == null ? '#a3a0b5' : GC(r[2] * 100)}">${r[2] == null ? '?' : r[2] >= 0.8 ? '✓' : '!'}</span> ${U.esc(r[0])}</b><span>${U.esc(r[1])}</span></div>`).join('')}</div>` });
     // 마지막: 체크리스트
     const H = (() => { const all = lsGet(), k = U.zoneOf(S) + '|' + R.me, L = all[k] || [], fk = fightKey(S); const prev = L.filter(x => x.f !== fk).sort((a, b) => (b.at || 0) - (a.at || 0))[0]; const cur = new Set(R.hw.map(h => h.key)); return prev ? prev.items.map(it => ({ t: it.t, fixed: !cur.has(it.k) })) : null; })();
-    D.push({ cls: 'tp-end', html: `<div class="tp-kick">다음 트라이 전에</div><h2>숙제 체크</h2>${R.top.length ? `<div class="tu-check tp-ck"><p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${(lsGet()['done:' + fightKey(S)] || []).length} / ${R.top.length}</span></p>${ckItems(R, lsGet()['done:' + fightKey(S)] || [])}</div>` : '<p class="tp-big">숙제 없음 👍</p>'}${H ? `<p class="tp-k">지난 판 숙제</p>${H.map(x => `<p class="tp-line" style="color:${x.fixed ? '#1f8a55' : '#d6113f'}">${x.fixed ? '✔ 고침' : '✘ 또 나옴'} — ${U.esc(x.t)}</p>`).join('')}` : ''}` });
+    D.push({ cls: 'tp-end', html: `<div class="tp-kick">다음 트라이 전에</div><h2>숙제 체크</h2>${R.top.length ? `<div class="tu-check tp-ck"><p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${(lsGet()['done:' + fightKey(S)] || []).length} / ${R.top.length}</span></p>${ckItems(R, lsGet()['done:' + fightKey(S)] || [])}</div>` : `<div class="tp-goodw">${jst('참 잘했어요', '이대로만!', 'big')}<p class="tp-big">숙제 없음 — 다음 판도 이대로!</p></div>`}${H ? `<p class="tp-k">지난 판 숙제</p>${H.map(x => `<p class="tp-line" style="color:${x.fixed ? '#1f8a55' : '#d6113f'}">${x.fixed ? '✔ 고침' : '✘ 또 나옴'} — ${U.esc(x.t)}</p>`).join('')}` : ''}` });
     return D;
   }
   const PCSS = `.tppt{position:fixed;inset:0;z-index:2147483000;background:#120f1c;display:flex;flex-direction:column;opacity:0;transition:opacity .25s;color:#16151a}.tppt.on{opacity:1}
@@ -598,6 +627,29 @@
   .tppt .tp-bar{height:52px;display:flex;align-items:center;gap:12px;padding:0 16px;color:#cfc8ea}.tppt .tp-bar button{width:auto;background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-weight:800;cursor:pointer}
   .tppt .tp-dots{flex:1;display:flex;gap:5px;justify-content:center;flex-wrap:wrap}.tppt .tp-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.25);cursor:pointer}.tppt .tp-dots i.on{background:#fff;transform:scale(1.25)}.tppt .tp-dots i.rp{box-shadow:0 0 0 2px #e5484d}
   .tppt .tp-pg{font-variant-numeric:tabular-nums;font-weight:800}
+  .tppt .tp-sl:not(.cur) .jst,.tppt .tp-sl:not(.cur) .jst::after{animation:none;opacity:0}.tppt .tp-sl.cur .jst{animation:jstIn .5s cubic-bezier(.3,.7,.4,1) var(--d,.45s) both}
+  .tppt .jst{--s:calc(10*var(--u))}.tppt .jst.big{--s:calc(30*var(--u))}.tppt .jst.corner{--s:calc(17*var(--u));position:absolute;top:calc(4*var(--u));right:calc(6*var(--u))}
+  .tppt .tp-good,.tppt .tp-goodw{height:100%;display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--u));padding:0 calc(4*var(--u)) 0 0}.tppt .tp-good h2{font-size:calc(5.4*var(--u))}.tppt .tp-good{padding:0 calc(6*var(--u)) 0 calc(2*var(--u))}.tppt .tp-good .tp-big{font-size:calc(3*var(--u))}.tppt .tp-sub{font-size:calc(2.2*var(--u));color:#d81e3a;font-weight:800;margin:calc(1*var(--u)) 0 0}
+  .tppt .tp-goodw{height:auto;justify-content:flex-start;padding-top:calc(3*var(--u))}
+  .tppt .tc{height:100%;display:flex;flex-direction:column;gap:calc(2.6*var(--u))}
+  .tppt .tc-hd{display:flex;justify-content:space-between;align-items:flex-start}.tppt .tc-hd h1{margin:0}
+  .tppt .tc-ov{display:flex;flex-direction:column;align-items:center;justify-content:center;width:calc(14*var(--u));height:calc(14*var(--u));border-radius:50%;background:conic-gradient(var(--gc) 0 100%);box-shadow:0 calc(.6*var(--u)) calc(2.4*var(--u)) color-mix(in srgb,var(--gc) 35%,transparent);color:#fff}.tppt .tc-ov b{font-size:calc(6.4*var(--u));line-height:1;font-weight:900}.tppt .tc-ov span{font-size:calc(1.4*var(--u));font-weight:800;opacity:.92}
+  .tppt .tc-mid{flex:1;min-height:0;display:grid;grid-template-columns:42% 1fr;gap:calc(2.6*var(--u))}
+  .tppt .tc-hw{background:#fff;border-radius:calc(1.6*var(--u));padding:calc(2.4*var(--u)) calc(2.8*var(--u));box-shadow:0 calc(.5*var(--u)) calc(2.4*var(--u)) rgba(80,60,140,.08);display:flex;flex-direction:column;gap:calc(1.4*var(--u));min-height:0;overflow:hidden}
+  .tppt .tc-n{display:flex;align-items:center;gap:calc(1.6*var(--u))}.tppt .tc-n b{font-size:calc(11*var(--u));line-height:.9;font-weight:900;color:#d6113f}.tppt .tc-n span{font-size:calc(2.2*var(--u));font-weight:900;color:#4a4757;line-height:1.2}
+  .tppt .tc-vd{margin:0;font-size:calc(1.8*var(--u));font-weight:700;color:#4a4757}
+  .tppt .tc-hw ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:calc(1*var(--u))}.tppt .tc-hw li{display:flex;align-items:center;gap:calc(1.4*var(--u));background:color-mix(in srgb,var(--c) 7%,#fff);border-left:calc(.6*var(--u)) solid var(--c);border-radius:calc(.8*var(--u));padding:calc(1*var(--u)) calc(1.4*var(--u));margin:0}.tppt .tc-hw li em{font-style:normal;font-size:calc(3.4*var(--u));font-weight:900;color:var(--c);line-height:1}.tppt .tc-hw li>div{display:flex;flex-direction:column;min-width:0}
+  .tppt .tc-good{margin-top:auto;display:flex;align-items:center;gap:calc(2*var(--u));border-top:1px dashed #e2dcef;padding-top:calc(1.4*var(--u))}.tppt .tc-good .jst{--s:calc(9*var(--u))}.tppt .tc-good p{margin:0;display:flex;flex-direction:column;font-size:calc(2*var(--u));font-weight:900}.tppt .tc-good p b{font-size:.7em;color:#6f6c78}.tppt .tc-good p span{font-size:.75em;color:#d81e3a}.tppt .tc-hw li i{font-style:normal;font-size:calc(1.35*var(--u));font-weight:900;color:var(--c)}.tppt .tc-hw li span{font-size:calc(2.1*var(--u));font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tppt .tc-allgood{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(2*var(--u));text-align:center;font-size:calc(2.6*var(--u));font-weight:900}.tppt .tc-allgood small{font-size:.6em;color:#6f6c78;font-weight:700}.tppt .tc-allgood .jst{--s:calc(22*var(--u))}
+  .tppt .tc-gr{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:calc(1.6*var(--u));min-height:0}
+  .tppt .tc-g{position:relative;background:#fff;border-radius:calc(1.6*var(--u));padding:calc(1.8*var(--u)) calc(2.2*var(--u));box-shadow:0 calc(.5*var(--u)) calc(2.4*var(--u)) rgba(80,60,140,.08);display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto auto;column-gap:calc(1.8*var(--u));align-items:center;overflow:hidden}
+  .tppt .tc-g::before{content:'';position:absolute;left:0;top:0;bottom:0;width:calc(.7*var(--u));background:var(--gc)}
+  .tppt .tc-g>span{grid-column:1/3;font-size:calc(1.6*var(--u));font-weight:900;color:#6f6c78}.tppt .tc-g>b{grid-row:2/4;font-size:calc(8*var(--u));line-height:1;font-weight:900;color:var(--gc)}.tppt .tc-g>em{font-style:normal;font-size:calc(2.4*var(--u));font-weight:900;align-self:end}
+  .tppt .tc-bar{display:block;height:calc(1*var(--u));border-radius:9px;background:#eeebf5;overflow:hidden;align-self:center}.tppt .tc-bar u{display:block;height:100%;background:var(--gc);border-radius:9px;transform-origin:left;transform:scaleX(0);transition:transform 1s cubic-bezier(.3,.7,.3,1) var(--d)}.tppt .tp-sl.cur .tc-bar u{transform:none}
+  .tppt .tc-g>small{grid-column:1/3;font-size:calc(1.45*var(--u));color:#6f6c78;font-weight:700;margin-top:calc(.6*var(--u))}
+  .tppt .tc-g .jst{position:absolute;right:calc(1.4*var(--u));top:calc(1.2*var(--u));--s:calc(10.5*var(--u));--d:calc(var(--d) + .4s)}
+  .tppt .tc-st{display:flex;flex-direction:column;gap:calc(.8*var(--u))}.tppt .tc-st .tu-strip{height:calc(2.6*var(--u))}
+  .tppt .tc-lg{display:flex;gap:calc(1.8*var(--u));align-items:center;font-size:calc(1.35*var(--u));color:#6f6c78;font-weight:700}.tppt .tc-lg span{font-weight:900;color:#4a4757;margin-right:auto}.tppt .tc-lg i{font-style:normal;display:flex;align-items:center;gap:calc(.6*var(--u))}.tppt .tc-lg i::before{content:'';width:calc(1.2*var(--u));height:calc(1.2*var(--u));border-radius:3px;background:var(--c)}
   /* 폰 세로 화면: 세로 카드 · 리플레이 위 · 해설 아래 */
   @media (max-aspect-ratio:4/5){
     .tppt .tp-deck{--u:calc((100vw - 24px) / 60);width:calc(60*var(--u));height:min(calc(100vh - 80px),calc(125*var(--u)))}
@@ -606,7 +658,7 @@
     .tppt .tp-ev.rpx{display:flex;flex-direction:column;gap:calc(1.2*var(--u));height:100%}.tppt .rpx .tp-l{display:contents}
     .tppt .rpx .tp-kick,.tppt .rpx h2{order:0;margin:0}.tppt .tp-ev.rpx .tp-r{order:1;flex:none;height:62%}.tppt .rpx .tp-cap{order:2}.tppt .rpx .tp-beats{order:3;flex:1 1 0;min-height:calc(14*var(--u))}
     .tppt .rpx h2{font-size:calc(3*var(--u))}.tppt .rpx .tp-beats li{font-size:calc(2.2*var(--u))}.tppt .tp-cap{font-size:calc(1.8*var(--u))}
-    .tppt .tp-cv{flex-direction:column;align-items:stretch;gap:calc(2*var(--u))}.tppt .tp-gr,.tppt .tp-three{grid-template-columns:repeat(2,1fr)}
+    .tppt .tp-cv{flex-direction:column;align-items:stretch;gap:calc(2*var(--u))}.tppt .tc-mid{grid-template-columns:1fr;grid-template-rows:auto auto}.tppt .tc-gr{grid-template-rows:auto auto}.tppt .tc-lg{flex-wrap:wrap}.tppt .tp-good{flex-direction:column;justify-content:center;text-align:center;padding:0}.tppt .tp-gr,.tppt .tp-three{grid-template-columns:repeat(2,1fr)}
     .tppt .tp-bar{gap:6px;padding:0 10px}.tppt .tp-dots{flex-wrap:wrap;max-width:46vw}
   }`;
   function ppt(S) {
@@ -629,7 +681,7 @@
         // 사망 순간 등에서 리플레이가 멈추면 남은 해설을 1.6초 간격으로 이어서 켬
         tk = setInterval(() => { if (cur !== i) return; const pp = rh.querySelector('.pp'); if (!pp || pp.textContent.trim() !== '▶') return; const nx = L.find(li => +li.dataset.bt > lastT + 150); if (nx) onT(+nx.dataset.bt); }, 1600); rh.innerHTML = '';
         mt = setTimeout(() => { if (cur !== i) return;
-          try { off = window.JamReplay.mount(rh, S.opt.replay, { zone: U.zoneOf(S), t0, mini: 1, pauseDeath: 1, onTime: onT }); } catch (e) { rh.innerHTML = `<p class="tp-wait">리플레이를 못 불러옴 (${U.esc(e.message)})</p>`; return; }
+          try { off = window.JamReplay.mount(rh, S.opt.replay, { zone: U.zoneOf(S), t0, mini: 1, pauseDeath: 1, focus: S.target, onTime: onT }); } catch (e) { rh.innerHTML = `<p class="tp-wait">리플레이를 못 불러옴 (${U.esc(e.message)})</p>`; return; }
           [0, 120, 500].forEach(d => setTimeout(() => { if (cur === i) fit(rh); }, d)); sl.scrollTop = 0; onT(t0); setTimeout(() => { const pp = rh.querySelector('.pp'); if (pp && pp.textContent.trim() === '▶' && cur === i) pp.click(); }, 700); }, 380); };
       go0(d.rp.t0);
       const ag = sl.querySelector('.tp-again'); if (ag && !ag._b) { ag._b = 1; ag.addEventListener('click', e => { e.stopPropagation(); go0(D[i].rp.t0); }); }

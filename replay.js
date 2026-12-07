@@ -369,7 +369,7 @@
     const CZ = opt.causes || [];
     D.deaths.forEach(d => { const c = CZ.find(x => (x.id === d.id || x.name === d.name) && Math.abs(x.t - d.t) < 2500); if (c) { d.why = c.why; if (c.sk) d.by = c.sk; } });
     let skStop = false, stopAtSkill = false, stopAtMist = (() => { try { return localStorage.getItem('jamkeon.rp.mx') !== '0'; } catch (e) { return true; } })(), mxNow = null, boost = false, spDown = 0, spWas = false, spTimer = 0;
-    let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = true, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '', focus = null, namesOn = true, castsOn = false, light = false;
+    let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = true, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '', focus = opt.focus != null ? String(opt.focus) : null, namesOn = true, castsOn = false, light = false;
     try { light = localStorage.getItem('jamkeon.rp.light') === '1'; } catch (e) { }
     // 타임라인: 보스 기술을 종류별 줄로 (막대 길이 = 시전 시간)
     const TLC = (() => { const out = []; if (D.ec.length) { for (const c of D.ec) { const o = out.find(x => x.n === c[1] && c[0] - x.s < 1500); if (o) continue; out.push({ n: c[1], s: c[0], d: c[3] || 1200 }); } } else D.casts.forEach(c => out.push({ n: c.n, s: c.t, d: c.e ? Math.max(600, c.e - c.t) : 1200 })); return out; })();
@@ -733,7 +733,7 @@
         ctx.globalAlpha = 1; });
       // 사람
       const deadD = new Map(D.deaths.filter(d => d.t <= t && t < d.rv).map(d => [d.id, d])), dead = new Set(deadD.keys()), side = Math.floor(t / 150) !== lastSide || force;
-      const PR = 16 * uu, scrPos = new Map();
+      const PR = 18 * uu, scrPos = new Map();
       // 지금 어그로 잡은 사람 (마지막 보스 평타 대상, 10초 넘게 평타가 없으면 그대로 유지)
       let agI = -1; for (let i = 0; i < D.agg.length; i++) { if (D.agg[i][0] > t) break; agI = i; }
       let agNow = agI >= 0 ? D.agg[agI][1] : null, agPrev = null, agAt = 0; if (agI >= 0) { for (let i = agI; i >= 0; i--) if (D.agg[i][1] !== agNow) { agPrev = D.agg[i][1]; agAt = D.agg[i + 1][0]; break; } }
@@ -754,7 +754,7 @@
         ctx.fillStyle = dd ? '#6d6a78' : col; ctx.beginPath(); ctx.arc(x, y, p.me ? PR * 1.12 : PR, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = hitNow && !dd ? '#ff3b4d' : '#fff'; ctx.lineWidth = hitNow && !dd ? 4.5 : p.me ? 3.5 : 2.5; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = `900 ${12.5 * uu}px ${FONT}`; ctx.fillStyle = dd ? '#d0cdd8' : '#fff'; ctx.fillText(dd ? '✕' : (p._slot || JOBK[p.job] || ''), x, y + 0.5);
+        ctx.font = `900 ${13.5 * uu}px ${FONT}`; ctx.fillStyle = dd ? '#d0cdd8' : '#fff'; ctx.fillText(dd ? '✕' : (p._slot || JOBK[p.job] || ''), x, y + 0.5);
         if (namesOn || mine) pill(mine ? String(p.name || '').replace(/'$/, '').slice(0, 7) : (Array.from(String(p.name || '').replace(/'$/, ''))[0] || ''), x, y + PR + 9 * uu, dd ? 'rgba(80,78,90,.9)' : 'rgba(12,10,18,.8)', dd ? '#bbb' : '#fff', 10.5 * uu, 800);
         ctx.textBaseline = 'alphabetic';
         if (!dd) {
@@ -769,7 +769,16 @@
             ctx.globalAlpha = focus && !mine ? .3 : 1; fl++;
           }
           // 방금 누른 기술(켰을 때만)
-          if (castsOn || mine) { const cs = p.casts || []; let lc = null; for (let i = cs.length - 1; i >= 0; i--) { if (cs[i][0] <= t) { if (t - cs[i][0] < 1400) lc = cs[i]; break; } } if (lc && lc[2]) { const yy = y + PR + (namesOn || mine ? 24 : 12) * uu, im = imgOf(lc[1]), sz = 16 * uu; ctx.font = `700 ${10.5 * uu}px ${FONT}`; const tw = ctx.measureText(String(lc[2]).slice(0, 10)).width, x0 = x - (tw + (im ? sz + 3 : 0)) / 2;
+          if (mine) { const cs = p.casts || [], L = []; for (let i = cs.length - 1; i >= 0 && L.length < 4; i--) { if (cs[i][0] > t) continue; if (t - cs[i][0] > 4000) break; if (cs[i][2]) L.push(cs[i]); }
+            const fs = 12 * uu, sz = 20 * uu, gap = 22 * uu; let yy = y + PR + (namesOn || mine ? 30 : 16) * uu;
+            L.forEach((c, k) => { const age = t - c[0], im = imgOf(c[1]), nm = String(c[2]).slice(0, 12); ctx.font = `800 ${fs}px ${FONT}`; const tw = ctx.measureText(nm).width, w = tw + (im ? sz + 5 * uu : 0) + 14 * uu, x0 = x - w / 2, pop = age < 180 ? 1 + .25 * (1 - age / 180) : 1;
+              ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (4000 - age) / 900)) * (k ? .78 : 1); ctx.translate(x, yy); ctx.scale(pop, pop); ctx.translate(-x, -yy);
+              ctx.fillStyle = k ? 'rgba(14,12,22,.78)' : 'rgba(30,60,140,.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, yy - sz / 2 - 3 * uu, w, sz + 6 * uu, 7 * uu) : ctx.rect(x0, yy - sz / 2 - 3 * uu, w, sz + 6 * uu); ctx.fill();
+              if (!k) { ctx.strokeStyle = '#8ab4ff'; ctx.lineWidth = 1.5; ctx.stroke(); }
+              if (im) ctx.drawImage(im, x0 + 4 * uu, yy - sz / 2, sz, sz);
+              ctx.fillStyle = k ? '#cfd6ea' : '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nm, x0 + (im ? sz + 9 * uu : 7 * uu) + tw / 2, yy + 1); ctx.textBaseline = 'alphabetic'; ctx.restore(); yy += gap; });
+            const spl = SC.pl[SC.pl.length - 1]; if (spl && L.length) { spl.cas = L.map(c => ({ id: c[1], n: String(c[2]), u: ICO(c[1]), a: t - c[0] })); spl.ca = spl.cas[0]; } }
+          else if (castsOn) { const cs = p.casts || []; let lc = null; for (let i = cs.length - 1; i >= 0; i--) { if (cs[i][0] <= t) { if (t - cs[i][0] < 1400) lc = cs[i]; break; } } if (lc && lc[2]) { const yy = y + PR + (namesOn || mine ? 24 : 12) * uu, im = imgOf(lc[1]), sz = 16 * uu; ctx.font = `700 ${10.5 * uu}px ${FONT}`; const tw = ctx.measureText(String(lc[2]).slice(0, 10)).width, x0 = x - (tw + (im ? sz + 3 : 0)) / 2;
               if (im) { ctx.drawImage(im, x0, yy - sz / 2 - 3 * uu, sz, sz); } outlined(String(lc[2]).slice(0, 10), x0 + (im ? sz + 3 : 0) + tw / 2, yy + 1, 10.5 * uu, '#cfe3ff', 700);
               const spl = SC.pl[SC.pl.length - 1]; if (spl) spl.ca = { id: lc[1], n: String(lc[2]), u: ICO(lc[1]), a: t - lc[0] }; } }
           // 실수 디버프
@@ -909,6 +918,7 @@
     el.querySelector('.nm').addEventListener('change', e => { namesOn = e.target.checked; draw(true); });
     el.querySelector('.cs').addEventListener('change', e => { castsOn = e.target.checked; draw(true); });
     rng.addEventListener('input', () => { t = +rng.value; draw(true); });
+    if (focus) el.querySelectorAll('.rpl .p').forEach(x => x.classList.toggle('fo', x.dataset.id === focus));
     el.querySelectorAll('.rpl .p').forEach(r => r.addEventListener('click', () => { focus = focus === r.dataset.id ? null : r.dataset.id; el.querySelectorAll('.rpl .p').forEach(x => x.classList.toggle('fo', x.dataset.id === focus)); evKey = ''; draw(true); }));
     el.querySelectorAll('.trk i.cb2').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); t = Math.max(0, +b.dataset.t - 1000); draw(true); }));
     // 키보드: 스페이스 재생/멈춤 · ←→ 5초 · , . 1초

@@ -29,7 +29,7 @@
 .r3 .pn.dd{background:rgba(80,78,90,.85);color:#c9c6d4}.r3 .pn.me{outline:2px solid #8ab4ff}
 .r3 .jl{background:#e4e1f2;color:#1c1a24;font-size:11.5px;font-weight:900;padding:1px 7px;border-radius:999px;margin-bottom:3px;text-align:center}
 .r3 .ag{color:#ffd23f;font-size:22px;line-height:1;text-shadow:0 0 3px #3a2a00,0 0 2px #3a2a00;margin-bottom:1px;animation:r3ag .45s ease-out}.r3 .ag.sub{font-size:17px;animation:none}.r3 .ag.fly{font-size:32px;animation:none;filter:drop-shadow(0 0 6px #ffd23f)}@keyframes r3ag{from{transform:translateY(-14px) scale(1.6);opacity:.2}}
-.r3 .ci{display:flex;align-items:center;gap:4px;background:rgba(12,10,18,.82);color:#cfe3ff;font-size:11px;font-weight:800;padding:2px 7px 2px 2px;border-radius:7px;margin-bottom:3px}.r3 .ci img{width:22px;height:22px;border-radius:5px;display:block}
+.r3 .cis{display:flex;flex-direction:column-reverse;align-items:center}.r3 .ci.fo{background:rgba(30,60,140,.94);color:#fff;font-size:13px;box-shadow:0 0 0 1.5px #8ab4ff;animation:r3ag .3s ease-out}.r3 .ci.fo img{width:22px;height:22px}.r3 .ci{display:flex;align-items:center;gap:4px;background:rgba(12,10,18,.82);color:#cfe3ff;font-size:11px;font-weight:800;padding:2px 7px 2px 2px;border-radius:7px;margin-bottom:3px}.r3 .ci img{width:22px;height:22px;border-radius:5px;display:block}
 .r3 .mk{background:#ffd23f;color:#2a1600;font-size:15px;font-weight:900;padding:3px 10px;white-space:nowrap;box-shadow:0 0 0 2px rgba(42,22,0,.6),0 4px 12px rgba(0,0,0,.4);border-radius:999px;margin-bottom:3px;text-align:center}
 .r3 .mk.mx{background:#ff4d5e;color:#fff;box-shadow:0 0 0 2px rgba(80,0,10,.6),0 4px 12px rgba(0,0,0,.4)}
 .r3 .bs{display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -169,7 +169,7 @@
       const eyeW = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }), eyeB = new T.MeshBasicMaterial({ color: 0x111111 });
       [-1, 1].forEach(sx => { const ew = new T.Mesh(new T.SphereGeometry(0.13, 14, 10), eyeW); ew.position.set(sx * 0.17, 0.42, 0.33); body.add(ew); const pu = new T.Mesh(new T.SphereGeometry(0.065, 10, 8), eyeB); pu.position.set(sx * 0.17, 0.43, 0.44); body.add(pu); });
       nose.material.color.set(0xffa928);
-      g.scale.setScalar(1.3); g.userData = { mat, body, nose, base, cage, col, plate, pk: '' }; scene.add(g); g.userData.pick = { k: 'pl', id: p.id }; PL.set(p.id, g); return g;
+      g.scale.setScalar(1.5); g.userData = { mat, body, nose, base, cage, col, plate, pk: '' }; scene.add(g); g.userData.pick = { k: 'pl', id: p.id }; PL.set(p.id, g); return g;
     }
     // 필드 기물·쫄: 이름으로 실제 모습에 가깝게 (골렘 · 심핵 · 물거품/회오리 · 불/물 구체 · 모그 · 촉수 · 꼬리 · 사하긴 …)
     const SM = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o || {}));
@@ -329,7 +329,10 @@
       // 사람
       const mk = new Map((S.mk || []).filter(q => !q.mx).map(q => [q.id, q.s])), mx = new Map((S.mk || []).filter(q => q.mx).map(q => [q.id, q.s]));
       const plSeen = new Set();
+      const anyFo = (S.pl || []).some(q => q.fo);
       (S.pl || []).forEach(p => { plSeen.add(p.id); const g = playerMesh(p), u = g.userData; g.visible = true;
+        { const dim = anyFo && !p.fo; if (u.dim !== dim) { u.dim = dim; g.traverse(o => { if (o.material && o !== u.plate) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m._o0 == null) { m._o0 = m.opacity; m._t0 = m.transparent; } m.transparent = dim ? true : m._t0; m.opacity = dim ? m._o0 * 0.28 : m._o0; m.needsUpdate = true; }); } }); u.plate.material.opacity = dim ? 0.35 : 1; }
+          g.scale.setScalar(p.fo ? 1.85 : 1.5); }
         g.position.copy(P3(p.x, p.y, 0)); if (p.h != null && !p.dd) g.rotation.y = p.h;
         u.body.rotation.x = p.dd ? Math.PI / 2 : 0; u.body.position.y = p.dd ? 0.45 : 0.85; u.nose.visible = !p.dd;
         u.mat.color.set(p.dd ? 0x6d6a78 : u.col); u.mat.emissive.set(p.hit && !p.dd ? 0xff2030 : 0x000000); u.mat.emissiveIntensity = p.hit ? 0.9 : 0;
@@ -347,8 +350,8 @@
         const pk = [p.slot || p.job, p.name, p.role, !!p.dd, !!p.fo].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.fo ? p.name : (Array.from(String(p.name || ''))[0] || ''), p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.0145 * o.ar, 0.0145, 1); u.ar = o.ar; }
         u.base0 = 0.02; u.plate.position.y = 0.02; u.plate.visible = S.nm !== false || p.fo;
         const agx = p.dd ? [] : (S.agX || []).filter(q => q.id === p.id), star = (S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<span class="ag">★</span>' : '') + agx.map(q => `<span class="ag sub" style="color:${esc(q.col)}" title="${esc(q.n)}">★</span>`).join('');
-        const ca = p.ca && !p.dd ? `<div class="ci" style="opacity:${Math.max(0.2, 1 - p.ca.a / 1400).toFixed(2)}">${p.ca.u && !BADI.has(p.ca.u) ? `<img src="${esc(ALTU.get(p.ca.u) || p.ca.u)}" data-o="${esc(p.ca.u)}" alt="" onerror="window.__jamBadIco&&window.__jamBadIco(this)">` : ''}<span>${esc(p.ca.n.slice(0, 10))}</span></div>` : '';
-        if (top || star || ca) label('p' + p.id, P3(p.x, p.y, p.dd ? 1.6 : 3.1), '', `<div style="display:flex;flex-direction:column;align-items:center">${ca}${top}${star ? `<div style="display:flex;gap:1px;align-items:flex-end">${star}</div>` : ''}</div>`, g); });
+        const ca = p.cas && p.cas.length && !p.dd ? `<div class="cis">${p.cas.map((c, k) => `<div class="ci${k ? '' : ' fo'}" style="opacity:${(Math.max(0, Math.min(1, (4000 - c.a) / 900)) * (k ? .8 : 1)).toFixed(2)}">${c.u && !BADI.has(c.u) ? `<img src="${esc(ALTU.get(c.u) || c.u)}" data-o="${esc(c.u)}" alt="" onerror="window.__jamBadIco&&window.__jamBadIco(this)">` : ''}<span>${esc(c.n.slice(0, 12))}</span></div>`).join('')}</div>` : p.ca && !p.dd ? `<div class="ci" style="opacity:${Math.max(0.2, 1 - p.ca.a / 1400).toFixed(2)}">${p.ca.u && !BADI.has(p.ca.u) ? `<img src="${esc(ALTU.get(p.ca.u) || p.ca.u)}" data-o="${esc(p.ca.u)}" alt="" onerror="window.__jamBadIco&&window.__jamBadIco(this)">` : ''}<span>${esc(p.ca.n.slice(0, 10))}</span></div>` : '';
+        if (top || star || ca) label('p' + p.id, P3(p.x, p.y, p.dd ? 1.8 : p.fo ? 4.3 : 3.6), '', `<div style="display:flex;flex-direction:column;align-items:center">${ca}${top}${star ? `<div style="display:flex;gap:1px;align-items:flex-end">${star}</div>` : ''}</div>`, g); });
       PL.forEach((g, k) => { if (!plSeen.has(k)) g.visible = false; });
       // 탱교: 별이 이전 탱커 머리 위에서 포물선으로 새 탱커에게 날아감
       if (S.agP && S.agMs < 1100) { const A = (S.pl || []).find(q => q.id === S.agP), B = (S.pl || []).find(q => q.id === S.ag);
