@@ -170,6 +170,37 @@
       nose.material.color.set(0xffa928);
       g.scale.setScalar(1.1); g.userData = { mat, body, nose, base, cage, col, plate, pk: '' }; scene.add(g); g.userData.pick = { k: 'pl', id: p.id }; PL.set(p.id, g); return g;
     }
+    // 필드 기물·쫄: 이름으로 실제 모습에 가깝게 (골렘 · 심핵 · 물거품/회오리 · 불/물 구체 · 모그 · 촉수 · 꼬리 · 사하긴 …)
+    const SM = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o || {}));
+    function objModel(n) {
+      const G = new T.Group(); let anim = null;
+      if (/골렘|golem/i.test(n)) { const st = SM(0x7d6e5c, { flatShading: true });
+        const body = new T.Mesh(new T.BoxGeometry(2.2, 2.2, 1.5), st); body.position.y = 2.2; const head = new T.Mesh(new T.DodecahedronGeometry(0.75, 0), st); head.position.y = 3.8;
+        const eye = new T.Mesh(new T.SphereGeometry(0.16, 10, 8), new T.MeshBasicMaterial({ color: 0xffb040 })); eye.position.set(0, 3.85, 0.62);
+        [-1, 1].forEach(sx => { const arm = new T.Mesh(new T.BoxGeometry(0.7, 2.1, 0.7), st); arm.position.set(sx * 1.5, 1.9, 0); G.add(arm); const leg = new T.Mesh(new T.BoxGeometry(0.8, 1.2, 0.8), st); leg.position.set(sx * 0.6, 0.6, 0); G.add(leg); });
+        G.add(body, head, eye); G.scale.setScalar(1.4); }
+      else if (/심핵|heart|코어|core/i.test(n)) { const h = new T.Mesh(new T.OctahedronGeometry(2.6, 0), SM(0xff3a4a, { emissive: 0xff1030, emissiveIntensity: 0.8, roughness: 0.3, flatShading: true })); h.position.y = 3.4; h.scale.y = 1.3; G.add(h);
+        anim = t => { const k = 1 + 0.12 * Math.sin(t * 6); h.scale.set(k, k * 1.3, k); h.rotation.y = t * 0.8; }; }
+      else if (/물거품|소용돌이|회오리|토네이도|tornado|plume|whirl|cyclone|돌풍/i.test(n)) { const water = /물|수|wave|water/.test(n), col = water ? 0x4fb3ff : 0x7fe3a0;
+        const c1 = new T.Mesh(new T.ConeGeometry(1.6, 4.2, 24, 4, true).rotateX(Math.PI), new T.MeshStandardMaterial({ color: col, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false, emissive: col, emissiveIntensity: 0.3 })); c1.position.y = 2.1;
+        const c2 = c1.clone(); c2.scale.setScalar(0.6); c2.position.y = 2.4; G.add(c1, c2); anim = t => { c1.rotation.y = t * 4; c2.rotation.y = -t * 6; }; }
+      else if (/구체|orb|sphere|불꽃|화염|불덩이|fire|flame/i.test(n)) { const fire = /화염|불|fire|flame/i.test(n), col = fire ? 0xff7a1a : /얼음|ice/i.test(n) ? 0x9fe3ff : /번개|雷|thunder/i.test(n) ? 0xb48cff : 0xffd166;
+        const o = new T.Mesh(new T.SphereGeometry(1.1, 24, 18), new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9, roughness: 0.3 })); o.position.y = 2;
+        const halo = new T.Mesh(new T.SphereGeometry(1.6, 20, 14), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.22, depthWrite: false })); halo.position.y = 2; G.add(o, halo);
+        anim = t => { const y = 2 + 0.3 * Math.sin(t * 2.5); o.position.y = halo.position.y = y; halo.scale.setScalar(1 + 0.12 * Math.sin(t * 5)); }; }
+      else if (/모그|쿠뿌|뿌쿠|moogle|kupo/i.test(n)) { const w = SM(0xf6f2ea), body = new T.Mesh(new T.SphereGeometry(0.85, 20, 16), w); body.position.y = 1; const head = new T.Mesh(new T.SphereGeometry(0.7, 20, 16), w); head.position.y = 2.1;
+        const pom = new T.Mesh(new T.SphereGeometry(0.28, 14, 10), SM(0xff4f8a, { emissive: 0x661030 })); pom.position.y = 3.25; const st = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 0.5, 6), SM(0x333333)); st.position.y = 2.9;
+        [-1, 1].forEach(sx => { const wg = new T.Mesh(new T.ConeGeometry(0.35, 0.8, 4).rotateZ(sx * Math.PI / 2), SM(0xb48cff)); wg.position.set(sx * 0.95, 1.3, -0.3); G.add(wg); });
+        G.add(body, head, pom, st); anim = t => { pom.position.y = 3.25 + 0.08 * Math.sin(t * 6); }; }
+      else if (/촉수|tentacle/i.test(n)) { const c = SM(0x8a4fb0), seg = []; for (let k = 0; k < 5; k++) { const m = new T.Mesh(new T.CylinderGeometry(0.55 - k * 0.09, 0.65 - k * 0.09, 1.1, 12), c); m.position.y = 0.55 + k * 1.05; G.add(m); seg.push(m); }
+        anim = t => seg.forEach((m, k) => { m.position.x = Math.sin(t * 2 + k * 0.6) * k * 0.18; }); }
+      else if (/꼬리|tail/i.test(n)) { const c = SM(0x3c7fb0, { roughness: 0.5 }); for (let k = 0; k < 4; k++) { const m = new T.Mesh(new T.SphereGeometry(0.9 - k * 0.15, 16, 12), c); m.position.set(0, 0.8 + k * 0.9, -k * 0.4); G.add(m); } const fin = new T.Mesh(new T.ConeGeometry(0.6, 1.4, 4), c); fin.position.set(0, 4.3, -1.6); G.add(fin); }
+      else if (/사하긴|sahagin|어인/i.test(n)) { const c = SM(0x3d8f8a), b = new T.Mesh(new T.CylinderGeometry(0.55, 0.7, 1.7, 14), c); b.position.y = 0.95; const h = new T.Mesh(new T.ConeGeometry(0.55, 0.9, 12).rotateX(Math.PI / 2), c); h.position.set(0, 2.05, 0.2); const sp = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 2.6, 6), SM(0xd8c08a)); sp.position.set(0.7, 1.4, 0.2); G.add(b, h, sp); }
+      else if (/드래곤|dragon|용$/i.test(n)) { const c = SM(0x5a3d7a), b = new T.Mesh(new T.SphereGeometry(1.1, 18, 14), c); b.scale.set(1, 0.8, 1.5); b.position.y = 1.6; const h = new T.Mesh(new T.ConeGeometry(0.5, 1.4, 10).rotateX(Math.PI / 2), c); h.position.set(0, 2.2, 1.8);
+        [-1, 1].forEach(sx => { const w = new T.Mesh(new T.ConeGeometry(1.2, 2.4, 3).rotateZ(sx * Math.PI / 2), SM(0x7a5aa0, { side: T.DoubleSide })); w.position.set(sx * 1.8, 2.2, 0); G.add(w); }); G.add(b, h); }
+      else return null;
+      G.traverse(x => { if (x.isMesh) x.castShadow = true; }); return { m: G, anim };
+    }
     function enemyMesh(e) {
       let g = EN.get(e.id); if (g) return g;
       g = new T.Group(); let m;
@@ -190,7 +221,7 @@
         const ring = new T.Mesh(new T.RingGeometry(5.8, 6, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffaa3c, transparent: true, opacity: 0.6, depthWrite: false })); ring.position.y = 0.025; ring.visible = false; g.add(ring); g.userData.ring = ring; // 폭발 범위는 시전(대폭발) 장판으로 보여 줌
       } else if (e.k === 'gaol') { m = new T.Mesh(new T.BoxGeometry(1.8, 2.4, 1.8), new T.MeshStandardMaterial({ color: 0xa9a6b8, roughness: 0.9 })); m.position.y = 1.2; }
       else if (/감옥|gaol/i.test(e.n)) { m = new T.Mesh(new T.DodecahedronGeometry(1.15, 0), new T.MeshStandardMaterial({ color: 0x8d7a66, roughness: 0.85, flatShading: true })); m.position.y = 1.15; } // 걸어다니는 쫄(감옥 간수)
-      else { m = new T.Mesh(new T.CylinderGeometry(0.7, 0.8, 1.6, 16), new T.MeshStandardMaterial({ color: 0xb0637a })); m.position.y = 0.8; }
+      else { const o = objModel(String(e.n || '')); if (o) { m = o.m; if (o.anim) g.userData.anim = o.anim; } else { m = new T.Mesh(new T.CylinderGeometry(0.7, 0.8, 1.6, 16), new T.MeshStandardMaterial({ color: 0xb0637a })); m.position.y = 0.8; } }
       m.castShadow = true; g.add(m); g.userData.m = m; scene.add(g); g.userData.pick = { k: 'en', id: e.id }; EN.set(e.id, g); return g;
     }
 
@@ -270,7 +301,7 @@
         for (let i = fi; i < FX.length; i++) FX[i].visible = false; }
       // 적
       const enSeen = new Set(), jailed = new Set();
-      (S.en || []).forEach(e => { enSeen.add(e.id); const g = enemyMesh(e); g.visible = true; g.position.copy(P3(e.x, e.y, 0)); if (e.h != null && e.k === 'boss') g.rotation.y = e.h;
+      (S.en || []).forEach(e => { enSeen.add(e.id); const g = enemyMesh(e); g.visible = true; g.position.copy(P3(e.x, e.y, 0)); if (e.h != null && (e.k === 'boss' || e.k === 'add')) g.rotation.y = e.h;
         if (e.k === 'boss') { const u = g.userData; u.m.position.y = 2.1; g.scale.setScalar(1); if (!u.sw) { u.sw = new T.Mesh(new T.RingGeometry(0.85, 1, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff8a3d, transparent: true, depthWrite: false })); u.sw.position.y = 0.05; g.add(u.sw); } u.sw.visible = false; u.sw.position.y = 0.05;
           if (e.gone) { const q = Math.min(1, (e.evA || 0) / 600); if (q >= 1) { g.visible = false; enSeen.delete(e.id); return; } g.position.y = q * q * 14; }
           else if (e.leap && e.leap.lA == null) { const q = e.leap.q; g.position.y = Math.sin(Math.PI * q) * Math.min(10, 2.5 + e.leap.d * 0.35); u.sw.visible = q > 0.05; u.sw.scale.setScalar(1.2 + (1 - Math.sin(Math.PI * q)) * 1.5); u.sw.material.opacity = 0.35; u.sw.position.y = 0.05 - g.position.y; }
@@ -327,6 +358,7 @@
       raf = requestAnimationFrame(frame);
       if (fol && last) { const p = (last.pl || []).find(q => q.id === fol); if (p) { ctr.copy(P3(p.x, p.y, 0)); const d = ctr.clone().sub(ctl.target).multiplyScalar(0.15); ctl.target.add(d); cam.position.add(d); } }
       if (Math.abs(fitT - fitR) > 0.02) { fitR += (fitT - fitR) * 0.08; if (!moved && !fol) view(curView); }
+      { const tt = performance.now() / 1000; EN.forEach(g => { if (g.visible && g.userData.anim) g.userData.anim(tt); }); }
       ctl.update(); const cp0 = shake ? cam.position.clone() : null; if (shake) { cam.position.x += (Math.random() - .5) * shake; cam.position.y += (Math.random() - .5) * shake; } renderer.render(scene, cam); if (cp0) cam.position.copy(cp0); placeLabels();
     }
     frame();
