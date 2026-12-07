@@ -501,7 +501,7 @@
     const toS = (x, y) => { const s = cw / 2 / (VR * 1.08); return [cw / 2 + (x - D.cx) * s, cw / 2 + (y - D.cy) * s]; };
     const noteS = q => { const s = cw / 2 / 108; return [cw / 2 + q[0] * s, cw / 2 + q[1] * s]; }; // 노트 반지름 100 = 판 반지름
     const nS = cw0 => cw0 / 2 / 108;
-    let ghostCache = { k: null, g: null };
+    let ghostCache = { k: null, g: null }; const ansG = opt.ans && opt.ans.n ? ghostOf(opt.zone, opt.ans.n) : null;
     function curCast() { let c = null; for (const x of D.casts) { if (x.t <= t) c = x; else break; } return c; }
     // 공략 카드의 장판(반투명 빨강 / 안전 = 초록)
     function drawZones(g, fade) {
@@ -739,7 +739,13 @@
       let agNow = agI >= 0 ? D.agg[agI][1] : null, agPrev = null, agAt = 0; if (agI >= 0) { for (let i = agI; i >= 0; i--) if (D.agg[i][1] !== agNow) { agPrev = D.agg[i][1]; agAt = D.agg[i + 1][0]; break; } }
       D.PL.forEach(p => {
         const dd = dead.has(p.id), a = at(D.pos[p.id], dd ? deadD.get(p.id).t : t); let [x, y] = toS(a[1], a[2]); const col = RC[p._role], mine = focus === String(p.id);
-        if (ghost && mine && ghostCache.g && live && p._slot && ghostCache.g.roles[p._slot]) { const [gx, gy] = noteS(ghostCache.g.roles[p._slot]); ctx.strokeStyle = col; ctx.globalAlpha = .5; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(gx, gy); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+        const gA = ansG && t >= opt.ans.t - 7000 && t <= opt.ans.t + 5000 ? ansG : live && ghostCache.g;
+        if (ghost && mine && gA && p._slot && gA.roles[p._slot]) { // 정답 자리 화살표: 내 자리 → 공략상 내 자리
+          const q = gA.roles[p._slot], [gx, gy] = noteS(q), gm = Math.hypot((a[1] - D.cx) / D.R * 100 - q[0], (a[2] - D.cy) / D.R * 100 - q[1]) / 100 * D.R, ok = gm < 2.5;
+          ctx.globalAlpha = .95; ctx.strokeStyle = '#2e9e55'; ctx.lineWidth = 2.5 * uu; ctx.setLineDash([5 * uu, 4 * uu]); ctx.beginPath(); ctx.arc(gx, gy, PR * 1.25, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          if (!ok) { const L = Math.hypot(gx - x, gy - y) || 1, ux = (gx - x) / L, uy = (gy - y) / L, sx = x + ux * PR * 2.1, sy = y + uy * PR * 2.1, ex = gx - ux * PR * 1.35, ey = gy - uy * PR * 1.35;
+            if (L > PR * 3.6) { ctx.strokeStyle = '#2e9e55'; ctx.lineWidth = 3 * uu; ctx.setLineDash([7 * uu, 5 * uu]); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]); const h = 9 * uu; ctx.fillStyle = '#2e9e55'; ctx.beginPath(); ctx.moveTo(ex + ux * h * .4, ey + uy * h * .4); ctx.lineTo(ex - ux * h - uy * h * .65, ey - uy * h + ux * h * .65); ctx.lineTo(ex - ux * h + uy * h * .65, ey - uy * h - ux * h * .65); ctx.closePath(); ctx.fill(); } }
+          ctx.globalAlpha = 1; pill(ok ? '✓ 정답 자리' : '정답 자리 · ' + Math.round(gm) + 'm', gx, gy + PR * 1.25 + 12 * uu, '#2e9e55', '#fff', 12 * uu, 800); }
         ctx.globalAlpha = focus && !mine ? .3 : 1;
         if (mine) { ctx.fillStyle = 'rgba(120,170,255,.22)'; ctx.beginPath(); ctx.arc(x, y, PR * 2, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#8ab4ff'; ctx.lineWidth = 2.5; ctx.stroke(); }
         // 맞는 순간 빨간 테두리

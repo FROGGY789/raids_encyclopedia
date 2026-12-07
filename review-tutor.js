@@ -318,7 +318,7 @@
     if (ans) lines.push(`공략상 내 자리(${slot}): ${Math.hypot(ans[0], ans[1]) < 12 ? '한가운데' : `${dirOf(ans[0], ans[1])}쪽`} · 거기까지 ${Math.round(m2(Math.hypot(ans[0] - here[0], ans[1] - here[1])))}m 떨어져 있었음`);
     else if (zone && !/buf|safe|ok/.test(String(zone.k || ''))) lines.push('공략 카드의 위험 지대(빨강) 안에 서 있었음');
     else if (!gh) lines.push('이 기술은 공략 카드에 자리 정보가 없음 — 보라 선(내 6초 이동 경로)만 참고');
-    return { svg, lines, card: gh && gh.title };
+    return { svg, lines, card: gh && gh.title, ans: !!ans };
   }
 
   /* ---------- 분야별 장 ---------- */
@@ -523,13 +523,14 @@
       const mm = ref.k === 'mech' ? miniMap(S, m) : null;
       if (mm) { push(m.t - 2600, 'me', mm.lines[0]); push(m.t - 1800, 'me', mm.lines[1]); }
       push(m.t, 'hit', ref.k === 'vuln' ? `「${m.n}」 디버프 붙음 — ${sec(m.d)} 동안 받는 피해 증가` : m.k === 'spl' ? `쾅 — ${(m.car || []).join('·')}에게 찍힌 「${m.n}」에 같이 맞음${m.amt ? ` (${U.num(m.amt)})` : ''}` : `쾅 — 「${m.n}」에 맞음${m.amt ? ` (${U.num(m.amt)})` : ''}`);
-      if (mm && mm.lines[2]) push(m.t + 600, 'fix', mm.lines[2]);
+      if (mm && mm.lines[2]) push(m.t + 600, 'fix', mm.lines[2] + (mm.ans ? ' → 화면의 초록 화살표 끝이 정답 자리' : ''));
       const h = ref.k === 'mech' ? howCard(S, m.n) : []; if (h[0]) push(m.t + 1400, 'fix', '정답: ' + h[0]); if (h[1]) push(m.t + 2200, 'fix', h[1]);
     } else if (ref.k === 'death') {
       const l = ref.l; cast(l.sk, l.x.kb ? l.x.kb.t : l.t);
       l.x.ev.slice(-4).forEach(h => push(h.t, 'hit', `「${nm(h.g)}」 −${U.num(h.amt)}${h.hpB != null ? ` (맞기 전 HP ${Math.round(h.hpB)}%)` : h.hpA != null ? ` (맞은 뒤 HP ${Math.round(h.hpA)}%)` : ''}`));
       push(l.t, 'dead', `쓰러짐 — ${l.x.why}`);
       if (l.x.mit.length || l.ready.length) push(l.t + 500, 'me', `켜져 있던 경감: ${l.x.mit.length ? l.x.mit.map(a => a.n).join(' · ') : '없음'}${l.ready.length ? ` · 쓸 수 있었던 내 것: ${l.ready.join(' · ')}` : ''}`);
+      const dm = l.sk ? miniMap(S, { t: l.t, n: l.sk }) : null; if (dm && dm.ans) push(l.t + 300, 'fix', dm.lines[2] + ' → 초록 화살표 끝이 정답 자리');
       howDeath(S, l).slice(0, 2).forEach((x, i) => push(l.t + 1200 + i * 800, 'fix', (i ? '' : '다음엔: ') + x));
     } else if (ref.k === 'mit') {
       const r = ref.r; if (r.ready.length) push(r.t - 8000, 'fix', `지금부터 7초 안에 「${r.ready[0]}」 넣을 타이밍`);
@@ -611,7 +612,8 @@
     const evSlide = (kick, title, color, what, how, ref, num) => {
       const B = ref && hasRp(S) && !['combo', 'burst', 'cd'].includes(ref.k) ? beats(S, R, ref) : null, seq = ref ? seqHtml(S, ref) : '';
       const t0 = B && B.length ? Math.max(0, Math.min(B[0].t - 2500, (ref.l ? ref.l.t : ref.m ? ref.m.t : ref.r ? ref.r.t : ref.w ? ref.w.t : ref.g ? ref.g.t : B[0].t) - 6000)) : 0;
-      if (B && B.length) { D.push({ rp: { t0, B }, html: `<div class="tp-ev two rpx" style="--c:${color}"><div class="tp-l"><div class="tp-kick">${kick}</div><h2>${num ? `<span class="tp-num">${num}</span>` : ''}${U.esc(title)}</h2>
+      const an = ref && ref.k === 'mech' ? { n: ref.m.n, t: ref.m.t } : ref && ref.k === 'death' && ref.l.sk ? { n: ref.l.sk, t: ref.l.t } : null;
+      if (B && B.length) { D.push({ rp: { t0, B, an }, html: `<div class="tp-ev two rpx" style="--c:${color}"><div class="tp-l"><div class="tp-kick">${kick}</div><h2>${num ? `<span class="tp-num">${num}</span>` : ''}${U.esc(title)}</h2>
         <div class="tp-cap"><button type="button" class="tp-again">↺ 장면 다시</button><span>리플레이 시간에 맞춰 해설이 켜져 · 줄을 누르면 그 순간부터</span></div>${beatHtml(B)}</div>
         <div class="tp-r"><div class="tp-rh"><p class="tp-wait">리플레이 준비 중…</p></div></div></div>` }); return; }
       D.push({ rp: null, html: `<div class="tp-ev${B && B.length || seq ? ' two' : ''}" style="--c:${color}"><div class="tp-l"><div class="tp-kick">${kick}</div><h2>${num ? `<span class="tp-num">${num}</span>` : ''}${U.esc(title)}</h2>
@@ -741,7 +743,7 @@
         // 사망 순간 등에서 리플레이가 멈추면 남은 해설을 1.6초 간격으로 이어서 켬
         tk = setInterval(() => { if (cur !== i) return; const pp = rh.querySelector('.pp'); if (!pp || pp.textContent.trim() !== '▶') return; const nx = L.find(li => +li.dataset.bt > lastT + 150); if (nx) onT(+nx.dataset.bt); }, 1600); rh.innerHTML = '';
         mt = setTimeout(() => { if (cur !== i) return;
-          try { off = window.JamReplay.mount(rh, S.opt.replay, { zone: U.zoneOf(S), t0, mini: 1, pauseDeath: 1, focus: S.target, onTime: onT }); } catch (e) { rh.innerHTML = `<p class="tp-wait">리플레이를 못 불러옴 (${U.esc(e.message)})</p>`; return; }
+          try { off = window.JamReplay.mount(rh, S.opt.replay, { zone: U.zoneOf(S), t0, mini: 1, pauseDeath: 1, focus: S.opt.replay._num2act ? S.opt.replay._num2act[S.target] : S.target, ans: d.rp.an, onTime: onT }); } catch (e) { rh.innerHTML = `<p class="tp-wait">리플레이를 못 불러옴 (${U.esc(e.message)})</p>`; return; }
           [0, 120, 500].forEach(d => setTimeout(() => { if (cur === i) fit(rh); }, d)); sl.scrollTop = 0; onT(t0); setTimeout(() => { const pp = rh.querySelector('.pp'); if (pp && pp.textContent.trim() === '▶' && cur === i) pp.click(); }, 700); }, 380); };
       go0(d.rp.t0);
       const ag = sl.querySelector('.tp-again'); if (ag && !ag._b) { ag._b = 1; ag.addEventListener('click', e => { e.stopPropagation(); go0(D[i].rp.t0); }); }
