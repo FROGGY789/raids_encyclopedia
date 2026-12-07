@@ -604,8 +604,10 @@
     // 트라이 줄 = 보스 체력바: 많이 깎을수록 게이지가 길어지고 빨강 → 주황 → 노랑 → 초록 (클리어는 꽉 찬 초록)
     const hpCol = d => d >= 1 ? '#1f9d55' : d >= .8 ? '#5cb85c' : d >= .6 ? '#c9b400' : d >= .4 ? '#e88a1a' : '#d6113f';
     const hpBg = x => { const d = x.kill ? 1 : x.pct != null ? Math.max(0, Math.min(1, 1 - x.pct / 100)) : 0, c = hpCol(d), w = (d * 100).toFixed(1);
-      // 바 안에서 왼쪽 → 오른쪽으로 빨강 → 주황 → 노랑 → 초록 (전체 칸 기준 색이라 많이 깎을수록 초록까지 닿음) · 진도가 한눈에 보이게 진하게
-      return `linear-gradient(90deg,transparent ${w}%,var(--card,#fff) ${w}%),linear-gradient(90deg,rgba(214,17,63,.42),rgba(232,138,26,.42) 40%,rgba(201,180,0,.42) 65%,rgba(31,157,85,.45) 100%)`; };
+      // 바 안에서 왼쪽 빨강 → 그 트라이 진도의 색까지 색이 이어서 바뀜 (진도 0~d 구간의 색을 바 길이에 꽉 채워 펼침) · 연하기는 예전처럼 옅게
+      const PAL = [[0, 235, 20, 80], [.22, 250, 110, 20], [.42, 245, 190, 0], [.62, 150, 205, 20], [1, 20, 175, 95]], at = q => { let i = 0; while (i < PAL.length - 2 && q > PAL[i + 1][0]) i++; const A = PAL[i], B = PAL[i + 1], f = Math.max(0, Math.min(1, (q - A[0]) / (B[0] - A[0]))); return [1, 2, 3].map(j => Math.round(A[j] + (B[j] - A[j]) * f)); };
+      const N = 7, st = []; for (let i = 0; i <= N; i++) { const q = d * i / N, c2 = at(q), al = (.17 + .05 * (i / N)).toFixed(3); st.push(`rgba(${c2.join(',')},${al}) ${(d * 100 * i / N).toFixed(1)}%`); }
+      return `linear-gradient(90deg,${st.join(',')},transparent ${w}%)`; };
     const pct = x => x.kill ? '<b style="color:#1f9d55">클리어</b>' : x.pct != null ? `<b style="color:${hpCol(1 - x.pct / 100)}">${Math.round(x.pct * 10) / 10}%</b>` : '';
     w.innerHTML = `<div class="tr-p" style="pointer-events:auto;transition:opacity .25s;${open ? '' : 'opacity:0;'}background:var(--card,#fff);border:1px solid var(--line,#dddbe2);border-left:0;border-radius:0 14px 14px 0;box-shadow:0 10px 30px -12px rgba(0,0,0,.35);max-height:80vh;overflow:auto;width:178px;padding:8px 6px">
       <div style="font-size:12px;font-weight:800;color:var(--sub,#6f6c78);padding:2px 6px 6px">${esc(T.zone || '')} · ${LIST.length}트${rsel >= 0 ? ` <span style="font-weight:600">(${new Date(RG[rsel][0].start).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })})</span>` : ''}</div>
