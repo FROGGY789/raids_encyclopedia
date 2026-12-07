@@ -91,6 +91,12 @@
 .fbrp .hd{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:14px}.fbrp .hd .m{color:#6f6c78;font-size:13px}
 .fbrp .fbx{margin-left:auto;width:32px;height:32px;border:0;border-radius:50%;background:#221d3d14;color:#221d3d;font:inherit;font-size:15px;font-weight:800;cursor:pointer;display:grid;place-items:center;padding:0}
 .fbrpi{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#221d3d;color:#fff;box-shadow:0 6px 14px -8px #221d3d}.fbrpi.act{background:#7b4fd6}
+.jf .on.split{grid-template-columns:70px minmax(0,1fr) minmax(0,1.35fr);align-items:start}
+.jf .on.split>.onx{grid-column:3;grid-row:1/span 4;position:sticky;top:8px;margin-top:0}
+.jf .on.split>.ogx{grid-column:2}.jf .on.split>.ogx .og{grid-template-columns:1fr}
+.jf .on.split .no{font-size:48px}
+.jf .on.split .jrp{grid-template-columns:minmax(0,1fr)!important;max-width:min(100%,calc(100vh - 170px))}
+@media(max-width:1100px){.jf .on.split{grid-template-columns:86px 1fr}.jf .on.split>.onx{grid-column:1/-1;grid-row:auto;position:static}.jf .on.split>.ogx{grid-column:1/-1}}
 .jf .on .onx{grid-column:1/-1;overflow:hidden;max-height:0;opacity:0;transition:max-height .45s cubic-bezier(.2,.8,.2,1),opacity .35s;margin-top:4px}.jf .on .onx.open{max-height:2400px;opacity:1}
 .onx .m,.fbrp .m{color:#6f6c78;font-size:12.5px;margin:10px 0 6px}
 .og{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin:8px 0 4px}.og>div{border-radius:14px;padding:12px 14px;background:#f8f7fc;font-size:14px;line-height:1.6}.og>div>b,.og2>div>b{display:block;font-size:12.5px;color:#4b3bd6;margin-bottom:4px}
@@ -401,10 +407,15 @@
   function inBind(root, S, api) {
     root.querySelectorAll('.fbrpi').forEach(b => b.addEventListener('click', async ev => {
       ev.stopPropagation(); const on = b.closest('.on'); let px = on.querySelector('.onx');
-      if (px) { if (px._off) px._off(); px.classList.remove('open'); b.classList.remove('act'); setTimeout(() => px.remove(), 280); return; }
+      if (px) { if (px._off) px._off(); px.classList.remove('open'); b.classList.remove('act'); const og = on.querySelector('.ogx'); if (og) og.remove(); setTimeout(() => { px.remove(); on.classList.remove('split'); }, 280); return; }
       const zone = api.zoneOf(S), g = guideHtml(zone, b.dataset.ab);
       px = document.createElement('div'); px.className = 'onx';
-      px.innerHTML = `${g}${b.dataset.fr ? '<div class="m">리플레이 불러오는 중…</div><div class="rh"></div>' : ''}${!g && !b.dataset.fr ? '<div class="m">이 기믹은 공략 카드가 아직 없어요.</div>' : ''}`;
+      // 리플레이가 있으면: 왼쪽 = 설명(+공략), 오른쪽 = 리플레이(스크롤해도 따라옴) → 읽으면서 같이 봄
+      if (b.dataset.fr) {
+        on.classList.add('split');
+        px.innerHTML = '<div class="m">리플레이 불러오는 중…</div><div class="rh"></div>';
+        if (g) { const og = document.createElement('div'); og.className = 'ogx'; og.innerHTML = g; on.appendChild(og); }
+      } else px.innerHTML = g || '<div class="m">이 기믹은 공략 카드가 아직 없어요.</div>';
       on.appendChild(px); b.classList.add('act'); requestAnimationFrame(() => px.classList.add('open'));
       if (b.dataset.fr) { try { px._off = await rpMount(px.querySelector('.rh'), px.querySelector('.m'), (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, zone); } catch (e) { px.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; } }
     }));
