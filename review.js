@@ -165,7 +165,7 @@ html.jh-on .rv-fab{display:none}
 .rv button:disabled{opacity:.5;cursor:default}
 .rv a{color:inherit;text-decoration:none}.rv .hint a{text-decoration:underline}
 .rv .x{margin-left:auto;width:36px;height:36px;padding:0;font-size:18px}
-.rv-bd{overflow:auto;padding:20px clamp(16px,3vw,40px) 60px}
+.rv-bd{overflow:auto;scrollbar-gutter:stable;padding:20px clamp(16px,3vw,40px) 60px}
 .rv input,.rv select,.rv textarea{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid var(--line,#dddbe2);background:var(--card,#ececef);color:inherit;box-sizing:border-box}
 .rv textarea{width:100%;min-height:120px;resize:vertical}
 .rv .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
@@ -747,7 +747,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const rowsOf = () => arr.map((x, i) => ({ i: i + 1, x, s: cache[x.r.code] || null }));
     // 보던 판이 있으면 위 메뉴(트라이 비교 · 전투 리포트 · 개인 코칭)를 그대로 보여 줌 → 언제든 그 판으로 돌아감
     const modeBar = from ? `<div class="jf" style="padding:0;margin:0 0 12px"><div class="jmode" role="group" aria-label="보기"><button type="button" aria-pressed="true">📊 트라이 비교<small>공격대에 담은 판만</small></button>${window.JamFB ? '<button type="button" data-fm="fb" aria-pressed="false">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>' : ''}<button type="button" data-fm="party" aria-pressed="false">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-fm="coach" aria-pressed="false">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div></div>` : '';
-    bd.innerHTML = `<div class="cmp${from ? ' cmpj' : ''}"><div class="row ctop" style="margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px"><button type="button" class="back">← 기록으로</button>${from ? `<h2 class="ctt">${esc(String(zone).replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, ''))}</h2><span class="meta">${esc(zone)} · 트라이 ${arr.length}번 비교</span>` : ''}</div>${modeBar}
+    bd.innerHTML = `<div class="cmp${from ? ' cmpj' : ''}"><div class="row ctop" style="margin:0 0 2px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px"><button type="button" class="back">← 기록으로</button>${from ? `<h2 class="ctt">${esc(String(zone).replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, ''))}</h2><span class="meta">${esc(zone)} · 트라이 ${arr.length}번 비교</span>` : ''}</div>${modeBar}
       ${from ? '' : `<h2 class="dtitle">${esc(zone)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${arr.length}번 비교</small></h2>`}
       <p class="ddesc">트라이마다 파티원 전원을 같은 기준(100점)으로 매김. 실제 전투 시간(칠 수 없는 구간 제외) 기준.</p>
       <div class="dbar"><span class="prog hint"></span></div><div class="cbody"></div></div>`;
