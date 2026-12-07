@@ -46,6 +46,7 @@
 .jf .stc ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .jf .stc li{display:grid;grid-template-columns:26px 1fr;gap:6px;font-size:14px;line-height:1.55;color:#2b2433}
 .jf .stc .stb b{font-weight:900;color:var(--c2)}.jf .stc .stb em,.jf .on em,.fbppt em{font-style:normal;font-weight:800;background:linear-gradient(transparent 58%,#ffe48a 58%);border-radius:2px;padding:0 1px}
+.fbppt em{background:none!important;color:#ffd84d!important;font-weight:800}.fbppt b.k{color:#c4b5ff!important}.fbppt .opt .glass>div b{color:#ff9fb0!important}.fbppt .opt .f>div b{color:#8ff0b5!important}
 .jf .on .pt>div>div b,.fbppt .opt .glass>div b{font-weight:900;color:#c0304d}.jf .on .pt>.f>div b,.fbppt .opt .f>div b{color:#1f8a55}.jf .on b.k,.fbppt b.k{color:#4b3bd6}.jf .stc b.k{color:#4b3bd6}
 .jf .stc li>i{font-style:normal;font-size:17px;line-height:1.3}
 .jf .onote{display:grid;gap:16px}
@@ -134,7 +135,7 @@
 .jf .on .pt .f .pat{font-weight:800;color:#1f6b45;margin-bottom:4px}
 .fbppt .bar .fbx{width:34px;height:34px;padding:0!important;display:grid;place-items:center;font-size:15px!important;line-height:1}
 .fbppt .bar button{flex:none;white-space:nowrap;border:1px solid #ffffff40;background:#ffffff14;color:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;cursor:pointer}
-.fbppt .dots{flex:1;display:flex;gap:4px;justify-content:center}.fbppt .dots i{width:7px;height:7px;border-radius:50%;background:#ffffff40;transition:all .3s}.fbppt .dots i.on{background:#fff;width:20px;border-radius:4px}
+.fbppt .dots{flex:1;display:flex;gap:4px;justify-content:center}.fbppt .dots{align-items:center}.fbppt .dots i{cursor:pointer;position:relative;width:7px;height:7px;border-radius:50%;background:#ffffff40;transition:all .3s}.fbppt .dots i::after{content:"";position:absolute;inset:-7px -3px}.fbppt .dots i:hover{background:#ffffffaa}.fbppt .dots i.on{background:#fff;width:20px;border-radius:4px}
 .fbppt .ld{font-size:20px;font-weight:800;opacity:.85}
 `;
     document.head.appendChild(st);
@@ -523,7 +524,7 @@
       if (!ov.isConnected) return;
       const L = F.A && F.A.N ? slides(S, F.A, api) : ['<h2 style="margin:auto">트라이 기록을 못 읽었어요</h2>'];
       N = L.length; stage.innerHTML = L.map(h => `<div class="sl">${h}</div>`).join('');
-      ov.querySelector('.dots').innerHTML = L.map(() => '<i></i>').join('');
+      ov.querySelector('.dots').innerHTML = L.map((_, k) => `<i data-k="${k}" title="${k + 1}번째 슬라이드"></i>`).join(''); ov.querySelectorAll('.dots i').forEach(d => d.addEventListener('click', ev => { ev.stopPropagation(); go(+d.dataset.k); }));
       rpBind(stage, S, api, ov); g3dBind(stage, api.zoneOf(S));
       requestAnimationFrame(() => go(0));
     });
