@@ -175,7 +175,11 @@
     const SM = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o || {}));
     function objModel(n) {
       const G = new T.Group(); let anim = null;
-      if (/골렘|golem/i.test(n)) { const st = SM(0x7d6e5c, { flatShading: true });
+      if (/말뚝|nail/i.test(n)) { const rock = SM(0x241612, { roughness: 0.9, flatShading: true }), sp = new T.Mesh(new T.ConeGeometry(0.9, 4.2, 6, 3), rock); sp.position.y = 2.1; // 염옥의 말뚝: 용암 금이 빛나는 검은 가시
+        const vein = new T.Mesh(new T.ConeGeometry(0.94, 4.24, 6, 3), new T.MeshBasicMaterial({ color: 0xff7a1a, wireframe: true, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false })); vein.position.y = 2.1;
+        const glow = new T.Mesh(new T.CircleGeometry(1.8, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false })); glow.position.y = 0.04; G.add(sp, vein, glow);
+        anim = t => { const q = 0.55 + 0.45 * Math.sin(t * 3); vein.material.opacity = 0.45 + q * 0.5; glow.material.opacity = 0.25 + q * 0.35; }; }
+      else if (/골렘|golem/i.test(n)) { const st = SM(0x7d6e5c, { flatShading: true });
         const body = new T.Mesh(new T.BoxGeometry(2.2, 2.2, 1.5), st); body.position.y = 2.2; const head = new T.Mesh(new T.DodecahedronGeometry(0.75, 0), st); head.position.y = 3.8;
         const eye = new T.Mesh(new T.SphereGeometry(0.16, 10, 8), new T.MeshBasicMaterial({ color: 0xffb040 })); eye.position.set(0, 3.85, 0.62);
         [-1, 1].forEach(sx => { const arm = new T.Mesh(new T.BoxGeometry(0.7, 2.1, 0.7), st); arm.position.set(sx * 1.5, 1.9, 0); G.add(arm); const leg = new T.Mesh(new T.BoxGeometry(0.8, 1.2, 0.8), st); leg.position.set(sx * 0.6, 0.6, 0); G.add(leg); });
@@ -216,6 +220,9 @@
           const pu = new T.Mesh(new T.SphereGeometry(0.15, 12, 10), bM); pu.position.set(sx * 0.42, 5.0, 1.42); g.add(pu);
           const br = new T.Mesh(new T.BoxGeometry(0.85, 0.2, 0.22), bM); br.position.set(sx * 0.5, 5.5, 1.22); br.rotation.z = sx * 0.5; br.rotation.y = sx * 0.25; g.add(br); });
         const mo = new T.Mesh(new T.TorusGeometry(0.38, 0.07, 8, 20, Math.PI), bM); mo.position.set(0, 4.42, 1.25); g.add(mo); // 입꼬리 내려간 입
+        if (/이프리트|ifrit/i.test(e.n || '')) { const hm = new T.MeshStandardMaterial({ color: 0x2a201c, roughness: 0.4, flatShading: true }); // 이프리트: 머리 옆에서 뒤로 휘는 큰 뿔
+          [-1, 1].forEach(sx => { const a1 = new T.Mesh(new T.CylinderGeometry(0.28, 0.45, 1.6, 8), hm); a1.position.set(sx * 1.25, 5.9, 0.2); a1.rotation.set(-0.4, 0, -sx * 0.8); g.add(a1);
+            const a2 = new T.Mesh(new T.ConeGeometry(0.28, 1.8, 8), hm); a2.position.set(sx * 2.0, 6.9, -0.4); a2.rotation.set(-1.0, 0, -sx * 0.2); g.add(a2); }); }
         const fc = new T.Mesh(new T.CircleGeometry(5, 32, -Math.PI / 2 - 0.5, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xe5484d, transparent: true, opacity: 0.25, depthWrite: false })); fc.position.y = 0.02; g.add(fc);
       } else if (e.k === 'bomb') {
         m = new T.Mesh(new T.IcosahedronGeometry(0.95, 1), new T.MeshStandardMaterial({ color: 0xff9a3d, roughness: 0.7, flatShading: true })); m.position.y = 0.95;

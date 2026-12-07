@@ -1047,7 +1047,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const r = o.r || (o.sh === 'd' ? 5 : 11);
       const g = new T.Group();
       const mat = track(new T.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.15 }));
-      if (o.sh === 'd') {
+      const sp = name && !o.plain ? special(String(name).replace(/#\d+$/, ''), r, col, p, g) : 0;
+      if (sp) { if (!(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ''), { size: sp.ls || 6 }); l.position.y = sp.top + 6; g.add(l); } }
+      else if (o.sh === 'd') {
         // 오브젝트: 받침 위에 떠 있는 마름모(보스·몬스터·애드의 기둥 모양과 구별)
         const d = new T.Mesh(track(new T.OctahedronGeometry(r * 0.95)), track(new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.2 })));
         d.scale.set(1, 1.45, 1); d.position.y = r * 1.6 + 2; d.castShadow = true; g.add(d);
@@ -1070,6 +1072,46 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       g.position.copy(W3(p));
       G.units.add(g);
       return g;
+    }
+    // 이름으로 실제 모습에 가깝게: 이프리트(뿔 달린 짐승) · 분신(반투명 불꽃) · 말뚝(용암 금이 빛나는 검은 가시) — 리플레이 3D와 같은 생김새
+    function special(n, r, col, p, g) {
+      const S = (c, o) => track(new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6, flatShading: true }, o || {})));
+      const add = (geo, m, x, y, z) => { const me = new T.Mesh(track(geo), m); me.position.set(x || 0, y || 0, z || 0); me.castShadow = true; g.add(me); return me; };
+      if (/말뚝/.test(n)) {
+        const big = /대형/.test(n), R = big ? r * 0.55 : r * 0.75, H = big ? r * 3.4 : r * 3.6, ph = p[0] * 0.13;
+        const rock = S(0x241612, { roughness: 0.9 }), lava = track(new T.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false }));
+        const sp = add(new T.ConeGeometry(R, H, 6, 3), rock, 0, H / 2, 0); sp.rotation.y = ph;
+        const vein = add(new T.ConeGeometry(R * 1.04, H * 1.01, 6, 3), track(new T.MeshBasicMaterial({ color: 0xff7a1a, wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false })), 0, H / 2, 0); vein.rotation.y = ph; vein.castShadow = false;
+        for (let k = 0; k < 4; k++) { const sh = add(new T.ConeGeometry(R * 0.38, H * 0.42, 5), rock, Math.sin(k * 1.7 + ph) * R * 0.9, H * 0.16, Math.cos(k * 1.7 + ph) * R * 0.9); sh.rotation.set(Math.cos(k * 1.7 + ph) * 0.45, 0, -Math.sin(k * 1.7 + ph) * 0.45); }
+        const glow = add(new T.CircleGeometry(R * 1.9, 32), lava, 0, 0.45, 0); glow.rotation.x = -Math.PI / 2; glow.castShadow = false;
+        animators.push(t => { const q = 0.55 + 0.45 * Math.sin(t * 3 + ph * 7); vein.material.opacity = 0.45 + q * 0.5; lava.opacity = 0.3 + q * 0.35; });
+        return { top: H, ls: 5 };
+      }
+      if (/이프리트|ifrit|분신/i.test(n)) {
+        const ghost = /분신/.test(n), k = r / 14 * 1.9;
+        const fur = ghost ? track(new T.MeshStandardMaterial({ color: 0xff6a2a, emissive: 0xff4a10, emissiveIntensity: 0.9, transparent: true, opacity: 0.55, roughness: 0.4, depthWrite: false })) : S(0x8e2a18, { roughness: 0.55 });
+        const horn = ghost ? fur : S(0x2a201c, { roughness: 0.4 }), eye = track(new T.MeshBasicMaterial({ color: 0xffe066 }));
+        const body = add(new T.SphereGeometry(6 * k, 18, 12), fur, 0, 10 * k, -1 * k); body.scale.set(1, 0.85, 1.55);
+        const chest = add(new T.SphereGeometry(5 * k, 16, 12), fur, 0, 12.5 * k, 5 * k);
+        const head = add(new T.SphereGeometry(3.6 * k, 16, 12), fur, 0, 16 * k, 9.5 * k); head.scale.set(1, 0.9, 1.15);
+        const snout = add(new T.ConeGeometry(2 * k, 4 * k, 8).rotateX(Math.PI / 2), fur, 0, 15 * k, 13.5 * k);
+        [-1, 1].forEach(sx => {
+          add(new T.SphereGeometry(0.6 * k, 8, 6), eye, sx * 1.5 * k, 17 * k, 12.2 * k);
+          // 뿔: 머리 옆에서 뒤로 휘어 올라감 (두 마디)
+          const h1 = add(new T.CylinderGeometry(0.9 * k, 1.5 * k, 6 * k, 8), horn, sx * 3.6 * k, 20 * k, 8 * k); h1.rotation.set(-0.5, 0, -sx * 0.75);
+          const h2 = add(new T.CylinderGeometry(0.5 * k, 0.9 * k, 6 * k, 8), horn, sx * 6.4 * k, 23.6 * k, 5.8 * k); h2.rotation.set(-1.0, 0, -sx * 0.3);
+          const h3 = add(new T.ConeGeometry(0.5 * k, 5 * k, 8), horn, sx * 7.2 * k, 27 * k, 2.6 * k); h3.rotation.set(-1.6, 0, sx * 0.2);
+          [4, -6].forEach(zz => { const lg = add(new T.CylinderGeometry(1.4 * k, 1.1 * k, 8 * k, 8), fur, sx * 3.6 * k, 4 * k, zz * k); lg.rotation.x = zz > 0 ? -0.1 : 0.1; });
+        });
+        // 불꽃 갈기 · 꼬리: 등 위에서 일렁임
+        const fm = track(new T.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false })), fl = [];
+        for (let i = 0; i < 7; i++) { const f = add(new T.ConeGeometry(1.5 * k, 5 * k, 7), fm, (i % 2 ? 1 : -1) * (i % 3) * 0.9 * k, 17 * k + (i < 3 ? 0 : -3 * k), (9 - i * 2.6) * k); f.castShadow = false; f.userData.y0 = f.position.y; fl.push(f); }
+        const tail = add(new T.ConeGeometry(1.6 * k, 8 * k, 8), fm, 0, 12 * k, -11 * k); tail.rotation.x = -2.2; tail.castShadow = false;
+        animators.push(t => { fl.forEach((f, i) => { const q = 1 + 0.25 * Math.sin(t * 9 + i * 1.3); f.scale.set(1, q, 1); f.position.y = f.userData.y0 + (q - 1) * 2.5 * k; }); fm.opacity = 0.6 + 0.2 * Math.sin(t * 13); if (ghost) fur.opacity = 0.45 + 0.15 * Math.sin(t * 5); });
+        g.userData.beast = { ghost };
+        return { top: 29 * k };
+      }
+      return 0;
     }
     // 필드 마커: 게임과 같은 색·모양 (A·1 빨강, B·2 노랑, C·3 파랑, D·4 보라 / 글자는 원, 숫자는 사각)
     const WM = { A: '#e8474d', B: '#f0b92c', C: '#3d8fe0', D: '#a65ee0', 1: '#e8474d', 2: '#f0b92c', 3: '#3d8fe0', 4: '#a65ee0' };
@@ -1482,9 +1524,17 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         e.fall = { grp, shadow, sz, fire, ice, r: o.r || 10 }; }); }
     // 속성 효과(불기둥·얼음 가시·회오리·낙뢰·물기둥·바위): 원형 '피할 장판'이 다 퍼지는 순간 한 번 터짐 — 리플레이와 같은 elfx.js
     { const lineOf3 = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
-      if (window.JamEL) ENT.forEach(e => { if (e.kind !== 'zone' || e.fall) return; const o = items[e.idx] || {}; if (o.z !== 'c' || (o.k && o.k !== 'bad') || o.el === 0) return;
+      if (window.JamEL) ENT.forEach(e => { if (e.kind !== 'zone' || e.fall) return; const o = items[e.idx] || {}; if ((o.z !== 'c' && o.z !== 'band') || (o.k && o.k !== 'bad') || o.el === 0) return;
         const cn = STEPS[e.at] && STEPS[e.at].cast && STEPS[e.at].cast.name, el = o.el || JamEL.EL(String(o.t || o.lb || '') + ' ' + (cn || '')) || (cn ? null : JamEL.EL(lineOf3(e.at)));
-        if (el) e.elx = { el, r: o.r || 10 }; }); }
+        if (!el) return; e.elx = { el, r: o.r || 10 };
+        // 돌진(띠): 지나간 자리를 따라 불길 · 물보라 … 여러 군데서
+        if (o.z === 'band') { const A = xy(o.a), Bp = xy(o.b), n = Math.max(3, Math.min(8, Math.round(Math.hypot(Bp[0] - A[0], Bp[1] - A[1]) / 22))); e.elx.r = Math.max(4, (o.w || 12) * 0.38);
+          e.elx.pts = Array.from({ length: n }, (_, j) => { const f = (j + 0.5) / n; return [A[0] + (Bp[0] - A[0]) * f, A[1] + (Bp[1] - A[1]) * f, j * 70]; }); }
+        // 필드를 거의 덮는 큰 원(광휘의 불기둥 등): 한 기둥 대신 필드 곳곳에서 솟음 · 안전 자리는 비움
+        else if ((o.r || 0) >= 50) { const [cx, cz] = at(o), R = o.r, safe = items.filter(q => q && q.z === 'c' && q.k === 'safe').map(q => { const [x, z] = at(q); return [x, z, (q.r || 10) + 9]; }), pts = [];
+          for (let ring = 0; ring < 4; ring++) { const rr = R * (0.12 + ring * 0.26), m = ring ? 5 + ring * 3 : 1; for (let j = 0; j < m; j++) { const a2 = j / m * Math.PI * 2 + ring * 0.7, x = cx + Math.cos(a2) * rr, z = cz + Math.sin(a2) * rr;
+            if (!safe.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) pts.push([x, z, (ring * 90 + j * 37) % 420]); } }
+          e.elx.pts = pts; e.elx.r = Math.min(14, R * 0.13); } }); }
     // 충격: 섬광 기둥 + 충격파(thud) + 파편 + 패인 자국
     function boom(x, z, r, fire) { if (REDUCED) return; thud(x, z, 1); const t0 = performance.now(), objs = [];
       const fl = new T.Mesh(new T.CylinderGeometry(r * 0.25, r, r * 2.2, 40, 1, true).translate(0, r * 1.1, 0), new T.MeshBasicMaterial({ color: fire ? 0xffd27a : 0xffb070, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })); fl.position.set(x, 0.5, z); scene.add(fl); objs.push(fl);
@@ -1569,7 +1619,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             const fly = i === e.at && q > 0 && q < 1; F.grp.visible = F.shadow.visible = fly;
             if (fly) { const h = Math.pow(1 - q, 1.6) * 110, off = (1 - q) * 30; F.grp.position.set(x0 + off, y0 + h + F.sz, z0 - off * 0.3); F.grp.rotation.set(q * 6, q * 4, 0); F.shadow.position.set(x0, y0 + 0.4, z0); F.shadow.scale.setScalar(0.4 + q * 0.9); F.shadow.material.opacity = 0.2 + q * 0.4; }
             if (i === e.at && q >= 1 && !F.hit) { F.hit = 1; if (F.ice) { thud(x0, z0, 1); if (!REDUCED) JamEL.burst3D(T, scene, x0, y0 + 0.5, z0, F.r, 'ice', 5); } else boom(x0, z0, F.r, F.fire); } if (i < e.at || (i === e.at && q < 1)) F.hit = 0; }
-          if (e.elx) { if (i === e.at && v >= 1 && !e.elx.hit && !REDUCED) { e.elx.hit = 1; JamEL.burst3D(T, scene, e.g.position.x, e.g.position.y + 0.5, e.g.position.z, e.elx.r, e.elx.el, 5); } if (i < e.at || (i === e.at && v < 1)) e.elx.hit = 0; }
+          if (e.elx) { if (i === e.at && v >= 1 && !e.elx.hit && !REDUCED) { e.elx.hit = 1; const X = e.elx; if (X.pts) X.pts.forEach(q => setTimeout(() => { JamEL.burst3D(T, scene, q[0], heightAt(q[0], q[1]) + 0.5, q[1], X.r, X.el, X.pts.length > 10 ? 4 : 3.5); }, q[2])); else JamEL.burst3D(T, scene, e.g.position.x, e.g.position.y + 0.5, e.g.position.z, X.r, X.el, 5); } if (i < e.at || (i === e.at && v < 1)) e.elx.hit = 0; }
           const z = e.g.userData.z, w = easeO(v);
           e.g.visible = v > 0;
           e.g.scale.set(0.12 + 0.88 * w, 1, 0.12 + 0.88 * w);
@@ -1590,6 +1640,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       let ag = agLocal || aggroOf();
       for (let j = 0; j <= i; j++) if (STEPS[j].aggro) ag = STEPS[j].aggro;
       setAggro(ag);
+      // 짐승 모양 보스: 움직이는 중이면 가는 쪽, 서 있으면 어그로 탱커 쪽을 봄 (분신은 돌진 방향)
+      ENT.forEach(e => { const B = e.kind === 'unit' && e.g.userData.beast; if (!B) return; const g = e.g, lp = g.userData.lp || (g.userData.lp = g.position.clone());
+        const dx = g.position.x - lp.x, dz = g.position.z - lp.z; lp.copy(g.position); let want = null;
+        if (dx * dx + dz * dz > 0.01) want = Math.atan2(dx, dz);
+        else if (!B.ghost && pawns[ag]) { const q = pawns[ag].g.position; if (Math.hypot(q.x - g.position.x, q.z - g.position.z) > 2) want = Math.atan2(q.x - g.position.x, q.z - g.position.z); }
+        else if (B.ghost && g.userData.yaw == null) want = Math.atan2(-g.position.x, -g.position.z);
+        if (want == null) return; const cur = g.userData.yaw == null ? want : g.userData.yaw; let d = want - cur; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+        g.userData.yaw = cur + d * 0.2; g.rotation.y = g.userData.yaw; });
       { const mk = (STEPS[i] && STEPS[i].mk) || [], col = (STEPS[i] && STEPS[i].mkc) || '#c13cff';
         Object.keys(pawns).forEach(r => { const on = mk.includes(r); let g = MKG[r + col];
           if (on && !g) { const pw = pawns[r]; g = MKG[r + col] = gem(col); g.userData.y = pw.topY + 6; pw.g.add(g); }
