@@ -372,5 +372,35 @@
       requestAnimationFrame(() => go(0));
     });
   }
-  window.JamFB = { view, bind, ppt, agg, _load: load };
+  /* 미리 계산: 공격대 카드에 담긴 트라이를 화면이 놀 때 하나씩 분석해 두면, 파티 피드백을 눌렀을 때 바로 뜸 */
+  const WQ = [], WS = new Set(); let wRun = false;
+  const has = id => { const d = lsGet()[id]; return !!(d && d.v === DV); };
+  const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 1500 }) : setTimeout(r, 200)));
+  async function wLoop() {
+    if (wRun) return; wRun = true;
+    try {
+      while (WQ.length) {
+        const x = WQ.shift(); WS.delete(x.id);
+        if (!has(x.id)) {
+          await idle();
+          try {
+            const sum = await window.JamLive.getSum(x.id, x.m); if (!sum) throw new Error('no sum');
+            if (window.JamUnk) await window.JamUnk.fix(sum);
+            const d = await window.JamFight.digest({ code: sum.id, gql: window.JamActFight.build(sum), cfg: { name: '' }, replay: sum });
+            if (d) lsPut(x.id, d);
+          } catch (e) { x.err = 1; console.warn('[fb warm]', x.id, e && e.message); }
+        }
+        if (x.cb) try { x.cb(); } catch (e) {}
+      }
+    } finally { wRun = false; }
+  }
+  // list: [{id, m}], cb(done, total) 진행 알림
+  function warm(list, cb) {
+    if (!window.JamFight || !window.JamFight.digest || !window.JamActFight || !window.JamLive || !window.JamLive.getSum) return;
+    const L = (list || []).filter(x => x && x.id), n = L.length; let k = 0;
+    const tick = () => { k = L.filter(x => has(x.id) || x.err).length; if (cb) cb(k, n); };
+    L.forEach(x => { if (!has(x.id) && !WS.has(x.id)) { WS.add(x.id); WQ.push({ id: x.id, m: x.m, cb: tick }); } });
+    tick(); wLoop();
+  }
+  window.JamFB = { view, bind, ppt, agg, warm, ready: id => has(id), _load: load };
 })();
