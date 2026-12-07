@@ -76,7 +76,7 @@
   }
   function bind(el) {
     if (!el) return;
-    el.querySelectorAll('button.jnl').forEach(b => { if (b._b) return; b._b = 1; b.addEventListener('click', e => { e.stopPropagation(); const r = b.dataset.r; if (b.dataset.k === '3d') open3d(cardOf(r, b.dataset.ab)); else goCard(r, b.dataset.ab); }); });
+    el.querySelectorAll('button.jnl').forEach(b => { if (b._b) return; b._b = 1; b.addEventListener('click', e => { e.stopPropagation(); const r = b.dataset.r; if (b.dataset.k === '3d') open3d(cardOf(r, b.dataset.ab)); else popup('', b.dataset.ab, b, r); }); /* 페이지는 그대로 · 그 카드만 팝업 */ });
   }
   // 그 공격의 공략 카드를 작은 창으로 (제목·요약·순서·팁 + 3D · 공략일지로)
   function popup(zone, ab, from, rid, here) { // here = 이미 공략일지의 그 카드 앞 (「공략일지에서 열기」 버튼 대신 닫기만)
@@ -85,17 +85,22 @@
     const w = document.createElement('div'); w.id = 'jnl-pop';
     w.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(20,16,30,.42);display:flex;align-items:center;justify-content:center;padding:16px';
     const c = f && f.card, B = 'border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer';
-    w.innerHTML = `<div style="background:var(--bg,#fff);color:var(--ink,#16151a);max-width:560px;width:100%;max-height:82vh;overflow:auto;border-radius:16px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.3)">
-      <div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;font-weight:800;color:#c0283a;background:#ffe7e9;border-radius:999px;padding:3px 10px">「${esc(ab)}」</span><button type="button" class="x" style="margin-left:auto;${B};background:transparent;font-size:18px;padding:2px 8px" aria-label="닫기">✕</button></div>
-      ${c ? `<h3 style="margin:10px 0 4px;font-size:18px">${esc(f.title)}</h3>${c.cap ? `<p style="margin:0 0 8px;color:var(--sub,#6f6c78);font-size:13px">${esc(txt(c.cap))}</p>` : ''}
-        <ol style="margin:6px 0 8px;padding-left:20px;line-height:1.65;font-size:14px">${(c.steps || []).map(x => `<li>${x}</li>`).join('')}</ol>
-        ${c.tip ? `<p style="margin:0 0 10px;font-size:13px;background:#fff6e0;border-radius:10px;padding:8px 10px">💡 ${c.tip}</p>` : ''}
-        <div style="display:flex;gap:8px;flex-wrap:wrap">${c.d && window.Arena3D ? `<button type="button" class="d3" style="${B};background:#2a6fd0;color:#fff">▶ 3D로 보기</button>` : ''}${here ? '' : `<button type="button" class="go" style="${B};background:#eef2fb;color:#2a6fd0">📖 공략일지에서 열기</button>`}</div>`
+    const svg = c && c.d && window.UWU && window.UWU.draw ? (() => { try { return window.UWU.draw(c.d).replace('<svg ', '<svg style="width:100%;height:auto;display:block;color:var(--ink,#16151a)" '); } catch (e) { return ''; } })() : '';
+    const ex = i => (c && window.JamEx && f.ph) ? window.JamEx(c, f.ph.id, f.ci, i) : '';
+    w.innerHTML = `<div style="background:var(--bg,#fff);color:var(--ink,#16151a);max-width:${svg ? 920 : 560}px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+      <div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;font-weight:800;color:#c0283a;background:#ffe7e9;border-radius:999px;padding:3px 10px">「${esc(ab)}」</span>${c && f.ph ? `<span style="font-size:12px;color:var(--sub,#6f6c78)">${esc(txt(f.ph.name))}</span>` : ''}<button type="button" class="x" style="margin-left:auto;${B};background:transparent;font-size:18px;padding:2px 8px" aria-label="닫기">✕</button></div>
+      ${c ? `<h3 style="margin:10px 0 2px;font-size:18px;word-break:keep-all">${esc(f.title)}</h3>${c.en ? `<div style="font-size:12px;color:var(--sub,#6f6c78);margin-bottom:8px">${esc(txt(c.en))}</div>` : ''}
+        <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+          ${svg ? `<div style="flex:1 1 300px;max-width:360px;min-width:240px;background:var(--card,#f4f3f7);border-radius:12px;padding:10px">${svg}${c.cap ? `<p style="margin:8px 0 0;color:var(--sub,#6f6c78);font-size:12px;line-height:1.5;word-break:keep-all">${esc(txt(c.cap))}</p>` : ''}</div>` : ''}
+          <div style="flex:1 1 320px;min-width:0">${!svg && c.cap ? `<p style="margin:0 0 8px;color:var(--sub,#6f6c78);font-size:13px;word-break:keep-all">${esc(txt(c.cap))}</p>` : ''}
+            <ol style="margin:0 0 8px;padding-left:20px;line-height:1.6;font-size:14px;word-break:keep-all">${(c.steps || []).map((x, i) => { const e = ex(i); return `<li style="margin-bottom:6px"><b>${x}</b>${e ? `<div style="font-size:13px;color:var(--sub,#5a5766);border-left:2px solid #dcd8e6;padding-left:8px;margin-top:3px">${esc(e)}</div>` : ''}</li>`; }).join('')}</ol>
+            ${c.tip ? `<p style="margin:0 0 10px;font-size:13px;background:#fff6e0;border-radius:10px;padding:8px 10px">💡 ${c.tip}</p>` : ''}
+            <div style="display:flex;gap:8px;flex-wrap:wrap">${!svg && c.d && window.Arena3D ? `<button type="button" class="d3" style="${B};background:#2a6fd0;color:#fff">▶ 3D로 보기</button>` : ''}</div>
+          </div></div>`
       : `<p style="margin:12px 0 0;color:var(--sub,#6f6c78)">이 공격에 맞는 공략 카드가 아직 없음${r ? '' : ' (이 지역 공략일지가 없음)'}.</p>`}</div>`;
     const close = () => w.remove();
     w.addEventListener('click', e => { if (e.target === w || e.target.closest('.x')) close(); });
     const d3 = w.querySelector('.d3'); if (d3) d3.addEventListener('click', () => { close(); open3d(f); });
-    const go = w.querySelector('.go'); if (go) go.addEventListener('click', () => { close(); goCard(r, ab); });
     document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
     // 모달 창(dialog) 안에서 부르면 그 안에 붙여야 위에 보임 (body 에 붙이면 모달 뒤에 깔림)
     const fse = document.fullscreenElement || document.querySelector('.jrp.fsm'); // 전체보기 중이면 그 안에 붙여야 보임
