@@ -100,6 +100,14 @@
 .og .mt{margin:6px 0;font-size:13.5px;font-weight:700}.og .mt .tm{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#6f6c78;font-weight:600}.og .mt div{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.og .mt .u{font-size:12px;font-weight:700;background:#fff;border:1px solid #e6e3f0;border-radius:999px;padding:1px 8px}.og .mt em{font-size:12px;color:#6f6c78;font-style:normal}
 .fbrp .og{margin:0 0 10px}
 @media(max-width:760px){.og{grid-template-columns:1fr}}
+.fbtip{position:relative;cursor:help;text-decoration:underline dotted 2px;text-underline-offset:5px}
+.fbtip::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 10px);z-index:50;width:max-content;max-width:min(460px,80vw);white-space:normal;font-size:14px;line-height:1.6;font-weight:600;letter-spacing:0;text-align:left;padding:10px 14px;border-radius:14px;background:#221d3df2;color:#fff;box-shadow:0 18px 40px -16px #000;opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .2s,transform .2s}
+.fbtip:hover::after,.fbtip:focus::after{opacity:1;transform:none}
+.fbppt .fbtip::after{font-size:calc(1.5*var(--u));max-width:calc(50*var(--u));background:#fffffff2;color:#16151a}
+.fb3d{display:inline-flex;align-items:center;gap:4px;border:1px solid #d6d0ee;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#fff;color:#4b3bd6;margin-left:6px}
+.fbppt .fb3d.big{font-size:calc(1.5*var(--u));padding:calc(.6*var(--u)) calc(1.6*var(--u));background:#ffffff1f;color:#fff;border-color:#ffffff40}
+.fbppt .glass .pt1{font-weight:900;font-size:1.08em}.fbppt .glass .pcap{opacity:.75;font-size:.9em;margin-bottom:.3em}
+.jf .on .pt .f .pat{font-weight:800;color:#1f6b45;margin-bottom:4px}
 .fbppt .bar .fbx{width:34px;height:34px;padding:0!important;display:grid;place-items:center;font-size:15px!important;line-height:1}
 .fbppt .bar button{flex:none;white-space:nowrap;border:1px solid #ffffff40;background:#ffffff14;color:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;cursor:pointer}
 .fbppt .dots{flex:1;display:flex;gap:4px;justify-content:center}.fbppt .dots i{width:7px;height:7px;border-radius:50%;background:#ffffff40;transition:all .3s}.fbppt .dots i.on{background:#fff;width:20px;border-radius:4px}
@@ -328,6 +336,27 @@
   const rpBtn = (x, big) => x.rp ? `<button type="button" class="fbrpb${big ? ' big' : ''}" data-fr="${esc(x.rp.id)}" data-ft="${x.rp.t}" data-ab="${esc(x.nl || '')}">▶ ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 보기</button>` : '';
   const mmT = t => { const s0 = Math.max(0, Math.round(t / 1000)); return Math.floor(s0 / 60) + ':' + String(s0 % 60).padStart(2, '0'); };
   const tx = h => { const d = document.createElement('div'); d.innerHTML = String(h || ''); return d.textContent.replace(/\s+/g, ' ').trim(); };
+  // 공략 카드 찾기 + 그 카드로 만든 "이 패턴은 / 이렇게 고치기"
+  function cardInfo(zone, ab) {
+    const NL = window.JamNoteLink; if (!NL || !ab) return null;
+    const r = NL.raidOf(zone), f = r && NL.cardOf(r, ab); if (!f) return null;
+    const ph = f.ph.id, ci = f.ci, c = f.card;
+    const st = (c.steps || []).map((h, i) => ({ h: tx(h), ex: window.JamEx ? tx(window.JamEx(c, ph, ci, i)) : '' })).filter(x => x.h);
+    const pc = (f.ph.cards || [])[ci - 1], nc = (f.ph.cards || [])[ci + 1];
+    const short = t => { t = String(t || '').replace(/^\[[^\]]+\]\s*/, ''); return t.length > 70 ? t.slice(0, 70) + '…' : t; };
+    const prevT = pc ? tx(pc.h) : '', prevLast = pc && (pc.steps || []).length ? short(tx(pc.steps[pc.steps.length - 1])) : '';
+    const tipTxt = [tx(c.cap), st[0] && (st[0].ex || st[0].h)].filter(Boolean).join(' — ');
+    const flow = [];
+    if (prevT) flow.push(`직전 패턴 「${prevT}」${prevLast ? `(${prevLast})` : ''} 끝나면 → 곧바로 ${short(st[0] ? st[0].h : f.title)}`);
+    st.slice(0, 4).forEach((x, i) => flow.push(`${i + 1}. ${x.h}`));
+    if (c.tip) flow.push('💡 ' + tx(c.tip));
+    if (nc) flow.push(`이거 넘기면 다음은 「${tx(nc.h)}」 — 처리 끝난 자리에서 바로 준비`);
+    return { r, f, title: f.title, cap: tx(c.cap), st, tip: tipTxt.length > 220 ? tipTxt.slice(0, 220) + '…' : tipTxt, flow, has3d: !!(c.d && window.Arena3D) };
+  }
+  // 「기술 이름」에 마우스를 올리면 무슨 기술인지
+  const tipName = (t, zone, ab) => { const ci = cardInfo(zone, ab); const h = esc(t); if (!ci || !ci.tip) return h; return h.replace(/「([^」]+)」/, (m, n) => `「<span class="fbtip" tabindex="0" data-tip="${esc(ci.title + ' · ' + ci.tip)}">${n}</span>」`); };
+  const g3dBtn = (x, zone, cls) => { const ci = x.nl && cardInfo(zone, x.nl); return ci ? `<button type="button" class="fb3d ${cls || ''}" data-ab="${esc(x.nl)}">${ci.has3d ? '🧊 공략 3D 보기' : '📖 공략 보기'}</button>` : ''; };
+  const g3dBind = (root, zone) => root.querySelectorAll('.fb3d').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); const ci = cardInfo(zone, b.dataset.ab); if (!ci) return; if (ci.has3d) window.JamNoteLink.open3d(ci.f); else window.JamNoteLink.popup(zone, b.dataset.ab, b); }));
   // 그 기믹의 공략 카드: 처리 순서 · 징/디버프 · 외생기 추천 (공략일지 데이터)
   function guideHtml(zone, ab) {
     const NL = window.JamNoteLink; if (!NL || !ab) return '';
@@ -384,8 +413,8 @@
     if (!A.notes.length) return '<section><h3>📝 오답노트</h3><p class="empty" style="font-size:16px">이 릴에서는 파티 전체가 반복해서 틀린 게 없어요. 다음은 딜·버스트 다듬기 👍</p></section>';
     return `<p class="meta" style="margin:0 0 12px;font-size:13.5px">파티 전체가 같이 고칠 것만, 클리어에 가장 방해되는 것부터 번호를 매겼어요. 누가 맞았는지는 적지 않아요 — 사람별은 「개인 코칭」에서.</p><div class="onote">${A.notes.map((x, i) => { const sc = SEVC(i);
       return `<div class="on" style="--oc:${sc[0]}"><div class="no">${i + 1}<small>${sc[1]}</small></div>
-        <div><h4>${x.ic} ${esc(x.t)}</h4><div class="ch">${x.ch.map(c => Array.isArray(c) ? `<span class="r">${esc(c[1])}</span>` : `<span>${esc(c)}</span>`).join('')}${x.nl ? api.nl(S, x.nl) : ''}${inBtn(x)}</div></div>
-        <div class="pt"><div class="w"><b>무슨 일이</b>${x.what.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="s"><b>리플레이로 보면</b>${x.seen.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="f"><b>이렇게 고치기</b>${x.fix.map(t => `<div>✔ ${esc(t)}</div>`).join('')}</div></div></div>`; }).join('')}</div>`;
+        <div><h4>${x.ic} ${tipName(x.t, api.zoneOf(S), x.nl)}</h4><div class="ch">${x.ch.map(c => Array.isArray(c) ? `<span class="r">${esc(c[1])}</span>` : `<span>${esc(c)}</span>`).join('')}${inBtn(x)}${g3dBtn(x, api.zoneOf(S))}</div></div>
+        <div class="pt"><div class="w"><b>무슨 일이</b>${x.what.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="s"><b>리플레이로 보면</b>${x.seen.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="f"><b>이렇게 고치기</b>${(() => { const ci = x.nl && cardInfo(api.zoneOf(S), x.nl); return (ci ? `<div class="pat">📖 이 패턴은 「${esc(ci.title)}」${ci.cap ? ' — ' + esc(ci.cap) : ''}</div>` + ci.flow.map(t => `<div>✔ ${esc(t)}</div>`).join('') : '') + (ci ? x.fix.slice(-1) : x.fix).map(t => `<div>✔ ${esc(t)}</div>`).join(''); })()}</div></div></div>`; }).join('')}</div>`;
   }
   function view(S, api) {
     addCss();
@@ -394,7 +423,7 @@
     if (!A.N) return '<section><h3>🏫 파티 피드백</h3><p class="err">트라이 기록을 못 읽었어요.</p></section>';
     return headHtml(S, api, A) + (S.tab === 'fbn' ? notes(S, A, api) : `<section><h3>🌟 칭찬스티커 <small>멤버마다 이 릴에서 제일 빛났던 점</small></h3>${stickers(A, api)}</section>`);
   }
-  function bind(S, api) { if (S.el) inBind(S.el, S, api); }
+  function bind(S, api) { if (S.el) { inBind(S.el, S, api); g3dBind(S.el, api.zoneOf(S)); } }
 
   /* ---------- 발표용 슬라이드 ---------- */
   function slides(S, A, api) {
@@ -410,9 +439,13 @@
         <div class="stkl"><div>${p0 ? `<div style="font-size:calc(2.6*var(--u));font-weight:900;line-height:1.35">${p0.ic} ${esc(p0.t)}</div>` : ''}<ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${esc(c.t)}</span></li>`).join('')}</ul></div>
         <div class="bigst" style="--c1:${st[2]};--c2:${st[3]}"><div><span>${st[1]}</span>${st[0]}</div></div></div>`); });
     out.push(`<div class="kk" style="margin-top:auto">PART 2</div><h1 style="margin-bottom:auto">📝 오답노트<div class="sub">파티 전체가 같이 고칠 것 · 클리어에 가장 방해되는 것부터</div></h1>`);
-    A.notes.slice(0, 7).forEach((x, i) => { const sc = SEVC(i);
-      out.push(`<div class="onum" style="--oc:${sc[0]}"><b>${i + 1}</b><div><div class="kk">오답노트 · ${sc[1]}</div><h2 style="margin-bottom:calc(.8*var(--u))">${x.ic} ${esc(x.t)}</h2><div class="chips" style="margin:0">${x.ch.map(c => `<span>${esc(Array.isArray(c) ? c[1] : c)}</span>`).join('')}${rpBtn(x, 1)}</div></div></div>
-        <div class="opt"><div class="glass"><b>무슨 일이</b>${x.what.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="glass"><b>리플레이로 보면</b>${x.seen.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="glass f"><b>이렇게 고치기</b>${x.fix.map(t => `<div>✔ ${esc(t)}</div>`).join('')}</div></div>`); });
+    const ZN = api.zoneOf(S);
+    A.notes.slice(0, 7).forEach((x, i) => { const sc = SEVC(i), ci = x.nl ? cardInfo(ZN, x.nl) : null;
+      const col1 = ci ? [x.what[0], x.what.find(t => /전멸/.test(t)), x.seen[0]].filter(Boolean) : x.what;
+      const col2 = ci ? `<b>📖 이 패턴은</b><div class="pt1">「${esc(ci.title)}」</div>${ci.cap ? `<div class="pcap">${esc(ci.cap)}</div>` : ''}${ci.st.slice(0, 3).map((q, k) => `<div>${k + 1}. ${esc(q.h)}</div>`).join('')}` : `<b>리플레이로 보면</b>${x.seen.map(t => `<div>${esc(t)}</div>`).join('')}`;
+      const col3 = ci ? ci.flow.filter(t => !/^\d+\. /.test(t)).concat(x.fix.slice(0, 1)) : x.fix;
+      out.push(`<div class="onum" style="--oc:${sc[0]}"><b>${i + 1}</b><div><div class="kk">오답노트 · ${sc[1]}</div><h2 style="margin-bottom:calc(.8*var(--u))">${x.ic} ${tipName(x.t, ZN, x.nl)}</h2><div class="chips" style="margin:0">${x.ch.map(c => `<span>${esc(Array.isArray(c) ? c[1] : c)}</span>`).join('')}${rpBtn(x, 1)}${g3dBtn(x, ZN, 'big')}</div></div></div>
+        <div class="opt"><div class="glass"><b>무슨 일이</b>${col1.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="glass">${col2}</div><div class="glass f"><b>이렇게 고치기</b>${col3.map(t => `<div>✔ ${esc(t)}</div>`).join('')}</div></div>`); });
     if (!A.notes.length) out.push(`<h2 style="margin:auto 0">반복해서 틀린 게 없어요 👍<div class="sub">다음은 딜·버스트 다듬기</div></h2>`);
     out.push(`<div class="kk">NEXT TRY</div><h2>다음 트라이 체크리스트</h2><div class="glass" style="flex:1"><ul style="font-size:calc(2.2*var(--u));list-style:none;padding:0">${(A.notes.length ? A.notes.slice(0, 3) : [{ t: '버스트 맞추기', fix: ['시너지 3·2·1 콜'] }]).map((x, i) => `<li style="margin:calc(1.2*var(--u)) 0"><b>${i + 1}.</b> ${esc(x.t)}<div style="font-size:calc(1.6*var(--u));opacity:.8;margin-top:calc(.3*var(--u))">✔ ${esc(x.fix[0])}</div></li>`).join('')}</ul></div>
       <div style="text-align:right;font-size:calc(2.4*var(--u));font-weight:900;margin-top:calc(1.4*var(--u))">수고했어요 👏</div>`);
@@ -429,7 +462,7 @@
     const go = i => { if (!N) return; cur = Math.max(0, Math.min(N - 1, i)); stage.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; };
     const close = () => { document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 350); };
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
-    const key = e => { if (!ov.isConnected || ov.querySelector('.fbrp')) return; const k = e.key;
+    const key = e => { if (!ov.isConnected || ov.querySelector('.fbrp')) return; { const dl = e.target && e.target.closest && e.target.closest('dialog'); if (dl && !dl.contains(ov)) return; } const k = e.key;
       if (k === 'Escape') { if (document.fullscreenElement) return; e.preventDefault(); e.stopPropagation(); close(); }
       else if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); e.stopPropagation(); go(cur + 1); }
       else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); e.stopPropagation(); go(cur - 1); }
@@ -445,7 +478,7 @@
       const L = F.A && F.A.N ? slides(S, F.A, api) : ['<h2 style="margin:auto">트라이 기록을 못 읽었어요</h2>'];
       N = L.length; stage.innerHTML = L.map(h => `<div class="sl">${h}</div>`).join('');
       ov.querySelector('.dots').innerHTML = L.map(() => '<i></i>').join('');
-      rpBind(stage, S, api, ov);
+      rpBind(stage, S, api, ov); g3dBind(stage, api.zoneOf(S));
       requestAnimationFrame(() => go(0));
     });
   }
