@@ -145,6 +145,30 @@
 .fbppt .glass .pt1{font-weight:900;font-size:1.08em}.fbppt .glass .pcap{opacity:.75;font-size:.9em;margin-bottom:.3em}
 .jf .on .pt .f .pat{font-weight:800;color:#1f6b45;margin-bottom:4px}
 .fbppt .bar .fbx{width:34px;height:34px;padding:0!important;display:grid;place-items:center;font-size:15px!important;line-height:1}
+.fbppt .curt{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.fbppt .curt i{position:absolute;top:0;bottom:0;width:51%;background:repeating-linear-gradient(90deg,#5e0712 0,#9d1426 2.2%,#d23044 4.2%,#a8172b 6.5%,#6a0a17 8.5%);box-shadow:inset 0 -40px 60px -20px #0009,0 0 40px #000a;transition:transform 2.1s cubic-bezier(.65,0,.3,1),filter 2.1s}
+.fbppt .curt i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:repeating-linear-gradient(90deg,#f6c64a 0 10px,#c98d14 10px 14px);box-shadow:0 -3px 8px #0008}
+.fbppt .curt .cl{left:0;transform-origin:left}.fbppt .curt .cr{right:0;transform-origin:right}
+.fbppt .curt b{position:absolute;left:0;right:0;top:0;height:9%;background:radial-gradient(circle at 50% 0,#c21a30 60%,transparent 62%) 0 0/8% 200% repeat-x,linear-gradient(#7a0b18,#b81a2e);box-shadow:0 6px 18px #000a;border-bottom:4px solid #f0bd3c;transition:transform 1s .9s}
+.fbppt .curt.open .cl{transform:translateX(-96%) scaleX(.35);filter:brightness(.7)}.fbppt .curt.open .cr{transform:translateX(96%) scaleX(.35);filter:brightness(.7)}
+.fbppt .curt.gone{opacity:0;transition:opacity .6s}.fbppt .curt.open b{transform:translateY(-110%)}
+.fbppt .curt.shut i,.fbppt .curt.shut b{transition:none}
+.fbppt .spot{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse 38% 60% at 50% 45%,#fff3 0,transparent 70%);opacity:0;transition:opacity 1s}.fbppt .spot.on{opacity:1}
+.fbppt .cf{position:absolute;top:-4%;z-index:7;width:12px;height:18px;border-radius:2px;pointer-events:none;animation:cfF var(--d) cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes cfF{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--x),110vh) rotate(var(--r))}}
+.fbppt .nmh{display:inline-block;cursor:pointer;padding:0 .5em;border-radius:.3em;border:.08em dashed #ffffff80;background:#ffffff14;letter-spacing:.2em;animation:nmP 1.4s ease-in-out infinite;position:relative}
+.fbppt .nmh small{font-size:.32em;letter-spacing:0;opacity:.7;vertical-align:middle;margin-left:.6em}
+@keyframes nmP{50%{box-shadow:0 0 0 .15em #ffd23f55,0 0 30px #ffd23f55}}
+.fbppt .nmh.on{animation:nmS .55s cubic-bezier(.2,1.6,.4,1) forwards;cursor:default;letter-spacing:.04em;color:#ff4258;background:#fff0;border:.1em solid #ff4258;padding:0 .35em;text-shadow:0 0 1px #ff4258;box-shadow:inset 0 0 0 .05em #ff425866}
+@keyframes nmS{0%{transform:scale(3.2) rotate(-16deg);opacity:0}55%{transform:scale(.9) rotate(-5deg);opacity:1}78%{transform:scale(1.05) rotate(-5deg)}100%{transform:scale(1) rotate(-5deg);opacity:1}}
+.fbppt .sl .bigst.hide{opacity:0;transform:scale(2.6) rotate(-30deg)}
+.fbppt .sl .bigst.slam{animation:stS .5s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes stS{0%{opacity:0;transform:scale(2.6) rotate(-30deg)}60%{opacity:1;transform:scale(.92) rotate(-8deg)}100%{opacity:1;transform:scale(1) rotate(-10deg)}}
+.fbppt.shk>.stage{animation:shk .35s}
+@keyframes shk{20%{transform:translate(-6px,4px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
+.fbppt .bar .vol{display:flex;align-items:center;gap:6px;color:#fff;font-weight:800;flex:none}
+.fbppt .bar .vol button{width:30px;height:30px;padding:0!important;display:grid;place-items:center;font-size:14px!important}
+.fbppt .bar .vol input{width:90px;accent-color:#ffd23f}
 .fbppt .bar button{flex:none;white-space:nowrap;border:1px solid #ffffff40;background:#ffffff14;color:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;cursor:pointer}
 .fbppt .dots{flex:1;display:flex;gap:4px;justify-content:center}.fbppt .dots{align-items:center}.fbppt .dots i{cursor:pointer;position:relative;width:7px;height:7px;border-radius:50%;background:#ffffff40;transition:all .3s}.fbppt .dots i::after{content:"";position:absolute;inset:-7px -3px}.fbppt .dots i:hover{background:#ffffffaa}.fbppt .dots i.on{background:#fff;width:20px;border-radius:4px}
 .fbppt .ld{font-size:20px;font-weight:800;opacity:.85}
@@ -561,11 +585,11 @@
     if (A.N >= 2) out.push(`<div class="kk">TODAY'S FLOW</div><h2>오늘의 흐름</h2><div class="bars">${A.D.map(d => `<i class="${d.kill ? 'k' : ''}" style="height:${d.kill ? 100 : Math.max(4, 100 - (d.pct != null ? d.pct : 100))}%"><b>${d.n}트</b></i>`).join('')}</div>
       <div class="two"><div class="glass"><b style="font-size:calc(1.7*var(--u))">🌱 나아진 것</b><ul>${(A.better.length ? A.better : ['눈에 띄게 달라진 건 아직 없음']).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <div class="glass"><b style="font-size:calc(1.7*var(--u))">🔧 아직 부족한 것</b><ul>${(A.worse.length ? A.worse : ['전반보다 나빠진 건 없음 👍']).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`);
-    out.push(`<div class="kk" style="margin-top:auto">PART 1</div><h1 style="margin-bottom:auto">🌟 칭찬스티커<div class="sub">한 명 한 명, 오늘 제일 빛났던 순간</div></h1>`);
+    out.push(`<i class="fx-curt" hidden></i><div class="kk" style="margin-top:auto">PART 1</div><h1 style="margin-bottom:auto">🏆 시상식 · 🌟 칭찬스티커<div class="sub">한 명 한 명, 오늘 제일 빛났던 순간</div></h1>`);
     A.mem.forEach(m => { const st = m.stamp, p0 = m.praise[0];
-      out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="job" style="background:${api.ROLE_C[m.role] || '#888'}">${esc(m.job)}</span>${esc(m.name)}</h2>
+      out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="job" style="background:${api.ROLE_C[m.role] || '#888'}">${esc(m.job)}</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></h2>
         <div class="stkl"><div>${awH(A, m.name, 1)}${p0 ? `<div class="hlp"><i>${p0.ic}</i><span>${hd(p0.t)}</span></div>` : ''}<ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div>
-        <div class="bigst" style="--c1:${st[2]};--c2:${st[3]}"><div><span>${st[1]}</span>${st[0]}</div></div></div>`); });
+        <div class="bigst hide" style="--c1:${st[2]};--c2:${st[3]}"><div><span>${st[1]}</span>${st[0]}</div></div></div>`); });
     out.push(`<div class="kk" style="margin-top:auto">PART 2</div><h1 style="margin-bottom:auto">📝 오답노트<div class="sub">파티 전체가 같이 고칠 것 · 클리어에 가장 방해되는 것부터</div></h1>`);
     const ZN = api.zoneOf(S);
     A.notes.slice(0, 7).forEach((x, i) => { const sc = SEVC(i), ci = x.nl ? cardInfo(ZN, x.nl) : null;
@@ -577,22 +601,62 @@
       <div style="text-align:right;font-size:calc(2.4*var(--u));font-weight:900;margin-top:calc(1.4*var(--u))">수고했어요 👏</div>`);
     return out;
   }
+  /* ---------- 시상식 효과음 (파일 없이 Web Audio로 합성) ---------- */
+  const SFX = (() => {
+    let C = null, M = null, NB = null, vol = (() => { try { const v = localStorage.getItem('jamkeon.fb.vol'); return v == null ? .6 : +v; } catch (e) { return .6; } })();
+    const ok = () => { if (vol <= 0) return false; try { if (!C) { C = new (window.AudioContext || window.webkitAudioContext)(); M = C.createGain(); M.connect(C.destination); const n = C.sampleRate * 2; NB = C.createBuffer(1, n, C.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; } if (C.state === 'suspended') C.resume(); M.gain.value = vol * vol; return true; } catch (e) { return false; } };
+    const noise = (t, dur, type, f, g, q) => { const s = C.createBufferSource(); s.buffer = NB; const fl = C.createBiquadFilter(); fl.type = type; fl.frequency.value = f; if (q) fl.Q.value = q; const a = C.createGain(); s.connect(fl); fl.connect(a); a.connect(M); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.001, t + dur); s.start(t, Math.random()); s.stop(t + dur + .05); return { fl, a }; };
+    const brass = (t, f, dur, g) => { const a = C.createGain(), fl = C.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 2; fl.frequency.setValueAtTime(500, t); fl.frequency.linearRampToValueAtTime(f * 6, t + .06); fl.frequency.exponentialRampToValueAtTime(f * 3, t + dur);
+      fl.connect(a); a.connect(M); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .03); a.gain.setValueAtTime(g * .8, t + Math.max(.05, dur - .08)); a.gain.linearRampToValueAtTime(0, t + dur);
+      [-6, 6].forEach(dt => { const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt; const v = C.createOscillator(), vg = C.createGain(); v.frequency.value = 5.5; vg.gain.value = dur > .3 ? 6 : 0; v.connect(vg); vg.connect(o.detune); o.connect(fl); o.start(t); o.stop(t + dur + .05); v.start(t); v.stop(t + dur + .05); }); };
+    const boom = (t, f0, g) => { const o = C.createOscillator(), a = C.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(40, t + .25); o.connect(a); a.connect(M); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.001, t + .45); o.start(t); o.stop(t + .5); };
+    const N = { G4: 392, C5: 523.3, E5: 659.3, G5: 784, C4: 261.6, E4: 329.6, G3: 196, C6: 1046.5 };
+    return {
+      get vol() { return vol; }, set vol(v) { vol = v; try { localStorage.setItem('jamkeon.fb.vol', String(v)); } catch (e) {} if (M) M.gain.value = v * v; },
+      roll(dur) { if (!ok()) return; const t0 = C.currentTime; for (let x = 0; x < dur; x += .045) noise(t0 + x, .06, 'highpass', 1500, .12 + .35 * (x / dur), 0); noise(t0 + dur, 1.6, 'highpass', 4500, .45); boom(t0 + dur, 110, .8); },
+      swish(dur) { if (!ok()) return; const t = C.currentTime, s = C.createBufferSource(); s.buffer = NB; s.loop = true; const fl = C.createBiquadFilter(); fl.type = 'bandpass'; fl.Q.value = 1.2; fl.frequency.setValueAtTime(600, t); fl.frequency.exponentialRampToValueAtTime(3500, t + dur * .6); fl.frequency.exponentialRampToValueAtTime(1200, t + dur);
+        const a = C.createGain(), tr = C.createOscillator(), tg = C.createGain(); tr.frequency.value = 22; tg.gain.value = .12; tr.connect(tg); tg.connect(a.gain); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.3, t + .25); a.gain.linearRampToValueAtTime(.22, t + dur * .7); a.gain.linearRampToValueAtTime(0, t + dur);
+        s.connect(fl); fl.connect(a); a.connect(M); s.start(t); s.stop(t + dur + .05); tr.start(t); tr.stop(t + dur + .05); },
+      fanfare() { if (!ok()) return; const t = C.currentTime + .05, g = .16;
+        [[N.G4, 0, .12], [N.G4, .15, .12], [N.G4, .3, .12], [N.C5, .45, .5], [N.G4, .98, .16], [N.C5, 1.16, .16]].forEach(([f, d, l]) => brass(t + d, f, l, g));
+        [N.E5, N.C5, N.G4, N.C4].forEach((f, i) => brass(t + 1.34, f, 1.4, g * (i ? .7 : 1))); brass(t + 1.34, N.C6 / 2 * 1.5, 1.4, g * .5);
+        boom(t + .45, 95, .7); boom(t + 1.34, 95, .9); noise(t + 1.34, 2, 'highpass', 5000, .35); },
+      stamp() { if (!ok()) return; const t = C.currentTime; boom(t, 160, 1.1); noise(t, .08, 'lowpass', 1400, .9); noise(t + .01, .25, 'bandpass', 300, .4, 1); },
+      tada() { if (!ok()) return; const t = C.currentTime + .12; brass(t, N.C5, .12, .13); brass(t + .13, N.G5, .45, .13); brass(t + .13, N.E5, .45, .09); brass(t + .13, N.C5, .45, .09); }
+    };
+  })();
+  function confetti(ov, n, x0) { const C = ['#ffd23f', '#ff4d6d', '#5ad1ff', '#7cf0b8', '#c58bff', '#fff']; for (let i = 0; i < n; i++) { const e = document.createElement('i'); e.className = 'cf'; const d = 2.2 + Math.random() * 2.2;
+      e.style.cssText = `left:${x0 != null ? x0 + (Math.random() - .5) * 30 : Math.random() * 100}%;background:${C[i % C.length]};--d:${d}s;--x:${(Math.random() - .5) * 260}px;--r:${(Math.random() - .5) * 1440}deg;animation-delay:${Math.random() * .5}s;width:${6 + Math.random() * 8}px;height:${8 + Math.random() * 12}px`;
+      ov.appendChild(e); setTimeout(() => e.remove(), (d + .6) * 1000); } }
   function ppt(S, api) {
     addCss();
     const host = (S.el && S.el.closest('dialog')) || document.body;
     const ov = document.createElement('div'); ov.className = 'fbppt'; ov.tabIndex = -1;
-    ov.innerHTML = '<div class="stage"><div class="sl cur" style="justify-content:center;align-items:center"><div class="ld">릴 트라이 불러오는 중…</div></div></div><div class="bar"><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기">✕</button><div class="dots"></div><span class="pg"></span><button type="button" class="fs">⛶ 전체 화면 (F)</button></div>';
+    ov.innerHTML = '<div class="stage"><div class="sl cur" style="justify-content:center;align-items:center"><div class="ld">릴 트라이 불러오는 중…</div></div></div><div class="bar"><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기">✕</button><div class="dots"></div><span class="pg"></span><label class="vol" title="효과음 볼륨"><button type="button" class="vm" aria-label="소리 끄기/켜기">🔊</button><input type="range" min="0" max="100" step="5" aria-label="효과음 볼륨"></label><button type="button" class="fs">⛶ 전체 화면 (F)</button></div><div class="curt gone" aria-hidden="true"><i class="cl"></i><i class="cr"></i><b></b></div><div class="spot"></div>';
     host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on')); ov.focus();
     let cur = 0, N = 0;
     const stage = ov.querySelector('.stage');
     const fit = sl => { if (!sl) return; sl.querySelectorAll('.opt>div').forEach(d => { const U = d.querySelectorAll('ul'); U.forEach(u => u.style.fontSize = ''); let k = 1; while (d.scrollHeight > d.clientHeight + 2 && k > .62) { k -= .05; U.forEach(u => u.style.fontSize = `calc(${(1.75 * k).toFixed(2)}*var(--u))`); } }); }; // 칸이 넘치면 글자를 줄여 다 보이게
     addEventListener('resize', () => fit(stage.querySelector('.sl.cur')));
-    const go = i => { if (!N) return; cur = Math.max(0, Math.min(N - 1, i)); stage.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; requestAnimationFrame(() => fit(stage.querySelectorAll('.sl')[cur])); };
-    const close = () => { document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 350); };
+    const go = i => { if (!N) return; cur = Math.max(0, Math.min(N - 1, i)); stage.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; requestAnimationFrame(() => fit(stage.querySelectorAll('.sl')[cur])); fx(stage.querySelectorAll('.sl')[cur]); };
+    // 시상식 연출: PART 1 = 막이 열리고 팡파레 · 사람 슬라이드 = 이름 클릭 → 꽝 도장
+    let fxPrev = -1, fxT = [];
+    const curt = ov.querySelector('.curt'), spot = ov.querySelector('.spot');
+    const fx = sl => { if (!sl || fxPrev === cur) return; const fwd = cur > fxPrev; fxPrev = cur; fxT.forEach(clearTimeout); fxT = []; spot.classList.toggle('on', !!sl.querySelector('.nmh'));
+      if (sl.querySelector('.fx-curt') && fwd) { curt.className = 'curt shut'; void curt.offsetWidth; SFX.roll(1.1);
+        fxT.push(setTimeout(() => { curt.className = 'curt open'; SFX.swish(2); }, 1150), setTimeout(() => { SFX.fanfare(); confetti(ov, 120); }, 2300), setTimeout(() => { curt.className = 'curt open gone'; }, 3400)); }
+      else if (!curt.classList.contains('gone')) curt.className = 'curt gone'; };
+    const reveal = el => { if (!el || el.classList.contains('on')) return false; el.classList.add('on'); el.textContent = el.dataset.n; SFX.stamp(); ov.classList.remove('shk'); void ov.offsetWidth; ov.classList.add('shk');
+      const sl = el.closest('.sl'), bs = sl && sl.querySelector('.bigst.hide'); fxT.push(setTimeout(() => { if (bs) { bs.classList.remove('hide'); bs.classList.add('slam'); SFX.stamp(); } SFX.tada(); const r = ov.getBoundingClientRect(), q = el.getBoundingClientRect(); confetti(ov, 40, (q.left + q.width / 2 - r.left) / r.width * 100); }, 380)); return true; };
+    const unrevealed = () => { const sl = stage.querySelectorAll('.sl')[cur]; return sl && sl.querySelector('.nmh:not(.on)'); };
+    { const vr = ov.querySelector('.vol input'), vm = ov.querySelector('.vm'); let last = SFX.vol || .6; const sh = () => { vr.value = Math.round(SFX.vol * 100); vm.textContent = SFX.vol > 0 ? (SFX.vol > .5 ? '🔊' : '🔉') : '🔇'; }; sh();
+      vr.addEventListener('input', () => { SFX.vol = vr.value / 100; if (SFX.vol > 0) last = SFX.vol; sh(); }); vr.addEventListener('change', () => SFX.stamp());
+      vm.addEventListener('click', e => { e.stopPropagation(); SFX.vol = SFX.vol > 0 ? 0 : last; sh(); }); ov.querySelector('.vol').addEventListener('click', e => e.stopPropagation()); }
+    const close = () => { fxT.forEach(clearTimeout); document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 350); };
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
     const key = e => { if (!ov.isConnected || document.querySelector('.fbrp, dialog.a3d[open], #jnl-pop')) return; /* 리플레이·3D 공략·공략 창이 떠 있으면 키는 그쪽으로 */ { const dl = e.target && e.target.closest && e.target.closest('dialog'); if (dl && !dl.contains(ov)) return; } const k = e.key;
       if (k === 'Escape') { if (document.fullscreenElement) return; e.preventDefault(); e.stopPropagation(); close(); }
-      else if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); e.stopPropagation(); go(cur + 1); }
+      else if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); e.stopPropagation(); if (!reveal(unrevealed())) go(cur + 1); }
       else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); e.stopPropagation(); go(cur - 1); }
       else if (k === 'Home') { e.preventDefault(); go(0); } else if (k === 'End') { e.preventDefault(); go(N - 1); }
       else if (k === 'f' || k === 'F') { e.preventDefault(); fs(); } };
@@ -600,7 +664,7 @@
     // 다이얼로그가 Esc 로 같이 닫히지 않게
     if (host.tagName === 'DIALOG') { const cc = e => { if (ov.isConnected) e.preventDefault(); }; host.addEventListener('cancel', cc, { once: true }); }
     ov.querySelector('.fbx').addEventListener('click', close); ov.querySelector('.fs').addEventListener('click', fs);
-    stage.addEventListener('click', e => { if (e.target.closest('a,button')) return; const r = stage.getBoundingClientRect(); go(e.clientX < r.left + r.width / 3 ? cur - 1 : cur + 1); });
+    stage.addEventListener('click', e => { if (e.target.closest('a,button')) return; { const nm = e.target.closest('.nmh'); if (nm) { reveal(nm); return; } } const r = stage.getBoundingClientRect(); go(e.clientX < r.left + r.width / 3 ? cur - 1 : cur + 1); });
     load(S, api).then(F => {
       if (!ov.isConnected) return;
       const L = F.A && F.A.N ? slides(S, F.A, api) : ['<h2 style="margin:auto">트라이 기록을 못 읽었어요</h2>'];
