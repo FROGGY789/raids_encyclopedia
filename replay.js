@@ -824,7 +824,7 @@
     ppB.addEventListener('click', () => { play = !play; if (t >= D.dur) t = 0; ppB.textContent = play ? '❚❚' : '▶'; });
     el.querySelectorAll('.sp').forEach(b => b.addEventListener('click', () => { speed = +b.dataset.v; el.querySelectorAll('.sp').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
     el.querySelector('.gh').addEventListener('change', e => { ghost = e.target.checked; draw(true); });
-    el.addEventListener('click', e => { const b = e.target.closest('.abk'); if (!b) return; e.stopPropagation(); play = false; ppB.textContent = '▶'; if (window.JamNoteLink && window.JamNoteLink.popup) window.JamNoteLink.popup(opt.zone, b.dataset.ab, el); });
+    el.addEventListener('click', e => { const b = e.target.closest('.abk'); if (!b) return; e.stopPropagation(); play = false; ppB.textContent = '▶'; if (window.JamNoteLink && window.JamNoteLink.show) window.JamNoteLink.show(opt.zone, b.dataset.ab, el); });
     el.querySelector('.zn').addEventListener('change', e => { zonesOn = e.target.checked; draw(true); });
     el.querySelector('.sd').addEventListener('change', e => { stopAtDeath = e.target.checked; });
     el.querySelector('.nm').addEventListener('change', e => { namesOn = e.target.checked; draw(true); });

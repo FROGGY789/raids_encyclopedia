@@ -448,7 +448,7 @@
   const bl = L => `<ul class="bl">${L.filter(Boolean).map(t => `<li${/^(\d+\.|➡|↪|🎯|🛡|💡)/u.test(t) ? ' class="nb"' : ''}>${hi(t)}</li>`).join('')}</ul>`;
   // 「기술 이름」에 마우스를 올리면 무슨 기술인지
   const tipName = (t, zone, ab) => { const ci = cardInfo(zone, ab); const h = esc(t); if (!ci || !ci.tip) return h; return h.replace(/「([^」]+)」/, (m, n) => `「<span class="fbtip" tabindex="0" data-tip="${esc(ci.tip)}">${n}</span>」`); };
-  const g3dBtn = (x, zone, cls) => { if (!x.nl) return ''; const ci = cardInfo(zone, x.nl); return ci ? `<button type="button" class="fb3d ${cls || ''}" data-ab="${esc(ci.ab)}" title="「${esc(ci.title)}」 공략">${ci.has3d ? '🧊 공략 보기 (3D)' : '📖 공략 보기'}</button>` : ''; };
+  const g3dBtn = (x, zone, cls) => { if (!x.nl) return ''; const ci = cardInfo(zone, x.nl); return ci ? `<button type="button" class="fb3d ${cls || ''}" data-ab="${esc(ci.ab)}" title="「${esc(ci.title)}」 공략">📖 공략 보기</button>` : ''; };
   const g3dBind = (root, zone) => root.querySelectorAll('.fb3d').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); const ci = cardInfo(zone, b.dataset.ab); if (!ci) return; if (ci.has3d) window.JamNoteLink.open3d(ci.f); else window.JamNoteLink.popup(zone, b.dataset.ab, b); }));
   // 그 기믹의 공략 카드: 처리 순서 · 징/디버프 · 외생기 추천 (공략일지 데이터)
   function guideHtml(zone, ab) {

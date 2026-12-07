@@ -72,11 +72,11 @@
     const r = raidOf(zone); if (!r) return '';
     const f = cardOf(r, ab);
     const bs = 'display:inline-flex;align-items:center;gap:3px;width:auto;flex:none;border:1px solid #dfe6f5;background:#f3f7ff;border-radius:999px;padding:2px 9px;font:inherit;font-size:11.5px;line-height:1.4;font-weight:800;cursor:pointer;margin:0 0 0 4px;color:#2a6fd0;white-space:nowrap;vertical-align:middle';
-    return f ? `<button type="button" class="jnl" data-r="${esc(r)}" data-ab="${esc(ab)}" data-k="card" style="${bs}" title="${esc(f.title)}">📖 공략</button><button type="button" class="jnl" data-r="${esc(r)}" data-ab="${esc(ab)}" data-k="3d" style="${bs};background:#2a6fd0;color:#fff;border-color:#2a6fd0" title="「${esc(f.title)}」 공략 순서를 3D로 재생">▶ 3D</button>` : '';
+    return f ? `<button type="button" class="jnl" data-r="${esc(r)}" data-ab="${esc(ab)}" data-k="card" style="${bs}" title="「${esc(f.title)}」 공략 (공략일지 3D 그대로)">📖 공략</button>` : '';
   }
   function bind(el) {
     if (!el) return;
-    el.querySelectorAll('button.jnl').forEach(b => { if (b._b) return; b._b = 1; b.addEventListener('click', e => { e.stopPropagation(); const r = b.dataset.r; if (b.dataset.k === '3d') open3d(cardOf(r, b.dataset.ab)); else popup('', b.dataset.ab, b, r); }); /* 페이지는 그대로 · 그 카드만 팝업 */ });
+    el.querySelectorAll('button.jnl').forEach(b => { if (b._b) return; b._b = 1; b.addEventListener('click', e => { e.stopPropagation(); const r = b.dataset.r; show('', b.dataset.ab, b, r); }); /* 공략일지의 3D 공략 창 그대로 */ });
   }
   // 그 공격의 공략 카드를 작은 창으로 (제목·요약·순서·팁 + 3D · 공략일지로)
   function popup(zone, ab, from, rid, here) { // here = 이미 공략일지의 그 카드 앞 (「공략일지에서 열기」 버튼 대신 닫기만)
@@ -107,7 +107,12 @@
     const dlg = (fse && (!from || fse.contains(from) || (from.contains && from.contains(fse))) ? fse : null) || (from && from.closest && from.closest('dialog[open]')) || document.querySelector('dialog[open]');
     (dlg || document.body).appendChild(w);
   }
+  // 「공략」 = 공략일지에서 「3D로 보기」 누른 것과 같은 창 (그림이 없는 카드만 글 팝업)
+  function show(zone, ab, from, rid) {
+    const r = rid || raidOf(zone), f = r && cardOf(r, ab);
+    if (f && f.card && f.card.d && window.Arena3D) open3d(f); else popup(zone, ab, from, r);
+  }
   // 화면에 보일 이름: 로그 기술 이름 + (공략일지에서 부르는 기믹 이름)
   const label = ab => { const k = String(ab || '').trim(); return ALIAS[k] ? `${k} (${ALIAS[k]})` : k; };
-  window.JamNoteLink = { raidOf, cardOf, open, goCard, open3d, btns, bind, popup, label };
+  window.JamNoteLink = { raidOf, cardOf, open, goCard, open3d, show, btns, bind, popup, label };
 })();
