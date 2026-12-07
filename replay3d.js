@@ -30,7 +30,7 @@
 .r3 .jl{background:#e4e1f2;color:#1c1a24;font-size:11.5px;font-weight:900;padding:1px 7px;border-radius:999px;margin-bottom:3px;text-align:center}
 .r3 .ag{color:#ffd23f;font-size:22px;line-height:1;text-shadow:0 0 3px #3a2a00,0 0 2px #3a2a00;margin-bottom:1px;animation:r3ag .45s ease-out}.r3 .ag.fly{font-size:32px;animation:none;filter:drop-shadow(0 0 6px #ffd23f)}@keyframes r3ag{from{transform:translateY(-14px) scale(1.6);opacity:.2}}
 .r3 .ci{display:flex;align-items:center;gap:4px;background:rgba(12,10,18,.82);color:#cfe3ff;font-size:11px;font-weight:800;padding:2px 7px 2px 2px;border-radius:7px;margin-bottom:3px}.r3 .ci img{width:22px;height:22px;border-radius:5px;display:block}
-.r3 .mk{background:#ffd23f;color:#2a1600;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;margin-bottom:3px;text-align:center}
+.r3 .mk{background:#ffd23f;color:#2a1600;font-size:15px;font-weight:900;padding:3px 10px;white-space:nowrap;box-shadow:0 0 0 2px rgba(42,22,0,.6),0 4px 12px rgba(0,0,0,.4);border-radius:999px;margin-bottom:3px;text-align:center}
 .r3 .bs{display:flex;flex-direction:column;align-items:center;gap:2px}
 .r3 .bn{color:#fff;font-weight:900;font-size:15px;text-shadow:0 0 4px #000,0 0 2px #000}
 .r3 .r3c{position:relative;box-sizing:border-box;min-width:170px;height:30px;background:rgba(14,12,20,.92);border:2px solid #ff9a3d;border-radius:8px;padding:0 10px;color:#fff;font-weight:900;font-size:16px;line-height:26px;display:flex;gap:10px;overflow:hidden;margin-bottom:3px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -288,7 +288,7 @@
         g.position.copy(P3(p.x, p.y, 0)); if (p.h != null && !p.dd) g.rotation.y = p.h;
         u.body.rotation.x = p.dd ? Math.PI / 2 : 0; u.body.position.y = p.dd ? 0.45 : 0.85; u.nose.visible = !p.dd;
         u.mat.color.set(p.dd ? 0x6d6a78 : u.col); u.mat.emissive.set(p.hit && !p.dd ? 0xff2030 : 0x000000); u.mat.emissiveIntensity = p.hit ? 0.9 : 0;
-        u.base.material.color.set(p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(p.fo ? 1.6 : 1);
+        const mkd = mk.has(p.id) && !p.dd; u.base.material.color.set(mkd ? 0xffd23f : p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(mkd ? 1.7 + 0.15 * Math.sin(performance.now() / 140) : p.fo ? 1.6 : 1);
         u.cage.visible = p.jl;
         // 영혼: 죽으면 몸에서 빠져나가 위로 둥실, 부활하면 위에서 내려와 몸으로 쏙
         { const sd = p.sd, sr = p.sr, on = (sd != null && sd < 2200) || (sr != null && sr < 1300);
@@ -298,7 +298,7 @@
               if (sd != null) { const q = sd / 2200; y = 0.6 + q * 4.2; a = q < .15 ? q / .15 : 1 - Math.max(0, (q - .55) / .45); sc = 0.6 + Math.min(1, q * 3) * 0.4; u.soul.position.x = Math.sin(now * 5 + q * 6) * 0.35 * q; }
               else { const q = sr / 1300, e = 1 - Math.pow(1 - q, 2); y = 4.6 - e * 3.9; a = q < .2 ? q / .2 : q > .85 ? (1 - q) / .15 : 1; sc = 1 - q * 0.35; u.soul.position.x = Math.sin(now * 6) * 0.2 * (1 - q); }
               u.soul.position.y = y; u.soul.scale.setScalar(sc); u.soul.rotation.y = -g.rotation.y; u.soulM[0].opacity = 0.75 * a; u.soulM[1].opacity = 0.9 * a; } } }
-        const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mk.has(p.id) ? `<div class="mk">징 ${esc(mk.get(p.id))}</div>` : '');
+        const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mk.has(p.id) ? `<div class="mk">${esc(mk.get(p.id))}</div>` : '');
         const pk = [p.slot || p.job, p.name, p.role, !!p.dd, !!p.fo].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.fo ? p.name : (Array.from(String(p.name || ''))[0] || ''), p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.02 * o.ar, 0.02, 1); u.ar = o.ar; }
         u.base0 = 0.02; u.plate.position.y = 0.02; u.plate.visible = S.nm !== false || p.fo;
         const star = S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<div class="ag">★</div>' : '';

@@ -301,7 +301,12 @@
       hits.forEach((ht, i) => { const nx = hits[i + 1] || sum.dur, c = ecS.find(c2 => GCR.test(c2[1] || '') && c2[0] <= ht && ht - c2[0] < 6000); let m = 0, n = 0;
         PL.forEach(p => (pos[p.id] || []).forEach(q => { const tt = q[0] * 1000; if (tt > ht + 2500 && tt < nx && (q[4] == null || q[4] > 0)) { m = Math.max(m, Math.hypot(q[1] - cx, q[2] - cy)); n++; } }));
         const r = n > 20 ? Math.ceil((m + 0.8) * 2) / 2 : prevR; gc.push({ t: ht, s: c ? c[0] : ht - 3000, e: c ? c[0] + (c[3] || 0) : ht, x: c ? c[4] : cx, y: c ? c[5] : cy, r0: prevR, r: Math.min(prevR, r) }); prevR = Math.min(prevR, r); }); }
-    return { gc, agg, aggX, agMainNm, land, pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: sum.mk || [], real: !!(ecS.length || erS.length) };
+    return { gc, agg, aggX, agMainNm, land, pos, PL, EN, boss, cx, cy, R, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: (sum.mk || []).map(q => { const id = String(q[1]), T0 = q[0]; let hit = null; // 징의 뜻 = 그 사람에게 몇 초 안에 날아오는 기술
+      for (const c of ecS) { if (c[0] < T0 - 500) continue; if (c[0] > T0 + 9000) break; if (String(c[7] || '') === id && c[3]) { hit = { t: c[0] + c[3], n: c[1] }; break; } }
+      const mkSet = new Set((sum.mk || []).filter(o => Math.abs(o[0] - T0) < 1500).map(o => String(o[1])));
+      // 징 안 받은 사람도 같이 맞은 기술(전체 공격·장판)은 징의 뜻이 아님
+      if (!hit) for (const r of erS) { if (r[0] <= T0) continue; if (r[0] > T0 + 9000) break; if (String(r[6] || '') !== id) continue; if (erS.some(o => o[1] === r[1] && Math.abs(o[0] - r[0]) < 300 && o[6] && !mkSet.has(String(o[6])))) continue; if (ecS.some(c => c[1] === r[1] && !c[7] && c[3] && Math.abs(c[0] + c[3] - r[0]) < 1500)) continue; hit = { t: r[0], n: r[1] }; break; }
+      return [q[0], q[1], q[2], hit]; }), real: !!(ecS.length || erS.length) };
   }
   // 1초 간격(빈 곳 있음) 기록을 시간으로 보간
   function at(arr, t) {
@@ -794,8 +799,12 @@
       D.te.forEach(q => { const age = t - q[0]; if (age < 0 || age > 10000) return; const a = posAt2(q[1], t), b = posAt2(q[2], t); if (!a || !b) return; SC.te.push({ a, b, f: Math.min(1, (10000 - age) / 1500) }); const [ax, ay] = toS(a[0], a[1]), [bx, by] = toS(b[0], b[1]);
         ctx.globalAlpha = Math.min(1, (10000 - age) / 1500); ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 4 * uu; ctx.setLineDash([10 * uu, 6 * uu]); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; });
       // 머리 위 징: 6초 동안 대상 머리 위 표시
-      D.mk.forEach(q => { const age = t - q[0]; if (age < 0 || age > 6000) return; const a = posAt2(q[1], t); if (!a) return; SC.mk = SC.mk || []; SC.mk.push({ id: String(q[1]), s: String(q[2] || '').replace(/^0+/, '') }); const [x, y] = toS(a[0], a[1]);
-        ctx.globalAlpha = Math.min(1, (6000 - age) / 1000); pill('징 ' + String(q[2] || '').replace(/^0+/, ''), x, y - PR - 34 * uu, '#ffd23f', '#2a1600', 11 * uu, 900); ctx.globalAlpha = 1; });
+      D.mk.forEach(q => { const age = t - q[0], h = q[3], end = h ? Math.max(h.t - q[0] + 600, 2500) : 6000; if (age < 0 || age > end) return; const a = posAt2(q[1], t); if (!a) return;
+        const rem = h ? (h.t - t) / 1000 : null, txt = h ? `🎯 ${LB(h.n)}${rem > 0 ? ' ' + rem.toFixed(1) : ''}` : '🎯 징';
+        SC.mk = SC.mk || []; SC.mk.push({ id: String(q[1]), s: txt }); const [x, y] = toS(a[0], a[1]);
+        ctx.globalAlpha = Math.min(1, (end - age) / 500); const pr = PR + (6 + 3 * Math.sin(t / 140)) * uu; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3.5 * uu; ctx.beginPath(); ctx.arc(x, y, pr, 0, 7); ctx.stroke();
+        ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(x, y - PR - 8 * uu); ctx.lineTo(x - 8 * uu, y - PR - 20 * uu); ctx.lineTo(x + 8 * uu, y - PR - 20 * uu); ctx.closePath(); ctx.fill();
+        pill(txt, x, y - PR - 34 * uu, '#ffd23f', '#2a1600', 14 * uu, 900); ctx.globalAlpha = 1; });
       // 사망 강조: 쓰러진 자리에 퍼지는 빨간 고리 + 이름·기술 (5초)
       let ban = null;
       D.deaths.forEach(d => {
