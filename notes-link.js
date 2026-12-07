@@ -45,6 +45,21 @@
     }));
     return best;
   }
+  // 공략일지의 그 레이드로 가서 → 그 패턴 카드까지 스크롤 · 반짝 표시 → 그 카드 팝업
+  function goCard(raidId, ab) {
+    const f = cardOf(raidId, ab); open(raidId); if (!f) return;
+    const nm = s => String(s || '').replace(/\s+/g, ' ').trim(), want = nm(f.title), R = (window.JAM_RAIDS || []).find(x => x.id === raidId);
+    let n = 0; const tick = () => {
+      const hs = [...document.querySelectorAll('h1,h2,h3,h4,h5,b,strong,div,span')].filter(e => e.childElementCount <= 3 && nm(e.textContent) === want);
+      const el = hs.pop();
+      if (!el) { if (++n < 40) setTimeout(tick, 100); return; }
+      let box = el; for (let i = 0; i < 6 && box.parentElement; i++) { box = box.parentElement; if (box.offsetHeight > 160) break; }
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      box.animate([{ boxShadow: '0 0 0 0 #2a6fd000' }, { boxShadow: '0 0 0 4px #2a6fd0' }, { boxShadow: '0 0 0 0 #2a6fd000' }], { duration: 1400, iterations: 2 });
+      setTimeout(() => popup(R ? R.name : '', ab, null, raidId, true), 650);
+    };
+    setTimeout(tick, 250);
+  }
   function open(raidId) {
     if (window.JamReview && window.JamReview.isOpen()) window.JamReview.close(true);
     if (window.JamHub) window.JamHub.show('notes');
@@ -61,11 +76,11 @@
   }
   function bind(el) {
     if (!el) return;
-    el.querySelectorAll('button.jnl').forEach(b => { if (b._b) return; b._b = 1; b.addEventListener('click', e => { e.stopPropagation(); const r = b.dataset.r; if (b.dataset.k === '3d') open3d(cardOf(r, b.dataset.ab)); else open(r); }); });
+    el.querySelectorAll('button.jnl').forEach(b => { if (b._b) return; b._b = 1; b.addEventListener('click', e => { e.stopPropagation(); const r = b.dataset.r; if (b.dataset.k === '3d') open3d(cardOf(r, b.dataset.ab)); else goCard(r, b.dataset.ab); }); });
   }
   // 그 공격의 공략 카드를 작은 창으로 (제목·요약·순서·팁 + 3D · 공략일지로)
-  function popup(zone, ab, from) {
-    const r = raidOf(zone), f = r && cardOf(r, ab);
+  function popup(zone, ab, from, rid, here) { // here = 이미 공략일지의 그 카드 앞 (「공략일지에서 열기」 버튼 대신 닫기만)
+    const r = rid || raidOf(zone), f = r && cardOf(r, ab);
     const old = document.getElementById('jnl-pop'); if (old) old.remove();
     const w = document.createElement('div'); w.id = 'jnl-pop';
     w.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(20,16,30,.42);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -75,12 +90,12 @@
       ${c ? `<h3 style="margin:10px 0 4px;font-size:18px">${esc(f.title)}</h3>${c.cap ? `<p style="margin:0 0 8px;color:var(--sub,#6f6c78);font-size:13px">${esc(txt(c.cap))}</p>` : ''}
         <ol style="margin:6px 0 8px;padding-left:20px;line-height:1.65;font-size:14px">${(c.steps || []).map(x => `<li>${x}</li>`).join('')}</ol>
         ${c.tip ? `<p style="margin:0 0 10px;font-size:13px;background:#fff6e0;border-radius:10px;padding:8px 10px">💡 ${c.tip}</p>` : ''}
-        <div style="display:flex;gap:8px;flex-wrap:wrap">${c.d && window.Arena3D ? `<button type="button" class="d3" style="${B};background:#2a6fd0;color:#fff">▶ 3D로 보기</button>` : ''}<button type="button" class="go" style="${B};background:#eef2fb;color:#2a6fd0">📖 공략일지에서 열기</button></div>`
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${c.d && window.Arena3D ? `<button type="button" class="d3" style="${B};background:#2a6fd0;color:#fff">▶ 3D로 보기</button>` : ''}${here ? '' : `<button type="button" class="go" style="${B};background:#eef2fb;color:#2a6fd0">📖 공략일지에서 열기</button>`}</div>`
       : `<p style="margin:12px 0 0;color:var(--sub,#6f6c78)">이 공격에 맞는 공략 카드가 아직 없음${r ? '' : ' (이 지역 공략일지가 없음)'}.</p>`}</div>`;
     const close = () => w.remove();
     w.addEventListener('click', e => { if (e.target === w || e.target.closest('.x')) close(); });
     const d3 = w.querySelector('.d3'); if (d3) d3.addEventListener('click', () => { close(); open3d(f); });
-    const go = w.querySelector('.go'); if (go) go.addEventListener('click', () => { close(); open(r); });
+    const go = w.querySelector('.go'); if (go) go.addEventListener('click', () => { close(); goCard(r, ab); });
     document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
     // 모달 창(dialog) 안에서 부르면 그 안에 붙여야 위에 보임 (body 에 붙이면 모달 뒤에 깔림)
     const fse = document.fullscreenElement || document.querySelector('.jrp.fsm'); // 전체보기 중이면 그 안에 붙여야 보임
@@ -89,5 +104,5 @@
   }
   // 화면에 보일 이름: 로그 기술 이름 + (공략일지에서 부르는 기믹 이름)
   const label = ab => { const k = String(ab || '').trim(); return ALIAS[k] ? `${k} (${ALIAS[k]})` : k; };
-  window.JamNoteLink = { raidOf, cardOf, open, open3d, btns, bind, popup, label };
+  window.JamNoteLink = { raidOf, cardOf, open, goCard, open3d, btns, bind, popup, label };
 })();
