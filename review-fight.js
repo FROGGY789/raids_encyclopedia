@@ -381,7 +381,7 @@
 
   const PTABS = [['ps', '요약'], ['pdmg', '딜·버스트'], ['death', '사망·전멸'], ['mit', '기믹·경감'], ['ppl', '파티원']];
   const FTABS = [['fbp', '🌟 칭찬스티커'], ['fbn', '📝 오답노트']];
-  const CTABS = [['sum', '성적표'], ['an', '딜사이클·점검'], ['aura', '버프·디버프'], ['tl', '타임라인'], ['why', '점수 해설']];
+  const CTABS = [['sum', '성적표'], ['an', '딜사이클·점검'], ['aura', '버프·디버프'], ['tl', '타임라인'], ['why', '점수 해설'], ['tutor', '1:1 과외']];
   const TABS = [['sum', '개요'], ['an', '분석'], ['death', '사망·전멸'], ['mit', '큰 공격·경감'], ['dmg', '딜량'], ['heal', '치유량'], ['taken', '받은 피해'], ['aura', '버프·디버프'], ['tl', '시전 타임라인']];
   function head(S) {
     const f = S.fight, R = S.R;
@@ -434,12 +434,13 @@
   function render(S) {
     if (S._rpOff) { S._rpOff(); S._rpOff = null; }
     const FB = S.tab === 'fbp' || S.tab === 'fbn';
-    const body = FB ? (window.JamFB ? window.JamFB.view(S, fbApi) : '') : S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { gd: vGd, ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
+    const body = FB ? (window.JamFB ? window.JamFB.view(S, fbApi) : '') : S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { tutor: S => window.JamTutor ? window.JamTutor.view(S, tuApi) : '<p class="empty">1:1 과외를 불러오지 못함</p>', gd: vGd, ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
     S.el.classList.toggle('pmode', S.mode === 'party');
     S.el.innerHTML = head(S) + `<div class="jbody${S._anim ? ' jin' : ''}">` + (S.perr && !S.P ? `<p class="err">이 사람 기록을 못 읽음: ${esc(S.perr)}</p>` : '') + body + '</div>';
     S._anim = 0;
     bindHead(S); glass(S.el.querySelector('.jmode'));
     if (FB && window.JamFB) window.JamFB.bind(S, fbApi);
+    if (S.tab === 'tutor' && window.JamTutor) window.JamTutor.bind(S, tuApi);
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
     S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; swap(S); }));
     if (window.JamNoteLink) window.JamNoteLink.bind(S.el);
@@ -1286,7 +1287,8 @@
         const shielded = raid ? tg.filter(tid => on(tid, c.t, ['s']).length).length : 0;
         return { tankMit, shield: raid ? shielded / tg.length : null, t: c.t, n: c.n, g: c.g, raid, hit: tg.length, tot: c.tot, avg: c.tot / tg.length, party, en, dead, note: notes.get(normN(c.n)) || null, who: raid ? '' : tg.map(nm).join(', ') };
       });
-      S.dc = { D, wipe, big, CL, spl: SPL.map(q => Object.assign({}, q, { carN: q.car.map(nm), exN: q.ex.map(nm), deadN: q.dead.map(nm) })) };
+      const mitN = new Map(); AU.forEach(L => L.forEach(a => { if ((a.k === 'm' || a.k === 's') && !mitN.has(a.n)) mitN.set(a.n, { k: a.k, d: [] }); if (mitN.has(a.n) && mitN.get(a.n).d.length < 40) mitN.get(a.n).d.push(a.e - a.s); })); EN.forEach(a => { if (!mitN.has(a.n)) mitN.set(a.n, { k: 'e', d: a.b.map(x => x[1] - x[0]) }); });
+      S.dc = { D, wipe, big, CL, mitN, AU, spl: SPL.map(q => Object.assign({}, q, { carN: q.car.map(nm), exN: q.ex.map(nm), deadN: q.dead.map(nm) })) };
     } catch (e) { S.dc = { err: e.message }; }
     S.dcBusy = 0;
   }
@@ -1586,6 +1588,7 @@
       healDeaths: dc ? dc.D.filter(x => x.cat === 'heal').length : 0, live, players, nm: [...nmOf.values()] };
   }
   // 파티 피드백 화면에 넘겨 주는 도구들
+  const tuApi = { esc, mmss, num, pct, jobTag, roleOf, jobKo, ROLE_C, JO, zoneOf: S => zoneOf(S), nl: (S, n) => nl(S, n), render: S => render(S), swap: S => swap(S), abName: (S, g) => abName(S, g), icon: (S, g) => icon(S, g), loadDC: S => loadDC(S), tname, tjob, lvOf: S => lvOf(S), bursts: S => bursts(S), CAT, FORCED, VULN, BURST, HEALER, RBUF, gdSet: S => gdSet(S) };
   const fbApi = { esc, mmss, num, pct, jobTag, roleOf, jobKo, ROLE_C, digest, zoneOf: S => zoneOf(S), nl: (S, n) => nl(S, n), render: S => render(S), swap: S => swap(S), JO };
   async function analyzeOnly(opt) {
     const S = { opt, code: opt.code, fid: opt.fid, pc: new Map(), diag: {} };

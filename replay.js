@@ -954,5 +954,5 @@
       if (pv === '3d' && window.JamReplay3D) setTimeout(() => { if (el.isConnected && !v3) b3.click(); }, 60); }
     return () => { cancelAnimationFrame(raf); ro.disconnect(); if (v3) { v3.dispose(); v3 = null; } off(); };
   }
-  window.JamReplay = { mount, prep };
+  window.JamReplay = { mount, prep, ghost: ghostOf };
 })();

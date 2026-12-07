@@ -45,7 +45,7 @@
     });
     if (!n) return null;
     const v = 1 - bad.length / n;
-    return { ck: { k: 'combo', title: '콤보 끊지 않기', v, cls: lvl(v, 0.98, 0.9), desc: '콤보 2·3단계 기술은 앞 단계를 바로 앞에 써야 추가 위력·효과가 붙음. 중간에 다른 무기 기술을 끼우거나 30초가 지나면 끊김.',
+    return { ck: { k: 'combo', raw: bad, n, title: '콤보 끊지 않기', v, cls: lvl(v, 0.98, 0.9), desc: '콤보 2·3단계 기술은 앞 단계를 바로 앞에 써야 추가 위력·효과가 붙음. 중간에 다른 무기 기술을 끼우거나 30초가 지나면 끊김.',
       items: bad.length ? [`콤보 없이 쓴 기술 ${bad.length}번 / 콤보 기술 ${n}번`, ...bad.slice(0, 6).map(a => `${mmss(a.t)} ${ctx.nm(a.g)} — 앞 단계 「${ctx.nm(C[a.g])}」 없이 사용`)] : [`콤보 기술 ${n}번 모두 정상`] },
       sugg: bad.length ? [{ sev: bad.length >= 3 ? 3 : 2, text: `콤보를 끊지 않기 — 「${ctx.nm(bad[0].g)}」 등 ${bad.length}번을 앞 단계 없이 씀.`, why: bad.slice(0, 4).map(a => mmss(a.t) + ' ' + ctx.nm(a.g)).join(', ') + ' · 이동·기믹 때 콤보 중간에 원거리 기술을 쓰면 끊김', g: bad[0].g }] : [] };
   }
@@ -319,5 +319,5 @@
     const ck = parts.map(p => p.ck), sugg = parts.flatMap(p => p.sugg || []);
     return { ck, sugg, v: ck.reduce((a, c) => a + Math.max(0, Math.min(1, c.v)), 0) / ck.length };
   }
-  window.JamJobRules = { run, jobs: () => Object.keys(R) };
+  window.JamJobRules = { run, jobs: () => Object.keys(R), big: BIG };
 })();
