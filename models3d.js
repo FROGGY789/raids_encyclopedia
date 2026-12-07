@@ -5,7 +5,9 @@
   'use strict';
   function build(T, name, r, col, p) {
     const g = new T.Group(), animators = [], track = o => o;
-    const out = special(String(name || ''), r, col, p || [0, 0], g);
+    // 레이드 모형(models3d-raid.js 등)이 먼저: 이름이 겹치는 것(얼음발톱 · 번개날개 · 메라시디아의 폭풍 …)을 레이드 쪽이 정확히 잡게
+    let out = 0; if (RAID.length) { const K = kit(T, g, animators, r, col, p || [0, 0], (nm, rr, cc) => special(nm, rr || r, cc == null ? col : cc, p || [0, 0], g)); for (const f of RAID) { out = f(K, String(name || '')); if (out) break; } }
+    if (!out) out = special(String(name || ''), r, col, p || [0, 0], g);
     if (!out) return null;
     return { g, top: out.top, ls: out.ls, anims: animators, beast: g.userData.beast };
     // 이름으로 실제 모습에 가깝게: 이프리트(뿔 달린 짐승) · 분신(반투명 불꽃) · 말뚝(용암 금이 빛나는 검은 가시) — 리플레이 3D와 같은 생김새
@@ -389,5 +391,30 @@
       return 0;
     }
   }
-  window.JamMD = { build };
+  // 레이드 모형 파일이 쓰는 도구 상자
+  function kit(T, g, anims, r, col, p, alias) {
+    const C = new T.Color(col), ph = ((+p[0] || 0) + (+p[1] || 0)) * 0.05;
+    const S = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6, flatShading: true }, o || {}));
+    const add = (geo, m, x, y, z, par) => { const me = new T.Mesh(geo, m); me.position.set(x || 0, y || 0, z || 0); me.castShadow = true; (par || g).add(me); return me; };
+    const glowM = (c, op) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: op == null ? 0.8 : op, blending: T.AdditiveBlending, depthWrite: false });
+    const ghostM = c => new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.4, transparent: true, opacity: 0.5, roughness: 0.5, depthWrite: false, side: T.DoubleSide });
+    const lit = (c, i) => new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i == null ? 0.8 : i, roughness: 0.3 });
+    const eyeM = c => new T.MeshBasicMaterial({ color: c });
+    const noSh = m => { m.castShadow = false; return m; };
+    const bob = (amp, sp, list) => anims.push(t => (list || g.children).forEach(c => { if (c.userData.by == null) c.userData.by = c.position.y; c.position.y = c.userData.by + Math.sin(t * sp + ph) * amp; }));
+    const beast = ghost => { g.userData.beast = { ghost: !!ghost }; };
+    // 막 날개: 뼈 3개 + 막 (sx = -1 왼쪽, 1 오른쪽) · 퍼덕임
+    const wing = (sx, x, y, z, span, m, bm, spd, par) => { const w = new T.Group(); w.position.set(x, y, z); (par || g).add(w);
+      const P = [[0, 0, 0], [sx * span, span * 0.42, -span * 0.1], [sx * span * 0.92, -span * 0.12, -span * 0.32], [sx * span * 0.62, -span * 0.38, -span * 0.48], [sx * span * 0.26, -span * 0.36, -span * 0.5]];
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P.flat(), 3)); geo.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4]); geo.computeVertexNormals();
+      const mem = new T.Mesh(geo, m); mem.castShadow = true; w.add(mem);
+      [1, 2, 3].forEach(i => { const a = new T.Vector3(...P[0]), b = new T.Vector3(...P[i]), L = a.distanceTo(b), bn = new T.Mesh(new T.CylinderGeometry(span * 0.012, span * 0.03, L, 5), bm); bn.position.copy(a.clone().add(b).multiplyScalar(0.5)); bn.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); bn.castShadow = true; w.add(bn); });
+      anims.push(t => { w.rotation.z = sx * (0.32 * Math.sin(t * (spd || 2.2) + ph) - 0.05); }); return w; };
+    // 사슬처럼 이어진 몸(목 · 꼬리 · 뱀): 점들을 따라 굵기가 줄어드는 구
+    const chain = (pts, r0, r1, m, par) => { const cv = new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))), n = Math.max(8, Math.round(cv.getLength() / (Math.min(r0, r1) * 0.9)));
+      const out = []; for (let i = 0; i <= n; i++) { const q = cv.getPoint(i / n), rr = r0 + (r1 - r0) * i / n, s = new T.Mesh(new T.SphereGeometry(rr, 12, 9), m); s.position.copy(q); s.castShadow = true; (par || g).add(s); out.push(s); } return out; };
+    return { T, g, anims, r, col, C, p, ph, S, add, glowM, ghostM, lit, eyeM, noSh, bob, beast, wing, chain, alias };
+  }
+  const RAID = [];
+  window.JamMD = { build, raid: f => RAID.push(f) };
 })();
