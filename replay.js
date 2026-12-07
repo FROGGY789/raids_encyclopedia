@@ -809,7 +809,7 @@
       // 보스 기술마다 멈춤 (꾹 눌러 2배로 보는 중에도 멈춤 → 손을 떼도 멈춘 채로)
       if (stopAtSkill) { const c = D.casts.find(x => x.t > t && x.t <= t1); if (c) { t = c.t; play = false; if (boost) { boost = false; spWas = false; skStop = true; } ppB.textContent = '▶'; draw(true); return; } }
       // 사망 순간에 1.2초 멈춤
-      if (stopAtDeath) { const d = D.deaths.find(x => x.t > t && x.t <= t1); if (d) { t = d.t; holdUntil = now + 1200; draw(true); return; } }
+      if (stopAtDeath || opt.pauseDeath) { const d = D.deaths.find(x => x.t > t && x.t <= t1); if (d) { t = d.t; if (opt.pauseDeath) { play = false; if (boost) { boost = false; spWas = false; } ppB.textContent = '▶'; draw(true); return; } holdUntil = now + 1200; draw(true); return; } } // pauseDeath = 죽는 순간 완전히 멈춤(▶ 누르면 이어서)
       t = t1;
       if (t >= D.dur) { play = false; ppB.textContent = '▶'; }
       draw();

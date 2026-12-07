@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   const txt = s => { const d = document.createElement('div'); d.innerHTML = String(s == null ? '' : s); return d.textContent; };
-  const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '').replace(/(토벌전|파괴작전|섬멸전|수렵전|웨폰|\(극\)|\(extreme\)|the|\(어려움\)|\(hard\))/g, '');
+  const norm = s => String(s || '').toLowerCase().replace(/[(（]\s*(\d+)\s*[)）]/g, '$1').replace(/：/g, ':').replace(/\s+/g, '').replace(/(토벌전|파괴작전|섬멸전|수렵전|웨폰|\(극\)|\(extreme\)|the|\(어려움\)|\(hard\))/g, '');
   const abN = s => String(s || '').replace(/\s+/g, '').replace(/[「」'"]/g, '');
   const RO = new Map();
   function raidOf(zone) {
