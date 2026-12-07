@@ -545,8 +545,16 @@
       if (L.length < 2) { (window.JamUI ? window.JamUI.alert : alert)('공격대에 담긴 트라이가 2개 이상이어야 비교할 수 있어요.\n「공격대」 탭 → 「＋ 전투 추가」로 담아 주세요.'); return; }
       const P = L.sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths }));
       document.querySelectorAll('.lv-tr').forEach(n => n.remove()); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(T.zone, P, { id, month, who }); };
-    if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, mode: modeNext, reopen: () => openFight(id, month, who), cmpSquad: window.JamReview && window.JamReview.compareAct ? cmpSquad : null }); backTo = null; modeNext = null; } else drawFight(s);
+    if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, mode: modeNext, reopen: () => openFight(id, month, who), cmpSquad: window.JamReview && window.JamReview.compareAct ? cmpSquad : null, ril: rilOf(id) }); backTo = null; modeNext = null; } else drawFight(s);
     drawTries(id, who);
+  }
+  // 지금 보는 트라이가 속한 릴(연달아 트라이한 묶음: 앞 트라이 끝나고 3시간 넘게 쉬면 다음 릴)의 트라이들 — 오래된 것부터
+  function rilOf(id) {
+    const T = S.tries; if (!T || !T.list || !T.list.some(x => x.id === id)) return null;
+    const asc = T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)), G = []; let pv = null;
+    asc.forEach(x => { if (!pv || !x.start || !pv.start || x.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3) G.push([]); G[G.length - 1].push(x); pv = x; });
+    const gi = G.findIndex(g => g.some(x => x.id === id)), g = G[gi];
+    return { zone: T.zone, n: gi + 1, of: G.length, list: g.map(x => ({ id: x.id, m: x.m, n: x.n, start: x.start, kill: x.kill, pct: x.pct, dur: x.dur })) };
   }
   // 트라이 목록 서랍(왼쪽): 같은 묶음의 다른 트라이로 바로 이동
   const TR_KEY = 'jamkeon.act.trOpen';
@@ -787,9 +795,13 @@
       const kind = arr.find(x => x.kind && x.kind !== '필드') ? arr.find(x => x.kind && x.kind !== '필드').kind : zoneKind(zn);
       const multi = kind === '토벌전' || kind === '레이드', dun = !multi, items = multi ? pullsOf(arr).reverse() : runsOf(arr).reverse();
       const kills = items.filter(x => x.result === 'kill').length, best = kills ? '클리어' : '최고 ' + Math.min(...items.map(x => x.bossPct != null ? x.bossPct : 100)) + '%';
+      // 릴: 한 번 모여서 연달아 트라이한 묶음(앞 트라이 끝나고 3시간 넘게 쉬면 다음 릴)
+      const RIL = new Map(), RIN = new Map(); let rils = 0; if (multi) { let pv = null, k = 0; items.slice().reverse().forEach(r => { if (!pv || r.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3) { rils++; k = 0; } RIL.set(r, rils); RIN.set(r, ++k); pv = r; }); }
+      const rilHd = (r, i) => { if (!multi || rils < 1) return ''; const k = RIL.get(r); if (i && RIL.get(items[i - 1]) === k) return ''; const g = items.filter(x => RIL.get(x) === k), gk = g.filter(x => x.result === 'kill').length, gb = gk ? `클리어 ${gk}번` : '최고 ' + Math.min(...g.map(x => x.bossPct != null ? x.bossPct : 100)) + '%', d0 = new Date(g[g.length - 1].start);
+        return `<div class="lv-ril" style="display:flex;align-items:center;gap:8px;margin:${i ? 12 : 4}px 0 4px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.05);font-size:12.5px"><b style="font-size:13.5px">${k}릴</b><span class="hint">${d0.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })} ${d0.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}~</span><span style="margin-left:auto;font-weight:800">${g.length}트 · ${gb}</span></div>`; };
       const c = document.createElement('article'); c.className = 'duty t-' + kind;
       const zi = window.JamZoneImg && window.JamZoneImg(zn); if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
-      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind || "기타"}</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat"><span class="nb">${multi ? '트라이' : '입장'} <b>${items.length}</b>번${dun && arr.length > items.length ? ` <small>(전투 ${arr.length})</small>` : ''}</span> · <span class="nb">클리어 <b>${kills}</b>번</span> · <span class="nb"><b>${best}</b></span></p><span class="more2">최신 트라이 열기 →</span></button><div class="dbody" hidden></div>`;
+      c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind || "기타"}</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat">${multi && rils ? `<span class="nb"><b>${rils}</b>릴</span> · ` : ''}<span class="nb">${multi ? '트라이' : '입장'} <b>${items.length}</b>번${dun && arr.length > items.length ? ` <small>(전투 ${arr.length})</small>` : ''}</span> · <span class="nb">클리어 <b>${kills}</b>번</span> · <span class="nb"><b>${best}</b></span></p><span class="more2">최신 트라이 열기 →</span></button><div class="dbody" hidden></div>`;
       const body = c.querySelector('.dbody');
       // 던전은 마지막이 클리어면 중간 잡몹 전투의 남은 체력은 의미 없어서 숨김 (토벌전·레이드는 트라이마다 남은 체력이 중요해서 그대로)
       const quiet = kind === '던전' && arr[0].result === 'kill';
@@ -799,8 +811,8 @@
       const rowBtn = (r, big) => `<button type="button" class="lv-go2"${r._run ? ' data-run="1" aria-expanded="false"' : ''} data-id="${esc(r.lastId || r.id)}" data-m="${esc(r.lastM || r.month)}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:${big ? '6px 4px' : '2px 4px 2px 22px'};cursor:pointer;font-size:${big ? 13.5 : 12.5}px${big ? '' : ';opacity:.8'}">${quiet && r.result !== 'kill' ? '' : `<b style="color:${r.result === 'kill' ? '#2e9e55' : '#c0392b'}">${r.result === 'kill' ? clearOf(r.rows ? r.rows.reduce((a, x) => a + (x.deaths || 0), 0) : r.deaths, sizeOf(r)) : (r.bossPct != null ? r.bossPct + '%' : '전멸')}</b>`} ${big ? '' : '└ '}${esc(r.boss || '')}${r._ph ? ` <small class="hint">${r._ph}</small>` : ''} <small class="hint">${new Date(r.start).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${mmss(r.fightDur || r.dur)}${r.phases > 1 ? ' · 페이즈 ' + r.phases + '개' : ''}${who !== '전체' && jobIn(r, who) ? ' · ' + esc(jobIn(r, who)) : ''}</small></button>`;
       // 페이즈가 여러 개인 판: 마지막(최종) 페이즈를 크게, 앞 페이즈는 아래에 작게 (던전 카드처럼)
       // 트라이 번호(오래된 판 = 1트) 를 왼쪽에 크게
-      const num = (i, html) => items.length >= 2 ? html.replace('<button type="button" class="lv-go2"', `<button type="button" class="lv-go2" data-n="${items.length - i}"`).replace(/(<button type="button" class="lv-go2"[^>]*>)/, `$1<span style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;margin-right:8px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.07);font-weight:800;font-size:12px;color:var(--ink,#16151a);vertical-align:middle">${items.length - i}트</span>`) : html;
-      body.innerHTML = items.map((r, i) => num(i, r.rows && r.rows.length > 1
+      const num = (i, html) => items.length >= 2 ? html.replace('<button type="button" class="lv-go2"', `<button type="button" class="lv-go2" data-n="${items.length - i}"`).replace(/(<button type="button" class="lv-go2"[^>]*>)/, `$1<span style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;margin-right:8px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.07);font-weight:800;font-size:12px;color:var(--ink,#16151a);vertical-align:middle">${items.length - i}트${rils > 1 ? `<small style="font-weight:700;opacity:.6;margin-left:4px">${RIL.get(items[i])}릴 ${RIN.get(items[i])}트</small>` : ''}</span>`) : html;
+      body.innerHTML = items.map((r, i) => rilHd(r, i) + num(i, r.rows && r.rows.length > 1
         ? (dun
           // 던전: 한 번 들어간 것 = 한 판. 맨 위는 마지막 전투(보통 막보), 아래에 그 판의 보스·쫄 전투를 작게
           // 쫄 전투는 빼고 보스만. 판 줄을 누르면 그 판의 보스 목록이 펼쳐지고, 보스를 누르면 그 전투로

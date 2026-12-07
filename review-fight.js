@@ -70,15 +70,15 @@
   /* ================= 화면 ================= */
   const css = `
 .jf{--bar:#8b6cff;max-width:1400px;margin:0 auto;color:#1b1420;background:none;padding:6px 0 30px}
-.rv:has(.jf),dialog.rv:has(.jf){background:linear-gradient(160deg,#fff1e6 0%,#ffe6ee 45%,#ece6ff 100%) fixed!important;color:#1b1420}
+.rv:has(.jf),dialog.rv:has(.jf){background:radial-gradient(60% 50% at 0% 0%,#dfe7ff 0%,transparent 70%),radial-gradient(50% 45% at 100% 0%,#efe2ff 0%,transparent 70%),radial-gradient(60% 55% at 85% 100%,#ffe4ee 0%,transparent 70%),radial-gradient(55% 50% at 0% 100%,#dff6ee 0%,transparent 70%),#f4f3fa fixed!important;color:#1b1420}
 .rv:has(.jf) .rv-hd{border-bottom-color:#ffffffaa}
 .rv:has(.jf) .rv-hd .tabs button:not([aria-pressed=true]){background:#ffffff8c}
-.jf section{background:#ffffffd9!important;border:1px solid #fff!important;border-radius:26px!important;box-shadow:0 18px 44px -30px #7a3a5a66}
+.jf section{background:#ffffffd9!important;border:1px solid #fff!important;border-radius:26px!important;box-shadow:0 18px 44px -30px #2a2a6a66}
 .jf section>h3{font-weight:800;color:#3b2e40}.jf section>h3 small,.jf .meta{color:#7d6f80}
 .jf .card{background:#ffffffc8!important;border:1px solid #fff;border-radius:22px!important;box-shadow:0 14px 34px -26px #7a3a5a77}
 .jf .tabs{border-bottom:0!important;background:#ffffff99;border-radius:999px;padding:4px;display:inline-flex!important;gap:2px;margin:14px 0 16px!important;max-width:100%}
 .jf .tabs button{border:0!important;border-radius:999px!important;padding:8px 14px!important;color:#7d6f80!important}
-.jf .tabs button[aria-selected=true]{background:#1b1420!important;color:#fff!important}
+.jf .tabs button{transition:background .3s,color .3s}.jf .tabs button[aria-selected=true]{background:#221d3d!important;color:#fff!important;box-shadow:0 8px 18px -10px #221d3d}
 .jf .pl{background:#ffffffb0!important;border-color:#fff!important;color:#1b1420!important}.jf .pl[aria-pressed=true]{background:#1b1420!important;border-color:#1b1420!important;color:#fff!important;box-shadow:0 6px 16px -8px #1b142088}
 .jf .hero{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:16px;margin-bottom:14px}
 @media(max-width:900px){.jf .hero{grid-template-columns:1fr}}
@@ -89,14 +89,19 @@
 .jf .hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .hero .chips span{background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #7a3a5a66}
 .jf section.whip{background:#fff6f6d8!important;border:1px solid #ffd9dd!important}
 .jf .chip{border-radius:999px}
-.rv:has(.jf.pmode),dialog.rv:has(.jf.pmode){background:linear-gradient(160deg,#eaf4ff 0%,#e8fbf3 50%,#efeaff 100%) fixed!important}
-.jf .jmode{display:flex;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
-.jf .jmode button{display:flex;align-items:center;gap:8px;padding:11px 18px!important;border-radius:18px!important;font-size:15px!important;font-weight:900!important;background:#ffffff8c!important;color:#7d6f80!important;border:0!important}
+.jf .jmode{position:relative;display:inline-flex;gap:4px;margin:14px 0 4px;flex-wrap:wrap;padding:5px;border-radius:24px;background:#ffffff59;border:1px solid #ffffffc0;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 40px -28px #2a2a6a88,inset 0 1px 0 #fff}
+.jf .jmode button{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:11px 18px!important;border-radius:19px!important;font-size:15px!important;font-weight:900!important;background:transparent!important;color:#6b6480!important;border:0!important;transition:color .35s ease}
+.jf .jmode button:hover{color:#221d3d!important}
 .jf .jmode button small{font-size:11.5px;font-weight:700;opacity:.75}
-.jf .jmode button[aria-pressed=true]{background:#3a1430!important;color:#fff!important;box-shadow:0 12px 28px -14px #3a1430}
-.jf.pmode .jmode button[aria-pressed=true]{background:#1d2b4f!important;box-shadow:0 12px 28px -14px #1d2b4f}
-.jf.pmode .tabs button[aria-selected=true]{background:#1d2b4f!important}
-.jf.pmode section{box-shadow:0 18px 44px -30px #2a3a6a66}
+.jf .jmode button[aria-pressed=true]{color:#fff!important}
+.jf .jmode .jind{position:absolute;z-index:0;left:0;top:0;border-radius:19px;pointer-events:none;background:linear-gradient(135deg,#3b3170f0,#221d3df0);box-shadow:0 12px 28px -12px #221d3daa,inset 0 1px 0 #ffffff40;transition:transform .5s cubic-bezier(.2,.9,.25,1.05),width .5s cubic-bezier(.2,.9,.25,1.05),height .5s;will-change:transform}
+.jf .jmode:not(:has(.jind)) button[aria-pressed=true]{background:#221d3d!important}
+.jf .jbody{transition:opacity .16s ease,filter .16s ease,transform .16s ease}
+.jf .jbody.jout{opacity:0;filter:blur(6px);transform:translateY(6px) scale(.995)}
+.jf .jbody.jin{animation:jfIn .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes jfIn{from{opacity:0;filter:blur(8px);transform:translateY(10px) scale(.99)}to{opacity:1;filter:none;transform:none}}
+.jf .top .jppt{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0!important;border-radius:999px!important;padding:9px 16px!important;font-weight:900!important;font-size:14px!important;color:#fff!important;background:linear-gradient(120deg,#ff7a59,#e8457c 50%,#8a5cff)!important;box-shadow:0 12px 26px -12px #e8457c;cursor:pointer}
+.jf .top .jppt:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .jf .pgrid1{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:14px;margin-bottom:14px}.jf .pgrid1>section{margin:0}
 .jf .pgrid3{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:14px;margin-bottom:14px}.jf .pgrid3>section{margin:0}
 @media(max-width:1000px){.jf .pgrid1,.jf .pgrid3{grid-template-columns:1fr}}
@@ -219,8 +224,8 @@
   function open(root, opt) {
     if (!cssOn) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); cssOn = true; }
     const coach0 = !!(opt.cfg && opt.cfg.name && opt.meName && opt.cfg.name !== opt.meName);
-    const m0 = opt.mode === 'coach' || opt.mode === 'party' ? opt.mode : (coach0 ? 'coach' : 'party');
-    const S = { opt, code: opt.code, fid: opt.fid, mode: m0, tab: m0 === 'coach' ? 'sum' : 'ps', pc: new Map(), target: null, diag: {}, party: opt.src === 'act' ? {} : null };
+    const m0 = opt.mode === 'coach' || opt.mode === 'party' || opt.mode === 'fb' ? opt.mode : (coach0 ? 'coach' : 'party');
+    const S = { opt, code: opt.code, fid: opt.fid, mode: m0, tab: m0 === 'coach' ? 'sum' : m0 === 'fb' ? 'fbp' : 'ps', pc: new Map(), target: null, diag: {}, party: opt.src === 'act' ? {} : null };
     root.innerHTML = '<div class="jf"><p class="loading">전투 기록 불러오는 중…</p></div>';
     const el = root.firstChild;
     loadBase(S).then(() => loadTime(S, true)).then(() => { pick(S, S.meId); }).catch(e => {
@@ -375,6 +380,7 @@
   }
 
   const PTABS = [['ps', '요약'], ['pdmg', '딜·버스트'], ['death', '사망·전멸'], ['mit', '기믹·경감'], ['ppl', '파티원']];
+  const FTABS = [['fbp', '🌟 칭찬스티커'], ['fbn', '📝 오답노트']];
   const CTABS = [['sum', '성적표'], ['an', '딜사이클·점검'], ['aura', '버프·디버프'], ['tl', '타임라인'], ['why', '점수 해설']];
   const TABS = [['sum', '개요'], ['an', '분석'], ['death', '사망·전멸'], ['mit', '큰 공격·경감'], ['dmg', '딜량'], ['heal', '치유량'], ['taken', '받은 피해'], ['aura', '버프·디버프'], ['tl', '시전 타임라인']];
   function head(S) {
@@ -382,12 +388,12 @@
     return `<div class="top"><button type="button" class="back">← 기록으로</button>
       <h2>${esc(f.name)}</h2><span class="chip ${f.kill ? 'kill' : 'wipe'}">${f.kill ? (S.deaths.length === 0 ? '완벽 클리어' : S.deaths.length / Math.max(1, S.players.length || 8) <= 0.25 ? '무난 클리어' : '간신히 클리어') : '와이프 ' + (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '')}</span>
       <span class="meta">${esc(((n) => window.JamZoneKo && S.opt.src !== 'act' ? window.JamZoneKo(n, f.name) : n)((f.gameZone && f.gameZone.name) || (R.zone && R.zone.name) || ''))} · ${mmss(S.dur)} · ${new Date(R.startTime + f.startTime).toLocaleString('ko-KR')}</span>
-      ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span></div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
+      ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span>${window.JamFB ? '<button type="button" class="jppt" title="오늘 릴의 칭찬스티커·오답노트를 발표용 슬라이드로">🎞 종합 피드백</button>' : ''}</div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
       <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
-      <div class="jmode" role="group" aria-label="보기">${S.opt.cmpSquad ? '<button type="button" class="jcmp" aria-pressed="false">📊 트라이 비교<small>공격대에 담은 판만</small></button>' : ''}<button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div>
+      <div class="jmode" role="group" aria-label="보기">${S.opt.cmpSquad ? '<button type="button" class="jcmp" aria-pressed="false">📊 트라이 비교<small>공격대에 담은 판만</small></button>' : ''}${window.JamFB ? `<button type="button" data-mode="fb" aria-pressed="${S.mode === 'fb'}">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>` : ''}<button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div>
       ${S.mode === 'coach' ? `<div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}"><i style="background:${ROLE_C[roleOf(p.job)]}">${esc(jobKo(p.job))}</i>${esc(p.name)}${(S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>` : ''}
-      <div class="tabs" role="tablist">${(S.mode === 'party' ? PTABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []).concat(gdSet(S) ? [['gd', '📖 공략 보기']] : []) : CTABS).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>`;
+      <div class="tabs" role="tablist">${(S.mode === 'fb' ? FTABS : S.mode === 'party' ? PTABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []).concat(gdSet(S) ? [['gd', '📖 공략 보기']] : []) : CTABS).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>`;
   }
   function bindHead(S) {
     S.el.querySelector('.back').addEventListener('click', S.opt.back);
@@ -400,18 +406,42 @@
       try { await loadBase(S); await loadTime(S, false); } catch (e) { S.perr = e.message; }
       pick(S, S.target);
     }));
-    S.el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(S); }));
+    S.el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { if (S.tab === b.dataset.tab) return; S.tab = b.dataset.tab; swap(S); }));
+    { const pb = S.el.querySelector('.jppt'); if (pb) pb.addEventListener('click', () => window.JamFB.ppt(S, fbApi)); }
     { const cb = S.el.querySelector('.jcmp'); if (cb) cb.addEventListener('click', () => S.opt.cmpSquad()); }
-    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.mode = m; S.tab = m === 'party' ? 'ps' : 'sum'; render(S); }));
+    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
+  }
+  // 모드·탭 바꿀 때: 지금 내용을 살짝 흐리게 빼고 → 새 내용을 부드럽게 (뚝 끊기지 않게)
+  function swap(S) {
+    const jb = S.el.querySelector('.jbody'); S._anim = 1;
+    if (!jb || matchMedia('(prefers-reduced-motion: reduce)').matches) { render(S); return; }
+    jb.classList.add('jout'); clearTimeout(S._swT); S._swT = setTimeout(() => render(S), 150);
+  }
+  // 유리 알약: 눌린 버튼 뒤로 미끄러져 감. 화면을 새로 그려도 직전 자리에서 이어서 움직임
+  let lastInd = null;
+  function glassMove(g, btn) {
+    if (!g || !btn) return; let ind = g.querySelector('.jind'); if (!ind) return;
+    const gr = g.getBoundingClientRect(), r = btn.getBoundingClientRect(), x = r.left - gr.left, y = r.top - gr.top;
+    ind.style.width = r.width + 'px'; ind.style.height = r.height + 'px'; ind.style.transform = `translate(${x}px,${y}px)`;
+    lastInd = { x, y, w: r.width, h: r.height };
+  }
+  function glass(g) {
+    if (!g) return; const btn = g.querySelector('button[aria-pressed=true]'); if (!btn) return;
+    const ind = document.createElement('i'); ind.className = 'jind'; g.prepend(ind);
+    if (lastInd) { ind.style.transition = 'none'; ind.style.width = lastInd.w + 'px'; ind.style.height = lastInd.h + 'px'; ind.style.transform = `translate(${lastInd.x}px,${lastInd.y}px)`; void ind.offsetWidth; ind.style.transition = ''; }
+    requestAnimationFrame(() => glassMove(g, btn));
   }
   function render(S) {
     if (S._rpOff) { S._rpOff(); S._rpOff = null; }
-    const body = S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { gd: vGd, ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
+    const FB = S.tab === 'fbp' || S.tab === 'fbn';
+    const body = FB ? (window.JamFB ? window.JamFB.view(S, fbApi) : '') : S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { gd: vGd, ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
     S.el.classList.toggle('pmode', S.mode === 'party');
-    S.el.innerHTML = head(S) + (S.perr && !S.P ? `<p class="err">이 사람 기록을 못 읽음: ${esc(S.perr)}</p>` : '') + body;
-    bindHead(S);
+    S.el.innerHTML = head(S) + `<div class="jbody${S._anim ? ' jin' : ''}">` + (S.perr && !S.P ? `<p class="err">이 사람 기록을 못 읽음: ${esc(S.perr)}</p>` : '') + body + '</div>';
+    S._anim = 0;
+    bindHead(S); glass(S.el.querySelector('.jmode'));
+    if (FB && window.JamFB) window.JamFB.bind(S, fbApi);
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
-    S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; render(S); }));
+    S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; swap(S); }));
     if (window.JamNoteLink) window.JamNoteLink.bind(S.el);
     S.el.querySelectorAll('[data-g3]').forEach(b => b.addEventListener('click', () => { const G = gdSet(S), [pi, ci] = b.dataset.g3.split(':').map(Number), ph = G.set.PH[pi], c = ph.cards[ci]; window.JamNoteLink.open3d({ set: G.set, ph, ci, card: c, title: gdTxt(c.h) }); }));
     S.el.querySelectorAll('[data-gopen]').forEach(b => b.addEventListener('click', () => window.JamNoteLink.open(gdSet(S).r)));
@@ -1464,6 +1494,62 @@
     return pulled;
   }
   // 화면 없이 분석만 (대시보드 일괄 분석용): 내 캐릭터 기준 요약
+  /* 파티 피드백용 한 판 요약(digest): 사망·기믹 피격(맞은 자리)·큰 공격 경감·시너지·사람별 점수/동선 — 릴 전체를 모아 칭찬스티커·오답노트를 만듦 */
+  async function digest(o) {
+    const S = { opt: { gql: o.gql, cfg: o.cfg || { name: '' }, src: o.src || 'act', replay: o.replay }, code: o.code, fid: o.fid || 1, pc: new Map(), diag: {}, party: {} };
+    await loadBase(S); await loadTime(S, false); await computeDown(S); await loadDC(S);
+    const dc = S.dc && !S.dc.err ? S.dc : null, role = new Map(S.players.map(p => [p.id, roleOf(p.job)])), nmOf = new Map(S.players.map(p => [p.id, p.name]));
+    const pos = (o.replay && o.replay.pos) || {};
+    const PK = id => (o.replay && o.replay._num2act && o.replay._num2act[id]) || id;
+    const pAt = (id, t) => { const P = pos[PK(id)]; if (!P || !P.length) return null; let b = null; for (const q of P) { if (q[0] * 1000 > t) break; b = q; } return b; };
+    const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|combined dots|지속 피해.*|unknown_.*)$/i;
+    // 피할 수 있던 피격(1~2명만 · 탱커만 맞은 것 제외)과 그 순간 맞은 사람의 자리: 무리에서 떨어져 있었나(far) / 무리 안이었나(pack)
+    const pain = new Map();
+    const pg = n => pain.get(n) || pain.set(n, { n, hits: 0, deaths: 0, casts: 0, far: 0, pack: 0, ts: [] }).get(n);
+    if (dc) {
+      dc.CL.forEach(c => {
+        if (AUTO.test(String(c.n || '').trim())) return;
+        const tankOnly = [...c.tg].every(id => role.get(id) === 'T');
+        if (!(c.tg.size <= 2 && !tankOnly && !FORCED.test(c.n))) return;
+        const g = pg(c.n); g.casts++; g.hits += c.tg.size; g.ts.push(c.t);
+        c.tg.forEach(tid => {
+          const me = pAt(tid, c.t); if (!me) return;
+          const oth = S.players.filter(p => p.id !== tid).map(p => pAt(p.id, c.t)).filter(q => q && (q[4] == null || q[4] > 0)); if (oth.length < 3) return;
+          const cx = oth.reduce((a, q) => a + q[1], 0) / oth.length, cy = oth.reduce((a, q) => a + q[2], 0) / oth.length;
+          const ds = oth.map(q => Math.hypot(q[1] - cx, q[2] - cy)).sort((a, b) => a - b), med = ds[Math.floor(ds.length / 2)], d = Math.hypot(me[1] - cx, me[2] - cy);
+          if (d > Math.max(6, med * 2)) g.far++; else g.pack++;
+        });
+      });
+      dc.D.forEach(x => { if (x.cat === 'mech') { const n = x.kb ? abName(S, x.kb.g) : x.d.by; if (AUTO.test(String(n || '').trim())) return; const g = pg(n); g.deaths++; if (!g.ts.length) g.ts.push(x.d.t); } });
+    }
+    const W = bursts(S);
+    const live = Math.max(1, S.dur - (S.downMs || 0));
+    const players = [];
+    for (const p of S.players) {
+      try {
+        const P = await loadPlayer(S, p.id, true), A = analyze(S, p.id, P), sc = scoreOf(S, A, p.id), d = S.dmgRows.find(q => q.id === p.id);
+        // 동선: 살아 있는 동안 분당 이동 거리
+        let mv = null; { const Q = (pos[PK(p.id)] || []).filter(q => q[4] == null || q[4] > 0); if (Q.length > 5) { let L = 0; for (let i = 1; i < Q.length; i++) { const s = Math.hypot(Q[i][1] - Q[i - 1][1], Q[i][2] - Q[i - 1][2]); if (s < 30) L += s; } const sec = (Q[Q.length - 1][0] - Q[0][0]); if (sec > 20) mv = L / (sec / 60); } }
+        // 시너지: 이 사람이 쓴 시너지 중 첫 시너지와 4초 안에 맞춘 비율
+        const mine = W.flatMap(w => w.u.filter(r => r.src === p.id).map(r => r.t - w.u[0].t)), miss = W.reduce((a, w) => a + w.miss.filter(r => r.src === p.id).length, 0);
+        // 탱커: 큰 탱버를 생존기 켜고 받은 수
+        const tb = dc ? dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === p.name)) : [], tbOk = tb.filter(b => b.tankMit.some(x => x.who === p.name && x.on.length)).length;
+        players.push({ name: p.name, job: jobKo(p.job), jc: p.job, role: roleOf(p.job), score: sc.total, grade: sc.grade, parts: (sc.parts || []).map(x => ({ k: x.k, v: x.v })), up: A.abc.up, deaths: A.deaths.length,
+          mist: A.onlyMe.reduce((a, y) => a + y.hits, 0) + A.vulns.reduce((a, y) => a + y.n, 0), dps: d ? d.total / (A.abc.effDur / 1000) : null, mv, syn: mine.length, synOk: mine.filter(v => v <= 4000).length, synMiss: miss, tb: tb.length, tbOk });
+      } catch (e) {}
+    }
+    const half = Math.ceil((S.players.length || 8) / 2);
+    return { v: 2, id: o.code, kill: !!S.fight.kill, pct: S.fight.fightPercentage, dur: S.dur, size: S.players.length,
+      deaths: dc ? dc.D.map(x => ({ t: x.d.t, cat: x.cat, sk: x.kb ? abName(S, x.kb.g) : x.d.by, n: x.n, name: x.name, role: role.get(x.id) || 'D' })) : S.deaths.map(d => ({ t: d.t, cat: 'etc', sk: d.by, n: 0, name: d.name, role: role.get(d.id) || 'D' })),
+      wipe: dc && dc.wipe ? { t: dc.wipe.t, sk: dc.wipe.first.kb ? abName(S, dc.wipe.first.kb.g) : dc.wipe.first.d.by, cat: dc.wipe.first.cat, chain: dc.wipe.chain.length } : null,
+      timeout: !S.fight.kill && S.deaths.length < half,
+      pain: [...pain.values()].map(g => ({ n: g.n, hits: g.hits, deaths: g.deaths, casts: g.casts, far: g.far, pack: g.pack, t: g.ts.length ? Math.min(...g.ts) : null })),
+      big: dc ? dc.big.map(b => ({ n: b.n, t: b.t, raid: b.raid, hit: b.hit, party: b.party, en: b.en, shield: b.shield, dead: b.dead.length, tankNoMit: b.tankMit ? b.tankMit.filter(x => !x.on.length).length : 0 })) : [],
+      burst: { n: W.length, synced: W.filter(w => !w.miss.length && w.u.every(r => r.t - w.u[0].t <= 4000)).length, late: W.reduce((a, w) => a + w.u.filter(r => r.t - w.u[0].t > 4000).length, 0), miss: W.reduce((a, w) => a + w.miss.length, 0) },
+      healDeaths: dc ? dc.D.filter(x => x.cat === 'heal').length : 0, live, players, nm: [...nmOf.values()] };
+  }
+  // 파티 피드백 화면에 넘겨 주는 도구들
+  const fbApi = { esc, mmss, num, pct, jobTag, roleOf, jobKo, ROLE_C, digest, zoneOf: S => zoneOf(S), nl: (S, n) => nl(S, n), render: S => render(S), swap: S => swap(S), JO };
   async function analyzeOnly(opt) {
     const S = { opt, code: opt.code, fid: opt.fid, pc: new Map(), diag: {} };
     await loadBase(S); await loadTime(S, false);
@@ -1483,5 +1569,5 @@
     }
     if (!opt.noStore) scPut(x); return x;
   }
-  window.JamFight = { open, analyzeOnly, scores: scGet, pull };
+  window.JamFight = { open, analyzeOnly, scores: scGet, pull, digest, glass, glassMove, fbApi };
 })();

@@ -414,6 +414,10 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-in:fullscreen{width:100vw;height:100vh;background:var(--a3d-bg);color:var(--a3d-ink);position:relative;grid-template-rows:auto minmax(0,1fr)}
 .a3d-in:fullscreen .a3d-bar{position:absolute;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--a3d-bg) 94%,transparent);transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .4s}
 .a3d-in:fullscreen.idle .a3d-bar{transform:translateY(100%);opacity:0;pointer-events:none}
+.a3d-in:fullscreen.barhide .a3d-bar{transform:translateY(100%);opacity:0;pointer-events:none}
+.a3d-in.barhide:not(:fullscreen) .a3d-bar{display:none}
+.a3d-in:fullscreen:not(.idle):not(.barhide) .a3d-side{bottom:calc(var(--a3d-barh,0px) + 12px)}
+.a3d-in:fullscreen .a3d-side{transition:bottom .4s cubic-bezier(.2,.8,.2,1)}
 .a3d-in:fullscreen.idle{cursor:none}
 .a3d-in:fullscreen.idle .a3d-hint{opacity:0;transition:opacity .4s}
 .a3d-in:-webkit-full-screen{width:100vw;height:100vh;background:var(--a3d-bg)}
@@ -567,7 +571,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     dlg.innerHTML = `<div class="a3d-in">
   <div class="a3d-hd"><h2 id="a3d-title"><span></span><small></small></h2>
     <button class="a3d-hb nav" type="button" data-nav="-1" aria-label="이전 기믹">◀</button><button class="a3d-hb nav" type="button" data-nav="1" aria-label="다음 기믹">▶</button>
-    <button class="a3d-hb side" type="button" aria-pressed="false" hidden>공략 순서</button><button class="a3d-hb fs" type="button" aria-label="전체화면" title="전체화면 (F)">⛶</button><button class="a3d-x" type="button" aria-label="닫기">✕</button></div>
+    <button class="a3d-hb side" type="button" aria-pressed="false" hidden>공략 순서</button><button class="a3d-hb bt" type="button" aria-pressed="false" title="아래 조작 바 접기/펴기 (B)">▾ 바 접기</button><button class="a3d-hb fs" type="button" aria-label="전체화면" title="전체화면 (F)">⛶</button><button class="a3d-x" type="button" aria-label="닫기">✕</button></div>
   <div class="a3d-stage"><div class="a3d-load"></div><div class="a3d-cap" aria-live="polite"></div>
     <div class="a3d-cast" aria-live="polite"><small></small><div class="nm"></div><div class="bar"><i></i></div></div>
     <div class="a3d-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><span>키보드 좌우로 한 단계씩 넘겨요</span></div>
@@ -602,7 +606,21 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (document.fullscreenElement !== inner && document.webkitFullscreenElement !== inner) return;
         idleT = setTimeout(() => { if (!inner.querySelector('.a3d-bar:hover, .a3d-bar :focus-visible, .a3d-side:hover')) inner.classList.add('idle'); else wake(); }, 2500);
       };
-      ['pointermove', 'pointerdown', 'keydown', 'wheel'].forEach(t => inner.addEventListener(t, wake, { passive: true }));
+      ['pointermove', 'pointerdown', 'wheel'].forEach(t => inner.addEventListener(t, wake, { passive: true }));
+      // 키보드(스페이스 · ←/→)로 재생을 조작하는 동안은 바를 바로 숨김 → 오른쪽 설명이 가려지지 않게 (마우스를 움직이면 다시 보임)
+      inner.addEventListener('keydown', e => {
+        const fs = document.fullscreenElement === inner || document.webkitFullscreenElement === inner;
+        if (fs && (e.key === ' ' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !inner.querySelector('.a3d-bar :focus-visible')) { clearTimeout(idleT); inner.classList.add('idle'); }
+        else wake();
+      });
+      // 바 높이를 기억해 두고(전체화면에서 설명 칸이 바 위까지만 내려오게) · 접기/펴기 버튼
+      const barT = q('.a3d-hb.bt');
+      const setBH = () => inner.style.setProperty('--a3d-barh', bar.offsetHeight + 'px');
+      if (window.ResizeObserver) new ResizeObserver(setBH).observe(bar);
+      const setHide = on => { inner.classList.toggle('barhide', on); barT.setAttribute('aria-pressed', String(on)); barT.textContent = on ? '▴ 바 펴기' : '▾ 바 접기'; try { localStorage.setItem('jamkeon.a3dBarHide', on ? '1' : ''); } catch (e) {} setBH(); };
+      try { if (localStorage.getItem('jamkeon.a3dBarHide')) setHide(true); } catch (e) {}
+      barT.addEventListener('click', () => { setHide(!inner.classList.contains('barhide')); barT.blur(); });
+      inner.addEventListener('keydown', e => { if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target.closest && e.target.closest('input, textarea, select'))) { e.preventDefault(); setHide(!inner.classList.contains('barhide')); } });
       document.addEventListener('fullscreenchange', wake); document.addEventListener('webkitfullscreenchange', wake); }
     // 단축키: 스페이스 재생/멈춤 · F 전체화면 · ←/→ 이전/다음 기믹
     document.addEventListener('keydown', e => {

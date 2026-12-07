@@ -278,7 +278,15 @@ html.jh-on .rv-fab{display:none}
 .rv .repx{margin-top:10px;border-radius:12px;padding:10px 12px;background:#fff4dc;color:#3a2a10}
 .rv .ctab th.click{cursor:pointer}.rv .ctab th.click:hover{background:color-mix(in srgb,#a597e3 14%,transparent)}.rv .ctab td:first-child{white-space:nowrap;font-weight:700}
 .rv .cmp .dtitle small{font-weight:600}
-.rv:has(.cmp),dialog.rv:has(.cmp){background:linear-gradient(160deg,#eaf4ff 0%,#e8fbf3 50%,#efeaff 100%) fixed!important}
+.rv:has(.cmp),dialog.rv:has(.cmp){background:radial-gradient(60% 50% at 0% 0%,#dfe7ff 0%,transparent 70%),radial-gradient(50% 45% at 100% 0%,#efe2ff 0%,transparent 70%),radial-gradient(60% 55% at 85% 100%,#ffe4ee 0%,transparent 70%),radial-gradient(55% 50% at 0% 100%,#dff6ee 0%,transparent 70%),#f4f3fa fixed!important}
+.rv .cmp{animation:cmpIn .45s cubic-bezier(.2,.8,.2,1) both}@keyframes cmpIn{from{opacity:0;filter:blur(8px);transform:translateY(10px)}to{opacity:1;filter:none;transform:none}}
+.rv .cmp .ctabs{display:inline-flex!important;gap:4px!important;padding:5px;border-radius:999px;background:#ffffff59;border:1px solid #ffffffc0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 14px 34px -26px #2a2a6a88}
+.rv .cmp .ctabs button{border:0!important;background:transparent!important;color:#6b6480!important;transition:background .3s,color .3s}.rv .cmp .ctabs button[aria-selected=true]{background:#221d3d!important;color:#fff!important;box-shadow:0 8px 18px -10px #221d3d}
+.rv .cmp .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px}
+.rv .cmp .kpis>div{border-radius:20px;padding:14px 16px;background:#ffffffd0;border:1px solid #fff;box-shadow:0 14px 34px -28px #2a2a6a77}
+.rv .cmp .kpis b{display:block;font:900 26px/1.1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.03em;margin-top:4px}.rv .cmp .kpis span{font-size:12.5px;font-weight:800;color:var(--sub,#6f6c78)}.rv .cmp .kpis small{display:block;font-size:12px;color:var(--sub,#6f6c78);margin-top:3px}
+.rv .cmp .bw2 .good,.rv .cmp .bw2 .badd{border-radius:16px;padding:12px 14px}.rv .cmp .bw2 b{font-size:14px}.rv .cmp .bw2 li{font-size:14px;line-height:1.6}
+.rv .cmp details.ctd>summary{cursor:pointer;font-weight:800;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}.rv .cmp details.ctd>summary::before{content:'▸';transition:transform .25s}.rv .cmp details.ctd[open]>summary::before{transform:rotate(90deg)}.rv .cmp details.ctd>summary small{font-weight:600;color:var(--sub,#6f6c78);font-size:12.5px}
 .rv .cmp section{background:#ffffffd9;border:1px solid #fff;border-radius:22px;padding:16px 18px;box-shadow:0 18px 44px -30px #2a3a6a66}
 .rv .cmp .tjump{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:20px;background:#ffffffb3;box-shadow:0 14px 34px -28px #2a3a6a77}
 .rv .cmp .tjump>.hint{font-weight:800;margin-right:2px}
@@ -734,13 +742,14 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const cache = lsGet(ACT_CMP, {});
     const rowsOf = () => arr.map((x, i) => ({ i: i + 1, x, s: cache[x.r.code] || null }));
     // 보던 판이 있으면 위 메뉴(트라이 비교 · 전투 리포트 · 개인 코칭)를 그대로 보여 줌 → 언제든 그 판으로 돌아감
-    const modeBar = from ? `<div class="jf" style="padding:0;margin:0 0 12px"><div class="jmode" role="group" aria-label="보기"><button type="button" aria-pressed="true">📊 트라이 비교<small>공격대에 담은 판만</small></button><button type="button" data-fm="party" aria-pressed="false">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-fm="coach" aria-pressed="false">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div></div>` : '';
+    const modeBar = from ? `<div class="jf" style="padding:0;margin:0 0 12px"><div class="jmode" role="group" aria-label="보기"><button type="button" aria-pressed="true">📊 트라이 비교<small>공격대에 담은 판만</small></button>${window.JamFB ? '<button type="button" data-fm="fb" aria-pressed="false">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>' : ''}<button type="button" data-fm="party" aria-pressed="false">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-fm="coach" aria-pressed="false">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div></div>` : '';
     bd.innerHTML = `<div class="cmp"><div class="row" style="margin:0 0 10px"><button type="button" class="back">← 기록으로</button></div>${modeBar}
       <h2 class="dtitle">${esc(zone)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${arr.length}번 비교</small></h2>
       <p class="ddesc">트라이마다 파티원 전원을 같은 기준(100점)으로 매김. 실제 전투 시간(칠 수 없는 구간 제외) 기준.</p>
       <div class="dbar"><span class="prog hint"></span></div><div class="cbody"></div></div>`;
     bd.querySelector('.back').addEventListener('click', () => show('logs'));
-    bd.querySelectorAll('[data-fm]').forEach(b => b.addEventListener('click', () => { cmpCtx = null; tab = 'fight'; window.JamLive.setBack(() => show('logs')); window.JamLive.openIn(bd, from.id, from.month, from.who, b.dataset.fm); }));
+    if (window.JamFight && window.JamFight.glass) window.JamFight.glass(bd.querySelector('.jmode'));
+    bd.querySelectorAll('[data-fm]').forEach(b => b.addEventListener('click', () => { if (window.JamFight.glassMove) { bd.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); window.JamFight.glassMove(bd.querySelector('.jmode'), b); } cmpCtx = null; tab = 'fight'; window.JamLive.setBack(() => show('logs')); window.JamLive.openIn(bd, from.id, from.month, from.who, b.dataset.fm); }));
     const pg = bd.querySelector('.prog');
     drawCompare(rowsOf());
     const todo = arr.filter(x => !cache[x.r.code]);
@@ -814,23 +823,27 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     rows.forEach((r, i) => { svg += `<circle cx="${X(i)}" cy="${Y(remain(r))}" r="5" fill="${r.x.f.kill ? '#2e9e55' : '#d6113f'}"><title>${r.i}트 · ${r.x.f.kill ? '클리어' : remain(r).toFixed(1) + '% 남음'}</title></circle><text x="${X(i)}" y="${H - 10}" text-anchor="middle">${r.i}트</text>`; });
     if (done.length) { svg += `<polyline points="${rows.map((r, i) => r.s ? `${X(i)},${Ys(r.s.score)}` : '').filter(Boolean).join(' ')}" fill="none" stroke="#7b68d6" stroke-width="2" stroke-dasharray="5 4"/>`; rows.forEach((r, i) => { if (r.s) svg += `<circle cx="${X(i)}" cy="${Ys(r.s.score)}" r="4" fill="#7b68d6"><title>${r.i}트 · ${r.s.score}점</title></circle>`; }); }
     svg += '</svg>';
-    // ② 나아진 것 / 부족해진 것: 마지막 트라이 vs 바로 앞 트라이 (+ 처음 대비 보스 진행)
-    const last = done[done.length - 1], prev = done[done.length - 2];
+    // ② 그날 트라이: 전반 vs 후반으로 나눠서 나아진 것 / 아직 부족한 것 (바로 앞 한 판보다 흐름이 보임)
+    const dk = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+    const lastDay = rows.length ? dk(rows[rows.length - 1].x.at) : '', dayRows = rows.filter(r => dk(r.x.at) === lastDay), DR = dayRows.length >= 2 ? dayRows : rows;
+    const dayLbl = DR.length ? new Date(DR[0].x.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) : '';
+    const hz = Math.ceil(DR.length / 2), E1 = DR.slice(0, hz), E2 = DR.slice(hz);
     const better = [], worse = [];
-    if (rows.length >= 2) {
-      const r1 = rows[rows.length - 2], r2 = rows[rows.length - 1], d = remain(r1) - remain(r2);
-      (d > 0 ? better : d < 0 ? worse : []).push(`보스 남은 HP ${remain(r1).toFixed(1)}% → ${r2.x.f.kill ? '클리어' : remain(r2).toFixed(1) + '%'} (${d > 0 ? d.toFixed(1) + '%p 더 깎음' : (-d).toFixed(1) + '%p 덜 깎음'})`);
-      const best = Math.min(...rows.map(remain)); better.push(`오늘 최고 기록: ${best === 0 ? '클리어' : best.toFixed(1) + '% 남김'} (${rows.find(r => remain(r) === best).i}트)`);
-    }
-    if (last && prev) {
-      const cmp = (k, a, b, fmt, good) => { if (a == null || b == null || a === b) return; const up = b > a; ((up === good) ? better : worse).push(`${k} ${fmt(a)} → ${fmt(b)}`); };
-      cmp('내 점수', prev.s.score, last.s.score, v => v + '점', true);
-      (last.s.parts || []).forEach(p => { const q = (prev.s.parts || []).find(x => x.k === p.k); if (q && Math.abs(p.v - q.v) >= 5) cmp(p.k, q.v, p.v, v => v + '점', true); });
-      cmp('GCD 적용', prev.s.up, last.s.up, v => (v * 100).toFixed(1) + '%', true);
-      cmp('내 사망', prev.s.deaths, last.s.deaths, v => v + '번', false);
-      cmp('기믹 실수', prev.s.mist, last.s.mist, v => v + '번', false);
-      cmp('파티 사망', prev.s.partyDeaths, last.s.partyDeaths, v => v + '번', false);
-      cmp('실전투 DPS', prev.s.dps && Math.round(prev.s.dps), last.s.dps && Math.round(last.s.dps), v => v.toLocaleString(), true);
+    const avA = a => { const v = a.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
+    const pAvg = r => r.s && r.s.party && r.s.party.length ? r.s.party.reduce((a, p) => a + p.score, 0) / r.s.party.length : null;
+    const pUp = r => r.s && r.s.party && r.s.party.length ? avA(r.s.party.map(p => p.up)) : null;
+    const pMist = r => r.s && r.s.party ? r.s.party.reduce((a, p) => a + (p.mist || 0), 0) : (r.s ? r.s.mist : null);
+    if (E2.length) {
+      const cmp = (k, a, b, fmt, good, min) => { if (a == null || b == null || Math.abs(a - b) < (min || 1e-9)) return; ((b > a) === good ? better : worse).push(`${k} ${fmt(a)} → ${fmt(b)}`); };
+      const bestOf = A => A.some(r => r.x.f.kill) ? 0 : Math.min(...A.map(remain));
+      cmp('최고 진도(보스 남은 HP)', bestOf(E1), bestOf(E2), v => v === 0 ? '클리어' : v.toFixed(1) + '%', false, .05);
+      cmp('트라이당 파티 사망', avA(E1.map(r => r.s ? r.s.partyDeaths : r.x.deaths)), avA(E2.map(r => r.s ? r.s.partyDeaths : r.x.deaths)), v => v.toFixed(1) + '번', false, .3);
+      cmp('트라이당 기믹 실수(파티 합)', avA(E1.map(pMist)), avA(E2.map(pMist)), v => v.toFixed(1) + '번', false, .1);
+      cmp('첫 사망 시점', avA(E1.map(r => r.s && r.s.firstDeath ? r.s.firstDeath.t : null)), avA(E2.map(r => r.s && r.s.firstDeath ? r.s.firstDeath.t : null)), v => mmss(v), true, 3000);
+      cmp('파티 평균 점수', avA(E1.map(pAvg)), avA(E2.map(pAvg)), v => Math.round(v) + '점', true, 1);
+      cmp('파티 GCD 적용', avA(E1.map(pUp)), avA(E2.map(pUp)), v => (v * 100).toFixed(1) + '%', true, .005);
+      cmp('버틴 시간', avA(E1.map(r => r.x.f.endTime - r.x.f.startTime)), avA(E2.map(r => r.x.f.endTime - r.x.f.startTime)), v => mmss(v), true, 5000);
+      cmp('내 점수', avA(E1.map(r => r.s ? r.s.score : null)), avA(E2.map(r => r.s ? r.s.score : null)), v => Math.round(v) + '점', true, 1);
     }
     // 반복되는 실수: 여러 트라이에서 같은 원인으로 죽거나 같은 공격을 혼자 맞음
     const cnt = new Map(); done.forEach(r => { (r.s.myDeaths || []).forEach(d => cnt.set('사망 · ' + d.by, (cnt.get('사망 · ' + d.by) || 0) + 1)); (r.s.mistNames || []).forEach(m => cnt.set('혼자 맞음 · ' + m, (cnt.get('혼자 맞음 · ' + m) || 0) + 1)); });
@@ -849,15 +862,17 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     // 어워드는 「공격대」 탭에 담아 둔 전투만 (ACT 기록)
     if (ct === 'aw') { const sq = rows.filter(r => r.x.act && window.JamLive && window.JamLive.isSq && window.JamLive.isSq({ id: r.x.r.code }));
       body.innerHTML = tabsH + `<p class="hint" style="margin:0 0 10px">🏆 어워드는 「공격대」에 담아 둔 트라이만으로 뽑음 · 이 비교 ${rows.length}판 중 ${sq.length}판 담김 (「공격대」 탭 → 「＋ 전투 추가」)</p>` + (sq.length >= 2 ? awards(sq, zn) : '<p class="hint">공격대에 담은 트라이가 2판 이상이어야 시상식이 열림 🎤</p>'); bindCt(); return; }
-    body.innerHTML = tabsH + `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" style="${tjSty(r)}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${r.s ? ` · ${r.s.score}점` : ''}</small></button>`).join('')}</div>
+    const kills = rows.filter(r => r.x.f.kill).length, bestAll = kills ? 0 : Math.min(...rows.map(remain)), pa = rows.map(pAvg).filter(v => v != null);
+    const kpis = `<div class="kpis"><div><span>트라이</span><b>${rows.length}번</b><small>${dayLbl ? `${esc(dayLbl)} ${DR === dayRows ? DR.length + '번' : ''}` : ''}</small></div><div><span>${kills ? '클리어' : '최고 기록'}</span><b>${kills ? kills + '번' : bestAll.toFixed(1) + '%'}</b><small>${kills ? `첫 클리어 ${rows.find(r => r.x.f.kill).i}트` : `${rows.find(r => remain(r) === bestAll).i}트 · 보스 남은 HP`}</small></div><div><span>트라이당 파티 사망</span><b>${(avA(rows.map(r => r.s ? r.s.partyDeaths : r.x.deaths)) || 0).toFixed(1)}번</b><small>모든 트라이 평균</small></div><div><span>파티 평균 점수</span><b>${pa.length ? Math.round(pa[pa.length - 1]) + '점' : '-'}</b><small>${pa.length >= 2 ? `처음 ${Math.round(pa[0])}점 → 마지막` : '마지막 트라이'}</small></div></div>`;
+    body.innerHTML = tabsH + kpis + `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" style="${tjSty(r)}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${r.s ? ` · ${r.s.score}점` : ''}</small></button>`).join('')}</div>
       <div class="dtwo"><section><h3 class="serif">트라이 흐름 <small>빨강 = 보스 남은 HP(낮을수록 좋음) · 보라 점선 = 내 점수</small></h3>${svg}</section>
-      <section><h3 class="serif">${rows.length >= 2 ? `${rows[rows.length - 1].i}트 vs ${rows[rows.length - 2].i}트` : '비교'} <small>바로 앞 트라이와 비교</small></h3>
-        <div class="bw2"><div class="good"><b>나아진 것</b>${better.length ? '<ul>' + better.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">-</p>'}</div>
-        <div class="badd"><b>부족해진 것</b>${worse.length ? '<ul>' + worse.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">-</p>'}</div></div>
+      <section><h3 class="serif">${esc(dayLbl)} 트라이 ${DR.length}번 <small>${E2.length ? `전반 ${E1.length}트 → 후반 ${E2.length}트 흐름` : '트라이가 2번 이상이면 흐름이 보임'}</small></h3>
+        <div class="bw2"><div class="good"><b>🌱 나아진 것</b>${better.length ? '<ul>' + better.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">-</p>'}</div>
+        <div class="badd"><b>🔧 아직 부족한 것</b>${worse.length ? '<ul>' + worse.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">-</p>'}</div></div>
         ${rep.length || wipe.size ? `<div class="repx"><b>계속 반복되는 것</b><ul>${rep.slice(0, 5).map(([k, c]) => `<li>${esc(k)} — ${c}번의 트라이에서</li>`).join('')}${[...wipe.entries()].filter(([, c]) => c >= 2).map(([k, c]) => `<li>파티 첫 사망 원인 「${esc(k)}」 — ${c}번</li>`).join('')}</ul></div>` : ''}
         ${!done.length ? '<p class="hint">「전부 분석하기」를 누르면 점수·항목 비교가 채워짐.</p>' : ''}</section></div>
       ${partyCmp(rows)}
-      <section><h3 class="serif">트라이별 <small>▲▼ = 바로 앞 트라이보다 좋아짐/나빠짐 · 열을 누르면 그 트라이 상세</small></h3><div style="overflow-x:auto"><table class="dtab ctab">
+      <section><details class="ctd"><summary>트라이별 세부 표 <small>점수 항목 · GCD · DPS · 처음 죽은 사람 · ▲▼ = 바로 앞 트라이 대비 · 열을 누르면 그 트라이 상세</small></summary><div style="overflow-x:auto;margin-top:10px"><table class="dtab ctab">
         <tr><th></th>${rows.map(r => `<th class="n click" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}">${r.i}트<br><span class="meta">${fmtT(r.x.at)}</span></th>`).join('')}</tr>
         <tr><td>결과</td>${rows.map(r => `<td class="n">${tag(r)}</td>`).join('')}</tr>
         <tr><td>전투 시간</td>${rows.map(r => `<td class="n">${mmss(r.x.f.endTime - r.x.f.startTime)}</td>`).join('')}</tr>
@@ -869,12 +884,12 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         <tr><td>파티 사망</td>${rows.map((r, i) => cell(r, s => s.partyDeaths, false, rows[i - 1])).join('')}</tr>
         <tr><td>실전투 DPS</td>${rows.map((r, i) => cell(r, s => s.dps != null ? Math.round(s.dps) : null, true, rows[i - 1])).join('')}</tr>
         <tr><td>처음 죽은 사람</td>${rows.map(r => `<td class="n" style="white-space:normal;min-width:110px">${r.s && r.s.firstDeath ? `${mmss(r.s.firstDeath.t)} ${esc(r.s.firstDeath.who)}<br><span class="meta">${esc(r.s.firstDeath.by)}</span>` : r.s ? '-' : '<span class="meta">-</span>'}</td>`).join('')}</tr>
-      </table></div></section>`;
+      </table></div></details></section>`;
     bindCt();
     body.querySelectorAll('[data-o]').forEach(th => th.addEventListener('click', () => { const [c, f, m] = th.dataset.o.split(':'); if (m != null) { const C0 = cmpCtx; tab = 'fight'; window.JamLive.setBack(() => { cmpCtx = C0; compareAct(C0.zone, C0.arr.map(x => ({ id: x.r.code, month: x.month, start: x.at, dur: x.f.endTime, result: x.f.kill ? 'kill' : 'wipe', bossPct: x.f.fightPercentage, deaths: x.deaths }))); }); window.JamLive.openIn(bd, c, m); return; } openFight(c, +f); }));
   }
 
-  const ctS = on => `width:auto;border:1px solid ${on ? '#2a6fd0' : 'var(--line,#dddbe2)'};background:${on ? '#2a6fd0' : 'var(--card,#fff)'};color:${on ? '#fff' : 'var(--ink,#16151a)'};border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer`;
+  const ctS = on => `width:auto;border-radius:999px;padding:8px 16px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer`;
   // 어워드: 트라이 전체를 놓고 파티원에게 주는 (웃긴) 상
   function awards(rows, zn) {
     const done = rows.filter(r => r.s && r.s.party && r.s.party.length);

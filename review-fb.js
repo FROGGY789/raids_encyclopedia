@@ -1,0 +1,376 @@
+/* review-fb.js — 회초리 「🏫 파티 피드백」: 그 릴(연달아 트라이한 묶음) 전체를 모아서
+ *   🌟 칭찬스티커: 멤버 한 명 한 명 잘한 점 (생존 · 기믹 · 손 · 시너지 · 탱버 · 성장 · 동선)
+ *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
+ *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
+(() => {
+  const FB_KEY = 'jamkeon.fb.d1', DV = 2;
+  const lsGet = () => { try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}'); } catch (e) { return {}; } };
+  const lsPut = (id, d) => { try { const m = lsGet(); m[id] = d; const ks = Object.keys(m); if (ks.length > 160) ks.slice(0, ks.length - 160).forEach(k => delete m[k]); localStorage.setItem(FB_KEY, JSON.stringify(m)); } catch (e) {} };
+  const KN = n => (window.JamKoName ? window.JamKoName(n) : n);
+  const av = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const r1 = v => Math.round(v * 10) / 10;
+  const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : null; };
+
+  let css = false;
+  function addCss() {
+    if (css) return; css = true;
+    const st = document.createElement('style'); st.textContent = `
+.jf .fbhd{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.jf .fbhd h3{margin:0!important}
+.jf .fbtl{display:flex;gap:6px;align-items:flex-end;height:58px;margin:12px 0 4px;padding:0 2px}
+.jf .fbtl i{flex:1;max-width:44px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#ff8aa0,#e5484d);position:relative;min-height:5px}
+.jf .fbtl i.k{background:linear-gradient(180deg,#5fe0a0,#1f9d55)}
+.jf .fbtl i b{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);font-size:10.5px;font-style:normal;color:#7d6f80;white-space:nowrap}
+.jf .fbtrend{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:26px}@media(max-width:800px){.jf .fbtrend{grid-template-columns:1fr}}
+.jf .fbtrend>div{border-radius:18px;padding:12px 16px}.jf .fbtrend .g{background:#e6f7ee;color:#14532d}.jf .fbtrend .b{background:#fdecef;color:#5b1220}
+.jf .fbtrend b{font-size:14px}.jf .fbtrend ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.7}
+.jf .fbprog{font-weight:800;color:#6b6480}
+.jf .stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.jf .stc{position:relative;border-radius:26px;padding:20px 20px 18px;background:#ffffffe0;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88;overflow:hidden}
+.jf .stc::before{content:"";position:absolute;inset:0 0 auto 0;height:90px;background:linear-gradient(120deg,var(--c1),var(--c2));opacity:.18}
+.jf .stc .st{position:absolute;top:14px;right:14px;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:900;font-size:12.5px;line-height:1.15;color:#fff;background:radial-gradient(circle at 35% 30%,#ffffff55,transparent 45%),linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 10px 22px -10px var(--c2),inset 0 0 0 4px #ffffff55;transform:rotate(-12deg)}
+.jf .stc .st span{font-size:26px;display:block;line-height:1}
+.jf .stc h4{position:relative;margin:4px 0 2px;font-size:21px;font-weight:900;letter-spacing:-.02em;padding-right:90px}
+.jf .stc .hl{position:relative;margin:6px 0 12px;font-size:15px;font-weight:800;color:#3b2e40;padding-right:80px;line-height:1.5}
+.jf .stc ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.jf .stc li{display:grid;grid-template-columns:26px 1fr;gap:6px;font-size:14px;line-height:1.55;color:#2b2433}
+.jf .stc li>i{font-style:normal;font-size:17px;line-height:1.3}
+.jf .stc .meta{position:relative}
+.jf .onote{display:grid;gap:16px}
+.jf .on{position:relative;display:grid;grid-template-columns:86px 1fr;gap:4px 18px;border-radius:26px;padding:22px 22px 20px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88}
+.jf .on .no{grid-row:1/span 3;font:900 62px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.05em;color:var(--oc);text-align:center}
+.jf .on .no small{display:block;margin-top:8px;font-size:11.5px;letter-spacing:0;font-weight:900;color:#fff;background:var(--oc);border-radius:999px;padding:3px 0}
+.jf .on h4{margin:4px 0 6px;font-size:22px;line-height:1.35;font-weight:900;letter-spacing:-.02em}
+.jf .on .ch{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.jf .on .ch span{border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:800;background:#f3f1f8;color:#3b2e40}.jf .on .ch span.r{background:#ffe4e8;color:#b4123a}
+.jf .on .pt{display:grid;gap:10px}
+.jf .on .pt>div{border-radius:14px;padding:10px 14px;background:#f8f7fc;font-size:15px;line-height:1.7}
+.jf .on .pt>div>b{display:block;font-size:12.5px;letter-spacing:.02em;margin-bottom:2px}
+.jf .on .pt .w>b{color:#6b6480}.jf .on .pt .s>b{color:#7b4fd6}.jf .on .pt .f{background:#eefaf3}.jf .on .pt .f>b{color:#1f8a55}
+.jf .on .pt div div{margin:2px 0}
+@media(max-width:640px){.jf .on{grid-template-columns:1fr}.jf .on .no{grid-row:auto;text-align:left;font-size:44px}.jf .on .no small{display:inline-block;padding:3px 10px;margin:0 0 0 8px;vertical-align:10px}}
+/* 발표용 슬라이드 */
+.fbppt{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(70% 60% at 10% 0%,#3a2f7a,transparent 70%),radial-gradient(60% 60% at 100% 100%,#6a1f4f,transparent 70%),#120f24;color:#fff;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;--u:min(1vw,1.7778vh);opacity:0;transition:opacity .35s}
+.fbppt.on{opacity:1}
+.fbppt .stage{position:relative;width:calc(100*var(--u));height:calc(56.25*var(--u))}
+.fbppt .sl{position:absolute;inset:0;padding:calc(4.2*var(--u)) calc(5.5*var(--u));box-sizing:border-box;display:flex;flex-direction:column;opacity:0;transform:translateX(3%) scale(.985);filter:blur(6px);transition:opacity .55s cubic-bezier(.2,.8,.2,1),transform .55s cubic-bezier(.2,.8,.2,1),filter .55s;pointer-events:none}
+.fbppt .sl.cur{opacity:1;transform:none;filter:none;pointer-events:auto}
+.fbppt .sl.past{transform:translateX(-3%) scale(.985)}
+.fbppt .kk{font-size:calc(1.35*var(--u));font-weight:800;letter-spacing:.14em;opacity:.65}
+.fbppt h1{margin:calc(1*var(--u)) 0 0;font-size:calc(4.6*var(--u));line-height:1.18;font-weight:900;letter-spacing:-.03em}
+.fbppt h2{margin:calc(.6*var(--u)) 0 calc(1.6*var(--u));font-size:calc(3.1*var(--u));line-height:1.25;font-weight:900;letter-spacing:-.02em}
+.fbppt .sub{font-size:calc(1.7*var(--u));opacity:.8;margin-top:calc(1.2*var(--u))}
+.fbppt .chips{display:flex;flex-wrap:wrap;gap:calc(.8*var(--u));margin-top:calc(2*var(--u))}
+.fbppt .chips span{border-radius:999px;padding:calc(.6*var(--u)) calc(1.4*var(--u));font-size:calc(1.5*var(--u));font-weight:800;background:#ffffff1f;border:1px solid #ffffff2e;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.fbppt .glass{border-radius:calc(2*var(--u));background:#ffffff14;border:1px solid #ffffff26;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:calc(1.6*var(--u)) calc(2*var(--u))}
+.fbppt .two{display:grid;grid-template-columns:1fr 1fr;gap:calc(1.6*var(--u));flex:1;min-height:0}
+.fbppt ul{margin:0;padding-left:calc(2*var(--u));font-size:calc(1.75*var(--u));line-height:1.6}
+.fbppt li{margin:calc(.4*var(--u)) 0}
+.fbppt .bars{display:flex;gap:calc(.7*var(--u));align-items:flex-end;height:calc(13*var(--u));margin:calc(.6*var(--u)) 0 calc(2.8*var(--u))}
+.fbppt .bars i{flex:1;max-width:calc(5*var(--u));border-radius:calc(.8*var(--u)) calc(.8*var(--u)) calc(.3*var(--u)) calc(.3*var(--u));background:linear-gradient(180deg,#ff8aa0,#e5484d);position:relative;min-height:calc(.5*var(--u))}
+.fbppt .bars i.k{background:linear-gradient(180deg,#7cf0b8,#1f9d55)}
+.fbppt .bars i b{position:absolute;left:50%;bottom:calc(-2.3*var(--u));transform:translateX(-50%);font-size:calc(1.2*var(--u));font-style:normal;opacity:.75;white-space:nowrap}
+.fbppt .stkl{display:grid;grid-template-columns:1fr calc(22*var(--u));gap:calc(3*var(--u));align-items:center;flex:1}
+.fbppt .stkl ul{list-style:none;padding:0;font-size:calc(2*var(--u))}
+.fbppt .stkl li{display:grid;grid-template-columns:calc(3.2*var(--u)) 1fr;gap:calc(.6*var(--u));margin:calc(1*var(--u)) 0}
+.fbppt .stkl li i{font-style:normal}
+.fbppt .bigst{width:calc(20*var(--u));height:calc(20*var(--u));border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:900;font-size:calc(2.3*var(--u));line-height:1.15;background:radial-gradient(circle at 35% 30%,#ffffff66,transparent 45%),linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 calc(2*var(--u)) calc(5*var(--u)) calc(-2*var(--u)) var(--c2),inset 0 0 0 calc(.6*var(--u)) #ffffff55;transform:rotate(-10deg)}
+.fbppt .bigst span{display:block;font-size:calc(6*var(--u));line-height:1}
+.fbppt .job{display:inline-block;font-size:calc(1.4*var(--u));font-weight:900;border-radius:calc(.6*var(--u));padding:calc(.2*var(--u)) calc(.8*var(--u));margin-right:calc(1*var(--u));vertical-align:calc(.7*var(--u))}
+.fbppt .onum{display:flex;gap:calc(2.4*var(--u));align-items:flex-start}
+.fbppt .onum>b{font-size:calc(11*var(--u));line-height:.9;font-weight:900;letter-spacing:-.06em;color:var(--oc)}
+.fbppt .opt{display:grid;grid-template-columns:1fr 1fr 1fr;gap:calc(1.2*var(--u));margin-top:calc(1*var(--u));flex:1;min-height:0}
+.fbppt .opt>div{font-size:calc(1.6*var(--u));line-height:1.6;overflow:hidden}
+.fbppt .opt>div>b{display:block;font-size:calc(1.25*var(--u));letter-spacing:.1em;opacity:.7;margin-bottom:calc(.4*var(--u))}
+.fbppt .opt>div.f{background:#1f9d5530;border-color:#5fe0a055}
+.fbppt .bar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;opacity:.55;transition:opacity .3s}
+.fbppt .bar:hover{opacity:1}
+.fbppt .bar button{flex:none;white-space:nowrap;border:1px solid #ffffff40;background:#ffffff14;color:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;cursor:pointer}
+.fbppt .dots{flex:1;display:flex;gap:4px;justify-content:center}.fbppt .dots i{width:7px;height:7px;border-radius:50%;background:#ffffff40;transition:all .3s}.fbppt .dots i.on{background:#fff;width:20px;border-radius:4px}
+.fbppt .ld{font-size:20px;font-weight:800;opacity:.85}
+`;
+    document.head.appendChild(st);
+  }
+
+  /* ---------- 릴 트라이 불러와서 한 판씩 요약 ---------- */
+  function rilOf(S) {
+    const R = S.opt.ril && S.opt.ril.list && S.opt.ril.list.length ? S.opt.ril : null;
+    return R || { zone: '', n: 1, of: 1, list: [{ id: S.code, m: null, n: 1, start: S.R ? S.R.startTime + (S.fight.startTime || 0) : Date.now(), kill: !!S.fight.kill, pct: S.fight.fightPercentage }], one: 1 };
+  }
+  function load(S, api) {
+    if (S.fb && S.fb.p) return S.fb.p;
+    const R = rilOf(S), F = S.fb = { R, D: [], k: 0, n: R.list.length, err: 0 };
+    const C = lsGet();
+    F.p = (async () => {
+      for (const x of R.list) {
+        F.k++; const pr = S.el && S.el.querySelector('.fbprog'); if (pr) pr.textContent = `릴 트라이 분석 중 ${F.k} / ${F.n}…`;
+        const pp = document.querySelector('.fbppt .ld'); if (pp) pp.textContent = `릴 트라이 분석 중 ${F.k} / ${F.n}…`;
+        let d = C[x.id] && C[x.id].v === DV ? C[x.id] : null;
+        if (!d) {
+          try {
+            if (R.one && S.opt.src !== 'act') d = await api.digest({ code: S.code, fid: S.fid, gql: S.opt.gql, cfg: S.opt.cfg, src: 'ff' });
+            else {
+              let sum;
+              if (R.one && S.opt.replay) sum = S.opt.replay; else { sum = await window.JamLive.getSum(x.id, x.m); if (window.JamUnk) await window.JamUnk.fix(sum); }
+              d = await api.digest({ code: sum.id, gql: window.JamActFight.build(sum), cfg: { name: '' }, replay: sum });
+            }
+            if (d && !(R.one && S.opt.src !== 'act')) lsPut(x.id, d);
+          } catch (e) { F.err++; d = null; console.error('[fb] digest', x.id, e && e.message); }
+        }
+        if (d) F.D.push(Object.assign({}, d, { n: x.n, start: x.start }));
+      }
+      try { F.A = agg(F.D, R, api); } catch (e) { console.error('[fb] agg', e); F.A = { N: 0, D: [], R, err: e.message }; } F.done = 1;
+      if (S.mode === 'fb' && S.el && S.el.isConnected) { S._anim = 1; api.render(S); }
+      return F;
+    })();
+    return F.p;
+  }
+
+  /* ---------- 모으기 ---------- */
+  const PART_PRAISE = { 'GCD 적용': '이동 중에도 글쿨을 안 놓침', '재사용 기술': '쿨 돌아오면 바로바로, 버리는 쿨이 없음', '기믹 처리': '장판을 읽는 눈이 좋음', '생존': '목숨 관리가 안정적', '딜사이클': '스킬 순서가 깔끔함', '시너지 맞추기': '버스트 타이밍 감각이 좋음', '오버힐': '힐을 낭비 없이 딱 필요한 만큼', '도트 유지': '도트 관리가 꼼꼼함' };
+  const STAMP = [['참 잘했어요', '💮', '#ff8a5b', '#e8457c'], ['최고예요', '🏅', '#ffb347', '#e07b12'], ['훌륭해요', '🌟', '#7c6cff', '#4b3bd6'], ['멋져요', '✨', '#3bc9a6', '#1f8a6a'], ['든든해요', '🛡️', '#5f9bff', '#2f6fe4'], ['성장왕', '🚀', '#58d68d', '#1f9d55']];
+  function agg(D, R, api) {
+    D = D.slice().sort((a, b) => (a.n || 0) - (b.n || 0));
+    const N = D.length, out = { N, D, R };
+    if (!N) return out;
+    out.kills = D.filter(d => d.kill).length;
+    out.best = out.kills ? 0 : Math.min(...D.map(d => d.pct != null ? d.pct : 100));
+    out.deathsPer = av(D.map(d => d.deaths.length));
+    // ---- 멤버 ----
+    const M = new Map();
+    D.forEach((d, i) => d.players.forEach(p => { const q = M.get(p.name) || M.set(p.name, { name: p.name, job: p.job, jc: p.jc, role: p.role, rows: [] }).get(p.name); q.rows.push(Object.assign({ i, n: d.n }, p)); q.job = p.job; q.jc = p.jc; q.role = p.role; }));
+    const mem = [...M.values()].filter(m => m.rows.length >= Math.max(1, Math.ceil(N / 2)));
+    mem.forEach(m => { const r = m.rows; m.tr = r.length; m.avg = av(r.map(x => x.score)); m.first = r[0].score; m.last = r[r.length - 1].score; m.bestR = r.slice().sort((a, b) => b.score - a.score)[0];
+      m.dead = r.reduce((a, x) => a + x.deaths, 0); m.alive = r.filter(x => !x.deaths).length; m.mpt = av(r.map(x => x.mist)); m.up = av(r.filter(x => x.up != null).map(x => x.up));
+      m.syn = r.reduce((a, x) => a + (x.syn || 0), 0); m.synOk = r.reduce((a, x) => a + (x.synOk || 0), 0); m.tb = r.reduce((a, x) => a + (x.tb || 0), 0); m.tbOk = r.reduce((a, x) => a + (x.tbOk || 0), 0);
+      const mv = r.map(x => x.mv).filter(v => v != null); m.mv = mv.length ? av(mv) : null; const dp = r.map(x => x.dps).filter(v => v != null); m.dps = dp.length ? av(dp) : null;
+      const pa = {}; r.forEach(x => (x.parts || []).forEach(p => (pa[p.k] = pa[p.k] || []).push(p.v))); m.parts = Object.entries(pa).map(([k, v]) => ({ k, v: Math.round(av(v)) })).sort((a, b) => b.v - a.v); });
+    const rank = (f, asc) => { const L = mem.filter(m => f(m) != null).slice().sort((a, b) => asc ? f(a) - f(b) : f(b) - f(a)); return m => L.indexOf(m) + 1; };
+    const rAvg = rank(m => m.avg), rMist = rank(m => m.mpt, 1), rUp = rank(m => m.up), rMv = rank(m => m.mv, 1);
+    const pMist = av(mem.map(m => m.mpt));
+    mem.forEach(m => {
+      const C = [];
+      const add = (w, ic, t, cat) => C.push({ w, ic, t, cat });
+      if (m.alive === m.tr) add(10, '🪶', `${m.tr}트 내내 한 번도 안 쓰러짐 — 파티가 기댈 수 있는 기둥`, 1);
+      else if (m.alive / m.tr >= .6) add(6 + m.alive / m.tr * 2, '🪶', `${m.tr}트 중 ${m.alive}트를 끝까지 버팀`, 1);
+      if (m.mpt === 0) add(10, '🕺', '피해야 할 기믹은 단 한 번도 안 맞음 — 스텝이 교과서', 2);
+      else if (rMist(m) === 1 && mem.length > 1) add(9, '🕺', `피할 기믹 피격이 파티에서 제일 적음 (판당 ${r1(m.mpt)}번 · 파티 평균 ${r1(pMist)}번)`, 2);
+      else if (m.mpt < pMist * .7) add(6, '🕺', `기믹 피격이 파티 평균보다 적음 (판당 ${r1(m.mpt)}번)`, 2);
+      if (m.up >= .9) add(8 + (rUp(m) === 1 ? 1 : 0), '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 기믹 도는 중에도 손이 안 쉼`, 3);
+      else if (rUp(m) === 1 && m.up) add(7, '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}%로 파티 1위`, 3);
+      if (m.syn >= 2 && m.synOk / m.syn >= .9) add(8, '⏱️', `시너지 ${m.syn}번을 ${m.synOk === m.syn ? '전부' : m.synOk + '번'} 파티 버스트에 딱 맞춤`, 4);
+      if (m.role === 'T' && m.tb >= 1 && m.tbOk / m.tb >= .8) add(9, '🛡️', `탱버 ${m.tb}번 중 ${m.tbOk}번을 생존기 켜고 받음 — 힐러가 편했던 이유`, 5);
+      if (m.tr >= 3 && m.last - m.first >= 5) add(8 + Math.min(3, (m.last - m.first) / 6), '🚀', `첫 트 ${m.first}점 → 마지막 ${m.last}점, 릴 안에서 +${m.last - m.first}점 성장`, 6);
+      if (rAvg(m) === 1 && mem.length > 1) add(9, '👑', `파티 평균 점수 1위 (${Math.round(m.avg)}점)`, 7);
+      else if (rAvg(m) <= 3 && mem.length > 3) add(5, '👑', `평균 ${Math.round(m.avg)}점, 파티 상위권`, 7);
+      if (m.parts[0] && m.parts[0].v >= 80) add(6 + (m.parts[0].v - 80) / 10, '🎯', `「${m.parts[0].k}」 ${m.parts[0].v}점 — ${PART_PRAISE[m.parts[0].k] || '이 부분은 이미 완성형'}`, 8);
+      { const same = mem.filter(x => x.role === m.role && x.dps != null).sort((a, b) => b.dps - a.dps); if (m.dps != null && same[0] === m && same.length > 1) add(m.role === 'D' ? 8 : 6, '⚔️', m.role === 'D' ? `딜러 중 실전투 DPS 1위 (${Math.round(m.dps).toLocaleString()})` : m.role === 'H' ? `힐러 둘 중 딜도 더 챙김 (DPS ${Math.round(m.dps).toLocaleString()})` : `탱커 둘 중 딜도 더 넣음 (DPS ${Math.round(m.dps).toLocaleString()})`, 9); }
+      if (m.mv != null && rMv(m) === 1 && m.mpt <= pMist) add(7, '🧭', '파티에서 제일 덜 움직이면서도 기믹 처리 — 동선이 군더더기 없이 깔끔', 10);
+      if (m.tr === N && N >= 3) add(3, '📅', `${N}트 전부 출석, 끝까지 함께`, 11);
+      add(4, '🎬', `인생 트라이: ${m.bestR.n}트 ${m.bestR.score}점`, 12);
+      if (m.parts[1] && m.parts[1].v >= 75) add(4, '✅', `「${m.parts[1].k}」도 ${m.parts[1].v}점으로 탄탄`, 8);
+      C.sort((a, b) => b.w - a.w);
+      const seen = new Set(); m.praise = C.filter(c => !seen.has(c.cat) && seen.add(c.cat)).slice(0, 5);
+      const top = m.praise[0] ? m.praise[0].cat : 0;
+      m.stamp = STAMP[top === 6 ? 5 : top === 5 ? 4 : top === 7 ? 1 : top === 1 ? 0 : top === 2 ? 3 : 2];
+    });
+    const RO = { T: 0, H: 1, D: 2 };
+    out.mem = mem.sort((a, b) => (RO[a.role] - RO[b.role]) || a.name.localeCompare(b.name));
+    // ---- 오답노트 (파티 전체 · 이름 없음) ----
+    const I = [];
+    const hz = Math.ceil(N / 2), H1 = D.slice(0, hz), H2 = D.slice(hz);
+    // ① 반복되는 기믹 피격·사망
+    const G = new Map();
+    const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|unknown_.*)$/i;
+    D.forEach((d, i) => { d.pain.forEach(p => { if (AUTO.test(String(p.n || '').trim())) return; const g = G.get(p.n) || G.set(p.n, { n: p.n, hits: 0, deaths: 0, far: 0, pack: 0, tr: new Set(), ts: [], wipes: 0, h1: 0, h2: 0 }).get(p.n); g.hits += p.hits; g.deaths += p.deaths; g.far += p.far; g.pack += p.pack; if (p.hits || p.deaths) g.tr.add(i); if (p.t != null) g.ts.push(p.t); if (i < hz) g.h1 += p.hits + p.deaths; else g.h2 += p.hits + p.deaths; });
+      if (d.wipe) { const g = G.get(d.wipe.sk); if (g) g.wipes++; } });
+    const tbN = new Set(); D.forEach(d => d.big.forEach(b => { if (!b.raid) tbN.add(b.n); }));
+    G.forEach(g => {
+      if (tbN.has(g.n)) return; // 탱버는 아래 ③에서
+      const tr = g.tr.size, sev = g.wipes * 6 + g.deaths * 3 + g.hits + tr; if (sev < 3 && tr < 2) return;
+      const T = med(g.ts), pf = g.far + g.pack, nm = /^(이름 없는 기술|unknown)/i.test(g.n) && T != null ? `${api.mmss(T)}쯤 오는 이름 모를 공격` : KN(g.n);
+      const what = [`${N}트 중 ${tr}트에서 「${nm}」에 사고가 났어요.`, `모두 합쳐 사망 ${g.deaths}번, 피할 수 있던 피격 ${g.hits}번.`];
+      if (g.wipes) what.push(`전멸이 바로 이 기믹에서 시작된 판이 ${g.wipes}번 — 여기만 넘기면 진도가 바로 나갑니다.`);
+      if (T != null) what.push(`보통 전투 ${api.mmss(T)}쯤 처음 나와요.`);
+      const seen = [];
+      if (pf >= 2) {
+        const fr = g.far / pf;
+        if (fr >= .6) seen.push(`리플레이로 맞은 순간을 보면 ${pf}번 중 ${g.far}번은 파티 무리에서 혼자 떨어진 자리였어요.`, '안전지대를 너무 멀리 잡았거나, 방향(시계·반시계, 앞뒤)을 헷갈린 패턴입니다.');
+        else if (fr <= .4) seen.push(`리플레이로 맞은 순간을 보면 ${pf}번 중 ${g.pack}번은 파티 무리 한가운데였어요.`, '장판이 뭉친 자리에 떨어졌거나, 흩어져야 할 타이밍에 다 같이 서 있었던 패턴입니다.');
+        else seen.push(`맞은 자리가 무리 밖 ${g.far}번 · 무리 안 ${g.pack}번으로 섞여 있어요.`, '자리 문제라기보다 "언제 움직이나"(처리 순서·타이밍)가 아직 파티 전체에 안 잡힌 상태입니다.');
+      } else seen.push('1~2명만 맞는 공격이라 피할 수 있는 기믹이에요.', '자리 기록이 부족해서 맞은 위치까지는 못 짚었어요.');
+      if (N >= 3) seen.push(g.h2 < g.h1 * .6 ? `후반 트라이에선 ${g.h1} → ${g.h2}로 줄어드는 중 — 감은 잡혀 가고 있어요 👍` : g.h2 > g.h1 ? `후반 트라이에서 오히려 ${g.h1} → ${g.h2}로 늘었어요 — 피로 누적이거나 처리법이 아직 합의 안 된 상태.` : `전반 ${g.h1} · 후반 ${g.h2}로 거의 그대로예요.`);
+      const fix = [];
+      if (pf >= 2 && g.far / pf >= .6) fix.push('필드 마커 기준으로 "어디서 몇 걸음"을 다시 맞추고 시작하기.', '방향 기믹이면 콜 담당 한 명이 "시계!" 처럼 짧게 외치기.');
+      else if (pf >= 2 && g.pack / pf >= .6) fix.push('흩어지는 자리(산개 위치)를 미리 정해 두고, 콜이 나오면 바로 자기 자리로.', '장판 예고가 보이면 무리째로 한 칸 옮기는 연습.');
+      else fix.push('공략 카드의 처리 순서를 한 번 같이 읽고 다음 트라이 들어가기.', '이 기믹 직전에 콜 한 번 ("다음 ○○!") 넣기.');
+      if (g.deaths >= 2) fix.push('사망까지 이어진 기믹이라 맞은 사람이 나와도 바로 부활·경감으로 이어 받는 순서도 정해 두기.');
+      I.push({ sev, ic: '🎯', t: g.deaths || g.wipes ? `「${nm}」에서 계속 무너짐` : `「${nm}」 피격이 반복됨`, ch: [`${tr}/${N}트`, g.deaths ? `사망 ${g.deaths}` : null, g.hits ? `피격 ${g.hits}` : null, g.wipes ? ['r', `전멸 시작 ${g.wipes}번`] : null].filter(Boolean), what, seen, fix, nl: g.n });
+    });
+    // ② 전체 공격 경감 (안 씀 · 몰아 씀)
+    const B = new Map(), TB = new Map();
+    D.forEach(d => d.big.forEach(b => {
+      if (b.raid) { const q = B.get(b.n) || B.set(b.n, { n: b.n, c: 0, none: 0, dead: 0, k: [], thin: 0 }).get(b.n); q.c++; const k = (b.party || []).length + (b.en || []).length; q.k.push(k); if (!k) q.none++; q.dead += b.dead; if (b.shield != null && b.shield < .5) q.thin++; }
+      else if (b.tankNoMit) { const q = TB.get(b.n) || TB.set(b.n, { n: b.n, c: 0, none: 0, dead: 0 }).get(b.n); q.c++; q.none += 1; q.dead += b.dead; }
+    }));
+    const BL = [...B.values()].map(q => Object.assign(q, { avg: av(q.k) }));
+    const heavy = BL.filter(q => q.avg >= 4 && q.c >= 2).sort((a, b) => b.avg - a.avg);
+    BL.filter(q => q.none >= 1 && q.none / q.c >= .3).forEach(q => {
+      const nm = KN(q.n), o = heavy.find(h => h !== q);
+      const what = [`전체 공격 「${nm}」${api.JO(nm, '은')} 이 릴에서 ${q.c}번 맞았고(여러 번 때리는 공격은 한 대씩 셈), 그중 ${q.none}번은 파티 경감도 적 약화(리프라이절·애디·견제 같은)도 없이 맞았어요.`];
+      if (q.dead) what.push(`이 공격에 쓰러진 사람이 ${q.dead}명 — 경감만 있었으면 살았을 확률이 높아요.`);
+      const seen = q.k.some(v => v) ? [`경감이 켜져 있던 때는 평균 ${r1(av(q.k.filter(v => v)))}개였어요 — 쓸 줄은 아는데 이 타이밍에 배정이 빠져 있는 것.`] : ['이 공격에는 한 번도 경감이 들어가지 않았어요 — 쿨표에 아예 없는 공격.'];
+      if (q.thin && q.thin < q.c) seen.push(`보호막이 맞은 사람 절반 미만에게만 걸려 있던 게 ${q.thin}번.`);
+      const fix = ['쿨표(외생기 표)에 이 공격을 한 줄 넣고, 「탱커 리프라이절 + 캐스터 애디 + 파티 경감 1개」처럼 2~3개를 미리 배정하기.'];
+      if (o) fix.push(`대신 「${KN(o.n)}」에는 경감이 평균 ${r1(o.avg)}개나 몰려 있었어요 — 거기서 하나를 빼서 여기로 옮기면 딱 맞습니다.`);
+      fix.push('힐러는 이 공격 10초 전 보호막(전개·성스러운 장막 류)을 미리.');
+      I.push({ sev: q.none * 2 + q.dead * 4, ic: '🛡️', t: `전체 공격 「${nm}」 — 경감 없이 맞은 게 ${q.none}번`, ch: [`${q.c}번 중 ${q.none}번 맨몸`, q.dead ? ['r', `사망 ${q.dead}`] : null].filter(Boolean), what, seen, fix, nl: q.n });
+    });
+    heavy.filter(h => !BL.some(q => q.none >= 1 && q.none / q.c >= .3) || h.avg >= 5).slice(0, 1).forEach(h => {
+      const nm = KN(h.n);
+      I.push({ sev: 3 + Math.min(3, h.c / 2), ic: '🧮', t: `「${nm}」에 경감이 몰림 (평균 ${r1(h.avg)}개)`, ch: [`${h.c}번 나옴`, `평균 경감 ${r1(h.avg)}개`],
+        what: [`「${nm}」 때마다 경감·적 약화가 평균 ${r1(h.avg)}개 겹쳐 켜져 있었어요.`, '피해를 줄이는 효과는 겹칠수록 체감이 줄어서, 4개를 넘기면 한두 개는 사실상 남는 쿨입니다.'],
+        seen: ['겹친 쿨이 다음 큰 공격 때 아직 돌아오지 않으면, 그 공격을 맨몸으로 맞게 돼요.'],
+        fix: ['여기엔 2~3개만 쓰고, 나머지는 다음 전체 공격용으로 아껴 두기.', '「누가 어떤 공격에 무엇을」 쿨표를 한 장 만들어 공유하면 겹침·빈칸이 한 번에 사라져요.'], nl: h.n });
+    });
+    // ③ 탱버
+    [...TB.values()].filter(q => q.none >= 2 || q.dead).forEach(q => {
+      const nm = KN(q.n);
+      I.push({ sev: q.none * 2 + q.dead * 4, ic: '🪨', t: `탱버 「${nm}」 생존기 없이 받음 ${q.none}번`, ch: [`${q.none}번`, q.dead ? ['r', `사망 ${q.dead}`] : null].filter(Boolean),
+        what: [`큰 탱버 「${nm}」${api.JO(nm, '를')} 생존기·경감 없이 받은 게 ${q.none}번이에요.`, q.dead ? `그중 사망으로 이어진 게 ${q.dead}번.` : '다행히 버텼지만 힐러 쪽 부담이 크게 튀는 구간이에요.'],
+        seen: ['탱커 혼자의 문제가 아니라 파티 쿨표 문제예요 — 생존기 순서가 정해져 있지 않으면 쿨이 엇갈립니다.'],
+        fix: ['탱버마다 「탱커 생존기 하나 + 힐러 단일 외생기 하나」를 짝지어 쿨표에 넣기.', '탱버 직전 콜: "탱버 3초!"'], nl: q.n });
+    });
+    // ④ 회복 늦음
+    const hd = D.reduce((a, d) => a + d.healDeaths, 0);
+    if (hd >= 2) I.push({ sev: hd * 2, ic: '💚', t: '맞기 전 HP가 낮아서 쓰러짐', ch: [`${hd}번`],
+      what: [`이 릴에서 HP가 덜 찬 상태로 다음 공격을 맞아 쓰러진 게 ${hd}번이에요.`],
+      seen: ['큰 공격 바로 뒤 이어지는 공격(연타·장판)에서 주로 나옵니다 — 회복 타이밍이 한 박자 늦은 구간.'],
+      fix: ['전체 공격 직후엔 범위 회복부터 먼저, 다음 큰 공격 전에 HP를 90% 이상으로.', '딜러도 자기 회복기(내실·이차 바람 류)를 이 구간에 쓰기.'] });
+    // ⑤ 시너지
+    const bn = D.reduce((a, d) => a + d.burst.n, 0), bs = D.reduce((a, d) => a + d.burst.synced, 0), bl = D.reduce((a, d) => a + d.burst.late, 0), bm = D.reduce((a, d) => a + d.burst.miss, 0);
+    if (bn >= 2 && bs / bn < .7 && bl + bm >= 3) I.push({ sev: Math.min(8, bn - bs), ic: '⏱️', t: '시너지(2분 버스트)가 따로 놀았음', ch: [`${bn}번 중 ${bn - bs}번 어긋남`],
+      what: [`버스트 구간 ${bn}번 중 ${bn - bs}번은 시너지가 4초 넘게 어긋나거나 빠졌어요 (늦음 ${bl}번 · 안 씀 ${bm}번).`],
+      seen: ['기믹 이동과 겹치는 버스트에서 특히 흩어져요 — 시너지는 겹칠 때만 곱해져서 따로 쓰면 손해가 큽니다.'],
+      fix: ['버스트 직전 "시너지 3·2·1" 콜로 맞추기.', '기믹 때문에 늦어질 버스트는 모두 같이 몇 초 미루기로 정해 두기.'] });
+    // ⑥ 연쇄 붕괴
+    const cas = D.filter(d => d.wipe && d.wipe.chain >= 4);
+    if (cas.length >= 2) I.push({ sev: cas.length * 2, ic: '🧱', t: '한 명 쓰러지면 줄줄이 무너짐', ch: [`${cas.length}판`],
+      what: [`전멸한 판 중 ${cas.length}판은 첫 사망 뒤 몇 초 만에 4명 넘게 연달아 쓰러졌어요.`],
+      seen: ['쉐어 인원이 모자라거나, 쓰러진 사람의 역할(탱·힐)이 비면서 바로 다음 기믹이 터지는 패턴.'],
+      fix: ['첫 사망이 나오면 콜: 누가 부활하는지, 쉐어는 누가 대신 들어가는지 미리 정해 두기.', '리밋 브레이크 3단(탱/힐)을 "몇 명 쓰러지면 쓴다"로 약속.'] });
+    // ⑦ 시간 초과
+    const to = D.filter(d => d.timeout).length;
+    if (to) I.push({ sev: to * 4, ic: '⌛', t: '다 쓰러지지 않았는데 끝난 판', ch: [`${to}판`],
+      what: [`사람이 절반도 안 쓰러졌는데 끝난 판이 ${to}번 — 시간 초과(딜 체크)이거나 중간에 포기한 판이에요.`],
+      seen: ['딜 체크라면 버스트 맞추기 · 사망 줄이기만으로도 몇 퍼센트는 바로 당겨져요.'],
+      fix: ['버스트(시너지) 정렬과 기믹 중 GCD 이어 가기부터.', '탱커·힐러도 남는 GCD를 딜로.'] });
+    I.sort((a, b) => b.sev - a.sev);
+    out.notes = I.slice(0, 9);
+    // ---- 나아진 것 / 부족한 것 (전반 vs 후반) ----
+    const better = [], worse = [];
+    if (N >= 2) {
+      const bp = A => A.some(d => d.kill) ? 0 : Math.min(...A.map(d => d.pct != null ? d.pct : 100));
+      const c = (lbl, a, b, fmt, good, min) => { if (a == null || b == null || Math.abs(a - b) < (min || 1e-9)) return; ((b > a) === good ? better : worse).push(`${lbl} ${fmt(a)} → ${fmt(b)}`); };
+      c('최고 진도(보스 남은 HP)', bp(H1), bp(H2), v => v === 0 ? '클리어' : r1(v) + '%', false, .05);
+      c('트라이당 사망', av(H1.map(d => d.deaths.length)), av(H2.map(d => d.deaths.length)), v => r1(v) + '번', false, .3);
+      c('트라이당 피할 기믹 피격', av(H1.map(d => d.pain.reduce((a, p) => a + p.hits, 0))), av(H2.map(d => d.pain.reduce((a, p) => a + p.hits, 0))), v => r1(v) + '번', false, .3);
+      c('경감 없이 맞은 전체 공격', av(H1.map(d => d.big.filter(b => b.raid && !(b.party || []).length && !(b.en || []).length).length)), av(H2.map(d => d.big.filter(b => b.raid && !(b.party || []).length && !(b.en || []).length).length)), v => r1(v) + '번', false, .3);
+      c('파티 평균 점수', av(H1.map(d => av(d.players.map(p => p.score)))), av(H2.map(d => av(d.players.map(p => p.score)))), v => Math.round(v) + '점', true, 1);
+      c('전투 시간(버틴 시간)', av(H1.map(d => d.dur)), av(H2.map(d => d.dur)), v => api.mmss(v), true, 5000);
+    }
+    out.better = better; out.worse = worse; out.H = [H1.length, H2.length];
+    return out;
+  }
+
+  /* ---------- 화면 ---------- */
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const SEVC = i => i < 2 ? ['#e5484d', '최우선'] : i < 4 ? ['#e07b12', '중요'] : ['#7b4fd6', '다듬기'];
+  const dayTxt = R => { const t = R && R.list && R.list[0] && R.list[0].start; return t ? new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) : ''; };
+  function headHtml(S, api, A) {
+    const R = A.R, zn = String(api.zoneOf(S) || R.zone || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, '');
+    const bars = A.D.map(d => { const h = d.kill ? 100 : Math.max(4, 100 - (d.pct != null ? d.pct : 100)); return `<i class="${d.kill ? 'k' : ''}" style="height:${h}%" title="${d.n}트 · ${d.kill ? '클리어' : (d.pct != null ? r1(d.pct) + '% 남김' : '')}"><b>${d.n}트</b></i>`; }).join('');
+    return `<section><div class="fbhd"><h3>🏫 파티 피드백 <small>${esc(zn)} · ${R.one ? '이 트라이만' : `${R.n}릴`} ${esc(dayTxt(R))} · ${A.N}트 기준</small></h3>
+      <span class="meta">클리어 <b>${A.kills}</b>번 · ${A.kills ? '' : `최고 <b>${r1(A.best)}%</b> 남김 · `}트라이당 사망 <b>${r1(A.deathsPer)}</b>번</span></div>
+      ${A.N >= 2 ? `<div class="fbtl" aria-label="트라이별 진도(막대가 길수록 보스를 많이 깎음)">${bars}</div>
+      <div class="fbtrend"><div class="g"><b>🌱 이 릴에서 나아진 것 <small style="font-weight:700;opacity:.7">전반 ${A.H[0]}트 → 후반 ${A.H[1]}트</small></b>${A.better.length ? '<ul>' + A.better.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p style="margin:6px 0 0">눈에 띄게 달라진 건 아직 없음</p>'}</div>
+      <div class="b"><b>🔧 아직 부족한 것</b>${A.worse.length ? '<ul>' + A.worse.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p style="margin:6px 0 0">전반보다 나빠진 건 없음 👍</p>'}</div></div>` : ''}
+      ${R.one ? '<p class="meta" style="margin:10px 0 0">「내 기록」이나 「공격대」에서 트라이를 열면, 그 릴(같은 날 연달아 한 트라이) 전체를 모아서 봐요.</p>' : ''}</section>`;
+  }
+  function stickers(A, api) {
+    if (!A.mem.length) return '<p class="empty">함께한 멤버 기록이 부족해요.</p>';
+    return `<div class="stk">${A.mem.map(m => { const st = m.stamp, p0 = m.praise[0];
+      return `<div class="stc" style="--c1:${st[2]};--c2:${st[3]}"><div class="st"><div><span>${st[1]}</span>${st[0]}</div></div>
+        <h4>${api.jobTag(m.jc)}${esc(m.name)}</h4><div class="meta">${m.tr}트 함께 · 평균 ${Math.round(m.avg)}점</div>
+        ${p0 ? `<p class="hl">${p0.ic} ${esc(p0.t)}</p>` : ''}
+        <ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${esc(c.t)}</span></li>`).join('')}</ul></div>`; }).join('')}</div>`;
+  }
+  function notes(S, A, api) {
+    if (!A.notes.length) return '<section><h3>📝 오답노트</h3><p class="empty" style="font-size:16px">이 릴에서는 파티 전체가 반복해서 틀린 게 없어요. 다음은 딜·버스트 다듬기 👍</p></section>';
+    return `<p class="meta" style="margin:0 0 12px;font-size:13.5px">파티 전체가 같이 고칠 것만, 클리어에 가장 방해되는 것부터 번호를 매겼어요. 누가 맞았는지는 적지 않아요 — 사람별은 「개인 코칭」에서.</p><div class="onote">${A.notes.map((x, i) => { const sc = SEVC(i);
+      return `<div class="on" style="--oc:${sc[0]}"><div class="no">${i + 1}<small>${sc[1]}</small></div>
+        <div><h4>${x.ic} ${esc(x.t)}</h4><div class="ch">${x.ch.map(c => Array.isArray(c) ? `<span class="r">${esc(c[1])}</span>` : `<span>${esc(c)}</span>`).join('')}${x.nl ? api.nl(S, x.nl) : ''}</div></div>
+        <div class="pt"><div class="w"><b>무슨 일이</b>${x.what.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="s"><b>리플레이로 보면</b>${x.seen.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="f"><b>이렇게 고치기</b>${x.fix.map(t => `<div>✔ ${esc(t)}</div>`).join('')}</div></div></div>`; }).join('')}</div>`;
+  }
+  function view(S, api) {
+    addCss();
+    if (!S.fb || !S.fb.done) { load(S, api); return `<section><h3>🏫 파티 피드백</h3><p class="fbprog">릴 트라이 불러오는 중…</p><p class="meta">같은 날 연달아 한 트라이를 전부 모아서 분석해요. 트라이당 몇 초.</p></section>`; }
+    const A = S.fb.A;
+    if (!A.N) return '<section><h3>🏫 파티 피드백</h3><p class="err">트라이 기록을 못 읽었어요.</p></section>';
+    return headHtml(S, api, A) + (S.tab === 'fbn' ? notes(S, A, api) : `<section><h3>🌟 칭찬스티커 <small>멤버마다 이 릴에서 제일 빛났던 점 · 파티 안에서 비교</small></h3>${stickers(A, api)}</section>`);
+  }
+  function bind(S, api) {}
+
+  /* ---------- 발표용 슬라이드 ---------- */
+  function slides(S, A, api) {
+    const R = A.R, zn = String(api.zoneOf(S) || R.zone || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, ''), out = [];
+    out.push(`<div class="kk">OUR PARTY · ${esc(dayTxt(R))}</div><h1 style="margin-top:auto">🏫 오늘의 파티 피드백</h1><div class="sub">${esc(zn)} · ${R.one ? '1트' : `${R.n}릴 · ${A.N}트`}</div>
+      <div class="chips" style="margin-bottom:auto"><span>클리어 ${A.kills}번</span>${A.kills ? '' : `<span>최고 ${r1(A.best)}% 남김</span>`}<span>트라이당 사망 ${r1(A.deathsPer)}번</span><span>칭찬스티커 ${A.mem.length}장</span><span>오답노트 ${A.notes.length}개</span></div>`);
+    if (A.N >= 2) out.push(`<div class="kk">TODAY'S FLOW</div><h2>오늘의 흐름</h2><div class="bars">${A.D.map(d => `<i class="${d.kill ? 'k' : ''}" style="height:${d.kill ? 100 : Math.max(4, 100 - (d.pct != null ? d.pct : 100))}%"><b>${d.n}트</b></i>`).join('')}</div>
+      <div class="two"><div class="glass"><b style="font-size:calc(1.7*var(--u))">🌱 나아진 것</b><ul>${(A.better.length ? A.better : ['눈에 띄게 달라진 건 아직 없음']).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="glass"><b style="font-size:calc(1.7*var(--u))">🔧 아직 부족한 것</b><ul>${(A.worse.length ? A.worse : ['전반보다 나빠진 건 없음 👍']).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`);
+    out.push(`<div class="kk" style="margin-top:auto">PART 1</div><h1 style="margin-bottom:auto">🌟 칭찬스티커<div class="sub">한 명 한 명, 오늘 제일 빛났던 순간</div></h1>`);
+    A.mem.forEach(m => { const st = m.stamp, p0 = m.praise[0];
+      out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="job" style="background:${api.ROLE_C[m.role] || '#888'}">${esc(m.job)}</span>${esc(m.name)}</h2>
+        <div class="stkl"><div>${p0 ? `<div style="font-size:calc(2.6*var(--u));font-weight:900;line-height:1.35">${p0.ic} ${esc(p0.t)}</div>` : ''}<ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${esc(c.t)}</span></li>`).join('')}</ul></div>
+        <div class="bigst" style="--c1:${st[2]};--c2:${st[3]}"><div><span>${st[1]}</span>${st[0]}</div></div></div>`); });
+    out.push(`<div class="kk" style="margin-top:auto">PART 2</div><h1 style="margin-bottom:auto">📝 오답노트<div class="sub">파티 전체가 같이 고칠 것 · 클리어에 가장 방해되는 것부터</div></h1>`);
+    A.notes.slice(0, 7).forEach((x, i) => { const sc = SEVC(i);
+      out.push(`<div class="onum" style="--oc:${sc[0]}"><b>${i + 1}</b><div><div class="kk">오답노트 · ${sc[1]}</div><h2 style="margin-bottom:calc(.8*var(--u))">${x.ic} ${esc(x.t)}</h2><div class="chips" style="margin:0">${x.ch.map(c => `<span>${esc(Array.isArray(c) ? c[1] : c)}</span>`).join('')}</div></div></div>
+        <div class="opt"><div class="glass"><b>무슨 일이</b>${x.what.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="glass"><b>리플레이로 보면</b>${x.seen.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="glass f"><b>이렇게 고치기</b>${x.fix.map(t => `<div>✔ ${esc(t)}</div>`).join('')}</div></div>`); });
+    if (!A.notes.length) out.push(`<h2 style="margin:auto 0">반복해서 틀린 게 없어요 👍<div class="sub">다음은 딜·버스트 다듬기</div></h2>`);
+    out.push(`<div class="kk">NEXT TRY</div><h2>다음 트라이 체크리스트</h2><div class="glass" style="flex:1"><ul style="font-size:calc(2.2*var(--u));list-style:none;padding:0">${(A.notes.length ? A.notes.slice(0, 3) : [{ t: '버스트 맞추기', fix: ['시너지 3·2·1 콜'] }]).map((x, i) => `<li style="margin:calc(1.2*var(--u)) 0"><b>${i + 1}.</b> ${esc(x.t)}<div style="font-size:calc(1.6*var(--u));opacity:.8;margin-top:calc(.3*var(--u))">✔ ${esc(x.fix[0])}</div></li>`).join('')}</ul></div>
+      <div style="text-align:right;font-size:calc(2.4*var(--u));font-weight:900;margin-top:calc(1.4*var(--u))">수고했어요 👏</div>`);
+    return out;
+  }
+  function ppt(S, api) {
+    addCss();
+    const host = (S.el && S.el.closest('dialog')) || document.body;
+    const ov = document.createElement('div'); ov.className = 'fbppt'; ov.tabIndex = -1;
+    ov.innerHTML = '<div class="stage"><div class="sl cur" style="justify-content:center;align-items:center"><div class="ld">릴 트라이 불러오는 중…</div></div></div><div class="bar"><button type="button" class="x">✕ 닫기 (Esc)</button><div class="dots"></div><span class="pg"></span><button type="button" class="fs">⛶ 전체 화면 (F)</button></div>';
+    host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on')); ov.focus();
+    let cur = 0, N = 0;
+    const stage = ov.querySelector('.stage');
+    const go = i => { if (!N) return; cur = Math.max(0, Math.min(N - 1, i)); stage.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; };
+    const close = () => { document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 350); };
+    const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
+    const key = e => { if (!ov.isConnected) return; const k = e.key;
+      if (k === 'Escape') { if (document.fullscreenElement) return; e.preventDefault(); e.stopPropagation(); close(); }
+      else if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); e.stopPropagation(); go(cur + 1); }
+      else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); e.stopPropagation(); go(cur - 1); }
+      else if (k === 'Home') { e.preventDefault(); go(0); } else if (k === 'End') { e.preventDefault(); go(N - 1); }
+      else if (k === 'f' || k === 'F') { e.preventDefault(); fs(); } };
+    document.addEventListener('keydown', key, true);
+    // 다이얼로그가 Esc 로 같이 닫히지 않게
+    if (host.tagName === 'DIALOG') { const cc = e => { if (ov.isConnected) e.preventDefault(); }; host.addEventListener('cancel', cc, { once: true }); }
+    ov.querySelector('.x').addEventListener('click', close); ov.querySelector('.fs').addEventListener('click', fs);
+    stage.addEventListener('click', e => { if (e.target.closest('a,button')) return; const r = stage.getBoundingClientRect(); go(e.clientX < r.left + r.width / 3 ? cur - 1 : cur + 1); });
+    load(S, api).then(F => {
+      if (!ov.isConnected) return;
+      const L = F.A && F.A.N ? slides(S, F.A, api) : ['<h2 style="margin:auto">트라이 기록을 못 읽었어요</h2>'];
+      N = L.length; stage.innerHTML = L.map(h => `<div class="sl">${h}</div>`).join('');
+      ov.querySelector('.dots').innerHTML = L.map(() => '<i></i>').join('');
+      requestAnimationFrame(() => go(0));
+    });
+  }
+  window.JamFB = { view, bind, ppt, agg, _load: load };
+})();
