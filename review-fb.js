@@ -438,7 +438,8 @@
   function prac(x, zone, c) { // c = PPT용 압축 (칸 안에 딱 끝나게)
     const ci = x.nl ? cardInfo(zone, x.nl) : null;
     if (!ci) return { ci, what: x.what.slice(0, c ? 3 : 9), seen: x.seen.concat(x.seenG || []).slice(0, c ? 3 : 9), fix: x.fix.slice(0, c ? 4 : 9) };
-    const short = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; };
+    const short = (t, n) => { t = String(t || '').trim(); if (t.length <= n) return t; // 문장 중간에서 자르지 않음: 그 안의 마지막 「: · → (」 경계까지, 없으면 통째로
+      const L = Math.max(n, 60), cut = Math.max(t.lastIndexOf(' · ', L), t.lastIndexOf(' → ', L), t.lastIndexOf('(', L)); return cut >= Math.min(n, 24) ? t.slice(0, cut).trim() : t; };
     const nmA = String(ci.ab || x.nl || ''), segs = String(ci.cap || '').split(/\s·\s/), seg = segs.find(t => t.includes(nmA)) || segs[0] || (ci.st[0] && ci.st[0].h) || '';
     const allTxt = ci.st.map(q => q.h).join(' ') + ' ' + seg, stackP = /모임|모여|붙기|붙어|발밑|뭉치/.test(allTxt), spreadP = /산개|흩어|퍼지/.test(allTxt);
     const m = (x.seen[0] || '').match(/무리 밖 (\d+)번 · 무리 안 (\d+)번/), far = m ? +m[1] : 0, pack = m ? +m[2] : 0;
@@ -574,7 +575,9 @@
     host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on')); ov.focus();
     let cur = 0, N = 0;
     const stage = ov.querySelector('.stage');
-    const go = i => { if (!N) return; cur = Math.max(0, Math.min(N - 1, i)); stage.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; };
+    const fit = sl => { if (!sl) return; sl.querySelectorAll('.opt>div').forEach(d => { const U = d.querySelectorAll('ul'); U.forEach(u => u.style.fontSize = ''); let k = 1; while (d.scrollHeight > d.clientHeight + 2 && k > .62) { k -= .05; U.forEach(u => u.style.fontSize = `calc(${(1.75 * k).toFixed(2)}*var(--u))`); } }); }; // 칸이 넘치면 글자를 줄여 다 보이게
+    addEventListener('resize', () => fit(stage.querySelector('.sl.cur')));
+    const go = i => { if (!N) return; cur = Math.max(0, Math.min(N - 1, i)); stage.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; requestAnimationFrame(() => fit(stage.querySelectorAll('.sl')[cur])); };
     const close = () => { document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 350); };
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
     const key = e => { if (!ov.isConnected || document.querySelector('.fbrp, dialog.a3d[open], #jnl-pop')) return; /* 리플레이·3D 공략·공략 창이 떠 있으면 키는 그쪽으로 */ { const dl = e.target && e.target.closest && e.target.closest('dialog'); if (dl && !dl.contains(ov)) return; } const k = e.key;
