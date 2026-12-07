@@ -50,14 +50,14 @@
 .jf .stc ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .jf .stc li{display:grid;grid-template-columns:26px 1fr;gap:6px;font-size:14px;line-height:1.55;color:#2b2433}
 .jf .stc .stb b{font-weight:900;color:var(--c2)}.jf .stc .stb em,.jf .on em,.fbppt em{font-style:normal;font-weight:800;background:linear-gradient(transparent 58%,#ffe48a 58%);border-radius:2px;padding:0 1px}
-.fbppt em{background:none!important;color:#ffd84d!important;font-weight:800}.fbppt b.k{color:#c4b5ff!important}.fbppt .opt .glass li b{color:#ff9fb0!important}.fbppt .opt .f li b{color:#8ff0b5!important}
-.jf .on .pt li b,.fbppt .opt .glass li b{font-weight:900;color:#c0304d}.jf .on .pt .f li b,.fbppt .opt .f li b{color:#1f8a55}.jf .on b.k,.fbppt b.k{color:#4b3bd6}.jf .stc b.k{color:#4b3bd6}
+.fbppt em{background:none!important;color:#ffd84d!important;font-weight:800}.fbppt b.k{color:#c4b5ff!important}.fbppt .sl>.opt .glass li b{color:#ff9fb0!important}.fbppt .sl>.opt .f li b{color:#8ff0b5!important}
+.jf .on .pt li b,.fbppt .sl>.opt .glass li b{font-weight:900;color:#c0304d}.jf .on .pt .f li b,.fbppt .sl>.opt .f li b{color:#1f8a55}.jf .on b.k,.fbppt b.k{color:#4b3bd6}.jf .stc b.k{color:#4b3bd6}
 .jf .stc .hl{display:grid;grid-template-columns:30px 1fr;gap:6px;align-items:start}.jf .stc .hl>i{font-style:normal;font-size:22px;line-height:1.2}.jf .stc .hl .h1{display:block;font-size:16.5px;font-weight:900;letter-spacing:-.02em;line-height:1.35}.jf .stc .hl .h2{display:block;margin-top:2px;font-size:13.5px;font-weight:700;color:var(--c2);line-height:1.45}
 .fbppt .hlp{display:grid;grid-template-columns:calc(4.4*var(--u)) 1fr;gap:calc(1*var(--u));align-items:start;margin-bottom:calc(1.2*var(--u))}.fbppt .hlp>i{font-style:normal;font-size:calc(3.4*var(--u));line-height:1.1}.fbppt .hlp .h1{display:block;font-size:calc(3.2*var(--u));font-weight:900;letter-spacing:-.03em;line-height:1.2}.fbppt .hlp .h2{display:block;margin-top:calc(.6*var(--u));font-size:calc(1.9*var(--u));font-weight:700;color:#ffd84d;line-height:1.4}.fbppt .hlp .h2 b{color:inherit}
-.jf .on .pt,.fbppt .opt,.jf .stc{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+.jf .on .pt,.fbppt .sl>.opt,.jf .stc{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
 .bl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px}.bl li{position:relative;padding-left:14px;line-height:1.5}.bl li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.45}.bl li.nb{padding-left:0}.bl li.nb::before{display:none}
-.jf .on .pt b small,.fbppt .opt b small{font-weight:700;opacity:.65;font-size:.85em;margin-left:4px}
-.fbppt .opt .bl{gap:calc(.7*var(--u));margin-top:calc(.8*var(--u))}.fbppt .opt .bl li{padding-left:calc(1.6*var(--u))}.fbppt .opt .bl li::before{width:calc(.6*var(--u));height:calc(.6*var(--u))}.fbppt .opt .bl li.nb{padding-left:0}
+.jf .on .pt b small,.fbppt .sl>.opt b small{font-weight:700;opacity:.65;font-size:.85em;margin-left:4px}
+.fbppt .sl>.opt .bl{gap:calc(.7*var(--u));margin-top:calc(.8*var(--u))}.fbppt .sl>.opt .bl li{padding-left:calc(1.6*var(--u))}.fbppt .sl>.opt .bl li::before{width:calc(.6*var(--u));height:calc(.6*var(--u))}.fbppt .sl>.opt .bl li.nb{padding-left:0}
 .jf .stc li>i{font-style:normal;font-size:17px;line-height:1.3}
 .jf .onote{display:grid;gap:16px}
 .jf .on{position:relative;display:grid;grid-template-columns:86px 1fr;gap:4px 18px;border-radius:26px;padding:22px 22px 20px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88}
@@ -101,10 +101,10 @@
 .fbppt .job{display:inline-block;font-size:calc(1.4*var(--u));font-weight:900;border-radius:calc(.6*var(--u));padding:calc(.2*var(--u)) calc(.8*var(--u));margin-right:calc(1*var(--u));vertical-align:calc(.7*var(--u))}
 .fbppt .onum{display:flex;gap:calc(2.4*var(--u));align-items:flex-start}
 .fbppt .onum>b{font-size:calc(11*var(--u));line-height:.9;font-weight:900;letter-spacing:-.06em;color:var(--oc)}
-.fbppt .opt{display:grid;grid-template-columns:1fr 1fr 1fr;gap:calc(1.2*var(--u));margin-top:calc(1*var(--u));flex:1;min-height:0}
-.fbppt .opt>div{font-size:calc(1.5*var(--u));line-height:1.6;overflow:hidden}
-.fbppt .opt>div>b{display:block;font-size:calc(1.25*var(--u));letter-spacing:.1em;opacity:.7;margin-bottom:calc(.4*var(--u))}
-.fbppt .opt>div.f{background:#1f9d5530;border-color:#5fe0a055}
+.fbppt .sl>.opt{display:grid;grid-template-columns:1fr 1fr 1fr;gap:calc(1.2*var(--u));margin-top:calc(1*var(--u));flex:1;min-height:0}
+.fbppt .sl>.opt>div{font-size:calc(1.5*var(--u));line-height:1.6;overflow:hidden}
+.fbppt .sl>.opt>div>b{display:block;font-size:calc(1.25*var(--u));letter-spacing:.1em;opacity:.7;margin-bottom:calc(.4*var(--u))}
+.fbppt .sl>.opt>div.f{background:#1f9d5530;border-color:#5fe0a055}
 .fbppt .bar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;opacity:.55;transition:opacity .3s}
 .fbppt .bar:hover{opacity:1}
 .fbrpb{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#221d3d;color:#fff;box-shadow:0 6px 14px -8px #221d3d;transition:transform .2s}.fbrpb:hover{transform:translateY(-1px)}
@@ -145,14 +145,12 @@
 .fbppt .glass .pt1{font-weight:900;font-size:1.08em}.fbppt .glass .pcap{opacity:.75;font-size:.9em;margin-bottom:.3em}
 .jf .on .pt .f .pat{font-weight:800;color:#1f6b45;margin-bottom:4px}
 .fbppt .bar .fbx{width:34px;height:34px;padding:0!important;display:grid;place-items:center;font-size:15px!important;line-height:1}
-.fbppt .curt{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
-.fbppt .curt i{position:absolute;top:0;bottom:0;width:51%;background:repeating-linear-gradient(90deg,#5e0712 0,#9d1426 2.2%,#d23044 4.2%,#a8172b 6.5%,#6a0a17 8.5%);box-shadow:inset 0 -40px 60px -20px #0009,0 0 40px #000a;transition:transform 2.1s cubic-bezier(.65,0,.3,1),filter 2.1s}
-.fbppt .curt i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:repeating-linear-gradient(90deg,#f6c64a 0 10px,#c98d14 10px 14px);box-shadow:0 -3px 8px #0008}
-.fbppt .curt .cl{left:0;transform-origin:left}.fbppt .curt .cr{right:0;transform-origin:right}
-.fbppt .curt b{position:absolute;left:0;right:0;top:0;height:9%;background:radial-gradient(circle at 50% 0,#c21a30 60%,transparent 62%) 0 0/8% 200% repeat-x,linear-gradient(#7a0b18,#b81a2e);box-shadow:0 6px 18px #000a;border-bottom:4px solid #f0bd3c;transition:transform 1s .9s}
-.fbppt .curt.open .cl{transform:translateX(-96%) scaleX(.35);filter:brightness(.7)}.fbppt .curt.open .cr{transform:translateX(96%) scaleX(.35);filter:brightness(.7)}
-.fbppt .curt.gone{opacity:0;transition:opacity .6s}.fbppt .curt.open b{transform:translateY(-110%)}
-.fbppt .curt.shut i,.fbppt .curt.shut b{transition:none}
+.fbppt .curt{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;display:none;transition:opacity .7s}.fbppt .curt.on{display:block}.fbppt .curt.fade{opacity:0}
+.fbppt .jbh{background:#55506a;transition:background .2s}.fbppt .jbh.on{animation:nmS .55s cubic-bezier(.2,1.6,.4,1)}.fbppt .jbh.on.un{animation:nmS .42s reverse forwards}
+.fbppt .sl,.jf .stc,.jf .fbtrend{word-break:keep-all;overflow-wrap:anywhere}.fbppt .sl h1,.fbppt .sl h2,.fbppt .hlp,.fbppt .stkl li,.fbppt .glass li,.jf .stc .hl{text-wrap:balance}
+.fbppt .nmh.on.still{animation:none;transform:rotate(-5deg)}
+.fbppt .nmh.un{animation:nmS .42s cubic-bezier(.6,0,.8,.4) reverse forwards}
+.fbppt .sl .bigst.unslam{animation:stS .38s cubic-bezier(.6,0,.8,.4) reverse forwards}
 .fbppt .spot{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse 38% 60% at 50% 45%,#fff3 0,transparent 70%);opacity:0;transition:opacity 1s}.fbppt .spot.on{opacity:1}
 .fbppt .cf{position:absolute;top:-4%;z-index:7;width:12px;height:18px;border-radius:2px;pointer-events:none;animation:cfF var(--d) cubic-bezier(.3,.6,.6,1) forwards}
 @keyframes cfF{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--x),110vh) rotate(var(--r))}}
@@ -587,7 +585,7 @@
       <div class="glass"><b style="font-size:calc(1.7*var(--u))">🔧 아직 부족한 것</b><ul>${(A.worse.length ? A.worse : ['전반보다 나빠진 건 없음 👍']).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`);
     out.push(`<i class="fx-curt" hidden></i><div class="kk" style="margin-top:auto">PART 1</div><h1 style="margin-bottom:auto">🏆 시상식 · 🌟 칭찬스티커<div class="sub">한 명 한 명, 오늘 제일 빛났던 순간</div></h1>`);
     A.mem.forEach(m => { const st = m.stamp, p0 = m.praise[0];
-      out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="job" style="background:${api.ROLE_C[m.role] || '#888'}">${esc(m.job)}</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></h2>
+      out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="job jbh" data-j="${esc(m.job)}" data-bg="${api.ROLE_C[m.role] || '#888'}">？</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></h2>
         <div class="stkl"><div>${awH(A, m.name, 1)}${p0 ? `<div class="hlp"><i>${p0.ic}</i><span>${hd(p0.t)}</span></div>` : ''}<ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div>
         <div class="bigst hide" style="--c1:${st[2]};--c2:${st[3]}"><div><span>${st[1]}</span>${st[0]}</div></div></div>`); });
     out.push(`<div class="kk" style="margin-top:auto">PART 2</div><h1 style="margin-bottom:auto">📝 오답노트<div class="sub">파티 전체가 같이 고칠 것 · 클리어에 가장 방해되는 것부터</div></h1>`);
@@ -625,6 +623,67 @@
       tada() { if (!ok()) return; const t = C.currentTime + .12; brass(t, N.C5, .12, .13); brass(t + .13, N.G5, .45, .13); brass(t + .13, N.E5, .45, .09); brass(t + .13, N.C5, .45, .09); }
     };
   })();
+  /* 무대 막: 벨벳 천을 캔버스로 직접 그림 — 주름 음영·광택·위아래 시간차로 출렁이며 양옆으로 모임·금색 술 */
+  function curtain(cv, HOLD, OPEN) {
+    const ctx = cv.getContext('2d'); let W = 0, H = 0, raf = 0, dead = false; const T0 = performance.now();
+    const nz = document.createElement('canvas'); nz.width = nz.height = 128; { const c = nz.getContext('2d'), im = c.createImageData(128, 128); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); }
+    let pat = null;
+    const size = () => { const d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (w === W && h === H) return; W = w; H = h; cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0); pat = ctx.createPattern(nz, 'repeat'); };
+    const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    // 아래쪽은 늦게 따라오고(천의 무게), 끝에서 살짝 되튐
+    const prog = (tt, yf) => { const x = (tt - HOLD - yf * yf * 380) / OPEN; if (x <= 0) return 0; if (x >= 1.25) return 1; const e = ease(Math.min(1, x)); return x < 1 ? e : 1 + Math.sin((x - 1) / .25 * Math.PI) * .025 * (1 - (x - 1) / .25); };
+    const K = 9, NS = K * 8;
+    function side(tt, s) {
+      const half = W / 2 + 1, minW = Math.max(46, W * .085), bh = 4;
+      for (let y = 0; y < H; y += bh) {
+        const yf = y / H, p = prog(tt, yf), v = (prog(tt + 16, yf) - p) * 60, edge = half - (half - minW) * Math.min(1.02, p), c = (edge - minW) / (half - minW);
+        const A = .3 + .38 * (1 - Math.min(1, c)), ph = Math.sin(tt / 900 + yf * 2.2) * .18 + v * Math.sin(yf * 5 - tt / 140) * 1.4 + (1 - c) * yf * .6;
+        const x0 = s < 0 ? 0 : W, x1 = s < 0 ? edge : W - edge, g = ctx.createLinearGradient(x0, 0, x1, 0);
+        for (let i = 0; i <= NS; i++) { const u = i / NS, a = Math.PI * 2 * K * u + ph * (.4 + u), cs = Math.cos(a);
+          let b = .6 + A * cs + .14 * u - .1 * (1 - u); if (u > .985) b -= .35; b = Math.max(.12, Math.min(1.15, b));
+          const sh = Math.max(0, b - .86) * 2.4, sp = Math.pow(Math.max(0, cs), 18) * .35 * (.5 + u);
+          g.addColorStop(u, `rgb(${Math.min(255, 150 * b + 110 * sh + 120 * sp) | 0},${Math.min(255, 14 * b + 40 * sh + 60 * sp) | 0},${Math.min(255, 30 * b + 52 * sh + 70 * sp) | 0})`); }
+        ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x1), y, Math.abs(x1 - x0), bh + .6);
+        const sg = ctx.createLinearGradient(x1, 0, x1 - s * 60, 0); sg.addColorStop(0, `rgba(0,0,0,${.45 * Math.min(1, p * 3)})`); sg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sg; ctx.fillRect(Math.min(x1, x1 - s * 60), y, 60, bh + .6);
+      }
+    }
+    function hem(tt, s) { // 밑단 금색 띠 + 술
+      const p = prog(tt, 1), half = W / 2 + 1, minW = Math.max(46, W * .085), edge = half - (half - minW) * Math.min(1.02, p), v = (prog(tt + 16, 1) - p) * 60, y0 = H - 26;
+      const g = ctx.createLinearGradient(0, y0, 0, y0 + 9); g.addColorStop(0, '#7a5208'); g.addColorStop(.45, '#ffe08a'); g.addColorStop(1, '#a8740e');
+      ctx.fillStyle = g; ctx.fillRect(s < 0 ? 0 : W - edge, y0, edge, 9);
+      for (let x = 2; x < edge; x += 4) { const X = s < 0 ? x : W - x, sw = Math.sin(x * .7 + tt / 160) * 1.2 + v * 30 * -s;
+        ctx.strokeStyle = (x / 4 | 0) % 3 ? '#d9a531' : '#f7d27a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X, y0 + 9); ctx.quadraticCurveTo(X + sw * .4, H - 10, X + sw, H - 1); ctx.stroke(); }
+    }
+    function valance(tt) { // 위쪽 휘장(스웨그) — 막이 거의 열리면 위로 올라감
+      const q = ease((tt - HOLD - OPEN * .6) / 1000), Hv = Math.max(60, H * .14), off = -q * (Hv + 40);
+      ctx.save(); ctx.translate(0, off);
+      const g = ctx.createLinearGradient(0, 0, 0, Hv * .55); g.addColorStop(0, '#3a0309'); g.addColorStop(1, '#8d1124'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hv * .55);
+      for (let x = 0; x < W; x += 14) { ctx.fillStyle = `rgba(255,120,140,${.05 + .05 * Math.sin(x * .45)})`; ctx.fillRect(x, 0, 6, Hv * .55); }
+      const n = Math.max(4, Math.round(W / 260)), sw = W / n;
+      for (let i = 0; i < n; i++) { const xa = i * sw, xb = xa + sw, cx = xa + sw / 2, yTop = Hv * .3, yBot = Hv;
+        const gg = ctx.createLinearGradient(0, yTop, 0, yBot); gg.addColorStop(0, '#6e0a19'); gg.addColorStop(.55, '#c42a40'); gg.addColorStop(.8, '#e04a5e'); gg.addColorStop(1, '#7d0d1d');
+        ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(xa, yTop); ctx.quadraticCurveTo(cx, yBot + Hv * .35, xb, yTop); ctx.lineTo(xb, yTop - 6); ctx.quadraticCurveTo(cx, yTop + Hv * .2, xa, yTop - 6); ctx.closePath(); ctx.fill();
+        for (let k = 1; k <= 3; k++) { ctx.strokeStyle = `rgba(60,0,10,${.25 + k * .05})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xa + 6, yTop + k * 4); ctx.quadraticCurveTo(cx, yTop + (yBot + Hv * .35 - yTop) * (.25 + k * .17), xb - 6, yTop + k * 4); ctx.stroke(); }
+        ctx.strokeStyle = '#f2c25a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xa, yTop); ctx.quadraticCurveTo(cx, yBot + Hv * .35, xb, yTop); ctx.stroke();
+        const tx = xb, ty = yTop + 4, tg = ctx.createLinearGradient(tx - 6, ty, tx + 6, ty); tg.addColorStop(0, '#9b6a0c'); tg.addColorStop(.5, '#ffe3a0'); tg.addColorStop(1, '#9b6a0c');
+        if (i < n - 1) { ctx.fillStyle = tg; ctx.beginPath(); ctx.ellipse(tx, ty, 6, 8, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(tx - 7, ty + 26); ctx.quadraticCurveTo(tx, ty + 2, tx + 7, ty + 26); ctx.closePath(); ctx.fill(); } }
+      ctx.fillStyle = '#d9a531'; ctx.fillRect(0, Hv * .55 - 3, W, 3); ctx.restore();
+    }
+    function frame(now) {
+      if (dead) return; raf = requestAnimationFrame(frame); size(); const tt = now - T0;
+      ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; side(tt, -1); side(tt, 1);
+      ctx.globalCompositeOperation = 'source-atop';
+      const vg = ctx.createLinearGradient(0, 0, 0, H); vg.addColorStop(0, 'rgba(0,0,0,.55)'); vg.addColorStop(.22, 'rgba(0,0,0,0)'); vg.addColorStop(.75, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      const op = ease((tt - HOLD) / OPEN), rg = ctx.createRadialGradient(W / 2, H * .55, 0, W / 2, H * .55, W * .55); rg.addColorStop(0, `rgba(255,210,150,${.22 * (1 - op)})`); rg.addColorStop(1, 'rgba(255,210,150,0)'); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = .07; ctx.fillStyle = pat; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over'; hem(tt, -1); hem(tt, 1); valance(tt);
+      if (tt > HOLD + OPEN + 500 && !cv.classList.contains('fade')) cv.classList.add('fade');
+      if (tt > HOLD + OPEN + 1300) stop();
+    }
+    function stop() { dead = true; cancelAnimationFrame(raf); cv.classList.remove('on', 'fade'); }
+    cv.classList.remove('fade'); cv.classList.add('on'); raf = requestAnimationFrame(frame);
+    return stop;
+  }
   function confetti(ov, n, x0) { const C = ['#ffd23f', '#ff4d6d', '#5ad1ff', '#7cf0b8', '#c58bff', '#fff']; for (let i = 0; i < n; i++) { const e = document.createElement('i'); e.className = 'cf'; const d = 2.2 + Math.random() * 2.2;
       e.style.cssText = `left:${x0 != null ? x0 + (Math.random() - .5) * 30 : Math.random() * 100}%;background:${C[i % C.length]};--d:${d}s;--x:${(Math.random() - .5) * 260}px;--r:${(Math.random() - .5) * 1440}deg;animation-delay:${Math.random() * .5}s;width:${6 + Math.random() * 8}px;height:${8 + Math.random() * 12}px`;
       ov.appendChild(e); setTimeout(() => e.remove(), (d + .6) * 1000); } }
@@ -632,39 +691,48 @@
     addCss();
     const host = (S.el && S.el.closest('dialog')) || document.body;
     const ov = document.createElement('div'); ov.className = 'fbppt'; ov.tabIndex = -1;
-    ov.innerHTML = '<div class="stage"><div class="sl cur" style="justify-content:center;align-items:center"><div class="ld">릴 트라이 불러오는 중…</div></div></div><div class="bar"><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기">✕</button><div class="dots"></div><span class="pg"></span><label class="vol" title="효과음 볼륨"><button type="button" class="vm" aria-label="소리 끄기/켜기">🔊</button><input type="range" min="0" max="100" step="5" aria-label="효과음 볼륨"></label><button type="button" class="fs">⛶ 전체 화면 (F)</button></div><div class="curt gone" aria-hidden="true"><i class="cl"></i><i class="cr"></i><b></b></div><div class="spot"></div>';
+    ov.innerHTML = '<div class="stage"><div class="sl cur" style="justify-content:center;align-items:center"><div class="ld">릴 트라이 불러오는 중…</div></div></div><div class="bar"><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기">✕</button><div class="dots"></div><span class="pg"></span><label class="vol" title="효과음 볼륨"><button type="button" class="vm" aria-label="소리 끄기/켜기">🔊</button><input type="range" min="0" max="100" step="5" aria-label="효과음 볼륨"></label><button type="button" class="fs">⛶ 전체 화면 (F)</button></div><canvas class="curt" aria-hidden="true"></canvas><div class="spot"></div>';
     host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on')); ov.focus();
     let cur = 0, N = 0;
     const stage = ov.querySelector('.stage');
-    const fit = sl => { if (!sl) return; sl.querySelectorAll('.opt>div').forEach(d => { const U = d.querySelectorAll('ul'); U.forEach(u => u.style.fontSize = ''); let k = 1; while (d.scrollHeight > d.clientHeight + 2 && k > .62) { k -= .05; U.forEach(u => u.style.fontSize = `calc(${(1.75 * k).toFixed(2)}*var(--u))`); } }); }; // 칸이 넘치면 글자를 줄여 다 보이게
+    const fit = sl => { if (!sl) return; sl.querySelectorAll(':scope>.opt>div').forEach(d => { const U = d.querySelectorAll('ul'); U.forEach(u => u.style.fontSize = ''); let k = 1; while (d.scrollHeight > d.clientHeight + 2 && k > .62) { k -= .05; U.forEach(u => u.style.fontSize = `calc(${(1.75 * k).toFixed(2)}*var(--u))`); } }); }; // 칸이 넘치면 글자를 줄여 다 보이게
     addEventListener('resize', () => fit(stage.querySelector('.sl.cur')));
-    const go = i => { if (!N) return; cur = Math.max(0, Math.min(N - 1, i)); stage.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; requestAnimationFrame(() => fit(stage.querySelectorAll('.sl')[cur])); fx(stage.querySelectorAll('.sl')[cur]); };
+    const go = i => { if (!N) return; const prv = cur; cur = Math.max(0, Math.min(N - 1, i)); if (cur !== prv) nmSet(stage.querySelectorAll('.sl')[cur], cur < prv); stage.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; requestAnimationFrame(() => fit(stage.querySelectorAll('.sl')[cur])); fx(stage.querySelectorAll('.sl')[cur]); };
     // 시상식 연출: PART 1 = 막이 열리고 팡파레 · 사람 슬라이드 = 이름 클릭 → 꽝 도장
     let fxPrev = -1, fxT = [];
-    const curt = ov.querySelector('.curt'), spot = ov.querySelector('.spot');
+    const curt = ov.querySelector('.curt'), spot = ov.querySelector('.spot'); let stopC = null;
     const fx = sl => { if (!sl || fxPrev === cur) return; const fwd = cur > fxPrev; fxPrev = cur; fxT.forEach(clearTimeout); fxT = []; spot.classList.toggle('on', !!sl.querySelector('.nmh'));
-      if (sl.querySelector('.fx-curt') && fwd) { curt.className = 'curt shut'; void curt.offsetWidth; SFX.roll(1.1);
-        fxT.push(setTimeout(() => { curt.className = 'curt open'; SFX.swish(2); }, 1150), setTimeout(() => { SFX.fanfare(); confetti(ov, 120); }, 2300), setTimeout(() => { curt.className = 'curt open gone'; }, 3400)); }
-      else if (!curt.classList.contains('gone')) curt.className = 'curt gone'; };
-    const reveal = el => { if (!el || el.classList.contains('on')) return false; el.classList.add('on'); el.textContent = el.dataset.n; SFX.stamp(); ov.classList.remove('shk'); void ov.offsetWidth; ov.classList.add('shk');
+      if (stopC) { stopC(); stopC = null; }
+      if (sl.querySelector('.fx-curt') && fwd) { const HOLD = 1300, OPEN = 2600; stopC = curtain(curt, HOLD, OPEN); SFX.roll(1.2);
+        fxT.push(setTimeout(() => SFX.swish(2.6), HOLD - 50), setTimeout(() => { SFX.fanfare(); confetti(ov, 130); }, HOLD + 1500)); } };
+    // PPT처럼: 앞으로 들어오면 가려진 처음 상태, 뒤로 돌아오면 다 공개된 끝 상태
+    const jobSet = (sl, open) => sl && sl.querySelectorAll('.jbh').forEach(j => { j.textContent = open ? j.dataset.j : '？'; j.style.background = open ? j.dataset.bg : '#55506a'; j.classList.toggle('on', !!open); });
+    const nmSet = (sl, open) => { if (!sl) return; jobSet(sl, open); sl.querySelectorAll('.nmh').forEach(el => { el.classList.remove('on', 'still', 'un'); if (open) { el.classList.add('on', 'still'); el.textContent = el.dataset.n; } else el.innerHTML = '？？？<small>클릭!</small>'; });
+      sl.querySelectorAll('.bigst').forEach(b => { b.classList.remove('slam', 'unslam'); b.classList.toggle('hide', !open); }); };
+    const unreveal = el => { if (!el || el.classList.contains('un')) return false; const sl = el.closest('.sl'), bs = sl && sl.querySelector('.bigst:not(.hide)');
+      fxT.forEach(clearTimeout); fxT = []; SFX.swish(.45);
+      if (bs) { bs.classList.remove('slam'); bs.classList.add('unslam'); }
+      fxT.push(setTimeout(() => { el.classList.remove('still'); el.classList.add('un'); const j = sl && sl.querySelector('.jbh.on'); if (j) j.classList.add('un'); }, bs ? 220 : 0), setTimeout(() => nmSet(sl, false), (bs ? 220 : 0) + 430)); return true; };
+    const revealed = () => { const sl = stage.querySelectorAll('.sl')[cur]; return sl && sl.querySelector('.nmh.on:not(.un)'); };
+    const reveal = el => { if (!el || el.classList.contains('on')) return false; el.classList.remove('un', 'still'); el.classList.add('on'); el.textContent = el.dataset.n; jobSet(el.closest('.sl'), 1); SFX.stamp(); ov.classList.remove('shk'); void ov.offsetWidth; ov.classList.add('shk');
       const sl = el.closest('.sl'), bs = sl && sl.querySelector('.bigst.hide'); fxT.push(setTimeout(() => { if (bs) { bs.classList.remove('hide'); bs.classList.add('slam'); SFX.stamp(); } SFX.tada(); const r = ov.getBoundingClientRect(), q = el.getBoundingClientRect(); confetti(ov, 40, (q.left + q.width / 2 - r.left) / r.width * 100); }, 380)); return true; };
     const unrevealed = () => { const sl = stage.querySelectorAll('.sl')[cur]; return sl && sl.querySelector('.nmh:not(.on)'); };
     { const vr = ov.querySelector('.vol input'), vm = ov.querySelector('.vm'); let last = SFX.vol || .6; const sh = () => { vr.value = Math.round(SFX.vol * 100); vm.textContent = SFX.vol > 0 ? (SFX.vol > .5 ? '🔊' : '🔉') : '🔇'; }; sh();
       vr.addEventListener('input', () => { SFX.vol = vr.value / 100; if (SFX.vol > 0) last = SFX.vol; sh(); }); vr.addEventListener('change', () => SFX.stamp());
       vm.addEventListener('click', e => { e.stopPropagation(); SFX.vol = SFX.vol > 0 ? 0 : last; sh(); }); ov.querySelector('.vol').addEventListener('click', e => e.stopPropagation()); }
-    const close = () => { fxT.forEach(clearTimeout); document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 350); };
+    const close = () => { fxT.forEach(clearTimeout); if (stopC) stopC(); document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 350); };
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
     const key = e => { if (!ov.isConnected || document.querySelector('.fbrp, dialog.a3d[open], #jnl-pop')) return; /* 리플레이·3D 공략·공략 창이 떠 있으면 키는 그쪽으로 */ { const dl = e.target && e.target.closest && e.target.closest('dialog'); if (dl && !dl.contains(ov)) return; } const k = e.key;
       if (k === 'Escape') { if (document.fullscreenElement) return; e.preventDefault(); e.stopPropagation(); close(); }
       else if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); e.stopPropagation(); if (!reveal(unrevealed())) go(cur + 1); }
-      else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); e.stopPropagation(); go(cur - 1); }
+      else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); e.stopPropagation(); if (!unreveal(revealed())) go(cur - 1); }
       else if (k === 'Home') { e.preventDefault(); go(0); } else if (k === 'End') { e.preventDefault(); go(N - 1); }
       else if (k === 'f' || k === 'F') { e.preventDefault(); fs(); } };
     document.addEventListener('keydown', key, true);
     // 다이얼로그가 Esc 로 같이 닫히지 않게
     if (host.tagName === 'DIALOG') { const cc = e => { if (ov.isConnected) e.preventDefault(); }; host.addEventListener('cancel', cc, { once: true }); }
     ov.querySelector('.fbx').addEventListener('click', close); ov.querySelector('.fs').addEventListener('click', fs);
-    stage.addEventListener('click', e => { if (e.target.closest('a,button')) return; { const nm = e.target.closest('.nmh'); if (nm) { reveal(nm); return; } } const r = stage.getBoundingClientRect(); go(e.clientX < r.left + r.width / 3 ? cur - 1 : cur + 1); });
+    stage.addEventListener('click', e => { if (e.target.closest('a,button')) return; { const nm = e.target.closest('.nmh'); if (nm) { reveal(nm); return; } } const r = stage.getBoundingClientRect(); if (e.clientX < r.left + r.width / 3) { if (!unreveal(revealed())) go(cur - 1); } else if (!reveal(unrevealed())) go(cur + 1); });
     load(S, api).then(F => {
       if (!ov.isConnected) return;
       const L = F.A && F.A.N ? slides(S, F.A, api) : ['<h2 style="margin:auto">트라이 기록을 못 읽었어요</h2>'];
