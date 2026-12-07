@@ -1468,6 +1468,29 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       unitsE.forEach(e => { e.jumps = new Set(); for (let k = 1; k < STEPS.length; k++) { const a = e.upos[k - 1], b = e.upos[k]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) continue;
         const t = lineOf(k) + ' ' + ((STEPS[k].cast && STEPS[k].cast.name) || ''); if (JW.test(t)) e.jumps.add(k); } }); }
 
+    // 하늘에서 떨어지는 공격(운석 낙하 · 별조각 · 메가플레어 · 강하 …): 원형 장판이 깔리기 직전에 불붙은 바위가 떨어지고 → 섬광 · 충격파 · 파편 · 패인 자국 · 흔들림 (리플레이와 같은 방식)
+    { const FW = /운석|낙하|메테오|유성|별조각|혜성|플레어|강하|낙석|천지붕괴|meteor|comet|flare|dive|plummet/i, FIRE = /플레어|화염|불|태양|flare|fire/i;
+      const lineOf2 = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
+      ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (o.z !== 'c' || o.fall === 0) return;
+        const cn = STEPS[e.at] && STEPS[e.at].cast && STEPS[e.at].cast.name, t = o.fall ? 'x운석' : cn ? cn + ' ' + String(o.t || o.lb || '') : lineOf2(e.at); if (!FW.test(t)) return;
+        const fire = FIRE.test(t), sz = Math.max(5, Math.min(16, (o.r || 10) * 0.45)), grp = new T.Group();
+        const rock = new T.Mesh(track(new T.IcosahedronGeometry(sz, 1)), track(new T.MeshStandardMaterial({ color: fire ? 0xffb347 : 0x6b4a36, emissive: fire ? 0xff5a00 : 0xff6a1a, emissiveIntensity: fire ? 1.4 : 0.8, roughness: 0.9, flatShading: true })));
+        const trail = new T.Mesh(track(new T.ConeGeometry(sz * 0.95, sz * 5, 16, 1, true)), track(new T.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })));
+        trail.position.set(sz * 0.6, sz * 2.6, -sz * 0.2); trail.rotation.z = -0.22; grp.add(rock, trail); grp.visible = false; G.zones.add(grp);
+        const shadow = new T.Mesh(track(new T.CircleGeometry(sz * 1.4, 40)), track(new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false })));
+        shadow.rotation.x = -Math.PI / 2; shadow.visible = false; G.zones.add(shadow);
+        e.fall = { grp, shadow, sz, fire, r: o.r || 10 }; }); }
+    // 충격: 섬광 기둥 + 충격파(thud) + 파편 + 패인 자국
+    function boom(x, z, r, fire) { if (REDUCED) return; thud(x, z, 1); const t0 = performance.now(), objs = [];
+      const fl = new T.Mesh(new T.CylinderGeometry(r * 0.25, r, r * 2.2, 40, 1, true).translate(0, r * 1.1, 0), new T.MeshBasicMaterial({ color: fire ? 0xffd27a : 0xffb070, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })); fl.position.set(x, 0.5, z); scene.add(fl); objs.push(fl);
+      const cr = new T.Mesh(new T.CircleGeometry(Math.max(4, r * 0.55), 40), new T.MeshBasicMaterial({ color: 0x1a1210, transparent: true, opacity: 0.75, depthWrite: false })); cr.rotation.x = -Math.PI / 2; cr.position.set(x, 0.45, z); scene.add(cr); objs.push(cr);
+      const deb = []; for (let k = 0; k < 12; k++) { const m = new T.Mesh(new T.DodecahedronGeometry(Math.max(1.2, r * 0.07), 0), new T.MeshStandardMaterial({ color: fire ? 0xffa040 : 0x7a5a42, roughness: 1, flatShading: true })); m.position.set(x, 1, z); scene.add(m); objs.push(m); deb.push([m, k / 12 * Math.PI * 2 + (k % 3) * 0.4, 25 + (k * 7 % 5) * 8, 35 + (k * 5 % 4) * 10]); }
+      const f = () => { const ms = performance.now() - t0, k = ms / 1300; if (k >= 1) { objs.forEach(m => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); return; }
+        fl.visible = ms < 420; fl.material.opacity = 0.9 * (1 - ms / 420); fl.scale.set(0.5 + ms / 500, 1 - ms / 600, 0.5 + ms / 500);
+        cr.material.opacity = 0.75 * Math.min(1, (1300 - ms) / 400);
+        const tt = ms / 1000; deb.forEach(([m, a, sp, vy]) => { const y = vy * tt - 90 * tt * tt; m.visible = y > -1; const d0 = r * 0.25 + sp * tt; m.position.set(x + Math.sin(a) * d0, Math.max(0.6, y), z + Math.cos(a) * d0); m.rotation.set(tt * 9 + a, tt * 7, a); });
+        requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
     const easeO = t => 1 - Math.pow(1 - t, 3);
     const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     const backO = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
@@ -1497,6 +1520,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const tiltAt = k => { if (!TILTS) { TILTS = []; let c = (AR && AR.tilt) || 0; STEPS.forEach((x, j) => { if (x.tilt != null) c = x.tilt; TILTS[j] = c; }); }
       const t = TILTS[Math.max(0, Math.min(k, TILTS.length - 1))] || 0; return Array.isArray(t) ? [+t[0] || 0, +t[1] || 0] : [+t || 0, 0]; };
     function renderStep(i, u) {
+      ENT.forEach(e => { if (e.fall && !e.fall.adj) { e.fall.adj = 1; if (e.delay < 0.24) e.delay += 0.24; } }); // 떨어지는 시간 확보
       { const a = tiltAt(i - 1), b = tiltAt(i), f = i > 0 ? easeIO(clamp01(u == null ? 1 : u)) : 1, D = Math.PI / 180;
         ROOT.rotation.z = -(a[0] + (b[0] - a[0]) * f) * D; ROOT.rotation.x = -(a[1] + (b[1] - a[1]) * f) * D; }
       ENT.forEach(e => {
@@ -1536,6 +1560,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           if (e.g.userData.fy) e.g.position.y += e.g.userData.fy;
         } else if (e.kind === 'zone') {
           // 장판: 테두리가 먼저 번쩍 → 바닥이 중심에서 퍼지며 차오름 → 벽이 솟음
+          if (e.fall) { const F = e.fall, FD = 0.24, fs = Math.max(0, e.delay - FD), q = i > e.at ? 1 : i === e.at ? clamp01((u - fs) / Math.max(0.05, e.delay - fs)) : 0, x0 = e.g.position.x, z0 = e.g.position.z, y0 = e.g.position.y;
+            const fly = i === e.at && q > 0 && q < 1; F.grp.visible = F.shadow.visible = fly;
+            if (fly) { const h = Math.pow(1 - q, 1.6) * 110, off = (1 - q) * 30; F.grp.position.set(x0 + off, y0 + h + F.sz, z0 - off * 0.3); F.grp.rotation.set(q * 6, q * 4, 0); F.shadow.position.set(x0, y0 + 0.4, z0); F.shadow.scale.setScalar(0.4 + q * 0.9); F.shadow.material.opacity = 0.2 + q * 0.4; }
+            if (i === e.at && q >= 1 && !F.hit) { F.hit = 1; boom(x0, z0, F.r, F.fire); } if (i < e.at || (i === e.at && q < 1)) F.hit = 0; }
           const z = e.g.userData.z, w = easeO(v);
           e.g.visible = v > 0;
           e.g.scale.set(0.12 + 0.88 * w, 1, 0.12 + 0.88 * w);
