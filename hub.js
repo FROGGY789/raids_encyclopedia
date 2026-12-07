@@ -279,7 +279,7 @@ html.jgated body{overflow:hidden}`;
     addEventListener('popstate', e => { const s = e.state || {}; if (s.rv) return; show(s.jh || 'hub', false); });
     addEventListener('jam:review-close', () => { if (cur === 'review') { try { history.back(); } catch (e) { show('hub'); } } });
     // 오른쪽 아래 「카드 관리」를 「관리자」 버튼 바로 옆에 붙임 (가운데 빈칸 없애기)
-    const fabs = () => { const ad = document.querySelector('.adm-fab'), cm = document.querySelector('.rm-fab'); if (ad && cm) cm.style.right = Math.round(innerWidth - ad.getBoundingClientRect().left + 8) + 'px'; };
+    const fabs = () => { const ad = document.querySelector('.adm-page') || document.querySelector('.adm-fab'), cm = document.querySelector('.rm-fab'); if (ad && cm) cm.style.right = Math.round(innerWidth - ad.getBoundingClientRect().left + 8) + 'px'; };
     addEventListener('resize', fabs);
     let n = 0; const iv = setInterval(() => { refreshMeta(); fabs(); if (++n > 20) clearInterval(iv); }, 500);
   }

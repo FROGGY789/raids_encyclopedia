@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관리자 페이지</title>
+<link rel="icon" href="./favicon.svg">
+<script src="./ui-dialog.js?v=20261220e"></script>
+<script src="./admin.js?v=20261220e"></script>
+<style>
+:root{--bg:#f6f5f8;--card:#fff;--ink:#16151a;--sub:#6f6c78;--line:#e7e4ee;--acc:#6b5bd6;--acc2:#b9b0f0;--t-new:#6b5bd6;--t-up:#2f8a55;--t-fix:#c0392b;--t-gd:#b5651d;--t-ds:#c2447a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121117;--card:#1c1a24;--ink:#ecebf2;--sub:#a29fb0;--line:#2d2a38;--acc:#a294ff;--acc2:#4c4380;--t-new:#a294ff;--t-up:#5cc08a;--t-fix:#ff7a6b;--t-gd:#e0a060;--t-ds:#f088b4}}
+:root[data-theme="dark"]{--bg:#121117;--card:#1c1a24;--ink:#ecebf2;--sub:#a29fb0;--line:#2d2a38;--acc:#a294ff;--acc2:#4c4380;--t-new:#a294ff;--t-up:#5cc08a;--t-fix:#ff7a6b;--t-gd:#e0a060;--t-ds:#f088b4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}
+.wrap{max-width:880px;margin:0 auto;padding:28px 16px 90px}
+header{margin-bottom:18px}
+h1{font-size:26px;margin:0}
+.sub{color:var(--sub);font-size:13px}
+a{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.card h2{font-size:17px;margin:0 0 2px}
+.why{color:var(--sub);font-size:13px;margin:0 0 14px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.links a{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.links a:hover{border-color:var(--acc)}
+.links b{display:block;font-size:15px}
+.links span{color:var(--sub);font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.chips button{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:transparent}
+.day{border-top:1px solid var(--line);padding:14px 0 6px}
+.day:first-of-type{border-top:0;padding-top:4px}
+.day summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.day summary::-webkit-details-marker{display:none}
+.day summary::before{content:"▸";color:var(--sub);font-size:12px;transition:transform .15s}
+.day[open] summary::before{transform:rotate(90deg)}
+.day .dt{font-weight:800;font-variant-numeric:tabular-nums}
+.day .tt{font-weight:700}
+.day .n{color:var(--sub);font-size:12px;margin-left:auto}
+.day ul{list-style:none;margin:10px 0 4px;padding:0 0 0 20px;display:grid;gap:6px}
+.day li{display:flex;gap:8px;align-items:baseline;font-size:14px}
+.tag{flex:none;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 10%,transparent)}
+.empty{color:var(--sub);font-size:13px;padding:10px 0}
+@media (max-width:520px){.day li{font-size:13.5px}.day .n{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>관리자 페이지</h1>
+    <div class="sub">관리 도구 모음 + 개발일지 · <a href="./">← 사이트로</a></div>
+  </header>
+
+  <div id="needLogin" class="card" hidden>
+    <h2>관리자 로그인이 필요해요</h2>
+    <p class="why">오른쪽 아래 「관리자」 버튼으로 로그인하면 이 페이지가 열려요.</p>
+  </div>
+
+  <section class="card" id="tools" hidden>
+    <h2>바로가기</h2>
+    <p class="why">자주 쓰는 관리 화면</p>
+    <div class="links">
+      <a href="./stats.html"><b>📊 방문 통계</b><span>방문 수 · 저장소 조회</span></a>
+      <a href="./"><b>🗂️ 카드 관리</b><span>메인 화면 오른쪽 아래 「카드 관리」</span></a>
+      <a href="./overlay.html"><b>🎮 ACT 오버레이</b><span>전투 자동 기록 화면</span></a>
+    </div>
+  </section>
+
+  <section class="card" id="log" hidden>
+    <h2>개발일지</h2>
+    <p class="why" id="logSum">날마다 바뀐 점 · 새 기능 · 고친 점</p>
+    <div class="chips" id="chips"></div>
+    <div id="days"><div class="empty">불러오는 중…</div></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let token = ''; try { token = localStorage.getItem('jamkeon.adminToken') || ''; } catch (e) {}
+  if (!token) { $('#needLogin').hidden = false; return; }
+  $('#tools').hidden = false; $('#log').hidden = false;
+  const TC = { '새 기능': '--t-new', '개선': '--t-up', '고침': '--t-fix', '공략': '--t-gd', '디자인': '--t-ds' };
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  let L = [], f = '';
+  function render() {
+    const box = $('#days'), rows = L.map(d => ({ d, it: (d.items || []).filter(x => !f || x.tag === f) })).filter(r => r.it.length);
+    if (!rows.length) { box.innerHTML = '<div class="empty">해당하는 기록이 없어요</div>'; return; }
+    box.innerHTML = rows.map((r, i) => { const dt = new Date(r.d.d + 'T00:00:00');
+      return `<details class="day"${i < 3 ? ' open' : ''}><summary><span class="dt">${esc(r.d.d.slice(5).replace('-', '.'))} (${WD[dt.getDay()] || ''})</span><span class="tt">${esc(r.d.title)}</span><span class="n">${r.it.length}건</span></summary>
+        <ul>${r.it.map(x => `<li><span class="tag" style="--c:var(${TC[x.tag] || '--sub'})">${esc(x.tag)}</span><span>${esc(x.t)}</span></li>`).join('')}</ul></details>`; }).join('');
+  }
+  fetch('./devlog.json?t=' + Date.now()).then(r => r.json()).then(j => {
+    L = (Array.isArray(j) ? j : []).slice().sort((a, b) => b.d < a.d ? -1 : 1);
+    const n = L.reduce((a, d) => a + (d.items || []).length, 0);
+    $('#logSum').textContent = `${L.length}일 동안 ${n}건 · 날마다 바뀐 점 · 새 기능 · 고친 점`;
+    const tags = ['', ...Object.keys(TC).filter(t => L.some(d => (d.items || []).some(x => x.tag === t)))];
+    $('#chips').innerHTML = tags.map(t => `<button type="button" data-t="${esc(t)}"${t === f ? ' class="on"' : ''}>${t ? esc(t) : '전체'}</button>`).join('');
+    $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; f = b.dataset.t; $('#chips').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); });
+    render();
+  }).catch(() => { $('#days').innerHTML = '<div class="empty">개발일지를 못 불러왔어요. 잠시 뒤 새로고침해 주세요.</div>'; });
+})();
+</script>
+<script src="./track.js?v=20261220e"></script>
+</body>
+</html>

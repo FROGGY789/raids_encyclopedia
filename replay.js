@@ -98,7 +98,7 @@
 .jrp .trk{position:relative;min-width:0}
 .jrp .trk .ln{position:relative;height:14px}.jrp .trk .ln:nth-child(odd){background:color-mix(in srgb,var(--ink,#16151a) 3%,transparent)}
 .jrp .trk i.cb2{position:absolute;top:3px;height:8px;border-radius:3px;cursor:pointer;opacity:.9}.jrp .trk i.cb2:hover{opacity:1;outline:2px solid var(--ink,#16151a)}
-.jrp .trk .dln{height:20px;background:none!important}.jrp .trk b.dm{position:absolute;top:1px;transform:translateX(-50%);font-size:12px;letter-spacing:-3px;cursor:pointer;line-height:18px;white-space:nowrap}
+.jrp .trk b.mxm{color:#ff4d5e;font-size:11px;letter-spacing:0}.jrp .trk .dln{height:20px;background:none!important}.jrp .trk b.dm{position:absolute;top:1px;transform:translateX(-50%);font-size:12px;letter-spacing:-3px;cursor:pointer;line-height:18px;white-space:nowrap}
 .jrp .trk .ru{position:relative;height:14px;border-top:1px solid var(--ln2)}.jrp .trk .ru span{position:absolute;top:1px;font-size:9.5px;color:var(--sub,#6f6c78);transform:translateX(-50%);font-variant-numeric:tabular-nums}.jrp .trk .ru span:first-child{transform:none}
 .jrp .trk .phd{position:absolute;top:0;bottom:12px;width:2px;margin-left:-1px;background:var(--ink,#16151a);pointer-events:none;box-shadow:0 0 6px color-mix(in srgb,var(--ink,#16151a) 50%,transparent)}
 .jrp .trk input[type=range]{position:absolute;left:0;right:0;bottom:-6px;width:100%;margin:0;height:18px;opacity:.9;accent-color:#2a6fd0;cursor:pointer}
@@ -306,7 +306,18 @@
       const mkSet = new Set((sum.mk || []).filter(o => Math.abs(o[0] - T0) < 1500).map(o => String(o[1])));
       // 징 안 받은 사람도 같이 맞은 기술(전체 공격·장판)은 징의 뜻이 아님
       if (!hit) for (const r of erS) { if (r[0] <= T0) continue; if (r[0] > T0 + 9000) break; if (String(r[6] || '') !== id) continue; if (erS.some(o => o[1] === r[1] && Math.abs(o[0] - r[0]) < 300 && o[6] && !mkSet.has(String(o[6])))) continue; if (ecS.some(c => c[1] === r[1] && !c[7] && c[3] && Math.abs(c[0] + c[3] - r[0]) < 1500)) continue; hit = { t: r[0], n: r[1] }; break; }
-      return [q[0], q[1], q[2], hit]; }), real: !!(ecS.length || erS.length) };
+      return [q[0], q[1], q[2], hit]; }), mx: (() => { // 기믹 실수: 회초리 분석과 같은 기준 (혼자·둘이만 맞은 공격 + 취약 디버프 · 탱커·지정 기믹·평타 제외)
+      const out = [], FORCED = /화강암 감옥|岩の牢獄|granite gaol|rock throw|감옥|징표|표식|사슬|선고|낙인/i, VUL = /(받는\s*피해(량)?\s*증가|주는\s*피해(량)?\s*감소|Vulnerability Up|Damage Down)/i;
+      const role = new Map(PL.map(p => [String(p.id), p._role])), pid = new Set(PL.map(p => String(p.id)));
+      if (!erS._syn && PL.length >= 4) { const N = new Map(), C = new Map(); // 기술별: 파티가 맞은 총 횟수 · 사람별 횟수
+        erS.forEach(r => { const id = String(r[6] || ''); if (!pid.has(id)) return; N.set(r[1], (N.get(r[1]) || 0) + 1); const k = r[1] + '|' + id; C.set(k, (C.get(k) || 0) + 1); });
+        erS.forEach(r => { const id = String(r[6] || ''); if (!pid.has(id) || role.get(id) === 'T' || /^(공격|attack)$/i.test(r[1] || '') || FORCED.test(r[1] || '')) return;
+          if (N.get(r[1]) > C.get(r[1] + '|' + id) + 1) return; // 다른 사람도 맞은 기술 = 원래 맞는 것
+          if ((sum.mk || []).some(q => String(q[1]) === id && q[0] <= r[0] && r[0] - q[0] < 9000)) return; // 징 받은 사람에게 오는 기술
+          if (ecS.some(c => c[1] === r[1] && String(c[7] || '') === id && Math.abs(c[0] + (c[3] || 0) - r[0]) < 1500)) return; // 그 사람을 찍어서 쏜 기술
+          out.push({ t: r[0], id, n: r[1] }); }); }
+      PL.forEach(p => (p.dbf || []).forEach(d => { if (VUL.test(d.n || '')) (d.b || []).forEach(q => out.push({ t: q[0], id: String(p.id), n: d.n, db: 1 })); }));
+      out.sort((a, b) => a.t - b.t); return out.filter((m, k) => !out.some((o, j) => j < k && o.id === m.id && m.t - o.t < 1500)); })(), real: !!(ecS.length || erS.length) };
   }
   // 1초 간격(빈 곳 있음) 기록을 시간으로 보간
   function at(arr, t) {
@@ -354,7 +365,7 @@
     // 사망 원인(분석 결과가 있으면)
     const CZ = opt.causes || [];
     D.deaths.forEach(d => { const c = CZ.find(x => (x.id === d.id || x.name === d.name) && Math.abs(x.t - d.t) < 2500); if (c) { d.why = c.why; if (c.sk) d.by = c.sk; } });
-    let skStop = false, stopAtSkill = false, boost = false, spDown = 0, spWas = false, spTimer = 0;
+    let skStop = false, stopAtSkill = false, stopAtMist = (() => { try { return localStorage.getItem('jamkeon.rp.mx') !== '0'; } catch (e) { return true; } })(), mxNow = null, boost = false, spDown = 0, spWas = false, spTimer = 0;
     let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = true, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '', focus = null, namesOn = true, castsOn = false, light = false;
     try { light = localStorage.getItem('jamkeon.rp.light') === '1'; } catch (e) { }
     // 타임라인: 보스 기술을 종류별 줄로 (막대 길이 = 시전 시간)
@@ -365,10 +376,11 @@
     const dGroups = []; D.deaths.forEach(d => { const g = dGroups.find(g2 => Math.abs(g2.t - d.t) < 2500); if (g) g.a.push(d); else dGroups.push({ t: d.t, a: [d] }); });
     el.innerHTML = `<div class="jrp${light ? ' lt' : ''}"><div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div><canvas class="ink"></canvas>
         <div class="stl"><div class="seg"><button type="button" class="s2d" aria-pressed="true">2D</button><button type="button" class="b3d" aria-pressed="false" title="같은 전투를 3D로 (마우스로 돌리기·휠로 확대)">3D</button></div><button type="button" class="ib fsb" title="전체보기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button><button type="button" class="ib opb" title="보기 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
-          <div class="opt" hidden><h5>보기 설정</h5><label><span>공략 위치</span><input type="checkbox" class="gh" checked></label><label><span>바닥 기믹</span><input type="checkbox" class="zn" checked></label><label><span>이름</span><input type="checkbox" class="nm" checked></label><label><span>누른 기술</span><input type="checkbox" class="cs"></label><label><span>하얀 배경</span><input type="checkbox" class="lg"${light ? ' checked' : ''}></label><h5>자동 멈춤</h5><label><span>사망 때 잠깐</span><input type="checkbox" class="sd" checked></label><label title="보스가 기술을 쓰기 시작할 때마다 멈춤 (스페이스로 이어서 재생)"><span>보스 기술마다</span><input type="checkbox" class="sk"></label></div></div></div>
+          <div class="opt" hidden><h5>보기 설정</h5><label><span>공략 위치</span><input type="checkbox" class="gh" checked></label><label><span>바닥 기믹</span><input type="checkbox" class="zn" checked></label><label><span>이름</span><input type="checkbox" class="nm" checked></label><label><span>누른 기술</span><input type="checkbox" class="cs"></label><label><span>하얀 배경</span><input type="checkbox" class="lg"${light ? ' checked' : ''}></label><h5>자동 멈춤</h5><label><span>사망 때 잠깐</span><input type="checkbox" class="sd" checked></label><label title="보스가 기술을 쓰기 시작할 때마다 멈춤 (스페이스로 이어서 재생)"><span>보스 기술마다</span><input type="checkbox" class="sk"></label><label title="누가 기믹 실수(혼자 맞은 공격 · 취약 디버프)를 할 때마다 멈춤 (스페이스로 이어서 재생)"><span>기믹 실수마다</span><input type="checkbox" class="mxs"${stopAtMist ? ' checked' : ''}></label></div></div></div>
       <div class="ctl"><div class="pc"><div class="pr1"><button type="button" class="pp" title="재생/멈춤 (스페이스 · 꾹 누르면 2배)">▶</button><span class="tm"></span></div><div class="sps">${[0.5, 1, 2, 4, 8].map(v => `<button type="button" class="sp" data-v="${v}" aria-pressed="${v === speed}">${v}×</button>`).join('')}</div><div class="kh">스페이스 = 재생 · 꾹 = 2배</div></div>
-        <div class="tlw"><div class="tll">${TLN.map((n, k) => `<span style="color:${TLCOL[k % TLCOL.length]}">${esc(LB(n))}</span>`).join('')}${D.deaths.length ? '<span class="dl">사망</span>' : ''}</div>
+        <div class="tlw"><div class="tll">${TLN.map((n, k) => `<span style="color:${TLCOL[k % TLCOL.length]}">${esc(LB(n))}</span>`).join('')}${D.deaths.length ? '<span class="dl">사망</span>' : ''}${D.mx.length ? '<span class="dl" style="color:#ff4d5e">실수</span>' : ''}</div>
           <div class="trk">${TLN.map((n, k) => `<div class="ln">${TLC.filter(c => (c.g || c.n) === n).map(c => `<i class="cb2" data-t="${c.s}" style="left:${pct(c.s)};width:max(4px,${pct(c.d)});background:${TLCOL[k % TLCOL.length]}" title="${mmss(c.s)} ${esc(LB(c.n))} · 시전 ${(c.d / 1000).toFixed(1)}초"></i>`).join('')}</div>`).join('')}
+            ${D.mx.length ? `<div class="ln dln mxl">${D.mx.map(m => `<b class="dm mxm" data-t="${m.t}" style="left:${pct(m.t)}" title="${mmss(m.t)} ${esc((D.PL.find(p => String(p.id) === m.id) || {}).name || '')} 기믹 실수 · ${esc(LB(m.n))}">⚠</b>`).join('')}</div>` : ''}
             ${D.deaths.length ? `<div class="ln dln">${dGroups.map(g => `<b class="dm" data-t="${g.t}" style="left:${pct(g.t)}" title="${g.a.map(d => `${mmss(d.t)} ${esc(d.name)} 사망 · ${esc(LB(d.why || d.by || ''))}`).join('\n')}">${'💀'.repeat(Math.min(4, g.a.length))}</b>`).join('')}</div>` : ''}
             <div class="ru">${Array.from({ length: Math.floor(D.dur / 30000) + 1 }, (_, k) => `<span style="left:${pct(k * 30000)}">${mmss(k * 30000)}</span>`).join('')}</div>
             <div class="phd"></div><input type="range" min="0" max="${D.dur}" step="100" value="${t}" aria-label="시간"></div></div></div></div>
@@ -805,6 +817,12 @@
         ctx.globalAlpha = Math.min(1, (end - age) / 500); const pr = PR + (6 + 3 * Math.sin(t / 140)) * uu; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3.5 * uu; ctx.beginPath(); ctx.arc(x, y, pr, 0, 7); ctx.stroke();
         ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(x, y - PR - 8 * uu); ctx.lineTo(x - 8 * uu, y - PR - 20 * uu); ctx.lineTo(x + 8 * uu, y - PR - 20 * uu); ctx.closePath(); ctx.fill();
         pill(txt, x, y - PR - 34 * uu, '#ffd23f', '#2a1600', 14 * uu, 900); ctx.globalAlpha = 1; });
+      // 기믹 실수: 3초 동안 머리 위 빨간 경고 (멈춤 켜면 그 순간에 멈춤)
+      D.mx.forEach(m => { const age = t - m.t; if (age < 0 || age > 3000) return; const a = posAt2(m.id, t); if (!a) return;
+        const txt = m.db ? `⚠ ${LB(m.n)}` : `⚠ 실수 · ${LB(m.n)}`, up = (SC.mk || []).some(o => o.id === m.id) ? 26 * uu : 0;
+        SC.mk = SC.mk || []; SC.mk.push({ id: m.id, s: txt, mx: 1 }); const [x, y] = toS(a[0], a[1]);
+        ctx.globalAlpha = Math.min(1, (3000 - age) / 500); const q = Math.min(1, age / 400); ctx.strokeStyle = '#ff4d5e'; ctx.lineWidth = 4 * uu * (1 - q) + 2; ctx.beginPath(); ctx.arc(x, y, PR + (4 + 16 * q) * uu, 0, 7); ctx.stroke();
+        pill(txt, x, y - PR - 34 * uu - up, '#ff4d5e', '#fff', 14 * uu, 900); ctx.globalAlpha = 1; });
       // 사망 강조: 쓰러진 자리에 퍼지는 빨간 고리 + 이름·기술 (5초)
       let ban = null;
       D.deaths.forEach(d => {
@@ -868,6 +886,8 @@
       const t1 = Math.min(D.dur, t + dt * speed * (boost ? 2 : 1));
       // 보스 기술마다 멈춤 (꾹 눌러 2배로 보는 중에도 멈춤 → 손을 떼도 멈춘 채로)
       if (stopAtSkill) { const c = D.casts.find(x => x.t > t && x.t <= t1); if (c) { t = c.t; play = false; if (boost) { boost = false; spWas = false; skStop = true; } ppB.textContent = '▶'; draw(true); return; } }
+      // 기믹 실수마다 멈춤 (머리 위 노란 표시와 같이)
+      if (stopAtMist && D.mx.length) { const m = D.mx.find(x => x.t > t && x.t <= t1); if (m) { t = m.t; mxNow = m; play = false; if (boost) { boost = false; spWas = false; skStop = true; } ppB.textContent = '▶'; draw(true); return; } }
       // 사망 순간에 1.2초 멈춤
       if (stopAtDeath || opt.pauseDeath) { const d = D.deaths.find(x => x.t > t && x.t <= t1); if (d) { t = d.t; if (opt.pauseDeath) { play = false; if (boost) { boost = false; spWas = false; } ppB.textContent = '▶'; draw(true); return; } holdUntil = now + 1200; draw(true); return; } } // pauseDeath = 죽는 순간 완전히 멈춤(▶ 누르면 이어서)
       t = t1;
@@ -875,6 +895,7 @@
       draw();
     }
     el.querySelector('.sk').addEventListener('change', e => { stopAtSkill = e.target.checked; });
+    el.querySelector('.mxs').addEventListener('change', e => { stopAtMist = e.target.checked; try { localStorage.setItem('jamkeon.rp.mx', stopAtMist ? '1' : '0'); } catch (x) {} });
     ppB.addEventListener('click', () => { play = !play; if (t >= D.dur) t = 0; ppB.textContent = play ? '❚❚' : '▶'; });
     el.querySelectorAll('.sp').forEach(b => b.addEventListener('click', () => { speed = +b.dataset.v; el.querySelectorAll('.sp').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
     el.querySelector('.gh').addEventListener('change', e => { ghost = e.target.checked; draw(true); });

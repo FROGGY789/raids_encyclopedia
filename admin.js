@@ -162,6 +162,7 @@
 .adm-fab:hover{color:var(--ink,#16151a)}
 .adm-fab.on{background:var(--ink,#16151a);color:var(--bg,#f6f5f8);border-color:transparent}
 .adm-stats{right:auto;left:14px;text-decoration:none}
+.adm-page{text-decoration:none}
 .adm-fab i{width:7px;height:7px;border-radius:50%;background:#3fbf7f}
 .adm-toast{position:fixed;left:50%;bottom:18px;translate:-50% 0;z-index:60;background:var(--ink,#16151a);color:var(--bg,#f6f5f8);font:600 13px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;padding:9px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);display:none;max-width:calc(100vw - 32px)}
 dialog.adm{border:0;border-radius:18px;padding:22px;width:min(420px,calc(100vw - 32px));background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font:14px/1.6 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.3)}
@@ -193,6 +194,13 @@ html.adm-on image-slot{outline:2px dashed color-mix(in srgb,var(--accent,#a597e3
     fab.title = token ? '사진 칸에 이미지를 끌어다 놓거나 클릭해서 올림' : '관리자 로그인';
     fab.addEventListener('click', async () => token ? ((await JamUI.confirm('관리자에서 로그아웃할까?', { ok: '로그아웃' })) && logout()) : openLogin());
     document.body.appendChild(fab);
+    // 관리자 페이지 바로가기: 「카드 관리」와 「관리자 · 로그아웃」 사이 (관리자 페이지 자신에서는 숨김)
+    if (token && !/admin\.html$/.test(location.pathname)) {
+      const ap = document.createElement('a'); ap.href = './admin.html'; ap.className = 'adm-fab adm-page'; ap.textContent = '관리자 페이지';
+      document.body.appendChild(ap);
+      const place = () => { ap.style.right = Math.round(innerWidth - fab.getBoundingClientRect().left + 8) + 'px'; };
+      place(); addEventListener('resize', place); requestAnimationFrame(place);
+    }
     // 방문 통계 페이지 바로가기 (로그인했을 때만 · 통계 페이지 자신에서는 숨김)
     if (token && !/stats\.html$/.test(location.pathname)) {
       const sa = document.createElement('a'); sa.href = './stats.html'; sa.className = 'adm-fab adm-stats'; sa.textContent = '방문 통계';
