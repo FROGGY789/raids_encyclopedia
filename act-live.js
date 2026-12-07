@@ -792,8 +792,8 @@
       { const d = c.querySelector('.sq-del'); if (d) { d.addEventListener('mouseenter', () => d.style.opacity = '1'); d.addEventListener('mouseleave', () => d.style.opacity = '.55'); d.addEventListener('click', async ev => { ev.stopPropagation(); if (!await JamUI.confirm(`${e.day} ${e.zone} ${e.from}~${e.to}\n이 묶음을 공격대에서 뺄까?`, { ok: '빼기' })) return; sqSave(L.filter(x => x.k !== e.k)).then(redraw); }); } }
       grid.appendChild(c);
       // 파티 피드백 미리 계산 (안 눌러도 뒤에서 하나씩) · 카드 아래 작은 표시
-      if (window.JamFB && window.JamFB.warm && ids.length) { const st = document.createElement('div'); st.className = 'sq-fb'; st.style.cssText = 'position:absolute;right:12px;bottom:10px;z-index:3;font-size:11px;font-weight:800;color:var(--sub,#6f6c78);pointer-events:none;transition:opacity .3s'; c.appendChild(st);
-        window.JamFB.warm(ids, (k, n) => { st.textContent = k >= n ? '🏫 피드백 준비됨' : `🏫 피드백 준비 중 ${k}/${n}`; st.style.color = k >= n ? '#1f9d55' : ''; }); }
+      if (window.JamFB && window.JamFB.warm && ids.length) { const st = document.createElement('div'); st.className = 'sq-fb'; st.style.cssText = 'position:absolute;right:12px;bottom:10px;z-index:3;font-size:11.5px;font-weight:800;color:var(--sub,#6f6c78);font-variant-numeric:tabular-nums;pointer-events:none'; c.appendChild(st);
+        window.JamFB.warm(ids, (k, n) => { st.textContent = k >= n ? '✓' : `${k}/${n}`; st.title = k >= n ? '파티 피드백 준비됨' : '파티 피드백 미리 계산 중'; st.style.color = k >= n ? '#1f9d55' : ''; }); }
     });
     el.innerHTML = ''; el.appendChild(box);
   }
