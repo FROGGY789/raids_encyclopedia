@@ -45,6 +45,7 @@
 .jf .stc h4{margin:0 0 4px;font-size:20px;font-weight:900;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jf .stc .meta{font-size:13px;font-weight:700;color:#6b6480}
 .jf .stc .stb{padding:14px 20px 18px}
+.jf .awr,.fbppt .awr{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.jf .aw,.fbppt .aw{display:inline-flex;align-items:baseline;gap:5px;border-radius:999px;padding:4px 11px 5px 8px;font-size:13px;font-weight:900;color:var(--ac);background:color-mix(in srgb,var(--ac) 13%,#fff);border:1px solid color-mix(in srgb,var(--ac) 40%,#fff)}.jf .aw i,.fbppt .aw i{font-style:normal;font-size:15px}.jf .aw small,.fbppt .aw small{font-size:11px;font-weight:700;color:#6b6480}.fbppt .awr.p{margin-bottom:calc(1.2*var(--u))}.fbppt .awr.p .aw{font-size:calc(1.35*var(--u));padding:.3em .9em .35em .6em}.fbppt .awr.p .aw i{font-size:1.2em}.fbppt .awr.p .aw small{font-size:.75em}
 .jf .stc .hl{margin:0 0 10px;font-size:15px;font-weight:800;color:#3b2e40;line-height:1.5}
 .jf .stc ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .jf .stc li{display:grid;grid-template-columns:26px 1fr;gap:6px;font-size:14px;line-height:1.55;color:#2b2433}
@@ -387,11 +388,20 @@
       <div class="b"><b>🔧 아직 부족한 것</b>${A.worse.length ? '<ul>' + A.worse.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p style="margin:6px 0 0">전반보다 나빠진 건 없음 👍</p>'}</div></div>` : ''}
       ${R.one ? '<p class="meta" style="margin:10px 0 0">「내 기록」이나 「공격대」에서 트라이를 열면, 그 릴(같은 날 연달아 한 트라이) 전체를 모아서 봐요.</p>' : ''}</section>`;
   }
+  // 어워드(트라이 비교 탭과 같은 상)를 사람별로: 이름 → [{ic, t, v, c}]
+  function awOf(A) {
+    if (A._aw) return A._aw; const M = new Map(); A._aw = M;
+    try { const RV = window.JamReview; if (!RV || !RV.awardList || !A.D || A.D.length < 2) return M;
+      const rows = A.D.map(d => { const fd = (d.deaths || []).slice().sort((x, y) => x.t - y.t)[0];
+        return { i: d.n, s: { party: (d.players || []).map(p => ({ name: p.name, job: p.job, role: p.role, score: p.score, deaths: p.deaths || 0, mist: p.mist || 0, up: p.up })), firstDeath: fd ? { who: fd.name } : null } }; });
+      const R = RV.awardList(rows); if (R && R.A) R.A.forEach(a => { const L = M.get(a.q.n) || M.set(a.q.n, []).get(a.q.n); L.push({ ic: a.ic, t: a.t, v: a.v, c: a.c }); }); } catch (e) {}
+    return M; }
+  const awH = (A, name, ppt) => { const L = awOf(A).get(name) || []; return L.length ? `<div class="awr${ppt ? ' p' : ''}">${L.map(a => `<span class="aw" style="--ac:${a.c}" title="${esc(a.v)}"><i>${a.ic}</i>${esc(a.t)}<small>${esc(a.v)}</small></span>`).join('')}</div>` : ''; };
   function stickers(A, api) {
     if (!A.mem.length) return '<p class="empty">함께한 멤버 기록이 부족해요.</p>';
     return `<div class="stk">${A.mem.map(m => { const st = m.stamp, p0 = m.praise[0];
       return `<div class="stc" style="--c1:${st[2]};--c2:${st[3]}"><div class="sth"><div class="stn"><h4>${api.jobTag(m.jc)}${esc(m.name)}</h4><div class="meta">${m.tr}트 함께 · 평균 ${Math.round(m.avg)}점</div></div><div class="st"><div><span>${st[1]}</span>${st[0]}</div></div></div>
-        <div class="stb">${p0 ? `<p class="hl"><i>${p0.ic}</i><span>${hd(p0.t)}</span></p>` : ''}
+        <div class="stb">${awH(A, m.name)}${p0 ? `<p class="hl"><i>${p0.ic}</i><span>${hd(p0.t)}</span></p>` : ''}
         <ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div></div>`; }).join('')}</div>`;
   }
   /* ---------- 그 장면 리플레이: 문제 기믹이 나온 트라이를 그 몇 초 전부터 자동 재생 ---------- */
@@ -539,7 +549,7 @@
     if (!S.fb || !S.fb.done) { load(S, api); return `<section><h3>🏫 파티 피드백</h3><p class="fbprog">릴 트라이 불러오는 중…</p><p class="meta">같은 날 연달아 한 트라이를 전부 모아서 분석해요. 트라이당 몇 초.</p></section>`; }
     const A = S.fb.A;
     if (!A.N) return '<section><h3>🏫 파티 피드백</h3><p class="err">트라이 기록을 못 읽었어요.</p></section>';
-    return headHtml(S, api, A) + (S.tab === 'fbn' ? notes(S, A, api) : `<section><h3>🌟 칭찬스티커 <small>멤버마다 이 릴에서 제일 빛났던 점</small></h3>${stickers(A, api)}</section>`);
+    return headHtml(S, api, A) + (S.tab === 'fbn' ? notes(S, A, api) : `<section><h3>🌟 칭찬스티커 · 🏆 어워드 <small>멤버마다 이 릴에서 제일 빛났던 점 + 받은 상</small></h3>${stickers(A, api)}</section>`);
   }
   function bind(S, api) { if (S.el) { inBind(S.el, S, api); g3dBind(S.el, api.zoneOf(S)); } }
 
@@ -554,7 +564,7 @@
     out.push(`<div class="kk" style="margin-top:auto">PART 1</div><h1 style="margin-bottom:auto">🌟 칭찬스티커<div class="sub">한 명 한 명, 오늘 제일 빛났던 순간</div></h1>`);
     A.mem.forEach(m => { const st = m.stamp, p0 = m.praise[0];
       out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="job" style="background:${api.ROLE_C[m.role] || '#888'}">${esc(m.job)}</span>${esc(m.name)}</h2>
-        <div class="stkl"><div>${p0 ? `<div class="hlp"><i>${p0.ic}</i><span>${hd(p0.t)}</span></div>` : ''}<ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div>
+        <div class="stkl"><div>${awH(A, m.name, 1)}${p0 ? `<div class="hlp"><i>${p0.ic}</i><span>${hd(p0.t)}</span></div>` : ''}<ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div>
         <div class="bigst" style="--c1:${st[2]};--c2:${st[3]}"><div><span>${st[1]}</span>${st[0]}</div></div></div>`); });
     out.push(`<div class="kk" style="margin-top:auto">PART 2</div><h1 style="margin-bottom:auto">📝 오답노트<div class="sub">파티 전체가 같이 고칠 것 · 클리어에 가장 방해되는 것부터</div></h1>`);
     const ZN = api.zoneOf(S);

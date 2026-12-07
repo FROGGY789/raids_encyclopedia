@@ -426,7 +426,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     open: t => { open(t); dlg.classList.add('pg'); const nv = document.querySelector('.jnav'); if (nv) dlg.appendChild(nv); },
     close: quiet => { quietClose = !!quiet; if (dlg && dlg.open) dlg.close(); else quietClose = false; },
     isOpen: () => !!(dlg && dlg.open),
-    compareAct: (zone, pulls, from) => compareAct(zone, pulls, from)
+    compareAct: (zone, pulls, from) => compareAct(zone, pulls, from),
+    awardList: rows => awardList(rows)
   };
   function open(t, skip) {
     ensureCss();
@@ -910,6 +911,16 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   const ctS = on => `width:auto;border-radius:999px;padding:8px 16px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer`;
   // 어워드: 트라이 전체를 놓고 파티원에게 주는 (웃긴) 상
   function awards(rows, zn) {
+    const R = awardList(rows); if (typeof R === 'string') return R; const { A, done } = R;
+    const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
+    return `<section><h3 class="serif">🏆 ${esc(zn)} 어워드 <small>${done.length}판 기준 · 절반 넘게 함께한 사람만 후보 · 재미로 보는 상</small></h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">${A.map(a => `<div style="border-radius:16px;padding:14px 16px;background:linear-gradient(160deg,${a.c}22,var(--card,#fff) 70%);border:1px solid ${a.c}55">
+        <div style="font-size:30px;line-height:1">${a.ic}</div><div style="margin:6px 0 2px;font-size:12.5px;font-weight:800;color:${a.c}">${esc(a.t)}</div>
+        <div style="font-size:19px;font-weight:900"><span style="display:inline-block;font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:3px;background:${RC[a.q.role] || '#888'}">${esc(a.q.job || '')}</span>${esc(a.q.n)}${a.q.me ? ' <span class="meta" style="font-size:12px">(나)</span>' : ''}</div>
+        <div style="font-size:13px;font-weight:800;margin:4px 0">${esc(a.v)}</div><div class="meta" style="font-size:12.5px;line-height:1.5">${esc(a.line)}</div></div>`).join('')}</div></section>`;
+  }
+  // 상 목록만 계산 (어워드 탭 · 피드백 칭찬스티커에서 같이 씀). rows = [{ i, s: { party:[{name,job,role,me,score,deaths,mist,up}], firstDeath:{who} } }]
+  function awardList(rows) {
     const done = rows.filter(r => r.s && r.s.party && r.s.party.length);
     if (done.length < 2) return '<p class="hint">트라이 점수가 2판 이상 계산되면 시상식이 열림 🎤 (위에서 점수 계산이 끝날 때까지 잠깐만)</p>';
     const P = new Map();
@@ -943,12 +954,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     { const Dd = L.filter(x => x.role === 'D'); if (Dd.length) { const q = pick(Dd.slice().sort((a, b) => b.avg - a.avg)); add('⚔️', '딜 미터기 파괴자상', q, `딜러 평균 ${Math.round(q.avg)}점`, `보스 HP가 이 사람 근처에서 유독 빨리 녹음. 딜 미터기 AS 접수 중`, '#d24545'); } }
     { const C = L.filter(x => x.sc.length >= 4); if (C.length) { const q = pick(C.slice().sort((a, b) => (a.sc[0] - av(a.sc)) - (b.sc[0] - av(b.sc)))); if (av(q.sc) - q.sc[0] >= 5) add('☕', '예열 장인상', q, `첫 판 ${q.sc[0]}점 → 평균 ${Math.round(av(q.sc))}점`, `첫 판은 몸풀기일 뿐. 커피 한 잔 들어가면 그때부터 진짜 시작`, '#b5838d'); } }
     { const pav = av(L.map(x => x.avg)), q = pick(L.slice().sort((a, b) => Math.abs(a.avg - pav) - Math.abs(b.avg - pav))); add('🪞', '파티의 거울상', q, `평균 ${Math.round(q.avg)}점 (파티 평균 ${Math.round(pav)}점)`, `이 사람 점수만 보면 오늘 파티 컨디션이 다 보임. 걸어 다니는 파티 평균`, '#4d908e'); }
-    const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
-    return `<section><h3 class="serif">🏆 ${esc(zn)} 어워드 <small>${done.length}판 기준 · 절반 넘게 함께한 사람만 후보 · 재미로 보는 상</small></h3>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">${A.map(a => `<div style="border-radius:16px;padding:14px 16px;background:linear-gradient(160deg,${a.c}22,var(--card,#fff) 70%);border:1px solid ${a.c}55">
-        <div style="font-size:30px;line-height:1">${a.ic}</div><div style="margin:6px 0 2px;font-size:12.5px;font-weight:800;color:${a.c}">${esc(a.t)}</div>
-        <div style="font-size:19px;font-weight:900"><span style="display:inline-block;font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:3px;background:${RC[a.q.role] || '#888'}">${esc(a.q.job || '')}</span>${esc(a.q.n)}${a.q.me ? ' <span class="meta" style="font-size:12px">(나)</span>' : ''}</div>
-        <div style="font-size:13px;font-weight:800;margin:4px 0">${esc(a.v)}</div><div class="meta" style="font-size:12.5px;line-height:1.5">${esc(a.line)}</div></div>`).join('')}</div></section>`;
+    return { A, done };
   }
   // 트라이 비교: 파티원별 점수 흐름
   function partyCmp(rows) {
