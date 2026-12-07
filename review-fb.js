@@ -485,9 +485,9 @@
       ${mit.length ? `<div><b>🛡️ 외생기 추천</b>${mit.map(rw => `<div class="mt"><span class="tm">약 ${mmT(rw.t * 1000)}</span> ${esc(rw.name)}<div>${rw.use.map(u => u.txt ? `<em>${esc(u.txt)}</em>` : `<span class="u">${esc(u.who)} ${esc(u.name)}</span>`).join('')}</div></div>`).join('')}</div>` : ''}
       ${!fx.length && !mit.length ? '<div><b>💡 팁</b><div class="fx">리플레이의 반투명 원이 공략 카드의 정답 자리예요. 맞은 사람이 원 밖에 있었는지 보세요.</div></div>' : ''}</div></div>`;
   }
-  async function rpMount(rh, mEl, R, id, t, zone) {
-    const it = (R.list || []).find(x => x.id === id) || {};
-    const sum = await window.JamLive.getSum(id, it.m); if (!sum) throw new Error('기록 없음');
+  async function rpMount(rh, mEl, R, id, t, zone, sum0) {
+    const it = sum0 ? {} : (R.list || []).find(x => x.id === id) || {};
+    const sum = sum0 || await window.JamLive.getSum(id, it.m); if (!sum) throw new Error('기록 없음');
     if (window.JamUnk) await window.JamUnk.fix(sum);
     if (!rh.isConnected) return null;
     if (mEl) mEl.textContent = `${it.n ? it.n + '트 · ' : ''}${mmT(t)} 조금 전부터 재생 · 반투명 원 = 공략 정답 자리`;
@@ -495,7 +495,7 @@
     setTimeout(() => { const pp = rh.querySelector('.pp'); if (pp && pp.textContent.trim() === '▶') pp.click(); }, 400);
     return off;
   }
-  async function rpOpen(host, R, id, t, zone, ab) {
+  async function rpOpen(host, R, id, t, zone, ab, sum0) {
     addCss();
     const ov = document.createElement('div'); ov.className = 'fbrp';
     ov.innerHTML = `<div class="box"><div class="hd"><b>리플레이</b><span class="m">불러오는 중…</span><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기">✕</button></div><div class="rh"></div></div>`; // 장면 보기 = 리플레이(판+재생바)만
@@ -506,7 +506,7 @@
     document.addEventListener('keydown', key, true);
     ov.querySelector('.fbx').addEventListener('click', close);
     ov.addEventListener('click', e => { if (e.target === ov) close(); });
-    try { off = await rpMount(ov.querySelector('.rh'), ov.querySelector('.m'), R, id, t, zone); } catch (e) { ov.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; }
+    try { off = await rpMount(ov.querySelector('.rh'), ov.querySelector('.m'), R, id, t, zone, sum0); } catch (e) { ov.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; }
   }
   const rpBind = (root, S, api, host) => root.querySelectorAll('.fbrpb').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); rpOpen(document.fullscreenElement || (host && host.closest && host.closest('dialog')) || [...document.querySelectorAll('dialog[open]')].pop() || document.body, (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, api.zoneOf(S), b.dataset.ab); }));
   // 오답노트 탭: 항목 바로 아래에 펼쳐서 (페이지 이동 없이) 공략 + 그 장면 리플레이
@@ -630,5 +630,7 @@
     L.forEach(x => { if (!has(x.id) && !WS.has(x.id)) { WS.add(x.id); WQ.push({ id: x.id, m: x.m, cb: tick }); } });
     tick(); wLoop();
   }
-  window.JamFB = { view, bind, ppt, agg, warm, ready: id => has(id), _load: load };
+  // 다른 탭(사망·전멸 등)에서 그 장면만 팝업 리플레이로: 이미 가진 기록(sum)으로 바로 띄움
+  const popReplay = (sum, t, zone) => rpOpen(document.fullscreenElement || [...document.querySelectorAll('dialog[open]')].pop() || document.body, {}, '', t, zone, '', sum);
+  window.JamFB = { view, bind, ppt, agg, warm, popReplay, ready: id => has(id), _load: load };
 })();
