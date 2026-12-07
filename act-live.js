@@ -539,7 +539,9 @@
     let st = WMZ.get(s.zin + ':' + s.start);
     if (!st) {
       let rows = []; try { rows = (await list()) || []; } catch (e) { rows = []; }
-      const prev = rows.filter(r => r.zin === s.zin && r.start < s.start).sort((a, b) => b.start - a.start).slice(0, 25);
+      let prev = rows.filter(r => r.zin === s.zin && r.start < s.start).sort((a, b) => b.start - a.start).slice(0, 25);
+      // 방문자: 전체 목록이 없으니 공격대에 공개된 같은 지역 · 같은 날(4시간 안) 앞 트라이에서 찾음
+      if (!prev.length) { try { const zn = s.zone && s.zone.name, SQ = (await sqLoad()) || []; prev = SQ.filter(g => g.zone === zn).flatMap(g => (g.ids || []).map(x => ({ id: x.id, month: x.m, start: x.start }))).filter(r => r.start < s.start && s.start - r.start < 4 * 3600e3).sort((a, b) => b.start - a.start).slice(0, 25); } catch (e) {} }
       st = {};
       for (const r of prev) {
         let p = null; try { p = lsGet(LOCAL_KEY, []).find(x => x.id === r.id) || await getFight(r.id, r.month); } catch (e) { p = null; }
@@ -562,6 +564,7 @@
     host.innerHTML = '<p class="hint">불러오는 중…</p>';
     let s = lsGet(LOCAL_KEY, []).find(x => x.id === id);
     if (!s) { try { s = await getFight(id, month); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
+    try { await wmFill(s); } catch (e) {} // 바닥 징: 앞 트라이에 깐 징 이어 붙이기
     if (window.JamUnk) await window.JamUnk.fix(s); // 「Unknown_번호」 기술 이름 → 게임 데이터 이름
     curSum = s;
     const cmpSquad = () => { const T = S.tries; const L = T && T.list ? T.list.filter(x => isSq(x)) : [];

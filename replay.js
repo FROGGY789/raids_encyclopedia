@@ -717,7 +717,7 @@
         ctx.globalAlpha = 1; });
       // 사람
       const deadD = new Map(D.deaths.filter(d => d.t <= t && t < d.rv).map(d => [d.id, d])), dead = new Set(deadD.keys()), side = Math.floor(t / 150) !== lastSide || force;
-      const PR = 14 * uu, scrPos = new Map();
+      const PR = 16 * uu, scrPos = new Map();
       // 지금 어그로 잡은 사람 (마지막 보스 평타 대상, 10초 넘게 평타가 없으면 그대로 유지)
       let agI = -1; for (let i = 0; i < D.agg.length; i++) { if (D.agg[i][0] > t) break; agI = i; }
       let agNow = agI >= 0 ? D.agg[agI][1] : null, agPrev = null, agAt = 0; if (agI >= 0) { for (let i = agI; i >= 0; i--) if (D.agg[i][1] !== agNow) { agPrev = D.agg[i][1]; agAt = D.agg[i + 1][0]; break; } }

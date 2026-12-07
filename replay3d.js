@@ -168,7 +168,7 @@
       const eyeW = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }), eyeB = new T.MeshBasicMaterial({ color: 0x111111 });
       [-1, 1].forEach(sx => { const ew = new T.Mesh(new T.SphereGeometry(0.13, 14, 10), eyeW); ew.position.set(sx * 0.17, 0.42, 0.33); body.add(ew); const pu = new T.Mesh(new T.SphereGeometry(0.065, 10, 8), eyeB); pu.position.set(sx * 0.17, 0.43, 0.44); body.add(pu); });
       nose.material.color.set(0xffa928);
-      g.scale.setScalar(1.1); g.userData = { mat, body, nose, base, cage, col, plate, pk: '' }; scene.add(g); g.userData.pick = { k: 'pl', id: p.id }; PL.set(p.id, g); return g;
+      g.scale.setScalar(1.3); g.userData = { mat, body, nose, base, cage, col, plate, pk: '' }; scene.add(g); g.userData.pick = { k: 'pl', id: p.id }; PL.set(p.id, g); return g;
     }
     // 필드 기물·쫄: 이름으로 실제 모습에 가깝게 (골렘 · 심핵 · 물거품/회오리 · 불/물 구체 · 모그 · 촉수 · 꼬리 · 사하긴 …)
     const SM = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o || {}));
@@ -334,7 +334,7 @@
         u.base0 = 0.02; u.plate.position.y = 0.02; u.plate.visible = S.nm !== false || p.fo;
         const star = S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<div class="ag">★</div>' : '';
         const ca = p.ca && !p.dd ? `<div class="ci" style="opacity:${Math.max(0.2, 1 - p.ca.a / 1400).toFixed(2)}">${p.ca.u && !BADI.has(p.ca.u) ? `<img src="${esc(ALTU.get(p.ca.u) || p.ca.u)}" data-o="${esc(p.ca.u)}" alt="" onerror="window.__jamBadIco&&window.__jamBadIco(this)">` : ''}<span>${esc(p.ca.n.slice(0, 10))}</span></div>` : '';
-        if (top || star || ca) label('p' + p.id, P3(p.x, p.y, p.dd ? 1.4 : 2.7), '', `<div style="display:flex;flex-direction:column;align-items:center">${ca}${top}${star}</div>`, g); });
+        if (top || star || ca) label('p' + p.id, P3(p.x, p.y, p.dd ? 1.6 : 3.1), '', `<div style="display:flex;flex-direction:column;align-items:center">${ca}${top}${star}</div>`, g); });
       PL.forEach((g, k) => { if (!plSeen.has(k)) g.visible = false; });
       // 탱교: 별이 이전 탱커 머리 위에서 포물선으로 새 탱커에게 날아감
       if (S.agP && S.agMs < 1100) { const A = (S.pl || []).find(q => q.id === S.agP), B = (S.pl || []).find(q => q.id === S.ag);
