@@ -290,6 +290,9 @@
     }
     // 어그로: 보스 평타(「공격」)를 맞은 사람 = 그때 어그로 잡은 사람
     const abm = sum.ab || {}, agg0 = []; PL.forEach(p => (p.th || []).forEach(h => { if (/^(공격|attack)$/i.test(abm[h[1]] || '')) agg0.push([h[0], String(p.id), h[3] ? String(h[3]).toUpperCase() : '']); })); agg0.sort((a, b) => a[0] - b[0]);
+    // 예전 기록(때린 몹 칸이 없음)에 몹이 여럿이면: 그 순간 맞은 사람과 가장 가까운 살아 있는 몹이 때린 것으로 봄 → 몹마다 따로 별
+    if (agg0.length && agg0.every(a => !a[2]) && EN.length > 1) { const at = (arr, tt) => { let lo = 0, hi = arr.length - 1, b = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m][0] * 1000 <= tt + 500) { b = m; lo = m + 1; } else hi = m - 1; } return b < 0 ? null : arr[b]; };
+      agg0.forEach(a => { const me = at(pos[a[1]] || [], a[0]); if (!me) return; let best = '', bd = 1e9; EN.forEach(e => { const L = pos[e.id], q = at(L, a[0]); if (!q || (q[4] != null && q[4] <= 0) || a[0] - q[0] * 1000 > 4000) return; const d = Math.hypot(q[1] - me[1], q[2] - me[2]); if (d < bd) { bd = d; best = String(e.id).toUpperCase(); } }); if (best && bd < 25) a[2] = best; }); }
     // 몹마다 따로: 평타를 가장 많이 친 몹(보스) = 노란 별, 나머지 몹(쫄) = 다른 색 별 (예전 기록은 몹 구분이 없어 별 하나)
     const agN = {}; agg0.forEach(a => { agN[a[2]] = (agN[a[2]] || 0) + 1; }); const agMain = Object.keys(agN).sort((a, b) => agN[b] - agN[a])[0] || '';
     const agg = agg0.filter(a => a[2] === agMain), AGC = ['#5ad1ff', '#ff7ad9', '#7dff8a', '#ff9a3d', '#c79bff', '#ffffff'];
