@@ -584,7 +584,9 @@
       <div class="two"><div class="glass"><b style="font-size:calc(1.7*var(--u))">🌱 나아진 것</b><ul>${(A.better.length ? A.better : ['눈에 띄게 달라진 건 아직 없음']).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <div class="glass"><b style="font-size:calc(1.7*var(--u))">🔧 아직 부족한 것</b><ul>${(A.worse.length ? A.worse : ['전반보다 나빠진 건 없음 👍']).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`);
     out.push(`<i class="fx-curt" hidden></i><div class="kk" style="margin-top:auto">PART 1</div><h1 style="margin-bottom:auto">🏆 시상식 · 🌟 칭찬스티커<div class="sub">한 명 한 명, 오늘 제일 빛났던 순간</div></h1>`);
-    A.mem.forEach(m => { const st = m.stamp, p0 = m.praise[0];
+    // 발표 순서는 매번 무작위 (T1부터 차례로 나오면 누군지 뻔하니까)
+    const MS = A.mem.slice(); for (let i = MS.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [MS[i], MS[j]] = [MS[j], MS[i]]; }
+    MS.forEach(m => { const st = m.stamp, p0 = m.praise[0];
       out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="job jbh" data-j="${esc(m.job)}" data-bg="${api.ROLE_C[m.role] || '#888'}">？</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></h2>
         <div class="stkl"><div>${awH(A, m.name, 1)}${p0 ? `<div class="hlp"><i>${p0.ic}</i><span>${hd(p0.t)}</span></div>` : ''}<ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div>
         <div class="bigst hide" style="--c1:${st[2]};--c2:${st[3]}"><div><span>${st[1]}</span>${st[0]}</div></div></div>`); });
