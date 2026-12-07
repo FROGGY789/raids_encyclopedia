@@ -90,6 +90,16 @@
 .fbrp .box{width:min(1200px,94vw);max-height:92vh;overflow:auto;border-radius:20px;background:#f4f3fa;color:#16151a;box-shadow:0 30px 80px -30px #000;padding:12px 14px 14px}
 .fbrp .hd{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:14px}.fbrp .hd .m{color:#6f6c78;font-size:13px}
 .fbrp .fbx{margin-left:auto;width:32px;height:32px;border:0;border-radius:50%;background:#221d3d14;color:#221d3d;font:inherit;font-size:15px;font-weight:800;cursor:pointer;display:grid;place-items:center;padding:0}
+.fbrpi{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#221d3d;color:#fff;box-shadow:0 6px 14px -8px #221d3d}.fbrpi.act{background:#7b4fd6}
+.jf .on .onx{grid-column:1/-1;overflow:hidden;max-height:0;opacity:0;transition:max-height .45s cubic-bezier(.2,.8,.2,1),opacity .35s;margin-top:4px}.jf .on .onx.open{max-height:2400px;opacity:1}
+.onx .m,.fbrp .m{color:#6f6c78;font-size:12.5px;margin:10px 0 6px}
+.og{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin:8px 0 4px}.og>div{border-radius:14px;padding:12px 14px;background:#f8f7fc;font-size:14px;line-height:1.6}.og>div>b,.og2>div>b{display:block;font-size:12.5px;color:#4b3bd6;margin-bottom:4px}
+.og ol{margin:0;padding-left:20px}.og li{margin:4px 0}.og li span{font-weight:700}.og li small{display:block;color:#6f6c78;font-size:12.5px;line-height:1.55}
+.og2{display:grid;gap:10px;align-content:start;background:transparent!important;padding:0!important}.og2>div{border-radius:14px;padding:12px 14px;background:#f8f7fc}
+.og .fx{margin:4px 0;font-size:13.5px}.og .fx i{font-style:normal;font-size:11px;font-weight:800;background:#ede9fb;color:#4b3bd6;border-radius:999px;padding:1px 7px;margin-right:5px}.og .fx span{color:#6f6c78;font-size:12.5px}.og .fx em{font-style:normal;color:#1f8a55;font-weight:700}
+.og .mt{margin:6px 0;font-size:13.5px;font-weight:700}.og .mt .tm{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#6f6c78;font-weight:600}.og .mt div{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.og .mt .u{font-size:12px;font-weight:700;background:#fff;border:1px solid #e6e3f0;border-radius:999px;padding:1px 8px}.og .mt em{font-size:12px;color:#6f6c78;font-style:normal}
+.fbrp .og{margin:0 0 10px}
+@media(max-width:760px){.og{grid-template-columns:1fr}}
 .fbppt .bar .fbx{width:34px;height:34px;padding:0!important;display:grid;place-items:center;font-size:15px!important;line-height:1}
 .fbppt .bar button{flex:none;white-space:nowrap;border:1px solid #ffffff40;background:#ffffff14;color:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;cursor:pointer}
 .fbppt .dots{flex:1;display:flex;gap:4px;justify-content:center}.fbppt .dots i{width:7px;height:7px;border-radius:50%;background:#ffffff40;transition:all .3s}.fbppt .dots i.on{background:#fff;width:20px;border-radius:4px}
@@ -315,12 +325,38 @@
         <ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${esc(c.t)}</span></li>`).join('')}</ul></div>`; }).join('')}</div>`;
   }
   /* ---------- 그 장면 리플레이: 문제 기믹이 나온 트라이를 그 몇 초 전부터 자동 재생 ---------- */
-  const rpBtn = (x, big) => x.rp ? `<button type="button" class="fbrpb${big ? ' big' : ''}" data-rp="${esc(x.rp.id)}" data-t="${x.rp.t}">▶ ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 보기</button>` : '';
+  const rpBtn = (x, big) => x.rp ? `<button type="button" class="fbrpb${big ? ' big' : ''}" data-fr="${esc(x.rp.id)}" data-ft="${x.rp.t}" data-ab="${esc(x.nl || '')}">▶ ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 보기</button>` : '';
   const mmT = t => { const s0 = Math.max(0, Math.round(t / 1000)); return Math.floor(s0 / 60) + ':' + String(s0 % 60).padStart(2, '0'); };
-  async function rpOpen(host, R, id, t, zone) {
+  const tx = h => { const d = document.createElement('div'); d.innerHTML = String(h || ''); return d.textContent.replace(/\s+/g, ' ').trim(); };
+  // 그 기믹의 공략 카드: 처리 순서 · 징/디버프 · 외생기 추천 (공략일지 데이터)
+  function guideHtml(zone, ab) {
+    const NL = window.JamNoteLink; if (!NL || !ab) return '';
+    const r = NL.raidOf(zone), f = r && NL.cardOf(r, ab); if (!f) return '';
+    const ph = f.ph.id, ci = f.ci, M = window.JamMit, key = ph + ':' + ci;
+    const steps = (f.card.steps || []).map((h, i) => { const ex = window.JamEx ? tx(window.JamEx(f.card, ph, ci, i)) : ''; return { h: tx(h), ex }; }).filter(x => x.h).slice(0, 6);
+    const fx = M ? M.fx(key) : [];
+    let mit = [];
+    try { const set = M && M.setOfPhase(ph), P = set && M.plan(set); if (P) mit = P.rows.filter(rw => rw.ph === ph && rw.ci === ci); } catch (e) {}
+    const FXN = { d: '디버프', b: '버프', e: '보스 강화', m: '징·표식' };
+    return `<div class="og"><div class="og1"><b>📖 「${esc(f.title)}」 처리 순서</b><ol>${steps.map(x => `<li><span>${esc(x.h)}</span>${x.ex ? `<small>${esc(x.ex.length > 160 ? x.ex.slice(0, 160) + '…' : x.ex)}</small>` : ''}</li>`).join('')}</ol></div>
+      <div class="og2">${fx.length ? `<div><b>🎯 징 · 버프 · 디버프</b>${fx.map(q => `<div class="fx"><i>${esc(FXN[q[0]] || '')}</i><strong>${esc(q[1])}</strong> → ${esc(q[2])}<br><span>${esc(q[3])}${q[4] ? ' · <em>' + esc(q[4]) + '</em>' : ''}</span></div>`).join('')}</div>` : ''}
+      ${mit.length ? `<div><b>🛡️ 외생기 추천</b>${mit.map(rw => `<div class="mt"><span class="tm">약 ${mmT(rw.t * 1000)}</span> ${esc(rw.name)}<div>${rw.use.map(u => u.txt ? `<em>${esc(u.txt)}</em>` : `<span class="u">${esc(u.who)} ${esc(u.name)}</span>`).join('')}</div></div>`).join('')}</div>` : ''}
+      ${!fx.length && !mit.length ? '<div><b>💡 팁</b><div class="fx">리플레이의 반투명 원이 공략 카드의 정답 자리예요. 맞은 사람이 원 밖에 있었는지 보세요.</div></div>' : ''}</div></div>`;
+  }
+  async function rpMount(rh, mEl, R, id, t, zone) {
+    const it = (R.list || []).find(x => x.id === id) || {};
+    const sum = await window.JamLive.getSum(id, it.m); if (!sum) throw new Error('기록 없음');
+    if (window.JamUnk) await window.JamUnk.fix(sum);
+    if (!rh.isConnected) return null;
+    if (mEl) mEl.textContent = `${it.n ? it.n + '트 · ' : ''}${mmT(t)} 조금 전부터 재생 · 반투명 원 = 공략 정답 자리`;
+    const off = window.JamReplay.mount(rh, sum, { zone: zone || (sum.zone && sum.zone.name) || '', t0: Math.max(0, t - 4000) });
+    setTimeout(() => { const pp = rh.querySelector('.pp'); if (pp && pp.textContent.trim() === '▶') pp.click(); }, 400);
+    return off;
+  }
+  async function rpOpen(host, R, id, t, zone, ab) {
     addCss();
     const ov = document.createElement('div'); ov.className = 'fbrp';
-    ov.innerHTML = `<div class="box"><div class="hd"><b>리플레이</b><span class="m">불러오는 중…</span><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기">✕</button></div><div class="rh"></div></div>`;
+    ov.innerHTML = `<div class="box"><div class="hd"><b>리플레이</b><span class="m">불러오는 중…</span><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기">✕</button></div>${guideHtml(zone, ab)}<div class="rh"></div></div>`;
     host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on'));
     let off = null;
     const close = () => { document.removeEventListener('keydown', key, true); if (off) off(); ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); };
@@ -328,22 +364,27 @@
     document.addEventListener('keydown', key, true);
     ov.querySelector('.fbx').addEventListener('click', close);
     ov.addEventListener('click', e => { if (e.target === ov) close(); });
-    try {
-      const it = (R.list || []).find(x => x.id === id) || {};
-      const sum = await window.JamLive.getSum(id, it.m); if (!sum) throw new Error('기록 없음');
-      if (window.JamUnk) await window.JamUnk.fix(sum);
-      if (!ov.isConnected) return;
-      ov.querySelector('.m').textContent = `${it.n ? it.n + '트 · ' : ''}${mmT(t)} 조금 전부터`;
-      off = window.JamReplay.mount(ov.querySelector('.rh'), sum, { zone: zone || (sum.zone && sum.zone.name) || '', t0: Math.max(0, t - 4000) });
-      setTimeout(() => { const pp = ov.querySelector('.rh .pp'); if (pp && pp.textContent.trim() === '▶') pp.click(); }, 400);
-    } catch (e) { ov.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; }
+    try { off = await rpMount(ov.querySelector('.rh'), ov.querySelector('.m'), R, id, t, zone); } catch (e) { ov.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; }
   }
-  const rpBind = (root, S, api, host) => root.querySelectorAll('.fbrpb').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); rpOpen(host || document.body, (S.fb && S.fb.R) || {}, b.dataset.rp, +b.dataset.t, api.zoneOf(S)); }));
+  const rpBind = (root, S, api, host) => root.querySelectorAll('.fbrpb').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); rpOpen(host || document.body, (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, api.zoneOf(S), b.dataset.ab); }));
+  // 오답노트 탭: 항목 바로 아래에 펼쳐서 (페이지 이동 없이) 공략 + 그 장면 리플레이
+  const inBtn = x => (x.rp || x.nl) ? `<button type="button" class="fbrpi" data-ab="${esc(x.nl || '')}"${x.rp ? ` data-fr="${esc(x.rp.id)}" data-ft="${x.rp.t}"` : ''}>${x.rp ? `▶ ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 + 공략 보기` : '📖 공략 보기'}</button>` : '';
+  function inBind(root, S, api) {
+    root.querySelectorAll('.fbrpi').forEach(b => b.addEventListener('click', async ev => {
+      ev.stopPropagation(); const on = b.closest('.on'); let px = on.querySelector('.onx');
+      if (px) { if (px._off) px._off(); px.classList.remove('open'); b.classList.remove('act'); setTimeout(() => px.remove(), 280); return; }
+      const zone = api.zoneOf(S), g = guideHtml(zone, b.dataset.ab);
+      px = document.createElement('div'); px.className = 'onx';
+      px.innerHTML = `${g}${b.dataset.fr ? '<div class="m">리플레이 불러오는 중…</div><div class="rh"></div>' : ''}${!g && !b.dataset.fr ? '<div class="m">이 기믹은 공략 카드가 아직 없어요.</div>' : ''}`;
+      on.appendChild(px); b.classList.add('act'); requestAnimationFrame(() => px.classList.add('open'));
+      if (b.dataset.fr) { try { px._off = await rpMount(px.querySelector('.rh'), px.querySelector('.m'), (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, zone); } catch (e) { px.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; } }
+    }));
+  }
   function notes(S, A, api) {
     if (!A.notes.length) return '<section><h3>📝 오답노트</h3><p class="empty" style="font-size:16px">이 릴에서는 파티 전체가 반복해서 틀린 게 없어요. 다음은 딜·버스트 다듬기 👍</p></section>';
     return `<p class="meta" style="margin:0 0 12px;font-size:13.5px">파티 전체가 같이 고칠 것만, 클리어에 가장 방해되는 것부터 번호를 매겼어요. 누가 맞았는지는 적지 않아요 — 사람별은 「개인 코칭」에서.</p><div class="onote">${A.notes.map((x, i) => { const sc = SEVC(i);
       return `<div class="on" style="--oc:${sc[0]}"><div class="no">${i + 1}<small>${sc[1]}</small></div>
-        <div><h4>${x.ic} ${esc(x.t)}</h4><div class="ch">${x.ch.map(c => Array.isArray(c) ? `<span class="r">${esc(c[1])}</span>` : `<span>${esc(c)}</span>`).join('')}${x.nl ? api.nl(S, x.nl) : ''}${rpBtn(x)}</div></div>
+        <div><h4>${x.ic} ${esc(x.t)}</h4><div class="ch">${x.ch.map(c => Array.isArray(c) ? `<span class="r">${esc(c[1])}</span>` : `<span>${esc(c)}</span>`).join('')}${x.nl ? api.nl(S, x.nl) : ''}${inBtn(x)}</div></div>
         <div class="pt"><div class="w"><b>무슨 일이</b>${x.what.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="s"><b>리플레이로 보면</b>${x.seen.map(t => `<div>${esc(t)}</div>`).join('')}</div><div class="f"><b>이렇게 고치기</b>${x.fix.map(t => `<div>✔ ${esc(t)}</div>`).join('')}</div></div></div>`; }).join('')}</div>`;
   }
   function view(S, api) {
@@ -353,12 +394,12 @@
     if (!A.N) return '<section><h3>🏫 파티 피드백</h3><p class="err">트라이 기록을 못 읽었어요.</p></section>';
     return headHtml(S, api, A) + (S.tab === 'fbn' ? notes(S, A, api) : `<section><h3>🌟 칭찬스티커 <small>멤버마다 이 릴에서 제일 빛났던 점</small></h3>${stickers(A, api)}</section>`);
   }
-  function bind(S, api) { if (S.el) rpBind(S.el, S, api, (S.el.closest('dialog')) || document.body); }
+  function bind(S, api) { if (S.el) inBind(S.el, S, api); }
 
   /* ---------- 발표용 슬라이드 ---------- */
   function slides(S, A, api) {
     const R = A.R, zn = String(api.zoneOf(S) || R.zone || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, ''), out = [];
-    out.push(`<div class="kk">OUR PARTY · ${esc(dayTxt(R))}</div><h1 style="margin-top:auto">🏫 오늘의 파티 피드백</h1><div class="sub">${esc(zn)} · ${R.one ? '1트' : `${R.n}릴 · ${A.N}트`}</div>
+    out.push(`<div class="kk">OUR STATIC · ${esc(dayTxt(R))}</div><h1 style="margin-top:auto">🏫 오늘의 공격대 일지</h1><div class="sub">${esc(zn)} · ${R.one ? '1트' : `${R.n}릴 · ${A.N}트`}</div>
       <div class="chips" style="margin-bottom:auto"><span>클리어 ${A.kills}번</span>${A.kills ? '' : `<span>최고 ${r1(A.best)}% 남김</span>`}<span>트라이당 사망 ${r1(A.deathsPer)}번</span><span>칭찬스티커 ${A.mem.length}장</span><span>오답노트 ${A.notes.length}개</span></div>`);
     if (A.N >= 2) out.push(`<div class="kk">TODAY'S FLOW</div><h2>오늘의 흐름</h2><div class="bars">${A.D.map(d => `<i class="${d.kill ? 'k' : ''}" style="height:${d.kill ? 100 : Math.max(4, 100 - (d.pct != null ? d.pct : 100))}%"><b>${d.n}트</b></i>`).join('')}</div>
       <div class="two"><div class="glass"><b style="font-size:calc(1.7*var(--u))">🌱 나아진 것</b><ul>${(A.better.length ? A.better : ['눈에 띄게 달라진 건 아직 없음']).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
