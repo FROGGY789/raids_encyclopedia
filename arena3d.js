@@ -1047,7 +1047,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const r = o.r || (o.sh === 'd' ? 5 : 11);
       const g = new T.Group();
       const mat = track(new T.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.15 }));
-      const sp = name && !o.plain ? special(String(name).replace(/#\d+$/, ''), r, col, p, g) : 0;
+      const md = name && !o.plain && window.JamMD ? JamMD.build(T, String(name).replace(/#\d+$/, ''), r, col, p) : null, sp = md && { top: md.top, ls: md.ls };
+      if (md) { md.g.traverse(x => { if (x.geometry) track(x.geometry); if (x.material) track(x.material); }); g.add(md.g); md.anims.forEach(f => animators.push(f)); if (md.beast) g.userData.beast = md.beast; }
       if (sp) { if (!(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ''), { size: sp.ls || 6 }); l.position.y = sp.top + 6; g.add(l); } }
       else if (o.sh === 'd') {
         // 오브젝트: 받침 위에 떠 있는 마름모(보스·몬스터·애드의 기둥 모양과 구별)
@@ -1072,46 +1073,6 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       g.position.copy(W3(p));
       G.units.add(g);
       return g;
-    }
-    // 이름으로 실제 모습에 가깝게: 이프리트(뿔 달린 짐승) · 분신(반투명 불꽃) · 말뚝(용암 금이 빛나는 검은 가시) — 리플레이 3D와 같은 생김새
-    function special(n, r, col, p, g) {
-      const S = (c, o) => track(new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6, flatShading: true }, o || {})));
-      const add = (geo, m, x, y, z) => { const me = new T.Mesh(track(geo), m); me.position.set(x || 0, y || 0, z || 0); me.castShadow = true; g.add(me); return me; };
-      if (/말뚝/.test(n)) {
-        const big = /대형/.test(n), R = big ? r * 0.55 : r * 0.75, H = big ? r * 3.4 : r * 3.6, ph = p[0] * 0.13;
-        const rock = S(0x241612, { roughness: 0.9 }), lava = track(new T.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false }));
-        const sp = add(new T.ConeGeometry(R, H, 6, 3), rock, 0, H / 2, 0); sp.rotation.y = ph;
-        const vein = add(new T.ConeGeometry(R * 1.04, H * 1.01, 6, 3), track(new T.MeshBasicMaterial({ color: 0xff7a1a, wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false })), 0, H / 2, 0); vein.rotation.y = ph; vein.castShadow = false;
-        for (let k = 0; k < 4; k++) { const sh = add(new T.ConeGeometry(R * 0.38, H * 0.42, 5), rock, Math.sin(k * 1.7 + ph) * R * 0.9, H * 0.16, Math.cos(k * 1.7 + ph) * R * 0.9); sh.rotation.set(Math.cos(k * 1.7 + ph) * 0.45, 0, -Math.sin(k * 1.7 + ph) * 0.45); }
-        const glow = add(new T.CircleGeometry(R * 1.9, 32), lava, 0, 0.45, 0); glow.rotation.x = -Math.PI / 2; glow.castShadow = false;
-        animators.push(t => { const q = 0.55 + 0.45 * Math.sin(t * 3 + ph * 7); vein.material.opacity = 0.45 + q * 0.5; lava.opacity = 0.3 + q * 0.35; });
-        return { top: H, ls: 5 };
-      }
-      if (/이프리트|ifrit|분신/i.test(n)) {
-        const ghost = /분신/.test(n), k = r / 14 * 1.9;
-        const fur = ghost ? track(new T.MeshStandardMaterial({ color: 0xff6a2a, emissive: 0xff4a10, emissiveIntensity: 0.9, transparent: true, opacity: 0.55, roughness: 0.4, depthWrite: false })) : S(0x8e2a18, { roughness: 0.55 });
-        const horn = ghost ? fur : S(0x2a201c, { roughness: 0.4 }), eye = track(new T.MeshBasicMaterial({ color: 0xffe066 }));
-        const body = add(new T.SphereGeometry(6 * k, 18, 12), fur, 0, 10 * k, -1 * k); body.scale.set(1, 0.85, 1.55);
-        const chest = add(new T.SphereGeometry(5 * k, 16, 12), fur, 0, 12.5 * k, 5 * k);
-        const head = add(new T.SphereGeometry(3.6 * k, 16, 12), fur, 0, 16 * k, 9.5 * k); head.scale.set(1, 0.9, 1.15);
-        const snout = add(new T.ConeGeometry(2 * k, 4 * k, 8).rotateX(Math.PI / 2), fur, 0, 15 * k, 13.5 * k);
-        [-1, 1].forEach(sx => {
-          add(new T.SphereGeometry(0.6 * k, 8, 6), eye, sx * 1.5 * k, 17 * k, 12.2 * k);
-          // 뿔: 머리 옆에서 뒤로 휘어 올라감 (두 마디)
-          const h1 = add(new T.CylinderGeometry(0.9 * k, 1.5 * k, 6 * k, 8), horn, sx * 3.6 * k, 20 * k, 8 * k); h1.rotation.set(-0.5, 0, -sx * 0.75);
-          const h2 = add(new T.CylinderGeometry(0.5 * k, 0.9 * k, 6 * k, 8), horn, sx * 6.4 * k, 23.6 * k, 5.8 * k); h2.rotation.set(-1.0, 0, -sx * 0.3);
-          const h3 = add(new T.ConeGeometry(0.5 * k, 5 * k, 8), horn, sx * 7.2 * k, 27 * k, 2.6 * k); h3.rotation.set(-1.6, 0, sx * 0.2);
-          [4, -6].forEach(zz => { const lg = add(new T.CylinderGeometry(1.4 * k, 1.1 * k, 8 * k, 8), fur, sx * 3.6 * k, 4 * k, zz * k); lg.rotation.x = zz > 0 ? -0.1 : 0.1; });
-        });
-        // 불꽃 갈기 · 꼬리: 등 위에서 일렁임
-        const fm = track(new T.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false })), fl = [];
-        for (let i = 0; i < 7; i++) { const f = add(new T.ConeGeometry(1.5 * k, 5 * k, 7), fm, (i % 2 ? 1 : -1) * (i % 3) * 0.9 * k, 17 * k + (i < 3 ? 0 : -3 * k), (9 - i * 2.6) * k); f.castShadow = false; f.userData.y0 = f.position.y; fl.push(f); }
-        const tail = add(new T.ConeGeometry(1.6 * k, 8 * k, 8), fm, 0, 12 * k, -11 * k); tail.rotation.x = -2.2; tail.castShadow = false;
-        animators.push(t => { fl.forEach((f, i) => { const q = 1 + 0.25 * Math.sin(t * 9 + i * 1.3); f.scale.set(1, q, 1); f.position.y = f.userData.y0 + (q - 1) * 2.5 * k; }); fm.opacity = 0.6 + 0.2 * Math.sin(t * 13); if (ghost) fur.opacity = 0.45 + 0.15 * Math.sin(t * 5); });
-        g.userData.beast = { ghost };
-        return { top: 29 * k };
-      }
-      return 0;
     }
     // 필드 마커: 게임과 같은 색·모양 (A·1 빨강, B·2 노랑, C·3 파랑, D·4 보라 / 글자는 원, 숫자는 사각)
     const WM = { A: '#e8474d', B: '#f0b92c', C: '#3d8fe0', D: '#a65ee0', 1: '#e8474d', 2: '#f0b92c', 3: '#3d8fe0', 4: '#a65ee0' };

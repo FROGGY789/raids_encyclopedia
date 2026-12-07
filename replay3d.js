@@ -209,7 +209,11 @@
     function enemyMesh(e) {
       let g = EN.get(e.id); if (g) return g;
       g = new T.Group(); let m;
-      if (e.k === 'boss') {
+      // 이름으로 실제 모습(가루다 · 타이탄 · 리바이어선 · 라무 · 시바 · 모그 · 이프리트 · 말뚝 · 간수 · 사하긴 …) — 공략 3D와 같은 모형(models3d.js)
+      const md = window.JamMD && e.k !== 'bomb' && e.k !== 'gaol' ? JamMD.build(T, String(e.n || ''), e.k === 'boss' ? 14 : 8, (BC.find(b => b[0].test(String(e.n || ''))) || [0, 0x9a6a5a])[1], [(parseInt(e.id, 16) || 0) % 97, 0]) : null;
+      if (md) { m = new T.Group(); m.add(md.g); md.g.scale.setScalar((e.k === 'boss' ? 7.5 : 3.4) / md.top); if (e.k === 'boss') md.g.position.y = -2.1;
+        md.g.traverse(x => { if (x.isMesh && !(x.material && x.material.blending === T.AdditiveBlending)) x.castShadow = true; }); if (md.anims.length) g.userData.anim = t => md.anims.forEach(f => f(t)); }
+      else if (e.k === 'boss') {
         m = new T.Mesh(new T.CylinderGeometry(1.5, 1.8, 3.6, 32), new T.MeshStandardMaterial({ color: 0xb0283a, roughness: 0.6 })); m.position.y = 2.1;
         const top = new T.Mesh(new T.ConeGeometry(1.2, 1.6, 4).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffb3b8 })); top.position.set(0, 3.2, 1.9); // 얼굴이 정면을 보여 주니 뾰족이는 뺌
         // 머리통 + 화난 눈 (사납게 째려봄)
@@ -319,7 +323,7 @@
             if (a > 180 && a < 420) shake = (420 - a) / 240 * 0.35; } }
         if (e.k === 'gaol' && e.jailed) { jailed.add(e.jailed); g.visible = false; return; }
         if (e.k === 'boss') { const cs = (S.casts || []).slice(0, 2).map(b => { const u = b.e ? Math.min(1, (S.t - b.s) / Math.max(1, b.e - b.s)) : 1; return `<div class="r3c"><u style="width:${(u * 100).toFixed(1)}%"></u><span>${esc(LB(b.n))}${b.cnt > 1 ? ' ×' + b.cnt : ''}</span>${b.e ? `<em>${((b.e - S.t) / 1000).toFixed(1)}초</em>` : ''}</div>`; }).join('');
-          label('e' + e.id, P3(e.x, e.y, 7.2), 'bs', `${cs}<div class="bn">${esc(e.n)}</div>`); }
+          label('e' + e.id, P3(e.x, e.y, 8.8), 'bs', `${cs}<div class="bn">${esc(e.n)}</div>`); }
         else if (e.lbl) label('e' + e.id, P3(e.x, e.y, e.k === 'bomb' ? 2.2 : 2.8), 'el', esc(e.lbl)); });
       EN.forEach((g, k) => { if (!enSeen.has(k)) g.visible = false; });
       // 사람
