@@ -90,7 +90,13 @@
 .fbrp .box{width:min(1200px,94vw);max-height:92vh;overflow:auto;border-radius:20px;background:#f4f3fa;color:#16151a;box-shadow:0 30px 80px -30px #000;padding:12px 14px 14px}
 .fbrp .hd{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:14px}.fbrp .hd .m{color:#6f6c78;font-size:13px}
 .fbrp .fbx{margin-left:auto;width:32px;height:32px;border:0;border-radius:50%;background:#221d3d14;color:#221d3d;font:inherit;font-size:15px;font-weight:800;cursor:pointer;display:grid;place-items:center;padding:0}
-.fbrpi{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#221d3d;color:#fff;box-shadow:0 6px 14px -8px #221d3d}.fbrpi.act{background:#7b4fd6}
+.jf .on .ch{align-items:center}
+.jf .on .ch .fbrpi,.jf .on .ch .fb3d{box-sizing:border-box;height:30px;margin:0;display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:0 13px!important;font:inherit;font-size:12.5px!important;line-height:1!important;font-weight:800;cursor:pointer;white-space:nowrap;width:auto;transition:background .2s,color .2s,box-shadow .2s}
+.jf .on .ch .fbrpi{border:1px solid #221d3d!important;background:#221d3d!important;color:#fff!important;box-shadow:0 6px 14px -8px #221d3d}
+.jf .on .ch .fbrpi.act{background:#fff!important;color:#221d3d!important;border-color:#221d3d!important;box-shadow:none}
+.jf .on .ch .fb3d{border:1px solid #d6d0ee!important;background:#fff!important;color:#4b3bd6!important}.jf .on .ch .fb3d:hover{background:#f3f0ff!important}
+.jf .on .ch .pl{font-size:10.5px}
+.jf .on .ch>span{height:30px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 12px!important}
 .jf .on.split{grid-template-columns:70px minmax(0,1fr) minmax(0,1.35fr);align-items:start}
 .jf .on.split>.onx{grid-column:3;grid-row:1/span 4;position:sticky;top:8px;margin-top:0}
 .jf .on.split>.ogx{grid-column:2}.jf .on.split>.ogx .og{grid-template-columns:1fr}
@@ -110,7 +116,7 @@
 .fbtip::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 10px);z-index:50;width:max-content;max-width:min(460px,80vw);white-space:normal;font-size:14px;line-height:1.6;font-weight:600;letter-spacing:0;text-align:left;padding:10px 14px;border-radius:14px;background:#221d3df2;color:#fff;box-shadow:0 18px 40px -16px #000;opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .2s,transform .2s}
 .fbtip:hover::after,.fbtip:focus::after{opacity:1;transform:none}
 .fbppt .fbtip::after{font-size:calc(1.5*var(--u));max-width:calc(50*var(--u));background:#fffffff2;color:#16151a}
-.fb3d{display:inline-flex;align-items:center;gap:4px;border:1px solid #d6d0ee;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#fff;color:#4b3bd6;margin-left:6px}
+.fb3d{display:inline-flex;align-items:center;gap:4px;border:1px solid #d6d0ee;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#fff;color:#4b3bd6}
 .fbppt .fb3d.big{font-size:calc(1.5*var(--u));padding:calc(.6*var(--u)) calc(1.6*var(--u));background:#ffffff1f;color:#fff;border-color:#ffffff40}
 .fbppt .glass .pt1{font-weight:900;font-size:1.08em}.fbppt .glass .pcap{opacity:.75;font-size:.9em;margin-bottom:.3em}
 .jf .on .pt .f .pat{font-weight:800;color:#1f6b45;margin-bottom:4px}
@@ -214,7 +220,7 @@
     const hz = Math.ceil(N / 2), H1 = D.slice(0, hz), H2 = D.slice(hz);
     // ① 반복되는 기믹 피격·사망
     const G = new Map();
-    const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|unknown_.*)$/i;
+    const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|unknown_.*|빛의 치유|요정의 속삭임|빛의 순환|요정의 빛|embrace|whispering dawn|fey illumination)$/i; // 끝 몇 개 = 학자 요정(펫) 힐이 맞은 것처럼 잡히는 경우
     D.forEach((d, i) => { d.pain.forEach(p => { if (AUTO.test(String(p.n || '').trim())) return; const g = G.get(p.n) || G.set(p.n, { n: p.n, hits: 0, deaths: 0, far: 0, pack: 0, tr: new Set(), ts: [], wipes: 0, h1: 0, h2: 0 }).get(p.n); g.hits += p.hits; g.deaths += p.deaths; g.far += p.far; g.pack += p.pack; if (p.hits || p.deaths) { g.tr.add(i); if (p.t != null && p.hits + p.deaths >= (g.exv || 0)) { g.exv = p.hits + p.deaths; g.ex = { id: d.id, n: d.n, t: p.t }; } } if (p.t != null) g.ts.push(p.t); if (i < hz) g.h1 += p.hits + p.deaths; else g.h2 += p.hits + p.deaths; });
       if (d.wipe) { const g = G.get(d.wipe.sk); if (g) g.wipes++; } });
     const tbN = new Set(); D.forEach(d => d.big.forEach(b => { if (!b.raid) tbN.add(b.n); }));
@@ -361,7 +367,7 @@
   }
   // 「기술 이름」에 마우스를 올리면 무슨 기술인지
   const tipName = (t, zone, ab) => { const ci = cardInfo(zone, ab); const h = esc(t); if (!ci || !ci.tip) return h; return h.replace(/「([^」]+)」/, (m, n) => `「<span class="fbtip" tabindex="0" data-tip="${esc(ci.title + ' · ' + ci.tip)}">${n}</span>」`); };
-  const g3dBtn = (x, zone, cls) => { const ci = x.nl && cardInfo(zone, x.nl); return ci ? `<button type="button" class="fb3d ${cls || ''}" data-ab="${esc(x.nl)}">${ci.has3d ? '🧊 공략 3D 보기' : '📖 공략 보기'}</button>` : ''; };
+  const g3dBtn = (x, zone, cls) => { if (!x.nl) return ''; const ci = cardInfo(zone, x.nl); return ci ? `<button type="button" class="fb3d ${cls || ''}" data-ab="${esc(x.nl)}" title="「${esc(ci.title)}」 공략">${ci.has3d ? '🧊 공략 보기 (3D)' : '📖 공략 보기'}</button>` : ''; };
   const g3dBind = (root, zone) => root.querySelectorAll('.fb3d').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); const ci = cardInfo(zone, b.dataset.ab); if (!ci) return; if (ci.has3d) window.JamNoteLink.open3d(ci.f); else window.JamNoteLink.popup(zone, b.dataset.ab, b); }));
   // 그 기믹의 공략 카드: 처리 순서 · 징/디버프 · 외생기 추천 (공략일지 데이터)
   function guideHtml(zone, ab) {
@@ -403,11 +409,11 @@
   }
   const rpBind = (root, S, api, host) => root.querySelectorAll('.fbrpb').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); rpOpen(host || document.body, (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, api.zoneOf(S), b.dataset.ab); }));
   // 오답노트 탭: 항목 바로 아래에 펼쳐서 (페이지 이동 없이) 공략 + 그 장면 리플레이
-  const inBtn = x => (x.rp || x.nl) ? `<button type="button" class="fbrpi" data-ab="${esc(x.nl || '')}"${x.rp ? ` data-fr="${esc(x.rp.id)}" data-ft="${x.rp.t}"` : ''}>${x.rp ? `▶ ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 + 공략 보기` : '📖 공략 보기'}</button>` : '';
+  const inBtn = x => (x.rp || x.nl) ? `<button type="button" class="fbrpi" data-ab="${esc(x.nl || '')}"${x.rp ? ` data-fr="${esc(x.rp.id)}" data-ft="${x.rp.t}"` : ''}>${x.rp ? `<span class="pl">▶</span> ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 보기` : '📖 공략 펼치기'}</button>` : '';
   function inBind(root, S, api) {
     root.querySelectorAll('.fbrpi').forEach(b => b.addEventListener('click', async ev => {
       ev.stopPropagation(); const on = b.closest('.on'); let px = on.querySelector('.onx');
-      if (px) { if (px._off) px._off(); px.classList.remove('open'); b.classList.remove('act'); const og = on.querySelector('.ogx'); if (og) og.remove(); setTimeout(() => { px.remove(); on.classList.remove('split'); }, 280); return; }
+      if (px) { if (px._off) px._off(); px.classList.remove('open'); b.classList.remove('act'); if (b.dataset.lb) b.innerHTML = b.dataset.lb; const og = on.querySelector('.ogx'); if (og) og.remove(); setTimeout(() => { px.remove(); on.classList.remove('split'); }, 280); return; }
       const zone = api.zoneOf(S), g = guideHtml(zone, b.dataset.ab);
       px = document.createElement('div'); px.className = 'onx';
       // 리플레이가 있으면: 왼쪽 = 설명(+공략), 오른쪽 = 리플레이(스크롤해도 따라옴) → 읽으면서 같이 봄
@@ -416,7 +422,7 @@
         px.innerHTML = '<div class="m">리플레이 불러오는 중…</div><div class="rh"></div>';
         if (g) { const og = document.createElement('div'); og.className = 'ogx'; og.innerHTML = g; on.appendChild(og); }
       } else px.innerHTML = g || '<div class="m">이 기믹은 공략 카드가 아직 없어요.</div>';
-      on.appendChild(px); b.classList.add('act'); requestAnimationFrame(() => px.classList.add('open'));
+      on.appendChild(px); b.classList.add('act'); b.dataset.lb = b.innerHTML; b.textContent = b.dataset.fr ? '✕ 장면 닫기' : '✕ 접기'; requestAnimationFrame(() => px.classList.add('open'));
       if (b.dataset.fr) { try { px._off = await rpMount(px.querySelector('.rh'), px.querySelector('.m'), (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, zone); } catch (e) { px.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; } }
     }));
   }

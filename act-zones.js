@@ -16,6 +16,18 @@ window.JamZoneImg=n=>{const T=window.JAM_ZONE_IMG||{},L=window.JAM_ZONE_LI||{};n
     el.style.setProperty('--t1', `hsl(${h | 0} ${Math.min(S, 55)}% 96.5%)`);
     el.style.setProperty('--t2', `hsl(${h | 0} ${Math.min(S, 60)}% 89%)`);
   }
+  /* 카드 사진이 안 뜰 때(서버 오류·캐시된 실패 등): 같은 사진을 다른 주소로 다시 → 그래도 안 되면 로딩 화면 그림 → 마지막엔 사진 칸 숨김 */
+  const alts = u => { const L = [u + (u.includes('?') ? '&' : '?') + 'r=1']; if (/_hr1\.tex/.test(u)) L.push(u.replace('_hr1.tex', '.tex')); if (/format=webp/.test(u)) L.push(u.replace('_hr1.tex', '.tex').replace('format=webp', 'format=png')); return L; };
+  const tryLoad = u => new Promise(r => { const im = new Image(); im.onload = () => r(im.naturalWidth > 4); im.onerror = () => r(false); im.src = u; setTimeout(() => r(false), 20000); });
+  async function fixImg(d) {
+    if (d._fx) return; d._fx = 1;
+    const m = /url\(["']?([^"')]+)["']?\)/.exec(d.style.backgroundImage || ''); if (!m) return;
+    const u = m[1]; if (await tryLoad(u)) return;
+    for (const a of alts(u)) { if (await tryLoad(a)) { d.style.backgroundImage = `url('${a}')`; return; } }
+    console.warn('[zone img] 실패', u);
+    const c = d.closest('.hasimg'); if (c) c.classList.remove('hasimg'); d.remove();
+  }
+  try { new MutationObserver(ms => ms.forEach(x => x.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.classList.contains('dimg')) fixImg(n); n.querySelectorAll && n.querySelectorAll('.dimg').forEach(fixImg); }))).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
   window.JamTint = (el, url) => {
     if (!el || !url) return;
     if (mem[url]) { apply(el, mem[url]); return; }

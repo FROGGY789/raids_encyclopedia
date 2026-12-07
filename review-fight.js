@@ -1502,7 +1502,7 @@
     const pos = (o.replay && o.replay.pos) || {};
     const PK = id => (o.replay && o.replay._num2act && o.replay._num2act[id]) || id;
     const pAt = (id, t) => { const P = pos[PK(id)]; if (!P || !P.length) return null; let b = null; for (const q of P) { if (q[0] * 1000 > t) break; b = q; } return b; };
-    const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|combined dots|지속 피해.*|unknown_.*)$/i;
+    const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|combined dots|지속 피해.*|unknown_.*|빛의 치유|요정의 속삭임|빛의 순환|요정의 빛|embrace|whispering dawn|fey illumination)$/i; // 끝 몇 개 = 학자 요정(펫) 힐이 맞은 것처럼 잡히는 경우
     // 피할 수 있던 피격(1~2명만 · 탱커만 맞은 것 제외)과 그 순간 맞은 사람의 자리: 무리에서 떨어져 있었나(far) / 무리 안이었나(pack)
     const pain = new Map();
     const pg = n => pain.get(n) || pain.set(n, { n, hits: 0, deaths: 0, casts: 0, far: 0, pack: 0, ts: [] }).get(n);
