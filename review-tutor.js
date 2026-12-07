@@ -287,7 +287,7 @@
     return S._tuD;
   }
   function posAt(P, t) { if (!P || !P.length) return null; let b = null; for (const q of P) { if (q[0] * 1000 > t) break; b = q; } return b || P[0]; }
-  function miniMap(S, m) {
+  function miniMap(S, m, ex) {
     const D = rpD(S), RP = S.opt.replay; if (!D || !RP) return null;
     const aid = RP._num2act ? RP._num2act[S.target] : S.target, P = D.pos[aid] || D.pos[String(aid)]; if (!P || !P.length) return null;
     const toN = q => [(q[1] - D.cx) / D.R * 100, (q[2] - D.cy) / D.R * 100];
@@ -311,7 +311,7 @@
     if (boss) svg += `<circle cx="${boss[0]}" cy="${boss[1]}" r="6" fill="#4a3f6b"/><text x="${boss[0]}" y="${boss[1] - 9}" text-anchor="middle" font-size="8" fill="currentColor" opacity=".7">보스</text>`;
     if (path.length > 1) svg += `<polyline points="${path.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#7b4fd6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".75"/><circle cx="${path[0][0]}" cy="${path[0][1]}" r="2.6" fill="#7b4fd6"/>`;
     if (ans) svg += `<line x1="${here[0]}" y1="${here[1]}" x2="${ans[0]}" y2="${ans[1]}" stroke="#1f8a55" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#tuArr)"/>`;
-    svg += `<defs><marker id="tuArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f8a55"/></marker></defs><g transform="translate(${here[0]} ${here[1]})"><circle r="7.5" fill="#e5484d"/><path d="M-3.5 -3.5L3.5 3.5M3.5 -3.5L-3.5 3.5" stroke="#fff" stroke-width="2"/></g></svg>`;
+    svg += `<defs><marker id="tuArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f8a55"/></marker></defs>${ex && ex.q ? `<g transform="translate(${ex.q[0].toFixed(1)} ${ex.q[1].toFixed(1)})"><circle r="7.5" fill="#2f7bf0" stroke="#fff" stroke-width="1.6"/><text y="2.8" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${U.esc(ex.lab || '')}</text></g>` : ''}<g transform="translate(${here[0]} ${here[1]})"><circle r="7.5" fill="#e5484d"/><path d="M-3.5 -3.5L3.5 3.5M3.5 -3.5L-3.5 3.5" stroke="#fff" stroke-width="2"/></g></svg>`;
     const m2 = v => (v * D.R / 100), dc = Math.hypot(here[0], here[1]);
     const lines = [`맞은 자리: 판 ${dc < 12 ? '한가운데' : `중앙에서 ${dirOf(here[0], here[1])}쪽 ${Math.round(m2(dc))}m`}${boss ? ` · 보스와 ${Math.round(m2(Math.hypot(here[0] - boss[0], here[1] - boss[1])))}m` : ''}`,
       moved < 1 ? '맞기 직전 2초 동안 거의 안 움직임 → 장판을 못 봤거나 자리를 몰랐음' : moved < 4 ? `맞기 직전 2초 동안 ${moved.toFixed(1)}m 움직임 → 피하기 시작이 늦었음` : `맞기 직전 2초 동안 ${moved.toFixed(0)}m 달림 → 방향을 잘못 잡았거나 한 박자 늦음`];
@@ -321,6 +321,80 @@
     return { svg, lines, card: gh && gh.title, ans: !!ans };
   }
 
+  /* ---------- 잘한 판이랑 나란히 ----------
+   * 같은 릴(그날 같은 레이드 트라이)에서 이 사람이 제일 잘한 판을 찾아 점수·사망·피격·GCD·시너지를 나란히 비교.
+   * 파티 피드백 탭이 쓰는 한 판 요약(digest)을 그대로 재사용(브라우저에 저장돼 있으면 바로 나옴). */
+  const nmK = x => String(x || '').replace(/'$/, '').trim().toLowerCase();
+  function cmpNeed(S) { const L = S.opt.ril && S.opt.ril.list; return !!(L && L.length > 1 && window.JamFB && window.JamFB._load && window.JamFight && window.JamFight.fbApi); }
+  function cmpOcc(sum, n) { // 같은 이름 보스 기술이 터진 순간들(2초 안 연타는 한 번으로)
+    const ts = (sum.bossCasts || []).filter(c => c[1] === n && c[2] !== 'begin').map(c => c[0]).sort((a, b) => a - b), o = [];
+    ts.forEach(t => { if (!o.length || t - o[o.length - 1] > 2000) o.push(t); }); return o;
+  }
+  function cmpLoad(S) {
+    if (!cmpNeed(S)) return null;
+    const me = (S.players || []).find(p => p.id === S.target); if (!me) return null;
+    const key = S.code + '|' + S.target; if (S._tuCmp && S._tuCmp.key === key) return S._tuCmp.p;
+    const C = S._tuCmp = { key, st: 'load' };
+    C.p = (async () => {
+      try {
+        const F = await window.JamFB._load(S, window.JamFight.fbApi), nm = nmK(me.name), L = S.opt.ril.list;
+        const rows = F.D.map(d => ({ d, p: (d.players || []).find(q => nmK(q.name) === nm), it: L.find(x => x.id === d.id) })).filter(x => x.p);
+        const cur = rows.find(x => x.d.id === S.code); if (!cur) { C.st = 'none'; return C; }
+        const others = rows.filter(x => x !== cur), minD = Math.max(90000, cur.d.dur * .5);
+        let pool = others.filter(x => x.d.dur >= minD); if (!pool.length) pool = others.filter(x => x.d.dur >= 60000); if (!pool.length) { C.st = 'none'; C.n = rows.length; return C; }
+        pool.sort((a, b) => b.p.score - a.p.score || b.d.dur - a.d.dur);
+        Object.assign(C, { cur, best: pool[0], top: cur.p.score >= pool[0].p.score, n: rows.length, rank: 1 + rows.filter(x => x.p.score > cur.p.score).length, st: 'ok' });
+        // 숙제 기믹 장면에서 잘한 판의 내 자리 (같은 기술의 같은 번째 순간)
+        C.pos = {};
+        try {
+          const R = S._tuR, ms = R ? R.mech.filter(m => m.k !== 'vuln').filter((m, i, a) => a.findIndex(y => y.n === m.n) === i).slice(0, 3) : [];
+          if (ms.length && window.JamLive && C.best.it) {
+            const bs = await window.JamLive.getSum(C.best.it.id, C.best.it.m), bD = window.JamReplay.prep(bs), bp = (bs.players || []).find(q => nmK(q.name) === nm);
+            const cp = ((S.opt.replay || {}).players || []).find(q => nmK(q.name) === nm);
+            if (bD && bp) ms.forEach(m => {
+              const oc = cmpOcc(S.opt.replay || {}, m.n), bo = cmpOcc(bs, m.n), hits = pl => { const x = ((pl && pl.taken) || []).find(y => y.n === m.n); return x ? x.hits : 0; };
+              let k = 0; oc.forEach((t, i) => { if (Math.abs(t - m.t) < Math.abs(oc[k] - m.t)) k = i; });
+              const bt = bo.length ? bo[Math.min(k, bo.length - 1)] : null, P = bD.pos[bp.id] || bD.pos[String(bp.id)], q = bt != null && P ? posAt(P, bt) : null;
+              const slot = (bD.PL.find(p => String(p.id) === String(bp.id)) || {})._slot, gh = window.JamReplay.ghost ? window.JamReplay.ghost(U.zoneOf(S), m.n) : null, ans = gh && slot && gh.roles[slot];
+              const nq = q ? [(q[1] - bD.cx) / bD.R * 100, (q[2] - bD.cy) / bD.R * 100] : null;
+              C.pos[m.n] = { m, nq, k: k + 1, reach: bo.length > k, hitB: hits(bp), hitC: hits(cp), dAns: nq && ans ? Math.round(Math.hypot(nq[0] - ans[0], nq[1] - ans[1]) / 100 * bD.R) : null };
+            });
+          }
+        } catch (e) { console.error('[tu] cmp pos', e); }
+      } catch (e) { console.error('[tu] cmp', e); C.st = 'err'; C.err = e.message; }
+      return C;
+    })();
+    return C.p;
+  }
+  const PARTW = { 'GCD 적용': (c, b) => `잘한 판에선 GCD를 쉬지 않고 ${Math.round(b.up * 100)}% 굴렸음 (이번 ${Math.round(c.up * 100)}%) — 움직일 때도 손을 안 멈춘 게 차이`,
+    '재사용 기술': () => '잘한 판에선 쿨기를 더 자주 돌렸음 — 「쿨기 놀린 시간」 줄이기', '기믹 처리': (c, b) => `잘한 판에선 나만 맞은 피격·실수 ${b.mist}번 (이번 ${c.mist}번) — 아래 지도에서 그때 자리 비교`,
+    '딜사이클': () => '잘한 판에선 콤보·기술 순서가 덜 꼬였음', '생존': (c, b) => b.deaths ? `잘한 판에선 ${b.deaths}번만 쓰러짐 (이번 ${c.deaths}번)` : `잘한 판에선 한 번도 안 쓰러짐 (이번 ${c.deaths}번)`,
+    '시너지 맞추기': (c, b) => `잘한 판에선 시너지 ${b.syn}번 중 ${b.synOk}번을 4초 안에 맞춤 (이번 ${c.syn}번 중 ${c.synOk}번)`, '오버힐': () => '잘한 판에선 오버힐이 적었음 — 꼭 필요한 만큼만', '도트 유지': () => '잘한 판에선 도트를 더 오래 유지함' };
+  function cmpBody(S, C, pp) {
+    if (!C) return '';
+    if (C.st === 'load') { const F = S.fb; return `<p class="tu-cmpw">오늘 다른 트라이 불러오는 중…${F && F.n ? ` (${F.k} / ${F.n})` : ''}</p>`; }
+    if (C.st === 'err') return `<p class="tu-cmpw">다른 트라이를 못 불러옴 (${U.esc(C.err || '')})</p>`;
+    if (C.st !== 'ok') return `<p class="tu-cmpw">비교할 만큼 길게 간 다른 트라이가 없음${C.n ? ` (이 사람이 나온 판 ${C.n}개)` : ''}.</p>`;
+    const c = C.cur.p, b = C.best.p, cn = C.cur.it ? C.cur.it.n : '이번', bn = C.best.it ? C.best.it.n : '?', tag = (it, d) => `${it && it.n ? it.n + '트' : ''} · ${d.kill ? '클리어' : d.pct != null ? '보스 ' + Math.round(d.pct) + '%에서 전멸' : '전멸'} · ${U.mmss ? U.mmss(d.dur) : sec(d.dur)}`;
+    const R = [['점수', c.score, b.score, 1, v => v], ['쓰러짐', c.deaths, b.deaths, -1, v => v + '번'], ['나만 맞은 피격·실수 디버프', c.mist, b.mist, -1, v => v + '번'], ['GCD 쉬지 않음', c.up, b.up, 1, v => Math.round(v * 100) + '%']];
+    if (c.syn || b.syn) R.push(['시너지 4초 안에 맞춤', c.syn ? c.synOk / c.syn : 0, b.syn ? b.synOk / b.syn : 0, 1, v => Math.round(v * 100) + '%']);
+    if (c.role === 'T' && (c.tb || b.tb)) R.push(['탱버 생존기 켜고 받음', c.tb ? c.tbOk / c.tb : 0, b.tb ? b.tbOk / b.tb : 0, 1, v => Math.round(v * 100) + '%']);
+    if (c.dps != null && b.dps != null) R.push(['초당 딜', c.dps, b.dps, 1, v => U.num(Math.round(v))]);
+    if (c.mv != null && b.mv != null) R.push(['1분에 움직인 거리', c.mv, b.mv, 0, v => Math.round(v) + 'm']);
+    const row = ([k, x, y, dir, f]) => { const d = (x - y) * dir, cls = !dir || Math.abs(x - y) < 1e-9 ? '' : d > 0 ? 'up' : 'dn'; return `<tr class="${cls}"><th>${k}</th><td>${f(x)}</td><td>${f(y)}</td><td class="ar">${cls === 'up' ? '▲ 이번이 나음' : cls === 'dn' ? '▼ 잘한 판이 나음' : ''}</td></tr>`; };
+    const bp = new Map((b.parts || []).map(x => [x.k, x.v])), gaps = (c.parts || []).map(x => ({ k: x.k, g: (bp.get(x.k) ?? x.v) - x.v })).filter(x => x.g >= 10 && PARTW[x.k]).sort((x, y) => y.g - x.g).slice(0, 3);
+    const head = C.top ? `<div class="tu-cmph top">${jst('참 잘했어요', '오늘 최고!', pp ? 'big' : 'sm')}<p><b>이 판이 오늘 ${C.n}판 중 제일 잘한 판!</b><span>아래는 그다음으로 잘한 ${bn}트와 비교 — 이번 판의 좋았던 점을 기억해 두기</span></p></div>`
+      : `<div class="tu-cmph"><p><b>오늘 ${C.n}판 중 이 판은 ${C.rank}등</b><span>제일 잘한 판은 ${bn}트 (${b.score}점 ${b.grade}) — 그때처럼만 하면 됨</span></p></div>`;
+    const tbl = `<table class="tu-cmpt"><thead><tr><th></th><th>이번 판<small>${tag(C.cur.it, C.cur.d)}</small></th><th>${C.top ? '다음으로 잘한 판' : '잘한 판'}<small>${tag(C.best.it, C.best.d)}</small></th><th></th></tr></thead><tbody>${R.map(row).join('')}</tbody></table>`;
+    const diff = C.top ? '' : gaps.length ? `<div class="tu-cmpd"><b>잘한 판에서 다르게 한 것</b><ol>${gaps.map(x => `<li>${PARTW[x.k](c, b)}</li>`).join('')}</ol></div>` : `<div class="tu-cmpd"><b>잘한 판과 차이</b><p>분야별로 크게 다른 건 없음 — 잘한 판 수준 거의 그대로. 쓰러짐·피격만 줄이면 됨</p></div>`;
+    const maps = Object.values(C.pos || {}).slice(0, pp ? 1 : 3).map(o => { const mm = miniMap(S, o.m, o.nq ? { q: o.nq, lab: bn } : null); if (!mm) return ''; return `<div class="tu-cmpm">${mm.svg}<p><b>「${U.esc(o.m.n)}」 ${o.k}번째</b>${!o.reach ? (C.top ? '비교 판' : '잘한 판') + '은 이 순간까지 못 감' : o.nq ? `<span><i class="x">✕</i> 이번 판 맞은 자리 · <i class="o">${U.esc(String(bn))}</i> ${C.top ? '비교 판' : '잘한 판'}(${U.esc(String(bn))}트)의 같은 순간 내 자리${o.dAns != null ? ` — 정답 자리와 ${o.dAns}m` : ''}</span>` : '잘한 판 위치 기록 없음'}<span>이 기술에 맞은 횟수: 이번 ${o.hitC}번 · ${C.top ? '비교 판' : '잘한 판'} ${o.hitB}번</span></p></div>`; }).join('');
+    if (pp) return head + `<div class="tp-cmpg"><div>${tbl}${diff}</div>${maps ? `<div class="tu-cmpms">${maps}</div>` : ''}</div>`;
+    return head + tbl + diff + (maps ? `<div class="tu-cmpms">${maps}</div>` : '');
+  }
+  function cmpFill(S) {
+    const el = S.el && S.el.querySelector('.tu-cmp .tu-cmpb'); if (!el || !S._tuCmp) return;
+    el.innerHTML = cmpBody(S, S._tuCmp);
+  }
   /* ---------- 분야별 장 ---------- */
   function chMech(S, R) {
     if (!R.mech.length) return okLine('피할 수 있던 피격·실수 디버프 없음');
@@ -456,6 +530,14 @@
   .tu-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}.tu-chips button{width:auto;border:1px solid var(--line,#dddbe2);background:var(--card,#fff);border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;font-size:13px;cursor:pointer}.tu-chips button[aria-pressed=true]{background:#16151a;color:#fff;border-color:#16151a}
   .tu-chips button small{opacity:.65;margin-left:4px}
   .tu-ch{border-top:3px solid var(--c);padding-top:4px}.tu-ch[hidden]{display:none}
+  .tu-cmp{border-top:3px solid #2f7bf0;padding-top:4px;margin:0 0 18px}.tu-cmpw{color:#8a8796;font-size:13.5px}
+  .tu-cmph{display:flex;align-items:center;gap:14px;margin:6px 0 10px}.tu-cmph p{margin:0;display:flex;flex-direction:column;gap:2px}.tu-cmph b{font-size:17px}.tu-cmph span{font-size:13px;color:#8a8796}
+  .tu-cmpt{width:100%;max-width:820px;border-collapse:collapse;font-size:14px;margin:0 0 10px}.tu-cmpt th,.tu-cmpt td{padding:7px 10px;border-bottom:1px solid var(--line,#e6e4ec);text-align:left}.tu-cmpt thead th{font-size:13px;vertical-align:bottom}.tu-cmpt thead small{display:block;white-space:normal;font-weight:500;font-size:11.5px;color:#8a8796}
+  .tu-cmpt tbody th{font-weight:700;color:#6f6c78;white-space:nowrap}.tu-cmpt td{font-weight:800;font-variant-numeric:tabular-nums}.tu-cmpt td.ar{font-size:12px;font-weight:800;white-space:nowrap}.tu-cmpt tr.up td.ar{color:#1f8a55}.tu-cmpt tr.dn td.ar{color:#d0383f}.tu-cmpt tr.dn td:nth-child(3){color:#2f7bf0}.tu-cmpt tr.up td:nth-child(2){color:#1f8a55}
+  .tu-cmpd{background:color-mix(in srgb,#2f7bf0 7%,transparent);border-radius:12px;padding:10px 14px;margin:0 0 10px}.tu-cmpd b{font-size:13px;color:#2f7bf0}.tu-cmpd ol{margin:4px 0 0;padding-left:20px;line-height:1.7}.tu-cmpd p{margin:4px 0 0}
+  .tu-cmpms{display:flex;flex-wrap:wrap;gap:12px}.tu-cmpm{display:flex;gap:10px;align-items:center;flex:1 1 340px;--tu-floor:#f4f2fa}.tu-cmpm .tu-map{width:170px;height:170px;flex:none}.tu-cmpm p{margin:0;font-size:13px;display:flex;flex-direction:column;gap:3px;line-height:1.45}.tu-cmpm span{color:#6f6c78}
+  :is(.tu,.tppt) .tu-cmpm p i{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;min-height:0;padding:0;box-sizing:border-box;line-height:1;border-radius:50%;color:#fff;font-size:9.5px;font-weight:900;vertical-align:1px}:is(.tu,.tppt) .tu-cmpm p i.x{background:#e5484d}:is(.tu,.tppt) .tu-cmpm p i.o{background:#2f7bf0;min-width:17px;width:auto;padding:0 3px}
+  @media (max-width:640px){.tu-cmpt{font-size:12.5px;table-layout:fixed}.tu-cmpt th,.tu-cmpt td{padding:6px 5px;overflow-wrap:anywhere}.tu-cmpt tbody th{white-space:normal;width:36%}.tu-cmpt td.ar,.tu-cmpt th:last-child{display:none}.tu-cmpm{flex-direction:column;align-items:flex-start}}
   .tu-ev{border:1px solid var(--line,#e6e3ee);border-radius:12px;padding:10px 14px;margin:0 0 10px;background:var(--card,#fff)}.tu-ev h4{margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .tu-evr{display:flex;gap:14px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line,#e6e3ee)}.tu-evr:first-of-type{border-top:0}.tu-evt{flex:1;min-width:0}.tu-evt ul,.tu-evt ol,.tu-ev ul,.tu-ev ol{margin:0 0 6px;padding-left:20px;line-height:1.6}
   .tu-when{margin:0 0 4px;font-size:14.5px}.tu-mapw{flex:none;width:260px;--tu-floor:#f4f2fa}.tu-mapw small{display:block;font-size:10.5px;color:#8a8796;line-height:1.4}.tu-map{width:260px;height:260px;display:block;color:#16151a}
@@ -479,8 +561,8 @@
   .tu-cki input:checked~span .tu-ckt{background-size:100% 2px;color:#8a8796}.tu-cki input:checked~span small .tu-ckt{transition-delay:.25s}
   .tu-cki:has(input:checked){background:#faf8ff;border-color:#e2d8fb}.tu-cki input:focus-visible~.tu-box{outline:2px solid #7b4fd6;outline-offset:2px}.tu-prev{padding-left:0;list-style:none}.tu-prev li{padding:3px 0}.tu-prev li.ok{color:#1f8a55}.tu-prev li.no{color:#d6113f}
   @media (max-width:640px){.tu-cover{grid-template-columns:1fr}.tu-big{flex-direction:row;gap:10px;justify-content:center}.tu-big b{font-size:56px}.tu-grades{grid-template-columns:repeat(2,minmax(0,1fr))}.tu-card{grid-template-columns:44px 1fr}.tu-num{font-size:30px}.tu-evr{flex-direction:column}.tu-mapw,.tu-map{width:100%;height:auto;max-width:300px}.tu-tab{font-size:12px}}
-  @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tu-cover{background:linear-gradient(135deg,#2a1d24,#221d33)}:root:not([data-theme=light]) .tu-g{background:rgba(255,255,255,.06)}:root:not([data-theme=light]) .tu-mapw{--tu-floor:#24222c}:root:not([data-theme=light]) .tu-map{color:#e9e7f0}:root:not([data-theme=light]) .tu-tab tr.tr-none td{background:#3a1d24}}
-  :root[data-theme=dark] .tu-cover{background:linear-gradient(135deg,#2a1d24,#221d33)}:root[data-theme=dark] .tu-g{background:rgba(255,255,255,.06)}:root[data-theme=dark] .tu-mapw{--tu-floor:#24222c}:root[data-theme=dark] .tu-map{color:#e9e7f0}:root[data-theme=dark] .tu-tab tr.tr-none td{background:#3a1d24}`;
+  @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tu-cover{background:linear-gradient(135deg,#2a1d24,#221d33)}:root:not([data-theme=light]) .tu-g{background:rgba(255,255,255,.06)}:root:not([data-theme=light]) .tu-mapw,:root:not([data-theme=light]) .tu-cmpm{--tu-floor:#24222c}:root:not([data-theme=light]) .tu-map{color:#e9e7f0}:root:not([data-theme=light]) .tu-tab tr.tr-none td{background:#3a1d24}}
+  :root[data-theme=dark] .tu-cover{background:linear-gradient(135deg,#2a1d24,#221d33)}:root[data-theme=dark] .tu-g{background:rgba(255,255,255,.06)}:root[data-theme=dark] .tu-mapw,:root[data-theme=dark] .tu-cmpm{--tu-floor:#24222c}:root[data-theme=dark] .tu-map{color:#e9e7f0}:root[data-theme=dark] .tu-tab tr.tr-none td{background:#3a1d24}`;
   function view(S, api) {
     U = api;
     if (!document.getElementById('tu-css')) { const st = document.createElement('style'); st.id = 'tu-css'; st.textContent = CSS; document.head.appendChild(st); }
@@ -492,7 +574,7 @@
     const cnt = { mech: R.mech.length, mit: R.mit.rows.filter(r => r.st === 'none').length + R.mit.wasted.length, rot: R.rot.combo.length + R.rot.gaps.length + R.rot.burst.filter(b => b.bad > 0).length, live: R.live.length };
     const on = S.tuCat || 'all';
     const ch = (k, body) => `<section class="tu-ch" data-tuc="${k}" style="--c:${CATN[k][2]}"${on !== 'all' && on !== k ? ' hidden' : ''}><h3>${CATN[k][1]} <small>${{ mech: '이 패턴 때 니가 어디 있었고, 어디 있어야 했나', mit: '큰 공격마다 경감이 들어갔나 · 내 경감은 제때였나', rot: '콤보·버스트 순서·GCD 공백 — 내 순서 vs 이렇게', live: '왜 쓰러졌고, 다음엔 뭘 하면 버티나' }[k]}</small></h3>${body}</section>`;
-    return `<div class="tu"><div class="tu-top"><button type="button" class="tu-ppt">🎞 한눈에 보기 <small>슬라이드로 · 장면은 리플레이 자동 재생 + 해설</small></button></div>${cover(S, R)}${hwCards(S, R)}
+    return `<div class="tu"><div class="tu-top"><button type="button" class="tu-ppt">🎞 한눈에 보기 <small>슬라이드로 · 장면은 리플레이 자동 재생 + 해설</small></button></div>${cover(S, R)}${hwCards(S, R)}${cmpNeed(S) ? `<section class="tu-cmp"><h3>잘한 판이랑 나란히 <small>오늘 같은 레이드 트라이 중 이 사람이 제일 잘한 판과 비교</small></h3><div class="tu-cmpb">${cmpBody(S, S._tuCmp && S._tuCmp.key === S.code + '|' + S.target ? S._tuCmp : { st: 'load' })}</div></section>` : ''}
       <div class="tu-chips" role="group" aria-label="분야"><button type="button" data-tucat="all" aria-pressed="${on === 'all'}">전체</button>${CATS.map(c => `<button type="button" data-tucat="${c[0]}" aria-pressed="${on === c[0]}">${c[1]}<small>${cnt[c[0]]}</small></button>`).join('')}</div>
       ${ch('mech', chMech(S, R))}${ch('mit', chMit(S, R))}${ch('rot', chRot(S, R))}${ch('live', chLive(S, R))}
       ${roleCk(S, R)}${checklist(S, R)}
@@ -505,6 +587,7 @@
       el.querySelectorAll('[data-tuc]').forEach(s => { s.hidden = S.tuCat !== 'all' && s.dataset.tuc !== S.tuCat; });
     }));
     { const pb = el.querySelector('.tu-ppt'); if (pb) pb.addEventListener('click', () => ppt(S)); }
+    { const cb = el.querySelector('.tu-cmp'); if (cb) { const pr = cmpLoad(S); if (pr && S._tuCmp.st === 'load') { const iv = setInterval(() => { if (!cb.isConnected || S._tuCmp.st !== 'load') { clearInterval(iv); return; } cmpFill(S); }, 700); pr.then(() => { clearInterval(iv); if (cb.isConnected) cmpFill(S); }); } } }
     { const ck = el.querySelector('.tu-check'); if (ck) ck.querySelectorAll('[data-tuck]').forEach(c => c.addEventListener('change', () => ckSave(S, ck))); }
   }
   /* ================= 한눈에 보기 (슬라이드) =================
@@ -647,12 +730,18 @@
     R.live.filter(l => l.early && !done.has('death:' + l.sk)).slice(0, 2).forEach(l => evSlide('④ 생존·사망', `${U.mmss(l.t)} 「${l.sk}」 — 사망`, CATN.live[2], [l.x.why], howDeath(S, l), { k: 'death', l }));
     // 역할 점검
     D.push({ html: `<div class="tp-kick">${{ T: '탱커', H: '힐러', D: '딜러' }[R.role] || ''} 점검</div><h2>${job}로서 꼭 볼 것</h2><div class="tp-list">${R.roleck.map(r => `<div><b><span class="tu-dot" style="background:${r[2] == null ? '#a3a0b5' : GC(r[2] * 100)}">${r[2] == null ? '?' : r[2] >= 0.8 ? '✓' : '!'}</span> ${U.esc(r[0])}</b><span>${U.esc(r[1])}</span></div>`).join('')}</div>` });
+    // 잘한 판이랑 나란히 (불러와 있을 때만)
+    if (S._tuCmp && S._tuCmp.st === 'ok' && S._tuCmp.key === S.code + '|' + S.target) D.push({ cls: 'tp-cmps', html: `<div class="tp-kick" style="color:#2f7bf0">잘한 판이랑 나란히</div><div class="tp-cmp">${cmpBody(S, S._tuCmp, true)}</div>` });
     // 마지막: 체크리스트
     const H = (() => { const all = lsGet(), k = U.zoneOf(S) + '|' + R.me, L = all[k] || [], fk = fightKey(S); const prev = L.filter(x => x.f !== fk).sort((a, b) => (b.at || 0) - (a.at || 0))[0]; const cur = new Set(R.hw.map(h => h.key)); return prev ? prev.items.map(it => ({ t: it.t, fixed: !cur.has(it.k) })) : null; })();
     D.push({ cls: 'tp-end', html: `<div class="tp-kick">다음 트라이 전에</div><h2>숙제 체크</h2>${R.top.length ? `<div class="tu-check tp-ck"><p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${(lsGet()['done:' + fightKey(S)] || []).length} / ${R.top.length}</span></p>${ckItems(R, lsGet()['done:' + fightKey(S)] || [])}</div>` : `<div class="tp-goodw">${jst('참 잘했어요', '이대로만!', 'big')}<p class="tp-big">숙제 없음 — 다음 판도 이대로!</p></div>`}${H ? `<p class="tp-k">지난 판 숙제</p>${H.map(x => `<p class="tp-line" style="color:${x.fixed ? '#1f8a55' : '#d6113f'}">${x.fixed ? '✔ 고침' : '✘ 또 나옴'} — ${U.esc(x.t)}</p>`).join('')}` : ''}` });
     return D;
   }
-  const PCSS = `.tppt{position:fixed;inset:0;z-index:2147483000;background:#120f1c;display:flex;flex-direction:column;opacity:0;transition:opacity .25s;color:#16151a}.tppt.on{opacity:1}
+  const PCSS = `.tppt .tp-cmp .tu-cmph{gap:calc(2.4*var(--u));margin:calc(1*var(--u)) 0 calc(2*var(--u))}.tppt .tp-cmp .tu-cmph b{font-size:calc(4.2*var(--u))}.tppt .tp-cmp .tu-cmph span{font-size:calc(2*var(--u))}.tppt .tp-cmp .jst.big{--s:calc(15*var(--u))}
+  .tppt .tp-cmpg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(3*var(--u));align-items:start}.tppt .tp-cmp .tu-cmpt{font-size:calc(2*var(--u));max-width:none}.tppt .tp-cmp .tu-cmpt th,.tppt .tp-cmp .tu-cmpt td{padding:calc(.9*var(--u)) calc(1.2*var(--u))}.tppt .tp-cmp .tu-cmpt thead small,.tppt .tp-cmp .tu-cmpt td.ar{font-size:calc(1.5*var(--u))}
+  .tppt .tp-cmp .tu-cmpd{font-size:calc(1.9*var(--u));padding:calc(1.2*var(--u)) calc(1.8*var(--u));border-radius:calc(1.4*var(--u))}.tppt .tp-cmp .tu-cmpd b{font-size:calc(1.7*var(--u))}.tppt .tp-cmp .tu-cmpm{flex-direction:column;align-items:center;width:calc(30*var(--u));--tu-floor:#f4f2fa}.tppt .tp-cmp .tu-cmpm .tu-map{width:calc(28*var(--u));height:calc(28*var(--u))}.tppt .tp-cmp .tu-cmpm p{font-size:calc(1.6*var(--u))}
+  @media (max-aspect-ratio:4/5){.tppt .tp-cmpg{grid-template-columns:1fr}.tppt .tp-cmp .tu-cmpm{width:auto}}
+  .tppt{position:fixed;inset:0;z-index:2147483000;background:#120f1c;display:flex;flex-direction:column;opacity:0;transition:opacity .25s;color:#16151a}.tppt.on{opacity:1}
   .tppt .tp-stage{position:relative;flex:1;display:grid;place-items:center;overflow:hidden}
   .tppt .tp-deck{--u:min(calc((100vw - 32px) / 160),calc((100vh - 70px) / 90));position:relative;width:calc(160*var(--u));height:calc(90*var(--u));font-size:calc(1.9*var(--u))}
   .tppt .tp-sl{position:absolute;inset:0;border-radius:calc(1.6*var(--u));background:linear-gradient(140deg,#fff 0%,#fbf8ff 60%,#fff2f5 100%);padding:calc(4.5*var(--u)) calc(6*var(--u));box-sizing:border-box;overflow:hidden;opacity:0;transform:translateX(4%);transition:opacity .35s,transform .35s;pointer-events:none}
