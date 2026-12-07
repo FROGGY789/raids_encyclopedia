@@ -279,7 +279,8 @@ html.jh-on .rv-fab{display:none}
 .rv .ctab th.click{cursor:pointer}.rv .ctab th.click:hover{background:color-mix(in srgb,#a597e3 14%,transparent)}.rv .ctab td:first-child{white-space:nowrap;font-weight:700}
 .rv .cmp .dtitle small{font-weight:600}
 .rv:has(.cmp),dialog.rv:has(.cmp){background:radial-gradient(60% 50% at 0% 0%,#dfe7ff 0%,transparent 70%),radial-gradient(50% 45% at 100% 0%,#efe2ff 0%,transparent 70%),radial-gradient(60% 55% at 85% 100%,#ffe4ee 0%,transparent 70%),radial-gradient(55% 50% at 0% 100%,#dff6ee 0%,transparent 70%),#f4f3fa fixed!important}
-.rv .cmp{animation:cmpIn .45s cubic-bezier(.2,.8,.2,1) both}@keyframes cmpIn{from{opacity:0;filter:blur(8px);transform:translateY(10px)}to{opacity:1;filter:none;transform:none}}
+.rv .cmp .ctt{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em}.rv .cmpj .ddesc{margin:10px 0 14px;font-size:13.5px}
+.rv .cmp{max-width:1400px;margin:0 auto;padding:6px 0 30px;box-sizing:border-box;animation:cmpIn .45s cubic-bezier(.2,.8,.2,1) both}@keyframes cmpIn{from{opacity:0;filter:blur(8px);transform:translateY(10px)}to{opacity:1;filter:none;transform:none}}
 .rv .cmp .ctabs{display:inline-flex!important;gap:4px!important;padding:5px;border-radius:999px;background:#ffffff59;border:1px solid #ffffffc0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 14px 34px -26px #2a2a6a88}
 .rv .cmp .ctabs button{border:0!important;background:transparent!important;color:#6b6480!important;transition:background .3s,color .3s}.rv .cmp .ctabs button[aria-selected=true]{background:#221d3d!important;color:#fff!important;box-shadow:0 8px 18px -10px #221d3d}
 .rv .cmp .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px}
@@ -743,8 +744,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const rowsOf = () => arr.map((x, i) => ({ i: i + 1, x, s: cache[x.r.code] || null }));
     // 보던 판이 있으면 위 메뉴(트라이 비교 · 전투 리포트 · 개인 코칭)를 그대로 보여 줌 → 언제든 그 판으로 돌아감
     const modeBar = from ? `<div class="jf" style="padding:0;margin:0 0 12px"><div class="jmode" role="group" aria-label="보기"><button type="button" aria-pressed="true">📊 트라이 비교<small>공격대에 담은 판만</small></button>${window.JamFB ? '<button type="button" data-fm="fb" aria-pressed="false">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>' : ''}<button type="button" data-fm="party" aria-pressed="false">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-fm="coach" aria-pressed="false">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div></div>` : '';
-    bd.innerHTML = `<div class="cmp"><div class="row" style="margin:0 0 10px"><button type="button" class="back">← 기록으로</button></div>${modeBar}
-      <h2 class="dtitle">${esc(zone)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${arr.length}번 비교</small></h2>
+    bd.innerHTML = `<div class="cmp${from ? ' cmpj' : ''}"><div class="row ctop" style="margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px"><button type="button" class="back">← 기록으로</button>${from ? `<h2 class="ctt">${esc(String(zone).replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, ''))}</h2><span class="meta">${esc(zone)} · 트라이 ${arr.length}번 비교</span>` : ''}</div>${modeBar}
+      ${from ? '' : `<h2 class="dtitle">${esc(zone)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${arr.length}번 비교</small></h2>`}
       <p class="ddesc">트라이마다 파티원 전원을 같은 기준(100점)으로 매김. 실제 전투 시간(칠 수 없는 구간 제외) 기준.</p>
       <div class="dbar"><span class="prog hint"></span></div><div class="cbody"></div></div>`;
     bd.querySelector('.back').addEventListener('click', () => show('logs'));
