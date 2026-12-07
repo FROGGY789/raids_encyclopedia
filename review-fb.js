@@ -149,6 +149,10 @@
 .fbppt .jbh{background:#55506a;transition:background .2s}.fbppt .jbh.on{animation:nmS .55s cubic-bezier(.2,1.6,.4,1)}.fbppt .jbh.on.un{animation:nmS .42s reverse forwards}
 .fbppt .sl,.jf .stc,.jf .fbtrend{word-break:keep-all;overflow-wrap:anywhere}.fbppt .sl h1,.fbppt .sl h2,.fbppt .hlp,.fbppt .stkl li,.fbppt .glass li,.jf .stc .hl{text-wrap:balance}
 .fbppt .nmh.on.still{animation:none;transform:rotate(-5deg)}
+.fbppt .nmw{display:inline-flex;align-items:center;gap:.25em;vertical-align:middle;transform-origin:50% 60%}
+.fbppt .nmw .jbh{margin-right:0;vertical-align:0}
+.fbppt .nmw.on{animation:nmS .55s cubic-bezier(.2,1.6,.4,1) forwards}.fbppt .nmw.on.still{animation:none;transform:rotate(-5deg)}.fbppt .nmw.un{animation:nmS .42s cubic-bezier(.6,0,.8,.4) reverse forwards}
+.fbppt .nmw .nmh.on,.fbppt .nmw .nmh.on.still,.fbppt .nmw .nmh.un,.fbppt .nmw .jbh.on,.fbppt .nmw .jbh.on.un{animation:none;transform:none;opacity:1}
 .fbppt .nmh.un{animation:nmS .42s cubic-bezier(.6,0,.8,.4) reverse forwards}
 .fbppt .sl .bigst.unslam{animation:stS .38s cubic-bezier(.6,0,.8,.4) reverse forwards}
 .fbppt .spot{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse 38% 60% at 50% 45%,#fff3 0,transparent 70%);opacity:0;transition:opacity 1s}.fbppt .spot.on{opacity:1}
@@ -587,7 +591,7 @@
     // 발표 순서는 매번 무작위 (T1부터 차례로 나오면 누군지 뻔하니까)
     const MS = A.mem.slice(); for (let i = MS.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [MS[i], MS[j]] = [MS[j], MS[i]]; }
     MS.forEach(m => { const st = m.stamp, p0 = m.praise[0];
-      out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="job jbh" data-j="${esc(m.job)}" data-bg="${api.ROLE_C[m.role] || '#888'}">？</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></h2>
+      out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="nmw"><span class="job jbh" data-j="${esc(m.job)}" data-bg="${api.ROLE_C[m.role] || '#888'}">？</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></span></h2>
         <div class="stkl"><div>${awH(A, m.name, 1)}${p0 ? `<div class="hlp"><i>${p0.ic}</i><span>${hd(p0.t)}</span></div>` : ''}<ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div>
         <div class="bigst hide" style="--c1:${st[2]};--c2:${st[3]}"><div><span>${st[1]}</span>${st[0]}</div></div></div>`); });
     out.push(`<div class="kk" style="margin-top:auto">PART 2</div><h1 style="margin-bottom:auto">📝 오답노트<div class="sub">파티 전체가 같이 고칠 것 · 클리어에 가장 방해되는 것부터</div></h1>`);
@@ -708,15 +712,16 @@
       if (sl.querySelector('.fx-curt') && fwd) { const HOLD = 1300, OPEN = 2600; stopC = curtain(curt, HOLD, OPEN); SFX.roll(1.2);
         fxT.push(setTimeout(() => SFX.swish(2.6), HOLD - 50), setTimeout(() => { SFX.fanfare(); confetti(ov, 130); }, HOLD + 1500)); } };
     // PPT처럼: 앞으로 들어오면 가려진 처음 상태, 뒤로 돌아오면 다 공개된 끝 상태
-    const jobSet = (sl, open) => sl && sl.querySelectorAll('.jbh').forEach(j => { j.textContent = open ? j.dataset.j : '？'; j.style.background = open ? j.dataset.bg : '#55506a'; j.classList.toggle('on', !!open); });
-    const nmSet = (sl, open) => { if (!sl) return; jobSet(sl, open); sl.querySelectorAll('.nmh').forEach(el => { el.classList.remove('on', 'still', 'un'); if (open) { el.classList.add('on', 'still'); el.textContent = el.dataset.n; } else el.innerHTML = '？？？<small>클릭!</small>'; });
+    const jobSet = (sl, open) => sl && sl.querySelectorAll('.jbh').forEach(j => { j.textContent = open ? j.dataset.j : '？'; j.style.background = open ? j.dataset.bg : '#55506a'; j.classList.toggle('on', !!open); j.classList.remove('un'); });
+    const wSet = (el, add, rm) => { const w = el && el.closest('.nmw'); if (!w) return; (rm || []).forEach(c => w.classList.remove(c)); (add || []).forEach(c => w.classList.add(c)); };
+    const nmSet = (sl, open) => { if (!sl) return; jobSet(sl, open); sl.querySelectorAll('.nmw').forEach(w => { w.classList.remove('on', 'still', 'un'); if (open) w.classList.add('on', 'still'); }); sl.querySelectorAll('.nmh').forEach(el => { el.classList.remove('on', 'still', 'un'); if (open) { el.classList.add('on', 'still'); el.textContent = el.dataset.n; } else el.innerHTML = '？？？<small>클릭!</small>'; });
       sl.querySelectorAll('.bigst').forEach(b => { b.classList.remove('slam', 'unslam'); b.classList.toggle('hide', !open); }); };
     const unreveal = el => { if (!el || el.classList.contains('un')) return false; const sl = el.closest('.sl'), bs = sl && sl.querySelector('.bigst:not(.hide)');
       fxT.forEach(clearTimeout); fxT = []; SFX.swish(.45);
       if (bs) { bs.classList.remove('slam'); bs.classList.add('unslam'); }
-      fxT.push(setTimeout(() => { el.classList.remove('still'); el.classList.add('un'); const j = sl && sl.querySelector('.jbh.on'); if (j) j.classList.add('un'); }, bs ? 220 : 0), setTimeout(() => nmSet(sl, false), (bs ? 220 : 0) + 430)); return true; };
+      fxT.push(setTimeout(() => { el.classList.remove('still'); el.classList.add('un'); wSet(el, ['un'], ['still']); const j = sl && sl.querySelector('.jbh.on'); if (j) j.classList.add('un'); }, bs ? 220 : 0), setTimeout(() => nmSet(sl, false), (bs ? 220 : 0) + 430)); return true; };
     const revealed = () => { const sl = stage.querySelectorAll('.sl')[cur]; return sl && sl.querySelector('.nmh.on:not(.un)'); };
-    const reveal = el => { if (!el || el.classList.contains('on')) return false; el.classList.remove('un', 'still'); el.classList.add('on'); el.textContent = el.dataset.n; jobSet(el.closest('.sl'), 1); SFX.stamp(); ov.classList.remove('shk'); void ov.offsetWidth; ov.classList.add('shk');
+    const reveal = el => { if (!el || el.classList.contains('on')) return false; el.classList.remove('un', 'still'); el.classList.add('on'); el.textContent = el.dataset.n; jobSet(el.closest('.sl'), 1); wSet(el, ['on'], ['un', 'still']); SFX.stamp(); ov.classList.remove('shk'); void ov.offsetWidth; ov.classList.add('shk');
       const sl = el.closest('.sl'), bs = sl && sl.querySelector('.bigst.hide'); fxT.push(setTimeout(() => { if (bs) { bs.classList.remove('hide'); bs.classList.add('slam'); SFX.stamp(); } SFX.tada(); const r = ov.getBoundingClientRect(), q = el.getBoundingClientRect(); confetti(ov, 40, (q.left + q.width / 2 - r.left) / r.width * 100); }, 380)); return true; };
     const unrevealed = () => { const sl = stage.querySelectorAll('.sl')[cur]; return sl && sl.querySelector('.nmh:not(.on)'); };
     { const vr = ov.querySelector('.vol input'), vm = ov.querySelector('.vm'); let last = SFX.vol || .6; const sh = () => { vr.value = Math.round(SFX.vol * 100); vm.textContent = SFX.vol > 0 ? (SFX.vol > .5 ? '🔊' : '🔉') : '🔇'; }; sh();
