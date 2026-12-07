@@ -304,7 +304,7 @@ html.jh-on .rv-fab{display:none}
 .rv article.duty:hover{transform:translateY(-3px);box-shadow:0 18px 34px -18px rgba(60,40,90,.45),inset 0 1px 0 rgba(255,255,255,.9)}
 .rv article.t-던전{--ac:#2f7fc9;--t1:#eef6fc;--t2:#dcebf8}.rv article.t-토벌전{--ac:#c8742a;--t1:#fdf5ea;--t2:#f9e4cb}.rv article.t-레이드{--ac:#7556d8;--t1:#f4f1fd;--t2:#e4dcfa}.rv article.t-필드{--ac:#3b9a5c;--t1:#f0f9f0;--t2:#dcf1df}.rv article.t-ACT{--ac:#d0547a;--t1:#fdf1f4;--t2:#f8dfe6}
 .rv article.duty.hasimg{min-height:176px;padding:0}
-.rv article.duty .dimg{position:absolute;left:0;top:0;bottom:0;width:64%;background:#cfd6de center/cover no-repeat;pointer-events:none;--cut:26%;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%));mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%));animation:rvImg 1.5s cubic-bezier(.65,0,.25,1) both}
+.rv article.duty .dimg{position:absolute;left:0;top:0;bottom:0;width:64%;background:#cfd6de center/cover no-repeat;pointer-events:none;--cut:26%;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%));mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%))}
 .rv article.duty.open .dimg{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%)),linear-gradient(180deg,#000 55%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 0,#000 var(--cut),transparent calc(var(--cut) + 48%)),linear-gradient(180deg,#000 55%,transparent 100%);mask-composite:intersect}
 .rv article.duty{transition:transform .2s,box-shadow .2s,background-color .6s}
 .rv article.duty .dbody{overflow:hidden}
@@ -312,13 +312,16 @@ html.jh-on .rv-fab{display:none}
 @property --cut{syntax:'<percentage>';inherits:false;initial-value:26%}
 @keyframes rvImg{0%{--cut:100%;transform:scale(1.07);opacity:0}18%{opacity:1}42%{--cut:100%}100%{--cut:26%;transform:none}}
 .rv article.duty.hasimg>.dtop{position:relative;padding:18px 16px 16px 43%;min-height:176px;box-sizing:border-box;justify-content:center;border-radius:22px 22px 0 0}
-.rv article.duty.hasimg>.dtop>:not(.dimg){position:relative;animation:rvTxt .6s .75s cubic-bezier(.2,.8,.2,1) both}
-.rv article.duty.hasimg>.dtop>:nth-child(2){animation-delay:.82s}.rv article.duty.hasimg>.dtop>:nth-child(3){animation-delay:.9s}.rv article.duty.hasimg>.dtop>:nth-child(4){animation-delay:.98s}
+.rv article.duty.hasimg>.dtop>:not(.dimg){position:relative}
+/* 카드는 위에서부터 차례로 살짝 떠오르며 등장 */
+.rv .dgrid>article.duty{animation:rvCard .5s cubic-bezier(.2,.8,.2,1) both}
+.rv .dgrid>article.duty:nth-child(2){animation-delay:45ms}.rv .dgrid>article.duty:nth-child(3){animation-delay:90ms}.rv .dgrid>article.duty:nth-child(4){animation-delay:135ms}.rv .dgrid>article.duty:nth-child(5){animation-delay:180ms}.rv .dgrid>article.duty:nth-child(6){animation-delay:225ms}.rv .dgrid>article.duty:nth-child(7){animation-delay:270ms}.rv .dgrid>article.duty:nth-child(8){animation-delay:315ms}.rv .dgrid>article.duty:nth-child(9){animation-delay:360ms}.rv .dgrid>article.duty:nth-child(10){animation-delay:405ms}.rv .dgrid>article.duty:nth-child(11){animation-delay:450ms}.rv .dgrid>article.duty:nth-child(12){animation-delay:495ms}.rv .dgrid>article.duty:nth-child(n+13){animation-delay:540ms}
+@keyframes rvCard{from{opacity:0;transform:translateY(14px)}}
 @keyframes rvTxt{from{opacity:0;transform:translateX(16px)}}
 .rv article.duty.hasimg .dbody{padding:0 18px 18px;position:relative}
 .rv article.duty.hasimg header{flex-direction:column;align-items:flex-start;gap:4px}
 .rv article.duty.hasimg .stat{padding:6px 10px;font-size:11.5px;line-height:1.55;white-space:normal;width:fit-content;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}.rv article.duty.hasimg .stat b{font-size:15px}.rv article.duty .stat .nb{white-space:nowrap}
-@media(prefers-reduced-motion:reduce){.rv article.duty .dimg,.rv article.duty.hasimg>.dtop>*{animation:none}}
+@media(prefers-reduced-motion:reduce){.rv .dgrid>article.duty{animation:none}}
 .rv article.duty header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .rv article.duty .badge{font-size:11.5px;font-weight:800;color:var(--ac);border-radius:999px;padding:3px 10px;background:rgba(255,255,255,.85);box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .rv article.duty .when{font-size:12px;color:var(--ac);font-weight:700}
@@ -827,7 +830,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     // ② 그날 트라이: 전반 vs 후반으로 나눠서 나아진 것 / 아직 부족한 것 (바로 앞 한 판보다 흐름이 보임)
     const dk = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
     const lastDay = rows.length ? dk(rows[rows.length - 1].x.at) : '', dayRows = rows.filter(r => dk(r.x.at) === lastDay), DR = dayRows.length >= 2 ? dayRows : rows;
-    const dayLbl = DR.length ? new Date(DR[0].x.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) : '';
+    const dayLbl = DR.length && DR === dayRows ? new Date(DR[0].x.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) : '';
     const hz = Math.ceil(DR.length / 2), E1 = DR.slice(0, hz), E2 = DR.slice(hz);
     const better = [], worse = [];
     const avA = a => { const v = a.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
