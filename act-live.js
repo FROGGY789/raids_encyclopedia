@@ -46,6 +46,7 @@
   const S = { ws: null, status: 'off', msg: '', me: null, meId: null, zone: { id: '', name: '' }, actors: new Map(), party: new Set(), fight: null, lastSaved: null, retry: null, seen: 0, listeners: new Set() };
   const emit = () => S.listeners.forEach(f => { try { f(); } catch (e) {} });
 
+  function wmSeed(F) { const W = S.wmPre || {}; F.wm = Object.keys(W).filter(k => W[k]).map(k => [0, k, Math.round(W[k][0] * 10) / 10, Math.round(W[k][1] * 10) / 10]); return F; }
   function newFight(t) {
     return { zin: S.zin || null, start: t, last: t, end: null, inst: !!S.inst, zone: Object.assign({}, S.zone), result: null, P: new Map(), enemies: new Map(), tickAvg: {}, dotIds: new Set(), hotIds: new Set(), bossCasts: [], hits: new Map(), deaths: [], ab: {}, au: new Map(), tu: [] };
   }
@@ -90,7 +91,7 @@
     if (type === '11') { S.party = new Set(L.slice(3, 3 + (+L[2] || 0))); return; }
     if (type === '260') { // 전투 시작·끝 (게임 기준)
       const inGame = L[3] === '1';
-      if (inGame && !S.fight) { S.fight = newFight(t); emit(); }
+      if (inGame && !S.fight) { S.fight = wmSeed(newFight(t)); emit(); }
       else if (!inGame && S.fight) {
         const k = zoneKind(S.fight.zone);
         if ((k === '토벌전' || k === '레이드') && !S.fight.result) { S.fight.pause = t; emit(); } // 30초 안에 다시 붙으면 같은 판(다음 페이즈)
@@ -162,7 +163,8 @@
       return;
     }
     if (type === '27' || type === '28' || type === '35') { // 머리 위 징 · 필드 마커 · 선(테더) — 다시보기용
-      const F = S.fight; if (!F) { if (type === '28') { (S.wmPre = S.wmPre || {})[L[3]] = L[2] === 'Delete' ? null : [+L[6], +L[7]]; } return; }
+      if (type === '28') (S.wmPre = S.wmPre || {})[L[3]] = L[2] === 'Delete' ? null : [+L[6], +L[7]]; // 바닥 징은 깔 때만 찍힘 → 같은 지역 다음 트라이에도 이어 줌
+      const F = S.fight; if (!F) return;
       const rt = t - F.start;
       if (type === '27') (F.mk || (F.mk = [])).push([rt, L[2], L[6]]);
       else if (type === '28') (F.wm || (F.wm = [])).push([rt, L[3], L[2] === 'Delete' ? null : Math.round(+L[6] * 10) / 10, L[2] === 'Delete' ? null : Math.round(+L[7] * 10) / 10]);
@@ -230,7 +232,7 @@
   function onAbility(L, t) {
     const src = L[2], tgt = L[6], abil = (window.JamKoName ? window.JamKoName(L[5]) : L[5]) || L[4];
     // 자동 전투 감지: 260 줄이 없을 때를 대비해 파티가 적을 치면 시작
-    if (!S.fight && ((isPlayer(src) && isEnemy(tgt)) || (isEnemy(src) && isPlayer(tgt)))) S.fight = newFight(t);
+    if (!S.fight && ((isPlayer(src) && isEnemy(tgt)) || (isEnemy(src) && isPlayer(tgt)))) S.fight = wmSeed(newFight(t));
     const F = S.fight; if (!F) return;
     F.last = Math.max(F.last, t);
     // 다시보기용: 적 기술이 실제로 터진 자리 [ms, 이름, 시전자, x, y, 방향, 대상] (같은 시전자·기술은 1.5초에 한 번)
@@ -309,7 +311,7 @@
   // 저장 안 한 전투 기록 (실시간 탭에 이유 표시)
   function skip(F, why) { if (S.batch) return; S.skips = [{ t: F.start, zone: F.zone && F.zone.name, why }].concat(S.skips || []).slice(0, 8); }
   // 해석기 버전 — 고칠 때마다 올림. 화면 · 저장 파일에 남아서 어느 해석기로 저장됐는지 알 수 있음
-  const PARSER_V = '12-07·1';
+  const PARSER_V = '12-07·2';
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
@@ -526,7 +528,28 @@
   }
   async function getSum(id, month) {
     const s = lsGet(LOCAL_KEY, []).find(x => x.id === id) || await getFight(id, month);
+    try { await wmFill(s); } catch (e) {}
     return window.JamUnk ? window.JamUnk.fix(s) : s;
+  }
+  // 예전 기록: 바닥 징은 깐 트라이에만 찍혀 있음 → 같은 입장(zin)의 앞 트라이에 깔린 징을 0초에 이어 붙임
+  const WMZ = new Map();
+  async function wmFill(s) {
+    if (!s || s._wmF || !s.zin) return; s._wmF = 1;
+    if ((s.wm || []).some(m => m[0] <= 1500 && m[2] != null)) return;
+    let st = WMZ.get(s.zin + ':' + s.start);
+    if (!st) {
+      let rows = []; try { rows = (await list()) || []; } catch (e) { rows = []; }
+      const prev = rows.filter(r => r.zin === s.zin && r.start < s.start).sort((a, b) => b.start - a.start).slice(0, 25);
+      st = {};
+      for (const r of prev) {
+        let p = null; try { p = lsGet(LOCAL_KEY, []).find(x => x.id === r.id) || await getFight(r.id, r.month); } catch (e) { p = null; }
+        if (!p || !(p.wm || []).length) continue;
+        p.wm.forEach(m => { st[m[1]] = m[2] == null ? null : [m[2], m[3]]; }); break;
+      }
+      WMZ.set(s.zin + ':' + s.start, st);
+    }
+    const seed = Object.keys(st).filter(k => st[k]).map(k => [0, k, st[k][0], st[k][1]]);
+    if (seed.length) s.wm = seed.concat(s.wm || []);
   }
   // 전투 파일: 이 PC → 비공개 저장소(관리자) → 방문자는 공격대에 담겨 공개된 암호문
   async function getFight(id, month) {

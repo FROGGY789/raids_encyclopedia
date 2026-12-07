@@ -101,7 +101,7 @@
 .jf .jbody.jin{animation:jfIn .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes jfIn{from{opacity:0;filter:blur(8px);transform:translateY(10px) scale(.99)}to{opacity:1;filter:none;transform:none}}
 .jf .top .jppt{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0!important;border-radius:999px!important;padding:9px 16px!important;font-weight:900!important;font-size:14px!important;color:#fff!important;background:linear-gradient(120deg,#ff7a59,#e8457c 50%,#8a5cff)!important;box-shadow:0 12px 26px -12px #e8457c;cursor:pointer}
-.jf .top .jppt:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.jf .top .jppt[hidden]{display:none!important}.jf .top .jppt:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .jf .pgrid1{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:14px;margin-bottom:14px}.jf .pgrid1>section{margin:0}
 .jf .pgrid3{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:14px;margin-bottom:14px}.jf .pgrid3>section{margin:0}
 @media(max-width:1000px){.jf .pgrid1,.jf .pgrid3{grid-template-columns:1fr}}
@@ -388,7 +388,7 @@
     return `<div class="top"><button type="button" class="back">← 기록으로</button>
       <h2>${esc(f.name)}</h2><span class="chip ${f.kill ? 'kill' : 'wipe'}">${f.kill ? (S.deaths.length === 0 ? '완벽 클리어' : S.deaths.length / Math.max(1, S.players.length || 8) <= 0.25 ? '무난 클리어' : '간신히 클리어') : '와이프 ' + (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '')}</span>
       <span class="meta">${esc(((n) => window.JamZoneKo && S.opt.src !== 'act' ? window.JamZoneKo(n, f.name) : n)((f.gameZone && f.gameZone.name) || (R.zone && R.zone.name) || ''))} · ${mmss(S.dur)} · ${new Date(R.startTime + f.startTime).toLocaleString('ko-KR')}</span>
-      ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span>${window.JamFB ? '<button type="button" class="jppt" title="오늘 릴의 칭찬스티커·오답노트를 발표용 슬라이드로">🎞 종합 피드백</button>' : ''}</div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
+      ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span>${window.JamFB ? `<button type="button" class="jppt"${S.mode === 'fb' ? '' : ' hidden'} title="오늘 릴의 칭찬스티커·오답노트를 발표용 슬라이드로">🎞 종합 피드백</button>` : ''}</div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
       <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
       <div class="jmode" role="group" aria-label="보기">${S.opt.cmpSquad ? '<button type="button" class="jcmp" aria-pressed="false">📊 트라이 비교<small>공격대에 담은 판만</small></button>' : ''}${window.JamFB ? `<button type="button" data-mode="fb" aria-pressed="${S.mode === 'fb'}">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>` : ''}<button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div>
@@ -409,7 +409,7 @@
     S.el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { if (S.tab === b.dataset.tab) return; S.tab = b.dataset.tab; swap(S); }));
     { const pb = S.el.querySelector('.jppt'); if (pb) pb.addEventListener('click', () => window.JamFB.ppt(S, fbApi)); }
     { const cb = S.el.querySelector('.jcmp'); if (cb) cb.addEventListener('click', () => S.opt.cmpSquad()); }
-    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
+    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; { const pb = S.el.querySelector('.jppt'); if (pb) pb.hidden = m !== 'fb'; } S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
   }
   // 모드·탭 바꿀 때: 지금 내용을 살짝 흐리게 빼고 → 새 내용을 부드럽게 (뚝 끊기지 않게)
   function swap(S) {
@@ -1548,6 +1548,16 @@
       });
       dc.D.forEach(x => { if (x.cat === 'mech') { const n = x.kb ? abName(S, x.kb.g) : x.d.by; if (AUTO.test(String(n || '').trim())) return; const g = pg(n); g.deaths++; if (!g.ts.length) g.ts.push(x.d.t); } });
     }
+    // 공략 카드에 이름이 안 나오는 공격(쫄·부가 피해 등) → 같은 시간대(앞 12초·뒤 6초)에 나온, 카드에 있는 공격 이름으로 이어 줌 (예: 「피 빨기」 → 그 패턴의 카드)
+    const al = {};
+    try { const NL = window.JamNoteLink, rid = NL && dc && NL.raidOf(zoneOf(S)); if (rid) {
+      const ok = new Map(), lk = n => ok.has(n) ? ok.get(n) : ok.set(n, !!NL.cardOf(rid, n)).get(n), L = dc.CL.filter(c => !AUTO.test(String(c.n || '').trim()));
+      const want = new Set([...pain.keys(), ...dc.big.map(b => b.n), ...(dc.spl || []).map(q => q.n)]);
+      want.forEach(n => { if (!n || lk(n)) return;
+        const ts = L.filter(c => c.n === n).map(c => c.t).concat((pain.get(n) || { ts: [] }).ts), vote = new Map();
+        ts.forEach(t => { let best = null, bd = 1e9; L.forEach(c => { if (c.n === n || !lk(c.n)) return; const dt = t - c.t; if (dt > 12000 || dt < -6000) return; const w = dt >= 0 ? dt : -dt * 2; if (w < bd) { bd = w; best = c.n; } }); if (best) vote.set(best, (vote.get(best) || 0) + 1); });
+        const top = [...vote].sort((a, b) => b[1] - a[1])[0]; if (top) al[n] = top[0]; });
+    } } catch (e) {}
     const W = bursts(S);
     const live = Math.max(1, S.dur - (S.downMs || 0));
     const players = [];
@@ -1565,7 +1575,7 @@
       } catch (e) {}
     }
     const half = Math.ceil((S.players.length || 8) / 2);
-    return { v: 3, id: o.code, kill: !!S.fight.kill, pct: S.fight.fightPercentage, dur: S.dur, size: S.players.length,
+    return { v: 4, al, id: o.code, kill: !!S.fight.kill, pct: S.fight.fightPercentage, dur: S.dur, size: S.players.length,
       deaths: dc ? dc.D.map(x => ({ t: x.d.t, cat: x.cat, sk: x.kb ? abName(S, x.kb.g) : x.d.by, n: x.n, name: x.name, role: role.get(x.id) || 'D' })) : S.deaths.map(d => ({ t: d.t, cat: 'etc', sk: d.by, n: 0, name: d.name, role: role.get(d.id) || 'D' })),
       wipe: dc && dc.wipe ? { t: dc.wipe.t, sk: dc.wipe.first.kb ? abName(S, dc.wipe.first.kb.g) : dc.wipe.first.d.by, cat: dc.wipe.first.cat, chain: dc.wipe.chain.length } : null,
       timeout: !S.fight.kill && S.deaths.length < half,

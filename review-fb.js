@@ -3,7 +3,8 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 3;
+  const FB_KEY = 'jamkeon.fb.d1', DV = 4;
+  let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
   const lsGet = () => { try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}'); } catch (e) { return {}; } };
   const lsPut = (id, d) => { try { const m = lsGet(); m[id] = d; const ks = Object.keys(m); if (ks.length > 160) ks.slice(0, ks.length - 160).forEach(k => delete m[k]); localStorage.setItem(FB_KEY, JSON.stringify(m)); } catch (e) {} };
   const JOp = w => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '은' : '는'; };
@@ -190,6 +191,7 @@
   const PART_PRAISE = { 'GCD 적용': '이동 중에도 글쿨을 안 놓침', '재사용 기술': '쿨 돌아오면 바로바로, 버리는 쿨이 없음', '기믹 처리': '장판을 읽는 눈이 좋음', '생존': '목숨 관리가 안정적', '딜사이클': '스킬 순서가 깔끔함', '시너지 맞추기': '버스트 타이밍 감각이 좋음', '오버힐': '힐을 낭비 없이 딱 필요한 만큼', '도트 유지': '도트 관리가 꼼꼼함' };
   const STAMP = [['참 잘했어요', '🌸', '#ff8a5b', '#e8457c'], ['최고예요', '🏅', '#ffb347', '#e07b12'], ['훌륭해요', '🌟', '#7c6cff', '#4b3bd6'], ['멋져요', '✨', '#3bc9a6', '#1f8a6a'], ['든든해요', '🛡️', '#5f9bff', '#2f6fe4'], ['성장왕', '🚀', '#58d68d', '#1f9d55'], ['수호천사', '👼', '#ffc94d', '#f08a24']];
   function agg(D, R, api) {
+    AL = {}; D.forEach(d => Object.entries((d && d.al) || {}).forEach(([k, v]) => { if (!AL[k]) AL[k] = v; }));
     D = D.slice().sort((a, b) => (a.n || 0) - (b.n || 0));
     const N = D.length, out = { N, D, R };
     if (!N) return out;
@@ -399,37 +401,44 @@
   // 공략 카드 찾기 + 그 카드로 만든 "이 패턴은 / 이렇게 고치기"
   function cardInfo(zone, ab) {
     const NL = window.JamNoteLink; if (!NL || !ab) return null;
-    const r = NL.raidOf(zone), f = r && NL.cardOf(r, ab); if (!f) return null;
+    const r = NL.raidOf(zone); let f = r && NL.cardOf(r, ab), via = ''; if (!f && r && AL[ab]) { f = NL.cardOf(r, AL[ab]); via = AL[ab]; } if (!f) return null;
     const ph = f.ph.id, ci = f.ci, c = f.card;
     const st = (c.steps || []).map((h, i) => ({ h: tx(h), ex: window.JamEx ? tx(window.JamEx(c, ph, ci, i)) : '' })).filter(x => x.h);
     const pc = (f.ph.cards || [])[ci - 1], nc = (f.ph.cards || [])[ci + 1];
     const short = t => { t = String(t || '').replace(/^\[[^\]]+\]\s*/, ''); return t.length > 70 ? t.slice(0, 70) + '…' : t; };
     const prevT = pc ? tx(pc.h) : '', prevLast = pc && (pc.steps || []).length ? short(tx(pc.steps[pc.steps.length - 1])) : '';
-    const tipTxt = [tx(c.cap), st[0] && (st[0].ex || st[0].h)].filter(Boolean).join(' — ');
+    // 툴팁: 그 기술이 뭔지만 한 줄 (카드 요약에서 「이름 = 설명」 부분, → 뒤 처리법은 빼고)
+    const abNm = String(via || ab || ''), segs0 = tx(c.cap).split(/\s·\s/), sg = segs0.find(t => abNm && t.includes(abNm) && t.includes('=')) || segs0.find(t => abNm && t.includes(abNm));
+    let tipTxt = sg ? sg.split(/\s*→\s*/)[0].trim() : ((st[0] && (st[0].ex || st[0].h)) || '').split(/[.。!?]\s/)[0];
+    if (via && tipTxt) tipTxt = `「${ab}」 — 「${via}」 패턴 중에 나오는 공격 · ` + tipTxt;
     const flow = [];
     if (prevT) flow.push(`직전 패턴 「${prevT}」${prevLast ? `(${prevLast})` : ''} 끝나면 → 곧바로 ${short(st[0] ? st[0].h : f.title)}`);
     st.slice(0, 4).forEach((x, i) => flow.push(`${i + 1}. ${x.h}`));
     if (c.tip) flow.push('💡 ' + tx(c.tip));
     if (nc) flow.push(`이거 넘기면 다음은 「${tx(nc.h)}」 — 처리 끝난 자리에서 바로 준비`);
     let mit = [], fx = []; try { const M = window.JamMit, key = ph + ':' + ci; fx = M ? M.fx(key) : []; const set = M && M.setOfPhase(ph), P = set && M.plan(set); if (P) mit = P.rows.filter(rw => rw.ph === ph && rw.ci === ci); } catch (e) {}
-    return { mit, fx, prevT, nextT: nc ? tx(nc.h) : '', r, f, title: f.title, cap: tx(c.cap), st, tip: tipTxt.length > 220 ? tipTxt.slice(0, 220) + '…' : tipTxt, flow, has3d: !!(c.d && window.Arena3D) };
+    return { ab: via || ab, via, mit, fx, prevT, nextT: nc ? tx(nc.h) : '', r, f, title: f.title, cap: tx(c.cap), st, tip: tipTxt.length > 90 ? tipTxt.slice(0, 90) + '…' : tipTxt, flow, has3d: !!(c.d && window.Arena3D) };
   }
   // 실전 피드백: 공략 카드(처리 순서·직전/다음 패턴·경감 계획·징)를 붙여서 무슨 일이 / 리플레이로 보면 / 이렇게 고치기
   function prac(x, zone, c) { // c = PPT용 압축 (칸 안에 딱 끝나게)
     const ci = x.nl ? cardInfo(zone, x.nl) : null;
     if (!ci) return { ci, what: x.what.slice(0, c ? 3 : 9), seen: x.seen.concat(x.seenG || []).slice(0, c ? 3 : 9), fix: x.fix.slice(0, c ? 4 : 9) };
     const short = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; };
-    const nmA = String(x.nl || ''), segs = String(ci.cap || '').split(/\s·\s/), seg = segs.find(t => t.includes(nmA)) || segs[0] || (ci.st[0] && ci.st[0].h) || '';
+    const nmA = String(ci.ab || x.nl || ''), segs = String(ci.cap || '').split(/\s·\s/), seg = segs.find(t => t.includes(nmA)) || segs[0] || (ci.st[0] && ci.st[0].h) || '';
     const allTxt = ci.st.map(q => q.h).join(' ') + ' ' + seg, stackP = /모임|모여|붙기|붙어|발밑|뭉치/.test(allTxt), spreadP = /산개|흩어|퍼지/.test(allTxt);
     const m = (x.seen[0] || '').match(/무리 밖 (\d+)번 · 무리 안 (\d+)번/), far = m ? +m[1] : 0, pack = m ? +m[2] : 0;
-    const seen = [`정답: ${short(seg, c ? 34 : 80)}`].concat(x.seen.slice(0, c ? 1 : 9));
+    const seen = (ci.via ? [`「${x.nl}」 = 「${ci.via}」 패턴 중에 나오는 공격`] : []).concat([`정답: ${short(seg, c ? 34 : 80)}`]).concat(x.seen.slice(0, c ? (ci.via ? 0 : 1) : 9));
     if (m && pack > far && stackP) seen.push(c ? '모인 건 OK — 자리가 안전지대 밖' : '모인 건 공략대로 — 문제는 모인 자리가 안전지대에서 벗어난 것 (더 바짝·정확히)');
     else if (m && pack > far && spreadP) seen.push(c ? '산개 때 무리에 남음 — 징 확인 늦음' : '흩어져야 할 때 무리에 남아 있었음 — 징 확인 늦음');
     else if (m && far > pack && stackP) seen.push(c ? '집합 때 혼자 떨어짐 — 타이밍 늦음' : '모여야 할 때 혼자 떨어져 있었음 — 집합 타이밍 늦음');
     else if (m && far > pack) seen.push(c ? '산개는 OK — 자기 자리 아님' : '흩어진 건 맞는데 자기 자리가 아님 — 산개 위치 다시 맞추기');
     const fix = [];
-    if (ci.prevT) fix.push(`➡ 직전 「${short(ci.prevT.replace(/^\[[^\]]+\]\s*/, '').split(/\s*→\s*/)[0], c ? 12 : 24)}」 끝나면: ${short((ci.st[0] ? ci.st[0].h : ci.title).replace(/^\[[^\]]+\]\s*/, ''), c ? 28 : 60)}`);
-    ci.st.slice(ci.prevT ? 1 : 0, c ? 3 : 4).forEach((q, k) => fix.push(`${k + (ci.prevT ? 2 : 1)}. ${short(c ? q.h.replace(/^\[[^\]]+\]\s*/, '') : q.h, c ? 40 : 70)}`));
+    // 한 카드에 기믹이 여러 개 이어지면(달의 원동력 → 유성 폭풍 → …) 이 공격이 나오는 단계부터: 바로 앞 단계가 「직전」
+    const nb = t => String(t || '').replace(/^\[[^\]]+\]\s*/, ''), i0 = Math.max(0, ci.st.findIndex(q => q.h.includes(nmA)));
+    const pv = i0 > 0 ? (ci.st[i0 - 1].h.match(/^\[([^\]]+)\]/) || [])[1] || nb(ci.st[i0 - 1].h) : ci.prevT ? nb(ci.prevT).split(/\s*→\s*/)[0] : '';
+    const S0 = ci.st.slice(i0);
+    if (pv) fix.push(`➡ 직전 「${short(pv, c ? 12 : 24)}」 끝나면: ${short(nb(S0[0] ? S0[0].h : ci.title), c ? 28 : 60)}`);
+    S0.slice(pv ? 1 : 0, c ? 3 : 4).forEach((q, k) => fix.push(`${k + (pv ? 2 : 1)}. ${short(c ? nb(q.h) : q.h, c ? 40 : 70)}`));
     ci.fx.slice(0, c ? 1 : 2).forEach(q => fix.push(`🎯 ${q[1]} → ${short(q[2], 40)}`));
     ci.mit.slice(0, c ? 1 : 2).forEach(rw => { const u = rw.use.map(v => v.txt ? v.txt : `${v.who} ${v.name}`).join(' · '); if (u) fix.push(`🛡️ ${c ? '' : rw.name + ': '}${short(u, c ? 30 : 60)}`); });
     if (ci.nextT && !c) fix.push(`↪ 다음 「${short(ci.nextT.replace(/^\[[^\]]+\]\s*/, ''), 24)}」 — 처리 끝난 자리에서 바로 준비`);
@@ -438,8 +447,8 @@
   }
   const bl = L => `<ul class="bl">${L.filter(Boolean).map(t => `<li${/^(\d+\.|➡|↪|🎯|🛡|💡)/u.test(t) ? ' class="nb"' : ''}>${hi(t)}</li>`).join('')}</ul>`;
   // 「기술 이름」에 마우스를 올리면 무슨 기술인지
-  const tipName = (t, zone, ab) => { const ci = cardInfo(zone, ab); const h = esc(t); if (!ci || !ci.tip) return h; return h.replace(/「([^」]+)」/, (m, n) => `「<span class="fbtip" tabindex="0" data-tip="${esc(ci.title + ' · ' + ci.tip)}">${n}</span>」`); };
-  const g3dBtn = (x, zone, cls) => { if (!x.nl) return ''; const ci = cardInfo(zone, x.nl); return ci ? `<button type="button" class="fb3d ${cls || ''}" data-ab="${esc(x.nl)}" title="「${esc(ci.title)}」 공략">${ci.has3d ? '🧊 공략 보기 (3D)' : '📖 공략 보기'}</button>` : ''; };
+  const tipName = (t, zone, ab) => { const ci = cardInfo(zone, ab); const h = esc(t); if (!ci || !ci.tip) return h; return h.replace(/「([^」]+)」/, (m, n) => `「<span class="fbtip" tabindex="0" data-tip="${esc(ci.tip)}">${n}</span>」`); };
+  const g3dBtn = (x, zone, cls) => { if (!x.nl) return ''; const ci = cardInfo(zone, x.nl); return ci ? `<button type="button" class="fb3d ${cls || ''}" data-ab="${esc(ci.ab)}" title="「${esc(ci.title)}」 공략">${ci.has3d ? '🧊 공략 보기 (3D)' : '📖 공략 보기'}</button>` : ''; };
   const g3dBind = (root, zone) => root.querySelectorAll('.fb3d').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); const ci = cardInfo(zone, b.dataset.ab); if (!ci) return; if (ci.has3d) window.JamNoteLink.open3d(ci.f); else window.JamNoteLink.popup(zone, b.dataset.ab, b); }));
   // 그 기믹의 공략 카드: 처리 순서 · 징/디버프 · 외생기 추천 (공략일지 데이터)
   function guideHtml(zone, ab) {
@@ -479,7 +488,7 @@
     ov.addEventListener('click', e => { if (e.target === ov) close(); });
     try { off = await rpMount(ov.querySelector('.rh'), ov.querySelector('.m'), R, id, t, zone); } catch (e) { ov.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; }
   }
-  const rpBind = (root, S, api, host) => root.querySelectorAll('.fbrpb').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); rpOpen((host && host.closest && host.closest('dialog')) || [...document.querySelectorAll('dialog[open]')].pop() || document.body, (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, api.zoneOf(S), b.dataset.ab); }));
+  const rpBind = (root, S, api, host) => root.querySelectorAll('.fbrpb').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); rpOpen(document.fullscreenElement || (host && host.closest && host.closest('dialog')) || [...document.querySelectorAll('dialog[open]')].pop() || document.body, (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, api.zoneOf(S), b.dataset.ab); }));
   // 오답노트 탭: 항목 바로 아래에 펼쳐서 (페이지 이동 없이) 공략 + 그 장면 리플레이
   const inBtn = x => (x.rp || x.nl) ? `<button type="button" class="fbrpi" data-ab="${esc(x.nl || '')}"${x.rp ? ` data-fr="${esc(x.rp.id)}" data-ft="${x.rp.t}"` : ''}>${x.rp ? `<span class="pl">▶</span> ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 보기` : '📖 공략 펼치기'}</button>` : '';
   function inBind(root, S, api) {
@@ -549,7 +558,7 @@
     const go = i => { if (!N) return; cur = Math.max(0, Math.min(N - 1, i)); stage.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; };
     const close = () => { document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 350); };
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
-    const key = e => { if (!ov.isConnected || document.querySelector('.fbrp')) return; { const dl = e.target && e.target.closest && e.target.closest('dialog'); if (dl && !dl.contains(ov)) return; } const k = e.key;
+    const key = e => { if (!ov.isConnected || document.querySelector('.fbrp, dialog.a3d[open], #jnl-pop')) return; /* 리플레이·3D 공략·공략 창이 떠 있으면 키는 그쪽으로 */ { const dl = e.target && e.target.closest && e.target.closest('dialog'); if (dl && !dl.contains(ov)) return; } const k = e.key;
       if (k === 'Escape') { if (document.fullscreenElement) return; e.preventDefault(); e.stopPropagation(); close(); }
       else if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); e.stopPropagation(); go(cur + 1); }
       else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); e.stopPropagation(); go(cur - 1); }

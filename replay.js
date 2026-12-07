@@ -199,7 +199,12 @@
     if (ct === 11) return { k: 'cross', w: xw || 4, l: er };
     return null;
   }
-  const shapeOf = (n, helper, hasTgt, id) => { const g = geoShape(id); if (g) return g.k === 'tgt' && !hasTgt ? { k: 'none' } : g; for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
+  // 옛 레이드는 예고 장판(omen)이 없어 게임 데이터가 그냥 「원」으로 나옴 → 공략 카드에 「도넛」이라 적힌 기술은 도넛으로 (예: 달의 원동력)
+  let CURZ = ''; const DON = new Map();
+  const cardDonut = n => { if (!n || !CURZ) return false; const k = CURZ + '|' + n; if (DON.has(k)) return DON.get(k); let v = false;
+    try { const NL = window.JamNoteLink, r = NL && NL.raidOf(CURZ), f = r && NL.cardOf(r, n); if (f) { const d = document.createElement('div'); d.innerHTML = (f.card.h || '') + ' · ' + (f.card.cap || ''); const seg = d.textContent.split(/\s[·→]\s|\s*→\s*/).filter(x => x.includes(n)); v = seg.some(x => /도넛|donut/i.test(x)); } } catch (e) {}
+    DON.set(k, v); return v; };
+  const shapeOf = (n, helper, hasTgt, id) => { if (cardDonut(n)) { const g0 = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)], er = g0 && g0[1] > 0 && g0[1] < 40 ? g0[1] : 20; return { k: 'donut', ri: Math.max(4, Math.round(er * 0.3)), ro: er + 1 }; } const g = geoShape(id); if (g) return g.k === 'tgt' && !hasTgt ? { k: 'none' } : g; for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
   function prep(sum) {
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
     if (!PL.length) return null;
@@ -328,6 +333,7 @@
   function mount0(el, sum, opt) {
     opt = opt || {};
     if (!cssOn) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); cssOn = true; }
+    CURZ = opt.zone || (sum.zone && sum.zone.name) || ''; DON.clear();
     const D = prep(sum);
     if (!D) { el.innerHTML = '<p class="empty">이 기록에는 위치 정보가 없어서 리플레이를 못 함. 위치 기록을 시작한 뒤(ACT 실시간) 한 전투부터 볼 수 있음.</p>'; return () => {}; }
     // 사망 원인(분석 결과가 있으면)
@@ -474,7 +480,7 @@
         const safe = /buf|safe|ok/.test(String(z.k || '')); ctx.globalAlpha = .22 * fade; ctx.fillStyle = safe ? '#2e9e55' : '#e5484d'; ctx.strokeStyle = safe ? '#2e9e55' : '#e5484d'; ctx.lineWidth = 1.5;
         ctx.beginPath();
         if (z.z === 'c' && z.c) { const [x, y] = noteS(z.c); ctx.arc(x, y, (z.r || 10) * k, 0, Math.PI * 2); }
-        else if (z.z === 'donut' && z.c) { const [x, y] = noteS(z.c); ctx.arc(x, y, (z.r2 || 100) * k, 0, Math.PI * 2); ctx.arc(x, y, (z.r1 || 0) * k, 0, Math.PI * 2, true); }
+        else if (z.z === 'donut' && z.c) { const [x, y] = noteS(z.c); ctx.moveTo(x + (z.r2 || 100) * k, y); ctx.arc(x, y, (z.r2 || 100) * k, 0, Math.PI * 2); ctx.moveTo(x + (z.r1 || 0) * k, y); ctx.arc(x, y, (z.r1 || 0) * k, 0, Math.PI * 2, true); }
         else if (z.z === 'cone' && z.c) { const [x, y] = noteS(z.c), w = (z.w || 90) * Math.PI / 180, d = ((z.dir || 0) - 90) * Math.PI / 180; ctx.moveTo(x, y); ctx.arc(x, y, (z.len || 100) * k, d - w / 2, d + w / 2); ctx.closePath(); }
         else if (z.z === 'band' && z.a && z.b) { const [ax, ay] = noteS(z.a), [bx, by] = noteS(z.b), L = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / L * (z.w || 10) * k / 2, ny = (bx - ax) / L * (z.w || 10) * k / 2; ctx.moveTo(ax + nx, ay + ny); ctx.lineTo(bx + nx, by + ny); ctx.lineTo(bx - nx, by - ny); ctx.lineTo(ax - nx, ay - ny); ctx.closePath(); }
         else return;
@@ -487,7 +493,7 @@
       const k = cw / 2 / (VR * 1.08), [sx, sy] = toS(x, y), fx = Math.sin(h), fy = Math.cos(h); // 게임 방향 0 = 남쪽
       ctx.beginPath();
       if (sh.k === 'c' || sh.k === 'tgt') ctx.arc(sx, sy, sh.r * k, 0, Math.PI * 2);
-      else if (sh.k === 'donut') { ctx.arc(sx, sy, sh.ro * k, 0, Math.PI * 2); ctx.arc(sx, sy, sh.ri * k, 0, Math.PI * 2, true); }
+      else if (sh.k === 'donut') { ctx.moveTo(sx + sh.ro * k, sy); ctx.arc(sx, sy, sh.ro * k, 0, Math.PI * 2); ctx.moveTo(sx + sh.ri * k, sy); ctx.arc(sx, sy, sh.ri * k, 0, Math.PI * 2, true); }
       else if (sh.k === 'line') { const px = -fy * sh.w / 2 * k, py = fx * sh.w / 2 * k, ex = sx + fx * sh.l * k, ey = sy + fy * sh.l * k; ctx.moveTo(sx + px, sy + py); ctx.lineTo(ex + px, ey + py); ctx.lineTo(ex - px, ey - py); ctx.lineTo(sx - px, sy - py); ctx.closePath(); }
       else if (sh.k === 'cone') { const d = Math.atan2(fy, fx), w = sh.deg * Math.PI / 360; ctx.moveTo(sx, sy); ctx.arc(sx, sy, sh.r * k, d - w, d + w); ctx.closePath(); }
       else if (sh.k === 'line2' || sh.k === 'cross') { const seg = (ax, ay) => { const px = -ay * sh.w / 2 * k, py = ax * sh.w / 2 * k, ex = ax * sh.l * k, ey = ay * sh.l * k; ctx.moveTo(sx - ex + px, sy - ey + py); ctx.lineTo(sx + ex + px, sy + ey + py); ctx.lineTo(sx + ex - px, sy + ey - py); ctx.lineTo(sx - ex - px, sy - ey - py); ctx.closePath(); }; seg(fx, fy); if (sh.k === 'cross') seg(-fy, fx); }
