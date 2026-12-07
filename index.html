@@ -283,7 +283,7 @@ html.jh-on.jh-hubview .nav-hov{display:none}
                       <div style="height:{{ c.imgH }}px;margin-top:12px;border-radius:14px;overflow:hidden">
                         <image-slot id="raid-{{ c.id }}" src="{{ c.img }}" shape="rounded" radius="14" placeholder="{{ c.ph }}"></image-slot>
                       </div>
-                      <div style="margin-top:12px;font-size:clamp(18px,1.6vw,23px);font-weight:600;letter-spacing:-.03em;line-height:1.2">{{ c.name }}<span style="color:#d24545;font-weight:inherit;white-space:nowrap">{{ c.suffix }}</span></div>
+                      <div style="margin-top:12px;font-size:clamp(18px,1.6vw,23px);font-weight:600;letter-spacing:-.03em;line-height:1.2">{{ c.name }}<span style="color:#d24545;font-weight:inherit;white-space:nowrap">{{ c.suffix }}</span><span title="{{ c.diffTip }}" style="margin-left:6px;font-size:.6em;font-weight:700;color:#e0a400;letter-spacing:.02em;white-space:nowrap;vertical-align:.12em">{{ c.diff }}</span></div>
                       <div style="font-size:12px;color:var(--sub,#6f6c78);margin-top:2px">{{ c.en }}</div>
                       <div style="flex:1"></div>
                       <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line,#dddbe2);padding-top:10px">
@@ -293,7 +293,7 @@ html.jh-on.jh-hubview .nav-hov{display:none}
                     </div>
                     <div style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg);background:var(--holo);border-radius:18px;padding:16px;display:flex;flex-direction:column;box-shadow:0 20px 40px -26px rgba(20,20,40,.45)">
                       <div style="display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.14em;text-transform:uppercase"><span>Try log / {{ c.no }}</span><span style="border:1px solid var(--ink,#16151a);border-radius:999px;padding:2px 8px;letter-spacing:.06em">{{ c.status }}</span></div>
-                      <div style="font-size:15px;font-weight:600;margin-top:16px;letter-spacing:-.02em">{{ c.name }}<span style="color:#d24545;font-weight:inherit;white-space:nowrap">{{ c.suffix }}</span></div>
+                      <div style="font-size:15px;font-weight:600;margin-top:16px;letter-spacing:-.02em">{{ c.name }}<span style="color:#d24545;font-weight:inherit;white-space:nowrap">{{ c.suffix }}</span><span title="{{ c.diffTip }}" style="margin-left:6px;font-size:.6em;font-weight:700;color:#e0a400;letter-spacing:.02em;white-space:nowrap;vertical-align:.12em">{{ c.diff }}</span></div>
                       <div style="display:flex;align-items:baseline;gap:4px;margin-top:6px"><span style="font-size:48px;font-weight:500;letter-spacing:-.04em;line-height:1">{{ c.tries }}</span><span style="font-size:14px">릴 트라이</span></div>
                       <div style="display:grid;margin-top:16px">
                         <sc-for list="{{ c.rows }}" as="row" hint-placeholder-count="4">
@@ -333,7 +333,7 @@ html.jh-on.jh-hubview .nav-hov{display:none}
               <div style="height:92px;border-radius:9px;overflow:hidden;pointer-events:none">
                 <image-slot id="raid-{{ m.id }}" src="{{ m.img }}" shape="rounded" radius="9" placeholder="{{ m.ph }}"></image-slot>
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:8px"><span style="font-size:14px;font-weight:600;letter-spacing:-.02em">{{ m.name }}<span style="color:#d24545;font-weight:inherit">{{ m.suffix }}</span></span><span style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;color:var(--sub,#6f6c78)">{{ m.code }}</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:8px"><span style="font-size:14px;font-weight:600;letter-spacing:-.02em">{{ m.name }}<span style="color:#d24545;font-weight:inherit">{{ m.suffix }}</span><span title="{{ m.diffTip }}" style="margin-left:6px;font-size:.6em;font-weight:700;color:#e0a400;letter-spacing:.02em;white-space:nowrap;vertical-align:.12em">{{ m.diff }}</span></span><span style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;color:var(--sub,#6f6c78)">{{ m.code }}</span></div>
               <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--sub,#6f6c78);margin-top:3px">{{ m.triesLabel }}</div>
             </div>
           </div>
@@ -345,7 +345,7 @@ html.jh-on.jh-hubview .nav-hov{display:none}
   <main style="flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;gap:32px;padding:34px clamp(20px,4vw,56px) 96px;align-items:flex-start">
     <div style="flex:1 1 500px;min-width:0;max-width:1120px">
       <div style="display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--sub,#6f6c78)"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent,#a597e3)"></span><span>{{ raid.kindLabel }} · {{ raid.code }} · #{{ raid.no }}</span></div>
-      <h1 style="margin:16px 0 0;font-size:46px;line-height:1.06;font-weight:500;letter-spacing:-.045em">{{ raid.name }}<span style="color:#d24545;font-weight:inherit">{{ raid.suffix }}</span><sc-if value="{{ raid.hasTag }}" hint-placeholder-val="{{ true }}"><br><span style="color:var(--accent,#a597e3);font-size:30px;letter-spacing:-.03em">{{ raid.tag }}</span></sc-if></h1>
+      <h1 style="margin:16px 0 0;font-size:46px;line-height:1.06;font-weight:500;letter-spacing:-.045em">{{ raid.name }}<span style="color:#d24545;font-weight:inherit">{{ raid.suffix }}</span><span title="{{ raid.diffTip }}" style="margin-left:6px;font-size:.6em;font-weight:700;color:#e0a400;letter-spacing:.02em;white-space:nowrap;vertical-align:.12em">{{ raid.diff }}</span><sc-if value="{{ raid.hasTag }}" hint-placeholder-val="{{ true }}"><br><span style="color:var(--accent,#a597e3);font-size:30px;letter-spacing:-.03em">{{ raid.tag }}</span></sc-if></h1>
       <p style="margin:10px 0 0;font-size:14px;color:var(--sub,#6f6c78)">{{ raid.en }}</p>
       <div style="display:inline-flex;gap:4px;margin-top:20px;padding:4px;border-radius:999px;background:var(--card,#ececef)">
         <button onClick="{{ toGimmick }}" style="{{ tabGStyle }}">기믹</button>
@@ -597,6 +597,8 @@ const catOf=l=>CAT_MAP[l&&l.cat]||CATS[0];
 const AUR={arr:['#4f7fe0','#e0b84f','#8fb0ff'],hw:['#6fc3ee','#c9e6ff','#7a9cff'],sb:['#e05050','#f29a6b','#b06ad8'],shb:['#8a6bff','#c08cff','#4f6fd8'],ew:['#2fbfae','#7fe0c8','#5f8fe8'],dt:['#e8a63a','#8fd16a','#f2d36b'],etc:['#a597e3','#50c8b9','#6e96ff']};
 const hex2=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixC=(a,b,t)=>{const x=hex2(a),y=hex2(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 // 토벌전(극) 카드는 이름 뒤에 붉은 "토벌전"(리오레우스는 "수렵전")을 자동으로 붙임. 부제는 클리어 후 직접 쓰는 칸
+const DIFF_EX={'극 이프리트':[1,'장판 피하고 불꽃 기둥만 보면 끝. 최저템으로도 무난'],'극 가루다':[3,'깃털 기둥 뒤 숨기·지옥의 회오리 등 위치가 빡빡하고 쫄 처리 딜체크가 은근 있음'],'극 타이탄':[3,'대지의 무게 장판 연속·산사태 넉백으로 낙사 사고가 잦음. 힐 부담 큼'],'극 리바이어선':[2,'넉백 방향만 익히면 됨. 난간 기믹 실수 정도'],'극 라무':[2,'사슬 번개·전기 서지 정도. 무난한 편'],'극 모그루 모그':[3,'모그 처리 순서·딜체크가 최저템에서 빠듯'],'극 시바':[3,'얼음 무기 바꾸기·다이아몬드 더스트, 최저템 힐 부담'],'극 비스마르크':[2,'포격 기믹이 독특할 뿐 난이도는 낮음'],'극 라바나':[4,'해방(Liberation)·검 기믹 + 최저템 딜체크가 빡빡. 창천 극 중 어려운 편'],'극 나이츠 오브 라운드':[3,'기사 처리와 순서가 많음. 익히면 안정'],'극 세피로트':[3,'쫄 딜체크·대지 진동 산개가 관건'],'극 니드호그':[4,'연속 기믹 + 최저템 딜체크로 시간 압박 큼'],'극 소피아':[3,'저울 기울기·텔레포트 판정이 헷갈림'],'극 주르반':[4,'불/얼음 디버프 판단 + 최저템 딜체크. 창천 극 중 어려운 편'],'극 스사노오':[2,'바위 들기·번개 장판. 홍련 극 입문용'],'극 락슈미':[3,'브릴(Vril) 관리가 핵심, 잊으면 바로 전멸'],'극 신룡':[4,'꼬리 내려찍기·날개 기믹 + 최저템 딜체크 빡빡'],'극 백호':[3,'호랑이·분신 처리 순서가 많음'],'극 리오레우스':[3,'수렵전 특유 패턴. 익히면 무난'],'극 츠쿠요미':[5,'달/해 판정 + 최저템 딜체크. 홍련 극 중 최상위 난이도로 자주 꼽힘'],'극 주작':[4,'링 위 화살표 스텝(DDR)·깃털 처리가 까다로움'],'극 청룡':[3,'식신·뱀 기믹이 많지만 정직한 편']};
+const diffOf=r=>{const nm=String(r&&r.name||'').trim(),k=r&&r.kind==='ex'&&Object.keys(DIFF_EX).find(x=>nm===x||nm.startsWith(x+' ')),d=k&&DIFF_EX[k];return d?{diff:'★'.repeat(d[0])+'☆'.repeat(5-d[0]),diffTip:`최저템(무보정) 클리어 난이도 ${d[0]}/5 · ${d[1]} — 글섭·일섭·한섭 공략 커뮤니티 평 참고`}:{diff:'',diffTip:''};};
 const suffixOf=r=>r&&r.kind==='ex'?(/great hunt/i.test(r.en||'')?' 수렵전':' 토벌전'):'';
 const tagOf=r=>{const t=String((r&&r.tag)||'').trim();return t&&(' '+t)!==suffixOf(r)?t:''};
 const spanH=(a,b)=>{if(!a||!b)return 0;const m=t=>{const[h,mi]=t.split(':').map(Number);return h*60+mi};let d=m(b)-m(a);if(d<=0)d+=1440;return Math.round(d/6)/10};
@@ -729,7 +731,7 @@ class Component extends DCLogic {
     const kindNav=KT.filter(([k])=>kCnt(k)).map(([k,t])=>({label:t,cnt:kCnt(k),cur:k===kSel?'true':'false',cls:k===kSel?'on':'',aria:t+' 보기',go:()=>{try{localStorage.setItem('jamkeon.kind',k)}catch(e){}this.swapView({kindF:k,flip:null})}}));
     const groups=allG.filter(g=>g.k===selK).map(g=>({...g,list:kSel==='all'?g.list:g.list.filter(r=>kOf(r)===kSel)}));
     const mkCard=(r,i,NC,fx)=>{const f=fx!=null?fx:(i+.5)/NC,tt=20+80*f*(1-f),top=128+DROPS[i%6]*.7,st=this.statsOf(r.id),fl=flip===r.id;
-      return {...r,suffix:suffixOf(r),kindLabel:r.kind==='raid'&&/savage/i.test(r.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[r.kind||'ult']||'Ultimate',tries:st.tries,status:st.status,
+      return {...r,suffix:suffixOf(r),...diffOf(r),kindLabel:r.kind==='raid'&&/savage/i.test(r.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[r.kind||'ult']||'Ultimate',tries:st.tries,status:st.status,
         rows:[{l:'총 시간',v:fmtH(st.hours)},{l:'평균',v:st.sessions?fmtH(st.hours/st.sessions):'—'},{l:'최고 진도',v:st.best},{l:'마지막 트라이',v:st.last}],
         swayStyle:{position:'absolute',left:'clamp(18px,2.4vw,44px)',right:'clamp(18px,2.4vw,44px)',top:tt,transformOrigin:'50% 0',animation:sway?`sway ${5+i*.7}s ease-in-out ${-i*1.3}s infinite`:'none'},
         hangStyle:{transformOrigin:'50% 0',transform:`rotate(${fl?0:ROTS[i%6]}deg)`,transition:'transform .7s cubic-bezier(.2,.9,.25,1.15)'},
@@ -767,7 +769,7 @@ class Component extends DCLogic {
 
     const raid=RAIDS.find(r=>r.id===view),U=window.JamNotes&&window.JamNotes.forRaid(view),isU=!!U;
     const MV=(()=>{const e=this.expOf(raid||{})||'etc';const v=RAIDS.filter(r=>(this.expOf(r)||'etc')===e);return v.length?v:RAIDS})();
-    const minis=MV.map((r,i)=>{const a=r.id===view;return {...r,suffix:suffixOf(r),triesLabel:(()=>{const d=(this.state.logs[r.id]||[]).map(l=>l.date||'').filter(Boolean).sort().pop();return d?`${d.slice(0,4)}년 ${+d.slice(5,7)}월`:'기록 없음'})(),go:()=>{if(!a)this.open(r.id)},
+    const minis=MV.map((r,i)=>{const a=r.id===view;return {...r,suffix:suffixOf(r),...diffOf(r),triesLabel:(()=>{const d=(this.state.logs[r.id]||[]).map(l=>l.date||'').filter(Boolean).sort().pop();return d?`${d.slice(0,4)}년 ${+d.slice(5,7)}월`:'기록 없음'})(),go:()=>{if(!a)this.open(r.id)},
       wrapStyle:{transformOrigin:'50% 0',transform:`rotate(${a?0:(i%2?1.8:-1.8)}deg)`,transition:'transform .5s',animation:`dropIn .65s cubic-bezier(.2,.8,.2,1) ${i*80}ms both`},
       cardStyle:{background:'var(--card)',borderRadius:14,padding:8,cursor:a?'default':'pointer',transition:'box-shadow .3s',boxShadow:a?'0 0 0 2px var(--accent), 0 16px 30px -20px rgba(0,0,0,.45)':'0 12px 28px -22px rgba(0,0,0,.4)'}}});
     const feed=[];let total=0,learnedN=0;
@@ -792,7 +794,7 @@ class Component extends DCLogic {
     const tabS=a=>({border:'none',borderRadius:999,padding:'9px 18px',fontSize:13.5,fontWeight:600,cursor:'pointer',background:a?'var(--ink)':'transparent',color:a?'var(--bg)':'var(--ink)',transition:'background .25s, color .25s'});
     const st=this.statsOf(view),L=[...(this.state.logs[view]||[])].sort((a,b)=>b.date.localeCompare(a.date));
     const setF=k=>e=>{const v=e.target.value;this.setState(s=>({form:{...s.form,[k]:v}}))};
-    return {...base,raid:{...raid,suffix:suffixOf(raid),tag:tagOf(raid),hasTag:!!tagOf(raid),kindLabel:raid.kind==='raid'&&/savage/i.test(raid.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[raid.kind||'ult']||'Ultimate'},minis,feed,chips,hasNotes:isU,isEmpty:!isU,tabGimmick:this.state.tab!=='log'&&this.state.tab!=='sim',tabLog:this.state.tab==='log',tabSim:this.state.tab==='sim',logCount:L.length,
+    return {...base,raid:{...raid,suffix:suffixOf(raid),...diffOf(raid),tag:tagOf(raid),hasTag:!!tagOf(raid),kindLabel:raid.kind==='raid'&&/savage/i.test(raid.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[raid.kind||'ult']||'Ultimate'},minis,feed,chips,hasNotes:isU,isEmpty:!isU,tabGimmick:this.state.tab!=='log'&&this.state.tab!=='sim',tabLog:this.state.tab==='log',tabSim:this.state.tab==='sim',logCount:L.length,
       toGimmick:()=>this.setState({tab:'gimmick'}),toLog:()=>this.setState({tab:'log'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='log'&&this.state.tab!=='sim'),tabLStyle:tabS(this.state.tab==='log'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',...(()=>{const e=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),A=(isU&&U.SRC)||[],V=(isU&&U.VID)||[];if(!A.length&&!V.length)return {hasKit:false,kit:null};
         const a=l=>l.map(x=>`<a href="${e(x[1])}" target="_blank" rel="noopener" style="color:var(--accent,#6b5bd6);white-space:nowrap">${e(x[0])}</a>${x[2]?` <small style="color:var(--sub,#6f6c78)">${e(x[2])}</small>`:''}`).join(' · ');
         const h=`<details style="margin-top:14px;font-size:13px;line-height:1.8"><summary style="cursor:pointer;color:var(--sub,#6f6c78)">📚 이 공략을 만들 때 대조한 자료 ${A.length}곳${V.length?` · 🎬 영상 ${V.length}개`:''}</summary>${A.length?`<div><b>자료</b> ${a(A)}</div>`:''}${V.length?`<div><b>영상 공략</b> ${a(V)}</div>`:''}${U.audit?`<div style="color:#2e9e55;font-size:12px">✔ ${e(U.audit)}</div>`:''}</details>`;
