@@ -146,6 +146,20 @@
       return { s: w.s, e: w.e, seq, want, got, miss, dead, bad: dead ? 0 : miss.length * 3 + Math.max(0, want - got) };
     }).filter(b => !b.dead);
     R.rot.bigUsed = bigUsed;
+    // 쿨기 놀린 시간: 쿨이 돌아왔는데 안 누르고 있던 구간 (쓰러져 있던 시간·전멸 뒤는 뺌)
+    { const DI = myDeaths.map(d => { const nx = A.acts.find(a => a.t > d.t + 1000); return [d.t, nx ? nx.t : S.dur]; });
+      const minusDead = (a, b) => { let segs = [[a, b]]; DI.forEach(([x, y]) => { segs = segs.flatMap(([p, q]) => y <= p || x >= q ? [[p, q]] : [[p, x], [y, q]].filter(([u, v]) => v - u > 0)); }); return segs; };
+      R.rot.cdl = (A.cds || []).filter(c => c.cd >= 25).map(c => {
+        const T = c.times.filter(t => t < cut), cdMs = c.cd * 1000, raw = [];
+        const st = Math.min(15000, T.length ? T[0] : 15000); if (T.length && T[0] - st > 3000) raw.push([st, T[0]]); if (!T.length) raw.push([st, cut]);
+        for (let k = 1; k < T.length; k++) { const rd = T[k - 1] + cdMs; if (T[k] - rd > 3000) raw.push([rd, T[k]]); }
+        if (T.length && cut - (T[T.length - 1] + cdMs) > 3000) raw.push([T[T.length - 1] + cdMs, cut]);
+        const segs = raw.flatMap(([a, b]) => minusDead(a, b)).filter(([a, b]) => b - a > 2000);
+        const idle = segs.reduce((x, [a, b]) => x + b - a, 0), worst = segs.slice().sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0] || null;
+        const deadIn = DI.reduce((x, [p, q]) => x + Math.max(0, Math.min(q, cut) - Math.max(p, st)), 0), mx = Math.max(T.length, Math.floor((cut - st - deadIn) / cdMs) + 1);
+        return { g: c.g, cd: c.cd, uses: T.length, max: mx, lost: Math.max(0, mx - T.length), burst: U.BURST.has(c.g) || BIG.includes(c.g), times: T, segs, idle, worst };
+      }).sort((a, b) => (b.lost * 3 + b.idle / 10000 + (b.burst ? 1 : 0)) - (a.lost * 3 + a.idle / 10000 + (a.burst ? 1 : 0)));
+      R.rot.dead = DI; }
 
     /* ---------- ④ 생존·사망 ---------- */
     R.live = (dc.D || []).filter(x => x.id === id).map(x => {
@@ -189,7 +203,7 @@
     if (R.rot.idle > 4000 && R.rot.gaps.length) { const g0 = R.rot.gaps[0]; add({ key: 'gap', cat: 'rot', score: R.rot.idle / 1000 * 1.3, t: g0.t, title: `GCD ${sec(R.rot.idle)} 비움 → 약 ${Math.round(R.rot.idle / gcdMs)}번 덜 누름`, what: R.rot.gaps.slice(0, 3).map(g => `${U.mmss(g.t)} ${sec(g.d)} 공백 · ${g.be ? nm(g.be) : '-'} → ${g.af ? nm(g.af) : '-'}${g.during.length ? ` (그 사이 보스: ${g.during.join(', ')})` : ''}`), how: ['이동 기믹 때는 즉시 시전·원거리 GCD로 이어 가기', '장판이 끝나기 1초 전 미리 다음 자리로 걸어가 있기'], ref: { k: 'gap', g: g0 } }); }
     const wb = R.rot.burst.slice().sort((a, b) => b.bad - a.bad)[0]; if (wb && wb.bad >= 3) add({ key: 'burst', cat: 'rot', score: wb.bad * 6, t: wb.s, title: `${U.mmss(wb.s)} 버스트 — ${wb.miss.length ? `「${nm(wb.miss[0].g)}」 빠짐` : `GCD ${wb.got}/${wb.want}번`}`, what: [wb.miss.length ? wb.miss.map(m => `「${nm(m.g)}」${U.JO(nm(m.g), '을')} 이 구간 밖 ${U.mmss(m.at)}에 씀 (${m.at < wb.s ? `${sec(wb.s - m.at)} 일찍` : `${sec(m.at - wb.s)} 늦게`})`).join(' · ') : null, `시너지 20초 동안 GCD ${wb.got} / ${wb.want}번`].filter(Boolean), how: ['파티 시너지가 켜지는 순간 → 내 버스트 버프 → 큰 기술 순서로 20초 안에 몰기', '쿨이 몇 초 남았으면 시너지까지 기다렸다 같이'], ref: { k: 'burst', b: wb } });
     if (R.rot.intr.length >= 3) add({ key: 'int', cat: 'rot', score: 3 * R.rot.intr.length, t: R.rot.intr[0].t, title: `시전 ${R.rot.intr.length}번 끊김`, what: R.rot.intr.slice(0, 4).map(x => `${U.mmss(x.t)} 「${nm(x.g)}」 시전하다 끊김 (약 ${sec(x.lost)} 손해)`), how: ['장판이 깔릴 걸 알면 시전 기술 대신 즉시 시전 기술로', '움직이기 직전엔 시전 시작하지 않기'] });
-    (A.cds || []).filter(c => c.max - c.uses >= 1 && (U.BURST.has(c.g) || c.max - c.uses >= 2)).forEach(c => add({ key: 'cd:' + c.g, cat: 'rot', score: 9 * (c.max - c.uses) + (U.BURST.has(c.g) ? 6 : 0), t: c.first || 0, title: `「${nm(c.g)}」 ${c.max - c.uses}번 덜 씀`, what: [`쓸 수 있던 ${c.max}번 중 ${c.uses}번 (${c.times.map(t => U.mmss(t)).join(', ')})`, c.drift > 8000 ? `쿨이 돌아온 뒤 평균 ${Math.round(c.drift / 1000 / Math.max(1, c.uses - 1))}초씩 늦게 누름` : null].filter(Boolean), how: [`쿨이 돌아오면 바로 · 2분 버스트 기술이면 시너지에 맞춰`] }));
+    (R.rot.cdl || []).filter(c => c.lost >= 1 && (c.burst || c.lost >= 2)).forEach(c => add({ key: 'cd:' + c.g, cat: 'rot', score: 9 * c.lost + (c.burst ? 6 : 0) + Math.min(10, c.idle / 15000), t: c.worst ? c.worst[0] : c.times[0] || 0, title: `「${nm(c.g)}」 쿨 놀림 → ${c.lost}번 덜 씀`, what: [`쓸 수 있던 ${c.max}번 중 ${c.uses}번 (쿨 ${c.cd}초)`, `쿨이 돌아왔는데 안 누른 시간 총 ${sec(c.idle)}`, c.worst ? `제일 오래 놀린 때: ${U.mmss(c.worst[0])}~${U.mmss(c.worst[1])} (${sec(c.worst[1] - c.worst[0])})` : null].filter(Boolean), how: [c.burst ? '2분(시너지) 기술이면 시너지 켜질 때 바로 — 쿨 돌아왔는데 시너지가 멀면(20초 넘게) 그냥 먼저 쓰기' : '쿨 돌아오면 바로 누르기 — 아껴 두면 한 판에 쓸 횟수가 줄어듦', '쿨 확인이 어려우면 핫바 해당 칸 크기를 키우거나 쿨 끝 알림(소리) 켜기'], ref: { k: 'cd', c } }));
     if (role === 'H' && A.heal && A.heal.over > 0.4) add({ key: 'oh', cat: 'rot', score: (A.heal.over - 0.3) * 90, t: 0, title: `오버힐 ${U.pct(A.heal.over, 0)}`, what: A.heal.rows.filter(r => r.total + r.over > 0).sort((a, b) => b.over - a.over).slice(0, 3).map(r => `「${r.name}」 오버힐 ${U.pct(r.over / (r.total + r.over), 0)}`), how: ['HP가 70% 넘으면 GCD 힐 대신 공격 마법', '큰 공격 직후에 능력 힐 → 모자라면 그때 GCD 힐'] });
     if (A.posi && A.posi.bad.length >= 3) add({ key: 'posi', cat: 'rot', score: 4 * A.posi.bad.length, t: A.posi.bad[0].a.t, title: `방향 기술 ${A.posi.bad.length}번 실패`, what: A.posi.bad.slice(0, 3).map(r => `${U.mmss(r.a.t)} 「${nm(r.a.g)}」 — ${r.need === 'r' ? '후방' : '측면'} 기술을 ${r.side === 'r' ? '후방' : r.side === 'f' ? '측면' : '정면'}에서`), how: ['방향 기술 한 GCD 전에 미리 자리 잡기', '기믹 때문에 못 가면 진북'] });
     H.sort((a, b) => b.score - a.score);
@@ -359,6 +373,12 @@
         <div class="tu-seq"><span class="lb">내 순서</span>${seq.map(a => `<span class="tu-st">${ic(S, a.g, a.gcd ? 30 : 24, BIG.has(a.g) || U.BURST.has(a.g) ? 'gold' : '')}<small>+${Math.max(0, Math.round((a.t - b.s) / 1000))}</small></span>`).join('')}</div>
         <div class="tu-seq"><span class="lb">추천</span>${dd.map(a => ic(S, a.g, a.gcd === false ? 24 : 30, a.add ? 'need' : BIG.has(a.g) || U.BURST.has(a.g) ? 'gold' : '')).join('<i>›</i>')}<span class="meta" style="margin-left:6px">규칙: 내 버스트 버프 → 큰 기술 → 나머지 GCD · 초록 = 이 구간에 넣었어야 할 것</span></div>${rpBtn(S, b.s)}</div>`);
     });
+    // 쿨기 놀린 시간
+    const CL = X.cdl || [];
+    if (CL.length) { const lost = CL.reduce((a, c) => a + c.lost, 0);
+      out.push(`<h4>쿨기 놀린 시간 <span class="meta">큰 기술 ${CL.length}개 · ${lost ? `합쳐서 ${lost}번 덜 씀` : '덜 쓴 것 없음'} · 빨간 칸을 누르면 그 시점 리플레이</span></h4>`);
+      if (!lost && CL.every(c => c.idle < 10000)) out.push(okLine('쿨 돌아오면 바로바로 씀'));
+      out.push(cdBlock(S, R, false) + cdTips(S, R)); }
     // GCD 밀림·공백·시전 끊김
     out.push(`<h4>GCD 공백 <span class="meta">총 ${sec(R.rot.idle)} · 칠 수 없는 구간·쓰러져 있던 시간은 이미 뺌</span></h4>`);
     out.push(X.gaps.length ? `<ul>${X.gaps.slice(0, 6).map(g => `<li><b>${U.mmss(g.t)}</b> ${sec(g.d)} 비움 · ${g.be ? `「${U.esc(nm(g.be))}」` : '시작'} 다음 ${g.af ? `「${U.esc(nm(g.af))}」` : '-'}까지${g.during.length ? ` <span class="meta">(그 사이 보스: ${U.esc(g.during.join(', '))} → 이동하느라 멈춘 듯)</span>` : ''}</li>`).join('')}</ul>` : '<p class="meta">공백 없음 👍</p>');
@@ -410,6 +430,15 @@
   .jst.sm{--s:58px}.jst.xs{--s:44px;position:absolute;top:-8px;right:-6px}.jst.xs b{font-size:calc(var(--s)*.14)}.tu-g{position:relative}
   @keyframes jstIn{0%{transform:rotate(-14deg) scale(2.6);opacity:0}55%{transform:rotate(-14deg) scale(.9);opacity:.95}75%{transform:rotate(-14deg) scale(1.05)}100%{transform:rotate(-14deg) scale(1);opacity:.9}}
   @keyframes jstRing{0%{opacity:.6;transform:scale(.8)}100%{opacity:0;transform:scale(1.35)}}
+  .cdw{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.cdr{display:grid;grid-template-columns:minmax(150px,210px) 1fr 86px;gap:10px;align-items:center}
+  .cdn{display:flex;align-items:center;gap:8px;min-width:0}.cdn span{display:flex;flex-direction:column;min-width:0}.cdn b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cdn small{font-size:11.5px;color:#6f6c78}.cdn em{font-style:normal;color:#d6113f;font-weight:800}
+  .cdt{position:relative;height:22px;background:#eeebf5;border-radius:6px;overflow:hidden}.cdt i{position:absolute;top:0;bottom:0}.cdt .cdu{background:rgba(232,176,40,.28)}.cdt .cdu b{position:absolute;left:0;top:0;bottom:0;width:4px;background:#e0a100;border-radius:2px}
+  .cdt .cdi{background:repeating-linear-gradient(135deg,#ff5a6a 0 5px,#e5484d 5px 10px);cursor:pointer;border-radius:3px}.cdt .cdi:hover{outline:2px solid #16151a}.cdt .cdd{background:#b9b6c4}
+  .cdt.ax{background:none;height:14px;overflow:visible}.cdt.ax span{position:absolute;font-size:10.5px;color:#8a8796;transform:translateX(-50%)}.cdt.ax span:first-child{transform:none}
+  .cdx{font-size:12.5px;text-align:right;color:#6f6c78}.cdx b{color:#d6113f}.cdx .ok{color:#1f8a55;font-weight:800}
+  .cdlg{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:#6f6c78;margin:2px 0 0}.cdlg i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:-6px}.cdlg .u{background:rgba(232,176,40,.45);box-shadow:inset 3px 0 #e0a100}.cdlg .i{background:#e5484d}.cdlg .d{background:#b9b6c4}
+  @media (max-width:640px){.cdr{grid-template-columns:1fr;gap:4px}.cdx{text-align:left}.cdax .cdn,.cdax .cdx{display:none}}
+.cdtip{background:#fff6f7;border-left:4px solid #e5484d;border-radius:8px;padding:8px 12px;margin:4px 0 10px}.cdtip p{margin:0 0 4px;font-size:12.5px;font-weight:900;color:#d6113f}.cdtip ul{margin:0;padding-left:18px;font-size:13.5px}.cdtip em{font-style:normal;font-weight:800;color:#5b34c9}
   .tu-ok{display:flex;align-items:center;gap:16px;padding:8px 6px}.tu-ok p{margin:0;display:flex;flex-direction:column}.tu-ok p b{font-size:15px}.tu-ok p span{font-size:13px;color:#d81e3a;font-weight:800}
   @media (prefers-reduced-motion:reduce){.jst,.jst::after{animation:none}}
 .tu-top{display:flex;justify-content:flex-end;margin:0 0 10px}.tu .tu-ppt{width:auto;border:0;border-radius:14px;padding:10px 18px;background:linear-gradient(135deg,#d6113f,#7b4fd6);color:#fff;font:inherit;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(123,79,214,.3)}.tu .tu-ppt small{display:block;font-weight:600;font-size:11.5px;opacity:.85}
@@ -524,7 +553,32 @@
   const bl = L => `<ul>${L.filter(Boolean).map(x => `<li>${U.esc(x)}</li>`).join('')}</ul>`;
   const ol = L => `<ol>${L.filter(Boolean).map(x => `<li>${U.esc(x)}</li>`).join('')}</ol>`;
   // 리플레이가 없는 장(콤보·버스트): 아이콘 줄
+  // 쿨기 막대: 전투 전체에 쓴 순간(금색 칸) · 쿨 돌아왔는데 놀린 구간(빨강) · 쓰러져 있던 구간(회색)
+  function cdBar(S, R, c, big) {
+    const D0 = Math.max(1, S.wipeT != null ? S.wipeT : S.dur), P = t => Math.max(0, Math.min(100, t / D0 * 100)).toFixed(2), nm = U.abName(S, c.g);
+    const segs = c.segs.map(([a, b]) => `<i class="cdi" style="left:${P(a)}%;width:${(P(b) - P(a)).toFixed(2)}%" title="${U.mmss(a)}~${U.mmss(b)} 쿨 돌아왔는데 안 누름 (${sec(b - a)})"${big ? '' : ` data-rp="${Math.round(a)}"`}></i>`).join('');
+    const dead = (R.rot.dead || []).map(([a, b]) => `<i class="cdd" style="left:${P(a)}%;width:${(P(Math.min(b, D0)) - P(a)).toFixed(2)}%" title="쓰러져 있음"></i>`).join('');
+    const ups = c.times.map(t => `<i class="cdu" style="left:${P(t)}%;width:${(Math.min(100, (t + c.cd * 1000) / D0 * 100) - P(t)).toFixed(2)}%" title="${U.mmss(t)} 사용 → ${U.mmss(t + c.cd * 1000)}까지 쿨"><b></b></i>`).join('');
+    return `<div class="cdr${c.lost ? ' bad' : ''}"><div class="cdn">${ic(S, c.g, big ? 40 : 28)}<span><b>${U.esc(nm)}</b><small>쿨 ${c.cd}초 · ${c.uses} / ${c.max}번${c.lost ? ` · <em>${c.lost}번 손해</em>` : ''}</small></span></div>
+      <div class="cdt">${dead}${ups}${segs}</div><div class="cdx">${c.idle >= 2000 ? `놀림 <b>${sec(c.idle)}</b>` : '<span class="ok">바로바로 씀</span>'}</div></div>`;
+  }
+  function cdBlock(S, R, big, only) {
+    const L = (only ? [only] : (R.rot.cdl || []).slice(0, big ? 6 : 10)); if (!L.length) return '';
+    const D0 = Math.max(1, S.wipeT != null ? S.wipeT : S.dur), ticks = []; for (let t = 0; t <= D0; t += 60000) ticks.push(`<span style="left:${(t / D0 * 100).toFixed(2)}%">${U.mmss(t)}</span>`);
+    return `<div class="cdw${big ? ' big' : ''}">${L.map(c => cdBar(S, R, c, big)).join('')}<div class="cdr cdax"><div class="cdn"></div><div class="cdt ax">${ticks.join('')}</div><div class="cdx"></div></div>
+      <p class="cdlg"><i class="u"></i>누른 뒤 쿨 도는 중 <i class="i"></i>쿨 돌아왔는데 안 누름 <i class="d"></i>쓰러져 있음</p></div>`;
+  }
+  // 쿨기 조언: 제일 아쉬운 구간 + 그 구간이 왜 생겼는지(부활 직후 · 전투 시작 · 버스트 기다림)
+  function cdTips(S, R) {
+    const L = (R.rot.cdl || []).filter(c => c.worst && c.worst[1] - c.worst[0] >= 5000); if (!L.length) return '';
+    const DI = R.rot.dead || [], tips = [];
+    L.slice(0, 3).forEach(c => { const [a, b] = c.worst, n = U.esc(U.abName(S, c.g));
+      const rev = DI.find(([x, y]) => Math.abs(y - a) < 2500), start = a <= 16000, syn = (U.bursts(S) || []).find(w => w.s >= b - 2500 && w.s <= b + 4000);
+      tips.push(`<li><b>${U.mmss(a)}~${U.mmss(b)}</b> 「${n}」 ${sec(b - a)} 놀림 — ${rev ? '부활하고 나서 바로 안 씀 → <em>일어나면 쿨기부터 확인</em>' : start ? '시작하고 한참 뒤에 처음 씀 → <em>오프너에 넣기</em>' : syn ? '시너지를 기다린 것 같음 → 기다리는 게 20초 넘으면 <em>그냥 먼저 쓰는 게 이득</em>' : '쿨 돌아온 걸 놓침 → <em>핫바 칸을 눈에 잘 띄는 자리로</em>'}</li>`); });
+    return `<div class="cdtip"><p>제일 아쉬운 순간</p><ul>${tips.join('')}</ul></div>`;
+  }
   function seqHtml(S, ref) {
+    if (ref.k === 'cd') return cdBlock(S, R0, true, ref.c);
     if (ref.k === 'combo') { const c = ref.c; return `<div class="tp-seqw"><p class="tp-k">내 순서</p><div class="tu-seq">${c.before.map(q => ic(S, q.g, 64, c.inter.includes(q) ? 'bad' : '')).join('<i>›</i>')}<i>›</i>${ic(S, c.g, 64, 'bad2')}</div><p class="tp-k">이렇게</p><div class="tu-seq">${c.chain.map((g, i) => ic(S, g, 64, c.missing.includes(g) ? 'need' : '') + (i < c.chain.length - 1 ? '<i>›</i>' : '')).join('')}</div><p class="tp-note">빨강 = 콤보를 끊은 기술 · 초록 = 빠뜨린 단계</p></div>`; }
     if (ref.k === 'burst') { const b = ref.b, BIG = new Set(R0.rot.bigUsed); return `<div class="tp-seqw"><p class="tp-k">내 순서 (${U.mmss(b.s)}부터)</p><div class="tu-seq">${b.seq.slice(0, 12).map(a => `<span class="tu-st">${ic(S, a.g, a.gcd ? 52 : 40, BIG.has(a.g) || U.BURST.has(a.g) ? 'gold' : '')}<small>+${Math.max(0, Math.round((a.t - b.s) / 1000))}초</small></span>`).join('')}</div><p class="tp-k">빠진 큰 기술</p><div class="tu-seq">${b.miss.length ? b.miss.map(m => `<span class="tu-st">${ic(S, m.g, 52, 'need')}<small>${U.mmss(m.at)}에 따로</small></span>`).join('') : '<span class="tp-note">없음 — GCD 수만 모자람</span>'}</div><p class="tp-note">금색 = 버스트 기술 · GCD ${b.got} / ${b.want}번</p></div>`; }
     return '';
@@ -555,7 +609,7 @@
     // 3. 숙제마다
     const done = new Set();
     const evSlide = (kick, title, color, what, how, ref, num) => {
-      const B = ref && hasRp(S) && !['combo', 'burst'].includes(ref.k) ? beats(S, R, ref) : null, seq = ref ? seqHtml(S, ref) : '';
+      const B = ref && hasRp(S) && !['combo', 'burst', 'cd'].includes(ref.k) ? beats(S, R, ref) : null, seq = ref ? seqHtml(S, ref) : '';
       const t0 = B && B.length ? Math.max(0, Math.min(B[0].t - 2500, (ref.l ? ref.l.t : ref.m ? ref.m.t : ref.r ? ref.r.t : ref.w ? ref.w.t : ref.g ? ref.g.t : B[0].t) - 6000)) : 0;
       if (B && B.length) { D.push({ rp: { t0, B }, html: `<div class="tp-ev two rpx" style="--c:${color}"><div class="tp-l"><div class="tp-kick">${kick}</div><h2>${num ? `<span class="tp-num">${num}</span>` : ''}${U.esc(title)}</h2>
         <div class="tp-cap"><button type="button" class="tp-again">↺ 장면 다시</button><span>리플레이 시간에 맞춰 해설이 켜져 · 줄을 누르면 그 순간부터</span></div>${beatHtml(B)}</div>
@@ -581,6 +635,8 @@
     D.push({ html: `<div class="tp-kick" style="color:${CATN.rot[2]}">③ 스킬 꼬임·순서</div><h2>딜사이클 ${g.rot == null ? '' : `<b style="color:${GC(g.rot)}">${GRADE(g.rot)}</b>`}</h2>${g.rot != null && g.rot >= 90 ? jst('참 잘했어요', '이대로만!', 'corner') : ''}
       <div class="tp-three"><div><b>${X.combo.length}</b><span>콤보 끊김${X.comboN ? ` / ${X.comboN}` : ''}</span></div><div><b>${sec(X.idle || 0)}</b><span>GCD 공백</span></div><div><b>${X.burst.filter(b => b.bad > 0).length}</b><span>아쉬운 버스트</span></div><div><b>${X.intr.length}</b><span>시전 끊김</span></div></div>
       ${X.combo.slice(0, 3).map(c => `<p class="tp-line">${U.esc(comboLine(S, c))}</p>`).join('')}${X.gaps.slice(0, 2).map(x => `<p class="tp-line"><b>${U.mmss(x.t)}</b> GCD ${sec(x.d)} 비움${x.during.length ? ` (보스: ${U.esc(x.during.join(', '))})` : ''}</p>`).join('')}` });
+    if ((X.cdl || []).length) { const lost = X.cdl.reduce((a, c) => a + c.lost, 0), idle = X.cdl.reduce((a, c) => a + c.idle, 0);
+      D.push({ html: `<div class="tp-kick" style="color:${CATN.rot[2]}">③ 스킬 꼬임·순서</div><h2>쿨기 놀린 시간 ${lost ? `<b style="color:#d6113f">${lost}번 손해</b>` : ''}</h2>${!lost && idle < 20000 ? jst('참 잘했어요', '이대로만!', 'corner') : ''}<p class="tp-line">쿨이 돌아왔는데 안 누르고 있던 시간 — 큰 기술 ${X.cdl.length}개 합쳐 <b>${sec(idle)}</b></p>${cdBlock(S, R, true)}${cdTips(S, R)}` }); }
     if (X.combo.length && !done.has('combo')) evSlide('③ 스킬 꼬임·순서', '콤보 끊김', CATN.rot[2], X.combo.slice(0, 3).map(c => comboLine(S, c)), ['콤보 중간에 다른 무기 기술 금지'], { k: 'combo', c: X.combo[0] });
     if (wb && wb.bad >= 3 && !done.has('burst')) evSlide('③ 스킬 꼬임·순서', `${U.mmss(wb.s)} 버스트`, CATN.rot[2], [`GCD ${wb.got} / ${wb.want}번`], ['시너지 → 내 버프 → 큰 기술 순서로 20초 안에'], { k: 'burst', b: wb });
     // ④ 생존
@@ -631,6 +687,10 @@
   .tppt .jst{--s:calc(10*var(--u))}.tppt .jst.big{--s:calc(30*var(--u))}.tppt .jst.corner{--s:calc(17*var(--u));position:absolute;top:calc(4*var(--u));right:calc(6*var(--u))}
   .tppt .tp-good,.tppt .tp-goodw{height:100%;display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--u));padding:0 calc(4*var(--u)) 0 0}.tppt .tp-good h2{font-size:calc(5.4*var(--u))}.tppt .tp-good{padding:0 calc(6*var(--u)) 0 calc(2*var(--u))}.tppt .tp-good .tp-big{font-size:calc(3*var(--u))}.tppt .tp-sub{font-size:calc(2.2*var(--u));color:#d81e3a;font-weight:800;margin:calc(1*var(--u)) 0 0}
   .tppt .tp-goodw{height:auto;justify-content:flex-start;padding-top:calc(3*var(--u))}
+  .tppt .cdw.big{gap:calc(1.2*var(--u));margin-top:calc(1.6*var(--u))}.tppt .cdw.big .cdr{grid-template-columns:calc(30*var(--u)) 1fr calc(13*var(--u));gap:calc(1.6*var(--u))}.tppt .cdw.big .cdt{height:calc(3.4*var(--u));border-radius:calc(.8*var(--u))}.tppt .cdw.big .cdt.ax{height:calc(2*var(--u))}
+  .tppt .cdw.big .cdn b{font-size:calc(2*var(--u))}.tppt .cdw.big .cdn small{font-size:calc(1.45*var(--u))}.tppt .cdw.big .cdx{font-size:calc(1.8*var(--u))}.tppt .cdw.big .cdt.ax span{font-size:calc(1.3*var(--u))}.tppt .cdw.big .cdlg{font-size:calc(1.4*var(--u))}.tppt .cdw.big .cdu b{width:calc(.6*var(--u))}
+  .tppt .tp-r .cdw.big .cdr{grid-template-columns:1fr}.tppt .tp-r .cdw.big .cdx{text-align:left}.tppt .tp-r .cdax .cdn,.tppt .tp-r .cdax .cdx{display:none}
+  .tppt .cdtip{margin-top:calc(2*var(--u));background:#fff6f7;border-left:calc(.6*var(--u)) solid #e5484d;border-radius:calc(1*var(--u));padding:calc(1.2*var(--u)) calc(2*var(--u))}.tppt .cdtip p{margin:0 0 calc(.6*var(--u));font-size:calc(1.5*var(--u));font-weight:900;color:#d6113f}.tppt .cdtip ul{margin:0;padding-left:calc(2*var(--u));font-size:calc(1.85*var(--u))}.tppt .cdtip li{margin:calc(.4*var(--u)) 0}.tppt .cdtip em{font-style:normal;font-weight:900;color:#5b34c9}
   .tppt .tc{height:100%;display:flex;flex-direction:column;gap:calc(2.6*var(--u))}
   .tppt .tc-hd{display:flex;justify-content:space-between;align-items:flex-start}.tppt .tc-hd h1{margin:0}
   .tppt .tc-ov{display:flex;flex-direction:column;align-items:center;justify-content:center;width:calc(14*var(--u));height:calc(14*var(--u));border-radius:50%;background:conic-gradient(var(--gc) 0 100%);box-shadow:0 calc(.6*var(--u)) calc(2.4*var(--u)) color-mix(in srgb,var(--gc) 35%,transparent);color:#fff}.tppt .tc-ov b{font-size:calc(6.4*var(--u));line-height:1;font-weight:900}.tppt .tc-ov span{font-size:calc(1.4*var(--u));font-weight:800;opacity:.92}
