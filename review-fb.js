@@ -101,6 +101,8 @@
     const R = rilOf(S), F = S.fb = { R, D: [], k: 0, n: R.list.length, err: 0 };
     const C = lsGet();
     F.p = (async () => {
+      // 전부 미리 계산돼 있으면 곧바로 끝나는데, 그게 화면 그리는 도중이면 '불러오는 중'에 멈춤 → 한 박자 쉬고 시작
+      await new Promise(r => setTimeout(r, 0));
       for (const x of R.list) {
         F.k++; const pr = S.el && S.el.querySelector('.fbprog'); if (pr) pr.textContent = `릴 트라이 분석 중 ${F.k} / ${F.n}…`;
         const pp = document.querySelector('.fbppt .ld'); if (pp) pp.textContent = `릴 트라이 분석 중 ${F.k} / ${F.n}…`;
