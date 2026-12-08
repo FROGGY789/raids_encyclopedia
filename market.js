@@ -15,7 +15,7 @@
     { k: 'price', t: '🔎 시세 검색' },
     { k: 'craft', t: '⚒️ 제작 수익', step: 2, d: '만들 수 있는 템마다 「판매가 − 재료비 − 세금 = 남는 돈」 순위. 재료는 사기 · 만들기 · 채집 중 제일 싼 길로 계산하고, 누르면 서버별 판매가 · 가격 추이 · 재료 구하는 법까지.' },
     { k: 'gather', t: '⛏️ 채집', d: '캐서 바로 팔면 얼마인지, 하루에 얼마나 벌 수 있는지 순위.' },
-    { k: 'exchange', t: '🪙 교환', step: 4, d: '군표 · 화폐 · 석판으로 바꿔서 팔면 화폐 1개당 몇 길인지, 교환 재료로 뭘 만들면 제일 남는지.' },
+    { k: 'exchange', t: '🪙 교환', d: '군표 · 화폐 · 석판으로 바꿔서 팔면 화폐 1개당 몇 길인지, 교환 재료로 뭘 만들면 제일 남는지.' },
     { k: 'track', t: '📈 재료 트래킹', step: 5, d: '지켜볼 재료의 14일 가격 이력과 🟢 살 때 · 🟡 보통 · 🔴 기다려 신호, 어느 서버에서 몇 개 사면 제일 싼지.' },
     { k: 'cart', t: '🛒 장바구니', step: 6, d: '만들 걸 담고 수량을 바꾸면 예상 수익 합계와 서버별 재료 쇼핑 동선.' },
     { k: 'journal', t: '📒 제작 일지', step: 7, d: '날짜별로 만든 것 기록, 자주 쓰는 재료가 쌀 때 미리 알려 주기.' },
@@ -118,7 +118,7 @@
 
   /* ---------- 내 설정 (이 브라우저에만) ---------- */
   function defaults(m) {
-    const D = (m && m.defaults) || {}, C = D.craft || {}, G = D.gather || {}, CF = C.filters || {}, GF = G.filters || {};
+    const D = (m && m.defaults) || {}, C = D.craft || {}, G = D.gather || {}, CF = C.filters || {}, GF = G.filters || {}, XF = (D.exchange || {}).filters || {}, XCF = (D.exchangeCraft || {}).filters || {};
     const num0 = (v, d) => (v == null || !isFinite(+v) ? d : +v), SORT = { '순수익': 'net', '개당 순수익': 'net', '수익률': 'margin', '수익률(%)': 'margin', '하루 잠재 이익': 'daily' };
     return {
       server: 'dc', quality: QUAL.includes(D.quality) ? D.quality : 'NQ',
@@ -127,14 +127,17 @@
         minSales: num0(CF.min_sales, 3), minProfit: num0(CF.min_profit, 0), minMargin: num0(CF.min_margin_pct, 0), maxListings: num0(CF.max_listings, 100),
         maxDays: num0(CF.max_sell_days, 0), matRatio: num0(CF.material_ratio, 0), sort: SORT[C.sort] || 'net' },
       gather: { levelMin: G.levelMin || 1, levelMax: G.levelMax || 100, jobLevels: Object.assign({}, G.jobLevels || {}),
-        minSales: num0(GF.min_sales, 3), minProfit: num0(GF.min_profit, 0), maxListings: num0(GF.max_listings, 100), maxDays: num0(GF.max_sell_days, 0), sort: 'net' }
+        minSales: num0(GF.min_sales, 3), minProfit: num0(GF.min_profit, 0), maxListings: num0(GF.max_listings, 100), maxDays: num0(GF.max_sell_days, 0), sort: 'net' },
+      // 교환: 레벨 없음(만들기는 제작 레벨을 씀) · 기본 정렬 = 화폐 1개당
+      exchange: { jobLevels: {}, minSales: num0(XF.min_sales, 3), minProfit: num0(XF.min_profit, 0), maxListings: num0(XF.max_listings, 100), maxDays: num0(XF.max_sell_days, 0), sort: 'perCur' },
+      exchangeCraft: { jobLevels: {}, minSales: num0(XCF.min_sales, 3), minProfit: num0(XCF.min_profit, 0), maxListings: num0(XCF.max_listings, 100), maxDays: num0(XCF.max_sell_days, 0), sort: 'perCur' }
     };
   }
   function readSet() { try { return JSON.parse(localStorage.getItem(SKEY) || '{}') || {}; } catch (e) { return {}; } }
   function settings() {
     const d = defaults(meta), s = readSet();
     const page = k => Object.assign({}, d[k], s[k] || {}, { jobLevels: Object.assign({}, d[k].jobLevels, (s[k] || {}).jobLevels || {}) });
-    const out = Object.assign({}, d, s, { craft: page('craft'), gather: page('gather') });
+    const out = Object.assign({}, d, s, { craft: page('craft'), gather: page('gather'), exchange: page('exchange'), exchangeCraft: page('exchangeCraft') });
     if (meta && !(meta.servers || []).some(x => x.key === out.server)) out.server = 'dc';
     return out;
   }
@@ -219,7 +222,7 @@
   }
   // 탭 화면 코드는 처음 열 때만 받음 (market-craft.js …)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
-  const MODS = { price: ['market-price.js', 'JamMarketPrice'], craft: ['market-craft.js', 'JamMarketCraft'], gather: ['market-craft.js', 'JamMarketGather'] }, modP = {};
+  const MODS = { price: ['market-price.js', 'JamMarketPrice'], craft: ['market-craft.js', 'JamMarketCraft'], gather: ['market-craft.js', 'JamMarketGather'], exchange: ['market-craft.js', 'JamMarketExchange'] }, modP = {};
 
   /* ---------- 🖼 실물 템 아이콘 (XIVAPI) ----------
    * market-icons.json = [아이디 차이값[], 아이콘 번호[]] (거래 가능한 템 전부, 압축 약 28KB, 장터 처음 열 때 한 번)
