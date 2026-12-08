@@ -341,6 +341,12 @@ html.jh-on .rv-fab{display:none}
 .rv article.duty .sqs>span+span{border-left:1px solid rgba(0,0,0,.07)}
 .rv article.duty .sqs small{font-size:10.5px;font-weight:700;color:#8a8f9c;white-space:nowrap}
 .rv article.duty .sqs b{font-size:clamp(13px,3.6cqi,17px);font-weight:900;letter-spacing:-.02em;color:var(--ac);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rv article.duty .sq-rils{display:flex;flex-wrap:wrap;gap:4px 3px;align-items:center;margin:2px 0 0}
+.rv article.duty .sq-rils button{all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.78);box-shadow:0 1px 3px rgba(0,0,0,.07);font-size:12.5px;font-weight:900;color:var(--ac);font-variant-numeric:tabular-nums;white-space:nowrap;transition:background .15s,transform .15s}
+.rv article.duty .sq-rils button small{font-size:10.5px;font-weight:800;color:#8a8f9c}
+.rv article.duty .sq-rils button:hover{background:#fff;transform:translateY(-1px)}.rv article.duty .sq-rils button:focus-visible{outline:2px solid #2a241d;outline-offset:2px}
+.rv article.duty .sq-rils button.k{background:#1f9d55;color:#fff}.rv article.duty .sq-rils button.k small{color:#d8f5e4}
+.rv article.duty .sq-rils i{font-style:normal;font-weight:900;color:#a3a8b4;font-size:13px}
 .rv article.duty .boss{margin-top:8px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.15)}
 .rv article.duty .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.rv article.duty .bh b{font-size:14.5px}.rv article.duty .bh span{font-size:12px;color:#5a5045;white-space:nowrap}
 .rv article.duty .fights{display:flex;flex-direction:column;gap:6px;margin-top:8px}

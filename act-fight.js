@@ -219,7 +219,7 @@
       re.value = '';
     });
     const main = root.querySelector('.af-main');
-    window.JamFight.open(main, { code: sum.id, fid: 1, gql: build(sum), cfg: { name: opt.who || me.name || sum.me || '' }, meName: me.name || sum.me || '', back: opt.back, cmpSquad: opt.cmpSquad || null, ril: opt.ril || null, mode: opt.mode || null, canSave: false, src: 'act', replay: sum,
+    window.JamFight.open(main, { code: sum.id, fid: 1, gql: build(sum), cfg: { name: opt.who || me.name || sum.me || '' }, meName: me.name || sum.me || '', back: opt.back, cmpSquad: opt.cmpSquad || null, ril: opt.ril || null, pick: opt.pick || null, mode: opt.mode || null, canSave: false, src: 'act', replay: sum,
       note: sum.v >= 2 ? '' : '이 기록은 예전 방식으로 저장돼서 기술별 딜·치유·버프·딜 그래프가 없음. 앞으로 하는 전투부터는 전부 나옴.',
       saveNote: async () => {}, loadNotes: async () => [] });
   }

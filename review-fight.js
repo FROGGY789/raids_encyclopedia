@@ -112,6 +112,15 @@
 .jf .jmode{position:relative;display:inline-flex;gap:4px;margin:14px 0 4px;flex-wrap:wrap;padding:5px;border-radius:24px;background:#ffffff59;border:1px solid #ffffffc0;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 40px -28px #2a2a6a88,inset 0 1px 0 #fff}
 .jf .jmode button{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:11px 18px!important;border-radius:19px!important;font-size:15px!important;font-weight:900!important;background:transparent!important;color:#6b6480!important;border:0!important;transition:color .35s ease}
 .jf .jmode button:hover{color:#221d3d!important}
+.jf .jpick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 0 0}
+.jf .jpick .jp-r{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:16px;background:#ffffff59;border:1px solid #ffffffc0;box-shadow:0 10px 26px -22px #2a2a6a88,inset 0 1px 0 #fff}
+.jf .jpick .jp-r button{display:inline-flex;align-items:baseline;gap:5px;border:0;border-radius:12px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;background:transparent;color:inherit}
+.jf .jpick .jp-r button small{font-size:11px;opacity:.65;font-weight:700}.jf .jpick .jp-r button i{font-style:normal;font-size:10.5px;font-weight:900;color:#1f9d55}
+.jf .jpick .jp-r button[aria-pressed=true]{background:#221d3d;color:#fff}.jf .jpick .jp-r button[aria-pressed=true] i{color:#7ee2a8}
+.jf .jpick .jp-t{display:inline-flex;align-items:center;gap:4px}
+.jf .jpick .jp-t button{width:30px;height:30px;border-radius:50%;border:1px solid #dddbe2;background:#fff;font:inherit;font-size:17px;font-weight:900;line-height:1;cursor:pointer;color:#221d3d}.jf .jpick .jp-t button:disabled{opacity:.3;cursor:default}
+.jf .jpick .jp-t select{font:inherit;font-size:13.5px;font-weight:800;padding:5px 8px;border-radius:10px;border:1px solid #dddbe2;background:#fff;color:#16151a;max-width:220px}
+.jf .jpick .jp-t .meta{margin-left:4px;font-size:12px}
 .jf .hrow{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}.jf .hrow .party{margin:14px 0 4px;gap:4px}.jf .hrow.coach{flex-wrap:nowrap}.jf .hrow.coach .jmode{flex:none}.jf .hrow.coach .jmode button small{display:none}.jf .hrow.coach .jmode button{padding:9px 14px!important;font-size:14px!important}.jf .hrow.coach .party{flex-wrap:wrap;min-width:0}@media (max-width:900px){.jf .hrow.coach{flex-wrap:wrap}}.jf .party .pl .jic{width:24px;height:24px;border-radius:50%;flex:none;display:block;object-fit:cover;box-shadow:0 0 0 2px var(--rc,#888);margin-right:6px;vertical-align:middle}.jf .hrow .party .pl{padding:4px 10px 4px 5px;font-size:13px}.jf .hrow .tabs{margin:14px 0 16px!important}.jf .hrow .turow{margin:14px 0 16px}
 .jf .turow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.jf .turow .tusub{margin:0}.jf .tuppt{margin-left:0;display:inline-flex;align-items:center;gap:6px;width:auto!important;border:0!important;border-radius:14px!important;padding:11px 18px!important;background:linear-gradient(135deg,#d6113f,#7b4fd6)!important;color:#fff!important;font-size:14px!important;font-weight:900!important;line-height:1.2;cursor:pointer;box-shadow:0 6px 18px rgba(123,79,214,.3);transition:transform .15s,box-shadow .15s}.jf .tuppt:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(123,79,214,.4)}
 .jf .tusub{display:inline-flex;gap:4px;padding:4px;margin:0 0 14px;border-radius:16px;background:#f3effc;border:1px solid #e4dcf7;max-width:100%;flex-wrap:wrap}.jf .tusub button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 16px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#6b6480!important;font-size:14px!important;font-weight:900!important;line-height:1.2;cursor:pointer;transition:background .25s,color .25s}.jf .tusub button small{font-size:11px;font-weight:700;opacity:.7}.jf .tusub button:hover{color:#221d3d!important}.jf .tusub button[aria-selected=true]{background:#7b4fd6!important;color:#fff!important;box-shadow:0 8px 18px -10px #7b4fd6}
@@ -250,8 +259,8 @@
   function open(root, opt) {
     if (!cssOn) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); cssOn = true; }
     const coach0 = !!(opt.cfg && opt.cfg.name && opt.meName && opt.cfg.name !== opt.meName);
-    const m0 = opt.mode === 'coach' || opt.mode === 'party' || opt.mode === 'fb' ? opt.mode : (coach0 ? 'coach' : 'party');
-    const S = { opt, code: opt.code, fid: opt.fid, mode: m0, tab: m0 === 'coach' ? 'sum' : m0 === 'fb' ? 'fbp' : 'ps', pc: new Map(), target: null, diag: {}, party: opt.src === 'act' ? {} : null };
+    const m0 = opt.mode === 'coach' || opt.mode === 'party' || opt.mode === 'fb' || (opt.mode === 'prog' && opt.pick && window.JamProg) ? opt.mode : (coach0 ? 'coach' : 'party');
+    const S = { opt, code: opt.code, fid: opt.fid, mode: m0, tab: m0 === 'coach' ? 'sum' : m0 === 'fb' ? 'fbp' : m0 === 'prog' ? 'prog' : 'ps', pc: new Map(), target: null, diag: {}, party: opt.src === 'act' ? {} : null };
     root.innerHTML = '<div class="jf"><p class="loading">전투 기록 불러오는 중…</p></div>';
     const el = root.firstChild;
     loadBase(S).then(() => loadTime(S, true)).then(() => { pick(S, S.meId); }).catch(e => {
@@ -422,14 +431,32 @@
       ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span>${window.JamFB ? `<button type="button" class="jppt"${S.mode === 'fb' ? '' : ' hidden'} title="오늘 릴의 칭찬스티커·오답노트를 발표용 슬라이드로">🎞 종합 피드백</button>` : ''}</div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
       <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
-      <div class="hrow${S.mode === 'coach' ? ' coach' : ''}"><div class="jmode" role="group" aria-label="보기">${S.opt.cmpSquad ? '<button type="button" class="jcmp" aria-pressed="false">📊 트라이 비교<small>공격대에 담은 판만</small></button>' : ''}${window.JamFB ? `<button type="button" data-mode="fb" aria-pressed="${S.mode === 'fb'}">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>` : ''}<button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div>
+      ${S.opt.pick ? pickRow(S) : ''}
+      <div class="hrow${S.mode === 'coach' ? ' coach' : ''}"><div class="jmode" role="group" aria-label="보기">${S.opt.cmpSquad ? '<button type="button" class="jcmp" aria-pressed="false">📊 트라이 비교<small>공격대에 담은 판만</small></button>' : ''}${window.JamFB ? `<button type="button" data-mode="fb" aria-pressed="${S.mode === 'fb'}">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>` : ''}<button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button>${S.opt.pick && window.JamProg ? `<button type="button" data-mode="prog" aria-pressed="${S.mode === 'prog'}">📈 공대 발전노트<small>여러 릴 성장 흐름</small></button>` : ''}</div>
       ${S.mode === 'coach' ? `<div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}">${jobIc(p.job)}${esc(p.name)}${(S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>` : ''}</div>
-      <div class="hrow"><div class="tabs" role="tablist">${(S.mode === 'fb' ? FTABS : S.mode === 'party' ? PTABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []).concat(gdSet(S) ? [['gd', '📖 공략 보기']] : []) : CTABS).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>${S.tab === 'tutor' ? tuRow(S) : ''}</div>`;
+      <div class="hrow"${S.mode === 'prog' ? ' style="display:none"' : ''}><div class="tabs" role="tablist">${(S.mode === 'prog' ? [] : S.mode === 'fb' ? FTABS : S.mode === 'party' ? PTABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []).concat(gdSet(S) ? [['gd', '📖 공략 보기']] : []) : CTABS).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>${S.tab === 'tutor' ? tuRow(S) : ''}</div>`;
+  }
+  // 릴 · 트라이 고르기 (ACT 묶음): 릴 칩 + ‹ 트라이 고르기 › — 고르면 지금 보던 보기(파티 피드백·전투 리포트·개인 코칭) 그대로 그 판으로
+  function pickRow(S) {
+    const P = S.opt.pick, R = P.R, same = x => String(x.id) === String(P.cur), ri = Math.max(0, R.findIndex(g => g.list.some(same))), L = R[ri].list, k = L.findIndex(same);
+    const lab = x => `${x.n != null ? x.n + '트' : ''} · ${x.kill ? '클리어' : x.pct != null ? Math.round(x.pct * 10) / 10 + '%' : '-'}${x.dur ? ' · ' + mmss(x.dur) : ''}`;
+    return `<div class="jpick" role="group" aria-label="릴 · 트라이 고르기">${R.length >= 2 ? `<div class="jp-r">${R.map((r, i) => `<button type="button" data-pr="${i}" aria-pressed="${i === ri}" title="${esc(r.day)} · ${r.list.length}트 · 그 릴 마지막 트라이로"><b>${i + 1}릴</b><small>${esc(r.day.replace(/\.\s*\(/, ' (').replace(/\.$/, ''))}</small>${r.list.some(x => x.kill) ? '<i>클리어</i>' : ''}</button>`).join('')}</div>` : ''}
+      <div class="jp-t"><button type="button" data-pt="${k - 1}"${k <= 0 ? ' disabled' : ''} aria-label="이전 트라이">‹</button><select aria-label="트라이 고르기">${L.map((x, i) => `<option value="${i}"${i === k ? ' selected' : ''}>${esc(lab(x))}</option>`).join('')}</select><button type="button" data-pt="${k + 1}"${k >= L.length - 1 ? ' disabled' : ''} aria-label="다음 트라이">›</button><span class="meta">${R.length >= 2 ? `${ri + 1}릴 · ` : ''}${L.length}트 중 ${k + 1}번째</span></div></div>`;
+  }
+  function bindPick(S) {
+    const P = S.opt.pick, w = S.el.querySelector('.jpick'); if (!P || !w) return;
+    const same = x => String(x.id) === String(P.cur), ri = Math.max(0, P.R.findIndex(g => g.list.some(same))), L = P.R[ri].list;
+    const who = () => { const p = S.mode === 'coach' && S.players.find(q => q.id === S.target); return p ? p.name : null; };
+    const to = x => x && P.go(x.id, x.m, S.mode, who());
+    w.querySelectorAll('[data-pr]').forEach(b => b.addEventListener('click', () => { const g = P.R[+b.dataset.pr]; if (g && +b.dataset.pr !== ri) to(g.list[g.list.length - 1]); }));
+    w.querySelectorAll('[data-pt]').forEach(b => b.addEventListener('click', () => to(L[+b.dataset.pt])));
+    { const sl = w.querySelector('select'); sl.addEventListener('change', () => to(L[+sl.value])); }
   }
   // 1:1 과외 탭 오른쪽에 붙는 단기속성반 | 장기집중반 | 한눈에 보기 (헤더 줄을 줄이려고 탭 줄 안에 둠)
   const tuRow = S => `<div class="turow"><div class="tusub" role="tablist" aria-label="1:1 과외">${TTABS.map(([k, n, d]) => `<button type="button" role="tab" data-tusub="${k}" aria-selected="${S.tuSub === k}">${n}<small>${d}</small></button>`).join('')}</div><button type="button" class="tuppt" data-tuppt title="슬라이드로 보기">🎞 한눈에 보기</button></div>`;
   function bindHead(S) {
     S.el.querySelector('.back').addEventListener('click', S.opt.back);
+    bindPick(S);
     S.el.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => pick(S, +b.dataset.p)));
     S.el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', async () => {
       const i = +b.dataset.w, w = S.bossWins[i];
@@ -442,7 +469,7 @@
     S.el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { if (S.tab === b.dataset.tab) return; S.tab = b.dataset.tab; swap(S); }));
     { const pb = S.el.querySelector('.jppt'); if (pb) pb.addEventListener('click', () => window.JamFB.ppt(S, fbApi)); }
     { const cb = S.el.querySelector('.jcmp'); if (cb) cb.addEventListener('click', () => S.opt.cmpSquad()); }
-    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; { const pb = S.el.querySelector('.jppt'); if (pb) pb.hidden = m !== 'fb'; } S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
+    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; { const pb = S.el.querySelector('.jppt'); if (pb) pb.hidden = m !== 'fb'; } S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : m === 'prog' ? 'prog' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
   }
   // 모드·탭 바꿀 때: 지금 내용을 살짝 흐리게 빼고 → 새 내용을 부드럽게 (뚝 끊기지 않게)
   function swap(S) {
@@ -470,12 +497,15 @@
     // 1:1 과외 탭(개인 코칭 안) = 단기속성반(이 판) · 장기집중반(그날 릴) 두 칸
     if (S.tab === 'reel') { S.tab = 'tutor'; S.tuSub = 'long'; } if (S.tab === 'tutor') S.mode = 'coach'; if (!S.tuSub) S.tuSub = 'short';
     const FB = S.tab === 'fbp' || S.tab === 'fbn';
-    const body = FB ? (window.JamFB ? window.JamFB.view(S, fbApi) : '') : S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { tutor: S => (S.tuSub === 'long' ? (window.JamReel ? window.JamReel.view(S, tuApi) : '<p class="empty">장기집중반을 불러오지 못함</p>') : (window.JamTutor ? window.JamTutor.view(S, tuApi) : '<p class="empty">1:1 과외를 불러오지 못함</p>')), gd: vGd, ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
+    const PG = S.tab === 'prog' && window.JamProg && S.opt.pick;
+    if (S.tab === 'prog' && !PG) { S.mode = 'party'; S.tab = 'ps'; }
+    const body = PG ? window.JamProg.view(S, fbApi) : FB ? (window.JamFB ? window.JamFB.view(S, fbApi) : '') : S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { tutor: S => (S.tuSub === 'long' ? (window.JamReel ? window.JamReel.view(S, tuApi) : '<p class="empty">장기집중반을 불러오지 못함</p>') : (window.JamTutor ? window.JamTutor.view(S, tuApi) : '<p class="empty">1:1 과외를 불러오지 못함</p>')), gd: vGd, ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
     S.el.classList.toggle('pmode', S.mode === 'party');
     S.el.innerHTML = head(S) + `<div class="jbody${S._anim ? ' jin' : ''}">` + (S.perr && !S.P ? `<p class="err">이 사람 기록을 못 읽음: ${esc(S.perr)}</p>` : '') + body + '</div>';
     S._anim = 0;
     bindHead(S); glass(S.el.querySelector('.jmode'));
     if (FB && window.JamFB) window.JamFB.bind(S, fbApi);
+    if (PG) window.JamProg.bind(S, fbApi);
     if (S.tab === 'tutor') { if (S.tuSub === 'long') { if (window.JamReel) window.JamReel.bind(S, tuApi); } else if (window.JamTutor) window.JamTutor.bind(S, tuApi);
       S.el.querySelectorAll('[data-tusub]').forEach(b => b.addEventListener('click', () => { if (S.tuSub === b.dataset.tusub) return; S.tuSub = b.dataset.tusub; swap(S); }));
       { const pb = S.el.querySelector('[data-tuppt]'); if (pb) pb.addEventListener('click', () => { if (S.tuSub === 'long') { if (window.JamReel && window.JamReel.ppt) window.JamReel.ppt(S); } else if (window.JamTutor && window.JamTutor.open) window.JamTutor.open(S, tuApi); }); } }
