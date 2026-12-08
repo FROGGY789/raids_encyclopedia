@@ -50,6 +50,16 @@
     });
     (sum.deaths || []).forEach(d => { const k = d.id + '@' + d.t; if (fix.has(k)) d.by = fix.get(k); else if (fr(d.by)) d.by = '알 수 없음'; });
     sum.bossCasts = (sum.bossCasts || []).filter(c => c[2] === 'begin' || !fr(c[1]));
+    // 사망 원인이 '마지막으로 맞은 기술'이라 한참 전(8초+) 기술이 붙는 문제: 그땐 원인 미상 + 직전 보스 기술을 추정으로
+    const stale = new Map();
+    PL.forEach(p => (p.deaths || []).forEach(d => {
+      const h = (p.th || []).filter(h => h[2] > 0 && h[0] <= d.t + 400).pop(); if (!h || ab[h[1]] !== d.by || d.t - h[0] < 8000) return;
+      const c = sum.bossCasts.filter(c => c[2] !== 'begin' && c[0] <= d.t + 300 && c[0] >= d.t - 6000 && !/^(공격|attack)$/i.test(c[1])).pop();
+      if (!c) return; // 더 그럴듯한 후보가 없으면 원래 기록 유지
+      if (sum.bossCasts.some(x => x[1] === d.by && x[0] <= d.t + 300 && x[0] >= d.t - 8000) || (sum.er || []).some(x => x[1] === d.by && x[0] <= d.t + 300 && x[0] >= d.t - 8000)) return; // 그 기술이 최근에도 있었음(디버프 폭발·장판 지속 등)
+      d.near = c[1]; d.by0 = d.by; d.by = d.near; stale.set(p.id + '@' + d.t, d.near);
+    }));
+    (sum.deaths || []).forEach(d => { const k = d.id + '@' + d.t; if (stale.has(k)) { d.by0 = d.by; d.near = stale.get(k); d.by = d.near; } });
     return sum;
   }
   function fixCombined(sum) {
@@ -110,7 +120,7 @@
     const takenAll = new Map();
     PL.forEach(p => (p.taken || []).forEach(x => { const t = takenAll.get(x.n) || { name: x.n, guid: x.g || 0, total: 0, hitCount: 0 }; t.total += x.dmg || 0; t.hitCount += x.hits || 0; takenAll.set(x.n, t); }));
     const deaths = [];
-    PL.forEach(p => (p.deaths || []).forEach(d => deaths.push({ id: pid.get(p.id), name: p.name, type: jobOf(p), timestamp: d.t, killingBlow: { name: d.by || '알 수 없음' } })));
+    PL.forEach(p => (p.deaths || []).forEach(d => deaths.push({ id: pid.get(p.id), name: p.name, type: jobOf(p), timestamp: d.t, killingBlow: { name: d.by || '알 수 없음', near: d.near || '' } })));
     const auraRows = L => (L || []).map(a => ({ name: a.n, guid: a.id || 0, totalUptime: up(a.b), totalUses: a.c || (a.b || []).length, bands: bands(a.b) }));
     const series = p => ({ name: p.name, pointStart: 0, pointInterval: 1000, data: (p.g || []).map((v, i) => [i * 1000 + 500, v]) });
     const fight = { id: 1, name: bossName || (sum.zone && sum.zone.name) || '전투', kill: sum.result === 'kill', fightPercentage: sum.result === 'kill' ? 0 : sum.bossPct, bossPercentage: sum.bossPct,

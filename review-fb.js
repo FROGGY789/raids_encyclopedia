@@ -3,7 +3,7 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 7; // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
+  const FB_KEY = 'jamkeon.fb.d1', DV = 8; // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
   let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
   const lsGet = () => { try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}'); } catch (e) { return {}; } };
   const lsPut = (id, d) => { try { const m = lsGet(); m[id] = d; const ks = Object.keys(m); if (ks.length > 160) ks.slice(0, ks.length - 160).forEach(k => delete m[k]); localStorage.setItem(FB_KEY, JSON.stringify(m)); } catch (e) {} };
@@ -519,14 +519,14 @@
     return `<div class="og"><div class="og1"><b>📖 「${esc(f.title)}」 처리 순서</b><ol>${steps.map(x => `<li><span>${esc(x.h)}</span>${x.ex ? `<small>${esc(x.ex.length > 160 ? x.ex.slice(0, 160) + '…' : x.ex)}</small>` : ''}</li>`).join('')}</ol></div>
       <div class="og2">${fx.length ? `<div><b>🎯 징 · 버프 · 디버프</b>${fx.map(q => `<div class="fx"><i>${esc(FXN[q[0]] || '')}</i><strong>${esc(q[1])}</strong> → ${esc(q[2])}<br><span>${esc(q[3])}${q[4] ? ' · <em>' + esc(q[4]) + '</em>' : ''}</span></div>`).join('')}</div>` : ''}
       ${mit.length ? `<div><b>🛡️ 외생기 추천</b>${mit.map(rw => `<div class="mt"><span class="tm">약 ${mmT(rw.t * 1000)}</span> ${esc(rw.name)}<div>${rw.use.map(u => u.txt ? `<em>${esc(u.txt)}</em>` : `<span class="u">${esc(u.who)} ${esc(u.name)}</span>`).join('')}</div></div>`).join('')}</div>` : ''}
-      ${!fx.length && !mit.length ? '<div><b>💡 팁</b><div class="fx">리플레이의 반투명 원이 공략 카드의 정답 자리예요. 맞은 사람이 원 밖에 있었는지 보세요.</div></div>' : ''}</div></div>`;
+      </div></div>`;
   }
   async function rpMount(rh, mEl, R, id, t, zone, sum0) {
     const it = sum0 ? {} : (R.list || []).find(x => x.id === id) || {};
     const sum = sum0 || await window.JamLive.getSum(id, it.m); if (!sum) throw new Error('기록 없음');
     if (window.JamUnk) await window.JamUnk.fix(sum);
     if (!rh.isConnected) return null;
-    if (mEl) mEl.textContent = `${it.n ? it.n + '트 · ' : ''}${mmT(t)} 조금 전부터 재생 · 반투명 원 = 공략 정답 자리`;
+    if (mEl) mEl.textContent = `${it.n ? it.n + '트 · ' : ''}${mmT(t)} 조금 전부터 재생`;
     const off = window.JamReplay.mount(rh, sum, { zone: zone || (sum.zone && sum.zone.name) || '', t0: Math.max(0, t - 4000), mini: 1, pauseDeath: 1 });
     setTimeout(() => { const pp = rh.querySelector('.pp'); if (pp && pp.textContent.trim() === '▶') pp.click(); }, 400);
     return off;

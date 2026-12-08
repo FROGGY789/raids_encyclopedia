@@ -359,10 +359,10 @@
     const roles = {}, zones = [], pt = v => (Array.isArray(v) && v.pol ? P(v[0], v[1]) : v);
     f.card.d.forEach(o => {
       if (!o) return;
-      if (o.p && (o.xy || o.at)) roles[o.p] = o.xy ? o.xy : P(o.at[0], o.at[1]);
+      // 추천 자리(역할별 점선 원)는 사용자 요청으로 전부 끔 — roles는 항상 비워 둠
       else if (o.z && (o.xy || o.at || o.z === 'band')) zones.push(Object.assign({}, o, { c: o.z === 'band' ? null : (o.xy ? pt(o.xy) : P(o.at[0], o.at[1])), a: o.a && pt(o.a), b: o.z === 'band' ? pt(o.b) : o.b }));
     });
-    return Object.keys(roles).length || zones.length ? { title: f.title, roles, zones } : null;
+    return zones.length ? { title: f.title, roles, zones } : null;
   }
 
   function mount(el, sum, opt) {
@@ -384,7 +384,7 @@
     const CZ = opt.causes || [];
     D.deaths.forEach(d => { const c = CZ.find(x => (x.id === d.id || x.name === d.name) && Math.abs(x.t - d.t) < 2500); if (c) { d.why = c.why; if (c.sk) d.by = c.sk; } });
     let skStop = false, stopAtSkill = false, stopAtMist = (() => { try { return localStorage.getItem('jamkeon.rp.mx') !== '0'; } catch (e) { return true; } })(), mxNow = null, boost = false, spDown = 0, spWas = false, spTimer = 0;
-    let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = true, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '', focus = opt.focus != null ? String(opt.focus) : null, namesOn = true, castsOn = false, light = false;
+    let t = Math.min(opt.t0 || 0, D.dur), play = false, speed = 2, ghost = false, zonesOn = true, stopAtDeath = true, last = 0, raf = 0, holdUntil = 0, lastSide = -1, evKey = '', focus = opt.focus != null ? String(opt.focus) : null, namesOn = true, castsOn = false, light = false;
     try { light = localStorage.getItem('jamkeon.rp.light') === '1'; } catch (e) { }
     // 타임라인: 보스 기술을 종류별 줄로 (막대 길이 = 시전 시간)
     const TLC = (() => { const out = []; if (D.ec.length) { for (const c of D.ec) { const o = out.find(x => x.n === c[1] && c[0] - x.s < 1500); if (o) continue; out.push({ n: c[1], s: c[0], d: c[3] || 1200 }); } } else D.casts.forEach(c => out.push({ n: c.n, s: c.t, d: c.e ? Math.max(600, c.e - c.t) : 1200 })); return out; })();
@@ -395,7 +395,7 @@
     const dGroups = []; D.deaths.forEach(d => { const g = dGroups.find(g2 => Math.abs(g2.t - d.t) < 2500); if (g) g.a.push(d); else dGroups.push({ t: d.t, a: [d] }); });
     el.innerHTML = `<div class="jrp${light ? ' lt' : ''}"><div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div><canvas class="ink"></canvas>
         <div class="stl"><div class="seg"><button type="button" class="s2d" aria-pressed="true">2D</button><button type="button" class="b3d" aria-pressed="false" title="같은 전투를 3D로 (마우스로 돌리기·휠로 확대)">3D</button></div><button type="button" class="ib fsb" title="전체보기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button><button type="button" class="ib opb" title="보기 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
-          <div class="opt" hidden><h5>보기 설정</h5><label><span>공략 위치</span><input type="checkbox" class="gh" checked></label><label><span>바닥 기믹</span><input type="checkbox" class="zn" checked></label><label><span>이름</span><input type="checkbox" class="nm" checked></label><label><span>누른 기술</span><input type="checkbox" class="cs"></label><label><span>하얀 배경</span><input type="checkbox" class="lg"${light ? ' checked' : ''}></label><h5>자동 멈춤</h5><label><span>사망 때 잠깐</span><input type="checkbox" class="sd" checked></label><label title="보스가 기술을 쓰기 시작할 때마다 멈춤 (스페이스로 이어서 재생)"><span>보스 기술마다</span><input type="checkbox" class="sk"></label><label title="누가 기믹 실수(혼자 맞은 공격 · 취약 디버프)를 할 때마다 멈춤 (스페이스로 이어서 재생)"><span>기믹 실수마다</span><input type="checkbox" class="mxs"${stopAtMist ? ' checked' : ''}></label></div></div></div>
+          <div class="opt" hidden><h5>보기 설정</h5><label><span>바닥 기믹</span><input type="checkbox" class="zn" checked></label><label><span>이름</span><input type="checkbox" class="nm" checked></label><label><span>누른 기술</span><input type="checkbox" class="cs"></label><label><span>하얀 배경</span><input type="checkbox" class="lg"${light ? ' checked' : ''}></label><h5>자동 멈춤</h5><label><span>사망 때 잠깐</span><input type="checkbox" class="sd" checked></label><label title="보스가 기술을 쓰기 시작할 때마다 멈춤 (스페이스로 이어서 재생)"><span>보스 기술마다</span><input type="checkbox" class="sk"></label><label title="누가 기믹 실수(혼자 맞은 공격 · 취약 디버프)를 할 때마다 멈춤 (스페이스로 이어서 재생)"><span>기믹 실수마다</span><input type="checkbox" class="mxs"${stopAtMist ? ' checked' : ''}></label></div></div></div>
       <div class="ctl"><div class="pc"><div class="pr1"><button type="button" class="pp" title="재생/멈춤 (스페이스 · 꾹 누르면 2배)">▶</button><span class="tm"></span></div><div class="sps">${[0.5, 1, 2, 4, 8].map(v => `<button type="button" class="sp" data-v="${v}" aria-pressed="${v === speed}">${v}×</button>`).join('')}</div><div class="kh">스페이스 = 재생 · 꾹 = 2배</div></div>
         <div class="tlw${tlOpen ? '' : ' tlc'}"><div class="tll"><span class="tlt" title="보스 기술 줄 펼치기/접기">${tlOpen ? '▾ 보스 기술 접기' : `▸ 보스 기술 ${TLN.length}개 펼치기`}</span>${TLN.map((n, k) => `<span class="bl" style="color:${TLCOL[k % TLCOL.length]}">${esc(LB(n))}</span>`).join('')}${D.deaths.length ? '<span class="dl">사망</span>' : ''}${D.mx.length ? '<span class="dl" style="color:#ff4d5e">기믹 실수</span>' : ''}</div>
           <div class="trk"><div class="ln tlt" title="보스 기술 줄 펼치기/접기"><em class="tlm">${tlOpen ? '▾ 보스 기술 접기' : `▸ 보스 기술 ${TLN.length}개 펼치기`}</em></div>${TLN.map((n, k) => `<div class="ln bl">${TLC.filter(c => (c.g || c.n) === n).map(c => `<i class="cb2" data-t="${c.s}" style="left:${pct(c.s)};width:max(4px,${pct(c.d)});background:${TLCOL[k % TLCOL.length]}" title="${mmss(c.s)} ${esc(LB(c.n))} · 시전 ${(c.d / 1000).toFixed(1)}초"></i>`).join('')}</div>`).join('')}
@@ -699,7 +699,7 @@
       if ((ghost || zonesOn) && live) {
         if (ghostCache.k !== live.n) ghostCache = { k: live.n, g: ghostOf(opt.zone, live.n) };
         const g = ghostCache.g, fade = Math.max(0.25, 1 - (t - live.t) / 12000);
-        const note = g ? `「${g.title}」 카드 기준 · ${zonesOn && g.zones.length && !D.real ? '빨강 = 맞으면 안 되는 바닥 · ' : ''}${ghost ? '점선 원 = 공략상 서야 할 자리' : ''}` : '';
+        const note = g ? `「${g.title}」 카드 기준 · ${zonesOn && g.zones.length && !D.real ? '빨강 = 맞으면 안 되는 바닥 · ' : ''}` : '';
         if (gnEl.textContent !== note) gnEl.textContent = note;
         if (g && zonesOn && !D.real) drawZones(g, fade);
         if (g && ghost) Object.entries(g.roles).forEach(([role, q]) => { const [x, y] = noteS(q); ctx.globalAlpha = .75; ctx.setLineDash([4, 4]); ctx.strokeStyle = RC[role[0]] || '#aaa'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 15 * uu, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); outlined(role, x, y + 4 * uu, 11 * uu, 'rgba(255,255,255,.8)'); ctx.globalAlpha = 1; });
@@ -955,7 +955,7 @@
     el.querySelector('.mxs').addEventListener('change', e => { stopAtMist = e.target.checked; try { localStorage.setItem('jamkeon.rp.mx', stopAtMist ? '1' : '0'); } catch (x) {} });
     ppB.addEventListener('click', () => { play = !play; if (t >= D.dur) t = 0; ppB.textContent = play ? '❚❚' : '▶'; });
     el.querySelectorAll('.sp').forEach(b => b.addEventListener('click', () => { speed = +b.dataset.v; el.querySelectorAll('.sp').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
-    el.querySelector('.gh').addEventListener('change', e => { ghost = e.target.checked; draw(true); });
+    
     el.addEventListener('click', e => { const b = e.target.closest('.abk'); if (!b) return; e.stopPropagation(); play = false; ppB.textContent = '▶'; if (window.JamNoteLink && window.JamNoteLink.show) window.JamNoteLink.show(opt.zone, b.dataset.ab, el); });
     el.querySelector('.zn').addEventListener('change', e => { zonesOn = e.target.checked; draw(true); });
     el.querySelector('.sd').addEventListener('change', e => { stopAtDeath = e.target.checked; });
@@ -1001,11 +1001,11 @@
       ictx.globalAlpha = 1; ictx.shadowBlur = 0; }
     const ro = new ResizeObserver(fit); ro.observe(cv);
     raf = requestAnimationFrame(loop);
-    // 기본 보기 = 3D (마지막으로 고른 2D/3D를 기억) · opt.mini = 오른쪽 패널(보스 HP·시전·파티) 숨기고 판만
+    // 기본 보기 = 3D · opt.mini = 오른쪽 패널(보스 HP·시전·파티) 숨기고 판만
     if (opt.mini) { const j = el.querySelector('.jrp'); if (j) j.classList.add('mini'); }
-    { let pv = '3d'; try { pv = localStorage.getItem('jamkeon.rp.view') || '3d'; } catch (e) {}
-      s2.addEventListener('click', () => { try { localStorage.setItem('jamkeon.rp.view', '2d'); } catch (e) {} }); b3.addEventListener('click', () => { try { localStorage.setItem('jamkeon.rp.view', '3d'); } catch (e) {} });
-      if (pv === '3d' && window.JamReplay3D) setTimeout(() => { if (el.isConnected && !v3) b3.click(); }, 60); }
+    // 사용자 요청: 모든 다시보기는 늘 3D로 시작 (2D는 눌러야만) · 3D가 뜨기 전 2D가 번쩍 보이지 않게 잠깐 숨김
+    if (window.JamReplay3D) { cv.style.opacity = '0'; const show = () => { cv.style.opacity = ''; };
+      s2.addEventListener('click', show); setTimeout(() => { if (el.isConnected && !v3) b3.click(); let k = 0; const w = setInterval(() => { if (++k > 40 || !el.isConnected || el.querySelector('.v3d canvas')) { clearInterval(w); setTimeout(show, 150); } }, 100); }, 0); }
     return () => { cancelAnimationFrame(raf); ro.disconnect(); if (v3) { v3.dispose(); v3 = null; } off(); };
   }
   window.JamReplay = { mount, prep, ghost: ghostOf };

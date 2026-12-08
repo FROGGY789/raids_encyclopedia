@@ -191,7 +191,7 @@
     if (type === '25') {
       const F = S.fight; if (F && isEnemy(L[2])) { const e = F.enemies.get(L[2]); if (e) { e.hp = 0; e.dead = true; } F.last = Math.max(F.last, t); return; }
       if (!F || !isPlayer(L[2])) return;
-      const p = pOf(F, L[2]); const by = lastHitOn(F, L[2]);
+      const p = pOf(F, L[2]); const by = lastHitOn(F, L[2], t);
       const d = { t: t - F.start, by: by || L[5] || '' }; p.deaths.push(d); F.deaths.push(Object.assign({ name: p.name, id: L[2] }, d));
       F.last = Math.max(F.last, t); return;
     }
@@ -225,7 +225,7 @@
     const X = +x, Y = +y; if (!isFinite(X) || !isFinite(Y)) return;
     a.push([sec, Math.round(X * 10) / 10, Math.round(Y * 10) / 10, Math.round((+h || 0) * 100) / 100, +mx ? (isEnemy(id) ? Math.round(+hp / +mx * 10000) / 100 : Math.round(+hp / +mx * 100)) : null]);
   }
-  function lastHitOn(F, id) { const h = F.lastHit && F.lastHit[id]; return h || ''; }
+  function lastHitOn(F, id, t) { const h = F.lastHit && F.lastHit[id], ht = F.lastHitT && F.lastHitT[id]; return h && !(t && ht && t - ht > 8000) ? h : ''; } // 8초 넘게 전 기술은 사망 원인으로 안 씀
 
   // 리미트 브레이크(게임 데이터 ActionCategory 9) — FFLogs 처럼 개인 피해·치유에서 뺌
   const LB_IDS = new Set([197,198,199,200,201,202,203,204,205,206,207,208,4238,4239,4240,4241,4242,4243,4244,4245,4246,4247,4248,4313,7801,7861,7862,10001,10002,10894,11193,16578,17084,17105,17106,17211,17221,17259,17576,17627,17993,17994,17995,17996,17997,17998,18781,18782,24858,24859,25526,25527,25528,25529,25640,26496,26702,28277,28329,29775,29936,29986,31372,32618,34386,34866,34867,37129,37352,37509,38956,38994,44287,44288]);
@@ -285,7 +285,7 @@
       if (p.th.length < 3000) p.th.push(/^(공격|attack)$/i.test(abil) ? [rt, g, dmg, src] : [rt, g, dmg]); // 평타는 친 몹 id도 (몹마다 어그로 별)
       const hk = k + '@' + Math.floor(t / 1000); // 같은 공격에 몇 명이 맞았는지
       F.hits.set(hk, (F.hits.get(hk) || new Set()).add(tgt));
-      (F.lastHit = F.lastHit || {})[tgt] = abil;
+      (F.lastHit = F.lastHit || {})[tgt] = abil; (F.lastHitT = F.lastHitT || {})[tgt] = t;
       if (!F.bossCasts.length || F.bossCasts[F.bossCasts.length - 1][1] !== abil || t - F.start - F.bossCasts[F.bossCasts.length - 1][0] > 3000) F.bossCasts.push([t - F.start, abil, 'hit']);
     }
   }
