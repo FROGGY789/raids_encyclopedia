@@ -1,0 +1,226 @@
+/* market.js — 💰 장터 (원본: 에오르제아에서 장사꾼으로 살아남기)
+ *
+ * 입구 4번째 카드를 처음 누를 때만 받는 코드 (hub.js loadMarket).
+ * 시세 계산 결과는 원본 저장소(don_duruwa)의 GitHub Actions 가 매시간 만들어서 Cloudflare 「데이터 창고」에 올림.
+ * 여기선 그 data/*.json 을 로그인 없이 받아 와서 보여주기만 함. 내 설정·트래킹·장바구니·일지는 이 브라우저(localStorage)에만 저장.
+ *
+ * 1단계: 탭 틀 · 데이터 상태 · 내 설정
+ */
+(function () {
+  'use strict';
+  const BASE = 'https://don-duruwa.pages.dev/data/';
+  const SKEY = 'jamkeon.mkt.set';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const TABS = [
+    { k: 'craft', t: '⚒️ 제작 수익', step: 2, d: '만들 수 있는 템마다 「판매가 − 재료비 − 세금 = 남는 돈」 순위. 재료는 사기 · 만들기 · 채집 중 제일 싼 길로 계산하고, 누르면 서버별 판매가 · 가격 추이 · 재료 구하는 법까지.' },
+    { k: 'gather', t: '⛏️ 채집', step: 4, d: '캐서 바로 팔면 얼마인지, 하루에 얼마나 벌 수 있는지 순위.' },
+    { k: 'exchange', t: '🪙 교환', step: 4, d: '군표 · 화폐 · 석판으로 바꿔서 팔면 화폐 1개당 몇 길인지, 교환 재료로 뭘 만들면 제일 남는지.' },
+    { k: 'track', t: '📈 재료 트래킹', step: 5, d: '지켜볼 재료의 14일 가격 이력과 🟢 살 때 · 🟡 보통 · 🔴 기다려 신호, 어느 서버에서 몇 개 사면 제일 싼지.' },
+    { k: 'cart', t: '🛒 장바구니', step: 6, d: '만들 걸 담고 수량을 바꾸면 예상 수익 합계와 서버별 재료 쇼핑 동선.' },
+    { k: 'journal', t: '📒 제작 일지', step: 7, d: '날짜별로 만든 것 기록, 자주 쓰는 재료가 쌀 때 미리 알려 주기.' },
+    { k: 'set', t: '⚙️ 내 설정' }
+  ];
+  const QUAL = ['NQ', 'HQ', '통합'];
+  const css = `
+.jmk-host{background:radial-gradient(60% 50% at 0% 0%,#efe9ff,transparent 70%),radial-gradient(50% 50% at 100% 10%,#ffeede,transparent 70%),radial-gradient(60% 60% at 50% 100%,#e2f4ff,transparent 70%),#f7f6fb!important}
+.jmk{--ink:#16151a;--sub:#6f6c78;--line:#e7e4ef;--ac:#221d3d;--up:#1f9d55;--dn:#e5484d;--gold:#d99a00;--card:#ffffffe8;color:var(--ink);max-width:1240px;margin:0 auto;padding:78px clamp(16px,3vw,28px) 70px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
+.jmk *{box-sizing:border-box}
+.jmk .top{display:flex;align-items:flex-end;gap:12px 18px;flex-wrap:wrap;margin-bottom:14px;min-width:0}
+.jmk h1{margin:0;font:700 clamp(34px,4vw,50px)/1 'Gowun Batang',serif;letter-spacing:-.04em}
+.jmk .lead{margin:8px 0 0;color:var(--sub);font-size:13.5px;line-height:1.6;max-width:620px}
+.jmk .upd{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--sub);display:flex;align-items:center;gap:7px;white-space:nowrap}
+.jmk .upd i{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 0 4px #1f9d5522;animation:jmkP 2s infinite}
+.jmk .upd.old i{background:var(--gold);box-shadow:0 0 0 4px #d99a0022}.jmk .upd.bad i{background:var(--dn);box-shadow:0 0 0 4px #e5484d22;animation:none}
+@keyframes jmkP{50%{box-shadow:0 0 0 7px #1f9d5500}}
+.jmk .seg{display:flex;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;gap:3px;padding:4px;border-radius:999px;background:#ffffff80;border:1px solid #fff;box-shadow:0 10px 30px -22px #2a2a6a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);margin:0 0 16px}
+.jmk .seg::-webkit-scrollbar{display:none}
+.jmk .seg button{all:unset;border-radius:999px;padding:8px 15px;font-size:13.5px;font-weight:800;color:#4b4760;cursor:pointer;white-space:nowrap}
+.jmk .seg button:focus-visible{outline:2px solid #4b3bd6;outline-offset:1px}
+.jmk .seg button.on{background:var(--ac);color:#fff;box-shadow:0 8px 18px -10px var(--ac)}
+.jmk .card{background:var(--card);border:1px solid #fff;border-radius:24px;box-shadow:0 18px 44px -30px #2a2a6a88}
+.jmk .soon{padding:34px 28px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 22px;align-items:center}
+.jmk .soon .big{font-size:46px;line-height:1}
+.jmk .soon h2{margin:0 0 6px;font-size:21px;font-weight:900;letter-spacing:-.03em}
+.jmk .soon p{margin:0;color:#4b4760;font-size:14px;line-height:1.65}
+.jmk .soon .st{display:inline-block;margin-top:12px;font-size:12px;font-weight:800;color:#5a4fb0;background:#efecff;border-radius:999px;padding:5px 11px}
+.jmk .stat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.jmk .stat>div{padding:16px 18px}
+.jmk .k{font-size:12px;font-weight:800;color:var(--sub)}
+.jmk .v{font-size:22px;font-weight:900;letter-spacing:-.03em;margin-top:4px;font-variant-numeric:tabular-nums}
+.jmk .v small{font-size:12.5px;font-weight:800;color:var(--sub);margin-left:3px}
+.jmk .msg{padding:26px;text-align:center;color:var(--sub);font-size:14px;line-height:1.6}
+.jmk .msg button,.jmk .btn{all:unset;cursor:pointer;display:inline-block;margin-top:10px;padding:9px 16px;border-radius:999px;background:var(--ac);color:#fff;font-size:13px;font-weight:800}
+.jmk .btn.ghost{background:#fff;color:var(--ac);box-shadow:inset 0 0 0 1px var(--line)}
+/* 설정 */
+.jmk .sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.jmk .sets>section{padding:20px 22px}
+.jmk .sets h3{margin:0 0 4px;font-size:16px;font-weight:900;letter-spacing:-.02em}
+.jmk .sets .hint{margin:0 0 14px;color:var(--sub);font-size:12.5px;line-height:1.55}
+.jmk .fld{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #f0eef5;font-size:13.5px;font-weight:700}
+.jmk .fld:first-of-type{border-top:0}
+.jmk .fld small{display:block;color:var(--sub);font-weight:600;font-size:11.5px;margin-top:2px}
+.jmk .mini{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:#ece9f4}
+.jmk .mini button{all:unset;cursor:pointer;border-radius:9px;padding:6px 11px;font-size:12.5px;font-weight:800;color:#4b4760}
+.jmk .mini button.on{background:#fff;color:var(--ac);box-shadow:0 2px 8px -4px #2a2a6a66}
+.jmk select,.jmk input[type=number]{font:inherit;font-size:13.5px;font-weight:800;color:var(--ink);padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;max-width:200px}
+.jmk input[type=number]{width:74px;text-align:right;font-variant-numeric:tabular-nums}
+.jmk .rng{display:inline-flex;align-items:center;gap:6px;color:var(--sub);font-weight:800}
+.jmk .jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:6px}
+.jmk .jobs label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px 6px 11px;border-radius:12px;background:#f6f4fb;font-size:12.5px;font-weight:800}
+.jmk .jobs input{width:58px;padding:5px 7px}
+.jmk .jobs-all{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.jmk .jobs-all button{all:unset;cursor:pointer;font-size:12px;font-weight:800;color:#5a4fb0;background:#efecff;border-radius:999px;padding:5px 10px}
+.jmk .rate{font-size:12px;font-weight:800;color:var(--up);margin-left:8px}
+.jmk .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ac);color:#fff;font-size:13px;font-weight:800;padding:10px 16px;border-radius:999px;transition:.3s;z-index:80}
+.jmk .toast.on{opacity:1;transform:translate(-50%,0)}
+.jmk .foot{margin-top:16px;font-size:12px;color:var(--sub);line-height:1.6}
+@media(max-width:820px){.jmk .sets{grid-template-columns:minmax(0,1fr)}.jmk .stat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.jmk{padding-top:70px}.jmk .upd{margin-left:0}.jmk .soon{grid-template-columns:minmax(0,1fr);padding:24px 20px}.jmk .soon .big{font-size:38px}.jmk .seg button{padding:8px 12px;font-size:13px}}
+@media(prefers-color-scheme:dark){
+.jmk-host{background:radial-gradient(60% 50% at 0% 0%,#2a2347,transparent 70%),radial-gradient(50% 50% at 100% 10%,#3a2a24,transparent 70%),#15141b!important}
+.jmk{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--ac:#cfc6ff;--card:#1f1d28e8}
+.jmk .card,.jmk .seg{border-color:#2e2b3a}.jmk .seg{background:#1f1d2880}.jmk .seg button{color:#c9c5d8}.jmk .seg button.on{color:#16151a}
+.jmk .soon p{color:#c9c5d8}.jmk .soon .st,.jmk .jobs-all button{background:#2e2950;color:#cfc6ff}
+.jmk .fld{border-color:#2a2734}.jmk .mini{background:#2a2734}.jmk .mini button{color:#c9c5d8}.jmk .mini button.on{background:#3a3650;color:#fff}
+.jmk select,.jmk input[type=number]{background:#15141b;color:var(--ink)}.jmk .jobs label{background:#262330}
+.jmk .msg button,.jmk .btn{color:#16151a}.jmk .btn.ghost{background:#1f1d28;color:var(--ac)}.jmk .toast{color:#16151a}}
+`;
+  let st = null, meta = null, metaErr = null, metaAt = 0, loading = null, host = null, tab = 'craft';
+  function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
+  try { tab = JSON.parse(localStorage.getItem('jamkeon.mkt.tab')) || 'craft'; } catch (e) {}
+  if (!TABS.some(t => t.k === tab)) tab = 'craft';
+
+  /* ---------- 데이터 ---------- */
+  async function getJSON(path) {
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
+    try {
+      const r = await fetch(BASE + path, { cache: 'no-cache', signal: ac.signal });
+      if (!r.ok) throw new Error(r.status === 401 ? '데이터 창고가 아직 잠겨 있어요' : `데이터 창고 응답 ${r.status}`);
+      return await r.json();
+    } catch (e) { throw e.name === 'AbortError' ? new Error('데이터 창고가 응답이 없어요') : e; }
+    finally { clearTimeout(to); }
+  }
+  // meta.json: 갱신 시각 · 서버 목록 · 세율 · 직업 · 기본값 (10분 지나면 다시 받음)
+  function loadMeta(force) {
+    if (!force && meta && Date.now() - metaAt < 600e3) return Promise.resolve(meta);
+    return loading || (loading = getJSON('meta.json').then(m => { meta = m; metaErr = null; metaAt = Date.now(); return m; })
+      .catch(e => { metaErr = e; throw e; }).finally(() => { loading = null; }));
+  }
+
+  /* ---------- 내 설정 (이 브라우저에만) ---------- */
+  function defaults(m) {
+    const D = (m && m.defaults) || {}, C = D.craft || {}, G = D.gather || {};
+    return {
+      server: 'dc', quality: QUAL.includes(D.quality) ? D.quality : 'NQ',
+      taxCity: (m && m.defaultTaxCity) || 'min', staleHours: ((C.filters || {}).stale_hours) || 72,
+      craft: { levelMin: C.levelMin || 1, levelMax: C.levelMax || 100, jobLevels: Object.assign({}, C.jobLevels || {}) },
+      gather: { levelMin: G.levelMin || 1, levelMax: G.levelMax || 100, jobLevels: Object.assign({}, G.jobLevels || {}) }
+    };
+  }
+  function readSet() { try { return JSON.parse(localStorage.getItem(SKEY) || '{}') || {}; } catch (e) { return {}; } }
+  function settings() {
+    const d = defaults(meta), s = readSet();
+    const page = k => Object.assign({}, d[k], s[k] || {}, { jobLevels: Object.assign({}, d[k].jobLevels, (s[k] || {}).jobLevels || {}) });
+    const out = Object.assign({}, d, s, { craft: page('craft'), gather: page('gather') });
+    if (meta && !(meta.servers || []).some(x => x.key === out.server)) out.server = 'dc';
+    return out;
+  }
+  function saveSet(S) { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} toast('저장했어요 · 이 브라우저에만'); dispatchEvent(new CustomEvent('jam:mkt-settings', { detail: S })); }
+  function taxRate(S) {
+    const R = (meta && meta.taxRates) || {}, dflt = meta ? meta.defaultTaxRate : 0.05;
+    if (S.taxCity === 'min') { const v = Object.values(R); return v.length ? Math.min(...v) : dflt; }
+    return R[S.taxCity] != null ? R[S.taxCity] : dflt;
+  }
+  let tt = 0;
+  function toast(t) { const el = host && host.querySelector('.toast'); if (!el) return; el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1600); }
+
+  /* ---------- 화면 ---------- */
+  const two = n => String(n).padStart(2, '0');
+  function when(ts) { if (!ts) return '기록 없음'; const t = new Date(ts * 1000); return `${t.getMonth() + 1}/${t.getDate()} ${two(t.getHours())}:${two(t.getMinutes())}`; }
+  function ago(ts) { if (!ts) return ''; const s = Math.max(0, Date.now() / 1000 - ts); return s < 3600 ? `${Math.max(1, Math.floor(s / 60))}분 전` : s < 86400 ? `${Math.floor(s / 3600)}시간 전` : `${Math.floor(s / 86400)}일 전`; }
+  function updHtml() {
+    if (metaErr) return `<div class="upd bad"><i></i>시세 못 받음</div>`;
+    if (!meta) return `<div class="upd"><i></i>시세 받는 중…</div>`;
+    const old = Date.now() / 1000 - (meta.updatedAt || 0) > 3 * 3600;
+    return `<div class="upd${old ? ' old' : ''}" title="매시간 새 시세 · 마지막 ${esc(when(meta.updatedAt))}"><i></i>${esc(ago(meta.updatedAt))} 시세 · 매시간 갱신</div>`;
+  }
+  function statHtml(S) {
+    if (!meta) return '';
+    const srv = (meta.servers || []).find(x => x.key === S.server) || { name: '통합' };
+    return `<div class="stat">
+      <div class="card"><div class="k">기준 서버</div><div class="v">${esc(srv.name)}<small>${esc(meta.dc || '')}</small></div></div>
+      <div class="card"><div class="k">판매 품질</div><div class="v">${esc(S.quality)}</div></div>
+      <div class="card"><div class="k">판매세</div><div class="v">${Math.round(taxRate(S) * 100)}<small>%</small></div></div>
+      <div class="card"><div class="k">시세 기간</div><div class="v">${meta.hours % 24 === 0 ? meta.hours / 24 + '<small>일</small>' : meta.hours + '<small>시간</small>'}</div></div></div>`;
+  }
+  function soonHtml(T) {
+    return `<div class="card soon"><div class="big">${T.t.split(' ')[0]}</div><div><h2>${esc(T.t.slice(T.t.indexOf(' ') + 1))}</h2><p>${esc(T.d)}</p><span class="st">${T.step}단계에서 열려요 · 지금은 ⚙️ 내 설정만 먼저</span></div></div>`;
+  }
+  const mini = (path, opts, val) => `<span class="mini" data-mini="${path}">${opts.map(([v, t]) => `<button type="button" data-v="${esc(v)}" class="${String(v) === String(val) ? 'on' : ''}">${esc(t)}</button>`).join('')}</span>`;
+  const num = (path, v, lo, hi) => `<input type="number" data-num="${path}" min="${lo}" max="${hi}" value="${esc(v)}" aria-label="${esc(path)}">`;
+  function setHtml(S) {
+    if (!meta) return '';
+    const cities = ['min'].concat(Object.keys(meta.taxCities || {}));
+    const R = meta.taxRates || {};
+    const jobs = (k, list) => `<div class="jobs">${(list || []).map(j => `<label>${esc(j)}${num(k + '.jobLevels.' + j, S[k].jobLevels[j] != null ? S[k].jobLevels[j] : 100, 1, 100)}</label>`).join('')}</div>
+      <div class="jobs-all"><button type="button" data-all="${k}" data-lv="100">전부 100</button><button type="button" data-all="${k}" data-lv="90">전부 90</button><button type="button" data-all="${k}" data-lv="80">전부 80</button></div>`;
+    return `<div class="sets">
+      <section class="card"><h3>💱 판매 기준</h3><p class="hint">순위 · 남는 돈 계산에 쓰는 기본값이에요. 로그인 없이 이 브라우저에만 저장돼요 (다른 기기엔 따로).</p>
+        <div class="fld"><span>기준 서버<small>통합 = 데이터센터 전체에서 제일 좋은 값</small></span><select data-sel="server">${(meta.servers || []).map(x => `<option value="${esc(x.key)}"${x.key === S.server ? ' selected' : ''}>${esc(x.name)}${x.home ? ' (기본)' : ''}</option>`).join('')}</select></div>
+        <div class="fld"><span>판매 품질<small>HQ = HQ로 만들 수 있는 템만</small></span>${mini('quality', QUAL.map(q => [q, q]), S.quality)}</div>
+        <div class="fld"><span>판매 도시<small>도시마다 판매세가 달라요</small></span><span><select data-sel="taxCity">${cities.map(c => `<option value="${esc(c)}"${c === S.taxCity ? ' selected' : ''}>${c === 'min' ? '세금 제일 싼 곳' : esc(meta.taxCities[c])}${c !== 'min' && R[c] != null ? ` · ${Math.round(R[c] * 100)}%` : ''}</option>`).join('')}</select><span class="rate">${Math.round(taxRate(S) * 100)}%</span></span></div>
+        <div class="fld"><span>오래된 시세 표시<small>이 시간보다 오래된 시세엔 ⚠ 표시</small></span><span class="rng">${num('staleHours', S.staleHours, 1, 720)}시간</span></div>
+      </section>
+      <section class="card"><h3>⚒️ 제작 직업 레벨</h3><p class="hint">이 레벨보다 높은 레시피는 순위에서 빼요.</p>
+        <div class="fld"><span>레시피 레벨</span><span class="rng">${num('craft.levelMin', S.craft.levelMin, 1, 100)} ~ ${num('craft.levelMax', S.craft.levelMax, 1, 100)}</span></div>
+        ${jobs('craft', meta.jobs)}
+      </section>
+      <section class="card"><h3>⛏️ 채집 직업 레벨</h3><p class="hint">채집 순위에서 내가 못 캐는 건 빼요.</p>
+        <div class="fld"><span>채집 레벨</span><span class="rng">${num('gather.levelMin', S.gather.levelMin, 1, 100)} ~ ${num('gather.levelMax', S.gather.levelMax, 1, 100)}</span></div>
+        ${jobs('gather', meta.gatherJobs)}
+      </section>
+      <section class="card"><h3>🧹 되돌리기</h3><p class="hint">설정을 처음 값으로 돌려요. 장바구니 · 트래킹 · 일지는 그대로 남아요.</p>
+        <button type="button" class="btn ghost" data-reset="1">기본값으로 되돌리기</button>
+        <div class="foot">시세 출처: Universalis (한국 데이터센터) · 원본 계산: 에오르제아에서 장사꾼으로 살아남기</div>
+      </section></div>`;
+  }
+  function render() {
+    if (!host) return;
+    const S = settings(), T = TABS.find(t => t.k === tab) || TABS[0];
+    let body;
+    if (metaErr) body = `<div class="card msg">장터 데이터를 못 불러왔어요.<br><small>${esc(metaErr.message)}</small><br><button type="button" data-retry="1">다시 시도</button></div>`;
+    else if (!meta) body = `<div class="card msg">시세 받는 중…</div>`;
+    else body = statHtml(S) + (T.k === 'set' ? setHtml(S) : soonHtml(T));
+    host.innerHTML = `<div class="jmk"><div class="top"><div><h1>장터</h1><p class="lead">한국 서버 거래소 시세로 뭘 만들어 팔면 남는지 알려 줘요. 시세는 매시간 새로 받아요.</p></div>${updHtml()}</div>
+      <nav class="seg" aria-label="장터 메뉴">${TABS.map(t => `<button type="button" data-tab="${t.k}" class="${t.k === tab ? 'on' : ''}"${t.k === tab ? ' aria-current="page"' : ''}>${esc(t.t)}</button>`).join('')}</nav>
+      ${body}<div class="toast" role="status" aria-live="polite"></div></div>`;
+    const on = host.querySelector('.seg .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function setPath(S, path, v) { const ks = path.split('.'); let o = S; ks.slice(0, -1).forEach(k => { o = o[k] = o[k] || {}; }); o[ks[ks.length - 1]] = v; }
+  function bind() {
+    host.addEventListener('click', e => {
+      const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; try { localStorage.setItem('jamkeon.mkt.tab', JSON.stringify(tab)); } catch (x) {} render(); return; }
+      if (e.target.closest('[data-retry]')) { metaErr = null; render(); loadMeta(true).then(render, render); return; }
+      const m = e.target.closest('[data-mini] [data-v]'); if (m) { const S = settings(); setPath(S, m.closest('[data-mini]').dataset.mini, m.dataset.v); saveSet(S); render(); return; }
+      const a = e.target.closest('[data-all]'); if (a) { const S = settings(), k = a.dataset.all, lv = +a.dataset.lv; Object.keys(S[k].jobLevels).forEach(j => { S[k].jobLevels[j] = lv; }); ((k === 'craft' ? meta.jobs : meta.gatherJobs) || []).forEach(j => { S[k].jobLevels[j] = lv; }); saveSet(S); render(); return; }
+      if (e.target.closest('[data-reset]')) { try { localStorage.removeItem(SKEY); } catch (x) {} toast('기본값으로 되돌렸어요'); render(); }
+    });
+    host.addEventListener('change', e => {
+      const sel = e.target.closest('[data-sel]'); if (sel) { const S = settings(); S[sel.dataset.sel] = sel.value; saveSet(S); render(); return; }
+      const n = e.target.closest('[data-num]'); if (n) {
+        const lo = +n.min, hi = +n.max, v = Math.round(+n.value);
+        if (!isFinite(v)) { render(); return; }
+        const S = settings(), p = n.dataset.num; setPath(S, p, Math.max(lo, Math.min(hi, v)));
+        const pg = p.split('.')[0]; if (S[pg] && S[pg].levelMin > S[pg].levelMax) { if (/levelMin$/.test(p)) S[pg].levelMax = S[pg].levelMin; else S[pg].levelMin = S[pg].levelMax; }
+        saveSet(S); render();
+      }
+    });
+  }
+  function mount(el) {
+    addCss();
+    if (host !== el) { host = el; bind(); }
+    render();
+    loadMeta().then(render, render);
+  }
+  window.JamMarket = { mount, settings, meta: () => meta, loadMeta, getJSON, taxRate: S => taxRate(S || settings()), BASE };
+})();

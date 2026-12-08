@@ -1,6 +1,6 @@
-/* hub.js — 입구 화면(공략일지 · 회초리 · 전략게시판) + 위쪽 리퀴드 글래스 메뉴 + 전략게시판 페이지
+/* hub.js — 입구 화면(공략일지 · 회초리 · 전략게시판 · 장터) + 위쪽 리퀴드 글래스 메뉴 + 전략게시판 페이지
  *
- * 처음 들어오면 휴양지 바다 배경 위에 카드 세 장이 펼쳐짐. 카드를 누르면 그 카드가 화면 전체로 커지면서 다음 페이지로 넘어감.
+ * 처음 들어오면 휴양지 바다 배경 위에 카드 네 장이 펼쳐짐. 카드를 누르면 그 카드가 화면 전체로 커지면서 다음 페이지로 넘어감.
  *   공략일지 → 지금의 랜딩(절·극 카드 목록)
  *   회초리   → 회초리(review.js) 전체 화면
  *   전략게시판 → 레이드를 고르면 전략 시뮬레이션(sim.js)을 크게
@@ -32,7 +32,7 @@
 .jh-card .shine{position:absolute;inset:7%;border-radius:24%;pointer-events:none;overflow:hidden}
 .jh-card .shine::before{content:"";position:absolute;top:-60%;left:-80%;width:50%;height:220%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:rotate(25deg);transition:left .7s cubic-bezier(.3,.7,.2,1)}
 .jh-card:hover .shine::before{left:130%}
-@media(max-width:560px){.jh-cards{gap:18px}.jh-card{width:28vw}}
+@media(max-width:560px){.jh-cards{gap:22px 26px;max-width:340px}.jh-card{width:min(36vw,150px)}}
 /* 카드 → 화면 전체 */
 /* ---- 위쪽 메뉴 (리퀴드 글래스) ---- */
 .jnav{position:fixed;z-index:70;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px;
@@ -45,6 +45,7 @@
 .jnav.jnav button:focus-visible{outline:2px solid #2a7fd4;outline-offset:2px}
 .jnav .home{padding:8px 11px}
 @media(max-width:560px){.jnav.jnav button{padding:8px 10px;font-size:12px}}
+@media(max-width:400px){.jnav.jnav button{padding:8px 8px;font-size:11.5px}.jnav .home{padding:8px 9px}}
 @media(prefers-color-scheme:dark){.jnav{background:rgba(30,34,44,.6);border-color:rgba(255,255,255,.14)}.jnav.jnav button{color:#e8ecf3}.jnav .blob{background:#e8ecf3}.jnav.jnav button[aria-current="page"]{color:#10151f}}
 html.jh-pad body{padding-top:0}
 /* ---- 전략게시판 ---- */
@@ -92,13 +93,31 @@ html.jh-pad body{padding-top:0}
     board: badge('b', `<circle cx="60" cy="62" r="33" fill="none" stroke="#fff" stroke-width="4.5"/><circle cx="60" cy="62" r="17" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 5" opacity=".8"/>
       <circle cx="43" cy="49" r="9" fill="#ff6b6b" stroke="#fff" stroke-width="2.5"/><text x="43" y="53.5" font-size="12" font-weight="900" text-anchor="middle" fill="#fff" font-family="Pretendard Variable,system-ui,sans-serif">A</text>
       <rect x="69" y="66" width="16" height="16" rx="3.5" fill="#ffd56b" stroke="#fff" stroke-width="2.5"/><text x="77" y="78.5" font-size="11" font-weight="900" text-anchor="middle" fill="#7a4b00" font-family="Pretendard Variable,system-ui,sans-serif">1</text>
-      <path d="M50 58 C 56 66, 62 70, 66 72" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="1 6"/><path d="M62 74 L69 74 L66 67Z"/>`)
+      <path d="M50 58 C 56 66, 62 70, 66 72" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="1 6"/><path d="M62 74 L69 74 L66 67Z"/>`),
+    // 장터: 금화 + 빙글 도는 교환 화살표 두 개
+    market: badge('m', `<path d="M30.1 49.1 A33 33 0 0 1 86 42.7" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M90.6 48.6 L80.9 46.7 L91.1 38.6Z"/>
+      <path d="M89.9 76.9 A33 33 0 0 1 34 83.3" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M29.4 77.4 L39.1 79.3 L28.9 87.4Z"/>
+      <circle cx="60" cy="63" r="18"/><circle cx="60" cy="63" r="13" fill="#ffd56b"/><circle cx="60" cy="63" r="13" fill="none" stroke="#c98a12" stroke-width="1.6"/>
+      <text x="60" y="69.5" font-size="18" font-weight="900" text-anchor="middle" fill="#8a5400" font-family="Pretendard Variable,system-ui,sans-serif">G</text>`)
   };
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선, 트라이 일지. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '회초리', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
-    { k: 'board', no: '03', t: '전략게시판', d: '판 위에 직접 그리는 부대 전략. 레이드마다 모아 보고 3D로 확인.', to: '#f6f5f8' }
+    { k: 'board', no: '03', t: '전략게시판', d: '판 위에 직접 그리는 부대 전략. 레이드마다 모아 보고 3D로 확인.', to: '#f6f5f8' },
+    { k: 'market', no: '04', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' }
   ];
+  // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
+  const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
+  let market = null, mkLoad = null;
+  function loadMarket() {
+    if (window.JamMarket) return Promise.resolve(window.JamMarket);
+    return mkLoad || (mkLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './market.js?v=' + VER; s.onload = () => ok(window.JamMarket); s.onerror = () => { mkLoad = null; no(new Error('장터 코드를 못 받았어요')); }; document.head.appendChild(s); }));
+  }
+  function openMarket() {
+    if (!market) { market = document.createElement('div'); market.className = 'jb jmk-host'; document.body.appendChild(market); market.innerHTML = '<div class="jb-in"><div class="jb-empty">장터 여는 중…</div></div>'; }
+    market.hidden = false; market.classList.remove('in'); void market.offsetWidth; market.classList.add('in');
+    loadMarket().then(M => { if (cur === 'market' && M) M.mount(market); }).catch(e => { market.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+  }
 
   /* ---------- 상태 ---------- */
   let hub, nav, board, cur = null;
@@ -107,6 +126,7 @@ html.jh-pad body{padding-top:0}
     if (k === 'notes') { const R = window.JAM_RAIDS || []; return `공략 ${R.length}개`; }
     if (k === 'review') return window.JamAdmin && window.JamAdmin.on ? '전투 기록 보기' : VIS() ? '공격대 기록 보기' : '관리자 로그인 필요';
     if (k === 'board') return board && board._n != null ? `전략 ${board._n}개` : '레이드별 전략';
+    if (k === 'market') return '시세 · 제작 수익';
     return '';
   }
   function buildHub() {
@@ -126,7 +146,7 @@ html.jh-pad body{padding-top:0}
     const box = hub.querySelector('.jh-cards').getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
     cards.forEach((c, i) => {
       const r = c.getBoundingClientRect(), dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2) + 60;
-      c.animate([{ transform: `translate(${dx}px,${dy}px) rotate(${(i - 1) * 7}deg) scale(.82)`, opacity: 0 }, { transform: `translate(${dx * 0.9}px,${dy * 0.6}px) rotate(${(i - 1) * 9}deg) scale(.86)`, opacity: 1, offset: 0.25 }, { transform: 'none', opacity: 1 }],
+      c.animate([{ transform: `translate(${dx}px,${dy}px) rotate(${(i - (cards.length - 1) / 2) * 7}deg) scale(.82)`, opacity: 0 }, { transform: `translate(${dx * 0.9}px,${dy * 0.6}px) rotate(${(i - (cards.length - 1) / 2) * 9}deg) scale(.86)`, opacity: 1, offset: 0.25 }, { transform: 'none', opacity: 1 }],
         { duration: 900, delay: 260 + i * 110, easing: 'cubic-bezier(.2,1.25,.35,1)', fill: 'backwards' });
     });
   }
@@ -176,6 +196,7 @@ html.jh-pad body{padding-top:0}
     if (k === 'hub') {
       if (window.JamReview && window.JamReview.isOpen()) window.JamReview.close(true);
       if (board) board.hidden = true;
+      if (market) market.hidden = true;
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden';
       setTimeout(() => hub.classList.remove('in'), 700); refreshMeta();
     } else {
@@ -183,6 +204,7 @@ html.jh-pad body{padding-top:0}
       document.documentElement.style.overflow = '';
       if (k === 'board') { buildBoard(); board.hidden = false; board.classList.remove('in'); void board.offsetWidth; board.classList.add('in'); }
       else if (board) board.hidden = true;
+      if (k === 'market') openMarket(); else if (market) market.hidden = true;
       if (k === 'review') {
         if (window.JamReview && ((window.JamAdmin && window.JamAdmin.on) || VIS())) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
         else { cur = prev || 'hub'; if (cur === 'hub') { hub.hidden = false; hub.classList.remove('out'); } if (window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); navMark(cur); return; }
@@ -249,7 +271,7 @@ html.jgated body{overflow:hidden}`;
     setTimeout(() => {
       show(k, true, true);
       // 열린 페이지는 살짝 커지며 또렷해짐
-      const page = k === 'notes' ? document.querySelector('.landing') || document.querySelector('x-dc') : k === 'board' ? board : null;
+      const page = k === 'notes' ? document.querySelector('.landing') || document.querySelector('x-dc') : k === 'board' ? board : k === 'market' ? market : null;
       if (page && page.animate) page.animate([{ transform: 'scale(1.035)', filter: 'blur(6px)', opacity: .4 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
       if (k === 'review') { // 회초리는 맨 위 층(dialog)이라 그 창 자체를 동그랗게 열기
         const d = document.querySelector('dialog.rv');
