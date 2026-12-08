@@ -27,7 +27,12 @@
   const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|combined dots|지속 피해.*|unknown_.*|이름 없는 기술|#\d+)$/i;
   const FORCED = /화강암 감옥|岩の牢獄|granite gaol|rock throw|감옥|징표|표식|사슬|선고|낙인/i;
   const nm = n => String(n || '').trim();
-  const rule = (zone, n) => R.find(r => r.z.test(String(zone || '')) && r.n.test(nm(n))) || null;
+  // 조사한 기술표(한섭·일섭·글섭 자료 교차 확인) — 던전 이름 → { 기술 이름: [성격, 대상 규칙, 설명, 실수 기준] } · 아래 DB 블록은 tools 로 만듦
+  const DB = window.JAM_MECH_DB || {};
+  const zn = z => String(z || '').replace(/\s+/g, '');
+  const dbOf = (zone, n) => { const z = zn(zone), t = DB[z] || null; const r = t && t[nm(n)]; return r ? { k: r[0], who: r[1] || '', why: r[2] || '', miss: r[3] || '', src: 'db' } : null; };
+  const rule = (zone, n) => { const r = R.find(r => r.z.test(String(zone || '')) && r.n.test(nm(n))); return r ? Object.assign({ src: 'rule' }, r) : dbOf(zone, n); };
+  const WHO = { farthest: '제일 먼 사람', nearest: '제일 가까운 사람', marker: '징 받은 사람', random: '무작위 한 명', tank: '탱커', healer: '힐러', dps: '딜러', enmity2: '적대 2위', other: '정해진 사람' };
 
   /* ---------- ③ 공략 카드 글로 성격 읽기 ---------- */
   const CARD_RX = [
@@ -113,7 +118,7 @@
     n = nm(n); o = o || {};
     if (!n || AUTO.test(n)) return { k: 'auto', src: 'name' };
     try { const AF = window.JamActFight; if (o.sum && AF && AF.friendly && AF.friendly(o.sum)(n)) return { k: 'auto', src: 'friendly', why: '우리 편 기술' }; } catch (e) { }
-    const r = rule(zone, n); if (r) return { k: r.k, src: 'rule', why: r.why };
+    const r = rule(zone, n); if (r) return { k: r.k, src: r.src, why: r.why, who: r.who || '', miss: r.miss || '' };
     if (FORCED.test(n)) return { k: 'tgt', src: 'name', why: '대상을 찍어서 거는 기믹' };
     const sr = statRaid(zone, n); if (sr) return sr;
     const c = fromCard(zone, n), st = fromStat(zone, n);
@@ -127,6 +132,29 @@
    * 반환: Map(id → { v, why, k })
    */
   const med = a => { const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length ? (b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2) : 0; };
+  // 대상 지정 기술의 대상자(맞은 사람 중에서): C.pos(id, t) → [x, y] · C.boss(t) → [x, y] · C.marked(id, t) → bool
+  function targetOf(C, who) {
+    const H = C.hits.map(h => h.id); if (!H.length) return null;
+    const role = id => (C.role && C.role(id)) || 'D';
+    if (who === 'tank') return new Set(H.filter(id => role(id) === 'T'));
+    if (who === 'healer') return new Set(H.filter(id => role(id) === 'H'));
+    if (who === 'farthest' || who === 'nearest') {
+      if (H.length === 1) return new Set(H);
+      const b = C.boss && C.boss(C.t - 800); if (!b || !C.pos) return null;
+      const d = H.map(id => { const p = C.pos(id, C.t - 800); return p ? [id, Math.hypot(p[0] - b[0], p[1] - b[1])] : null; }).filter(Boolean); if (d.length < H.length) return null;
+      d.sort((a, z) => who === 'farthest' ? z[1] - a[1] : a[1] - z[1]); return new Set([d[0][0]]);
+    }
+    if (C.marked) { const M = H.filter(id => C.marked(id, C.t)); if (M.length) return new Set(M); }
+    return H.length === 1 ? new Set(H) : null;
+  }
+  // ACT 요약에서 자리·보스·징 찾기 (aid: 화면 아이디 → ACT 아이디)
+  function geoOf(sum, aid) {
+    if (!sum || !sum.pos) return {}; aid = aid || (x => String(x));
+    const at = (arr, t) => { if (!arr || !arr.length) return null; let b = null; for (const q of arr) { if (q[0] * 1000 > t) break; b = q; } return b ? [b[1], b[2]] : null; };
+    const bid = ((sum.enemies || []).find(e => e.boss) || (sum.enemies || [])[0] || {}).id;
+    return { pos: (id, t) => at(sum.pos[aid(id)], t), boss: t => bid ? at(sum.pos[bid], t) : null,
+      marked: (id, t) => (sum.mk || []).some(q => String(q[1]) === String(aid(id)) && q[0] <= t + 300 && t - q[0] < 9000) };
+  }
   function verdict(C) {
     const out = new Map(), N = nature(C.zone, C.n, { g: C.g, sum: C.sum }), k = N.k, hit = C.hits.length, alive = Math.max(C.alive || 0, hit);
     const role = id => (C.role && C.role(id)) || 'D', died = id => !!(C.died && C.died(id)), mx = id => (C.maxHp && C.maxHp(id)) || 0;
@@ -134,7 +162,13 @@
     C.hits.forEach(h => {
       const id = h.id;
       if (k === 'auto') return put(id, 'ok', '판정 안 함');
-      if (k === 'tgt') return put(id, 'ok', N.why || '대상 지정 기믹');
+      if (k === 'tgt') {
+        // 대상자 찾기: 제일 먼/가까운 사람(보스와의 거리) · 징 받은 사람 · 탱커 — 대상자는 정상, 옆에 있다가 같이 맞은 사람은 실수
+        const T = targetOf(C, N.who), wn = WHO[N.who] || '대상';
+        if (T && T.size) return T.has(id) ? put(id, 'ok', `${wn}을 노리는 공격의 대상자 — 피할 수 없음`) : put(id, 'miss', N.miss || `${wn}을 노리는 공격인데 대상자 곁에 있다가 같이 맞음 — 대상자에게서 떨어져야 함`);
+        if (hit <= 1) return put(id, 'ok', N.why || '대상 지정 기믹 — 대상자는 피할 수 없음');
+        return put(id, 'q', `${wn}을 노리는 공격을 ${hit}명이 맞음 — 누가 대상이었는지 기록이 없어 확인 필요`);
+      }
       if (k === 'single') return hit <= 1 ? put(id, 'ok', N.why || '한 명을 노리는 공격') : put(id, 'q', '보통 한 명만 맞는 공격인데 여러 명이 맞음 — 자리 겹침인지 확인 필요');
       // 통계로만 안 탱커 공격(잡몹이 탱커를 때리다 어그로가 튄 것 등)은 확신이 없어 확인 필요로
       if (k === 'tb') return role(id) === 'T' ? put(id, 'ok', '탱버 — 탱커가 맞는 공격') : put(id, hit <= 2 && N.src !== 'stat' ? 'miss' : 'q', N.src === 'stat' ? '주로 탱커가 맞는 공격에 휘말림 — 앞에 서 있었는지 확인 필요' : '탱버에 탱커가 아닌데 휘말림');
@@ -167,7 +201,7 @@
     if (!(P >= 4)) return; const by = new Map();
     CL.forEach(c => c.v && c.v.forEach((v, id) => { if (v.v === 'miss') (by.get(c.n) || by.set(c.n, new Set()).get(c.n)).add(id); }));
     by.forEach((ids, n) => { if (ids.size < Math.ceil(P / 2)) return;
-      CL.forEach(c => c.n === n && c.v && c.v.forEach(v => { if (v.v === 'miss' && v.src !== 'rule' && v.src !== 'card') { v.v = 'q'; v.why = `파티 ${ids.size}명이 같은 「${n}」에 실수 판정 — 판정 기준이 틀렸을 수 있어 확인 필요`; } })); });
+      CL.forEach(c => c.n === n && c.v && c.v.forEach(v => { if (v.v === 'miss' && v.src !== 'rule' && v.src !== 'db' && v.src !== 'card') { v.v = 'q'; v.why = `파티 ${ids.size}명이 같은 「${n}」에 실수 판정 — 판정 기준이 틀렸을 수 있어 확인 필요`; } })); });
   }
   /* ---------- ACT 전투 요약(sum)에서 묶음 만들기 (다시보기·실시간 기록용) ---------- */
   function deadAt(sum, id, t) {
@@ -192,10 +226,11 @@
       c.hits = [...c.m.values()]; c.tg = new Set(c.m.keys()); c.alive = PL.filter(p => !deadAt(sum, p.id, c.t)).length; c.hit = c.hits.length; c.tk = c.hits.filter(h => roleOf(h.id) === 'T').length; });
     const pnm = id => (PL.find(p => String(p.id) === id) || {}).name || '', fid = String(sum.id || sum.start);
     learn(fid, zone, CL, pnm); // 이 판도 통계에 넣은 다음 판정
+    const G = geoOf(sum);
     CL.forEach(c => {
-      c.v = verdict({ zone, n: c.n, g: c.g, t: c.t, hits: c.hits, alive: c.alive, sum, role: roleOf, name: pnm, fid,
+      c.v = verdict(Object.assign({ zone, n: c.n, g: c.g, t: c.t, hits: c.hits, alive: c.alive, sum, role: roleOf, name: pnm, fid,
         died: id => (sum.deaths || []).some(d => String(d.id) === id && d.t >= c.t - 300 && d.t - c.t <= 4000),
-        maxHp: id => (PL.find(p => String(p.id) === id) || {}).maxHp || 0 });
+        maxHp: id => (PL.find(p => String(p.id) === id) || {}).maxHp || 0 }, G));
     });
     suspect(CL, PL.length);
     Object.defineProperty(sum, '_mcl', { value: CL, enumerable: false, configurable: true });
@@ -219,5 +254,5 @@
   const normalHit = (zone, n, o) => { const k = nature(zone, n, o).k; return SHARE.has(k) || k === 'tgt' || k === 'auto' || (k === 'tb' && o && o.tank); };
   // 저장된 요약의 「혼자 맞은 공격」(taken[].solo)이 정말 실수인가 — 맞는 게 정상인 성격이면 뺌 (실시간 기록·주간 반복 실수용)
   const soloMiss = (sum, x) => !!(x && x.solo && x.n && !AUTO.test(nm(x.n)) && !normalHit(sum && sum.zone && sum.zone.name, x.n, { g: x.g, sum }));
-  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, suspect, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
+  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, suspect, targetOf, geoOf, WHO, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
 })();

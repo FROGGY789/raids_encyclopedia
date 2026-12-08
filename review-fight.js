@@ -1249,8 +1249,9 @@
           c.hits = [...m.values()]; c.hit = c.hits.length; c.alive = S.players.filter(p => !deadAt(p.id, c.t)).length; c.tk = c.hits.filter(h => rl(h.id) === 'T').length; });
         const fid = rp ? String(rp.id || rp.start) : S.code + '#' + S.fid, pn = id => (S.players.find(p => p.id === id) || {}).name || '';
         M.learn(fid, z, CL, pn); // 이 판도 통계에 넣은 다음 판정
-        CL.forEach(c => { c.v = M.verdict({ zone: z, n: c.n, g: c.g, t: c.t, hits: c.hits, alive: c.alive, sum: rp, role: rl, maxHp: mx, name: pn, fid,
-          died: id => S.deaths.some(d => d.id === id && d.t >= c.t - 300 && d.t - c.t <= 4000) }); });
+        const G = M.geoOf ? M.geoOf(rp, id => rp && rp._num2act ? rp._num2act[id] : id) : {}; // 대상 지정 기술: 제일 먼 사람·징 받은 사람 찾기용
+        CL.forEach(c => { c.v = M.verdict(Object.assign({ zone: z, n: c.n, g: c.g, t: c.t, hits: c.hits, alive: c.alive, sum: rp, role: rl, maxHp: mx, name: pn, fid,
+          died: id => S.deaths.some(d => d.id === id && d.t >= c.t - 300 && d.t - c.t <= 4000) }, G)); });
         M.suspect(CL, S.players.length);
       } } catch (e) { console.warn('[mech]', e); }
       const nm = id => (S.players.find(p => p.id === id) || {}).name || '?';
