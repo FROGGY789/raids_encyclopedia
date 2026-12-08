@@ -1020,5 +1020,5 @@
       x: { up: A.abc ? A.abc.up : null, posi: A.posi ? { n: A.posi.n, bad: A.posi.bad.length } : null, al: (A.align || []).length ? { n: A.align.length, ok: A.align.filter(a => a.ok).length } : null, oh: A.heal ? A.heal.over : null },
       rc: (R.roleck || []).map(r => [r[0], r[2]]) };
   }
-  window.JamTutor = { view, bind, _build: S => build(S), brief };
+  window.JamTutor = { view, bind, _build: S => build(S), brief, how: (S, n, api) => { if (api) U = api; try { return howCard(S, n); } catch (e) { return []; } } };
 })();

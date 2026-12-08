@@ -24,9 +24,16 @@
   .rl-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.rl-chips button{font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line,#dcd8e8);background:var(--card,#fff);color:inherit;border-radius:99px;padding:1px 9px;cursor:pointer}.rl-chips button:hover{border-color:var(--c);color:var(--c)}.rl-chips span{font-size:12px;font-weight:700;color:var(--sub,#8a8796);padding:1px 6px}
   .rl-tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rl-tr>div{border-radius:12px;padding:10px 12px;background:var(--soft,#f6f4fb)}.rl-tr h5{margin:0 0 6px;font-size:14px}.rl-tr ul{margin:0;padding-left:18px;font-size:13px}.rl-tr li{margin:2px 0}
   .rl-ck label{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:14px;cursor:pointer}.rl-ck input{margin-top:3px}
-  @media (max-width:700px){.rl-tr{grid-template-columns:1fr}}
-  @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .rl-sec{--card:#1d1a26;--line:#2e2a3a;--soft:#262233;--sub2:#b7b3c6}}
-  :root[data-theme=dark] .rl-sec{--card:#1d1a26;--line:#2e2a3a;--soft:#262233;--sub2:#b7b3c6}`;
+  .rl-hw .rl-how{margin-top:8px}
+  .rl-nav{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--bg,#fbfaff);padding:8px 2px;margin:0 0 10px}.rl-nav b{font-size:14px;margin-right:4px}.rl-nav button{font:inherit;font-size:13px;font-weight:800;border:1.5px solid var(--c);color:var(--c);background:transparent;border-radius:99px;padding:3px 11px;cursor:pointer}.rl-nav button small{font-weight:900;opacity:.75;margin-left:2px}.rl-nav button:hover{background:var(--c);color:#fff}
+  .rl-asp{border-top:4px solid var(--c)}.rl-asp>h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}.rl-asp>h4>span{color:var(--c)}.rl-asp>h4 small{margin:0}.rl-vd{margin-left:auto;font-style:normal;font-size:12px;font-weight:900;border-radius:99px;padding:2px 10px}.rl-vd.bad{background:rgba(214,17,63,.12);color:#d6113f}.rl-vd.mid{background:rgba(197,138,0,.14);color:#a8740a}.rl-vd.ok{background:rgba(31,138,85,.12);color:#1f8a55}
+  .rl-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 12px}.rl-st>div{background:var(--soft,#f6f4fb);border-radius:10px;padding:7px 10px}.rl-st b{display:block;font-size:17px;font-weight:900}.rl-st span{font-size:11.5px;color:var(--sub,#8a8796);font-weight:700}
+  .rl-its{display:grid;gap:8px}.rl-it{border:1px solid var(--line,#ecebf1);border-radius:10px;padding:9px 12px}.rl-it.rep{border-color:color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 5%,transparent)}.rl-ih{display:flex;gap:10px;align-items:center}.rl-ih b{font-size:14.5px}.rl-cnt{flex:none;min-width:42px;text-align:center;font-weight:900;font-size:16px;color:var(--c);background:var(--soft,#f6f4fb);border-radius:8px;padding:2px 6px}.rl-cnt small{font-size:11px;opacity:.7}.rl-it p{margin:4px 0 0 52px;font-size:12.5px;color:var(--sub2,#5d5a6a)}.rl-it p em{color:#d6113f;font-style:normal;font-weight:800}.rl-it .rl-chips,.rl-it .rl-how{margin-left:52px}
+  .rl-how summary{cursor:pointer;font-size:12.5px;font-weight:800;color:var(--c)}.rl-how ul{margin:4px 0 0;padding-left:18px;font-size:13px}.rl-how li{margin:2px 0}.rl-more{margin-top:8px}.rl-more>summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--sub,#8a8796)}.rl-more>.rl-its{margin-top:8px}
+  .rl-good{margin:0;padding-left:20px;font-size:14px}.rl-good li{margin:3px 0}
+  @media (max-width:700px){.rl-tb{display:block;overflow-x:auto;white-space:nowrap}.rl-tr{grid-template-columns:1fr}.rl-it p,.rl-it .rl-chips,.rl-it .rl-how{margin-left:0}}
+  @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .rl-nav{--bg:#15131c}:root:not([data-theme=light]) .rl-sec{--card:#1d1a26;--line:#2e2a3a;--soft:#262233;--sub2:#b7b3c6}}
+  :root[data-theme=dark] .rl-nav{--bg:#15131c}:root[data-theme=dark] .rl-sec{--card:#1d1a26;--line:#2e2a3a;--soft:#262233;--sub2:#b7b3c6}`;
 
   /* ---------- 릴 데이터: 이 사람 기준으로 트라이마다 한 줄 ---------- */
   function rows(S, F) {
@@ -36,23 +43,80 @@
       return { i, n: d.n || i + 1, id: d.id, start: d.start, kill: d.kill, pct: d.kill ? 0 : d.pct, dur: d.dur, p, tu: p && p.tu };
     }).filter(r => r.p);
   }
-  // 반복된 숙제: 같은 key가 몇 판에서 나왔나
-  function repeats(L) {
+  /* ---------- 여러 측면 반복 피드백: 판마다 요약(tu)을 기술·패턴 단위로 모아 "몇 판에서 반복됐나" ---------- */
+  function bag(cat) {
     const M = new Map();
-    L.forEach(r => { if (!r.tu) return; const seen = new Set();
-      const put = (key, cat, title, t, w) => { if (seen.has(key)) return; seen.add(key); const m = M.get(key) || M.set(key, { key, cat, title, w: 0, tries: [] }).get(key); m.w += w; m.tries.push({ n: r.n, id: r.id, t }); };
-      r.tu.live.filter(l => l.early).forEach(l => put('death:' + l.sk, 'live', `「${l.sk}」에 쓰러짐`, l.t, 10 + (l.first ? 4 : 0)));
-      r.tu.mech.forEach(m => put((m.k === 'vuln' ? 'vuln:' : 'hit:') + m.n, 'mech', m.k === 'vuln' ? `실수 디버프 「${m.n}」` : m.k === 'spl' ? `「${m.n}」 장판에 휘말림` : `「${m.n}」 맞음 (피할 수 있던 것)`, m.t, 6));
-      r.tu.mit.no.forEach(x => put('mit:' + x.n, 'mit', `「${x.n}」 아무도 안 막음${x.rd ? ` — 내 「${x.rd}」 쓸 수 있었음` : ''}`, x.t, x.rd ? 5 : 2));
-      const X = r.tu.rot;
-      if (X.idle > 8000) put('gap', 'rot', 'GCD를 오래 비움 (아무것도 안 누른 시간)', X.gapT, Math.min(6, X.idle / 5000));
-      if (X.cb) put('combo', 'rot', '콤보 중간에 끊김', X.cbT, Math.min(5, X.cb * 1.5));
-      if (X.cdx) X.cdx.forEach(c => put('cd:' + c.n, 'rot', `「${c.n}」 쿨 돌았는데 바로 안 씀 → 덜 씀`, c.t, Math.min(5, c.lost * 2)));
-      else if (X.cdl) put('cd', 'rot', '쿨기 놀려서 덜 씀', null, Math.min(5, X.cdl * 2));
-      if (X.bx) X.bx.forEach(b => b.miss.length ? b.miss.forEach(n => put('bm:' + n, 'rot', `버스트(시너지) 때 「${n}」 빠짐`, b.t, 2.5)) : put('bgcd', 'rot', '버스트 때 GCD를 덜 넣음', b.t, 2));
-      else if (X.bb) put('burst', 'rot', '버스트에서 빠진 기술', null, Math.min(5, X.bb * 2));
+    return {
+      add(key, o, r, t, w, ex) { let m = M.get(key); if (!m) M.set(key, m = Object.assign({ key: cat + ':' + key, cat, tries: [], tot: 0, w: 0, _s: new Set() }, o)); m.tot++; m.w += w == null ? 1 : w; if (!m._s.has(r.n)) { m._s.add(r.n); m.tries.push({ n: r.n, id: r.id, t: t == null ? null : t }); } if (ex) ex(m); return m; },
+      list(N) { return [...M.values()].map(m => { m.c = m.tries.length; m.score = m.w * (m.c >= 2 ? 1.6 : 1) * (m.c >= 3 ? 1.3 : 1); m.title = m.tf ? m.tf(m) : m.title; const sx = m.sx ? m.sx(m) : ''; m.sub = `${N}판 중 \u0001${m.c}판\u0002${m.tot > m.c ? ` · 총 ${m.tot}번` : ''}${sx ? ' · ' + sx : ''}`; return m; }).sort((a, b) => b.score - a.score); }
+    };
+  }
+  const pc = v => v == null ? '-' : Math.round(v * 100) + '%';
+  const top1 = o => { const e = Object.entries(o || {}).sort((a, b) => b[1] - a[1])[0]; return e ? e[0] : null; };
+  function collect(S, L) {
+    const T = L.filter(r => r.tu), N = T.length, role = (T[0] && T[0].tu.role) || 'D', mmss = U.mmss || (ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`);
+    const card = n => { try { return (window.JamTutor && window.JamTutor.how ? window.JamTutor.how(S, n, U) : []).slice(0, 3); } catch (e) { return []; } };
+    const B = { mech: bag('mech'), live: bag('live'), mit: bag('mit'), rot: bag('rot'), role: bag('role') }, st = { mech: [], live: [], mit: [], rot: [], role: [] }, good = [];
+    const per = f => T.map(f), sum = a => a.reduce((x, y) => x + (y || 0), 0);
+    T.forEach(r => {
+      const tu = r.tu, X = tu.rot || {}, x = tu.x || {};
+      /* ① 기믹 */
+      (tu.mech || []).forEach(m => { const v = m.k === 'vuln';
+        B.mech.add((v ? 'v:' : 'h:') + m.n, { n: m.n, tf: q => v ? `실수 디버프 「${m.n}」 붙음` : m.k === 'spl' ? `남에게 찍힌 「${m.n}」 장판에 같이 휘말림` : `「${m.n}」 맞음 — 피할 수 있던 공격`, sx: q => q.amt ? `받은 피해 ${U.num ? U.num(q.amt) : q.amt}` : '', how: v ? ['디버프가 붙기 직전 기믹을 리플레이로 다시 보기', '붙어 있는 동안은 다음 공격이 더 아픔 → 경감·힐 먼저 요청'] : card(m.n).concat(m.k === 'spl' ? ['장판 대상자와 겹치지 않게 처음부터 자리를 떨어뜨려 두기'] : []) }, r, m.t, 6, q => q.amt = (q.amt || 0) + (m.amt || 0)); });
+      /* ④ 생존 */
+      (tu.live || []).filter(l => l.early).forEach(l => {
+        B.live.add('d:' + l.sk, { n: l.sk, tf: q => `「${l.sk}」에 쓰러짐`, sx: q => `맞기 전 HP 평균 ${avg(q.hp) == null ? '?' : avg(q.hp) + '%'} · 경감 켜고 맞은 건 ${q.on}/${q.tot}번`, how: card(l.sk).concat(['쓰러지기 직전 HP가 낮았다면 → 이 공격 5초 전 자힐·힐 요청']) }, r, l.t, 10 + (l.first ? 4 : 0), q => { q.hp = (q.hp || []).concat(l.hpB == null ? [] : [l.hpB]); q.on = (q.on || 0) + (l.mit.length ? 1 : 0); });
+        (l.ready || []).slice(0, 2).forEach(k => B.live.add('r:' + k, { tf: q => `쓰러질 때 내 「${k}」 쿨이 남아 있었음 (안 쓰고 죽음)`, how: [`「${k}」${U.JO ? U.JO(k, '은') : '은'} 아껴 두다 죽으면 0번 쓴 것 — 위험한 공격 시전 바가 보이면 바로`, '생존기 쿨 순서를 공격 순서에 맞춰 미리 정해 두기'] }, r, l.t, 6));
+        if (l.first) B.live.add('first', { tf: q => '내가 먼저 쓰러지고 파티가 연달아 무너짐 (전멸의 시작)', sx: q => `뒤따라 쓰러진 사람 합계 ${q.af}명`, how: ['이 장면이 이 릴에서 제일 비싼 실수 → 그 기믹만 따로 리플레이로 3번 보기', '내 자리를 잃으면 다른 사람 기믹이 같이 무너짐 — 자리/징 담당을 먼저 확인'] }, r, l.t, 8, q => q.af = (q.af || 0) + (l.after || 0));
+        if (l.hpB != null && l.hpB < 60) B.live.add('low', { tf: q => 'HP가 덜 찬 채로 큰 공격을 맞고 쓰러짐', sx: q => `맞기 전 HP ${q.hl.join('% · ')}%`, how: ['큰 공격 5초 전 내 HP가 80% 아래면 자힐·생존기 or 힐러에게 요청', '직전에 맞은 피할 수 있던 공격(① 기믹)을 줄이면 HP가 남음'] }, r, l.t, 4, q => q.hl = (q.hl || []).concat([l.hpB]));
+      });
+      /* ② 외생기 */
+      const M = tu.mit || {};
+      (M.rows || []).forEach(w => {
+        if (w.st === 'none' && (w.rd || []).length) B.mit.add('n:' + w.n, { n: w.n, tf: q => `「${w.n}」 파티 경감 0개 — 내 「${w.rd[0]}」 쿨 있었음`, sx: q => q.dd ? `이때 쓰러진 사람 ${q.dd}명` : '', how: [`「${w.n}」 시전 바가 보이면 8~1초 전 사이에 「${w.rd[0]}」`, '공략 노트 외생기 표에서 이 공격 줄 확인 · 파티와 순서 정하기'] }, r, w.t, 5 + (w.dead ? 4 : 0), q => q.dd = (q.dd || 0) + (w.dead || 0));
+        if (role === 'T' && w.tb && !(w.mine || []).length) B.mit.add('tb:' + w.n, { n: w.n, tf: q => `탱버 「${w.n}」 생존기 없이 받음`, how: ['탱버는 매번 같은 시간에 옴 → 생존기 순서표(첫 탱버 = A, 둘째 = B…)를 만들어 두기', (w.rd || []).length ? `그때 「${w.rd.join('」「')}」 쿨이 있었음` : '그때 쿨이 다 돌고 있었음 → 앞쪽 생존기를 아무 데나 쓰지 말기'] }, r, w.t, 9);
+      });
+      (M.nv || []).forEach(k => B.mit.add('nv:' + k, { tf: q => `「${k}」 한 판 내내 한 번도 안 씀`, how: [`「${k}」${U.JO ? U.JO(k, '을') : '을'} 핫바 잘 보이는 칸으로 옮기기`, '다음 판엔 최소 1번, 제일 아픈 전체 공격에 맞춰 써 보기'] }, r, null, 3));
+      (M.wx || []).forEach(w => B.mit.add('w:' + w.n, { tf: q => `「${w.n}」 큰 공격 없을 때 씀 (허공 경감)`, how: ['경감은 쿨마다가 아니라 큰 공격 직전(8~1초 전)에', '허공에 쓰면 정작 큰 공격 때 쿨이 돌고 있음'] }, r, w.t, 2));
+      /* ③ 딜사이클 */
+      (X.gx || []).forEach(g => (g.during || []).length ? g.during.slice(0, 2).forEach(d => B.rot.add('gd:' + d, { tf: q => `「${d}」 때마다 GCD가 멈춤`, sx: q => `멈춘 시간 합계 ${sec(q.ms)}`, how: [`「${d}」 때 움직일 경로를 미리 정하고, 즉시 시전·원거리 GCD를 그때를 위해 남겨 두기`, '장판이 끝나기 1초 전 다음 자리로 미리 걸어가 있기'] }, r, g.t, g.d / 2500, q => q.ms = (q.ms || 0) + g.d)) : B.rot.add('g0', { tf: q => '기믹이 없는 구간에도 GCD를 비움', sx: q => `비운 시간 합계 ${sec(q.ms)}`, how: ['기믹 없이 비면 손/키 입력 문제 → GCD 끝나기 0.5초 전에 다음 기술 미리 누르기(큐잉)', '타깃이 풀렸는지(보스 사라짐·쫄몹) 확인'] }, r, g.t, g.d / 2500, q => q.ms = (q.ms || 0) + g.d));
+      (X.cbx || []).forEach(c => B.rot.add('cb:' + c.g, { tf: q => `「${c.g}」 콤보가 중간에 끊김`, sx: q => top1(q.in) ? `주로 「${top1(q.in)}」 끼워서` : '', how: ['콤보 중간에 다른 콤보 1단계·원거리 GCD를 끼우면 끊김', top1({}) || '이동 때문이면 콤보 끝을 먼저 넣고 이동'] }, r, c.t, 2, q => { q.in = q.in || {}; (c.inter || []).forEach(i => q.in[i] = (q.in[i] || 0) + 1); if (top1(q.in)) q.how[1] = `특히 「${top1(q.in)}」${U.JO ? U.JO(top1(q.in), '은') : '은'} 콤보가 끝난 뒤로`; }));
+      (X.cdx || []).forEach(c => B.rot.add('cd:' + c.n, { tf: q => `「${c.n}」 쿨 돌았는데 바로 안 씀 → 덜 씀`, sx: q => `덜 쓴 횟수 합계 ${q.lost}번 (판당 ${(q.lost / N).toFixed(1)})`, how: ['쿨이 돌아오면 바로 — 시너지까지 20초 넘게 남았으면 기다리지 말고 먼저', '핫바에서 그 칸을 크게 / 쿨 끝 알림 켜기'] }, r, c.t, c.lost * 2, q => q.lost = (q.lost || 0) + c.lost));
+      (X.bx || []).forEach(b => (b.miss || []).length ? b.miss.forEach(n => B.rot.add('bm:' + n, { tf: q => `버스트(시너지) 때 「${n}」 빠짐`, how: [`시너지가 켜지면 20초 안에 「${n}」 — 쿨이 몇 초 남았으면 시너지에 맞춰 아껴 두기`] }, r, b.t, 2.5)) : B.rot.add('bg', { tf: q => '버스트 20초 동안 GCD를 덜 넣음', sx: q => `모자란 GCD 합계 ${q.ms}번`, how: ['버스트 구간엔 이동을 최소로 — 기믹 이동이 겹치면 미리 자리 잡기', 'GCD 사이 능력은 2개까지 (3개 넣으면 GCD가 밀림)'] }, r, b.t, 2, q => q.ms = (q.ms || 0) + Math.max(0, (b.want || 0) - (b.got || 0))));
+      (X.ix || []).forEach(i => B.rot.add('ix:' + i.g, { tf: q => `「${i.g}」 시전하다 끊김`, how: ['움직여야 하는 기믹 직전엔 시전 시작 X → 즉시 시전 기술로', '시전 바 70%쯤에서 움직이면 대부분 손해'] }, r, i.t, 1.5));
+      if (X.clip >= 2) B.rot.add('clip', { tf: q => 'GCD 사이에 능력을 너무 많이 끼워 GCD가 밀림 (클리핑)', sx: q => `합계 ${q.cl}번`, how: ['GCD 한 번 사이 능력은 2개까지', '능력은 GCD를 누른 직후에'] }, r, null, X.clip * 0.6, q => q.cl = (q.cl || 0) + X.clip);
+      if (x.posi && x.posi.n && x.posi.bad / x.posi.n > 0.15) B.rot.add('posi', { tf: q => '방향 기술(측면·후방) 자주 실패', sx: q => `실패 ${q.b} / ${q.nn}번`, how: ['방향 기술 한 GCD 전에 미리 자리 잡기', '기믹 때문에 못 가면 진북'] }, r, null, x.posi.bad * 0.8, q => { q.b = (q.b || 0) + x.posi.bad; q.nn = (q.nn || 0) + x.posi.n; });
+      if (x.al && x.al.n && x.al.ok < x.al.n) B.rot.add('al', { tf: q => '2분 버스트가 파티 시너지와 어긋남', sx: q => `맞춘 것 ${q.ok} / ${q.nn}번`, how: ['파티 시너지(약 0:07 · 2:07 · 4:07…)가 켜지는 걸 보고 내 버스트 시작', '내 버스트 기술 쿨이 먼저 돌아와도 10초 안쪽이면 시너지에 맞추기'] }, r, null, (x.al.n - x.al.ok) * 3, q => { q.ok = (q.ok || 0) + x.al.ok; q.nn = (q.nn || 0) + x.al.n; });
+      /* 역할 */
+      (tu.rc || []).forEach(([k, v]) => { if (/탱버|시너지|방향/.test(k)) return; /* ③·② 쪽에서 더 자세히 봄 */ if (v != null && v < 0.6) B.role.add('rc:' + k, { tf: q => `역할 점검 「${k}」 부족`, sx: q => `그 판들 평균 ${pc(avg(q.v.map(z => z * 100)) / 100)}`, how: [k.includes('탱버') ? '탱버마다 생존기 1개 이상 — 순서표 만들기' : k.includes('앙갚음') ? '앙갚음은 1분마다 — 전체 공격 시전 바에 맞춰' : k.includes('오버힐') ? 'HP 70% 넘으면 GCD 힐 대신 공격 마법' : k.includes('부활') ? '쓰러진 사람은 바로 — 신속/즉시 부활 쿨 확인' : k.includes('시너지') ? '파티 시너지 켜질 때 내 버스트 시작' : k.includes('방향') ? '방향 기술 한 GCD 전에 자리 잡기' : '단기속성반의 그 판 「역할 점검」을 참고'] }, r, null, (0.6 - v) * 10, q => q.v = (q.v || []).concat([v])); });
     });
-    return [...M.values()].map(m => Object.assign(m, { c: m.tries.length, score: m.w * (m.tries.length >= 2 ? 1.6 : 1) })).sort((a, b) => b.score - a.score);
+    /* ---------- 측면별 수치 ---------- */
+    const g = k => avg(T.map(r => r.tu.g[k])), deaths = per(r => r.tu.live.filter(l => l.early).length), hits = per(r => (r.tu.mech || []).length);
+    const ups = per(r => r.tu.x && r.tu.x.up), upA = ups.filter(v => v != null).length ? ups.filter(v => v != null).reduce((a, v) => a + v, 0) / ups.filter(v => v != null).length : null;
+    const rows = per(r => (r.tu.mit.rows || []).filter(w => !w.tb)), rAll = sum(rows.map(a => a.length)), rMine = sum(rows.map(a => a.filter(w => (w.mine || []).length).length)), rNone = sum(rows.map(a => a.filter(w => w.st === 'none').length));
+    st.mech = [['평균 점수', g('mech') == null ? '-' : g('mech') + '점'], ['판당 피격', (sum(hits) / N).toFixed(1) + '번'], ['피격 0번인 판', `${hits.filter(v => !v).length} / ${N}판`]];
+    st.live = [['전멸 전 사망', sum(deaths) + '번'], ['죽은 판', `${deaths.filter(v => v).length} / ${N}판`], ['전멸의 시작', sum(per(r => r.tu.live.filter(l => l.early && l.first).length)) + '번'], ['누워 있던 시간', sec(sum(per(r => sum(r.tu.live.filter(l => l.early).map(l => l.down)))))]];
+    st.mit = [['평균 점수', g('mit') == null ? '-' : g('mit') + '점'], ['내 경감이 들어간 큰 공격', rAll ? `${rMine} / ${rAll}번 (${pc(rMine / rAll)})` : '-'], ['아무도 안 막은 큰 공격', rNone + '번'], ['허공 경감', sum(per(r => r.tu.mit.w || 0)) + '번']];
+    st.rot = [['GCD 가동률', pc(upA)], ['GCD 공백 판당', sec(sum(per(r => r.tu.rot.idle)) / N)], ['콤보 끊김 판당', (sum(per(r => r.tu.rot.cb)) / N).toFixed(1) + '번'], ['쿨 손실 판당', (sum(per(r => r.tu.rot.cdl)) / N).toFixed(1) + '번']];
+    if (upA != null && upA < 0.95) { const lo = T.filter(r => r.tu.x && r.tu.x.up != null).sort((a, b) => a.tu.x.up - b.tu.x.up)[0]; B.rot.add('up', { tf: q => `GCD 가동률 평균 ${pc(upA)} — 제일 낮은 판 ${lo.n}트 ${pc(lo.tu.x.up)}`, how: ['가동률 = 전투 시간 중 GCD를 굴린 비율 · 목표 97% 이상', '아래 「멈춤」 항목들이 어디서 줄었는지 알려 줌'] }, lo, lo.tu.rot.gapT, (0.97 - upA) * 120); T.filter(r => r !== lo && r.tu.x && r.tu.x.up != null && r.tu.x.up < 0.95).forEach(r => B.rot.add('up', {}, r, r.tu.rot.gapT, 0)); }
+    const rcN = {}; T.forEach(r => (r.tu.rc || []).forEach(([k, v]) => { if (v != null) (rcN[k] = rcN[k] || []).push(v); }));
+    st.role = Object.entries(rcN).map(([k, v]) => [k, pc(v.reduce((a, b) => a + b, 0) / v.length)]);
+    const oh = per(r => r.tu.x && r.tu.x.oh).filter(v => v != null); if (role === 'H' && oh.length) st.role.push(['오버힐 평균', pc(oh.reduce((a, b) => a + b, 0) / oh.length)]);
+    /* ---------- 꾸준히 잘한 것 ---------- */
+    if (hits.filter(v => !v).length >= Math.ceil(N * 0.6)) good.push(`피할 수 있는 공격을 ${N}판 중 ${hits.filter(v => !v).length}판에서 0번 맞음`);
+    if (!sum(deaths)) good.push(`${N}판 동안 전멸 전에 한 번도 안 쓰러짐`); else if (deaths.filter(v => !v).length >= Math.ceil(N * 0.6)) good.push(`${N}판 중 ${deaths.filter(v => !v).length}판은 끝까지 버팀`);
+    if (upA != null && upA >= 0.95) good.push(`GCD 가동률 평균 ${pc(upA)} — 손이 쉬지 않음`);
+    if (rAll && rMine / rAll >= 0.5) good.push(`큰 공격 ${rAll}번 중 ${rMine}번에 내 경감을 넣음`);
+    Object.entries(rcN).forEach(([k, v]) => { if (v.length >= 2 && v.every(z => z >= 0.85)) good.push(`「${k}」 매 판 잘 지킴 (${pc(v.reduce((a, b) => a + b, 0) / v.length)})`); });
+    const fl = T[0], ll = T[N - 1]; if (N >= 3 && oa(ll.tu.g) - oa(fl.tu.g) >= 5) good.push(`첫 판 ${oa(fl.tu.g)}점 → 마지막 판 ${oa(ll.tu.g)}점, 릴 안에서 실력이 올라감`);
+    const I = {}; Object.keys(B).forEach(k => I[k] = B[k].list(N).filter(m => m.w > 0 || m.c));
+    return { N, role, I, st, good };
+  }
+  // TOP3: 전체 측면에서 점수 높은 것, 한 측면은 최대 2개
+  function pickTop(I) {
+    const all = [].concat(...Object.values(I)).sort((a, b) => b.score - a.score), cnt = {}, out = [];
+    for (const m of all) { if ((cnt[m.cat] || 0) >= 2) continue; cnt[m.cat] = (cnt[m.cat] || 0) + 1; out.push(m); if (out.length >= 3) break; }
+    return out;
   }
   const avg = a => { const v = a.filter(x => x != null); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null; };
   const oa = g => avg(['mech', 'mit', 'rot', 'live'].map(k => g[k]));
@@ -81,6 +145,20 @@
     return `<p class="meta" style="margin:0 0 8px">초반 ${h}판(${A[0].n}~${A[h - 1].n}트) 평균 vs 후반 ${h}판(${B[0].n}~${B[h - 1].n}트) 평균</p><div class="rl-tr">${col('🌱 나아진 것', 'rgba(31,138,85,.10)', up)}${col('➖ 그대로', 'rgba(120,120,140,.10)', same)}${col('⚠ 나빠진 것', 'rgba(214,17,63,.08)', dn)}</div>`;
   }
 
+  const SEC = { mech: ['🎯', '① 기믹', '피할 수 있던 공격 · 실수 디버프', '#d6113f'], live: ['💀', '④ 생존', '전멸 전에 쓰러진 이유', '#e58a00'], mit: ['🛡', '② 외생기', '큰 공격을 막았나 · 경감 낭비', '#2f7bf0'], rot: ['⚔', '③ 딜사이클', '손이 쉰 곳 · 빠진 기술 · 쿨 놀림', '#7b4fd6'], role: ['🧭', '⑤ 역할', '역할마다 꼭 봐야 하는 것', '#1f8a55'] };
+  const subH = s => U.esc(s).replace('\u0001', '<b>').replace('\u0002', '</b>');
+  const chips = tries => `<div class="rl-chips">${tries.map(q => q.t == null ? `<span>${q.n}트</span>` : `<button type="button" data-rlp="${U.esc(q.id)}" data-t="${q.t}" title="그 장면 다시보기">${q.n}트 ${U.mmss(q.t)}</button>`).join('')}</div>`;
+  const howL = (m, open) => m.how && m.how.filter(Boolean).length ? `<details class="rl-how"${open ? ' open' : ''}><summary>💡 고치는 법</summary><ul>${m.how.filter(Boolean).map(x => `<li>${U.esc(x)}</li>`).join('')}</ul></details>` : '';
+  const item = (m, N) => `<div class="rl-it${m.c >= 2 ? ' rep' : ''}"><div class="rl-ih"><span class="rl-cnt" title="${N}판 중 ${m.c}판">${m.c}<small>/${N}</small></span><b>${U.esc(m.title)}</b></div><p>${subH(m.sub)}${m.c >= 3 ? ' — <em>습관이 된 실수</em>' : ''}</p>${chips(m.tries)}${howL(m)}</div>`;
+  function aspect(k, C) {
+    const s = SEC[k], L2 = C.I[k] || [], rep = L2.filter(m => m.c >= 2).length, roleNm = { T: '탱커', H: '힐러', D: '딜러' }[C.role] || '';
+    if (k === 'role' && !L2.length && !C.st.role.length) return '';
+    const head = `<h4 style="--c:${s[3]}"><span>${s[0]} ${s[1]}${k === 'role' ? ` · ${roleNm}` : ''}</span><small>${s[2]}</small><em class="rl-vd ${L2.length ? rep ? 'bad' : 'mid' : 'ok'}">${L2.length ? rep ? `반복 실수 ${rep}개` : `한 번씩 ${L2.length}개` : '깔끔'}</em></h4>`;
+    const stats = (C.st[k] || []).length ? `<div class="rl-st">${C.st[k].map(([a, b]) => `<div><b>${U.esc(b)}</b><span>${U.esc(a)}</span></div>`).join('')}</div>` : '';
+    const body = L2.length ? `<div class="rl-its">${L2.slice(0, 6).map(m => item(m, C.N)).join('')}</div>${L2.length > 6 ? `<details class="rl-more"><summary>나머지 ${L2.length - 6}개 더 보기</summary><div class="rl-its">${L2.slice(6).map(m => item(m, C.N)).join('')}</div></details>` : ''}` : '<p class="meta" style="margin:0">이 릴에서 이 부분은 잡힌 실수가 없음 👏</p>';
+    return `<div class="rl-sec rl-asp" id="rl-${k}" style="--c:${s[3]}">${head}${stats}${body}</div>`;
+  }
+
   function view(S, api) {
     U = api;
     if (!document.getElementById('rl-css')) { const st = document.createElement('style'); st.id = 'rl-css'; st.textContent = CSS; document.head.appendChild(st); }
@@ -95,7 +173,7 @@
     const best = L.filter(r => r.tu).slice().sort((a, b) => (oa(b.tu.g) || 0) - (oa(a.tu.g) || 0))[0];
     const far = L.filter(r => r.pct != null).slice().sort((a, b) => a.pct - b.pct)[0];
     const dsum = L.reduce((a, r) => a + (r.tu ? r.tu.live.filter(l => l.early).length : 0), 0);
-    const HW = repeats(L).slice(0, 3), zone = U.esc(U.zoneOf(S));
+    const C = collect(S, L), HW = pickTop(C.I), zone = U.esc(U.zoneOf(S));
     const day = new Date(L[0].start || Date.now()).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
     const ck = lsGet(), ckK = `${U.zoneOf(S)}|${U.tname(S)}|${day}`, done = new Set(ck[ckK] || []);
     return `<section><div class="rl-hd"><h3>📚 장기집중반 <small>${me} · ${job}</small></h3><span class="meta">${zone} · ${U.esc(day)} · ${L.length}트</span></div>
@@ -104,8 +182,11 @@
         <div class="rl-kpi"><div><b style="color:${GC(oa(best.tu.g))}">${best.n}트</b><span>베스트 트라이 (종합 ${oa(best.tu.g)}점)</span></div><div><b>${far ? (far.kill ? '클리어' : far.pct.toFixed(1) + '%') : '-'}</b><span>최고 진도${far ? ` · ${far.n}트` : ''}</span></div><div><b>${dsum}</b><span>전멸 전 사망 (릴 합계)</span></div><div><b>${L.length}</b><span>트라이</span></div></div>
         ${chart(L)}
         <table class="rl-tb"><thead><tr><th>트라이</th><th>보스 남은 HP</th>${Object.values(CAT).map(c => `<th>${c[0].slice(2)}</th>`).join('')}<th>종합</th><th>전멸 전 사망</th></tr></thead><tbody>${L.map(r => { const g = r.tu ? r.tu.g : {}; return `<tr class="${r === best ? 'best' : ''}"><td><b>${r.n}트</b>${r === best ? '<span class="bst">베스트</span>' : ''}</td><td>${r.kill ? '클리어' : r.pct != null ? r.pct.toFixed(1) + '%' : '-'}</td>${Object.keys(CAT).map(k => `<td><span class="gd" style="--gc:${GC(g[k])}">${GRADE(g[k])}</span></td>`).join('')}<td><b style="color:${GC(oa(g))}">${oa(g) == null ? '-' : oa(g)}</b></td><td>${r.tu ? r.tu.live.filter(l => l.early).map(l => U.esc(l.sk)).join(', ') || '-' : '-'}</td></tr>`; }).join('')}</tbody></table></div>
-      <div class="rl-sec"><h4>📝 이 릴 숙제 TOP ${HW.length}<small>여러 판에서 반복된 것 먼저 · 판 번호 누르면 그 장면 다시보기</small></h4>
-        ${HW.length ? `<div class="rl-hw">${HW.map((h, i) => `<div style="--c:${CAT[h.cat][1]}"><span><b class="n">${i + 1}</b><span class="t">${U.esc(h.title)}</span></span><p>${CAT[h.cat][0]} · ${L.length}판 중 <b>${h.c}판</b>에서 나옴${h.c >= 3 ? ' — 습관이 된 실수라 제일 먼저 고칠 것' : h.c === 2 ? ' — 두 번 반복' : ''}</p><div class="rl-chips">${h.tries.map(q => q.t == null ? `<span>${q.n}트</span>` : `<button type="button" data-rlp="${U.esc(q.id)}" data-t="${q.t}" title="그 장면 다시보기">${q.n}트 ${U.mmss(q.t)}</button>`).join('')}</div></div>`).join('')}</div>` : '<p class="meta">반복된 실수가 없음. 이대로 👏</p>'}</div>
+      <div class="rl-sec"><h4>📝 이 릴 숙제 TOP ${HW.length}<small>아래 다섯 측면에서 반복된 것 중 제일 큰 것 · 판 번호 누르면 그 장면 다시보기</small></h4>
+        ${HW.length ? `<div class="rl-hw">${HW.map((h, i) => `<div style="--c:${SEC[h.cat][3]}"><span><b class="n">${i + 1}</b><span class="t">${U.esc(h.title)}</span></span><p>${SEC[h.cat][1]} · ${subH(h.sub)}${h.c >= 3 ? ' — 습관이 된 실수라 제일 먼저 고칠 것' : h.c === 2 ? ' — 두 번 반복' : ''}</p>${chips(h.tries)}${howL(h, true)}</div>`).join('')}</div>` : '<p class="meta">반복된 실수가 없음. 이대로 👏</p>'}</div>
+      <nav class="rl-nav"><b>🔍 측면별 반복 피드백</b>${['mech', 'mit', 'rot', 'live', 'role'].filter(k => k !== 'role' || (C.I.role.length || C.st.role.length)).map(k => `<button type="button" data-rlgo="${k}" style="--c:${SEC[k][3]}">${SEC[k][0]} ${SEC[k][1].slice(2)} <small>${C.I[k].length || '✓'}</small></button>`).join('')}<button type="button" data-rlgo="good" style="--c:#1f8a55">👍 잘한 점 <small>${C.good.length || '-'}</small></button></nav>
+      ${['mech', 'mit', 'rot', 'live', 'role'].map(k => aspect(k, C)).join('')}
+      <div class="rl-sec" id="rl-good"><h4>👍 꾸준히 잘한 것<small>이건 그대로 유지</small></h4>${C.good.length ? `<ul class="rl-good">${C.good.map(x => `<li>${U.esc(x)}</li>`).join('')}</ul>` : '<p class="meta" style="margin:0">이 릴에선 매 판 꾸준했던 강점이 아직 안 보임 — 위 숙제 하나씩 고치면 여기로 옮겨 옴</p>'}</div>
       <div class="rl-sec"><h4>🔁 초반 vs 후반<small>이 릴 안에서 나아졌나</small></h4>${trend(L)}</div>
       <div class="rl-sec rl-ck" data-ck="${U.esc(ckK)}"><h4>✅ 다음 릴 숙제<small>체크하면 이 기기에 저장</small></h4>${HW.length ? HW.map(h => `<label><input type="checkbox" data-k="${U.esc(h.key)}"${done.has(h.key) ? ' checked' : ''}><span>${U.esc(h.title)} <span class="meta">(${h.c}판)</span></span></label>`).join('') : '<p class="meta">없음</p>'}</div>
     </section>`;
@@ -119,6 +200,7 @@
       try { let sum = S.opt.replay && String(S.opt.replay.id) === id ? S.opt.replay : await window.JamLive.getSum(x.id, x.m); if (window.JamUnk && sum !== S.opt.replay) await window.JamUnk.fix(sum); window.JamFB.popReplay(sum, t == null ? 0 : t, U.zoneOf(S)); }
       catch (e) { console.error('[reel] replay', e); } finally { b.textContent = old; b.disabled = false; }
     }));
+    el.querySelectorAll('[data-rlgo]').forEach(b => b.addEventListener('click', () => { const t = el.querySelector('#rl-' + b.dataset.rlgo); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     const ck = el.querySelector('.rl-ck'); if (ck) ck.querySelectorAll('input[data-k]').forEach(c => c.addEventListener('change', () => { const o = lsGet(); o[ck.dataset.ck] = [...ck.querySelectorAll('input[data-k]:checked')].map(x => x.dataset.k); lsPut(o); }));
   }
   window.JamReel = { view, bind };
