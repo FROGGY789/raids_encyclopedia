@@ -3,7 +3,7 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 12; // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
+  const FB_KEY = 'jamkeon.fb.d1', DV = 13; // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
   let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
   const lsGet = () => { try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}'); } catch (e) { return {}; } };
   const lsPut = (id, d) => { try { const m = lsGet(); m[id] = d; const ks = Object.keys(m); if (ks.length > 160) ks.slice(0, ks.length - 160).forEach(k => delete m[k]); localStorage.setItem(FB_KEY, JSON.stringify(m)); } catch (e) {} };
