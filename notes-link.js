@@ -31,7 +31,9 @@
   const ALIAS = { '대폭발': '바위폭탄', '충격': '바위폭탄' };
   function cardOf(raidId, ab) {
     if (ALIAS[String(ab || '').trim()]) { const x = cardOf0(raidId, ab); return x || cardOf0(raidId, ALIAS[String(ab).trim()]); }
-    return cardOf0(raidId, ab);
+    const x = cardOf0(raidId, ab), s = String(ab || '');
+    // 「정신 장악: 전」처럼 방향 · 종류가 붙은 이름은 앞부분(「정신 장악」)으로도 찾음
+    return x || (/[:：]/.test(s) ? cardOf0(raidId, s.split(/[:：]/)[0]) : null);
   }
   function cardOf0(raidId, ab) {
     const set = raidId && window.JamNotes && window.JamNotes.forRaid(raidId); const a = abN(ab);
@@ -40,7 +42,8 @@
     let best = null, bs = 0;
     (set.PH || []).forEach(ph => (ph.cards || []).forEach((c, ci) => {
       const h = abN(txt(c.h)), cast = abN(txt(c.cast)), st = abN((c.steps || []).map(txt).join(' '));
-      const en = abN(txt(c.en)).toLowerCase(), sc = h.includes(a) ? 3 : cast.includes(a) ? 2 : (aEn && en.includes(aEn)) ? 2 : st.includes(a) ? 1 : 0;
+      const more = (c.more || []).some(m => abN(m[0]) === a); // notes-more.js 「같이 나오는 기술」
+      const en = abN(txt(c.en)).toLowerCase(), sc = h.includes(a) ? 3 : (cast.includes(a) || more) ? 2 : (aEn && en.includes(aEn)) ? 2 : st.includes(a) ? 1 : 0;
       if (sc > bs) { bs = sc; best = { set, ph, ci, card: c, title: txt(c.h).replace(/\s+/g, ' ').trim() }; }
     }));
     return best;
