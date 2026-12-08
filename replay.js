@@ -251,6 +251,7 @@
     buildFanW(ecS);
     if (!erS.length) {
       const abn = sum.ab || {}, bid = boss && boss.id, rr = [], begins = (sum.bossCasts || []).filter(c => c[2] === 'begin');
+      const ZN0 = (sum.zone && sum.zone.name) || '', raidFall = n => { const M = window.JAM_MECH; if (!M || !M.fallKind || M.fallKind(ZN0, n) !== 'sky') return false; try { return M.nature(ZN0, n, {}).k === 'raid'; } catch (e) { return false; } };
       const near = (arr, tt) => { if (!arr || !arr.length) return null; let b = arr[0]; for (const q of arr) { if (q[0] * 1000 > tt + 1000) break; b = q; } return b; };
       PL.forEach(p => (p.th || []).forEach(h => {
         const n = String(abn[h[1]] || ''); if (!n || /^(공격|attack)$|ＡＡ|\/AA/i.test(n)) return;
@@ -260,6 +261,9 @@
         if ((sh.k === 'line' || sh.k === 'cone') && bid) { const bp = near(pos[bid], h[0]); if (bp) { x = bp[1]; y = bp[2]; hd = Math.atan2(me[1] - bp[1], me[2] - bp[2]); tg = ''; } }
         else if (sh.k === 'c' && /폭발|폭탄|bomb|burst/i.test(n)) { let best = null, bd = 1e9, bi = ''; EN.forEach(e => { if (!/폭탄|bomb/i.test(e.name || '')) return; const q = near(pos[e.id], h[0]); if (!q || q[0] * 1000 < h[0] - 15000) return; const d = Math.hypot(q[1] - me[1], q[2] - me[2]); if (d < bd) { bd = d; best = q; bi = e.id; } }); if (best && bd < 9) { x = best[1]; y = best[2]; tg = ''; } h._bomb = best && bd < 9 ? bi : ''; }
         else if (sh.k === 'c') tg = '';
+        // 전체가 맞는 낙하(초코 메테오 등): 떨어진 지점 기록이 없음 → 맞은 사람마다 그리지 않고 가장 세게 맞은 사람 자리에 하나만
+        if (raidFall(n)) { const o0 = rr.find(r => r[1] === n && Math.abs(r[0] - h[0]) < 1200); if (o0) { if ((h[2] || 0) > (o0._a || 0)) { o0[3] = x; o0[4] = y; o0._a = h[2] || 0; } return; }
+          const r0 = [h[0], n, '~', x, y, 0, '', 1, h[1]]; r0._a = h[2] || 0; rr.push(r0); return; }
         if (rr.some(r => r[1] === n && Math.abs(r[0] - h[0]) < 400 && (sh.k === 'line' || sh.k === 'cone' ? Math.abs(Math.atan2(Math.sin(r[5] - hd), Math.cos(r[5] - hd))) < 0.3 : Math.hypot(r[3] - x, r[4] - y) < 2.5))) return;
         rr.push([h[0], n, sh.k === 'line' || sh.k === 'cone' ? bid : h._bomb || '~', x, y, hd, tg, 1, h[1]]);
       }));
@@ -550,6 +554,7 @@
     // 이펙트 종류: 새가 날아와 머리를 침 · 보스가 직접 뛰어 내려찍음 · 보스(용)가 하늘에서 수직으로 내려찍음 — 운석처럼 떨어뜨리지 않음
     const SWOOP2 = /유성 폭풍|meteor stream/i, LEAPN = /흉조의 강하|raven dive/i, DDIVE2 = /달라가브 강하|dalamud dive/i;
     // 떨어지는 연출을 그릴 기술: mech-rules.js 분류표(sky·swoop·dive)만 — 전체 공격(천지붕괴·메가플레어 등)·점프는 제외
+    const lookOf = n => window.JAM_MECH && JAM_MECH.fallLook ? JAM_MECH.fallLook(CURZ, n) : { k: FIRE2.test(n) ? 'fire' : 'rock', css: h => [FIRE2.test(n) ? '#ffcf70' : '#7a5236', '#ff8a3d', '#ffa040'][h] }; // 떨어지는 물체 색·모양
     const fallIn = n => { const M = window.JAM_MECH; if (M && M.fallKind) { const k = M.fallKind(CURZ, n); return k === 'sky' || k === 'swoop' || k === 'dive'; } return FALL2.test(n) && !LEAPN.test(n); };
     const FALL2 = /운석|낙하|강하|붕괴|천지|플레어|유성|떨어|추락|낙석|별조각|혜성|메테오|meteor|dive|comet|flare|plummet|fall|crash/i, FIRE2 = /플레어|화염|불|태양|flare|fire|blaze|sun/i;
     const isHelper = id => !D.boss || id !== D.boss.id;
@@ -620,7 +625,9 @@
         ctx.fillStyle = '#ffd27a'; ctx.font = `900 ${10 * U()}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('★', sx, sy + 3.5 * U()); ctx.restore(); });
       if (zonesOn) { const seenF = new Set(), seenI = new Set();
         // 떨어지는 자리: 장판 모양이 있으면 그 자리, 대상이 있으면 대상 발밑, 아니면 보조 시전자(떨어지는 지점) 자리
-        const spot = (n, sh, sx0, sy0, tg, th, src) => { if (sh.k === 'c' || sh.k === 'tgt') { const p = sh.k === 'tgt' && tg ? posAt2(tg, th) : null; return p ? [p[0], p[1], sh.r] : [sx0, sy0, sh.r]; }
+        const spot = (n, sh, sx0, sy0, tg, th, src) => { const P = spot0(n, sh, sx0, sy0, tg, th, src); if (P && bigN(n)) P[2] = Math.max(P[2], 8); return P; }; // 전체가 맞는 낙하는 큰 덩어리
+        const bigN = n => { const M = window.JAM_MECH; if (!D.syn) return false; try { return !!(M && M.nature && M.nature(CURZ, n, {}).k === 'raid'); } catch (e) { return false; } };
+        const spot0 = (n, sh, sx0, sy0, tg, th, src) => { if (sh.k === 'c' || sh.k === 'tgt') { const p = sh.k === 'tgt' && tg ? posAt2(tg, th) : null; return p ? [p[0], p[1], sh.r] : [sx0, sy0, sh.r]; }
           if (tg) { const p = posAt2(tg, th); if (p) return [p[0], p[1], /강하|dive/i.test(n) ? 5 : 3]; }
           if (D.boss && src === D.boss.id) return null; return [sx0, sy0, 5]; };
         // 유성 폭풍(분신 새): 바깥에서 날아와 머리를 치고 반대쪽으로 빠짐 — u: 1(멀리) → 0(머리) → -1(지나감)
@@ -633,15 +640,17 @@
           if (DDIVE2.test(n)) { const [sx, sy] = toS(x, y), q = rem / 1100; ctx.save(); ctx.globalAlpha = .2 + (1 - q) * .5; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(sx, sy, (10 + (1 - q) * 16) * U(), 0, 7); ctx.fill(); ctx.restore(); birdS(x, y, 0, 1, { up: q * q * 150, col: '#9b1b30', sc: 2.2 }); return; }
           const [sx, sy] = toS(x, y), k = KK(), q = rem / 1100, rr = Math.max(0.8, r0 * 0.3) * k; ctx.save(); ctx.globalAlpha = .25 + (1 - q) * .5; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(sx, sy, rr * (1.7 - q), 0, 7); ctx.fill();
           ctx.globalAlpha = .5 + (1 - q) * .4; ctx.strokeStyle = '#ff9a3d'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(sx, sy, r0 * k, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-          const hy = q * q * 140 * U(), fire = FIRE2.test(n); ctx.globalAlpha = 1; const gr = ctx.createLinearGradient(sx + hy * .45 + 18 * U(), sy - hy - 60 * U(), sx + hy * .45, sy - hy); gr.addColorStop(0, 'rgba(255,160,60,0)'); gr.addColorStop(1, fire ? 'rgba(255,210,120,.95)' : 'rgba(255,140,50,.85)');
+          const hy = q * q * 140 * U(), LK = lookOf(n), fire = LK.k === 'fire'; ctx.globalAlpha = 1; const gr = ctx.createLinearGradient(sx + hy * .45 + 18 * U(), sy - hy - 60 * U(), sx + hy * .45, sy - hy); gr.addColorStop(0, LK.css(2) + '00'); gr.addColorStop(1, LK.css(2) + 'e6');
           ctx.strokeStyle = gr; ctx.lineWidth = rr * 1.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx + hy * .45 + 18 * U(), sy - hy - 60 * U()); ctx.lineTo(sx + hy * .45, sy - hy); ctx.stroke();
-          ctx.fillStyle = fire ? '#ffcf70' : '#7a5236'; ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx + hy * .45, sy - hy, rr * .75, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); };
+          ctx.fillStyle = LK.css(0); ctx.strokeStyle = LK.css(1); ctx.lineWidth = 2; ctx.beginPath(); const bx = sx + hy * .45, by = sy - hy, br = rr * .75;
+          if (LK.k === 'ice' || LK.k === 'crystal') { ctx.moveTo(bx, by + br * 1.6); ctx.lineTo(bx - br * .7, by - br * .2); ctx.lineTo(bx, by - br * 1.2); ctx.lineTo(bx + br * .7, by - br * .2); ctx.closePath(); } else ctx.arc(bx, by, br, 0, 7); // 고드름·결정: 뾰족한 모양
+          ctx.fill(); ctx.stroke(); void fire; ctx.restore(); };
         const addI = (n, P0, age) => { const [x, y, r0] = P0, kf = Math.round(x / 2) + ':' + Math.round(y / 2); if (seenI.has(kf) || SC.imp.length >= 16) return; seenI.add(kf); SC.imp.push({ n, x, y, r: r0, age });
           if (DDIVE2.test(n) && age > 500) return;
           if (SWOOP2.test(n)) { if (age < 900) birdS(x, y, -age / 900, 1 - age / 900); if (age < 280) { const [sx, sy] = toS(x, y); ctx.save(); ctx.globalAlpha = 1 - age / 280; ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3 * U(); ctx.beginPath(); ctx.arc(sx, sy - 6 * U(), (8 + age / 14) * U(), 0, 7); ctx.stroke(); ctx.fillStyle = '#ffe14d'; ctx.font = `900 ${14 * U()}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('툭!', sx, sy - 22 * U()); ctx.restore(); } return; }
           const [sx, sy] = toS(x, y), k = KK(), w = age / 1100; ctx.save();
           ctx.globalAlpha = .7 * (1 - w); ctx.fillStyle = '#1a1210'; ctx.beginPath(); ctx.arc(sx, sy, Math.max(1, r0 * .55) * k, 0, 7); ctx.fill();
-          if (age < 350) { ctx.globalAlpha = 1 - age / 350; ctx.fillStyle = FIRE2.test(n) ? '#ffe0a0' : '#ffc080'; ctx.beginPath(); ctx.arc(sx, sy, r0 * k * (.4 + age / 500), 0, 7); ctx.fill(); }
+          if (age < 350) { ctx.globalAlpha = 1 - age / 350; ctx.fillStyle = (L0 => L0.k === 'rock' ? '#ffc080' : L0.k === 'fire' ? '#ffe0a0' : L0.css(2))(lookOf(n)); ctx.beginPath(); ctx.arc(sx, sy, r0 * k * (.4 + age / 500), 0, 7); ctx.fill(); }
           for (let m = 0; m < 2; m++) { const ww = w * 1.4 - m * .2; if (ww <= 0 || ww >= 1) continue; ctx.globalAlpha = 1 - ww; ctx.strokeStyle = m ? '#ffd7a8' : '#ff8a3d'; ctx.lineWidth = (5 - m * 2) * U(); ctx.beginPath(); ctx.arc(sx, sy, r0 * k * (.6 + ww * 1.3), 0, 7); ctx.stroke(); }
           ctx.restore(); if (age < 300) SHK = Math.max(SHK, (300 - age) / 300 * Math.min(5, 1.5 + r0 * .4) * U()); };
         for (const c of D.ec) { if (c[0] > t) break; const end = c[0] + (c[3] || 0), rem = end - t; if (!c[3] || rem <= 0 || rem > 1100 || !fallIn(c[1])) continue; const P0 = spot(c[1], shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]), c[4], c[5], c[7], end, c[2]); if (P0) addF(c[1], P0, rem); }

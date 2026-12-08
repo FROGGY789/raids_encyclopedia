@@ -294,5 +294,12 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     if (/붕괴|플레어|천지|flare/i.test(n)) return 'none';
     if (/운석|낙하|낙석|떨어|추락|혜성|메테오|별조각|meteor|comet|\bfall/i.test(n)) return 'sky';
     return ''; };
-  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, fallKind, FALLV, suspect, targetOf, geoOf, WHO, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
+  // 떨어지는 물체 생김새: 몸통·빛·꼬리 색 (다시보기 2D·3D 공용)
+  const FLOOK = { rock: [0x6b4a36, 0xff6a1a, 0xffa040], fire: [0xffb347, 0xff5a00, 0xffc070], ice: [0xd8f6ff, 0x2a8fc8, 0x9fe6ff],
+    crystal: [0xc9b8ff, 0x7a4dff, 0xd9ccff], star: [0xeef4ff, 0x5a9cff, 0xbcd8ff], choco: [0x8a5a2b, 0xffb347, 0xffd27a] };
+  const FLOOKZ = { '오본느수도원': { '낙하': 'crystal' }, '거꾸로선탑': { '섬 떨어뜨리기': 'rock', '프티 메테오': 'fire' } };
+  const fallLook = (zone, n) => { n = nm(n); const z = FLOOKZ[zn(zone)], k = (z && z[n]) || (/초코/.test(n) ? 'choco' : /고드름|얼음|빙|블리자|ice|icicle|frost/i.test(n) ? 'ice' : /결정|크리스탈|crystal/i.test(n) ? 'crystal'
+      : /혜성|별(?!조각)|유성|comet|star/i.test(n) ? 'star' : /플레어|화염|불|메테오|flare|fire|meteor/i.test(n) ? 'fire' : 'rock');
+    const c = FLOOK[k]; return { k, body: c[0], glow: c[1], trail: c[2], css: h => '#' + c[h].toString(16).padStart(6, '0') }; };
+  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, fallKind, fallLook, FALLV, suspect, targetOf, geoOf, WHO, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
 })();
