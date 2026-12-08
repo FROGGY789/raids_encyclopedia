@@ -164,6 +164,16 @@
 .mkc .evw .od{color:#b3262b;text-decoration:line-through}
 .mkc .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;font-weight:500;color:var(--sub);margin-top:10px}
 .mkc .shade{display:none}
+@keyframes mkcIn{from{opacity:0;transform:translateY(6px)}}@keyframes mkcDrop{from{opacity:0;transform:translateY(-8px)}}@keyframes mkcUp{to{opacity:0;transform:translateY(-8px)}}
+.mkc .det.swap>*{animation:mkcIn .26s cubic-bezier(.2,.8,.2,1) both}
+.mkc .det.swap>:nth-child(n+4){animation-delay:.04s}.mkc .det.swap>:nth-child(n+8){animation-delay:.08s}
+.mkc .list.swap .row{animation:mkcIn .24s cubic-bezier(.2,.8,.2,1) both}
+.mkc .list.swap .row:nth-of-type(2){animation-delay:.02s}.mkc .list.swap .row:nth-of-type(3){animation-delay:.04s}.mkc .list.swap .row:nth-of-type(4){animation-delay:.06s}.mkc .list.swap .row:nth-of-type(5){animation-delay:.08s}.mkc .list.swap .row:nth-of-type(n+6){animation-delay:.1s}
+.mkc .fpan.in{animation:mkcDrop .22s cubic-bezier(.2,.8,.2,1) both}.mkc .fpan.out{animation:mkcUp .17s ease both}
+.mkc details.ev[open] .evw{animation:mkcIn .22s ease both}
+.mkc .chip,.mkc .sw button{transition:background .2s,color .2s,border-color .2s,box-shadow .2s}
+.mkc .pill,.mkc .row{transition:background .18s,box-shadow .18s}
+@media(prefers-reduced-motion:reduce){.mkc *{animation:none!important;transition:none!important}}
 @media(max-width:1100px){.mkc .rhead,.mkc .row{grid-template-columns:30px 40px minmax(0,1fr) 120px 104px}.mkc .rhead .c-spd,.mkc .row .spd{display:none}.mkc .ic{width:40px;height:40px;font-size:20px}}
 @media(max-width:960px){
   .mkc .hero{grid-template-columns:repeat(2,minmax(0,1fr))}.mkc .hero .best{grid-column:1/-1}
@@ -215,7 +225,8 @@
   const DS = {};
   let MAKE = load(MKEY, {}), makeVer = 1;
   const UI = Object.assign({ cat: 'all', sub: '', fopen: false }, load(UKEY, {}));
-  let q = '', sel = null, more = 40, liveMap = {}, sheet = false;
+  let q = '', sel = null, more = 40, liveMap = {}, sheet = false, anim = {};
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
   const saveUi = () => save(UKEY, { cat: UI.cat, sub: UI.sub, fopen: UI.fopen });
 
@@ -507,9 +518,17 @@
         ${list.length > more ? `<button type="button" class="btn2 ghost more" data-more="1">더 보기 (${gil(list.length - more)}개 남음)</button>` : ''}
         ${dimmed.map(x => rowHtml(x, 0, true)).join('')}
       </div>
-      <div class="card det${sheet ? ' open' : ''}" aria-live="polite">${detHtml(ds, selX, C)}</div></div>
-      <div class="shade${sheet ? ' on' : ''}" data-close="1"></div></div>`;
-    const det = host.querySelector('.det'); if (det && scroll) det.scrollTop = scroll;
+      <div class="card det${sheet && !anim.sheet ? ' open' : ''}" aria-live="polite">${detHtml(ds, selX, C)}</div></div>
+      <div class="shade${sheet && !anim.sheet ? ' on' : ''}" data-close="1"></div></div>`;
+    const det = host.querySelector('.det'); if (det && scroll && !anim.det) det.scrollTop = scroll;
+    // 가벼운 움직임: 상세는 살짝 떠오르고, 목록은 위에서부터 차례로, 필터는 아래로 펼침, 폰 상세는 아래에서 올라옴
+    if (!RM) {
+      if (anim.det && det) det.classList.add('swap');
+      if (anim.list) { const l = host.querySelector('.list'); if (l) l.classList.add('swap'); }
+      if (anim.fopen) { const f = host.querySelector('.fpan'); if (f) f.classList.add('in'); }
+    }
+    if (anim.sheet) requestAnimationFrame(() => requestAnimationFrame(() => { const d2 = host.querySelector('.det'), s2 = host.querySelector('.shade'); if (d2) d2.classList.add('open'); if (s2) s2.classList.add('on'); }));
+    anim = {};
     if (qFocus) { const i = host.querySelector('.q input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   }
 
@@ -563,13 +582,13 @@
     host.addEventListener('click', e => {
       const t = e.target;
       const row = t.closest('.row[data-id], .best[data-id]');
-      if (row && row.dataset.id) { sel = +row.dataset.id; sheet = matchMedia('(max-width:960px)').matches; draw(); if (!sheet) { const d = host.querySelector('.det'); if (d) d.scrollTop = 0; } else { const d = host.querySelector('.det'); if (d) d.scrollTop = 0; } return; }
+      if (row && row.dataset.id) { const was = sel; sel = +row.dataset.id; const wasSheet = sheet; sheet = matchMedia('(max-width:960px)').matches; anim.det = was !== sel || (sheet && !wasSheet); anim.sheet = sheet && !wasSheet; draw(); if (!sheet) { const d = host.querySelector('.det'); if (d) d.scrollTop = 0; } else { const d = host.querySelector('.det'); if (d) d.scrollTop = 0; } return; }
       if (t.closest('[data-close]')) { sheet = false; const d = host.querySelector('.det'), s = host.querySelector('.shade'); if (d) d.classList.remove('open'); if (s) s.classList.remove('on'); return; }
       const sw = t.closest('[data-sw] [data-v]');
-      if (sw) { const k = sw.parentNode.dataset.sw, S = A.settings(); if (k === 'sort') S.craft.sort = sw.dataset.v; else S[k] = sw.dataset.v; A.saveSet(S, true); more = 40; draw(); return; }
-      const c = t.closest('[data-cat]'); if (c) { UI.cat = c.dataset.cat; UI.sub = ''; saveUi(); more = 40; draw(); return; }
-      const sb = t.closest('[data-sub]'); if (sb) { UI.sub = sb.dataset.sub; saveUi(); more = 40; draw(); return; }
-      if (t.closest('[data-fopen]')) { UI.fopen = !UI.fopen; saveUi(); draw(); return; }
+      if (sw) { anim.list = true; const k = sw.parentNode.dataset.sw, S = A.settings(); if (k === 'sort') S.craft.sort = sw.dataset.v; else S[k] = sw.dataset.v; A.saveSet(S, true); more = 40; draw(); return; }
+      const c = t.closest('[data-cat]'); if (c) { anim.list = true; UI.cat = c.dataset.cat; UI.sub = ''; saveUi(); more = 40; draw(); return; }
+      const sb = t.closest('[data-sub]'); if (sb) { anim.list = true; UI.sub = sb.dataset.sub; saveUi(); more = 40; draw(); return; }
+      if (t.closest('[data-fopen]')) { const f = host.querySelector('.fpan'); UI.fopen = !UI.fopen; saveUi(); if (!UI.fopen && f && !RM) { f.classList.add('out'); setTimeout(draw, 170); } else { anim.fopen = UI.fopen; draw(); } return; }
       if (t.closest('[data-freset]') || t.closest('[data-fall]')) {
         const S = A.settings(), D = A.defaults().craft;
         if (t.closest('[data-freset]')) ['minSales', 'minProfit', 'minMargin', 'maxListings', 'maxDays', 'matRatio'].forEach(k => { S.craft[k] = D[k]; });
@@ -587,7 +606,7 @@
       }
     });
     host.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.row[data-id], .best[data-id]')) { e.preventDefault(); e.target.click(); } if (e.key === 'Escape' && sheet) { sheet = false; draw(); } });
-    host.addEventListener('input', e => { if (e.target.matches('.q input')) { clearTimeout(qT); const v = e.target.value; qT = setTimeout(() => { q = v.trim(); more = 40; draw(); }, 220); } });
+    host.addEventListener('input', e => { if (e.target.matches('.q input')) { clearTimeout(qT); const v = e.target.value; qT = setTimeout(() => { q = v.trim(); more = 40; anim.list = true; draw(); }, 220); } });
     host.addEventListener('change', e => {
       const f = e.target.closest('[data-f]'); if (!f) return;
       const v = +f.value; if (!isFinite(v)) { draw(); return; }

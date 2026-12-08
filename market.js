@@ -24,7 +24,7 @@
   const css = `
 .jb.jmk-host.in{animation-fill-mode:backwards}
 .jmk-host{background:radial-gradient(60% 50% at 0% 0%,#efe9ff,transparent 70%),radial-gradient(50% 50% at 100% 10%,#ffeede,transparent 70%),radial-gradient(60% 60% at 50% 100%,#e2f4ff,transparent 70%),#f7f6fb!important}
-.jmk{--ink:#16151a;--sub:#6f6c78;--line:#e7e4ef;--ac:#221d3d;--up:#1f9d55;--dn:#e5484d;--gold:#d99a00;--card:#ffffffe8;color:var(--ink);max-width:1240px;margin:0 auto;padding:78px clamp(16px,3vw,28px) 70px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
+.jmk{--ink:#16151a;--sub:#6f6c78;--line:#e7e4ef;--ac:#221d3d;--up:#1f9d55;--dn:#e5484d;--gold:#d99a00;--card:#ffffffe8;color:var(--ink);max-width:1560px;margin:0 auto;padding:78px clamp(16px,3vw,40px) 70px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jmk *{box-sizing:border-box}
 .jmk .top{display:flex;align-items:flex-end;gap:12px 18px;flex-wrap:wrap;margin-bottom:14px;min-width:0}
 .jmk h1{margin:0;font:700 clamp(34px,4vw,50px)/1 'Gowun Batang',serif;letter-spacing:-.04em}
@@ -38,6 +38,10 @@
 .jmk .seg button{all:unset;border-radius:999px;padding:8px 15px;font-size:13.5px;font-weight:600;color:#4b4760;cursor:pointer;white-space:nowrap}
 .jmk .seg button:focus-visible{outline:2px solid #4b3bd6;outline-offset:1px}
 .jmk .seg button.on{background:var(--ac);color:#fff;box-shadow:0 8px 18px -10px var(--ac)}
+.jmk .seg{position:relative}.jmk .seg .ind{position:absolute;left:0;top:4px;bottom:4px;border-radius:999px;background:var(--ac);box-shadow:0 8px 18px -10px var(--ac);transition:transform .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1);pointer-events:none}
+.jmk .seg.ind-on button{position:relative;z-index:1;transition:color .25s}.jmk .seg.ind-on button.on{background:transparent;box-shadow:none}
+.jmk .mk-in{animation:jmkIn .28s cubic-bezier(.2,.8,.2,1) both}@keyframes jmkIn{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.jmk *{animation:none!important;transition:none!important}}
 .jmk .card{background:var(--card);border:1px solid #fff;border-radius:24px;box-shadow:0 18px 44px -30px #2a2a6a88}
 .jmk .soon{padding:34px 28px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 22px;align-items:center}
 .jmk .soon .big{font-size:46px;line-height:1}
@@ -86,6 +90,8 @@
 .jmk select,.jmk input[type=number]{background:#15141b;color:var(--ink)}.jmk .jobs label{background:#262330}
 .jmk .msg button,.jmk .btn{color:#16151a}.jmk .btn.ghost{background:#1f1d28;color:var(--ac)}.jmk .toast{color:#16151a}}
 `;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let drawnTab = null;
   let st = null, meta = null, metaErr = null, metaAt = 0, loading = null, host = null, tab = 'craft';
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
   try { tab = JSON.parse(localStorage.getItem('jamkeon.mkt.tab')) || 'craft'; } catch (e) {}
@@ -196,9 +202,14 @@
     else if (!meta) body = `<div class="card msg">시세 받는 중…</div>`;
     else if (T.k === 'craft') body = '<div class="mk-mod" data-mod="craft"></div>';
     else body = statHtml(S) + (T.k === 'set' ? setHtml(S) : soonHtml(T));
+    const prevOn = host.querySelector('.seg .on'), from = prevOn ? [prevOn.offsetLeft, prevOn.offsetWidth] : null, swapped = drawnTab !== tab; drawnTab = tab;
     host.innerHTML = `<div class="jmk"><div class="top"><div><h1>장터</h1><p class="lead">한국 서버 거래소 시세로 뭘 만들어 팔면 남는지 알려 줘요. 시세는 매시간 새로 받아요.</p></div>${updHtml()}</div>
-      <nav class="seg" aria-label="장터 메뉴">${TABS.map(t => `<button type="button" data-tab="${t.k}" class="${t.k === tab ? 'on' : ''}"${t.k === tab ? ' aria-current="page"' : ''}>${esc(t.t)}</button>`).join('')}</nav>
-      ${body}<div class="toast" role="status" aria-live="polite"></div></div>`;
+      <nav class="seg ind-on" aria-label="장터 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(t => `<button type="button" data-tab="${t.k}" class="${t.k === tab ? 'on' : ''}"${t.k === tab ? ' aria-current="page"' : ''}>${esc(t.t)}</button>`).join('')}</nav>
+      <div class="jmk-body${swapped && from ? ' mk-in' : ''}">${body}</div><div class="toast" role="status" aria-live="polite"></div></div>`;
+    // 탭 밑 동그란 표시가 이전 탭 자리에서 새 탭으로 미끄러짐
+    const ind = host.querySelector('.seg .ind'), nb = host.querySelector('.seg .on');
+    if (ind && nb) { const to = [nb.offsetLeft, nb.offsetWidth], put = a => { ind.style.transform = `translateX(${a[0]}px)`; ind.style.width = a[1] + 'px'; };
+      if (from && swapped && !RM) { ind.style.transition = 'none'; put(from); void ind.offsetWidth; ind.style.transition = ''; requestAnimationFrame(() => put(to)); } else put(to); }
     const seg = host.querySelector('.seg'), on = host.querySelector('.seg .on'); if (seg && on) seg.scrollLeft = Math.max(0, on.offsetLeft - 40);
     const mod = host.querySelector('.mk-mod');
     if (mod) loadMod(mod.dataset.mod).then(M => { if (mod.isConnected) M.mount(mod, API); }, e => { mod.innerHTML = `<div class="card msg">화면 코드를 못 받았어요.<br><small>${esc(e.message)}</small><br><button type="button" data-retry="1">다시 시도</button></div>`; });
