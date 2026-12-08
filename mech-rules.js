@@ -162,8 +162,9 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   function verdict(C) {
     const out = new Map(), N = nature(C.zone, C.n, { g: C.g, sum: C.sum }), k = N.k, hit = C.hits.length, alive = Math.max(C.alive || 0, hit);
     const role = id => (C.role && C.role(id)) || 'D', died = id => !!(C.died && C.died(id)), mx = id => (C.maxHp && C.maxHp(id)) || 0;
-    // 조사 자료가 확실하지 않은 기술(확실도 low)은 실수로 단정하지 않음
-    const put = (id, v, why) => { if (v === 'miss' && N.conf === 'low') { v = 'q'; why = '(조사 자료가 확실하지 않아 확인 필요) ' + why; } out.set(id, { v, why, k, src: N.src, conf: N.conf }); };
+    // 「확인 필요」 없이 전부 실수/정상으로 결론 냄. 애매하면 정상(실수로 치지 않음) 쪽으로.
+    // 조사 자료가 확실하지 않은 기술(확실도 low)은 파티 대부분이 피했을 때만 실수
+    const put = (id, v, why) => { if (v === 'miss' && N.conf === 'low' && !(alive >= 4 && hit <= alive * 0.34)) { v = 'ok'; why = '조사 자료가 확실하지 않고 여럿이 같이 맞아서 실수로 치지 않음'; } out.set(id, { v, why, k, src: N.src, conf: N.conf }); };
     C.hits.forEach(h => {
       const id = h.id;
       if (k === 'auto') return put(id, 'ok', '판정 안 함');
@@ -172,11 +173,13 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
         const T = targetOf(C, N.who), wn = WHO[N.who] || '대상';
         if (T && T.size) return T.has(id) ? put(id, 'ok', `${wn}을 노리는 공격의 대상자 — 피할 수 없음`) : put(id, 'miss', N.miss || `${wn}을 노리는 공격인데 대상자 곁에 있다가 같이 맞음 — 대상자에게서 떨어져야 함`);
         if (hit <= (N.cnt || 1)) return put(id, 'ok', N.why || '대상 지정 기믹 — 대상자는 피할 수 없음');
-        return put(id, 'q', `${wn}을 노리는 공격을 ${hit}명이 맞음 — 누가 대상이었는지 기록이 없어 확인 필요`);
+        return put(id, 'ok', `${wn}을 노리는 공격 — 누가 대상이었는지 기록이 없어 실수로 치지 않음`);
       }
-      if (k === 'single') return hit <= (N.cnt || 1) ? put(id, 'ok', N.why || '한 명을 노리는 공격') : put(id, 'q', '보통 한 명만 맞는 공격인데 여러 명이 맞음 — 자리 겹침인지 확인 필요');
-      // 통계로만 안 탱커 공격(잡몹이 탱커를 때리다 어그로가 튄 것 등)은 확신이 없어 확인 필요로
-      if (k === 'tb') return role(id) === 'T' ? put(id, 'ok', '탱버 — 탱커가 맞는 공격') : put(id, hit <= 2 && N.src !== 'stat' ? 'miss' : 'q', N.src === 'stat' ? '주로 탱커가 맞는 공격에 휘말림 — 앞에 서 있었는지 확인 필요' : '탱버에 탱커가 아닌데 휘말림');
+      if (k === 'single') return put(id, 'ok', hit <= (N.cnt || 1) ? (N.why || '한 명을 노리는 공격') : '한 명을 노리는 공격 — 피할 수 없는 공격이라 실수로 치지 않음');
+      // 탱버: 같은 순간 탱커도 맞았으면 탱커 곁에 있다 휘말린 것(실수) · 탱커가 안 맞았으면 어그로가 튄 것(정상)
+      if (k === 'tb') { if (role(id) === 'T') return put(id, 'ok', '탱버 — 탱커가 맞는 공격');
+        return C.hits.some(x => role(x.id) === 'T') ? put(id, 'miss', N.miss ? `탱버에 휘말림 — ${N.miss}` : '탱버에 휘말림 — 탱커 앞·옆에 서 있다가 같이 맞음')
+          : put(id, 'ok', '탱커를 노리는 공격인데 그때 탱커가 안 맞음 — 어그로가 튄 것으로 봐서 실수로 치지 않음'); }
       if (SHARE.has(k)) {
         // 맞는 게 정상 · 남들보다 훨씬 세게 맞았을 때만 실수(너무 가까이 · 혼자 떨어짐 · 겹침)
         // 산개 징 겹침: 같은 순간(1.2초 묶음)에 한 사람이 두 번 이상 맞음 = 다른 사람 징과 겹침 (한 번만 맞은 사람이 있을 때만 — 원래 여러 번 때리는 기술 제외)
@@ -185,23 +188,25 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
         const oth = C.hits.filter(x => x.id !== id && x.amt > 0).map(x => x.amt), m = med(oth), M = mx(id);
         if (oth.length >= 2 && m > 0 && h.amt >= m * 1.8 && (!M || h.amt >= M * 0.25))
           return put(id, 'miss', `${KO[k]}인데 다른 사람보다 ${(h.amt / m).toFixed(1)}배 세게 맞음 — ${k === 'spread' ? '산개 자리가 겹침' : k === 'stack' ? '무리에서 떨어져 혼자 맞음' : '공격 중심(떨어지는 자리·가운데) 가까이 있었음'}`);
-        if (k === 'stack' && hit <= 2 && alive >= 4) return put(id, 'q', '뭉쳐 맞는 공격을 혼자·둘이 맞음 — 대상자 탓인지 안 모인 사람 탓인지 확인 필요');
+        if (k === 'stack' && hit <= 2 && alive >= 4) return put(id, 'ok', '뭉쳐 맞는 공격을 혼자·둘이 맞음 — 맞은 사람은 대상자라 실수 아님 (안 모인 사람 탓)');
         return put(id, 'ok', N.why || `${KO[k]} — 맞는 게 정상`);
       }
       // 같은 사람이 여러 판에서 같은 시간대에 맞음 = 역할로 정해진 대상(징 없이 정해진 사람에게 오는 기믹)일 수 있음 → 단정하지 않음
       if ((k === 'avoid' || k === 'unknown') && hit <= 2 && C.name) { const r = repeatOf(C.zone, C.n, C.name(id), C.t, C.fid);
-        if (r && r.same >= 2 && r.same >= r.of * 0.5) return put(id, 'q', `다른 판 ${r.of}판 중 ${r.same}판에서도 같은 시간대에 이 사람이 맞음 — 역할로 정해진 대상일 수 있어 확인 필요`); }
+        if (r && r.same >= 2 && r.same >= r.of * 0.5) return put(id, 'ok', `다른 판 ${r.of}판 중 ${r.same}판에서도 같은 시간대에 이 사람이 맞음 — 역할로 정해진 대상으로 봐서 실수로 치지 않음`); }
       if (k === 'avoid') {
         if (hit <= 2 || hit <= alive * 0.34) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss}` : '피할 수 있던 공격 — 남들은 피함');
         // 조사로 「여럿이 같이 맞아도 각자 실수」가 확인된 기술(예고가 뚜렷한 장판·돌진 등)은 여럿이 맞아도 실수
         if (N.many && N.conf !== 'low' && hit < alive) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss} (파티 ${hit}명이 같이 맞음)` : `피할 수 있던 공격 — 파티 ${hit}명이 같이 맞음`);
-        return put(id, 'q', `피하는 공격인데 파티 ${hit}명이 같이 맞음 — 처리 방식 확인 필요`);
+        // 남은 경우: 절반 이상이 피했으면 실수 · 대부분(절반 넘게)이 같이 맞았으면 피하기 어려웠던 상황으로 봄
+        if (hit <= alive * 0.5) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss} (파티 절반 이상은 피함)` : '피할 수 있던 공격 — 파티 절반 이상은 피함');
+        return put(id, 'ok', `피하는 공격인데 파티 ${hit}명(대부분)이 같이 맞음 — 피하기 어려웠던 상황으로 봐서 실수로 치지 않음`);
       }
       // 성격 모름: 혼자·둘만 맞았고 통계로도 「보통 피하는 공격」일 때만 실수, 아니면 확인 필요
       if (hit > 2) return put(id, 'ok', '여러 명이 같이 맞음');
       if (C.hits.every(x => role(x.id) === 'T')) return put(id, 'ok', '탱커만 맞음 — 탱커를 노리는 공격으로 봄');
-      if (alive < 4) return put(id, 'q', '살아 있는 사람이 적을 때라 판단 어려움');
-      return put(id, 'q', '이 기술 성격을 아직 몰라서 확인 필요 (혼자·둘만 맞음)');
+      if (alive < 4) return put(id, 'ok', '살아 있는 사람이 적을 때(전멸 직전)라 판정 안 함');
+      return put(id, 'ok', '성격을 아직 모르는 기술이라 실수로 치지 않음');
     });
     return out;
   }
@@ -211,7 +216,8 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     if (!(P >= 4)) return; const by = new Map();
     CL.forEach(c => c.v && c.v.forEach((v, id) => { if (v.v === 'miss') (by.get(c.n) || by.set(c.n, new Set()).get(c.n)).add(id); }));
     by.forEach((ids, n) => { if (ids.size < Math.ceil(P / 2)) return;
-      CL.forEach(c => c.n === n && c.v && c.v.forEach(v => { if (v.v === 'miss' && v.src !== 'rule' && !(v.src === 'db' && v.conf === 'high') && v.src !== 'card') { v.v = 'q'; v.why = `파티 ${ids.size}명이 같은 「${n}」에 실수 판정 — 판정 기준이 틀렸을 수 있어 확인 필요`; } })); });
+      // 조사로 확인한 성격(표 db · 규칙 · 공략 카드)은 믿음 · 통계로만 짐작한 성격이면 실수로 치지 않음
+      CL.forEach(c => c.n === n && c.v && c.v.forEach(v => { if (v.v === 'miss' && v.src !== 'rule' && v.src !== 'db' && v.src !== 'card') { v.v = 'ok'; v.why = `파티 ${ids.size}명이 같은 「${n}」에 걸림 — 통계로만 짐작한 성격이라 실수로 치지 않음`; } })); });
   }
   /* ---------- ACT 전투 요약(sum)에서 묶음 만들기 (다시보기·실시간 기록용) ---------- */
   function deadAt(sum, id, t) {
