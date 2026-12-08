@@ -59,11 +59,18 @@
     const card = n => { try { return (window.JamTutor && window.JamTutor.how ? window.JamTutor.how(S, n, U) : []).slice(0, 3); } catch (e) { return []; } };
     const B = { mech: bag('mech'), live: bag('live'), mit: bag('mit'), rot: bag('rot'), role: bag('role') }, st = { mech: [], live: [], mit: [], rot: [], role: [] }, good = [];
     const per = f => T.map(f), sum = a => a.reduce((x, y) => x + (y || 0), 0);
+    // 릴 전체로 한 번 더: 같은 기술을 판 절반 이상에서 「같은 시간대(±3초)」에 맞았으면 역할로 정해진 대상일 수 있음 → 실수 말고 확인 필요로
+    const fixedT = new Set(); { const by = new Map(); T.forEach(r => (r.tu.mech || []).filter(m => m.k === 'hit').forEach(m => (by.get(m.n) || by.set(m.n, []).get(m.n)).push([r.n, m.t])));
+      by.forEach((L, n) => { if (N < 3) return; L.forEach(([, t0]) => { const tr = new Set(L.filter(([, t]) => Math.abs(t - t0) <= 3000).map(([k]) => k)); if (tr.size >= 3 && tr.size >= N * 0.5) fixedT.add(n + '@' + Math.round(t0 / 1000)); }); }); }
+    const isFixed = m => m.k === 'hit' && [...fixedT].some(k => { const [n, s0] = k.split('@'); return n === m.n && Math.abs(+s0 * 1000 - m.t) <= 3000; });
     T.forEach(r => {
       const tu = r.tu, X = tu.rot || {}, x = tu.x || {};
+      // 기믹 점수도 그만큼 돌려줌 (판 과외는 한 판만 봐서 몰랐던 것) — 여러 번 불려도 한 번만
+      if (tu.g) { if (tu._gm0 == null) tu._gm0 = tu.g.mech; const nf = (tu.mech || []).filter(isFixed).length; tu.g.mech = tu._gm0 == null ? tu._gm0 : Math.min(100, tu._gm0 + 20 * nf); }
+      (tu.mech || []).filter(isFixed).forEach(m => { tu.mq = (tu.mq || []).filter(q => !(q.n === m.n && q.t === m.t)).concat([{ n: m.n, t: m.t, why: `여러 판에서 매번 같은 시간대(${U.mmss(m.t)} 전후)에 맞음 — 역할로 정해진 대상일 수 있어 실수로 안 셈` }]); });
       /* ① 기믹 */
-      (tu.mech || []).forEach(m => { const v = m.k === 'vuln';
-        B.mech.add((v ? 'v:' : 'h:') + m.n, { n: m.n, tf: q => v ? `실수 디버프 「${m.n}」 붙음` : m.k === 'spl' ? `남에게 찍힌 「${m.n}」 장판에 같이 휘말림` : `「${m.n}」 맞음 — 피할 수 있던 공격`, sx: q => q.amt ? `받은 피해 ${U.num ? U.num(q.amt) : q.amt}` : '', how: v ? ['디버프가 붙기 직전 기믹을 리플레이로 다시 보기', '붙어 있는 동안은 다음 공격이 더 아픔 → 경감·힐 먼저 요청'] : card(m.n).concat(m.k === 'spl' ? ['장판 대상자와 겹치지 않게 처음부터 자리를 떨어뜨려 두기'] : []) }, r, m.t, 6, q => q.amt = (q.amt || 0) + (m.amt || 0)); });
+      (tu.mech || []).filter(m => !isFixed(m)).forEach(m => { const v = m.k === 'vuln';
+        B.mech.add((v ? 'v:' : 'h:') + m.n, { n: m.n, tf: q => v ? `실수 디버프 「${m.n}」 붙음` : m.k === 'spl' ? `남에게 찍힌 「${m.n}」 장판에 같이 휘말림` : `「${m.n}」 맞음 — ${m.why || '피할 수 있던 공격'}`, sx: q => q.amt ? `받은 피해 ${U.num ? U.num(q.amt) : q.amt}` : '', how: v ? ['디버프가 붙기 직전 기믹을 리플레이로 다시 보기', '붙어 있는 동안은 다음 공격이 더 아픔 → 경감·힐 먼저 요청'] : card(m.n).concat(m.k === 'spl' ? ['장판 대상자와 겹치지 않게 처음부터 자리를 떨어뜨려 두기'] : []) }, r, m.t, 6, q => q.amt = (q.amt || 0) + (m.amt || 0)); });
       /* ④ 생존 */
       (tu.live || []).filter(l => l.early).forEach(l => {
         B.live.add('d:' + l.sk, { n: l.sk, tf: q => `「${l.sk}」에 쓰러짐`, sx: q => `맞기 전 HP 평균 ${avg(q.hp) == null ? '?' : avg(q.hp) + '%'} · 경감 켜고 맞은 건 ${q.on}/${q.tot}번`, how: card(l.sk).concat(['쓰러지기 직전 HP가 낮았다면 → 이 공격 5초 전 자힐·힐 요청']) }, r, l.t, 10 + (l.first ? 4 : 0), q => { q.hp = (q.hp || []).concat(l.hpB == null ? [] : [l.hpB]); q.on = (q.on || 0) + (l.mit.length ? 1 : 0); });
@@ -92,7 +99,7 @@
       (tu.rc || []).forEach(([k, v]) => { if (/탱버|시너지|방향/.test(k)) return; /* ③·② 쪽에서 더 자세히 봄 */ if (v != null && v < 0.6) B.role.add('rc:' + k, { tf: q => `역할 점검 「${k}」 부족`, sx: q => `그 판들 평균 ${pc(avg(q.v.map(z => z * 100)) / 100)}`, how: [k.includes('탱버') ? '탱버마다 생존기 1개 이상 — 순서표 만들기' : k.includes('앙갚음') ? '앙갚음은 1분마다 — 전체 공격 시전 바에 맞춰' : k.includes('오버힐') ? 'HP 70% 넘으면 GCD 힐 대신 공격 마법' : k.includes('부활') ? '쓰러진 사람은 바로 — 신속/즉시 부활 쿨 확인' : k.includes('시너지') ? '파티 시너지 켜질 때 내 버스트 시작' : k.includes('방향') ? '방향 기술 한 GCD 전에 자리 잡기' : '단기속성반의 그 판 「역할 점검」을 참고'] }, r, null, (0.6 - v) * 10, q => q.v = (q.v || []).concat([v])); });
     });
     /* ---------- 측면별 수치 ---------- */
-    const g = k => avg(T.map(r => r.tu.g[k])), deaths = per(r => r.tu.live.filter(l => l.early).length), hits = per(r => (r.tu.mech || []).length);
+    const g = k => avg(T.map(r => r.tu.g[k])), deaths = per(r => r.tu.live.filter(l => l.early).length), hits = per(r => (r.tu.mech || []).filter(m => !isFixed(m)).length);
     const ups = per(r => r.tu.x && r.tu.x.up), upA = ups.filter(v => v != null).length ? ups.filter(v => v != null).reduce((a, v) => a + v, 0) / ups.filter(v => v != null).length : null;
     const rows = per(r => (r.tu.mit.rows || []).filter(w => !w.tb)), rAll = sum(rows.map(a => a.length)), rMine = sum(rows.map(a => a.filter(w => (w.mine || []).length).length)), rNone = sum(rows.map(a => a.filter(w => w.st === 'none').length));
     st.mech = [['평균 점수', g('mech') == null ? '-' : g('mech') + '점'], ['판당 피격', (sum(hits) / N).toFixed(1) + '번'], ['피격 0번인 판', `${hits.filter(v => !v).length} / ${N}판`]];
@@ -111,7 +118,9 @@
     Object.entries(rcN).forEach(([k, v]) => { if (v.length >= 2 && v.every(z => z >= 0.85)) good.push(`「${k}」 매 판 잘 지킴 (${pc(v.reduce((a, b) => a + b, 0) / v.length)})`); });
     const fl = T[0], ll = T[N - 1]; if (N >= 3 && oa(ll.tu.g) - oa(fl.tu.g) >= 5) good.push(`첫 판 ${oa(fl.tu.g)}점 → 마지막 판 ${oa(ll.tu.g)}점, 릴 안에서 실력이 올라감`);
     const I = {}; Object.keys(B).forEach(k => I[k] = B[k].list(N).filter(m => m.w > 0 || m.c));
-    return { N, role, I, st, good };
+    // 확인 필요(기술 성격이 애매해서 실수로 안 센 피격) — 기술별로 몇 판에서 나왔나만
+    const mq = new Map(); T.forEach(r => (r.tu.mq || []).forEach(m => { const x = mq.get(m.n) || mq.set(m.n, { n: m.n, c: 0, tr: new Set(), why: m.why, ts: [] }).get(m.n); x.c++; x.tr.add(r.n); if (x.ts.length < 4) x.ts.push([r.n, r.id, m.t]); }));
+    return { N, role, I, st, good, mq: [...mq.values()].sort((a, b) => b.tr.size - a.tr.size) };
   }
   // TOP3: 전체 측면에서 점수 높은 것, 한 측면은 최대 2개
   function pickTop(I) {
@@ -173,7 +182,8 @@
     const head = `<h4 style="--c:${s[3]}"><span>${s[0]} ${s[1]}${k === 'role' ? ` · ${roleNm}` : ''}</span><small>${s[2]}</small><em class="rl-vd ${L2.length ? rep ? 'bad' : 'mid' : lowR ? 'mid' : 'ok'}">${L2.length ? rep ? `반복 실수 ${rep}개` : `한 번씩 ${L2.length}개` : lowR ? '②·③에서 봄' : '깔끔'}</em></h4>`;
     const stats = (C.st[k] || []).length ? `<div class="rl-st">${C.st[k].map(([a, b]) => `<div><b>${U.esc(b)}</b><span>${U.esc(a)}</span></div>`).join('')}</div>` : '';
     const body = L2.length ? `<div class="rl-its">${L2.slice(0, 6).map(m => item(m, C.N)).join('')}</div>${L2.length > 6 ? `<details class="rl-more"><summary>나머지 ${L2.length - 6}개 더 보기</summary><div class="rl-its">${L2.slice(6).map(m => item(m, C.N)).join('')}</div></details>` : ''}` : lowR ? '<p class="meta" style="margin:0">낮은 항목(시너지·방향·탱버)은 위 ② 외생기·③ 딜사이클에서 판·시간까지 자세히 봤어.</p>' : '<p class="meta" style="margin:0">이 릴에서 이 부분은 잡힌 실수가 없음 👏</p>';
-    return `<div class="rl-sec rl-asp" id="rl-${k}" style="--c:${s[3]}">${head}${stats}${body}</div>`;
+    const q = k === 'mech' && C.mq && C.mq.length ? `<div class="tu-q"><b>🤔 확인 필요 <small>기술 성격이 애매해서 실수로 안 셈 · 숙제·점수에서 뺌</small></b><ul>${C.mq.slice(0, 6).map(x => `<li>「${U.esc(x.n)}」 ${x.tr.size}판 · ${x.ts.map(([n, id, t]) => `<button type="button" class="tpl" data-rlp="${U.esc(id)}" data-t="${t}" title="그 장면 다시보기">${n}트 ${U.mmss(t)}</button>`).join(' ')} <span class="meta">— ${U.esc(x.why || '')}</span></li>`).join('')}</ul></div>` : '';
+    return `<div class="rl-sec rl-asp" id="rl-${k}" style="--c:${s[3]}">${head}${stats}${body}${q}</div>`;
   }
 
   function view(S, api) {

@@ -568,8 +568,8 @@
       if (AUTO.test(c.n)) return;
       const g = G.get(c.n) || G.set(c.n, { n: c.n, casts: 0, deaths: 0, miss: 0, hit: 0, who: new Map(), dead: [], first: null, tot: 0 }).get(c.n);
       g.casts++; g.hit += c.tg.size; g.tot += c.tot;
-      const tankOnly = [...c.tg].every(id => role.get(id) === 'T');
-      if (c.tg.size <= 2 && !tankOnly && !FORCED.test(c.n)) { g.miss += c.tg.size; c.tg.forEach(id => g.who.set(nm.get(id), (g.who.get(nm.get(id)) || 0) + 1)); if (g.first == null) g.first = c.t; }
+      const mi = missIds(c, id => role.get(id));
+      if (mi.length) { g.miss += mi.length; mi.forEach(id => g.who.set(nm.get(id), (g.who.get(nm.get(id)) || 0) + 1)); if (g.first == null) g.first = c.t; }
     });
     dc.D.forEach(x => { if (!x.kb) return; const c = dc.CL.find(c => c.ev.includes(x.kb)); if (!c || AUTO.test(c.n)) return; const g = G.get(c.n); g.deaths++; g.dead.push(x); g.who.set(x.name, (g.who.get(x.name) || 0) + 1); if (g.first == null || x.d.t < g.first) g.first = x.d.t; });
     return [...G.values()].map(g => Object.assign(g, { pain: g.deaths * 3 + g.miss })).filter(g => g.pain > 0).sort((a, b) => b.pain - a.pain || b.tot - a.tot);
@@ -970,6 +970,9 @@
   // 강제 지정 기믹: 무작위(또는 정해진) 사람에게 거는 것이라 피할 수 없음 → 「혼자 맞음」·기믹 실수에서 뺌
   //   화강암 감옥(타이탄), 징표·표식·사슬·선고처럼 대상을 찍는 것. 필요하면 여기 이름을 더 넣으면 됨
   const FORCED = /화강암 감옥|岩の牢獄|granite gaol|rock throw|감옥|징표|표식|사슬|선고|낙인/i;
+  // 묶음(같은 기술 · 1.2초 안)에서 실수로 맞은 사람들: 기술 성격표 판정(c.v)이 있으면 그것만, 없으면 예전 기준(1~2명만 · 탱커만 · 지정 기믹 제외)
+  const missIds = (c, role) => { if (c.v) return [...c.v].filter(([, v]) => v.v === 'miss').map(([id]) => id);
+    const tankOnly = [...c.tg].every(id => role(id) === 'T'); return c.tg.size <= 2 && !tankOnly && !FORCED.test(c.n) ? [...c.tg] : []; };
   function analyze(S, id, P) {
     const job = (S.players.find(p => p.id === id) || {}).job || '', t0 = S.t0, dur = S.dur;
     const nm = g => abName(S, g);
@@ -1042,14 +1045,13 @@
     // 7) 맞은 공격
     const party = new Map(S.takenAb.map(e => [e.name, e.hits]));
     const mine = entries(P.R.takenAb).map(e => ({ name: e.name, guid: e.guid, hits: e.hitCount || 0, total: e.total || 0, party: party.get(e.name) || 0 }));
-    const rpP = ((S.opt.replay && S.opt.replay.players) || []).find(q => String(q.id) === String(id)) || {};
-    const mechOk = n => { const M = window.JAM_MECH, z = zoneOf(S); if (!M || !M.rule(z, n)) return false; // 규칙 없는 기술은 기본 기준대로
-      if (S.deaths.some(d => d.id === id && d.by === n)) return false; // 그 기술로 쓰러짐 = 실수
-      const hs = (rpP.th || []).filter(h => (S.opt.replay.er || []).some(r => r[1] === n && String(r[6]) === String(id) && Math.abs(r[0] - h[0]) <= 400));
-      return !hs.some(h => M.judge(z, n, { amt: h[1], maxHp: rpP.maxHp })); }; // 한 번이라도 HP를 크게 잃었으면 실수
+    // 기술 성격표(mech-rules.js): 맞는 게 정상인 성격(전원·뭉치기·산개·대상 지정·한 명 노림)은 빼고, 판정(dc)이 있으면 그 기술에서 'miss'가 한 번이라도 있을 때만
+    const M = window.JAM_MECH, z = zoneOf(S);
+    const mechOk = (n, g) => { if (!M) return false;
+      if (S.dc && S.dc.CL && S.dc.CL.some(c => c.v && c.n === n && c.v.has(id))) return !S.dc.CL.some(c => c.v && c.n === n && c.v.get(id) && c.v.get(id).v === 'miss');
+      const k = M.nature(z, n, { g, sum: S.opt.replay }).k; return M.SHARE.has(k) || k === 'tgt' || k === 'single' || k === 'auto'; };
     const onlyMe = mine.filter(e => e.hits > 0 && e.party > 0 && e.party <= e.hits + 1 && !/^(공격|attack)$/i.test(e.name) && !FORCED.test(e.name) && roleOf(job) !== 'T'
-      // 기믹 규칙상 맞는 게 정상인 기술(운석 낙하 징 대상 등)은 그 기술로 쓰러졌거나 한 번에 HP를 크게 잃었을 때만 실수
-      && !mechOk(e.name));
+      && !mechOk(e.name, e.guid));
     const vulns = entries(P.R.debuffs).filter(a => VULN.test(a.name || '')).map(a => ({ name: a.name, guid: a.guid, n: a.totalUses || 1 }));
     const pots = acts.filter(a => POT.test(nm(a.g)));
     // 와이프한 판: 파티 절반이 죽은 시점(전멸 시작) 이후의 사망은 셈하지 않음 → 진짜 실수로 먼저 죽은 것만
@@ -1237,6 +1239,20 @@
       // 같은 공격 묶음: 이름이 같고 1.2초 안
       const CL = []; H.forEach(h => { const n = abName(S, h.g); let c = CL.length ? CL.slice(-6).reverse().find(x => x.n === n && h.t - x.t <= 1200) : null; if (!c) { c = { t: h.t, n, g: h.g, tg: new Set(), tot: 0, max: 0, ev: [] }; CL.push(c); } c.tg.add(h.tid); c.tot += h.amt; c.max = Math.max(c.max, h.amt); c.ev.push(h); });
       const clOf = h => CL.find(c => c.ev.includes(h));
+      // 기술 성격표(mech-rules.js)로 묶음마다 맞은 사람별 판정 → c.v: Map(id → { v: 'miss'|'q'|'ok', why, k })
+      //  과외·파티 피드백·뼈아픈 기믹이 전부 이것 하나만 봄 (「맞았다 = 실수」가 아니라 「정석에서 벗어났다 = 실수」)
+      try { const M = window.JAM_MECH, z = zoneOf(S), rp = S.opt.replay; if (M) {
+        const rl = id => roleOf(job.get(id));
+        const deadAt = (id, t) => { const ds = S.deaths.filter(d => d.id === id && d.t <= t); if (!ds.length) return false; const d = ds[ds.length - 1]; return !H.some(h => h.tid === id && h.t > d.t + 1500 && h.t <= t); };
+        const mx = id => { const a = rp && rp._num2act ? rp._num2act[id] : id, p = rp && (rp.players || []).find(q => String(q.id) === String(a)); return (p && p.maxHp) || 0; };
+        CL.forEach(c => { const m = new Map(); c.ev.forEach(h => { const x = m.get(h.tid) || m.set(h.tid, { id: h.tid, amt: 0, cnt: 0 }).get(h.tid); x.amt += (h.amt || 0) + (h.abs || 0); x.cnt++; });
+          c.hits = [...m.values()]; c.hit = c.hits.length; c.alive = S.players.filter(p => !deadAt(p.id, c.t)).length; c.tk = c.hits.filter(h => rl(h.id) === 'T').length; });
+        const fid = rp ? String(rp.id || rp.start) : S.code + '#' + S.fid, pn = id => (S.players.find(p => p.id === id) || {}).name || '';
+        M.learn(fid, z, CL, pn); // 이 판도 통계에 넣은 다음 판정
+        CL.forEach(c => { c.v = M.verdict({ zone: z, n: c.n, g: c.g, t: c.t, hits: c.hits, alive: c.alive, sum: rp, role: rl, maxHp: mx, name: pn, fid,
+          died: id => S.deaths.some(d => d.id === id && d.t >= c.t - 300 && d.t - c.t <= 4000) }); });
+        M.suspect(CL, S.players.length);
+      } } catch (e) { console.warn('[mech]', e); }
       const nm = id => (S.players.find(p => p.id === id) || {}).name || '?';
       // ---- 대상자 장판 휘말림(스플뎀): 특정 사람에게 찍히는 공격(er[6]=대상)이 대상이 아닌 사람까지 맞힌 경우 ----
       const SPL = []; try {
@@ -1557,10 +1573,9 @@
     if (dc) {
       dc.CL.forEach(c => {
         if (AUTO.test(String(c.n || '').trim())) return;
-        const tankOnly = [...c.tg].every(id => role.get(id) === 'T');
-        if (!(c.tg.size <= 2 && !tankOnly && !FORCED.test(c.n))) return;
-        const g = pg(c.n); g.casts++; g.hits += c.tg.size; g.ts.push(c.t);
-        c.tg.forEach(tid => {
+        const mi = missIds(c, id => role.get(id)); if (!mi.length) return;
+        const g = pg(c.n); g.casts++; g.hits += mi.length; g.ts.push(c.t);
+        mi.forEach(tid => {
           const me = pAt(tid, c.t); if (!me) return;
           const oth = S.players.filter(p => p.id !== tid).map(p => pAt(p.id, c.t)).filter(q => q && (q[4] == null || q[4] > 0)); if (oth.length < 3) return;
           const cx = oth.reduce((a, q) => a + q[1], 0) / oth.length, cy = oth.reduce((a, q) => a + q[2], 0) / oth.length;

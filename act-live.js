@@ -635,7 +635,7 @@
     // 내 행동 공백: 3초 넘게 아무것도 안 누른 구간
     const gaps = []; let prev = 0; (me.casts || []).forEach(c => { if (c[0] - prev > 3000) gaps.push([prev, c[0]]); prev = c[0]; }); if (s.dur - prev > 3000) gaps.push([prev, s.dur]);
     const idle = gaps.reduce((a, g) => a + g[1] - g[0] - 2500, 0);
-    const avoid = (me.taken || []).filter(x => x.solo).slice(0, 6);
+    const avoid = (me.taken || []).filter(x => (window.JAM_MECH ? JAM_MECH.soloMiss(s, x) : x.solo)).slice(0, 6);
     host.innerHTML = `<div class="row" style="margin:0 0 10px"><button type="button" class="dbtn lv-back">← 실시간 기록</button></div>
       <h2 class="dtitle" style="margin:0">${esc(s.zone && s.zone.name || '')} <small class="hint">${esc(s.boss || '')}</small></h2>
       <p class="hint">${new Date(s.start).toLocaleString('ko-KR')} · ${mmss(s.dur)} · <b style="color:${s.result === 'kill' ? '#2e9e55' : '#c0392b'}">${s.result === 'kill' ? '클리어' : '전멸' + (s.bossPct != null ? ` (보스 ${s.bossPct}% 남음)` : '')}</b> · ACT 실시간 기록</p>
@@ -964,7 +964,8 @@
     const pp = n => PP.get(n) || PP.set(n, { n, job: '', d: 0, first: 0, s: 0, tries: 0 }).get(n);
     sums.forEach(s => {
       if (!s) return;
-      (s.players || []).forEach(p => { const q = pp(p.name); q.tries++; q.job = p.job || q.job; (p.taken || []).filter(x => x.solo && x.n && !/^(공격|attack|unknown_|이름 없는 기술)/i.test(x.n)).forEach(x => { const a = ab(x.n); a.s += x.hits; a.sBy.set(p.name, (a.sBy.get(p.name) || 0) + x.hits); q.s += x.hits; }); });
+      try { if (window.JamActFight && window.JamActFight.clean) window.JamActFight.clean(s); } catch (e) { } // 요정·힐러 기술은 사망 원인에서 뺌
+      (s.players || []).forEach(p => { const q = pp(p.name); q.tries++; q.job = p.job || q.job; (p.taken || []).filter(x => (window.JAM_MECH ? JAM_MECH.soloMiss(s, x) : x.solo) && x.n && !/^(공격|attack|unknown_|이름 없는 기술)/i.test(x.n)).forEach(x => { const a = ab(x.n); a.s += x.hits; a.sBy.set(p.name, (a.sBy.get(p.name) || 0) + x.hits); q.s += x.hits; }); });
       const D = (s.deaths || []).slice().sort((a, b) => a.t - b.t);
       D.forEach((d, i) => { const a = ab(d.by || '?'); a.d++; a.dBy.set(d.name, (a.dBy.get(d.name) || 0) + 1); const q = pp(d.name); q.d++; if (!i) q.first++; });
     });

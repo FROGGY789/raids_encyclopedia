@@ -326,9 +326,11 @@
       const role = new Map(PL.map(p => [String(p.id), p._role])), pid = new Set(PL.map(p => String(p.id)));
       if (!erS._syn && PL.length >= 4) { const N = new Map(), C = new Map(); // 기술별: 파티가 맞은 총 횟수 · 사람별 횟수
         erS.forEach(r => { const id = String(r[6] || ''); if (!pid.has(id)) return; N.set(r[1], (N.get(r[1]) || 0) + 1); const k = r[1] + '|' + id; C.set(k, (C.get(k) || 0) + 1); });
-        erS.forEach(r => { const id = String(r[6] || ''); if (!pid.has(id) || role.get(id) === 'T' || /^(공격|attack)$/i.test(r[1] || '') || FORCED.test(r[1] || '')) return;
-          if (N.get(r[1]) > C.get(r[1] + '|' + id) + 1) return; // 다른 사람도 맞은 기술 = 원래 맞는 것
-          if (window.JAM_MECH && JAM_MECH.okHit(sum, r[1], id, r[0])) return; // 기믹 규칙상 맞는 게 정상(운석 낙하 징 대상 등)
+        erS.forEach(r => { const id = String(r[6] || ''); if (!pid.has(id) || /^(공격|attack)$/i.test(r[1] || '') || FORCED.test(r[1] || '')) return;
+          // 기술 성격표(mech-rules.js) 판정을 그대로 씀 — 과외·파티 피드백과 같은 기준 ('miss'만 실수 · 확인 필요는 표시 안 함)
+          const v = window.JAM_MECH ? JAM_MECH.hitV(sum, r[1], id, r[0]) : null;
+          if (v != null && v !== 'miss') return;
+          if (v == null && (role.get(id) === 'T' || N.get(r[1]) > C.get(r[1] + '|' + id) + 1)) return; // 판정 기록이 없으면 예전 기준: 다른 사람도 맞은 기술 = 원래 맞는 것
           if ((sum.mk || []).some(q => String(q[1]) === id && q[0] <= r[0] && r[0] - q[0] < 9000)) return; // 징 받은 사람에게 오는 기술
           if (ecS.some(c => c[1] === r[1] && String(c[7] || '') === id && Math.abs(c[0] + (c[3] || 0) - r[0]) < 1500)) return; // 그 사람을 찍어서 쏜 기술
           out.push({ t: r[0], id, n: r[1] }); }); }

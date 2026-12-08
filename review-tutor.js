@@ -50,8 +50,12 @@
 
     /* ---------- ① 기믹·이동 ---------- */
     const tankOnly = c => [...c.tg].every(x => U.roleOf((S.players.find(p => p.id === x) || {}).job) === 'T');
-    const hits = (dc.CL || []).filter(c => c.tg.has(id) && c.tg.size <= 2 && c.t < cut && !AUTO.test(String(c.n || '').trim()) && !U.FORCED.test(c.n) && !tankOnly(c) && !(window.JAM_MECH && JAM_MECH.okHit(S.opt.replay, c.n, id, c.t)));
-    hits.forEach(c => R.mech.push({ k: 'hit', t: c.t, n: c.n, g: c.g, amt: (c.ev.find(h => h.tid === id) || {}).amt || 0, with: c.tg.size }));
+    // 기술 성격표(mech-rules.js) 판정: 'miss'만 실수 · 'q'(확인 필요)는 따로 보여 주고 숙제·점수에서 뺌 · 판정이 없으면 예전 기준
+    const vv = c => (c.v && c.v.get(id)) || null;
+    const myCL = (dc.CL || []).filter(c => c.tg.has(id) && c.t < cut && !AUTO.test(String(c.n || '').trim()));
+    const hits = myCL.filter(c => { const v = vv(c); return v ? v.v === 'miss' : c.tg.size <= 2 && !U.FORCED.test(c.n) && !tankOnly(c); });
+    hits.forEach(c => { const v = vv(c) || {}; R.mech.push({ k: 'hit', t: c.t, n: c.n, g: c.g, amt: (c.ev.find(h => h.tid === id) || {}).amt || 0, with: c.tg.size, why: v.why || '', nk: v.k || '' }); });
+    R.mechQ = myCL.filter(c => { const v = vv(c); return v && v.v === 'q'; }).map(c => ({ t: c.t, n: c.n, g: c.g, why: vv(c).why }));
     (dc.spl || []).forEach(q => { if (q.t >= cut) return; if (q.ex.includes(id)) R.mech.push({ k: 'spl', t: q.t, n: q.n, car: q.carN }); else if (q.car.includes(id)) R.mech.push({ k: 'carry', t: q.t, n: q.n, ex: q.exN }); });
     ((dc.AU && dc.AU.get(id)) || []).filter(a => (a.k === 'v' || a.k === 'doom') && a.s < cut).forEach(a => { if (!R.mech.some(m => m.k === 'vuln' && m.n === a.n && Math.abs(m.t - a.s) < 1500)) R.mech.push({ k: 'vuln', t: a.s, n: a.n, d: a.e - a.s }); });
     for (let i = R.mech.length - 1; i >= 0; i--) { const m = R.mech[i]; if (m.k === 'hit' && R.mech.some(q => q.k === 'spl' && q.n === m.n && Math.abs(q.t - m.t) < 1500)) { const q = R.mech.find(q2 => q2.k === 'spl' && q2.n === m.n && Math.abs(q2.t - m.t) < 1500); q.amt = m.amt; R.mech.splice(i, 1); } }
@@ -426,8 +430,14 @@
     }
   }
   /* ---------- 분야별 장 ---------- */
+  // 확인 필요: 기술 성격을 몰라서(또는 애매해서) 실수로 단정하지 않은 피격 — 숙제·점수엔 안 들어감
+  function mechQ(S, R) {
+    const Q = R.mechQ || []; if (!Q.length) return '';
+    const G = []; Q.forEach(m => { const g = G.find(x => x.n === m.n); if (g) g.L.push(m); else G.push({ n: m.n, L: [m] }); });
+    return `<div class="tu-q"><b>🤔 확인 필요 <small>실수로 안 셈 · 숙제·점수에서 뺌</small></b><ul>${G.map(g => `<li>「${U.esc(g.n)}」 ${g.L.map(m => `<button type="button" class="tpl" data-rpt="${Math.max(0, m.t - 3000)}">▶ ${U.mmss(m.t)}</button>`).join(' ')} <span class="meta">— ${U.esc(g.L[0].why || '')}</span></li>`).join('')}</ul></div>`;
+  }
   function chMech(S, R) {
-    if (!R.mech.length) return okLine('피할 수 있던 피격·실수 디버프 없음');
+    if (!R.mech.length) return okLine('피할 수 있던 피격·실수 디버프 없음') + mechQ(S, R);
     const groups = []; R.mech.forEach(m => { const g = groups.find(x => x.n === m.n && x.k === m.k); if (g) g.L.push(m); else groups.push({ n: m.n, k: m.k, L: [m] }); });
     return groups.map(g => {
       const head = g.k === 'vuln' ? `실수 디버프 「${g.n}」` : g.k === 'spl' ? `「${g.n}」 휘말림` : g.k === 'carry' ? `내 「${g.n}」에 남을 끌어들임` : `「${g.n}」 피격`;
@@ -435,11 +445,11 @@
       return `<div class="tu-ev"><h4>${U.esc(head)} <span class="meta">${g.L.length}번 · ${g.L.map(m => U.mmss(m.t)).join(', ')}</span>${g.k !== 'vuln' ? U.nl(S, g.n) : ''}</h4>
         ${g.L.slice(0, 3).map(m => { const mm = g.k === 'vuln' ? null : miniMap(S, m);
           return `<div class="tu-evr">${mm ? `<div class="tu-mapw">${mm.svg}<small>● 빨강 X = 맞은 자리 · 보라 선 = 직전 6초 내 이동 · 초록 점선 = 공략 자리${mm.card ? ` (「${U.esc(txt(mm.card))}」 카드 기준)` : ''}</small></div>` : ''}
-            <div class="tu-evt"><p class="tu-when"><b>${U.mmss(m.t)}</b> ${g.k === 'hit' ? `「${U.esc(m.n)}」에 맞음${m.amt ? ` — ${U.num(m.amt)}` : ''}${m.with > 1 ? ' (나 포함 2명)' : ' (나 혼자)'}` : g.k === 'spl' ? `${U.esc((m.car || []).join('·'))}에게 찍힌 「${U.esc(m.n)}」에 같이 맞음` : g.k === 'carry' ? `내 「${U.esc(m.n)}」에 ${U.esc((m.ex || []).join('·'))} 휘말림` : `「${U.esc(m.n)}」 ${sec(m.d)} 붙음`}</p>
+            <div class="tu-evt"><p class="tu-when"><b>${U.mmss(m.t)}</b> ${g.k === 'hit' ? `「${U.esc(m.n)}」에 맞음${m.amt ? ` — ${U.num(m.amt)}` : ''}${m.why ? ` · ${U.esc(m.why)}` : m.with > 1 ? ' (나 포함 2명)' : ' (나 혼자)'}` : g.k === 'spl' ? `${U.esc((m.car || []).join('·'))}에게 찍힌 「${U.esc(m.n)}」에 같이 맞음` : g.k === 'carry' ? `내 「${U.esc(m.n)}」에 ${U.esc((m.ex || []).join('·'))} 휘말림` : `「${U.esc(m.n)}」 ${sec(m.d)} 붙음`}</p>
             ${mm ? `<p class="tu-sub">니가 한 것</p><ul>${mm.lines.map(l => `<li>${U.esc(l)}</li>`).join('')}</ul>` : ''}
             ${m === g.L[0] ? `<p class="tu-sub">이렇게 해야 함</p><ol>${how.map(l => `<li>${U.esc(l)}</li>`).join('')}</ol>` : ''}
             ${rpBtn(S, m.t)}</div></div>`; }).join('')}</div>`;
-    }).join('');
+    }).join('') + mechQ(S, R);
   }
   function chMit(S, R) {
     const M = R.mit; if (!M.rows.length && !M.MK.length) return '<p class="empty">이 판엔 큰 공격도, 쓴 경감기도 없음</p>';
@@ -786,7 +796,7 @@
     if (S.A && S.A.acts) S.A.acts.forEach(a => { const n = U.abName(S, a.g), ab = S.ab && S.ab.get(a.g); if (n) m.set(n, { g: a.g, ic: ab && ab.icon }); });
     return (S._skN = m);
   }
-  const SKCSS = '.skn{white-space:nowrap;cursor:help}.skn .skim{display:inline-block;width:1.3em;height:1.3em;vertical-align:-.28em;border-radius:.22em;margin:0 .12em 0 .05em;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bsn{cursor:help;text-decoration:underline dotted;text-decoration-thickness:.09em;text-underline-offset:.22em;text-decoration-color:#d6113f}.tpl{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:.2em;font-weight:900;color:#fff!important;background:#2f7bf0;border-radius:99px;padding:0 .55em;margin:0 .15em;font-size:.92em;line-height:1.5;white-space:nowrap}.tpl:hover{background:#1a5fd0}#jtip{position:fixed;z-index:2147483700;max-width:360px;background:#1b1631;color:#f1eefb;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.5;box-shadow:0 12px 32px rgba(0,0,0,.4);pointer-events:none}#jtip b{font-size:14px}#jtip .k{display:block;font-size:11px;color:#b9a6ee;font-weight:800;margin:2px 0 4px}#jtip p{margin:0}#jtip ol{margin:6px 0 0;padding-left:18px}#jtip li{margin:2px 0}';
+  const SKCSS = '.skn{white-space:nowrap;cursor:help}.skn .skim{display:inline-block;width:1.3em;height:1.3em;vertical-align:-.28em;border-radius:.22em;margin:0 .12em 0 .05em;box-shadow:0 1px 3px rgba(0,0,0,.25)}.bsn{cursor:help;text-decoration:underline dotted;text-decoration-thickness:.09em;text-underline-offset:.22em;text-decoration-color:#d6113f}.tpl{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:.2em;font-weight:900;color:#fff!important;background:#2f7bf0;border-radius:99px;padding:0 .55em;margin:0 .15em;font-size:.92em;line-height:1.5;white-space:nowrap}.tpl:hover{background:#1a5fd0}#jtip{position:fixed;z-index:2147483700;max-width:360px;background:#1b1631;color:#f1eefb;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.5;box-shadow:0 12px 32px rgba(0,0,0,.4);pointer-events:none}#jtip b{font-size:14px}#jtip .k{display:block;font-size:11px;color:#b9a6ee;font-weight:800;margin:2px 0 4px}#jtip p{margin:0}#jtip ol{margin:6px 0 0;padding-left:18px}#jtip li{margin:2px 0}.tu-q{margin:10px 0 0;padding:9px 12px;border:1px dashed #c9bfe6;border-radius:10px;background:#faf8ff;color:#4a4064;font-size:13px}.tu-q b small{font-weight:700;color:#8a80a6;margin-left:6px}.tu-q ul{margin:6px 0 0;padding-left:18px}.tu-q li{margin:3px 0}';
   // 보스 기술(공략 카드가 있는 것) → 점선 밑줄 + 마우스 대면 설명 / 시간 + 기술 → 누르면 그 순간 리플레이
   const bossOf = (S, n) => { const C = S._bsk || (S._bsk = new Map()); if (C.has(n)) return C.get(n); let f = null; try { const L = window.JamNoteLink, r = L && L.raidOf(U.zoneOf(S)); f = r ? L.cardOf(r, n) : null; } catch (e) { } C.set(n, f); return f; };
   function skx(S, html, o) {
@@ -1087,7 +1097,8 @@
     if (api) U = api; const R = build(S), M = R.mit || { rows: [], wasted: [], never: [] }, X = R.rot || {}, A = S.A || {}, nm = g => U.abName(S, g);
     return { v: 2, g: R.grade, job: R.job, role: R.role,
       top: R.top.map(h => ({ key: h.key, cat: h.cat, title: h.title, t: h.t })),
-      mech: R.mech.filter(m => m.k !== 'carry').map(m => ({ k: m.k, n: m.n, t: m.t, amt: m.amt || 0, with: m.with || 0 })),
+      mech: R.mech.filter(m => m.k !== 'carry').map(m => ({ k: m.k, n: m.n, t: m.t, amt: m.amt || 0, with: m.with || 0, why: m.why || '' })),
+      mq: (R.mechQ || []).map(m => ({ n: m.n, t: m.t, why: m.why || '' })),
       live: R.live.map(l => ({ t: l.t, sk: l.sk, early: !!l.early, first: !!l.first, after: l.after || 0, hpB: l.x && l.x.hpB != null ? Math.round(l.x.hpB) : null, mit: ((l.x && l.x.mit) || []).map(a => a.n), ready: (l.ready || []).slice(0, 3), down: l.down || 0 })),
       mit: { sc: M.score, no: M.rows.filter(r => r.st === 'none' && !r.weak).map(r => ({ n: r.n, t: r.t, rd: (r.ready || [])[0] || null })), w: M.wasted.length, nv: M.never || [],
         rows: M.rows.filter(r => !r.weak).map(r => ({ n: r.n, t: r.t, st: r.st, tb: r.tb ? 1 : 0, rd: (r.ready || []).slice(0, 2), mine: r.mine || [], dead: (r.dead || []).length })),
