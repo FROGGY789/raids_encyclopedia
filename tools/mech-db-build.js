@@ -1,0 +1,30 @@
+/* 조사한 기술표(tools/mech-research/*.json) → mech-rules.js 안의 DB 블록
+ * 각 파일: [{ zone, ko, en, ja, k, who, why, miss, conf, src[] }] — 한섭·일섭·글섭 위키 + 게임 데이터(Action.csv 한·영·일 같은 ID) 교차 확인
+ * 사용: node tools/mech-db-build.js */
+const fs = require('fs'), path = require('path');
+const dir = path.join(__dirname, 'mech-research'), out = {}, rank = { high: 3, mid: 2, low: 1 };
+const ALIAS = { '보물고 우즈네어 운하': ['보물고 우즈네어 운하 심층', '보물고 우즈네어 운하 제전'] }; // 같은 몹이 나오는 다른 층
+// 검수에서 고친 것 (던전 이름 공백 뺀 것|기술 이름)
+const OVR = {
+  '극라무토벌전|혼돈의 일격': { k: 'single', why: '라무가 가장 먼 사람 1명 + 무작위 1명에게 거는 혼돈 디버프(범위 없음) → 번개 폭풍 장판으로 풀어 줌. 대상 둘 다 피할 수 없음' },
+  '진라무토벌전|혼돈의 일격': { k: 'single' },
+  '극왕모그루모그XII세토벌전|모그의 저주': { k: 'single', why: '뿌쿠라 뿌키가 무작위 2명에게 모글빙글 디버프(범위 없음) → 힐러가 에스나로 바로 풀어야 회전모그마에 안 죽음' }
+};
+const K = new Set(['raid', 'stack', 'spread', 'tb', 'tgt', 'single', 'avoid', 'auto']);
+let n = 0, skip = 0;
+fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().forEach(f => JSON.parse(fs.readFileSync(path.join(dir, f))).forEach(x => {
+  if (!x.ko || !K.has(x.k)) { skip++; return; }
+  [x.zone].concat(ALIAS[x.zone] || []).forEach(z => {
+    const zk = String(z).replace(/\s+/g, ''), t = out[zk] || (out[zk] = {}), old = t[x.ko];
+    if (old && (rank[old[4]] || 0) >= (rank[x.conf] || 0)) return;
+    const o = OVR[zk + '|' + x.ko] || {}, k = o.k || x.k, why = String(o.why || x.why || '').trim();
+    // 대상 수: 설명의 「두 명 · 3명」 등 (무작위 대상 기술에서 그 수까지 맞은 건 전부 대상자로 봄)
+    const cm = /(\d|한|두|세|네|둘|셋|넷)\s*명/.exec(why), cnt = cm ? ({ 한: 1, 두: 2, 둘: 2, 세: 3, 셋: 3, 네: 4, 넷: 4 }[cm[1]] || +cm[1] || 1) : 1;
+    t[x.ko] = [k, k === 'tgt' ? (o.who || x.who || '') : '', why, String(o.miss || x.miss || '').trim(), o.conf || x.conf || 'mid', cnt]; n++;
+  });
+}));
+const body = '/* DB:BEGIN — tools/mech-db-build.js 로 만듦 (손으로 고치지 말 것) · [성격, 대상 규칙, 설명, 실수 기준, 확실도] */\nwindow.JAM_MECH_DB = ' + JSON.stringify(out) + ';\n/* DB:END */\n';
+const p = path.join(__dirname, '..', 'mech-rules.js'); let s = fs.readFileSync(p, 'utf8');
+s = /\/\* DB:BEGIN[\s\S]*?\/\* DB:END \*\/\n/.test(s) ? s.replace(/\/\* DB:BEGIN[\s\S]*?\/\* DB:END \*\/\n/, body) : s.replace(/\(function \(\) \{\n  if \(window\.JAM_MECH\) return;/, m => body + m);
+fs.writeFileSync(p, s);
+console.log('zones', Object.keys(out).length, 'entries', n, 'skipped', skip);

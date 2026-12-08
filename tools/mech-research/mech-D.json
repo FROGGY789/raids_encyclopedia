@@ -1,0 +1,1691 @@
+[
+ {
+  "zone": "난파선의 섬",
+  "ko": "매질",
+  "en": "Wallop",
+  "ja": "叩きつけ",
+  "k": "avoid",
+  "why": "크라켄 다리·촉수의 전방 직선/부채꼴 공격(게임데이터: 직선 26m 폭 8m)",
+  "miss": "전방에 서 있다 맞으면 실수(탱커도 옆으로 비켜 설 수 있음)",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "돌 던지기",
+  "en": "Stone Throw",
+  "ja": "つぶて打ち",
+  "k": "single",
+  "why": "잡몹이 대상 1명에게 던지는 단일 공격",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "썰물",
+  "en": "Riptide",
+  "ja": "引潮",
+  "k": "single",
+  "why": "스요름이 쓰는 단일 대상 기술(게임데이터 단일·효과형). 세부 공략 출처 없음",
+  "miss": "판단 보류 — 단일 대상이라 맞아도 정상 처리 권장",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "해방",
+  "en": "Watery Grave",
+  "ja": "決壊",
+  "k": "raid",
+  "why": "스요름 물방울(3x3 격자)이 터지며 전체 범위 피해(게임데이터 반경 50)",
+  "miss": "전체 피해라 정상. 단 물방울 안에 갇혀 있었다면 위치 실수 가능",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "예리한 벌침",
+  "en": "Sharp Sting",
+  "ja": "シャープスティング",
+  "k": "single",
+  "why": "벌 계열 잡몹의 단일 근접 공격(보통 탱커)",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "세로베기",
+  "en": "Standing Chine",
+  "ja": "スタンディングチャイン",
+  "k": "single",
+  "why": "잡몹의 단일 근접 공격(보통 탱커)",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "대분출",
+  "en": "Surface Breach",
+  "ja": "大噴出",
+  "k": "avoid",
+  "why": "스요름이 땅속에서 올라오며 주변 원형(반경 8) 폭발",
+  "miss": "솟아오르는 지점 근처에 있다 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "낫가르기",
+  "en": "Rending Snath",
+  "ja": "レンディングシックル",
+  "k": "tb",
+  "why": "잡몹의 짧은 전방 직선 베기(길이 3)",
+  "miss": "탱커는 정상, 몹 정면에 선 다른 사람은 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "휩쓸기",
+  "en": "Clearout",
+  "ja": "なぎ払い",
+  "k": "avoid",
+  "why": "크라켄 다리의 넓은 휩쓸기+넉백(게임데이터 부채꼴 13m, 공략은 도넛형—히트박스 안쪽 안전)",
+  "miss": "안전지대(다리 히트박스 안)로 안 들어가 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "세상의 끝에서",
+  "en": "World's End",
+  "ja": "ワールドエンド",
+  "k": "avoid",
+  "why": "초록 메테오 징 대상자가 외곽에 떨군 회오리가 터지는 대형 폭발(반경 23)",
+  "miss": "징 대상자가 파티 근처에 떨궜거나, 다른 사람이 폭발 지점 근처면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "거대 소용돌이",
+  "en": "Whirlpool",
+  "ja": "大渦",
+  "k": "avoid",
+  "why": "중앙의 박동하는 거대 소용돌이 — 타이밍 맞춰 물방울(Watery Grave) 안으로 피신",
+  "miss": "물방울 진입이 너무 이르거나 늦어 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "물기둥",
+  "en": "Waterwhirl",
+  "ja": "水柱",
+  "k": "avoid",
+  "why": "바닥 지정 원형 장판(반경 4, Tunnel/물웅덩이 계열)",
+  "miss": "장판 위에 있다 맞으면 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "먹물 뿌리기",
+  "en": "Ink Blot",
+  "ja": "インクブロット",
+  "k": "avoid",
+  "why": "크라켄 다리가 무작위 1명 위치에 까는 대형 원형 장판(감속+도트)",
+  "miss": "장판 표시 후 빠지지 않아 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "대규모 폭발",
+  "en": "Groundburst",
+  "ja": "グランドバースト",
+  "k": "avoid",
+  "why": "바닥 지정 원형 폭발(반경 3, 게임데이터). 어느 몹 기술인지 공략 확인 안 됨",
+  "miss": "장판 위에 있다 맞으면 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "액체 뿌리기",
+  "en": "Fluid Spread",
+  "ja": "フルイドスプレッド",
+  "k": "single",
+  "why": "잡몹(슬라임류)의 단일 근접 공격",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "부패 가스",
+  "en": "Rot Gas",
+  "ja": "ロットガス",
+  "k": "avoid",
+  "why": "몰라 자 자: 부패 폐 디버프 대상자 주변 원형 가스(반경 6) — 대상자는 파티에서 떨어져야 함",
+  "miss": "대상자 근처에 붙어 있다 맞은 다른 파티원은 실수(대상자 본인은 정상)",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "파이어",
+  "en": "Fire",
+  "ja": "ファイア",
+  "k": "single",
+  "why": "졸룰 자 등 캐스터의 무작위 단일 파이어(토템 디버프로 강화될 수 있음)",
+  "miss": "단일 대상 기술이라 피할 수 없음(화염 내성 저하 토템 중복은 실수)",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "영혼 분리",
+  "en": "Soul Douse",
+  "ja": "ソウルダウス",
+  "k": "avoid",
+  "why": "몰라 자 자의 시선 공격 — 보고 있는 파티원에게 선고(Doom)",
+  "miss": "보스를 바라보고 있어 맞으면 실수(뒤돌기)",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "두꺼비",
+  "en": "Toad",
+  "ja": "トード",
+  "k": "single",
+  "why": "졸룰 자가 무작위 대상을 12초간 두꺼비로 변신시키는 저주",
+  "miss": "피할 수 없음. 두꺼비 해제 토템을 일반인이 밟는 건 별개 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "파괴의 뿔",
+  "en": "Batterhorn",
+  "ja": "バッターホーン",
+  "k": "tb",
+  "why": "짧은 전방 부채꼴(반경 5) 근접 공격",
+  "miss": "탱커는 정상, 정면에 선 다른 사람은 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "폭군의 나팔",
+  "en": "Tyrannic Blare",
+  "ja": "タイラニックブレー",
+  "k": "avoid",
+  "why": "몰라 자 자의 거대 전방 부채꼴(120°, 40m) — 보스 바로 옆/뒤로 붙으면 안전",
+  "miss": "부채꼴 안에 서 있어 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "워터",
+  "en": "Water",
+  "ja": "ウォータ",
+  "k": "single",
+  "why": "캐스터 잡몹의 단일 마법",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "업화의 저주",
+  "en": "Grip of Fire",
+  "ja": "火難の呪い",
+  "k": "single",
+  "why": "토템 효과로 걸리는 저주(화염 관련 디버프), 단일 부여",
+  "miss": "토템 선택 실수일 수 있으나 로그만으로 판단 어려움 — 정상 처리",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "두꺼비의 저주",
+  "en": "Grip of Fens",
+  "ja": "蝦蟇の呪い",
+  "k": "single",
+  "why": "토템 효과로 걸리는 두꺼비 저주(단일 부여)",
+  "miss": "두꺼비가 아닌 사람이 해당 토템을 밟았다면 실수일 수 있음 — 로그로는 판단 어려움",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "급속 참격",
+  "en": "Rushing Slash",
+  "ja": "ラッシングスラッシュ",
+  "k": "tb",
+  "why": "근접 단일 물리 공격(사거리 5)",
+  "miss": "탱커 외 대상이면 어그로 문제",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "다크",
+  "en": "Darkness / Dark",
+  "ja": "ダーク",
+  "k": "single",
+  "why": "잡몹 캐스터의 단일 마법",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "점균 확산",
+  "en": "Mold Burst",
+  "ja": "粘菌飛散",
+  "k": "avoid",
+  "why": "곰팡이(점균) 계열 주변 원형 폭발(반경 5, 게임데이터). 공략 출처 없음",
+  "miss": "근처에 있다 맞으면 실수일 가능성",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "욕설",
+  "en": "Bad-mouth",
+  "ja": "ののしる",
+  "k": "single",
+  "why": "잡몹의 단일 대상 기술",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "독액",
+  "en": "Venom",
+  "ja": "毒液",
+  "k": "avoid",
+  "why": "잡몹의 전방 부채꼴(10m) 독 공격",
+  "miss": "몹 정면(탱커 제외)에 있다 맞으면 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "중력 구체",
+  "en": "Graviball",
+  "ja": "重力球",
+  "k": "single",
+  "why": "디아볼로스: 조준 징 1명에게 구체 발사(소피해). 구체 근처에 머물면 폭발+헤비",
+  "miss": "징 대상자 피격은 정상. 구체를 문/파티 근처에 둬 추가 폭발이 나면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "저주받은 구체",
+  "en": "Cursed Sphere",
+  "ja": "カースドスフィア",
+  "k": "tb",
+  "why": "잡몹이 현재 대상 위치에 터뜨리는 작은 원형(반경 3)",
+  "miss": "대상(보통 탱커) 근처에 붙어 있던 다른 사람은 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "포탄",
+  "en": "Cannonball",
+  "ja": "キャノンボール",
+  "k": "tb",
+  "why": "잡몹이 현재 대상 위치에 쏘는 작은 원형(반경 2)",
+  "miss": "대상 근처에 붙어 있던 다른 사람은 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "포식",
+  "en": "Devour",
+  "ja": "捕食",
+  "k": "single",
+  "why": "부패한 미식가: 먹잇감 징 대상자를 삼킴(행동 불가). 탐식의 아가리를 잡아 구출",
+  "miss": "피할 수 없음(대상자 정상). 아가리를 못 잡아 대상자가 죽으면 파티 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "소화 효소",
+  "en": "Attractant",
+  "ja": "アトラクタント",
+  "k": "single",
+  "why": "부패한 미식가의 단일 대상 기술(먹잇감 지정 계열로 추정)",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "뱉기",
+  "en": "Spit",
+  "ja": "吐出す",
+  "k": "single",
+  "why": "삼킨 대상을 뱉어냄(아가리 미처치 시 대상 전투불능)",
+  "miss": "대상자 본인 실수 아님 — 아가리 처치 실패",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "발톱",
+  "en": "Claw",
+  "ja": "クロウ",
+  "k": "tb",
+  "why": "잡몹 전방 부채꼴(6m) 근접 공격",
+  "miss": "탱커 외 정면에 선 사람은 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "들이마시기",
+  "en": "Inhale",
+  "ja": "インへイル",
+  "k": "single",
+  "why": "부패한 미식가의 단일 대상 기술(끌어당김 추정, 공략 출처 없음)",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "궁극의 공포",
+  "en": "Ultimate Terror",
+  "ja": "アルティメットテラー",
+  "k": "avoid",
+  "why": "디아볼로스 중심 도넛형 범위(반경 20) — 보스 발밑이 안전",
+  "miss": "보스에게서 떨어져 있어 맞으면 실수",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "어둠의 검",
+  "en": "Shadowblade",
+  "ja": "闇の剣",
+  "k": "spread",
+  "why": "뇌신 시드: 연합당 1~2명 징 → 각 위치에 검은 구체 확장, 구체끼리 겹치면 연합 전체 출혈",
+  "miss": "징 대상자 본인 피격은 정상. 구체 겹침/남의 구체 안에 서 있으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "삼단베기",
+  "en": "Triclip",
+  "ja": "トライクリップ",
+  "k": "tb",
+  "why": "근접 단일 물리 공격(사거리 5)",
+  "miss": "탱커 외 대상이면 어그로 문제",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "무쌍 번개 찌르기",
+  "en": "Hallowed Bolt",
+  "ja": "無双稲妻突き",
+  "k": "avoid",
+  "why": "아그리아스/뇌신 시드: 징 대상 위치에 원형→도넛 순차 폭발(일부 패턴은 쉐어)",
+  "miss": "원·도넛 순서대로 피하지 못해 맞으면 실수(쉐어 패턴은 정상)",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "성천폭격타",
+  "en": "Crush Helm",
+  "ja": "星天爆撃打",
+  "k": "tb",
+  "why": "뇌신 시드: 각 파티 탱커에게 참격 내성 저하 4중첩 후 탱버",
+  "miss": "탱커 외가 맞으면 실수",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "홀리쟈",
+  "en": "Holy IV",
+  "ja": "ホーリジャ",
+  "k": "avoid",
+  "why": "울티마: 무작위 연합원 발밑 장판 + 징 대상 산개 장판",
+  "miss": "바닥 장판을 못 피하거나 산개 징 겹침이면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "팔 조준",
+  "en": "Arm Shot",
+  "ja": "腕を狙う",
+  "k": "tb",
+  "why": "무스타디오: 메인 탱커 대상 탱버",
+  "miss": "탱커 외가 맞으면 실수",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "파괴",
+  "en": "Redemption",
+  "ja": "破壊",
+  "k": "tb",
+  "why": "울티마(3페이즈) 단일 탱버",
+  "miss": "탱커 외가 맞으면 실수",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "지옥의 심판",
+  "en": "Hell Slash",
+  "ja": "ヘルスラッシュ",
+  "k": "tb",
+  "why": "근접 단일 물리 공격(사거리 3)",
+  "miss": "탱커 외 대상이면 어그로 문제",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "좌현 소사",
+  "en": "Left Handgonne",
+  "ja": "左舷掃射",
+  "k": "avoid",
+  "why": "무스타디오: 왼쪽 반면(+전방 30°) 사격, 곧바로 반대쪽",
+  "miss": "왼쪽 면에 서 있어 맞으면 실수",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "우현 소사",
+  "en": "Right Handgonne",
+  "ja": "右舷掃射",
+  "k": "avoid",
+  "why": "무스타디오: 오른쪽 반면(+전방 30°) 사격, 곧바로 반대쪽",
+  "miss": "오른쪽 면에 서 있어 맞으면 실수",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "망치 강타",
+  "en": "Hammerfall",
+  "ja": "ハンマークラッシュ",
+  "k": "raid",
+  "why": "울티마 페이즈 하쉬말 망치: 거리 감쇠형 범위(반경 40, 근접 표식)",
+  "miss": "멀리 떨어지면 피해 감소 — 피격 자체는 정상, 가까이서 큰 피해면 위치 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "돌격하는 칼날",
+  "en": "Extreme Edge",
+  "ja": "ブーストエッジ",
+  "k": "avoid",
+  "why": "하쉬말이 동/서에서 중앙 관통 돌진 + 불팔 쪽 반면 피해",
+  "miss": "불팔 반대쪽·돌진선 밖에 있지 않아 맞으면 실수",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "난명할살타",
+  "en": "Cleansing Strike",
+  "ja": "乱命割殺打",
+  "k": "raid",
+  "why": "뇌신 시드: 연합 전원 HP 1 + 선고(풀피로 해제) / 아그리아스: 무작위 연합 분리",
+  "miss": "전원 피격 정상. 선고를 못 풀어 죽으면 힐 실수",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "에어로",
+  "en": "Aero",
+  "ja": "エアロ",
+  "k": "single",
+  "why": "캐스터 몹의 단일 마법",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "섬뜩한 시선",
+  "en": "Frond Affeared",
+  "ja": "恐怖のまなざし",
+  "k": "avoid",
+  "why": "만드라고라 계열 시선 공격(공포) — 몹을 등지면 회피",
+  "miss": "몹을 보고 있어 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "현혹의 비늘가루",
+  "en": "Neuro Squama",
+  "ja": "幻惑の鱗粉",
+  "k": "avoid",
+  "why": "나비 계열(플루투리니)의 광역 혼란 비늘가루(반경 10~40, 판정형 불명)",
+  "miss": "시선/범위 판정 미확인 — 맞으면 실수 가능성",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "워터",
+  "en": "Water",
+  "ja": "ウォータ",
+  "k": "single",
+  "why": "캐스터 몹의 단일 마법",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "어둠의 내리치기",
+  "en": "Dark Spike",
+  "ja": "ダークスパイク",
+  "k": "tb",
+  "why": "시전형 단일 마법 강타(현재 대상)",
+  "miss": "탱커 외 대상이면 어그로 문제",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "엄니 박치기",
+  "en": "Tusk Butt",
+  "ja": "タスクバット",
+  "k": "tb",
+  "why": "전방 부채꼴(6m) 근접 공격",
+  "miss": "탱커 외 정면에 선 사람은 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "찌르기",
+  "en": "Proboscis / Stab",
+  "ja": "プロボシス",
+  "k": "single",
+  "why": "단일 근접 공격",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "눈 지지기",
+  "en": "Abacinate",
+  "ja": "アバシネート",
+  "k": "single",
+  "why": "단일 근접 공격",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "컬랩스",
+  "en": "Scathe",
+  "ja": "コラプス",
+  "k": "single",
+  "why": "단일 마법",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "구타",
+  "en": "Browbeat / Pummel",
+  "ja": "殴打",
+  "k": "single",
+  "why": "단일 근접 강타(보통 탱커)",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "화염구",
+  "en": "Fireball",
+  "ja": "ファイアボール",
+  "k": "avoid",
+  "why": "바닥 지정 원형 장판",
+  "miss": "장판 위에 있다 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "맹렬한 포효",
+  "en": "Volcanic Howl",
+  "ja": "ヴォルカニックハウル",
+  "k": "raid",
+  "why": "방 전체 광역(반경 40~50)",
+  "miss": "전체 피해라 정상",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "솟구치는 바다",
+  "en": "Rising Seas",
+  "ja": "ライジングシー",
+  "k": "raid",
+  "why": "방 전체 광역(반경 50)",
+  "miss": "전체 피해라 정상",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "마뢰격",
+  "en": "Mystic Levin",
+  "ja": "魔雷撃",
+  "k": "raid",
+  "why": "방 전체 광역(반경 30)",
+  "miss": "전체 피해라 정상",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "공포의 눈동자",
+  "en": "Terrifying Glance / Eye of the Fire",
+  "ja": "恐怖の瞳 / フィアーアイ",
+  "k": "avoid",
+  "why": "시선 공격 — 몹을 등지면 회피",
+  "miss": "몹을 보고 있어 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "폭풍회전",
+  "en": "the Spin",
+  "ja": "トルネードスピン",
+  "k": "raid",
+  "why": "몹 중심 거리 감쇠형 범위(반경 40~50, 근접 표식)",
+  "miss": "멀리 떨어지면 피해 감소 — 피격 정상, 근거리 큰 피해는 위치 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "야성의 돌진",
+  "en": "Wild Charge",
+  "ja": "ワイルドチャージ",
+  "k": "tgt",
+  "who": "random",
+  "why": "대상 1명에게 직선 돌진(경로상 피격)",
+  "miss": "대상자는 정상, 돌진 경로에 서 있던 다른 사람은 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Shifting_Altars_of_Uznair",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "마도성 프라이토리움",
+  "ko": "마도포",
+  "en": "Magitek Cannon",
+  "ja": "魔導カノン",
+  "k": "avoid",
+  "why": "마도 병기 잡몹/보스의 바닥 지정 원형 포격(반경 6)",
+  "miss": "장판 위에 있다 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Praetorium",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "마도성 프라이토리움",
+  "ko": "제IX호",
+  "en": "Heirsbane",
+  "ja": "No.IX",
+  "k": "single",
+  "why": "가이우스 환영의 무작위 단일 공격",
+  "miss": "피할 수 없음 — 정상",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Praetorium",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "마도성 프라이토리움",
+  "ko": "파멸의 종착역",
+  "en": "Terminus Est",
+  "ja": "ターミナス・エスト",
+  "k": "avoid",
+  "why": "가이우스: X 표식에서 직선 참격",
+  "miss": "X 표식 직선 경로에 있어 맞으면 실수",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Praetorium",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "마도성 프라이토리움",
+  "ko": "통솔",
+  "en": "Ductus",
+  "ja": "ディーリゴー",
+  "k": "avoid",
+  "why": "가이우스: 원형 장판(반경 8) 3개가 이동하며 연속 폭발",
+  "miss": "장판 경로에 있어 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Praetorium",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "마도성 프라이토리움",
+  "ko": "큰손",
+  "en": "the Hand",
+  "ja": "ザ・ハンド",
+  "k": "tb",
+  "why": "마도 잡몹의 전방 부채꼴(120°, 6m)",
+  "miss": "탱커 외 정면에 선 사람은 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Praetorium",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "마도성 프라이토리움",
+  "ko": "착탄",
+  "en": "Iron Kiss",
+  "ja": "着弾",
+  "k": "avoid",
+  "why": "바닥 지정 대형 원형 장판(반경 6, 시전 7~9초). 시전 주체 공략 미확인",
+  "miss": "장판 위에 있다 맞으면 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Praetorium",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "탐타라 묘소(어려움)",
+  "ko": "정신 파열",
+  "en": "Spirit Burst",
+  "ja": "スピリットバースト",
+  "k": "stack",
+  "why": "스페어 바디: NPC(파이욜레이요)로 향하는 보라 구슬 — 파티원이 몸으로 받아 터뜨림",
+  "miss": "의도적으로 받는 기술이라 정상(탱커 위주). NPC가 맞아 죽으면 파티 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Tam-Tara_Deepcroft_(Hard)",
+   "https://gameranbu.jp/ff14/9b8a5d174e144c9efcf7",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "탐타라 묘소(어려움)",
+  "ko": "한기",
+  "en": "Deep Chill",
+  "ja": "寒気",
+  "k": "single",
+  "why": "단일 대상 마법",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Tam-Tara_Deepcroft_(Hard)",
+   "https://gameranbu.jp/ff14/9b8a5d174e144c9efcf7",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "탐타라 묘소(어려움)",
+  "ko": "폭행 명령",
+  "en": "Inhumanity",
+  "ja": "暴行指示",
+  "k": "single",
+  "why": "리아비뉴: 붉은 징 대상에게 좀비 떼 공격 지시",
+  "miss": "대상자는 피할 수 없음 — 정상",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Tam-Tara_Deepcroft_(Hard)",
+   "https://gameranbu.jp/ff14/9b8a5d174e144c9efcf7",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "탐타라 묘소(어려움)",
+  "ko": "영혼 파열",
+  "en": "Soul Burst",
+  "ja": "ソウルバースト",
+  "k": "avoid",
+  "why": "스페어 바디의 큰 혼(Nameless Soul) 폭발(반경 12)",
+  "miss": "공략 미확인 — 근처에서 맞으면 실수 가능성",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Tam-Tara_Deepcroft_(Hard)",
+   "https://gameranbu.jp/ff14/9b8a5d174e144c9efcf7",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "탐타라 묘소(어려움)",
+  "ko": "부패의 화살",
+  "en": "Rotting Arrow",
+  "ja": "ロッティングアロー",
+  "k": "tgt",
+  "who": "marker",
+  "why": "리아비뉴: 징 대상 주변 원형(반경 10) — 좀비를 몰고 와 이걸로 정리",
+  "miss": "대상자는 정상. 대상자 근처에 있던 다른 파티원은 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Tam-Tara_Deepcroft_(Hard)",
+   "https://gameranbu.jp/ff14/9b8a5d174e144c9efcf7",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "탐타라 묘소(어려움)",
+  "ko": "잔혹한 운명",
+  "en": "Grim Fate",
+  "ja": "グリムフェイト",
+  "k": "tb",
+  "why": "전방 부채꼴(8m) 근접 공격",
+  "miss": "탱커 외 정면에 선 사람은 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Tam-Tara_Deepcroft_(Hard)",
+   "https://gameranbu.jp/ff14/9b8a5d174e144c9efcf7",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "탐타라 묘소(어려움)",
+  "ko": "이판사판",
+  "en": "Tantrum",
+  "ja": "破れかぶれ",
+  "k": "raid",
+  "why": "리아비뉴: 좀비를 일반 공격으로 처치하면 쓰는 전체 공격(반경 60)",
+  "miss": "피격 자체는 정상. 다만 좀비를 부패의 화살 외 방법으로 잡은 파티 실수의 결과",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Tam-Tara_Deepcroft_(Hard)",
+   "https://gameranbu.jp/ff14/9b8a5d174e144c9efcf7",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "탐타라 묘소(어려움)",
+  "ko": "물귀신 작전",
+  "en": "Death Throes",
+  "ja": "道連れ",
+  "k": "single",
+  "why": "좀비 계열 사망 시 근접 대상 1명에게 거는 단일 기술(추정)",
+  "miss": "좀비를 직접 잡았다면 실수일 수 있음",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Tam-Tara_Deepcroft_(Hard)",
+   "https://gameranbu.jp/ff14/9b8a5d174e144c9efcf7",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "탐타라 묘소(어려움)",
+  "ko": "강철의 정의",
+  "en": "Iron Justice",
+  "ja": "アイアンジャスティス",
+  "k": "tb",
+  "why": "스페어 바디 전방 부채꼴(8m)",
+  "miss": "탱커 외 정면에 선 사람은 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Tam-Tara_Deepcroft_(Hard)",
+   "https://gameranbu.jp/ff14/9b8a5d174e144c9efcf7",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "음파 폭풍",
+  "en": "Sonic Storm",
+  "ja": "ソニックストーム",
+  "k": "avoid",
+  "why": "바닥 지정 원형 장판(반경 6)",
+  "miss": "장판 위에 있다 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "부패의 침",
+  "en": "Corrupting Spit",
+  "ja": "コラプティングスピット",
+  "k": "avoid",
+  "why": "바닥 지정 원형 장판(반경 6)",
+  "miss": "장판 위에 있다 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "광란",
+  "en": "Flying Frenzy",
+  "ja": "狂乱",
+  "k": "tgt",
+  "who": "random",
+  "why": "즈: 알을 2개 이상 깨면 파티원 1명에게 몸통 박치기(대상 주변 반경 6)",
+  "miss": "대상자는 정상(원인은 알 다중 처치 실수). 대상 근처 다른 사람은 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "회전 돌진",
+  "en": "Screwdriver",
+  "ja": "スクリュードライバー",
+  "k": "tb",
+  "why": "전방 부채꼴(90°, 6m) 근접 공격",
+  "miss": "탱커 외 정면에 선 사람은 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "죽은 자의 노래",
+  "en": "Deathly Verse",
+  "ja": "死者の歌",
+  "k": "single",
+  "why": "세이렌: 1명에게 세이렌의 노래 — 12초 내 풀피 아니면 혼란",
+  "miss": "피할 수 없음. 풀피를 못 채우면 힐 실수",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "부식성 토사물",
+  "en": "Caustic Vomit",
+  "ja": "コースティックヴォミット",
+  "k": "single",
+  "why": "단일 대상 마법 공격",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "낙하",
+  "en": "Peel",
+  "ja": "落下",
+  "k": "avoid",
+  "why": "몹 주변 소형 원형(반경 3)",
+  "miss": "근처에 있다 맞으면 실수 가능성",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "가스 연막",
+  "en": "Gas Shell",
+  "ja": "ガスシェル",
+  "k": "avoid",
+  "why": "전방 부채꼴(60°, 6m) 가스",
+  "miss": "정면에 서 있다 맞으면 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "스톤",
+  "en": "Stone",
+  "ja": "ストーン",
+  "k": "single",
+  "why": "캐스터 몹의 단일 마법",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "파이어",
+  "en": "Fire",
+  "ja": "ファイア",
+  "k": "single",
+  "why": "캐스터 몹의 단일 마법",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "에테르 폭발",
+  "en": "Aether Detonation",
+  "ja": "エーテリックバースト",
+  "k": "avoid",
+  "why": "원형 폭발(반경 8, 바닥 지정/주변형 두 종류)",
+  "miss": "범위 안에 있다 맞으면 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대(어려움)",
+  "ko": "굴착",
+  "en": "Strip Mine",
+  "ja": "掘削",
+  "k": "raid",
+  "why": "제8군단장 베구(어려움): 방 전체 거리 감쇠 공격, 바닥 균열 생성",
+  "miss": "피격 정상",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "카스트룸 메리디아눔",
+  "ko": "폭탄 뿌리기",
+  "en": "Bomb Spread",
+  "ja": "爆弾弾き",
+  "k": "avoid",
+  "why": "잡몹의 바닥 지정 원형 장판(반경 6)",
+  "miss": "장판 위에 있다 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Castrum_Meridianum",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "카스트룸 메리디아눔",
+  "ko": "바늘 산탄",
+  "en": "Needle Burst",
+  "ja": "ニードル散弾",
+  "k": "avoid",
+  "why": "몹 주변 원형(반경 6) 산탄",
+  "miss": "장판 표시 후 몹 근처에 남아 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Castrum_Meridianum",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "카스트룸 메리디아눔",
+  "ko": "파이어",
+  "en": "Fire",
+  "ja": "ファイア",
+  "k": "single",
+  "why": "캐스터 잡몹의 단일 마법",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Castrum_Meridianum",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "카스트룸 메리디아눔",
+  "ko": "작렬파",
+  "en": "Blast Wave",
+  "ja": "ブラストウェイブ",
+  "k": "avoid",
+  "why": "전방 직선(10m, 폭 2)",
+  "miss": "직선 위에 있다 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Castrum_Meridianum",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "카스트룸 메리디아눔",
+  "ko": "웅장한 검격",
+  "en": "Grand Sword",
+  "ja": "グランドソード",
+  "k": "avoid",
+  "why": "넓은 전방 부채꼴(120°, 27m) 대검 휘두르기",
+  "miss": "부채꼴 안에 있다 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Castrum_Meridianum",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "구브라 환상도서관",
+  "ko": "죽음의 광선",
+  "en": "Death Ray",
+  "ja": "デスレイ",
+  "k": "avoid",
+  "why": "바이블로스 무적 페이즈 쫄의 직선 레이저(멀리까지 닿음, 둔화)",
+  "miss": "직선 위에 서 있어 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Gubal_Library",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "구브라 환상도서관",
+  "ko": "에어로",
+  "en": "Aero",
+  "ja": "エアロ",
+  "k": "single",
+  "why": "캐스터 몹의 단일 마법",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Gubal_Library",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "구브라 환상도서관",
+  "ko": "야수 돌격",
+  "en": "Head Down",
+  "ja": "ビーストチャージ",
+  "k": "stack",
+  "why": "바이블로스: 무작위 1명에게 돌진 — 경로상 인원이 피해 분담",
+  "miss": "피격 정상(분담하면 오히려 좋음)",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Gubal_Library",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "구브라 환상도서관",
+  "ko": "욕설",
+  "en": "Bad-mouth",
+  "ja": "ののしる",
+  "k": "single",
+  "why": "잡몹의 단일 대상 기술",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Gubal_Library",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "구브라 환상도서관",
+  "ko": "보이드의 불똥",
+  "en": "Void Spark",
+  "ja": "ヴォイドスパーク",
+  "k": "avoid",
+  "why": "비블리오타프: 징 대상이 외곽에 남긴 공허 구체가 주기적으로 맥동(받는 피해 증가 중첩)",
+  "miss": "구체 범위에 들어가 맞으면 실수",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Gubal_Library",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "구브라 환상도서관",
+  "ko": "발톱",
+  "en": "Claw",
+  "ja": "クロウ",
+  "k": "tb",
+  "why": "잡몹 전방 부채꼴 근접 공격",
+  "miss": "탱커 외 정면에 선 사람은 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Gubal_Library",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "토토라크 감옥",
+  "ko": "산성 안개",
+  "en": "Acid Mist",
+  "ja": "アシッドミスト",
+  "k": "auto",
+  "why": "쿠얼 오 나인테일즈: 주변 근접 파티원에게 즉발 독 안개(반경 6)",
+  "miss": "즉발·무표시라 근접은 정상. 원거리가 붙어 있다 맞으면 경미한 위치 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Thousand_Maws_of_Toto-Rak",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "토토라크 감옥",
+  "ko": "씨앗 투척",
+  "en": "Seedvolley",
+  "ja": "シードボレー",
+  "k": "single",
+  "why": "잡몹(식물)의 단일 원거리 공격",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Thousand_Maws_of_Toto-Rak",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "토토라크 감옥",
+  "ko": "스톤",
+  "en": "Stone",
+  "ja": "ストーン",
+  "k": "single",
+  "why": "캐스터 몹의 단일 마법",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Thousand_Maws_of_Toto-Rak",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "토토라크 감옥",
+  "ko": "파멸 영역",
+  "en": "Realm Shaker",
+  "ja": "レルムシェーカー",
+  "k": "auto",
+  "why": "그라피아스: 즉발 주변 원형(반경 6)",
+  "miss": "즉발이라 근접은 정상. 원거리가 붙어 있다 맞으면 경미한 위치 실수",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Thousand_Maws_of_Toto-Rak",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "토토라크 감옥",
+  "ko": "뚜껑 따기",
+  "en": "Cap Bump",
+  "ja": "キャップバンプ",
+  "k": "single",
+  "why": "버섯 잡몹의 단일 근접 공격",
+  "miss": "단일 대상 기술이라 피할 수 없음",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Thousand_Maws_of_Toto-Rak",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ }
+]

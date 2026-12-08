@@ -1,0 +1,1745 @@
+[
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "흉조의 강하",
+  "en": "Raven Dive",
+  "ja": "レイヴンダイブ",
+  "k": "tgt",
+  "who": "farthest",
+  "why": "넬이 MT 말고 가장 먼 사람에게 뛰어내려 둘레(약 3m) 피해 → 강철 전차 · 열전자 광선 뒤 다시 MT에게 뛰어 돌아올 때도 같은 이름이 찍힘(왕복 두 번). 전원 넬 곁에 붙어 멀리 안 가게.",
+  "miss": "가장 먼 대상 · 복귀 때의 MT는 정상. 그 둘 곁에 붙어 있다 같이 맞은 사람은 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_(Savage)_Turn_4",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=30010",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "흉조의 비상",
+  "en": "Raven's Ascent",
+  "ja": "ライズ・オブ・レイヴン",
+  "k": "tb",
+  "why": "넬이 날아오르는 동작(흉조의 강하 복귀 직후 · 유성 폭풍/달라가브 강하 전에 하늘로 오를 때)에 붙은 둘레 5m 판정으로 보임 — 위키 설명이 없어 확인 못 함. 대개 넬 곁의 MT가 맞음.",
+  "miss": "MT · 근처 근딜이 맞는 건 정상 취급 권장. 확인 안 된 판정이라 실수로 세지 않는 편이 안전.",
+  "conf": "low",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_(Savage)_Turn_4",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "흉조의 발톱",
+  "en": "Ravensclaw",
+  "ja": "レイヴェンズクロウ",
+  "k": "tb",
+  "why": "넬 정면 부채꼴(12m) 즉시 기술. MT가 보스 머리를 파티 반대로 돌려 받음.",
+  "miss": "MT 말고 넬 정면에 서 있다 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "흉조의 부리",
+  "en": "Ravensbeak",
+  "ja": "レイヴェンズビーク",
+  "k": "tb",
+  "why": "MT 강한 한 방 + 흉조의 독(12초 뒤 둘레 폭발). MT는 파티에서 떨어지고 교대.",
+  "miss": "탱커 말고 맞으면 실수(정상적으론 MT만).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=30010",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "달라가브 강하",
+  "en": "Dalamud Dive",
+  "ja": "ダラガブダイブ",
+  "k": "tb",
+  "why": "유성 폭풍 뒤 넬이 하늘에서 적개심 1위(MT)에게 내려찍음 · 비탱커는 즉사급.",
+  "miss": "MT 말고 그 둘레에서 같이 맞은 사람은 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_(Savage)_Turn_4",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=30010",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "강철 전차",
+  "en": "Iron Chariot",
+  "ja": "アイアンチャリオット",
+  "k": "avoid",
+  "why": "넬 둘레 원형(약 6m) + 넉백. 넬이 내려앉은 자리에서 안쪽(가운데) 방향으로 원 밖으로 피함.",
+  "miss": "맞으면 실수(벽까지 밀리면 즉사).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "달의 원동력",
+  "en": "Lunar Dynamo",
+  "ja": "ルナダイナモ",
+  "k": "avoid",
+  "why": "넬 둘레 넓은 도넛 · 맞힌 피해만큼 넬 회복. 넬 발밑 안쪽이 안전.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "열전자 광선",
+  "en": "Thermionic Beam",
+  "ja": "サーミオニックビーム",
+  "k": "stack",
+  "why": "MT 말고 한 명에게 붉은 쉐어 징 → 모여서 나눠 맞음.",
+  "miss": "맞는 건 정상. 혼자 맞아 크게 다치면 모이지 않은 쪽(대상 · 안 온 사람)의 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=30010",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "유성 폭풍",
+  "en": "Meteor Stream",
+  "ja": "メテオストリーム",
+  "k": "spread",
+  "why": "MT 말고 4명에게 보라 징 → 분신이 떨어짐(4m). 정해 둔 자리로 흩어져 각자 받음 · 두 번 연속으로 올 때가 있음.",
+  "miss": "대상 본인은 정상. 겹쳐서 두 개 이상 맞거나 징 없는 사람이 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=30010",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "별조각",
+  "en": "Stardust",
+  "ja": "スターダスト",
+  "k": "tgt",
+  "who": "random",
+  "why": "MT 말고 무작위 한 명에게 빨강/노랑 운석 징을 새기는 시전. 실제 피해는 운석 낙하.",
+  "miss": "징 대상은 정상. 이 이름에 다른 사람이 맞는다면 보통 기록상 표식일 뿐 — 실수로 세지 않음.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "운석 낙하",
+  "en": "Meteor Impact",
+  "ja": "メテオインパクト",
+  "k": "raid",
+  "why": "별조각 운석이 떨어질 때 전원에게 거리 비례 피해(멀수록 약함). 떨어지는 자리 위면 즉사.",
+  "miss": "맞는 것 자체는 정상. 이 한 방에 죽었거나(징 대상이 늦게 빠짐 · 꼬리 쪽에 붙어 있음) 유난히 크게 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "파편 폭발",
+  "en": "Debris Burst",
+  "ja": "デブリバースト",
+  "k": "raid",
+  "why": "운석끼리 약 5m 안에 떨어지면 터지는 전멸기(전체 100m).",
+  "miss": "맞은 사람 개인 잘못이 아님 — 발동 자체가 별조각 징 대상(운석을 잘못 놓은 사람)의 실수. 개인 피격은 정상 처리 권장.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "초신성",
+  "en": "Super Nova",
+  "ja": "スーパーノヴァ",
+  "k": "tgt",
+  "who": "random",
+  "why": "3 · 4단계 광란의 태양: 징 없이 MT 말고 무작위 두(4단계는 세) 명 발밑에 블랙홀 · 대상은 작은 피해(약 450) · 그 자리에 지뢰가 남음.",
+  "miss": "대상은 정상. 대상 곁에 붙어 같이 맞은 사람은 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_(Savage)_Turn_4",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=30010",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "만유인력",
+  "en": "Universal Gravitation",
+  "ja": "万有引力",
+  "k": "avoid",
+  "why": "초신성이 남긴 블랙홀 지뢰를 밟으면 터짐(약 4500 + 과중력 5초).",
+  "miss": "맞으면 실수(지뢰 밟음).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "천지붕괴",
+  "en": "Heavensfall",
+  "ja": "天地崩壊",
+  "k": "raid",
+  "why": "3단계 가운데 기둥 낙하 · 거리 비례 피해 + 바깥 넉백(징 없음). B 자리에서 맞고 알맞게 밀림.",
+  "miss": "맞는 건 정상. 기둥 바로 옆(즉사) · 벽까지 밀려 죽으면 자리 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_(Savage)_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "열전자 폭발",
+  "en": "Thermionic Burst",
+  "ja": "サーミオニックバースト",
+  "k": "avoid",
+  "why": "천지 붕괴 기둥에서 나가는 부채꼴(90°/45° · 마지막은 도는 파도) · 마비 동반.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "무거운 충격",
+  "en": "Heavy Strike",
+  "ja": "ヘヴィストライク",
+  "k": "tb",
+  "why": "빨강 골렘의 270° 부채꼴이 3번 퍼지는 파동 · 등 뒤 90°만 안전. 골렘을 잡은 탱커(정면)는 맞음.",
+  "miss": "골렘 탱커 말고 앞 · 옆에서 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_(Savage)_Turn_4",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "심핵의 빛",
+  "en": "Earthen Heart",
+  "ja": "心核の輝き",
+  "k": "avoid",
+  "why": "빨강 골렘이 무작위 한 명 자리에 원형 장판(예고 있음 · 2.5초) → 맞은 자리에 화상 웅덩이.",
+  "miss": "맞으면 실수(시전 보고 빠져야 함).",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_(Savage)_Turn_4",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "자력",
+  "en": "Magnetism",
+  "ja": "磁力",
+  "k": "avoid",
+  "why": "파랑 골렘 둘레 약 10m의 사람 · 운석 · 다른 골렘을 끌어당김.",
+  "miss": "파랑 골렘 담당(대개 딜러 1)은 정상, 그 밖의 사람이 끌려오면 실수. 피해가 거의 없는 당기기라 기록에 안 남을 수 있음.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_(Savage)_Turn_4",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "바위 우레",
+  "en": "Boulder Clap",
+  "ja": "ボルダークラップ",
+  "k": "tb",
+  "why": "초록 골렘 정면 부채꼴. 초록은 탱커가 잡고 머리를 파티 반대로.",
+  "miss": "초록 골렘 탱커 말고 정면에서 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "화염 구체",
+  "en": "Ball of Fire",
+  "ja": "火炎球",
+  "k": "tgt",
+  "who": "random",
+  "why": "3단계 메라시디아의 유령이 무작위 한 명 자리에 즉시 불 폭발(5m) → 불 장판이 남음.",
+  "miss": "대상은 정상. 곁에 있다 같이 맞거나 남은 불 장판을 밟으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "얼음구",
+  "en": "Iceball",
+  "ja": "アイスボール",
+  "k": "single",
+  "why": "4단계 얼음발톱이 파티 목록 순서대로 한 명씩 맞히는 단일 공격 → 얼음발톱 디버프(또 맞으면 즉사 · 화염구로 지움).",
+  "miss": "맞는 건 정상. 얼음발톱이 남은 채 또 맞아 죽었다면 화염구로 못 지운 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_(Savage)_Turn_4",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "메가플레어",
+  "en": "Megaflare",
+  "ja": "メガフレア",
+  "k": "raid",
+  "why": "2단계 끝 전체 강한 피해(13분 격노 시에도 같은 이름).",
+  "miss": "정상. 남은 골렘 · 운석 때문에 전멸했다면 그 처리 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "완전 파괴",
+  "en": "Demolish",
+  "ja": "デモリッシュ",
+  "k": "raid",
+  "why": "초록 골렘 전체 피해.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "돌머리",
+  "en": "Stone Skull",
+  "ja": "ストーンスカル",
+  "k": "tb",
+  "why": "초록 골렘 탱버.",
+  "miss": "탱커 말고 맞으면 실수(딜/힐이 초록을 잡은 경우).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "대지 충격파",
+  "en": "Earthshock",
+  "ja": "アースショック",
+  "k": "raid",
+  "why": "파랑 골렘 전체 마비 20초 · 시전을 끊어야 함.",
+  "miss": "맞았다면 끊기 실패(침묵 담당 실수) — 개인 피격은 정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "바하무트의 발톱",
+  "en": "Bahamut's Claw",
+  "ja": "バハムートクロウ",
+  "k": "tb",
+  "why": "적개심 1위 연타(3단계 2연타 · 4단계 5연타).",
+  "miss": "탱커 말고 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "구속의 고리",
+  "en": "Binding Coil",
+  "ja": "バインディングコイル",
+  "k": "single",
+  "why": "무작위 한 명에게 구속 가속(60초 안에 흰 원으로 지워야 함).",
+  "miss": "정상. 9겹으로 죽었다면 흰 원 처리 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "신경망 파열",
+  "en": "Neurolink Burst",
+  "ja": "ニューロリンク・バースト",
+  "k": "avoid",
+  "why": "유령이 죽을 때 넓은 원 · 맞으면 구속 4겹.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "치명상",
+  "en": "Deadly Drive",
+  "ja": "デッドリードライブ",
+  "k": "tb",
+  "why": "메라시디아의 유령 탱버.",
+  "miss": "탱커 말고 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "구속의 사슬",
+  "en": "Binding Chain",
+  "ja": "バインディングチェーン",
+  "k": "single",
+  "why": "유령이 무작위 대상에게 구속을 쌓음.",
+  "miss": "정상.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "local:notes-arr-c4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "화염구",
+  "en": "Fireball",
+  "ja": "ファイアボール",
+  "k": "tgt",
+  "who": "random",
+  "why": "화염뿔이 무작위 한 명에게 줄 → 그 자리 원(4m) · 맞은 사람 모두 화염뿔(또 맞으면 즉사). Out(혼자) · In(같이) 번갈아.",
+  "miss": "줄 대상 정상. In 때 같이 맞는 건 정상. 화염뿔이 남은 사람이 또 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_(Savage)_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "번개 사슬",
+  "en": "Chain Lightning",
+  "ja": "チェインライトニング",
+  "k": "tgt",
+  "who": "random",
+  "why": "번개날개가 한 명에게 번개 디버프 → 5초 뒤 둘레 폭발 + 곁 사람 마비 20초.",
+  "miss": "대상 정상. 곁에서 같이 맞은 사람 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "인두질",
+  "en": "Cauterize",
+  "ja": "カータライズ",
+  "k": "avoid",
+  "why": "초록 징 자리로 용이 직선 돌진 + 넉백.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (1)",
+  "ko": "태고의 용 꼬리",
+  "en": "Wyrm Tail",
+  "ja": "太古の龍尾",
+  "k": "tb",
+  "why": "알테 로이테의 MT 약한 탱버(즉시).",
+  "miss": "탱커 말고 맞으면 실수(정상은 MT만).",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.txt",
+   "local:notes-sb-o1.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (2)",
+  "ko": "본진",
+  "en": "Main Quake",
+  "ja": "本震",
+  "k": "avoid",
+  "why": "진원 생성 뒤 진원 자리에서 터지는 큰 원(17m). 안전한 촉수/위치로 피함.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Deltascape_V2.0",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (3)",
+  "ko": "마법검 블리자가",
+  "en": "Spellblade Blizzard III",
+  "ja": "魔法剣ブリザガ",
+  "k": "avoid",
+  "why": "할리카르나소스 둘레 원(6m · 빙결) → 곧 마법검 파이가 도넛.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.txt",
+   "local:notes-sb-o3.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (3)",
+  "ko": "개굴개굴!",
+  "en": "Ribbit",
+  "ja": "クルルルル！",
+  "k": "avoid",
+  "why": "보스 앞 넓은 부채꼴 → 맞으면 두꺼비(공격 불가). 평소엔 정면을 피함.",
+  "miss": "평소 맞으면 실수. 단 3단계 게임(짝수 회차)에선 일부러 맞아 두꺼비 칸에 서야 함 → 그때는 정상.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.txt",
+   "local:notes-sb-o3.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (4)",
+  "ko": "블랙홀",
+  "en": "Black Hole",
+  "ja": "ブラックホール",
+  "k": "avoid",
+  "why": "엑스데스 33% 이후 경기장에 블랙홀이 생김 · 피해 다님.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (4)",
+  "ko": "선더가",
+  "en": "Thunder III",
+  "ja": "サンダガ",
+  "k": "tb",
+  "why": "같은 이름 두 종류: 일반 = MT 탱버(둘레 5m 튐) · 강화 = 엑스데스 둘레 11m 원(밖으로). 로그에서 구분이 안 되면 탱버로 봄.",
+  "miss": "탱커 말고 맞으면 실수(탱버 곁에 붙었거나 강화 원 안에 있었음). 강화 원에 맞은 탱커는 놓침.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (4)",
+  "ko": "좀비 숨결",
+  "en": "Zombie Breath",
+  "ja": "ゾンビブレス",
+  "k": "avoid",
+  "why": "결전(66%) 때 나오는 머리가 쏘는 앞 부채꼴 · 머리 뒤로 돌아감.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.txt",
+   "local:notes-sb-o4.js",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (1)",
+  "ko": "이중 낙뢰",
+  "en": "Twin Bolt",
+  "ja": "ツインボルト",
+  "k": "tb",
+  "why": "MT + 가장 가까운 한 명에게 번개(T2가 MT 곁에서 같이 받음).",
+  "miss": "두 탱커는 정상. 딜/힐이 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (1)",
+  "ko": "우레",
+  "en": "Levinbolt",
+  "ja": "稲妻",
+  "k": "spread",
+  "why": "무작위 대상들에게 원(6m) 산개.",
+  "miss": "대상 본인 정상. 겹쳐 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (1)",
+  "ko": "불길",
+  "en": "Blaze",
+  "ja": "ブレイズ",
+  "k": "stack",
+  "why": "한 명 쉐어 징 · 모여 맞음.",
+  "miss": "정상. 혼자 맞으면 안 모인 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (1)",
+  "ko": "압박",
+  "en": "Clamp",
+  "ja": "クランプ",
+  "k": "avoid",
+  "why": "보스 정면 직선.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (1)",
+  "ko": "포효",
+  "en": "Roar",
+  "ja": "咆哮",
+  "k": "raid",
+  "why": "전체 공격.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (1)",
+  "ko": "대소용돌이",
+  "en": "Charybdis",
+  "ja": "ミールストーム",
+  "k": "raid",
+  "why": "전원 HP를 1 근처로 깎는 전체 공격.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (1)",
+  "ko": "하강 기류",
+  "en": "Downburst",
+  "ja": "ダウンバースト",
+  "k": "raid",
+  "why": "넉백 전체 공격.",
+  "miss": "정상(벽 · 구슬로 밀리면 그 뒤 피격이 실수).",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (1)",
+  "ko": "연소",
+  "en": "Burn",
+  "ja": "燃焼",
+  "k": "avoid",
+  "why": "불꽃 구슬이 커졌다 터짐.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o1n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (2)",
+  "ko": "촉수 난무",
+  "en": "Maniacal Probe",
+  "ja": "触手乱舞",
+  "k": "avoid",
+  "why": "촉수 넷 · 진원 처리.",
+  "miss": "맞으면 실수.",
+  "conf": "low",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (2)",
+  "ko": "저주 파동",
+  "en": "Paranormal Wave",
+  "ja": "呪詛波",
+  "k": "tb",
+  "why": "보스 정면 탱커 부채꼴.",
+  "miss": "탱커 말고 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (2)",
+  "ko": "악의 세력권",
+  "en": "Evilsphere",
+  "ja": "イビルスフィア",
+  "k": "tb",
+  "why": "탱버.",
+  "miss": "탱커 말고 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (2)",
+  "ko": "악마의 눈동자",
+  "en": "Demon Eye",
+  "ja": "悪魔の瞳",
+  "k": "avoid",
+  "why": "시전 끝날 때 보스를 보고 있으면 걸림 → 뒤돌기.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (2)",
+  "ko": "중력파",
+  "en": "Gravitational Wave",
+  "ja": "重力波",
+  "k": "raid",
+  "why": "전체 공격.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (2)",
+  "ko": "대지진",
+  "en": "Earthquake",
+  "ja": "大地震",
+  "k": "avoid",
+  "why": "전체 지진 · 공중 부양하면 안 맞음.",
+  "miss": "맞으면 부양 안 한 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (2)",
+  "ko": "중력 폭발",
+  "en": "Gravitational Explosion",
+  "ja": "重力爆発",
+  "k": "stack",
+  "why": "한 명 쉐어(부양해서 모임).",
+  "miss": "정상.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (3)",
+  "ko": "마법검 파이가",
+  "en": "Spellblade Fire III",
+  "ja": "魔法剣ファイガ",
+  "k": "avoid",
+  "why": "보스 둘레 큰 도넛.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (3)",
+  "ko": "마법검 선더가",
+  "en": "Spellblade Thunder III",
+  "ja": "魔法剣サンダガ",
+  "k": "avoid",
+  "why": "무작위 한 명 쪽 직선(마비).",
+  "miss": "맞으면 실수(대상도 비킬 수 있음).",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (3)",
+  "ko": "성스러운 칼날",
+  "en": "Holy Edge",
+  "ja": "ホーリーエッジ",
+  "k": "spread",
+  "why": "마법검 홀리 산개.",
+  "miss": "대상 정상 · 겹치면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (3)",
+  "ko": "성스러운 안개",
+  "en": "Holy Blur",
+  "ja": "ホーリーミスト",
+  "k": "stack",
+  "why": "마법검 홀리 쉐어.",
+  "miss": "정상.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (3)",
+  "ko": "차원 파동",
+  "en": "Dimensional Wave",
+  "ja": "次元波動",
+  "k": "raid",
+  "why": "전체 공격.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (3)",
+  "ko": "서리 숨결",
+  "en": "Frost Breath",
+  "ja": "フロストブレス",
+  "k": "tb",
+  "why": "거대 드래곤 탱커 부채꼴.",
+  "miss": "탱커 말고 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (3)",
+  "ko": "사신의 낫",
+  "en": "Cross Reaper",
+  "ja": "クロスリーパー",
+  "k": "avoid",
+  "why": "영혼 수확자 둘레 원.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (3)",
+  "ko": "칼날 돌풍",
+  "en": "Gusting Gouge",
+  "ja": "ガスティンググージ",
+  "k": "avoid",
+  "why": "영혼 수확자 직선.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o3n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (4)",
+  "ko": "파이가",
+  "en": "Fire III",
+  "ja": "ファイガ",
+  "k": "spread",
+  "why": "일반 = 산개 원 / 강화 = 멈춰 있기(움직이면 피해).",
+  "miss": "일반 겹치면 · 강화 때 움직여 맞으면 실수.",
+  "conf": "low",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (4)",
+  "ko": "블리자가",
+  "en": "Blizzard III",
+  "ja": "ブリザガ",
+  "k": "raid",
+  "why": "일반 = 원 / 강화 = 계속 움직이기.",
+  "miss": "강화 때 멈춰 빙결되면 실수.",
+  "conf": "low",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (4)",
+  "ko": "진공파",
+  "en": "Vacuum Wave",
+  "ja": "真空波",
+  "k": "raid",
+  "why": "넉백 전체 공격.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (4)",
+  "ko": "홀리",
+  "en": "Holy",
+  "ja": "ホーリー",
+  "k": "stack",
+  "why": "한 명 쉐어.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (4)",
+  "ko": "플레어",
+  "en": "Flare",
+  "ja": "フレア",
+  "k": "spread",
+  "why": "대상 산개.",
+  "miss": "대상 정상 · 겹치면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (4)",
+  "ko": "메테오",
+  "en": "Meteor",
+  "ja": "メテオ",
+  "k": "raid",
+  "why": "큰 전체 공격.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (4)",
+  "ko": "휩쓸기",
+  "en": "Clearout",
+  "ja": "なぎ払い",
+  "k": "avoid",
+  "why": "덩굴 쓸기.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o4n.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "폭뢰 기폭",
+  "en": "Aetheroplasm",
+  "ja": "爆雷起爆",
+  "k": "stack",
+  "why": "2단계 줄로 이어진 에테르 폭뢰 구슬 두 쌍이 나옴 · 서로 부딪치기 전에 사람이 몸으로 받아 터뜨려야 피해가 작음(받기용 기술).",
+  "miss": "받은 사람은 정상. 구슬끼리 부딪쳐 크게 터졌다면 아무도 안 받은 실수 · 받는 사람 곁에서 같이 맞은 건 가벼운 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "태풍의 눈",
+  "en": "Eye of the Storm",
+  "ja": "アイ・オブ・ストーム",
+  "k": "avoid",
+  "why": "가루다 단계 경기장 가장자리 도넛 · 가운데가 안전.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "공성포",
+  "en": "Citadel Buster",
+  "ja": "シタデルバスター",
+  "k": "avoid",
+  "why": "알테마 웨폰 정면 직선(초록 빛 · 바닥 예고 없음). 보스 앞에 서지 않음.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "대지 붕괴",
+  "en": "Geocrush",
+  "ja": "ジオクラッシュ",
+  "k": "raid",
+  "why": "타이탄이 떨어지는 거리 비례 피해 · 멀리.",
+  "miss": "정상(가까우면 크게 아픔).",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "대지의 무게",
+  "en": "Weight of the Land",
+  "ja": "大地の重み",
+  "k": "avoid",
+  "why": "타이탄 원형 장판들.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "광휘의 불기둥",
+  "en": "Radiant Plume",
+  "ja": "光輝の炎柱",
+  "k": "avoid",
+  "why": "이프리트 원형 장판들.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "폭렬 난사",
+  "en": "Vulcan Burst",
+  "ja": "バルカンバースト",
+  "k": "raid",
+  "why": "가운데에서 바깥 넉백.",
+  "miss": "정상.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "유도 레이저",
+  "en": "Homing Lasers",
+  "ja": "誘導レーザー",
+  "k": "tb",
+  "why": "적개심 1위에게 강한 공격.",
+  "miss": "탱커 말고 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "마도 레이저",
+  "en": "Magitek Ray",
+  "ja": "魔導レーザー",
+  "k": "avoid",
+  "why": "직선 세 줄 차례로.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "마도 플레어",
+  "en": "Tank Purge",
+  "ja": "魔導フレア",
+  "k": "raid",
+  "why": "피할 수 없는 큰 전체 공격.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "알테마",
+  "en": "Ultima",
+  "ja": "アルテマ",
+  "k": "raid",
+  "why": "30% 격노 · 리미트 브레이크로 끊어야 함.",
+  "miss": "맞았다면 공략 실패(개인 피격은 정상).",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "다크 블리자가",
+  "en": "Dark Blizzard III",
+  "ja": "ダークブリザガ",
+  "k": "avoid",
+  "why": "보스 기술 목록에 없음 — 같은 ID 대역(10045)이 아르케오 사자 숨결과 붙어 있어 잡몹 기술로 추정. 대상 자리 원형(5m · 3초 시전).",
+  "miss": "맞으면 실수로 보되 확인 못 함.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "신벌",
+  "en": "the Word",
+  "ja": "神罰",
+  "k": "avoid",
+  "why": "아르가스의 신의 명령 / 악마의 명령(가면) 지시를 어기면 받는 벌 피해(+불안).",
+  "miss": "맞으면 실수(지시 불이행).",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "껴안기",
+  "en": "Embrace",
+  "ja": "抱締",
+  "k": "avoid",
+  "why": "로포칼레가 바닥에 푸른 원들을 깔고 덩굴처럼 솟음 · 맞으면 8초 속박 · 보이는 원보다 판정이 큼.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "바위 꿰기",
+  "en": "Jagged Edge",
+  "ja": "ロックスパイク",
+  "k": "avoid",
+  "why": "하쉬말이 무작위 한 명을 따라가는 붉은 원 세 번(8m). 대상은 계속 움직여 뒤에 떨어뜨림.",
+  "miss": "대상이 멈춰 맞거나 다른 사람이 따라오는 원에 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "공포의 물결",
+  "en": "Dread Tide",
+  "ja": "ドレッドウォーター",
+  "k": "single",
+  "why": "보스 기술 목록에 없음 — 다크 블리자가 바로 뒤 ID(10046)라 잡몹 기술로 추정 · 즉시 4m. 정체 확인 못 함.",
+  "miss": "판단 보류(실수로 세지 않음).",
+  "conf": "low",
+  "src": [
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "유린",
+  "en": "Trample",
+  "ja": "蹂躙",
+  "k": "avoid",
+  "why": "로포칼레의 8자 돌진 · 큰 피해 + 넉백 + 주는 피해 감소. 안전 지대로.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "저주창 내리꽂기",
+  "en": "Soulfix",
+  "ja": "呪槍串刺",
+  "k": "avoid",
+  "why": "아르가스 둘레 원(12m) · 3단계에서 물러난 뒤.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "승리의 함성",
+  "en": "Cry of Victory",
+  "ja": "鬨の声",
+  "k": "avoid",
+  "why": "인마전차(무작위 돌진)나 유린 뒤에 오는 큰 부채꼴 · 받는 피해 증가.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "블리자드",
+  "en": "Blizzard",
+  "ja": "ブリザド",
+  "k": "single",
+  "why": "마티우스 전 단일 대상 블리자드(1초 시전) — 쫄(얼음 아제르 등)의 단일 공격으로 추정.",
+  "miss": "정상.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "바위 가르기",
+  "en": "Rock Cutter",
+  "ja": "ロックカッター",
+  "k": "tb",
+  "why": "하쉬말 강한 탱버(정면 4m 부채꼴).",
+  "miss": "탱커 말고 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.ts",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "동천격",
+  "en": "Flash-freeze",
+  "ja": "凍天撃",
+  "k": "avoid",
+  "why": "마티우스가 쓰는 즉시 부채꼴(12m) · 물방울 단계에 17초마다. 정확한 판정은 확인 못 함.",
+  "miss": "맞으면 실수로 보되 확인 못 함.",
+  "conf": "low",
+  "src": [
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "퀘이쟈",
+  "en": "Quake IV",
+  "ja": "クエイジャ",
+  "k": "raid",
+  "why": "하쉬말 전체 공격.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "낙석",
+  "en": "Falling Rock",
+  "ja": "落石",
+  "k": "spread",
+  "why": "하쉬말 산개 원.",
+  "miss": "대상 정상 · 겹치면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "대낙석",
+  "en": "Falling Boulder",
+  "ja": "大落石",
+  "k": "stack",
+  "why": "하쉬말 쉐어.",
+  "miss": "정상.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "대지의 망치",
+  "en": "Earth Hammer",
+  "ja": "大地のハンマー",
+  "k": "avoid",
+  "why": "거리 비례 · 반대쪽으로.",
+  "miss": "가까이서 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "돌격하는 칼날",
+  "en": "Extreme Edge",
+  "ja": "ブーストエッジ",
+  "k": "avoid",
+  "why": "불타는 쪽 가로지르기.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "무너지는 탑",
+  "en": "Towerfall",
+  "ja": "倒壊",
+  "k": "avoid",
+  "why": "잘린 탑이 쓰러짐 · 아래면 즉사.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "성천폭격타",
+  "en": "Crush Helm",
+  "ja": "星天爆撃打",
+  "k": "tb",
+  "why": "로포칼레 탱버.",
+  "miss": "탱커 말고 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "명계공규타",
+  "en": "Crush Weapon",
+  "ja": "冥界恐叫打",
+  "k": "avoid",
+  "why": "무작위 사람 발밑 원.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "인마전차",
+  "en": "Chariot",
+  "ja": "人馬戦車",
+  "k": "tgt",
+  "why": "무작위 한 명에게 돌진.",
+  "miss": "대상 정상 · 곁 사람 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "위풍당당",
+  "en": "Pomp and Circumstance",
+  "ja": "威風堂々",
+  "k": "avoid",
+  "why": "로포칼레 아래 거리 비례.",
+  "miss": "가까이서 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "통타",
+  "en": "Crippling Blow",
+  "ja": "痛打",
+  "k": "tb",
+  "why": "아르가스 탱버.",
+  "miss": "탱커 말고 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "파이쟈",
+  "en": "Fire IV",
+  "ja": "ファイジャ",
+  "k": "raid",
+  "why": "아르가스 전체.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "천수무쌍검",
+  "en": "Unrelenting",
+  "ja": "千手無双剣",
+  "k": "avoid",
+  "why": "부채꼴 다섯.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "냉혈난무",
+  "en": "Coldblood",
+  "ja": "冷血乱舞",
+  "k": "raid",
+  "why": "거리 비례 · 멀리.",
+  "miss": "정상(가까우면 실수).",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "블리자쟈",
+  "en": "Blizzard IV",
+  "ja": "ブリザジャ",
+  "k": "avoid",
+  "why": "마티우스 거리 비례 · 안전 자리로.",
+  "miss": "크게 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/alliance/royal_city_of_rabanastre.txt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ }
+]

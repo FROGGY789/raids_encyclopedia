@@ -1,0 +1,1448 @@
+[
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "모그의 빛",
+  "en": "Searing Moglight",
+  "ja": "ライト・オブ・モグ",
+  "k": "tb",
+  "why": "쿠뿌디 쿠뿌(하늘·나이트)가 자기 탱커에게 쓰는 시전 없는 짧은 전방 부채꼴(r6). 맞은 사람에게 모그어둠 과민증(모그의 그림자 피해 증가)을 남겨 두 탱커가 각자 담당 가신을 고정함.",
+  "miss": "탱커가 아닌 사람이 쿠뿌디 쿠뿌 정면에 서서 맞으면 실수. 담당이 아닌 탱커(모그빛 과민증 보유)가 맞아도 실수.",
+  "conf": "mid",
+  "src": [
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://gameranbu.jp/ff14/8c16a08798529a9aa2b1",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "모그의 그림자",
+  "en": "Stifling Mogdark",
+  "ja": "シャドー・オブ・モグ",
+  "k": "tb",
+  "why": "쿠뿌타 카빠(빨강·전사)가 자기 탱커에게 쓰는 시전 없는 짧은 전방 부채꼴(r6). 맞은 사람에게 모그빛 과민증(모그의 빛 피해 증가)을 남김.",
+  "miss": "탱커가 아닌 사람이 쿠뿌타 카빠 정면에서 맞으면 실수. 반대 탱커(모그어둠 과민증 보유)가 맞으면 큰 피해라 실수.",
+  "conf": "mid",
+  "src": [
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://gameranbu.jp/ff14/8c16a08798529a9aa2b1",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "폼폼 메테오",
+  "en": "Pom Meteor",
+  "ja": "ポンポンメテオ",
+  "k": "avoid",
+  "why": "뿌쿠라 뿌키(보라·흑마)가 가끔 쓰는 작은 원형 장판 두 세트(r8, 3초 시전, 약 2초 간격). 장판이 보이면 밖으로.",
+  "miss": "장판 안에 있다가 맞으면 실수(두 번 맞으면 사망 위험).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "모그의 저주",
+  "en": "Mog Malison",
+  "ja": "モグの呪い",
+  "k": "tgt",
+  "who": "random",
+  "why": "뿌쿠라 뿌키가 무작위 2명에게 거는 디버프 기술(범위 없음). 모글빙글(회전모그마에 즉사)이 붙음 → 힐러가 에스나로 즉시 해제.",
+  "miss": "대상은 못 피함(정상). 실수는 맞은 게 아니라 회전모그마 전까지 에스나를 못 받은 것.",
+  "conf": "mid",
+  "src": [
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=20012",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "1000모그즈 돌진",
+  "en": "1000-kuponze Charge",
+  "ja": "1000モグズ・チャージ",
+  "k": "tb",
+  "why": "극왕 본인의 시전 없는 전방 부채꼴(r8) + MP 피해. 왕을 잡은 탱커만 정면에 두고 바깥을 보게 함.",
+  "miss": "탱커가 아닌 사람(특히 힐러·캐스터)이 왕 정면에서 맞으면 실수(MP까지 깎임).",
+  "conf": "mid",
+  "src": [
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "1000모그즈 후려치기",
+  "en": "1000-kuponze Swipe",
+  "ja": "1000モグズ・スワイプ",
+  "k": "tgt",
+  "who": "marker",
+  "why": "쿠뿌디 쿠뿌와 쿠뿌타 카빠가 표식 대상(보통 탱커) 쪽으로 동시에 쏘는 큰 부채꼴(r30, 3초 시전).",
+  "miss": "표식 대상 본인은 정상. 대상 쪽 부채꼴 안에 함께 있던 다른 사람은 실수.",
+  "conf": "mid",
+  "src": [
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "모그모그 삼각편대",
+  "en": "Delta Mog Attack",
+  "ja": "モグモグ・デルタアタック",
+  "k": "avoid",
+  "why": "「가신들이여, 힘을 합쳐 싸워라쿠뽀!」 뒤 가신 셋을 꼭짓점으로 한 삼각형 내부(중앙 포함) 범위, 1.5초 시전. 평소 중앙을 비우고 바깥으로.",
+  "miss": "삼각형 안(중앙)에 서 있다 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=20012",
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "삼라의 선왕",
+  "en": "Mog Creation",
+  "ja": "森羅善王",
+  "k": "avoid",
+  "why": "극왕이 기를 모아 쏘는 직선 레이저(폭 10, 2.5초 시전). 줄 밖으로.",
+  "miss": "직선 위에 있다 맞으면 실수(약하지만 피할 수 있음).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "회전모그마",
+  "en": "Moogle-Go-Round",
+  "ja": "モグリーゴーランド",
+  "k": "raid",
+  "why": "쿠뿌타 카빠가 쓰는 반경 50 사실상 전체 공격(8초 시전, 약 700). 폼폼 홀리와 함께 나오며, 모글빙글이 남은 사람만 즉사 → 힐러가 에스나.",
+  "miss": "모두 맞는 정상 기술. 모글빙글이 안 풀린 채 맞아 죽은 경우만 실수(대상자가 힐러 사거리 밖이었거나 힐러가 늦음).",
+  "conf": "mid",
+  "src": [
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=20012",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "속임수쿠뽀",
+  "en": "Fluff Ruffler",
+  "ja": "だまし撃ちクポ",
+  "k": "single",
+  "why": "뿌쿠나 빠코(노랑·도적)가 적개심 없이 아무에게나 달려가 쓰는 단일 공격. 가끔 매우 아픔(투혼 중첩 시 특히).",
+  "miss": "피할 수 없는 단일 공격이라 정상. 뿌쿠나 빠코에게 투혼을 쌓이게 한 탱커 운영이 문제일 뿐.",
+  "conf": "mid",
+  "src": [
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://gameranbu.jp/ff14/8c16a08798529a9aa2b1",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "기습쿠뽀",
+  "en": "Hair Splitter",
+  "ja": "不意打ちクポ",
+  "k": "single",
+  "why": "뿌쿠나 빠코의 단일 공격. 등 뒤에서 맞으면 피해가 큼(기습).",
+  "miss": "대상 선택은 못 피하므로 기본 정상. 뿌쿠나 빠코에게 등을 보이고 있다 큰 피해를 받으면 경미한 실수.",
+  "conf": "mid",
+  "src": [
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://gameranbu.jp/ff14/8c16a08798529a9aa2b1",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "모그리 사격",
+  "en": "Moogle Eye Shot",
+  "ja": "モーグリ・アイ・ショット",
+  "k": "single",
+  "why": "쿠뿌쿠 코기(초록·궁수)가 머리 위 여러 색(삼각) 표식 대상에게 3~5연발 단일 사격.",
+  "miss": "못 피함 → 정상. 힐러가 대상 회복.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://na.finalfantasyxiv.com/lodestone/character/1545872/blog/1076154",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=20012",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "폼폼 플레어",
+  "en": "Pom Flare",
+  "ja": "ポンポンフレア",
+  "k": "raid",
+  "why": "붉은 화면 → 뿌쿠라 뿌키 시전(8초). 여러 명이 때려 끊어야 함. 못 끊으면 전멸.",
+  "miss": "맞았다면 공대 전체가 끊기에 실패한 것(전멸) → 개인 실수 아님, 공대 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=20012",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "폼폼 홀리",
+  "en": "Pom Holy",
+  "ja": "ポンポンホーリー",
+  "k": "raid",
+  "why": "보라 바닥 → 쿠뿌로 키뿌(흰·백마) 시전(8초, 전체). 딜러가 때려 끊음.",
+  "miss": "맞았다면 끊기 실패(공대 실수).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=20012",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "모그리 죽음의 화살비",
+  "en": "Mograin of Death",
+  "ja": "モグレイン・オブ・デス",
+  "k": "tgt",
+  "who": "marker",
+  "why": "2단계부터 초록 표식 3명 주변 원형(r6). 대상은 아무도 없는 곳으로.",
+  "miss": "표식 대상은 정상. 대상 근처에서 같이 맞은 사람은 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=20012",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "모그 메테오",
+  "en": "Mog Meteor",
+  "ja": "モグルメテオ",
+  "k": "raid",
+  "why": "2→3단계 전환 때 전장 전체 큰 피해. 전원 중앙에 모여 보호막 받고 맞음.",
+  "miss": "정상. 쇠약·체력 미달로 죽었다면 개인 준비 부족.",
+  "conf": "high",
+  "src": [
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=20012",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "메멘토 모그리",
+  "en": "Memento Moogle",
+  "ja": "メメント・モーグリ",
+  "k": "raid",
+  "why": "3단계 가신 하나가 죽으면 극왕 시전 시작, 끝나면 전멸(시간 제한).",
+  "miss": "맞았다면 딜 체크 실패(공대 실수).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=20012",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "모그리 행진곡",
+  "en": "March of the Moogles",
+  "ja": "モーグリ行進曲",
+  "k": "avoid",
+  "why": "뿌쿠시 삐코(파랑·음유) 주변 원형 범위 노래.",
+  "miss": "뿌쿠시 삐코 근처에서 맞으면 실수.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://gameranbu.jp/ff14/8c16a08798529a9aa2b1",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "덤벼라쿠뽀!",
+  "en": "Come at Me Kupo",
+  "ja": "かかってこいクポ！",
+  "k": "tgt",
+  "who": "enmity2",
+  "why": "쿠뿌디 쿠뿌가 2순위 이하 3명에게 보라 선 → 노기 충천(도발) → 에스나.",
+  "miss": "대상은 정상. 에스나가 늦어 독늪에 끌려가 피해를 받으면 힐러 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ff14.inven.co.kr/dataninfo/duty/detail.php?code=20012",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "회전모그마",
+  "en": "Moogle-Go-Round",
+  "ja": "モグリーゴーランド",
+  "k": "avoid",
+  "why": "2차 호령에 극왕과 가신이 차례로 쓰는 큰 원형(r20, 9초 시전)으로 전장을 덮음. 다음 시전자 발밑 → 시전 끝난 쪽으로 옮겨 다니며 피함.",
+  "miss": "원 안에서 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "1000모그즈 돌진",
+  "en": "1000-kuponze Charge",
+  "ja": "1000モグズ・チャージ",
+  "k": "tb",
+  "why": "극왕의 단일 탱버(5초 시전).",
+  "miss": "탱커는 정상. 다른 사람이 맞았으면 어그로 문제.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "폼폼 더블 메테오",
+  "en": "Twin Pom Meteor",
+  "ja": "ポンポンダブルメテオ",
+  "k": "tb",
+  "why": "탱커 둘이 함께 맞는 탱커 쉐어 표식.",
+  "miss": "탱커는 정상. 탱커 아닌 사람이 끼어 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "모그 스톤쟈",
+  "en": "Mog Stone IV",
+  "ja": "モグルストンジャ",
+  "k": "stack",
+  "why": "극왕 쉐어 표식. 다 같이 모여 나눠 맞고 바로 흩어짐.",
+  "miss": "정상(혼자 맞아 죽으면 안 모인 사람들의 실수).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "모그리 죽음의 화살비",
+  "en": "Mograin of Death",
+  "ja": "モグレイン・オブ・デス",
+  "k": "spread",
+  "why": "전원에게 원형(r6) → 흩어짐.",
+  "miss": "겹쳐서 두 번 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "폼폼 메테오",
+  "en": "Pom Meteor",
+  "ja": "ポンポンメテオ",
+  "k": "raid",
+  "why": "빨간 원(탑) 4개에 모그리 머리가 떨어짐 → 원 안에 들어가 받아야 전체 피해를 막음.",
+  "miss": "원 처리 성공 시 받는 피해는 정상. 대폭발(전체)이 나면 탑 미처리 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "폭발",
+  "en": "Explosion",
+  "ja": "爆発",
+  "k": "stack",
+  "why": "폼폼 메테오 원(탑)에 들어가 받는 피해(r5).",
+  "miss": "탑 처리자는 정상.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "대폭발",
+  "en": "Big Explosion",
+  "ja": "大爆発",
+  "k": "raid",
+  "why": "폼폼 메테오 원을 아무도 안 받으면 터지는 전체 피해.",
+  "miss": "나왔다면 탑 미처리(공대 실수).",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "모그 혜성",
+  "en": "Mog Comet",
+  "ja": "モグルコメット",
+  "k": "avoid",
+  "why": "무작위 사람을 쫓아오는 원형 장판.",
+  "miss": "장판에 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "폼폼 스톤가",
+  "en": "Pom Stone III",
+  "ja": "ポンポンストンガ",
+  "k": "avoid",
+  "why": "중앙 → 가장자리 순서의 원·도넛 범위. 먼저 터진 곳으로 이동.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "폼폼 늪",
+  "en": "Pom Bog",
+  "ja": "ポンポンスワンプ",
+  "k": "avoid",
+  "why": "중앙 독 장판(r8).",
+  "miss": "장판 안에서 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "삼라의 선왕",
+  "en": "Mog Creation",
+  "ja": "森羅善王",
+  "k": "avoid",
+  "why": "모그 스톤쟈 직후 직선 레이저. 쉐어 후 흩어져 피함.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "모그요일 밤의 열기",
+  "en": "Moggleday Night Fever",
+  "ja": "モグリーナイトフィーバー",
+  "k": "avoid",
+  "why": "뿌쿠시 삐코의 큰 부채꼴(r30).",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "폼폼 홀리",
+  "en": "Pom Holy",
+  "ja": "ポンポンホーリー",
+  "k": "raid",
+  "why": "극왕의 전체 피해(일부 춤 디버프).",
+  "miss": "정상.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "모그 찌르기",
+  "en": "Moogle Thrust",
+  "ja": "モグスラスト",
+  "k": "tb",
+  "why": "뿌쿠나 빠코의 탱버.",
+  "miss": "탱커 외가 맞으면 어그로 문제.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "100모그즈 후려치기",
+  "en": "1000-kuponze Swipe",
+  "ja": "100モグズ・スワイプ",
+  "k": "avoid",
+  "why": "쿠뿌타 카빠의 전방 부채꼴(r20).",
+  "miss": "탱커가 아닌 사람이 정면에서 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "회전 모그방패",
+  "en": "Spinning Mogshield",
+  "ja": "スピニングモグシールド",
+  "k": "avoid",
+  "why": "쿠뿌디 쿠뿌 주변 원형(r6).",
+  "miss": "근처에서 맞으면 실수(탱커는 피할 수 없으면 정상 처리 가능).",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "선왕 모그루 모그 XII세 토벌전",
+  "ko": "메멘토 모그리",
+  "en": "Memento Moogle",
+  "ja": "メメント・モーグリ",
+  "k": "raid",
+  "why": "가신 페이즈 종료 시 극왕 등장 전체 피해.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Hard)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "돌진",
+  "en": "Rush (Charging Bite / Claw Swipe)",
+  "ja": "突進",
+  "k": "avoid",
+  "why": "무작위 대상 쪽으로 몸을 돌린 뒤 덤벼드는 돌진(직선 폭 8~10, 1~2초 예고). 대상 포함 전원이 옆으로 비켜 피함(3페이즈는 발톱 + 독).",
+  "miss": "맞으면 실수(대상 본인도 옆으로 피할 수 있음).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "화염쓸기",
+  "en": "Sweeping Flames",
+  "ja": "スウィーピングフレイム",
+  "k": "avoid",
+  "why": "3페이즈 전방 부채꼴(불붙은 입 예고). 뒤·옆·멀리로.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "꼬리 휘두르기",
+  "en": "Tail Swing (Tail Swipe)",
+  "ja": "テールスイング",
+  "k": "avoid",
+  "why": "오른쪽을 보며 꼬리를 든 뒤 반시계 180도×2 휘두르기(넉백·기절). 왼쪽 옆구리나 사거리 밖.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "꼬리 매타작",
+  "en": "Tail Smash (Whipping Bite 뒤쪽)",
+  "ja": "テールスマッシュ",
+  "k": "avoid",
+  "why": "앞뒤 물기의 뒤쪽 꼬리 공격(부채꼴 r11). 옆구리로.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "으깨기",
+  "en": "Mangle",
+  "ja": "アギト",
+  "k": "avoid",
+  "why": "1·2페이즈 앞뒤 물기의 앞쪽 물기 / 3페이즈 전방 부채꼴. 옆구리나 뒤로.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "반동 화염",
+  "en": "Flaming Recoil (Evasive Breath)",
+  "ja": "フレイムリコイル",
+  "k": "avoid",
+  "why": "대상 쪽으로 머리를 숙인 뒤 뒤로 뛰며 전방에 화염(화상·넉백). 예고가 가장 짧음.",
+  "miss": "맞으면 실수(예고가 짧아 경미한 실수).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "하늘의 왕",
+  "en": "King of the Skies",
+  "ja": "空の王者",
+  "k": "avoid",
+  "why": "2페이즈 끝 전장 전체 화염 → 가루라 시체 뒤에 숨어 피함. 딜 체크 실패·시간 제한 시엔 전멸기.",
+  "miss": "가루라 시체 뒤가 아니어서 맞으면 실수. 시간 제한(전멸)이면 공대 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "화염구",
+  "en": "Fireball",
+  "ja": "ファイアボール",
+  "k": "stack",
+  "why": "3페이즈 쉐어 표식 불덩이 3연속(5초 시전 후 2번 더), 맞은 자리에 불 장판. 다 같이 모여 나눔(1페이즈 표식 불덩이는 혼자 맞는 산개형).",
+  "miss": "쉐어 참여는 정상. 3페이즈엔 혼자 맞게 둔 것이 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "화염 숨결",
+  "en": "Fire Breath",
+  "ja": "ファイアブレス",
+  "k": "tgt",
+  "who": "marker",
+  "why": "데이터상 5초 시전 원형(r5) 불덩이 → 1페이즈 표식 대상 불덩이로 추정. 대상은 파티에서 떨어져 혼자 맞음.",
+  "miss": "대상은 정상. 대상 곁에서 같이 맞은 사람은 실수.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "흐느낌",
+  "en": "Heave",
+  "ja": "しゃくり上げ",
+  "k": "tb",
+  "why": "2페이즈 쫄(가루라로 추정)의 시전 없는 전방 부채꼴(r9). 탱커가 파티 반대쪽으로 돌려 잡음.",
+  "miss": "탱커는 정상. 다른 사람이 정면에서 맞으면 실수.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "자장가",
+  "en": "Lullaby",
+  "ja": "ララバイ",
+  "k": "avoid",
+  "why": "2페이즈 쫄의 주변 원형(r3, 3초 시전, 수면 추정).",
+  "miss": "근처에서 맞으면 실수.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "광범위 블래스터",
+  "en": "Wide Blaster",
+  "ja": "ワイドブラスター",
+  "k": "avoid",
+  "why": "2페이즈 커얼의 넓은 부채꼴(r31, 5.5초 시전). 커얼 먼저 잡고 파티 반대로 돌림.",
+  "miss": "맞으면 실수(탱커가 시전 중 빠져나갈 수 있음).",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "포효",
+  "en": "Roar",
+  "ja": "咆哮",
+  "k": "raid",
+  "why": "약 1분마다 전체 피해(피할 수 없음).",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "우렁찬 외침",
+  "en": "Disorienting Groan",
+  "ja": "雄叫び",
+  "k": "raid",
+  "why": "70% 중앙에서 기절 포효.",
+  "miss": "정상.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "돌려차기",
+  "en": "Spinkick",
+  "ja": "回し蹴り",
+  "k": "avoid",
+  "why": "2페이즈 쫄의 부채꼴(r8, 3초 시전).",
+  "miss": "맞으면 실수.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "할퀴기",
+  "en": "Rake",
+  "ja": "ひっかき",
+  "k": "auto",
+  "why": "쫄(가루라 추정)의 단일 평타성 공격.",
+  "miss": "정상(탱커).",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "돌진",
+  "en": "Rush (Charging Bite / Claw Swipe)",
+  "ja": "突進",
+  "k": "avoid",
+  "why": "무작위 대상 쪽으로 몸을 돌린 뒤 덤벼드는 돌진(넉백·기절). 대상 포함 옆으로 비킴.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "으깨기",
+  "en": "Mangle",
+  "ja": "アギト",
+  "k": "avoid",
+  "why": "앞뒤 물기의 앞 물기 / 3페이즈 전방 부채꼴.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "꼬리 휘두르기",
+  "en": "Tail Swing (Tail Swipe)",
+  "ja": "テールスイング",
+  "k": "avoid",
+  "why": "반시계 180도×2 꼬리 휘두르기. 왼쪽 옆구리나 사거리 밖.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "화염쓸기",
+  "en": "Sweeping Flames",
+  "ja": "スウィーピングフレイム",
+  "k": "avoid",
+  "why": "3페이즈 전방 부채꼴.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "꼬리 매타작",
+  "en": "Tail Smash (Whipping Bite 뒤쪽)",
+  "ja": "テールスマッシュ",
+  "k": "avoid",
+  "why": "앞뒤 물기의 뒤쪽 꼬리.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "반동 화염",
+  "en": "Flaming Recoil (Evasive Breath)",
+  "ja": "フレイムリコイル",
+  "k": "avoid",
+  "why": "뒤로 뛰며 전방 화염.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "화염구",
+  "en": "Fireball",
+  "ja": "ファイアボール",
+  "k": "stack",
+  "why": "3페이즈 쉐어 표식 불덩이(1페이즈 표식 불덩이는 혼자).",
+  "miss": "3페이즈 쉐어 참여는 정상.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "화염 숨결",
+  "en": "Fire Breath",
+  "ja": "ファイアブレス",
+  "k": "tgt",
+  "who": "marker",
+  "why": "1페이즈 표식 대상 불덩이로 추정. 대상은 파티에서 떨어짐.",
+  "miss": "대상 곁에서 같이 맞은 사람은 실수.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "하늘의 왕",
+  "en": "King of the Skies",
+  "ja": "空の王者",
+  "k": "avoid",
+  "why": "가루라 시체 뒤에 숨어 피하는 전장 전체 화염(딜 체크 실패 시 전멸).",
+  "miss": "시체 뒤가 아니면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "포효",
+  "en": "Roar",
+  "ja": "咆哮",
+  "k": "raid",
+  "why": "전체 피해·기절.",
+  "miss": "정상.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "광범위 블래스터",
+  "en": "Wide Blaster",
+  "ja": "ワイドブラスター",
+  "k": "avoid",
+  "why": "커얼의 넓은 부채꼴.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "흐느낌",
+  "en": "Heave",
+  "ja": "しゃくり上げ",
+  "k": "tb",
+  "why": "쫄(가루라 추정) 전방 부채꼴.",
+  "miss": "탱커 외 실수.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "자장가",
+  "en": "Lullaby",
+  "ja": "ララバイ",
+  "k": "avoid",
+  "why": "쫄 주변 원형(r3).",
+  "miss": "맞으면 실수.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "블리자드",
+  "en": "Blizzard",
+  "ja": "ブリザド",
+  "k": "single",
+  "why": "찬드라하스 전 쫄 정령 가나가 쓰는 단일 대상 마법(1초 시전).",
+  "miss": "피할 수 없음 → 정상.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "관통산탄",
+  "en": "Surpanakha",
+  "ja": "徹甲散弾",
+  "k": "tgt",
+  "who": "enmity2",
+  "why": "충천격 뒤 서브탱커에게 붉은 표식 → 그 방향 전방 넓은 부채꼴(r40)이 3번/10번 연속. 대상은 파티 반대로 돌림.",
+  "miss": "대상(서브탱커) 정상. 부채꼴 안에 같이 있던 다른 사람은 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "반의",
+  "en": "Revengeance",
+  "ja": "反意",
+  "k": "avoid",
+  "why": "측면 방어/전후 방어 막이 있는 쪽에서 공격하면 공격자에게 돌아오는 반격(피해 작음).",
+  "miss": "맞았다면 막이 있는 방향에서 공격한 것 → 경미한 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "맹염: 전개",
+  "en": "Slaughter",
+  "ja": "猛焔【破】",
+  "k": "avoid",
+  "why": "전방 넓은 부채꼴 → 십자 불길 직선 → 표식 2명 주변 큰 원(r12)으로 이어지는 연속기. 뒤로 돌아가고, 표식자는 서로 반대 끝으로.",
+  "miss": "부채꼴·십자에 맞으면 실수. 원(r12) 부분은 표식 대상 본인이면 정상이고 곁의 사람만 실수(로그 이름이 같아 구분 필요).",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "맹염: 발단",
+  "en": "Prelude to Slaughter",
+  "ja": "猛焔【序】",
+  "k": "avoid",
+  "why": "라바나 주변 → 직선 → 바깥 전체 순서 범위(긴 시전).",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "맹염: 절정",
+  "en": "Swift Slaughter",
+  "ja": "猛焔【急】",
+  "k": "tgt",
+  "who": "marker",
+  "why": "흰 표식 대상에게 차례로 돌진 → 바깥 도넛 → 중앙 원. 표식자는 흩어짐.",
+  "miss": "표식 대상 정상. 돌진 길·도넛·원에 함께 맞은 사람은 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "무신섬",
+  "en": "Blinding Blade",
+  "ja": "武神閃",
+  "k": "tb",
+  "why": "탱커 대상 전방 부채꼴.",
+  "miss": "탱커 외가 맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "귀무신",
+  "en": "Tapasya",
+  "ja": "鬼武神",
+  "k": "tb",
+  "why": "전방 넉백 3연타(탱커 쪽). 1타 후 옆으로.",
+  "miss": "탱커 외 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "불멸혼",
+  "en": "Atma-Linga",
+  "ja": "アートマリンガ",
+  "k": "raid",
+  "why": "전체 피해(가끔 2연속).",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "충천격",
+  "en": "Pillars of Heaven",
+  "ja": "衝天撃",
+  "k": "raid",
+  "why": "중앙에서 밖으로 넉백하는 전체 공격. 울타리가 남은 쪽을 등지고.",
+  "miss": "피해는 정상(낙사는 실수).",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "투기포",
+  "en": "the Rose of Hate",
+  "ja": "闘気砲",
+  "k": "avoid",
+  "why": "직선 범위.",
+  "miss": "맞으면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "투기탄",
+  "en": "the Rose of Conviction",
+  "ja": "闘気弾",
+  "k": "tgt",
+  "who": "marker",
+  "why": "4명에게 연결된 구슬 → 각자 자기 구슬만 받음(받피증).",
+  "miss": "자기 구슬은 정상, 남의 구슬에 맞으면 실수.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "달빛",
+  "en": "Laughing Moon",
+  "ja": "月光",
+  "k": "raid",
+  "why": "찬드라하스 전 남은 검 수만큼 전체 피해 + 받피증.",
+  "miss": "정상(나비/가나 처치 실패의 결과).",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "찬드라하스",
+  "en": "Chandrahas",
+  "ja": "チャンドラハース",
+  "k": "raid",
+  "why": "궁극기 전체 피해.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)",
+   "https://gameranbu.jp/ff14/609a5713a3a6a8707ba5",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "바다 가르기",
+  "en": "Seasplitter",
+  "ja": "海割り",
+  "k": "avoid",
+  "why": "야타의 거울 대상이 밀려난 길만 빼고 전장을 덮는 직선 범위(번개 저항 감소). 대상과 스사노오 사이 가는 줄로 이동.",
+  "miss": "줄 밖에서 맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "방전",
+  "en": "Shock",
+  "ja": "放電",
+  "k": "tb",
+  "why": "2페이즈 가장자리에서 중앙으로 떠오는 번개 구슬이 사람과 닿으면 주변(r6) 폭발. 서브탱커가 미리 몸으로 터뜨림.",
+  "miss": "담당 탱커는 정상. 다른 사람이 터뜨리거나 휘말리면 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://ffxiv.gamerescape.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "바위 뒤섞기",
+  "en": "the Altered Gate",
+  "ja": "岩戸返し",
+  "k": "single",
+  "why": "아마노이와토: 한 명을 돌에 가둔 뒤 가짜 돌 2개와 섞는 동작(범위 없음).",
+  "miss": "피할 수 없음 → 정상. 실수는 엉뚱한 돌을 쳐서 바위 조이기를 허용한 것.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "바위 조이기",
+  "en": "the Sealed Gate",
+  "ja": "岩戸閉め",
+  "k": "single",
+  "why": "갇힌 돌을 15초 안에 못 깨면 안의 사람 사망.",
+  "miss": "맞았다면 공대가 돌을 못 깬 것(공대 실수).",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "강력 공격",
+  "en": "assail",
+  "ja": "強撃",
+  "k": "tb",
+  "why": "시전 없는 탱버.",
+  "miss": "탱커 정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "나선 해협",
+  "en": "Rasen Kaikyo",
+  "ja": "螺旋海峡",
+  "k": "avoid",
+  "why": "전원 발밑 원형(r6) → 비킴. 맞으면 번개 저항 감소.",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "야타의 거울",
+  "en": "Yata-no-Kagami",
+  "ja": "ヤタノカガミ",
+  "k": "tgt",
+  "who": "marker",
+  "why": "빨간 표식 1명 피해 + 넉백 → 바다 가르기 안전 줄 결정.",
+  "miss": "대상 정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "산바람",
+  "en": "Brightstorm",
+  "ja": "晴嵐",
+  "k": "stack",
+  "why": "야타 대상에게 쉐어(r6).",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "구름 방전",
+  "en": "the Parting Clouds",
+  "ja": "雲間放電",
+  "k": "avoid",
+  "why": "먹구름이 무작위 대상 쪽으로 쏘는 넓은 직선(마비, 3초).",
+  "miss": "맞으면 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "해풍참",
+  "en": "Stormsplitter",
+  "ja": "海嵐斬",
+  "k": "tb",
+  "why": "직선 탱버.",
+  "miss": "탱커 정상, 직선 위 다른 사람은 실수.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "검압",
+  "en": "Sheer Force",
+  "ja": "剣圧",
+  "k": "raid",
+  "why": "2페이즈 칼 겨루기 중 전체 피해(추정).",
+  "miss": "정상.",
+  "conf": "low",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "아메노무라쿠모",
+  "en": "Ame-no-Murakumo",
+  "ja": "アメノムラクモ",
+  "k": "raid",
+  "why": "2페이즈 끝 전멸기(칼을 못 깨면) / 빨간 직선.",
+  "miss": "직선 위에서 맞으면 실수, 칼을 못 깨 전멸이면 공대 실수.",
+  "conf": "mid",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ },
+ {
+  "zone": "스사노오 토벌전",
+  "ko": "내기 선언",
+  "en": "Ukehi",
+  "ja": "宇気比",
+  "k": "raid",
+  "why": "전체 피해 1~2회.",
+  "miss": "정상.",
+  "conf": "high",
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Pool_of_Tribute",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
+   "https://github.com/xivapi/ffxiv-datamining"
+  ]
+ }
+]
