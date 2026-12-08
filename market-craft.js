@@ -31,6 +31,8 @@
   const SORTS_X = [['perCur', '🪙 화폐 1개당 많이 남는 순'], ['net', '💰 개당 많이 남는 순'], ['perDay', '🔥 잘 팔리는 순']];
   const ICON_X = { 군표: '🎖', '제작자·채집가 화폐': '🪙', '알라그 석판': '🔷', '기타 화폐': '🎟' };
   const curShort = c => String(c || '').replace(/용 화폐: /, ' ').replace(/^알라그 석판: (.+)$/, '석판($1)');
+  // 목록 초록 칸용 아주 짧은 화폐 이름 (쿠로의 상장: 금상 → 금상)
+  const curTiny = c => { const t = curShort(c); const i = t.lastIndexOf(': '); return i >= 0 ? t.slice(i + 2) : t; };
   const perTxt = v => v == null || !isFinite(v) ? '-' : (v < 0 ? '−' : '') + (Math.abs(v) >= 100 ? gil(Math.abs(v)) : Math.abs(v) >= 10 ? Math.abs(v).toFixed(1) : Math.abs(v).toFixed(2));
   const MKEY = 'jamkeon.mkt.make';
   const perDayTxt = v => !v ? '0' : v >= 10 ? gil(v) : v >= 1 ? v.toFixed(1) : v.toFixed(2);
@@ -108,6 +110,8 @@
 .mkc .pill{justify-self:end;text-align:center;border-radius:12px;padding:7px 9px;min-width:96px;background:var(--good);color:#fff;font-variant-numeric:tabular-nums}
 .mkc .pill b{display:block;font-size:15px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
 .mkc .pill small{display:block;font-size:11.5px;font-weight:600;opacity:.9}
+.mkc .pill{max-width:100%;min-width:0}
+.mkc.xx .rhead,.mkc.xx .row{grid-template-columns:34px 44px minmax(0,1fr) 92px 120px 128px}.mkc .pill small.cu{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
 .mkc .pill.mid{background:#4aa878}.mkc .pill.low{background:#8fcfaa;color:#0f4a2a}.mkc .pill.neg{background:var(--bad)}.mkc .pill.na{background:#ece9f4;color:var(--sub)}
 .mkc .row.dim{opacity:.62}
 .mkx-mode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
@@ -210,7 +214,7 @@
 .mkc .chip,.mkc .sw button{transition:background .2s,color .2s,border-color .2s,box-shadow .2s}
 .mkc .pill,.mkc .row{transition:background .18s,box-shadow .18s}
 @media(prefers-reduced-motion:reduce){.mkc *{animation:none!important;transition:none!important}}
-@media(max-width:1100px){.mkc .pill small.dup{display:block}.mkc .rhead,.mkc .row{grid-template-columns:30px 40px minmax(0,1fr) 120px 104px}.mkc .rhead .c-spd,.mkc .row .spd{display:none}.mkc .ic{width:40px;height:40px;font-size:20px}}
+@media(max-width:1100px){.mkc.xx .rhead,.mkc.xx .row{grid-template-columns:30px 40px minmax(0,1fr) 110px 124px}.mkc .pill small.dup{display:block}.mkc .rhead,.mkc .row{grid-template-columns:30px 40px minmax(0,1fr) 120px 104px}.mkc .rhead .c-spd,.mkc .row .spd{display:none}.mkc .ic{width:40px;height:40px;font-size:20px}}
 @media(max-width:960px){
   .mkc .hero{grid-template-columns:repeat(2,minmax(0,1fr))}.mkc .hero .best{grid-column:1/-1}
   .mkc .grid{grid-template-columns:minmax(0,1fr)}
@@ -225,6 +229,7 @@
   .mkc .fpan{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:560px){
+  .mkc.xx .row{grid-template-columns:24px 38px minmax(0,1fr) auto}
   .mkx-mode small{display:none}.mkx-mode button{padding:12px 14px;gap:10px}.mkx-mode button .e{font-size:22px}.mkx-mode button b{font-size:15px}
   .mkc .hero .v{font-size:22px}.mkc .hero>div{padding:14px 15px}
   .mkc .rhead{display:none}
@@ -408,7 +413,7 @@
       <div class="nm"><b>${esc(r.name)}</b><span class="tags">${nameHq(r) ? '<i class="tg hq">✨ HQ</i>' : ''}${XX ? rateTag(r) : `<i class="tg">${esc(r.job)} Lv${r.level}${r.stars ? ' ' + '★'.repeat(r.stars) : ''}</i>`}${bds.map(badgeTag).join('')}</span></div>
       <div class="spd"><b>${perDayTxt(x.perDay)}개<small>/일</small></b><small>매물 ${gil(x.s.listings)}건</small><i><u style="width:${spdW}%"></u></i></div>
       <div class="pr"><b>${gil(x.s.sell)}<small style="display:inline;margin-left:2px">길</small></b><small>${NOCOST ? `세금 뒤 ${gil(x.s.sell == null ? null : x.s.sell * (1 - (lastC ? lastC.tax : 0)))}` : `재료비 ${gil(x.cost)}`}</small></div>
-      <div class="pill ${pillCls(x)}">${XX && x.net != null ? `<b>${perTxt(x.perCur)}길</b><small>${esc(curShort(r.job))} 1개당</small></div>` : `<b>${x.net == null ? '시세 없음' : sgn(x.net)}</b>${x.net == null ? '' : `<small${G ? ' class="dup"' : ''}>${G ? `하루 ${perDayTxt(x.perDay)}개` : pct(x.margin)}</small>`}</div>`}
+      <div class="pill ${pillCls(x)}">${XX && x.net != null ? `<b>${perTxt(x.perCur)}길</b><small class="cu" title="${esc(r.job)} 1개당">${esc(curTiny(r.job))}${curTiny(r.job).length > 7 ? '' : ' 1개당'}</small></div>` : `<b>${x.net == null ? '시세 없음' : sgn(x.net)}</b>${x.net == null ? '' : `<small${G ? ' class="dup"' : ''}>${G ? `하루 ${perDayTxt(x.perDay)}개` : pct(x.margin)}</small>`}</div>`}
       ${dim && x.why ? `<div class="why">${esc(x.why)}</div>` : ''}</div>`;
   }
   function filterSummary(S, meta) {
@@ -607,7 +612,7 @@
     const subs = UI.cat === '장비' ? (meta.subs && meta.subs['장비']) || [] : [];
     const sortLbl = (SORTS.find(s => s[0] === by) || SORTS[0])[1];
     const scroll = host.querySelector('.det') ? host.querySelector('.det').scrollTop : 0, qFocus = document.activeElement && document.activeElement.matches && document.activeElement.matches('.mkc .q input');
-    const html = `<div class="mkc">
+    const html = `<div class="mkc${XX ? ' xx' : ''}">
       <div class="hero">${XX ? heroX(hp, inScope, top, bestDaily, avgM) : `
         <div class="card best" data-id="${top ? top.r.id : ''}" role="button" tabindex="0"><div class="k">🏆 지금 제일 ${G ? '돈 되는 채집' : '남는 장사'} · ${esc(sortLbl.replace(/^\S+ /, ''))}</div>${top ? `<div class="nm"><span class="ic">${iconOf(top.r, true)}</span><span>${esc(top.r.name)}</span></div><div class="v">${sgn(top.net)}<small style="color:#d9d3ff">길 / 1개</small></div><div class="d">${G ? `${esc(top.r.job)} Lv${top.r.level}` : `수익률 ${pct(top.margin)}`} · 하루 ${perDayTxt(top.perDay)}개 팔림</div>` : '<div class="d" style="margin-top:10px">지금 필터를 통과한 템이 없어요</div>'}</div>
         <div class="card"><div class="k">✅ 추천 목록</div><div class="v">${gil(pass.length)}<small>개</small></div><div class="d">내 레벨로 ${G ? '캘' : '만들'} 수 있는 ${gil(inScope.length)}개 중 필터 통과</div></div>
