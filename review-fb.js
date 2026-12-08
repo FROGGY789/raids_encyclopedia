@@ -796,7 +796,7 @@
       if (L.every(x => has(x.id)) || !window.JamFight || !window.JamFight.digest) return fin();
       // 실패한 트라이는 진행 수에 안 잡혀서, 줄이 다 비면(분석이 다 끝나면) 그걸로 마무리
       let over = false; const end = () => { if (over) return; over = true; clearInterval(iv); fin(); };
-      const iv = setInterval(() => { if (!wRun && !WQ.length) end(); }, 1500);
+      const iv = setInterval(() => { if (prog) prog(L.filter(x => has(x.id)).length, L.length); if (!wRun && !WQ.length) end(); }, 1000);  // 이미 다른 곳(공격대 카드)에서 줄 선 트라이도 진행 수가 보이게
       warm(L, (k, n) => { if (prog) prog(k, n); if (k >= n) end(); });
     });
   }
