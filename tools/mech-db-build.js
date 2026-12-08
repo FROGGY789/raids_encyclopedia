@@ -5,6 +5,8 @@ const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, 'mech-research'), out = {}, rank = { high: 3, mid: 2, low: 1 };
 const ALIAS = { '보물고 우즈네어 운하': ['보물고 우즈네어 운하 심층', '보물고 우즈네어 운하 제전'] }; // 같은 몹이 나오는 다른 층
 // 검수에서 고친 것 (던전 이름 공백 뺀 것|기술 이름)
+// 화면에 나가는 문구에서 조사 메모(※…, 파일 이름·데이터 출처 이야기)를 뺌
+const clean = t => String(t || '').replace(/\s*※[^。\n]*/g, '').replace(/[^.·—]*\b[\w-]+\.(js|json|csv)\b[^.·—]*/g, '').replace(/\s*\((?:Watery Grave|Doom|Bomb Boulder|Nameless Soul)\)/g, '').replace(/\s*\([A-Z][A-Za-z' -]+\)/g, '').replace(/[A-Z][A-Za-z]+\//g, '').replace(/\s*[—-]\s*위키[^.·]*/g, '').replace(/\s*\(로그[^)]*\)/g, '').replace(/\s{2,}/g, ' ').replace(/[\s·—,]+$/, '').trim();
 const OVR = {
   '극라무토벌전|혼돈의 일격': { k: 'single', why: '라무가 가장 먼 사람 1명 + 무작위 1명에게 거는 혼돈 디버프(범위 없음) → 번개 폭풍 장판으로 풀어 줌. 대상 둘 다 피할 수 없음' },
   '진라무토벌전|혼돈의 일격': { k: 'single' },
@@ -17,10 +19,10 @@ fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().forEach(f => JSON.pa
   [x.zone].concat(ALIAS[x.zone] || []).forEach(z => {
     const zk = String(z).replace(/\s+/g, ''), t = out[zk] || (out[zk] = {}), old = t[x.ko];
     if (old && (rank[old[4]] || 0) >= (rank[x.conf] || 0)) return;
-    const o = OVR[zk + '|' + x.ko] || {}, k = o.k || x.k, why = String(o.why || x.why || '').trim();
+    const o = OVR[zk + '|' + x.ko] || {}, k = o.k || x.k, why = clean(o.why || x.why);
     // 대상 수: 설명의 「두 명 · 3명」 등 (무작위 대상 기술에서 그 수까지 맞은 건 전부 대상자로 봄)
     const cm = /(\d|한|두|세|네|둘|셋|넷)\s*명/.exec(why), cnt = cm ? ({ 한: 1, 두: 2, 둘: 2, 세: 3, 셋: 3, 네: 4, 넷: 4 }[cm[1]] || +cm[1] || 1) : 1;
-    t[x.ko] = [k, k === 'tgt' ? (o.who || x.who || '') : '', why, String(o.miss || x.miss || '').trim(), o.conf || x.conf || 'mid', cnt]; n++;
+    t[x.ko] = [k, k === 'tgt' ? (o.who || x.who || '') : '', why, clean(o.miss || x.miss), o.conf || x.conf || 'mid', cnt]; n++;
   });
 }));
 const body = '/* DB:BEGIN — tools/mech-db-build.js 로 만듦 (손으로 고치지 말 것) · [성격, 대상 규칙, 설명, 실수 기준, 확실도] */\nwindow.JAM_MECH_DB = ' + JSON.stringify(out) + ';\n/* DB:END */\n';
