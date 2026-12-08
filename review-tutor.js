@@ -50,7 +50,7 @@
 
     /* ---------- ① 기믹·이동 ---------- */
     const tankOnly = c => [...c.tg].every(x => U.roleOf((S.players.find(p => p.id === x) || {}).job) === 'T');
-    const hits = (dc.CL || []).filter(c => c.tg.has(id) && c.tg.size <= 2 && c.t < cut && !AUTO.test(String(c.n || '').trim()) && !U.FORCED.test(c.n) && !tankOnly(c));
+    const hits = (dc.CL || []).filter(c => c.tg.has(id) && c.tg.size <= 2 && c.t < cut && !AUTO.test(String(c.n || '').trim()) && !U.FORCED.test(c.n) && !tankOnly(c) && !(window.JAM_MECH && JAM_MECH.okHit(S.opt.replay, c.n, id, c.t)));
     hits.forEach(c => R.mech.push({ k: 'hit', t: c.t, n: c.n, g: c.g, amt: (c.ev.find(h => h.tid === id) || {}).amt || 0, with: c.tg.size }));
     (dc.spl || []).forEach(q => { if (q.t >= cut) return; if (q.ex.includes(id)) R.mech.push({ k: 'spl', t: q.t, n: q.n, car: q.carN }); else if (q.car.includes(id)) R.mech.push({ k: 'carry', t: q.t, n: q.n, ex: q.exN }); });
     ((dc.AU && dc.AU.get(id)) || []).filter(a => (a.k === 'v' || a.k === 'doom') && a.s < cut).forEach(a => { if (!R.mech.some(m => m.k === 'vuln' && m.n === a.n && Math.abs(m.t - a.s) < 1500)) R.mech.push({ k: 'vuln', t: a.s, n: a.n, d: a.e - a.s }); });
@@ -103,6 +103,12 @@
     raidR.forEach(r => { r.weak = !strong(r); });
     // 한 번도 안 쓴 기본 경감기는 언제든 쓸 수 있었던 것 → 「그때 쓸 수 있었던 것」에 넣음
     if (never.length) rows.forEach(r => { never.forEach(n => { const t0 = MITT[n]; if (!t0) return; const ok = r.tb ? t0[2] === 'self' || n === '앙갚음' : t0[2] === 'party' || t0[2] === 'en'; if (ok && !r.ready.includes(n)) r.ready.push(n); }); });
+    // 언제 썼으면 좋았나: 내 파티 경감·적 약화(안 쓴 기본기 포함)마다, 쓸 수 있었던 순간 중 제일 아프게 맞은 큰 공격 (재사용 시간 안 겹치게 최대 3번)
+    const sugK = [...new Set(MK.filter(k => k.type === 'party' || k.type === 'en').map(k => k.n).concat(never.filter(n => MITT[n] && MITT[n][2] !== 'self')))];
+    const hurt = r => r.avg * (1 + r.dead.length * .8) * (r.st === 'none' ? 1.8 : r.st === 'party' ? 1 : .35) / (1 + r.others.length * .35) * (r.weak ? .3 : 1);
+    const sug = sugK.map(n => { const cd = ((MK.find(k => k.n === n) || {}).cd) || (MITT[n] ? MITT[n][0] * 1000 : 90000), used = MK.find(k => k.n === n), pick = [];
+      raidR.filter(r => r.ready.includes(n) && !r.mine.includes(n)).sort((a, b) => hurt(b) - hurt(a)).forEach(r => { if (pick.length < 3 && pick.every(q => Math.abs(q.t - r.t) >= cd)) pick.push(r); });
+      return { n, never: !used, uses: used ? used.uses.length : 0, cd, at: pick.sort((a, b) => a.t - b.t).map(r => ({ t: r.t, n: r.n, avg: r.avg, dead: r.dead.length, st: r.st, on: r.mine.concat(r.others), why: r.dead.length ? `${r.dead.length}명 쓰러짐` : r.st === 'none' ? '아무 경감 없이 맞음' : r.avg >= raidMax * .8 ? '이 판에서 제일 아픈 공격' : r.others.length <= 1 ? '경감이 1개뿐이었음' : '크게 아팠던 공격' })) }; }).filter(x => x.at.length);
     const missed = raidR.filter(r => r.st === 'none' && r.ready.length).length + tbR.filter(r => r.st === 'none' && r.ready.length).length;
     const myUses = MK.filter(k => k.type === 'party' || k.type === 'en').reduce((a, k) => a + k.uses.filter(u => u < cut).length, 0);
     const parts = [];
@@ -110,7 +116,7 @@
     if (raidR.filter(r => !r.weak).length && (MK.some(k => k.type === 'party' || k.type === 'en') || never.length)) parts.push(1 - raidR.filter(r => r.st === 'none' && !r.weak).length / raidR.filter(r => !r.weak).length);
     if (myUses) parts.push(1 - wasted.filter(w => !/self/.test((kinds.get(w.n) || {}).type || '')).length / myUses);
     if (never.length && raidR.length) parts.push(Math.max(0, 1 - never.length * 0.35));
-    R.mit = { rows, wasted, never, MK, missed, score: parts.length ? Math.round(parts.reduce((a, x) => a + x, 0) / parts.length * 100) : null, raidN: raidR.length, tbN: tbR.length };
+    R.mit = { rows, wasted, never, MK, missed, sug, score: parts.length ? Math.round(parts.reduce((a, x) => a + x, 0) / parts.length * 100) : null, raidN: raidR.length, tbN: tbR.length };
 
     /* ---------- ③ 스킬 꼬임·순서 ---------- */
     const C = window.JAM_COMBO || {}, gcds = A.acts.filter(a => a.gcd);
@@ -128,7 +134,7 @@
     R.rot.comboN = cb ? cb.n : 0;
     R.rot.clip = (A.weaves || []).filter(w => w.t < cut && w.n >= 3).map(w => { const b = gcds.find(q => q.t > w.t + 100); const og = A.acts.filter(q => !q.gcd && q.t > w.t && (!b || q.t < b.t)); return { t: w.t, n: w.n, delay: w.delay, og: og.map(q => q.g), g0: (gcds.find(q => q.t === w.t) || {}).g, g1: b && b.g }; });
     R.rot.idle = A.abc.gaps.filter(g => g.t < cut).reduce((a, g) => a + g.d, 0);
-    R.rot.gaps = A.abc.gaps.filter(g => g.t < cut).slice(0, 8).map(g => { const be = A.acts.filter(a => a.t <= g.t).slice(-1)[0], af = A.acts.find(a => a.t > g.t + 500); const mv = (S.dc.CL || []).filter(c => c.t >= g.t && c.t <= g.t + g.d && c.tg.size >= 1).map(c => c.n); return { t: g.t, d: g.d, be: be && be.g, af: af && af.g, start: g.start, during: [...new Set(mv)].filter(n => !AUTO.test(n)).slice(0, 3) }; });
+    R.rot.gaps = A.abc.gaps.filter(g => g.t < cut).slice(0, 8).map(g => { const be = A.acts.filter(a => a.t <= g.t && a.gcd).slice(-1)[0], af = A.acts.find(a => a.t > g.t + 500 && a.gcd); const mv = (S.dc.CL || []).filter(c => c.t >= g.t && c.t <= g.t + g.d && c.tg.size >= 1).map(c => c.n); return { t: g.t, d: g.d, be: be && be.g, af: af && af.g, start: g.start, during: [...new Set(mv)].filter(n => !AUTO.test(n)).slice(0, 3) }; });
     R.rot.intr = (A.interrupted || []).filter(x => x.t < cut).map(x => ({ t: x.t, g: x.g, lost: x.lost }));
     // 버스트: 파티 시너지 구간(없으면 내 버스트 기술 기준 20초)
     const BIG = ((window.JamJobRules && window.JamJobRules.big) || {})[job] || [];
@@ -231,7 +237,14 @@
     if (c === 'mit') return [l.ready.length ? `내 「${l.ready.join('」「')}」 쿨이 있었음 → 이 공격 직전에` : '파티 경감이 비어 있던 공격 — 공략 노트 외생기 표에서 이 공격 담당 확인', '전체 공격 전엔 HP를 가득 채워 두기'];
     if (c === 'heal') return [`맞기 전 HP ${l.x.hpB != null ? Math.round(l.x.hpB) + '%' : '부족'} — 앞 공격 뒤 회복이 늦었음`, l.ready.length ? `스스로 「${l.ready[0]}」${U.JO(l.ready[0], '으로')} 버티기` : '자힐·포션으로 직접 채우기'];
     if (c === 'burst') return ['연달아 맞는 구간 — 첫 대에 경감, 둘째 대 전에 힐', '맞은 순서는 위 「무슨 일」 참고'];
-    return ['리플레이로 쓰러지기 직전 5초를 다시 보기'];
+    // 분류가 안 된 사망: 아는 것(맞은 인원·맞기 전 HP·공략 카드)으로 제안을 만듦
+    const o = [], n = l.x.n, hp = l.x.hpB, card = howCard(S, l.sk), noCard = /공략 카드가 아직 없음/.test(card[0]);
+    if (hp != null && hp >= 85) o.push(`HP ${Math.round(hp)}%에서 한 번에 쓰러짐 → 경감으로 버틸 공격이 아님, 자리를 피해야 함`);
+    else if (hp == null) o.push('맞기 직전 피해 기록 없이 바로 쓰러짐 → 한 방짜리(즉사) 기믹일 가능성이 큼, 피하는 자리를 외우기');
+    if (n != null && n <= 2) o.push(`이 공격은 ${n === 1 ? '나 혼자' : '2명만'} 맞음 → 나머지 파티원이 선 자리가 안전 지대 (「그 장면만 보기」의 초록 화살표 끝)`);
+    else if (n != null && n >= 3) o.push(`${n}명이 같이 맞음 → 공대 전체가 피하는 위치를 놓친 것, 이 기술 시간에 모일 자리를 공대에서 다시 정하기`);
+    { const k = String(l.sk || '').replace(/\s+/g, ''), own = card.filter(x => x.replace(/\s+/g, '').includes(k)); o.push(...(noCard ? card : (own.length ? own : card).slice(0, 2))); }
+    return o.length ? o.slice(0, 4) : ['리플레이로 쓰러지기 직전 5초를 다시 보기'];
   }
   function comboLine(S, c) {
     const nm = g => U.abName(S, g), ch = c.chain.map(g => `「${nm(g)}」`).join(' → ');
@@ -381,7 +394,17 @@
     if (c.role === 'T' && (c.tb || b.tb)) R.push(['탱버 생존기 켜고 받음', c.tb ? c.tbOk / c.tb : 0, b.tb ? b.tbOk / b.tb : 0, 1, v => Math.round(v * 100) + '%']);
     if (c.dps != null && b.dps != null) R.push(['초당 딜', c.dps, b.dps, 1, v => U.num(Math.round(v))]);
     if (c.mv != null && b.mv != null) R.push(['1분에 움직인 거리', c.mv, b.mv, 0, v => Math.round(v) + 'm']);
-    const row = ([k, x, y, dir, f]) => { const d = (x - y) * dir, cls = !dir || Math.abs(x - y) < 1e-9 ? '' : d > 0 ? 'up' : 'dn'; return `<tr class="${cls}"><th>${k}</th><td>${f(x)}</td><td>${f(y)}</td><td class="ar">${cls === 'up' ? '▲ 이번이 나음' : cls === 'dn' ? '▼ 잘한 판이 나음' : ''}</td></tr>`; };
+    const lostG = Math.round(Math.max(0, b.up - c.up) * (S.A && S.A.abc ? S.A.abc.effDur / S.A.abc.gcd : 0)), downS = Math.round(R0live(S) / 1000);
+    const why = (k, x, y, cls) => { if (!cls) return k === '1분에 움직인 거리' ? (Math.abs(x - y) < Math.max(8, y * .15) ? '비슷' : x > y ? `${Math.round(x - y)}m 더 뛰어다님` : `${Math.round(y - x)}m 덜 움직임`) : '같음 ✓';
+      const up = cls === 'up'; switch (k) {
+        case '점수': { const lp = (c.parts || []).map(q => ({ k: q.k, g: ((b.parts || []).find(z => z.k === q.k) || q).v - q.v })).filter(q => (up ? -q.g : q.g) >= 5).sort((m, n) => (up ? m.g - n.g : n.g - m.g)).slice(0, 2).map(q => q.k); return `${up ? '+' : '−'}${Math.abs(x - y)}점${lp.length ? ` · ${lp.join('·')}에서 ${up ? '앞섬' : '깎임'}` : ''}`; }
+        case '쓰러짐': return up ? `${y - x}번 덜 쓰러짐 ✓` : `${x - y}번 더 쓰러짐${downS ? ` → ${downS}초 동안 딜 0` : ''}`;
+        case '나만 맞은 피격·실수 디버프': return up ? `${y - x}번 덜 맞음 ✓` : `${x - y}번 더 맞음 → 힐러 부담`;
+        case 'GCD 쉬지 않음': return up ? `${Math.round((x - y) * 100)}%p 더 굴림 ✓` : `${Math.round((y - x) * 100)}%p 차이${lostG ? ` = GCD 약 ${lostG}번 덜 누름` : ''}`;
+        case '초당 딜': return up ? `+${Math.round((x / y - 1) * 100)}% ✓` : `−${Math.round((1 - x / y) * 100)}%${c.deaths > b.deaths ? ' · 쓰러짐 영향 큼' : c.up < b.up ? ' · GCD 공백 영향' : ' · 버스트 정렬 확인'}`;
+        default: return up ? `이번이 ${f0(k, x, y)} 나음 ✓` : `잘한 판이 ${f0(k, x, y)} 나음`; } };
+    const f0 = (k, x, y) => Math.round(Math.abs(x - y) * 100) + '%p';
+    const row = ([k, x, y, dir, f]) => { const d = (x - y) * dir, cls = !dir || Math.abs(x - y) < 1e-9 ? '' : d > 0 ? 'up' : 'dn'; return `<tr class="${cls}"><th>${k}</th><td>${f(x)}</td><td>${f(y)}</td><td class="ar">${U.esc(why(k, x, y, cls))}</td></tr>`; };
     const bp = new Map((b.parts || []).map(x => [x.k, x.v])), gaps = (c.parts || []).map(x => ({ k: x.k, g: (bp.get(x.k) ?? x.v) - x.v })).filter(x => x.g >= 10 && PARTW[x.k]).sort((x, y) => y.g - x.g).slice(0, 3);
     const head = C.top ? `<div class="tu-cmph top">${jst('참 잘했어요', '오늘 최고!', pp ? 'big' : 'sm')}<p><b>이 판이 오늘 ${C.n}판 중 제일 잘한 판!</b><span>아래는 그다음으로 잘한 ${bn}트와 비교 — 이번 판의 좋았던 점을 기억해 두기</span></p></div>`
       : `<div class="tu-cmph"><p><b>오늘 ${C.n}판 중 이 판은 ${C.rank}등</b><span>제일 잘한 판은 ${bn}트 (${b.score}점 ${b.grade}) — 그때처럼만 하면 됨</span></p></div>`;
@@ -391,9 +414,16 @@
     if (pp) return head + `<div class="tp-cmpg"><div>${tbl}${diff}</div>${maps ? `<div class="tu-cmpms">${maps}</div>` : ''}</div>`;
     return head + tbl + diff + (maps ? `<div class="tu-cmpms">${maps}</div>` : '');
   }
+  const R0live = S => { const R = S._tuR; return R ? R.live.filter(l => l.early).reduce((a, l) => a + (l.down || 0), 0) : 0; };
   function cmpFill(S) {
     const el = S.el && S.el.querySelector('.tu-cmp .tu-cmpb'); if (!el || !S._tuCmp) return;
     el.innerHTML = cmpBody(S, S._tuCmp);
+    // 다른 트라이를 다 불러왔으면 사망 TOP3를 「오늘 반복」까지 넣어서 다시 고름
+    const dt = S.el.querySelector('.tu-dtop'); if (dt && S._tuCmp.st !== 'load' && S.fb && S.fb.D && S._tuR && !dt.dataset.fb) {
+      const w = document.createElement('div'); w.innerHTML = chLive(S, S._tuR); const nd = w.querySelector('.tu-dtop'); if (!nd) return; nd.dataset.fb = '1'; dt.replaceWith(nd);
+      nd.querySelectorAll('.tu-dpp').forEach(b => b.addEventListener('click', () => ppt(S, b.dataset.dk)));
+      nd.querySelectorAll('[data-rp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (window.JamFB && window.JamFB.popReplay && S.opt.replay) window.JamFB.popReplay(S.opt.replay, +b.dataset.rp, U.zoneOf(S)); }));
+    }
   }
   /* ---------- 분야별 장 ---------- */
   function chMech(S, R) {
@@ -419,11 +449,23 @@
       <div class="meta">${R.role === 'T' ? '탱버에 생존기 켰나 + ' : ''}전체 공격이 막혔나 + 내 경감이 큰 공격에 들어갔나(허공에 안 썼나)를 합친 점수 · 큰 공격 ${M.raidN}번${M.tbN ? ` · 내 탱버 ${M.tbN}번` : ''}</div></div>
       <p class="tu-sub">내 경감기 <span class="meta">(이 판에서 쓴 것 · 재사용 시간은 게임 데이터${kit.some(k => k.est) ? ', * = 이 판 사용 간격으로 추정' : ''})</span></p>
       <div class="tu-kit">${kit.length ? kit.map(k => `<span>${ic(S, k.g, 24)}<b>${U.esc(k.n)}</b> <small>${k.uses.length}번 · ${Math.round(k.cd / 1000)}초${k.est ? '*' : ''} · ${{ party: '파티 경감', en: '적 약화', self: '내 생존기', heal1: '한 명 보호' }[k.type]}</small></span>`).join('') : '<span class="meta">경감기를 한 번도 안 씀</span>'}${M.never.map(n => `<span class="no"><b>${U.esc(n)}</b> <small>한 번도 안 씀</small></span>`).join('')}</div>
+      ${mitSug(S, R)}
       ${M.rows.length ? `<table class="tu-tab"><tr><th>시각</th><th>큰 공격</th><th>결과</th><th>켜져 있던 것</th><th>이랬어야</th></tr>${M.rows.map(r => `<tr class="tr-${r.st}"><td class="n">${U.mmss(r.t)}</td><td><b>${U.esc(r.n)}</b>${r.tb ? ' <span class="meta">탱버</span>' : ''}<div class="meta">1인 ${U.num(r.avg)}${r.weak ? ' · 약한 공격' : ''}${r.dead.length ? ` · <b style="color:#d6113f">${r.dead.length}명 사망</b>` : ''}</div></td><td>${st(r)}</td>
         <td>${r.mine.map(n => `<b>${U.esc(n)}</b>`).concat(r.others.map(U.esc)).join(' · ') || '-'}${r.raid && r.shield != null && R.role === 'H' ? `<div class="meta">보호막 ${Math.round(r.shield * 100)}%</div>` : ''}</td>
         <td>${r.st === 'none' && r.weak ? '<span class="meta">약한 공격 — 경감 안 써도 됨</span>' : r.st === 'none' ? (r.ready.length ? `${U.mmss(Math.max(0, r.t - 8000))}~${U.mmss(Math.max(0, r.t - 1000))} 사이 「${U.esc(r.ready[0])}」` : '<span class="meta">내 경감은 다 쿨 — 앞에서 아끼기</span>') : r.st === 'party' && r.ready.length && (r.dead.length || r.note === 'big') ? `세게 들어온 공격 → 「${U.esc(r.ready[0])}」 겹치기` : ''}</td></tr>`).join('')}</table>` : ''}
       ${M.wasted.length ? `<p class="tu-sub">허공에 쓴 경감 ${M.wasted.length}번</p><ul>${M.wasted.map(w => `<li><b>${U.mmss(w.t)}</b> 「${U.esc(w.n)}」 — 켜져 있는 동안 큰 공격 없음${w.next ? ` → 다음 큰 공격 ${U.mmss(w.next.t)} 「${U.esc(w.next.n)}」 직전으로 미루기` : ''}</li>`).join('')}</ul>` : ''}
       <p class="meta">○ = 다른 사람 경감으로 막혔으니 내 탓은 아님. ✘ 줄에서 「이랬어야」가 비어 있으면 그때 내 경감은 모두 쿨이었다는 뜻. 공략 노트의 외생기 표(📖 공략 보기 → 페이즈 머리)와 같이 보면 담당이 보임.</p>`;
+  }
+  // 외생기 언제 썼으면 좋았나: 기술마다 전투 막대(회색 = 큰 공격, 금색 = 내가 쓴 때, 초록 = 이때 썼으면) + 순간별 이유
+  function mitSug(S, R, pp) {
+    const G = R.mit.sug || []; if (!G.length) return '';
+    const D = Math.max(1, S.dur), x = t => (Math.max(0, Math.min(D, t)) / D * 100).toFixed(2) + '%', big = R.mit.rows.filter(r => r.raid);
+    const MKn = n => R.mit.MK.find(k => k.n === n);
+    return `<div class="tu-msg">${pp ? '' : '<p class="tu-sub">언제 썼으면 좋았나 <span class="meta">쓸 수 있었던(쿨이 돌아와 있던) 순간 중 파티가 제일 아프게 맞은 큰 공격 · 재사용 시간이 안 겹치게 골랐음</span></p>'}${G.slice(0, pp ? 2 : 4).map(g => { const k = MKn(g.n), dur = (k && k.dur) || (MITT[g.n] ? MITT[g.n][1] * 1000 : 15000);
+      return `<div class="tu-msr"><p class="tu-msh"><b>「${U.esc(g.n)}」</b>${g.never ? '<span class="tu-chip" style="background:#d6113f">한 번도 안 씀</span>' : `<span class="meta">${g.uses}번 씀</span>`}<span class="meta">재사용 ${Math.round(g.cd / 1000)}초 · 효과 ${Math.round(dur / 1000)}초</span></p>
+        <div class="tu-mbar">${big.map(r => `<i class="bg${r.weak ? ' wk' : ''}" style="left:${x(r.t)}" title="${U.mmss(r.t)} ${U.esc(r.n)}"></i>`).join('')}${(k ? k.uses : []).map(u => `<i class="us" style="left:${x(u)};width:${(dur / D * 100).toFixed(2)}%" title="${U.mmss(u)} 씀"></i>`).join('')}${g.at.map((a, i) => `<i class="go" style="left:${x(a.t - 4000)};width:${(Math.min(dur, 8000) / D * 100).toFixed(2)}%"></i><b class="gn" style="left:${x(a.t)}">${i + 1}</b>`).join('')}</div>
+        <ol class="tu-mal">${g.at.map(a => `<li><b>${U.mmss(Math.max(0, a.t - 6000))}~${U.mmss(Math.max(0, a.t - 1000))}</b> 사이에 → <b>${U.mmss(a.t)} 「${U.esc(a.n)}」</b> <span class="tu-why">${U.esc(a.why)}</span><span class="meta">1인 평균 ${U.num(Math.round(a.avg))} · 켜져 있던 경감 ${a.on.length ? a.on.map(U.esc).join('·') : '없음'}</span></li>`).join('')}</ol></div>`; }).join('')}
+      ${pp ? '' : '<p class="meta">막대: 회색 줄 = 큰 전체 공격 · 금색 = 내가 쓴 때(효과 시간만큼) · 초록 = 이때 썼으면 좋았을 자리</p>'}</div>`;
   }
   function chRot(S, R) {
     const nm = g => U.abName(S, g), X = R.rot, out = [];
@@ -460,19 +502,65 @@
     if (X.intr.length) out.push(`<h4>시전 끊김</h4><ul>${X.intr.slice(0, 5).map(x => `<li><b>${U.mmss(x.t)}</b> 「${U.esc(nm(x.g))}」 시전 중 움직여서 끊김 <span class="meta">약 ${sec(x.lost)} 손해</span></li>`).join('')}</ul>`);
     return out.join('');
   }
+  // 꼭 고칠 사망 TOP3: 내 실수(기믹)·혼자 맞음·오늘 여러 판 반복·전멸 전 위주
+  function deathPick(S, R) {
+    const F = S.fb && S.fb.D, me = nmK(R.me);
+    const rep = sk => F ? F.filter(d => d.id !== S.code && (d.deaths || []).some(x => nmK(x.name) === me && x.sk === sk)).length : 0;
+    const CS = { mech: 60, tank: 35, heal: 15, mit: 10, burst: 12 };
+    const L = R.live.map(l => { const r = rep(l.sk), same = R.live.filter(y => y.sk === l.sk).length, solo = l.x.n != null && l.x.n <= 2;
+      const tags = [];
+      if (l.x.cat === 'mech') tags.push(['내 실수', '#d6113f']); if (solo) tags.push([l.x.n === 1 ? '나 혼자 맞음' : '둘만 맞음', '#b4235a']);
+      if (r) tags.push([`오늘 ${r + 1}판에서 반복`, '#7b4fd6']); if (same > 1) tags.push([`이 판 ${same}번`, '#7b4fd6']);
+      if (l.first) tags.push(['전멸의 시작', '#e58a00']); if (!l.early) tags.push(['전멸 뒤', '#8a8796']);
+      return { l, rep: r, tags, sc: (CS[l.x.cat] || 5) + (solo ? 25 : 0) + (l.early ? 20 : -40) + (l.first ? 15 : 0) + 22 * Math.min(4, r) + 12 * (same - 1) }; });
+    const out = []; L.sort((a, b) => b.sc - a.sc).forEach(p => { if (out.length < 3 && !out.some(q => q.l.sk === p.l.sk)) out.push(p); });
+    return out;
+  }
   function chLive(S, R) {
     if (!R.live.length) return okLine('이 판에서 안 죽음');
-    return R.live.map(l => `<div class="tu-ev"><h4>${U.mmss(l.t)} 「${U.esc(l.sk)}」 — 사망 ${l.first ? '<span class="tu-chip" style="background:#d6113f">전멸의 시작</span>' : l.inChain ? '<span class="tu-chip" style="background:#e58a00">전멸 연쇄 중</span>' : ''}${U.nl(S, l.sk)}</h4>
+    const P = deathPick(S, R), hasRp_ = hasRp(S);
+    const top = `<div class="tu-dtop"><p class="tu-sub">꼭 고칠 사망 ${P.length}개 <span class="meta">내 실수·혼자 맞음·오늘 여러 판 반복된 것 순서${S.fb && S.fb.D ? '' : ' (다른 트라이를 불러오면 반복 여부도 반영됨)'}</span></p>${P.map((p, i) => { const l = p.l, mm = l.x.cat === 'mech' && l.sk ? miniMap(S, { t: l.t, n: l.sk }) : null;
+      return `<div class="tu-dc"><div class="tu-dch"><span class="tu-dn">${i + 1}</span><div><h4>${U.mmss(l.t)} 「${U.esc(l.sk)}」에 쓰러짐</h4><p class="tu-dtg">${p.tags.map(t => `<span class="tu-chip" style="background:${t[1]}">${U.esc(t[0])}</span>`).join(' ')}</p></div></div>
+        <div class="tu-dcb">${mm ? `<div class="tu-mapw">${mm.svg}</div>` : ''}<div><p>${U.esc(l.x.why)}</p>${mm && mm.lines[2] ? `<p class="meta">${U.esc(mm.lines[2])}</p>` : ''}<p class="tu-sub">이렇게</p><ol>${(p.rep ? [`오늘 ${p.rep + 1}판에서 같은 「${l.sk}」에 쓰러짐 → 반복되는 실수라 제일 먼저 고칠 것`] : []).concat(howDeath(S, l)).map(x => `<li>${U.esc(x)}</li>`).join('')}</ol>
+        <div class="tu-act">${hasRp_ ? `<button type="button" class="tu-rp tu-dpp" data-dk="death@${Math.round(l.t)}">🎞 그 장면만 해설과 함께 보기</button>` : ''}${rpBtn(S, l.t)}</div></div></div></div>`; }).join('')}</div>`;
+    return top + `<details class="tu-dall"><summary>사망 ${R.live.length}번 자세히 보기</summary>` + R.live.map(l => `<div class="tu-ev"><h4>${U.mmss(l.t)} 「${U.esc(l.sk)}」 — 사망 ${l.first ? '<span class="tu-chip" style="background:#d6113f">전멸의 시작</span>' : l.inChain ? '<span class="tu-chip" style="background:#e58a00">전멸 연쇄 중</span>' : ''}${U.nl(S, l.sk)}</h4>
       <p>${U.esc(l.x.why)}</p><ul>
         <li>맞기 전 HP: ${l.x.hpB != null ? Math.round(l.x.hpB) + '%' : '기록 없음'}</li>
         <li>그때 켜져 있던 경감·보호막: ${l.x.mit.length ? l.x.mit.map(a => U.esc(a.n)).join(' · ') : '<b style="color:#d6113f">없음</b>'}${l.ready.length ? ` · 쓸 수 있었던 내 것: <b>${l.ready.map(U.esc).join(' · ')}</b>` : ''}</li>
         <li>죽기 전 맞은 순서: ${l.x.ev.slice(-6).map(h => `${U.mmss(h.t)} ${U.esc(U.abName(S, h.g))} ${U.num(h.amt)}`).join(' → ') || '기록 없음'}</li>
         <li>쓰러져 있던 시간: ${sec(l.down)}${l.first && l.after ? ` · 그 뒤 ${l.after}명 연쇄` : ''}${!l.early ? ' <span class="meta">(전멸이 시작된 뒤라 숙제에선 뺌)</span>' : ''}</li></ul>
-      <p class="tu-sub">다음엔</p><ol>${howDeath(S, l).map(x => `<li>${U.esc(x)}</li>`).join('')}</ol>${rpBtn(S, l.t)}</div>`).join('');
+      <p class="tu-sub">다음엔</p><ol>${howDeath(S, l).map(x => `<li>${U.esc(x)}</li>`).join('')}</ol>${rpBtn(S, l.t)}</div>`).join('') + '</details>';
+  }
+  /* ---------- 직업 가이드: 이 던전 레벨 기준 버스트 여는 기술 · 방향 기술 · 기본 콤보 vs 내 콤보 ---------- */
+  const JK = { Paladin: 'PLD', Warrior: 'WAR', DarkKnight: 'DRK', Gunbreaker: 'GNB', WhiteMage: 'WHM', Scholar: 'SCH', Astrologian: 'AST', Sage: 'SGE', Monk: 'MNK', Dragoon: 'DRG', Ninja: 'NIN', Samurai: 'SAM', Reaper: 'RPR', Viper: 'VPR', Bard: 'BRD', Machinist: 'MCH', Dancer: 'DNC', BlackMage: 'BLM', Summoner: 'SMN', RedMage: 'RDM', Pictomancer: 'PCT' };
+  function kitOf(S, R) {
+    const K = window.JAM_JOBKIT && window.JAM_JOBKIT[JK[R.job] || R.job]; if (!K) return null;
+    const lv = U.lvOf(S) || 100, has = x => x[2] <= lv, A = S.A, used = g => A.acts.filter(a => a.g === g).length;
+    const burst = K.burst.filter(has).map(x => ({ g: x[0], n: x[1], lv: x[2], t: x[3], u: used(x[0]) }));
+    const posi = K.posi.filter(has).map(x => ({ g: x[0], n: x[1], lv: x[2], d: x[3], u: used(x[0]) }));
+    // 콤보: 레벨 안에서 배운 데까지 자르고, 겹치는 건 긴 것만
+    let paths = K.combo.map(p => { const q = []; for (const x of p) { if (!has(x)) break; q.push(x); } return q; }).filter(q => q.length >= 2);
+    const key = q => q.map(x => x[0]).join('>'); paths = paths.filter((q, i) => paths.findIndex(r => key(r) === key(q)) === i).filter(q => !paths.some(r => r.length > q.length && key(r).startsWith(key(q) + '>')));
+    const G = A.acts.filter(a => a.gcd).map(a => a.g);
+    const combos = paths.map(q => { const ids = q.map(x => x[0]); let full = 0, start = 0;
+      for (let i = 0; i < G.length; i++) if (G[i] === ids[0] && G[i + 1] === ids[1]) { start++; let k = 2; while (k < ids.length && G[i + k] === ids[k]) k++; if (k === ids.length) full++; }
+      return { q, full, start, aoe: /쐐기|회전|원|폭발|피의 비|팔괘/.test(q[0][1]) && q.length <= 3 && start === 0 }; });
+    return { lv, burst, posi, combos };
+  }
+  function kitHtml(S, R, pp) {
+    const K = kitOf(S, R); if (!K) return '';
+    const T = { b: ['내 버프', '#e8a400'], p: ['파티 시너지', '#7b4fd6'], g: ['큰 기술', '#d6113f'] }, D = { r: ['후방', '#d6113f'], f: ['측면', '#2f7bf0'] };
+    const order = ['p', 'b', 'g'], B = K.burst.slice().sort((a, b) => order.indexOf(a.t) - order.indexOf(b.t) || a.lv - b.lv);
+    const chip = (x, tag) => `<span class="tu-kc">${ic(S, x.g, pp ? 0 : 30)}<b>${U.esc(x.n)}</b><small>Lv${x.lv}${tag ? ' · ' + tag : ''} · 이 판 ${x.u}번</small></span>`;
+    const bHtml = B.length ? `<div class="tu-kg"><h5>버스트 여는 기술 <span class="meta">Lv${K.lv} 기준 · 파티 시너지 → 내 버프 → 큰 기술 순서로 20초 안에 몰기</span></h5><div class="tu-kr">${B.map((x, i) => `${i ? '<i class="tu-ka">›</i>' : ''}<span class="tu-kt" style="--c:${T[x.t][1]}">${T[x.t][0]}</span>${chip(x)}`).join('')}</div>${B.filter(x => !x.u).length ? `<p class="tu-kw">⚠ 이 판에서 한 번도 안 쓴 버스트 기술: <b>${B.filter(x => !x.u).map(x => U.esc(x.n)).join(' · ')}</b></p>` : ''}</div>` : '';
+    const pHtml = K.posi.length ? `<div class="tu-kg"><h5>방향 기술 <span class="meta">Lv${K.lv} 기준 · 보스의 그 방향에서 써야 위력이 붙음 · 못 맞추면 「진북」(Lv50)</span></h5><div class="tu-kr">${K.posi.map(x => `<span class="tu-kt" style="--c:${D[x.d][1]}">${D[x.d][0]}</span>${chip(x)}`).join('')}</div>${S.A.posi ? `<p class="meta">이 판 방향 판정: ${S.A.posi.n}번 중 ${S.A.posi.n - (S.A.posi.bad || []).length}번 성공</p>` : ''}</div>` : (MELEE.test(R.job) ? `<div class="tu-kg"><h5>방향 기술</h5><p class="meta">Lv${K.lv}에서는 방향 기술이 없음 — 자유롭게 서도 됨</p></div>` : '');
+    const cHtml = K.combos.length ? `<div class="tu-kg"><h5>기본 콤보 vs 내 콤보 <span class="meta">Lv${K.lv}에서 쓸 수 있는 콤보 · 이 판에서 시작한 횟수와 끝까지 이은 횟수</span></h5>${K.combos.map(c => { const bad = c.start && c.full < c.start, none = !c.start;
+      return `<div class="tu-kcb${bad ? ' bad' : none ? ' none' : ''}"><div class="tu-kr">${c.q.map((x, i) => `${i ? '<i class="tu-ka">›</i>' : ''}${chip({ g: x[0], n: x[1], lv: x[2], u: S.A.acts.filter(a => a.g === x[0]).length })}`).join('')}</div><p>${none ? (c.aoe ? '<span class="meta">광역 콤보 — 적이 여럿일 때만</span>' : '<b style="color:#d6113f">이 판에서 한 번도 안 씀</b> — 순환에 꼭 넣어야 하는 콤보') : `시작 ${c.start}번 · 끝까지 <b style="color:${bad ? '#d6113f' : '#1f8a55'}">${c.full}번</b>${bad ? ` — ${c.start - c.full}번은 중간에 끊김` : ' ✓'}`}</p></div>`; }).join('')}</div>` : '';
+    return bHtml + pHtml + cHtml ? `<div class="tu-kitw">${bHtml + pHtml + cHtml}</div>` : '';
   }
   function roleCk(S, R) {
     const RN = { T: '탱커', H: '힐러', D: '딜러' }[R.role] || '역할';
-    return `<section><h3>${RN} 점검 <small>${U.esc(U.jobKo(R.job))} · 역할마다 꼭 봐야 하는 것</small></h3><table class="tu-tab">${R.roleck.map(r => `<tr><td style="width:26px"><span class="tu-dot" style="background:${r[2] == null ? '#a3a0b5' : GC(r[2] * 100)}">${r[2] == null ? '?' : r[2] >= 0.8 ? '✓' : '!'}</span></td><td><b>${U.esc(r[0])}</b><div class="meta">${U.esc(r[1])}</div></td><td class="n" style="width:56px"><b>${r[2] == null ? '-' : Math.round(r[2] * 100) + '%'}</b></td></tr>`).join('')}</table></section>`;
+    return `<section><h3>${RN} 점검 <small>${U.esc(U.jobKo(R.job))} · 역할마다 꼭 봐야 하는 것</small></h3><table class="tu-tab">${R.roleck.map(r => `<tr><td style="width:26px"><span class="tu-dot" style="background:${r[2] == null ? '#a3a0b5' : GC(r[2] * 100)}">${r[2] == null ? '?' : r[2] >= 0.8 ? '✓' : '!'}</span></td><td><b>${U.esc(r[0])}</b><div class="meta">${U.esc(r[1])}</div></td><td class="n" style="width:56px"><b>${r[2] == null ? '-' : Math.round(r[2] * 100) + '%'}</b></td></tr>`).join('')}</table>${kitHtml(S, R)}</section>`;
   }
 
   /* ---------- 지난 판 숙제 ---------- */
@@ -530,14 +618,26 @@
   .tu-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}.tu-chips button{width:auto;border:1px solid var(--line,#dddbe2);background:var(--card,#fff);border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;font-size:13px;cursor:pointer}.tu-chips button[aria-pressed=true]{background:#16151a;color:#fff;border-color:#16151a}
   .tu-chips button small{opacity:.65;margin-left:4px}
   .tu-ch{border-top:3px solid var(--c);padding-top:4px}.tu-ch[hidden]{display:none}
+  .tu-msg{margin:6px 0 12px}.tu-msr{margin:0 0 14px}.tu-msh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px}.tu-msh b{font-size:15px}
+  .tu-mbar{position:relative;height:22px;border-radius:6px;background:color-mix(in srgb,currentColor 6%,transparent);margin:0 0 8px}.tu-mbar i{position:absolute;top:0;bottom:0}.tu-mbar i.bg{width:2px;margin-left:-1px;background:#8a8796;opacity:.65}.tu-mbar i.bg.wk{opacity:.25}
+  .tu-mbar i.us{background:#e8b923;opacity:.75;border-radius:3px;min-width:3px}.tu-mbar i.go{background:#2e9e55;opacity:.35;border-radius:3px;min-width:4px;outline:2px solid #2e9e55;outline-offset:-2px}.tu-mbar b.gn{position:absolute;top:-9px;transform:translateX(-50%);background:#2e9e55;color:#fff;font-size:10.5px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center}
+  .tu-mal{margin:0;padding-left:22px;line-height:1.6;font-size:14px}.tu-mal li{margin:0 0 4px}.tu-mal .meta{display:block;font-size:12px}.tu-why{display:inline-block;background:#fdecee;color:#c22a3a;border-radius:999px;padding:0 8px;font-size:12px;font-weight:800;margin-left:4px}
+  .tu-dtop{margin:4px 0 12px}.tu-dc{border:1px solid var(--line,#e6e4ec);border-left:4px solid #d6113f;border-radius:12px;padding:12px 14px;margin:0 0 10px;background:var(--card,#fff)}.tu-dch{display:flex;gap:10px;align-items:flex-start}.tu-dch h4{margin:2px 0 4px;font-size:16px}.tu-dtg{margin:0;display:flex;gap:4px;flex-wrap:wrap}
+  .tu-dn{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#d6113f;color:#fff;font-weight:900;font-size:15px}.tu-dcb{display:flex;gap:14px;margin-top:8px;align-items:flex-start}.tu-dcb .tu-mapw,.tu-dcb .tu-map{width:200px;height:auto}.tu-dcb p{margin:0 0 4px}.tu-dcb ol{margin:2px 0 4px;padding-left:20px;line-height:1.6}
+  .tu-dall{margin:8px 0}.tu-dall summary{cursor:pointer;font-weight:800;color:#6f6c78;padding:6px 0}
+  @media (max-width:640px){.tu-dcb{flex-direction:column}}
+  .tu-kg{margin:14px 0 4px}.tu-kg h5{margin:0 0 8px;font-size:15px}.tu-kg h5 .meta{font-weight:500;margin-left:6px}.tu-kr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px}
+  .tu-kc{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#e6e4ec);border-radius:10px;padding:4px 10px 4px 4px;background:var(--card,#fff)}.tu-kc b{font-size:13.5px}.tu-kc small{display:block;font-size:11px;color:#8a8796;font-weight:600}.tu-kc>b+small{margin-left:-2px}
+  .tu-kc{flex-wrap:nowrap}.tu-kc b,.tu-kc small{white-space:nowrap}.tu-kt{font-size:11px;font-weight:900;color:#fff;background:var(--c);border-radius:999px;padding:2px 8px}.tu-ka{font-style:normal;color:#a3a0b5;font-weight:900}
+  .tu-kw{margin:8px 0 0;font-size:13.5px;color:#c22a3a}.tu-kcb{border-left:3px solid #4cc38a;padding:6px 0 6px 10px;margin:0 0 8px}.tu-kcb.bad{border-color:#e5484d}.tu-kcb.none{border-color:#a3a0b5}.tu-kcb p{margin:5px 0 0;font-size:13.5px}
   .tu-cmp{border-top:3px solid #2f7bf0;padding-top:4px;margin:0 0 18px}.tu-cmpw{color:#8a8796;font-size:13.5px}
   .tu-cmph{display:flex;align-items:center;gap:14px;margin:6px 0 10px}.tu-cmph p{margin:0;display:flex;flex-direction:column;gap:2px}.tu-cmph b{font-size:17px}.tu-cmph span{font-size:13px;color:#8a8796}
   .tu-cmpt{width:100%;max-width:820px;border-collapse:collapse;font-size:14px;margin:0 0 10px}.tu-cmpt th,.tu-cmpt td{padding:7px 10px;border-bottom:1px solid var(--line,#e6e4ec);text-align:left}.tu-cmpt thead th{font-size:13px;vertical-align:bottom}.tu-cmpt thead small{display:block;white-space:normal;font-weight:500;font-size:11.5px;color:#8a8796}
-  .tu-cmpt tbody th{font-weight:700;color:#6f6c78;white-space:nowrap}.tu-cmpt td{font-weight:800;font-variant-numeric:tabular-nums}.tu-cmpt td.ar{font-size:12px;font-weight:800;white-space:nowrap}.tu-cmpt tr.up td.ar{color:#1f8a55}.tu-cmpt tr.dn td.ar{color:#d0383f}.tu-cmpt tr.dn td:nth-child(3){color:#2f7bf0}.tu-cmpt tr.up td:nth-child(2){color:#1f8a55}
+  .tu-cmpt tbody th{font-weight:700;color:#6f6c78;white-space:nowrap}.tu-cmpt td{font-weight:800;font-variant-numeric:tabular-nums}.tu-cmpt td.ar{font-size:12.5px;font-weight:700;color:#8a8796}.tu-cmpt tr.up td.ar{color:#1f8a55}.tu-cmpt tr.dn td.ar{color:#d0383f}.tu-cmpt tr.dn td:nth-child(3){color:#2f7bf0}.tu-cmpt tr.up td:nth-child(2){color:#1f8a55}
   .tu-cmpd{background:color-mix(in srgb,#2f7bf0 7%,transparent);border-radius:12px;padding:10px 14px;margin:0 0 10px}.tu-cmpd b{font-size:13px;color:#2f7bf0}.tu-cmpd ol{margin:4px 0 0;padding-left:20px;line-height:1.7}.tu-cmpd p{margin:4px 0 0}
   .tu-cmpms{display:flex;flex-wrap:wrap;gap:12px}.tu-cmpm{display:flex;gap:10px;align-items:center;flex:1 1 340px;--tu-floor:#f4f2fa}.tu-cmpm .tu-map{width:170px;height:170px;flex:none}.tu-cmpm p{margin:0;font-size:13px;display:flex;flex-direction:column;gap:3px;line-height:1.45}.tu-cmpm span{color:#6f6c78}
   :is(.tu,.tppt) .tu-cmpm p i{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;min-height:0;padding:0;box-sizing:border-box;line-height:1;border-radius:50%;color:#fff;font-size:9.5px;font-weight:900;vertical-align:1px}:is(.tu,.tppt) .tu-cmpm p i.x{background:#e5484d}:is(.tu,.tppt) .tu-cmpm p i.o{background:#2f7bf0;min-width:17px;width:auto;padding:0 3px}
-  @media (max-width:640px){.tu-cmpt{font-size:12.5px;table-layout:fixed}.tu-cmpt th,.tu-cmpt td{padding:6px 5px;overflow-wrap:anywhere}.tu-cmpt tbody th{white-space:normal;width:36%}.tu-cmpt td.ar,.tu-cmpt th:last-child{display:none}.tu-cmpm{flex-direction:column;align-items:flex-start}}
+  @media (max-width:640px){.tu-cmpt{font-size:12.5px;table-layout:fixed}.tu-cmpt th,.tu-cmpt td{padding:6px 5px;overflow-wrap:anywhere}.tu-cmpt tbody th{white-space:normal;width:36%}.tu-cmpt td.ar{font-size:11.5px}.tu-cmpm{flex-direction:column;align-items:flex-start}}
   .tu-ev{border:1px solid var(--line,#e6e3ee);border-radius:12px;padding:10px 14px;margin:0 0 10px;background:var(--card,#fff)}.tu-ev h4{margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .tu-evr{display:flex;gap:14px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line,#e6e3ee)}.tu-evr:first-of-type{border-top:0}.tu-evt{flex:1;min-width:0}.tu-evt ul,.tu-evt ol,.tu-ev ul,.tu-ev ol{margin:0 0 6px;padding-left:20px;line-height:1.6}
   .tu-when{margin:0 0 4px;font-size:14.5px}.tu-mapw{flex:none;width:260px;--tu-floor:#f4f2fa}.tu-mapw small{display:block;font-size:10.5px;color:#8a8796;line-height:1.4}.tu-map{width:260px;height:260px;display:block;color:#16151a}
@@ -587,6 +687,7 @@
       el.querySelectorAll('[data-tuc]').forEach(s => { s.hidden = S.tuCat !== 'all' && s.dataset.tuc !== S.tuCat; });
     }));
     { const pb = el.querySelector('.tu-ppt'); if (pb) pb.addEventListener('click', () => ppt(S)); }
+    el.querySelectorAll('.tu-dpp').forEach(b => b.addEventListener('click', () => ppt(S, b.dataset.dk)));
     { const cb = el.querySelector('.tu-cmp'); if (cb) { const pr = cmpLoad(S); if (pr && S._tuCmp.st === 'load') { const iv = setInterval(() => { if (!cb.isConnected || S._tuCmp.st !== 'load') { clearInterval(iv); return; } cmpFill(S); }, 700); pr.then(() => { clearInterval(iv); if (cb.isConnected) cmpFill(S); }); } } }
     { const ck = el.querySelector('.tu-check'); if (ck) ck.querySelectorAll('[data-tuck]').forEach(c => c.addEventListener('change', () => ckSave(S, ck))); }
   }
@@ -703,7 +804,7 @@
         ${what && what.length ? `<p class="tp-k">무슨 일</p>${bl(what)}` : ''}${how && how.length ? `<p class="tp-k">이렇게</p>${ol(how)}` : ''}</div>
         ${B && B.length ? `<div class="tp-r"><div class="tp-rh"><p class="tp-wait">리플레이 준비 중…</p></div><div class="tp-cap"><button type="button" class="tp-again">↺ 장면 다시</button><span>해설은 리플레이 시간에 맞춰 켜짐</span></div>${beatHtml(B)}</div>` : seq ? `<div class="tp-r">${seq}</div>` : ''}</div>` });
     };
-    R.top.forEach((h, i) => { done.add(h.key); evSlide(`숙제 ${i + 1} · ${CATN[h.cat][1]}`, h.title, CATN[h.cat][2], h.what, h.how, h.ref, i + 1); });
+    R.top.forEach((h, i) => { done.add(h.key); const n0 = D.length; evSlide(`숙제 ${i + 1} · ${CATN[h.cat][1]}`, h.title, CATN[h.cat][2], h.what, h.how, h.ref, i + 1); if (D.length > n0) D[D.length - 1].keys = [h.key]; });
     // 4. 분야별
     // ① 기믹
     const groups = []; R.mech.forEach(m => { const x = groups.find(q => q.n === m.n && q.k === m.k); if (x) x.L.push(m); else groups.push({ n: m.n, k: m.k, L: [m] }); });
@@ -714,7 +815,7 @@
     D.push({ html: `<div class="tp-kick" style="color:${CATN.mit[2]}">② 외생기</div><h2>외생기 점수 <b style="color:${GC(M.score)}">${M.score == null ? '-' : M.score}</b></h2>${M.score != null && M.score >= 90 ? jst('참 잘했어요', '이대로만!', 'corner') : ''}
       <div class="tp-three"><div><b style="color:#1f8a55">${ok}</b><span>✔ 내가 막음</span></div><div><b style="color:#8a7a3a">${pa}</b><span>○ 파티가 막음</span></div><div><b style="color:#d6113f">${no}</b><span>✘ 아무도 안 막음</span></div><div><b style="color:#e58a00">${M.wasted.length}</b><span>허공에 쓴 경감</span></div></div>
       ${M.rows.filter(r => r.st === 'none' && !r.weak).slice(0, 4).map(r => `<p class="tp-line"><b>${U.mmss(r.t)}</b> 「${U.esc(r.n)}」 ✘ ${r.ready.length ? `→ ${U.mmss(Math.max(0, r.t - 8000))}~${U.mmss(Math.max(0, r.t - 1000))} 「${U.esc(r.ready[0])}」` : '(내 경감은 쿨)'}</p>`).join('')}
-      ${M.never.length ? `<p class="tp-line">한 번도 안 쓴 기본 경감기: <b style="color:#d6113f">${M.never.map(U.esc).join(' · ')}</b></p>` : ''}` });
+      ${M.never.length ? `<p class="tp-line">한 번도 안 쓴 기본 경감기: <b style="color:#d6113f">${M.never.map(U.esc).join(' · ')}</b></p>` : ''}${(M.sug || []).length ? `<p class="tp-k">이때 썼으면 좋았음</p>${mitSug(S, R, 1)}` : ''}` });
     // ③ 스킬
     const X = R.rot, wb = X.burst.slice().sort((a, b) => b.bad - a.bad)[0];
     D.push({ html: `<div class="tp-kick" style="color:${CATN.rot[2]}">③ 스킬 꼬임·순서</div><h2>딜사이클 ${g.rot == null ? '' : `<b style="color:${GC(g.rot)}">${GRADE(g.rot)}</b>`}</h2>${g.rot != null && g.rot >= 90 ? jst('참 잘했어요', '이대로만!', 'corner') : ''}
@@ -726,10 +827,12 @@
     if (wb && wb.bad >= 3 && !done.has('burst')) evSlide('③ 스킬 꼬임·순서', `${U.mmss(wb.s)} 버스트`, CATN.rot[2], [`GCD ${wb.got} / ${wb.want}번`], ['시너지 → 내 버프 → 큰 기술 순서로 20초 안에'], { k: 'burst', b: wb });
     // ④ 생존
     if (!R.live.length) D.push({ html: good('④ 생존·사망', CATN.live[2], '끝까지 안 죽음', '살아 있는 게 최고의 딜·힐') });
-    else D.push({ html: `<div class="tp-kick" style="color:${CATN.live[2]}">④ 생존·사망</div><h2>사망 ${R.live.length}번</h2>${R.live.map(l => `<p class="tp-line"><b>${U.mmss(l.t)}</b> 「${U.esc(l.sk)}」 ${l.first ? '<span class="tu-chip" style="background:#d6113f">전멸의 시작</span> ' : ''}— ${U.esc(l.x.why)}</p>`).join('')}` });
-    R.live.filter(l => l.early && !done.has('death:' + l.sk)).slice(0, 2).forEach(l => evSlide('④ 생존·사망', `${U.mmss(l.t)} 「${l.sk}」 — 사망`, CATN.live[2], [l.x.why], howDeath(S, l), { k: 'death', l }));
+    else { const P = deathPick(S, R);
+      D.push({ html: `<div class="tp-kick" style="color:${CATN.live[2]}">④ 생존·사망</div><h2>사망 ${R.live.length}번 — 꼭 고칠 ${P.length}개</h2>${R.live.some(l => !l.early) ? `<p class="tp-sub" style="color:#8a8796;font-weight:600">전멸 전 ${R.live.filter(l => l.early).length}번 · 전멸이 확정된 뒤 ${R.live.filter(l => !l.early).length}번 (뒤쪽은 덜 중요)</p>` : ''}<div class="tp-dl">${P.map((p, i) => `<div><span class="tu-dn">${i + 1}</span><p><b>${U.mmss(p.l.t)} 「${U.esc(p.l.sk)}」</b> ${p.tags.map(t => `<span class="tu-chip" style="background:${t[1]}">${U.esc(t[0])}</span>`).join(' ')}<span>${U.esc(p.l.x.why)}</span></p></div>`).join('')}</div>${R.live.length > P.length ? `<p class="tp-line" style="opacity:.7">그 밖에: ${R.live.filter(l => !P.some(p => p.l === l)).map(l => `${U.mmss(l.t)} 「${U.esc(l.sk)}」`).join(' · ')}</p>` : ''}` });
+      P.forEach((p, i) => { const l = p.l, n0 = D.length, hk = 'death:' + l.sk; if (done.has(hk)) { const hd = D.find(d => (d.keys || []).includes(hk)); if (hd) { hd.keys.push('death@' + Math.round(l.t)); return; } } evSlide(`④ 생존·사망 · 꼭 고칠 사망 ${i + 1}`, `${U.mmss(l.t)} 「${l.sk}」 — 사망`, CATN.live[2], [l.x.why], howDeath(S, l), { k: 'death', l }); if (D.length > n0) D[D.length - 1].key = 'death@' + Math.round(l.t); }); }
     // 역할 점검
     D.push({ html: `<div class="tp-kick">${{ T: '탱커', H: '힐러', D: '딜러' }[R.role] || ''} 점검</div><h2>${job}로서 꼭 볼 것</h2><div class="tp-list">${R.roleck.map(r => `<div><b><span class="tu-dot" style="background:${r[2] == null ? '#a3a0b5' : GC(r[2] * 100)}">${r[2] == null ? '?' : r[2] >= 0.8 ? '✓' : '!'}</span> ${U.esc(r[0])}</b><span>${U.esc(r[1])}</span></div>`).join('')}</div>` });
+    { const kh = kitHtml(S, R, 1); if (kh) D.push({ cls: 'tp-kit', html: `<div class="tp-kick">${job} · Lv${U.lvOf(S) || '-'} 기준</div><h2>버스트 · 방향 · 콤보</h2><div class="tp-kitb">${kh}</div>` }); }
     // 잘한 판이랑 나란히 (불러와 있을 때만)
     if (S._tuCmp && S._tuCmp.st === 'ok' && S._tuCmp.key === S.code + '|' + S.target) D.push({ cls: 'tp-cmps', html: `<div class="tp-kick" style="color:#2f7bf0">잘한 판이랑 나란히</div><div class="tp-cmp">${cmpBody(S, S._tuCmp, true)}</div>` });
     // 마지막: 체크리스트
@@ -737,7 +840,10 @@
     D.push({ cls: 'tp-end', html: `<div class="tp-kick">다음 트라이 전에</div><h2>숙제 체크</h2>${R.top.length ? `<div class="tu-check tp-ck"><p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${(lsGet()['done:' + fightKey(S)] || []).length} / ${R.top.length}</span></p>${ckItems(R, lsGet()['done:' + fightKey(S)] || [])}</div>` : `<div class="tp-goodw">${jst('참 잘했어요', '이대로만!', 'big')}<p class="tp-big">숙제 없음 — 다음 판도 이대로!</p></div>`}${H ? `<p class="tp-k">지난 판 숙제</p>${H.map(x => `<p class="tp-line" style="color:${x.fixed ? '#1f8a55' : '#d6113f'}">${x.fixed ? '✔ 고침' : '✘ 또 나옴'} — ${U.esc(x.t)}</p>`).join('')}` : ''}` });
     return D;
   }
-  const PCSS = `.tppt .tp-cmp .tu-cmph{gap:calc(2.4*var(--u));margin:calc(1*var(--u)) 0 calc(2*var(--u))}.tppt .tp-cmp .tu-cmph b{font-size:calc(4.2*var(--u))}.tppt .tp-cmp .tu-cmph span{font-size:calc(2*var(--u))}.tppt .tp-cmp .jst.big{--s:calc(15*var(--u))}
+  const PCSS = `.tppt .tp-kitb{font-size:calc(1.8*var(--u))}.tppt .tp-kitb .tu-kg{margin:0 0 calc(1.8*var(--u))}.tppt .tp-kitb h5{font-size:calc(2.2*var(--u));margin:0 0 calc(.8*var(--u))}.tppt .tp-kitb h5 .meta{font-size:calc(1.45*var(--u))}.tppt .tp-kitb .tu-kc b{font-size:calc(1.75*var(--u))}.tppt .tp-kitb .tu-kc small{font-size:calc(1.3*var(--u))}.tppt .tp-kitb .tu-ic{--s:calc(3.6*var(--u))!important}.tppt .tp-kitb .tu-kt{font-size:calc(1.3*var(--u))}.tppt .tp-kitb .tu-kcb p,.tppt .tp-kitb .tu-kw,.tppt .tp-kitb .meta{font-size:calc(1.5*var(--u))}.tppt .tp-kitb .tu-kcb{margin:0 0 calc(.8*var(--u))}
+  .tppt .tp-dl>div{display:flex;gap:calc(1.6*var(--u));align-items:flex-start;padding:calc(1.4*var(--u)) 0;border-bottom:1px solid #ecebf1}.tppt .tp-dl .tu-dn{width:calc(4.4*var(--u));height:calc(4.4*var(--u));font-size:calc(2.2*var(--u))}.tppt .tp-dl p{margin:0;font-size:calc(2.1*var(--u));line-height:1.5}.tppt .tp-dl p span:not(.tu-chip){display:block;font-size:calc(1.75*var(--u));color:#6f6c78}.tppt .tp-dl .tu-chip{font-size:calc(1.35*var(--u))}
+  .tppt .tu-msr{margin:0 0 calc(1.6*var(--u))}.tppt .tu-msh b{font-size:calc(2.2*var(--u))}.tppt .tu-msh .meta{font-size:calc(1.5*var(--u))}.tppt .tu-mbar{height:calc(2.6*var(--u))}.tppt .tu-mal{font-size:calc(1.85*var(--u))}.tppt .tu-mal .meta{font-size:calc(1.45*var(--u))}.tppt .tu-why{font-size:calc(1.4*var(--u))}
+  .tppt .tp-cmp .tu-cmph{gap:calc(2.4*var(--u));margin:calc(1*var(--u)) 0 calc(2*var(--u))}.tppt .tp-cmp .tu-cmph b{font-size:calc(4.2*var(--u))}.tppt .tp-cmp .tu-cmph span{font-size:calc(2*var(--u))}.tppt .tp-cmp .jst.big{--s:calc(15*var(--u))}
   .tppt .tp-cmpg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(3*var(--u));align-items:start}.tppt .tp-cmp .tu-cmpt{font-size:calc(2*var(--u));max-width:none}.tppt .tp-cmp .tu-cmpt th,.tppt .tp-cmp .tu-cmpt td{padding:calc(.9*var(--u)) calc(1.2*var(--u))}.tppt .tp-cmp .tu-cmpt thead small,.tppt .tp-cmp .tu-cmpt td.ar{font-size:calc(1.5*var(--u))}
   .tppt .tp-cmp .tu-cmpd{font-size:calc(1.9*var(--u));padding:calc(1.2*var(--u)) calc(1.8*var(--u));border-radius:calc(1.4*var(--u))}.tppt .tp-cmp .tu-cmpd b{font-size:calc(1.7*var(--u))}.tppt .tp-cmp .tu-cmpm{flex-direction:column;align-items:center;width:calc(30*var(--u));--tu-floor:#f4f2fa}.tppt .tp-cmp .tu-cmpm .tu-map{width:calc(28*var(--u));height:calc(28*var(--u))}.tppt .tp-cmp .tu-cmpm p{font-size:calc(1.6*var(--u))}
   @media (max-aspect-ratio:4/5){.tppt .tp-cmpg{grid-template-columns:1fr}.tppt .tp-cmp .tu-cmpm{width:auto}}
@@ -812,7 +918,7 @@
     .tppt .tp-cv{flex-direction:column;align-items:stretch;gap:calc(2*var(--u))}.tppt .tc-mid{grid-template-columns:1fr;grid-template-rows:auto auto}.tppt .tc-gr{grid-template-rows:auto auto}.tppt .tc-lg{flex-wrap:wrap}.tppt .tp-good{flex-direction:column;justify-content:center;text-align:center;padding:0}.tppt .tp-gr,.tppt .tp-three{grid-template-columns:repeat(2,1fr)}
     .tppt .tp-bar{gap:6px;padding:0 10px}.tppt .tp-dots{flex-wrap:wrap;max-width:46vw}
   }`;
-  function ppt(S) {
+  function ppt(S, startKey) {
     const R = S._tuR; if (!R) return;
     if (!document.getElementById('tp-css')) { const st = document.createElement('style'); st.id = 'tp-css'; st.textContent = PCSS; document.head.appendChild(st); }
     const D = deck(S, R), host = (S.el && S.el.closest('dialog')) || document.body;
@@ -858,6 +964,7 @@
     ov.querySelectorAll('.tu-strip i[data-rp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (window.JamFB && window.JamFB.popReplay && S.opt.replay) window.JamFB.popReplay(S.opt.replay, +b.dataset.rp, U.zoneOf(S)); }));
     { const ck = ov.querySelector('.tp-ck'); if (ck) ck.querySelectorAll('[data-tuck]').forEach(c => c.addEventListener('change', () => { ckSave(S, ck); const pg = S.el && S.el.querySelector('.tu-check:not(.tp-ck)'); if (pg) pg.querySelectorAll('[data-tuck]').forEach(x => { const y = ck.querySelector(`[data-tuck="${x.dataset.tuck}"]`); if (y) x.checked = y.checked; }); const c2 = pg && pg.querySelector('.tu-cnt'), c1 = ck.querySelector('.tu-cnt'); if (c2 && c1) c2.textContent = c1.textContent; })); }
     ov.querySelector('.tp-pg').textContent = `1 / ${SL.length}`; ov.querySelector('.tp-dots i').classList.add('on');
+    if (startKey) { const si = D.findIndex(d => d.key === startKey || (d.keys || []).includes(startKey)); if (si > 0) setTimeout(() => go(si), 60); }
   }
   window.JamTutor = { view, bind, _build: S => build(S) };
 })();

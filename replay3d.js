@@ -29,7 +29,7 @@
 .r3 .pn.dd{background:rgba(80,78,90,.85);color:#c9c6d4}.r3 .pn.me{outline:2px solid #8ab4ff}
 .r3 .jl{background:#e4e1f2;color:#1c1a24;font-size:11.5px;font-weight:900;padding:1px 7px;border-radius:999px;margin-bottom:3px;text-align:center}
 .r3 .ag{color:#ffd23f;font-size:22px;line-height:1;text-shadow:0 0 3px #3a2a00,0 0 2px #3a2a00;margin-bottom:1px;animation:r3ag .45s ease-out}.r3 .ag.sub{font-size:17px;animation:none}.r3 .ag.fly{font-size:32px;animation:none;filter:drop-shadow(0 0 6px #ffd23f)}@keyframes r3ag{from{transform:translateY(-14px) scale(1.6);opacity:.2}}
-.r3 .cis{display:flex;flex-direction:column-reverse;align-items:center}.r3 .ci.fo{background:rgba(30,60,140,.94);color:#fff;font-size:13px;box-shadow:0 0 0 1.5px #8ab4ff;animation:r3ag .3s ease-out}.r3 .ci.fo img{width:22px;height:22px}.r3 .ci{display:flex;align-items:center;gap:4px;background:rgba(12,10,18,.82);color:#cfe3ff;font-size:11px;font-weight:800;padding:2px 7px 2px 2px;border-radius:7px;margin-bottom:3px}.r3 .ci img{width:22px;height:22px;border-radius:5px;display:block}
+.r3 .cis{display:flex;flex-direction:column-reverse;align-items:center}.r3 .ci.fo{background:rgba(30,60,140,.94);color:#fff;font-size:13px;box-shadow:0 0 0 1.5px #8ab4ff;animation:r3ag .3s ease-out}.r3 .ci.fo img{width:22px;height:22px}.r3 .ci{display:flex;align-items:center;gap:4px;background:rgba(12,10,18,.82);color:#cfe3ff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:7px;margin-bottom:3px;justify-content:center;text-align:center;line-height:1.25;white-space:nowrap}.r3 .ci:has(img){padding:2px 9px 2px 2px;gap:5px}.r3 .ci span{display:block}.r3 .ci img{width:22px;height:22px;border-radius:5px;display:block}
 .r3 .mk{background:#ffd23f;color:#2a1600;font-size:15px;font-weight:900;padding:3px 10px;white-space:nowrap;box-shadow:0 0 0 2px rgba(42,22,0,.6),0 4px 12px rgba(0,0,0,.4);border-radius:999px;margin-bottom:3px;text-align:center}
 .r3 .mk.mx{background:#ff4d5e;color:#fff;box-shadow:0 0 0 2px rgba(80,0,10,.6),0 4px 12px rgba(0,0,0,.4)}
 .r3 .bs{display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -138,7 +138,7 @@
     }
 
     // 말·적·장판은 id 별로 만들어 두고 다시 씀
-    const PL = new Map(), EN = new Map(), ZP = [], WM = new Map(), TE = [];
+    const PL = new Map(), EN = new Map(), ZP = [], WM = new Map(), TE = [], AN = {};
     const GEO = new Map();
     function zoneGeo(sh) {
       const k = JSON.stringify(sh); let g = GEO.get(k); if (g) return g;
@@ -243,7 +243,7 @@
       ctx.textBaseline = 'middle'; let x = 18; if (slot) { ctx.fillStyle = dd ? '#6d6a78' : (RC[role] || '#888'); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 4, 16, sw - 8, H - 32, 30) : ctx.rect(x - 4, 16, sw - 8, H - 32); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `900 54px ${FONT}`; ctx.fillText(slot, x + 9, H / 2 + 2); x += sw; }
       ctx.fillStyle = dd ? '#d0cdd8' : '#fff'; ctx.font = `800 58px ${FONT}`; ctx.fillText(name, x, H / 2 + 2); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; return { tx, ar: W / H }; };
     let fol = '', last = null, shake = 0; const GC = {};
-    const FALL = /운석|낙하|강하|붕괴|천지|플레어|유성|떨어|추락|낙석|별조각|혜성|메테오|meteor|dive|comet|flare|plummet|fall|crash|impact/i, FIRE = /플레어|화염|불|태양|flare|fire|blaze|sun/i, FXN = 24, FX = [];
+    const SWOOP = /유성 폭풍|meteor stream/i, LEAPN = /흉조의 강하|raven dive/i, DDIVE = /달라가브 강하|dalamud dive/i, FALL = /운석|낙하|강하|붕괴|천지|플레어|유성|떨어|추락|낙석|별조각|혜성|메테오|meteor|dive|comet|flare|plummet|fall|crash|impact/i, FIRE = /플레어|화염|불|태양|flare|fire|blaze|sun/i, FXN = 24, FX = [];
     function fxObj(i) { let g = FX[i];
       if (!g) { g = new T.Group(); scene.add(g); FX[i] = g;
         const add = (m, ro) => { m.renderOrder = ro || 5; m.visible = false; scene.add(m); return m; };
@@ -254,7 +254,15 @@
         g.wave = add(new T.Mesh(new T.RingGeometry(0.9, 1, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffd7a8, transparent: true, depthWrite: false, side: T.DoubleSide })), 4);
         g.crater = add(new T.Mesh(new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x1a1210, transparent: true, depthWrite: false })), 3);
         g.deb = []; for (let k = 0; k < 10; k++) g.deb.push(add(new T.Mesh(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: 0x7a5a42, roughness: 1, flatShading: true }))));
-        g.all = [g.rock, g.trail, g.dot, g.flash, g.wave, g.crater, ...g.deb];
+        { const b = new T.Group(), bm = new T.MeshStandardMaterial({ color: 0x8a5cf0, emissive: 0x5a2fd0, emissiveIntensity: 0.6, roughness: 0.6, side: T.DoubleSide });
+          const body = new T.Mesh(new T.SphereGeometry(0.5, 14, 10), bm); body.scale.set(0.8, 0.7, 1.5); b.add(body);
+          const head = new T.Mesh(new T.SphereGeometry(0.34, 12, 8), bm); head.position.set(0, 0.18, 0.78); b.add(head);
+          const beak = new T.Mesh(new T.ConeGeometry(0.12, 0.42, 8).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffc23f, emissive: 0xaa6a00, roughness: 0.5 })); beak.position.set(0, 0.14, 1.18); b.add(beak);
+          const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0.45, 0, 0, -0.45, 1.9, 0, -0.75], 3)); wg.computeVertexNormals();
+          b.wl = new T.Mesh(wg, bm); b.wr = new T.Mesh(wg, bm); b.wr.scale.x = -1; b.add(b.wl, b.wr);
+          const tail = new T.Mesh(new T.ConeGeometry(0.35, 0.8, 3).rotateX(-Math.PI / 2), bm); tail.position.set(0, 0, -0.95); b.add(tail);
+          b.mat = bm; g.bird = add(b); }
+        g.all = [g.rock, g.trail, g.dot, g.flash, g.wave, g.crater, g.bird, ...g.deb];
         Object.defineProperty(g, 'visible', { set(v) { if (!v) { g.all.forEach(m => { m.visible = false; }); if (g.el && g.elOn) { g.el.hide(); g.elOn = 0; } } }, get() { return true; } }); }
       g.all.forEach(m => { m.visible = false; }); if (g.el && g.elOn) { g.el.hide(); g.elOn = 0; } return g; }
     function update(S) {
@@ -296,11 +304,26 @@
       for (let i = zi; i < ZP.length; i++) { ZP[i].visible = false; ZP[i]._e.visible = false; }
       // 실감 효과: 하늘에서 떨어지는 공격(운석·별조각·메가플레어·강하…) = 시전 끝 1초 동안 위에서 떨어지고, 터지면 섬광·충격파·파편·패인 자국·화면 흔들림
       { let fi = 0; const seen = new Set();
-        (S.fall || []).forEach(z => { if (fi >= FXN) return; const f = fxObj(fi++), q = z.rem / 1100, hgt = Math.pow(q, 1.5) * 24, sz = Math.max(0.7, Math.min(3.2, z.r * 0.32)), fire = FIRE.test(z.n);
+        // 날아와서 머리를 치고 가는 공격(침공편 4 「유성 폭풍」 = 분신 새): 바깥에서 낮게 날아와 머리를 툭 → 반대쪽으로 날아감
+        const bird = (f, z, u) => { const dx = z.x - cx, dy = z.y - cy, L = Math.hypot(dx, dy), ux = L > 1 ? dx / L : 0.6, uy = L > 1 ? dy / L : -0.8, D0 = 20;
+          const x = z.x + ux * D0 * u, y = z.y + uy * D0 * u, h = 2.3 + Math.abs(u) * Math.abs(u) * 7; f.bird.visible = true; f.bird.mat.color.set(0x8a5cf0); f.bird.mat.emissive.set(0x5a2fd0); f.bird.position.copy(P3(x, y, h)); f.bird.scale.setScalar(1.35);
+          f.bird.rotation.set(u > 0 ? 0.35 * Math.min(1, u * 3) : -0.45 * Math.min(1, -u * 3), Math.atan2(-ux, -uy), 0); const fl = Math.sin(performance.now() / 55) * 0.7; f.bird.wl.rotation.z = fl; f.bird.wr.rotation.z = -fl; };
+        (S.fall || []).forEach(z => { if (fi >= FXN || !SWOOP.test(z.n)) return; const f = fxObj(fi++), q = z.rem / 1100; bird(f, z, q);
+          f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(0.9 + (1 - q) * 0.5); f.dot.material.opacity = 0.2 + (1 - q) * 0.35; });
+        (S.imp || []).forEach(z => { if (fi >= FXN || !SWOOP.test(z.n) || z.age > 1100) return; const f = fxObj(fi++), a = z.age; bird(f, z, -a / 1100);
+          if (a < 300) { f.wave.visible = true; f.wave.position.copy(P3(z.x, z.y, 2.2)); f.wave.rotation.x = 0; f.wave.scale.setScalar(0.6 + a / 300 * 1.6); f.wave.material.opacity = (1 - a / 300) * 0.95; label('sw' + fi, P3(z.x, z.y, 4.6), 'zl', '<span style="font-size:15px;color:#ffe14d">툭!</span>'); } });
+        // 달라가브 강하: 용이 된 넬이 하늘에서 수직으로 꽂힘(운석 아님) → 착지 충격파만
+        const dragon = (f, z, h, al) => { f.bird.visible = true; f.bird.mat.color.set(0x9b1b30); f.bird.mat.emissive.set(0x4a0010); f.bird.position.copy(P3(z.x, z.y, h)); f.bird.scale.setScalar(3.4); f.bird.rotation.set(1.25, 0, 0); const fl = Math.sin(performance.now() / 90) * 0.35 + 0.5; f.bird.wl.rotation.z = fl; f.bird.wr.rotation.z = -fl; };
+        (S.fall || []).forEach(z => { if (fi >= FXN || !DDIVE.test(z.n)) return; const f = fxObj(fi++), q = z.rem / 1100; dragon(f, z, 2 + Math.pow(q, 1.3) * 26);
+          f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(2 + (1 - q) * 3); f.dot.material.opacity = 0.2 + (1 - q) * 0.45; });
+        (S.imp || []).forEach(z => { if (fi >= FXN || !DDIVE.test(z.n) || z.age > 1100) return; const f = fxObj(fi++), a = z.age, w = a / 750; if (a < 500) dragon(f, z, 2 + Math.pow(a / 500, 2) * 20);
+          if (w < 1) { f.wave.visible = true; f.wave.position.copy(P3(z.x, z.y, 0.09)); f.wave.rotation.x = 0; f.wave.scale.setScalar(2 + w * 9); f.wave.material.opacity = (1 - w) * 0.9; }
+          if (a < 380) shake = Math.max(shake, 0.5 * (1 - a / 380)); });
+        (S.fall || []).forEach(z => { if (fi >= FXN || SWOOP.test(z.n) || DDIVE.test(z.n) || LEAPN.test(z.n)) return; const f = fxObj(fi++), q = z.rem / 1100, hgt = Math.pow(q, 1.5) * 24, sz = Math.max(0.7, Math.min(3.2, z.r * 0.32)), fire = FIRE.test(z.n);
           f.rock.visible = f.trail.visible = true; const ice = window.JamEL && JamEL.EL(z.n) === 'ice'; f.rock.material.color.set(ice ? 0xd8f6ff : fire ? 0xffb347 : 0x6b4a36); f.rock.material.emissive.set(ice ? 0x2a8fc8 : fire ? 0xff5a00 : 0xff6a1a); f.trail.material.color.set(ice ? 0x9fe6ff : 0xffa040); f.rock.material.emissiveIntensity = fire ? 1.4 : 0.55 + (1 - q) * 0.6;
           const ox = q * 6; f.rock.position.copy(P3(z.x + ox, z.y - ox * .3, hgt + sz)); f.rock.scale.setScalar(sz); f.rock.rotation.set(q * 7, q * 5, 0); f.trail.position.copy(P3(z.x + ox + sz * .5, z.y - ox * .3, hgt + sz + sz * 2.2)); f.trail.scale.set(sz * 0.95, sz * 4.5, sz * 0.95); f.trail.rotation.z = -0.25;
           f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(sz * (1.6 - q * 0.9)); f.dot.material.opacity = 0.25 + (1 - q) * 0.45; });
-        const zs = (S.imp || []).map(q => ({ n: q.n, x: q.x, y: q.y, kind: 'hit', age: q.age, sh: { k: 'c', r: q.r }, imp: 1 })).concat((S.z || []).filter(z => z.n && !FALL.test(z.n)));
+        const zs = (S.imp || []).filter(q => !SWOOP.test(q.n) && !DDIVE.test(q.n) && !LEAPN.test(q.n)).map(q => ({ n: q.n, x: q.x, y: q.y, kind: 'hit', age: q.age, sh: { k: 'c', r: q.r }, imp: 1 })).concat((S.z || []).filter(z => z.n && !FALL.test(z.n)));
         zs.forEach(z => { if (fi >= FXN || z.later) return; const k = z.sh.k, r = k === 'c' || k === 'tgt' ? z.sh.r : k === 'donut' ? z.sh.ri : 0; if (!r) return;
           const fall = !!z.imp, key = Math.round(z.x / 2) + ':' + Math.round(z.y / 2) + ':' + z.kind; if (seen.has(key)) return; seen.add(key);
           const el = !fall && window.JamEL ? JamEL.EL(z.n) : null;
@@ -361,6 +384,17 @@
       (S.te || []).forEach((q, i) => { let l = TE[i]; if (!l) { l = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: 0xffe14d, transparent: true })); scene.add(l); TE[i] = l; }
         l.geometry.setFromPoints([P3(q.a[0], q.a[1], 1.2), P3(q.b[0], q.b[1], 1.2)]); l.material.opacity = q.f; l.visible = true; });
       for (let i = (S.te || []).length; i < TE.length; i++) TE[i].visible = false;
+      // 정답 자리: 초록 점선 고리 + 내 자리에서 바닥을 따라가는 화살표 (2D와 같은 뜻)
+      { const q = S.ans; if (!AN.ring) { const gm = new T.MeshBasicMaterial({ color: 0x2e9e55, transparent: true, opacity: 0.95, depthWrite: false });
+          AN.ring = new T.Mesh(new T.RingGeometry(1.55, 1.9, 48).rotateX(-Math.PI / 2), gm); AN.fill = new T.Mesh(new T.CircleGeometry(1.55, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x2e9e55, transparent: true, opacity: 0.18, depthWrite: false }));
+          const dg = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); AN.dash = Array.from({ length: 24 }, () => new T.Mesh(dg, gm)); AN.head = new T.Mesh(new T.ConeGeometry(0.75, 1.6, 14), gm);
+          [AN.ring, AN.fill, AN.head, ...AN.dash].forEach(m => { m.renderOrder = 5; m.visible = false; scene.add(m); }); }
+        const on = !!q; [AN.ring, AN.fill].forEach(m => { m.visible = on; if (on) m.position.copy(P3(q.x, q.y, 0.08)); });
+        const far = on && !q.ok && Math.hypot(q.x - q.px, q.y - q.py) > 3.6; AN.head.visible = far; let di = 0;
+        if (far) { const L = Math.hypot(q.x - q.px, q.y - q.py), ux = (q.x - q.px) / L, uy = (q.y - q.py) / L, a = P3(q.px + ux * 1.6, q.py + uy * 1.6, 0.15), b = P3(q.x - ux * 2.5, q.y - uy * 2.5, 0.15);
+          const len = a.distanceTo(b), ry = Math.atan2(ux, uy); for (let d = 0; d + 0.4 < len && di < AN.dash.length; d += 1.6) { const m = AN.dash[di++], l = Math.min(1, len - d); m.visible = true; m.scale.set(0.42, 1, l); m.rotation.y = ry; m.position.copy(a).addScaledVector(new T.Vector3(ux, 0, uy), d + l / 2); } AN.head.position.copy(P3(q.x - ux * 2.2, q.y - uy * 2.2, 0.3)); AN.head.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(ux, 0, uy)); }
+        for (let i = di; i < AN.dash.length; i++) AN.dash[i].visible = false;
+        if (on) label('ans', P3(q.x, q.y, 0.1), 'zl', `<span style="display:inline-block;transform:translateY(26px);background:#2e9e55;color:#fff;border-radius:999px;padding:2px 9px;text-shadow:none;font-size:12px">${q.ok ? '✓ 정답 자리' : '정답 자리 · ' + q.m + 'm'}</span>`); }
     }
 
     // 시점 버튼 · 따라가기

@@ -312,7 +312,7 @@
     return `<div style="margin-top:12px;background:var(--card,#ececef);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.7">
       <b>🛡 Lv${D.lv} 레벨 싱크에서 쓸 수 있는 외생기</b> <span style="font-size:12px;color:var(--sub,#6f6c78)">(${esc(jobsLabel(jobs))})</span><br>
       파티 경감: ${ok || '없음'}<br>탱커 개인: ${self || '없음'}${no ? `<br><span style="color:var(--sub,#6f6c78)">레벨이 모자라 못 쓰는 것: ${no}</span>` : ''}
-      <br><span style="font-size:12px;color:var(--sub,#6f6c78)">각 페이즈 제목 아래 「외생기 타이밍」을 펼치면 공격별로 누가 뭘 쓸지 나옴. 3D 재생에서는 그 순간 누를 사람 머리 위에 스킬 아이콘이 뜸.</span>${AUDIT[set] ? `<br><span style="font-size:12px;color:#2e9e55">✔ 점검(2026-12-01): ${esc(AUDIT[set])}</span>` : ''}</div>`;
+      <br><span style="font-size:12px;color:var(--sub,#6f6c78)">각 페이즈 제목 아래 「외생기 타이밍」을 펼치면 공격별로 누가 뭘 쓸지 나옴. 3D 재생에서는 그 순간 누를 사람 머리 위에 스킬 아이콘이 뜸.</span></div>`;
   }
 
   /* ---------- 카드 안 버프·디버프 상자 ---------- */

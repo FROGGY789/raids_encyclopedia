@@ -316,6 +316,7 @@
         erS.forEach(r => { const id = String(r[6] || ''); if (!pid.has(id)) return; N.set(r[1], (N.get(r[1]) || 0) + 1); const k = r[1] + '|' + id; C.set(k, (C.get(k) || 0) + 1); });
         erS.forEach(r => { const id = String(r[6] || ''); if (!pid.has(id) || role.get(id) === 'T' || /^(공격|attack)$/i.test(r[1] || '') || FORCED.test(r[1] || '')) return;
           if (N.get(r[1]) > C.get(r[1] + '|' + id) + 1) return; // 다른 사람도 맞은 기술 = 원래 맞는 것
+          if (window.JAM_MECH && JAM_MECH.okHit(sum, r[1], id, r[0])) return; // 기믹 규칙상 맞는 게 정상(운석 낙하 징 대상 등)
           if ((sum.mk || []).some(q => String(q[1]) === id && q[0] <= r[0] && r[0] - q[0] < 9000)) return; // 징 받은 사람에게 오는 기술
           if (ecS.some(c => c[1] === r[1] && String(c[7] || '') === id && Math.abs(c[0] + (c[3] || 0) - r[0]) < 1500)) return; // 그 사람을 찍어서 쏜 기술
           out.push({ t: r[0], id, n: r[1] }); }); }
@@ -530,6 +531,8 @@
       else return false;
       return true;
     }
+    // 이펙트 종류: 새가 날아와 머리를 침 · 보스가 직접 뛰어 내려찍음 · 보스(용)가 하늘에서 수직으로 내려찍음 — 운석처럼 떨어뜨리지 않음
+    const SWOOP2 = /유성 폭풍|meteor stream/i, LEAPN = /흉조의 강하|raven dive/i, DDIVE2 = /달라가브 강하|dalamud dive/i;
     const FALL2 = /운석|낙하|강하|붕괴|천지|플레어|유성|떨어|추락|낙석|별조각|혜성|메테오|meteor|dive|comet|flare|plummet|fall|crash/i, FIRE2 = /플레어|화염|불|태양|flare|fire|blaze|sun/i;
     const isHelper = id => !D.boss || id !== D.boss.id;
     // 보이지 않는 보조 시전자가 한 자리에 모여 있으면(바닥 위치 기록 없음) 그 자리는 실제 장판 자리가 아님 → 안 그림
@@ -596,20 +599,29 @@
         const spot = (n, sh, sx0, sy0, tg, th, src) => { if (sh.k === 'c' || sh.k === 'tgt') { const p = sh.k === 'tgt' && tg ? posAt2(tg, th) : null; return p ? [p[0], p[1], sh.r] : [sx0, sy0, sh.r]; }
           if (tg) { const p = posAt2(tg, th); if (p) return [p[0], p[1], /강하|dive/i.test(n) ? 5 : 3]; }
           if (D.boss && src === D.boss.id) return null; return [sx0, sy0, 5]; };
+        // 유성 폭풍(분신 새): 바깥에서 날아와 머리를 치고 반대쪽으로 빠짐 — u: 1(멀리) → 0(머리) → -1(지나감)
+        const birdS = (x, y, u, al, op) => { op = op || {}; const dx = x - D.cx, dy = y - D.cy, L = Math.hypot(dx, dy), ux = L > 1 ? dx / L : .6, uy = L > 1 ? dy / L : -.8, [bx0, by0] = toS(x + ux * 20 * u, y + uy * 20 * u), bx = bx0, by = by0 - (op.up || 0) * U(), [tx, ty] = toS(x, y), k = U() * (op.sc || 1);
+          const ang = Math.atan2(ty - by, tx - bx) + (u < 0 ? 0 : 0), fl = Math.sin(performance.now() / 60) * .5; ctx.save(); ctx.globalAlpha = Math.max(.15, Math.min(1, al + .4)); ctx.translate(bx, by); ctx.rotate(op.up != null ? Math.PI / 2 : u < 0 ? Math.atan2(by - ty, bx - tx) : ang);
+          ctx.fillStyle = op.col || '#8a5cf0'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(11 * k, 0); ctx.lineTo(-2 * k, -(9 + fl * 5) * k); ctx.lineTo(-6 * k, -2 * k); ctx.lineTo(-10 * k, 0); ctx.lineTo(-6 * k, 2 * k); ctx.lineTo(-2 * k, (9 + fl * 5) * k); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffc23f'; ctx.beginPath(); ctx.moveTo(15 * k, 0); ctx.lineTo(10 * k, -2.5 * k); ctx.lineTo(10 * k, 2.5 * k); ctx.fill(); ctx.restore(); };
         const addF = (n, P0, rem) => { const [x, y, r0] = P0, kf = Math.round(x / 2) + ':' + Math.round(y / 2); if (seenF.has(kf) || SC.fall.length >= 16) return; seenF.add(kf); SC.fall.push({ n, x, y, r: r0, rem });
+          if (SWOOP2.test(n)) { birdS(x, y, rem / 1100, 1 - rem / 1100); return; }
+          if (DDIVE2.test(n)) { const [sx, sy] = toS(x, y), q = rem / 1100; ctx.save(); ctx.globalAlpha = .2 + (1 - q) * .5; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(sx, sy, (10 + (1 - q) * 16) * U(), 0, 7); ctx.fill(); ctx.restore(); birdS(x, y, 0, 1, { up: q * q * 150, col: '#9b1b30', sc: 2.2 }); return; }
           const [sx, sy] = toS(x, y), k = KK(), q = rem / 1100, rr = Math.max(0.8, r0 * 0.3) * k; ctx.save(); ctx.globalAlpha = .25 + (1 - q) * .5; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(sx, sy, rr * (1.7 - q), 0, 7); ctx.fill();
           ctx.globalAlpha = .5 + (1 - q) * .4; ctx.strokeStyle = '#ff9a3d'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(sx, sy, r0 * k, 0, 7); ctx.stroke(); ctx.setLineDash([]);
           const hy = q * q * 140 * U(), fire = FIRE2.test(n); ctx.globalAlpha = 1; const gr = ctx.createLinearGradient(sx + hy * .45 + 18 * U(), sy - hy - 60 * U(), sx + hy * .45, sy - hy); gr.addColorStop(0, 'rgba(255,160,60,0)'); gr.addColorStop(1, fire ? 'rgba(255,210,120,.95)' : 'rgba(255,140,50,.85)');
           ctx.strokeStyle = gr; ctx.lineWidth = rr * 1.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx + hy * .45 + 18 * U(), sy - hy - 60 * U()); ctx.lineTo(sx + hy * .45, sy - hy); ctx.stroke();
           ctx.fillStyle = fire ? '#ffcf70' : '#7a5236'; ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx + hy * .45, sy - hy, rr * .75, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); };
         const addI = (n, P0, age) => { const [x, y, r0] = P0, kf = Math.round(x / 2) + ':' + Math.round(y / 2); if (seenI.has(kf) || SC.imp.length >= 16) return; seenI.add(kf); SC.imp.push({ n, x, y, r: r0, age });
+          if (DDIVE2.test(n) && age > 500) return;
+          if (SWOOP2.test(n)) { if (age < 900) birdS(x, y, -age / 900, 1 - age / 900); if (age < 280) { const [sx, sy] = toS(x, y); ctx.save(); ctx.globalAlpha = 1 - age / 280; ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3 * U(); ctx.beginPath(); ctx.arc(sx, sy - 6 * U(), (8 + age / 14) * U(), 0, 7); ctx.stroke(); ctx.fillStyle = '#ffe14d'; ctx.font = `900 ${14 * U()}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('툭!', sx, sy - 22 * U()); ctx.restore(); } return; }
           const [sx, sy] = toS(x, y), k = KK(), w = age / 1100; ctx.save();
           ctx.globalAlpha = .7 * (1 - w); ctx.fillStyle = '#1a1210'; ctx.beginPath(); ctx.arc(sx, sy, Math.max(1, r0 * .55) * k, 0, 7); ctx.fill();
           if (age < 350) { ctx.globalAlpha = 1 - age / 350; ctx.fillStyle = FIRE2.test(n) ? '#ffe0a0' : '#ffc080'; ctx.beginPath(); ctx.arc(sx, sy, r0 * k * (.4 + age / 500), 0, 7); ctx.fill(); }
           for (let m = 0; m < 2; m++) { const ww = w * 1.4 - m * .2; if (ww <= 0 || ww >= 1) continue; ctx.globalAlpha = 1 - ww; ctx.strokeStyle = m ? '#ffd7a8' : '#ff8a3d'; ctx.lineWidth = (5 - m * 2) * U(); ctx.beginPath(); ctx.arc(sx, sy, r0 * k * (.6 + ww * 1.3), 0, 7); ctx.stroke(); }
           ctx.restore(); if (age < 300) SHK = Math.max(SHK, (300 - age) / 300 * Math.min(5, 1.5 + r0 * .4) * U()); };
-        for (const c of D.ec) { if (c[0] > t) break; const end = c[0] + (c[3] || 0), rem = end - t; if (!c[3] || rem <= 0 || rem > 1100 || !FALL2.test(c[1])) continue; const P0 = spot(c[1], shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]), c[4], c[5], c[7], end, c[2]); if (P0) addF(c[1], P0, rem); }
-        for (const r of D.er) { if (r[0] - t > 1100) break; if (t - r[0] > 1100 || !FALL2.test(r[1])) continue; const P0 = spot(r[1], shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]), r[3], r[4], r[6], r[0], r[2]); if (!P0) continue; if (r[0] > t) addF(r[1], P0, r[0] - t); else addI(r[1], P0, t - r[0]); } }
+        for (const c of D.ec) { if (c[0] > t) break; const end = c[0] + (c[3] || 0), rem = end - t; if (!c[3] || rem <= 0 || rem > 1100 || !FALL2.test(c[1]) || LEAPN.test(c[1])) continue; const P0 = spot(c[1], shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]), c[4], c[5], c[7], end, c[2]); if (P0) addF(c[1], P0, rem); }
+        for (const r of D.er) { if (r[0] - t > 1100) break; if (t - r[0] > 1100 || !FALL2.test(r[1]) || LEAPN.test(r[1])) continue; const P0 = spot(r[1], shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]), r[3], r[4], r[6], r[0], r[2]); if (!P0) continue; if (r[0] > t) addF(r[1], P0, r[0] - t); else addI(r[1], P0, t - r[0]); } }
       setCasts([...bars.values()].sort((a, b) => a.e - b.e).slice(0, 3));
       ctx.textAlign = 'center';
     }
@@ -683,7 +695,10 @@
         let a = at(P, t); if (a[4] === 0 && !isG) return;
         // 보스 도약: 짧은 순간에 멀리 옮겨 간 구간 = 실제로는 뛰어올라 날아가 꿍 내려찍음 → 제자리에서 버티다 마지막 0.9초에 포물선으로 날아감
         let lp = null;
-        if (big && P.length > 1) { const L = e._lp || (e._lp = (() => { const o = []; for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], dt = B[0] - A[0], d = Math.hypot(B[1] - A[1], B[2] - A[2]); if (d > 8 && dt > 0 && dt <= 5 && d / dt > 3.5) { const j1 = B[0] * 1000, j0 = Math.max(A[0] * 1000, j1 - Math.min(1100, 450 + d * 30)); o.push({ a0: A[0] * 1000, j0, j1, x0: A[1], y0: A[2], x1: B[1], y1: B[2], d, h: B[3] }); } } return o; })());
+        if (big && P.length > 1) { const L = e._lp || (e._lp = (() => { const o = []; for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], dt = B[0] - A[0], d = Math.hypot(B[1] - A[1], B[2] - A[2]); if (d > 8 && dt > 0 && dt <= 5 && d / dt > 3.5) { const j1 = B[0] * 1000, j0 = Math.max(A[0] * 1000, j1 - Math.min(1100, 450 + d * 30)); o.push({ a0: A[0] * 1000, j0, j1, x0: A[1], y0: A[2], x1: B[1], y1: B[2], d, h: B[3] }); } }
+          // 보스가 직접 뛰어 내려찍는 기술(흉조의 강하 등): 위치 기록이 두세 칸에 걸쳐 옮겨 가도 한 번의 도약으로 그림
+          (D.er || []).forEach(r => { if (!LEAPN.test(r[1])) return; const j1 = r[0]; if (o.some(l => Math.abs(l.j1 - j1) < 2500)) return; const A = at(P, j1 - 1200), B = at(P, j1 + 1800), d = Math.hypot(B[1] - A[1], B[2] - A[2]); if (d < 3) return; o.push({ a0: j1 - 1200, j0: j1 - 1100, j1, x0: A[1], y0: A[2], x1: B[1], y1: B[2], d, h: B[3] }); });
+          return o.sort((m, n) => m.j1 - n.j1); })());
           for (const l of L) { if (t >= l.a0 && t < l.j1) { const q = Math.max(0, (t - l.j0) / (l.j1 - l.j0)), qe = q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2; a = [a[0], l.x0 + (l.x1 - l.x0) * qe, l.y0 + (l.y1 - l.y0) * qe, q > 0 ? Math.atan2(l.x1 - l.x0, l.y1 - l.y0) : a[3], a[4]]; lp = { q, d: l.d }; break; }
             if (t >= l.j1 && t < l.j1 + 900) { lp = { q: 1, d: l.d, lA: t - l.j1 }; break; } } }
         // 감옥·폭탄은 땅에 박혀 안 움직임 → 고정 자리에 그림
@@ -742,6 +757,7 @@
         const gA = ansG && t >= opt.ans.t - 7000 && t <= opt.ans.t + 5000 ? ansG : live && ghostCache.g;
         if (ghost && mine && gA && p._slot && gA.roles[p._slot]) { // 정답 자리 화살표: 내 자리 → 공략상 내 자리
           const q = gA.roles[p._slot], [gx, gy] = noteS(q), gm = Math.hypot((a[1] - D.cx) / D.R * 100 - q[0], (a[2] - D.cy) / D.R * 100 - q[1]) / 100 * D.R, ok = gm < 2.5;
+          if (!dd) SC.ans = { x: D.cx + q[0] / 100 * D.R, y: D.cy + q[1] / 100 * D.R, px: a[1], py: a[2], ok, m: Math.round(gm) };
           ctx.globalAlpha = .95; ctx.strokeStyle = '#2e9e55'; ctx.lineWidth = 2.5 * uu; ctx.setLineDash([5 * uu, 4 * uu]); ctx.beginPath(); ctx.arc(gx, gy, PR * 1.25, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
           if (!ok) { const L = Math.hypot(gx - x, gy - y) || 1, ux = (gx - x) / L, uy = (gy - y) / L, sx = x + ux * PR * 2.1, sy = y + uy * PR * 2.1, ex = gx - ux * PR * 1.35, ey = gy - uy * PR * 1.35;
             if (L > PR * 3.6) { ctx.strokeStyle = '#2e9e55'; ctx.lineWidth = 3 * uu; ctx.setLineDash([7 * uu, 5 * uu]); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]); const h = 9 * uu; ctx.fillStyle = '#2e9e55'; ctx.beginPath(); ctx.moveTo(ex + ux * h * .4, ey + uy * h * .4); ctx.lineTo(ex - ux * h - uy * h * .65, ey - uy * h + ux * h * .65); ctx.lineTo(ex - ux * h + uy * h * .65, ey - uy * h - ux * h * .65); ctx.closePath(); ctx.fill(); } }

@@ -341,6 +341,10 @@
       for (let i = 1; i < hits.length; i++) if (hits[i] - hits[i - 1] >= 6000) down.push({ s: hits[i - 1] + 2500, e: hits[i] });
       if (S.dur - hits[hits.length - 1] >= 6000) down.push({ s: hits[hits.length - 1] + 2500, e: S.dur });
     }
+    // 보스가 판에서 사라진 경우(위치 기록이 끊김 = 날아가거나 숨음) → 사라진 순간부터 칠 수 없는 구간으로
+    try { const sum = S.opt.replay, bo = sum && (sum.enemies || []).find(e => e.boss), bp = bo && sum.pos && sum.pos[bo.id];
+      if (bp && bp.length) down.forEach(d => { if (!d.s) return; const before = bp.filter(q => q[0] * 1000 <= d.s + 500), inside = bp.some(q => q[0] * 1000 > d.s + 500 && q[0] * 1000 < d.e - 1000);
+        const last = before.length ? before[before.length - 1][0] * 1000 : null; if (!inside && last != null && last < d.s && d.s - last <= 4000) { d.s = Math.max(last + 300, d.s - 2500); d.gone = 1; } }); } catch (e) {}
     S.diag.downCasts = hits.length;
     S.down = downOn() ? down : []; S.downMs = S.down.reduce((a, d) => a + d.e - d.s, 0);
     S.downSrc = '파티 전원이 공격 기술을 안 쓴 시간(6초 이상)';
@@ -1029,7 +1033,14 @@
     // 7) 맞은 공격
     const party = new Map(S.takenAb.map(e => [e.name, e.hits]));
     const mine = entries(P.R.takenAb).map(e => ({ name: e.name, guid: e.guid, hits: e.hitCount || 0, total: e.total || 0, party: party.get(e.name) || 0 }));
-    const onlyMe = mine.filter(e => e.hits > 0 && e.party > 0 && e.party <= e.hits + 1 && !/^(공격|attack)$/i.test(e.name) && !FORCED.test(e.name) && roleOf(job) !== 'T');
+    const rpP = ((S.opt.replay && S.opt.replay.players) || []).find(q => String(q.id) === String(id)) || {};
+    const mechOk = n => { const M = window.JAM_MECH, z = zoneOf(S); if (!M || !M.rule(z, n)) return false; // 규칙 없는 기술은 기본 기준대로
+      if (S.deaths.some(d => d.id === id && d.by === n)) return false; // 그 기술로 쓰러짐 = 실수
+      const hs = (rpP.th || []).filter(h => (S.opt.replay.er || []).some(r => r[1] === n && String(r[6]) === String(id) && Math.abs(r[0] - h[0]) <= 400));
+      return !hs.some(h => M.judge(z, n, { amt: h[1], maxHp: rpP.maxHp })); }; // 한 번이라도 HP를 크게 잃었으면 실수
+    const onlyMe = mine.filter(e => e.hits > 0 && e.party > 0 && e.party <= e.hits + 1 && !/^(공격|attack)$/i.test(e.name) && !FORCED.test(e.name) && roleOf(job) !== 'T'
+      // 기믹 규칙상 맞는 게 정상인 기술(운석 낙하 징 대상 등)은 그 기술로 쓰러졌거나 한 번에 HP를 크게 잃었을 때만 실수
+      && !mechOk(e.name));
     const vulns = entries(P.R.debuffs).filter(a => VULN.test(a.name || '')).map(a => ({ name: a.name, guid: a.guid, n: a.totalUses || 1 }));
     const pots = acts.filter(a => POT.test(nm(a.g)));
     // 와이프한 판: 파티 절반이 죽은 시점(전멸 시작) 이후의 사망은 셈하지 않음 → 진짜 실수로 먼저 죽은 것만
