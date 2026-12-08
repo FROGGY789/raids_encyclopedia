@@ -3,7 +3,7 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 13; // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
+  const FB_KEY = 'jamkeon.fb.d1', DV = 14; // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
   let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
   const lsGet = () => { try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}'); } catch (e) { return {}; } };
   const lsPut = (id, d) => { try { const m = lsGet(); m[id] = d; const ks = Object.keys(m); if (ks.length > 160) ks.slice(0, ks.length - 160).forEach(k => delete m[k]); localStorage.setItem(FB_KEY, JSON.stringify(m)); } catch (e) {} };
@@ -781,5 +781,24 @@
   }
   // 다른 탭(사망·전멸 등)에서 그 장면만 팝업 리플레이로: 이미 가진 기록(sum)으로 바로 띄움
   const popReplay = (sum, t, zone) => rpOpen(document.fullscreenElement || [...document.querySelectorAll('dialog[open]')].pop() || document.body, {}, '', t, zone, '', sum);
-  window.JamFB = { view, bind, ppt, agg, warm, popReplay, ready: id => has(id), _load: load };
+  // 공대 일지: 트라이 묶음([{id, m, start}])의 어워드(누가 무슨 상) → [{n, job, role, ic, t, v, c}] · 요약이 없으면 먼저 계산(prog(k, n))
+  function awardsFor(list, prog) {
+    const L = (list || []).filter(x => x && x.id);
+    return new Promise(res => {
+      const fin = () => { try {
+        const C = lsGet(), D = L.slice().sort((a, b) => (a.start || 0) - (b.start || 0)).map((x, i) => C[x.id] && C[x.id].v === DV ? Object.assign({}, C[x.id], { n: x.n || i + 1 }) : null).filter(Boolean);
+        const RV = window.JamReview; if (!RV || !RV.awardList || D.length < 2) return res([]);
+        const rows = D.map(d => { const fd = (d.deaths || []).slice().sort((x, y) => x.t - y.t)[0];
+          return { i: d.n, s: { party: (d.players || []).map(p => ({ name: p.name, job: p.job, role: p.role, score: p.score, deaths: p.deaths || 0, mist: p.mist || 0, up: p.up })), firstDeath: fd ? { who: fd.name } : null } }; });
+        const R = RV.awardList(rows); res(R && R.A ? R.A.map(a => ({ n: a.q.n, job: a.q.job || '', role: a.q.role || '', ic: a.ic, t: a.t, v: a.v, c: a.c })) : []);
+      } catch (e) { console.warn('[fb awards]', e); res([]); } };
+      if (!L.length) return res([]);
+      if (L.every(x => has(x.id)) || !window.JamFight || !window.JamFight.digest) return fin();
+      // 실패한 트라이는 진행 수에 안 잡혀서, 줄이 다 비면(분석이 다 끝나면) 그걸로 마무리
+      let over = false; const end = () => { if (over) return; over = true; clearInterval(iv); fin(); };
+      const iv = setInterval(() => { if (!wRun && !WQ.length) end(); }, 1500);
+      warm(L, (k, n) => { if (prog) prog(k, n); if (k >= n) end(); });
+    });
+  }
+  window.JamFB = { view, bind, ppt, agg, warm, popReplay, awardsFor, ready: id => has(id), _load: load };
 })();

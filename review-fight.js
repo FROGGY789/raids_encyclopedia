@@ -32,6 +32,23 @@
     Samurai: [[16482, 120], [16481, 60]], Reaper: [[24405, 120], [24393, 60]], Viper: [[34647, 120]], Bard: [[118, 120], [25785, 110], [101, 120], [107, 120], [3562, 60]], Machinist: [[2878, 120], [7414, 120], [2876, 55], [25788, 60]],
     Dancer: [[15998, 120], [16011, 120], [15997, 30], [16013, 60]], BlackMage: [[3573, 120], [25796, 120], [158, 100]], Summoner: [[25801, 120], [16508, 60]], RedMage: [[7520, 120], [7521, 110], [7517, 25]], Pictomancer: [[34675, 120]]
   };
+  // 부활 기술(백마 레이즈 · 소환·학자 부활 · 점성 어센드 · 현자 에게이로 · 적마 베르레이즈 · 청마 천사의 속삭임): 시전 시간은 GCD를 쓴 것으로 셈
+  const RAISE = new Set([125, 173, 3603, 24287, 7523, 18317]);
+  // 시전 타임라인: 막대에 마우스를 올리면 아이콘 + 기술 이름 + 시각(·시전 시간)
+  (function tlTip() {
+    let tip = null;
+    const hide = () => { if (tip) tip.style.display = 'none'; };
+    document.addEventListener('mouseover', e => {
+      const r = e.target && e.target.closest && e.target.closest('.tl rect[data-tn]'); if (!r) { hide(); return; }
+      if (!tip) { tip = document.createElement('div'); tip.className = 'jf-tlt'; }
+      const host = [...document.querySelectorAll('dialog[open]')].pop() || document.fullscreenElement || document.body; if (tip.parentNode !== host) host.appendChild(tip);
+      const d = r.dataset, E = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      tip.innerHTML = `${d.ti ? `<img alt="" src="${E(d.ti)}" onerror="this.remove()">` : ''}<div><b>${E(d.tn)}</b><small>${E(d.tt)} · ${E(d.tk)}${d.tc ? ` · 시전 ${E(d.tc)}초` : ''}</small></div>`;
+      tip.style.display = 'flex'; const b = r.getBoundingClientRect(), w = tip.offsetWidth;
+      tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, b.left + b.width / 2 - w / 2)) + 'px'; tip.style.top = Math.max(6, b.top - tip.offsetHeight - 8) + 'px';
+    });
+    addEventListener('scroll', hide, true);
+  })();
   const BURST = new Set([16472, 16164, 136, 7436, 16552, 24318, 7396, 3557, 2248, 36957, 7403, 16482, 24405, 34647, 118, 25785, 101, 2878, 7414, 15998, 16011, 3573, 25796, 25801, 7520, 7521, 34675]);
   // 파티 시너지(다른 사람 딜을 올려 주는 기술)
   const RAID = [3557, 7396, 7436, 16552, 118, 25785, 16196, 16004, 7520, 25801, 24405, 34675, 2248, 36957];
@@ -189,6 +206,8 @@
 .jf .sg .why{font-size:12.5px;color:var(--sub,#6f6c78)}
 .jf .tl{overflow-x:auto;border:1px solid var(--line,#dddbe2);border-radius:12px;background:var(--bg,#f6f5f8)}
 .jf .tl svg{display:block}
+.jf-tlt{position:fixed;z-index:2147483000;pointer-events:none;display:flex;align-items:center;gap:9px;padding:7px 11px 7px 8px;border-radius:11px;background:rgba(22,21,26,.94);color:#fff;font:600 13px/1.3 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap}
+.jf-tlt img{width:32px;height:32px;border-radius:7px;flex:none}.jf-tlt small{display:block;font-size:11.5px;font-weight:600;opacity:.72}
 .jf .tl text{font:600 11px "Pretendard Variable",Pretendard,system-ui,sans-serif;fill:var(--sub,#6f6c78)}
 .jf .graph svg{width:100%;height:auto;display:block}
 .jf .graph text{font:600 11px "Pretendard Variable",Pretendard,system-ui,sans-serif;fill:var(--sub,#6f6c78)}
@@ -988,7 +1007,7 @@
     for (let i = 0; i < ev.length; i++) {
       const e = ev[i];
       if (e.type === 'begincast') {
-        const j = ev.findIndex((x, k) => k > i && x.type === 'cast' && x.abilityGameID === e.abilityGameID && x.timestamp - e.timestamp < 6000);
+        const j = ev.findIndex((x, k) => k > i && x.type === 'cast' && x.abilityGameID === e.abilityGameID && x.timestamp - e.timestamp < 10500); // 부활(8초 시전)도 끝까지 시전한 건 짝지음
         const other = ev.findIndex((x, k) => k > i && x.type === 'begincast');
         if (j < 0 || (other >= 0 && other < j)) { const nx = ev.find((x, k) => k > i && x.type === 'cast'); interrupted.push({ t: e.timestamp - t0, g: e.abilityGameID, lost: nx ? nx.timestamp - e.timestamp : 2500 }); }
         else { ev[j].__start = e.timestamp; }
@@ -1013,16 +1032,24 @@
     let effDur = Math.max(1000, dur - (S.downMs || 0) - deadMs);
     // 칠 수 없는 구간을 너무 많이 뺀 경우(GCD가 남은 시간보다 많음) → 빼지 않고 전체 시간으로
     if (S.downMs && gcds.length * 2100 > effDur) { effDur = dur; S.down = []; S.downMs = 0; }
-    const up = Math.min(1, gcds.length * gcd / effDur);
+    // GCD 하나가 차지한 시간 = 글쿨과 시전 시간 중 긴 쪽 (부활 같은 긴 시전은 시전한 만큼 GCD를 쓴 것으로 셈)
+    const occ = gcds.map((a, i) => { const o = Math.max(gcd, (a.end || a.t) - a.t); return i + 1 < gcds.length ? Math.min(o, Math.max(gcd, gcds[i + 1].t - a.t)) : o; });
+    // 끊긴 부활 시전(마비·피하느라 끊김)도 부활하려고 쓴 시간이라 GCD를 쓴 것으로 셈 (다음 시전 시작까지, 최대 8초)
+    // 마비·기절 중에 끊긴 시전도 내 잘못이 아니라서 같이 셈
+    const para = entries(P.R && P.R.debuffs).filter(a => /마비|기절|Paraly|Stun/i.test(a.name || '')).flatMap(a => (a.bands || []).map(x => ({ s: x.startTime - t0, e: x.endTime - t0 })));
+    const busy = interrupted.filter(x => RAISE.has(x.g) || para.some(d => x.t >= d.s - 300 && x.t <= d.e)).map(x => { const nb = ev.find(e => e.timestamp - t0 > x.t + 50 && (e.type === 'begincast' || e.type === 'cast')); return { s: x.t, e: x.t + Math.min(8000, x.lost, nb ? nb.timestamp - t0 - x.t : 8000) }; });
+    const busyIn = (a, b) => busy.reduce((x, d) => x + Math.max(0, Math.min(b, d.e) - Math.max(a, d.s)), 0);
+    const up = Math.min(1, (occ.reduce((x, o) => x + o, 0) + busy.reduce((x, d) => x + d.e - d.s, 0)) / effDur);
+    const raise = gcds.filter(a => RAISE.has(a.g)).length, raiseX = interrupted.filter(x => RAISE.has(x.g)).length, paraX = busy.length - raiseX;
     const gaps = [];
-    const gap = (t, d, extra) => { const real = d - downIn(t, t + d + gcd); if (real > 1500) gaps.push(Object.assign({ t, d: real }, extra)); };
-    for (let i = 1; i < gcds.length; i++) { const d = gcds[i].t - gcds[i - 1].t; if (d > gcd + 1500) gap(gcds[i - 1].t, d - gcd); }
+    const gap = (t, d, extra) => { const real = d - downIn(t, t + d + gcd) - busyIn(t, t + d + gcd); if (real > 1500) gaps.push(Object.assign({ t, d: real }, extra)); };
+    for (let i = 1; i < gcds.length; i++) { const d = gcds[i].t - gcds[i - 1].t; if (d > occ[i - 1] + 1500) gap(gcds[i - 1].t + occ[i - 1] - gcd, d - occ[i - 1]); }
     if (gcds.length && gcds[0].t > 5000) gap(0, gcds[0].t - 2000, { start: 1 });
-    if (gcds.length && dur - gcds[gcds.length - 1].t > gcd + 2500) gap(gcds[gcds.length - 1].t, dur - gcds[gcds.length - 1].t - gcd);
+    const lg = gcds.length - 1; if (gcds.length && dur - gcds[lg].t > occ[lg] + 2500) gap(gcds[lg].t + occ[lg] - gcd, dur - gcds[lg].t - occ[lg]);
     gaps.sort((a, b) => b.d - a.d);
     // 위빙: GCD 사이 능력 3개 이상 = GCD 밀림
     const weaves = []; for (let i = 0; i < gcds.length; i++) { const a = gcds[i].t, b = i + 1 < gcds.length ? gcds[i + 1].t : dur; const og = acts.filter(x => !x.gcd && x.t > a && x.t < b); if (og.length >= 3 || (og.length >= 2 && b - a > gcd + 600 && i + 1 < gcds.length)) weaves.push({ t: a, n: og.length, delay: b - a - gcd }); }
-    const abc = { up, n: gcds.length, gcd, gaps, idle: gaps.reduce((s, x) => s + x.d, 0), downMs: S.downMs || 0, effDur, jailMs, jailN: deadIv.filter(d => d.jail).length };
+    const abc = { up, n: gcds.length, gcd, raise, raiseX, paraX, gaps, idle: gaps.reduce((s, x) => s + x.d, 0), downMs: S.downMs || 0, effDur, jailMs, jailN: deadIv.filter(d => d.jail).length };
     // 3) 재사용 기술
     // 이 전투에서 한 번이라도 쓴 기술만 셈 → 레벨 제한 콘텐츠에서 아직 못 배운 기술을 '안 썼다'고 하지 않음
     const cds = (CD[job] || []).filter(([g]) => acts.some(a => a.g === g)).map(([g, cd]) => {
@@ -1479,8 +1506,10 @@
     lanes.forEach(([n, arr], i) => {
       const y = top + i * RH;
       svg += `<text x="8" y="${y + 15}">${esc(n.length > 14 ? n.slice(0, 13) + '…' : n)}</text><line x1="${L}" x2="${W}" y1="${y + RH - 3}" y2="${y + RH - 3}" stroke="currentColor" opacity=".06"/>`;
-      arr.forEach(a => { const w = i === 0 ? Math.max(4, Math.min(A.abc.gcd, (a.end - a.t) || A.abc.gcd) / 1000 * PX - 2) : 6;
-        svg += `<rect x="${X(a.t)}" y="${y + 3}" width="${w}" height="${RH - 9}" rx="3" fill="${i === 0 ? '#7b68d6' : BURST.has(a.g) ? '#e5a400' : '#3f7fd6'}"><title>${mmss(a.t)} ${esc(nm(a.g))}</title></rect>`; });
+      arr.forEach(a => { const ct = (a.end || a.t) - a.t, w = i === 0 ? Math.max(4, (ct > A.abc.gcd ? ct : Math.min(A.abc.gcd, ct || A.abc.gcd)) / 1000 * PX - 2) : 6;
+        // 마우스를 올리면 아이콘 + 기술 이름 (tlTip)
+        const src = (/src="([^"]+)"/.exec(icon(S, a.g)) || [])[1] || '';
+        svg += `<rect x="${X(a.t)}" y="${y + 3}" width="${w}" height="${RH - 9}" rx="3" fill="${i === 0 ? '#7b68d6' : BURST.has(a.g) ? '#e5a400' : '#3f7fd6'}" data-tn="${esc(nm(a.g))}" data-ti="${src}" data-tt="${mmss(a.t)}" data-tk="${i === 0 ? (RAISE.has(a.g) ? '부활 (GCD)' : 'GCD') : BURST.has(a.g) ? '버스트' : '능력'}" data-tc="${ct >= 1000 ? (ct / 1000).toFixed(1) : ''}" style="cursor:help"></rect>`; });
     });
     A.interrupted.forEach(x => { svg += `<text x="${X(x.t)}" y="${top + 15}" fill="#d6113f" style="fill:#d6113f;font-weight:900">✕<title>${mmss(x.t)} ${esc(nm(x.g))} 시전 끊김</title></text>`; });
     S.deaths.filter(d => d.id === S.target).forEach(d => { svg += `<line x1="${X(d.t)}" x2="${X(d.t)}" y1="${top - 6}" y2="${H - 20}" stroke="#d6113f" stroke-width="2"><title>사망 ${mmss(d.t)} · ${esc(d.by)}</title></line>`; });
@@ -1495,7 +1524,7 @@
     const nm = g => abName(S, g), job = tjob(S);
     const line = p => {
       let how = '', mine = '';
-      if (p.k === 'GCD 적용') { how = 'GCD 기술(공용 쿨 기술)을 쉬지 않고 누른 비율. 98% 이상 100점 · 90% 80점 · 80% 55점 · 60% 20점 · 40% 이하 0점 (사이는 비례).'; mine = `${pct(A.abc.up)} (GCD ${A.abc.n}번 × ${(A.abc.gcd / 1000).toFixed(2)}초 ÷ 실제 전투 ${mmss(A.abc.effDur)})${A.abc.jailMs ? ` · 감옥에 갇힌 ${Math.round(A.abc.jailMs / 1000)}초(${A.abc.jailN}번) 뺌` : ''} · 빈 시간 약 ${(A.abc.idle / 1000).toFixed(0)}초${A.abc.gaps.length ? ` · 가장 긴 공백 ${A.abc.gaps.slice(0, 3).map(g => `${mmss(g.t)} ${(g.d / 1000).toFixed(1)}초`).join(', ')}` : ''}`; }
+      if (p.k === 'GCD 적용') { how = 'GCD 기술(공용 쿨 기술)을 쉬지 않고 누른 비율. 98% 이상 100점 · 90% 80점 · 80% 55점 · 60% 20점 · 40% 이하 0점 (사이는 비례).'; mine = `${pct(A.abc.up)} (GCD ${A.abc.n}번 × ${(A.abc.gcd / 1000).toFixed(2)}초 ÷ 실제 전투 ${mmss(A.abc.effDur)})${A.abc.raise || A.abc.raiseX ? ` · 부활 ${A.abc.raise}번${A.abc.raiseX ? `(+ 끊긴 부활 시전 ${A.abc.raiseX}번)` : ''}은 시전한 시간만큼 GCD를 쓴 것으로 셈` : ''}${A.abc.paraX ? ` · 마비·기절로 끊긴 시전 ${A.abc.paraX}번도 GCD를 쓴 것으로 셈` : ''}${A.abc.jailMs ? ` · 감옥에 갇힌 ${Math.round(A.abc.jailMs / 1000)}초(${A.abc.jailN}번) 뺌` : ''} · 빈 시간 약 ${(A.abc.idle / 1000).toFixed(0)}초${A.abc.gaps.length ? ` · 가장 긴 공백 ${A.abc.gaps.slice(0, 3).map(g => `${mmss(g.t)} ${(g.d / 1000).toFixed(1)}초`).join(', ')}` : ''}`; }
       else if (p.k === '재사용 기술') { const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0); how = '쿨이 돌 때마다 쓸 수 있었던 횟수 중 실제로 쓴 비율. 다 쓰면 100점 · 80% 75점 · 50% 40점 · 0%면 0점 (사이는 비례).'; mine = `${u} / ${m}번 (${pct(m ? u / m : 1, 0)}) · ${A.cds.map(c => `${nm(c.g)} ${c.uses}/${c.max}`).join(', ')}`; }
       else if (p.k === '기믹 처리') { const n = A.onlyMe.reduce((a, x) => a + x.hits, 0), v = A.vulns.reduce((a, x) => a + x.n, 0); how = '파티에서 나만(거의 나만) 맞은 공격 + 기믹 실패 디버프. 1번에 20점씩 깎음. 화강암 감옥·징표·표식처럼 대상을 찍어서 거는 기믹(피할 수 없음)은 안 셈.'; mine = n + v ? `${n + v}번 → −${(n + v) * 20}점 · ${A.onlyMe.map(x => `${x.name} ${x.hits}번`).concat(A.vulns.map(x => `${x.name} ${x.n}번`)).join(', ')}` : '실수 없음'; }
       else if (p.k === '생존') { how = '사망 0번 100점 · 1번 30점 · 2번 이상 0점 (전멸 시작 뒤 죽은 건 안 셈).'; mine = A.deaths.length ? A.deaths.map(d => `${mmss(d.t)} 「${d.by}」`).join(', ') : '사망 없음'; }
