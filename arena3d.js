@@ -1476,9 +1476,23 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const lineOf2 = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
       ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (o.z !== 'c' || o.fall === 0) return;
         const cn = STEPS[e.at] && STEPS[e.at].cast && STEPS[e.at].cast.name, t = o.fall ? 'x운석' : cn ? cn + ' ' + String(o.t || o.lb || '') : lineOf2(e.at); if (!FW.test(t)) return;
-        const fire = FIRE.test(t), ice = !fire && window.JamEL && JamEL.EL(t) === 'ice', sz = Math.max(5, Math.min(16, (o.r || 10) * 0.45)), grp = new T.Group();
-        const rock = new T.Mesh(track(new T.IcosahedronGeometry(sz, 1)), track(new T.MeshStandardMaterial({ color: fire ? 0xffb347 : ice ? 0xd8f6ff : 0x6b4a36, emissive: fire ? 0xff5a00 : ice ? 0x2a8fc8 : 0xff6a1a, emissiveIntensity: fire ? 1.4 : 0.8, roughness: 0.9, flatShading: true })));
-        const trail = new T.Mesh(track(new T.ConeGeometry(sz * 0.95, sz * 5, 16, 1, true)), track(new T.MeshBasicMaterial({ color: ice ? 0x9fe6ff : 0xffa040, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })));
+        // 다시보기와 같은 분류표(mech-rules.js): 전체 공격·바닥 장판·직접 뛰어 찍는 기술은 하늘에서 물체를 떨어뜨리지 않음 · 물체 모양(돌·불·얼음·결정·별·초코)도 같게
+        const M = window.JAM_MECH, ZN = (typeof OPTS !== 'undefined' && OPTS && (OPTS.zone || OPTS.title)) || ''; const FK = !o.fall && cn && M && M.fallKind ? M.fallKind(ZN, cn) : ''; if (/^(none|ground|leap|dive)$/.test(FK)) return; // dive(달라가브 강하)는 공략 3D에선 보스 모형이 직접 내려꽂힘
+        // 날아와 꽂히는 새(유성 폭풍 등) · 하늘에서 수직으로 꽂히는 용(달라가브 강하): 다시보기와 같은 연출
+        if (FK === 'swoop' || FK === 'dive') { const dv = FK === 'dive', bs = Math.max(5, Math.min(14, (o.r || 10) * 0.4)) * (dv ? 2.2 : 1), grp = new T.Group(), col = dv ? 0x9b1b30 : 0x8a5cf0, emi = dv ? 0x4a0010 : 0x5a2fd0;
+          const mat = track(new T.MeshStandardMaterial({ color: col, emissive: emi, emissiveIntensity: 0.6, roughness: 0.6, flatShading: true, side: T.DoubleSide }));
+          const body = new T.Mesh(track(new T.ConeGeometry(bs * 0.32, bs * 1.6, 8)), mat); body.rotation.x = Math.PI / 2; grp.add(body);
+          const wg = track(new T.BufferGeometry()); wg.setAttribute('position', new T.Float32BufferAttribute([0, 0, bs * 0.5, bs * 1.6, 0, -bs * 0.2, 0, 0, -bs * 0.5], 3)); wg.computeVertexNormals();
+          const wl = new T.Mesh(wg, mat), wr = new T.Mesh(wg, mat); wr.scale.x = -1; grp.add(wl, wr);
+          const beak = new T.Mesh(track(new T.ConeGeometry(bs * 0.12, bs * 0.4, 6)), track(new T.MeshStandardMaterial({ color: 0xffc23f, emissive: 0x804000 }))); beak.rotation.x = Math.PI / 2; beak.position.z = bs * 0.95; grp.add(beak);
+          grp.visible = false; G.zones.add(grp);
+          const shadow = new T.Mesh(track(new T.CircleGeometry(bs * (dv ? 1 : 0.8), 40)), track(new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false })));
+          shadow.rotation.x = -Math.PI / 2; shadow.visible = false; G.zones.add(shadow);
+          e.fall = { grp, shadow, sz: bs, mode: FK, wl, wr, r: o.r || 10 }; return; }
+        const LK = M && M.fallLook ? M.fallLook(ZN, o.fall ? '운석' : cn || t) : null;
+        const fire = LK ? LK.k === 'fire' : FIRE.test(t), ice = LK ? LK.k === 'ice' : !fire && window.JamEL && JamEL.EL(t) === 'ice', sz = Math.max(5, Math.min(16, (o.r || 10) * 0.45)), grp = new T.Group();
+        const rock = new T.Mesh(track(new T.IcosahedronGeometry(sz, 1)), track(new T.MeshStandardMaterial({ color: LK ? LK.body : fire ? 0xffb347 : ice ? 0xd8f6ff : 0x6b4a36, emissive: LK ? LK.glow : fire ? 0xff5a00 : ice ? 0x2a8fc8 : 0xff6a1a, emissiveIntensity: fire ? 1.4 : 0.8, roughness: 0.9, flatShading: true })));
+        const trail = new T.Mesh(track(new T.ConeGeometry(sz * 0.95, sz * 5, 16, 1, true)), track(new T.MeshBasicMaterial({ color: LK ? LK.trail : ice ? 0x9fe6ff : 0xffa040, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })));
         trail.position.set(sz * 0.6, sz * 2.6, -sz * 0.2); trail.rotation.z = -0.22; grp.add(rock, trail); grp.visible = false; G.zones.add(grp);
         const shadow = new T.Mesh(track(new T.CircleGeometry(sz * 1.4, 40)), track(new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false })));
         shadow.rotation.x = -Math.PI / 2; shadow.visible = false; G.zones.add(shadow);
@@ -1578,7 +1592,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           // 장판: 테두리가 먼저 번쩍 → 바닥이 중심에서 퍼지며 차오름 → 벽이 솟음
           if (e.fall) { const F = e.fall, FD = 0.24, fs = Math.max(0, e.delay - FD), q = i > e.at ? 1 : i === e.at ? clamp01((u - fs) / Math.max(0.05, e.delay - fs)) : 0, x0 = e.g.position.x, z0 = e.g.position.z, y0 = e.g.position.y;
             const fly = i === e.at && q > 0 && q < 1; F.grp.visible = F.shadow.visible = fly;
-            if (fly) { const h = Math.pow(1 - q, 1.6) * 110, off = (1 - q) * 30; F.grp.position.set(x0 + off, y0 + h + F.sz, z0 - off * 0.3); F.grp.rotation.set(q * 6, q * 4, 0); F.shadow.position.set(x0, y0 + 0.4, z0); F.shadow.scale.setScalar(0.4 + q * 0.9); F.shadow.material.opacity = 0.2 + q * 0.4; }
+            if (fly && F.mode) { const fl = Math.sin(performance.now() / 60) * 0.6; F.wl.rotation.z = fl; F.wr.rotation.z = -fl;
+              if (F.mode === 'dive') { F.grp.position.set(x0, y0 + Math.pow(1 - q, 1.3) * 160 + F.sz * 0.6, z0); F.grp.rotation.set(Math.PI / 2 - 0.3, 0, 0); } // 용: 머리부터 수직으로 꽂힘
+              else { const L = Math.hypot(x0, z0), ux = L > 1 ? x0 / L : 0.6, uz = L > 1 ? z0 / L : -0.8, D0 = 160 * (1 - q); F.grp.position.set(x0 + ux * D0, y0 + 10 + (1 - q) * (1 - q) * 50, z0 + uz * D0); F.grp.rotation.set(0.25 * (1 - q), Math.atan2(-ux, -uz), 0); } // 새: 바깥에서 낮게 날아와 머리를 침
+              F.shadow.position.set(x0, y0 + 0.4, z0); F.shadow.scale.setScalar(0.4 + q * 0.9); F.shadow.material.opacity = 0.2 + q * 0.4; }
+            else if (fly) { const h = Math.pow(1 - q, 1.6) * 110, off = (1 - q) * 30; F.grp.position.set(x0 + off, y0 + h + F.sz, z0 - off * 0.3); F.grp.rotation.set(q * 6, q * 4, 0); F.shadow.position.set(x0, y0 + 0.4, z0); F.shadow.scale.setScalar(0.4 + q * 0.9); F.shadow.material.opacity = 0.2 + q * 0.4; }
+            if (i === e.at && q >= 1 && !F.hit && F.mode) { F.hit = 1; if (F.mode === 'dive') boom(x0, z0, F.r, false); else thud(x0, z0, 1); }
             if (i === e.at && q >= 1 && !F.hit) { F.hit = 1; if (F.ice) { thud(x0, z0, 1); if (!REDUCED) JamEL.burst3D(T, scene, x0, y0 + 0.5, z0, F.r, 'ice', 5); } else boom(x0, z0, F.r, F.fire); } if (i < e.at || (i === e.at && q < 1)) F.hit = 0; }
           if (e.elx) { if (i === e.at && v >= 1 && !e.elx.hit && !REDUCED) { e.elx.hit = 1; const X = e.elx; if (X.pts) X.pts.forEach(q => setTimeout(() => { JamEL.burst3D(T, scene, q[0], heightAt(q[0], q[1]) + 0.5, q[1], X.r, X.el, X.pts.length > 10 ? 4 : 3.5); }, q[2])); else JamEL.burst3D(T, scene, e.g.position.x, e.g.position.y + 0.5, e.g.position.z, X.r, X.el, 5); } if (i < e.at || (i === e.at && v < 1)) e.elx.hit = 0; }
           const z = e.g.userData.z, w = easeO(v);

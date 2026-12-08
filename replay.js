@@ -730,7 +730,11 @@
         let lp = null;
         if (big && P.length > 1) { const L = e._lp || (e._lp = (() => { const o = []; for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], dt = B[0] - A[0], d = Math.hypot(B[1] - A[1], B[2] - A[2]); if (d > 8 && dt > 0 && dt <= 5 && d / dt > 3.5) { const j1 = B[0] * 1000, j0 = Math.max(A[0] * 1000, j1 - Math.min(1100, 450 + d * 30)); o.push({ a0: A[0] * 1000, j0, j1, x0: A[1], y0: A[2], x1: B[1], y1: B[2], d, h: B[3] }); } }
           // 보스가 직접 뛰어 내려찍는 기술(흉조의 강하 등): 위치 기록이 두세 칸에 걸쳐 옮겨 가도 한 번의 도약으로 그림
-          (D.er || []).forEach(r => { if (!LEAPN.test(r[1])) return; const j1 = r[0]; if (o.some(l => Math.abs(l.j1 - j1) < 2500)) return; const A = at(P, j1 - 1200), B = at(P, j1 + 1800), d = Math.hypot(B[1] - A[1], B[2] - A[2]); if (d < 3) return; o.push({ a0: j1 - 1200, j0: j1 - 1100, j1, x0: A[1], y0: A[2], x1: B[1], y1: B[2], d, h: B[3] }); });
+          // 다른 던전·레이드도: 분류표(mech-rules.js)에서 「직접 뛰어 찍음(leap)」인 이 보스의 기술 → 제자리면 높이 뛰었다 그 자리에 꽝
+          const M = window.JAM_MECH, lpN = r => LEAPN.test(r[1]) || (M && M.fallKind && M.fallKind(CURZ, r[1]) === 'leap' && (String(r[2]) === String(e.id) || (D.syn && r[2] === '~')));
+          (D.er || []).forEach(r => { if (!lpN(r)) return; const j1 = r[0]; if (o.some(l => Math.abs(l.j1 - j1) < 2500)) return; const A = at(P, j1 - 1200), B = at(P, j1 + 1800), d = Math.hypot(B[1] - A[1], B[2] - A[2]);
+            if (d < 3) { if (LEAPN.test(r[1])) return; o.push({ a0: j1 - 1200, j0: j1 - 1000, j1, x0: B[1], y0: B[2], x1: B[1], y1: B[2], d: 14, h: B[3] }); return; }
+            o.push({ a0: j1 - 1200, j0: j1 - 1100, j1, x0: A[1], y0: A[2], x1: B[1], y1: B[2], d, h: B[3] }); });
           return o.sort((m, n) => m.j1 - n.j1); })());
           for (const l of L) { if (t >= l.a0 && t < l.j1) { const q = Math.max(0, (t - l.j0) / (l.j1 - l.j0)), qe = q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2; a = [a[0], l.x0 + (l.x1 - l.x0) * qe, l.y0 + (l.y1 - l.y0) * qe, q > 0 ? Math.atan2(l.x1 - l.x0, l.y1 - l.y0) : a[3], a[4]]; lp = { q, d: l.d }; break; }
             if (t >= l.j1 && t < l.j1 + 900) { lp = { q: 1, d: l.d, lA: t - l.j1 }; break; } } }
