@@ -29,50 +29,50 @@
 .jmk .top{display:flex;align-items:flex-end;gap:12px 18px;flex-wrap:wrap;margin-bottom:14px;min-width:0}
 .jmk h1{margin:0;font:700 clamp(34px,4vw,50px)/1 'Gowun Batang',serif;letter-spacing:-.04em}
 .jmk .lead{margin:8px 0 0;color:var(--sub);font-size:13.5px;line-height:1.6;max-width:620px}
-.jmk .upd{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--sub);display:flex;align-items:center;gap:7px;white-space:nowrap}
+.jmk .upd{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--sub);display:flex;align-items:center;gap:7px;white-space:nowrap}
 .jmk .upd i{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 0 4px #1f9d5522;animation:jmkP 2s infinite}
 .jmk .upd.old i{background:var(--gold);box-shadow:0 0 0 4px #d99a0022}.jmk .upd.bad i{background:var(--dn);box-shadow:0 0 0 4px #e5484d22;animation:none}
 @keyframes jmkP{50%{box-shadow:0 0 0 7px #1f9d5500}}
 .jmk .seg{display:flex;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;gap:3px;padding:4px;border-radius:999px;background:#ffffff80;border:1px solid #fff;box-shadow:0 10px 30px -22px #2a2a6a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);margin:0 0 16px}
 .jmk .seg::-webkit-scrollbar{display:none}
-.jmk .seg button{all:unset;border-radius:999px;padding:8px 15px;font-size:13.5px;font-weight:800;color:#4b4760;cursor:pointer;white-space:nowrap}
+.jmk .seg button{all:unset;border-radius:999px;padding:8px 15px;font-size:13.5px;font-weight:600;color:#4b4760;cursor:pointer;white-space:nowrap}
 .jmk .seg button:focus-visible{outline:2px solid #4b3bd6;outline-offset:1px}
 .jmk .seg button.on{background:var(--ac);color:#fff;box-shadow:0 8px 18px -10px var(--ac)}
 .jmk .card{background:var(--card);border:1px solid #fff;border-radius:24px;box-shadow:0 18px 44px -30px #2a2a6a88}
 .jmk .soon{padding:34px 28px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 22px;align-items:center}
 .jmk .soon .big{font-size:46px;line-height:1}
-.jmk .soon h2{margin:0 0 6px;font-size:21px;font-weight:900;letter-spacing:-.03em}
+.jmk .soon h2{margin:0 0 6px;font-size:21px;font-weight:700;letter-spacing:-.03em}
 .jmk .soon p{margin:0;color:#4b4760;font-size:14px;line-height:1.65}
-.jmk .soon .st{display:inline-block;margin-top:12px;font-size:12px;font-weight:800;color:#5a4fb0;background:#efecff;border-radius:999px;padding:5px 11px}
+.jmk .soon .st{display:inline-block;margin-top:12px;font-size:12px;font-weight:600;color:#5a4fb0;background:#efecff;border-radius:999px;padding:5px 11px}
 .jmk .stat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .jmk .stat>div{padding:16px 18px}
-.jmk .k{font-size:12px;font-weight:800;color:var(--sub)}
-.jmk .v{font-size:22px;font-weight:900;letter-spacing:-.03em;margin-top:4px;font-variant-numeric:tabular-nums}
-.jmk .v small{font-size:12.5px;font-weight:800;color:var(--sub);margin-left:3px}
+.jmk .k{font-size:12px;font-weight:600;color:var(--sub)}
+.jmk .v{font-size:22px;font-weight:700;letter-spacing:-.03em;margin-top:4px;font-variant-numeric:tabular-nums}
+.jmk .v small{font-size:12.5px;font-weight:600;color:var(--sub);margin-left:3px}
 .jmk .msg{padding:26px;text-align:center;color:var(--sub);font-size:14px;line-height:1.6}
-.jmk .msg button,.jmk .btn{all:unset;cursor:pointer;display:inline-block;margin-top:10px;padding:9px 16px;border-radius:999px;background:var(--ac);color:#fff;font-size:13px;font-weight:800}
+.jmk .msg button,.jmk .btn{all:unset;cursor:pointer;display:inline-block;margin-top:10px;padding:9px 16px;border-radius:999px;background:var(--ac);color:#fff;font-size:13px;font-weight:600}
 .jmk .btn.ghost{background:#fff;color:var(--ac);box-shadow:inset 0 0 0 1px var(--line)}
 /* 설정 */
 .jmk .sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .jmk .sets>section{padding:20px 22px}
-.jmk .sets h3{margin:0 0 4px;font-size:16px;font-weight:900;letter-spacing:-.02em}
+.jmk .sets h3{margin:0 0 4px;font-size:16px;font-weight:700;letter-spacing:-.02em}
 .jmk .sets .hint{margin:0 0 14px;color:var(--sub);font-size:12.5px;line-height:1.55}
-.jmk .fld{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #f0eef5;font-size:13.5px;font-weight:700}
+.jmk .fld{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #f0eef5;font-size:13.5px;font-weight:500}
 .jmk .fld:first-of-type{border-top:0}
-.jmk .fld small{display:block;color:var(--sub);font-weight:600;font-size:11.5px;margin-top:2px}
+.jmk .fld small{display:block;color:var(--sub);font-weight:500;font-size:11.5px;margin-top:2px}
 .jmk .mini{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:#ece9f4}
-.jmk .mini button{all:unset;cursor:pointer;border-radius:9px;padding:6px 11px;font-size:12.5px;font-weight:800;color:#4b4760}
+.jmk .mini button{all:unset;cursor:pointer;border-radius:9px;padding:6px 11px;font-size:12.5px;font-weight:600;color:#4b4760}
 .jmk .mini button.on{background:#fff;color:var(--ac);box-shadow:0 2px 8px -4px #2a2a6a66}
-.jmk select,.jmk input[type=number]{font:inherit;font-size:13.5px;font-weight:800;color:var(--ink);padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;max-width:200px}
+.jmk select,.jmk input[type=number]{font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;max-width:200px}
 .jmk input[type=number]{width:74px;text-align:right;font-variant-numeric:tabular-nums}
-.jmk .rng{display:inline-flex;align-items:center;gap:6px;color:var(--sub);font-weight:800}
+.jmk .rng{display:inline-flex;align-items:center;gap:6px;color:var(--sub);font-weight:600}
 .jmk .jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:6px}
-.jmk .jobs label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px 6px 11px;border-radius:12px;background:#f6f4fb;font-size:12.5px;font-weight:800}
+.jmk .jobs label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px 6px 11px;border-radius:12px;background:#f6f4fb;font-size:12.5px;font-weight:600}
 .jmk .jobs input{width:58px;padding:5px 7px}
 .jmk .jobs-all{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.jmk .jobs-all button{all:unset;cursor:pointer;font-size:12px;font-weight:800;color:#5a4fb0;background:#efecff;border-radius:999px;padding:5px 10px}
-.jmk .rate{font-size:12px;font-weight:800;color:var(--up);margin-left:8px}
-.jmk .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ac);color:#fff;font-size:13px;font-weight:800;padding:10px 16px;border-radius:999px;transition:.3s;z-index:80}
+.jmk .jobs-all button{all:unset;cursor:pointer;font-size:12px;font-weight:600;color:#5a4fb0;background:#efecff;border-radius:999px;padding:5px 10px}
+.jmk .rate{font-size:12px;font-weight:600;color:var(--up);margin-left:8px}
+.jmk .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ac);color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;transition:.3s;z-index:80}
 .jmk .toast.on{opacity:1;transform:translate(-50%,0)}
 .jmk .foot{margin-top:16px;font-size:12px;color:var(--sub);line-height:1.6}
 @media(max-width:820px){.jmk .sets{grid-template-columns:minmax(0,1fr)}.jmk .stat{grid-template-columns:repeat(2,minmax(0,1fr))}}
