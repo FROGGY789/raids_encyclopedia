@@ -498,7 +498,7 @@
     const subs = UI.cat === '장비' ? (meta.subs && meta.subs['장비']) || [] : [];
     const sortLbl = (SORTS.find(s => s[0] === by) || SORTS[0])[1];
     const scroll = host.querySelector('.det') ? host.querySelector('.det').scrollTop : 0, qFocus = document.activeElement && document.activeElement.matches && document.activeElement.matches('.mkc .q input');
-    host.innerHTML = `<div class="mkc">
+    const html = `<div class="mkc">
       <div class="hero">
         <div class="card best" data-id="${top ? top.r.id : ''}" role="button" tabindex="0"><div class="k">🏆 지금 제일 남는 장사 · ${esc(sortLbl.replace(/^\S+ /, ''))}</div>${top ? `<div class="nm"><span class="ic">${iconOf(top.r, true)}</span><span>${esc(top.r.name)}</span></div><div class="v">${sgn(top.net)}<small style="color:#d9d3ff">길 / 1개</small></div><div class="d">수익률 ${pct(top.margin)} · 하루 ${top.perDay.toFixed(1)}개 팔림</div>` : '<div class="d" style="margin-top:10px">지금 필터를 통과한 템이 없어요</div>'}</div>
         <div class="card"><div class="k">✅ 추천 목록</div><div class="v">${gil(pass.length)}<small>개</small></div><div class="d">내 레벨로 만들 수 있는 ${gil(inScope.length)}개 중 필터 통과</div></div>
@@ -524,6 +524,16 @@
       </div>
       <div class="card det${sheet && !anim.sheet ? ' open' : ''}" aria-live="polite">${detHtml(ds, selX, C)}</div></div>
       <div class="shade${sheet && !anim.sheet ? ' on' : ''}" data-close="1"></div></div>`;
+    // 검색칸에 치는 중이면 검색칸 줄(.tools)은 그대로 두고 나머지만 바꿈 (다시 만들면 한글 조합 중인 글자가 끊김)
+    const oldRoot = host.querySelector(':scope>.mkc'), oldTools = qFocus && oldRoot && oldRoot.querySelector(':scope>.tools');
+    if (oldTools) {
+      const tmp = document.createElement('div'); tmp.innerHTML = html;
+      const nr = tmp.firstElementChild, nt = nr.querySelector(':scope>.tools');
+      [...oldRoot.children].forEach(c => { if (c !== oldTools) c.remove(); });
+      let before = true; [...nr.children].forEach(c => { if (c === nt) { before = false; return; } if (before) oldRoot.insertBefore(c, oldTools); else oldRoot.appendChild(c); });
+      const lab = oldTools.querySelector('.q'), x = lab && lab.querySelector('[data-qx]');
+      if (q && !x) lab.insertAdjacentHTML('beforeend', '<button type="button" data-qx="1" aria-label="지우기">✕</button>'); else if (!q && x) x.remove();
+    } else host.innerHTML = html;
     const det = host.querySelector('.det'); if (det && scroll && !anim.det) det.scrollTop = scroll;
     // 가벼운 움직임: 상세는 살짝 떠오르고, 목록은 위에서부터 차례로, 필터는 아래로 펼침, 폰 상세는 아래에서 올라옴
     if (!RM) {
@@ -533,7 +543,7 @@
     }
     if (anim.sheet) requestAnimationFrame(() => requestAnimationFrame(() => { const d2 = host.querySelector('.det'), s2 = host.querySelector('.shade'); if (d2) d2.classList.add('open'); if (s2) s2.classList.add('on'); }));
     anim = {};
-    if (qFocus) { const i = host.querySelector('.q input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    if (qFocus && !oldTools) { const i = host.querySelector('.q input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   }
 
   /* ---------- ⚡ 지금 시세 (원본 loadLive · liveMaterials) ---------- */

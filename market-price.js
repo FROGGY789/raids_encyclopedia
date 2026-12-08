@@ -256,14 +256,20 @@
     if (!acList.length) return `<div class="card ac"><div class="hint">「${esc(qv)}」 이름의 거래 가능한 템이 없어요.</div></div>`;
     return `<div class="card ac" role="listbox">${acList.map((o, i) => `<button type="button" role="option" class="${i === acHi ? 'on' : ''}" data-pick="${o.id}" aria-selected="${i === acHi}">${ico(o.id, 's')}<span>${hl(o.n, qv)}</span></button>`).join('')}<div class="hint">↑↓ 로 고르고 Enter · 초성(ㄱㅎㅇㅇ)으로도 찾아요</div></div>`;
   }
+  // 검색칸은 처음 한 번만 만들고 그다음엔 절대 다시 안 그림 (다시 그리면 한글 조합 중인 글자가 끊김)
   function draw() {
     if (!host || !host.isConnected || !A.meta()) return;
-    const f = document.activeElement && document.activeElement.matches && document.activeElement.matches('.mkp .sbig input');
-    host.innerHTML = `<div class="mkp"><div class="sbox"><label class="sbig"><span aria-hidden="true">🔎</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="템 이름 · 초성으로 시세 찾기 (예: 암흑물질, ㅇㅎㅁㅈ)" value="${esc(qv)}" aria-label="시세 찾을 템 이름" aria-autocomplete="list">${qv ? '<button type="button" class="x" data-qx="1" aria-label="지우기">✕</button>' : ''}<button type="button" data-go="1">검색</button></label><div class="acw">${acHtml()}</div></div>
-      ${recentHtml()}<div class="res${swap && !RM ? ' swap' : ''}">${resHtml()}</div></div>`;
+    if (!host.querySelector('.mkp .sbox')) {
+      host.innerHTML = `<div class="mkp"><div class="sbox"><label class="sbig"><span aria-hidden="true">🔎</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="템 이름 · 초성으로 시세 찾기 (예: 암흑물질, ㅇㅎㅁㅈ)" value="${esc(qv)}" aria-label="시세 찾을 템 이름" aria-autocomplete="list"><button type="button" class="x" data-qx="1" aria-label="지우기"${qv ? '' : ' hidden'}>✕</button><button type="button" data-go="1">검색</button></label><div class="acw"></div></div>
+        <div class="recentw"></div><div class="res"></div></div>`;
+    }
+    syncX(); drawAc();
+    host.querySelector('.recentw').innerHTML = recentHtml();
+    const res = host.querySelector('.res'); res.innerHTML = resHtml();
+    res.classList.remove('swap'); if (swap && !RM) { void res.offsetWidth; res.classList.add('swap'); }
     swap = false;
-    if (f) { const i = host.querySelector('.sbig input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   }
+  function syncX() { const x = host && host.querySelector('.sbig .x'); if (x) x.hidden = !qv; }
   function drawAc() { const w = host && host.querySelector('.acw'); if (w) w.innerHTML = acHtml(); }
 
   function pick(id) {
@@ -272,6 +278,7 @@
     sel = { id: o.id, n: o.n }; save(LKEY, sel);
     recent = [sel].concat(recent.filter(r => r.id !== sel.id)).slice(0, 8); save(RKEY, recent);
     acOpen = false; qv = ''; swap = true;
+    const inp = host && host.querySelector('.sbig input'); if (inp) { inp.value = ''; inp.blur(); }
     const D = data[sel.id];
     if (!D || D.err || Date.now() - (D.r ? D.r.atTs : 0) > 5 * 60e3) refresh();
     else draw();
@@ -283,13 +290,19 @@
   }
 
   /* ---------- 이벤트 ---------- */
-  let qT = 0;
+  let qT = 0, enterAfter = false;
+  function enter() {
+    clearTimeout(qT);
+    if (!names || !qv) return;
+    const list = search(qv); acList = list;
+    const o = list[acHi] || list[0]; if (o) pick(o.id); else { acOpen = true; drawAc(); }
+  }
   function bind() {
     host.addEventListener('click', e => {
       const t = e.target;
       const p = t.closest('[data-pick]'); if (p) { pick(+p.dataset.pick); return; }
       if (t.closest('[data-go]')) { if (acList[acHi]) pick(acList[acHi].id); else { const i = host.querySelector('.sbig input'); if (i) i.focus(); } return; }
-      if (t.closest('[data-qx]')) { qv = ''; acOpen = false; draw(); const i = host.querySelector('.sbig input'); if (i) i.focus(); return; }
+      if (t.closest('[data-qx]')) { qv = ''; acOpen = false; const i = host.querySelector('.sbig input'); if (i) { i.value = ''; i.focus(); } syncX(); drawAc(); return; }
       if (t.closest('[data-rclear]')) { recent = []; save(RKEY, recent); draw(); return; }
       if (t.closest('[data-refresh]')) { refresh(); return; }
       const c = t.closest('[data-craft]'); if (c) { A.go('craft', { q: c.dataset.craft }); return; }
@@ -297,16 +310,18 @@
     host.addEventListener('input', e => {
       if (!e.target.matches('.sbig input')) return;
       qv = e.target.value.trim(); acOpen = true;
-      const x = host.querySelector('[data-qx]'); if (!!x !== !!qv) { clearTimeout(qT); draw(); }
+      syncX();
       if (!names) { drawAc(); loadNames().then(() => { acList = search(qv); acHi = 0; drawAc(); }, () => drawAc()); return; }
       clearTimeout(qT); qT = setTimeout(() => { acList = search(qv); acHi = 0; drawAc(); }, 90);
     });
     host.addEventListener('keydown', e => {
       if (!e.target.matches('.sbig input')) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!acList.length) return; e.preventDefault(); acOpen = true; acHi = (acHi + (e.key === 'ArrowDown' ? 1 : -1) + acList.length) % acList.length; drawAc(); const on = host.querySelector('.ac .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); }
-      else if (e.key === 'Enter') { e.preventDefault(); clearTimeout(qT); if (names && qv) { acList = search(qv); if (acList[acHi] || acList[0]) pick((acList[acHi] || acList[0]).id); } }
+      else if (e.key === 'Enter') { e.preventDefault(); if (e.isComposing || e.keyCode === 229) { enterAfter = true; return; } enter(); }
       else if (e.key === 'Escape') { acOpen = false; drawAc(); }
     });
+    // 한글 조합 중에 Enter → 조합이 끝난 뒤에 검색 (한 번만 눌러도 되게)
+    host.addEventListener('compositionend', e => { if (enterAfter && e.target.matches('.sbig input')) { enterAfter = false; setTimeout(() => { qv = e.target.value.trim(); enter(); }, 0); } });
     host.addEventListener('focusin', e => { if (e.target.matches('.sbig input')) { loadNames().catch(() => {}); if (qv) { acOpen = true; drawAc(); } } });
     document.addEventListener('click', e => { if (acOpen && host && host.isConnected && !e.target.closest('.mkp .sbox')) { acOpen = false; drawAc(); } });
   }
