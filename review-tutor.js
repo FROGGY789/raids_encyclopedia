@@ -859,12 +859,18 @@
         G.push(Object.assign(q, { from: i, to: i, n: 1, what: q.what || h2Of(d), rp: 0 })); });
       D.forEach((d, i) => { const x = G.find(g => i >= g.from && i <= g.to); if (x && d.rp) x.rp = 1; });
       // 1장 끼우면 뒤 번호가 하나씩 밀림 → 화면 번호 = 인덱스 + 2
-      D.splice(1, 0, { cls: 'tp-fo', html: `<div class="tp-kick">오늘 피드백 순서</div><h2>이 순서대로 같이 볼게</h2>
-        <table class="tp-fot"><thead><tr><th>순서</th><th>볼 것</th><th>핵심</th><th>왜 이때</th><th>장</th></tr></thead><tbody>${G.map((g, k) => `<tr data-jump="${g.from + 1}" style="--c:${g.c || '#7b4fd6'}" title="눌러서 바로 가기"><td><b>${k + 1}</b></td><td><span>${U.esc(g.step)}</span></td><td>${U.esc(g.what)}${g.rp ? ' <i class="tp-forp">▶ 장면</i>' : ''}</td><td>${U.esc(g.why)}</td><td>${g.from + 2}${g.to > g.from ? `–${g.to + 2}` : ''}</td></tr>`).join('')}</tbody></table>
-        <p class="tp-sub" style="color:#8a8796;font-weight:600">줄 누르면 그 장으로 바로 감 · 숙제 → 분야별(①~④) → 직업 점검 → 마지막 체크 순서</p>` }); }
+      // 같은 분야끼리 한 줄로: 숙제 1·2·3 → '오늘 숙제', ①~④, 직업, 마무리
+      G.forEach(g => { g.c = g.c || '#7b4fd6'; g.sl = g.from + 2 + (g.to > g.from ? '–' + (g.to + 2) : ''); g.jump = g.from + 1; });
+      D.G = G;
+      D.splice(1, 0, { cls: 'tp-fo', html: `<div class="tp-kick">오늘 피드백 순서</div><h2>${G.length}단계로 같이 볼게</h2>
+        <ol class="tp-fo2" style="--rows:${Math.ceil(G.length / 2)}">${G.map((g, k) => `<li data-jump="${g.jump}" style="--c:${g.c}" title="눌러서 바로 가기"><em>${k + 1}</em><div><b>${U.esc(g.step)}</b><span>${U.esc(g.what)}${g.rp ? ' <i class="tp-forp">▶ 장면</i>' : ''}</span></div><small>${g.sl}장</small></li>`).join('')}</ol>
+        <p class="tp-sub" style="color:#8a8796;font-weight:600">다음 장부터는 왼쪽 메뉴에서 골라서 바로 갈 수 있어</p>` }); }
     return D;
   }
-  const PCSS = `.tppt .tp-fot{width:100%;border-collapse:separate;border-spacing:0 calc(.7*var(--u));font-size:calc(1.9*var(--u));margin-top:calc(1*var(--u))}.tppt .tp-fot th{text-align:left;font-size:calc(1.4*var(--u));color:#8a8796;font-weight:800;padding:0 calc(1.2*var(--u))}.tppt .tp-fot td{background:#fff;padding:calc(1*var(--u)) calc(1.2*var(--u));vertical-align:middle;border-top:1px solid #ecebf1;border-bottom:1px solid #ecebf1}.tppt .tp-fot td:first-child{border-left:calc(.7*var(--u)) solid var(--c);border-radius:calc(1*var(--u)) 0 0 calc(1*var(--u));width:calc(5*var(--u));text-align:center}.tppt .tp-fot td:last-child{border-right:1px solid #ecebf1;border-radius:0 calc(1*var(--u)) calc(1*var(--u)) 0;color:#8a8796;white-space:nowrap;font-weight:700}.tppt .tp-fot td b{font-size:calc(2.6*var(--u));color:var(--c);font-weight:900}.tppt .tp-fot td span{font-weight:900;color:var(--c);white-space:nowrap}.tppt .tp-fot td:nth-child(4){color:#5d5a6a;font-size:.88em}.tppt .tp-fot tr{cursor:pointer}.tppt .tp-fot tr:hover td{background:#f6f3ff}.tppt .tp-forp{font-style:normal;font-size:.72em;font-weight:800;color:#2f7bf0;background:#eaf2ff;border-radius:99px;padding:0 .5em;white-space:nowrap}
+  const PCSS = `.tppt .tp-fo2{list-style:none;margin:calc(2*var(--u)) 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(var(--rows,6),auto);gap:calc(1.2*var(--u)) calc(2.4*var(--u))}.tppt .tp-fo2 li{display:grid;grid-template-columns:calc(5*var(--u)) 1fr auto;align-items:center;gap:calc(1.4*var(--u));background:#fff;border-radius:calc(1.2*var(--u));padding:calc(1.1*var(--u)) calc(1.6*var(--u));box-shadow:0 4px 16px rgba(80,60,140,.07);cursor:pointer;transition:transform .2s,box-shadow .2s}.tppt .tp-fo2 li:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(80,60,140,.13)}.tppt .tp-fo2 em{font-style:normal;width:calc(4.4*var(--u));height:calc(4.4*var(--u));border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:900;font-size:calc(2.1*var(--u))}.tppt .tp-fo2 b{display:block;font-size:calc(2.1*var(--u));font-weight:900;color:#16151a}.tppt .tp-fo2 span{display:block;font-size:calc(1.6*var(--u));color:#5d5a6a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tppt .tp-fo2 small{font-size:calc(1.4*var(--u));color:#a3a0b5;font-weight:800;white-space:nowrap}.tppt .tp-forp{font-style:normal;font-size:.8em;font-weight:800;color:#2f7bf0;background:#eaf2ff;border-radius:99px;padding:0 .5em;white-space:nowrap}
+  .tppt .tp-side{position:absolute;left:16px;top:50%;transform:translate(-12px,-50%);width:196px;max-height:calc(100% - 24px);overflow-y:auto;display:flex;flex-direction:column;gap:3px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;scrollbar-width:none}.tppt.hasside .tp-side{opacity:1;pointer-events:auto;transform:translate(0,-50%)}.tppt .tp-side h6{margin:0 0 6px 10px;font-size:11px;letter-spacing:.08em;color:#8d86ad;font-weight:900}.tppt .tp-side button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;color:#cfc8ea;font-size:13px;font-weight:800;cursor:pointer;transition:background .2s,color .2s}.tppt .tp-side button i{font-style:normal;flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:#2b2540;color:#cfc8ea;border:2px solid var(--c)}.tppt .tp-side button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tppt .tp-side button:hover{background:#ffffff14;color:#fff}.tppt .tp-side button.on{background:#ffffff1f;color:#fff}.tppt .tp-side button.on i{background:var(--c);color:#fff}.tppt .tp-side button.done i{opacity:.55}
+  .tppt .tp-stage{transition:padding .3s}.tppt.hasside .tp-stage{padding-left:224px}.tppt.hasside .tp-deck{--u:min(calc((100vw - 256px) / 160),calc((100vh - 70px) / 90))}
+  @media (max-width:900px),(max-aspect-ratio:4/5){.tppt .tp-side{display:none}.tppt.hasside .tp-stage{padding-left:0}.tppt.hasside .tp-deck{--u:min(calc((100vw - 32px) / 160),calc((100vh - 70px) / 90))}}
   .tppt .tp-kitb{font-size:calc(1.8*var(--u))}.tppt .tp-kitb .tu-kg{margin:0 0 calc(1.8*var(--u))}.tppt .tp-kitb h5{font-size:calc(2.2*var(--u));margin:0 0 calc(.8*var(--u))}.tppt .tp-kitb h5 .meta{font-size:calc(1.45*var(--u))}.tppt .tp-kitb .tu-kc b{font-size:calc(1.75*var(--u))}.tppt .tp-kitb .tu-kc small{font-size:calc(1.3*var(--u))}.tppt .tp-kitb .tu-ic{--s:calc(3.6*var(--u))!important}.tppt .tp-kitb .tu-kt{font-size:calc(1.3*var(--u))}.tppt .tp-kitb .tu-kcb p,.tppt .tp-kitb .tu-kw,.tppt .tp-kitb .meta{font-size:calc(1.5*var(--u))}.tppt .tp-kitb .tu-kcb{margin:0 0 calc(.8*var(--u))}
   .tppt .tp-dl>div{display:flex;gap:calc(1.6*var(--u));align-items:flex-start;padding:calc(1.4*var(--u)) 0;border-bottom:1px solid #ecebf1}.tppt .tp-dl .tu-dn{width:calc(4.4*var(--u));height:calc(4.4*var(--u));font-size:calc(2.2*var(--u))}.tppt .tp-dl p{margin:0;font-size:calc(2.1*var(--u));line-height:1.5}.tppt .tp-dl p span:not(.tu-chip){display:block;font-size:calc(1.75*var(--u));color:#6f6c78}.tppt .tp-dl .tu-chip{font-size:calc(1.35*var(--u))}
   .tppt .tu-msr{margin:0 0 calc(1.6*var(--u))}.tppt .tu-msh b{font-size:calc(2.2*var(--u))}.tppt .tu-msh .meta{font-size:calc(1.5*var(--u))}.tppt .tu-mbar{height:calc(2.6*var(--u))}.tppt .tu-mal{font-size:calc(1.85*var(--u))}.tppt .tu-mal .meta{font-size:calc(1.45*var(--u))}.tppt .tu-why{font-size:calc(1.4*var(--u))}
@@ -948,7 +954,8 @@
     if (!document.getElementById('tp-css')) { const st = document.createElement('style'); st.id = 'tp-css'; st.textContent = PCSS; document.head.appendChild(st); }
     const D = deck(S, R), host = (S.el && S.el.closest('dialog')) || document.body;
     const ov = document.createElement('div'); ov.className = 'tppt'; ov.tabIndex = -1;
-    ov.innerHTML = `<div class="tp-stage"><div class="tp-deck">${D.map((d, i) => `<section class="tp-sl ${d.cls || ''}${i ? '' : ' cur'}">${d.html}</section>`).join('')}</div></div>
+    const SIDE = D.G ? `<nav class="tp-side" aria-label="피드백 순서"><h6>피드백 순서</h6>${D.G.map((g, k) => `<button type="button" data-jump="${g.jump}" data-to="${g.to + 1}" style="--c:${g.c}" title="${U.esc(g.what)}"><i>${k + 1}</i><span>${U.esc(g.step)}</span></button>`).join('')}</nav>` : '';
+    ov.innerHTML = `<div class="tp-stage">${SIDE}<div class="tp-deck">${D.map((d, i) => `<section class="tp-sl ${d.cls || ''}${i ? '' : ' cur'}">${d.html}</section>`).join('')}</div></div>
       <div class="tp-bar"><button type="button" class="tp-x" title="닫기 (Esc)">✕ 닫기</button><button type="button" class="tp-p" title="이전 (←)">‹</button><div class="tp-dots">${D.map((d, i) => `<i data-go="${i}" class="${d.rp ? 'rp' : ''}" title="${i + 1}${d.rp ? ' · 리플레이 장면' : ''}"></i>`).join('')}</div><span class="tp-pg"></span><button type="button" class="tp-n" title="다음 (→)">›</button><button type="button" class="tp-f" title="전체 화면 (F)">⛶</button></div>`;
     host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on')); ov.focus();
     const SL = [...ov.querySelectorAll('.tp-sl')]; let cur = 0, off = null, mt = 0;
@@ -971,7 +978,8 @@
     };
     const go = i => { i = Math.max(0, Math.min(SL.length - 1, i)); if (i === cur && SL[i].classList.contains('cur') && (off || !D[i].rp)) return; unmount(); const old = cur; cur = i;
       SL.forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); if (k === old && k !== cur) { const rh = s.querySelector('.tp-rh'); if (rh) rh.innerHTML = '<p class="tp-wait">리플레이 준비 중…</p>'; } });
-      ov.querySelectorAll('.tp-dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.tp-pg').textContent = `${cur + 1} / ${SL.length}`; mount(cur); };
+      ov.querySelectorAll('.tp-dots i').forEach((d, k) => d.classList.toggle('on', k === cur));
+      ov.classList.toggle('hasside', !!D.G && cur >= 2); ov.querySelectorAll('.tp-side button').forEach(b => { const a = +b.dataset.jump, z = +b.dataset.to; b.classList.toggle('on', cur >= a && cur <= z); b.classList.toggle('done', cur > z); }); ov.querySelector('.tp-pg').textContent = `${cur + 1} / ${SL.length}`; mount(cur); };
     const close = () => { unmount(); document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); };
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
     const key = e => { if (!ov.isConnected) return; const k = e.key;
@@ -985,24 +993,31 @@
     ov.querySelector('.tp-x').addEventListener('click', close); ov.querySelector('.tp-f').addEventListener('click', fs);
     ov.querySelector('.tp-p').addEventListener('click', () => go(cur - 1)); ov.querySelector('.tp-n').addEventListener('click', () => go(cur + 1));
     ov.querySelectorAll('.tp-dots i').forEach(d => d.addEventListener('click', () => go(+d.dataset.go)));
-    ov.querySelector('.tp-stage').addEventListener('click', e => { if (e.target.closest('a,button,.tp-r,input,label,.tu-strip,.tp-ck,.tp-fot')) return; const r = ov.querySelector('.tp-deck').getBoundingClientRect(); if (e.clientX < r.left + r.width / 3) go(cur - 1); else go(cur + 1); });
+    ov.querySelector('.tp-stage').addEventListener('click', e => { if (e.target.closest('a,button,.tp-r,input,label,.tu-strip,.tp-ck,.tp-fo2,.tp-side')) return; const r = ov.querySelector('.tp-deck').getBoundingClientRect(); if (e.clientX < r.left + r.width / 3) go(cur - 1); else go(cur + 1); });
     ov.querySelectorAll('.tu-strip i[data-rp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (window.JamFB && window.JamFB.popReplay && S.opt.replay) window.JamFB.popReplay(S.opt.replay, +b.dataset.rp, U.zoneOf(S)); }));
     { const ck = ov.querySelector('.tp-ck'); if (ck) ck.querySelectorAll('[data-tuck]').forEach(c => c.addEventListener('change', () => { ckSave(S, ck); const pg = S.el && S.el.querySelector('.tu-check:not(.tp-ck)'); if (pg) pg.querySelectorAll('[data-tuck]').forEach(x => { const y = ck.querySelector(`[data-tuck="${x.dataset.tuck}"]`); if (y) x.checked = y.checked; }); const c2 = pg && pg.querySelector('.tu-cnt'), c1 = ck.querySelector('.tu-cnt'); if (c2 && c1) c2.textContent = c1.textContent; })); }
-    ov.querySelectorAll('.tp-fot tr[data-jump]').forEach(r => r.addEventListener('click', e => { e.stopPropagation(); go(+r.dataset.jump); }));
+    ov.querySelectorAll('.tp-fo2 li[data-jump], .tp-side button[data-jump]').forEach(r => r.addEventListener('click', e => { e.stopPropagation(); go(+r.dataset.jump); }));
     ov.querySelector('.tp-pg').textContent = `1 / ${SL.length}`; ov.querySelector('.tp-dots i').classList.add('on');
     if (startKey) { const si = D.findIndex(d => d.key === startKey || (d.keys || []).includes(startKey)); if (si > 0) setTimeout(() => go(si), 60); }
   }
   // 릴 과외용: 한 판·한 사람 과외 결과를 짧게 (digest에 같이 저장)
   function brief(S, api) {
-    if (api) U = api; const R = build(S), M = R.mit || { rows: [], wasted: [], never: [] }, X = R.rot || {};
-    return { g: R.grade, job: R.job, role: R.role,
+    if (api) U = api; const R = build(S), M = R.mit || { rows: [], wasted: [], never: [] }, X = R.rot || {}, A = S.A || {}, nm = g => U.abName(S, g);
+    return { v: 2, g: R.grade, job: R.job, role: R.role,
       top: R.top.map(h => ({ key: h.key, cat: h.cat, title: h.title, t: h.t })),
-      mech: R.mech.filter(m => m.k !== 'carry').map(m => ({ k: m.k, n: m.n, t: m.t })),
-      live: R.live.map(l => ({ t: l.t, sk: l.sk, early: !!l.early, first: !!l.first })),
-      mit: { sc: M.score, no: M.rows.filter(r => r.st === 'none' && !r.weak).map(r => ({ n: r.n, t: r.t, rd: (r.ready || [])[0] || null })), w: M.wasted.length, nv: M.never || [] },
+      mech: R.mech.filter(m => m.k !== 'carry').map(m => ({ k: m.k, n: m.n, t: m.t, amt: m.amt || 0, with: m.with || 0 })),
+      live: R.live.map(l => ({ t: l.t, sk: l.sk, early: !!l.early, first: !!l.first, after: l.after || 0, hpB: l.x && l.x.hpB != null ? Math.round(l.x.hpB) : null, mit: ((l.x && l.x.mit) || []).map(a => a.n), ready: (l.ready || []).slice(0, 3), down: l.down || 0 })),
+      mit: { sc: M.score, no: M.rows.filter(r => r.st === 'none' && !r.weak).map(r => ({ n: r.n, t: r.t, rd: (r.ready || [])[0] || null })), w: M.wasted.length, nv: M.never || [],
+        rows: M.rows.filter(r => !r.weak).map(r => ({ n: r.n, t: r.t, st: r.st, tb: r.tb ? 1 : 0, rd: (r.ready || []).slice(0, 2), mine: r.mine || [], dead: (r.dead || []).length })),
+        wx: M.wasted.map(w => ({ n: w.n, t: w.t })) },
       rot: { cb: (X.combo || []).length, cbN: X.comboN || 0, cbT: (X.combo || [])[0] ? X.combo[0].t : null, idle: X.idle || 0, gapT: (X.gaps || [])[0] ? X.gaps[0].t : null, bb: (X.burst || []).filter(b => b.bad > 0).length, cdl: (X.cdl || []).reduce((a, c) => a + c.lost, 0), intr: (X.intr || []).length,
-        cdx: (X.cdl || []).filter(c => c.lost >= 1).map(c => ({ n: U.abName(S, c.g), lost: c.lost, t: c.worst ? c.worst[0] : (c.times || [])[0] || null })),
-        bx: (X.burst || []).filter(b => b.bad > 0).map(b => ({ t: b.s, got: b.got, want: b.want, miss: (b.miss || []).map(m => U.abName(S, m.g)) })) },
+        cdx: (X.cdl || []).filter(c => c.lost >= 1).map(c => ({ n: nm(c.g), lost: c.lost, t: c.worst ? c.worst[0] : (c.times || [])[0] || null })),
+        bx: (X.burst || []).filter(b => b.bad > 0).map(b => ({ t: b.s, got: b.got, want: b.want, miss: (b.miss || []).map(m => nm(m.g)) })),
+        bn: (X.burst || []).length,
+        cbx: (X.combo || []).slice(0, 10).map(c => ({ t: c.t, g: nm(c.g), miss: (c.missing || []).map(nm), inter: (c.inter || []).map(q => nm(q.g)) })),
+        gx: (X.gaps || []).map(g => ({ t: g.t, d: g.d, during: g.during || [] })),
+        ix: (X.intr || []).map(x => ({ t: x.t, g: nm(x.g) })), clip: (X.clip || []).length },
+      x: { up: A.abc ? A.abc.up : null, posi: A.posi ? { n: A.posi.n, bad: A.posi.bad.length } : null, al: (A.align || []).length ? { n: A.align.length, ok: A.align.filter(a => a.ok).length } : null, oh: A.heal ? A.heal.over : null },
       rc: (R.roleck || []).map(r => [r[0], r[2]]) };
   }
   window.JamTutor = { view, bind, _build: S => build(S), brief };
