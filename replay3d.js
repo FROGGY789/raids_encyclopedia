@@ -244,7 +244,7 @@
       ctx.fillStyle = dd ? '#d0cdd8' : '#fff'; ctx.font = `800 58px ${FONT}`; ctx.fillText(name, x, H / 2 + 2); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; return { tx, ar: W / H }; };
     let fol = '', last = null, shake = 0; const GC = {};
     const isFallFx = n => { const M = window.JAM_MECH; if (M && M.fallKind) { const k = M.fallKind(o.zone || '', n); return k === 'sky' || k === 'swoop' || k === 'dive' || (k === 'leap' && LEAPN.test(n)); } return FALL.test(n); }; // 흉조 말고 다른 내려찍기는 장판 그대로 보여줌
-    const SWOOP = /유성 폭풍|meteor stream/i, LEAPN = /흉조의 강하|raven dive/i, DDIVE = /달라가브 강하|dalamud dive/i, FALL = /운석|낙하|강하|붕괴|천지|플레어|유성|떨어|추락|낙석|별조각|혜성|메테오|meteor|dive|comet|flare|plummet|fall|crash|impact/i, FIRE = /플레어|화염|불|태양|flare|fire|blaze|sun/i, FXN = 24, FX = [];
+    const SWOOP0 = /유성 폭풍|meteor stream/i, SWOOP = { test: n => SWOOP0.test(n) || !!(window.JAM_MECH && window.JAM_MECH.fallKind && window.JAM_MECH.fallKind(o.zone || '', n) === 'swoop') }, LEAPN = /흉조의 강하|raven dive/i, DDIVE = /달라가브 강하|dalamud dive/i, FALL = /운석|낙하|강하|붕괴|천지|플레어|유성|떨어|추락|낙석|별조각|혜성|메테오|meteor|dive|comet|flare|plummet|fall|crash|impact/i, FIRE = /플레어|화염|불|태양|flare|fire|blaze|sun/i, FXN = 24, FX = [];
     function fxObj(i) { let g = FX[i];
       if (!g) { g = new T.Group(); scene.add(g); FX[i] = g;
         const add = (m, ro) => { m.renderOrder = ro || 5; m.visible = false; scene.add(m); return m; };

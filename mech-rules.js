@@ -290,13 +290,67 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   };
   // 공략 묶음(극 이프리트 = ifex …)별 분류: 공략 카드 기술 + 위키 기술표 전부 조사 (값 = [종류, 생김새])
   const FALLK = {
-    /*@@FALLK@@*/
+    tiex: { "대지 붕괴": ["leap"] },
+    mgex: { "폼폼 메테오": ["sky","rock"], "모그 메테오": ["none"], "폼폼 플레어": ["none"] },
+    lvex: { "고속 돌진": ["ground"], "강우": ["ground"] },
+    shex: { "고드름 낙하": ["sky","ice"] },
+    bcob5: { "급강하 폭격": ["swoop"] },
+    scob3: { "탄도 미사일": ["sky"] },
+    scobs3: { "탄도 미사일": ["sky"] },
+    scob4: { "별조각": ["sky","rock"], "운석 낙하": ["sky","rock"], "흉조의 강하": ["leap"], "유성 폭풍": ["swoop"], "달라가브 강하": ["dive"], "메가플레어": ["none"], "인두질": ["swoop"] },
+    scobs4: { "별조각": ["sky","rock"], "운석 낙하": ["sky","rock"], "흉조의 강하": ["leap"], "유성 폭풍": ["swoop"], "달라가브 강하": ["dive"], "급강하 폭격": ["swoop"], "메가플레어": ["none"] },
+    fcob2: { "강의 원천": ["sky","fire"], "바다의 원천": ["sky","fire"] },
+    fcob4: { "메가플레어": ["ground"], "기가플레어": ["none"], "테라플레어": ["none"], "타오르는 별": ["ground"], "급강하 폭격": ["swoop"] },
+    ct1: { "황도 메테오": ["none"], "에인션트 플레어": ["none"] },
+    ct2: { "에인션트 플레어": ["none"] },
+    ct3: { "레벨 100 플레어": ["ground"] },
+    ucb: { "흉조의 강하": ["leap"], "달라가브 강하": ["dive"], "유성 폭풍": ["swoop"], "인두질": ["swoop"], "급강하 폭격": ["swoop"], "회오리 강하": ["swoop"], "메가플레어": ["ground"], "기가플레어": ["none"], "테라플레어": ["none"], "엑사플레어": ["ground"], "천지의 3중주": ["none"] },
+    bisx: { "고래수염 폭탄": ["sky"] },
+    ravx: { "광염: 전개": ["ground"] },
+    thox: { "공중 도약": ["leap"], "차원 파괴": ["ground"], "혜성 낙하": ["sky","star"], "운석 낙하": ["sky","star"] },
+    sepx: { "예소드 붕괴": ["ground"] },
+    nidx: { "인두질": ["swoop"], "슈퍼 점프": ["leap"], "타오르는 별": ["ground"] },
+    sopx: { "퀘이사": ["sky","star"] },
+    zurx: { "혜성": ["sky","star"], "메라시디아 메테오": ["sky","rock"], "타오르는 별": ["ground"] },
+    gord1: { "초대형 미사일": ["sky"], "경착륙": ["leap"] },
+    gords1: { "초대형 미사일": ["sky"], "경착륙": ["leap"] },
+    gord4: { "하늘의 원천": ["sky"] },
+    gords4: { "하늘의 원천": ["sky"] },
+    midas2: { "얼음 미사일": ["sky","ice"], "대지 미사일": ["sky"] },
+    mida3: { "고블린 로켓": ["leap"] },
+    midas3: { "고블린 로켓": ["leap"] },
+    mida4: { "정의의 발차기": ["leap"], "슈퍼 점프": ["leap"], "하늘의 원천": ["sky"], "얼음 미사일": ["sky","ice"], "대지 미사일": ["sky"] },
+    midas4: { "정의의 발차기": ["leap"], "슈퍼 점프": ["leap"], "하늘의 원천": ["sky"], "얼음 미사일": ["sky","ice"], "대지 미사일": ["sky"] },
+    crea1: { "고철 폭탄": ["sky","rock"] },
+    creas1: { "고철 폭탄": ["sky","rock"] },
+    mh1: { "몸통 박기": ["leap"] },
+    mh2: { "메테오": ["sky","rock"], "운석 낙하": ["sky","rock"], "타오르는 별": ["ground"] },
+    mh3: { "타오르는 별": ["ground"] },
+    susx: { "바위 숨기기": ["sky","rock"] },
+    shix: { "회전 돌진": ["swoop"] },
+    byax: { "건곤일척": ["leap"] },
+    tsux: { "달조각 낙하": ["sky","rock"] },
+    suzx: { "맹진": ["swoop"] },
+    dlts2: { "자유낙하": ["ground"] },
+    dlt4: { "플레어": ["ground"] },
+    dlts4: { "플레어": ["ground"], "메테오": ["none"], "법칙 붕괴": ["none"] },
+    sgms4: { "메테오": ["sky","rock"], "트라인": ["sky","star"] },
+    alps1: { "그림자 타격": ["leap"] },
+    alp2: { "인두질": ["swoop"], "엑사플레어": ["ground"] },
+    alps2: { "인두질": ["swoop"], "엑사플레어": ["ground"] },
+    alp4: { "메테오: 오메가": ["sky","rock"], "방패 연격 G": ["leap"] },
+    alps4: { "메테오: 오메가": ["sky","rock"], "방패 연격 G": ["leap"] },
+    uwu: { "깃털비": ["sky"], "진홍 회오리": ["ground"], "대지 붕괴": ["leap"], "충격": ["sky","rock"] }
   };
   // 로그 지역 이름 → 공략 묶음 키 (공략 3D는 묶음 키를 그대로 넘김)
   const SKZ = new Map();
+  const zN = x => String(x || '').toLowerCase().replace(/[(（]\s*(\d+)\s*[)）]/g, '$1').replace(/：/g, ':').replace(/\s+/g, '').replace(/토벌전|정벌전|섬멸전|파괴작전|수렵전|결전|\(극\)|\(extreme\)|\(어려움\)|\(hard\)|^극|^the/g, '');
   const setKeyOf = z => { z = String(z || ''); if (!z) return ''; if (FALLK[z]) return z; if (SKZ.has(z)) return SKZ.get(z);
-    const N = window.JamNotes, L = window.JamNoteLink; if (!N || !L || !L.raidOf) return '';
-    let k = ''; try { const r = L.raidOf(z), st = r && N.forRaid(r); k = (st && st.key) || ''; } catch (e) {} SKZ.set(z, k); return k; };
+    const N = window.JamNotes, L = window.JamNoteLink; if (!N) return '';
+    let k = ''; try { const r = L && L.raidOf && L.raidOf(z), st = r && N.forRaid(r); k = (st && st.key) || ''; } catch (e) {}
+    if (!k) { const q = zN(z), sets = (N.sets || []).concat(N.forRaid ? [N.forRaid('uwu')] : []).filter(Boolean);
+      const st = q && sets.find(x => [].concat(x.names || [], x.en || [], x.raid ? [x.raid] : []).some(y => zN(y) === q)); k = (st && (st.key || 'uwu')) || ''; }
+    if (k || (window.JAM_RAIDS || []).length) SKZ.set(z, k); return k; };
   const fkOf = (zone, n) => { const t = FALLK[setKeyOf(zone)]; return (t && t[n]) || null; };
   const fallKind = (zone, n) => { n = nm(n); const z = FALLV[zn(zone)], o = window.JAM_FALLV_X || {}, f = fkOf(zone, n);
     const v = (z && z[n]) || (o[zn(zone)] && o[zn(zone)][n]) || (f && f[0]) || FALLV['*'][n]; if (v) return v;

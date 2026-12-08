@@ -552,7 +552,7 @@
       return true;
     }
     // 이펙트 종류: 새가 날아와 머리를 침 · 보스가 직접 뛰어 내려찍음 · 보스(용)가 하늘에서 수직으로 내려찍음 — 운석처럼 떨어뜨리지 않음
-    const SWOOP2 = /유성 폭풍|meteor stream/i, LEAPN = /흉조의 강하|raven dive/i, DDIVE2 = /달라가브 강하|dalamud dive/i;
+    const SWOOP0 = /유성 폭풍|meteor stream/i, SWOOP2 = { test: n => SWOOP0.test(n) || !!(window.JAM_MECH && window.JAM_MECH.fallKind && window.JAM_MECH.fallKind(CURZ, n) === 'swoop') }, LEAPN = /흉조의 강하|raven dive/i, DDIVE2 = /달라가브 강하|dalamud dive/i;
     // 떨어지는 연출을 그릴 기술: mech-rules.js 분류표(sky·swoop·dive)만 — 전체 공격(천지붕괴·메가플레어 등)·점프는 제외
     const lookOf = n => window.JAM_MECH && JAM_MECH.fallLook ? JAM_MECH.fallLook(CURZ, n) : { k: FIRE2.test(n) ? 'fire' : 'rock', css: h => [FIRE2.test(n) ? '#ffcf70' : '#7a5236', '#ff8a3d', '#ffa040'][h] }; // 떨어지는 물체 색·모양
     const fallIn = n => { const M = window.JAM_MECH; if (M && M.fallKind) { const k = M.fallKind(CURZ, n); return k === 'sky' || k === 'swoop' || k === 'dive'; } return FALL2.test(n) && !LEAPN.test(n); };
