@@ -262,5 +262,20 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   const normalHit = (zone, n, o) => { const k = nature(zone, n, o).k; return SHARE.has(k) || k === 'tgt' || k === 'auto' || (k === 'tb' && o && o.tank); };
   // 저장된 요약의 「혼자 맞은 공격」(taken[].solo)이 정말 실수인가 — 맞는 게 정상인 성격이면 뺌 (실시간 기록·주간 반복 실수용)
   const soloMiss = (sum, x) => !!(x && x.solo && x.n && !AUTO.test(nm(x.n)) && !normalHit(sum && sum.zone && sum.zone.name, x.n, { g: x.g, sum }));
-  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, suspect, targetOf, geoOf, WHO, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
+  /* ---------- 다시보기 연출 분류: 이름에 낙하·강하·붕괴·플레어 등이 들어간 기술을 실제 모양대로 나눔 ----------
+     sky = 하늘에서 물체가 떨어져 꿍 · leap = 적이 직접 뛰어올라 내려찍음 · dive = 달라가브 강하(용이 내리꽂음)
+     swoop = 새·분신이 날아와 꽂힘 · ground = 바닥 장판만 · none = 전체 공격(떨어지는 자리 없음)
+     (조사: 한섭·일섭·글섭 공략 + 로그의 맞은 사람 수·위치 기록) */
+  const FALLV = {
+    '*': { '운석 낙하': 'sky', '별조각': 'sky', '유성 폭풍': 'swoop', '흉조의 강하': 'leap', '달라가브 강하': 'dive', '천지붕괴': 'none', '메가플레어': 'none',
+      '모그 메테오': 'none', '폼폼 메테오': 'sky', '폼폼 더블 메테오': 'sky', '폼폼 플레어': 'none', '마도 플레어': 'none', '귀신강하': 'leap', '대지 붕괴': 'leap' },
+    '차원의틈오메가:델타편(4)': { '메테오': 'none', '플레어': 'ground' }
+  };
+  const fallKind = (zone, n) => { n = nm(n); const z = FALLV[zn(zone)], o = window.JAM_FALLV_X || {};
+    const v = (z && z[n]) || (o[zn(zone)] && o[zn(zone)][n]) || FALLV['*'][n]; if (v) return v;
+    if (/급강하|강하|\bdive\b|plummet/i.test(n)) return 'leap';
+    if (/붕괴|플레어|천지|flare/i.test(n)) return 'none';
+    if (/운석|낙하|낙석|떨어|추락|혜성|메테오|별조각|meteor|comet|\bfall/i.test(n)) return 'sky';
+    return ''; };
+  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, fallKind, FALLV, suspect, targetOf, geoOf, WHO, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
 })();

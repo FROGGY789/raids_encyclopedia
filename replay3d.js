@@ -243,6 +243,7 @@
       ctx.textBaseline = 'middle'; let x = 18; if (slot) { ctx.fillStyle = dd ? '#6d6a78' : (RC[role] || '#888'); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 4, 16, sw - 8, H - 32, 30) : ctx.rect(x - 4, 16, sw - 8, H - 32); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `900 54px ${FONT}`; ctx.fillText(slot, x + 9, H / 2 + 2); x += sw; }
       ctx.fillStyle = dd ? '#d0cdd8' : '#fff'; ctx.font = `800 58px ${FONT}`; ctx.fillText(name, x, H / 2 + 2); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; return { tx, ar: W / H }; };
     let fol = '', last = null, shake = 0; const GC = {};
+    const isFallFx = n => { const M = window.JAM_MECH; if (M && M.fallKind) { const k = M.fallKind(o.zone || '', n); return k === 'sky' || k === 'swoop' || k === 'dive' || k === 'leap'; } return FALL.test(n); };
     const SWOOP = /유성 폭풍|meteor stream/i, LEAPN = /흉조의 강하|raven dive/i, DDIVE = /달라가브 강하|dalamud dive/i, FALL = /운석|낙하|강하|붕괴|천지|플레어|유성|떨어|추락|낙석|별조각|혜성|메테오|meteor|dive|comet|flare|plummet|fall|crash|impact/i, FIRE = /플레어|화염|불|태양|flare|fire|blaze|sun/i, FXN = 24, FX = [];
     function fxObj(i) { let g = FX[i];
       if (!g) { g = new T.Group(); scene.add(g); FX[i] = g;
@@ -323,7 +324,7 @@
           f.rock.visible = f.trail.visible = true; const ice = window.JamEL && JamEL.EL(z.n) === 'ice'; f.rock.material.color.set(ice ? 0xd8f6ff : fire ? 0xffb347 : 0x6b4a36); f.rock.material.emissive.set(ice ? 0x2a8fc8 : fire ? 0xff5a00 : 0xff6a1a); f.trail.material.color.set(ice ? 0x9fe6ff : 0xffa040); f.rock.material.emissiveIntensity = fire ? 1.4 : 0.55 + (1 - q) * 0.6;
           const ox = q * 6; f.rock.position.copy(P3(z.x + ox, z.y - ox * .3, hgt + sz)); f.rock.scale.setScalar(sz); f.rock.rotation.set(q * 7, q * 5, 0); f.trail.position.copy(P3(z.x + ox + sz * .5, z.y - ox * .3, hgt + sz + sz * 2.2)); f.trail.scale.set(sz * 0.95, sz * 4.5, sz * 0.95); f.trail.rotation.z = -0.25;
           f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(sz * (1.6 - q * 0.9)); f.dot.material.opacity = 0.25 + (1 - q) * 0.45; });
-        const zs = (S.imp || []).filter(q => !SWOOP.test(q.n) && !DDIVE.test(q.n) && !LEAPN.test(q.n)).map(q => ({ n: q.n, x: q.x, y: q.y, kind: 'hit', age: q.age, sh: { k: 'c', r: q.r }, imp: 1 })).concat((S.z || []).filter(z => z.n && !FALL.test(z.n)));
+        const zs = (S.imp || []).filter(q => !SWOOP.test(q.n) && !DDIVE.test(q.n) && !LEAPN.test(q.n)).map(q => ({ n: q.n, x: q.x, y: q.y, kind: 'hit', age: q.age, sh: { k: 'c', r: q.r }, imp: 1 })).concat((S.z || []).filter(z => z.n && !isFallFx(z.n)));
         zs.forEach(z => { if (fi >= FXN || z.later) return; const k = z.sh.k, r = k === 'c' || k === 'tgt' ? z.sh.r : k === 'donut' ? z.sh.ri : 0; if (!r) return;
           const fall = !!z.imp, key = Math.round(z.x / 2) + ':' + Math.round(z.y / 2) + ':' + z.kind; if (seen.has(key)) return; seen.add(key);
           const el = !fall && window.JamEL ? JamEL.EL(z.n) : null;

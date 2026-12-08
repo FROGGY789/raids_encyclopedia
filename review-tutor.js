@@ -245,7 +245,7 @@
     const o = [], n = l.x.n, hp = l.x.hpB, card = howCard(S, l.sk), noCard = /공략 카드가 아직 없음/.test(card[0]);
     if (hp != null && hp >= 85) o.push(`HP ${Math.round(hp)}%에서 한 번에 쓰러짐 → 경감으로 버틸 공격이 아님, 자리를 피해야 함`);
     else if (hp == null) o.push('맞기 직전 피해 기록 없이 바로 쓰러짐 → 한 방짜리(즉사) 기믹일 가능성이 큼, 피하는 자리를 외우기');
-    if (n != null && n <= 2) o.push(`이 공격은 ${n === 1 ? '나 혼자' : '2명만'} 맞음 → 나머지 파티원이 선 자리가 안전 지대 (「그 장면만 보기」의 초록 화살표 끝)`);
+    if (n != null && n <= 2) o.push(`이 공격은 ${n === 1 ? '나 혼자' : '2명만'} 맞음 → 나머지 파티원이 선 자리가 안전 지대 (리플레이에서 다른 사람들 자리 확인)`);
     else if (n != null && n >= 3) o.push(`${n}명이 같이 맞음 → 공대 전체가 피하는 위치를 놓친 것, 이 기술 시간에 모일 자리를 공대에서 다시 정하기`);
     { const k = String(l.sk || '').replace(/\s+/g, ''), own = card.filter(x => x.replace(/\s+/g, '').includes(k)); o.push(...(noCard ? card : (own.length ? own : card).slice(0, 2))); }
     return o.length ? o.slice(0, 4) : ['리플레이로 쓰러지기 직전 5초를 다시 보기'];

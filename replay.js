@@ -549,6 +549,8 @@
     }
     // 이펙트 종류: 새가 날아와 머리를 침 · 보스가 직접 뛰어 내려찍음 · 보스(용)가 하늘에서 수직으로 내려찍음 — 운석처럼 떨어뜨리지 않음
     const SWOOP2 = /유성 폭풍|meteor stream/i, LEAPN = /흉조의 강하|raven dive/i, DDIVE2 = /달라가브 강하|dalamud dive/i;
+    // 떨어지는 연출을 그릴 기술: mech-rules.js 분류표(sky·swoop·dive)만 — 전체 공격(천지붕괴·메가플레어 등)·점프는 제외
+    const fallIn = n => { const M = window.JAM_MECH; if (M && M.fallKind) { const k = M.fallKind(CURZ, n); return k === 'sky' || k === 'swoop' || k === 'dive'; } return FALL2.test(n) && !LEAPN.test(n); };
     const FALL2 = /운석|낙하|강하|붕괴|천지|플레어|유성|떨어|추락|낙석|별조각|혜성|메테오|meteor|dive|comet|flare|plummet|fall|crash/i, FIRE2 = /플레어|화염|불|태양|flare|fire|blaze|sun/i;
     const isHelper = id => !D.boss || id !== D.boss.id;
     // 보이지 않는 보조 시전자가 한 자리에 모여 있으면(바닥 위치 기록 없음) 그 자리는 실제 장판 자리가 아님 → 안 그림
@@ -642,8 +644,8 @@
           if (age < 350) { ctx.globalAlpha = 1 - age / 350; ctx.fillStyle = FIRE2.test(n) ? '#ffe0a0' : '#ffc080'; ctx.beginPath(); ctx.arc(sx, sy, r0 * k * (.4 + age / 500), 0, 7); ctx.fill(); }
           for (let m = 0; m < 2; m++) { const ww = w * 1.4 - m * .2; if (ww <= 0 || ww >= 1) continue; ctx.globalAlpha = 1 - ww; ctx.strokeStyle = m ? '#ffd7a8' : '#ff8a3d'; ctx.lineWidth = (5 - m * 2) * U(); ctx.beginPath(); ctx.arc(sx, sy, r0 * k * (.6 + ww * 1.3), 0, 7); ctx.stroke(); }
           ctx.restore(); if (age < 300) SHK = Math.max(SHK, (300 - age) / 300 * Math.min(5, 1.5 + r0 * .4) * U()); };
-        for (const c of D.ec) { if (c[0] > t) break; const end = c[0] + (c[3] || 0), rem = end - t; if (!c[3] || rem <= 0 || rem > 1100 || !FALL2.test(c[1]) || LEAPN.test(c[1])) continue; const P0 = spot(c[1], shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]), c[4], c[5], c[7], end, c[2]); if (P0) addF(c[1], P0, rem); }
-        for (const r of D.er) { if (r[0] - t > 1100) break; if (t - r[0] > 1100 || !FALL2.test(r[1]) || LEAPN.test(r[1])) continue; const P0 = spot(r[1], shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]), r[3], r[4], r[6], r[0], r[2]); if (!P0) continue; if (r[0] > t) addF(r[1], P0, r[0] - t); else addI(r[1], P0, t - r[0]); } }
+        for (const c of D.ec) { if (c[0] > t) break; const end = c[0] + (c[3] || 0), rem = end - t; if (!c[3] || rem <= 0 || rem > 1100 || !fallIn(c[1])) continue; const P0 = spot(c[1], shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]), c[4], c[5], c[7], end, c[2]); if (P0) addF(c[1], P0, rem); }
+        for (const r of D.er) { if (r[0] - t > 1100) break; if (t - r[0] > 1100 || !fallIn(r[1])) continue; const P0 = spot(r[1], shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]), r[3], r[4], r[6], r[0], r[2]); if (!P0) continue; if (r[0] > t) addF(r[1], P0, r[0] - t); else addI(r[1], P0, t - r[0]); } }
       setCasts([...bars.values()].sort((a, b) => a.e - b.e).slice(0, 3));
       ctx.textAlign = 'center';
     }
