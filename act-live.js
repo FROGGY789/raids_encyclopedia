@@ -587,7 +587,7 @@
   const TR_KEY = 'jamkeon.act.trOpen';
   function drawTries(id, who) {
     const T = S.tries; if (!T || !T.list || !T.list.length || !T.list.some(x => x.id === id)) return;
-    const open = lsGet(TR_KEY, true), back = backTo;
+    const open = false, back = backTo; // 트라이 목록은 늘 접힌 채로 시작 (펼치려면 「트라이 ▶」)
     // 릴 고르기: 앞 트라이 끝나고 3시간 넘게 쉬면 다음 릴. 기본은 지금 보는 트라이의 릴
     const RG = []; if (!T.list.some(x => x.lab)) { let pv = null; T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)).forEach(x => { if (!pv || !x.start || !pv.start || x.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3) RG.push([]); RG[RG.length - 1].push(x); pv = x; }); }
     const curR = RG.findIndex(g => g.some(x => x.id === id));

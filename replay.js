@@ -659,11 +659,11 @@
           const rush = (n, sh, x, y, hd, at, src) => { const age = t - at; if (age < 0 || age > 900 || !sh || (sh.k !== 'line' && sh.k !== 'line2')) return; if (seenR.some(q => q[0] === n && Math.abs(q[1] - at) < 1500 && Math.abs(q[2] - hd) < .2)) return; seenR.push([n, at, hd]);
             const L = sh.k === 'line2' ? sh.l * 2 : sh.l, ux = Math.sin(hd || 0), uy = Math.cos(hd || 0), x0 = sh.k === 'line2' ? x - ux * sh.l : x, y0 = sh.k === 'line2' ? y - uy * sh.l : y, W = (M.chargeOf && M.chargeOf(CURZ, n)) || {};
             const en = D.EN.find(e => e.id === src), who = W.who || (en && en.name) || (D.boss && D.boss.name) || '';
-            SC.rush.push({ n, who, clone: !!W.clone, x0, y0, ux, uy, L, w: sh.w || 6, age });
+            SC.rush.push({ n, who, clone: !!W.clone, fly: !!W.fly, x0, y0, ux, uy, L, w: sh.w || 6, age });
             const k = Math.min(1, age / 520), e = k * k * (3 - 2 * k), fade = age < 520 ? 1 : 1 - (age - 520) / 380, [ax, ay] = toS(x0, y0), [hx, hy] = toS(x0 + ux * L * e, y0 + uy * L * e), KS = KK(), br = Math.max(7, (sh.w || 6) * .45 * KS);
             ctx.save(); ctx.globalAlpha = .6 * fade; const gr = ctx.createLinearGradient(ax, ay, hx, hy); gr.addColorStop(0, 'rgba(255,194,122,0)'); gr.addColorStop(1, 'rgba(255,194,122,.95)'); ctx.strokeStyle = gr; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(4, (sh.w || 6) * .55 * KS); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(hx, hy); ctx.stroke();
             ctx.globalAlpha = (W.clone ? .55 : .85) * fade; ctx.fillStyle = '#b0283a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, br, 0, 7); ctx.fill(); ctx.stroke();
-            ctx.globalAlpha = fade; ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(11 * U())}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(W.clone ? '분신 돌진' : '돌진', hx, hy - br - 4 * U()); ctx.restore();
+            ctx.globalAlpha = fade; ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(11 * U())}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(W.fly ? '날아 가로지름' : W.clone ? '분신 돌진' : '돌진', hx, hy - br - 4 * U()); ctx.restore();
             if (age < 200) SHK = Math.max(SHK, 2 * U()); };
           SC.rush = [];
           for (const c of D.ec) { if (c[0] > t) break; const end = c[0] + (c[3] || 0); if (!c[3] || t < end || t - end > 900 || !isC(c[1])) continue;

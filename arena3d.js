@@ -1471,7 +1471,15 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     // 보스 · 쫄이 뛰어올라 다른 자리에 내려찍는 장면 (리플레이처럼): 그 줄이나 시전 이름에 강하 · 점프 · 도약 · 뛰어 · 내려찍 · 착지가 있으면 포물선으로 날아가서 쿵
     { const JW = /강하|점프|도약|뛰어|내려찍|착지|날아올|뛰어내/, lineOf = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
       unitsE.forEach(e => { e.jumps = new Set(); for (let k = 1; k < STEPS.length; k++) { const a = e.upos[k - 1], b = e.upos[k]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) continue;
-        const cn = (STEPS[k].cast && STEPS[k].cast.name) || '', M = window.JAM_MECH, fk = cn && M && M.fallKind ? M.fallKind(setKeyNow(), cn) : '', t = lineOf(k) + ' ' + cn; if (JW.test(t) || fk === 'leap' || fk === 'dive') e.jumps.add(k); } }); }
+        const cn = (STEPS[k].cast && STEPS[k].cast.name) || '', M = window.JAM_MECH, fk = cn && M && M.fallKind ? M.fallKind(setKeyNow(), cn) : '', t = lineOf(k) + ' ' + cn; if (JW.test(t) || fk === 'leap' || fk === 'dive') e.jumps.add(k); } });
+      // 점프 기술인데 공략에 이동이 없으면(대지 붕괴 · 공중 도약 · 슈퍼 점프 …): 시전자가 제자리에서 높이 뛰었다 쿵
+      { const M = window.JAM_MECH; if (M && M.fallKind) for (let k = 0; k < STEPS.length; k++) { const c = STEPS[k] && STEPS[k].cast; if (!c || !c.name) continue; const fk = M.fallKind(setKeyNow(), c.name); if (fk !== 'leap' && fk !== 'dive') continue;
+          if (unitsE.some(e => e.jumps && (e.jumps.has(k) || e.jumps.has(k + 1)))) continue;
+          const nm = String(c.boss || (() => { try { const st = (window.JamNotes.sets || []).find(x => x.key === setKeyNow()); return (st && st.raid) || ''; } catch (er) { return ''; } })()).replace(/#\d+$/, ''), nmOf = e => strip(String((items[e.idx] || {}).b || '')).replace(/#\d+$/, '');
+          const u = unitsE.find(e => nm && nmOf(e) === nm) || unitsE.find(e => (items[e.idx] || {}).b && ((items[e.idx] || {}).r || 11) >= 9); if (u) { (u.hops = u.hops || new Set()).add(k); continue; }
+          // 공략에 보스 말이 없으면: 그 단계 착지 장판(원) 위로 시전자 모형이 하늘에서 쿵 내려앉음
+          const z = ENT.find(e => e.kind === 'zone' && Math.abs(e.at - k) <= 1 && (items[e.idx] || {}).z === 'c' && !['safe', 'buf'].includes((items[e.idx] || {}).k) && !e.land);
+          if (z && window.JamMD && nm) { const o = items[z.idx], r = Math.max(8, Math.min(14, (o.r || 10) * 0.5)), md = JamMD.build(T, nm, r, BC[nm] || '#8a5a6a', at(o)); if (md) { const g = new T.Group(); md.g.traverse(x => { if (x.geometry) track(x.geometry); if (x.material) { const ms = [].concat(x.material).map(m => { const q = m.clone(); q.transparent = true; return track(q); }); x.material = Array.isArray(x.material) ? ms : ms[0]; } }); g.add(md.g); g.visible = false; G.zones.add(g); z.land = { g, r: o.r || 10 }; } } } } }
 
     // 하늘에서 떨어지는 공격(운석 낙하 · 별조각 · 메가플레어 · 강하 …): 원형 장판이 깔리기 직전에 불붙은 바위가 떨어지고 → 섬광 · 충격파 · 파편 · 패인 자국 · 흔들림 (리플레이와 같은 방식)
     { const FW = /운석|낙하|메테오|유성|별조각|혜성|플레어|강하|낙석|천지붕괴|meteor|comet|flare|dive|plummet/i, FIRE = /플레어|화염|불|태양|flare|fire/i;
@@ -1524,10 +1532,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         grp.add(md.g); grp.visible = false; G.zones.add(grp);
         const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]) || 1, st = new T.Mesh(track(new T.PlaneGeometry(r * 1.4, 1).translate(0, 0.5, 0)), track(new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })));
         st.rotation.order = 'YXZ'; st.rotation.x = -Math.PI / 2; st.rotation.y = Math.atan2(Bp[0] - A[0], Bp[1] - A[1]); st.visible = false; G.zones.add(st);
-        e.rush = { grp, st, A, B: Bp, L, r, anims: md.anims || [] }; }); }
+        e.rush = { grp, st, A, B: Bp, L, r, anims: md.anims || [], fly: !!who.fly }; }); }
     function rushGo(R) { if (REDUCED || R.go) return; R.go = 1; const t0 = performance.now(), yaw = Math.atan2(R.B[0] - R.A[0], R.B[1] - R.A[1]); R.grp.rotation.y = yaw; R.grp.visible = R.st.visible = true; let dust = 0;
       const f = () => { const ms = performance.now() - t0, k = clamp01(ms / 650), w = k * k * (3 - 2 * k), x = R.A[0] + (R.B[0] - R.A[0]) * w, z = R.A[1] + (R.B[1] - R.A[1]) * w, y = heightAt(x, z);
-        R.grp.position.set(x, y + Math.abs(Math.sin(ms / 45)) * 1.2, z); R.grp.rotation.x = 0.18 * Math.sin(Math.PI * k); R.anims.forEach(a => { try { a(ms / 1000); } catch (er) {} });
+        R.grp.position.set(x, y + (R.fly ? 16 + Math.sin(ms / 120) * 2 : Math.abs(Math.sin(ms / 45)) * 1.2), z); R.grp.rotation.x = 0.18 * Math.sin(Math.PI * k); R.anims.forEach(a => { try { a(ms / 1000); } catch (er) {} });
         const tail = Math.max(1, R.L * w); R.st.scale.set(1, tail, 1); R.st.position.set(x, y + 0.6, z); R.st.material.opacity = ms < 650 ? 0.55 : 0.55 * (1 - (ms - 650) / 400);
         if (w * 4 > dust + 1 && dust < 4) { dust++; thud(x, z); }
         if (ms > 650) R.grp.traverse(m => { if (m.material && !Array.isArray(m.material)) m.material.opacity = Math.max(0, m.material.opacity - 0.05); });
@@ -1611,6 +1619,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           else if (e.upos && (i > 0 || !e.carry)) e.g.position.set(e.upos[i][0], 0, e.upos[i][1]);
           { const hy = easeY(e.g, heightAt(e.g.position.x, e.g.position.z)); if (!(e.upos && i > 0 && e.jumps && e.jumps.has(i))) e.g.position.y = hy; else e.g.position.y += hy; }
           if (e.g.userData.fy) e.g.position.y += e.g.userData.fy;
+          if (e.hops && i > 0 && e.hops.has(i) && !(e.jumps && e.jumps.has(i))) { const f = clamp01(u / 0.8); e.g.position.y += Math.sin(Math.PI * Math.pow(f, 0.8)) * 60; // 제자리 점프
+            if (f >= 1 && e.g.userData.hl !== i) { e.g.userData.hl = i; thud(e.g.position.x, e.g.position.z, 1); } if (f < 1 && e.g.userData.hl === i) e.g.userData.hl = null; }
         } else if (e.kind === 'zone') {
           // 장판: 테두리가 먼저 번쩍 → 바닥이 중심에서 퍼지며 차오름 → 벽이 솟음
           if (e.fall) { const F = e.fall, FD = 0.24, fs = Math.max(0, e.delay - FD), q = i > e.at ? 1 : i === e.at ? clamp01((u - fs) / Math.max(0.05, e.delay - fs)) : 0, x0 = e.g.position.x, z0 = e.g.position.z, y0 = e.g.position.y;
@@ -1623,6 +1633,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             if (i === e.at && q >= 1 && !F.hit && F.mode) { F.hit = 1; if (F.mode === 'dive') boom(x0, z0, F.r, false); else thud(x0, z0, 1); }
             if (i === e.at && q >= 1 && !F.hit) { F.hit = 1; if (F.ice) { thud(x0, z0, 1); if (!REDUCED) JamEL.burst3D(T, scene, x0, y0 + 0.5, z0, F.r, 'ice', 5); } else boom(x0, z0, F.r, F.fire); } if (i < e.at || (i === e.at && q < 1)) F.hit = 0; }
           if (e.rush) { if (i === e.at && v >= 1) rushGo(e.rush); if (i !== e.at || v < 1) e.rush.go = 0; }
+          if (e.land) { const Lg = e.land.g, q = i === e.at ? clamp01((v - 0.35) / 0.65) : i > e.at ? 1 : 0; Lg.visible = q > 0 && !(e.land.done && performance.now() - e.land.done > 900 && i === e.at && v >= 1) && i === e.at; // 하늘에서 내려앉아 잠깐 서 있다 사라짐
+            if (Lg.visible) { const x0 = e.g.position.x, z0 = e.g.position.z; Lg.position.set(x0, e.g.position.y + Math.pow(1 - q, 2) * 140, z0); if (q >= 1 && !e.land.done) { e.land.done = performance.now(); boom(x0, z0, e.land.r, false); } }
+            if (i !== e.at || v < 1) e.land.done = 0; }
           if (e.elx) { if (i === e.at && v >= 1 && !e.elx.hit && !REDUCED) { e.elx.hit = 1; const X = e.elx; if (X.pts) X.pts.forEach(q => setTimeout(() => { JamEL.burst3D(T, scene, q[0], heightAt(q[0], q[1]) + 0.5, q[1], X.r, X.el, X.pts.length > 10 ? 4 : 3.5); }, q[2])); else JamEL.burst3D(T, scene, e.g.position.x, e.g.position.y + 0.5, e.g.position.z, X.r, X.el, 5); } if (i < e.at || (i === e.at && v < 1)) e.elx.hit = 0; }
           const z = e.g.userData.z, w = easeO(v);
           e.g.visible = v > 0;

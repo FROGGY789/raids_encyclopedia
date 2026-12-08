@@ -334,7 +334,7 @@
         RUSH.forEach(R => { if (R) R.g.visible = R.st.visible = false; });
         (S.rush || []).forEach(z => { const R = rushObj(z.who, z.clone); if (!R || R.g.visible) return; const yaw = Math.atan2(z.ux, z.uy);
           const k = Math.min(1, z.age / 520), w = k * k * (3 - 2 * k), x = z.x0 + z.ux * z.L * w, y = z.y0 + z.uy * z.L * w, fade = z.age < 520 ? 1 : 1 - (z.age - 520) / 380;
-          R.g.visible = true; R.g.position.copy(P3(x, y, Math.abs(Math.sin(z.age / 45)) * 0.15)); R.g.rotation.set(0, yaw, 0); R.mats.forEach(m => { m.opacity = m.userData.op * fade; }); R.anim && R.anim(z.age / 1000);
+          R.g.visible = true; R.g.position.copy(P3(x, y, z.fly ? 2.6 : Math.abs(Math.sin(z.age / 45)) * 0.15)); R.g.rotation.set(0, yaw, 0); R.mats.forEach(m => { m.opacity = m.userData.op * fade; }); R.anim && R.anim(z.age / 1000);
           R.st.visible = true; R.st.position.copy(P3(x, y, 0.12)); R.st.rotation.set(0, yaw, 0); R.st.scale.set(Math.max(1.5, z.w * 0.5), 1, Math.max(0.1, z.L * w)); R.st.material.opacity = 0.55 * fade;
           if (z.age < 200) shake = Math.max(shake, 0.2); });
         (S.fall || []).forEach(z => { if (fi >= FXN || SWOOP.test(z.n) || DDIVE.test(z.n) || LEAPN.test(z.n)) return; const f = fxObj(fi++), q = z.rem / 1100, hgt = Math.pow(q, 1.5) * 24, sz = Math.max(0.7, Math.min(3.2, z.r * 0.32)), fire = FIRE.test(z.n);
