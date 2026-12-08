@@ -288,8 +288,18 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     '왕도라바나스터': { '초코 메테오': 'sky' },
     '진시바토벌전': { '고드름 낙하': 'sky' }
   };
-  const fallKind = (zone, n) => { n = nm(n); const z = FALLV[zn(zone)], o = window.JAM_FALLV_X || {};
-    const v = (z && z[n]) || (o[zn(zone)] && o[zn(zone)][n]) || FALLV['*'][n]; if (v) return v;
+  // 공략 묶음(극 이프리트 = ifex …)별 분류: 공략 카드 기술 + 위키 기술표 전부 조사 (값 = [종류, 생김새])
+  const FALLK = {
+    /*@@FALLK@@*/
+  };
+  // 로그 지역 이름 → 공략 묶음 키 (공략 3D는 묶음 키를 그대로 넘김)
+  const SKZ = new Map();
+  const setKeyOf = z => { z = String(z || ''); if (!z) return ''; if (FALLK[z]) return z; if (SKZ.has(z)) return SKZ.get(z);
+    const N = window.JamNotes, L = window.JamNoteLink; if (!N || !L || !L.raidOf) return '';
+    let k = ''; try { const r = L.raidOf(z), st = r && N.forRaid(r); k = (st && st.key) || ''; } catch (e) {} SKZ.set(z, k); return k; };
+  const fkOf = (zone, n) => { const t = FALLK[setKeyOf(zone)]; return (t && t[n]) || null; };
+  const fallKind = (zone, n) => { n = nm(n); const z = FALLV[zn(zone)], o = window.JAM_FALLV_X || {}, f = fkOf(zone, n);
+    const v = (z && z[n]) || (o[zn(zone)] && o[zn(zone)][n]) || (f && f[0]) || FALLV['*'][n]; if (v) return v;
     if (/급강하|강하|\bdive\b|plummet/i.test(n)) return 'leap';
     if (/붕괴|플레어|천지|flare/i.test(n)) return 'none';
     if (/운석|낙하|낙석|떨어|추락|혜성|메테오|별조각|meteor|comet|\bfall/i.test(n)) return 'sky';
@@ -298,8 +308,8 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   const FLOOK = { rock: [0x6b4a36, 0xff6a1a, 0xffa040], fire: [0xffb347, 0xff5a00, 0xffc070], ice: [0xd8f6ff, 0x2a8fc8, 0x9fe6ff],
     crystal: [0xc9b8ff, 0x7a4dff, 0xd9ccff], star: [0xeef4ff, 0x5a9cff, 0xbcd8ff], choco: [0x8a5a2b, 0xffb347, 0xffd27a] };
   const FLOOKZ = { '오본느수도원': { '낙하': 'crystal' }, '거꾸로선탑': { '섬 떨어뜨리기': 'rock', '프티 메테오': 'fire' } };
-  const fallLook = (zone, n) => { n = nm(n); const z = FLOOKZ[zn(zone)], k = (z && z[n]) || (/초코/.test(n) ? 'choco' : /고드름|얼음|빙|블리자|ice|icicle|frost/i.test(n) ? 'ice' : /결정|크리스탈|crystal/i.test(n) ? 'crystal'
+  const fallLook = (zone, n) => { n = nm(n); const z = FLOOKZ[zn(zone)], f = fkOf(zone, n), k = (z && z[n]) || (f && f[1]) || (/초코/.test(n) ? 'choco' : /고드름|얼음|빙|블리자|ice|icicle|frost/i.test(n) ? 'ice' : /결정|크리스탈|crystal/i.test(n) ? 'crystal'
       : /혜성|별(?!조각)|유성|comet|star/i.test(n) ? 'star' : /플레어|화염|불|메테오|flare|fire|meteor/i.test(n) ? 'fire' : 'rock');
     const c = FLOOK[k]; return { k, body: c[0], glow: c[1], trail: c[2], css: h => '#' + c[h].toString(16).padStart(6, '0') }; };
-  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, fallKind, fallLook, FALLV, suspect, targetOf, geoOf, WHO, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
+  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, fallKind, fallLook, FALLV, FALLK, setKeyOf, suspect, targetOf, geoOf, WHO, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
 })();

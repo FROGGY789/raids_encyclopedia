@@ -707,6 +707,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     return true;
   }
 
+  // 지금 보는 카드가 어느 공략 묶음인지 (극 이프리트 = ifex …) — 낙하·내려찍기 분류표(mech-rules.js FALLK)용
+  function setKeyNow() { if (OPTS && OPTS.zone) return OPTS.zone; try { const N = window.JamNotes, u = N && N.all && N.all(); const ph = u && u.PH.find(p => (p.cards || []).some(c => c.d === CUR)); if (ph && ph.set) return ph.set; } catch (e) {} return (OPTS && OPTS.title) || ''; }
   async function open(items, opts = {}) {
     ensureDialog();
     if (EDIT && dirty() && items !== CUR && !await JamUI.confirm('저장 안 한 편집이 있음. 버리고 넘어갈까?', { ok: '버리기' })) return;
@@ -1469,15 +1471,15 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     // 보스 · 쫄이 뛰어올라 다른 자리에 내려찍는 장면 (리플레이처럼): 그 줄이나 시전 이름에 강하 · 점프 · 도약 · 뛰어 · 내려찍 · 착지가 있으면 포물선으로 날아가서 쿵
     { const JW = /강하|점프|도약|뛰어|내려찍|착지|날아올|뛰어내/, lineOf = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
       unitsE.forEach(e => { e.jumps = new Set(); for (let k = 1; k < STEPS.length; k++) { const a = e.upos[k - 1], b = e.upos[k]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) continue;
-        const t = lineOf(k) + ' ' + ((STEPS[k].cast && STEPS[k].cast.name) || ''); if (JW.test(t)) e.jumps.add(k); } }); }
+        const cn = (STEPS[k].cast && STEPS[k].cast.name) || '', M = window.JAM_MECH, fk = cn && M && M.fallKind ? M.fallKind(setKeyNow(), cn) : '', t = lineOf(k) + ' ' + cn; if (JW.test(t) || fk === 'leap' || fk === 'dive') e.jumps.add(k); } }); }
 
     // 하늘에서 떨어지는 공격(운석 낙하 · 별조각 · 메가플레어 · 강하 …): 원형 장판이 깔리기 직전에 불붙은 바위가 떨어지고 → 섬광 · 충격파 · 파편 · 패인 자국 · 흔들림 (리플레이와 같은 방식)
     { const FW = /운석|낙하|메테오|유성|별조각|혜성|플레어|강하|낙석|천지붕괴|meteor|comet|flare|dive|plummet/i, FIRE = /플레어|화염|불|태양|flare|fire/i;
       const lineOf2 = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
       ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (o.z !== 'c' || o.fall === 0) return;
-        const cn = STEPS[e.at] && STEPS[e.at].cast && STEPS[e.at].cast.name, t = o.fall ? 'x운석' : cn ? cn + ' ' + String(o.t || o.lb || '') : lineOf2(e.at); if (!FW.test(t)) return;
+        const cn = STEPS[e.at] && STEPS[e.at].cast && STEPS[e.at].cast.name, t = o.fall ? 'x운석' : cn ? cn + ' ' + String(o.t || o.lb || '') : lineOf2(e.at), M0 = window.JAM_MECH, FK0 = !o.fall && cn && M0 && M0.fallKind ? M0.fallKind(setKeyNow(), cn) : ''; if (!FW.test(t) && FK0 !== 'sky' && FK0 !== 'swoop') return;
         // 다시보기와 같은 분류표(mech-rules.js): 전체 공격·바닥 장판·직접 뛰어 찍는 기술은 하늘에서 물체를 떨어뜨리지 않음 · 물체 모양(돌·불·얼음·결정·별·초코)도 같게
-        const M = window.JAM_MECH, ZN = (typeof OPTS !== 'undefined' && OPTS && (OPTS.zone || OPTS.title)) || ''; const FK = !o.fall && cn && M && M.fallKind ? M.fallKind(ZN, cn) : ''; if (/^(none|ground|leap|dive)$/.test(FK)) return; // dive(달라가브 강하)는 공략 3D에선 보스 모형이 직접 내려꽂힘
+        const M = window.JAM_MECH, ZN = setKeyNow(); const FK = !o.fall && cn && M && M.fallKind ? M.fallKind(ZN, cn) : ''; if (/^(none|ground|leap|dive)$/.test(FK)) return; // dive(달라가브 강하)는 공략 3D에선 보스 모형이 직접 내려꽂힘
         // 날아와 꽂히는 새(유성 폭풍 등) · 하늘에서 수직으로 꽂히는 용(달라가브 강하): 다시보기와 같은 연출
         if (FK === 'swoop' || FK === 'dive') { const dv = FK === 'dive', bs = Math.max(5, Math.min(14, (o.r || 10) * 0.4)) * (dv ? 2.2 : 1), grp = new T.Group(), col = dv ? 0x9b1b30 : 0x8a5cf0, emi = dv ? 0x4a0010 : 0x5a2fd0;
           const mat = track(new T.MeshStandardMaterial({ color: col, emissive: emi, emissiveIntensity: 0.6, roughness: 0.6, flatShading: true, side: T.DoubleSide }));
