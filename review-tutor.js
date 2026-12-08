@@ -992,5 +992,18 @@
     ov.querySelector('.tp-pg').textContent = `1 / ${SL.length}`; ov.querySelector('.tp-dots i').classList.add('on');
     if (startKey) { const si = D.findIndex(d => d.key === startKey || (d.keys || []).includes(startKey)); if (si > 0) setTimeout(() => go(si), 60); }
   }
-  window.JamTutor = { view, bind, _build: S => build(S) };
+  // 릴 과외용: 한 판·한 사람 과외 결과를 짧게 (digest에 같이 저장)
+  function brief(S, api) {
+    if (api) U = api; const R = build(S), M = R.mit || { rows: [], wasted: [], never: [] }, X = R.rot || {};
+    return { g: R.grade, job: R.job, role: R.role,
+      top: R.top.map(h => ({ key: h.key, cat: h.cat, title: h.title, t: h.t })),
+      mech: R.mech.filter(m => m.k !== 'carry').map(m => ({ k: m.k, n: m.n, t: m.t })),
+      live: R.live.map(l => ({ t: l.t, sk: l.sk, early: !!l.early, first: !!l.first })),
+      mit: { sc: M.score, no: M.rows.filter(r => r.st === 'none' && !r.weak).map(r => ({ n: r.n, t: r.t, rd: (r.ready || [])[0] || null })), w: M.wasted.length, nv: M.never || [] },
+      rot: { cb: (X.combo || []).length, cbN: X.comboN || 0, cbT: (X.combo || [])[0] ? X.combo[0].t : null, idle: X.idle || 0, gapT: (X.gaps || [])[0] ? X.gaps[0].t : null, bb: (X.burst || []).filter(b => b.bad > 0).length, cdl: (X.cdl || []).reduce((a, c) => a + c.lost, 0), intr: (X.intr || []).length,
+        cdx: (X.cdl || []).filter(c => c.lost >= 1).map(c => ({ n: U.abName(S, c.g), lost: c.lost, t: c.worst ? c.worst[0] : (c.times || [])[0] || null })),
+        bx: (X.burst || []).filter(b => b.bad > 0).map(b => ({ t: b.s, got: b.got, want: b.want, miss: (b.miss || []).map(m => U.abName(S, m.g)) })) },
+      rc: (R.roleck || []).map(r => [r[0], r[2]]) };
+  }
+  window.JamTutor = { view, bind, _build: S => build(S), brief };
 })();
