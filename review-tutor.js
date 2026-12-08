@@ -949,10 +949,11 @@
     .tppt .tp-cv{flex-direction:column;align-items:stretch;gap:calc(2*var(--u))}.tppt .tc-mid{grid-template-columns:1fr;grid-template-rows:auto auto}.tppt .tc-gr{grid-template-rows:auto auto}.tppt .tc-lg{flex-wrap:wrap}.tppt .tp-good{flex-direction:column;justify-content:center;text-align:center;padding:0}.tppt .tp-gr,.tppt .tp-three{grid-template-columns:repeat(2,1fr)}
     .tppt .tp-bar{gap:6px;padding:0 10px}.tppt .tp-dots{flex-wrap:wrap;max-width:46vw}
   }`;
-  function ppt(S, startKey) {
-    const R = S._tuR; if (!R) return;
+  function ppt(S, startKey, D0) {
+    const R = S._tuR; if (!R && !D0) return;
+    if (!document.getElementById('tu-css')) { const st = document.createElement('style'); st.id = 'tu-css'; st.textContent = CSS; document.head.appendChild(st); }
     if (!document.getElementById('tp-css')) { const st = document.createElement('style'); st.id = 'tp-css'; st.textContent = PCSS; document.head.appendChild(st); }
-    const D = deck(S, R), host = (S.el && S.el.closest('dialog')) || document.body;
+    const D = D0 || deck(S, R), host = (S.el && S.el.closest('dialog')) || document.body;
     const ov = document.createElement('div'); ov.className = 'tppt'; ov.tabIndex = -1;
     const SIDE = D.G ? `<nav class="tp-side" aria-label="피드백 순서"><h6>피드백 순서</h6>${D.G.map((g, k) => `<button type="button" data-jump="${g.jump}" data-to="${g.to + 1}" style="--c:${g.c}" title="${U.esc(g.what)}"><i>${k + 1}</i><span>${U.esc(g.step)}</span></button>`).join('')}</nav>` : '';
     ov.innerHTML = `<div class="tp-stage">${SIDE}<div class="tp-deck">${D.map((d, i) => `<section class="tp-sl ${d.cls || ''}${i ? '' : ' cur'}">${d.html}</section>`).join('')}</div></div>
@@ -982,7 +983,7 @@
       ov.classList.toggle('hasside', !!D.G && cur >= 2); ov.querySelectorAll('.tp-side button').forEach(b => { const a = +b.dataset.jump, z = +b.dataset.to; b.classList.toggle('on', cur >= a && cur <= z); b.classList.toggle('done', cur > z); }); ov.querySelector('.tp-pg').textContent = `${cur + 1} / ${SL.length}`; mount(cur); };
     const close = () => { unmount(); document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); };
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
-    const key = e => { if (!ov.isConnected) return; const k = e.key;
+    const key = e => { if (!ov.isConnected || document.querySelector('.fbrp')) return; const k = e.key;
       if (k === 'Escape') { if (document.fullscreenElement) return; e.preventDefault(); e.stopPropagation(); close(); }
       else if (k === 'ArrowRight' || k === 'PageDown') { e.preventDefault(); e.stopPropagation(); go(cur + 1); }
       else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); e.stopPropagation(); go(cur - 1); }
@@ -999,6 +1000,7 @@
     ov.querySelectorAll('.tp-fo2 li[data-jump], .tp-side button[data-jump]').forEach(r => r.addEventListener('click', e => { e.stopPropagation(); go(+r.dataset.jump); }));
     ov.querySelector('.tp-pg').textContent = `1 / ${SL.length}`; ov.querySelector('.tp-dots i').classList.add('on');
     if (startKey) { const si = D.findIndex(d => d.key === startKey || (d.keys || []).includes(startKey)); if (si > 0) setTimeout(() => go(si), 60); }
+    return ov;
   }
   // 릴 과외용: 한 판·한 사람 과외 결과를 짧게 (digest에 같이 저장)
   function brief(S, api) {
@@ -1020,5 +1022,5 @@
       x: { up: A.abc ? A.abc.up : null, posi: A.posi ? { n: A.posi.n, bad: A.posi.bad.length } : null, al: (A.align || []).length ? { n: A.align.length, ok: A.align.filter(a => a.ok).length } : null, oh: A.heal ? A.heal.over : null },
       rc: (R.roleck || []).map(r => [r[0], r[2]]) };
   }
-  window.JamTutor = { view, bind, _build: S => build(S), brief, how: (S, n, api) => { if (api) U = api; try { return howCard(S, n); } catch (e) { return []; } } };
+  window.JamTutor = { view, bind, _build: S => build(S), brief, show: (S, D, api) => { if (api) U = api; return ppt(S, null, D); }, jst: (a, b, c) => jst(a, b, c), how: (S, n, api) => { if (api) U = api; try { return howCard(S, n); } catch (e) { return []; } } };
 })();

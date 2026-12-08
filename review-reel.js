@@ -24,6 +24,7 @@
   .rl-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.rl-chips button{font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line,#dcd8e8);background:var(--card,#fff);color:inherit;border-radius:99px;padding:1px 9px;cursor:pointer}.rl-chips button:hover{border-color:var(--c);color:var(--c)}.rl-chips span{font-size:12px;font-weight:700;color:var(--sub,#8a8796);padding:1px 6px}
   .rl-tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rl-tr>div{border-radius:12px;padding:10px 12px;background:var(--soft,#f6f4fb)}.rl-tr h5{margin:0 0 6px;font-size:14px}.rl-tr ul{margin:0;padding-left:18px;font-size:13px}.rl-tr li{margin:2px 0}
   .rl-ck label{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:14px;cursor:pointer}.rl-ck input{margin-top:3px}
+  .rl-top{display:flex;justify-content:flex-end;margin:0 0 10px}.rl-ppt{width:auto;border:0;border-radius:14px;padding:10px 18px;background:linear-gradient(135deg,#d6113f,#7b4fd6);color:#fff;font:inherit;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(123,79,214,.3);text-align:left}.rl-ppt small{display:block;font-weight:600;font-size:11.5px;opacity:.85}
   .rl-hw .rl-how{margin-top:8px}
   .rl-nav{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--bg,#fbfaff);padding:8px 2px;margin:0 0 10px}.rl-nav b{font-size:14px;margin-right:4px}.rl-nav button{font:inherit;font-size:13px;font-weight:800;border:1.5px solid var(--c);color:var(--c);background:transparent;border-radius:99px;padding:3px 11px;cursor:pointer}.rl-nav button small{font-weight:900;opacity:.75;margin-left:2px}.rl-nav button:hover{background:var(--c);color:#fff}
   .rl-asp{border-top:4px solid var(--c)}.rl-asp>h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}.rl-asp>h4>span{color:var(--c)}.rl-asp>h4 small{margin:0}.rl-vd{margin-left:auto;font-style:normal;font-size:12px;font-weight:900;border-radius:99px;padding:2px 10px}.rl-vd.bad{background:rgba(214,17,63,.12);color:#d6113f}.rl-vd.mid{background:rgba(197,138,0,.14);color:#a8740a}.rl-vd.ok{background:rgba(31,138,85,.12);color:#1f8a55}
@@ -153,9 +154,10 @@
   function aspect(k, C) {
     const s = SEC[k], L2 = C.I[k] || [], rep = L2.filter(m => m.c >= 2).length, roleNm = { T: '탱커', H: '힐러', D: '딜러' }[C.role] || '';
     if (k === 'role' && !L2.length && !C.st.role.length) return '';
-    const head = `<h4 style="--c:${s[3]}"><span>${s[0]} ${s[1]}${k === 'role' ? ` · ${roleNm}` : ''}</span><small>${s[2]}</small><em class="rl-vd ${L2.length ? rep ? 'bad' : 'mid' : 'ok'}">${L2.length ? rep ? `반복 실수 ${rep}개` : `한 번씩 ${L2.length}개` : '깔끔'}</em></h4>`;
+    const lowR = k === 'role' && C.st.role.some(([, b]) => parseInt(b) < 60);
+    const head = `<h4 style="--c:${s[3]}"><span>${s[0]} ${s[1]}${k === 'role' ? ` · ${roleNm}` : ''}</span><small>${s[2]}</small><em class="rl-vd ${L2.length ? rep ? 'bad' : 'mid' : lowR ? 'mid' : 'ok'}">${L2.length ? rep ? `반복 실수 ${rep}개` : `한 번씩 ${L2.length}개` : lowR ? '②·③에서 봄' : '깔끔'}</em></h4>`;
     const stats = (C.st[k] || []).length ? `<div class="rl-st">${C.st[k].map(([a, b]) => `<div><b>${U.esc(b)}</b><span>${U.esc(a)}</span></div>`).join('')}</div>` : '';
-    const body = L2.length ? `<div class="rl-its">${L2.slice(0, 6).map(m => item(m, C.N)).join('')}</div>${L2.length > 6 ? `<details class="rl-more"><summary>나머지 ${L2.length - 6}개 더 보기</summary><div class="rl-its">${L2.slice(6).map(m => item(m, C.N)).join('')}</div></details>` : ''}` : '<p class="meta" style="margin:0">이 릴에서 이 부분은 잡힌 실수가 없음 👏</p>';
+    const body = L2.length ? `<div class="rl-its">${L2.slice(0, 6).map(m => item(m, C.N)).join('')}</div>${L2.length > 6 ? `<details class="rl-more"><summary>나머지 ${L2.length - 6}개 더 보기</summary><div class="rl-its">${L2.slice(6).map(m => item(m, C.N)).join('')}</div></details>` : ''}` : lowR ? '<p class="meta" style="margin:0">낮은 항목(시너지·방향·탱버)은 위 ② 외생기·③ 딜사이클에서 판·시간까지 자세히 봤어.</p>' : '<p class="meta" style="margin:0">이 릴에서 이 부분은 잡힌 실수가 없음 👏</p>';
     return `<div class="rl-sec rl-asp" id="rl-${k}" style="--c:${s[3]}">${head}${stats}${body}</div>`;
   }
 
@@ -176,7 +178,8 @@
     const C = collect(S, L), HW = pickTop(C.I), zone = U.esc(U.zoneOf(S));
     const day = new Date(L[0].start || Date.now()).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
     const ck = lsGet(), ckK = `${U.zoneOf(S)}|${U.tname(S)}|${day}`, done = new Set(ck[ckK] || []);
-    return `<section><div class="rl-hd"><h3>📚 장기집중반 <small>${me} · ${job}</small></h3><span class="meta">${zone} · ${U.esc(day)} · ${L.length}트</span></div>
+    S._rl = { C, L, HW, best, far, dsum, day, me, job, zone, done, ckK };
+    return `<section><div class="rl-top"><button type="button" class="rl-ppt">🎞 한눈에 보기 <small>슬라이드로 · 판 번호 누르면 그 장면 리플레이</small></button></div><div class="rl-hd"><h3>📚 장기집중반 <small>${me} · ${job}</small></h3><span class="meta">${zone} · ${U.esc(day)} · ${L.length}트</span></div>
       <p class="rl-note">이 트라이 한 판이 아니라, 이 릴 전체 ${L.length}판을 ${me} 기준으로 모아서 봄. 이 한 판만 자세히 보는 건 옆 「⚡ 단기속성반」.</p>
       <div class="rl-sec"><h4>📈 릴 성적표<small>트라이마다 과목 점수 · 회색 막대 = 보스를 깎은 정도</small></h4>
         <div class="rl-kpi"><div><b style="color:${GC(oa(best.tu.g))}">${best.n}트</b><span>베스트 트라이 (종합 ${oa(best.tu.g)}점)</span></div><div><b>${far ? (far.kill ? '클리어' : far.pct.toFixed(1) + '%') : '-'}</b><span>최고 진도${far ? ` · ${far.n}트` : ''}</span></div><div><b>${dsum}</b><span>전멸 전 사망 (릴 합계)</span></div><div><b>${L.length}</b><span>트라이</span></div></div>
@@ -192,16 +195,71 @@
     </section>`;
   }
 
+  /* ---------- 장기집중반 PPT: 단기속성반 슬라이드 틀(JamTutor.show)을 그대로 씀 ---------- */
+  const RCSS = `.tppt .rp-cv{display:grid;grid-template-columns:38% 1fr;gap:calc(2.4*var(--u));min-height:0}.tppt .rp-kp{display:grid;grid-template-columns:1fr 1fr;gap:calc(1.2*var(--u))}.tppt .rp-kp>div,.tppt .rp-chw,.tppt .rp-tp{background:#fff;border-radius:calc(1.4*var(--u));padding:calc(1.4*var(--u)) calc(1.8*var(--u));box-shadow:0 4px 16px rgba(80,60,140,.07)}.tppt .rp-kp b{display:block;font-size:calc(4.2*var(--u));font-weight:900;line-height:1.1}.tppt .rp-kp span{font-size:calc(1.45*var(--u));font-weight:800;color:#6f6c78}
+  .tppt .rp-chw .rl-ch{max-width:none}.tppt .rp-chw .rl-lg{font-size:calc(1.3*var(--u));gap:calc(.4*var(--u)) calc(1.4*var(--u))}.tppt .rp-chw .rl-lg i{display:inline-block;width:calc(1.4*var(--u));height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:4px}
+  .tppt .rp-tp{display:flex;flex-direction:column;gap:calc(.8*var(--u))}.tppt .rp-tp h5{margin:0;font-size:calc(1.6*var(--u));color:#6f6c78;letter-spacing:.06em}.tppt .rp-tp p{margin:0;display:flex;gap:calc(1.2*var(--u));align-items:center;font-size:calc(2.1*var(--u));font-weight:800;border-left:calc(.6*var(--u)) solid var(--c);padding-left:calc(1.2*var(--u))}.tppt .rp-tp p em{font-style:normal;color:var(--c);font-weight:900}.tppt .rp-tp p small{margin-left:auto;font-size:.72em;color:#8a8796;white-space:nowrap}
+  .tppt .rp-sub{font-size:calc(2*var(--u));font-weight:800;color:#5d5a6a;margin:0 0 calc(1*var(--u))}.tppt .rp-sub b{color:var(--c,#7b4fd6)}.tppt .rp-sub em{font-style:normal;color:#d6113f}
+  .tppt .rp-chips{display:flex;flex-wrap:wrap;gap:calc(.6*var(--u))}.tppt .rp-chips button,.tppt .rp-chips span{all:unset;box-sizing:border-box;font-size:calc(1.55*var(--u));font-weight:800;border:1.5px solid #dcd8e8;background:#fff;border-radius:99px;padding:calc(.25*var(--u)) calc(1.1*var(--u));cursor:pointer;color:#16151a}.tppt .rp-chips span{cursor:default;color:#8a8796;border-style:dashed}.tppt .rp-chips button:hover{border-color:var(--c,#7b4fd6);color:var(--c,#7b4fd6)}
+  .tppt .rp-hw{display:grid;grid-template-columns:1fr 1fr;gap:calc(3*var(--u));align-items:start}.tppt .rp-ts{display:flex;gap:calc(.5*var(--u));margin:0 0 calc(.6*var(--u))}.tppt .rp-ts i{flex:1;font-style:normal;text-align:center;font-size:calc(1.4*var(--u));font-weight:900;padding:calc(1.1*var(--u)) 0;border-radius:calc(.6*var(--u));background:#efedf5;color:#b3afc4}.tppt .rp-ts i.on{background:var(--c);color:#fff}.tppt .rp-ts i.k{box-shadow:inset 0 0 0 2px #1f8a55}.tppt .rp-hw .rp-chips{gap:calc(.9*var(--u))}.tppt .rp-hw .rp-chips button,.tppt .rp-hw .rp-chips span{font-size:calc(1.9*var(--u));padding:calc(.5*var(--u)) calc(1.4*var(--u))}.tppt .rp-hw .rp-ts i{font-size:calc(1.8*var(--u));padding:calc(1.6*var(--u)) 0}.tppt .rp-how ol{font-size:calc(2.4*var(--u))}.tppt .rp-hw .rp-sub{font-size:calc(2.4*var(--u))}.tppt .rp-hw>div{min-height:0;overflow:hidden}.tppt .rp-how{background:#fff;border-radius:calc(1.4*var(--u));padding:calc(2*var(--u)) calc(2.4*var(--u));box-shadow:0 4px 16px rgba(80,60,140,.07);border-top:calc(.6*var(--u)) solid var(--c)}.tppt .rp-how ol{font-size:calc(2.1*var(--u))}
+  .tppt .rp-it{display:grid;gap:calc(.9*var(--u))}.tppt .rp-it>div{display:grid;grid-template-columns:calc(7*var(--u)) 1fr;gap:calc(.3*var(--u)) calc(1.4*var(--u));align-items:center;background:#fff;border-radius:calc(1*var(--u));padding:calc(.9*var(--u)) calc(1.4*var(--u));box-shadow:0 3px 12px rgba(80,60,140,.06)}.tppt .rp-it>div.rep{box-shadow:inset calc(.5*var(--u)) 0 0 var(--c),0 3px 12px rgba(80,60,140,.06)}.tppt .rp-it>div>b{grid-row:1/3;text-align:center;font-size:calc(2.8*var(--u));font-weight:900;color:var(--c);line-height:1}.tppt .rp-it>div>b small{font-size:.5em;color:#a3a0b5}.tppt .rp-it>div>p{margin:0;font-size:calc(1.95*var(--u));font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tppt .rp-it .rp-chips button,.tppt .rp-it .rp-chips span{font-size:calc(1.3*var(--u))}
+  .tppt .rp-st{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(1.2*var(--u));margin:0 0 calc(1.6*var(--u))}.tppt .rp-st>div{background:#fff;border-radius:calc(1.2*var(--u));padding:calc(1*var(--u)) calc(1.4*var(--u));box-shadow:0 4px 16px rgba(80,60,140,.07)}.tppt .rp-st b{display:block;font-size:calc(3*var(--u));font-weight:900;line-height:1.15}.tppt .rp-st span{font-size:calc(1.35*var(--u));font-weight:800;color:#6f6c78}
+  .tppt .rp-vd{font-style:normal;font-size:calc(1.6*var(--u));font-weight:900;border-radius:99px;padding:calc(.3*var(--u)) calc(1.4*var(--u));background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)}
+  .tppt .rp-good{list-style:none;margin:0;padding:0;display:grid;gap:calc(1.2*var(--u))}.tppt .rp-good li{font-size:calc(2.4*var(--u));font-weight:800;background:#fff;border-left:calc(.7*var(--u)) solid #1f8a55;border-radius:calc(1*var(--u));padding:calc(1.2*var(--u)) calc(2*var(--u));box-shadow:0 3px 12px rgba(80,60,140,.06)}
+  .tppt .rl-tr{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(1.6*var(--u))}.tppt .rl-tr>div{border-radius:calc(1.4*var(--u));padding:calc(1.6*var(--u)) calc(2*var(--u))}.tppt .rl-tr h5{margin:0 0 calc(1*var(--u));font-size:calc(2.2*var(--u))}.tppt .rl-tr ul{font-size:calc(1.9*var(--u))}.tppt .rp-trn .meta{font-size:calc(1.6*var(--u));color:#6f6c78}
+  .tppt .rp-ck label{display:flex;gap:calc(1.4*var(--u));align-items:center;background:#fff;border-radius:calc(1.2*var(--u));padding:calc(1.4*var(--u)) calc(2*var(--u));margin:0 0 calc(1.2*var(--u));font-size:calc(2.4*var(--u));font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(80,60,140,.06)}.tppt .rp-ck input{width:calc(2.8*var(--u));height:calc(2.8*var(--u));accent-color:#7b4fd6;flex:none}.tppt .rp-ck small{color:#8a8796;font-size:.65em}
+  @media (max-aspect-ratio:4/5){.tppt .rp-cv,.tppt .rp-hw{grid-template-columns:1fr;height:auto}.tppt .rp-st{grid-template-columns:1fr 1fr}.tppt .rl-tr{grid-template-columns:1fr}}`;
+  function rdeck(S, X) {
+    const { C, L, HW, best, far, dsum, day, me, job, zone, done } = X, D = [], N = C.N, esc = U.esc;
+    const chipsP = (tries, max) => { const T2 = max && tries.length > max ? tries.slice(0, max) : tries; return `<div class="rp-chips">${T2.map(q => q.t == null ? `<span>${q.n}트</span>` : `<button type="button" data-rlp="${esc(q.id)}" data-t="${q.t}" title="그 장면 리플레이">▶ ${q.n}트 ${U.mmss(q.t)}</button>`).join('')}${T2.length < tries.length ? `<span>+${tries.length - T2.length}</span>` : ''}</div>`; };
+    const tstrip = h => { const on = new Set(h.tries.map(q => q.n)); return `<div class="rp-ts">${L.map(r => `<i class="${on.has(r.n) ? 'on' : ''}${r.kill ? ' k' : ''}">${r.n}</i>`).join('')}</div>`; };
+    const OV = avg(L.filter(r => r.tu).map(r => oa(r.tu.g))), J = window.JamTutor && window.JamTutor.jst;
+    // 1. 표지
+    D.push({ cls: 'tp-cover', html: `<div class="tc"><div class="tc-hd"><div><div class="tp-kick">1:1 과외 · 장기집중반 · ${zone} · ${esc(day)}</div><h1>${me} <small>${job}</small></h1></div><div class="tc-ov" style="--gc:${GC(OV)}"><b>${GRADE(OV)}</b><span>릴 평균 ${OV == null ? '-' : OV + '점'}</span></div></div>
+      <div class="rp-cv"><div class="rp-kp"><div><b style="color:${GC(oa(best.tu.g))}">${best.n}트</b><span>베스트 트라이 · ${oa(best.tu.g)}점</span></div><div><b>${far ? (far.kill ? '클리어' : far.pct.toFixed(1) + '%') : '-'}</b><span>최고 진도${far ? ` · ${far.n}트` : ''}</span></div><div><b>${dsum}</b><span>전멸 전 사망 합계</span></div><div><b>${L.length}</b><span>트라이</span></div></div><div class="rp-chw">${chart(L)}</div></div>
+      ${HW.length ? `<div class="rp-tp"><h5>이 릴 숙제 TOP ${HW.length}</h5>${HW.map((h, i) => `<p style="--c:${SEC[h.cat][3]}"><em>${i + 1}</em>${esc(h.title)}<small>${N}판 중 ${h.c}판</small></p>`).join('')}</div>` : ''}</div>` });
+    // 2. 숙제 TOP3
+    HW.forEach((h, i) => D.push({ g: 'hw', html: `<div class="tp-kick" style="color:${SEC[h.cat][3]}">숙제 ${i + 1} · ${SEC[h.cat][1]}</div><h2 style="--c:${SEC[h.cat][3]}"><span class="tp-num">${i + 1}</span>${esc(h.title)}</h2>
+      <div class="rp-hw" style="--c:${SEC[h.cat][3]}"><div><p class="rp-sub">${subH(h.sub)}${h.c >= 3 ? ' — <em>습관이 된 실수</em>' : ''}</p><p class="tp-k">${N}판 중 어디서 나왔나</p>${tstrip(h)}<p class="tp-k">어느 판 · 몇 초 (누르면 그 장면)</p>${chipsP(h.tries)}</div><div class="rp-how"><p class="tp-k" style="margin-top:0">이렇게 고치기</p>${(h.how || []).filter(Boolean).length ? `<ol>${h.how.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '<p class="tp-line">리플레이로 그 순간을 다시 보고 안전 지대 확인</p>'}</div></div>` }));
+    // 3. 측면별
+    ['mech', 'mit', 'rot', 'live', 'role'].forEach(k => {
+      const s = SEC[k], I = C.I[k] || [], st = C.st[k] || [], rep = I.filter(m => m.c >= 2).length; if (k === 'role' && !I.length && !st.length) return;
+      D.push({ g: k, html: `<div class="tp-kick" style="color:${s[3]}">${s[0]} ${s[1]}${k === 'role' ? ' · ' + ({ T: '탱커', H: '힐러', D: '딜러' }[C.role] || '') : ''}</div><h2 style="--c:${s[3]}">${esc(s[2])} <em class="rp-vd">${I.length ? rep ? `반복 실수 ${rep}개` : `한 번씩 ${I.length}개` : k === 'role' && st.some(([, b]) => parseInt(b) < 60) ? '②·③에서 봄' : '깔끔'}</em></h2>
+        ${st.length ? `<div class="rp-st">${st.slice(0, 4).map(([a, b]) => `<div><b>${esc(b)}</b><span>${esc(a)}</span></div>`).join('')}</div>` : ''}
+        ${I.length ? `<div class="rp-it">${I.slice(0, 5).map(m => `<div class="${m.c >= 2 ? 'rep' : ''}" style="--c:${s[3]}"><b>${m.c}<small>/${N}</small></b><p>${esc(m.title)}</p>${chipsP(m.tries, 8)}</div>`).join('')}</div>${I.length > 5 ? `<p class="tp-line" style="opacity:.65;margin-top:calc(1*var(--u))">그 밖에 ${I.length - 5}개는 장기집중반 페이지에서</p>` : ''}` : k === 'role' && st.some(([, b]) => parseInt(b) < 60) ? `<p class="tp-line">낮은 항목은 ②외생기·③딜사이클 장에서 판·시간까지 자세히 봤어 — 여기선 비율만</p>` : `<div class="tp-goodw">${J ? J('참 잘했어요', '이대로만!', 'big') : ''}<p class="tp-big">이 릴에서 ${esc(s[1].slice(2))} 실수 없음</p></div>`}` });
+    });
+    // 4. 잘한 점 · 초반 vs 후반 · 체크
+    D.push({ g: 'good', html: `<div class="tp-kick" style="color:#1f8a55">👍 꾸준히 잘한 것</div><h2>이건 그대로 유지</h2>${C.good.length ? `<ul class="rp-good">${C.good.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${J ? J('참 잘했어요', '이대로만!', 'corner') : ''}` : '<p class="tp-line">아직 매 판 꾸준했던 강점이 안 보임 — 숙제 하나씩 고치면 여기로 옮겨 옴</p>'}` });
+    D.push({ g: 'trend', html: `<div class="tp-kick">🔁 초반 vs 후반</div><h2>이 릴 안에서 나아졌나</h2><div class="rp-trn">${trend(L)}</div>` });
+    D.push({ g: 'end', cls: 'tp-end', html: `<div class="tp-kick">다음 릴 전에</div><h2>✅ 다음 릴 숙제</h2>${HW.length ? `<div class="rp-ck">${HW.map(h => `<label><input type="checkbox" data-k="${esc(h.key)}"${done.has(h.key) ? ' checked' : ''}><span>${esc(h.title)} <small>(${h.c}판)</small></span></label>`).join('')}</div>` : `<div class="tp-goodw">${J ? J('참 잘했어요', '이대로만!', 'big') : ''}<p class="tp-big">숙제 없음 — 다음 릴도 이대로!</p></div>`}` });
+    // 순서표 (표지 바로 뒤) + 왼쪽 메뉴
+    const NM = { hw: ['릴 숙제 TOP' + HW.length, '#d6113f', '여러 판에서 반복된 큰 것부터'], mech: ['① 기믹', SEC.mech[3]], mit: ['② 외생기', SEC.mit[3]], rot: ['③ 딜사이클', SEC.rot[3]], live: ['④ 생존', SEC.live[3]], role: ['⑤ 역할', SEC.role[3]], good: ['👍 잘한 점', '#1f8a55', '그대로 유지할 것'], trend: ['초반 vs 후반', '#7b4fd6', '릴 안에서 나아졌나'], end: ['다음 릴 숙제', '#7b4fd6', '체크하고 다음 릴로'] };
+    const G = []; D.forEach((d, i) => { if (!i) return; const last = G[G.length - 1]; if (last && last.id === d.g) { last.to = i; return; } const nm = NM[d.g]; G.push({ id: d.g, from: i, to: i, step: nm[0], c: nm[1], what: nm[2] || ((C.I[d.g] || []).length ? `${(C.I[d.g] || []).length}개 · 제일 많이: ${C.I[d.g][0].title}` : '실수 없음') }); });
+    G.forEach(g => { g.sl = g.from + 2 + (g.to > g.from ? '–' + (g.to + 2) : ''); g.jump = g.from + 1; });
+    D.G = G;
+    D.splice(1, 0, { cls: 'tp-fo', html: `<div class="tp-kick">이 릴 피드백 순서</div><h2>${G.length}단계로 같이 볼게</h2><ol class="tp-fo2" style="--rows:${Math.ceil(G.length / 2)}">${G.map((g, k) => `<li data-jump="${g.jump}" style="--c:${g.c}" title="눌러서 바로 가기"><em>${k + 1}</em><div><b>${esc(g.step)}</b><span>${esc(g.what)}</span></div><small>${g.sl}장</small></li>`).join('')}</ol><p class="tp-sub" style="color:#8a8796;font-weight:600">다음 장부터는 왼쪽 메뉴에서 골라서 바로 갈 수 있어 · ▶ 판 번호를 누르면 그 장면 리플레이</p>` });
+    return D;
+  }
+  async function rlReplay(S, b) {
+    const id = b.dataset.rlp, t = b.dataset.t === '' ? null : +b.dataset.t, x = (S.opt.ril.list || []).find(q => String(q.id) === id); if (!x || !window.JamFB || !window.JamFB.popReplay) return;
+    const old = b.textContent; b.textContent = '여는 중…'; b.disabled = true;
+    try { let sum = S.opt.replay && String(S.opt.replay.id) === id ? S.opt.replay : await window.JamLive.getSum(x.id, x.m); if (window.JamUnk && sum !== S.opt.replay) await window.JamUnk.fix(sum); window.JamFB.popReplay(sum, t == null ? 0 : t, U.zoneOf(S)); }
+    catch (e) { console.error('[reel] replay', e); } finally { b.textContent = old; b.disabled = false; }
+  }
+  function openPpt(S) {
+    const X = S._rl; if (!X || !window.JamTutor || !window.JamTutor.show) return;
+    if (!document.getElementById('rp-css')) { const st = document.createElement('style'); st.id = 'rp-css'; st.textContent = RCSS; document.head.appendChild(st); }
+    const ov = window.JamTutor.show(S, rdeck(S, X), U); if (!ov) return;
+    ov.querySelectorAll('[data-rlp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); rlReplay(S, b); }));
+    const ck = ov.querySelector('.rp-ck'); if (ck) ck.querySelectorAll('input[data-k]').forEach(c => c.addEventListener('change', () => { const o = lsGet(), on = [...ck.querySelectorAll('input[data-k]:checked')].map(x => x.dataset.k); o[X.ckK] = on; lsPut(o); X.done = new Set(on); const pg = S.el && S.el.querySelector('.rl-ck'); if (pg) pg.querySelectorAll('input[data-k]').forEach(y => { y.checked = on.includes(y.dataset.k); }); }));
+  }
+
   function bind(S, api) {
     U = api; const el = S.el; if (!el) return;
-    el.querySelectorAll('[data-rlp]').forEach(b => b.addEventListener('click', async () => {
-      const id = b.dataset.rlp, t = b.dataset.t === '' ? null : +b.dataset.t, x = (S.opt.ril.list || []).find(q => String(q.id) === id); if (!x || !window.JamFB || !window.JamFB.popReplay) return;
-      const old = b.textContent; b.textContent = '여는 중…'; b.disabled = true;
-      try { let sum = S.opt.replay && String(S.opt.replay.id) === id ? S.opt.replay : await window.JamLive.getSum(x.id, x.m); if (window.JamUnk && sum !== S.opt.replay) await window.JamUnk.fix(sum); window.JamFB.popReplay(sum, t == null ? 0 : t, U.zoneOf(S)); }
-      catch (e) { console.error('[reel] replay', e); } finally { b.textContent = old; b.disabled = false; }
-    }));
+    el.querySelectorAll('[data-rlp]').forEach(b => b.addEventListener('click', () => rlReplay(S, b)));
+    { const pb = el.querySelector('.rl-ppt'); if (pb) pb.addEventListener('click', () => openPpt(S)); }
     el.querySelectorAll('[data-rlgo]').forEach(b => b.addEventListener('click', () => { const t = el.querySelector('#rl-' + b.dataset.rlgo); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
-    const ck = el.querySelector('.rl-ck'); if (ck) ck.querySelectorAll('input[data-k]').forEach(c => c.addEventListener('change', () => { const o = lsGet(); o[ck.dataset.ck] = [...ck.querySelectorAll('input[data-k]:checked')].map(x => x.dataset.k); lsPut(o); }));
+    const ck = el.querySelector('.rl-ck'); if (ck) ck.querySelectorAll('input[data-k]').forEach(c => c.addEventListener('change', () => { const o = lsGet(); o[ck.dataset.ck] = [...ck.querySelectorAll('input[data-k]:checked')].map(x => x.dataset.k); lsPut(o); if (S._rl) S._rl.done = new Set(o[ck.dataset.ck]); }));
   }
   window.JamReel = { view, bind };
 })();
