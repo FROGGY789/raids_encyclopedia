@@ -134,6 +134,7 @@
 .mkc .mat:nth-child(odd){background:#faf9fd}
 .mkc .mat .mn{min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .mkc .mat .mn b{font-weight:600}
+.mkc .mat .mi{width:22px;height:22px;border-radius:6px;flex:none;overflow:hidden;display:inline-block}.mkc .ic{overflow:hidden}
 .mkc .mat .q2{font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12.5px}
 .mkc .mat .sub2{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mkc .mat .sub2 small{display:block;font-size:11px;font-weight:500;color:var(--sub)}
@@ -338,7 +339,9 @@
   function matchQ(r, qq) { const k = skey(qq); if (!k) return true; return /^[ㄱ-ㅎ]+$/.test(k) ? r._c.includes(k) : r._k.includes(k); }
 
   /* ---------- 그리기 도우미 ---------- */
-  const iconOf = r => ICON[r.cat === '장비' ? (r.sub || '장비') : r.cat] || '📦';
+  const emojiOf = r => ICON[r.cat === '장비' ? (r.sub || '장비') : r.cat] || '📦';
+  // 실물 템 아이콘 (XIVAPI) · 못 받으면 분류 이모지
+  const iconOf = (r, big) => A.icon ? A.icon(r.item || (r.id % HQ_OFF), emojiOf(r), big) : emojiOf(r);
   const nameHq = r => r.id >= HQ_OFF || r.hq === true;
   function tierTag(r) { return r.tier ? `<i class="tg">${r.tier}차 제작</i>` : ''; }
   function badgeTone(b) { return b.kind === 'odd' ? 'bad' : b.kind === 'stale' ? 'warn' : b.kind === 'world' ? 'info' : b.kind === 'book' ? 'book' : 'good'; }
@@ -404,7 +407,8 @@
   function matHtml(m) {
     const d = Math.min(3, m.depth || 0), gtag = m.g ? `<i class="tg info" title="${esc(m.g)} Lv${m.gl || ''}">⛏ ${esc(m.g)}${m.gl ? ' ' + m.gl : ''}${m.tm ? ' ⏰' : ''}</i>` : '';
     const tg = m.other ? `<button type="button" class="tgl" data-mk="${m.id}" data-to="${m.other.to}" title="${m.other.to === 'craft' ? '직접 만들면' : '사면'} 개당 ${gil(m.other.unit)}길">${m.other.to === 'craft' ? '🔨 만들기로' : '🛒 사기로'} (${gil(m.other.unit)})</button>` : '';
-    return `<div class="mat d${d}"><div class="mn"><b>${esc(m.name)}</b>${srcTag(m)}${gtag}${tg}</div><div class="q2">${gil(m.amount)}개 × ${gil(m.unit)}</div><div class="sub2">${gil(m.subtotal)}<small>길</small></div></div>`;
+    const mi = m.id && A.icon ? A.icon(m.id, '', false) : '';
+    return `<div class="mat d${d}"><div class="mn">${mi ? `<span class="mi" aria-hidden="true">${mi}</span>` : ''}<b>${esc(m.name)}</b>${srcTag(m)}${gtag}${tg}</div><div class="q2">${gil(m.amount)}개 × ${gil(m.unit)}</div><div class="sub2">${gil(m.subtotal)}<small>길</small></div></div>`;
   }
   function wfHtml(sell, tax, cost, net) {
     if (sell == null) return '';
@@ -447,7 +451,7 @@
       : `<div class="big${x.net < 0 ? ' neg' : ''}"><div><div class="k">1개 만들어 팔면 남는 돈</div><div class="v">${sgn(x.net)}<small>길</small></div></div><div class="r">수익률 ${pct(x.margin)}<br>하루 벌이 ${sgn(x.daily)}길</div></div>`;
     const srvName = ((meta.servers || []).find(s => s.key === C.key) || {}).name || '통합';
     return `<div class="x"><button type="button" data-close="1">닫기</button></div>
-      <h2><span class="ic" aria-hidden="true">${iconOf(r)}</span><span>${esc(r.name)}${nameHq(r) ? ' <i class="tg hq" style="vertical-align:3px">✨ HQ</i>' : ''}</span></h2>
+      <h2><span class="ic" aria-hidden="true">${iconOf(r, true)}</span><span>${esc(r.name)}${nameHq(r) ? ' <i class="tg hq" style="vertical-align:3px">✨ HQ</i>' : ''}</span></h2>
       <p class="meta">${esc(r.job)} Lv${r.level}${r.stars ? ' ' + '★'.repeat(r.stars) : ''} · ${esc(r.cat)}${r.sub ? ' · ' + esc(r.sub) : ''}${r.resultAmount > 1 ? ` · 한 번에 ${r.resultAmount}개` : ''}${tierTag(r) ? ` · ${r.tier}차 제작템` : ''} · ${esc(srvName)} 기준</p>
       ${big}
       <div class="facts"><div><span>하루 판매</span><b>${x.perDay >= 1 ? x.perDay.toFixed(1) : x.perDay.toFixed(2)}개</b></div><div><span>지금 매물</span><b>${gil(x.s.listings)}건</b></div><div><span>최저 매물</span><b>${gil(x.s.minListing)}</b></div><div><span>다 팔리는 데</span><b>${x.s.sellDays == null ? '-' : '~' + Math.ceil(x.s.sellDays) + '일'}</b></div></div>
@@ -496,7 +500,7 @@
     const scroll = host.querySelector('.det') ? host.querySelector('.det').scrollTop : 0, qFocus = document.activeElement && document.activeElement.matches && document.activeElement.matches('.mkc .q input');
     host.innerHTML = `<div class="mkc">
       <div class="hero">
-        <div class="card best" data-id="${top ? top.r.id : ''}" role="button" tabindex="0"><div class="k">🏆 지금 제일 남는 장사 · ${esc(sortLbl.replace(/^\S+ /, ''))}</div>${top ? `<div class="nm"><span class="ic">${iconOf(top.r)}</span><span>${esc(top.r.name)}</span></div><div class="v">${sgn(top.net)}<small style="color:#d9d3ff">길 / 1개</small></div><div class="d">수익률 ${pct(top.margin)} · 하루 ${top.perDay.toFixed(1)}개 팔림</div>` : '<div class="d" style="margin-top:10px">지금 필터를 통과한 템이 없어요</div>'}</div>
+        <div class="card best" data-id="${top ? top.r.id : ''}" role="button" tabindex="0"><div class="k">🏆 지금 제일 남는 장사 · ${esc(sortLbl.replace(/^\S+ /, ''))}</div>${top ? `<div class="nm"><span class="ic">${iconOf(top.r, true)}</span><span>${esc(top.r.name)}</span></div><div class="v">${sgn(top.net)}<small style="color:#d9d3ff">길 / 1개</small></div><div class="d">수익률 ${pct(top.margin)} · 하루 ${top.perDay.toFixed(1)}개 팔림</div>` : '<div class="d" style="margin-top:10px">지금 필터를 통과한 템이 없어요</div>'}</div>
         <div class="card"><div class="k">✅ 추천 목록</div><div class="v">${gil(pass.length)}<small>개</small></div><div class="d">내 레벨로 만들 수 있는 ${gil(inScope.length)}개 중 필터 통과</div></div>
         <div class="card"><div class="k">📈 상위 20개 보통 수익률</div><div class="v">${avgM == null ? '-' : pct(avgM)}</div><div class="d">재료비 대비 남는 비율 (중앙값)</div></div>
         <div class="card"><div class="k">⏱ 하루 벌이 1위</div><div class="v" style="font-size:22px">${bestDaily ? sgn(bestDaily.daily) + '<small>길/일</small>' : '-'}</div><div class="d">${bestDaily ? esc(bestDaily.r.name) : ''}</div></div>
@@ -514,7 +518,7 @@
       <div class="grid"><div class="card list">
         <div class="rhead"><span>#</span><span></span><span>템</span><span class="c-spd">팔리는 속도</span><span class="r">판매가 / 재료비</span><span class="r">1개당 남는 돈</span></div>
         ${q ? `<div class="fsum" style="padding:4px 12px 8px">「${esc(q)}」 추천 목록에 ${list.length}개${dimmed.length ? ` · 빠진 것 ${dimmed.length}개 (이유 같이 표시)` : ''}</div>` : ''}
-        ${list.slice(0, more).map((x, i) => rowHtml(x, i)).join('') || (q && dimmed.length ? '' : `<div class="empty">${q ? '찾는 이름이 없어요.' : '이 조건에 맞는 템이 없어요.<br>⚙ 필터를 풀거나 다른 분류를 골라 보세요.'}</div>`)}
+        ${list.slice(0, more).map((x, i) => rowHtml(x, i)).join('') || (q && dimmed.length ? '' : `<div class="empty">${q ? `「${esc(q)}」 이름으로 만들 수 있는 레시피가 없어요.<br><small>제작 수익 순위에는 만들 수 있는 템만 있어요.</small>` : '이 조건에 맞는 템이 없어요.<br>⚙ 필터를 풀거나 다른 분류를 골라 보세요.'}</div>`)}
         ${list.length > more ? `<button type="button" class="btn2 ghost more" data-more="1">더 보기 (${gil(list.length - more)}개 남음)</button>` : ''}
         ${dimmed.map(x => rowHtml(x, 0, true)).join('')}
       </div>
@@ -616,7 +620,9 @@
   function mount(el, api) {
     A = api; addCss();
     if (host !== el) { host = el; bind(); }
+    const p = A.pending && A.pending('craft'); if (p && p.q) { q = p.q; sel = null; more = 40; }
     draw();
+    if (A.icons && !A.iconsReady()) A.icons().then(() => draw());
   }
   window.JamMarketCraft = { mount, applyMakes, dataset: () => lastDs, redraw: draw };
 })();

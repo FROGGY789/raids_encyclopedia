@@ -12,6 +12,7 @@
   const SKEY = 'jamkeon.mkt.set';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TABS = [
+    { k: 'price', t: '🔎 시세 검색' },
     { k: 'craft', t: '⚒️ 제작 수익', step: 2, d: '만들 수 있는 템마다 「판매가 − 재료비 − 세금 = 남는 돈」 순위. 재료는 사기 · 만들기 · 채집 중 제일 싼 길로 계산하고, 누르면 서버별 판매가 · 가격 추이 · 재료 구하는 법까지.' },
     { k: 'gather', t: '⛏️ 채집', step: 4, d: '캐서 바로 팔면 얼마인지, 하루에 얼마나 벌 수 있는지 순위.' },
     { k: 'exchange', t: '🪙 교환', step: 4, d: '군표 · 화폐 · 석판으로 바꿔서 팔면 화폐 1개당 몇 길인지, 교환 재료로 뭘 만들면 제일 남는지.' },
@@ -78,6 +79,7 @@
 .jmk .rate{font-size:12px;font-weight:600;color:var(--up);margin-left:8px}
 .jmk .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ac);color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;transition:.3s;z-index:80}
 .jmk .toast.on{opacity:1;transform:translate(-50%,0)}
+.jmk img.ii{width:100%;height:100%;object-fit:contain;border-radius:inherit;display:block}
 .jmk .foot{margin-top:16px;font-size:12px;color:var(--sub);line-height:1.6}
 @media(max-width:820px){.jmk .sets{grid-template-columns:minmax(0,1fr)}.jmk .stat{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.jmk{padding-top:70px}.jmk .upd{margin-left:0}.jmk .soon{grid-template-columns:minmax(0,1fr);padding:24px 20px}.jmk .soon .big{font-size:38px}.jmk .seg button{padding:8px 12px;font-size:13px}}
@@ -191,7 +193,7 @@
       </section>
       <section class="card"><h3>🧹 되돌리기</h3><p class="hint">설정을 처음 값으로 돌려요. 장바구니 · 트래킹 · 일지는 그대로 남아요.</p>
         <button type="button" class="btn ghost" data-reset="1">기본값으로 되돌리기</button>
-        <div class="foot">시세 출처: Universalis (한국 데이터센터) · 원본 계산: 에오르제아에서 장사꾼으로 살아남기</div>
+        <div class="foot">시세 출처: Universalis (한국 데이터센터) · 템 아이콘: XIVAPI · 원본 계산: 에오르제아에서 장사꾼으로 살아남기</div>
       </section></div>`;
   }
   function render() {
@@ -200,7 +202,7 @@
     let body;
     if (metaErr) body = `<div class="card msg">장터 데이터를 못 불러왔어요.<br><small>${esc(metaErr.message)}</small><br><button type="button" data-retry="1">다시 시도</button></div>`;
     else if (!meta) body = `<div class="card msg">시세 받는 중…</div>`;
-    else if (T.k === 'craft') body = '<div class="mk-mod" data-mod="craft"></div>';
+    else if (MODS[T.k]) body = `<div class="mk-mod" data-mod="${T.k}"></div>`;
     else body = statHtml(S) + (T.k === 'set' ? setHtml(S) : soonHtml(T));
     const prevOn = host.querySelector('.seg .on'), from = prevOn ? [prevOn.offsetLeft, prevOn.offsetWidth] : null, swapped = drawnTab !== tab; drawnTab = tab;
     host.innerHTML = `<div class="jmk"><div class="top"><div><h1>장터</h1><p class="lead">한국 서버 거래소 시세로 뭘 만들어 팔면 남는지 알려 줘요. 시세는 매시간 새로 받아요.</p></div>${updHtml()}</div>
@@ -216,7 +218,30 @@
   }
   // 탭 화면 코드는 처음 열 때만 받음 (market-craft.js …)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
-  const MODS = { craft: ['market-craft.js', 'JamMarketCraft'] }, modP = {};
+  const MODS = { price: ['market-price.js', 'JamMarketPrice'], craft: ['market-craft.js', 'JamMarketCraft'] }, modP = {};
+
+  /* ---------- 🖼 실물 템 아이콘 (XIVAPI) ----------
+   * market-icons.json = [아이디 차이값[], 아이콘 번호[]] (거래 가능한 템 전부, 압축 약 28KB, 장터 처음 열 때 한 번)
+   * 그림은 화면에 보이는 것만 XIVAPI 에서 받음 (40px 약 3KB, 브라우저가 7일 보관). 못 받으면 원래 이모지. */
+  const ICO_BASE = 'https://v2.xivapi.com/api/asset?format=png&path=';
+  let icoMap = null, icoP = null;
+  function loadIcons() {
+    return icoP || (icoP = fetch('./market-icons.json?v=' + VER).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(([d, ic]) => {
+      const m = new Map(); let id = 0; d.forEach((x, i) => { id += x; m.set(id, ic[i]); }); return (icoMap = m);
+    }).catch(() => (icoMap = new Map())));
+  }
+  function iconUrl(itemId, big) {
+    const n = icoMap && icoMap.get(+itemId); if (!n) return null;
+    const s = String(n).padStart(6, '0'); return `${ICO_BASE}ui/icon/${s.slice(0, 3)}000/${s}${big ? '_hr1' : ''}.tex`;
+  }
+  // <img> 한 장 · 실패하면 fb(이모지)로 바뀜
+  function icon(itemId, fb, big) {
+    const u = iconUrl(itemId, big); if (!u) return fb == null ? '' : esc(fb);
+    return `<img class="ii" src="${u}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-f="${esc(fb || '')}" onerror="this.replaceWith(this.dataset.f)">`;
+  }
+  let pend = {};
+  function go(k, data) { if (!TABS.some(t => t.k === k)) return; pend[k] = data || null; tab = k; try { localStorage.setItem('jamkeon.mkt.tab', JSON.stringify(tab)); } catch (x) {} render(); }
+  function pending(k) { const v = pend[k]; delete pend[k]; return v; }
   function loadMod(k) {
     const [file, g] = MODS[k]; if (window[g]) return Promise.resolve(window[g]);
     return modP[k] || (modP[k] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './' + file + '?v=' + VER; s.onload = () => window[g] ? ok(window[g]) : no(new Error(file)); s.onerror = () => { delete modP[k]; no(new Error(file + ' 못 받음')); }; document.head.appendChild(s); }));
@@ -246,7 +271,9 @@
     if (host !== el) { host = el; bind(); }
     render();
     loadMeta().then(render, render);
+    loadIcons();
   }
-  const API = { settings, saveSet, defaults: () => defaults(meta), meta: () => meta, getJSON, taxRate: S => taxRate(S || settings()), toast, BASE };
+  const API = { settings, saveSet, defaults: () => defaults(meta), meta: () => meta, getJSON, taxRate: S => taxRate(S || settings()), toast, BASE,
+    icons: loadIcons, icon, iconUrl, iconsReady: () => !!icoMap, go, pending };
   window.JamMarket = Object.assign({ mount, loadMeta }, API);
 })();
