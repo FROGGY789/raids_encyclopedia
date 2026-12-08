@@ -838,9 +838,34 @@
     // 마지막: 체크리스트
     const H = (() => { const all = lsGet(), k = U.zoneOf(S) + '|' + R.me, L = all[k] || [], fk = fightKey(S); const prev = L.filter(x => x.f !== fk).sort((a, b) => (b.at || 0) - (a.at || 0))[0]; const cur = new Set(R.hw.map(h => h.key)); return prev ? prev.items.map(it => ({ t: it.t, fixed: !cur.has(it.k) })) : null; })();
     D.push({ cls: 'tp-end', html: `<div class="tp-kick">다음 트라이 전에</div><h2>숙제 체크</h2>${R.top.length ? `<div class="tu-check tp-ck"><p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${(lsGet()['done:' + fightKey(S)] || []).length} / ${R.top.length}</span></p>${ckItems(R, lsGet()['done:' + fightKey(S)] || [])}</div>` : `<div class="tp-goodw">${jst('참 잘했어요', '이대로만!', 'big')}<p class="tp-big">숙제 없음 — 다음 판도 이대로!</p></div>`}${H ? `<p class="tp-k">지난 판 숙제</p>${H.map(x => `<p class="tp-line" style="color:${x.fixed ? '#1f8a55' : '#d6113f'}">${x.fixed ? '✔ 고침' : '✘ 또 나옴'} — ${U.esc(x.t)}</p>`).join('')}` : ''}` });
+    // 표지 바로 뒤: 오늘 피드백 순서표 (슬라이드에서 자동으로 묶음)
+    { const tx = h => String(h || '').replace(/<span class="tp-num">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const kickOf = d => tx((d.html.match(/class="tp-kick"[^>]*>([^<]*)/) || [])[1]), h2Of = d => tx((d.html.match(/<h2>([\s\S]*?)<\/h2>/) || [])[1]);
+      const secOf = d => { const k = kickOf(d), m = k.match(/^숙제 (\d+)/);
+        if (m) return { id: 'hw' + m[1], step: `숙제 ${m[1]}`, c: (d.html.match(/--c:([^;"]+)/) || [])[1], why: '오늘 제일 큰 손해 · 장면 보면서' };
+        if (/^오늘의 숙제/.test(k)) return { id: 'ov', step: '숙제 한눈에', why: '오늘 고칠 것 먼저 머리에 넣기', what: `고칠 것 ${R.top.length}개` };
+        if (/^①/.test(k)) return { id: 'mech', step: '① 기믹·이동', c: CATN.mech[2], why: '사망·전멸이랑 바로 이어짐' };
+        if (/^②/.test(k)) return { id: 'mit', step: '② 외생기', c: CATN.mit[2], why: '파티 전체가 맞는 피해' };
+        if (/^③/.test(k)) return { id: 'rot', step: '③ 딜사이클', c: CATN.rot[2], why: '콤보·공백·버스트 = 딜 손해' };
+        if (/^④/.test(k)) return { id: 'live', step: '④ 생존·사망', c: CATN.live[2], why: '왜 죽었는지 장면으로 복습' };
+        if (/점검$/.test(k)) return { id: 'role', step: '역할 점검', why: '직업 기본기 체크' };
+        if (d.cls === 'tp-kit') return { id: 'kit', step: '버스트·방향·콤보', why: '이 레벨 기준 정답표', what: k };
+        if (d.cls === 'tp-cmps') return { id: 'cmp', step: '잘한 판 비교', why: '잘한 판이랑 어디가 다른지', what: '같은 직업 잘한 판이랑 나란히' };
+        if (d.cls === 'tp-end') return { id: 'end', step: '숙제 체크', why: '다음 트라이 전에 한 번 더', what: R.top.length ? `숙제 ${R.top.length}개 체크하고 다시 트라이` : '고칠 것 없음 · 이대로' };
+        return { id: 'etc' + k, step: k || '기타', why: '' }; };
+      const G = [];
+      D.forEach((d, i) => { if (!i) return; const q = secOf(d), last = G[G.length - 1];
+        if (last && last.id === q.id) { last.to = i; last.n++; return; }
+        G.push(Object.assign(q, { from: i, to: i, n: 1, what: q.what || h2Of(d), rp: 0 })); });
+      D.forEach((d, i) => { const x = G.find(g => i >= g.from && i <= g.to); if (x && d.rp) x.rp = 1; });
+      // 1장 끼우면 뒤 번호가 하나씩 밀림 → 화면 번호 = 인덱스 + 2
+      D.splice(1, 0, { cls: 'tp-fo', html: `<div class="tp-kick">오늘 피드백 순서</div><h2>이 순서대로 같이 볼게</h2>
+        <table class="tp-fot"><thead><tr><th>순서</th><th>볼 것</th><th>핵심</th><th>왜 이때</th><th>장</th></tr></thead><tbody>${G.map((g, k) => `<tr data-jump="${g.from + 1}" style="--c:${g.c || '#7b4fd6'}" title="눌러서 바로 가기"><td><b>${k + 1}</b></td><td><span>${U.esc(g.step)}</span></td><td>${U.esc(g.what)}${g.rp ? ' <i class="tp-forp">▶ 장면</i>' : ''}</td><td>${U.esc(g.why)}</td><td>${g.from + 2}${g.to > g.from ? `–${g.to + 2}` : ''}</td></tr>`).join('')}</tbody></table>
+        <p class="tp-sub" style="color:#8a8796;font-weight:600">줄 누르면 그 장으로 바로 감 · 숙제 → 분야별(①~④) → 직업 점검 → 마지막 체크 순서</p>` }); }
     return D;
   }
-  const PCSS = `.tppt .tp-kitb{font-size:calc(1.8*var(--u))}.tppt .tp-kitb .tu-kg{margin:0 0 calc(1.8*var(--u))}.tppt .tp-kitb h5{font-size:calc(2.2*var(--u));margin:0 0 calc(.8*var(--u))}.tppt .tp-kitb h5 .meta{font-size:calc(1.45*var(--u))}.tppt .tp-kitb .tu-kc b{font-size:calc(1.75*var(--u))}.tppt .tp-kitb .tu-kc small{font-size:calc(1.3*var(--u))}.tppt .tp-kitb .tu-ic{--s:calc(3.6*var(--u))!important}.tppt .tp-kitb .tu-kt{font-size:calc(1.3*var(--u))}.tppt .tp-kitb .tu-kcb p,.tppt .tp-kitb .tu-kw,.tppt .tp-kitb .meta{font-size:calc(1.5*var(--u))}.tppt .tp-kitb .tu-kcb{margin:0 0 calc(.8*var(--u))}
+  const PCSS = `.tppt .tp-fot{width:100%;border-collapse:separate;border-spacing:0 calc(.7*var(--u));font-size:calc(1.9*var(--u));margin-top:calc(1*var(--u))}.tppt .tp-fot th{text-align:left;font-size:calc(1.4*var(--u));color:#8a8796;font-weight:800;padding:0 calc(1.2*var(--u))}.tppt .tp-fot td{background:#fff;padding:calc(1*var(--u)) calc(1.2*var(--u));vertical-align:middle;border-top:1px solid #ecebf1;border-bottom:1px solid #ecebf1}.tppt .tp-fot td:first-child{border-left:calc(.7*var(--u)) solid var(--c);border-radius:calc(1*var(--u)) 0 0 calc(1*var(--u));width:calc(5*var(--u));text-align:center}.tppt .tp-fot td:last-child{border-right:1px solid #ecebf1;border-radius:0 calc(1*var(--u)) calc(1*var(--u)) 0;color:#8a8796;white-space:nowrap;font-weight:700}.tppt .tp-fot td b{font-size:calc(2.6*var(--u));color:var(--c);font-weight:900}.tppt .tp-fot td span{font-weight:900;color:var(--c);white-space:nowrap}.tppt .tp-fot td:nth-child(4){color:#5d5a6a;font-size:.88em}.tppt .tp-fot tr{cursor:pointer}.tppt .tp-fot tr:hover td{background:#f6f3ff}.tppt .tp-forp{font-style:normal;font-size:.72em;font-weight:800;color:#2f7bf0;background:#eaf2ff;border-radius:99px;padding:0 .5em;white-space:nowrap}
+  .tppt .tp-kitb{font-size:calc(1.8*var(--u))}.tppt .tp-kitb .tu-kg{margin:0 0 calc(1.8*var(--u))}.tppt .tp-kitb h5{font-size:calc(2.2*var(--u));margin:0 0 calc(.8*var(--u))}.tppt .tp-kitb h5 .meta{font-size:calc(1.45*var(--u))}.tppt .tp-kitb .tu-kc b{font-size:calc(1.75*var(--u))}.tppt .tp-kitb .tu-kc small{font-size:calc(1.3*var(--u))}.tppt .tp-kitb .tu-ic{--s:calc(3.6*var(--u))!important}.tppt .tp-kitb .tu-kt{font-size:calc(1.3*var(--u))}.tppt .tp-kitb .tu-kcb p,.tppt .tp-kitb .tu-kw,.tppt .tp-kitb .meta{font-size:calc(1.5*var(--u))}.tppt .tp-kitb .tu-kcb{margin:0 0 calc(.8*var(--u))}
   .tppt .tp-dl>div{display:flex;gap:calc(1.6*var(--u));align-items:flex-start;padding:calc(1.4*var(--u)) 0;border-bottom:1px solid #ecebf1}.tppt .tp-dl .tu-dn{width:calc(4.4*var(--u));height:calc(4.4*var(--u));font-size:calc(2.2*var(--u))}.tppt .tp-dl p{margin:0;font-size:calc(2.1*var(--u));line-height:1.5}.tppt .tp-dl p span:not(.tu-chip){display:block;font-size:calc(1.75*var(--u));color:#6f6c78}.tppt .tp-dl .tu-chip{font-size:calc(1.35*var(--u))}
   .tppt .tu-msr{margin:0 0 calc(1.6*var(--u))}.tppt .tu-msh b{font-size:calc(2.2*var(--u))}.tppt .tu-msh .meta{font-size:calc(1.5*var(--u))}.tppt .tu-mbar{height:calc(2.6*var(--u))}.tppt .tu-mal{font-size:calc(1.85*var(--u))}.tppt .tu-mal .meta{font-size:calc(1.45*var(--u))}.tppt .tu-why{font-size:calc(1.4*var(--u))}
   .tppt .tp-cmp .tu-cmph{gap:calc(2.4*var(--u));margin:calc(1*var(--u)) 0 calc(2*var(--u))}.tppt .tp-cmp .tu-cmph b{font-size:calc(4.2*var(--u))}.tppt .tp-cmp .tu-cmph span{font-size:calc(2*var(--u))}.tppt .tp-cmp .jst.big{--s:calc(15*var(--u))}
@@ -960,9 +985,10 @@
     ov.querySelector('.tp-x').addEventListener('click', close); ov.querySelector('.tp-f').addEventListener('click', fs);
     ov.querySelector('.tp-p').addEventListener('click', () => go(cur - 1)); ov.querySelector('.tp-n').addEventListener('click', () => go(cur + 1));
     ov.querySelectorAll('.tp-dots i').forEach(d => d.addEventListener('click', () => go(+d.dataset.go)));
-    ov.querySelector('.tp-stage').addEventListener('click', e => { if (e.target.closest('a,button,.tp-r,input,label,.tu-strip,.tp-ck')) return; const r = ov.querySelector('.tp-deck').getBoundingClientRect(); if (e.clientX < r.left + r.width / 3) go(cur - 1); else go(cur + 1); });
+    ov.querySelector('.tp-stage').addEventListener('click', e => { if (e.target.closest('a,button,.tp-r,input,label,.tu-strip,.tp-ck,.tp-fot')) return; const r = ov.querySelector('.tp-deck').getBoundingClientRect(); if (e.clientX < r.left + r.width / 3) go(cur - 1); else go(cur + 1); });
     ov.querySelectorAll('.tu-strip i[data-rp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (window.JamFB && window.JamFB.popReplay && S.opt.replay) window.JamFB.popReplay(S.opt.replay, +b.dataset.rp, U.zoneOf(S)); }));
     { const ck = ov.querySelector('.tp-ck'); if (ck) ck.querySelectorAll('[data-tuck]').forEach(c => c.addEventListener('change', () => { ckSave(S, ck); const pg = S.el && S.el.querySelector('.tu-check:not(.tp-ck)'); if (pg) pg.querySelectorAll('[data-tuck]').forEach(x => { const y = ck.querySelector(`[data-tuck="${x.dataset.tuck}"]`); if (y) x.checked = y.checked; }); const c2 = pg && pg.querySelector('.tu-cnt'), c1 = ck.querySelector('.tu-cnt'); if (c2 && c1) c2.textContent = c1.textContent; })); }
+    ov.querySelectorAll('.tp-fot tr[data-jump]').forEach(r => r.addEventListener('click', e => { e.stopPropagation(); go(+r.dataset.jump); }));
     ov.querySelector('.tp-pg').textContent = `1 / ${SL.length}`; ov.querySelector('.tp-dots i').classList.add('on');
     if (startKey) { const si = D.findIndex(d => d.key === startKey || (d.keys || []).includes(startKey)); if (si > 0) setTimeout(() => go(si), 60); }
   }
