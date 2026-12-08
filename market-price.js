@@ -81,7 +81,9 @@
 .mkp .links button{all:unset;cursor:pointer;font-size:13px;font-weight:650;padding:8px 13px;border-radius:12px;background:#efecff;color:#3d2fb8}
 .mkp .links button:hover{background:#e4dfff}
 .mkp .note{font-size:12px;color:var(--sub);font-weight:500;line-height:1.6;margin-top:12px}
-.mkp .chart{width:100%;height:auto;display:block}
+.mkp .chart{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair}
+.mkp .ctip{position:absolute;left:0;top:0;pointer-events:none;background:#2b2640;color:#fff;font-size:12px;font-weight:600;line-height:1.35;padding:6px 10px;border-radius:9px;white-space:nowrap;box-shadow:0 6px 18px rgba(30,20,70,.22);z-index:5}
+.mkp .ctip small{display:block;font-size:11px;font-weight:500;color:#cfc8f5}
 .mkp .empty,.mkp .loading{padding:34px 20px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7}
 .mkp .welcome{padding:30px 26px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px;align-items:center}
 .mkp .welcome .big{font-size:44px}
@@ -190,10 +192,37 @@
   }
 
   /* ---------- 그리기 ---------- */
-  let CW = 360, chartTr = null, rzT = 0;
+  let CW = 360, chartTr = null, chartGeo = null, rzT = 0;
   function fitChart() {
     const sv = host && host.querySelector('svg.chart'); if (!sv || !chartTr) return;
     const pe = sv.parentElement, cs = getComputedStyle(pe), w = Math.floor(pe.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); if (w > 120 && Math.abs(w - CW) > 4) { CW = w; sv.outerHTML = chart(chartTr); }
+    bindChart();
+  }
+  // 마우스 대면(폰은 누르면) 그날 가격·팔린 개수 말풍선
+  function bindChart() {
+    const sv = host && host.querySelector('svg.chart'); if (!sv || sv._hov || !chartTr || !chartGeo) return; sv._hov = 1;
+    const tr = chartTr, G = chartGeo, pe = sv.parentElement;
+    if (getComputedStyle(pe).position === 'static') pe.style.position = 'relative';
+    let tip = pe.querySelector(':scope > .ctip'); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; pe.appendChild(tip); } tip.hidden = true;
+    const hl = sv.querySelector('.hov line'), hc = sv.querySelector('.hov circle'), hg = sv.querySelector('.hov');
+    const hide = () => { tip.hidden = true; hg.style.display = 'none'; };
+    const show = e => {
+      const r = sv.getBoundingClientRect(); if (!r.width) return;
+      const k = r.width / G.W, x = (e.clientX - r.left) / k;
+      const i = G.n === 1 ? 0 : Math.max(0, Math.min(G.n - 1, Math.round((x - G.pl) / (G.W - G.pl - G.pr) * (G.n - 1))));
+      const v = tr.m[i], u = tr.u[i] || 0, cx = G.X(i), cy = v == null ? null : G.Y(v);
+      hg.style.display = ''; hl.setAttribute('x1', cx); hl.setAttribute('x2', cx);
+      if (cy == null) hc.style.display = 'none'; else { hc.style.display = ''; hc.setAttribute('cx', cx); hc.setAttribute('cy', cy); }
+      tip.innerHTML = `${esc(tr.d[i])} · ${v == null ? '안 팔림' : gil(v) + ' 길'}<small>${v == null ? '이날 거래 없음' : '그날 판매 중간값 · ' + u + '개 팔림'}</small>`;
+      tip.hidden = false;
+      const pr = pe.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+      const ax = r.left - pr.left - pe.clientLeft + pe.scrollLeft + cx * k, ay = r.top - pr.top - pe.clientTop + pe.scrollTop + (cy == null ? G.pt : cy) * k;
+      const lx = pe.scrollLeft + Math.max(4, Math.min(pe.clientWidth - tw - 4, ax - pe.scrollLeft - tw / 2));
+      let ty = ay - th - 10; if (ty < pe.scrollTop) ty = ay + 12;
+      tip.style.transform = `translate(${lx}px,${ty}px)`;
+    };
+    sv.addEventListener('pointermove', show); sv.addEventListener('pointerdown', show);
+    sv.addEventListener('pointerleave', hide); sv.addEventListener('pointercancel', hide);
   }
   addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(fitChart, 150); });
   function chart(tr) {
@@ -208,6 +237,7 @@
     const area = pts.length > 1 ? `${line} L${pts[pts.length - 1][0].toFixed(1)} ${H - pb} L${pts[0][0].toFixed(1)} ${H - pb}Z` : '';
     const bw = Math.max(3, (W - pl - pr) / n * 0.5);
     const bars = tr.u.map((u, i) => u ? `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${(H - pb + 14 - 12 * u / umax).toFixed(1)}" width="${bw.toFixed(1)}" height="${(12 * u / umax).toFixed(1)}" rx="1.5" fill="#cfc8f5"/>` : '').join('');
+    chartGeo = { W, H, pl, pr, pt, n, X, Y };
     const last = pts[pts.length - 1], imax = tr.m.indexOf(Math.max(...ms)), imin = tr.m.indexOf(Math.min(...ms));
     const lab = (i, v, up) => `<text x="${Math.min(W - 4, Math.max(4, X(i))).toFixed(1)}" y="${(Y(v) + (up ? -6 : 14)).toFixed(1)}" font-size="10.5" font-weight="600" fill="${up ? '#1f9d55' : '#d93d42'}" text-anchor="${X(i) < 40 ? 'start' : X(i) > W - 40 ? 'end' : 'middle'}">${gil(v)}</text>`;
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="날짜별 판매가 추이"><defs><linearGradient id="mkpG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c6cf0" stop-opacity=".28"/><stop offset="1" stop-color="#7c6cf0" stop-opacity="0"/></linearGradient></defs>
@@ -215,7 +245,8 @@
       ${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.2" fill="#5b4be0"/>`).join('')}<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5" fill="#5b4be0" stroke="#fff" stroke-width="2"/>
       ${ms.length > 1 ? lab(imax, tr.m[imax], true) + (imin !== imax ? lab(imin, tr.m[imin], false) : '') : ''}${bars}
       <text x="${pl}" y="${H - 4}" font-size="10.5" font-weight="500" fill="#8d89a0">${esc(tr.d[0])}</text><text x="${W - pr}" y="${H - 4}" font-size="10.5" font-weight="500" fill="#8d89a0" text-anchor="end">${esc(tr.d[n - 1])}</text>
-      <text x="${W / 2}" y="${H - 4}" font-size="10" font-weight="500" fill="#a7a3b8" text-anchor="middle">막대 = 그날 팔린 개수</text></svg>`;
+      <text x="${W / 2}" y="${H - 4}" font-size="10" font-weight="500" fill="#a7a3b8" text-anchor="middle">막대 = 그날 팔린 개수</text>
+      <g class="hov" style="display:none;pointer-events:none"><line x1="0" x2="0" y1="${pt - 6}" y2="${H - pb}" stroke="#5b4be0" stroke-opacity=".35" stroke-dasharray="3 3"/><circle r="5" fill="#fff" stroke="#5b4be0" stroke-width="2.4"/></g></svg>`;
   }
   const ico = (id, cls, big) => `<span class="ic${cls ? ' ' + cls : ''}" aria-hidden="true">${A.icon(id, '📦', big)}</span>`;
   const nm = id => (names && names.byId.get(id) || {}).n || (sel && sel.id === id ? sel.n : '') || '#' + id;
