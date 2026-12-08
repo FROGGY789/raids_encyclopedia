@@ -493,7 +493,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     if (!list.length) { b.innerHTML = `<p class="hint">최근 FFLogs 기록에 「${esc(raid.name)}」 트라이가 없음.</p>`; return; }
     const days = new Map(); list.forEach(x => { const k = new Date(x.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }); if (!days.has(k)) days.set(k, []); days.get(k).push(x); });
     const sc = window.JamFight ? window.JamFight.scores() : {};
-    b.innerHTML = `<button type="button" class="cmpall">트라이 ${list.length}번 비교하기 →</button>` + [...days.entries()].map(([d, arr]) => `<div class="day"><p>${esc(d)} <span>${arr.length}번 · ${arr.some(x => x.f.kill) ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%'}</span></p>${arr.map(x => { const s = sc[x.r.code + ':' + x.f.id]; return `<button type="button" class="t ${x.f.kill ? 'kill' : 'wipe'}" data-o="${esc(x.r.code)}:${x.f.id}"><b>${x.f.kill ? '클리어' : (x.f.fightPercentage != null ? x.f.fightPercentage.toFixed(1) + '%' : '와이프')}</b><span>${new Date(x.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · ${mmss(x.f.endTime - x.f.startTime)}</span>${s ? `<i class="g-${s.grade}">${s.score}</i>` : ''}</button>`; }).join('')}</div>`).join('');
+    b.innerHTML = `<button type="button" class="cmpall">트라이 ${list.length}번 비교하기 →</button>` + [...days.entries()].map(([d, arr]) => `<div class="day"><p>${esc(d)} <span>${arr.length}번 · ${arr.some(x => x.f.kill) ? '클리어' : '최고 ' + Math.min(...arr.map(x => x.f.fightPercentage != null ? x.f.fightPercentage : 100)).toFixed(1) + '%'}</span></p>${arr.map(x => { const s = sc[x.r.code + ':' + x.f.id]; return `<button type="button" class="t ${x.f.kill ? 'kill' : 'wipe'}" data-o="${esc(x.r.code)}:${x.f.id}"><b>${x.f.kill ? '클리어' : (x.f.fightPercentage != null ? x.f.fightPercentage.toFixed(1) + '%' : '전멸')}</b><span>${new Date(x.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · ${mmss(x.f.endTime - x.f.startTime)}</span>${s ? `<i class="g-${s.grade}">${s.score}</i>` : ''}</button>`; }).join('')}</div>`).join('');
     b.querySelectorAll('[data-o]').forEach(el => el.addEventListener('click', () => { const [c, f] = el.dataset.o.split(':'); open(null, true); openFight(c, +f); }));
     b.querySelector('.cmpall').addEventListener('click', () => { open(null, true); openCompare(raid.name, raid.name, list.slice().sort((a, c) => a.at - c.at)); });
   }
@@ -659,7 +659,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const b = document.createElement('button'); b.type = 'button';
     const at = r.startTime + f.startTime;
     if (!f.encounterID) { b.className = 'trash'; b.innerHTML = `<b>${esc(f.name)}</b><span>${mmss(f.endTime - f.startTime)} · ${when(at)}</span>`; }
-    else { b.className = f.kill ? 'kill' : 'wipe'; b.innerHTML = `<b>${f.kill ? '클리어' : (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '와이프')} · ${mmss(f.endTime - f.startTime)}</b><span>${when(at)}</span>`; }
+    else { b.className = f.kill ? 'kill' : 'wipe'; b.innerHTML = `<b>${f.kill ? '클리어' : (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '전멸')} · ${mmss(f.endTime - f.startTime)}</b><span>${when(at)}</span>`; }
     b.title = f.name; b.addEventListener('click', () => openFight(r.code, f.id)); return b;
   }
   // 던전·레이드(전투 지역) 하나 = 카드 하나. 안에 보스별 트라이, 잡몹은 접어 둠
@@ -1136,7 +1136,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       <div class="dfights">${list.slice(-24).reverse().map(x => `<button type="button" class="dfc" data-o="${x.act ? `act|${esc(x.id)}|${esc(x.month)}` : `${esc(x.code)}:${x.fid}`}" style="background:${PASTEL[colorOf(x.boss)]};--tint:${PASTEL[colorOf(x.boss)]}">
           <span class="top"><span class="pill">${fmtD(x.at)}</span><span>${esc(x.job || '')}</span></span>
           <b class="serif">${esc(x.boss)}</b>
-          <span class="meta2">${x.kill ? '클리어' : x.pct != null ? '와이프 ' + Number(x.pct).toFixed(1) + '%' : ''} · GCD ${x.up != null ? (x.up * 100).toFixed(1) + '%' : '-'} · 사망 ${x.deaths} · 기믹 실수 ${x.mist}${x.dps != null ? ' · 실전투 DPS ' + Math.round(x.dps).toLocaleString() : ''}</span>
+          <span class="meta2">${x.kill ? '클리어' : x.pct != null ? '전멸 ' + Number(x.pct).toFixed(1) + '%' : ''} · GCD ${x.up != null ? (x.up * 100).toFixed(1) + '%' : '-'} · 사망 ${x.deaths} · 기믹 실수 ${x.mist}${x.dps != null ? ' · 실전투 DPS ' + Math.round(x.dps).toLocaleString() : ''}</span>
           <span class="bot"><span class="sc g-${x.grade}">${x.score}<small>${x.grade}</small></span><span class="ring" style="--v:${x.score}"></span></span></button>`).join('')}</div>` : (actMode ? `<p class="hint" style="margin-top:20px">${esc(who)}이(가) 함께한 ACT 전투가 아직 없음.</p>` : '<p class="hint" style="margin-top:20px">전투를 열어 보거나 「최근 전투 자동 분석」을 누르면 점수가 쌓임. 점수는 이 브라우저에 저장됨.</p>')}
       </div></div>`;
     bd.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { dashFilter = b.dataset.f || null; renderDash(); }));
@@ -1195,7 +1195,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     bd.innerHTML = '';
     list.forEach(n => {
       const d = document.createElement('div'); d.className = 'note';
-      d.innerHTML = `<div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>${esc(n.boss)}</b><span class="meta">${n.kill ? '클리어' : (n.pct != null ? Number(n.pct).toFixed(1) + '%' : '와이프')} · ${new Date(n.at).toLocaleString('ko-KR')}${n.job ? ' · ' + esc(n.job) : ''}${n.rank != null ? ' · 순위 ' + Math.round(n.rank) + '%' : ''} · 사망 ${n.deaths || 0}</span>
+      d.innerHTML = `<div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>${esc(n.boss)}</b><span class="meta">${n.kill ? '클리어' : (n.pct != null ? Number(n.pct).toFixed(1) + '%' : '전멸')} · ${new Date(n.at).toLocaleString('ko-KR')}${n.job ? ' · ' + esc(n.job) : ''}${n.rank != null ? ' · 순위 ' + Math.round(n.rank) + '%' : ''} · 사망 ${n.deaths || 0}</span>
         <span style="margin-left:auto;display:flex;gap:6px"><button type="button" class="op">열기</button>${A().on ? '<button type="button" class="del">삭제</button>' : ''}</span></div>
         ${n.fb && n.fb.length ? `<ol style="margin:8px 0 0;padding-left:20px;font-size:13px">${n.fb.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${n.memo ? `<p>${esc(n.memo)}</p>` : ''}`;
       d.querySelector('.op').addEventListener('click', () => openFight(n.code, n.fid));

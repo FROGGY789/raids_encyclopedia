@@ -789,9 +789,11 @@
     '요정의 광휘': 16538, '야전치유진': 188, '전개전술': 3585, '신성한 보호막': 3540, '결연한 수호자': 7385, '뿌리치기': 7388, '어둠의 포교자': 16471, '빛의 심장': 16160, '방랑하는 음악가': 7405, '책략가': 16889, '수세의 삼바': 16012, '절제': 16536, '케이라콜레': 24298, '전체론': 24310, '판하이마': 24311, '운명의 수레바퀴': 3613 };
   // 파티원이 실제로 쓴 기술(이 판 기록)도 이름 → 아이콘 (보스 기술은 제외: 보스는 파티원이 아니라 안 걸림)
   let KITN = null;
-  const kitN = () => { if (KITN) return KITN; KITN = new Map(); const walk = x => { if (Array.isArray(x)) { if (typeof x[0] === 'number' && typeof x[1] === 'string') { if (!KITN.has(x[1])) KITN.set(x[1], x[0]); } else x.forEach(walk); } else if (x && typeof x === 'object') Object.values(x).forEach(walk); }; walk(window.JAM_JOBKIT || {}); return KITN; };
+  const kitN = () => { if (KITN) return KITN; KITN = new Map(); const walk = x => { if (Array.isArray(x)) { if (typeof x[0] === 'number' && typeof x[1] === 'string') { if (!KITN.has(x[1])) KITN.set(x[1], x[0]); } else x.forEach(walk); } else if (x && typeof x === 'object') Object.values(x).forEach(walk); }; walk(window.JAM_JOBKIT || {}); const r = KITN; if (!window.JAM_JOBKIT) KITN = null; return r; }; // 직업 데이터가 아직 안 왔으면 다음에 다시 만듦
   function skMap(S) {
-    if (S._skN) return S._skN; const m = new Map();
+    // 데이터(직업표·리플레이·이 판 기술)가 늦게 오면 예전 목록이 굳어서 아이콘이 빠졌음 → 준비 상태가 바뀌면 다시 만듦
+    const rp0 = S.opt && S.opt.replay, sk = [S.target, !!window.JAM_JOBKIT, rp0 ? (rp0.players || []).length : 0, S.A && S.A.acts ? S.A.acts.length : 0, S.ab ? S.ab.size : 0].join('|');
+    if (S._skN && S._skNk === sk) return S._skN; S._skNk = sk; const m = new Map();
     Object.entries(ROLEID).forEach(([n, g]) => m.set(n, { g }));
     kitN().forEach((g, n) => m.set(n, { g }));
     try { const rp = S.opt && S.opt.replay; ((rp && rp.players) || []).forEach(p => (p.casts || []).forEach(c => { if (Array.isArray(c) && c[1] && c[2] && !m.has(c[2])) m.set(c[2], { g: c[1] }); })); } catch (e) { }

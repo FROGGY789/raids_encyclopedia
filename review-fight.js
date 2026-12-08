@@ -18,6 +18,9 @@
     Monk: ['몽크', 'D'], Dragoon: ['용기사', 'D'], Ninja: ['닌자', 'D'], Samurai: ['사무라이', 'D'], Reaper: ['리퍼', 'D'], Viper: ['바이퍼', 'D'], Bard: ['음유시인', 'D'], Machinist: ['기공사', 'D'], Dancer: ['무도가', 'D'],
     BlackMage: ['흑마도사', 'D'], Summoner: ['소환사', 'D'], RedMage: ['적마도사', 'D'], Pictomancer: ['픽토맨서', 'D'], BlueMage: ['청마도사', 'D'], LimitBreak: ['리미트 브레이크', 'L'] };
   const ROLE_C = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545', L: '#8a7a3a' };
+  const JAB = { Paladin: 'PLD', Warrior: 'WAR', DarkKnight: 'DRK', Gunbreaker: 'GNB', WhiteMage: 'WHM', Scholar: 'SCH', Astrologian: 'AST', Sage: 'SGE', Monk: 'MNK', Dragoon: 'DRG', Ninja: 'NIN', Samurai: 'SAM', Reaper: 'RPR', Viper: 'VPR', Bard: 'BRD', Machinist: 'MCH', Dancer: 'DNC', BlackMage: 'BLM', Summoner: 'SMN', RedMage: 'RDM', Pictomancer: 'PCT' };
+  // 파티 칩: 직업 이름 대신 직업 아이콘(좁게) · 아이콘이 없으면 글자
+  const jobIc = j => { const a = JAB[j] || (/^[A-Z]{3}$/.test(j || '') ? j : ''); return a ? `<img class="jic" src="./assets/jobs/${a}.png" alt="${esc(jobKo(j))}" title="${esc(jobKo(j))}" style="--rc:${ROLE_C[roleOf(j)]}" onerror="this.outerHTML='<i>${esc(jobKo(j))}</i>'">` : `<i style="background:${ROLE_C[roleOf(j)]}">${esc(jobKo(j))}</i>`; };
   const jobKo = j => (JOB[j] || [j || '?'])[0], roleOf = j => (JOB[j] || [0, 'D'])[1];
   const ICON = 'https://assets.rpglogs.com/img/ff/abilities/';
 
@@ -92,7 +95,7 @@
 .jf .jmode{position:relative;display:inline-flex;gap:4px;margin:14px 0 4px;flex-wrap:wrap;padding:5px;border-radius:24px;background:#ffffff59;border:1px solid #ffffffc0;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 40px -28px #2a2a6a88,inset 0 1px 0 #fff}
 .jf .jmode button{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:11px 18px!important;border-radius:19px!important;font-size:15px!important;font-weight:900!important;background:transparent!important;color:#6b6480!important;border:0!important;transition:color .35s ease}
 .jf .jmode button:hover{color:#221d3d!important}
-.jf .hrow{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}.jf .hrow .party{margin:14px 0 4px}.jf .hrow .tabs{margin:14px 0 16px!important}.jf .hrow .turow{margin:14px 0 16px}
+.jf .hrow{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}.jf .hrow .party{margin:14px 0 4px;gap:4px}.jf .hrow.coach{flex-wrap:nowrap}.jf .hrow.coach .jmode{flex:none}.jf .hrow.coach .jmode button small{display:none}.jf .hrow.coach .jmode button{padding:9px 14px!important;font-size:14px!important}.jf .hrow.coach .party{flex-wrap:wrap;min-width:0}@media (max-width:900px){.jf .hrow.coach{flex-wrap:wrap}}.jf .party .pl .jic{width:22px;height:22px;border-radius:50%;flex:none;background:#2a2540;box-shadow:0 0 0 2px var(--rc,#888);margin-right:6px;vertical-align:middle}.jf .hrow .party .pl{padding:4px 10px 4px 5px;font-size:13px}.jf .hrow .tabs{margin:14px 0 16px!important}.jf .hrow .turow{margin:14px 0 16px}
 .jf .turow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.jf .turow .tusub{margin:0}.jf .tuppt{margin-left:0;display:inline-flex;align-items:center;gap:6px;width:auto!important;border:0!important;border-radius:14px!important;padding:11px 18px!important;background:linear-gradient(135deg,#d6113f,#7b4fd6)!important;color:#fff!important;font-size:14px!important;font-weight:900!important;line-height:1.2;cursor:pointer;box-shadow:0 6px 18px rgba(123,79,214,.3);transition:transform .15s,box-shadow .15s}.jf .tuppt:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(123,79,214,.4)}
 .jf .tusub{display:inline-flex;gap:4px;padding:4px;margin:0 0 14px;border-radius:16px;background:#f3effc;border:1px solid #e4dcf7;max-width:100%;flex-wrap:wrap}.jf .tusub button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 16px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#6b6480!important;font-size:14px!important;font-weight:900!important;line-height:1.2;cursor:pointer;transition:background .25s,color .25s}.jf .tusub button small{font-size:11px;font-weight:700;opacity:.7}.jf .tusub button:hover{color:#221d3d!important}.jf .tusub button[aria-selected=true]{background:#7b4fd6!important;color:#fff!important;box-shadow:0 8px 18px -10px #7b4fd6}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .jf .tusub{background:#262233;border-color:#3a3450}}:root[data-theme=dark] .jf .tusub{background:#262233;border-color:#3a3450}
@@ -271,7 +274,7 @@
     S.takenBy = entries(R.takenBy).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, total: e.total }));
     S.deathsAll = null;
     S.deaths = entries(R.deaths).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, t: (e.timestamp || 0) - S.t0, by: (e.killingBlow && e.killingBlow.name) || (e.ability && e.ability.name) || '알 수 없음', near: (e.killingBlow && e.killingBlow.near) || '', icon: e.killingBlow && e.killingBlow.abilityIcon }));
-    // 전멸 시점: 와이프면 파티 절반이 죽은 시각
+    // 전멸 시점: 전멸면 파티 절반이 죽은 시각
     S.wipeT = null;
     if (!S.fight.kill && S.deaths.length) { const ts = S.deaths.map(d => d.t).sort((a, b) => a - b), half = Math.ceil((S.players.length || 8) / 2); if (ts.length >= half) S.wipeT = ts[half - 1]; }
     S.enemyAuras = entries(R.enemyDebuffs).map(a => ({ name: a.name, guid: a.guid, up: (a.totalUptime || 0) / ((tdata(R.enemyDebuffs).totalTime) || S.dur), uses: a.totalUses, n: a.totalUses, icon: a.abilityIcon || a.icon, bands: a.bands || [] }));
@@ -395,13 +398,13 @@
   function head(S) {
     const f = S.fight, R = S.R;
     return `<div class="top"><button type="button" class="back">← 기록으로</button>
-      <h2>${esc(f.name)}</h2><span class="chip ${f.kill ? 'kill' : 'wipe'}">${f.kill ? (S.deaths.length === 0 ? '완벽 클리어' : S.deaths.length / Math.max(1, S.players.length || 8) <= 0.25 ? '무난 클리어' : '간신히 클리어') : '와이프 ' + (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '')}</span>
+      <h2>${esc(f.name)}</h2><span class="chip ${f.kill ? 'kill' : 'wipe'}">${f.kill ? (S.deaths.length === 0 ? '완벽 클리어' : S.deaths.length / Math.max(1, S.players.length || 8) <= 0.25 ? '무난 클리어' : '간신히 클리어') : '전멸 ' + (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '')}</span>
       <span class="meta">${esc(((n) => window.JamZoneKo && S.opt.src !== 'act' ? window.JamZoneKo(n, f.name) : n)((f.gameZone && f.gameZone.name) || (R.zone && R.zone.name) || ''))} · ${mmss(S.dur)} · ${new Date(R.startTime + f.startTime).toLocaleString('ko-KR')}</span>
       ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span>${window.JamFB ? `<button type="button" class="jppt"${S.mode === 'fb' ? '' : ' hidden'} title="오늘 릴의 칭찬스티커·오답노트를 발표용 슬라이드로">🎞 종합 피드백</button>` : ''}</div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
       <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
-      <div class="hrow"><div class="jmode" role="group" aria-label="보기">${S.opt.cmpSquad ? '<button type="button" class="jcmp" aria-pressed="false">📊 트라이 비교<small>공격대에 담은 판만</small></button>' : ''}${window.JamFB ? `<button type="button" data-mode="fb" aria-pressed="${S.mode === 'fb'}">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>` : ''}<button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div>
-      ${S.mode === 'coach' ? `<div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}"><i style="background:${ROLE_C[roleOf(p.job)]}">${esc(jobKo(p.job))}</i>${esc(p.name)}${(S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>` : ''}</div>
+      <div class="hrow${S.mode === 'coach' ? ' coach' : ''}"><div class="jmode" role="group" aria-label="보기">${S.opt.cmpSquad ? '<button type="button" class="jcmp" aria-pressed="false">📊 트라이 비교<small>공격대에 담은 판만</small></button>' : ''}${window.JamFB ? `<button type="button" data-mode="fb" aria-pressed="${S.mode === 'fb'}">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>` : ''}<button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div>
+      ${S.mode === 'coach' ? `<div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}">${jobIc(p.job)}${esc(p.name)}${(S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>` : ''}</div>
       <div class="hrow"><div class="tabs" role="tablist">${(S.mode === 'fb' ? FTABS : S.mode === 'party' ? PTABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []).concat(gdSet(S) ? [['gd', '📖 공략 보기']] : []) : CTABS).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>${S.tab === 'tutor' ? tuRow(S) : ''}</div>`;
   }
   // 1:1 과외 탭 오른쪽에 붙는 단기속성반 | 장기집중반 | 한눈에 보기 (헤더 줄을 줄이려고 탭 줄 안에 둠)
@@ -1057,7 +1060,7 @@
       && !mechOk(e.name, e.guid));
     const vulns = entries(P.R.debuffs).filter(a => VULN.test(a.name || '')).map(a => ({ name: a.name, guid: a.guid, n: a.totalUses || 1 }));
     const pots = acts.filter(a => POT.test(nm(a.g)));
-    // 와이프한 판: 파티 절반이 죽은 시점(전멸 시작) 이후의 사망은 셈하지 않음 → 진짜 실수로 먼저 죽은 것만
+    // 전멸한 판: 파티 절반이 죽은 시점(전멸 시작) 이후의 사망은 셈하지 않음 → 진짜 실수로 먼저 죽은 것만
     const deaths = S.deaths.filter(d => d.id === id && (S.wipeT == null || d.t < S.wipeT - 3000));
 
     // ---- 체크리스트 ----
