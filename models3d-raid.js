@@ -1434,4 +1434,320 @@
       add(new T.PlaneGeometry(1.6 * k, 3.6 * k), S(0xf8f4ec, { side: T.DoubleSide }), 0, 8 * k, 1.85 * k, b); add(new T.BoxGeometry(0.2 * k, 2 * k, 0.05 * k), S(0xb02020), 0, 8 * k, 1.9 * k, b); anims.push(t => { b.position.y = Math.sin(t * 2 + ph) * 0.5 * k; }); return { top: 11 * k }; }
     return 0;
   });
+  // ═════════ 전장 물체 공용 모양 (신생·창천·홍련 모든 던전·토벌전·레이드 조사 → 이름표 OBJ)
+  // 위 레이드별 모형에 안 걸린 이름만 여기서 정확히(^이름$) 잡음. s = 플레이어 키 기준 배수, c = 색
+  function objShape(K, a, c, s, o) {
+    const { T, add, S, glowM, anims, ph, noSh, lit, eyeM } = K, k = K.r / 8 * s, op = o || {};
+    const H = 8 * k, b = grp(K, 0, 0, 0), spin = (q, v) => anims.push(t => { q.rotation.y = t * v + ph; }), hov = (q, y0, amp, sp) => anims.push(t => { q.position.y = y0 + Math.sin(t * (sp || 2) + ph) * amp; });
+    const glass = (cc, opa) => new T.MeshStandardMaterial({ color: cc, emissive: cc, emissiveIntensity: 0.45, roughness: 0.1, metalness: 0.2, transparent: true, opacity: opa == null ? 0.85 : opa, depthWrite: (opa == null ? 0.85 : opa) > 0.7 });
+    const disc = (R, cc, opa, y) => { const d = noSh(add(new T.CircleGeometry(R, 32), glowM(cc, opa), 0, y || 0.3, 0)); d.rotation.x = -Math.PI / 2; return d; };
+    switch (a) {
+      case 'orb': return orb(K, { R: H * 0.32, y: H * 0.7, c, dark: op.dark, flame: op.flame, ring: op.ring });
+      case 'crystal': { const q = grp(K, 0, H * 0.6, 0), m = glass(c); const cr = add(new T.OctahedronGeometry(H * 0.28, 0), m, 0, 0, 0, q); cr.scale.y = 1.9;
+        for (let i = 0; i < (op.cluster ? 4 : 0); i++) { const sm = add(new T.OctahedronGeometry(H * 0.13, 0), m, Math.cos(i * 1.6) * H * 0.3, -H * 0.35, Math.sin(i * 1.6) * H * 0.3, q); sm.scale.y = 2; sm.rotation.z = Math.cos(i * 1.6) * 0.5; }
+        const h = noSh(add(new T.SphereGeometry(H * 0.42, 14, 10), glowM(c, 0.14), 0, 0, 0, q)); spin(q, 0.6); if (!op.ground) hov(q, H * 0.6, H * 0.05); anims.push(t => h.scale.setScalar(1 + 0.1 * Math.sin(t * 3 + ph))); disc(H * 0.35, c, 0.25); return { top: H * 1.2 }; }
+      case 'bomb': { const m = S(c, { roughness: 0.4, flatShading: false }), R = H * 0.34, bd = add(new T.SphereGeometry(R, 16, 12), m, 0, R * 1.1, 0, b);
+        if (op.spiky) for (let i = 0; i < 10; i++) { const u = i * 2.4, v = Math.acos(1 - 2 * (i + 0.5) / 10); cone(K, R * 0.18, [Math.sin(v) * Math.cos(u) * R * 0.9, R * 1.1 + Math.cos(v) * R * 0.9, Math.sin(v) * Math.sin(u) * R * 0.9], [Math.sin(v) * Math.cos(u) * R * 1.45, R * 1.1 + Math.cos(v) * R * 1.45, Math.sin(v) * Math.sin(u) * R * 1.45], m, b); }
+        [-1, 1].forEach(sx => noSh(add(new T.SphereGeometry(R * 0.13, 8, 6), eyeM(op.eye || 0xfff0a0), sx * R * 0.35, R * 1.25, R * 0.9, b)));
+        const mo = noSh(add(new T.TorusGeometry(R * 0.28, R * 0.05, 5, 12, Math.PI), eyeM(0x1a0a08), 0, R * 0.95, R * 0.92, b)); mo.rotation.z = Math.PI;
+        add(new T.CylinderGeometry(R * 0.2, R * 0.24, R * 0.25, 10), S(0x8a7a5a, { metalness: 0.6 }), 0, R * 2.15, 0, b); cyl(K, R * 0.05, R * 0.05, [0, R * 2.25, 0], [R * 0.15, R * 2.6, 0], S(0x3a2a1a), b);
+        const fl = [0, 1].map(i => noSh(add(new T.SphereGeometry(R * (0.16 - i * 0.06), 8, 6), glowM(i ? 0xffffff : (op.fire || 0xffa040), 0.9), R * 0.17, R * 2.65, 0, b)));
+        anims.push(t => { const q = 1 + 0.06 * Math.sin(t * 6 + ph); bd.scale.setScalar(q); fl.forEach((f, i) => f.scale.setScalar(0.7 + 0.6 * Math.abs(Math.sin(t * 14 + i + ph)))); }); hov(b, 0, H * 0.06); return { top: R * 3 }; }
+      case 'slime': { const R = H * 0.4, m = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25, roughness: 0.1, transparent: true, opacity: 0.78 }), bd = add(new T.SphereGeometry(R, 18, 12), m, 0, R * 0.7, 0, b);
+        add(new T.SphereGeometry(R * 0.5, 12, 9), lit(c, 0.6), 0, R * 0.7, 0, b); [-1, 1].forEach(sx => noSh(add(new T.SphereGeometry(R * 0.1, 8, 6), eyeM(0x101010), sx * R * 0.3, R * 1.0, R * 0.85, b)));
+        anims.push(t => { const q = Math.sin(t * 3 + ph); bd.scale.set(1 + 0.08 * q, 0.8 - 0.08 * q, 1 + 0.08 * q); }); return { top: R * 1.5 }; }
+      case 'whirl': { const rs = []; for (let i = 0; i < 7; i++) { const R = H * (0.12 + i * 0.07), o2 = ring(K, R, H * 0.025, glowM(c, 0.55 - i * 0.04), 0, H * 0.15 + i * H * 0.17, 0, b); rs.push(o2); }
+        const cn = noSh(add(new T.ConeGeometry(H * 0.55, H * 1.3, 16, 1, true), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.18, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }), 0, H * 0.7, 0, b)); cn.rotation.x = Math.PI;
+        anims.push(t => { cn.rotation.y = t * 5; rs.forEach((q, i) => { q.position.x = Math.sin(t * 4 + i * 0.7 + ph) * H * 0.05; q.rotation.z = t * (3 + i); }); }); return { top: H * 1.4 }; }
+      case 'cloud': { const m = new T.MeshStandardMaterial({ color: c, roughness: 0.9, transparent: true, opacity: 0.85 }), ps = []; for (let i = 0; i < 7; i++) ps.push(add(new T.SphereGeometry(H * (0.22 + (i % 3) * 0.06), 10, 8), m, Math.cos(i * 0.9) * H * 0.35, H * 1.0 + Math.sin(i * 2.1) * H * 0.1, Math.sin(i * 0.9) * H * 0.25, b));
+        const bolt = op.bolt ? noSh(add(new T.BoxGeometry(H * 0.04, H * 0.9, H * 0.04), glowM(op.bolt, 1), 0, H * 0.5, 0, b)) : null;
+        anims.push(t => { ps.forEach((q, i) => q.scale.setScalar(1 + 0.08 * Math.sin(t * 1.5 + i))); if (bolt) { bolt.visible = Math.sin(t * 7 + ph) > 0.75; bolt.rotation.z = Math.sin(t * 13) * 0.3; } }); hov(b, 0, H * 0.06, 1); return { top: H * 1.3 }; }
+      case 'pillar': { const m = S(c, { roughness: 0.85 }), R = H * (op.thin ? 0.14 : 0.22), hh = H * (op.h || 1.8); add(new T.CylinderGeometry(R, R * 1.15, hh, op.round ? 14 : 6), m, 0, hh / 2, 0, b); add(new T.BoxGeometry(R * 2.8, R * 0.5, R * 2.8), m, 0, R * 0.25, 0, b); add(new T.BoxGeometry(R * 2.6, R * 0.45, R * 2.6), m, 0, hh, 0, b);
+        if (op.glow) { const gl = noSh(add(new T.CylinderGeometry(R * 1.02, R * 1.02, hh * 0.15, 6, 1, true), glowM(op.glow, 0.7), 0, hh * 0.7, 0, b)); anims.push(t => { gl.material.opacity = 0.4 + 0.35 * Math.abs(Math.sin(t * 2 + ph)); }); }
+        if (op.head) { const hd = add(new T.SphereGeometry(R * 1.1, 10, 8), m, 0, hh + R * 1.2, 0, b); hd.scale.set(1, 1.2, 0.9); [-1, 1].forEach(sx => noSh(add(new T.SphereGeometry(R * 0.15, 6, 5), glowM(op.eye || 0xff4040, 1), sx * R * 0.4, hh + R * 1.3, R * 0.95, b))); return { top: hh + R * 2.6 }; }
+        return { top: hh + R }; }
+      case 'tower': { const R = H * (op.R || 0.7), cl = noSh(add(new T.CylinderGeometry(R, R, H * 2.4, 28, 1, true), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }), 0, H * 1.2, 0, b));
+        ring(K, R, H * 0.04, glowM(c, 0.9), 0, 0.4, 0, b); disc(R, c, 0.2); anims.push(t => { cl.material.opacity = 0.15 + 0.12 * Math.abs(Math.sin(t * 2.5 + ph)); cl.scale.y = 0.9 + 0.1 * Math.sin(t * 3); }); return { top: H * 2.4, ls: 4 }; }
+      case 'totem': { const m = S(c, { roughness: 0.8 }), n = op.n || 3; for (let i = 0; i < n; i++) { add(new T.BoxGeometry(H * 0.42, H * 0.36, H * 0.42), m, 0, H * (0.2 + i * 0.38), 0, b).rotation.y = i * 0.3; [-1, 1].forEach(sx => noSh(add(new T.BoxGeometry(H * 0.08, H * 0.05, H * 0.02), glowM(op.eye || 0xffd060, 0.95), sx * H * 0.1, H * (0.25 + i * 0.38), H * 0.22, b))); }
+        if (op.wing) [-1, 1].forEach(sx => add(new T.BoxGeometry(H * 0.5, H * 0.06, H * 0.2), m, sx * H * 0.42, H * (0.2 + (n - 1) * 0.38), 0, b).rotation.z = sx * 0.3); return { top: H * (0.4 + n * 0.38) }; }
+      case 'turret': { const m = S(c, { metalness: 0.6, roughness: 0.35 }), d = S(0x2e3036, { metalness: 0.6 }); add(new T.CylinderGeometry(H * 0.35, H * 0.45, H * 0.3, 10), d, 0, H * 0.15, 0, b); const hd = grp(K, 0, H * 0.5, 0, b); add(new T.SphereGeometry(H * 0.32, 14, 10), m, 0, 0, 0, hd);
+        cyl(K, H * 0.07, H * 0.07, [0, 0, 0], [0, H * 0.05, H * 0.6], d, hd); if (op.twin) cyl(K, H * 0.07, H * 0.07, [H * 0.15, 0, 0], [H * 0.15, H * 0.05, H * 0.6], d, hd); noSh(add(new T.SphereGeometry(H * 0.06, 8, 6), glowM(op.eye || 0xff4040, 1), 0, H * 0.12, H * 0.3, hd));
+        if (op.balloon) { add(new T.SphereGeometry(H * 0.5, 14, 10), S(op.balloon, { flatShading: false }), 0, H * 1.6, 0, b).scale.y = 1.2; [-1, 1].forEach(sx => cyl(K, H * 0.01, H * 0.01, [sx * H * 0.3, H * 0.6, 0], [sx * H * 0.3, H * 1.2, 0], d, b)); hov(b, H * 0.4, H * 0.1); }
+        anims.push(t => { hd.rotation.y = Math.sin(t * 0.8 + ph) * 0.8; }); return { top: op.balloon ? H * 2.6 : H * 0.9 }; }
+      case 'bit': { const q = grp(K, 0, H * 0.9, 0, b), m = S(c, { metalness: 0.7, roughness: 0.3 }); add(new T.OctahedronGeometry(H * 0.2, 0), m, 0, 0, 0, q).scale.set(1, 0.6, 1.6); ring(K, H * 0.26, H * 0.025, glowM(op.eye || 0x6ad0ff, 0.85), 0, 0, 0, q);
+        noSh(add(new T.SphereGeometry(H * 0.05, 8, 6), glowM(op.eye || 0x6ad0ff, 1), 0, 0, H * 0.3, q)); if (op.ground) { q.position.y = H * 0.4; add(new T.CylinderGeometry(H * 0.08, H * 0.25, H * 0.3, 8), m, 0, H * 0.15, 0, b); } else hov(q, H * 0.9, H * 0.08, 3); spin(q, op.ground ? 0.4 : 1.2); return { top: H * 1.2 }; }
+      case 'portal': { const q = grp(K, 0, H * 1.1, 0, b), rg = ring(K, H * 0.8, H * 0.08, lit(c, 1), 0, 0, 0, q, 0); const dk = noSh(add(new T.CircleGeometry(H * 0.78, 32), new T.MeshBasicMaterial({ color: 0x0a0414, side: T.DoubleSide }), 0, 0, 0, q));
+        const sw = noSh(add(new T.RingGeometry(H * 0.15, H * 0.7, 24, 1, 0, Math.PI * 1.4), glowM(c, 0.45), 0, 0, 0.05, q)); sw.material.side = T.DoubleSide; void dk; void rg;
+        if (op.gate) { const m = S(0x3a3040, { roughness: 0.8 }); [-1, 1].forEach(sx => add(new T.BoxGeometry(H * 0.25, H * 2.2, H * 0.3), m, sx * H * 0.95, H * 1.1, 0, b)); add(new T.BoxGeometry(H * 2.3, H * 0.3, H * 0.35), m, 0, H * 2.2, 0, b); }
+        anims.push(t => { sw.rotation.z = -t * 2; }); return { top: H * 2.2 }; }
+      case 'eye': { const q = grp(K, 0, H * 0.9, 0, b); add(new T.SphereGeometry(H * 0.4, 18, 14), S(0xf0ece0, { flatShading: false, roughness: 0.3 }), 0, 0, 0, q); const ir = noSh(add(new T.SphereGeometry(H * 0.2, 14, 10), lit(c, 0.8), 0, 0, H * 0.33, q)); ir.scale.z = 0.4; noSh(add(new T.SphereGeometry(H * 0.09, 10, 8), eyeM(0x050505), 0, 0, H * 0.4, q)).scale.z = 0.4;
+        for (let i = 0; i < 6; i++) { const v = add(new T.CylinderGeometry(H * 0.012, H * 0.012, H * 0.3, 4), eyeM(0xc02020), Math.cos(i) * H * 0.33, Math.sin(i * 1.7) * H * 0.2, -H * 0.15, q); v.rotation.set(i, i * 2, 0); }
+        anims.push(t => { q.rotation.y = Math.sin(t * 0.7 + ph) * 0.6; q.rotation.x = Math.sin(t * 0.5 + ph) * 0.2; }); hov(q, H * 0.9, H * 0.08); return { top: H * 1.4 }; }
+      case 'plant': { const st = S(0x4a7a3a), bl = S(c, { flatShading: false, roughness: 0.5 }); cyl(K, H * 0.05, H * 0.07, [0, 0, 0], [0, H * 0.6, 0], st, b); const bu = add(new T.SphereGeometry(H * 0.28, 14, 10), bl, 0, H * 0.75, 0, b); bu.scale.y = op.bud ? 1.5 : 1;
+        if (op.bud) for (let i = 0; i < 4; i++) { const pe = add(new T.SphereGeometry(H * 0.16, 8, 6), bl, Math.cos(i * 1.57) * H * 0.15, H * 0.95, Math.sin(i * 1.57) * H * 0.15, b); pe.scale.set(0.6, 1.4, 0.4); pe.rotation.y = -i * 1.57; }
+        for (let i = 0; i < 4; i++) { const lf = add(new T.SphereGeometry(H * 0.2, 8, 6), st, Math.cos(i * 1.57 + 0.7) * H * 0.25, H * 0.06, Math.sin(i * 1.57 + 0.7) * H * 0.25, b); lf.scale.set(1, 0.15, 0.45); lf.rotation.y = -(i * 1.57 + 0.7); }
+        if (op.spore) { const sp = [0, 1, 2, 3, 4].map(i => noSh(add(new T.SphereGeometry(H * 0.03, 6, 4), glowM(op.spore, 0.8), 0, H, 0, b))); anims.push(t => sp.forEach((x, i) => { const u = ((t * 0.4 + i * 0.2) % 1); x.position.set(Math.cos(i * 1.3) * u * H * 0.5, H * (0.9 + u * 0.8), Math.sin(i * 1.3) * u * H * 0.5); x.material.opacity = 0.8 * (1 - u); })); }
+        anims.push(t => { bu.scale.x = bu.scale.z = 1 + 0.06 * Math.sin(t * 2.5 + ph); }); return { top: H * 1.2 }; }
+      case 'page': { const q = grp(K, 0, H * 0.9, 0, b), pg = add(new T.BoxGeometry(H * 0.55, H * 0.75, H * 0.02), S(0xe8dcc0, { side: T.DoubleSide }), 0, 0, 0, q); void pg; for (let i = 0; i < 4; i++) noSh(add(new T.BoxGeometry(H * 0.4, H * 0.02, H * 0.01), glowM(c, 0.9), 0, H * (0.2 - i * 0.12), H * 0.015, q));
+        noSh(add(new T.RingGeometry(H * 0.12, H * 0.16, 16), glowM(c, 0.9), 0, -H * 0.05, H * 0.02, q)); anims.push(t => { q.rotation.y = Math.sin(t * 1.3 + ph) * 0.9; q.rotation.z = Math.sin(t * 2 + ph) * 0.15; }); hov(q, H * 0.9, H * 0.1); return { top: H * 1.3 }; }
+      case 'doll': return doll(K, k * 0.6, { c, eye: op.eye || 0xff6a6a, pad: 1.3 });
+      case 'blade': { const m = S(c, { metalness: 0.8, roughness: 0.2 }), hh = H * (op.h || 2.4); const bl = add(new T.BoxGeometry(H * (op.spear ? 0.08 : 0.3), hh, H * 0.06), m, 0, hh / 2, 0, b); if (!op.spear) { const tip = add(new T.ConeGeometry(H * 0.21, H * 0.3, 4), m, 0, -0.01, 0, b); tip.rotation.x = Math.PI; tip.scale.z = 0.3; }
+        else { add(new T.ConeGeometry(H * 0.15, H * 0.6, 4), m, 0, hh + H * 0.3, 0, b); bl.material = S(0x5a4a3a); }
+        add(new T.BoxGeometry(H * (op.spear ? 0.3 : 0.8), H * 0.08, H * 0.12), S(0xd8b048, { metalness: 0.7 }), 0, op.spear ? hh * 0.85 : hh, 0, b); if (!op.spear) add(new T.CylinderGeometry(H * 0.05, H * 0.05, H * 0.45, 6), S(0x3a2a20), 0, hh + H * 0.25, 0, b);
+        b.rotation.z = 0.08; noSh(disc(H * 0.5, op.glow || c, 0.25)); return { top: hh + H * 0.6 }; }
+      case 'rubble': { const m = S(c, { roughness: 0.95 }); for (let i = 0; i < 9; i++) { const q = add(i % 3 ? new T.DodecahedronGeometry(H * (0.14 + (i % 4) * 0.05), 0) : new T.BoxGeometry(H * 0.4, H * 0.15, H * 0.25), i % 4 ? m : S(new T.Color(c).offsetHSL(0, 0, -0.1).getHex()), Math.cos(i * 2.3) * H * 0.35 * (i % 3 ? 1 : 0.5), H * (0.12 + (i > 5 ? 0.25 : 0)), Math.sin(i * 2.3) * H * 0.35, b); q.rotation.set(i, i * 1.7, i * 0.6); } return { top: H * 0.7 }; }
+      case 'barrel': { const big = op.tank, m = S(c, { metalness: big ? 0.6 : 0.1, roughness: big ? 0.35 : 0.8 }), R = H * (big ? 0.38 : 0.25), hh = H * (big ? 1.1 : 0.6); add(new T.CylinderGeometry(R, R, hh, 14), m, 0, hh / 2, 0, b);
+        [0.15, 0.85].forEach(f => ring(K, R * 1.01, R * 0.05, S(0x3a3a3a, { metalness: 0.7 }), 0, hh * f, 0, b)); if (big) { add(new T.SphereGeometry(R, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, hh, 0, b); const gl = noSh(add(new T.BoxGeometry(R * 0.4, hh * 0.6, R * 0.1), glowM(op.glow || 0x4ab0ff, 0.8), 0, hh * 0.5, R * 1.0, b)); anims.push(t => { gl.material.opacity = 0.5 + 0.3 * Math.sin(t * 3 + ph); }); }
+        if (op.fuse) noSh(add(new T.SphereGeometry(R * 0.15, 6, 5), glowM(0xffa040, 1), 0, hh + R * 0.1, 0, b)); return { top: hh + R * (big ? 1 : 0.3) }; }
+      case 'tree': { const tr = S(0x5a3a22, { roughness: 0.9 }), lf = S(c, { roughness: 0.8 }); cyl(K, H * 0.18, H * 0.12, [0, 0, 0], [0, H * 1.4, 0], tr, b); [[0.5, 0.55], [-0.45, 0.4]].forEach(([dx, y]) => cyl(K, H * 0.07, H * 0.04, [0, H * y + H * 0.5, 0], [dx * H, H * (y + 0.9), 0], tr, b));
+        const fo = [[0, 1.7, 0, 0.7], [0.5, 1.45, 0.2, 0.5], [-0.5, 1.4, -0.1, 0.5], [0.1, 2.15, -0.1, 0.45]].map(([x, y, z, rr]) => add(new T.DodecahedronGeometry(H * rr, 1), lf, x * H, y * H, z * H, b));
+        for (let i = 0; i < 4; i++) { const rt = cyl(K, H * 0.07, H * 0.02, [0, H * 0.1, 0], [Math.cos(i * 1.6) * H * 0.5, 0, Math.sin(i * 1.6) * H * 0.5], tr, b); void rt; }
+        anims.push(t => fo.forEach((f, i) => { f.rotation.z = Math.sin(t * 1.2 + i + ph) * 0.04; })); return { top: H * 2.6 }; }
+      case 'paint': { const fr = S(0x8a6a2a, { metalness: 0.5, roughness: 0.4 }), w = H * 1.4, h = H * 1.0; add(new T.BoxGeometry(w + H * 0.12, h + H * 0.12, H * 0.08), fr, 0, H * 0.4 + h / 2, 0, b);
+        add(new T.PlaneGeometry(w, h), lit(c, 0.35), 0, H * 0.4 + h / 2, H * 0.045, b); const sw = noSh(add(new T.RingGeometry(h * 0.15, h * 0.38, 20, 1, 0, Math.PI * 1.5), glowM(0xffffff, 0.35), 0, H * 0.4 + h / 2, H * 0.05, b)); sw.material.side = T.DoubleSide;
+        [-1, 1].forEach(sx => cyl(K, H * 0.04, H * 0.04, [sx * w * 0.3, 0, -H * 0.3], [sx * w * 0.3, H * 0.6, 0], fr, b)); anims.push(t => { sw.rotation.z = -t * 0.8; }); return { top: H * 0.4 + h + H * 0.1 }; }
+      case 'fan': { const R = H * 1.1, q = grp(K, 0, H * 0.2, 0, b), cl = add(new T.CircleGeometry(R, 24, Math.PI * 0.15, Math.PI * 0.7), S(c, { side: T.DoubleSide, flatShading: false }), 0, 0, 0, q); void cl;
+        for (let i = 0; i <= 8; i++) { const a2 = Math.PI * (0.15 + 0.7 * i / 8); cyl(K, H * 0.02, H * 0.02, [0, 0, 0.02], [Math.cos(a2) * R, Math.sin(a2) * R, 0.02], S(0x3a2a1a), q); }
+        noSh(add(new T.CircleGeometry(R * 0.3, 12, Math.PI * 0.15, Math.PI * 0.7), S(0xf0e0b0, { side: T.DoubleSide }), 0, R * 0.25, 0.03, q)); q.rotation.z = 0; anims.push(t => { q.rotation.y = Math.sin(t * 0.8 + ph) * 0.3; }); return { top: H * 0.2 + R }; }
+      case 'wall': { const wd = H * (op.w || 2.4), m = op.glass ? new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.5, transparent: true, opacity: 0.35, side: T.DoubleSide, depthWrite: false }) : S(c, { roughness: 0.85 }); const w = add(new T.BoxGeometry(wd, H * 1.4, H * (op.glass ? 0.04 : 0.15)), m, 0, H * 0.7, 0, b);
+        if (!op.glass) for (let i = -2; i <= 2; i++) add(new T.BoxGeometry(H * 0.1, H * 1.6, H * 0.2), S(0x4a3420), i * wd / 4.5, H * 0.8, 0, b); else { if (op.glass) noSh(w); anims.push(t => { m.opacity = 0.25 + 0.12 * Math.sin(t * 2 + ph); }); } return { top: H * 1.6 }; }
+      case 'hand': { const m = op.ghost ? K.ghostM(c) : S(c, { roughness: 0.7 }); cyl(K, H * 0.16, H * 0.2, [0, 0, 0], [0, H * 0.9, 0], m, b); const pa = add(new T.BoxGeometry(H * 0.45, H * 0.4, H * 0.15), m, 0, H * 1.05, 0, b); void pa;
+        const fs = [-1.5, -0.5, 0.5, 1.5].map(i => cone(K, H * 0.05, [i * H * 0.1, H * 1.2, 0], [i * H * 0.14, H * 1.6, H * 0.12], m, b)); cone(K, H * 0.06, [H * 0.22, H * 1.0, 0], [H * 0.4, H * 1.25, H * 0.1], m, b); void fs;
+        disc(H * 0.45, op.pool || 0x200a30, 0.6); anims.push(t => { b.rotation.y = Math.sin(t * 0.9 + ph) * 0.4; b.rotation.z = Math.sin(t * 1.3 + ph) * 0.08; }); return { top: H * 1.7 }; }
+      case 'tendril': { const m = S(c, { roughness: 0.6, flatShading: false }), n = op.n || 1, sl = H * (op.h || 0.4), R0 = H * (op.R || 0.12), chains = [];
+        for (let j = 0; j < n; j++) { let par = grp(K, (j - (n - 1) / 2) * H * 0.45, 0, 0, b); const segs = []; par.rotation.y = j * 2.1;
+          for (let i = 0; i < 6; i++) { const r1 = R0 * (1 - i * 0.15), r2 = R0 * (1 - (i + 1) * 0.15); add(new T.CylinderGeometry(Math.max(r2, H * 0.015), r1, sl, 9), m, 0, sl / 2, 0, par); add(new T.SphereGeometry(r1, 9, 7), m, 0, 0, 0, par);
+            if (op.suckers) noSh(add(new T.SphereGeometry(r1 * 0.35, 6, 4), S(0xf0c0b0), 0, sl * 0.5, r1 * 0.85, par)); const nx = grp(K, 0, sl, 0, par); segs.push(par); par = nx; }
+          chains.push(segs); }
+        anims.push(t => chains.forEach((sg, j) => sg.forEach((q, i) => { if (i) q.rotation.z = Math.sin(t * 1.8 + i * 0.6 + j * 1.3 + ph) * 0.22; q.rotation.x = Math.cos(t * 1.3 + i * 0.5 + j + ph) * (i ? 0.12 : 0.05); })));
+        disc(H * 0.4, 0x101020, 0.5); return { top: sl * 5.5 }; }
+      case 'chakram': { const q = grp(K, 0, H * 0.7, 0, b), m = S(c, { metalness: 0.8, roughness: 0.2 }); ring(K, H * 0.35, H * 0.05, m, 0, 0, 0, q); for (let i = 0; i < 6; i++) { const a2 = i * Math.PI / 3; const bl = add(new T.ConeGeometry(H * 0.08, H * 0.3, 4), m, Math.cos(a2) * H * 0.45, 0, Math.sin(a2) * H * 0.45, q); bl.rotation.set(0, -a2, -Math.PI / 2); bl.scale.z = 0.3; }
+        ring(K, H * 0.5, H * 0.02, glowM(op.glow || c, 0.6), 0, 0, 0, q); q.rotation.x = Math.PI / 2; anims.push(t => { q.rotation.y = t * 8; }); hov(q, H * 0.7, H * 0.06, 3); return { top: H * 1.3 }; }
+      case 'missile': { const q = grp(K, 0, H * 1.6, 0, b), m = S(c, { metalness: 0.6, roughness: 0.3 }); add(new T.CylinderGeometry(H * 0.25, H * 0.25, H * 1.4, 12), m, 0, 0, 0, q); const nz = add(new T.ConeGeometry(H * 0.25, H * 0.5, 12), S(0xc03020), 0, -H * 0.95, 0, q); nz.rotation.x = Math.PI;
+        for (let i = 0; i < 4; i++) { const f = add(new T.BoxGeometry(H * 0.02, H * 0.35, H * 0.3), m, Math.cos(i * 1.57) * H * 0.3, H * 0.55, Math.sin(i * 1.57) * H * 0.3, q); f.rotation.y = -i * 1.57; }
+        const ex = noSh(add(new T.ConeGeometry(H * 0.2, H * 0.8, 10, 1, true), glowM(op.glow || 0xd0e8ff, 0.55), 0, H * 1.1, 0, q)); disc(H * 0.6, 0xff4030, 0.3); anims.push(t => { ex.scale.y = 0.8 + 0.4 * Math.abs(Math.sin(t * 12)); }); hov(q, H * 1.6, H * 0.1); return { top: H * 2.6 }; }
+      case 'rock': { const q = grp(K, 0, op.float ? H * 1.0 : H * 0.45, 0, b), r0 = add(new T.DodecahedronGeometry(H * 0.45, 0), S(c, { roughness: 0.95 }), 0, 0, 0, q); r0.scale.set(1, 0.85, 1.1);
+        const vn = noSh(add(new T.DodecahedronGeometry(H * 0.46, 0), new T.MeshBasicMaterial({ color: op.glow || 0xff6a1a, wireframe: true, transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false }), 0, 0, 0, q)); vn.scale.copy(r0.scale);
+        anims.push(t => { vn.material.opacity = 0.35 + 0.35 * Math.abs(Math.sin(t * 2.5 + ph)); if (op.float) q.rotation.y = t * 0.5; }); if (op.float) hov(q, H * 1.0, H * 0.08); return { top: op.float ? H * 1.5 : H * 0.9 }; }
+      case 'egg': { const m = S(c, { flatShading: false, roughness: 0.5 }), e = add(new T.SphereGeometry(H * 0.32, 18, 14), m, 0, H * 0.42, 0, b); e.scale.y = 1.35;
+        if (op.spots) for (let i = 0; i < 9; i++) { const v = Math.acos(1 - 2 * (i + 0.5) / 9), u = i * 2.4, sp = noSh(add(new T.SphereGeometry(H * 0.06, 6, 5), S(op.spots), Math.sin(v) * Math.cos(u) * H * 0.31, H * 0.42 + Math.cos(v) * H * 0.42, Math.sin(v) * Math.sin(u) * H * 0.31, b)); sp.scale.set(1, 1, 0.3); sp.lookAt(0, H * 0.42, 0); }
+        if (op.web) for (let i = 0; i < 5; i++) ring(K, H * 0.33, H * 0.008, S(0xe8e8d8), 0, H * 0.42, 0, b, i * 0.6);
+        if (op.glow) disc(H * 0.45, op.glow, 0.3); anims.push(t => { e.rotation.z = 0.06 * Math.sin(t * (op.shake ? 9 : 2) + ph); }); return { top: H * 0.9 }; }
+      case 'pool': { const R = H * (op.R || 0.9), d = disc(R, c, op.op || 0.45, 0.25); ring(K, R, H * 0.025, glowM(c, 0.85), 0, 0.35, 0, b);
+        if (op.flame) { const fl = [0, 1, 2, 3, 4, 5].map(i => noSh(add(new T.ConeGeometry(H * 0.12, H * 0.6, 7), glowM(op.flame, 0.6), Math.cos(i) * R * 0.5, H * 0.3, Math.sin(i) * R * 0.5, b))); anims.push(t => fl.forEach((f, i) => f.scale.y = 0.6 + 0.6 * Math.abs(Math.sin(t * 6 + i)))); }
+        if (op.rune) { const rn = ring(K, R * 0.7, H * 0.015, glowM(c, 0.9), 0, 0.4, 0, b); for (let i = 0; i < 6; i++) noSh(add(new T.BoxGeometry(H * 0.04, H * 0.01, R * 0.55), glowM(c, 0.8), 0, 0.42, 0, b)).rotation.y = i * Math.PI / 3; anims.push(t => { rn.rotation.z = t; }); }
+        anims.push(t => { d.material.opacity = (op.op || 0.45) * (0.75 + 0.25 * Math.sin(t * 2.5 + ph)); }); return { top: H * 0.5, ls: 3.5 }; }
+      case 'machine': { const m = S(c, { metalness: 0.6, roughness: 0.35 }), d = S(0x2e3036, { metalness: 0.6 }); add(new T.BoxGeometry(H * 0.9, H * 0.25, H * 0.9), d, 0, H * 0.12, 0, b); add(new T.BoxGeometry(H * 0.6, H * 0.9, H * 0.6), m, 0, H * 0.7, 0, b);
+        [-1, 1].forEach(sx => cyl(K, H * 0.06, H * 0.06, [sx * H * 0.35, H * 0.2, H * 0.2], [sx * H * 0.35, H * 1.2, -H * 0.1], d, b)); const cr = add(new T.SphereGeometry(H * 0.2, 12, 9), lit(op.glow || 0x6ad0ff, 1), 0, H * 1.35, 0, b); ring(K, H * 0.32, H * 0.03, glowM(op.glow || 0x6ad0ff, 0.8), 0, H * 1.35, 0, b);
+        anims.push(t => { cr.material.emissiveIntensity = 0.6 + 0.6 * Math.abs(Math.sin(t * 4 + ph)); }); return { top: H * 1.6 }; }
+      case 'flag': { cyl(K, H * 0.04, H * 0.04, [0, 0, 0], [0, H * 2, 0], S(0x5a4a3a), b); const fl = add(new T.PlaneGeometry(H * 0.8, H * 0.55, 6, 1), S(c, { side: T.DoubleSide }), H * 0.42, H * 1.65, 0, b);
+        noSh(add(new T.CircleGeometry(H * 0.12, 12), S(0xf0e0a0, { side: T.DoubleSide }), H * 0.42, H * 1.65, 0.02, b)); anims.push(t => { fl.rotation.y = Math.sin(t * 2.5 + ph) * 0.25; }); disc(H * 0.5, c, 0.2); return { top: H * 2.1 }; }
+      case 'geyser': { const cl = noSh(add(new T.CylinderGeometry(H * 0.2, H * 0.35, H * 1.8, 14, 1, true), new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.3, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false }), 0, H * 0.9, 0, b));
+        const sp = [0, 1, 2, 3, 4, 5].map(i => noSh(add(new T.SphereGeometry(H * 0.07, 6, 5), glowM(0xeaf6ff, 0.8), 0, H * 1.8, 0, b))); disc(H * 0.5, c, 0.35); add(new T.TorusGeometry(H * 0.4, H * 0.08, 6, 14), S(0x6a6058), 0, 0.2, 0, b).rotation.x = Math.PI / 2;
+        anims.push(t => { cl.scale.y = 0.85 + 0.15 * Math.sin(t * 6 + ph); sp.forEach((x, i) => { const u = (t * 0.9 + i / 6) % 1; x.position.set(Math.cos(i) * u * H * 0.5, H * (1.8 + u * 0.3 - u * u * 0.8), Math.sin(i) * u * H * 0.5); }); }); return { top: H * 2 }; }
+      case 'hourglass': { const q = grp(K, 0, H * 0.9, 0, b), gm = new T.MeshStandardMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.35, roughness: 0.05 }), fr = S(0xb08a3a, { metalness: 0.7 });
+        [1, -1].forEach(sy => { const cn = add(new T.ConeGeometry(H * 0.3, H * 0.5, 14, 1, true), gm, 0, sy * H * 0.25, 0, q); cn.rotation.x = sy > 0 ? Math.PI : 0; add(new T.CylinderGeometry(H * 0.36, H * 0.36, H * 0.06, 14), fr, 0, sy * H * 0.52, 0, q); });
+        for (let i = 0; i < 3; i++) cyl(K, H * 0.025, H * 0.025, [Math.cos(i * 2.1) * H * 0.33, -H * 0.5, Math.sin(i * 2.1) * H * 0.33], [Math.cos(i * 2.1) * H * 0.33, H * 0.5, Math.sin(i * 2.1) * H * 0.33], fr, q);
+        const sd = add(new T.ConeGeometry(H * 0.22, H * 0.25, 14), lit(c, 0.6), 0, -H * 0.38, 0, q); void sd; anims.push(t => { q.rotation.y = t * 0.5; }); hov(q, H * 0.9, H * 0.06); return { top: H * 1.5 }; }
+      case 'claw': { const m = S(c, { metalness: 0.7, roughness: 0.3 }), q = grp(K, 0, H * 2, 0, b); cyl(K, H * 0.05, H * 0.05, [0, H * 1.5, 0], [0, 0, 0], S(0x3a3a3a), q); add(new T.CylinderGeometry(H * 0.3, H * 0.3, H * 0.25, 10), m, 0, 0, 0, q);
+        const fs = [0, 1, 2].map(i => { const f = grp(K, Math.cos(i * 2.1) * H * 0.25, -H * 0.1, Math.sin(i * 2.1) * H * 0.25, q); cyl(K, H * 0.05, H * 0.04, [0, 0, 0], [Math.cos(i * 2.1) * H * 0.2, -H * 0.6, Math.sin(i * 2.1) * H * 0.2], m, f); return f; });
+        anims.push(t => { const o2 = 0.3 + 0.3 * Math.sin(t * 1.5 + ph); fs.forEach((f, i) => { f.rotation.set(Math.sin(i * 2.1) * o2, 0, -Math.cos(i * 2.1) * o2); }); q.position.y = H * 2 + Math.sin(t * 0.8 + ph) * H * 0.2; }); disc(H * 0.5, 0xff4030, 0.25); return { top: H * 3.5 }; }
+      case 'mortar': { const m = S(c, { metalness: 0.6, roughness: 0.35 }); add(new T.CylinderGeometry(H * 0.5, H * 0.6, H * 0.3, 10), S(0x3a3a3a), 0, H * 0.15, 0, b); cyl(K, H * 0.25, H * 0.2, [0, H * 0.3, 0], [0, H * 1.3, H * 0.5], m, b); ring(K, H * 0.22, H * 0.05, m, 0, H * 1.2, H * 0.45, b, 1.15); return { top: H * 1.4 }; }
+      case 'gem': { const q = grp(K, 0, H * 0.6, 0, b), m = glass(c, 0.9), g0 = add(new T.IcosahedronGeometry(H * 0.25, 0), m, 0, 0, 0, q); g0.scale.y = 1.3; noSh(add(new T.SphereGeometry(H * 0.36, 12, 9), glowM(c, 0.18), 0, 0, 0, q)); spin(q, 1.2); hov(q, H * 0.6, H * 0.08); return { top: H * 1 }; }
+      case 'balloon': { const R = H * 0.32, m = S(c, { flatShading: false, roughness: 0.4 }); add(new T.SphereGeometry(R, 16, 12), m, 0, H * 1.0, 0, b).scale.y = 1.15; add(new T.ConeGeometry(R * 0.2, R * 0.3, 8), m, 0, H * 1.0 - R * 1.2, 0, b).rotation.x = Math.PI;
+        [-1, 1].forEach(sx => noSh(add(new T.SphereGeometry(R * 0.12, 8, 6), eyeM(0x101010), sx * R * 0.35, H * 1.05, R * 0.95, b))); hov(b, 0, H * 0.1, 1.5); return { top: H * 1.4 }; }
+      case 'cage': { const m = S(c, { metalness: 0.7, roughness: 0.3 }); for (let i = 0; i < 8; i++) { const a2 = i * Math.PI / 4; cyl(K, H * 0.03, H * 0.03, [Math.cos(a2) * H * 0.45, 0, Math.sin(a2) * H * 0.45], [Math.cos(a2) * H * 0.45, H * 1.2, Math.sin(a2) * H * 0.45], m, b); }
+        [0.05, 1.2].forEach(y => ring(K, H * 0.45, H * 0.04, m, 0, H * y, 0, b)); if (op.glow) disc(H * 0.45, op.glow, 0.35); return { top: H * 1.3 }; }
+    }
+    return 0;
+  }
+  // [이름 정규식, 모양, 색, 크기(플레이어 키 배수), 옵션]
+  const OBJ = [
+    // ── 구슬 · 혼 · 에테르
+    [/^(진홍빛 구슬|아라미타마 탄환|임계 중력|홍염)$/, 'orb', 0xff3a3a, 0.9],
+    [/^(칠흑빛 구슬|검은 가래침|마력 압축체|중력구슬|한의 음색|부정한 혼)$/, 'orb', 0x8a4aff, 0.9, { dark: 1 }],
+    [/^(성화|옥월광|순수한 혼|환상의 빛구슬)$/, 'orb', 0xfff4d0, 0.8, { ring: 1 }],
+    [/^(무도의 기백|이름 없는 정신|압축차원|번갯불|전류)$/, 'orb', 0xb06aff, 0.8, { ring: 1 }],
+    [/^(폭군의 눈동자|땅의 에테르|아라미타마|물 구슬|소금물 구슬|액화 핵)$/, 'orb', 0x4ab0ff, 0.8],
+    [/^(대지의 에테르)$/, 'orb', 0x9a5aff, 0.8],
+    [/^(타오르는 별|화염 작렬|화염의 영혼|텐구불|용의 화염|불꽃의 시)$/, 'orb', 0xff7a1a, 0.8, { flame: 1 }],
+    [/^(보이드의 불)$/, 'orb', 0x6a2aff, 0.9, { flame: 1, dark: 1 }],
+    [/^(방전의 영혼)$/, 'orb', 0xffe04a, 0.8, { ring: 1 }],
+    [/^(빙결의 영혼|블리자드 기둥)$/, 'orb', 0x9fe6ff, 0.9, { ring: 1 }],
+    [/^(마과학 폭뢰)$/, 'orb', 0xffd040, 0.8, { ring: 1 }],
+    [/^(사랑의 음색)$/, 'orb', 0xff6aa8, 0.7],
+    [/^(불협화음)$/, 'orb', 0xc06aff, 0.7, { ring: 1 }],
+    [/^(모래공)$/, 'orb', 0xd8b070, 1.2],
+    [/^(물덩어리|암흑의 빗물)$/, 'slime', 0x3a7ad8, 0.9],
+    [/^(풍단)$/, 'orb', 0x7aff9a, 1.6, { ring: 1 }],
+    [/^(뇌절)$/, 'orb', 0xc08aff, 1.6, { ring: 1 }],
+    // ── 결정 · 보석
+    [/^(허무의 결정)$/, 'crystal', 0x7a6aa8, 1],
+    [/^(결정석|편속성 크리스탈)$/, 'crystal', 0xd87aff, 1.6, { ground: 1, cluster: 1 }],
+    [/^(빛바랜 크리스탈)$/, 'crystal', 0xe8eef4, 1.8, { ground: 1, cluster: 1 }],
+    [/^(성석 덩어리)$/, 'crystal', 0x6ad0ff, 2.4, { ground: 1, cluster: 1 }],
+    [/^(보이드의 결정)$/, 'crystal', 0x4a2a7a, 1.4],
+    [/^(마수정)$/, 'gem', 0xb06aff, 0.8],
+    [/^(큰 마수정)$/, 'gem', 0xb06aff, 1.6],
+    [/^(바람의 보주)$/, 'gem', 0x6aff9a, 0.9],
+    // ── 폭탄
+    [/^(고통의 봄|굴삭용 폭탄)$/, 'bomb', 0x5a5a62, 1],
+    [/^(용암 봄|알라그 네이팜)$/, 'bomb', 0xd04a1a, 1, { fire: 0xff6a1a }],
+    [/^(치유의 봄)$/, 'bomb', 0x4a8ad8, 1, { fire: 0x8ad0ff }],
+    [/^(서리 봄)$/, 'bomb', 0x9fd8f0, 0.9, { fire: 0xd8f6ff }],
+    [/^(알라그 봄|대형 폭탄)$/, 'bomb', 0xe0702a, 2.4],
+    [/^(알라그 벌룬)$/, 'balloon', 0xd04a3a, 0.7],
+    [/^(사면 폭탄 \(테트라밤\)|사면 폭탄|특수 폭탄)$/, 'bomb', 0x6a6a7a, 0.9, { spiky: 1 }],
+    [/^(리어가드 폭뢰)$/, 'bomb', 0xe08a2a, 0.7],
+    [/^(바위폭탄)$/, 'rock', 0x7a5a3a, 1.2],
+    [/^(시한 봄)$/, 'bomb', 0x4a4a52, 2.4, { fire: 0xff4a3a }],
+    [/^(차원 폭탄)$/, 'bomb', 0x3a3a52, 1.5, { spiky: 1, fire: 0xff4a8a }],
+    [/^(자폭 코자)$/, 'bomb', 0xa07a4a, 0.7],
+    [/^(화약통)$/, 'barrel', 0x8a5a2a, 1, { fuse: 1 }],
+    // ── 슬라임 · 액체
+    [/^(산의 유미즙)$/, 'slime', 0x7ae08a, 1.5],
+    [/^(산의 피)$/, 'slime', 0xd03a3a, 0.7],
+    [/^(산의 진물)$/, 'slime', 0x3a7ad8, 0.7],
+    [/^(오염된 젤)$/, 'slime', 0x8a3ad0, 1],
+    [/^(점액 방울)$/, 'slime', 0xd8f0c0, 0.9],
+    [/^(화농)$/, 'slime', 0xc8d06a, 1.4],
+    [/^(분노한 액체)$/, 'whirl', 0x4ab0ff, 2],
+    [/^(액체 핵)$/, 'orb', 0x4ab0ff, 2, { ring: 1 }],
+    // ── 회오리 · 바람
+    [/^(진공 칼날|신역의 선풍|선풍|선풍 정령|진공파)$/, 'whirl', 0x7aff9a, 1.2],
+    [/^(질풍)$/, 'whirl', 0xf0e8d0, 1.5],
+    [/^(바람 원소)$/, 'whirl', 0x9affc0, 1.5],
+    // ── 구름 · 연기
+    [/^(고래 기름)$/, 'cloud', 0x3a342a, 1.4],
+    [/^(독소 비늘가루)$/, 'cloud', 0x9a5ad0, 1.4],
+    [/^(밤의 연기)$/, 'cloud', 0x4a2a6a, 1.4],
+    [/^(암운)$/, 'cloud', 0x2a2a34, 1, { bolt: 0xc08aff }],
+    [/^(대암운)$/, 'cloud', 0x2a2a34, 2, { bolt: 0xc08aff }],
+    [/^(파동운)$/, 'cloud', 0x5a6a8a, 1.4, { bolt: 0x9ad0ff }],
+    [/^(오염물질)$/, 'orb', 0x5a3a7a, 0.9, { dark: 1 }],
+    // ── 기둥 · 탑 · 석상
+    [/^(고대의 조각상)$/, 'pillar', 0x4a4a52, 1.5, { h: 2.2, head: 1 }],
+    [/^(석탑)$/, 'pillar', 0x8a8478, 1.6, { h: 2.2 }],
+    [/^(백마법 석탑)$/, 'pillar', 0xf0ece0, 1.2, { h: 2, glow: 0xfff4c0 }],
+    [/^(달라가브의 잔해)$/, 'pillar', 0x5a4a5a, 3, { h: 3, glow: 0xff6a3a }],
+    [/^(통제의 탑)$/, 'pillar', 0x9a9488, 2, { h: 2.2, glow: 0x6ad0ff }],
+    [/^(지배의 탑)$/, 'pillar', 0x9a9488, 3, { h: 2.4, glow: 0xffd060 }],
+    [/^(복종의 탑)$/, 'pillar', 0x9a9488, 1.6, { h: 2, glow: 0xff6a6a }],
+    [/^(부정한 탑)$/, 'pillar', 0x8a3a4a, 1.4, { h: 1.6, round: 1, glow: 0xff4a6a }],
+    [/^(에테르 변환기)$/, 'pillar', 0x6a6a7a, 1.6, { h: 2, round: 1, glow: 0xb06aff }],
+    [/^(블리자가 기둥)$/, 'crystal', 0x9fe6ff, 2, { ground: 1, cluster: 1 }],
+    [/^(거미줄 매듭)$/, 'pillar', 0xe8e8d8, 1.2, { h: 1.8, thin: 1, round: 1 }],
+    // ── 밟는 탑 (장판형 기둥)
+    [/^(신념|참회의 방|파동 방사)$/, 'tower', 0xb08aff, 1],
+    [/^(자비의 기둥 \/ 탑|자비의 기둥)$/, 'tower', 0xff4a4a, 1],
+    [/^(응징의 빛줄기)$/, 'tower', 0x9a4aff, 1],
+    [/^(정화의 빛)$/, 'tower', 0xfff4c0, 1],
+    [/^(번개 기둥)$/, 'tower', 0xc08aff, 1],
+    [/^(북염)$/, 'tower', 0xff6a1a, 1],
+    // ── 바닥 장판형 물체
+    [/^(알라그 구속장치)$/, 'pool', 0x4ab0ff, 1.2, { rune: 1 }],
+    [/^(압력 필드)$/, 'pool', 0xb06aff, 1.6, { rune: 1 }],
+    [/^(영검의 불꽃)$/, 'pool', 0xff6a1a, 1.4, { flame: 0xffa040 }],
+    [/^(청린 연료)$/, 'pool', 0x2a6ad8, 1.2, { op: 0.6 }],
+    [/^(아인 소프)$/, 'pool', 0x6aff8a, 1.6, { op: 0.35 }],
+    [/^(알라그 중력)$/, 'pool', 0x1a0a2a, 1.2, { op: 0.75 }],
+    [/^(낙하지점)$/, 'pool', 0x3a1a0a, 2, { op: 0.55 }],
+    [/^(입체마법진)$/, 'orb', 0x9a6aff, 1.8, { ring: 1 }],
+    [/^(모조 성역)$/, 'cage', 0xffd060, 1.2, { glow: 0xfff0a0 }],
+    [/^(구속 장치|쇠사슬)$/, 'cage', 0x6a6a72, 0.9],
+    [/^(현무 결계)$/, 'pool', 0x4ad0a0, 2, { rune: 1 }],
+    // ── 문 · 차원 틈
+    [/^(차원의 틈새|보이드의 틈)$/, 'portal', 0xb06aff, 1.2],
+    [/^(이계의 문|금단의 문)$/, 'portal', 0x8a4aff, 1.4, { gate: 1 }],
+    [/^(소환의 문)$/, 'portal', 0x4a2a6a, 1.4, { gate: 1 }],
+    // ── 기계 · 포탑 · 비트
+    [/^(마도 포탑 I|마도 포탑 II)$/, 'turret', 0x8a8a96, 1, { twin: 0 }],
+    [/^(기구 포탑)$/, 'turret', 0x8a6a4a, 1, { balloon: 0xd8c080 }],
+    [/^(고대 기공병기)$/, 'turret', 0xa08a5a, 1.4, { twin: 1 }],
+    [/^(XLIII식 박격포)$/, 'mortar', 0x6a6a72, 1.4],
+    [/^(증기 비트|프로토 비트|실험형 비트)$/, 'bit', 0x9a9aa8, 0.6],
+    [/^(리어가드 비트|헥사롤러 비트)$/, 'bit', 0x8a8a96, 0.9, { eye: 0xff4a3a }],
+    [/^(경보)$/, 'bit', 0x6a6a72, 0.5, { eye: 0xb06aff, ground: 1 }],
+    [/^(연금술 엔진)$/, 'machine', 0x6a4a8a, 1.4, { glow: 0xb06aff }],
+    [/^(에테르 집적기)$/, 'machine', 0x6a6a7a, 1.4, { glow: 0x6ad0ff }],
+    [/^(마도 필드 변압기)$/, 'machine', 0x7a7a6a, 1.6, { glow: 0x6ad0ff }],
+    [/^(마도 강화 포드)$/, 'machine', 0x8a8a96, 2.2, { glow: 0xff6a3a }],
+    [/^(신형 폭파장치)$/, 'machine', 0x7a5a3a, 1.2, { glow: 0xff4a3a }],
+    [/^(무인 채굴기)$/, 'machine', 0xc09a3a, 1.2, { glow: 0xffd060 }],
+    [/^(청린수 탱크)$/, 'barrel', 0x6a7a8a, 1.4, { tank: 1 }],
+    [/^(대용량 청린수 탱크)$/, 'barrel', 0x6a7a8a, 2.2, { tank: 1 }],
+    [/^(마도 죽음손아귀)$/, 'claw', 0x8a8a96, 1.2],
+    [/^(증기 미사일)$/, 'missile', 0x8a8a96, 2.4],
+    [/^(미사일|노동 미사일)$/, 'missile', 0x8a8a96, 0.8],
+    [/^(에테르 차크람)$/, 'chakram', 0x9ad0ff, 1, { glow: 0x6ad0ff }],
+    [/^(마도 차크람|암석 절단날)$/, 'chakram', 0x8a8a96, 1.4, { glow: 0xff8a3a }],
+    [/^(노동 톱니바퀴)$/, 'chakram', 0xb08a4a, 2],
+    // ── 바위 · 잔해 · 메테오
+    [/^(잔해더미|고물)$/, 'rubble', 0x7a6a5a, 1.8],
+    [/^(메테오|달조각|별의 파편|퀘이사)$/, 'rock', 0x5a4a40, 1.8, { float: 1 }],
+    [/^(압축된 덩어리)$/, 'rock', 0x3a2a4a, 1, { glow: 0xb06aff }],
+    [/^(압축세계의 잔향|압축세계의 흔적|압축세계의 파문)$/, 'rock', 0x3a2a4a, 1.1, { float: 1, glow: 0xb06aff }],
+    // ── 알 · 고치
+    [/^(즈의 알|소르 카이 안즈 알|소르 카이 알)$/, 'egg', 0xe8dcc0, 1.2, { spots: 0x8a6a4a, shake: 1 }],
+    [/^(코츄 고치)$/, 'egg', 0x8ac06a, 1.1, { web: 1 }],
+    [/^(빛의 고치)$/, 'egg', 0xfff4d0, 1.8, { glow: 0xfff4c0 }],
+    [/^(커다란 빛의 고치)$/, 'egg', 0xfff4d0, 2.8, { glow: 0xfff4c0 }],
+    // ── 식물
+    [/^(포자 주머니)$/, 'plant', 0xb0a06a, 1, { spore: 0xd8e08a }],
+    [/^(작은 포자 주머니)$/, 'plant', 0xb0a06a, 0.6, { spore: 0xd8e08a }],
+    [/^(장미 봉오리)$/, 'plant', 0xd03a5a, 0.7, { bud: 1 }],
+    [/^(장미 열매)$/, 'plant', 0xe05a3a, 0.8],
+    [/^(몰볼 열매)$/, 'plant', 0x6aa04a, 0.6, { spore: 0xa0d06a }],
+    [/^(커다란 몰볼 열매)$/, 'plant', 0x6aa04a, 1, { spore: 0xa0d06a }],
+    [/^(영목 덩굴)$/, 'tendril', 0x4a6a3a, 1, { n: 3, h: 0.35 }],
+    // ── 촉수 · 머리카락 · 손
+    [/^(크라켄의 촉수)$/, 'tendril', 0xa04a5a, 1.2, { suckers: 1 }],
+    [/^(크라켄의 다리)$/, 'tendril', 0xa04a5a, 2.4, { suckers: 1, R: 0.18 }],
+    [/^(아미키리 다리)$/, 'tendril', 0xc05a3a, 1.8, { R: 0.16 }],
+    [/^(원한의 머리카락)$/, 'tendril', 0x1a1a22, 1],
+    [/^(머리카락 포박)$/, 'tendril', 0x1a1a22, 1.2, { n: 3 }],
+    [/^(그림자 손)$/, 'hand', 0x2a1a3a, 1.2, { ghost: 1 }],
+    // ── 눈 · 머리
+    [/^(부릅뜬 눈알)$/, 'eye', 0xd03a3a, 1.4],
+    [/^(용머리|안개 머리)$/, 'orb', 0x9fe6ff, 1.6, { ring: 1 }],
+    // ── 책 · 그림 · 인형
+    [/^(128페이지|256페이지|고대의 책)$/, 'page', 0xb06aff, 1],
+    [/^(불의 그림)$/, 'paint', 0xd04a2a, 1.6],
+    [/^(바람의 그림)$/, 'paint', 0x4ab06a, 1.6],
+    [/^(물의 그림|폭포 그림)$/, 'paint', 0x3a7ad8, 1.6],
+    [/^(땅의 그림)$/, 'paint', 0x9a7a4a, 1.6],
+    [/^(칼카)$/, 'doll', 0xc03a3a, 1.5],
+    [/^(브리나)$/, 'doll', 0x3a6ad0, 1.5],
+    [/^(누더기 키메라)$/, 'doll', 0x8a6a5a, 1],
+    [/^(마과학물질 99번|마과학물질 66번|마과학물질 33번)$/, 'orb', 0x6aff9a, 1, { ring: 1 }],
+    // ── 칼 · 창 · 기타
+    [/^(찬드라하스)$/, 'blade', 0xc8d0d8, 1.6, { glow: 0x6ad0ff }],
+    [/^(요도 아메노하바키리)$/, 'blade', 0x8a2a3a, 2, { glow: 0xff3a4a }],
+    [/^(투창 궁니르|투척창)$/, 'blade', 0xd8d0b0, 1.6, { spear: 1, h: 2.6 }],
+    [/^(춤추는 부채)$/, 'fan', 0xd04a5a, 1.6],
+    [/^(방풍벽)$/, 'wall', 0x8a6a4a, 1.4],
+    [/^(제1 마법 장벽)$/, 'wall', 0x6ad0ff, 2, { glass: 1, w: 3 }],
+    [/^(카누바누 우상)$/, 'totem', 0x8a6a3a, 1.4, { wing: 1 }],
+    [/^(몰라쟈쟈의 제기)$/, 'totem', 0x9a7a4a, 1, { n: 2 }],
+    [/^(빛나는 비늘 전투단 깃발)$/, 'flag', 0x3a6ad0, 1.2],
+    [/^(간헐천)$/, 'geyser', 0x6ab0e8, 1.2],
+    [/^(죽음의 모래시계)$/, 'hourglass', 0xd8b070, 1.4],
+    [/^(암운의 물병)$/, 'barrel', 0x3a2a4a, 1.2],
+    [/^(사룡의 발톱)$/, 'blade', 0xb02a2a, 1.4, { glow: 0xff3a3a }],
+    [/^(사룡의 이빨)$/, 'blade', 0x3a6ad0, 1.4, { spear: 1, h: 2.6, glow: 0x6ad0ff }],
+    [/^니드호그의 눈/, 'eye', 0xd03a2a, 3],
+    [/^(얼음불 문장)$/, 'tower', 0x9a6aff, 1],
+    [/^(빛 구슬)$/, 'orb', 0xf0e080, 0.8, { ring: 1 }],
+    [/^(투기탄)$/, 'orb', 0xff7a3a, 0.9, { flame: 1 }],
+    [/^(마도 필드 발생기)$/, 'machine', 0x8a8a96, 1.4, { glow: 0x6ad0ff }],
+    [/^(나무)$/, 'tree', 0x3a7a3a, 1.4],
+    [/^(보이드 정령)$/, 'orb', 0x4a2a8a, 0.9, { flame: 1, dark: 1 }],
+    [/^(그림자 죄수)$/, 'doll', 0x1a1a22, 1, { eye: 0xb06aff }],
+    [/^(도미니온)$/, 'doll', 0xd8c8a0, 2],
+    [/^(타락의 증거)$/, 'crystal', 0x6a3a8a, 2.4],
+  ];
+  window.JamMD.raid(function objs(K, n) {
+    for (const e of OBJ) if (e[0].test(n)) { const o = objShape(K, e[1], e[2], e[3] || 1, e[4]); if (o) return Object.assign({ ls: 4 }, o); }
+    return 0;
+  });
 })();
