@@ -385,7 +385,8 @@
 
   const PTABS = [['ps', '요약'], ['pdmg', '딜·버스트'], ['death', '사망·전멸'], ['mit', '기믹·경감'], ['ppl', '파티원']];
   const FTABS = [['fbp', '🌟 칭찬스티커'], ['fbn', '📝 오답노트']];
-  const CTABS = [['sum', '성적표'], ['an', '딜사이클·점검'], ['aura', '버프·디버프'], ['tl', '타임라인'], ['why', '점수 해설'], ['tutor', '1:1 과외'], ['reel', '릴 과외']];
+  const CTABS = [['sum', '성적표'], ['an', '딜사이클·점검'], ['aura', '버프·디버프'], ['tl', '타임라인'], ['why', '점수 해설']];
+  const TTABS = [['tutor', '⚡ 단기속성반'], ['reel', '📚 장기집중반']];
   const TABS = [['sum', '개요'], ['an', '분석'], ['death', '사망·전멸'], ['mit', '큰 공격·경감'], ['dmg', '딜량'], ['heal', '치유량'], ['taken', '받은 피해'], ['aura', '버프·디버프'], ['tl', '시전 타임라인']];
   function head(S) {
     const f = S.fight, R = S.R;
@@ -395,9 +396,9 @@
       ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span>${window.JamFB ? `<button type="button" class="jppt"${S.mode === 'fb' ? '' : ' hidden'} title="오늘 릴의 칭찬스티커·오답노트를 발표용 슬라이드로">🎞 종합 피드백</button>` : ''}</div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
       <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
-      <div class="jmode" role="group" aria-label="보기">${S.opt.cmpSquad ? '<button type="button" class="jcmp" aria-pressed="false">📊 트라이 비교<small>공격대에 담은 판만</small></button>' : ''}${window.JamFB ? `<button type="button" data-mode="fb" aria-pressed="${S.mode === 'fb'}">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>` : ''}<button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div>
-      ${S.mode === 'coach' ? `<div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}"><i style="background:${ROLE_C[roleOf(p.job)]}">${esc(jobKo(p.job))}</i>${esc(p.name)}${(S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>` : ''}
-      <div class="tabs" role="tablist">${(S.mode === 'fb' ? FTABS : S.mode === 'party' ? PTABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []).concat(gdSet(S) ? [['gd', '📖 공략 보기']] : []) : CTABS).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>`;
+      <div class="jmode" role="group" aria-label="보기">${S.opt.cmpSquad ? '<button type="button" class="jcmp" aria-pressed="false">📊 트라이 비교<small>공격대에 담은 판만</small></button>' : ''}${window.JamFB ? `<button type="button" data-mode="fb" aria-pressed="${S.mode === 'fb'}">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>` : ''}<button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button>${window.JamTutor ? `<button type="button" data-mode="tutor" aria-pressed="${S.mode === 'tutor'}">🧑‍🏫 1:1 과외<small>단기속성반 · 장기집중반</small></button>` : ''}</div>
+      ${S.mode === 'coach' || S.mode === 'tutor' ? `<div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}"><i style="background:${ROLE_C[roleOf(p.job)]}">${esc(jobKo(p.job))}</i>${esc(p.name)}${(S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>` : ''}
+      <div class="tabs" role="tablist">${(S.mode === 'fb' ? FTABS : S.mode === 'tutor' ? TTABS : S.mode === 'party' ? PTABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []).concat(gdSet(S) ? [['gd', '📖 공략 보기']] : []) : CTABS).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>`;
   }
   function bindHead(S) {
     S.el.querySelector('.back').addEventListener('click', S.opt.back);
@@ -413,7 +414,7 @@
     S.el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { if (S.tab === b.dataset.tab) return; S.tab = b.dataset.tab; swap(S); }));
     { const pb = S.el.querySelector('.jppt'); if (pb) pb.addEventListener('click', () => window.JamFB.ppt(S, fbApi)); }
     { const cb = S.el.querySelector('.jcmp'); if (cb) cb.addEventListener('click', () => S.opt.cmpSquad()); }
-    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; { const pb = S.el.querySelector('.jppt'); if (pb) pb.hidden = m !== 'fb'; } S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
+    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; { const pb = S.el.querySelector('.jppt'); if (pb) pb.hidden = m !== 'fb'; } S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : m === 'tutor' ? 'tutor' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
   }
   // 모드·탭 바꿀 때: 지금 내용을 살짝 흐리게 빼고 → 새 내용을 부드럽게 (뚝 끊기지 않게)
   function swap(S) {
@@ -437,6 +438,8 @@
   }
   function render(S) {
     if (S._rpOff) { S._rpOff(); S._rpOff = null; }
+    // 1:1 과외 = 단기속성반(tutor) · 장기집중반(reel) 두 탭짜리 모드. 다른 곳에서 탭만 바꿔 들어와도 모드를 맞춤
+    if (S.tab === 'tutor' || S.tab === 'reel') S.mode = 'tutor'; else if (S.mode === 'tutor') S.tab = 'tutor';
     const FB = S.tab === 'fbp' || S.tab === 'fbn';
     const body = FB ? (window.JamFB ? window.JamFB.view(S, fbApi) : '') : S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { tutor: S => window.JamTutor ? window.JamTutor.view(S, tuApi) : '<p class="empty">1:1 과외를 불러오지 못함</p>', reel: S => window.JamReel ? window.JamReel.view(S, tuApi) : '<p class="empty">릴 과외를 불러오지 못함</p>', gd: vGd, ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
     S.el.classList.toggle('pmode', S.mode === 'party');

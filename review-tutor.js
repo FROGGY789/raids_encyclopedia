@@ -778,7 +778,7 @@
       const M0 = R.mit, X0 = R.rot, noN = M0.rows.filter(r => r.st === 'none' && !r.weak).length;
       const SUM = { mech: R.mech.length ? `피할 수 있던 것 ${R.mech.length}번` : '기믹 실수 없음', mit: M0.rows.length ? `안 막은 강한 공격 ${noN}번 · 허공 ${M0.wasted.length}번` : '볼 공격 없음', rot: `콤보 끊김 ${X0.combo.length} · GCD 공백 ${sec(X0.idle || 0)}`, live: R.live.length ? `사망 ${R.live.length}번` : '안 죽음' };
       D.push({ cls: 'tp-cover', html: `<div class="tc">
-        <div class="tc-hd"><div><div class="tp-kick">1:1 과외 · ${zone}</div><h1>${me} <small>${job}</small></h1></div>
+        <div class="tc-hd"><div><div class="tp-kick">1:1 과외 · 단기속성반 · ${zone}</div><h1>${me} <small>${job}</small></h1></div>
           <div class="tc-ov" style="--gc:${GC(OV)}"><b>${GRADE(OV)}</b><span>종합 ${OV == null ? '-' : OV + '점'}</span></div></div>
         <div class="tc-mid">
           <div class="tc-hw">${R.top.length ? `<div class="tc-n"><b>${R.top.length}</b><span>오늘<br>고칠 것</span></div><p class="tc-vd">${U.esc(verdictOf(R))}</p>

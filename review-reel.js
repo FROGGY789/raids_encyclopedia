@@ -1,4 +1,4 @@
-/* review-reel.js — 「릴 과외」(가제): 그 릴(같은 날 연달아 한 트라이) 전체를 한 사람 기준으로 보고 코칭
+/* review-reel.js — 1:1 과외 「장기집중반」: 그 릴(같은 날 연달아 한 트라이) 전체를 한 사람 기준으로 보고 코칭
  * 데이터: 파티 피드백이 릴 트라이마다 만드는 요약(digest)의 players[].tu (1:1 과외 결과를 짧게 줄인 것)
  * 1) 릴 성적표: 트라이별 4과목 흐름 + 진도 + 베스트 트라이
  * 2) 릴 숙제 TOP3: 여러 판에서 반복된 것 우선
@@ -85,21 +85,21 @@
     U = api;
     if (!document.getElementById('rl-css')) { const st = document.createElement('style'); st.id = 'rl-css'; st.textContent = CSS; document.head.appendChild(st); }
     const ril = S.opt.ril && S.opt.ril.list;
-    if (!ril || ril.length < 2) return '<section><h3>릴 과외</h3><p class="empty">이 트라이 하나만 열려 있어서 릴로 묶을 게 없어. 「내 기록」에서 그날 트라이를 열면 그 릴(같은 날 연달아 한 트라이) 전체로 봐 줄게.</p></section>';
+    if (!ril || ril.length < 2) return '<section><h3>📚 장기집중반</h3><p class="empty">이 트라이 하나만 열려 있어서 릴로 묶을 게 없어. 「내 기록」에서 그날 트라이를 열면 그 릴(같은 날 연달아 한 트라이) 전체로 봐 줄게.</p></section>';
     if (!window.JamFB || !window.JamFB._load) return '<p class="err">릴 불러오기 기능이 없음</p>';
     const F = S.fb;
-    if (!F || !F.done) { window.JamFB._load(S, window.JamFight.fbApi).then(() => { if (S.tab === 'reel') U.render(S); }); return `<section><h3>릴 과외</h3><p class="fbprog">릴 트라이 불러오는 중…${F && F.n ? ` (${F.k} / ${F.n})` : ''}</p><p class="meta">처음 한 번만 오래 걸리고, 다음부터는 저장된 걸 씀.</p></section>`; }
+    if (!F || !F.done) { window.JamFB._load(S, window.JamFight.fbApi).then(() => { if (S.tab === 'reel') U.render(S); }); return `<section><h3>📚 장기집중반</h3><p class="fbprog">릴 트라이 불러오는 중…${F && F.n ? ` (${F.k} / ${F.n})` : ''}</p><p class="meta">처음 한 번만 오래 걸리고, 다음부터는 저장된 걸 씀.</p></section>`; }
     const L = rows(S, F), me = U.esc(U.tname(S)), job = U.esc(U.jobKo(U.tjob(S)));
-    if (!L.length) return `<section><h3>릴 과외</h3><p class="empty">이 릴에서 ${me}의 기록을 못 찾음.</p></section>`;
-    if (!L.some(r => r.tu)) return `<section><h3>릴 과외</h3><p class="empty">저장된 요약이 옛날 형식이라 과외 내용이 없어. 새로고침(Ctrl+F5) 후 다시 열어 줘.</p></section>`;
+    if (!L.length) return `<section><h3>📚 장기집중반</h3><p class="empty">이 릴에서 ${me}의 기록을 못 찾음.</p></section>`;
+    if (!L.some(r => r.tu)) return `<section><h3>📚 장기집중반</h3><p class="empty">저장된 요약이 옛날 형식이라 과외 내용이 없어. 새로고침(Ctrl+F5) 후 다시 열어 줘.</p></section>`;
     const best = L.filter(r => r.tu).slice().sort((a, b) => (oa(b.tu.g) || 0) - (oa(a.tu.g) || 0))[0];
     const far = L.filter(r => r.pct != null).slice().sort((a, b) => a.pct - b.pct)[0];
     const dsum = L.reduce((a, r) => a + (r.tu ? r.tu.live.filter(l => l.early).length : 0), 0);
     const HW = repeats(L).slice(0, 3), zone = U.esc(U.zoneOf(S));
     const day = new Date(L[0].start || Date.now()).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
     const ck = lsGet(), ckK = `${U.zoneOf(S)}|${U.tname(S)}|${day}`, done = new Set(ck[ckK] || []);
-    return `<section><div class="rl-hd"><h3>릴 과외 <small>${me} · ${job}</small></h3><span class="meta">${zone} · ${U.esc(day)} · ${L.length}트</span></div>
-      <p class="rl-note">이 트라이 한 판이 아니라, 이 릴 전체 ${L.length}판을 ${me} 기준으로 모아서 봄. 한 판만 보는 건 옆 「1:1 과외」.</p>
+    return `<section><div class="rl-hd"><h3>📚 장기집중반 <small>${me} · ${job}</small></h3><span class="meta">${zone} · ${U.esc(day)} · ${L.length}트</span></div>
+      <p class="rl-note">이 트라이 한 판이 아니라, 이 릴 전체 ${L.length}판을 ${me} 기준으로 모아서 봄. 이 한 판만 자세히 보는 건 옆 「⚡ 단기속성반」.</p>
       <div class="rl-sec"><h4>📈 릴 성적표<small>트라이마다 과목 점수 · 회색 막대 = 보스를 깎은 정도</small></h4>
         <div class="rl-kpi"><div><b style="color:${GC(oa(best.tu.g))}">${best.n}트</b><span>베스트 트라이 (종합 ${oa(best.tu.g)}점)</span></div><div><b>${far ? (far.kill ? '클리어' : far.pct.toFixed(1) + '%') : '-'}</b><span>최고 진도${far ? ` · ${far.n}트` : ''}</span></div><div><b>${dsum}</b><span>전멸 전 사망 (릴 합계)</span></div><div><b>${L.length}</b><span>트라이</span></div></div>
         ${chart(L)}
