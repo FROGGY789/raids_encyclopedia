@@ -768,7 +768,7 @@
       <div class="sq-form" hidden style="border:1px solid var(--line,#dddbe2);border-radius:14px;padding:12px;margin:0 0 14px;background:var(--card,#fff)"></div>
       <div class="dgrid"${dv === 'diary' ? ' hidden' : ''}></div>${shown.length || dv === 'diary' ? '' : `<p class="hint">${L.length ? '이 공격대에 담은 기록 없음.' : '아직 담아 둔 기록 없음.'}${adm ? ' 오른쪽 「＋ 전투 추가」로 어느 공대 · 어디 · 몇 트 ~ 몇 트를 골라 담기.' : ''}</p>`}`;
     const redraw = () => mountSquad(el, go, L0);
-    box.querySelectorAll('.sq-vw [data-v]').forEach(b => b.addEventListener('click', () => { if (b.dataset.v === dv) return; lsSet(SQV_KEY, b.dataset.v); redraw(); }));
+    box.querySelectorAll('.sq-vw [data-v]').forEach(b => b.addEventListener('click', async () => { if (b.dataset.v === dv) return; lsSet(SQV_KEY, b.dataset.v); const g = box.querySelector(dv === 'diary' ? '.sq-diary' : '.dgrid'); if (g && g.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) await g.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 160, easing: 'ease-in', fill: 'both' }).finished.catch(() => {}); redraw(); }));
     if (dv === 'diary') { const sa = box.querySelector('.sq-add'); if (sa) sa.hidden = true; setTimeout(() => window.JamDiary.mount(box.querySelector('.sq-diary'), sel), 0); }
     box.querySelectorAll('.sq-chip').forEach(b => b.addEventListener('click', () => { lsSet(SQSEL_KEY, b.dataset.g); redraw(); }));
     const newG = async () => { const n = ((await JamUI.prompt('새 공격대 이름', '', { placeholder: '예: 우연 고정공대 · 목요 극 파티', ok: '만들기' })) || '').trim(); if (!n) return null; const g = { id: 'g' + Date.now().toString(36), name: n.slice(0, 30) }; await sqSave(L, G.concat([g])); return g; };

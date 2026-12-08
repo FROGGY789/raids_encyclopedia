@@ -24,6 +24,37 @@
   const hm = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const r1 = x => Math.round(x * 10) / 10;
   const dur = ms => { const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}` : `${m}분`; };
+  /* 글 꾸미기: 굵게 · 기울임 · 글자색 · 형광펜. 저장은 정해 둔 것만 남긴 HTML(rt) + 그냥 글(txt, 목록 미리보기용).
+   * 보여 줄 때도 다시 걸러서 넣음 (허용: b · i · span.c-? · mark.h-? · br) */
+  const TC = { r: '#d23c3c', b: '#2f6fe4', g: '#1f9d55', p: '#8a5fd0', o: '#e07b00' }, TH = { y: '#ffe58a', k: '#ffc6dd', s: '#c6ecff', m: '#c9f2c7' };
+  const rgbN = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (m) { const v = m[1].split(',').map(x => parseFloat(x)); return v.length > 3 && v[3] === 0 ? '' : v.slice(0, 3).map(Math.round).join(','); } const h = /^#([0-9a-f]{6})$/i.exec(c || ''); return h ? [0, 2, 4].map(i => parseInt(h[1].substr(i, 2), 16)).join(',') : ''; };
+  const keyOf = (P, c) => { const n = rgbN(c); return n ? Object.keys(P).find(k => rgbN(P[k]) === n) || null : null; };
+  function rtClean(root) {
+    const ser = n => {
+      if (n.nodeType === 3) return esc(n.nodeValue);
+      if (n.nodeType !== 1) return '';
+      const T = n.tagName; if (T === 'BR') return '<br>';
+      if (/^(SCRIPT|STYLE|IMG|IFRAME|OBJECT|svg)$/i.test(T)) return '';
+      let inner = '', any = false;
+      n.childNodes.forEach(c => { const blk = c.nodeType === 1 && /^(DIV|P|LI)$/.test(c.tagName); let h = ser(c); if (blk) { if (h === '<br>') h = ''; if (any) h = '<br>' + h; } if (h) any = true; inner += h; });
+      if (!inner) return '';
+      const st = n.style || {}, fw = st.fontWeight, cl = n.classList || { contains: () => false };
+      const ck = (cl.length && [...cl].map(x => /^c-([a-z])$/.exec(x)).filter(Boolean).map(m => m[1]).find(k => TC[k])) || keyOf(TC, st.color || (T === 'FONT' ? n.getAttribute('color') : ''));
+      const hk = (cl.length && [...cl].map(x => /^h-([a-z])$/.exec(x)).filter(Boolean).map(m => m[1]).find(k => TH[k])) || keyOf(TH, st.backgroundColor);
+      if (ck) inner = `<span class="c-${ck}">${inner}</span>`;
+      if (hk) inner = `<mark class="h-${hk}">${inner}</mark>`;
+      if (T === 'I' || T === 'EM' || st.fontStyle === 'italic') inner = `<i>${inner}</i>`;
+      if (T === 'B' || T === 'STRONG' || fw === 'bold' || +fw >= 600) inner = `<b>${inner}</b>`;
+      return inner;
+    };
+    let out = ''; root.childNodes.forEach((c, i) => { const blk = c.nodeType === 1 && /^(DIV|P|LI)$/.test(c.tagName); let h = ser(c); if (blk) { if (h === '<br>') h = ''; if (out) h = '<br>' + h; } out += h; });
+    return out.replace(/(<br>)+$/, '');
+  }
+  // 따로 떨어진 문서(DOMParser)에서 읽음: 그림을 불러오거나 onerror 같은 코드가 돌지 않음
+  const rtParse = h => new DOMParser().parseFromString(`<body>${h || ''}</body>`, 'text/html').body;
+  const rtSafe = h => rtClean(rtParse(h));
+  const rtText = h => { const d = rtParse(String(h || '').replace(/<br>/g, '\n')); return d.textContent; };
+  const rtOf = E => E.rt ? rtSafe(E.rt) : esc(E.txt || '').replace(/\n/g, '<br>');
   const toast = (m, ms) => { try { if (window.JamUI) window.JamUI.alert(m); } catch (e) {} };
 
   /* ---------- 데이터 ---------- */
@@ -86,7 +117,8 @@
     await A().save(LIST, await V().encrypt(pub), '공대 일지(암호화)', msg);
   }
   // 저장: 새 사진 올리기 → 일기 저장 (상은 저장을 기다리지 않고 뒤에서 채움)
-  async function save(k, txt, keep, add, prog) {
+  async function save(k, rt, keep, add, prog) {
+    const txt = rtText(rt);
     if (!(await V().ensure())) throw new Error('방문자 비밀번호가 있어야 방문자에게 보여 줄 수 있어');
     const ph = keep.slice();
     for (let i = 0; i < add.length; i++) {
@@ -97,7 +129,7 @@
     }
     const old = book.days[k] || {};
     if (!txt.trim() && !ph.length && !(old.aw || []).length) delete book.days[k];
-    else book.days[k] = { txt: txt.slice(0, 5000), ph: ph.slice(0, MAXP), aw: old.aw || [], at: Date.now() };
+    else book.days[k] = { txt: txt.slice(0, 5000), rt: rt.slice(0, 20000), ph: ph.slice(0, MAXP), aw: old.aw || [], at: Date.now() };
     prog('일기 저장 중…');
     await publish('공대 일지 저장 · 방문자 반영까지 1~2분');
   }
@@ -130,9 +162,10 @@
       n.hidden = !awSt.k; if (awSt.k) n.textContent = `🏆 ${dayTitle(awSt.k)} 상 계산 중 ${awSt.a} / ${awSt.b}…`;
     });
   }
-  function redrawIf(el, k) { if (!el.isConnected || el.querySelector('textarea')) return; if (cur === k || cur == null) mount(el); }
+  function redrawIf(el, k) { if (!el.isConnected || el.querySelector('.y-rt')) return; const w = busyTo - Date.now(); if (swapping || w > 0) { setTimeout(() => redrawIf(el, k), Math.max(w, 120) + 40); return; } if (cur === k || cur == null) mount(el); }
 
   /* ---------- 화면: 일기장 ---------- */
+  let swapping = false, busyTo = 0;  // 넘기는 중엔 다시 그리지 않음(애니 끊김 방지)
   const PEN = '"Gaegu","Nanum Pen Script","Pretendard Variable",Pretendard,cursive';
   const CSS = `
 .dy{--pa:#fffdf5;--pa2:#fbf6e6;--ink:#2f2b3a;--ink2:#7b7488;--rule:#dfe7f3;--mar:#f3b4b4;--tape:rgba(246,206,120,.62);max-width:1100px;color:var(--ink)}
@@ -186,8 +219,18 @@
 .dy .y-ph button::before{content:"";position:absolute;top:-9px;left:50%;width:70px;height:20px;margin-left:-35px;background:var(--tape);transform:rotate(3deg);z-index:1}
 .dy .y-ph .y-fr{display:flex;align-items:center;justify-content:center;width:clamp(180px,24vw,250px);aspect-ratio:4/3;background:#eee8da;overflow:hidden}
 .dy .y-ph img{width:100%;height:100%;object-fit:cover;display:block}
-.dy .y-ed textarea{display:block;width:100%;min-height:238px;box-sizing:border-box;font:400 22px/34px ${PEN};padding:0 2px;border:0;outline:0;resize:vertical;color:var(--ink);background:repeating-linear-gradient(transparent 0 33px,var(--rule) 33px 34px);caret-color:#d24545}
-.dy .y-ed textarea::placeholder{color:#b3adbd}
+.dy .y-ed .y-rt{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;display:block;width:100%;min-height:238px;box-sizing:border-box;font:400 22px/34px ${PEN};padding:0 2px;border:0;outline:0;resize:vertical;color:var(--ink);background:repeating-linear-gradient(transparent 0 33px,var(--rule) 33px 34px);caret-color:#d24545}
+.dy .y-ed .y-rt:empty::before{content:attr(data-ph);color:#b3adbd;pointer-events:none}
+.dy .y-tb{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:7px 10px;margin:0 0 10px;border-radius:12px;background:#fff;border:1px solid #eadfc4;box-shadow:0 2px 8px -4px rgba(60,40,0,.25)}
+.dy .y-tb>button{min-width:32px;height:32px;border:1px solid #e6dcc4;border-radius:8px;background:#fffdf5;color:var(--ink);font:700 16px/1 system-ui,sans-serif;cursor:pointer}
+.dy .y-tb>button:hover{background:#fff3d1}
+.dy .y-tg{font-size:11.5px;font-weight:800;color:var(--ink2);margin:0 2px 0 10px}
+.dy .y-tb .y-sw{min-width:24px;width:24px;height:24px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--sw);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.dy .y-tb .y-sw.hc{border-radius:5px;width:28px}
+.dy .y-tb .y-sw.y-x{background:#fff;font-size:11px;color:var(--ink2)}
+.dy .y-txt b,.dy .y-rt b{font-weight:700}.dy .y-txt i,.dy .y-rt i{font-style:italic}
+.dy .y-txt mark{color:inherit;padding:0 2px;border-radius:3px;background:linear-gradient(transparent 38%,var(--hl) 38%,var(--hl) 88%,transparent 88%)}
+${Object.entries(TC).map(([k, c]) => `.dy .c-${k}{color:${c}}`).join('')}${Object.entries(TH).map(([k, c]) => `.dy .h-${k}{--hl:${c}}`).join('')}
 .dy .y-ed .y-pl{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0 12px}
 .dy .y-ed .y-pt{position:relative;width:128px;height:96px;background:#fff;padding:5px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .dy .y-ed .y-pt img{width:100%;height:100%;object-fit:cover}
@@ -242,12 +285,37 @@
     });
     if (mo) h += '</div>';
     box.innerHTML = h; el.innerHTML = ''; el.appendChild(box);
-    box.querySelectorAll('.y-dc').forEach(b => b.addEventListener('click', () => { mount(el, b.dataset.k); top(el); }));
+    box.querySelectorAll('.y-dc').forEach(b => b.addEventListener('click', () => swap(el, b.dataset.k, 'open')));
     const nb = box.querySelector('.dy-new'); if (nb) nb.addEventListener('click', async () => {
       const t = new Date(Date.now() - CUT), v = await JamUI.prompt('어느 날 일기를 쓸까?', `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, { type: 'date', ok: '열기' });
-      if (v && /^\d{4}-\d\d-\d\d$/.test(v)) { mount(el, v); top(el); }
+      if (v && /^\d{4}-\d\d-\d\d$/.test(v)) swap(el, v, 'open');
     });
   }
+  /* 넘기는 애니메이션: 펴기(목록 → 한 장) · 접기(한 장 → 목록) · 다음 날/이전 날(종이 넘기기). 움직임 줄이기 설정이면 안 함 */
+  const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const P3 = 'perspective(2200px) ';
+  const anim = (n, kf, ms, ease) => n && n.animate ? n.animate(kf, { duration: ms, easing: ease || 'cubic-bezier(.22,.8,.3,1)', fill: 'both' }).finished.catch(() => {}) : Promise.resolve();
+  async function swap(el, k, how) {
+    if (swapping) return; swapping = true;
+    try {
+      if (!still()) {
+        const pg = el.querySelector('.y-pg'), dy = el.querySelector('.dy');
+        if (how === 'open') { const c = el.querySelector(`.y-dc[data-k="${k}"]`); await Promise.all([anim(c, [{ transform: 'none' }, { transform: 'scale(1.06) translateY(-6px)', opacity: 1 }], 140), anim(dy, [{ opacity: 1 }, { opacity: 0 }], 200, 'ease-in')]); }
+        else if (how === 'close') await anim(pg, [{ transform: P3 + 'rotateY(0deg)', opacity: 1, transformOrigin: 'left center' }, { transform: P3 + 'rotateY(-72deg)', opacity: 0, transformOrigin: 'left center' }], 300, 'cubic-bezier(.55,0,.8,.4)');
+        else if (how === 'next') await anim(pg, [{ transform: P3 + 'rotateY(0deg)', opacity: 1, transformOrigin: 'left center' }, { transform: P3 + 'rotateY(-88deg)', opacity: .2, transformOrigin: 'left center' }], 280, 'cubic-bezier(.55,0,.8,.4)');
+        else if (how === 'prev') await anim(pg, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(36px) rotate(1.5deg)', opacity: 0 }], 220, 'ease-in');
+      }
+      await mount(el, k); top(el);
+      if (!still()) {
+        const pg = el.querySelector('.y-pg'); busyTo = Date.now() + 650;
+        if (how === 'open' || how === 'prev') anim(pg, [{ transform: P3 + 'rotateY(-80deg)', opacity: 0, transformOrigin: 'left center' }, { transform: P3 + 'rotateY(0deg)', opacity: 1, transformOrigin: 'left center' }], 520);
+        else if (how === 'next') anim(pg, [{ transform: 'translateX(28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320);
+        else if (how === 'close') cardsIn(el);
+      }
+    } finally { swapping = false; }
+  }
+  // 메모지가 하나씩 톡톡 붙음
+  const cardsIn = el => { if (still()) return; busyTo = Date.now() + 1100; [...el.querySelectorAll('.y-dc')].slice(0, 18).forEach((c, i) => c.animate && c.animate([{ opacity: 0, translate: '0 14px', scale: '.96' }, { opacity: 1, translate: '0 0', scale: '1' }], { duration: 360, delay: i * 45, easing: 'cubic-bezier(.22,.8,.3,1)', fill: 'backwards' })); };
   const top = el => { const s = el.closest('.rv-bd') || el; try { s.scrollTop = 0; } catch (e) {} };
   function page(el, k, keys, AU, editing) {
     const E = book.days[k] || {}, Z = AU.get(k) || [], i = keys.indexOf(k);
@@ -274,16 +342,15 @@
         <section class="y-sec dy-phs"${(E.ph || []).length ? '' : ' hidden'}><h4>사진</h4><div class="y-ph">${(E.ph || []).map((p, j) => `<button type="button" data-f="${esc(p.f)}" style="--r:${tilt(k, 'p' + j, 3.2).toFixed(1)}deg"><div class="y-fr">불러오는 중…</div></button>`).join('')}</div></section>
       </article>`;
     el.innerHTML = ''; el.appendChild(box);
-    const go = x => { if (x) { mount(el, x); top(el); } };
-    box.querySelector('.dy-back').addEventListener('click', () => { mount(el, null); top(el); });
-    box.querySelector('.dy-prev').addEventListener('click', () => go(prev));
-    box.querySelector('.dy-next').addEventListener('click', () => go(next));
+    box.querySelector('.dy-back').addEventListener('click', () => swap(el, null, 'close'));
+    box.querySelector('.dy-prev').addEventListener('click', () => { if (prev) swap(el, prev, 'next'); });  // 더 옛날 날 = 종이를 넘김
+    box.querySelector('.dy-next').addEventListener('click', () => { if (next) swap(el, next, 'prev'); });
     box.querySelectorAll('.dy-phs [data-f]').forEach(b => getPhoto(b.dataset.f).then(src => { const fr = b.querySelector('.y-fr'); if (!src) { fr.textContent = '사진을 못 불러옴'; return; } fr.innerHTML = `<img alt="" src="${src}">`; b.addEventListener('click', () => lightbox(src)); }));
     const body = box.querySelector('.dy-body');
     if (editing && adm()) editor(el, body, k, E);
     else {
-      body.innerHTML = `<div class="y-txt${E.txt ? '' : ' y-no'}">${E.txt ? esc(E.txt) : adm() ? '아직 안 썼어. 아래 「✎ 일기 쓰기」로!' : '이날은 일기가 없어요'}</div>${adm() ? `<p style="margin:14px 0 0"><button type="button" class="dyb p dy-ed">✎ ${E.txt || (E.ph || []).length ? '일기 고치기' : '일기 쓰기'}</button></p>` : ''}`;
-      const b = body.querySelector('.dy-ed'); if (b) b.addEventListener('click', () => { page(el, k, keys, AU, 1); const t = el.querySelector('textarea'); if (t) t.focus(); });
+      body.innerHTML = `<div class="y-txt${E.txt ? '' : ' y-no'}">${E.txt ? rtOf(E) : adm() ? '아직 안 썼어. 아래 「✎ 일기 쓰기」로!' : '이날은 일기가 없어요'}</div>${adm() ? `<p style="margin:14px 0 0"><button type="button" class="dyb p dy-ed">✎ ${E.txt || (E.ph || []).length ? '일기 고치기' : '일기 쓰기'}</button></p>` : ''}`;
+      const b = body.querySelector('.dy-ed'); if (b) b.addEventListener('click', () => { page(el, k, keys, AU, 1); const t = el.querySelector('.y-rt'); if (t) t.focus(); if (!still()) anim(el.querySelector('.y-ed'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 300); });
     }
   }
   function lightbox(src) {
@@ -294,12 +361,24 @@
   }
   function editor(el, body, k, E) {
     const keep = (E.ph || []).slice(), add = [];
-    body.innerHTML = `<div class="y-ed"><textarea maxlength="5000" placeholder="오늘 공대는 어땠어? (트라이 · 시간 · 진도 · 상은 자동으로 들어가니까 느낀 점만 써도 돼)"></textarea>
+    const sw = (P, cls, t) => Object.entries(P).map(([kk, c]) => `<button type="button" class="y-sw ${cls}" data-${cls}="${kk}" style="--sw:${c}" title="${t}"></button>`).join('');
+    body.innerHTML = `<div class="y-ed"><div class="y-tb" role="toolbar" aria-label="글 꾸미기">
+        <button type="button" data-cmd="bold" title="굵게 (Ctrl+B)"><b>B</b></button><button type="button" data-cmd="italic" title="기울임 (Ctrl+I)"><i style="font-family:serif">I</i></button>
+        <span class="y-tg">글자색</span>${sw(TC, 'fc', '글자색')}<button type="button" class="y-sw y-x" data-fc="-" title="글자색 빼기">✕</button>
+        <span class="y-tg">형광펜</span>${sw(TH, 'hc', '형광펜')}<button type="button" class="y-sw y-x" data-hc="-" title="형광펜 빼기">✕</button></div>
+      <div class="y-rt" contenteditable="true" role="textbox" aria-multiline="true" data-ph="오늘 공대는 어땠어? (트라이 · 시간 · 진도 · 상은 자동으로 들어가니까 느낀 점만 써도 돼) · 글자를 골라서 위 버튼으로 꾸미기"></div>
       <div class="y-pl"></div><input type="file" accept="image/*" multiple hidden>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="dyb p dy-sv">저장</button><button type="button" class="dyb dy-cc">취소</button></div>
       <p class="y-msg">사진은 하루 ${MAXP}장까지 · 올릴 때 크기를 줄여서 방문자 열쇠로 암호화돼. 칭찬 스티커는 저장이랑 상관없이 뒤에서 알아서 채워져.</p></div>`;
-    const ta = body.querySelector('textarea'), pl = body.querySelector('.y-pl'), fi = body.querySelector('input[type=file]'), msg = body.querySelector('.y-msg');
-    ta.value = E.txt || '';
+    const ta = body.querySelector('.y-rt'), pl = body.querySelector('.y-pl'), fi = body.querySelector('input[type=file]'), msg = body.querySelector('.y-msg');
+    ta.innerHTML = rtOf(E);
+    const fmt = (cmd, v) => { ta.focus(); try { document.execCommand('styleWithCSS', false, true); } catch (e) {} document.execCommand(cmd, false, v); };
+    body.querySelector('.y-tb').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });  // 고른 글자가 풀리지 않게
+    body.querySelector('.y-tb').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (d.cmd) fmt(d.cmd); else if (d.fc) fmt('foreColor', d.fc === '-' ? '#2f2b3a' : TC[d.fc]); else if (d.hc) fmt('hiliteColor', d.hc === '-' ? 'transparent' : TH[d.hc]); });
+    // 붙여넣기는 글자만 (다른 데서 복사한 서식·그림이 딸려 오지 않게)
+    ta.addEventListener('paste', e => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, t); });
+    ta.addEventListener('drop', e => e.preventDefault());
     const draw = () => {
       pl.innerHTML = keep.map((p, i) => `<div class="y-pt" data-o="${i}"><img alt=""><button type="button" title="사진 빼기">✕</button></div>`).join('') + add.map((p, i) => `<div class="y-pt" data-a="${i}"><img alt="" src="${p.d}"><button type="button" title="사진 빼기">✕</button></div>`).join('')
         + (keep.length + add.length < MAXP ? `<div class="y-pa" role="button" tabindex="0">＋ 사진<small style="font-size:14px">${keep.length + add.length} / ${MAXP}</small></div>` : '');
@@ -316,11 +395,11 @@
     body.querySelector('.dy-cc').addEventListener('click', () => mount(el, k));
     const sv = body.querySelector('.dy-sv');
     sv.addEventListener('click', async () => {
-      sv.disabled = true; body.querySelector('.dy-cc').disabled = true; ta.disabled = true;
-      try { await save(k, ta.value, keep, add, t => { msg.textContent = t; }); mount(el, k); }
-      catch (e) { msg.textContent = '❌ 저장 실패: ' + e.message; sv.disabled = false; body.querySelector('.dy-cc').disabled = false; ta.disabled = false; }
+      sv.disabled = true; body.querySelector('.dy-cc').disabled = true; ta.contentEditable = 'false';
+      try { await save(k, rtClean(ta), keep, add, t => { msg.textContent = t; }); mount(el, k); }
+      catch (e) { msg.textContent = '❌ 저장 실패: ' + e.message; sv.disabled = false; body.querySelector('.dy-cc').disabled = false; ta.contentEditable = 'true'; }
     });
   }
   // el 안에 그 공대(g = 공대 id)의 일지
-  window.JamDiary = { mount: (el, g) => mount(el, undefined, g), _dayKey: dayKey, _reset: () => { all = book = sq = null; cur = curG = null; } };
+  window.JamDiary = { mount: (el, g) => mount(el, undefined, g).then(() => { if (cur == null) cardsIn(el); else if (!still()) anim(el.querySelector('.y-pg'), [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 320); }), _dayKey: dayKey, _rtSafe: h => rtSafe(h), _reset: () => { all = book = sq = null; cur = curG = null; } };
 })();
