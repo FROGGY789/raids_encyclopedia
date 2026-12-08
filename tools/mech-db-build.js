@@ -22,7 +22,7 @@ fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().forEach(f => JSON.pa
     const o = OVR[zk + '|' + x.ko] || {}, k = o.k || x.k, why = clean(o.why || x.why);
     // 대상 수: 설명의 「두 명 · 3명」 등 (무작위 대상 기술에서 그 수까지 맞은 건 전부 대상자로 봄)
     const cm = /(\d|한|두|세|네|둘|셋|넷)\s*명/.exec(why), cnt = cm ? ({ 한: 1, 두: 2, 둘: 2, 세: 3, 셋: 3, 네: 4, 넷: 4 }[cm[1]] || +cm[1] || 1) : 1;
-    t[x.ko] = [k, k === 'tgt' ? (o.who || x.who || '') : '', why, clean(o.miss || x.miss), o.conf || x.conf || 'mid', cnt]; n++;
+    t[x.ko] = [k, k === 'tgt' ? (o.who || x.who || '') : '', why, clean(o.miss || x.miss), o.conf || x.conf || 'mid', cnt].concat(x.manyhit && (o.k || x.k) === 'avoid' ? [1] : []); n++;
   });
 }));
 const body = '/* DB:BEGIN — tools/mech-db-build.js 로 만듦 (손으로 고치지 말 것) · [성격, 대상 규칙, 설명, 실수 기준, 확실도] */\nwindow.JAM_MECH_DB = ' + JSON.stringify(out) + ';\n/* DB:END */\n';

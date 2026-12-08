@@ -34,7 +34,7 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   // 조사한 기술표(한섭·일섭·글섭 자료 교차 확인) — 던전 이름 → { 기술 이름: [성격, 대상 규칙, 설명, 실수 기준] } · 아래 DB 블록은 tools 로 만듦
   const DB = window.JAM_MECH_DB || {};
   const zn = z => String(z || '').replace(/\s+/g, '');
-  const dbOf = (zone, n) => { const z = zn(zone), t = DB[z] || null; const r = t && t[nm(n)]; return r ? { k: r[0], who: r[1] || '', why: r[2] || '', miss: r[3] || '', conf: r[4] || 'mid', cnt: r[5] || 1, src: 'db' } : null; };
+  const dbOf = (zone, n) => { const z = zn(zone), t = DB[z] || null; const r = t && t[nm(n)]; return r ? { k: r[0], who: r[1] || '', why: r[2] || '', miss: r[3] || '', conf: r[4] || 'mid', cnt: r[5] || 1, many: !!r[6], src: 'db' } : null; };
   const rule = (zone, n) => { const r = R.find(r => r.z.test(String(zone || '')) && r.n.test(nm(n))); return r ? Object.assign({ src: 'rule' }, r) : dbOf(zone, n); };
   const WHO = { farthest: '제일 먼 사람', nearest: '제일 가까운 사람', marker: '징 받은 사람', random: '무작위 한 명', tank: '탱커', healer: '힐러', dps: '딜러', enmity2: '적대 2위', other: '정해진 사람' };
 
@@ -193,6 +193,8 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
         if (r && r.same >= 2 && r.same >= r.of * 0.5) return put(id, 'q', `다른 판 ${r.of}판 중 ${r.same}판에서도 같은 시간대에 이 사람이 맞음 — 역할로 정해진 대상일 수 있어 확인 필요`); }
       if (k === 'avoid') {
         if (hit <= 2 || hit <= alive * 0.34) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss}` : '피할 수 있던 공격 — 남들은 피함');
+        // 조사로 「여럿이 같이 맞아도 각자 실수」가 확인된 기술(예고가 뚜렷한 장판·돌진 등)은 여럿이 맞아도 실수
+        if (N.many && N.conf !== 'low' && hit < alive) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss} (파티 ${hit}명이 같이 맞음)` : `피할 수 있던 공격 — 파티 ${hit}명이 같이 맞음`);
         return put(id, 'q', `피하는 공격인데 파티 ${hit}명이 같이 맞음 — 처리 방식 확인 필요`);
       }
       // 성격 모름: 혼자·둘만 맞았고 통계로도 「보통 피하는 공격」일 때만 실수, 아니면 확인 필요
