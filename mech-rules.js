@@ -27,6 +27,7 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   ];
   const KO = { raid: '전원 공격', stack: '뭉쳐 맞기', spread: '산개', tb: '탱버', tgt: '대상 지정', single: '한 명 노리는 공격', avoid: '피해야 하는 공격', auto: '판정 안 함', unknown: '성격 모름' };
   const SHARE = new Set(['raid', 'stack', 'spread']);
+  const JO2 = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '과' : '와'; };
   const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|combined dots|지속 피해.*|unknown_.*|이름 없는 기술|#\d+)$/i;
   const FORCED = /화강암 감옥|岩の牢獄|granite gaol|rock throw|감옥|징표|표식|사슬|선고|낙인/i;
   const nm = n => String(n || '').trim();
@@ -178,6 +179,9 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
       if (k === 'tb') return role(id) === 'T' ? put(id, 'ok', '탱버 — 탱커가 맞는 공격') : put(id, hit <= 2 && N.src !== 'stat' ? 'miss' : 'q', N.src === 'stat' ? '주로 탱커가 맞는 공격에 휘말림 — 앞에 서 있었는지 확인 필요' : '탱버에 탱커가 아닌데 휘말림');
       if (SHARE.has(k)) {
         // 맞는 게 정상 · 남들보다 훨씬 세게 맞았을 때만 실수(너무 가까이 · 혼자 떨어짐 · 겹침)
+        // 산개 징 겹침: 같은 순간(1.2초 묶음)에 한 사람이 두 번 이상 맞음 = 다른 사람 징과 겹침 (한 번만 맞은 사람이 있을 때만 — 원래 여러 번 때리는 기술 제외)
+        if (k === 'spread' && (h.cnt || 1) >= 2 && C.hits.some(x => x.cnt === 1)) { const w = C.hits.filter(x => x.id !== id && x.cnt >= 2).map(x => C.name ? C.name(x.id) : '').filter(Boolean);
+          return put(id, 'miss', `산개 징이 겹쳐서 ${h.cnt}번 맞음${w.length ? ` — ${w.join('·')}${w.length > 1 ? '와' : JO2(w[0])} 자리가 겹침` : ''} · 징이 터지기 전에 정해 둔 자기 자리로 흩어지기`); }
         const oth = C.hits.filter(x => x.id !== id && x.amt > 0).map(x => x.amt), m = med(oth), M = mx(id);
         if (oth.length >= 2 && m > 0 && h.amt >= m * 1.8 && (!M || h.amt >= M * 0.25))
           return put(id, 'miss', `${KO[k]}인데 다른 사람보다 ${(h.amt / m).toFixed(1)}배 세게 맞음 — ${k === 'spread' ? '산개 자리가 겹침' : k === 'stack' ? '무리에서 떨어져 혼자 맞음' : '공격 중심(떨어지는 자리·가운데) 가까이 있었음'}`);
