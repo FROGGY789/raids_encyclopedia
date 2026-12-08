@@ -213,6 +213,7 @@
       let g = 360; for (let i = 0; i < hs.length; i++) { const d = ((hs[(i + 1) % hs.length] - hs[i]) + 360) % 360; if (d > 1 && d < g) g = d; } if (g < 80) (FANW[A[0][1]] || (FANW[A[0][1]] = [])).push([A[0][0], Math.round(g * 10) / 10]); }); }
   const shapeOf = (n, helper, hasTgt, id) => { if (cardDonut(n)) { const g0 = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)], er = g0 && g0[1] > 0 && g0[1] < 40 ? g0[1] : 20; return { k: 'donut', ri: Math.max(4, Math.round(er * 0.3)), ro: er + 1 }; } const g = geoShape(id); if (g) return g.k === 'tgt' && !hasTgt ? { k: 'none' } : g; for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
   function prep(sum) {
+    try { if (window.JamActFight && window.JamActFight.clean) window.JamActFight.clean(sum); } catch (e) { } // 요정·힐러 기술은 사망 원인·피격에서 뺌
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
     if (!PL.length) return null;
     // 바위폭탄처럼 아무도 안 때린 쫄은 적 목록에 빠져 있음 → 폭발·착지 기술을 쓴 대상이면 폭탄으로 채워 넣음

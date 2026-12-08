@@ -277,8 +277,9 @@
         if (L[44]) (F.pendHeal || (F.pendHeal = {}))[tgt + '|' + L[44]] = { x, heal, over, hp0: hp }; // 같은 순번 37줄(실제 결과 HP)이 오면 넘친 양 다시 계산
       }
     }
-    if (isEnemy(src) && isPlayer(tgt) && L[44]) (F.hitSeq || (F.hitSeq = new Set())).add(tgt + '|' + L[44]);
-    if (isEnemy(src) && isPlayer(tgt)) {
+    const foe = isEnemy(src) && !isPlayer(ownerOf(src)) && !(heal && !dmg); // 요정·소환수(주인이 파티원) · 회복만 준 줄은 적 공격 아님
+    if (foe && isPlayer(tgt) && L[44]) (F.hitSeq || (F.hitSeq = new Set())).add(tgt + '|' + L[44]);
+    if (foe && isPlayer(tgt)) {
       const p = pOf(F, tgt); const k = abil;
       const x = p.taken[k] || (p.taken[k] = { n: 0, dmg: 0, g }); x.n++; x.dmg += dmg;
       if (p.th.length < 3000) p.th.push(/^(공격|attack)$/i.test(abil) ? [rt, g, dmg, src] : [rt, g, dmg]); // 평타는 친 몹 id도 (몹마다 어그로 별)

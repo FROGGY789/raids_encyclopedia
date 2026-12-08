@@ -22,7 +22,38 @@
     '바람 화살': 20, '독화살': 15, '폭풍 독화살': 25, '부식 독화살': 20, '정상건강: 도시스': 30, '정상건강: 도시스 II': 60, '정상건강: 도시스 III': 75, '정상건강: 디스크라시아': 40, '콤뷰스트': 40, '콤뷰스트라': 50, '콤뷰스트쟈': 70,
     '리제네': 400, '메디카라': 250, '메디카가': 175, '오로라': 400, '퓌시스': 100, '퓌시스 II': 130,  '아스펙트 베네픽': 250, '아스펙트 헬리오스': 150, '헬리오스 콘준티오': 175, '성수': 100, '위안': 0 };
   const potOf = n => { const k = String(n || '').replace(/\s*\(지속.*?\)$/, '').trim(); return TICK_POT[k] || 0; };
+  // 우리 편 기술(학자 요정 「빛의 속삭임」 · 힐러 · 소환수 · 포탑 …)은 보스 패턴이 아님 → 맞은 기록·사망 원인에서 뺌
+  //  (요정·소환수는 아이디가 적과 같은 40… 대역이라 예전 기록엔 '적이 때린 것'으로 섞여 들어감)
+  const PET = /^(빛의 치유|빛의 속삭임|빛의 침묵|광휘의 속삭임|수호의 빛|요정의 광휘|요정의 빛|요정의 결합|요정의 달빛|요정의 서약|요정의 축복|요정의 햇빛|빛의 순환|세라핌의 보호|위안|천사의 속삭임|지옥의 화염|대지의 분노|대기 폭발|에메랄드의 광휘|토파즈의 빛|역화|하강 기류|산 쪼개기|진홍 회오리|비룡파|아크 몬|불타는 일격|화염 작열|초열지옥|바람의 마검|에테르 박격포|충전 박격포|충전 포격|룩 과부하|퀸 돌격|퀸 충돌기|퀸 파일벙커|퀸 펀치|초코 .+|embrace|whispering dawn|fey .+|seraphic veil|consolation|angel's whisper|aerial blast|earthen fury|inferno|wyrmwave|akh morn)$/i;
+  function friendly(sum) {
+    if (sum._fr) return sum._fr;
+    const en = new Set((sum.enemies || []).map(e => String(e.id))), boss = new Set();
+    (sum.bossCasts || []).forEach(c => { if (c[2] === 'begin') boss.add(String(c[1] || '').trim()); });
+    (sum.ec || []).forEach(c => { if (en.has(String(c[2]))) boss.add(String(c[1] || '').trim()); });
+    const mine = new Set(); (sum.players || []).forEach(p => (p.casts || []).forEach(c => { if (c[2]) mine.add(String(c[2]).trim()); }));
+    // 소환사 에기·바하무트 기술 이름은 만신 보스 기술과 같음 → 그 만신 전투거나 소환사가 없으면 우리 편으로 안 봄
+    const AMB = /^(지옥의 화염|대지의 분노|대기 폭발|산 쪼개기|진홍 회오리|비룡파|아크 몬|역화|하강 기류|불타는 일격|화염 작열|초열지옥|aerial blast|earthen fury|inferno|wyrmwave|akh morn)$/i;
+    const smn = (sum.players || []).some(p => /^(SMN|ACN|소환사|비술사)$/i.test(String(p.job || '')));
+    const primal = /타이탄|가루다|이프리트|바하무트|피닉스|titan|garuda|ifrit|bahamut|phoenix/i.test(String(sum.boss || '') + ' ' + String((sum.zone && sum.zone.name) || '') + ' ' + (sum.enemies || []).map(e => e.name).join(' '));
+    const f = n => { n = String(n || '').trim(); if (!n || /^(공격|attack)$/i.test(n) || boss.has(n)) return false; if (mine.has(n)) return true; if (!PET.test(n)) return false; return !AMB.test(n) || (smn && !primal); };
+    Object.defineProperty(sum, '_fr', { value: f, enumerable: false, configurable: true }); return f;
+  }
+  function cleanFriendly(sum) {
+    if (!sum || sum._clean) return sum; Object.defineProperty(sum, '_clean', { value: 1, enumerable: false, configurable: true });
+    const fr = friendly(sum), ab = sum.ab || {}, PL = sum.players || [], fix = new Map();
+    PL.forEach(p => {
+      p.th = (p.th || []).filter(h => !fr(ab[h[1]]));
+      p.taken = (p.taken || []).filter(x => !fr(x.n));
+      (p.deaths || []).forEach(d => { if (!fr(d.by)) return;
+        const h = p.th.filter(h => h[2] > 0 && h[0] <= d.t + 400 && h[0] >= d.t - 10000).pop();
+        const nb = h && ab[h[1]] ? ab[h[1]] : '알 수 없음'; fix.set(p.id + '@' + d.t, nb); d.by = nb; });
+    });
+    (sum.deaths || []).forEach(d => { const k = d.id + '@' + d.t; if (fix.has(k)) d.by = fix.get(k); else if (fr(d.by)) d.by = '알 수 없음'; });
+    sum.bossCasts = (sum.bossCasts || []).filter(c => c[2] === 'begin' || !fr(c[1]));
+    return sum;
+  }
   function fixCombined(sum) {
+    cleanFriendly(sum);
     if (sum._fixed) return; sum._fixed = 1;
     const PL = sum.players || [], Z = '1000000', K = window.JAM_STATUS_KIND || {};
     const up = bands => (bands || []).reduce((a, x) => a + Math.max(0, x[1] - x[0]), 0);
@@ -259,5 +290,5 @@
       else allB.textContent = '다 펼침';
     });
   }
-  window.JamActFight = { open, build };
+  window.JamActFight = { open, build, clean: cleanFriendly, friendly };
 })();
