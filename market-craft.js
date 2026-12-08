@@ -1,6 +1,7 @@
 /* market-craft.js — 💰 장터 「⚒️ 제작 수익」(2단계) + 「⛏️ 채집」(4단계, 같은 화면 틀)
  *
- * 채집 = 원본 gather 페이지와 같은 식: 캐서 바로 팔면 남는 돈(1개) = 판매가 × (1 − 판매세), 하루 벌이 = 남는 돈 × 하루 판매량
+ * 채집 = 캐서 바로 팔면 남는 돈(1개) = 판매가 × (1 − 판매세). 채집템은 시장 판매량이 수천~수만 개라
+ *   「하루 벌이(남는 돈 × 시장 하루 판매량)」가 혼자 벌 수 있는 돈과 너무 달라서 빼고, 대신 「하루 n개 팔림」을 보여 줌
  * 데이터: data/gather-all.json + gather-all-d{0..31}.json (재료 없음)
  *
  * market.js 가 제작 탭을 처음 열 때 받음. 계산은 원본(don_duruwa web/main.js compute · applyMakes · loadLive)과 같은 식:
@@ -17,11 +18,11 @@
   const ICON_C = { 가구: '🪑', 재료: '🧱', 소모품: '🍲', 기타: '📦', 무기: '⚔️', 방어구: '🛡️', 액세서리: '💍', 도구: '🔨', 장비: '🎽' };
   // 채집: 원본 GATHER_CATS (일반 = 언제든 · 시간 한정 = 정해진 시간에만 · 크리스탈)
   const CATS_G = [['all', '전체'], ['일반', '언제든'], ['시간 한정', '시간 한정'], ['크리스탈', '크리스탈']];
-  const SORTS_G = [['daily', '⏱ 하루 벌이 순'], ['net', '💰 개당 많이 남는 순']];
+  const SORTS_G = [['net', '💰 개당 많이 남는 순'], ['perDay', '🔥 잘 팔리는 순']];
+  const DAILY_TIP = '시장 전체 하루 판매량 × 1개당 남는 돈이에요. 다른 판매자랑 나눠 팔기 때문에 실제로 버는 돈은 이보다 적어요. 얼마나 큰 시장인지 비교하는 순위용 숫자로 보세요.';
   const ICON_G = { 일반: '⛏️', '시간 한정': '⏰', 크리스탈: '💎' };
   const MKEY = 'jamkeon.mkt.make';
   const perDayTxt = v => !v ? '0' : v >= 10 ? gil(v) : v >= 1 ? v.toFixed(1) : v.toFixed(2);
-  const short = v => { if (v == null || !isFinite(v)) return '-'; const a = Math.abs(v), sg = v < 0 ? '−' : '+'; return a >= 1e8 ? sg + (a / 1e8).toFixed(1) + '억' : a >= 1e4 ? sg + (a / 1e4).toFixed(a >= 1e5 ? 0 : 1) + '만' : sgn(v); };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const gil = v => v == null || !isFinite(v) ? '-' : Math.round(v).toLocaleString('ko-KR');
   const sgn = v => v == null ? '-' : (v > 0 ? '+' : v < 0 ? '−' : '') + gil(Math.abs(v));
@@ -98,6 +99,7 @@
 .mkc .pill small{display:block;font-size:11.5px;font-weight:600;opacity:.9}
 .mkc .pill.mid{background:#4aa878}.mkc .pill.low{background:#8fcfaa;color:#0f4a2a}.mkc .pill.neg{background:var(--bad)}.mkc .pill.na{background:#ece9f4;color:var(--sub)}
 .mkc .row.dim{opacity:.62}
+.mkc .pill small.dup{display:none}
 .mkc .why{grid-column:3/-1;font-size:12px;font-weight:500;color:#8f5200;background:var(--warnbg);border-radius:9px;padding:5px 9px;margin-top:-2px}
 .mkc .more{display:block;width:100%;margin-top:6px;text-align:center}
 .mkc .empty{padding:36px 18px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7}
@@ -186,7 +188,7 @@
 .mkc .chip,.mkc .sw button{transition:background .2s,color .2s,border-color .2s,box-shadow .2s}
 .mkc .pill,.mkc .row{transition:background .18s,box-shadow .18s}
 @media(prefers-reduced-motion:reduce){.mkc *{animation:none!important;transition:none!important}}
-@media(max-width:1100px){.mkc .rhead,.mkc .row{grid-template-columns:30px 40px minmax(0,1fr) 120px 104px}.mkc .rhead .c-spd,.mkc .row .spd{display:none}.mkc .ic{width:40px;height:40px;font-size:20px}}
+@media(max-width:1100px){.mkc .pill small.dup{display:block}.mkc .rhead,.mkc .row{grid-template-columns:30px 40px minmax(0,1fr) 120px 104px}.mkc .rhead .c-spd,.mkc .row .spd{display:none}.mkc .ic{width:40px;height:40px;font-size:20px}}
 @media(max-width:960px){
   .mkc .hero{grid-template-columns:repeat(2,minmax(0,1fr))}.mkc .hero .best{grid-column:1/-1}
   .mkc .grid{grid-template-columns:minmax(0,1fr)}
@@ -365,7 +367,7 @@
   function tierTag(r) { return r.tier ? `<i class="tg">${r.tier}차 제작</i>` : ''; }
   function badgeTone(b) { return b.kind === 'odd' ? 'bad' : b.kind === 'stale' ? 'warn' : b.kind === 'world' ? 'info' : b.kind === 'book' ? 'book' : 'good'; }
   function badgeTag(b) { return `<i class="tg ${badgeTone(b)}" title="${esc(tidy(b.tip || b.detail || ''))}">${esc(b.text)}</i>`; }
-  function pillCls(x) { if (x.net == null) return 'na'; if (x.net < 0) return 'neg'; if (G) return (x.daily || 0) >= 100000 ? '' : (x.daily || 0) >= 20000 ? 'mid' : 'low'; return x.margin >= 50 ? '' : x.margin >= 20 ? 'mid' : 'low'; }
+  function pillCls(x) { if (x.net == null) return 'na'; if (x.net < 0) return 'neg'; if (G) return x.net >= 1000 ? '' : x.net >= 300 ? 'mid' : 'low'; return x.margin >= 50 ? '' : x.margin >= 20 ? 'mid' : 'low'; }
   function rowHtml(x, i, dim) {
     const r = x.r, on = sel === r.id, spdW = Math.min(100, Math.round(Math.sqrt(x.perDay || 0) * 18));
     const bds = (x.stale ? [{ kind: 'stale', text: '⚠ 오래된 시세' }] : []).concat(r.badges).concat(x.s.badges || []).slice(0, 2);
@@ -374,7 +376,7 @@
       <div class="nm"><b>${esc(r.name)}</b><span class="tags">${nameHq(r) ? '<i class="tg hq">✨ HQ</i>' : ''}<i class="tg">${esc(r.job)} Lv${r.level}${r.stars ? ' ' + '★'.repeat(r.stars) : ''}</i>${bds.map(badgeTag).join('')}</span></div>
       <div class="spd"><b>${perDayTxt(x.perDay)}개<small>/일</small></b><small>매물 ${gil(x.s.listings)}건</small><i><u style="width:${spdW}%"></u></i></div>
       <div class="pr"><b>${gil(x.s.sell)}<small style="display:inline;margin-left:2px">길</small></b><small>${G ? `세금 뒤 ${gil(x.s.sell == null ? null : x.s.sell * (1 - (lastC ? lastC.tax : 0)))}` : `재료비 ${gil(x.cost)}`}</small></div>
-      <div class="pill ${pillCls(x)}"><b>${x.net == null ? '시세 없음' : sgn(x.net)}</b>${x.net == null ? '' : `<small>${G ? `하루 ${short(x.daily)}` : pct(x.margin)}</small>`}</div>
+      <div class="pill ${pillCls(x)}"><b>${x.net == null ? '시세 없음' : sgn(x.net)}</b>${x.net == null ? '' : `<small${G ? ' class="dup"' : ''}>${G ? `하루 ${perDayTxt(x.perDay)}개` : pct(x.margin)}</small>`}</div>
       ${dim && x.why ? `<div class="why">${esc(x.why)}</div>` : ''}</div>`;
   }
   function filterSummary(S, meta) {
@@ -506,7 +508,7 @@
     const tr = d && d.views && d.views[C.key] && d.views[C.key].trend;
     const bds = (r.badges || []).concat(x.s.badges || []);
     const big = x.net == null ? `<div class="big na"><div><div class="k">남는 돈</div><div class="v">시세가 없어서 계산 못 해요</div></div></div>`
-      : `<div class="big${x.net < 0 ? ' neg' : ''}"><div><div class="k">1개 ${G ? '캐서' : '만들어'} 팔면 남는 돈</div><div class="v">${sgn(x.net)}<small>길</small></div></div><div class="r">${G ? `하루 ${perDayTxt(x.perDay)}개 팔림` : `수익률 ${pct(x.margin)}`}<br>하루 벌이 ${sgn(x.daily)}길</div></div>`;
+      : `<div class="big${x.net < 0 ? ' neg' : ''}"><div><div class="k">1개 ${G ? '캐서' : '만들어'} 팔면 남는 돈</div><div class="v">${sgn(x.net)}<small>길</small></div></div><div class="r">${G ? `하루 ${perDayTxt(x.perDay)}개 팔림 (시장 전체)<br>지금 매물 ${gil(x.s.listings)}건` : `수익률 ${pct(x.margin)}<br><span title="${DAILY_TIP}" style="cursor:help">하루 벌이 ${sgn(x.daily)}길 ⓘ</span><br><small style="font-size:11.5px;font-weight:500;opacity:.8">시장 전체 판매량 기준 · 실제론 더 적어요</small>`}</div></div>`;
     const srvName = ((meta.servers || []).find(s => s.key === C.key) || {}).name || '통합';
     return `<div class="x"><button type="button" data-close="1">닫기</button></div>
       <h2><span class="ic" aria-hidden="true">${iconOf(r, true)}</span><span>${esc(r.name)}${nameHq(r) ? ' <i class="tg hq" style="vertical-align:3px">✨ HQ</i>' : ''}</span></h2>
@@ -538,7 +540,7 @@
       return;
     }
     const C = compute(ds); lastC = C; lastDs = ds;
-    const by = S[P].sort || (G ? 'daily' : 'net');
+    const by = SORTS.some(o => o[0] === S[P].sort) ? S[P].sort : 'net';
     const inScope = C.all.filter(x => x.scope);
     const pass = sorted(inScope.filter(x => x.passes), by);
     const catCount = c => pass.filter(x => c === 'all' || x.r.cat === c).length;
@@ -548,7 +550,7 @@
       list = sorted(hit.filter(x => x.passes && catOk(x)), by);
       dimmed = hit.filter(x => !x.passes || !catOk(x)).sort((a, b) => (b.net != null) - (a.net != null) || (b.s.sales || 0) - (a.s.sales || 0)).slice(0, 30).map(x => Object.assign(x, { why: !x.scope ? `내 설정 레벨 밖 (${x.r.job} Lv${x.r.level})` : x.net == null ? (tidy(x.r.reason) || '최근 판매 기록이 없어요') : !catOk(x) ? `${x.r.cat} 분류 (지금 ${UI.cat} 보는 중)` : x.reasons.join(' · ') }));
     } else list = pass.filter(catOk);
-    const top = pass[0], bestDaily = sorted(pass, 'daily')[0];
+    const top = pass[0], bestDaily = sorted(pass, G ? 'perDay' : 'daily')[0];
     const t20 = pass.slice(0, 20).map(x => (G ? x.net : x.margin) || 0).sort((a, b) => a - b), avgM = t20.length ? (t20.length % 2 ? t20[t20.length >> 1] : (t20[t20.length / 2 - 1] + t20[t20.length / 2]) / 2) : null;
     if (sel == null || !C.all.some(x => x.r.id === sel)) sel = (list[0] || {}).r ? list[0].r.id : null;
     const selX = C.all.find(x => x.r.id === sel) || null;
@@ -558,10 +560,10 @@
     const scroll = host.querySelector('.det') ? host.querySelector('.det').scrollTop : 0, qFocus = document.activeElement && document.activeElement.matches && document.activeElement.matches('.mkc .q input');
     const html = `<div class="mkc">
       <div class="hero">
-        <div class="card best" data-id="${top ? top.r.id : ''}" role="button" tabindex="0"><div class="k">🏆 지금 제일 ${G ? '돈 되는 채집' : '남는 장사'} · ${esc(sortLbl.replace(/^\S+ /, ''))}</div>${top ? `<div class="nm"><span class="ic">${iconOf(top.r, true)}</span><span>${esc(top.r.name)}</span></div><div class="v">${sgn(top.net)}<small style="color:#d9d3ff">길 / 1개</small></div><div class="d">${G ? `${esc(top.r.job)} Lv${top.r.level} · 하루 벌이 ${sgn(top.daily)}길` : `수익률 ${pct(top.margin)}`} · 하루 ${perDayTxt(top.perDay)}개 팔림</div>` : '<div class="d" style="margin-top:10px">지금 필터를 통과한 템이 없어요</div>'}</div>
+        <div class="card best" data-id="${top ? top.r.id : ''}" role="button" tabindex="0"><div class="k">🏆 지금 제일 ${G ? '돈 되는 채집' : '남는 장사'} · ${esc(sortLbl.replace(/^\S+ /, ''))}</div>${top ? `<div class="nm"><span class="ic">${iconOf(top.r, true)}</span><span>${esc(top.r.name)}</span></div><div class="v">${sgn(top.net)}<small style="color:#d9d3ff">길 / 1개</small></div><div class="d">${G ? `${esc(top.r.job)} Lv${top.r.level}` : `수익률 ${pct(top.margin)}`} · 하루 ${perDayTxt(top.perDay)}개 팔림</div>` : '<div class="d" style="margin-top:10px">지금 필터를 통과한 템이 없어요</div>'}</div>
         <div class="card"><div class="k">✅ 추천 목록</div><div class="v">${gil(pass.length)}<small>개</small></div><div class="d">내 레벨로 ${G ? '캘' : '만들'} 수 있는 ${gil(inScope.length)}개 중 필터 통과</div></div>
         <div class="card"><div class="k">📈 상위 20개 보통 ${G ? '개당 남는 돈' : '수익률'}</div><div class="v">${avgM == null ? '-' : G ? gil(avgM) + '<small>길</small>' : pct(avgM)}</div><div class="d">${G ? '판매세 뺀 값 (중앙값)' : '재료비 대비 남는 비율 (중앙값)'}</div></div>
-        <div class="card"><div class="k">⏱ 하루 벌이 1위</div><div class="v" style="font-size:22px">${bestDaily ? sgn(bestDaily.daily) + '<small>길/일</small>' : '-'}</div><div class="d">${bestDaily ? esc(bestDaily.r.name) : ''}</div></div>
+        ${G ? `<div class="card"><div class="k">🔥 제일 잘 팔리는 템</div><div class="v" style="font-size:22px">${bestDaily ? perDayTxt(bestDaily.perDay) + '<small>개/일</small>' : '-'}</div><div class="d">${bestDaily ? `${esc(bestDaily.r.name)} · 개당 ${sgn(bestDaily.net)}길` : ''}</div></div>` : `<div class="card" title="${DAILY_TIP}"><div class="k">⏱ 하루 벌이 1위 <span style="cursor:help">ⓘ</span></div><div class="v" style="font-size:22px">${bestDaily ? sgn(bestDaily.daily) + '<small>길/일</small>' : '-'}</div><div class="d">${bestDaily ? esc(bestDaily.r.name) : ''}<br>시장 전체 판매량 기준</div></div>`}
       </div>
       <div class="card tools">
         <label class="q"><span aria-hidden="true">🔍</span><input type="search" placeholder="${G ? '채집템 이름 · 초성으로 찾기 (예: 구리 광석, ㄹㅂㄷ)' : '템 이름 · 초성으로 찾기 (예: 모그리, ㅁㄱㄹ)'}" value="${esc(q)}" aria-label="템 이름으로 찾기">${q ? '<button type="button" data-qx="1" aria-label="지우기">✕</button>' : ''}</label>
@@ -569,12 +571,12 @@
         ${G ? '' : `<span class="lbl">품질</span><span class="sw" data-sw="quality">${['NQ', 'HQ', '통합'].map(v => `<button type="button" data-v="${v}" class="${v === S.quality ? 'on' : ''}">${v}</button>`).join('')}</span>`}
       </div>
       <div class="chips">${CATS.map(([k, t]) => `<button type="button" class="chip${UI.cat === k ? ' on' : ''}" data-cat="${k}">${k === 'all' ? '✦' : ICON[k] || ''} ${t} <b>${gil(catCount(k))}</b></button>`).join('')}
-        <span class="sw fbtn" data-sw="sort">${SORTS.map(([k, t]) => `<button type="button" data-v="${k}" class="${k === by ? 'on' : ''}">${t}</button>`).join('')}</span></div>
+        <span class="sw fbtn" data-sw="sort">${SORTS.map(([k, t]) => `<button type="button" data-v="${k}" class="${k === by ? 'on' : ''}"${k === 'daily' ? ` title="${DAILY_TIP}"` : ''}>${t}</button>`).join('')}</span></div>
       ${subs.length ? `<div class="chips"><button type="button" class="chip sub${!UI.sub ? ' on' : ''}" data-sub="">장비 전체</button>${subs.map(s => `<button type="button" class="chip sub${UI.sub === s ? ' on' : ''}" data-sub="${esc(s)}">${ICON[s] || ''} ${esc(s)} <b>${gil(pass.filter(x => x.r.cat === '장비' && x.r.sub === s).length)}</b></button>`).join('')}</div>` : ''}
       <div class="chips"><button type="button" class="chip" data-fopen="1" aria-expanded="${UI.fopen}">⚙ 필터 ${UI.fopen ? '접기' : '바꾸기'}</button><span class="fsum">${filterSummary(S, meta)} · 판매세 <b>${Math.round(C.tax * 100)}%</b></span></div>
       ${UI.fopen ? fpanHtml(S, meta) : ''}
       <div class="grid"><div class="card list">
-        <div class="rhead"><span>#</span><span></span><span>템</span><span class="c-spd">팔리는 속도</span><span class="r">${G ? '판매가 / 세금 뒤' : '판매가 / 재료비'}</span><span class="r">${G ? '남는 돈 · 하루' : '1개당 남는 돈'}</span></div>
+        <div class="rhead"><span>#</span><span></span><span>템</span><span class="c-spd">팔리는 속도</span><span class="r">${G ? '판매가 / 세금 뒤' : '판매가 / 재료비'}</span><span class="r">1개당 남는 돈</span></div>
         ${q ? `<div class="fsum" style="padding:4px 12px 8px">「${esc(q)}」 추천 목록에 ${list.length}개${dimmed.length ? ` · 빠진 것 ${dimmed.length}개 (이유 같이 표시)` : ''}</div>` : ''}
         ${list.slice(0, more).map((x, i) => rowHtml(x, i)).join('') || (q && dimmed.length ? '' : `<div class="empty">${q ? (G ? `「${esc(q)}」 이름의 채집템이 없어요.<br><small>채집 순위에는 광부 · 원예가로 캐는 템만 있어요.</small>` : `「${esc(q)}」 이름으로 만들 수 있는 레시피가 없어요.<br><small>제작 수익 순위에는 만들 수 있는 템만 있어요.</small>`) : '이 조건에 맞는 템이 없어요.<br>⚙ 필터를 풀거나 다른 분류를 골라 보세요.'}</div>`)}
         ${list.length > more ? `<button type="button" class="btn2 ghost more" data-more="1">더 보기 (${gil(list.length - more)}개 남음)</button>` : ''}

@@ -127,7 +127,7 @@
         minSales: num0(CF.min_sales, 3), minProfit: num0(CF.min_profit, 0), minMargin: num0(CF.min_margin_pct, 0), maxListings: num0(CF.max_listings, 100),
         maxDays: num0(CF.max_sell_days, 0), matRatio: num0(CF.material_ratio, 0), sort: SORT[C.sort] || 'net' },
       gather: { levelMin: G.levelMin || 1, levelMax: G.levelMax || 100, jobLevels: Object.assign({}, G.jobLevels || {}),
-        minSales: num0(GF.min_sales, 3), minProfit: num0(GF.min_profit, 0), maxListings: num0(GF.max_listings, 100), maxDays: num0(GF.max_sell_days, 0), sort: SORT[G.sort] || 'daily' }
+        minSales: num0(GF.min_sales, 3), minProfit: num0(GF.min_profit, 0), maxListings: num0(GF.max_listings, 100), maxDays: num0(GF.max_sell_days, 0), sort: 'net' }
     };
   }
   function readSet() { try { return JSON.parse(localStorage.getItem(SKEY) || '{}') || {}; } catch (e) { return {}; } }
