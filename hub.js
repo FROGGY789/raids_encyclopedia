@@ -65,7 +65,10 @@ html.jh-pad body{padding-top:0}
 
   /* ---------- 카드 그림 (선 그림) ---------- */
   /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
+  // 문양은 그림 범위(getBBox) 한가운데가 파란 네모 한가운데(60,60)에 오도록 옮겨 둠
+  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3] };
   function badge(id, glyph) {
+    const [dx, dy] = MID[id] || [0, 0];
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
       <linearGradient id="gr${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4c8"/><stop offset=".28" stop-color="#e2bb63"/><stop offset=".55" stop-color="#8f6524"/><stop offset=".8" stop-color="#d9b25c"/><stop offset="1" stop-color="#6f4a17"/></linearGradient>
       <radialGradient id="bg${id}" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#66b9ff"/><stop offset=".45" stop-color="#2a6fd0"/><stop offset=".85" stop-color="#0f3784"/><stop offset="1" stop-color="#0a2461"/></radialGradient>
@@ -78,7 +81,7 @@ html.jh-pad body{padding-top:0}
       <rect x="12.5" y="12.5" width="95" height="95" rx="21.5" fill="url(#bg${id})"/>
       <path d="M14 40 Q60 22 106 40 L106 34 Q106 14 86 14 L34 14 Q14 14 14 34Z" fill="url(#gl${id})"/>
       <rect x="12.5" y="12.5" width="95" height="95" rx="21.5" fill="none" stroke="#9fd2ff" stroke-opacity=".45" stroke-width="1"/>
-      <g filter="url(#sh${id})" fill="url(#gy${id})" stroke="none">${glyph}</g></svg>`;
+      <g filter="url(#sh${id})" fill="url(#gy${id})" stroke="none"><g transform="translate(${dx} ${dy})">${glyph}</g></g></svg>`;
   }
   const ART = {
     // 공략일지: 펼친 책 + 가운데 책갈피
