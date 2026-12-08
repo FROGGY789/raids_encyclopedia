@@ -138,7 +138,7 @@
     }
 
     // 말·적·장판은 id 별로 만들어 두고 다시 씀
-    const PL = new Map(), EN = new Map(), ZP = [], WM = new Map(), TE = [], AN = {};
+    const PL = new Map(), EN = new Map(), ZP = [], WM = new Map(), TE = [], AN = {}, FRG = [];
     const GEO = new Map();
     function zoneGeo(sh) {
       const k = JSON.stringify(sh); let g = GEO.get(k); if (g) return g;
@@ -384,6 +384,12 @@
       (S.te || []).forEach((q, i) => { let l = TE[i]; if (!l) { l = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: 0xffe14d, transparent: true })); scene.add(l); TE[i] = l; }
         l.geometry.setFromPoints([P3(q.a[0], q.a[1], 1.2), P3(q.b[0], q.b[1], 1.2)]); l.material.opacity = q.f; l.visible = true; });
       for (let i = (S.te || []).length; i < TE.length; i++) TE[i].visible = false;
+      // 바닥에 남은 별조각(골렘이 먹을 때까지): 빛나는 돌
+      { const L = S.frag || []; L.forEach((f, i) => { let m = FRG[i]; if (!m) { m = new T.Mesh(new T.IcosahedronGeometry(1.25, 0), new T.MeshStandardMaterial({ color: 0x7a5236, emissive: 0xff6a1a, emissiveIntensity: 0.4, roughness: 0.85, flatShading: true, transparent: true }));
+          m.glow = new T.Mesh(new T.CircleGeometry(2.2, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff9a3d, transparent: true, opacity: 0.35, depthWrite: false, blending: T.AdditiveBlending })); scene.add(m, m.glow); FRG[i] = m; }
+          const bl = f.end ? 0.5 + 0.5 * Math.sin(performance.now() / 60) : 1; m.visible = m.glow.visible = true; m.position.copy(P3(f.x, f.y, 0.95)); m.rotation.set(i * 0.7, i * 1.3 + S.t / 4000, i * 0.4); m.material.opacity = f.a * bl;
+          m.material.color.set(f.gm ? 0x3f8f52 : 0x7a5236); m.material.emissive.set(f.gm ? 0x2ad060 : 0xff6a1a); m.glow.material.color.set(f.gm ? 0x5adc78 : 0xff9a3d); m.glow.position.copy(P3(f.x, f.y, 0.05)); m.glow.material.opacity = 0.35 * f.a * bl; });
+        for (let i = L.length; i < FRG.length; i++) FRG[i].visible = FRG[i].glow.visible = false; }
       // 정답 자리: 초록 점선 고리 + 내 자리에서 바닥을 따라가는 화살표 (2D와 같은 뜻)
       { const q = S.ans; if (!AN.ring) { const gm = new T.MeshBasicMaterial({ color: 0x2e9e55, transparent: true, opacity: 0.95, depthWrite: false });
           AN.ring = new T.Mesh(new T.RingGeometry(1.55, 1.9, 48).rotateX(-Math.PI / 2), gm); AN.fill = new T.Mesh(new T.CircleGeometry(1.55, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x2e9e55, transparent: true, opacity: 0.18, depthWrite: false }));
