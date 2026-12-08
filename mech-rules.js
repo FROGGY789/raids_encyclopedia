@@ -292,7 +292,7 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   const FALLK = {
     tiex: { "대지 붕괴": ["leap"] },
     mgex: { "폼폼 메테오": ["sky","rock"], "모그 메테오": ["none"], "폼폼 플레어": ["none"] },
-    lvex: { "고속 돌진": ["ground"], "강우": ["ground"] },
+    lvex: { "고속 돌진": ["charge","리바이어선"], "강우": ["ground"] },
     shex: { "고드름 낙하": ["sky","ice"] },
     bcob5: { "급강하 폭격": ["swoop"] },
     scob3: { "탄도 미사일": ["sky"] },
@@ -306,21 +306,21 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     ct3: { "레벨 100 플레어": ["ground"] },
     ucb: { "흉조의 강하": ["leap"], "달라가브 강하": ["dive"], "유성 폭풍": ["swoop"], "인두질": ["swoop"], "급강하 폭격": ["swoop"], "회오리 강하": ["swoop"], "메가플레어": ["ground"], "기가플레어": ["none"], "테라플레어": ["none"], "엑사플레어": ["ground"], "천지의 3중주": ["none"] },
     bisx: { "고래수염 폭탄": ["sky"] },
-    ravx: { "광염: 전개": ["ground"] },
-    thox: { "공중 도약": ["leap"], "차원 파괴": ["ground"], "혜성 낙하": ["sky","star"], "운석 낙하": ["sky","star"] },
+    ravx: { "광염: 전개": ["charge","라바나",1], "광염: 절정": ["charge","라바나"], "광염: 파멸": ["charge","라바나",1] },
+    thox: { "공중 도약": ["leap"], "차원 파괴": ["ground"], "혜성 낙하": ["sky","star"], "운석 낙하": ["sky","star"], "나선 찌르기": ["charge","성기사 벨긴",1] },
     sepx: { "예소드 붕괴": ["ground"] },
     nidx: { "인두질": ["swoop"], "슈퍼 점프": ["leap"], "타오르는 별": ["ground"] },
-    sopx: { "퀘이사": ["sky","star"] },
+    sopx: { "퀘이사": ["sky","star"], "돌진": ["charge","소피아"], "맹돌진": ["charge","제1신도",1] },
     zurx: { "혜성": ["sky","star"], "메라시디아 메테오": ["sky","rock"], "타오르는 별": ["ground"] },
     gord1: { "초대형 미사일": ["sky"], "경착륙": ["leap"] },
     gords1: { "초대형 미사일": ["sky"], "경착륙": ["leap"] },
     gord4: { "하늘의 원천": ["sky"] },
     gords4: { "하늘의 원천": ["sky"] },
-    midas2: { "얼음 미사일": ["sky","ice"], "대지 미사일": ["sky"] },
+    midas2: { "얼음 미사일": ["sky","ice"], "대지 미사일": ["sky"], "강력 돌진": ["charge","폭파자의 환영",1] },
     mida3: { "고블린 로켓": ["leap"] },
     midas3: { "고블린 로켓": ["leap"] },
-    mida4: { "정의의 발차기": ["leap"], "슈퍼 점프": ["leap"], "하늘의 원천": ["sky"], "얼음 미사일": ["sky","ice"], "대지 미사일": ["sky"] },
-    midas4: { "정의의 발차기": ["leap"], "슈퍼 점프": ["leap"], "하늘의 원천": ["sky"], "얼음 미사일": ["sky","ice"], "대지 미사일": ["sky"] },
+    mida4: { "정의의 발차기": ["leap"], "슈퍼 점프": ["leap"], "하늘의 원천": ["sky"], "얼음 미사일": ["sky","ice"], "대지 미사일": ["sky"], "강력 돌진": ["charge","폭파자의 환영",1] },
+    midas4: { "정의의 발차기": ["leap"], "슈퍼 점프": ["leap"], "하늘의 원천": ["sky"], "얼음 미사일": ["sky","ice"], "대지 미사일": ["sky"], "강력 돌진": ["charge","폭파자의 환영",1] },
     crea1: { "고철 폭탄": ["sky","rock"] },
     creas1: { "고철 폭탄": ["sky","rock"] },
     mh1: { "몸통 박기": ["leap"] },
@@ -328,9 +328,9 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     mh3: { "타오르는 별": ["ground"] },
     susx: { "바위 숨기기": ["sky","rock"] },
     shix: { "회전 돌진": ["swoop"] },
-    byax: { "건곤일척": ["leap"] },
+    byax: { "건곤일척": ["leap"], "제왕의 진격": ["charge","하얀 제왕",1] },
     tsux: { "달조각 낙하": ["sky","rock"] },
-    suzx: { "맹진": ["swoop"] },
+    suzx: { "맹진": ["charge","주작"] },
     dlts2: { "자유낙하": ["ground"] },
     dlt4: { "플레어": ["ground"] },
     dlts4: { "플레어": ["ground"], "메테오": ["none"], "법칙 붕괴": ["none"] },
@@ -340,7 +340,13 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     alps2: { "인두질": ["swoop"], "엑사플레어": ["ground"] },
     alp4: { "메테오: 오메가": ["sky","rock"], "방패 연격 G": ["leap"] },
     alps4: { "메테오: 오메가": ["sky","rock"], "방패 연격 G": ["leap"] },
-    uwu: { "깃털비": ["sky"], "진홍 회오리": ["ground"], "대지 붕괴": ["leap"], "충격": ["sky","rock"] }
+    ifex: { "진홍 회오리": ["charge","이프리트",1] },
+    fcob1: { "야성의 돌진": ["charge","임두구드"] },
+    mida2: { "강력 돌진": ["charge","폭파자의 환영",1] },
+    midas1: { "노도의 접근 강타": ["charge","재주꾼 랫핑크스"] },
+    creas3: { "블래스티 돌진": ["charge","순항추격기"] },
+    ratx: { "돌진": ["charge","리오레우스"] },
+    uwu: { "깃털비": ["sky"], "진홍 회오리": ["charge","이프리트",1], "대지 붕괴": ["leap"], "충격": ["sky","rock"] }
   };
   // 로그 지역 이름 → 공략 묶음 키 (공략 3D는 묶음 키를 그대로 넘김)
   const SKZ = new Map();
@@ -358,12 +364,14 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     if (/붕괴|플레어|천지|flare/i.test(n)) return 'none';
     if (/운석|낙하|낙석|떨어|추락|혜성|메테오|별조각|meteor|comet|\bfall/i.test(n)) return 'sky';
     return ''; };
+  // 돌진하는 몸: ['charge', 누가, 분신이면 1]
+  const chargeOf = (zone, n) => { const f = fkOf(zone, nm(n)); return f && f[0] === 'charge' ? { who: f[1] || '', clone: !!f[2] } : null; };
   // 떨어지는 물체 생김새: 몸통·빛·꼬리 색 (다시보기 2D·3D 공용)
   const FLOOK = { rock: [0x6b4a36, 0xff6a1a, 0xffa040], fire: [0xffb347, 0xff5a00, 0xffc070], ice: [0xd8f6ff, 0x2a8fc8, 0x9fe6ff],
     crystal: [0xc9b8ff, 0x7a4dff, 0xd9ccff], star: [0xeef4ff, 0x5a9cff, 0xbcd8ff], choco: [0x8a5a2b, 0xffb347, 0xffd27a] };
   const FLOOKZ = { '오본느수도원': { '낙하': 'crystal' }, '거꾸로선탑': { '섬 떨어뜨리기': 'rock', '프티 메테오': 'fire' } };
-  const fallLook = (zone, n) => { n = nm(n); const z = FLOOKZ[zn(zone)], f = fkOf(zone, n), k = (z && z[n]) || (f && f[1]) || (/초코/.test(n) ? 'choco' : /고드름|얼음|빙|블리자|ice|icicle|frost/i.test(n) ? 'ice' : /결정|크리스탈|crystal/i.test(n) ? 'crystal'
+  const fallLook = (zone, n) => { n = nm(n); const z = FLOOKZ[zn(zone)], f = fkOf(zone, n), k = (z && z[n]) || (f && f[0] !== 'charge' && FLOOK[f[1]] && f[1]) || (/초코/.test(n) ? 'choco' : /고드름|얼음|빙|블리자|ice|icicle|frost/i.test(n) ? 'ice' : /결정|크리스탈|crystal/i.test(n) ? 'crystal'
       : /혜성|별(?!조각)|유성|comet|star/i.test(n) ? 'star' : /플레어|화염|불|메테오|flare|fire|meteor/i.test(n) ? 'fire' : 'rock');
     const c = FLOOK[k]; return { k, body: c[0], glow: c[1], trail: c[2], css: h => '#' + c[h].toString(16).padStart(6, '0') }; };
-  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, fallKind, fallLook, FALLV, FALLK, setKeyOf, suspect, targetOf, geoOf, WHO, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
+  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, fallKind, fallLook, chargeOf, FALLV, FALLK, setKeyOf, suspect, targetOf, geoOf, WHO, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
 })();

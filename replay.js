@@ -426,7 +426,7 @@
     const ppB = el.querySelector('.pp'), tipEl = el.querySelector('.tip'), jrp = el.querySelector('.jrp');
     const bhEl = el.querySelector('.bh'), bnEl = el.querySelector('.bn'), bgEl = el.querySelector('.bg'), bpEl = el.querySelector('.bp'), buEl = el.querySelector('.bh u'), cbEl = el.querySelector('.cb');
     let cbKey = null;
-    let SHK = 0, castsNow = [], bossXY = null, jailNow = new Map(), SC = { z: [], en: [], pl: [], wm: [], te: [] }, v3 = null;
+    let SHK = 0, castsNow = [], bossXY = null, jailNow = new Map(), SC = { z: [], en: [], pl: [], wm: [], te: [], rush: [] }, v3 = null;
     const setCasts = B => { castsNow = B; };
     // 감옥: 게임이 감옥을 미리 빈 자리에 만들어 두었다가 갇힌 사람 자리로 옮김 → 사람이 들어 있는 순간부터 그 자리에 고정해서 보여 줌
     function gaolInfo(e) {
@@ -654,6 +654,22 @@
           for (let m = 0; m < 2; m++) { const ww = w * 1.4 - m * .2; if (ww <= 0 || ww >= 1) continue; ctx.globalAlpha = 1 - ww; ctx.strokeStyle = m ? '#ffd7a8' : '#ff8a3d'; ctx.lineWidth = (5 - m * 2) * U(); ctx.beginPath(); ctx.arc(sx, sy, r0 * k * (.6 + ww * 1.3), 0, 7); ctx.stroke(); }
           ctx.restore(); if (age < 300) SHK = Math.max(SHK, (300 - age) / 300 * Math.min(5, 1.5 + r0 * .4) * U()); };
         for (const c of D.ec) { if (c[0] > t) break; const end = c[0] + (c[3] || 0), rem = end - t; if (!c[3] || rem <= 0 || rem > 1100 || !fallIn(c[1])) continue; const P0 = spot(c[1], shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]), c[4], c[5], c[7], end, c[2]); if (P0) addF(c[1], P0, rem); }
+        // 돌진(고속 돌진 · 진홍 회오리 · 분신 돌진 …): 시전이 끝나는 순간(아무도 안 맞아도) 또는 맞는 순간, 시전자 잔상이 줄을 따라 내달리고 뒤로 빛줄기 — 3D도 같은 목록(SC.rush)을 씀
+        { const M = window.JAM_MECH, seenR = [], isC = n => !!(M && M.fallKind && M.fallKind(CURZ, n) === 'charge');
+          const rush = (n, sh, x, y, hd, at, src) => { const age = t - at; if (age < 0 || age > 900 || !sh || (sh.k !== 'line' && sh.k !== 'line2')) return; if (seenR.some(q => q[0] === n && Math.abs(q[1] - at) < 1500 && Math.abs(q[2] - hd) < .2)) return; seenR.push([n, at, hd]);
+            const L = sh.k === 'line2' ? sh.l * 2 : sh.l, ux = Math.sin(hd || 0), uy = Math.cos(hd || 0), x0 = sh.k === 'line2' ? x - ux * sh.l : x, y0 = sh.k === 'line2' ? y - uy * sh.l : y, W = (M.chargeOf && M.chargeOf(CURZ, n)) || {};
+            const en = D.EN.find(e => e.id === src), who = W.who || (en && en.name) || (D.boss && D.boss.name) || '';
+            SC.rush.push({ n, who, clone: !!W.clone, x0, y0, ux, uy, L, w: sh.w || 6, age });
+            const k = Math.min(1, age / 520), e = k * k * (3 - 2 * k), fade = age < 520 ? 1 : 1 - (age - 520) / 380, [ax, ay] = toS(x0, y0), [hx, hy] = toS(x0 + ux * L * e, y0 + uy * L * e), KS = KK(), br = Math.max(7, (sh.w || 6) * .45 * KS);
+            ctx.save(); ctx.globalAlpha = .6 * fade; const gr = ctx.createLinearGradient(ax, ay, hx, hy); gr.addColorStop(0, 'rgba(255,194,122,0)'); gr.addColorStop(1, 'rgba(255,194,122,.95)'); ctx.strokeStyle = gr; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(4, (sh.w || 6) * .55 * KS); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(hx, hy); ctx.stroke();
+            ctx.globalAlpha = (W.clone ? .55 : .85) * fade; ctx.fillStyle = '#b0283a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, br, 0, 7); ctx.fill(); ctx.stroke();
+            ctx.globalAlpha = fade; ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(11 * U())}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(W.clone ? '분신 돌진' : '돌진', hx, hy - br - 4 * U()); ctx.restore();
+            if (age < 200) SHK = Math.max(SHK, 2 * U()); };
+          SC.rush = [];
+          for (const c of D.ec) { if (c[0] > t) break; const end = c[0] + (c[3] || 0); if (!c[3] || t < end || t - end > 900 || !isC(c[1])) continue;
+            const sh = shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]), me = c[9] ? null : posAt2(c[2], end), x = me ? me[0] : c[4], y = me ? me[1] : c[5], hd = c[9] ? c[6] : me ? me[2] : c[6]; rush(c[1], sh, x, y, hd, end, c[2]); }
+          for (const r of D.er) { if (r[0] > t) break; if (t - r[0] > 900 || !isC(r[1])) continue; const sh = shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]), bp = r[2] && r[2] !== '~' ? posAt2(r[2], r[0]) : null;
+            rush(r[1], sh, bp ? bp[0] : r[3], bp ? bp[1] : r[4], r[5], r[0], r[2]); } }
         for (const r of D.er) { if (r[0] - t > 1100) break; if (t - r[0] > 1100 || !fallIn(r[1])) continue; const P0 = spot(r[1], shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]), r[3], r[4], r[6], r[0], r[2]); if (!P0) continue; if (r[0] > t) addF(r[1], P0, r[0] - t); else addI(r[1], P0, t - r[0]); } }
       setCasts([...bars.values()].sort((a, b) => a.e - b.e).slice(0, 3));
       ctx.textAlign = 'center';

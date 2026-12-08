@@ -1512,6 +1512,27 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           for (let ring = 0; ring < 4; ring++) { const rr = R * (0.12 + ring * 0.26), m = ring ? 5 + ring * 3 : 1; for (let j = 0; j < m; j++) { const a2 = j / m * Math.PI * 2 + ring * 0.7, x = cx + Math.cos(a2) * rr, z = cz + Math.sin(a2) * rr;
             if (!safe.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) pts.push([x, z, (ring * 90 + j * 37) % 420]); } }
           e.elx.pts = pts; e.elx.r = Math.min(14, R * 0.13); } }); }
+    // 돌진(고속 돌진 · 진홍 회오리 · 분신 돌진 …): 띠 장판이 다 깔리면 시전자 모형(반투명 잔상)이 띠를 따라 한 번에 내달림 — 다시보기와 같은 분류표(mech-rules.js의 'charge')
+    { ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (o.z !== 'band' || (o.k && o.k !== 'bad') || o.rush === 0 || !window.JamMD) return;
+        const M = window.JAM_MECH, cA = k => STEPS[k] && STEPS[k].cast, c = cA(e.at) || cA(e.at + 1) || cA(e.at - 1) || cA(e.at - 2) || cA(e.at - 3); if (!c || !c.name || !M || !M.fallKind) return;
+        if (!o.rush && M.fallKind(setKeyNow(), c.name) !== 'charge') return;
+        const who = (M.chargeOf && M.chargeOf(setKeyNow(), c.name)) || {}, nm = String(who.who || c.boss || '').replace(/#\d+$/, ''), A = xy(o.a), Bp = xy(o.b);
+        { const dx = Bp[0] - A[0], dy = Bp[1] - A[1], L0 = Math.hypot(dx, dy) || 1; // 공략에 이미 보스·분신 말이 그 줄을 따라 움직이면 잔상은 안 띄움(겹침 방지)
+          if (unitsE.some(u => u.upos && [e.at, e.at + 1, e.at + 2].some(k => { const p = u.upos[k - 1], q = u.upos[k]; if (!p || !q) return false; const mx = q[0] - p[0], my = q[1] - p[1], m = Math.hypot(mx, my); return m > L0 * 0.45 && Math.abs(mx * dx + my * dy) / (m * L0) > 0.8; }))) return; }
+        const r = Math.max(7, Math.min(14, (o.w || 12) * 0.45)), md = (nm ? JamMD.build(T, nm, r, BC[nm] || '#8a5a6a', A) : null) || (() => { const g = new T.Group(), bm = new T.MeshStandardMaterial({ color: 0xb0283a, roughness: 0.6 }), b = new T.Mesh(new T.CylinderGeometry(r * 0.55, r * 0.85, 24, 12), bm), h = new T.Mesh(new T.SphereGeometry(r * 0.6, 18, 12), bm); b.position.y = 12; h.position.y = 24 + r * 0.5; g.add(b, h); return { g, anims: [] }; })(); // 모형이 없으면 기본 몸통 잔상
+        const grp = new T.Group(); md.g.traverse(x => { if (x.geometry) track(x.geometry); if (x.material) { const ms = [].concat(x.material).map(m => { const q = m.clone(); q.transparent = true; q.opacity = who.clone ? 0.5 : 0.85; q.depthWrite = false; if (q.emissive) { q.emissive.setHex(0xff4a2a); q.emissiveIntensity = 0.35; } return track(q); }); x.material = Array.isArray(x.material) ? ms : ms[0]; } });
+        grp.add(md.g); grp.visible = false; G.zones.add(grp);
+        const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]) || 1, st = new T.Mesh(track(new T.PlaneGeometry(r * 1.4, 1).translate(0, 0.5, 0)), track(new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })));
+        st.rotation.order = 'YXZ'; st.rotation.x = -Math.PI / 2; st.rotation.y = Math.atan2(Bp[0] - A[0], Bp[1] - A[1]); st.visible = false; G.zones.add(st);
+        e.rush = { grp, st, A, B: Bp, L, r, anims: md.anims || [] }; }); }
+    function rushGo(R) { if (REDUCED || R.go) return; R.go = 1; const t0 = performance.now(), yaw = Math.atan2(R.B[0] - R.A[0], R.B[1] - R.A[1]); R.grp.rotation.y = yaw; R.grp.visible = R.st.visible = true; let dust = 0;
+      const f = () => { const ms = performance.now() - t0, k = clamp01(ms / 650), w = k * k * (3 - 2 * k), x = R.A[0] + (R.B[0] - R.A[0]) * w, z = R.A[1] + (R.B[1] - R.A[1]) * w, y = heightAt(x, z);
+        R.grp.position.set(x, y + Math.abs(Math.sin(ms / 45)) * 1.2, z); R.grp.rotation.x = 0.18 * Math.sin(Math.PI * k); R.anims.forEach(a => { try { a(ms / 1000); } catch (er) {} });
+        const tail = Math.max(1, R.L * w); R.st.scale.set(1, tail, 1); R.st.position.set(x, y + 0.6, z); R.st.material.opacity = ms < 650 ? 0.55 : 0.55 * (1 - (ms - 650) / 400);
+        if (w * 4 > dust + 1 && dust < 4) { dust++; thud(x, z); }
+        if (ms > 650) R.grp.traverse(m => { if (m.material && !Array.isArray(m.material)) m.material.opacity = Math.max(0, m.material.opacity - 0.05); });
+        if (ms >= 1050) { R.grp.visible = R.st.visible = false; R.grp.traverse(m => { if (m.material && !Array.isArray(m.material) && m.userData.op0 != null) m.material.opacity = m.userData.op0; }); thud(R.B[0], R.B[1], 1); return; }
+        requestAnimationFrame(f); }; R.grp.traverse(m => { if (m.material && !Array.isArray(m.material)) { if (m.userData.op0 == null) m.userData.op0 = m.material.opacity; m.material.opacity = m.userData.op0; } }); requestAnimationFrame(f); }
     // 충격: 섬광 기둥 + 충격파(thud) + 파편 + 패인 자국
     function boom(x, z, r, fire) { if (REDUCED) return; thud(x, z, 1); const t0 = performance.now(), objs = [];
       const fl = new T.Mesh(new T.CylinderGeometry(r * 0.25, r, r * 2.2, 40, 1, true).translate(0, r * 1.1, 0), new T.MeshBasicMaterial({ color: fire ? 0xffd27a : 0xffb070, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })); fl.position.set(x, 0.5, z); scene.add(fl); objs.push(fl);
@@ -1601,6 +1622,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             else if (fly) { const h = Math.pow(1 - q, 1.6) * 110, off = (1 - q) * 30; F.grp.position.set(x0 + off, y0 + h + F.sz, z0 - off * 0.3); F.grp.rotation.set(q * 6, q * 4, 0); F.shadow.position.set(x0, y0 + 0.4, z0); F.shadow.scale.setScalar(0.4 + q * 0.9); F.shadow.material.opacity = 0.2 + q * 0.4; }
             if (i === e.at && q >= 1 && !F.hit && F.mode) { F.hit = 1; if (F.mode === 'dive') boom(x0, z0, F.r, false); else thud(x0, z0, 1); }
             if (i === e.at && q >= 1 && !F.hit) { F.hit = 1; if (F.ice) { thud(x0, z0, 1); if (!REDUCED) JamEL.burst3D(T, scene, x0, y0 + 0.5, z0, F.r, 'ice', 5); } else boom(x0, z0, F.r, F.fire); } if (i < e.at || (i === e.at && q < 1)) F.hit = 0; }
+          if (e.rush) { if (i === e.at && v >= 1) rushGo(e.rush); if (i !== e.at || v < 1) e.rush.go = 0; }
           if (e.elx) { if (i === e.at && v >= 1 && !e.elx.hit && !REDUCED) { e.elx.hit = 1; const X = e.elx; if (X.pts) X.pts.forEach(q => setTimeout(() => { JamEL.burst3D(T, scene, q[0], heightAt(q[0], q[1]) + 0.5, q[1], X.r, X.el, X.pts.length > 10 ? 4 : 3.5); }, q[2])); else JamEL.burst3D(T, scene, e.g.position.x, e.g.position.y + 0.5, e.g.position.z, X.r, X.el, 5); } if (i < e.at || (i === e.at && v < 1)) e.elx.hit = 0; }
           const z = e.g.userData.z, w = easeO(v);
           e.g.visible = v > 0;

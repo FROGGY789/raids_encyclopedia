@@ -245,6 +245,16 @@
     let fol = '', last = null, shake = 0; const GC = {};
     const isFallFx = n => { const M = window.JAM_MECH; if (M && M.fallKind) { const k = M.fallKind(o.zone || '', n); return k === 'sky' || k === 'swoop' || k === 'dive' || (k === 'leap' && LEAPN.test(n)); } return FALL.test(n); }; // 흉조 말고 다른 내려찍기는 장판 그대로 보여줌
     const SWOOP0 = /유성 폭풍|meteor stream/i, SWOOP = { test: n => SWOOP0.test(n) || !!(window.JAM_MECH && window.JAM_MECH.fallKind && window.JAM_MECH.fallKind(o.zone || '', n) === 'swoop') }, LEAPN = /흉조의 강하|raven dive/i, DDIVE = /달라가브 강하|dalamud dive/i, FALL = /운석|낙하|강하|붕괴|천지|플레어|유성|떨어|추락|낙석|별조각|혜성|메테오|meteor|dive|comet|flare|plummet|fall|crash|impact/i, FIRE = /플레어|화염|불|태양|flare|fire|blaze|sun/i, FXN = 24, FX = [];
+    const RUSH = new Map();
+    function rushObj(nm, clone) { const key = nm + (clone ? '#c' : ''); if (RUSH.has(key)) return RUSH.get(key); let R = null;
+      const md = nm && window.JamMD ? JamMD.build(T, nm, 14, (BC.find(b => b[0].test(nm)) || [0, 0x8a5a6a])[1], [7, 0]) : null;
+      let mg = md && md.g; if (mg) { mg.scale.setScalar(7.5 / md.top); mg.position.y = -2.1; }
+      else { mg = new T.Group(); const bm = new T.MeshStandardMaterial({ color: 0xb0283a, roughness: 0.6 }); const b = new T.Mesh(new T.CylinderGeometry(1.5, 1.8, 3.6, 24), bm); b.position.y = 1.8; const h = new T.Mesh(new T.SphereGeometry(1.35, 20, 14), bm); h.position.y = 4.6; mg.add(b, h); } // 모형이 없는 보스: 기본 몸통 잔상
+      if (mg) { const g = new T.Group(), mats = []; g.add(mg);
+        mg.traverse(x => { if (!x.material) return; const ms = [].concat(x.material).map(m => { const q = m.clone(); q.transparent = true; q.depthWrite = false; q.userData.op = (clone ? 0.5 : 0.85) * (m.opacity == null ? 1 : m.opacity); if (q.emissive) { q.emissive.setHex(0xff4a2a); q.emissiveIntensity = 0.35; } mats.push(q); return q; }); x.material = Array.isArray(x.material) ? ms : ms[0]; });
+        const st = new T.Mesh(new T.PlaneGeometry(1, 1).translate(0, -0.5, 0).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }));
+        g.visible = st.visible = false; scene.add(g, st); R = { g, st, mats, anim: md && md.anims.length ? t => md.anims.forEach(f => f(t)) : null }; }
+      RUSH.set(key, R); return R; }
     function fxObj(i) { let g = FX[i];
       if (!g) { g = new T.Group(); scene.add(g); FX[i] = g;
         const add = (m, ro) => { m.renderOrder = ro || 5; m.visible = false; scene.add(m); return m; };
@@ -320,6 +330,13 @@
         (S.imp || []).forEach(z => { if (fi >= FXN || !DDIVE.test(z.n) || z.age > 1100) return; const f = fxObj(fi++), a = z.age, w = a / 750; if (a < 500) dragon(f, z, 2 + Math.pow(a / 500, 2) * 20);
           if (w < 1) { f.wave.visible = true; f.wave.position.copy(P3(z.x, z.y, 0.09)); f.wave.rotation.x = 0; f.wave.scale.setScalar(2 + w * 9); f.wave.material.opacity = (1 - w) * 0.9; }
           if (a < 380) shake = Math.max(shake, 0.5 * (1 - a / 380)); });
+        // 돌진(고속 돌진 · 진홍 회오리 · 분신 돌진 …): 직선 장판이 터지는 순간 시전자 모형(반투명 잔상)이 줄을 따라 한 번에 내달림 + 꼬리 빛 — 공략 3D와 같은 분류표('charge')
+        RUSH.forEach(R => { if (R) R.g.visible = R.st.visible = false; });
+        (S.rush || []).forEach(z => { const R = rushObj(z.who, z.clone); if (!R || R.g.visible) return; const yaw = Math.atan2(z.ux, z.uy);
+          const k = Math.min(1, z.age / 520), w = k * k * (3 - 2 * k), x = z.x0 + z.ux * z.L * w, y = z.y0 + z.uy * z.L * w, fade = z.age < 520 ? 1 : 1 - (z.age - 520) / 380;
+          R.g.visible = true; R.g.position.copy(P3(x, y, Math.abs(Math.sin(z.age / 45)) * 0.15)); R.g.rotation.set(0, yaw, 0); R.mats.forEach(m => { m.opacity = m.userData.op * fade; }); R.anim && R.anim(z.age / 1000);
+          R.st.visible = true; R.st.position.copy(P3(x, y, 0.12)); R.st.rotation.set(0, yaw, 0); R.st.scale.set(Math.max(1.5, z.w * 0.5), 1, Math.max(0.1, z.L * w)); R.st.material.opacity = 0.55 * fade;
+          if (z.age < 200) shake = Math.max(shake, 0.2); });
         (S.fall || []).forEach(z => { if (fi >= FXN || SWOOP.test(z.n) || DDIVE.test(z.n) || LEAPN.test(z.n)) return; const f = fxObj(fi++), q = z.rem / 1100, hgt = Math.pow(q, 1.5) * 24, sz = Math.max(0.7, Math.min(3.2, z.r * 0.32)), fire = FIRE.test(z.n);
           f.rock.visible = f.trail.visible = true; const LK = window.JAM_MECH && JAM_MECH.fallLook ? JAM_MECH.fallLook(o.zone || '', z.n) : { k: 'rock', body: 0x6b4a36, glow: 0xff6a1a, trail: 0xffa040 }; f.rock.material.color.set(LK.body); f.rock.material.emissive.set(LK.glow); f.trail.material.color.set(LK.trail); f.rock.material.emissiveIntensity = LK.k === 'fire' ? 1.4 : LK.k === 'rock' ? 0.55 + (1 - q) * 0.6 : 0.9 + (1 - q) * 0.5;
           const ox = q * 6; f.rock.position.copy(P3(z.x + ox, z.y - ox * .3, hgt + sz)); f.rock.scale.setScalar(sz); f.rock.rotation.set(q * 7, q * 5, 0); f.trail.position.copy(P3(z.x + ox + sz * .5, z.y - ox * .3, hgt + sz + sz * 2.2)); f.trail.scale.set(sz * 0.95, sz * 4.5, sz * 0.95); f.trail.rotation.z = -0.25;
