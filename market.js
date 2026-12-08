@@ -22,6 +22,7 @@
   ];
   const QUAL = ['NQ', 'HQ', '통합'];
   const css = `
+.jb.jmk-host.in{animation-fill-mode:backwards}
 .jmk-host{background:radial-gradient(60% 50% at 0% 0%,#efe9ff,transparent 70%),radial-gradient(50% 50% at 100% 10%,#ffeede,transparent 70%),radial-gradient(60% 60% at 50% 100%,#e2f4ff,transparent 70%),#f7f6fb!important}
 .jmk{--ink:#16151a;--sub:#6f6c78;--line:#e7e4ef;--ac:#221d3d;--up:#1f9d55;--dn:#e5484d;--gold:#d99a00;--card:#ffffffe8;color:var(--ink);max-width:1240px;margin:0 auto;padding:78px clamp(16px,3vw,28px) 70px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jmk *{box-sizing:border-box}
@@ -109,11 +110,14 @@
 
   /* ---------- 내 설정 (이 브라우저에만) ---------- */
   function defaults(m) {
-    const D = (m && m.defaults) || {}, C = D.craft || {}, G = D.gather || {};
+    const D = (m && m.defaults) || {}, C = D.craft || {}, G = D.gather || {}, CF = C.filters || {};
+    const num0 = (v, d) => (v == null || !isFinite(+v) ? d : +v), SORT = { '순수익': 'net', '개당 순수익': 'net', '수익률': 'margin', '수익률(%)': 'margin', '하루 잠재 이익': 'daily' };
     return {
       server: 'dc', quality: QUAL.includes(D.quality) ? D.quality : 'NQ',
       taxCity: (m && m.defaultTaxCity) || 'min', staleHours: ((C.filters || {}).stale_hours) || 72,
-      craft: { levelMin: C.levelMin || 1, levelMax: C.levelMax || 100, jobLevels: Object.assign({}, C.jobLevels || {}) },
+      craft: { levelMin: C.levelMin || 1, levelMax: C.levelMax || 100, jobLevels: Object.assign({}, C.jobLevels || {}),
+        minSales: num0(CF.min_sales, 3), minProfit: num0(CF.min_profit, 0), minMargin: num0(CF.min_margin_pct, 0), maxListings: num0(CF.max_listings, 100),
+        maxDays: num0(CF.max_sell_days, 0), matRatio: num0(CF.material_ratio, 0), sort: SORT[C.sort] || 'net' },
       gather: { levelMin: G.levelMin || 1, levelMax: G.levelMax || 100, jobLevels: Object.assign({}, G.jobLevels || {}) }
     };
   }
@@ -125,7 +129,7 @@
     if (meta && !(meta.servers || []).some(x => x.key === out.server)) out.server = 'dc';
     return out;
   }
-  function saveSet(S) { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} toast('저장했어요 · 이 브라우저에만'); dispatchEvent(new CustomEvent('jam:mkt-settings', { detail: S })); }
+  function saveSet(S, quiet) { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} if (!quiet) toast('저장했어요 · 이 브라우저에만'); dispatchEvent(new CustomEvent('jam:mkt-settings', { detail: S })); }
   function taxRate(S) {
     const R = (meta && meta.taxRates) || {}, dflt = meta ? meta.defaultTaxRate : 0.05;
     if (S.taxCity === 'min') { const v = Object.values(R); return v.length ? Math.min(...v) : dflt; }
@@ -167,7 +171,7 @@
     return `<div class="sets">
       <section class="card"><h3>💱 판매 기준</h3><p class="hint">순위 · 남는 돈 계산에 쓰는 기본값이에요. 로그인 없이 이 브라우저에만 저장돼요 (다른 기기엔 따로).</p>
         <div class="fld"><span>기준 서버<small>통합 = 데이터센터 전체에서 제일 좋은 값</small></span><select data-sel="server">${(meta.servers || []).map(x => `<option value="${esc(x.key)}"${x.key === S.server ? ' selected' : ''}>${esc(x.name)}${x.home ? ' (기본)' : ''}</option>`).join('')}</select></div>
-        <div class="fld"><span>판매 품질<small>HQ = HQ로 만들 수 있는 템만</small></span>${mini('quality', QUAL.map(q => [q, q]), S.quality)}</div>
+        <div class="fld"><span>판매 품질<small>HQ = HQ로 만들 수 있는 템만 · 통합 = NQ·HQ 한 순위</small></span>${mini('quality', QUAL.map(q => [q, q]), S.quality)}</div>
         <div class="fld"><span>판매 도시<small>도시마다 판매세가 달라요</small></span><span><select data-sel="taxCity">${cities.map(c => `<option value="${esc(c)}"${c === S.taxCity ? ' selected' : ''}>${c === 'min' ? '세금 제일 싼 곳' : esc(meta.taxCities[c])}${c !== 'min' && R[c] != null ? ` · ${Math.round(R[c] * 100)}%` : ''}</option>`).join('')}</select><span class="rate">${Math.round(taxRate(S) * 100)}%</span></span></div>
         <div class="fld"><span>오래된 시세 표시<small>이 시간보다 오래된 시세엔 ⚠ 표시</small></span><span class="rng">${num('staleHours', S.staleHours, 1, 720)}시간</span></div>
       </section>
@@ -190,11 +194,21 @@
     let body;
     if (metaErr) body = `<div class="card msg">장터 데이터를 못 불러왔어요.<br><small>${esc(metaErr.message)}</small><br><button type="button" data-retry="1">다시 시도</button></div>`;
     else if (!meta) body = `<div class="card msg">시세 받는 중…</div>`;
+    else if (T.k === 'craft') body = '<div class="mk-mod" data-mod="craft"></div>';
     else body = statHtml(S) + (T.k === 'set' ? setHtml(S) : soonHtml(T));
     host.innerHTML = `<div class="jmk"><div class="top"><div><h1>장터</h1><p class="lead">한국 서버 거래소 시세로 뭘 만들어 팔면 남는지 알려 줘요. 시세는 매시간 새로 받아요.</p></div>${updHtml()}</div>
       <nav class="seg" aria-label="장터 메뉴">${TABS.map(t => `<button type="button" data-tab="${t.k}" class="${t.k === tab ? 'on' : ''}"${t.k === tab ? ' aria-current="page"' : ''}>${esc(t.t)}</button>`).join('')}</nav>
       ${body}<div class="toast" role="status" aria-live="polite"></div></div>`;
-    const on = host.querySelector('.seg .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const seg = host.querySelector('.seg'), on = host.querySelector('.seg .on'); if (seg && on) seg.scrollLeft = Math.max(0, on.offsetLeft - 40);
+    const mod = host.querySelector('.mk-mod');
+    if (mod) loadMod(mod.dataset.mod).then(M => { if (mod.isConnected) M.mount(mod, API); }, e => { mod.innerHTML = `<div class="card msg">화면 코드를 못 받았어요.<br><small>${esc(e.message)}</small><br><button type="button" data-retry="1">다시 시도</button></div>`; });
+  }
+  // 탭 화면 코드는 처음 열 때만 받음 (market-craft.js …)
+  const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
+  const MODS = { craft: ['market-craft.js', 'JamMarketCraft'] }, modP = {};
+  function loadMod(k) {
+    const [file, g] = MODS[k]; if (window[g]) return Promise.resolve(window[g]);
+    return modP[k] || (modP[k] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './' + file + '?v=' + VER; s.onload = () => window[g] ? ok(window[g]) : no(new Error(file)); s.onerror = () => { delete modP[k]; no(new Error(file + ' 못 받음')); }; document.head.appendChild(s); }));
   }
   function setPath(S, path, v) { const ks = path.split('.'); let o = S; ks.slice(0, -1).forEach(k => { o = o[k] = o[k] || {}; }); o[ks[ks.length - 1]] = v; }
   function bind() {
@@ -222,5 +236,6 @@
     render();
     loadMeta().then(render, render);
   }
-  window.JamMarket = { mount, settings, meta: () => meta, loadMeta, getJSON, taxRate: S => taxRate(S || settings()), BASE };
+  const API = { settings, saveSet, defaults: () => defaults(meta), meta: () => meta, getJSON, taxRate: S => taxRate(S || settings()), toast, BASE };
+  window.JamMarket = Object.assign({ mount, loadMeta }, API);
 })();
