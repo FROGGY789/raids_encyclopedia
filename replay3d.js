@@ -233,7 +233,12 @@
         const ring = new T.Mesh(new T.RingGeometry(5.8, 6, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffaa3c, transparent: true, opacity: 0.6, depthWrite: false })); ring.position.y = 0.025; ring.visible = false; g.add(ring); g.userData.ring = ring; // 폭발 범위는 시전(대폭발) 장판으로 보여 줌
       } else if (e.k === 'gaol') { m = new T.Mesh(new T.BoxGeometry(1.8, 2.4, 1.8), new T.MeshStandardMaterial({ color: 0xa9a6b8, roughness: 0.9 })); m.position.y = 1.2; }
       else if (/감옥|gaol/i.test(e.n)) { m = new T.Mesh(new T.DodecahedronGeometry(1.15, 0), new T.MeshStandardMaterial({ color: 0x8d7a66, roughness: 0.85, flatShading: true })); m.position.y = 1.15; } // 걸어다니는 쫄(감옥 간수)
-      else { const o = objModel(String(e.n || '')); if (o) { m = o.m; if (o.anim) g.userData.anim = o.anim; } else { m = new T.Mesh(new T.CylinderGeometry(0.7, 0.8, 1.6, 16), new T.MeshStandardMaterial({ color: 0xb0637a })); m.position.y = 0.8; } }
+      else { const o = objModel(String(e.n || '')); if (o) { m = o.m; if (o.anim) g.userData.anim = o.anim; } else { // 모형 없는 쫄: 보스처럼 눈 달린 작은 몸통(바라보는 쪽 = 앞)
+          m = new T.Group(); const bm = new T.MeshStandardMaterial({ color: 0xb0637a, roughness: 0.55 }), wM = new T.MeshStandardMaterial({ color: 0xfff4d6, roughness: 0.3, emissive: 0x332200 }), kM = new T.MeshBasicMaterial({ color: 0x0b0b0b });
+          const b = new T.Mesh(new T.SphereGeometry(1, 22, 16), bm); b.scale.set(1, 0.9, 0.95); b.position.y = 1.05; b.castShadow = true; m.add(b);
+          [-1, 1].forEach(sx => { const ew = new T.Mesh(new T.SphereGeometry(0.3, 14, 10), wM); ew.scale.set(1, 0.8, 0.6); ew.position.set(sx * 0.36, 1.3, 0.82); m.add(ew);
+            const pu = new T.Mesh(new T.SphereGeometry(0.13, 10, 8), kM); pu.position.set(sx * 0.32, 1.27, 1.0); m.add(pu);
+            const br = new T.Mesh(new T.BoxGeometry(0.5, 0.11, 0.12), kM); br.position.set(sx * 0.36, 1.62, 0.86); br.rotation.z = sx * 0.45; m.add(br); }); } }
       m.castShadow = true; g.add(m); g.userData.m = m; scene.add(g); g.userData.pick = { k: 'en', id: e.id }; EN.set(e.id, g); return g;
     }
 
@@ -368,7 +373,7 @@
         else if (e.lbl) label('e' + e.id, P3(e.x, e.y, e.k === 'bomb' ? 2.2 : 2.8), 'el', esc(e.lbl)); });
       EN.forEach((g, k) => { if (!enSeen.has(k)) g.visible = false; });
       // 사람
-      const mk = new Map((S.mk || []).filter(q => !q.mx).map(q => [q.id, q.s])), mx = new Map((S.mk || []).filter(q => q.mx).map(q => [q.id, q.s]));
+      const mkC = new Map((S.mk || []).filter(q => !q.mx).map(q => [q.id, q.c || '#ffd23f'])), mkF = { '#ff4d5e': '#fff', '#b06bff': '#fff' }, mk = new Map((S.mk || []).filter(q => !q.mx).map(q => [q.id, q.s])), mx = new Map((S.mk || []).filter(q => q.mx).map(q => [q.id, q.s]));
       const plSeen = new Set();
       const anyFo = (S.pl || []).some(q => q.fo);
       (S.pl || []).forEach(p => { plSeen.add(p.id); const g = playerMesh(p), u = g.userData; g.visible = true;
@@ -377,7 +382,7 @@
         g.position.copy(P3(p.x, p.y, 0)); if (p.h != null && !p.dd) g.rotation.y = p.h;
         u.body.rotation.x = p.dd ? Math.PI / 2 : 0; u.body.position.y = p.dd ? 0.45 : 0.85; u.nose.visible = !p.dd;
         u.mat.color.set(p.dd ? 0x6d6a78 : u.col); u.mat.emissive.set(p.hit && !p.dd ? 0xff2030 : 0x000000); u.mat.emissiveIntensity = p.hit ? 0.9 : 0;
-        const mkd = mk.has(p.id) && !p.dd; u.base.material.color.set(mkd ? 0xffd23f : p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(mkd ? 1.7 + 0.15 * Math.sin(performance.now() / 140) : p.fo ? 1.6 : 1);
+        const mkd = mk.has(p.id) && !p.dd; u.base.material.color.set(mkd ? mkC.get(p.id) : p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(mkd ? 1.7 + 0.15 * Math.sin(performance.now() / 140) : p.fo ? 1.6 : 1);
         u.cage.visible = p.jl;
         // 영혼: 죽으면 몸에서 빠져나가 위로 둥실, 부활하면 위에서 내려와 몸으로 쏙
         { const sd = p.sd, sr = p.sr, on = (sd != null && sd < 2200) || (sr != null && sr < 1300);
@@ -387,7 +392,7 @@
               if (sd != null) { const q = sd / 2200; y = 0.6 + q * 4.2; a = q < .15 ? q / .15 : 1 - Math.max(0, (q - .55) / .45); sc = 0.6 + Math.min(1, q * 3) * 0.4; u.soul.position.x = Math.sin(now * 5 + q * 6) * 0.35 * q; }
               else { const q = sr / 1300, e = 1 - Math.pow(1 - q, 2); y = 4.6 - e * 3.9; a = q < .2 ? q / .2 : q > .85 ? (1 - q) / .15 : 1; sc = 1 - q * 0.35; u.soul.position.x = Math.sin(now * 6) * 0.2 * (1 - q); }
               u.soul.position.y = y; u.soul.scale.setScalar(sc); u.soul.rotation.y = -g.rotation.y; u.soulM[0].opacity = 0.75 * a; u.soulM[1].opacity = 0.9 * a; } } }
-        const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mx.has(p.id) ? `<div class="mk mx">${esc(mx.get(p.id))}</div>` : '') + (mk.has(p.id) ? `<div class="mk">${esc(mk.get(p.id))}</div>` : '');
+        const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mx.has(p.id) ? `<div class="mk mx">${esc(mx.get(p.id))}</div>` : '') + (mk.has(p.id) ? `<div class="mk" style="background:${mkC.get(p.id)};color:${mkF[mkC.get(p.id)] || '#1a1200'}">${esc(mk.get(p.id))}</div>` : '');
         const pk = [p.slot || p.job, p.name, p.role, !!p.dd, !!p.fo].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.fo ? p.name : (Array.from(String(p.name || ''))[0] || ''), p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.0145 * o.ar, 0.0145, 1); u.ar = o.ar; }
         u.base0 = 0.02; u.plate.position.y = 0.02; u.plate.visible = S.nm !== false || p.fo;
         const agx = p.dd ? [] : (S.agX || []).filter(q => q.id === p.id), star = (S.ag === p.id && !p.dd && !(S.agP && S.agMs < 1100) ? '<span class="ag">★</span>' : '') + agx.map(q => `<span class="ag sub" style="color:${esc(q.col)}" title="${esc(q.n)}">★</span>`).join('');

@@ -592,6 +592,21 @@
       if (el && (sh.k === 'c' || sh.k === 'tgt' || sh.k === 'donut') && info.at != null) { const k = KK(), [sx, sy] = toS(x, y), ga = ctx.globalAlpha; ctx.globalAlpha = 1; JamEL.draw2D(ctx, sx, sy, (sh.k === 'donut' ? sh.ri : sh.r) * k, el, t - info.at, Math.round(x * 13 + y * 7)); ctx.globalAlpha = ga; }
       if (label) { const k = KK(), [sx, sy] = toS(x, y), fx = Math.sin(h), fy = Math.cos(h); let lx = sx, ly = sy; if (sh.k === 'line') { lx += fx * sh.l * k * 0.35; ly += fy * sh.l * k * 0.35; } else if (sh.k === 'cone') { lx += fx * sh.r * k * 0.55; ly += fy * sh.r * k * 0.55; } outlined(label, lx, ly, 12 * U(), '#fff3e0'); }
     }
+    // 징 종류: 뒤따르는 기술의 성격 → 색 · 아이콘 · 이름
+    const MKK = { stack: { c: '#3fd17a', fg: '#06210f', ic: '⤓', lb: '뭉치기' }, spread: { c: '#b06bff', fg: '#fff', ic: '✺', lb: '산개' }, tb: { c: '#ff4d5e', fg: '#fff', ic: '🛡', lb: '탱버' },
+      tgt: { c: '#ff9a3d', fg: '#2a1200', ic: '🎯', lb: '' }, avoid: { c: '#ff9a3d', fg: '#2a1200', ic: '🎯', lb: '' }, tether: { c: '#5ac8fa', fg: '#03202c', ic: '⛓', lb: '줄' }, x: { c: '#ffd23f', fg: '#2a1600', ic: '🎯', lb: '' } };
+    const mkKind = q => { if (q._k) return q._k; const h = q[3], M = window.JAM_MECH; let k = 'x';
+      if (h && M && M.nature) { try { const n = M.nature(CURZ, h.n, {}); k = n.k === 'stack' ? 'stack' : n.k === 'spread' ? 'spread' : n.k === 'tb' ? 'tb' : (n.k === 'tgt' || n.k === 'single') ? 'tgt' : n.k === 'avoid' ? 'avoid' : 'x'; } catch (e) { } }
+      if (k === 'x' && h) k = /쉐어|뭉치|집중|stack|share/i.test(h.n) ? 'stack' : /사슬|줄|tether|chain/i.test(h.n) ? 'tether' : 'tgt';
+      if (k === 'x' && !h && q[2] && !q._in) { q._in = 1; const o = (D.mk || []).find(z => z !== q && z[2] === q[2] && z[3]); if (o) { const K0 = mkKind(o); if (K0.k !== 'x') k = K0.k; } } // 같은 번호 징이 그 판 다른 때 뜻이 있었으면 그대로
+      return (q._k = Object.assign({ k }, MKK[k])); };
+    // 징 둘레 그림: 뭉치기 = 네 방향에서 모이는 화살표 · 산개 = 바깥으로 퍼지는 빛살 · 탱버 = 방패 · 나머지 = 과녁 점
+    const mkGlyph = (k, x, y, pr, c, t) => { const uu = U(); ctx.save(); ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = 2.5 * uu;
+      if (k === 'stack') { const w = (t / 300) % 1; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, r0 = pr + (12 - 6 * w) * uu; ctx.save(); ctx.translate(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.rotate(a + Math.PI); ctx.beginPath(); ctx.moveTo(6 * uu, 0); ctx.lineTo(-3 * uu, -5 * uu); ctx.lineTo(-3 * uu, 5 * uu); ctx.closePath(); ctx.fill(); ctx.restore(); } }
+      else if (k === 'spread') { const w = (t / 400) % 1; ctx.globalAlpha *= 1 - w * .6; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r0 = pr + 3 * uu + w * 8 * uu; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * (r0 + 6 * uu), y + Math.sin(a) * (r0 + 6 * uu)); ctx.stroke(); } }
+      else if (k === 'tb') { const r0 = pr + 2 * uu; ctx.globalAlpha *= .9; ctx.beginPath(); ctx.arc(x, y, r0 + 5 * uu, -Math.PI * .85, -Math.PI * .15); ctx.lineWidth = 4 * uu; ctx.stroke(); }
+      else if (k === 'tether') { ctx.setLineDash([4 * uu, 3 * uu]); ctx.beginPath(); ctx.arc(x, y, pr + 5 * uu, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.restore(); };
     function drawReal() {
       const bars = new Map(), labeled = new Set();
       // 지금 시전 중인 것 중 가장 먼저 터지는 묶음만 진하게, 나중 것은 점선 테두리만 (무엇을 먼저 피할지 한눈에)
@@ -791,7 +806,12 @@
         if (gaol && e._gi.pid && jailNow.get(String(e._gi.pid)) === e && !dead0.has(e._gi.pid)) { ctx.globalAlpha = 1; return; } // 갇힌 사람 쪽에서 철창으로 그림
         ctx.fillStyle = gaol ? '#a9a6b8' : bomb ? '#ff9a3d' : gdr ? '#8d7a66' : '#b0637a';
         if (gaol) { ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x - r, y - r, r * 2, r * 2); } else { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
-        let lbl = gaol ? (e._gi && e._gi.pid ? '감옥 · ' + String(nameOfId(e._gi.pid)).replace(/'$/, '') : '감옥') : bomb ? '폭탄' : gdr ? '쫄 · 간수' + (a[4] != null ? ' ' + Math.round(a[4]) + '%' : '') : nm.replace(/^타이탄의 /, '').slice(0, 4);
+        if (!gaol && !bomb) { // 쫄: 보스처럼 눈 — 바라보는 쪽으로 눈이 쏠림 · 찌푸린 눈썹
+          const hd = a[3] != null ? a[3] : null, fx = hd != null ? Math.sin(hd) : 0, fy = hd != null ? Math.cos(hd) : 0, [sx0, sy0] = toS(0, 0), [sx1, sy1] = toS(fx, fy), L0 = Math.hypot(sx1 - sx0, sy1 - sy0) || 1, ox = (sx1 - sx0) / L0, oy = (sy1 - sy0) / L0, er = r * .3;
+          [-1, 1].forEach(sd => { const ex = x + sd * r * .38 + ox * r * .18, ey = y - r * .12 + oy * r * .18; ctx.fillStyle = '#fff4d6'; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 7); ctx.fill();
+            ctx.fillStyle = '#0b0b0b'; ctx.beginPath(); ctx.arc(ex + ox * er * .45, ey + oy * er * .45, er * .5, 0, 7); ctx.fill();
+            ctx.strokeStyle = '#0b0b0b'; ctx.lineWidth = Math.max(1.5, r * .12); ctx.beginPath(); ctx.moveTo(ex - sd * er * 1.1, ey - er * 1.5); ctx.lineTo(ex + sd * er * .9, ey - er * .95); ctx.stroke(); }); }
+        let lbl = gaol ? (e._gi && e._gi.pid ? '감옥 · ' + String(nameOfId(e._gi.pid)).replace(/'$/, '') : '감옥') : bomb ? '폭탄' : gdr ? '쫄 · 간수' + (a[4] != null ? ' ' + Math.round(a[4]) + '%' : '') : (n0 => n0.length > 9 ? n0.slice(0, 8) + '…' : n0)(nm.replace(/^타이탄의 /, '')) + (a[4] != null && a[4] < 100 ? ' ' + Math.round(a[4]) + '%' : '');
         if (bomb && D.boom[e.id] && D.boom[e.id] >= t) { // 터지는 순서(지금 떠 있는 폭탄 중 몇 번째) + 남은 초
           const mine2 = D.boom[e.id], order = new Set(D.EN.filter(o => /폭탄|bomb/i.test(o.name || '') && D.boom[o.id] >= t && D.boom[o.id] - t < 20000 && D.pos[o.id][0][0] * 1000 <= t + 500).map(o => Math.round(D.boom[o.id] / 700))), rank = [...order].sort((a, b) => a - b).indexOf(Math.round(mine2 / 700)) + 1;
           ctx.font = `900 ${12 * uu}px ${FONT}`; ctx.fillStyle = '#2a1600'; ctx.textBaseline = 'middle'; ctx.fillText(String(rank), x, y + 0.5); ctx.textBaseline = 'alphabetic';
@@ -899,12 +919,14 @@
       D.te.forEach(q => { const age = t - q[0]; if (age < 0 || age > 10000) return; const a = posAt2(q[1], t), b = posAt2(q[2], t); if (!a || !b) return; SC.te.push({ a, b, f: Math.min(1, (10000 - age) / 1500) }); const [ax, ay] = toS(a[0], a[1]), [bx, by] = toS(b[0], b[1]);
         ctx.globalAlpha = Math.min(1, (10000 - age) / 1500); ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 4 * uu; ctx.setLineDash([10 * uu, 6 * uu]); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; });
       // 머리 위 징: 6초 동안 대상 머리 위 표시
+      // 머리 위 징: 뒤따르는 기술의 성격(기술 성격표)으로 색·모양을 나눔 — 뭉치기(초록·화살표 모임) · 산개(보라·퍼짐) · 탱버(빨강·방패) · 대상 지정/피하기(주황·과녁) · 모름(노랑)
       D.mk.forEach(q => { const age = t - q[0], h = q[3], end = h ? Math.max(h.t - q[0] + 600, 2500) : 6000; if (age < 0 || age > end) return; const a = posAt2(q[1], t); if (!a) return;
-        const rem = h ? (h.t - t) / 1000 : null, txt = h ? `🎯 ${LB(h.n)}${rem > 0 ? ' ' + rem.toFixed(1) : ''}` : '🎯 징';
-        SC.mk = SC.mk || []; SC.mk.push({ id: String(q[1]), s: txt }); const [x, y] = toS(a[0], a[1]);
-        ctx.globalAlpha = Math.min(1, (end - age) / 500); const pr = PR + (6 + 3 * Math.sin(t / 140)) * uu; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3.5 * uu; ctx.beginPath(); ctx.arc(x, y, pr, 0, 7); ctx.stroke();
-        ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(x, y - PR - 8 * uu); ctx.lineTo(x - 8 * uu, y - PR - 20 * uu); ctx.lineTo(x + 8 * uu, y - PR - 20 * uu); ctx.closePath(); ctx.fill();
-        pill(txt, x, y - PR - 34 * uu, '#ffd23f', '#2a1600', 14 * uu, 900); ctx.globalAlpha = 1; });
+        const K = mkKind(q), rem = h ? (h.t - t) / 1000 : null, txt = h ? `${K.ic} ${K.lb ? K.lb + ' · ' : ''}${LB(h.n)}${rem > 0 ? ' ' + rem.toFixed(1) : ''}` : `${K.ic} 징`;
+        SC.mk = SC.mk || []; SC.mk.push({ id: String(q[1]), s: txt, c: K.c, k: K.k }); const [x, y] = toS(a[0], a[1]);
+        ctx.globalAlpha = Math.min(1, (end - age) / 500); const pr = PR + (6 + 3 * Math.sin(t / 140)) * uu; ctx.strokeStyle = K.c; ctx.lineWidth = 3.5 * uu; ctx.beginPath(); ctx.arc(x, y, pr, 0, 7); ctx.stroke();
+        mkGlyph(K.k, x, y, pr, K.c, t);
+        ctx.fillStyle = K.c; ctx.beginPath(); ctx.moveTo(x, y - PR - 8 * uu); ctx.lineTo(x - 8 * uu, y - PR - 20 * uu); ctx.lineTo(x + 8 * uu, y - PR - 20 * uu); ctx.closePath(); ctx.fill();
+        pill(txt, x, y - PR - 34 * uu, K.c, K.fg, 14 * uu, 900); ctx.globalAlpha = 1; });
       // 기믹 실수: 3초 동안 머리 위 빨간 경고 (멈춤 켜면 그 순간에 멈춤)
       D.mx.forEach(m => { const age = t - m.t; if (age < 0 || age > 3000) return; const a = posAt2(m.id, t); if (!a) return;
         const txt = m.db ? `⚠ ${LB(m.n)}` : `⚠ 실수 · ${LB(m.n)}`, up = (SC.mk || []).some(o => o.id === m.id) ? 26 * uu : 0;
