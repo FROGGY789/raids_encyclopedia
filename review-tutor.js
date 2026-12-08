@@ -667,7 +667,7 @@
     U = api;
     if (!document.getElementById('tu-css')) { const st = document.createElement('style'); st.id = 'tu-css'; st.textContent = CSS; document.head.appendChild(st); }
     if (!S.A) return '<p class="empty">분석할 시전 기록이 없음.</p>';
-    if (!S.dc) { if (!S.dcBusy) U.loadDC(S).then(() => { if (S.tab === 'tutor') U.render(S); }); else setTimeout(() => { if (S.tab === 'tutor' && S.dc) U.render(S); }, 800); return '<p class="loading">1:1 과외 준비 중… (피격·경감·위치 기록 분석)</p>'; }
+    if (!S.dc) { if (!S.dcBusy) U.loadDC(S).then(() => { if (S.tab === 'tutor' && S.tuSub !== 'long') U.render(S); }); else setTimeout(() => { if (S.tab === 'tutor' && S.tuSub !== 'long' && S.dc) U.render(S); }, 800); return '<p class="loading">1:1 과외 준비 중… (피격·경감·위치 기록 분석)</p>'; }
     if (S.dc.err) return `<p class="err">분석 실패: ${U.esc(S.dc.err)}</p>`;
     let R; try { R = build(S); } catch (e) { return `<p class="err">1:1 과외 계산 실패: ${U.esc(e.message)}</p>`; }
     S._tuR = R;

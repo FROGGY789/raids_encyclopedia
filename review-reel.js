@@ -88,7 +88,7 @@
     if (!ril || ril.length < 2) return '<section><h3>📚 장기집중반</h3><p class="empty">이 트라이 하나만 열려 있어서 릴로 묶을 게 없어. 「내 기록」에서 그날 트라이를 열면 그 릴(같은 날 연달아 한 트라이) 전체로 봐 줄게.</p></section>';
     if (!window.JamFB || !window.JamFB._load) return '<p class="err">릴 불러오기 기능이 없음</p>';
     const F = S.fb;
-    if (!F || !F.done) { window.JamFB._load(S, window.JamFight.fbApi).then(() => { if (S.tab === 'reel') U.render(S); }); return `<section><h3>📚 장기집중반</h3><p class="fbprog">릴 트라이 불러오는 중…${F && F.n ? ` (${F.k} / ${F.n})` : ''}</p><p class="meta">처음 한 번만 오래 걸리고, 다음부터는 저장된 걸 씀.</p></section>`; }
+    if (!F || !F.done) { window.JamFB._load(S, window.JamFight.fbApi).then(() => { if (S.tab === 'tutor' && S.tuSub === 'long') U.render(S); }); return `<section><h3>📚 장기집중반</h3><p class="fbprog">릴 트라이 불러오는 중…${F && F.n ? ` (${F.k} / ${F.n})` : ''}</p><p class="meta">처음 한 번만 오래 걸리고, 다음부터는 저장된 걸 씀.</p></section>`; }
     const L = rows(S, F), me = U.esc(U.tname(S)), job = U.esc(U.jobKo(U.tjob(S)));
     if (!L.length) return `<section><h3>📚 장기집중반</h3><p class="empty">이 릴에서 ${me}의 기록을 못 찾음.</p></section>`;
     if (!L.some(r => r.tu)) return `<section><h3>📚 장기집중반</h3><p class="empty">저장된 요약이 옛날 형식이라 과외 내용이 없어. 새로고침(Ctrl+F5) 후 다시 열어 줘.</p></section>`;
