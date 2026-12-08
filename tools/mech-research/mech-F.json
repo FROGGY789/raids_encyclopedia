@@ -1,0 +1,1424 @@
+[
+ {
+  "zone": "극 라무 토벌전",
+  "ko": "벼락",
+  "en": "Thunderbolt",
+  "ja": "サンダーボルト",
+  "k": "avoid",
+  "who": "",
+  "why": "잿빛 중재자 쫄들이 무작위 대상에게 동시에 직선 번개를 쏘는 공격이다.",
+  "miss": "직선 예고가 보이면 옆으로 한 걸음 비키면 되니, 맞았다면 피하지 못한 거다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Striking_Tree_(Extreme)",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko"
+  ]
+ },
+ {
+  "zone": "극 라무 토벌전",
+  "ko": "혼돈의 일격",
+  "en": "Chaotic Strike",
+  "ja": "カオスストライク",
+  "k": "tgt",
+  "who": "farthest",
+  "why": "라무에게서 가장 먼 사람과 무작위 한 명, 두 명에게 혼돈 디버프를 거는 공격이다.",
+  "miss": "대상이 되는 건 피할 수 없어서 실수가 아니고, 디버프를 번개 폭풍으로 못 풀어 죽으면 처리 실수다.",
+  "conf": "high",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Striking_Tree_(Extreme)"
+  ]
+ },
+ {
+  "zone": "극 라무 토벌전",
+  "ko": "번개 폭풍",
+  "en": "Thunderstorm",
+  "ja": "サンダーストーム",
+  "k": "spread",
+  "who": "",
+  "why": "무작위 몇 명과 바닥에 원형 장판이 떨어지고, 혼돈 디버프를 풀어 주는 데에도 쓰인다.",
+  "miss": "자기 장판 하나 맞는 건 정상이고, 남의 장판이나 바닥 장판과 겹쳐 더 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Striking_Tree_(Extreme)"
+  ]
+ },
+ {
+  "zone": "극 라무 토벌전",
+  "ko": "번개 충격",
+  "en": "Shock Strike",
+  "ja": "ショックストライク",
+  "k": "tb",
+  "who": "",
+  "why": "적개심 1위 탱커에게 예고 없이 떨어지는 범위 탱버다.",
+  "miss": "탱커가 맞는 건 정상이고, 탱커 곁에 붙어 있다 같이 맞은 다른 사람은 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Striking_Tree_(Extreme)"
+  ]
+ },
+ {
+  "zone": "극 라무 토벌전",
+  "ko": "전도율",
+  "en": "Conductivity",
+  "ja": "コンダクティヴィティ",
+  "k": "avoid",
+  "who": "",
+  "why": "번개 폭풍으로 감전된 물에 서 있으면 들어오는 피해다.",
+  "miss": "가운데 높은 땅 위에 있으면 안 맞으니, 맞았다면 물에 서 있던 거다.",
+  "conf": "high",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Striking_Tree_(Extreme)"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "모그의 빛",
+  "en": "Searing Moglight",
+  "ja": "ライト・オブ・モグ",
+  "k": "tb",
+  "who": "",
+  "why": "쿠뿌디 쿠뿌가 자기를 잡은 탱커 쪽으로 예고 없이 쓰는 짧은 부채꼴 공격이다.",
+  "miss": "담당 탱커가 맞는 건 정상이고, 그 모그리 정면에 서 있다 맞은 다른 사람은 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://guidestrats.com/ffxiv-thornmarch-extreme/",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "모그리 죽음의 화살비",
+  "en": "Mograin of Death",
+  "ja": "モグレイン・オブ・デス",
+  "k": "tgt",
+  "who": "marker",
+  "why": "표식이 붙은 여러 명(보통 네 명) 주변에 원형 화살비가 떨어진다.",
+  "miss": "표식 대상은 정상이고, 대상 곁에 붙어 있다 같이 맞은 사람은 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://guidestrats.com/ffxiv-thornmarch-extreme/",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)"
+  ]
+ },
+ {
+  "zone": "극왕 모그루 모그 XII세 토벌전",
+  "ko": "모그의 그림자",
+  "en": "Stifling Mogdark",
+  "ja": "シャドー・オブ・モグ",
+  "k": "tb",
+  "who": "",
+  "why": "쿠뿌타 카빠가 자기를 잡은 탱커 쪽으로 예고 없이 쓰는 짧은 부채꼴 공격이다.",
+  "miss": "담당 탱커가 맞는 건 정상이고, 그 모그리 정면에 서 있다 맞은 다른 사람은 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://guidestrats.com/ffxiv-thornmarch-extreme/",
+   "https://ffxiv.consolegameswiki.com/wiki/Thornmarch_(Extreme)"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "자력",
+  "en": "Magnetism",
+  "ja": "磁力",
+  "k": "auto",
+  "who": "",
+  "why": "파란 골렘이 주변 사람과 운석, 다른 골렘을 끌어당기는 기술로 피해는 거의 없다.",
+  "miss": "끌려가는 것 자체는 판정하지 않고, 골렘이나 운석이 겹쳐 생긴 사고만 따로 본다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "초신성",
+  "en": "Super Nova",
+  "ja": "スーパーノヴァ",
+  "k": "tgt",
+  "who": "random",
+  "why": "무작위 두세 명 발밑에 블랙홀이 생기며 작은 피해를 주고 그 자리에 지뢰를 남긴다.",
+  "miss": "대상이 맞는 건 정상이고, 남은 지뢰를 밟거나 대상 곁에서 같이 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.ts"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "화염 구체",
+  "en": "Ball of Fire",
+  "ja": "火炎球",
+  "k": "tgt",
+  "who": "random",
+  "why": "메라시디아의 유령이 무작위 대상 자리에 불 폭발을 일으키고 불 장판을 남긴다.",
+  "miss": "대상이 맞는 건 정상이고, 대상 곁에서 같이 맞거나 불 장판을 밟으면 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "달라가브 강하",
+  "en": "Dalamud Dive",
+  "ja": "ダラガブダイブ",
+  "k": "tb",
+  "who": "",
+  "why": "유성 폭풍 뒤 넬이 메인 탱커에게 내려찍는 범위 탱버로, 탱커가 아니면 죽을 만큼 아프다.",
+  "miss": "메인 탱커가 맞는 건 정상이고, 탱커 곁에 모여 있다 같이 맞은 사람은 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.ts"
+  ]
+ },
+ {
+  "zone": "대미궁 바하무트: 침공편 (4)",
+  "ko": "바위 우레",
+  "en": "Boulder Clap",
+  "ja": "ボルダークラップ",
+  "k": "tb",
+  "who": "",
+  "why": "초록 골렘이 정면으로 휘두르는 부채꼴 공격이라 탱커가 잡고 파티 반대로 돌린다.",
+  "miss": "골렘 담당 탱커는 정상이고, 골렘 정면에 서 있다 맞은 다른 사람은 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_-_Turn_4"
+  ]
+ },
+ {
+  "zone": "묵약의 탑",
+  "ko": "소이탄 연소",
+  "en": "Garlean Fire",
+  "ja": "ナパーム燃焼",
+  "k": "avoid",
+  "who": "",
+  "why": "마도 건십 구간에서 바닥에 떨어진 소이탄이 터지며 주변에 불 피해를 주는 공격이다.",
+  "miss": "바닥 불 예고나 불길 위에 서 있다 맞으면 실수일 가능성이 크다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Keeper_of_the_Lake",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "에어로",
+  "en": "Aero",
+  "ja": "エアロ",
+  "k": "single",
+  "who": "",
+  "why": "마법을 쓰는 몹이 한 명에게 거는 단일 마법이다.",
+  "miss": "한 사람만 노리는 마법이라 피할 수 없고, 여러 명이 맞았다면 몹이 여럿이었던 거다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "현혹의 비늘가루",
+  "en": "Neuro Squama",
+  "ja": "幻惑の鱗粉",
+  "k": "raid",
+  "who": "",
+  "why": "방 전체에 비늘가루를 뿌려 모두에게 피해와 혼란을 주는 기술이다.",
+  "miss": "방 전체 공격이라 맞는 건 실수가 아니다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하",
+  "ko": "어둠의 내리치기",
+  "en": "Dark Spike",
+  "ja": "ダークスパイク",
+  "k": "single",
+  "who": "",
+  "why": "몹이 지금 노리는 한 명에게 내리치는 단일 공격이다.",
+  "miss": "한 명만 맞는 공격이라 피할 수 없고 실수가 아니다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko"
+  ]
+ },
+ {
+  "zone": "알테마 웨폰 파괴작전",
+  "ko": "폭뢰 기폭",
+  "en": "Aetheroplasm",
+  "ja": "爆雷起爆",
+  "k": "tgt",
+  "who": "other",
+  "why": "줄로 이어진 폭뢰 구슬을 사람이 몸으로 받아 터뜨리는 기믹으로, 받은 사람이 피해를 입는다.",
+  "miss": "구슬을 받은 사람은 정상이고, 구슬끼리 부딪쳐 크게 터지게 놔두면 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Porta_Decumana"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "점균 확산",
+  "en": "Mold Burst",
+  "ja": "粘菌飛散",
+  "k": "auto",
+  "who": "",
+  "why": "곰팡이 계열 잡몹이 예고 없이 자기 주변에 터뜨리는 작은 원형 공격이다.",
+  "miss": "예고 없는 잡몹 공격이라 붙어서 싸우다 맞는 건 판정하지 않는다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "다크",
+  "en": "Darkness",
+  "ja": "ダーク",
+  "k": "auto",
+  "who": "",
+  "why": "잡몹이 짧게 시전해 대상 쪽으로 쏘는 작은 부채꼴 어둠 마법이다.",
+  "miss": "시전이 짧고 잡몹 여럿이 같이 쓰는 경우가 많아 판정하지 않는다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "독액",
+  "en": "Venom",
+  "ja": "毒液",
+  "k": "auto",
+  "who": "",
+  "why": "잡몹이 예고 없이 정면으로 뿜는 독 부채꼴 공격이다.",
+  "miss": "예고 없는 잡몹 공격이라 모아 잡는 중에 맞는 건 판정하지 않는다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko"
+  ]
+ },
+ {
+  "zone": "옛 암다포르 시가지",
+  "ko": "저주받은 구체",
+  "en": "Cursed Sphere",
+  "ja": "カースドスフィア",
+  "k": "auto",
+  "who": "",
+  "why": "잡몹이 예고 없이 자기 대상 위치에 터뜨리는 작은 원형 공격이다.",
+  "miss": "예고 없는 잡몹 공격이라 탱커 곁에서 같이 맞아도 판정하지 않는다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Lost_City_of_Amdapor",
+   "https://github.com/Ra-Workspace/ffxiv-datamining-ko"
+  ]
+ },
+ {
+  "zone": "진 라바나 토벌전",
+  "ko": "관통산탄",
+  "en": "Surpanakha",
+  "ja": "徹甲散弾",
+  "k": "tgt",
+  "who": "enmity2",
+  "why": "빨간 표식이 붙은 사람(보통 적개심 2위)을 향해 넓은 부채꼴을 여러 번 연속으로 쏜다.",
+  "miss": "대상은 정상이고, 부채꼴 안에 같이 서 있던 다른 사람은 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://www.thonky.com/final-fantasy-xiv/duties/thok-ast-thok-hard",
+   "https://consolegameswiki.com/wiki/Thok_ast_Thok_(Hard)"
+  ]
+ },
+ {
+  "zone": "진 리바이어선 토벌전",
+  "ko": "침몰의 폭풍",
+  "en": "Bilgestorm",
+  "ja": "ビルジストーム",
+  "k": "auto",
+  "who": "",
+  "why": "사하긴 쫄이 예고 없이 정면으로 쓰는 부채꼴 공격이다.",
+  "miss": "예고 없는 쫄 공격이라 쫄을 잡다 맞는 건 판정하지 않는다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.gamerescape.com/wiki/Guide:The_Whorleater_(Extreme)",
+   "https://consolegameswiki.com/wiki/Wavespine_Sahagin"
+  ]
+ },
+ {
+  "zone": "진 타이탄 토벌전",
+  "ko": "충격",
+  "en": "Bury",
+  "ja": "衝撃",
+  "k": "auto",
+  "who": "",
+  "why": "폭탄 바위가 떨어질 때 바로 밑에 있던 사람에게 주는 작은 착지 피해다.",
+  "miss": "예고 없이 떨어지는 작은 피해라 판정하지 않고, 이어지는 바위 폭발을 맞는 게 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Navel_(Hard)",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/oopsyraidsy/data/02-arr/trial/titan-hm.ts"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (2)",
+  "ko": "악마의 눈동자",
+  "en": "Demon Eye",
+  "ja": "悪魔の瞳",
+  "k": "avoid",
+  "who": "",
+  "why": "시전이 끝날 때 보스를 보고 있으면 받는 피해 증가가 쌓이는 시선 공격이다.",
+  "miss": "시전 중에 보스 반대쪽으로 돌아서면 안 걸리니, 걸렸다면 안 돌아선 거다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Deltascape_V2.0",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.ts"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (2)",
+  "ko": "대지진",
+  "en": "Earthquake",
+  "ja": "大地震",
+  "k": "avoid",
+  "who": "",
+  "why": "필드 전체에 큰 피해를 주는 지진으로, 공중에 떠 있으면 안 맞는다.",
+  "miss": "공중 부양 상태였다면 안 맞으니, 맞았다면 부양을 안 한 거다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Deltascape_V2.0",
+   "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/04-sb/raid/o2n.ts"
+  ]
+ },
+ {
+  "zone": "투신 오딘 토벌전",
+  "ko": "둔화의 방",
+  "en": "Hall of Lead",
+  "ja": "ホール・オブ・スロウ",
+  "k": "tgt",
+  "who": "random",
+  "why": "메인 탱커를 뺀 무작위 세 명에게 원형 장판과 둔화를 거는 공격이다.",
+  "miss": "대상은 정상이고, 흩어지지 않고 대상 장판에 겹쳐 같이 맞은 사람은 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Urth%27s_Fount",
+   "https://guidestrats.com/ffxiv-urths-fount/"
+  ]
+ },
+ {
+  "zone": "거꾸로 선 탑",
+  "ko": "파이어",
+  "en": "Fire",
+  "ja": "ファイア",
+  "k": "auto",
+  "who": "",
+  "why": "길목 잡몹(불 호문쿨루스, 태엽 마도사)이 한 사람에게 쏘는 단일 마법이다.",
+  "miss": "잡몹 여러 마리가 각자 쏘는 거라 맞아도 실수가 아니다.",
+  "conf": "high",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Antitower",
+   "https://ffxivguide.akurosia.org/hw/the-antitower.html"
+  ]
+ },
+ {
+  "zone": "극 타이탄 토벌전",
+  "ko": "충격",
+  "en": "Bury",
+  "ja": "衝撃",
+  "k": "auto",
+  "who": "",
+  "why": "폭탄 바위가 떨어지면서 주변에 주는 약한 착지 피해다.",
+  "miss": "대부분 다 같이 맞는 약한 피해라 실수로 보지 않는다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxivguide.akurosia.org/arr/the-navel-extreme.html",
+   "https://v2.xivapi.com/api/sheet/Action/1051"
+  ]
+ },
+ {
+  "zone": "극 타이탄 토벌전",
+  "ko": "대폭발",
+  "en": "Burst",
+  "ja": "大爆発",
+  "k": "avoid",
+  "who": "",
+  "why": "폭탄 바위가 터지는 원형 폭발이다. 먼저 터진 자리로 옮겨 가면 피할 수 있다.",
+  "miss": "터지는 바위 옆에 서 있었다면 실수다. 감옥에 갇혀 못 움직인 사람은 본인 잘못이 아니다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Navel_(Extreme)",
+   "https://ffxivguide.akurosia.org/arr/the-navel-extreme.html"
+  ]
+ },
+ {
+  "zone": "극 타이탄 토벌전",
+  "ko": "タイタン・エギ：タイタンハード/ＡＡ",
+  "en": "Attack",
+  "ja": "タイタン・エギ：タイタンハード/ＡＡ",
+  "k": "auto",
+  "who": "",
+  "why": "타이탄의 평타다. 보통 탱커가 맞는다.",
+  "miss": "평타라서 맞아도 실수로 보지 않는다.",
+  "conf": "high",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxivguide.akurosia.org/arr/the-navel-extreme.html",
+   "https://v2.xivapi.com/api/sheet/Action/1651"
+  ]
+ },
+ {
+  "zone": "극 타이탄 토벌전",
+  "ko": "대지의 무게",
+  "en": "Weight of the Land",
+  "ja": "大地の重み",
+  "k": "avoid",
+  "who": "",
+  "why": "모두의 발밑에 원형 장판이 깔리고 잠시 뒤 터진다. 다 같이 붙어서 옆으로 빠지면 된다.",
+  "miss": "장판에서 못 나왔다면 실수다. 감옥에 갇힌 사람은 못 움직여서 맞을 수밖에 없다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Navel_(Extreme)",
+   "https://ffxivguide.akurosia.org/arr/the-navel-extreme.html"
+  ]
+ },
+ {
+  "zone": "극 타이탄 토벌전",
+  "ko": "화강암 무덤",
+  "en": "Granite Sepulchre",
+  "ja": "グラナイトセパルカー",
+  "k": "tgt",
+  "who": "random",
+  "why": "화강암 감옥에 갇힌 사람에게 들어가는 치명적인 공격이다. 그 전에 감옥을 깨야 한다.",
+  "miss": "갇힌 사람 잘못은 아니고, 파티가 감옥을 제때 못 깬 거다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Navel_(Extreme)",
+   "https://ffxivguide.akurosia.org/arr/the-navel-extreme.html"
+  ]
+ },
+ {
+  "zone": "극 타이탄 토벌전",
+  "ko": "산 쪼개기",
+  "en": "Mountain Buster",
+  "ja": "マウンテンバスター",
+  "k": "tb",
+  "who": "",
+  "why": "타이탄 정면으로 나가는 부채꼴 탱커 공격이다. 쌓이면 탱커 교대를 한다.",
+  "miss": "탱커는 맞는 게 정상이고, 탱커가 아닌 사람이 맞았다면 타이탄 정면에 서 있던 거다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Navel_(Extreme)",
+   "https://ffxivguide.akurosia.org/arr/the-navel-extreme.html"
+  ]
+ },
+ {
+  "zone": "나무꾼의 비명",
+  "ko": "모래기둥",
+  "en": "Sand Pillar",
+  "ja": "サンドピラー",
+  "k": "avoid",
+  "who": "",
+  "why": "거대 땅굴 지렁이가 땅속에 들어갔을 때 모래 함정 위에서 솟는 공격이다.",
+  "miss": "모래 함정 위에 서 있다 맞았다면 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Cutter%27s_Cry",
+   "https://ffxivguide.akurosia.org/arr/cutters-cry.html"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "매질",
+  "en": "Wallop",
+  "ja": "叩きつけ",
+  "k": "auto",
+  "who": "",
+  "why": "크라켄의 팔과 촉수가 내려치는 공격이다. 팔의 범위 공격과 촉수의 단일 공격이 섞여 있다.",
+  "miss": "누가 어느 공격에 맞았는지 구분이 어려워 실수로 보지 않는다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://ffxivguide.akurosia.org/arr/hullbreaker-isle.html"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "세상의 끝에서",
+  "en": "World's End",
+  "ja": "ワールドエンド",
+  "k": "avoid",
+  "who": "",
+  "why": "초록 표식이 붙은 사람이 떨군 회오리가 잠시 뒤 넓게 터지는 공격이다.",
+  "miss": "표식 대상이 파티 근처에 떨궜거나 터지는 자리 가까이 있었다면 실수다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://ffxivguide.akurosia.org/arr/hullbreaker-isle.html"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "썰물",
+  "en": "Riptide",
+  "ja": "引潮",
+  "k": "auto",
+  "who": "",
+  "why": "스요름 전투에서 물방울 감옥과 함께 걸리는 효과다. 피해는 없다.",
+  "miss": "피해가 없는 효과라 실수로 보지 않는다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://ffxivguide.akurosia.org/arr/hullbreaker-isle.html"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "수중 감옥",
+  "en": "Watery Grave",
+  "ja": "水牢",
+  "k": "auto",
+  "who": "",
+  "why": "물방울에 들어가면 갇히는 효과다. 소용돌이를 피하려고 일부러 들어가기도 한다.",
+  "miss": "일부러 들어가는 경우가 많아서 실수로 보지 않는다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://ffxivguide.akurosia.org/arr/hullbreaker-isle.html"
+  ]
+ },
+ {
+  "zone": "난파선의 섬",
+  "ko": "물기둥",
+  "en": "Waterwhirl",
+  "ja": "水柱",
+  "k": "avoid",
+  "who": "",
+  "why": "스요름이 바닥에 까는 작은 원형 장판이다. 잠시 뒤 터진다.",
+  "miss": "장판에서 안 나와서 맞았다면 실수다.",
+  "conf": "low",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle",
+   "https://ffxivguide.akurosia.org/arr/hullbreaker-isle.html"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "대규모 폭발",
+  "en": "Groundburst",
+  "ja": "グランドバースト",
+  "k": "auto",
+  "who": "",
+  "why": "광린 전투단 잡몹과 보스가 대상 주변에 바로 쓰는 작은 원형 공격이다.",
+  "miss": "예고 없이 바로 들어오는 공격이라 실수로 보지 않는다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxivguide.akurosia.org/arr/the-wanderers-palace-hard.html",
+   "https://v2.xivapi.com/api/sheet/Action/562"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "액체 뿌리기",
+  "en": "Fluid Spread",
+  "ja": "フルイドスプレッド",
+  "k": "auto",
+  "who": "",
+  "why": "고름 덩어리 잡몹이 붙어 있는 사람에게 독을 뿌리는 단일 공격이다.",
+  "miss": "잡몹 여러 마리가 각자 쓰는 거라 맞아도 실수가 아니다.",
+  "conf": "high",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxivguide.akurosia.org/arr/the-wanderers-palace-hard.html"
+  ]
+ },
+ {
+  "zone": "방랑자의 궁전(어려움)",
+  "ko": "부패 가스",
+  "en": "Rot Gas",
+  "ja": "ロットガス",
+  "k": "avoid",
+  "who": "",
+  "why": "마지막 보스가 자기 주변에 퍼뜨리는 원형 가스다. 멀리 떨어지면 피할 수 있다.",
+  "miss": "가스가 터질 때 보스 가까이 있었다면 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Wanderer%27s_Palace_(Hard)",
+   "https://gameranbu.jp/ff14/68526c04ba4c5b88d319",
+   "https://ffxivguide.akurosia.org/arr/the-wanderers-palace-hard.html"
+  ]
+ },
+ {
+  "zone": "보물고 우즈네어 운하 심층",
+  "ko": "현혹의 비늘가루",
+  "en": "Neuro Squama",
+  "ja": "幻惑の鱗粉",
+  "k": "raid",
+  "who": "",
+  "why": "나비 보스가 방 전체에 뿌리는 비늘가루다. 거의 모두 걸린다.",
+  "miss": "방 전체에 퍼져서 맞아도 실수로 보지 않는다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxivguide.akurosia.org/sb/the-hidden-canals-of-uznair.html",
+   "https://v2.xivapi.com/api/sheet/Action/9523"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대(어려움)",
+  "ko": "스톤",
+  "en": "Stone",
+  "ja": "ストーン",
+  "k": "auto",
+  "who": "",
+  "why": "길목 잡몹(8급 연금술사 등)이 한 사람에게 쏘는 단일 마법이다.",
+  "miss": "잡몹 여러 마리가 각자 쏘는 거라 맞아도 실수가 아니다.",
+  "conf": "high",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxivguide.akurosia.org/hw/pharos-sirius-hard.html"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대(어려움)",
+  "ko": "파이어",
+  "en": "Fire",
+  "ja": "ファイア",
+  "k": "auto",
+  "who": "",
+  "why": "보스가 부른 회색 폭탄이 한 사람에게 쏘는 단일 마법이다.",
+  "miss": "폭탄 여러 개가 각자 쏘는 거라 맞아도 실수가 아니다.",
+  "conf": "high",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxivguide.akurosia.org/hw/pharos-sirius-hard.html"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대(어려움)",
+  "ko": "에테르 폭발",
+  "en": "Aether Detonation",
+  "ja": "エーテリックバースト",
+  "k": "auto",
+  "who": "",
+  "why": "두 번째 보스 바닥 틈에서 새어 나온 에테르가 근처에서 터지는 공격이다.",
+  "miss": "틈을 막으러 근처에 있어야 할 때가 많아 실수로 보지 않는다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius_(Hard)",
+   "https://ffxivguide.akurosia.org/hw/pharos-sirius-hard.html"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "홀리쟈",
+  "en": "Holy IV",
+  "ja": "ホーリジャ",
+  "k": "auto",
+  "who": "",
+  "why": "울티마가 바닥 장판과 개인 징을 함께 쓰는 공격이다.",
+  "miss": "바닥 장판과 개인 징이 섞여 있어 맞았다고 바로 실수로 보긴 어렵다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Orbonne_Monastery",
+   "https://ffxivguide.akurosia.org/sb/the-orbonne-monastery.html"
+  ]
+ },
+ {
+  "zone": "오본느 수도원",
+  "ko": "삼단베기",
+  "en": "Triclip",
+  "ja": "トライクリップ",
+  "k": "single",
+  "who": "",
+  "why": "가까이 있는 한 사람을 베는 근접 단일 공격이다.",
+  "miss": "한 사람만 맞는 공격이라 실수로 보지 않는다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://v2.xivapi.com/api/sheet/Action/14212"
+  ]
+ },
+ {
+  "zone": "진 라무 토벌전",
+  "ko": "벼락",
+  "en": "Thunderbolt",
+  "ja": "サンダーボルト",
+  "k": "avoid",
+  "who": "",
+  "why": "잿빛 중재자 쫄들이 무작위 대상에게 쏘는 직선 번개다. 옆으로 비키면 피할 수 있다.",
+  "miss": "직선 위에서 안 비켰다면 실수다. 다만 예고가 잘 안 보여서 여러 명이 맞기 쉽다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Striking_Tree_(Hard)",
+   "https://ffxivguide.akurosia.org/arr/the-striking-tree-hard.html"
+  ]
+ },
+ {
+  "zone": "진 비스마르크 토벌전",
+  "ko": "구름신 기류",
+  "en": "Atmospheric Disruption",
+  "ja": "雲神気流",
+  "k": "raid",
+  "who": "",
+  "why": "비스마르크가 섬 위의 모두에게 주는 바람 피해다.",
+  "miss": "거의 모두가 맞는 피해라 실수로 보지 않는다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxivguide.akurosia.org/hw/the-limitless-blue-hard.html",
+   "https://v2.xivapi.com/api/sheet/Action/4934"
+  ]
+ },
+ {
+  "zone": "진 비스마르크 토벌전",
+  "ko": "울부짖는 날개",
+  "en": "Howling Wing",
+  "ja": "ハウリングウィング",
+  "k": "avoid",
+  "who": "",
+  "why": "란마이 분두가 앞쪽 직선으로 쏘는 공격이다.",
+  "miss": "분두 앞 직선에 서 있었다면 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxivguide.akurosia.org/hw/the-limitless-blue-hard.html",
+   "https://ffxiv.consolegameswiki.com/wiki/The_Limitless_Blue_(Hard)"
+  ]
+ },
+ {
+  "zone": "진 비스마르크 토벌전",
+  "ko": "물대포",
+  "en": "Water Cannon",
+  "ja": "水鉄砲",
+  "k": "auto",
+  "who": "",
+  "why": "물거품 쫄이 노리는 사람에게 쏘는 작은 공격이다.",
+  "miss": "쫄의 기본 공격이라 맞아도 실수로 보지 않는다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxivguide.akurosia.org/hw/the-limitless-blue-hard.html",
+   "https://v2.xivapi.com/api/sheet/Action/4024"
+  ]
+ },
+ {
+  "zone": "차원의 틈 오메가: 델타편 (4)",
+  "ko": "블랙홀",
+  "en": "Black Hole",
+  "ja": "ブラックホール",
+  "k": "raid",
+  "who": "",
+  "why": "엑스데스가 블랙홀을 부르며 파티 전체에 주는 큰 피해다.",
+  "miss": "모두가 맞는 공격이라 실수가 아니다. 생긴 블랙홀 위에 서 있는 건 따로 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Deltascape_V4.0",
+   "https://ffxivguide.akurosia.org/sb/deltascape-v4-0.html"
+  ]
+ },
+ {
+  "zone": "탐타라 묘소(어려움)",
+  "ko": "정신 파열",
+  "en": "Spirit Burst",
+  "ja": "スピリットバースト",
+  "k": "auto",
+  "who": "",
+  "why": "파이욜레이요에게 다가가는 보라색 영혼이 닿으면 터지는 공격이다. 파티원이 몸으로 막는다.",
+  "miss": "일부러 몸으로 막는 공격이라 맞아도 정상이다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxivguide.akurosia.org/arr/the-tam-tara-deepcroft-hard.html",
+   "https://v2.xivapi.com/api/sheet/Action/2400"
+  ]
+ },
+ {
+  "zone": "구브라 환상도서관",
+  "ko": "죽음의 광선",
+  "en": "Death Ray",
+  "ja": "デスレイ",
+  "k": "avoid",
+  "who": "",
+  "why": "바이블로스가 무적일 때 나오는 쫄이 멀리까지 닿는 직선 레이저를 쏜다. 피해는 약하고 바닥 예고가 없다.",
+  "miss": "쫄 정면 직선에 서 있다가 맞으면 가벼운 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Gubal_Library",
+   "https://v2.xivapi.com/api/sheet/Action/3788"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "화염구",
+  "en": "Fireball",
+  "ja": "ファイアボール",
+  "k": "auto",
+  "who": "",
+  "why": "1페이즈엔 표식 대상에게 불덩이가 날아가고, 3페이즈엔 다 같이 모여 나눠 맞는 불덩이를 세 번 쏜다.",
+  "miss": "1페이즈 대상은 혼자 맞는 게 정상이고 3페이즈는 모여 맞는 게 정상이라, 맞은 것만으로 실수를 가리지 않는다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://ffxiv.consolegameswiki.com/wiki/Rathalos_ex",
+   "https://v2.xivapi.com/api/sheet/Action/10358"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "돌진",
+  "en": "Rush",
+  "ja": "突進",
+  "k": "avoid",
+  "who": "",
+  "why": "리오레우스가 한 명 쪽으로 몸을 돌린 뒤 그 방향으로 덤벼든다. 바닥 예고 없이 몸동작만 보고 옆으로 비켜야 한다.",
+  "miss": "돌진 경로에 서 있다가 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://ffxiv.consolegameswiki.com/wiki/Rathalos_ex",
+   "https://v2.xivapi.com/api/sheet/Action/10349"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "꼬리 매타작",
+  "en": "Tail Smash",
+  "ja": "テールスマッシュ",
+  "k": "avoid",
+  "who": "",
+  "why": "앞을 물면서 뒤쪽을 꼬리로 후려치는 공격이다. 바닥 예고가 없어 옆구리에 서야 안전하다.",
+  "miss": "보스 바로 뒤에 서 있다가 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://ffxiv.consolegameswiki.com/wiki/Rathalos_ex",
+   "https://v2.xivapi.com/api/sheet/Action/10347"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "꼬리 휘두르기",
+  "en": "Tail Swing",
+  "ja": "テールスイング",
+  "k": "avoid",
+  "who": "",
+  "why": "오른쪽을 쳐다본 뒤 꼬리를 크게 두 번 휘둘러 주변을 쓸고 밀쳐낸다. 바닥 예고가 없다.",
+  "miss": "보스 왼쪽 옆구리나 사거리 밖으로 피하지 못하고 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://ffxiv.consolegameswiki.com/wiki/Rathalos_ex",
+   "https://v2.xivapi.com/api/sheet/Action/10348"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "자장가",
+  "en": "Lullaby",
+  "ja": "ララバイ",
+  "k": "avoid",
+  "who": "",
+  "why": "2페이즈 쫄이 자기 주변에 작은 원형 공격을 시전해 잠들게 한다.",
+  "miss": "시전하는 쫄 바로 옆에 붙어 있다가 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://ffxiv.consolegameswiki.com/wiki/Rathalos_ex",
+   "https://v2.xivapi.com/api/sheet/Action/10363"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "반동 화염",
+  "en": "Flaming Recoil",
+  "ja": "フレイムリコイル",
+  "k": "avoid",
+  "who": "",
+  "why": "머리를 숙인 뒤 뒤로 뛰면서 앞쪽에 불을 뿜고 밀쳐낸다. 예고가 아주 짧다.",
+  "miss": "보스 앞쪽에 있다가 맞으면 실수지만 예고가 짧아 가벼운 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://ffxiv.consolegameswiki.com/wiki/Rathalos_ex",
+   "https://v2.xivapi.com/api/sheet/Action/10352"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "하늘의 왕",
+  "en": "King of the Skies",
+  "ja": "空の王者",
+  "k": "avoid",
+  "who": "",
+  "why": "2페이즈 끝에 전장 전체를 불태우는 기술로, 쓰러뜨린 거대 짐승의 시체 뒤에 숨어야 산다. 시간 안에 못 잡으면 전멸기가 된다.",
+  "miss": "혼자 숨지 못하고 맞으면 본인 실수지만, 다 같이 맞았다면 딜 부족이나 공략 실패라 공대 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://ffxiv.consolegameswiki.com/wiki/Rathalos_ex",
+   "https://v2.xivapi.com/api/sheet/Action/10357"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "화염쓸기",
+  "en": "Sweeping Flames",
+  "ja": "スウィーピングフレイム",
+  "k": "avoid",
+  "who": "",
+  "why": "3페이즈에 입에 불을 머금은 뒤 앞쪽 부채꼴로 불을 쓸어낸다. 바닥 예고는 없다.",
+  "miss": "보스 정면에 서 있다가 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://ffxiv.consolegameswiki.com/wiki/Rathalos_ex",
+   "https://v2.xivapi.com/api/sheet/Action/10361"
+  ]
+ },
+ {
+  "zone": "극 리오레우스 수렵전",
+  "ko": "흐느낌",
+  "en": "Heave",
+  "ja": "しゃくり上げ",
+  "k": "tb",
+  "who": "",
+  "why": "2페이즈에 나오는 거대 짐승이 예고 없이 앞쪽 부채꼴로 들이받는다. 탱커가 파티 반대쪽으로 돌려 잡는다.",
+  "miss": "탱커가 맞는 건 정상이고, 다른 사람이 그 정면에 서 있다가 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)",
+   "https://ffxiv.consolegameswiki.com/wiki/Rathalos_ex",
+   "https://v2.xivapi.com/api/sheet/Action/10366"
+  ]
+ },
+ {
+  "zone": "돌방패 경계초소",
+  "ko": "작열지옥",
+  "en": "Blazing Trail",
+  "ja": "ブレイジングトレイル",
+  "k": "tb",
+  "who": "",
+  "why": "몹이 예고 없이 앞쪽 넓은 직선으로 불길을 내뿜는다. 보통 몹을 잡고 있는 탱커 쪽으로 나간다.",
+  "miss": "탱커는 정상이고, 몹 정면에 서 있던 다른 사람이 맞으면 실수다.",
+  "conf": "low",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Stone_Vigil",
+   "https://v2.xivapi.com/api/sheet/Action/1021"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "꼬리 휘두르기",
+  "en": "Tail Swing",
+  "ja": "テールスイング",
+  "k": "avoid",
+  "who": "",
+  "why": "오른쪽을 쳐다본 뒤 꼬리를 크게 두 번 휘둘러 주변을 쓸고 밀쳐낸다. 바닥 예고가 없다.",
+  "miss": "보스 왼쪽 옆구리나 사거리 밖으로 피하지 못하고 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://v2.xivapi.com/api/sheet/Action/10325"
+  ]
+ },
+ {
+  "zone": "리오레우스 수렵전",
+  "ko": "돌진",
+  "en": "Rush",
+  "ja": "突進",
+  "k": "avoid",
+  "who": "",
+  "why": "리오레우스가 한 명 쪽으로 몸을 돌린 뒤 그 방향으로 덤벼든다. 바닥 예고 없이 몸동작만 보고 옆으로 비켜야 한다.",
+  "miss": "돌진 경로에 서 있다가 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt",
+   "https://v2.xivapi.com/api/sheet/Action/10326"
+  ]
+ },
+ {
+  "zone": "마도성 프라이토리움",
+  "ko": "제IX호",
+  "en": "Heirsbane",
+  "ja": "No.IX",
+  "k": "auto",
+  "who": "",
+  "why": "가이우스의 분신 여러 명이 각자 무작위 한 명을 골라 피할 수 없는 공격을 한다. 그래서 한꺼번에 여러 명이 맞기도 한다.",
+  "miss": "피할 수 없는 공격이라 맞아도 실수가 아니다.",
+  "conf": "high",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Praetorium",
+   "https://v2.xivapi.com/api/sheet/Action/1196"
+  ]
+ },
+ {
+  "zone": "마도성 프라이토리움",
+  "ko": "착탄",
+  "en": "Iron Kiss",
+  "ja": "着弾",
+  "k": "auto",
+  "who": "",
+  "why": "전투 중 파티 전원에게 떨어지는 작은 원형 폭격이다. 거의 매번 모두가 함께 맞는다.",
+  "miss": "거의 항상 모두가 맞는 공격이라 실수로 세지 않는다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://v2.xivapi.com/api/sheet/Action/2307"
+  ]
+ },
+ {
+  "zone": "마도성 프라이토리움",
+  "ko": "마도포",
+  "en": "Magitek Cannon",
+  "ja": "魔導カノン",
+  "k": "avoid",
+  "who": "",
+  "why": "마도 병기가 바닥에 원형 표시를 깔고 포격한다.",
+  "miss": "원형 표시 안에 남아 있다가 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Praetorium",
+   "https://v2.xivapi.com/api/sheet/Action/1430"
+  ]
+ },
+ {
+  "zone": "브레이플록스의 야영지",
+  "ko": "썩은 물보라",
+  "en": "Stagnant Spray",
+  "ja": "スタグナントスプレー",
+  "k": "tb",
+  "who": "",
+  "why": "몹이 앞쪽 부채꼴로 썩은 물을 뿜는다. 보통 몹을 잡고 있는 탱커 쪽으로 나간다.",
+  "miss": "탱커는 정상이고, 몹 정면에 서 있던 다른 사람이 맞으면 실수다.",
+  "conf": "low",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://v2.xivapi.com/api/sheet/Action/448",
+   "https://v2.xivapi.com/api/sheet/Action/981"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "에테르 폭발",
+  "en": "Aether Detonation",
+  "ja": "エーテリックバースト",
+  "k": "spread",
+  "who": "",
+  "why": "오염 결정 중첩이 세 개 쌓인 사람이 터지며 주변 사람에게 피해와 받는 피해 증가를 건다.",
+  "miss": "터지는 사람 근처에 붙어 있다가 같이 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://v2.xivapi.com/api/sheet/Action/1668"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "부패의 침",
+  "en": "Corrupting Spit",
+  "ja": "コラプティングスピット",
+  "k": "avoid",
+  "who": "",
+  "why": "몹이 바닥에 원형 장판을 깔고 아주 짧게 시전한 뒤 침을 뱉는다.",
+  "miss": "장판 안에 남아 있다가 맞으면 실수지만, 시전이 짧아 근접끼리 겹쳐 맞기 쉽다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://v2.xivapi.com/api/sheet/Action/1499"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "음파 폭풍",
+  "en": "Sonic Storm",
+  "ja": "ソニックストーム",
+  "k": "avoid",
+  "who": "",
+  "why": "한 사람 위치에 원형 장판을 깔고 짧게 시전한 뒤 터뜨린다.",
+  "miss": "장판 안에 남아 있다가 맞으면 실수지만, 시전이 짧아 모여 있던 사람이 같이 맞기 쉽다.",
+  "conf": "mid",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://v2.xivapi.com/api/sheet/Action/1494"
+  ]
+ },
+ {
+  "zone": "시리우스 대등대",
+  "ko": "회전 돌진",
+  "en": "Screwdriver",
+  "ja": "スクリュードライバー",
+  "k": "tb",
+  "who": "",
+  "why": "몹이 앞쪽 부채꼴로 들이받는 공격이다. 탱커가 몹을 파티 반대쪽으로 돌려 받는다.",
+  "miss": "탱커는 정상이고, 몹 정면에 서 있던 다른 사람이 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/Pharos_Sirius",
+   "https://v2.xivapi.com/api/sheet/Action/909",
+   "https://v2.xivapi.com/api/sheet/Action/986"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "위풍당당",
+  "en": "Pomp and Circumstance",
+  "ja": "威風堂々",
+  "k": "raid",
+  "who": "",
+  "why": "로포칼레가 전장 전체에 퍼지는 폭발을 일으키며, 가까울수록 크게 아프다.",
+  "miss": "모두 맞는 공격이라 맞은 것 자체는 실수가 아니고, 보스 가까이에서 크게 맞았다면 거리를 못 벌린 것이다.",
+  "conf": "high",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://v2.xivapi.com/api/sheet/Action/9869"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "블리자쟈",
+  "en": "Blizzard IV",
+  "ja": "ブリザジャ",
+  "k": "raid",
+  "who": "",
+  "why": "마티우스가 오래 시전한 뒤 전장 전체에 얼음 폭발을 일으키며, 가까울수록 크게 아프다.",
+  "miss": "모두 맞는 공격이라 맞은 것 자체는 실수가 아니고, 안전한 자리로 멀리 가지 못해 크게 맞았다면 실수다.",
+  "conf": "high",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://v2.xivapi.com/api/sheet/Action/9790"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "신벌",
+  "en": "the Word",
+  "ja": "神罰",
+  "k": "avoid",
+  "who": "",
+  "why": "아르가스의 명령대로 움직이거나 멈추지 않은 사람에게 벌로 피해를 준다.",
+  "miss": "명령을 어겨서 맞으면 그 사람의 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://v2.xivapi.com/api/sheet/Action/9376"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "껴안기",
+  "en": "Embrace",
+  "ja": "抱締",
+  "k": "avoid",
+  "who": "",
+  "why": "로포칼레가 바닥에 푸른 원들을 깐 뒤 덩굴처럼 솟아올라 묶어 버린다. 실제 판정은 보이는 원보다 조금 크다.",
+  "miss": "푸른 원 안이나 가장자리에 있다가 맞으면 실수다.",
+  "conf": "mid",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://v2.xivapi.com/api/sheet/Action/9862",
+   "https://v2.xivapi.com/api/sheet/Action/9863"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "동천격",
+  "en": "Flash-freeze",
+  "ja": "凍天撃",
+  "k": "tb",
+  "who": "",
+  "why": "마티우스가 예고 없이 자기 앞쪽 부채꼴로 냉기를 내뿜는다. 보통 보스를 잡고 있는 탱커 쪽으로 나간다.",
+  "miss": "탱커는 정상이고, 보스 정면에 서 있던 다른 사람이 맞으면 실수다.",
+  "conf": "low",
+  "manyhit": true,
+  "ovr": true,
+  "src": [
+   "https://ffxiv.consolegameswiki.com/wiki/The_Royal_City_of_Rabanastre",
+   "https://v2.xivapi.com/api/sheet/Action/9799"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "다크 블리자가",
+  "en": "Dark Blizzard III",
+  "ja": "ダークブリザガ",
+  "k": "tb",
+  "who": "",
+  "why": "잡몹이 자기 대상 위치에 작은 원형 얼음 마법을 쓴다. 바닥 예고가 없어 대상은 피하기 어렵다.",
+  "miss": "대상은 정상이고, 대상 옆에 붙어 있던 다른 사람이 같이 맞으면 가벼운 실수다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://v2.xivapi.com/api/sheet/Action/10045"
+  ]
+ },
+ {
+  "zone": "왕도 라바나스터",
+  "ko": "공포의 물결",
+  "en": "Dread Tide",
+  "ja": "ドレッドウォーター",
+  "k": "tb",
+  "who": "",
+  "why": "잡몹이 자기 대상 주변에 즉시 작은 원형 공격을 한다. 예고 없이 바로 터진다.",
+  "miss": "대상은 정상이고, 바로 옆에 붙어 있던 다른 사람이 같이 맞으면 가벼운 실수다.",
+  "conf": "low",
+  "manyhit": false,
+  "ovr": true,
+  "src": [
+   "https://v2.xivapi.com/api/sheet/Action/10046"
+  ]
+ }
+]
