@@ -190,11 +190,19 @@
   }
 
   /* ---------- 그리기 ---------- */
+  let CW = 360, chartTr = null, rzT = 0;
+  function fitChart() {
+    const sv = host && host.querySelector('svg.chart'); if (!sv || !chartTr) return;
+    const pe = sv.parentElement, cs = getComputedStyle(pe), w = Math.floor(pe.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); if (w > 120 && Math.abs(w - CW) > 4) { CW = w; sv.outerHTML = chart(chartTr); }
+  }
+  addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(fitChart, 150); });
   function chart(tr) {
     if (!tr || !tr.m.some(v => v != null)) return '<div class="empty" style="padding:16px">최근 14일 동안 팔린 기록이 없어요.</div>';
-    const W = 360, H = 150, pl = 6, pr = 6, pt = 18, pb = 34, n = tr.d.length, ms = tr.m.filter(v => v != null);
+    chartTr = tr;
+    // 칸 실제 폭(CW)으로 그림 → 넓은 화면에서도 글자 크기 그대로 (fitChart 가 폭 바뀌면 다시 그림)
+    const W = CW, H = 170, pl = 8, pr = 8, pt = 22, pb = 34, gap = 18, n = tr.d.length, ms = tr.m.filter(v => v != null);
     let lo = Math.min(...ms), hi = Math.max(...ms); if (hi === lo) { hi *= 1.05; lo *= 0.95; } if (hi === lo) hi = lo + 1;
-    const umax = Math.max(1, ...tr.u), X = i => pl + (W - pl - pr) * (n === 1 ? 0.5 : i / (n - 1)), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+    const umax = Math.max(1, ...tr.u), X = i => pl + (W - pl - pr) * (n === 1 ? 0.5 : i / (n - 1)), Y = v => pt + (H - pt - pb - gap) * (1 - (v - lo) / (hi - lo));
     const pts = tr.m.map((v, i) => v == null ? null : [X(i), Y(v)]).filter(Boolean);
     const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
     const area = pts.length > 1 ? `${line} L${pts[pts.length - 1][0].toFixed(1)} ${H - pb} L${pts[0][0].toFixed(1)} ${H - pb}Z` : '';
@@ -202,7 +210,7 @@
     const bars = tr.u.map((u, i) => u ? `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${(H - pb + 14 - 12 * u / umax).toFixed(1)}" width="${bw.toFixed(1)}" height="${(12 * u / umax).toFixed(1)}" rx="1.5" fill="#cfc8f5"/>` : '').join('');
     const last = pts[pts.length - 1], imax = tr.m.indexOf(Math.max(...ms)), imin = tr.m.indexOf(Math.min(...ms));
     const lab = (i, v, up) => `<text x="${Math.min(W - 4, Math.max(4, X(i))).toFixed(1)}" y="${(Y(v) + (up ? -6 : 14)).toFixed(1)}" font-size="10.5" font-weight="600" fill="${up ? '#1f9d55' : '#d93d42'}" text-anchor="${X(i) < 40 ? 'start' : X(i) > W - 40 ? 'end' : 'middle'}">${gil(v)}</text>`;
-    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 판매가 추이"><defs><linearGradient id="mkpG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c6cf0" stop-opacity=".28"/><stop offset="1" stop-color="#7c6cf0" stop-opacity="0"/></linearGradient></defs>
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="날짜별 판매가 추이"><defs><linearGradient id="mkpG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c6cf0" stop-opacity=".28"/><stop offset="1" stop-color="#7c6cf0" stop-opacity="0"/></linearGradient></defs>
       <line x1="${pl}" x2="${W - pr}" y1="${H - pb}" y2="${H - pb}" stroke="#e7e4ef"/>${area ? `<path d="${area}" fill="url(#mkpG)"/>` : ''}<path d="${line}" fill="none" stroke="#5b4be0" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
       ${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.2" fill="#5b4be0"/>`).join('')}<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5" fill="#5b4be0" stroke="#fff" stroke-width="2"/>
       ${ms.length > 1 ? lab(imax, tr.m[imax], true) + (imin !== imax ? lab(imin, tr.m[imin], false) : '') : ''}${bars}
@@ -268,6 +276,7 @@
     const res = host.querySelector('.res'); res.innerHTML = resHtml();
     res.classList.remove('swap'); if (swap && !RM) { void res.offsetWidth; res.classList.add('swap'); }
     swap = false;
+    fitChart();
   }
   function syncX() { const x = host && host.querySelector('.sbig .x'); if (x) x.hidden = !qv; }
   function drawAc() { const w = host && host.querySelector('.acw'); if (w) w.innerHTML = acHtml(); }
