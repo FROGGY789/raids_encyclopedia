@@ -1644,7 +1644,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           } else if (e.fx && i === e.at) { // 떨어져 박힘 / 솟아오름
             e.g.visible = v > 0; e.g.scale.setScalar(1);
             const y = e.fx === 'drop' ? 60 * Math.pow(1 - clamp01(v / 0.7), 2) : -14 * (1 - easeO(v));
-            e.g.userData.fy = y; if (e.fx === 'drop' && v >= 0.7 && !e.g.userData.thud) { e.g.userData.thud = 1; thud(e.g.position.x, e.g.position.z); }
+            e.g.userData.fy = y; if (e.fx === 'drop' && v >= 0.7 && !e.g.userData.thud) { e.g.userData.thud = 1; thud(e.g.position.x, e.g.position.z, ((items[e.idx] || {}).r || 0) >= 12 ? 1 : 0); }
             if (v < 0.7) e.g.userData.thud = 0;
           } else { e.g.visible = v > 0; e.g.scale.setScalar(Math.max(0.001, backO(v))); e.g.userData.fy = 0; }
           if (e.upos && i > 0 && e.jumps && e.jumps.has(i)) { // 뛰어올라 → 공중 → 쿵

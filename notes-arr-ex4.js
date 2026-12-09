@@ -65,7 +65,7 @@
         wake: '시작 ~ HP 약 70%. 몸통 박기 → 물결등뼈 사하긴 2마리 → 고속 돌진 2번 · 몸통 박기 → 물결이빨 사하긴 → 고속 돌진 2번 · 몸통 박기. 난간이 있어서 아직 안 떨어짐.',
         cards: [
           { h: '시작 · 첫 몸통 박기', en: 'Opening · Body Slam', cast: '몸통 박기',
-            d: [DECK(), CONV(), HEAD({ gq: 2 }), TAIL({ gq: 2 }), SP(-60, -106, { sq: 2, gq: 3 }), BD([-64, -82], [64, -82], 28, 3, 'bad', 3), HEAD({ sq: 4, fx: 'rise' }), TAIL({ sq: 4, fx: 'rise' })],
+            d: [DECK(), CONV(), HEAD({ gq: 2 }), TAIL({ gq: 2 }), SP(-60, -106, { sq: 2, gq: 3 }), BD([-64, -82], [64, -82], 28, 3, 'bad', 3), HEAD({ b: '리바이어선#2', sq: 3, gq: 4, fx: 'drop', xy: [-16, -100], r: 15, nl: 1 }), HEAD({ sq: 4, fx: 'rise' }), TAIL({ sq: 4, fx: 'rise' })],
             cap: '구석 물기둥 = 몸통 박기 · 반대쪽 끝에서 시작하면 미끄러져도 가운데에서 멈춤',
             start: BASE,
             steps: [
@@ -143,7 +143,7 @@
             kp: ['나오자마자 잡기', '하나씩 · 장판 밖'] },
 
           { h: '강우 → 고속 돌진 2번 → 몸통 박기', en: 'Grand Fall → Spinning Dive ×2 → Body Slam', cast: '고속 돌진',
-            d: [DECK(), CONV(), HEAD({ gq: 1 }), TAIL({ gq: 1 }),
+            d: [HEAD({ b: '리바이어선#2', sq: 8, gq: 9, fx: 'drop', xy: [-16, 100], r: 15, nl: 1 }), DECK(), CONV(), HEAD({ gq: 1 }), TAIL({ gq: 1 }),
               ...[[56, 28], [56, -2], [38, 26], [-34, 22]].map(([x, y]) => ZC(x, y, 8, 1, 'bad', 2)),
               ZC(-30, -50, 26, 2, 'bad', 2), ZC(30, 50, 26, 2, 'bad', 2), ZC(-30, 60, 22, 2, 'bad', 2),
               SP(-32, -106, { sq: 3, gq: 4 }), BD([-32, -96], [-32, 96], 64, 4, 'bad', 4),
@@ -237,7 +237,7 @@
             kp: ['남동부터 하나씩', '에테르 30 지키기'] },
 
           { h: '돌진 · 몸통 박기 → 남북 돌진 → 발동기 → 해일', en: 'Dives → Spinning Dive → Converter → Tidal Wave', cast: '해일',
-            d: [DECK(), CONV(), HEAD({ gq: 1 }), TAIL({ gq: 1 }),
+            d: [HEAD({ b: '리바이어선#2', sq: 5, gq: 6, fx: 'drop', xy: [-16, -100], r: 15, nl: 1 }), DECK(), CONV(), HEAD({ gq: 1 }), TAIL({ gq: 1 }),
               SP(70, 0, { sq: 1, gq: 2 }), BD([82, 0], [-82, 0], 64, 2, 'bad', 2),
               SP(-32, 106, { sq: 2, gq: 3 }), BD([-32, 96], [-32, -96], 64, 3, 'bad', 3),
               SP(60, -106, { sq: 4, gq: 5 }), BD([-64, -82], [64, -82], 28, 5, 'bad', 5),
@@ -281,7 +281,7 @@
         wake: '난간이 없어짐 → 몸통 박기 · 넉백 · 공황이 전부 낙사로. 몸통 박기 → 물결등뼈 2마리(HP 50%쯤) → 돌진 2번 · 몸통 박기 → 노란 물거품(HP 35%) → 파란 물거품 → 돌진 → 해일.',
         cards: [
           { h: '난간 없는 몸통 박기 · 물결등뼈 2마리', en: 'No rails · Body Slam · Wavespine ×2', cast: '몸통 박기',
-            d: [DECK(false), CONV(), HEAD({ gq: 1 }), TAIL({ gq: 1 }), SP(-60, 106, { sq: 1, gq: 2 }), BD([-64, 82], [64, 82], 28, 2, 'bad', 2), HEAD({ sq: 3, fx: 'rise' }), TAIL({ sq: 3, fx: 'rise' }),
+            d: [HEAD({ b: '리바이어선#2', sq: 2, gq: 3, fx: 'drop', xy: [-16, 100], r: 15, nl: 1 }), DECK(false), CONV(), HEAD({ gq: 1 }), TAIL({ gq: 1 }), SP(-60, 106, { sq: 1, gq: 2 }), BD([-64, 82], [64, 82], 28, 2, 'bad', 2), HEAD({ sq: 3, fx: 'rise' }), TAIL({ sq: 3, fx: 'rise' }),
               B('물결등뼈 사하긴', -30, 84, SAH, { r: 8, sq: 3, gq: 6, fx: 'rise' }), B('물결등뼈 사하긴', 30, 84, SAH, { r: 8, sq: 3, gq: 4, fx: 'rise' }), ZC(-58, 24, 10, 5, 'bad', 6)],
             cap: '난간 없음 · 반대쪽 끝에서 한 걸음 안쪽 · 사하긴은 바로',
             start: BASE,
@@ -306,7 +306,7 @@
             kp: ['반대쪽 끝 · 한 걸음 안쪽', '사하긴 바로'] },
 
           { h: '강우 → 고속 돌진 2번 → 몸통 박기 (난간 없음)', en: 'Grand Fall → Spinning Dive ×2 → Body Slam', cast: '고속 돌진',
-            d: [DECK(false), CONV(), HEAD({ gq: 1 }), TAIL({ gq: 1 }),
+            d: [HEAD({ b: '리바이어선#2', sq: 7, gq: 8, fx: 'drop', xy: [-16, -100], r: 15, nl: 1 }), DECK(false), CONV(), HEAD({ gq: 1 }), TAIL({ gq: 1 }),
               ZC(-30, -50, 26, 1, 'bad', 1), ZC(30, 50, 26, 1, 'bad', 1), ZC(30, -40, 22, 1, 'bad', 1),
               SP(-70, -64, { sq: 2, gq: 3 }), BD([-82, -64], [82, -64], 64, 3, 'bad', 3),
               SP(32, -106, { sq: 4, gq: 5 }), BD([32, -96], [32, 96], 64, 5, 'bad', 5),
@@ -394,7 +394,7 @@
         wake: '두 번째 해일 뒤. 몸통 박기 → 물결이빨 사하긴(리밋으로) → 돌진 2번 · 몸통 박기 → 물결등뼈 2마리 → 돌진 1번 → 침몰의 폭풍(전멸). 그 전에 끝내야 함.',
         cards: [
           { h: '물결이빨 = 리밋 → 마지막 물결등뼈 → 침몰의 폭풍', en: 'Wavetooth (LB) → Wavespine → Enrage', cast: '침몰의 폭풍',
-            d: [DECK(false), CONV(), HEAD({ gq: 1 }), TAIL({ gq: 1 }), SP(60, -106, { sq: 1, gq: 2 }), BD([-64, -82], [64, -82], 28, 2, 'bad', 2),
+            d: [HEAD({ b: '리바이어선#2', sq: 2, gq: 3, fx: 'drop', xy: [-16, -100], r: 15, nl: 1 }), HEAD({ b: '리바이어선#3', sq: 5, gq: 6, fx: 'drop', xy: [-16, 100], r: 15, nl: 1 }), DECK(false), CONV(), HEAD({ gq: 1 }), TAIL({ gq: 1 }), SP(60, -106, { sq: 1, gq: 2 }), BD([-64, -82], [64, -82], 28, 2, 'bad', 2),
               HEAD({ sq: 3, gq: 3, fx: 'rise' }), TAIL({ sq: 3, gq: 3, fx: 'rise' }), HEAD({ sq: 6, fx: 'rise' }), TAIL({ sq: 6, fx: 'rise' }),
               B('물결이빨 사하긴', 20, 84, SAH, { r: 8, sq: 3, gq: 3, fx: 'rise' }), { t: '근딜 리밋', xy: [0, 64], c: '#c0392b', sq: 3, gq: 3 },
               SP(-60, 106, { sq: 4, gq: 4 }), BD([-64, 82], [64, 82], 28, 4, 'bad', 4),
