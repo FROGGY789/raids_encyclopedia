@@ -401,10 +401,10 @@
 
           { h: '메라시디아의 유령 = T2 · 처치 → 신경망 파열(큰 원) → 흰 원 = 구속 가속 지우기', en: 'Ghost of Meracydia · Garrote Twist · Binding Chain · Ball of Fire · Deadly Drive', cast: '신경망 파열',
             d: [...FLOOR3, PILLAR, NAEL1(180, 40), ...BH(1, 140, 82), ...BH(2, 220, 82), B(GH, 240, 60, BC[GH], { r: 11, sq: 1, gq: 5 }),
-              { z: 'c', xy: [-3.6, 68.2], r: 5, k: 'bad', sq: 3, gq: 5, dl: 0.4, fall: 0 }, ZQ(230, 66, 7, 4, 'bad', 4), Object.assign(ZQ(240, 60, 30, 6, 'bad', 6), { dl: 0.4 }),
+              Object.assign(ZQ(196, 77, 6, 3, 'bad', 5), { dl: 0.4, fall: 0 }), ZQ(230, 66, 7, 4, 'bad', 4), Object.assign(ZQ(240, 60, 30, 6, 'bad', 6), { dl: 0.4 }),
               ...[[236, 66, 7], [244, 56], [250, 66]].map(([a, d, g]) => Object.assign(ZQ(a, d, 5, 6, 'safe', g), { t: '흰 원', c: '#ffffff', dl: 0.8 }))],
             cap: '유령 = 나오자마자 아픈 한 방(T2 힐 집중) · 구속의 고리 = 한 명에게 구속 가속(60초 안에 못 지우면 구속 9겹 즉사) · 유령이 죽으면 신경망 파열(넓은 원, 맞으면 구속 4겹) + 그 자리에 흰 작은 원 셋 = 밟으면 구속 가속 · 구속 해제(한 번씩만)',
-            start: Object.assign(stack(P(180, 70), R6, 0.6), { T1: P(180, 76), T2: P(170, 70) }),
+            start: Object.assign(stack(P(180, 70), R6, 0.6), { T1: P(180, 76), T2: P(170, 70), D4: P(196, 77) }),
             steps: [
               '[메라시디아의 유령] 나오자마자 T2가 잡고 넬 옆(서남)에 붙임: 딜러는 유령부터.',
               '[구속의 고리] 첫 번째 구속의 고리: D2에게 구속 가속 (발톱 뒤) · 유령이 죽으면 생기는 흰 원으로 지움.',
@@ -418,7 +418,7 @@
             seq: [
               { s: 'T2가 잡음', mv: { T2: P(230, 66) }, tg: Object.assign({ T2: GH }, DPS(GH)), mk: ['T2'], mkc: '#3d8fe0' },
               { s: '구속 가속', cast: '구속의 고리', by: NA, mk: ['D2'], mkc: '#7a5ab0' },
-              { s: '화염 구체', cast: '화염 구체', by: GH, mv: { D4: P(200, 80) }, mvAfter: true, mk: ['D2'], mkc: '#7a5ab0' },
+              { s: '화염 구체', cast: '화염 구체', by: GH, mv: { D4: P(170, 80) }, mvAfter: true, mk: ['D2'], mkc: '#7a5ab0' },
               { s: '치명상', cast: '치명상', by: GH, mk: ['D2'], mkc: '#7a5ab0' },
               { s: '처치', mv: { T2: P(220, 60) }, mk: ['D2'], mkc: '#7a5ab0' },
               { s: '밖으로', cast: '신경망 파열', by: GH, mv: Object.assign(stack(P(150, 70), R6, 0.6), { T1: P(170, 78), T2: P(160, 64) }), mk: ['D2'], mkc: '#7a5ab0', dur: 1.4 },
