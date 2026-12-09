@@ -859,15 +859,16 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const dark = (pal.card.r + pal.card.g + pal.card.b) / 3 < 110;
     const scene = new T.Scene();
     scene.background = new T.Color(pal.card.hex);
-    scene.fog = new T.Fog(pal.card.hex, 420, 900);
+    scene.fog = new T.Fog(pal.card.hex, 640, 1500); // 가장 멀리 뺀 시점(maxDistance)에서도 전장이 안개에 묻히지 않게
 
     const camera = new T.PerspectiveCamera(42, W() / H(), 1, 2000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI * 0.495;
-    controls.minDistance = 40;
-    controls.maxDistance = 900;
+    controls.minDistance = 90;
+    controls.maxDistance = 620;
+    controls.zoomSpeed = 0.45; // 휠 한 칸 · 트랙패드에서 확 멀어졌다 확 가까워지지 않게
     controls.target.set(0, 0, 0);
     const applyLock = () => { controls.enableRotate = !LOCKCAM && !PEN; controls.enablePan = !LOCKCAM; };
     applyLock();
@@ -1784,6 +1785,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     /* --- 카메라 시점 --- */
     let tween = null;
     function moveCam(pos, target, instant) {
+      { const d = pos.distanceTo(target); controls.maxDistance = Math.max(620, d * 1.35); if (scene.fog) { scene.fog.near = controls.maxDistance + 20; scene.fog.far = controls.maxDistance + 880; } } // 폰 세로 화면처럼 기본 시점이 멀 때도 휠로 안 깨지게
       if (instant || REDUCED) { camera.position.copy(pos); controls.target.copy(target); controls.update(); return; }
       tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, s: performance.now(), d: 700 };
     }
