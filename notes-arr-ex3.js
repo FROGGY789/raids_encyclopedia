@@ -32,7 +32,7 @@
   const behind = (from, pa, k = 14) => { const g = P(from, 60), p = P(pa, 48), dx = p[0] - g[0], dy = p[1] - g[1], L = Math.hypot(dx, dy); return [+(p[0] + dx / L * k).toFixed(1), +(p[1] + dy / L * k).toFixed(1)]; };
   const HIDE = (from, pa, pb) => Object.assign(at4(behind(from, pa), ['T1', 'T2', 'D1', 'D3'], 0.55), at4(behind(from, pb), ['H1', 'H2', 'D2', 'D4'], 0.55));
   // 삭풍의 노래: 가루다 자리에서 방 전체로 퍼지는 큰 부채꼴 + 기둥 뒤 그림자(안전 띠)
-  const SONG = (from, pa, pb, sq) => [CQ(from, 60, (from + 180) % 360, 150, 165, sq, 'bad', sq),
+  const SONG = (from, pa, pb, sq) => [CQ(from, 60, (from + 180) % 360, 130, 150, sq, 'bad', sq),
     ...[pa, pb].map(p => Object.assign({ z: 'band', a: P(p, 48), b: behind(from, p, 34), w: 16, k: 'safe', sq, gq: sq }))];
   // 대선풍 십자(후반): 남북 · 동서 축에 박혀서 필드를 네 칸으로 나눔
   const WHIRL = sq => { const pts = [[0, 0, 10]].concat([-72, -48, -24, 24, 48, 72].flatMap(v => [[v, 0, 9], [0, v, 9]]));
