@@ -369,7 +369,7 @@
     if (/^발리언트|valiant/i.test(n)) return clock(K, { k: r / 8 * 1.2, t: 'knight' });
 
     // 침공 4 — 별조각 · 블랙홀
-    if (/별조각|stardust|별똥/.test(n)) { const k = r / 8, rk = add(new T.DodecahedronGeometry(2.4 * k, 0), S(0x5a4a3a, { roughness: 0.9 }), 0, 4 * k, 0), lv = add(new T.DodecahedronGeometry(2.45 * k, 0), new T.MeshBasicMaterial({ color: 0xff8a30, wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }), 0, 4 * k, 0);
+    if (/별조각|stardust|별똥/.test(n)) { const k = r / 8 * 5, rk = add(new T.DodecahedronGeometry(2.4 * k, 0), S(0x5a4a3a, { roughness: 0.9 }), 0, 4 * k, 0), lv = add(new T.DodecahedronGeometry(2.45 * k, 0), new T.MeshBasicMaterial({ color: 0xff8a30, wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }), 0, 4 * k, 0);
       const h = K.noSh(add(new T.SphereGeometry(3.6 * k, 14, 10), glowM(0xffb060, 0.25), 0, 4 * k, 0)); lv.castShadow = false; anims.push(t => { rk.rotation.y = lv.rotation.y = t; rk.rotation.x = lv.rotation.x = t * 0.7; h.scale.setScalar(1 + 0.15 * Math.sin(t * 5 + ph)); }); return { top: 8 * k }; }
     if (/블랙홀|black hole/i.test(n)) { const k = r / 8, y = 4 * k; add(new T.SphereGeometry(2.2 * k, 18, 12), new T.MeshBasicMaterial({ color: 0x000000 }), 0, y, 0);
       const ad = [0, 1, 2].map(i => ring(K, (3 + i * 1.1) * k, (0.35 - i * 0.08) * k, glowM([0xb06aff, 0x6a3aff, 0x3a2a8a][i], 0.7 - i * 0.15), 0, y, 0, null, Math.PI / 2 + 0.25));

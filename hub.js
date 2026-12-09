@@ -32,10 +32,10 @@
 .jh-card .shine{position:absolute;inset:7%;border-radius:24%;pointer-events:none;overflow:hidden}
 .jh-card .shine::before{content:"";position:absolute;top:-60%;left:-80%;width:50%;height:220%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:rotate(25deg);transition:left .7s cubic-bezier(.3,.7,.2,1)}
 .jh-card:hover .shine::before{left:130%}
-.jh-bub{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;padding:11px 20px 12px;border-radius:24px;white-space:nowrap;font:800 19px/1.15 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.02em;color:#10244a;background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.46));border:1.5px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 30px rgba(3,20,48,.32);opacity:0;transform:translate(var(--bx,0),var(--by,0)) scale(.6);transform-origin:var(--ox,0) 100%;transition:opacity .16s,transform .22s cubic-bezier(.3,1.5,.5,1)}
+.jh-bub{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;opacity:0;transform:translate(var(--bx,0),var(--by,0)) scale(.55);transform-origin:var(--ox,0) var(--oy,100%);transition:opacity .16s,transform .24s cubic-bezier(.3,1.5,.5,1)}
 .jh-bub.on{opacity:1;transform:translate(var(--bx,0),var(--by,0)) scale(1)}
-.jh-bub::after{content:"";position:absolute;bottom:-13px;left:var(--tx,18px);width:20px;height:16px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.4));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);clip-path:polygon(0 0,100% 0,var(--tp,8%) 100%);filter:drop-shadow(0 1px 0 rgba(255,255,255,.9))}
-.jh-bub.r::after{clip-path:polygon(0 0,100% 0,var(--tp,92%) 100%)}
+.jh-bub svg{position:absolute;left:0;top:0;overflow:visible}
+.jh-bub span{position:relative;display:block;padding:11px 20px 12px;white-space:nowrap;font:800 19px/1.15 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.02em;color:#10244a}
 @media(hover:none){.jh-bub{display:none}}
 @media(max-width:560px){.jh-cards{gap:22px 26px;max-width:340px}.jh-card{width:min(36vw,150px)}}
 /* 카드 → 화면 전체 */
@@ -139,16 +139,32 @@ html.jh-pad body{padding-top:0}
   }
   function buildHub() {
     let bubEl = null;
+    // 말풍선: 몸통 + 꼬리를 한 줄 패스로 (유선형 꼬리 끝 = 마우스 자리)
+    const TL = 16; // 꼬리 길이
+    const bubPath = (w, hh) => { const R = hh / 2, b = hh;
+      return `M${R},0 H${w - R} A${R},${R} 0 0 1 ${w - R},${b} H${R + 22} C${R + 11},${b} ${R + 3},${b + 7} ${R - 7},${b + TL} C${R - 1},${b + 10} ${R + 1},${b + 4} ${R},${b} A${R},${R} 0 0 1 ${R},0 Z`; };
     const bub = (t, x, y) => {
-      if (!bubEl) { bubEl = document.createElement('div'); bubEl.className = 'jh-bub'; bubEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(bubEl); }
+      if (!bubEl) {
+        bubEl = document.createElement('div'); bubEl.className = 'jh-bub'; bubEl.setAttribute('aria-hidden', 'true');
+        bubEl.innerHTML = '<svg><defs><linearGradient id="jhbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#eaf3ff" stop-opacity=".66"/></linearGradient><filter id="jhbs" x="-30%" y="-40%" width="160%" height="200%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#031430" flood-opacity=".3"/></filter></defs><g><path fill="url(#jhbg)" stroke="#fff" stroke-opacity=".95" stroke-width="1.5" filter="url(#jhbs)"/><path class="hl" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.2"/></g></svg><span></span>';
+        document.body.appendChild(bubEl);
+      }
       if (!t) { bubEl.classList.remove('on'); return; }
-      if (bubEl.textContent !== t) bubEl.textContent = t;
-      const w = bubEl.offsetWidth, hh = bubEl.offsetHeight, right = x + w + 12 > innerWidth;
-      // 꼬리 끝이 마우스 바로 위 (오른쪽 끝에 붙으면 왼쪽으로 펼침)
-      const bx = right ? x - w + 14 : x - 14, by = y - hh - 18;
-      bubEl.classList.toggle('r', right);
-      bubEl.style.setProperty('--bx', bx + 'px'); bubEl.style.setProperty('--by', by + 'px');
-      bubEl.style.setProperty('--tx', right ? (w - 34) + 'px' : '6px'); bubEl.style.setProperty('--ox', right ? (w - 14) + 'px' : '14px');
+      const sp = bubEl.lastChild;
+      if (sp.textContent !== t) {
+        sp.textContent = t;
+        const w = sp.offsetWidth, hh = sp.offsetHeight, svg = bubEl.firstChild;
+        svg.setAttribute('width', w); svg.setAttribute('height', hh + TL);
+        const p = bubPath(w, hh); svg.querySelector('path').setAttribute('d', p);
+        const R = hh / 2; svg.querySelector('.hl').setAttribute('d', `M${R},1.5 H${w - R}`);
+        bubEl._w = w; bubEl._h = hh;
+      }
+      const w = bubEl._w, hh = bubEl._h, R = hh / 2, right = x + w + 12 > innerWidth;
+      // 오른쪽 끝에 붙으면 좌우를 뒤집어 왼쪽으로 펼침 (꼬리 끝은 그대로 마우스 자리)
+      bubEl.firstChild.querySelector('g').setAttribute('transform', right ? `translate(${w},0) scale(-1,1)` : '');
+      const tipX = right ? w - (R - 7) : R - 7;
+      bubEl.style.setProperty('--bx', (x - tipX) + 'px'); bubEl.style.setProperty('--by', (y - hh - TL - 3) + 'px');
+      bubEl.style.setProperty('--ox', tipX + 'px'); bubEl.style.setProperty('--oy', (hh + TL) + 'px');
       bubEl.classList.add('on');
     };
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연히 살았네 입구');
