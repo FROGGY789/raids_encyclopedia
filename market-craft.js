@@ -193,6 +193,13 @@
 .mkc .src.mb{background:var(--infobg);color:#2f47ad}.mkc .src.npc{background:#eef4e6;color:#3f6b1c}.mkc .src.mk{background:#fff1c2;color:#7a5700}.mkc .src.ex{background:#efe6ff;color:#5b34b0}.mkc .src.gt{background:#e1f5f2;color:#126b5e}.mkc .src.no{background:var(--badbg);color:#b3262b}
 .mkc .tgl{all:unset;cursor:pointer;font-size:11.5px;font-weight:600;color:#4b3bd6;border:1px solid #cfc8f5;border-radius:7px;padding:2px 7px;white-space:nowrap}
 .mkc .tgl:hover{background:#efecff}
+.mkc .tk{all:unset;box-sizing:border-box;cursor:pointer;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid #d9cfff;color:#5b34b0;background:#fff;white-space:nowrap;line-height:1.4}
+.mkc .tk:hover{background:#f4f0ff}.mkc .tk.on{background:#dff6e8;border-color:#bfe8cf;color:#147a43}.mkc .tk:focus-visible,.mkc .star:focus-visible{outline:2px solid #4b3bd6;outline-offset:1px}
+.mkc .tk.big{font-size:13px;padding:7px 13px}
+.mkc .star{all:unset;box-sizing:border-box;cursor:pointer;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid #f1d47a;background:#fff8e1;color:#8a6200;white-space:nowrap;flex:none}
+.mkc .star.on{background:#ffe9a8;border-color:#e8bf45;color:#6b4a00}
+.mkc .dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mkc .dh h2{flex:1 1 200px;min-width:0}
+@media(prefers-color-scheme:dark){.mkc .tk{background:#1f1d28;border-color:#4a4378;color:#cfc6ff}.mkc .tk.on{background:#173826;border-color:#2a6b45;color:#8fe0b1}.mkc .star{background:#3b3214;border-color:#6b5a20;color:#f2d27a}.mkc .star.on{background:#5a4a14;color:#ffe08a}}
 .mkc .live{margin-top:10px;padding:14px 16px;border-radius:16px;border:1.5px solid #cfc8f5;background:#faf9ff}
 .mkc .live .lh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;font-weight:700}
 .mkc .live .lh small{font-weight:500;color:var(--sub);font-size:12px}
@@ -516,11 +523,14 @@
     if (/채집/.test(s || '')) return `<span class="src gt">⛏ ${esc(s)}</span>`;
     return `<span class="src">${esc(s || '-')}</span>`;
   }
+  // 📈 담기 버튼 (재료 줄 · 채집 · 교환 상세) — 이미 트래킹 중이면 ✓
+  let trFrom = '';
+  const trkBtn = (id, name, qty, big) => { if (!id || !A.track) return ''; const on = A.track.has(id); return `<button type="button" class="tk${on ? ' on' : ''}${big ? ' big' : ''}" data-trk="${id}" data-trn="${esc(name)}" data-trq="${Math.max(1, Math.ceil(qty || 1))}" title="${on ? '📈 재료 트래킹에 있어요' : '📈 재료 트래킹에 담아서 쌀 때 알림 받기'}">${on ? '✓ 트래킹 중' : '📈 담기'}</button>`; };
   function matHtml(m) {
     const d = Math.min(3, m.depth || 0), gtag = m.g ? `<i class="tg info" title="${esc(m.g)} Lv${m.gl || ''}">⛏ ${esc(m.g)}${m.gl ? ' ' + m.gl : ''}${m.tm ? ' ⏰' : ''}</i>` : '';
     const tg = m.other ? `<button type="button" class="tgl" data-mk="${m.id}" data-to="${m.other.to}" title="${m.other.to === 'craft' ? '직접 만들면' : '사면'} 개당 ${gil(m.other.unit)}길">${m.other.to === 'craft' ? '🔨 만들기로' : '🛒 사기로'} (${gil(m.other.unit)})</button>` : '';
     const mi = m.id && A.icon ? A.icon(m.id, '', false) : '';
-    return `<div class="mat d${d}"><div class="mn">${mi ? `<span class="mi" aria-hidden="true">${mi}</span>` : ''}<b>${esc(m.name)}</b>${srcTag(m)}${gtag}${tg}</div><div class="q2">${gil(m.amount)}개 × ${gil(m.unit)}</div><div class="sub2">${gil(m.subtotal)}<small>길</small></div></div>`;
+    return `<div class="mat d${d}"><div class="mn">${mi ? `<span class="mi" aria-hidden="true">${mi}</span>` : ''}<b>${esc(m.name)}</b>${srcTag(m)}${gtag}${tg}${trkBtn(m.id, m.name, m.need || m.amount)}</div><div class="q2">${gil(m.amount)}개 × ${gil(m.unit)}</div><div class="sub2">${gil(m.subtotal)}<small>길</small></div></div>`;
   }
   function wfHtml(sell, tax, cost, net, x) {
     const noCost = NOCOST;
@@ -574,9 +584,12 @@
       <div class="ug"><div class="uh">🏪 매물이 제일 많은 제작품</div>${lst.length ? lst.map(o => it(o, `<b>${gil(o.s.listings)}건</b><small>지금 매물</small>`)).join('') : '<p class="none">매물이 없어요</p>'}</div></div>
       <p class="uft">레시피 ${gil(L.length)}개에 쓰여요 · 누르면 ⚒️ 제작 수익에서 열려요</p>`;
   }
+  // ☆ 즐겨찾기 = 📈 재료 트래킹 「⭐ 완성품 기준」 (제작 수익 상세만)
+  const favBtn = r => { if (P !== 'craft' || !A.track) return ''; const on = A.track.fav.has(r.id % HQ_OFF); return `<button type="button" class="star${on ? ' on' : ''}" data-fav="${r.id % HQ_OFF}" data-favi="${r.item || ''}" data-favn="${esc(r.name)}" aria-pressed="${on}" title="⭐ 누르면 재료 트래킹 「완성품 기준」에 담겨요">${on ? '★ 즐겨찾기' : '☆ 즐겨찾기'}</button>`; };
   function detHtml(ds, x, C) {
     if (!x) return `<div class="empty">왼쪽 목록에서 템을 누르면<br>남는 돈 계산 · 가격 추이 · 서버별 값${NOCOST ? '' : ' · 재료'}${XX ? ' · 교환 장소' : ''}${NOCOST && !XX ? '이' : '가'} 여기 나와요.</div>`;
     const r = x.r, m = NOCOST ? null : detailOf(ds, r), meta = C.meta; let d = m && m.d;
+    trFrom = '⚒️ ' + r.name;
     if (NOCOST) d = ds.details[r.id] || null;
     const cur = XX ? curShort(r.job) : '', den = EX ? r.level : r.spend;
     const tr = d && d.views && d.views[C.key] && d.views[C.key].trend;
@@ -591,7 +604,7 @@
       : XX ? bigX() : `<div class="big${x.net < 0 ? ' neg' : ''}"><div><div class="k">1개 ${G ? '캐서' : '만들어'} 팔면 남는 돈</div><div class="v">${sgn(x.net)}<small>길</small></div></div><div class="r">${G ? `하루 ${perDayTxt(x.perDay)}개 팔림 (시장 전체)<br>지금 매물 ${gil(x.s.listings)}건` : `수익률 ${pct(x.margin)}<br><span title="${DAILY_TIP}" style="cursor:help">하루 벌이 ${sgn(x.daily)}길 ⓘ</span><br><small style="font-size:11.5px;font-weight:500;opacity:.8">시장 전체 판매량 기준 · 실제론 더 적어요</small>`}</div></div>`;
     const srvName = ((meta.servers || []).find(s => s.key === C.key) || {}).name || '통합';
     return `<div class="x"><button type="button" data-close="1">닫기</button></div>
-      <h2><span class="ic" aria-hidden="true">${iconOf(r, true)}</span><span>${esc(r.name)}${nameHq(r) ? ' <i class="tg hq" style="vertical-align:3px">✨ HQ</i>' : ''}</span></h2>
+      <div class="dh"><h2><span class="ic" aria-hidden="true">${iconOf(r, true)}</span><span>${esc(r.name)}${nameHq(r) ? ' <i class="tg hq" style="vertical-align:3px">✨ HQ</i>' : ''}</span></h2>${favBtn(r)}${G || EX ? trkBtn(r.item || r.id, r.name, 99, true) : ''}</div>
       <p class="meta">${EX ? `${esc(r.job)}로 교환 · NQ로 받음 · ${esc(srvName)} 기준</p>` : EC ? `${esc(r.craftJob)} Lv${r.level}${r.stars ? ' ' + '★'.repeat(r.stars) : ''}${r.resultAmount > 1 ? ` · 한 번에 ${r.resultAmount}개` : ''} · ${esc(r.job)} 재료 · ${esc(srvName)} 기준</p>` : `${esc(r.job)} Lv${r.level}${r.stars ? ' ' + '★'.repeat(r.stars) : ''} · ${G ? esc(r.cat === '일반' ? '언제든 캘 수 있음' : r.cat === '시간 한정' ? '⏰ 정해진 시간에만 캘 수 있음' : r.cat) : esc(r.cat)}${r.sub ? ' · ' + esc(r.sub) : ''}${r.resultAmount > 1 ? ` · 한 번에 ${r.resultAmount}개` : ''}${tierTag(r) ? ` · ${r.tier}차 제작템` : ''} · ${esc(srvName)} 기준</p>`}
       ${flow}${big}
       <div class="facts"><div><span>하루 판매</span><b>${perDayTxt(x.perDay)}개</b></div><div><span>지금 매물</span><b>${gil(x.s.listings)}건</b></div><div><span>최저 매물</span><b>${gil(x.s.minListing)}</b></div><div><span>다 팔리는 데</span><b>${x.s.sellDays == null ? '-' : '~' + Math.ceil(x.s.sellDays) + '일'}</b></div></div>
@@ -748,6 +761,8 @@
     host.addEventListener('click', e => {
       const t = e.target;
       { const cq = t.closest('[data-craftq]'); if (cq) { A.go('craft', { q: cq.dataset.craftq }); return; } }
+      { const tk = t.closest('[data-trk]'); if (tk && A.track) { if (!A.track.has(tk.dataset.trk)) A.track.add({ id: +tk.dataset.trk, n: tk.dataset.trn, qty: +tk.dataset.trq, from: tk.closest('.mat') ? trFrom : G ? '⛏️ 채집' : '🪙 교환' }); else A.track.add({ id: +tk.dataset.trk, n: tk.dataset.trn }); draw(); return; } }
+      { const fv = t.closest('[data-fav]'); if (fv && A.track) { A.track.fav.toggle({ rid: +fv.dataset.fav, item: +fv.dataset.favi, n: fv.dataset.favn }); draw(); return; } }
       if (t.closest('[data-useretry]')) { useErr = null; draw(); return; }
       const row = t.closest('.row[data-id], .best[data-id]');
       if (row && row.dataset.id) { const was = sel; sel = +row.dataset.id; const wasSheet = sheet; sheet = matchMedia('(max-width:960px)').matches; anim.det = was !== sel || (sheet && !wasSheet); anim.sheet = sheet && !wasSheet; draw(); if (!sheet) { const d = host.querySelector('.det'); if (d) d.scrollTop = 0; } else { const d = host.querySelector('.det'); if (d) d.scrollTop = 0; } return; }
@@ -788,7 +803,8 @@
     draw();
     if (A.icons && !A.iconsReady()) A.icons().then(() => draw());
   }
-  return { mount, applyMakes, dataset: () => lastDs, redraw: draw };
+  // 📈 재료 트래킹이 같은 시세표를 씀 (data = 지금 설정 품질의 표를 받아 둠 · view = 서버별 숫자)
+  return { mount, applyMakes, dataset: () => lastDs, redraw: draw, css: addCss, data(api) { if (!A) A = api; return dataset(dsName(A.settings())); }, view: (ds, r, k) => view(ds, r, k) };
   }
   window.JamMarketCraft = make('craft');
   window.JamMarketGather = make('gather');

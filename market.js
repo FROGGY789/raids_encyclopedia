@@ -16,7 +16,7 @@
     { k: 'craft', t: '⚒️ 제작 수익', step: 2, d: '만들 수 있는 템마다 「판매가 − 재료비 − 세금 = 남는 돈」 순위. 재료는 사기 · 만들기 · 채집 중 제일 싼 길로 계산하고, 누르면 서버별 판매가 · 가격 추이 · 재료 구하는 법까지.' },
     { k: 'gather', t: '⛏️ 채집', d: '캐서 바로 팔면 얼마인지, 하루에 얼마나 벌 수 있는지 순위.' },
     { k: 'exchange', t: '🪙 교환', d: '군표 · 화폐 · 석판으로 바꿔서 팔면 화폐 1개당 몇 길인지, 교환 재료로 뭘 만들면 제일 남는지.' },
-    { k: 'track', t: '📈 재료 트래킹', step: 5, d: '지켜볼 재료의 14일 가격 이력과 🟢 살 때 · 🟡 보통 · 🔴 기다려 신호, 어느 서버에서 몇 개 사면 제일 싼지.' },
+    { k: 'track', t: '📈 재료 트래킹', d: '지켜볼 재료의 14일 가격 이력과 🟢 살 때 · 🟡 보통 · 🔴 기다려 신호, 어느 서버에서 몇 개 사면 제일 싼지.' },
     { k: 'cart', t: '🛒 장바구니', step: 6, d: '만들 걸 담고 수량을 바꾸면 예상 수익 합계와 서버별 재료 쇼핑 동선.' },
     { k: 'journal', t: '📒 제작 일지', step: 7, d: '날짜별로 만든 것 기록, 자주 쓰는 재료가 쌀 때 미리 알려 주기.' },
     { k: 'set', t: '⚙️ 내 설정' }
@@ -80,6 +80,10 @@
 .jmk .rate{font-size:12px;font-weight:600;color:var(--up);margin-left:8px}
 .jmk .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ac);color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;transition:.3s;z-index:80}
 .jmk .toast.on{opacity:1;transform:translate(-50%,0)}
+.jmk .toast{z-index:95}.jmk .toast.lk{pointer-events:auto;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px 10px;width:max-content;max-width:calc(100vw - 32px);text-align:center;border-radius:18px}.jmk .toast:not(.on){pointer-events:none}
+.jmk .toast button{all:unset;cursor:pointer;color:#cdb8ff;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+.jmk .seg .tcnt{display:inline-block;min-width:18px;margin-left:5px;padding:1px 6px;border-radius:999px;background:#efecff;color:#4b3bd6;font-size:11px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;vertical-align:1px}
+.jmk .seg button.on .tcnt{background:#ffffff33;color:#fff}
 .jmk img.ii{width:100%;height:100%;object-fit:contain;border-radius:inherit;display:block}
 .jmk .foot{margin-top:16px;font-size:12px;color:var(--sub);line-height:1.6}
 @media(max-width:820px){.jmk .sets{grid-template-columns:minmax(0,1fr)}.jmk .stat{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -91,7 +95,8 @@
 .jmk .soon p{color:#c9c5d8}.jmk .soon .st,.jmk .jobs-all button{background:#2e2950;color:#cfc6ff}
 .jmk .fld{border-color:#2a2734}.jmk .mini{background:#2a2734}.jmk .mini button{color:#c9c5d8}.jmk .mini button.on{background:#3a3650;color:#fff}
 .jmk select,.jmk input[type=number]{background:#15141b;color:var(--ink)}.jmk .jobs label{background:#262330}
-.jmk .msg button,.jmk .btn{color:#16151a}.jmk .btn.ghost{background:#1f1d28;color:var(--ac)}.jmk .toast{color:#16151a}}
+.jmk .msg button,.jmk .btn{color:#16151a}.jmk .btn.ghost{background:#1f1d28;color:var(--ac)}.jmk .toast{color:#16151a}.jmk .toast button{color:#4b3bd6}
+.jmk .seg .tcnt{background:#2e2950;color:#cfc6ff}.jmk .seg button.on .tcnt{background:#16151a33;color:#16151a}}
 `;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let drawnTab = null;
@@ -149,7 +154,56 @@
     return R[S.taxCity] != null ? R[S.taxCity] : dflt;
   }
   let tt = 0;
-  function toast(t) { const el = host && host.querySelector('.toast'); if (!el) return; el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1600); }
+  // link = { t: '트래킹에서 보기 →', go: 'track', data } 이면 누를 수 있는 글자도 같이 (조금 더 오래 떠 있음)
+  function toast(t, link) {
+    const el = host && host.querySelector('.toast'); if (!el) return;
+    el.textContent = t; el.classList.toggle('lk', !!link);
+    if (link) { const b = document.createElement('button'); b.type = 'button'; b.textContent = link.t; b.onclick = () => { el.classList.remove('on'); go(link.go, link.data); }; el.appendChild(b); }
+    el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), link ? 3600 : 1600);
+  }
+
+  /* ---------- 📈 트래킹 · ⭐ 즐겨찾기 (이 브라우저에만) ----------
+   * jamkeon.mkt.track = [{ id: 템 아이디, n: 이름, qty: 필요 수량, from: '⚒️ 크림 수프'(어디서 담았나), at }]  (배열 순서 = 담은 순 · ⬆ 맨 위로)
+   * jamkeon.mkt.fav   = [{ rid: 레시피 아이디, item, n: 이름, times: 만들 횟수, at }]
+   * 어느 탭에서든 API.track 으로 담고, 바뀌면 'jam:mkt-track' 이벤트 + 탭 이름 옆 개수 배지 */
+  const TKEY = 'jamkeon.mkt.track', FKEY = 'jamkeon.mkt.fav';
+  const rdList = k => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v.filter(o => o && isFinite(o.id != null ? o.id : o.rid)) : []; } catch (e) { return []; } };
+  const wrList = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} badge(); dispatchEvent(new CustomEvent('jam:mkt-track')); };
+  const track = {
+    list: () => rdList(TKEY),
+    has: id => rdList(TKEY).some(o => o.id === +id),
+    save: l => wrList(TKEY, l),
+    // 담기 (이미 있으면 그대로) · quiet 아니면 「담았어요 · 트래킹에서 보기 →」
+    add(o, quiet) {
+      const l = rdList(TKEY), id = +o.id; if (!id) return false;
+      if (l.some(x => x.id === id)) { if (!quiet) toast('이미 트래킹 중이에요', tab === 'track' ? null : { t: '트래킹에서 보기 →', go: 'track', data: { sel: id } }); return false; }
+      l.push({ id, n: o.n || '', qty: Math.max(1, Math.min(99999, Math.round(+o.qty || 1))), from: o.from || '', at: Date.now() });
+      wrList(TKEY, l);
+      if (!quiet) toast(`담았어요${o.n ? ' · ' + o.n : ''}`, tab === 'track' ? null : { t: '트래킹에서 보기 →', go: 'track', data: { sel: id } });
+      return true;
+    },
+    remove(id) { wrList(TKEY, rdList(TKEY).filter(o => o.id !== +id)); },
+    fav: {
+      list: () => rdList(FKEY),
+      has: rid => rdList(FKEY).some(o => o.rid === +rid),
+      save: l => wrList(FKEY, l),
+      toggle(o, quiet) {
+        const l = rdList(FKEY), rid = +o.rid, i = l.findIndex(x => x.rid === rid);
+        if (i >= 0) { l.splice(i, 1); wrList(FKEY, l); if (!quiet) toast('즐겨찾기에서 뺐어요'); return false; }
+        l.push({ rid, item: +o.item || 0, n: o.n || '', times: 1, at: Date.now() }); wrList(FKEY, l);
+        if (!quiet) toast(`⭐ 즐겨찾기 · ${o.n || ''}`, tab === 'track' ? null : { t: '완성품 기준에서 보기 →', go: 'track', data: { view: 'fav' } });
+        return true;
+      }
+    }
+  };
+  // 탭 이름 옆 개수 배지만 고침 (화면 전체를 다시 그리지 않음)
+  const tabLabel = T => esc(T.t) + (T.k === 'track' ? (n => n ? `<b class="tcnt">${n}</b>` : '')(rdList(TKEY).length + rdList(FKEY).length) : '');
+  function badge() {
+    const b = host && host.querySelector('.seg [data-tab="track"]'); if (!b) return;
+    b.innerHTML = tabLabel(TABS.find(t => t.k === 'track'));
+    const ind = host.querySelector('.seg .ind'), on = host.querySelector('.seg .on');
+    if (ind && on) { ind.style.transform = `translateX(${on.offsetLeft}px)`; ind.style.width = on.offsetWidth + 'px'; }
+  }
 
   /* ---------- 화면 ---------- */
   const two = n => String(n).padStart(2, '0');
@@ -211,7 +265,7 @@
     else body = statHtml(S) + (T.k === 'set' ? setHtml(S) : soonHtml(T));
     const prevOn = host.querySelector('.seg .on'), from = prevOn ? [prevOn.offsetLeft, prevOn.offsetWidth] : null, swapped = drawnTab !== tab; drawnTab = tab;
     host.innerHTML = `<div class="jmk"><div class="top"><div><h1>장터</h1><p class="lead">한국 서버 거래소 시세로 뭘 만들어 팔면 남는지 알려 줘요. 시세는 매시간 새로 받아요.</p></div>${updHtml()}</div>
-      <nav class="seg ind-on" aria-label="장터 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(t => `<button type="button" data-tab="${t.k}" class="${t.k === tab ? 'on' : ''}"${t.k === tab ? ' aria-current="page"' : ''}>${esc(t.t)}</button>`).join('')}</nav>
+      <nav class="seg ind-on" aria-label="장터 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(t => `<button type="button" data-tab="${t.k}" class="${t.k === tab ? 'on' : ''}"${t.k === tab ? ' aria-current="page"' : ''}>${tabLabel(t)}</button>`).join('')}</nav>
       <div class="jmk-body${swapped && from ? ' mk-in' : ''}">${body}</div><p class="jmk-cr">FINAL FANTASY XIV 의 아이템 이름 · 아이콘 등 게임 이미지와 데이터의 저작권은 SQUARE ENIX 에 있어요. © SQUARE ENIX CO., LTD. All Rights Reserved.</p><div class="toast" role="status" aria-live="polite"></div></div>`;
     // 탭 밑 동그란 표시가 이전 탭 자리에서 새 탭으로 미끄러짐
     const ind = host.querySelector('.seg .ind'), nb = host.querySelector('.seg .on');
@@ -223,7 +277,7 @@
   }
   // 탭 화면 코드는 처음 열 때만 받음 (market-craft.js …)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
-  const MODS = { price: ['market-price.js', 'JamMarketPrice'], craft: ['market-craft.js', 'JamMarketCraft'], gather: ['market-craft.js', 'JamMarketGather'], exchange: ['market-craft.js', 'JamMarketExchange'] }, modP = {};
+  const MODS = { price: ['market-price.js', 'JamMarketPrice'], craft: ['market-craft.js', 'JamMarketCraft'], gather: ['market-craft.js', 'JamMarketGather'], exchange: ['market-craft.js', 'JamMarketExchange'], track: ['market-track.js', 'JamMarketTrack'] }, modP = {};
 
   /* ---------- 🖼 실물 템 아이콘 (XIVAPI) ----------
    * market-icons.json = [아이디 차이값[], 아이콘 번호[]] (거래 가능한 템 전부, 압축 약 28KB, 장터 처음 열 때 한 번)
@@ -279,6 +333,6 @@
     loadIcons();
   }
   const API = { settings, saveSet, defaults: () => defaults(meta), meta: () => meta, getJSON, taxRate: S => taxRate(S || settings()), toast, BASE,
-    icons: loadIcons, icon, iconUrl, iconsReady: () => !!icoMap, go, pending };
+    icons: loadIcons, icon, iconUrl, iconsReady: () => !!icoMap, go, pending, mod: loadMod, track };
   window.JamMarket = Object.assign({ mount, loadMeta }, API);
 })();

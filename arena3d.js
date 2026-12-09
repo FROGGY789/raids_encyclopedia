@@ -447,7 +447,7 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-load small{display:block;font-size:12px;font-weight:500;color:var(--a3d-sub)}
 .a3d-cap{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:10px;align-items:center;pointer-events:none}
 .a3d-cap>div{background:color-mix(in srgb,var(--a3d-bg) 88%,transparent);border:1px solid var(--a3d-line);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.45;max-width:560px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
-.a3d-cap b{display:inline-block;margin-right:8px;font-weight:800}
+.a3d-cap b{display:inline-block;margin-right:8px;font-weight:800}.a3d-cap .a3d-nxt{display:block;margin-top:6px;font-size:11.5px;font-weight:700;color:#7b4fd0;opacity:.85}
 .a3d-cap .tgt{display:block;margin-top:4px;font-size:12px;font-weight:800;color:#e23b5a}.a3d-cap .mit{display:block;margin-top:3px;font-size:12px;font-weight:800;color:#2f6fe4}
 .a3d-cap>div:has(.kp){max-width:min(400px,calc(50% - 190px))}
 @media(max-width:900px){.a3d-cap>div:has(.kp){max-width:none}}
@@ -661,8 +661,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (e.key === ' ' && R && R.togglePlay) { e.preventDefault(); R.togglePlay(); }
       else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); toggleFull(); }
       // ←/→: 이 기믹 안에서 한 단계씩 (부드럽게 앞뒤로), 끝에 닿으면 이전·다음 기믹으로
-      else if (e.key === 'ArrowRight') { e.preventDefault(); CONT = false; if (R && R.stepBy) R.stepBy(1); else go(1, false); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); CONT = false; if (R && R.stepBy) R.stepBy(-1); else go(-1, false); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); if (CONT && R && R.contStep) R.contStep(1); else { CONT = false; if (R && R.stepBy) R.stepBy(1); else go(1, false); } }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); if (CONT && R && R.contStep) R.contStep(-1); else { CONT = false; if (R && R.stepBy) R.stepBy(-1); else go(-1, false); } }
     });
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener('cancel', e => { if (EDIT && dirty()) { e.preventDefault(); JamUI.confirm('저장 안 한 편집이 있음. 닫을까?', { ok: '닫기' }).then(y => { if (y) { EDITS = JSON.parse(JSON.stringify(SAVED)); applyAll(); refresh2D(); dlg.close(); } }); } });
@@ -1818,7 +1818,20 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         syncUI(); return;
       }
       if (paused) { const d = performance.now() - paused; if (anim) anim.s += d; if (exiting) exiting.s += d; paused = 0; syncUI(); return; }
+      if (CONT) { contStep(1); return; }
       playing = true; startStep(cur >= LAST ? 0 : cur + 1);
+    }
+    // 전체·연속 재생: → 다음 장면 (기믹 끝이면 다음 기믹으로 이어서) · ← 이전 장면
+    function contStep(d) {
+      paused = 0;
+      if (d > 0) {
+        if (exiting) return;
+        if (cur < LAST) { playing = true; startStep(cur + 1); return; }
+        playing = true; exiting = { s: performance.now() }; syncUI(); return;
+      }
+      exiting = null; playing = false;
+      if (cur > 0) { if (anim && !anim.rev) renderStep(cur, 1); anim = { i: cur, s: performance.now(), el: 0, rev: true }; cur -= 1; renderCast(0, 0, false); syncUI(); return; }
+      go(-1, false);
     }
     const playBtn = btn('▶ 재생', null, togglePlay, 'play');
     gp.appendChild(playBtn);
@@ -1901,6 +1914,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const i1 = document.createElement('i'); i1.textContent = `${cur + 1} / ${STEPS.length}`;
       const b1 = document.createElement('b'); b1.textContent = stp.name === String(cur + 1) ? '' : stp.name;
       box.append(i1, b1, document.createTextNode(stp.cap));
+      if (CONT) { const h = document.createElement('span'); h.className = 'a3d-nxt'; h.textContent = '← → 키로 장면 넘기기'; box.appendChild(h); }
       { let tg = null; for (let j = 0; j <= cur; j++) if (STEPS[j].tg !== undefined) tg = STEPS[j].tg;
         if (tg) { const t = document.createElement('span'); t.className = 'tgt'; t.textContent = '딜 대상: ' + (typeof tg === 'string' ? tg : [...new Set(Object.values(tg))].map(v => String(v).replace(/#\d+$/, '')).join(' · ')); box.appendChild(t); } }
       if (stp.mit && stp.mit.length) { const t = document.createElement('span'); t.className = 'mit'; t.textContent = '🛡 외생기: ' + stp.mit.map(m => m.who + ' ' + m.name).join(' · '); box.appendChild(t); }
@@ -1928,10 +1942,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       renderCast(anim.i, Math.min(1.5, u), true);
       progEl.style.width = ((anim.i + Math.min(1, u)) / STEPS.length * 100) + '%';
       if (u >= 1 + HOLD_MS() / ms) {
-        if (playing && anim.i < LAST) startStep(anim.i + 1);
+        // 전체·연속 재생은 장면마다 멈추고 → 키로 넘김 (자동으로 안 넘어감)
+        if (playing && anim.i < LAST && !CONT) startStep(anim.i + 1);
         else {
           anim = null; renderCast(0, 0, false);
-          if (CONT) exiting = { s: now }; else playing = false;
+          playing = false;
           syncUI();
         }
       }
@@ -2483,6 +2498,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       select: i => { SEL = i; showSel(); },
       gotoLine: i => { CONT = false; playing = false; paused = 0; exiting = null; pickLine = i; startStep(lineStep(i)); },
       togglePlay,
+      contStep,
       stepBy(d) {
         playing = false; paused = 0; exiting = null;
         if (d > 0) {
