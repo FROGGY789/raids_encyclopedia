@@ -1211,7 +1211,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       return disc;
     })();
     // 지형 발판 그리기: 옆면은 테두리색, 윗면은 바닥색, 위 테두리에 밝은 선
+    // sq 가 있는 발판(천지 붕괴 기둥 등): 그 단계에 하늘에서 떨어져 꽂힘 → 꿍
+    const PDROP = [];
     PLATS.forEach(p => { if (p.o.plat === 'pit') return;
+      const PG = p.o.sq ? new T.Group() : G.floor; if (p.o.sq) { G.floor.add(PG); PDROP.push({ g: PG, sq: p.o.sq, x: p.x, z: p.z, r: p.r || 8 }); }
       const top = track(new T.MeshStandardMaterial({ color: new T.Color(pal.floor.hex).lerp(new T.Color('#ffffff'), 0.12), roughness: 0.9 }));
       const side = track(new T.MeshStandardMaterial({ color: pal.rim.hex, roughness: 0.8 }));
       const H = Math.max(0.6, p.h), dep = H + 6; let geo;
@@ -1221,10 +1224,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const m = new T.Mesh(track(geo), [side, top, side]); if (p.o.plat === 'box' || p.o.plat === 'path') m.material = [side, side, top, side, side, side];
       if (p.o.plat === 'path') m.rotation.y = Math.atan2(p.b[0] - p.a[0], p.b[1] - p.a[1]);
       m.position.set(p.x, H - dep / 2, p.z); if (p.o.plat === 'hex') m.rotation.y = Math.PI / 6 + (p.o.rot || 0) * Math.PI / 180;
-      m.castShadow = true; m.receiveShadow = true; G.floor.add(m);
+      m.castShadow = true; m.receiveShadow = true; PG.add(m);
       const eg = new T.LineSegments(track(new T.EdgesGeometry(geo, 30)), track(new T.LineBasicMaterial({ color: pal.rim.hex })));
-      eg.position.copy(m.position); eg.rotation.copy(m.rotation); G.floor.add(eg);
-      if (p.o.lb) { const lb = label(p.o.lb, { color: pal.sub.hex, halo: pal.card.hex, size: 7 }); lb.position.set(p.x, H + 3, p.z - p.r * 0.75); G.floor.add(lb); }
+      eg.position.copy(m.position); eg.rotation.copy(m.rotation); PG.add(eg);
+      if (p.o.lb) { const lb = label(p.o.lb, { color: pal.sub.hex, halo: pal.card.hex, size: 7 }); lb.position.set(p.x, H + 3, p.z - p.r * 0.75); PG.add(lb); }
     });
 
     /* --- 데이터 → 오브젝트 --- */
@@ -1600,6 +1603,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const tiltAt = k => { if (!TILTS) { TILTS = []; let c = (AR && AR.tilt) || 0; STEPS.forEach((x, j) => { if (x.tilt != null) c = x.tilt; TILTS[j] = c; }); }
       const t = TILTS[Math.max(0, Math.min(k, TILTS.length - 1))] || 0; return Array.isArray(t) ? [+t[0] || 0, +t[1] || 0] : [+t || 0, 0]; };
     function renderStep(i, u) {
+      PDROP.forEach(d => { const at = Math.min(LAST, d.sq + 1), q = i > at ? 1 : i === at ? clamp01((u == null ? 1 : u) / 0.5) : 0;
+        d.g.visible = q > 0; d.g.position.y = Math.pow(1 - q, 2) * 170;
+        if (i === at && q >= 1 && !d.hit) { d.hit = 1; boom(d.x, d.z, Math.max(14, d.r * 2.4), false); } if (i < at || (i === at && q < 1)) d.hit = 0; });
       ENT.forEach(e => { if (e.fall && !e.fall.adj) { e.fall.adj = 1; if (e.delay < 0.24) e.delay += 0.24; } }); // 떨어지는 시간 확보
       { const a = tiltAt(i - 1), b = tiltAt(i), f = i > 0 ? easeIO(clamp01(u == null ? 1 : u)) : 1, D = Math.PI / 180;
         ROOT.rotation.z = -(a[0] + (b[0] - a[0]) * f) * D; ROOT.rotation.x = -(a[1] + (b[1] - a[1]) * f) * D; }

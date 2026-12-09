@@ -371,9 +371,26 @@
     // 침공 4 — 별조각 · 블랙홀
     if (/별조각|stardust|별똥/.test(n)) { const k = r / 8 * 5, rk = add(new T.DodecahedronGeometry(2.4 * k, 0), S(0x5a4a3a, { roughness: 0.9 }), 0, 4 * k, 0), lv = add(new T.DodecahedronGeometry(2.45 * k, 0), new T.MeshBasicMaterial({ color: 0xff8a30, wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }), 0, 4 * k, 0);
       const h = K.noSh(add(new T.SphereGeometry(3.6 * k, 14, 10), glowM(0xffb060, 0.25), 0, 4 * k, 0)); lv.castShadow = false; anims.push(t => { rk.rotation.y = lv.rotation.y = t; rk.rotation.x = lv.rotation.x = t * 0.7; h.scale.setScalar(1 + 0.15 * Math.sin(t * 5 + ph)); }); return { top: 8 * k }; }
-    if (/블랙홀|black hole/i.test(n)) { const k = r / 8, y = 4 * k; add(new T.SphereGeometry(2.2 * k, 18, 12), new T.MeshBasicMaterial({ color: 0x000000 }), 0, y, 0);
-      const ad = [0, 1, 2].map(i => ring(K, (3 + i * 1.1) * k, (0.35 - i * 0.08) * k, glowM([0xb06aff, 0x6a3aff, 0x3a2a8a][i], 0.7 - i * 0.15), 0, y, 0, null, Math.PI / 2 + 0.25));
-      const hz = K.noSh(add(new T.SphereGeometry(2.6 * k, 16, 12), glowM(0x8a4aff, 0.25), 0, y, 0)); anims.push(t => { ad.forEach((a, i) => { a.rotation.z = t * (2 - i * 0.5); }); hz.scale.setScalar(1 + 0.1 * Math.sin(t * 4)); }); return { top: y + 4 * k }; }
+    if (/블랙홀|black hole/i.test(n)) {
+      // 바닥에 뚫린 검은 소용돌이: 가운데 검은 구 + 바닥 나선 원반(여러 겹이 다른 속도로 돎) + 보라 사건의 지평선 + 빨려 드는 빛 알갱이
+      const k = Math.max(r, 5) / 8 * 2.6, y = 2.4 * k;
+      const core = add(new T.SphereGeometry(1.7 * k, 24, 16), new T.MeshBasicMaterial({ color: 0x000000 }), 0, y, 0);
+      const rim = K.noSh(add(new T.SphereGeometry(1.95 * k, 24, 16), new T.MeshBasicMaterial({ color: 0xb070ff, transparent: true, opacity: 0.35, side: T.BackSide, blending: T.AdditiveBlending, depthWrite: false }), 0, y, 0));
+      // 바닥 원반: 안쪽은 새까맣게, 바깥으로 보라 → 투명
+      const pit = K.noSh(add(new T.CircleGeometry(4.2 * k, 48), new T.MeshBasicMaterial({ color: 0x07020f, transparent: true, opacity: 0.9, depthWrite: false }), 0, 0.15, 0)); pit.rotation.x = -Math.PI / 2;
+      const disk = [0, 1, 2, 3].map(i => { const R = (2.2 + i * 1.05) * k, o = ring(K, R, (0.32 - i * 0.05) * k, glowM([0xe0b0ff, 0xa060ff, 0x6a3aff, 0x3a1a8a][i], 0.85 - i * 0.17), 0, 0.3 + i * 0.05, 0, null, Math.PI / 2); return o; });
+      // 비스듬한 강착 원반(빛 고리)
+      const acc = ring(K, 2.9 * k, 0.22 * k, glowM(0xffc6ff, 0.9), 0, y, 0, null, Math.PI / 2 + 0.35);
+      const acc2 = ring(K, 3.5 * k, 0.12 * k, glowM(0x9a6aff, 0.6), 0, y, 0, null, Math.PI / 2 + 0.35);
+      // 빨려 드는 빛 알갱이 14개: 바깥에서 나선으로 돌며 가운데로
+      const pm = glowM(0xd8a8ff, 0.95), parts = Array.from({ length: 14 }, (_, i) => ({ m: K.noSh(add(new T.SphereGeometry(0.22 * k, 6, 4), pm, 0, 0, 0)), o: i / 14 }));
+      anims.push(t => {
+        disk.forEach((d, i) => { d.rotation.z = t * (2.4 - i * 0.45) * (i % 2 ? -1 : 1); d.scale.setScalar(1 + 0.04 * Math.sin(t * 3 + i)); });
+        acc.rotation.z = t * 3; acc2.rotation.z = -t * 2;
+        rim.scale.setScalar(1 + 0.08 * Math.sin(t * 5 + ph)); core.scale.setScalar(1 + 0.03 * Math.sin(t * 7));
+        parts.forEach(p => { const f = (t * 0.35 + p.o) % 1, R = (5 - 4.2 * f) * k, A = p.o * 6.283 + f * 9; p.m.position.set(Math.cos(A) * R, 0.6 * k + (y - 0.6 * k) * f * f, Math.sin(A) * R); p.m.scale.setScalar(1 - 0.7 * f); });
+      });
+      return { top: y + 3 * k }; }
 
     // 진성 1 — 임두구드 (독수리 머리 사자 · 번개) · 아들/딸
     if (/임두구드|imdugud/i.test(n)) { const main = !/아들|딸/.test(n), k = main ? Math.min(r, 16) / 14 * 1.55 : r / 8 * 0.85, c = main ? 0x6a4a8a : /아들/.test(n) ? 0x8a4a3a : 0x3a5a8a;
