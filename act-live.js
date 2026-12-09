@@ -846,7 +846,7 @@
       grid.appendChild(c);
       // 파티 피드백 미리 계산 (안 눌러도 뒤에서 하나씩) · 카드 아래 작은 표시
       if (window.JamFB && window.JamFB.warm && ids.length) { const st = document.createElement('span'); st.className = 'sq-fb'; (c.querySelector('.sqf') || c).appendChild(st);
-        window.JamFB.warm(ids, (k, n) => { st.textContent = k >= n ? '✓ 피드백 준비' : `피드백 계산 ${k}/${n}`; st.title = k >= n ? '파티 피드백 준비됨' : '파티 피드백 미리 계산 중'; st.classList.toggle('ok', k >= n); }); }
+        window.JamFB.warm(ids, (k, n) => { st.textContent = k >= n ? '✓' : `${k}/${n}`; st.title = k >= n ? '파티 피드백 준비됨' : '파티 피드백 미리 계산 중'; st.classList.toggle('ok', k >= n); }); }
     });
     el.innerHTML = ''; el.appendChild(box);
   }
