@@ -55,21 +55,31 @@
       const C = new T.Color(col), glowM = (c, op) => track(new T.MeshBasicMaterial({ color: c, transparent: true, opacity: op == null ? 0.8 : op, blending: T.AdditiveBlending, depthWrite: false })), ph = ((+p[0] || 0) + (+p[1] || 0)) * 0.05;
       const noSh = m => { m.castShadow = false; return m; }, beast = () => { g.userData.beast = { ghost: false }; };
       const ghostM = c => track(new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.4, transparent: true, opacity: 0.55, roughness: 0.5, depthWrite: false }));
-      // ── 가루다 · 치라다 · 수파르나: 녹색 하피 (날개 퍼덕임)
+      // ── 가루다 · 치라다 · 수파르나: 동글동글한 병아리 새 (날개 파닥 · 통통 뜀)
       if (/가루다|garuda|치라다|수파르나|chirada|suparna/i.test(n)) {
-        const main = /가루다|garuda/i.test(n), k = r / 14 * (main ? 1.9 : 1.5), body = S(C.getHex(), { roughness: 0.5 }), skin = S(0xe9d2b4, { roughness: 0.5 }), feat = S(C.clone().offsetHSL(0.03, 0, 0.12).getHex(), { side: T.DoubleSide });
-        const tor = add(new T.SphereGeometry(3.4 * k, 16, 12), skin, 0, 15 * k, 0); tor.scale.set(0.9, 1.45, 0.75);
-        add(new T.SphereGeometry(2.3 * k, 16, 12), skin, 0, 21.5 * k, 0.4 * k);
-        add(new T.SphereGeometry(4 * k, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), body, 0, 9.5 * k, 0).scale.set(1.1, 0.8, 0.9); // 깃털 치마
-        for (let i = 0; i < 5; i++) { const c = add(new T.ConeGeometry(0.8 * k, 5.5 * k, 5), feat, (i - 2) * 0.9 * k, 24 * k, -1.2 * k); c.rotation.set(-0.9, 0, (i - 2) * 0.25); } // 머리 깃
-        [-1, 1].forEach(sx => { add(new T.SphereGeometry(0.4 * k, 8, 6), track(new T.MeshBasicMaterial({ color: 0xff3a3a })), sx * 0.8 * k, 22 * k, 2.4 * k);
-          const lg = add(new T.CylinderGeometry(0.7 * k, 0.45 * k, 8 * k, 8), body, sx * 1.6 * k, 5 * k, 0); lg.rotation.z = sx * 0.08;
-          for (let t = 0; t < 3; t++) { const tl = add(new T.ConeGeometry(0.3 * k, 1.8 * k, 5), S(0x2a2420), sx * 1.6 * k + (t - 1) * 0.5 * k, 0.6 * k, 1 * k); tl.rotation.x = Math.PI / 2; }
-          const wing = new T.Group(); wing.position.set(sx * 2.4 * k, 18 * k, -1 * k); g.add(wing);
-          for (let f = 0; f < 5; f++) { const fe = new T.Mesh(track(new T.ConeGeometry(1.5 * k, (13 - f * 1.6) * k, 4)), f % 2 ? body : feat); fe.scale.z = 0.22; fe.rotation.z = -sx * (1.0 + f * 0.32); fe.position.set(sx * (5.2 - f * 0.5) * k * Math.sin(1 + f * 0.32), 0, -f * 0.3 * k); fe.position.y = (5.2 - f * 0.5) * k * Math.cos(1 + f * 0.32) * -1 + 3 * k; fe.castShadow = true; wing.add(fe); }
-          animators.push(t => { wing.rotation.z = sx * (0.35 * Math.sin(t * 3.2 + ph) - 0.1); wing.rotation.y = -sx * 0.25; }); });
-        animators.push(t => { g.children.forEach(m => { if (m.userData.hov == null) m.userData.hov = m.position.y; m.position.y = m.userData.hov + Math.sin(t * 1.6 + ph) * 0.8 * k; }); });
-        beast(); return { top: 27 * k };
+        const main = /가루다|garuda/i.test(n), k = r / 14 * (main ? 1.75 : 1.3);
+        const body = S(C.getHex(), { roughness: 0.6 }), belly = S(C.clone().offsetHSL(0, -0.1, 0.22).getHex(), { roughness: 0.7 });
+        const orange = S(0xf2a03a, { roughness: 0.5 }), dark = track(new T.MeshBasicMaterial({ color: 0x1c1a22 })), white = track(new T.MeshBasicMaterial({ color: 0xffffff })), pink = track(new T.MeshBasicMaterial({ color: 0xff9db0, transparent: true, opacity: 0.8 }));
+        const feat = S(C.clone().offsetHSL(0.04, 0.05, 0.12).getHex(), { roughness: 0.5 });
+        const bob = new T.Group(); g.add(bob);
+        const put = (geo, m, x, y, z) => { const me = new T.Mesh(track(geo), m); me.position.set(x, y, z); me.castShadow = true; bob.add(me); return me; };
+        put(new T.SphereGeometry(7 * k, 24, 18), body, 0, 7.6 * k, 0).scale.set(1, 0.92, 1.05);            // 몸통
+        put(new T.SphereGeometry(5.2 * k, 20, 14), belly, 0, 6.6 * k, 2.6 * k).scale.set(1, 1, 0.75);        // 배
+        put(new T.SphereGeometry(4.8 * k, 22, 16), body, 0, 15.6 * k, 0.8 * k);                                // 머리
+        [-1, 1].forEach(sx => {
+          put(new T.SphereGeometry(0.75 * k, 10, 8), dark, sx * 1.8 * k, 16.4 * k, 4.9 * k);                  // 눈
+          put(new T.SphereGeometry(0.25 * k, 6, 5), white, sx * 1.6 * k, 16.75 * k, 5.55 * k);                 // 눈 반짝
+          put(new T.SphereGeometry(0.75 * k, 10, 8), pink, sx * 3.1 * k, 14.9 * k, 4 * k).scale.set(1, 0.6, 0.4); // 볼
+          const ft = put(new T.ConeGeometry(0.9 * k, 2.2 * k, 6), orange, sx * 2.4 * k, 0.9 * k, 2 * k); ft.rotation.x = Math.PI / 2.4; // 발
+          const wing = new T.Group(); wing.position.set(sx * 6.6 * k, 9 * k, -0.4 * k); bob.add(wing);
+          const wm = new T.Mesh(track(new T.SphereGeometry(3.2 * k, 14, 10)), feat); wm.scale.set(0.35, 0.85, 1); wm.position.set(sx * 0.6 * k, -1.4 * k, 0); wm.castShadow = true; wing.add(wm);
+          animators.push(t => { wing.rotation.z = sx * (0.25 + 0.35 * Math.sin(t * 5 + ph)); });
+        });
+        const bk = put(new T.ConeGeometry(1.2 * k, 2.6 * k, 8), orange, 0, 15.4 * k, 5.9 * k); bk.rotation.x = Math.PI / 2; // 부리
+        for (let i = 0; i < 3; i++) { const c = put(new T.ConeGeometry(0.9 * k, (main ? 4 : 3) * k, 6), feat, (i - 1) * 1.2 * k, 21 * k, 0.4 * k); c.rotation.z = -(i - 1) * 0.4; } // 머리 깃
+        const tl = put(new T.ConeGeometry(2 * k, 4 * k, 6), feat, 0, 9 * k, -7 * k); tl.rotation.x = -Math.PI / 2.6; // 꼬리 깃
+        animators.push(t => { const h = Math.abs(Math.sin(t * 2.4 + ph)); bob.position.y = h * 1.4 * k; bob.scale.set(1 + (1 - h) * 0.04, 1 - (1 - h) * 0.04, 1 + (1 - h) * 0.04); });
+        beast(); return { top: 23 * k };
       }
       if (/깃털|feather/i.test(n)) { // 바닥에 꽂힌 큰 깃털 (가시돋힌 = 뾰족 · 부드러운 = 둥글)
         const spiny = /가시|날카|예리/.test(n), m = S(C.getHex(), { side: T.DoubleSide }), h = r * 3.2;

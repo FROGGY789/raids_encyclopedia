@@ -496,7 +496,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 .a3d-side h3{font-size:14px;margin:0 0 6px;font-weight:800}
 .a3d-side ol{margin:0;padding-inline-start:20px}.a3d-side li{margin:4px 0}
 .a3d-side ol.go li{cursor:pointer;border-radius:8px;padding:3px 6px;margin:2px -6px}
-.a3d-side ol.go li:hover{background:color-mix(in srgb,var(--a3d-ink) 7%,transparent)}
+.a3d-side ol.go li:hover{background:color-mix(in srgb,var(--a3d-ink) 7%,transparent)}ol.go li.clk:not(.on):hover{background:transparent}
 .a3d-side ol.go li>b{display:block}.a3d-side ol.go .stx b{display:inline;font-weight:800;color:inherit}.a3d-side ol.go li b .stk{display:inline-block;background:#d6113f;color:#fff;border-radius:6px;padding:0 6px;margin-right:6px;font-size:.92em}.a3d-side ol.go li b .stk.prep{background:transparent;color:#2a6fd0;box-shadow:inset 0 0 0 1.5px #2a6fd0}.a3d-side ol.go li b .stk.mob{background:#2f8f5b}.a3d-side ol.go li b .stk.gim{background:#7b4fd0}.a3d-side .gohint .stl{display:inline-flex;gap:4px;margin-top:4px;flex-wrap:wrap}.a3d-side .gohint .stk{font-style:normal;font-weight:700;display:inline-block;background:#d6113f;color:#fff;border-radius:6px;padding:0 6px;font-size:11px}.a3d-side .gohint .stk.prep{background:transparent;color:#2a6fd0;box-shadow:inset 0 0 0 1.5px #2a6fd0}.a3d-side .gohint .stk.mob{background:#2f8f5b}.a3d-side .gohint .stk.gim{background:#7b4fd0}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
 .a3d-side ol.go li .stx{font-size:14px;line-height:1.65;margin:5px 0 6px 2px;padding-left:9px;border-left:2px solid color-mix(in srgb,var(--a3d-ink) 18%,transparent);color:color-mix(in srgb,var(--a3d-ink) 90%,transparent);font-weight:450;letter-spacing:-.005em;text-wrap:pretty;word-break:keep-all}.a3d-side ol.go li .stx>div+div{margin-top:4px}
 .a3d-side .gohint{font-size:12px;color:var(--a3d-sub);margin:0 0 6px}
@@ -821,7 +821,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         else li.textContent = t; }
       if (meta) { li.setAttribute('data-why', meta.key + '|#' + i); if (hasStepWhy(meta.key, i)) li.classList.add('has-why'); li.setAttribute('data-star', '1'); }
       const go = () => R && R.gotoLine && R.gotoLine(i);
-      li.addEventListener('click', go);
+      li.addEventListener('click', () => { li.classList.add('clk'); go(); });
+      li.addEventListener('pointerleave', () => li.classList.remove('clk'));
       li.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
       ol.appendChild(li);
     });
@@ -1340,6 +1341,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       ENT.forEach(e => {
         if (e.kind !== 'unit') return;
         const o = items[e.idx]; e.home = [e.g.position.x, e.g.position.z];
+        if (o.sq > 0 || o.step > 1) return; // 나중 단계에 새로 나오는 물체(다시 나오는 자매 등)는 이어받지 않음 → 앞 카드 것이 처음부터 보이지 않게
         const key = o.b ? 'b:' + o.b : o.m ? 'm:' + o.m : ''; if (!key) return;
         carry.units.forEach((c, ci) => { if (c.key === key) pairs.push({ e, ci, d: Math.hypot(c.pos[0] - e.home[0], c.pos[1] - e.home[1]) }); });
       });
@@ -1690,7 +1692,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         else if (!B.ghost && pawns[ag]) { const q = pawns[ag].g.position; if (Math.hypot(q.x - g.position.x, q.z - g.position.z) > 2) want = Math.atan2(q.x - g.position.x, q.z - g.position.z); }
         else if (B.ghost && g.userData.yaw == null) want = Math.atan2(-g.position.x, -g.position.z);
         if (want == null) return; const cur = g.userData.yaw == null ? want : g.userData.yaw; let d = want - cur; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
-        g.userData.yaw = cur + d * 0.2; g.rotation.y = g.userData.yaw; });
+        g.userData.yaw = u >= 1 && !B.ghost ? cur + d * 0.35 : cur + d * 0.2; g.rotation.y = g.userData.yaw; g.userData.yawWant = want; });
       { const mk = (STEPS[i] && STEPS[i].mk) || [], col = (STEPS[i] && STEPS[i].mkc) || '#c13cff';
         Object.keys(pawns).forEach(r => { const on = mk.includes(r); let g = MKG[r + col];
           if (on && !g) { const pw = pawns[r]; g = MKG[r + col] = gem(col); g.userData.y = pw.topY + 6; pw.g.add(g); }
@@ -1830,7 +1832,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         playing = true; exiting = { s: performance.now() }; syncUI(); return;
       }
       exiting = null; playing = false;
-      if (cur > 0) { if (anim && !anim.rev) renderStep(cur, 1); anim = { i: cur, s: performance.now(), el: 0, rev: true }; cur -= 1; renderCast(0, 0, false); syncUI(); return; }
+      if (cur > 0) { if (anim && !anim.rev) renderStep(cur, 1); pickLine = -1; anim = { i: cur, s: performance.now(), el: 0, rev: true }; cur -= 1; renderCast(0, 0, false); syncUI(); return; }
       go(-1, false);
     }
     const playBtn = btn('▶ 재생', null, togglePlay, 'play');
@@ -1894,7 +1896,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const onLi = on >= 0 && sideEl.querySelector(`ol.go li[data-i="${on}"]`);
       if (onLi && !sideEl._hold && sideEl._lastOn !== on) { sideEl._lastOn = on; const sr = sideEl.getBoundingClientRect(), lr = onLi.getBoundingClientRect(); const top = sideEl.scrollTop + (lr.top - sr.top) - Math.max(16, (sr.height - lr.height) / 3); sideEl.scrollTo({ top: Math.max(0, top), behavior: REDUCED ? 'auto' : 'smooth' }); }
     }
-    function startStep(i) {
+    function startStep(i, keepPick) {
+      if (!keepPick) pickLine = -1;
       cur = i; sideEl._hold = false; // 새 기믹을 연 직후엔 1번 줄(맨 위)에 두고, 재생이 시작되면 따라 내려감
       anim = { i, s: performance.now(), el: 0 };
       syncUI();
@@ -2464,6 +2467,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (viewOff > 0.5) camera.setViewOffset(W(), H(), viewOff, 0, W(), H()); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
       castEl.style.marginLeft = viewOff ? (-viewOff) + 'px' : '';
       tickPlay(performance.now());
+      // 보스 얼굴: 장면이 멈춰 있어도 어그로 탱커(또는 가는 쪽)로 끝까지 돌아감
+      ENT.forEach(e => { if (e.kind !== 'unit') return; const ud = e.g.userData; if (!ud.beast || ud.yawWant == null || ud.yaw == null) return; let d = ud.yawWant - ud.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 0.002) return; ud.yaw += REDUCED ? d : d * 0.12; e.g.rotation.y = ud.yaw; });
       if (strokes.length) drawInk(performance.now()); else if (ink._dirty !== 0) { ictx.clearRect(0, 0, W(), H()); ink._dirty = 0; }
       if (strokes.length) ink._dirty = 1;
       animators.forEach(f => { if (!REDUCED || f.always) f(t); }); // 줄(teP)은 움직임 줄이기에서도 말을 따라가야 함
@@ -2496,7 +2501,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     return {
       cam: () => ({ pos: camera.position.clone(), target: controls.target.clone() }),
       select: i => { SEL = i; showSel(); },
-      gotoLine: i => { CONT = false; playing = false; paused = 0; exiting = null; pickLine = i; startStep(lineStep(i)); },
+      gotoLine: i => { CONT = false; playing = false; paused = 0; exiting = null; pickLine = i; startStep(lineStep(i), true); },
       togglePlay,
       contStep,
       stepBy(d) {
@@ -2507,7 +2512,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           CARRY = snapshot(); OPTS.oneStepNext = true;
           const ok = go(1, true); OPTS.oneStepNext = false; if (!ok) CARRY = null;
         } else {
-          if (cur > 0) { if (anim && !anim.rev) renderStep(cur, 1); anim = { i: cur, s: performance.now(), el: 0, rev: true }; cur -= 1; renderCast(0, 0, false); syncUI(); return; }
+          if (cur > 0) { if (anim && !anim.rev) renderStep(cur, 1); pickLine = -1; anim = { i: cur, s: performance.now(), el: 0, rev: true }; cur -= 1; renderCast(0, 0, false); syncUI(); return; }
           go(-1, false);
         }
       },

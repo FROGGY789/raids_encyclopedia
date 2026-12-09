@@ -35,10 +35,11 @@
   const REC = [[44001, '흑철 주괴'], [44012, '흑성옥'], [46246, '보라번개 에테르 모래'], [44033, '선더야드 비단'], [44000, '티타늄금 덩어리'], [44058, '은빛이리 가죽']];
 
   const css = `
-.mkt .vw{display:inline-flex;gap:3px;padding:4px;border-radius:999px;background:#ffffffb0;border:1px solid #fff;margin:0 0 12px;max-width:100%;box-shadow:0 10px 30px -24px #2a2a6a}
-.mkt .vw button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;font-size:13.5px;font-weight:700;color:#5d5870;white-space:nowrap;transition:background .2s,color .2s}
+.mkt .vw{position:relative;display:inline-flex;align-items:center;gap:3px;padding:4px;border-radius:999px;background:#ffffffb0;border:1px solid #fff;margin:0 0 12px;max-width:100%;box-shadow:0 10px 30px -24px #2a2a6a}
+.mkt .vw .vi{position:absolute;left:0;top:4px;bottom:4px;width:0;border-radius:999px;background:var(--ac);box-shadow:0 8px 18px -10px var(--ac);transition:transform .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1);pointer-events:none}
+.vw button{all:unset;position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2;cursor:pointer;padding:8px 16px;border-radius:999px;font-size:13.5px;font-weight:700;color:#5d5870;white-space:nowrap;transition:background .2s,color .2s}
 .mkt .vw button:focus-visible{outline:2px solid #4b3bd6;outline-offset:1px}
-.mkt .vw button.on{background:var(--ac);color:#fff}.mkt .vw b{font-size:11.5px;margin-left:5px;opacity:.7;font-variant-numeric:tabular-nums}
+.mkt .vw button.on{color:#fff}.mkt .vw b{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#0000000f;font-size:11px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.vw button.on b{background:#ffffff2e}
 .mkt .sg{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}
 .mkt .sg.buy{background:#dff6e8;color:#147a43}.mkt .sg.ok{background:#fff3cf;color:#8a6200}.mkt .sg.wait{background:#ffe3e6;color:#b4233c}.mkt .sg.none{background:#eeedf3;color:#6f6c78}
 .mkt .rhead.tr,.mkt .row.tr{grid-template-columns:34px 44px minmax(0,1fr) 112px 118px 112px}
@@ -383,7 +384,7 @@
   }
   function vwHtml() {
     const nt = A.track.list().length, nf = A.track.fav.list().length;
-    return `<div class="vw" role="tablist"><button type="button" role="tab" data-vw="mat" class="${UI.view === 'mat' ? 'on' : ''}" aria-selected="${UI.view === 'mat'}">📦 개별 품목<b>${nt}</b></button><button type="button" role="tab" data-vw="fav" class="${UI.view === 'fav' ? 'on' : ''}" aria-selected="${UI.view === 'fav'}">⭐ 완성품 기준<b>${nf}</b></button></div>`;
+    return `<div class="vw" role="tablist"><i class="vi" aria-hidden="true"></i><button type="button" role="tab" data-vw="mat" class="${UI.view === 'mat' ? 'on' : ''}" aria-selected="${UI.view === 'mat'}">📦 개별 품목<b>${nt}</b></button><button type="button" role="tab" data-vw="fav" class="${UI.view === 'fav' ? 'on' : ''}" aria-selected="${UI.view === 'fav'}">⭐ 완성품 기준<b>${nf}</b></button></div>`;
   }
   function rowHtml(x, i) {
     const t = x.t, a = x.a, on = sel === t.id;
@@ -589,6 +590,14 @@
   }
 
   /* ---------- 화면 ---------- */
+  // 📦 개별 품목 | ⭐ 완성품 기준: 어두운 알약이 옆으로 미끄러져 감
+  let vwFrom = null;
+  function placeVi(root) {
+    const vi = root.querySelector('.vw .vi'), on = root.querySelector('.vw .on'); if (!vi || !on) return;
+    const put = a => { vi.style.transform = `translateX(${a[0]}px)`; vi.style.width = a[1] + 'px'; }, to = [on.offsetLeft, on.offsetWidth];
+    if (vwFrom && !RM) { vi.style.transition = 'none'; put(vwFrom); void vi.offsetWidth; vi.style.transition = ''; requestAnimationFrame(() => put(to)); } else put(to);
+    vwFrom = null;
+  }
   function draw() {
     if (!host || !host.isConnected || !CR || !A.meta()) return;
     let root = host.querySelector(':scope>.mkt');
@@ -603,6 +612,7 @@
     const V = UI.view === 'mat' ? matMain() : favMain();
     const oldDet = root.querySelector('.det'), scroll = oldDet && !anim.det ? oldDet.scrollTop : 0;
     root.querySelector('.t-top').innerHTML = V.top;
+    placeVi(root);
     const lb = root.querySelector('[data-tlive]'); lb.disabled = liveBusy || !ids.length; lb.innerHTML = liveBusy ? '<span class="spin"></span>받는 중…' : '⚡ 지금 시세로 다시 받기';
     lb.style.display = ids.length ? '' : 'none'; root.querySelector('.t-live').innerHTML = ids.length ? liveLine(ids) : '';
     root.querySelector('.t-peek').innerHTML = peekHtml();
@@ -630,7 +640,7 @@
   function bind() {
     host.addEventListener('click', e => {
       const t = e.target;
-      const vw = t.closest('[data-vw]'); if (vw) { if (UI.view !== vw.dataset.vw) { UI.view = vw.dataset.vw; saveUi(); sheet = false; draw(); window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); } return; }
+      const vw = t.closest('[data-vw]'); if (vw) { if (UI.view !== vw.dataset.vw) { { const nb = host.querySelector(`.vw [data-vw="${vw.dataset.vw}"]`), vi = host.querySelector('.vw .vi'); vwFrom = null; if (nb && vi) { vwFrom = [nb.offsetLeft, nb.offsetWidth]; vi.style.transform = `translateX(${vwFrom[0]}px)`; vi.style.width = vwFrom[1] + 'px'; host.querySelectorAll('.vw button').forEach(x => x.classList.toggle('on', x === nb)); } } UI.view = vw.dataset.vw; saveUi(); sheet = false; const vi0 = host.querySelector('.vw .vi'), go = () => { if (vi0 && vi0.isConnected && vwFrom) { const r = vi0.getBoundingClientRect(), pr = vi0.parentNode.getBoundingClientRect(); vwFrom = [r.left - pr.left, r.width]; } draw(); }; go(); window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); } return; }
       const cq = t.closest('[data-craftq]'); if (cq) { A.go('craft', { q: cq.dataset.craftq }); return; }
       const af = t.closest('[data-acfav]'); if (af) { e.stopPropagation(); A.track.fav.toggle({ rid: +af.dataset.acfav, item: +af.dataset.aci, n: af.dataset.acn }, true); A.toast('⭐ 완성품 기준에 담았어요'); drawAc(); draw(); return; }
       const fa = t.closest('[data-favadd]'); if (fa) { const r = acList.find(x => x.id % HQ_OFF === +fa.dataset.favadd); A.track.fav.toggle({ rid: +fa.dataset.favadd, item: r && r.item, n: r && r.name }, true); A.toast(A.track.fav.has(+fa.dataset.favadd) ? '⭐ 완성품 기준에 담았어요' : '즐겨찾기에서 뺐어요'); acOpen = false; qv = ''; const i = host.querySelector('.tools input'); if (i) i.value = ''; draw(); return; }

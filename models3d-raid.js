@@ -1146,9 +1146,7 @@
       add(new T.ConeGeometry(2.6 * k, 4.4 * k, 12, 1, true), mem(c.f), 0, 9.6 * k, 0).rotation.x = Math.PI; // 깃털 치마
       for (let i = 0; i < 5; i++) cone(K, 0.5 * k, [(i - 2) * 0.6 * k, 9 * k, -1 * k], [(i - 2) * 1 * k, 3 * k, -4.6 * k], S(c.w));
       K.bob(0.5 * k, 1.4); return H; };
-    if (/^가루다$|^garuda$/i.test(n)) { const k = B * 1.45, H = bird(k, { s: 0xa8c8a0, f: 0x4a8a5a, w: 0x6aa86a }, 0x3a7a5a); const ws = K.noSh(add(new T.TorusGeometry(9 * k, 0.15 * k, 6, 40), glowM(0x9affc0, 0.5), 0, 4 * k, 0)); ws.rotation.x = Math.PI / 2; anims.push(t => { ws.rotation.z = t; ws.scale.setScalar(1 + 0.05 * Math.sin(t * 3)); }); return { top: H.top + 3 * k, ls: 7 }; }
-    if (/수파르나|suparna/i.test(n)) { const k = B * 1.1, H = bird(k, { s: 0xa0c0d0, f: 0x3a7a8a, w: 0x5aa0b0 }, 0x2a5a7a); return { top: H.top + 3 * k }; }
-    if (/치라다|chirada/i.test(n)) { const k = B * 1.1, H = bird(k, { s: 0xe0b8c0, f: 0xa04a6a, w: 0xc06a8a }, 0x8a2a4a); return { top: H.top + 3 * k }; }
+    // 가루다 · 수파르나 · 치라다는 models3d.js 의 동글동글한 병아리 새 모델을 씀 (극 가루다 · 절 알테마 공용)
     // 이프리트 — 근육질 붉은 짐승 · 크게 휜 뿔 · 불 갈기 · 발굽 · 가슴 불꽃
     if (/^이프리트$|^ifrit$/i.test(n)) { const k = B * 1.55, sk = S(0x8a2a1a, { flatShading: false, roughness: 0.55 }), dk = S(0x3a1a14), hn = S(0x2a2420, { roughness: 0.4 }), H = humanoid(K, { k, m: sk, sk, tr: dk, chest: sk, arm: sk, pad: 1.8 }), h = H.head;
       add(new T.BoxGeometry(1.6 * k, 1.3 * k, 1.8 * k), sk, h[0], h[1] - 0.5 * k, h[2] + 1.2 * k); [-1, 1].forEach(sx => { K.noSh(add(new T.SphereGeometry(0.28 * k, 6, 5), glowM(0xffe040, 1), sx * 0.55 * k, h[1] + 0.2 * k, h[2] + 1.3 * k));
@@ -1224,7 +1222,7 @@
       K.chain([[0, 9 * k, -1.2 * k], [0, 5 * k, -3.4 * k], [0, 1.4 * k, -5 * k]], 1 * k, 0.3 * k, m); const tf = add(new T.ConeGeometry(1.4 * k, 2.4 * k, 3), fn, 0, 1 * k, -6 * k); tf.rotation.x = -1.6; tf.scale.z = 0.2;
       const hr = H.hands[1]; cyl(K, 0.2 * k, 0.2 * k, [hr[0], 0.4 * k, hr[2] - 1 * k], [hr[0], hr[1] + 9 * k, hr[2] + 1.6 * k], S(0x6a4a2a)); [-1, 0, 1].forEach(c => cone(K, 0.2 * k, [hr[0] + c * 0.5 * k, hr[1] + 9 * k, hr[2] + 1.6 * k], [hr[0] + c * 0.7 * k, hr[1] + 11 * k, hr[2] + 2 * k], S(0xc0c8d0, { metalness: 0.7 })));
       K.beast(); return { top: H.top + 1 * k }; }
-    if (/물거품|bubble/i.test(n)) { const k = r / 6, b = K.noSh(add(new T.SphereGeometry(2.4 * k, 18, 12), new T.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x3a9ae0, emissiveIntensity: 0.25, transparent: true, opacity: 0.4, roughness: 0.05, depthWrite: false }), 0, 3.4 * k, 0));
+    if (/물거품|bubble/i.test(n)) { const k = r / 6 * 1.8, wv = /파도치는|wave/i.test(n), b = K.noSh(add(new T.SphereGeometry(2.4 * k, 18, 12), new T.MeshStandardMaterial({ color: wv ? 0x4a9fe8 : 0xf0d040, emissive: wv ? 0x2a6ad0 : 0xc09020, emissiveIntensity: 0.35, transparent: true, opacity: 0.75, roughness: 0.05, depthWrite: false }), 0, 3.4 * k, 0));
       const hl = K.noSh(add(new T.SphereGeometry(0.5 * k, 8, 6), glowM(0xffffff, 0.8), -0.9 * k, 4.6 * k, 1.6 * k)); void hl; anims.push(t => { b.scale.set(1 + 0.05 * Math.sin(t * 3 + ph), 1 - 0.05 * Math.sin(t * 3 + ph), 1); }); K.bob(0.3 * k, 1.6); return { top: 6.4 * k }; }
     if (/마법 장벽 발동기/.test(n)) { const k = r / 5 * 0.8, st = S(0x6a6a72, { metalness: 0.5 }); add(new T.CylinderGeometry(1.4 * k, 1.8 * k, 1.2 * k, 8), st, 0, 0.6 * k, 0); add(new T.CylinderGeometry(0.5 * k, 0.7 * k, 5 * k, 8), st, 0, 3.5 * k, 0);
       const cr = add(new T.OctahedronGeometry(1 * k, 0), lit(0x6ad0ff, 1), 0, 7 * k, 0); cr.scale.y = 1.6; const sh = K.noSh(add(new T.SphereGeometry(2.2 * k, 12, 9), glowM(0x6ad0ff, 0.15), 0, 7 * k, 0)); anims.push(t => { cr.rotation.y = t * 1.5; sh.scale.setScalar(1 + 0.12 * Math.sin(t * 3 + ph)); }); return { top: 9 * k }; }
