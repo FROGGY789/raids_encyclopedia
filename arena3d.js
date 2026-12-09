@@ -497,7 +497,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 .a3d-side ol{margin:0;padding-inline-start:20px}.a3d-side li{margin:4px 0}
 .a3d-side ol.go li{cursor:pointer;border-radius:8px;padding:3px 6px;margin:2px -6px}
 .a3d-side ol.go li:hover{background:color-mix(in srgb,var(--a3d-ink) 7%,transparent)}ol.go li.clk:not(.on):hover{background:transparent}
-.a3d-side ol.go li>b{display:block}.a3d-side ol.go .stx b{display:inline;font-weight:800;color:inherit}.a3d-side ol.go li b .stk{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:1.62em;line-height:1;vertical-align:middle;position:relative;top:-.08em;background:#d6113f;color:#fff;border-radius:6px;padding:.16em 7px 0;margin-right:6px;font-size:.92em}.a3d-side ol.go li b .stk.prep{background:transparent;color:#2a6fd0;box-shadow:inset 0 0 0 1.5px #2a6fd0}.a3d-side ol.go li b .stk.mob{background:#2f8f5b}.a3d-side ol.go li b .stk.gim{background:#7b4fd0}.a3d-side .gohint .stl{display:inline-flex;gap:4px;margin-top:4px;flex-wrap:wrap}.a3d-side .gohint .stk{font-style:normal;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;line-height:1;padding:2px 6px 0;vertical-align:middle;background:#d6113f;color:#fff;border-radius:6px;font-size:11px}.a3d-side .gohint .stk.prep{background:transparent;color:#2a6fd0;box-shadow:inset 0 0 0 1.5px #2a6fd0}.a3d-side .gohint .stk.mob{background:#2f8f5b}.a3d-side .gohint .stk.gim{background:#7b4fd0}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
+.a3d-side ol.go li>b{display:block}.a3d-side ol.go .stx b{display:inline;font-weight:800;color:inherit}.a3d-side ol.go li b .stk{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:1.62em;line-height:1;vertical-align:middle;position:relative;top:-.08em;background:#d6113f;color:#fff;border-radius:6px;padding:.16em 7px 0;margin-right:6px;font-size:.92em}.a3d-side ol.go li b .stk.prep{background:transparent;color:#2a6fd0;box-shadow:inset 0 0 0 1.5px #2a6fd0}.a3d-side ol.go li b .stk.mob{background:#2f8f5b}.a3d-side ol.go li b .stk.gim{background:#7b4fd0}.a3d-side .gohint .stl{display:inline-flex;gap:4px;margin-top:4px;flex-wrap:wrap}.a3d-side .gohint .stk{font-style:normal;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;line-height:1;padding:1.5px 6px 0;vertical-align:middle;background:#d6113f;color:#fff;border-radius:6px;font-size:11px}.a3d-side .gohint .stk.prep{background:transparent;color:#2a6fd0;box-shadow:inset 0 0 0 1.5px #2a6fd0}.a3d-side .gohint .stk.mob{background:#2f8f5b}.a3d-side .gohint .stk.gim{background:#7b4fd0}.a3d-side ol.go li .stb{font-size:12.5px;line-height:1.5;margin:1px 0 0 2px;color:var(--a3d-sub)}.a3d-side ol.go li.on{background:color-mix(in srgb,#f2c230 30%,transparent)}
 .a3d-side ol.go li .stx{font-size:14px;line-height:1.65;margin:5px 0 6px 2px;padding-left:9px;border-left:2px solid color-mix(in srgb,var(--a3d-ink) 18%,transparent);color:color-mix(in srgb,var(--a3d-ink) 90%,transparent);font-weight:450;letter-spacing:-.005em;text-wrap:pretty;word-break:keep-all}.a3d-side ol.go li .stx>div+div{margin-top:4px}
 .a3d-side .gohint{font-size:12px;color:var(--a3d-sub);margin:0 0 6px}
 .a3d-side .hist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
@@ -890,6 +890,17 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const disposables = [];
     const track = o => { disposables.push(o); return o; };
     const animators = [];
+    // 감전·마비 표시(zap): 장면에 zap:true(전원) 또는 [역할…]이면 그 말 둘레에 찌직찌직 번개가 튐
+    let ZAPR = null; const zapOf = {};
+    { const zf = t => { if (typeof pawns === "undefined") return; Object.keys(pawns).forEach(role => { const on = !!(ZAPR && (ZAPR === true || ZAPR.includes(role))); let z = zapOf[role];
+        if (!z && on) { const pg = pawns[role] && (pawns[role].g || pawns[role]); if (!pg || !pg.add) return; z = zapOf[role] = new T.Group(); const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(new Float32Array(6 * 2 * 3 * 8), 3));
+          const ln = new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0xf0b000, transparent: true, opacity: 1, depthWrite: false })); const gl = new T.Mesh(new T.SphereGeometry(9, 12, 10), new T.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.18, blending: T.AdditiveBlending, depthWrite: false }));
+          gl.position.y = 11; z.add(ln, gl); z.userData = { ln, gl, nt: 0 }; pg.add(z); }
+        if (!z) return; z.visible = on; if (!on) return; const u = z.userData; u.gl.material.opacity = 0.16 + 0.16 * Math.abs(Math.sin(t * 17 + role.length));
+        if (t < u.nt) return; u.nt = t + 0.07; const a = u.ln.geometry.attributes.position.array; let k = 0;
+        for (let b = 0; b < 8; b++) { const r0 = 4 + Math.random() * 6, a0 = Math.random() * Math.PI * 2, y0 = 4 + Math.random() * 16; let px = Math.cos(a0) * r0, py = y0, pz = Math.sin(a0) * r0;
+          for (let sgm = 0; sgm < 6; sgm++) { const nx = px + (Math.random() - 0.5) * 5, ny = py + (Math.random() - 0.3) * 4, nz = pz + (Math.random() - 0.5) * 5; a[k++] = px; a[k++] = py; a[k++] = pz; a[k++] = nx; a[k++] = ny; a[k++] = nz; px = nx; py = ny; pz = nz; } }
+        u.ln.geometry.attributes.position.needsUpdate = true; u.ln.geometry.computeBoundingSphere(); }); }; zf.always = 1; animators.push(zf); }
 
     /* --- 공통 재료 --- */
     const V = (x, y, z) => new T.Vector3(x, y, z);
@@ -1382,7 +1393,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const MITS = (seq && seq.length && meta && window.JamMit && window.JamMit.mitSteps) ? window.JamMit.mitSteps(meta.key, seq, window.JAM_JOBS || null) : {};
     if (seq && seq.length) {
       seq.forEach((f, si) => {
-        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mvAfter: f.mvAfter, face: f.face, tint: f.tint, mit: MITS[si + 1] || null, tilt: f.tilt, hop: f.hop });
+        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mvAfter: f.mvAfter, face: f.face, tint: f.tint, zap: f.zap, mit: MITS[si + 1] || null, tilt: f.tilt, hop: f.hop });
         extend();
         const i = STEPS.length - 1;
         if (f.mv && f.mv['*'] === 'home') pawnsE.forEach(e => { e.pos[i] = e.p0; });
@@ -1691,8 +1702,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       // 무기 바꾸기(시바 등): 모델에 setForm 이 있으면 그 단계까지 쓴 「얼어붙은 ○○」 무기를 들고, 바뀌는 단계에선 떠올라 한 바퀴 돌며 갈아 끼움
       ENT.forEach(e => { if (e.kind !== "unit") return; let m = e.fm; if (m === undefined) { m = null; e.g.traverse(x => { if (!m && x.userData && x.userData.setForm) m = x; }); e.fm = m; } if (!m) return;
         const o = items[e.idx] || {}, nm = o.b && String(o.b).replace(/#\d+$/, ""), ud = m.userData, re = ud.forms; if (ud.form0 == null) { ud.form0 = ud.form; ud.y0 = m.position.y; }
-        const formAt = k => { for (let j = k; j >= 0; j--) { const c = STEPS[j] && STEPS[j].cast; if (c && c.boss === nm) { const r = re.exec(c.name || ""); if (r) return r[1]; } } return ud.form0; };
-        const cur = formAt(i), prev = i > 0 ? formAt(i - 1) : ud.form0, sw = cur !== prev && !REDUCED, f = sw ? clamp01(u / 0.75) : 1;
+        const anyW = STEPS.some(x => x && x.cast && x.cast.boss === nm && re.test(x.cast.name || "")); const formAt = k => { for (let j = k; j >= 0; j--) { const c = STEPS[j] && STEPS[j].cast; if (c && c.boss === nm) { const r = re.exec(c.name || ""); if (r) return r[1]; } } return anyW ? "" : ud.form0; };
+        const cur = formAt(i), prev = i > 0 ? formAt(i - 1) : cur, sw = cur !== prev && !REDUCED, f = sw ? clamp01(u / 0.75) : 1;
         m.position.y = ud.y0 + (sw ? Math.sin(Math.PI * f) * 12 : 0); m.rotation.y = sw ? (1 - Math.pow(1 - f, 2)) * Math.PI * 2 : 0;
         const want = sw && f < 0.5 ? prev : cur; if (ud.form !== want) ud.setForm(want); });
       // gone:N 항목(먹은 구슬 등)은 N번째 단계 끝에서 작아지며 사라짐
@@ -1939,6 +1950,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (!keepPick) pickLine = -1;
       cur = i; sideEl._hold = false; // 새 기믹을 연 직후엔 1번 줄(맨 위)에 두고, 재생이 시작되면 따라 내려감
       anim = { i, s: performance.now(), el: 0 };
+      ZAPR = (STEPS[i] && STEPS[i].zap) || null;
       { let t = stage.querySelector('.a3d-tint'); const T = STEPS[i] && STEPS[i].tint; // 장면 전체 색 덮기 (암전·번쩍 등)
         if (T && !t) { t = document.createElement('i'); t.className = 'a3d-tint'; stage.appendChild(t); }
         if (t) { const c = T ? (typeof T === 'string' ? T : T.c) : null; t.style.background = c || 'transparent'; t.style.opacity = c ? String(typeof T === 'object' && T.a != null ? T.a : 0.28) : '0'; } }
