@@ -421,10 +421,10 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-in:fullscreen.idle{cursor:none}
 .a3d-in:fullscreen.idle .a3d-hint{opacity:0;transition:opacity .4s}
 .a3d-in:-webkit-full-screen{width:100vw;height:100vh;background:var(--a3d-bg)}
-.a3d-keys{position:absolute;left:50%;bottom:58px;z-index:6;display:flex;align-items:center;gap:8px;padding:9px 16px 9px 10px;border-radius:999px;transform:translate(-50%,10px);opacity:0;pointer-events:none;font:700 13px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;color:var(--a3d-ink,#16151a);background:color-mix(in srgb,var(--a3d-bg,#fff) 45%,transparent);border:1px solid rgba(255,255,255,.7);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 16px 36px -18px rgba(20,30,70,.55),inset 0 1px 0 rgba(255,255,255,.6);transition:opacity .5s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.a3d-keys{position:absolute;left:50%;bottom:58px;z-index:6;display:flex;align-items:center;gap:8px;padding:8px 16px 8px 8px;border-radius:999px;transform:translate(-50%,10px);opacity:0;pointer-events:none;font:700 13px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;color:var(--a3d-ink,#16151a);background:color-mix(in srgb,var(--a3d-bg,#fff) 45%,transparent);border:1px solid rgba(255,255,255,.7);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 16px 36px -18px rgba(20,30,70,.55),inset 0 1px 0 rgba(255,255,255,.6);transition:opacity .5s,transform .5s cubic-bezier(.2,.8,.2,1)}
 .a3d-keys.on{opacity:1;transform:translate(-50%,0)}
-.a3d-keys kbd{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:8px;font:800 14px/1 system-ui,sans-serif;color:inherit;background:color-mix(in srgb,#fff 60%,transparent);border:1px solid rgba(255,255,255,.85);box-shadow:0 2px 0 rgba(20,30,70,.18)}
-.a3d-keys span{margin-left:2px;white-space:nowrap}
+.a3d-keys kbd{display:grid;place-items:center;width:28px;height:28px;padding:0;box-sizing:border-box;border-radius:8px;font:800 14px/1 system-ui,sans-serif;color:inherit;background:color-mix(in srgb,#fff 60%,transparent);border:1px solid rgba(255,255,255,.85);box-shadow:0 2px 0 rgba(20,30,70,.18)}
+.a3d-keys kbd svg{display:block}.a3d-keys span{margin-left:4px;white-space:nowrap;line-height:28px;height:28px;display:block}
 .a3d-in{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
 .a3d-hd{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--a3d-line)}
 .a3d-hd h2{font-size:17px;line-height:1.3;margin:0;font-weight:800;flex:1;min-width:0}
@@ -594,7 +594,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     <button class="a3d-hb side" type="button" aria-pressed="false" hidden>공략 순서</button><button class="a3d-hb fs" type="button" aria-label="전체화면" title="전체화면 (F)">⛶</button><button class="a3d-x" type="button" aria-label="닫기">✕</button></div>
   <div class="a3d-stage"><div class="a3d-load"></div><div class="a3d-cap" aria-live="polite"></div>
     <div class="a3d-cast" aria-live="polite"><small></small><div class="nm"></div><div class="bar"><i></i></div></div>
-    <div class="a3d-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><span>키보드 좌우로 한 단계씩 넘겨요</span></div>
+    <div class="a3d-keys" aria-hidden="true"><kbd><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3M7 4 3 8l4 4"/></svg></kbd><kbd><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></kbd><span>키보드 좌우로 한 단계씩 넘겨요</span></div>
     <div class="a3d-hint">드래그: 회전 · 휠/핀치: 확대 · 우클릭/두 손가락: 이동 · 말 클릭: 강조 + 할 일</div>
     <div class="a3d-role" aria-live="polite"></div><div class="a3d-pop" role="tooltip"></div><aside class="a3d-side"></aside><div class="a3d-prog"><i></i></div><button class="a3d-bt" type="button" aria-pressed="false" title="아래 메뉴 접기/펴기 (B)">메뉴 접기</button></div>
   <div class="a3d-bar"></div></div>`;
