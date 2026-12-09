@@ -134,8 +134,16 @@
         [-1, 1].forEach(sx => add(new T.SphereGeometry(0.45 * k, 8, 6), track(new T.MeshBasicMaterial({ color: 0xffef6a })), sx * 1.2 * k, 10.3 * k, 3 * k));
         const sp = add(new T.CylinderGeometry(0.2 * k, 0.2 * k, 13 * k, 6), S(0x7a6a52), 3 * k, 6.5 * k, 0.5 * k); add(new T.ConeGeometry(0.6 * k, 2 * k, 4), S(0xcfd6dc), 3 * k, 14 * k, 0.5 * k); return { top: 13 * k, ls: 4.5 }; }
       if (/물기둥|spout|geyser/i.test(n)) { const wm = track(new T.MeshStandardMaterial({ color: 0x5ab8ff, emissive: 0x1a6ad0, emissiveIntensity: 0.4, transparent: true, opacity: 0.6, roughness: 0.2, depthWrite: false, side: T.DoubleSide })), h = r * 4.2;
-        const c1 = noSh(add(new T.CylinderGeometry(r * 0.55, r * 0.85, h, 20, 1, true), wm, 0, h / 2, 0)), c2 = noSh(add(new T.CylinderGeometry(r * 0.3, r * 0.5, h * 1.08, 14, 1, true), glowM(0xdff4ff, 0.45), 0, h * 0.54, 0)), cap = noSh(add(new T.SphereGeometry(r * 0.75, 14, 10), wm, 0, h, 0));
-        animators.push(t => { c1.rotation.y = t * 3; c2.rotation.y = -t * 5; cap.scale.set(1, 0.6 + 0.2 * Math.sin(t * 6 + ph), 1); }); return { top: h + r, ls: 4.5 }; }
+        // 바다에서 솟구치는 물기둥: 밑동은 넓게 출렁이는 물보라 고리, 위로 갈수록 가늘고 울퉁불퉁한 물줄기 여러 겹, 꼭대기는 흩어지는 물방울
+        const foamM = glowM(0xf2fbff, 0.7), segs = [], N = 6;
+        for (let j = 0; j < N; j++) { const f0 = j / N, f1 = (j + 1) / N, rb = r * (1.05 - f0 * 0.62), rt = r * (1.05 - f1 * 0.62), sh = h / N + 0.6; const m = noSh(add(new T.CylinderGeometry(rt, rb, sh, 18, 1, true), wm, 0, -4 + f0 * (h + 4) + sh / 2, 0)); m.userData.ph = j * 1.7; segs.push(m); }
+        const core = noSh(add(new T.CylinderGeometry(r * 0.22, r * 0.55, h + 4, 12, 1, true), glowM(0xdff4ff, 0.5), 0, (h - 4) / 2, 0));
+        const base = noSh(add(new T.CylinderGeometry(r * 1.9, r * 2.2, 1.6, 28, 1, true), foamM, 0, 0.4, 0)), rip = [0, 1].map(j => { const m = noSh(add(new T.RingGeometry(r * 1.6, r * 2.0, 32), glowM(0xffffff, 0.55), 0, 0.3, 0)); m.rotation.x = -Math.PI / 2; m.userData.ph = j * 0.5; return m; });
+        const drops = Array.from({ length: 14 }, (_, j) => { const m = noSh(add(new T.SphereGeometry(r * (0.16 + (j % 3) * 0.06), 8, 6), glowM(0xf2fbff, 0.7), 0, h, 0)); m.userData.a = j / 14 * Math.PI * 2; m.userData.ph = (j * 0.37) % 1; return m; });
+        animators.push(t => { segs.forEach((m, j) => { const q = 1 + 0.12 * Math.sin(t * 7 + m.userData.ph + ph); m.scale.set(q, 1, 2 - q); m.rotation.y = t * (j % 2 ? -2 : 2); }); core.rotation.y = -t * 5;
+          base.scale.set(1 + 0.06 * Math.sin(t * 5 + ph), 1 + 0.5 * Math.abs(Math.sin(t * 4 + ph)), 1 + 0.06 * Math.cos(t * 5 + ph));
+          rip.forEach(m => { const f = (t * 0.6 + m.userData.ph) % 1; m.scale.setScalar(1 + f * 1.4); m.material.opacity = 0.55 * (1 - f); });
+          drops.forEach(m => { const f = (t * 0.9 + m.userData.ph) % 1, a = m.userData.a + ph, d = r * (0.6 + f * 2.2); m.position.set(Math.cos(a) * d, h + r * 0.4 + f * r * 2.2 - f * f * r * 3.6, Math.sin(a) * d); m.material.opacity = 0.75 * (1 - f); }); }); return { top: h + r, ls: 4.5 }; }
       // ── 라무 · 잿빛 중재자: 흰 수염 노인 + 번개 지팡이
       if (/라무|ramuh|중재자|arbiter/i.test(n)) { const main = /라무|ramuh/i.test(n), k = r / 14 * (main ? 1.9 : 1.4), robe = main ? S(C.getHex(), { roughness: 0.75, flatShading: false }) : ghostM(0x9a98a8), wh = main ? S(0xf4f1ea, { roughness: 0.8 }) : ghostM(0xe6e4ee);
         add(new T.ConeGeometry(5.5 * k, 17 * k, 20, 1, true), robe, 0, 8.5 * k, 0).material.side = T.DoubleSide;
