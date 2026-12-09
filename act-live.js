@@ -23,6 +23,18 @@
   const isPlayer = id => /^10/i.test(id || '');
   const isEnemy = id => /^40/i.test(id || '');
   // ACT 피해 값 풀기 (cactbot 방식): 앞 두 바이트가 피해, 셋째 바이트가 4x 면 넷째 바이트를 위 자리로
+  // 카드 제목: 칸 폭에 맞춰 글씨를 줄여 한 줄로 (최소 13px까지, 그래도 넘치면 그때만 줄바꿈)
+  const fitRO = typeof ResizeObserver === "function" ? new ResizeObserver(es => es.forEach(e => fitTitle(e.target))) : null;
+  function fitTitle(h) {
+    if (!h || !h.isConnected) return;
+    h.style.fontSize = ""; h.style.whiteSpace = "nowrap";
+    const base = parseFloat(getComputedStyle(h).fontSize) || 19, w = h.clientWidth;
+    if (!w) return;
+    let fs = base;
+    while (h.scrollWidth > w + 1 && fs > 13) { fs -= 0.5; h.style.fontSize = fs + "px"; }
+    if (h.scrollWidth > w + 1) h.style.whiteSpace = "normal";
+  }
+  function watchTitle(c) { const h = c.querySelector(".dtop h4"); if (!h) return; requestAnimationFrame(() => fitTitle(h)); if (fitRO) fitRO.observe(h); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitTitle(h)); }
   function dmgOf(field) {
     if (!field) return 0; const len = field.length; if (len <= 4) return 0;
     let d = parseInt(field.slice(0, len - 4), 16);
@@ -840,6 +852,7 @@
         <div class="sqs"><span><small>릴</small><b>${R.length || C.es.length}릴</b></span><span><small>트라이</small><b>${ids.length}트</b></span><span><small>클리어</small><b>${kills}번</b></span><span><small>${kills ? '결과' : '최고 기록'}</small><b>${esc(best)}</b></span></div><span class="sqf"><span class="more2">가장 최근 트라이 열기 →</span></span></button>
         ${R.length >= 2 ? `<div class="dbody"><div class="sq-rils" role="group" aria-label="릴 골라 열기">${R.map((g, i) => `${i ? '<i aria-hidden="true">›</i>' : ''}<button type="button" data-ri="${i}" title="${g[0].start ? esc(new Date(g[0].start).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })) : ''} · ${g.length}트 · 그 릴 마지막 트라이 열기"${g.some(x => x.kill) ? ' class="k"' : ''}><small>${i + 1}릴</small>${esc(bestOf(g))}</button>`).join('')}</div></div>` : ''}`
         + (adm ? `<button type="button" class="sq-del" title="이 던전 기록을 공격대에서 빼기" aria-label="공격대에서 빼기" style="position:absolute;top:8px;right:8px;z-index:3;width:24px;height:24px;border:0;border-radius:50%;background:rgba(255,255,255,.75);color:#555;font:inherit;font-size:13px;line-height:24px;padding:0;cursor:pointer;opacity:.55;transition:opacity .2s">✕</button>` : '');
+      watchTitle(c);
       c.querySelector('.dtop').addEventListener('click', () => openC(C));
       c.querySelectorAll('.sq-rils [data-ri]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); openC(C, +b.dataset.ri); }));
       { const d = c.querySelector('.sq-del'); if (d) { d.addEventListener('mouseenter', () => d.style.opacity = '1'); d.addEventListener('mouseleave', () => d.style.opacity = '.55'); d.addEventListener('click', async ev => { ev.stopPropagation(); if (!await JamUI.confirm(`${gn ? gn + ' · ' : ''}${C.zone}\n이 던전 기록(${R.length}릴 · ${ids.length}트)을 공격대에서 뺄까?\nACT 기록 자체는 그대로 남아.`, { ok: '빼기' })) return; const ks = new Set(C.es.map(e => e.k)); sqSave(L.filter(x => !ks.has(x.k))).then(redraw); }); } }
@@ -882,6 +895,7 @@
       const c = document.createElement('article'); c.className = 'duty t-' + kind;
       const zi = window.JamZoneImg && window.JamZoneImg(zn); if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
       c.innerHTML = `<button type="button" class="dtop" aria-expanded="false">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">${kind || "기타"}</span><span class="when">${new Date(arr[0].start).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></header><h4>${esc(zn)}</h4><p class="stat">${multi && rils ? `<span class="nb"><b>${rils}</b>릴</span> · ` : ''}<span class="nb">${multi ? '트라이' : '입장'} <b>${items.length}</b>번${dun && arr.length > items.length ? ` <small>(전투 ${arr.length})</small>` : ''}</span> · <span class="nb">클리어 <b>${kills}</b>번</span> · <span class="nb"><b>${best}</b></span></p><span class="more2">최신 트라이 열기 →</span></button><div class="dbody" hidden></div>`;
+      watchTitle(c);
       const body = c.querySelector('.dbody');
       // 던전은 마지막이 클리어면 중간 잡몹 전투의 남은 체력은 의미 없어서 숨김 (토벌전·레이드는 트라이마다 남은 체력이 중요해서 그대로)
       const quiet = kind === '던전' && arr[0].result === 'kill';

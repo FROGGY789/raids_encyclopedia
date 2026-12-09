@@ -32,6 +32,9 @@
 .jh-card .shine{position:absolute;inset:7%;border-radius:24%;pointer-events:none;overflow:hidden}
 .jh-card .shine::before{content:"";position:absolute;top:-60%;left:-80%;width:50%;height:220%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:rotate(25deg);transition:left .7s cubic-bezier(.3,.7,.2,1)}
 .jh-card:hover .shine::before{left:130%}
+.jh-card .jtip{position:absolute;left:50%;top:calc(100% + 14px);transform:translate(-50%,-6px);padding:7px 16px;border-radius:999px;white-space:nowrap;font:700 14px/1.2 Pretendard,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 24px rgba(3,20,48,.3);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);text-shadow:0 1px 2px rgba(3,20,48,.45);opacity:0;pointer-events:none;transition:opacity .22s,transform .3s cubic-bezier(.2,.8,.2,1)}
+.jh-card:hover .jtip,.jh-card:focus-visible .jtip{opacity:1;transform:translate(-50%,0)}
+@media(hover:none){.jh-card .jtip{display:none}}
 @media(max-width:560px){.jh-cards{gap:22px 26px;max-width:340px}.jh-card{width:min(36vw,150px)}}
 /* 카드 → 화면 전체 */
 /* ---- 위쪽 메뉴 (리퀴드 글래스) ---- */
@@ -136,7 +139,7 @@ html.jh-pad body{padding-top:0}
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연히 살았네 입구');
     const now = new Date();
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in">
-      <div class="jh-cards">${PAGES.map(p => `<button type="button" class="jh-card" data-go="${p.k}" aria-label="${p.t}" title="${p.t}">${ART[p.k]}<span class="shine"></span></button>`).join('')}</div></div>
+      <div class="jh-cards">${PAGES.map(p => `<button type="button" class="jh-card" data-go="${p.k}" aria-label="${p.t}">${ART[p.k]}<span class="shine"></span><span class="jtip" aria-hidden="true">${p.t}</span></button>`).join('')}</div></div>
       <svg width="0" height="0" style="position:absolute"><defs><marker id="jhA" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#fff"/></marker></defs></svg>`;
     document.body.appendChild(hub);
     hub.querySelectorAll('.jh-card').forEach(c => {
