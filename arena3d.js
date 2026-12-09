@@ -441,6 +441,7 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-h.end{border-radius:2px;transform-origin:center;border-color:#1f6fd1;width:13px;height:13px;margin:-6.5px 0 0 -6.5px}.a3d-h.end::after{content:"";position:absolute;inset:2px;background:#1f6fd1;border-radius:1px}.a3d-h.end:hover,.a3d-h.end.on{background:#cfe2ff}
 .a3d-legend{position:absolute;left:12px;top:58px;z-index:3;display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--a3d-sub);background:color-mix(in srgb,var(--a3d-bg) 80%,transparent);padding:5px 10px;border-radius:8px;pointer-events:none}
 .a3d-legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border:2px solid #7b61ff;border-radius:50%;background:#fff}.a3d-legend i.s{border-color:#e0533c;border-radius:2px}.a3d-legend i.r{border-color:#2a8f5f}.a3d-legend i.e{border-color:#1f6fd1;border-radius:1px;background:#1f6fd1}
+.a3d-hint:empty{display:none}
 .a3d-hint{position:absolute;left:12px;bottom:44px;font-size:12px;color:var(--a3d-sub);pointer-events:none;background:color-mix(in srgb,var(--a3d-bg) 75%,transparent);padding:3px 8px;border-radius:6px}
 .a3d-load{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:10px;font-size:15px;font-weight:700;color:var(--a3d-ink);text-align:center;padding:24px;background:var(--a3d-bg);z-index:3}
 .a3d-load small{display:block;font-size:12px;font-weight:500;color:var(--a3d-sub)}
@@ -540,8 +541,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 .a3d-bar button.a3d-sw[aria-checked=true] .tr::after{transform:translateX(12px)}
 .a3d-bar input[type=range]{max-width:140px}
 /* 메뉴 접기 손잡이: 3D 화면 아래 가운데 (유리 알약) */
-.a3d-bt{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:21;font:700 11.5px/1 Pretendard,system-ui,sans-serif;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--a3d-line) 80%,transparent);background:color-mix(in srgb,var(--a3d-bg) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--a3d-sub);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1);transition:bottom .4s cubic-bezier(.2,.8,.2,1),color .2s}
-.a3d-bt:hover{color:var(--a3d-ink)}
+.a3d-bt{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:21;display:inline-flex;align-items:center;gap:6px;font:700 12px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;padding:7px 14px 7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.75);background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.28));-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);color:var(--a3d-ink);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(0,0,0,.04),0 6px 18px rgba(20,24,40,.14);transition:bottom .4s cubic-bezier(.2,.8,.2,1),box-shadow .2s,transform .2s}
+.a3d-bt::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .3s}
+.a3d-bt[aria-pressed=true]::before{transform:translateY(2px) rotate(-135deg)}
+.a3d-bt:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 22px rgba(20,24,40,.2);transform:translateX(-50%) translateY(-1px)}
 .a3d-in:fullscreen:not(.barhide):not(.idle) .a3d-bt{bottom:calc(var(--a3d-barh,0px) + 8px)}
 .a3d-in:fullscreen.idle .a3d-bt{opacity:0;pointer-events:none}
 @media(max-width:640px){dialog.a3d{width:100vw;height:100dvh;border-radius:0}.a3d-hint{display:none}.a3d-bar{display:grid;gap:8px;padding:8px 12px 10px}.a3d-grp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.a3d-grp>*{flex:none}.a3d-hd .a3d-hb.nav{display:none}}
@@ -593,7 +596,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     <div class="a3d-cast" aria-live="polite"><small></small><div class="nm"></div><div class="bar"><i></i></div></div>
     <div class="a3d-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><span>키보드 좌우로 한 단계씩 넘겨요</span></div>
     <div class="a3d-hint">드래그: 회전 · 휠/핀치: 확대 · 우클릭/두 손가락: 이동 · 말 클릭: 강조 + 할 일</div>
-    <div class="a3d-role" aria-live="polite"></div><div class="a3d-pop" role="tooltip"></div><aside class="a3d-side"></aside><div class="a3d-prog"><i></i></div><button class="a3d-bt" type="button" aria-pressed="false" title="아래 메뉴 접기/펴기 (B)">▾ 메뉴 접기</button></div>
+    <div class="a3d-role" aria-live="polite"></div><div class="a3d-pop" role="tooltip"></div><aside class="a3d-side"></aside><div class="a3d-prog"><i></i></div><button class="a3d-bt" type="button" aria-pressed="false" title="아래 메뉴 접기/펴기 (B)">메뉴 접기</button></div>
   <div class="a3d-bar"></div></div>`;
     document.body.appendChild(dlg);
     // 창 크기 조절: 오른쪽 아래 손잡이를 끌기 (크기는 기억됨)
@@ -634,7 +637,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const barT = q('.a3d-bt');
       const setBH = () => inner.style.setProperty('--a3d-barh', bar.offsetHeight + 'px');
       if (window.ResizeObserver) new ResizeObserver(setBH).observe(bar);
-      const setHide = on => { inner.classList.toggle('barhide', on); barT.setAttribute('aria-pressed', String(on)); barT.textContent = on ? '▴ 메뉴 펴기' : '▾ 메뉴 접기'; try { localStorage.setItem('jamkeon.a3dBarHide', on ? '1' : ''); } catch (e) {} setBH(); };
+      const setHide = on => { inner.classList.toggle('barhide', on); barT.setAttribute('aria-pressed', String(on)); barT.textContent = on ? '메뉴 펴기' : '메뉴 접기'; try { localStorage.setItem('jamkeon.a3dBarHide', on ? '1' : ''); } catch (e) {} setBH(); };
       try { if (localStorage.getItem('jamkeon.a3dBarHide')) setHide(true); } catch (e) {}
       barT.addEventListener('click', () => { setHide(!inner.classList.contains('barhide')); barT.blur(); });
       inner.addEventListener('keydown', e => { if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target.closest && e.target.closest('input, textarea, select'))) { e.preventDefault(); setHide(!inner.classList.contains('barhide')); } });
@@ -800,7 +803,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   function showSteps() {
     const meta = metaOf(CUR);
     const steps = meta ? (meta.c.steps || []).map(htmlText) : (OPTS.steps || []);
-    sideEl.dataset.mode = 'steps'; sideEl.innerHTML = ''; sideEl._lastOn = null; sideEl.scrollTop = 0;
+    sideEl.dataset.mode = 'steps'; sideEl.innerHTML = ''; sideEl._lastOn = null; sideEl._hold = true; sideEl.scrollTop = 0;
     const h = document.createElement('h3'); h.textContent = '공략 순서'; sideEl.appendChild(h);
     const hint = document.createElement('p'); hint.className = 'gohint'; hint.innerHTML = '문장을 누르면 그 장면으로 이동함<br><span class="stl"><i class="stk">기술</i><i class="stk prep">전조 · 대비</i><i class="stk mob">몹</i><i class="stk gim">기믹</i></span>'; sideEl.appendChild(hint);
     const ol = document.createElement('ol'); ol.className = 'go';
@@ -1869,10 +1872,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (sideEl.dataset.mode !== 'steps') return;
       sideEl.querySelectorAll('ol.go li').forEach(li => li.classList.toggle('on', +li.dataset.i === on));
       const onLi = on >= 0 && sideEl.querySelector(`ol.go li[data-i="${on}"]`);
-      if (onLi && sideEl._lastOn !== on) { sideEl._lastOn = on; const sr = sideEl.getBoundingClientRect(), lr = onLi.getBoundingClientRect(); const top = sideEl.scrollTop + (lr.top - sr.top) - Math.max(16, (sr.height - lr.height) / 3); sideEl.scrollTo({ top: Math.max(0, top), behavior: REDUCED ? 'auto' : 'smooth' }); }
+      if (onLi && !sideEl._hold && sideEl._lastOn !== on) { sideEl._lastOn = on; const sr = sideEl.getBoundingClientRect(), lr = onLi.getBoundingClientRect(); const top = sideEl.scrollTop + (lr.top - sr.top) - Math.max(16, (sr.height - lr.height) / 3); sideEl.scrollTo({ top: Math.max(0, top), behavior: REDUCED ? 'auto' : 'smooth' }); }
     }
     function startStep(i) {
-      cur = i;
+      cur = i; sideEl._hold = false; // 새 기믹을 연 직후엔 1번 줄(맨 위)에 두고, 재생이 시작되면 따라 내려감
       anim = { i, s: performance.now(), el: 0 };
       syncUI();
     }
@@ -2073,7 +2076,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const hintEl = stage.querySelector('.a3d-hint');
     const HINT = EDIT
       ? '편집 중: 끌어서 옮김 · Ctrl(⌘)+클릭: 여러 개 고르기 → 같이 옮기기 · 빈 곳 Shift+끌기: 강조펜 · 직선 장판 끝을 끌면 길이 · 부채꼴: 꼭짓점 쪽을 끌면 이동 · 가운데는 회전 · 바깥쪽은 길이+방향 · 원형 장판 테두리를 끌면 크기 · 직선 장판 Shift+끌기: 회전 · 보스를 옮기면 장판도 같이(Shift: 보스만) · 탱커 우클릭: 어그로 별'
-      : '드래그: 회전 · 휠/핀치: 확대 · 우클릭/두 손가락: 이동 · Shift+끌기: 강조펜 · 말 클릭: 강조 · 탱커 우클릭: 어그로 별 켜기/끄기';
+      : '';
     const ray = new T.Raycaster(), ndc = new T.Vector2();
     const ground = new T.Plane(new T.Vector3(0, 1, 0), 0);
     const setRay = e => { const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); };
@@ -2195,9 +2198,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       setRay(e);
       const hit = ray.intersectObjects(G.units.children, true).find(h => h.object.userData.role);
       if (EDIT && e.button === 0 && SEL >= 0) pick(-1); // 빈 곳 누름 = 선택 해제
-      if (e.button === 2) { // 탱커 오른쪽 클릭 = 어그로 별 켜기/끄기
+      if (e.button === 2) { // 탱커 오른쪽 클릭 = 어그로 별 켜기/끄기 (전략게시판에서만 · 공략 보기에선 못 바꿈)
         const role = hit && hit.object.userData.role;
-        if (role === 'T1' || role === 'T2') toggleAggro(role);
+        if (!meta && (role === 'T1' || role === 'T2')) toggleAggro(role);
         return;
       }
       if (hit) setFocus(hit.object.userData.role);

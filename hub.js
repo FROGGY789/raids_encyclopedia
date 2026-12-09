@@ -32,9 +32,11 @@
 .jh-card .shine{position:absolute;inset:7%;border-radius:24%;pointer-events:none;overflow:hidden}
 .jh-card .shine::before{content:"";position:absolute;top:-60%;left:-80%;width:50%;height:220%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:rotate(25deg);transition:left .7s cubic-bezier(.3,.7,.2,1)}
 .jh-card:hover .shine::before{left:130%}
-.jh-card .jtip{position:absolute;left:50%;top:calc(100% + 14px);transform:translate(-50%,-6px);padding:7px 16px;border-radius:999px;white-space:nowrap;font:700 14px/1.2 Pretendard,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 24px rgba(3,20,48,.3);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);text-shadow:0 1px 2px rgba(3,20,48,.45);opacity:0;pointer-events:none;transition:opacity .22s,transform .3s cubic-bezier(.2,.8,.2,1)}
-.jh-card:hover .jtip,.jh-card:focus-visible .jtip{opacity:1;transform:translate(-50%,0)}
-@media(hover:none){.jh-card .jtip{display:none}}
+.jh-bub{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;padding:11px 20px 12px;border-radius:24px;white-space:nowrap;font:800 19px/1.15 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.02em;color:#10244a;background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.46));border:1.5px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 30px rgba(3,20,48,.32);opacity:0;transform:translate(var(--bx,0),var(--by,0)) scale(.6);transform-origin:var(--ox,0) 100%;transition:opacity .16s,transform .22s cubic-bezier(.3,1.5,.5,1)}
+.jh-bub.on{opacity:1;transform:translate(var(--bx,0),var(--by,0)) scale(1)}
+.jh-bub::after{content:"";position:absolute;bottom:-13px;left:var(--tx,18px);width:20px;height:16px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.4));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);clip-path:polygon(0 0,100% 0,var(--tp,8%) 100%);filter:drop-shadow(0 1px 0 rgba(255,255,255,.9))}
+.jh-bub.r::after{clip-path:polygon(0 0,100% 0,var(--tp,92%) 100%)}
+@media(hover:none){.jh-bub{display:none}}
 @media(max-width:560px){.jh-cards{gap:22px 26px;max-width:340px}.jh-card{width:min(36vw,150px)}}
 /* 카드 → 화면 전체 */
 /* ---- 위쪽 메뉴 (리퀴드 글래스) ---- */
@@ -136,14 +138,31 @@ html.jh-pad body{padding-top:0}
     return '';
   }
   function buildHub() {
+    let bubEl = null;
+    const bub = (t, x, y) => {
+      if (!bubEl) { bubEl = document.createElement('div'); bubEl.className = 'jh-bub'; bubEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(bubEl); }
+      if (!t) { bubEl.classList.remove('on'); return; }
+      if (bubEl.textContent !== t) bubEl.textContent = t;
+      const w = bubEl.offsetWidth, hh = bubEl.offsetHeight, right = x + w + 12 > innerWidth;
+      // 꼬리 끝이 마우스 바로 위 (오른쪽 끝에 붙으면 왼쪽으로 펼침)
+      const bx = right ? x - w + 14 : x - 14, by = y - hh - 18;
+      bubEl.classList.toggle('r', right);
+      bubEl.style.setProperty('--bx', bx + 'px'); bubEl.style.setProperty('--by', by + 'px');
+      bubEl.style.setProperty('--tx', right ? (w - 34) + 'px' : '6px'); bubEl.style.setProperty('--ox', right ? (w - 14) + 'px' : '14px');
+      bubEl.classList.add('on');
+    };
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연히 살았네 입구');
     const now = new Date();
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in">
-      <div class="jh-cards">${PAGES.map(p => `<button type="button" class="jh-card" data-go="${p.k}" aria-label="${p.t}">${ART[p.k]}<span class="shine"></span><span class="jtip" aria-hidden="true">${p.t}</span></button>`).join('')}</div></div>
+      <div class="jh-cards">${PAGES.map(p => `<button type="button" class="jh-card" data-go="${p.k}" aria-label="${p.t}">${ART[p.k]}<span class="shine"></span></button>`).join('')}</div></div>
       <svg width="0" height="0" style="position:absolute"><defs><marker id="jhA" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#fff"/></marker></defs></svg>`;
     document.body.appendChild(hub);
     hub.querySelectorAll('.jh-card').forEach(c => {
       c.addEventListener('click', () => go(c.dataset.go, c));
+      // 마우스 자리에서 튀어나오는 만화 말풍선 (유리)
+      c.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; bub(c.getAttribute('aria-label'), e.clientX, e.clientY); });
+      c.addEventListener('pointerleave', () => bub(null));
+      c.addEventListener('click', () => bub(null));
     });
   }
   // 카드가 한가운데 겹쳐 있다가 휘리릭 펼쳐짐
