@@ -75,7 +75,7 @@
 .mkt .sigbox.ok b{color:#8a6200}.mkt .sigbox.wait b{color:#b4233c}.mkt .sigbox.none b{color:var(--sub)}
 .mkt .sigbox p{margin:3px 0 0;font-size:13px;line-height:1.55;color:#3b3650}
 .mkt .tr2{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:#fff}.mkt .tr2.up{color:#b4233c}.mkt .tr2.dn{color:#147a43}
-.mkt .tch{position:relative}.mkt .tools input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}.mkt .facts b{white-space:normal;overflow-wrap:anywhere;line-height:1.25}.mkt .vs{color:var(--sub)}
+.mkt .tch{position:relative}.mkt .tools input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}.mkt .facts b{white-space:normal;line-height:1.25}.mkt .vs{color:var(--sub)}
 .mkt .legend2{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:11.5px;color:var(--sub);font-weight:600;margin-top:6px}.mkt .legend2 i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .mkt .plan{display:grid;gap:6px}
 .mkt .plan .sum{display:flex;align-items:baseline;gap:8px;padding:12px 14px;border-radius:14px;background:var(--soft);flex-wrap:wrap}.mkt .plan .sum b{font-size:24px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.mkt .plan .sum small{font-size:12.5px;color:var(--sub);font-weight:600}
@@ -445,7 +445,7 @@
     if (!a) return head + `<div class="sigbox none"><span class="e">⚪</span><div><b>기록이 없어요</b><p>${mats && mats.has(t.id) ? '이 재료는 아직 매시간 기록이 없어요.' : '매시간 기록하지 않는 템이에요. 지금 시세를 받으면 최근 14일 거래로 판단해요.'}</p></div></div>${liveBtn}`;
     const k = a.signal.kind;
     return head + `<div class="sigbox ${k}"><span class="e">${SIG[k][0]}</span><div><b>${esc(a.signal.label)}</b><p>${esc(a.signal.text)}</p>${a.signal.trend ? `<span class="tr2 ${a.trend > 0 ? 'up' : 'dn'}">${esc(a.signal.trend)}</span>` : ''}</div></div>
-      <div class="facts"><div><span>지금 최저</span><b>${gil(a.cur)}</b></div><div><span>보통 가격대</span><b>${a.p25 != null ? `${gil(a.p25)}~${gil(a.p75)}` : '-'}</b></div><div><span>7일 판매</span><b>${gil(a.sold7)}개</b></div><div><span>매물</span><b>${gil(a.cnt)}건</b></div></div>
+      <div class="facts"><div><span>지금 최저</span><b>${gil(a.cur)}</b></div><div><span>보통 가격대</span><b>${a.p25 != null ? `${gil(a.p25)}~<wbr>${gil(a.p75)}` : '-'}</b></div><div><span>7일 판매</span><b>${gil(a.sold7)}개</b></div><div><span>매물</span><b>${gil(a.cnt)}건</b></div></div>
       <div class="sec">가격 추이 <small>${CHART_DAYS}일 · 판단은 ${esc(a.basis || '-')}</small></div>${chart('det', a)}
       <div class="sec">🛒 구매 계획 <small>미끼 매물 빼고 싼 것부터</small></div>${planHtml(a, t.qty)}${liveBtn}
       <div class="sec">서버별 매물 <small>${esc(src)}</small></div>${srvHtml(a)}
@@ -524,7 +524,7 @@
     return `<div class="peek" id="mkt-peek"><div class="top2"><span class="tag2">🔍 미리 보기</span><h3><span class="ic" aria-hidden="true">${ico(id, true)}</span><span>${esc(peek.n || nameOf(id))}</span></h3><span style="margin-left:auto">${d === undefined || (liveBusy && !a) ? '<span class="spin"></span>' : sgPill(a)}</span></div>
       <p class="need" style="margin:6px 0 0">${esc(kindTxt(id))}${fr ? ` · ${esc(fr.job)} Lv${fr.level}` : ''} · ${d && d.live ? `⚡ ${hhmm(d.upd * 1000)}에 받은 매물` : d ? `${ago(d.upd)} 시세` : liveBusy ? '지금 시세 받는 중…' : '기록 없음'}</p>
       ${a ? `<div class="pg"><div><p class="need" style="margin:0;font-size:13px;color:var(--ink);font-weight:500">${esc(a.signal.text)}${a.signal.trend ? ` · ${esc(a.signal.trend)}` : ''}</p>
-        <div class="facts" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><span>지금 최저</span><b>${gil(a.cur)}</b></div><div><span>보통 가격대</span><b>${a.p25 != null ? `${gil(a.p25)}~${gil(a.p75)}` : '-'}</b></div></div>
+        <div class="facts" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><span>지금 최저</span><b>${gil(a.cur)}</b></div><div><span>보통 가격대</span><b>${a.p25 != null ? `${gil(a.p25)}~<wbr>${gil(a.p75)}` : '-'}</b></div></div>
         <p class="need" style="margin:6px 0 0">${a.got ? `${gil(peek.qty)}개 사면 <b style="color:var(--ink)">${gil(a.spend)}길</b> (개당 평균 ${gil(a.spend / a.got)}길${a.got < peek.qty ? ` · 지금 매물로는 ${gil(a.got)}개까지만` : ''})` : '지금 살 수 있는 매물이 없어요.'}</p></div>
         <div>${chart('peek', a)}</div></div>` : d === undefined || liveBusy ? '' : `<p class="need" style="margin:8px 0 0">시세 기록이 없어요. 지금 올라온 매물도 없을 수 있어요.</p>`}
       <div class="row3"><label>필요 수량 <input type="number" min="1" max="99999" value="${peek.qty}" data-pq="1" aria-label="필요 수량"> 개</label>
