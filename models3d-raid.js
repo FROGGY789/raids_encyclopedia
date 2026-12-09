@@ -1238,8 +1238,8 @@
       const bz = [0, 1, 2, 3, 4].map(() => K.noSh(add(new T.BoxGeometry(0.12 * k, 3 * k, 0.12 * k), glowM(0xe0f4ff, 1), 0, 0, 0))); const au = K.noSh(add(new T.SphereGeometry(8 * k, 14, 10), glowM(0x6aa0ff, 0.07), 0, 9 * k, 0));
       anims.push(t => { ob.material.emissiveIntensity = 0.9 + 0.6 * Math.abs(Math.sin(t * 7)); cp.rotation.x = 0.08 + 0.04 * Math.sin(t * 1.3); au.scale.setScalar(1 + 0.05 * Math.sin(t * 2));
         bz.forEach((z, i) => { const a = Math.floor(t * 8) * 1.9 + i * 1.3; z.position.set(Math.cos(a) * 5 * k, (4 + (i * 3 + Math.floor(t * 8)) % 12) * k, Math.sin(a) * 5 * k); z.rotation.set(Math.sin(a + i), 0, Math.cos(a)); z.visible = Math.sin(t * 23 + i * 2) > 0; }); });
-      K.bob(0.2 * k, 1); return { top: H.top + 4 * k, ls: 7 }; }
-    if (/잿빛 중재자|arbiter/i.test(n)) { const k = r / 8 * 0.95, gm = ghostM(0x9aa0b0), H = humanoid(K, { k, m: gm, sk: gm, tr: gm, chest: gm, robe: gm }), h = H.head;
+      K.bob(0.2 * k, 1); K.beast(); return { top: H.top + 4 * k, ls: 7 }; }
+    if (/잿빛 중재자|arbiter/i.test(n)) { const k = r / 8 * 1.3, gm = S(0x8a8f9e), H = humanoid(K, { k, m: gm, sk: gm, tr: gm, chest: gm, robe: gm }), h = H.head;
       add(new T.SphereGeometry(1.8 * k, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), S(0x4a4e5a, { side: T.DoubleSide }), h[0], h[1] + 0.2 * k, h[2] - 0.2 * k); [-1, 1].forEach(sx => K.noSh(add(new T.SphereGeometry(0.22 * k, 6, 5), glowM(0x9ad0ff, 1), sx * 0.5 * k, h[1] + 0.2 * k, h[2] + 1.3 * k)));
       const hr = H.hands[1]; cyl(K, 0.18 * k, 0.18 * k, [hr[0], 0.3 * k, hr[2]], [hr[0], hr[1] + 7 * k, hr[2]], S(0x5a5a62)); K.noSh(add(new T.SphereGeometry(0.6 * k, 8, 6), glowM(0xa0e0ff, 0.9), hr[0], hr[1] + 7.6 * k, hr[2])); K.bob(0.4 * k, 1.5); return { top: H.top + 1 * k }; }
     if (/번개 구체/.test(n)) return orb(K, { R: r * 0.6, c: 0xa0e0ff, ring: 1 });
