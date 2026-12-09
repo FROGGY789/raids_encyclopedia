@@ -45,7 +45,10 @@
   const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   const choKey = k => { let o = ''; for (const ch of k) { const c = ch.charCodeAt(0); o += c >= 0xac00 && c <= 0xd7a3 ? CHO[((c - 0xac00) / 588) | 0] : ch; } return o; };
   const skey = s => String(s).toLowerCase().replace(/\s/g, '');
-  const tidy = s => String(s == null ? '' : s).replace(/\s*개굴(?=[.!,)·\s]|$)/g, '');
+  // 원본 데이터 문장(반말 · 개굴)을 우리 말투(~요)로
+  const YO = { 팔렸다: '팔렸어요', 올려라: '올리세요', 뺐다: '뺐어요', 넣었다: '넣었어요', 난다: '나요', 밀린다: '밀려요', 남는다: '남아요', 한다: '해요', 있다: '있어요', 없다: '없어요', 잡았다: '잡았어요', 판다: '팔아요', 봐라: '보세요', 떨어졌다: '떨어졌어요', 정도다: '정도예요', 이득이다: '이득이에요', 나온다: '나와요', 캔다: '캐요', 된다: '돼요', 해라: '하세요', 사라: '사세요', 팔아라: '파세요', 기다려라: '기다리세요', 쌌다: '쌌어요', 비싸다: '비싸요', 싸다: '싸요', 많다: '많아요', 적다: '적어요', 걸린다: '걸려요', 오른다: '올라요', 내린다: '내려요' };
+  const yo = t => t.replace(/([가-힣]+)(?=[.!?)]|\s*$|\s*[·(—])/g, w => YO[w] || (/[았었였]다$/.test(w) ? w.slice(0, -1) + '어요' : /(이)다$/.test(w) && w.length > 2 ? w.slice(0, -1) + '에요' : w));
+  const tidy = s => yo(String(s == null ? '' : s).replace(/\s*개굴(?=[.!,)·\s]|$)/g, ''));
 
   const css = `
 .mkc{--good:#1f9d55;--goodbg:#e3f6ea;--bad:#d93d42;--badbg:#fde8e8;--warn:#b86e00;--warnbg:#fff1d6;--info:#3a5bd9;--infobg:#e7ecff;--soft:#f4f2fa}
