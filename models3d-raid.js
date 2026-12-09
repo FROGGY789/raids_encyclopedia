@@ -306,7 +306,7 @@
       const b = add(new T.SphereGeometry(3 * k, 14, 10), m, 0, 3 * k, 0); b.scale.y = 1.1; add(new T.ConeGeometry(1.2 * k, 3 * k, 8), m, 0, 7 * k, 0);
       for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, l = add(new T.PlaneGeometry(1.4 * k, 5 * k), lf, Math.cos(a) * 0.8 * k, 9.5 * k, Math.sin(a) * 0.8 * k); l.rotation.set(Math.sin(a) * 0.6, -a, Math.cos(a) * 0.6); }
       anims.push(t => b.scale.set(1 + 0.06 * Math.sin(t * 2.5 + ph), 1.1 - 0.06 * Math.sin(t * 2.5 + ph), 1 + 0.06 * Math.sin(t * 2.5 + ph))); return { top: 12 * k }; }
-    if (/말벌|hornet|wasp/i.test(n)) { const k = r / 8 * 0.85, yl = S(0xe8b020), bk = S(0x1a1a1a), wm = glowM(0xd8f0ff, 0.45), bd = grp(K, 0, 9 * k, 0);
+    if (/말벌|hornet|wasp/i.test(n)) { const k = r / 8 * 1.6, yl = S(0xe8b020), bk = S(0x1a1a1a), wm = glowM(0xd8f0ff, 0.45), bd = grp(K, 0, 9 * k, 0);
       [0, 1, 2].forEach(i => add(new T.SphereGeometry(1.6 * k * (1 - i * 0.12), 10, 8), i % 2 ? bk : yl, 0, -i * 0.4 * k, -(2 + i * 1.6) * k, bd));
       cone(K, 0.3 * k, [0, -1 * k, -5.6 * k], [0, -1.6 * k, -7.6 * k], bk, bd); add(new T.SphereGeometry(1.3 * k, 10, 8), bk, 0, 0, 0, bd); add(new T.SphereGeometry(1 * k, 10, 8), yl, 0, 0.2 * k, 1.6 * k, bd);
       const ws = [-1, 1].map(sx => { const w = K.noSh(add(new T.PlaneGeometry(4 * k, 1.6 * k), wm, sx * 2.2 * k, 0.8 * k, -0.4 * k, bd)); w.rotation.x = -Math.PI / 2; return w; });
