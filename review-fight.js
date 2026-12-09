@@ -440,8 +440,10 @@
   function pickRow(S) {
     const P = S.opt.pick, R = P.R, same = x => String(x.id) === String(P.cur), ri = Math.max(0, R.findIndex(g => g.list.some(same))), L = R[ri].list, k = L.findIndex(same);
     const lab = x => `${x.n != null ? x.n + '트' : ''} · ${x.kill ? '클리어' : x.pct != null ? Math.round(x.pct * 10) / 10 + '%' : '-'}${x.dur ? ' · ' + mmss(x.dur) : ''}`;
-    return `<div class="jpick" role="group" aria-label="릴 · 트라이 고르기">${R.length >= 2 ? `<div class="jp-r">${R.map((r, i) => `<button type="button" data-pr="${i}" aria-pressed="${i === ri}" title="${esc(r.day)} · ${r.list.length}트 · 그 릴 마지막 트라이로"><b>${i + 1}릴</b><small>${esc(r.day.replace(/\.\s*\(/, ' (').replace(/\.$/, ''))}</small>${r.list.some(x => x.kill) ? '<i>클리어</i>' : ''}</button>`).join('')}</div>` : ''}
-      <div class="jp-t"><button type="button" data-pt="${k - 1}"${k <= 0 ? ' disabled' : ''} aria-label="이전 트라이">‹</button><select aria-label="트라이 고르기">${L.map((x, i) => `<option value="${i}"${i === k ? ' selected' : ''}>${esc(lab(x))}</option>`).join('')}</select><button type="button" data-pt="${k + 1}"${k >= L.length - 1 ? ' disabled' : ''} aria-label="다음 트라이">›</button><span class="meta">${R.length >= 2 ? `${ri + 1}릴 · ` : ''}${L.length}트 중 ${k + 1}번째</span></div></div>`;
+    // 트라이는 왼쪽 서랍에서 고름 · 여기엔 릴 칩만 (릴이 2개 이상일 때)
+    if (R.length < 2) return '';
+    return `<div class="jpick" role="group" aria-label="릴 고르기">${R.length >= 2 ? `<div class="jp-r">${R.map((r, i) => `<button type="button" data-pr="${i}" aria-pressed="${i === ri}" title="${esc(r.day)} · ${r.list.length}트 · 그 릴 마지막 트라이로"><b>${i + 1}릴</b><small>${esc(r.day.replace(/\.\s*\(/, ' (').replace(/\.$/, ''))}</small>${r.list.some(x => x.kill) ? '<i>클리어</i>' : ''}</button>`).join('')}</div>` : ''}
+      </div>`;
   }
   function bindPick(S) {
     const P = S.opt.pick, w = S.el.querySelector('.jpick'); if (!P || !w) return;
@@ -450,7 +452,7 @@
     const to = x => x && P.go(x.id, x.m, S.mode, who());
     w.querySelectorAll('[data-pr]').forEach(b => b.addEventListener('click', () => { const g = P.R[+b.dataset.pr]; if (g && +b.dataset.pr !== ri) to(g.list[g.list.length - 1]); }));
     w.querySelectorAll('[data-pt]').forEach(b => b.addEventListener('click', () => to(L[+b.dataset.pt])));
-    { const sl = w.querySelector('select'); sl.addEventListener('change', () => to(L[+sl.value])); }
+    { const sl = w.querySelector('select'); if (sl) sl.addEventListener('change', () => to(L[+sl.value])); }
   }
   // 1:1 과외 탭 오른쪽에 붙는 단기속성반 | 장기집중반 | 한눈에 보기 (헤더 줄을 줄이려고 탭 줄 안에 둠)
   const tuRow = S => `<div class="turow"><div class="tusub" role="tablist" aria-label="1:1 과외">${TTABS.map(([k, n, d]) => `<button type="button" role="tab" data-tusub="${k}" aria-selected="${S.tuSub === k}">${n}<small>${d}</small></button>`).join('')}</div><button type="button" class="tuppt" data-tuppt title="슬라이드로 보기">🎞 한눈에 보기</button></div>`;
