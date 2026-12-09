@@ -284,9 +284,9 @@
       const cp = add(new T.PlaneGeometry(5 * k, 10 * k), mem(0x3a0a10), 0, 9.6 * k, -1.8 * k); cp.rotation.x = 0.12; K.beast(); return { top: H.top + 2 * k }; }
     // 해후 5 — 아스클레피오스 · 히기에이아 (지팡이 뱀) / 침공 2 — 알라그 코브라
     if (/아스클레피오스|asclepius/i.test(n)) return serpent(K, { k: Math.min(r, 14) / 14 * 1.4, m: S(0x3a7a5a, { roughness: 0.4 }), bel: S(0xe8dca0), eye: 0xffe040 });
-    if (/히기에이아|hygieia/i.test(n)) return serpent(K, { k: r / 8 * 0.8, m: S(0xd8d0b8, { roughness: 0.4 }), bel: S(0xa0c0a0), eye: 0x60ff90 });
+    if (/히기에이아|hygieia/i.test(n)) return serpent(K, { k: r / 8 * 1.2, m: S(0xd8d0b8, { roughness: 0.4 }), bel: S(0xa0c0a0), eye: 0x60ff90 });
     if (/코브라|cobra/i.test(n)) return serpent(K, { k: r / 8 * 0.75, m: S(0x7a6a3a, { metalness: 0.4, roughness: 0.4 }), bel: S(0xe0c880), hood: S(0x4a3a20, { side: T.DoubleSide }), eye: 0xff4040 });
-    if (/불보라|firestorm/i.test(n)) { const k = r / 8, sw = [0, 1, 2].map(i => K.noSh(add(new T.ConeGeometry(3.2 * k * (1 - i * 0.22), 12 * k, 20, 1, true).rotateX(Math.PI), glowM([0xff4a10, 0xff8a20, 0xffd040][i], 0.35 - i * 0.06), 0, 6 * k + i * 0.3 * k, 0)));
+    if (/불보라|firestorm/i.test(n)) { const k = r / 8, sw = [0, 1, 2].map(i => K.noSh(add(new T.ConeGeometry(3.2 * k * (1 - i * 0.22), 12 * k, 20, 1, true).rotateX(Math.PI), new T.MeshBasicMaterial({ color: [0xff4a10, 0xff8a20, 0xffd040][i], transparent: true, opacity: 0.55 - i * 0.1, depthWrite: false, side: T.DoubleSide }), 0, 6 * k + i * 0.3 * k, 0))); // 밝은 바닥에서도 보이게 일반 섞기
       const em = [0, 1, 2, 3, 4, 5].map(i => K.noSh(add(new T.SphereGeometry(0.35 * k, 6, 5), glowM(0xffc040, 0.9), 0, 0, 0)));
       anims.push(t => { sw.forEach((s, i) => { s.rotation.y = t * (3 + i); }); em.forEach((e, i) => { const a = t * 3 + i * 1.05, h = ((t * 0.5 + i / 6) % 1); e.position.set(Math.cos(a) * 3 * k * (0.4 + h), h * 12 * k, Math.sin(a) * 3 * k * (0.4 + h)); }); }); return { top: 13 * k }; }
 
