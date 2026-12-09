@@ -816,8 +816,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         else if (sp && meta && !(meta.c.steps || []).some(x => /^\s*\[/.test(String(x)))) { const sk = stepSkill(meta.c, i, raw); if (sk && stepKind(meta.c, i, raw) === 'cast') { const hp = htmlText(sp.head).replace(/[\s.:]+$/, '');
             if (hp.startsWith(sk)) { let rest = hp.slice(sk.length).trim(); const pm = rest.match(/^\((.+)\)$/); if (pm) rest = pm[1]; if (!rest || pm) sp.head = rest || (sp.items.length ? sp.items.shift() : ''); }
             li._sk = sk; li._kd = stepKind(meta.c, i, raw); } }
-        if (sp && meta && window.JamEx && window.JamEx(meta.c, meta.ph.id, meta.ci, i)) { const k = htmlText(sp.head).indexOf(':'); if (k > 0) sp.head = htmlText(sp.head).slice(0, k); }
-        if (sp) { const hb = document.createElement('b'); if (li._sk) { const tg = document.createElement('span'); tg.className = 'stk' + (li._kd && li._kd !== 'cast' ? ' ' + li._kd : ''); tg.textContent = li._sk + (li._kd === 'prep' ? ' ' + (li._sx || '전조') : ''); hb.appendChild(tg); } hb.appendChild(document.createTextNode(htmlText(sp.head))); li.appendChild(hb); const ex = meta && window.JamEx ? window.JamEx(meta.c, meta.ph.id, meta.ci, i) : ''; if (ex) { const d = document.createElement('div'); d.className = 'stx'; String(htmlText(ex)).split(/(?<=[.!?])\s+/).filter(Boolean).forEach(t => { const ln = document.createElement('div'); ln.textContent = t; d.appendChild(ln); }); li.appendChild(d); } else sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
+        if (sp && meta && window.JamEx && window.JamEx(meta.c, meta.ph.id, meta.ci, i)) { const ht = htmlText(sp.head); let k = -1; for (let j = 0, dp = 0; j < ht.length; j++) { const ch = ht[j]; if (ch === '(' || ch === '（') dp++; else if (ch === ')' || ch === '）') dp = Math.max(0, dp - 1); else if (ch === ':' && !dp) { k = j; break; } } let hh = k > 0 ? ht.slice(0, k) : ht; const op = hh.lastIndexOf('('); if (op > 0 && hh.indexOf(')', op) < 0) hh = hh.slice(0, op); sp.head = hh.trim(); }
+        if (sp) { const hb = document.createElement('b'); if (li._sk) { const tg = document.createElement('span'); tg.className = 'stk' + (li._kd && li._kd !== 'cast' ? ' ' + li._kd : ''); tg.textContent = li._sk + (li._kd === 'prep' ? ' ' + (li._sx || '전조') : ''); hb.appendChild(tg); } hb.appendChild(document.createTextNode(htmlText(sp.head))); li.appendChild(hb); const ex = meta && window.JamEx ? window.JamEx(meta.c, meta.ph.id, meta.ci, i) : ''; if (ex) { const d = document.createElement('div'); d.className = 'stx'; String(htmlText(ex)).split(/(?<=[.!?])\s+/).filter(Boolean).forEach(t => { const ln = document.createElement('div'); ln.innerHTML = window.JamEm ? window.JamEm(t) : t.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])); d.appendChild(ln); }); li.appendChild(d); } else sp.items.forEach(x => { const d = document.createElement('div'); d.className = 'stb'; d.textContent = '• ' + htmlText(x); li.appendChild(d); }); }
         else li.textContent = t; }
       if (meta) { li.setAttribute('data-why', meta.key + '|#' + i); if (hasStepWhy(meta.key, i)) li.classList.add('has-why'); li.setAttribute('data-star', '1'); }
       const go = () => R && R.gotoLine && R.gotoLine(i);
@@ -1335,14 +1335,15 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     pawnsE.forEach(e => { e.pos = [e.p0, e.p0]; e.paths = []; });
     if (carry) {
       pawnsE.forEach(e => { if (carry.pawns[e.role]) e.carry = carry.pawns[e.role]; });
-      const used = new Set();
+      // 같은 이름 물체(구체·지뢰 등)가 여럿이면 가장 가까운 것끼리 짝지음 → 제자리 물체는 안 움직임
+      const used = new Set(), pairs = [];
       ENT.forEach(e => {
         if (e.kind !== 'unit') return;
         const o = items[e.idx]; e.home = [e.g.position.x, e.g.position.z];
-        const key = o.b ? 'b:' + o.b : o.m ? 'm:' + o.m : '';
-        const k = key ? carry.units.findIndex((c, ci) => !used.has(ci) && c.key === key) : -1;
-        if (k >= 0) { used.add(k); e.carry = carry.units[k].pos; }
+        const key = o.b ? 'b:' + o.b : o.m ? 'm:' + o.m : ''; if (!key) return;
+        carry.units.forEach((c, ci) => { if (c.key === key) pairs.push({ e, ci, d: Math.hypot(c.pos[0] - e.home[0], c.pos[1] - e.home[1]) }); });
       });
+      const done = new Set(); pairs.sort((x, y) => x.d - y.d).forEach(p => { if (used.has(p.ci) || done.has(p.e)) return; used.add(p.ci); done.add(p.e); p.e.carry = carry.units[p.ci].pos; });
       STEPS[0].name = '이어서'; STEPS[0].cap = '앞 기믹 자리에서 다음 위치로 이동'; STEPS[0].dur = 1.4;
     }
     ENT.forEach(e => { e.at = e.kind === 'pawn' || e.kind === 'unit' ? 0 : 1; });

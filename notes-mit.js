@@ -452,5 +452,8 @@
     return { tag, kd, head: head.replace(/<\/?b>/g, ''), items: parts.map(x => dot(fixTags(x))).filter(x => plainLen(x) > 0) };
   }
 
+  /* 공략 설명 한 줄에서 중요한 부분을 굵게: 역할(T1·H2·D3), 숫자+단위(5m·9겹·60초), 위험(즉사·전멸·넉백), 꼭·절대·반드시 뒤 한 마디 */
+  const EM_RE = /(\b(?:T[12]|H[12]|D[1-4]|MT|ST)\b|\d+(?:[.~]\d+)?\s?(?:m|초|겹|번째|번|명|개|%|연타|회|발|시)(?![a-z])|즉사|전멸|넉백|큰 피해|두 번 맞|(?:꼭|절대|반드시|절대로)\s+\S+)/g;
+  window.JamEm = t => String(t).replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])).replace(EM_RE, '<b>$1</b>');
   window.JamMit = { sorted: SORTED, merged: MERGED, mitSteps, splitStep, fx: k => FX[k] || [], fxHtml, fxNames, fxColor, phaseHtml, kitHtml, plan, setOfPhase, _FX: FX, _EV: EV };
 })();

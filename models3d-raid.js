@@ -213,9 +213,9 @@
     if (/어둠의 꼬리|tail of darkness/i.test(n)) return wyrm(K, { k: B * 0.75, m: S(0x1a1820, { roughness: 0.4 }), bel: S(0x3a3048), wm: mem(0x2a1a3a), eye: 0xb060ff, core: 0x8a3aff, biped: 1 });
     if (/빛의 송곳니|fang of light/i.test(n)) return wyrm(K, { k: B * 0.75, m: S(0xf0e8d0, { roughness: 0.35 }), bel: S(0xfff8e8), hm: S(0xe0b84a, { metalness: 0.7 }), wm: mem(0xfff0c8), eye: 0x60c0ff, core: 0xfff0a0, biped: 1 });
     if (/메라시디아/.test(n)) { // 와이번 · 유령 · 그림자/폭풍/선혈/고통/돌풍/원죄
-      const tint = /그림자/.test(n) ? 0x2a2a3a : /폭풍/.test(n) ? 0x5ac8e0 : /선혈/.test(n) ? 0xc02030 : /고통/.test(n) ? 0x8a3ac0 : /돌풍/.test(n) ? 0x5ac070 : /원죄/.test(n) ? 0x6a1020 : /유령/.test(n) ? 0x8a9ab8 : 0x4a6a3a;
-      const gh = /유령|그림자|폭풍|선혈|고통|돌풍|원죄/.test(n), m = gh ? ghostM(tint) : S(tint, { roughness: 0.5 });
-      return wyrm(K, { k: B * (gh ? 0.7 : 0.78), m, bel: gh ? m : S(0xc8b888), hm: gh ? ghostM(0xe8e8ff) : undefined, wm: gh ? ghostM(tint) : mem(0x6a5a3a), bm: gh ? m : undefined, eye: gh ? 0xffffff : 0xffb020, biped: 1, ghost: gh, span: 15 });
+      const tint = /그림자/.test(n) ? 0x2a2a3a : /폭풍/.test(n) ? 0x5ac8e0 : /선혈/.test(n) ? 0xc02030 : /고통/.test(n) ? 0x8a3ac0 : /돌풍/.test(n) ? 0x5ac070 : /원죄/.test(n) ? 0x6a1020 : /유령/.test(n) ? 0x5a6aa8 : 0x4a6a3a;
+      const gh = /유령|그림자|폭풍|선혈|고통|돌풍|원죄/.test(n), m = gh ? ghostM(tint) : S(tint, { roughness: 0.5 }); if (gh) { m.opacity = 0.82; m.emissiveIntensity = 0.55; } // 밝은 바닥 위에서도 보이게 (0.55면 거의 투명)
+      return wyrm(K, { k: B * (/유령/.test(n) ? 1.25 : gh ? 0.7 : 0.78), m, bel: gh ? m : S(0xc8b888), hm: gh ? ghostM(0xe8e8ff) : undefined, wm: gh ? ghostM(tint) : mem(0x6a5a3a), bm: gh ? m : undefined, eye: gh ? 0xffffff : 0xffb020, biped: 1, ghost: gh, span: 15 });
     }
     if (/날개도마뱀/.test(n)) { const m = /암흑물질/.test(n) ? dmM() : S(C.getHex()); return wyrm(K, { k: B * 0.5, m, wm: mem(0x3a2a4a), eye: 0xd080ff, biped: 1, span: 13 }); }
 

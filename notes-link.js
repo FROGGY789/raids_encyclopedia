@@ -96,7 +96,7 @@
         <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
           ${svg ? `<div style="flex:1 1 300px;max-width:360px;min-width:240px;background:var(--card,#f4f3f7);border-radius:12px;padding:10px">${svg}${c.cap ? `<p style="margin:8px 0 0;color:var(--sub,#6f6c78);font-size:12px;line-height:1.5;word-break:keep-all">${esc(txt(c.cap))}</p>` : ''}</div>` : ''}
           <div style="flex:1 1 320px;min-width:0">${!svg && c.cap ? `<p style="margin:0 0 8px;color:var(--sub,#6f6c78);font-size:13px;word-break:keep-all">${esc(txt(c.cap))}</p>` : ''}
-            <ol style="margin:0 0 8px;padding-left:20px;line-height:1.6;font-size:14px;word-break:keep-all">${(c.steps || []).map((x, i) => { const e = ex(i); return `<li style="margin-bottom:6px"><b>${x}</b>${e ? `<div style="font-size:13px;color:var(--sub,#5a5766);border-left:2px solid #dcd8e6;padding-left:8px;margin-top:3px">${esc(e)}</div>` : ''}</li>`; }).join('')}</ol>
+            <ol style="margin:0 0 8px;padding-left:20px;line-height:1.6;font-size:14px;word-break:keep-all">${(c.steps || []).map((x, i) => { const e = ex(i); return `<li style="margin-bottom:6px"><b>${x}</b>${e ? `<div style="font-size:13px;color:var(--sub,#5a5766);border-left:2px solid #dcd8e6;padding-left:8px;margin-top:3px">${window.JamEm ? window.JamEm(e) : esc(e)}</div>` : ''}</li>`; }).join('')}</ol>
             ${c.tip ? `<p style="margin:0 0 10px;font-size:13px;background:#fff6e0;border-radius:10px;padding:8px 10px">💡 ${c.tip}</p>` : ''}
             <div style="display:flex;gap:8px;flex-wrap:wrap">${!svg && c.d && window.Arena3D ? `<button type="button" class="d3" style="${B};background:#2a6fd0;color:#fff">▶ 3D로 보기</button>` : ''}</div>
           </div></div>`
