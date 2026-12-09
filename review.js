@@ -179,7 +179,7 @@ html.jh-on .rv-fab{display:none}
 .rv .fights button{font-size:12.5px;padding:6px 10px;background:var(--bg,#f6f5f8);border:1px solid var(--line,#dddbe2)}
 .rv .fights button.kill{border-color:#3fbf7f;color:#1f8a55}
 .rv .fights button.trash{opacity:.8;font-size:12px}
-.rv .serif{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;letter-spacing:-.01em}
+.rv .serif{font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em}
 .rv .dgrade b{display:inline-block;min-width:20px;text-align:center;border-radius:6px;color:#fff;font-weight:900;margin-right:2px}.rv .dgrade .gS{background:#7b4fd6}.rv .dgrade .gA{background:#2e9e55}.rv .dgrade .gB{background:#3f7fd6}.rv .dgrade .gC{background:#e58a00}.rv .dgrade .gD{background:#d6113f}
 .rv .dsty{display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px}
 @media(max-width:900px){.rv .dsty{grid-template-columns:1fr}.rv .dside{display:flex;flex-wrap:wrap;gap:4px}.rv .dside .dlab{width:100%}}
@@ -847,7 +847,9 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     [0, 25, 50, 75, 100].forEach(v => { svg += `<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".07"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`; });
     svg += `<polyline points="${rows.map((r, i) => `${X(i)},${Y(remain(r))}`).join(' ')}" fill="none" stroke="#d6113f" stroke-width="2.5"/>`;
     rows.forEach((r, i) => { svg += `<circle cx="${X(i)}" cy="${Y(remain(r))}" r="5" fill="${r.x.f.kill ? '#2e9e55' : '#d6113f'}"><title>${r.i}트 · ${r.x.f.kill ? '클리어' : remain(r).toFixed(1) + '% 남음'}</title></circle><text x="${X(i)}" y="${H - 10}" text-anchor="middle">${r.i}트</text>`; });
-    if (done.length) { svg += `<polyline points="${rows.map((r, i) => r.s ? `${X(i)},${Ys(r.s.score)}` : '').filter(Boolean).join(' ')}" fill="none" stroke="#7b68d6" stroke-width="2" stroke-dasharray="5 4"/>`; rows.forEach((r, i) => { if (r.s) svg += `<circle cx="${X(i)}" cy="${Ys(r.s.score)}" r="4" fill="#7b68d6"><title>${r.i}트 · ${r.s.score}점</title></circle>`; }); }
+    // 보라 점선 = 파티 평균 점수 (내 점수는 1:1 과외에서)
+    const pav = r => r.s && r.s.party && r.s.party.length ? r.s.party.reduce((a, p) => a + p.score, 0) / r.s.party.length : null;
+    if (done.length) { svg += `<polyline points="${rows.map((r, i) => pav(r) != null ? `${X(i)},${Ys(pav(r))}` : '').filter(Boolean).join(' ')}" fill="none" stroke="#7b68d6" stroke-width="2" stroke-dasharray="5 4"/>`; rows.forEach((r, i) => { const v = pav(r); if (v != null) svg += `<circle cx="${X(i)}" cy="${Ys(v)}" r="4" fill="#7b68d6"><title>${r.i}트 · 파티 평균 ${Math.round(v)}점</title></circle>`; }); }
     svg += '</svg>';
     // ② 그날 트라이: 전반 vs 후반으로 나눠서 나아진 것 / 아직 부족한 것 (바로 앞 한 판보다 흐름이 보임)
     const dk = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -869,7 +871,6 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       cmp('파티 평균 점수', avA(E1.map(pAvg)), avA(E2.map(pAvg)), v => Math.round(v) + '점', true, 1);
       cmp('파티 GCD 적용', avA(E1.map(pUp)), avA(E2.map(pUp)), v => (v * 100).toFixed(1) + '%', true, .005);
       cmp('버틴 시간', avA(E1.map(r => r.x.f.endTime - r.x.f.startTime)), avA(E2.map(r => r.x.f.endTime - r.x.f.startTime)), v => mmss(v), true, 5000);
-      cmp('내 점수', avA(E1.map(r => r.s ? r.s.score : null)), avA(E2.map(r => r.s ? r.s.score : null)), v => Math.round(v) + '점', true, 1);
     }
     // 반복되는 실수: 여러 트라이에서 같은 원인으로 죽거나 같은 공격을 혼자 맞음
     const cnt = new Map(); done.forEach(r => { (r.s.myDeaths || []).forEach(d => cnt.set('사망 · ' + d.by, (cnt.get('사망 · ' + d.by) || 0) + 1)); (r.s.mistNames || []).forEach(m => cnt.set('혼자 맞음 · ' + m, (cnt.get('혼자 맞음 · ' + m) || 0) + 1)); });
@@ -891,8 +892,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const kills = rows.filter(r => r.x.f.kill).length, bestAll = kills ? 0 : Math.min(...rows.map(remain)), pa = rows.map(pAvg).filter(v => v != null);
     const kpis = `<div class="kpis"><div><span>트라이</span><b>${rows.length}번</b><small>${dayLbl ? `${esc(dayLbl)} ${DR === dayRows ? DR.length + '번' : ''}` : ''}</small></div><div><span>${kills ? '클리어' : '최고 기록'}</span><b>${kills ? kills + '번' : bestAll.toFixed(1) + '%'}</b><small>${kills ? `첫 클리어 ${rows.find(r => r.x.f.kill).i}트` : `${rows.find(r => remain(r) === bestAll).i}트 · 보스 남은 HP`}</small></div><div><span>트라이당 파티 사망</span><b>${(avA(rows.map(r => r.s ? r.s.partyDeaths : r.x.deaths)) || 0).toFixed(1)}번</b><small>모든 트라이 평균</small></div><div><span>파티 평균 점수</span><b>${pa.length ? Math.round(pa[pa.length - 1]) + '점' : '-'}</b><small>${pa.length >= 2 ? `처음 ${Math.round(pa[0])}점 → 마지막` : '마지막 트라이'}</small></div></div>`;
     const bwLi = x => { const m = String(x).match(/^(.*\S)\s+(\S+)\s*→\s*(\S+)$/); return m ? `<li><span>${esc(m[1])}</span><span class="v">${esc(m[2])}<i>→</i>${esc(m[3])}</span></li>` : `<li><span>${esc(x)}</span></li>`; };
-    body.innerHTML = tabsH + kpis + `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" style="${tjSty(r)}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${r.s ? ` · ${r.s.score}점` : ''}</small></button>`).join('')}</div>
-      <div class="dtwo"><section><h3 class="serif">트라이 흐름 <small>빨강 = 보스 남은 HP(낮을수록 좋음) · 보라 점선 = 내 점수</small></h3>${svg}</section>
+    body.innerHTML = tabsH + kpis + `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" style="${tjSty(r)}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${pAvg(r) != null ? ` · 파티 ${Math.round(pAvg(r))}점` : ''}</small></button>`).join('')}</div>
+      <div class="dtwo"><section><h3 class="serif">트라이 흐름 <small>빨강 = 보스 남은 HP(낮을수록 좋음) · 보라 점선 = 파티 평균 점수</small></h3>${svg}</section>
       <section><h3 class="serif">${esc(dayLbl)} 트라이 ${DR.length}번 <small>${E2.length ? `전반 ${E1.length}트 → 후반 ${E2.length}트 흐름` : '트라이가 2번 이상이면 흐름이 보임'}</small></h3>
         <div class="bw2"><div class="good"><b>🌱 나아진 것</b>${better.length ? '<ul>' + better.map(bwLi).join('') + '</ul>' : '<p class="hint">눈에 띄게 달라진 건 아직 없음</p>'}</div>
         <div class="badd"><b>🔧 아직 부족한 것</b>${worse.length ? '<ul>' + worse.map(bwLi).join('') + '</ul>' : '<p class="hint">전반보다 나빠진 건 없음 👍</p>'}</div></div>

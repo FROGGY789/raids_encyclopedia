@@ -145,6 +145,13 @@
 .mkc .big.neg .v{color:#b3262b}.mkc .big.na .v{color:var(--sub);font-size:22px}
 .mkc .big .v small{font-size:15px;margin-left:3px}
 .mkc .big .r{text-align:right;font-size:13px;font-weight:600;color:#17703e;line-height:1.5}.mkc .big.neg .r{color:#b3262b}
+.mkc .usex{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mkc .ug{display:grid;gap:6px;align-content:start;min-width:0}.mkc .uh{font-size:12px;font-weight:800;color:var(--sub)}
+.mkc .use{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--soft);transition:background .15s,transform .15s}.mkc .use:hover{background:#ece8fb;transform:translateY(-1px)}.mkc .use:focus-visible{outline:2px solid #5b4be0}
+.mkc .use .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;overflow:hidden;background:#fff;font-size:17px}.mkc .use .ic img{width:100%;height:100%}.mkc .use .un{min-width:0}.mkc .use .un b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkc .use .un small{display:block;font-size:11px;color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkc .use .uv{text-align:right;white-space:nowrap}.mkc .use .uv b{display:block;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}.mkc .use .uv b.p{color:var(--good)}.mkc .use .uv b.m{color:var(--bad)}.mkc .use .uv small{display:block;font-size:10.5px;color:var(--sub);font-weight:600}
+.mkc .usex .none{margin:0;font-size:12.5px;color:var(--sub);padding:8px 2px}.mkc .uft{margin:6px 0 0;font-size:11.5px;color:var(--sub);font-weight:600}
+@media(max-width:1300px){.mkc .usex{grid-template-columns:1fr}}
+@media(prefers-color-scheme:dark){.mkc .use .ic{background:#2a2734}.mkc .use:hover{background:#2f2a44}}
 .mkc .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 4px}
 .mkc .facts div{background:var(--soft);border-radius:12px;padding:9px 10px;min-width:0}
 .mkc .facts span{display:block;font-size:11.5px;font-weight:600;color:var(--sub)}
@@ -266,6 +273,11 @@
 `;
   let st = null;
   const DS = {};
+  // 채집템 → 그걸 재료로 쓰는 레시피 (jtree.json: 레시피 → [완성품, 재료id, 1회 수량, 깊이, ...] · 깊이 0 = 바로 넣는 재료)
+  let JTP = null, USE = null;
+  function useIndex(A) {
+    return JTP || (JTP = A.getJSON('jtree.json').then(t => { const m = new Map(); for (const [rid, a] of Object.entries(t.r || {})) for (let i = 1; i + 2 < a.length; i += 3) { const id = a[i], l = m.get(id) || m.set(id, []).get(id), o = l.find(u => u.rid === +rid), amt = a[i + 2] === 0 ? a[i + 1] : null; if (!o) l.push({ rid: +rid, amt }); else if (amt && !o.amt) o.amt = amt; } USE = m; return m; }).catch(e => { JTP = null; throw e; }));
+  }
   let MAKE = load(MKEY, {}), makeVer = 1;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
@@ -538,6 +550,25 @@
       <div class="srv" style="margin-top:10px"><div class="h"><span>서버</span><span></span><b>최저 매물</b><b>7일 중앙값</b></div>${d.worlds.filter(w => w.key !== 'dc').map(w => `<div class="${w.key === C.key ? 'cur' : ''}"><span>${esc(w.name)}</span><span style="font-size:11.5px;color:var(--sub);font-weight:500">매물 ${w.listings} · 업로드 ${esc(w.uploaded)}</span><b>${gil(w.min)}</b><b class="n">${gil(w.median7)}</b></div>`).join('')}</div>
       <div class="note">${NOCOST ? '판매가는 방금 받은 최근 7일 판매 중앙값, 남는 돈은 판매세만 뺀 값이에요. 매시간 표보다 더 최신이에요.' : ''}</div>${NOCOST ? '' : `<div class="note">재료비는 지금 올라온 매물을 필요한 만큼 싼 것부터 샀다고 치고 다시 셌어요 (구매세 ${Math.round((C.meta.buyerTax || 0.05) * 100)}% 포함). 매시간 표보다 더 최신이에요.</div>`}</div>`;
   }
+  let useBusy = false, useErr = null;
+  function usesHtml(r, C) {
+    if (!G) return '';
+    const cname = 'craft-' + (QK[C.S.quality] || 'nq'), cds = DS[cname];
+    const head = `<div class="sec">🔨 이걸로 만들면 <small>${esc(C.S.quality)} 제작 시세 · 중간재료로 들어가는 것까지</small></div>`;
+    if (!USE || !cds || !cds.rows) {
+      if (!useBusy && !useErr) { useBusy = true; Promise.all([useIndex(A), dataset(cname)]).then(() => { useBusy = false; draw(); }, e => { useBusy = false; useErr = e; draw(); }); }
+      return head + (useErr ? `<div class="why">제작 정보를 못 받았어요 (${esc(useErr.message)}) <button type="button" class="btn2 ghost" data-useretry="1">다시</button></div>` : '<div class="loading"><span class="spin"></span>이 재료로 만드는 템 찾는 중… (처음 한 번)</div>');
+    }
+    const byId = cds._byId || (cds._byId = new Map(cds.rows.map(o => [o.id, o])));
+    const L = (USE.get(r.item || r.id) || []).map(u => { const row = byId.get(u.rid); if (!row) return null; const s = view(cds, row, C.key); return { u, row, s, net: s.sell != null && row.cost != null ? s.sell * (1 - C.tax) - row.cost : null }; }).filter(Boolean);
+    if (!L.length) return head + '<div class="usex"><p class="none">이걸 재료로 쓰는 제작 레시피가 없어요.</p></div>';
+    const prof = L.filter(o => o.net != null && (o.s.sales || 0) > 0).sort((a, b) => b.net - a.net).slice(0, 2);
+    const lst = L.filter(o => (o.s.listings || 0) > 0).sort((a, b) => b.s.listings - a.s.listings).slice(0, 2);
+    const it = (o, v) => `<button type="button" class="use" data-craftq="${esc(o.row.name)}" title="⚒️ 제작 수익에서 열기"><span class="ic" aria-hidden="true">${iconOf(o.row)}</span><span class="un"><b>${esc(o.row.name)}</b><small>${esc(o.row.job)} Lv${o.row.level} · ${o.u.amt ? `1회 ${gil(o.u.amt)}개 넣음` : '중간재료 거쳐 들어감'}</small></span><span class="uv">${v}</span></button>`;
+    return head + `<div class="usex"><div class="ug"><div class="uh">💰 제일 많이 남는 제작품</div>${prof.length ? prof.map(o => it(o, `<b class="${o.net >= 0 ? 'p' : 'm'}">${sgn(o.net)}길</b><small>개당 남는 돈</small>`)).join('') : '<p class="none">최근 팔린 제작품이 없어요</p>'}</div>
+      <div class="ug"><div class="uh">🏪 매물이 제일 많은 제작품</div>${lst.length ? lst.map(o => it(o, `<b>${gil(o.s.listings)}건</b><small>지금 매물</small>`)).join('') : '<p class="none">매물이 없어요</p>'}</div></div>
+      <p class="uft">레시피 ${gil(L.length)}개에 쓰여요 · 누르면 ⚒️ 제작 수익에서 열려요</p>`;
+  }
   function detHtml(ds, x, C) {
     if (!x) return `<div class="empty">왼쪽 목록에서 템을 누르면<br>남는 돈 계산 · 가격 추이 · 서버별 값${NOCOST ? '' : ' · 재료'}${XX ? ' · 교환 장소' : ''}${NOCOST && !XX ? '이' : '가'} 여기 나와요.</div>`;
     const r = x.r, m = NOCOST ? null : detailOf(ds, r), meta = C.meta; let d = m && m.d;
@@ -561,7 +592,7 @@
       <div class="facts"><div><span>하루 판매</span><b>${perDayTxt(x.perDay)}개</b></div><div><span>지금 매물</span><b>${gil(x.s.listings)}건</b></div><div><span>최저 매물</span><b>${gil(x.s.minListing)}</b></div><div><span>다 팔리는 데</span><b>${x.s.sellDays == null ? '-' : '~' + Math.ceil(x.s.sellDays) + '일'}</b></div></div>
       ${!x.scope ? `<div class="why" style="margin-top:8px">내 설정 레벨 밖이에요 (${esc(EC ? r.craftJob : r.job)} Lv${r.level}) — ⚙️ 내 설정에서 바꿀 수 있어요.</div>` : x.reasons && x.reasons.length ? `<div class="why" style="margin-top:8px">지금 필터에서 빠져요: ${esc(x.reasons.join(' · '))}</div>` : ''}
       <div class="sec">돈 계산 <small>판매가는 ${periodTxt(meta)} 판매 중앙값·매물 보정</small></div>${wfHtml(x.s.sell, C.tax, x.cost, x.net, x)}
-      <div style="margin-top:12px">${liveHtml(x, C)}</div>${EX ? where : ''}
+      <div style="margin-top:12px">${liveHtml(x, C)}</div>${EX ? where : ''}${usesHtml(r, C)}
       ${bds.length ? `<div class="sec">알아둘 것</div><div class="bdg">${bds.map(b => `<div>${badgeTag(b)}<span>${esc(tidy(b.tip || b.detail || ''))}</span></div>`).join('')}</div>` : ''}
       <div class="sec">가격 추이 <small>${tr && tr.change != null ? `처음보다 <b style="color:${tr.change >= 0 ? 'var(--good)' : 'var(--bad)'}">${tr.change >= 0 ? '+' : ''}${tr.change.toFixed(1)}%</b>` : esc(srvName) + ' · 날마다 중앙값'}</small></div>
       ${d ? chart(tr) : '<div class="loading"><span class="spin"></span>상세 받는 중…</div>'}
@@ -710,6 +741,8 @@
   function bind() {
     host.addEventListener('click', e => {
       const t = e.target;
+      { const cq = t.closest('[data-craftq]'); if (cq) { A.go('craft', { q: cq.dataset.craftq }); return; } }
+      if (t.closest('[data-useretry]')) { useErr = null; draw(); return; }
       const row = t.closest('.row[data-id], .best[data-id]');
       if (row && row.dataset.id) { const was = sel; sel = +row.dataset.id; const wasSheet = sheet; sheet = matchMedia('(max-width:960px)').matches; anim.det = was !== sel || (sheet && !wasSheet); anim.sheet = sheet && !wasSheet; draw(); if (!sheet) { const d = host.querySelector('.det'); if (d) d.scrollTop = 0; } else { const d = host.querySelector('.det'); if (d) d.scrollTop = 0; } return; }
       if (t.closest('[data-close]')) { sheet = false; const d = host.querySelector('.det'), s = host.querySelector('.shade'); if (d) d.classList.remove('open'); if (s) s.classList.remove('on'); return; }
