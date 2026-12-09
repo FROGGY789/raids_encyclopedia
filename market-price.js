@@ -160,11 +160,11 @@
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
     try {
       const [cur, hist] = await Promise.all([
-        fetch(`${UNI}/${dc}/${id}?listings=100&entries=0`, { signal: ac.signal }).then(r => { if (r.status === 404) return { listings: [] }; if (!r.ok) throw new Error('Universalis 응답 ' + r.status); return r.json(); }),
+        fetch(`${UNI}/${dc}/${id}?listings=100&entries=0`, { signal: ac.signal }).then(r => { if (r.status === 404) return { listings: [] }; if (!r.ok) throw new Error('시세 서버 응답 ' + r.status); return r.json(); }),
         fetch(`${UNI}/history/${dc}/${id}?entriesWithin=${DAYS * 86400}&entriesToReturn=999`, { signal: ac.signal }).then(r => r.ok ? r.json() : { entries: [] }).catch(() => ({ entries: [] }))
       ]);
       return digest(cur, hist, meta);
-    } catch (e) { throw e.name === 'AbortError' ? new Error('Universalis 가 응답이 없어요') : e; }
+    } catch (e) { throw e.name === 'AbortError' ? new Error('시세 서버가 응답이 없어요') : e; }
     finally { clearTimeout(to); }
   }
   // 받은 걸 화면에 쓸 숫자로만 정리 (판매자 · 구매자 이름은 여기서 버림)
@@ -264,7 +264,7 @@
   function resHtml() {
     if (!sel) return `<div class="card welcome"><div class="big">🔎</div><div><h2>어떤 템 시세가 궁금해요?</h2><p>위에 이름을 치면 한국 서버 5곳의 지금 매물을 바로 받아 와요. 제일 싼 매물 5개, 서버별 최저가 · 매물 수, 최근 14일 판매가까지 한 번에 보여 줘요.</p></div></div>`;
     const D = data[sel.id];
-    if (!D || D.loading) return `<div class="card loading"><span class="spin"></span>${esc(sel.n)} 시세 받는 중… (Universalis)</div>`;
+    if (!D || D.loading) return `<div class="card loading"><span class="spin"></span>${esc(sel.n)} 시세 받는 중…</div>`;
     if (D.err) return `<div class="card empty">시세를 못 받았어요.<br><small>${esc(D.err)}</small><br><button type="button" class="btn2" data-refresh="1" style="margin-top:10px">다시 시도</button></div>`;
     const R = D.r, b = R.best, h = R.home;
     const cheaper = b && h && h.min != null && h !== b ? h.min - b.min : 0;
@@ -275,7 +275,7 @@
           ${b ? `<div class="v">${gil(b.min)}<small>길 · ${esc(b.name)}</small></div><div class="d">${cheaper > 0 ? `${esc(h.name)}(기본 서버)보다 ${gil(cheaper)}길 쌈` : h && h === b ? '기본 서버가 제일 싸요' : '지금 매물 중 최저가'}</div>` : '<div class="v" style="font-size:20px;color:#fff">지금 매물 없음</div><div class="d">한국 서버 5곳 모두 올라온 게 없어요</div>'}</div>
         <div class="card"><div class="k">📦 전체 매물</div><div class="v">${gil(R.total)}<small>건</small></div><div class="d">서버 ${R.worlds.length}곳 합계${R.hqCount ? ` · HQ ${R.hqCount}건` : ''}</div></div>
         <div class="card"><div class="k">🧾 최근 판매가</div><div class="v">${R.sold == null ? '-' : gil(R.sold)}${R.sold == null ? '' : '<small>길</small>'}</div><div class="d">${DAYS}일 판매 ${gil(R.sales)}건 중간값 · 하루 ${R.perDay >= 10 ? Math.round(R.perDay) : R.perDay.toFixed(1)}개 팔림</div></div>
-        <div class="card"><div class="k">⏱ 시세 받은 때</div><div class="v" style="font-size:22px">${esc(R.at)}</div><div class="d">Universalis 실시간 · <button type="button" class="btn2 ghost" data-refresh="1" style="padding:3px 10px;font-size:12px">⟳ 새로</button></div></div>
+        <div class="card"><div class="k">⏱ 시세 받은 때</div><div class="v" style="font-size:22px">${esc(R.at)}</div><div class="d">실시간 · <button type="button" class="btn2 ghost" data-refresh="1" style="padding:3px 10px;font-size:12px">⟳ 새로</button></div></div>
       </div>
       <div class="grid">
         <div class="card pane"><div class="sec">💸 제일 싼 매물 5개 <small>서버 상관없이 싼 순 · 판매자 이름은 안 보여줘요</small></div>
@@ -285,7 +285,7 @@
         <div class="card pane"><div class="sec">🗺 서버별 <small>최저가 · 매물 수 · 매물 올라온 때</small></div>
           <div class="stab"><div class="h"><span>서버</span><span></span><span class="r">최저가</span><span class="r">매물</span><span class="r up">갱신</span></div>
           ${R.worlds.map(w => `<div class="${b && w === b ? 'win' : ''}"><span>${b && w === b ? '👑 ' : ''}${esc(w.name)}${w.home ? '<span class="home">기본</span>' : ''}</span><i style="width:${w.min ? Math.round(w.min / mx * 100) : 0}%"></i><span class="r"><b>${gil(w.min)}</b>${w.minHq != null && w.minNq != null ? `<small>HQ ${gil(w.minHq)}</small>` : w.minHq != null ? '<small>HQ만</small>' : ''}</span><span class="r">${w.count}건</span><span class="r up">${esc(ago(w.up))}</span></div>`).join('')}</div>
-          <div class="note">「갱신」은 그 서버 매물을 누군가 마지막으로 Universalis 에 올린 때예요. 오래됐으면 지금 게임이랑 다를 수 있어요.${R.worlds.some(w => w.sold != null) ? ` · 서버별 최근 판매가: ${R.worlds.filter(w => w.sold != null).map(w => `${esc(w.name)} ${gil(w.sold)}`).join(' · ')}` : ''}</div>
+          <div class="note">「갱신」은 그 서버 매물 정보가 마지막으로 올라온 때예요. 오래됐으면 지금 게임이랑 다를 수 있어요.${R.worlds.some(w => w.sold != null) ? ` · 서버별 최근 판매가: ${R.worlds.filter(w => w.sold != null).map(w => `${esc(w.name)} ${gil(w.sold)}`).join(' · ')}` : ''}</div>
           ${link ? `<div class="sec">이 템으로 돈 벌기</div><div class="links">${link}</div>` : ''}</div>
       </div>`;
   }

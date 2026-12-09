@@ -530,7 +530,7 @@
   function liveHtml(x, C) {
     const L = liveMap[x.r.id];
     if (!L) return `<button type="button" class="btn2 ghost" data-live="1">⚡ 지금 시세로 다시 계산</button>`;
-    if (L.loading) return `<div class="live"><div class="lh"><span><span class="spin"></span>Universalis에서 지금 시세 받는 중…</span></div></div>`;
+    if (L.loading) return `<div class="live"><div class="lh"><span><span class="spin"></span>지금 시세 받는 중…</span></div></div>`;
     if (L.err) return `<div class="live"><div class="lh"><span>⚡ 지금 시세를 못 받았어요</span><button type="button" class="btn2 ghost" data-live="1">다시</button></div><div class="note">${esc(L.err)}</div></div>`;
     const d = L.data, cur = d.worlds.find(w => w.key === C.key) || d.worlds[0];
     return `<div class="live"><div class="lh"><span>⚡ 방금 받은 시세 <small>${esc(d.time)} · ${esc(cur.name)} 기준</small></span><button type="button" class="btn2 ghost" data-live="1" style="padding:6px 12px">새로</button></div>

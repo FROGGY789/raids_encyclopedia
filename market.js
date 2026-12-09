@@ -27,6 +27,7 @@
 .jmk-host{background:radial-gradient(60% 50% at 0% 0%,#efe9ff,transparent 70%),radial-gradient(50% 50% at 100% 10%,#ffeede,transparent 70%),radial-gradient(60% 60% at 50% 100%,#e2f4ff,transparent 70%),#f7f6fb!important}
 .jmk{--ink:#16151a;--sub:#6f6c78;--line:#e7e4ef;--ac:#221d3d;--up:#1f9d55;--dn:#e5484d;--gold:#d99a00;--card:#ffffffe8;color:var(--ink);max-width:1560px;margin:0 auto;padding:78px clamp(16px,3vw,40px) 70px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jmk *{box-sizing:border-box}
+.jmk .jmk-cr{margin:36px 0 0;text-align:center;font-size:10.5px;line-height:1.6;color:#9a96aa;font-weight:500;letter-spacing:-.01em}
 .jmk .top{display:flex;align-items:flex-end;gap:12px 18px;flex-wrap:wrap;margin-bottom:14px;min-width:0}
 .jmk h1{margin:0;font:700 clamp(34px,4vw,50px)/1 'Gowun Batang',serif;letter-spacing:-.04em}
 .jmk .lead{margin:8px 0 0;color:var(--sub);font-size:13.5px;line-height:1.6;max-width:620px}
@@ -197,7 +198,7 @@
       </section>
       <section class="card"><h3>🧹 되돌리기</h3><p class="hint">설정을 처음 값으로 돌려요. 장바구니 · 트래킹 · 일지는 그대로 남아요.</p>
         <button type="button" class="btn ghost" data-reset="1">기본값으로 되돌리기</button>
-        <div class="foot">시세 출처: Universalis (한국 데이터센터) · 템 아이콘: XIVAPI · 원본 계산: 에오르제아에서 장사꾼으로 살아남기</div>
+        <div class="foot">원본 계산: 에오르제아에서 장사꾼으로 살아남기</div>
       </section></div>`;
   }
   function render() {
@@ -211,7 +212,7 @@
     const prevOn = host.querySelector('.seg .on'), from = prevOn ? [prevOn.offsetLeft, prevOn.offsetWidth] : null, swapped = drawnTab !== tab; drawnTab = tab;
     host.innerHTML = `<div class="jmk"><div class="top"><div><h1>장터</h1><p class="lead">한국 서버 거래소 시세로 뭘 만들어 팔면 남는지 알려 줘요. 시세는 매시간 새로 받아요.</p></div>${updHtml()}</div>
       <nav class="seg ind-on" aria-label="장터 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(t => `<button type="button" data-tab="${t.k}" class="${t.k === tab ? 'on' : ''}"${t.k === tab ? ' aria-current="page"' : ''}>${esc(t.t)}</button>`).join('')}</nav>
-      <div class="jmk-body${swapped && from ? ' mk-in' : ''}">${body}</div><div class="toast" role="status" aria-live="polite"></div></div>`;
+      <div class="jmk-body${swapped && from ? ' mk-in' : ''}">${body}</div><p class="jmk-cr">FINAL FANTASY XIV 의 아이템 이름 · 아이콘 등 게임 이미지와 데이터의 저작권은 SQUARE ENIX 에 있어요. © SQUARE ENIX CO., LTD. All Rights Reserved.</p><div class="toast" role="status" aria-live="polite"></div></div>`;
     // 탭 밑 동그란 표시가 이전 탭 자리에서 새 탭으로 미끄러짐
     const ind = host.querySelector('.seg .ind'), nb = host.querySelector('.seg .on');
     if (ind && nb) { const to = [nb.offsetLeft, nb.offsetWidth], put = a => { ind.style.transform = `translateX(${a[0]}px)`; ind.style.width = a[1] + 'px'; };
