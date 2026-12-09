@@ -441,7 +441,7 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-h.end{border-radius:2px;transform-origin:center;border-color:#1f6fd1;width:13px;height:13px;margin:-6.5px 0 0 -6.5px}.a3d-h.end::after{content:"";position:absolute;inset:2px;background:#1f6fd1;border-radius:1px}.a3d-h.end:hover,.a3d-h.end.on{background:#cfe2ff}
 .a3d-legend{position:absolute;left:12px;top:58px;z-index:3;display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--a3d-sub);background:color-mix(in srgb,var(--a3d-bg) 80%,transparent);padding:5px 10px;border-radius:8px;pointer-events:none}
 .a3d-legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border:2px solid #7b61ff;border-radius:50%;background:#fff}.a3d-legend i.s{border-color:#e0533c;border-radius:2px}.a3d-legend i.r{border-color:#2a8f5f}.a3d-legend i.e{border-color:#1f6fd1;border-radius:1px;background:#1f6fd1}
-.a3d-hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--a3d-sub);pointer-events:none;background:color-mix(in srgb,var(--a3d-bg) 75%,transparent);padding:3px 8px;border-radius:6px}
+.a3d-hint{position:absolute;left:12px;bottom:44px;font-size:12px;color:var(--a3d-sub);pointer-events:none;background:color-mix(in srgb,var(--a3d-bg) 75%,transparent);padding:3px 8px;border-radius:6px}
 .a3d-load{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:10px;font-size:15px;font-weight:700;color:var(--a3d-ink);text-align:center;padding:24px;background:var(--a3d-bg);z-index:3}
 .a3d-load small{display:block;font-size:12px;font-weight:500;color:var(--a3d-sub)}
 .a3d-cap{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:10px;align-items:center;pointer-events:none}
@@ -527,6 +527,23 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 .a3d-bar button.a3d-sw .tr::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
 .a3d-bar button.a3d-sw[aria-checked=true] .tr{background:#2e9e55}
 .a3d-bar button.a3d-sw[aria-checked=true] .tr::after{transform:translateX(16px)}
+/* 아래 메뉴: 얇게 */
+.a3d-bar{gap:6px 14px;padding:6px 14px 8px;font-size:12px}
+.a3d-grp{gap:4px}
+.a3d-grp>span{font-size:11.5px;margin-right:1px}
+.a3d-bar button{font-size:12px;min-height:28px;padding:2px 9px}
+.a3d-bar button.role{min-width:34px}
+.a3d-bar button.play{min-width:76px}
+.a3d-bar button.a3d-sw{gap:6px}
+.a3d-bar button.a3d-sw .tr{width:30px;height:18px}
+.a3d-bar button.a3d-sw .tr::after{top:2px;left:2px;width:14px;height:14px}
+.a3d-bar button.a3d-sw[aria-checked=true] .tr::after{transform:translateX(12px)}
+.a3d-bar input[type=range]{max-width:140px}
+/* 메뉴 접기 손잡이: 3D 화면 아래 가운데 (유리 알약) */
+.a3d-bt{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:21;font:700 11.5px/1 Pretendard,system-ui,sans-serif;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--a3d-line) 80%,transparent);background:color-mix(in srgb,var(--a3d-bg) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--a3d-sub);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1);transition:bottom .4s cubic-bezier(.2,.8,.2,1),color .2s}
+.a3d-bt:hover{color:var(--a3d-ink)}
+.a3d-in:fullscreen:not(.barhide):not(.idle) .a3d-bt{bottom:calc(var(--a3d-barh,0px) + 8px)}
+.a3d-in:fullscreen.idle .a3d-bt{opacity:0;pointer-events:none}
 @media(max-width:640px){dialog.a3d{width:100vw;height:100dvh;border-radius:0}.a3d-hint{display:none}.a3d-bar{display:grid;gap:8px;padding:8px 12px 10px}.a3d-grp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.a3d-grp>*{flex:none}.a3d-hd .a3d-hb.nav{display:none}}
 `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -571,12 +588,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     dlg.innerHTML = `<div class="a3d-in">
   <div class="a3d-hd"><h2 id="a3d-title"><span></span><small></small></h2>
     <button class="a3d-hb nav" type="button" data-nav="-1" aria-label="이전 기믹">◀</button><button class="a3d-hb nav" type="button" data-nav="1" aria-label="다음 기믹">▶</button>
-    <button class="a3d-hb side" type="button" aria-pressed="false" hidden>공략 순서</button><button class="a3d-hb bt" type="button" aria-pressed="false" title="아래 조작 바 접기/펴기 (B)">▾ 바 접기</button><button class="a3d-hb fs" type="button" aria-label="전체화면" title="전체화면 (F)">⛶</button><button class="a3d-x" type="button" aria-label="닫기">✕</button></div>
+    <button class="a3d-hb side" type="button" aria-pressed="false" hidden>공략 순서</button><button class="a3d-hb fs" type="button" aria-label="전체화면" title="전체화면 (F)">⛶</button><button class="a3d-x" type="button" aria-label="닫기">✕</button></div>
   <div class="a3d-stage"><div class="a3d-load"></div><div class="a3d-cap" aria-live="polite"></div>
     <div class="a3d-cast" aria-live="polite"><small></small><div class="nm"></div><div class="bar"><i></i></div></div>
     <div class="a3d-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><span>키보드 좌우로 한 단계씩 넘겨요</span></div>
     <div class="a3d-hint">드래그: 회전 · 휠/핀치: 확대 · 우클릭/두 손가락: 이동 · 말 클릭: 강조 + 할 일</div>
-    <div class="a3d-role" aria-live="polite"></div><div class="a3d-pop" role="tooltip"></div><aside class="a3d-side"></aside><div class="a3d-prog"><i></i></div></div>
+    <div class="a3d-role" aria-live="polite"></div><div class="a3d-pop" role="tooltip"></div><aside class="a3d-side"></aside><div class="a3d-prog"><i></i></div><button class="a3d-bt" type="button" aria-pressed="false" title="아래 메뉴 접기/펴기 (B)">▾ 메뉴 접기</button></div>
   <div class="a3d-bar"></div></div>`;
     document.body.appendChild(dlg);
     // 창 크기 조절: 오른쪽 아래 손잡이를 끌기 (크기는 기억됨)
@@ -614,10 +631,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         else wake();
       });
       // 바 높이를 기억해 두고(전체화면에서 설명 칸이 바 위까지만 내려오게) · 접기/펴기 버튼
-      const barT = q('.a3d-hb.bt');
+      const barT = q('.a3d-bt');
       const setBH = () => inner.style.setProperty('--a3d-barh', bar.offsetHeight + 'px');
       if (window.ResizeObserver) new ResizeObserver(setBH).observe(bar);
-      const setHide = on => { inner.classList.toggle('barhide', on); barT.setAttribute('aria-pressed', String(on)); barT.textContent = on ? '▴ 바 펴기' : '▾ 바 접기'; try { localStorage.setItem('jamkeon.a3dBarHide', on ? '1' : ''); } catch (e) {} setBH(); };
+      const setHide = on => { inner.classList.toggle('barhide', on); barT.setAttribute('aria-pressed', String(on)); barT.textContent = on ? '▴ 메뉴 펴기' : '▾ 메뉴 접기'; try { localStorage.setItem('jamkeon.a3dBarHide', on ? '1' : ''); } catch (e) {} setBH(); };
       try { if (localStorage.getItem('jamkeon.a3dBarHide')) setHide(true); } catch (e) {}
       barT.addEventListener('click', () => { setHide(!inner.classList.contains('barhide')); barT.blur(); });
       inner.addEventListener('keydown', e => { if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target.closest && e.target.closest('input, textarea, select'))) { e.preventDefault(); setHide(!inner.classList.contains('barhide')); } });
@@ -693,10 +710,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   try { const v = parseFloat(localStorage.getItem('jamkeon.speed')); if (v >= 0.1 && v <= 2) SPEED = v; } catch (e) {}
   let EDIT = false;        // 편집 모드
   let camState = null;     // 카드 넘길 때 카메라 유지
-  let POP3D = true;        // 3D 안 설명 팝오버
+  const POP3D = false;        // 3D 안 설명 팝오버
   let PEN = false;         // 강조펜 버튼 (터치 기기용). Shift 누른 채 끌어도 됨
-  let LOCKCAM = false;     // 시점 고정: 회전·이동 막음 (확대/축소는 됨)
-  try { POP3D = localStorage.getItem('jamkeon.pop3d') !== '0'; LOCKCAM = localStorage.getItem('jamkeon.lockcam') === '1'; } catch (e) {}
+  const LOCKCAM = false;     // 시점 고정: 회전·이동 막음 (확대/축소는 됨)
   const dirty = () => JSON.stringify(EDITS) !== JSON.stringify(SAVED);
 
   function go(delta, autoplay) {
@@ -731,7 +747,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const steps = meta ? (meta.c.steps || []).map(htmlText) : (opts.steps || []);
     sideBtn.hidden = !steps.length;
     // 전체 · 연속 재생: 공략 순서를 처음부터 펼쳐 둠 (재생 따라 지금 줄이 켜짐)
-    if (CONT && opts.autoplay && steps.length && sideEl.dataset.mode !== 'hist' && sideEl.dataset.mode !== 'tools') { showSteps(); sideEl.classList.add('on'); sideBtn.setAttribute('aria-pressed', 'true'); }
+    if (steps.length && sideEl.dataset.mode !== 'hist' && sideEl.dataset.mode !== 'tools') { showSteps(); sideEl.classList.add('on'); sideBtn.setAttribute('aria-pressed', 'true'); }
     else if (sideEl.classList.contains('on') && sideEl.dataset.mode === 'steps') showSteps();
     else if (sideEl.dataset.mode !== 'hist' && sideEl.dataset.mode !== 'tools') { sideEl.classList.remove('on'); sideBtn.setAttribute('aria-pressed', 'false'); }
     capEl.innerHTML = ''; castEl.style.display = 'none';
@@ -784,7 +800,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   function showSteps() {
     const meta = metaOf(CUR);
     const steps = meta ? (meta.c.steps || []).map(htmlText) : (OPTS.steps || []);
-    sideEl.dataset.mode = 'steps'; sideEl.innerHTML = '';
+    sideEl.dataset.mode = 'steps'; sideEl.innerHTML = ''; sideEl._lastOn = null; sideEl.scrollTop = 0;
     const h = document.createElement('h3'); h.textContent = '공략 순서'; sideEl.appendChild(h);
     const hint = document.createElement('p'); hint.className = 'gohint'; hint.innerHTML = '문장을 누르면 그 장면으로 이동함<br><span class="stl"><i class="stk">기술</i><i class="stk prep">전조 · 대비</i><i class="stk mob">몹</i><i class="stk gim">기믹</i></span>'; sideEl.appendChild(hint);
     const ol = document.createElement('ol'); ol.className = 'go';
@@ -1852,6 +1868,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       GLOW = on >= 0 && meta ? markRefs((meta.c.steps || [])[on]) : new Set();
       if (sideEl.dataset.mode !== 'steps') return;
       sideEl.querySelectorAll('ol.go li').forEach(li => li.classList.toggle('on', +li.dataset.i === on));
+      const onLi = on >= 0 && sideEl.querySelector(`ol.go li[data-i="${on}"]`);
+      if (onLi && sideEl._lastOn !== on) { sideEl._lastOn = on; const sr = sideEl.getBoundingClientRect(), lr = onLi.getBoundingClientRect(); const top = sideEl.scrollTop + (lr.top - sr.top) - Math.max(16, (sr.height - lr.height) / 3); sideEl.scrollTo({ top: Math.max(0, top), behavior: REDUCED ? 'auto' : 'smooth' }); }
     }
     function startStep(i) {
       cur = i;
@@ -1947,15 +1965,6 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       gr.addEventListener('pointerout', e => { if (e.target.closest('button.role')) showPop(null); });
     }
     const gl = grp('표시');
-    const sw = document.createElement('button'); sw.type = 'button'; sw.className = 'a3d-sw'; sw.setAttribute('role', 'switch');
-    sw.setAttribute('aria-checked', String(POP3D)); sw.innerHTML = '<span class="tr" aria-hidden="true"></span>설명 팝오버';
-    sw.addEventListener('click', () => { POP3D = !POP3D; sw.setAttribute('aria-checked', String(POP3D)); try { localStorage.setItem('jamkeon.pop3d', POP3D ? '1' : '0'); } catch (e) {} if (!POP3D) { showPop(null); pageHide(); } });
-    if (meta) gl.appendChild(sw); // 설명 팝오버 스위치는 기믹 노트에서만
-    const lk = document.createElement('button'); lk.type = 'button'; lk.className = 'a3d-sw'; lk.setAttribute('role', 'switch');
-    lk.setAttribute('aria-checked', String(LOCKCAM)); lk.innerHTML = '<span class="tr" aria-hidden="true"></span>시점 고정';
-    lk.title = '켜면 드래그로 시점이 돌거나 밀리지 않음 (휠·핀치 확대는 됨). 편집할 때 편함';
-    lk.addEventListener('click', () => { LOCKCAM = !LOCKCAM; lk.setAttribute('aria-checked', String(LOCKCAM)); try { localStorage.setItem('jamkeon.lockcam', LOCKCAM ? '1' : '0'); } catch (e) {} applyLock(); });
-    gl.appendChild(lk);
     const mo = document.createElement('button'); mo.type = 'button'; mo.className = 'a3d-sw'; mo.setAttribute('role', 'switch');
     mo.setAttribute('aria-checked', String(!REDUCED)); mo.innerHTML = '<span class="tr" aria-hidden="true"></span>애니메이션';
     mo.title = '끄면 장판·이동이 바로 결과로 넘어감 (느린 PC용)';
@@ -1970,7 +1979,6 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     });
 
     /* --- 편집 (관리자) --- */
-    const A = window.JamAdmin;
     if (!meta && OPTS.onEdit) {
       // 시뮬레이터에서 연 3D: 로그인 없이 편집, 바뀐 내용은 시뮬레이터 판에 바로 반영
       const ge = grp('편집');
@@ -2020,86 +2028,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         sv.title = '시뮬레이터 전략으로 저장 (이름이 없으면 자동으로 붙음)'; ge.appendChild(sv);
       }
     }
-    if (A && !A.on && meta) {
-      // 로그인 안 된 상태: 버튼은 보이고, 누르면 관리자 로그인
-      const ge = grp('편집');
-      const b = btn('✎ 편집', null, () => { if (A.login) A.login(); else alert('오른쪽 아래 관리자 버튼으로 로그인 후 가능'); });
-      b.title = '관리자 로그인 후 편집 가능'; ge.appendChild(b);
-    }
-    if (A && A.on && meta) {
-      const ge = grp('편집');
-      ge.appendChild(btn(EDIT ? '편집 끝내기' : '✎ 편집', EDIT, async () => {
-        if (EDIT && dirty() && !await JamUI.confirm('저장 안 한 편집이 있음. 편집 취소하고 끝낼까?')) return;
-        if (EDIT && dirty()) { EDITS = JSON.parse(JSON.stringify(SAVED)); applyAll(); refresh2D(); }
-        EDIT = !EDIT; rebuild();
-      }));
-      if (EDIT) {
-        ge.appendChild(btn('저장', null, async b => {
-          b.disabled = true; b.textContent = '저장 중…';
-          try {
-            const latestTxt = await A.get(EDITS_FILE);
-            const latest = latestTxt ? JSON.parse(latestTxt) : {};
-            if (EDITS[meta.key]) latest[meta.key] = EDITS[meta.key]; else delete latest[meta.key];
-            await A.save(EDITS_FILE, JSON.stringify(latest, null, 1), `기믹 편집: ${meta.ph.name} · ${htmlText(meta.c.h)}`);
-            EDITS = latest; SAVED = JSON.parse(JSON.stringify(latest)); applyAll(); refresh2D();
-            b.textContent = '저장됨'; syncUI();
-            setTimeout(() => { b.textContent = '저장'; b.disabled = false; }, 1500);
-          } catch (e) { alert('저장 실패: ' + e.message); b.textContent = '저장'; b.disabled = false; }
-        }));
-        ge.appendChild(btn('편집 취소', null, () => { EDITS = JSON.parse(JSON.stringify(SAVED)); applyAll(); refresh2D(); rebuild(); }));
-        ge.appendChild(btn('이 기믹 원래대로', null, async () => {
-          if (!EDITS[meta.key]) { alert('이 기믹은 편집한 적 없음 (원래 상태)'); return; }
-          if (!await JamUI.confirm('이 기믹의 위치 편집을 모두 지우고 처음 데이터로 돌림.\n저장을 눌러야 반영됨.', { ok: '되돌리기' })) return;
-          delete EDITS[meta.key]; applyCard(meta.ph, meta.ci); refresh2D(); rebuild();
-        }, 'warn'));
-        ge.appendChild(btn('편집 이력', null, () => showHistory()));
-      }
-    }
     function rebuild() { open(items, Object.assign({}, OPTS, { keepCam: true, autoplay: false })); }
-
-    async function showHistory() {
-      sideEl.dataset.mode = 'hist'; sideEl.classList.add('on'); sideBtn.setAttribute('aria-pressed', 'false');
-      sideEl.innerHTML = '<h3>편집 이력</h3><p style="margin:0;font-size:13px;color:var(--a3d-sub)">불러오는 중…</p>';
-      let list;
-      try { list = await A.history(EDITS_FILE); } catch (e) { sideEl.innerHTML = '<h3>편집 이력</h3>'; sideEl.append('불러오지 못함: ' + e.message); return; }
-      sideEl.innerHTML = '';
-      const h = document.createElement('h3'); h.textContent = '편집 이력 (전체 기믹)'; sideEl.appendChild(h);
-      const note = document.createElement('p'); note.style.cssText = 'margin:0;font-size:12px;color:var(--a3d-sub)';
-      note.textContent = '"이 버전으로 되돌리기"는 그 시점 상태로 모든 기믹 편집을 되돌려서 바로 저장함.'; sideEl.appendChild(note);
-      const close = document.createElement('button'); close.type = 'button'; close.className = 'sbtn'; close.textContent = '닫기';
-      close.addEventListener('click', () => { sideEl.classList.remove('on'); sideEl.dataset.mode = ''; }); sideEl.appendChild(close);
-      const ul = document.createElement('ul'); ul.className = 'hist'; sideEl.appendChild(ul);
-      if (!list.length) { const li = document.createElement('li'); li.textContent = '아직 저장된 편집 없음'; ul.appendChild(li); }
-      list.forEach((c, i) => {
-        const li = document.createElement('li');
-        const m = document.createElement('div'); m.textContent = c.msg;
-        const s = document.createElement('small'); s.textContent = new Date(c.date).toLocaleString('ko-KR') + (i === 0 ? ' · 현재' : '');
-        li.append(m, s);
-        if (i > 0) {
-          const b = document.createElement('button'); b.type = 'button'; b.textContent = '이 버전으로 되돌리기';
-          b.addEventListener('click', async () => {
-            if (!await JamUI.confirm(`${s.textContent} 버전으로 모든 기믹 편집을 되돌릴까?`, { ok: '되돌리기' })) return;
-            b.disabled = true; b.textContent = '되돌리는 중…';
-            try {
-              const txt = await A.get(EDITS_FILE, c.sha);
-              const j = txt ? JSON.parse(txt) : {};
-              await A.save(EDITS_FILE, JSON.stringify(j, null, 1), `되돌림: ${new Date(c.date).toLocaleString('ko-KR')} 버전`);
-              EDITS = j; SAVED = JSON.parse(JSON.stringify(j)); applyAll(); refresh2D(); rebuild();
-              setTimeout(showHistory, 600);
-            } catch (e) { alert('되돌리기 실패: ' + e.message); b.disabled = false; b.textContent = '이 버전으로 되돌리기'; }
-          });
-          li.appendChild(b);
-        }
-        ul.appendChild(li);
-      });
-      const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'sbtn'; reset.textContent = '모든 편집 지우기 (전부 원래 데이터로)';
-      reset.addEventListener('click', async () => {
-        if (!await JamUI.confirm('모든 기믹의 편집을 지우고 처음 데이터로 돌릴까?', { ok: '모두 지우기', danger: true })) return;
-        try { await A.save(EDITS_FILE, '{}', '모든 기믹 편집 초기화'); EDITS = {}; SAVED = {}; applyAll(); refresh2D(); rebuild(); setTimeout(showHistory, 600); }
-        catch (e) { alert('실패: ' + e.message); }
-      });
-      sideEl.appendChild(reset);
-    }
 
     /* --- 강조펜: Shift+끌기 또는 펜 버튼. 떼면 서서히 사라짐 (Ctrl/⌘+클릭은 여러 개 고르기) --- */
     const ink = document.createElement('canvas'); ink.className = 'a3d-ink'; stage.appendChild(ink);
