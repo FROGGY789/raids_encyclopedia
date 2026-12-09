@@ -117,6 +117,11 @@
 .jf .jpick .jp-r button{display:inline-flex;align-items:baseline;gap:5px;border:0;border-radius:12px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;background:transparent;color:inherit}
 .jf .jpick .jp-r button small{font-size:11px;opacity:.65;font-weight:700}.jf .jpick .jp-r button i{font-style:normal;font-size:10.5px;font-weight:900;color:#1f9d55}
 .jf .jpick .jp-r button[aria-pressed=true]{background:#221d3d;color:#fff}.jf .jpick .jp-r button[aria-pressed=true] i{color:#7ee2a8}
+.jf .gdph{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.jf .gdph button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:#fff;border:1px solid #e6e3ee;border-left:6px solid var(--c);box-shadow:0 10px 24px -20px rgba(40,30,80,.5);transition:transform .15s,box-shadow .15s}
+.jf .gdph button:hover{transform:translateY(-2px);box-shadow:0 16px 30px -20px rgba(40,30,80,.6)}.jf .gdph button:focus-visible{outline:2px solid #2a6fd0;outline-offset:2px}.jf .gdph button[disabled]{opacity:.5;cursor:default}
+.jf .gdph .no{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:900;font-size:13px}.jf .gdph .t{min-width:0}.jf .gdph b{display:block;font-size:15px;font-weight:800;word-break:keep-all}.jf .gdph i{display:block;font-style:normal;font-size:12px;color:#55516a;font-weight:600;margin-top:2px;line-height:1.45;word-break:keep-all}.jf .gdph small{display:block;font-size:12px;color:#6f6c78;font-weight:600;margin-top:2px}
+@media(prefers-color-scheme:dark){.jf .gdph button{background:#1f1d28;border-color:#2e2b3a;border-left-color:var(--c)}}
 .jf .jpick .jp-t{display:inline-flex;align-items:center;gap:4px}
 .jf .jpick .jp-t button{width:30px;height:30px;border-radius:50%;border:1px solid #dddbe2;background:#fff;font:inherit;font-size:17px;font-weight:900;line-height:1;cursor:pointer;color:#221d3d}.jf .jpick .jp-t button:disabled{opacity:.3;cursor:default}
 .jf .jpick .jp-t select{font:inherit;font-size:13.5px;font-weight:800;padding:5px 8px;border-radius:10px;border:1px solid #dddbe2;background:#fff;color:#16151a;max-width:220px}
@@ -514,6 +519,7 @@
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
     S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; swap(S); }));
     if (window.JamNoteLink) window.JamNoteLink.bind(S.el);
+    S.el.querySelectorAll('[data-gph]').forEach(b => b.addEventListener('click', () => { const G = gdSet(S), ph = G.set.PH[+b.dataset.gph], ci = (ph.cards || []).findIndex(c => c.d); if (ci < 0) return; const c = ph.cards[ci]; window.JamNoteLink.open3d({ set: G.set, ph, ci, card: c, title: gdTxt(c.h) }); }));
     S.el.querySelectorAll('[data-g3]').forEach(b => b.addEventListener('click', () => { const G = gdSet(S), [pi, ci] = b.dataset.g3.split(':').map(Number), ph = G.set.PH[pi], c = ph.cards[ci]; window.JamNoteLink.open3d({ set: G.set, ph, ci, card: c, title: gdTxt(c.h) }); }));
     S.el.querySelectorAll('[data-gopen]').forEach(b => b.addEventListener('click', () => window.JamNoteLink.open(gdSet(S).r)));
     if (S.tab === 'rp' && window.JamReplay) { if (!S.dc && !S.dcBusy && S.deaths.length) loadDC(S).then(() => { if (S.tab === 'rp') render(S); }); S._rpOff = window.JamReplay.mount(S.el.querySelector('.rp-host'), S.opt.replay, { zone: zoneOf(S), t0: S.rpT || 0, onTime: t => { S.rpT = t; }, causes: S.dc && !S.dc.err ? S.dc.D.map(x => ({ t: x.d.t, id: x.id, name: x.name, why: x.why, sk: x.kb ? abName(S, x.kb.g) : x.d.by })) : null }); }
@@ -608,12 +614,12 @@
   /* 공략 보기: 이 레이드 공략일지 카드를 페이즈 순서대로 · 카드마다 3D */
   const gdTxt = h => { const d = document.createElement('div'); d.innerHTML = String(h || ''); return d.textContent.replace(/\s+/g, ' ').trim(); };
   function gdSet(S) { const L = window.JamNoteLink, r = L && window.JamNotes && L.raidOf(zoneOf(S)), set = r && window.JamNotes.forRaid(r); return set && set.PH && set.PH.length ? { r, set } : null; }
+  // 공략 보기: 큰 페이즈만 버튼으로 · 누르면 그 페이즈 첫 기믹부터 3D 창 (창 안 ‹ › 로 다음 기믹)
   function vGd(S) {
     const G = gdSet(S); if (!G) return '<p class="empty">이 지역 공략일지가 아직 없음</p>';
-    return `<section><h3>공략 보기 <small><button type="button" data-gopen="1" style="padding:2px 8px;font-size:12px">공략일지에서 열기 →</button></small></h3><p class="meta" style="margin:0 0 10px">카드의 ▶ 3D 를 누르면 그 기믹을 순서대로 재생</p>
-      ${G.set.PH.map((ph, pi) => `<h4 style="margin:16px 0 8px;color:${esc(ph.color || '#555')}">${esc(gdTxt(ph.name))}</h4><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">
-        ${(ph.cards || []).map((c, ci) => `<div style="border:1px solid var(--line,#e6e3ee);border-radius:12px;padding:10px 12px;background:var(--card,#fff)"><div style="display:flex;gap:8px;align-items:flex-start"><b style="flex:1;font-size:14.5px">${esc(gdTxt(c.h))}</b>${c.d && window.Arena3D ? `<button type="button" data-g3="${pi}:${ci}" style="flex:none;width:auto;border:0;border-radius:999px;padding:3px 11px;background:#2a6fd0;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer">▶ 3D</button>` : ''}</div>
-          <ol style="margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.6">${(c.steps || []).map(x => `<li>${x}</li>`).join('')}</ol>${c.tip ? `<p style="margin:6px 0 0;font-size:12.5px;background:#fff6e0;border-radius:8px;padding:6px 8px">💡 ${c.tip}</p>` : ''}</div>`).join('')}</div>`).join('')}</section>`;
+    const n3 = ph => (ph.cards || []).filter(c => c.d).length;
+    return `<section><h3>공략 보기 <small><button type="button" data-gopen="1" style="padding:2px 8px;font-size:12px">공략일지에서 열기 →</button></small></h3><p class="meta" style="margin:0 0 12px">페이즈를 누르면 그 페이즈 기믹을 3D로 바로 보여줘요</p>
+      <div class="gdph">${G.set.PH.map((ph, pi) => { const k = n3(ph), on = k && window.Arena3D; return `<button type="button"${on ? ` data-gph="${pi}"` : ' disabled'} style="--c:${esc(ph.color || '#6a5ad6')}"><span class="no">${pi + 1}</span><span class="t">${(() => { const nm = gdTxt(ph.name).split(' · '); return `<b>${esc(nm[0])}</b>${nm.length > 1 ? `<i>${esc(nm.slice(1).join(' · '))}</i>` : ''}`; })()}<small>기믹 ${(ph.cards || []).length}개${on ? ' · ▶ 3D로 보기' : ' · 3D 없음'}</small></span></button>`; }).join('')}</div></section>`;
   }
   /* 뼈아픈 기믹: 이 판에서 사람을 죽였거나, 피할 수 있었는데 (1~2명만) 맞은 공격 순 */
   function painful(S) {
