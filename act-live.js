@@ -837,7 +837,7 @@
       const d0 = R.length && R[0][0].start ? dayOf(R[0][0].start) : (C.es[C.es.length - 1].day || ''), d1 = R.length && R[R.length - 1][0].start ? dayOf(R[R.length - 1][0].start) : (C.es[0].day || '');
       const c = document.createElement('article'); c.className = 'duty sqc t-' + kind; c.style.position = 'relative'; if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
       c.innerHTML = `<button type="button" class="dtop">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">⭐ ${esc(gn || '공대 없음')}</span><span class="when">${esc(d0 === d1 ? d0 : d0 + ' ~ ' + d1)}</span></header><h4>${esc(C.zone)}</h4>
-        <div class="sqs"><span><small>릴</small><b>${R.length || C.es.length}릴</b></span><span><small>트라이</small><b>${ids.length}트</b></span><span><small>클리어</small><b>${kills}번</b></span><span><small>${kills ? '결과' : '최고 기록'}</small><b>${esc(best)}</b></span></div><span class="more2">가장 최근 트라이 열기 →</span></button>
+        <div class="sqs"><span><small>릴</small><b>${R.length || C.es.length}릴</b></span><span><small>트라이</small><b>${ids.length}트</b></span><span><small>클리어</small><b>${kills}번</b></span><span><small>${kills ? '결과' : '최고 기록'}</small><b>${esc(best)}</b></span></div><span class="sqf"><span class="more2">가장 최근 트라이 열기 →</span></span></button>
         ${R.length >= 2 ? `<div class="dbody"><div class="sq-rils" role="group" aria-label="릴 골라 열기">${R.map((g, i) => `${i ? '<i aria-hidden="true">›</i>' : ''}<button type="button" data-ri="${i}" title="${g[0].start ? esc(new Date(g[0].start).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })) : ''} · ${g.length}트 · 그 릴 마지막 트라이 열기"${g.some(x => x.kill) ? ' class="k"' : ''}><small>${i + 1}릴</small>${esc(bestOf(g))}</button>`).join('')}</div></div>` : ''}`
         + (adm ? `<button type="button" class="sq-del" title="이 던전 기록을 공격대에서 빼기" aria-label="공격대에서 빼기" style="position:absolute;top:8px;right:8px;z-index:3;width:24px;height:24px;border:0;border-radius:50%;background:rgba(255,255,255,.75);color:#555;font:inherit;font-size:13px;line-height:24px;padding:0;cursor:pointer;opacity:.55;transition:opacity .2s">✕</button>` : '');
       c.querySelector('.dtop').addEventListener('click', () => openC(C));
@@ -845,8 +845,8 @@
       { const d = c.querySelector('.sq-del'); if (d) { d.addEventListener('mouseenter', () => d.style.opacity = '1'); d.addEventListener('mouseleave', () => d.style.opacity = '.55'); d.addEventListener('click', async ev => { ev.stopPropagation(); if (!await JamUI.confirm(`${gn ? gn + ' · ' : ''}${C.zone}\n이 던전 기록(${R.length}릴 · ${ids.length}트)을 공격대에서 뺄까?\nACT 기록 자체는 그대로 남아.`, { ok: '빼기' })) return; const ks = new Set(C.es.map(e => e.k)); sqSave(L.filter(x => !ks.has(x.k))).then(redraw); }); } }
       grid.appendChild(c);
       // 파티 피드백 미리 계산 (안 눌러도 뒤에서 하나씩) · 카드 아래 작은 표시
-      if (window.JamFB && window.JamFB.warm && ids.length) { const st = document.createElement('div'); st.className = 'sq-fb'; st.style.cssText = 'position:absolute;right:12px;top:36px;z-index:3;font-size:11.5px;font-weight:800;color:var(--sub,#6f6c78);font-variant-numeric:tabular-nums;pointer-events:none'; c.appendChild(st);
-        window.JamFB.warm(ids, (k, n) => { st.textContent = k >= n ? '✓' : `${k}/${n}`; st.title = k >= n ? '파티 피드백 준비됨' : '파티 피드백 미리 계산 중'; st.style.color = k >= n ? '#1f9d55' : ''; }); }
+      if (window.JamFB && window.JamFB.warm && ids.length) { const st = document.createElement('span'); st.className = 'sq-fb'; (c.querySelector('.sqf') || c).appendChild(st);
+        window.JamFB.warm(ids, (k, n) => { st.textContent = k >= n ? '✓ 피드백 준비' : `피드백 계산 ${k}/${n}`; st.title = k >= n ? '파티 피드백 준비됨' : '파티 피드백 미리 계산 중'; st.classList.toggle('ok', k >= n); }); }
     });
     el.innerHTML = ''; el.appendChild(box);
   }
