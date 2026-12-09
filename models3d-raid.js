@@ -445,7 +445,7 @@
     if (/해골 드래곤|bone dragon/i.test(n)) { const k = Math.min(r, 16) / 14 * 1.8, bn = S(0xd8d0b8, { roughness: 0.7 }), out = wyrm(K, { k, m: bn, bel: S(0x3a3040), hm: S(0x8a8070), wm: ghostM(0x6a5a7a), bm: bn, eye: 0xb070ff, core: 0x8a3aff, span: 16 });
       for (let i = 0; i < 6; i++) { const z = 3.8 - i * 1.5, R = (4.6 - Math.abs(z + 0.5) * 0.25) * k; const rb = K.add(new T.TorusGeometry(R, 0.28 * k, 5, 16, Math.PI * 1.15), bn, 0, 10.6 * k, z * k); rb.rotation.set(0, Math.PI / 2, Math.PI * 0.43); rb.scale.set(1, 0.9, 1); }
       const mist = K.noSh(add(new T.CircleGeometry(10 * k, 32), glowM(0x6a3a9a, 0.25), 0, 0.3, 0)); mist.rotation.x = -Math.PI / 2; return out; }
-    if (/플래티널|platinal/i.test(n)) { const k = r / 8, bn = S(0xe0d8c4, { roughness: 0.6 }), b = grp(K, 0, 6 * k, 0);
+    if (/플래티널|platinal/i.test(n)) { const k = r / 8 * 1.7, bn = S(0xe0d8c4, { roughness: 0.6 }), b = grp(K, 0, 6 * k, 0);
       const sk = add(new T.SphereGeometry(2 * k, 14, 10), bn, 0, 0, 0, b); sk.scale.set(1, 0.9, 1.2); add(new T.BoxGeometry(1.8 * k, 1 * k, 2 * k), bn, 0, -1.2 * k, 1.2 * k, b);
       [-1, 1].forEach(sx => { add(new T.SphereGeometry(0.55 * k, 8, 6), eyeM(0x100810), sx * 0.75 * k, 0.2 * k, 1.85 * k, b); K.noSh(add(new T.SphereGeometry(0.25 * k, 6, 5), glowM(0xb070ff, 1), sx * 0.75 * k, 0.2 * k, 2.2 * k, b)); cone(K, 0.35 * k, [sx * 1.2 * k, 1 * k, -0.4 * k], [sx * 2.2 * k, 2.6 * k, -1.6 * k], bn, b); });
       for (let i = 0; i < 4; i++) add(new T.SphereGeometry(0.6 * k * (1 - i * 0.15), 8, 6), bn, 0, -1.2 * k - i * 0.9 * k, -1.2 * k - i * 0.7 * k, b); // 등뼈 꼬리
@@ -462,7 +462,7 @@
       const sy = grp(K, 3.4 * k, 9.6 * k, 2.4 * k, b); cyl(K, 0.25 * k, 0.25 * k, [0, -6 * k, 0], [0, 12 * k, 0], S(0x3a2a20), sy); const bl = add(new T.TorusGeometry(4 * k, 0.4 * k, 4, 18, Math.PI * 0.6), S(0xd0d4e0, { metalness: 0.8, roughness: 0.2 }), -3 * k, 10 * k, 0, sy); bl.scale.y = 0.6;
       anims.push(t => { b.position.y = Math.sin(t * 1.4 + ph) * 0.8 * k; tat.forEach((q, i) => { q.rotation.z = 0.3 * Math.sin(t * 2.2 + i); }); });
       K.beast(1); return { top: 23 * k, ls: 7 }; }
-    if (/마법 항아리|magic pot/i.test(n)) { const k = r / 8, cr = S(0xc8b48a, { flatShading: false, roughness: 0.5 }), b = grp(K, 0, 0, 0);
+    if (/마법 항아리|magic pot/i.test(n)) { const k = r / 8 * 1.7, cr = S(0xc8b48a, { flatShading: false, roughness: 0.5 }), b = grp(K, 0, 0, 0);
       const jar = add(new T.SphereGeometry(3.4 * k, 18, 12), cr, 0, 3.6 * k, 0, b); jar.scale.y = 1.05; add(new T.CylinderGeometry(1.8 * k, 2.2 * k, 2 * k, 16), cr, 0, 7.2 * k, 0, b); add(new T.TorusGeometry(1.9 * k, 0.4 * k, 8, 18), cr, 0, 8.2 * k, 0, b).rotation.x = Math.PI / 2;
       [0, 1].forEach(i => K.noSh(add(new T.TorusGeometry(3.3 * k, 0.12 * k, 5, 24), S(0x8a4a2a), 0, (2.4 + i * 2.4) * k, 0, b)).rotation.x = Math.PI / 2);
       add(new T.CircleGeometry(1.7 * k, 16), eyeM(0x0a0806), 0, 8.4 * k, 0, b).rotation.x = -Math.PI / 2;
@@ -478,7 +478,7 @@
       const tg = grp(K, ...Q.rump); K.chain([[0, 0, 0], sc(k, [0, -1, -3]), sc(k, [1, -3, -6]), sc(k, [2, -4, -9])], 1.1 * k, 0.5 * k, m, tg); add(new T.SphereGeometry(1.2 * k, 8, 6), mn, 2 * k, -4 * k, -9.4 * k, tg);
       anims.push(t => { hd.rotation.x = 0.08 * Math.sin(t * 1.2 + ph); tg.rotation.y = 0.3 * Math.sin(t * 0.8 + ph); });
       K.beast(); return { top: 16 * k, ls: 7 }; }
-    if (/혜성|comet|meteor/i.test(n)) { const k = r / 8, y = 6 * k, rk = add(new T.DodecahedronGeometry(2.2 * k, 0), S(0x4a4860, { roughness: 0.9 }), 0, y, 0), lv = add(new T.DodecahedronGeometry(2.25 * k, 0), new T.MeshBasicMaterial({ color: 0x6ab0ff, wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }), 0, y, 0);
+    if (/혜성|comet|meteor/i.test(n)) { const k = r / 8 * (/혜성/.test(n) ? 2.2 : 1), y = 6 * k / (/혜성/.test(n) ? 1.8 : 1), rk = add(new T.DodecahedronGeometry(2.2 * k, 0), S(0x4a4860, { roughness: 0.9 }), 0, y, 0), lv = add(new T.DodecahedronGeometry(2.25 * k, 0), new T.MeshBasicMaterial({ color: 0x6ab0ff, wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }), 0, y, 0);
       const tr = K.noSh(add(new T.ConeGeometry(2.4 * k, 9 * k, 14, 1, true), glowM(0x8ac8ff, 0.3), 0, y + 5 * k, 0)); const h = K.noSh(add(new T.SphereGeometry(3.2 * k, 14, 10), glowM(0xa0d8ff, 0.25), 0, y, 0)); lv.castShadow = false;
       anims.push(t => { rk.rotation.y = lv.rotation.y = t * 1.5; rk.rotation.x = lv.rotation.x = t; h.scale.setScalar(1 + 0.15 * Math.sin(t * 6 + ph)); tr.material.opacity = 0.2 + 0.1 * Math.sin(t * 8); }); return { top: y + 9 * k }; }
     // 티탄 (아틀라스 거인): 하늘을 떠받친 갑옷 거인
