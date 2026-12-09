@@ -368,6 +368,12 @@
     if (/^알라그 태엽|태엽|clockwork/i.test(n)) { const t = /벌레|bug/.test(n) ? 'bug' : /거미|spider/.test(n) ? 'spider' : /기사|knight/.test(n) ? 'knight' : /병사|soldier/.test(n) ? 'soldier' : 'servant'; return clock(K, { k: r / 8 * (t === 'spider' ? 1 : 0.95), t }); }
     if (/^발리언트|valiant/i.test(n)) return clock(K, { k: r / 8 * 1.2, t: 'knight' });
 
+    // 극 토르당 — 성스러운 별조각 · 별똥별 문양: 떠 있는 보라 수정 + 바닥 문양 고리 (침공 4 바위와 구분)
+    if (/성스러운 별조각 문양|성스러운 별똥별 문양/.test(n)) { const big = /별똥별/.test(n), k = r / (big ? 5 : 3.5), b = grp(K, 0, 0, 0);
+      const cr = add(new T.OctahedronGeometry(2 * k, 0), new T.MeshStandardMaterial({ color: 0xb898ff, emissive: 0xc0a0ff, emissiveIntensity: 0.75, roughness: 0.25, metalness: 0.1 }), 0, 5 * k, 0, b); cr.scale.y = 1.7;
+      const h = K.noSh(add(new T.SphereGeometry(2.8 * k, 14, 10), glowM(0xc0a0ff, 0.2), 0, 5 * k, 0, b));
+      ring(K, (big ? 5 : 3.4) * k, 0.16 * k, glowM(0xd0b8ff, 0.85), 0, 0.25, 0, b); ring(K, (big ? 3.6 : 2.4) * k, 0.1 * k, glowM(0xd0b8ff, 0.6), 0, 0.25, 0, b);
+      anims.push(t => { cr.rotation.y = t * 0.8; cr.position.y = 5 * k + Math.sin(t * 2 + ph) * 0.4 * k; h.scale.setScalar(1 + 0.12 * Math.sin(t * 4 + ph)); }); return { top: 9 * k }; }
     // 침공 4 — 별조각 · 블랙홀
     if (/별조각|stardust|별똥/.test(n)) { const k = r / 8 * 5, rk = add(new T.DodecahedronGeometry(2.4 * k, 0), S(0x5a4a3a, { roughness: 0.9 }), 0, 4 * k, 0), lv = add(new T.DodecahedronGeometry(2.45 * k, 0), new T.MeshBasicMaterial({ color: 0xff8a30, wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }), 0, 4 * k, 0);
       const h = K.noSh(add(new T.SphereGeometry(3.6 * k, 14, 10), glowM(0xffb060, 0.25), 0, 4 * k, 0)); lv.castShadow = false; anims.push(t => { rk.rotation.y = lv.rotation.y = t; rk.rotation.x = lv.rotation.x = t * 0.7; h.scale.setScalar(1 + 0.15 * Math.sin(t * 5 + ph)); }); return { top: 8 * k }; }
@@ -1332,8 +1338,8 @@
       anims.push(t => { cp.rotation.x = 0.1 + 0.05 * Math.sin(t * 1.4 + ph); }); K.beast(); return { top: H.top + (main ? 4 : 2.5) * k, ls: main ? 7 : undefined }; }
     if (/성검 아스칼론/.test(n)) { const k = r / 5, b = grp(K, 0, 0, 0); stick(K, new T.BoxGeometry(0.9 * k, 9 * k, 0.2 * k), met(0xe8f0ff, { metalness: 0.85, roughness: 0.1 }), [0, 0.5 * k, 0], [0, 9.5 * k, 0], b); add(new T.BoxGeometry(3 * k, 0.5 * k, 0.6 * k), met(0xd8b048), 0, 8 * k, 0, b); add(new T.SphereGeometry(0.5 * k, 8, 6), lit(0x6ad0ff, 1), 0, 8 * k, 0.4 * k, b);
       const g = K.noSh(add(new T.CylinderGeometry(0.6 * k, 1.4 * k, 10 * k, 10, 1, true), glowM(0x8ae0ff, 0.2), 0, 5 * k, 0, b)); anims.push(t => { g.material.opacity = 0.12 + 0.1 * Math.sin(t * 4); }); return { top: 10 * k }; }
-    if (/마력이 담긴 용의 눈|용의 눈/.test(n)) { const k = r / 8, b = grp(K, 0, 6 * k, 0); add(new T.SphereGeometry(2.4 * k, 16, 12), new T.MeshStandardMaterial({ color: 0xffe8a0, emissive: 0xd08a20, emissiveIntensity: 0.6, roughness: 0.1 }), 0, 0, 0, b); const p = add(new T.BoxGeometry(0.7 * k, 3.6 * k, 0.4 * k), eyeM(0x1a0a0a), 0, 0, 2.3 * k, b); void p;
-      ring(K, 3.2 * k, 0.2 * k, glowM(0xffc040, 0.7), 0, 0, 0, b, 0); anims.push(t => { b.position.y = 6 * k + Math.sin(t * 1.5 + ph) * 0.5 * k; b.rotation.y = 0.3 * Math.sin(t * 0.8); }); return { top: 9.5 * k }; }
+    if (/마력이 담긴 용의 눈|용의 눈/.test(n)) { const k = r / 4, b = grp(K, 0, 6 * k, 0); add(new T.SphereGeometry(2.4 * k, 20, 14), new T.MeshStandardMaterial({ color: 0xb02020, emissive: 0xff3030, emissiveIntensity: 0.7, roughness: 0.15 }), 0, 0, 0, b); const p = add(new T.BoxGeometry(0.7 * k, 3.6 * k, 0.4 * k), eyeM(0x1a0a0a), 0, 0, 2.3 * k, b); void p;
+      K.noSh(add(new T.SphereGeometry(3.2 * k, 16, 12), glowM(0xff4030, 0.18), 0, 0, 0, b)); ring(K, 3.2 * k, 0.2 * k, glowM(0xffa040, 0.7), 0, 0, 0, b, 0); anims.push(t => { b.position.y = 6 * k + Math.sin(t * 1.5 + ph) * 0.5 * k; b.rotation.y = 0.3 * Math.sin(t * 0.8); }); return { top: 9.5 * k }; }
     // 세피로트 — 나무의 마신: 뒤틀린 줄기 몸 · 가지 왕관 · 가면 같은 얼굴 · 뿌리 · 몸에 박힌 세피라 보석 10개
     if (/^세피로트$|^sephirot$/i.test(n)) { const k = B * 1.6, bk = S(0x4a3a50, { roughness: 0.8 }), lt = S(0x7a6a8a, { roughness: 0.7 }), b = grp(K, 0, 0, 0);
       K.chain([[0, 0, 0], [0.6 * k, 6 * k, 0], [-0.4 * k, 12 * k, 0.4 * k], [0, 17 * k, 0]], 3.4 * k, 2 * k, bk, b); for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; K.chain([[Math.cos(a) * 1.4 * k, 4 * k, Math.sin(a) * 1.4 * k], [Math.cos(a) * 4.6 * k, 1.4 * k, Math.sin(a) * 4.6 * k], [Math.cos(a) * 7 * k, 0.2, Math.sin(a) * 7 * k]], 1.1 * k, 0.3 * k, bk, b); }
