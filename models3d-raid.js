@@ -1263,7 +1263,7 @@
       const hr = H.hands[1]; cyl(K, 0.18 * k, 0.18 * k, [hr[0], 0.3 * k, hr[2] + 0.4 * k], [hr[0], hr[1] + 8 * k, hr[2] + 0.4 * k], ice); const tp = add(new T.OctahedronGeometry(1 * k, 0), ice, hr[0], hr[1] + 9 * k, hr[2] + 0.4 * k); tp.scale.y = 1.8;
       const sn = [0, 1, 2, 3, 4, 5].map(() => K.noSh(add(new T.OctahedronGeometry(0.25 * k, 0), glowM(0xe0f8ff, 0.9), 0, 0, 0))); const au = K.noSh(add(new T.SphereGeometry(8 * k, 14, 10), glowM(0x8ad0ff, 0.07), 0, 9 * k, 0));
       anims.push(t => { tp.rotation.y = t * 1.5; au.scale.setScalar(1 + 0.05 * Math.sin(t * 2)); sn.forEach((s, i) => { const a = t * 0.7 + i * 1.05; s.position.set(Math.cos(a) * 6 * k, (16 - ((t * 2 + i * 2.6) % 15)) * k, Math.sin(a) * 6 * k); s.rotation.set(t * 2, t, 0); }); });
-      K.bob(0.15 * k, 1); return { top: H.top + 4 * k, ls: 7 }; }
+      K.bob(0.15 * k, 1); K.beast(); return { top: H.top + 4 * k, ls: 7 }; }
     if (/얼음 병사/.test(n)) { const k = r / 8 * 1.05, ice = new T.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x3a8ad0, emissiveIntensity: 0.3, roughness: 0.1, transparent: true, opacity: 0.85 }), H = humanoid(K, { k, m: ice, sk: ice, tr: ice, chest: ice, pad: 1.3 }), h = H.head;
       cone(K, 0.5 * k, [0, h[1] + 1 * k, 0], [0, h[1] + 3.4 * k, -0.6 * k], ice); [-1, 1].forEach(sx => K.noSh(add(new T.SphereGeometry(0.22 * k, 6, 5), glowM(0x6ad0ff, 1), sx * 0.5 * k, h[1] + 0.2 * k, h[2] + 1.3 * k)));
       const hr = H.hands[1]; stick(K, new T.BoxGeometry(0.8 * k, 8 * k, 0.2 * k), ice, hr, [hr[0] + 0.4 * k, hr[1] + 8 * k, hr[2] + 2 * k]); K.beast(); return { top: H.top + 2 * k }; }

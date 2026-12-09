@@ -147,7 +147,7 @@
         wake: 'HP 80%. 얼음 병사 4마리(시바는 검) → 약 60초 뒤 시바가 사라지며 빙결 → 다이아몬드 더스트. 병사가 남아 있으면 전멸.',
         cards: [
           { h: '얼음 병사 4마리 · 모아서 광역 → 다이아몬드 더스트', en: 'Ice Soldier ×4 · Diamond Dust', cast: '다이아몬드 더스트',
-            d: [SV(0, 0, { gq: 6 }), ...[0, 90, 180, 270].map(a => B('얼음 병사', a, 70, GOL, { r: 8, sq: 1, gq: 5, fx: 'rise' })), SV(0, 0, { sq: 7, fx: 'drop' }), ZQ(0, 0, 100, 6, 'buf', 7), ZQ(0, 0, 100, 7, 'bad', 8), Object.assign(EDGE(), { env: 0, sq: 8 })],
+            d: [SV(0, 0, { gq: 6 }), ...[0, 90, 180, 270].map((a, j) => B('얼음 병사', a, 70, GOL, Object.assign({ r: 8, sq: 1, gq: 5, fx: 'rise' }, j ? { nl: 1 } : {}))), SV(0, 0, { sq: 7, fx: 'drop' }), ZQ(0, 0, 100, 6, 'buf', 7), ZQ(0, 0, 100, 7, 'bad', 8), Object.assign(EDGE(), { env: 0, sq: 8 })],
             cap: 'T2가 병사 4마리를 시바 옆에 모으고 · 딜러는 광역기 · 60초 안에',
             start: BASE,
             steps: [
