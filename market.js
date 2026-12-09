@@ -80,7 +80,7 @@
 .jmk .rate{font-size:12px;font-weight:600;color:var(--up);margin-left:8px}
 .jmk .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ac);color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;transition:.3s;z-index:80}
 .jmk .toast.on{opacity:1;transform:translate(-50%,0)}
-.jmk .toast.lk{pointer-events:auto;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);white-space:nowrap}.jmk .toast:not(.on){pointer-events:none}
+.jmk .toast{z-index:95}.jmk .toast.lk{pointer-events:auto;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px 10px;width:max-content;max-width:calc(100vw - 32px);text-align:center;border-radius:18px}.jmk .toast:not(.on){pointer-events:none}
 .jmk .toast button{all:unset;cursor:pointer;color:#cdb8ff;text-decoration:underline;text-underline-offset:3px;font-weight:700}
 .jmk .seg .tcnt{display:inline-block;min-width:18px;margin-left:5px;padding:1px 6px;border-radius:999px;background:#efecff;color:#4b3bd6;font-size:11px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;vertical-align:1px}
 .jmk .seg button.on .tcnt{background:#ffffff33;color:#fff}

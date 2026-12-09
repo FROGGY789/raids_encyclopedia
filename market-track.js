@@ -75,7 +75,7 @@
 .mkt .sigbox.ok b{color:#8a6200}.mkt .sigbox.wait b{color:#b4233c}.mkt .sigbox.none b{color:var(--sub)}
 .mkt .sigbox p{margin:3px 0 0;font-size:13px;line-height:1.55;color:#3b3650}
 .mkt .tr2{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:#fff}.mkt .tr2.up{color:#b4233c}.mkt .tr2.dn{color:#147a43}
-.mkt .tch{position:relative}.mkt .facts b{white-space:normal;overflow-wrap:anywhere;line-height:1.25}.mkt .vs{color:var(--sub)}
+.mkt .tch{position:relative}.mkt .tools input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}.mkt .facts b{white-space:normal;overflow-wrap:anywhere;line-height:1.25}.mkt .vs{color:var(--sub)}
 .mkt .legend2{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:11.5px;color:var(--sub);font-weight:600;margin-top:6px}.mkt .legend2 i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .mkt .plan{display:grid;gap:6px}
 .mkt .plan .sum{display:flex;align-items:baseline;gap:8px;padding:12px 14px;border-radius:14px;background:var(--soft);flex-wrap:wrap}.mkt .plan .sum b{font-size:24px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.mkt .plan .sum small{font-size:12.5px;color:var(--sub);font-weight:600}
@@ -184,7 +184,9 @@
     }).catch(e => { cdsP = null; cdsErr = e; soon(); throw e; }));
   }
   let jt = null, jtP = null, jtErr = null;
-  function loadJt() { return jtP || (jtP = A.getJSON('jtree.json').then(t => { jt = t; jtErr = null; soon(); return t; }).catch(e => { jtP = null; jtErr = e; soon(); throw e; })); }
+  // asMat = 어떤 레시피에든 재료로 들어가는 템 (완성품 · 중간재료 가르기)
+  let asMat = null;
+  function loadJt() { return jtP || (jtP = A.getJSON('jtree.json').then(t => { const m = new Set(); for (const a of Object.values(t.r)) for (let i = 1; i + 2 < a.length; i += 3) m.add(a[i]); asMat = m; jt = t; jtErr = null; soon(); drawAc(); return t; }).catch(e => { jtP = null; jtErr = e; soon(); throw e; })); }
 
   /* ---------- ⚡ 지금 시세 (원본 refreshTrackLive · withLive · liveHistory) ---------- */
   const live = {}, liveTried = new Set();
@@ -303,7 +305,8 @@
     const vals = pts.flatMap(x => [x.med, x.min, x.wmed]).concat([a.p25, a.p75, a.cur]).filter(v => v != null);
     let lo = Math.min(...vals), hi = Math.max(...vals); if (lo === hi) { lo *= 0.9; hi *= 1.1; } if (lo === hi) hi = lo + 1;
     const n = pts.length, X = i => pl + (W - pl - pr) * (i / (n - 1)), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
-    const line = k => { let s = '', on = false; pts.forEach((p, i) => { if (p[k] == null) { on = false; return; } s += `${on ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p[k]).toFixed(1)}`; on = true; }); return s; };
+    // 거래 없는 날은 건너뛰고 이어 그림 (점은 거래 있는 날만)
+    const line = k => { let s = '', on = false; pts.forEach((p, i) => { if (p[k] == null) return; s += `${on ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p[k]).toFixed(1)}`; on = true; }); return s; };
     const band = a.p25 != null && a.p75 != null ? `<rect x="${pl}" y="${Y(a.p75).toFixed(1)}" width="${W - pl - pr}" height="${Math.max(1, Y(a.p25) - Y(a.p75)).toFixed(1)}" fill="#7c6cf0" opacity=".12" rx="4"/>` : '';
     const grid = [hi, (lo + hi) / 2, lo].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#eeecf3"/><text x="${pl - 6}" y="${(Y(v) + 3.5).toFixed(1)}" font-size="10" font-weight="500" text-anchor="end" fill="#8d89a0">${gil(v)}</text>`).join('');
     const mid = n >> 1, dl = i => `<text x="${X(i).toFixed(1)}" y="${H - 6}" font-size="10" font-weight="500" fill="#8d89a0" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(md(pts[i].date))}</text>`;
@@ -358,8 +361,9 @@
   const vsTxt = a => a && a.diff != null ? Math.abs(a.diff) < 0.5 ? '<span class="vs">보통이랑 같음</span>' : `<span class="vs ${a.diff < 0 ? 'dn' : 'up'}">보통보다 ${Math.abs(a.diff).toFixed(0)}% ${a.diff < 0 ? '쌈' : '비쌈'}</span>` : '';
   const trendTag = a => a && a.trend != null && Math.abs(a.trend) >= 10 ? `<i class="tg ${a.trend > 0 ? 'warn' : 'info'}">${a.trend > 0 ? '📈 3일 +' : '📉 3일 −'}${Math.abs(a.trend).toFixed(0)}%</i>` : '';
   const finRow = id => byItem.get(id) || null;              // 레시피가 있는 템
-  const isFinished = id => !!finRow(id) && !(mats && mats.has(id)); // 다른 데 재료로 안 쓰이는 완성품
-  const kindTxt = id => mats && mats.has(id) ? (finRow(id) ? '중간재료' : '재료') : finRow(id) ? '완성품' : '기타 템';
+  const usedAsMat = id => asMat ? asMat.has(id) : !(more && more.has(id)) && !finRow(id);
+  const isFinished = id => !!finRow(id) && !usedAsMat(id); // 레시피가 있고 다른 데 재료로 안 쓰이는 완성품
+  const kindTxt = id => finRow(id) ? (!asMat ? '제작템' : usedAsMat(id) ? '중간재료' : '완성품') : usedAsMat(id) ? '재료' : more && more.has(id) ? '기타 템' : '거래 템';
 
   // 지금 담긴 것 + 각 판단
   function rowsNow() {
@@ -672,7 +676,7 @@
       if (!ready) { drawAc(); (UI.view === 'fav' ? loadCraft() : loadNames()).then(runSearch, drawAc); return; }
       clearTimeout(qT); qT = setTimeout(runSearch, 90);
     });
-    host.addEventListener('focusin', e => { if (e.target.matches('.tools input')) { loadNames().catch(() => {}); loadCraft().catch(() => {}); if (qv) { acOpen = true; drawAc(); } } });
+    host.addEventListener('focusin', e => { if (e.target.matches('.tools input')) { loadNames().catch(() => {}); loadCraft().then(drawAc, () => {}); loadJt().catch(() => {}); if (qv) { acOpen = true; drawAc(); } } });
     host.addEventListener('change', e => {
       const q = e.target.closest('[data-tq]'); if (q) { const l = A.track.list(), o = l.find(x => x.id === +q.dataset.tq); if (o) { o.qty = clampQ(q.value); A.track.save(l); } draw(); return; }
       const ft = e.target.closest('[data-ft]'); if (ft) { const l = A.track.fav.list(), o = l.find(x => x.rid === +ft.dataset.ft); if (o) { o.times = clampQ(ft.value, 9999); A.track.fav.save(l); } draw(); return; }
@@ -684,13 +688,13 @@
   document.addEventListener('click', e => { if (acOpen && host && host.isConnected && !e.target.closest('.mkt .tools')) { acOpen = false; drawAc(); } });
 
   function mount(el, api) {
-    A = api; addCss();
+    A = api;
     if (host !== el) { host = el; bind(); }
     const p = A.pending && A.pending('track');
     if (p) { if (p.view) UI.view = p.view; if (p.sel) { UI.view = 'mat'; UI.f = 'all'; sel = +p.sel; } saveUi(); }
     if (!CR) host.innerHTML = '<div class="card msg">트래킹 화면 준비 중…</div>';
     A.mod('craft').then(M => {
-      CR = window.JamMarketCraft || M; if (CR.css) CR.css();
+      CR = window.JamMarketCraft || M; if (CR.css) CR.css(); addCss(); // 제작 화면 틀 CSS 뒤에 붙여야 덮어씀
       draw();
       loadNames().catch(() => {});
       if (UI.view === 'fav' || A.track.fav.list().length) { loadCraft().catch(() => {}); }
