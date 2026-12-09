@@ -1783,7 +1783,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     }
 
     /* --- 카메라 시점 --- */
-    let tween = null;
+    let tween = null, zoomWant = null;
     function moveCam(pos, target, instant) {
       { const d = pos.distanceTo(target); controls.maxDistance = Math.max(620, d * 1.35); if (scene.fog) { scene.fog.near = controls.maxDistance + 20; scene.fog.far = controls.maxDistance + 880; } } // 폰 세로 화면처럼 기본 시점이 멀 때도 휠로 안 깨지게
       if (instant || REDUCED) { camera.position.copy(pos); controls.target.copy(target); controls.update(); return; }
@@ -2494,6 +2494,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         controls.target.lerpVectors(tween.t0, tween.t1, e);
         if (u >= 1) tween = null;
       }
+      if (zoomWant != null) { if (tween) zoomWant = null; else { const off = camera.position.clone().sub(controls.target), d = off.length(), nd = REDUCED ? zoomWant : d + (zoomWant - d) * 0.14; camera.position.copy(controls.target).add(off.setLength(nd)); if (Math.abs(zoomWant - nd) < 0.3) zoomWant = null; } }
       // 오른쪽 패널(공략 순서·편집 이력)이 열리면 화면을 왼쪽으로 밀어서 안 겹치게
       const wantOff = sideEl.classList.contains('on') && W() > 640 ? (sideEl.offsetWidth + 24) / 2 : 0;
       viewOff += (wantOff - viewOff) * (REDUCED ? 1 : 0.15);
@@ -2531,6 +2532,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       }
     })();
     controls.addEventListener('start', () => { tween = null; });
+    // 휠 확대·축소: OrbitControls 기본 휠은 한 번에 확 튀어서, 휠은 직접 받아 목표 거리만 조금씩 바꾸고 매 프레임 부드럽게 따라감
+    renderer.domElement.parentElement.addEventListener('wheel', ev => { if (ev.target !== renderer.domElement) return; ev.preventDefault(); ev.stopPropagation(); tween = null;
+      let dy = ev.deltaY * (ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1); dy = Math.max(-100, Math.min(100, dy));
+      const cur = zoomWant != null ? zoomWant : camera.position.distanceTo(controls.target); zoomWant = Math.max(controls.minDistance, Math.min(controls.maxDistance, cur * (1 + dy / 100 * 0.07))); }, { passive: false, capture: true });
     void floorDisc;
 
     return {
