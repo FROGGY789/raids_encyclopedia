@@ -404,7 +404,9 @@
     return { all: out, tax, key, S, meta };
   }
   const periodTxt = m => m.hours % 24 === 0 ? `${m.hours / 24}일` : `${m.hours}시간`;
-  const catOk = x => UI.cat === 'all' || (x.r.cat === UI.cat && (!UI.sub || x.r.sub === UI.sub));
+  // 교환 「제작자·채집가 화폐」는 화폐 이름 앞머리로 제작자 | 채집가 나눔 (원본엔 없는 세부 분류)
+  const subOf = r => XX && r.cat === '제작자·채집가 화폐' ? (/^제작자/.test(r.job || '') ? '제작자' : /^채집가/.test(r.job || '') ? '채집가' : '') : r.sub;
+  const catOk = x => UI.cat === 'all' || (x.r.cat === UI.cat && (!UI.sub || subOf(x.r) === UI.sub));
   function sorted(list, by) { return list.slice().sort((a, b) => (b[by] == null ? -Infinity : b[by]) - (a[by] == null ? -Infinity : a[by])); }
   function matchQ(r, qq) { const k = skey(qq); if (!k) return true; return /^[ㄱ-ㅎ]+$/.test(k) ? r._c.includes(k) : r._k.includes(k); }
 
@@ -643,7 +645,8 @@
     if (sel == null || !C.all.some(x => x.r.id === sel)) sel = (list[0] || {}).r ? list[0].r.id : null;
     const selX = C.all.find(x => x.r.id === sel) || null;
     if (selX && !ds.details[selX.r.id]) loadDetail(ds, selX.r.id).then(() => { if (sel === selX.r.id) draw(); }, () => {});
-    const subs = UI.cat === '장비' ? (meta.subs && meta.subs['장비']) || [] : [];
+    const subs = UI.cat === '장비' ? (meta.subs && meta.subs['장비']) || [] : XX && UI.cat === '제작자·채집가 화폐' ? ['제작자', '채집가'] : [];
+    const subAll = UI.cat === '장비' ? '장비 전체' : '전체', subIc = s => s === '제작자' ? '⚒️' : s === '채집가' ? '⛏️' : ICON[s] || '';
     const sortLbl = (SORTS.find(s => s[0] === by) || SORTS[0])[1];
     const scroll = host.querySelector('.det') ? host.querySelector('.det').scrollTop : 0, qFocus = document.activeElement && document.activeElement.matches && document.activeElement.matches('.mkc .q input');
     const html = `<div class="mkc${XX ? ' xx' : ''}">
@@ -660,7 +663,7 @@
       </div>
       <div class="chips">${CATS.map(([k, t]) => `<button type="button" class="chip${UI.cat === k ? ' on' : ''}" data-cat="${k}">${k === 'all' ? '✦' : ICON[k] || ''} ${t} <b>${gil(catCount(k))}</b></button>`).join('')}
         <span class="sw fbtn" data-sw="sort">${SORTS.map(([k, t]) => `<button type="button" data-v="${k}" class="${k === by ? 'on' : ''}"${k === 'daily' ? ` title="${DAILY_TIP}"` : ''}>${t}</button>`).join('')}</span></div>
-      ${subs.length ? `<div class="chips"><button type="button" class="chip sub${!UI.sub ? ' on' : ''}" data-sub="">장비 전체</button>${subs.map(s => `<button type="button" class="chip sub${UI.sub === s ? ' on' : ''}" data-sub="${esc(s)}">${ICON[s] || ''} ${esc(s)} <b>${gil(pass.filter(x => x.r.cat === '장비' && x.r.sub === s).length)}</b></button>`).join('')}</div>` : ''}
+      ${subs.length ? `<div class="chips"><button type="button" class="chip sub${!UI.sub ? ' on' : ''}" data-sub="">${subAll}</button>${subs.map(s => `<button type="button" class="chip sub${UI.sub === s ? ' on' : ''}" data-sub="${esc(s)}">${subIc(s)} ${esc(s)} <b>${gil(pass.filter(x => x.r.cat === UI.cat && subOf(x.r) === s).length)}</b></button>`).join('')}</div>` : ''}
       <div class="chips"><button type="button" class="chip" data-fopen="1" aria-expanded="${UI.fopen}">⚙ 필터 ${UI.fopen ? '접기' : '바꾸기'}</button><span class="fsum">${filterSummary(S, meta)} · 판매세 <b>${Math.round(C.tax * 100)}%</b></span></div>
       ${UI.fopen ? fpanHtml(S, meta) : ''}
       <div class="grid"><div class="card list">
