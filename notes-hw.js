@@ -34,6 +34,7 @@
     // 카드 이어 붙이기: 다음 카드는 앞 카드가 끝난 자리에서 시작 · 첫 장면에서 제자리로 걸어감(뚝 끊김 방지)
     chain: PH => { const cs = PH.flatMap(ph => ph.cards).filter(c => c.start && c.seq && c.seq.length), K = v => JSON.stringify(v);
       cs.forEach((c, i) => { if (!i) return; const pv = cs[i - 1], end = Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
+        Object.keys(end).forEach(r => { const v = end[r]; if (Array.isArray(v) && Array.isArray(v[0])) end[r] = v[v.length - 1]; }); // 여러 지점 경로면 마지막 지점
         if (!Object.keys(c.start).some(r => end[r] && K(end[r]) !== K(c.start[r]))) return;
         c.seq[0].mv = Object.assign({}, c.start, c.seq[0].mv || {}); c.start = Object.assign({}, c.start, end); });
       return PH; },

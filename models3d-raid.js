@@ -286,9 +286,9 @@
     if (/아스클레피오스|asclepius/i.test(n)) return serpent(K, { k: Math.min(r, 14) / 14 * 1.4, m: S(0x3a7a5a, { roughness: 0.4 }), bel: S(0xe8dca0), eye: 0xffe040 });
     if (/히기에이아|hygieia/i.test(n)) return serpent(K, { k: r / 8 * 1.2, m: S(0xd8d0b8, { roughness: 0.4 }), bel: S(0xa0c0a0), eye: 0x60ff90 });
     if (/코브라|cobra/i.test(n)) return serpent(K, { k: r / 8 * 0.75, m: S(0x7a6a3a, { metalness: 0.4, roughness: 0.4 }), bel: S(0xe0c880), hood: S(0x4a3a20, { side: T.DoubleSide }), eye: 0xff4040 });
-    if (/불보라|firestorm/i.test(n)) { const k = r / 8, sw = [0, 1, 2].map(i => K.noSh(add(new T.ConeGeometry(3.2 * k * (1 - i * 0.22), 12 * k, 20, 1, true).rotateX(Math.PI), new T.MeshBasicMaterial({ color: [0xff4a10, 0xff8a20, 0xffd040][i], transparent: true, opacity: 0.55 - i * 0.1, depthWrite: false, side: T.DoubleSide }), 0, 6 * k + i * 0.3 * k, 0))); // 밝은 바닥에서도 보이게 일반 섞기
+    if (/불보라|firestorm/i.test(n)) { const k = r / 8, sw = [0, 1, 2].map(i => K.noSh(add(new T.ConeGeometry(6.4 * k * (1 - i * 0.22), 14 * k, 24, 1, true).rotateX(Math.PI), new T.MeshBasicMaterial({ color: [0xff4a10, 0xff8a20, 0xffd040][i], transparent: true, opacity: 0.55 - i * 0.1, depthWrite: false, side: T.DoubleSide }), 0, 7 * k + i * 0.3 * k, 0))); // 밝은 바닥에서도 보이게 일반 섞기 · 갇힌 사람을 감쌀 만큼 크게
       const em = [0, 1, 2, 3, 4, 5].map(i => K.noSh(add(new T.SphereGeometry(0.35 * k, 6, 5), glowM(0xffc040, 0.9), 0, 0, 0)));
-      anims.push(t => { sw.forEach((s, i) => { s.rotation.y = t * (3 + i); }); em.forEach((e, i) => { const a = t * 3 + i * 1.05, h = ((t * 0.5 + i / 6) % 1); e.position.set(Math.cos(a) * 3 * k * (0.4 + h), h * 12 * k, Math.sin(a) * 3 * k * (0.4 + h)); }); }); return { top: 13 * k }; }
+      anims.push(t => { sw.forEach((s, i) => { s.rotation.y = t * (3 + i); }); em.forEach((e, i) => { const a = t * 3 + i * 1.05, h = ((t * 0.5 + i / 6) % 1); e.position.set(Math.cos(a) * 6 * k * (0.4 + h), h * 14 * k, Math.sin(a) * 6 * k * (0.4 + h)); }); }); return { top: 15 * k }; }
 
     // 침공 1 — 라플레시아: 붉은 꽃잎 다섯 장, 이빨 난 꽃 입 · 덩굴 촉수 · 위로 솟은 꽃봉오리 머리
     if (/라플레시아|rafflesia/i.test(n)) { const k = Math.min(r, 16) / 14 * 1.8, pt = S(0xb02a2a, { roughness: 0.6, side: T.DoubleSide, flatShading: false }), sp = S(0xf0e0c0), vn = S(0x3a6a2a, { roughness: 0.7 }), P = a => sc(k, a);
