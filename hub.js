@@ -163,12 +163,17 @@ html.jh-pad body{padding-top:0}
     document.body.appendChild(nav);
     nav.querySelectorAll('button').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
   }
+  // 강조 알약: 버튼의 실제 자리(테두리 빼고)에 맞추고, 글꼴이 늦게 와서 버튼 폭이 바뀌면 다시 맞춤
+  let navAct = null;
+  function navBlob() { const act = navAct; if (!nav || !act || nav.hidden) return; nav.querySelectorAll('.blob').forEach(bl => { bl.style.left = (act.offsetLeft - 5) + 'px'; bl.style.width = act.offsetWidth + 'px'; }); }
   function navMark(k) {
     if (!nav) return;
     nav.hidden = k === 'hub';
     let act = null; nav.querySelectorAll('button').forEach(b => { const on = b.dataset.go === k; b.setAttribute('aria-current', on ? 'page' : 'false'); if (on) act = b; });
     if (!act) return;
-    requestAnimationFrame(() => { const nr = nav.getBoundingClientRect(), r = act.getBoundingClientRect(); nav.querySelectorAll('.blob').forEach(bl => { bl.style.left = (r.left - nr.left - 5) + 'px'; bl.style.width = r.width + 'px'; }); });
+    navAct = act; requestAnimationFrame(navBlob);
+    if (!nav._ro && window.ResizeObserver) { nav._ro = new ResizeObserver(() => navBlob()); nav.querySelectorAll('button').forEach(b => nav._ro.observe(b)); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => navBlob());
   }
 
   /* ---------- 전략게시판 ---------- */
