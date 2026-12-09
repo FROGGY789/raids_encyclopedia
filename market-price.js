@@ -80,6 +80,7 @@
 .mkp .links{display:flex;gap:8px;flex-wrap:wrap}
 .mkp .links button{all:unset;cursor:pointer;font-size:13px;font-weight:650;padding:8px 13px;border-radius:12px;background:#efecff;color:#3d2fb8}
 .mkp .links button:hover{background:#e4dfff}
+.mkp .links button.trk{background:var(--ac);color:#fff}.mkp .links button.trk.on{background:#dff6e8;color:#147a43}
 .mkp .note{font-size:12px;color:var(--sub);font-weight:500;line-height:1.6;margin-top:12px}
 .mkp .chart{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair}
 .mkp .ctip{position:absolute;left:0;top:0;pointer-events:none;background:#2b2640;color:#fff;font-size:12px;font-weight:600;line-height:1.35;padding:6px 10px;border-radius:9px;white-space:nowrap;box-shadow:0 6px 18px rgba(30,20,70,.22);z-index:5}
@@ -116,7 +117,7 @@
   .mkp .ic{background:linear-gradient(135deg,#2e2a40,#262236)}
   .mkp .cheap>div.top,.mkp .stab>div.win{background:#173826;box-shadow:inset 0 0 0 1.5px #2a6b45}
   .mkp .stab i{background:#4a4378}.mkp .chip{color:#c9c5d8}
-  .mkp .links button{background:#2e2950;color:#cfc6ff}
+  .mkp .links button{background:#2e2950;color:#cfc6ff}.mkp .links button.trk{color:#16151a}.mkp .links button.trk.on{background:#173826;color:#8fe0b1}
   .mkp .welcome p{color:#c9c5d8}.mkp .hq{background:#3a3020;color:#ffd56b}
   .mkp .sbig button:not(.x),.mkp .btn2{color:#16151a}
 }`;
@@ -261,6 +262,8 @@
     if (ds && ds.rows) return '';
     return `<button type="button" data-craft="${esc(nm(id))}">⚒ 만들어 팔면? 제작 수익에서 찾기</button>`;
   }
+  // 📈 재료 트래킹에 담기 (이미 있으면 ✓)
+  function trkBtn() { if (!A.track || !sel) return ''; const on = A.track.has(sel.id); return `<button type="button" class="trk${on ? ' on' : ''}" data-trk="1">${on ? '✓ 트래킹 중 · 보러 가기' : '📈 재료 트래킹에 담기'}</button>`; }
   function resHtml() {
     if (!sel) return `<div class="card welcome"><div class="big">🔎</div><div><h2>어떤 템 시세가 궁금해요?</h2><p>위에 이름을 치면 한국 서버 5곳의 지금 매물을 바로 받아 와요. 제일 싼 매물 5개, 서버별 최저가 · 매물 수, 최근 14일 판매가까지 한 번에 보여 줘요.</p></div></div>`;
     const D = data[sel.id];
@@ -286,7 +289,7 @@
           <div class="stab"><div class="h"><span>서버</span><span></span><span class="r">최저가</span><span class="r">매물</span><span class="r up">갱신</span></div>
           ${R.worlds.map(w => `<div class="${b && w === b ? 'win' : ''}"><span>${b && w === b ? '👑 ' : ''}${esc(w.name)}${w.home ? '<span class="home">기본</span>' : ''}</span><i style="width:${w.min ? Math.round(w.min / mx * 100) : 0}%"></i><span class="r"><b>${gil(w.min)}</b>${w.minHq != null && w.minNq != null ? `<small>HQ ${gil(w.minHq)}</small>` : w.minHq != null ? '<small>HQ만</small>' : ''}</span><span class="r">${w.count}건</span><span class="r up">${esc(ago(w.up))}</span></div>`).join('')}</div>
           <div class="note">「갱신」은 그 서버 매물 정보가 마지막으로 올라온 때예요. 오래됐으면 지금 게임이랑 다를 수 있어요.${R.worlds.some(w => w.sold != null) ? ` · 서버별 최근 판매가: ${R.worlds.filter(w => w.sold != null).map(w => `${esc(w.name)} ${gil(w.sold)}`).join(' · ')}` : ''}</div>
-          ${link ? `<div class="sec">이 템으로 돈 벌기</div><div class="links">${link}</div>` : ''}</div>
+          <div class="sec">이 템 지켜보기${link ? ' · 돈 벌기' : ''} <small>📈 담으면 쌀 때를 알려 줘요</small></div><div class="links">${trkBtn()}${link}</div></div>
       </div>`;
   }
   function acHtml() {
@@ -346,6 +349,7 @@
       if (t.closest('[data-rclear]')) { recent = []; save(RKEY, recent); draw(); return; }
       if (t.closest('[data-refresh]')) { refresh(); return; }
       const c = t.closest('[data-craft]'); if (c) { A.go('craft', { q: c.dataset.craft }); return; }
+      if (t.closest('[data-trk]') && sel && A.track) { if (A.track.has(sel.id)) A.go('track', { sel: sel.id }); else { A.track.add({ id: sel.id, n: sel.n, qty: 99, from: '🔎 시세 검색' }); draw(); } return; }
     });
     host.addEventListener('input', e => {
       if (!e.target.matches('.sbig input')) return;
