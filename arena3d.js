@@ -432,6 +432,7 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-x{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--a3d-line);background:transparent;color:inherit;font-size:20px;cursor:pointer}
 .a3d-stage{position:relative;min-height:0;touch-action:none}.a3d-tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s,background .5s;mix-blend-mode:multiply;z-index:1}
 .a3d-flash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:1}
+.a3d-boltfl{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:1;background:radial-gradient(ellipse at center,#fffbe8 0%,#fff3c4 60%,#ffe9a0 100%);mix-blend-mode:screen}
 .a3d-flash.on.hit{background:radial-gradient(ellipse at center,transparent 45%,color-mix(in srgb,var(--a3d-fc) 55%,transparent) 100%);box-shadow:inset 0 0 90px 14px var(--a3d-fc);animation:a3dFlash .8s ease-out forwards}
 .a3d-flash.on.flash{background:var(--a3d-fc);mix-blend-mode:screen;animation:a3dFlashW .8s ease-out forwards}
 @keyframes a3dFlash{0%{opacity:0}18%{opacity:.9}100%{opacity:0}}@keyframes a3dFlashW{0%{opacity:0}12%{opacity:.75}100%{opacity:0}}
@@ -1490,12 +1491,25 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         // 넉백: kb:{from:'라바나'|'T1'|[x,y](기본 = 그 단계 시전자 · 없으면 보스), d:20(음수 = 끌어당김), who:['D1',…](기본 전원), r:반경(이 안의 사람만),
         //   dir:각도(시작점 대신 한 방향으로), wall:true(기본 · 가장자리에서 멈춤) | false(그대로 밀려 나감) | 숫자(멈출 반경), t:밀리기 시작하는 때(0~1)}
         //   mv 가 같이 있으면 먼저 걸어간 자리에서 밀림 · 배열 [{…},{…}] 이면 차례로 두 번 밀림. 손으로 끝 자리를 적지 않아도 됨
-        if (f.kb) { const kbP = new Map(); let src0 = null, reach = 0;
+        //   who 에 보스 · 쫄 이름을 넣으면 그 유닛도 같이 밀림(예: who:['*', '드레드노트'] = 사람 전원 + 드레드노트) · 밀리는 동안 그 유닛은 몸을 돌리지 않음
+        if (f.kb) { const kbP = new Map(), kbU = new Map(); let src0 = null, reach = 0;
           [].concat(f.kb).forEach(K => { if (!K || typeof K !== 'object') return;
+            const W0 = K.who && K.who !== '*' ? [].concat(K.who) : null;
+            if (W0) { const fr0 = K.from !== undefined ? K.from : (f.by || bossName); let src = null;
+              if (typeof fr0 === 'string') { const pe = pawnsE.find(x => x.role === fr0), ue = !pe && unitBy(fr0); src = pe ? pe.pos[i] : ue ? ue.upos[i] : null; } else if (fr0 != null) src = ptOf(fr0);
+              if (!src && K.dir == null) src = [0, 0];
+              W0.filter(r => r !== fr0 && r !== '*' && !pawnsE.some(x => x.role === r)).forEach(r => { const ue = unitBy(r); if (!ue) return; const cur = kbU.get(ue), s0 = cur ? cur.pts[cur.pts.length - 1] : ue.upos[i];
+                const L = src ? Math.hypot(s0[0] - src[0], s0[1] - src[1]) : 0; if (K.r != null && src && L > +K.r) return;
+                let ux, uy; if (K.dir != null) [ux, uy] = P(+K.dir, 1); else if (L > 0.5) { ux = (s0[0] - src[0]) / L; uy = (s0[1] - src[1]) / L; } else [ux, uy] = [0, 1];
+                let dist = K.d != null ? +K.d : 20; if (dist < 0 && src && K.dir == null) dist = -Math.min(-dist, Math.max(0, L - 4));
+                if (dist > 0 && K.wall !== false) dist = Math.min(dist, Math.max(0, edgeRun(s0, ux, uy, typeof K.wall === 'number' ? K.wall : null) - Math.max(0, ((items[ue.idx] || {}).r || 6) - 5)));
+                const q = [s0[0] + ux * dist, s0[1] + uy * dist]; if (!src0 && src) src0 = src; reach = Math.max(reach, L + Math.abs(dist));
+                if (cur) cur.pts.push(q); else kbU.set(ue, { s: ue.upos[i], pts: [q] }); });
+              if (!W0.includes('*') && W0.every(r => !pawnsE.some(x => x.role === r))) return; }
             const fr = K.from !== undefined ? K.from : (f.by || bossName); let src = null;
             if (typeof fr === 'string') { const pe = pawnsE.find(x => x.role === fr), ue = !pe && unitBy(fr); src = pe ? pe.pos[i] : ue ? ue.upos[i] : null; } else if (fr != null) src = ptOf(fr);
             if (!src && K.dir == null) src = [0, 0]; if (!src0 && src) src0 = src;
-            const d = K.d != null ? +K.d : 20, who = (K.who && K.who !== '*' ? [].concat(K.who) : pawnsE.map(x => x.role)).filter(r => r !== fr);
+            const d = K.d != null ? +K.d : 20, who = (W0 && !W0.includes('*') ? W0 : pawnsE.map(x => x.role)).filter(r => r !== fr);
             who.forEach(r => { const pe = pawnsE.find(x => x.role === r); if (!pe) return; const cur = kbP.get(pe), s0 = cur ? cur.pts[cur.pts.length - 1] : pe.pos[i];
               const L = src ? Math.hypot(s0[0] - src[0], s0[1] - src[1]) : 0; if (K.r != null && src && L > +K.r) return;
               let ux, uy; if (K.dir != null) [ux, uy] = P(+K.dir, 1); else if (L > 0.5) { ux = (s0[0] - src[0]) / L; uy = (s0[1] - src[1]) / L; } else { const l0 = Math.hypot(s0[0], s0[1]); [ux, uy] = l0 > 0.5 ? [s0[0] / l0, s0[1] / l0] : [0, 1]; }
@@ -1503,9 +1517,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
               if (dist > 0 && K.wall !== false) dist = Math.min(dist, edgeRun(s0, ux, uy, typeof K.wall === 'number' ? K.wall : null));
               const q = [s0[0] + ux * dist, s0[1] + uy * dist]; reach = Math.max(reach, L + Math.abs(dist));
               if (cur) cur.pts.push(q); else kbP.set(pe, { s: pe.pos[i], pts: [q] }); }); });
-          if (kbP.size) { kbP.forEach((v, pe) => { pe.pos[i] = v.pts[v.pts.length - 1]; });
+          if (kbP.size || kbU.size) { kbP.forEach((v, pe) => { pe.pos[i] = v.pts[v.pts.length - 1]; }); kbU.forEach((v, ue) => { ue.upos[i] = v.pts[v.pts.length - 1]; if (ue.upaths) ue.upaths[i] = undefined; });
             const K0 = [].concat(f.kb)[0] || {}, walk = Object.keys(f.mv || {}).length > 0, t0 = K0.t != null ? clamp01(+K0.t) : walk ? 0.55 : f.cast ? 0.45 : 0.2;
-            STEPS[i].kbP = kbP; STEPS[i].kbS = { t0, t1: Math.min(1, t0 + Math.max(0.15, Math.min(0.4, 1 - t0))), src: src0, reach: Math.max(20, reach) }; } }
+            if (kbP.size) STEPS[i].kbP = kbP; if (kbU.size) STEPS[i].kbU = kbU; STEPS[i].kbS ={ t0, t1: Math.min(1, t0 + Math.max(0.15, Math.min(0.4, 1 - t0))), src: src0, reach: Math.max(20, reach) }; } }
         // 번개 · 빛기둥: bolt:'D1' | ['D1', [x,y], {at:[각도,거리]}, '유닛', ['D3','D4']](안쪽 배열 = 같이 맞음 · 나머지는 차례로) |
         //   {on:[…], kind:'bolt'(번개, 기본) | 'beam'(빛기둥), c:색, t:첫 타격 때(0~1), gap:다음 타격까지(0.12), r:굵기(7)} → 하늘에서 내리꽂히며 번쩍 + 땅에 고리
         if (f.bolt) { const B0 = f.bolt, spec = B0 && typeof B0 === 'object' && !Array.isArray(B0) && B0.on != null ? B0 : { on: B0 }, ON = spec.on;
@@ -1513,7 +1527,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           const groups = (typeof ON === 'string' || isPt(ON) || (ON && !Array.isArray(ON)) ? [[ON]] : (ON || []).map(x => Array.isArray(x) && !isPt(x) ? x : [x])).filter(g => g.length);
           if (groups.length) { const kind = spec.kind === 'beam' ? 'beam' : 'bolt', len = kind === 'beam' ? 0.3 : 0.22; let t = spec.t != null ? clamp01(+spec.t) : f.cast ? 0.45 : 0.2, gap = spec.gap != null ? +spec.gap : 0.12;
             if (t + (groups.length - 1) * gap + len > 0.98) { gap = groups.length > 1 ? Math.max(0.03, (0.98 - len - t) / (groups.length - 1)) : gap; if (t + (groups.length - 1) * gap + len > 0.98) t = Math.max(0, 0.98 - len - (groups.length - 1) * gap); }
-            STEPS[i].boltS = { groups, kind, len, t, gap, c: spec.c || (kind === 'beam' ? '#fff1a8' : '#ffe066'), r: spec.r != null ? +spec.r : 7 }; } }
+            STEPS[i].boltS = { groups, kind, len, t, gap, c: spec.c || (kind === 'beam' ? '#fff1a8' : '#ffe066'), r: spec.r != null ? +spec.r : 7, fl: spec.flash === false ? 0 : spec.flash != null ? Math.min(0.3, Math.max(0, +spec.flash || 0)) : kind === 'beam' ? 0.07 : 0.12 }; } }
         const isPt2 = v => Array.isArray(v) && v.length === 2 && typeof v[0] === 'number' && typeof v[1] === 'number';
         const spot = x => { if (x == null) return null; const pe = typeof x === 'string' && pawnsE.find(p => p.role === x), ue = !pe && typeof x === 'string' && unitBy(x); return pe ? pe.pos[i] : ue ? ue.upos[i] : typeof x === 'string' ? null : ptOf(x); };
         // 돌진: dash:{'트윈타니아#2': 대상} — 대상 = 'T1'(롤) | '유닛' | [x,y] | {at:[각도,거리]} |
@@ -1564,13 +1578,20 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (f.ride) { const rm = new Map(), all = f.ride['*'];
           pawnsE.forEach(pe => { const v = f.ride[pe.role] !== undefined ? f.ride[pe.role] : all; if (v === undefined) return; const c = v && typeof v === 'object' ? v : { on: v }, ue = c.on ? unitBy(c.on) : null;
             rm.set(pe, ue ? { ue, y: c.y != null ? +c.y : null } : null); });
+          // 보스 · 쫄도 올라탈 수 있음: ride:{'딱딱한 등껍질':'비스마르크'} → 등 위에 붙어 같이 움직임('*' 에는 안 들어감)
+          Object.entries(f.ride).forEach(([k, v]) => { if (k === '*' || pawnsE.some(p => p.role === k)) return; const e = unitBy(k); if (!e) return;
+            const c = v && typeof v === 'object' ? v : { on: v }, ue = c.on ? unitBy(c.on) : null; if (ue === e) return; rm.set(e, ue ? { ue, y: c.y != null ? +c.y : null } : null); });
           if (rm.size) STEPS[i].rideE = rm; }
         // 타고 있는 동안: 따로 걷지 않으면 유닛이 움직인 만큼 같이 (2D · 다음 단계 시작 자리도 맞게)
-        if (STEPS[i].rideE || pawnsE.some(pe => pe._ride)) { const RR = new Map();
+        if (STEPS[i].rideE || pawnsE.some(pe => pe._ride) || unitsE.some(e => e._ride)) { const RR = new Map();
           pawnsE.forEach(pe => { let R = STEPS[i].rideE && STEPS[i].rideE.has(pe) ? STEPS[i].rideE.get(pe) : (pe._ride || null); const own = !!(f.mv && f.mv[pe.role] != null && f.mv[pe.role] !== 'home');
             if (R && pe._ride && pe._ride.ue === R.ue && !own) { R = pe._ride; pe.pos[i] = [R.ue.upos[i][0] + R.off[0], R.ue.upos[i][1] + R.off[1]]; pe.paths[i] = undefined; }
             else if (R) R = Object.assign({}, R, { off: [pe.pos[i][0] - R.ue.upos[i][0], pe.pos[i][1] - R.ue.upos[i][1]] });
             pe._ride = R; if (R) RR.set(pe, R); });
+          unitsE.forEach(e => { let R = STEPS[i].rideE && STEPS[i].rideE.has(e) ? STEPS[i].rideE.get(e) : (e._ride || null); const own = !!(f.bm && f.bm[(items[e.idx] || {}).b] != null);
+            if (R && e._ride && e._ride.ue === R.ue && !own) { R = e._ride; e.upos[i] = [R.ue.upos[i][0] + R.off[0], R.ue.upos[i][1] + R.off[1]]; if (e.upaths) e.upaths[i] = undefined; }
+            else if (R) R = Object.assign({}, R, { off: [e.upos[i][0] - R.ue.upos[i][0], e.upos[i][1] - R.ue.upos[i][1]] });
+            e._ride = R; if (R) RR.set(e, R); });
           STEPS[i].rideR = RR; }
       });
       // 쫄 방향: uface:{'알라그 태엽거미#2': 0(북, 시계 방향 각도) | 'T1'(롤) | '유닛 이름' | [x,y] | 'away:T1'(등 돌림) | null(원래대로)} → 다음에 바뀔 때까지 유지 · 처음 방향은 항목의 look
@@ -1818,7 +1839,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const ring = add(new T.Mesh(track(new T.RingGeometry(0.82, 1, 56)), AB('#ffe066', 0.9))); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.7;
       g.visible = false; ROOT.add(g); return (BOLTP[k] = { g, glow, core, beam, flash, ring }); }
     function drawBolts(i, u) {
-      const B = i > 0 && STEPS[i] && STEPS[i].boltS, uu = u == null ? 1 : u; let n = 0;
+      const B = i > 0 && STEPS[i] && STEPS[i].boltS, uu = u == null ? 1 : u; let n = 0, fl = 0;
+      // 화면 전체 살짝 번쩍(flash: 세기 0~0.3 · false = 끔): 칠 때마다 짧게 밝아졌다 바로 잦아듦 · 움직임 줄이기 설정이면 안 함
+      if (B && B.fl && !REDUCED) B.groups.forEach((_, gk) => { const p = (uu - (B.t + gk * B.gap)) / B.len; if (p >= 0 && p < 0.35) fl = Math.max(fl, p < 0.05 ? p / 0.05 : 1 - (p - 0.05) / 0.3); });
+      { let el = stage && stage.querySelector('.a3d-boltfl'); if (!el && fl > 0 && stage) { el = document.createElement('i'); el.className = 'a3d-boltfl'; stage.appendChild(el); } if (el) el.style.opacity = fl > 0 ? (B.fl * fl).toFixed(3) : '0'; }
       if (B) B.groups.forEach((grp, gk) => { const p = (uu - (B.t + gk * B.gap)) / B.len; if (p < 0 || p >= 1) return;
         grp.forEach(tgt => { let x, z; if (typeof tgt === 'string') { const g = pawns[tgt] ? pawns[tgt].g : (unitBy(tgt) || {}).g; if (!g || !g.visible) return; x = g.position.x; z = g.position.z; } else { const q = ptOf(tgt); if (!q) return; [x, z] = q; }
           const O = boltObj(n++), c = B.c, r = B.r; O.g.visible = true; O.g.position.set(x, heightAt(x, z), z); O.g.rotation.y = gk * 1.3;
@@ -2056,6 +2080,15 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           const cr = uu < t0 && uu > t0 - 0.16 && !REDUCED ? Math.sin(Math.PI * (uu - t0 + 0.16) / 0.16) : 0; if (cr) g.scale.y *= 1 - 0.12 * cr; // 출발 직전 움츠림
           tr.visible = uu >= t0 && w * L > 0.5; if (tr.visible) { tr.position.set(p[0], heightAt(p[0], p[1]) + 0.45, p[1]); tr.scale.y = Math.max(0.5, w * L); tr.material.opacity = uu < t1 ? 0.55 : 0.55 * (1 - clamp01((uu - t1) / 0.4)); tr.visible = tr.material.opacity > 0.01; }
           const ud = g.userData; if (f >= 1 && ud.dashl !== i) { ud.dashl = i; thud(D.B[0], D.B[1], ((items[e.idx] || {}).r || 11) >= 9 ? 1 : 0); } if (f < 1 && ud.dashl === i) ud.dashl = null; }); });
+        // 유닛 넉백(kb who 에 유닛 이름): t0 까지는 원래 걸음(bm) → 그 자리에서 밀려 미끄러짐(빨리 출발해 서서히 멈춤) · 몸이 살짝 뒤로 젖혀짐 · 그동안 몸을 돌리지 않음
+        unitsE.forEach(e => { const KB = i > 0 && STEPS[i] && STEPS[i].kbU && STEPS[i].kbU.get(e), g = e.g, ud = g.userData;
+          if (!KB) { if (ud.kbNow) { ud.kbNow = 0; g.rotation.x = 0; if (!ud.dpose) g.rotation.z = 0; } return; }
+          const S = STEPS[i].kbS; let p;
+          if (uu < S.t0) { const a = e.upos[i - 1], f = easeIO(clamp01(uu / Math.max(0.05, S.t0))); p = [a[0] + (KB.s[0] - a[0]) * f, a[1] + (KB.s[1] - a[1]) * f]; ud.kbNow = 0; g.rotation.x = 0; }
+          else { const k = clamp01((uu - S.t0) / Math.max(0.05, S.t1 - S.t0)), b = KB.pts[KB.pts.length - 1], dx = b[0] - KB.s[0], dz = b[1] - KB.s[1], L = Math.hypot(dx, dz) || 1, a = REDUCED ? 0 : 0.22 * Math.sin(Math.PI * k), c = Math.cos(g.rotation.y), s = Math.sin(g.rotation.y);
+            p = alongPath([KB.s, ...KB.pts], easeO(k)); ud.kbNow = k < 1 ? 1 : 0; // 미는 쪽 반대로 젖힘(몸 기준 앞뒤 · 좌우로 나눠서)
+            const fx = dx / L * a, fz = dz / L * a; g.rotation.x = -(fx * s + fz * c); if (!ud.dpose) g.rotation.z = fx * c - fz * s; }
+          g.position.y += heightAt(p[0], p[1]) - heightAt(g.position.x, g.position.z); g.position.x = p[0]; g.position.z = p[1]; });
         // 여러 번 맞음(hits): 타마다 대상 둘레 고리가 퍼지고 몸이 번쩍
         { const H = i > 0 && STEPS[i] && STEPS[i].hitsS; if (H) for (let k = 0; k < H.n; k++) { const p = (uu - (H.t + k * H.gap)) / H.len; if (p < 0 || p >= 1) continue;
           H.on.forEach(tg => { let x, z, big = 1; if (typeof tg === 'string') { const pw = pawns[tg], ue = !pw && unitBy(tg), g = pw ? pw.g : ue && ue.g; if (!g || !g.visible) return; x = g.position.x; z = g.position.z; if (ue) big = Math.max(1, ((items[ue.idx] || {}).r || 11) / 7); } else { const q = ptOf(tg); if (!q) return; [x, z] = q; }
@@ -2104,12 +2137,19 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             m.position.set(d[0] * k, r * d[1] * 0.85 + p * r * 0.5 - p * p * r * 1.3, d[2] * k); m.scale.setScalar(m.userData.s * (1 - 0.4 * p)); m.rotation.set(p * 6 + d[0] * 3, p * 5, d[2] * 4); m.material.opacity = 0.9 * (1 - p); });
           if (!whole) fxAt(fxn++, x, z, D.c, r * (1 + p * 0.8), 0.9 * (1 - p), r * 0.7 * (1 - p), r * 0.5); });
         // 올라타기(ride): 등 위에선 유닛 지금 자리 + off · 오르내리는 단계엔 포물선으로 뛰어오름 / 뛰어내림
-        if (HASRIDE) pawnsE.forEach(pe => { const R1 = rideAt(pe, i), R0 = i > 0 ? rideAt(pe, i - 1) : null; if (!R1 && !R0) return; const g = pe.g;
-          const backY = R => R.ue.g.position.y + (R.y != null ? R.y : (R.ue.g.userData.mdTop || 20) * 0.85) * R.ue.g.scale.y, at2 = R => [R.ue.g.position.x + R.off[0], R.ue.g.position.z + R.off[1]];
+        //   등 위 자리(off)는 탄 순간 유닛 방향 기준 → 유닛이 몸을 돌리면 탄 사람 · 물건도 등 위에서 같이 돎
+        //   유닛(등껍질 등)은 그 단계에 처음 나타나면 바로 등 위에 생김(뛰어오르지 않음)
+        if (HASRIDE) [...pawnsE, ...unitsE].forEach(pe => { const R1 = rideAt(pe, i), R0 = i > 0 ? rideAt(pe, i - 1) : null; if (!R1 && !R0) return; const g = pe.g, isU = pe.kind === 'unit';
+          const yawOf = R => R.ue.g.userData.yaw != null ? R.ue.g.userData.yaw : R.ue.g.rotation.y;
+          const dYaw = R => { if (R.yaw0 == null) R.yaw0 = yawOf(R); return yawOf(R) - R.yaw0; };
+          const backY = R => R.ue.g.position.y + (R.y != null ? R.y : (R.ue.g.userData.mdTop || 20) * 0.85) * R.ue.g.scale.y, at2 = R => { const d = dYaw(R), c = Math.cos(d), s = Math.sin(d); return [R.ue.g.position.x + R.off[0] * c + R.off[1] * s, R.ue.g.position.z + R.off[1] * c - R.off[0] * s]; };
+          const P0 = isU ? e2 => e2.upos : e2 => e2.pos;
           let x, y, z;
           if (R1 && R0 && R1.ue === R0.ue) { const s0 = at2(R0), s1 = at2(R1), f = R1 === R0 ? 1 : easeIO(uu); x = s0[0] + (s1[0] - s0[0]) * f; z = s0[1] + (s1[1] - s0[1]) * f; y = backY(R1); }
-          else { const f = easeIO(clamp01((uu - 0.1) / 0.6)), pa = R0 ? at2(R0) : pe.pos[i - 1] || pe.pos[i], pb = R1 ? at2(R1) : pe.pos[i], ya = R0 ? backY(R0) : heightAt(pa[0], pa[1]), yb = R1 ? backY(R1) : heightAt(pb[0], pb[1]);
+          else if (isU && R1 && !R0 && pe.at === i) { [x, z] = at2(R1); y = backY(R1); }
+          else { const f = easeIO(clamp01((uu - 0.1) / 0.6)), pa = R0 ? at2(R0) : P0(pe)[i - 1] || P0(pe)[i], pb = R1 ? at2(R1) : P0(pe)[i], ya = R0 ? backY(R0) : heightAt(pa[0], pa[1]), yb = R1 ? backY(R1) : heightAt(pb[0], pb[1]);
             x = pa[0] + (pb[0] - pa[0]) * f; z = pa[1] + (pb[1] - pa[1]) * f; y = ya + (yb - ya) * f + Math.sin(Math.PI * f) * 14; }
+          if (isU) y += g.userData.fy || 0; // 처음 나타날 때 솟아오름 · 떨어짐 효과는 등 높이 위에서
           g.position.set(x, y, z); g.userData.hy = y; });
         for (let k = fxn; k < FXP.length; k++) FXP[k].g.visible = false; }
       // 어그로: 그 단계까지 마지막으로 지정된 탱커
@@ -2118,7 +2158,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       setAggro(ag);
       // 짐승 모양 보스: 움직이는 중이면 가는 쪽, 서 있으면 어그로 탱커 쪽을 봄 (분신은 돌진 방향)
       ENT.forEach(e => { const B = e.kind === 'unit' && e.g.userData.beast; if (!B || e.g.userData.dpose) return; const g = e.g, lp = g.userData.lp || (g.userData.lp = g.position.clone());
-        const dx = g.position.x - lp.x, dz = g.position.z - lp.z; lp.copy(g.position); let want = null;
+        const dx = g.position.x - lp.x, dz = g.position.z - lp.z; lp.copy(g.position); let want = null; if (g.userData.kbNow) return; // 밀려 나는 중엔 몸을 돌리지 않음
         const FC = STEPS[i] && STEPS[i].face; // 장면별 보스 방향 고정: 각도(0=북, 시계방향) · 역할 · [x,y]
         const UF = ufaceAt(e, i); if (UF != null && !B.ghost && !(dx * dx + dz * dz > 0.01)) want = yawTo(g, UF); // 이 유닛만 따로(uface · look)
         if (want == null && FC != null && !B.ghost && !(dx * dx + dz * dz > 0.01)) {
@@ -2128,6 +2168,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         }
         if (want != null) {}
         else if (dx * dx + dz * dz > 0.01) want = Math.atan2(dx, dz);
+        else if (!B.ghost && pawns[ag] && HASRIDE && [i, i - 1].some(k => { const pa = pawnsE.find(p => p.role === ag), R = pa && k >= 0 && rideAt(pa, k); return R && R.ue === e; })) {} // 어그로 탱커가 내 등 위에 있으면 그쪽으로 돌지 않음(타고 있는 사람과 같이 빙빙 도는 것 막기)
         else if (!B.ghost && pawns[ag]) { const q = pawns[ag].g.position; if (Math.hypot(q.x - g.position.x, q.z - g.position.z) > 2) want = Math.atan2(q.x - g.position.x, q.z - g.position.z); }
         else if (B.ghost && g.userData.yaw == null) want = Math.atan2(-g.position.x, -g.position.z);
         if (want == null) return; const cur = g.userData.yaw == null ? want : g.userData.yaw; let d = want - cur; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
@@ -2994,6 +3035,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         // 날기 · 넉백 · 번개 · 퍼지는 고리 · 쓸기 (쓰는 카드에만 칸이 생김 → 안 쓰는 카드 덤프는 예전과 똑같음)
         ...(STEPS.some(x => x.flyE) ? { fly: STEPS.map(x => x.flyE ? [...x.flyE].map(([e, c]) => [(items[e.idx] || {}).b, c.m]) : null) } : {}),
         ...(STEPS.some(x => x.kbP) ? { kb: STEPS.map(x => x.kbP ? [...x.kbP].map(([e, v]) => [e.role, r1(v.pts[v.pts.length - 1])]) : null) } : {}),
+        ...(STEPS.some(x => x.kbU) ? { kbu: STEPS.map(x => x.kbU ? [...x.kbU].map(([e, v]) => [(items[e.idx] || {}).b, r1(v.pts[v.pts.length - 1])]) : null) } : {}),
         ...(STEPS.some(x => x.boltS) ? { bolt: STEPS.map(x => x.boltS ? [x.boltS.kind, x.boltS.groups.map(g => g.length)] : null) } : {}),
         // 돌진 · 여러 번 맞음 · 이어지는 시전 · 쓰러짐 · 먹기 (역시 쓰는 카드에만)
         ...(STEPS.some(x => x.dashE) ? { dash: STEPS.map(x => x.dashE ? [...x.dashE].map(([e, D]) => [(items[e.idx] || {}).b, r1(D.A), r1(D.B)]) : null) } : {}),
@@ -3002,7 +3044,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         ...(HASDOWN ? { down: STEPS.map(x => x.downE || x.upE ? [[...(x.downE || [])].map(e => e.role || (items[e.idx] || {}).b), [...(x.upE || [])].map(e => e.role || (items[e.idx] || {}).b)] : null) } : {}),
         ...(FORMS.size ? { form: STEPS.map(x => x.formE ? [...x.formE].map(([e, F]) => [(items[e.idx] || {}).b, F.to]) : null) } : {}),
         ...(DOMES.length ? { dome: DOMES.map(D => [D.k0, D.k1 === Infinity ? -1 : D.k1, D.key, D.r]) } : {}),
-        ...(HASRIDE ? { ride: STEPS.map(x => x.rideR ? [...x.rideR].map(([pe, R]) => [pe.role, (items[R.ue.idx] || {}).b, R.off.map(v => Math.round(v * 10) / 10)]) : null) } : {}),
+        ...(HASRIDE ? { ride: STEPS.map(x => x.rideR ? [...x.rideR].map(([pe, R]) => [pe.role || (items[pe.idx] || {}).b,(items[R.ue.idx] || {}).b, R.off.map(v => Math.round(v * 10) / 10)]) : null) } : {}),
         ...(EATS.length ? { eat: EATS.map(q => [q.k, (items[q.by.idx] || {}).b, (items[q.t.idx] || {}).b, Math.round(q.E.g * 100) / 100]) } : {}),
         ...(ENT.some(e => e.grow || e.sweep) ? { zfx: ENT.filter(e => e.grow || e.sweep).map(e => [e.at, e.grow ? 'grow' + (e.grow.w ? ':' + e.grow.n : '') : 'sweep']) } : {}) }; };
     if (camState) { camera.position.copy(camState.pos); controls.target.copy(camState.target); controls.update(); }
