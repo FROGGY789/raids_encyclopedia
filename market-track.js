@@ -163,7 +163,7 @@
   const shardP = {}, shardD = {}, shardE = {};
   function shard(id) {
     const n = id % SHARDS;
-    return shardP[n] || (shardP[n] = A.getJSON(`track/t${n}.json`).then(o => { shardD[n] = o; delete shardE[n]; return o; }, e => { delete shardP[n]; shardE[n] = e; throw e; }));
+    return shardP[n] || (shardP[n] = A.getJSON(`track/t${n}.json`).then(o => { shardD[n] = o; delete shardE[n]; tdata(); return o; }, e => { delete shardP[n]; shardE[n] = e; tdata(); throw e; }));
   }
   // undefined = 받는 중 · null = 기록 없음
   function dataOf(id) {
@@ -171,6 +171,8 @@
     if (!shardD[n]) { if (shardE[n]) return withLive(id, null); shard(id).then(soon, soon); return undefined; }
     return withLive(id, shardD[n][id] || null);
   }
+  // 다른 탭(🛒 장바구니)도 신호를 씀 → 기록 조각 · 지금 시세가 오면 알림
+  let tdT = 0; function tdata() { if (!tdT) tdT = setTimeout(() => { tdT = 0; dispatchEvent(new CustomEvent('jam:mkt-tdata')); }, 30); }
   let soonT = 0; function soon() { if (!soonT) soonT = requestAnimationFrame(() => { soonT = 0; draw(); }); }
   // 제작 시세표 (market-craft.js 가 받아 둔 것 같이 씀) · 아이템 → 레시피 줄
   let cds = null, cdsP = null, cdsQ = null, byItem = new Map(), byRid = new Map(), cdsErr = null;
@@ -211,7 +213,7 @@
   async function refreshLive(ids) {
     ids = [...new Set(ids)].filter(Boolean);
     if (liveBusy || !ids.length) return;
-    liveBusy = true; liveMsg = ''; draw();
+    liveBusy = true; liveMsg = ''; draw(); tdata();
     const dc = encodeURIComponent((A.meta() || {}).dc || '한국');
     try {
       for (let i = 0; i < ids.length; i += 100) {
@@ -234,7 +236,7 @@
         }
       }
     } catch (e) { liveMsg = e.message || '오류'; }
-    liveBusy = false; draw();
+    liveBusy = false; draw(); tdata();
   }
   // 받아 둔 기록 위에 방금 받은 매물을 덮음 · 미끼(그 서버 최근 판매 중앙값의 절반도 안 됨)는 다시 표시
   function withLive(id, d) {
@@ -711,5 +713,8 @@
     }, e => { host.innerHTML = `<div class="card msg">화면 코드를 못 받았어요.<br><small>${esc(e.message)}</small></div>`; });
     if (A.icons && !A.iconsReady()) A.icons().then(() => draw());
   }
-  window.JamMarketTrack = { mount };
+  // 🛒 장바구니가 같이 쓰는 것: 재료 기록(data: undefined = 받는 중) · 판단(analyze) · ⚡ 지금 시세(refreshLive)
+  window.JamMarketTrack = { mount, use(api) { if (!A) A = api; }, data: id => A ? dataOf(+id) : undefined, analyze, refreshLive, SIG,
+    liveState: () => ({ busy: liveBusy, msg: liveMsg }), liveOf: id => live[id] || null,
+    ready: ids => Promise.all(ids.map(id => shard(+id).catch(() => null))) };
 })();

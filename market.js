@@ -4,7 +4,7 @@
  * 시세 계산 결과는 원본 저장소(don_duruwa)의 GitHub Actions 가 매시간 만들어서 Cloudflare 「데이터 창고」에 올림.
  * 여기선 그 data/*.json 을 로그인 없이 받아 와서 보여주기만 함. 내 설정·트래킹·장바구니·일지는 이 브라우저(localStorage)에만 저장.
  *
- * 1단계: 탭 틀 · 데이터 상태 · 내 설정
+ * 1단계: 탭 틀 · 데이터 상태 · 내 설정 · 6단계: 🛒 장바구니 (market-cart.js)
  */
 (function () {
   'use strict';
@@ -17,7 +17,7 @@
     { k: 'gather', t: '⛏️ 채집', d: '캐서 바로 팔면 얼마인지, 하루에 얼마나 벌 수 있는지 순위.' },
     { k: 'exchange', t: '🪙 교환', d: '군표 · 화폐 · 석판으로 바꿔서 팔면 화폐 1개당 몇 길인지, 교환 재료로 뭘 만들면 제일 남는지.' },
     { k: 'track', t: '📈 재료 트래킹', d: '지켜볼 재료의 14일 가격 이력과 🟢 살 때 · 🟡 보통 · 🔴 기다려 신호, 어느 서버에서 몇 개 사면 제일 싼지.' },
-    { k: 'cart', t: '🛒 장바구니', step: 6, d: '만들 걸 담고 수량을 바꾸면 예상 수익 합계와 서버별 재료 쇼핑 동선.' },
+    { k: 'cart', t: '🛒 장바구니', d: '만들 걸 담고 횟수를 바꾸면 예상 수익 합계와 서버별 장보기 목록.' },
     { k: 'journal', t: '📒 제작 일지', step: 7, d: '날짜별로 만든 것 기록, 자주 쓰는 재료가 쌀 때 미리 알려 주기.' },
     { k: 'set', t: '⚙️ 내 설정' }
   ];
@@ -196,11 +196,34 @@
       }
     }
   };
+  /* ---------- 🛒 장바구니 (이 브라우저에만) ----------
+   * jamkeon.mkt.cart = [{ id: 순위표 줄 아이디(HQ면 +10000000), rid: 레시피 아이디, item, n: 이름, times: 만들 횟수, at }]
+   * 바뀌면 'jam:mkt-cart' 이벤트 + 탭 이름 옆 개수 배지 (체크 · 고친 수량 · 저장 목록은 market-cart.js 가 따로 저장) */
+  const CKEY = 'jamkeon.mkt.cart';
+  const wrCart = v => { try { localStorage.setItem(CKEY, JSON.stringify(v)); } catch (e) {} badge(); dispatchEvent(new CustomEvent('jam:mkt-cart')); };
+  const clampT = v => Math.max(1, Math.min(999, Math.round(+v) || 1));
+  const cart = {
+    list: () => rdList(CKEY),
+    get: id => rdList(CKEY).find(o => o.id === +id) || null,
+    has: id => rdList(CKEY).some(o => o.id === +id),
+    save: l => wrCart(l),
+    // 담기 · 이미 있으면 횟수만 바꿈 · quiet 아니면 「담았어요 · 장바구니 보기 →」
+    set(o, times, quiet) {
+      const l = rdList(CKEY), id = +o.id; if (!id) return false;
+      const t = clampT(times), x = l.find(v => v.id === id);
+      if (x) x.times = t; else l.push({ id, rid: +o.rid || id % 10000000, item: +o.item || 0, n: o.n || '', times: t, at: Date.now() });
+      wrCart(l);
+      if (!quiet) toast(x ? `${t}회로 고쳤어요${o.n ? ' · ' + o.n : ''}` : `담았어요${o.n ? ' · ' + o.n + ' ' + t + '회' : ''}`, tab === 'cart' ? null : { t: '장바구니 보기 →', go: 'cart' });
+      return true;
+    },
+    remove(id, quiet) { const l = rdList(CKEY), x = l.find(v => v.id === +id); wrCart(l.filter(v => v.id !== +id)); if (!quiet && x) toast(`장바구니에서 뺐어요 · ${x.n || ''}`); }
+  };
   // 탭 이름 옆 개수 배지만 고침 (화면 전체를 다시 그리지 않음)
-  const tabLabel = T => esc(T.t) + (T.k === 'track' ? (n => n ? `<b class="tcnt">${n}</b>` : '')(rdList(TKEY).length + rdList(FKEY).length) : '');
+  const tcnt = n => n ? `<b class="tcnt">${n}</b>` : '';
+  const tabLabel = T => esc(T.t) + (T.k === 'track' ? tcnt(rdList(TKEY).length + rdList(FKEY).length) : T.k === 'cart' ? tcnt(rdList(CKEY).length) : '');
   function badge() {
-    const b = host && host.querySelector('.seg [data-tab="track"]'); if (!b) return;
-    b.innerHTML = tabLabel(TABS.find(t => t.k === 'track'));
+    if (!host) return;
+    ['track', 'cart'].forEach(k => { const b = host.querySelector(`.seg [data-tab="${k}"]`); if (b) b.innerHTML = tabLabel(TABS.find(t => t.k === k)); });
     const ind = host.querySelector('.seg .ind'), on = host.querySelector('.seg .on');
     if (ind && on) { ind.style.transform = `translateX(${on.offsetLeft}px)`; ind.style.width = on.offsetWidth + 'px'; }
   }
@@ -277,7 +300,7 @@
   }
   // 탭 화면 코드는 처음 열 때만 받음 (market-craft.js …)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
-  const MODS = { price: ['market-price.js', 'JamMarketPrice'], craft: ['market-craft.js', 'JamMarketCraft'], gather: ['market-craft.js', 'JamMarketGather'], exchange: ['market-craft.js', 'JamMarketExchange'], track: ['market-track.js', 'JamMarketTrack'] }, modP = {};
+  const MODS = { price: ['market-price.js', 'JamMarketPrice'], craft: ['market-craft.js', 'JamMarketCraft'], gather: ['market-craft.js', 'JamMarketGather'], exchange: ['market-craft.js', 'JamMarketExchange'], track: ['market-track.js', 'JamMarketTrack'], cart: ['market-cart.js', 'JamMarketCart'] }, modP = {};
 
   /* ---------- 🖼 실물 템 아이콘 (XIVAPI) ----------
    * market-icons.json = [아이디 차이값[], 아이콘 번호[]] (거래 가능한 템 전부, 압축 약 28KB, 장터 처음 열 때 한 번)
@@ -333,6 +356,6 @@
     loadIcons();
   }
   const API = { settings, saveSet, defaults: () => defaults(meta), meta: () => meta, getJSON, taxRate: S => taxRate(S || settings()), toast, BASE,
-    icons: loadIcons, icon, iconUrl, iconsReady: () => !!icoMap, go, pending, mod: loadMod, track };
+    icons: loadIcons, icon, iconUrl, iconsReady: () => !!icoMap, go, pending, mod: loadMod, track, cart };
   window.JamMarket = Object.assign({ mount, loadMeta }, API);
 })();
