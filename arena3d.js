@@ -2000,7 +2000,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (!fl) { fl = document.createElement('i'); fl.className = 'a3d-flash'; stage.appendChild(fl); }
       const sx = STEPS[i], hitAt = Math.min(1100, BASE_MS() * (sx.dur || 1) * 0.45) / SPEED; // 시전 막대 반쯤에서 맞음
       const go = () => {
-        fl.style.setProperty('--a3d-fc', kind === 'hit' ? c : '#fff8dc'); void fl.offsetWidth; fl.className = 'a3d-flash on ' + kind;
+        fl.style.setProperty('--a3d-fc', kind === 'hit' ? c : '#fff8dc'); fl.style.animationDuration = (0.8 / Math.max(0.25, SPEED)).toFixed(2) + 's'; void fl.offsetWidth; fl.className = 'a3d-flash on ' + kind;
         if (kind !== 'hit') return;
         // 시전자 위치(보스 · 말), 없으면 가운데
         const by = sx.cast && sx.cast.boss; let src = null;
@@ -2008,14 +2008,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const sxz = src ? [src.x, src.z] : [0, 0];
         const who = Array.isArray(sx.mk) && sx.mk.length ? sx.mk.filter(r => pawns[r]) : Object.keys(pawns);
         const all = who.length === Object.keys(pawns).length;
-        const objs = [], col = new T.Color(c), t0 = performance.now(), REACH = 115, DUR = REDUCED ? 500 : 800;
+        const objs = [], col = new T.Color(c), t0 = performance.now(), REACH = 115, SP = Math.max(0.25, SPEED), DUR = REDUCED ? 500 : 800; // ms 를 배속으로 늘려 재서 느린 재생이면 효과도 느리게
         const mk = (geo, op) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, side: T.DoubleSide, depthWrite: false })); m.renderOrder = 4; scene.add(m); objs.push(m); return m; };
         const wave = REDUCED ? null : mk(new T.RingGeometry(0.8, 1, 96), 0.9); if (wave) { wave.rotation.x = -Math.PI / 2; wave.position.set(sxz[0], (src ? src.y : 0) + 0.8, sxz[1]); }
         const hits = who.map(r => { const g = pawns[r].g, d = Math.hypot(g.position.x - sxz[0], g.position.z - sxz[1]); const rg = mk(new T.RingGeometry(5, 7.5, 40), 0); rg.rotation.x = -Math.PI / 2; const bl = mk(new T.SphereGeometry(6, 16, 12), 0); return { g, rg, bl, at: REDUCED ? 0 : Math.min(1, d / REACH) * DUR * 0.8 }; });
         let chip = null; if (all && who.length) { chip = tintChip[c] || (tintChip[c] = label('전체 피해', { color: '#fff', bg: c, size: 6 })); chip.userData.lfix = 1; chip.material.depthTest = false; chip.renderOrder = 41; chip.visible = true; chip.position.set(sxz[0], 44, sxz[1]); scene.add(chip); } // 칩은 색마다 하나 만들어 다시 씀
         let raf2 = 0, dead = false;
         const stop = () => { if (dead) return; dead = true; cancelAnimationFrame(raf2); objs.forEach(m => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); if (chip) { scene.remove(chip); chip.visible = false; } };
-        const f = () => { const ms = performance.now() - t0;
+        const f = () => { const ms = (performance.now() - t0) * SP;
           if (wave) { const k = Math.min(1, ms / DUR); wave.scale.setScalar(2 + k * REACH); wave.material.opacity = 0.9 * (1 - k * k); wave.visible = k < 1; }
           hits.forEach(h => { const q = (ms - h.at) / 650; const on = q >= 0 && q < 1; h.rg.visible = h.bl.visible = on; if (!on) return;
             const p = h.g.position; h.rg.position.set(p.x, p.y + 0.7, p.z); h.rg.scale.setScalar(1 + q * 1.6); h.rg.material.opacity = 0.9 * (1 - q);

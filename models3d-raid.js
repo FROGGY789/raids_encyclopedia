@@ -204,7 +204,7 @@
     const mem = c => new T.MeshStandardMaterial({ color: c, side: T.DoubleSide, roughness: 0.55, flatShading: true });
     const dmM = () => S(0x2e2238, { roughness: 0.5 }), dmV = 0xb05aff; // 암흑물질
     // 침공 3 — 생체탑(동서남북 탑): 받침 · 마디진 금속 기둥 · 파란 빛 띠/줄 · 꼭대기 관 + 떠 있는 수정. 이름 = 탑 이름표(notes-arr-c3.js TOWER) → 드레드노트 · 지뢰 모형보다 먼저
-    if (/^(북|동|남|서) (탑 )?· |^탑 [A-D] · /.test(n)) { const k = r / 6, mt = S(0x8c929e, { metalness: 0.75, roughness: 0.3 }), dk = S(0x2e323a, { metalness: 0.6, roughness: 0.4 }), lt = S(0xb8bec8, { metalness: 0.8, roughness: 0.25 }), cy = 0x3ad0ff, ns = K.noSh;
+    if (/^(북|동|남|서) (탑 )?· |^탑 [A-D] · /.test(n)) { const k = r / 6, mt = S(0x9ea4b0, { metalness: 0.4, roughness: 0.4 }), dk = S(0x444852, { metalness: 0.35, roughness: 0.45 }), lt = S(0xc2c8d2, { metalness: 0.45, roughness: 0.35 }), cy = 0x3ad0ff, ns = K.noSh;
       add(new T.CylinderGeometry(6.2 * k, 6.9 * k, 1.6 * k, 8), dk, 0, 0.8 * k, 0); add(new T.CylinderGeometry(5.2 * k, 5.9 * k, 1.4 * k, 8), mt, 0, 2.3 * k, 0);
       const base = ring(K, 5.75 * k, 0.16 * k, glowM(cy, 0.8), 0, 1.7 * k, 0);
       const y0 = 3 * k, sh = 4.2 * k, N = 4, yT = y0 + N * sh, bands = [];
@@ -365,7 +365,7 @@
       [-1, 1].forEach(sx => add(new T.SphereGeometry(0.18 * k, 6, 5), eyeM(0x203040), sx * 0.5 * k, h[1] + 0.2 * k, h[2] + 1.25 * k)); K.beast(); return { top: H.top }; }
 
     // 침공 3 — 아바타: 알라그 기계 거미 (낮은 장갑 몸통 · 뒤 배 · 밖으로 굽은 다리 여덟 · 붉은 눈 · 등 포탑 · 파란 동력 줄/핵)
-    if (/아바타|avatar/i.test(n)) { const k = Math.min(r, 16) / 14 * 1.75, mt = S(0x8a8e98, { metalness: 0.75, roughness: 0.3 }), dk = S(0x34363e, { metalness: 0.6, roughness: 0.35 }), lt = S(0xb4b8c4, { metalness: 0.8, roughness: 0.25 }), gl = glowM(0xff3a2a, 0.95), bl = glowM(0x5ad0ff, 0.85);
+    if (/아바타|avatar/i.test(n)) { const k = Math.min(r, 16) / 14 * 1.75, mt = S(0xa0a6b2, { metalness: 0.4, roughness: 0.4 }), dk = S(0x4a4e5a, { metalness: 0.35, roughness: 0.45 }), lt = S(0xc6cad4, { metalness: 0.45, roughness: 0.35 }), gl = glowM(0xff3a2a, 0.95), bl = glowM(0x5ad0ff, 0.85);
       const bd = grp(K, 0, 0, 0); // 몸통(다리는 땅에 붙이고 몸만 살짝 오르내림)
       const th = add(new T.CylinderGeometry(4.4 * k, 5.2 * k, 2.6 * k, 8), mt, 0, 7 * k, 0.8 * k, bd); th.scale.z = 1.3; add(new T.CylinderGeometry(4.6 * k, 3.2 * k, 1.6 * k, 8), dk, 0, 5 * k, 0.8 * k, bd).scale.z = 1.2;
       add(new T.SphereGeometry(4.2 * k, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), lt, 0, 8.2 * k, 0.8 * k, bd).scale.set(1, 0.38, 1.3);
@@ -389,10 +389,10 @@
       const legs = [];
       [-1, 1].forEach(sx => [[3.4, 5.4], [1.2, 1.8], [-1, -1.8], [-3.2, -5.6]].forEach(([zh, dz], i) => {
         const l = grp(K, sx * 4.3 * k, 6.6 * k, (zh + 0.8) * k), kn = [sx * 6 * k, 5.4 * k, dz * 0.45 * k], ft = [sx * 10.6 * k, -6.4 * k, dz * k];
-        add(new T.SphereGeometry(1.1 * k, 10, 8), lt, 0, 0, 0, l); cyl(K, 0.8 * k, 0.62 * k, [0, 0, 0], kn, mt, l); K.noSh(cyl(K, 0.16 * k, 0.16 * k, [sx * 0.5 * k, 0.75 * k, 0], [kn[0], kn[1] + 0.6 * k, kn[2]], bl, l));
-        add(new T.SphereGeometry(0.85 * k, 10, 8), dk, kn[0], kn[1], kn[2], l); cyl(K, 0.6 * k, 0.28 * k, kn, ft, dk, l);
+        add(new T.SphereGeometry(1.3 * k, 10, 8), lt, 0, 0, 0, l); cyl(K, 1.05 * k, 0.8 * k, [0, 0, 0], kn, mt, l); K.noSh(cyl(K, 0.16 * k, 0.16 * k, [sx * 0.5 * k, 0.75 * k, 0], [kn[0], kn[1] + 0.6 * k, kn[2]], bl, l));
+        add(new T.SphereGeometry(1.05 * k, 10, 8), dk, kn[0], kn[1], kn[2], l); cyl(K, 0.8 * k, 0.38 * k, kn, ft, dk, l);
         const kp = add(new T.BoxGeometry(1.2 * k, 1.6 * k, 0.5 * k), mt, kn[0], kn[1] + 0.4 * k, kn[2], l); kp.rotation.y = Math.atan2(kn[0], kn[2]);
-        add(new T.CylinderGeometry(0.2 * k, 0.6 * k, 0.6 * k, 6), dk, ft[0], ft[1] + 0.3 * k, ft[2], l);
+        add(new T.CylinderGeometry(0.3 * k, 0.8 * k, 0.7 * k, 6), dk, ft[0], ft[1] + 0.3 * k, ft[2], l);
         legs.push([l, sx, i]); }));
       anims.push(t => { bd.position.y = 0.25 * k * Math.sin(t * 1.6 + ph);
         legs.forEach(([l, sx, i]) => { const q = t * 1.6 + ph + i * 1.1 + (sx > 0 ? Math.PI : 0); l.rotation.z = sx * 0.035 * Math.sin(q); l.rotation.y = 0.05 * Math.sin(q + 0.8); });

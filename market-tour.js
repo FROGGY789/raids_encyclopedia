@@ -218,12 +218,12 @@
   }
   function welcome() {
     kind = 'welcome';
-    const routes = Object.entries(ROUTES).map(([k, r]) => `<button type="button" class="mt-need" data-mt="route" data-r="${k}"><span class="ne" aria-hidden="true">${r.e}</span><span class="nt"><b>${r.q}</b><span class="nf">${r.d.split(' → ').map(x => `<i>${x}</i>`).join('<em aria-hidden="true">›</em>')}</span></span><span class="ng">${r.steps.length}단계<em aria-hidden="true">→</em></span></button>`).join('');
+    const routes = Object.entries(ROUTES).map(([k, r]) => `<button type="button" class="mt-need" data-mt="route" data-r="${k}"><span class="ne" aria-hidden="true">${r.e}</span><span class="nt"><b>${r.q}</b><span class="nf">${r.d.split(' → ').map(x => `<i>${x}</i>`).join('<em aria-hidden="true">›</em>')}</span></span><span class="ng">${expand(r.steps).length}단계<em aria-hidden="true">→</em></span></button>`).join('');
     const tn = TABN[curTab()] || '';
     modal(`<div class="big" aria-hidden="true">🧭</div><h2 id="mtTitle">장터에는 처음이시죠?</h2>
-      <p>탭 8개가 각각 뭘 하는지 1분이면 둘러볼 수 있어요.<br>화면을 실제로 넘기면서 짚어 줄게요.</p>
+      <p>탭 8개가 각각 뭘 하는지 <b>30초면 끝나요</b>.<br>화면을 실제로 넘기면서 짚어 줄게요.</p>
       <div class="mt-needs" role="list">${routes}</div>
-      <div class="mt-act"><button type="button" class="mt-b pr" data-mt="full">▶ 둘러보기 시작 (${FULL.length}단계)</button><button type="button" class="mt-b" data-mt="tab">이 탭만 보기${tn ? ' · ' + tn : ''}</button><button type="button" class="mt-b mt-skip" data-mt="close">다음에 할게요</button></div>`, 'mt-wel');
+      <div class="mt-act"><button type="button" class="mt-b pr" data-mt="full">▶ 둘러보기 시작 (30초)</button><button type="button" class="mt-b" data-mt="tab">이 탭만 보기${tn ? ' · ' + tn : ''}</button><button type="button" class="mt-b mt-skip" data-mt="close">다음에 할게요</button></div>`, 'mt-wel');
   }
   function ending() {
     kind = 'end';
@@ -235,7 +235,12 @@
   }
 
   /* ---------- 단계 보여 주기 ---------- */
-  function start(keys, k) { list = keys.filter(x => S[x]); kind = k; idx = 0; if (!list.length) return close(); build(); show(); }
+  // 새 탭으로 넘어갈 땐 먼저 그 탭 버튼을 짚고(「이제 ○○ 탭을 볼게요」) 다음 단계에서 설명
+  const TABP = { price: '템 이름으로 지금 시세를 찾는 탭이에요.', craft: '뭘 만들어 팔면 남는지 순위로 보는 탭이에요.', gather: '캐서 바로 팔면 얼마인지 보는 탭이에요.', exchange: '화폐 · 군표로 바꿔 팔면 얼마인지 보는 탭이에요.', track: '재료를 지금 살 때인지 지켜보는 탭이에요.', cart: '만들 것을 담아 장보기 목록을 만드는 탭이에요.', fav: '자주 하는 것을 모아 보는 탭이에요.', set: '서버 · 품질 · 내 레벨을 맞추는 탭이에요.' };
+  function expand(keys) { const out = []; let t = null;
+    keys.filter(x => S[x]).forEach(x => { const tb = S[x].tab; if (tb && tb !== t) { const ik = 'tab@' + tb; if (!S[ik]) S[ik] = { tab: null, lb: TABN[tb], sel: ['.seg [data-tab="' + tb + '"]'], h: '이제 ' + TABN[tb] + ' 탭을 볼게요', p: (TABP[tb] || '') + ' 이 탭을 누르면 열려요.' }; out.push(ik); } if (tb) t = tb; out.push(x); });
+    return out; }
+  function start(keys, k) { list = (k === 'mini' ? keys : expand(keys)).filter(x => S[x]); kind = k; idx = 0; if (!list.length) return close(); build(); show(); }
   function go(t) { if (!t || !A || !A.go) return; if (curTab() !== t) A.go(t); }
   function show() {
     const s = S[list[idx]]; if (!s) return;
