@@ -24,16 +24,19 @@
   "ko": "흉조의 비상",
   "en": "Raven's Ascent",
   "ja": "ライズ・オブ・レイヴン",
-  "k": "tb",
-  "why": "넬이 날아오르는 동작(흉조의 강하 복귀 직후 · 유성 폭풍/달라가브 강하 전에 하늘로 오를 때)에 붙은 둘레 5m 판정으로 보임 — 위키 설명이 없어 확인 못 함. 대개 넬 곁의 MT가 맞음.",
-  "miss": "MT · 근처 근딜이 맞는 건 정상 취급 권장. 확인 안 된 판정이라 실수로 세지 않는 편이 안전.",
-  "conf": "low",
+  "k": "carrier",
+  "why": "흉조의 독(흉조의 부리를 맞은 탱커에게 12초)이 끝나는 순간 대상자 둘레에서 터지는 폭발(시전 바 없음). 대상자가 맞는 것은 정상.",
+  "miss": "흉조의 독: 파티 반대쪽(북)으로 빠지기. 다른 사람이 같이 맞으면 대상자 실수(곁에 일부러 선 경우도 대상자 쪽).",
+  "conf": "high",
   "src": [
    "https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/02-arr/raid/t9.txt",
    "https://ffxiv.consolegameswiki.com/wiki/The_Second_Coil_of_Bahamut_(Savage)_Turn_4",
    "https://github.com/Ra-Workspace/ffxiv-datamining-ko",
-   "https://github.com/xivapi/ffxiv-datamining"
-  ]
+   "https://github.com/xivapi/ffxiv-datamining",
+   "local:ACT 로그 확인 — 흉조의 부리 → 0.5초 뒤 흉조의 독 12초 → 끝날 때 흉조의 비상"
+  ],
+  "who": "흉조의 독",
+  "ovr": 1
  },
  {
   "zone": "대미궁 바하무트: 침공편 (4)",
