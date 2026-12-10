@@ -286,7 +286,7 @@ html.jh-on .rv-fab{display:none}
 .rv .cmp .ctt{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em}.rv .cmpj .ddesc{margin:10px 0 14px;font-size:13.5px}
 .rv .cmp{max-width:1400px;margin:0 auto;padding:6px 0 30px;box-sizing:border-box;animation:cmpIn .45s cubic-bezier(.2,.8,.2,1) both}@keyframes cmpIn{from{opacity:0;filter:blur(8px);transform:translateY(10px)}to{opacity:1;filter:none;transform:none}}
 .rv .cmp .ctabs{display:inline-flex!important;gap:4px!important;padding:5px;border-radius:999px;background:#ffffff59;border:1px solid #ffffffc0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 14px 34px -26px #2a2a6a88}
-.rv .cmp .ctabs button{border:0!important;background:transparent!important;color:#6b6480!important;transition:background .3s,color .3s}.rv .cmp .ctabs button[aria-selected=true]{background:#221d3d!important;color:#fff!important;box-shadow:0 8px 18px -10px #221d3d}
+.rv .cmp .ctabs button{border:0!important;background:transparent!important;color:#6b6480!important;transition:background .3s,color .3s;position:relative;z-index:1}.rv .cmp .ctabs{position:relative}.rv .cmp .ctabs>.ind{position:absolute;top:5px;bottom:5px;left:5px;width:0;border-radius:999px;background:#221d3d;box-shadow:0 8px 18px -10px #221d3d;transition:left .38s cubic-bezier(.3,.8,.3,1),width .38s cubic-bezier(.3,.8,.3,1);z-index:0;pointer-events:none}.rv .cmp .ctabs.has-ind button[aria-selected=true]{background:transparent!important;box-shadow:none!important}.rv .cmp .ctabs button[aria-selected=true]{background:#221d3d!important;color:#fff!important;box-shadow:0 8px 18px -10px #221d3d}
 .rv .cmp .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px}
 .rv .cmp .kpis>div{border-radius:20px;padding:14px 16px;background:#ffffffd0;border:1px solid #fff;box-shadow:0 14px 34px -28px #2a2a6a77}
 .rv .cmp .kpis b{display:block;font:900 26px/1.1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.03em;margin-top:4px}.rv .cmp .kpis span{font-size:12.5px;font-weight:800;color:var(--sub,#6f6c78)}.rv .cmp .kpis small{display:block;font-size:12px;color:var(--sub,#6f6c78);margin-top:3px}
@@ -891,7 +891,13 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const tag = r => { if (!r.x.f.kill) return `<span class="w">${remain(r).toFixed(1)}%</span>`; const d = r.s ? r.s.partyDeaths : r.x.deaths, t = clearTag(d, r.s && r.s.party ? r.s.party.length : 8); return `<span class="${t.c}">${t.t}</span>`; };
     const C0 = cmpCtx || {}, ct = C0.ctab || 'all', zn = String(C0.zone || C0.boss || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, '');
     const tabsH = `<div class="ctabs" role="tablist" style="display:flex;gap:6px;margin:0 0 14px"><button type="button" role="tab" data-ct="all" aria-selected="${ct === 'all'}" style="${ctS(ct === 'all')}">📊 한눈에 비교</button><button type="button" role="tab" data-ct="aw" aria-selected="${ct === 'aw'}" style="${ctS(ct === 'aw')}">🏆 ${esc(zn)} 어워드</button></div>`;
-    const bindCt = () => body.querySelectorAll('[data-ct]').forEach(b => b.addEventListener('click', () => { if (cmpCtx) cmpCtx.ctab = b.dataset.ct; drawCompare(rows); }));
+    const bindCt = () => { body.querySelectorAll('[data-ct]').forEach(b => b.addEventListener('click', () => { if (cmpCtx) cmpCtx.ctab = b.dataset.ct; drawCompare(rows); }));
+      // 검은 알약이 이전 탭 자리에서 새 탭으로 미끄러지게
+      const bar = body.querySelector('.ctabs'), on = bar && bar.querySelector('[aria-selected=true]'); if (!on) return;
+      const ind = document.createElement('i'); ind.className = 'ind'; bar.prepend(ind); bar.classList.add('has-ind');
+      const at = el => { ind.style.left = el.offsetLeft + 'px'; ind.style.width = el.offsetWidth + 'px'; };
+      const prev = ctLast && bar.querySelector(`[data-ct="${ctLast}"]`); ctLast = ct;
+      if (prev && prev !== on) { ind.style.transition = 'none'; at(prev); void ind.offsetWidth; ind.style.transition = ''; requestAnimationFrame(() => at(on)); } else at(on); };
     // 어워드는 「공격대」 탭에 담아 둔 전투만 (ACT 기록)
     if (ct === 'aw') { const sq = rows.filter(r => r.x.act && window.JamLive && window.JamLive.isSq && window.JamLive.isSq({ id: r.x.r.code }));
       body.innerHTML = tabsH + `<p class="hint" style="margin:0 0 10px">🏆 어워드는 「공격대」에 담아 둔 트라이만으로 뽑음 · 이 비교 ${rows.length}판 중 ${sq.length}판 담김 (「공격대」 탭 → 「＋ 전투 추가」)</p>` + (sq.length >= 2 ? awards(sq, zn) : '<p class="hint">공격대에 담은 트라이가 2판 이상이어야 시상식이 열림 🎤</p>'); bindCt(); return; }
@@ -923,6 +929,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     body.querySelectorAll('[data-o]').forEach(th => th.addEventListener('click', () => { const [c, f, m] = th.dataset.o.split(':'); if (m != null) { const C0 = cmpCtx; tab = 'fight'; window.JamLive.setBack(() => { cmpCtx = C0; compareAct(C0.zone, C0.arr.map(x => ({ id: x.r.code, month: x.month, start: x.at, dur: x.f.endTime, result: x.f.kill ? 'kill' : 'wipe', bossPct: x.f.fightPercentage, deaths: x.deaths }))); }); window.JamLive.openIn(bd, c, m); return; } openFight(c, +f); }));
   }
 
+  let ctLast = null;
   const ctS = on => `width:auto;border-radius:999px;padding:8px 16px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer`;
   // 어워드: 트라이 전체를 놓고 파티원에게 주는 (웃긴) 상
   function awards(rows, zn) {
