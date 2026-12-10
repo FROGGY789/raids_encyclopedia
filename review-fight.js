@@ -134,6 +134,7 @@
 .jf .jmode button[aria-pressed=true]{color:#fff!important}
 .jf .jmode .jind{position:absolute;z-index:0;left:0;top:0;border-radius:19px;pointer-events:none;background:linear-gradient(135deg,#3b3170f0,#221d3df0);box-shadow:0 12px 28px -12px #221d3daa,inset 0 1px 0 #ffffff40;transition:transform .5s cubic-bezier(.2,.9,.25,1.05),width .5s cubic-bezier(.2,.9,.25,1.05),height .5s;will-change:transform}
 .jf .jmode:not(:has(.jind)) button[aria-pressed=true]{background:#221d3d!important}
+.jf .hrow .tabs{position:relative}.jf .hrow .tabs>button{position:relative;z-index:1}.jf .hrow .tabs>.tind{position:absolute;z-index:0;left:0;top:0;border-radius:999px;pointer-events:none;background:#221d3d;box-shadow:0 8px 18px -10px #221d3d;transition:transform .42s cubic-bezier(.2,.9,.25,1.05),width .42s cubic-bezier(.2,.9,.25,1.05),height .42s}.jf .hrow .tabs.has-tind>button[aria-selected=true]{background:transparent!important;box-shadow:none!important}
 .jf .jbody{transition:opacity .16s ease,filter .16s ease,transform .16s ease}
 .jf .jbody.jout{opacity:0;filter:blur(6px);transform:translateY(6px) scale(.995)}
 .jf .jbody.jin{animation:jfIn .45s cubic-bezier(.2,.8,.2,1) both}
@@ -497,6 +498,14 @@
     if (lastInd) { ind.style.transition = 'none'; ind.style.width = lastInd.w + 'px'; ind.style.height = lastInd.h + 'px'; ind.style.transform = `translate(${lastInd.x}px,${lastInd.y}px)`; void ind.offsetWidth; ind.style.transition = ''; }
     requestAnimationFrame(() => glassMove(g, btn));
   }
+  // 아래 탭 줄(칭찬스티커 · 오답노트 등): 검은 알약이 직전 탭에서 새 탭으로 미끄러짐
+  function tabGlide(S) {
+    const g = S.el.querySelector('.hrow .tabs'), on = g && g.querySelector('button[aria-selected=true]'); if (!on) { S._tabInd = null; return; }
+    const ind = document.createElement('i'); ind.className = 'tind'; g.prepend(ind); g.classList.add('has-tind');
+    const at = b => { ind.style.width = b.offsetWidth + 'px'; ind.style.height = b.offsetHeight + 'px'; ind.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`; };
+    const prev = S._tabInd && S._tabInd.mode === S.mode && g.querySelector(`[data-tab="${S._tabInd.tab}"]`); S._tabInd = { mode: S.mode, tab: S.tab };
+    if (prev && prev !== on) { ind.style.transition = 'none'; at(prev); void ind.offsetWidth; ind.style.transition = ''; requestAnimationFrame(() => at(on)); } else at(on);
+  }
   function render(S) {
     if (S._rpOff) { S._rpOff(); S._rpOff = null; }
     // 1:1 과외 = 단기속성반(tutor) · 장기집중반(reel) 두 탭짜리 모드. 다른 곳에서 탭만 바꿔 들어와도 모드를 맞춤
@@ -509,7 +518,7 @@
     S.el.classList.toggle('pmode', S.mode === 'party');
     S.el.innerHTML = head(S) + `<div class="jbody${S._anim ? ' jin' : ''}">` + (S.perr && !S.P ? `<p class="err">이 사람 기록을 못 읽음: ${esc(S.perr)}</p>` : '') + body + '</div>';
     S._anim = 0;
-    bindHead(S); glass(S.el.querySelector('.jmode'));
+    bindHead(S); glass(S.el.querySelector('.jmode')); tabGlide(S);
     if (FB && window.JamFB) window.JamFB.bind(S, fbApi);
     if (PG) window.JamProg.bind(S, fbApi);
     if (S.tab === 'tutor') { if (S.tuSub === 'long') { if (window.JamReel) window.JamReel.bind(S, tuApi); } else if (window.JamTutor) window.JamTutor.bind(S, tuApi);
