@@ -136,6 +136,8 @@
 .jf .on .ch .fbrpi.act{background:#fff!important;color:#221d3d!important;border-color:#221d3d!important;box-shadow:none}
 .jf .on .ch .fb3d{border:1px solid #d6d0ee!important;background:#fff!important;color:#4b3bd6!important}.jf .on .ch .fb3d:hover{background:#f3f0ff!important}
 .jf .on .ch .pl{font-size:10.5px}
+.jf .fbrpi .pl,.fbrpi .pl{display:inline-flex!important;align-items:center;justify-content:center;width:18px;height:18px;padding:0 0 0 1px!important;margin:0;box-sizing:border-box;border:0!important;border-radius:50%;background:#ffffff2e!important;color:inherit!important;font-size:8.5px!important;line-height:1;gap:0;cursor:inherit}
+.jf .fbrpi.act .pl,.fbrpi.act .pl{background:#221d3d14!important}
 .jf .on .ch>span{height:30px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 12px!important}
 .jf .on.split{grid-template-columns:70px minmax(0,1fr) minmax(0,1.35fr);align-items:start}
 .jf .on.split>.onx{grid-column:3;grid-row:1/span 4;position:sticky;top:8px;margin-top:0}

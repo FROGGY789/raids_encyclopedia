@@ -166,7 +166,19 @@
 
   /* ---------- 화면: 일기장 ---------- */
   let swapping = false, busyTo = 0;  // 넘기는 중엔 다시 그리지 않음(애니 끊김 방지)
-  const PEN = '"Gaegu","Nanum Pen Script","Pretendard Variable",Pretendard,cursive';
+  // 손글씨 글꼴은 글자 묶음별로 나눠 받아서, 덜 받아진 상태로 그리면 한 단어 안에 글꼴이 섞임
+  // → 기본은 Pretendard, 화면에 쓰인 글자가 손글씨로 다 받아졌을 때만 손글씨로 바꿈 (--dy-pen)
+  const PEN = 'var(--dy-pen,"Pretendard Variable",Pretendard,sans-serif)';
+  const PEN_ON = '"Gaegu","Pretendard Variable",Pretendard,cursive';
+  const PF = ['400 22px Gaegu', '700 22px Gaegu'];
+  function penFit(root) { // 화면이 바뀔 때마다: 이 화면 글자가 손글씨로 다 있으면 손글씨, 하나라도 없으면 전부 기본 글꼴
+    if (!root || !document.fonts || !document.fonts.load) return;
+    const txt = Array.from(new Set((root.textContent || '').replace(/\s+/g, ''))).join(''), de = document.documentElement.style;
+    if (!txt) return;
+    const ok = () => PF.every(f => document.fonts.check(f, txt));
+    if (!ok()) de.removeProperty('--dy-pen');
+    Promise.all(PF.map(f => document.fonts.load(f, txt))).then(() => { if (root.isConnected && ok()) de.setProperty('--dy-pen', PEN_ON); }).catch(() => {});
+  }
   const CSS = `
 .dy{--pa:#fffdf5;--pa2:#fbf6e6;--ink:#2f2b3a;--ink2:#7b7488;--rule:#dfe7f3;--mar:#f3b4b4;--tape:rgba(246,206,120,.62);max-width:1100px;color:var(--ink)}
 .dy .dyh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:2px 0 16px}
@@ -284,7 +296,7 @@ ${Object.entries(TC).map(([k, c]) => `.dy .c-${k}{color:${c}}`).join('')}${Objec
         <div class="y-dm">${[n ? `${hm(Math.min(...Z.map(z => z.from)))}~${hm(Math.max(...Z.map(z => z.to)))}` : '', aw ? `🏆 ${aw}` : '', (E.ph || []).length ? `📷 ${E.ph.length}` : ''].filter(Boolean).join(' · ')}</div></button>`;
     });
     if (mo) h += '</div>';
-    box.innerHTML = h; el.innerHTML = ''; el.appendChild(box);
+    box.innerHTML = h; el.innerHTML = ''; el.appendChild(box); penFit(box);
     box.querySelectorAll('.y-dc').forEach(b => b.addEventListener('click', () => swap(el, b.dataset.k, 'open')));
     const nb = box.querySelector('.dy-new'); if (nb) nb.addEventListener('click', async () => {
       const t = new Date(Date.now() - CUT), v = await JamUI.prompt('어느 날 일기를 쓸까?', `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, { type: 'date', ok: '열기' });
@@ -341,7 +353,7 @@ ${Object.entries(TC).map(([k, c]) => `.dy .c-${k}{color:${c}}`).join('')}${Objec
         <section class="y-sec"><h4>오늘의 일기</h4><div class="dy-body"></div></section>
         <section class="y-sec dy-phs"${(E.ph || []).length ? '' : ' hidden'}><h4>사진</h4><div class="y-ph">${(E.ph || []).map((p, j) => `<button type="button" data-f="${esc(p.f)}" style="--r:${tilt(k, 'p' + j, 3.2).toFixed(1)}deg"><div class="y-fr">불러오는 중…</div></button>`).join('')}</div></section>
       </article>`;
-    el.innerHTML = ''; el.appendChild(box);
+    el.innerHTML = ''; el.appendChild(box); penFit(box);
     box.querySelector('.dy-back').addEventListener('click', () => swap(el, null, 'close'));
     box.querySelector('.dy-prev').addEventListener('click', () => { if (prev) swap(el, prev, 'next'); });  // 더 옛날 날 = 종이를 넘김
     box.querySelector('.dy-next').addEventListener('click', () => { if (next) swap(el, next, 'prev'); });
