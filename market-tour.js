@@ -154,7 +154,7 @@
   const secHas = (root, word) => () => { const r = document.querySelector('.jmk ' + root); if (!r) return null; return [...r.querySelectorAll('.sec')].find(x => x.textContent.indexOf(word) >= 0) || null; };
   const isEmpty = s => () => !!document.querySelector('.jmk ' + s);
   const S = {
-    time: { tab: null, sel: ['.top .upd'], h: '시세는 매시간 새로 받아요', p: '「<b>n분 전 시세</b>」는 마지막으로 시세를 받은 때예요. <b>매시간</b> 새 시세로 바뀌어요.', ex: '점이 초록이면 최신, 노랑이면 3시간 넘게 그대로인 거예요. 마우스를 올리면 받은 시각이 나와요.' },
+    time: { tab: null, sel: ['.top .upd'], h: '시세는 매시간 새로 받아요', p: '「<b>n분 전 시세</b>」는 마지막으로 시세를 받은 때예요. <b>매시간</b> 새 시세로 바뀌어요.', ex: '점이 초록이면 최신, 노랑이면 3시간 넘게 그대로인 거예요. 마우스를 올리면 받은 시각이 나와요.<br>급할 땐 🔎 <b>시세 검색</b>에서 템을 고르고 <b>⟳ 새로</b>를 눌러요. 그 템만 <b>그 자리에서 바로</b> 새 시세를 받아요.' },
     price: { tab: 'price', sel: ['.mkp .sbox'], h: '템 이름으로 시세 찾기', p: '이름 일부나 <b>초성</b>(ㅇㅎㅁㅈ)으로도 찾아요. 고르면 한국 서버 5곳의 <b>서버별 최저가</b> · 매물 수 · 14일 판매가가 한 번에 나와요.', ex: '예: 「암흑물질」 → 👑 표시가 제일 싼 서버예요.' },
     price2: { tab: 'price', sel: ['.mkp .stab', '.mkp .welcome', '.mkp .res'], h: '서버별로 비교해요', p: '고른 템은 제일 싼 매물 5개, <b>서버별 최저가</b>, 최근 14일 시세 흐름이 같이 나와요.', ex: '아래 「☆ 즐겨찾기」 · 「📈 재료 트래킹에 담기」로 지켜볼 수도 있어요.' },
     set: { tab: 'set', sel: ['.sets>section:nth-child(1)', '.sets'], h: '계산 기준 맞추기', p: '<b>기준 서버</b> · 판매 품질(<b>NQ / HQ</b>) · 판매 도시(세금)를 고르고, 아래에서 내 <b>제작 · 채집 레벨</b>을 넣어요. 먼저 맞춰 두면 계산이 나한테 맞아요.', ex: '이 브라우저에만 저장돼요. 로그인 필요 없어요.' },

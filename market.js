@@ -265,7 +265,7 @@
     if (metaErr) return `<div class="upd bad"><i></i>시세 못 받음</div>`;
     if (!meta) return `<div class="upd"><i></i>시세 받는 중…</div>`;
     const old = Date.now() / 1000 - (meta.updatedAt || 0) > 3 * 3600;
-    return `<div class="upd${old ? ' old' : ''}" title="매시간 새 시세 · 마지막 ${esc(when(meta.updatedAt))}"><i></i>${esc(ago(meta.updatedAt))} 시세 · 매시간 갱신</div>`;
+    return `<div class="upd${old ? ' old' : ''}" title="매시간 새 시세 · 마지막 ${esc(when(meta.updatedAt))} · 🔎 시세 검색에서 ⟳ 새로를 누르면 그 템만 바로 새 시세를 받아요"><i></i>${esc(ago(meta.updatedAt))} 시세 · 매시간 갱신</div>`;
   }
   function statHtml(S) {
     if (!meta) return '';
