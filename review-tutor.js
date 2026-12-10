@@ -1061,6 +1061,8 @@
   .tppt .tp-mc.one .tp-mci b{font-size:calc(3.6*var(--u))}
   .tppt .tp-mc.one .tp-pts li{font-size:calc(2.2*var(--u))}
   .tppt .tp-mch{margin:calc(.8*var(--u)) 0 0;font-size:calc(1.5*var(--u));font-weight:900;color:#d6113f;letter-spacing:.02em}
+  .tppt .tp-ov p .tpl{font-size:.62em;line-height:1;padding:.42em .7em;vertical-align:.18em;box-sizing:border-box}
+  .tppt .tp-ov>div{min-height:calc(11.5*var(--u));box-sizing:border-box}
   .tppt .tp-esc{position:absolute;right:calc(3*var(--u));bottom:calc(2.4*var(--u));margin:0;font-size:calc(1.4*var(--u));font-weight:700;color:#8a8796;display:flex;align-items:center;gap:.4em}
   .tppt .tp-esc kbd{font:inherit;font-weight:800;display:inline-flex;align-items:center;justify-content:center;height:1.9em;padding:0 .6em;box-sizing:border-box;border-radius:6px;background:#fff;border:1px solid #d9d5e3;box-shadow:0 1px 0 #d9d5e3;color:#4a4658;line-height:1}
   .tppt .tp-bx{display:flex;flex-direction:column;gap:calc(.4*var(--u));min-width:0}.tppt .tp-bx>b{font-weight:800}
