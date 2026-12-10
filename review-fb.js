@@ -20,7 +20,7 @@
     } catch (e) { MEM = lsOld(); FDB = null; }
   })();
   const lsGet = () => MEM;
-  const lsPut = (id, d) => { let c; try { c = JSON.parse(JSON.stringify(d)); } catch (e) { return; } MEM[id] = c;
+  const lsPut = (id, d) => { let c; try { c = JSON.parse(JSON.stringify(d)); } catch (e) { return; } c.v = DV; MEM[id] = c;
     if (FDB) { try { const st = FDB.transaction('d', 'readwrite').objectStore('d'); st.put(c, id); } catch (e) {} return; }
     try { const ks = Object.keys(MEM); if (ks.length > 160) ks.slice(0, ks.length - 160).forEach(k => delete MEM[k]); localStorage.setItem(FB_KEY, JSON.stringify(MEM)); } catch (e) {} };
   const JOp = w => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '은' : '는'; };
