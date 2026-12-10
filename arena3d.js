@@ -1858,7 +1858,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 
     /* 재생 */
     const BASE_MS = () => REDUCED ? 1 : 1000, HOLD_MS = () => REDUCED ? 700 : 450; // 스위치를 바꾸면 바로 반영
-    let cur = LAST, anim = null, playing = false;
+    let cur = 0, anim = null, playing = false; // 카드에서 3D를 열면 첫 장면부터
     const stepMs = i => BASE_MS() * (STEPS[i].dur || 1) / SPEED;
     const gp = grp('재생');
     let paused = 0, exiting = null;
@@ -2463,8 +2463,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 
     /* --- 처음 상태 --- */
     applyFocus();
-    if (autoplay) { playing = !OPTS.oneStep; startStep(0); renderStep(0, 0); } // oneStep: 키보드로 넘어온 경우 첫 단계(말이 이어서 걸어옴)만 재생하고 멈춤
-    else { renderStep(LAST, 1); progEl.style.width = '100%'; syncUI(); }
+    if (autoplay) { playing = false; startStep(0); renderStep(0, 0); } // 첫 장면만 보여주고 멈춤 (▶ · → 로 다음 장면) // oneStep: 키보드로 넘어온 경우 첫 단계(말이 이어서 걸어옴)만 재생하고 멈춤
+    else { renderStep(0, 1); progEl.style.width = (1 / STEPS.length * 100) + '%'; syncUI(); }
     renderCast(0, 0, false);
     showSel();
     if (camState) { camera.position.copy(camState.pos); controls.target.copy(camState.target); controls.update(); }
