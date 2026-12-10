@@ -432,7 +432,7 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-x{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--a3d-line);background:transparent;color:inherit;font-size:20px;cursor:pointer}
 .a3d-stage{position:relative;min-height:0;touch-action:none}.a3d-tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s,background .5s;mix-blend-mode:multiply;z-index:1}
 .a3d-flash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:1}
-.a3d-boltfl{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:1;background:radial-gradient(ellipse at center,#fffbe8 0%,#fff3c4 60%,#ffe9a0 100%);mix-blend-mode:screen}
+.a3d-boltfl{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:1;background:radial-gradient(ellipse at center,rgba(255,246,200,.55) 0%,rgba(255,226,120,.9) 100%)}
 .a3d-flash.on.hit{background:radial-gradient(ellipse at center,transparent 45%,color-mix(in srgb,var(--a3d-fc) 55%,transparent) 100%);box-shadow:inset 0 0 90px 14px var(--a3d-fc);animation:a3dFlash .8s ease-out forwards}
 .a3d-flash.on.flash{background:var(--a3d-fc);mix-blend-mode:screen;animation:a3dFlashW .8s ease-out forwards}
 @keyframes a3dFlash{0%{opacity:0}18%{opacity:.9}100%{opacity:0}}@keyframes a3dFlashW{0%{opacity:0}12%{opacity:.75}100%{opacity:0}}
@@ -1519,7 +1519,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
               if (cur) cur.pts.push(q); else kbP.set(pe, { s: pe.pos[i], pts: [q] }); }); });
           if (kbP.size || kbU.size) { kbP.forEach((v, pe) => { pe.pos[i] = v.pts[v.pts.length - 1]; }); kbU.forEach((v, ue) => { ue.upos[i] = v.pts[v.pts.length - 1]; if (ue.upaths) ue.upaths[i] = undefined; });
             const K0 = [].concat(f.kb)[0] || {}, walk = Object.keys(f.mv || {}).length > 0, t0 = K0.t != null ? clamp01(+K0.t) : walk ? 0.55 : f.cast ? 0.45 : 0.2;
-            if (kbP.size) STEPS[i].kbP = kbP; if (kbU.size) STEPS[i].kbU = kbU; STEPS[i].kbS ={ t0, t1: Math.min(1, t0 + Math.max(0.15, Math.min(0.4, 1 - t0))), src: src0, reach: Math.max(20, reach) }; } }
+            if (kbP.size) STEPS[i].kbP = kbP; if (kbU.size) STEPS[i].kbU = kbU; STEPS[i].kbS = { t0, t1: Math.min(1, t0 + Math.max(0.15, Math.min(0.4, 1 - t0))), src: src0, reach: Math.max(20, reach), pull: [].concat(f.kb).every(K => K && K.d != null && +K.d < 0) }; } }
         // 번개 · 빛기둥: bolt:'D1' | ['D1', [x,y], {at:[각도,거리]}, '유닛', ['D3','D4']](안쪽 배열 = 같이 맞음 · 나머지는 차례로) |
         //   {on:[…], kind:'bolt'(번개, 기본) | 'beam'(빛기둥), c:색, t:첫 타격 때(0~1), gap:다음 타격까지(0.12), r:굵기(7)} → 하늘에서 내리꽂히며 번쩍 + 땅에 고리
         if (f.bolt) { const B0 = f.bolt, spec = B0 && typeof B0 === 'object' && !Array.isArray(B0) && B0.on != null ? B0 : { on: B0 }, ON = spec.on;
@@ -1527,7 +1527,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           const groups = (typeof ON === 'string' || isPt(ON) || (ON && !Array.isArray(ON)) ? [[ON]] : (ON || []).map(x => Array.isArray(x) && !isPt(x) ? x : [x])).filter(g => g.length);
           if (groups.length) { const kind = spec.kind === 'beam' ? 'beam' : 'bolt', len = kind === 'beam' ? 0.3 : 0.22; let t = spec.t != null ? clamp01(+spec.t) : f.cast ? 0.45 : 0.2, gap = spec.gap != null ? +spec.gap : 0.12;
             if (t + (groups.length - 1) * gap + len > 0.98) { gap = groups.length > 1 ? Math.max(0.03, (0.98 - len - t) / (groups.length - 1)) : gap; if (t + (groups.length - 1) * gap + len > 0.98) t = Math.max(0, 0.98 - len - (groups.length - 1) * gap); }
-            STEPS[i].boltS = { groups, kind, len, t, gap, c: spec.c || (kind === 'beam' ? '#fff1a8' : '#ffe066'), r: spec.r != null ? +spec.r : 7, fl: spec.flash === false ? 0 : spec.flash != null ? Math.min(0.3, Math.max(0, +spec.flash || 0)) : kind === 'beam' ? 0.07 : 0.12 }; } }
+            STEPS[i].boltS = { groups, kind, len, t, gap, c: spec.c || (kind === 'beam' ? '#fff1a8' : '#ffe066'), r: spec.r != null ? +spec.r : 7, fl: spec.flash === false ? 0 : spec.flash != null ? Math.min(0.3, Math.max(0, +spec.flash || 0)) : kind === 'beam' ? 0.16 : 0.26 }; } }
         const isPt2 = v => Array.isArray(v) && v.length === 2 && typeof v[0] === 'number' && typeof v[1] === 'number';
         const spot = x => { if (x == null) return null; const pe = typeof x === 'string' && pawnsE.find(p => p.role === x), ue = !pe && typeof x === 'string' && unitBy(x); return pe ? pe.pos[i] : ue ? ue.upos[i] : typeof x === 'string' ? null : ptOf(x); };
         // 돌진: dash:{'트윈타니아#2': 대상} — 대상 = 'T1'(롤) | '유닛' | [x,y] | {at:[각도,거리]} |
@@ -2068,7 +2068,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       // 넉백 고리: 밀리기 시작하는 순간 시작점에서 퍼짐
       { const S = i > 0 && STEPS[i] && STEPS[i].kbS, uu = u == null ? 1 : u; let R = KBRING; const p = S && S.src ? (uu - S.t0) / 0.45 : -1, on = p >= 0 && p < 1 && !REDUCED;
         if (on && !R) { R = KBRING = new T.Group(); [[0.86, 1, 0.9], [0.6, 0.66, 0.5]].forEach(([r0, r1, op]) => { const m = new T.Mesh(track(new T.RingGeometry(r0, r1, 64)), track(new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide }))); m.rotation.x = -Math.PI / 2; m.userData.op = op; R.add(m); }); R.renderOrder = 4; G.zones.add(R); }
-        if (R) { R.visible = on; if (on) { R.position.set(S.src[0], heightAt(S.src[0], S.src[1]) + 0.9, S.src[1]); R.scale.setScalar(4 + easeO(p) * S.reach); R.children.forEach(m => { m.material.opacity = m.userData.op * (1 - p); }); } } }
+        if (R) { R.visible = on; if (on) { R.position.set(S.src[0], heightAt(S.src[0], S.src[1]) + 0.9, S.src[1]); if (S.pull) { R.scale.setScalar(4 + (1 - easeO(p)) * S.reach * 0.6); R.children.forEach(m => { m.material.opacity = m.userData.op * 0.7 * (p < 0.15 ? p / 0.15 : 1 - p); }); } // 끌어당김: 고리가 바깥에서 안으로 좁혀 듦
+          else { R.scale.setScalar(4 + easeO(p) * S.reach); R.children.forEach(m => { m.material.opacity = m.userData.op * (1 - p); }); } } } }
       drawBolts(i, u);
       { const uu = u == null ? 1 : u; let fxn = 0;
         // 돌진(dash): t 전에는 제자리(웅크림) 또는 from 자리로 옮겨 감 → 0.2 동안 일직선으로 빠르게 → 지나간 길에 띠가 남았다 옅어짐
@@ -2144,6 +2145,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           const dYaw = R => { if (R.yaw0 == null) R.yaw0 = yawOf(R); return yawOf(R) - R.yaw0; };
           const backY = R => R.ue.g.position.y + (R.y != null ? R.y : (R.ue.g.userData.mdTop || 20) * 0.85) * R.ue.g.scale.y, at2 = R => { const d = dYaw(R), c = Math.cos(d), s = Math.sin(d); return [R.ue.g.position.x + R.off[0] * c + R.off[1] * s, R.ue.g.position.z + R.off[1] * c - R.off[0] * s]; };
           const P0 = isU ? e2 => e2.upos : e2 => e2.pos;
+          if (R1 && (!R0 || R0.ue !== R1.ue)) R1.yaw0 = yawOf(R1); // 오르는 단계 동안엔 기준 방향을 계속 새로 잡음 → 다 올라선 뒤부터 유닛 회전을 따라감
           let x, y, z;
           if (R1 && R0 && R1.ue === R0.ue) { const s0 = at2(R0), s1 = at2(R1), f = R1 === R0 ? 1 : easeIO(uu); x = s0[0] + (s1[0] - s0[0]) * f; z = s0[1] + (s1[1] - s0[1]) * f; y = backY(R1); }
           else if (isU && R1 && !R0 && pe.at === i) { [x, z] = at2(R1); y = backY(R1); }
