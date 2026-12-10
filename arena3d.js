@@ -431,6 +431,11 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-hd small{display:block;font-size:12px;font-weight:500;color:var(--a3d-sub)}
 .a3d-x{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--a3d-line);background:transparent;color:inherit;font-size:20px;cursor:pointer}
 .a3d-stage{position:relative;min-height:0;touch-action:none}.a3d-tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s,background .5s;mix-blend-mode:multiply;z-index:1}
+.a3d-flash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:1}
+.a3d-flash.on.hit{background:radial-gradient(ellipse at center,transparent 45%,color-mix(in srgb,var(--a3d-fc) 55%,transparent) 100%);box-shadow:inset 0 0 90px 14px var(--a3d-fc);animation:a3dFlash .8s ease-out forwards}
+.a3d-flash.on.flash{background:var(--a3d-fc);mix-blend-mode:screen;animation:a3dFlashW .8s ease-out forwards}
+@keyframes a3dFlash{0%{opacity:0}18%{opacity:.9}100%{opacity:0}}@keyframes a3dFlashW{0%{opacity:0}12%{opacity:.75}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.a3d-flash.on.hit,.a3d-flash.on.flash{animation-duration:.5s}}
 .a3d-stage canvas{display:block;width:100%!important;height:100%!important;outline:none}
 .a3d-stage.editing canvas{cursor:grab}
 .a3d-handles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
@@ -906,6 +911,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const V = (x, y, z) => new T.Vector3(x, y, z);
     const W3 = (p, y = 0) => V(p[0], y, p[1]);
 
+    const LBL = []; // label() 로 만든 글자 스프라이트 전부 (겹침 풀기용)
     function label(text, { color = pal.ink.hex, bg = null, halo = pal.floor.hex, size = 9, bold = 800 } = {}) {
       text = strip(text);
       const px = 64, pad = bg ? 22 : 14;
@@ -935,6 +941,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const nl = LN.length, hh = hw * (h / (px + pad * 1.4)) * (nl > 1 ? 0.8 : 1);
       s.scale.set(hh * w / h, hh, 1);
       s.renderOrder = 10;
+      s.userData.txt = text; s.userData.lbl = bg ? 0.9 : 0.8; // 겹침 판정에 쓰는 글자 부분 비율(테두리 여백 제외)
+      LBL.push(s);
       return s;
     }
 
@@ -1086,7 +1094,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const mat = track(new T.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.15 }));
       const md = name && !o.plain && window.JamMD ? JamMD.build(T, String(name).replace(/#\d+$/, ''), r, col, p) : null, sp = md && { top: md.top, ls: md.ls };
       if (md) { md.g.traverse(x => { if (x.geometry) track(x.geometry); if (x.material) track(x.material); }); g.add(md.g); md.anims.forEach(f => animators.push(f)); if (md.beast) g.userData.beast = md.beast; }
-      if (sp) { if (!(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ''), { size: sp.ls || 6 }); l.position.y = sp.top + 6; g.add(l); } }
+      if (sp) { if (!(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ''), { size: sp.ls || 6 }); l.position.y = sp.top + 6; l.userData.lpri = 2; g.add(l); } }
       else if (o.sh === 'd') {
         // 오브젝트: 받침 위에 떠 있는 마름모(보스·몬스터·애드의 기둥 모양과 구별)
         const d = new T.Mesh(track(new T.OctahedronGeometry(r * 0.95)), track(new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.2 })));
@@ -1130,7 +1138,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         : Array.from({ length: 32 }, (_, i) => ({ x: Math.cos(i / 32 * Math.PI * 2) * S, y: Math.sin(i / 32 * Math.PI * 2) * S }));
       const beam = new T.Mesh(wallGeo([loop], 26), wallMat(parseRGBA(col), 0.55));
       g.add(beam);
-      const tag = label(m, { color: '#fff', bg: col, size: 4.5 }); tag.position.y = 30; g.add(tag);
+      const tag = label(m, { color: '#fff', bg: col, size: 4.5 }); tag.position.y = 30; tag.userData.lpri = 2; g.add(tag);
       // 공략 순서에서 이 징을 말하는 줄이면 반짝임 (빛 고리 + 기둥 출렁임)
       const ring = new T.Mesh(track(new T.RingGeometry(S * 1.15, S * 1.6, sq ? 4 : 40, 1, sq ? Math.PI / 4 : 0)), track(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.7; ring.visible = false; g.add(ring);
@@ -1973,14 +1981,69 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const onLi = on >= 0 && sideEl.querySelector(`ol.go li[data-i="${on}"]`);
       if (onLi && !sideEl._hold && sideEl._lastOn !== on) { sideEl._lastOn = on; const sr = sideEl.getBoundingClientRect(), lr = onLi.getBoundingClientRect(); const top = sideEl.scrollTop + (lr.top - sr.top) - Math.max(16, (sr.height - lr.height) / 3); sideEl.scrollTo({ top: Math.max(0, top), behavior: REDUCED ? 'auto' : 'smooth' }); }
     }
+    /* --- 단계 색(tint): 지금 보이는 단계(cur)에 맞춰 매 프레임 맞춤 → ← · → · ◀ · ▶ · 줄 클릭 · 되감기 어느 길로 와도 앞 단계 색이 안 남음
+       색 = 피해(빨강 #f44 · 물 #9cf · 보라 #a6f · 흙 #c86 · 파랑 신호 등): 화면 가장자리 번쩍(0.7초, ×N 이면 N번)만 하고 사라짐 (계속 덮지 않음)
+         시전이 있으면 + 시전자에게서 경기장 끝까지 퍼지는 충격파 + 맞는 사람마다 타격 · 전원이면 「전체 피해」 칩
+         맞는 사람 = 머리 위 징(mk)이 이 색과 같으면 그 사람들만, 아니면 전원 (mk 가 힐 표시 같은 다른 뜻일 때)
+       아주 밝은 색(#ffd · #ffe) = 하얀 번쩍(리밋 · 메가플레어 · 석화 빛): 짧게 밝아졌다 사라짐
+       아주 어두운 색(암전 #300) = 그 단계 동안 계속 덮음
+       거꾸로 돌아갈 때(← · ◀)는 번쩍 · 충격파를 다시 터뜨리지 않고, 계속 덮는 색만 그 단계에 맞춤 */
+    var tintCur = -2, tintFx = [], tintChip = {}; // var: startStep 이 이 줄보다 먼저 불려도 됨
+    const tintKind = T0 => { if (!T0) return null; const c = typeof T0 === 'string' ? T0 : T0.c; if (!c) return null; const col = new T.Color(); try { col.setStyle(c); } catch (e) { return 'wash'; }
+      const hsl = {}; col.getHSL(hsl); return hsl.l > 0.82 ? 'flash' : hsl.l < 0.25 ? 'wash' : 'hit'; };
+    function stopTintFx() { tintFx.forEach(f => f.stop()); tintFx = []; }
+    function applyTint(i, quiet) {
+      tintCur = i; stopTintFx();
+      const T0 = STEPS[i] && STEPS[i].tint, kind = tintKind(T0), c = T0 ? (typeof T0 === 'string' ? T0 : T0.c) : null, a = typeof T0 === 'object' && T0 && T0.a != null ? T0.a : 0.28;
+      let t = stage.querySelector('.a3d-tint');
+      if (kind === 'wash' && !t) { t = document.createElement('i'); t.className = 'a3d-tint'; stage.appendChild(t); }
+      if (t) { t.style.background = kind === 'wash' ? c : 'transparent'; t.style.opacity = kind === 'wash' ? String(a) : '0'; }
+      let fl = stage.querySelector('.a3d-flash');
+      if (fl) fl.className = 'a3d-flash';
+      if (quiet || (kind !== 'hit' && kind !== 'flash')) return;
+      if (!fl) { fl = document.createElement('i'); fl.className = 'a3d-flash'; stage.appendChild(fl); }
+      const sx = STEPS[i], SP = Math.max(0.25, SPEED), hitAt = sx.cast ? Math.min(1100, BASE_MS() * (sx.dur || 1) * 0.45) / SPEED : 120 / SP; // 시전 막대 반쯤에서 맞음
+      const reps = Math.min(3, +((/[×x]\s*([2-3])\b/.exec(sx.cap || '') || [])[1] || 1)); // '물장구 ×3' → 세 번
+      const pulse = () => { fl.style.setProperty('--a3d-fc', kind === 'hit' ? c : '#fff8dc'); fl.style.animationDuration = (0.8 / SP).toFixed(2) + 's'; fl.className = 'a3d-flash'; void fl.offsetWidth; fl.className = 'a3d-flash on ' + kind; };
+      const go = () => {
+        pulse();
+        for (let r = 1; r < reps; r++) { const tr = setTimeout(pulse, r * 520 / SP); tintFx.push({ stop: () => clearTimeout(tr) }); }
+        if (kind !== 'hit') return;
+        const sameC = (x, y) => { try { return !!x && new T.Color(x).equals(new T.Color(y)); } catch (e) { return false; } };
+        const sub = Array.isArray(sx.mk) && sx.mk.length && sameC(sx.mkc, c) ? sx.mk.filter(r => pawns[r]) : null; // 이 색 징을 단 사람만 맞음
+        if (!sx.cast && !sub) return; // 시전 없는 신호 · 바닥 폭발: 가장자리 번쩍만
+        // 시전자 위치(보스 · 말), 없으면 가운데
+        const by = sx.cast && sx.cast.boss; let src = null, srcG = null;
+        if (by) { const e = ENT.find(e => e.kind === 'unit' && e.g.visible && String((items[e.idx] || {}).b || '').replace(/#\d+$/, '') === by); if (e) srcG = e.g; else if (pawns[by]) srcG = pawns[by].g; if (srcG) src = srcG.position; }
+        const sxz = src ? [src.x, src.z] : [0, 0];
+        const who = sub || Object.keys(pawns), all = !sub;
+        const objs = [], col = new T.Color(c), t0 = performance.now(), REACH = 100 + Math.hypot(sxz[0], sxz[1]), DUR = REDUCED ? 500 : 800; // ms 를 배속으로 늘려 재서 느린 재생이면 효과도 느리게 · 충격파는 경기장 끝까지
+        const mk = (geo, op) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, side: T.DoubleSide, depthWrite: false })); m.renderOrder = 4; scene.add(m); objs.push(m); return m; };
+        const wave = REDUCED || !all ? null : mk(new T.RingGeometry(0.8, 1, 96), 0.9); if (wave) { wave.rotation.x = -Math.PI / 2; wave.position.set(sxz[0], 0.8, sxz[1]); }
+        const hits = who.map(r => { const g = pawns[r].g, d = Math.hypot(g.position.x - sxz[0], g.position.z - sxz[1]); const rg = mk(new T.RingGeometry(5, 7.5, 40), 0); rg.rotation.x = -Math.PI / 2; const bl = mk(new T.SphereGeometry(6, 16, 12), 0); return { g, rg, bl, at: REDUCED || !all ? 0 : Math.min(1, d / REACH) * DUR * 0.8 }; });
+        let chip = null, cy = 44;
+        if (all && who.length) { // 칩은 색마다 하나 만들어 다시 씀 · 시전자 머리(이름표) 위
+          if (srcG) { const bb = new T.Box3().setFromObject(srcG); if (!bb.isEmpty()) cy = Math.max(cy, bb.max.y + 8); }
+          chip = tintChip[c] || (tintChip[c] = label('전체 피해', { color: '#fff', bg: c, size: 6 })); chip.userData.lfix = 1; chip.material.depthTest = false; chip.renderOrder = 41; chip.visible = true; chip.position.set(sxz[0], cy, sxz[1]); scene.add(chip); }
+        let raf2 = 0, dead = false;
+        const stop = () => { if (dead) return; dead = true; cancelAnimationFrame(raf2); objs.forEach(m => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); if (chip) { scene.remove(chip); chip.visible = false; } };
+        const f = () => { const ms = (performance.now() - t0) * SP;
+          if (wave) { const k = Math.min(1, ms / DUR); wave.scale.setScalar(2 + k * REACH); wave.material.opacity = 0.9 * (1 - k * k); wave.visible = k < 1; }
+          hits.forEach(h => { const q = (ms - h.at) / 650; const on = q >= 0 && q < 1; h.rg.visible = h.bl.visible = on; if (!on) return;
+            const p = h.g.position; h.rg.position.set(p.x, p.y + 0.7, p.z); h.rg.scale.setScalar(1 + q * 1.6); h.rg.material.opacity = 0.9 * (1 - q);
+            h.bl.position.set(p.x, p.y + 9, p.z); h.bl.scale.set(1 + q * 0.6, 1.5 + q, 1 + q * 0.6); h.bl.material.opacity = 0.55 * (1 - q); });
+          if (chip) { const q = Math.min(1, ms / 1600); chip.position.y = cy + (REDUCED ? 0 : q * 10); chip.material.opacity = q < 0.7 ? 1 : 1 - (q - 0.7) / 0.3; }
+          if (ms > 1800) { stop(); return; } raf2 = requestAnimationFrame(f); };
+        raf2 = requestAnimationFrame(f); tintFx.push({ stop });
+      };
+      const tm = setTimeout(go, kind === 'hit' ? hitAt : 0); tintFx.push({ stop: () => clearTimeout(tm) });
+    }
     function startStep(i, keepPick) {
       if (!keepPick) pickLine = -1;
       cur = i; sideEl._hold = false; // 새 기믹을 연 직후엔 1번 줄(맨 위)에 두고, 재생이 시작되면 따라 내려감
       anim = { i, s: performance.now(), el: 0 };
       ZAPR = (STEPS[i] && STEPS[i].zap) || null;
-      { let t = stage.querySelector('.a3d-tint'); const T = STEPS[i] && STEPS[i].tint; // 장면 전체 색 덮기 (암전·번쩍 등)
-        if (T && !t) { t = document.createElement('i'); t.className = 'a3d-tint'; stage.appendChild(t); }
-        if (t) { const c = T ? (typeof T === 'string' ? T : T.c) : null; t.style.background = c || 'transparent'; t.style.opacity = c ? String(typeof T === 'object' && T.a != null ? T.a : 0.28) : '0'; } }
+      applyTint(i); // 장면 전체 색 (암전·번쩍·전체 피해) — 다른 길로 단계가 바뀌면 loop 에서 다시 맞춤
       syncUI();
     }
     function syncUI() {
@@ -2495,6 +2558,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     renderCast(0, 0, false);
     showSel();
     // 점검용(주소에 ?a3ddebug 가 있을 때만): 단계 이름 · 말/보스 위치 · 걷는 길 · 켜지는 줄 · 딜 대상 · 징을 꺼내 봄 (tools 회귀 비교용)
+    if (/a3ddebug/.test(location.search)) { window.__a3dOcc = () => OCC.dbg(); window.__a3dLbl = () => LBL.map(s => [s.userData.txt, s.visible, +s.center.x.toFixed(2), +s.center.y.toFixed(2)]); }
     if (/a3ddebug/.test(location.search)) window.__a3dDump = () => { const r1 = v => v ? [Math.round(v[0] * 10) / 10, Math.round(v[1] * 10) / 10] : null;
       return { key: meta && meta.key, n: STEPS.length, FIRST_SEQ, names: STEPS.map(x => x.name), sqi: STEPS.map(x => x.sqi == null ? null : x.sqi), emph: STEPS.map(x => x.emph == null ? null : x.emph),
         lineOn: STEPS.map((_, k) => lineOnAt(k)), lineStep: Array.from({ length: lineCount }, (_, i) => lineStep(i)), seqMap: (meta && meta.c.seqMap) || null,
@@ -2524,7 +2588,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       let t = strip(htmlText(sp.head || raw)).replace(/[\s.:]+$/, '');
       // 자르지 않고 여러 줄로: 한 줄 18자 안팎에서 띄어쓰기 기준으로 줄바꿈
       { const words = ('★ ' + t).split(' '), rows = ['']; words.forEach(wd => { const cur = rows[rows.length - 1]; if (cur && (cur + ' ' + wd).length > 18) rows.push(wd); else rows[rows.length - 1] = cur ? cur + ' ' + wd : wd; }); t = rows.join('\n'); }
-      const l = label(t, { color: '#1a1406', bg: '#ffd34d', size: 5.2 }); l.visible = false; l.material.depthTest = false; l.renderOrder = 40; G.units.add(l); HLX.cap.set(i, l); return l; };
+      const l = label(t, { color: '#1a1406', bg: '#ffd34d', size: 5.2 }); l.visible = false; l.material.depthTest = false; l.renderOrder = 40; l.userData.lfix = 1; G.units.add(l); HLX.cap.set(i, l); return l; };
     function drawHL(t) {
       const sx = STEPS[cur], hi = sx && sx.hi; let n = 0;
       HLX.cap.forEach((l, i) => { if (i !== cur) l.visible = false; });
@@ -2539,6 +2603,154 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       }
       for (let j = n; j < HLX.rings.length; j++) HLX.rings[j].visible = false;
     }
+    /* --- 가림 풀기: 큰 보스(넬 · 바하무트 · 트윈타니아 …)가 말 · 징 · 장판 · 글자를 가리면 그 보스만 반투명하게 ---
+       5프레임마다 카메라 → 대상 중심으로 광선을 쏴서 (유닛 상자 → 부품 상자 → 실제 면 순서로) 막는 큰 유닛을 찾음. 그리기 직전에만 투명도를 곱하고
+       그린 뒤 바로 되돌려서, 모델 애니메이션이 매 프레임 바꾸는 opacity · 정리(dispose)는 그대로 둠 */
+    const OCCT = /a3ddebug/.test(location.search) ? (window.__a3dOccT = { occ: 0, dcl: 0, mx: 0, n: 0 }) : null; // 디버그: 가림 · 겹침 처리에 쓴 시간
+    const OCC = (() => {
+      const FADE = 0.3, info = new Map(), owner = new Map(), rc = new T.Raycaster(), ray = rc.ray, wb = new T.Box3(), tb = new T.Box3(), hit = V(0, 0, 0), P = V(0, 0, 0), m4 = new T.Matrix4(), lr = new T.Ray(), hits = [];
+      let fr = 0, faded = [];
+      function infoOf(e) {
+        const g = e.g; let I = info.get(g); if (I) return I;
+        I = { big: false, lb: new T.Box3(), mats: [], meshes: [], op: [], f: 1, want: 1, hold: 0, on: false };
+        info.set(g, I);
+        if (g.userData.wm) return I;
+        g.updateMatrixWorld(true);
+        g.traverse(o => {
+          if (o === g || o.isSprite || !o.geometry || !(o.isMesh || o.isLine || o.isPoints)) return;
+          if (o.isMesh && o.material && o.material.visible !== false) {
+            o.geometry.boundingBox || o.geometry.computeBoundingBox();
+            m4.copy(o.matrix); for (let q = o.parent; q && q !== g; q = q.parent) m4.premultiply(q.matrix); // 유닛 기준 좌표 (등장 때 크기 0 이어도 됨)
+            I.lb.union(tb.copy(o.geometry.boundingBox).applyMatrix4(m4)); I.meshes.push(o);
+          }
+          const ms = [].concat(o.material || []).map(mt => { if (owner.has(mt) && owner.get(mt) !== g) { const c = track(mt.clone()); return c; } owner.set(mt, g); return mt; }); // 다른 유닛과 같이 쓰는 재료면 이 유닛 것으로 복제
+          if (ms.length) { o.material = Array.isArray(o.material) ? ms : ms[0]; ms.forEach(mt => { owner.set(mt, g); if (!I.mats.includes(mt)) I.mats.push(mt); }); }
+        });
+        const sz = I.lb.isEmpty() ? null : I.lb.getSize(V(0, 0, 0));
+        I.big = !!sz && (sz.y >= 24 || Math.max(sz.x, sz.z) >= 28);
+        I.lb.expandByScalar(1);
+        return I;
+      }
+      const visUp = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
+      function check(t) {
+        const bigs = [];
+        ENT.forEach(e => { if (e.kind !== 'unit' || !e.g.visible || !G.units.visible) return; const I = infoOf(e); if (I.big && e.g.scale.x > 0.05) bigs.push([e.g, I]); });
+        if (!bigs.length) return;
+        // 대상: 말(몸 · 이름표), 작은 유닛 · 징, 장판 중심, 글자
+        const pts = []; const push = (x, y, z, g, u) => pts.push([x, y, z, g, u]);
+        ENT.forEach(e => {
+          const g = e.g; if (!g.visible) return;
+          if (e.kind === 'pawn') { push(g.position.x, g.position.y + 8, g.position.z, g); push(g.position.x, g.position.y + 21, g.position.z, g); }
+          else if (e.kind === 'unit') { const I = infoOf(e); if (!I.big) push(g.position.x, g.position.y + (g.userData.wm ? 1 : 6), g.position.z, g, 1); }
+          else if (e.kind === 'zone' && G.zones.visible) push(g.position.x, g.position.y + 0.5, g.position.z, g);
+          else if (e.kind === 'label' && G.labels.visible) push(g.position.x, g.position.y, g.position.z, g);
+        });
+        const cam = camera.position;
+        bigs.forEach(([g, I]) => {
+          wb.copy(I.lb).applyMatrix4(g.matrixWorld);
+          const foot = 2 + 0.3 * Math.min(wb.max.x - wb.min.x, wb.max.z - wb.min.z), gx = g.position.x, gz = g.position.z; // 같은 자리에 겹쳐 놓인 작은 유닛(탑 위 칸 · 보스 몸 안 표식)은 가림으로 안 침
+          const cand = [];
+          for (let k = 0; k < pts.length; k++) { // 1) 유닛 전체 상자에 걸리는 대상만
+            const q = pts[k]; if (q[3] === g || (q[4] && Math.hypot(q[0] - gx, q[2] - gz) < foot)) continue;
+            P.set(q[0], q[1], q[2]); const d = P.distanceTo(cam); if (d < 1) continue;
+            ray.origin.copy(cam); ray.direction.subVectors(P, cam).divideScalar(d);
+            if (ray.intersectBox(wb, hit) && hit.distanceTo(cam) < d - 1) cand.push([ray.direction.clone(), d]);
+          }
+          let blk = false;
+          if (cand.length) {
+            // 2) 부품마다 자기 좌표의 상자로 거르고 3) 걸린 부품만 실제 면 검사
+            const meshes = I.meshes.filter(visUp);
+            for (let m = 0; m < meshes.length && !blk; m++) {
+              const o = meshes[m], bb = o.geometry.boundingBox; if (!bb) continue;
+              m4.copy(o.matrixWorld).invert();
+              for (let k = 0; k < cand.length && !blk; k++) {
+                const [dv, d] = cand[k];
+                lr.origin.copy(cam); lr.direction.copy(dv); lr.applyMatrix4(m4);
+                if (!lr.intersectBox(bb, hit)) continue;
+                if (hit.applyMatrix4(o.matrixWorld).distanceTo(cam) > d - 1.5) continue;
+                ray.origin.copy(cam); ray.direction.copy(dv); rc.near = 0; rc.far = d - 1.5; hits.length = 0;
+                o.raycast(rc, hits); if (hits.length) blk = true;
+              }
+            }
+          }
+          if (blk) { I.want = FADE; I.hold = t + 0.45; } else if (t >= I.hold) I.want = 1;
+        });
+      }
+      function setOn(I, on) {
+        if (I.on === on) return; I.on = on;
+        I.mats.forEach(mt => { if (on) { mt.userData.occ = [mt.transparent, mt.depthWrite]; mt.transparent = true; mt.depthWrite = false; } else if (mt.userData.occ) { mt.transparent = mt.userData.occ[0]; mt.depthWrite = mt.userData.occ[1]; delete mt.userData.occ; } mt.needsUpdate = true; });
+        I.meshes.forEach(o => { if (on) { o.userData.occRO = o.renderOrder; o.renderOrder = Math.max(o.renderOrder, 6); } else if (o.userData.occRO != null) { o.renderOrder = o.userData.occRO; delete o.userData.occRO; } }); // 반투명일 땐 장판 · 말 다음에 그려서 밑의 장판이 비쳐 보이게
+      }
+      return {
+        pre(t) {
+          if (fr++ % 5 === 0) check(t);
+          faded = [];
+          info.forEach(I => {
+            if (!I.big) return;
+            I.f = REDUCED ? I.want : I.f + (I.want - I.f) * 0.18; if (Math.abs(I.f - I.want) < 0.01) I.f = I.want;
+            setOn(I, I.f < 0.995);
+            if (!I.on) return;
+            I.mats.forEach((mt, k) => { I.op[k] = mt.opacity; mt.opacity *= I.f; }); faded.push(I);
+          });
+        },
+        post() { faded.forEach(I => I.mats.forEach((mt, k) => { mt.opacity = I.op[k]; })); faded = []; },
+        dbg: () => ENT.filter(e => e.kind === 'unit').map(e => { const I = info.get(e.g) || {}; return [(items[e.idx] || {}).b || (items[e.idx] || {}).m, e.g.visible, +e.g.position.x.toFixed(1), +e.g.position.y.toFixed(1), +e.g.position.z.toFixed(1), I.big, I.f, I.lb && I.lb.getSize(V(0, 0, 0)).toArray().map(v => +v.toFixed(1))]; })
+      };
+    })();
+    /* --- 이름표 겹침 풀기: 화면에 투영한 글자 상자가 겹치면 뒤 순위 글자를 비켜 놓음 (위로 먼저, 필요하면 옆으로 조금). sprite.center 로만 옮겨서 위치 · 덤프는 그대로
+       순위(역할 이름표 → 보스 이름 · 징 → 나머지)와 만든 순서로 늘 같은 순서로 놓아 프레임마다 뒤바뀌지 않게 하고, 지난 자리가 비어 있으면 유지 · 부드럽게 따라감 */
+    const DCL = (() => {
+      const wp = V(0, 0, 0), vp = V(0, 0, 0), up = V(0, 0, 0), rt = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0), MAXL = 48;
+      const lg = track(new T.BufferGeometry()); lg.setAttribute('position', new T.BufferAttribute(new Float32Array(MAXL * 6), 3)); lg.setDrawRange(0, 0);
+      const lines = new T.LineSegments(lg, track(new T.LineBasicMaterial({ color: pal.sub.hex, transparent: true, opacity: 0.75, depthTest: false, depthWrite: false })));
+      lines.renderOrder = 9; lines.frustumCulled = false; scene.add(lines);
+      let order = null;
+      const inFloor = o => { for (; o; o = o.parent) if (o === G.floor) return true; return false; };
+      return function () {
+        if (!order || order.n !== LBL.length) order = LBL.map((s, i) => [s, i]).filter(([s]) => !s.userData.lfix && !inFloor(s)).sort((x, y) => ((x[0].userData.role ? 1 : x[0].userData.lpri || 3) - (y[0].userData.role ? 1 : y[0].userData.lpri || 3)) || x[1] - y[1]).map(x => x[0]), order.n = LBL.length;
+        const Wd = W(), Ht = H(), th = 2 * Math.tan(camera.fov * Math.PI / 360);
+        const placed = []; let nl = 0; const la = lg.attributes.position.array;
+        up.setFromMatrixColumn(camera.matrixWorld, 1); rt.setFromMatrixColumn(camera.matrixWorld, 0);
+        const rest = s => { s.userData.lx = s.userData.ly = s.userData.tx = s.userData.ty = 0; s.center.set(0.5, 0.5); };
+        for (let i = 0; i < order.length; i++) {
+          const s = order[i], ud = s.userData;
+          let ok = s.parent && s.material.opacity > 0.05;
+          if (ok) { for (let o = s; o; o = o.parent) { if (!o.visible) { ok = false; break; } if (o === scene) break; if (!o.parent) ok = false; } }
+          if (!ok) { rest(s); continue; }
+          wp.setFromMatrixPosition(s.matrixWorld);
+          vp.copy(wp).applyMatrix4(camera.matrixWorldInverse); const depth = -vp.z;
+          if (depth < 2) { rest(s); continue; }
+          const e = s.matrixWorld.elements, ppu = Ht / (depth * th);
+          const hW = Math.hypot(e[4], e[5], e[6]), wW = Math.hypot(e[0], e[1], e[2]), hP = hW * ppu * ud.lbl, wP = wW * ppu * (ud.lbl + 0.08);
+          vp.copy(wp).project(camera); if (vp.z > 1) { rest(s); continue; }
+          const cx = (vp.x + 1) / 2 * Wd, cy = (1 - vp.y) / 2 * Ht, x0 = cx - wP / 2, y0 = cy - hP / 2;
+          const moved = ud.tx || ud.ty, gap = 1.5 + (moved ? 4 : 0); // 한 번 비켜선 글자는 여유를 더 둬서 경계에서 들락날락 안 하게
+          // dx: 오른쪽 +, dy: 위로 + (화면 px)
+          const free = (dx, dy) => { const a0 = x0 + dx, a1 = a0 + wP, b0 = y0 - dy, b1 = b0 + hP; for (let k = 0; k < placed.length; k++) { const q = placed[k]; if (a1 + gap > q[0] && a0 < q[1] + gap && b1 + gap > q[2] && b0 < q[3] + gap) return false; } return true; };
+          let dx = 0, dy = 0;
+          const pdx = (ud.tx || 0) * wW * ppu, pdy = (ud.ty || 0) * hW * ppu;
+          if (!free(0, 0)) {
+            const near = placed.filter(q => q[0] < x0 + wP * 3.5 && q[1] > x0 - wP * 2.5 && q[2] < y0 + hP * 1.5 && q[3] > y0 - hP * 7);
+            const xs = [0], ys = [0];
+            near.forEach(q => { xs.push(q[1] - x0 + gap, q[0] - (x0 + wP) - gap); const c = y0 + hP - q[2] + gap; if (c > 0) ys.push(c); });
+            let best = null, bc = Infinity;
+            if ((pdx || pdy) && free(pdx, pdy)) { best = [pdx, pdy]; bc = (Math.abs(pdx) * 1.6 + pdy) * 0.8; } // 지난 자리가 아직 비어 있으면 그대로 (바뀌는 순간만 이동)
+            const cs = []; xs.forEach(x => { if (Math.abs(x) > wP * 2.2) return; ys.forEach(y => { if (y > hP * 6) return; const c = Math.abs(x) * 1.6 + y; if (c < bc) cs.push([c, x, y]); }); });
+            cs.sort((p, q) => p[0] - q[0]); for (let k = 0; k < cs.length; k++) if (free(cs[k][1], cs[k][2])) { best = [cs[k][1], cs[k][2]]; break; } // 싼 자리부터 → 처음 빈 곳
+            if (best) { dx = best[0]; dy = best[1]; } else { dy = Math.min(hP * 6, Math.max(0, ...ys)); }
+          }
+          ud.tx = dx / (wW * ppu); ud.ty = dy / (hW * ppu);
+          const ez = (c, t) => REDUCED || c == null ? t : (Math.abs(c + (t - c) * 0.2 - t) < 0.004 ? t : c + (t - c) * 0.2);
+          ud.lx = ez(ud.lx, ud.tx); ud.ly = ez(ud.ly, ud.ty);
+          s.center.set(0.5 - ud.lx, 0.5 - ud.ly);
+          placed.push([x0 + dx, x0 + dx + wP, y0 - dy, y0 - dy + hP]);
+          // 많이 옮긴 글자: 원래 자리에서 글자 쪽으로 가는 가는 줄
+          const ox = ud.lx * wW, oy = ud.ly * hW, L = Math.hypot(ox, oy);
+          if (L > hW * 1.4 && nl < MAXL) { const k = 1 - hW * 0.5 / L; a.copy(wp).addScaledVector(up, -hW * 0.2); b.copy(wp).addScaledVector(rt, ox * k).addScaledVector(up, oy * k); la.set([a.x, a.y, a.z, b.x, b.y, b.z], nl * 6); nl++; }
+        }
+        lg.setDrawRange(0, nl * 2); lg.attributes.position.needsUpdate = nl > 0; lines.visible = nl > 0;
+      };
+    })();
     (function loop() {
       raf = requestAnimationFrame(loop);
       const t = clock.getElapsedTime();
@@ -2557,6 +2769,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (viewOff > 0.5) camera.setViewOffset(W(), H(), viewOff, 0, W(), H()); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
       castEl.style.marginLeft = viewOff ? (-viewOff) + 'px' : '';
       tickPlay(performance.now());
+      if (tintCur !== cur) applyTint(cur, !!(anim && anim.rev)); // ← · ◀ (cur 만 줄고 startStep 을 안 거침): 계속 덮는 색만 맞추고 번쩍은 다시 안 터뜨림
       // 보스 얼굴: 장면이 멈춰 있어도 어그로 탱커(또는 가는 쪽)로 끝까지 돌아감
       ENT.forEach(e => { if (e.kind !== 'unit') return; const ud = e.g.userData; if (!ud.beast || ud.yawWant == null || ud.yaw == null) return; let d = ud.yawWant - ud.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 0.002) return; ud.yaw += REDUCED ? d : d * 0.12; e.g.rotation.y = ud.yaw; });
       if (strokes.length) drawInk(performance.now()); else if (ink._dirty !== 0) { ictx.clearRect(0, 0, W(), H()); ink._dirty = 0; }
@@ -2570,7 +2783,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           w.tile.scale.set(1 + 0.18 * k, 1 + 0.18 * k, 1); w.beam.scale.y = 1 + 0.6 * k; w.tag.position.y = w.ty + 6 * k; }
         else if (w.beam.scale.y !== 1) { w.tile.scale.set(1, 1, 1); w.beam.scale.y = 1; w.tag.position.y = w.ty; } });
       controls.update();
+      { const q0 = OCCT && performance.now(); camera.updateMatrixWorld(); OCC.pre(t); const q1 = OCCT && performance.now(); DCL(); if (OCCT) { const q2 = performance.now(); OCCT.occ += q1 - q0; OCCT.dcl += q2 - q1; OCCT.mx = Math.max(OCCT.mx, q2 - q0); OCCT.n++; } }
       renderer.render(scene, camera);
+      OCC.post();
       if (EDIT) placeHandles();
       // 계속 프레임을 재서(60프레임마다) 평균 40fps 아래면 화질을 한 단계씩 내림 → 전체화면·연속 재생에서도 안 끊기게
       if (QLV < 3) {
@@ -2620,6 +2835,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((t, i) => renderer.domElement.removeEventListener(t, [penDown, penMove, penUp, penUp][i], true));
         renderer.domElement.removeEventListener('contextmenu', noMenu); ink.remove(); stage.classList.remove('pen');
         popEl.style.display = 'none'; popEl.dataset.role = '';
+        stopTintFx(); { const t = stage.querySelector('.a3d-tint'), fl = stage.querySelector('.a3d-flash'); if (t) t.style.opacity = '0'; if (fl) fl.className = 'a3d-flash'; }
         disposables.forEach(d => d.dispose && d.dispose());
         castEl.style.display = 'none'; castEl.style.marginLeft = '';
       }
