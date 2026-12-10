@@ -1974,9 +1974,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         out.set(ue.g.position.x, ue.g.position.y + (ue.g.userData.mdTop || 20) * (isSrc ? 0.55 : 0.4) * ue.g.scale.y, ue.g.position.z); return out; }
       const q = ptOf(x); if (!q) return null; out.set(q[0], heightAt(q[0], q[1]) + 1.2, q[1]); return out; };
     const PARTP = [];
+    const WHITE_C = new T.Color('#ffffff'); // 부위 빛: 불꽃(fl)은 보통 섞기 → 밝은 바닥에서도 색이 하얗게 날아가지 않음
     function partObj(k) { if (PARTP[k]) return PARTP[k];
-      const g = new T.Group(), AB = op => track(new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending }));
-      const glow = new T.Mesh(track(new T.SphereGeometry(1, 16, 12)), AB(0.5)), fl = new T.Mesh(track(new T.ConeGeometry(1, 2.6, 12, 1, true).translate(0, 1.3, 0)), AB(0.85)), core = new T.Mesh(track(new T.SphereGeometry(0.45, 10, 8)), AB(1));
+      const g = new T.Group(), AB = (op, nb) => track(new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: op, depthWrite: false, blending: nb ? T.NormalBlending : T.AdditiveBlending, side: T.DoubleSide }));
+      const glow = new T.Mesh(track(new T.SphereGeometry(1, 16, 12)), AB(0.5)), fl = new T.Mesh(track(new T.ConeGeometry(1, 2.6, 12, 1, true).translate(0, 1.3, 0)), AB(0.85, 1)), core = new T.Mesh(track(new T.SphereGeometry(0.45, 10, 8)), AB(1));
       [glow, fl, core].forEach(m => { m.renderOrder = 31; g.add(m); }); g.visible = false; ROOT.add(g); return (PARTP[k] = { g, glow, fl, core }); }
     const COILS = new Map();
     function coilObj(S) { const key = S.c + '|' + S.n; if (COILS.has(key)) return COILS.get(key);
@@ -2011,7 +2012,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       let np = 0; const PE = HASPART && i > 0 && STEPS[i] && STEPS[i].partE;
       if (PE) PE.forEach((S, e) => { if (!e.g.visible || uu < S.t) return; const q = easeO(clamp01((uu - S.t) / 0.25)), keys = S.on.includes('*') ? Object.keys(e.g.userData.parts || {}) : S.on;
         keys.forEach(key => { if (!partPos(e, key, v3a)) return; const O = partObj(np++), fl = REDUCED ? 1 : 1 + 0.18 * Math.sin(performance.now() / 70 + np * 2), sz = Math.max(2.2, ((items[e.idx] || {}).r || 11) * 0.28);
-          O.g.visible = true; O.g.position.copy(v3a); [O.glow, O.fl].forEach(m => m.material.color.set(S.c)); O.core.material.color.set('#ffffff');
+          O.g.visible = true; O.g.position.copy(v3a); [O.glow, O.fl].forEach(m => m.material.color.set(S.c)); O.core.material.color.set(S.c).lerp(WHITE_C, 0.45);
           O.glow.scale.setScalar(sz * 1.5 * q * fl); O.glow.material.opacity = 0.5 * q; O.fl.scale.set(sz * 0.7 * q, sz * 1.5 * q * fl, sz * 0.7 * q); O.fl.position.y = sz * 0.4; O.fl.material.opacity = 0.8 * q; O.core.scale.setScalar(sz * 0.9 * q); }); });
       for (let k = np; k < PARTP.length; k++) PARTP[k].g.visible = false;
       // 휘감기
