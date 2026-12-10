@@ -277,18 +277,29 @@
     if (/달 골렘|moon golem/i.test(n)) { const dm = /암흑물질/.test(n); return golem(K, { k: r / 8 * 1.05, m: S(dm ? 0x3a3448 : 0x8a8898, { roughness: 0.9 }), cr: dm ? dmV : 0xfff0b0, moon: 1, vein: dm ? dmV : 0 }); }
     if (/골렘|golem/i.test(n)) { const c = /초록/.test(n) ? 0x5aff7a : /빨강/.test(n) ? 0xff4a3a : /파랑/.test(n) ? 0x4a9aff : C.getHex(); return golem(K, { k: r / 8 * 1.05, m: S(new T.Color(c).lerp(new T.Color(0x6a6458), 0.75).getHex(), { roughness: 0.9 }), cr: c, vein: c }); }
 
-    // 해후 4 · 침공 3 — 드레드노트: 갑옷 판을 두른 거대한 살덩이, 둥실 떠서 큰 입
-    if (/드레드노트|dreadnaught/i.test(n)) { const k = Math.min(r, 14) / 14 * 1.7, fl = S(0x8a4a6a, { roughness: 0.5, flatShading: false }), ar = S(0x4a4e58, { metalness: 0.65, roughness: 0.35 }), P = a => sc(k, a);
-      const bd = grp(K, 0, 0, 0), b = add(new T.SphereGeometry(7 * k, 20, 14), fl, 0, 12 * k, 0, bd); b.scale.set(1, 0.85, 1.05);
-      const cap = add(new T.SphereGeometry(7.3 * k, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), ar, 0, 11.6 * k, -0.4 * k, bd); cap.scale.set(1.02, 0.92, 1.05);
-      [0.5, 0.9].forEach(f => { const rr = ring(K, 7.35 * k * Math.sin(f), 0.3 * k, S(0x2a2c32, { metalness: 0.7 }), 0, 11.6 * k + 7.3 * k * 0.92 * Math.cos(f), -0.4 * k, bd); rr.scale.y = 1.05; });
-      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, rx = Math.cos(a), rz = Math.sin(a); cone(K, 0.9 * k, [rx * 4.4 * k, 17.2 * k, rz * 4.4 * k - 0.4 * k], [rx * 6.6 * k, 20.4 * k, rz * 6.6 * k - 0.4 * k], S(0xd8d0c0, { roughness: 0.4 }), bd); }
-      const mo = add(new T.TorusGeometry(2.6 * k, 0.6 * k, 8, 20), S(0x3a1020), 0, 11 * k, 6.4 * k, bd); mo.scale.y = 0.55; add(new T.SphereGeometry(2.2 * k, 10, 8), eyeM(0x1a0408), 0, 11 * k, 5.6 * k, bd).scale.set(1, 0.5, 0.5);
-      for (let i = 0; i < 9; i++) cone(K, 0.2 * k, P([-2 + i * 0.5, 12 - (i % 2) * 0.2, 6.6]), P([-2 + i * 0.5, 11.2, 6.8]), S(0xf0e8d0), bd);
-      [-1, 1].forEach(sx => K.noSh(add(new T.SphereGeometry(0.7 * k, 10, 8), glowM(0xffe040, 0.95), sx * 2.4 * k, 15 * k, 5.5 * k, bd)));
-      const tn = []; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3, tg = grp(K, Math.cos(a) * 4 * k, 6.4 * k, Math.sin(a) * 4 * k, bd); K.chain([[0, 0, 0], [Math.cos(a) * 1.4 * k, -2.6 * k, Math.sin(a) * 1.4 * k], [Math.cos(a) * 1.8 * k, -5.2 * k, Math.sin(a) * 2 * k]], 1 * k, 0.3 * k, fl, tg); tn.push(tg); }
-      anims.push(t => { bd.position.y = Math.sin(t * 1.2 + ph) * 0.8 * k; b.scale.set(1 + 0.03 * Math.sin(t * 2), 0.85 + 0.03 * Math.sin(t * 2 + 1), 1.05); tn.forEach((q, i) => { q.rotation.x = 0.3 * Math.sin(t * 1.8 + i); q.rotation.z = 0.3 * Math.cos(t * 1.5 + i); }); });
-      K.beast(); return { top: 21 * k, ls: 7 }; }
+    // 해후 4 · 침공 3 — 드레드노트: 알라그 중장갑 전투 기계 (짧은 네 다리 위 장갑 차체 · 앞 경사 장갑판 + 노란 감지기 · 등 포탑의 긴 주포가 앞(+z)을 겨눔)
+    if (/드레드노트|dreadnaught/i.test(n)) { const k = Math.min(r, 14) / 14 * 1.7, mt = S(0x8e8a98, { metalness: 0.4, roughness: 0.4 }), dk = S(0x3e3c48, { metalness: 0.35, roughness: 0.45 }), ac = S(0x6a4a7a, { metalness: 0.35, roughness: 0.4 }), gl = glowM(0xffc040, 0.95), rd = glowM(0xff4a2a, 0.9);
+      const bd = grp(K, 0, 0, 0);
+      // 차체: 아래 몸 + 윗 갑판 + 옆 치마 장갑 + 앞 경사 장갑판(앞이 한눈에)
+      add(new T.BoxGeometry(8.4 * k, 3.4 * k, 10.4 * k), dk, 0, 6.6 * k, 0, bd); add(new T.BoxGeometry(9.2 * k, 2.2 * k, 9 * k), mt, 0, 9.2 * k, -0.6 * k, bd);
+      [-1, 1].forEach(sx => { const sk = add(new T.BoxGeometry(0.7 * k, 3.4 * k, 10 * k), ac, sx * 4.8 * k, 7.4 * k, -0.2 * k, bd); sk.rotation.z = -sx * 0.12; K.noSh(add(new T.BoxGeometry(0.2 * k, 0.4 * k, 8 * k), rd, sx * 5.2 * k, 8.4 * k, -0.2 * k, bd)); });
+      const gp = add(new T.BoxGeometry(8.8 * k, 5 * k, 0.9 * k), ac, 0, 7.6 * k, 5.6 * k, bd); gp.rotation.x = -0.55;
+      add(new T.BoxGeometry(6 * k, 0.5 * k, 0.4 * k), dk, 0, 7.2 * k, 6.25 * k, bd).rotation.x = -0.55;
+      [-1, 1].forEach(sx => K.noSh(add(new T.SphereGeometry(0.35 * k, 8, 6), gl, sx * 3 * k, 8.6 * k, 5.6 * k, bd)));
+      // 등 포탑 + 긴 주포 (포구에 붉은 빛)
+      const tu = grp(K, 0, 10.3 * k, -0.6 * k, bd); add(new T.CylinderGeometry(3.2 * k, 3.8 * k, 1.8 * k, 10), mt, 0, 0.9 * k, 0, tu); add(new T.BoxGeometry(4.4 * k, 1.6 * k, 4.6 * k), dk, 0, 2.4 * k, 0.4 * k, tu);
+      const br = grp(K, 0, 2.2 * k, 2.4 * k, tu); cyl(K, 1.15 * k, 0.9 * k, [0, 0, 0], [0, 0, 9 * k], mt, br); add(new T.BoxGeometry(2.6 * k, 1.8 * k, 1.8 * k), dk, 0, 0, 9.4 * k, br);
+      ring(K, 0.7 * k, 0.2 * k, rd, 0, 0, 10.35 * k, br, 0); K.noSh(add(new T.CircleGeometry(0.7 * k, 12), rd, 0, 0, 10.32 * k, br));
+      [-1, 1].forEach(sx => cyl(K, 0.4 * k, 0.4 * k, [sx * 1.8 * k, 2.6 * k, 1 * k], [sx * 1.8 * k, 2.6 * k, 4.6 * k], dk, tu));
+      // 뒤 기관: 배기통 둘 + 보라 빛 통풍구
+      [-1, 1].forEach(sx => cyl(K, 0.7 * k, 0.55 * k, [sx * 2.4 * k, 9 * k, -5 * k], [sx * 2.4 * k, 12.4 * k, -5.6 * k], dk, bd)); K.noSh(add(new T.BoxGeometry(5 * k, 1.2 * k, 0.2 * k), glowM(0xb06aff, 0.8), 0, 7.6 * k, -5.3 * k, bd));
+      // 짧고 굵은 다리 넷
+      const legs = []; [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const l = grp(K, sx * 4.2 * k, 6 * k, sz * 3.6 * k), kn = [sx * 2.4 * k, -1.6 * k, sz * 0.8 * k], ft = [sx * 2.8 * k, -6 * k, sz * 1.4 * k];
+        add(new T.SphereGeometry(1.4 * k, 10, 8), mt, 0, 0, 0, l); cyl(K, 1.2 * k, 1 * k, [0, 0, 0], kn, ac, l); add(new T.SphereGeometry(1.1 * k, 10, 8), dk, kn[0], kn[1], kn[2], l); cyl(K, 1 * k, 0.8 * k, kn, ft, dk, l);
+        add(new T.CylinderGeometry(1.1 * k, 1.5 * k, 0.8 * k, 8), mt, ft[0], ft[1] + 0.4 * k, ft[2], l); legs.push(l); }));
+      anims.push(t => { bd.position.y = 0.15 * k * Math.sin(t * 1.4 + ph); tu.rotation.y = 0.25 * Math.sin(t * 0.6 + ph); const rc = Math.max(0, Math.sin(t * 0.9 + ph)); br.position.z = 2.4 * k - Math.pow(rc, 8) * 0.8 * k;
+        legs.forEach((l, i) => { l.rotation.x = 0.04 * Math.sin(t * 1.4 + i * 1.6 + ph); }); });
+      K.beast(); return { top: 15 * k, ls: 7 }; }
     if (/보루형 회전전차|회전전차/.test(n)) { const k = r / 8, mt = S(0x6a6460, { metalness: 0.6, roughness: 0.35 }), sp = S(0xc0c4cc, { metalness: 0.8, roughness: 0.2 }), dr = grp(K, 0, 4 * k, 0);
       const cy = add(new T.CylinderGeometry(3.6 * k, 3.6 * k, 6 * k, 14), mt, 0, 0, 0, dr); cy.rotation.z = Math.PI / 2; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; [-1.8, 0, 1.8].forEach(x => cone(K, 0.5 * k, [x * k, Math.cos(a) * 3.4 * k, Math.sin(a) * 3.4 * k], [x * k, Math.cos(a) * 5.4 * k, Math.sin(a) * 5.4 * k], sp, dr)); }
       add(new T.BoxGeometry(2 * k, 3 * k, 2.4 * k), mt, 0, 9 * k, -1 * k); K.noSh(add(new T.SphereGeometry(0.6 * k, 8, 6), glowM(0xff4040, 0.95), 0, 10 * k, 0.3 * k));
