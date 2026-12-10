@@ -94,6 +94,20 @@
 @media(prefers-reduced-motion:reduce){.mt-need,.mt-act .mt-b{transition:none}.mt-need:hover,.mt-act .mt-b:hover{transform:none}}
 @media(prefers-color-scheme:dark){.mt-need{background:linear-gradient(180deg,#2a2737d9,#221f2eb3);border-color:#3a3650;box-shadow:none}.mt-need:hover{background:#2e2a40}.mt-need .ne{background:#2e2a40;box-shadow:none}.mt-need .nt b{color:#eceaf3}.mt-need .nf{color:#c9c5d8}.mt-need .nf i{background:#24212e;border-color:#3a3650}
 .mt-act .mt-b{color:#e4e0f0;background:linear-gradient(180deg,#2e2b3ae6,#24212eb3);border-color:#3a3650;box-shadow:0 0 0 1px #3a3650}.mt-act .mt-b:hover{color:#fff;background:#363247;box-shadow:0 12px 26px -12px #000,0 0 0 1px #6b5fe0}.mt-act .mt-b.mt-skip{color:#a09cb0;background:transparent!important;box-shadow:0 0 0 1px #3a3650}}
+
+/* 단계 넘기기 버튼: 글래스 알약 */
+.mt-nav{gap:8px;margin-top:14px}
+.mt-nav .mt-b{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:34px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;color:#2b2742;background:linear-gradient(180deg,#ffffffe6,#f3f0ffb3);box-shadow:0 1px 0 #fff inset,0 6px 16px -10px #3b2fa0,0 0 0 1px #e4def8;transition:transform .16s,box-shadow .16s,background .16s,color .16s}
+.mt-nav .mt-b:hover{transform:translateY(-1px);background:linear-gradient(180deg,#fff,#ece6ffd9);color:#3a2bb8;box-shadow:0 1px 0 #fff inset,0 10px 22px -10px #4b3bd6,0 0 0 1px #cfc6ff}
+.mt-nav .mt-b.pr{color:#fff;background:linear-gradient(180deg,#7a6cf0,#4b3bd6);box-shadow:0 1px 0 #ffffff80 inset,0 8px 18px -8px #4b3bd6}
+.mt-nav .mt-b.pr:hover{color:#fff;background:linear-gradient(180deg,#8b7ef5,#5444e0);box-shadow:0 1px 0 #ffffff99 inset,0 12px 24px -8px #4b3bd6,0 0 0 3px #4b3bd622}
+.mt-nav .mt-b:active{transform:translateY(0)}
+.mt-nav .mt-b:focus-visible{outline:2px solid #4b3bd6;outline-offset:2px}
+.mt-nav .mt-b[disabled]{opacity:.38;cursor:default;transform:none;box-shadow:0 0 0 1px #e9e5f6}
+.mt-bub .mt-in{cursor:pointer}
+.mt-bub .mt-in button{cursor:pointer}
+@media(prefers-reduced-motion:reduce){.mt-nav .mt-b{transition:none}.mt-nav .mt-b:hover{transform:none}}
+@media(prefers-color-scheme:dark){.mt-nav .mt-b{color:#e4e0f0;background:#2e2b3a;box-shadow:0 0 0 1px #3a3650}.mt-nav .mt-b:hover{color:#fff;background:#363247;box-shadow:0 0 0 1px #6b5fe0}.mt-nav .mt-b.pr{color:#fff;background:linear-gradient(180deg,#7a6cf0,#4b3bd6)}}
 `;
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
@@ -133,7 +147,7 @@
     time: { tab: null, sel: ['.top .upd'], h: '시세는 매시간 새로 받아요', p: '「<b>n분 전 시세</b>」는 마지막으로 시세를 받은 때예요. <b>매시간</b> 새 시세로 바뀌어요.', ex: '점이 초록이면 최신, 노랑이면 3시간 넘게 그대로인 거예요. 마우스를 올리면 받은 시각이 나와요.' },
     price: { tab: 'price', sel: ['.mkp .sbox'], h: '템 이름으로 시세 찾기', p: '이름 일부나 <b>초성</b>(ㅇㅎㅁㅈ)으로도 찾아요. 고르면 한국 서버 5곳의 <b>서버별 최저가</b> · 매물 수 · 14일 판매가가 한 번에 나와요.', ex: '예: 「암흑물질」 → 👑 표시가 제일 싼 서버예요.' },
     price2: { tab: 'price', sel: ['.mkp .stab', '.mkp .welcome', '.mkp .res'], h: '서버별로 비교해요', p: '고른 템은 제일 싼 매물 5개, <b>서버별 최저가</b>, 최근 14일 시세 흐름이 같이 나와요.', ex: '아래 「☆ 즐겨찾기」 · 「📈 재료 트래킹에 담기」로 지켜볼 수도 있어요.' },
-    set: { tab: 'set', sel: ['.sets>section:nth-child(1)', '.sets'], h: '계산 기준부터 맞춰요', p: '<b>기준 서버</b> · 판매 품질(<b>NQ / HQ</b>) · 판매 도시(세금)를 고르고, 아래에서 내 <b>제작 · 채집 레벨</b>을 넣어요. 먼저 맞춰 두면 계산이 나한테 맞아요.', ex: '이 브라우저에만 저장돼요. 로그인 필요 없어요.' },
+    set: { tab: 'set', sel: ['.sets>section:nth-child(1)', '.sets'], h: '계산 기준 맞추기', p: '<b>기준 서버</b> · 판매 품질(<b>NQ / HQ</b>) · 판매 도시(세금)를 고르고, 아래에서 내 <b>제작 · 채집 레벨</b>을 넣어요. 먼저 맞춰 두면 계산이 나한테 맞아요.', ex: '이 브라우저에만 저장돼요. 로그인 필요 없어요.' },
     set2: { tab: 'set', sel: ['.sets>section:nth-child(2)', '.sets'], h: '내 제작 레벨 넣기', p: '직업마다 레벨을 넣으면 그보다 높은 레시피는 순위에서 빠져요.', ex: '「전부 100」 · 「전부 90」 버튼으로 한 번에 바꿀 수도 있어요.' },
     set3: { tab: 'set', sel: ['.sets>section:nth-child(3)', '.sets'], h: '내 채집 레벨 넣기', p: '채집도 똑같아요. 내가 못 캐는 건 ⛏️ 채집 순위에서 빠져요.' },
     craft: { tab: 'craft', sel: ['.mkc .list .row[data-id]', '.mkc .list'], h: '뭘 만들면 남는지 한 줄로', p: '<b>1개당 남는 돈</b> = 판매가 − 재료비 − 세금이에요. <b>팔리는 속도</b>(하루 n개)가 클수록 빨리 팔려요.', ex: '줄 끝 <b>+</b> 를 누르면 🛒 장바구니에, 줄을 누르면 상세가 열려요. 상세의 <b>☆ 즐겨찾기</b>는 ⭐ 즐겨찾기 탭으로 가요.' },
@@ -152,7 +166,7 @@
     fav2: { tab: 'fav', sel: ['.mfav .fcard', '.mfav .fchips', '.mfav .emp'], h: '메모 · 바로 담기', p: '줄을 누르면 재료(1회)와 <b>메모</b> 칸이 나와요. 🛒 버튼으로 장바구니에 바로 담을 수도 있어요.', ex: () => isEmpty('.mfav .emp')() ? '비어 있으면 아래 추천 완성품을 눌러 바로 담아 볼 수 있어요.' : null },
     help: { tab: null, lb: '❓ 다시 보기', sel: ['.tourq'], h: '❓ 다시 보고 싶으면 여기', p: '이 <b>❓ 버튼</b>을 누르면 이 둘러보기를 언제든 처음부터 다시 볼 수 있어요. 마우스를 올리면 「튜토리얼」이라고 떠요.', ex: '탭 줄 옆 「❓ 이 탭 보기」를 누르면 지금 보는 탭만 짧게 볼 수도 있어요.' }
   };
-  const FULL = ['time', 'price', 'set', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'help'];
+  const FULL = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'set', 'time', 'help']; // 탭 줄 왼쪽부터 차례로
   const ROUTES = {
     money: { e: '💰', q: '장사할 품목을 찾는다면', t: '돈 되는 제작 찾기', d: '⚙️ 내 설정 → ⚒️ 제작 수익 → 🛒 장바구니', steps: ['set', 'set2', 'craft', 'cart', 'help'] },
     gather: { e: '⛏️', q: '캐서 팔고 싶다면', t: '캐서 팔기', d: '⛏️ 채집 → ⭐ 즐겨찾기', steps: ['gather', 'gather2', 'fav', 'help'] },
@@ -173,7 +187,7 @@
     ov.innerHTML = '<div class="mt-blk"></div><div class="mt-ring" hidden></div><div class="mt-pane"></div>';
     blk = ov.firstChild; ring = ov.children[1]; box = ov.children[2];
     // 어두운 곳 클릭: 아무 일 없음 (밑에 있는 탭 · 버튼이 안 눌리게)
-    ['click', 'mousedown', 'pointerdown', 'touchstart', 'wheel'].forEach(k => blk.addEventListener(k, e => { if (k !== 'wheel' && k !== 'touchstart') e.preventDefault(); e.stopPropagation(); }, { passive: k === 'wheel' || k === 'touchstart' }));
+    ['click', 'mousedown', 'pointerdown', 'touchstart', 'wheel'].forEach(k => blk.addEventListener(k, e => { if (k !== 'wheel' && k !== 'touchstart') e.preventDefault(); e.stopPropagation(); if (k === 'click' && STEPK()) next(); }, { passive: k === 'wheel' || k === 'touchstart' }));
     ov.addEventListener('click', onClick);
     document.body.appendChild(ov);
     document.addEventListener('keydown', onKey, true);
@@ -235,7 +249,7 @@
       <div class="mt-glass"></div>
       <div class="mt-in">${X}<div class="mt-no">${idx + 1} / ${n} · ${tn}</div><h3 class="mt-h" id="mtH">${s.h}</h3><p class="mt-p" id="mtP">${s.p}</p>${ex ? `<div class="mt-ex">${ex}</div>` : ''}
       <div class="mt-nav"><div class="mt-dots" aria-hidden="true">${list.map((_, i) => `<i class="${i === idx ? 'on' : i < idx ? 'done' : ''}"></i>`).join('')}</div><button type="button" class="mt-b" data-mt="prev"${idx ? '' : ' disabled'} aria-label="이전 단계">‹ 이전</button><button type="button" class="mt-b pr" data-mt="next">${last ? lastTxt : '다음 ›'}</button></div>
-      <div class="mt-keys">${kb('←')} ${kb('→')} 로 넘기기 · ${kb('Esc')} 그만 보기</div></div></div>`;
+      <div class="mt-keys">아무 데나 누르거나 ${kb("←")} ${kb("→")} 로 넘기기 · ${kb('Esc')} 그만 보기</div></div></div>`;
     const dark = matchMedia('(prefers-color-scheme: dark)').matches, bub = box.firstChild;
     if (dark) { bub.style.setProperty('--mt-g1', '#2a2734'); bub.style.setProperty('--mt-g2', '#1f1d28'); bub.querySelector('path').setAttribute('stroke', '#4a4560'); }
     cur = { el: null, rank: 99, t0: Date.now(), scrolled: false, last: '' };
@@ -338,10 +352,12 @@
   }
   function rectPath(W, H) { const R = 18; return `M${R},0 L${W - R},0 C${W - R + K * R},0 ${W},${R - K * R} ${W},${R} L${W},${H - R} C${W},${H - R + K * R} ${W - R + K * R},${H} ${W - R},${H} L${R},${H} C${R - K * R},${H} 0,${H - R + K * R} 0,${H - R} L0,${R} C0,${R - K * R} ${R - K * R},0 ${R},0 Z`; }
 
+  const STEPK = () => !!list && (kind === 'full' || kind === 'route' || kind === 'mini') && !!document.querySelector('.mt-bub');
   function next() { if (!list) return; if (idx < list.length - 1) { idx++; show(); } else if (kind === 'mini') close(); else ending(); }
   function prev() { if (!list || idx === 0) return; idx--; show(); }
   function onClick(e) {
-    const b = e.target.closest('[data-mt]'); if (!b) return;
+    const b = e.target.closest('[data-mt]');
+    if (!b) { if (STEPK() && e.target.closest('.mt-bub') && !e.target.closest('button,a,input,select,textarea')) next(); return; } // 둘러보기 중엔 화면 아무 데나 누르면 다음
     const a = b.dataset.mt;
     if (a === 'close') close();
     else if (a === 'next') next();

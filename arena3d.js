@@ -431,6 +431,11 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-hd small{display:block;font-size:12px;font-weight:500;color:var(--a3d-sub)}
 .a3d-x{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--a3d-line);background:transparent;color:inherit;font-size:20px;cursor:pointer}
 .a3d-stage{position:relative;min-height:0;touch-action:none}.a3d-tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s,background .5s;mix-blend-mode:multiply;z-index:1}
+.a3d-flash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:1}
+.a3d-flash.on.hit{background:radial-gradient(ellipse at center,transparent 45%,color-mix(in srgb,var(--a3d-fc) 55%,transparent) 100%);box-shadow:inset 0 0 90px 14px var(--a3d-fc);animation:a3dFlash .8s ease-out forwards}
+.a3d-flash.on.flash{background:var(--a3d-fc);mix-blend-mode:screen;animation:a3dFlashW .8s ease-out forwards}
+@keyframes a3dFlash{0%{opacity:0}18%{opacity:.9}100%{opacity:0}}@keyframes a3dFlashW{0%{opacity:0}12%{opacity:.75}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.a3d-flash.on.hit,.a3d-flash.on.flash{animation-duration:.5s}}
 .a3d-stage canvas{display:block;width:100%!important;height:100%!important;outline:none}
 .a3d-stage.editing canvas{cursor:grab}
 .a3d-handles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
@@ -1976,14 +1981,57 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const onLi = on >= 0 && sideEl.querySelector(`ol.go li[data-i="${on}"]`);
       if (onLi && !sideEl._hold && sideEl._lastOn !== on) { sideEl._lastOn = on; const sr = sideEl.getBoundingClientRect(), lr = onLi.getBoundingClientRect(); const top = sideEl.scrollTop + (lr.top - sr.top) - Math.max(16, (sr.height - lr.height) / 3); sideEl.scrollTo({ top: Math.max(0, top), behavior: REDUCED ? 'auto' : 'smooth' }); }
     }
+    /* --- 단계 색(tint): 지금 보이는 단계(cur)에 맞춰 매 프레임 맞춤 → ← · → · ◀ · ▶ · 줄 클릭 · 되감기 어느 길로 와도 앞 단계 색이 안 남음
+       빨강 계열 = 전체(또는 mk 대상) 피해: 화면 가장자리 붉은 번쩍(0.7초) + 시전자에게서 퍼지는 충격파 + 맞는 사람마다 타격 + 「전체 피해」 칩 (계속 덮지 않음)
+       아주 밝은 색(#ffd 등) = 번쩍(리밋 · 메가플레어): 짧게 밝아졌다 사라짐 · 그 밖(암전 #300 · 물 #9cf · 보라 폭발 등) = 그 단계 동안 계속 덮음 (예전 그대로) */
+    var tintCur = -2, tintFx = [], tintChip = {}; // var: startStep 이 이 줄보다 먼저 불려도 됨
+    const tintKind = T0 => { if (!T0) return null; const c = typeof T0 === 'string' ? T0 : T0.c; if (!c) return null; const col = new T.Color(); try { col.setStyle(c); } catch (e) { return 'wash'; }
+      const hsl = {}; col.getHSL(hsl); if (hsl.l > 0.82) return 'flash'; if (hsl.s > 0.45 && hsl.l > 0.3 && hsl.l < 0.75 && (hsl.h < 0.045 || hsl.h > 0.94)) return 'hit'; return 'wash'; };
+    function stopTintFx() { tintFx.forEach(f => f.stop()); tintFx = []; }
+    function applyTint(i) {
+      tintCur = i; stopTintFx();
+      const T0 = STEPS[i] && STEPS[i].tint, kind = tintKind(T0), c = T0 ? (typeof T0 === 'string' ? T0 : T0.c) : null, a = typeof T0 === 'object' && T0 && T0.a != null ? T0.a : 0.28;
+      let t = stage.querySelector('.a3d-tint');
+      if (kind === 'wash' && !t) { t = document.createElement('i'); t.className = 'a3d-tint'; stage.appendChild(t); }
+      if (t) { t.style.background = kind === 'wash' ? c : 'transparent'; t.style.opacity = kind === 'wash' ? String(a) : '0'; }
+      let fl = stage.querySelector('.a3d-flash');
+      if (fl) fl.className = 'a3d-flash';
+      if (kind !== 'hit' && kind !== 'flash') return;
+      if (!fl) { fl = document.createElement('i'); fl.className = 'a3d-flash'; stage.appendChild(fl); }
+      const sx = STEPS[i], hitAt = Math.min(1100, BASE_MS() * (sx.dur || 1) * 0.45) / SPEED; // 시전 막대 반쯤에서 맞음
+      const go = () => {
+        fl.style.setProperty('--a3d-fc', kind === 'hit' ? c : '#fff8dc'); void fl.offsetWidth; fl.className = 'a3d-flash on ' + kind;
+        if (kind !== 'hit') return;
+        // 시전자 위치(보스 · 말), 없으면 가운데
+        const by = sx.cast && sx.cast.boss; let src = null;
+        if (by) { const e = ENT.find(e => e.kind === 'unit' && e.g.visible && String((items[e.idx] || {}).b || '').replace(/#\d+$/, '') === by); if (e) src = e.g.position; else if (pawns[by]) src = pawns[by].g.position; }
+        const sxz = src ? [src.x, src.z] : [0, 0];
+        const who = Array.isArray(sx.mk) && sx.mk.length ? sx.mk.filter(r => pawns[r]) : Object.keys(pawns);
+        const all = who.length === Object.keys(pawns).length;
+        const objs = [], col = new T.Color(c), t0 = performance.now(), REACH = 115, DUR = REDUCED ? 500 : 800;
+        const mk = (geo, op) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, side: T.DoubleSide, depthWrite: false })); m.renderOrder = 4; scene.add(m); objs.push(m); return m; };
+        const wave = REDUCED ? null : mk(new T.RingGeometry(0.8, 1, 96), 0.9); if (wave) { wave.rotation.x = -Math.PI / 2; wave.position.set(sxz[0], (src ? src.y : 0) + 0.8, sxz[1]); }
+        const hits = who.map(r => { const g = pawns[r].g, d = Math.hypot(g.position.x - sxz[0], g.position.z - sxz[1]); const rg = mk(new T.RingGeometry(5, 7.5, 40), 0); rg.rotation.x = -Math.PI / 2; const bl = mk(new T.SphereGeometry(6, 16, 12), 0); return { g, rg, bl, at: REDUCED ? 0 : Math.min(1, d / REACH) * DUR * 0.8 }; });
+        let chip = null; if (all && who.length) { chip = tintChip[c] || (tintChip[c] = label('전체 피해', { color: '#fff', bg: c, size: 6 })); chip.userData.lfix = 1; chip.material.depthTest = false; chip.renderOrder = 41; chip.visible = true; chip.position.set(sxz[0], 44, sxz[1]); scene.add(chip); } // 칩은 색마다 하나 만들어 다시 씀
+        let raf2 = 0, dead = false;
+        const stop = () => { if (dead) return; dead = true; cancelAnimationFrame(raf2); objs.forEach(m => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); if (chip) { scene.remove(chip); chip.visible = false; } };
+        const f = () => { const ms = performance.now() - t0;
+          if (wave) { const k = Math.min(1, ms / DUR); wave.scale.setScalar(2 + k * REACH); wave.material.opacity = 0.9 * (1 - k * k); wave.visible = k < 1; }
+          hits.forEach(h => { const q = (ms - h.at) / 650; const on = q >= 0 && q < 1; h.rg.visible = h.bl.visible = on; if (!on) return;
+            const p = h.g.position; h.rg.position.set(p.x, p.y + 0.7, p.z); h.rg.scale.setScalar(1 + q * 1.6); h.rg.material.opacity = 0.9 * (1 - q);
+            h.bl.position.set(p.x, p.y + 9, p.z); h.bl.scale.set(1 + q * 0.6, 1.5 + q, 1 + q * 0.6); h.bl.material.opacity = 0.55 * (1 - q); });
+          if (chip) { const q = Math.min(1, ms / 1600); chip.position.y = 44 + (REDUCED ? 0 : q * 10); chip.material.opacity = q < 0.7 ? 1 : 1 - (q - 0.7) / 0.3; }
+          if (ms > 1800) { stop(); return; } raf2 = requestAnimationFrame(f); };
+        raf2 = requestAnimationFrame(f); tintFx.push({ stop });
+      };
+      const tm = setTimeout(go, kind === 'hit' ? hitAt : 0); tintFx.push({ stop: () => clearTimeout(tm) });
+    }
     function startStep(i, keepPick) {
       if (!keepPick) pickLine = -1;
       cur = i; sideEl._hold = false; // 새 기믹을 연 직후엔 1번 줄(맨 위)에 두고, 재생이 시작되면 따라 내려감
       anim = { i, s: performance.now(), el: 0 };
       ZAPR = (STEPS[i] && STEPS[i].zap) || null;
-      { let t = stage.querySelector('.a3d-tint'); const T = STEPS[i] && STEPS[i].tint; // 장면 전체 색 덮기 (암전·번쩍 등)
-        if (T && !t) { t = document.createElement('i'); t.className = 'a3d-tint'; stage.appendChild(t); }
-        if (t) { const c = T ? (typeof T === 'string' ? T : T.c) : null; t.style.background = c || 'transparent'; t.style.opacity = c ? String(typeof T === 'object' && T.a != null ? T.a : 0.28) : '0'; } }
+      applyTint(i); // 장면 전체 색 (암전·번쩍·전체 피해) — 다른 길로 단계가 바뀌면 loop 에서 다시 맞춤
       syncUI();
     }
     function syncUI() {
@@ -2708,6 +2756,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (viewOff > 0.5) camera.setViewOffset(W(), H(), viewOff, 0, W(), H()); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
       castEl.style.marginLeft = viewOff ? (-viewOff) + 'px' : '';
       tickPlay(performance.now());
+      if (tintCur !== cur) applyTint(cur);
       // 보스 얼굴: 장면이 멈춰 있어도 어그로 탱커(또는 가는 쪽)로 끝까지 돌아감
       ENT.forEach(e => { if (e.kind !== 'unit') return; const ud = e.g.userData; if (!ud.beast || ud.yawWant == null || ud.yaw == null) return; let d = ud.yawWant - ud.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 0.002) return; ud.yaw += REDUCED ? d : d * 0.12; e.g.rotation.y = ud.yaw; });
       if (strokes.length) drawInk(performance.now()); else if (ink._dirty !== 0) { ictx.clearRect(0, 0, W(), H()); ink._dirty = 0; }
@@ -2773,6 +2822,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((t, i) => renderer.domElement.removeEventListener(t, [penDown, penMove, penUp, penUp][i], true));
         renderer.domElement.removeEventListener('contextmenu', noMenu); ink.remove(); stage.classList.remove('pen');
         popEl.style.display = 'none'; popEl.dataset.role = '';
+        stopTintFx(); { const t = stage.querySelector('.a3d-tint'), fl = stage.querySelector('.a3d-flash'); if (t) t.style.opacity = '0'; if (fl) fl.className = 'a3d-flash'; }
         disposables.forEach(d => d.dispose && d.dispose());
         castEl.style.display = 'none'; castEl.style.marginLeft = '';
       }

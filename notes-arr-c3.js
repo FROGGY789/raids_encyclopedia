@@ -35,9 +35,10 @@
   const GATE = { T1: [-6, 82], T2: [6, 82], H1: [-12, 90], H2: [12, 90], D1: [-6, 74], D2: [6, 74], D3: [-14, 80], D4: [14, 80] };
 
   /* 보스 방: 아바타는 가운데에서 움직이지 않음 · 탑 = 북(드레드노트) · 동(지뢰) · 남 · 서(방어 반응 = 전체 피해) */
-  const TOWER = (a, lb) => ({ plat: 'round', at: [a, 94], r: 6, h: 24, lb });
+  // 탑 = 낮은 받침(plat) + 생체탑 모형(models3d-raid.js: 이름이 「북 탑 · …」꼴이면 금속 기둥 · 파란 빛 띠 · 꼭대기 수정, 이름표 = 이름)
+  const TOWER = (a, lb) => [{ plat: 'round', at: [a, 94], r: 7, h: 1 }, { b: lb, at: [a, 94], r: 6, c: '#8c929e' }];
   const FIELD = (a, sq, gq) => ZQ(a, 80, 9, sq, 'buf', gq);
-  const TOWERS = [TOWER(0, '북 탑 · 드레드노트'), TOWER(90, '동 탑 · 지뢰'), TOWER(180, '남 탑 · 방어 반응'), TOWER(270, '서 탑 · 방어 반응')];
+  const TOWERS = [].concat(TOWER(0, '북 탑 · 드레드노트'), TOWER(90, '동 탑 · 지뢰'), TOWER(180, '남 탑 · 방어 반응'), TOWER(270, '서 탑 · 방어 반응'));
   const CH = (a, n, sq, gq) => T(n + '/5', a === 0 ? 24 : a === 180 ? 160 : a, a === 0 ? 86 : a === 180 ? 66 : 68, Object.assign({}, sq ? { sq } : {}, gq ? { gq } : {}));
   // 기본 자리(인벤): T1이 아바타 머리를 남동쪽으로 · 나머지는 반대편(북서)
   const HOME = Object.assign(stack(P(315, 26), R6, 0.7), { T1: P(135, 24), T2: P(300, 20) });
@@ -291,8 +292,8 @@
   /* =========================== 영웅 =========================== */
   const SHOME = HOME;
   // 영웅 탑: 처음 두 웨이브 자리 기준(예시) · 이름은 앞의 빛 모양
-  const STOWERS = [TOWER(0, '북 · 네모 = 드레드노트'), TOWER(90, '동 · 구슬 셋 = 지뢰 넷'), TOWER(180, '남 · 십자 = 전체 피해'), TOWER(270, '서 · 세모 = 최대 HP 감소')];
-  const RTOWERS = [TOWER(0, '탑 A · 종류 무작위'), TOWER(90, '탑 B · 종류 무작위'), TOWER(180, '탑 C · 종류 무작위'), TOWER(270, '탑 D · 종류 무작위')];
+  const STOWERS = [].concat(TOWER(0, '북 · 네모 = 드레드노트'), TOWER(90, '동 · 구슬 셋 = 지뢰 넷'), TOWER(180, '남 · 십자 = 전체 피해'), TOWER(270, '서 · 세모 = 최대 HP 감소'));
+  const RTOWERS = [].concat(TOWER(0, '탑 A · 종류 무작위'), TOWER(90, '탑 B · 종류 무작위'), TOWER(180, '탑 C · 종류 무작위'), TOWER(270, '탑 D · 종류 무작위'));
   const SR7 = ['T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
   H.add({
     key: 'scobs3', raid: '대미궁 바하무트: 침공편(영웅) 3', en: ['the second coil of bahamut (savage) - turn 3'], names: ['대미궁 바하무트: 침공편(영웅) 3', '대미궁 바하무트: 침공편 (영웅) 3'], lv: 50,
