@@ -789,7 +789,9 @@
   }
   const hasRp = S => !!(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length && window.JamReplay);
   const PK = { cast: ['📢', '#f2b33d'], me: ['🧍', '#7b4fd6'], hit: ['💥', '#e5484d'], dead: ['💀', '#b3123b'], fix: ['✅', '#1f9d55'] };
-  const beatHtml = B => `<ol class="tp-beats">${B.map((b, i) => `<li data-bt="${b.t}" data-i="${i}" data-k="${b.k}" style="--bc:${PK[b.k][1]}"><span class="tp-bt">${U.mmss(b.t)}</span><span class="tp-bi">${PK[b.k][0]}</span><span>${U.esc(b.x)}</span></li>`).join('')}</ol>`;
+  const beatHtml = B => `<ol class="tp-beats">${B.map((b, i) => `<li data-bt="${b.t}" data-i="${i}" data-k="${b.k}" style="--bc:${PK[b.k][1]}"><span class="tp-bt">${U.mmss(b.t)}</span><span class="tp-bi">${PK[b.k][0]}</span>${beatX(b.x)}</li>`).join('')}</ol>`;
+  // 해설 한 줄 → 굵은 제목 + 요점 점 목록 (긴 문장 대신)
+  const beatX = x => { const L = ptsOf(x, 6); if (L.length < 2 || String(x).length < 46) return `<span class="tp-bx">${U.esc(x)}</span>`; return `<span class="tp-bx"><b>${U.esc(L[0])}</b><ul class="tp-pts">${L.slice(1, 5).map(q => `<li>${U.esc(q)}</li>`).join('')}</ul></span>`; };
   const bl = L => `<ul>${L.filter(Boolean).map(x => `<li>${U.esc(x)}</li>`).join('')}</ul>`;
   const ol = L => `<ol>${L.filter(Boolean).map(x => `<li>${U.esc(x)}</li>`).join('')}</ol>`;
   // 리플레이가 없는 장(콤보·버스트): 아이콘 줄
@@ -1061,8 +1063,10 @@
   .tppt .tp-mch{margin:calc(.8*var(--u)) 0 0;font-size:calc(1.5*var(--u));font-weight:900;color:#d6113f;letter-spacing:.02em}
   .tppt .tp-esc{position:absolute;right:calc(3*var(--u));bottom:calc(2.4*var(--u));margin:0;font-size:calc(1.4*var(--u));font-weight:700;color:#8a8796;display:flex;align-items:center;gap:.4em}
   .tppt .tp-esc kbd{font:inherit;font-weight:800;display:inline-flex;align-items:center;justify-content:center;height:1.9em;padding:0 .6em;box-sizing:border-box;border-radius:6px;background:#fff;border:1px solid #d9d5e3;box-shadow:0 1px 0 #d9d5e3;color:#4a4658;line-height:1}
-  .tppt .tp-hold{all:unset;position:absolute;left:50%;bottom:calc(1.4*var(--u));transform:translate(-50%,6px);z-index:5;display:inline-flex;align-items:center;justify-content:center;gap:.4em;height:calc(3.2*var(--u));padding:0 calc(1.4*var(--u));border-radius:999px;box-sizing:border-box;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 6px 20px rgba(0,0,0,.28);color:#fff;font-size:calc(1.25*var(--u));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
-  .tppt .tp-hold.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.tppt .tp-hold:hover{background:rgba(255,255,255,.26)}
+  .tppt .tp-bx{display:flex;flex-direction:column;gap:calc(.4*var(--u));min-width:0}.tppt .tp-bx>b{font-weight:800}
+  .tppt .tp-beats .tp-pts{gap:calc(.2*var(--u))}.tppt .tp-beats .tp-pts li{font-size:.86em;font-weight:600;color:inherit;opacity:.88}.tppt .tp-beats .tp-pts li::before{background:var(--bc)}
+  .tppt .tp-hold{all:unset;position:absolute;left:50%;top:calc(6.4*var(--u));transform:translate(-50%,-6px);z-index:5;display:inline-flex;align-items:center;justify-content:center;gap:.4em;height:calc(4.4*var(--u));padding:0 calc(2.2*var(--u));border-radius:999px;box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16));border:1px solid rgba(255,255,255,.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 0 4px rgba(123,79,214,.28);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);font-size:calc(1.7*var(--u));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  .tppt .tp-hold.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;animation:tpHold 1.8s ease-in-out infinite}@keyframes tpHold{50%{box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 0 8px rgba(123,79,214,.12)}}@media (prefers-reduced-motion:reduce){.tppt .tp-hold.on{animation:none}}.tppt .tp-hold:hover{background:rgba(255,255,255,.26)}
   .tppt .tp-hold kbd{font:inherit;font-size:.85em;font-weight:800;padding:.2em .5em;border-radius:6px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);line-height:1}
   .tppt .tp-r{min-width:0;min-height:0;display:flex;flex-direction:column;gap:calc(1*var(--u));height:100%;overflow:hidden}
   .tppt .tp-rh{flex:1 1 0;min-height:0;border-radius:calc(1.2*var(--u));overflow:hidden;background:#1c1830;position:relative}.tppt .tp-wait{color:#cfc8ea;text-align:center;margin-top:40%}

@@ -32,7 +32,7 @@
 .jh-card .shine{position:absolute;inset:7%;border-radius:24%;pointer-events:none;overflow:hidden}
 .jh-card .shine::before{content:"";position:absolute;top:-60%;left:-80%;width:50%;height:220%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:rotate(25deg);transition:left .7s cubic-bezier(.3,.7,.2,1)}
 .jh-card:hover .shine::before{left:130%}
-.jh-bub{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;opacity:0;transform:translate(var(--bx,0),var(--by,0)) scale(.55);transform-origin:var(--ox,0) var(--oy,100%);transition:opacity .16s,transform .24s cubic-bezier(.3,1.5,.5,1)}
+.jh-bub{position:fixed;left:0;top:0;z-index:2147483600;pointer-events:none;opacity:0;transform:translate(var(--bx,0),var(--by,0)) scale(.55);transform-origin:var(--ox,0) var(--oy,100%);transition:opacity .16s,transform .24s cubic-bezier(.3,1.5,.5,1)}
 .jh-bub.on{opacity:1;transform:translate(var(--bx,0),var(--by,0)) scale(1)}
 .jh-bub svg{position:absolute;left:0;top:0;overflow:visible}
 .jh-bub span{position:relative;display:block;padding:12px 20px 11px;white-space:nowrap;font:800 19px/1.15 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.02em;color:#10244a}
@@ -152,6 +152,7 @@ html.jh-pad body{padding-top:0}
       document.body.appendChild(bubEl);
     }
     if (!t) { bubEl.classList.remove('on'); return; }
+    { let host = document.fullscreenElement; if (!host) { const M = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch (e) { return false; } }); host = M[M.length - 1] || document.body; } if (bubEl.parentNode !== host) host.appendChild(bubEl); } // 전체 화면·모달 창(PPT) 위에서도 보이게 (top layer 안으로)
     const kind = t.length > 26 ? 'long' : sm ? 'sm' : t.length > 12 ? 'mid' : ''; /* data-jsm 붙은 곳만 작은 말풍선 */ if (bubEl._k !== kind) { bubEl.classList.toggle('long', kind === 'long'); bubEl.classList.toggle('mid', kind === 'mid'); bubEl.classList.toggle('sm', kind === 'sm'); bubEl._k = kind; bubEl.lastChild.textContent = ''; }
     const sp = bubEl.lastChild;
     if (sp.textContent !== t) {

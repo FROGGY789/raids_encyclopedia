@@ -110,7 +110,7 @@
 @media(max-width:900px){.jf .hero{grid-template-columns:1fr}}
 .jf .hero .ringc{display:flex;align-items:center;gap:16px;margin:0}
 .jf .hero .leg{display:grid;gap:10px;font-size:13px;flex:1}.jf .hero .leg div{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}.jf .hero .leg i{width:12px;height:12px;border-radius:50%}.jf .hero .leg b{font-size:19px;font-weight:900}
-.jf .hero .leg .dtog{justify-self:start;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid #eadde3;background:#fff;color:#7d6f80;cursor:pointer}
+.jf .hero .leg .dtog{justify-self:start;font-size:11px;padding:calc(3px + .14em) 9px;line-height:normal;border-radius:999px;border:1px solid #eadde3;background:#fff;color:#7d6f80;cursor:pointer}
 .jf .hero .story{margin:0}.jf .hero .story h2{margin:2px 0 8px;font-size:clamp(20px,2.2vw,28px);line-height:1.3;letter-spacing:-.03em}.jf .hero .story p{margin:0;color:#5d5161;font-size:14px;line-height:1.6}
 .jf .hero .leg span small{font-size:11px;font-weight:700;color:#8a8796}
 .jf .hero .leg>div.prog>span,.jf .hero .leg>div.prog>b{white-space:nowrap}.jf .hero .leg>div.prog>b{grid-column:2;grid-row:1}.jf .hero .leg>div.prog>u{grid-column:1/-1;grid-row:2}.jf .hero .leg>div.prog{display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-items:center;font-size:12.5px;color:#6f6c78}.jf .hero .leg>div.prog small{font-size:11px;color:#9a97a5}
@@ -175,7 +175,7 @@
 .jf .rbar{height:8px;border-radius:99px;background:#eef0f6;margin-top:10px;overflow:hidden}.jf .rbar u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f0687c,#d6334b)}
 .jf .rchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.jf .rchips span{background:#f4f6fb;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:#4d5568}.jf .rchips b{color:#1b1420}
 .jf .story h2{margin:2px 0 8px;font-size:clamp(19px,2vw,25px);line-height:1.3;letter-spacing:-.03em}.jf .story p{margin:0;color:#4d5568;font-size:14px;line-height:1.6}
-.jf .chain{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .chain span{background:#fff;border-radius:12px;padding:7px 11px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #3a2a5a55}.jf .chain b{color:#e5484d}
+.jf .chain{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .chain span{background:#fff;border-radius:12px;padding:calc(7px + .14em) 11px;line-height:normal;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #3a2a5a55}.jf .chain b{color:#e5484d}
 .jf .pleg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.jf .pleg button{display:inline-flex;align-items:center;gap:6px;font-size:12.5px!important;font-weight:800!important;padding:5px 10px!important;border-radius:999px!important;background:#fff!important;border:1px solid #eef0f6!important;color:#1b1420!important}
 .jf .pleg button[aria-pressed=true]{outline:2px solid #1b1420}.jf .pleg i,.jf i.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
 .jf .pgr polyline{transition:opacity .15s,stroke-width .15s}
@@ -190,7 +190,7 @@
 .jf .btop{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 18px;margin-top:10px}.jf .btop>div{display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;font-size:12.5px}.jf .btop b{text-align:right;font-variant-numeric:tabular-nums}
 .jf .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .jf .top h2{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em}
-.jf .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:#8a8796;white-space:nowrap}
+.jf .chip{display:inline-flex;align-items:center;gap:5px;padding:calc(3px + .14em) 9px;line-height:normal;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:#8a8796;white-space:nowrap}
 .jf .chip.kill{background:#2e9e55}.jf .chip.wipe{background:#d24545}
 .jf .meta{color:var(--sub,#6f6c78);font-size:12.5px}
 .jf .party{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
@@ -221,7 +221,7 @@
 .jf .bar>u{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--bar)}
 .jf .ab{display:inline-flex;align-items:center;gap:7px}
 .jf .ab img{width:20px;height:20px;border-radius:4px;flex:none}.jf img[data-ic]{object-fit:contain}
-.jf .job{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px}
+.jf .job{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:calc(1px + .14em) 6px;line-height:normal;margin-right:6px}
 .jf .ck{border:1px solid var(--line,#dddbe2);border-radius:14px;margin-bottom:8px;background:var(--bg,#f6f5f8)}
 .jf .ck>summary{display:grid;grid-template-columns:22px minmax(0,1fr) 64px minmax(80px,200px);gap:10px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none;font-weight:800}
 .jf .ck>summary::-webkit-details-marker{display:none}
@@ -237,7 +237,7 @@
 .jf .sg .im{width:34px;height:34px;border-radius:8px;background:var(--card,#ececef);display:grid;place-items:center;overflow:hidden;font-size:16px}
 .jf .sg .im img{width:100%;height:100%}
 .jf .sg p{margin:0 0 6px;font-size:14px;line-height:1.55}
-.jf .sev{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#fff;border-radius:6px;padding:3px 8px;margin-right:8px}
+.jf .sev{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#fff;border-radius:6px;padding:calc(3px + .14em) 8px;line-height:normal;margin-right:8px}
 .jf .sev.s3{background:#d6113f}.jf .sev.s2{background:#e58a00}.jf .sev.s1{background:#3f7fd6}
 .jf .sg .why{font-size:12.5px;color:var(--sub,#6f6c78)}
 .jf .tl{overflow-x:auto;border:1px solid var(--line,#dddbe2);border-radius:12px;background:var(--bg,#f6f5f8)}
@@ -1782,7 +1782,7 @@
       <h3 class="whead">${mmss(wipe.first.d.t)} ${esc(wipe.first.name)} — 「${esc(skOf(S, wipe.first))}」에서 시작</h3><p class="wlead">${esc(wipe.first.why)}</p>
       <table class="wtab">${wipe.chain.map((x, i) => `<tr><td>${mmss(x.d.t)}${i ? ` <span class="meta">+${Math.round((x.d.t - wipe.chain[i - 1].d.t) / 1000)}초</span>` : ''}</td><td>${jobTag(x.job)}${esc(x.name)}</td><td>${stag(S, x)} <span class="meta">${esc(x.why)}</span></td></tr>`).join('')}</table></section>` : '';
     return `${wipeHtml}<section><h3>사망 ${D.length}번 <small>${Object.entries(cnt).map(([k, v]) => `${CAT[k][0]} ${v}`).join(' · ')}</small></h3>
-      ${D.map(x => `<details class="ck ${x.cat === 'mech' ? 'bad' : x.cat === 'etc' ? 'ok' : 'warn'}"${x.id === S.target ? ' open' : ''}><summary><span class="ic">✕</span><span>${mmss(x.d.t)} · ${esc(x.name)}${stag(S, x)}</span><span class="v">${x.hpB != null ? Math.round(x.hpB) + '%' : ''}</span><span class="meta">${nl(S, x.kb ? abName(S, x.kb.g) : x.d.by)}${S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? `<button type="button" data-rp="${x.d.t}" style="border:1px solid var(--line,#dddbe2);background:var(--bg,#fff);border-radius:999px;padding:1px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;margin-left:4px;color:#7b4fd6">리플레이</button>` : ''}</span></summary>
+      ${D.map(x => `<details class="ck ${x.cat === 'mech' ? 'bad' : x.cat === 'etc' ? 'ok' : 'warn'}"${x.id === S.target ? ' open' : ''}><summary><span class="ic">✕</span><span>${mmss(x.d.t)} · ${esc(x.name)}${stag(S, x)}</span><span class="v">${x.hpB != null ? Math.round(x.hpB) + '%' : ''}</span><span class="meta">${nl(S, x.kb ? abName(S, x.kb.g) : x.d.by)}${S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? `<button type="button" data-rp="${x.d.t}" style="border:1px solid var(--line,#dddbe2);background:var(--bg,#fff);border-radius:999px;padding:calc(1px + .14em) 8px;font:inherit;font-size:11.5px;line-height:normal;font-weight:700;cursor:pointer;margin-left:4px;color:#7b4fd6">리플레이</button>` : ''}</span></summary>
         <div class="bd"><p>${esc(x.why)}</p>
         <ul><li>그때 켜져 있던 경감·보호막: ${x.mit.length ? x.mit.map(a => esc(a.n)).join(' · ') : '<b style="color:#c8103a">없음</b>'}${x.en.length ? ` · 적 약화: ${x.en.map(esc).join(' · ')}` : ''}</li>
         ${x.bad.length ? `<li>붙어 있던 실수 디버프: ${x.bad.map(a => esc(a.n)).join(' · ')}</li>` : ''}
