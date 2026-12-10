@@ -120,6 +120,17 @@
 .mt-act .mt-b,.mt-nav .mt-b{padding-top:0;padding-bottom:.5px}
 .mt-modal:focus{outline:none}
 @media(prefers-color-scheme:dark){.mt-need .ng{background:#24212e;box-shadow:0 0 0 1px #3a3650}}
+
+.mt-dots{flex-wrap:nowrap;gap:3px;overflow:hidden;align-items:center}
+.mt-dots i{flex:0 1 5px;min-width:3px;width:5px;height:5px}
+.mt-dots i.on{flex:0 0 14px;width:14px}
+.mt-nav .mt-b{gap:5px;padding:0 14px}
+.mt-nav .mt-b span{display:block;line-height:1;padding-bottom:1px}
+.mt-chv{display:block;flex:none}
+.mt-keys{display:flex;align-items:center;flex-wrap:wrap;gap:4px;line-height:1}
+.mt-keys>span:not(.mt-kb){display:block;padding-bottom:1px}
+.mt-keys em{font-style:normal;margin:0 2px;color:#b3aec6}
+.mt-kb{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:19px;min-width:20px;padding:0 5px;line-height:1;border-bottom-width:1px;box-shadow:0 1px 0 #d6d1e8}
 `;
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
@@ -217,7 +228,7 @@
     const f = prevFocus; prevFocus = null;
     if (f && f.isConnected && f.focus) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
-  const kb = t => `<span class="mt-kb">${t}</span>`;
+  const kb = t => `<span class="mt-kb">${t}</span>`, CHV = l => `<svg class="mt-chv" viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="${l ? 'M6.5 1.5 3 5l3.5 3.5' : 'M3.5 1.5 7 5 3.5 8.5'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const X = '<button type="button" class="mt-x" data-mt="close" aria-label="둘러보기 닫기">✕</button>';
 
   /* ---------- 처음 창 · 끝 화면 ---------- */
@@ -258,15 +269,15 @@
     const s = S[list[idx]]; if (!s) return;
     go(s.tab);
     blk.classList.remove('full');
-    const n = list.length, last = idx === n - 1, lastTxt = kind === 'mini' ? '끝 ✓' : '다음 ›';
+    const n = list.length, last = idx === n - 1, lastTxt = kind === 'mini' ? '끝 ✓' : '';
     const ex = typeof s.ex === 'function' ? s.ex() : s.ex;
     const tn = s.lb || (s.tab ? TABN[s.tab] : '🕒 시세 시각');
     box.innerHTML = `<div class="mt-bub${RM() ? '' : ' in'}" role="dialog" aria-modal="true" aria-labelledby="mtH" aria-describedby="mtP" tabindex="-1">
       <svg aria-hidden="true"><defs><linearGradient id="mtG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mt-g1,#fff)" stop-opacity=".9"/><stop offset="1" stop-color="var(--mt-g2,#f3f0ff)" stop-opacity=".78"/></linearGradient><filter id="mtS" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#05031a" flood-opacity=".38"/></filter></defs><path class="sh" fill="url(#mtG)" stroke="#fff" stroke-opacity=".95" stroke-width="1.4" filter="url(#mtS)"/></svg>
       <div class="mt-glass"></div>
       <div class="mt-in">${X}<div class="mt-no">${idx + 1} / ${n} · ${tn}</div><h3 class="mt-h" id="mtH">${s.h}</h3><p class="mt-p" id="mtP">${s.p}</p>${ex ? `<div class="mt-ex">${ex}</div>` : ''}
-      <div class="mt-nav"><div class="mt-dots" aria-hidden="true">${list.map((_, i) => `<i class="${i === idx ? 'on' : i < idx ? 'done' : ''}"></i>`).join('')}</div><button type="button" class="mt-b" data-mt="prev"${idx ? '' : ' disabled'} aria-label="이전 단계">‹ 이전</button><button type="button" class="mt-b pr" data-mt="next">${last ? lastTxt : '다음 ›'}</button></div>
-      <div class="mt-keys">아무 데나 누르거나 ${kb("←")} ${kb("→")} 로 넘기기 · ${kb('Esc')} 그만 보기</div></div></div>`;
+      <div class="mt-nav"><div class="mt-dots" aria-hidden="true">${list.map((_, i) => `<i class="${i === idx ? 'on' : i < idx ? 'done' : ''}"></i>`).join('')}</div><button type="button" class="mt-b" data-mt="prev"${idx ? '' : ' disabled'} aria-label="이전 단계">${CHV(1)}<span>이전</span></button><button type="button" class="mt-b pr" data-mt="next">${last && lastTxt ? `<span>${lastTxt}</span>` : `<span>다음</span>${CHV(0)}`}</button></div>
+      <div class="mt-keys"><span>아무 데나 누르거나</span>${kb(CHV(1))}${kb(CHV(0))}<span>로 넘기기</span><em aria-hidden="true">·</em>${kb('Esc')}<span>그만 보기</span></div></div></div>`;
     const dark = matchMedia('(prefers-color-scheme: dark)').matches, bub = box.firstChild;
     if (dark) { bub.style.setProperty('--mt-g1', '#2a2734'); bub.style.setProperty('--mt-g2', '#1f1d28'); bub.querySelector('path').setAttribute('stroke', '#4a4560'); }
     cur = { el: null, rank: 99, t0: Date.now(), scrolled: false, last: '' };

@@ -203,21 +203,38 @@
     const ice = () => new T.MeshStandardMaterial({ color: 0xcdeeff, emissive: 0x3a9ad8, emissiveIntensity: 0.35, roughness: 0.08, flatShading: true, transparent: true, opacity: 0.9 });
     const mem = c => new T.MeshStandardMaterial({ color: c, side: T.DoubleSide, roughness: 0.55, flatShading: true });
     const dmM = () => S(0x2e2238, { roughness: 0.5 }), dmV = 0xb05aff; // 암흑물질
-    // 침공 3 — 생체탑(동서남북 탑): 받침 · 마디진 금속 기둥 · 파란 빛 띠/줄 · 꼭대기 관 + 떠 있는 수정. 이름 = 탑 이름표(notes-arr-c3.js TOWER) → 드레드노트 · 지뢰 모형보다 먼저
-    if (/^(북|동|남|서) (탑 )?· |^탑 [A-D] · /.test(n)) { const k = r / 6, mt = S(0x9ea4b0, { metalness: 0.4, roughness: 0.4 }), dk = S(0x444852, { metalness: 0.35, roughness: 0.45 }), lt = S(0xc2c8d2, { metalness: 0.45, roughness: 0.35 }), cy = 0x3ad0ff, ns = K.noSh;
+    // 침공 3 — 생체탑(동서남북 탑): 받침 · 다섯 마디 금속 기둥(마디 하나 = 탑 칸 하나) · 파란 빛 띠/줄 · 꼭대기 관 + 떠 있는 수정. 이름 = 탑 이름표(notes-arr-c3.js TOWER) → 드레드노트 · 지뢰 모형보다 먼저
+    //   「… · 칸 n」 = 켜진 칸: n번째 마디를 감싸는 주황 빛 마디(다섯째는 빨강) · 「… 3/5」 · 「… 발동」 = 모형 없이 이름표만(탑 꼭대기 높이)
+    if (/^(북|동|남|서) (탑 )?· |^탑 [A-D] · /.test(n)) { const k = r / 6, y0 = 3 * k, sh = 3.6 * k, N = 5, yT = y0 + N * sh, cy = 0x3ad0ff, ns = K.noSh;
+      const cm = n.match(/ · 칸 ([1-5])$/);
+      // 칸 · 이름표 유닛은 탑 몸과 같은 자리라, 작은 유닛이면 가림 풀기(arena3d OCC)가 「탑 몸이 이것을 가린다」고 보고 탑을 반투명하게 만듦 → 보이지 않는 키 큰 상자로 큰 유닛 취급
+      const tall = () => add(new T.CylinderGeometry(4 * k, 4 * k, yT + 8 * k, 8), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }), 0, (yT + 8 * k) / 2, 0).castShadow = false;
+      if (cm) { const i = +cm[1] - 1, y = y0 + i * sh, hh = sh - 0.7 * k, col = i === 4 ? 0xff4a36 : 0xffa81e;
+        const core = add(new T.CylinderGeometry(4.2 * k, 4.2 * k, hh, 16), new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9, roughness: 0.35 }), 0, y + hh / 2, 0);
+        const sh1 = ns(add(new T.CylinderGeometry(4.9 * k, 4.9 * k, hh + 0.3 * k, 20, 1, true), glowM(col, 0.4), 0, y + hh / 2, 0)); sh1.material.side = T.DoubleSide;
+        const rims = [y + 0.05 * k, y + hh - 0.05 * k].map(yy => ring(K, 4.45 * k, 0.22 * k, glowM(0xfff2c0, 0.9), 0, yy, 0)); void core;
+        anims.push(t => { const q = (Math.sin(t * 2.6 - i * 0.7 + ph) + 1) / 2; sh1.material.opacity = 0.25 + 0.3 * q; rims.forEach(o => { o.material.opacity = 0.6 + 0.4 * q; }); });
+        tall(); return { top: yT + 8 * k, ls: 7 }; }
+      if (/ (\d\/5|발동)$/.test(n)) { tall(); return { top: yT + 8 * k, ls: 7 }; }
+      const mt = S(0x9ea4b0, { metalness: 0.4, roughness: 0.4 }), dk = S(0x444852, { metalness: 0.35, roughness: 0.45 }), lt = S(0xc2c8d2, { metalness: 0.45, roughness: 0.35 });
       add(new T.CylinderGeometry(6.2 * k, 6.9 * k, 1.6 * k, 8), dk, 0, 0.8 * k, 0); add(new T.CylinderGeometry(5.2 * k, 5.9 * k, 1.4 * k, 8), mt, 0, 2.3 * k, 0);
-      const base = ring(K, 5.75 * k, 0.16 * k, glowM(cy, 0.8), 0, 1.7 * k, 0);
-      const y0 = 3 * k, sh = 4.2 * k, N = 4, yT = y0 + N * sh, bands = [];
+      const base = ring(K, 5.75 * k, 0.16 * k, glowM(cy, 0.8), 0, 1.7 * k, 0), bands = [];
       for (let i = 0; i < N; i++) { const y = y0 + i * sh; add(new T.CylinderGeometry(3.7 * k, 4 * k, sh - 0.7 * k, 8), i % 2 ? mt : lt, 0, y + (sh - 0.7 * k) / 2, 0);
-        add(new T.CylinderGeometry(4.35 * k, 4.35 * k, 0.7 * k, 8), dk, 0, y + sh - 0.35 * k, 0); bands.push(ns(add(new T.CylinderGeometry(4.42 * k, 4.42 * k, 0.28 * k, 8, 1, true), glowM(cy, 0.8), 0, y + sh - 0.35 * k, 0))); }
-      for (let j = 0; j < 8; j++) { const a = Math.PI / 8 + j * Math.PI / 4, q = j % 2 ? ns(add(new T.BoxGeometry(0.55 * k, N * sh - 0.8 * k, 0.15 * k), glowM(cy, 0.55), Math.sin(a) * 3.75 * k, y0 + N * sh / 2, Math.cos(a) * 3.75 * k)) : add(new T.BoxGeometry(0.3 * k, N * sh - 0.8 * k, 0.2 * k), dk, Math.sin(a) * 3.7 * k, y0 + N * sh / 2, Math.cos(a) * 3.7 * k); q.rotation.y = a; }
+        add(new T.CylinderGeometry(4.35 * k, 4.35 * k, 0.7 * k, 8), dk, 0, y + sh - 0.35 * k, 0); bands.push(ns(add(new T.CylinderGeometry(4.42 * k, 4.42 * k, 0.28 * k, 8, 1, true), glowM(cy, 0.5), 0, y + sh - 0.35 * k, 0))); }
+      for (let j = 0; j < 8; j++) { const a = Math.PI / 8 + j * Math.PI / 4, q = j % 2 ? ns(add(new T.BoxGeometry(0.55 * k, N * sh - 0.8 * k, 0.15 * k), glowM(cy, 0.4), Math.sin(a) * 3.75 * k, y0 + N * sh / 2, Math.cos(a) * 3.75 * k)) : add(new T.BoxGeometry(0.3 * k, N * sh - 0.8 * k, 0.2 * k), dk, Math.sin(a) * 3.7 * k, y0 + N * sh / 2, Math.cos(a) * 3.7 * k); q.rotation.y = a; }
       add(new T.CylinderGeometry(5 * k, 3.9 * k, 1.6 * k, 8), mt, 0, yT + 0.8 * k, 0); add(new T.CylinderGeometry(5.2 * k, 5.2 * k, 0.5 * k, 8), dk, 0, yT + 1.85 * k, 0);
       for (let j = 0; j < 4; j++) { const a = Math.PI / 4 + j * Math.PI / 2, f = grp(K, Math.sin(a) * 3.9 * k, yT + 2.1 * k, Math.cos(a) * 3.9 * k); f.rotation.y = a; add(new T.BoxGeometry(0.7 * k, 3.6 * k, 1.6 * k), lt, 0, 1.6 * k, 0, f).rotation.x = 0.3; }
       const cr = add(new T.OctahedronGeometry(1.7 * k, 0), new T.MeshStandardMaterial({ color: 0x9aeaff, emissive: cy, emissiveIntensity: 0.8, roughness: 0.15, metalness: 0.1 }), 0, yT + 5.6 * k, 0); cr.scale.y = 1.7;
       const hl = ns(add(new T.SphereGeometry(2.6 * k, 14, 10), glowM(cy, 0.18), 0, yT + 5.6 * k, 0)), hr = ring(K, 3 * k, 0.12 * k, glowM(cy, 0.7), 0, yT + 5.6 * k, 0);
-      anims.push(t => { bands.forEach((b, i) => { b.material.opacity = 0.3 + 0.6 * Math.max(0, Math.sin(t * 3 - i * 1.1 + ph)); }); base.material.opacity = 0.5 + 0.3 * Math.sin(t * 2 + ph);
+      // 마디 사이 파란 띠는 옅게(켜진 칸의 주황 빛과 헷갈리지 않게)
+      anims.push(t => { bands.forEach((b, i) => { b.material.opacity = 0.25 + 0.3 * Math.max(0, Math.sin(t * 3 - i * 1.1 + ph)); }); base.material.opacity = 0.5 + 0.3 * Math.sin(t * 2 + ph);
         cr.rotation.y = t * 0.9 + ph; cr.position.y = yT + 5.6 * k + Math.sin(t * 1.8 + ph) * 0.4 * k; hl.scale.setScalar(1 + 0.12 * Math.sin(t * 3.5 + ph)); hr.rotation.x = Math.PI / 2 + 0.25 * Math.sin(t * 1.2 + ph); hr.position.y = cr.position.y; });
       return { top: yT + 8 * k, ls: 7 }; }
+    // 침공 3 — 탄도 미사일 원 강조(notes-arr-c3.js BLINK): 바닥에서 조금 뜬 굵은 빛 고리가 깜빡임 · 반지름 = r(장판 원 크기 그대로) · 색 = c · 그 원을 설명하는 단계에만 나옴
+    if (/^탄도 미사일 · (작은|큰) 원 · 강조$/.test(n)) { const col = C.getHex(), m1 = new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.2, roughness: 0.3, transparent: true, opacity: 1 }), g1 = glowM(col, 0.6), g2 = glowM(0xffffff, 0.5);
+      const t1 = ring(K, r, 0.8, m1, 0, 2.6, 0), t2 = ring(K, r, 1.7, g1, 0, 2.6, 0), t3 = K.noSh(add(new T.RingGeometry(Math.max(0.5, r - 1.4), r + 1.4, 48), g2, 0, 0.9, 0)); t3.rotation.x = -Math.PI / 2; g2.side = T.DoubleSide;
+      anims.push(t => { const q = (Math.sin(t * 7) + 1) / 2, s = 1 + 0.05 * q; m1.opacity = 0.35 + 0.65 * q; m1.emissiveIntensity = 0.4 + 1.1 * q; g1.opacity = 0.08 + 0.6 * q; g2.opacity = 0.05 + 0.55 * q; [t1, t2, t3].forEach(o => o.scale.set(s, s, s)); });
+      return { top: 5, ls: 5 }; }
     // 절 · 진성의 용들
     if (/바하무트 프라임|bahamut prime/i.test(n)) return wyrm(K, { k: Math.min(r, 16) / 14 * 2.15, m: S(0x1c2436, { roughness: 0.35, metalness: 0.3 }), bel: S(0x2c3a56, { roughness: 0.35, metalness: 0.4 }), hm: S(0x9ab8d8, { metalness: 0.6, roughness: 0.25 }), wm: mem(0x24304e), bm: lit(0x6ad0ff, 0.8), eye: 0x8af0ff, core: 0x6ad0ff, span: 20, hornL: 6, mane: lit(0x6ad0ff, 0.5), ls: 7 });
     if (/^트윈타니아|twintania/i.test(n)) return wyrm(K, { k: Math.min(r, 16) / 14 * 1.85, m: S(0x3e5274, { roughness: 0.45 }), bel: S(0x9aa8b8, { roughness: 0.5 }), wm: mem(0x5a3a4e), eye: 0xff5040, armor: 1, biped: 1, span: 19, ls: 7 });
