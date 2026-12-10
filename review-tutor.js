@@ -1144,7 +1144,7 @@
       unmount(); const d = D[i]; if (!d.rp) return; const sl = SL[i], rh = sl.querySelector('.tp-rh'), L = [...sl.querySelectorAll('.tp-beats li')];
       let hold = false;
       const rpPP = () => rh.querySelector('.pp'), playing = () => { const pp = rpPP(); return !!pp && pp.textContent.trim() !== '▶'; };
-      const hint = on => { let h = rh.querySelector('.tp-hold'); if (on && !h) { h = document.createElement('button'); h.type = 'button'; h.className = 'tp-hold'; h.innerHTML = '클릭하거나 <kbd>Space</kbd> 를 누르면 다음 장면'; h.addEventListener('click', e => { e.stopPropagation(); resume(); }); rh.appendChild(h); } if (h) h.classList.toggle('on', !!on); };
+      const hint = on => { let h = rh.querySelector('.tp-hold'); if (on && !h) { h = document.createElement('button'); h.type = 'button'; h.className = 'tp-hold'; h.innerHTML = '클릭 · <kbd>Space</kbd> · <kbd>→</kbd> 다음 장면 &nbsp;<kbd>←</kbd> 앞 장면'; h.addEventListener('click', e => { e.stopPropagation(); resume(); }); rh.appendChild(h); } if (h) h.classList.toggle('on', !!on); };
       const onT = t => { lastT = Math.max(lastT, t);
         // 해설 줄 시간에 닿으면 잠깐 멈추고 안내 → 클릭·스페이스로 이어 감
         if (!hold) { const hit = L.filter(li => !li._held && +li.dataset.bt <= t + 150); if (hit.length) { hit.forEach(li => { li._held = 1; }); hold = true; if (playing()) rpPP().click(); hint(true); } }
@@ -1166,6 +1166,8 @@
         if (lastT >= deadT - 300 || atEnd) { if (nx) onT(+nx.dataset.bt); else return false; return true; }
         setTimeout(() => { if (cur === i && !hold && !playing() && rpPP()) rpPP().click(); }, 80); return true; };
       ov._resume = () => cur === i && !!off && resume();
+      // ← : 바로 앞 해설 줄로 되감아 다시 보기 (첫 줄이면 false → 이전 장)
+      ov._back = () => { if (cur !== i || !off) return false; let k = -1; L.forEach((li, j) => { if (li.classList.contains('now')) k = j; }); if (k <= 0) return false; go0(Math.max(0, +L[k - 1].dataset.bt - 2500)); return true; };
       go0(d.rp.t0);
       const ag = sl.querySelector('.tp-again'); if (ag && !ag._b) { ag._b = 1; ag.addEventListener('click', e => { e.stopPropagation(); go0(D[i].rp.t0); }); }
       L.forEach(li => { if (li._b) return; li._b = 1; li.style.cursor = 'pointer'; li.title = '이 순간부터 다시'; li.addEventListener('click', e => { e.stopPropagation(); go0(Math.max(0, +li.dataset.bt - 2500)); }); });
@@ -1184,7 +1186,10 @@
       else if ((k === 'f' || k === 'F') && !e.target.closest('input,textarea')) { e.preventDefault(); e.stopPropagation(); fs(); } };
     document.addEventListener('keydown', key, true);
     // 스페이스 = 이어 보기(없으면 다음 장). 리플레이 자체 스페이스(재생/멈춤)보다 먼저 받아서 막음
-    const spc = e => { if (!(e.key === ' ' || e.code === 'Space') || !ov.isConnected || (e.target.closest && e.target.closest('input,textarea,select'))) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.type !== 'keydown' || e.repeat) return; if (!(D[cur].rp && ov._resume && ov._resume())) go(cur + 1); };
+    // 스페이스·→ = 다음 해설 줄(없으면 다음 장) · ← = 앞 해설 줄(없으면 이전 장). 리플레이 자체 키(재생/5초 이동)보다 먼저 받아서 막음
+    const spc = e => { const sp = e.key === ' ' || e.code === 'Space', R = e.key === 'ArrowRight', Lf = e.key === 'ArrowLeft'; if (!(sp || R || Lf) || !ov.isConnected || (e.target.closest && e.target.closest('input,textarea,select'))) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.type !== 'keydown' || (sp && e.repeat)) return;
+      if (Lf) { if (!(D[cur].rp && ov._back && ov._back())) go(cur - 1); return; }
+      if (!(D[cur].rp && ov._resume && ov._resume())) go(cur + 1); };
     window.addEventListener('keydown', spc, true); window.addEventListener('keyup', spc, true);
     if (host.tagName === 'DIALOG') host.addEventListener('cancel', e => { if (ov.isConnected) e.preventDefault(); }, { once: true });
     ov.querySelector('.tp-x').addEventListener('click', close); ov.querySelector('.tp-f').addEventListener('click', fs);
