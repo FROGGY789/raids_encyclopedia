@@ -37,7 +37,7 @@
 .jh-bub svg{position:absolute;left:0;top:0;overflow:visible}
 .jh-bub span{position:relative;display:block;padding:11px 20px 12px;white-space:nowrap;font:800 19px/1.15 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.02em;color:#10244a}
 .jh-bub.long span{white-space:normal;max-width:min(380px,calc(100vw - 40px));padding:10px 16px 11px;font:650 14px/1.55 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
-.jh-bub.mid span{padding:8px 15px 9px;font:750 15px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
+.jh-bub.mid span{padding:6px 13px 7px;font:750 13.5px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
 @media(hover:none){.jh-bub{display:none}}
 @media(max-width:560px){.jh-cards{gap:22px 26px;max-width:340px}.jh-card{width:min(36vw,150px)}}
 /* 카드 → 화면 전체 */
@@ -144,14 +144,14 @@ html.jh-pad body{padding-top:0}
   const TL = 16; // 꼬리 길이
   const bubPath = (w, hh) => { const R = Math.min(hh / 2, 18), b = hh;
     return `M${R},0 H${w - R} A${R},${R} 0 0 1 ${w - R},${b} H${R + 22} C${R + 11},${b} ${R + 3},${b + 7} ${R - 7},${b + TL} C${R - 1},${b + 10} ${R + 1},${b + 4} ${R},${b} A${R},${R} 0 0 1 ${R},0 Z`; };
-  const bub = (t, x, y) => {
+  const bub = (t, x, y, sm) => {
     if (!bubEl) {
       addCss(); bubEl = document.createElement('div'); bubEl.className = 'jh-bub'; bubEl.setAttribute('aria-hidden', 'true');
       bubEl.innerHTML = '<svg><defs><linearGradient id="jhbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#eaf3ff" stop-opacity=".66"/></linearGradient><filter id="jhbs" x="-30%" y="-40%" width="160%" height="200%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#031430" flood-opacity=".3"/></filter></defs><g><path fill="url(#jhbg)" stroke="#fff" stroke-opacity=".95" stroke-width="1.5" filter="url(#jhbs)"/><path class="hl" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.2"/></g></svg><span></span>';
       document.body.appendChild(bubEl);
     }
     if (!t) { bubEl.classList.remove('on'); return; }
-    const kind = t.length > 26 ? 'long' : t.length > 12 ? 'mid' : ''; if (bubEl._k !== kind) { bubEl.classList.toggle('long', kind === 'long'); bubEl.classList.toggle('mid', kind === 'mid'); bubEl._k = kind; bubEl.lastChild.textContent = ''; }
+    const kind = t.length > 26 ? 'long' : (t.length > 12 || sm) ? 'mid' : ''; // 일반 툴팁(sm)은 첫 화면 아이콘 말풍선보다 한 단계 작게 if (bubEl._k !== kind) { bubEl.classList.toggle('long', kind === 'long'); bubEl.classList.toggle('mid', kind === 'mid'); bubEl._k = kind; bubEl.lastChild.textContent = ''; }
     const sp = bubEl.lastChild;
     if (sp.textContent !== t) {
       sp.textContent = t;
@@ -175,8 +175,8 @@ html.jh-pad body{padding-top:0}
     if (!window.matchMedia || !matchMedia('(hover: hover)').matches) return;
     let cur = null;
     const take = el => { const t = el.getAttribute('title'); if (t != null) { if (t) el.setAttribute('data-jtip', t); el.removeAttribute('title'); } return el.getAttribute('data-jtip') || ''; };
-    document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[title],[data-jtip]'); if (!el || el.closest('.jh')) { if (cur) { cur = null; bub(null); } return; } cur = el; const t = take(el); if (!t) { cur = null; bub(null); } else bub(t, e.clientX, e.clientY); }, true);
-    document.addEventListener('pointermove', e => { if (!cur || e.pointerType !== 'mouse') return; if (!cur.isConnected || !cur.contains(e.target)) { cur = null; bub(null); return; } const t = take(cur); if (t) bub(t, e.clientX, e.clientY); else bub(null); }, true);
+    document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[title],[data-jtip]'); if (!el || el.closest('.jh')) { if (cur) { cur = null; bub(null); } return; } cur = el; const t = take(el); if (!t) { cur = null; bub(null); } else bub(t, e.clientX, e.clientY, true); }, true);
+    document.addEventListener('pointermove', e => { if (!cur || e.pointerType !== 'mouse') return; if (!cur.isConnected || !cur.contains(e.target)) { cur = null; bub(null); return; } const t = take(cur); if (t) bub(t, e.clientX, e.clientY, true); else bub(null); }, true);
     document.addEventListener('pointerout', e => { if (cur && (!e.relatedTarget || !cur.contains(e.relatedTarget))) { cur = null; bub(null); } }, true);
     ['pointerdown', 'scroll', 'keydown'].forEach(k => addEventListener(k, () => { if (cur) { cur = null; bub(null); } }, true));
   })();
