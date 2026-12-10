@@ -55,8 +55,16 @@
   function persist(raid, list, msg) { const run = () => persistNow(raid, list, msg); saving = saving.then(run, run); return saving; }
   async function persistNow(raid, list, msg) {
     if (A().on) {
-      let latest = {};
-      try { const t = await A().get(FILE); latest = t ? JSON.parse(t) : {}; } catch (e) {}
+      // 최신 파일을 꼭 읽고 나서 이 레이드 칸만 바꿈. 못 읽으면 저장하지 않음 (빈 파일 + 이 레이드만 저장 → 다른 레이드 전략이 다 지워지는 것 방지)
+      let latest, t;
+      try { t = await A().get(FILE); } catch (e) { throw new Error('저장된 전략을 못 읽어서 저장을 멈췄어요 (다른 전략이 지워지지 않게) · 잠시 뒤 다시 해 주세요'); }
+      if (t == null) { // 파일 없음: 정말 처음 저장할 때만 (이미 다른 레이드 전략을 본 적이 있으면 이상한 상황이라 멈춤)
+        if (STORE && Object.keys(STORE).some(k => k !== raid && (STORE[k] || []).some(s => !s.local))) throw new Error('저장된 전략 파일이 안 보여서 저장을 멈췄어요 · 잠시 뒤 다시 해 주세요');
+        latest = {};
+      } else {
+        try { latest = JSON.parse(t); } catch (e) { latest = null; }
+        if (!latest || typeof latest !== 'object' || Array.isArray(latest)) throw new Error('저장된 전략 파일을 읽을 수 없어서 저장을 멈췄어요');
+      }
       latest[raid] = list.filter(s => !s.local);
       await A().save(FILE, JSON.stringify(latest, null, 1), msg, '전략 저장됨 ✓');
     } else {
@@ -224,7 +232,7 @@
         await persist(raid, list, `전략 저장: ${name}`); dirty = false; fillLoad();
         status(A().on ? '저장됨 ✓ · 부대원에게 바로 보임' : '이 브라우저에 저장됨 ✓', 'ok');
         if (!A().on && !silent && !warnedLocal) { warnedLocal = true; alert('이 브라우저에만 저장됨. 관리자로 로그인하면 부대 공유로 저장됨.'); }
-      } catch (e) { status('저장 실패', ''); if (!silent) alert('저장 실패: ' + e.message); }
+      } catch (e) { status('저장 실패', ''); const m = '저장 실패: ' + e.message; if (A().toast) A().toast(m, 8000); else if (!silent) alert(m); }
     }
     $('.save').addEventListener('click', () => save(false));
     $('.saveas').addEventListener('click', () => save(true));
@@ -232,7 +240,7 @@
       if (!cur.id) { cur = fresh(); nm.value = ''; loadPlan(0); return; }
       if (!await JamUI.confirm(`"${cur.name}" 전략을 삭제할까?`, { ok: '삭제' })) return;
       list = store[raid] = list.filter(s => s.id !== cur.id);
-      try { await persist(raid, list, `전략 삭제: ${cur.name}`); } catch (e) { alert('삭제 실패: ' + e.message); }
+      try { await persist(raid, list, `전략 삭제: ${cur.name}`); } catch (e) { const m = '삭제 실패: ' + e.message; if (A().toast) A().toast(m, 8000); else alert(m); }
       cur = fresh(); nm.value = ''; fillLoad(); loadPlan(0); status('삭제함', '');
     });
     $('.v3d').addEventListener('click', () => {

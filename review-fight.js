@@ -307,9 +307,8 @@
     S.takenBy = entries(R.takenBy).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, total: e.total }));
     S.deathsAll = null;
     S.deaths = entries(R.deaths).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, t: (e.timestamp || 0) - S.t0, by: (e.killingBlow && e.killingBlow.name) || (e.ability && e.ability.name) || '알 수 없음', near: (e.killingBlow && e.killingBlow.near) || '', icon: e.killingBlow && e.killingBlow.abilityIcon }));
-    // 전멸 시점: 전멸면 파티 절반이 죽은 시각
-    S.wipeT = null;
-    if (!S.fight.kill && S.deaths.length) { const ts = S.deaths.map(d => d.t).sort((a, b) => a - b), half = Math.ceil((S.players.length || 8) / 2); if (ts.length >= half) S.wipeT = ts[half - 1]; }
+    // 전멸 시점: 전멸면 파티 절반이 죽은 시각 · 셀 사망 / 전멸 뒤 사망 나누기 (deathSplit 하나로)
+    S.dsp = deathSplit(S.deaths, S.players.length, S.fight.kill); S.wipeT = S.dsp.wipeT;
     S.enemyAuras = entries(R.enemyDebuffs).map(a => ({ name: a.name, guid: a.guid, up: (a.totalUptime || 0) / ((tdata(R.enemyDebuffs).totalTime) || S.dur), uses: a.totalUses, n: a.totalUses, icon: a.abilityIcon || a.icon, bands: a.bands || [] }));
     // 순위
     S.rank = new Map();
@@ -419,7 +418,7 @@
     S.target = id;
     S.el.innerHTML = head(S) + '<p class="loading">이 사람의 기록 분석하는 중…</p>';
     bindHead(S);
-    try { await computeDown(S); S.P = await loadPlayer(S, id); S.A = analyze(S, id, S.P); S.SC = scoreOf(S, S.A, id); if (id === S.meId && !S.win && S.opt.src !== 'act') scPut(summary(S, S.A, id)); } catch (e) { S.P = null; S.A = null; S.perr = e.message; }
+    try { const r = await scorePlayer(S, id); S.P = r.P; S.A = r.A; S.SC = r.SC; if (id === S.meId && !S.win && S.opt.src !== 'act') scPut(summary(S, S.A, id)); } catch (e) { S.P = null; S.A = null; S.perr = e.message; }
     render(S);
   }
 
@@ -468,7 +467,7 @@
     S.el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', async () => {
       const i = +b.dataset.w, w = S.bossWins[i];
       S.win = i < 0 ? null : { s: w.s, e: w.e, i };
-      S.pc = new Map(); S.allCasts = null; S.raid = []; S.downDone = 0; S.party = S.party ? {} : null;
+      S.pc = new Map(); S.allCasts = null; S.raid = []; S.downDone = 0; S.party = S.party ? {} : null; S.dc = null; // 피격·사망 묶음도 이 구간 것으로 다시
       S.el.innerHTML = '<p class="loading">이 보스 구간만 다시 불러오는 중…</p>';
       try { await loadBase(S); await loadTime(S, false); } catch (e) { S.perr = e.message; }
       pick(S, S.target);
@@ -819,14 +818,14 @@
       box.innerHTML = `<p class="meta" style="margin:0 0 8px">파티 평균 <b style="font-size:16px;color:var(--ink,#16151a)">${rows.some(r => r.x) ? Math.round(avg) : '-'}</b>점</p><div style="overflow-x:auto"><table class="ptab"><tr><th>이름</th><th class="n">점수</th>${keys.map(k => `<th class="n">${esc(k)}</th>`).join('')}<th class="n">GCD</th><th class="n">기믹 실수</th><th class="n">실전투 DPS</th></tr>
         ${rows.map(r => { const x = r.x, d = S.dmgRows.find(q => q.id === r.p.id); return `<tr class="click${r.p.id === S.target ? ' me' : ''}" data-pp="${r.p.id}"><td>${jobTag(r.p.job)}${esc(r.p.name)}${r.p.id === S.meId ? ' <span class="meta">(나)</span>' : ''}</td>
           ${x ? `<td class="n"><span class="psb g-${x.sc.grade}">${x.sc.total} ${x.sc.grade}</span></td>${keys.map(k => { const q = x.sc.parts.find(z => z.k === k); return `<td class="n"${q ? ` style="color:${q.v >= 80 ? '#1f8a55' : q.v >= 55 ? '#b86b00' : '#c8103a'};font-weight:700"` : ''}>${q ? q.v : '-'}</td>`; }).join('')}
-            <td class="n">${pct(x.A.abc.up)}</td><td class="n">${x.A.onlyMe.reduce((a, y) => a + y.hits, 0) + x.A.vulns.reduce((a, y) => a + y.n, 0)}</td><td class="n">${d ? num(d.total / (x.A.abc.effDur / 1000)) : '-'}</td>`
+            <td class="n">${pct(x.A.abc.up)}</td><td class="n">${x.A.mist}</td><td class="n">${d ? num(d.total / (x.A.abc.effDur / 1000)) : '-'}</td>`
             : `<td class="n meta" colspan="${keys.length + 4}">${x === null ? '못 읽음' : '분석 중…'}</td>`}</tr>`; }).join('')}</table></div>`;
       box.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
     };
     draw();
     for (const p of S.players) {
       if (S.party[p.id] !== undefined) continue;
-      try { const P = await loadPlayer(S, p.id, true); const A = analyze(S, p.id, P); S.party[p.id] = { A, sc: scoreOf(S, A, p.id) }; } catch (e) { S.party[p.id] = null; }
+      try { const r = await scorePlayer(S, p.id); S.party[p.id] = { A: r.A, sc: r.SC }; } catch (e) { S.party[p.id] = null; }
       draw();
     }
   }
@@ -859,8 +858,8 @@
       const x = A.onlyMe.slice().sort((a, b) => b.hits - a.hits)[0], v = A.vulns[0];
       if (x) {
         head = `「${x.name}」${JO(x.name, '을')} 혼자 ${x.hits}번 맞음`;
-        why = `이 전투에서 파티 전체가 이 공격을 맞은 횟수 ${x.party}번 중 ${x.hits}번이 나 → 다른 사람은 피한 공격. 이걸로 받은 피해 ${num(x.total)}.`;
-        rows = A.onlyMe.map(y => [y.name, `${y.hits}번`, `파티 전체 ${y.party}번 · 피해 ${num(y.total)}`]).concat(A.vulns.map(y => [y.name, `${y.n}번`, '기믹 실패 디버프']));
+        why = x.ev ? `이 공격이 나온 ${x.party}번 중 ${x.hits}번을 실수로 맞음(기술 성격표 판정 · 전멸 뒤는 안 셈). 이걸로 받은 피해 ${num(x.total)}.` : `이 전투에서 파티 전체가 이 공격을 맞은 횟수 ${x.party}번 중 ${x.hits}번이 나 → 다른 사람은 피한 공격. 이걸로 받은 피해 ${num(x.total)}.`;
+        rows = A.onlyMe.map(y => [y.name, `${y.hits}번`, `${mtxt(y)} · 피해 ${num(y.total)}`]).concat(A.vulns.map(y => [y.name, `${y.n}번`, '기믹 실패 디버프']));
         ev = `<div class="wev" data-k="hits" data-n="${esc(x.name)}"><p class="meta">맞은 시각 불러오는 중…</p></div>`;
         todo.push(`「${x.name}」${JO(x.name, '이')} 나오는 기믹 카드를 공략 노트에서 찾아 3D로 한 번 보기. 아래 맞은 시각 직전에 어떤 시전 바가 떴는지가 핵심.`);
       } else if (v) {
@@ -1036,6 +1035,43 @@
   // 묶음(같은 기술 · 1.2초 안)에서 실수로 맞은 사람들: 기술 성격표 판정(c.v)이 있으면 그것만, 없으면 예전 기준(1~2명만 · 탱커만 · 지정 기믹 제외)
   const missIds = (c, role) => { if (c.v) return [...c.v].filter(([, v]) => v.v === 'miss').map(([id]) => id);
     const tankOnly = [...c.tg].every(id => role(id) === 'T'); return c.tg.size <= 2 && !tankOnly && !FORCED.test(c.n) ? [...c.tg] : []; };
+  /* 사망 나누기 — 점수·대시보드·과외·파티 피드백이 모두 이것 하나만 씀
+   * 전멸한 판(클리어 아님 · 파티 절반 이상 사망): wipeT = 파티 절반째가 쓰러진 시각.
+   * 사슬 = wipeT 에서 거꾸로, 앞 사망과 3초 안 간격으로 이어진 사망들. 사슬의 첫 사망(같은 순간 여럿이면 다 같이)은 전멸을 시작한 것이라 셈,
+   * 사슬의 나머지와 그 뒤 사망은 「전멸 뒤 사망」(tail)으로 따로 — 점수에선 안 셈 */
+  const CHAIN_GAP = 3000, SAME_T = 300;
+  function deathSplit(deaths, size, kill) {
+    const D = (deaths || []).slice().sort((a, b) => a.t - b.t), half = Math.ceil((size || 8) / 2);
+    if (kill || !D.length || D.length < half) return { wipeT: null, start: null, counted: D, tail: [] };
+    const wi = half - 1; let s = wi;
+    while (s > 0 && D[s].t - D[s - 1].t <= CHAIN_GAP) s--;
+    const start = D[s].t;
+    return { wipeT: D[wi].t, start, counted: D.filter(d => d.t <= start + SAME_T), tail: D.filter(d => d.t > start + SAME_T) };
+  }
+  /* 기믹 실수 = 「사건」 단위 (같은 공격 한 번 = 1번 · 장판 틱 여러 번 맞아도 1번) — 점수·체크리스트·과외가 같은 목록을 씀
+   * 기술 성격표 판정(c.v)이 'miss' 인 피격 · 대상자 장판 휘말림(spl) · 실수 디버프(v·doom). 전멸 시각(wipeT) 뒤는 안 셈
+   * 내 장판에 남이 휘말린 것(carry)은 보여 주기만 하고 실수 수에는 안 넣음. 피격 기록(dc)이 없으면 null */
+  const MAUTO = /^(공격|사격|attack|shot|auto-?attack|평타|combined dots|지속 피해.*|unknown_.*|이름 없는 기술|#\d+)$/i;
+  function mechEvents(S, id) {
+    const dc = S.dc && !S.dc.err ? S.dc : null; if (!dc) return null;
+    const cut = S.wipeT != null ? S.wipeT : Infinity;
+    const rl = x => roleOf((S.players.find(p => p.id === x) || {}).job), tankOnly = c => [...c.tg].every(x => rl(x) === 'T');
+    const vv = c => (c.v && c.v.get && (c.v.get(id) || c.v.get(String(id)))) || null, out = [];
+    (dc.CL || []).filter(c => c.tg.has(id) && c.t < cut && !MAUTO.test(String(c.n || '').trim())).forEach(c => {
+      const v = vv(c); if (v ? v.v !== 'miss' : !(c.tg.size <= 2 && !FORCED.test(c.n) && !tankOnly(c))) return;
+      out.push({ k: 'hit', t: c.t, n: c.n, g: c.g, amt: ((c.ev || []).find(h => h.tid === id) || {}).amt || 0, with: c.tg.size, why: (v && v.why) || '', nk: (v && v.k) || '', chk: (v && v.chk) || '' });
+    });
+    (dc.spl || []).forEach(q => { if (q.t >= cut) return; if (q.ex.includes(id)) out.push({ k: 'spl', t: q.t, n: q.n, car: q.carN }); else if (q.car.includes(id)) out.push({ k: 'carry', t: q.t, n: q.n, ex: q.exN }); });
+    ((dc.AU && dc.AU.get(id)) || []).filter(a => (a.k === 'v' || a.k === 'doom') && a.s < cut).forEach(a => { if (!out.some(m => m.k === 'vuln' && m.n === a.n && Math.abs(m.t - a.s) < 1500)) out.push({ k: 'vuln', t: a.s, n: a.n, g: a.g, d: a.e - a.s }); });
+    // 같은 순간 같은 공격이 「휘말림」으로도 잡혔으면 하나로
+    for (let i = out.length - 1; i >= 0; i--) { const m = out[i]; if (m.k !== 'hit') continue; const q = out.find(q2 => q2.k === 'spl' && q2.n === m.n && Math.abs(q2.t - m.t) < 1500); if (q) { q.amt = m.amt; out.splice(i, 1); } }
+    return out.sort((a, b) => a.t - b.t);
+  }
+  const mistOf = A => A.onlyMe.reduce((a, x) => a + x.hits, 0) + A.vulns.reduce((a, x) => a + x.n, 0);
+  const mtxt = x => x.ev ? `이 공격 ${x.party}번 나옴` : `파티 전체 ${x.party}번`;
+  // 점수 계산 준비 — 전투 화면·파티 점수·대시보드·트라이 비교·파티 피드백이 모두 이 한 경로로 (같은 판이면 어디서 봐도 같은 점수)
+  async function prepScore(S) { await computeDown(S); await loadDC(S); }
+  async function scorePlayer(S, id) { await prepScore(S); const P = await loadPlayer(S, id); const A = analyze(S, id, P); return { P, A, SC: scoreOf(S, A, id) }; }
   function analyze(S, id, P) {
     const job = (S.players.find(p => p.id === id) || {}).job || '', t0 = S.t0, dur = S.dur;
     const nm = g => abName(S, g);
@@ -1066,10 +1102,12 @@
     // 칠 수 없는 구간(보스가 사라짐·무적 등)은 공백·전투 시간에서 뺌
     // 죽어 있던 시간(사망 → 다음 행동)도 칠 수 없는 구간처럼 뺌
     const deadIv = S.deaths.filter(d => d.id === id).map(d => { const nx = acts.find(a => a.t > d.t + 1000); return { s: d.t, e: nx ? nx.t : dur }; }).concat((P.jail || []).map(tj => { const nx = acts.find(a => a.t > tj + 500); return { s: tj, e: Math.min(nx ? nx.t : dur, tj + 20000), jail: 1 }; }).filter(j => !S.deaths.some(d => d.id === id && d.t >= j.s && d.t <= j.e))), jailMs = deadIv.filter(d => d.jail).reduce((a, d) => a + d.e - d.s, 0), deadMs = deadIv.reduce((a, d) => a + d.e - d.s, 0);
-    const downIn = (a, b) => (S.down || []).concat(deadIv).reduce((x, d) => x + Math.max(0, Math.min(b, d.e) - Math.max(a, d.s)), 0);
-    let effDur = Math.max(1000, dur - (S.downMs || 0) - deadMs);
-    // 칠 수 없는 구간을 너무 많이 뺀 경우(GCD가 남은 시간보다 많음) → 빼지 않고 전체 시간으로
-    if (S.downMs && gcds.length * 2100 > effDur) { effDur = dur; S.down = []; S.downMs = 0; }
+    // 칠 수 없는 구간: 이 사람 분석 안에서만 고쳐 씀 (S 는 파티 전원이 같이 쓰는 값이라 바꾸면 분석 순서에 따라 남의 점수가 달라짐)
+    let down = S.down || [], downMs = S.downMs || 0;
+    const downIn = (a, b) => down.concat(deadIv).reduce((x, d) => x + Math.max(0, Math.min(b, d.e) - Math.max(a, d.s)), 0);
+    let effDur = Math.max(1000, dur - downMs - deadMs);
+    // 칠 수 없는 구간을 너무 많이 뺀 경우(GCD가 남은 시간보다 많음) → 이 사람은 빼지 않고 전체 시간으로
+    if (downMs && gcds.length * 2100 > effDur) { effDur = dur; down = []; downMs = 0; }
     // GCD 하나가 차지한 시간 = 글쿨과 시전 시간 중 긴 쪽 (부활 같은 긴 시전은 시전한 만큼 GCD를 쓴 것으로 셈)
     const occ = gcds.map((a, i) => { const o = Math.max(gcd, (a.end || a.t) - a.t); return i + 1 < gcds.length ? Math.min(o, Math.max(gcd, gcds[i + 1].t - a.t)) : o; });
     // 끊긴 부활 시전(마비·피하느라 끊김)도 부활하려고 쓴 시간이라 GCD를 쓴 것으로 셈 (다음 시전 시작까지, 최대 8초)
@@ -1087,7 +1125,7 @@
     gaps.sort((a, b) => b.d - a.d);
     // 위빙: GCD 사이 능력 3개 이상 = GCD 밀림
     const weaves = []; for (let i = 0; i < gcds.length; i++) { const a = gcds[i].t, b = i + 1 < gcds.length ? gcds[i + 1].t : dur; const og = acts.filter(x => !x.gcd && x.t > a && x.t < b); if (og.length >= 3 || (og.length >= 2 && b - a > gcd + 600 && i + 1 < gcds.length)) weaves.push({ t: a, n: og.length, delay: b - a - gcd }); }
-    const abc = { up, n: gcds.length, gcd, raise, raiseX, paraX, gaps, idle: gaps.reduce((s, x) => s + x.d, 0), downMs: S.downMs || 0, effDur, jailMs, jailN: deadIv.filter(d => d.jail).length };
+    const abc = { up, n: gcds.length, gcd, raise, raiseX, paraX, gaps, idle: gaps.reduce((s, x) => s + x.d, 0), downMs, down, effDur, jailMs, jailN: deadIv.filter(d => d.jail).length };
     // 3) 재사용 기술
     // 이 전투에서 한 번이라도 쓴 기술만 셈 → 레벨 제한 콘텐츠에서 아직 못 배운 기술을 '안 썼다'고 하지 않음
     const cds = (CD[job] || []).filter(([g]) => acts.some(a => a.g === g)).map(([g, cd]) => {

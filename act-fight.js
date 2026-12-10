@@ -226,6 +226,7 @@
   const Q_CMP = `query($c:String,$f:[Int]){reportData{report(code:$c){fights(fightIDs:$f){id name startTime endTime kill}
     dmg:table(fightIDs:$f,dataType:DamageDone) heal:table(fightIDs:$f,dataType:Healing) deaths:table(fightIDs:$f,dataType:Deaths) casts:table(fightIDs:$f,dataType:Casts)}}}`;
   const ent = t => { const d = (t && t.data) || t || {}; return d.entries || []; };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); // 이름(게임 캐릭터명)은 화면에 넣기 전에 꼭 바꿈
   async function compare(box, sum) {
     fixCombined(sum); mergeTicks(sum);
     const out = box.querySelector('.af-out'), u = box.querySelector('.af-url').value.trim();
@@ -254,7 +255,7 @@
     const rows = (sum.players || []).map(p => {
       const hab = Object.values(p.hab || {}), over = hab.reduce((a, x) => a + x[1], 0), eff = hab.length ? hab.reduce((a, x) => a + x[0], 0) : p.heal;
       const casts = (p.casts || []).filter(c => c[1] !== 7 && c[1] !== 8 && c[3] !== 'b').length;
-      return `<tr class="af-row" data-n="${p.name}" style="cursor:pointer" title="눌러서 기술별로 비교"><td>▸ ${p.name}</td><td class="n">${n(p.dmg)} / ${n(D.get(p.name))}${diff(p.dmg, D.get(p.name))}</td><td class="n">${n(eff)} / ${n(H.get(p.name))}${diff(eff, H.get(p.name))}</td><td class="n">${n(over)} / ${n(O.get(p.name))}</td><td class="n">${casts} / ${n(C.get(p.name))}</td><td class="n">${(p.deaths || []).length} / ${DT.get(p.name) || 0}</td></tr>`;
+      return `<tr class="af-row" data-n="${esc(p.name)}" style="cursor:pointer" title="눌러서 기술별로 비교"><td>▸ ${esc(p.name)}</td><td class="n">${n(p.dmg)} / ${n(D.get(p.name))}${diff(p.dmg, D.get(p.name))}</td><td class="n">${n(eff)} / ${n(H.get(p.name))}${diff(eff, H.get(p.name))}</td><td class="n">${n(over)} / ${n(O.get(p.name))}</td><td class="n">${casts} / ${n(C.get(p.name))}</td><td class="n">${(p.deaths || []).length} / ${DT.get(p.name) || 0}</td></tr>`;
     }).join('');
     out.innerHTML = `<p class="meta">이 판 해석기: <b>${sum.pv || '예전(버전 없음)'}</b> · 지금 해석기: <b>${(window.JamLive && window.JamLive.PARSER_V) || '-'}</b>${sum.pv !== (window.JamLive && window.JamLive.PARSER_V) ? ' — <b style="color:#c8103a">다르면 그 날 로그를 덮어쓰기로 다시 올려야 새 해석이 반영됨</b>' : ''}</p><p class="meta">ACT / FFLogs · 전투 시간 ${Math.round(sum.dur / 1000)}초 / ${Math.round(fdur / 1000)}초${diff(sum.dur, fdur)} · 색: 3% 안 초록 · 10% 안 주황 · 그 밖 빨강. FFLogs 는 같은 ACT 로그를 자기 방식으로 해석한 것이라 정답지로 씀.</p>
       <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left">이름</th><th class="n">피해</th><th class="n">치유</th><th class="n">오버힐</th><th class="n">시전 횟수</th><th class="n">사망</th></tr>${rows}</table></div>
@@ -275,24 +276,24 @@
       });
       return [...M.values()].sort((a, b) => Math.max(b.a || 0, b.f || 0) - Math.max(a.a || 0, a.f || 0));
     };
-    const tbl = (title, L) => `<h4 style="margin:12px 0 4px">${title}</h4><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th style="text-align:left">기술</th><th class="n">ACT</th><th class="n">FFLogs</th><th class="n">차이</th></tr>${L.slice(0, 25).map(x => `<tr><td>${x.n}</td><td class="n">${n(x.a)}</td><td class="n">${n(x.f)}</td><td class="n">${x.a == null ? '<b style="color:#c8103a">ACT에 없음</b>' : x.f == null ? '<b style="color:#c8103a">FFLogs에 없음</b>' : diff(x.a, x.f)}</td></tr>`).join('')}</table>`;
+    const tbl = (title, L) => `<h4 style="margin:12px 0 4px">${title}</h4><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th style="text-align:left">기술</th><th class="n">ACT</th><th class="n">FFLogs</th><th class="n">차이</th></tr>${L.slice(0, 25).map(x => `<tr><td>${esc(x.n)}</td><td class="n">${n(x.a)}</td><td class="n">${n(x.f)}</td><td class="n">${x.a == null ? '<b style="color:#c8103a">ACT에 없음</b>' : x.f == null ? '<b style="color:#c8103a">FFLogs에 없음</b>' : diff(x.a, x.f)}</td></tr>`).join('')}</table>`;
     async function detail(nm0) {
       const p = (sum.players || []).find(x => x.name === nm0), sid = fidOf.get(nm0);
-      if (!p || sid == null) return { html: `<p class="meta">${nm0}: FFLogs 쪽에서 이 사람을 못 찾음</p>`, data: null };
+      if (!p || sid == null) return { html: `<p class="meta">${esc(nm0)}: FFLogs 쪽에서 이 사람을 못 찾음</p>`, data: null };
       const Q = (await window.JamReviewGql(`query($c:String,$f:[Int],$p:Int){reportData{report(code:$c){d:table(fightIDs:$f,dataType:DamageDone,sourceID:$p,viewBy:Ability) h:table(fightIDs:$f,dataType:Healing,sourceID:$p,viewBy:Ability)}}}`, { c: m[1], f: [fid], p: sid })).reportData.report;
       const D = side(p.dab, Q.d, e => e.total), H = side(p.hab, Q.h, e => e.total);
-      return { html: `<div style="margin-top:10px;padding:10px 12px;border-radius:14px;background:#ffffffb3"><b>${nm0}</b> 기술별 (ACT / FFLogs)${tbl('피해', D)}${tbl('치유 (오버힐 뺀 값)', H)}</div>`, data: { name: nm0, job: p.job, dmg: D, heal: H } };
+      return { html: `<div style="margin-top:10px;padding:10px 12px;border-radius:14px;background:#ffffffb3"><b>${esc(nm0)}</b> 기술별 (ACT / FFLogs)${tbl('피해', D)}${tbl('치유 (오버힐 뺀 값)', H)}</div>`, data: { name: nm0, job: p.job, dmg: D, heal: H } };
     }
     const box2 = out.querySelector('.af-ab');
     out.querySelectorAll('.af-row').forEach(tr => tr.addEventListener('click', async () => {
-      box2.innerHTML = `<p class="meta">${tr.dataset.n} 기술별 불러오는 중…</p>`;
-      try { box2.innerHTML = (await detail(tr.dataset.n)).html; } catch (e) { box2.innerHTML = `<p class="meta">못 불러옴: ${e.message}</p>`; }
+      box2.innerHTML = `<p class="meta">${esc(tr.dataset.n)} 기술별 불러오는 중…</p>`;
+      try { box2.innerHTML = (await detail(tr.dataset.n)).html; } catch (e) { box2.innerHTML = `<p class="meta">못 불러옴: ${esc(e.message)}</p>`; }
     }));
     // 전원 한꺼번에 + 비교 결과를 비공개 저장소에 저장 (캡처 없이 해석기 고칠 때 씀)
     const allB = out.querySelector('.af-all');
     if (allB) allB.addEventListener('click', async () => {
       allB.disabled = true; const parts = [], data = [];
-      for (const p of sum.players || []) { box2.innerHTML = `<p class="meta">${p.name} 불러오는 중… (${parts.length + 1}/${sum.players.length})</p>` + parts.join(''); try { const r = await detail(p.name); parts.push(r.html); if (r.data) data.push(r.data); } catch (e) { parts.push(`<p class="meta">${p.name}: ${e.message}</p>`); } }
+      for (const p of sum.players || []) { box2.innerHTML = `<p class="meta">${esc(p.name)} 불러오는 중… (${parts.length + 1}/${sum.players.length})</p>` + parts.join(''); try { const r = await detail(p.name); parts.push(r.html); if (r.data) data.push(r.data); } catch (e) { parts.push(`<p class="meta">${esc(p.name)}: ${esc(e.message)}</p>`); } }
       box2.innerHTML = parts.join('');
       const totals = (sum.players || []).map(p => { const hab = Object.values(p.hab || {}); return { name: p.name, job: p.job, dmg: [Math.round(p.dmg), D.get(p.name) || null], heal: [Math.round(hab.length ? hab.reduce((a, x) => a + x[0], 0) : p.heal), H.get(p.name) || null], over: [Math.round(hab.reduce((a, x) => a + (x[1] || 0), 0)), O.get(p.name) || null] }; });
       const A = window.JamAdmin;
