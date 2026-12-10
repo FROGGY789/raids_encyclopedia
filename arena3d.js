@@ -2637,20 +2637,21 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         ENT.forEach(e => { if (e.kind !== 'unit' || !e.g.visible || !G.units.visible) return; const I = infoOf(e); if (I.big && e.g.scale.x > 0.05) bigs.push([e.g, I]); });
         if (!bigs.length) return;
         // 대상: 말(몸 · 이름표), 작은 유닛 · 징, 장판 중심, 글자
-        const pts = []; const push = (x, y, z, g) => pts.push([x, y, z, g]);
+        const pts = []; const push = (x, y, z, g, u) => pts.push([x, y, z, g, u]);
         ENT.forEach(e => {
           const g = e.g; if (!g.visible) return;
           if (e.kind === 'pawn') { push(g.position.x, g.position.y + 8, g.position.z, g); push(g.position.x, g.position.y + 21, g.position.z, g); }
-          else if (e.kind === 'unit') { const I = infoOf(e); if (!I.big) push(g.position.x, g.position.y + (g.userData.wm ? 1 : 6), g.position.z, g); }
+          else if (e.kind === 'unit') { const I = infoOf(e); if (!I.big) push(g.position.x, g.position.y + (g.userData.wm ? 1 : 6), g.position.z, g, 1); }
           else if (e.kind === 'zone' && G.zones.visible) push(g.position.x, g.position.y + 0.5, g.position.z, g);
           else if (e.kind === 'label' && G.labels.visible) push(g.position.x, g.position.y, g.position.z, g);
         });
         const cam = camera.position;
         bigs.forEach(([g, I]) => {
           wb.copy(I.lb).applyMatrix4(g.matrixWorld);
+          const foot = 2 + 0.3 * Math.min(wb.max.x - wb.min.x, wb.max.z - wb.min.z), gx = g.position.x, gz = g.position.z; // 같은 자리에 겹쳐 놓인 작은 유닛(탑 위 칸 · 보스 몸 안 표식)은 가림으로 안 침
           const cand = [];
           for (let k = 0; k < pts.length; k++) { // 1) 유닛 전체 상자에 걸리는 대상만
-            const q = pts[k]; if (q[3] === g) continue;
+            const q = pts[k]; if (q[3] === g || (q[4] && Math.hypot(q[0] - gx, q[2] - gz) < foot)) continue;
             P.set(q[0], q[1], q[2]); const d = P.distanceTo(cam); if (d < 1) continue;
             ray.origin.copy(cam); ray.direction.subVectors(P, cam).divideScalar(d);
             if (ray.intersectBox(wb, hit) && hit.distanceTo(cam) < d - 1) cand.push([ray.direction.clone(), d]);
