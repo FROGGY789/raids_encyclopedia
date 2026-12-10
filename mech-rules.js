@@ -167,10 +167,10 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     const role = id => (C.role && C.role(id)) || 'D', died = id => !!(C.died && C.died(id)), mx = id => (C.maxHp && C.maxHp(id)) || 0;
     // 「확인 필요」 없이 전부 실수/정상으로 결론 냄. 애매하면 정상(실수로 치지 않음) 쪽으로.
     // 조사 자료가 확실하지 않은 기술(확실도 low)은 파티 대부분이 피했을 때만 실수
-    // 이 브라우저 통계(local)가 성격을 다르게 보면: 판정은 그대로, 실수일 때 「확인 필요」 표시만
+    // 이 브라우저 통계(local)가 성격을 다르게 보면: 판정(실수/정상)은 그대로, 이유에 「확인 필요」 표시만
     let chk0 = ''; try { const NL = nature(C.zone, C.n, { g: C.g, sum: C.sum, local: true }); if (NL.k !== k && (NL.src === 'stat' || NL.src === 'geo')) chk0 = `이 브라우저에서 본 판들로는 「${KO[NL.k] || NL.k}」 같음${NL.why ? ` (${NL.why})` : ''}`; } catch (e) { }
     const put = (id, v, why, chk) => { if (v === 'miss' && N.conf === 'low' && !(alive >= 4 && hit <= alive * 0.34)) { v = 'ok'; why = '조사 자료가 확실하지 않고 여럿이 같이 맞아서 실수로 치지 않음'; }
-      const c = v === 'miss' ? (chk || chk0) : ''; out.set(id, { v, why: c ? `${why} · 확인 필요: ${c}` : why, k, src: N.src, conf: N.conf, chk: c }); };
+      const c = chk || chk0; out.set(id, { v, why: c ? `${why} · 확인 필요: ${c}` : why, k, src: N.src, conf: N.conf, chk: c }); };
     C.hits.forEach(h => {
       const id = h.id;
       if (k === 'auto') return put(id, 'ok', '판정 안 함');
@@ -204,9 +204,9 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
       if ((k === 'avoid' || k === 'unknown') && hit <= 2 && C.name) { const r = repeatOf(C.zone, C.n, C.name(id), C.t, C.fid);
         if (r && r.same >= 2 && r.same >= r.of * 0.5) rchk = `다른 판 ${r.of}판 중 ${r.same}판에서도 같은 시간대에 이 사람이 맞음 — 역할로 정해진 대상일 수 있음`; }
       if (k === 'avoid') {
-        if (/^발동 자체가 실수/.test(N.miss || '')) return put(id, 'miss', N.miss, rchk); // 일어나면 안 되는 것(운석 겹쳐 터짐 등): 맞은 사람 모두 표시
         // 살아 있는 사람이 4명 미만(전멸 직전)이면 피할 공간·역할이 무너진 상황이라 실수로 안 셈
         if (alive < 4) return put(id, 'ok', '살아 있는 사람이 적을 때(전멸 직전)라 판정 안 함');
+        if (/^발동 자체가 실수/.test(N.miss || '')) return put(id, 'miss', N.miss, rchk); // 일어나면 안 되는 것(운석 겹쳐 터짐 등): 맞은 사람 모두 표시
         if (hit <= 2 || hit <= alive * 0.34) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss}` : '피할 수 있던 공격 — 남들은 피함', rchk);
         // 조사로 「여럿이 같이 맞아도 각자 실수」가 확인된 기술(예고가 뚜렷한 장판·돌진 등)은 여럿이 맞아도 실수
         if (N.many && N.conf !== 'low' && hit < alive) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss} (파티 ${hit}명이 같이 맞음)` : `피할 수 있던 공격 — 파티 ${hit}명이 같이 맞음`, rchk);

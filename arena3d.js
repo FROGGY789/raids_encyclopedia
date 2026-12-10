@@ -1331,6 +1331,44 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       s.position.copy(W3(p, 6 + heightAt(p[0], p[1]))); G.labels.add(s);
       add('label', s, { idx });
     });
+    /* 퍼지는 고리 · 쓸고 지나가는 장판 (장판 항목에 붙이는 값 · 2D 그림은 원래 모양 그대로)
+     *  grow:true → 나오는 단계 동안 원 · 도넛 · 부채꼴이 안쪽(도넛은 r1)에서 바깥으로 차오름 (차원 파괴처럼 커지는 원)
+     *  grow:{t:0.5} → 차오르는 데 걸리는 몫(단계 길이 0~1 · 기본 = 등장(dl)부터 단계 끝까지)
+ *  grow:{w:8, n:3, gap:0.18, from:0} → 폭 w 의 고리가 n 번 차례로 바깥까지 퍼져 나감(충격파) · 장판 자리는 옅게만
+     *  sweep → 띠(band): 길이 len(기본 30)의 띠 조각이 a → b 로 쓸고 지나감 · 부채꼴(cone): 폭 w°(기본 30)의 조각이 시계 방향으로 돎 (rev:1 = 거꾸로)
+     *          sweep:40 처럼 숫자만 주면 그 길이(띠) · 폭(부채꼴) · 장판 자리는 옅게 남음 */
+    const sectorGeo = (a0, a1) => { // 나침반 각도 a0 → a1 부채꼴 고리. setR(안, 밖)으로 프레임마다 반지름만 바꿈
+      const n = Math.max(8, Math.ceil(Math.abs(a1 - a0) / 4)), pos = new Float32Array((n + 1) * 6), idx = [], S = [], C = [];
+      for (let k = 0; k < n; k++) { const p = k * 2; idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
+      for (let k = 0; k <= n; k++) { const r = (a0 + (a1 - a0) * k / n) * Math.PI / 180; S.push(Math.sin(r)); C.push(-Math.cos(r)); }
+      const geo = track(new T.BufferGeometry()); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setIndex(idx);
+      geo.userData.setR = (r0, r1) => { for (let k = 0; k <= n; k++) { const j = k * 6; pos[j] = S[k] * r0; pos[j + 2] = C[k] * r0; pos[j + 3] = S[k] * r1; pos[j + 5] = C[k] * r1; } geo.attributes.position.needsUpdate = true; geo.computeBoundingSphere(); };
+      return geo; };
+    const crestWall = (a0, a1, col, h) => { const g = track(new T.CylinderGeometry(1, 1, h, Math.max(8, Math.ceil(Math.abs(a1 - a0) / 4)), 1, true, Math.PI - a1 * Math.PI / 180, (a1 - a0) * Math.PI / 180)); g.translate(0, h / 2, 0); return new T.Mesh(g, wallMat(col, 0.6)); };
+    ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}, Z = e.g.userData.z; if (!Z) return;
+      const fillC = '#' + Z.fill.material.color.getHexString(), lineC = '#' + Z.lineMat.color.getHexString(), y0 = e.g.position.y + 0.3;
+      const mat = (c, op) => track(new T.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide }));
+      if (o.grow && (o.z === 'c' || o.z === 'donut' || o.z === 'cone')) {
+        const G0 = o.grow === true ? {} : o.grow, [cx, cz] = at(o), a0 = o.z === 'cone' ? o.dir - o.w / 2 : 0, a1 = o.z === 'cone' ? o.dir + o.w / 2 : 360;
+        const rIn = o.z === 'donut' ? o.r1 : 0, R = o.z === 'c' ? o.r : o.z === 'donut' ? o.r2 : o.len, from = G0.from != null ? +G0.from : rIn, w = G0.w != null ? +G0.w : 0, n = w ? Math.max(1, Math.min(6, +G0.n || 1)) : 1;
+        const waves = Array.from({ length: n }, () => { const f = new T.Mesh(sectorGeo(a0, a1), mat(fillC, Math.min(0.85, Z.baseOp * 1.25))), cr = new T.Mesh(sectorGeo(a0, a1), mat(lineC, 0.95)), wl = crestWall(a0, a1, parseRGBA(lineC), ZH[o.k || 'bad'] || 8);
+          [f, cr, wl].forEach(m => { m.position.set(cx, y0, cz); m.visible = false; m.renderOrder = 2; G.zones.add(m); }); return { f, cr, wl }; });
+        e.grow = { waves, rIn, R, from, w, n, gap: G0.gap != null ? +G0.gap : 0.18, t: G0.t != null ? Math.max(0.05, +G0.t) : 0 }; }
+      else if (o.sweep && (o.z === 'band' || o.z === 'cone')) {
+        const S0 = typeof o.sweep === 'object' ? o.sweep : { len: +o.sweep || undefined, w: +o.sweep || undefined }, rev = !!S0.rev, H = ZH[o.k || 'bad'] || 8;
+        if (o.z === 'band') { const A = xy(o.a), Bp = xy(o.b), L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]) || 1, Ls = Math.min(L, S0.len || 30), yaw = Math.atan2(Bp[0] - A[0], Bp[1] - A[1]);
+          const g = new T.Group(), sl = new T.Mesh(track(new T.PlaneGeometry(o.w, 1).rotateX(-Math.PI / 2)), mat(fillC, Math.min(0.85, Z.baseOp * 1.3))); sl.scale.z = Ls;
+          const wg = track(new T.PlaneGeometry(o.w, H)); wg.translate(0, H / 2, 0); const wl = new T.Mesh(wg, wallMat(parseRGBA(lineC), 0.7)); wl.position.z = (rev ? -1 : 1) * Ls / 2;
+          const eg = new T.Mesh(track(new T.PlaneGeometry(o.w, 1.6).rotateX(-Math.PI / 2)), mat(lineC, 0.95)); eg.position.set(0, 0.05, wl.position.z);
+          g.add(sl, wl, eg); g.rotation.y = yaw; g.visible = false; g.renderOrder = 2; G.zones.add(g);
+          const s = rev ? [Bp, A] : [A, Bp]; e.sweep = { g, from: [s[0][0] + (s[1][0] - s[0][0]) * Ls / 2 / L, s[0][1] + (s[1][1] - s[0][1]) * Ls / 2 / L], to: [s[1][0] - (s[1][0] - s[0][0]) * Ls / 2 / L, s[1][1] - (s[1][1] - s[0][1]) * Ls / 2 / L], y: y0 }; }
+        else { const [cx, cz] = at(o), sw = Math.min(o.w, S0.w || 30), g = new T.Group(), geo = sectorGeo(-sw / 2, sw / 2); geo.userData.setR(0, o.len);
+          const sc = new T.Mesh(geo, mat(fillC, Math.min(0.85, Z.baseOp * 1.3))), lead = (rev ? -sw / 2 : sw / 2) * Math.PI / 180;
+          const wg = track(new T.PlaneGeometry(o.len, H)); wg.translate(o.len / 2, H / 2, 0); const wl = new T.Mesh(wg, wallMat(parseRGBA(lineC), 0.7)); wl.rotation.y = Math.PI / 2 - lead;
+          g.add(sc, wl); g.position.set(cx, y0, cz); g.visible = false; G.zones.add(g);
+          const d0 = o.dir - o.w / 2 + sw / 2, d1 = o.dir + o.w / 2 - sw / 2; e.sweep = { g, a: rev ? d1 : d0, b: rev ? d0 : d1 }; }
+      }
+    });
     // 어그로 탱커 별
     const aggroOf = f => (f && f.aggro) || (items.find(o => o && o.aggro) || {}).aggro || 'T1';
     const starG = star();
@@ -1393,6 +1431,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const unitBy = key => { const exact = unitsE.find(e => { const o = items[e.idx]; return o && o.b === String(key); }); if (exact) return exact;   // '이름#2'로 직접 지은 유닛
       const m = String(key).match(/^(.*?)(?:#(\d+))?$/), n = +(m[2] || 1); return unitsE.filter(e => { const o = items[e.idx]; return o && (o.b === m[1] || o.m === m[1]); })[n - 1]; };
     const extend = () => { pawnsE.forEach(e => e.pos.push(e.pos[e.pos.length - 1])); unitsE.forEach(e => e.upos.push(e.upos[e.upos.length - 1])); };
+    const ptOf = v => v && !Array.isArray(v) && v.at ? at(v) : xy(v); // [x,y] · 극좌표 pol · {at:[각도,거리]}
+    // 넉백 가장자리: s 에서 (ux,uy) 쪽으로 경기장 끝(말 반지름만큼 안쪽)까지 갈 수 있는 거리. lim = 멈출 반경(원형)
+    const edgeRun = (s, ux, uy, lim) => {
+      if (AR && lim == null) { const Wd = (AR.w || 64) - 5, Hd = (AR.h || 96) - 5; let t = Infinity; if (Math.abs(ux) > 1e-6) t = Math.min(t, ((ux > 0 ? Wd : -Wd) - s[0]) / ux); if (Math.abs(uy) > 1e-6) t = Math.min(t, ((uy > 0 ? Hd : -Hd) - s[1]) / uy); return Math.max(0, t); }
+      const R = lim != null ? lim : 95, b = s[0] * ux + s[1] * uy, c = s[0] * s[0] + s[1] * s[1] - R * R, dd = b * b - c; return dd < 0 ? 0 : Math.max(0, -b + Math.sqrt(dd)); };
     const seqItem = items.find(o => o && o.seq) || {};
     if (seq && seq.length && seqItem.start) {
       // 시작 위치(풀링 전 등): 배치·장판 단계는 여기서 시작
@@ -1429,6 +1472,43 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             const reach = Math.max(0, Math.min(L * kk, L - gap)); e.upos[i] = L > 1e-6 ? [a[0] + (q[0] - a[0]) / L * reach, a[1] + (q[1] - a[1]) / L * reach] : a; if (e.upaths) e.upaths[i] = undefined;
             chs.push({ e, to: c.to, gap, k: kk }); });
           if (chs.length) STEPS[i].chs = chs; }
+        // 날기: fly:{'트윈타니아':'up'} = 웅크렸다 하늘로 솟구쳐 떠남(다시 내려올 때까지 안 보임 · bm 을 같이 주면 그쪽으로 날아감)
+        //   'hover' = 떠올라 공중에 머묾(반투명 · 대상 선 안 그림 = 타겟 불가) · 'down' = 하늘에서 그 단계 자리(bm)로 내려앉아 쿵
+        //   'jump' 또는 {m:'jump', to:'T1'|'유닛'|[x,y], gap:0, h:80} = 포물선으로 뛰어 대상 자리에 내려찍음(그림자가 바닥을 따라감)
+        if (f.fly) { const fm = new Map();
+          Object.entries(f.fly).forEach(([k, v]) => { const e = unitBy(k); if (!e) return; const c = v && typeof v === 'object' && !Array.isArray(v) ? Object.assign({}, v) : { m: v };
+            c.m = String(c.m || (c.to != null ? 'jump' : 'down'));
+            if (c.to != null) { const pe = typeof c.to === 'string' && pawnsE.find(x => x.role === c.to), ue = !pe && typeof c.to === 'string' && unitBy(c.to), q = pe ? pe.pos[i] : ue ? ue.upos[i] : ptOf(c.to);
+              if (q) { const a = e.upos[i - 1], L = Math.hypot(q[0] - a[0], q[1] - a[1]), gp = Math.min(L, +c.gap || 0); e.upos[i] = L > 1e-6 ? [q[0] - (q[0] - a[0]) / L * gp, q[1] - (q[1] - a[1]) / L * gp] : q; if (e.upaths) e.upaths[i] = undefined; } }
+            fm.set(e, c); });
+          if (fm.size) STEPS[i].flyE = fm; }
+        // 넉백: kb:{from:'라바나'|'T1'|[x,y](기본 = 그 단계 시전자 · 없으면 보스), d:20(음수 = 끌어당김), who:['D1',…](기본 전원), r:반경(이 안의 사람만),
+        //   dir:각도(시작점 대신 한 방향으로), wall:true(기본 · 가장자리에서 멈춤) | false(그대로 밀려 나감) | 숫자(멈출 반경), t:밀리기 시작하는 때(0~1)}
+        //   mv 가 같이 있으면 먼저 걸어간 자리에서 밀림 · 배열 [{…},{…}] 이면 차례로 두 번 밀림. 손으로 끝 자리를 적지 않아도 됨
+        if (f.kb) { const kbP = new Map(); let src0 = null, reach = 0;
+          [].concat(f.kb).forEach(K => { if (!K || typeof K !== 'object') return;
+            const fr = K.from !== undefined ? K.from : (f.by || bossName); let src = null;
+            if (typeof fr === 'string') { const pe = pawnsE.find(x => x.role === fr), ue = !pe && unitBy(fr); src = pe ? pe.pos[i] : ue ? ue.upos[i] : null; } else if (fr != null) src = ptOf(fr);
+            if (!src && K.dir == null) src = [0, 0]; if (!src0 && src) src0 = src;
+            const d = K.d != null ? +K.d : 20, who = (K.who && K.who !== '*' ? [].concat(K.who) : pawnsE.map(x => x.role)).filter(r => r !== fr);
+            who.forEach(r => { const pe = pawnsE.find(x => x.role === r); if (!pe) return; const cur = kbP.get(pe), s0 = cur ? cur.pts[cur.pts.length - 1] : pe.pos[i];
+              const L = src ? Math.hypot(s0[0] - src[0], s0[1] - src[1]) : 0; if (K.r != null && src && L > +K.r) return;
+              let ux, uy; if (K.dir != null) [ux, uy] = P(+K.dir, 1); else if (L > 0.5) { ux = (s0[0] - src[0]) / L; uy = (s0[1] - src[1]) / L; } else { const l0 = Math.hypot(s0[0], s0[1]); [ux, uy] = l0 > 0.5 ? [s0[0] / l0, s0[1] / l0] : [0, 1]; }
+              let dist = d < 0 && src && K.dir == null ? -Math.min(-d, Math.max(0, L - 4)) : d;
+              if (dist > 0 && K.wall !== false) dist = Math.min(dist, edgeRun(s0, ux, uy, typeof K.wall === 'number' ? K.wall : null));
+              const q = [s0[0] + ux * dist, s0[1] + uy * dist]; reach = Math.max(reach, L + Math.abs(dist));
+              if (cur) cur.pts.push(q); else kbP.set(pe, { s: pe.pos[i], pts: [q] }); }); });
+          if (kbP.size) { kbP.forEach((v, pe) => { pe.pos[i] = v.pts[v.pts.length - 1]; });
+            const K0 = [].concat(f.kb)[0] || {}, walk = Object.keys(f.mv || {}).length > 0, t0 = K0.t != null ? clamp01(+K0.t) : walk ? 0.55 : f.cast ? 0.45 : 0.2;
+            STEPS[i].kbP = kbP; STEPS[i].kbS = { t0, t1: Math.min(1, t0 + Math.max(0.15, Math.min(0.4, 1 - t0))), src: src0, reach: Math.max(20, reach) }; } }
+        // 번개 · 빛기둥: bolt:'D1' | ['D1', [x,y], {at:[각도,거리]}, '유닛', ['D3','D4']](안쪽 배열 = 같이 맞음 · 나머지는 차례로) |
+        //   {on:[…], kind:'bolt'(번개, 기본) | 'beam'(빛기둥), c:색, t:첫 타격 때(0~1), gap:다음 타격까지(0.12), r:굵기(7)} → 하늘에서 내리꽂히며 번쩍 + 땅에 고리
+        if (f.bolt) { const B0 = f.bolt, spec = B0 && typeof B0 === 'object' && !Array.isArray(B0) && B0.on != null ? B0 : { on: B0 }, ON = spec.on;
+          const isPt = v => Array.isArray(v) && v.length === 2 && typeof v[0] === 'number' && typeof v[1] === 'number';
+          const groups = (typeof ON === 'string' || isPt(ON) || (ON && !Array.isArray(ON)) ? [[ON]] : (ON || []).map(x => Array.isArray(x) && !isPt(x) ? x : [x])).filter(g => g.length);
+          if (groups.length) { const kind = spec.kind === 'beam' ? 'beam' : 'bolt', len = kind === 'beam' ? 0.3 : 0.22; let t = spec.t != null ? clamp01(+spec.t) : f.cast ? 0.45 : 0.2, gap = spec.gap != null ? +spec.gap : 0.12;
+            if (t + (groups.length - 1) * gap + len > 0.98) { gap = groups.length > 1 ? Math.max(0.03, (0.98 - len - t) / (groups.length - 1)) : gap; if (t + (groups.length - 1) * gap + len > 0.98) t = Math.max(0, 0.98 - len - (groups.length - 1) * gap); }
+            STEPS[i].boltS = { groups, kind, len, t, gap, c: spec.c || (kind === 'beam' ? '#fff1a8' : '#ffe066'), r: spec.r != null ? +spec.r : 7 }; } }
       });
       // 쫄 방향: uface:{'알라그 태엽거미#2': 0(북, 시계 방향 각도) | 'T1'(롤) | '유닛 이름' | [x,y] | 'away:T1'(등 돌림) | null(원래대로)} → 다음에 바뀔 때까지 유지 · 처음 방향은 항목의 look
       STEPS.forEach(x => { if (!x.uface) return; x.ufE = new Map(); Object.entries(x.uface).forEach(([k, v]) => { const e = unitBy(k); if (e) x.ufE.set(e, v); }); });
@@ -1462,6 +1542,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         });
       });
     }
+    // 날기(fly)를 쓰는 유닛: 바닥 그림자 + 흐리게 할 재료(다른 유닛과 같이 쓰는 재료면 복제해서 이 유닛만)
+    const FLYU = [];
+    { const set = new Set(); STEPS.forEach(x => { if (x.flyE) x.flyE.forEach((_, e) => set.add(e)); });
+      const own = new Map(); if (set.size) unitsE.forEach(u => u.g.traverse(o => [].concat(o.material || []).forEach(m => { const s = own.get(m) || new Set(); s.add(u); own.set(m, s); })));
+      set.forEach(e => { const mats = []; e.g.traverse(o => { if (!o.material) return; const ms = [].concat(o.material).map(m => { const c = own.get(m) && own.get(m).size > 1 ? track(m.clone()) : m; if (!mats.includes(c)) mats.push(c); return c; }); o.material = Array.isArray(o.material) ? ms : ms[0]; });
+        const r = Math.max(6, Math.min(26, ((items[e.idx] || {}).r || 11) * 1.1)), sh = new T.Mesh(track(new T.CircleGeometry(r, 40)), track(new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false })));
+        sh.rotation.x = -Math.PI / 2; sh.visible = false; sh.renderOrder = 3; G.zones.add(sh); FLYU.push({ e, mats, op: [], sh, r }); }); }
+    const airAt = (e, k) => { let s = null; for (let j = 0; j <= Math.min(k, STEPS.length - 1); j++) { const c = STEPS[j] && STEPS[j].flyE && STEPS[j].flyE.get(e); if (c) s = c.m === 'up' ? 'gone' : c.m === 'hover' ? 'hover' : null; } return s; };
     let LAST = STEPS.length - 1, FIRST_SEQ = 2;
     // 항목에 step:N 이 있으면 그 단계(1부터)에서 나타남. 예) 장판이 깔린 뒤 생기는 회오리
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.sq) o.step = o.sq + 2; if (o && o.gq) o.gone = o.gq + 2; });
@@ -1523,7 +1611,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const ROLEW = { '탱커': ['T1', 'T2'], '힐러': ['H1', 'H2'], '근딜': ['D1', 'D2'], '원딜': ['D3', 'D4'], '딜러': ['D1', 'D2', 'D3', 'D4'], 'MT': ['T1'], 'ST': ['T2'] };
       // 화면이 하나도 안 바뀌는 장면(이동·보스 이동·시전·새로 생기거나 사라지는 것 없음)도 그 줄을 강조로 보여 줌
       const moved = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5;
-      const changed = k => !!(STEPS[k].cast || pawnsE.some(e => moved(e.pos[k], e.pos[k - 1]) || e.paths[k]) || unitsE.some(e => moved(e.upos[k], e.upos[k - 1])) || ENT.some(e => e.at === k || e.goneAt === k || (e.pass && e.pass.some(p => p.at === k))));
+      const changed = k => !!(STEPS[k].cast || STEPS[k].flyE || STEPS[k].kbP || STEPS[k].boltS || pawnsE.some(e => moved(e.pos[k], e.pos[k - 1]) || e.paths[k]) || unitsE.some(e => moved(e.upos[k], e.upos[k - 1])) || ENT.some(e => e.at === k || e.goneAt === k || (e.pass && e.pass.some(p => p.at === k))));
       for (let k = 1; k <= LAST; k++) if (STEPS[k].emph == null && !changed(k)) { const li = LINEMAP.indexOf(k); if (li >= 0) STEPS[k].emph = li; }
       STEPS.forEach((x, k) => {
         const li = x.emph != null ? x.emph : null; if (li == null) return;
@@ -1547,15 +1635,15 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const MKC = [[/빨강|빨간|붉은/, '#e5394b'], [/파랑|파란|푸른/, '#2f6fe4'], [/초록|녹색/, '#2e9e55'], [/노랑|노란/, '#f5c542'], [/주황/, '#ff8a3d'], [/분홍/, '#ff6fb5'], [/하늘/, '#5ac8fa'], [/보라/, '#a24bff']];
       STEPS.forEach((x, k) => { if (!x.mk || x.mkc) return; const t = lineOf(k); const c = MKC.find(([re]) => re.test(t)); x.mkc = c ? c[1] : '#c13cff'; });
       ENT.forEach(e => { if (e.kind !== 'unit' || e.carry || !(e.at > 0)) return; const o = items[e.idx] || {};
-        if (o.fx) { e.fx = o.fx; return; }
+        if (o.fx) { e.fx = o.fx; return; } if (STEPS[e.at] && STEPS[e.at].flyE && STEPS[e.at].flyE.has(e)) return; // 등장 단계에 fly 가 있으면 날기 연출만
         const t = lineOf(e.at) + ' ' + strip(String(o.b || ''));
         e.fx = /솟/.test(t) ? 'rise' : /박|떨어|낙하|폭탄|바위|운석|말뚝/.test(t) ? 'drop' : null; }); }
     // 보스 · 쫄이 뛰어올라 다른 자리에 내려찍는 장면 (리플레이처럼): 그 줄이나 시전 이름에 강하 · 점프 · 도약 · 뛰어 · 내려찍 · 착지가 있으면 포물선으로 날아가서 쿵
     { const JW = /강하|점프|도약|뛰어|내려찍|착지|날아올|뛰어내/, lineOf = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
-      unitsE.forEach(e => { e.jumps = new Set(); for (let k = 1; k < STEPS.length; k++) { const a = e.upos[k - 1], b = e.upos[k]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) continue;
+      unitsE.forEach(e => { e.jumps = new Set(); for (let k = 1; k < STEPS.length; k++) { const a = e.upos[k - 1], b = e.upos[k]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) continue; if (STEPS[k].flyE && STEPS[k].flyE.has(e)) continue; // fly 로 직접 준 단계는 아래 날기 연출이 맡음
         const cn = (STEPS[k].cast && STEPS[k].cast.name) || '', M = window.JAM_MECH, fk = cn && M && M.fallKind ? M.fallKind(setKeyNow(), cn) : '', t = lineOf(k) + ' ' + cn; if (JW.test(t) || fk === 'leap' || fk === 'dive') e.jumps.add(k); } });
       // 점프 기술인데 공략에 이동이 없으면(대지 붕괴 · 공중 도약 · 슈퍼 점프 …): 시전자가 제자리에서 높이 뛰었다 쿵
-      { const M = window.JAM_MECH; if (M && M.fallKind) for (let k = 0; k < STEPS.length; k++) { const c = STEPS[k] && STEPS[k].cast; if (!c || !c.name) continue; const fk = M.fallKind(setKeyNow(), c.name); if (fk !== 'leap' && fk !== 'dive') continue;
+      { const M = window.JAM_MECH; if (M && M.fallKind) for (let k = 0; k < STEPS.length; k++) { const c = STEPS[k] && STEPS[k].cast; if (!c || !c.name) continue; const fk = M.fallKind(setKeyNow(), c.name); if (fk !== 'leap' && fk !== 'dive') continue; if (STEPS[k].flyE) continue;
           if (unitsE.some(e => e.jumps && (e.jumps.has(k) || e.jumps.has(k + 1)))) continue;
           const nm = String(c.boss || (() => { try { const st = (window.JamNotes.sets || []).find(x => x.key === setKeyNow()); return (st && st.raid) || ''; } catch (er) { return ''; } })()).replace(/#\d+$/, ''), nmOf = e => strip(String((items[e.idx] || {}).b || '')).replace(/#\d+$/, '');
           const u = unitsE.find(e => nm && nmOf(e) === nm) || unitsE.find(e => (items[e.idx] || {}).b && ((items[e.idx] || {}).r || 11) >= 9); if (u) { (u.hops = u.hops || new Set()).add(k); continue; }
@@ -1566,7 +1654,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     // 하늘에서 떨어지는 공격(운석 낙하 · 별조각 · 메가플레어 · 강하 …): 원형 장판이 깔리기 직전에 불붙은 바위가 떨어지고 → 섬광 · 충격파 · 파편 · 패인 자국 · 흔들림 (리플레이와 같은 방식)
     { const FW = /운석|낙하|메테오|유성|별조각|혜성|플레어|강하|낙석|천지붕괴|meteor|comet|flare|dive|plummet/i, FIRE = /플레어|화염|불|태양|flare|fire/i;
       const lineOf2 = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
-      ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (o.z !== 'c' || o.fall === 0) return;
+      ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (o.z !== 'c' || o.fall === 0 || o.grow) return;
         const cnA = k => STEPS[k] && STEPS[k].cast && STEPS[k].cast.name, cn = cnA(e.at) || cnA(e.at + 1) || cnA(e.at - 1), t = o.fall ? 'x운석' : cn ? cn + ' ' + String(o.t || o.lb || '') : lineOf2(e.at), M0 = window.JAM_MECH, FK0 = !o.fall && cn && M0 && M0.fallKind ? M0.fallKind(setKeyNow(), cn) : ''; if (!FW.test(t) && FK0 !== 'sky' && FK0 !== 'swoop') return;
         // 다시보기와 같은 분류표(mech-rules.js): 전체 공격·바닥 장판·직접 뛰어 찍는 기술은 하늘에서 물체를 떨어뜨리지 않음 · 물체 모양(돌·불·얼음·결정·별·초코)도 같게
         const M = window.JAM_MECH, ZN = setKeyNow(); const FK = !o.fall && cn && M && M.fallKind ? M.fallKind(ZN, cn) : ''; if (/^(none|ground|leap|dive)$/.test(FK)) return; // dive(달라가브 강하)는 공략 3D에선 보스 모형이 직접 내려꽂힘
@@ -1591,7 +1679,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         e.fall = { grp, shadow, sz, fire, ice, r: o.r || 10 }; }); }
     // 속성 효과(불기둥·얼음 가시·회오리·낙뢰·물기둥·바위): 원형 '피할 장판'이 다 퍼지는 순간 한 번 터짐 — 리플레이와 같은 elfx.js
     { const lineOf3 = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
-      if (window.JamEL) ENT.forEach(e => { if (e.kind !== 'zone' || e.fall) return; const o = items[e.idx] || {}; if ((o.z !== 'c' && o.z !== 'band') || (o.k && o.k !== 'bad') || o.el === 0) return;
+      if (window.JamEL) ENT.forEach(e => { if (e.kind !== 'zone' || e.fall) return; const o = items[e.idx] || {}; if ((o.z !== 'c' && o.z !== 'band') || (o.k && o.k !== 'bad') || o.el === 0 || o.grow || o.sweep) return;
         const cn = STEPS[e.at] && STEPS[e.at].cast && STEPS[e.at].cast.name, el = o.el || JamEL.EL(String(o.t || o.lb || '') + ' ' + (cn || '')) || (cn ? null : JamEL.EL(lineOf3(e.at)));
         if (!el) return; e.elx = { el, r: o.r || 10 };
         // 돌진(띠): 지나간 자리를 따라 불길 · 물보라 … 여러 군데서
@@ -1603,7 +1691,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             if (!safe.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) pts.push([x, z, (ring * 90 + j * 37) % 420]); } }
           e.elx.pts = pts; e.elx.r = Math.min(14, R * 0.13); } }); }
     // 돌진(고속 돌진 · 진홍 회오리 · 분신 돌진 …): 띠 장판이 다 깔리면 시전자 모형(반투명 잔상)이 띠를 따라 한 번에 내달림 — 다시보기와 같은 분류표(mech-rules.js의 'charge')
-    { ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (o.z !== 'band' || (o.k && o.k !== 'bad') || o.rush === 0 || !window.JamMD) return;
+    { ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (o.z !== 'band' || (o.k && o.k !== 'bad') || o.rush === 0 || o.sweep || !window.JamMD) return;
         const M = window.JAM_MECH, cA = k => STEPS[k] && STEPS[k].cast, c = cA(e.at) || cA(e.at + 1) || cA(e.at - 1) || cA(e.at - 2) || cA(e.at - 3); if (!c || !c.name || !M || !M.fallKind) return;
         if (!o.rush && M.fallKind(setKeyNow(), c.name) !== 'charge') return;
         const who = (M.chargeOf && M.chargeOf(setKeyNow(), c.name)) || {}, nm = String(who.who || c.boss || '').replace(/#\d+$/, ''), A = xy(o.a), Bp = xy(o.b);
@@ -1647,6 +1735,31 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         d -= seg[k];
       }
     }
+    let KBRING = null; // 넉백 시작점에서 퍼지는 고리(하나를 다시 씀)
+    // 번개 · 빛기둥(bolt): 단계 안 시간 u 로만 정해짐 → 느린 재생 · 뒤로 가기 · 다시 보기에도 같은 모습. 물체는 모아 두고 다시 씀
+    const BOLTP = [], BOLT_H = 150;
+    function boltObj(k) { if (BOLTP[k]) return BOLTP[k];
+      const g = new T.Group(), add = m => { m.renderOrder = 30; g.add(m); return m; }, AB = (c, op) => track(new T.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }));
+      // 갈지자 번개 줄기(굵은 빛 + 가는 흰 심) · 늘 같은 모양이 되게 k 로 흔듦
+      const pts = []; for (let j = 0; j <= 9; j++) { const y = BOLT_H * (1 - j / 9), s = j === 0 || j === 9 ? 0 : 1; pts.push(V(Math.sin(k * 2.3 + j * 1.7) * 5 * s, y, Math.cos(k * 1.1 + j * 2.9) * 5 * s)); }
+      const path = new T.CurvePath(); for (let j = 1; j < pts.length; j++) path.add(new T.LineCurve3(pts[j - 1], pts[j]));
+      const glow = add(new T.Mesh(track(new T.TubeGeometry(path, 54, 2.4, 6, false)), AB('#ffe066', 0.5))), core = add(new T.Mesh(track(new T.TubeGeometry(path, 54, 0.75, 5, false)), AB('#ffffff', 1)));
+      const beamG = track(new T.CylinderGeometry(1, 1, BOLT_H, 28, 1, true)); beamG.translate(0, BOLT_H / 2, 0); const beam = add(new T.Mesh(beamG, AB('#fff1a8', 0.8)));
+      const flash = add(new T.Mesh(track(new T.CircleGeometry(1, 40)), AB('#ffe066', 0.8))); flash.rotation.x = -Math.PI / 2; flash.position.y = 0.6;
+      const ring = add(new T.Mesh(track(new T.RingGeometry(0.82, 1, 56)), AB('#ffe066', 0.9))); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.7;
+      g.visible = false; ROOT.add(g); return (BOLTP[k] = { g, glow, core, beam, flash, ring }); }
+    function drawBolts(i, u) {
+      const B = i > 0 && STEPS[i] && STEPS[i].boltS, uu = u == null ? 1 : u; let n = 0;
+      if (B) B.groups.forEach((grp, gk) => { const p = (uu - (B.t + gk * B.gap)) / B.len; if (p < 0 || p >= 1) return;
+        grp.forEach(tgt => { let x, z; if (typeof tgt === 'string') { const g = pawns[tgt] ? pawns[tgt].g : (unitBy(tgt) || {}).g; if (!g || !g.visible) return; x = g.position.x; z = g.position.z; } else { const q = ptOf(tgt); if (!q) return; [x, z] = q; }
+          const O = boltObj(n++), c = B.c, r = B.r; O.g.visible = true; O.g.position.set(x, heightAt(x, z), z); O.g.rotation.y = gk * 1.3;
+          [O.glow, O.flash, O.ring, O.beam].forEach(m => m.material.color.set(c));
+          const isB = B.kind === 'bolt'; O.glow.visible = O.core.visible = isB && (p < 0.12 || (p > 0.2 && p < 0.5)); O.beam.visible = !isB;
+          if (isB) { O.glow.material.opacity = 0.55 * (1 - p); O.core.material.opacity = 1 - p * 0.6; }
+          else { const d = clamp01(p / 0.18), k = clamp01((p - 0.18) / 0.82); O.beam.scale.set(r * (1 - 0.65 * k), d, r * (1 - 0.65 * k)); O.beam.position.y = BOLT_H * (1 - d); O.beam.material.opacity = 0.8 * (1 - k); }
+          O.flash.scale.setScalar(r * 1.7 * (1 + p * 0.6)); O.flash.material.opacity = 0.85 * (1 - p) * (p < 0.05 ? p / 0.05 : 1);
+          O.ring.scale.setScalar(3 + p * r * 3.2); O.ring.material.opacity = 0.9 * (1 - p); }); });
+      for (let k = n; k < BOLTP.length; k++) BOLTP[k].g.visible = false; }
     const MKG = {}; // 롤별 머리 위 징(보석)
     // 징 색: mkc 가 글자 하나면 모두 그 색, {롤: 색, '*': 나머지} 이면 사람마다 (없으면 보라)
     const mkColOf = (x, r) => { const M = x && x.mkc; return M && typeof M === 'object' ? (M[r] || M['*'] || '#c13cff') : (M || '#c13cff'); };
@@ -1688,7 +1801,15 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           else if (i === 0) q = e.pos[0];
           else if (e.paths[i]) q = alongPath(e.paths[i], easeIO(STEPS[i] && STEPS[i].mvAfter ? clamp01((u - 0.45) / 0.55) : u));
           else { const a = e.pos[i - 1], b = e.pos[i], f = easeIO(STEPS[i] && STEPS[i].mvAfter ? clamp01((u - 0.45) / 0.55) : u); q = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
-          { const hop = i > 0 && STEPS[i] && STEPS[i].hop && !(e.paths[i]);
+          // 넉백(kb): t0 까지는 걸어가고(mv) → 그 자리에서 밀려 미끄러짐(빨리 출발해 서서히 멈춤) · 밀리는 동안 몸이 뒤로 젖혀짐
+          const KB = i > 0 && STEPS[i] && STEPS[i].kbP && STEPS[i].kbP.get(e);
+          if (KB) { const S = STEPS[i].kbS, uu = u == null ? 1 : u;
+            if (uu < S.t0) { if (e.paths[i]) q = alongPath(e.paths[i], easeIO(uu / S.t0)); else { const a = e.pos[i - 1], f = easeIO(clamp01(uu / Math.max(0.05, S.t0))); q = [a[0] + (KB.s[0] - a[0]) * f, a[1] + (KB.s[1] - a[1]) * f]; } e.g.rotation.x = e.g.rotation.z = 0; }
+            else { const k = clamp01((uu - S.t0) / Math.max(0.05, S.t1 - S.t0)), b = KB.pts[KB.pts.length - 1], dx = b[0] - KB.s[0], dz = b[1] - KB.s[1], L = Math.hypot(dx, dz) || 1, a = REDUCED ? 0 : 0.38 * Math.sin(Math.PI * k);
+              q = alongPath([KB.s, ...KB.pts], easeO(k)); e.g.rotation.z = dx / L * a; e.g.rotation.x = -dz / L * a; }
+            e.g.userData.kbLean = 1; }
+          else if (e.g.userData.kbLean) { e.g.rotation.x = e.g.rotation.z = 0; e.g.userData.kbLean = 0; }
+          { const hop = i > 0 && STEPS[i] && STEPS[i].hop && !(e.paths[i]) && !KB;
             if (hop && (e.pos[i - 1][0] !== e.pos[i][0] || e.pos[i - 1][1] !== e.pos[i][1])) { // 점프대: 포물선으로 날아감
               const a = e.pos[i - 1], b = e.pos[i], f = easeIO(u), ya = heightAt(a[0], a[1]), yb = heightAt(b[0], b[1]);
               const y = ya + (yb - ya) * f + Math.sin(Math.PI * f) * (STEPS[i].hop === true ? 28 : STEPS[i].hop); e.g.userData.hy = y; e.g.position.set(q[0], y, q[1]);
@@ -1738,6 +1859,24 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           z.lineMat.opacity = z.lineOp * Math.min(1, v * 4);
           z.fill.material.opacity = z.baseOp * (w + 0.7 * Math.sin(Math.PI * v));
           z.wall.scale.y = Math.max(0.001, clamp01((v - 0.35) / 0.65));
+          const uu = u == null ? 1 : u;
+          if (e.grow) { const Gr = e.grow, q = i > e.at ? 1 : i === e.at ? clamp01((uu - e.delay) / Math.max(0.05, Gr.t || 1 - e.delay)) : 0;
+            if (!Gr.w) { // 차오름: 다 찰 때까지는 원래 장판 대신 안쪽에서 바깥으로 커지는 장판
+              const W0 = Gr.waves[0], on = i === e.at && q > 0 && q < 1, fr = Gr.from + (Gr.R - Gr.from) * easeIO(q);
+              if (i === e.at && q < 1) e.g.visible = false; else if (i === e.at) { e.g.scale.set(1, 1, 1); z.fill.material.opacity = z.baseOp; z.lineMat.opacity = z.lineOp; z.wall.scale.y = 1; } // 다 차면 바로 원래 장판 모습
+              [W0.f, W0.cr, W0.wl].forEach(m => { m.visible = on; });
+              if (on) { W0.f.geometry.userData.setR(Gr.rIn, Math.max(Gr.rIn + 0.05, fr)); W0.cr.geometry.userData.setR(Math.max(Gr.rIn, fr - 1.4), Math.max(Gr.rIn + 0.05, fr)); W0.wl.scale.set(Math.max(0.05, fr), clamp01(q * 6), Math.max(0.05, fr)); } }
+            else { // 고리 충격파: 폭 w 고리가 n 번 차례로 바깥까지 · 장판 자리는 그 단계에만 옅게
+              e.g.visible = v > 0 && i === e.at; z.fill.material.opacity *= 0.3; z.lineMat.opacity *= 0.5; z.wall.scale.y = 0.001;
+              Gr.waves.forEach((W, k) => { const qk = clamp01((q - k * Gr.gap) / Math.max(0.05, 1 - (Gr.n - 1) * Gr.gap)), fr = Gr.from + (Gr.R + Gr.w - Gr.from) * qk, r0 = Math.max(Gr.rIn, fr - Gr.w), r1 = Math.min(Gr.R, fr), on = i === e.at && qk > 0 && qk < 1 && r1 > r0 + 0.2;
+                [W.f, W.cr, W.wl].forEach(m => { m.visible = on; }); if (!on) return; const a = Math.min(1, qk * 10, (1 - qk) * 10);
+                W.f.geometry.userData.setR(r0, r1); W.cr.geometry.userData.setR(Math.max(r0, r1 - 1.4), r1); W.wl.scale.set(r1, a, r1);
+                W.f.material.opacity = Math.min(0.85, z.baseOp * 1.25) * a; W.cr.material.opacity = 0.95 * a; }); } }
+          if (e.sweep) { const Sw = e.sweep, ap = Math.min(e.span, 0.15), v2 = i > e.at ? 1 : i === e.at ? clamp01((uu - e.delay) / ap) : 0, q = i > e.at ? 1 : i === e.at ? clamp01((uu - e.delay - ap) / Math.max(0.05, 1 - e.delay - ap)) : 0, w2 = easeO(v2);
+            // 장판 자리는 옅게 깔리고 → 진한 조각이 그 위를 쓸고 지나감
+            e.g.visible = v2 > 0; e.g.scale.set(0.12 + 0.88 * w2, 1, 0.12 + 0.88 * w2); z.lineMat.opacity = z.lineOp * Math.min(1, v2 * 4); z.fill.material.opacity = z.baseOp * 0.3 * w2; z.wall.scale.y = 0.001;
+            Sw.g.visible = i === e.at && q > 0 && q < 1;
+            if (Sw.g.visible) { const f = easeIO(q); if (Sw.from) Sw.g.position.set(Sw.from[0] + (Sw.to[0] - Sw.from[0]) * f, Sw.y, Sw.from[1] + (Sw.to[1] - Sw.from[1]) * f); else Sw.g.rotation.y = -(Sw.a + (Sw.b - Sw.a) * f) * Math.PI / 180; } }
         } else if (e.kind === 'tether' && e.pass) { // 줄 넘겨받기: 넘기는 단계 passU 앞에서 옛 줄이 걷히고 → 뒤에서 새 끝으로 다시 그려짐
           const o = items[e.idx] || {}, uu = u == null ? 1 : u, E = e.te.ends; E[0] = o.teP[0]; E[1] = o.teP[1]; let ov = 1;
           e.pass.forEach(p => { if (p.at < i || (p.at === i && uu >= e.passU)) { if (p.ends[0] != null) E[0] = p.ends[0]; if (p.ends[1] != null) E[1] = p.ends[1]; } });
@@ -1774,6 +1913,30 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           if (f >= 1) e.g.visible = false; }
         else if (i === g && g !== e.at) { const k = 1 - clamp01((u - 0.7) / 0.3); e.g.scale.setScalar(Math.max(0.001, k)); if (k <= 0.01) e.g.visible = false; }
         else if (e.kind === 'unit' && i < g && e.g.rotation.z) e.g.rotation.z = 0; });
+      // 날기(fly): 위에서 정한 땅 위치에 높이 · 크기 · 흐림 · 그림자를 덮어씀 (떠 있는 동안 = 반투명 · 대상 선 없음)
+      FLYU.forEach(F => { const e = F.e, g = e.g, ud = g.userData, uu = u == null ? 1 : u, sp = i > 0 && STEPS[i] && STEPS[i].flyE && STEPS[i].flyE.get(e), st0 = i > 0 ? airAt(e, i - 1) : null, st = airAt(e, i), HH = 46;
+        let y = null, op = 1, sc = null, air = !!st, land = false; const a = e.upos[Math.max(0, i - 1)], b = e.upos[i];
+        const setXZ = f => { g.position.x = a[0] + (b[0] - a[0]) * f; g.position.z = a[1] + (b[1] - a[1]) * f; };
+        if (sp && sp.m === 'up') { const f = clamp01((uu - 0.08) / 0.8), k = clamp01((f - 0.18) / 0.82), y0 = st0 === 'hover' ? HH : 0; setXZ(easeIO(k)); // 웅크림 → 솟구쳐 날아감 → 작아지며 사라짐
+          y = y0 + (f < 0.18 && !y0 ? -Math.sin(Math.PI * f / 0.18) * 4 : 0) + Math.pow(k, 1.7) * 190; sc = 1 - clamp01((f - 0.8) / 0.2) * 0.999; op = st0 === 'hover' ? 0.45 : 1; air = f > 0.18 && f < 1; if (f >= 1) g.visible = false; }
+        else if (sp && sp.m === 'hover') { const f = easeIO(clamp01((uu - 0.1) / 0.7)); setXZ(f); y = (st0 === 'hover' ? HH : 0) * (1 - f) + HH * f + (REDUCED ? 0 : Math.sin(performance.now() / 400) * 1.5 * f); op = 1 - 0.55 * f; air = f > 0.05; }
+        else if (sp && sp.m === 'down') { const f = clamp01((uu - 0.08) / 0.62), y0 = st0 === 'gone' ? 190 : st0 === 'hover' ? HH : 70; // 하늘에서 내려앉아 쿵
+          if (st0 === 'gone') { g.position.x = b[0]; g.position.z = b[1]; } else setXZ(easeIO(f)); y = y0 * Math.pow(1 - f, 2); op = st0 === 'hover' ? 0.45 + 0.55 * f : 1; sc = st0 === 'gone' ? Math.max(0.001, Math.min(1, f * 4)) : 1; air = f < 1; land = f >= 1;
+          if (i < e.at || (i === e.at && uu <= 0)) g.visible = false; else if (!(e.goneAt != null && i > e.goneAt)) g.visible = true; }
+        else if (sp && sp.m === 'jump') { const f = clamp01((uu - 0.08) / 0.72), L = Math.hypot(b[0] - a[0], b[1] - a[1]), Hj = sp.h != null ? +sp.h : Math.max(40, Math.min(110, L * 0.7)), y0 = st0 === 'hover' ? HH : 0; // 포물선으로 뛰어 내려찍음
+          setXZ(f); y = y0 * (1 - f) + Math.sin(Math.PI * f) * Hj; sc = 1 + 0.18 * Math.sin(Math.PI * f); air = f > 0 && f < 1; land = f >= 1; }
+        else if (st === 'gone') { if (i > 0) g.visible = false; }
+        else if (st === 'hover') { y = HH + (REDUCED ? 0 : Math.sin(performance.now() / 400) * 1.5); op = 0.45; }
+        if (y != null) g.position.y = heightAt(g.position.x, g.position.z) + y; if (sc != null) g.scale.setScalar(sc);
+        ud.airOp = op; ud.air = air || st === 'hover';
+        if (land && ud.fland !== i) { ud.fland = i; thud(g.position.x, g.position.z, 1); } if (!land && ud.fland === i) ud.fland = null;
+        const hgt = y != null ? Math.max(0, y) : 0, shOn = g.visible && hgt > 1 && hgt < 185; F.sh.visible = shOn;
+        if (shOn) { F.sh.position.set(g.position.x, heightAt(g.position.x, g.position.z) + 0.35, g.position.z); const k = clamp01(hgt / 190); F.sh.scale.setScalar(1 - 0.6 * k); F.sh.material.opacity = 0.42 * (1 - k * 0.8); } });
+      // 넉백 고리: 밀리기 시작하는 순간 시작점에서 퍼짐
+      { const S = i > 0 && STEPS[i] && STEPS[i].kbS, uu = u == null ? 1 : u; let R = KBRING; const p = S && S.src ? (uu - S.t0) / 0.45 : -1, on = p >= 0 && p < 1 && !REDUCED;
+        if (on && !R) { R = KBRING = new T.Group(); [[0.86, 1, 0.9], [0.6, 0.66, 0.5]].forEach(([r0, r1, op]) => { const m = new T.Mesh(track(new T.RingGeometry(r0, r1, 64)), track(new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide }))); m.rotation.x = -Math.PI / 2; m.userData.op = op; R.add(m); }); R.renderOrder = 4; G.zones.add(R); }
+        if (R) { R.visible = on; if (on) { R.position.set(S.src[0], heightAt(S.src[0], S.src[1]) + 0.9, S.src[1]); R.scale.setScalar(4 + easeO(p) * S.reach); R.children.forEach(m => { m.material.opacity = m.userData.op * (1 - p); }); } } }
+      drawBolts(i, u);
       // 어그로: 그 단계까지 마지막으로 지정된 탱커
       let ag = agLocal || aggroOf();
       for (let j = 0; j <= i; j++) if (STEPS[j].aggro) ag = STEPS[j].aggro;
@@ -1851,7 +2014,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         pawnsE.forEach(e => {
           const nm = map[e.role] != null ? map[e.role] : (map['*'] != null && /^D/.test(e.role) ? map['*'] : null);
           if (!nm || n >= 16 || !e.g.visible) return;
-          const u = unitBy(nm); if (!u || !u.g.visible) return;
+          const u = unitBy(nm); if (!u || !u.g.visible || u.g.userData.air) return; // 떠 있는 유닛(fly)은 대상 불가
           const a = e.g.position, b = u.g.position, k = n * 6;
           tgPos[k] = a.x; tgPos[k + 1] = 1.2; tgPos[k + 2] = a.z; tgPos[k + 3] = b.x; tgPos[k + 4] = 1.2; tgPos[k + 5] = b.z; n++;
         });
@@ -2612,7 +2775,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           return { at: e.at, gone: e.goneAt == null ? null : e.goneAt, ends: o.teP ? o.teP.map(ds) : null, pass: (e.pass || []).map(p => [p.at].concat(p.ends.map(ds))) }; }),
         mkc: STEPS.map(x => { if (!x.mk) return null; const rs = Array.isArray(x.mk) ? x.mk : Object.keys(x.mk); const M = x.mkc;
           return Object.fromEntries(rs.map(r => [r, M && typeof M === 'object' ? (M[r] || M['*'] || '#c13cff') : (M || '#c13cff')])); }),
-        uface: STEPS.map(x => x.uface || null), look: unitsE.map(e => (items[e.idx] || {}).look == null ? null : (items[e.idx] || {}).look) }; };
+        uface: STEPS.map(x => x.uface || null), look: unitsE.map(e => (items[e.idx] || {}).look == null ? null : (items[e.idx] || {}).look),
+        // 날기 · 넉백 · 번개 · 퍼지는 고리 · 쓸기 (쓰는 카드에만 칸이 생김 → 안 쓰는 카드 덤프는 예전과 똑같음)
+        ...(STEPS.some(x => x.flyE) ? { fly: STEPS.map(x => x.flyE ? [...x.flyE].map(([e, c]) => [(items[e.idx] || {}).b, c.m]) : null) } : {}),
+        ...(STEPS.some(x => x.kbP) ? { kb: STEPS.map(x => x.kbP ? [...x.kbP].map(([e, v]) => [e.role, r1(v.pts[v.pts.length - 1])]) : null) } : {}),
+        ...(STEPS.some(x => x.boltS) ? { bolt: STEPS.map(x => x.boltS ? [x.boltS.kind, x.boltS.groups.map(g => g.length)] : null) } : {}),
+        ...(ENT.some(e => e.grow || e.sweep) ? { zfx: ENT.filter(e => e.grow || e.sweep).map(e => [e.at, e.grow ? 'grow' + (e.grow.w ? ':' + e.grow.n : '') : 'sweep']) } : {}) }; };
     if (camState) { camera.position.copy(camState.pos); controls.target.copy(camState.target); controls.update(); }
     else {
       const [qp, qt] = VIEWS.quarter();
@@ -2798,6 +2966,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         lg.setDrawRange(0, nl * 2); lg.attributes.position.needsUpdate = nl > 0; lines.visible = nl > 0;
       };
     })();
+    // 떠 있는 유닛(fly hover · 오르내리는 중) 흐리게: 그리기 직전에 투명도를 곱하고 그린 뒤 되돌림 (가림 풀기 OCC 와 같은 방식)
+    const airPre = () => FLYU.forEach(F => { const k = F.e.g.userData.airOp, on = k != null && k < 0.999 && F.e.g.visible;
+      if (on !== !!F.on) { F.on = on; F.mats.forEach(m => { if (on) { m.userData.airT = m.transparent; m.transparent = true; } else if (m.userData.airT != null) { m.transparent = m.userData.airT; delete m.userData.airT; } m.needsUpdate = true; }); }
+      if (on) { F.mats.forEach((m, j) => { F.op[j] = m.opacity; m.opacity *= k; }); F.faded = 1; } });
+    const airPost = () => FLYU.forEach(F => { if (!F.faded) return; F.faded = 0; F.mats.forEach((m, j) => { m.opacity = F.op[j]; }); });
     (function loop() {
       raf = requestAnimationFrame(loop);
       const t = clock.getElapsedTime();
@@ -2830,9 +3003,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           w.tile.scale.set(1 + 0.18 * k, 1 + 0.18 * k, 1); w.beam.scale.y = 1 + 0.6 * k; w.tag.position.y = w.ty + 6 * k; }
         else if (w.beam.scale.y !== 1) { w.tile.scale.set(1, 1, 1); w.beam.scale.y = 1; w.tag.position.y = w.ty; } });
       controls.update();
-      { const q0 = OCCT && performance.now(); camera.updateMatrixWorld(); OCC.pre(t); const q1 = OCCT && performance.now(); DCL(); if (OCCT) { const q2 = performance.now(); OCCT.occ += q1 - q0; OCCT.dcl += q2 - q1; OCCT.mx = Math.max(OCCT.mx, q2 - q0); OCCT.n++; } }
+      { const q0 = OCCT && performance.now(); camera.updateMatrixWorld(); airPre(); OCC.pre(t); const q1 = OCCT && performance.now(); DCL(); if (OCCT) { const q2 = performance.now(); OCCT.occ += q1 - q0; OCCT.dcl += q2 - q1; OCCT.mx = Math.max(OCCT.mx, q2 - q0); OCCT.n++; } }
       renderer.render(scene, camera);
-      OCC.post();
+      OCC.post(); airPost();
       if (EDIT) placeHandles();
       // 계속 프레임을 재서(60프레임마다) 평균 40fps 아래면 화질을 한 단계씩 내림 → 전체화면·연속 재생에서도 안 끊기게
       if (QLV < 3) {

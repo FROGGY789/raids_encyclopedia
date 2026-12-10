@@ -1018,7 +1018,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   /* ---------- 대시보드(ACT): 공대원 각자의 점수 흐름 ----------
    * ACT 전투마다 파티 전원을 같은 기준으로 한 번 분석해 이 PC에 저장(분석은 FFLogs 를 안 써서 공짜). 규칙이 바뀌면 ACT_V 를 올려 다시 계산 */
   // 점수 저장 칸 이름·버전은 review-fight.js(JamFight) 하나에서 — 트라이 비교(act-live.js)와 같은 값
-  const ACT_SC = 'jamkeon.act.scores', WHO_D = 'jamkeon.dash.who';
+  // 점수 저장 칸·규칙 버전은 review-fight.js(JamFight) 하나에만 둠 — act-live.js 파티 점수와 같은 값 (review.js 가 먼저 불려서 쓸 때 읽음)
+  const actSC = () => (window.JamFight && window.JamFight.ACT_SC) || 'jamkeon.act.scores', WHO_D = 'jamkeon.dash.who';
   const actV = () => (window.JamFight && window.JamFight.SCORE_V) || 0;
   // 점수 설명 (review-fight.js scoreOf 의 실제 항목과 맞춤)
   const SCORE_DESC = '실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD 적용·재사용 기술·기믹 처리·딜사이클·생존·시너지 맞추기(+ 힐러는 오버힐, 그 밖엔 도트 유지)를 100점으로 매김. 기믹 실수는 맞은 횟수가 아니라 실수한 번 수로, 전멸이 시작된 뒤 일은 안 셈.';
@@ -1030,7 +1031,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       L.push({ id: x.id, month: x.m, start: x.start, dur: x.dur, zone: e.zone, boss: e.zone, kind: window.JamLive.zoneKind(e.zone), result: x.kill ? 'kill' : 'wipe', bossPct: x.pct }); }));
     L.sort((p, q) => q.start - p.start);
     // 버전이 다르거나 · 지난번에 오류로 못 낸 판(err)은 다시 계산 (잠깐 못 읽은 걸 영원히 기억하지 않게)
-    const ACT_V = actV(), C = lsGet(ACT_SC, {}); const todo = L.filter(r => !C[r.id] || C[r.id].v !== ACT_V || C[r.id].err);
+    const ACT_V = actV(), C = lsGet(actSC(), {}); const todo = L.filter(r => !C[r.id] || C[r.id].v !== ACT_V || C[r.id].err);
     if (todo.length && !actBusy) {
       actBusy = true;
       try {
@@ -1043,9 +1044,9 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
             const kind = r.kind || window.JamLive.zoneKind(r.zone);
             C[r.id] = { v: ACT_V, id: r.id, month: r.month, at: r.start, zone: r.zone, kind, boss: kind === '던전' ? (r.boss || r.zone) : r.zone, fightBoss: r.boss, kill: r.result === 'kill', pct: r.bossPct, dur: r.dur, me: meN, party: x ? x.party : [] };
           } catch (e) { C[r.id] = { v: ACT_V, id: r.id, err: e.message, party: [] }; }
-          if (i % 5 === 4) lsSet(ACT_SC, C);
+          if (i % 5 === 4) lsSet(actSC(), C);
         }
-      } finally { actBusy = false; lsSet(ACT_SC, C); }
+      } finally { actBusy = false; lsSet(actSC(), C); }
     }
     return { C, L };
   }
