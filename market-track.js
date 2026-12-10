@@ -715,5 +715,6 @@
   }
   // 🛒 장바구니가 같이 쓰는 것: 재료 기록(data: undefined = 받는 중) · 판단(analyze) · ⚡ 지금 시세(refreshLive)
   window.JamMarketTrack = { mount, use(api) { if (!A) A = api; }, data: id => A ? dataOf(+id) : undefined, analyze, refreshLive, SIG,
-    liveState: () => ({ busy: liveBusy, msg: liveMsg }), liveOf: id => live[id] || null };
+    liveState: () => ({ busy: liveBusy, msg: liveMsg }), liveOf: id => live[id] || null,
+    ready: ids => Promise.all(ids.map(id => shard(+id).catch(() => null))) };
 })();
