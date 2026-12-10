@@ -2544,10 +2544,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       for (let j = n; j < HLX.rings.length; j++) HLX.rings[j].visible = false;
     }
     /* --- 가림 풀기: 큰 보스(넬 · 바하무트 · 트윈타니아 …)가 말 · 징 · 장판 · 글자를 가리면 그 보스만 반투명하게 ---
-       4프레임마다 카메라 → 대상 중심으로 광선을 쏴서 (상자 → 실제 면 순서로) 막는 큰 유닛을 찾음. 그리기 직전에만 투명도를 곱하고
+       5프레임마다 카메라 → 대상 중심으로 광선을 쏴서 (유닛 상자 → 부품 상자 → 실제 면 순서로) 막는 큰 유닛을 찾음. 그리기 직전에만 투명도를 곱하고
        그린 뒤 바로 되돌려서, 모델 애니메이션이 매 프레임 바꾸는 opacity · 정리(dispose)는 그대로 둠 */
+    const OCCT = /a3ddebug/.test(location.search) ? (window.__a3dOccT = { occ: 0, dcl: 0, mx: 0, n: 0 }) : null; // 디버그: 가림 · 겹침 처리에 쓴 시간
     const OCC = (() => {
-      const FADE = 0.3, info = new Map(), owner = new Map(), rc = new T.Raycaster(), ray = rc.ray, wb = new T.Box3(), tb = new T.Box3(), hit = V(0, 0, 0), P = V(0, 0, 0), dir = V(0, 0, 0), m4 = new T.Matrix4();
+      const FADE = 0.3, info = new Map(), owner = new Map(), rc = new T.Raycaster(), ray = rc.ray, wb = new T.Box3(), tb = new T.Box3(), hit = V(0, 0, 0), P = V(0, 0, 0), m4 = new T.Matrix4(), lr = new T.Ray(), hits = [];
       let fr = 0, faded = [];
       function infoOf(e) {
         const g = e.g; let I = info.get(g); if (I) return I;
@@ -2587,15 +2588,29 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const cam = camera.position;
         bigs.forEach(([g, I]) => {
           wb.copy(I.lb).applyMatrix4(g.matrixWorld);
-          let blk = false, meshes = null;
-          for (let k = 0; k < pts.length && !blk; k++) {
+          const cand = [];
+          for (let k = 0; k < pts.length; k++) { // 1) 유닛 전체 상자에 걸리는 대상만
             const q = pts[k]; if (q[3] === g) continue;
             P.set(q[0], q[1], q[2]); const d = P.distanceTo(cam); if (d < 1) continue;
-            dir.subVectors(P, cam).divideScalar(d); ray.origin.copy(cam); ray.direction.copy(dir);
-            if (!ray.intersectBox(wb, hit) || hit.distanceTo(cam) > d - 1) continue;
-            if (!meshes) meshes = I.meshes.filter(visUp);
-            rc.near = 0; rc.far = d - 1.5;
-            if (rc.intersectObjects(meshes, false).length) blk = true;
+            ray.origin.copy(cam); ray.direction.subVectors(P, cam).divideScalar(d);
+            if (ray.intersectBox(wb, hit) && hit.distanceTo(cam) < d - 1) cand.push([ray.direction.clone(), d]);
+          }
+          let blk = false;
+          if (cand.length) {
+            // 2) 부품마다 자기 좌표의 상자로 거르고 3) 걸린 부품만 실제 면 검사
+            const meshes = I.meshes.filter(visUp);
+            for (let m = 0; m < meshes.length && !blk; m++) {
+              const o = meshes[m], bb = o.geometry.boundingBox; if (!bb) continue;
+              m4.copy(o.matrixWorld).invert();
+              for (let k = 0; k < cand.length && !blk; k++) {
+                const [dv, d] = cand[k];
+                lr.origin.copy(cam); lr.direction.copy(dv); lr.applyMatrix4(m4);
+                if (!lr.intersectBox(bb, hit)) continue;
+                if (hit.applyMatrix4(o.matrixWorld).distanceTo(cam) > d - 1.5) continue;
+                ray.origin.copy(cam); ray.direction.copy(dv); rc.near = 0; rc.far = d - 1.5; hits.length = 0;
+                o.raycast(rc, hits); if (hits.length) blk = true;
+              }
+            }
           }
           if (blk) { I.want = FADE; I.hold = t + 0.45; } else if (t >= I.hold) I.want = 1;
         });
@@ -2607,7 +2622,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       }
       return {
         pre(t) {
-          if (fr++ % 4 === 0) check(t);
+          if (fr++ % 5 === 0) check(t);
           faded = [];
           info.forEach(I => {
             if (!I.big) return;
@@ -2705,7 +2720,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           w.tile.scale.set(1 + 0.18 * k, 1 + 0.18 * k, 1); w.beam.scale.y = 1 + 0.6 * k; w.tag.position.y = w.ty + 6 * k; }
         else if (w.beam.scale.y !== 1) { w.tile.scale.set(1, 1, 1); w.beam.scale.y = 1; w.tag.position.y = w.ty; } });
       controls.update();
-      camera.updateMatrixWorld(); OCC.pre(t); DCL();
+      { const q0 = OCCT && performance.now(); camera.updateMatrixWorld(); OCC.pre(t); const q1 = OCCT && performance.now(); DCL(); if (OCCT) { const q2 = performance.now(); OCCT.occ += q1 - q0; OCCT.dcl += q2 - q1; OCCT.mx = Math.max(OCCT.mx, q2 - q0); OCCT.n++; } }
       renderer.render(scene, camera);
       OCC.post();
       if (EDIT) placeHandles();

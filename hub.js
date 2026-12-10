@@ -35,9 +35,9 @@
 .jh-bub{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;opacity:0;transform:translate(var(--bx,0),var(--by,0)) scale(.55);transform-origin:var(--ox,0) var(--oy,100%);transition:opacity .16s,transform .24s cubic-bezier(.3,1.5,.5,1)}
 .jh-bub.on{opacity:1;transform:translate(var(--bx,0),var(--by,0)) scale(1)}
 .jh-bub svg{position:absolute;left:0;top:0;overflow:visible}
-.jh-bub span{position:relative;display:block;padding:11px 20px 12px;white-space:nowrap;font:800 19px/1.15 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.02em;color:#10244a}
-.jh-bub.long span{white-space:normal;max-width:min(380px,calc(100vw - 40px));padding:10px 16px 11px;font:650 14px/1.55 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
-.jh-bub.mid span{padding:8px 15px 9px;font:750 15px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
+.jh-bub span{position:relative;display:block;padding:12px 20px 11px;white-space:nowrap;font:800 19px/1.15 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.02em;color:#10244a}
+.jh-bub.long span{white-space:normal;max-width:min(380px,calc(100vw - 40px));padding:11px 16px 10px;font:650 14px/1.55 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+.jh-bub.mid span{padding:9px 15px 8px;font:750 15px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jh-bub.sm span{padding:6px 13px 7px;font:750 13.5px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
 @media(hover:none){.jh-bub{display:none}}
 @media(max-width:560px){.jh-cards{gap:22px 26px;max-width:340px}.jh-card{width:min(36vw,150px)}}
