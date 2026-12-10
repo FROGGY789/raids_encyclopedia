@@ -327,7 +327,7 @@
       else if (pf >= 2 && g.pack / pf >= .6) fix.push('흩어지는 자리(산개 위치)를 미리 정해 두고, 콜이 나오면 바로 자기 자리로.', '장판 예고가 보이면 무리째로 한 칸 옮기는 연습.');
       else fix.push('공략 카드의 처리 순서를 한 번 같이 읽고 다음 트라이 들어가기.', '이 기믹 직전에 콜 한 번 ("다음 ○○!") 넣기.');
       if (g.deaths >= 2) fix.push('사망까지 이어진 기믹이라 맞은 사람이 나와도 바로 부활·경감으로 이어 받는 순서도 정해 두기.');
-      I.push({ sev, ic: '🎯', t: g.deaths || g.wipes ? `「${nm}」에서 계속 무너짐` : `「${nm}」 피격이 반복됨`, ch: [`${tr}/${N}트`, g.deaths ? `사망 ${g.deaths}` : null, g.hits ? `피격 ${g.hits}` : null, g.wipes ? ['r', `전멸 시작 ${g.wipes}번`] : null].filter(Boolean), what, seen, seenG, fix, nl: g.n, rp: g.ex });
+      I.push({ sev, ic: '🎯', t: g.deaths || g.wipes ? `「${nm}」에서 계속 무너짐` : `「${nm}」 피격이 반복됨`, ch: [`${tr}/${N}트`, g.deaths ? `사망 ${g.deaths}` : null, g.hits ? `피격 ${g.hits}` : null, g.wipes ? ['r', `전멸 시작 ${g.wipes}번`] : null].filter(Boolean), what, seen, seenG, fix, nl: g.n, rp: g.ex, kd: 'pain', cnt: g.hits + g.deaths, far: g.far, pack: g.pack, trN: tr, dth: g.deaths, wp: g.wipes });
     });
     // ② 전체 공격 경감 (안 씀 · 몰아 씀)
     const B = new Map(), TB = new Map();
@@ -346,14 +346,14 @@
       const fix = ['쿨표(외생기 표)에 이 공격을 한 줄 넣고, 「탱커 리프라이절 + 캐스터 애디 + 파티 경감 1개」처럼 2~3개를 미리 배정하기.'];
       if (o) fix.push(`대신 「${KN(o.n)}」에는 경감이 평균 ${r1(o.avg)}개나 몰려 있었어요 — 거기서 하나를 빼서 여기로 옮기면 딱 맞습니다.`);
       fix.push('힐러는 이 공격 10초 전 보호막(전개·성스러운 장막 류)을 미리.');
-      I.push({ sev: q.none * 2 + q.dead * 4, ic: '🛡️', t: `전체 공격 「${nm}」 — 경감 없이 맞은 게 ${q.none}번`, ch: [`${q.c}번 중 ${q.none}번 맨몸`, q.dead ? ['r', `사망 ${q.dead}`] : null].filter(Boolean), what, seen, fix, nl: q.n, rp: q.ex });
+      I.push({ sev: q.none * 2 + q.dead * 4, ic: '🛡️', t: `전체 공격 「${nm}」 — 경감 없이 맞은 게 ${q.none}번`, ch: [`${q.c}번 중 ${q.none}번 맨몸`, q.dead ? ['r', `사망 ${q.dead}`] : null].filter(Boolean), what, seen, fix, nl: q.n, rp: q.ex, kd: 'raid', cnt: q.none, all: q.c, dth: q.dead });
     });
     heavy.filter(h => !BL.some(q => q.none >= 1 && q.none / q.c >= .3) || h.avg >= 5).slice(0, 1).forEach(h => {
       const nm = KN(h.n);
       I.push({ sev: 3 + Math.min(3, h.c / 2), ic: '🧮', t: `「${nm}」에 경감이 몰림 (평균 ${r1(h.avg)}개)`, ch: [`${h.c}번 나옴`, `평균 경감 ${r1(h.avg)}개`],
         what: [`「${nm}」 때마다 경감·적 약화가 평균 ${r1(h.avg)}개 겹쳐 켜져 있었어요.`, '피해를 줄이는 효과는 겹칠수록 체감이 줄어서, 4개를 넘기면 한두 개는 사실상 남는 쿨입니다.'],
         seen: ['겹친 쿨이 다음 큰 공격 때 아직 돌아오지 않으면, 그 공격을 맨몸으로 맞게 돼요.'],
-        fix: ['여기엔 2~3개만 쓰고, 나머지는 다음 전체 공격용으로 아껴 두기.', '「누가 어떤 공격에 무엇을」 쿨표를 한 장 만들어 공유하면 겹침·빈칸이 한 번에 사라져요.'], nl: h.n });
+        fix: ['여기엔 2~3개만 쓰고, 나머지는 다음 전체 공격용으로 아껴 두기.', '「누가 어떤 공격에 무엇을」 쿨표를 한 장 만들어 공유하면 겹침·빈칸이 한 번에 사라져요.'], nl: h.n, kd: 'heavy', cnt: h.c, avg: h.avg });
     });
     // ③ 탱버
     [...TB.values()].filter(q => q.none >= 2 || q.dead).forEach(q => {
@@ -361,7 +361,7 @@
       I.push({ sev: q.none * 2 + q.dead * 4, ic: '🪨', t: `탱버 「${nm}」 생존기 없이 받음 ${q.none}번`, ch: [`${q.none}번`, q.dead ? ['r', `사망 ${q.dead}`] : null].filter(Boolean),
         what: [`큰 탱버 「${nm}」${api.JO(nm, '를')} 생존기·경감 없이 받은 게 ${q.none}번이에요.`, q.dead ? `그중 사망으로 이어진 게 ${q.dead}번.` : '다행히 버텼지만 힐러 쪽 부담이 크게 튀는 구간이에요.'],
         seen: ['탱커 혼자의 문제가 아니라 파티 쿨표 문제예요 — 생존기 순서가 정해져 있지 않으면 쿨이 엇갈립니다.'],
-        fix: ['탱버마다 「탱커 생존기 하나 + 힐러 단일 외생기 하나」를 짝지어 쿨표에 넣기.', '탱버 직전 콜: "탱버 3초!"'], nl: q.n, rp: q.ex });
+        fix: ['탱버마다 「탱커 생존기 하나 + 힐러 단일 외생기 하나」를 짝지어 쿨표에 넣기.', '탱버 직전 콜: "탱버 3초!"'], nl: q.n, rp: q.ex, kd: 'tb', cnt: q.none, dth: q.dead });
     });
     // ⑥ 대상자 장판 휘말림: 한 사람에게 찍힌 공격이 곁에 있던 사람까지 맞힘 (누가 맞았나만 세던 예전 방식으로는 '피할 기믹'으로만 보였음)
     { const SP = new Map(); D.forEach(d => (d.spl || []).forEach(q => { const g = SP.get(q.n) || SP.set(q.n, { n: q.n, c: 0, x: 0, dead: 0, tr: new Set(), h1: 0, h2: 0 }).get(q.n); g.c++; g.x += q.x.length; g.dead += (q.d || []).length; g.tr.add(d.id); if (H1.includes(d)) g.h1++; else g.h2++;
@@ -372,31 +372,31 @@
         const seen = [g.c >= 2 ? `${tr}트에 걸쳐 반복 — 빠지는 방향·타이밍 미정` : '한 번 나온 실수 — 늦게 빠졌거나 무리 쪽으로 빠짐'];
         if (N >= 3 && g.c >= 2) seen.push(g.h2 < g.h1 ? `후반엔 ${g.h1} → ${g.h2}번으로 줄어드는 중 👍` : g.h2 > g.h1 ? `후반에 ${g.h1} → ${g.h2}번으로 늘었어요.` : `전반·후반 둘 다 ${g.h1}번.`);
         const fix = ['대상자: 징 뜨는 즉시 정해 둔 바깥 자리로 혼자', '나머지: 대상자 쪽 금지 · 정해진 자리 유지', '탱커: 대상 아니면 보스 끌고 거리 두기'];
-        I.push({ sev: g.c * 2 + g.dead * 5 + tr, ic: '💥', t: `「${nm}」 대상자 곁에서 같이 맞음${g.dead ? ' → 사망까지' : ''}`, ch: [`${tr}/${N}트`, `${g.c}번`, `휘말림 ${g.x}명`, g.dead ? ['r', `사망 ${g.dead}`] : null].filter(Boolean), what, seen, fix, nl: g.n, rp: g.ex }); }); }
+        I.push({ sev: g.c * 2 + g.dead * 5 + tr, ic: '💥', t: `「${nm}」 대상자 곁에서 같이 맞음${g.dead ? ' → 사망까지' : ''}`, ch: [`${tr}/${N}트`, `${g.c}번`, `휘말림 ${g.x}명`, g.dead ? ['r', `사망 ${g.dead}`] : null].filter(Boolean), what, seen, fix, nl: g.n, rp: g.ex, kd: 'spl', cnt: g.c, dth: g.dead, xN: g.x }); }); }
     // ④ 회복 늦음
     const hd = D.reduce((a, d) => a + d.healDeaths, 0);
     if (hd >= 2) I.push({ sev: hd * 2, ic: '💚', t: '맞기 전 HP가 낮아서 쓰러짐', ch: [`${hd}번`],
       what: [`HP 덜 찬 채로 다음 공격 맞고 사망 ${hd}번`],
       seen: ['주로 큰 공격 직후 연타·장판 구간', '회복이 한 박자 늦음'],
-      fix: ['전체 공격 직후 → 범위 회복 먼저', '다음 큰 공격 전 HP 90% 이상 채우기', '딜러도 자기 회복기(내실·이차 바람)를 이 구간에'] });
+      fix: ['전체 공격 직후 → 범위 회복 먼저', '다음 큰 공격 전 HP 90% 이상 채우기', '딜러도 자기 회복기(내실·이차 바람)를 이 구간에'], kd: 'heal', cnt: hd });
     // ⑤ 시너지
     const bn = D.reduce((a, d) => a + d.burst.n, 0), bs = D.reduce((a, d) => a + d.burst.synced, 0), bl = D.reduce((a, d) => a + d.burst.late, 0), bm = D.reduce((a, d) => a + d.burst.miss, 0);
     if (bn >= 2 && bs / bn < .7 && bl + bm >= 3) I.push({ sev: Math.min(8, bn - bs), ic: '⏱️', t: '시너지(2분 버스트)가 따로 놀았음', ch: [`${bn}번 중 ${bn - bs}번 어긋남`],
       what: [`버스트 구간 ${bn}번 중 ${bn - bs}번은 시너지가 4초 넘게 어긋나거나 빠졌어요 (늦음 ${bl}번 · 안 씀 ${bm}번).`],
       seen: ['기믹 이동과 겹치는 버스트에서 특히 흩어져요 — 시너지는 겹칠 때만 곱해져서 따로 쓰면 손해가 큽니다.'],
-      fix: ['버스트 직전 "시너지 3·2·1" 콜로 맞추기.', '기믹 때문에 늦어질 버스트는 모두 같이 몇 초 미루기로 정해 두기.'] });
+      fix: ['버스트 직전 "시너지 3·2·1" 콜로 맞추기.', '기믹 때문에 늦어질 버스트는 모두 같이 몇 초 미루기로 정해 두기.'], kd: 'burst', cnt: bn - bs, all: bn });
     // ⑥ 연쇄 붕괴
     const cas = D.filter(d => d.wipe && d.wipe.chain >= 4);
     if (cas.length >= 2) I.push({ sev: cas.length * 2, ic: '🧱', t: '한 명 쓰러지면 줄줄이 무너짐', ch: [`${cas.length}판`],
       what: [`전멸한 판 중 ${cas.length}판은 첫 사망 뒤 몇 초 만에 4명 넘게 연달아 쓰러졌어요.`],
       seen: ['쉐어 인원이 모자라거나, 쓰러진 사람의 역할(탱·힐)이 비면서 바로 다음 기믹이 터지는 패턴.'],
-      fix: ['첫 사망이 나오면 콜: 누가 부활하는지, 쉐어는 누가 대신 들어가는지 미리 정해 두기.', '리밋 브레이크 3단(탱/힐)을 "몇 명 쓰러지면 쓴다"로 약속.'] });
+      fix: ['첫 사망이 나오면 콜: 누가 부활하는지, 쉐어는 누가 대신 들어가는지 미리 정해 두기.', '리밋 브레이크 3단(탱/힐)을 "몇 명 쓰러지면 쓴다"로 약속.'], kd: 'chain', cnt: cas.length });
     // ⑦ 시간 초과
     const to = D.filter(d => d.timeout).length;
     if (to) I.push({ sev: to * 4, ic: '⌛', t: '다 쓰러지지 않았는데 끝난 판', ch: [`${to}판`],
       what: [`사람이 절반도 안 쓰러졌는데 끝난 판이 ${to}번 — 시간 초과(딜 체크)이거나 중간에 포기한 판이에요.`],
       seen: ['딜 체크라면 버스트 맞추기 · 사망 줄이기만으로도 몇 퍼센트는 바로 당겨져요.'],
-      fix: ['버스트(시너지) 정렬과 기믹 중 GCD 이어 가기부터.', '탱커·힐러도 남는 GCD를 딜로.'] });
+      fix: ['버스트(시너지) 정렬과 기믹 중 GCD 이어 가기부터.', '탱커·힐러도 남는 GCD를 딜로.'], kd: 'to', cnt: to });
     I.sort((a, b) => b.sev - a.sev);
     out.notes = I.slice(0, 9);
     // ---- 나아진 것 / 부족한 것 (전반 vs 후반) ----
@@ -818,5 +818,12 @@
       });
     });
   }
-  window.JamFB = { view, bind, ppt, agg, warm, popReplay, awardsFor, ready: id => has(id), cached: id => { const d = MEM[id]; return d && d.v === DV ? d : null; }, whenReady: () => RDY, _load: load };
+  // 공유 페이지(review-share.js)용: 공략 카드에서 그 공격을 처리하는 한 줄 · 사람별 어워드 · 기술 이름(한국어)
+  function shareFix(zone, ab) {
+    try { const ci = cardInfo(zone, ab); if (!ci) return ''; const nm = String(ci.ab || ab || ''), nb = t => String(t || '').replace(/^\[[^\]]+\]\s*/, '').trim();
+      const st = ci.st.find(q => nm && q.h.includes(nm)) || ci.st[0]; let t = nb(st ? st.h : '');
+      if (!t) { const segs = String(ci.cap || '').split(/\s·\s/), sg = segs.find(x => nm && x.includes(nm)); t = sg ? (sg.split(/\s*→\s*/).slice(1).join(' → ') || sg) : ''; }
+      return t.length > 110 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t; } catch (e) { return ''; }
+  }
+  window.JamFB = { view, bind, ppt, agg, warm, popReplay, awardsFor, shareFix, awardsOf: A => awOf(A), kn: KN, ready: id => has(id), cached: id => { const d = MEM[id]; return d && d.v === DV ? d : null; }, whenReady: () => RDY, _load: load };
 })();

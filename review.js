@@ -525,7 +525,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   function renderSet() {
     const t = lsGet(TOK, null);
     bd.innerHTML = `<h3 style="margin:0 0 4px">실시간</h3><p class="hint">ACT로 지금 하는 전투를 실시간으로 봐요.</p><div class="row"><button type="button" class="dbtn golive">📡 실시간 열기</button></div>
-      <h3 style="margin:18px 0 4px">공대원 명단</h3><p class="hint">대시보드 「누구」·공대 비교·주간 리포트에 쓰는 이름 (게임 캐릭터 이름 그대로, 쉼표나 줄바꿈으로 구분). 이 PC에 저장.</p>
+      <h3 style="margin:18px 0 4px">공대원 명단</h3><p class="hint">대시보드 「누구」·공대 비교·주간 리포트에 쓰는 이름이에요 (게임 캐릭터 이름 그대로, 쉼표나 줄바꿈으로 구분). ${A().on ? '저장하면 공격대 데이터에 함께 저장돼서 모든 PC와 방문자 화면에 같은 명단이 보여요.' : '관리자가 저장한 공격대 명단을 보여 드려요. 여기서 고치면 이 PC에서만 바뀌어요.'}</p>
       <div class="row" style="gap:8px;align-items:flex-start"><textarea class="memtx" style="flex:1;min-height:60px;font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#dddbe2)">${esc((window.JamLive ? window.JamLive.members() : []).join(', '))}</textarea><button type="button" class="dbtn memsv">저장</button></div><p class="hint memmsg"></p>
       <h3 style="margin:18px 0 4px">FFLogs 연결</h3>
       <p class="hint">① <a href="${FF}/api/clients" target="_blank" rel="noopener">fflogs.com/api/clients</a> 에서 클라이언트 만들기 · Redirect URL 에 <code>${esc(redirect())}</code> 그대로 넣기<br>
@@ -543,7 +543,12 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     gql('query{rateLimitData{limitPerHour pointsSpentThisHour pointsResetIn}}').then(d => { const x = d.rateLimitData, el = bd.querySelector('.rl'); if (el && x) el.textContent = `FFLogs 사용량: 이번 1시간 ${Math.round(x.pointsSpentThisHour)} / ${x.limitPerHour} 포인트 · ${Math.ceil(x.pointsResetIn / 60)}분 뒤 초기화`; }).catch(e => { const el = bd.querySelector('.rl'); if (el) el.textContent = e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 씀 (1시간 안에 풀림)' : ''; });
     window.JamFFCache.count().then(n => { const el = bd.querySelector('.cc'); if (el) el.textContent = `이 브라우저에 저장된 전투 데이터 ${n || 0}개 (다시 열 때 FFLogs 사용량 0)`; });
     bd.querySelector('.golive').addEventListener('click', () => show('live'));
-    bd.querySelector('.memsv').addEventListener('click', () => { const v = bd.querySelector('.memtx').value.split(/[,\n]+/).map(x => x.trim()).filter(Boolean); lsSet('jamkeon.live.members', v); bd.querySelector('.memmsg').textContent = `저장됨 · ${v.length}명`; });
+    // 공격대 데이터의 명단을 읽어 오면 칸을 새로 채움 (그사이 손대지 않았을 때만)
+    if (window.JamLive && window.JamLive.sqLoad) { const tx = bd.querySelector('.memtx'), v0 = tx.value; window.JamLive.sqLoad().catch(() => null).then(() => { if (tx.isConnected && tx.value === v0 && document.activeElement !== tx) tx.value = window.JamLive.members().join(', '); }); }
+    bd.querySelector('.memsv').addEventListener('click', async () => { const v = bd.querySelector('.memtx').value.split(/[,\n]+/).map(x => x.trim()).filter(Boolean), msg = bd.querySelector('.memmsg');
+      if (!window.JamLive || !window.JamLive.setMembers) { lsSet('jamkeon.live.members', v); msg.textContent = `이 PC에 저장했어요 · ${v.length}명`; return; }
+      msg.textContent = '저장하는 중이에요…'; const r = await window.JamLive.setMembers(v);
+      msg.textContent = !r.shared ? `이 PC에 저장했어요 · ${v.length}명` : r.ok ? `공격대 데이터에 저장했어요 · ${v.length}명 · 방문자 화면 반영까지 1~2분` : `이 PC에는 저장했지만 공격대 데이터 저장은 실패했어요 · 잠시 뒤 자동으로 다시 저장해요`; });
     bd.querySelector('.ccl').addEventListener('click', async () => { if (!await JamUI.confirm('저장된 전투 데이터를 비울까?\n다음에 열 때 FFLogs 에서 다시 받아옴.', { ok: '비우기' })) return; await window.JamFFCache.clear(); renderSet(); });
     const val = n => bd.querySelector(`[name=${n}]`).value.trim();
     const keep = () => { cfg = { id: val('id'), secret: val('secret'), name: val('name'), server: val('server'), region: 'KR' }; lsSet(LS, cfg); };
@@ -901,7 +906,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       if (prev && prev !== on) { ind.style.transition = 'none'; at(prev); void ind.offsetWidth; ind.style.transition = ''; requestAnimationFrame(() => at(on)); } else at(on); };
     // 어워드는 「공격대」 탭에 담아 둔 전투만 (ACT 기록)
     if (ct === 'aw') { const sq = rows.filter(r => r.x.act && window.JamLive && window.JamLive.isSq && window.JamLive.isSq({ id: r.x.r.code }));
-      body.innerHTML = tabsH + `<p class="hint" style="margin:0 0 10px">🏆 어워드는 「공격대」에 담아 둔 트라이만으로 뽑음 · 이 비교 ${rows.length}판 중 ${sq.length}판 담김 (「공격대」 탭 → 「＋ 전투 추가」)</p>` + (sq.length >= 2 ? awards(sq, zn) : '<p class="hint">공격대에 담은 트라이가 2판 이상이어야 시상식이 열림 🎤</p>'); bindCt(); return; }
+      body.innerHTML = tabsH + `<p class="hint" style="margin:0 0 10px">🏆 어워드는 「공격대」에 담아 둔 트라이만으로 뽑아요 · 이 비교 ${rows.length}판 중 ${sq.length}판이 담겨 있어요${window.JamLive && window.JamLive.canShare && window.JamLive.canShare() ? ' (「공격대」 탭 → 「＋ 전투 추가」)' : ''}</p>` + (sq.length >= 2 ? awards(sq, zn) : '<p class="hint">공격대에 담은 트라이가 2판 이상이면 시상식이 열려요.</p>'); bindCt(); return; }
     const kills = rows.filter(r => r.x.f.kill).length, bestAll = kills ? 0 : Math.min(...rows.map(remain)), pa = rows.map(pAvg).filter(v => v != null);
     const kpis = `<div class="kpis"><div><span>트라이</span><b>${rows.length}번</b><small>${dayLbl ? `${esc(dayLbl)} ${DR === dayRows ? DR.length + '번' : ''}` : ''}</small></div><div><span>${kills ? '클리어' : '최고 기록'}</span><b>${kills ? kills + '번' : bestAll.toFixed(1) + '%'}</b><small>${kills ? `첫 클리어 ${rows.find(r => r.x.f.kill).i}트` : `${rows.find(r => remain(r) === bestAll).i}트 · 보스 남은 HP`}</small></div><div><span>트라이당 파티 사망</span><b>${(avA(rows.map(r => r.s ? r.s.partyDeaths : r.x.deaths)) || 0).toFixed(1)}번</b><small>모든 트라이 평균</small></div><div><span>파티 평균 점수</span><b>${pa.length ? Math.round(pa[pa.length - 1]) + '점' : '-'}</b><small>${pa.length >= 2 ? `처음 ${Math.round(pa[0])}점 → 마지막` : '마지막 트라이'}</small></div></div>`;
     const bwLi = x => { const m = String(x).match(/^(.*\S)\s+(\S+)\s*→\s*(\S+)$/); return m ? `<li><span>${esc(m[1])}</span><span class="v">${esc(m[2])}<i>→</i>${esc(m[3])}</span></li>` : `<li><span>${esc(x)}</span></li>`; };
@@ -1044,8 +1049,10 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     (SQ || []).forEach(e => (e.ids || []).forEach(x => { if (!x || !x.id || seen.has(x.id)) return; seen.add(x.id);
       L.push({ id: x.id, month: x.m, start: x.start, dur: x.dur, zone: e.zone, boss: e.zone, kind: window.JamLive.zoneKind(e.zone), result: x.kill ? 'kill' : 'wipe', bossPct: x.pct }); }));
     L.sort((p, q) => q.start - p.start);
-    // 버전이 다르거나 · 지난번에 오류로 못 낸 판(err)은 다시 계산 (잠깐 못 읽은 걸 영원히 기억하지 않게)
-    const ACT_V = actV(), C = lsGet(actSC(), {}); const todo = L.filter(r => !C[r.id] || C[r.id].v !== ACT_V || C[r.id].err);
+    // 버전이 다르거나 · 지난번에 오류로 못 냈거나(err) 파티 점수가 비어 나온 판은 다시 계산 (잠깐 못 읽은 걸 영원히 기억하지 않게)
+    //   다른 PC에서 저장한 판은 그 PC 캐릭터가 「나」라 이 PC에서 못 찾으면 빈 결과가 나왔음 → 이젠 비어도 다시 시도 · 실패한 판은 10분 뒤에 다시
+    const ACT_V = actV(), C = lsGet(actSC(), {}), RETRY_MS = 10 * 60000;
+    const todo = L.filter(r => { const c = C[r.id]; if (!c || c.v !== ACT_V) return true; if (c.err || !(c.party || []).length) return !c.errAt || Date.now() - c.errAt > RETRY_MS; return false; });
     if (todo.length && !actBusy) {
       actBusy = true;
       try {
@@ -1056,8 +1063,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
             const meN = ((sum.players || []).find(p => p.me) || {}).name || sum.me || '';
             const x = await window.JamFight.scoreAct(sum, meN); // 전투 화면과 같은 계산 경로
             const kind = r.kind || window.JamLive.zoneKind(r.zone);
-            C[r.id] = { v: ACT_V, id: r.id, month: r.month, at: r.start, zone: r.zone, kind, boss: kind === '던전' ? (r.boss || r.zone) : r.zone, fightBoss: r.boss, kill: r.result === 'kill', pct: r.bossPct, dur: r.dur, me: meN, party: x ? x.party : [] };
-          } catch (e) { C[r.id] = { v: ACT_V, id: r.id, err: e.message, party: [] }; }
+            C[r.id] = Object.assign({ v: ACT_V, id: r.id, month: r.month, at: r.start, zone: r.zone, kind, boss: kind === '던전' ? (r.boss || r.zone) : r.zone, fightBoss: r.boss, kill: r.result === 'kill', pct: r.bossPct, dur: r.dur, me: meN, party: x ? x.party : [] }, x && x.party && x.party.length ? {} : { errAt: Date.now() });
+          } catch (e) { C[r.id] = { v: ACT_V, id: r.id, err: e.message, errAt: Date.now(), party: [] }; }
           if (i % 5 === 4) lsSet(actSC(), C);
         }
       } finally { actBusy = false; lsSet(actSC(), C); }
@@ -1130,6 +1137,9 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       renderDash.team = teamStats(R);
       renderDash.R = R;
       renderDash.cnt = name => R.L.reduce((a, r) => a + (R.C[r.id] && (R.C[r.id].party || []).some(q => (name === '나' ? q.me : q.name === name)) ? 1 : 0), 0);
+      // 이번에 못 읽은 판: 영영 빼지 않고 10분 뒤 대시보드가 열려 있으면 다시 시도
+      renderDash.wait = R.L.filter(r => { const c = R.C[r.id]; return c && c.errAt && !(c.party || []).length; }).length;
+      clearTimeout(renderDash.rt); if (renderDash.wait) renderDash.rt = setTimeout(() => { if (tab === 'dash' && bd && bd.isConnected) renderDash(); }, 10 * 60000 + 2000);
     } else {
     try { await loadReps(); } catch (e) { bd.innerHTML = `<div class="err">${esc(e.message === 'NEED_LOGIN' ? 'FFLogs 연결이 필요함 → 설정 탭' : e.message)}</div>`; return; }
     (reps || []).forEach(r => (r.fights || []).forEach(f => { if (f.encounterID) cand.push({ r, f, id: r.code + ':' + f.id, at: r.startTime + f.startTime }); }));
@@ -1161,7 +1171,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름. ${SCORE_DESC}` : (actMode ? `공격대에 넣은 판만 모아서 ${who === '나' ? '내' : esc(who) + '의'} 기준으로 점수 매겨 모아 본 곳. ${SCORE_DESC} 왼쪽에서 사람·직업·콘텐츠를 고르면 그것만 봄.` : `FFLogs 에 올라간 내 보스 전투를 점수로 모아 본 곳. ${SCORE_DESC} 왼쪽에서 콘텐츠를 고르면 그 전투만 봄.`)}</p>
       ${actMode && who === '나' && renderDash.team && renderDash.team.length ? teamTable(renderDash.team) : ''}
       ${actMode ? '<div class="dbar" style="margin-bottom:6px"><button type="button" class="dbtn wkrep">주간 공대 리포트 →</button><span class="hint">이번 주 공대원 점수 변화 · 각자 고칠 것 1개 · 디스코드에 붙여 넣을 글</span></div>' : ''}
-      <div class="dbar"><span class="hint">${list.length ? `점수가 매겨진 전투 ${list.length}개` : '아직 점수가 매겨진 전투가 없음'}${missing.length ? ` · 아직 분석 안 한 보스 전투 ${missing.length}개` : ''}</span>
+      <div class="dbar"><span class="hint">${list.length ? `점수가 매겨진 전투 ${list.length}개` : '아직 점수가 매겨진 전투가 없음'}${missing.length ? ` · 아직 분석 안 한 보스 전투 ${missing.length}개` : ''}${actMode && renderDash.wait ? ` · 기록을 아직 읽지 못한 전투 ${renderDash.wait}개는 10분 뒤 다시 시도해요` : ''}</span>
         ${missing.length ? `<button type="button" class="dbtn runall">＋ 최근 전투 자동 분석 (${Math.min(15, missing.length)}개)</button>` : ''}<span class="prog hint"></span></div>
       <div class="dtiles">${[['오늘', tAvg, (days.get(today) || []).length + '판', 0], ['이번 주', wAvg, `${(weeks.get(wk) || []).length}판 ${delta(wAvg, lwAvg)}`, 1], ['지난주', lwAvg, (weeks.get(lastWk) || []).length + '판', 5],
         ['향상도', last10 != null && prev10 != null ? last10 - prev10 : null, upd ? `같은 콘텐츠·직업 ${upd.n}판 기준` : '같은 콘텐츠·직업 기록이 더 필요함', 2, 1], ['전체 평균', allAvg, list.length + '판', 3]].map(([k, v, sub, c, sign]) =>

@@ -160,7 +160,8 @@
 .jf .jbody.jin{animation:jfIn .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes jfIn{from{opacity:0;filter:blur(8px);transform:translateY(10px) scale(.99)}to{opacity:1;filter:none;transform:none}}
 .jf .top .jppt{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0!important;border-radius:999px!important;padding:9px 16px!important;font-weight:900!important;font-size:14px!important;color:#fff!important;background:linear-gradient(120deg,#ff7a59,#e8457c 50%,#8a5cff)!important;box-shadow:0 12px 26px -12px #e8457c;cursor:pointer}
-.jf .top .jppt[hidden]{display:none!important}.jf .top .jppt:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.jf .top .jppt[hidden]{display:none!important}
+.jf .top .jshr{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;border-radius:999px;border:1px solid #ffffffa0;background:#ffffffb3;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 16px -8px #2a215033;font:inherit;font-size:14px;font-weight:800;line-height:1;color:#221d3d;cursor:pointer;transition:transform .15s}.jf .top .jshr:hover{transform:translateY(-1px)}.jf .top .jshr[hidden]{display:none}.jf .top .jshr:not([hidden])+.jppt{margin-left:8px}.jf .top .jppt:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .jf .pgrid1{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:14px;margin-bottom:14px}.jf .pgrid1>section{margin:0}
 .jf .pgrid3{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:14px;margin-bottom:14px}.jf .pgrid3>section{margin:0}
 @media(max-width:1000px){.jf .pgrid1,.jf .pgrid3{grid-template-columns:1fr}}
@@ -453,7 +454,7 @@
     return `<div class="top"><button type="button" class="back">← 기록으로</button>
       <h2>${esc(f.name)}</h2><span class="chip ${f.kill ? 'kill' : 'wipe'}">${f.kill ? (S.deaths.length === 0 ? '완벽 클리어' : S.deaths.length / Math.max(1, S.players.length || 8) <= 0.25 ? '무난 클리어' : '간신히 클리어') : '전멸 ' + (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '')}</span>
       <span class="meta">${esc(((n) => window.JamZoneKo && S.opt.src !== 'act' ? window.JamZoneKo(n, f.name) : n)((f.gameZone && f.gameZone.name) || (R.zone && R.zone.name) || ''))} · ${mmss(S.dur)} · ${new Date(R.startTime + f.startTime).toLocaleString('ko-KR')}</span>
-      ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span>${window.JamFB ? `<button type="button" class="jppt"${S.mode === 'fb' ? '' : ' hidden'} title="오늘 릴의 칭찬스티커·오답노트를 발표용 슬라이드로">🎞 종합 피드백</button>` : ''}</div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
+      ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span>${window.JamShare && window.JamFB ? `<button type="button" class="jshr"${S.mode === 'fb' || S.mode === 'coach' ? '' : ' hidden'} title="공유용 페이지로 정리해요 · 링크 복사, HTML 저장, PDF 저장" data-jsm="공유하기">🔗 공유하기</button>` : ''}${window.JamFB ? `<button type="button" class="jppt"${S.mode === 'fb' ? '' : ' hidden'} title="오늘 릴의 칭찬스티커·오답노트를 발표용 슬라이드로">🎞 종합 피드백</button>` : ''}</div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
       <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
       ${S.opt.pick ? pickRow(S) : ''}
@@ -495,8 +496,9 @@
     }));
     S.el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { if (S.tab === b.dataset.tab) return; S.tab = b.dataset.tab; swap(S); }));
     { const pb = S.el.querySelector('.jppt'); if (pb) pb.addEventListener('click', () => window.JamFB.ppt(S, fbApi)); }
+    { const sb = S.el.querySelector('.jshr'); if (sb) sb.addEventListener('click', () => window.JamShare.open(S, fbApi, S.mode === 'coach' ? 'me' : 'party')); }
     { const cb = S.el.querySelector('.jcmp'); if (cb) cb.addEventListener('click', () => S.opt.cmpSquad()); }
-    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; { const pb = S.el.querySelector('.jppt'); if (pb) pb.hidden = m !== 'fb'; } S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : m === 'prog' ? 'prog' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
+    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; { const pb = S.el.querySelector('.jppt'); if (pb) pb.hidden = m !== 'fb'; const sb = S.el.querySelector('.jshr'); if (sb) sb.hidden = !(m === 'fb' || m === 'coach'); } S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : m === 'prog' ? 'prog' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
   }
   // 모드·탭 바꿀 때: 지금 내용을 살짝 흐리게 빼고 → 새 내용을 부드럽게 (뚝 끊기지 않게)
   function swap(S) {
@@ -673,35 +675,36 @@
     return L.map(g => `<div class="gk"><span class="gkn"><b>${esc(KN(g.n))}</b></span><span class="gkc">${g.deaths ? `<span class="chip" style="background:#e5484d">사망 ${g.deaths}</span>` : ''}${g.miss ? `<span class="chip" style="background:#e58a00">피격 ${g.miss}</span>` : ''}</span>
       <small>${g.first != null ? `처음 ${mmss(g.first)} · ` : ''}${g.casts}번 나옴${g.who.size ? ' · ' + [...g.who].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([n, v]) => `${esc(n)} ${v}`).join(' · ') : ''}</small></div>`).join('') + '<p class="meta" style="margin:6px 0 0">사망 × 3 + 피격 수 순 · 피격 = 1~2명만 맞은 공격(탱버 제외)</p>';
   }
-  /* 이번 판을 속보 기사 단신처럼 (재미로) */
+  /* 이번 판을 속보 기사 단신처럼: 기록에서 나온 사실만, 개인 이름 없이, 정중한 요체로 (판마다 문장은 고정 — 같은 판은 늘 같은 글) */
   function newsHtml(S, dc, f, head, sub) {
-    const w0 = dc && dc.wipe, seed = [S.code, S.fid, Math.round(S.dur || 0), S.deaths.length, w0 ? w0.first.d.t : 0, w0 ? w0.first.name : ''].join(':'); let h = 2166136261; for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const w0 = dc && dc.wipe, seed = [S.code, S.fid, Math.round(S.dur || 0), S.deaths.length, w0 ? w0.first.d.t : 0].join(':'); let h = 2166136261; for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
     const pk = a => { h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0; return a[h % a.length]; };
-    const nm = n => String(n || '').replace(/'$/, ''), zn = String(zoneOf(S) || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전)$/, '') || '전장', boss = nm(f.name || '보스');
-    const left = f.fightPercentage != null ? (+f.fightPercentage).toFixed(1) : null, nd = S.deaths.length, J = JO;
+    const nm = n => String(n || '').replace(/'$/, ''), zn = String(zoneOf(S) || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전)$/, '') || '전투', boss = nm(f.name || '보스');
+    const left = f.fightPercentage != null ? (+f.fightPercentage).toFixed(1) : null, nd = S.deaths.length, J = JO, dur = mmss(S.dur);
     let kick = '속보', hl = '', body = '';
     if (w0) {
-      const who = nm(w0.first.name), sk = w0.first.kb ? abName(S, w0.first.kb.g) : w0.first.d.by, n = w0.chain.length, T = mmss(w0.first.d.t), q = `「${sk}」`;
-      kick = pk(['속보', '속보', '단독', '긴급', '현장']);
-      hl = pk([`${q} 한 방에 파티 와르르… ${who} 씨 첫 희생 후 ${n}명 연쇄 붕괴`, `${boss}, ${q}${J(sk, '로')} 파티 도미노 격파… "${who} 씨부터 넘어졌다"`, `${T} ${q} 참사… ${n}명 줄줄이 바닥행`, `"분명 피했다고 생각했는데"… ${who} 씨, ${q}에 무릎`, left != null ? `${boss}, 체력 ${left}% 남기고 승리 선언… 파티는 "다음엔 진짜"` : `${boss}, 오늘도 승리 선언… 파티는 "다음엔 진짜"`, `${q} 떨어지자 파티 증발… 목격자 "순식간이었다"`, `${who} 씨 쓰러진 지 몇 초 만에… ${n}명 연쇄 다운, 결국 전멸`, `${boss} 전 또 실패… 원인은 또 ${q}?`, `"나 죽었어?" ${who} 씨 마지막 한마디… ${T} ${q}에 파티 와해`, `바닥은 차갑고 ${q}${J(sk, '는')} 뜨거웠다… ${n}명 동시 체험`]);
-      const lede = pk([`${T}경 ${esc(who)} 씨가 ${esc(q)}에 맞아 쓰러지면서 파티가 걷잡을 수 없이 무너졌다.`, `사건은 ${T}에 시작됐다. ${esc(who)} 씨가 ${esc(q)}${J(sk, '을')} 정통으로 맞은 것이다.`, `${T}, 평화롭던 전장에 ${esc(q)}${J(sk, '이')} 떨어졌고 첫 희생자는 ${esc(who)} 씨였다.`, `${esc(q)}${J(sk, '은')} 예고돼 있었다. 그러나 ${T}, ${esc(who)} 씨는 하필 그 자리에 있었다.`, `${esc(who)} 씨는 ${T}까지만 해도 멀쩡했다. ${esc(q)}${J(sk, '이')} 오기 전까지는.`]);
-      const mid = pk([`이후 ${n}명이 잇달아 바닥에 누웠고`, `연쇄 사망은 ${n}명까지 이어졌고`, `불과 몇 초 사이 ${n}명이 같은 길을 걸었고`, `힐러의 손이 닿기도 전에 ${n}명이 차례로 쓰러졌고`]) + (left != null ? `, ${esc(boss)}${J(boss, '은')} 체력 ${left}%를 남긴 채 유유히 자리를 지켰다.` : ', 파티는 결국 전멸했다.');
-      const end = pk([`파티원들은 "다음엔 진짜 된다"며 재도전 의지를 불태우는 것으로 알려졌다.`, `일각에서는 "공략을 한 번만 더 보자"는 목소리가 나오고 있다.`, `현장에는 한동안 무거운 침묵이 흘렀다는 후문이다.`, `힐러 측은 "할 만큼 했다"며 억울함을 호소했다.`, `탱커 측은 "보스는 잘 잡고 있었다"고 해명했다.`, `파티장은 "괜찮아요, 다시 가요"라는 짧은 말을 남겼다.`, `일부 파티원은 조용히 음식 버프를 다시 먹은 것으로 확인됐다.`, `전문가들은 "같은 실수를 두 번 하면 그건 패턴"이라고 지적했다.`, `${esc(boss)} 측은 별다른 입장을 내놓지 않았다.`, `회초리 통신은 다음 트라이 결과를 계속 지켜볼 예정이다.`]);
-      const sb = sub ? sub.replace(/[.。]\s*$/, '') : '';
-      body = `【${esc(zn)}=회초리 통신】 ${lede} ` + (sb ? `현장 관계자는 "${esc(sb)}"${J(sb, '라고')} 전했다. ` : '') + mid + ' ' + end;
+      const sk = w0.first.kb ? abName(S, w0.first.kb.g) : w0.first.d.by, n = w0.chain.length, T = mmss(w0.first.d.t), q = `「${sk}」`;
+      kick = pk(['속보', '현장', '분석']);
+      hl = pk([n > 1 ? `${T} ${q} 이후 ${n}명이 연달아 쓰러졌어요` : `${T} ${q} 이후 전멸했어요`, n > 1 ? `${q}에서 흐름이 끊겼어요 — 연쇄 사망 ${n}명` : `${q}에서 흐름이 끊겼어요`, `${boss} 전, 다음 과제는 ${q} 대응이에요`, left != null ? `${boss}의 체력 ${left}%를 남기고 다시 도전해요` : `${boss} 전, 이번 트라이는 여기까지예요`, `${q} 직후 파티가 버티지 못했어요`]);
+      const lede = pk([`${T}에 ${esc(q)}${J(sk, '로')} 첫 사망이 나왔어요.`, `${T}, ${esc(q)}${J(sk, '이')} 들어온 직후 첫 사망이 발생했어요.`, `이번 트라이의 첫 사망은 ${T} ${esc(q)}에서 나왔어요.`]);
+      const mid = (n > 1 ? pk([`이후 ${n}명이 연달아 쓰러졌고`, `연쇄 사망은 ${n}명까지 이어졌고`, `짧은 시간 안에 ${n}명이 차례로 쓰러졌고`]) : '그 뒤 파티가 버티지 못했고') + (left != null ? `, ${esc(boss)}${J(boss, '은')} 체력 ${left}%가 남은 상태였어요.` : n > 1 ? ', 파티는 전멸했어요.' : ', 전멸로 이어졌어요.');
+      const end = pk(['이 구간의 자리와 경감 순서를 한 번 더 맞춰 보면 좋겠어요.', '아래 사망·전멸 화면에서 그 순간을 자세히 확인할 수 있어요.', '같은 장면이 반복된다면 공략 카드로 처리 방법을 다시 확인해 보세요.', '다음 트라이에서는 이 구간을 넘기는 것을 목표로 해요.']);
+      body = `【${esc(zn)}】 ${lede} ${mid} ${end}`;
     } else if (f.kill && !nd) {
-      kick = pk(['경축', '호외', '경축']);
-      hl = pk([`${boss}, 끝내 무릎 꿇어… 파티 전원 무사 귀환`, `사망자 0명! ${boss} 상대로 완벽한 승리`, `"아무도 안 죽었다" ${boss} 토벌 작전 대성공`, `${mmss(S.dur)} 만에 끝난 ${boss}… "생각보다 쉬웠다"`, `${boss}, 8명 앞에 속수무책… 반격 한 번 못 해`, `완벽 클리어에 전장 술렁… "이게 우리 파티 맞나"`, `${boss} 토벌, 상처 하나 없이 마무리`, `[호외] 오늘의 MVP는 '파티 전원'`, `${boss}의 기믹, 오늘은 아무도 못 잡았다`, `"이 맛에 레이드 한다" 무사고 클리어 달성`]);
-      body = `【${esc(zn)}=회초리 통신】 파티가 ${mmss(S.dur)} 만에 ${esc(boss)}${J(boss, '을')} 쓰러뜨렸다. 단 한 명의 낙오자도 없는 깔끔한 승리였다. ` + pk([`관계자들은 "이게 원래 우리 실력"이라며 담담한 반응을 보였다.`, `축하 파티(?)는 다음 트라이까지 이어질 전망이다.`, `${esc(boss)} 측은 "할 말 없다"며 말을 아꼈다.`, `힐러들은 "오늘은 좀 심심했다"는 소감을 남겼다.`, `전리품 주사위 결과에 관심이 쏠리고 있다.`]);
+      kick = pk(['경축', '호외']);
+      hl = pk([`사망 없이 ${boss} 토벌에 성공했어요`, `${dur} 만에 ${boss}${J(boss, '을')} 쓰러뜨렸어요`, `파티 전원 무사히 ${boss} 클리어`, `깔끔한 완벽 클리어 — ${boss} 토벌 성공`]);
+      body = `【${esc(zn)}】 파티가 ${dur} 만에 ${esc(boss)}${J(boss, '을')} 쓰러뜨렸어요. 쓰러진 사람 없이 끝낸 깔끔한 승리예요. ` + pk(['모두 수고 많으셨어요.', '오늘의 좋은 흐름을 다음 트라이에도 이어 가요.', '이번 판의 자리와 순서를 그대로 기억해 두면 좋겠어요.']);
     } else if (f.kill) {
-      hl = pk([`상처뿐인 영광… 사망 ${nd}번 끝에 ${boss} 격파`, `넘어지고 또 일어나… 파티, ${boss} 결국 잡았다`, `"이겼으면 된 거 아님?" 사망 ${nd}번에도 클리어`, `부활 마법 풀가동… ${boss} 간신히 쓰러뜨려`, `${boss} 토벌 성공, 그러나 바닥에는 ${nd}번의 흔적이`, `힐러 MP는 바닥났지만… ${boss} 클리어`, `"누가 죽었는지는 묻지 말자" ${boss} 격파`, `피 튀기는 접전 끝 ${boss} 함락… 사망 ${nd}번`, `이긴 건 이긴 것… ${boss} 클리어, 복기는 숙제로`, `${mmss(S.dur)}의 사투, ${boss} 결국 쓰러져`]);
-      body = `【${esc(zn)}=회초리 통신】 파티가 ${mmss(S.dur)} 만에 ${esc(boss)} 토벌에 성공했다. 다만 이 과정에서 ${nd}번의 사망이 발생해 뒷맛을 남겼다. ` + pk([`전문가들은 "이긴 날 복기해야 진짜 실력이 는다"고 조언했다.`, `사망 기록은 아래 목록에 남아 있어 당사자들의 해명이 기대된다.`, `부활을 맡은 힐러는 "다음엔 좀 덜 눕자"고 당부했다.`, `파티원들은 승리의 기쁨과 민망함을 동시에 느낀 것으로 전해졌다.`]);
+      kick = '경축';
+      hl = pk([`사망 ${nd}번을 딛고 ${boss} 토벌에 성공했어요`, `${dur}의 접전 끝에 ${boss} 클리어`, `${boss} 클리어 — 복기할 장면은 ${nd}번이에요`]);
+      body = `【${esc(zn)}】 파티가 ${dur} 만에 ${esc(boss)} 토벌에 성공했어요. 그 과정에서 사망이 ${nd}번 있었어요. ` + pk(['이긴 판도 복기하면 다음이 더 편해져요.', '사망 목록에서 원인을 한 번 확인해 보세요.', '모두 수고 많으셨어요.']);
     } else {
-      hl = nd ? pk([`사망 ${nd}번… ${boss} 앞에서 발길 돌려`, `${boss} 전 중단… 바닥에 ${nd}번 누운 뒤 철수`, `"오늘은 여기까지" 사망 ${nd}번 끝에 후퇴`]) : `아무도 안 죽었는데 왜?… ${boss} 전 미스터리한 중단`;
-      body = `【${esc(zn)}=회초리 통신】 ${esc(head)}. ${sub ? esc(sub) : ''}`;
+      kick = '현장';
+      hl = nd ? pk([`사망 ${nd}번 끝에 ${boss} 전을 마쳤어요`, `${boss} 전, 이번 트라이는 사망 ${nd}번으로 마무리됐어요`]) : `사망 없이 ${boss} 전이 중단됐어요`;
+      body = `【${esc(zn)}】 ${esc(head)}${/[.!?]$/.test(head) ? '' : '.'} ${sub ? esc(sub) : ''}`;
     }
-    return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0 6px"><span style="background:${kick === '경축' ? '#1f9d55' : '#d6113f'};color:#fff;font-weight:900;font-size:12px;letter-spacing:.08em;border-radius:4px;padding:2px 8px">${kick}</span><span class="meta" style="font-size:12px">회초리 통신 · ${esc(new Date(S.R && S.R.startTime ? S.R.startTime + (f.startTime || 0) : Date.now()).toLocaleDateString('ko-KR'))}</span></div>
-      <h2 style="font-family:var(--serif,serif)">${esc(hl)}</h2><p style="line-height:1.8">${body.replace(/([다음됨까])([.?!])\s+/g, '$1$2<br>')}</p><p class="meta" style="margin:6px 0 0;font-size:11.5px;text-align:right">— 회초리 통신 전장 특파원 · 재미로 쓴 기사임</p>`;
+    return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0 6px"><span style="display:inline-flex;align-items:center;justify-content:center;background:${kick === '경축' || kick === '호외' ? '#1f9d55' : '#d6113f'};color:#fff;font-weight:900;font-size:12px;line-height:1;letter-spacing:.08em;border-radius:4px;padding:3px 7px 5px 8px">${kick}</span><span class="meta" style="font-size:12px">회초리 통신 · ${esc(new Date(S.R && S.R.startTime ? S.R.startTime + (f.startTime || 0) : Date.now()).toLocaleDateString('ko-KR'))}</span></div>
+      <h2 style="font-family:var(--serif,serif)">${esc(hl)}</h2><p style="line-height:1.8">${body.replace(/([요다])([.?!])\s+/g, '$1$2<br>')}</p><p class="meta" style="margin:6px 0 0;font-size:11.5px;text-align:right">— 회초리 통신 · 전투 기록으로 자동 작성한 요약이에요</p>`;
   }
   /* 요약 */
   function vPS(S) {
@@ -715,12 +718,12 @@
       : `<span class="rbadge wipe"><i>✕</i>전멸</span><div class="rnum">${left != null ? left.toFixed(1) + '%' : '-'}<small>보스 남은 HP</small></div>${left != null ? `<div class="rbar"><u style="width:${Math.max(0, Math.min(100, 100 - left)).toFixed(1)}%"></u></div><div class="meta" style="margin-top:4px">${(100 - left).toFixed(1)}% 깎음</div>` : ''}`;
     let head = '', sub = '';
     if (dc && dc.wipe) { const w = dc.wipe; head = `${mmss(w.first.d.t)} ${w.first.name}의 「${w.first.kb ? abName(S, w.first.kb.g) : w.first.d.by}」에서 시작해 ${w.chain.length}명이 연달아 쓰러지며 전멸`; sub = w.first.why; }
-    else if (S.deaths.length) { head = `사망 ${S.deaths.length}번${f.kill ? ' · 그래도 클리어' : ''}`; sub = '아래 사망 목록에서 원인 확인'; }
-    else head = f.kill ? '아무도 안 죽고 클리어!' : '사망 없이 시간 초과 또는 중단';
+    else if (S.deaths.length) { head = `사망이 ${S.deaths.length}번 있었어요${f.kill ? ' · 그래도 클리어했어요' : ''}`; sub = '원인은 아래 사망 목록에서 확인할 수 있어요.'; }
+    else head = f.kill ? '사망 없이 클리어했어요' : '사망 없이 시간이 끝났거나 중단됐어요';
     const chain = dc && dc.wipe ? `<div class="chain">${dc.wipe.chain.map((x, i) => `<span>${i ? '→ ' : ''}${mmss(x.d.t)} ${esc(x.name)} <b>✕</b> ${esc(x.kb ? abName(S, x.kb.g) : x.d.by)}</span>`).join('')}<span>→ 전멸</span></div>` : '';
     const rows = S.dmgRows.slice().sort((a, b) => b.total - a.total), mx = Math.max(1, ...rows.map(r => r.dps));
     return `<div class="pgrid1"><section class="pres"><h3>결과</h3>${res}<div class="rchips">${f.kill ? '' : `<span>⏱ ${mmss(S.dur)}</span>`}<span>⚔ 파티 DPS <b>${num(totD / (S.dur / 1000))}</b></span><span>☠ 사망 <b>${nd}</b></span><span>✨ 버스트 <b>${W.length}</b></span></div></section>
-      <section class="story news"><h3>${dc && dc.wipe ? '왜 무너졌나' : '이번 판'} <small><button type="button" data-go="death" style="padding:2px 8px;font-size:12px">사망·전멸 자세히 →</button></small></h3>${newsHtml(S, dc, f, head, sub)}${chain}</section></div>
+      <section class="story news"><h3>${dc && dc.wipe ? '전멸 요약' : '이번 판'} <small><button type="button" data-go="death" style="padding:2px 8px;font-size:12px">사망·전멸 자세히 →</button></small></h3>${newsHtml(S, dc, f, head, sub)}${chain}</section></div>
       <section><h3>딜 흐름 · 버스트 · 사망 <small><button type="button" data-go="pdmg" style="padding:2px 8px;font-size:12px">딜·버스트 자세히 →</button></small></h3>${partyGraph(S, { h: 240, total: 1 })}</section>
       <div class="pgrid3"><section><h3>사망과 원인</h3>${deathRows(S, 6)}</section>
         <section><h3>뼈아픈 기믹 <small><button type="button" data-go="mit" style="padding:2px 8px;font-size:12px">기믹·경감 →</button></small></h3>${dc ? painHtml(S, 5) : '<p class="loading" style="margin:0">분석하는 중…</p>'}</section>
@@ -2046,7 +2049,8 @@
   async function analyzeOnly(opt) {
     const S = { opt, code: opt.code, fid: opt.fid, pc: new Map(), diag: {} };
     await loadBase(S); await loadTime(S, false);
-    const me = S.players.find(p => lc(p.name) === lc(opt.cfg.name)); if (!me) return null;
+    // 파티 점수(대시보드·트라이 비교)는 「나」를 못 찾아도(다른 PC에서 다른 캐릭터로 저장한 판) 파티원 전원 점수를 냄 — 그땐 아무도 「나」로 표시하지 않음
+    const me0 = S.players.find(p => lc(p.name) === lc(opt.cfg.name)), me = me0 || (opt.party ? S.players[0] : null); if (!me) return null;
     const r = await scorePlayer(S, me.id), A = r.A; // 전투 화면과 같은 경로 (피격 기록·플레이어 기록 같은 방식)
     const x = summary(S, A, me.id);
     if (opt.party) {  // 파티원 전원 점수도 (트라이 비교용)
@@ -2054,7 +2058,7 @@
       for (const p of S.players) {
         try {
           const q = p.id === me.id ? r : await scorePlayer(S, p.id), Ap = q.A, sc = q.SC, d = S.dmgRows.find(z => z.id === p.id);
-          x.party.push({ id: p.id, name: p.name, job: jobKo(p.job), role: roleOf(p.job), me: p.id === me.id, score: sc.total, grade: sc.grade, parts: sc.parts, ex: sc.ex, mc: sc.mc, up: Ap.abc.up, deaths: Ap.deaths.length, tail: Ap.tail.length,
+          x.party.push({ id: p.id, name: p.name, job: jobKo(p.job), role: roleOf(p.job), me: !!me0 && p.id === me.id, score: sc.total, grade: sc.grade, parts: sc.parts, ex: sc.ex, mc: sc.mc, up: Ap.abc.up, deaths: Ap.deaths.length, tail: Ap.tail.length,
             mist: Ap.mist, dps: d ? d.total / (S.dur / 1000) : null });
         } catch (e) {}
       }

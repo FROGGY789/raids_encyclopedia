@@ -587,21 +587,52 @@
   const lsGet = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { return {}; } };
   const lsPut = o => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) { } };
   function fightKey(S) { return String(S.code || '') + ':' + String(S.fid || (S.fight && S.fight.id) || ''); }
-  function history(S, R) {
-    const all = lsGet(), k = U.zoneOf(S) + '|' + R.me, L = all[k] || [], fk = fightKey(S), at = S.R && S.R.startTime ? S.R.startTime + (S.fight.startTime || 0) : 0;
-    const prev = L.filter(x => x.f !== fk && (!at || !x.at || x.at < at)).sort((a, b) => (b.at || 0) - (a.at || 0))[0] || null;
-    if (!L.some(x => x.f === fk)) { L.push({ f: fk, at, items: R.top.map(h => ({ k: h.key, t: h.title })) }); all[k] = L.slice(-30); lsPut(all); }
-    const cur = new Set(R.hw.map(h => h.key));
-    return prev ? prev.items.map(it => ({ t: it.t, fixed: !cur.has(it.k) })) : null;
+  /* 지난 판 숙제를 고쳤나: 같은 릴의 바로 앞 트라이 요약(파티 피드백 digest의 이 사람 숙제 TOP3)과 이 판 숙제 후보를 비교
+   * 누가 어느 화면을 열었는지와 상관없이 트라이 기록만으로 정해짐 · 앞 판 요약이 없으면 뒤에서 계산하고 끝나면 다시 그림 */
+  function prevTry(S) {
+    const L = S.opt && S.opt.ril && S.opt.ril.list; if (!L || L.length < 2) return null;
+    const me = [S.code, S.opt.replay && S.opt.replay.id].filter(Boolean).map(String), asc = L.slice().sort((a, b) => (a.start || 0) - (b.start || 0)), i = asc.findIndex(x => me.includes(String(x.id)));
+    return i > 0 ? asc[i - 1] : null;
   }
-  const ckItems = (R, done) => R.top.map((h, i) => `<label class="tu-cki"><input type="checkbox" data-tuck="${i}"${done.includes(i) ? ' checked' : ''}><i class="tu-box" aria-hidden="true"></i><span><span class="tu-ckt"><b>${i + 1}.</b> ${U.esc(h.title)}</span><small><span class="tu-ckt">${U.esc(h.how[0] || '')}</span></small></span></label>`).join('');
-  const ckSave = (S, root) => { const all = lsGet(), k = 'done:' + fightKey(S); all[k] = [...root.querySelectorAll('[data-tuck]')].filter(x => x.checked).map(x => +x.dataset.tuck); lsPut(all); const c = root.querySelector('.tu-cnt'); if (c) c.textContent = `${all[k].length} / ${root.querySelectorAll('[data-tuck]').length}`; if (c && all[k].length === root.querySelectorAll('[data-tuck]').length) { c.textContent += ' 🎉 다 했다!'; } };
+  function history(S, R) {
+    const pv = prevTry(S), FB = window.JamFB; if (!pv || !FB || !FB.cached) return { st: 'none' };
+    const d = FB.cached(pv.id);
+    if (!d) {
+      if (S._tuPv !== pv.id && FB.warm) { // 앞 판 요약 계산 → 생기면 다시 그림 (3분까지 기다림)
+        S._tuPv = pv.id; FB.warm([{ id: pv.id, m: pv.m }]); const t0 = Date.now();
+        const iv = setInterval(() => { const ok = !!FB.cached(pv.id); if (ok || Date.now() - t0 > 180000) { clearInterval(iv); S._tuPvF = ok ? null : pv.id; if (S.tab === 'tutor' && S.tuSub !== 'long' && S.el && S.el.isConnected && S.el.querySelector('.tu-prevw')) U.render(S); } }, 1500);
+      }
+      return { st: S._tuPvF === pv.id ? 'fail' : 'wait', n: pv.n };
+    }
+    const p = (d.players || []).find(x => nmK(x.name) === nmK(R.me));
+    if (!p || !p.tu || !p.tu.top) return { st: 'absent', n: pv.n };
+    const cur = new Set(R.hw.map(h => h.key));
+    return { st: 'ok', n: pv.n, items: p.tu.top.map(it => ({ t: String(it.title || '').replace(/^▶\s*/, ''), fixed: !cur.has(it.key) })) };
+  }
+  const prevMsg = H => H.st === 'wait' ? `앞 트라이${H.n ? `(${H.n}트)` : ''} 기록을 분석하고 있어요. 끝나면 여기에 바로 표시돼요.` : H.st === 'fail' ? `앞 트라이${H.n ? `(${H.n}트)` : ''} 기록을 아직 읽지 못했어요. 이 화면을 다시 열면 다시 시도해요.` : H.st === 'absent' ? `앞 트라이${H.n ? `(${H.n}트)` : ''}에는 이 분이 참여하지 않았어요.` : '같은 릴에 앞 트라이가 없어서 비교할 숙제가 없어요. 릴의 두 번째 트라이부터 표시돼요.';
+  /* 숙제 체크: 사람마다 · 판마다. 관리자는 공격대 데이터에 저장(모든 PC·방문자에게 보임) · 방문자는 이 기기에만, 화면엔 공격대에 저장된 체크도 합쳐서 */
+  const ckKey = (S, R) => 'tu|' + fightKey(S) + '|' + R.me;
+  const ckShared = () => !!(window.JamLive && window.JamLive.canShare && window.JamLive.canShare());
+  function ckDone(S, R) {
+    const k = ckKey(S, R), loc = lsGet()['ck:' + k] || [], sq = window.JamLive && window.JamLive.ckGet ? window.JamLive.ckGet(k) : [];
+    return new Set(loc.concat(sq).map(String));
+  }
+  const ckNote = () => ckShared() ? '체크는 공격대 데이터에 저장돼서 다른 PC와 공대원 화면에도 보여요.' : '체크는 이 기기에 저장돼요. 관리자가 저장한 체크는 함께 표시돼요.';
+  const ckItems = (R, done) => R.top.map((h, i) => `<label class="tu-cki"><input type="checkbox" data-tuck="${U.esc(h.key)}"${done.has(h.key) ? ' checked' : ''}><i class="tu-box" aria-hidden="true"></i><span><span class="tu-ckt"><b>${i + 1}.</b> ${U.esc(h.title)}</span><small><span class="tu-ckt">${U.esc(h.how[0] || '')}</span></small></span></label>`).join('');
+  const ckCnt = (n, all) => `${n} / ${all}${n && n === all ? ' 🎉 모두 마쳤어요!' : ''}`;
+  const ckSave = (S, root) => {
+    const R = S._tuR; if (!R) return;
+    const on = [...root.querySelectorAll('[data-tuck]')].filter(x => x.checked).map(x => x.dataset.tuck), k = ckKey(S, R), all = lsGet();
+    all['ck:' + k] = on; lsPut(all);
+    if (ckShared()) window.JamLive.ckSet(k, on);
+    const c = root.querySelector('.tu-cnt'); if (c) c.textContent = ckCnt(on.length, root.querySelectorAll('[data-tuck]').length);
+  };
   function checklist(S, R) {
-    const H = history(S, R), done = (lsGet()['done:' + fightKey(S)] || []);
+    const H = history(S, R), done = ckDone(S, R), n = R.top.filter(h => done.has(h.key)).length;
     return `<section class="tu-check"><h3>오늘의 숙제 <small>다음 트라이 전에 이것만</small></h3>
-      ${R.top.length ? `<p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${done.filter(i => i < R.top.length).length} / ${R.top.length}</span></p>` + ckItems(R, done) : '<p class="meta">숙제 없음</p>'}
-      <h4>지난 판 숙제 <span class="meta">같은 전투 · 같은 사람 · 이 브라우저에서 본 것 기준</span></h4>
-      ${H ? `<ul class="tu-prev">${H.map(x => `<li class="${x.fixed ? 'ok' : 'no'}">${x.fixed ? '✔ 고침' : '✘ 또 나옴'} — ${U.esc(x.t)}</li>`).join('')}</ul>` : '<p class="meta">이 사람의 이 전투 과외를 처음 봄 → 다음 판부터 「고쳤나」가 나옴</p>'}</section>`;
+      ${R.top.length ? `<p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${ckCnt(n, R.top.length)}</span></p>` + ckItems(R, done) + `<p class="meta" style="margin:6px 0 0">${ckNote()}</p>` : '<p class="meta">숙제가 없어요.</p>'}
+      <h4>지난 판 숙제 <span class="meta">같은 릴 바로 앞 트라이${H.n ? `(${H.n}트)` : ''}의 숙제 TOP3 · 이 판 기록으로 판정</span></h4>
+      <div class="tu-prevw">${H.st === 'ok' ? `<ul class="tu-prev">${H.items.map(x => `<li class="${x.fixed ? 'ok' : 'no'}">${x.fixed ? '✔ 고쳤어요' : '✘ 또 나왔어요'} — ${U.esc(x.t)}</li>`).join('')}</ul>` : `<p class="meta">${prevMsg(H)}</p>`}</div></section>`;
   }
 
   /* ================= 화면 ================= */
@@ -925,8 +956,8 @@
     // 잘한 판이랑 나란히 (불러와 있을 때만)
     if (S._tuCmp && S._tuCmp.st === 'ok' && S._tuCmp.key === S.code + '|' + S.target) D.push({ cls: 'tp-cmps', html: `<div class="tp-kick" style="color:#2f7bf0">잘한 판이랑 나란히</div><div class="tp-cmp">${cmpBody(S, S._tuCmp, true)}</div>` });
     // 마지막: 체크리스트
-    const H = (() => { const all = lsGet(), k = U.zoneOf(S) + '|' + R.me, L = all[k] || [], fk = fightKey(S); const prev = L.filter(x => x.f !== fk).sort((a, b) => (b.at || 0) - (a.at || 0))[0]; const cur = new Set(R.hw.map(h => h.key)); return prev ? prev.items.map(it => ({ t: it.t, fixed: !cur.has(it.k) })) : null; })();
-    D.push({ cls: 'tp-end', html: `<div class="tp-kick">다음 트라이 전에</div><h2>숙제 체크</h2>${R.top.length ? `<div class="tu-check tp-ck"><p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${(lsGet()['done:' + fightKey(S)] || []).length} / ${R.top.length}</span></p>${ckItems(R, lsGet()['done:' + fightKey(S)] || [])}</div>` : `<div class="tp-goodw">${jst('참 잘했어요', '이대로만!', 'big')}<p class="tp-big">숙제 없음 — 다음 판도 이대로!</p></div>`}${H ? `<p class="tp-k">지난 판 숙제</p>${H.map(x => `<p class="tp-line" style="color:${x.fixed ? '#1f8a55' : '#d6113f'}">${x.fixed ? '✔ 고침' : '✘ 또 나옴'} — ${U.esc(x.t)}</p>`).join('')}` : ''}` });
+    const H = history(S, R), dn = ckDone(S, R);
+    D.push({ cls: 'tp-end', html: `<div class="tp-kick">다음 트라이 전에</div><h2>숙제 체크</h2>${R.top.length ? `<div class="tu-check tp-ck"><p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${ckCnt(R.top.filter(h => dn.has(h.key)).length, R.top.length)}</span></p>${ckItems(R, dn)}</div>` : `<div class="tp-goodw">${jst('참 잘했어요', '이대로만!', 'big')}<p class="tp-big">숙제가 없어요 — 다음 판도 이대로!</p></div>`}${H.st === 'ok' ? `<p class="tp-k">지난 판(${H.n}트) 숙제</p>${H.items.map(x => `<p class="tp-line" style="color:${x.fixed ? '#1f8a55' : '#d6113f'}">${x.fixed ? '✔ 고쳤어요' : '✘ 또 나왔어요'} — ${U.esc(x.t)}</p>`).join('')}` : ''}` });
     // 표지 바로 뒤: 오늘 피드백 순서표 (슬라이드에서 자동으로 묶음)
     { const tx = h => String(h || '').replace(/<span class="tp-num">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
       const kickOf = d => tx((d.html.match(/class="tp-kick"[^>]*>([^<]*)/) || [])[1]), h2Of = d => tx((d.html.match(/<h2>([\s\S]*?)<\/h2>/) || [])[1]);
@@ -1106,7 +1137,7 @@
     ov.querySelectorAll('.tp-dots i').forEach(d => d.addEventListener('click', () => go(+d.dataset.go)));
     ov.querySelector('.tp-stage').addEventListener('click', e => { if (e.target.closest('a,button,.tp-r,input,label,.tu-strip,.tp-ck,.tp-fo2,.tp-side')) return; const r = ov.querySelector('.tp-deck').getBoundingClientRect(); if (e.clientX < r.left + r.width / 3) go(cur - 1); else go(cur + 1); });
     ov.querySelectorAll('.tu-strip i[data-rp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (window.JamFB && window.JamFB.popReplay && S.opt.replay) window.JamFB.popReplay(S.opt.replay, +b.dataset.rp, U.zoneOf(S)); }));
-    { const ck = ov.querySelector('.tp-ck'); if (ck) ck.querySelectorAll('[data-tuck]').forEach(c => c.addEventListener('change', () => { ckSave(S, ck); const pg = S.el && S.el.querySelector('.tu-check:not(.tp-ck)'); if (pg) pg.querySelectorAll('[data-tuck]').forEach(x => { const y = ck.querySelector(`[data-tuck="${x.dataset.tuck}"]`); if (y) x.checked = y.checked; }); const c2 = pg && pg.querySelector('.tu-cnt'), c1 = ck.querySelector('.tu-cnt'); if (c2 && c1) c2.textContent = c1.textContent; })); }
+    { const ck = ov.querySelector('.tp-ck'); if (ck) ck.querySelectorAll('[data-tuck]').forEach(c => c.addEventListener('change', () => { ckSave(S, ck); const pg = S.el && S.el.querySelector('.tu-check:not(.tp-ck)'); if (pg) pg.querySelectorAll('[data-tuck]').forEach(x => { const y = [...ck.querySelectorAll('[data-tuck]')].find(q => q.dataset.tuck === x.dataset.tuck); if (y) x.checked = y.checked; }); const c2 = pg && pg.querySelector('.tu-cnt'), c1 = ck.querySelector('.tu-cnt'); if (c2 && c1) c2.textContent = c1.textContent; })); }
     ov.querySelectorAll('.tp-fo2 li[data-jump], .tp-dl2 li[data-jump], .tp-side button[data-jump]').forEach(r => r.addEventListener('click', e => { e.stopPropagation(); go(+r.dataset.jump); }));
     ov.querySelector('.tp-pg').textContent = `1 / ${SL.length}`; ov.querySelector('.tp-dots i').classList.add('on');
     if (startKey) { const si = D.findIndex(d => d.key === startKey || (d.keys || []).includes(startKey)); if (si > 0) setTimeout(() => go(si), 60); }
@@ -1116,7 +1147,7 @@
   function brief(S, api) {
     if (api) U = api; const R = build(S), M = R.mit || { rows: [], wasted: [], never: [] }, X = R.rot || {}, A = S.A || {}, nm = g => U.abName(S, g);
     return { v: 2, g: R.grade, job: R.job, role: R.role,
-      top: R.top.map(h => ({ key: h.key, cat: h.cat, title: h.title, t: h.t })),
+      top: R.top.map(h => ({ key: h.key, cat: h.cat, title: h.title, t: h.t, how: String((h.how || [])[0] || '') })),
       mech: R.mech.filter(m => m.k !== 'carry').map(m => ({ k: m.k, n: m.n, t: m.t, amt: m.amt || 0, with: m.with || 0, why: m.why || '' })),
       mq: (R.mechQ || []).map(m => ({ n: m.n, t: m.t, why: m.why || '' })),
       live: R.live.map(l => ({ t: l.t, sk: l.sk, early: !!l.early, first: !!l.first, after: l.after || 0, hpB: l.x && l.x.hpB != null ? Math.round(l.x.hpB) : null, mit: ((l.x && l.x.mit) || []).map(a => a.n), ready: (l.ready || []).slice(0, 3), down: l.down || 0 })),
