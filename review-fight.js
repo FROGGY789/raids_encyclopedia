@@ -1557,7 +1557,7 @@
    *  ② 힐러가 한 일: 회복 GCD · 공격 GCD · 비어 있던 GCD · 재사용이 돌아와 있었는데 안 쓴 회복 능력 · HP가 찬 다른 사람에게 들어간 회복(오버힐)
    *  ③ 피해가 어디서 왔나: 피할 수 있던 공격(실수) · 경감 없는 전체 공격 · 생존기 없는 탱버
    *  판정: 피해량이 회복 한계를 넘음(한계 1.5배 넘고 힐러가 계속 회복 중 → 힐러 감점 없음, ③ 쪽 원인)
-   *        회복 여유가 있었음(힐러가 공격·대기·안 쓴 능력으로 여유 + 마지막 일격 < 최대 HP + 직전 피격과 4초 이상 → 살아 있던 힐러 각 −10)
+   *        회복 여유가 있었음(힐러가 공격 GCD 2번 이상 또는 쿨 돈 회복 능력을 남김 · 움직이며 비운 GCD는 안 셈 · 애매하면 확인 필요 + 마지막 일격 < 최대 HP + 직전 피격과 4초 이상 → 살아 있던 힐러 각 −10)
    *        회복 대상 배분(회복은 많았는데 HP가 찬 다른 사람에게 넘침 → 각 −5) · 그 밖엔 확인 필요(감점 없음) */
   const HOG = { WhiteMage: [[140, 180], [3570, 60], [3571, 40], [7432, 30], [7433, 60], [3569, 90], [16536, 120], [25861, 60], [25862, 180]],
     // 에테르 순환(자원 채우기)·에테르 소모 능력(야전치유진·불요불굴책·심모원려책)·애더게일 소모 능력(케이라·익소·타우로콜레)은 쿨이 아니라 자원으로 막히므로 「안 쓴 회복 능력」에서 뺌
@@ -1604,10 +1604,15 @@
         const inW = h.casts.filter(x => x[0] > s0 && x[0] <= tk), done = inW.filter(x => x[3] !== 'b' && isG(x[1]));
         const healG = done.filter(x => h.isHeal(x[1])).length, dmgG = done.filter(x => !h.isHeal(x[1]) && h.isDmg(x[1])).length;
         const casting = inW.some(x => x[3] === 'b' && isG(x[1]) && !inW.some(y => y[3] !== 'b' && +y[1] === +x[1] && y[0] >= x[0]));
-        const idle = Math.max(0, Math.floor(HWIN / 2500) - done.length - (casting ? 1 : 0));
+        // 빈 GCD: 8초를 2.5초 칸 셋으로 나눠 GCD가 하나도 없는 칸 · 그 칸에서 1.5m 넘게 움직였거나 위치 기록이 성기면(앞뒤 2초 안에 없음) 움직이느라 못 쓴 것으로 봐서 뺌
+        let idle = 0, idleMv = 0; const hp0 = (rp.pos && rp.pos[act(h.id)]) || [], pAt = t => { let b = null, bd = 1e9; for (const q of hp0) { const x = Math.abs(q[0] * 1000 - t); if (x < bd) { bd = x; b = q; } } return b && bd <= 2000 ? b : null; };
+        for (let a = s0; a + 2500 <= tk + 1; a += 2500) { const b = a + 2500; if (done.some(x => x[0] > a && x[0] <= b) || inW.some(x => x[3] === 'b' && isG(x[1]) && x[0] > a - 2500 && x[0] <= b)) continue;
+          const pa = pAt(a), pb = pAt(b); if (pa && pb && Math.hypot(pa[1] - pb[1], pa[2] - pb[2]) <= 1.5) idle++; else idleMv++; }
         const unused = h.og.filter(([g, cd]) => { if (inW.some(x => +x[1] === g)) return false; const last = h.casts.filter(x => +x[1] === g && x[0] <= s0 && x[3] !== 'b').pop(); return !last || last[0] + cd * 1000 <= tk - 2000; }).map(([g]) => { const n = abName(S, g); return n && !/^#/.test(n) ? n : HOG_KO[g] || ''; });
         const heal = h.ev.filter(e => e[0] > s0 && e[0] <= tk).reduce((a, e) => a + e[1], 0);
-        return { h, healG, dmgG, idle, unused, slack: dmgG + idle + Math.min(2, unused.length), heal };
+        // 여유 인정: (a) 공격 GCD 2번 이상 또는 (b) 쿨이 다 돈 회복 능력을 안 쓰고 남김 · 공격 GCD 1번이나 서서 비운 GCD만 있으면 애매(확인 필요)
+        const slack = dmgG >= 2 || unused.length >= 1, amb = !slack && (dmgG >= 1 || idle >= 1);
+        return { h, healG, dmgG, idle, idleMv, unused, slack, amb, heal };
       });
       const vp = sp(d.id), mxHp = (vp && vp.maxHp) || 0, kbA = kb ? (kb.amt || 0) + (kb.abs || 0) : null;
       const prevH = ev.filter(h => h !== kb && h.amt > 0 && h.t < tk).pop(), gap = prevH ? tk - prevH.t : 10000;
@@ -1622,13 +1627,14 @@
         : o.tank && o.n <= 2 && !o.mit.length ? `피해 원인: 탱버 「${o.kbn}」 때 생존기가 없었음` : '';
       const R = ratio == null ? '알 수 없음' : `${ratio.toFixed(1)}배`;
       const base = `죽기 전 8초 동안 파티가 받은 피해 ${num(dmg)} · 힐러 회복 한계(8초 최대 회복량 합) ${num(capS)} → ${R}`;
-      const hd = a => `${jobKo(a.h.job)}: 회복 GCD ${a.healG}번 · 공격 GCD ${a.dmgG}번 · 비어 있던 GCD ${a.idle}번${a.unused.length ? ` · 쓸 수 있었던 회복 능력 ${a.unused.filter(Boolean).length ? a.unused.filter(Boolean).slice(0, 3).map(x => `「${x}」`).join('') : a.unused.length + '개'}` : ''}`;
-      const slackH = A.filter(a => a.slack >= 2), soft = slackH.length && slackH.every(a => a.h.shieldy) ? 2 : 1.5;
+      const hd = a => `${jobKo(a.h.job)}: 회복 GCD ${a.healG}번 · 공격 GCD ${a.dmgG}번 · 서서 비운 GCD ${a.idle}번${a.idleMv ? `(움직이며 비운 ${a.idleMv}번은 뺌)` : ''}${a.unused.length ? ` · 쓸 수 있었던 회복 능력 ${a.unused.filter(Boolean).length ? a.unused.filter(Boolean).slice(0, 3).map(x => `「${x}」`).join('') : a.unused.length + '개'}` : ''}`;
+      const slackH = A.filter(a => a.slack), ambH = A.filter(a => a.amb), soft = slackH.length && slackH.every(a => a.h.shieldy) ? 2 : 1.5;
       const info = { dmg, cap: capS, ratio, gap, kbA, mxHp, vmin, heal: healAll, oh: ohAmt, healers: A.map(a => ({ id: a.h.id, job: a.h.job, healG: a.healG, dmgG: a.dmgG, idle: a.idle, unused: a.unused, slack: a.slack })) };
       const dd = pts => AL.map(h => ({ id: h.id, pts, t: d.t, who: d.name || nmOf(d.id) }));
       if (ratio != null && ratio > 1.5 && !slackH.length) return Object.assign(info, { v: 'over', ded: [], why: `피해량이 회복 한계를 넘음 — ${base}. 힐러는 그동안 회복에 집중하고 있었음(${A.map(a => `${jobKo(a.h.job)} 회복 GCD ${a.healG}번`).join(' · ')}).${src ? ' ' + src : ''}` });
       if (slackH.length && surv && gap >= 4000 && ratio != null && ratio <= soft) return Object.assign(info, { v: 'slack', ded: dd(-10), why: `회복 여유가 있었음 — ${base}. 마지막 공격 「${o.kbn}」(${num(kbA)})은 최대 HP ${num(mxHp)}보다 작아 HP가 차 있었다면 버틸 수 있었고, 직전 피격과 ${(gap / 1000).toFixed(1)}초 간격이 있었음. ${A.map(hd).join(' / ')}` });
       if (oh.length && healAll >= 0.5 * capS && ohAmt >= 0.4 * healAll && vmin != null && vmin < 50) return Object.assign(info, { v: 'alloc', ded: dd(-5), why: `회복 대상 배분 — 8초 동안 힐러 회복량 ${num(healAll)} 중 ${pct(ohAmt / healAll, 0)}가 HP가 찬 다른 파티원에게 들어감(오버힐) · 그동안 이 파티원 HP는 ${Math.round(vmin)}%까지 내려감` });
+      if (!slackH.length && ambH.length && surv && gap >= 4000) return Object.assign(info, { v: 'q', ded: [], why: `회복 판정은 확인 필요 — ${base}. 힐러에게 여유가 조금 있었지만(${ambH.map(hd).join(' / ')}) 공격 GCD 2번 이상이나 안 쓰고 남긴 회복 능력이 없어 감점하지 않음` });
       return Object.assign(info, { v: 'q', ded: [], why: `회복 판정은 확인 필요 — ${base}${kbA != null && mxHp && !surv ? ` · 마지막 공격 ${num(kbA)}이 최대 HP 이상` : ''}${gap < 4000 ? ` · 직전 피격과 ${(gap / 1000).toFixed(1)}초 간격뿐` : ''}${slackH.length ? '' : ' · 힐러에게 눈에 띄는 여유가 없었음'}` });
     }
     return { judge, info: HL.map(h => ({ id: h.id, job: h.job, cap: Math.round(h.cap), hl: h.hl, og: h.og.length })) };
@@ -1770,7 +1776,7 @@
         ${x.bad.length ? `<li>붙어 있던 실수 디버프: ${x.bad.map(a => esc(a.n)).join(' · ')}</li>` : ''}
         <li>죽기 전 10초 맞은 공격: ${x.ev.length ? x.ev.slice(-8).map(h => `${mmss(h.t)} ${esc(abName(S, h.g))} ${num(h.amt)}${h.hpB != null ? ` <span class="meta">(맞기 전 ${Math.round(h.hpB)}%)</span>` : h.hpA != null ? ` <span class="meta">(맞은 뒤 ${Math.round(h.hpA)}%)</span>` : ''}`).join(' → ') : '기록 없음'}</li></ul></div></details>`).join('')}</section>
       <p class="meta">원인 판정: 기술 성격표로 실수인 공격·실수 디버프 = 기믹 실수(다른 사람의 징·디버프 폭발에 휘말린 경우는 대상자 쪽 실수) · 전체 공격(4명 이상)에 경감 없음/모자람 = 경감 부족 · 탱버에 생존기 없음 = 탱커 생존기 부족 · 3초 안에 3번 이상 = 연속 피격.
-        회복 쪽은 죽기 전 8초를 봄: 파티가 받은 피해가 힐러 회복 한계(그 판 8초 최대 회복량)의 1.5배를 넘고 힐러가 계속 회복 중이었으면 「피해량이 회복 한계를 넘음」 · 힐러에게 공격 GCD·빈 GCD·안 쓴 회복 능력이 있었고 마지막 공격이 최대 HP보다 작으며 직전 피격과 4초 이상 간격이면 「회복 여유가 있었음」 · 회복이 HP가 찬 다른 사람에게 넘쳤으면 「회복 대상 배분」 · 근거가 부족하면 「확인 필요」.</p>`;
+        회복 쪽은 죽기 전 8초를 봄: 파티가 받은 피해가 힐러 회복 한계(그 판 8초 최대 회복량)의 1.5배를 넘고 힐러가 계속 회복 중이었으면 「피해량이 회복 한계를 넘음」 · 힐러가 그 8초에 공격 GCD를 2번 이상 썼거나 쿨이 다 돈 회복 능력을 안 쓰고 남겼고(움직이며 비운 GCD는 여유로 안 셈) 마지막 공격이 최대 HP보다 작으며 직전 피격과 4초 이상 간격이면 「회복 여유가 있었음」 · 회복이 HP가 찬 다른 사람에게 넘쳤으면 「회복 대상 배분」 · 근거가 부족하면 「확인 필요」.</p>`;
   }
   /* ---------- 큰 공격과 경감 ---------- */
   function vMit(S) {

@@ -31,9 +31,13 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   //   lab 기술 · miss 실수 문장 · ok 정상 문장 · tgtQ 징 대상자는 빠져나갈 틈이 짧아 「확인 필요」
   //   pos 가 없는 기술은 「다른 사람보다 몇 배 세게 맞음」 같은 추정으로 실수를 정하지 않고 확인 필요로 둠
   const R = [
-    // 공략(별조각 카드): 징 대상만 꼬리 자리로 · 나머지는 가운데 대기 · 떨어지는 곳 바로 옆 = 즉사.
-    //   다만 로그의 운석 기록(er)은 떨어진 지점이 아니라 맞은 사람 자리라서 「떨어진 곳에서 몇 m」를 알 수 없음 → 자리 판정 없이 확인 필요
-    { z: /침공편\s*\(4\)|침공편 4|second coil.*turn 4/i, n: /^운석 낙하$|^meteor( impact)?$/i, k: 'raid', why: '별조각 운석 = 전원이 거리 비례로 맞는 공격 · 공략은 징 대상만 꼬리 자리로, 나머지는 가운데에서 대기' },
+    // 공략(별조각 카드): 징 대상만 꼬리 자리로 · 징이 사라진 자리에 운석이 떨어짐 · 나머지는 가운데 대기 · 떨어지는 곳 바로 옆 = 즉사.
+    //   로그의 운석 기록(er)은 맞은 사람 자리라서, 떨어진 곳 = 「징(0009·000A) 대상자의 맞기 3초 전 자리」로 추정 (징 사라지는 때)
+    //   13판 점검: 3초 전 자리로 잡으면 크게 맞은 사람(최대 HP 35% 넘게)은 모두 7m 안, 보통으로 맞은 사람은 169명 중 6명만 7m 안
+    //   → 3m 안 = 실수 · 8m 밖 = 정상 · 그 사이와 운석이 여럿 떨어지는 구간(징 대상 2명 이상·없음)은 확인 필요
+    { z: /침공편\s*\(4\)|침공편 4|second coil.*turn 4/i, n: /^운석 낙하$|^meteor( impact)?$/i, k: 'raid', why: '별조각 운석 = 전원이 거리 비례로 맞는 공격 · 공략은 징 대상만 꼬리 자리로, 나머지는 가운데에서 대기',
+      pos: { at: 'mk', mk: ['0009', '000A'], mkFrom: 9500, mkTo: 4000, lag: 3000, in: 3, out: 8, lab: '운석 낙하', miss: '운석 떨어지는 자리 가까이 있었음', how: '공략: 징 대상만 꼬리 자리로, 나머지는 가운데에서 대기',
+        missT: '징이 사라진 뒤에도 운석 떨어지는 자리에 남아 있었음', howT: '공략: 징이 사라지면 바로 가운데로', ok: '운석 떨어지는 자리에서 떨어져 있었음 — 정상' } },
     // 공략(3단계 천지 붕괴 카드): 기둥은 경기장 가운데(0, 0)에 떨어짐 · 전원 B(가운데 남쪽)에서 맞고 알맞게 밀림 · 기둥 바로 옆 = 즉사
     //   로그: 기둥 기록은 모두 (0, 0) · 공략대로 B에 선 사람은 가운데에서 5~7m → 3m 안을 「기둥 떨어지는 자리」로 봄
     { z: /침공편\s*\(4\)|침공편 4|second coil.*turn 4/i, n: /^천지\s?붕괴$|^heavensfall$/i, k: 'raid', conf: 'high', why: '3단계 가운데 기둥 낙하 · 거리 비례 피해 + 바깥 넉백 · 공략은 B(가운데 남쪽)에서 맞기',
@@ -180,11 +184,24 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     const at = (arr, t) => { if (!arr || !arr.length) return null; let b = null; for (const q of arr) { if (q[0] * 1000 > t) break; b = q; } return b ? [b[1], b[2], t / 1000 - b[0]] : null; }; // [x, y, 기록 뒤 지난 초]
     const bid = ((sum.enemies || []).find(e => e.boss) || (sum.enemies || [])[0] || {}).id;
     return { carriers: carriersOf(sum, rid), pos: (id, t) => at(sum.pos[aid(id)], t), boss: t => bid ? at(sum.pos[bid], t) : null,
+      posAct: (a, t) => { const arr = sum.pos[a]; if (!arr) return null; let b = null, bd = 1e9; for (const q of arr) { const d = Math.abs(q[0] * 1000 - t); if (d < bd) { bd = d; b = q; } } return b && bd <= 2000 ? [b[1], b[2], bd / 1000] : null; }, actOf: id => aid(id),
       marked: (id, t) => (sum.mk || []).some(q => String(q[1]) === String(aid(id)) && q[0] <= t + 300 && t - q[0] < 9000) };
   }
   // 공략 자리 판정: ['miss'|'ok'|'q', 문장]
   function posJudge(C, N, id) {
-    const P = N.pos, p = C.pos && C.pos(id, C.t - 200);
+    const P = N.pos;
+    if (P.at === 'mk') { // 징 대상자 자리로 떨어진 곳 추정
+      if (!C.posAct || !C.actOf || !C.sum) return ['q', `${P.lab} — 위치 기록이 없어 떨어진 곳을 추정하지 않음`];
+      const tg = [...new Set((C.sum.mk || []).filter(m => P.mk.includes(String(m[2])) && m[0] >= C.t - P.mkFrom && m[0] <= C.t - P.mkTo).map(m => String(m[1])))];
+      if (tg.length !== 1) return ['q', `${P.lab} — ${tg.length ? '운석이 여러 개 떨어지는 구간' : '징 기록이 없는 구간'}이라 떨어진 곳을 추정하지 않음`];
+      const q0 = C.posAct(tg[0], C.t - P.lag), me = C.posAct(C.actOf(id), C.t), isT = String(C.actOf(id)) === tg[0];
+      if (!q0 || !me) return ['q', `${P.lab} — 그 시각 앞뒤 2초 안에 위치 기록이 없어 떨어진 곳을 판정하지 않음`];
+      const d = Math.hypot(me[0] - q0[0], me[1] - q0[1]), m = `(추정한 낙하 지점에서 ${d.toFixed(1)}m)`;
+      if (d < P.in) return ['miss', `${isT ? P.missT : P.miss}${m} — ${isT ? P.howT : P.how}`];
+      if (d >= P.out) return ['ok', `${P.ok} ${m}`];
+      return ['q', `${P.lab} — 추정한 낙하 지점에서 ${d.toFixed(1)}m라 위치 기록 오차 안이어서 판정하지 않음`];
+    }
+    const p = C.pos && C.pos(id, C.t - 200);
     if (!p) return ['q', `${P.lab} — 위치 기록이 없어 공략 자리 판정을 하지 않음`];
     if (p[2] != null && p[2] > 2) return ['q', `${P.lab} — 맞을 때와 가까운 위치 기록이 없어(${p[2].toFixed(1)}초 전 기록) 공략 자리 판정을 하지 않음`];
     let d;
@@ -240,10 +257,12 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
         // 산개 징 겹침: 같은 순간(1.2초 묶음)에 한 사람이 두 번 이상 맞음 = 다른 사람 징과 겹침 (한 번만 맞은 사람이 있을 때만 — 원래 여러 번 때리는 기술 제외)
         if (k === 'spread' && (h.cnt || 1) >= 2 && C.hits.some(x => x.cnt === 1)) { const w = C.hits.filter(x => x.id !== id && x.cnt >= 2).map(x => C.name ? C.name(x.id) : '').filter(Boolean);
           return put(id, 'miss', `산개 징이 겹쳐서 ${h.cnt}번 맞음${w.length ? ` — ${w.join('·')}${w.length > 1 ? '와' : JO2(w[0])} 자리가 겹침` : ''} · 징이 터지기 전에 정해 둔 자기 자리로 흩어지기`); }
-        if (N.pos) { const r = posJudge(C, N, id); return put(id, r[0], r[1]); } // 공략에 적힌 자리 기준
         const oth = C.hits.filter(x => x.id !== id && x.amt > 0).map(x => x.amt), m = med(oth), M = mx(id);
+        const hard = oth.length >= 2 && m > 0 && h.amt >= m * 1.8 && (!M || h.amt >= M * 0.25); // 남들보다 훨씬 세게 맞음(자리 의심)
+        // 공략에 적힌 자리 기준 · 자리를 판정할 수 없을 때는 세게 맞은 사람만 확인 필요(나머지는 정상 — 맞는 게 정상인 공격)
+        if (N.pos) { const r = posJudge(C, N, id); if (r[0] !== 'q' || hard) return put(id, r[0], r[1]); return put(id, 'ok', N.why || `${KO[k]} — 맞는 게 정상`); }
         // 공략에 자리 기준이 없는 기술: 세게 맞았어도 실수로 정하지 않고 확인 필요(감점 없음)
-        if (oth.length >= 2 && m > 0 && h.amt >= m * 1.8 && (!M || h.amt >= M * 0.25))
+        if (hard)
           return put(id, 'q', `${KO[k]}인데 다른 사람보다 ${(h.amt / m).toFixed(1)}배 세게 맞음 — ${k === 'spread' ? '산개 자리가 겹쳤을 수 있음' : k === 'stack' ? '무리에서 떨어져 혼자 맞았을 수 있음' : '공격 중심(떨어지는 자리·가운데) 가까이 있었을 수 있음'} · 공략에 서 있을 자리 기준이 없어 실수로 정하지 않음`);
         if (k === 'stack' && hit <= 2 && alive >= 4) return put(id, 'ok', '뭉쳐 맞는 공격을 혼자·둘이 맞음 — 맞은 사람은 대상자라 실수 아님 (안 모인 사람 탓)');
         return put(id, 'ok', N.why || `${KO[k]} — 맞는 게 정상`);
