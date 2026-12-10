@@ -41,7 +41,7 @@
 .jf .jprg .wr{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:center}
 .jf .jprg .wr>b{font-size:13.5px;font-weight:900}.jf .jprg .wr>b small{display:block;font-size:11px;color:#8a8f9c;font-weight:700}
 .jf .jprg .wb{display:flex;height:30px;border-radius:10px;overflow:hidden;background:#f1eff6}
-.jf .jprg .wb>span{display:flex;align-items:center;justify-content:center;min-width:0;color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;box-shadow:inset -1px 0 0 #ffffff80;transform-origin:left;animation:pgW .6s cubic-bezier(.22,.8,.3,1) both}
+.jf .jprg .wb>span{display:flex;align-items:center;justify-content:center;line-height:normal;min-width:0;color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;box-shadow:inset -1px 0 0 #ffffff80;transform-origin:left;animation:pgW .6s cubic-bezier(.22,.8,.3,1) both}
 @keyframes pgW{from{transform:scaleX(0)}}
 .jf .jprg .wmv{margin:10px 0 0;font-size:14px;font-weight:700;color:#3b2e40;line-height:1.6}
 .jf .jprg .mt td.nm{white-space:normal;font-weight:800;min-width:140px}

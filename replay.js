@@ -90,9 +90,9 @@
 .jrp .opt input{appearance:none;-webkit-appearance:none;width:34px;height:20px;border-radius:99px;background:#45424f;position:relative;cursor:pointer;margin:0;transition:background .15s;flex:none}.jrp .opt input:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}.jrp .opt input:checked{background:#2a6fd0}.jrp .opt input:checked:after{left:16px}
 .jrp .ctl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;margin-top:10px;background:var(--cd);border:1px solid var(--ln2);border-radius:16px;padding:10px 14px 8px}
 .jrp .pc{display:flex;flex-direction:column;gap:8px}.jrp .pr1{display:flex;align-items:center;gap:10px}
-.jrp .ctl .pp{width:48px;height:48px;border-radius:50%;border:0;background:var(--ink,#16151a);color:var(--bg,#fff);font-size:17px;padding:0;flex:none}
+.jrp .ctl .pp{width:48px;height:48px;border-radius:50%;border:0;background:var(--ink,#16151a);color:var(--bg,#fff);font-size:17px;line-height:normal;display:grid;place-items:center;padding:0;flex:none}
 .jrp .ctl .tm{font-weight:900;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.jrp .sps{display:flex;gap:3px}.jrp .ctl .sps button{font-size:11px;padding:3px 6px;border-radius:7px;border:0;background:var(--ln2)}.jrp .ctl .sps button[aria-pressed=true]{background:#2a6fd0;color:#fff}
+.jrp .sps{display:flex;gap:3px}.jrp .ctl .sps button{font-size:11px;padding:calc(3px + .14em) 6px;line-height:normal;border-radius:7px;border:0;background:var(--ln2)}.jrp .ctl .sps button[aria-pressed=true]{background:#2a6fd0;color:#fff}
 .jrp .kh{font-size:10.5px;color:var(--sub,#6f6c78)}
 .jrp .tlw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;min-width:0}
 .jrp .tll{display:flex;flex-direction:column;font-size:10.5px;font-weight:800;line-height:14px;text-align:right;white-space:nowrap}.jrp .tll span{height:14px;overflow:hidden;max-width:86px;text-overflow:ellipsis}.jrp .tll .dl{color:#e5484d;height:20px;line-height:20px}
