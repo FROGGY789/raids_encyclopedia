@@ -209,7 +209,7 @@
         }
         const k = srcKind(x.source), lv = k === 'mb' && liveCart && liveCart[x.id];
         w.k = k; w.live = !!lv; w.unit = lv ? lv.unit : x.unit;
-        w.world = k === 'mb' ? (lv ? lv.world : x.world && !String(x.world).startsWith('매물 없음') ? String(x.world).split(' (')[0] : '') : k === 'ex' ? x.world || '' : '';
+        w.world = k === 'mb' ? (lv ? lv.world : x.world && !String(x.world).startsWith('매물 없음') ? String(x.world).split(/\s*[,(]/)[0].trim() : '') : k === 'ex' ? x.world || '' : '';
         if (k !== 'gt') { if (w.unit == null) costOk = false; else cost += w.unit * w.need; }
         const gk = k === 'mb' ? 'mb:' + (w.world || '서버 미정') : k;
         const g = groups[gk] || (groups[gk] = { gk, k, name: k === 'mb' ? w.world || '서버 미정' : GROUP[k], items: {} });

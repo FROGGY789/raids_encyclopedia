@@ -614,6 +614,9 @@ const suffixOf=r=>r&&r.kind==='ex'?(/great hunt/i.test(r.en||'')?' 수렵전':' 
 const tagOf=r=>{const t=String((r&&r.tag)||'').trim();return t&&(' '+t)!==suffixOf(r)?t:''};
 const spanH=(a,b)=>{if(!a||!b)return 0;const m=t=>{const[h,mi]=t.split(':').map(Number);return h*60+mi};let d=m(b)-m(a);if(d<=0)d+=1440;return Math.round(d/6)/10};
 const logH=l=>l.start&&l.end?spanH(l.start,l.end):(+l.hours||0);
+// 조풀(레벨·장비로 밀어서 빨리 깬 판)은 트라이 통계에서 뺌: ACT 자동 기록 중 1~2번 만에 6분 안 클리어
+const isFarm=l=>!!l&&(l.farm===true||(l.farm!==false&&!!l.act&&l.best==='클리어'&&(+l.tries||1)<=2&&logH(l)<=0.1));
+const realLogs=L=>(L||[]).filter(l=>!isFarm(l));
 
 class Component extends DCLogic {
   state={exp:(()=>{try{return localStorage.getItem('jamkeon.exp')||'all'}catch(e){return 'all'}})(),kindF:(()=>{try{return localStorage.getItem('jamkeon.kind')||'all'}catch(e){return 'all'}})(),view:null,flip:null,logs:SEED,learned:{},open:{},filter:'all',form:this.blankForm('uwu')};
@@ -715,7 +718,7 @@ class Component extends DCLogic {
     let latest;try{const t=await A.get('try-logs.json');latest=t?JSON.parse(t):JSON.parse(JSON.stringify(this.state.logs))}catch(e){latest=JSON.parse(JSON.stringify(this.state.logs))}
     mut(latest);this.setState({logs:latest});this.save('jml-logs-v2',latest);
     try{await A.save('try-logs.json',JSON.stringify(latest,null,1),msg)}catch(e){alert('일지 저장 실패: '+e.message)}}
-  statsOf(id){const L=this.state.logs[id]||[];const ph=this.phasesOf(id);
+  statsOf(id){const L=realLogs(this.state.logs[id]);const ph=this.phasesOf(id);
     const tries=L.length,hours=L.reduce((a,b)=>a+logH(b),0);
     let bi=-1;L.forEach(l=>{const i=ph.indexOf(l.best);if(i>bi)bi=i});
     const best=bi<0?'—':ph[bi];const last=L.length?[...L].sort((a,b)=>b.date.localeCompare(a.date))[0].date.replace(/-/g,'.'):'—';
@@ -780,12 +783,12 @@ class Component extends DCLogic {
 
     const raid=RAIDS.find(r=>r.id===view),U=window.JamNotes&&window.JamNotes.forRaid(view),isU=!!U;
     const MV=(()=>{const e=this.expOf(raid||{})||'etc';const v=RAIDS.filter(r=>(this.expOf(r)||'etc')===e);return v.length?v:RAIDS})();
-    const minis=MV.map((r,i)=>{const a=r.id===view;return {...r,suffix:suffixOf(r),...diffOf(r),triesLabel:(()=>{const d=(this.state.logs[r.id]||[]).map(l=>l.date||'').filter(Boolean).sort().pop();return d?`${d.slice(0,4)}년 ${+d.slice(5,7)}월`:'기록 없음'})(),go:()=>{if(!a)this.open(r.id)},
+    const minis=MV.map((r,i)=>{const a=r.id===view;return {...r,suffix:suffixOf(r),...diffOf(r),triesLabel:(()=>{const d=realLogs(this.state.logs[r.id]).map(l=>l.date||'').filter(Boolean).sort().pop();return d?`${d.slice(0,4)}년 ${+d.slice(5,7)}월`:'기록 없음'})(),go:()=>{if(!a)this.open(r.id)},
       wrapStyle:{transformOrigin:'50% 0',transform:`rotate(${a?0:(i%2?1.8:-1.8)}deg)`,transition:'transform .5s',animation:`dropIn .65s cubic-bezier(.2,.8,.2,1) ${i*80}ms both`},
       cardStyle:{background:'var(--card)',borderRadius:14,padding:8,cursor:a?'default':'pointer',transition:'box-shadow .3s',boxShadow:a?'0 0 0 2px var(--accent), 0 16px 30px -20px rgba(0,0,0,.45)':'0 12px 28px -22px rgba(0,0,0,.4)'}}});
     const feed=[];let total=0,learnedN=0;
     // 외생기 계획에 쓸 공대 직업: 이 공략의 가장 최근 트라이 기록에 적힌 직업
-    const jobsNow=(()=>{const L=[...(this.state.logs[view]||[])].filter(l=>l.jobs&&Object.keys(l.jobs).length).sort((a,b)=>String(b.date).localeCompare(String(a.date)));return L[0]?L[0].jobs:null})(),jobsKey=JSON.stringify(jobsNow||{});window.JAM_JOBS=jobsNow;
+    const jobsNow=(()=>{const L=realLogs(this.state.logs[view]).filter(l=>l.jobs&&Object.keys(l.jobs).length).sort((a,b)=>String(b.date).localeCompare(String(a.date)));return L[0]?L[0].jobs:null})(),jobsKey=JSON.stringify(jobsNow||{});window.JAM_JOBS=jobsNow;
     if(isU)U.PH.forEach(ph=>{const n=ph.cards.length;
       ph.cards.forEach((c,ci)=>{total++;if(this.state.learned[ph.id+'-'+ci])learnedN++});
       if(filter!=='all'&&filter!==ph.id)return;
@@ -803,7 +806,7 @@ class Component extends DCLogic {
     const chipStyle=a=>({border:'1px solid '+(a?'var(--ink)':'var(--line)'),background:a?'var(--ink)':'transparent',color:a?'var(--bg)':'var(--ink)',borderRadius:999,padding:'7px 14px',fontSize:13,fontWeight:600,cursor:'pointer'});
     const chips=isU?[{id:'all',label:'전체'},...U.PH.map(p=>({id:p.id,label:p.name}))].map(c=>({...c,style:chipStyle(filter===c.id),pick:()=>this.setState({filter:c.id})})):[];
     const tabS=a=>({border:'none',borderRadius:999,padding:'9px 18px',fontSize:13.5,fontWeight:600,cursor:'pointer',background:a?'var(--ink)':'transparent',color:a?'var(--bg)':'var(--ink)',transition:'background .25s, color .25s'});
-    const st=this.statsOf(view),L=[...(this.state.logs[view]||[])].sort((a,b)=>b.date.localeCompare(a.date));
+    const st=this.statsOf(view),L=realLogs(this.state.logs[view]).sort((a,b)=>b.date.localeCompare(a.date));
     const setF=k=>e=>{const v=e.target.value;this.setState(s=>({form:{...s.form,[k]:v}}))};
     return {...base,raid:{...raid,suffix:suffixOf(raid),...diffOf(raid),tag:tagOf(raid),hasTag:!!tagOf(raid),kindLabel:raid.kind==='raid'&&/savage/i.test(raid.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[raid.kind||'ult']||'Ultimate'},minis,feed,chips,hasNotes:isU,isEmpty:!isU,tabGimmick:this.state.tab!=='log'&&this.state.tab!=='sim',tabLog:this.state.tab==='log',tabSim:this.state.tab==='sim',logCount:L.length,
       toGimmick:()=>this.setState({tab:'gimmick'}),toLog:()=>this.setState({tab:'log'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='log'&&this.state.tab!=='sim'),tabLStyle:tabS(this.state.tab==='log'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',...(()=>{const e=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),A=[],V=[];if(!A.length&&!V.length)return {hasKit:false,kit:null}; /* 출처 목록은 화면에 안 보임(데이터만 보관) */

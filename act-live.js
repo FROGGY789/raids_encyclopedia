@@ -1093,7 +1093,9 @@
       const arr = logs[r] = logs[r] || [], ex = arr.find(e => e.act === key), end = last.start + last.dur;
       const e = ex || { id: Date.now(), act: key, cat: 'try' };
       Object.assign(e, { date: day, start: hhmm(rows[0].start), end: hhmm(end), hours: Math.round((end - rows[0].start) / 360000) / 10, best: kills ? '클리어' : `보스 ${best}%`, members, jobs,
-        memo: !ex || ex.memo === ex.auto ? auto : ex.memo, auto, tries: PU.length });
+        memo: !ex || ex.memo === ex.auto ? auto : ex.memo, auto, tries: PU.length,
+        // 조풀 판: 클리어한 판이 전부 3분 안에 끝났거나, 8명 미만으로 1~2번 만에 깸 → 트라이 통계에서 뺌
+        farm: kills > 0 && (PU.filter(x => x.result === 'kill').every(x => (x.dur || 0) < 180000) || (pt.length < 8 && PU.length <= 2)) });
       if (!ex) arr.unshift(e);
     }
     try { await A.save('try-logs.json', JSON.stringify(logs, null, 1), '트라이 일지: ACT 자동 기록'); if (window.JamTryLogs) window.JamTryLogs.reload(); } catch (e) {}
