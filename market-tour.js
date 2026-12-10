@@ -1,7 +1,7 @@
 /* market-tour.js — 💰 장터 「사용법 둘러보기」
  *
  * market.js 가 ❓(튜토리얼) · 「❓ 이 탭 보기」를 누르거나, 이 브라우저에서 장터를 처음 열 때 한 번만 받음.
- *   처음 창: 🧭 장터 처음이에요? → 길 3개(짧은 둘러보기) · ▶ 9단계 전체 · 이 탭만 보기 · 다음에 할게요
+ *   처음 창: 🧭 장터 처음이에요? → 길 3개(짧은 둘러보기) · ▶ 10단계 전체 · 이 탭만 보기 · 다음에 할게요
  *   한 단계: 그 탭으로 실제로 넘어가서 짚는 곳만 밝게(흰 테두리 + 보라 빛) + 유리 말풍선 (몸통 + 꼬리 = 한 줄 패스)
  *   폰(≤600px): 말풍선이 아래에 붙음(꼬리 없음) · 짚는 곳은 화면 위쪽으로 올림
  * 어두운 막은 말풍선 밖 클릭을 전부 막음 (눌러도 아무 일 없음) · ✕ · Esc · 「다음에 할게요」로 언제든 끝.
@@ -121,13 +121,14 @@
     cart: { tab: 'cart', sel: ['.mcart .side', '.mcart .emp'], h: '서버별 장보기 목록', p: '담은 완성품의 재료를 <b>서버별</b>로 모아 줘요. 산 건 <b>체크</b>하고, 가진 만큼 수량을 고칠 수 있어요.', ex: () => isEmpty('.mcart .emp')() ? '비어 있으면 ⚒️ 제작 수익에서 <b>+</b> 로 담아요.' : '📋 복사 · 텍스트로 받기 · 목록 저장도 돼요.' },
     cart2: { tab: 'cart', sel: ['.mcart .ck4', '.mcart .emp'], h: '다 만들어 팔면 얼마', p: '재료 다 사는 값, 다 팔면 받는 돈(세금 뺀 값), <b>예상 남는 돈</b>을 합쳐서 보여 줘요.', ex: '완성품마다 만들 횟수를 바꾸면 바로 다시 계산해요.' },
     fav: { tab: 'fav', sel: ['.mfav .fk4', '.mfav .emp'], h: '자주 하는 것 모아 보기', p: '<b>☆</b> 로 담은 완성품 · 채집물 · 교환템을 한곳에서 남는 돈 · 시세 변화 · 재료 상태로 봐요.', ex: '줄을 누르면 재료와 📝 <b>메모</b>가 펼쳐져요 (이 브라우저에만 저장).' },
-    fav2: { tab: 'fav', sel: ['.mfav .fcard', '.mfav .fchips', '.mfav .emp'], h: '메모 · 바로 담기', p: '줄을 누르면 재료(1회)와 <b>메모</b> 칸이 나와요. 🛒 버튼으로 장바구니에 바로 담을 수도 있어요.', ex: () => isEmpty('.mfav .emp')() ? '비어 있으면 아래 추천 완성품을 눌러 바로 담아 볼 수 있어요.' : null }
+    fav2: { tab: 'fav', sel: ['.mfav .fcard', '.mfav .fchips', '.mfav .emp'], h: '메모 · 바로 담기', p: '줄을 누르면 재료(1회)와 <b>메모</b> 칸이 나와요. 🛒 버튼으로 장바구니에 바로 담을 수도 있어요.', ex: () => isEmpty('.mfav .emp')() ? '비어 있으면 아래 추천 완성품을 눌러 바로 담아 볼 수 있어요.' : null },
+    help: { tab: null, lb: '❓ 다시 보기', sel: ['.tourq'], h: '❓ 다시 보고 싶으면 여기', p: '이 <b>❓ 버튼</b>을 누르면 이 둘러보기를 언제든 처음부터 다시 볼 수 있어요. 마우스를 올리면 「튜토리얼」이라고 떠요.', ex: '탭 줄 옆 「❓ 이 탭 보기」를 누르면 지금 보는 탭만 짧게 볼 수도 있어요.' }
   };
-  const FULL = ['time', 'price', 'set', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav'];
+  const FULL = ['time', 'price', 'set', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'help'];
   const ROUTES = {
-    money: { e: '💰', t: '돈 되는 제작 찾기', d: '⚙️ 내 설정 → ⚒️ 제작 수익 → 🛒 장바구니', steps: ['set', 'set2', 'craft', 'cart'] },
-    gather: { e: '⛏️', t: '캐서 팔기', d: '⛏️ 채집 → ⭐ 즐겨찾기', steps: ['gather', 'gather2', 'fav'] },
-    cheap: { e: '📉', t: '재료 싸게 사기', d: '📈 재료 트래킹 → 🛒 장바구니', steps: ['track', 'track2', 'track3', 'cart'] }
+    money: { e: '💰', t: '돈 되는 제작 찾기', d: '⚙️ 내 설정 → ⚒️ 제작 수익 → 🛒 장바구니', steps: ['set', 'set2', 'craft', 'cart', 'help'] },
+    gather: { e: '⛏️', t: '캐서 팔기', d: '⛏️ 채집 → ⭐ 즐겨찾기', steps: ['gather', 'gather2', 'fav', 'help'] },
+    cheap: { e: '📉', t: '재료 싸게 사기', d: '📈 재료 트래킹 → 🛒 장바구니', steps: ['track', 'track2', 'track3', 'cart', 'help'] }
   };
   const MINI = { price: ['price', 'price2'], craft: ['craftHero', 'craft', 'craftTools'], gather: ['gather', 'gather2'], exchange: ['exchange', 'exchange2'], track: ['track', 'track2', 'track3'], cart: ['cart2', 'cart'], fav: ['fav', 'fav2'], set: ['set', 'set2', 'set3'] };
 
@@ -200,7 +201,7 @@
     blk.classList.remove('full');
     const n = list.length, last = idx === n - 1, lastTxt = kind === 'mini' ? '끝 ✓' : '다음 ›';
     const ex = typeof s.ex === 'function' ? s.ex() : s.ex;
-    const tn = s.tab ? TABN[s.tab] : '🕒 시세 시각';
+    const tn = s.lb || (s.tab ? TABN[s.tab] : '🕒 시세 시각');
     box.innerHTML = `<div class="mt-bub${RM() ? '' : ' in'}" role="dialog" aria-modal="true" aria-labelledby="mtH" aria-describedby="mtP" tabindex="-1">
       <svg aria-hidden="true"><defs><linearGradient id="mtG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mt-g1,#fff)" stop-opacity=".9"/><stop offset="1" stop-color="var(--mt-g2,#f3f0ff)" stop-opacity=".78"/></linearGradient><filter id="mtS" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#05031a" flood-opacity=".38"/></filter></defs><path class="sh" fill="url(#mtG)" stroke="#fff" stroke-opacity=".95" stroke-width="1.4" filter="url(#mtS)"/></svg>
       <div class="mt-glass"></div>

@@ -936,7 +936,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const nl = LN.length, hh = hw * (h / (px + pad * 1.4)) * (nl > 1 ? 0.8 : 1);
       s.scale.set(hh * w / h, hh, 1);
       s.renderOrder = 10;
-      s.userData.lbl = bg ? 0.9 : 0.72; // 겹침 판정에 쓰는 글자 부분 비율(테두리 여백 제외)
+      s.userData.txt = text; s.userData.lbl = bg ? 0.9 : 0.8; // 겹침 판정에 쓰는 글자 부분 비율(테두리 여백 제외)
       LBL.push(s);
       return s;
     }
@@ -2498,6 +2498,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     renderCast(0, 0, false);
     showSel();
     // 점검용(주소에 ?a3ddebug 가 있을 때만): 단계 이름 · 말/보스 위치 · 걷는 길 · 켜지는 줄 · 딜 대상 · 징을 꺼내 봄 (tools 회귀 비교용)
+    if (/a3ddebug/.test(location.search)) { window.__a3dOcc = () => OCC.dbg(); window.__a3dLbl = () => LBL.map(s => [s.userData.txt, s.visible, +s.center.x.toFixed(2), +s.center.y.toFixed(2)]); }
     if (/a3ddebug/.test(location.search)) window.__a3dDump = () => { const r1 = v => v ? [Math.round(v[0] * 10) / 10, Math.round(v[1] * 10) / 10] : null;
       return { key: meta && meta.key, n: STEPS.length, FIRST_SEQ, names: STEPS.map(x => x.name), sqi: STEPS.map(x => x.sqi == null ? null : x.sqi), emph: STEPS.map(x => x.emph == null ? null : x.emph),
         lineOn: STEPS.map((_, k) => lineOnAt(k)), lineStep: Array.from({ length: lineCount }, (_, i) => lineStep(i)), seqMap: (meta && meta.c.seqMap) || null,
@@ -2616,7 +2617,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             I.mats.forEach((mt, k) => { I.op[k] = mt.opacity; mt.opacity *= I.f; }); faded.push(I);
           });
         },
-        post() { faded.forEach(I => I.mats.forEach((mt, k) => { mt.opacity = I.op[k]; })); faded = []; }
+        post() { faded.forEach(I => I.mats.forEach((mt, k) => { mt.opacity = I.op[k]; })); faded = []; },
+        dbg: () => ENT.filter(e => e.kind === 'unit').map(e => { const I = info.get(e.g) || {}; return [(items[e.idx] || {}).b || (items[e.idx] || {}).m, e.g.visible, +e.g.position.x.toFixed(1), +e.g.position.y.toFixed(1), +e.g.position.z.toFixed(1), I.big, I.f, I.lb && I.lb.getSize(V(0, 0, 0)).toArray().map(v => +v.toFixed(1))]; })
       };
     })();
     /* --- 이름표 겹침 풀기: 화면에 투영한 글자 상자가 겹치면 뒤 순위 글자를 비켜 놓음 (위로 먼저, 필요하면 옆으로 조금). sprite.center 로만 옮겨서 위치 · 덤프는 그대로

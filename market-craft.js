@@ -101,7 +101,7 @@
 .mkc .nm{min-width:0}
 .mkc .nm>b{display:block;font-size:16px;font-weight:650;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mkc .tags{display:flex;gap:5px;flex-wrap:nowrap;margin-top:5px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
-.mkc .tg{font-style:normal;font-size:11.5px;font-weight:600;border-radius:7px;padding:3px 7px;background:#f1eff6;color:#4f4a66;white-space:nowrap}
+.mkc .tg{font-style:normal;font-size:11.5px;font-weight:600;border-radius:7px;padding:0 7px;height:22px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:3px;line-height:1;background:#f1eff6;color:#4f4a66;white-space:nowrap}
 .mkc .tg.hq{background:#fff1c2;color:#7a5700}.mkc .tg.good{background:var(--goodbg);color:#17703e}.mkc .tg.bad{background:var(--badbg);color:#b3262b}
 .mkc .tg.warn{background:var(--warnbg);color:#8f5200}.mkc .tg.info{background:var(--infobg);color:#2f47ad}.mkc .tg.book{background:#efe6ff;color:#5b34b0}
 .mkc .spd{font-variant-numeric:tabular-nums}
