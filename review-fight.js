@@ -102,13 +102,30 @@
 .jf .tabs button{border:0!important;border-radius:999px!important;padding:8px 14px!important;color:#7d6f80!important}
 .jf .tabs button{transition:background .3s,color .3s}.jf .tabs button[aria-selected=true]{background:#221d3d!important;color:#fff!important;box-shadow:0 8px 18px -10px #221d3d}
 .jf .pl{background:#ffffffb0!important;border-color:#fff!important;color:#1b1420!important}.jf .pl[aria-pressed=true]{background:#1b1420!important;border-color:#1b1420!important;color:#fff!important;box-shadow:0 6px 16px -8px #1b142088}
-.jf .rlg{margin:0 0 14px}.jf .rlg svg{width:100%;height:auto;max-height:200px;display:block;overflow:visible}.jf .rlg .gl{stroke:#e6e2ef;stroke-width:1;vector-effect:non-scaling-stroke}.jf .rlg svg text{font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:0}.jf .rlg .gt,.jf .rlg .xt{font-size:11.5px;font-weight:600;fill:#9a93aa}.jf .rlg .ln{fill:none;stroke:#7b6cf0;stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}.jf .rlg .rp{cursor:pointer;outline:none}.jf .rlg .hit{fill:transparent}.jf .rlg .rp:hover .hit,.jf .rlg .rp:focus-visible .hit{fill:#7b6cf014}.jf .rlg .d{fill:#fff;stroke:#7b6cf0;stroke-width:2.5;vector-effect:non-scaling-stroke;transition:r .2s}.jf .rlg .d.k{fill:#ffd65a;stroke:#e0a100}.jf .rlg .rp:hover .d{r:8}.jf .rlg .rp.on .d{fill:#221d3d;stroke:#221d3d}.jf .rlg .rp.on .xt{fill:#221d3d}.jf .rlg .vt{font-size:13px;font-weight:700;fill:#221d3d;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}.jf .rlg .dn{fill:#ddd8e8}.jf .rlg .rp.na{cursor:progress}
+.jf .rlg{margin:0 0 14px}.jf .rlg svg{width:100%;height:auto;max-height:200px;display:block;overflow:visible}.jf .rlg .gl{stroke:#e6e2ef;stroke-width:1;vector-effect:non-scaling-stroke}.jf .rlg svg text{font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:0}.jf .rlg .gt,.jf .rlg .xt{font-size:11.5px;font-weight:600;fill:#9a93aa}.jf .rlg .ln{fill:none;stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}.jf .rlg .rp{cursor:pointer;outline:none}.jf .rlg .hit{fill:transparent}.jf .rlg .rp:hover .hit,.jf .rlg .rp:focus-visible .hit{fill:#7b6cf014}.jf .rlg .bt{font-size:11px;font-weight:800;opacity:.75}
+.jf .rlg .d{fill:#fff;stroke:var(--c,#7b6cf0);stroke-width:2.5;vector-effect:non-scaling-stroke;transition:r .2s}.jf .rlg .d.k{fill:#ffd65a;stroke:#e0a100}.jf .rlg .rp:hover .d{r:8}.jf .rlg .rp.on .d{fill:var(--c);stroke:#fff;stroke-width:3}.jf .rlg .rp.on .xt{fill:#221d3d}.jf .rlg .vt{font-size:12px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}.jf .rlg .vt.on,.jf .rlg .vt.best{font-size:13.5px;font-weight:800}
+.jf .rlg .rp:hover .vt{font-size:13.5px}
+.jf .rlg .dn{fill:#ddd8e8}.jf .rlg .rp.na{cursor:progress}
 .jf .hero{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:16px;margin-bottom:14px}
 @media(max-width:900px){.jf .hero{grid-template-columns:1fr}}
 .jf .hero .ringc{display:flex;align-items:center;gap:16px;margin:0}
 .jf .hero .leg{display:grid;gap:10px;font-size:13px;flex:1}.jf .hero .leg div{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}.jf .hero .leg i{width:12px;height:12px;border-radius:50%}.jf .hero .leg b{font-size:19px;font-weight:900}
 .jf .hero .leg .dtog{justify-self:start;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid #eadde3;background:#fff;color:#7d6f80;cursor:pointer}
 .jf .hero .story{margin:0}.jf .hero .story h2{margin:2px 0 8px;font-size:clamp(20px,2.2vw,28px);line-height:1.3;letter-spacing:-.03em}.jf .hero .story p{margin:0;color:#5d5161;font-size:14px;line-height:1.6}
+.jf .hero .leg span small{font-size:11px;font-weight:700;color:#8a8796}
+.jf .hero .prog{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:8px;align-items:center;font-size:12.5px;color:#6f6c78}.jf .hero .prog small{font-size:11px;color:#9a97a5}
+.jf .hero .prog u{display:block;height:7px;border-radius:9px;background:#ecebf1;overflow:hidden}.jf .hero .prog u i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#7b6cf0,#4b3bd6)}.jf .hero .prog b{font-size:12.5px;color:var(--ink,#16151a)}
+.jf details.scx{margin:0 0 14px;border-radius:26px;background:#ffffffd9;border:1px solid #fff;box-shadow:0 18px 44px -30px #2a2a6a66}
+.jf details.scx>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;font-weight:800;font-size:14px}.jf details.scx>summary::-webkit-details-marker{display:none}
+.jf details.scx>summary::before{content:'';width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:2px}.jf details.scx[open]>summary::before{transform:rotate(45deg)}
+.jf details.scx>summary small{font-weight:600;color:var(--sub,#6f6c78);font-size:12.5px}
+.jf .scx .scg{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 16px 16px}@media(max-width:760px){.jf .scx .scg{grid-template-columns:1fr}}
+.jf .scx .box{background:color-mix(in srgb,var(--line,#e4e2ea) 28%,transparent);border-radius:16px;padding:14px 16px}.jf .scx h4{margin:0 0 10px;font-size:14px;display:flex;justify-content:space-between;gap:8px}.jf .scx h4 small{color:var(--sub,#6f6c78);font-weight:600}
+.jf .scx .it{display:grid;grid-template-columns:118px minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:13px;margin:7px 0}.jf .scx .it small{color:var(--sub,#6f6c78)}.jf .scx .it u{display:block;height:7px;border-radius:9px;background:#ecebf1;overflow:hidden}.jf .scx .it u i{display:block;height:100%;border-radius:9px}.jf .scx .it b{text-align:right}
+.jf .scx .ev{display:flex;gap:10px;align-items:flex-start;font-size:13px;padding:7px 0;border-top:1px solid var(--line,#e4e2ea)}.jf .scx .ev:first-of-type{border-top:0}
+.jf .scx .ev .d{flex:none;box-sizing:border-box;min-width:44px;height:22px;padding:0 6px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;line-height:1;color:#fff;background:#c0392b;font-variant-numeric:tabular-nums}
+.jf .scx .ev .d.z{background:#b9b5c6}.jf .scx .ev .d.q{background:#e7a93a}.jf .scx .ev b{font-size:13px}.jf .scx .ev small{display:block;color:var(--sub,#6f6c78);font-size:12px;margin-top:2px;line-height:1.45}
+.jf .scx .note{font-size:12px;line-height:1.45;color:var(--sub,#6f6c78);margin:10px 0 0}
 .jf .hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .hero .chips span{background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #7a3a5a66}
 .jf section.whip{background:#fff6f6d8!important;border:1px solid #ffd9dd!important}
 .jf .chip{border-radius:999px}
@@ -539,6 +556,7 @@
     S.el.querySelectorAll('.pleg [data-hl]').forEach(b => b.addEventListener('click', () => { const sv = S.el.querySelector('.pgr svg'); const on = b.getAttribute('aria-pressed') !== 'true'; S.el.querySelectorAll('.pleg [data-hl]').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', String(on)); sv.querySelectorAll('[data-ln]').forEach(l => { const me = l.dataset.ln === b.dataset.hl; l.style.opacity = !on || me ? '' : '.12'; l.style.strokeWidth = on && me ? '3.2' : ''; }); }));
     if (S.tab === 'sum') { bindMemo(S); whipFill(S); }
     if (S.tab === 'ppl') { if (S.party) partyScores(S); const pr = S.el.querySelector('.prun'); if (pr) pr.addEventListener('click', () => { S.party = {}; partyScores(S); }); }
+    const sx = S.el.querySelector('details.scx'); if (sx) sx.addEventListener('toggle', () => { S._scxOpen = sx.open; });
     const tg = S.el.querySelector('.dtog');
     if (tg) tg.addEventListener('click', async () => { try { localStorage.setItem(DOWN_KEY, downOn() ? '0' : '1'); } catch (e) {} tg.disabled = true; S.downDone = 0; S.party = S.party ? {} : null; pick(S, S.target); });
   }
@@ -858,16 +876,17 @@
     if (t.pts < 3) return `<section class="whip ok"><div class="wh"><span class="wtag">회초리</span></div><h3 class="whead">이번 판은 크게 고칠 게 없음</h3><p class="wlead">모든 항목에서 잃은 점수가 3점 미만. 남은 건 직업별 딜사이클 세부(콤보·버스트 구간·핵심 버프 유지 등) — 「분석」 탭 체크리스트에서 확인.</p></section>`;
     let head = '', why = '', rows = [], marks = [], todo = [], ev = '';
     const gcdDmg = (() => { const ab = entries(S.P.R.dmgAb).filter(x => A.gcdSet.has(x.guid)); const tot = ab.reduce((a, x) => a + (x.total || 0), 0); const n = A.acts.filter(a => a.gcd).length; return n ? tot / n : 0; })();
-    if (t.k === '생존' && A.deaths.length) {
-      const d = A.deaths[0], party = S.takenAb.find(x => x.name === d.by);
+    const mDeath = (S.SC.mev || []).filter(e => e.pts === -30);
+    if (t.k === '기믹' && mDeath.length && A.deaths.length) {
+      const d = A.deaths.find(x => mDeath.some(e => Math.abs(e.t - x.t) < 50)) || A.deaths[0], party = S.takenAb.find(x => x.name === d.by);
       head = `${mmss(d.t)}에 「${d.by}」 맞고 사망`;
-      why = `사망 ${A.deaths.length}번 → 생존 점수 ${A.deaths.length === 1 ? 30 : 0}점. 죽은 뒤 ${mmss(S.dur - d.t)} 동안 딜·힐이 0이고, 부활 뒤에도 쇠약 때문에 약해짐.`;
+      why = `기믹 실수로 쓰러짐 ${mDeath.length}번 → 기믹 점수 −${mDeath.length * 30}점. 쓰러진 뒤 ${mmss(S.dur - d.t)} 동안 딜·힐이 0이고, 부활 뒤에도 쇠약 때문에 약해짐.`;
       rows = A.deaths.map(x => { const p = S.takenAb.find(y => y.name === x.by); return [mmss(x.t), x.by, p ? `파티 전체가 ${p.hits}번 맞은 기술` : '']; });
       marks = A.deaths.map(x => [x.t, '사망']);
       if (party) todo.push(`「${d.by}」${JO(d.by, '는')} 이 전투에서 파티 전체가 ${party.hits}번 맞은 기술. ${party.hits <= 2 ? '거의 아무도 안 맞는 기술이라 위치·타이밍 실수일 가능성이 큼.' : '여럿이 같이 맞는 기술이면 그 순간 피가 모자랐던 것 → 경감기·힐 타이밍 문제.'}`);
       todo.push('아래 「죽기 직전 맞은 공격」에서 어떤 공격이 연달아 들어왔는지 보고, 그 기믹 카드의 내 롤 위치를 공략 노트에서 다시 확인.');
       ev = `<div class="wev" data-k="death" data-t="${d.t}"><p class="meta">죽기 직전 맞은 공격 불러오는 중…</p></div>`;
-    } else if (t.k === '기믹 처리') {
+    } else if (t.k === '기믹') {
       const x = A.onlyMe.slice().sort((a, b) => b.hits - a.hits)[0], v = A.vulns[0];
       if (x) {
         head = `「${x.name}」${JO(x.name, '을')} 혼자 ${x.hits}번 맞음`;
@@ -1538,9 +1557,10 @@
    *        회복 여유가 있었음(힐러가 공격·대기·안 쓴 능력으로 여유 + 마지막 일격 < 최대 HP + 직전 피격과 4초 이상 → 살아 있던 힐러 각 −10)
    *        회복 대상 배분(회복은 많았는데 HP가 찬 다른 사람에게 넘침 → 각 −5) · 그 밖엔 확인 필요(감점 없음) */
   const HOG = { WhiteMage: [[140, 180], [3570, 60], [3571, 40], [7432, 30], [7433, 60], [3569, 90], [16536, 120], [25861, 60], [25862, 180]],
-    Scholar: [[166, 60], [16537, 60], [16538, 120], [7434, 45], [3583, 30], [188, 30], [16542, 60], [16543, 60], [16545, 120], [25867, 60], [25868, 120]],
+    // 에테르 순환(자원 채우기)·에테르 소모 능력(야전치유진·불요불굴책·심모원려책)·애더게일 소모 능력(케이라·익소·타우로콜레)은 쿨이 아니라 자원으로 막히므로 「안 쓴 회복 능력」에서 뺌
+    Scholar: [[16537, 60], [16538, 120], [16542, 60], [16543, 60], [16545, 120], [25867, 60], [25868, 120]],
     Astrologian: [[3614, 40], [16553, 60], [16556, 30], [16557, 60], [7439, 60], [25873, 60], [25874, 180], [3613, 60], [16559, 120]],
-    Sage: [[24288, 60], [24302, 60], [24298, 30], [24299, 30], [24303, 45], [24305, 120], [24311, 120], [24310, 120], [24309, 90], [24300, 90], [24317, 60]] };
+    Sage: [[24288, 60], [24302, 60], [24305, 120], [24311, 120], [24310, 120], [24309, 90], [24300, 90], [24317, 60]] };
   const HOG_UP = { 24288: 24302 }; // 퓌시스 → 퓌시스 II
   // 아직 아무도 안 써서 로그에 이름이 없는 기술용 (로그 이름이 있으면 그것 먼저)
   const HOG_KO = { 140: '거룩한 축복', 3570: '신의 이름', 3571: '심판', 7432: '신성한 축복', 7433: '대사면', 3569: '성소', 16536: '절제', 25861: '물의 장막', 25862: '예배종', 166: '에테르 순환', 16537: '빛의 속삭임', 16538: '요정의 광휘',
@@ -1604,7 +1624,7 @@
       const info = { dmg, cap: capS, ratio, gap, kbA, mxHp, vmin, heal: healAll, oh: ohAmt, healers: A.map(a => ({ id: a.h.id, job: a.h.job, healG: a.healG, dmgG: a.dmgG, idle: a.idle, unused: a.unused, slack: a.slack })) };
       const dd = pts => AL.map(h => ({ id: h.id, pts, t: d.t, who: d.name || nmOf(d.id) }));
       if (ratio != null && ratio > 1.5 && !slackH.length) return Object.assign(info, { v: 'over', ded: [], why: `피해량이 회복 한계를 넘음 — ${base}. 힐러는 그동안 회복에 집중하고 있었음(${A.map(a => `${jobKo(a.h.job)} 회복 GCD ${a.healG}번`).join(' · ')}).${src ? ' ' + src : ''}` });
-      if (slackH.length && surv && gap >= 4000 && ratio != null && ratio <= soft) return Object.assign(info, { v: 'slack', ded: dd(-10), why: `회복 여유가 있었음 — ${base}. 마지막 공격 「${o.kbn}」(${num(kbA)})은 최대 HP ${num(mxHp)}보다 작아 HP가 차 있었다면 버틸 수 있었고, 직전 피격과 ${(gap / 1000).toFixed(1)}초 간격이 있었음. ${slackH.map(hd).join(' / ')}` });
+      if (slackH.length && surv && gap >= 4000 && ratio != null && ratio <= soft) return Object.assign(info, { v: 'slack', ded: dd(-10), why: `회복 여유가 있었음 — ${base}. 마지막 공격 「${o.kbn}」(${num(kbA)})은 최대 HP ${num(mxHp)}보다 작아 HP가 차 있었다면 버틸 수 있었고, 직전 피격과 ${(gap / 1000).toFixed(1)}초 간격이 있었음. ${A.map(hd).join(' / ')}` });
       if (oh.length && healAll >= 0.5 * capS && ohAmt >= 0.4 * healAll && vmin != null && vmin < 50) return Object.assign(info, { v: 'alloc', ded: dd(-5), why: `회복 대상 배분 — 8초 동안 힐러 회복량 ${num(healAll)} 중 ${pct(ohAmt / healAll, 0)}가 HP가 찬 다른 파티원에게 들어감(오버힐) · 그동안 이 파티원 HP는 ${Math.round(vmin)}%까지 내려감` });
       return Object.assign(info, { v: 'q', ded: [], why: `회복 판정은 확인 필요 — ${base}${kbA != null && mxHp && !surv ? ` · 마지막 공격 ${num(kbA)}이 최대 HP 이상` : ''}${gap < 4000 ? ` · 직전 피격과 ${(gap / 1000).toFixed(1)}초 간격뿐` : ''}${slackH.length ? '' : ' · 힐러에게 눈에 띄는 여유가 없었음'}` });
     }
@@ -1652,13 +1672,18 @@
     const miss = L.filter((x, i) => pts[i] == null && !same(x));
     if (miss.length && FB.warm && !S._rlgWarm) { S._rlgWarm = 1; FB.warm(miss.map(x => ({ id: x.id, m: x.m })), (k, n) => { if (k >= n && S.mode === 'coach' && S.el && S.el.isConnected) render(S); }); }
     const ok0 = pts.filter(v => v != null), lo = Math.max(0, Math.min(50, Math.floor(((ok0.length ? Math.min(...ok0) : 50) - 5) / 10) * 10));
-    const W = 760, H = 150, X0 = 34, X1 = W - 18, Y = v => 18 + (100 - v) / (100 - lo) * (H - 46), x = i => L.length === 1 ? (X0 + X1) / 2 : X0 + (X1 - X0) * i / (L.length - 1);
+    const W = 760, H = 158, X0 = 34, X1 = W - 30, XA = X0 + 26, XB = X1 - 16, Y = v => 26 + (100 - v) / (100 - lo) * (H - 54), x = i => L.length === 1 ? (XA + XB) / 2 : XA + (XB - XA) * i / (L.length - 1);
+    const GC = { S: '#7b4fd6', A: '#2e9e55', B: '#3f7fd6', C: '#e58a00', D: '#d6113f' }, gcol = v => GC[gradeOf(v)];
+    // 등급 구역 띠(S 90↑ · A 80↑ · B 65↑ · C 50↑ · D) — 배경 색과 오른쪽 글자로 높낮이가 바로 보이게
+    const band = [['S', 90, 100], ['A', 80, 90], ['B', 65, 80], ['C', 50, 65], ['D', 0, 50]].filter(b => b[2] > lo).map(([g, a, b]) => { const y0 = Y(b), y1 = Y(Math.max(a, lo)); return `<rect x="${X0}" y="${y0}" width="${X1 - X0}" height="${y1 - y0}" fill="${GC[g]}" opacity=".07"/><text x="${X1 + 8}" y="${(y0 + y1) / 2 + 4}" class="bt" fill="${GC[g]}">${g}</text>`; }).join('');
+    const gid = 'rlgG' + (S._rlgN = (S._rlgN || 0) + 1), stops = [[100, 'S'], [90, 'S'], [89.9, 'A'], [80, 'A'], [79.9, 'B'], [65, 'B'], [64.9, 'C'], [50, 'C'], [49.9, 'D'], [0, 'D']].filter(q => q[0] >= lo || q[0] === 0).map(([v, g]) => `<stop offset="${Math.max(0, Math.min(1, (Y(Math.max(v, lo)) - Y(100)) / (Y(lo) - Y(100))))}" stop-color="${GC[g]}"/>`).join('');
+    const defs = `<defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${Y(100)}" y2="${Y(lo)}">${stops}</linearGradient></defs>`;
     const seg = []; let cur = []; pts.forEach((v, i) => { if (v == null) { if (cur.length) seg.push(cur); cur = []; } else cur.push([x(i), Y(v)]); }); if (cur.length) seg.push(cur);
     const ok = pts.filter(v => v != null), best = ok.length ? Math.max(...ok) : null;
     const grid = Array.from({ length: (100 - lo) / 10 + 1 }, (_, k) => lo + k * 10).filter((g, k, a) => a.length <= 6 || k % 2 === 0 || g === 100).map(g => `<line x1="${X0}" x2="${X1}" y1="${Y(g)}" y2="${Y(g)}" class="gl"/><text x="${X0 - 8}" y="${Y(g) + 4}" text-anchor="end" class="gt">${g}</text>`).join('');
     const dots = L.map((t, i) => { const v = pts[i], on = same(t), cx = x(i);
-      return `<g class="rp${on ? ' on' : ''}${v == null ? ' na' : ''}" data-rlg="${i}" tabindex="0" role="button" data-jsm title="${t.n}트 · ${v == null ? '계산 중' : v + '점'}${t.kill ? ' · 클리어' : t.pct != null ? ' · 보스 ' + Math.round(t.pct * 10) / 10 + '%' : ''}" aria-label="${t.n}트 ${v == null ? '계산 중' : v + '점'}"><rect x="${cx - 16}" y="0" width="32" height="${H}" class="hit"/>${v == null ? `<circle cx="${cx}" cy="${Y(lo)}" r="4" class="dn"/>` : `<circle cx="${cx}" cy="${Y(v)}" r="${on ? 8 : 5.5}" class="d${t.kill ? ' k' : ''}"/>${on || v === best ? `<text x="${cx}" y="${Y(v) - 13}" text-anchor="middle" class="vt">${v}</text>` : ''}`}<text x="${cx}" y="${H - 2}" text-anchor="middle" class="xt">${t.n}트</text></g>`; }).join('');
-    return `<section class="rlg"><h3>이 릴 내 점수 <small>${esc(nm)} · ${L.length}트 · 점을 누르면 그 트라이로${miss.length ? ' · 나머지 트라이 계산 중…' : ''}</small></h3><svg viewBox="0 0 ${W} ${H + 6}">${grid}${seg.map(p => `<polyline points="${p.map(q => q.join(',')).join(' ')}" class="ln"/>`).join('')}${dots}</svg></section>`;
+      return `<g class="rp${on ? ' on' : ''}${v == null ? ' na' : ''}" data-rlg="${i}" tabindex="0" role="button" aria-label="${t.n}트 ${v == null ? '계산 중' : v + '점'}"><rect x="${cx - 16}" y="0" width="32" height="${H}" class="hit"/>${v == null ? `<circle cx="${cx}" cy="${Y(lo)}" r="4" class="dn"/>` : `<circle cx="${cx}" cy="${Y(v)}" r="${on ? 8 : 5.5}" class="d${t.kill ? ' k' : ''}" style="--c:${gcol(v)}"/><text x="${cx}" y="${Y(v) - (on ? 14 : 11)}" text-anchor="middle" class="vt${on ? ' on' : ''}${v === best ? ' best' : ''}" fill="${gcol(v)}">${v}</text>`}<text x="${cx}" y="${H - 2}" text-anchor="middle" class="xt">${t.n}트</text></g>`; }).join('');
+    return `<section class="rlg"><h3>이 릴 내 점수 <small>${esc(nm)} · ${L.length}트 · 점을 누르면 그 트라이로${miss.length ? ' · 나머지 트라이 계산 중…' : ''}</small></h3><svg viewBox="0 0 ${W} ${H + 6}">${defs}${band}${grid}${seg.map(p => `<polyline points="${p.map(q => q.join(',')).join(' ')}" class="ln" stroke="url(#${gid})"/>`).join('')}${dots}</svg></section>`;
   }
   function bindReelLine(S) {
     if (!S.el || S._rlgB) return; S._rlgB = 1;
@@ -1666,11 +1691,11 @@
     S.el.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-rlg]'); if (g && S.el.contains(g)) go(g); });
     S.el.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const g = e.target.closest && e.target.closest('[data-rlg]'); if (g) { e.preventDefault(); go(g); } });
   }
-  /* 맨 위 요약 (밝은 파스텔): 링 3개(딜 · 쿨·시너지 · 생존·기믹) + 이번 판 한 줄 + 숫자 칩 */
+  /* 맨 위 요약 (밝은 파스텔): 링 2개(실행 · 기믹) + 가운데 총점 · 진도(파티 공동)는 따로 + 이번 판 한 줄 + 숫자 칩 + 점수 해설(펼치기) */
+  const ROLE_KO = { T: '탱커', H: '힐러', D: '딜러' };
   function hero(S) {
     const A = S.A, sc = S.SC; if (!sc) return '';
-    const P = k => (sc.parts.find(p => p.k === k) || {}).v, av = a => { const v = a.filter(x => x != null); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null; };
-    const rings = [['딜', av([P('GCD 적용'), P('딜사이클'), P('도트 유지')]), '#ff4d6d'], ['쿨·시너지', av([P('재사용 기술'), P('시너지 맞추기'), P('오버힐')]), '#ff9a3c'], ['생존·기믹', av([P('생존'), P('기믹 처리')]), '#1fbf75']];
+    const rings = [['실행', sc.ex, '#4b3bd6'], ['기믹', sc.mc, '#e0782f']];
     const ring = (r, v, c) => { const L = 2 * Math.PI * r, f = v == null ? 0 : v / 100; return `<circle cx="100" cy="100" r="${r}" stroke="${c}26"/>${f > 0.005 ? `<circle cx="100" cy="100" r="${r}" stroke="${c}" style="stroke-dasharray:${(L * f).toFixed(1)} ${L.toFixed(1)}"/>` : ''}`; };
     // 한 줄: 전멸 원인 → 회초리 제목 순
     const pk = whipPick(S), dc = S.dc && !S.dc.err ? S.dc : null;
@@ -1683,11 +1708,27 @@
     const me = S.deaths.filter(d => d.id === S.target), tb = dc && roleOf(tjob(S)) === 'T' ? dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === tname(S))) : [];
     const chips = [A && A.loss ? `💥 딜 손해 −${pct(A.loss.total / A.loss.tot, 1)}` : null, A ? `⏱ GCD 공백 ${Math.round(A.abc.idle / 1000)}초` : null, `☠ 사망 ${S.deaths.length}${me.length ? ` (나 ${me.length})` : ''}`,
       tb.length ? `🛡 탱버 생존기 ${tb.filter(b => b.tankMit.find(x => x.who === tname(S)).on.length).length}/${tb.length}` : null, A && A.posi ? `🧭 방향 ${pct(A.posi.v, 0)}` : null].filter(Boolean);
-    return `<div class="hero"><section class="ringc"><svg viewBox="0 0 200 200" width="190" height="190"><g transform="rotate(-90 100 100)" fill="none" stroke-linecap="round" stroke-width="15">${ring(84, rings[0][1], rings[0][2])}${ring(64, rings[1][1], rings[1][2])}${ring(44, rings[2][1], rings[2][2])}</g>
-        <text x="100" y="100" text-anchor="middle" font-size="40" font-weight="900" fill="currentColor">${sc.total}</text><text x="100" y="123" text-anchor="middle" font-size="13" font-weight="800" fill="#7a5cff">${sc.grade}</text></svg>
-        <div class="leg">${rings.map(r => `<div><i style="background:${r[2]}"></i><span>${r[0]}</span><b>${r[1] == null ? '-' : r[1]}</b></div>`).join('')}
+    const pg = sc.prog || {}, pgTxt = pg.kill ? '클리어' : pg.pct != null ? `보스 남은 HP ${Math.round(pg.pct * 10) / 10}%` : '-', pgW = pg.kill ? 100 : pg.pct != null ? Math.max(0, Math.min(100, 100 - pg.pct)) : 0;
+    return `<div class="hero"><section class="ringc"><svg viewBox="0 0 200 200" width="190" height="190" style="font-family:inherit"><g transform="rotate(-90 100 100)" fill="none" stroke-linecap="round" stroke-width="17">${ring(82, rings[0][1], rings[0][2])}${ring(60, rings[1][1], rings[1][2])}</g>
+        <text x="100" y="104" text-anchor="middle" font-size="40" font-weight="900" fill="currentColor" style="font-family:inherit">${sc.total}</text><text x="100" y="125" text-anchor="middle" font-size="13" font-weight="800" fill="#4b3bd6" style="font-family:inherit">${sc.grade}</text></svg>
+        <div class="leg">${rings.map(r => `<div><i style="background:${r[2]}"></i><span>${r[0]} <small>${r[0] === '실행' ? '60%' : '40%'}</small></span><b>${r[1] == null ? '-' : r[1]}</b></div>`).join('')}
+        <div class="prog" title="진도는 파티가 함께 만든 기록이라 개인 점수에는 넣지 않음" data-jsm="1"><span>진도 <small>파티 공동</small></span><u><i style="width:${pgW.toFixed(1)}%"></i></u><b>${esc(pgTxt)}</b></div>
         <button type="button" class="dtog">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button></div></section>
-      <section class="story"><h3>이번 판 한 줄 <small>${esc(tname(S))} · ${esc(jobKo(tjob(S)))}</small></h3><h2>${esc(head || '분석하는 중…')}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}<div class="chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div></section></div>`+reelLine(S);
+      <section class="story"><h3>이번 판 한 줄 <small>${esc(tname(S))} · ${esc(jobKo(tjob(S)))}</small></h3><h2>${esc(head || '분석하는 중…')}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}<div class="chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div></section></div>`+scExplain(S)+reelLine(S);
+  }
+  /* 점수 해설(개인 코칭 맨 위 · 펼치기): 실행 항목 막대(역할별 비중) + 기믹 사건 목록(−15 · −30 · ±0) */
+  function scExplain(S) {
+    const sc = S.SC; if (!sc || !sc.parts) return '';
+    const ex = sc.parts.filter(p => p.g === 'ex'), ev = sc.mev || [], neg = ev.filter(e => e.pts < 0), zero = ev.filter(e => !e.pts), zs = zero.slice(0, 8);
+    const bc = v => v >= 80 ? '#4b3bd6' : v >= 55 ? '#c27c0e' : '#c8103a';
+    const row = e => `<div class="ev"><span class="d${e.pts ? '' : e.lab === '확인 필요' ? ' q' : ' z'}">${e.pts ? '−' + Math.abs(e.pts) : '±0'}</span><div><b>${esc(e.lab)}${e.n ? ` · ${esc(e.n)}` : ''}</b><small>${e.t != null ? mmss(e.t) + ' · ' : ''}${esc(e.why)}</small></div></div>`;
+    return `<details class="scx"${S._scxOpen ? ' open' : ''}><summary><span>점수 해설</span><small>총점 ${sc.total} = 실행 ${sc.ex} × 60% + 기믹 ${sc.mc} × 40% · ${ROLE_KO[sc.role] || ''} 기준</small></summary>
+      <div class="scg"><div class="box"><h4>실행 ${sc.ex} <small>${ROLE_KO[sc.role] || ''} 기준 · 괄호 = 비중</small></h4>
+        ${ex.map(p => `<div class="it"><span>${esc(p.k === '시너지 맞추기' ? '시너지' : p.k)} <small>(${p.rw})</small></span><u><i style="width:${p.v}%;background:${bc(p.v)}"></i></u><b>${p.v}</b></div>`).join('')}
+        <p class="note">쓸 기술이 없거나 해당 없는 항목은 빼고 비중을 다시 맞춤 · 배운 재사용 기술을 한 번도 안 썼으면 0번으로 셈 · DPS는 쓰러져 있던 시간도 포함한 전투 시간 기준</p></div>
+      <div class="box"><h4>기믹 ${sc.mc} <small>100점에서 감점</small></h4>
+        ${neg.length || zero.length ? neg.map(row).join('') + zs.map(row).join('') + (zero.length > zs.length ? `<p class="note">감점 없는 항목 ${zero.length - zs.length}개 더 있음</p>` : '') : '<p class="note">감점 항목 없음 — 기믹을 깔끔하게 처리함</p>'}
+        <p class="note">실수 피격·실수 디버프 −15 · 기믹 실수로 쓰러짐 −30 · 확인 필요 · 정석 디버프 · 다른 사람 실수에 휘말림 · 전멸이 시작된 뒤 사망은 감점 없음</p></div></div></details>`;
   }
   // 개요 맨 위 한 줄: 전멸·사망 원인 요약 (분석이 끝나면 다시 그림)
   function deathBrief(S) {
@@ -1725,7 +1766,8 @@
         <ul><li>그때 켜져 있던 경감·보호막: ${x.mit.length ? x.mit.map(a => esc(a.n)).join(' · ') : '<b style="color:#c8103a">없음</b>'}${x.en.length ? ` · 적 약화: ${x.en.map(esc).join(' · ')}` : ''}</li>
         ${x.bad.length ? `<li>붙어 있던 실수 디버프: ${x.bad.map(a => esc(a.n)).join(' · ')}</li>` : ''}
         <li>죽기 전 10초 맞은 공격: ${x.ev.length ? x.ev.slice(-8).map(h => `${mmss(h.t)} ${esc(abName(S, h.g))} ${num(h.amt)}${h.hpB != null ? ` <span class="meta">(맞기 전 ${Math.round(h.hpB)}%)</span>` : h.hpA != null ? ` <span class="meta">(맞은 뒤 ${Math.round(h.hpA)}%)</span>` : ''}`).join(' → ') : '기록 없음'}</li></ul></div></details>`).join('')}</section>
-      <p class="meta">원인 판정: 혼자(2명 이하) 맞은 공격·실수 디버프 = 기믹 실수 · 전체 공격(4명 이상)에 경감 없음/모자람 = 경감 부족 · 맞기 전 HP가 낮음 = 힐 늦음 · 탱버에 생존기 없음 = 탱커 생존기 부족 · 3초 안에 3번 이상 = 연속 피격.</p>`;
+      <p class="meta">원인 판정: 기술 성격표로 실수인 공격·실수 디버프 = 기믹 실수(다른 사람의 징·디버프 폭발에 휘말린 경우는 대상자 쪽 실수) · 전체 공격(4명 이상)에 경감 없음/모자람 = 경감 부족 · 탱버에 생존기 없음 = 탱커 생존기 부족 · 3초 안에 3번 이상 = 연속 피격.
+        회복 쪽은 죽기 전 8초를 봄: 파티가 받은 피해가 힐러 회복 한계(그 판 8초 최대 회복량)의 1.5배를 넘고 힐러가 계속 회복 중이었으면 「피해량이 회복 한계를 넘음」 · 힐러에게 공격 GCD·빈 GCD·안 쓴 회복 능력이 있었고 마지막 공격이 최대 HP보다 작으며 직전 피격과 4초 이상 간격이면 「회복 여유가 있었음」 · 회복이 HP가 찬 다른 사람에게 넘쳤으면 「회복 대상 배분」 · 근거가 부족하면 「확인 필요」.</p>`;
   }
   /* ---------- 큰 공격과 경감 ---------- */
   function vMit(S) {
@@ -1795,18 +1837,21 @@
       let how = '', mine = '';
       if (p.k === 'GCD 적용') { how = 'GCD 기술(공용 쿨 기술)을 쉬지 않고 누른 비율. 98% 이상 100점 · 90% 80점 · 80% 55점 · 60% 20점 · 40% 이하 0점 (사이는 비례).'; mine = `${pct(A.abc.up)} (GCD ${A.abc.n}번 × ${(A.abc.gcd / 1000).toFixed(2)}초 ÷ 실제 전투 ${mmss(A.abc.effDur)})${A.abc.raise || A.abc.raiseX ? ` · 부활 ${A.abc.raise}번${A.abc.raiseX ? `(+ 끊긴 부활 시전 ${A.abc.raiseX}번)` : ''}은 시전한 시간만큼 GCD를 쓴 것으로 셈` : ''}${A.abc.paraX ? ` · 마비·기절로 끊긴 시전 ${A.abc.paraX}번도 GCD를 쓴 것으로 셈` : ''}${A.abc.jailMs ? ` · 감옥에 갇힌 ${Math.round(A.abc.jailMs / 1000)}초(${A.abc.jailN}번) 뺌` : ''} · 빈 시간 약 ${(A.abc.idle / 1000).toFixed(0)}초${A.abc.gaps.length ? ` · 가장 긴 공백 ${A.abc.gaps.slice(0, 3).map(g => `${mmss(g.t)} ${(g.d / 1000).toFixed(1)}초`).join(', ')}` : ''}`; }
       else if (p.k === '재사용 기술') { const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0); how = '쿨이 돌 때마다 쓸 수 있었던 횟수 중 실제로 쓴 비율. 다 쓰면 100점 · 80% 75점 · 50% 40점 · 0%면 0점 (사이는 비례).'; mine = `${u} / ${m}번 (${pct(m ? u / m : 1, 0)}) · ${A.cds.map(c => `${nm(c.g)} ${c.uses}/${c.max}`).join(', ')}`; }
-      else if (p.k === '기믹 처리') { const n = A.onlyMe.reduce((a, x) => a + x.hits, 0), v = A.vulns.reduce((a, x) => a + x.n, 0); how = A.mech ? '기술 성격표로 「실수」로 판정된 피격(같은 공격 한 번 = 1번 · 장판 틱을 여러 번 맞아도 1번) + 남의 장판에 휘말림 + 기믹 실패 디버프. 1번에 20점씩 깎음. 대상을 찍어서 거는 기믹(피할 수 없음)·전멸이 시작된 뒤 맞은 건 안 셈.' : '파티에서 나만(거의 나만) 맞은 공격 + 기믹 실패 디버프. 1번에 20점씩 깎음. 화강암 감옥·징표·표식처럼 대상을 찍어서 거는 기믹(피할 수 없음)은 안 셈.'; mine = n + v ? `${n + v}번 → −${(n + v) * 20}점 · ${A.onlyMe.map(x => `${x.name} ${x.hits}번`).concat(A.vulns.map(x => `${x.name} ${x.n}번`)).join(', ')}` : '실수 없음'; }
+      else if (p.k === '기믹') { const ev = sc.mev || [], neg = ev.filter(e => e.pts < 0); how = '100점에서 사건마다 감점: 기술 성격표로 「실수」로 판정된 피격·실수 디버프·내게 찍힌 징·디버프 폭발에 남이 휘말림 −15 · 기믹 실수로 쓰러짐 −30. 확인 필요·정석 디버프(기둥·쉐어처럼 공략대로 맞아 붙는 것)·다른 사람 실수에 휘말림·전멸이 시작된 뒤 사망은 감점 없음. 총점의 40%.'; mine = neg.length ? neg.map(e => `${e.t != null ? mmss(e.t) + ' ' : ''}${e.n || e.lab} ${e.pts}`).join(', ') : '감점 없음'; }
+      else if (p.k === '탱버 생존기') { how = '1~2명만 맞은 큰 탱버를 생존기(경감)를 켜고 받은 비율.'; mine = A.tbm ? `${A.tbm.ok} / ${A.tbm.n}번${A.tbm.miss.length ? ' · 생존기 없이 받음: ' + A.tbm.miss.slice(0, 4).map(b => `${mmss(b.t)} ${b.n}`).join(', ') : ''}` : '-'; }
+      else if (p.k === '파티 지원') { how = '기믹 실수가 아닌 사망마다 직전 8초를 봄: 회복 여유가 있었음(공격 GCD·빈 GCD·안 쓴 회복 능력이 있었고, 마지막 공격이 최대 HP보다 작고, 직전 피격과 4초 이상 간격) −10 · 회복 대상 배분(HP가 찬 사람에게 회복이 넘침) −5 · 피해량이 회복 한계를 넘음·확인 필요는 감점 없음.'; mine = A.sup && A.sup.ev.length ? A.sup.ev.map(e => `${mmss(e.t)} ${e.who} ${CAT[e.cat] ? CAT[e.cat][0] : ''} ${e.pts}`).join(', ') : '감점 없음'; }
       else if (p.k === '생존') { how = '사망 0번 100점 · 1번 30점 · 2번 이상 0점. 전멸한 판은 전멸을 시작한 첫 사망(3초 안 간격으로 이어진 연쇄 사망의 맨 처음)까지 셈 · 그 뒤 연달아 쓰러진 건 안 셈.'; mine = (A.deaths.length ? A.deaths.map(d => `${mmss(d.t)} 「${d.by}」`).join(', ') : '사망 없음') + ((A.tail || []).length ? ` · 전멸 뒤 사망 ${A.tail.length}번(안 셈)` : ''); }
       else if (p.k === '시너지 맞추기') { const ok = A.align.filter(a => a.ok).length; how = '2분 버스트를 다른 파티원의 시너지(전투 연도·연환계 등) 앞뒤 10초 안에 썼는지.'; mine = `${ok} / ${A.align.length}번 맞춤 · ${A.align.map(a => `${mmss(a.t)} ${nm(a.g)} ${a.ok ? '○' : '✕'}`).join(', ')}`; }
       else if (p.k === '딜사이클') { how = '직업별 검사(콤보·핵심 버프 유지·버스트 구간 GCD·이어 써야 하는 기술) 항목들의 평균. 「분석」 탭 체크리스트에서 직업 항목을 보면 자세히 나옴.'; mine = A.jr.ck.map(c => `${c.title} ${pct(c.v, 0)}`).join(' · '); }
-      else if (p.k === '오버힐') { how = '치유량 중 이미 찬 피에 들어간 비율. 오버힐 20% 이하 100점 · 40% 70점 · 60% 30점 · 80% 이상 0점.'; mine = `오버힐 ${pct(A.heal.over)}${HEALER.test(job) && A.heal.gcdOver != null ? ` · GCD 힐 오버힐 ${pct(A.heal.gcdOver)}` : ''}`; }
+      else if (p.k === '오버힐') { how = 'GCD 힐(능력 힐·보호막 제외) 치유량 중 이미 찬 피에 들어간 비율. 오버힐 20% 이하 100점 · 40% 70점 · 60% 30점 · 80% 이상 0점.'; mine = `오버힐 ${pct(A.heal.over)}${HEALER.test(job) && A.heal.gcdOver != null ? ` · GCD 힐 오버힐 ${pct(A.heal.gcdOver)}` : ''}`; }
       else if (p.k === '도트 유지') { how = '지속 피해가 적에게 걸려 있던 비율(가장 낮은 것 기준). 95% 이상 100점 · 85% 75점 · 70% 40점 · 50% 이하 0점.'; mine = A.dots.map(d => `${d.name} ${pct(d.up)}`).join(', '); }
-      return `<tr><td><b>${esc(p.k)}</b> <span class="meta">${p.w}%</span></td><td class="n"><b style="color:${p.v >= 80 ? '#1f8a55' : p.v >= 55 ? '#b86b00' : '#c8103a'}">${p.v}점</b></td><td><div>${esc(mine)}</div><div class="meta">${esc(how)}</div></td></tr>`;
+      return `<tr><td><b>${esc(p.k)}</b> <span class="meta">${p.g === 'ex' ? `실행 안 ${p.rw} · 총점의 ${p.w}%` : `총점의 ${p.w}%`}</span></td><td class="n"><b style="color:${p.v >= 80 ? '#1f8a55' : p.v >= 55 ? '#b86b00' : '#c8103a'}">${p.v}점</b></td><td><div>${esc(mine)}</div><div class="meta">${esc(how)}</div></td></tr>`;
     };
     const W = sc.parts.reduce((a, p) => a + p.w, 0);
-    return `<section class="why"><h3>점수 해설 <small>항목 점수 × 비중을 합쳐서 ${sc.total}점 · 없는 항목(쓸 기술이 없거나 시너지가 없는 파티)은 빼고 비중을 다시 맞춤</small></h3>
+    const E = sc.parts.filter(p => p.g === 'ex'), EW = E.reduce((a, p) => a + p.rw, 0);
+    return `<section class="why"><h3>점수 해설 <small>총점 = 실행 60% + 기믹 40% · 실행은 ${ROLE_KO[sc.role] || ''} 기준 비중 · 없는 항목(쓸 기술이 없거나 해당 없는 것)은 빼고 비중을 다시 맞춤 · 진도(보스 남은 HP)는 파티 공동이라 넣지 않음</small></h3>
       <table class="wt">${sc.parts.map(line).join('')}</table>
-      <p class="meta" style="margin:8px 0 0">계산: ${sc.parts.map(p => `${p.k} ${p.v}×${p.w}`).join(' + ')} = ${Math.round(sc.parts.reduce((a, p) => a + p.v * p.w, 0))} ÷ ${W} → <b>${sc.total}점</b> · 등급 S 90↑ · A 80↑ · B 65↑ · C 50↑ · D 그 아래</p></section>`;
+      <p class="meta" style="margin:8px 0 0">실행: ${E.map(p => `${p.k} ${p.v}×${p.rw}`).join(' + ')} ÷ ${EW} = <b>${sc.ex}</b> · 총점: 실행 ${sc.ex}×0.6 + 기믹 ${sc.mc}×0.4 → <b>${sc.total}점</b> · 등급 S 90↑ · A 80↑ · B 65↑ · C 50↑ · D 그 아래</p></section>`;
   }
 
   /* ---------- 점수 (100점) ----------
@@ -1842,7 +1887,8 @@
     (A.deaths || []).forEach(d => { const x = dc && (dc.D || []).find(y => y.id === id && Math.abs(y.d.t - d.t) < 50);
       if (x && x.cat === 'mech' && x.own) {
         // 그 사망으로 이어진 실수 피격은 사망 하나로 합침
-        const kn = x.kb ? abName(S, x.kb.g) : d.by; for (let i = ev.length - 1; i >= 0; i--) { const e = ev[i]; if (e.pts === -15 && e.t != null && e.t >= d.t - 4500 && e.t <= d.t + 300 && (e.n === kn || e.k === 'hit')) ev.splice(i, 1); }
+        let kn = x.kb ? abName(S, x.kb.g) : d.by; { const m = /^「([^」]+)」/.exec(x.why || ''); if (m && /^(공격|attack)$/i.test(kn || '')) kn = m[1]; } // 마지막 타격이 자동 공격이면 원인 기술 이름으로
+        for (let i = ev.length - 1; i >= 0; i--) { const e = ev[i]; if (e.pts === -15 && e.t != null && e.t >= d.t - 4500 && e.t <= d.t + 300 && (e.n === kn || e.k === 'hit')) ev.splice(i, 1); }
         push(-30, d.t, kn, '기믹 실수로 사망', x.why, 'death');
       } else push(0, d.t, x && x.kb ? abName(S, x.kb.g) : d.by, x ? `사망 · ${(CAT[x.cat] || CAT.etc)[0]}` : '사망 · 확인 필요', x ? x.why : '사망 원인 분석 전', 'death0');
     });
