@@ -1096,7 +1096,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   async function renderDash() {
     bd.innerHTML = '<p class="hint">불러오는 중…</p>';
     let list, cand = [], allList, sc = {};
-    const actMode = !ffOn(), who = lsGet(WHO_D, '나');
+    const actMode = !!window.JamLive || !ffOn(), who = lsGet(WHO_D, '나'); // 대시보드는 FFLogs를 켜도 늘 공격대 판(ACT) 기준
     if (actMode) {
       if (!window.JamLive || !window.JamActFight) { bd.innerHTML = '<p class="hint">ACT 모듈을 못 불러옴</p>'; return; }
       let R;
