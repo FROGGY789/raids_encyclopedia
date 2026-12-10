@@ -1073,7 +1073,7 @@
   .tppt .tp-esc kbd{font:inherit;font-weight:800;display:inline-flex;align-items:center;justify-content:center;height:1.9em;padding:0 .6em;box-sizing:border-box;border-radius:6px;background:#fff;border:1px solid #d9d5e3;box-shadow:0 1px 0 #d9d5e3;color:#4a4658;line-height:1}
   .tppt .tp-bx{display:flex;flex-direction:column;gap:calc(.4*var(--u));min-width:0}.tppt .tp-bx>b{font-weight:800}
   .tppt .tp-beats .tp-pts{gap:calc(.2*var(--u))}.tppt .tp-beats .tp-pts li{font-size:.86em;font-weight:600;color:inherit;opacity:.88}.tppt .tp-beats .tp-pts li::before{background:var(--bc)}
-  .tppt .tp-hold{all:unset;position:absolute;left:50%;bottom:calc(13*var(--u));transform:translate(-50%,6px);z-index:60;display:inline-flex;align-items:center;justify-content:center;gap:.4em;height:calc(4.4*var(--u));padding:0 calc(2.2*var(--u));border-radius:999px;box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16));border:1px solid rgba(255,255,255,.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 0 4px rgba(123,79,214,.28);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);font-size:calc(1.7*var(--u));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  .tppt .tp-hold{all:unset;position:absolute;left:50%;bottom:calc(17*var(--u));transform:translate(-50%,6px);z-index:60;display:inline-flex;align-items:center;justify-content:center;gap:.4em;height:calc(4.4*var(--u));padding:0 calc(2.2*var(--u));border-radius:999px;box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16));border:1px solid rgba(255,255,255,.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 0 4px rgba(123,79,214,.28);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);font-size:calc(1.7*var(--u));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
   .tppt .tp-hold.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;animation:tpHold 1.8s ease-in-out infinite}@keyframes tpHold{50%{box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 0 8px rgba(123,79,214,.12)}}@media (prefers-reduced-motion:reduce){.tppt .tp-hold.on{animation:none}}.tppt .tp-hold:hover{background:rgba(255,255,255,.26)}
   .tppt .tp-hold kbd{font:inherit;font-size:.85em;font-weight:800;padding:.2em .5em;border-radius:6px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);line-height:1}
   .tppt .tp-r{min-width:0;min-height:0;display:flex;flex-direction:column;gap:calc(1*var(--u));height:100%;overflow:hidden}
@@ -1153,7 +1153,7 @@
       let hold = false, forceT = 0, deadHeld = false;
       const deadAt = () => { const x = L.find(li => li.dataset.k === 'dead'); return x ? +x.dataset.bt : Infinity; };
       const rpPP = () => rh.querySelector('.pp'), playing = () => { const pp = rpPP(); return !!pp && pp.textContent.trim() !== '▶'; };
-      const hint = on => { let h = rh.querySelector('.tp-hold'); if (on && !h) { h = document.createElement('button'); h.type = 'button'; h.className = 'tp-hold'; h.innerHTML = '클릭하거나 <kbd>Space</kbd> 를 누르면 계속 재생'; h.addEventListener('click', e => { e.stopPropagation(); resume(); }); rh.appendChild(h); } if (h) h.classList.toggle('on', !!on); };
+      const hint = on => { let h = rh.querySelector('.tp-hold'); if (on && !h) { h = document.createElement('button'); h.type = 'button'; h.className = 'tp-hold'; h.innerHTML = '클릭 · <kbd>Space</kbd> · <kbd>→</kbd> 계속 재생 &nbsp;·&nbsp; <kbd>←</kbd> 이전 장'; h.addEventListener('click', e => { e.stopPropagation(); resume(); }); rh.appendChild(h); } if (h) h.classList.toggle('on', !!on); };
       const onT = (t0, man) => { if (man) forceT = Math.max(forceT, t0); const t = Math.max(t0, forceT); lastT = Math.max(lastT, t0);
         if (!man && !hold && !deadHeld && t0 >= deadAt() - 50) { deadHeld = true; hold = true; L.forEach(li => { if (+li.dataset.bt <= t0 + 150) li._held = 1; }); hint(true); }
         // 해설 줄 시간에 닿으면 잠깐 멈추고 안내 → 클릭·스페이스로 이어 감
@@ -1171,14 +1171,15 @@
           [0, 120, 500].forEach(d => setTimeout(() => { if (cur === i) fit(rh); }, d)); sl.scrollTop = 0; onT(t0); setTimeout(() => { const pp = rh.querySelector('.pp'); if (pp && pp.textContent.trim() === '▶' && cur === i) pp.click(); }, 700); }, 380); };
       // 이어 가기: 멈춘 리플레이를 다시 재생. 쓰러짐·끝으로 영상이 멈춘 뒤면 다음 해설 줄을 하나씩 켬. 남은 게 없으면 false
       // 클릭·스페이스 = 계속 재생 / 멈춤. 쓰러짐·끝에서 영상이 섰으면 남은 해설 줄을 하나씩 켬. 다 봤으면 false(→ 다음 장)
-      const resume = () => {
+      const resume = nav => {
+        if (nav && !L.find(li => !li._held)) return false;
         if (playing()) { rpPP().click(); hint(true); return true; }
         const tm = rh.querySelector('.tm'), mm = tm && /(\d+):(\d+)\s*\/\s*(\d+):(\d+)/.exec(tm.textContent), atEnd = !!mm && +mm[1] * 60 + +mm[2] >= +mm[3] * 60 + +mm[4] - 1;
-        const nx = L.find(li => !li._held), stuck = atEnd || lastT >= deadAt() - 50;
+        const nx = L.find(li => !li._held), stuck = atEnd;
         hold = false; hint(false);
         if (stuck) { if (!nx) return false; onT(+nx.dataset.bt, 1); return true; }
         if (rpPP()) rpPP().click(); return true; };
-      ov._resume = () => cur === i && !!rh.querySelector('.pp') && resume();
+      ov._resume = nav => cur === i && !!rh.querySelector('.pp') && resume(nav);
       // ← : 바로 앞 해설 줄로 되감아 다시 보기 (첫 줄이면 false → 이전 장)
       go0(d.rp.t0);
       const ag = sl.querySelector('.tp-again'); if (ag && !ag._b) { ag._b = 1; ag.addEventListener('click', e => { e.stopPropagation(); go0(D[i].rp.t0); }); }
@@ -1198,8 +1199,8 @@
       else if ((k === 'f' || k === 'F') && !e.target.closest('input,textarea')) { e.preventDefault(); e.stopPropagation(); fs(); } };
     document.addEventListener('keydown', key, true);
     // 스페이스 = 이어 보기(없으면 다음 장). 리플레이 자체 스페이스(재생/멈춤)보다 먼저 받아서 막음
-    const spc = e => { if (!(e.key === ' ' || e.code === 'Space') || !ov.isConnected || (e.target.closest && e.target.closest('textarea,input[type=text],input[type=search],input:not([type])'))) return; if (e.target.closest && e.target.closest('.tp-rh select,.tp-rh input,.tp-rh button') && e.target.blur) e.target.blur(); e.preventDefault(); e.stopImmediatePropagation(); if (e.type !== 'keydown' || e.repeat) return;
-      if (!(D[cur].rp && ov._resume && ov._resume())) go(cur + 1); };
+    const spc = e => { if (!(e.key === ' ' || e.code === 'Space' || e.key === 'ArrowRight') || !ov.isConnected || (e.target.closest && e.target.closest('textarea,input[type=text],input[type=search],input:not([type])'))) return; if (e.target.closest && e.target.closest('.tp-rh select,.tp-rh input,.tp-rh button') && e.target.blur) e.target.blur(); e.preventDefault(); e.stopImmediatePropagation(); if (e.type !== 'keydown' || e.repeat) return;
+      if (!(D[cur].rp && ov._resume && ov._resume(e.key === 'ArrowRight'))) go(cur + 1); };
     window.addEventListener('keydown', spc, true); window.addEventListener('keyup', spc, true);
     if (host.tagName === 'DIALOG') host.addEventListener('cancel', e => { if (ov.isConnected) e.preventDefault(); }, { once: true });
     ov.querySelector('.tp-x').addEventListener('click', close); ov.querySelector('.tp-f').addEventListener('click', fs);
