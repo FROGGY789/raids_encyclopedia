@@ -1476,7 +1476,8 @@
           // 기술 성격표가 이미 사람별로 판정하는 공격(산개·쉐어·전원·탱버·거리/역할로 정해지는 대상·디버프 폭발)은 판정에 맡김
           //  (예전 기록의 er 은 한 시전자 기술마다 첫 대상 한 줄만 있어서, 4명에게 오는 산개 징을 「대상 1명 + 휘말린 3명」으로 잘못 봄)
           const NK = (() => { try { const M = window.JAM_MECH; return M ? M.nature(zoneOf(S), n, { sum: RP }) : null; } catch (e) { return null; } })();
-          if (NK && (['raid', 'stack', 'spread', 'tb', 'carrier', 'auto', 'single'].includes(NK.k) || (NK.k === 'tgt' && ['farthest', 'nearest', 'tank', 'healer'].includes(NK.who)))) return;
+          //  대상 지정(tgt)은 전부 판정기(tgtJudge)가 자리 기록으로 누가 다가갔는지까지 보고 정함 → 여기서 대상자 탓으로 다시 정하지 않음
+          if (NK && ['raid', 'stack', 'spread', 'tb', 'carrier', 'auto', 'single', 'tgt'].includes(NK.k)) return;
           if (!onMe || stack || allBig || !(one || med(dd) <= 1)) return;
           L.filter(g => g.ex.length).forEach(g => SPL.push({ n, t: g.t, car: [...g.car], ex: g.ex, dead: g.ex.filter(id => S.deaths.some(d => d.id === id && d.t >= g.hit.get(id) - 200 && d.t <= g.hit.get(id) + 3000)) }));
         });
@@ -1549,7 +1550,9 @@
       // ---- 큰 공격 ----
       const notes = noteNames();
       // 자동 공격(평타)·이름 없는 기술(unknown_…)은 탱버·전체 공격으로 안 봄
-      const big = CL.filter(c => !/^(공격|attack|unknown_|이름 없는 기술|#)/i.test(String(c.n || '').trim())).filter(c => c.tg.size >= 4 || (c.max > 0 && c.tg.size <= 2 && S.players.some(p => c.tg.has(p.id) && roleOf(p.job) === 'T' && !(c.v && c.v.get(p.id) && c.v.get(p.id).v === 'miss')) && c.max >= 0.25 * Math.max(...CL.map(x => x.max)))).map(c => { // 탱커가 피할 공격을 밟은 것(실수)은 탱버로 안 셈
+      // 감옥·구슬 받기처럼 맞는 것 자체가 기믹인 대상 지정 기술(공략 기준 none)은 탱버로 안 셈
+      const gimmick = c => { try { const M = window.JAM_MECH, N = M && M.nature(zoneOf(S), c.n, { sum: S.opt.replay }); return !!(N && N.k === 'tgt' && M.tgtF && M.tgtF(c.n, N).m === 'none'); } catch (e) { return false; } };
+      const big = CL.filter(c => !/^(공격|attack|unknown_|이름 없는 기술|#)/i.test(String(c.n || '').trim()) && !gimmick(c)).filter(c => c.tg.size >= 4 || (c.max > 0 && c.tg.size <= 2 && S.players.some(p => c.tg.has(p.id) && roleOf(p.job) === 'T' && !(c.v && c.v.get(p.id) && c.v.get(p.id).v === 'miss')) && c.max >= 0.25 * Math.max(...CL.map(x => x.max)))).map(c => { // 탱커가 피할 공격을 밟은 것(실수)은 탱버로 안 셈
         const tg = [...c.tg], raid = tg.length >= 4;
         const cnt = new Map(); tg.forEach(tid => on(tid, c.t, ['m', 's']).forEach(a => cnt.set(a.n, (cnt.get(a.n) || 0) + 1)));
         const party = [...cnt].filter(([, v]) => raid ? v >= Math.max(2, tg.length / 2) : true).map(([k]) => k);
@@ -1951,8 +1954,9 @@
   /* 점수 규칙 버전 — 점수 계산이 바뀌면 올림 → 저장해 둔 예전 점수는 버리고 다시 계산
    *   SCORE_V: ACT 점수(대시보드 jamkeon.act.scores · 트라이 비교 jamkeon.act.cmp4) · SUM_V: FFLogs 점수 요약
    *   8 / 3: 분석 순서로 남의 점수가 바뀌던 것 · 전멸 시작 사망 · 전멸 뒤 피격 · 기믹 실수 사건 단위 · 모든 화면 같은 경로
-   *   9 / 4: 새 점수 체계(실행 60% + 기믹 40% · 역할별 실행 비중 · 힐러 파티 지원 · 디버프 대상자 폭발 · 정석 디버프 · 배운 쿨기 0회 · 전체 시간 DPS) */
-  const SCORE_V = 11, SUM_V = 4;
+   *   9 / 4: 새 점수 체계(실행 60% + 기믹 40% · 역할별 실행 비중 · 힐러 파티 지원 · 디버프 대상자 폭발 · 정석 디버프 · 배운 쿨기 0회 · 전체 시간 DPS)
+   *   12: 대상 지정 기믹에 여럿이 맞았을 때 자리 기록(누가 다가갔나)과 공략 기준으로 실수한 사람을 정함 */
+  const SCORE_V = 12, SUM_V = 4;
   const scAll = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '{}'); } catch (e) { return {}; } };
   const scGet = () => { const m = scAll(), o = {}; Object.keys(m).forEach(k => { if (m[k] && (m[k].v || 0) >= SUM_V) o[k] = m[k]; }); return o; };
   const scPut = x => { try { const m = scGet(); m[x.id] = x; localStorage.setItem(SC_KEY, JSON.stringify(m)); } catch (e) {} pushLater(); };

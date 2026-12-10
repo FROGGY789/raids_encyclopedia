@@ -13,7 +13,7 @@
  *    carrier 디버프 대상자 둘레 폭발(흉조의 독 → 흉조의 비상 등) — 대상자가 맞는 건 정상 · 다른 사람이 맞으면 대상자 실수(파티에서 떨어지지 않음)
  *            대상 규칙(who) 칸 = 디버프 이름. 그 디버프가 맞기 직전(약 0.4초 뒤~1.5초 전)에 끝난 사람이 대상자
  *  여럿이 한 공격에 맞았을 때: (a) 각자 잘못 선 것(피할 수 있는 장판) → 맞은 사람 각자 실수
- *                              (b) 한 사람이 자리를 잘못 잡은 것(징·표식 대상자 · 디버프 폭발) → 그 대상자 한 명만 실수, 같이 맞은 사람은 감점 안 함
+ *                              (b) 대상 지정·디버프 폭발 → tgtJudge: 자리 기록으로 누가 다가갔는지 + 공략 기준(대상자가 빠짐 / 남이 떨어짐)으로 한쪽만 실수
  *    unknown 모름 — 근거가 약하면 '확인 필요'
  *  성격 출처(우선순위): ① 아래 표(사람이 확인한 것) ② 이름(징·감옥 등) ③ 통계상 매번 파티 대부분이 맞음 = 전원 공격
  *                      ④ 공략 카드 글(그 기술 이름이 들어간 구절만) ⑤ 게임 데이터(장판 범위)
@@ -48,6 +48,7 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   ];
   const KO = { raid: '전원 공격', stack: '뭉쳐 맞기', spread: '산개', tb: '탱버', tgt: '대상 지정', single: '한 명 노리는 공격', avoid: '피해야 하는 공격', auto: '판정 안 함', unknown: '성격 모름', carrier: '대상자 둘레 폭발' };
   const SHARE = new Set(['raid', 'stack', 'spread']);
+  const JOi = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; };
   const JO2 = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '과' : '와'; };
   const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|combined dots|지속 피해.*|unknown_.*|이름 없는 기술|#\d+)$/i;
   const FORCED = /화강암 감옥|岩の牢獄|granite gaol|rock throw|감옥|징표|표식|사슬|선고|낙인/i;
@@ -183,7 +184,14 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     if (!sum || !sum.pos) return sum && sum.players ? { carriers: carriersOf(sum, rid) } : {}; aid = aid || (x => String(x));
     const at = (arr, t) => { if (!arr || !arr.length) return null; let b = null; for (const q of arr) { if (q[0] * 1000 > t) break; b = q; } return b ? [b[1], b[2], t / 1000 - b[0]] : null; }; // [x, y, 기록 뒤 지난 초]
     const bid = ((sum.enemies || []).find(e => e.boss) || (sum.enemies || [])[0] || {}).id;
+    // 두 기록 사이를 이어서 그 순간 자리 추정 (기록은 움직일 때만 찍혀서 간격이 들쭉날쭉) · 마지막 기록 뒤 5초가 넘으면 모름
+    const lerp = (arr, t) => { if (!arr || !arr.length) return null; const s = t / 1000; let i = 0; while (i < arr.length && arr[i][0] <= s) i++;
+      const a = arr[i - 1], b = arr[i]; if (a && b) { if (b[0] - a[0] > 15) return s - a[0] <= 3 ? [a[1], a[2]] : b[0] - s <= 3 ? [b[1], b[2]] : null; const f = b[0] > a[0] ? (s - a[0]) / (b[0] - a[0]) : 0; return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+      const q = a || b; return Math.abs(q[0] - s) <= 5 ? [q[1], q[2]] : null; };
     return { carriers: carriersOf(sum, rid), pos: (id, t) => at(sum.pos[aid(id)], t), boss: t => bid ? at(sum.pos[bid], t) : null,
+      posI: (id, t) => lerp(sum.pos[aid(id)], t), bossI: t => bid ? lerp(sum.pos[bid], t) : null,
+      markT: (id, t) => { const m = (sum.mk || []).filter(q => String(q[1]) === String(aid(id)) && q[0] <= t + 300 && t - q[0] < 9000).pop(); return m ? m[0] : null; },
+      carrierT: (dn, id, t) => { const p = ((sum && sum.players) || []).find(q => String(q.id) === String(aid(id))), d = p && (p.dbf || []).find(x => nm(x.n) === nm(dn)), b = d && (d.b || []).find(b => t - b[1] >= -400 && t - b[1] <= 1500); return b ? b[0] : null; },
       posAct: (a, t) => { const arr = sum.pos[a]; if (!arr) return null; let b = null, bd = 1e9; for (const q of arr) { const d = Math.abs(q[0] * 1000 - t); if (d < bd) { bd = d; b = q; } } return b && bd <= 2000 ? [b[1], b[2], bd / 1000] : null; }, actOf: id => aid(id),
       marked: (id, t) => (sum.mk || []).some(q => String(q[1]) === String(aid(id)) && q[0] <= t + 300 && t - q[0] < 9000) };
   }
@@ -212,6 +220,92 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     if (d < P.in) { if (P.tgtQ && C.marked && C.marked(id, C.t)) return ['q', `${P.lab} 징 대상자 — 떨어지는 자리에서 ${d.toFixed(1)}m · 빠져나갈 틈이 짧아 판정하지 않음`]; return ['miss', `${P.miss}${m}${P.how ? ' — ' + P.how : ''}`]; }
     return ['ok', `${P.ok} ${m}`];
   }
+  /* ---------- 대상 지정 기믹(징·디버프·역할 대상)에 여럿이 맞았을 때 누구 실수인가 ----------
+   *  공략 기준(TGTF): car = 대상자가 무리에서 빠져야 하는 기믹 · oth = 다른 사람이 대상자에게서 떨어져 있어야 하는 기믹
+   *                   none = 같이 맞아도 실수가 아닌 기믹(감옥·구슬 받기·안팎 번갈아 등 — 기록으로 가릴 수 없음)
+   *  모양: circle = 대상자 둘레 원(기본) · line = 시전자 → 대상자 직선·돌진 · cone = 시전자 → 대상자 부채꼴
+   *  맞기 5초 전(징이 늦게 붙었으면 징 붙은 때) 자리와 맞을 때 자리로 누가 다가갔는지 봄:
+   *    ① 5초 전엔 떨어져 있었는데 한쪽만 다가감 → 다가간 사람 실수 (대상자가 무리로 들어감 = 대상자 · 남이 대상자 곁으로 감 = 그 사람)
+   *    ② 5초 전부터 붙어 있었음 → 공략 기준대로 (car: 대상자 · oth: 같이 맞은 사람)
+   *    ③ 대상자를 모르거나 자리 기록이 모자람 → 감점 없음
+   *  여러 명에게 오는 기술에서 한 묶음에 두 번 이상 맞음(장판이 겹친 자리)이면 그 사람 실수 (맞은 사람 각자) */
+  // [기준, 모양, 공략 한 줄(공략 노트 기준)]
+  const TGTF = {
+    '흉조의 비상': ['car', 'circle', '흉조의 독이 붙으면 파티 반대쪽(북)으로 빠지기'], '흉조의 강하': ['oth', 'circle', '넬이 뛰어드는 사람 곁에 붙지 않기'], '별조각': ['none'],
+    '초신성': ['oth', 'circle', '블랙홀 대상자 곁에 서 있지 않기'], '화염 구체': ['oth', 'circle', '불 장판 대상자 곁에서 바로 빠지기'], '화염구': ['none'],
+    '번개 사슬': ['oth', 'circle', '번개 사슬이 나오면 서로 몇 걸음씩 떨어지기'], '폭뢰 기폭': ['none'], '인마전차': ['oth', 'line', '돌진 대상자와 보스 사이 길에 서 있지 않기'],
+    '요동치는 대지': ['oth', 'cone', '표식 대상 쪽 부채꼴 밖에 서기'], '화강암 무덤': ['none'], '화강암 감옥': ['none'], '물폭풍': ['car', 'circle', '힐러끼리, 그리고 본대와 떨어져 있기'],
+    '화염창': ['none'], '둔화의 방': ['oth', 'circle', '대상자끼리 흩어지고 남의 장판에 겹치지 않기'], '투창 궁니르': ['oth', 'circle', '대상자 주변에서 떨어져 있기'],
+    '1000모그즈 후려치기': ['oth', 'cone', '왕 앞쪽 부채꼴엔 대상자 말고 아무도 없게 서기'], '모그리 죽음의 화살비': ['oth', 'circle', '초록 표식 대상자 곁에서 떨어지기'],
+    '덤벼라쿠뽀!': ['none'], '화염 숨결': ['car', 'circle', '표식 대상자는 파티에서 떨어져 혼자 맞기'], '관통산탄': ['car', 'cone', 'MT는 라바나를 사이에 두고 본대 반대편에 서서 받기'],
+    '맹염: 절정': ['oth', 'line', '돌진 길 · 도넛 · 원에 같이 서 있지 않기'], '투기탄': ['none'], '투기탄쇄': ['none'], '야타의 거울': ['none'],
+    '야성의 돌진': ['oth', 'line', '돌진 길에 서 있지 않기'], '부패의 화살': ['oth', 'circle', '징 대상자 주변에서 떨어지기'], '광란': ['oth', 'circle', '몸통 박치기 대상자 주변에서 떨어지기'],
+    '부패 작렬': ['oth', 'circle', '터지는 사람 곁에서 떨어지기']
+  };
+  const tgtF = (n, N) => { const f = TGTF[nm(n)]; if (f) return { m: f[0], sh: f[1] || 'circle', how: f[2] || '' };
+    // 표에 없는 대상 지정 기술: 조사 자료의 실수 기준 글로 (곁·근처에서 같이 맞으면 실수 = oth) · 그 밖(이름으로만 짐작한 감옥·선고 등)은 감점 없음
+    return { m: /곁|근처|주변|같이 맞은|함께 맞은|경로|부채꼴 안/.test(N.miss || '') ? 'oth' : 'none', sh: /부채꼴/.test(N.why || '') ? 'cone' : /돌진|직선/.test(N.why || '') ? 'line' : 'circle', how: '' }; };
+  // 공략 글에 적힌 범위(반경 10 · r5 · 약 3m · 원(4m))
+  const radOf = N => { const m = /(?:반경|반지름|\br)\s?(\d+(?:\.\d+)?)|약\s?(\d+(?:\.\d+)?)\s?m|\((\d+(?:\.\d+)?)m\)/.exec(String(N.why || '')); return m ? +(m[1] || m[2] || m[3]) : 0; };
+  // 대상자 c 와 같이 맞은 사람 b: 'b' 같이 맞은 사람이 다가감 · 'c' 대상자가 다가감 · 'stay' 처음부터 붙어 있음 · 'both' 둘 다 다가감 · null 자리 기록 없음
+  function whoMoved(C, F, c, b, t0) {
+    const P = C.posI; if (!P) return null;
+    const t1 = C.t - 200, c0 = P(c, t0), c1 = P(c, t1), b0 = P(b, t0), b1 = P(b, t1); if (!c0 || !c1 || !b0 || !b1) return null;
+    let o = null; if (F.sh !== 'circle') { const E = ((C.sum && C.sum.er) || []).filter(r => nm(r[1]) === nm(C.n) && Math.abs(r[0] - C.t) <= 1500 && r[3] != null);
+      o = E.length ? [E[0][3], E[0][4]] : C.bossI ? C.bossI(C.t) : null; if (!o) return null; }
+    const u = F.sh === 'cone' ? 8 : 1;
+    const m = (cp, bp) => { if (F.sh === 'circle') return Math.hypot(cp[0] - bp[0], cp[1] - bp[1]);
+      const vx = cp[0] - o[0], vy = cp[1] - o[1], wx = bp[0] - o[0], wy = bp[1] - o[1], L = Math.hypot(vx, vy) || 1e-6;
+      if (F.sh === 'cone') { const W = Math.hypot(wx, wy) || 1e-6; return Math.acos(Math.max(-1, Math.min(1, (vx * wx + vy * wy) / (L * W)))) * 180 / Math.PI; }
+      const pr = (vx * wx + vy * wy) / L; return pr <= 0 ? Math.hypot(wx, wy) : Math.abs(vx * wy - vy * wx) / L; };
+    const m0 = m(c0, b0), m1 = m(c1, b1), thr = Math.max(m1 + 1.5 * u, F.sh === 'circle' ? (F.r || 0) : 0);
+    const cc = m0 - m(c1, b0), bc = m0 - m(c0, b1); // 각자 움직임만으로 얼마나 가까워졌나
+    // 붙어 있었음(범위 + 1m 안): 대상자가 빠지려 했는데 따라간 경우만 따라간 사람
+    if (m0 <= thr + u) return cc <= -1.5 * u && bc >= 2 * u ? 'b' : 'stay';
+    // 한쪽만 다가감: 다가간 거리 2m 넘게 · 다른 쪽은 거의 그대로(0.75m 또는 다가간 거리의 1/3 이하)
+    if (bc >= 2 * u && cc <= Math.max(0.75 * u, bc / 3)) return 'b';
+    if (cc >= 2 * u && bc <= Math.max(0.75 * u, cc / 3)) return 'c';
+    return 'both';
+  }
+  // 대상 지정 기믹 판정 — out 에 넣음. T: 대상자 Set(모르면 null)
+  function tgtJudge(C, N, T, put, out) {
+    const F = Object.assign(tgtF(C.n, N), { r: radOf(N) }), hit = C.hits.length, cnt = N.cnt || 1, nmOf = id => (C.name ? C.name(id) : '') || '';
+    const ns = ids => ids.map(nmOf).filter(Boolean).join('·');
+    const isT = id => !!(T && [...T].some(x => String(x) === String(id)));
+    // 공략 한 줄: 대상자에게 하는 말(car)과 같이 맞은 사람에게 하는 말(oth)을 나눠 씀
+    const how = '공략: ' + (F.how || (F.m === 'car' ? '대상자는 무리에서 떨어져서 받기' : '대상자에게서 떨어져 있기')), howB = F.m === 'oth' ? how : '공략: 대상자에게서 떨어져 있기';
+    if (F.m === 'none') { C.hits.forEach(h => put(h.id, 'ok', isT(h.id) || hit <= cnt ? (N.why || '대상 지정 기믹 — 대상자는 피할 수 없어요') : `${hit}명이 같이 맞았어요 — 공략상 같이 맞아도 실수가 아닌 기믹이라 감점하지 않아요`)); return; }
+    // 장판 겹침: 여러 명에게 오는 기술에서 한 묶음에 두 번 이상 맞은 사람 (원래 여러 번 때리는 기술이면 다 같이 여러 번 맞으므로 한 번만 맞은 사람이 있을 때만)
+    const multi = cnt >= 2 || (T && T.size >= 2), ov = new Set();
+    if (multi && C.hits.some(x => (x.cnt || 1) === 1)) C.hits.forEach(h => { if ((h.cnt || 1) >= 2) { ov.add(String(h.id)); put(h.id, 'miss', `장판이 겹친 자리에서 ${h.cnt}번 맞았어요 — 대상자끼리, 그리고 무리와 떨어져 서기`); } });
+    const rest = C.hits.filter(h => !ov.has(String(h.id)));
+    if (!T || !T.size) {
+      // 대상자를 모름: 한 묶음에 대상 수보다 적게 맞았으면 정상 · 많으면 「다른 사람 쪽으로 걸어 들어간 사람」만 실수 (대상자든 아니든 다가간 쪽 잘못)
+      if (hit <= cnt) { rest.forEach(h => put(h.id, 'ok', N.why || '대상 지정 기믹 — 대상자는 피할 수 없어요')); return; }
+      rest.forEach(h => {
+        const to = F.sh === 'circle' ? C.hits.filter(x => String(x.id) !== String(h.id) && whoMoved(C, F, x.id, h.id, C.t - 5000) === 'b') : [];
+        if (to.length) put(h.id, 'miss', `맞기 직전 ${ns(to.map(x => x.id)) || '다른 사람'} 쪽으로 다가가 같이 맞았어요 — 대상 지정 공격은 서로 떨어져서 받기`);
+        else put(h.id, 'ok', `${hit}명이 같이 맞았어요(대상은 ${cnt}명) — 누가 대상자인지 기록이 없어 감점하지 않아요`); });
+      return;
+    }
+    const TA = [...T], by = rest.filter(h => !isT(h.id)), cBad = new Map(), bWhy = new Map(), cf = c => cBad.get(String(c)) || cBad.set(String(c), { mv: [], st: [] }).get(String(c));
+    const t0 = c => { let s = C.t - 5000; const k = (C.markT && C.markT(c, C.t)) || (N.k === 'carrier' && C.carrierT ? C.carrierT(N.who, c, C.t) : null); if (k != null && k > s) s = Math.min(k, C.t - 2000); return s; };
+    const near = b => { if (TA.length === 1 || !C.posI) return TA[0]; const bp = C.posI(b, C.t - 200); if (!bp) return TA[0];
+      return TA.slice().sort((x, y) => { const p = C.posI(x, C.t - 200), q = C.posI(y, C.t - 200); return (p ? Math.hypot(p[0] - bp[0], p[1] - bp[1]) : 1e9) - (q ? Math.hypot(q[0] - bp[0], q[1] - bp[1]) : 1e9); })[0]; };
+    by.forEach(h => {
+      const c = near(h.id), w = whoMoved(C, F, c, h.id, t0(c)), cn = nmOf(c) || '대상자';
+      if (w == null) { bWhy.set(h.id, ['ok', `대상자(${cn})와 같이 맞았어요 — 그 순간 자리 기록이 모자라 누가 다가갔는지 가릴 수 없어서 감점하지 않아요`]); return; }
+      if (w === 'b' || ((w === 'stay' || w === 'both') && F.m === 'oth')) {
+        bWhy.set(h.id, ['miss', w === 'b' ? `대상자(${cn})는 자리를 지켰는데 그 곁으로 다가가 같이 맞았어요 — ${howB}` : `대상자(${cn}) 곁에 붙어 있다 같이 맞았어요 — ${howB}`]); return; }
+      cf(c)[w === 'c' ? 'mv' : 'st'].push(h.id);
+      bWhy.set(h.id, ['ok', w === 'c' ? `대상자(${cn})가 다가와서 같이 맞았어요 — 대상자 쪽 실수라 감점하지 않아요` : `대상자(${cn})가 무리에서 빠지지 않아 같이 맞았어요 — 대상자 쪽 실수라 감점하지 않아요`, [c]]);
+    });
+    bWhy.forEach((x, id) => { put(id, x[0], x[1]); if (x[2]) out.get(id).blame = x[2]; });
+    rest.filter(h => isT(h.id)).forEach(h => { const b = cBad.get(String(h.id));
+      if (!b) return put(h.id, 'ok', N.k === 'carrier' ? `「${N.who}」 대상자 — 폭발이 대상자 둘레에서 터지므로 맞는 것은 정상이에요` : `대상자 — 피할 수 없는 공격이에요`);
+      const all = b.mv.concat(b.st), who = ns(all), wj = who ? who + JOi(who) : `${all.length}명이`, lead = b.mv.length ? `파티원 쪽으로 다가가 ${wj} 같이 맞았어요` : `무리에서 빠지지 않아 ${wj} 같이 맞았어요`;
+      put(h.id, 'miss', `대상자인데 ${lead} — ${F.m === 'car' ? how : '공략: 대상자는 무리에서 떨어져서 받기'}`); out.get(h.id).by = all; });
+  }
   function verdict(C) {
     const out = new Map(), N = nature(C.zone, C.n, { g: C.g, sum: C.sum }), k = N.k, hit = C.hits.length, alive = Math.max(C.alive || 0, hit);
     const role = id => (C.role && C.role(id)) || 'D', died = id => !!(C.died && C.died(id)), mx = id => (C.maxHp && C.maxHp(id)) || 0;
@@ -223,29 +317,15 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
       const c = chk || chk0; out.set(id, { v, why: c ? `${why} · 참고: ${c}` : why, k, src: N.src, conf: N.conf, chk: c }); };
     const nmOf = id => (C.name ? C.name(id) : '') || '';
     if (k === 'carrier') {
-      // (b) 한 사람 탓: 디버프 대상자가 파티에서 안 떨어져서 다른 사람이 휘말림 → 대상자만 실수 · 휘말린 사람은 감점 없음 (일부러 곁에 섰어도 대상자 몫)
-      const dn = N.who || '디버프', CA = C.carriers ? C.carriers(dn, C.t) : [], isC = id => CA.some(x => String(x) === String(id));
-      if (!CA.length) { C.hits.forEach(h => put(h.id, 'ok', hit <= 1 ? (N.why || `「${dn}」 대상자 둘레 폭발`) : `「${dn}」 폭발 — 대상자 기록이 없어 판정하지 않음`)); return out; }
-      const by = C.hits.filter(h => !isC(h.id)), cn = CA.map(nmOf).filter(Boolean).join('·');
-      by.forEach(h => { put(h.id, 'ok', `「${dn}」 대상자${cn ? `(${cn})` : ''}의 폭발에 같이 맞음 — 대상자가 떨어져야 하는 기믹이라 대상자 쪽 실수로 처리`); const o = out.get(h.id); if (o) o.blame = CA.slice(); });
-      CA.forEach(id => { if (by.length) { put(id, 'miss', `「${dn}」 폭발에 파티원 ${by.length}명${by.length <= 3 ? `(${by.map(h => nmOf(h.id)).filter(Boolean).join('·')})` : ''}이 같이 맞음 — ${N.miss || '대상자는 파티에서 떨어져서 터뜨리기'}`); const o = out.get(id); if (o) o.by = by.map(h => h.id); }
-        else if (C.hits.some(h => String(h.id) === String(id))) put(id, 'ok', `「${dn}」 대상자 — 폭발이 대상자 둘레에서 터지므로 맞는 것은 정상`); });
-      return out;
+      // 디버프 대상자 둘레 폭발: 대상자 = 맞기 직전에 그 디버프가 끝난 사람 · 누가 실수인지는 tgtJudge (자리 기록으로 누가 다가갔는지)
+      const dn = N.who || '디버프', CA = C.carriers ? C.carriers(dn, C.t) : [];
+      if (!CA.length && hit > 1) { C.hits.forEach(h => put(h.id, 'ok', `「${dn}」 폭발에 ${hit}명이 같이 맞았어요 — 대상자 기록이 없어 감점하지 않아요`)); return out; }
+      tgtJudge(C, N, CA.length ? new Set(CA) : null, put, out); return out;
     }
+    if (k === 'tgt') { tgtJudge(C, N, targetOf(C, N.who), put, out); return out; }
     C.hits.forEach(h => {
       const id = h.id;
       if (k === 'auto') return put(id, 'ok', '판정 안 함');
-      if (k === 'tgt') {
-        // 대상자 찾기: 제일 먼/가까운 사람(보스와의 거리) · 징 받은 사람 · 탱커 — 대상자는 정상, 옆에 있다가 같이 맞은 사람은 실수
-        const T = targetOf(C, N.who), wn = WHO[N.who] || '대상';
-        // 징·표식 대상(marker 등 — 거리·역할로 정해지지 않는 것)은 (b): 대상자가 무리에서 안 빠져서 같이 맞은 것 → 대상자만 실수
-        const mkr = T && T.size && !['farthest', 'nearest', 'tank', 'healer'].includes(N.who), by = T && T.size ? C.hits.filter(x => !T.has(x.id)) : [];
-        if (mkr && by.length) { if (T.has(id)) { put(id, 'miss', `징 대상자인데 파티원 ${by.length}명이 같이 맞음 — 징이 붙으면 무리에서 떨어지기`); out.get(id).by = by.map(x => x.id); return; }
-          put(id, 'ok', `징 대상자(${[...T].map(nmOf).filter(Boolean).join('·') || '다른 사람'})의 공격에 같이 맞음 — 대상자 쪽 실수로 처리`); out.get(id).blame = [...T]; return; }
-        if (T && T.size) return T.has(id) ? put(id, 'ok', `${wn}을 노리는 공격의 대상자 — 피할 수 없음`) : put(id, 'miss', N.miss || `${wn}을 노리는 공격인데 대상자 곁에 있다가 같이 맞음 — 대상자에게서 떨어져야 함`);
-        if (hit <= (N.cnt || 1)) return put(id, 'ok', N.why || '대상 지정 기믹 — 대상자는 피할 수 없음');
-        return put(id, 'miss', `${wn}을 노리는 공격인데 ${hit}명이 같이 맞음(대상은 ${N.cnt || 1}명) — 대상자 곁에 붙어 있었던 것 · 누가 대상인지 기록이 없어 맞은 사람 모두 표시`);
-      }
       if (k === 'single') return put(id, 'ok', hit <= (N.cnt || 1) ? (N.why || '한 명을 노리는 공격') : '한 명을 노리는 공격 — 피할 수 없는 공격이라 실수로 치지 않음');
       // 탱버: 같은 순간 탱커도 맞았으면 탱커 곁에 있다 휘말린 것(실수) · 탱커가 안 맞았으면 어그로가 튄 것(정상)
       if (k === 'tb') { if (role(id) === 'T') return put(id, 'ok', '탱버 — 탱커가 맞는 공격');
@@ -454,5 +534,5 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   const fallLook = (zone, n) => { n = nm(n); const z = FLOOKZ[zn(zone)], f = fkOf(zone, n), k = (z && z[n]) || (f && f[0] !== 'charge' && FLOOK[f[1]] && f[1]) || (/초코/.test(n) ? 'choco' : /고드름|얼음|빙|블리자|ice|icicle|frost/i.test(n) ? 'ice' : /결정|크리스탈|crystal/i.test(n) ? 'crystal'
       : /혜성|별(?!조각)|유성|comet|star/i.test(n) ? 'star' : /플레어|화염|불|메테오|flare|fire|meteor/i.test(n) ? 'fire' : 'rock');
     const c = FLOOK[k]; return { k, body: c[0], glow: c[1], trail: c[2], css: h => '#' + c[h].toString(16).padStart(6, '0') }; };
-  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, fallKind, fallLook, chargeOf, FALLV, FALLK, setKeyOf, suspect, targetOf, geoOf, WHO, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
+  window.JAM_MECH = { R, KO, SHARE, AUTO, FORCED, rule, nature, verdict, tgtF, fallKind, fallLook, chargeOf, FALLV, FALLK, setKeyOf, suspect, targetOf, geoOf, WHO, learn, stat, repeatOf, clustersOf, hitV, okHit, ctxOf, normalHit, soloMiss, deadAt };
 })();
