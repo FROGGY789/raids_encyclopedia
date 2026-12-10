@@ -906,6 +906,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const V = (x, y, z) => new T.Vector3(x, y, z);
     const W3 = (p, y = 0) => V(p[0], y, p[1]);
 
+    const LBL = []; // label() 로 만든 글자 스프라이트 전부 (겹침 풀기용)
     function label(text, { color = pal.ink.hex, bg = null, halo = pal.floor.hex, size = 9, bold = 800 } = {}) {
       text = strip(text);
       const px = 64, pad = bg ? 22 : 14;
@@ -935,6 +936,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const nl = LN.length, hh = hw * (h / (px + pad * 1.4)) * (nl > 1 ? 0.8 : 1);
       s.scale.set(hh * w / h, hh, 1);
       s.renderOrder = 10;
+      s.userData.lbl = bg ? 0.9 : 0.72; // 겹침 판정에 쓰는 글자 부분 비율(테두리 여백 제외)
+      LBL.push(s);
       return s;
     }
 
@@ -1086,7 +1089,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const mat = track(new T.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.15 }));
       const md = name && !o.plain && window.JamMD ? JamMD.build(T, String(name).replace(/#\d+$/, ''), r, col, p) : null, sp = md && { top: md.top, ls: md.ls };
       if (md) { md.g.traverse(x => { if (x.geometry) track(x.geometry); if (x.material) track(x.material); }); g.add(md.g); md.anims.forEach(f => animators.push(f)); if (md.beast) g.userData.beast = md.beast; }
-      if (sp) { if (!(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ''), { size: sp.ls || 6 }); l.position.y = sp.top + 6; g.add(l); } }
+      if (sp) { if (!(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ''), { size: sp.ls || 6 }); l.position.y = sp.top + 6; l.userData.lpri = 2; g.add(l); } }
       else if (o.sh === 'd') {
         // 오브젝트: 받침 위에 떠 있는 마름모(보스·몬스터·애드의 기둥 모양과 구별)
         const d = new T.Mesh(track(new T.OctahedronGeometry(r * 0.95)), track(new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.2 })));
@@ -1130,7 +1133,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         : Array.from({ length: 32 }, (_, i) => ({ x: Math.cos(i / 32 * Math.PI * 2) * S, y: Math.sin(i / 32 * Math.PI * 2) * S }));
       const beam = new T.Mesh(wallGeo([loop], 26), wallMat(parseRGBA(col), 0.55));
       g.add(beam);
-      const tag = label(m, { color: '#fff', bg: col, size: 4.5 }); tag.position.y = 30; g.add(tag);
+      const tag = label(m, { color: '#fff', bg: col, size: 4.5 }); tag.position.y = 30; tag.userData.lpri = 2; g.add(tag);
       // 공략 순서에서 이 징을 말하는 줄이면 반짝임 (빛 고리 + 기둥 출렁임)
       const ring = new T.Mesh(track(new T.RingGeometry(S * 1.15, S * 1.6, sq ? 4 : 40, 1, sq ? Math.PI / 4 : 0)), track(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.7; ring.visible = false; g.add(ring);
@@ -2524,7 +2527,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       let t = strip(htmlText(sp.head || raw)).replace(/[\s.:]+$/, '');
       // 자르지 않고 여러 줄로: 한 줄 18자 안팎에서 띄어쓰기 기준으로 줄바꿈
       { const words = ('★ ' + t).split(' '), rows = ['']; words.forEach(wd => { const cur = rows[rows.length - 1]; if (cur && (cur + ' ' + wd).length > 18) rows.push(wd); else rows[rows.length - 1] = cur ? cur + ' ' + wd : wd; }); t = rows.join('\n'); }
-      const l = label(t, { color: '#1a1406', bg: '#ffd34d', size: 5.2 }); l.visible = false; l.material.depthTest = false; l.renderOrder = 40; G.units.add(l); HLX.cap.set(i, l); return l; };
+      const l = label(t, { color: '#1a1406', bg: '#ffd34d', size: 5.2 }); l.visible = false; l.material.depthTest = false; l.renderOrder = 40; l.userData.lfix = 1; G.units.add(l); HLX.cap.set(i, l); return l; };
     function drawHL(t) {
       const sx = STEPS[cur], hi = sx && sx.hi; let n = 0;
       HLX.cap.forEach((l, i) => { if (i !== cur) l.visible = false; });
@@ -2539,6 +2542,127 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       }
       for (let j = n; j < HLX.rings.length; j++) HLX.rings[j].visible = false;
     }
+    /* --- 가림 풀기: 큰 보스(넬 · 바하무트 · 트윈타니아 …)가 말 · 징 · 장판 · 글자를 가리면 그 보스만 반투명하게 ---
+       4프레임마다 카메라 → 대상 중심으로 광선을 쏴서 (상자 → 실제 면 순서로) 막는 큰 유닛을 찾음. 그리기 직전에만 투명도를 곱하고
+       그린 뒤 바로 되돌려서, 모델 애니메이션이 매 프레임 바꾸는 opacity · 정리(dispose)는 그대로 둠 */
+    const OCC = (() => {
+      const FADE = 0.3, info = new Map(), owner = new Map(), rc = new T.Raycaster(), ray = rc.ray, wb = new T.Box3(), tb = new T.Box3(), hit = V(0, 0, 0), P = V(0, 0, 0), dir = V(0, 0, 0), m4 = new T.Matrix4();
+      let fr = 0, faded = [];
+      function infoOf(e) {
+        const g = e.g; let I = info.get(g); if (I) return I;
+        I = { big: false, lb: new T.Box3(), mats: [], meshes: [], op: [], f: 1, want: 1, hold: 0, on: false };
+        info.set(g, I);
+        if (g.userData.wm) return I;
+        g.updateMatrixWorld(true);
+        g.traverse(o => {
+          if (o === g || o.isSprite || !o.geometry || !(o.isMesh || o.isLine || o.isPoints)) return;
+          if (o.isMesh && o.material && o.material.visible !== false) {
+            o.geometry.boundingBox || o.geometry.computeBoundingBox();
+            m4.copy(o.matrix); for (let q = o.parent; q && q !== g; q = q.parent) m4.premultiply(q.matrix); // 유닛 기준 좌표 (등장 때 크기 0 이어도 됨)
+            I.lb.union(tb.copy(o.geometry.boundingBox).applyMatrix4(m4)); I.meshes.push(o);
+          }
+          const ms = [].concat(o.material || []).map(mt => { if (owner.has(mt) && owner.get(mt) !== g) { const c = track(mt.clone()); return c; } owner.set(mt, g); return mt; }); // 다른 유닛과 같이 쓰는 재료면 이 유닛 것으로 복제
+          if (ms.length) { o.material = Array.isArray(o.material) ? ms : ms[0]; ms.forEach(mt => { owner.set(mt, g); if (!I.mats.includes(mt)) I.mats.push(mt); }); }
+        });
+        const sz = I.lb.isEmpty() ? null : I.lb.getSize(V(0, 0, 0));
+        I.big = !!sz && (sz.y >= 24 || Math.max(sz.x, sz.z) >= 28);
+        I.lb.expandByScalar(1);
+        return I;
+      }
+      const visUp = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
+      function check(t) {
+        const bigs = [];
+        ENT.forEach(e => { if (e.kind !== 'unit' || !e.g.visible || !G.units.visible) return; const I = infoOf(e); if (I.big && e.g.scale.x > 0.05) bigs.push([e.g, I]); });
+        if (!bigs.length) return;
+        // 대상: 말(몸 · 이름표), 작은 유닛 · 징, 장판 중심, 글자
+        const pts = []; const push = (x, y, z, g) => pts.push([x, y, z, g]);
+        ENT.forEach(e => {
+          const g = e.g; if (!g.visible) return;
+          if (e.kind === 'pawn') { push(g.position.x, g.position.y + 8, g.position.z, g); push(g.position.x, g.position.y + 21, g.position.z, g); }
+          else if (e.kind === 'unit') { const I = infoOf(e); if (!I.big) push(g.position.x, g.position.y + (g.userData.wm ? 1 : 6), g.position.z, g); }
+          else if (e.kind === 'zone' && G.zones.visible) push(g.position.x, g.position.y + 0.5, g.position.z, g);
+          else if (e.kind === 'label' && G.labels.visible) push(g.position.x, g.position.y, g.position.z, g);
+        });
+        const cam = camera.position;
+        bigs.forEach(([g, I]) => {
+          wb.copy(I.lb).applyMatrix4(g.matrixWorld);
+          let blk = false, meshes = null;
+          for (let k = 0; k < pts.length && !blk; k++) {
+            const q = pts[k]; if (q[3] === g) continue;
+            P.set(q[0], q[1], q[2]); const d = P.distanceTo(cam); if (d < 1) continue;
+            dir.subVectors(P, cam).divideScalar(d); ray.origin.copy(cam); ray.direction.copy(dir);
+            if (!ray.intersectBox(wb, hit) || hit.distanceTo(cam) > d - 1) continue;
+            if (!meshes) meshes = I.meshes.filter(visUp);
+            rc.near = 0; rc.far = d - 1.5;
+            if (rc.intersectObjects(meshes, false).length) blk = true;
+          }
+          if (blk) { I.want = FADE; I.hold = t + 0.45; } else if (t >= I.hold) I.want = 1;
+        });
+      }
+      function setOn(I, on) {
+        if (I.on === on) return; I.on = on;
+        I.mats.forEach(mt => { if (on) { mt.userData.occ = [mt.transparent, mt.depthWrite]; mt.transparent = true; mt.depthWrite = false; } else if (mt.userData.occ) { mt.transparent = mt.userData.occ[0]; mt.depthWrite = mt.userData.occ[1]; delete mt.userData.occ; } mt.needsUpdate = true; });
+        I.meshes.forEach(o => { if (on) { o.userData.occRO = o.renderOrder; o.renderOrder = Math.max(o.renderOrder, 6); } else if (o.userData.occRO != null) { o.renderOrder = o.userData.occRO; delete o.userData.occRO; } }); // 반투명일 땐 장판 · 말 다음에 그려서 밑의 장판이 비쳐 보이게
+      }
+      return {
+        pre(t) {
+          if (fr++ % 4 === 0) check(t);
+          faded = [];
+          info.forEach(I => {
+            if (!I.big) return;
+            I.f = REDUCED ? I.want : I.f + (I.want - I.f) * 0.18; if (Math.abs(I.f - I.want) < 0.01) I.f = I.want;
+            setOn(I, I.f < 0.995);
+            if (!I.on) return;
+            I.mats.forEach((mt, k) => { I.op[k] = mt.opacity; mt.opacity *= I.f; }); faded.push(I);
+          });
+        },
+        post() { faded.forEach(I => I.mats.forEach((mt, k) => { mt.opacity = I.op[k]; })); faded = []; }
+      };
+    })();
+    /* --- 이름표 겹침 풀기: 화면에 투영한 글자 상자가 겹치면 뒤 순위 글자를 위로 조금씩 올림 (sprite.center 로만 옮겨서 위치 · 덤프는 그대로)
+       순위(역할 이름표 → 보스 이름 · 징 → 나머지)와 만든 순서로 늘 같은 순서로 놓아 프레임마다 뒤바뀌지 않게 하고, 부드럽게 따라감 */
+    const DCL = (() => {
+      const wp = V(0, 0, 0), vp = V(0, 0, 0), up = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0), MAXL = 48;
+      const lg = track(new T.BufferGeometry()); lg.setAttribute('position', new T.BufferAttribute(new Float32Array(MAXL * 6), 3)); lg.setDrawRange(0, 0);
+      const lines = new T.LineSegments(lg, track(new T.LineBasicMaterial({ color: pal.sub.hex, transparent: true, opacity: 0.75, depthTest: false, depthWrite: false })));
+      lines.renderOrder = 9; lines.frustumCulled = false; scene.add(lines);
+      let order = null;
+      const inFloor = o => { for (; o; o = o.parent) if (o === G.floor) return true; return false; };
+      return function () {
+        if (!order || order.n !== LBL.length) order = LBL.map((s, i) => [s, i]).filter(([s]) => !s.userData.lfix && !inFloor(s)).sort((x, y) => ((x[0].userData.role ? 1 : x[0].userData.lpri || 3) - (y[0].userData.role ? 1 : y[0].userData.lpri || 3)) || x[1] - y[1]).map(x => x[0]), order.n = LBL.length;
+        const Wd = W(), Ht = H(), th = 2 * Math.tan(camera.fov * Math.PI / 360);
+        const placed = []; let nl = 0; const la = lg.attributes.position.array;
+        up.setFromMatrixColumn(camera.matrixWorld, 1);
+        for (let i = 0; i < order.length; i++) {
+          const s = order[i], ud = s.userData;
+          let ok = s.parent && s.material.opacity > 0.05;
+          if (ok) { for (let o = s; o; o = o.parent) { if (!o.visible) { ok = false; break; } if (o === scene) break; if (!o.parent) ok = false; } }
+          if (!ok) { ud.lk = 0; ud.lkt = 0; s.center.y = 0.5; continue; }
+          wp.setFromMatrixPosition(s.matrixWorld);
+          vp.copy(wp).applyMatrix4(camera.matrixWorldInverse); const depth = -vp.z;
+          if (depth < 2) { s.center.y = 0.5; continue; }
+          const e = s.matrixWorld.elements, ppu = Ht / (depth * th);
+          const hW = Math.hypot(e[4], e[5], e[6]), hP = hW * ppu * ud.lbl, wP = Math.hypot(e[0], e[1], e[2]) * ppu * (ud.lbl + 0.08);
+          vp.copy(wp).project(camera); if (vp.z > 1) { s.center.y = 0.5; continue; }
+          const cx = (vp.x + 1) / 2 * Wd, cy = (1 - vp.y) / 2 * Ht, x0 = cx - wP / 2, x1 = cx + wP / 2, y0 = cy - hP / 2;
+          const gap = 1.5 + (ud.lkt > 0 ? 4 : 0); // 한 번 비켜선 글자는 여유를 더 둬서 경계에서 들락날락 안 하게
+          const free = o => placed.every(q => x1 <= q[0] || x0 >= q[1] || y0 - o + hP + gap <= q[2] || y0 - o >= q[2] + q[3] + gap);
+          let off = 0;
+          if (!free(0)) {
+            const cand = placed.filter(q => !(x1 <= q[0] || x0 >= q[1])).map(q => y0 + hP - q[2] + gap).filter(c => c > 0).sort((p, q) => p - q);
+            off = cand.find(free); if (off == null) off = cand.length ? cand[cand.length - 1] : 0;
+            off = Math.min(off, hP * 6);
+          }
+          const kt = hP > 0.5 ? off / (hW * ppu) : 0; ud.lkt = kt;
+          ud.lk = REDUCED || ud.lk == null ? kt : ud.lk + (kt - ud.lk) * 0.2; if (Math.abs(ud.lk - kt) < 0.005) ud.lk = kt;
+          s.center.y = 0.5 - ud.lk;
+          placed.push([x0, x1, y0 - off, hP]);
+          // 많이 올라간 글자: 원래 자리에서 글자 아래까지 가는 가는 줄
+          if (ud.lk > 1.3 && nl < MAXL) { a.copy(wp).addScaledVector(up, -hW * 0.15); b.copy(wp).addScaledVector(up, hW * (ud.lk - 0.45)); la.set([a.x, a.y, a.z, b.x, b.y, b.z], nl * 6); nl++; }
+        }
+        lg.setDrawRange(0, nl * 2); lg.attributes.position.needsUpdate = nl > 0; lines.visible = nl > 0;
+      };
+    })();
     (function loop() {
       raf = requestAnimationFrame(loop);
       const t = clock.getElapsedTime();
@@ -2570,7 +2694,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           w.tile.scale.set(1 + 0.18 * k, 1 + 0.18 * k, 1); w.beam.scale.y = 1 + 0.6 * k; w.tag.position.y = w.ty + 6 * k; }
         else if (w.beam.scale.y !== 1) { w.tile.scale.set(1, 1, 1); w.beam.scale.y = 1; w.tag.position.y = w.ty; } });
       controls.update();
+      camera.updateMatrixWorld(); OCC.pre(t); DCL();
       renderer.render(scene, camera);
+      OCC.post();
       if (EDIT) placeHandles();
       // 계속 프레임을 재서(60프레임마다) 평균 40fps 아래면 화질을 한 단계씩 내림 → 전체화면·연속 재생에서도 안 끊기게
       if (QLV < 3) {

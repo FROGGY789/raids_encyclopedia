@@ -218,6 +218,10 @@
   function resolve() {
     if (!cur || !list) return;
     const s = S[list[idx]], age = Date.now() - cur.t0, curOk = !!cur.el && visible(cur.el);
+    if (typeof s.ex === 'function') { // 비었는지에 따라 예시 글이 바뀜 (탭이 늦게 그려져도 맞게)
+      const inn = box.querySelector('.mt-bub .mt-in'), v = s.ex() || '', ex = inn && inn.querySelector('.mt-ex');
+      if (inn && (ex ? ex.innerHTML : '') !== v) { if (ex && v) ex.innerHTML = v; else if (ex) ex.remove(); else if (v) inn.querySelector('.mt-p').insertAdjacentHTML('afterend', `<div class="mt-ex">${v}</div>`); cur.last = ''; }
+    }
     let found = null, rank = 99;
     for (let i = 0; i < s.sel.length; i++) { const el = q(s.sel[i]); if (visible(el)) { found = el; rank = i; break; } }
     if (found) {
