@@ -81,7 +81,7 @@
 .jrp .stage{background:radial-gradient(70% 70% at 50% 50%,#24212f,#17161f)}.jrp.lt .stage{background:radial-gradient(70% 70% at 50% 50%,#fff,#eeedf3)}
 .jrp .stl{position:absolute;left:12px;top:12px;z-index:7;display:flex;gap:6px;align-items:center}
 .jrp .stl .seg{display:flex;box-sizing:border-box;height:38px;align-items:center;background:rgba(20,18,28,.72);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:3px;backdrop-filter:blur(6px)}
-.jrp .stl .seg button{font:inherit;font-size:12.5px;font-weight:900;border:0;background:transparent;color:#bdb8d0;height:30px;padding:0 12px;line-height:1;border-radius:8px;cursor:pointer}.jrp .stl .seg button[aria-pressed=true]{background:#fff;color:#15141b}
+.jrp .stl .seg button{font:inherit;font-size:12.5px;font-weight:900;border:0;background:transparent;color:#bdb8d0;height:30px;padding:0 12px;line-height:normal;border-radius:8px;cursor:pointer}.jrp .stl .seg button[aria-pressed=true]{background:#fff;color:#15141b}
 .jrp .stl .ib{box-sizing:border-box;width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(20,18,28,.72);color:#fff;font-size:16px;cursor:pointer;backdrop-filter:blur(6px)}.jrp .stl .ib[aria-pressed=true]{background:#2a6fd0;border-color:#2a6fd0}
 .jrp.lt .stl .seg,.jrp.lt .stl .ib{background:rgba(255,255,255,.9);border-color:#dddbe2;color:#16151a}.jrp.lt .stl .seg button{color:#6f6c78}.jrp.lt .stl .seg button[aria-pressed=true]{background:#16151a;color:#fff}.jrp.lt .stl .ib[aria-pressed=true]{background:#2a6fd0;color:#fff}
 .jrp .opt{position:absolute;left:0;top:44px;width:210px;background:rgba(24,22,34,.97);color:#eeecf5;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 14px;box-shadow:0 20px 40px -12px #000}.jrp .opt[hidden]{display:none}
@@ -92,7 +92,7 @@
 .jrp .pc{display:flex;flex-direction:column;gap:8px}.jrp .pr1{display:flex;align-items:center;gap:10px}
 .jrp .ctl .pp{width:48px;height:48px;border-radius:50%;border:0;background:var(--ink,#16151a);color:var(--bg,#fff);font-size:17px;line-height:normal;display:grid;place-items:center;padding:0;flex:none}
 .jrp .ctl .tm{font-weight:900;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.jrp .sps{display:flex;gap:3px}.jrp .ctl .sps button{font-size:11px;padding:calc(3px + .14em) 6px;line-height:normal;border-radius:7px;border:0;background:var(--ln2)}.jrp .ctl .sps button[aria-pressed=true]{background:#2a6fd0;color:#fff}
+.jrp .sps{display:flex;gap:3px}.jrp .ctl .sps button{font-size:11px;padding:5px 6px 4px;line-height:normal;border-radius:7px;border:0;background:var(--ln2)}.jrp .ctl .sps button[aria-pressed=true]{background:#2a6fd0;color:#fff}
 .jrp .kh{font-size:10.5px;color:var(--sub,#6f6c78)}
 .jrp .tlw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;min-width:0}
 .jrp .tll{display:flex;flex-direction:column;font-size:10.5px;font-weight:800;line-height:14px;text-align:right;white-space:nowrap}.jrp .tll span{height:14px;overflow:hidden;max-width:86px;text-overflow:ellipsis}.jrp .tll .dl{color:#e5484d;height:20px;line-height:20px}
@@ -428,7 +428,7 @@
     // 버프·기술 아이콘에 마우스: 이름 + 효과
     const bft = document.createElement('div'); bft.className = 'bft'; bft.hidden = true; el.querySelector('.jrp').appendChild(bft);
     el.addEventListener('mouseover', e => { const ic = e.target.closest && e.target.closest('[data-st],[data-ac]'); if (!ic) return; const st = ic.dataset.st, ac = ic.dataset.ac, d = st ? (window.JAM_DESC_S || {})[st] : (window.JAM_DESC_A || {})[ac];
-      bft.innerHTML = `<b>${esc(ic.dataset.n || '')}</b>${ic.dataset.k ? ` <span class="s">${esc(ic.dataset.k)}</span>` : ''}${ic.dataset.r ? `<br><span class="k">${esc(ic.dataset.r)}</span>` : ''}<br>${d ? esc(d) : '<span class="s">설명 불러오는 중…</span>'}`;
+      bft.innerHTML = `<b>${esc(ic.dataset.n || '')}</b>${ic.dataset.k ? ` <span class="s">${esc(ic.dataset.k)}</span>` : ''}${ic.dataset.r ? `<br><span class="k">${esc(ic.dataset.r)}</span>` : ''}<br>${d ? esc((x => x.length > 60 ? x.slice(0, 58).replace(/\s\S*$/, '') + '…' : x)(String(d).replace(/[A-F0-9]{6,}.*$/, '').replace(/\s+/g, ' ').trim().split(/(?<=[.다요])\s/)[0])) : '<span class="s">설명 불러오는 중…</span>'}`;
       bft.hidden = false; const r = ic.getBoundingClientRect(), jr = el.querySelector('.jrp').getBoundingClientRect(); const w = bft.offsetWidth; bft.style.left = Math.max(4, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; bft.style.top = (r.bottom + 6) + 'px'; });
     el.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('[data-st],[data-ac]')) bft.hidden = true; });
     const ppB = el.querySelector('.pp'), tipEl = el.querySelector('.tip'), jrp = el.querySelector('.jrp');

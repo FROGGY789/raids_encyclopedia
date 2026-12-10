@@ -80,7 +80,7 @@
 .mkc .chip b{font-weight:700;font-variant-numeric:tabular-nums;color:var(--sub);font-size:12.5px}
 .mkc .chip.on{border-color:var(--ac);background:var(--ac);color:#fff}.mkc .chip.on b{color:#cfc8ff}
 .mkc .chip.sub{padding:6px 12px;font-size:12.5px}
-.mkc .chip{box-sizing:border-box;height:36px;padding:0 14px;line-height:1;white-space:nowrap}
+.mkc .chip{box-sizing:border-box;height:36px;padding:0 14px;line-height:normal;white-space:nowrap}
 .mkc .chip.sub{height:31px;padding:0 12px}
 .mkc .chips .fsum{line-height:1.25;padding-top:1px}
 .mkc .fbtn{margin-left:auto}
@@ -104,7 +104,7 @@
 .mkc .nm{min-width:0}
 .mkc .nm>b{display:block;font-size:16px;font-weight:650;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mkc .tags{display:flex;gap:5px;flex-wrap:nowrap;margin-top:5px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
-.mkc .tg{font-style:normal;font-size:11.5px;font-weight:600;border-radius:7px;padding:0 7px;height:22px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:3px;line-height:1;background:#f1eff6;color:#4f4a66;white-space:nowrap}
+.mkc .tg{font-style:normal;font-size:11.5px;font-weight:600;border-radius:7px;padding:0 7px;height:22px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:3px;line-height:normal;background:#f1eff6;color:#4f4a66;white-space:nowrap}
 .mkc .tg.hq{background:#fff1c2;color:#7a5700}.mkc .tg.good{background:var(--goodbg);color:#17703e}.mkc .tg.bad{background:var(--badbg);color:#b3262b}
 .mkc .tg.warn{background:var(--warnbg);color:#8f5200}.mkc .tg.info{background:var(--infobg);color:#2f47ad}.mkc .tg.book{background:#efe6ff;color:#5b34b0}
 .mkc .spd{font-variant-numeric:tabular-nums}
@@ -158,12 +158,12 @@
 .mkc .usex .none{margin:0;font-size:12.5px;color:var(--sub);padding:8px 2px}.mkc .uft{margin:6px 0 0;font-size:11.5px;color:var(--sub);font-weight:600}
 @media(max-width:1300px){.mkc .usex{grid-template-columns:1fr}}
 .mkc.cc .rhead,.mkc.cc .row{grid-template-columns:34px 44px minmax(0,1fr) 92px 132px 108px 36px}
-.mkc .cplus{all:unset;box-sizing:border-box;cursor:pointer;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;font-weight:900;background:#f1eff8;color:#4b3bd6;transition:background .15s,color .15s,transform .15s}
+.mkc .cplus{all:unset;box-sizing:border-box;cursor:pointer;width:34px;height:34px;padding-bottom:2px;border-radius:11px;display:grid;place-items:center;font-size:18px;font-weight:900;background:#f1eff8;color:#4b3bd6;transition:background .15s,color .15s,transform .15s}
 .mkc .cplus:hover{background:#e6e1fb;transform:scale(1.06)}.mkc .cplus.on{background:#4b3bd6;color:#fff;font-size:15px}.mkc .cplus:focus-visible{outline:2px solid #4b3bd6;outline-offset:2px}
 .mkc .addbar{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:14px 0 0;padding:10px 12px;border-radius:16px;background:var(--soft);font-size:13.5px;font-weight:600}
 .mkc .addbar .btn2{margin-left:auto}.mkc .cstep-l{color:var(--sub)}
 .mkc .cstep{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
-.mkc .cstep button{all:unset;cursor:pointer;width:32px;display:grid;place-items:center;font-weight:800;color:#4b4760;background:#f6f5fa;font-size:15px}.mkc .cstep button:hover{background:#ece8fb}.mkc .cstep button:focus-visible{outline:2px solid #4b3bd6;outline-offset:-2px}
+.mkc .cstep button{all:unset;cursor:pointer;width:32px;box-sizing:border-box;padding-bottom:2px;display:grid;place-items:center;font-weight:800;color:#4b4760;background:#f6f5fa;font-size:15px}.mkc .cstep button:hover{background:#ece8fb}.mkc .cstep button:focus-visible{outline:2px solid #4b3bd6;outline-offset:-2px}
 .mkc .cstep input{all:unset;width:44px;text-align:center;font-weight:800;font-size:14px;color:var(--ink);padding:6px 0;font-variant-numeric:tabular-nums;-moz-appearance:textfield}.mkc .cstep input::-webkit-inner-spin-button,.mkc .cstep input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 @media(prefers-color-scheme:dark){.mkc .cplus{background:#2a2734;color:#cfc6ff}.mkc .cplus.on{background:#cfc6ff;color:#16151a}.mkc .cstep{background:#15141b;border-color:#34313f}.mkc .cstep button{background:#262330;color:#d6d2e4}}
 @media(prefers-color-scheme:dark){.mkc .use .ic{background:#2a2734}.mkc .use:hover{background:#2f2a44}}

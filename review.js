@@ -338,7 +338,7 @@ html.jh-on .rv-fab{display:none}
 .rv article.duty.sqc .badge{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(10px,2.6cqi,11.5px)}
 .rv article.duty.sqc .when{flex:none;white-space:nowrap;font-size:clamp(10px,2.7cqi,12px);padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.5);line-height:1.3;font-variant-numeric:tabular-nums}
 .rv article.duty.sqc .sqf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}.rv article.duty.sqc .sqf .more2{margin-top:0}
-.rv article.duty.sqc .sq-fb{margin-left:auto;flex:none;font-size:11px;font-weight:800;color:#6b6f7c;background:rgba(255,255,255,.6);border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums;white-space:nowrap}.rv article.duty.sqc .sq-fb.ok{color:#1f8a55}
+.rv article.duty.sqc .sq-fb{margin-left:auto;flex:none;font-size:11px;font-weight:800;color:#6b6f7c;background:rgba(255,255,255,.6);border-radius:999px;padding:5px 9px 4px;line-height:normal;font-variant-numeric:tabular-nums;white-space:nowrap}.rv article.duty.sqc .sq-fb.ok{color:#1f8a55}
 .rv article.duty .sqs{align-self:stretch;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:100%;margin:4px 0 0;background:#fff;border-radius:14px;box-shadow:0 6px 16px -10px rgba(40,30,70,.35);overflow:hidden}
 .rv article.duty .sqs>span{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding:8px 4px;min-width:0}
 .rv article.duty .sqs>span+span{border-left:1px solid rgba(0,0,0,.07)}
