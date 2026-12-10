@@ -14,6 +14,10 @@
   const LSK = 'jamkeon.reel.ck';
   const lsGet = () => { try { return JSON.parse(localStorage.getItem(LSK) || '{}'); } catch (e) { return {}; } };
   const lsPut = o => { try { localStorage.setItem(LSK, JSON.stringify(o)); } catch (e) {} };
+  // 릴 숙제 체크: 관리자는 공격대 데이터에도 저장(모든 PC·방문자) · 화면엔 이 기기 체크 + 공격대에 저장된 체크를 합쳐서
+  const ckShared = () => !!(window.JamLive && window.JamLive.canShare && window.JamLive.canShare());
+  const ckDone = k => new Set((lsGet()[k] || []).concat(window.JamLive && window.JamLive.ckGet ? window.JamLive.ckGet('rl|' + k) : []).map(String));
+  const ckPush = (k, on) => { if (ckShared()) window.JamLive.ckSet('rl|' + k, on); };
   const CSS = `.rl-hd{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;margin:0 0 6px}.rl-hd h3{margin:0}.rl-note{color:var(--sub,#8a8796);font-size:13px;margin:4px 0 14px}
   .rl-sec{background:var(--card,#fff);border:1px solid var(--line,#ecebf1);border-radius:14px;padding:16px 18px;margin:0 0 14px}.rl-sec>h4{margin:0 0 10px;font-size:16px}.rl-sec>h4 small{font-weight:600;color:var(--sub,#8a8796);font-size:12px;margin-left:6px}
   .rl-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 12px}.rl-kpi>div{background:var(--soft,#f6f4fb);border-radius:12px;padding:10px 12px}.rl-kpi b{display:block;font-size:22px;font-weight:900}.rl-kpi span{font-size:12px;color:var(--sub,#8a8796);font-weight:700}
@@ -154,14 +158,14 @@
     return { h, A, B, rows };
   }
   function trend(L) {
-    const T = trendRows(L); if (!T) return '<p class="meta">트라이가 4판 이상이면 초반·후반을 나눠서 비교해 줄게.</p>';
+    const T = trendRows(L); if (!T) return '<p class="meta">트라이가 4판 이상이면 초반과 후반을 나눠서 비교해 드려요.</p>';
     const { h, A, B, rows } = T, txt = r => `${r.nm} ${r.a}${r.unit} → ${r.b}${r.unit}`;
     const col = (t, c, k) => { const L2 = rows.filter(r => r.dir === k); return `<div style="background:${c}"><h5>${t}</h5>${L2.length ? `<ul>${L2.map(r => `<li>${U.esc(txt(r))}</li>`).join('')}</ul>` : '<p class="meta" style="margin:0">없음</p>'}</div>`; };
     return `<p class="meta" style="margin:0 0 8px">초반 ${h}판(${A[0].n}~${A[h - 1].n}트) 평균 vs 후반 ${h}판(${B[0].n}~${B[h - 1].n}트) 평균</p><div class="rl-tr">${col('🌱 나아진 것', 'rgba(31,138,85,.10)', 'up')}${col('➖ 그대로', 'rgba(120,120,140,.10)', 'same')}${col('⚠ 나빠진 것', 'rgba(214,17,63,.08)', 'dn')}</div>`;
   }
   // PPT용: 왼쪽 큰 숫자 3개 + 오른쪽 항목별 초반→후반
   function trendSlide(L) {
-    const T = trendRows(L); if (!T) return '<p class="tp-line">트라이가 4판 이상이면 초반·후반을 나눠서 비교해 줄게.</p>';
+    const T = trendRows(L); if (!T) return '<p class="tp-line">트라이가 4판 이상이면 초반과 후반을 나눠서 비교해 드려요.</p>';
     const { h, A, B, rows } = T, K = { up: ['🌱', '나아진 것', '#1f8a55'], dn: ['⚠', '나빠진 것', '#d6113f'], same: ['➖', '그대로', '#8a8796'] };
     const ord = ['up', 'dn', 'same'], R2 = ord.flatMap(k => rows.filter(r => r.dir === k));
     const fmt = (v, u) => `${v}<small>${u}</small>`, dl = r => `${r.d > 0 ? '+' : ''}${Math.round(r.d * 10) / 10}${r.unit}`;
@@ -190,19 +194,19 @@
     U = api;
     if (!document.getElementById('rl-css')) { const st = document.createElement('style'); st.id = 'rl-css'; st.textContent = CSS; document.head.appendChild(st); }
     const ril = S.opt.ril && S.opt.ril.list;
-    if (!ril || ril.length < 2) return '<section><h3>📚 장기집중반</h3><p class="empty">이 트라이 하나만 열려 있어서 릴로 묶을 게 없어. 「내 기록」에서 그날 트라이를 열면 그 릴(같은 날 연달아 한 트라이) 전체로 봐 줄게.</p></section>';
+    if (!ril || ril.length < 2) return '<section><h3>📚 장기집중반</h3><p class="empty">이 트라이 하나만 열려 있어서 릴로 묶을 기록이 없어요. 「공격대」 탭에서 그날 전투 카드를 열면 그 릴(같은 날 연달아 한 트라이) 전체를 함께 볼 수 있어요.</p></section>';
     if (!window.JamFB || !window.JamFB._load) return '<p class="err">릴 불러오기 기능이 없음</p>';
     const F = S.fb;
     if (!F || !F.done) { window.JamFB._load(S, window.JamFight.fbApi).then(() => { if (S.tab === 'tutor' && S.tuSub === 'long') U.render(S); }); return `<section><h3>📚 장기집중반</h3><p class="fbprog">릴 트라이 불러오는 중…${F && F.n ? ` (${F.k} / ${F.n})` : ''}</p><p class="meta">처음 한 번만 오래 걸리고, 다음부터는 저장된 걸 씀.</p></section>`; }
     const L = rows(S, F), me = U.esc(U.tname(S)), job = U.esc(U.jobKo(U.tjob(S)));
     if (!L.length) return `<section><h3>📚 장기집중반</h3><p class="empty">이 릴에서 ${me}의 기록을 못 찾음.</p></section>`;
-    if (!L.some(r => r.tu)) return `<section><h3>📚 장기집중반</h3><p class="empty">저장된 요약이 옛날 형식이라 과외 내용이 없어. 새로고침(Ctrl+F5) 후 다시 열어 줘.</p></section>`;
+    if (!L.some(r => r.tu)) return `<section><h3>📚 장기집중반</h3><p class="empty">저장된 요약이 예전 형식이라 과외 내용이 없어요. 페이지를 새로고침(Ctrl+F5)한 뒤 다시 열어 주세요.</p></section>`;
     const best = L.filter(r => r.tu).slice().sort((a, b) => (oa(b.tu.g) || 0) - (oa(a.tu.g) || 0))[0];
     const far = L.filter(r => r.pct != null).slice().sort((a, b) => a.pct - b.pct)[0];
     const dsum = L.reduce((a, r) => a + (r.tu ? r.tu.live.filter(l => l.early).length : 0), 0);
     const C = collect(S, L), HW = pickTop(C.I), zone = U.esc(U.zoneOf(S));
     const day = new Date(L[0].start || Date.now()).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
-    const ck = lsGet(), ckK = `${U.zoneOf(S)}|${U.tname(S)}|${day}`, done = new Set(ck[ckK] || []);
+    const ckK = `${U.zoneOf(S)}|${U.tname(S)}|${day}`, done = ckDone(ckK);
     S._rl = { C, L, HW, best, far, dsum, day, me, job, zone, done, ckK };
     if (window.JamTutor && window.JamTutor.css) window.JamTutor.css();
     const SK = h => window.JamTutor && window.JamTutor.skx ? window.JamTutor.skx(S, h, U) : h;
@@ -213,12 +217,12 @@
         ${chart(L)}
         <table class="rl-tb"><thead><tr><th>트라이</th><th>보스 남은 HP</th>${Object.values(CAT).map(c => `<th>${c[0].slice(2)}</th>`).join('')}<th>종합</th><th>전멸 전 사망</th></tr></thead><tbody>${L.map(r => { const g = r.tu ? r.tu.g : {}; return `<tr class="${r === best ? 'best' : ''}"><td><b>${r.n}트</b>${r === best ? '<span class="bst">베스트</span>' : ''}</td><td>${r.kill ? '클리어' : r.pct != null ? r.pct.toFixed(1) + '%' : '-'}</td>${Object.keys(CAT).map(k => `<td><span class="gd" style="--gc:${GC(g[k])}">${GRADE(g[k])}</span></td>`).join('')}<td><b style="color:${GC(oa(g))}">${oa(g) == null ? '-' : oa(g)}</b></td><td>${r.tu ? r.tu.live.filter(l => l.early).map(l => U.esc(l.sk)).join(', ') || '-' : '-'}</td></tr>`; }).join('')}</tbody></table></div>
       <div class="rl-sec"><h4>📝 이 릴 숙제 TOP ${HW.length}<small>아래 다섯 측면에서 반복된 것 중 제일 큰 것 · 판 번호 누르면 그 장면 다시보기</small></h4>
-        ${HW.length ? `<div class="rl-hw">${HW.map((h, i) => `<div style="--c:${SEC[h.cat][3]}"><span><b class="n">${i + 1}</b><span class="t">${U.esc(h.title)}</span></span><p>${SEC[h.cat][1]} · ${subH(h.sub)}${h.c >= 3 ? ' — 습관이 된 실수라 제일 먼저 고칠 것' : h.c === 2 ? ' — 두 번 반복' : ''}</p>${chips(h.tries)}${howL(h, true)}</div>`).join('')}</div>` : '<p class="meta">반복된 실수가 없음. 이대로 👏</p>'}</div>
+        ${HW.length ? `<div class="rl-hw">${HW.map((h, i) => `<div style="--c:${SEC[h.cat][3]}"><span><b class="n">${i + 1}</b><span class="t">${U.esc(h.title)}</span></span><p>${SEC[h.cat][1]} · ${subH(h.sub)}${h.c >= 3 ? ' — 습관이 된 실수라 가장 먼저 고쳐 주세요' : h.c === 2 ? ' — 두 번 반복됐어요' : ''}</p>${chips(h.tries)}${howL(h, true)}</div>`).join('')}</div>` : '<p class="meta">반복된 실수가 없음. 이대로 👏</p>'}</div>
       <nav class="rl-nav"><b>🔍 측면별 반복 피드백</b>${['mech', 'mit', 'rot', 'live', 'role'].filter(k => k !== 'role' || (C.I.role.length || C.st.role.length)).map(k => `<button type="button" data-rlgo="${k}" style="--c:${SEC[k][3]}">${SEC[k][0]} ${SEC[k][1].slice(2)} <small>${C.I[k].length || '✓'}</small></button>`).join('')}<button type="button" data-rlgo="good" style="--c:#1f8a55">👍 잘한 점 <small>${C.good.length || '-'}</small></button></nav>
       ${['mech', 'mit', 'rot', 'live', 'role'].map(k => aspect(k, C)).join('')}
       <div class="rl-sec" id="rl-good"><h4>👍 꾸준히 잘한 것<small>이건 그대로 유지</small></h4>${C.good.length ? `<ul class="rl-good">${C.good.map(x => `<li>${U.esc(x)}</li>`).join('')}</ul>` : '<p class="meta" style="margin:0">이 릴에선 매 판 꾸준했던 강점이 아직 안 보임 — 위 숙제 하나씩 고치면 여기로 옮겨 옴</p>'}</div>
       <div class="rl-sec"><h4>🔁 초반 vs 후반<small>이 릴 안에서 나아졌나</small></h4>${trend(L)}</div>
-      <div class="rl-sec rl-ck" data-ck="${U.esc(ckK)}"><h4>✅ 다음 릴 숙제<small>체크하면 이 기기에 저장</small></h4>${HW.length ? ckHtml(HW, done) : '<p class="meta">없음</p>'}</div>
+      <div class="rl-sec rl-ck" data-ck="${U.esc(ckK)}"><h4>✅ 다음 릴 숙제<small>${ckShared() ? '체크하면 공격대 데이터에 저장돼요 · 다른 PC와 공대원 화면에도 보여요' : '체크하면 이 기기에 저장돼요 · 관리자가 저장한 체크도 함께 보여요'}</small></h4>${HW.length ? ckHtml(HW, done) : '<p class="meta">없음</p>'}</div>
     </section>`);
   }
 
@@ -299,14 +303,14 @@
     if (!document.getElementById('rp-css')) { const st = document.createElement('style'); st.id = 'rp-css'; st.textContent = RCSS; document.head.appendChild(st); }
     const ov = window.JamTutor.show(S, rdeck(S, X), U); if (!ov) return;
     ov.querySelectorAll('[data-rlp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); rlReplay(S, b); }));
-    const ck = ov.querySelector('.rp-ck'); if (ck) ck.querySelectorAll('input[data-k]').forEach(c => c.addEventListener('change', () => { const o = lsGet(), on = [...ck.querySelectorAll('input[data-k]:checked')].map(x => x.dataset.k); o[X.ckK] = on; lsPut(o); X.done = new Set(on); const pg = S.el && S.el.querySelector('.rl-ck'); if (pg) pg.querySelectorAll('input[data-k]').forEach(y => { y.checked = on.includes(y.dataset.k); }); }));
+    const ck = ov.querySelector('.rp-ck'); if (ck) ck.querySelectorAll('input[data-k]').forEach(c => c.addEventListener('change', () => { const o = lsGet(), on = [...ck.querySelectorAll('input[data-k]:checked')].map(x => x.dataset.k); o[X.ckK] = on; lsPut(o); ckPush(X.ckK, on); X.done = new Set(on); const pg = S.el && S.el.querySelector('.rl-ck'); if (pg) pg.querySelectorAll('input[data-k]').forEach(y => { y.checked = on.includes(y.dataset.k); }); }));
   }
 
   function bind(S, api) {
     U = api; const el = S.el; if (!el) return;
     el.querySelectorAll('[data-rlp]').forEach(b => b.addEventListener('click', () => rlReplay(S, b)));
     el.querySelectorAll('[data-rlgo]').forEach(b => b.addEventListener('click', () => { const t = el.querySelector('#rl-' + b.dataset.rlgo); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
-    const ck = el.querySelector('.rl-ck'); if (ck) ck.querySelectorAll('input[data-k]').forEach(c => c.addEventListener('change', () => { const o = lsGet(); o[ck.dataset.ck] = [...ck.querySelectorAll('input[data-k]:checked')].map(x => x.dataset.k); lsPut(o); if (S._rl) S._rl.done = new Set(o[ck.dataset.ck]); }));
+    const ck = el.querySelector('.rl-ck'); if (ck) ck.querySelectorAll('input[data-k]').forEach(c => c.addEventListener('change', () => { const o = lsGet(); o[ck.dataset.ck] = [...ck.querySelectorAll('input[data-k]:checked')].map(x => x.dataset.k); lsPut(o); ckPush(ck.dataset.ck, o[ck.dataset.ck]); if (S._rl) S._rl.done = new Set(o[ck.dataset.ck]); }));
   }
   window.JamReel = { view, bind, ppt: S => openPpt(S) };
 })();
