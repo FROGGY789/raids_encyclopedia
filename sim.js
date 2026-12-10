@@ -82,6 +82,7 @@
 .sim .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
 .sim .bar select,.sim .bar input{font:inherit;font-size:13px;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#dddbe2);background:var(--bg,#f6f5f8);color:var(--ink,#16151a);min-width:0}
 .sim .bar input.nm{flex:1 1 160px}
+.sim .bar .undo,.sim .bar .redo{line-height:normal;padding-top:calc(8px + .18em);padding-bottom:calc(8px + .18em)}
 .sim .plans{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 10px}
 .sim .plans .pl{min-width:64px}
 .sim .plans .pl[aria-pressed=true]{background:var(--ink,#16151a);color:var(--bg,#f6f5f8);border-color:transparent;outline:none}
