@@ -266,7 +266,7 @@ html.jh-on .rv-fab{display:none}
 .rv .dgrid{align-items:start}
 .rv article.duty .dtop{all:unset;display:flex;flex-direction:column;gap:6px;cursor:pointer;border-radius:12px}
 .rv article.duty .dtop:focus-visible{outline:2px solid #2a241d;outline-offset:4px}
-.rv article.duty .more2{align-self:flex-start;font-size:11.5px;font-weight:800;color:var(--ac);background:rgba(255,255,255,.7);border-radius:999px;padding:3px 11px;margin-top:2px}
+.rv article.duty .more2{align-self:flex-start;font-size:11.5px;font-weight:800;color:var(--ac);background:rgba(255,255,255,.7);border-radius:999px;padding:calc(3px + .14em) 11px;line-height:normal;margin-top:2px}
 .rv article.duty .dtop:hover .more2{background:#fff}
 .rv .lfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
 .rv .seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--card,#ececef)}
@@ -328,7 +328,7 @@ html.jh-on .rv-fab{display:none}
 .rv article.duty.hasimg .stat{padding:6px 10px;font-size:11.5px;line-height:1.55;white-space:normal;width:fit-content;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}.rv article.duty.hasimg .stat b{font-size:15px}.rv article.duty .stat .nb{white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.rv .dgrid>article.duty{animation:none}}
 .rv article.duty header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.rv article.duty .badge{font-size:11.5px;font-weight:800;color:var(--ac);border-radius:999px;padding:3px 10px;background:rgba(255,255,255,.85);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.rv article.duty .badge{font-size:11.5px;font-weight:800;color:var(--ac);border-radius:999px;padding:calc(3px + .14em) 10px;line-height:normal;background:rgba(255,255,255,.85);box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .rv article.duty .when{font-size:12px;color:var(--ac);font-weight:700}
 .rv article.duty h4{margin:2px 0 0;font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.3;color:#1f2430}
 .rv .dgrid.small article.duty h4{font-size:16px}
@@ -338,7 +338,7 @@ html.jh-on .rv-fab{display:none}
 .rv article.duty.sqc .badge{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(10px,2.6cqi,11.5px)}
 .rv article.duty.sqc .when{flex:none;white-space:nowrap;font-size:clamp(10px,2.7cqi,12px);padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.5);line-height:1.3;font-variant-numeric:tabular-nums}
 .rv article.duty.sqc .sqf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}.rv article.duty.sqc .sqf .more2{margin-top:0}
-.rv article.duty.sqc .sq-fb{margin-left:auto;flex:none;font-size:11px;font-weight:800;color:#6b6f7c;background:rgba(255,255,255,.6);border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums;white-space:nowrap}.rv article.duty.sqc .sq-fb.ok{color:#1f8a55}
+.rv article.duty.sqc .sq-fb{margin-left:auto;flex:none;font-size:11px;font-weight:800;color:#6b6f7c;background:rgba(255,255,255,.6);border-radius:999px;padding:5px 9px 4px;line-height:normal;font-variant-numeric:tabular-nums;white-space:nowrap}.rv article.duty.sqc .sq-fb.ok{color:#1f8a55}
 .rv article.duty .sqs{align-self:stretch;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:100%;margin:4px 0 0;background:#fff;border-radius:14px;box-shadow:0 6px 16px -10px rgba(40,30,70,.35);overflow:hidden}
 .rv article.duty .sqs>span{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding:8px 4px;min-width:0}
 .rv article.duty .sqs>span+span{border-left:1px solid rgba(0,0,0,.07)}

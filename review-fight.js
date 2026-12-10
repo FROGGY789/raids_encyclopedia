@@ -110,7 +110,7 @@
 @media(max-width:900px){.jf .hero{grid-template-columns:1fr}}
 .jf .hero .ringc{display:flex;align-items:center;gap:16px;margin:0}
 .jf .hero .leg{display:grid;gap:10px;font-size:13px;flex:1}.jf .hero .leg div{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}.jf .hero .leg i{width:12px;height:12px;border-radius:50%}.jf .hero .leg b{font-size:19px;font-weight:900}
-.jf .hero .leg .dtog{justify-self:start;font-size:11px;padding:calc(3px + .14em) 9px;line-height:normal;border-radius:999px;border:1px solid #eadde3;background:#fff;color:#7d6f80;cursor:pointer}
+.jf .hero .leg .dtog{justify-self:start;font-size:11px;padding:5px 9px 4px;line-height:normal;border-radius:999px;border:1px solid #eadde3;background:#fff;color:#7d6f80;cursor:pointer}
 .jf .hero .story{margin:0}.jf .hero .story h2{margin:2px 0 8px;font-size:clamp(20px,2.2vw,28px);line-height:1.3;letter-spacing:-.03em}.jf .hero .story p{margin:0;color:#5d5161;font-size:14px;line-height:1.6}
 .jf .hero .leg span small{font-size:11px;font-weight:700;color:#8a8796}
 .jf .hero .leg>div.prog>span,.jf .hero .leg>div.prog>b{white-space:nowrap}.jf .hero .leg>div.prog>b{grid-column:2;grid-row:1}.jf .hero .leg>div.prog>u{grid-column:1/-1;grid-row:2}.jf .hero .leg>div.prog{display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-items:center;font-size:12.5px;color:#6f6c78}.jf .hero .leg>div.prog small{font-size:11px;color:#9a97a5}
@@ -126,7 +126,7 @@
 .jf .scx .ev .d{flex:none;box-sizing:border-box;min-width:44px;height:22px;padding:0 6px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;line-height:1;color:#fff;background:#c0392b;font-variant-numeric:tabular-nums}
 .jf .scx .ev .d.z{background:#b9b5c6}.jf .scx .ev .d.q{background:#e7a93a}.jf .scx .ev b{font-size:13px}.jf .scx .ev small{display:block;color:var(--sub,#6f6c78);font-size:12px;margin-top:2px;line-height:1.45}
 .jf .scx .note{font-size:12px;line-height:1.45;color:var(--sub,#6f6c78);margin:10px 0 0}
-.jf .hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .hero .chips span{background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #7a3a5a66}
+.jf .hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .hero .chips span{background:#fff;border-radius:999px;padding:calc(7px + .14em) 12px;line-height:normal;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #7a3a5a66}
 .jf section.whip{background:#fff6f6d8!important;border:1px solid #ffd9dd!important}
 .jf .chip{border-radius:999px}
 .jf .jmode{position:relative;display:inline-flex;gap:4px;margin:14px 0 4px;flex-wrap:wrap;padding:5px;border-radius:24px;background:#ffffff59;border:1px solid #ffffffc0;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 40px -28px #2a2a6a88,inset 0 1px 0 #fff}
@@ -189,8 +189,9 @@
 .jf .bus{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.jf .bu{display:inline-flex;align-items:center;gap:5px;background:#e6f7ee;color:#14532d;border-radius:10px;padding:4px 9px;font-size:12.5px;font-weight:800}.jf .bu img{width:18px;height:18px;border-radius:4px}.jf .bu small{font-weight:700;opacity:.75}.jf .bu.late{background:#fff1e0;color:#9a3412}.jf .bu.miss{background:#ffe7e9;color:#c0283a}
 .jf .btop{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 18px;margin-top:10px}.jf .btop>div{display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;font-size:12.5px}.jf .btop b{text-align:right;font-variant-numeric:tabular-nums}
 .jf .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.jf .top>button.back{line-height:normal;padding:calc(8px + .14em) 12px}
 .jf .top h2{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em}
-.jf .chip{display:inline-flex;align-items:center;gap:5px;padding:calc(3px + .14em) 9px;line-height:normal;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:#8a8796;white-space:nowrap}
+.jf .chip{display:inline-flex;align-items:center;gap:5px;padding:4.5px 9px;line-height:normal;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:#8a8796;white-space:nowrap}
 .jf .chip.kill{background:#2e9e55}.jf .chip.wipe{background:#d24545}
 .jf .meta{color:var(--sub,#6f6c78);font-size:12.5px}
 .jf .party{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
@@ -703,7 +704,7 @@
       hl = nd ? pk([`사망 ${nd}번 끝에 ${boss} 전 종료`, `${boss} 전, 사망 ${nd}번으로 마무리`]) : `${boss} 전, 사망 없이 중단`;
       body = `【${esc(zn)}】 ` + (nd ? `파티는 사망 ${nd}번을 기록한 채 전투를 마쳤다.` : '사망자 없이 전투가 종료됐다. 시간이 다 됐거나 도중에 중단된 것으로 보인다.') + (left != null ? ` ${esc(boss)}의 남은 체력은 ${left}%였다.` : '');
     }
-    return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0 6px"><span style="display:inline-flex;align-items:center;justify-content:center;background:${kick === '경축' || kick === '호외' ? '#1f9d55' : '#d6113f'};color:#fff;font-weight:900;font-size:12px;line-height:1;letter-spacing:.08em;border-radius:4px;padding:3px 7px 5px 8px">${kick}</span><span class="meta" style="font-size:12px">회초리 통신 · ${esc(new Date(S.R && S.R.startTime ? S.R.startTime + (f.startTime || 0) : Date.now()).toLocaleDateString('ko-KR'))}</span></div>
+    return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0 6px"><span style="display:inline-flex;align-items:center;justify-content:center;background:${kick === '경축' || kick === '호외' ? '#1f9d55' : '#d6113f'};color:#fff;font-weight:900;font-size:12px;line-height:normal;letter-spacing:.08em;border-radius:4px;padding:2.5px 7px 2.5px 8px">${kick}</span><span class="meta" style="font-size:12px">회초리 통신 · ${esc(new Date(S.R && S.R.startTime ? S.R.startTime + (f.startTime || 0) : Date.now()).toLocaleDateString('ko-KR'))}</span></div>
       <h2 style="font-family:var(--serif,serif)">${esc(hl)}</h2><p style="line-height:1.8">${body.replace(/([요다])([.?!])\s+/g, '$1$2<br>')}</p><p class="meta" style="margin:6px 0 0;font-size:11.5px;text-align:right">— 회초리 통신 · 전투 기록으로 자동 작성한 기사입니다</p>`;
   }
   /* 요약 */
@@ -1681,7 +1682,7 @@
     if (!rows.length) return '';
     const noBuff = !(S.P && S.P.R && entries(S.P.R.buffs).length);
     return `<section><h3>${esc(jobKo(job))} 점검 <small>${esc(me)}${lvOf(S) ? ` · Lv${lvOf(S)} 싱크 기준` : ''} · 직업별로 잘해야 하는 것 <button type="button" data-go="an" style="padding:2px 8px;font-size:12px">자세히 →</button></small></h3>
-      <table>${rows.map(r => `<tr><td style="width:22px"><span class="chip" style="background:${r[2] === 'ok' ? '#2e9e55' : r[2] === 'warn' ? '#e58a00' : '#d6113f'};padding:2px 6px">${r[2] === 'ok' ? '✓' : '✕'}</span></td><td><b>${esc(r[0])}</b><div class="meta">${esc(r[3])}</div></td><td class="n" style="width:60px"><b>${pct(r[1], 0)}</b></td></tr>`).join('')}</table>
+      <table>${rows.map(r => `<tr><td style="width:22px"><span class="chip" style="background:${r[2] === 'ok' ? '#2e9e55' : r[2] === 'warn' ? '#e58a00' : '#d6113f'};padding:calc(2px + .14em) 6px">${r[2] === 'ok' ? '✓' : '✕'}</span></td><td><b>${esc(r[0])}</b><div class="meta">${esc(r[3])}</div></td><td class="n" style="width:60px"><b>${pct(r[1], 0)}</b></td></tr>`).join('')}</table>
       ${noBuff ? '<p class="meta" style="margin:6px 0 0">이 기록엔 버프 구간이 없어서 유지율·버스트 구간·탱버 생존기 항목 일부가 빠짐 (새로 기록한 전투부터 다 나옴).</p>' : ''}</section>`;
   }
   /* 성적표 아래: 이 릴 전체에서 내 점수 흐름 · 점을 누르면 그 트라이 개인 코칭으로 */

@@ -123,7 +123,7 @@
 .card h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.card h2 small{font-size:12.5px;color:var(--sub);font-weight:500}
 .sum ol{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:10px}
 .sum li{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;line-height:1.55}
-.sum li b.n{flex:none;width:26px;height:26px;border-radius:50%;background:#ece6fb;color:var(--pur);display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;padding-top:2px}
+.sum li b.n{flex:none;width:26px;height:26px;border-radius:50%;background:#ece6fb;color:var(--pur);display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:normal}
 .sum em{font-style:normal;color:var(--pur);font-weight:700}
 .stk{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
 .st{border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center}
@@ -131,17 +131,17 @@
 .st .t{font-size:12px;color:var(--sub);font-weight:600}.st .nm{font-size:15.5px;font-weight:800;margin-top:1px}.st .d{font-size:12.5px;color:var(--sub);margin-top:2px;line-height:1.45}
 .note{margin-top:12px;display:grid;gap:10px}
 .nt{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#fbfafd;border:1px solid var(--line)}
-.nt .cnt{flex:none;min-width:52px;height:30px;padding:0 10px;border-radius:15px;background:#fde8ec;color:var(--D);font-weight:800;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.nt .cnt{flex:none;min-width:52px;height:29px;padding:1px 10px 0;border-radius:15px;background:#fde8ec;color:var(--D);font-weight:800;font-size:13px;line-height:normal;display:inline-flex;align-items:center;justify-content:center}
 .nt .h{font-weight:800;font-size:15px}.nt .w{font-size:13.5px;color:var(--sub);margin-top:3px;line-height:1.55}.nt .fix{margin-top:6px;font-size:13.5px;line-height:1.55}.nt .fix b{color:var(--A)}
 .grid{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
 .grid th{font-size:12px;color:var(--sub);font-weight:600;text-align:center;padding:8px 6px;border-bottom:1px solid var(--line)}.grid th:first-child,.grid td:first-child{text-align:left}
 .grid td{padding:10px 6px;border-bottom:1px solid #f3f0f8;text-align:center;font-variant-numeric:tabular-nums}
-.sb{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:26px;padding-top:2px;border-radius:13px;font-weight:800;font-size:13px;line-height:1;color:#fff}
-.role{display:inline-flex;align-items:center;justify-content:center;width:30px;height:22px;padding-top:1px;border-radius:7px;font-size:11.5px;font-weight:800;line-height:1;color:#fff;margin-right:8px;vertical-align:middle}
+.sb{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:26px;border-radius:13px;font-weight:800;font-size:13px;line-height:normal;color:#fff}
+.role{display:inline-flex;align-items:center;justify-content:center;width:30px;height:22px;border-radius:7px;font-size:11.5px;font-weight:800;line-height:normal;color:#fff;margin-right:8px;vertical-align:middle}
 .empty{margin:12px 0 0;color:var(--sub);font-size:14px}
 .foot{margin-top:18px;text-align:center;color:var(--sub);font-size:12px}
 .bar2{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;background:#f4f2f9cc;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:2px 16px 0;border-radius:18px;border:1px solid #ffffffa0;background:#ffffffb3;box-shadow:0 2px 10px #2a215014;font:inherit;font-size:13.5px;font-weight:700;line-height:1;color:var(--ink);cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .15s,box-shadow .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border-radius:18px;border:1px solid #ffffffa0;background:#ffffffb3;box-shadow:0 2px 10px #2a215014;font:inherit;font-size:13.5px;font-weight:700;line-height:normal;color:var(--ink);cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .15s,box-shadow .15s}
 .btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px #2a215022}.btn.p{background:var(--ink);color:#fff;border-color:var(--ink)}.btn.x{width:36px;padding:0;margin-right:auto}.btn.x svg{width:14px;height:14px;display:block}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:#221d3d;color:#fff;font-size:13.5px;font-weight:600;padding:10px 16px;border-radius:12px;transition:.25s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}.toast.on{opacity:1;transform:translate(-50%,0)}
 .rlg svg{width:100%;height:auto;display:block;overflow:visible;margin-top:8px}.rlg .gl{stroke:#e6e2ef;stroke-width:1}.rlg svg text{font-family:inherit;font-variant-numeric:tabular-nums}.rlg .gt,.rlg .xt{font-size:11.5px;font-weight:600;fill:#9a93aa}.rlg .ln{fill:none;stroke-width:2.5;stroke-linejoin:round}.rlg .bt{font-size:11px;font-weight:800;opacity:.75}
@@ -151,7 +151,7 @@
 .rg svg{flex:none;width:76px;height:76px}.rg .rv{font-size:20px;font-weight:800;fill:var(--ink)}.rg b{display:block;font-size:15px}.rg small{display:block;color:var(--sub);font-size:12.5px;margin-top:3px;line-height:1.45}
 .pg .big{font-size:26px;font-weight:800;line-height:1.1}.pg .big span{font-size:14px;color:var(--sub);font-weight:600}
 .hw .nt .cnt{background:#ece6fb;color:var(--pur)}
-@media(max-width:600px){.stk,.rep{grid-template-columns:1fr}.hero{padding:22px 20px}.hero h1{font-size:21px}.card{padding:18px 16px}.bar2{padding:8px 10px;gap:6px}.btn{padding:2px 12px 0;font-size:12.5px}.grid{font-size:13px}.grid th,.grid td{padding:8px 3px}.role{margin-right:5px}.nt{gap:10px;padding:12px}}
+@media(max-width:600px){.stk,.rep{grid-template-columns:1fr}.hero{padding:22px 20px}.hero h1{font-size:21px}.card{padding:18px 16px}.bar2{padding:8px 10px;gap:6px}.btn{padding:0 12px;font-size:12.5px}.grid{font-size:13px}.grid th,.grid td{padding:8px 3px}.role{margin-right:5px}.nt{gap:10px;padding:12px}}
 @media print{.bar2,.toast{display:none!important}body{background:#fff}.wrap{padding:0;max-width:none}.card{box-shadow:none;border:1px solid var(--line)}.hero,.card,.st,.nt,.rg,.grid tr,.sum li{break-inside:avoid;page-break-inside:avoid}.card h2{break-after:avoid;page-break-after:avoid}@page{margin:12mm}}`;
 
   const stickHtml = L => L.length ? `<div class="stk">${L.map((s, i) => `<div class="st"><span class="ic" style="background:${ICBG[i % ICBG.length]}">${esc(s.ic)}</span><div><div class="t">${esc(s.t)}</div><div class="nm">${esc(s.nm)}</div><div class="d">${esc(s.d)}</div></div></div>`).join('')}</div>` : '<p class="empty">여러 트라이에 함께한 기록이 아직 부족해요.</p>';

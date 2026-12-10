@@ -97,7 +97,7 @@
 
 /* 단계 넘기기 버튼: 글래스 알약 */
 .mt-nav{gap:8px;margin-top:14px}
-.mt-nav .mt-b{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:34px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;color:#2b2742;background:linear-gradient(180deg,#ffffffe6,#f3f0ffb3);box-shadow:0 1px 0 #fff inset,0 6px 16px -10px #3b2fa0,0 0 0 1px #e4def8;transition:transform .16s,box-shadow .16s,background .16s,color .16s}
+.mt-nav .mt-b{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:34px;padding:1px 15px 0;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;color:#2b2742;background:linear-gradient(180deg,#ffffffe6,#f3f0ffb3);box-shadow:0 1px 0 #fff inset,0 6px 16px -10px #3b2fa0,0 0 0 1px #e4def8;transition:transform .16s,box-shadow .16s,background .16s,color .16s}
 .mt-nav .mt-b:hover{transform:translateY(-1px);background:linear-gradient(180deg,#fff,#ece6ffd9);color:#3a2bb8;box-shadow:0 1px 0 #fff inset,0 10px 22px -10px #4b3bd6,0 0 0 1px #cfc6ff}
 .mt-nav .mt-b.pr{color:#fff;background:linear-gradient(180deg,#7a6cf0,#4b3bd6);box-shadow:0 1px 0 #ffffff80 inset,0 8px 18px -8px #4b3bd6}
 .mt-nav .mt-b.pr:hover{color:#fff;background:linear-gradient(180deg,#8b7ef5,#5444e0);box-shadow:0 1px 0 #ffffff99 inset,0 12px 24px -8px #4b3bd6,0 0 0 3px #4b3bd622}
@@ -130,7 +130,7 @@
 .mt-keys{display:flex;align-items:center;flex-wrap:wrap;gap:4px;line-height:1}
 .mt-keys>span:not(.mt-kb){display:block;padding-bottom:1px}
 .mt-keys em{font-style:normal;margin:0 2px;color:#b3aec6}
-.mt-kb{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:19px;min-width:20px;padding:0 5px;line-height:1;border-bottom-width:1px;box-shadow:0 1px 0 #d6d1e8}
+.mt-kb{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:19px;min-width:20px;padding:0 5px;line-height:normal;border-bottom-width:1px;box-shadow:0 1px 0 #d6d1e8}
 `;
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }

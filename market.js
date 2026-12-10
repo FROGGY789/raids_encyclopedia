@@ -76,7 +76,7 @@
 .jmk .jobs label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px 6px 11px;border-radius:12px;background:#f6f4fb;font-size:12.5px;font-weight:600}
 .jmk .jobs input{width:58px;padding:5px 7px}
 .jmk .jobs-all{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.jmk .jobs-all button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:25px;font-size:12px;line-height:1;font-weight:600;color:#5a4fb0;background:#efecff;border-radius:999px;padding:1px 11px 0 11px;font-variant-numeric:tabular-nums}
+.jmk .jobs-all button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:25px;font-size:12px;line-height:normal;font-weight:600;color:#5a4fb0;background:#efecff;border-radius:999px;padding:1px 11px 0 11px;font-variant-numeric:tabular-nums}
 .jobs-all button:hover{background:#e2dcff;color:#3a2bb8}
 .jmk .rate{font-size:12px;font-weight:600;color:var(--up);margin-left:8px}
 .jmk .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ac);color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;transition:.3s;z-index:80}
