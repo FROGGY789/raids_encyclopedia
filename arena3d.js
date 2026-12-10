@@ -2674,7 +2674,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             near.forEach(q => { xs.push(q[1] - x0 + gap, q[0] - (x0 + wP) - gap); const c = y0 + hP - q[2] + gap; if (c > 0) ys.push(c); });
             let best = null, bc = Infinity;
             if ((pdx || pdy) && free(pdx, pdy)) { best = [pdx, pdy]; bc = (Math.abs(pdx) * 1.6 + pdy) * 0.8; } // 지난 자리가 아직 비어 있으면 그대로 (바뀌는 순간만 이동)
-            xs.forEach(x => { if (Math.abs(x) > wP * 2.2) return; ys.forEach(y => { if (y > hP * 6) return; const c = Math.abs(x) * 1.6 + y; if (c < bc && free(x, y)) { bc = c; best = [x, y]; } }); });
+            const cs = []; xs.forEach(x => { if (Math.abs(x) > wP * 2.2) return; ys.forEach(y => { if (y > hP * 6) return; const c = Math.abs(x) * 1.6 + y; if (c < bc) cs.push([c, x, y]); }); });
+            cs.sort((p, q) => p[0] - q[0]); for (let k = 0; k < cs.length; k++) if (free(cs[k][1], cs[k][2])) { best = [cs[k][1], cs[k][2]]; break; } // 싼 자리부터 → 처음 빈 곳
             if (best) { dx = best[0]; dy = best[1]; } else { dy = Math.min(hP * 6, Math.max(0, ...ys)); }
           }
           ud.tx = dx / (wW * ppu); ud.ty = dy / (hW * ppu);
