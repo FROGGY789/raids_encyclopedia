@@ -113,7 +113,7 @@
 .jf .hero .leg .dtog{justify-self:start;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid #eadde3;background:#fff;color:#7d6f80;cursor:pointer}
 .jf .hero .story{margin:0}.jf .hero .story h2{margin:2px 0 8px;font-size:clamp(20px,2.2vw,28px);line-height:1.3;letter-spacing:-.03em}.jf .hero .story p{margin:0;color:#5d5161;font-size:14px;line-height:1.6}
 .jf .hero .leg span small{font-size:11px;font-weight:700;color:#8a8796}
-.jf .hero .prog{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:8px;align-items:center;font-size:12.5px;color:#6f6c78}.jf .hero .prog small{font-size:11px;color:#9a97a5}
+.jf .hero .prog>span,.jf .hero .prog>b{white-space:nowrap}.jf .hero .prog>b{grid-column:2;grid-row:1}.jf .hero .prog>u{grid-column:1/-1;grid-row:2}.jf .hero .prog{display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-items:center;font-size:12.5px;color:#6f6c78}.jf .hero .prog small{font-size:11px;color:#9a97a5}
 .jf .hero .prog u{display:block;height:7px;border-radius:9px;background:#ecebf1;overflow:hidden}.jf .hero .prog u i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#7b6cf0,#4b3bd6)}.jf .hero .prog b{font-size:12.5px;color:var(--ink,#16151a)}
 .jf details.scx{margin:0 0 14px;border-radius:26px;background:#ffffffd9;border:1px solid #fff;box-shadow:0 18px 44px -30px #2a2a6a66}
 .jf details.scx>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;font-weight:800;font-size:14px}.jf details.scx>summary::-webkit-details-marker{display:none}
@@ -1533,7 +1533,7 @@
       // ---- 큰 공격 ----
       const notes = noteNames();
       // 자동 공격(평타)·이름 없는 기술(unknown_…)은 탱버·전체 공격으로 안 봄
-      const big = CL.filter(c => !/^(공격|attack|unknown_|이름 없는 기술|#)/i.test(String(c.n || '').trim())).filter(c => c.tg.size >= 4 || (c.max > 0 && c.tg.size <= 2 && S.players.some(p => c.tg.has(p.id) && roleOf(p.job) === 'T') && c.max >= 0.25 * Math.max(...CL.map(x => x.max)))).map(c => {
+      const big = CL.filter(c => !/^(공격|attack|unknown_|이름 없는 기술|#)/i.test(String(c.n || '').trim())).filter(c => c.tg.size >= 4 || (c.max > 0 && c.tg.size <= 2 && S.players.some(p => c.tg.has(p.id) && roleOf(p.job) === 'T' && !(c.v && c.v.get(p.id) && c.v.get(p.id).v === 'miss')) && c.max >= 0.25 * Math.max(...CL.map(x => x.max)))).map(c => { // 탱커가 피할 공격을 밟은 것(실수)은 탱버로 안 셈
         const tg = [...c.tg], raid = tg.length >= 4;
         const cnt = new Map(); tg.forEach(tid => on(tid, c.t, ['m', 's']).forEach(a => cnt.set(a.n, (cnt.get(a.n) || 0) + 1)));
         const party = [...cnt].filter(([, v]) => raid ? v >= Math.max(2, tg.length / 2) : true).map(([k]) => k);
@@ -1708,7 +1708,7 @@
     const me = S.deaths.filter(d => d.id === S.target), tb = dc && roleOf(tjob(S)) === 'T' ? dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === tname(S))) : [];
     const chips = [A && A.loss ? `💥 딜 손해 −${pct(A.loss.total / A.loss.tot, 1)}` : null, A ? `⏱ GCD 공백 ${Math.round(A.abc.idle / 1000)}초` : null, `☠ 사망 ${S.deaths.length}${me.length ? ` (나 ${me.length})` : ''}`,
       tb.length ? `🛡 탱버 생존기 ${tb.filter(b => b.tankMit.find(x => x.who === tname(S)).on.length).length}/${tb.length}` : null, A && A.posi ? `🧭 방향 ${pct(A.posi.v, 0)}` : null].filter(Boolean);
-    const pg = sc.prog || {}, pgTxt = pg.kill ? '클리어' : pg.pct != null ? `보스 남은 HP ${Math.round(pg.pct * 10) / 10}%` : '-', pgW = pg.kill ? 100 : pg.pct != null ? Math.max(0, Math.min(100, 100 - pg.pct)) : 0;
+    const pg = sc.prog || {}, pgTxt = pg.kill ? '클리어' : pg.pct != null ? `보스 HP ${Math.round(pg.pct * 10) / 10}%` : '-', pgW = pg.kill ? 100 : pg.pct != null ? Math.max(0, Math.min(100, 100 - pg.pct)) : 0;
     return `<div class="hero"><section class="ringc"><svg viewBox="0 0 200 200" width="190" height="190" style="font-family:inherit"><g transform="rotate(-90 100 100)" fill="none" stroke-linecap="round" stroke-width="17">${ring(82, rings[0][1], rings[0][2])}${ring(60, rings[1][1], rings[1][2])}</g>
         <text x="100" y="104" text-anchor="middle" font-size="40" font-weight="900" fill="currentColor" style="font-family:inherit">${sc.total}</text><text x="100" y="125" text-anchor="middle" font-size="13" font-weight="800" fill="#4b3bd6" style="font-family:inherit">${sc.grade}</text></svg>
         <div class="leg">${rings.map(r => `<div><i style="background:${r[2]}"></i><span>${r[0]} <small>${r[0] === '실행' ? '60%' : '40%'}</small></span><b>${r[1] == null ? '-' : r[1]}</b></div>`).join('')}
