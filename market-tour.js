@@ -114,7 +114,9 @@
 .mt-need .ne{padding-bottom:1px;box-sizing:border-box;line-height:1}
 .mt-need .ng{width:30px;height:30px;justify-content:center;border-radius:999px;background:#ffffffb3;box-shadow:0 0 0 1px #e7e2f7;font-size:14px;line-height:1}
 .mt-need .ng em{display:block;transform:translateY(-.5px)}
-.mt-need:hover .ng{background:#4b3bd6;color:#fff;box-shadow:none}
+.mt-need .ng{transition:transform .2s cubic-bezier(.2,.8,.3,1.3),background .18s,color .18s,box-shadow .18s}
+.mt-need:hover .ng{background:#4b3bd6;color:#fff;transform:scale(1.08);box-shadow:0 6px 16px -6px #4b3bd6,0 0 0 4px #4b3bd61f}
+.mt-need:hover .ng em{transform:translateY(-.5px)}
 .mt-act .mt-b,.mt-nav .mt-b{padding-top:0;padding-bottom:.5px}
 .mt-modal:focus{outline:none}
 @media(prefers-color-scheme:dark){.mt-need .ng{background:#24212e;box-shadow:0 0 0 1px #3a3650}}
@@ -239,8 +241,8 @@
     kind = 'end';
     const where = PHONE() ? '오른쪽 위' : '오른쪽 아래';
     modal(`<div class="big" aria-hidden="true">🎉</div><h2 id="mtTitle">다 둘러봤어요!</h2>
-      <p>헷갈리면 ${where} <b>❓</b> 버튼으로 언제든 다시 볼 수 있어요.<br>누르면 전체 둘러보기 · 하고 싶은 일별 짧은 코스 · 지금 탭만 보기 중에 골라서 볼 수 있어요.</p>
-      <div class="mt-route"><button type="button" data-mt="goto" data-t="craft">💰<b>돈 되는 제작 찾기부터</b>⚒️ 제작 수익 열기 ›</button><button type="button" data-mt="goto" data-t="set">⚙️<b>내 레벨 먼저 넣기</b>⚙️ 내 설정 열기 ›</button></div>
+      <p>헷갈리면 ${where} <b>❓</b> 버튼을 눌러요.<br>전체 · 짧은 코스 · 지금 탭만 골라서 다시 볼 수 있어요.</p>
+      <div class="mt-needs" role="list">${[['craft', '💰', '돈 되는 제작부터 찾아볼래요', '⚒️ 제작 수익 열기'], ['set', '⚙️', '내 레벨부터 넣을래요', '⚙️ 내 설정 열기']].map(([t, e, q, d]) => `<button type="button" class="mt-need" data-mt="goto" data-t="${t}"><span class="ne" aria-hidden="true">${e}</span><span class="nt"><b>${q}</b><span class="nf"><i>${d}</i></span></span><span class="ng" aria-hidden="true"><em>→</em></span></button>`).join('')}</div>
       <div class="mt-act"><button type="button" class="mt-b pr" data-mt="close">닫기</button></div>`, 'mt-end');
   }
 
