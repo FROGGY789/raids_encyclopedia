@@ -100,6 +100,7 @@
 .jf .tabs button{border:0!important;border-radius:999px!important;padding:8px 14px!important;color:#7d6f80!important}
 .jf .tabs button{transition:background .3s,color .3s}.jf .tabs button[aria-selected=true]{background:#221d3d!important;color:#fff!important;box-shadow:0 8px 18px -10px #221d3d}
 .jf .pl{background:#ffffffb0!important;border-color:#fff!important;color:#1b1420!important}.jf .pl[aria-pressed=true]{background:#1b1420!important;border-color:#1b1420!important;color:#fff!important;box-shadow:0 6px 16px -8px #1b142088}
+.jf .rlg{margin:0 0 14px}.jf .rlg svg{width:100%;height:auto;max-height:200px;display:block;overflow:visible}.jf .rlg .gl{stroke:#e6e2ef;stroke-width:1;vector-effect:non-scaling-stroke}.jf .rlg .gt,.jf .rlg .xt{font:700 11px Pretendard,system-ui,sans-serif;fill:#9a93aa}.jf .rlg .ln{fill:none;stroke:#7b6cf0;stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}.jf .rlg .rp{cursor:pointer;outline:none}.jf .rlg .hit{fill:transparent}.jf .rlg .rp:hover .hit,.jf .rlg .rp:focus-visible .hit{fill:#7b6cf014}.jf .rlg .d{fill:#fff;stroke:#7b6cf0;stroke-width:2.5;vector-effect:non-scaling-stroke;transition:r .2s}.jf .rlg .d.k{fill:#ffd65a;stroke:#e0a100}.jf .rlg .rp:hover .d{r:8}.jf .rlg .rp.on .d{fill:#221d3d;stroke:#221d3d}.jf .rlg .rp.on .xt{fill:#221d3d}.jf .rlg .vt{font:800 12.5px Pretendard,system-ui,sans-serif;fill:#221d3d}.jf .rlg .dn{fill:#ddd8e8}.jf .rlg .rp.na{cursor:progress}
 .jf .hero{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:16px;margin-bottom:14px}
 @media(max-width:900px){.jf .hero{grid-template-columns:1fr}}
 .jf .hero .ringc{display:flex;align-items:center;gap:16px;margin:0}
@@ -463,7 +464,7 @@
   const tuRow = S => `<div class="turow"><div class="tusub" role="tablist" aria-label="1:1 과외">${TTABS.map(([k, n, d]) => `<button type="button" role="tab" data-tusub="${k}" aria-selected="${S.tuSub === k}">${n}<small>${d}</small></button>`).join('')}</div><button type="button" class="tuppt" data-tuppt title="슬라이드로 보기">🎞 한눈에 보기</button></div>`;
   function bindHead(S) {
     S.el.querySelector('.back').addEventListener('click', S.opt.back);
-    bindPick(S);
+    bindPick(S); bindReelLine(S);
     S.el.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => pick(S, +b.dataset.p)));
     S.el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', async () => {
       const i = +b.dataset.w, w = S.bossWins[i];
@@ -1502,6 +1503,29 @@
       <table>${rows.map(r => `<tr><td style="width:22px"><span class="chip" style="background:${r[2] === 'ok' ? '#2e9e55' : r[2] === 'warn' ? '#e58a00' : '#d6113f'};padding:2px 6px">${r[2] === 'ok' ? '✓' : '✕'}</span></td><td><b>${esc(r[0])}</b><div class="meta">${esc(r[3])}</div></td><td class="n" style="width:60px"><b>${pct(r[1], 0)}</b></td></tr>`).join('')}</table>
       ${noBuff ? '<p class="meta" style="margin:6px 0 0">이 기록엔 버프 구간이 없어서 유지율·버스트 구간·탱버 생존기 항목 일부가 빠짐 (새로 기록한 전투부터 다 나옴).</p>' : ''}</section>`;
   }
+  /* 성적표 아래: 이 릴 전체에서 내 점수 흐름 · 점을 누르면 그 트라이 개인 코칭으로 */
+  function reelLine(S) {
+    const P = S.opt.pick, FB = window.JamFB; if (!P || !P.R || !FB || !FB.cached) return '';
+    const same = x => String(x.id) === String(P.cur), R = P.R.find(g => g.list.some(same)); if (!R || R.list.length < 2) return '';
+    const L = R.list, nm = tname(S);
+    const pts = L.map((x, i) => { if (same(x) && S.SC) return S.SC.total; const d = FB.cached(x.id), p = d && (d.players || []).find(q => q.name === nm); return p ? p.score : null; });
+    const miss = L.filter((x, i) => pts[i] == null && !same(x));
+    if (miss.length && FB.warm && !S._rlgWarm) { S._rlgWarm = 1; FB.warm(miss.map(x => ({ id: x.id, m: x.m })), (k, n) => { if (k >= n && S.mode === 'coach' && S.el && S.el.isConnected) render(S); }); }
+    const ok0 = pts.filter(v => v != null), lo = Math.max(0, Math.min(50, Math.floor(((ok0.length ? Math.min(...ok0) : 50) - 5) / 10) * 10));
+    const W = 760, H = 150, X0 = 34, X1 = W - 18, Y = v => 18 + (100 - v) / (100 - lo) * (H - 46), x = i => L.length === 1 ? (X0 + X1) / 2 : X0 + (X1 - X0) * i / (L.length - 1);
+    const seg = []; let cur = []; pts.forEach((v, i) => { if (v == null) { if (cur.length) seg.push(cur); cur = []; } else cur.push([x(i), Y(v)]); }); if (cur.length) seg.push(cur);
+    const ok = pts.filter(v => v != null), best = ok.length ? Math.max(...ok) : null;
+    const grid = Array.from({ length: (100 - lo) / 10 + 1 }, (_, k) => lo + k * 10).filter((g, k, a) => a.length <= 6 || k % 2 === 0 || g === 100).map(g => `<line x1="${X0}" x2="${X1}" y1="${Y(g)}" y2="${Y(g)}" class="gl"/><text x="${X0 - 8}" y="${Y(g) + 4}" text-anchor="end" class="gt">${g}</text>`).join('');
+    const dots = L.map((t, i) => { const v = pts[i], on = same(t), cx = x(i);
+      return `<g class="rp${on ? ' on' : ''}${v == null ? ' na' : ''}" data-rlg="${i}" tabindex="0" role="button" aria-label="${t.n}트 ${v == null ? '계산 중' : v + '점'}"><title>${t.n}트 · ${v == null ? '계산 중…' : v + '점'}${t.kill ? ' · 클리어' : t.pct != null ? ' · 보스 ' + Math.round(t.pct * 10) / 10 + '%' : ''} · 눌러서 이 트라이 보기</title><rect x="${cx - 16}" y="0" width="32" height="${H}" class="hit"/>${v == null ? `<circle cx="${cx}" cy="${Y(lo)}" r="4" class="dn"/>` : `<circle cx="${cx}" cy="${Y(v)}" r="${on ? 8 : 5.5}" class="d${t.kill ? ' k' : ''}"/>${on || v === best ? `<text x="${cx}" y="${Y(v) - 13}" text-anchor="middle" class="vt">${v}</text>` : ''}`}<text x="${cx}" y="${H - 2}" text-anchor="middle" class="xt">${t.n}트</text></g>`; }).join('');
+    return `<section class="rlg"><h3>이 릴 내 점수 <small>${esc(nm)} · ${L.length}트 · 점을 누르면 그 트라이로${miss.length ? ' · 나머지 트라이 계산 중…' : ''}</small></h3><svg viewBox="0 0 ${W} ${H + 6}">${grid}${seg.map(p => `<polyline points="${p.map(q => q.join(',')).join(' ')}" class="ln"/>`).join('')}${dots}</svg></section>`;
+  }
+  function bindReelLine(S) {
+    if (!S.el || S._rlgB) return; S._rlgB = 1;
+    const go = g => { const P = S.opt.pick; if (!P) return; const same = x => String(x.id) === String(P.cur), R = P.R.find(q => q.list.some(same)), t = R && R.list[+g.dataset.rlg]; if (!t || same(t)) return; const p = S.players.find(q => q.id === S.target); P.go(t.id, t.m, 'coach', p ? p.name : null); };
+    S.el.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-rlg]'); if (g && S.el.contains(g)) go(g); });
+    S.el.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const g = e.target.closest && e.target.closest('[data-rlg]'); if (g) { e.preventDefault(); go(g); } });
+  }
   /* 맨 위 요약 (밝은 파스텔): 링 3개(딜 · 쿨·시너지 · 생존·기믹) + 이번 판 한 줄 + 숫자 칩 */
   function hero(S) {
     const A = S.A, sc = S.SC; if (!sc) return '';
@@ -1523,7 +1547,7 @@
         <text x="100" y="100" text-anchor="middle" font-size="40" font-weight="900" fill="currentColor">${sc.total}</text><text x="100" y="123" text-anchor="middle" font-size="13" font-weight="800" fill="#7a5cff">${sc.grade}</text></svg>
         <div class="leg">${rings.map(r => `<div><i style="background:${r[2]}"></i><span>${r[0]}</span><b>${r[1] == null ? '-' : r[1]}</b></div>`).join('')}
         <button type="button" class="dtog">${downOn() ? '칠 수 없는 구간 빼지 않고 보기' : '칠 수 없는 구간 빼고 보기'}</button></div></section>
-      <section class="story"><h3>이번 판 한 줄 <small>${esc(tname(S))} · ${esc(jobKo(tjob(S)))}</small></h3><h2>${esc(head || '분석하는 중…')}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}<div class="chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div></section></div>`;
+      <section class="story"><h3>이번 판 한 줄 <small>${esc(tname(S))} · ${esc(jobKo(tjob(S)))}</small></h3><h2>${esc(head || '분석하는 중…')}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}<div class="chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div></section></div>`+reelLine(S);
   }
   // 개요 맨 위 한 줄: 전멸·사망 원인 요약 (분석이 끝나면 다시 그림)
   function deathBrief(S) {

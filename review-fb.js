@@ -5,8 +5,24 @@
 (() => {
   const FB_KEY = 'jamkeon.fb.d1', DV = 15; // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
   let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
-  const lsGet = () => { try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}'); } catch (e) { return {}; } };
-  const lsPut = (id, d) => { try { const m = lsGet(); m[id] = d; const ks = Object.keys(m); if (ks.length > 160) ks.slice(0, ks.length - 160).forEach(k => delete m[k]); localStorage.setItem(FB_KEY, JSON.stringify(m)); } catch (e) {} };
+  // 판 요약 저장: 브라우저 저장소(localStorage)는 5MB라 13판쯤 담으면 꽉 차서 저장이 조용히 실패 → 들어갈 때마다 다시 계산했음
+  //   → IndexedDB(용량 넉넉)에 저장 · 처음 한 번 예전 localStorage 것도 옮겨 담음 · IndexedDB를 못 쓰는 브라우저만 예전 방식
+  let MEM = {}, FDB = null;
+  const lsOld = () => { try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}'); } catch (e) { return {}; } };
+  const RDY = (async () => {
+    try {
+      FDB = await new Promise(res => { try { const q = indexedDB.open('jamkeon-fb', 1); q.onupgradeneeded = () => q.result.createObjectStore('d'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); } });
+      if (!FDB) { MEM = lsOld(); return; }
+      const all = await new Promise(res => { const out = {}; try { const cur = FDB.transaction('d').objectStore('d').openCursor(); cur.onsuccess = () => { const c = cur.result; if (!c) return res(out); out[c.key] = c.value; c.continue(); }; cur.onerror = () => res(out); } catch (e) { res(out); } });
+      Object.assign(MEM, all);
+      const old = lsOld(), ks = Object.keys(old);
+      if (ks.length) { try { const st = FDB.transaction('d', 'readwrite').objectStore('d'); ks.forEach(k => { if (old[k] && old[k].v === DV && !(MEM[k] && MEM[k].v === DV)) { MEM[k] = old[k]; st.put(old[k], k); } }); } catch (e) {} try { localStorage.removeItem(FB_KEY); } catch (e) {} }
+    } catch (e) { MEM = lsOld(); FDB = null; }
+  })();
+  const lsGet = () => MEM;
+  const lsPut = (id, d) => { let c; try { c = JSON.parse(JSON.stringify(d)); } catch (e) { return; } MEM[id] = c;
+    if (FDB) { try { const st = FDB.transaction('d', 'readwrite').objectStore('d'); st.put(c, id); } catch (e) {} return; }
+    try { const ks = Object.keys(MEM); if (ks.length > 160) ks.slice(0, ks.length - 160).forEach(k => delete MEM[k]); localStorage.setItem(FB_KEY, JSON.stringify(MEM)); } catch (e) {} };
   const JOp = w => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '은' : '는'; };
   // 칭찬·오답노트 강조: 숫자(점·번·%) 굵게, 「기술」 굵게, ' — ' 뒤 핵심 문장은 형광펜
   const hi = t => { let h = esc(t).replace(/&lt;(\/?)(b|em)&gt;/g, '<$1$2>');
@@ -186,10 +202,9 @@
   function load(S, api) {
     if (S.fb && S.fb.p) return S.fb.p;
     const R = rilOf(S), F = S.fb = { R, D: [], k: 0, n: R.list.length, err: 0 };
-    const C = lsGet();
     F.p = (async () => {
       // 전부 미리 계산돼 있으면 곧바로 끝나는데, 그게 화면 그리는 도중이면 '불러오는 중'에 멈춤 → 한 박자 쉬고 시작
-      await new Promise(r => setTimeout(r, 0));
+      await new Promise(r => setTimeout(r, 0)); await RDY; const C = lsGet();
       for (const x of R.list) {
         F.k++; const pr = S.el && S.el.querySelector('.fbprog'); if (pr) pr.textContent = `릴 트라이 분석 중 ${F.k} / ${F.n}…`;
         const pp = document.querySelector('.fbppt .ld'); if (pp) pp.textContent = `릴 트라이 분석 중 ${F.k} / ${F.n}…`;
@@ -756,6 +771,7 @@
   async function wLoop() {
     if (wRun) return; wRun = true;
     try {
+      await RDY;
       while (WQ.length) {
         const x = WQ.shift(); WS.delete(x.id);
         if (!has(x.id)) {
@@ -793,12 +809,14 @@
         const R = RV.awardList(rows); res(R && R.A ? R.A.map(a => ({ n: a.q.n, job: a.q.job || '', role: a.q.role || '', ic: a.ic, t: a.t, v: a.v, c: a.c })) : []);
       } catch (e) { console.warn('[fb awards]', e); res([]); } };
       if (!L.length) return res([]);
+      RDY.then(() => {
       if (L.every(x => has(x.id)) || !window.JamFight || !window.JamFight.digest) return fin();
       // 실패한 트라이는 진행 수에 안 잡혀서, 줄이 다 비면(분석이 다 끝나면) 그걸로 마무리
       let over = false; const end = () => { if (over) return; over = true; clearInterval(iv); fin(); };
       const iv = setInterval(() => { if (prog) prog(L.filter(x => has(x.id)).length, L.length); if (!wRun && !WQ.length) end(); }, 1000);  // 이미 다른 곳(공격대 카드)에서 줄 선 트라이도 진행 수가 보이게
       warm(L, (k, n) => { if (prog) prog(k, n); if (k >= n) end(); });
+      });
     });
   }
-  window.JamFB = { view, bind, ppt, agg, warm, popReplay, awardsFor, ready: id => has(id), _load: load };
+  window.JamFB = { view, bind, ppt, agg, warm, popReplay, awardsFor, ready: id => has(id), cached: id => { const d = MEM[id]; return d && d.v === DV ? d : null; }, whenReady: () => RDY, _load: load };
 })();
