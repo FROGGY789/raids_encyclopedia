@@ -19,6 +19,7 @@
   const END = [['하기', '해요'], ['가기', '가요'], ['오기', '와요'], ['잡기', '잡아요'], ['쓰기', '써요'], ['두기', '둬요'], ['누르기', '눌러요'], ['맞추기', '맞춰요'], ['넣기', '넣어요'], ['서기', '서요'], ['빠지기', '빠져요'], ['모이기', '모여요'], ['받기', '받아요'], ['보기', '봐요'], ['읽기', '읽어요'], ['옮기기', '옮겨요'], ['채우기', '채워요'], ['지키기', '지켜요'], ['외치기', '외쳐요'], ['기다리기', '기다려요'], ['켜기', '켜요'], ['있기', '있어요'], ['않기', '않아요'], ['먹기', '먹어요'], ['피하기', '피해요'], ['나오기', '나와요'], ['붙기', '붙어요'], ['돌기', '돌아요'], ['끊기', '끊어요'], ['이어 가기', '이어 가요'], ['외우기', '외워요'], ['몰기', '몰아요'], ['미루기', '미뤄요'], ['맞기', '맞아요'], ['자리로', '자리로 가요'], ['먼저', '먼저 해요'], ['약속', '약속해요'], ['요청', '요청해요'], ['확인', '확인해요']];
   const polite = t => { t = String(t || '').replace(/^[^\p{L}\p{N}「(]+/u, '').trim().replace(/[.。]+$/, ''); if (!t) return ''; { const P = t.split(/\s→\s/); let i = 0; P.forEach((p, k) => { if (k && /[음큼함됨짐]$/.test(P[k - 1].trim())) i = k; }); t = P.slice(i).join(' → '); } { const k = t.lastIndexOf(', '); if (k > 0 && /[음큼함됨짐]$/.test(t.slice(0, k))) t = t.slice(k + 2); } if (/(요|다)$/.test(t)) return t + '.'; const e = END.find(([a]) => t.endsWith(a)); return e ? t.slice(0, -e[0].length) + e[1] + '.' : t; };
   const zoneShort = z => String(z || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, '');
+  const ymdOf = t => { if (!t) return ''; const d = new Date(t); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
   const dayOf = t => t ? new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) : '';
   // 듣기 거북한 상(사망·첫 사망·들쭉날쭉)은 공유 페이지에서 뺌
   const AW_SKIP = /오프닝 테이프|몸 사리지|롤러코스터|파티의 거울/;
@@ -81,7 +82,7 @@
     const cnt = { T: 0, H: 0, D: 0 };
     const rows = (A.mem || []).map(m => { const r = m.rows || []; cnt[m.role] = (cnt[m.role] || 0) + 1;
       return { role: (m.role || 'D') + cnt[m.role], rc: RC[m.role] || RC.D, nm: m.name, job: m.job || '', avg: Math.round(m.avg), ex: Math.round(av(r.map(x => x.ex).filter(v => v != null)) || 0), mc: Math.round(av(r.map(x => x.mc).filter(v => v != null)) || 0), best: m.bestR ? m.bestR.score : Math.round(m.avg) }; });
-    return { kind: 'party', zn, day: dayOf(R.list && R.list[0] && R.list[0].start), reel: R.one ? '' : `${R.n}릴`, N,
+    return { kind: 'party', zn, day: dayOf(R.list && R.list[0] && R.list[0].start), ymd: ymdOf(R.list && R.list[0] && R.list[0].start), rn: R.one ? 0 : R.n, reel: R.one ? '' : `${R.n}릴`, N,
       chips, prog: A.kills ? 100 : Math.max(2, 100 - best), progR: A.kills ? '클리어' : `보스 HP ${r1(best)}% 남음`,
       sum: L.slice(0, 3), st: (A.mem || []).map(m => stickerOf(A, m)),
       notes: (A.notes || []).map(x => noteOf(x, N, zone)).filter(Boolean).slice(0, 4), rows };
@@ -104,7 +105,7 @@
       if (!st.length) st.push(stickerOf(A, m)); (m.praise || []).slice(st.length ? 0 : 1, 3).forEach(c => { const d = String(c.t).split(' — ')[0].replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim(); if (!st.some(s => s.d.includes(d))) st.push({ ic: c.ic, t: '잘한 점', nm: who, d }); }); }
     const chips = [`📊 릴 평균 ${avg}점 (${gradeOf(avg)})`, `🏅 최고 ${bestP.score}점 · ${bestP.n}트`];
     if (pts.length >= 2) chips.push(`${last.score >= pts[0].score ? '📈' : '📉'} 1트 ${pts[0].score}점 → ${last.n}트 ${last.score}점`);
-    return { kind: 'me', zn, who, job: last.job || '', day: dayOf(R.list && R.list[0] && R.list[0].start), reel: R.one ? '' : `${R.n}릴`, N: pts.length,
+    return { kind: 'me', zn, who, job: last.job || '', day: dayOf(R.list && R.list[0] && R.list[0].start), ymd: ymdOf(R.list && R.list[0] && R.list[0].start), rn: R.one ? 0 : R.n, reel: R.one ? '' : `${R.n}릴`, N: pts.length,
       chips, line: pts.map(p => ({ n: p.n, v: p.score, kill: p.kill })), avg, ex, mc, alive, dTot, mist, hw, st: st.slice(0, 4) };
   }
 
@@ -233,7 +234,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){try{if(pare
   function save() {
     if (!cur) return; const M = cur.M;
     const html = pageHtml(M, { link: cur.link, made: new Date().toLocaleDateString('ko-KR') + ' 저장' });
-    const nm = (M.kind === 'party' ? `파티피드백_${M.zn}_${M.day}_${M.reel}` : `개인피드백_${M.who}_${M.zn}_${M.day}`).replace(/[\\/:*?"<>|\s.()]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+    // 파일 이름은 영문·숫자만 (한글 이름은 브라우저에 따라 「download」로 바뀌어 확장자가 빠지는 일이 있음)
+    const nm = ['feedback', M.kind === 'party' ? 'party' : 'personal', M.ymd, M.rn ? 'reel' + M.rn : ''].filter(Boolean).join('-');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })); a.download = nm + '.html';
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
