@@ -16,6 +16,32 @@
   const R8 = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
   const OFF = [[0, -7], [6, -3], [6, 4], [0, 8], [-6, 4], [-6, -3], [11, 1], [-11, 1]];
   const KP = {};
+  // 넉백(kb)이 있는 카드의 끝 자리: arena3d.js 의 kb 와 같은 셈(시작점에서 바깥으로 d · 음수 = 끌어당김 · 가장자리에서 멈춤 · 배열이면 차례로)
+  //   → 넉백으로 끝나는 카드 다음 카드(chain)도 밀려난 자리에서 시작. 걷기(mv)만 있는 카드는 예전 셈 그대로
+  const kbEnd = c => {
+    const pt = v => !v ? null : Array.isArray(v) ? (v.length && (Array.isArray(v[0]) || (v[0] && v[0].at)) ? pt(v[v.length - 1]) : v.pol ? P(v[0], v[1]) : v) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
+    const items = c.d || [], AR = items.find(o => o && o.arena === 'rect'), cur = {}, U = items.filter(o => o && (o.b || o.m)).map(o => ({ b: o.b, m: o.m, p: pt(o) }));
+    const unit = key => { const ex = U.find(u => u.b === String(key)); if (ex) return ex; const m = String(key).match(/^(.*?)(?:#(\d+))?$/), n = +(m[2] || 1); return U.filter(u => u.b === m[1] || u.m === m[1])[n - 1]; };
+    const boss = (items.find(o => o && o.b && (o.r || 11) >= 9) || {}).b || '';
+    const edgeRun = (s, ux, uy, lim) => {
+      if (AR && lim == null) { const Wd = (AR.w || 64) - 5, Hd = (AR.h || 96) - 5; let t = Infinity; if (Math.abs(ux) > 1e-6) t = Math.min(t, ((ux > 0 ? Wd : -Wd) - s[0]) / ux); if (Math.abs(uy) > 1e-6) t = Math.min(t, ((uy > 0 ? Hd : -Hd) - s[1]) / uy); return Math.max(0, t); }
+      const R = lim != null ? lim : 95, b = s[0] * ux + s[1] * uy, cc = s[0] * s[0] + s[1] * s[1] - R * R, dd = b * b - cc; return dd < 0 ? 0 : Math.max(0, -b + Math.sqrt(dd)); };
+    Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
+    c.seq.forEach(f => {
+      Object.entries(f.mv || {}).forEach(([r, v]) => { if (v !== 'home') cur[r] = pt(v); });
+      Object.entries(f.bm || {}).forEach(([k, v]) => { const u = k !== '*' && unit(k); if (u && v !== 'home') u.p = pt(v); });
+      [].concat(f.kb || []).forEach(Kb => { if (!Kb || typeof Kb !== 'object') return;
+        const fr = Kb.from !== undefined ? Kb.from : (f.by || boss); let src = null;
+        if (typeof fr === 'string') { const u = !cur[fr] && unit(fr); src = cur[fr] || (u && u.p) || null; } else if (fr != null) src = pt(fr);
+        if (!src && Kb.dir == null) src = [0, 0];
+        const d = Kb.d != null ? +Kb.d : 20, who = (Kb.who && Kb.who !== '*' ? [].concat(Kb.who) : R8).filter(r => r !== fr);
+        const moved = {}; who.forEach(r => { const s0 = cur[r]; if (!s0) return; const L = src ? Math.hypot(s0[0] - src[0], s0[1] - src[1]) : 0; if (Kb.r != null && src && L > +Kb.r) return;
+          let ux, uy; if (Kb.dir != null) [ux, uy] = P(+Kb.dir, 1); else if (L > 0.5) { ux = (s0[0] - src[0]) / L; uy = (s0[1] - src[1]) / L; } else { const l0 = Math.hypot(s0[0], s0[1]); [ux, uy] = l0 > 0.5 ? [s0[0] / l0, s0[1] / l0] : [0, 1]; }
+          let dist = d < 0 && src && Kb.dir == null ? -Math.min(-d, Math.max(0, L - 4)) : d;
+          if (dist > 0 && Kb.wall !== false) dist = Math.min(dist, edgeRun(s0, ux, uy, typeof Kb.wall === 'number' ? Kb.wall : null));
+          moved[r] = [+(s0[0] + ux * dist).toFixed(1), +(s0[1] + uy * dist).toFixed(1)]; });
+        Object.assign(cur, moved); }); });
+    return cur; };
   const MIT = window.JAM_HW_MIT = window.JAM_HW_MIT || { FX: {}, EV: {}, AUDIT: {} };
   const kpOld = J.keyPoint;
   J.keyPoint = k => KP[k] || (kpOld ? kpOld.call(J, k) : null);
@@ -33,7 +59,7 @@
     clock: (d = 70, order = ['T1', 'T2', 'H2', 'D2', 'D4', 'H1', 'D1', 'D3']) => Object.fromEntries(order.map((r, i) => [r, P(i * 45, d)])),
     // 카드 이어 붙이기: 다음 카드는 앞 카드가 끝난 자리에서 시작 · 첫 장면에서 제자리로 걸어감(뚝 끊김 방지)
     chain: PH => { const cs = PH.flatMap(ph => ph.cards).filter(c => c.start && c.seq && c.seq.length), K = v => JSON.stringify(v);
-      cs.forEach((c, i) => { if (!i) return; const pv = cs[i - 1], end = Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
+      cs.forEach((c, i) => { if (!i) return; const pv = cs[i - 1], end = pv.seq.some(x => x.kb) ? kbEnd(pv) : Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
         Object.keys(end).forEach(r => { const v = end[r]; if (Array.isArray(v) && Array.isArray(v[0])) end[r] = v[v.length - 1]; }); // 여러 지점 경로면 마지막 지점
         if (!Object.keys(c.start).some(r => end[r] && K(end[r]) !== K(c.start[r]))) return;
         c.seq[0].mv = Object.assign({}, c.start, c.seq[0].mv || {}); c.start = Object.assign({}, c.start, end); });
