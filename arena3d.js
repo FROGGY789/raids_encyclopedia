@@ -1094,9 +1094,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const r = o.r || (o.sh === 'd' ? 5 : 11);
       const g = new T.Group();
       const mat = track(new T.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.15 }));
-      const md = name && !o.plain && window.JamMD ? JamMD.build(T, String(name).replace(/#\d+$/, ''), r, col, p) : null, sp = md && { top: md.top, ls: md.ls };
-      if (md) { md.g.traverse(x => { if (x.geometry) track(x.geometry); if (x.material) track(x.material); }); g.add(md.g); md.anims.forEach(f => animators.push(f)); if (md.beast) g.userData.beast = md.beast; }
-      if (sp) { if (!(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ''), { size: sp.ls || 6 }); l.position.y = sp.top + 6; l.userData.lpri = 2; g.add(l); } }
+      // md:'손' = 처음 모양(모형 '이름:손', 없으면 '손') · 단계마다 바꾸기는 seq 의 form
+      const base = String(name || '').replace(/#\d+$/, ''), mdOf = v => !name || o.plain || !window.JamMD ? null : v ? (JamMD.build(T, base + ':' + v, r, col, p) || JamMD.build(T, String(v), r, col, p)) : JamMD.build(T, base, r, col, p);
+      const md = mdOf(o.md != null && o.md !== '' ? String(o.md) : ''), sp = md && { top: md.top, ls: md.ls };
+      if (md) { md.g.traverse(x => { if (x.geometry) track(x.geometry); if (x.material) track(x.material); }); g.add(md.g); md.anims.forEach(f => animators.push(f)); if (md.beast) g.userData.beast = md.beast; g.userData.mdg = md.g; g.userData.mdTop = md.top; g.userData.mdOf = mdOf; }
+      if (sp) { if (!(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ''), { size: sp.ls || 6 }); l.position.y = sp.top + 6; l.userData.lpri = 2; g.add(l); g.userData.mdLab = l; } }
       else if (o.sh === 'd') {
         // 오브젝트: 받침 위에 떠 있는 마름모(보스·몬스터·애드의 기둥 모양과 구별)
         const d = new T.Mesh(track(new T.OctahedronGeometry(r * 0.95)), track(new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.2 })));
@@ -1116,6 +1118,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const base = new T.Mesh(track(new T.CircleGeometry(r, 48)), track(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.25, depthWrite: false })));
         base.rotation.x = -Math.PI / 2; base.position.y = 0.4; g.add(base);
         if (name && !(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ""), { size: 6 }); l.position.y = h + r * 1.6 + 6; g.add(l); }
+        g.userData.mdTop = h + r * 1.4;
       }
       g.position.copy(W3(p));
       G.units.add(g);
