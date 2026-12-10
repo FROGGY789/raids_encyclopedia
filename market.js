@@ -2,9 +2,9 @@
  *
  * 입구 4번째 카드를 처음 누를 때만 받는 코드 (hub.js loadMarket).
  * 시세 계산 결과는 원본 저장소(don_duruwa)의 GitHub Actions 가 매시간 만들어서 Cloudflare 「데이터 창고」에 올림.
- * 여기선 그 data/*.json 을 로그인 없이 받아 와서 보여주기만 함. 내 설정·트래킹·장바구니·일지는 이 브라우저(localStorage)에만 저장.
+ * 여기선 그 data/*.json 을 로그인 없이 받아 와서 보여주기만 함. 내 설정·트래킹·장바구니·즐겨찾기는 이 브라우저(localStorage)에만 저장.
  *
- * 1단계: 탭 틀 · 데이터 상태 · 내 설정 · 6단계: 🛒 장바구니 (market-cart.js)
+ * 1단계: 탭 틀 · 데이터 상태 · 내 설정 · 6단계: 🛒 장바구니 (market-cart.js) · 7단계: ⭐ 즐겨찾기 (market-fav.js)
  */
 (function () {
   'use strict';
@@ -18,7 +18,7 @@
     { k: 'exchange', t: '🪙 교환', d: '군표 · 화폐 · 석판으로 바꿔서 팔면 화폐 1개당 몇 길인지, 교환 재료로 뭘 만들면 제일 남는지.' },
     { k: 'track', t: '📈 재료 트래킹', d: '지켜볼 재료의 14일 가격 이력과 🟢 살 때 · 🟡 보통 · 🔴 기다려 신호, 어느 서버에서 몇 개 사면 제일 싼지.' },
     { k: 'cart', t: '🛒 장바구니', d: '만들 걸 담고 횟수를 바꾸면 예상 수익 합계와 서버별 장보기 목록.' },
-    { k: 'journal', t: '📒 제작 일지', step: 7, d: '날짜별로 만든 것 기록, 자주 쓰는 재료가 쌀 때 미리 알려 주기.' },
+    { k: 'fav', t: '⭐ 즐겨찾기', d: '즐겨찾은 완성품 · 채집물 · 교환템을 한곳에서 남는 돈 · 시세 변화 · 재료 상태로.' },
     { k: 'set', t: '⚙️ 내 설정' }
   ];
   const QUAL = ['NQ', 'HQ', '통합'];
@@ -164,9 +164,14 @@
 
   /* ---------- 📈 트래킹 · ⭐ 즐겨찾기 (이 브라우저에만) ----------
    * jamkeon.mkt.track = [{ id: 템 아이디, n: 이름, qty: 필요 수량, from: '⚒️ 크림 수프'(어디서 담았나), at }]  (배열 순서 = 담은 순 · ⬆ 맨 위로)
-   * jamkeon.mkt.fav   = [{ rid: 레시피 아이디, item, n: 이름, times: 만들 횟수, at }]
+   * jamkeon.mkt.fav   = [{ rid: 레시피 아이디, item, n: 이름, times: 만들 횟수, at }]            ← 완성품(레시피)
+   *                   + [{ id: 템 아이디, item, k: 'gather'|'exchange'|'item', n, at, …표시용 정보 }] ← 그냥 템 (7단계)
+   *   fav.list / has / toggle / save 는 예전처럼 완성품(레시피)만 다룸 (⭐ 완성품 기준 · 장바구니 칩)
+   *   fav.all / hasItem / toggleItem / saveAll 은 그냥 템까지 전부 (⭐ 즐겨찾기 탭)
    * 어느 탭에서든 API.track 으로 담고, 바뀌면 'jam:mkt-track' 이벤트 + 탭 이름 옆 개수 배지 */
   const TKEY = 'jamkeon.mkt.track', FKEY = 'jamkeon.mkt.fav';
+  const isRcp = o => o && o.rid != null && isFinite(o.rid);
+  const favToast = n => toast(`⭐ 즐겨찾기 · ${n || ''}`, tab === 'fav' ? null : { t: '즐겨찾기 보기 →', go: 'fav' });
   const rdList = k => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v.filter(o => o && isFinite(o.id != null ? o.id : o.rid)) : []; } catch (e) { return []; } };
   const wrList = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} badge(); dispatchEvent(new CustomEvent('jam:mkt-track')); };
   const track = {
@@ -184,14 +189,30 @@
     },
     remove(id) { wrList(TKEY, rdList(TKEY).filter(o => o.id !== +id)); },
     fav: {
-      list: () => rdList(FKEY),
-      has: rid => rdList(FKEY).some(o => o.rid === +rid),
-      save: l => wrList(FKEY, l),
+      list: () => rdList(FKEY).filter(isRcp),
+      has: rid => rdList(FKEY).some(o => isRcp(o) && o.rid === +rid),
+      // 완성품만 고친 목록을 받아도 그냥 템은 그대로 남김
+      save: l => wrList(FKEY, rdList(FKEY).filter(o => !isRcp(o)).concat((l || []).filter(isRcp))),
       toggle(o, quiet) {
-        const l = rdList(FKEY), rid = +o.rid, i = l.findIndex(x => x.rid === rid);
+        const l = rdList(FKEY), rid = +o.rid, i = l.findIndex(x => isRcp(x) && x.rid === rid);
         if (i >= 0) { l.splice(i, 1); wrList(FKEY, l); if (!quiet) toast('즐겨찾기에서 뺐어요'); return false; }
         l.push({ rid, item: +o.item || 0, n: o.n || '', times: 1, at: Date.now() }); wrList(FKEY, l);
-        if (!quiet) toast(`⭐ 즐겨찾기 · ${o.n || ''}`, tab === 'track' ? null : { t: '완성품 기준에서 보기 →', go: 'track', data: { view: 'fav' } });
+        if (!quiet) favToast(o.n);
+        return true;
+      },
+      all: () => rdList(FKEY),
+      saveAll: l => wrList(FKEY, Array.isArray(l) ? l : []),
+      // 그냥 템(채집물 · 교환템 · 시세 검색): 같은 템이 이미 있으면 (완성품으로 담긴 것 포함) 담긴 걸로 봄
+      hasItem: id => rdList(FKEY).some(o => isRcp(o) ? o.item === +id : o.id === +id),
+      toggleItem(o, quiet) {
+        const l = rdList(FKEY), id = +o.id; if (!id) return false;
+        const i = l.findIndex(x => !isRcp(x) && x.id === id);
+        if (i >= 0) { const x = l.splice(i, 1)[0]; wrList(FKEY, l); if (!quiet) toast(`즐겨찾기에서 뺐어요 · ${x.n || ''}`); return false; }
+        if (l.some(x => isRcp(x) && x.item === id)) { if (!quiet) toast('완성품으로 이미 즐겨찾기에 있어요', tab === 'fav' ? null : { t: '즐겨찾기 보기 →', go: 'fav' }); return true; }
+        const e = { id, item: id, k: ['gather', 'exchange', 'item'].includes(o.k) ? o.k : 'item', n: o.n || '', at: Date.now() };
+        ['job', 'lv', 'cur', 'den', 'ra', 'cost', 'mk'].forEach(k => { if (o[k] != null && o[k] !== '') e[k] = o[k]; });
+        l.push(e); wrList(FKEY, l);
+        if (!quiet) favToast(o.n);
         return true;
       }
     }
@@ -220,10 +241,10 @@
   };
   // 탭 이름 옆 개수 배지만 고침 (화면 전체를 다시 그리지 않음)
   const tcnt = n => n ? `<b class="tcnt">${n}</b>` : '';
-  const tabLabel = T => esc(T.t) + (T.k === 'track' ? tcnt(rdList(TKEY).length + rdList(FKEY).length) : T.k === 'cart' ? tcnt(rdList(CKEY).length) : '');
+  const tabLabel = T => esc(T.t) + (T.k === 'track' ? tcnt(rdList(TKEY).length + rdList(FKEY).filter(isRcp).length) : T.k === 'cart' ? tcnt(rdList(CKEY).length) : T.k === 'fav' ? tcnt(rdList(FKEY).length) : '');
   function badge() {
     if (!host) return;
-    ['track', 'cart'].forEach(k => { const b = host.querySelector(`.seg [data-tab="${k}"]`); if (b) b.innerHTML = tabLabel(TABS.find(t => t.k === k)); });
+    ['track', 'cart', 'fav'].forEach(k => { const b = host.querySelector(`.seg [data-tab="${k}"]`); if (b) b.innerHTML = tabLabel(TABS.find(t => t.k === k)); });
     const ind = host.querySelector('.seg .ind'), on = host.querySelector('.seg .on');
     if (ind && on) { ind.style.transform = `translateX(${on.offsetLeft}px)`; ind.style.width = on.offsetWidth + 'px'; }
   }
@@ -273,7 +294,7 @@
         <div class="fld"><span>채집 레벨</span><span class="rng">${num('gather.levelMin', S.gather.levelMin, 1, 100)} ~ ${num('gather.levelMax', S.gather.levelMax, 1, 100)}</span></div>
         ${jobs('gather', meta.gatherJobs)}
       </section>
-      <section class="card"><h3>🧹 되돌리기</h3><p class="hint">설정을 처음 값으로 돌려요. 장바구니 · 트래킹 · 일지는 그대로 남아요.</p>
+      <section class="card"><h3>🧹 되돌리기</h3><p class="hint">설정을 처음 값으로 돌려요. 장바구니 · 트래킹 · 즐겨찾기는 그대로 남아요.</p>
         <button type="button" class="btn ghost" data-reset="1">기본값으로 되돌리기</button>
         <div class="foot">원본 계산: 에오르제아에서 장사꾼으로 살아남기</div>
       </section></div>`;
@@ -300,7 +321,7 @@
   }
   // 탭 화면 코드는 처음 열 때만 받음 (market-craft.js …)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
-  const MODS = { price: ['market-price.js', 'JamMarketPrice'], craft: ['market-craft.js', 'JamMarketCraft'], gather: ['market-craft.js', 'JamMarketGather'], exchange: ['market-craft.js', 'JamMarketExchange'], track: ['market-track.js', 'JamMarketTrack'], cart: ['market-cart.js', 'JamMarketCart'] }, modP = {};
+  const MODS = { price: ['market-price.js', 'JamMarketPrice'], craft: ['market-craft.js', 'JamMarketCraft'], gather: ['market-craft.js', 'JamMarketGather'], exchange: ['market-craft.js', 'JamMarketExchange'], track: ['market-track.js', 'JamMarketTrack'], cart: ['market-cart.js', 'JamMarketCart'], fav: ['market-fav.js', 'JamMarketFav'] }, modP = {};
 
   /* ---------- 🖼 실물 템 아이콘 (XIVAPI) ----------
    * market-icons.json = [아이디 차이값[], 아이콘 번호[]] (거래 가능한 템 전부, 압축 약 28KB, 장터 처음 열 때 한 번)

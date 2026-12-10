@@ -602,8 +602,20 @@ ${cartPlus(r)}
       <div class="ug"><div class="uh">🏪 매물이 제일 많은 제작품</div>${lst.length ? lst.map(o => it(o, `<b>${gil(o.s.listings)}건</b><small>지금 매물</small>`)).join('') : '<p class="none">매물이 없어요</p>'}</div></div>
       <p class="uft">레시피 ${gil(L.length)}개에 쓰여요 · 누르면 ⚒️ 제작 수익에서 열려요</p>`;
   }
-  // ☆ 즐겨찾기 = 📈 재료 트래킹 「⭐ 완성품 기준」 (제작 수익 상세만)
-  const favBtn = r => { if (P !== 'craft' || !A.track) return ''; const on = A.track.fav.has(r.id % HQ_OFF); return `<button type="button" class="star${on ? ' on' : ''}" data-fav="${r.id % HQ_OFF}" data-favi="${r.item || ''}" data-favn="${esc(r.name)}" aria-pressed="${on}" title="⭐ 누르면 재료 트래킹 「완성품 기준」에 담겨요">${on ? '★ 즐겨찾기' : '☆ 즐겨찾기'}</button>`; };
+  // ☆ 즐겨찾기 → ⭐ 즐겨찾기 탭 · 제작 수익 = 완성품(레시피, 📈 「⭐ 완성품 기준」에도 나옴) · 채집 · 교환 = 그냥 템
+  const favBtn = r => {
+    if (!A.track || !A.track.fav) return '';
+    if (P === 'craft') { const on = A.track.fav.has(r.id % HQ_OFF); return `<button type="button" class="star${on ? ' on' : ''}" data-fav="${r.id % HQ_OFF}" data-favi="${r.item || ''}" data-favn="${esc(r.name)}" aria-pressed="${on}" title="⭐ 누르면 ⭐ 즐겨찾기 탭 · 재료 트래킹 「완성품 기준」에 담겨요">${on ? '★ 즐겨찾기' : '☆ 즐겨찾기'}</button>`; }
+    if (!A.track.fav.hasItem) return '';
+    const id = r.item || r.id, on = A.track.fav.hasItem(id);
+    return `<button type="button" class="star${on ? ' on' : ''}" data-favit="${id}" data-favr="${r.id}" aria-pressed="${on}" title="⭐ 누르면 ⭐ 즐겨찾기 탭에 담겨요">${on ? '★ 즐겨찾기' : '☆ 즐겨찾기'}</button>`;
+  };
+  function favItem(r) {
+    const o = { id: r.item || r.id, n: r.name, k: G ? 'gather' : 'exchange' };
+    if (G) Object.assign(o, { job: r.job, lv: r.level });
+    else Object.assign(o, { cur: r.job, den: EX ? r.level : r.spend, ra: r.resultAmount || 1, cost: EC ? r.cost : 0, mk: EC ? 1 : 0, job: EC ? r.craftJob : '', lv: EC ? r.level : null });
+    return o;
+  }
   // 상세: 만들 횟수 − n + · 「🛒 장바구니에 담기」 (담겨 있으면 「🛒 n회 담김 · 고치기」)
   const cartN = {};
   function addBar(r) {
@@ -794,6 +806,7 @@ ${cartPlus(r)}
       { const cs = t.closest('[data-cstep]'); if (cs && sel != null) { const inC = A.cart && A.cart.get(sel), cur = cartN[sel] != null ? cartN[sel] : inC ? inC.times : 1; cartN[sel] = Math.max(1, Math.min(999, cur + +cs.dataset.cstep)); draw(); return; } }
       { const cs = t.closest('[data-cset]'); if (cs && A.cart) { const id = +cs.dataset.cset, x = lastC && lastC.all.find(o => o.r.id === id), inp = host.querySelector('[data-cn]'), n = inp ? Math.max(1, Math.min(999, Math.round(+inp.value) || 1)) : 1; if (x) A.cart.set({ id, rid: id % HQ_OFF, item: x.r.item, n: x.r.name }, n); delete cartN[id]; draw(); return; } }
       if (t.closest('[data-cgo]')) { A.go('cart'); return; }
+      { const fi = t.closest('[data-favit]'); if (fi && A.track && A.track.fav.toggleItem) { const x = lastC && lastC.all.find(o => o.r.id === +fi.dataset.favr); if (x) A.track.fav.toggleItem(favItem(x.r)); draw(); return; } }
       { const fv = t.closest('[data-fav]'); if (fv && A.track) { A.track.fav.toggle({ rid: +fv.dataset.fav, item: +fv.dataset.favi, n: fv.dataset.favn }); draw(); return; } }
       if (t.closest('[data-useretry]')) { useErr = null; draw(); return; }
       const row = t.closest('.row[data-id], .best[data-id]');
@@ -830,6 +843,8 @@ ${cartPlus(r)}
     });
   }
   if (P === 'craft') addEventListener('jam:mkt-cart', () => { if (host && host.isConnected) draw(); });
+  // 다른 탭(⭐ 즐겨찾기)에서 빼거나 담으면 ☆ 상태도 같이
+  addEventListener('jam:mkt-track', () => { if (host && host.isConnected && sel != null) draw(); });
   function mount(el, api) {
     A = api; addCss();
     if (host !== el) { host = el; bind(); }
