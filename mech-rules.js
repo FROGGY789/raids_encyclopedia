@@ -117,13 +117,16 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   }
 
   /* ---------- 성격 정하기 ---------- */
-  // o: { g: 기술 번호, sum: ACT 전투 요약(우리 편 기술 판별용) }
+  // o: { g: 기술 번호, sum: ACT 전투 요약(우리 편 기술 판별용), local: true 면 이 브라우저 통계·받아 둔 게임 데이터(⑤⑥)도 씀 }
+  // 판정(점수)은 local 없이 — 사이트에 저장된 표·규칙·이름·공략 카드만 봄 → 어느 브라우저에서 봐도 같은 결과.
+  // 이 브라우저 통계(local)는 판정을 바꾸지 않고 「확인 필요」 표시만 붙임 (verdict 참고)
   function nature(zone, n, o) {
     n = nm(n); o = o || {};
     if (!n || AUTO.test(n)) return { k: 'auto', src: 'name' };
     try { const AF = window.JamActFight; if (o.sum && AF && AF.friendly && AF.friendly(o.sum)(n)) return { k: 'auto', src: 'friendly', why: '우리 편 기술' }; } catch (e) { }
     const r = rule(zone, n); if (r) return { k: r.k, src: r.src, why: r.why, who: r.who || '', miss: r.miss || '', conf: r.conf || 'high', cnt: r.cnt || 1 };
     if (FORCED.test(n)) return { k: 'tgt', src: 'name', why: '대상을 찍어서 거는 기믹' };
+    if (!o.local) return fromCard(zone, n) || { k: 'unknown', src: '' };
     const sr = statRaid(zone, n); if (sr) return sr;
     const c = fromCard(zone, n), st = fromStat(zone, n);
     // 카드가 「피하라」고만 할 때, 통계가 한 명 노리는 공격·탱커 공격이라 하면 통계를 따름 (카드 하나에 여러 기술이 섞여 있어서)
@@ -164,7 +167,10 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     const role = id => (C.role && C.role(id)) || 'D', died = id => !!(C.died && C.died(id)), mx = id => (C.maxHp && C.maxHp(id)) || 0;
     // 「확인 필요」 없이 전부 실수/정상으로 결론 냄. 애매하면 정상(실수로 치지 않음) 쪽으로.
     // 조사 자료가 확실하지 않은 기술(확실도 low)은 파티 대부분이 피했을 때만 실수
-    const put = (id, v, why) => { if (v === 'miss' && N.conf === 'low' && !(alive >= 4 && hit <= alive * 0.34)) { v = 'ok'; why = '조사 자료가 확실하지 않고 여럿이 같이 맞아서 실수로 치지 않음'; } out.set(id, { v, why, k, src: N.src, conf: N.conf }); };
+    // 이 브라우저 통계(local)가 성격을 다르게 보면: 판정은 그대로, 실수일 때 「확인 필요」 표시만
+    let chk0 = ''; try { const NL = nature(C.zone, C.n, { g: C.g, sum: C.sum, local: true }); if (NL.k !== k && (NL.src === 'stat' || NL.src === 'geo')) chk0 = `이 브라우저에서 본 판들로는 「${KO[NL.k] || NL.k}」 같음${NL.why ? ` (${NL.why})` : ''}`; } catch (e) { }
+    const put = (id, v, why, chk) => { if (v === 'miss' && N.conf === 'low' && !(alive >= 4 && hit <= alive * 0.34)) { v = 'ok'; why = '조사 자료가 확실하지 않고 여럿이 같이 맞아서 실수로 치지 않음'; }
+      const c = v === 'miss' ? (chk || chk0) : ''; out.set(id, { v, why: c ? `${why} · 확인 필요: ${c}` : why, k, src: N.src, conf: N.conf, chk: c }); };
     C.hits.forEach(h => {
       const id = h.id;
       if (k === 'auto') return put(id, 'ok', '판정 안 함');
@@ -192,16 +198,20 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
         if (k === 'stack' && hit <= 2 && alive >= 4) return put(id, 'ok', '뭉쳐 맞는 공격을 혼자·둘이 맞음 — 맞은 사람은 대상자라 실수 아님 (안 모인 사람 탓)');
         return put(id, 'ok', N.why || `${KO[k]} — 맞는 게 정상`);
       }
-      // 같은 사람이 여러 판에서 같은 시간대에 맞음 = 역할로 정해진 대상(징 없이 정해진 사람에게 오는 기믹)일 수 있음 → 단정하지 않음
+      // 같은 사람이 여러 판에서 같은 시간대에 맞음 = 역할로 정해진 대상(징 없이 정해진 사람에게 오는 기믹)일 수 있음
+      //   이건 이 브라우저 통계라서 판정은 안 바꾸고 「확인 필요」 표시만 (어느 브라우저에서 봐도 점수가 같게)
+      let rchk = '';
       if ((k === 'avoid' || k === 'unknown') && hit <= 2 && C.name) { const r = repeatOf(C.zone, C.n, C.name(id), C.t, C.fid);
-        if (r && r.same >= 2 && r.same >= r.of * 0.5) return put(id, 'ok', `다른 판 ${r.of}판 중 ${r.same}판에서도 같은 시간대에 이 사람이 맞음 — 역할로 정해진 대상으로 봐서 실수로 치지 않음`); }
+        if (r && r.same >= 2 && r.same >= r.of * 0.5) rchk = `다른 판 ${r.of}판 중 ${r.same}판에서도 같은 시간대에 이 사람이 맞음 — 역할로 정해진 대상일 수 있음`; }
       if (k === 'avoid') {
-        if (/^발동 자체가 실수/.test(N.miss || '')) return put(id, 'miss', N.miss); // 일어나면 안 되는 것(운석 겹쳐 터짐 등): 맞은 사람 모두 표시
-        if (hit <= 2 || hit <= alive * 0.34) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss}` : '피할 수 있던 공격 — 남들은 피함');
+        if (/^발동 자체가 실수/.test(N.miss || '')) return put(id, 'miss', N.miss, rchk); // 일어나면 안 되는 것(운석 겹쳐 터짐 등): 맞은 사람 모두 표시
+        // 살아 있는 사람이 4명 미만(전멸 직전)이면 피할 공간·역할이 무너진 상황이라 실수로 안 셈
+        if (alive < 4) return put(id, 'ok', '살아 있는 사람이 적을 때(전멸 직전)라 판정 안 함');
+        if (hit <= 2 || hit <= alive * 0.34) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss}` : '피할 수 있던 공격 — 남들은 피함', rchk);
         // 조사로 「여럿이 같이 맞아도 각자 실수」가 확인된 기술(예고가 뚜렷한 장판·돌진 등)은 여럿이 맞아도 실수
-        if (N.many && N.conf !== 'low' && hit < alive) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss} (파티 ${hit}명이 같이 맞음)` : `피할 수 있던 공격 — 파티 ${hit}명이 같이 맞음`);
+        if (N.many && N.conf !== 'low' && hit < alive) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss} (파티 ${hit}명이 같이 맞음)` : `피할 수 있던 공격 — 파티 ${hit}명이 같이 맞음`, rchk);
         // 남은 경우: 절반 이상이 피했으면 실수 · 대부분(절반 넘게)이 같이 맞았으면 피하기 어려웠던 상황으로 봄
-        if (hit <= alive * 0.5) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss} (파티 절반 이상은 피함)` : '피할 수 있던 공격 — 파티 절반 이상은 피함');
+        if (hit <= alive * 0.5) return put(id, 'miss', N.miss ? `피할 수 있던 공격 — ${N.miss} (파티 절반 이상은 피함)` : '피할 수 있던 공격 — 파티 절반 이상은 피함', rchk);
         return put(id, 'ok', `피하는 공격인데 파티 ${hit}명(대부분)이 같이 맞음 — 피하기 어려웠던 상황으로 봐서 실수로 치지 않음`);
       }
       // 성격 모름: 혼자·둘만 맞았고 통계로도 「보통 피하는 공격」일 때만 실수, 아니면 확인 필요
