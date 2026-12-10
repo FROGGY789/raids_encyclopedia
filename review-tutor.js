@@ -1147,7 +1147,7 @@
   function brief(S, api) {
     if (api) U = api; const R = build(S), M = R.mit || { rows: [], wasted: [], never: [] }, X = R.rot || {}, A = S.A || {}, nm = g => U.abName(S, g);
     return { v: 2, g: R.grade, job: R.job, role: R.role,
-      top: R.top.map(h => ({ key: h.key, cat: h.cat, title: h.title, t: h.t })),
+      top: R.top.map(h => ({ key: h.key, cat: h.cat, title: h.title, t: h.t, how: String((h.how || [])[0] || '') })),
       mech: R.mech.filter(m => m.k !== 'carry').map(m => ({ k: m.k, n: m.n, t: m.t, amt: m.amt || 0, with: m.with || 0, why: m.why || '' })),
       mq: (R.mechQ || []).map(m => ({ n: m.n, t: m.t, why: m.why || '' })),
       live: R.live.map(l => ({ t: l.t, sk: l.sk, early: !!l.early, first: !!l.first, after: l.after || 0, hpB: l.x && l.x.hpB != null ? Math.round(l.x.hpB) : null, mit: ((l.x && l.x.mit) || []).map(a => a.n), ready: (l.ready || []).slice(0, 3), down: l.down || 0 })),

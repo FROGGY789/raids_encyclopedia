@@ -1558,7 +1558,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           const on = typeof D.on === 'string' || isPt2(D.on) || (D.on && !Array.isArray(D.on)) ? [D.on] : D.on || [];
           if (on.length) STEPS[i].domeS = { on, r: D.r != null ? +D.r : null, c: D.c || '#7fd0ff', t: D.t != null ? clamp01(+D.t) : f.cast ? 0.45 : 0.2, brk: D.brk ? (D.brk === true ? {} : D.brk) : null }; }
         if (f.brk != null && f.brk !== false) { const B = f.brk && typeof f.brk === 'object' && !Array.isArray(f.brk) ? f.brk : { on: f.brk };
-          STEPS[i].brkS = { on: B.on === '*' || B.on === true ? '*' : [].concat(B.on).map(x => typeof x === 'string' ? x : JSON.stringify(ptOf(x))), t: B.t != null ? clamp01(+B.t) : f.cast ? 0.5 : 0.35 }; }
+          STEPS[i].brkS = { on: B.on === '*' || B.on === true ? '*' : (isPt2(B.on) || (B.on && typeof B.on === 'object' && !Array.isArray(B.on)) ? [B.on] : [].concat(B.on)).map(x => typeof x === 'string' ? x : JSON.stringify(ptOf(x))), t: B.t != null ? clamp01(+B.t) : f.cast ? 0.5 : 0.35 }; }
         // 올라타기: ride:{'*':'비스마르크'} | {'T1':'보스', 'D1':{on:'보스', y:등 높이}} → 뛰어올라 유닛 등 위에 서서 같이 움직임
         //   등 위 자리 = 그 단계 mv 자리(그 뒤로는 유닛 기준으로 따라감) · null = 뛰어내림(그 단계 mv 자리로, 없으면 바로 밑)
         if (f.ride) { const rm = new Map(), all = f.ride['*'];
@@ -1862,10 +1862,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         DOMES.push({ k0: k, t0: S.t, k1, tb, key, g: pg || (ue && ue.g), pt, r: S.r != null ? S.r : pg ? 9 : ue ? ((items[ue.idx] || {}).r || 11) + 4 : 12, c: S.c }); }); });
     function domeObj(D) { if (D.o) return D.o;
       const g = new T.Group(), col = new T.Color(D.c), mk = (geo, op, o2) => { const m = new T.Mesh(track(geo), track(new T.MeshBasicMaterial(Object.assign({ color: col.clone(), transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide }, o2 || {})))); m.renderOrder = 6; g.add(m); return m; };
-      const shell = mk(new T.SphereGeometry(1, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2), 0.17), wire = mk(new T.SphereGeometry(1.004, 18, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0.5, { wireframe: true, blending: T.AdditiveBlending });
+      const shell = mk(new T.SphereGeometry(1, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2), 0.24), wire = mk(new T.SphereGeometry(1.004, 18, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0.62, { wireframe: true });
       const rim = mk(new T.RingGeometry(0.93, 1.04, 72), 0.75); rim.rotation.x = -Math.PI / 2;
       const shards = Array.from({ length: 16 }, (_, j) => { const m = mk(new T.CircleGeometry(1, 3), 0.9); const a = j * 2.399, el = 0.25 + (j % 4) * 0.33; m.userData.dir = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)]; m.userData.s = 1.2 + (j % 3) * 0.6; m.visible = false; return m; });
-      g.visible = false; G.zones.add(g); return (D.o = { g, shell, wire, rim, shards, op: [0.17, 0.5, 0.75] }); }
+      g.visible = false; G.zones.add(g); return (D.o = { g, shell, wire, rim, shards, op: [0.24, 0.62, 0.8] }); }
     // 올라타기(ride): 단계마다 타고 있는 유닛 · 등 위 자리(유닛 기준 off)
     const rideAt = (pe, k) => { for (let j = Math.min(k, STEPS.length - 1); j >= 0; j--) { const m = STEPS[j].rideR; if (m) return m.get(pe) || null; } return null; };
     const HASRIDE = STEPS.some(x => x.rideR);

@@ -722,17 +722,17 @@
       anims.push(t => { h.rotation.z = 0.1 * Math.sin(t * 0.9 + ph); h.rotation.x = 0.06 * Math.sin(t * 1.3 + ph); fing.forEach((f, i) => { f.rotation.x = 0.15 + 0.22 * Math.sin(t * 1.7 + i * 0.6 + ph); }); th.rotation.z = 0.15 * Math.sin(t * 1.7 + ph);
         dr.forEach((d, i) => { const q = (t * 0.55 + i * 0.25) % 1; d.position.set(Math.cos(i * 1.7) * 3.2 * k, (16 - q * 16) * k, 1 + Math.sin(i * 1.7) * 2 * k); }); });
       K.beast(); return { top: 24 * k, ls: 7 }; }
-    if (/^살아있는 액체:회오리$/.test(n)) { const k = Math.min(r, 14) / 14 * 1.7, segs = [], N = 5, Ht = 24 * k;
+    if (/^살아있는 액체:회오리$/.test(n)) { const k = Math.min(r, 14) / 14 * 1.7, segs = [], N = 5, Ht = 20 * k;
       K.noSh(add(new T.CircleGeometry(8 * k, 32), glowM(0x4aa8e0, 0.35), 0, 0.3, 0)).rotation.x = -Math.PI / 2; const foam = ring(K, 4 * k, 0.5 * k, glowM(0xf2fbff, 0.55), 0, 0.6, 0);
-      for (let j = 0; j < N; j++) { const rb = (1.3 + j * 1.15) * k, rt = (1.3 + (j + 1) * 1.15) * k, hh = Ht / N + 0.4, m = new T.MeshStandardMaterial({ color: j % 2 ? 0x5ab8ee : 0x3a98d8, emissive: 0x1a5a9a, emissiveIntensity: 0.35, transparent: true, opacity: 0.62 - j * 0.05, roughness: 0.05, side: T.DoubleSide, depthWrite: false, flatShading: false });
+      for (let j = 0; j < N; j++) { const rb = (1.3 + j * 1.15) * k, rt = (1.3 + (j + 1) * 1.15) * k, hh = Ht / N + 0.4, m = new T.MeshStandardMaterial({ color: j % 2 ? 0x3a9ae0 : 0x2a7ac8, emissive: 0x123e7a, emissiveIntensity: 0.3, transparent: true, opacity: 0.82 - j * 0.05, roughness: 0.05, side: T.DoubleSide, depthWrite: false, flatShading: false });
         const s = K.noSh(add(new T.CylinderGeometry(rt, rb, hh, 22, 1, true), m, 0, j * Ht / N + hh / 2, 0)); segs.push(s); }
-      const bands = [0, 1, 2, 3].map(j => { const b = ring(K, (2.4 + j * 1.3) * k, 0.16 * k, glowM(0xdff4ff, 0.7), 0, (4 + j * 5.2) * k, 0); b.userData.y0 = b.position.y; return b; });
-      const core = add(new T.SphereGeometry(1.5 * k, 16, 12), lit(0xbfe8ff, 1.1), 0, 12 * k, 0); const halo = K.noSh(add(new T.SphereGeometry(2.6 * k, 14, 10), glowM(0x9ad8ff, 0.25), 0, 12 * k, 0));
+      const bands = [0, 1, 2, 3].map(j => { const b = ring(K, (2.2 + j * 1.25) * k, 0.2 * k, new T.MeshBasicMaterial({ color: 0xe8f8ff, transparent: true, opacity: 0.85 }), 0, (3.4 + j * 4.4) * k, 0); b.userData.y0 = b.position.y; return b; });
+      const core = add(new T.SphereGeometry(1.5 * k, 16, 12), lit(0xbfe8ff, 1.1), 0, 10 * k, 0); const halo = K.noSh(add(new T.SphereGeometry(2.6 * k, 14, 10), glowM(0x9ad8ff, 0.25), 0, 10 * k, 0));
       const sp = [0, 1, 2, 3, 4, 5].map(() => K.noSh(add(new T.SphereGeometry(0.45 * k, 6, 5), glowM(0xf2fbff, 0.8), 0, 0, 0)));
       anims.push(t => { segs.forEach((s, j) => { s.rotation.y = t * (2.4 + j * 0.5) * (j % 2 ? -1 : 1); s.scale.set(1 + 0.05 * Math.sin(t * 5 + j), 1, 1 + 0.05 * Math.cos(t * 5 + j)); s.position.x = Math.sin(t * 1.5 + j * 0.8) * 0.5 * k * j / N; s.position.z = Math.cos(t * 1.3 + j * 0.8) * 0.4 * k * j / N; });
         bands.forEach((b, j) => { b.rotation.z = t * 3 + j; b.rotation.x = Math.PI / 2 + 0.25 * Math.sin(t * 2 + j); b.position.y = b.userData.y0 + Math.sin(t * 2.2 + j) * 0.8 * k; });
-        foam.scale.setScalar(1 + 0.12 * Math.sin(t * 4)); core.position.y = halo.position.y = 12 * k + Math.sin(t * 1.6) * 0.8 * k; halo.scale.setScalar(1 + 0.15 * Math.sin(t * 3));
-        sp.forEach((d, i) => { const a = t * 3 + i * 1.05, q = (t * 0.4 + i / 6) % 1; d.position.set(Math.cos(a) * (6 + q * 2) * k, (14 + q * 10) * k, Math.sin(a) * (6 + q * 2) * k); d.material.opacity = 0.8 * (1 - q); }); });
+        foam.scale.setScalar(1 + 0.12 * Math.sin(t * 4)); core.position.y = halo.position.y = 10 * k + Math.sin(t * 1.6) * 0.8 * k; halo.scale.setScalar(1 + 0.15 * Math.sin(t * 3));
+        sp.forEach((d, i) => { const a = t * 3 + i * 1.05, q = (t * 0.4 + i / 6) % 1; d.position.set(Math.cos(a) * (5.5 + q * 2) * k, (12 + q * 8) * k, Math.sin(a) * (5.5 + q * 2) * k); d.material.opacity = 0.8 * (1 - q); }); });
       return { top: Ht + 1 * k, ls: 7 }; }
     // 기동편 3 — 살아있는 액체 (물 거인 상체) · 액체 손 · 윤활유 · 응고체 · 찰흙발톱
     if (/살아있는 액체|living liquid/i.test(n)) { const k = Math.min(r, 14) / 14 * 1.7, wm = new T.MeshStandardMaterial({ color: 0x4aa8e0, emissive: 0x1a5a9a, emissiveIntensity: 0.35, transparent: true, opacity: 0.72, roughness: 0.05, flatShading: false }), b = grp(K, 0, 0, 0);
@@ -1416,7 +1416,7 @@
         wg.rotation.set(0, sx > 0 ? -0.5 : Math.PI + 0.5, sx > 0 ? (j ? -0.9 : 0) : (j ? 0.9 : 0)); wg.position.y = j ? -1 * k : 0; anims.push(t => { w.rotation.y = sx * (0.15 + 0.12 * Math.sin(t * 3 + ph + j)); }); }));
       anims.push(t => arms.forEach((a, i) => { a.rotation.x = 0.15 * Math.sin(t * 1.6 + i * 1.1 + ph); })); K.beast(); return { top: 23 * k, ls: 8 }; }
     // 니드호그 인간 모습(공략 3D form '니드호그:인간') — 검은 용 갑옷 기사: 용머리 투구 · 붉은 눈 · 등에 막 날개 · 붉은 창 (판금 토르당과 같은 단순한 결)
-    if (/^니드호그:인간$/.test(n)) { const k = B * 1.8, ar = met(0x3a3650, { metalness: 0.45, roughness: 0.4 }), tr = met(0x8a2232, { metalness: 0.4, roughness: 0.4 }), ed = met(0x5a5670, { metalness: 0.5, roughness: 0.35 }), red = new T.MeshBasicMaterial({ color: 0xff2a2a });
+    if (/^니드호그:인간$/.test(n)) { const k = B * 2.5, ar = met(0x3a3650, { metalness: 0.45, roughness: 0.4 }), tr = met(0x8a2232, { metalness: 0.4, roughness: 0.4 }), ed = met(0x5a5670, { metalness: 0.5, roughness: 0.35 }), red = new T.MeshBasicMaterial({ color: 0xff2a2a });
       const H = humanoid(K, { k, m: ar, sk: ar, tr, chest: ed, arm: ar, pad: 1.45 }), h = H.head;
       const sk2 = add(new T.CylinderGeometry(2.2 * k, 2.9 * k, 3.2 * k, 10, 1, true), met(0x4a1826, { metalness: 0.4, roughness: 0.45 }), 0, 7.6 * k, 0); sk2.material.side = T.DoubleSide; // 허리 갑옷 자락
       const helm = add(new T.SphereGeometry(1.6 * k, 14, 10), ar, h[0], h[1] + 0.15 * k, h[2]); helm.scale.set(1, 1.05, 1.15);

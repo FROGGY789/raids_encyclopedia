@@ -160,7 +160,8 @@
 .jf .jbody.jin{animation:jfIn .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes jfIn{from{opacity:0;filter:blur(8px);transform:translateY(10px) scale(.99)}to{opacity:1;filter:none;transform:none}}
 .jf .top .jppt{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0!important;border-radius:999px!important;padding:9px 16px!important;font-weight:900!important;font-size:14px!important;color:#fff!important;background:linear-gradient(120deg,#ff7a59,#e8457c 50%,#8a5cff)!important;box-shadow:0 12px 26px -12px #e8457c;cursor:pointer}
-.jf .top .jppt[hidden]{display:none!important}.jf .top .jppt:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.jf .top .jppt[hidden]{display:none!important}
+.jf .top .jshr{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;border-radius:999px;border:1px solid #ffffffa0;background:#ffffffb3;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 16px -8px #2a215033;font:inherit;font-size:14px;font-weight:800;line-height:1;color:#221d3d;cursor:pointer;transition:transform .15s}.jf .top .jshr:hover{transform:translateY(-1px)}.jf .top .jshr[hidden]{display:none}.jf .top .jshr:not([hidden])+.jppt{margin-left:8px}.jf .top .jppt:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .jf .pgrid1{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:14px;margin-bottom:14px}.jf .pgrid1>section{margin:0}
 .jf .pgrid3{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:14px;margin-bottom:14px}.jf .pgrid3>section{margin:0}
 @media(max-width:1000px){.jf .pgrid1,.jf .pgrid3{grid-template-columns:1fr}}
@@ -453,7 +454,7 @@
     return `<div class="top"><button type="button" class="back">← 기록으로</button>
       <h2>${esc(f.name)}</h2><span class="chip ${f.kill ? 'kill' : 'wipe'}">${f.kill ? (S.deaths.length === 0 ? '완벽 클리어' : S.deaths.length / Math.max(1, S.players.length || 8) <= 0.25 ? '무난 클리어' : '간신히 클리어') : '전멸 ' + (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '')}</span>
       <span class="meta">${esc(((n) => window.JamZoneKo && S.opt.src !== 'act' ? window.JamZoneKo(n, f.name) : n)((f.gameZone && f.gameZone.name) || (R.zone && R.zone.name) || ''))} · ${mmss(S.dur)} · ${new Date(R.startTime + f.startTime).toLocaleString('ko-KR')}</span>
-      ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span>${window.JamFB ? `<button type="button" class="jppt"${S.mode === 'fb' ? '' : ' hidden'} title="오늘 릴의 칭찬스티커·오답노트를 발표용 슬라이드로">🎞 종합 피드백</button>` : ''}</div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
+      ${S.opt.src === 'act' ? `<span class="chip" style="background:#d0547a">ACT 실시간 기록</span>${window.JamShare && window.JamFB ? `<button type="button" class="jshr"${S.mode === 'fb' || S.mode === 'coach' ? '' : ' hidden'} title="공유용 페이지로 정리해요 · 링크 복사, HTML 저장, PDF 저장" data-jsm="공유하기">🔗 공유하기</button>` : ''}${window.JamFB ? `<button type="button" class="jppt"${S.mode === 'fb' ? '' : ' hidden'} title="오늘 릴의 칭찬스티커·오답노트를 발표용 슬라이드로">🎞 종합 피드백</button>` : ''}</div>${S.opt.note ? `<p class="meta" style="margin:8px 0 0">${esc(S.opt.note)}</p>` : ''}` : `<span style="margin-left:auto;display:flex;gap:6px"><a href="https://www.fflogs.com/reports/${esc(S.code)}#fight=${S.fid}" target="_blank" rel="noopener"><button type="button">FFLogs 원본</button></a>
       <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
       ${S.opt.pick ? pickRow(S) : ''}
@@ -495,8 +496,9 @@
     }));
     S.el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { if (S.tab === b.dataset.tab) return; S.tab = b.dataset.tab; swap(S); }));
     { const pb = S.el.querySelector('.jppt'); if (pb) pb.addEventListener('click', () => window.JamFB.ppt(S, fbApi)); }
+    { const sb = S.el.querySelector('.jshr'); if (sb) sb.addEventListener('click', () => window.JamShare.open(S, fbApi, S.mode === 'coach' ? 'me' : 'party')); }
     { const cb = S.el.querySelector('.jcmp'); if (cb) cb.addEventListener('click', () => S.opt.cmpSquad()); }
-    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; { const pb = S.el.querySelector('.jppt'); if (pb) pb.hidden = m !== 'fb'; } S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : m === 'prog' ? 'prog' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
+    S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; { const pb = S.el.querySelector('.jppt'); if (pb) pb.hidden = m !== 'fb'; const sb = S.el.querySelector('.jshr'); if (sb) sb.hidden = !(m === 'fb' || m === 'coach'); } S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : m === 'prog' ? 'prog' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
   }
   // 모드·탭 바꿀 때: 지금 내용을 살짝 흐리게 빼고 → 새 내용을 부드럽게 (뚝 끊기지 않게)
   function swap(S) {
@@ -1142,13 +1144,22 @@
     iv.sort((a, b) => a - b); const gcd = iv.length ? iv[Math.floor(iv.length * 0.3)] : 2500;
     // 칠 수 없는 구간(보스가 사라짐·무적 등)은 공백·전투 시간에서 뺌
     // 죽어 있던 시간(사망 → 다음 행동)도 칠 수 없는 구간처럼 뺌
-    const deadIv = S.deaths.filter(d => d.id === id).map(d => { const nx = acts.find(a => a.t > d.t + 1000); return { s: d.t, e: nx ? nx.t : dur }; }).concat((P.jail || []).map(tj => { const nx = acts.find(a => a.t > tj + 500); return { s: tj, e: Math.min(nx ? nx.t : dur, tj + 20000), jail: 1 }; }).filter(j => !S.deaths.some(d => d.id === id && d.t >= j.s && d.t <= j.e))), jailMs = deadIv.filter(d => d.jail).reduce((a, d) => a + d.e - d.s, 0), deadMs = deadIv.reduce((a, d) => a + d.e - d.s, 0);
+    const deadIv = S.deaths.filter(d => d.id === id).map(d => { const nx = acts.find(a => a.t > d.t + 1000); return { s: d.t, e: nx ? nx.t : dur }; }).concat((P.jail || []).map(tj => { const nx = acts.find(a => a.t > tj + 500); return { s: tj, e: Math.min(nx ? nx.t : dur, tj + 20000), jail: 1 }; }).filter(j => !S.deaths.some(d => d.id === id && d.t >= j.s && d.t <= j.e))).concat((() => { // 기절·빙결·석화·수면·공포·혼란: 아예 행동할 수 없는 시간은 GCD 계산에서 뺌 (마비는 가끔만 막혀서 그대로 셈)
+      const dw = S.deaths.filter(d => d.id === id).map(d => { const nx = acts.find(a => a.t > d.t + 1000); return [d.t, nx ? nx.t : dur]; });
+      const free = (s0, e0) => { let L = [[s0, e0]]; dw.forEach(([a, b]) => { L = L.flatMap(([x, y]) => b <= x || a >= y ? [[x, y]] : [[x, Math.min(y, a)], [Math.max(x, b), y]].filter(q => q[1] - q[0] > 200)); }); return L; };
+      // 실수로 판정된 공격·디버프 직후에 걸린 행동불능은 봐주지 않음 (석화·빙결처럼 내 실수로 걸리는 경우)
+      let mt = []; try { mt = (mechEvents(S, id) || []).filter(m => m.t != null && (m.k === 'hit' || m.k === 'vuln' || (m.k === 'spl' && m.vmiss))).map(m => m.t); } catch (e) {}
+      const own = s0 => mt.some(t => s0 >= t - 500 && s0 <= t + 1500);
+      const out = [];
+      entries(P.R && P.R.debuffs).filter(a => /^(기절|빙결|석화|수면|공포|혼란)$|Stun|Sleep|Petrif|Freez|Fear|Confus/i.test(a.name || '')).forEach(a => (a.bands || []).forEach(x => { if (own(x.startTime - t0)) return; free(Math.max(0, x.startTime - t0), Math.min(dur, x.endTime - t0)).forEach(([s0, e0]) => { if (!out.some(o => s0 < o.e && e0 > o.s)) out.push({ s: s0, e: e0, cc: 1 }); }); }));
+      return out; })()), jailMs = deadIv.filter(d => d.jail).reduce((a, d) => a + d.e - d.s, 0), ccMs = deadIv.filter(d => d.cc).reduce((a, d) => a + d.e - d.s, 0), deadMs = deadIv.reduce((a, d) => a + d.e - d.s, 0);
     // 칠 수 없는 구간: 이 사람 분석 안에서만 고쳐 씀 (S 는 파티 전원이 같이 쓰는 값이라 바꾸면 분석 순서에 따라 남의 점수가 달라짐)
     let down = S.down || [], downMs = S.downMs || 0;
     const downIn = (a, b) => down.concat(deadIv).reduce((x, d) => x + Math.max(0, Math.min(b, d.e) - Math.max(a, d.s)), 0);
     let effDur = Math.max(1000, dur - downMs - deadMs);
     // 칠 수 없는 구간을 너무 많이 뺀 경우(GCD가 남은 시간보다 많음) → 이 사람은 빼지 않고 전체 시간으로
-    if (downMs && gcds.length * 2100 > effDur) { effDur = dur; down = []; downMs = 0; }
+    // 행동불능(기절 등)으로 뺀 시간은 이 판단에 넣지 않음 → 몇 초 차이로 전체 시간 계산으로 뒤집히지 않게
+    if (downMs && gcds.length * 2100 > effDur + ccMs) { effDur = Math.max(1000, dur - ccMs); down = []; downMs = 0; }
     // GCD 하나가 차지한 시간 = 글쿨과 시전 시간 중 긴 쪽 (부활 같은 긴 시전은 시전한 만큼 GCD를 쓴 것으로 셈)
     const occ = gcds.map((a, i) => { const o = Math.max(gcd, (a.end || a.t) - a.t); return i + 1 < gcds.length ? Math.min(o, Math.max(gcd, gcds[i + 1].t - a.t)) : o; });
     // 끊긴 부활 시전(마비·피하느라 끊김)도 부활하려고 쓴 시간이라 GCD를 쓴 것으로 셈 (다음 시전 시작까지, 최대 8초)
@@ -1940,7 +1951,7 @@
    *   SCORE_V: ACT 점수(대시보드 jamkeon.act.scores · 트라이 비교 jamkeon.act.cmp4) · SUM_V: FFLogs 점수 요약
    *   8 / 3: 분석 순서로 남의 점수가 바뀌던 것 · 전멸 시작 사망 · 전멸 뒤 피격 · 기믹 실수 사건 단위 · 모든 화면 같은 경로
    *   9 / 4: 새 점수 체계(실행 60% + 기믹 40% · 역할별 실행 비중 · 힐러 파티 지원 · 디버프 대상자 폭발 · 정석 디버프 · 배운 쿨기 0회 · 전체 시간 DPS) */
-  const SCORE_V = 9, SUM_V = 4;
+  const SCORE_V = 10, SUM_V = 4;
   const scAll = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '{}'); } catch (e) { return {}; } };
   const scGet = () => { const m = scAll(), o = {}; Object.keys(m).forEach(k => { if (m[k] && (m[k].v || 0) >= SUM_V) o[k] = m[k]; }); return o; };
   const scPut = x => { try { const m = scGet(); m[x.id] = x; localStorage.setItem(SC_KEY, JSON.stringify(m)); } catch (e) {} pushLater(); };

@@ -861,6 +861,24 @@
   // 공격대 탭: 공대(이름은 내가 만듦)별로 담아 둔 묶음(몇월 며칠 · 어디 · 몇트~몇트)을 카드로. 누르면 그 묶음의 가장 최근 트라이로 → 서랍엔 그 묶음만
   //   관리자: 공대 만들기·이름 바꾸기·지우기, 「＋ 전투 추가」(공대 · 어디 · 몇 트 ~ 몇 트), 카드 오른쪽 위 × 로 빼기
   const SQSEL_KEY = 'jamkeon.live.squadSel'; const SQV_KEY = 'jamkeon.live.squadView';
+  // 한 카드(같은 공대 · 같은 곳) 묶음들 → 트라이 목록(최근 판부터) · 릴(오래된 판부터, 릴마다 1트부터 번호)
+  function sqReels(es) {
+    const M = new Map(), ph = new Set(); es.forEach(e => (e.ids || []).forEach(x => { if (!x || !x.id) return; (x.extra || []).forEach(q => q && q.id && q.id !== x.id && ph.add(q.id)); if (!M.has(x.id)) M.set(x.id, x); }));
+    const asc = [...M.values()].filter(x => !ph.has(x.id)).sort((a, b) => (a.start || 0) - (b.start || 0) || String(a.id).localeCompare(String(b.id))), R = []; let pv = null;
+    asc.forEach(x => { if (!pv || !x.start || !pv.start || x.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3) R.push([]); const g = R[R.length - 1]; g.push(Object.assign({}, x, { n: g.length + 1 })); pv = x; });
+    return { ids: R.flat().reverse(), R };
+  }
+  // 공유 링크로 들어온 트라이: 공격대 카드에서 연 것처럼 그 던전 묶음(릴 · 트라이 번호)을 같이 실어서 엶
+  async function openTry(el, id, month, who, mode) {
+    let L = []; try { L = (await sqLoad()) || []; } catch (e) {}
+    const e0 = L.find(e => (e.ids || []).some(x => x && x.id === id));
+    if (e0) { const es = L.filter(e => (e.g || '') === (e0.g || '') && e.zone === e0.zone), { ids, R } = sqReels(es), it = ids.find(x => x.id === id);
+      const gn = ((sqGroups || []).find(g => g.id === e0.g) || {}).name || '', d0 = R.length && R[0][0].start ? dayOf(R[0][0].start) : '', d1 = R.length && R[R.length - 1][0].start ? dayOf(R[R.length - 1][0].start) : '';
+      if (it) { const ri = R.findIndex(g => g.some(x => x.id === id));
+        S.tries = { zone: e0.zone, list: ids, sq: (e0.g || '') + '|' + e0.zone, sqName: `${gn ? gn + ' · ' : ''}${e0.zone}`, sqGn: gn || '공격대 기록', sqDay: d0 === d1 ? d0 : `${d0} ~ ${d1}`, sqRange: `${R.length}릴 · ${ids.length}트` };
+        S.tries._rk = ids; S.tries.ril = R.length >= 2 ? ri : null; month = month || it.m; } }
+    openIn(el, id, month || null, who, mode);
+  }
   async function mountSquad(el, go, L0) {
     const L = await sqLoad(); if (!el.isConnected) return;
     const G = sqGroups || [], adm = !!D(), gName = id => (G.find(g => g.id === id) || {}).name || '';
@@ -930,10 +948,7 @@
     const CM = new Map(); shown.forEach(e => { const key = (e.g || '') + '|' + e.zone; if (!CM.has(key)) CM.set(key, { key, g: e.g, zone: e.zone, es: [] }); CM.get(key).es.push(e); });
     // 트라이 번호(n)는 담을 때의 「그 지역 전체 기록 기준」 번호라, 다른 날 · 다른 때 담은 묶음끼리 겹침(1트가 둘) → 화면에선 릴마다 오래된 판부터 1트, 2트…로 다시 매김
     //   한 판의 앞 페이즈(extra)가 따로 담긴 예전 묶음은 그 판에 합침 (같은 판이 두 줄로 안 나오게)
-    const CARDS = [...CM.values()].map(C => { const M = new Map(), ph = new Set(); C.es.forEach(e => (e.ids || []).forEach(x => { if (!x || !x.id) return; (x.extra || []).forEach(q => q && q.id && q.id !== x.id && ph.add(q.id)); if (!M.has(x.id)) M.set(x.id, x); }));
-      const asc = [...M.values()].filter(x => !ph.has(x.id)).sort((a, b) => (a.start || 0) - (b.start || 0) || String(a.id).localeCompare(String(b.id))), R = []; let pv = null;
-      asc.forEach(x => { if (!pv || !x.start || !pv.start || x.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3) R.push([]); const g = R[R.length - 1]; g.push(Object.assign({}, x, { n: g.length + 1 })); pv = x; });
-      const ids = R.flat().reverse();
+    const CARDS = [...CM.values()].map(C => { const { ids, R } = sqReels(C.es);
       return Object.assign(C, { ids, R, last: ids.length ? ids[0].start || 0 : Math.max(...C.es.map(e => e.k || 0)) }); }).sort((a, b) => b.last - a.last);
     const bestOf = A => A.some(x => x.kill) ? '클리어' : (() => { const v = A.map(x => x.pct).filter(x => x != null); return v.length ? Math.min(...v) + '%' : '-'; })();
     const openC = (C, ri) => { const ids = C.ids; if (!ids.length) return; const gn = gName(C.g), R = C.R, d0 = R.length && R[0][0].start ? dayOf(R[0][0].start) : '', d1 = R.length && R[R.length - 1][0].start ? dayOf(R[R.length - 1][0].start) : '';
@@ -1242,5 +1257,5 @@
 
   function openIn(el, id, month, who, mode) { host = el; modeNext = mode || null; openFight(id, month, who); }
 
-  window.JamLive = { _sq: { apply: sqApply, idsOf: sqIdsOf, keep: pruneKeep, pend: sqPend, flush: sqFlush, save: sqSave, publish: sqPublish, summarize, idxUpdate }, pruneOld, PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, setMembers, ckGet, ckSet, canShare: () => !!D(), render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { _sq: { apply: sqApply, idsOf: sqIdsOf, keep: pruneKeep, pend: sqPend, flush: sqFlush, save: sqSave, publish: sqPublish, summarize, idxUpdate }, pruneOld, PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, setMembers, ckGet, ckSet, canShare: () => !!D(), openTry, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();
