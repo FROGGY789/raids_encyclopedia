@@ -392,40 +392,41 @@
       if (stone) { for (let i = 0; i < 5; i++) K.noSh(add(new T.BoxGeometry(0.1 * k, 3 * k, 0.05 * k), S(0x4a4640), Math.cos(i * 1.3) * 2 * k, (4 + i * 2.4) * k, Math.sin(i * 1.3) * 2 * k + 1.8 * k)).rotation.z = i * 0.7; return { top: H.top }; }
       [-1, 1].forEach(sx => add(new T.SphereGeometry(0.18 * k, 6, 5), eyeM(0x203040), sx * 0.5 * k, h[1] + 0.2 * k, h[2] + 1.25 * k)); K.beast(); return { top: H.top }; }
 
-    // 침공 3 — 아바타: 알라그 기계 거미 (낮은 장갑 몸통 · 뒤 배 · 밖으로 굽은 다리 여덟 · 붉은 눈 · 등 포탑 · 파란 동력 줄/핵)
-    if (/아바타|avatar/i.test(n)) { const k = Math.min(r, 16) / 14 * 1.75, mt = S(0xa0a6b2, { metalness: 0.4, roughness: 0.4 }), dk = S(0x4a4e5a, { metalness: 0.35, roughness: 0.45 }), lt = S(0xc6cad4, { metalness: 0.45, roughness: 0.35 }), gl = glowM(0xff3a2a, 0.95), bl = glowM(0x5ad0ff, 0.85);
-      const bd = grp(K, 0, 0, 0); // 몸통(다리는 땅에 붙이고 몸만 살짝 오르내림)
-      const th = add(new T.CylinderGeometry(4.4 * k, 5.2 * k, 2.6 * k, 8), mt, 0, 7 * k, 0.8 * k, bd); th.scale.z = 1.3; add(new T.CylinderGeometry(4.6 * k, 3.2 * k, 1.6 * k, 8), dk, 0, 5 * k, 0.8 * k, bd).scale.z = 1.2;
-      add(new T.SphereGeometry(4.2 * k, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), lt, 0, 8.2 * k, 0.8 * k, bd).scale.set(1, 0.38, 1.3);
-      [-1, 1].forEach(sx => { K.noSh(add(new T.BoxGeometry(0.3 * k, 0.4 * k, 9 * k), bl, sx * 4.85 * k, 7 * k, 0.8 * k, bd)); add(new T.BoxGeometry(0.5 * k, 0.6 * k, 7 * k), dk, sx * 2.2 * k, 9.5 * k, 0.6 * k, bd); });
-      // 앞 감지기: 큰 붉은 눈 하나 + 작은 눈 넷 + 집게
-      add(new T.BoxGeometry(5 * k, 2.6 * k, 3 * k), dk, 0, 6.6 * k, 7.4 * k, bd); add(new T.BoxGeometry(5.6 * k, 0.6 * k, 3.4 * k), mt, 0, 8.1 * k, 7.2 * k, bd);
-      const ey = K.noSh(add(new T.SphereGeometry(1 * k, 14, 10), gl, 0, 6.8 * k, 8.9 * k, bd)); ey.scale.set(1.5, 0.8, 0.5);
-      [[-1.8, 7.4], [1.8, 7.4], [-1.6, 5.8], [1.6, 5.8]].forEach(([x, y]) => K.noSh(add(new T.SphereGeometry(0.38 * k, 8, 6), gl, x * k, y * k, 8.85 * k, bd)));
-      [-1, 1].forEach(sx => cone(K, 0.45 * k, [sx * 1.4 * k, 5.4 * k, 8.4 * k], [sx * 0.8 * k, 3.4 * k, 10.6 * k], lt, bd));
-      // 뒤 배: 마디 장갑 + 파란 띠 + 뒤 배기구
-      cyl(K, 2.2 * k, 2 * k, [0, 7 * k, -3 * k], [0, 8 * k, -5 * k], dk, bd);
-      const ab = add(new T.SphereGeometry(5 * k, 18, 12), mt, 0, 8.6 * k, -9 * k, bd); ab.scale.set(1, 0.72, 1.3);
-      const abR = [[-6.6, dk], [-9, bl], [-11.4, dk]].map(([z, m]) => { const R = 5 * k * Math.sqrt(Math.max(0.05, 1 - Math.pow((z + 9) / 6.5, 2))) * 1.02, o = add(new T.TorusGeometry(R, 0.3 * k, 6, 24), m, 0, 8.6 * k, z * k, bd); o.scale.y = 0.72; if (m === bl) K.noSh(o); return o; });
-      K.noSh(add(new T.CircleGeometry(1.4 * k, 16), bl, 0, 8.6 * k, -15.55 * k, bd)).rotation.y = Math.PI;
-      // 등의 파란 동력 핵
-      ring(K, 1.7 * k, 0.35 * k, dk, 0, 9.4 * k, -3.6 * k, bd); const cc = K.noSh(add(new T.SphereGeometry(1.3 * k, 12, 9), bl, 0, 9.6 * k, -3.6 * k, bd));
-      // 등 포탑: 받침 · 몸 · 쌍포신
-      const tu = grp(K, 0, 9.3 * k, 1.8 * k, bd); add(new T.CylinderGeometry(1.8 * k, 2.1 * k, 1 * k, 10), dk, 0, 0.5 * k, 0, tu); add(new T.BoxGeometry(2.8 * k, 1.5 * k, 3.2 * k), mt, 0, 1.6 * k, 0, tu);
-      [-1, 1].forEach(sx => { cyl(K, 0.32 * k, 0.28 * k, [sx * 0.7 * k, 1.7 * k, 1.2 * k], [sx * 0.7 * k, 1.9 * k, 5.6 * k], dk, tu); K.noSh(add(new T.SphereGeometry(0.22 * k, 6, 5), gl, sx * 0.7 * k, 1.9 * k, 5.7 * k, tu)); });
-      // 다리 여덟: 몸통 옆에서 위로 꺾였다가(무릎) 밖으로 뻗어 땅에 닿음
+    // 침공 3 — 아바타 (공식 그림 기준, 덜 징그럽게 단순화): 둥근 짙은 보라 장갑 몸통 + 하늘색 빛줄 · 위에 금색 돔 다섯(하늘색 띠) · 앞으로 뻗은 굵은 팔 둘(집게) · 아래 짧은 다리 넷
+    if (/아바타|avatar/i.test(n)) { const k = Math.min(r, 16) / 14 * 1.75, ar = S(0x3a3448, { metalness: 0.45, roughness: 0.35 }), ar2 = S(0x524a62, { metalness: 0.45, roughness: 0.35 }), au = S(0xc89a3c, { metalness: 0.7, roughness: 0.28 }), cy = glowM(0x45e6ff, 0.95), cy2 = glowM(0x45e6ff, 0.55);
+      const bd = grp(K, 0, 0, 0);
+      // 몸통: 둥근 구 (앞뒤로 살짝 납작) + 앞판
+      const core = add(new T.SphereGeometry(6 * k, 24, 16), ar, 0, 10 * k, 0, bd); core.scale.set(1, 0.95, 0.85);
+      { const fp = add(new T.SphereGeometry(3.4 * k, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), ar2, 0, 9.2 * k, 3.6 * k, bd); fp.rotation.x = Math.PI / 2; fp.scale.set(1, 0.55, 1.15); }
+      // 하늘색 빛줄: 몸통 둘레 두 줄 + 앞판 동그라미 셋
+      const bands = [8.2, 11.6].map(y => { const R = 6 * k * Math.sqrt(Math.max(0.1, 1 - Math.pow((y * k - 10 * k) / (5.7 * k), 2))); const o = K.noSh(add(new T.TorusGeometry(R * 1.01, 0.16 * k, 6, 40), cy2, 0, y * k, 0, bd)); o.rotation.x = Math.PI / 2; o.scale.y = 0.86; return o; });
+      const dots = [-1, 0, 1].map(i => K.noSh(add(new T.TorusGeometry(0.42 * k, 0.12 * k, 6, 16), cy, i * 1.05 * k, 8.8 * k, 5.65 * k, bd)));
+      // 위 금색 돔 다섯 + 하늘색 띠
+      const domes = [[0, 1.6], [-3.2, 0.6], [3.2, 0.6], [-1.8, -2.6], [1.8, -2.6]].map(([x, z], i) => { const h = 10 + Math.sqrt(Math.max(1, 34 - x * x - z * z * 1.3)) + 1.4;
+        add(new T.CylinderGeometry(1.5 * k, 1.75 * k, 2.4 * k, 16), ar2, x * k, (h - 1.6) * k, z * k, bd);
+        add(new T.SphereGeometry(1.6 * k, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), au, x * k, (h - 0.4) * k, z * k, bd).scale.y = 1.15;
+        const b = K.noSh(add(new T.TorusGeometry(1.62 * k, 0.18 * k, 6, 22), cy, x * k, (h - 0.2) * k, z * k, bd)); b.rotation.x = Math.PI / 2; return b; });
+      // 팔 둘: 어깨에서 옆으로 나갔다가 앞으로 굽어 집게 (굵고 매끈하게)
+      const arms = [];
+      [-1, 1].forEach(sx => { const a = grp(K, sx * 5.6 * k, 11 * k, 0.5 * k, bd);
+        add(new T.SphereGeometry(1.7 * k, 14, 10), ar2, 0, 0, 0, a);
+        const el = [sx * 4.2 * k, 0.6 * k, 3.6 * k], wr = [sx * 2.6 * k, -3.2 * k, 9.4 * k];
+        cyl(K, 1.15 * k, 1 * k, [0, 0, 0], el, ar, a); add(new T.SphereGeometry(1.1 * k, 12, 9), ar2, el[0], el[1], el[2], a);
+        cyl(K, 1 * k, 0.8 * k, el, wr, ar, a); K.noSh(cyl(K, 0.14 * k, 0.14 * k, [el[0], el[1] + 0.95 * k, el[2]], [wr[0], wr[1] + 0.8 * k, wr[2]], cy, a));
+        add(new T.SphereGeometry(0.95 * k, 12, 9), ar2, wr[0], wr[1], wr[2], a); [-0.6, 0.6].forEach(d => cone(K, 0.42 * k, [wr[0] + d * k, wr[1], wr[2]], [wr[0] + d * 1.5 * k, wr[1] - 0.8 * k, wr[2] + 2.2 * k], ar2, a));
+        arms.push([a, sx]); });
+      // 다리 넷: 몸통 아래 짧게
       const legs = [];
-      [-1, 1].forEach(sx => [[3.4, 5.4], [1.2, 1.8], [-1, -1.8], [-3.2, -5.6]].forEach(([zh, dz], i) => {
-        const l = grp(K, sx * 4.3 * k, 6.6 * k, (zh + 0.8) * k), kn = [sx * 6 * k, 5.4 * k, dz * 0.45 * k], ft = [sx * 9.6 * k, -6.4 * k, dz * 0.9 * k];
-        add(new T.SphereGeometry(1.3 * k, 10, 8), lt, 0, 0, 0, l); cyl(K, 1.05 * k, 0.8 * k, [0, 0, 0], kn, mt, l); K.noSh(cyl(K, 0.16 * k, 0.16 * k, [sx * 0.5 * k, 0.75 * k, 0], [kn[0], kn[1] + 0.6 * k, kn[2]], bl, l));
-        add(new T.SphereGeometry(1.05 * k, 10, 8), dk, kn[0], kn[1], kn[2], l); cyl(K, 0.8 * k, 0.38 * k, kn, ft, dk, l);
-        const kp = add(new T.BoxGeometry(1.2 * k, 1.6 * k, 0.5 * k), mt, kn[0], kn[1] + 0.4 * k, kn[2], l); kp.rotation.y = Math.atan2(kn[0], kn[2]);
-        add(new T.CylinderGeometry(0.3 * k, 0.8 * k, 0.7 * k, 6), dk, ft[0], ft[1] + 0.3 * k, ft[2], l);
-        legs.push([l, sx, i]); }));
-      anims.push(t => { bd.position.y = 0.25 * k * Math.sin(t * 1.6 + ph);
-        legs.forEach(([l, sx, i]) => { const q = t * 1.6 + ph + i * 1.1 + (sx > 0 ? Math.PI : 0); l.rotation.z = sx * 0.035 * Math.sin(q); l.rotation.y = 0.05 * Math.sin(q + 0.8); });
-        tu.rotation.y = 0.5 * Math.sin(t * 0.5 + ph); cc.scale.setScalar(0.85 + 0.2 * Math.sin(t * 3 + ph)); ey.material.opacity = 0.7 + 0.3 * Math.sin(t * 5); abR[1].material.opacity = 0.45 + 0.4 * Math.abs(Math.sin(t * 2 + ph)); });
-      K.beast(); return { top: 14 * k, ls: 7 }; }
+      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz], i) => { const l = grp(K, sx * 2.6 * k, 5.6 * k, sz * 2.2 * k, bd);
+        cyl(K, 0.75 * k, 0.6 * k, [0, 0, 0], [sx * 1.6 * k, -2.6 * k, sz * 1.2 * k], ar, l);
+        cyl(K, 0.6 * k, 0.35 * k, [sx * 1.6 * k, -2.6 * k, sz * 1.2 * k], [sx * 1.9 * k, -5.4 * k, sz * 1.6 * k], ar2, l);
+        legs.push([l, i]); });
+      anims.push(t => { bd.position.y = 0.22 * k * Math.sin(t * 1.4 + ph);
+        arms.forEach(([a, sx], i) => { a.rotation.x = 0.07 * Math.sin(t * 1.1 + ph + i * 1.7); a.rotation.z = sx * 0.04 * Math.sin(t * 0.8 + ph + i); });
+        legs.forEach(([l, i]) => { l.rotation.x = 0.05 * Math.sin(t * 1.4 + ph + i * 1.6); });
+        domes.forEach((b, i) => { b.material.opacity = 0.65 + 0.3 * Math.abs(Math.sin(t * 2 + ph + i * 0.7)); });
+        bands.forEach(b => { b.material.opacity = 0.4 + 0.25 * Math.abs(Math.sin(t * 1.5 + ph)); }); dots.forEach((d, i) => { d.material.opacity = 0.6 + 0.4 * Math.sin(t * 3 + i); }); });
+      K.beast(); return { top: 16 * k, ls: 7 }; }
     if (/지뢰|mine/i.test(n)) { const k = r / 8 * 0.8, mt = S(0x4a4e56, { metalness: 0.7, roughness: 0.3 }); add(new T.SphereGeometry(2 * k, 14, 10), mt, 0, 2 * k, 0);
       for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; cone(K, 0.3 * k, [Math.cos(a) * 1.8 * k, 2 * k, Math.sin(a) * 1.8 * k], [Math.cos(a) * 3 * k, 2 * k, Math.sin(a) * 3 * k], mt); }
       const l = K.noSh(add(new T.SphereGeometry(0.5 * k, 8, 6), glowM(0xff2a2a, 1), 0, 4.1 * k, 0)); anims.push(t => { l.visible = Math.sin(t * 8 + ph) > 0; }); return { top: 5 * k }; }
