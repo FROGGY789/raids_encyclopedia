@@ -83,7 +83,7 @@
 .jmk .toast.on{opacity:1;transform:translate(-50%,0)}
 .jmk .toast{z-index:95}.jmk .toast.lk{pointer-events:auto;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px 10px;width:max-content;max-width:calc(100vw - 32px);text-align:center;border-radius:18px}.jmk .toast:not(.on){pointer-events:none}
 .jmk .toast button{all:unset;cursor:pointer;color:#cdb8ff;text-decoration:underline;text-underline-offset:3px;font-weight:700}
-.jmk .seg .tcnt{display:inline-flex;align-items:center;justify-content:center;height:18px;box-sizing:border-box;line-height:1;min-width:18px;padding:0 6px;border-radius:999px;background:#efecff;color:#4b3bd6;font-size:11px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.jmk .seg .tcnt{display:inline-flex;align-items:center;justify-content:center;height:18px;box-sizing:border-box;line-height:1;min-width:18px;padding:.5px 6.5px 0 5.5px;transform:translateY(.25px);border-radius:999px;background:#efecff;color:#4b3bd6;font-size:11px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
 .jmk .seg button.on .tcnt{background:#ffffff33;color:#fff}
 .jmk img.ii{width:100%;height:100%;object-fit:contain;border-radius:inherit;display:block}
 .jmk .foot{margin-top:16px;font-size:12px;color:var(--sub);line-height:1.6}
