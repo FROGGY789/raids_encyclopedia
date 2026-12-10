@@ -771,8 +771,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     tab = 'cmp'; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     const arr = pulls.map(p => ({ act: 1, month: p.month, at: p.start, deaths: p.deaths, r: { code: p.id }, f: { id: 1, kill: p.result === 'kill', fightPercentage: p.result === 'kill' ? 0 : (p.bossPct != null ? p.bossPct : null), startTime: 0, endTime: p.dur } }));
     const C = cmpCtx = { zone, boss: zone, arr, act: 1 };
-    const cache = lsGet(ACT_CMP, {});
-    const rowsOf = () => arr.map((x, i) => ({ i: i + 1, x, s: cache[x.r.code] || null }));
+    const cache = lsGet(ACT_CMP, {}), SV = actV(), okC = c => !!(c && c.sv === SV); // 점수 규칙 버전이 다른 예전 계산은 다시
+    const rowsOf = () => arr.map((x, i) => ({ i: i + 1, x, s: okC(cache[x.r.code]) ? cache[x.r.code] : null }));
     // 보던 판이 있으면 위 메뉴(트라이 비교 · 전투 리포트 · 개인 코칭)를 그대로 보여 줌 → 언제든 그 판으로 돌아감
     const modeBar = from ? `<div class="jf" style="padding:0;margin:0 0 12px"><div class="jmode" role="group" aria-label="보기"><button type="button" aria-pressed="true">📊 트라이 비교<small>${from.all ? '이 목록의 트라이 전부' : '공격대에 담은 판만'}</small></button>${window.JamFB ? '<button type="button" data-fm="fb" aria-pressed="false">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>' : ''}<button type="button" data-fm="party" aria-pressed="false">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-fm="coach" aria-pressed="false">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div></div>` : '';
     bd.innerHTML = `<div class="cmp${from ? ' cmpj' : ''}"><div class="row ctop" style="margin:0 0 2px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px"><button type="button" class="back">← 기록으로</button>${from ? `<h2 class="ctt">${esc(String(zone).replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, ''))}</h2><span class="meta">${esc(zone)} · 트라이 ${arr.length}번 비교</span>` : ''}</div>${modeBar}
@@ -784,7 +784,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     bd.querySelectorAll('[data-fm]').forEach(b => b.addEventListener('click', () => { if (window.JamFight.glassMove) { bd.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); window.JamFight.glassMove(bd.querySelector('.jmode'), b); } cmpCtx = null; tab = 'fight'; window.JamLive.setBack(() => show('logs')); window.JamLive.openIn(bd, from.id, from.month, from.who, b.dataset.fm); }));
     const pg = bd.querySelector('.prog');
     drawCompare(rowsOf());
-    const todo = arr.filter(x => !cache[x.r.code]);
+    const todo = arr.filter(x => !okC(cache[x.r.code]));
     for (let k = 0; k < todo.length; k++) {
       if (cmpCtx !== C) return;
       if (pg) pg.textContent = `점수 계산 중 ${k + 1} / ${todo.length}…`;
@@ -792,7 +792,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       try {
         const sum = await window.JamLive.getSum(x.r.code, x.month);
         const meN = ((sum.players || []).find(p => p.me) || {}).name || sum.me || '';
-        const y = await window.JamFight.analyzeOnly({ code: sum.id, fid: 1, gql: window.JamActFight.build(sum), cfg: { name: meN }, party: true, noStore: true });
+        const y = await window.JamFight.scoreAct(sum, meN); // 대시보드·전투 화면과 같은 계산 경로
         if (y) cache[x.r.code] = y;
       } catch (e) {}
       if (k % 3 === 2 || k === todo.length - 1) { lsSet(ACT_CMP, cache); if (cmpCtx === C) drawCompare(rowsOf()); }
@@ -1017,7 +1017,12 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   const colorOf = (() => { const m = new Map(); return k => { if (!m.has(k)) m.set(k, m.size % PASTEL.length); return m.get(k); }; })();
   /* ---------- 대시보드(ACT): 공대원 각자의 점수 흐름 ----------
    * ACT 전투마다 파티 전원을 같은 기준으로 한 번 분석해 이 PC에 저장(분석은 FFLogs 를 안 써서 공짜). 규칙이 바뀌면 ACT_V 를 올려 다시 계산 */
-  const ACT_V = 7, ACT_SC = 'jamkeon.act.scores', WHO_D = 'jamkeon.dash.who';
+  // 점수 저장 칸 이름·버전은 review-fight.js(JamFight) 하나에서 — 트라이 비교(act-live.js)와 같은 값
+  // 점수 저장 칸·규칙 버전은 review-fight.js(JamFight) 하나에만 둠 — act-live.js 파티 점수와 같은 값 (review.js 가 먼저 불려서 쓸 때 읽음)
+  const actSC = () => (window.JamFight && window.JamFight.ACT_SC) || 'jamkeon.act.scores', WHO_D = 'jamkeon.dash.who';
+  const actV = () => (window.JamFight && window.JamFight.SCORE_V) || 0;
+  // 점수 설명 (review-fight.js scoreOf 의 실제 항목과 맞춤)
+  const SCORE_DESC = '실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD 적용·재사용 기술·기믹 처리·딜사이클·생존·시너지 맞추기(+ 힐러는 오버힐, 그 밖엔 도트 유지)를 100점으로 매김. 기믹 실수는 맞은 횟수가 아니라 실수한 번 수로, 전멸이 시작된 뒤 일은 안 셈.';
   let actBusy = false;
   async function actScores(onProg) {
     // 대시보드는 공격대에 넣은 판만 기준 (내 기록은 7일 지나면 지워지고, 공격대 판은 영구 보관)
@@ -1025,7 +1030,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     (SQ || []).forEach(e => (e.ids || []).forEach(x => { if (!x || !x.id || seen.has(x.id)) return; seen.add(x.id);
       L.push({ id: x.id, month: x.m, start: x.start, dur: x.dur, zone: e.zone, boss: e.zone, kind: window.JamLive.zoneKind(e.zone), result: x.kill ? 'kill' : 'wipe', bossPct: x.pct }); }));
     L.sort((p, q) => q.start - p.start);
-    const C = lsGet(ACT_SC, {}); const todo = L.filter(r => !C[r.id] || C[r.id].v !== ACT_V);
+    // 버전이 다르거나 · 지난번에 오류로 못 낸 판(err)은 다시 계산 (잠깐 못 읽은 걸 영원히 기억하지 않게)
+    const ACT_V = actV(), C = lsGet(actSC(), {}); const todo = L.filter(r => !C[r.id] || C[r.id].v !== ACT_V || C[r.id].err);
     if (todo.length && !actBusy) {
       actBusy = true;
       try {
@@ -1034,13 +1040,13 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
           try {
             const sum = await window.JamLive.getSum(r.id, r.month);
             const meN = ((sum.players || []).find(p => p.me) || {}).name || sum.me || '';
-            const x = await window.JamFight.analyzeOnly({ code: sum.id, fid: 1, gql: window.JamActFight.build(sum), cfg: { name: meN }, party: true, noStore: true });
+            const x = await window.JamFight.scoreAct(sum, meN); // 전투 화면과 같은 계산 경로
             const kind = r.kind || window.JamLive.zoneKind(r.zone);
             C[r.id] = { v: ACT_V, id: r.id, month: r.month, at: r.start, zone: r.zone, kind, boss: kind === '던전' ? (r.boss || r.zone) : r.zone, fightBoss: r.boss, kill: r.result === 'kill', pct: r.bossPct, dur: r.dur, me: meN, party: x ? x.party : [] };
           } catch (e) { C[r.id] = { v: ACT_V, id: r.id, err: e.message, party: [] }; }
-          if (i % 5 === 4) lsSet(ACT_SC, C);
+          if (i % 5 === 4) lsSet(actSC(), C);
         }
-      } finally { actBusy = false; lsSet(ACT_SC, C); }
+      } finally { actBusy = false; lsSet(actSC(), C); }
     }
     return { C, L };
   }
@@ -1138,7 +1144,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         <p class="dlab">콘텐츠</p>${[...bosses.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" class="dli${dashFilter === k ? ' on' : ''}" data-f="${esc(k)}"><i style="background:${DOT[colorOf(k)]}"></i>${esc(k)}<span>${n}</span></button>`).join('')}</aside>
       <div class="dmain">
       <h2 class="dtitle">${esc([actMode && who !== '나' ? who : '', dashJob, dashFilter].filter(Boolean).join(' · ') || (actMode && who !== '나' ? who + '의 전투 기록' : '나의 전투 기록'))}</h2>
-      <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·생존·시너지를 100점으로 매김.` : (actMode ? `공격대에 넣은 판만 모아서 ${who === '나' ? '내' : esc(who) + '의'} 기준으로 점수 매겨 모아 본 곳. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·딜사이클·생존·시너지를 100점으로 매김. 왼쪽에서 사람·직업·콘텐츠를 고르면 그것만 봄.` : 'FFLogs 에 올라간 내 보스 전투를 점수로 모아 본 곳. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·생존·시너지를 100점으로 매김. 왼쪽에서 콘텐츠를 고르면 그 전투만 봄.')}</p>
+      <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름. ${SCORE_DESC}` : (actMode ? `공격대에 넣은 판만 모아서 ${who === '나' ? '내' : esc(who) + '의'} 기준으로 점수 매겨 모아 본 곳. ${SCORE_DESC} 왼쪽에서 사람·직업·콘텐츠를 고르면 그것만 봄.` : `FFLogs 에 올라간 내 보스 전투를 점수로 모아 본 곳. ${SCORE_DESC} 왼쪽에서 콘텐츠를 고르면 그 전투만 봄.`)}</p>
       ${actMode && who === '나' && renderDash.team && renderDash.team.length ? teamTable(renderDash.team) : ''}
       ${actMode ? '<div class="dbar" style="margin-bottom:6px"><button type="button" class="dbtn wkrep">주간 공대 리포트 →</button><span class="hint">이번 주 공대원 점수 변화 · 각자 고칠 것 1개 · 디스코드에 붙여 넣을 글</span></div>' : ''}
       <div class="dbar"><span class="hint">${list.length ? `점수가 매겨진 전투 ${list.length}개` : '아직 점수가 매겨진 전투가 없음'}${missing.length ? ` · 아직 분석 안 한 보스 전투 ${missing.length}개` : ''}</span>

@@ -324,13 +324,14 @@
   // 저장 안 한 전투 기록 (실시간 탭에 이유 표시)
   function skip(F, why) { if (S.batch) return; S.skips = [{ t: F.start, zone: F.zone && F.zone.name, why }].concat(S.skips || []).slice(0, 8); }
   // 해석기 버전 — 고칠 때마다 올림. 화면 · 저장 파일에 남아서 어느 해석기로 저장됐는지 알 수 있음
-  const PARSER_V = '12-07·2';
+  const PARSER_V = '12-10·1'; // 12-10: 전멸 신호가 온 판은 보스가 쓰러져 있어도 전멸로
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
     // 전멸 = 게임의 전멸 신호 or 파티 절반 이상 사망. 그게 아닌데 보스 피가 10% 미만이면 잡은 것(마지막 일격 줄을 못 받은 경우)
+    // 게임 신호가 있으면 그게 정답: 전멸 신호가 왔는데 보스 하나가 쓰러졌다고(보스 여럿인 페이즈) 클리어로 바꾸지 않음
     const wiped = F.result === 'wipe' || F.deaths.length >= Math.ceil(players.length / 2);
-    const result = F.result === 'kill' || bossPct === 0 || boss.dead || (!wiped && bossPct != null && bossPct < 10) ? 'kill' : 'wipe';
+    const result = F.result === 'kill' ? 'kill' : F.result === 'wipe' ? 'wipe' : (bossPct === 0 || boss.dead || (!wiped && bossPct != null && bossPct < 10)) ? 'kill' : 'wipe';
     const hitCount = {}; F.hits.forEach((set, k) => { const n = k.split('@')[0]; hitCount[n] = hitCount[n] || []; hitCount[n].push(set.size); });
     const P = players.map(p => {
       const a = S.actors.get(p.id) || {};
@@ -354,19 +355,16 @@
   const rowOf = sum => ({ zin: sum.zin, wiped: sum.wiped, id: sum.id, start: sum.start, dur: sum.dur, zone: sum.zone && sum.zone.name, kind: sum.kind, deaths: (sum.deaths || []).length, pt: ptOf(sum), mn: (sum.players.find(p => p.me) || {}).name || sum.me || '', boss: sum.boss, bossPct: sum.bossPct, hp: hpOf(sum), result: sum.result, month: sum.month, me: (sum.players.find(p => p.me) || {}).job || '' });
   // 그 전투에서 가장 센 적의 최대 HP — 던전에서 보스/쫄 가르는 데 씀
   function hpOf(f) { return Math.max(0, ...((f && f.enemies) || []).map(e => +e.max || 0)); }
+  /* 목록(index.json) 고치기: 저장 직전에 저장소의 최신 목록을 읽어 fn(list) 로 고친 뒤 저장.
+   * 사이에 다른 PC·탭이 저장했으면(409/422) 다시 읽어 다시 고침 → 남의 줄을 덮어써서 지우지 않음. fn 이 null 을 주면 저장 안 함 */
+  function idxUpdate(data, fn, msg) {
+    return data.put('index.json', null, msg, cur => { const next = fn(((cur && cur.list) || []).slice()); return next ? JSON.stringify({ v: 1, list: next }) : null; });
+  }
   async function saveRemote(sum) {
     const data = D(); if (!data) throw new Error('관리자 로그인 필요');
     await data.put(`fights/${sum.month}/${sum.id}.json`, JSON.stringify(sum), '전투 기록: ' + sum.title);
-    for (let k = 0; k < 3; k++) { // 목록 갱신 (동시에 저장될 때를 대비해 몇 번 재시도)
-      try {
-        const cur = await data.getJson('index.json');
-        const list = (cur && cur.list) || [];
-        const row = rowOf(sum);
-        const next = [row].concat(list.filter(x => x.id !== sum.id)).sort((a, b) => b.start - a.start);
-        await data.put('index.json', JSON.stringify({ v: 1, list: next }), '전투 목록 갱신');
-        return;
-      } catch (e) { if (k === 2) throw e; await new Promise(r => setTimeout(r, 800)); }
-    }
+    const row = rowOf(sum);
+    await idxUpdate(data, list => [row].concat(list.filter(x => x.id !== sum.id)).sort((a, b) => b.start - a.start), '전투 목록 갱신');
   }
 
   /* ---------- 연결 ---------- */
@@ -448,9 +446,8 @@
     const flush = async () => {
       const add = ok.slice(done); if (!add.length) return;
       if (prog) prog('전투 목록 갱신 중');
-      const now = await data.getJson('index.json').catch(() => null), L2 = (now && now.list) || [];
-      const next = add.map(rowOf).concat(L2.filter(x => !add.some(f => f.id === x.id))).sort((a, b) => b.start - a.start);
-      await data.put('index.json', JSON.stringify({ v: 1, list: next }), `지난 로그 가져오기: 전투 ${add.length}개`);
+      const ids = new Set(add.map(f => f.id)), rows = add.map(rowOf);
+      await idxUpdate(data, L2 => rows.concat(L2.filter(x => !ids.has(x.id))).sort((a, b) => b.start - a.start), `지난 로그 가져오기: 전투 ${add.length}개`);
       done = ok.length; listCache = null; add.forEach(queueTryLog); refreshViews();
     };
     for (let i = 0; i < fresh.length; i++) {
@@ -683,38 +680,104 @@
   // 예전 목록 줄에 파티 정보가 없으면 전투 파일을 읽어 채우고, 다 채우면 목록 파일도 갱신
   let fillP = null, fillH = null;
   /* 공격대: 「몇월 며칠 극 타이탄 3트~24트」처럼 트라이 묶음을 골라 담아 둠. 기록 저장소 squad.json (관리자) · 못 쓰면 이 PC에만 */
-  const SQ_KEY = 'jamkeon.live.squad2', SQG_KEY = 'jamkeon.live.squadGroups'; let sqList = null, sqGroups = null;
-  async function sqLoad() {
-    if (sqList) return sqList;
+  const SQ_KEY = 'jamkeon.live.squad2', SQG_KEY = 'jamkeon.live.squadGroups', SQP_KEY = 'jamkeon.live.squadPend'; let sqList = null, sqGroups = null, sqAt = 0;
+  const SQ_TTL = 60000; // 1분 지나면 저장소에서 다시 읽음 (다른 탭·PC가 담은 묶음도 보이게)
+  // 묶음 하나의 전투 id 들 — 여러 페이즈 판이면 앞 페이즈(extra: [{ id, m }])까지
+  const sqIdsOf = e => ((e && e.ids) || []).flatMap(x => (x && x.id ? [x].concat(x.extra || []) : [])).filter(x => x && x.id);
+  const mergeById = (a, b) => { const M = new Map(); (a || []).concat(b || []).forEach(x => { if (x && x.id) M.set(x.id, Object.assign({}, M.get(x.id), x)); }); return [...M.values()]; };
+  /* 공격대 목록 바꾸기 = 명령(op)으로 저장: { q: 명령 번호, add: [묶음], del: [묶음 k], groups: [공대(추가·수정)], delG: [공대 id] }
+   * 저장할 때마다 저장소의 최신 목록 위에 명령을 다시 적용(합침) → 오래 열어 둔 탭에서 저장해도 다른 탭·PC가 담은 묶음이 안 지워짐
+   * add: 같은 k 묶음이 이미 있으면 전투 id 는 합집합 (판을 빼는 건 del 로만) */
+  function sqApply(base, ops) {
+    let list = ((base && base.list) || []).map(e => Object.assign({}, e)), groups = ((base && base.groups) || []).map(g => Object.assign({}, g));
+    (ops || []).forEach(op => {
+      if (op.del && op.del.length) { const ks = new Set(op.del); list = list.filter(e => !ks.has(e.k)); }
+      (op.add || []).forEach(a0 => {
+        const a = Object.assign({}, a0); delete a.pend;
+        const i = list.findIndex(e => e.k === a.k); if (i < 0) { list.unshift(a); return; }
+        const ex = list[i], M = new Map();
+        (ex.ids || []).concat(a.ids || []).forEach(x => { if (!x || !x.id) return; const o = M.get(x.id); M.set(x.id, o ? Object.assign({}, o, x, { extra: mergeById(o.extra, x.extra) }) : x); });
+        list[i] = Object.assign({}, ex, a, { ids: [...M.values()] });
+      });
+      if (op.delG && op.delG.length) { const gs = new Set(op.delG); groups = groups.filter(g => !gs.has(g.id)); list = list.map(e => (gs.has(e.g) ? Object.assign({}, e, { g: '' }) : e)); }
+      (op.groups || []).forEach(g => { const i = groups.findIndex(x => x.id === g.id); if (i < 0) groups.push(Object.assign({}, g)); else groups[i] = Object.assign({}, groups[i], g); });
+    });
+    return { v: 2, list, groups };
+  }
+  const sqPend = () => { const q = lsGet(SQP_KEY, []); return Array.isArray(q) ? q : []; };
+  // 화면에 쓸 목록: 저장소 목록 + 아직 저장 못 한 명령 (그 묶음엔 pend 표시)
+  function sqSetView(base) {
+    const ops = sqPend(), v = sqApply(base, ops), pk = new Set(ops.flatMap(op => (op.add || []).map(a => a.k)));
+    v.list.forEach(e => { if (pk.has(e.k)) e.pend = 1; });
+    sqList = v.list; sqGroups = v.groups; lsSet(SQ_KEY, v.list); lsSet(SQG_KEY, v.groups); return v;
+  }
+  async function sqLoad(fresh) {
+    if (sqList && !fresh && Date.now() - sqAt < SQ_TTL) return sqList;
     let L = null; const d = D();
     let G = null;
-    if (d) { try { const j = await d.getJson('squad.json'); L = (j && j.list) || []; G = (j && j.groups) || []; } catch (e) { L = null; } }
+    if (d) { try { const j = await d.getJson('squad.json'); sqSetView(j); sqAt = Date.now(); if (sqPend().length) sqFlush(); return sqList; } catch (e) { L = null; } }
     else if (window.JamVisitor && window.JamVisitor.has()) { try { const j = await window.JamVisitor.readEnc('squad-list.enc'); L = (j && j.list) || []; G = (j && j.groups) || []; } catch (e) { L = null; } }
-    if (!L) { L = lsGet(SQ_KEY, []); G = lsGet(SQG_KEY, []); } else { lsSet(SQ_KEY, L); lsSet(SQG_KEY, G || []); }
-    sqGroups = G || [];
+    if (!L) { if (sqList) return sqList; L = lsGet(SQ_KEY, []); G = lsGet(SQG_KEY, []); } else { lsSet(SQ_KEY, L); lsSet(SQG_KEY, G || []); }
+    sqGroups = G || []; sqAt = Date.now();
     return (sqList = L);
   }
-  async function sqSave(L, G) { sqList = L; if (G) sqGroups = G; G = sqGroups || []; lsSet(SQ_KEY, L); lsSet(SQG_KEY, G); const d = D(); if (d) { try { await d.put('squad.json', JSON.stringify({ v: 2, list: L, groups: G }), '공격대 기록'); } catch (e) { return false; } sqPublish(L, G); } return true; }
-  /* 방문자용 공개: 공격대 묶음 목록 + 그 전투 파일들을 방문자 열쇠로 암호화해서 사이트에 올림 (이미 올린 전투는 건너뜀) */
+  // 명령 하나 저장. 저장소에 못 쓰면 이 PC에 남겨 두고(pend) 나중에 다시 저장 → false
+  async function sqSave(op) {
+    op = Object.assign({ q: Date.now().toString(36) + Math.random().toString(36).slice(2, 7) }, op);
+    const d = D();
+    if (!d) { const v = sqApply({ list: sqList || lsGet(SQ_KEY, []), groups: sqGroups || lsGet(SQG_KEY, []) }, [op]); sqList = v.list; sqGroups = v.groups; lsSet(SQ_KEY, v.list); lsSet(SQG_KEY, v.groups); return true; } // 관리자 아님: 이 PC에만 (예전과 같음)
+    lsSet(SQP_KEY, sqPend().concat([op]));
+    sqSetView({ list: (sqList || lsGet(SQ_KEY, [])).filter(e => !e.pend), groups: sqGroups || lsGet(SQG_KEY, []) }); // 화면엔 바로 반영
+    return sqFlush();
+  }
+  // 쌓인 명령을 저장소에 (최신 목록을 읽어 합친 뒤 저장 · 충돌하면 다시 읽어 다시 합침)
+  let sqBusy = null;
+  function sqFlush() {
+    const d = D(); if (!d) return Promise.resolve(false);
+    sqBusy = (sqBusy || Promise.resolve()).then(async () => {
+      const ops = sqPend(); if (!ops.length) return true;
+      let merged = null;
+      try { await d.put('squad.json', null, '공격대 기록', cur => { merged = sqApply(cur, ops); return JSON.stringify(merged); }); }
+      catch (e) { return false; }
+      const sent = new Set(ops.map(o => o.q)); lsSet(SQP_KEY, sqPend().filter(o => !sent.has(o.q))); // 그사이 새로 쌓인 명령만 남김
+      sqSetView(merged); sqAt = Date.now();
+      sqPublish(merged);
+      return true;
+    }).catch(() => false);
+    return sqBusy;
+  }
+  setInterval(() => { if (D() && sqPend().length && !document.hidden) sqFlush(); }, 5 * 60000); // 저장 못 한 묶음은 5분마다 다시
+  /* 방문자용 공개: 공격대 묶음 목록 + 그 전투 파일들을 방문자 열쇠로 암호화해서 사이트에 올림 (이미 올린 전투는 건너뜀)
+   * 숨긴 공대 · 공격대에서 뺀 판의 암호문(squad-f-<id>.enc)은 사이트에서 지움
+   * src = 방금 저장한 공격대 목록 { list, groups } — 없으면 저장소에서 새로 읽음 (못 읽으면 아무것도 안 함) */
   const PUB_KEY = 'jamkeon.squadPub'; let pubBusy = null;
-  function sqPublish(L, G) {
-    const A = window.JamAdmin, V = window.JamVisitor; if (!A || !A.on || !A.save || !V) return;
+  function sqPublish(src) {
+    const A = window.JamAdmin, V = window.JamVisitor; if (!A || !A.on || !A.save || !V) return Promise.resolve(false);
     pubBusy = (pubBusy || Promise.resolve()).then(async () => {
       if (!(await V.ensure())) return false;
+      const data = D(); let j = src;
+      if (!j) { try { j = await data.getJson('squad.json'); } catch (e) { return false; } }
+      if (!j || !Array.isArray(j.list)) return false;
       // 숨긴 공대(hide)는 방문자 목록 · 전투 파일에서 뺌
-      const Gs = G || [], hid = new Set(Gs.filter(g => g.hide).map(g => g.id));
-      L = L.filter(e => !hid.has(e.g)); G = Gs.filter(g => !g.hide);
-      const done = new Set(lsGet(PUB_KEY, [])), data = D();
-      for (const e of L) for (const x of e.ids || []) {
-        if (done.has(x.id)) continue;
-        try { const f = await data.getJson(`fights/${x.m}/${x.id}.json`); if (f) { await A.save(`squad-f-${x.id}.enc`, await V.encrypt(f), '공격대 기록(암호화) 공개', '공격대 기록 공개 중…'); done.add(x.id); lsSet(PUB_KEY, [...done]); } } catch (err) {}
+      const Gs = j.groups || [], hid = new Set(Gs.filter(g => g.hide).map(g => g.id));
+      const L = j.list.filter(e => !hid.has(e.g)).map(e => { const c = Object.assign({}, e); delete c.pend; return c; }), G = Gs.filter(g => !g.hide);
+      const want = new Map(); L.forEach(e => sqIdsOf(e).forEach(x => want.set(x.id, x.m)));
+      // 이미 올라가 있는지는 사이트 파일 목록으로 확인 (못 읽으면 이 브라우저 기록으로)
+      let have = null; if (A.bulk) { try { await A.bulk(async o => { have = new Set(o.paths); return null; }); } catch (e) { have = null; } }
+      const done = new Set(lsGet(PUB_KEY, []));
+      for (const [id, m] of want) {
+        if (have ? have.has(`squad-f-${id}.enc`) : done.has(id)) { done.add(id); continue; }
+        try { const f = await data.getJson(`fights/${m}/${id}.json`); if (f) { await A.save(`squad-f-${id}.enc`, await V.encrypt(f), '공격대 기록(암호화) 공개', '공격대 기록 공개 중…'); done.add(id); lsSet(PUB_KEY, [...done]); } } catch (err) {}
       }
       try { await A.save('squad-list.enc', await V.encrypt({ v: 2, list: L, groups: G || [] }), '공격대 목록(암호화) 공개', '공격대 기록 방문자 공개 완료 · 반영까지 1~2분'); } catch (err) { return false; }
+      // 숨기거나 뺀 판의 암호문 지우기 (목록을 먼저 올린 뒤라 방문자 화면에서 깨진 링크가 안 생김)
+      if (A.bulk) { try { await A.bulk(async o => { const del = o.paths.filter(p => { const m = /^squad-f-(.+)\.enc$/.exec(p); return !!m && !want.has(m[1]); }); return del.length ? { del } : null; }, null, '공격대 기록(암호화) 정리: 숨기거나 뺀 판 지움'); } catch (err) {} }
+      lsSet(PUB_KEY, [...done].filter(id => want.has(id)));
       return true;
-    });
+    }).catch(() => false);
     return pubBusy;
   }
-  const isSq = r => { const id = r && r.id; return !!id && (sqList || lsGet(SQ_KEY, [])).some(e => (e.ids || []).some(x => x.id === id)); };
+  const isSq = r => { const id = r && r.id; return !!id && (sqList || lsGet(SQ_KEY, [])).some(e => sqIdsOf(e).some(x => x.id === id)); };
   const dayOf = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
   // 던전 줄에 적 최대 HP(hp)가 없으면 전투 파일에서 채움 (보스만 보여 주려고). 뒤에서 돌리고 다 되면 다시 그림
   function fillHp(L) {
@@ -724,7 +787,7 @@
       const got = new Map();
       for (let i = 0; i < need.length; i += 6) await Promise.all(need.slice(i, i + 6).map(async r => { try { const f = await data.getJson(`fights/${r.month}/${r.id}.json`); if (f) got.set(r.id, hpOf(f)); } catch (e) {} }));
       if (!got.size) return;
-      try { const cur = await data.getJson('index.json'); const list = (cur && cur.list) || []; let ch = 0; list.forEach(r => { if (got.has(r.id) && r.hp == null) { r.hp = got.get(r.id); ch++; } }); if (ch) await data.put('index.json', JSON.stringify({ v: 1, list }), '전투 목록: 적 HP 채움'); } catch (e) {}
+      try { await idxUpdate(data, list => { let ch = 0; list.forEach(r => { if (got.has(r.id) && r.hp == null) { r.hp = got.get(r.id); ch++; } }); return ch ? list : null; }, '전투 목록: 적 HP 채움'); } catch (e) {}
       refreshViews();
     })();
   }
@@ -735,7 +798,7 @@
       const got = new Map();
       for (let i = 0; i < need.length; i += 6) await Promise.all(need.slice(i, i + 6).map(async r => { try { const f = await data.getJson(`fights/${r.month}/${r.id}.json`); if (f) got.set(r.id, { pt: ptOf(f), mn: (f.players.find(p => p.me) || {}).name || f.me || '', deaths: (f.deaths || []).length }); } catch (e) {} }));
       L.forEach(r => { const g = got.get(r.id); if (g) Object.assign(r, g); });
-      try { const cur = await data.getJson('index.json'); const list = (cur && cur.list) || []; let ch = 0; list.forEach(r => { const g = got.get(r.id); if (g && !r.pt) { Object.assign(r, g); ch++; } }); if (ch) await data.put('index.json', JSON.stringify({ v: 1, list }), '전투 목록: 파티 정보 채움'); } catch (e) {}
+      try { await idxUpdate(data, list => { let ch = 0; list.forEach(r => { const g = got.get(r.id); if (g && !r.pt) { Object.assign(r, g); ch++; } }); return ch ? list : null; }, '전투 목록: 파티 정보 채움'); } catch (e) {}
       return got.size > 0;
     })();
     return fillP;
@@ -791,19 +854,19 @@
     box.querySelectorAll('.sq-vw [data-v]').forEach(b => b.addEventListener('click', async () => { if (b.dataset.v === dv) return; lsSet(SQV_KEY, b.dataset.v); const g = box.querySelector(dv === 'diary' ? '.sq-diary' : '.dgrid'); if (g && g.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) await g.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 160, easing: 'ease-in', fill: 'both' }).finished.catch(() => {}); redraw(); }));
     if (dv === 'diary') { const sa = box.querySelector('.sq-add'); if (sa) sa.hidden = true; setTimeout(() => window.JamDiary.mount(box.querySelector('.sq-diary'), sel), 0); }
     box.querySelectorAll('.sq-chip').forEach(b => b.addEventListener('click', () => { lsSet(SQSEL_KEY, b.dataset.g); redraw(); }));
-    const newG = async () => { const n = ((await JamUI.prompt('새 공격대 이름', '', { placeholder: '예: 우연 고정공대 · 목요 극 파티', ok: '만들기' })) || '').trim(); if (!n) return null; const g = { id: 'g' + Date.now().toString(36), name: n.slice(0, 30) }; await sqSave(L, G.concat([g])); return g; };
+    const newG = async () => { const n = ((await JamUI.prompt('새 공격대 이름', '', { placeholder: '예: 우연 고정공대 · 목요 극 파티', ok: '만들기' })) || '').trim(); if (!n) return null; const g = { id: 'g' + Date.now().toString(36), name: n.slice(0, 30) }; await sqSave({ groups: [g] }); return g; };
     { const b = box.querySelector('.sq-new'); if (b) b.addEventListener('click', async () => { const g = await newG(); if (g) { lsSet(SQSEL_KEY, g.id); redraw(); } }); }
     
-    { const b = box.querySelector('.sq-pub'); if (b) b.addEventListener('click', async () => { b.disabled = true; b.textContent = '올리는 중…'; const one = sel !== 'all' && sel !== 'none'; if (one) { await sqSave(L, G.map(g => g.id === sel ? Object.assign({}, g, { hide: !g.hide }) : g)); } const ok = await (one ? pubBusy : sqPublish(L, G)); redraw(); if (ok) (window.JamUI ? window.JamUI.alert : alert)('방문자 공개 완료 · 사이트 반영까지 1~2분'); }); }
-    { const b = box.querySelector('.sq-ren'); if (b) b.addEventListener('click', async () => { const n = ((await JamUI.prompt('공격대 이름 바꾸기', gName(sel), { ok: '바꾸기' })) || '').trim(); if (!n) return; await sqSave(L, G.map(g => g.id === sel ? Object.assign({}, g, { name: n.slice(0, 30) }) : g)); redraw(); }); }
-    { const b = box.querySelector('.sq-rm'); if (b) b.addEventListener('click', async () => { const n = L.filter(e => e.g === sel).length; if (!await JamUI.confirm(`「${gName(sel)}」 공격대를 지울까?` + (n ? `\n안에 담긴 ${n}묶음은 지워지지 않고 「공대 없음」으로 감.` : ''))) return; await sqSave(L.map(e => e.g === sel ? Object.assign({}, e, { g: '' }) : e), G.filter(g => g.id !== sel)); lsSet(SQSEL_KEY, 'all'); redraw(); }); }
+    { const b = box.querySelector('.sq-pub'); if (b) b.addEventListener('click', async () => { b.disabled = true; b.textContent = '올리는 중…'; const one = sel !== 'all' && sel !== 'none'; let ok; if (one) { const g0 = G.find(g => g.id === sel) || {}; ok = (await sqSave({ groups: [{ id: sel, hide: !g0.hide }] })) && (await pubBusy); } else ok = await sqPublish(); redraw(); if (ok) (window.JamUI ? window.JamUI.alert : alert)('방문자 공개 완료 · 사이트 반영까지 1~2분'); }); }
+    { const b = box.querySelector('.sq-ren'); if (b) b.addEventListener('click', async () => { const n = ((await JamUI.prompt('공격대 이름 바꾸기', gName(sel), { ok: '바꾸기' })) || '').trim(); if (!n) return; await sqSave({ groups: [{ id: sel, name: n.slice(0, 30) }] }); redraw(); }); }
+    { const b = box.querySelector('.sq-rm'); if (b) b.addEventListener('click', async () => { const n = L.filter(e => e.g === sel).length; if (!await JamUI.confirm(`「${gName(sel)}」 공격대를 지울까?` + (n ? `\n안에 담긴 ${n}묶음은 지워지지 않고 「공대 없음」으로 감.` : ''))) return; await sqSave({ delG: [sel] }); lsSet(SQSEL_KEY, 'all'); redraw(); }); }
     // ＋ 전투 추가: 공대 → 어디(토벌전·레이드) → 몇 트 ~ 몇 트
     { const b = box.querySelector('.sq-add'), F = box.querySelector('.sq-form'); if (b) b.addEventListener('click', () => {
       if (!F.hidden) { F.hidden = true; return; }
       const R = (L0 || []).slice(), Z = new Map(); R.forEach(r => { const k = r.zone || '기타'; if (!Z.has(k)) Z.set(k, []); Z.get(k).push(r); });
       const zones = [...Z.entries()].filter(([zn, a]) => { const k = (a.find(x => x.kind && x.kind !== '필드') || {}).kind || zoneKind(zn); return k === '토벌전' || k === '레이드' || k === '연합 레이드'; }).sort((x, y) => Math.max(...y[1].map(r => r.start)) - Math.max(...x[1].map(r => r.start)));
       if (!zones.length) { F.hidden = false; F.innerHTML = '<p class="hint" style="margin:0">담을 토벌전·레이드 ACT 기록이 아직 없음.</p>'; return; }
-      const tries = zn => { const items = pullsOf(Z.get(zn).slice().sort((a, b2) => b2.start - a.start)).reverse(); return items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0), deaths: r.deaths })); };
+      const tries = zn => { const items = pullsOf(Z.get(zn).slice().sort((a, b2) => b2.start - a.start)).reverse(); return items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, extra: r.rows && r.rows.length > 1 ? r.rows.slice(0, -1).map(x => ({ id: x.id, m: x.month })) : undefined, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0), deaths: r.deaths })); };
       const lab = 'display:block;font-size:12px;font-weight:800;color:var(--sub,#6f6c78);margin:0 0 3px', inp = 'width:100%;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line,#dddbe2);border-radius:9px;background:var(--bg,#f6f5f8);color:inherit;box-sizing:border-box';
       F.hidden = false;
       F.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end">
@@ -826,8 +889,8 @@
         const part = T.slice(b2, a + 1), old = part[part.length - 1], neu = part[0];
         ev.target.disabled = true; F.querySelector('.f-msg').textContent = '담는 중…';
         const e = { k: Date.now(), g: gid, zone: fz.value, day: old.start ? dayOf(old.start) : '', from: old.n + '트', to: neu.n + '트', ids: part };
-        const ok = await sqSave([e].concat(L)); lsSet(SQSEL_KEY, gid);
-        if (!ok) alert('저장소 저장 실패 · 이 PC에만 담김'); redraw();
+        const ok = await sqSave({ add: [e] }); lsSet(SQSEL_KEY, gid);
+        if (!ok) alert('저장소 저장 실패 · 이 PC에만 담김 (⏳ 표시) · 잠시 뒤 자동으로 다시 저장해요'); redraw();
       });
     }); }
     const grid = box.querySelector('.dgrid');
@@ -848,14 +911,14 @@
       const kind = zoneKind(C.zone), zi = window.JamZoneImg && window.JamZoneImg(C.zone), gn = gName(C.g);
       const d0 = R.length && R[0][0].start ? dayOf(R[0][0].start) : (C.es[C.es.length - 1].day || ''), d1 = R.length && R[R.length - 1][0].start ? dayOf(R[R.length - 1][0].start) : (C.es[0].day || '');
       const c = document.createElement('article'); c.className = 'duty sqc t-' + kind; c.style.position = 'relative'; if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
-      c.innerHTML = `<button type="button" class="dtop">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">⭐ ${esc(gn || '공대 없음')}</span><span class="when">${esc(d0 === d1 ? d0 : d0 + ' ~ ' + d1)}</span></header><h4>${esc(C.zone)}</h4>
+      c.innerHTML = `<button type="button" class="dtop">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">⭐ ${esc(gn || '공대 없음')}</span><span class="when">${C.es.some(e => e.pend) ? '<span title="저장소에 아직 저장 못 함 · 이 PC에만 있음 · 자동으로 다시 저장해요">⏳ 저장 대기 · </span>' : ''}${esc(d0 === d1 ? d0 : d0 + ' ~ ' + d1)}</span></header><h4>${esc(C.zone)}</h4>
         <div class="sqs"><span><small>릴</small><b>${R.length || C.es.length}릴</b></span><span><small>트라이</small><b>${ids.length}트</b></span><span><small>클리어</small><b>${kills}번</b></span><span><small>${kills ? '결과' : '최고 기록'}</small><b>${esc(best)}</b></span></div><span class="sqf"><span class="more2">가장 최근 트라이 열기 →</span></span></button>
         ${R.length >= 2 ? `<div class="dbody"><div class="sq-rils" role="group" aria-label="릴 골라 열기">${R.map((g, i) => `${i ? '<i aria-hidden="true">›</i>' : ''}<button type="button" data-ri="${i}" title="${g[0].start ? esc(new Date(g[0].start).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })) : ''} · ${g.length}트 · 그 릴 마지막 트라이 열기"${g.some(x => x.kill) ? ' class="k"' : ''}><small>${i + 1}릴</small>${esc(bestOf(g))}</button>`).join('')}</div></div>` : ''}`
         + (adm ? `<button type="button" class="sq-del" title="이 던전 기록을 공격대에서 빼기" aria-label="공격대에서 빼기" style="position:absolute;top:8px;right:8px;z-index:3;width:24px;height:24px;border:0;border-radius:50%;background:rgba(255,255,255,.75);color:#555;font:inherit;font-size:13px;line-height:24px;padding:0;cursor:pointer;opacity:.55;transition:opacity .2s">✕</button>` : '');
       watchTitle(c);
       c.querySelector('.dtop').addEventListener('click', () => openC(C));
       c.querySelectorAll('.sq-rils [data-ri]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); openC(C, +b.dataset.ri); }));
-      { const d = c.querySelector('.sq-del'); if (d) { d.addEventListener('mouseenter', () => d.style.opacity = '1'); d.addEventListener('mouseleave', () => d.style.opacity = '.55'); d.addEventListener('click', async ev => { ev.stopPropagation(); if (!await JamUI.confirm(`${gn ? gn + ' · ' : ''}${C.zone}\n이 던전 기록(${R.length}릴 · ${ids.length}트)을 공격대에서 뺄까?\nACT 기록 자체는 그대로 남아.`, { ok: '빼기' })) return; const ks = new Set(C.es.map(e => e.k)); sqSave(L.filter(x => !ks.has(x.k))).then(redraw); }); } }
+      { const d = c.querySelector('.sq-del'); if (d) { d.addEventListener('mouseenter', () => d.style.opacity = '1'); d.addEventListener('mouseleave', () => d.style.opacity = '.55'); d.addEventListener('click', async ev => { ev.stopPropagation(); if (!await JamUI.confirm(`${gn ? gn + ' · ' : ''}${C.zone}\n이 던전 기록(${R.length}릴 · ${ids.length}트)을 공격대에서 뺄까?\nACT 기록 자체는 그대로 남아.`, { ok: '빼기' })) return; sqSave({ del: C.es.map(e => e.k) }).then(redraw); }); } }
       grid.appendChild(c);
       // 파티 피드백 미리 계산 (안 눌러도 뒤에서 하나씩) · 카드 아래 작은 표시
       if (window.JamFB && window.JamFB.warm && ids.length) { const st = document.createElement('span'); st.className = 'sq-fb'; (c.querySelector('.sqf') || c).appendChild(st);
@@ -1009,18 +1072,19 @@
     return { AB: [...AB.values()].sort((a, b) => (b.d * 3 + b.s) - (a.d * 3 + a.s)), PP: [...PP.values()].sort((a, b) => (b.d * 3 + b.s + b.first * 2) - (a.d * 3 + a.s + a.first * 2)) };
   }
   /* 트라이 비교: 파티원 점수를 트라이마다 (대시보드와 같은 점수 · 저장해 둔 건 다시 안 셈) */
-  const ACT_SC = 'jamkeon.act.scores', ACT_V = 7;
+  // 점수 저장 칸 이름·버전은 review-fight.js(JamFight) 하나에서 (대시보드와 같은 값)
   async function partyScores(el, PU, sumOf, again) {
-    const box = el.querySelector('.lv-psc'); if (!box || !window.JamFight || !window.JamFight.analyzeOnly || !window.JamActFight) { if (box) box.remove(); return; }
+    const box = el.querySelector('.lv-psc'); if (!box || !window.JamFight || !window.JamFight.scoreAct || !window.JamActFight) { if (box) box.remove(); return; }
+    const ACT_SC = window.JamFight.ACT_SC, ACT_V = window.JamFight.SCORE_V;
     const C = lsGet(ACT_SC, {}), msg = box.querySelector('.lv-pscm');
     const ids = PU.map(r => r.rows ? r.rows[r.rows.length - 1].id : r.id);
     for (let i = 0; i < ids.length; i++) {
-      const id = ids[i], c = C[id]; if (c && c.v === ACT_V && c.party && c.party.length) continue;
+      const id = ids[i], c = C[id]; if (c && c.v === ACT_V && !c.err && c.party && c.party.length) continue;
       const sum = sumOf.get(id); if (!sum) continue;
       if (msg) msg.textContent = `점수 계산하는 중… ${i + 1} / ${ids.length}`;
       try {
         const meN = ((sum.players || []).find(p => p.me) || {}).name || sum.me || '';
-        const x = await window.JamFight.analyzeOnly({ code: sum.id, fid: 1, gql: window.JamActFight.build(sum), cfg: { name: meN }, party: true, noStore: true });
+        const x = await window.JamFight.scoreAct(sum, meN);
         const kind = sum.kind || zoneKind(sum.zone);
         C[id] = { v: ACT_V, id, month: sum.month, at: sum.start, zone: sum.zone && sum.zone.name, kind, boss: (sum.zone && sum.zone.name) || '', fightBoss: sum.boss, kill: sum.result === 'kill', pct: sum.bossPct, dur: sum.dur, me: meN, party: x ? x.party : [] };
       } catch (e) { C[id] = { v: ACT_V, id, err: e.message, party: [] }; }
@@ -1037,10 +1101,10 @@
     const col = v => v == null ? '' : v >= 80 ? '#1f8a55' : v >= 60 ? '#b86b00' : '#c0283a';
     const avg = a => { const v = a.filter(x => x).map(x => x.score); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null; };
     const trend = a => { const v = a.filter(x => x).map(x => x.score); if (v.length < 4) return ''; const h = Math.floor(v.length / 2), f = v.slice(0, h).reduce((x, y) => x + y, 0) / h, l = v.slice(-h).reduce((x, y) => x + y, 0) / h, d = Math.round(l - f); return d >= 3 ? `<b style="color:#1f8a55">▲${d}</b>` : d <= -3 ? `<b style="color:#c0283a">▼${-d}</b>` : '<span class="hint">-</span>'; };
-    box.innerHTML = `<h3 style="margin:0 0 6px">파티원 점수 <small class="hint">트라이마다 같은 기준(100점) · 칸을 누르면 그 판 그 사람 개인 코칭 · ✕ = 그 판에서 사망</small></h3>
+    box.innerHTML = `<h3 style="margin:0 0 6px">파티원 점수 <small class="hint">트라이마다 같은 기준(100점) · 칸을 누르면 그 판 그 사람 개인 코칭 · ✕ = 그 판에서 사망 · 회색 ✕ = 전멸이 시작된 뒤 사망(점수에서 안 셈)</small></h3>
       <div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px;min-width:100%"><tr style="color:var(--sub,#6f6c78);font-size:11.5px"><th style="text-align:left;padding:4px 6px;position:sticky;left:0;background:var(--card,#fff)">이름</th><th style="padding:4px 6px">평균</th><th style="padding:4px 6px">흐름</th>${ids.map((id, i) => `<th style="padding:4px 4px;min-width:34px">${i + 1}${PU[i].result === 'kill' ? '<span style="color:#1f8a55">★</span>' : ''}</th>`).join('')}</tr>
       ${P.map(m => `<tr style="border-top:1px solid var(--line,#dddbe2)"><td style="padding:6px;white-space:nowrap;position:sticky;left:0;background:var(--card,#fff)"><b>${esc(m.name)}</b>${m.me ? ' <span class="hint">(나)</span>' : ''} <small class="hint">${esc(m.job || '')}</small></td><td style="text-align:center;font-weight:900;color:${col(avg(m.s))}">${avg(m.s) ?? '-'}</td><td style="text-align:center">${trend(m.s)}</td>
-        ${ids.map((id, i) => { const q = m.s[i]; return `<td style="text-align:center;padding:2px"><button type="button" class="lv-ps" data-id="${esc(id)}" data-m="${esc((C[id] || {}).month || '')}" data-who="${esc(m.name)}" ${q ? '' : 'disabled'} style="border:0;border-radius:8px;padding:4px 2px;width:100%;min-width:30px;font:inherit;font-weight:800;cursor:pointer;background:${q ? col(q.score) + '1f' : 'transparent'};color:${q ? col(q.score) : 'var(--sub,#6f6c78)'}">${q ? q.score + (q.deaths ? '<sup style="color:#c0283a">✕</sup>' : '') : '·'}</button></td>`; }).join('')}</tr>`).join('')}</table></div>`;
+        ${ids.map((id, i) => { const q = m.s[i]; return `<td style="text-align:center;padding:2px"><button type="button" class="lv-ps" data-id="${esc(id)}" data-m="${esc((C[id] || {}).month || '')}" data-who="${esc(m.name)}" ${q ? '' : 'disabled'} style="border:0;border-radius:8px;padding:4px 2px;width:100%;min-width:30px;font:inherit;font-weight:800;cursor:pointer;background:${q ? col(q.score) + '1f' : 'transparent'};color:${q ? col(q.score) : 'var(--sub,#6f6c78)'}">${q ? q.score + (q.deaths ? '<sup style="color:#c0283a">✕</sup>' : q.tail ? '<sup style="color:#8a8796" title="전멸이 시작된 뒤 쓰러짐 · 점수에서 안 셈">✕</sup>' : '') : '·'}</button></td>`; }).join('')}</tr>`).join('')}</table></div>`;
     box.querySelectorAll('.lv-ps').forEach(b => b.addEventListener('click', () => { backTo = again; host = el; openFight(b.dataset.id, b.dataset.m, b.dataset.who); }));
   }
   async function compare(el, zone, rows, back) {
@@ -1069,20 +1133,37 @@
     if (window.JamNoteLink) window.JamNoteLink.bind(el);
   }
 
-  /* ---------- 내 기록 정리: 7일 지난 판은 지움 (공격대에 넣은 판은 영구 보관) · 관리자로 열 때 하루 한 번 ---------- */
-  const KEEP_DAYS = 7, PRUNE_KEY = 'jamkeon.act.pruneDay';
+  /* ---------- 내 기록 정리: 7일 지난 판은 지움 (공격대에 넣은 판은 영구 보관) · 관리자로 열 때 하루 한 번 ----------
+   * 남기는 판: 저장소 공격대 목록 + 이 PC에만 있는(저장 못 한) 공격대 묶음 + 그 판들의 다른 페이즈
+   * 하루 여유를 더 둠(8일 넘은 판만) · 공격대 「＋ 전투 추가」 칸이나 전투 화면이 열려 있으면 미룸
+   * 지울 목록은 커밋 직전의 최신 목록·공격대로 다시 계산 (그사이 다른 PC가 담은 판을 지우지 않게) */
+  const KEEP_DAYS = 7, PRUNE_KEY = 'jamkeon.act.pruneDay'; let pruneT = null;
+  const pruneBusyUI = () => typeof document !== 'undefined' && !!document.querySelector('.sq-form:not([hidden]), .af-main, .lv-tr, .lv-back');
+  function pruneKeep(list, squad, local) {
+    const keep = new Set(local || []); (squad || []).forEach(e => sqIdsOf(e).forEach(x => keep.add(x.id)));
+    // 여러 페이즈 판: 한 페이즈라도 남기면 같은 판 페이즈를 전부 남김 (예전에 마지막 페이즈 id만 담긴 묶음 포함)
+    const Z = new Map(); list.forEach(r => { const k = r.zone || ''; (Z.get(k) || Z.set(k, []).get(k)).push(r); });
+    Z.forEach(rs => pullsOf(rs).forEach(p => { if ((p.rows || []).some(r => keep.has(r.id))) p.rows.forEach(r => keep.add(r.id)); }));
+    return keep;
+  }
   async function pruneOld(force) {
     const data = D(); if (!data || !data.bulk) return 0;
     const today = dayKey(Date.now()); if (!force && lsGet(PRUNE_KEY, '') === today) return 0;
-    const cur = await data.getJson('index.json'), list = (cur && cur.list) || [];
-    const sj = await data.getJson('squad.json'); if (!sj || !Array.isArray(sj.list)) return 0; // 공격대 목록을 확실히 못 읽으면 아무것도 안 지움
-    const SQ = sj.list, keep = new Set(); (SQ || []).forEach(e => (e.ids || []).forEach(x => x && keep.add(x.id)));
-    const cut = Date.now() - KEEP_DAYS * 864e5, old = list.filter(r => r.start < cut && !keep.has(r.id));
-    if (old.length) {
-      await data.bulk(old.map(r => `fights/${r.month}/${r.id}.json`), { 'index.json': JSON.stringify({ v: 1, list: list.filter(r => !old.includes(r)) }) }, `내 기록 정리: ${KEEP_DAYS}일 지난 판 ${old.length}개`);
-      listCache = null; refreshViews();
-    }
-    lsSet(PRUNE_KEY, today); return old.length;
+    if (pruneBusyUI()) { clearTimeout(pruneT); pruneT = setTimeout(() => { pruneOld(force).catch(() => {}); }, 10 * 60000); return 0; }
+    if (sqPend().length) await sqFlush(); // 저장 못 한 공격대 묶음부터 다시 저장해 봄
+    const local = new Set(); (lsGet(SQ_KEY, []) || []).forEach(e => sqIdsOf(e).forEach(x => local.add(x.id)));
+    sqPend().forEach(op => (op.add || []).forEach(e => sqIdsOf(e).forEach(x => local.add(x.id))));
+    let n = 0;
+    await data.bulk(async ({ get }) => {
+      const sj = await get('squad.json'); if (!sj || !Array.isArray(sj.list)) return null; // 공격대 목록을 확실히 못 읽으면 아무것도 안 지움
+      const cur = await get('index.json'), list = (cur && cur.list) || [];
+      const keep = pruneKeep(list, sj.list, local), cut = Date.now() - (KEEP_DAYS + 1) * 864e5;
+      const old = list.filter(r => (r.start || 0) + (r.dur || 0) < cut && !keep.has(r.id)); n = old.length; if (!n) return null;
+      const ids = new Set(old.map(r => r.id));
+      return { del: old.map(r => `fights/${r.month}/${r.id}.json`), put: { 'index.json': JSON.stringify({ v: 1, list: list.filter(r => !ids.has(r.id)) }) } };
+    }, null, `내 기록 정리: ${KEEP_DAYS}일 지난 판 지움`);
+    if (n) { listCache = null; refreshViews(); }
+    lsSet(PRUNE_KEY, today); return n;
   }
   setTimeout(() => { pruneOld().catch(() => {}); }, 15000);
 
@@ -1121,5 +1202,5 @@
 
   function openIn(el, id, month, who, mode) { host = el; modeNext = mode || null; openFight(id, month, who); }
 
-  window.JamLive = { pruneOld, PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { _sq: { apply: sqApply, idsOf: sqIdsOf, keep: pruneKeep, pend: sqPend, flush: sqFlush, save: sqSave, publish: sqPublish, summarize, idxUpdate }, pruneOld, PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();

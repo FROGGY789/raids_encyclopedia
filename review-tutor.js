@@ -46,20 +46,28 @@
     const R = { id, job, role, me, hw: [], mech: [], mit: null, rot: {}, live: [], roleck: [] };
     const myDeaths = S.deaths.filter(d => d.id === id);
     const deadAt = t => myDeaths.some(d => { const nx = A.acts.find(a => a.t > d.t + 1000); return t >= d.t && t <= (nx ? nx.t : S.dur); });
-    const cut = S.wipeT != null ? S.wipeT - 3000 : S.dur; // 전멸이 시작된 뒤는 안 셈
+    const cut = S.wipeT != null ? S.wipeT : S.dur; // 전멸 시각(파티 절반이 쓰러진 때) 뒤는 안 셈 — 점수(review-fight.js mechEvents)와 같은 기준
+    // 셀 사망: 점수와 같은 deathSplit (전멸을 시작한 첫 사망까지 셈 · 그 뒤 연쇄는 따로)
+    const dsp = S.dsp || (U.deathSplit ? U.deathSplit(S.deaths, S.players.length, S.fight && S.fight.kill) : null);
+    const counted = d => !dsp || dsp.counted.includes(d);
 
     /* ---------- ① 기믹·이동 ---------- */
     const tankOnly = c => [...c.tg].every(x => U.roleOf((S.players.find(p => p.id === x) || {}).job) === 'T');
     // 기술 성격표(mech-rules.js) 판정: 'miss'만 실수 · 'q'(확인 필요)는 따로 보여 주고 숙제·점수에서 뺌 · 판정이 없으면 예전 기준
     const vv = c => (c.v && c.v.get(id)) || null;
     const myCL = (dc.CL || []).filter(c => c.tg.has(id) && c.t < cut && !AUTO.test(String(c.n || '').trim()));
-    const hits = myCL.filter(c => { const v = vv(c); return v ? v.v === 'miss' : c.tg.size <= 2 && !U.FORCED.test(c.n) && !tankOnly(c); });
-    hits.forEach(c => { const v = vv(c) || {}; R.mech.push({ k: 'hit', t: c.t, n: c.n, g: c.g, amt: (c.ev.find(h => h.tid === id) || {}).amt || 0, with: c.tg.size, why: v.why || '', nk: v.k || '' }); });
+    const ME = U.mechEvents ? U.mechEvents(S, id) : null; // 점수·체크리스트와 같은 목록 (사건 단위)
+    if (ME) R.mech = ME.map(m => Object.assign({}, m));
+    else {
+      const hits = myCL.filter(c => { const v = vv(c); return v ? v.v === 'miss' : c.tg.size <= 2 && !U.FORCED.test(c.n) && !tankOnly(c); });
+      hits.forEach(c => { const v = vv(c) || {}; R.mech.push({ k: 'hit', t: c.t, n: c.n, g: c.g, amt: (c.ev.find(h => h.tid === id) || {}).amt || 0, with: c.tg.size, why: v.why || '', nk: v.k || '' }); });
+      (dc.spl || []).forEach(q => { if (q.t >= cut) return; if (q.ex.includes(id)) R.mech.push({ k: 'spl', t: q.t, n: q.n, car: q.carN }); else if (q.car.includes(id)) R.mech.push({ k: 'carry', t: q.t, n: q.n, ex: q.exN }); });
+      ((dc.AU && dc.AU.get(id)) || []).filter(a => (a.k === 'v' || a.k === 'doom') && a.s < cut).forEach(a => { if (!R.mech.some(m => m.k === 'vuln' && m.n === a.n && Math.abs(m.t - a.s) < 1500)) R.mech.push({ k: 'vuln', t: a.s, n: a.n, d: a.e - a.s }); });
+      for (let i = R.mech.length - 1; i >= 0; i--) { const m = R.mech[i]; if (m.k === 'hit' && R.mech.some(q => q.k === 'spl' && q.n === m.n && Math.abs(q.t - m.t) < 1500)) { const q = R.mech.find(q2 => q2.k === 'spl' && q2.n === m.n && Math.abs(q2.t - m.t) < 1500); q.amt = m.amt; R.mech.splice(i, 1); } }
+      R.mech.sort((a, b) => a.t - b.t);
+    }
+    // 확인 필요(판정 'q'): 실수로 안 셈. 이 브라우저 통계와 판정이 다른 실수는 실수 그대로 두고 이유(why)에 「확인 필요」만 붙음 (mech-rules.js)
     R.mechQ = myCL.filter(c => { const v = vv(c); return v && v.v === 'q'; }).map(c => ({ t: c.t, n: c.n, g: c.g, why: vv(c).why }));
-    (dc.spl || []).forEach(q => { if (q.t >= cut) return; if (q.ex.includes(id)) R.mech.push({ k: 'spl', t: q.t, n: q.n, car: q.carN }); else if (q.car.includes(id)) R.mech.push({ k: 'carry', t: q.t, n: q.n, ex: q.exN }); });
-    ((dc.AU && dc.AU.get(id)) || []).filter(a => (a.k === 'v' || a.k === 'doom') && a.s < cut).forEach(a => { if (!R.mech.some(m => m.k === 'vuln' && m.n === a.n && Math.abs(m.t - a.s) < 1500)) R.mech.push({ k: 'vuln', t: a.s, n: a.n, d: a.e - a.s }); });
-    for (let i = R.mech.length - 1; i >= 0; i--) { const m = R.mech[i]; if (m.k === 'hit' && R.mech.some(q => q.k === 'spl' && q.n === m.n && Math.abs(q.t - m.t) < 1500)) { const q = R.mech.find(q2 => q2.k === 'spl' && q2.n === m.n && Math.abs(q2.t - m.t) < 1500); q.amt = m.amt; R.mech.splice(i, 1); } }
-    R.mech.sort((a, b) => a.t - b.t);
 
     /* ---------- ② 외생기 ---------- */
     const mitN = dc.mitN || new Map(), AU = dc.AU || new Map();
@@ -176,7 +184,7 @@
       const wp = dc.wipe, first = wp && wp.first === x, inChain = wp && wp.chain.includes(x);
       const after = wp && first ? wp.chain.length - 1 : 0, nx = A.acts.find(a => a.t > x.d.t + 1000);
       const t = x.kb ? x.kb.t : x.d.t;
-      return { x, t: x.d.t, sk: x.kb ? nm(x.kb.g) : x.d.by, first, inChain, after, down: nx ? nx.t - x.d.t : S.dur - x.d.t, ready: readyOf(role === 'T' ? ['self', 'party', 'en'] : ['party', 'en', 'self'], t).map(k => k.n), early: S.wipeT == null || x.d.t < S.wipeT - 3000 };
+      return { x, t: x.d.t, sk: x.kb ? nm(x.kb.g) : x.d.by, first, inChain, after, down: nx ? nx.t - x.d.t : S.dur - x.d.t, ready: readyOf(role === 'T' ? ['self', 'party', 'en'] : ['party', 'en', 'self'], t).map(k => k.n), early: counted(x.d) };
     });
 
     /* ---------- 역할 점검 ---------- */
@@ -192,7 +200,7 @@
       const ov = raidR.filter(r => r.mine.length && r.mine.length + r.others.length >= 4);
       RC.push(['경감 겹치기(낭비)', ov.length ? `${ov.length}번 — ${ov.slice(0, 3).map(r => `${U.mmss(r.t)} ${r.n}에 ${r.mine.concat(r.others).length}개`).join(' · ')}` : '겹쳐서 낭비한 적 없음', ov.length ? Math.max(0, 1 - ov.length * 0.25) : 1]);
       const rs = A.acts.filter(a => RAISE.test(nm(a.g)));
-      const pd = S.deaths.filter(d => d.id !== id && (S.wipeT == null || d.t < S.wipeT - 3000)).map(d => { const r = rs.find(a => a.t > d.t); return r ? r.t - d.t : null; }).filter(v => v != null && v < 60000);
+      const pd = S.deaths.filter(d => d.id !== id && counted(d)).map(d => { const r = rs.find(a => a.t > d.t); return r ? r.t - d.t : null; }).filter(v => v != null && v < 60000);
       RC.push(['부활 타이밍', rs.length ? `부활 ${rs.length}번 · 쓰러진 뒤 평균 ${sec(pd.reduce((a, v) => a + v, 0) / Math.max(1, pd.length))} 만에 시전` : S.deaths.some(d => d.id !== id) ? '이 판에서 부활 안 씀' : '쓰러진 사람 없음', rs.length && pd.length ? Math.max(0, Math.min(1, 1 - (pd.reduce((a, v) => a + v, 0) / pd.length - 6000) / 20000)) : null]);
     } else {
       const al = A.align, bw = R.rot.burst; RC.push(['버스트를 파티 시너지에', al.length ? `2분 버스트 ${al.filter(a => a.ok).length} / ${al.length}번 시너지와 겹침` : bw.length ? `시너지 구간 ${bw.length}번 중 큰 기술 다 넣은 구간 ${bw.filter(b => !b.miss.length).length}번` : '맞출 시너지 없음(레벨·파티 구성)', al.length ? al.filter(a => a.ok).length / al.length : bw.length ? bw.filter(b => !b.miss.length).length / bw.length : null]);
