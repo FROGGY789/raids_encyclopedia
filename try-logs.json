@@ -695,8 +695,9 @@
    "memo": "[ACT 자동 기록] 트라이 3번 · 클리어 1번 · 클리어 · 가장 많이 죽은 기믹 「?」 1번",
    "auto": "[ACT 자동 기록] 트라이 3번 · 클리어 1번 · 클리어 · 가장 많이 죽은 기믹 「?」 1번",
    "tries": 3,
-   "farmAuto": false,
-   "farm": true
+   "farmAuto": true,
+   "farm": true,
+   "farmM": 1
   }
  ]
 }
