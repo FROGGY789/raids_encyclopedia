@@ -230,7 +230,8 @@
     /* ---------- 등급 ---------- */
     const part = k => { const p = S.SC && S.SC.parts.find(x => x.k === k); return p ? p.v : null; };
     const avg = a => { const v = a.filter(x => x != null); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null; };
-    R.grade = { mech: Math.max(0, 100 - 20 * (R.mech.filter(m => m.k !== 'carry').length)), mit: R.mit.score, rot: avg([part('GCD 적용'), part('딜사이클'), part('재사용 기술'), part('시너지 맞추기')]), live: part('생존') };
+    const mcv = S.SC && S.SC.mc != null ? S.SC.mc : null, earlyD = R.live.filter(l => l.early).length; // 새 점수(21-C): 기믹 = 사건별 감점, 생존 항목은 없어져서 사망 수로
+    R.grade = { mech: mcv != null ? mcv : Math.max(0, 100 - 20 * (R.mech.filter(m => m.k !== 'carry').length)), mit: R.mit.score, rot: avg([part('GCD 적용'), part('딜사이클'), part('재사용 기술'), part('시너지 맞추기')]), live: part('생존') != null ? part('생존') : earlyD ? Math.max(0, 100 - 35 * earlyD) : 100 };
     return R;
   }
 

@@ -62,10 +62,12 @@
   function newFight(t) {
     return { zin: S.zin || null, start: t, last: t, end: null, inst: !!S.inst, zone: Object.assign({}, S.zone), result: null, P: new Map(), enemies: new Map(), tickAvg: {}, dotIds: new Set(), hotIds: new Set(), bossCasts: [], hits: new Map(), deaths: [], ab: {}, au: new Map(), tu: [] };
   }
+  // 회복 기록 [ms, 기술, 대상, 실제 회복, 넘친 양] — 힐러 회복 판정(죽기 전 8초)용, 사람당 3000줄까지
+  const hlPush = (p, rt, g, tgt, eff, over) => { const hl = p.hl || (p.hl = []); if (hl.length >= 3000) return null; const h = [Math.round(rt), +g, tgt, eff, over]; hl.push(h); return h; };
   const pOf = (F, id) => {
     let p = F.P.get(id); if (p) return p;
     const a = S.actors.get(id) || {};
-    p = { id, name: a.name || id, job: a.job || '', dmg: 0, heal: 0, casts: [], taken: {}, debuffs: {}, deaths: [], dab: {}, hab: {}, g: [], th: [] };
+    p = { id, name: a.name || id, job: a.job || '', dmg: 0, heal: 0, casts: [], taken: {}, debuffs: {}, deaths: [], dab: {}, hab: {}, g: [], th: [], hl: [] };
     F.P.set(id, p); return p;
   };
   // 도트·회복 틱 위력(대략) — 여러 효과를 합친 틱을 나눌 때 비율. 모르는 건 중간값
@@ -130,12 +132,12 @@
       const ph = type === '37' && F.pendHeal && F.pendHeal[tgt + '|' + L[4]];
       if (ph && L[5] !== '' && mx) { // 결과 HP가 최대 HP보다 낮으면 넘친 양 0, 꽉 찼으면 직전 HP 기준
         const hpA = +L[5], over = hpA < mx ? 0 : Math.max(0, Math.min(ph.heal, ph.heal - (mx - ph.hp0))), d = over - ph.over; // 직전 HP = 회복 줄 때의 HP (그 사이 39줄은 이미 회복이 반영돼 있을 수 있음)
-        ph.x[0] -= d; ph.x[1] += d; delete F.pendHeal[tgt + '|' + L[4]];
+        ph.x[0] -= d; ph.x[1] += d; if (ph.hx) { ph.hx[3] -= d; ph.hx[4] += d; } delete F.pendHeal[tgt + '|' + L[4]];
       }
       if (type === '37' && prev > sh && mx && F.hitSeq && F.hitSeq.has(tgt + '|' + L[4])) {
         const amt = (prev - sh) * mx / 100, rt = t - F.start, K = window.JAM_STATUS_KIND || {};
         const on = [...F.au.values()].filter(x => x.tgt === tgt && x.open != null && rt <= x.exp + 1500 && isPlayer(x.src) && (/s/.test(K[x.id] || '') || SHIELD_NAME.test(x.name)));
-        on.forEach(x => { const g = 1000000 + x.id, p = pOf(F, x.src), v = amt / on.length; if (!F.ab[g]) F.ab[g] = x.name; p.heal += v; const y = p.hab[g] || (p.hab[g] = [0, 0, 0]); y[0] += v; y[2]++; });
+        on.forEach(x => { const g = 1000000 + x.id, p = pOf(F, x.src), v = amt / on.length; if (!F.ab[g]) F.ab[g] = x.name; p.heal += v; const y = p.hab[g] || (p.hab[g] = [0, 0, 0]); y[0] += v; y[2]++; hlPush(p, rt, g, tgt, v, 0); });
       }
       return;
     }
@@ -169,7 +171,7 @@
           p.dmg += share; const y = p.dab[g] || (p.dab[g] = [0, 0, 0, 0]); y[0] += share; y[1]++; const sec = Math.floor(rt / 1000); p.g[sec] = (p.g[sec] || 0) + share;
           const e = F.enemies.get(tgt); if (e) e.dmg += share;
         } else {
-          p.heal += share; const y = p.hab[g] || (p.hab[g] = [0, 0, 0]); y[0] += share - over; y[1] += over; y[2]++;
+          p.heal += share; const y = p.hab[g] || (p.hab[g] = [0, 0, 0]); y[0] += share - over; y[1] += over; y[2]++; hlPush(p, rt, g, tgt, share - over, over);
         }
       });
       return;
@@ -247,10 +249,10 @@
     if (!S.fight && ((isPlayer(src) && isEnemy(tgt)) || (isEnemy(src) && isPlayer(tgt)))) S.fight = wmSeed(newFight(t));
     const F = S.fight; if (!F) return;
     F.last = Math.max(F.last, t);
-    // 다시보기용: 적 기술이 실제로 터진 자리 [ms, 이름, 시전자, x, y, 방향, 대상] (같은 시전자·기술은 1.5초에 한 번)
+    // 다시보기용: 적 기술이 실제로 터진 자리 [ms, 이름, 시전자, x, y, 방향, 대상] (같은 시전자·기술·대상은 1.5초에 한 번 — 여러 명이 맞으면 대상마다 한 줄)
     if (isEnemy(src) && !/^(공격|attack)$|ＡＡ|\/AA/i.test(abil) && L[40] !== '' && L[40] != null) {
-      const rt = t - F.start, er = F.er || (F.er = []), k = src + L[4], lk = F._erK || (F._erK = {});
-      if (er.length < 3000 && !(lk[k] != null && rt - lk[k] < 1500)) { lk[k] = rt; let gx = +L[40], gy = +L[41], gh = +L[43] || 0, gd = 0; const ec = F.ec || []; for (let i = ec.length - 1; i >= 0 && i >= ec.length - 80; i--) { const c = ec[i]; if (rt - c[0] > 15000) break; if (c[2] === src && c[8] === L[4]) { if (c[9]) { gx = c[4]; gy = c[5]; gh = c[6]; gd = 1; } break; } } er.push([rt, abil, src, Math.round(gx * 10) / 10, Math.round(gy * 10) / 10, Math.round(gh * 100) / 100, isPlayer(tgt) ? tgt : '', gd, L[4]]); }
+      const rt = t - F.start, er = F.er || (F.er = []), k = src + L[4] + '|' + (isPlayer(tgt) ? tgt : ''), lk = F._erK || (F._erK = {});
+      if (er.length < 6000 && !(lk[k] != null && rt - lk[k] < 1500)) { lk[k] = rt; let gx = +L[40], gy = +L[41], gh = +L[43] || 0, gd = 0; const ec = F.ec || []; for (let i = ec.length - 1; i >= 0 && i >= ec.length - 80; i--) { const c = ec[i]; if (rt - c[0] > 15000) break; if (c[2] === src && c[8] === L[4]) { if (c[9]) { gx = c[4]; gy = c[5]; gh = c[6]; gd = 1; } break; } } er.push([rt, abil, src, Math.round(gx * 10) / 10, Math.round(gy * 10) / 10, Math.round(gh * 100) / 100, isPlayer(tgt) ? tgt : '', gd, L[4]]); }
     }
     // 효과 8쌍(플래그, 값) 중 피해·회복 찾기
     let dmg = 0, heal = 0, crit = 0, dh = 0; S._ls = 0;
@@ -285,8 +287,8 @@
         p.heal += heal;
         if (+L[25]) (F.mxHp || (F.mxHp = {}))[tgt] = +L[25];
         const hpN = F.hpNow && F.hpNow[tgt], hp = hpN != null ? Math.min(hpN, +L[24] || hpN) : +L[24], mx = +L[25], over = mx ? Math.max(0, Math.min(heal, heal - (mx - hp))) : 0;
-        const x = p.hab[g] || (p.hab[g] = [0, 0, 0]); x[0] += heal - over; x[1] += over; x[2]++;
-        if (L[44]) (F.pendHeal || (F.pendHeal = {}))[tgt + '|' + L[44]] = { x, heal, over, hp0: hp }; // 같은 순번 37줄(실제 결과 HP)이 오면 넘친 양 다시 계산
+        const x = p.hab[g] || (p.hab[g] = [0, 0, 0]); x[0] += heal - over; x[1] += over; x[2]++; const hx = hlPush(p, rt, g, tgt, heal - over, over);
+        if (L[44]) (F.pendHeal || (F.pendHeal = {}))[tgt + '|' + L[44]] = { x, hx, heal, over, hp0: hp }; // 같은 순번 37줄(실제 결과 HP)이 오면 넘친 양 다시 계산
       }
     }
     const foe = isEnemy(src) && !isPlayer(ownerOf(src)) && !(heal && !dmg); // 요정·소환수(주인이 파티원) · 회복만 준 줄은 적 공격 아님
@@ -324,7 +326,7 @@
   // 저장 안 한 전투 기록 (실시간 탭에 이유 표시)
   function skip(F, why) { if (S.batch) return; S.skips = [{ t: F.start, zone: F.zone && F.zone.name, why }].concat(S.skips || []).slice(0, 8); }
   // 해석기 버전 — 고칠 때마다 올림. 화면 · 저장 파일에 남아서 어느 해석기로 저장됐는지 알 수 있음
-  const PARSER_V = '12-10·1'; // 12-10: 전멸 신호가 온 판은 보스가 쓰러져 있어도 전멸로
+  const PARSER_V = '12-10·2'; // 12-10·2: 다시보기 적 기술 기록(er)을 대상마다 남김(여러 명 피격 판정용) · 12-10:  전멸 신호가 온 판은 보스가 쓰러져 있어도 전멸로
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
@@ -339,7 +341,7 @@
       const aur = en => [...F.au.values()].filter(x => x.tgt === p.id && x.en === en && x.b.length).map(x => ({ n: x.name, id: x.id, c: x.n || x.b.length, b: x.b }));
       const gr = []; for (let i = 0; i < Math.ceil(dur / 1000); i++) gr.push(p.g[i] || 0);
       return { id: p.id, name: p.name, job: p.job || a.job || '', me: p.id === S.meId || p.name === S.me, dps: Math.round(p.dmg / (dur / 1000)), dmg: p.dmg, heal: p.heal, deaths: p.deaths, casts: p.casts, taken, debuffs: p.debuffs,
-        dab: p.dab, hab: p.hab, buffs: aur(false), dbf: aur(true), g: gr, th: p.th, maxHp: a.maxHp || 0 };
+        dab: p.dab, hab: p.hab, buffs: aur(false), dbf: aur(true), g: gr, th: p.th, hl: (p.hl || []).map(h => [h[0], h[1], h[2], Math.round(h[3]), Math.round(h[4])]), maxHp: a.maxHp || 0 };
     }).sort((a, b) => ({ T: 0, H: 1, D: 2 })[ROLE(a.job)] - ({ T: 0, H: 1, D: 2 })[ROLE(b.job)]);
     const d = new Date(F.start), id = 'act-' + F.start;
     // 적에게 걸린 디버프(파티가 건 것): 이름별로 구간 합치기

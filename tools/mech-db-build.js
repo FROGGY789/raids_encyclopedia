@@ -12,7 +12,7 @@ const OVR = {
   '진라무토벌전|혼돈의 일격': { k: 'single' },
   '극왕모그루모그XII세토벌전|모그의 저주': { k: 'single', why: '뿌쿠라 뿌키가 무작위 2명에게 모글빙글 디버프(범위 없음) → 힐러가 에스나로 바로 풀어야 회전모그마에 안 죽음' }
 };
-const K = new Set(['raid', 'stack', 'spread', 'tb', 'tgt', 'single', 'avoid', 'auto']);
+const K = new Set(['raid', 'stack', 'spread', 'tb', 'tgt', 'single', 'avoid', 'auto', 'carrier']);
 let n = 0, skip = 0;
 fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().forEach(f => JSON.parse(fs.readFileSync(path.join(dir, f))).forEach(x => {
   if (!x.ko || !K.has(x.k)) { skip++; return; }
@@ -22,7 +22,7 @@ fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().forEach(f => JSON.pa
     const o = OVR[zk + '|' + x.ko] || {}, k = o.k || x.k, why = clean(o.why || x.why);
     // 대상 수: 설명의 「두 명 · 3명」 등 (무작위 대상 기술에서 그 수까지 맞은 건 전부 대상자로 봄)
     const cm = /(\d|한|두|세|네|둘|셋|넷)\s*명/.exec(why), cnt = cm ? ({ 한: 1, 두: 2, 둘: 2, 세: 3, 셋: 3, 네: 4, 넷: 4 }[cm[1]] || +cm[1] || 1) : 1;
-    t[x.ko] = [k, k === 'tgt' ? (o.who || x.who || '') : '', why, clean(o.miss || x.miss), o.conf || x.conf || 'mid', cnt].concat(x.manyhit && (o.k || x.k) === 'avoid' ? [1] : []); n++;
+    t[x.ko] = [k, k === 'tgt' || k === 'carrier' ? (o.who || x.who || '') : '', why, clean(o.miss || x.miss), o.conf || x.conf || 'mid', cnt].concat(x.manyhit && (o.k || x.k) === 'avoid' ? [1] : []); n++;
   });
 }));
 const body = '/* DB:BEGIN — tools/mech-db-build.js 로 만듦 (손으로 고치지 말 것) · [성격, 대상 규칙, 설명, 실수 기준, 확실도] */\nwindow.JAM_MECH_DB = ' + JSON.stringify(out) + ';\n/* DB:END */\n';

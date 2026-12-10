@@ -991,7 +991,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     // 첫 트라이 → 마지막 트라이 변화가 큰 사람
     const first = done[0], last = done[done.length - 1];
     const ch = list.map(p => { const a = get(first, p.name), b = get(last, p.name); return a && b ? { n: p.name, d: b.score - a.score } : null; }).filter(Boolean).sort((a, b) => b.d - a.d);
-    const cell = (r, i, n) => { const p = get(r, n); if (!p) return '<td class="n meta">-</td>'; const q = i ? get(rows[i - 1], n) : null; const dl = q && p.score > q.score ? '<em class="up">▲</em>' : q && p.score < q.score ? '<em class="down">▼</em>' : '<em></em>'; return `<td class="n" title="GCD ${(p.up * 100).toFixed(1)}% · 사망 ${p.deaths} · 기믹 실수 ${p.mist}"><span class="pc"><span class="sb g-${p.grade}">${p.score}</span>${dl}</span></td>`; };
+    const cell = (r, i, n) => { const p = get(r, n); if (!p) return '<td class="n meta">-</td>'; const q = i ? get(rows[i - 1], n) : null; const dl = q && p.score > q.score ? '<em class="up">▲</em>' : q && p.score < q.score ? '<em class="down">▼</em>' : '<em></em>'; return `<td class="n" title="${p.ex != null ? `실행 ${p.ex} · 기믹 ${p.mc} · ` : ''}GCD ${(p.up * 100).toFixed(1)}% · 사망 ${p.deaths} · 기믹 실수 ${p.mist}"><span class="pc"><span class="sb g-${p.grade}">${p.score}</span>${dl}</span></td>`; };
     return `<section><h3 class="serif">파티원 점수 <small>트라이마다 파티원 전원 같은 기준 · ▲▼ = 앞 트라이 대비 · 칸에 마우스를 올리면 GCD·기믹 실수</small></h3>
       ${done.length >= 2 && ch.length ? `<p class="hint" style="margin:0 0 8px">${done.length}번 중 첫 트라이 → 마지막 트라이: 가장 좋아진 사람 <b>${esc(ch[0].n)}</b> (${ch[0].d >= 0 ? '+' : ''}${ch[0].d}점) · 가장 떨어진 사람 <b>${esc(ch[ch.length - 1].n)}</b> (${ch[ch.length - 1].d >= 0 ? '+' : ''}${ch[ch.length - 1].d}점)</p>` : ''}
       <div style="overflow-x:auto"><table class="dtab ctab pstab"><tr><th></th>${rows.map(r => `<th class="n"><span class="pc"><b>${r.i}트</b><em></em></span></th>`).join('')}</tr>
@@ -1018,6 +1018,12 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const weekKey = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d.getTime()); };
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  // 점수 평균: 1분 미만 전투는 빼고 전투 시간에 비례해 (시간 모르는 예전 기록은 3분으로 봄)
+  const durW = x => x.dur ? x.dur : 180000, wAvgOf = a => { const v = a.filter(x => x && x.score != null && !(x.dur && x.dur < 60000)); const w = v.reduce((p, x) => p + durW(x), 0); return w ? v.reduce((p, x) => p + x.score * durW(x), 0) / w : null; }, wAvgOr = a => { const r = wAvgOf(a); return r != null ? r : avg(a.map(x => x.score)); };
+  // 향상도: 같은 콘텐츠(boss)·같은 직업 묶음마다 앞 절반 vs 뒤 절반(최대 10판씩) → 묶음 판 수로 가중 평균. 묶음이 없으면 null
+  const improveOf = list => { const G = new Map(); list.forEach(x => { if (x.score == null || (x.dur && x.dur < 60000)) return; const k = (x.boss || '') + '|' + (x.job || ''); (G.get(k) || G.set(k, []).get(k)).push(x); });
+    let s = 0, n = 0; G.forEach(v => { if (v.length < 2) return; v.sort((a, b) => (a.at || 0) - (b.at || 0)); const h = Math.min(10, Math.floor(v.length / 2)), a = wAvgOf(v.slice(-2 * h, -h)), b = wAvgOf(v.slice(-h)); if (a == null || b == null) return; s += (b - a) * 2 * h; n += 2 * h; });
+    return n ? { d: s / n, n } : null; };
   const gradeOf = v => v >= 90 ? 'S' : v >= 80 ? 'A' : v >= 65 ? 'B' : v >= 50 ? 'C' : 'D';
   let dashBusy = false, dashFilter = null, dashJob = null;
   const PASTEL = ['#cfe6ee', '#dccbf1', '#def3c8', '#f4c9d9', '#f6e0c4', '#e9e6df', '#cfe9dc', '#f3e5a8'];
@@ -1030,7 +1036,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   const actSC = () => (window.JamFight && window.JamFight.ACT_SC) || 'jamkeon.act.scores', WHO_D = 'jamkeon.dash.who';
   const actV = () => (window.JamFight && window.JamFight.SCORE_V) || 0;
   // 점수 설명 (review-fight.js scoreOf 의 실제 항목과 맞춤)
-  const SCORE_DESC = '실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD 적용·재사용 기술·기믹 처리·딜사이클·생존·시너지 맞추기(+ 힐러는 오버힐, 그 밖엔 도트 유지)를 100점으로 매김. 기믹 실수는 맞은 횟수가 아니라 실수한 번 수로, 전멸이 시작된 뒤 일은 안 셈.';
+  const SCORE_DESC = '총점 = 실행 60% + 기믹 40%. 실행은 역할마다 다름(탱커: GCD 적용·재사용 기술·탱버 생존기·딜사이클 · 힐러: GCD 적용·재사용 기술·오버힐·딜사이클·파티 지원 · 딜러: GCD 적용·재사용 기술·딜사이클·시너지 맞추기). 기믹은 100점에서 실수 한 번 −15, 기믹 실수로 인한 사망 −30이며, 전멸이 시작된 뒤의 일과 공략상 맞아야 하는 공격은 빼고 셈. 보스 진도는 파티 공동 기록이라 개인 점수에 넣지 않음. 평균은 1분 미만 전투를 빼고 전투 시간에 비례해 냄.';
   let actBusy = false;
   async function actScores(onProg) {
     // 대시보드는 공격대에 넣은 판만 기준 (내 기록은 7일 지나면 지워지고, 공격대 판은 영구 보관)
@@ -1059,17 +1065,17 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     return { C, L };
   }
   /* ---------- 공대 비교 · 주간 리포트 ---------- */
-  const PART_TIP = { 'GCD 적용': '이동 중에도 쓸 수 있는 기술로 GCD 이어 가기', '재사용 기술': '쿨이 돌아오면 바로 누르기', '기믹 처리': '혼자 맞는 공격 피하기', '생존': '죽지 않기 — 사망·전멸 탭에서 원인 확인', '딜사이클': '분석 탭의 직업 체크리스트 확인', '시너지 맞추기': '2분 버스트를 파티 시너지에 맞추기', '오버힐': '능력 힐·보호막 먼저, GCD 힐 줄이기', '도트 유지': '도트 끊기지 않게' };
+  const PART_TIP = { 'GCD 적용': '이동 중에도 쓸 수 있는 기술로 GCD 이어 가기', '재사용 기술': '쿨이 돌아오면 바로 누르기', '기믹 처리': '혼자 맞는 공격 피하기', '기믹': '피할 수 있는 공격과 기믹 실수 줄이기 — 점수 해설에서 시각 확인', '탱버 생존기': '탱버 직전에 생존기 켜기', '파티 지원': '피해가 몰릴 때 공격 GCD보다 회복 능력·GCD 힐 먼저', '생존': '죽지 않기 — 사망·전멸 탭에서 원인 확인', '딜사이클': '분석 탭의 직업 체크리스트 확인', '시너지 맞추기': '2분 버스트를 파티 시너지에 맞추기', '오버힐': '능력 힐·보호막 먼저, GCD 힐 줄이기', '도트 유지': '도트 끊기지 않게' };
   function teamStats(R) {
     const M = new Map(), names = ['나', ...(window.JamLive ? window.JamLive.members() : [])];
-    R.L.forEach(r => { const c = R.C[r.id]; if (!c || !c.party) return; c.party.forEach(q => { const key = q.me ? '나' : q.name; if (!names.includes(key)) return; const m = M.get(key) || M.set(key, { name: key, real: q.name, rows: [] }).get(key); m.rows.push({ at: c.at, score: q.score, deaths: q.deaths, mist: q.mist, parts: q.parts || [], job: q.job, boss: c.boss }); }); });
+    R.L.forEach(r => { const c = R.C[r.id]; if (!c || !c.party) return; c.party.forEach(q => { const key = q.me ? '나' : q.name; if (!names.includes(key)) return; const m = M.get(key) || M.set(key, { name: key, real: q.name, rows: [] }).get(key); m.rows.push({ at: c.at, score: q.score, deaths: q.deaths, mist: q.mist, parts: q.parts || [], job: q.job, boss: c.boss, dur: c.dur }); }); });
     return names.map(n => M.get(n)).filter(Boolean).map(m => {
       m.rows.sort((a, b) => a.at - b.at);
       const av = k => m.rows.reduce((a, x) => a + (x[k] || 0), 0) / m.rows.length;
       const pa = {}; m.rows.forEach(x => x.parts.forEach(p => { (pa[p.k] = pa[p.k] || []).push(p.v); }));
       const weak = Object.entries(pa).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => a[1] - b[1])[0];
-      const l5 = m.rows.slice(-5), p5 = m.rows.slice(-10, -5), avg = a => a.length ? a.reduce((x, y) => x + y.score, 0) / a.length : null;
-      return { name: m.name, real: m.real, n: m.rows.length, score: av('score'), deaths: av('deaths'), mist: av('mist'), weak, trend: p5.length ? avg(l5) - avg(p5) : null, rows: m.rows, job: m.rows[m.rows.length - 1].job };
+      const up = improveOf(m.rows), sc = wAvgOr(m.rows); // 최근 변화 = 같은 콘텐츠·직업끼리만 비교
+      return { name: m.name, real: m.real, n: m.rows.length, score: sc, deaths: av('deaths'), mist: av('mist'), weak, trend: up ? up.d : null, rows: m.rows, job: m.rows[m.rows.length - 1].job };
     });
   }
   function teamTable(T) {
@@ -1091,7 +1097,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       (sm.deaths || []).forEach(d => { const m = MIS.get(d.name) || MIS.set(d.name, new Map()).get(d.name); m.set(d.by, (m.get(d.by) || 0) + 3); });
       (sm.players || []).forEach(p => (p.taken || []).filter(x => (window.JAM_MECH ? JAM_MECH.soloMiss(sm, x) : x.solo) && x.n && !/^(공격|attack|unknown_|이름 없는 기술)/i.test(x.n)).forEach(x => { const m = MIS.get(p.name) || MIS.set(p.name, new Map()).get(p.name); m.set(x.n, (m.get(x.n) || 0) + x.hits); }));
     } catch (e) {} }));
-    const L = T.map(t => { const a = t.rows.filter(x => inW(x, wk)), b = t.rows.filter(x => inW(x, lw)), av = z => z.length ? z.reduce((p, q) => p + q.score, 0) / z.length : null;
+    const L = T.map(t => { const a = t.rows.filter(x => inW(x, wk)), b = t.rows.filter(x => inW(x, lw)), av = z => z.length ? wAvgOr(z) : null;
       const top = [...(MIS.get(t.real) || new Map())].sort((x, y) => y[1] - x[1])[0];
       const tip = top ? `「${top[0]}」 피하기·버티기` : t.weak ? PART_TIP[t.weak[0]] || t.weak[0] : '-';
       return { t, n: a.length, now: av(a), prev: av(b), deaths: a.reduce((p, q) => p + q.deaths, 0), top, tip }; }).filter(x => x.n || x.prev != null);
@@ -1119,7 +1125,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       if (tab !== 'dash') return;
       allList = [];
       R.L.forEach(r => { const c = R.C[r.id]; if (!c || !c.party) return; const p = c.party.find(q => (who === '나' ? q.me : q.name === who)); if (!p) return;
-        allList.push({ act: 1, id: c.id, month: c.month, at: c.at, boss: c.boss, job: p.job, score: p.score, grade: p.grade, parts: p.parts, up: p.up, deaths: p.deaths, mist: p.mist, dps: p.dps, kill: c.kill, pct: c.pct }); });
+        allList.push({ act: 1, id: c.id, month: c.month, at: c.at, boss: c.boss, job: p.job, score: p.score, grade: p.grade, parts: p.parts, up: p.up, deaths: p.deaths, mist: p.mist, ex: p.ex, mc: p.mc, dps: p.dps, kill: c.kill, pct: c.pct, dur: c.dur }); });
       allList.sort((a, b) => a.at - b.at);
       renderDash.team = teamStats(R);
       renderDash.R = R;
@@ -1135,10 +1141,10 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const now = Date.now(), today = dayKey(now), wk = weekKey(now), lastWk = weekKey(now - 7 * 864e5);
     const by = (keyFn) => { const m = new Map(); list.forEach(x => { const k = keyFn(x.at); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; };
     const days = by(dayKey), weeks = by(weekKey);
-    const tAvg = avg((days.get(today) || []).map(x => x.score)), wAvg = avg((weeks.get(wk) || []).map(x => x.score)), lwAvg = avg((weeks.get(lastWk) || []).map(x => x.score));
-    const allAvg = avg(list.map(x => x.score));
-    // 향상도: 최근 10판 평균 - 그 전 10판 평균
-    const last10 = avg(list.slice(-10).map(x => x.score)), prev10 = avg(list.slice(-20, -10).map(x => x.score));
+    const tAvg = wAvgOf(days.get(today) || []), wAvg = wAvgOf(weeks.get(wk) || []), lwAvg = wAvgOf(weeks.get(lastWk) || []);
+    const allAvg = wAvgOf(list);
+    // 향상도: 같은 콘텐츠·같은 직업끼리 최근 판 평균 - 그 전 판 평균 (판 수로 가중)
+    const upd = improveOf(list), last10 = upd ? upd.d : null, prev10 = upd ? 0 : null;
     const tile = (v, k, sub, cls) => `<div class="dt ${cls || ''}"><b>${v}</b><span>${k}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
     const fmt = v => v == null ? '-' : Math.round(v);
     const delta = (a, b) => a == null || b == null ? '' : `<em class="${a - b >= 0 ? 'up' : 'down'}">${a - b >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(a - b))}</em>`;
@@ -1158,11 +1164,11 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       <div class="dbar"><span class="hint">${list.length ? `점수가 매겨진 전투 ${list.length}개` : '아직 점수가 매겨진 전투가 없음'}${missing.length ? ` · 아직 분석 안 한 보스 전투 ${missing.length}개` : ''}</span>
         ${missing.length ? `<button type="button" class="dbtn runall">＋ 최근 전투 자동 분석 (${Math.min(15, missing.length)}개)</button>` : ''}<span class="prog hint"></span></div>
       <div class="dtiles">${[['오늘', tAvg, (days.get(today) || []).length + '판', 0], ['이번 주', wAvg, `${(weeks.get(wk) || []).length}판 ${delta(wAvg, lwAvg)}`, 1], ['지난주', lwAvg, (weeks.get(lastWk) || []).length + '판', 5],
-        ['향상도', last10 != null && prev10 != null ? last10 - prev10 : null, '최근 10판 vs 그 전 10판', 2, 1], ['전체 평균', allAvg, list.length + '판', 3]].map(([k, v, sub, c, sign]) =>
+        ['향상도', last10 != null && prev10 != null ? last10 - prev10 : null, upd ? `같은 콘텐츠·직업 ${upd.n}판 기준` : '같은 콘텐츠·직업 기록이 더 필요함', 2, 1], ['전체 평균', allAvg, list.length + '판', 3]].map(([k, v, sub, c, sign]) =>
         `<div class="dcard" style="background:${PASTEL[c]};--tint:${PASTEL[c]}"><span class="pill">${k}</span><b class="serif">${v == null ? '-' : (sign && v >= 0 ? '+' : '') + Math.round(v)}${v != null && !sign ? `<small> ${gradeOf(v)}</small>` : ''}</b><em>${sub}</em></div>`).join('')}</div>
       <p class="hint dgrade">등급: <b class="gS">S</b> 90점 이상 · <b class="gA">A</b> 80~89 · <b class="gB">B</b> 65~79 · <b class="gC">C</b> 50~64 · <b class="gD">D</b> 50 미만</p>
-      ${list.length ? `<div class="dtabs"><span class="on">점수 흐름</span></div><div class="dpanel"><div class="dtwo"><section><h3 class="serif">일별 평균 <small>최근 14일</small></h3>${lineChart([...days.entries()].sort().slice(-14).map(([k, v]) => [k.slice(5).replace('-', '/'), avg(v.map(x => x.score)), v.length]))}</section>
-        <section><h3 class="serif">주간 평균 <small>최근 8주 · 월요일 시작</small></h3>${barChart([...weeks.entries()].sort().slice(-8).map(([k, v]) => [k.slice(5).replace('-', '/') + '주', avg(v.map(x => x.score)), v.length]))}</section></div>
+      ${list.length ? `<div class="dtabs"><span class="on">점수 흐름</span></div><div class="dpanel"><div class="dtwo"><section><h3 class="serif">일별 평균 <small>최근 14일</small></h3>${lineChart([...days.entries()].sort().slice(-14).map(([k, v]) => [k.slice(5).replace('-', '/'), wAvgOr(v), v.length]))}</section>
+        <section><h3 class="serif">주간 평균 <small>최근 8주 · 월요일 시작</small></h3>${barChart([...weeks.entries()].sort().slice(-8).map(([k, v]) => [k.slice(5).replace('-', '/') + '주', wAvgOr(v), v.length]))}</section></div>
         <div class="dtwo"><section><h3 class="serif">항목별 평균 <small>이번 주 vs 지난주</small></h3>${partsCmp(weeks.get(wk) || [], weeks.get(lastWk) || [])}</section>
         <section><h3 class="serif">콘텐츠별 <small>평균 · 최고 · 판 수</small></h3>${contentTable(list)}</section></div></div>
       <div class="dhead"><span>전투 (${list.length})</span><span class="hint">최근 것부터 · 누르면 상세 분석</span></div>
@@ -1218,7 +1224,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   }
   function contentTable(list) {
     const m = new Map(); list.forEach(x => { const k = x.boss; if (!m.has(k)) m.set(k, []); m.get(k).push(x); });
-    return `<table class="dtab"><tr><th>콘텐츠</th><th class="n">평균</th><th class="n">최고</th><th class="n">판</th></tr>${[...m.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([k, v]) => { const a = avg(v.map(x => x.score)); return `<tr><td>${esc(k)}</td><td class="n"><span class="sb g-${gradeOf(a)}">${Math.round(a)}</span></td><td class="n">${Math.max(...v.map(x => x.score))}</td><td class="n">${v.length}</td></tr>`; }).join('')}</table>`;
+    return `<table class="dtab"><tr><th>콘텐츠</th><th class="n">평균</th><th class="n">최고</th><th class="n">판</th></tr>${[...m.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([k, v]) => { const a = wAvgOr(v); return `<tr><td>${esc(k)}</td><td class="n"><span class="sb g-${gradeOf(a)}">${Math.round(a)}</span></td><td class="n">${Math.max(...v.map(x => x.score))}</td><td class="n">${v.length}</td></tr>`; }).join('')}</table>`;
   }
 
   async function renderNotes() {
