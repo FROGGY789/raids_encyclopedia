@@ -116,8 +116,8 @@
     exchange: { tab: 'exchange', sel: ['.mkx-mode'], h: '화폐 1개당 몇 길', p: '군표 · 화폐 · 석판으로 바꿔서 팔면 <b>화폐 1개당 몇 길</b>인지 순위예요. 위 스위치로 「교환템 팔기」 · 「교환 재료로 만들기」를 바꿔요.' },
     exchange2: { tab: 'exchange', sel: ['.mkc .list .row[data-id]', '.mkc .list'], h: '오른쪽 숫자 = 화폐 1개당', p: '줄 끝 숫자가 화폐 1개를 써서 남는 길이에요. 꼬리표에 「몇 개 → 몇 개」 교환 비율이 붙어 있어요.', ex: '줄을 누르면 교환 장소까지 나와요.' },
     track: { tab: 'track', sel: ['.mkt .hero', '.mkt .emp', '.mkt .t-main'], h: '재료, 지금 살 때일까?', p: '담아 둔 재료마다 14일 가격으로 판단해요. 🟢 <b>살 때</b> · 🟡 <b>보통</b> · 🔴 <b>기다려</b>.', ex: () => isEmpty('.mkt .emp')() ? '아직 비어 있으면 아래 칩을 눌러 많이 쓰는 재료를 바로 담아 볼 수 있어요.' : '🔴 이면 급하지 않을 때 조금 기다렸다 사는 게 좋아요.' },
-    track2: { tab: 'track', sel: ['.mkt .det .tch', '.mkt .det .facts', '.mkt .hero', '.mkt .emp'], h: '가격 띠 = 보통 가격대', p: '그래프의 <b>연보라 띠</b>가 평소 가격대예요. 지금 최저가가 띠보다 아래면 쌀 때, 위면 비쌀 때예요.', ex: () => isEmpty('.mkt .emp')() ? '재료를 하나 담으면 오른쪽(폰은 누르면 아래)에 그래프가 나와요.' : null },
-    track3: { tab: 'track', sel: ['.mkt .det .plan', '.mkt .hero', '.mkt .emp'], h: '🛒 구매 계획', p: '필요 수량을 넣으면 <b>어느 서버에서 몇 개</b> 사면 제일 싼지 싼 매물부터 골라 줘요.', ex: '말도 안 되게 싼 미끼 매물은 빼고 계산해요.' },
+    track2: { tab: 'track', sel: ['.mkt .det .tch', '.mkt .det .facts', '.mkt .emp .sg2', '.mkt .hero', '.mkt .emp'], h: '가격 띠 = 보통 가격대', p: '그래프의 <b>연보라 띠</b>가 평소 가격대예요. 지금 최저가가 띠보다 아래면 쌀 때, 위면 비쌀 때예요.', ex: () => isEmpty('.mkt .emp')() ? '아직 비어 있으면 이 칩 중 하나를 눌러 담아 보세요. 그러면 품목 상세에 그래프가 나와요.' : null },
+    track3: { tab: 'track', sel: ['.mkt .det .plan', '.mkt .hero .card:nth-child(3)', '.mkt .hero', '.mkt .tools', '.mkt .emp'], h: '🛒 구매 계획', p: '필요 수량을 넣으면 <b>어느 서버에서 몇 개</b> 사면 제일 싼지 싼 매물부터 골라 줘요.', ex: '말도 안 되게 싼 미끼 매물은 빼고 계산해요.' },
     cart: { tab: 'cart', sel: ['.mcart .side', '.mcart .emp'], h: '서버별 장보기 목록', p: '담은 완성품의 재료를 <b>서버별</b>로 모아 줘요. 산 건 <b>체크</b>하고, 가진 만큼 수량을 고칠 수 있어요.', ex: () => isEmpty('.mcart .emp')() ? '비어 있으면 ⚒️ 제작 수익에서 <b>+</b> 로 담아요.' : '📋 복사 · 텍스트로 받기 · 목록 저장도 돼요.' },
     cart2: { tab: 'cart', sel: ['.mcart .ck4', '.mcart .emp'], h: '다 만들어 팔면 얼마', p: '재료 다 사는 값, 다 팔면 받는 돈(세금 뺀 값), <b>예상 남는 돈</b>을 합쳐서 보여 줘요.', ex: '완성품마다 만들 횟수를 바꾸면 바로 다시 계산해요.' },
     fav: { tab: 'fav', sel: ['.mfav .fk4', '.mfav .emp'], h: '자주 하는 것 모아 보기', p: '<b>☆</b> 로 담은 완성품 · 채집물 · 교환템을 한곳에서 남는 돈 · 시세 변화 · 재료 상태로 봐요.', ex: '줄을 누르면 재료와 📝 <b>메모</b>가 펼쳐져요 (이 브라우저에만 저장).' },
@@ -251,13 +251,16 @@
     if (!ov || !cur || !list) return;
     const bub = box.firstChild; if (!bub || !bub.classList.contains('mt-bub')) return;
     const el = cur.el && cur.el.isConnected ? cur.el : null, vw = document.documentElement.clientWidth, vh = innerHeight, phone = PHONE();
+    bub.classList.toggle('sheet', phone);
+    // 폰: 아래 시트에 가리는 부분은 빼고 위쪽만 밝게
+    const floor = phone ? bub.getBoundingClientRect().top - 8 : vh - 4;
     let r = null;
     if (el) {
       const b = el.getBoundingClientRect(), pad = el.closest('.seg') ? 3 : 6;
-      const L = Math.max(4, b.left - pad), T = Math.max(4, b.top - pad), Rr = Math.min(vw - 4, b.right + pad), B = Math.min(vh - 4, b.bottom + pad);
+      const L = Math.max(4, b.left - pad), T = Math.max(4, b.top - pad), Rr = Math.min(vw - 4, b.right + pad), B = Math.min(floor, b.bottom + pad);
       if (Rr - L > 6 && B - T > 6) r = { left: L, top: T, right: Rr, bottom: B, width: Rr - L, height: B - T };
     }
-    const key = (r ? [r.left, r.top, r.width, r.height].map(Math.round).join() : 'x') + '|' + vw + 'x' + vh + (phone ? 'p' : '');
+    const key = (r ? [r.left, r.top, r.width, r.height].map(Math.round).join() : 'x') + '|' + vw + 'x' + vh + (phone ? 'p' + Math.round(floor) : '');
     if (key === cur.last) return; cur.last = key;
     if (r) {
       ring.hidden = false; blk.classList.remove('full');
@@ -265,8 +268,7 @@
       Object.assign(ring.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: Math.min(rad, r.height / 2 + 4) + 'px' });
     } else { ring.hidden = true; blk.classList.add('full'); }
     const svg = bub.querySelector('svg'), path = svg.querySelector('path'), glass = bub.querySelector('.mt-glass'), inn = bub.querySelector('.mt-in');
-    if (phone) { bub.classList.add('sheet'); bub.style.width = ''; return; }
-    bub.classList.remove('sheet');
+    if (phone) { bub.style.width = bub.style.height = ''; return; }
     const W = Math.min(360, vw - 24); inn.style.width = W + 'px'; inn.style.left = inn.style.top = '0px';
     const H = inn.offsetHeight, need = H + TL + 10;
     let side = 'none', x, y, at = 0;
