@@ -795,7 +795,8 @@
    "auto": "[ACT 자동 기록] 트라이 3번 · 클리어 1번 · 클리어 · 가장 많이 죽은 기믹 「알테마」 2번",
    "tries": 3,
    "farm": true,
-   "farmAuto": false
+   "farmAuto": true,
+   "farmM": 1
   }
  ]
 }
