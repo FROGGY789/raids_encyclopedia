@@ -305,7 +305,7 @@
     const body = groups.length ? groups.map(g => `${g.gt ? `<div class="gh">${esc(g.gt)} <small>${sub(g)}</small></div>` : '<div style="height:8px"></div>'}<div class="card fcard">${g.rows.map(rowHtml).join('')}</div>`).join('')
       : `<div class="card empty">이 종류로 즐겨찾은 게 없어요.<br><button type="button" class="btn2 ghost" data-ff="all" style="margin-top:8px">전체 보기</button></div>`;
     const nr = all.filter(o => o.k === 'rcp' && o.r).length;
-    return chips + body + `<div class="btns">${nr ? `<button type="button" class="bt pr" data-fallcart="1">🛒 완성품 전부 장바구니에 (1회씩)</button>` : ''}<button type="button" class="bt" data-fgotrk="1">📈 재료 트래킹에서 보기</button><button type="button" class="bt" data-fdl="1">⬇ 목록 텍스트로 받기</button></div>
+    return chips + body + `<div class="btns">${nr ? `<button type="button" class="bt pr" data-fallcart="1">🛒 완성품 전부 장바구니에 (1회씩)</button>` : ''}<button type="button" class="bt" data-fgotrk="1">📈 재료 트래킹에서 보기</button></div>
       <p class="note2">줄을 누르면 재료 · 메모가 펼쳐져요. 「어제보다」는 어제 판매 중앙값과 비교한 개당 남는 돈 변화 · 「평소」는 📈 재료 트래킹의 보통 가격 기준이에요.</p>`;
   }
   function draw() {
@@ -373,11 +373,6 @@
         return;
       }
       if (t.closest('[data-fgotrk]')) { A.go('track', { view: 'fav' }); return; }
-      if (t.closest('[data-fdl]')) {
-        try { const url = URL.createObjectURL(new Blob([favText()], { type: 'text/plain;charset=utf-8' })), a = document.createElement('a'), d = new Date();
-          a.href = url; a.download = `jamkeon-fav-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.txt`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); A.toast('텍스트 파일로 받았어요'); } catch (x) { A.toast('파일을 못 만들었어요'); }
-        return;
-      }
       if (t.closest('[data-gocraft]')) { A.go('craft'); return; }
       if (t.closest('[data-dsretry]')) { dsErr = null; dsQ = null; draw(); }
     });

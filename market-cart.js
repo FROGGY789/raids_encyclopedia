@@ -73,8 +73,9 @@
   .mcart .mr2 .c-n{flex:1 1 100%}
   .mcart .mr2 .c-q{display:flex;align-items:baseline;gap:6px}.mcart .mr2 .c-q b{display:inline}.mcart .mr2 .c-q b::before{content:'필요 ';font-weight:600;color:var(--sub);font-size:12px}
   .mcart .mr2 .c-u:not(:empty)::before{content:'개당 ';color:var(--sub);font-weight:500;font-size:12px}
-  .mcart .mr2 .c-t{margin-left:auto}
-  .mcart .mr2 .c-w:not(:empty)::before{content:'· ';color:var(--sub)}
+  .mcart .mr2 .c-t{order:6;margin-left:auto;white-space:nowrap}
+  .mcart .mr2 .c-w{order:5;flex:1 0 55%;white-space:nowrap;font-size:12.5px;color:var(--sub)}
+  .mcart .mr2 .c-w:not(:empty)::before{content:'서버 ';color:var(--sub)}
   .mcart .mr2 .r{text-align:left}
   .mcart .mr2.sub .c-n{padding-left:calc(var(--dp,1) * 12px)}.mcart .mr2.sub{padding-left:calc(var(--dp,1) * 12px + 4px)}
   .mcart .mr2 .dash{display:none}
@@ -333,7 +334,7 @@
       <p class="lvln${lstate.msg && !liveBusy && liveMsg ? ' bad' : ''}">${lline}${liveMsg && !liveBusy ? `<br>⚠ ${esc(liveMsg)}` : ''}</p>
       ${warn}${mb}${mk}${rest}
       ${P.waiting ? '<p class="lvln"><span class="spin"></span>재료 목록 받는 중…</p>' : ''}
-      <div class="btns"><button type="button" class="bt pr" data-clive="1"${liveBusy ? ' disabled' : ''}>${liveBusy ? '<span class="spin" style="width:12px;height:12px;border-width:2px;margin-right:2px"></span>받는 중…' : '⚡ 지금 시세로 다시'}</button><button type="button" class="bt" data-ccopy="1">📋 복사</button><button type="button" class="bt" data-cdl="1">⬇ 텍스트로 받기</button><button type="button" class="bt" data-ctrk="1">📈 전부 트래킹에</button>${got ? '<button type="button" class="bt" data-cundone="1">체크 다 풀기</button>' : ''}<button type="button" class="bt" data-cclear="1">🗑 비우기</button></div>
+      <div class="btns"><button type="button" class="bt pr" data-clive="1"${liveBusy ? ' disabled' : ''}>${liveBusy ? '<span class="spin" style="width:12px;height:12px;border-width:2px;margin-right:2px"></span>받는 중…' : '⚡ 지금 시세로 다시'}</button><button type="button" class="bt" data-ccopy="1">📋 복사</button><button type="button" class="bt" data-ctrk="1">📈 전부 트래킹에</button>${got ? '<button type="button" class="bt" data-cundone="1">체크 다 풀기</button>' : ''}<button type="button" class="bt" data-cclear="1">🗑 비우기</button></div>
       ${savedHtml(false)}</aside>`;
   }
   function emptyHtml() {
@@ -430,12 +431,6 @@
       const qr = t.closest('[data-qreset]'); if (qr) { delete QTY[qr.dataset.qreset]; save(QKEY, QTY); draw(); return; }
       if (t.closest('[data-clive]')) { goLive(); return; }
       if (t.closest('[data-ccopy]')) { if (ds) copyText(cartText(plan())); return; }
-      if (t.closest('[data-cdl]')) {
-        if (!ds) return;
-        try { const url = URL.createObjectURL(new Blob([cartText(plan())], { type: 'text/plain;charset=utf-8' })), a = document.createElement('a'), d = new Date();
-          a.href = url; a.download = `장보기-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.txt`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); A.toast('텍스트 파일로 받았어요'); } catch (x) { A.toast('파일을 못 만들었어요 · 📋 복사를 써 주세요'); }
-        return;
-      }
       if (t.closest('[data-ctrk]')) { if (ds) trackAll(plan().all.filter(it => it.k === 'mb'), '🛒 장바구니'); return; }
       const rt = t.closest('[data-redtrk]'); if (rt) { const ids = new Set(rt.dataset.redtrk.split(',').map(Number)); trackAll(plan().all.filter(it => it.k === 'mb' && ids.has(it.id)), '🛒 장바구니'); return; }
       if (t.closest('[data-cundone]')) { DONE = {}; save(DKEY, DONE); A.toast('체크를 다 풀었어요'); draw(); return; }
