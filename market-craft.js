@@ -80,6 +80,9 @@
 .mkc .chip b{font-weight:700;font-variant-numeric:tabular-nums;color:var(--sub);font-size:12.5px}
 .mkc .chip.on{border-color:var(--ac);background:var(--ac);color:#fff}.mkc .chip.on b{color:#cfc8ff}
 .mkc .chip.sub{padding:6px 12px;font-size:12.5px}
+.mkc .chip{box-sizing:border-box;height:36px;padding:0 14px;line-height:1;white-space:nowrap}
+.mkc .chip.sub{height:31px;padding:0 12px}
+.mkc .chips .fsum{line-height:1.25;padding-top:1px}
 .mkc .fbtn{margin-left:auto}
 .mkc .fsum{font-size:12.5px;font-weight:500;color:var(--sub);line-height:1.5}
 .mkc .fsum b{color:var(--ink);font-weight:600}

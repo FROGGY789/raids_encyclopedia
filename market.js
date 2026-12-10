@@ -361,13 +361,16 @@
   function setBody() { const b = host && host.querySelector('.jmk-body'); if (!b || tab !== 'set' || !meta) { render(); return; } b.classList.remove('mk-in'); b.innerHTML = statHtml(settings()) + setHtml(settings()); }
   function setPath(S, path, v) { const ks = path.split('.'); let o = S; ks.slice(0, -1).forEach(k => { o = o[k] = o[k] || {}; }); o[ks[ks.length - 1]] = v; }
   let numT = 0;
+  // 직업 레벨을 바꾸면 위 「레시피 · 채집 레벨」 최대값도 가장 높은 직업 레벨로 맞춤
+  function fitMax(S, k) { const P = S[k]; if (!P || !P.jobLevels) return; const js = (k === 'craft' ? meta.jobs : meta.gatherJobs) || Object.keys(P.jobLevels); const top = Math.max(1, ...js.map(j => P.jobLevels[j] != null ? +P.jobLevels[j] : 100)); P.levelMax = top; if (P.levelMin > top) P.levelMin = top; }
+  function syncRange(S, k) { const a = host.querySelector(`[data-num="${k}.levelMin"]`), z = host.querySelector(`[data-num="${k}.levelMax"]`); if (a) a.value = S[k].levelMin; if (z) z.value = S[k].levelMax; }
   function bind() {
     host.addEventListener('click', e => {
       const tq = e.target.closest('[data-tour]'); if (tq) { tour(tq.dataset.tour); return; }
       const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; try { localStorage.setItem('jamkeon.mkt.tab', JSON.stringify(tab)); } catch (x) {} render(); return; }
       if (e.target.closest('[data-retry]')) { metaErr = null; render(); loadMeta(true).then(render, render); return; }
       const m = e.target.closest('[data-mini] [data-v]'); if (m) { const S = settings(); setPath(S, m.closest('[data-mini]').dataset.mini, m.dataset.v); saveSet(S); setBody(); return; }
-      const a = e.target.closest('[data-all]'); if (a) { const S = settings(), k = a.dataset.all, lv = +a.dataset.lv; Object.keys(S[k].jobLevels).forEach(j => { S[k].jobLevels[j] = lv; }); ((k === 'craft' ? meta.jobs : meta.gatherJobs) || []).forEach(j => { S[k].jobLevels[j] = lv; }); saveSet(S); host.querySelectorAll(`[data-num^="${k}.jobLevels."]`).forEach(i => { i.value = lv; }); return; }
+      const a = e.target.closest('[data-all]'); if (a) { const S = settings(), k = a.dataset.all, lv = +a.dataset.lv; Object.keys(S[k].jobLevels).forEach(j => { S[k].jobLevels[j] = lv; }); ((k === 'craft' ? meta.jobs : meta.gatherJobs) || []).forEach(j => { S[k].jobLevels[j] = lv; }); fitMax(S, k); saveSet(S); host.querySelectorAll(`[data-num^="${k}.jobLevels."]`).forEach(i => { i.value = lv; }); syncRange(S, k); return; }
       if (e.target.closest('[data-reset]')) { try { localStorage.removeItem(SKEY); } catch (x) {} toast('기본값으로 되돌렸어요'); render(); }
     });
     host.addEventListener('change', e => {
@@ -376,7 +379,8 @@
         const lo = +n.min, hi = +n.max, v = Math.round(+n.value);
         if (!isFinite(v)) { n.value = n.defaultValue; return; }
         const S = settings(), p = n.dataset.num; setPath(S, p, Math.max(lo, Math.min(hi, v)));
-        const pg = p.split('.')[0]; if (S[pg] && S[pg].levelMin > S[pg].levelMax) { if (/levelMin$/.test(p)) S[pg].levelMax = S[pg].levelMin; else S[pg].levelMin = S[pg].levelMax; }
+        const pg = p.split('.')[0]; if (/\.jobLevels\./.test(p)) fitMax(S, pg);
+        if (S[pg] && S[pg].levelMin > S[pg].levelMax) { if (/levelMin$/.test(p)) S[pg].levelMax = S[pg].levelMin; else S[pg].levelMin = S[pg].levelMax; }
         saveSet(S, true); // 칸 값만 바로 고치고 화면 전체는 다시 그리지 않음 (탭 줄 흔들림 · 포커스 끊김 방지)
         n.value = Math.max(lo, Math.min(hi, v)); if (S[pg] && S[pg].levelMin != null) { const a = host.querySelector(`[data-num="${pg}.levelMin"]`), z = host.querySelector(`[data-num="${pg}.levelMax"]`); if (a && a !== n) a.value = S[pg].levelMin; if (z && z !== n) z.value = S[pg].levelMax; }
         clearTimeout(numT); numT = setTimeout(() => toast('저장했어요 · 이 브라우저에만'), 500);
