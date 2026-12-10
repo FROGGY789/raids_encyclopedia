@@ -388,7 +388,7 @@
       // 다리 여덟: 몸통 옆에서 위로 꺾였다가(무릎) 밖으로 뻗어 땅에 닿음
       const legs = [];
       [-1, 1].forEach(sx => [[3.4, 5.4], [1.2, 1.8], [-1, -1.8], [-3.2, -5.6]].forEach(([zh, dz], i) => {
-        const l = grp(K, sx * 4.3 * k, 6.6 * k, (zh + 0.8) * k), kn = [sx * 6 * k, 5.4 * k, dz * 0.45 * k], ft = [sx * 10.6 * k, -6.4 * k, dz * k];
+        const l = grp(K, sx * 4.3 * k, 6.6 * k, (zh + 0.8) * k), kn = [sx * 6 * k, 5.4 * k, dz * 0.45 * k], ft = [sx * 9.6 * k, -6.4 * k, dz * 0.9 * k];
         add(new T.SphereGeometry(1.3 * k, 10, 8), lt, 0, 0, 0, l); cyl(K, 1.05 * k, 0.8 * k, [0, 0, 0], kn, mt, l); K.noSh(cyl(K, 0.16 * k, 0.16 * k, [sx * 0.5 * k, 0.75 * k, 0], [kn[0], kn[1] + 0.6 * k, kn[2]], bl, l));
         add(new T.SphereGeometry(1.05 * k, 10, 8), dk, kn[0], kn[1], kn[2], l); cyl(K, 0.8 * k, 0.38 * k, kn, ft, dk, l);
         const kp = add(new T.BoxGeometry(1.2 * k, 1.6 * k, 0.5 * k), mt, kn[0], kn[1] + 0.4 * k, kn[2], l); kp.rotation.y = Math.atan2(kn[0], kn[2]);
