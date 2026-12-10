@@ -76,7 +76,8 @@
 .jmk .jobs label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px 6px 11px;border-radius:12px;background:#f6f4fb;font-size:12.5px;font-weight:600}
 .jmk .jobs input{width:58px;padding:5px 7px}
 .jmk .jobs-all{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.jmk .jobs-all button{all:unset;cursor:pointer;font-size:12px;font-weight:600;color:#5a4fb0;background:#efecff;border-radius:999px;padding:5px 10px}
+.jmk .jobs-all button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:25px;font-size:12px;line-height:1;font-weight:600;color:#5a4fb0;background:#efecff;border-radius:999px;padding:1px 11px 0 11px;font-variant-numeric:tabular-nums}
+.jobs-all button:hover{background:#e2dcff;color:#3a2bb8}
 .jmk .rate{font-size:12px;font-weight:600;color:var(--up);margin-left:8px}
 .jmk .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ac);color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;transition:.3s;z-index:80}
 .jmk .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -286,7 +287,7 @@
     const cities = ['min'].concat(Object.keys(meta.taxCities || {}));
     const R = meta.taxRates || {};
     const jobs = (k, list) => `<div class="jobs">${(list || []).map(j => `<label>${esc(j)}${num(k + '.jobLevels.' + j, S[k].jobLevels[j] != null ? S[k].jobLevels[j] : 100, 1, 100)}</label>`).join('')}</div>
-      <div class="jobs-all"><button type="button" data-all="${k}" data-lv="100">전부 100</button><button type="button" data-all="${k}" data-lv="90">전부 90</button><button type="button" data-all="${k}" data-lv="80">전부 80</button></div>`;
+      <div class="jobs-all">${[40, 50, 60, 70, 80, 90, 100].map(lv => `<button type="button" data-all="${k}" data-lv="${lv}">전부 ${lv}</button>`).join('')}</div>`;
     return `<div class="sets">
       <section class="card"><h3>💱 판매 기준</h3><p class="hint">순위 · 남는 돈 계산에 쓰는 기본값이에요. 로그인 없이 이 브라우저에만 저장돼요 (다른 기기엔 따로).</p>
         <div class="fld"><span>기준 서버<small>통합 = 데이터센터 전체에서 제일 좋은 값</small></span><select data-sel="server">${(meta.servers || []).map(x => `<option value="${esc(x.key)}"${x.key === S.server ? ' selected' : ''}>${esc(x.name)}${x.home ? ' (기본)' : ''}</option>`).join('')}</select></div>
@@ -357,24 +358,28 @@
     const [file, g] = MODS[k]; if (window[g]) return Promise.resolve(window[g]);
     return modP[k] || (modP[k] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './' + file + '?v=' + VER; s.onload = () => window[g] ? ok(window[g]) : no(new Error(file)); s.onerror = () => { delete modP[k]; no(new Error(file + ' 못 받음')); }; document.head.appendChild(s); }));
   }
+  function setBody() { const b = host && host.querySelector('.jmk-body'); if (!b || tab !== 'set' || !meta) { render(); return; } b.classList.remove('mk-in'); b.innerHTML = statHtml(settings()) + setHtml(settings()); }
   function setPath(S, path, v) { const ks = path.split('.'); let o = S; ks.slice(0, -1).forEach(k => { o = o[k] = o[k] || {}; }); o[ks[ks.length - 1]] = v; }
+  let numT = 0;
   function bind() {
     host.addEventListener('click', e => {
       const tq = e.target.closest('[data-tour]'); if (tq) { tour(tq.dataset.tour); return; }
       const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; try { localStorage.setItem('jamkeon.mkt.tab', JSON.stringify(tab)); } catch (x) {} render(); return; }
       if (e.target.closest('[data-retry]')) { metaErr = null; render(); loadMeta(true).then(render, render); return; }
-      const m = e.target.closest('[data-mini] [data-v]'); if (m) { const S = settings(); setPath(S, m.closest('[data-mini]').dataset.mini, m.dataset.v); saveSet(S); render(); return; }
-      const a = e.target.closest('[data-all]'); if (a) { const S = settings(), k = a.dataset.all, lv = +a.dataset.lv; Object.keys(S[k].jobLevels).forEach(j => { S[k].jobLevels[j] = lv; }); ((k === 'craft' ? meta.jobs : meta.gatherJobs) || []).forEach(j => { S[k].jobLevels[j] = lv; }); saveSet(S); render(); return; }
+      const m = e.target.closest('[data-mini] [data-v]'); if (m) { const S = settings(); setPath(S, m.closest('[data-mini]').dataset.mini, m.dataset.v); saveSet(S); setBody(); return; }
+      const a = e.target.closest('[data-all]'); if (a) { const S = settings(), k = a.dataset.all, lv = +a.dataset.lv; Object.keys(S[k].jobLevels).forEach(j => { S[k].jobLevels[j] = lv; }); ((k === 'craft' ? meta.jobs : meta.gatherJobs) || []).forEach(j => { S[k].jobLevels[j] = lv; }); saveSet(S); host.querySelectorAll(`[data-num^="${k}.jobLevels."]`).forEach(i => { i.value = lv; }); return; }
       if (e.target.closest('[data-reset]')) { try { localStorage.removeItem(SKEY); } catch (x) {} toast('기본값으로 되돌렸어요'); render(); }
     });
     host.addEventListener('change', e => {
-      const sel = e.target.closest('[data-sel]'); if (sel) { const S = settings(); S[sel.dataset.sel] = sel.value; saveSet(S); render(); return; }
+      const sel = e.target.closest('[data-sel]'); if (sel) { const S = settings(); S[sel.dataset.sel] = sel.value; saveSet(S); setBody(); return; }
       const n = e.target.closest('[data-num]'); if (n) {
         const lo = +n.min, hi = +n.max, v = Math.round(+n.value);
-        if (!isFinite(v)) { render(); return; }
+        if (!isFinite(v)) { n.value = n.defaultValue; return; }
         const S = settings(), p = n.dataset.num; setPath(S, p, Math.max(lo, Math.min(hi, v)));
         const pg = p.split('.')[0]; if (S[pg] && S[pg].levelMin > S[pg].levelMax) { if (/levelMin$/.test(p)) S[pg].levelMax = S[pg].levelMin; else S[pg].levelMin = S[pg].levelMax; }
-        saveSet(S); render();
+        saveSet(S, true); // 칸 값만 바로 고치고 화면 전체는 다시 그리지 않음 (탭 줄 흔들림 · 포커스 끊김 방지)
+        n.value = Math.max(lo, Math.min(hi, v)); if (S[pg] && S[pg].levelMin != null) { const a = host.querySelector(`[data-num="${pg}.levelMin"]`), z = host.querySelector(`[data-num="${pg}.levelMax"]`); if (a && a !== n) a.value = S[pg].levelMin; if (z && z !== n) z.value = S[pg].levelMax; }
+        clearTimeout(numT); numT = setTimeout(() => toast('저장했어요 · 이 브라우저에만'), 500);
       }
     });
   }
