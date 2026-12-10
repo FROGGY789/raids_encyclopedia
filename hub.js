@@ -177,7 +177,7 @@ html.jh-pad body{padding-top:0}
     if (!window.matchMedia || !matchMedia('(hover: hover)').matches) return;
     let cur = null;
     const take = el => { const t = el.getAttribute('title'); if (t != null) { if (t) el.setAttribute('data-jtip', t); el.removeAttribute('title'); } return el.getAttribute('data-jtip') || ''; };
-    document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[title],[data-jtip]'); if (!el || el.closest('.jh')) { if (cur) { cur = null; bub(null); } return; } cur = el; const t = take(el); if (!t) { cur = null; bub(null); } else bub(t, e.clientX, e.clientY, el.hasAttribute('data-jsm')); }, true);
+    document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[title],[data-jtip]'); if (!el || el.closest('.jh')) { if (cur) { cur = null; bub(null); } return; } cur = el; const t = take(el), nz = x => String(x || '').replace(/[\s·…:]+/g, ''); if (!t || nz(el.textContent) === nz(t)) { cur = null; bub(null); } else bub(t, e.clientX, e.clientY, el.hasAttribute('data-jsm')); }, true);
     document.addEventListener('pointermove', e => { if (!cur || e.pointerType !== 'mouse') return; if (!cur.isConnected || !cur.contains(e.target)) { cur = null; bub(null); return; } const t = take(cur); if (t) bub(t, e.clientX, e.clientY, cur.hasAttribute('data-jsm')); else bub(null); }, true);
     document.addEventListener('pointerout', e => { if (cur && (!e.relatedTarget || !cur.contains(e.relatedTarget))) { cur = null; bub(null); } }, true);
     ['pointerdown', 'scroll', 'keydown'].forEach(k => addEventListener(k, () => { if (cur) { cur = null; bub(null); } }, true));
