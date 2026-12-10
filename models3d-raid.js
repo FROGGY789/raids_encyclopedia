@@ -654,7 +654,7 @@
       const dr = [0, 1, 2, 3, 4].map(i => K.noSh(add(new T.SphereGeometry(0.4 * k, 6, 5), wm, 0, 0, 0)));
       anims.push(t => { ch.scale.set(1.2 + 0.04 * Math.sin(t * 2), 1 + 0.04 * Math.sin(t * 2 + 1), 0.85); b.rotation.y = 0.15 * Math.sin(t * 0.6 + ph); arms.forEach((a, i) => { a.rotation.x = 0.2 * Math.sin(t * 1.4 + i * 2); }); dr.forEach((d, i) => { const q = (t * 0.6 + i * 0.2) % 1; d.position.set(Math.cos(i * 1.3) * 4 * k, (12 - q * 12) * k, Math.sin(i * 1.3) * 3 * k); }); });
       K.beast(); return { top: 19 * k, ls: 7 }; }
-    if (/액체 손|liquid hand/i.test(n)) { const k = r / 12 * 1.3, wm = new T.MeshStandardMaterial({ color: 0x4aa8e0, emissive: 0x1a5a9a, emissiveIntensity: 0.35, transparent: true, opacity: 0.72, roughness: 0.05, flatShading: false }), h = grp(K, 0, 0, 0);
+    if (/액체 손|liquid hand/i.test(n)) { const k = r / 12 * 1.3, wm = new T.MeshStandardMaterial({ color: 0x4aa8e0, emissive: 0x1a5a9a, emissiveIntensity: 0.55, transparent: true, opacity: 0.88, roughness: 0.05, flatShading: false }), h = grp(K, 0, 0, 0);
       cyl(K, 2.4 * k, 1.8 * k, [0, 0, 0], [0, 7 * k, 0], wm, h); const pm = add(new T.BoxGeometry(4.2 * k, 4.4 * k, 1.6 * k), wm, 0, 9 * k, 0, h); void pm;
       [-1.5, -0.5, 0.5, 1.5].forEach((x, i) => cyl(K, 0.55 * k, 0.45 * k, [x * k, 11 * k, 0], [x * 1.1 * k, (14.4 - Math.abs(x) * 0.6) * k, 0.6 * k], wm, h)); cyl(K, 0.6 * k, 0.5 * k, [2 * k, 8.4 * k, 0], [3.8 * k, 10.6 * k, 0.8 * k], wm, h);
       K.noSh(add(new T.CircleGeometry(4 * k, 24), glowM(0x4aa8e0, 0.3), 0, 0.3, 0)).rotation.x = -Math.PI / 2; anims.push(t => { h.rotation.z = 0.12 * Math.sin(t * 1.2 + ph); h.rotation.x = 0.1 * Math.sin(t * 0.9 + ph); }); return { top: 15 * k }; }
