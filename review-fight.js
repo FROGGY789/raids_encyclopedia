@@ -110,7 +110,7 @@
 @media(max-width:900px){.jf .hero{grid-template-columns:1fr}}
 .jf .hero .ringc{display:flex;align-items:center;gap:16px;margin:0}
 .jf .hero .leg{display:grid;gap:10px;font-size:13px;flex:1}.jf .hero .leg div{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}.jf .hero .leg i{width:12px;height:12px;border-radius:50%}.jf .hero .leg b{font-size:19px;font-weight:900}
-.jf .hero .leg .dtog{justify-self:start;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid #eadde3;background:#fff;color:#7d6f80;cursor:pointer}
+.jf .hero .leg .dtog{justify-self:start;font-size:11px;padding:calc(3px + .14em) 9px;line-height:normal;border-radius:999px;border:1px solid #eadde3;background:#fff;color:#7d6f80;cursor:pointer}
 .jf .hero .story{margin:0}.jf .hero .story h2{margin:2px 0 8px;font-size:clamp(20px,2.2vw,28px);line-height:1.3;letter-spacing:-.03em}.jf .hero .story p{margin:0;color:#5d5161;font-size:14px;line-height:1.6}
 .jf .hero .leg span small{font-size:11px;font-weight:700;color:#8a8796}
 .jf .hero .leg>div.prog>span,.jf .hero .leg>div.prog>b{white-space:nowrap}.jf .hero .leg>div.prog>b{grid-column:2;grid-row:1}.jf .hero .leg>div.prog>u{grid-column:1/-1;grid-row:2}.jf .hero .leg>div.prog{display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-items:center;font-size:12.5px;color:#6f6c78}.jf .hero .leg>div.prog small{font-size:11px;color:#9a97a5}
@@ -175,7 +175,7 @@
 .jf .rbar{height:8px;border-radius:99px;background:#eef0f6;margin-top:10px;overflow:hidden}.jf .rbar u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f0687c,#d6334b)}
 .jf .rchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.jf .rchips span{background:#f4f6fb;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:#4d5568}.jf .rchips b{color:#1b1420}
 .jf .story h2{margin:2px 0 8px;font-size:clamp(19px,2vw,25px);line-height:1.3;letter-spacing:-.03em}.jf .story p{margin:0;color:#4d5568;font-size:14px;line-height:1.6}
-.jf .chain{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .chain span{background:#fff;border-radius:12px;padding:7px 11px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #3a2a5a55}.jf .chain b{color:#e5484d}
+.jf .chain{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .chain span{background:#fff;border-radius:12px;padding:calc(7px + .14em) 11px;line-height:normal;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #3a2a5a55}.jf .chain b{color:#e5484d}
 .jf .pleg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.jf .pleg button{display:inline-flex;align-items:center;gap:6px;font-size:12.5px!important;font-weight:800!important;padding:5px 10px!important;border-radius:999px!important;background:#fff!important;border:1px solid #eef0f6!important;color:#1b1420!important}
 .jf .pleg button[aria-pressed=true]{outline:2px solid #1b1420}.jf .pleg i,.jf i.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
 .jf .pgr polyline{transition:opacity .15s,stroke-width .15s}
@@ -190,7 +190,7 @@
 .jf .btop{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 18px;margin-top:10px}.jf .btop>div{display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;font-size:12.5px}.jf .btop b{text-align:right;font-variant-numeric:tabular-nums}
 .jf .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .jf .top h2{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em}
-.jf .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:#8a8796;white-space:nowrap}
+.jf .chip{display:inline-flex;align-items:center;gap:5px;padding:calc(3px + .14em) 9px;line-height:normal;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:#8a8796;white-space:nowrap}
 .jf .chip.kill{background:#2e9e55}.jf .chip.wipe{background:#d24545}
 .jf .meta{color:var(--sub,#6f6c78);font-size:12.5px}
 .jf .party{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
@@ -221,7 +221,7 @@
 .jf .bar>u{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--bar)}
 .jf .ab{display:inline-flex;align-items:center;gap:7px}
 .jf .ab img{width:20px;height:20px;border-radius:4px;flex:none}.jf img[data-ic]{object-fit:contain}
-.jf .job{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px}
+.jf .job{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:calc(1px + .14em) 6px;line-height:normal;margin-right:6px}
 .jf .ck{border:1px solid var(--line,#dddbe2);border-radius:14px;margin-bottom:8px;background:var(--bg,#f6f5f8)}
 .jf .ck>summary{display:grid;grid-template-columns:22px minmax(0,1fr) 64px minmax(80px,200px);gap:10px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none;font-weight:800}
 .jf .ck>summary::-webkit-details-marker{display:none}
@@ -237,7 +237,7 @@
 .jf .sg .im{width:34px;height:34px;border-radius:8px;background:var(--card,#ececef);display:grid;place-items:center;overflow:hidden;font-size:16px}
 .jf .sg .im img{width:100%;height:100%}
 .jf .sg p{margin:0 0 6px;font-size:14px;line-height:1.55}
-.jf .sev{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#fff;border-radius:6px;padding:3px 8px;margin-right:8px}
+.jf .sev{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#fff;border-radius:6px;padding:calc(3px + .14em) 8px;line-height:normal;margin-right:8px}
 .jf .sev.s3{background:#d6113f}.jf .sev.s2{background:#e58a00}.jf .sev.s1{background:#3f7fd6}
 .jf .sg .why{font-size:12.5px;color:var(--sub,#6f6c78)}
 .jf .tl{overflow-x:auto;border:1px solid var(--line,#dddbe2);border-radius:12px;background:var(--bg,#f6f5f8)}
@@ -683,28 +683,28 @@
     const left = f.fightPercentage != null ? (+f.fightPercentage).toFixed(1) : null, nd = S.deaths.length, J = JO, dur = mmss(S.dur);
     let kick = '속보', hl = '', body = '';
     if (w0) {
-      const sk = w0.first.kb ? abName(S, w0.first.kb.g) : w0.first.d.by, n = w0.chain.length, T = mmss(w0.first.d.t), q = `「${sk}」`;
+      const sk0 = w0.first.kb ? abName(S, w0.first.kb.g) : w0.first.d.by, sk = /^(공격|attack|auto-?attack|평타)$/i.test(String(sk0 || '')) ? '보스의 일반 공격' : sk0, n = w0.chain.length, T = mmss(w0.first.d.t), q = sk === sk0 ? `「${sk}」` : sk;
       kick = pk(['속보', '현장', '분석']);
-      hl = pk([n > 1 ? `${T} ${q} 이후 ${n}명이 연달아 쓰러졌어요` : `${T} ${q} 이후 전멸했어요`, n > 1 ? `${q}에서 흐름이 끊겼어요 — 연쇄 사망 ${n}명` : `${q}에서 흐름이 끊겼어요`, `${boss} 전, 다음 과제는 ${q} 대응이에요`, left != null ? `${boss}의 체력 ${left}%를 남기고 다시 도전해요` : `${boss} 전, 이번 트라이는 여기까지예요`, `${q} 직후 파티가 버티지 못했어요`]);
-      const lede = pk([`${T}에 ${esc(q)}${J(sk, '로')} 첫 사망이 나왔어요.`, `${T}, ${esc(q)}${J(sk, '이')} 들어온 직후 첫 사망이 발생했어요.`, `이번 트라이의 첫 사망은 ${T} ${esc(q)}에서 나왔어요.`]);
-      const mid = (n > 1 ? pk([`이후 ${n}명이 연달아 쓰러졌고`, `연쇄 사망은 ${n}명까지 이어졌고`, `짧은 시간 안에 ${n}명이 차례로 쓰러졌고`]) : '그 뒤 파티가 버티지 못했고') + (left != null ? `, ${esc(boss)}${J(boss, '은')} 체력 ${left}%가 남은 상태였어요.` : n > 1 ? ', 파티는 전멸했어요.' : ', 전멸로 이어졌어요.');
-      const end = pk(['이 구간의 자리와 경감 순서를 한 번 더 맞춰 보면 좋겠어요.', '아래 사망·전멸 화면에서 그 순간을 자세히 확인할 수 있어요.', '같은 장면이 반복된다면 공략 카드로 처리 방법을 다시 확인해 보세요.', '다음 트라이에서는 이 구간을 넘기는 것을 목표로 해요.']);
+      hl = pk([n > 1 ? `${T} ${q} 직후 ${n}명 연쇄 사망… 결국 전멸` : `${T} ${q} 직후 전멸`, `${q}의 벽, 이번에도 넘지 못했다`, left != null ? `${boss}, 체력 ${left}% 남기고 건재` : `${boss} 전, 이번 트라이는 여기까지`, `${boss} 전 최대 과제는 ${q}`, n > 1 ? `${q} 한 번에 무너진 파티… 연쇄 사망 ${n}명` : `${q} 한 번에 무너진 파티`]);
+      const lede = pk([`${T}, ${esc(q)}${J(sk, '이')} 떨어진 직후 첫 사망자가 나왔다.`, `첫 사망자는 ${T} ${esc(q)}에서 발생했다.`, `이번 트라이의 첫 사망은 ${T}, ${esc(q)} 직후였다.`]);
+      const mid = (n > 1 ? pk([`이후 ${n}명이 잇따라 쓰러졌고`, `연쇄 사망은 ${n}명까지 번졌고`, `불과 몇 초 만에 ${n}명이 차례로 쓰러졌고`]) : '파티는 끝내 버티지 못했고') + (left != null ? `, ${esc(boss)}${J(boss, '은')} 체력 ${left}%를 남긴 채 전투가 끝났다.` : ', 파티는 전멸했다.');
+      const end = pk(['회초리 통신은 "이 구간의 자리와 경감 순서를 다시 맞춰야 한다"고 분석했다.', '한 관계자는 "다음 트라이의 관건은 이 구간을 넘기는 것"이라고 전했다.', '같은 장면이 되풀이된다면 공략 카드로 처리법을 다시 확인할 필요가 있다는 지적이다.', '자세한 사망 경위는 아래 사망·전멸 화면에서 확인할 수 있다.']);
       body = `【${esc(zn)}】 ${lede} ${mid} ${end}`;
     } else if (f.kill && !nd) {
       kick = pk(['경축', '호외']);
-      hl = pk([`사망 없이 ${boss} 토벌에 성공했어요`, `${dur} 만에 ${boss}${J(boss, '을')} 쓰러뜨렸어요`, `파티 전원 무사히 ${boss} 클리어`, `깔끔한 완벽 클리어 — ${boss} 토벌 성공`]);
-      body = `【${esc(zn)}】 파티가 ${dur} 만에 ${esc(boss)}${J(boss, '을')} 쓰러뜨렸어요. 쓰러진 사람 없이 끝낸 깔끔한 승리예요. ` + pk(['모두 수고 많으셨어요.', '오늘의 좋은 흐름을 다음 트라이에도 이어 가요.', '이번 판의 자리와 순서를 그대로 기억해 두면 좋겠어요.']);
+      hl = pk([`${boss}, 사망자 0명으로 토벌… "완벽했다"`, `${dur} 만에 ${boss} 격파`, `파티 전원 생존, ${boss} 토벌 성공`, `무결점 클리어… ${boss} 무릎 꿇어`]);
+      body = `【${esc(zn)}】 파티가 ${dur} 만에 ${esc(boss)}${J(boss, '을')} 쓰러뜨렸다. 쓰러진 공대원은 단 한 명도 없었다. ` + pk(['현장에서는 "모두 수고 많았다"는 반응이 이어졌다.', '이번 판의 자리와 순서가 다음 트라이의 교과서가 될 전망이다.', '오늘의 좋은 흐름이 다음 트라이로 이어질지 주목된다.']);
     } else if (f.kill) {
       kick = '경축';
-      hl = pk([`사망 ${nd}번을 딛고 ${boss} 토벌에 성공했어요`, `${dur}의 접전 끝에 ${boss} 클리어`, `${boss} 클리어 — 복기할 장면은 ${nd}번이에요`]);
-      body = `【${esc(zn)}】 파티가 ${dur} 만에 ${esc(boss)} 토벌에 성공했어요. 그 과정에서 사망이 ${nd}번 있었어요. ` + pk(['이긴 판도 복기하면 다음이 더 편해져요.', '사망 목록에서 원인을 한 번 확인해 보세요.', '모두 수고 많으셨어요.']);
+      hl = pk([`사망 ${nd}번 딛고 ${boss} 토벌 성공`, `${dur} 접전 끝에 ${boss} 격파`, `${boss} 클리어… 복기할 장면은 ${nd}건`]);
+      body = `【${esc(zn)}】 파티가 ${dur} 만에 ${esc(boss)} 토벌에 성공했다. 그 과정에서 사망은 ${nd}번 기록됐다. ` + pk(['이긴 판도 복기하면 다음 트라이가 수월해진다는 게 회초리 통신의 설명이다.', '사망 원인은 아래 목록에서 확인할 수 있다.', '현장에서는 "모두 수고 많았다"는 반응이 나왔다.']);
     } else {
       kick = '현장';
-      hl = nd ? pk([`사망 ${nd}번 끝에 ${boss} 전을 마쳤어요`, `${boss} 전, 이번 트라이는 사망 ${nd}번으로 마무리됐어요`]) : `사망 없이 ${boss} 전이 중단됐어요`;
-      body = `【${esc(zn)}】 ${esc(head)}${/[.!?]$/.test(head) ? '' : '.'} ${sub ? esc(sub) : ''}`;
+      hl = nd ? pk([`사망 ${nd}번 끝에 ${boss} 전 종료`, `${boss} 전, 사망 ${nd}번으로 마무리`]) : `${boss} 전, 사망 없이 중단`;
+      body = `【${esc(zn)}】 ` + (nd ? `파티는 사망 ${nd}번을 기록한 채 전투를 마쳤다.` : '사망자 없이 전투가 종료됐다. 시간이 다 됐거나 도중에 중단된 것으로 보인다.') + (left != null ? ` ${esc(boss)}의 남은 체력은 ${left}%였다.` : '');
     }
     return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0 6px"><span style="display:inline-flex;align-items:center;justify-content:center;background:${kick === '경축' || kick === '호외' ? '#1f9d55' : '#d6113f'};color:#fff;font-weight:900;font-size:12px;line-height:1;letter-spacing:.08em;border-radius:4px;padding:3px 7px 5px 8px">${kick}</span><span class="meta" style="font-size:12px">회초리 통신 · ${esc(new Date(S.R && S.R.startTime ? S.R.startTime + (f.startTime || 0) : Date.now()).toLocaleDateString('ko-KR'))}</span></div>
-      <h2 style="font-family:var(--serif,serif)">${esc(hl)}</h2><p style="line-height:1.8">${body.replace(/([요다])([.?!])\s+/g, '$1$2<br>')}</p><p class="meta" style="margin:6px 0 0;font-size:11.5px;text-align:right">— 회초리 통신 · 전투 기록으로 자동 작성한 요약이에요</p>`;
+      <h2 style="font-family:var(--serif,serif)">${esc(hl)}</h2><p style="line-height:1.8">${body.replace(/([요다])([.?!])\s+/g, '$1$2<br>')}</p><p class="meta" style="margin:6px 0 0;font-size:11.5px;text-align:right">— 회초리 통신 · 전투 기록으로 자동 작성한 기사입니다</p>`;
   }
   /* 요약 */
   function vPS(S) {
@@ -1782,7 +1782,7 @@
       <h3 class="whead">${mmss(wipe.first.d.t)} ${esc(wipe.first.name)} — 「${esc(skOf(S, wipe.first))}」에서 시작</h3><p class="wlead">${esc(wipe.first.why)}</p>
       <table class="wtab">${wipe.chain.map((x, i) => `<tr><td>${mmss(x.d.t)}${i ? ` <span class="meta">+${Math.round((x.d.t - wipe.chain[i - 1].d.t) / 1000)}초</span>` : ''}</td><td>${jobTag(x.job)}${esc(x.name)}</td><td>${stag(S, x)} <span class="meta">${esc(x.why)}</span></td></tr>`).join('')}</table></section>` : '';
     return `${wipeHtml}<section><h3>사망 ${D.length}번 <small>${Object.entries(cnt).map(([k, v]) => `${CAT[k][0]} ${v}`).join(' · ')}</small></h3>
-      ${D.map(x => `<details class="ck ${x.cat === 'mech' ? 'bad' : x.cat === 'etc' ? 'ok' : 'warn'}"${x.id === S.target ? ' open' : ''}><summary><span class="ic">✕</span><span>${mmss(x.d.t)} · ${esc(x.name)}${stag(S, x)}</span><span class="v">${x.hpB != null ? Math.round(x.hpB) + '%' : ''}</span><span class="meta">${nl(S, x.kb ? abName(S, x.kb.g) : x.d.by)}${S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? `<button type="button" data-rp="${x.d.t}" style="border:1px solid var(--line,#dddbe2);background:var(--bg,#fff);border-radius:999px;padding:1px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;margin-left:4px;color:#7b4fd6">리플레이</button>` : ''}</span></summary>
+      ${D.map(x => `<details class="ck ${x.cat === 'mech' ? 'bad' : x.cat === 'etc' ? 'ok' : 'warn'}"${x.id === S.target ? ' open' : ''}><summary><span class="ic">✕</span><span>${mmss(x.d.t)} · ${esc(x.name)}${stag(S, x)}</span><span class="v">${x.hpB != null ? Math.round(x.hpB) + '%' : ''}</span><span class="meta">${nl(S, x.kb ? abName(S, x.kb.g) : x.d.by)}${S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? `<button type="button" data-rp="${x.d.t}" style="border:1px solid var(--line,#dddbe2);background:var(--bg,#fff);border-radius:999px;padding:calc(1px + .14em) 8px;font:inherit;font-size:11.5px;line-height:normal;font-weight:700;cursor:pointer;margin-left:4px;color:#7b4fd6">리플레이</button>` : ''}</span></summary>
         <div class="bd"><p>${esc(x.why)}</p>
         <ul><li>그때 켜져 있던 경감·보호막: ${x.mit.length ? x.mit.map(a => esc(a.n)).join(' · ') : '<b style="color:#c8103a">없음</b>'}${x.en.length ? ` · 적 약화: ${x.en.map(esc).join(' · ')}` : ''}</li>
         ${x.bad.length ? `<li>붙어 있던 실수 디버프: ${x.bad.map(a => esc(a.n)).join(' · ')}</li>` : ''}
