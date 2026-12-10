@@ -368,7 +368,7 @@
     sets.forEach(S => (S.PH || []).forEach(ph => ph.cards.forEach(c => {
       const holder = (c.d || []).find(o => o && o.seq); if (!holder || holder.seq.length < 2) return;
       const seq = holder.seq, items = c.d.filter(o => o !== holder), vis = new Set();
-      items.forEach(o => { if (o.sq != null) vis.add(o.sq); if (o.gq != null) vis.add(o.gq); });
+      items.forEach(o => { if (o.sq != null) vis.add(o.sq); if (o.gq != null) vis.add(o.gq); if (o.pass) Object.keys(o.pass).forEach(k => vis.add(+k)); }); // pass = 줄 넘겨받는 단계
       // 설명(s) · 길이(dur) · mvAfter 말고는 아무것도 없는 단계만 합침. 머리 위 징(mk · mkc) · 딜 대상(tg) · 화면 색(tint) · 보스 방향(face) ·
       // 기울기(tilt) · 점프(hop) · 번개(zap) 처럼 화면에 보이는 값이 하나라도 있으면 그 장면이 따로 있어야 보임 (합치면 앞 단계 값만 남아 사라짐)
       const QUIETK = new Set(['s', 'dur', 'mvAfter']);
@@ -381,7 +381,7 @@
       if (out.length === seq.length) return;
       holder.seq = out;
       const m = x => x == null ? x : map[Math.min(x, map.length - 1)];
-      items.forEach(o => { if (o.sq != null) o.sq = m(o.sq); if (o.gq != null) o.gq = m(o.gq); });
+      items.forEach(o => { if (o.sq != null) o.sq = m(o.sq); if (o.gq != null) o.gq = m(o.gq); if (o.pass) o.pass = Object.fromEntries(Object.entries(o.pass).map(([k, v]) => [m(+k), v])); });
       if (c.seqMap) c.seqMap = c.seqMap.map(v => m(v));
       c._seqRemap = map;
     })));
