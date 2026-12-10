@@ -220,7 +220,7 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     // 이 브라우저 통계(local)가 성격을 다르게 보면: 판정(실수/정상)은 그대로, 이유에 「확인 필요」 표시만
     let chk0 = ''; try { const NL = nature(C.zone, C.n, { g: C.g, sum: C.sum, local: true }); if (NL.k !== k && (NL.src === 'stat' || NL.src === 'geo')) chk0 = `이 브라우저에서 본 판들로는 「${KO[NL.k] || NL.k}」 같음${NL.why ? ` (${NL.why})` : ''}`; } catch (e) { }
     const put = (id, v, why, chk) => { if (v === 'miss' && N.conf === 'low' && !(alive >= 4 && hit <= alive * 0.34)) { v = 'ok'; why = '조사 자료가 확실하지 않고 여럿이 같이 맞아서 실수로 치지 않음'; }
-      const c = chk || chk0; out.set(id, { v, why: c ? `${why} · 확인 필요: ${c}` : why, k, src: N.src, conf: N.conf, chk: c }); };
+      const c = chk || chk0; out.set(id, { v, why: c ? `${why} · 참고: ${c}` : why, k, src: N.src, conf: N.conf, chk: c }); };
     const nmOf = id => (C.name ? C.name(id) : '') || '';
     if (k === 'carrier') {
       // (b) 한 사람 탓: 디버프 대상자가 파티에서 안 떨어져서 다른 사람이 휘말림 → 대상자만 실수 · 휘말린 사람은 감점 없음 (일부러 곁에 섰어도 대상자 몫)

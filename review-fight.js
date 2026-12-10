@@ -1528,7 +1528,7 @@
         if (cat !== 'mech' && HJ) { try { hv = HJ.judge(d, kb, ev, c, { mit, en, tank, n, kbn }); } catch (e) { S.diag.healErr = e.message; } }
         // 마지막 공격의 기믹 판정이 「확인 필요」(공략 자리 기준이 없거나 위치 기록 부족)면, 자리 실수였을 수 있으므로 힐러 감점도 보류
         const kv = c && c.v ? vOf(c, d.id) : null;
-        if (hv && kv && kv.v === 'q' && (hv.v === 'slack' || hv.v === 'alloc')) { cat = 'q'; why = `「${kbn}」 기믹 판정이 확인 필요라 회복 판정도 보류함(감점 없음)`; hv = Object.assign({}, hv, { v: 'q', ded: [], why: hv.why.replace(/^회복 여유가 있었음|^회복 대상 배분/, '참고') }); }
+        if (hv && kv && kv.v === 'q' && (hv.v === 'slack' || hv.v === 'alloc')) { cat = 'q'; why = `「${kbn}」 자리 잡기와 회복이 둘 다 빠듯했던 장면 — 위치와 힐 타이밍을 같이 살펴봐요 (감점 없음)`; hv = Object.assign({}, hv, { v: 'q', ded: [], why: hv.why.replace(/^회복 여유가 있었음|^회복 대상 배분/, '참고') }); }
         if (hv) {
           if (hv.v === 'slack') { cat = 'heal'; why = hv.why; ded = hv.ded; }
           else if (hv.v === 'alloc') { cat = 'alloc'; why = hv.why; ded = hv.ded; }
@@ -1609,7 +1609,7 @@
     function judge(d, kb, ev, c, o) {
       const tk = kb ? kb.t : d.t, s0 = tk - HWIN;
       const AL = HL.filter(h => alive(h.id, tk - 500));
-      if (!AL.length) return { v: 'q', why: '확인 필요 — 그때 힐러가 모두 쓰러져 있어 회복 판정을 하지 않음', ded: [] };
+      if (!AL.length) return { v: 'q', why: '그때 힐러가 모두 쓰러져 있었음 — 힐러가 버틸 수 있게 경감·자리부터 같이 점검해요 (감점 없음)', ded: [] };
       const dmg = H.filter(h => h.t > s0 && h.t <= tk).reduce((a, h) => a + (h.amt || 0), 0);
       const capS = AL.reduce((a, h) => a + h.cap * (h.shieldy ? 1.25 : 1), 0), ratio = capS > 0 ? dmg / capS : null;
       const A = AL.map(h => {
@@ -1646,8 +1646,8 @@
       if (ratio != null && ratio > 1.5 && !slackH.length) return Object.assign(info, { v: 'over', ded: [], why: `피해량이 회복 한계를 넘음 — ${base}. 힐러는 그동안 회복에 집중하고 있었음(${A.map(a => `${jobKo(a.h.job)} 회복 GCD ${a.healG}번`).join(' · ')}).${src ? ' ' + src : ''}` });
       if (slackH.length && surv && gap >= 4000 && ratio != null && ratio <= soft) return Object.assign(info, { v: 'slack', ded: dd(-10), why: `회복 여유가 있었음 — ${base}. 마지막 공격 「${o.kbn}」(${num(kbA)})은 최대 HP ${num(mxHp)}보다 작아 HP가 차 있었다면 버틸 수 있었고, 직전 피격과 ${(gap / 1000).toFixed(1)}초 간격이 있었음. ${A.map(hd).join(' / ')}` });
       if (oh.length && healAll >= 0.5 * capS && ohAmt >= 0.4 * healAll && vmin != null && vmin < 50) return Object.assign(info, { v: 'alloc', ded: dd(-5), why: `회복 대상 배분 — 8초 동안 힐러 회복량 ${num(healAll)} 중 ${pct(ohAmt / healAll, 0)}가 HP가 찬 다른 파티원에게 들어감(오버힐) · 그동안 이 파티원 HP는 ${Math.round(vmin)}%까지 내려감` });
-      if (!slackH.length && ambH.length && surv && gap >= 4000) return Object.assign(info, { v: 'q', ded: [], why: `회복 판정은 확인 필요 — ${base}. 힐러에게 여유가 조금 있었지만(${ambH.map(hd).join(' / ')}) 공격 GCD 2번 이상이나 안 쓰고 남긴 회복 능력이 없어 감점하지 않음` });
-      return Object.assign(info, { v: 'q', ded: [], why: `회복 판정은 확인 필요 — ${base}${kbA != null && mxHp && !surv ? ` · 마지막 공격 ${num(kbA)}이 최대 HP 이상` : ''}${gap < 4000 ? ` · 직전 피격과 ${(gap / 1000).toFixed(1)}초 간격뿐` : ''}${slackH.length ? '' : ' · 힐러에게 눈에 띄는 여유가 없었음'}` });
+      if (!slackH.length && ambH.length && surv && gap >= 4000) return Object.assign(info, { v: 'q', ded: [], why: `${base} — 힐러도 빠듯하게 돌고 있었음(${ambH.map(hd).join(' / ')}) — 경감 타이밍과 힐을 함께 보면 좋아요 (감점 없음)` });
+      return Object.assign(info, { v: 'q', ded: [], why: `${base}${kbA != null && mxHp && !surv ? ` — 마지막 공격 ${num(kbA)}이 최대 HP 이상이라 힐보다 경감·자리가 먼저` : ''}${gap < 4000 ? ` — 직전 피격과 ${(gap / 1000).toFixed(1)}초 간격이라 힐이 들어갈 틈이 짧았음` : ''}${slackH.length ? '' : ' — 힐러도 쉬지 않고 회복 중이었음'} — 경감·자리·힐을 함께 살펴봐요 (감점 없음)` });
     }
     return { judge, info: HL.map(h => ({ id: h.id, job: h.job, cap: Math.round(h.cap), hl: h.hl, og: h.og.length })) };
   }
@@ -1742,14 +1742,14 @@
     const sc = S.SC; if (!sc || !sc.parts) return '';
     const ex = sc.parts.filter(p => p.g === 'ex'), ev = sc.mev || [], neg = ev.filter(e => e.pts < 0), zero = ev.filter(e => !e.pts), zs = zero.slice(0, 8);
     const bc = v => v >= 80 ? '#4b3bd6' : v >= 55 ? '#c27c0e' : '#c8103a';
-    const row = e => `<div class="ev"><span class="d${e.pts ? '' : e.lab === '확인 필요' ? ' q' : ' z'}">${e.pts ? '−' + Math.abs(e.pts) : '±0'}</span><div><b>${esc(e.lab)}${e.n ? ` · ${esc(e.n)}` : ''}</b><small>${e.t != null ? mmss(e.t) + ' · ' : ''}${esc(e.why)}</small></div></div>`;
+    const row = e => `<div class="ev"><span class="d${e.pts ? '' : e.lab === '같이 볼 장면' ? ' q' : ' z'}">${e.pts ? '−' + Math.abs(e.pts) : '±0'}</span><div><b>${esc(e.lab)}${e.n ? ` · ${esc(e.n)}` : ''}</b><small>${e.t != null ? mmss(e.t) + ' · ' : ''}${esc(e.why)}</small></div></div>`;
     return `<details class="scx"${S._scxOpen ? ' open' : ''}><summary><span>점수 해설</span><small>총점 ${sc.total} = 실행 ${sc.ex} × 60% + 기믹 ${sc.mc} × 40% · ${ROLE_KO[sc.role] || ''} 기준</small></summary>
       <div class="scg"><div class="box"><h4>실행 ${sc.ex} <small>${ROLE_KO[sc.role] || ''} 기준 · 괄호 = 비중</small></h4>
         ${ex.map(p => `<div class="it"><span>${esc(p.k === '시너지 맞추기' ? '시너지' : p.k)} <small>(${p.rw})</small></span><u><i style="width:${p.v}%;background:${bc(p.v)}"></i></u><b>${p.v}</b></div>`).join('')}
         <p class="note">쓸 기술이 없거나 해당 없는 항목은 빼고 비중을 다시 맞춤 · 배운 재사용 기술을 한 번도 안 썼으면 0번으로 셈 · DPS는 쓰러져 있던 시간도 포함한 전투 시간 기준</p></div>
       <div class="box"><h4>기믹 ${sc.mc} <small>100점에서 감점</small></h4>
         ${neg.length || zero.length ? neg.map(row).join('') + zs.map(row).join('') + (zero.length > zs.length ? `<p class="note">감점 없는 항목 ${zero.length - zs.length}개 더 있음</p>` : '') : '<p class="note">감점 항목 없음 — 기믹을 깔끔하게 처리함</p>'}
-        <p class="note">실수 피격·실수 디버프 −15 · 기믹 실수로 쓰러짐 −30 · 확인 필요 · 정석 디버프 · 다른 사람 실수에 휘말림 · 전멸이 시작된 뒤 사망은 감점 없음</p></div></div></details>`;
+        <p class="note">실수 피격·실수 디버프 −15 · 기믹 실수로 쓰러짐 −30 · 같이 볼 장면 · 정석 디버프 · 다른 사람 실수에 휘말림 · 전멸이 시작된 뒤 사망은 감점 없음</p></div></div></details>`;
   }
   // 개요 맨 위 한 줄: 전멸·사망 원인 요약 (분석이 끝나면 다시 그림)
   function deathBrief(S) {
@@ -1766,7 +1766,7 @@
   const nl = (S, ab) => window.JamNoteLink ? window.JamNoteLink.btns(zoneOf(S), ab) : '';
   const DCT = new Set(['sum', 'ps', 'pdmg']);
   const CAT = { mech: ['기믹 실수', '#d6113f'], mit: ['경감 부족', '#7b4fd6'], heal: ['회복 여유가 있었음', '#e58a00'], alloc: ['회복 대상 배분', '#c27c0e'], over: ['피해량이 회복 한계를 넘음', '#5b6fd6'],
-    tank: ['탱커 생존기 부족', '#2f6fe4'], burst: ['연속 피격', '#b45309'], q: ['확인 필요', '#8a8796'], etc: ['기타', '#6f6c78'] };
+    tank: ['탱커 생존기 부족', '#2f6fe4'], burst: ['연속 피격', '#b45309'], q: ['종합 점검', '#8a8796'], etc: ['기타', '#6f6c78'] };
   const tag = c => `<span class="chip" style="background:${CAT[c][1]}">${CAT[c][0]}</span>`;
   const skOf = (S, x) => x.kb ? abName(S, x.kb.g) : x.d.by;
   const stag = (S, x) => `<span class="chip" style="background:${CAT[x.cat][1]};margin-left:10px" title="${esc(CAT[x.cat][0])}">${esc(window.JamNoteLink && window.JamNoteLink.label ? window.JamNoteLink.label(skOf(S, x)) : skOf(S, x))}</span>`;
@@ -1858,9 +1858,9 @@
       let how = '', mine = '';
       if (p.k === 'GCD 적용') { how = 'GCD 기술(공용 쿨 기술)을 쉬지 않고 누른 비율. 98% 이상 100점 · 90% 80점 · 80% 55점 · 60% 20점 · 40% 이하 0점 (사이는 비례).'; mine = `${pct(A.abc.up)} (GCD ${A.abc.n}번 × ${(A.abc.gcd / 1000).toFixed(2)}초 ÷ 실제 전투 ${mmss(A.abc.effDur)})${A.abc.raise || A.abc.raiseX ? ` · 부활 ${A.abc.raise}번${A.abc.raiseX ? `(+ 끊긴 부활 시전 ${A.abc.raiseX}번)` : ''}은 시전한 시간만큼 GCD를 쓴 것으로 셈` : ''}${A.abc.paraX ? ` · 마비·기절로 끊긴 시전 ${A.abc.paraX}번도 GCD를 쓴 것으로 셈` : ''}${A.abc.jailMs ? ` · 감옥에 갇힌 ${Math.round(A.abc.jailMs / 1000)}초(${A.abc.jailN}번) 뺌` : ''} · 빈 시간 약 ${(A.abc.idle / 1000).toFixed(0)}초${A.abc.gaps.length ? ` · 가장 긴 공백 ${A.abc.gaps.slice(0, 3).map(g => `${mmss(g.t)} ${(g.d / 1000).toFixed(1)}초`).join(', ')}` : ''}`; }
       else if (p.k === '재사용 기술') { const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0); how = '쿨이 돌 때마다 쓸 수 있었던 횟수 중 실제로 쓴 비율. 다 쓰면 100점 · 80% 75점 · 50% 40점 · 0%면 0점 (사이는 비례).'; mine = `${u} / ${m}번 (${pct(m ? u / m : 1, 0)}) · ${A.cds.map(c => `${nm(c.g)} ${c.uses}/${c.max}`).join(', ')}`; }
-      else if (p.k === '기믹') { const ev = sc.mev || [], neg = ev.filter(e => e.pts < 0); how = '100점에서 사건마다 감점: 기술 성격표로 「실수」로 판정된 피격·실수 디버프·내게 찍힌 징·디버프 폭발에 남이 휘말림 −15 · 기믹 실수로 쓰러짐 −30. 확인 필요·정석 디버프(기둥·쉐어처럼 공략대로 맞아 붙는 것)·다른 사람 실수에 휘말림·전멸이 시작된 뒤 사망은 감점 없음. 총점의 40%.'; mine = neg.length ? neg.map(e => `${e.t != null ? mmss(e.t) + ' ' : ''}${e.n || e.lab} ${e.pts}`).join(', ') : '감점 없음'; }
+      else if (p.k === '기믹') { const ev = sc.mev || [], neg = ev.filter(e => e.pts < 0); how = '100점에서 사건마다 감점: 기술 성격표로 「실수」로 판정된 피격·실수 디버프·내게 찍힌 징·디버프 폭발에 남이 휘말림 −15 · 기믹 실수로 쓰러짐 −30. 같이 볼 장면·정석 디버프(기둥·쉐어처럼 공략대로 맞아 붙는 것)·다른 사람 실수에 휘말림·전멸이 시작된 뒤 사망은 감점 없음. 총점의 40%.'; mine = neg.length ? neg.map(e => `${e.t != null ? mmss(e.t) + ' ' : ''}${e.n || e.lab} ${e.pts}`).join(', ') : '감점 없음'; }
       else if (p.k === '탱버 생존기') { how = '1~2명만 맞은 큰 탱버를 생존기(경감)를 켜고 받은 비율.'; mine = A.tbm ? `${A.tbm.ok} / ${A.tbm.n}번${A.tbm.miss.length ? ' · 생존기 없이 받음: ' + A.tbm.miss.slice(0, 4).map(b => `${mmss(b.t)} ${b.n}`).join(', ') : ''}` : '-'; }
-      else if (p.k === '파티 지원') { how = '기믹 실수가 아닌 사망마다 직전 8초를 봄: 회복 여유가 있었음(공격 GCD·빈 GCD·안 쓴 회복 능력이 있었고, 마지막 공격이 최대 HP보다 작고, 직전 피격과 4초 이상 간격) −10 · 회복 대상 배분(HP가 찬 사람에게 회복이 넘침) −5 · 피해량이 회복 한계를 넘음·확인 필요는 감점 없음.'; mine = A.sup && A.sup.ev.length ? A.sup.ev.map(e => `${mmss(e.t)} ${e.who} ${CAT[e.cat] ? CAT[e.cat][0] : ''} ${e.pts}`).join(', ') : '감점 없음'; }
+      else if (p.k === '파티 지원') { how = '기믹 실수가 아닌 사망마다 직전 8초를 봄: 회복 여유가 있었음(공격 GCD·빈 GCD·안 쓴 회복 능력이 있었고, 마지막 공격이 최대 HP보다 작고, 직전 피격과 4초 이상 간격) −10 · 회복 대상 배분(HP가 찬 사람에게 회복이 넘침) −5 · 피해량이 회복 한계를 넘음·같이 볼 장면은 감점 없음.'; mine = A.sup && A.sup.ev.length ? A.sup.ev.map(e => `${mmss(e.t)} ${e.who} ${CAT[e.cat] ? CAT[e.cat][0] : ''} ${e.pts}`).join(', ') : '감점 없음'; }
       else if (p.k === '생존') { how = '사망 0번 100점 · 1번 30점 · 2번 이상 0점. 전멸한 판은 전멸을 시작한 첫 사망(3초 안 간격으로 이어진 연쇄 사망의 맨 처음)까지 셈 · 그 뒤 연달아 쓰러진 건 안 셈.'; mine = (A.deaths.length ? A.deaths.map(d => `${mmss(d.t)} 「${d.by}」`).join(', ') : '사망 없음') + ((A.tail || []).length ? ` · 전멸 뒤 사망 ${A.tail.length}번(안 셈)` : ''); }
       else if (p.k === '시너지 맞추기') { const ok = A.align.filter(a => a.ok).length; how = '2분 버스트를 다른 파티원의 시너지(전투 연도·연환계 등) 앞뒤 10초 안에 썼는지.'; mine = `${ok} / ${A.align.length}번 맞춤 · ${A.align.map(a => `${mmss(a.t)} ${nm(a.g)} ${a.ok ? '○' : '✕'}`).join(', ')}`; }
       else if (p.k === '딜사이클') { how = '직업별 검사(콤보·핵심 버프 유지·버스트 구간 GCD·이어 써야 하는 기술) 항목들의 평균. 「분석」 탭 체크리스트에서 직업 항목을 보면 자세히 나옴.'; mine = A.jr.ck.map(c => `${c.title} ${pct(c.v, 0)}`).join(' · '); }
@@ -1902,7 +1902,7 @@
     else { (A.onlyMe || []).forEach(x => { for (let i = 0; i < x.hits; i++) push(-15, null, x.name, '실수 피격', '파티에서 거의 혼자 맞은 공격', 'hit'); }); (A.vulns || []).forEach(x => { for (let i = 0; i < x.n; i++) push(-15, null, x.name, '실수 디버프', '기믹을 놓쳤을 때 붙는 디버프', 'vuln'); }); }
     if (dc) {
       (dc.CL || []).forEach(c => { if (c.t >= cut || !c.v) return; const v = vOfC(c, id); if (!v || v.v === 'miss') return;
-        if (v.blame && v.blame.length) push(0, c.t, c.n, '대상자 쪽 실수', v.why, 'blame'); else if (v.v === 'q' || v.chk) push(0, c.t, c.n, '확인 필요', `판정이 확실하지 않아 감점하지 않음 — ${v.why}`, 'q'); });
+        if (v.blame && v.blame.length) push(0, c.t, c.n, '대상자 쪽 실수', v.why, 'blame'); else if (v.v === 'q' || v.chk) push(0, c.t, c.n, '같이 볼 장면', `한 가지 실수로 단정하기 어려운 장면 (감점 없음) — ${v.why}`, 'q'); });
       ((dc.AU && dc.AU.get(id)) || []).filter(a => a.k === 'v' && a.std && a.s < cut).forEach(a => push(0, a.s, a.n, '정석 디버프', `「${a.by}」${JO(a.by, '을')} 공략대로 처리하며 붙는 디버프 — 감점 없음`, 'std'));
     }
     (A.deaths || []).forEach(d => { const x = dc && (dc.D || []).find(y => y.id === id && Math.abs(y.d.t - d.t) < 50);
@@ -1911,7 +1911,7 @@
         let kn = x.kb ? abName(S, x.kb.g) : d.by; { const m = /^「([^」]+)」/.exec(x.why || ''); if (m && /^(공격|attack)$/i.test(kn || '')) kn = m[1]; } // 마지막 타격이 자동 공격이면 원인 기술 이름으로
         for (let i = ev.length - 1; i >= 0; i--) { const e = ev[i]; if (e.pts === -15 && e.t != null && e.t >= d.t - 4500 && e.t <= d.t + 300 && (e.n === kn || e.k === 'hit')) ev.splice(i, 1); }
         push(-30, d.t, kn, '기믹 실수로 사망', x.why, 'death');
-      } else push(0, d.t, x && x.kb ? abName(S, x.kb.g) : d.by, x ? `사망 · ${(CAT[x.cat] || CAT.etc)[0]}` : '사망 · 확인 필요', x ? x.why : '사망 원인 분석 전', 'death0');
+      } else push(0, d.t, x && x.kb ? abName(S, x.kb.g) : d.by, x ? `사망 · ${(CAT[x.cat] || CAT.etc)[0]}` : '사망 · 원인 분석 전', x ? x.why : '사망 원인 분석 전', 'death0');
     });
     (A.tail || []).forEach(d => push(0, d.t, d.by, '전멸 뒤 사망', '전멸이 시작된 뒤 쓰러져 점수에 반영하지 않음', 'tail'));
     // 같은 순간 같은 공격의 감점 없는 항목은 하나만
