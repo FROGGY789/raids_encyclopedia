@@ -1,7 +1,7 @@
 /* market-tour.js — 💰 장터 「사용법 둘러보기」
  *
  * market.js 가 ❓(튜토리얼) · 「❓ 이 탭 보기」를 누르거나, 이 브라우저에서 장터를 처음 열 때 한 번만 받음.
- *   처음 창: 🧭 장터 처음이에요? → 길 3개(짧은 둘러보기) · ▶ 9단계 전체 · 이 탭만 보기 · 다음에 할게요
+ *   처음 창: 🧭 장터 처음이에요? → 길 3개(짧은 둘러보기) · ▶ 10단계 전체 · 이 탭만 보기 · 다음에 할게요
  *   한 단계: 그 탭으로 실제로 넘어가서 짚는 곳만 밝게(흰 테두리 + 보라 빛) + 유리 말풍선 (몸통 + 꼬리 = 한 줄 패스)
  *   폰(≤600px): 말풍선이 아래에 붙음(꼬리 없음) · 짚는 곳은 화면 위쪽으로 올림
  * 어두운 막은 말풍선 밖 클릭을 전부 막음 (눌러도 아무 일 없음) · ✕ · Esc · 「다음에 할게요」로 언제든 끝.
@@ -66,6 +66,34 @@
 .mt-b{background:#2e2b3a;color:#e4e0f0}.mt-b.pr{color:#16151a}.mt-x{background:#2e2b3a;color:#c9c5d8}
 .mt-route button{background:#24212e;color:#c9c5d8}.mt-route b{color:#eceaf3}.mt-kb{background:#24212e;color:#c9c5d8;border-color:#3a3650}
 .mt-dots i{background:#3a3650}}
+
+/* 처음 창: 니즈별 길 · 글래스 버튼 */
+.mt-needs{display:flex;flex-direction:column;gap:8px;margin:18px 0 4px;text-align:left}
+.mt-need{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 14px 11px 12px;border-radius:16px;background:linear-gradient(180deg,#ffffffd9,#f6f3ffb3);border:1px solid #ffffff;box-shadow:0 1px 0 #fff inset,0 6px 18px -12px #3b2fa0;transition:transform .18s,box-shadow .18s,background .18s}
+.mt-need:hover{transform:translateY(-2px);background:linear-gradient(180deg,#fff,#efeaffcc);box-shadow:0 1px 0 #fff inset,0 14px 30px -14px #4b3bd6,0 0 0 1px #d9d1ff}
+.mt-need:focus-visible{outline:2px solid #4b3bd6;outline-offset:2px}
+.mt-need .ne{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:21px;background:linear-gradient(180deg,#fff,#efeaff);box-shadow:0 1px 0 #fff inset,0 3px 10px -6px #4b3bd6}
+.mt-need .nt{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.mt-need .nt b{font-size:15px;font-weight:800;color:#16151a;letter-spacing:-.02em}
+.mt-need .nf{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;font-size:12px;color:#5b5670}
+.mt-need .nf i{font-style:normal;font-weight:650;padding:2px 8px;border-radius:999px;background:#ffffffb3;border:1px solid #e7e2f7;white-space:nowrap}
+.mt-need .nf em{font-style:normal;color:#a49dc4;font-weight:800}
+.mt-need .ng{flex:none;display:flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--pu)}
+.mt-need .ng em{font-style:normal;transition:transform .18s}
+.mt-need:hover .ng em{transform:translateX(3px)}
+.mt-act .mt-b{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 18px;border-radius:999px;font-size:13.5px;font-weight:800;letter-spacing:-.01em;color:#2b2742;white-space:nowrap;background:linear-gradient(180deg,#ffffffe6,#f3f0ffb3);border:1px solid #fff;-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3);box-shadow:0 1px 0 #fff inset,0 8px 20px -12px #3b2fa0,0 0 0 1px #e4def8;transition:transform .18s,box-shadow .18s,background .18s,color .18s}
+.mt-act .mt-b:hover{transform:translateY(-2px);background:linear-gradient(180deg,#fff,#ece6ffd9);box-shadow:0 1px 0 #fff inset,0 14px 28px -12px #4b3bd6,0 0 0 1px #cfc6ff;color:#3a2bb8}
+.mt-act .mt-b:active{transform:translateY(0)}
+.mt-act .mt-b:focus-visible{outline:2px solid #4b3bd6;outline-offset:2px}
+.mt-act .mt-b.pr{color:#fff;background:linear-gradient(180deg,#7a6cf0d9,#4b3bd6e6);border-color:#ffffff66;box-shadow:0 1px 0 #ffffff80 inset,0 10px 24px -10px #4b3bd6,0 0 0 1px #4b3bd633}
+.mt-act .mt-b.pr:hover{color:#fff;background:linear-gradient(180deg,#8b7ef5,#5444e0);box-shadow:0 1px 0 #ffffff99 inset,0 16px 32px -10px #4b3bd6,0 0 0 4px #4b3bd622}
+.mt-act .mt-b.mt-skip{text-decoration:none!important;color:#6b6683;font-weight:700;background:linear-gradient(180deg,#ffffff8c,#f6f4ff66)!important;box-shadow:0 1px 0 #ffffffb3 inset,0 0 0 1px #e9e5f6}
+.mt-act .mt-b.mt-skip:hover{color:#2b2742;background:linear-gradient(180deg,#fff,#f1edffcc)!important}
+.mt-act{gap:10px;margin-top:18px}
+@media(max-width:600px){.mt-need{padding:10px 11px;gap:10px}.mt-need .ne{width:34px;height:34px;font-size:18px}.mt-need .nt b{font-size:14px}.mt-need .ng{display:none}.mt-act .mt-b{height:40px;padding:0 15px;font-size:13px}.mt-act .mt-b.pr,.mt-act .mt-b[data-mt=tab]{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){.mt-need,.mt-act .mt-b{transition:none}.mt-need:hover,.mt-act .mt-b:hover{transform:none}}
+@media(prefers-color-scheme:dark){.mt-need{background:linear-gradient(180deg,#2a2737d9,#221f2eb3);border-color:#3a3650;box-shadow:none}.mt-need:hover{background:#2e2a40}.mt-need .ne{background:#2e2a40;box-shadow:none}.mt-need .nt b{color:#eceaf3}.mt-need .nf{color:#c9c5d8}.mt-need .nf i{background:#24212e;border-color:#3a3650}
+.mt-act .mt-b{color:#e4e0f0;background:linear-gradient(180deg,#2e2b3ae6,#24212eb3);border-color:#3a3650;box-shadow:0 0 0 1px #3a3650}.mt-act .mt-b:hover{color:#fff;background:#363247;box-shadow:0 12px 26px -12px #000,0 0 0 1px #6b5fe0}.mt-act .mt-b.mt-skip{color:#a09cb0;background:transparent!important;box-shadow:0 0 0 1px #3a3650}}
 `;
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
@@ -121,13 +149,14 @@
     cart: { tab: 'cart', sel: ['.mcart .side', '.mcart .emp'], h: '서버별 장보기 목록', p: '담은 완성품의 재료를 <b>서버별</b>로 모아 줘요. 산 건 <b>체크</b>하고, 가진 만큼 수량을 고칠 수 있어요.', ex: () => isEmpty('.mcart .emp')() ? '비어 있으면 ⚒️ 제작 수익에서 <b>+</b> 로 담아요.' : '📋 복사 · 텍스트로 받기 · 목록 저장도 돼요.' },
     cart2: { tab: 'cart', sel: ['.mcart .ck4', '.mcart .emp'], h: '다 만들어 팔면 얼마', p: '재료 다 사는 값, 다 팔면 받는 돈(세금 뺀 값), <b>예상 남는 돈</b>을 합쳐서 보여 줘요.', ex: '완성품마다 만들 횟수를 바꾸면 바로 다시 계산해요.' },
     fav: { tab: 'fav', sel: ['.mfav .fk4', '.mfav .emp'], h: '자주 하는 것 모아 보기', p: '<b>☆</b> 로 담은 완성품 · 채집물 · 교환템을 한곳에서 남는 돈 · 시세 변화 · 재료 상태로 봐요.', ex: '줄을 누르면 재료와 📝 <b>메모</b>가 펼쳐져요 (이 브라우저에만 저장).' },
-    fav2: { tab: 'fav', sel: ['.mfav .fcard', '.mfav .fchips', '.mfav .emp'], h: '메모 · 바로 담기', p: '줄을 누르면 재료(1회)와 <b>메모</b> 칸이 나와요. 🛒 버튼으로 장바구니에 바로 담을 수도 있어요.', ex: () => isEmpty('.mfav .emp')() ? '비어 있으면 아래 추천 완성품을 눌러 바로 담아 볼 수 있어요.' : null }
+    fav2: { tab: 'fav', sel: ['.mfav .fcard', '.mfav .fchips', '.mfav .emp'], h: '메모 · 바로 담기', p: '줄을 누르면 재료(1회)와 <b>메모</b> 칸이 나와요. 🛒 버튼으로 장바구니에 바로 담을 수도 있어요.', ex: () => isEmpty('.mfav .emp')() ? '비어 있으면 아래 추천 완성품을 눌러 바로 담아 볼 수 있어요.' : null },
+    help: { tab: null, lb: '❓ 다시 보기', sel: ['.tourq'], h: '❓ 다시 보고 싶으면 여기', p: '이 <b>❓ 버튼</b>을 누르면 이 둘러보기를 언제든 처음부터 다시 볼 수 있어요. 마우스를 올리면 「튜토리얼」이라고 떠요.', ex: '탭 줄 옆 「❓ 이 탭 보기」를 누르면 지금 보는 탭만 짧게 볼 수도 있어요.' }
   };
-  const FULL = ['time', 'price', 'set', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav'];
+  const FULL = ['time', 'price', 'set', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'help'];
   const ROUTES = {
-    money: { e: '💰', t: '돈 되는 제작 찾기', d: '⚙️ 내 설정 → ⚒️ 제작 수익 → 🛒 장바구니', steps: ['set', 'set2', 'craft', 'cart'] },
-    gather: { e: '⛏️', t: '캐서 팔기', d: '⛏️ 채집 → ⭐ 즐겨찾기', steps: ['gather', 'gather2', 'fav'] },
-    cheap: { e: '📉', t: '재료 싸게 사기', d: '📈 재료 트래킹 → 🛒 장바구니', steps: ['track', 'track2', 'track3', 'cart'] }
+    money: { e: '💰', q: '장사할 품목을 찾는다면', t: '돈 되는 제작 찾기', d: '⚙️ 내 설정 → ⚒️ 제작 수익 → 🛒 장바구니', steps: ['set', 'set2', 'craft', 'cart', 'help'] },
+    gather: { e: '⛏️', q: '캐서 팔고 싶다면', t: '캐서 팔기', d: '⛏️ 채집 → ⭐ 즐겨찾기', steps: ['gather', 'gather2', 'fav', 'help'] },
+    cheap: { e: '📉', q: '싼 재료를 찾고 있다면', t: '재료 싸게 사기', d: '📈 재료 트래킹 → 🛒 장바구니', steps: ['track', 'track2', 'track3', 'cart', 'help'] }
   };
   const MINI = { price: ['price', 'price2'], craft: ['craftHero', 'craft', 'craftTools'], gather: ['gather', 'gather2'], exchange: ['exchange', 'exchange2'], track: ['track', 'track2', 'track3'], cart: ['cart2', 'cart'], fav: ['fav', 'fav2'], set: ['set', 'set2', 'set3'] };
 
@@ -175,11 +204,11 @@
   }
   function welcome() {
     kind = 'welcome';
-    const routes = Object.entries(ROUTES).map(([k, r]) => `<button type="button" data-mt="route" data-r="${k}">${r.e}<b>${r.t}</b>${r.d}<small>${r.steps.length}단계 · 짧게 보기 ›</small></button>`).join('');
+    const routes = Object.entries(ROUTES).map(([k, r]) => `<button type="button" class="mt-need" data-mt="route" data-r="${k}"><span class="ne" aria-hidden="true">${r.e}</span><span class="nt"><b>${r.q}</b><span class="nf">${r.d.split(' → ').map(x => `<i>${x}</i>`).join('<em aria-hidden="true">›</em>')}</span></span><span class="ng">${r.steps.length}단계<em aria-hidden="true">→</em></span></button>`).join('');
     const tn = TABN[curTab()] || '';
-    modal(`<div class="big" aria-hidden="true">🧭</div><h2 id="mtTitle">장터 처음이에요?</h2>
+    modal(`<div class="big" aria-hidden="true">🧭</div><h2 id="mtTitle">장터에는 처음이시죠?</h2>
       <p>탭 8개가 각각 뭘 하는지 1분이면 둘러볼 수 있어요.<br>화면을 실제로 넘기면서 짚어 줄게요.</p>
-      <div class="mt-route">${routes}</div>
+      <div class="mt-needs" role="list">${routes}</div>
       <div class="mt-act"><button type="button" class="mt-b pr" data-mt="full">▶ 둘러보기 시작 (${FULL.length}단계)</button><button type="button" class="mt-b" data-mt="tab">이 탭만 보기${tn ? ' · ' + tn : ''}</button><button type="button" class="mt-b mt-skip" data-mt="close">다음에 할게요</button></div>`, 'mt-wel');
   }
   function ending() {
@@ -200,7 +229,7 @@
     blk.classList.remove('full');
     const n = list.length, last = idx === n - 1, lastTxt = kind === 'mini' ? '끝 ✓' : '다음 ›';
     const ex = typeof s.ex === 'function' ? s.ex() : s.ex;
-    const tn = s.tab ? TABN[s.tab] : '🕒 시세 시각';
+    const tn = s.lb || (s.tab ? TABN[s.tab] : '🕒 시세 시각');
     box.innerHTML = `<div class="mt-bub${RM() ? '' : ' in'}" role="dialog" aria-modal="true" aria-labelledby="mtH" aria-describedby="mtP" tabindex="-1">
       <svg aria-hidden="true"><defs><linearGradient id="mtG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mt-g1,#fff)" stop-opacity=".9"/><stop offset="1" stop-color="var(--mt-g2,#f3f0ff)" stop-opacity=".78"/></linearGradient><filter id="mtS" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#05031a" flood-opacity=".38"/></filter></defs><path class="sh" fill="url(#mtG)" stroke="#fff" stroke-opacity=".95" stroke-width="1.4" filter="url(#mtS)"/></svg>
       <div class="mt-glass"></div>

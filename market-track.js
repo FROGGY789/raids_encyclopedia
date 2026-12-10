@@ -61,7 +61,7 @@
 .mkt .peek{margin:0 0 12px;border:2px dashed #c9bcff;border-radius:22px;padding:16px 18px;background:#fbfaffee;animation:mktIn .22s ease-out both}
 .mkt .peek .top2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mkt .peek h3{margin:0;font-size:18px;letter-spacing:-.02em;min-width:0;display:flex;align-items:center;gap:10px}
 .mkt .peek h3 .ic{width:38px;height:38px;border-radius:11px;font-size:18px}
-.mkt .tag2{font-size:11.5px;font-weight:800;color:#5b34b0;background:#efe6ff;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.mkt .tag2{font-size:11.5px;font-weight:800;color:#5b34b0;background:#efe6ff;border-radius:999px;padding:0 9px;height:22px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;line-height:1;white-space:nowrap}
 .mkt .peek .pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px 18px;align-items:start;margin-top:10px}
 .mkt .peek .pg>*{min-width:0}
 .mkt .row3{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;font-size:13.5px;font-weight:700}

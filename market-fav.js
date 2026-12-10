@@ -49,7 +49,7 @@
 .mfav .fn{min-width:0}
 .mfav .fn .ttl{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}
 .mfav .fn .ttl b{font-size:15px;font-weight:700;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
-.mfav .fn .tg{white-space:nowrap;font-size:11px;padding:2px 7px}
+.mfav .fn .tg{white-space:nowrap;font-size:11px;padding:0 7px;height:20px}
 .mfav .tg.hot{background:var(--goodbg);color:#17703e}
 .mfav .fn .k2{display:block;font-size:12px;color:var(--sub);font-weight:500;margin-top:3px}
 .mfav .fn .mm{display:block;font-size:11.5px;color:#9a96aa;font-weight:500;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
