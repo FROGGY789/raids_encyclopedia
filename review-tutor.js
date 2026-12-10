@@ -191,7 +191,10 @@
     const RC = R.roleck, ck = k => A.ck.find(c => c.k === k);
     if (role === 'T') {
       RC.push(['탱버에 생존기 켜고 받기', tbR.length ? `${tbR.filter(r => r.st === 'mine').length} / ${tbR.length}번` : '이 판엔 탱버로 잡힌 공격 없음', tbR.length ? tbR.filter(r => r.st === 'mine').length / tbR.length : null]);
-      const rep = MK.find(k => k.n === '앙갚음'); RC.push(['전체 공격에 앙갚음', rep ? `${raidR.filter(r => r.mine.includes('앙갚음')).length} / ${raidR.length}번 (총 ${rep.uses.length}번 씀)` : raidR.length ? '한 번도 안 씀' : '전체 공격 없음', rep && raidR.length ? Math.min(1, raidR.filter(r => r.mine.includes('앙갚음')).length / Math.max(1, Math.min(raidR.length, Math.floor(S.dur / 60000) + 1))) : raidR.length ? 0 : null]);
+      // 앙갚음: 쿨(60초)·지속(15초)을 생각했을 때 전체 공격에 최대 몇 번 맞출 수 있었나 vs 실제로 전체 공격에 맞춘 사용 수
+      const rep = MK.find(k => k.n === '앙갚음'); { const rt = raidR.map(r => r.t).sort((a, b) => a - b); let mx = 0, nxt = -1e9; for (const t of rt) if (t >= nxt) { mx++; nxt = t + 60000; }
+        const hit = rep ? rep.uses.filter(u => raidR.some(r => r.t >= u && r.t <= u + 15000)).length : 0;
+        RC.push(['전체 공격에 앙갚음', rep ? `${hit} / ${mx}번 맞춤 (총 ${rep.uses.length}번 씀 · 쿨 60초 기준 최대 ${mx}번)` : raidR.length ? '한 번도 안 씀' : '전체 공격 없음', mx ? Math.min(1, hit / mx) : null]); }
       RC.push(['보스 방향 돌리기', '확인 불가 — 보스 방향은 기록돼도 「파티를 향했는지」 판정 기준을 아직 못 만듦', null]);
       RC.push(['어그로(적개심) 유지', '확인 불가 — ACT 로그에 적개심 순위가 안 남음', null]);
     } else if (role === 'H') {
