@@ -2619,10 +2619,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         post() { faded.forEach(I => I.mats.forEach((mt, k) => { mt.opacity = I.op[k]; })); faded = []; }
       };
     })();
-    /* --- 이름표 겹침 풀기: 화면에 투영한 글자 상자가 겹치면 뒤 순위 글자를 위로 조금씩 올림 (sprite.center 로만 옮겨서 위치 · 덤프는 그대로)
-       순위(역할 이름표 → 보스 이름 · 징 → 나머지)와 만든 순서로 늘 같은 순서로 놓아 프레임마다 뒤바뀌지 않게 하고, 부드럽게 따라감 */
+    /* --- 이름표 겹침 풀기: 화면에 투영한 글자 상자가 겹치면 뒤 순위 글자를 비켜 놓음 (위로 먼저, 필요하면 옆으로 조금). sprite.center 로만 옮겨서 위치 · 덤프는 그대로
+       순위(역할 이름표 → 보스 이름 · 징 → 나머지)와 만든 순서로 늘 같은 순서로 놓아 프레임마다 뒤바뀌지 않게 하고, 지난 자리가 비어 있으면 유지 · 부드럽게 따라감 */
     const DCL = (() => {
-      const wp = V(0, 0, 0), vp = V(0, 0, 0), up = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0), MAXL = 48;
+      const wp = V(0, 0, 0), vp = V(0, 0, 0), up = V(0, 0, 0), rt = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0), MAXL = 48;
       const lg = track(new T.BufferGeometry()); lg.setAttribute('position', new T.BufferAttribute(new Float32Array(MAXL * 6), 3)); lg.setDrawRange(0, 0);
       const lines = new T.LineSegments(lg, track(new T.LineBasicMaterial({ color: pal.sub.hex, transparent: true, opacity: 0.75, depthTest: false, depthWrite: false })));
       lines.renderOrder = 9; lines.frustumCulled = false; scene.add(lines);
@@ -2632,33 +2632,42 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (!order || order.n !== LBL.length) order = LBL.map((s, i) => [s, i]).filter(([s]) => !s.userData.lfix && !inFloor(s)).sort((x, y) => ((x[0].userData.role ? 1 : x[0].userData.lpri || 3) - (y[0].userData.role ? 1 : y[0].userData.lpri || 3)) || x[1] - y[1]).map(x => x[0]), order.n = LBL.length;
         const Wd = W(), Ht = H(), th = 2 * Math.tan(camera.fov * Math.PI / 360);
         const placed = []; let nl = 0; const la = lg.attributes.position.array;
-        up.setFromMatrixColumn(camera.matrixWorld, 1);
+        up.setFromMatrixColumn(camera.matrixWorld, 1); rt.setFromMatrixColumn(camera.matrixWorld, 0);
+        const rest = s => { s.userData.lx = s.userData.ly = s.userData.tx = s.userData.ty = 0; s.center.set(0.5, 0.5); };
         for (let i = 0; i < order.length; i++) {
           const s = order[i], ud = s.userData;
           let ok = s.parent && s.material.opacity > 0.05;
           if (ok) { for (let o = s; o; o = o.parent) { if (!o.visible) { ok = false; break; } if (o === scene) break; if (!o.parent) ok = false; } }
-          if (!ok) { ud.lk = 0; ud.lkt = 0; s.center.y = 0.5; continue; }
+          if (!ok) { rest(s); continue; }
           wp.setFromMatrixPosition(s.matrixWorld);
           vp.copy(wp).applyMatrix4(camera.matrixWorldInverse); const depth = -vp.z;
-          if (depth < 2) { s.center.y = 0.5; continue; }
+          if (depth < 2) { rest(s); continue; }
           const e = s.matrixWorld.elements, ppu = Ht / (depth * th);
-          const hW = Math.hypot(e[4], e[5], e[6]), hP = hW * ppu * ud.lbl, wP = Math.hypot(e[0], e[1], e[2]) * ppu * (ud.lbl + 0.08);
-          vp.copy(wp).project(camera); if (vp.z > 1) { s.center.y = 0.5; continue; }
-          const cx = (vp.x + 1) / 2 * Wd, cy = (1 - vp.y) / 2 * Ht, x0 = cx - wP / 2, x1 = cx + wP / 2, y0 = cy - hP / 2;
-          const gap = 1.5 + (ud.lkt > 0 ? 4 : 0); // 한 번 비켜선 글자는 여유를 더 둬서 경계에서 들락날락 안 하게
-          const free = o => placed.every(q => x1 <= q[0] || x0 >= q[1] || y0 - o + hP + gap <= q[2] || y0 - o >= q[2] + q[3] + gap);
-          let off = 0;
-          if (!free(0)) {
-            const cand = placed.filter(q => !(x1 <= q[0] || x0 >= q[1])).map(q => y0 + hP - q[2] + gap).filter(c => c > 0).sort((p, q) => p - q);
-            off = cand.find(free); if (off == null) off = cand.length ? cand[cand.length - 1] : 0;
-            off = Math.min(off, hP * 6);
+          const hW = Math.hypot(e[4], e[5], e[6]), wW = Math.hypot(e[0], e[1], e[2]), hP = hW * ppu * ud.lbl, wP = wW * ppu * (ud.lbl + 0.08);
+          vp.copy(wp).project(camera); if (vp.z > 1) { rest(s); continue; }
+          const cx = (vp.x + 1) / 2 * Wd, cy = (1 - vp.y) / 2 * Ht, x0 = cx - wP / 2, y0 = cy - hP / 2;
+          const moved = ud.tx || ud.ty, gap = 1.5 + (moved ? 4 : 0); // 한 번 비켜선 글자는 여유를 더 둬서 경계에서 들락날락 안 하게
+          // dx: 오른쪽 +, dy: 위로 + (화면 px)
+          const free = (dx, dy) => { const a0 = x0 + dx, a1 = a0 + wP, b0 = y0 - dy, b1 = b0 + hP; for (let k = 0; k < placed.length; k++) { const q = placed[k]; if (a1 + gap > q[0] && a0 < q[1] + gap && b1 + gap > q[2] && b0 < q[3] + gap) return false; } return true; };
+          let dx = 0, dy = 0;
+          const pdx = (ud.tx || 0) * wW * ppu, pdy = (ud.ty || 0) * hW * ppu;
+          if (!free(0, 0)) {
+            const near = placed.filter(q => q[0] < x0 + wP * 3.5 && q[1] > x0 - wP * 2.5 && q[2] < y0 + hP * 1.5 && q[3] > y0 - hP * 7);
+            const xs = [0], ys = [0];
+            near.forEach(q => { xs.push(q[1] - x0 + gap, q[0] - (x0 + wP) - gap); const c = y0 + hP - q[2] + gap; if (c > 0) ys.push(c); });
+            let best = null, bc = Infinity;
+            if ((pdx || pdy) && free(pdx, pdy)) { best = [pdx, pdy]; bc = (Math.abs(pdx) * 1.6 + pdy) * 0.8; } // 지난 자리가 아직 비어 있으면 그대로 (바뀌는 순간만 이동)
+            xs.forEach(x => { if (Math.abs(x) > wP * 2.2) return; ys.forEach(y => { if (y > hP * 6) return; const c = Math.abs(x) * 1.6 + y; if (c < bc && free(x, y)) { bc = c; best = [x, y]; } }); });
+            if (best) { dx = best[0]; dy = best[1]; } else { dy = Math.min(hP * 6, Math.max(0, ...ys)); }
           }
-          const kt = hP > 0.5 ? off / (hW * ppu) : 0; ud.lkt = kt;
-          ud.lk = REDUCED || ud.lk == null ? kt : ud.lk + (kt - ud.lk) * 0.2; if (Math.abs(ud.lk - kt) < 0.005) ud.lk = kt;
-          s.center.y = 0.5 - ud.lk;
-          placed.push([x0, x1, y0 - off, hP]);
-          // 많이 올라간 글자: 원래 자리에서 글자 아래까지 가는 가는 줄
-          if (ud.lk > 1.3 && nl < MAXL) { a.copy(wp).addScaledVector(up, -hW * 0.15); b.copy(wp).addScaledVector(up, hW * (ud.lk - 0.45)); la.set([a.x, a.y, a.z, b.x, b.y, b.z], nl * 6); nl++; }
+          ud.tx = dx / (wW * ppu); ud.ty = dy / (hW * ppu);
+          const ez = (c, t) => REDUCED || c == null ? t : (Math.abs(c + (t - c) * 0.2 - t) < 0.004 ? t : c + (t - c) * 0.2);
+          ud.lx = ez(ud.lx, ud.tx); ud.ly = ez(ud.ly, ud.ty);
+          s.center.set(0.5 - ud.lx, 0.5 - ud.ly);
+          placed.push([x0 + dx, x0 + dx + wP, y0 - dy, y0 - dy + hP]);
+          // 많이 옮긴 글자: 원래 자리에서 글자 쪽으로 가는 가는 줄
+          const ox = ud.lx * wW, oy = ud.ly * hW, L = Math.hypot(ox, oy);
+          if (L > hW * 1.4 && nl < MAXL) { const k = 1 - hW * 0.5 / L; a.copy(wp).addScaledVector(up, -hW * 0.2); b.copy(wp).addScaledVector(rt, ox * k).addScaledVector(up, oy * k); la.set([a.x, a.y, a.z, b.x, b.y, b.z], nl * 6); nl++; }
         }
         lg.setDrawRange(0, nl * 2); lg.attributes.position.needsUpdate = nl > 0; lines.visible = nl > 0;
       };
