@@ -8,6 +8,7 @@
  */
 (function () {
   'use strict';
+  const GCOLS = { r: ['#d0484a', '빨강', 'T2 담당'], g: ['#3f9a56', '초록', 'T1 담당'], b: ['#3f6fd0', '파랑', 'D1 담당'] }; // 달라가브 골렘 색 (공략: 초록=T1 · 빨강=T2 · 파랑=D1)
   const JOBK = { PLD: '나', WAR: '전', DRK: '암', GNB: '건', WHM: '백', SCH: '학', AST: '점', SGE: '현', MNK: '몽', DRG: '용', NIN: '닌', SAM: '사', RPR: '리', VPR: '바', BRD: '음', MCH: '기', DNC: '무', BLM: '흑', SMN: '소', RDM: '적', PCT: '픽' };
   const ROLE = j => ['PLD', 'WAR', 'DRK', 'GNB'].includes(j) ? 'T' : ['WHM', 'SCH', 'AST', 'SGE'].includes(j) ? 'H' : 'D';
   const RC = { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' };
@@ -248,6 +249,7 @@
     const PET = /^(빛의 치유|빛의 속삭임|빛의 침묵|광휘의 속삭임|수호의 빛|요정의 광휘|요정의 빛|요정의 결합|요정의 달빛|요정의 서약|요정의 축복|요정의 햇빛|빛의 순환|세라핌의 보호|위안|지옥의 화염|대지의 분노|대기 폭발|에메랄드의 광휘|토파즈의 빛|역화|하강 기류|산 쪼개기|진홍 회오리|비룡파|아크 몬|불타는 일격|화염 작열|초열지옥|바람의 마검|에테르 박격포|충전 박격포|충전 포격|룩 과부하|퀸 돌격|퀸 충돌기|퀸 파일벙커|퀸 펀치|초코 .+|embrace|whispering dawn|fey .+|aerial blast|earthen fury|inferno|wyrmwave|akh morn)$/i, enIds = new Set((sum.enemies || []).map(e => String(e.id)));
     const notPet = c => !(PET.test(String(c[1] || '').trim()) && !enIds.has(String(c[2])));
     let ecS = (sum.ec || []).filter(notPet), erS = (sum.er || []).filter(notPet);
+    { const lk = {}; erS = erS.filter(r => { const k = r[2] + '|' + (r[8] || r[1]); if (lk[k] != null && r[0] - lk[k] < 1500) return false; lk[k] = r[0]; return true; }); } // 해석기 12-10·2 부터 er 은 대상마다 한 줄 — 화면은 예전처럼 시전자·기술당 1.5초에 한 번만
     buildFanW(ecS);
     if (!erS.length) {
       const abn = sum.ab || {}, bid = boss && boss.id, rr = [], begins = (sum.bossCasts || []).filter(c => c[2] === 'begin');
@@ -320,7 +322,13 @@
           if (sp[0] * 1000 >= r[0] - 500 && sp[0] * 1000 - r[0] < 4000 && Math.hypot(sp[1] - f.x, sp[2] - f.y) < 3) { f.t1 = Math.min(f.t1, sp[0] * 1000); f.golem = 1; return; }
           const q = P.find(q => q[0] * 1000 > r[0] + 1000 && Math.hypot(q[1] - f.x, q[2] - f.y) < 3.5); if (q) f.t1 = Math.min(f.t1, q[0] * 1000); });
         o.push(f); }); return o; })();
-    return { gc, agg, aggX, agMainNm, land, pos, PL, EN, boss, cx, cy, R, frag, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: (sum.mk || []).map(q => { const id = String(q[1]), T0 = q[0]; let hit = null; // 징의 뜻 = 그 사람에게 몇 초 안에 날아오는 기술
+    // 달라가브 골렘(침공편 4층): 로그엔 색이 없음 → 쓴 기술로 색을 알아냄 (초록=돌머리·바위 우레·완전 파괴, 빨강=무거운 충격·심핵의 빛, 파랑=자력·대지 충격파). 색이 바뀌면 앞뒤 기술 사이 가운데에서 바뀜
+    const gcl = (() => { const M = [[/돌머리|바위 우레|완전 파괴/, 'g'], [/무거운 충격|심핵의 빛/, 'r'], [/자력|대지 충격파/, 'b']];
+      const ids = new Set(EN.filter(e => /골렘/.test(e.name || '') && (e.max || 0) > 0).map(e => String(e.id))); if (!ids.size) return null;
+      const ev = {}; (sum.ec || []).concat(sum.er || []).forEach(c => { const id = String(c[2]); if (!ids.has(id)) return; const m = M.find(x => x[0].test(c[1] || '')); if (m) (ev[id] = ev[id] || []).push([c[0], m[1]]); });
+      const o = {}; Object.keys(ev).forEach(id => { const L = ev[id].sort((a, b) => a[0] - b[0]), seg = [[-1e12, L[0][1]]]; for (let i = 1; i < L.length; i++) if (L[i][1] !== L[i - 1][1]) seg.push([(L[i - 1][0] + L[i][0]) / 2, L[i][1]]); o[id] = seg; });
+      return Object.keys(o).length ? o : null; })();
+    return { gcl, gc, agg, aggX, agMainNm, land, pos, PL, EN, boss, cx, cy, R, frag, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: (sum.mk || []).map(q => { const id = String(q[1]), T0 = q[0]; let hit = null; // 징의 뜻 = 그 사람에게 몇 초 안에 날아오는 기술
       for (const c of ecS) { if (c[0] < T0 - 500) continue; if (c[0] > T0 + 9000) break; if (String(c[7] || '') === id && c[3]) { hit = { t: c[0] + c[3], n: c[1] }; break; } }
       const mkSet = new Set((sum.mk || []).filter(o => Math.abs(o[0] - T0) < 1500).map(o => String(o[1])));
       // 징 안 받은 사람도 같이 맞은 기술(전체 공격·장판)은 징의 뜻이 아님
@@ -773,7 +781,7 @@
         if (isB && !e._pin) e._pin = [median(P.map(q => q[1])), median(P.map(q => q[2]))];
         if (isG) { e._pin = e._gi.pin; if (e._gi.pid) jailNow.set(String(e._gi.pid), e); }
         const [x, y] = e._pin ? toS(e._pin[0], e._pin[1]) : toS(a[1], a[2]);
-        const sce = { id: e.id, x: e._pin ? e._pin[0] : a[1], y: e._pin ? e._pin[1] : a[2], h: a[3], n: String(e.name || ''), boss: big, k: big ? 'boss' : isG ? 'gaol' : isB ? 'bomb' : 'add', jailed: isG && e._gi.pid ? String(e._gi.pid) : '' }; if (lp) sce.leap = lp; SC.en.push(sce);
+        const sce = { id: e.id, x: e._pin ? e._pin[0] : a[1], y: e._pin ? e._pin[1] : a[2], h: a[3], n: String(e.name || ''), boss: big, k: big ? 'boss' : isG ? 'gaol' : isB ? 'bomb' : 'add', jailed: isG && e._gi.pid ? String(e._gi.pid) : '' }; if (lp) sce.leap = lp; { const gs = D.gcl && D.gcl[String(e.id)]; if (gs) { let c = gs[0][1]; for (const q of gs) { if (q[0] > t) break; c = q[1]; } sce.gk = c; sce.gc = GCOLS[c][0]; } } SC.en.push(sce);
         let gone = false, evT = -1e9, wasGone = false; for (const u of D.tu) { if (u[0] > t) break; if (u[1] === e.id) { wasGone = gone; gone = !u[2]; evT = u[0]; } }
         let evA = t - evT; sce.gone = gone; sce.evA = evA; sce.land = !gone && wasGone && evA < 900;
         if (lp && lp.lA != null && !sce.land) { sce.land = true; evA = 180 + lp.lA * 0.8; sce.lpLand = 1; } // 도약 착지 = 쿵 충격파
@@ -802,16 +810,16 @@
         }
         ctx.globalAlpha = gone ? .3 : 1;
         if (bomb && zonesOn && D.syn) { const k = KK(); ctx.fillStyle = 'rgba(255,150,40,.12)'; ctx.beginPath(); ctx.arc(x, y, 6 * k, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,170,60,.75)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
-        const r = (gdr ? 15 : 11) * uu; HOV.push({ ent: 1, id: e.id, sx: x, sy: y, rad: gaol && e._gi.pid ? Math.max(r + 4, 14 * uu * 1.9) : r + 4, n: gdr ? '감옥 간수 (쫄)' : nm, gdr, bomb, gaol, pid: gaol && e._gi && e._gi.pid, boom: D.boom[e.id], hp: a[4] });
+        const r = (gdr ? 15 : sce.gk ? 15 : 11) * uu; if (sce.gk && !gone) { ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = sce.gc; ctx.beginPath(); ctx.arc(x, y, r * 1.7, 0, 7); ctx.fill(); ctx.globalAlpha = .9; ctx.strokeStyle = sce.gc; ctx.lineWidth = 3 * uu; ctx.stroke(); ctx.restore(); } HOV.push({ ent: 1, id: e.id, sx: x, sy: y, rad: gaol && e._gi.pid ? Math.max(r + 4, 14 * uu * 1.9) : r + 4, n: gdr ? '감옥 간수 (쫄)' : sce.gk ? GCOLS[sce.gk][1] + ' ' + nm + ' · ' + GCOLS[sce.gk][2] : nm, gdr, bomb, gaol, pid: gaol && e._gi && e._gi.pid, boom: D.boom[e.id], hp: a[4] });
         if (gaol && e._gi.pid && jailNow.get(String(e._gi.pid)) === e && !dead0.has(e._gi.pid)) { ctx.globalAlpha = 1; return; } // 갇힌 사람 쪽에서 철창으로 그림
-        ctx.fillStyle = gaol ? '#a9a6b8' : bomb ? '#ff9a3d' : gdr ? '#8d7a66' : '#b0637a';
+        ctx.fillStyle = gaol ? '#a9a6b8' : bomb ? '#ff9a3d' : gdr ? '#8d7a66' : sce.gc || '#b0637a';
         if (gaol) { ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x - r, y - r, r * 2, r * 2); } else { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
         if (!gaol && !bomb) { // 쫄: 보스처럼 눈 — 바라보는 쪽으로 눈이 쏠림 · 찌푸린 눈썹
           const hd = a[3] != null ? a[3] : null, fx = hd != null ? Math.sin(hd) : 0, fy = hd != null ? Math.cos(hd) : 0, [sx0, sy0] = toS(0, 0), [sx1, sy1] = toS(fx, fy), L0 = Math.hypot(sx1 - sx0, sy1 - sy0) || 1, ox = (sx1 - sx0) / L0, oy = (sy1 - sy0) / L0, er = r * .3;
           [-1, 1].forEach(sd => { const ex = x + sd * r * .38 + ox * r * .18, ey = y - r * .12 + oy * r * .18; ctx.fillStyle = '#fff4d6'; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 7); ctx.fill();
             ctx.fillStyle = '#0b0b0b'; ctx.beginPath(); ctx.arc(ex + ox * er * .45, ey + oy * er * .45, er * .5, 0, 7); ctx.fill();
             ctx.strokeStyle = '#0b0b0b'; ctx.lineWidth = Math.max(1.5, r * .12); ctx.beginPath(); ctx.moveTo(ex - sd * er * 1.1, ey - er * 1.5); ctx.lineTo(ex + sd * er * .9, ey - er * .95); ctx.stroke(); }); }
-        let lbl = gaol ? (e._gi && e._gi.pid ? '감옥 · ' + String(nameOfId(e._gi.pid)).replace(/'$/, '') : '감옥') : bomb ? '폭탄' : gdr ? '쫄 · 간수' + (a[4] != null ? ' ' + Math.round(a[4]) + '%' : '') : (n0 => n0.length > 9 ? n0.slice(0, 8) + '…' : n0)(nm.replace(/^타이탄의 /, '')) + (a[4] != null && a[4] < 100 ? ' ' + Math.round(a[4]) + '%' : '');
+        let lbl = gaol ? (e._gi && e._gi.pid ? '감옥 · ' + String(nameOfId(e._gi.pid)).replace(/'$/, '') : '감옥') : bomb ? '폭탄' : gdr ? '쫄 · 간수' + (a[4] != null ? ' ' + Math.round(a[4]) + '%' : '') : (sce.gk ? GCOLS[sce.gk][1] + ' 골렘' : (n0 => n0.length > 9 ? n0.slice(0, 8) + '…' : n0)(nm.replace(/^타이탄의 /, ''))) + (a[4] != null && a[4] < 100 ? ' ' + Math.round(a[4]) + '%' : '');
         if (bomb && D.boom[e.id] && D.boom[e.id] >= t) { // 터지는 순서(지금 떠 있는 폭탄 중 몇 번째) + 남은 초
           const mine2 = D.boom[e.id], order = new Set(D.EN.filter(o => /폭탄|bomb/i.test(o.name || '') && D.boom[o.id] >= t && D.boom[o.id] - t < 20000 && D.pos[o.id][0][0] * 1000 <= t + 500).map(o => Math.round(D.boom[o.id] / 700))), rank = [...order].sort((a, b) => a - b).indexOf(Math.round(mine2 / 700)) + 1;
           ctx.font = `900 ${12 * uu}px ${FONT}`; ctx.fillStyle = '#2a1600'; ctx.textBaseline = 'middle'; ctx.fillText(String(rank), x, y + 0.5); ctx.textBaseline = 'alphabetic';

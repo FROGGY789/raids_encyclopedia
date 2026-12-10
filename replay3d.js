@@ -362,6 +362,10 @@
       // 적
       const enSeen = new Set(), jailed = new Set();
       (S.en || []).forEach(e => { enSeen.add(e.id); const g = enemyMesh(e); g.visible = true; g.position.copy(P3(e.x, e.y, 0)); if (e.h != null && (e.k === 'boss' || e.k === 'add')) g.rotation.y = e.h;
+        if (e.gc) { const u = g.userData; if (!u.gr) { u.gr = new T.Mesh(new T.RingGeometry(2.1, 2.7, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false })); u.gr.position.y = 0.06; g.add(u.gr);
+            u.gd = new T.Mesh(new T.CircleGeometry(2.1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, opacity: 0.28, depthWrite: false })); u.gd.position.y = 0.05; g.add(u.gd); }
+          if (u.gk !== e.gk) { u.gk = e.gk; u.gr.material.color.set(e.gc); u.gd.material.color.set(e.gc); u.gSw = performance.now(); }
+          const k = u.gSw ? Math.max(0, 1 - (performance.now() - u.gSw) / 900) : 0; u.gr.scale.setScalar(1 + k * 0.6); u.gd.material.opacity = 0.28 + k * 0.4; } // 골렘 색: 발밑 고리 · 색이 바뀌는 순간 고리가 한 번 퍼짐
         if (e.k === 'boss') { const u = g.userData; u.m.position.y = 2.1; g.scale.setScalar(1); if (!u.sw) { u.sw = new T.Mesh(new T.RingGeometry(0.85, 1, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff8a3d, transparent: true, depthWrite: false })); u.sw.position.y = 0.05; g.add(u.sw); } u.sw.visible = false; u.sw.position.y = 0.05;
           if (e.gone) { const q = Math.min(1, (e.evA || 0) / 600); if (q >= 1) { g.visible = false; enSeen.delete(e.id); return; } g.position.y = q * q * 14; }
           else if (e.leap && e.leap.lA == null) { const q = e.leap.q; g.position.y = Math.sin(Math.PI * q) * Math.min(10, 2.5 + e.leap.d * 0.35); u.sw.visible = q > 0.05; u.sw.scale.setScalar(1.2 + (1 - Math.sin(Math.PI * q)) * 1.5); u.sw.material.opacity = 0.35; u.sw.position.y = 0.05 - g.position.y; }
