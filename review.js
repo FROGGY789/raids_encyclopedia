@@ -442,7 +442,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
       dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><div class="tabs" role="tablist">
-        <button type="button" data-t="logs">내 기록</button><button type="button" data-t="squad">공격대</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="live">실시간</button><button type="button" data-t="set">설정</button></div>
+        <button type="button" data-t="logs">내 기록</button><button type="button" data-t="squad">공격대</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="board">전략게시판</button><button type="button" data-t="set">설정</button></div>
         <button type="button" class="x" aria-label="닫기">✕</button></div><div class="rv-bd"></div></div>`;
       document.body.appendChild(dlg);
       bd = dlg.querySelector('.rv-bd');
@@ -512,14 +512,19 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     if (dlg) dlg.classList.remove('hdh');
     if (window.JamVisitor && window.JamVisitor.on && t !== 'squad') t = 'squad';
     if (!pulledOnce && window.JamFight && window.JamFight.pull) { pulledOnce = true; window.JamFight.pull().then(n => { if (n && tab === t && t !== 'live' && t !== 'set') show(tab); }); }
-    tab = t; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
-    if (t === 'live') { if (window.JamLive) window.JamLive.render(bd); else bd.innerHTML = '<p class="hint">실시간 모듈을 못 불러옴</p>'; }
+    tab = t; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === (t === 'live' ? 'set' : t))));
+    if (t === 'live') { // 실시간은 설정 안쪽 (← 설정으로 돌아감)
+      bd.innerHTML = '<div class="row" style="margin:0 0 12px"><button type="button" class="dbtn lvbk">← 설정</button></div><div class="lvh"></div>';
+      bd.querySelector('.lvbk').addEventListener('click', () => show('set'));
+      if (window.JamLive) window.JamLive.render(bd.querySelector('.lvh')); else bd.querySelector('.lvh').innerHTML = '<p class="hint">실시간 모듈을 못 불러옴</p>'; }
+    else if (t === 'board') { if (window.JamHub && window.JamHub.renderBoard) window.JamHub.renderBoard(bd); else bd.innerHTML = '<p class="hint">전략게시판을 못 불러옴</p>'; }
     else if (t === 'set') renderSet(); else if (t === 'notes') renderNotes(); else if (t === 'dash') renderDash(); else if (t === 'squad') renderSquad(); else renderLogs();
   }
 
   function renderSet() {
     const t = lsGet(TOK, null);
-    bd.innerHTML = `<h3 style="margin:0 0 4px">공대원 명단</h3><p class="hint">대시보드 「누구」·공대 비교·주간 리포트에 쓰는 이름 (게임 캐릭터 이름 그대로, 쉼표나 줄바꿈으로 구분). 이 PC에 저장.</p>
+    bd.innerHTML = `<h3 style="margin:0 0 4px">실시간</h3><p class="hint">ACT로 지금 하는 전투를 실시간으로 봐요.</p><div class="row"><button type="button" class="dbtn golive">📡 실시간 열기</button></div>
+      <h3 style="margin:18px 0 4px">공대원 명단</h3><p class="hint">대시보드 「누구」·공대 비교·주간 리포트에 쓰는 이름 (게임 캐릭터 이름 그대로, 쉼표나 줄바꿈으로 구분). 이 PC에 저장.</p>
       <div class="row" style="gap:8px;align-items:flex-start"><textarea class="memtx" style="flex:1;min-height:60px;font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#dddbe2)">${esc((window.JamLive ? window.JamLive.members() : []).join(', '))}</textarea><button type="button" class="dbtn memsv">저장</button></div><p class="hint memmsg"></p>
       <h3 style="margin:18px 0 4px">FFLogs 연결</h3>
       <p class="hint">① <a href="${FF}/api/clients" target="_blank" rel="noopener">fflogs.com/api/clients</a> 에서 클라이언트 만들기 · Redirect URL 에 <code>${esc(redirect())}</code> 그대로 넣기<br>
@@ -536,6 +541,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       <p class="hint rl">FFLogs 사용량 확인 중…</p><p class="hint"><span class="cc">저장된 전투 데이터 확인 중…</span> <button type="button" class="ccl" style="padding:3px 10px;font-size:12px">저장 데이터 비우기</button></p><div class="err" aria-live="polite"></div>`;
     gql('query{rateLimitData{limitPerHour pointsSpentThisHour pointsResetIn}}').then(d => { const x = d.rateLimitData, el = bd.querySelector('.rl'); if (el && x) el.textContent = `FFLogs 사용량: 이번 1시간 ${Math.round(x.pointsSpentThisHour)} / ${x.limitPerHour} 포인트 · ${Math.ceil(x.pointsResetIn / 60)}분 뒤 초기화`; }).catch(e => { const el = bd.querySelector('.rl'); if (el) el.textContent = e.message === 'RATE' ? 'FFLogs 사용량 한도를 다 씀 (1시간 안에 풀림)' : ''; });
     window.JamFFCache.count().then(n => { const el = bd.querySelector('.cc'); if (el) el.textContent = `이 브라우저에 저장된 전투 데이터 ${n || 0}개 (다시 열 때 FFLogs 사용량 0)`; });
+    bd.querySelector('.golive').addEventListener('click', () => show('live'));
     bd.querySelector('.memsv').addEventListener('click', () => { const v = bd.querySelector('.memtx').value.split(/[,\n]+/).map(x => x.trim()).filter(Boolean); lsSet('jamkeon.live.members', v); bd.querySelector('.memmsg').textContent = `저장됨 · ${v.length}명`; });
     bd.querySelector('.ccl').addEventListener('click', async () => { if (!await JamUI.confirm('저장된 전투 데이터를 비울까?\n다음에 열 때 FFLogs 에서 다시 받아옴.', { ok: '비우기' })) return; await window.JamFFCache.clear(); renderSet(); });
     const val = n => bd.querySelector(`[name=${n}]`).value.trim();

@@ -64,6 +64,7 @@ html.jh-pad body{padding-top:0}
 .jb-head{display:flex;align-items:flex-end;gap:18px 28px;flex-wrap:wrap;margin-bottom:22px}
 .jb-pick{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--sub,#6f6c78)}
 .jb-pick select{font:inherit;font-size:15px;font-weight:700;color:var(--ink,#16151a);padding:10px 40px 10px 14px;border-radius:12px;border:1px solid var(--line,#dddbe2);background:var(--card,#fff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23555' stroke-width='1.8' fill='none'/%3E%3C/svg%3E") right 14px center/12px no-repeat;appearance:none;-webkit-appearance:none;min-width:240px;cursor:pointer}
+.jbx .jb-head{margin:2px 0 16px}
 .jb-main h2{margin:0 0 12px;font-size:22px;font-weight:800;letter-spacing:-.02em}
 .jb-empty{padding:60px 20px;text-align:center;color:var(--sub,#6f6c78);border:1.5px dashed var(--line,#dddbe2);border-radius:18px}
 `;
@@ -113,8 +114,7 @@ html.jh-pad body{padding-top:0}
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선, 트라이 일지. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '회초리', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
-    { k: 'board', no: '03', t: '전략게시판', d: '판 위에 직접 그리는 부대 전략. 레이드마다 모아 보고 3D로 확인.', to: '#f6f5f8' },
-    { k: 'market', no: '04', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' }
+    { k: 'market', no: '03', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
@@ -234,36 +234,35 @@ html.jh-pad body{padding-top:0}
     try { const l = JSON.parse(localStorage.getItem('jamkeon.sim') || '{}'); Object.entries(l).forEach(([k, v]) => { if (Array.isArray(v)) s[k] = (s[k] || []).concat(v.filter(x => !(s[k] || []).some(y => y.id === x.id))); }); } catch (e) {}
     return s;
   }
-  async function buildBoard(pick) {
-    if (!board) { board = document.createElement('div'); board.className = 'jb'; board.hidden = true; document.body.appendChild(board); }
+  // 회초리 안 「전략게시판」 탭에 그림 (따로 뜨는 화면은 없앰)
+  async function buildBoard(pick, host) {
+    if (host) board = host; if (!board) return;
     const S = await loadStrats(), R = (window.JAM_RAIDS || []).slice();
     board._n = Object.values(S).reduce((a, v) => a + (Array.isArray(v) ? v.length : 0), 0); refreshMeta();
     const cnt = r => (S[r.id] || []).length;
     const sel = pick || board._sel || (R.find(r => cnt(r)) || R[0] || {}).id;
     board._sel = sel;
     const sorted = R.slice().sort((a, b) => cnt(b) - cnt(a));
-        board.innerHTML = `<div class="jb-in"><div class="jb-head"><h1>전략게시판</h1>
+        board.innerHTML = `<div class="jbx"><div class="jb-head">
       <label class="jb-pick"><span>레이드</span><select aria-label="레이드 고르기">${sorted.map(r => `<option value="${esc(r.id)}"${r.id === sel ? ' selected' : ''}>${esc(r.name)}${cnt(r) ? ` · 전략 ${cnt(r)}` : ''}</option>`).join('')}</select></label></div>
       <div class="jb-main">${sel ? `<div id="sim-root" data-raid="${esc(sel)}"></div>` : '<div class="jb-empty">레이드가 아직 없어요.</div>'}</div></div>`;
-    board.querySelector('.jb-pick select').addEventListener('change', e => buildBoard(e.target.value));
+    board.querySelector('.jb-pick select').addEventListener('change', e => buildBoard(e.target.value, board));
   }
 
   /* ---------- 페이지 이동 ---------- */
   function show(k, push, keep) {
+    if (k === 'board') { if (locked()) { if (window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; } show('review', push, keep); if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('board'); return; }
     if (k === cur) return;
     const prev = cur; cur = k;
     if (push !== false) try { history.pushState({ jh: k }, '', location.pathname + location.search); } catch (e) {}
     if (k === 'hub') {
       if (window.JamReview && window.JamReview.isOpen()) window.JamReview.close(true);
-      if (board) board.hidden = true;
       if (market) market.hidden = true;
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden';
       setTimeout(() => hub.classList.remove('in'), 700); refreshMeta();
     } else {
       if (!keep) { hub.classList.add('out'); setTimeout(() => { if (cur !== 'hub') hub.hidden = true; }, 650); }
       document.documentElement.style.overflow = '';
-      if (k === 'board') { buildBoard(); board.hidden = false; board.classList.remove('in'); void board.offsetWidth; board.classList.add('in'); }
-      else if (board) board.hidden = true;
       if (k === 'market') openMarket(); else if (market) market.hidden = true;
       if (k === 'review') {
         if (window.JamReview && ((window.JamAdmin && window.JamAdmin.on) || VIS())) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
@@ -331,7 +330,7 @@ html.jgated body{overflow:hidden}`;
     setTimeout(() => {
       show(k, true, true);
       // 열린 페이지는 살짝 커지며 또렷해짐
-      const page = k === 'notes' ? document.querySelector('.landing') || document.querySelector('x-dc') : k === 'board' ? board : k === 'market' ? market : null;
+      const page = k === 'notes' ? document.querySelector('.landing') || document.querySelector('x-dc') : k === 'market' ? market : null;
       if (page && page.animate) page.animate([{ transform: 'scale(1.035)', filter: 'blur(6px)', opacity: .4 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
       if (k === 'review') { // 회초리는 맨 위 층(dialog)이라 그 창 자체를 동그랗게 열기
         const d = document.querySelector('dialog.rv');
@@ -366,5 +365,5 @@ html.jgated body{overflow:hidden}`;
     let n = 0; const iv = setInterval(() => { refreshMeta(); fabs(); if (++n > 20) clearInterval(iv); }, 500);
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
-  window.JamHub = { go: k => go(k), show };
+  window.JamHub = { go: k => go(k), show, renderBoard: (el, pick) => buildBoard(pick, el) };
 })();
