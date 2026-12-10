@@ -1,6 +1,6 @@
 /* market-tour.js — 💰 장터 「사용법 둘러보기」
  *
- * market.js 가 ❓(튜토리얼) · 「❓ 이 탭 보기」를 누르거나, 이 브라우저에서 장터를 처음 열 때 한 번만 받음.
+ * market.js 가 ❓(튜토리얼)를 누르거나, 이 브라우저에서 장터를 처음 열 때 한 번만 받음.
  *   처음 창: 🧭 장터 처음이에요? → 길 3개(짧은 둘러보기) · ▶ 10단계 전체 · 이 탭만 보기 · 다음에 할게요
  *   한 단계: 그 탭으로 실제로 넘어가서 짚는 곳만 밝게(흰 테두리 + 보라 빛) + 유리 말풍선 (몸통 + 꼬리 = 한 줄 패스)
  *   폰(≤600px): 말풍선이 아래에 붙음(꼬리 없음) · 짚는 곳은 화면 위쪽으로 올림
@@ -108,6 +108,16 @@
 .mt-bub .mt-in button{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.mt-nav .mt-b{transition:none}.mt-nav .mt-b:hover{transform:none}}
 @media(prefers-color-scheme:dark){.mt-nav .mt-b{color:#e4e0f0;background:#2e2b3a;box-shadow:0 0 0 1px #3a3650}.mt-nav .mt-b:hover{color:#fff;background:#363247;box-shadow:0 0 0 1px #6b5fe0}.mt-nav .mt-b.pr{color:#fff;background:linear-gradient(180deg,#7a6cf0,#4b3bd6)}}
+
+/* 가운데 정렬 보정 (글꼴이 살짝 아래로 앉는 만큼 1px 위로) */
+.mt-need{padding:13px 14px 11px}
+.mt-need .ne{padding-bottom:1px;box-sizing:border-box;line-height:1}
+.mt-need .ng{width:30px;height:30px;justify-content:center;border-radius:999px;background:#ffffffb3;box-shadow:0 0 0 1px #e7e2f7;font-size:14px;line-height:1}
+.mt-need .ng em{display:block;transform:translateY(-.5px)}
+.mt-need:hover .ng{background:#4b3bd6;color:#fff;box-shadow:none}
+.mt-act .mt-b,.mt-nav .mt-b{padding-top:0;padding-bottom:.5px}
+.mt-modal:focus{outline:none}
+@media(prefers-color-scheme:dark){.mt-need .ng{background:#24212e;box-shadow:0 0 0 1px #3a3650}}
 `;
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
@@ -164,7 +174,7 @@
     cart2: { tab: 'cart', sel: ['.mcart .ck4', '.mcart .emp'], h: '다 만들어 팔면 얼마', p: '재료 다 사는 값, 다 팔면 받는 돈(세금 뺀 값), <b>예상 남는 돈</b>을 합쳐서 보여 줘요.', ex: '완성품마다 만들 횟수를 바꾸면 바로 다시 계산해요.' },
     fav: { tab: 'fav', sel: ['.mfav .fk4', '.mfav .emp'], h: '자주 하는 것 모아 보기', p: '<b>☆</b> 로 담은 완성품 · 채집물 · 교환템을 한곳에서 남는 돈 · 시세 변화 · 재료 상태로 봐요.', ex: '줄을 누르면 재료와 📝 <b>메모</b>가 펼쳐져요 (이 브라우저에만 저장).' },
     fav2: { tab: 'fav', sel: ['.mfav .fcard', '.mfav .fchips', '.mfav .emp'], h: '메모 · 바로 담기', p: '줄을 누르면 재료(1회)와 <b>메모</b> 칸이 나와요. 🛒 버튼으로 장바구니에 바로 담을 수도 있어요.', ex: () => isEmpty('.mfav .emp')() ? '비어 있으면 아래 추천 완성품을 눌러 바로 담아 볼 수 있어요.' : null },
-    help: { tab: null, lb: '❓ 다시 보기', sel: ['.tourq'], h: '❓ 다시 보고 싶으면 여기', p: '이 <b>❓ 버튼</b>을 누르면 이 둘러보기를 언제든 처음부터 다시 볼 수 있어요. 마우스를 올리면 「튜토리얼」이라고 떠요.', ex: '탭 줄 옆 「❓ 이 탭 보기」를 누르면 지금 보는 탭만 짧게 볼 수도 있어요.' }
+    help: { tab: null, lb: '❓ 다시 보기', sel: ['.tourq'], h: '❓ 다시 보고 싶으면 여기', p: '이 <b>❓ 버튼</b>을 누르면 이 둘러보기를 언제든 처음부터 다시 볼 수 있어요. 마우스를 올리면 「튜토리얼」이라고 떠요.', ex: '누르면 전체 둘러보기 · 하고 싶은 일별 짧은 코스 · 지금 탭만 보기 중에 고를 수 있어요.' }
   };
   const FULL = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'set', 'time', 'help']; // 탭 줄 왼쪽부터 차례로
   const ROUTES = {
@@ -213,12 +223,12 @@
     build(); clearInterval(tick); tick = 0; cur = null;
     ring.hidden = true; blk.classList.add('full');
     box.innerHTML = `<div class="mt-modal ${cls || ''}${RM() ? '' : ' in'}" role="dialog" aria-modal="true" aria-labelledby="mtTitle" tabindex="-1">${X}${html}</div>`;
-    const m = box.firstChild, f = m.querySelector('.mt-act .pr') || m;
+    const m = box.firstChild, f = m; // 창 자체에 포커스: 첫 버튼에 포커스 테두리가 떠서 한쪽으로 쏠려 보이지 않게 (Tab 누르면 버튼으로)
     try { f.focus({ preventScroll: true }); } catch (e) {}
   }
   function welcome() {
     kind = 'welcome';
-    const routes = Object.entries(ROUTES).map(([k, r]) => `<button type="button" class="mt-need" data-mt="route" data-r="${k}"><span class="ne" aria-hidden="true">${r.e}</span><span class="nt"><b>${r.q}</b><span class="nf">${r.d.split(' → ').map(x => `<i>${x}</i>`).join('<em aria-hidden="true">›</em>')}</span></span><span class="ng">${expand(r.steps).length}단계<em aria-hidden="true">→</em></span></button>`).join('');
+    const routes = Object.entries(ROUTES).map(([k, r]) => `<button type="button" class="mt-need" data-mt="route" data-r="${k}"><span class="ne" aria-hidden="true">${r.e}</span><span class="nt"><b>${r.q}</b><span class="nf">${r.d.split(' → ').map(x => `<i>${x}</i>`).join('<em aria-hidden="true">›</em>')}</span></span><span class="ng" aria-hidden="true"><em>→</em></span></button>`).join('');
     const tn = TABN[curTab()] || '';
     modal(`<div class="big" aria-hidden="true">🧭</div><h2 id="mtTitle">장터에는 처음이시죠?</h2>
       <p>탭 8개가 각각 뭘 하는지 <b>30초면 끝나요</b>.<br>화면을 실제로 넘기면서 짚어 줄게요.</p>
@@ -229,7 +239,7 @@
     kind = 'end';
     const where = PHONE() ? '오른쪽 위' : '오른쪽 아래';
     modal(`<div class="big" aria-hidden="true">🎉</div><h2 id="mtTitle">다 둘러봤어요!</h2>
-      <p>헷갈리면 ${where} <b>❓</b> 버튼으로 언제든 다시 볼 수 있어요.<br>탭마다 「❓ 이 탭 보기」로 그 탭만 짧게 볼 수도 있어요.</p>
+      <p>헷갈리면 ${where} <b>❓</b> 버튼으로 언제든 다시 볼 수 있어요.<br>누르면 전체 둘러보기 · 하고 싶은 일별 짧은 코스 · 지금 탭만 보기 중에 골라서 볼 수 있어요.</p>
       <div class="mt-route"><button type="button" data-mt="goto" data-t="craft">💰<b>돈 되는 제작 찾기부터</b>⚒️ 제작 수익 열기 ›</button><button type="button" data-mt="goto" data-t="set">⚙️<b>내 레벨 먼저 넣기</b>⚙️ 내 설정 열기 ›</button></div>
       <div class="mt-act"><button type="button" class="mt-b pr" data-mt="close">닫기</button></div>`, 'mt-end');
   }
