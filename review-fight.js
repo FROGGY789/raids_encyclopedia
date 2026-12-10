@@ -32,6 +32,8 @@
     Samurai: [[16482, 120], [16481, 60]], Reaper: [[24405, 120], [24393, 60]], Viper: [[34647, 120]], Bard: [[118, 120], [25785, 110], [101, 120], [107, 120], [3562, 60]], Machinist: [[2878, 120], [7414, 120], [2876, 55], [25788, 60]],
     Dancer: [[15998, 120], [16011, 120], [15997, 30], [16013, 60]], BlackMage: [[3573, 120], [25796, 120], [158, 100]], Summoner: [[25801, 120], [16508, 60]], RedMage: [[7520, 120], [7521, 110], [7517, 25]], Pictomancer: [[34675, 120]]
   };
+  // 상위 기술로 바뀌는 재사용 기술: 그 레벨이면 아래 것은 「배웠는데 안 씀」으로 안 셈 (닌자 강탈 → 독무리 · 기습 → 쿠나이의 재앙)
+  const CD_UP = { 2248: 36957, 2258: 36958 };
   // 부활 기술(백마 레이즈 · 소환·학자 부활 · 점성 어센드 · 현자 에게이로 · 적마 베르레이즈 · 청마 천사의 속삭임): 시전 시간은 GCD를 쓴 것으로 셈
   const RAISE = new Set([125, 173, 3603, 24287, 7523, 18317]);
   // 시전 타임라인: 막대에 마우스를 올리면 아이콘 + 기술 이름 + 시각(·시전 시간)
@@ -100,7 +102,7 @@
 .jf .tabs button{border:0!important;border-radius:999px!important;padding:8px 14px!important;color:#7d6f80!important}
 .jf .tabs button{transition:background .3s,color .3s}.jf .tabs button[aria-selected=true]{background:#221d3d!important;color:#fff!important;box-shadow:0 8px 18px -10px #221d3d}
 .jf .pl{background:#ffffffb0!important;border-color:#fff!important;color:#1b1420!important}.jf .pl[aria-pressed=true]{background:#1b1420!important;border-color:#1b1420!important;color:#fff!important;box-shadow:0 6px 16px -8px #1b142088}
-.jf .rlg{margin:0 0 14px}.jf .rlg svg{width:100%;height:auto;max-height:200px;display:block;overflow:visible}.jf .rlg .gl{stroke:#e6e2ef;stroke-width:1;vector-effect:non-scaling-stroke}.jf .rlg .gt,.jf .rlg .xt{font:700 11px Pretendard,system-ui,sans-serif;fill:#9a93aa}.jf .rlg .ln{fill:none;stroke:#7b6cf0;stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}.jf .rlg .rp{cursor:pointer;outline:none}.jf .rlg .hit{fill:transparent}.jf .rlg .rp:hover .hit,.jf .rlg .rp:focus-visible .hit{fill:#7b6cf014}.jf .rlg .d{fill:#fff;stroke:#7b6cf0;stroke-width:2.5;vector-effect:non-scaling-stroke;transition:r .2s}.jf .rlg .d.k{fill:#ffd65a;stroke:#e0a100}.jf .rlg .rp:hover .d{r:8}.jf .rlg .rp.on .d{fill:#221d3d;stroke:#221d3d}.jf .rlg .rp.on .xt{fill:#221d3d}.jf .rlg .vt{font:800 12.5px Pretendard,system-ui,sans-serif;fill:#221d3d}.jf .rlg .dn{fill:#ddd8e8}.jf .rlg .rp.na{cursor:progress}
+.jf .rlg{margin:0 0 14px}.jf .rlg svg{width:100%;height:auto;max-height:200px;display:block;overflow:visible}.jf .rlg .gl{stroke:#e6e2ef;stroke-width:1;vector-effect:non-scaling-stroke}.jf .rlg svg text{font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:0}.jf .rlg .gt,.jf .rlg .xt{font-size:11.5px;font-weight:600;fill:#9a93aa}.jf .rlg .ln{fill:none;stroke:#7b6cf0;stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}.jf .rlg .rp{cursor:pointer;outline:none}.jf .rlg .hit{fill:transparent}.jf .rlg .rp:hover .hit,.jf .rlg .rp:focus-visible .hit{fill:#7b6cf014}.jf .rlg .d{fill:#fff;stroke:#7b6cf0;stroke-width:2.5;vector-effect:non-scaling-stroke;transition:r .2s}.jf .rlg .d.k{fill:#ffd65a;stroke:#e0a100}.jf .rlg .rp:hover .d{r:8}.jf .rlg .rp.on .d{fill:#221d3d;stroke:#221d3d}.jf .rlg .rp.on .xt{fill:#221d3d}.jf .rlg .vt{font-size:13px;font-weight:700;fill:#221d3d;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}.jf .rlg .dn{fill:#ddd8e8}.jf .rlg .rp.na{cursor:progress}
 .jf .hero{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:16px;margin-bottom:14px}
 @media(max-width:900px){.jf .hero{grid-template-columns:1fr}}
 .jf .hero .ringc{display:flex;align-items:center;gap:16px;margin:0}
@@ -469,7 +471,7 @@
     S.el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', async () => {
       const i = +b.dataset.w, w = S.bossWins[i];
       S.win = i < 0 ? null : { s: w.s, e: w.e, i };
-      S.pc = new Map(); S.allCasts = null; S.raid = []; S.downDone = 0; S.party = S.party ? {} : null; S.dc = null; // 피격·사망 묶음도 이 구간 것으로 다시
+      S.pc = new Map(); S.allCasts = null; S.raid = []; S._bw = null; S.downDone = 0; S.party = S.party ? {} : null; S.dc = null; // 피격·사망 묶음도 이 구간 것으로 다시
       S.el.innerHTML = '<p class="loading">이 보스 구간만 다시 불러오는 중…</p>';
       try { await loadBase(S); await loadTime(S, false); } catch (e) { S.perr = e.message; }
       pick(S, S.target);
@@ -763,7 +765,8 @@
     const md = S.deaths.filter(d => d.id === S.target);
     const top = A ? A.sugg.slice(0, 5) : [];
     const maxD = Math.max(1, ...S.dmgRows.map(r => r.dps));
-    const eff = A ? A.abc.effDur : S.dur, realDps = me ? me.total / (eff / 1000) : null, sc = S.SC;
+    // 실전투 DPS: 보스를 칠 수 없던 구간만 빼고(쓰러져 있던 시간은 안 뺌 — 사망도 딜 손해라서)
+    const eff = Math.max(1000, S.dur - (A ? A.abc.downMs || 0 : 0)), realDps = me ? me.total / (eff / 1000) : null, sc = S.SC;
     return `${hero(S)}
     ${myDeaths(S)}
     ${whip(S)}
@@ -828,7 +831,7 @@
       box.innerHTML = `<p class="meta" style="margin:0 0 8px">파티 평균 <b style="font-size:16px;color:var(--ink,#16151a)">${rows.some(r => r.x) ? Math.round(avg) : '-'}</b>점</p><div style="overflow-x:auto"><table class="ptab"><tr><th>이름</th><th class="n">점수</th>${keys.map(k => `<th class="n">${esc(k)}</th>`).join('')}<th class="n">GCD</th><th class="n">기믹 실수</th><th class="n">실전투 DPS</th></tr>
         ${rows.map(r => { const x = r.x, d = S.dmgRows.find(q => q.id === r.p.id); return `<tr class="click${r.p.id === S.target ? ' me' : ''}" data-pp="${r.p.id}"><td>${jobTag(r.p.job)}${esc(r.p.name)}${r.p.id === S.meId ? ' <span class="meta">(나)</span>' : ''}</td>
           ${x ? `<td class="n"><span class="psb g-${x.sc.grade}">${x.sc.total} ${x.sc.grade}</span></td>${keys.map(k => { const q = x.sc.parts.find(z => z.k === k); return `<td class="n"${q ? ` style="color:${q.v >= 80 ? '#1f8a55' : q.v >= 55 ? '#b86b00' : '#c8103a'};font-weight:700"` : ''}>${q ? q.v : '-'}</td>`; }).join('')}
-            <td class="n">${pct(x.A.abc.up)}</td><td class="n">${x.A.mist}</td><td class="n">${d ? num(d.total / (x.A.abc.effDur / 1000)) : '-'}</td>`
+            <td class="n">${pct(x.A.abc.up)}</td><td class="n">${x.A.mist}</td><td class="n">${d ? num(d.total / (S.dur / 1000)) : '-'}</td>`
             : `<td class="n meta" colspan="${keys.length + 4}">${x === null ? '못 읽음' : '분석 중…'}</td>`}</tr>`; }).join('')}</table></div>`;
       box.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
     };
@@ -1067,19 +1070,27 @@
     const cut = S.wipeT != null ? S.wipeT : Infinity;
     const rl = x => roleOf((S.players.find(p => p.id === x) || {}).job), tankOnly = c => [...c.tg].every(x => rl(x) === 'T');
     const vv = c => (c.v && c.v.get && (c.v.get(id) || c.v.get(String(id)))) || null, out = [];
-    (dc.CL || []).filter(c => c.tg.has(id) && c.t < cut && !MAUTO.test(String(c.n || '').trim())).forEach(c => {
+    (dc.CL || []).filter(c => (c.tg.has(id) || (c.v && c.v.has && c.v.has(id))) && c.t < cut && !MAUTO.test(String(c.n || '').trim())).forEach(c => {
       const v = vv(c); if (v ? v.v !== 'miss' : !(c.tg.size <= 2 && !FORCED.test(c.n) && !tankOnly(c))) return;
       out.push({ k: 'hit', t: c.t, n: c.n, g: c.g, amt: ((c.ev || []).find(h => h.tid === id) || {}).amt || 0, with: c.tg.size, why: (v && v.why) || '', nk: (v && v.k) || '', chk: (v && v.chk) || '' });
     });
     (dc.spl || []).forEach(q => { if (q.t >= cut) return; if (q.ex.includes(id)) out.push({ k: 'spl', t: q.t, n: q.n, car: q.carN }); else if (q.car.includes(id)) out.push({ k: 'carry', t: q.t, n: q.n, ex: q.exN }); });
-    ((dc.AU && dc.AU.get(id)) || []).filter(a => (a.k === 'v' || a.k === 'doom') && a.s < cut).forEach(a => { if (!out.some(m => m.k === 'vuln' && m.n === a.n && Math.abs(m.t - a.s) < 1500)) out.push({ k: 'vuln', t: a.s, n: a.n, g: a.g, d: a.e - a.s }); });
+    // 받는 피해 증가: 정석(공략대로 맞아서 붙은 것 · a.std)이거나 실수 피격과 같은 사건(a.dup)이면 따로 안 셈
+    ((dc.AU && dc.AU.get(id)) || []).filter(a => (a.k === 'v' || a.k === 'doom') && !a.std && !a.dup && a.s < cut).forEach(a => { if (!out.some(m => m.k === 'vuln' && m.n === a.n && Math.abs(m.t - a.s) < 1500)) out.push({ k: 'vuln', t: a.s, n: a.n, g: a.g, d: a.e - a.s }); });
     // 같은 순간 같은 공격이 「휘말림」으로도 잡혔으면 하나로
-    for (let i = out.length - 1; i >= 0; i--) { const m = out[i]; if (m.k !== 'hit') continue; const q = out.find(q2 => q2.k === 'spl' && q2.n === m.n && Math.abs(q2.t - m.t) < 1500); if (q) { q.amt = m.amt; out.splice(i, 1); } }
+    for (let i = out.length - 1; i >= 0; i--) { const m = out[i]; if (m.k !== 'hit') continue; const q = out.find(q2 => q2.k === 'spl' && q2.n === m.n && Math.abs(q2.t - m.t) < 1500); if (q) { q.amt = m.amt; q.vmiss = 1; q.why = m.why; out.splice(i, 1); } }
     return out.sort((a, b) => a.t - b.t);
   }
   const mistOf = A => A.onlyMe.reduce((a, x) => a + x.hits, 0) + A.vulns.reduce((a, x) => a + x.n, 0);
   const mtxt = x => x.ev ? `이 공격 ${x.party}번 나옴` : `파티 전체 ${x.party}번`;
   // 점수 계산 준비 — 전투 화면·파티 점수·대시보드·트라이 비교·파티 피드백이 모두 이 한 경로로 (같은 판이면 어디서 봐도 같은 점수)
+  /* 파티 버스트 창: 파티 시너지 사용(15초 안 묶음) 중 시너지를 가진 사람 과반이 같이 쓴 묶음 · 시너지를 가진 사람이 2명 미만이면 없음 */
+  function burstWins(S) {
+    if (S._bw) return S._bw;
+    const R = (S.raid || []).filter(r => RAID.includes(r.id)).slice().sort((a, b) => a.t - b.t), who = new Set(R.map(r => r.src)), out = [];
+    if (who.size >= 2) { let cur = null; R.forEach(r => { if (cur && r.t - cur.e <= 15000) { cur.e = r.t; cur.src.add(r.src); } else { cur = { s: r.t, e: r.t, src: new Set([r.src]) }; out.push(cur); } }); }
+    return (S._bw = out.filter(w => w.src.size >= Math.ceil(who.size / 2)).map(w => ({ s: w.s, e: w.e + 20000, n: w.src.size })));
+  }
   async function prepScore(S) { await computeDown(S); await loadDC(S); }
   async function scorePlayer(S, id) { await prepScore(S); const P = await loadPlayer(S, id); const A = analyze(S, id, P); return { P, A, SC: scoreOf(S, A, id) }; }
   function analyze(S, id, P) {
@@ -1137,8 +1148,11 @@
     const weaves = []; for (let i = 0; i < gcds.length; i++) { const a = gcds[i].t, b = i + 1 < gcds.length ? gcds[i + 1].t : dur; const og = acts.filter(x => !x.gcd && x.t > a && x.t < b); if (og.length >= 3 || (og.length >= 2 && b - a > gcd + 600 && i + 1 < gcds.length)) weaves.push({ t: a, n: og.length, delay: b - a - gcd }); }
     const abc = { up, n: gcds.length, gcd, raise, raiseX, paraX, gaps, idle: gaps.reduce((s, x) => s + x.d, 0), downMs, down, effDur, jailMs, jailN: deadIv.filter(d => d.jail).length };
     // 3) 재사용 기술
-    // 이 전투에서 한 번이라도 쓴 기술만 셈 → 레벨 제한 콘텐츠에서 아직 못 배운 기술을 '안 썼다'고 하지 않음
-    const cds = (CD[job] || []).filter(([g]) => acts.some(a => a.g === g)).map(([g, cd]) => {
+    // 배운 기술(이 판 레벨 싱크에서 배우는 레벨 이하 · 상위 기술로 바뀐 것 제외)은 한 번도 안 썼어도 0번으로 셈
+    //  레벨을 모르면 예전처럼 이 판에서 한 번이라도 쓴 기술만 (아직 못 배운 기술을 '안 썼다'고 하지 않게)
+    const lvC = lvOf(S), LVT = window.JAM_ACT_LV || {}, known = g => { if (acts.some(a => a.g === g)) return true; const L = LVT[g]; if (!lvC || !L || L > lvC) return false;
+      const up = CD_UP[g]; return !(up && LVT[up] && LVT[up] <= lvC); };
+    const cds = (CD[job] || []).filter(([g]) => known(g)).map(([g, cd]) => {
       const uses = acts.filter(a => a.g === g); const first = uses.length ? uses[0].t : null;
       const max = Math.max(uses.length, Math.floor((effDur - Math.min(first == null ? 10000 : first, 15000)) / (cd * 1000)) + 1);
       let drift = 0; for (let k = 1; k < uses.length; k++) drift += Math.max(0, uses[k].t - uses[k - 1].t - cd * 1000);
@@ -1149,7 +1163,9 @@
     // 파티에 시너지 기술이 하나도 없으면(4인 토벌전 등) 맞출 대상이 없으니 이 항목은 빼고 계산
     const lvNow = lvOf(S);
     // 레벨 70 아래(옛 극·신생 레이드 등)는 2분 파티 시너지가 거의 없어서 시너지 맞추기는 안 봄
-    const align = !others.length || (lvNow && lvNow < 70) ? [] : cds.filter(c => c.burst && c.cd >= 110).flatMap(c => c.times.map(t => ({ g: c.g, t, ok: others.some(r => Math.abs(r.t - t) <= 10000) })));
+    // ✕ 는 파티 다수가 시너지를 몰아 쓴 구간(burstWins) 밖에서 썼을 때만 — 시너지를 쓰는 사람이 둘 이상일 때. 아니면 예전처럼 남의 시너지 ±10초
+    const BW = burstWins(S), inW = t => BW.some(w => t >= w.s - 10000 && t <= w.e + 10000);
+    const align = !others.length || (lvNow && lvNow < 70) ? [] : cds.filter(c => c.burst && c.cd >= 110).flatMap(c => c.times.map(t => ({ g: c.g, t, ok: BW.length ? inW(t) : others.some(r => Math.abs(r.t - t) <= 10000) })));
     // 5) 도트: 적에게 걸린 디버프 중 내가 쓴 기술과 이름이 같은 것
     const myNames = new Set(acts.map(a => nm(a.g)));
     // GCD 로 거는 도트만 '유지' 대상. 능력 기술 도트(파멸의 진·충격파 등 — 쿨이 지속시간보다 길어서 유지 불가)와
@@ -1272,7 +1288,17 @@
       return rows.length ? { rows, total: rows.reduce((x, y) => x + y[1], 0), tot } : null;
     })();
     sugg.sort((a, b) => b.sev - a.sev);
-    return { loss, posi, jr, abc, cds, align, dots, heal, onlyMe, vulns, mist, mech: ME, deaths, tail, interrupted, weaves, pots, ck, sugg, acts, gcdSet, mine };
+    // 탱커: 큰 탱버를 생존기 켜고 받은 비율 · 힐러: 파티 지원(회복 여유가 있었는데 쓰러진 파티원 → −10 · 회복 대상 배분 → −5, 전멸 뒤 사망은 안 셈)
+    const dcx = S.dc && !S.dc.err ? S.dc : null, me = (S.players.find(p => p.id === id) || {}).name;
+    const tbL = dcx && roleOf(job) === 'T' ? (dcx.big || []).filter(b => b.tankMit && b.tankMit.some(x => x.who === me)) : [];
+    const tbm = tbL.length ? { n: tbL.length, ok: tbL.filter(b => b.tankMit.find(x => x.who === me).on.length).length, miss: tbL.filter(b => !b.tankMit.find(x => x.who === me).on.length).map(b => ({ t: b.t, n: b.n })) } : null;
+    let sup = null;
+    if (dcx && dcx.HJ && roleOf(job) === 'H') { const cnt = new Set(dsp.counted.map(d => d.id + '@' + d.t)), ev = [];
+      (dcx.D || []).forEach(x => (x.ded || []).forEach(q => { if (q.id === id && cnt.has(x.d.id + '@' + x.d.t)) ev.push({ pts: q.pts, t: x.d.t, who: x.name, cat: x.cat, why: x.why }); }));
+      sup = { v: Math.max(0, 100 + ev.reduce((a, e) => a + e.pts, 0)), ev }; }
+    const A = { loss, posi, jr, abc, cds, align, dots, heal, onlyMe, vulns, mist, mech: ME, deaths, tail, interrupted, weaves, pots, ck, sugg, acts, gcdSet, mine, tbm, sup };
+    A.mc = mechScore(S, A, id); A.mist = A.mc.n;
+    return A;
   }
   const iconTxt = (S, g) => icon(S, g) ? icon(S, g).replace('<img', '<img style="width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:4px"') : '';
 
@@ -1386,7 +1412,9 @@
           c.hits = [...m.values()]; c.hit = c.hits.length; c.alive = S.players.filter(p => !deadAt(p.id, c.t)).length; c.tk = c.hits.filter(h => rl(h.id) === 'T').length; });
         const fid = rp ? String(rp.id || rp.start) : S.code + '#' + S.fid, pn = id => (S.players.find(p => p.id === id) || {}).name || '';
         M.learn(fid, z, CL, pn); // 이 판도 통계에 넣은 다음 판정
-        const G = M.geoOf ? M.geoOf(rp, id => rp && rp._num2act ? rp._num2act[id] : id) : {}; // 대상 지정 기술: 제일 먼 사람·징 받은 사람 찾기용
+        const a2nm = {}; if (rp && rp._num2act) Object.entries(rp._num2act).forEach(([n, a]) => { a2nm[String(a)] = isNaN(+n) ? n : +n; });
+        // 대상 지정 기술: 제일 먼 사람·징 받은 사람 찾기용 · 디버프 대상자 폭발: 디버프가 끝난 사람(ACT 아이디 → 화면 아이디)
+        const G = M.geoOf ? M.geoOf(rp, id => rp && rp._num2act ? rp._num2act[id] : id, a => a2nm[String(a)] != null ? a2nm[String(a)] : null) : {};
         CL.forEach(c => { c.v = M.verdict(Object.assign({ zone: z, n: c.n, g: c.g, t: c.t, hits: c.hits, alive: c.alive, sum: rp, role: rl, maxHp: mx, name: pn, fid,
           died: id => S.deaths.some(d => d.id === id && d.t >= c.t - 300 && d.t - c.t <= 4000) }, G)); });
         M.suspect(CL, S.players.length);
@@ -1396,9 +1424,12 @@
       const SPL = []; try {
         const RP = S.opt.replay, a2n = {}; if (RP && RP._num2act) Object.entries(RP._num2act).forEach(([n, a]) => { a2n[String(a).toUpperCase()] = isNaN(+n) ? n : +n; });
         const pidOf = a => { const k = String(a || '').toUpperCase(); return a2n[k] != null ? a2n[k] : pids.has(a) ? a : pids.has(+a) ? +a : null; };
-        const G = []; ((RP && RP.er) || []).forEach(r => { const pid = pidOf(r[6]); if (pid == null || !pids.has(pid)) return; let g = G.find(x => x.n === r[1] && Math.abs(x.t - r[0]) <= 400); if (!g) { g = { n: r[1], t: r[0], car: new Set(), dd: [] }; G.push(g); } g.car.add(pid);
+        const G = []; ((RP && RP.er) || []).forEach(r => { const pid = pidOf(r[6]); if (pid == null || !pids.has(pid)) return; let g = G.find(x => x.n === r[1] && Math.abs(x.t - r[0]) <= 400); if (!g) { g = { n: r[1], t: r[0], ln: [] }; G.push(g); }
           // er 좌표 = 공격을 쓴 몹의 자리. 그 몹이 대상자 몸 위에 있으면(대상자에게 떨어지는 장판·내려찍기) → 대상자가 장판을 들고 다니는 기믹
-          const P = RP.pos && RP.pos[r[6]]; if (P && P.length && r[3] != null) { let b = null; for (const q of P) { if (q[0] * 1000 > r[0]) break; b = q; } if (b) g.dd.push(Math.hypot(b[1] - r[3], b[2] - r[4])); } });
+          let d = null; const P = RP.pos && RP.pos[r[6]]; if (P && P.length && r[3] != null) { let b = null; for (const q of P) { if (q[0] * 1000 > r[0]) break; b = q; } if (b) d = Math.hypot(b[1] - r[3], b[2] - r[4]); }
+          if (!g.ln.some(x => x.pid === pid)) g.ln.push({ pid, d }); });
+        // 대상자 = 몹이 몸 위(2.5m 안)에 있던 사람 · er 은 새 기록부터 맞은 사람마다 한 줄씩이라 맞은 사람 전부가 대상자는 아님 (예전 기록은 첫 대상자 한 줄만)
+        G.forEach(g => { const on = g.ln.filter(x => x.d != null && x.d <= 2.5), use = on.length ? on : g.ln.slice(0, 1); g.car = new Set(use.map(x => x.pid)); g.dd = use.filter(x => x.d != null).map(x => x.d); });
         G.forEach(g => { g.hit = new Map(); H.forEach(h => { if (h.t >= g.t - 300 && h.t <= g.t + 1500 && (h.amt > 0 || h.abs > 0) && abName(S, h.g) === g.n && !g.hit.has(h.tid)) g.hit.set(h.tid, h.t); }); g.ex = [...g.hit.keys()].filter(id => !g.car.has(id)); });
         const byN = new Map(); G.filter(g => g.hit.size).forEach(g => (byN.get(g.n) || byN.set(g.n, []).get(g.n)).push(g));
         const med = A => { const v = A.slice().sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : 0; };
@@ -1410,39 +1441,67 @@
           // 한 판 안에선 표본이 적어서: 몹이 대상자 몸 바로 위(1m 안)에 생기는 공격이면 쉐어(같이 맞는 기믹)가 아닌 한 대상자 장판으로 봄
           const stack = (() => { try { const NL = window.JamNoteLink, r = NL && NL.raidOf(zoneOf(S)), f = r && NL.cardOf(r, n); return !!(f && /쉐어|분담|모여서|같이 맞|나눠 맞|stack/i.test(JSON.stringify(f.card))); } catch (e) { return false; } })();
           const allBig = L.every(g => g.hit.size >= Math.max(4, S.players.length * .75)); // 매번 파티 대부분이 맞는 공격 = 전체 공격·쉐어
+          // 기술 성격표가 이미 사람별로 판정하는 공격(산개·쉐어·전원·탱버·거리/역할로 정해지는 대상·디버프 폭발)은 판정에 맡김
+          //  (예전 기록의 er 은 한 시전자 기술마다 첫 대상 한 줄만 있어서, 4명에게 오는 산개 징을 「대상 1명 + 휘말린 3명」으로 잘못 봄)
+          const NK = (() => { try { const M = window.JAM_MECH; return M ? M.nature(zoneOf(S), n, { sum: RP }) : null; } catch (e) { return null; } })();
+          if (NK && (['raid', 'stack', 'spread', 'tb', 'carrier', 'auto', 'single'].includes(NK.k) || (NK.k === 'tgt' && ['farthest', 'nearest', 'tank', 'healer'].includes(NK.who)))) return;
           if (!onMe || stack || allBig || !(one || med(dd) <= 1)) return;
           L.filter(g => g.ex.length).forEach(g => SPL.push({ n, t: g.t, car: [...g.car], ex: g.ex, dead: g.ex.filter(id => S.deaths.some(d => d.id === id && d.t >= g.hit.get(id) - 200 && d.t <= g.hit.get(id) + 3000)) }));
         });
       } catch (e) {}
+      // ---- 받는 피해 증가 디버프: 정석(기둥 밟기·쉐어·탱버 교대처럼 공략대로 맞아서 붙은 것)인가 ----
+      //  붙기 직전(0.3초 전~1.5초 뒤) 같은 사람이 맞은 공격의 판정이 '정상'이면 정석 디버프 · '실수'면 그 피격과 같은 사건
+      const vOf = (c, id) => (c && c.v && c.v.get && (c.v.get(id) || c.v.get(String(id)))) || null;
+      AU.forEach((L, tid) => L.forEach(a => { if (a.k !== 'v') return; const cs = CL.filter(c => c.tg.has(tid) && a.s - c.t >= -300 && a.s - c.t <= 1500 && !MAUTO.test(String(c.n || '').trim()));
+        const vs = cs.map(c => vOf(c, tid)).filter(Boolean); if (vs.some(v => v.v === 'miss')) a.dup = cs.find(c => (vOf(c, tid) || {}).v === 'miss').n; else if (vs.length) { a.std = 1; a.by = cs.find(c => vOf(c, tid)).n; } }));
+      const HJ = S.opt.replay ? healCtx(S, H, CL, AU) : null;
       // ---- 사망마다 ----
       const D = S.deaths.slice().sort((a, b) => a.t - b.t).map(d => {
         const ev = H.filter(h => h.tid === d.id && h.t >= d.t - 10000 && h.t <= d.t + 400);
         const kb = ev.length ? ev[ev.length - 1] : null, c = kb ? clOf(kb) : null, n = c ? c.tg.size : 0;
         const tank = roleOf(job.get(d.id)) === 'T', tt = kb ? kb.t : d.t;
-        const mit = on(d.id, tt, ['m', 's']), bad = on(d.id, tt, ['v', 'doom']), en = enemyOn(tt);
+        const mit = on(d.id, tt, ['m', 's']), bad = on(d.id, tt, ['v', 'doom']).filter(a => !a.std), en = enemyOn(tt);
         const prev = ev.length > 1 ? ev[ev.length - 2] : null;
         const hpB = kb && kb.hpB != null ? kb.hpB : prev && prev.hpA != null ? prev.hpA : null;
         const burst = ev.filter(h => h.t >= d.t - 3000).length;
-        let cat, why;
+        let cat, why, own = false, blame = null;
         const kbn = kb ? abName(S, kb.g) : d.by;
-        const sp = SPL.find(q => q.dead.includes(d.id) && d.t >= q.t - 300 && d.t <= q.t + 4500);
-        if (sp) { cat = 'mech'; why = `다른 사람에게 찍힌 「${sp.n}」(대상: ${sp.car.map(nm).join('·')})에 같이 휘말려 사망 — 대상자는 바로 무리에서 빠지고, 나머지는 대상자 곁을 비워야 함`; }
+        // (b) 한 사람 탓: 다른 사람의 징·디버프 폭발에 휘말려 쓰러짐 → 쓰러진 사람은 감점 없음, 대상자 쪽 실수
+        const bl = CL.filter(c2 => d.t >= c2.t - 300 && d.t - c2.t <= 4000).map(c2 => ({ c: c2, v: vOf(c2, d.id) })).filter(x => x.v && x.v.blame && x.v.blame.length).pop();
+        const sp = bl ? null : SPL.find(q => q.dead.includes(d.id) && d.t >= q.t - 300 && d.t <= q.t + 4500);
+        if (bl) { cat = 'mech'; blame = bl.v.blame; why = `「${bl.c.n}」 — ${bl.v.why} → 그대로 쓰러짐 (쓰러진 사람은 감점 없음)`; }
+        else if (sp) {
+          // 기술 성격표가 이 공격을 「같이 맞으면 각자 실수」로 보면(a) 쓰러진 사람 실수, 아니면(b) 대상자 쪽 실수
+          const sv = CL.filter(c2 => c2.n === sp.n && Math.abs(c2.t - sp.t) <= 1500).map(c2 => vOf(c2, d.id)).find(Boolean);
+          cat = 'mech'; own = !!(sv && sv.v === 'miss'); if (!own) blame = sp.car;
+          why = own ? `다른 사람에게 찍힌 「${sp.n}」(대상: ${sp.car.map(nm).join('·')}) 곁에 있다가 같이 맞아 사망 — ${sv.why}` : `다른 사람에게 찍힌 「${sp.n}」(대상: ${sp.car.map(nm).join('·')})에 같이 휘말려 사망 — 대상자가 무리에서 빠져야 하는 기믹이라 대상자 쪽 실수로 처리`; }
         // 기믹 판정이 '실수'인 공격에 맞고 4초 안에 쓰러짐 (산개 징 겹침 등) → 그 판정 이유를 사망 원인으로
-        const mv = sp ? null : (typeof CL !== 'undefined' && CL ? CL : []).filter(c => c.v && c.v.get && d.t >= c.t - 300 && d.t - c.t <= 4000).map(c => ({ c, v: c.v.get(d.id) || c.v.get(String(d.id)) })).filter(x => x.v && x.v.v === 'miss').pop();
-        if (mv) { cat = 'mech'; why = `「${mv.c.n}」 — ${mv.v.why} → 그대로 쓰러짐`; }
-        else if (bad.some(a => a.k === 'doom')) { cat = 'mech'; why = `「${bad.find(a => a.k === 'doom').n}」(선고류)를 못 풀어서 사망`; }
-        else if (bad.length && n <= 2) { cat = 'mech'; why = `실수 디버프 「${bad.map(a => a.n).join('·')}」${JO(bad.map(a => a.n).join('·'), '가')} 붙은 상태에서 「${kbn}」에 맞음`; }
-        else if (kb && n <= 2 && !tank && FORCED.test(kbn)) { cat = hpB != null && hpB < 60 ? 'heal' : 'etc'; why = `「${kbn}」${JO(kbn, '는')} 대상을 찍어서 거는 기믹(피할 수 없음) — 맞기 전 HP ${hpB != null ? Math.round(hpB) + '%' : '알 수 없음'}`; }
-        else if (kb && n <= 2 && !tank) { cat = 'mech'; why = `「${kbn}」${JO(kbn, '는')} 이 순간 ${n}명만 맞은 공격 → 피했어야 하는 기믹`; }
-        else if (kb && n <= 2 && tank) { cat = mit.length ? 'heal' : 'tank'; why = mit.length ? `탱버 「${kbn}」 때 생존기(${mit.map(a => a.n).join('·')})는 켰지만 HP가 모자람${hpB != null ? ` (맞기 전 HP ${Math.round(hpB)}%)` : ''}` : `탱버 「${kbn}」 때 켜 둔 생존기가 없음`; }
+        const mv = sp || bl ? null : CL.filter(c2 => c2.v && c2.v.get && d.t >= c2.t - 300 && d.t - c2.t <= 4000).map(c2 => ({ c: c2, v: vOf(c2, d.id) })).filter(x => x.v && x.v.v === 'miss').pop();
+        const okV = c && vOf(c, d.id) && vOf(c, d.id).v !== 'miss'; // 기술 성격표가 이 피격을 정상으로 봄 → 「피했어야 하는 기믹」으로 짐작하지 않음
+        if (sp || bl) {}
+        else if (mv) { cat = 'mech'; own = true; why = `「${mv.c.n}」 — ${mv.v.why} → 그대로 쓰러짐`; }
+        else if (bad.some(a => a.k === 'doom')) { cat = 'mech'; own = true; why = `「${bad.find(a => a.k === 'doom').n}」(선고류)를 풀지 못해 사망`; }
+        else if (bad.length && n <= 2 && !okV) { cat = 'mech'; own = true; why = `실수 디버프 「${bad.map(a => a.n).join('·')}」${JO(bad.map(a => a.n).join('·'), '가')} 붙은 상태에서 「${kbn}」에 맞음`; }
+        else if (kb && n <= 2 && !tank && FORCED.test(kbn)) { cat = 'q'; why = `「${kbn}」${JO(kbn, '는')} 대상을 찍어서 거는 기믹(피할 수 없음) — 맞기 전 HP ${hpB != null ? Math.round(hpB) + '%' : '알 수 없음'}`; }
+        else if (kb && n <= 2 && !tank && !okV) { cat = 'mech'; own = true; why = `「${kbn}」${JO(kbn, '는')} 이 순간 ${n}명만 맞은 공격 → 피했어야 하는 기믹`; }
+        else if (kb && n <= 2 && tank) { cat = mit.length ? 'q' : 'tank'; why = mit.length ? `탱버 「${kbn}」 때 생존기(${mit.map(a => a.n).join('·')})는 켰지만 HP가 모자람${hpB != null ? ` (맞기 전 HP ${Math.round(hpB)}%)` : ''}` : `탱버 「${kbn}」 때 켜 둔 생존기가 없음`; }
         else if (kb && n >= 4) {
           if (!mit.length && !en.length) { cat = 'mit'; why = `전체 공격 「${kbn}」(${n}명 맞음) 때 경감·보호막이 하나도 없었음`; }
-          else if (hpB != null && hpB < 70) { cat = 'heal'; why = `전체 공격 「${kbn}」 맞기 전 HP가 ${Math.round(hpB)}%뿐 → 그 전에 회복이 늦음`; }
+          else if (hpB != null && hpB < 70) { cat = 'q'; why = `전체 공격 「${kbn}」 맞기 전 HP가 ${Math.round(hpB)}%였음`; }
           else { cat = 'mit'; why = `전체 공격 「${kbn}」 피해가 경감(${mit.concat(en.map(x => ({ n: x }))).map(a => a.n).join('·')})보다 큼 → 경감을 더 겹쳐야 함`; }
         } else if (burst >= 3) { cat = 'burst'; why = `죽기 전 3초 동안 ${burst}번 연속으로 맞음 (${ev.slice(-burst).map(h => abName(S, h.g)).join(' → ')})`; }
-        else if (hpB != null && hpB < 50) { cat = 'heal'; why = `「${kbn}」 맞기 전 HP ${Math.round(hpB)}% → 회복이 늦음`; }
+        else if (hpB != null && hpB < 50) { cat = 'q'; why = `「${kbn}」 맞기 전 HP ${Math.round(hpB)}%였음`; }
         else { cat = 'etc'; why = kb ? `「${kbn}」에 맞고 사망 (${n}명 맞은 공격)` : d.near ? `죽기 직전 피격 기록이 없음 — 바로 전 보스 기술 「${d.near}」에 맞은 것으로 추정` : d.by === '알 수 없음' ? '죽기 직전 피격 기록이 없어 원인을 알 수 없음' : `「${d.by}」로 사망 (직전 피격 기록 없음)`; }
-        return { d, ev, kb, n, mit, bad, en, hpB, cat, why, sp: sp ? { n: sp.n, car: sp.car.map(nm) } : null, name: d.name || nm(d.id), id: d.id, job: d.job || job.get(d.id) };
+        // 기믹 실수가 아닌 사망: 죽기 전 8초 동안 힐러가 회복할 여유가 있었나 (ACT 기록일 때만 · healCtx)
+        let hv = null, ded = [];
+        if (cat !== 'mech' && HJ) { try { hv = HJ.judge(d, kb, ev, c, { mit, en, tank, n, kbn }); } catch (e) { S.diag.healErr = e.message; } }
+        if (hv) {
+          if (hv.v === 'slack') { cat = 'heal'; why = hv.why; ded = hv.ded; }
+          else if (hv.v === 'alloc') { cat = 'alloc'; why = hv.why; ded = hv.ded; }
+          else if (hv.v === 'over') { if (!['mit', 'tank', 'burst'].includes(cat)) cat = 'over'; why = hv.why; }
+          else if (cat === 'q' || cat === 'etc') { cat = 'q'; why = `${why} · ${hv.why}`; }
+        }
+        return { d, ev, kb, n, mit, bad, en, hpB, cat, why, own, blame, hv, ded, sp: sp ? { n: sp.n, car: sp.car.map(nm) } : null, name: d.name || nm(d.id), id: d.id, job: d.job || job.get(d.id) };
       });
       // ---- 전멸 ----
       // 전멸 사슬: deathSplit(점수와 같은 기준)의 사슬 첫 사망부터 전멸 시각 + 6초까지
@@ -1466,9 +1525,90 @@
         return { tankMit, shield: raid ? shielded / tg.length : null, t: c.t, n: c.n, g: c.g, raid, hit: tg.length, tot: c.tot, avg: c.tot / tg.length, party, en, dead, note: notes.get(normN(c.n)) || null, who: raid ? '' : tg.map(nm).join(', ') };
       });
       const mitN = new Map(); AU.forEach(L => L.forEach(a => { if ((a.k === 'm' || a.k === 's') && !mitN.has(a.n)) mitN.set(a.n, { k: a.k, d: [] }); if (mitN.has(a.n) && mitN.get(a.n).d.length < 40) mitN.get(a.n).d.push(a.e - a.s); })); EN.forEach(a => { if (!mitN.has(a.n)) mitN.set(a.n, { k: 'e', d: a.b.map(x => x[1] - x[0]) }); });
-      S.dc = { D, wipe, big, CL, mitN, AU, spl: SPL.map(q => Object.assign({}, q, { carN: q.car.map(nm), exN: q.ex.map(nm), deadN: q.dead.map(nm) })) };
+      S.dc = { D, wipe, big, CL, mitN, AU, HJ: HJ ? HJ.info : null, spl: SPL.map(q => Object.assign({}, q, { carN: q.car.map(nm), exN: q.ex.map(nm), deadN: q.dead.map(nm) })) };
     } catch (e) { S.dc = { err: e.message }; }
     S.dcBusy = 0;
+  }
+  /* ================= 힐러 회복 판정 (사망 원인 「회복」 쪽) =================
+   * 기믹 실수가 아닌 사망마다 마지막 일격 전 8초를 봄 (ACT 기록일 때만):
+   *  ① 그동안 파티가 받은 피해 ÷ 힐러 회복 한계(그 힐러가 이 판에서 낸 8초 회복량의 90백분위 · 학자·현자는 보호막이 덜 잡혀서 ×1.25)
+   *  ② 힐러가 한 일: 회복 GCD · 공격 GCD · 비어 있던 GCD · 재사용이 돌아와 있었는데 안 쓴 회복 능력 · HP가 찬 다른 사람에게 들어간 회복(오버힐)
+   *  ③ 피해가 어디서 왔나: 피할 수 있던 공격(실수) · 경감 없는 전체 공격 · 생존기 없는 탱버
+   *  판정: 피해량이 회복 한계를 넘음(한계 1.5배 넘고 힐러가 계속 회복 중 → 힐러 감점 없음, ③ 쪽 원인)
+   *        회복 여유가 있었음(힐러가 공격·대기·안 쓴 능력으로 여유 + 마지막 일격 < 최대 HP + 직전 피격과 4초 이상 → 살아 있던 힐러 각 −10)
+   *        회복 대상 배분(회복은 많았는데 HP가 찬 다른 사람에게 넘침 → 각 −5) · 그 밖엔 확인 필요(감점 없음) */
+  const HOG = { WhiteMage: [[140, 180], [3570, 60], [3571, 40], [7432, 30], [7433, 60], [3569, 90], [16536, 120], [25861, 60], [25862, 180]],
+    Scholar: [[166, 60], [16537, 60], [16538, 120], [7434, 45], [3583, 30], [188, 30], [16542, 60], [16543, 60], [16545, 120], [25867, 60], [25868, 120]],
+    Astrologian: [[3614, 40], [16553, 60], [16556, 30], [16557, 60], [7439, 60], [25873, 60], [25874, 180], [3613, 60], [16559, 120]],
+    Sage: [[24288, 60], [24302, 60], [24298, 30], [24299, 30], [24303, 45], [24305, 120], [24311, 120], [24310, 120], [24309, 90], [24300, 90], [24317, 60]] };
+  const HOG_UP = { 24288: 24302 }; // 퓌시스 → 퓌시스 II
+  // 아직 아무도 안 써서 로그에 이름이 없는 기술용 (로그 이름이 있으면 그것 먼저)
+  const HOG_KO = { 140: '거룩한 축복', 3570: '신의 이름', 3571: '심판', 7432: '신성한 축복', 7433: '대사면', 3569: '성소', 16536: '절제', 25861: '물의 장막', 25862: '예배종', 166: '에테르 순환', 16537: '빛의 속삭임', 16538: '요정의 광휘',
+    7434: '심모원려책', 3583: '불요불굴책', 188: '야전치유진', 16545: '세라핌 소환', 3614: '본질적 위계', 16553: '천궁의 반목', 16556: '천궁의 교차', 7439: '지상의 별', 3613: '운명의 수레바퀴', 24288: '퓌시스', 24302: '퓌시스 2', 24298: '케이라콜레', 24299: '익소콜레', 24303: '타우로콜레', 24300: '생명력' };
+  const HWIN = 8000;
+  function healCtx(S, H, CL, AU) {
+    const rp = S.opt.replay, n2a = rp._num2act || {}, lv = lvOf(S), LVT = window.JAM_ACT_LV || {}, GI = window.JAM_GCD_IDS, dur = S.dur;
+    const act = id => n2a[id] != null ? n2a[id] : id, sp = id => (rp.players || []).find(q => String(q.id) === String(act(id)));
+    const alive = (id, t) => { const ds = S.deaths.filter(d => d.id === id && d.t <= t); if (!ds.length) return true; const d = ds[ds.length - 1], p = sp(id);
+      return !!(p && ((p.casts || []).some(c => c[0] > d.t + 1500 && c[0] <= t) || (p.th || []).some(h => h[0] > d.t + 1500 && h[0] <= t))); };
+    const isG = g => !!(GI && GI.has(+g));
+    const HL = S.players.filter(p => roleOf(p.job) === 'H').map(p => {
+      const q = sp(p.id); if (!q) return null;
+      const hab = q.hab || {}, ev = [], casts = (q.casts || []).filter(c => +c[1] !== 7 && +c[1] !== 8);
+      if (q.hl && q.hl.length) q.hl.forEach(x => ev.push([x[0], (x[3] || 0) + (x[4] || 0), x[2], x[4] || 0]));
+      else { // 예전 기록: 회복 시각이 없어서 시전 시각 × 그 기술 1번 평균 회복량으로 추정
+        const done = casts.filter(c => c[3] !== 'b'), cnt = {}; done.forEach(c => { cnt[c[1]] = (cnt[c[1]] || 0) + 1; });
+        done.forEach(c => { const h = hab[c[1]]; if (!h || +c[1] >= 1e6) return; const raw = ((h[0] || 0) + (h[1] || 0)) / cnt[c[1]]; if (raw > 0) ev.push([c[0], raw, null, 0]); });
+        let rest = 0; Object.keys(hab).forEach(g => { if (+g >= 1e6) rest += (hab[g][0] || 0) + (hab[g][1] || 0); }); // 지속 회복·보호막: 시각이 없어 고르게 나눔
+        const n = Math.max(1, Math.ceil(dur / 1000)); if (rest > 0) for (let t = 500; t < dur; t += 1000) ev.push([t, rest / n, null, 0]);
+      }
+      ev.sort((a, b) => a[0] - b[0]);
+      const sec = new Float64Array(Math.ceil(dur / 1000) + 1); ev.forEach(e => { sec[Math.max(0, Math.min(sec.length - 1, Math.floor(e[0] / 1000)))] += e[1]; });
+      const win = []; let acc = 0; for (let i = 0; i < sec.length; i++) { acc += sec[i]; if (i >= 8) acc -= sec[i - 8]; if (i >= 7 && alive(p.id, i * 1000)) win.push(acc); }
+      win.sort((a, b) => a - b); const cap = win.length ? win[Math.min(win.length - 1, Math.floor(win.length * 0.9))] : 0;
+      const isHeal = g => !!(hab[g] && ((hab[g][0] || 0) + (hab[g][1] || 0)) > 0) || RAISE.has(+g), isDmg = g => !!((q.dab || {})[g]);
+      const og = (HOG[p.job] || []).filter(([g]) => { if (casts.some(c => +c[1] === g)) return true; const L = LVT[g]; if (!lv || !L || L > lv) return false; const up = HOG_UP[g]; return !(up && LVT[up] && LVT[up] <= lv); });
+      return { id: p.id, job: p.job, name: p.name, casts, ev, cap, shieldy: /^(Scholar|Sage)$/.test(p.job), isHeal, isDmg, og, hl: !!(q.hl && q.hl.length) };
+    }).filter(Boolean);
+    const nmOf = id => (S.players.find(p => p.id === id) || {}).name || '?';
+    function judge(d, kb, ev, c, o) {
+      const tk = kb ? kb.t : d.t, s0 = tk - HWIN;
+      const AL = HL.filter(h => alive(h.id, tk - 500));
+      if (!AL.length) return { v: 'q', why: '확인 필요 — 그때 힐러가 모두 쓰러져 있어 회복 판정을 하지 않음', ded: [] };
+      const dmg = H.filter(h => h.t > s0 && h.t <= tk).reduce((a, h) => a + (h.amt || 0), 0);
+      const capS = AL.reduce((a, h) => a + h.cap * (h.shieldy ? 1.25 : 1), 0), ratio = capS > 0 ? dmg / capS : null;
+      const A = AL.map(h => {
+        const inW = h.casts.filter(x => x[0] > s0 && x[0] <= tk), done = inW.filter(x => x[3] !== 'b' && isG(x[1]));
+        const healG = done.filter(x => h.isHeal(x[1])).length, dmgG = done.filter(x => !h.isHeal(x[1]) && h.isDmg(x[1])).length;
+        const casting = inW.some(x => x[3] === 'b' && isG(x[1]) && !inW.some(y => y[3] !== 'b' && +y[1] === +x[1] && y[0] >= x[0]));
+        const idle = Math.max(0, Math.floor(HWIN / 2500) - done.length - (casting ? 1 : 0));
+        const unused = h.og.filter(([g, cd]) => { if (inW.some(x => +x[1] === g)) return false; const last = h.casts.filter(x => +x[1] === g && x[0] <= s0 && x[3] !== 'b').pop(); return !last || last[0] + cd * 1000 <= tk - 2000; }).map(([g]) => { const n = abName(S, g); return n && !/^#/.test(n) ? n : HOG_KO[g] || ''; });
+        const heal = h.ev.filter(e => e[0] > s0 && e[0] <= tk).reduce((a, e) => a + e[1], 0);
+        return { h, healG, dmgG, idle, unused, slack: dmgG + idle + Math.min(2, unused.length), heal };
+      });
+      const vp = sp(d.id), mxHp = (vp && vp.maxHp) || 0, kbA = kb ? (kb.amt || 0) + (kb.abs || 0) : null;
+      const prevH = ev.filter(h => h !== kb && h.amt > 0 && h.t < tk).pop(), gap = prevH ? tk - prevH.t : 10000;
+      const surv = kbA != null && mxHp > 0 && kbA < mxHp * 0.98;
+      const vpos = (rp.pos && rp.pos[act(d.id)]) || [], hps = vpos.filter(q => q[0] * 1000 > s0 && q[0] * 1000 <= tk && q[4] != null && q[4] > 0).map(q => q[4]), vmin = hps.length ? Math.min(...hps) : null;
+      const oh = A.flatMap(a => a.h.hl ? a.h.ev.filter(e => e[0] > s0 && e[0] <= tk && e[2] && String(e[2]) !== String(act(d.id)) && e[1] > 0 && e[3] / e[1] >= 0.7) : []);
+      const ohAmt = oh.reduce((x, e) => x + e[3], 0), healAll = A.reduce((x, a) => x + a.heal, 0);
+      // ③ 피해가 어디서 왔나
+      const mis = []; CL.filter(c2 => c2.t > s0 && c2.t <= tk && c2.v).forEach(c2 => c2.v.forEach((v, id) => { if (v.v === 'miss' && !mis.some(m => m.n === c2.n && m.id === id)) mis.push({ n: c2.n, id }); }));
+      const src = mis.length ? `피해 원인: 피할 수 있던 공격 ${mis.slice(0, 3).map(m => `「${m.n}」(${nmOf(m.id)})`).join(' · ')} — 해당 파티원 기믹 항목에 반영`
+        : o.n >= 4 && !o.mit.length && !o.en.length ? `피해 원인: 경감 없이 맞은 전체 공격 「${o.kbn}」 — 파티 경감 배치를 확인`
+        : o.tank && o.n <= 2 && !o.mit.length ? `피해 원인: 탱버 「${o.kbn}」 때 생존기가 없었음` : '';
+      const R = ratio == null ? '알 수 없음' : `${ratio.toFixed(1)}배`;
+      const base = `죽기 전 8초 동안 파티가 받은 피해 ${num(dmg)} · 힐러 회복 한계(8초 최대 회복량 합) ${num(capS)} → ${R}`;
+      const hd = a => `${jobKo(a.h.job)}: 회복 GCD ${a.healG}번 · 공격 GCD ${a.dmgG}번 · 비어 있던 GCD ${a.idle}번${a.unused.length ? ` · 쓸 수 있었던 회복 능력 ${a.unused.filter(Boolean).length ? a.unused.filter(Boolean).slice(0, 3).map(x => `「${x}」`).join('') : a.unused.length + '개'}` : ''}`;
+      const slackH = A.filter(a => a.slack >= 2), soft = slackH.length && slackH.every(a => a.h.shieldy) ? 2 : 1.5;
+      const info = { dmg, cap: capS, ratio, gap, kbA, mxHp, vmin, heal: healAll, oh: ohAmt, healers: A.map(a => ({ id: a.h.id, job: a.h.job, healG: a.healG, dmgG: a.dmgG, idle: a.idle, unused: a.unused, slack: a.slack })) };
+      const dd = pts => AL.map(h => ({ id: h.id, pts, t: d.t, who: d.name || nmOf(d.id) }));
+      if (ratio != null && ratio > 1.5 && !slackH.length) return Object.assign(info, { v: 'over', ded: [], why: `피해량이 회복 한계를 넘음 — ${base}. 힐러는 그동안 회복에 집중하고 있었음(${A.map(a => `${jobKo(a.h.job)} 회복 GCD ${a.healG}번`).join(' · ')}).${src ? ' ' + src : ''}` });
+      if (slackH.length && surv && gap >= 4000 && ratio != null && ratio <= soft) return Object.assign(info, { v: 'slack', ded: dd(-10), why: `회복 여유가 있었음 — ${base}. 마지막 공격 「${o.kbn}」(${num(kbA)})은 최대 HP ${num(mxHp)}보다 작아 HP가 차 있었다면 버틸 수 있었고, 직전 피격과 ${(gap / 1000).toFixed(1)}초 간격이 있었음. ${slackH.map(hd).join(' / ')}` });
+      if (oh.length && healAll >= 0.5 * capS && ohAmt >= 0.4 * healAll && vmin != null && vmin < 50) return Object.assign(info, { v: 'alloc', ded: dd(-5), why: `회복 대상 배분 — 8초 동안 힐러 회복량 ${num(healAll)} 중 ${pct(ohAmt / healAll, 0)}가 HP가 찬 다른 파티원에게 들어감(오버힐) · 그동안 이 파티원 HP는 ${Math.round(vmin)}%까지 내려감` });
+      return Object.assign(info, { v: 'q', ded: [], why: `회복 판정은 확인 필요 — ${base}${kbA != null && mxHp && !surv ? ` · 마지막 공격 ${num(kbA)}이 최대 HP 이상` : ''}${gap < 4000 ? ` · 직전 피격과 ${(gap / 1000).toFixed(1)}초 간격뿐` : ''}${slackH.length ? '' : ' · 힐러에게 눈에 띄는 여유가 없었음'}` });
+    }
+    return { judge, info: HL.map(h => ({ id: h.id, job: h.job, cap: Math.round(h.cap), hl: h.hl, og: h.og.length })) };
   }
   const normN = n => String(n || '').replace(/\s*[×x]\s*\d.*$|\(.*?\)|\s*[·→/].*$/g, '').trim();
   function noteNames() {
@@ -1517,7 +1657,7 @@
     const ok = pts.filter(v => v != null), best = ok.length ? Math.max(...ok) : null;
     const grid = Array.from({ length: (100 - lo) / 10 + 1 }, (_, k) => lo + k * 10).filter((g, k, a) => a.length <= 6 || k % 2 === 0 || g === 100).map(g => `<line x1="${X0}" x2="${X1}" y1="${Y(g)}" y2="${Y(g)}" class="gl"/><text x="${X0 - 8}" y="${Y(g) + 4}" text-anchor="end" class="gt">${g}</text>`).join('');
     const dots = L.map((t, i) => { const v = pts[i], on = same(t), cx = x(i);
-      return `<g class="rp${on ? ' on' : ''}${v == null ? ' na' : ''}" data-rlg="${i}" tabindex="0" role="button" aria-label="${t.n}트 ${v == null ? '계산 중' : v + '점'}"><title>${t.n}트 · ${v == null ? '계산 중…' : v + '점'}${t.kill ? ' · 클리어' : t.pct != null ? ' · 보스 ' + Math.round(t.pct * 10) / 10 + '%' : ''} · 눌러서 이 트라이 보기</title><rect x="${cx - 16}" y="0" width="32" height="${H}" class="hit"/>${v == null ? `<circle cx="${cx}" cy="${Y(lo)}" r="4" class="dn"/>` : `<circle cx="${cx}" cy="${Y(v)}" r="${on ? 8 : 5.5}" class="d${t.kill ? ' k' : ''}"/>${on || v === best ? `<text x="${cx}" y="${Y(v) - 13}" text-anchor="middle" class="vt">${v}</text>` : ''}`}<text x="${cx}" y="${H - 2}" text-anchor="middle" class="xt">${t.n}트</text></g>`; }).join('');
+      return `<g class="rp${on ? ' on' : ''}${v == null ? ' na' : ''}" data-rlg="${i}" tabindex="0" role="button" data-jsm title="${t.n}트 · ${v == null ? '계산 중' : v + '점'}${t.kill ? ' · 클리어' : t.pct != null ? ' · 보스 ' + Math.round(t.pct * 10) / 10 + '%' : ''}" aria-label="${t.n}트 ${v == null ? '계산 중' : v + '점'}"><rect x="${cx - 16}" y="0" width="32" height="${H}" class="hit"/>${v == null ? `<circle cx="${cx}" cy="${Y(lo)}" r="4" class="dn"/>` : `<circle cx="${cx}" cy="${Y(v)}" r="${on ? 8 : 5.5}" class="d${t.kill ? ' k' : ''}"/>${on || v === best ? `<text x="${cx}" y="${Y(v) - 13}" text-anchor="middle" class="vt">${v}</text>` : ''}`}<text x="${cx}" y="${H - 2}" text-anchor="middle" class="xt">${t.n}트</text></g>`; }).join('');
     return `<section class="rlg"><h3>이 릴 내 점수 <small>${esc(nm)} · ${L.length}트 · 점을 누르면 그 트라이로${miss.length ? ' · 나머지 트라이 계산 중…' : ''}</small></h3><svg viewBox="0 0 ${W} ${H + 6}">${grid}${seg.map(p => `<polyline points="${p.map(q => q.join(',')).join(' ')}" class="ln"/>`).join('')}${dots}</svg></section>`;
   }
   function bindReelLine(S) {
@@ -1563,7 +1703,8 @@
   const zoneOf = S => (S.fight && S.fight.gameZone && S.fight.gameZone.name) || (S.R && S.R.zone && S.R.zone.name) || '';
   const nl = (S, ab) => window.JamNoteLink ? window.JamNoteLink.btns(zoneOf(S), ab) : '';
   const DCT = new Set(['sum', 'ps', 'pdmg']);
-  const CAT = { mech: ['기믹 실수', '#d6113f'], mit: ['경감 부족', '#7b4fd6'], heal: ['힐 늦음', '#e58a00'], tank: ['탱커 생존기 부족', '#2f6fe4'], burst: ['연속 피격', '#b45309'], etc: ['기타', '#6f6c78'] };
+  const CAT = { mech: ['기믹 실수', '#d6113f'], mit: ['경감 부족', '#7b4fd6'], heal: ['회복 여유가 있었음', '#e58a00'], alloc: ['회복 대상 배분', '#c27c0e'], over: ['피해량이 회복 한계를 넘음', '#5b6fd6'],
+    tank: ['탱커 생존기 부족', '#2f6fe4'], burst: ['연속 피격', '#b45309'], q: ['확인 필요', '#8a8796'], etc: ['기타', '#6f6c78'] };
   const tag = c => `<span class="chip" style="background:${CAT[c][1]}">${CAT[c][0]}</span>`;
   const skOf = (S, x) => x.kb ? abName(S, x.kb.g) : x.d.by;
   const stag = (S, x) => `<span class="chip" style="background:${CAT[x.cat][1]};margin-left:10px" title="${esc(CAT[x.cat][0])}">${esc(window.JamNoteLink && window.JamNoteLink.label ? window.JamNoteLink.label(skOf(S, x)) : skOf(S, x))}</span>`;
@@ -1676,35 +1817,74 @@
   const C_GCD = [[0.98, 100], [0.9, 80], [0.8, 55], [0.6, 20], [0.4, 0]], C_CD = [[1, 100], [0.8, 75], [0.5, 40], [0, 0]];
   const C_OH = [[0.8, 100], [0.6, 70], [0.4, 30], [0.2, 0]], C_DOT = [[0.95, 100], [0.85, 75], [0.7, 40], [0.5, 0]];
   const lin = (v, lo, hi) => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+  /* 기믹 점수: 100에서 사건마다 감점 — 실수 피격·실수 디버프·대상자 장판(내가 대상) −15 · 기믹 실수로 쓰러짐 −30
+   *  감점 없음(±0, 보여 주기만): 확인 필요 · 정석 디버프 · 남의 징·디버프 폭발에 휘말림 · 기믹 실수가 아닌 사망 · 전멸이 시작된 뒤 사망 */
+  const vOfC = (c, id) => (c && c.v && c.v.get && (c.v.get(id) || c.v.get(String(id)))) || null;
+  function mechScore(S, A, id) {
+    const dc = S.dc && !S.dc.err ? S.dc : null, ev = [], cut = S.wipeT != null ? S.wipeT : Infinity;
+    const push = (pts, t, n, lab, why, k) => ev.push({ pts, t, n, lab, why: why || '', k: k || '' });
+    if (A.mech) A.mech.forEach(m => {
+      if (m.k === 'hit') push(-15, m.t, m.n, '실수 피격', m.why || '피할 수 있던 공격에 맞음', 'hit');
+      else if (m.k === 'spl') { if (m.vmiss) push(-15, m.t, m.n, '실수 피격', m.why || `대상자(${(m.car || []).join('·')}) 곁에 있다가 같이 맞음`, 'hit');
+        else push(0, m.t, m.n, '대상자 쪽 실수', `대상자(${(m.car || []).join('·')})의 장판에 휘말림 — 대상자가 무리에서 빠져야 하는 기믹이라 감점 없음`, 'blame'); }
+      else if (m.k === 'carry') { // 내게 찍힌 공격에 다른 사람이 휘말림: 기술 성격표가 그 사람들을 「각자 실수」로 봤으면 그쪽 몫
+        const own = dc ? (dc.spl || []).filter(q => q.n === m.n && Math.abs(q.t - m.t) < 1500).flatMap(q => q.ex).filter(x => !dc.CL.some(c => c.n === m.n && Math.abs(c.t - m.t) <= 1500 && (vOfC(c, x) || {}).v === 'miss')) : [1];
+        if (own.length) push(-15, m.t, m.n, '대상자 실수', `내게 찍힌 「${m.n}」에 ${(m.ex || []).join('·')}${(m.ex || []).length > 1 ? '이' : ''} 같이 맞음 — 대상자는 무리에서 떨어져야 함`, 'carry');
+        else push(0, m.t, m.n, '정상', `내게 찍힌 「${m.n}」에 같이 맞은 사람은 각자 피해야 하는 공격으로 판정돼 그쪽 실수로 셈`, 'carry'); }
+      else if (m.k === 'vuln') push(-15, m.t, m.n, '실수 디버프', `「${m.n}」 — 기믹을 놓쳤을 때 붙는 디버프`, 'vuln');
+    });
+    else { (A.onlyMe || []).forEach(x => { for (let i = 0; i < x.hits; i++) push(-15, null, x.name, '실수 피격', '파티에서 거의 혼자 맞은 공격', 'hit'); }); (A.vulns || []).forEach(x => { for (let i = 0; i < x.n; i++) push(-15, null, x.name, '실수 디버프', '기믹을 놓쳤을 때 붙는 디버프', 'vuln'); }); }
+    if (dc) {
+      (dc.CL || []).forEach(c => { if (c.t >= cut || !c.v) return; const v = vOfC(c, id); if (!v || v.v === 'miss') return;
+        if (v.blame && v.blame.length) push(0, c.t, c.n, '대상자 쪽 실수', v.why, 'blame'); else if (v.v === 'q' || v.chk) push(0, c.t, c.n, '확인 필요', `판정이 확실하지 않아 감점하지 않음 — ${v.why}`, 'q'); });
+      ((dc.AU && dc.AU.get(id)) || []).filter(a => a.k === 'v' && a.std && a.s < cut).forEach(a => push(0, a.s, a.n, '정석 디버프', `「${a.by}」${JO(a.by, '을')} 공략대로 처리하며 붙는 디버프 — 감점 없음`, 'std'));
+    }
+    (A.deaths || []).forEach(d => { const x = dc && (dc.D || []).find(y => y.id === id && Math.abs(y.d.t - d.t) < 50);
+      if (x && x.cat === 'mech' && x.own) {
+        // 그 사망으로 이어진 실수 피격은 사망 하나로 합침
+        const kn = x.kb ? abName(S, x.kb.g) : d.by; for (let i = ev.length - 1; i >= 0; i--) { const e = ev[i]; if (e.pts === -15 && e.t != null && e.t >= d.t - 4500 && e.t <= d.t + 300 && (e.n === kn || e.k === 'hit')) ev.splice(i, 1); }
+        push(-30, d.t, kn, '기믹 실수로 사망', x.why, 'death');
+      } else push(0, d.t, x && x.kb ? abName(S, x.kb.g) : d.by, x ? `사망 · ${(CAT[x.cat] || CAT.etc)[0]}` : '사망 · 확인 필요', x ? x.why : '사망 원인 분석 전', 'death0');
+    });
+    (A.tail || []).forEach(d => push(0, d.t, d.by, '전멸 뒤 사망', '전멸이 시작된 뒤 쓰러져 점수에 반영하지 않음', 'tail'));
+    // 같은 순간 같은 공격의 감점 없는 항목은 하나만
+    const seen = new Set(), out = ev.filter(e => { if (e.pts) return true; const k = e.lab + '|' + e.n + '|' + Math.round((e.t || 0) / 1500); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => (a.t || 0) - (b.t || 0));
+    return { v: Math.max(0, 100 + out.reduce((a, e) => a + e.pts, 0)), ev: out, n: out.filter(e => e.pts < 0).length };
+  }
+  /* 점수 = 실행 60% + 기믹 40% · 진도(보스 남은 HP)는 파티 공동이라 따로 보여 주기만
+   *  실행(역할별 비중 · 없는 항목은 빼고 비중 다시 맞춤): 탱커 GCD 적용 35 · 재사용 기술 25 · 탱버 생존기 25 · 딜사이클 15
+   *                                                     힐러 GCD 적용 30 · 재사용 기술 20 · 오버힐(GCD 힐) 20 · 딜사이클 15 · 파티 지원 15
+   *                                                     딜러 GCD 적용 35 · 재사용 기술 25 · 딜사이클 25 · 시너지 15 */
+  const EX_W = { T: [['GCD 적용', 35], ['재사용 기술', 25], ['탱버 생존기', 25], ['딜사이클', 15]], H: [['GCD 적용', 30], ['재사용 기술', 20], ['오버힐', 20], ['딜사이클', 15], ['파티 지원', 15]],
+    D: [['GCD 적용', 35], ['재사용 기술', 25], ['딜사이클', 25], ['시너지 맞추기', 15]] };
+  const gradeOf = t => t >= 90 ? 'S' : t >= 80 ? 'A' : t >= 65 ? 'B' : t >= 50 ? 'C' : 'D';
   function scoreOf(S, A, id) {
-    const job = (S.players.find(p => p.id === id) || {}).job || '';
-    const parts = [];
-    parts.push(['GCD 적용', 30, pw(A.abc.up, C_GCD)]);
-    if (A.cds.length) { const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0); parts.push(['재사용 기술', 20, m ? pw(u / m, C_CD) : 100]); }
-    const mist = A.mist != null ? A.mist : mistOf(A); // 체크리스트·과외와 같은 수 (사건 단위)
-    parts.push(['기믹 처리', 20, Math.max(0, 100 - mist * 20)]);
-    if (A.jr) parts.push(['딜사이클', 20, A.jr.v * 100]);
-    parts.push(['생존', 15, A.deaths.length === 0 ? 100 : A.deaths.length === 1 ? 30 : 0]);
-    if (A.align.length) parts.push(['시너지 맞추기', 10, A.align.filter(a => a.ok).length / A.align.length * 100]);
-    if (HEALER.test(job) && A.heal) parts.push(['오버힐', 15, pw(1 - A.heal.over, C_OH)]); // 힐러는 오버힐 비중 크게
-    else if (A.dots.length) parts.push(['도트 유지', 5, pw(Math.min(...A.dots.map(d => d.up)), C_DOT)]);
-    const w = parts.reduce((a, x) => a + x[1], 0);
-    const total = Math.round(parts.reduce((a, x) => a + x[1] * x[2], 0) / w);
-    return { total, parts: parts.map(([k, wt, v]) => ({ k, w: wt, v: Math.round(v) })), grade: total >= 90 ? 'S' : total >= 80 ? 'A' : total >= 65 ? 'B' : total >= 50 ? 'C' : 'D' };
+    const job = (S.players.find(p => p.id === id) || {}).job || '', role = roleOf(job) === 'T' ? 'T' : roleOf(job) === 'H' ? 'H' : 'D';
+    const u = A.cds.reduce((a, c) => a + c.uses, 0), m = A.cds.reduce((a, c) => a + c.max, 0);
+    const val = { 'GCD 적용': pw(A.abc.up, C_GCD), '재사용 기술': A.cds.length ? (m ? pw(u / m, C_CD) : 100) : null, '딜사이클': A.jr ? A.jr.v * 100 : null,
+      '시너지 맞추기': A.align.length ? A.align.filter(a => a.ok).length / A.align.length * 100 : null, '탱버 생존기': A.tbm && A.tbm.n ? A.tbm.ok / A.tbm.n * 100 : null,
+      '오버힐': A.heal ? pw(1 - (A.heal.gcdOver != null ? A.heal.gcdOver : A.heal.over), C_OH) : null, '파티 지원': A.sup ? A.sup.v : null };
+    const ex = EX_W[role].filter(([k]) => val[k] != null && !isNaN(val[k])).map(([k, w]) => [k, w, Math.max(0, Math.min(100, val[k]))]);
+    const W = ex.reduce((a, x) => a + x[1], 0), exV = W ? ex.reduce((a, x) => a + x[1] * x[2], 0) / W : 100;
+    const mc = A.mc || mechScore(S, A, id), total = Math.round(exV * 0.6 + mc.v * 0.4);
+    const parts = ex.map(([k, w, v]) => ({ k, w: Math.round(60 * w / (W || 1) * 10) / 10, rw: w, v: Math.round(v), g: 'ex' })).concat([{ k: '기믹', w: 40, rw: 40, v: Math.round(mc.v), g: 'mc' }]);
+    const f = S.fight || {};
+    return { total, grade: gradeOf(total), parts, ex: Math.round(exV), mc: Math.round(mc.v), mev: mc.ev, role, prog: { kill: !!f.kill, pct: f.fightPercentage != null ? f.fightPercentage : null } };
   }
   function summary(S, A, id) {
     const sc = scoreOf(S, A, id), me = S.dmgRows.find(r => r.id === id), f = S.fight, p = S.players.find(x => x.id === id) || {};
     return { id: S.code + ':' + S.fid + (S.win ? '@' + S.win.i : ''), code: S.code, fid: S.fid, at: S.R.startTime + f.startTime, boss: f.name, zone: window.JamZoneKo ? window.JamZoneKo((f.gameZone && f.gameZone.name) || '', f.name) : '',
-      kill: !!f.kill, pct: f.fightPercentage, job: jobKo(p.job), dur: S.dur, eff: A.abc.effDur, score: sc.total, grade: sc.grade, parts: sc.parts,
-      up: A.abc.up, deaths: A.deaths.length, tail: (A.tail || []).length, mist: A.mist, dps: me ? me.total / (A.abc.effDur / 1000) : null, rank: (S.rank.get(lc(p.name)) || {}).pct,
+      kill: !!f.kill, pct: f.fightPercentage, job: jobKo(p.job), dur: S.dur, eff: A.abc.effDur, score: sc.total, grade: sc.grade, parts: sc.parts, ex: sc.ex, mc: sc.mc,
+      up: A.abc.up, deaths: A.deaths.length, tail: (A.tail || []).length, mist: A.mist, dps: me ? me.total / (S.dur / 1000) : null, rank: (S.rank.get(lc(p.name)) || {}).pct,
       partyDeaths: S.deaths.length, firstDeath: S.deaths.slice().sort((x, y) => x.t - y.t).map(d => ({ t: d.t, who: d.name, by: d.by }))[0] || null,
       myDeaths: A.deaths.map(d => ({ t: d.t, by: d.by })), mistNames: A.onlyMe.map(x => x.name).concat(A.vulns.map(x => x.name)), idle: A.abc.idle, downMs: A.abc.downMs, v: SUM_V };
   }
   const SC_KEY = 'jamkeon.review.scores4';  // 직업 판정 수정 전 점수는 버림(전투 원본은 저장돼 있어 다시 계산해도 FFLogs 사용량 거의 없음)
   /* 점수 규칙 버전 — 점수 계산이 바뀌면 올림 → 저장해 둔 예전 점수는 버리고 다시 계산
    *   SCORE_V: ACT 점수(대시보드 jamkeon.act.scores · 트라이 비교 jamkeon.act.cmp4) · SUM_V: FFLogs 점수 요약
-   *   8 / 3: 분석 순서로 남의 점수가 바뀌던 것 · 전멸 시작 사망 · 전멸 뒤 피격 · 기믹 실수 사건 단위 · 모든 화면 같은 경로 */
-  const SCORE_V = 8, SUM_V = 3;
+   *   8 / 3: 분석 순서로 남의 점수가 바뀌던 것 · 전멸 시작 사망 · 전멸 뒤 피격 · 기믹 실수 사건 단위 · 모든 화면 같은 경로
+   *   9 / 4: 새 점수 체계(실행 60% + 기믹 40% · 역할별 실행 비중 · 힐러 파티 지원 · 디버프 대상자 폭발 · 정석 디버프 · 배운 쿨기 0회 · 전체 시간 DPS) */
+  const SCORE_V = 9, SUM_V = 4;
   const scAll = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '{}'); } catch (e) { return {}; } };
   const scGet = () => { const m = scAll(), o = {}; Object.keys(m).forEach(k => { if (m[k] && (m[k].v || 0) >= SUM_V) o[k] = m[k]; }); return o; };
   const scPut = x => { try { const m = scGet(); m[x.id] = x; localStorage.setItem(SC_KEY, JSON.stringify(m)); } catch (e) {} pushLater(); };
@@ -1782,7 +1962,7 @@
         const tb = dc ? dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === p.name)) : [], tbOk = tb.filter(b => b.tankMit.some(x => x.who === p.name && x.on.length)).length;
         let tu = null; try { if (window.JamTutor && window.JamTutor.brief && dc) { S.target = p.id; S.P = P; S.A = A; S.SC = sc; tu = window.JamTutor.brief(S, tuApi); } } catch (e) { console.warn('[digest] tutor', p.name, e && e.message); }
         players.push({ tu, name: p.name, job: jobKo(p.job), jc: p.job, role: roleOf(p.job), score: sc.total, grade: sc.grade, parts: (sc.parts || []).map(x => ({ k: x.k, v: x.v })), up: A.abc.up, deaths: A.deaths.length, tail: A.tail.length,
-          mist: A.mist, dps: d ? d.total / (A.abc.effDur / 1000) : null, mv, syn: mine.length, synOk: mine.filter(v => v <= 4000).length, synMiss: miss, tb: tb.length, tbOk, rz: (() => { const rp = o.replay && (o.replay.players || []).find(q => String(q.id) === String(PK(p.id))); return rp ? (rp.casts || []).filter(c => /^(레이즈|부활|소생술|버레이즈|어센드|에게이로|raise|resurrection|ascend|egeiro|verraise)$/i.test(String(c[2] || '').trim())).length : 0; })() });
+          ex: sc.ex, mc: sc.mc, mist: A.mist, dps: d ? d.total / (S.dur / 1000) : null, mv, syn: mine.length, synOk: mine.filter(v => v <= 4000).length, synMiss: miss, tb: tb.length, tbOk, rz: (() => { const rp = o.replay && (o.replay.players || []).find(q => String(q.id) === String(PK(p.id))); return rp ? (rp.casts || []).filter(c => /^(레이즈|부활|소생술|버레이즈|어센드|에게이로|raise|resurrection|ascend|egeiro|verraise)$/i.test(String(c[2] || '').trim())).length : 0; })() });
       } catch (e) {}
     }
     const half = Math.ceil((S.players.length || 8) / 2);
@@ -1810,16 +1990,17 @@
       for (const p of S.players) {
         try {
           const q = p.id === me.id ? r : await scorePlayer(S, p.id), Ap = q.A, sc = q.SC, d = S.dmgRows.find(z => z.id === p.id);
-          x.party.push({ id: p.id, name: p.name, job: jobKo(p.job), role: roleOf(p.job), me: p.id === me.id, score: sc.total, grade: sc.grade, parts: sc.parts, up: Ap.abc.up, deaths: Ap.deaths.length, tail: Ap.tail.length,
-            mist: Ap.mist, dps: d ? d.total / (Ap.abc.effDur / 1000) : null });
+          x.party.push({ id: p.id, name: p.name, job: jobKo(p.job), role: roleOf(p.job), me: p.id === me.id, score: sc.total, grade: sc.grade, parts: sc.parts, ex: sc.ex, mc: sc.mc, up: Ap.abc.up, deaths: Ap.deaths.length, tail: Ap.tail.length,
+            mist: Ap.mist, dps: d ? d.total / (S.dur / 1000) : null });
         } catch (e) {}
       }
       x.v = 4;  // 4: 직업 바꾼 사람(같은 이름의 여러 캐릭터)을 한 사람으로 묶어 직업 판정
     }
-    x.sv = SCORE_V;
+    x.sv = SCORE_V; x.dur = S.dur;
+    if (opt.keepS) Object.defineProperty(x, '_S', { value: S, enumerable: false }); // 시험용(화면 없이 판정 근거 보기)
     if (!opt.noStore) scPut(x); return x;
   }
   // ACT 한 판 점수 (대시보드·트라이 비교 공용) — 전투 화면(act-fight.js)과 똑같이 피격·위치 기록(replay)까지 넘겨 같은 점수가 나오게
-  const scoreAct = (sum, meName) => analyzeOnly({ code: sum.id, fid: 1, gql: window.JamActFight.build(sum), cfg: { name: meName || '' }, party: true, noStore: true, src: 'act', replay: sum });
-  window.JamFight = { open, analyzeOnly, scoreAct, deathSplit, mechEvents, SCORE_V, ACT_SC: 'jamkeon.act.scores', scores: scGet, pull, digest, glass, glassMove, fbApi };
+  const scoreAct = (sum, meName, keepS) => analyzeOnly({ code: sum.id, fid: 1, gql: window.JamActFight.build(sum), cfg: { name: meName || '' }, party: true, noStore: true, src: 'act', replay: sum, keepS });
+  window.JamFight = { _scorePlayer: (S, id) => scorePlayer(S, id), open, analyzeOnly, scoreAct, deathSplit, mechEvents, SCORE_V, ACT_SC: 'jamkeon.act.scores', scores: scGet, pull, digest, glass, glassMove, fbApi };
 })();
