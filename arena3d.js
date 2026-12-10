@@ -1546,6 +1546,32 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             const tg = [].concat(c.on || []).map(x => unitBy(x)).filter(x => x && x !== by); if (!tg.length) return;
             em.set(by, { tg, g: c.g != null ? +c.g : 1 + 0.12 * tg.length, t: Math.min(0.55, c.t != null ? clamp01(+c.t) : walk ? 0.5 : f.cast ? 0.45 : 0.25) }); });
           if (em.size) STEPS[i].eatE = em; }
+        // 모양 바뀜: form:{'살아있는 액체':'손', '니드호그':'인간'} → 그 단계에 몸이 물러지듯 줄어들고 새 모양이 솟아오름 · ''(또는 null) = 원래 모양
+        //   새 모양 = 모형 '이름:모양'(models3d) · 없으면 '모양'이라는 이름의 모형 · 처음 모양은 항목의 md:'손' · {to:'손', t:바뀌는 때(0~1), c:물보라 색}
+        if (f.form) { const fm = new Map();
+          Object.entries(f.form).forEach(([k, v]) => { const e = unitBy(k); if (!e) return; const c = v && typeof v === 'object' ? v : { to: v }; fm.set(e, { to: c.to == null ? '' : String(c.to), t: c.t != null ? clamp01(+c.t) : f.cast ? 0.4 : 0.2, c: c.c || null }); });
+          if (fm.size) STEPS[i].formE = fm; }
+        // 보호막 돔: dome:'D4' | ['H1','H2'](사람마다 하나) | '유닛' | [x,y] | {at:[각도,거리]} | {on:…, r:반지름(사람 9 · 유닛 몸+4), c:색, t:생기는 때(0~1), brk:true(이 단계 안에 깨짐)}
+        //   → 바닥에서 반투명 반구가 솟아 대상을 덮음(사람 · 유닛이면 따라다님) · 다음에 brk 가 올 때까지 남음
+        //   brk:'D4' | ['D4'] | '*'(있는 돔 전부) | {on:…, t:깨지는 때} → 금이 번쩍이다 조각으로 깨져 흩어짐
+        if (f.dome) { const D = f.dome && typeof f.dome === 'object' && !Array.isArray(f.dome) && f.dome.on != null ? f.dome : { on: f.dome };
+          const on = typeof D.on === 'string' || isPt2(D.on) || (D.on && !Array.isArray(D.on)) ? [D.on] : D.on || [];
+          if (on.length) STEPS[i].domeS = { on, r: D.r != null ? +D.r : null, c: D.c || '#7fd0ff', t: D.t != null ? clamp01(+D.t) : f.cast ? 0.45 : 0.2, brk: D.brk ? (D.brk === true ? {} : D.brk) : null }; }
+        if (f.brk != null && f.brk !== false) { const B = f.brk && typeof f.brk === 'object' && !Array.isArray(f.brk) ? f.brk : { on: f.brk };
+          STEPS[i].brkS = { on: B.on === '*' || B.on === true ? '*' : [].concat(B.on).map(x => typeof x === 'string' ? x : JSON.stringify(ptOf(x))), t: B.t != null ? clamp01(+B.t) : f.cast ? 0.5 : 0.35 }; }
+        // 올라타기: ride:{'*':'비스마르크'} | {'T1':'보스', 'D1':{on:'보스', y:등 높이}} → 뛰어올라 유닛 등 위에 서서 같이 움직임
+        //   등 위 자리 = 그 단계 mv 자리(그 뒤로는 유닛 기준으로 따라감) · null = 뛰어내림(그 단계 mv 자리로, 없으면 바로 밑)
+        if (f.ride) { const rm = new Map(), all = f.ride['*'];
+          pawnsE.forEach(pe => { const v = f.ride[pe.role] !== undefined ? f.ride[pe.role] : all; if (v === undefined) return; const c = v && typeof v === 'object' ? v : { on: v }, ue = c.on ? unitBy(c.on) : null;
+            rm.set(pe, ue ? { ue, y: c.y != null ? +c.y : null } : null); });
+          if (rm.size) STEPS[i].rideE = rm; }
+        // 타고 있는 동안: 따로 걷지 않으면 유닛이 움직인 만큼 같이 (2D · 다음 단계 시작 자리도 맞게)
+        if (STEPS[i].rideE || pawnsE.some(pe => pe._ride)) { const RR = new Map();
+          pawnsE.forEach(pe => { let R = STEPS[i].rideE && STEPS[i].rideE.has(pe) ? STEPS[i].rideE.get(pe) : (pe._ride || null); const own = !!(f.mv && f.mv[pe.role] != null && f.mv[pe.role] !== 'home');
+            if (R && pe._ride && pe._ride.ue === R.ue && !own) { R = pe._ride; pe.pos[i] = [R.ue.upos[i][0] + R.off[0], R.ue.upos[i][1] + R.off[1]]; pe.paths[i] = undefined; }
+            else if (R) R = Object.assign({}, R, { off: [pe.pos[i][0] - R.ue.upos[i][0], pe.pos[i][1] - R.ue.upos[i][1]] });
+            pe._ride = R; if (R) RR.set(pe, R); });
+          STEPS[i].rideR = RR; }
       });
       // 쫄 방향: uface:{'알라그 태엽거미#2': 0(북, 시계 방향 각도) | 'T1'(롤) | '유닛 이름' | [x,y] | 'away:T1'(등 돌림) | null(원래대로)} → 다음에 바뀔 때까지 유지 · 처음 방향은 항목의 look
       STEPS.forEach(x => { if (!x.uface) return; x.ufE = new Map(); Object.entries(x.uface).forEach(([k, v]) => { const e = unitBy(k); if (e) x.ufE.set(e, v); }); });
@@ -1652,7 +1678,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const ROLEW = { '탱커': ['T1', 'T2'], '힐러': ['H1', 'H2'], '근딜': ['D1', 'D2'], '원딜': ['D3', 'D4'], '딜러': ['D1', 'D2', 'D3', 'D4'], 'MT': ['T1'], 'ST': ['T2'] };
       // 화면이 하나도 안 바뀌는 장면(이동·보스 이동·시전·새로 생기거나 사라지는 것 없음)도 그 줄을 강조로 보여 줌
       const moved = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5;
-      const changed = k => !!(STEPS[k].cast || STEPS[k].flyE || STEPS[k].kbP || STEPS[k].boltS || STEPS[k].dashE || STEPS[k].hitsS || STEPS[k].downE || STEPS[k].upE || STEPS[k].eatE || pawnsE.some(e => moved(e.pos[k], e.pos[k - 1]) || e.paths[k]) || unitsE.some(e => moved(e.upos[k], e.upos[k - 1])) || ENT.some(e => e.at === k || e.goneAt === k || (e.pass && e.pass.some(p => p.at === k))));
+      const changed = k => !!(STEPS[k].cast || STEPS[k].flyE || STEPS[k].kbP || STEPS[k].boltS || STEPS[k].dashE || STEPS[k].hitsS || STEPS[k].downE || STEPS[k].upE || STEPS[k].eatE || STEPS[k].formE || STEPS[k].domeS || STEPS[k].brkS || STEPS[k].rideE || pawnsE.some(e => moved(e.pos[k], e.pos[k - 1]) || e.paths[k]) || unitsE.some(e => moved(e.upos[k], e.upos[k - 1])) || ENT.some(e => e.at === k || e.goneAt === k || (e.pass && e.pass.some(p => p.at === k))));
       for (let k = 1; k <= LAST; k++) if (STEPS[k].emph == null && !changed(k)) { const li = LINEMAP.indexOf(k); if (li >= 0) STEPS[k].emph = li; }
       STEPS.forEach((x, k) => {
         const li = x.emph != null ? x.emph : null; if (li == null) return;
@@ -1816,6 +1842,33 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const downAt = (e, k) => { let s = false; for (let j = 0; j <= Math.min(k, STEPS.length - 1); j++) { const x = STEPS[j]; if (x.downE && x.downE.has(e)) s = true; if (x.upE && x.upE.has(e)) s = false; } return s; };
     const HASDOWN = STEPS.some(x => x.downE || x.upE), EATS = []; STEPS.forEach((x, k) => { if (x.eatE) x.eatE.forEach((E, by) => E.tg.forEach(t => EATS.push({ k, by, t, E }))); });
     const GRAY = new T.Color('#9aa0a8');
+    // 모양 바뀜(form): 쓰는 유닛만 모양마다 모형을 하나씩 미리 만들어 감춰 둠(크기는 감싸는 묶음이 맡음)
+    const formAt = (e, k) => { let s = (items[e.idx] || {}).md; s = s == null ? '' : String(s); for (let j = 0; j <= Math.min(k, STEPS.length - 1); j++) { const x = STEPS[j].formE; if (x && x.has(e)) s = x.get(e).to; } return s; };
+    const FORMS = new Map();
+    STEPS.forEach(x => { if (x.formE) x.formE.forEach((F, e) => { const g = e.g, ud = g.userData, o = items[e.idx] || {};
+      let M = FORMS.get(e); if (!M) { M = new Map(); FORMS.set(e, M); const W = new T.Group(), s0 = o.md == null ? '' : String(o.md);
+        (ud.mdg ? [ud.mdg] : g.children.filter(c => !c.isSprite)).forEach(c => W.add(c)); g.add(W); M.set(s0, { W, top: ud.mdTop || 24 }); }
+      if (M.has(F.to)) return; const base = String(o.b || '').replace(/#\d+$/, ''), md = ud.mdOf ? ud.mdOf(F.to) : window.JamMD ? (F.to ? JamMD.build(T, base + ':' + F.to, o.r || 11, o.c || BC[base] || '#555', [0, 0]) || JamMD.build(T, F.to, o.r || 11, o.c || BC[base] || '#555', [0, 0]) : JamMD.build(T, base, o.r || 11, o.c || BC[base] || '#555', [0, 0])) : null;
+      if (!md) return; md.g.traverse(q => { if (q.geometry) track(q.geometry); if (q.material) track(q.material); }); md.anims.forEach(f => animators.push(f));
+      const W = new T.Group(); W.add(md.g); W.visible = false; g.add(W); M.set(F.to, { W, top: md.top }); }); });
+    // 보호막 돔(dome · brk): 생기는 단계 k0 · 깨지는 단계 k1(없으면 끝까지)
+    const DOMES = [];
+    STEPS.forEach((x, k) => { if (!x.domeS) return; const S = x.domeS;
+      S.on.forEach(t => { const key = typeof t === 'string' ? t : JSON.stringify(ptOf(t)); let k1 = Infinity, tb = 0.35;
+        if (S.brk) { k1 = k; tb = S.brk.t != null ? clamp01(+S.brk.t) : Math.min(0.92, S.t + 0.45); }
+        else for (let j = k + 1; j < STEPS.length; j++) { const B = STEPS[j].brkS; if (B && (B.on === '*' || B.on.includes(key))) { k1 = j; tb = B.t; break; } }
+        const pg = typeof t === 'string' && pawns[t] ? pawns[t].g : null, ue = typeof t === 'string' && !pg ? unitBy(t) : null, pt = typeof t === 'string' ? null : ptOf(t);
+        if (!pg && !ue && !pt) return;
+        DOMES.push({ k0: k, t0: S.t, k1, tb, key, g: pg || (ue && ue.g), pt, r: S.r != null ? S.r : pg ? 9 : ue ? ((items[ue.idx] || {}).r || 11) + 4 : 12, c: S.c }); }); });
+    function domeObj(D) { if (D.o) return D.o;
+      const g = new T.Group(), col = new T.Color(D.c), mk = (geo, op, o2) => { const m = new T.Mesh(track(geo), track(new T.MeshBasicMaterial(Object.assign({ color: col.clone(), transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide }, o2 || {})))); m.renderOrder = 6; g.add(m); return m; };
+      const shell = mk(new T.SphereGeometry(1, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2), 0.17), wire = mk(new T.SphereGeometry(1.004, 18, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0.5, { wireframe: true, blending: T.AdditiveBlending });
+      const rim = mk(new T.RingGeometry(0.93, 1.04, 72), 0.75); rim.rotation.x = -Math.PI / 2;
+      const shards = Array.from({ length: 16 }, (_, j) => { const m = mk(new T.CircleGeometry(1, 3), 0.9); const a = j * 2.399, el = 0.25 + (j % 4) * 0.33; m.userData.dir = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)]; m.userData.s = 1.2 + (j % 3) * 0.6; m.visible = false; return m; });
+      g.visible = false; G.zones.add(g); return (D.o = { g, shell, wire, rim, shards, op: [0.17, 0.5, 0.75] }); }
+    // 올라타기(ride): 단계마다 타고 있는 유닛 · 등 위 자리(유닛 기준 off)
+    const rideAt = (pe, k) => { for (let j = Math.min(k, STEPS.length - 1); j >= 0; j--) { const m = STEPS[j].rideR; if (m) return m.get(pe) || null; } return null; };
+    const HASRIDE = STEPS.some(x => x.rideR);
     const MKG = {}; // 롤별 머리 위 징(보석)
     // 징 색: mkc 가 글자 하나면 모두 그 색, {롤: 색, '*': 나머지} 이면 사람마다 (없으면 보라)
     const mkColOf = (x, r) => { const M = x && x.mkc; return M && typeof M === 'object' ? (M[r] || M['*'] || '#c13cff') : (M || '#c13cff'); };
@@ -2029,6 +2082,35 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             const fz = clamp01((uu - E.t - 0.4) / 0.25); if (!grown.has(E)) grown.set(E, [by, 1 + (E.g - 1) * (fz > 0 ? backO(fz) : 0)]);
             if (fz > 0 && fz < 1 && E.tg[0] === t) { const r = ((items[by.idx] || {}).r || 11); fxAt(fxn++, b.x, b.z, '#ffd36a', r * (0.9 + fz * 1.2), 0.85 * (1 - fz), 0, 0); } });
           const mul = new Map(); grown.forEach(([by, m]) => mul.set(by, (mul.get(by) || 1) * m)); mul.forEach((m, by) => { if (m !== 1) by.g.scale.multiplyScalar(m); }); }
+        // 모양 바뀜(form): 옛 모양이 옆으로 퍼지며 주저앉고 → 물보라 고리 → 새 모양이 솟아오름 · 이름표도 새 키에 맞춰 오르내림
+        FORMS.forEach((M, e) => { const g = e.g, a = formAt(e, Math.max(0, i - 1)), b = formAt(e, i), F = i > 0 && STEPS[i].formE && STEPS[i].formE.get(e), lab = g.userData.mdLab;
+          const A = M.get(a) || M.get(''), Bf = M.get(b) || A; let top;
+          M.forEach(m => { m.W.visible = false; m.W.scale.set(1, 1, 1); m.W.rotation.y = 0; });
+          if (!F || A === Bf) { Bf.W.visible = true; top = Bf.top; }
+          else { const p = clamp01((uu - F.t) / 0.55), p1 = easeIO(clamp01(p / 0.5)), q = clamp01((p - 0.32) / 0.68), s = backO(q);
+            if (p1 < 1) { A.W.visible = true; A.W.scale.set(1 + 0.35 * p1, Math.max(0.001, 1 - p1), 1 + 0.35 * p1); A.W.rotation.y = p1 * 1.2; }
+            if (q > 0) { Bf.W.visible = true; Bf.W.scale.set(Math.max(0.001, s), Math.max(0.001, s), Math.max(0.001, s)); Bf.W.rotation.y = -(1 - q) * 1.2; }
+            top = A.top + (Bf.top - A.top) * easeIO(q);
+            if (p > 0 && p < 1 && g.visible) { const r = (items[e.idx] || {}).r || 11; fxAt(fxn++, g.position.x, g.position.z, F.c || '#9ad8ff', r * (0.8 + p * 1.5), 0.85 * (1 - p), r * 0.9 * Math.sin(Math.PI * p), r * 0.8); } }
+          if (lab) lab.position.y = top + 6; });
+        // 보호막 돔(dome): 바닥 고리 → 반구가 솟음(사람 · 유닛을 따라감) · 깨지는 단계엔 금이 번쩍이다 조각이 흩어짐
+        DOMES.forEach(D => { if (i < D.k0 || i > D.k1 || (D.g && !D.g.visible)) { if (D.o) D.o.g.visible = false; return; }
+          const q = i === D.k0 ? easeO(clamp01((uu - D.t0) / 0.3)) : 1, p = i === D.k1 ? (uu - D.tb) / 0.5 : -1; if (q <= 0 || p >= 1) { if (D.o) D.o.g.visible = false; return; }
+          const O = domeObj(D), x = D.g ? D.g.position.x : D.pt[0], z = D.g ? D.g.position.z : D.pt[1], r = D.r; O.g.visible = true; O.g.position.set(x, heightAt(x, z) + 0.3, z);
+          const whole = p < 0, crack = i === D.k1 && p < 0 && uu > D.tb - 0.18 && !REDUCED ? 0.5 + 0.5 * Math.sin((uu - D.tb) * 90) : 0;
+          [O.shell, O.wire, O.rim].forEach((m, j) => { m.visible = whole; m.material.opacity = O.op[j] * (j === 2 ? 1 : q) * (1 + crack * (j === 1 ? 1 : 0.6)); });
+          O.shell.scale.set(r, r * q, r); O.wire.scale.set(r, r * q, r); O.rim.scale.setScalar(r * (0.6 + 0.4 * q));
+          O.shards.forEach(m => { m.visible = !whole; if (whole) return; const d = m.userData.dir, e2 = easeO(p), k = r * (0.75 + 0.9 * e2);
+            m.position.set(d[0] * k, r * d[1] * 0.85 + p * r * 0.5 - p * p * r * 1.3, d[2] * k); m.scale.setScalar(m.userData.s * (1 - 0.4 * p)); m.rotation.set(p * 6 + d[0] * 3, p * 5, d[2] * 4); m.material.opacity = 0.9 * (1 - p); });
+          if (!whole) fxAt(fxn++, x, z, D.c, r * (1 + p * 0.8), 0.9 * (1 - p), r * 0.7 * (1 - p), r * 0.5); });
+        // 올라타기(ride): 등 위에선 유닛 지금 자리 + off · 오르내리는 단계엔 포물선으로 뛰어오름 / 뛰어내림
+        if (HASRIDE) pawnsE.forEach(pe => { const R1 = rideAt(pe, i), R0 = i > 0 ? rideAt(pe, i - 1) : null; if (!R1 && !R0) return; const g = pe.g;
+          const backY = R => R.ue.g.position.y + (R.y != null ? R.y : (R.ue.g.userData.mdTop || 20) * 0.85) * R.ue.g.scale.y, at2 = R => [R.ue.g.position.x + R.off[0], R.ue.g.position.z + R.off[1]];
+          let x, y, z;
+          if (R1 && R0 && R1.ue === R0.ue) { const s0 = at2(R0), s1 = at2(R1), f = R1 === R0 ? 1 : easeIO(uu); x = s0[0] + (s1[0] - s0[0]) * f; z = s0[1] + (s1[1] - s0[1]) * f; y = backY(R1); }
+          else { const f = easeIO(clamp01((uu - 0.1) / 0.6)), pa = R0 ? at2(R0) : pe.pos[i - 1] || pe.pos[i], pb = R1 ? at2(R1) : pe.pos[i], ya = R0 ? backY(R0) : heightAt(pa[0], pa[1]), yb = R1 ? backY(R1) : heightAt(pb[0], pb[1]);
+            x = pa[0] + (pb[0] - pa[0]) * f; z = pa[1] + (pb[1] - pa[1]) * f; y = ya + (yb - ya) * f + Math.sin(Math.PI * f) * 14; }
+          g.position.set(x, y, z); g.userData.hy = y; });
         for (let k = fxn; k < FXP.length; k++) FXP[k].g.visible = false; }
       // 어그로: 그 단계까지 마지막으로 지정된 탱커
       let ag = agLocal || aggroOf();
@@ -2918,6 +3000,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         ...(STEPS.some(x => x.hitsS) ? { hits: STEPS.map(x => x.hitsS ? [x.hitsS.n, x.hitsS.on.map(v => typeof v === 'string' ? v : r1(ptOf(v)))] : null) } : {}),
         ...(HASCONT ? { cont: STEPS.map(x => x.cont ? 1 : 0) } : {}),
         ...(HASDOWN ? { down: STEPS.map(x => x.downE || x.upE ? [[...(x.downE || [])].map(e => e.role || (items[e.idx] || {}).b), [...(x.upE || [])].map(e => e.role || (items[e.idx] || {}).b)] : null) } : {}),
+        ...(FORMS.size ? { form: STEPS.map(x => x.formE ? [...x.formE].map(([e, F]) => [(items[e.idx] || {}).b, F.to]) : null) } : {}),
+        ...(DOMES.length ? { dome: DOMES.map(D => [D.k0, D.k1 === Infinity ? -1 : D.k1, D.key, D.r]) } : {}),
+        ...(HASRIDE ? { ride: STEPS.map(x => x.rideR ? [...x.rideR].map(([pe, R]) => [pe.role, (items[R.ue.idx] || {}).b, R.off.map(v => Math.round(v * 10) / 10)]) : null) } : {}),
         ...(EATS.length ? { eat: EATS.map(q => [q.k, (items[q.by.idx] || {}).b, (items[q.t.idx] || {}).b, Math.round(q.E.g * 100) / 100]) } : {}),
         ...(ENT.some(e => e.grow || e.sweep) ? { zfx: ENT.filter(e => e.grow || e.sweep).map(e => [e.at, e.grow ? 'grow' + (e.grow.w ? ':' + e.grow.n : '') : 'sweep']) } : {}) }; };
     if (camState) { camera.position.copy(camState.pos); controls.target.copy(camState.target); controls.update(); }
