@@ -1020,7 +1020,11 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   const ACT_V = 7, ACT_SC = 'jamkeon.act.scores', WHO_D = 'jamkeon.dash.who';
   let actBusy = false;
   async function actScores(onProg) {
-    const L = (await window.JamLive.list()).filter(r => { const k = r.kind || window.JamLive.zoneKind(r.zone); return k !== '필드' && (k !== '던전' || r.dur >= 60000); });
+    // 대시보드는 공격대에 넣은 판만 기준 (내 기록은 7일 지나면 지워지고, 공격대 판은 영구 보관)
+    const SQ = await window.JamLive.sqLoad(), seen = new Set(), L = [];
+    (SQ || []).forEach(e => (e.ids || []).forEach(x => { if (!x || !x.id || seen.has(x.id)) return; seen.add(x.id);
+      L.push({ id: x.id, month: x.m, start: x.start, dur: x.dur, zone: e.zone, boss: e.zone, kind: window.JamLive.zoneKind(e.zone), result: x.kill ? 'kill' : 'wipe', bossPct: x.pct }); }));
+    L.sort((p, q) => q.start - p.start);
     const C = lsGet(ACT_SC, {}); const todo = L.filter(r => !C[r.id] || C[r.id].v !== ACT_V);
     if (todo.length && !actBusy) {
       actBusy = true;
@@ -1134,7 +1138,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         <p class="dlab">콘텐츠</p>${[...bosses.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" class="dli${dashFilter === k ? ' on' : ''}" data-f="${esc(k)}"><i style="background:${DOT[colorOf(k)]}"></i>${esc(k)}<span>${n}</span></button>`).join('')}</aside>
       <div class="dmain">
       <h2 class="dtitle">${esc([actMode && who !== '나' ? who : '', dashJob, dashFilter].filter(Boolean).join(' · ') || (actMode && who !== '나' ? who + '의 전투 기록' : '나의 전투 기록'))}</h2>
-      <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·생존·시너지를 100점으로 매김.` : (actMode ? `ACT로 기록한 전투를 ${who === '나' ? '내' : esc(who) + '의'} 기준으로 점수 매겨 모아 본 곳. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·딜사이클·생존·시너지를 100점으로 매김. 왼쪽에서 사람·직업·콘텐츠를 고르면 그것만 봄.` : 'FFLogs 에 올라간 내 보스 전투를 점수로 모아 본 곳. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·생존·시너지를 100점으로 매김. 왼쪽에서 콘텐츠를 고르면 그 전투만 봄.')}</p>
+      <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·생존·시너지를 100점으로 매김.` : (actMode ? `공격대에 넣은 판만 모아서 ${who === '나' ? '내' : esc(who) + '의'} 기준으로 점수 매겨 모아 본 곳. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·딜사이클·생존·시너지를 100점으로 매김. 왼쪽에서 사람·직업·콘텐츠를 고르면 그것만 봄.` : 'FFLogs 에 올라간 내 보스 전투를 점수로 모아 본 곳. 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·생존·시너지를 100점으로 매김. 왼쪽에서 콘텐츠를 고르면 그 전투만 봄.')}</p>
       ${actMode && who === '나' && renderDash.team && renderDash.team.length ? teamTable(renderDash.team) : ''}
       ${actMode ? '<div class="dbar" style="margin-bottom:6px"><button type="button" class="dbtn wkrep">주간 공대 리포트 →</button><span class="hint">이번 주 공대원 점수 변화 · 각자 고칠 것 1개 · 디스코드에 붙여 넣을 글</span></div>' : ''}
       <div class="dbar"><span class="hint">${list.length ? `점수가 매겨진 전투 ${list.length}개` : '아직 점수가 매겨진 전투가 없음'}${missing.length ? ` · 아직 분석 안 한 보스 전투 ${missing.length}개` : ''}</span>

@@ -118,6 +118,17 @@
               if ((r.status === 409 || r.status === 422 || r.status >= 500) && k < 5) { await new Promise(f => setTimeout(f, 800 * 2 ** k + Math.random() * 400)); continue; }
               throw new Error('저장 실패 ' + why(r.status));
             }
+          },
+          // 여러 파일을 커밋 하나로: del = 지울 경로들, put = {경로: 내용}
+          async bulk(del, put, message) {
+            const R = DAPI.replace(/contents\/$/, ''), H = { Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' };
+            const j = async (u, o) => { const r = await fetch(R + u, Object.assign({ cache: 'no-store', headers: H }, o || {})); if (!r.ok) throw new Error('정리 실패 ' + why(r.status)); return r.json(); };
+            const br = (await j('')).default_branch, ref = await j('git/ref/heads/' + br), base = await j('git/commits/' + ref.object.sha);
+            const have = new Set(((await j('git/trees/' + base.tree.sha + '?recursive=1')).tree || []).map(x => x.path)); del = (del || []).filter(p => have.has(p)); // 없는 파일은 건너뜀
+            const tree = (del || []).map(p => ({ path: p, mode: '100644', type: 'blob', sha: null })).concat(Object.entries(put || {}).map(([p, c]) => ({ path: p, mode: '100644', type: 'blob', content: c })));
+            const t = await j('git/trees', { method: 'POST', body: JSON.stringify({ base_tree: base.tree.sha, tree }) });
+            const c = await j('git/commits', { method: 'POST', body: JSON.stringify({ message, tree: t.sha, parents: [ref.object.sha] }) });
+            await j('git/refs/heads/' + br, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
           }
         };
       })(),

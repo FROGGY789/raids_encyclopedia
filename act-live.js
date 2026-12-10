@@ -1069,6 +1069,23 @@
     if (window.JamNoteLink) window.JamNoteLink.bind(el);
   }
 
+  /* ---------- 내 기록 정리: 7일 지난 판은 지움 (공격대에 넣은 판은 영구 보관) · 관리자로 열 때 하루 한 번 ---------- */
+  const KEEP_DAYS = 7, PRUNE_KEY = 'jamkeon.act.pruneDay';
+  async function pruneOld(force) {
+    const data = D(); if (!data || !data.bulk) return 0;
+    const today = dayKey(Date.now()); if (!force && lsGet(PRUNE_KEY, '') === today) return 0;
+    const cur = await data.getJson('index.json'), list = (cur && cur.list) || [];
+    const sj = await data.getJson('squad.json'); if (!sj || !Array.isArray(sj.list)) return 0; // 공격대 목록을 확실히 못 읽으면 아무것도 안 지움
+    const SQ = sj.list, keep = new Set(); (SQ || []).forEach(e => (e.ids || []).forEach(x => x && keep.add(x.id)));
+    const cut = Date.now() - KEEP_DAYS * 864e5, old = list.filter(r => r.start < cut && !keep.has(r.id));
+    if (old.length) {
+      await data.bulk(old.map(r => `fights/${r.month}/${r.id}.json`), { 'index.json': JSON.stringify({ v: 1, list: list.filter(r => !old.includes(r)) }) }, `내 기록 정리: ${KEEP_DAYS}일 지난 판 ${old.length}개`);
+      listCache = null; refreshViews();
+    }
+    lsSet(PRUNE_KEY, today); return old.length;
+  }
+  setTimeout(() => { pruneOld().catch(() => {}); }, 15000);
+
   /* ---------- 트라이 일지 자동 기록 (극·레이드: 날짜마다 한 줄, 공략일지의 트라이 일지에) ---------- */
   const TLQ = new Set(); let tlT = null;
   function queueTryLog(sum) {
@@ -1104,5 +1121,5 @@
 
   function openIn(el, id, month, who, mode) { host = el; modeNext = mode || null; openFight(id, month, who); }
 
-  window.JamLive = { PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { pruneOld, PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();
