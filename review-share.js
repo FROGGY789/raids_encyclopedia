@@ -131,7 +131,7 @@
 .st .t{font-size:12px;color:var(--sub);font-weight:600}.st .nm{font-size:15.5px;font-weight:800;margin-top:1px}.st .d{font-size:12.5px;color:var(--sub);margin-top:2px;line-height:1.45}
 .note{margin-top:12px;display:grid;gap:10px}
 .nt{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#fbfafd;border:1px solid var(--line)}
-.nt .cnt{flex:none;min-width:52px;height:30px;padding:0 10px;border-radius:15px;background:#fde8ec;color:var(--D);font-weight:800;font-size:13px;line-height:normal;display:inline-flex;align-items:center;justify-content:center}
+.nt .cnt{flex:none;min-width:52px;height:29px;padding:1px 10px 0;border-radius:15px;background:#fde8ec;color:var(--D);font-weight:800;font-size:13px;line-height:normal;display:inline-flex;align-items:center;justify-content:center}
 .nt .h{font-weight:800;font-size:15px}.nt .w{font-size:13.5px;color:var(--sub);margin-top:3px;line-height:1.55}.nt .fix{margin-top:6px;font-size:13.5px;line-height:1.55}.nt .fix b{color:var(--A)}
 .grid{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
 .grid th{font-size:12px;color:var(--sub);font-weight:600;text-align:center;padding:8px 6px;border-bottom:1px solid var(--line)}.grid th:first-child,.grid td:first-child{text-align:left}

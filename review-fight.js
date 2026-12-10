@@ -126,7 +126,7 @@
 .jf .scx .ev .d{flex:none;box-sizing:border-box;min-width:44px;height:22px;padding:0 6px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;line-height:1;color:#fff;background:#c0392b;font-variant-numeric:tabular-nums}
 .jf .scx .ev .d.z{background:#b9b5c6}.jf .scx .ev .d.q{background:#e7a93a}.jf .scx .ev b{font-size:13px}.jf .scx .ev small{display:block;color:var(--sub,#6f6c78);font-size:12px;margin-top:2px;line-height:1.45}
 .jf .scx .note{font-size:12px;line-height:1.45;color:var(--sub,#6f6c78);margin:10px 0 0}
-.jf .hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .hero .chips span{background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #7a3a5a66}
+.jf .hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .hero .chips span{background:#fff;border-radius:999px;padding:calc(7px + .14em) 12px;line-height:normal;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #7a3a5a66}
 .jf section.whip{background:#fff6f6d8!important;border:1px solid #ffd9dd!important}
 .jf .chip{border-radius:999px}
 .jf .jmode{position:relative;display:inline-flex;gap:4px;margin:14px 0 4px;flex-wrap:wrap;padding:5px;border-radius:24px;background:#ffffff59;border:1px solid #ffffffc0;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 40px -28px #2a2a6a88,inset 0 1px 0 #fff}

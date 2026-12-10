@@ -39,7 +39,7 @@
 .mkt .vw .vi{position:absolute;left:0;top:4px;bottom:4px;width:0;border-radius:999px;background:var(--ac);box-shadow:0 8px 18px -10px var(--ac);transition:transform .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1);pointer-events:none}
 .vw button{all:unset;position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2;cursor:pointer;padding:8px 16px;border-radius:999px;font-size:13.5px;font-weight:700;color:#5d5870;white-space:nowrap;transition:background .2s,color .2s}
 .mkt .vw button:focus-visible{outline:2px solid #4b3bd6;outline-offset:1px}
-.mkt .vw button.on{color:#fff}.mkt .vw b{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#0000000f;font-size:11px;font-weight:800;line-height:normal;font-variant-numeric:tabular-nums}.vw button.on b{background:#ffffff2e}
+.mkt .vw button.on{color:#fff}.mkt .vw b{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:1px 5px 0;box-sizing:border-box;border-radius:999px;background:#0000000f;font-size:11px;font-weight:800;line-height:normal;font-variant-numeric:tabular-nums}.vw button.on b{background:#ffffff2e}
 .mkt .sg{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}
 .mkt .sg.buy{background:#dff6e8;color:#147a43}.mkt .sg.ok{background:#fff3cf;color:#8a6200}.mkt .sg.wait{background:#ffe3e6;color:#b4233c}.mkt .sg.none{background:#eeedf3;color:#6f6c78}
 .mkt .rhead.tr,.mkt .row.tr{grid-template-columns:34px 44px minmax(0,1fr) 112px 118px 112px}

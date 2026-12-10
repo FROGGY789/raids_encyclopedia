@@ -63,7 +63,7 @@
 .mcart .mr2.got .c-n b{text-decoration:line-through;color:var(--sub)}
 .mcart .lv{font-size:11px;margin-right:2px}
 .mcart .sg3{font-style:normal;font-size:12px;line-height:1;cursor:help}
-.mcart .gtag{font-style:normal;font-size:11px;font-weight:600;color:#126b5e;background:#e1f5f2;border-radius:6px;padding:2px 6px;white-space:nowrap}
+.mcart .gtag{font-style:normal;font-size:11px;font-weight:600;color:#126b5e;background:#e1f5f2;border-radius:6px;padding:3px 6px 1px;white-space:nowrap}
 .mcart .msw{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:#ece9f4}
 .mcart .msw button{all:unset;cursor:pointer;padding:3px 8px;border-radius:7px;font-size:11.5px;font-weight:700;color:#4b4760;white-space:nowrap}
 .mcart .msw button.on{background:#fff;color:#4b3bd6;box-shadow:0 2px 6px -3px #2a2a6a66;cursor:default}.mcart .msw button:focus-visible{outline:2px solid #4b3bd6}
