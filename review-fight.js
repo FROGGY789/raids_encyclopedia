@@ -683,28 +683,28 @@
     const left = f.fightPercentage != null ? (+f.fightPercentage).toFixed(1) : null, nd = S.deaths.length, J = JO, dur = mmss(S.dur);
     let kick = '속보', hl = '', body = '';
     if (w0) {
-      const sk = w0.first.kb ? abName(S, w0.first.kb.g) : w0.first.d.by, n = w0.chain.length, T = mmss(w0.first.d.t), q = `「${sk}」`;
+      const sk0 = w0.first.kb ? abName(S, w0.first.kb.g) : w0.first.d.by, sk = /^(공격|attack|auto-?attack|평타)$/i.test(String(sk0 || '')) ? '보스의 일반 공격' : sk0, n = w0.chain.length, T = mmss(w0.first.d.t), q = sk === sk0 ? `「${sk}」` : sk;
       kick = pk(['속보', '현장', '분석']);
-      hl = pk([n > 1 ? `${T} ${q} 이후 ${n}명이 연달아 쓰러졌어요` : `${T} ${q} 이후 전멸했어요`, n > 1 ? `${q}에서 흐름이 끊겼어요 — 연쇄 사망 ${n}명` : `${q}에서 흐름이 끊겼어요`, `${boss} 전, 다음 과제는 ${q} 대응이에요`, left != null ? `${boss}의 체력 ${left}%를 남기고 다시 도전해요` : `${boss} 전, 이번 트라이는 여기까지예요`, `${q} 직후 파티가 버티지 못했어요`]);
-      const lede = pk([`${T}에 ${esc(q)}${J(sk, '로')} 첫 사망이 나왔어요.`, `${T}, ${esc(q)}${J(sk, '이')} 들어온 직후 첫 사망이 발생했어요.`, `이번 트라이의 첫 사망은 ${T} ${esc(q)}에서 나왔어요.`]);
-      const mid = (n > 1 ? pk([`이후 ${n}명이 연달아 쓰러졌고`, `연쇄 사망은 ${n}명까지 이어졌고`, `짧은 시간 안에 ${n}명이 차례로 쓰러졌고`]) : '그 뒤 파티가 버티지 못했고') + (left != null ? `, ${esc(boss)}${J(boss, '은')} 체력 ${left}%가 남은 상태였어요.` : n > 1 ? ', 파티는 전멸했어요.' : ', 전멸로 이어졌어요.');
-      const end = pk(['이 구간의 자리와 경감 순서를 한 번 더 맞춰 보면 좋겠어요.', '아래 사망·전멸 화면에서 그 순간을 자세히 확인할 수 있어요.', '같은 장면이 반복된다면 공략 카드로 처리 방법을 다시 확인해 보세요.', '다음 트라이에서는 이 구간을 넘기는 것을 목표로 해요.']);
+      hl = pk([n > 1 ? `${T} ${q} 직후 ${n}명 연쇄 사망… 결국 전멸` : `${T} ${q} 직후 전멸`, `${q}의 벽, 이번에도 넘지 못했다`, left != null ? `${boss}, 체력 ${left}% 남기고 건재` : `${boss} 전, 이번 트라이는 여기까지`, `${boss} 전 최대 과제는 ${q}`, n > 1 ? `${q} 한 번에 무너진 파티… 연쇄 사망 ${n}명` : `${q} 한 번에 무너진 파티`]);
+      const lede = pk([`${T}, ${esc(q)}${J(sk, '이')} 떨어진 직후 첫 사망자가 나왔다.`, `첫 사망자는 ${T} ${esc(q)}에서 발생했다.`, `이번 트라이의 첫 사망은 ${T}, ${esc(q)} 직후였다.`]);
+      const mid = (n > 1 ? pk([`이후 ${n}명이 잇따라 쓰러졌고`, `연쇄 사망은 ${n}명까지 번졌고`, `불과 몇 초 만에 ${n}명이 차례로 쓰러졌고`]) : '파티는 끝내 버티지 못했고') + (left != null ? `, ${esc(boss)}${J(boss, '은')} 체력 ${left}%를 남긴 채 전투가 끝났다.` : ', 파티는 전멸했다.');
+      const end = pk(['회초리 통신은 "이 구간의 자리와 경감 순서를 다시 맞춰야 한다"고 분석했다.', '한 관계자는 "다음 트라이의 관건은 이 구간을 넘기는 것"이라고 전했다.', '같은 장면이 되풀이된다면 공략 카드로 처리법을 다시 확인할 필요가 있다는 지적이다.', '자세한 사망 경위는 아래 사망·전멸 화면에서 확인할 수 있다.']);
       body = `【${esc(zn)}】 ${lede} ${mid} ${end}`;
     } else if (f.kill && !nd) {
       kick = pk(['경축', '호외']);
-      hl = pk([`사망 없이 ${boss} 토벌에 성공했어요`, `${dur} 만에 ${boss}${J(boss, '을')} 쓰러뜨렸어요`, `파티 전원 무사히 ${boss} 클리어`, `깔끔한 완벽 클리어 — ${boss} 토벌 성공`]);
-      body = `【${esc(zn)}】 파티가 ${dur} 만에 ${esc(boss)}${J(boss, '을')} 쓰러뜨렸어요. 쓰러진 사람 없이 끝낸 깔끔한 승리예요. ` + pk(['모두 수고 많으셨어요.', '오늘의 좋은 흐름을 다음 트라이에도 이어 가요.', '이번 판의 자리와 순서를 그대로 기억해 두면 좋겠어요.']);
+      hl = pk([`${boss}, 사망자 0명으로 토벌… "완벽했다"`, `${dur} 만에 ${boss} 격파`, `파티 전원 생존, ${boss} 토벌 성공`, `무결점 클리어… ${boss} 무릎 꿇어`]);
+      body = `【${esc(zn)}】 파티가 ${dur} 만에 ${esc(boss)}${J(boss, '을')} 쓰러뜨렸다. 쓰러진 공대원은 단 한 명도 없었다. ` + pk(['현장에서는 "모두 수고 많았다"는 반응이 이어졌다.', '이번 판의 자리와 순서가 다음 트라이의 교과서가 될 전망이다.', '오늘의 좋은 흐름이 다음 트라이로 이어질지 주목된다.']);
     } else if (f.kill) {
       kick = '경축';
-      hl = pk([`사망 ${nd}번을 딛고 ${boss} 토벌에 성공했어요`, `${dur}의 접전 끝에 ${boss} 클리어`, `${boss} 클리어 — 복기할 장면은 ${nd}번이에요`]);
-      body = `【${esc(zn)}】 파티가 ${dur} 만에 ${esc(boss)} 토벌에 성공했어요. 그 과정에서 사망이 ${nd}번 있었어요. ` + pk(['이긴 판도 복기하면 다음이 더 편해져요.', '사망 목록에서 원인을 한 번 확인해 보세요.', '모두 수고 많으셨어요.']);
+      hl = pk([`사망 ${nd}번 딛고 ${boss} 토벌 성공`, `${dur} 접전 끝에 ${boss} 격파`, `${boss} 클리어… 복기할 장면은 ${nd}건`]);
+      body = `【${esc(zn)}】 파티가 ${dur} 만에 ${esc(boss)} 토벌에 성공했다. 그 과정에서 사망은 ${nd}번 기록됐다. ` + pk(['이긴 판도 복기하면 다음 트라이가 수월해진다는 게 회초리 통신의 설명이다.', '사망 원인은 아래 목록에서 확인할 수 있다.', '현장에서는 "모두 수고 많았다"는 반응이 나왔다.']);
     } else {
       kick = '현장';
-      hl = nd ? pk([`사망 ${nd}번 끝에 ${boss} 전을 마쳤어요`, `${boss} 전, 이번 트라이는 사망 ${nd}번으로 마무리됐어요`]) : `사망 없이 ${boss} 전이 중단됐어요`;
-      body = `【${esc(zn)}】 ${esc(head)}${/[.!?]$/.test(head) ? '' : '.'} ${sub ? esc(sub) : ''}`;
+      hl = nd ? pk([`사망 ${nd}번 끝에 ${boss} 전 종료`, `${boss} 전, 사망 ${nd}번으로 마무리`]) : `${boss} 전, 사망 없이 중단`;
+      body = `【${esc(zn)}】 ` + (nd ? `파티는 사망 ${nd}번을 기록한 채 전투를 마쳤다.` : '사망자 없이 전투가 종료됐다. 시간이 다 됐거나 도중에 중단된 것으로 보인다.') + (left != null ? ` ${esc(boss)}의 남은 체력은 ${left}%였다.` : '');
     }
     return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0 6px"><span style="display:inline-flex;align-items:center;justify-content:center;background:${kick === '경축' || kick === '호외' ? '#1f9d55' : '#d6113f'};color:#fff;font-weight:900;font-size:12px;line-height:1;letter-spacing:.08em;border-radius:4px;padding:3px 7px 5px 8px">${kick}</span><span class="meta" style="font-size:12px">회초리 통신 · ${esc(new Date(S.R && S.R.startTime ? S.R.startTime + (f.startTime || 0) : Date.now()).toLocaleDateString('ko-KR'))}</span></div>
-      <h2 style="font-family:var(--serif,serif)">${esc(hl)}</h2><p style="line-height:1.8">${body.replace(/([요다])([.?!])\s+/g, '$1$2<br>')}</p><p class="meta" style="margin:6px 0 0;font-size:11.5px;text-align:right">— 회초리 통신 · 전투 기록으로 자동 작성한 요약이에요</p>`;
+      <h2 style="font-family:var(--serif,serif)">${esc(hl)}</h2><p style="line-height:1.8">${body.replace(/([요다])([.?!])\s+/g, '$1$2<br>')}</p><p class="meta" style="margin:6px 0 0;font-size:11.5px;text-align:right">— 회초리 통신 · 전투 기록으로 자동 작성한 기사입니다</p>`;
   }
   /* 요약 */
   function vPS(S) {
