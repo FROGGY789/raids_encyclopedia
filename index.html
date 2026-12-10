@@ -233,6 +233,12 @@ html.jh-on.jh-hubview .nav-hov{display:none}
 .exp-tabs button{transition:background .3s cubic-bezier(.2,.8,.2,1),color .3s,transform .15s}.exp-tabs button:active:not([disabled]){transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.exp-hd,.exp-sec .drop{opacity:1;transform:none;animation:none!important;transition:none}.exp-line{clip-path:none;transition:none}}
 @media (max-width:760px){.exp-nav{left:4px}.exp-nav .t{display:none}.landing{padding-left:30px!important}.flow-link{display:none}}
+.jk-back{margin:0 0 0 18px;display:inline-flex;align-items:center;gap:6px;height:34px;padding:.75px 14.75px 0 11.25px;box-sizing:border-box;border-radius:999px;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.55);backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 4px 14px -8px rgba(40,30,90,.35),inset 0 1px 0 rgba(255,255,255,.8);color:var(--ink,#16151a);font:700 13px/1 inherit;font-family:inherit;letter-spacing:-.01em;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s,color .2s}
+.jk-back svg{display:block;flex:none;transition:transform .2s}
+.jk-back span{display:block;padding-bottom:1px}
+.jk-back:hover{background:rgba(255,255,255,.85);color:var(--accent,#6b5bd6);transform:translateY(-1px);box-shadow:0 8px 20px -8px rgba(75,59,214,.45),inset 0 1px 0 #fff}
+.jk-back:hover svg{transform:translateX(-2px)}
+.jk-back:focus-visible{outline:2px solid var(--accent,#6b5bd6);outline-offset:2px}
 </style>
 </helmet>
 <div style="min-height:100vh;background:var(--bg,#f6f5f8);color:var(--ink,#16151a)">
@@ -332,7 +338,7 @@ html.jh-on.jh-hubview .nav-hov{display:none}
 <sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;align-items:flex-start;min-height:100vh" data-screen-label="Detail">
   <aside style="flex:0 0 228px;position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line,#dddbe2);padding:22px 0 48px">
-    <button onClick="{{ goHome }}" style="border:none;background:none;cursor:pointer;display:flex;gap:8px;align-items:center;padding:0 22px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink,#16151a)"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent,#a597e3)"></span><span>← 뒤로가기</span></button>
+    <button class="jk-back" onClick="{{ goHome }}" title="목록으로"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>목록으로</span></button>
     <div style="position:relative;margin-top:22px;padding:0 30px">
       <div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--sub,#6f6c78);opacity:.4"></div>
       <div style="display:flex;flex-direction:column;gap:26px;position:relative">
