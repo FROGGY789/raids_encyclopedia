@@ -192,7 +192,7 @@
             kp: ['본대 = 덩어리째 시계 방향', 'T2 단발 = 혼자 한 걸음'] },
 
           { h: '열풍 · 힐러 폭발 디버프', en: 'Searing Wind', cast: '열풍',
-            d: [IFR(30), { z: 'c', k: 'bad', at: [74, 24], r: 12, sq: 1, gq: 1, fall: 0 }, ZQ(270, 86, 24, 2, 'bad', 2), ZQ(270, 86, 24, 3, 'bad', 3)],
+            d: [IFR(30), { z: 'c', k: 'bad', at: [74, 24], r: 12, sq: 1, gq: 1, fall: 0, on: 'H1' }, Object.assign(ZQ(270, 86, 24, 2, 'bad', 2), { on: 'H1' }), Object.assign(ZQ(270, 86, 24, 3, 'bad', 3), { on: 'H1' })], // on: 'H1' = 폭발 장판이 H1을 따라다님
             cap: '예시: H1 열풍 → D(9시)에 혼자 · H2는 가운데에서 힐 전담 · 번갈아 옴',
             start: lay(30),
             steps: [

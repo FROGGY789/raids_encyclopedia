@@ -39,6 +39,7 @@
 .jh-bub.long span{white-space:normal;max-width:min(380px,calc(100vw - 40px));padding:11px 16px 10px;font:650 14px/1.55 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
 .jh-bub.mid span{padding:9px 15px 8px;font:750 15px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jh-bub.sm span{padding:6px 13px 7px;font:750 13.5px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
+.jh-bub.one span{padding:9px 15px 8px;font:750 15px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif;max-width:min(720px,calc(100vw - 40px));overflow:hidden;text-overflow:ellipsis}
 @media(hover:none){.jh-bub{display:none}}
 @media(max-width:560px){.jh-cards{gap:22px 26px;max-width:340px}.jh-card{width:min(36vw,150px)}}
 /* 카드 → 화면 전체 */
@@ -153,7 +154,7 @@ html.jh-pad body{padding-top:0}
     }
     if (!t) { bubEl.classList.remove('on'); return; }
     { let host = document.fullscreenElement; if (!host) { const M = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch (e) { return false; } }); host = M[M.length - 1] || document.body; } if (bubEl.parentNode !== host) host.appendChild(bubEl); } // 전체 화면·모달 창(PPT) 위에서도 보이게 (top layer 안으로)
-    const kind = t.length > 26 ? 'long' : sm ? 'sm' : t.length > 12 ? 'mid' : ''; /* data-jsm 붙은 곳만 작은 말풍선 */ if (bubEl._k !== kind) { bubEl.classList.toggle('long', kind === 'long'); bubEl.classList.toggle('mid', kind === 'mid'); bubEl.classList.toggle('sm', kind === 'sm'); bubEl._k = kind; bubEl.lastChild.textContent = ''; }
+    const kind = sm === 'one' ? 'one' : t.length > 26 ? 'long' : sm ? 'sm' : t.length > 12 ? 'mid' : ''; /* data-jsm 붙은 곳만 작은 말풍선 · data-j1(기술 이름) = 길어도 한 줄 */ if (bubEl._k !== kind) { bubEl.classList.toggle('long', kind === 'long'); bubEl.classList.toggle('mid', kind === 'mid'); bubEl.classList.toggle('sm', kind === 'sm'); bubEl.classList.toggle('one', kind === 'one'); bubEl._k = kind; bubEl.lastChild.textContent = ''; }
     const sp = bubEl.lastChild;
     if (sp.textContent !== t) {
       sp.textContent = t;
@@ -167,7 +168,7 @@ html.jh-pad body{padding-top:0}
     // 오른쪽 끝에 붙으면 좌우를 뒤집어 왼쪽으로 펼침 (꼬리 끝은 그대로 마우스 자리)
     bubEl.firstChild.querySelector('g').setAttribute('transform', right ? `translate(${w},0) scale(-1,1)` : '');
     const tipX = right ? w - (R - 7) : R - 7;
-    bubEl.style.setProperty('--bx', (x - tipX) + 'px'); const up = y - hh - TL - 3 >= 4; bubEl.firstChild.style.transform = up ? '' : 'scaleY(-1)'; bubEl.lastChild.style.top = up ? '' : TL + 'px'; bubEl.style.setProperty('--by', (up ? y - hh - TL - 3 : y + 3) + 'px');
+    bubEl.style.setProperty('--bx', Math.max(4, Math.min(innerWidth - w - 4, x - tipX)) + 'px'); /* 긴 한 줄 말풍선이 화면 밖으로 안 나가게 */ const up = y - hh - TL - 3 >= 4; bubEl.firstChild.style.transform = up ? '' : 'scaleY(-1)'; bubEl.lastChild.style.top = up ? '' : TL + 'px'; bubEl.style.setProperty('--by', (up ? y - hh - TL - 3 : y + 3) + 'px');
     bubEl.style.setProperty('--ox', tipX + 'px'); bubEl.style.setProperty('--oy', (up ? hh + TL : 0) + 'px');
     bubEl.classList.add('on');
   };
@@ -177,8 +178,8 @@ html.jh-pad body{padding-top:0}
     if (!window.matchMedia || !matchMedia('(hover: hover)').matches) return;
     let cur = null;
     const take = el => { const t = el.getAttribute('title'); if (t != null) { if (t) el.setAttribute('data-jtip', t); el.removeAttribute('title'); } return el.getAttribute('data-jtip') || ''; };
-    document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[title],[data-jtip]'); if (!el || el.closest('.jh')) { if (cur) { cur = null; bub(null); } return; } cur = el; const t = take(el), nz = x => String(x || '').replace(/[\s·…:]+/g, ''); if (!t || nz(el.textContent) === nz(t)) { cur = null; bub(null); } else bub(t, e.clientX, e.clientY, el.hasAttribute('data-jsm')); }, true);
-    document.addEventListener('pointermove', e => { if (!cur || e.pointerType !== 'mouse') return; if (!cur.isConnected || !cur.contains(e.target)) { cur = null; bub(null); return; } const t = take(cur); if (t) bub(t, e.clientX, e.clientY, cur.hasAttribute('data-jsm')); else bub(null); }, true);
+    document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[title],[data-jtip]'); if (!el || el.closest('.jh')) { if (cur) { cur = null; bub(null); } return; } cur = el; const t = take(el), nz = x => String(x || '').replace(/[\s·…:]+/g, ''); if (!t || nz(el.textContent) === nz(t)) { cur = null; bub(null); } else bub(t, e.clientX, e.clientY, el.hasAttribute('data-j1') ? 'one' : el.hasAttribute('data-jsm')); }, true);
+    document.addEventListener('pointermove', e => { if (!cur || e.pointerType !== 'mouse') return; if (!cur.isConnected || !cur.contains(e.target)) { cur = null; bub(null); return; } const t = take(cur); if (t) bub(t, e.clientX, e.clientY, cur.hasAttribute('data-j1') ? 'one' : cur.hasAttribute('data-jsm')); else bub(null); }, true);
     document.addEventListener('pointerout', e => { if (cur && (!e.relatedTarget || !cur.contains(e.relatedTarget))) { cur = null; bub(null); } }, true);
     ['pointerdown', 'scroll', 'keydown'].forEach(k => addEventListener(k, () => { if (cur) { cur = null; bub(null); } }, true));
   })();

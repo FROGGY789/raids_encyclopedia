@@ -1144,8 +1144,8 @@
     const iv = []; for (let i = 1; i < gcds.length; i++) { const d = gcds[i].t - gcds[i - 1].t; if (d >= 1400 && d <= 3600) iv.push(d); }
     iv.sort((a, b) => a - b); const gcd = iv.length ? iv[Math.floor(iv.length * 0.3)] : 2500;
     // 칠 수 없는 구간(보스가 사라짐·무적 등)은 공백·전투 시간에서 뺌
-    // 죽어 있던 시간(사망 → 다음 행동)도 칠 수 없는 구간처럼 뺌
-    const deadIv = S.deaths.filter(d => d.id === id).map(d => { const nx = acts.find(a => a.t > d.t + 1000); return { s: d.t, e: nx ? nx.t : dur }; }).concat((P.jail || []).map(tj => { const nx = acts.find(a => a.t > tj + 500); return { s: tj, e: Math.min(nx ? nx.t : dur, tj + 20000), jail: 1 }; }).filter(j => !S.deaths.some(d => d.id === id && d.t >= j.s && d.t <= j.e))).concat((() => { // 기절·빙결·석화·수면·공포·혼란: 아예 행동할 수 없는 시간은 GCD 계산에서 뺌 (마비는 가끔만 막혀서 그대로 셈)
+    // 죽어 있던 시간(사망 → 다음 행동)도 칠 수 없는 구간처럼 뺌 · 쓰러지기 직전 공백(마지막 행동 → 사망, 최대 12초)도 뺌 — 사망 감점에 이미 들어감
+    const deadIv = S.deaths.filter(d => d.id === id).map(d => { const nx = acts.find(a => a.t > d.t + 1000), pv = acts.filter(a => a.t < d.t).pop(), ps = pv ? Math.max(pv.end || pv.t, pv.t + gcd) : d.t; return { s: Math.max(d.t - 12000, Math.min(d.t, ps)), e: nx ? nx.t : dur }; }).concat((P.jail || []).map(tj => { const nx = acts.find(a => a.t > tj + 500); return { s: tj, e: Math.min(nx ? nx.t : dur, tj + 20000), jail: 1 }; }).filter(j => !S.deaths.some(d => d.id === id && d.t >= j.s && d.t <= j.e))).concat((() => { // 기절·빙결·석화·수면·공포·혼란: 아예 행동할 수 없는 시간은 GCD 계산에서 뺌 (마비는 가끔만 막혀서 그대로 셈)
       const dw = S.deaths.filter(d => d.id === id).map(d => { const nx = acts.find(a => a.t > d.t + 1000); return [d.t, nx ? nx.t : dur]; });
       const free = (s0, e0) => { let L = [[s0, e0]]; dw.forEach(([a, b]) => { L = L.flatMap(([x, y]) => b <= x || a >= y ? [[x, y]] : [[x, Math.min(y, a)], [Math.max(x, b), y]].filter(q => q[1] - q[0] > 200)); }); return L; };
       // 실수로 판정된 공격·디버프 직후에 걸린 행동불능은 봐주지 않음 (석화·빙결처럼 내 실수로 걸리는 경우)
@@ -1952,7 +1952,7 @@
    *   SCORE_V: ACT 점수(대시보드 jamkeon.act.scores · 트라이 비교 jamkeon.act.cmp4) · SUM_V: FFLogs 점수 요약
    *   8 / 3: 분석 순서로 남의 점수가 바뀌던 것 · 전멸 시작 사망 · 전멸 뒤 피격 · 기믹 실수 사건 단위 · 모든 화면 같은 경로
    *   9 / 4: 새 점수 체계(실행 60% + 기믹 40% · 역할별 실행 비중 · 힐러 파티 지원 · 디버프 대상자 폭발 · 정석 디버프 · 배운 쿨기 0회 · 전체 시간 DPS) */
-  const SCORE_V = 10, SUM_V = 4;
+  const SCORE_V = 11, SUM_V = 4;
   const scAll = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '{}'); } catch (e) { return {}; } };
   const scGet = () => { const m = scAll(), o = {}; Object.keys(m).forEach(k => { if (m[k] && (m[k].v || 0) >= SUM_V) o[k] = m[k]; }); return o; };
   const scPut = x => { try { const m = scGet(); m[x.id] = x; localStorage.setItem(SC_KEY, JSON.stringify(m)); } catch (e) {} pushLater(); };

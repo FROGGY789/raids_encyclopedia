@@ -426,7 +426,7 @@
         legs.forEach(([l, i]) => { l.rotation.x = 0.05 * Math.sin(t * 1.4 + ph + i * 1.6); });
         domes.forEach((b, i) => { b.material.opacity = 0.65 + 0.3 * Math.abs(Math.sin(t * 2 + ph + i * 0.7)); });
         bands.forEach(b => { b.material.opacity = 0.4 + 0.25 * Math.abs(Math.sin(t * 1.5 + ph)); }); dots.forEach((d, i) => { d.material.opacity = 0.6 + 0.4 * Math.sin(t * 3 + i); }); });
-      K.beast(); return { top: 16 * k, ls: 7 }; }
+      K.beast(); return { top: 16 * k, ls: 7, parts: { F: grp(K, 0, 9.2 * k, 6 * k, bd) } }; } // parts.F = 앞판 가운데(광선이 나오는 자리)
     if (/지뢰|mine/i.test(n)) { const k = r / 8 * 0.8, mt = S(0x4a4e56, { metalness: 0.7, roughness: 0.3 }); add(new T.SphereGeometry(2 * k, 14, 10), mt, 0, 2 * k, 0);
       for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; cone(K, 0.3 * k, [Math.cos(a) * 1.8 * k, 2 * k, Math.sin(a) * 1.8 * k], [Math.cos(a) * 3 * k, 2 * k, Math.sin(a) * 3 * k], mt); }
       const l = K.noSh(add(new T.SphereGeometry(0.5 * k, 8, 6), glowM(0xff2a2a, 1), 0, 4.1 * k, 0)); anims.push(t => { l.visible = Math.sin(t * 8 + ph) > 0; }); return { top: 5 * k }; }
@@ -477,12 +477,13 @@
       const bd = add(new T.SphereGeometry(6 * k, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mt, 0, 2 * k, -2 * k); bd.scale.set(1, 0.9, 1.3); add(new T.CylinderGeometry(6.2 * k, 6.6 * k, 2 * k, 18), dk, 0, 1 * k, -2 * k).scale.z = 1.3;
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; K.noSh(add(new T.BoxGeometry(0.4 * k, 0.4 * k, 2 * k), gl, Math.cos(a) * 6.3 * k, 1.4 * k, Math.sin(a) * 7.8 * k - 2 * k)).rotation.y = -a; }
       const core = K.noSh(add(new T.SphereGeometry(1.6 * k, 12, 9), gl, 0, 6 * k, 3.4 * k));
+      const heads = {}; // 머리 셋: 칼리야 자신 기준 L(왼) · C(가운데) · R(오른) → 공략 3D part · beam 이 씀
       const nk = [-1, 0, 1].map(i => { const ng = grp(K, i * 3 * k, 6 * k, 1 * k); const pts = [[0, 0, 0], P([i * 1.6, 5, 1]), P([i * 2.6, 9.5, 2.4]), P([i * 2.6, 12.5, 4.4])]; const sg = K.chain(pts, 1.6 * k, 1 * k, mt, ng);
         sg.forEach((s, j) => { if (j % 2 === 0) { const rr = add(new T.TorusGeometry(s.geometry.parameters.radius * 1.05, 0.15 * k, 5, 12), dk, s.position.x, s.position.y, s.position.z, ng); rr.rotation.x = Math.PI / 2; } });
-        const h = grp(K, i * 2.6 * k, 13 * k, 5.6 * k, ng); add(new T.BoxGeometry(2.2 * k, 1.5 * k, 3.4 * k), mt, 0, 0, 0, h); add(new T.BoxGeometry(1.8 * k, 0.6 * k, 3 * k), dk, 0, -1 * k, 0.4 * k, h);
+        const h = grp(K, i * 2.6 * k, 13 * k, 5.6 * k, ng); heads[i < 0 ? 'R' : i > 0 ? 'L' : 'C'] = grp(K, 0, 0, 2 * k, h); add(new T.BoxGeometry(2.2 * k, 1.5 * k, 3.4 * k), mt, 0, 0, 0, h); add(new T.BoxGeometry(1.8 * k, 0.6 * k, 3 * k), dk, 0, -1 * k, 0.4 * k, h);
         [-1, 1].forEach(sx => { K.noSh(add(new T.SphereGeometry(0.3 * k, 6, 5), gl, sx * 0.8 * k, 0.4 * k, 1.4 * k, h)); cone(K, 0.3 * k, [sx * 0.7 * k, 0.6 * k, -1 * k], [sx * 1.4 * k, 1.8 * k, -2.8 * k], dk, h); }); return ng; });
       anims.push(t => { nk.forEach((ng, i) => { ng.rotation.z = 0.12 * Math.sin(t * 1.1 + i * 2.1 + ph); ng.rotation.x = 0.1 * Math.sin(t * 0.9 + i * 1.3 + ph); }); core.scale.setScalar(0.85 + 0.2 * Math.sin(t * 3)); });
-      K.beast(); return { top: 22 * k, ls: 7 }; }
+      K.beast(); return { top: 22 * k, ls: 7, parts: heads }; }
     // 진성 3 — 벤누 · 피닉스 에기 (피닉스 모형을 빌려 작게) · 칠흑/홍련의 불꽃
     if (/^피닉스$|^phoenix$/i.test(n)) return K.alias('피닉스', r, 0xd8401a);
     if (/벤누|bennu/i.test(n)) return K.alias('피닉스', r * 0.75, 0xff8a2a);
