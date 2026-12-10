@@ -182,7 +182,7 @@
               { s: '말벌 먼저', bm: { [HO]: P(165, 44) }, tg: DPS(HO), dur: 2 },
               { s: '다시 보스', tg: DPS(RF), mk: [] },
               { s: '직선 안으로', cast: '향기의 덫', by: RF, mv: { H2: P(235, 62), D3: P(235, 34) }, mk: ['H2'], mkc: '#f0c040', face: 235 },
-              { s: '빨아들임', cast: '흡입', by: RF, mv: { D3: P(235, 10) }, face: 235 },
+              { s: '빨아들임', cast: '흡입', by: RF, kb: { from: RF, who: ['D3'], d: -24 }, face: 235 }, // 보스 입 앞까지 끌려감
               { s: '먹힘', cast: '포식', by: RF, mk: ['D3'], mkc: '#c0a030', face: 235 },
               { s: '뱉음', cast: '방출', by: RF, mv: { D3: P(205, 30), H2: P(160, 26), T1: P(0, 40), T2: P(180, 26) }, mk: ['T1'], mkc: '#2f6fe4', face: 'T1' }
             ],

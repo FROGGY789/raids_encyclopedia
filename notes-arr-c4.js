@@ -728,8 +728,8 @@
               { s: '빠짐', cast: '심핵의 빛', by: GR, mv: { D2: P(240, 50) }, mvAfter: true, face: 180, mk: ['D2'], mkc: '#c04a4a' },
               { s: '남음', face: 180, mk: [] },
               { s: '무거운 충격', cast: '무거운 충격', by: GR, mv: { H2: P(170, 30), D2: P(190, 30) }, face: 180, mk: [] },
-              { s: '자력', cast: '자력', by: GB, mv: { D3: P(295, 50), D4: P(305, 33) }, mvAfter: true, face: 180, mk: ['D1'], mkc: '#4a6ac0' },
-              { s: '돌머리', cast: '돌머리', by: GG, tg: { T1: GG }, face: 180, mk: ['T1'], mkc: '#d24545' },
+              { s: '자력', cast: '자력', by: GB, kb: { from: GB, who: ['D3', 'D4'], d: -7, t: 0.5 }, face: 180, mk: ['D1'], mkc: '#4a6ac0' },
+              { s: '돌머리', cast: '돌머리', by: GG, tg: { T1: GG }, mv: { D3: P(295, 50), D4: P(305, 33) }, face: 180, mk: ['T1'], mkc: '#d24545' }, // 끌려온 자리에서 한 걸음 정리
               { s: '바위 우레', cast: '바위 우레', by: GG, face: 180, mk: ['T1'], mkc: '#d24545' },
               { s: '완전 파괴', cast: '완전 파괴', by: GG, face: 180, tint: { c: '#c86', a: 0.2 }, mk: ['H1', 'H2'], mkc: '#2e9e55' },
               { s: '메가플레어', cast: '메가플레어', by: NA, face: 180, tint: { c: '#ffd', a: 0.35 }, mk: [] }
@@ -799,7 +799,7 @@
             kp: ['대상 = 한쪽 끝', '파티 = 반대 끝'] },
 
           { h: '급강하 폭격: 용 둘이 먼저 · 하나는 나중 · 사이에 유성 폭풍 → 달라가브 강하', en: 'Divebomb · Meteor Stream · Dalamud Dive', cast: '급강하 폭격',
-            d: [...FLOOR3, NAEL1(0, 0), DRG(FH, 300, { gq: 2 }), DRG(IC, 90, { gq: 2 }), DRG(TW, 160, { gq: 4 }), ZQ(60, 70, 14, 1, 'warn', 1), ZQ(240, 70, 14, 1, 'warn', 1), ...[ZQ(60, 70, 14, 2, 'bad', 3), ZQ(240, 70, 14, 2, 'bad', 3)].map(o => Object.assign(o, { dl: 0.4 })),
+            d: [...FLOOR3, NAEL1(0, 0), DRG(FH, 300, { gq: 3, leave: 1 }), DRG(IC, 90, { gq: 3, leave: 1 }), DRG(TW, 160, { gq: 5, leave: 1 }), ZQ(60, 70, 14, 1, 'warn', 1), ZQ(240, 70, 14, 1, 'warn', 1), ...[ZQ(60, 70, 14, 2, 'bad', 3), ZQ(240, 70, 14, 2, 'bad', 3)].map(o => Object.assign(o, { dl: 0.4 })),
               ...[ZQ(100, 50, 8, 3, 'bad', 3), ZQ(260, 50, 8, 3, 'bad', 3), ZQ(140, 60, 8, 3, 'bad', 3), ZQ(220, 60, 8, 3, 'bad', 3)].map(o => Object.assign(o, { dl: 0.6 })),
               ZQ(140, 70, 14, 4, 'warn', 4), Object.assign(ZQ(140, 70, 14, 4, 'bad', 5), { dl: 0.5 }), Object.assign(ZQ(70, 50, 12, 5, 'bad'), { dl: 0.6 })],
             cap: '영웅 4단계는 인두질 대신 급강하 폭격 = 용이 한 명을 골라 그 자리에 내려찍음(넓은 원) · 용 둘이 먼저, 마지막 하나는 유성 폭풍 사이에 · 떨어지는 순서는 용신의 가호 때 자리로 정해짐 · 달라가브 강하 = T1 경감',
@@ -813,9 +813,9 @@
             ],
             seq: [
               { s: '반대쪽', mv: { H1: P(60, 70), D1: P(240, 70) }, face: 'T1', mk: ['H1', 'D1'], mkc: '#d06030' },
-              { s: '내려찍음', cast: '급강하 폭격', by: FH, bm: { [FH]: P(240, 70), [IC]: P(60, 70) }, mv: { H1: P(150, 34), D1: P(210, 34) }, mvAfter: true, mk: [] },
+              { s: '내려찍음', cast: '급강하 폭격', by: FH, fly: { [FH]: { m: 'jump', to: P(240, 70) }, [IC]: { m: 'jump', to: P(60, 70) } }, mv: { H1: P(150, 34), D1: P(210, 34) }, mvAfter: true, mk: [] },
               { s: '흩어짐', cast: '유성 폭풍', by: NA, mv: { H2: P(100, 50), D2: P(260, 50), D3: P(140, 60), D4: P(220, 60) }, mk: ['H2', 'D2', 'D3', 'D4'], mkc: '#7a5ab0' },
-              { s: '마지막', cast: '급강하 폭격', by: TW, mv: { D3: P(140, 70) }, bm: { [TW]: P(140, 70) }, mk: ['D3'], mkc: '#c0b040' },
+              { s: '마지막', cast: '급강하 폭격', by: TW, mv: { D3: P(140, 70) }, fly: { [TW]: { m: 'jump', to: P(140, 70) } }, mk: ['D3'], mkc: '#c0b040' },
               { s: 'T1 혼자', cast: '달라가브 강하', by: NA, mv: { T1: P(70, 50), D3: P(160, 40) }, bm: { [NA]: P(55, 46) }, face: 'T1', mk: ['T1'], mkc: '#d24545' }
             ],
             roles: [['강하 경감', ''], ['', ''], ['폭격 예시', ''], ['', ''], ['폭격 예시', ''], ['', ''], ['마지막 예시', ''], ['', '']],

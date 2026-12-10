@@ -34,9 +34,10 @@
         const fr = Kb.from !== undefined ? Kb.from : (f.by || boss); let src = null;
         if (typeof fr === 'string') { const u = !cur[fr] && unit(fr); src = cur[fr] || (u && u.p) || null; } else if (fr != null) src = pt(fr);
         if (!src && Kb.dir == null) src = [0, 0];
-        const d = Kb.d != null ? +Kb.d : 20, who = (Kb.who && Kb.who !== '*' ? [].concat(Kb.who) : R8).filter(r => r !== fr);
+        const W0 = Kb.who && Kb.who !== '*' ? [].concat(Kb.who) : null; // who 에 '*' 가 있으면 사람 전원(유닛 이름은 사람 자리에 영향 없음)
+        const d = Kb.d != null ? +Kb.d : 20, who = (W0 && !W0.includes('*') ? W0 : R8).filter(r => r !== fr);
         const moved = {}; who.forEach(r => { const s0 = cur[r]; if (!s0) return; const L = src ? Math.hypot(s0[0] - src[0], s0[1] - src[1]) : 0; if (Kb.r != null && src && L > +Kb.r) return;
-          let ux, uy; if (Kb.dir != null) [ux, uy] = P(+Kb.dir, 1); else if (L > 0.5) { ux = (s0[0] - src[0]) / L; uy = (s0[1] - src[1]) / L; } else { const l0 = Math.hypot(s0[0], s0[1]); [ux, uy] = l0 > 0.5 ? [s0[0] / l0, s0[1] / l0] : [0, 1]; }
+          let ux, uy; if (Kb.dir != null) { const a = +Kb.dir * Math.PI / 180; [ux, uy] = [Math.sin(a), -Math.cos(a)]; } else if (L > 0.5) { ux = (s0[0] - src[0]) / L; uy = (s0[1] - src[1]) / L; } else { const l0 = Math.hypot(s0[0], s0[1]); [ux, uy] = l0 > 0.5 ? [s0[0] / l0, s0[1] / l0] : [0, 1]; } // 방향(dir)은 P() 처럼 소수 한 자리로 반올림하지 않음(엔진과 같게)
           let dist = d < 0 && src && Kb.dir == null ? -Math.min(-d, Math.max(0, L - 4)) : d;
           if (dist > 0 && Kb.wall !== false) dist = Math.min(dist, edgeRun(s0, ux, uy, typeof Kb.wall === 'number' ? Kb.wall : null));
           moved[r] = [+(s0[0] + ux * dist).toFixed(1), +(s0[1] + uy * dist).toFixed(1)]; });
