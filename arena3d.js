@@ -1716,7 +1716,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const ROLEW = { '탱커': ['T1', 'T2'], '힐러': ['H1', 'H2'], '근딜': ['D1', 'D2'], '원딜': ['D3', 'D4'], '딜러': ['D1', 'D2', 'D3', 'D4'], 'MT': ['T1'], 'ST': ['T2'] };
       // 화면이 하나도 안 바뀌는 장면(이동·보스 이동·시전·새로 생기거나 사라지는 것 없음)도 그 줄을 강조로 보여 줌
       const moved = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5;
-      const changed = k => !!(STEPS[k].cast || STEPS[k].flyE || STEPS[k].kbP || STEPS[k].boltS || STEPS[k].dashE || STEPS[k].hitsS || STEPS[k].downE || STEPS[k].upE || STEPS[k].eatE || STEPS[k].formE || STEPS[k].domeS || STEPS[k].brkS || STEPS[k].rideE || pawnsE.some(e => moved(e.pos[k], e.pos[k - 1]) || e.paths[k]) || unitsE.some(e => moved(e.upos[k], e.upos[k - 1])) || ENT.some(e => e.at === k || e.goneAt === k || (e.pass && e.pass.some(p => p.at === k))));
+      const changed = k => !!(STEPS[k].cast || STEPS[k].flyE || STEPS[k].kbP || STEPS[k].boltS || STEPS[k].dashE || STEPS[k].hitsS || STEPS[k].downE || STEPS[k].upE || STEPS[k].eatE || STEPS[k].formE || STEPS[k].domeS || STEPS[k].brkS || STEPS[k].rideE || STEPS[k].beamS || STEPS[k].partE || STEPS[k].coilS || STEPS[k].pfE || (STEPS[k].formE && [...STEPS[k].formE.values()].some(F => F.lb != null)) || pawnsE.some(e => moved(e.pos[k], e.pos[k - 1]) || e.paths[k]) || unitsE.some(e => moved(e.upos[k], e.upos[k - 1])) || ENT.some(e => e.at === k || e.goneAt === k || (e.pass && e.pass.some(p => p.at === k))));
       for (let k = 1; k <= LAST; k++) if (STEPS[k].emph == null && !changed(k)) { const li = LINEMAP.indexOf(k); if (li >= 0) STEPS[k].emph = li; }
       STEPS.forEach((x, k) => {
         const li = x.emph != null ? x.emph : null; if (li == null) return;
@@ -3160,6 +3160,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         ...(DOMES.length ? { dome: DOMES.map(D => [D.k0, D.k1 === Infinity ? -1 : D.k1, D.key, D.r]) } : {}),
         ...(HASRIDE ? { ride: STEPS.map(x => x.rideR ? [...x.rideR].map(([pe, R]) => [pe.role || (items[pe.idx] || {}).b,(items[R.ue.idx] || {}).b, R.off.map(v => Math.round(v * 10) / 10)]) : null) } : {}),
         ...(EATS.length ? { eat: EATS.map(q => [q.k, (items[q.by.idx] || {}).b, (items[q.t.idx] || {}).b, Math.round(q.E.g * 100) / 100]) } : {}),
+        // 사람 방향 · 광선 · 부위 빛 · 휘감기 · 따라다니는 장판 · 처음부터 누움 · 쓰러지지 않고 사라짐 (17-c · 역시 쓰는 카드에만)
+        ...(PFROLES.size ? { pface: STEPS.map(x => x.pfE ? [...x.pfE].map(([r, v]) => [r, v]) : null) } : {}),
+        ...(HASBEAM ? { beam: STEPS.map(x => x.beamS ? x.beamS.map(b => [b.from, b.to]) : null) } : {}),
+        ...(HASPART ? { part: STEPS.map(x => x.partE ? [...x.partE].map(([e, S]) => [(items[e.idx] || {}).b, S.on]) : null) } : {}),
+        ...(HASCOIL ? { coil: STEPS.map(x => x.coilS ? 1 : 0) } : {}),
+        ...(FOLLOWZ.length ? { zon: FOLLOWZ.map(e => [e.at, e.goneAt == null ? null : e.goneAt, e.follow.key]) } : {}),
+        ...(ENT.some(e => (items[e.idx] || {}).dead) ? { dead: ENT.filter(e => (items[e.idx] || {}).dead).map(e => e.role || (items[e.idx] || {}).b) } : {}),
+        ...(ENT.some(e => e.kind === 'unit' && (items[e.idx] || {}).out) ? { out: ENT.filter(e => e.kind === 'unit' && (items[e.idx] || {}).out).map(e => [(items[e.idx] || {}).b, e.goneAt == null ? null : e.goneAt]) } : {}),
         ...(ENT.some(e => e.grow || e.sweep) ? { zfx: ENT.filter(e => e.grow || e.sweep).map(e => [e.at, e.grow ? 'grow' + (e.grow.w ? ':' + e.grow.n : '') : 'sweep']) } : {}) }; };
     if (camState) { camera.position.copy(camState.pos); controls.target.copy(camState.target); controls.update(); }
     else {
