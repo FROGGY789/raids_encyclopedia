@@ -1393,7 +1393,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const MITS = (seq && seq.length && meta && window.JamMit && window.JamMit.mitSteps) ? window.JamMit.mitSteps(meta.key, seq, window.JAM_JOBS || null) : {};
     if (seq && seq.length) {
       seq.forEach((f, si) => {
-        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mvAfter: f.mvAfter, face: f.face, tint: f.tint, zap: f.zap, mit: MITS[si + 1] || null, tilt: f.tilt, hop: f.hop });
+        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mvAfter: f.mvAfter, face: f.face, tint: f.tint, zap: f.zap, mit: MITS[si + 1] || null, tilt: f.tilt, hop: f.hop, sqi: si + 1 });
         extend();
         const i = STEPS.length - 1;
         if (f.mv && f.mv['*'] === 'home') pawnsE.forEach(e => { e.pos[i] = e.p0; });
@@ -1748,8 +1748,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           if (n && !pw.stk) { pw.stk = label(n, { color: '#fff', bg: col, size: 8 }); pw.stk.userData.n = n; pw.stk.position.set(7, pw.topY + 5, 0); pw.g.add(pw.stk); } }); }
       showMit(STEPS[i] && STEPS[i].mit, u);
       // 딜 대상: seq 의 tg:'가루다' 또는 {D1:'흑마', '*':'왕'} → 롤에서 대상까지 빨간 점선. 다음 tg 가 나올 때까지 유지('' = 끔)
-      let tg = null; for (let j = 0; j <= i; j++) if (STEPS[j].tg !== undefined) tg = STEPS[j].tg;
-      drawTargets(tg);
+      drawTargets(tgAt(i));
     }
     // 외생기 아이콘: 머리 위(이름표보다 위)에 떠서 살짝 통통 튐
     const mitTex = {};
@@ -1769,6 +1768,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         (by[e.role] || []).forEach((k, n, arr) => { const sp = mitIcon(e.g, k); sp.visible = true; sp.position.set((n - (arr.length - 1) / 2) * 10, 30 + Math.sin(performance.now() / 180) * 0.8, 0); const sc = 9 * (0.6 + 0.4 * Math.min(1, (u == null ? 1 : u) * 3)); sp.scale.set(sc, sc, 1); });
       });
     }
+    const tgAt = k => { let tg = null; for (let j = 0; j <= k; j++) if (STEPS[j].tg !== undefined) tg = STEPS[j].tg; return tg; };
     const tgPos = new Float32Array(16 * 6);
     const tgGeo = track(new T.BufferGeometry()); tgGeo.setAttribute('position', new T.BufferAttribute(tgPos, 3));
     const tgLine = new T.LineSegments(tgGeo, track(new T.LineDashedMaterial({ color: 0xff2d55, dashSize: 3, gapSize: 1.4, transparent: true, opacity: .95, depthTest: false })));
@@ -1935,11 +1935,16 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       return lineCount > 1 ? Math.round(i * LAST / (lineCount - 1)) : LAST;
     };
     let pickLine = -1;
-    function syncLines() {
+    // 그 장면에서 켜지는 줄: 그 장면에 걸린 첫 줄, 없으면 그 앞 장면들에 걸린 마지막 줄
+    const lineOnAt = (k, pick = -1) => {
       let on = -1;
-      if (pickLine >= 0 && lineStep(pickLine) === cur) on = pickLine;
-      else { for (let i = 0; i < lineCount; i++) if (lineStep(i) === cur) { on = i; break; } }
-      if (on < 0) for (let i = 0; i < lineCount; i++) if (lineStep(i) <= cur) on = i;
+      if (pick >= 0 && lineStep(pick) === k) on = pick;
+      else { for (let i = 0; i < lineCount; i++) if (lineStep(i) === k) { on = i; break; } }
+      if (on < 0) for (let i = 0; i < lineCount; i++) if (lineStep(i) <= k) on = i;
+      return on;
+    };
+    function syncLines() {
+      const on = lineOnAt(cur, pickLine);
       GLOW = on >= 0 && meta ? markRefs((meta.c.steps || [])[on]) : new Set();
       if (sideEl.dataset.mode !== 'steps') return;
       sideEl.querySelectorAll('ol.go li').forEach(li => li.classList.toggle('on', +li.dataset.i === on));
@@ -1972,7 +1977,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const b1 = document.createElement('b'); b1.textContent = stp.name === String(cur + 1) ? '' : stp.name;
       box.append(i1, b1, document.createTextNode(stp.cap));
       if (CONT) { const h = document.createElement('span'); h.className = 'a3d-nxt'; h.textContent = '← → 키로 장면 넘기기'; box.appendChild(h); }
-      { let tg = null; for (let j = 0; j <= cur; j++) if (STEPS[j].tg !== undefined) tg = STEPS[j].tg;
+      { const tg = tgAt(cur);
         if (tg) { const t = document.createElement('span'); t.className = 'tgt'; t.textContent = '딜 대상: ' + (typeof tg === 'string' ? tg : [...new Set(Object.values(tg))].map(v => String(v).replace(/#\d+$/, '')).join(' · ')); box.appendChild(t); } }
       if (stp.mit && stp.mit.length) { const t = document.createElement('span'); t.className = 'mit'; t.textContent = '🛡 외생기: ' + stp.mit.map(m => m.who + ' ' + m.name).join(' · '); box.appendChild(t); }
       // KEY POINT: 이 기믹의 핵심 패턴(첫 줄)과 처리(둘째 줄)
@@ -2467,6 +2472,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     else { renderStep(0, 1); progEl.style.width = (1 / STEPS.length * 100) + '%'; syncUI(); }
     renderCast(0, 0, false);
     showSel();
+    // 점검용(주소에 ?a3ddebug 가 있을 때만): 단계 이름 · 말/보스 위치 · 걷는 길 · 켜지는 줄 · 딜 대상 · 징을 꺼내 봄 (tools 회귀 비교용)
+    if (/a3ddebug/.test(location.search)) window.__a3dDump = () => { const r1 = v => v ? [Math.round(v[0] * 10) / 10, Math.round(v[1] * 10) / 10] : null;
+      return { key: meta && meta.key, n: STEPS.length, FIRST_SEQ, names: STEPS.map(x => x.name), sqi: STEPS.map(x => x.sqi == null ? null : x.sqi), emph: STEPS.map(x => x.emph == null ? null : x.emph),
+        lineOn: STEPS.map((_, k) => lineOnAt(k)), lineStep: Array.from({ length: lineCount }, (_, i) => lineStep(i)), seqMap: (meta && meta.c.seqMap) || null,
+        tg: STEPS.map((_, k) => tgAt(k)), mk: STEPS.map(x => x.mk == null ? null : x.mk), pdrop: PDROP.map(d => d.at != null ? d.at : Math.min(LAST, d.sq + 1)),
+        pawns: Object.fromEntries(pawnsE.map(e => [e.role, { pos: e.pos.map(r1), paths: STEPS.map((_, k) => e.paths[k] ? r1(e.paths[k][e.paths[k].length - 1]) : null) }])),
+        units: unitsE.map(e => ({ b: (items[e.idx] || {}).b || (items[e.idx] || {}).m || '', upos: e.upos.map(r1), upaths: STEPS.map((_, k) => e.upaths && e.upaths[k] ? r1(e.upaths[k][e.upaths[k].length - 1]) : null) })),
+        ent: ENT.map(e => [e.kind, e.at, e.goneAt == null ? null : e.goneAt]) }; };
     if (camState) { camera.position.copy(camState.pos); controls.target.copy(camState.target); controls.update(); }
     else {
       const [qp, qt] = VIEWS.quarter();
