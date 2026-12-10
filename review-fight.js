@@ -1514,6 +1514,9 @@
         // 기믹 실수가 아닌 사망: 죽기 전 8초 동안 힐러가 회복할 여유가 있었나 (ACT 기록일 때만 · healCtx)
         let hv = null, ded = [];
         if (cat !== 'mech' && HJ) { try { hv = HJ.judge(d, kb, ev, c, { mit, en, tank, n, kbn }); } catch (e) { S.diag.healErr = e.message; } }
+        // 마지막 공격의 기믹 판정이 「확인 필요」(공략 자리 기준이 없거나 위치 기록 부족)면, 자리 실수였을 수 있으므로 힐러 감점도 보류
+        const kv = c && c.v ? vOf(c, d.id) : null;
+        if (hv && kv && kv.v === 'q' && (hv.v === 'slack' || hv.v === 'alloc')) { cat = 'q'; why = `「${kbn}」 기믹 판정이 확인 필요라 회복 판정도 보류함(감점 없음)`; hv = Object.assign({}, hv, { v: 'q', ded: [], why: hv.why.replace(/^회복 여유가 있었음|^회복 대상 배분/, '참고') }); }
         if (hv) {
           if (hv.v === 'slack') { cat = 'heal'; why = hv.why; ded = hv.ded; }
           else if (hv.v === 'alloc') { cat = 'alloc'; why = hv.why; ded = hv.ded; }

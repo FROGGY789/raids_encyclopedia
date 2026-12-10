@@ -26,8 +26,18 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
 (function () {
   if (window.JAM_MECH) return;
   // ① 사람이 확인한 성격 (z: 던전 이름 · n: 기술 이름 · k: 성격 · why: 화면 설명)
+  // pos: 공략에 적힌 서 있을 자리로 위치 판정 (전원 공격·쉐어·산개처럼 맞는 게 정상인 기술에서 「서 있으면 안 되는 자리」만 실수)
+  //   at 'xy' = 정해진 지점(xy, 게임 좌표 m)에서 in m 안 · at 'hit' = 그 기술이 떨어진 지점(다시보기 기록 er)에서 in m 안
+  //   lab 기술 · miss 실수 문장 · ok 정상 문장 · tgtQ 징 대상자는 빠져나갈 틈이 짧아 「확인 필요」
+  //   pos 가 없는 기술은 「다른 사람보다 몇 배 세게 맞음」 같은 추정으로 실수를 정하지 않고 확인 필요로 둠
   const R = [
-    { z: /침공편\s*\(4\)|침공편 4|second coil.*turn 4/i, n: /^운석 낙하$|^meteor( impact)?$/i, k: 'raid', why: '별조각 운석 = 전원이 거리 비례로 맞는 공격 · 정석은 가운데에 뭉쳐서 맞기' },
+    // 공략(별조각 카드): 징 대상만 꼬리 자리로 · 나머지는 가운데 대기 · 떨어지는 곳 바로 옆 = 즉사.
+    //   다만 로그의 운석 기록(er)은 떨어진 지점이 아니라 맞은 사람 자리라서 「떨어진 곳에서 몇 m」를 알 수 없음 → 자리 판정 없이 확인 필요
+    { z: /침공편\s*\(4\)|침공편 4|second coil.*turn 4/i, n: /^운석 낙하$|^meteor( impact)?$/i, k: 'raid', why: '별조각 운석 = 전원이 거리 비례로 맞는 공격 · 공략은 징 대상만 꼬리 자리로, 나머지는 가운데에서 대기' },
+    // 공략(3단계 천지 붕괴 카드): 기둥은 경기장 가운데(0, 0)에 떨어짐 · 전원 B(가운데 남쪽)에서 맞고 알맞게 밀림 · 기둥 바로 옆 = 즉사
+    //   로그: 기둥 기록은 모두 (0, 0) · 공략대로 B에 선 사람은 가운데에서 5~7m → 3m 안을 「기둥 떨어지는 자리」로 봄
+    { z: /침공편\s*\(4\)|침공편 4|second coil.*turn 4/i, n: /^천지\s?붕괴$|^heavensfall$/i, k: 'raid', conf: 'high', why: '3단계 가운데 기둥 낙하 · 거리 비례 피해 + 바깥 넉백 · 공략은 B(가운데 남쪽)에서 맞기',
+      pos: { at: 'xy', xy: [0, 0], in: 3, lab: '천지 붕괴', miss: '기둥 떨어지는 자리(가운데)에 서 있음', how: '공략: B(가운데 남쪽)에서 맞기', ok: '공략 자리(B 쪽)에서 맞음 — 정상' } },
     // 로그로 확인(12월 침공편 4층 13판): 흉조의 부리(탱커) → 0.5초 뒤 「흉조의 독」 12초 → 끝나는 순간 대상자 둘레에 「흉조의 비상」(시전 바 없음 · 다른 시전자)
     { z: /침공편\s*\(4\)|침공편 4|침공편\s*\(영웅\)\s*4|second coil.*turn 4/i, n: /^흉조의 비상$|^raven'?s ascent$/i, k: 'carrier', who: '흉조의 독', conf: 'high',
       why: '흉조의 독(흉조의 부리를 맞은 탱커에게 12초)이 끝나는 순간 대상자 둘레에서 터지는 폭발 — 대상자가 맞는 것은 정상', miss: '흉조의 독: 파티 반대쪽(북)으로 빠지기' }
@@ -131,7 +141,7 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
     n = nm(n); o = o || {};
     if (!n || AUTO.test(n)) return { k: 'auto', src: 'name' };
     try { const AF = window.JamActFight; if (o.sum && AF && AF.friendly && AF.friendly(o.sum)(n)) return { k: 'auto', src: 'friendly', why: '우리 편 기술' }; } catch (e) { }
-    const r = rule(zone, n); if (r) return { k: r.k, src: r.src, why: r.why, who: r.who || '', miss: r.miss || '', conf: r.conf || 'high', cnt: r.cnt || 1, many: !!r.many };
+    const r = rule(zone, n); if (r) return { k: r.k, src: r.src, why: r.why, who: r.who || '', miss: r.miss || '', conf: r.conf || 'high', cnt: r.cnt || 1, many: !!r.many, pos: r.pos || null };
     if (FORCED.test(n)) return { k: 'tgt', src: 'name', why: '대상을 찍어서 거는 기믹' };
     if (!o.local) return fromCard(zone, n) || { k: 'unknown', src: '' };
     const sr = statRaid(zone, n); if (sr) return sr;
@@ -167,10 +177,23 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   function geoOf(sum, aid, rid) {
     rid = rid || (x => String(x));
     if (!sum || !sum.pos) return sum && sum.players ? { carriers: carriersOf(sum, rid) } : {}; aid = aid || (x => String(x));
-    const at = (arr, t) => { if (!arr || !arr.length) return null; let b = null; for (const q of arr) { if (q[0] * 1000 > t) break; b = q; } return b ? [b[1], b[2]] : null; };
+    const at = (arr, t) => { if (!arr || !arr.length) return null; let b = null; for (const q of arr) { if (q[0] * 1000 > t) break; b = q; } return b ? [b[1], b[2], t / 1000 - b[0]] : null; }; // [x, y, 기록 뒤 지난 초]
     const bid = ((sum.enemies || []).find(e => e.boss) || (sum.enemies || [])[0] || {}).id;
     return { carriers: carriersOf(sum, rid), pos: (id, t) => at(sum.pos[aid(id)], t), boss: t => bid ? at(sum.pos[bid], t) : null,
       marked: (id, t) => (sum.mk || []).some(q => String(q[1]) === String(aid(id)) && q[0] <= t + 300 && t - q[0] < 9000) };
+  }
+  // 공략 자리 판정: ['miss'|'ok'|'q', 문장]
+  function posJudge(C, N, id) {
+    const P = N.pos, p = C.pos && C.pos(id, C.t - 200);
+    if (!p) return ['q', `${P.lab} — 위치 기록이 없어 공략 자리 판정을 하지 않음`];
+    if (p[2] != null && p[2] > 2) return ['q', `${P.lab} — 맞을 때와 가까운 위치 기록이 없어(${p[2].toFixed(1)}초 전 기록) 공략 자리 판정을 하지 않음`];
+    let d;
+    if (P.at === 'hit') { const E = ((C.sum && C.sum.er) || []).filter(r => nm(r[1]) === nm(C.n) && Math.abs(r[0] - C.t) <= 1500 && r[3] != null && r[4] != null);
+      if (!E.length) return ['q', `${P.lab} — 떨어진 자리 기록이 없어 공략 자리 판정을 하지 않음`]; d = Math.min(...E.map(r => Math.hypot(p[0] - r[3], p[1] - r[4]))); }
+    else d = Math.hypot(p[0] - P.xy[0], p[1] - P.xy[1]);
+    const m = `(${P.at === 'hit' ? '떨어진 곳' : '가운데'}에서 ${d.toFixed(1)}m)`;
+    if (d < P.in) { if (P.tgtQ && C.marked && C.marked(id, C.t)) return ['q', `${P.lab} 징 대상자 — 떨어지는 자리에서 ${d.toFixed(1)}m · 빠져나갈 틈이 짧아 판정하지 않음`]; return ['miss', `${P.miss}${m}${P.how ? ' — ' + P.how : ''}`]; }
+    return ['ok', `${P.ok} ${m}`];
   }
   function verdict(C) {
     const out = new Map(), N = nature(C.zone, C.n, { g: C.g, sum: C.sum }), k = N.k, hit = C.hits.length, alive = Math.max(C.alive || 0, hit);
@@ -217,9 +240,11 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
         // 산개 징 겹침: 같은 순간(1.2초 묶음)에 한 사람이 두 번 이상 맞음 = 다른 사람 징과 겹침 (한 번만 맞은 사람이 있을 때만 — 원래 여러 번 때리는 기술 제외)
         if (k === 'spread' && (h.cnt || 1) >= 2 && C.hits.some(x => x.cnt === 1)) { const w = C.hits.filter(x => x.id !== id && x.cnt >= 2).map(x => C.name ? C.name(x.id) : '').filter(Boolean);
           return put(id, 'miss', `산개 징이 겹쳐서 ${h.cnt}번 맞음${w.length ? ` — ${w.join('·')}${w.length > 1 ? '와' : JO2(w[0])} 자리가 겹침` : ''} · 징이 터지기 전에 정해 둔 자기 자리로 흩어지기`); }
+        if (N.pos) { const r = posJudge(C, N, id); return put(id, r[0], r[1]); } // 공략에 적힌 자리 기준
         const oth = C.hits.filter(x => x.id !== id && x.amt > 0).map(x => x.amt), m = med(oth), M = mx(id);
+        // 공략에 자리 기준이 없는 기술: 세게 맞았어도 실수로 정하지 않고 확인 필요(감점 없음)
         if (oth.length >= 2 && m > 0 && h.amt >= m * 1.8 && (!M || h.amt >= M * 0.25))
-          return put(id, 'miss', `${KO[k]}인데 다른 사람보다 ${(h.amt / m).toFixed(1)}배 세게 맞음 — ${k === 'spread' ? '산개 자리가 겹침' : k === 'stack' ? '무리에서 떨어져 혼자 맞음' : '공격 중심(떨어지는 자리·가운데) 가까이 있었음'}`);
+          return put(id, 'q', `${KO[k]}인데 다른 사람보다 ${(h.amt / m).toFixed(1)}배 세게 맞음 — ${k === 'spread' ? '산개 자리가 겹쳤을 수 있음' : k === 'stack' ? '무리에서 떨어져 혼자 맞았을 수 있음' : '공격 중심(떨어지는 자리·가운데) 가까이 있었을 수 있음'} · 공략에 서 있을 자리 기준이 없어 실수로 정하지 않음`);
         if (k === 'stack' && hit <= 2 && alive >= 4) return put(id, 'ok', '뭉쳐 맞는 공격을 혼자·둘이 맞음 — 맞은 사람은 대상자라 실수 아님 (안 모인 사람 탓)');
         return put(id, 'ok', N.why || `${KO[k]} — 맞는 게 정상`);
       }
