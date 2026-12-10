@@ -1,0 +1,348 @@
+/* market-tour.js — 💰 장터 「사용법 둘러보기」
+ *
+ * market.js 가 ❓(튜토리얼) · 「❓ 이 탭 보기」를 누르거나, 이 브라우저에서 장터를 처음 열 때 한 번만 받음.
+ *   처음 창: 🧭 장터 처음이에요? → 길 3개(짧은 둘러보기) · ▶ 9단계 전체 · 이 탭만 보기 · 다음에 할게요
+ *   한 단계: 그 탭으로 실제로 넘어가서 짚는 곳만 밝게(흰 테두리 + 보라 빛) + 유리 말풍선 (몸통 + 꼬리 = 한 줄 패스)
+ *   폰(≤600px): 말풍선이 아래에 붙음(꼬리 없음) · 짚는 곳은 화면 위쪽으로 올림
+ * 어두운 막은 말풍선 밖 클릭을 전부 막음 (눌러도 아무 일 없음) · ✕ · Esc · 「다음에 할게요」로 언제든 끝.
+ */
+(function () {
+  'use strict';
+  const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PHONE = () => matchMedia('(max-width:600px)').matches;
+  const TABN = { price: '🔎 시세 검색', craft: '⚒️ 제작 수익', gather: '⛏️ 채집', exchange: '🪙 교환', track: '📈 재료 트래킹', cart: '🛒 장바구니', fav: '⭐ 즐겨찾기', set: '⚙️ 내 설정' };
+  const css = `
+.mt-ov{position:fixed;inset:0;z-index:72;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;color:#16151a;--pu:#4b3bd6;--ac:#221d3d;--sub:#6f6c78;--line:#e7e4ef}
+.mt-ov *{box-sizing:border-box}
+.mt-blk{position:absolute;inset:0;background:transparent;cursor:default}
+.mt-blk.full{background:#120f24a6}
+.mt-ring{position:fixed;left:0;top:0;width:0;height:0;border-radius:14px;pointer-events:none;box-shadow:0 0 0 4px #fff,0 0 0 10px #8b7cff70,0 0 34px 12px #8b7cff66,0 0 0 200vmax #120f24a6;transition:left .32s cubic-bezier(.3,.9,.3,1),top .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1),height .32s cubic-bezier(.3,.9,.3,1),opacity .2s}
+.mt-ring[hidden]{display:none}
+.mt-bub{position:fixed;left:0;top:0;outline:none}
+.mt-bub.in{animation:mtIn .26s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes mtIn{from{opacity:0;transform:translateY(6px) scale(.97)}}
+.mt-bub>svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.mt-bub .mt-glass{position:absolute;left:0;top:0;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);pointer-events:none}
+.mt-bub .mt-in{position:absolute;padding:16px 18px 13px}
+.mt-bub.sheet{left:12px!important;right:12px;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom));width:auto!important;border-radius:22px;background:#ffffffe6;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid #fff;box-shadow:0 24px 60px -18px #000a,inset 0 1px 0 #fff;max-height:62vh;overflow:auto}
+.mt-bub.sheet>svg,.mt-bub.sheet .mt-glass{display:none}
+.mt-bub.sheet .mt-in{position:static;padding:14px 16px 12px}
+.mt-no{font-size:11.5px;font-weight:800;color:var(--pu);letter-spacing:.04em;padding-right:30px}
+.mt-h{margin:4px 0 6px;font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.35;padding-right:24px}
+.mt-p{margin:0;font-size:13.5px;line-height:1.65;color:#2e2a40}
+.mt-ex{margin-top:8px;font-size:12.5px;line-height:1.6;background:#f4f2fbd9;border-radius:10px;padding:7px 10px;color:#4b4760}
+.mt-nav{display:flex;align-items:center;gap:8px;margin-top:12px}
+.mt-dots{flex:1;display:flex;gap:4px;flex-wrap:wrap;min-width:0}
+.mt-dots i{width:7px;height:7px;border-radius:50%;background:#d6d1e8;transition:width .25s}.mt-dots i.on{background:var(--pu);width:18px;border-radius:999px}.mt-dots i.done{background:#a89ff0}
+.mt-ov button{font:inherit;cursor:pointer;border:0;margin:0}
+.mt-ov button:focus-visible{outline:2px solid var(--pu);outline-offset:2px}
+.mt-b{font-size:12.5px;font-weight:800;padding:8px 12px;border-radius:10px;background:#f1eff8;color:#3b3752;white-space:nowrap}
+.mt-b.pr{background:var(--ac);color:#fff}
+.mt-b[disabled]{opacity:.4;cursor:default}
+.mt-x{position:absolute;right:10px;top:10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#f3f1f8;color:#6f6c78;font-size:13px;font-weight:800;line-height:1;z-index:1}
+.mt-x:hover{background:#e9e6f3;color:#16151a}
+.mt-bub .mt-x{right:8px;top:8px}
+.mt-keys{font-size:11.5px;color:var(--sub);margin-top:8px}
+.mt-kb{display:inline-block;border:1px solid #d6d1e8;border-bottom-width:2px;border-radius:6px;padding:0 5px;font-size:11px;font-weight:800;background:#fff;color:#4b4760;line-height:1.5}
+.mt-modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:26px 26px 20px;border-radius:26px;background:#ffffffe6;-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border:1px solid #fff;box-shadow:0 30px 80px -20px #000a,inset 0 1px 0 #fff;text-align:center;outline:none}
+.mt-modal.in{animation:mtPop .3s cubic-bezier(.2,.9,.3,1.15) both}@keyframes mtPop{from{opacity:0;transform:translate(-50%,-46%) scale(.96)}}
+.mt-modal .big{font-size:40px;line-height:1.1}
+.mt-modal h2{margin:6px 0 6px;font-size:22px;font-weight:800;letter-spacing:-.03em}
+.mt-modal p{color:#4b4760;font-size:14px;line-height:1.7;margin:0}
+.mt-route{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 4px;text-align:left}
+.mt-route button{display:block;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:10px 11px;font-size:12px;line-height:1.5;color:#4b4760;transition:transform .15s,box-shadow .15s,border-color .15s}
+.mt-route button:hover{transform:translateY(-2px);border-color:#cfc6ff;box-shadow:0 10px 24px -14px #4b3bd6}
+.mt-route b{display:block;font-size:13.5px;margin:2px 0 3px;color:#16151a}
+.mt-route small{display:block;margin-top:4px;color:var(--pu);font-weight:700;font-size:11.5px}
+.mt-act{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+.mt-skip{background:none!important;color:var(--sub);text-decoration:underline;text-underline-offset:3px;font-size:12.5px;font-weight:600;padding:8px 6px}
+.mt-end .mt-route{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){.mt-route,.mt-end .mt-route{grid-template-columns:minmax(0,1fr)}.mt-modal{padding:22px 18px 16px}.mt-modal .big{font-size:34px}.mt-modal h2{font-size:20px}.mt-route button{padding:9px 11px}.mt-keys{display:none}}
+@media(prefers-reduced-motion:reduce){.mt-ov *,.mt-ring{animation:none!important;transition:none!important}}
+@media(prefers-color-scheme:dark){
+.mt-ov{color:#eceaf3;--sub:#a09cb0;--line:#34313f;--ac:#cfc6ff;--pu:#b3a8ff}
+.mt-modal,.mt-bub.sheet{background:#1f1d28e6;border-color:#3a3650}
+.mt-p,.mt-modal p{color:#d6d2e4}.mt-ex{background:#2a2734d9;color:#c9c5d8}
+.mt-b{background:#2e2b3a;color:#e4e0f0}.mt-b.pr{color:#16151a}.mt-x{background:#2e2b3a;color:#c9c5d8}
+.mt-route button{background:#24212e;color:#c9c5d8}.mt-route b{color:#eceaf3}.mt-kb{background:#24212e;color:#c9c5d8;border-color:#3a3650}
+.mt-dots i{background:#3a3650}}
+`;
+  let st = null;
+  function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
+
+  /* ---------- 말풍선 모양: 둥근 몸통 + 유선형 꼬리 = 한 줄 패스 (hub.js 말풍선과 같은 생각) ----------
+   * 아래쪽 꼬리로 그린 다음 점만 옮겨서 위 · 왼쪽 · 오른쪽 꼬리도 만듦 (모서리는 원호 대신 곡선이라 뒤집어도 안 깨짐) */
+  const TL = 16, K = 0.5523;
+  function bubPath(W, H, side, at) {
+    const vert = side === 'top' || side === 'bottom', w = vert ? W : H, h = vert ? H : W;
+    const R = Math.min(18, h / 2, w / 2), tx = Math.max(R + 15, Math.min(w - R - 15, at));
+    // 아래 꼬리 기준 점들 (몸통 0..w × 0..h, 꼬리 끝 = (tx, h + TL))
+    const seg = [
+      ['M', R, 0], ['L', w - R, 0], ['C', w - R + K * R, 0, w, R - K * R, w, R], ['L', w, h - R], ['C', w, h - R + K * R, w - R + K * R, h, w - R, h],
+      ['L', tx + 15, h], ['C', tx + 7, h, tx + 2.5, h + TL * 0.45, tx, h + TL], ['C', tx - 1.5, h + TL * 0.5, tx - 6, h, tx - 15, h],
+      ['L', R, h], ['C', R - K * R, h, 0, h - R + K * R, 0, h - R], ['L', 0, R], ['C', 0, R - K * R, R - K * R, 0, R, 0]
+    ];
+    // 옮기기: bottom 그대로 · top = 위아래 뒤집기 · right = x↔y · left = x↔y 후 좌우 뒤집기
+    const map = (x, y) => side === 'bottom' ? [x, y] : side === 'top' ? [x, h + TL - y] : side === 'right' ? [y, x] : [h + TL - y, x];
+    let d = '';
+    for (const s of seg) { d += s[0]; for (let i = 1; i < s.length; i += 2) { const p = map(s[i], s[i + 1]); d += (i > 1 ? ' ' : '') + p[0].toFixed(1) + ',' + p[1].toFixed(1); } d += ' '; }
+    return d + 'Z';
+  }
+
+  /* ---------- 단계 ---------- */
+  const visible = el => {
+    if (!el || !el.isConnected) return false;
+    const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false;
+    if (el.closest('[hidden]')) return false;
+    // 폰 · 좁은 화면에선 상세(.det)가 아래 시트라 닫혀 있으면 안 보임
+    if (el.closest('.mkc .det') && matchMedia('(max-width:960px)').matches && !el.closest('.det.open')) return false;
+    return true;
+  };
+  const q = s => typeof s === 'function' ? s() : document.querySelector('.jmk ' + s);
+  const secHas = (root, word) => () => { const r = document.querySelector('.jmk ' + root); if (!r) return null; return [...r.querySelectorAll('.sec')].find(x => x.textContent.indexOf(word) >= 0) || null; };
+  const isEmpty = s => () => !!document.querySelector('.jmk ' + s);
+  const S = {
+    time: { tab: null, sel: ['.top .upd'], h: '시세는 매시간 새로 받아요', p: '「<b>n분 전 시세</b>」는 마지막으로 시세를 받은 때예요. <b>매시간</b> 새 시세로 바뀌어요.', ex: '점이 초록이면 최신, 노랑이면 3시간 넘게 그대로인 거예요. 마우스를 올리면 받은 시각이 나와요.' },
+    price: { tab: 'price', sel: ['.mkp .sbox'], h: '템 이름으로 시세 찾기', p: '이름 일부나 <b>초성</b>(ㅇㅎㅁㅈ)으로도 찾아요. 고르면 한국 서버 5곳의 <b>서버별 최저가</b> · 매물 수 · 14일 판매가가 한 번에 나와요.', ex: '예: 「암흑물질」 → 👑 표시가 제일 싼 서버예요.' },
+    price2: { tab: 'price', sel: ['.mkp .stab', '.mkp .welcome', '.mkp .res'], h: '서버별로 비교해요', p: '고른 템은 제일 싼 매물 5개, <b>서버별 최저가</b>, 최근 14일 시세 흐름이 같이 나와요.', ex: '아래 「☆ 즐겨찾기」 · 「📈 재료 트래킹에 담기」로 지켜볼 수도 있어요.' },
+    set: { tab: 'set', sel: ['.sets>section:nth-child(1)', '.sets'], h: '계산 기준부터 맞춰요', p: '<b>기준 서버</b> · 판매 품질(<b>NQ / HQ</b>) · 판매 도시(세금)를 고르고, 아래에서 내 <b>제작 · 채집 레벨</b>을 넣어요. 먼저 맞춰 두면 계산이 나한테 맞아요.', ex: '이 브라우저에만 저장돼요. 로그인 필요 없어요.' },
+    set2: { tab: 'set', sel: ['.sets>section:nth-child(2)', '.sets'], h: '내 제작 레벨 넣기', p: '직업마다 레벨을 넣으면 그보다 높은 레시피는 순위에서 빠져요.', ex: '「전부 100」 · 「전부 90」 버튼으로 한 번에 바꿀 수도 있어요.' },
+    set3: { tab: 'set', sel: ['.sets>section:nth-child(3)', '.sets'], h: '내 채집 레벨 넣기', p: '채집도 똑같아요. 내가 못 캐는 건 ⛏️ 채집 순위에서 빠져요.' },
+    craft: { tab: 'craft', sel: ['.mkc .list .row[data-id]', '.mkc .list'], h: '뭘 만들면 남는지 한 줄로', p: '<b>1개당 남는 돈</b> = 판매가 − 재료비 − 세금이에요. <b>팔리는 속도</b>(하루 n개)가 클수록 빨리 팔려요.', ex: '줄 끝 <b>+</b> 를 누르면 🛒 장바구니에, 줄을 누르면 상세가 열려요. 상세의 <b>☆ 즐겨찾기</b>는 ⭐ 즐겨찾기 탭으로 가요.' },
+    craftHero: { tab: 'craft', sel: ['.mkc .hero .best', '.mkc .hero'], h: '지금 제일 남는 장사', p: '맨 위 카드가 지금 기준으로 <b>제일 남는 템</b>이에요. 누르면 바로 상세가 열려요.', ex: '재료는 사기 · 만들기 · 채집 중 제일 싼 길로 계산해요.' },
+    craftTools: { tab: 'craft', sel: ['.mkc .tools'], h: '서버 · 품질 바로 바꾸기', p: '이름 · 초성으로 찾고, <b>서버</b>와 <b>NQ / HQ</b>를 여기서 바로 바꿔 볼 수 있어요.', ex: '아래 「⚙ 필터 바꾸기」로 판매량 · 최소 이익 같은 조건도 고쳐요.' },
+    gather: { tab: 'gather', sel: ['.mkc .list .row[data-id]', '.mkc .list'], h: '캐서 팔면 얼마', p: '캐서 바로 팔면 <b>1개에 얼마</b> 남는지(판매세 뺀 값)와 하루 몇 개 팔리는지 순위예요. 내 채집 레벨로 캘 수 있는 것만 나와요.', ex: '줄을 누르면 상세에 「🔨 이걸로 만들면」 — 이 재료로 만들어 팔면 얼마인지도 나와요.' },
+    gather2: { tab: 'gather', sel: [secHas('.mkc .det', '이걸로 만들면'), '.mkc .det', '.mkc .hero .best'], h: '「🔨 이걸로 만들면」', p: '캐서 그냥 파는 것보다 <b>만들어 팔면</b> 더 남는지 상세에서 바로 비교해요.', ex: '상세의 <b>☆ 즐겨찾기</b>로 자주 캐는 템을 모아 둘 수 있어요.' },
+    exchange: { tab: 'exchange', sel: ['.mkx-mode'], h: '화폐 1개당 몇 길', p: '군표 · 화폐 · 석판으로 바꿔서 팔면 <b>화폐 1개당 몇 길</b>인지 순위예요. 위 스위치로 「교환템 팔기」 · 「교환 재료로 만들기」를 바꿔요.' },
+    exchange2: { tab: 'exchange', sel: ['.mkc .list .row[data-id]', '.mkc .list'], h: '오른쪽 숫자 = 화폐 1개당', p: '줄 끝 숫자가 화폐 1개를 써서 남는 길이에요. 꼬리표에 「몇 개 → 몇 개」 교환 비율이 붙어 있어요.', ex: '줄을 누르면 교환 장소까지 나와요.' },
+    track: { tab: 'track', sel: ['.mkt .hero', '.mkt .emp', '.mkt .t-main'], h: '재료, 지금 살 때일까?', p: '담아 둔 재료마다 14일 가격으로 판단해요. 🟢 <b>살 때</b> · 🟡 <b>보통</b> · 🔴 <b>기다려</b>.', ex: () => isEmpty('.mkt .emp')() ? '아직 비어 있으면 아래 칩을 눌러 많이 쓰는 재료를 바로 담아 볼 수 있어요.' : '🔴 이면 급하지 않을 때 조금 기다렸다 사는 게 좋아요.' },
+    track2: { tab: 'track', sel: ['.mkt .det .tch', '.mkt .det .facts', '.mkt .hero', '.mkt .emp'], h: '가격 띠 = 보통 가격대', p: '그래프의 <b>연보라 띠</b>가 평소 가격대예요. 지금 최저가가 띠보다 아래면 쌀 때, 위면 비쌀 때예요.', ex: () => isEmpty('.mkt .emp')() ? '재료를 하나 담으면 오른쪽(폰은 누르면 아래)에 그래프가 나와요.' : null },
+    track3: { tab: 'track', sel: ['.mkt .det .plan', '.mkt .hero', '.mkt .emp'], h: '🛒 구매 계획', p: '필요 수량을 넣으면 <b>어느 서버에서 몇 개</b> 사면 제일 싼지 싼 매물부터 골라 줘요.', ex: '말도 안 되게 싼 미끼 매물은 빼고 계산해요.' },
+    cart: { tab: 'cart', sel: ['.mcart .side', '.mcart .emp'], h: '서버별 장보기 목록', p: '담은 완성품의 재료를 <b>서버별</b>로 모아 줘요. 산 건 <b>체크</b>하고, 가진 만큼 수량을 고칠 수 있어요.', ex: () => isEmpty('.mcart .emp')() ? '비어 있으면 ⚒️ 제작 수익에서 <b>+</b> 로 담아요.' : '📋 복사 · 텍스트로 받기 · 목록 저장도 돼요.' },
+    cart2: { tab: 'cart', sel: ['.mcart .ck4', '.mcart .emp'], h: '다 만들어 팔면 얼마', p: '재료 다 사는 값, 다 팔면 받는 돈(세금 뺀 값), <b>예상 남는 돈</b>을 합쳐서 보여 줘요.', ex: '완성품마다 만들 횟수를 바꾸면 바로 다시 계산해요.' },
+    fav: { tab: 'fav', sel: ['.mfav .fk4', '.mfav .emp'], h: '자주 하는 것 모아 보기', p: '<b>☆</b> 로 담은 완성품 · 채집물 · 교환템을 한곳에서 남는 돈 · 시세 변화 · 재료 상태로 봐요.', ex: '줄을 누르면 재료와 📝 <b>메모</b>가 펼쳐져요 (이 브라우저에만 저장).' },
+    fav2: { tab: 'fav', sel: ['.mfav .fcard', '.mfav .fchips', '.mfav .emp'], h: '메모 · 바로 담기', p: '줄을 누르면 재료(1회)와 <b>메모</b> 칸이 나와요. 🛒 버튼으로 장바구니에 바로 담을 수도 있어요.', ex: () => isEmpty('.mfav .emp')() ? '비어 있으면 아래 추천 완성품을 눌러 바로 담아 볼 수 있어요.' : null }
+  };
+  const FULL = ['time', 'price', 'set', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav'];
+  const ROUTES = {
+    money: { e: '💰', t: '돈 되는 제작 찾기', d: '⚙️ 내 설정 → ⚒️ 제작 수익 → 🛒 장바구니', steps: ['set', 'set2', 'craft', 'cart'] },
+    gather: { e: '⛏️', t: '캐서 팔기', d: '⛏️ 채집 → ⭐ 즐겨찾기', steps: ['gather', 'gather2', 'fav'] },
+    cheap: { e: '📉', t: '재료 싸게 사기', d: '📈 재료 트래킹 → 🛒 장바구니', steps: ['track', 'track2', 'track3', 'cart'] }
+  };
+  const MINI = { price: ['price', 'price2'], craft: ['craftHero', 'craft', 'craftTools'], gather: ['gather', 'gather2'], exchange: ['exchange', 'exchange2'], track: ['track', 'track2', 'track3'], cart: ['cart2', 'cart'], fav: ['fav', 'fav2'], set: ['set', 'set2', 'set3'] };
+
+  /* ---------- 상태 ---------- */
+  let A = null, ov = null, blk = null, ring = null, box = null, list = null, idx = 0, kind = '', prevFocus = null, tick = 0, mo = null;
+  let cur = null; // { el, rank, t0, scrolled, last }
+  const host = () => (A && A.host && A.host()) || document.querySelector('.jmk-host');
+  const curTab = () => (A && A.tab && A.tab()) || ((document.querySelector('.jmk .seg .on') || {}).dataset || {}).tab || 'craft';
+
+  function build() {
+    addCss();
+    if (ov && ov.isConnected) return;
+    ov = document.createElement('div'); ov.className = 'mt-ov'; ov.setAttribute('role', 'presentation');
+    ov.innerHTML = '<div class="mt-blk"></div><div class="mt-ring" hidden></div><div class="mt-pane"></div>';
+    blk = ov.firstChild; ring = ov.children[1]; box = ov.children[2];
+    // 어두운 곳 클릭: 아무 일 없음 (밑에 있는 탭 · 버튼이 안 눌리게)
+    ['click', 'mousedown', 'pointerdown', 'touchstart', 'wheel'].forEach(k => blk.addEventListener(k, e => { if (k !== 'wheel' && k !== 'touchstart') e.preventDefault(); e.stopPropagation(); }, { passive: k === 'wheel' || k === 'touchstart' }));
+    ov.addEventListener('click', onClick);
+    document.body.appendChild(ov);
+    document.addEventListener('keydown', onKey, true);
+    addEventListener('resize', place); addEventListener('scroll', place, true);
+    const h = host();
+    if (h && 'MutationObserver' in window) { mo = new MutationObserver(() => { if (h.hidden || !h.isConnected) close(); }); mo.observe(h, { attributes: true, attributeFilter: ['hidden'] }); }
+    prevFocus = document.activeElement;
+  }
+  function close() {
+    clearInterval(tick); tick = 0; cur = null; list = null;
+    document.removeEventListener('keydown', onKey, true);
+    removeEventListener('resize', place); removeEventListener('scroll', place, true);
+    if (mo) { mo.disconnect(); mo = null; }
+    if (ov) { ov.remove(); ov = null; }
+    const f = prevFocus; prevFocus = null;
+    if (f && f.isConnected && f.focus) try { f.focus({ preventScroll: true }); } catch (e) {}
+  }
+  const kb = t => `<span class="mt-kb">${t}</span>`;
+  const X = '<button type="button" class="mt-x" data-mt="close" aria-label="둘러보기 닫기">✕</button>';
+
+  /* ---------- 처음 창 · 끝 화면 ---------- */
+  function modal(html, cls) {
+    build(); clearInterval(tick); tick = 0; cur = null;
+    ring.hidden = true; blk.classList.add('full');
+    box.innerHTML = `<div class="mt-modal ${cls || ''}${RM() ? '' : ' in'}" role="dialog" aria-modal="true" aria-labelledby="mtTitle" tabindex="-1">${X}${html}</div>`;
+    const m = box.firstChild, f = m.querySelector('.mt-act .pr') || m;
+    try { f.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function welcome() {
+    kind = 'welcome';
+    const routes = Object.entries(ROUTES).map(([k, r]) => `<button type="button" data-mt="route" data-r="${k}">${r.e}<b>${r.t}</b>${r.d}<small>${r.steps.length}단계 · 짧게 보기 ›</small></button>`).join('');
+    const tn = TABN[curTab()] || '';
+    modal(`<div class="big" aria-hidden="true">🧭</div><h2 id="mtTitle">장터 처음이에요?</h2>
+      <p>탭 8개가 각각 뭘 하는지 1분이면 둘러볼 수 있어요.<br>화면을 실제로 넘기면서 짚어 줄게요.</p>
+      <div class="mt-route">${routes}</div>
+      <div class="mt-act"><button type="button" class="mt-b pr" data-mt="full">▶ 둘러보기 시작 (${FULL.length}단계)</button><button type="button" class="mt-b" data-mt="tab">이 탭만 보기${tn ? ' · ' + tn : ''}</button><button type="button" class="mt-b mt-skip" data-mt="close">다음에 할게요</button></div>`, 'mt-wel');
+  }
+  function ending() {
+    kind = 'end';
+    const where = PHONE() ? '오른쪽 위' : '오른쪽 아래';
+    modal(`<div class="big" aria-hidden="true">🎉</div><h2 id="mtTitle">다 둘러봤어요!</h2>
+      <p>헷갈리면 ${where} <b>❓</b> 버튼으로 언제든 다시 볼 수 있어요.<br>탭마다 「❓ 이 탭 보기」로 그 탭만 짧게 볼 수도 있어요.</p>
+      <div class="mt-route"><button type="button" data-mt="goto" data-t="craft">💰<b>돈 되는 제작 찾기부터</b>⚒️ 제작 수익 열기 ›</button><button type="button" data-mt="goto" data-t="set">⚙️<b>내 레벨 먼저 넣기</b>⚙️ 내 설정 열기 ›</button></div>
+      <div class="mt-act"><button type="button" class="mt-b pr" data-mt="close">닫기</button></div>`, 'mt-end');
+  }
+
+  /* ---------- 단계 보여 주기 ---------- */
+  function start(keys, k) { list = keys.filter(x => S[x]); kind = k; idx = 0; if (!list.length) return close(); build(); show(); }
+  function go(t) { if (!t || !A || !A.go) return; if (curTab() !== t) A.go(t); }
+  function show() {
+    const s = S[list[idx]]; if (!s) return;
+    go(s.tab);
+    blk.classList.remove('full');
+    const n = list.length, last = idx === n - 1, lastTxt = kind === 'mini' ? '끝 ✓' : '다음 ›';
+    const ex = typeof s.ex === 'function' ? s.ex() : s.ex;
+    const tn = s.tab ? TABN[s.tab] : '🕒 시세 시각';
+    box.innerHTML = `<div class="mt-bub${RM() ? '' : ' in'}" role="dialog" aria-modal="true" aria-labelledby="mtH" aria-describedby="mtP" tabindex="-1">
+      <svg aria-hidden="true"><defs><linearGradient id="mtG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mt-g1,#fff)" stop-opacity=".9"/><stop offset="1" stop-color="var(--mt-g2,#f3f0ff)" stop-opacity=".78"/></linearGradient><filter id="mtS" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#05031a" flood-opacity=".38"/></filter></defs><path class="sh" fill="url(#mtG)" stroke="#fff" stroke-opacity=".95" stroke-width="1.4" filter="url(#mtS)"/></svg>
+      <div class="mt-glass"></div>
+      <div class="mt-in">${X}<div class="mt-no">${idx + 1} / ${n} · ${tn}</div><h3 class="mt-h" id="mtH">${s.h}</h3><p class="mt-p" id="mtP">${s.p}</p>${ex ? `<div class="mt-ex">${ex}</div>` : ''}
+      <div class="mt-nav"><div class="mt-dots" aria-hidden="true">${list.map((_, i) => `<i class="${i === idx ? 'on' : i < idx ? 'done' : ''}"></i>`).join('')}</div><button type="button" class="mt-b" data-mt="prev"${idx ? '' : ' disabled'} aria-label="이전 단계">‹ 이전</button><button type="button" class="mt-b pr" data-mt="next">${last ? lastTxt : '다음 ›'}</button></div>
+      <div class="mt-keys">${kb('←')} ${kb('→')} 로 넘기기 · ${kb('Esc')} 그만 보기</div></div></div>`;
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches, bub = box.firstChild;
+    if (dark) { bub.style.setProperty('--mt-g1', '#2a2734'); bub.style.setProperty('--mt-g2', '#1f1d28'); bub.querySelector('path').setAttribute('stroke', '#4a4560'); }
+    cur = { el: null, rank: 99, t0: Date.now(), scrolled: false, last: '' };
+    resolve(); place();
+    const nb = bub.querySelector('[data-mt="next"]'); try { nb.focus({ preventScroll: true }); } catch (e) {}
+    clearInterval(tick); tick = setInterval(() => { resolve(); place(); }, 200);
+  }
+  // 짚을 곳 찾기: 앞에 적은 것일수록 우선 · 없으면 뒤의 것부터 잡았다가 6초 안에 앞의 게 나오면 바꿈 · 끝내 없으면 탭 버튼
+  function resolve() {
+    if (!cur || !list) return;
+    const s = S[list[idx]], age = Date.now() - cur.t0, curOk = !!cur.el && visible(cur.el);
+    let found = null, rank = 99;
+    for (let i = 0; i < s.sel.length; i++) { const el = q(s.sel[i]); if (visible(el)) { found = el; rank = i; break; } }
+    if (found) {
+      if (found !== cur.el && (!curOk || cur.rank >= 98 || rank <= cur.rank || age < 6000)) {
+        const moved = !curOk || cur.rank >= 98 || rank < cur.rank;
+        cur.el = found; cur.rank = rank; if (moved) cur.scrolled = false;
+      }
+    } else if (!curOk) {
+      // 기다리는 동안 · 끝내 못 찾으면 그 탭 버튼(시세 시각은 탭 줄)을 짚음
+      const tb = document.querySelector(s.tab ? `.jmk .seg [data-tab="${s.tab}"]` : '.jmk .top .upd') || document.querySelector('.jmk .seg');
+      if (tb && tb !== cur.el) { cur.el = tb; cur.rank = 98; cur.scrolled = false; }
+    }
+    if (cur.el && !cur.scrolled) scrollTo(cur.el);
+  }
+  function scrollTo(el) {
+    cur.scrolled = true;
+    const seg = el.closest('.seg'); if (seg) { const l = el.offsetLeft - (seg.clientWidth - el.offsetWidth) / 2; seg.scrollTo({ left: Math.max(0, l), behavior: RM() ? 'auto' : 'smooth' }); }
+    const sc = el.closest('.jb') || document.scrollingElement; if (!sc) return;
+    const r = el.getBoundingClientRect(), vh = innerHeight, top0 = 74;
+    let want;
+    if (PHONE()) {
+      const sheet = box.firstChild && box.firstChild.offsetHeight || 260, room = vh - sheet - 24 - top0;
+      want = r.height < room ? top0 + Math.max(0, (room - r.height) / 3) : top0;
+    } else want = r.height < vh - top0 - 40 ? Math.max(top0, (vh - r.height) / 2 - 60) : top0;
+    const dy = r.top - want; if (Math.abs(dy) < 4) return;
+    if (sc === document.scrollingElement) window.scrollBy({ top: dy, behavior: RM() ? 'auto' : 'smooth' });
+    else sc.scrollBy({ top: dy, behavior: RM() ? 'auto' : 'smooth' });
+  }
+  // 동그란 테두리 + 말풍선 자리 (스크롤 · 크기 바뀔 때마다)
+  function place() {
+    if (!ov || !cur || !list) return;
+    const bub = box.firstChild; if (!bub || !bub.classList.contains('mt-bub')) return;
+    const el = cur.el && cur.el.isConnected ? cur.el : null, vw = document.documentElement.clientWidth, vh = innerHeight, phone = PHONE();
+    let r = null;
+    if (el) {
+      const b = el.getBoundingClientRect(), pad = el.closest('.seg') ? 3 : 6;
+      const L = Math.max(4, b.left - pad), T = Math.max(4, b.top - pad), Rr = Math.min(vw - 4, b.right + pad), B = Math.min(vh - 4, b.bottom + pad);
+      if (Rr - L > 6 && B - T > 6) r = { left: L, top: T, right: Rr, bottom: B, width: Rr - L, height: B - T };
+    }
+    const key = (r ? [r.left, r.top, r.width, r.height].map(Math.round).join() : 'x') + '|' + vw + 'x' + vh + (phone ? 'p' : '');
+    if (key === cur.last) return; cur.last = key;
+    if (r) {
+      ring.hidden = false; blk.classList.remove('full');
+      const rad = el && (el.closest('.seg') || el.matches('.upd')) ? 999 : 16;
+      Object.assign(ring.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: Math.min(rad, r.height / 2 + 4) + 'px' });
+    } else { ring.hidden = true; blk.classList.add('full'); }
+    const svg = bub.querySelector('svg'), path = svg.querySelector('path'), glass = bub.querySelector('.mt-glass'), inn = bub.querySelector('.mt-in');
+    if (phone) { bub.classList.add('sheet'); bub.style.width = ''; return; }
+    bub.classList.remove('sheet');
+    const W = Math.min(360, vw - 24); inn.style.width = W + 'px'; inn.style.left = inn.style.top = '0px';
+    const H = inn.offsetHeight, need = H + TL + 10;
+    let side = 'none', x, y, at = 0;
+    if (r) {
+      const below = vh - r.bottom, above = r.top, right = vw - r.right, left = r.left;
+      // 넓은 곳(목록 줄 등)은 왼쪽 쪽을, 작은 곳은 가운데를 가리킴
+      const ax = r.width > W ? r.left + Math.min(90, r.width / 4) : r.left + r.width / 2;
+      const ay = r.height > H ? r.top + Math.min(44, r.height / 3) : r.top + r.height / 2;
+      if (below >= need + 8) side = 'top';            // 말풍선이 아래 → 꼬리는 위
+      else if (above >= need + 8) side = 'bottom';    // 말풍선이 위 → 꼬리는 아래
+      else if (right >= W + TL + 18) side = 'left';
+      else if (left >= W + TL + 18) side = 'right';
+      if (side === 'top' || side === 'bottom') {
+        x = Math.max(12, Math.min(vw - W - 12, ax - 56)); at = ax - x;
+        y = side === 'top' ? r.bottom + 6 : r.top - 6 - H - TL;
+      } else if (side === 'left' || side === 'right') {
+        y = Math.max(12, Math.min(vh - H - 12, ay - 44)); at = ay - y;
+        x = side === 'left' ? r.right + 6 : r.left - 6 - W - TL;
+      }
+    }
+    if (side === 'none') { // 들어갈 데가 없으면 화면 아래쪽에 꼬리 없이
+      x = Math.max(12, (vw - W) / 2); y = Math.max(12, vh - H - 16);
+      const d = rectPath(W, H);
+      svg.setAttribute('width', W); svg.setAttribute('height', H); path.setAttribute('d', d);
+      glass.style.width = W + 'px'; glass.style.height = H + 'px'; glass.style.clipPath = `path('${d}')`; glass.style.webkitClipPath = glass.style.clipPath;
+      Object.assign(bub.style, { left: x + 'px', top: y + 'px', width: W + 'px', height: H + 'px' }); return;
+    }
+    const vert = side === 'top' || side === 'bottom', CW = vert ? W : W + TL, CH = vert ? H + TL : H;
+    const d = bubPath(W, H, side, at);
+    svg.setAttribute('width', CW); svg.setAttribute('height', CH); path.setAttribute('d', d);
+    glass.style.width = CW + 'px'; glass.style.height = CH + 'px'; glass.style.clipPath = `path('${d}')`; glass.style.webkitClipPath = glass.style.clipPath;
+    inn.style.left = (side === 'left' ? TL : 0) + 'px'; inn.style.top = (side === 'top' ? TL : 0) + 'px';
+    Object.assign(bub.style, { left: Math.round(x) + 'px', top: Math.round(y) + 'px', width: CW + 'px', height: CH + 'px' });
+  }
+  function rectPath(W, H) { const R = 18; return `M${R},0 L${W - R},0 C${W - R + K * R},0 ${W},${R - K * R} ${W},${R} L${W},${H - R} C${W},${H - R + K * R} ${W - R + K * R},${H} ${W - R},${H} L${R},${H} C${R - K * R},${H} 0,${H - R + K * R} 0,${H - R} L0,${R} C0,${R - K * R} ${R - K * R},0 ${R},0 Z`; }
+
+  function next() { if (!list) return; if (idx < list.length - 1) { idx++; show(); } else if (kind === 'mini') close(); else ending(); }
+  function prev() { if (!list || idx === 0) return; idx--; show(); }
+  function onClick(e) {
+    const b = e.target.closest('[data-mt]'); if (!b) return;
+    const a = b.dataset.mt;
+    if (a === 'close') close();
+    else if (a === 'next') next();
+    else if (a === 'prev') prev();
+    else if (a === 'full') start(FULL, 'full');
+    else if (a === 'route') { const R = ROUTES[b.dataset.r]; if (R) start(R.steps, 'route'); }
+    else if (a === 'tab') startTab();
+    else if (a === 'goto') { const t = b.dataset.t; close(); go(t); }
+  }
+  function onKey(e) {
+    if (!ov) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (list && cur && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault(); e.stopPropagation(); if (e.key === 'ArrowRight') next(); else prev(); return;
+    }
+    if (e.key === 'Tab') { // 포커스는 창 · 말풍선 안에서만 돎
+      const f = [...box.querySelectorAll('button:not([disabled])')]; if (!f.length) return;
+      const i = f.indexOf(document.activeElement);
+      e.preventDefault(); e.stopPropagation();
+      const n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i === f.length - 1 ? 0 : i + 1);
+      f[n].focus({ preventScroll: true });
+      return;
+    }
+    // 그 밖의 키는 말풍선 밖(장터 화면)으로 안 넘어가게
+    if (!box.contains(e.target)) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); } }
+  }
+  function startTab(t) { const k = t || curTab(); start(MINI[k] || MINI.craft, 'mini'); }
+
+  window.JamMarketTour = {
+    // mode: 'welcome' (처음 창) · 'tab' (지금 탭만) · 'full'
+    open(api, mode, t) {
+      A = api || A;
+      if (mode === 'tab') startTab(t);
+      else if (mode === 'full') start(FULL, 'full');
+      else welcome();
+    },
+    close, isOpen: () => !!ov
+  };
+})();
