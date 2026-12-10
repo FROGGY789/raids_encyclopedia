@@ -1393,7 +1393,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const MITS = (seq && seq.length && meta && window.JamMit && window.JamMit.mitSteps) ? window.JamMit.mitSteps(meta.key, seq, window.JAM_JOBS || null) : {};
     if (seq && seq.length) {
       seq.forEach((f, si) => {
-        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mvAfter: f.mvAfter, face: f.face, tint: f.tint, zap: f.zap, mit: MITS[si + 1] || null, tilt: f.tilt, hop: f.hop });
+        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mvAfter: f.mvAfter, face: f.face, tint: f.tint, zap: f.zap, mit: MITS[si + 1] || null, tilt: f.tilt, hop: f.hop, sqi: si + 1 });
         extend();
         const i = STEPS.length - 1;
         if (f.mv && f.mv['*'] === 'home') pawnsE.forEach(e => { e.pos[i] = e.p0; });
@@ -1442,17 +1442,33 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     // 항목에 step:N 이 있으면 그 단계(1부터)에서 나타남. 예) 장판이 깔린 뒤 생기는 회오리
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.sq) o.step = o.sq + 2; if (o && o.gq) o.gone = o.gq + 2; });
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.step) { e.at = Math.min(LAST, Math.max(0, o.step - 1)); e.delay = 0; e.span = e.kind === 'zone' ? 0.6 : 1; } });
+    PDROP.forEach(d => { d.at = Math.min(LAST, d.sq + 1); }); // 떨어지는 발판도 sq → 단계 번호(장판 단계 빼기 · 강조 끼우기 때 같이 옮김)
     // 지형(env:1): 물·돌기둥처럼 처음부터 그대로 있음. 등장 애니메이션 없음, 연속 재생 때도 안 사라짐
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.dl != null && !o.env) { e.delay = Math.min(0.9, +o.dl); e.span = Math.max(0.1, Math.min(e.span, 1 - e.delay)); } }); // 개별 등장 지연
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.env) { e.env = true; e.at = -1; e.delay = 0; e.span = 1e-4; } });
     while ((pawnsE[0] || unitsE[0]) && (pawnsE[0] ? pawnsE[0].pos : unitsE[0].upos).length < STEPS.length) extend();
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.gone) e.goneAt = o.gone - 1; });
+    /* 단계 하나 빼기 / 끼우기: STEPS 와 단계마다 값을 가진 것(말 위치 pos · 걷는 길 paths, 보스·쫄 위치 upos · 걷는 길 upaths,
+     * 물건 등장 at · 사라짐 goneAt, 떨어지는 발판 at)을 한꺼번에 옮김 → 하나라도 빠지면 그 뒤 장면이 한 칸씩 밀려 재생됨.
+     * stp 를 주면 idx 자리에 끼움(바로 앞 장면 그대로 복사), 안 주면 idx 단계를 뺌 */
+    const spliceStep = (idx, stp) => {
+      if (stp) {
+        STEPS.splice(idx, 0, stp);
+        pawnsE.forEach(e => { e.pos.splice(idx, 0, e.pos[idx - 1]); e.paths.splice(idx, 0, undefined); });
+        unitsE.forEach(e => { e.upos.splice(idx, 0, e.upos[idx - 1]); if (e.upaths) e.upaths.splice(idx, 0, undefined); });
+        ENT.forEach(e => { if (e.at >= idx) e.at++; if (e.goneAt != null && e.goneAt >= idx) e.goneAt++; });
+        PDROP.forEach(d => { if (d.at >= idx) d.at++; });
+      } else {
+        STEPS.splice(idx, 1);
+        pawnsE.forEach(e => { e.pos.splice(idx, 1); e.paths.splice(idx, 1); });
+        unitsE.forEach(e => { e.upos.splice(idx, 1); if (e.upaths) e.upaths.splice(idx, 1); });
+        ENT.forEach(e => { if (e.at > idx) e.at--; if (e.goneAt != null && e.goneAt >= idx) e.goneAt = Math.max(idx, e.goneAt - 1); });
+        PDROP.forEach(d => { if (d.at > idx) d.at--; });
+      }
+    };
     // 직접 짠 동선(seq)에서 '장판' 단계에 나오는 게 없으면 그 단계를 빼서 동작이 끊기지 않게
     if (seq && seq.length && !ENT.some(e => e.at === 1)) {
-      STEPS.splice(1, 1); FIRST_SEQ = 1;
-      pawnsE.forEach(e => { e.pos.splice(1, 1); e.paths.splice(1, 1); });
-      unitsE.forEach(e => e.upos.splice(1, 1));
-      ENT.forEach(e => { if (e.at > 1) e.at--; if (e.goneAt != null && e.goneAt >= 1) e.goneAt = Math.max(1, e.goneAt - 1); });
+      spliceStep(1); FIRST_SEQ = 1;
       STEPS.forEach((x, k) => { if (/^\d+$/.test(x.name)) x.name = String(k + 1); });
       LAST = STEPS.length - 1;
     }
@@ -1469,12 +1485,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const LINEMAP = [];
     if (LINES0.length) {
       const grp = new Map(); LINES0.forEach((_, i) => { const b = baseLine(i); if (!grp.has(b)) grp.set(b, []); grp.get(b).push(i); });
-      const insertAt = (idx, line) => {
-        STEPS.splice(idx, 0, { name: '강조', cap: strip(htmlText(String(LINES0[line] || ''))).replace(/^\[[^\]]*\]\s*/, ''), dur: 1.6, emph: line });
-        pawnsE.forEach(e => { e.pos.splice(idx, 0, e.pos[idx - 1]); e.paths.splice(idx, 0, undefined); });
-        unitsE.forEach(e => e.upos.splice(idx, 0, e.upos[idx - 1]));
-        ENT.forEach(e => { if (e.at >= idx) e.at++; if (e.goneAt != null && e.goneAt >= idx) e.goneAt++; });
-      };
+      const insertAt = (idx, line) => spliceStep(idx, { name: '강조', cap: strip(htmlText(String(LINES0[line] || ''))).replace(/^\[[^\]]*\]\s*/, ''), dur: 1.6, emph: line });
       let off = 0;
       for (let st = 0; st <= LAST; st++) {
         const ls = grp.get(st); if (!ls) continue;
@@ -1627,7 +1638,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const tiltAt = k => { if (!TILTS) { TILTS = []; let c = (AR && AR.tilt) || 0; STEPS.forEach((x, j) => { if (x.tilt != null) c = x.tilt; TILTS[j] = c; }); }
       const t = TILTS[Math.max(0, Math.min(k, TILTS.length - 1))] || 0; return Array.isArray(t) ? [+t[0] || 0, +t[1] || 0] : [+t || 0, 0]; };
     function renderStep(i, u) {
-      PDROP.forEach(d => { const at = Math.min(LAST, d.sq + 1), q = i > at ? 1 : i === at ? clamp01((u == null ? 1 : u) / 0.5) : 0;
+      PDROP.forEach(d => { const at = d.at, q = i > at ? 1 : i === at ? clamp01((u == null ? 1 : u) / 0.5) : 0;
         d.g.visible = q > 0; d.g.position.y = Math.pow(1 - q, 2) * 170;
         if (i === at && q >= 1 && !d.hit) { d.hit = 1; boom(d.x, d.z, Math.max(14, d.r * 2.4), false); } if (i < at || (i === at && q < 1)) d.hit = 0; });
       ENT.forEach(e => { if (e.fall && !e.fall.adj) { e.fall.adj = 1; if (e.delay < 0.24) e.delay += 0.24; } }); // 떨어지는 시간 확보
@@ -1748,8 +1759,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           if (n && !pw.stk) { pw.stk = label(n, { color: '#fff', bg: col, size: 8 }); pw.stk.userData.n = n; pw.stk.position.set(7, pw.topY + 5, 0); pw.g.add(pw.stk); } }); }
       showMit(STEPS[i] && STEPS[i].mit, u);
       // 딜 대상: seq 의 tg:'가루다' 또는 {D1:'흑마', '*':'왕'} → 롤에서 대상까지 빨간 점선. 다음 tg 가 나올 때까지 유지('' = 끔)
-      let tg = null; for (let j = 0; j <= i; j++) if (STEPS[j].tg !== undefined) tg = STEPS[j].tg;
-      drawTargets(tg);
+      drawTargets(tgAt(i));
     }
     // 외생기 아이콘: 머리 위(이름표보다 위)에 떠서 살짝 통통 튐
     const mitTex = {};
@@ -1769,6 +1779,18 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         (by[e.role] || []).forEach((k, n, arr) => { const sp = mitIcon(e.g, k); sp.visible = true; sp.position.set((n - (arr.length - 1) / 2) * 10, 30 + Math.sin(performance.now() / 180) * 0.8, 0); const sc = 9 * (0.6 + 0.4 * Math.min(1, (u == null ? 1 : u) * 3)); sp.scale.set(sc, sc, 1); });
       });
     }
+    /* 딜 대상은 롤마다 이어짐: 그 단계 tg 에 적힌 롤만 바꾸고 나머지 롤은 앞 단계 대상을 그대로 유지
+     *  tg:'가루다' = 딜러 넷(D1~D4)만 · {T2:'간수', '*':'왕'} = 적힌 롤 + '*'는 따로 안 적힌 딜러 · tg:'' / null = 전부 끔 · {D1:''} = D1만 끔 */
+    let TGS = null;
+    const tgAt = k => { if (!TGS) { TGS = []; let now = null; const DR = pawnsE.map(e => e.role).filter(r => /^D/.test(r));
+        STEPS.forEach((x, j) => { const t = x.tg;
+          if (t !== undefined) { if (!t) now = null;
+            else { const add = typeof t === 'string' ? Object.fromEntries(DR.map(r => [r, t])) : t, nx = Object.assign({}, now);
+              if (add['*'] !== undefined) DR.forEach(r => { if (!(r in add)) { if (add['*']) nx[r] = add['*']; else delete nx[r]; } });
+              Object.entries(add).forEach(([r, v]) => { if (r === '*') return; if (v) nx[r] = v; else delete nx[r]; });
+              now = Object.keys(nx).length ? nx : null; } }
+          TGS[j] = now; }); }
+      return TGS[Math.max(0, Math.min(k, TGS.length - 1))] || null; };
     const tgPos = new Float32Array(16 * 6);
     const tgGeo = track(new T.BufferGeometry()); tgGeo.setAttribute('position', new T.BufferAttribute(tgPos, 3));
     const tgLine = new T.LineSegments(tgGeo, track(new T.LineDashedMaterial({ color: 0xff2d55, dashSize: 3, gapSize: 1.4, transparent: true, opacity: .95, depthTest: false })));
@@ -1935,11 +1957,16 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       return lineCount > 1 ? Math.round(i * LAST / (lineCount - 1)) : LAST;
     };
     let pickLine = -1;
-    function syncLines() {
+    // 그 장면에서 켜지는 줄: 그 장면에 걸린 첫 줄, 없으면 그 앞 장면들에 걸린 마지막 줄
+    const lineOnAt = (k, pick = -1) => {
       let on = -1;
-      if (pickLine >= 0 && lineStep(pickLine) === cur) on = pickLine;
-      else { for (let i = 0; i < lineCount; i++) if (lineStep(i) === cur) { on = i; break; } }
-      if (on < 0) for (let i = 0; i < lineCount; i++) if (lineStep(i) <= cur) on = i;
+      if (pick >= 0 && lineStep(pick) === k) on = pick;
+      else { for (let i = 0; i < lineCount; i++) if (lineStep(i) === k) { on = i; break; } }
+      if (on < 0) for (let i = 0; i < lineCount; i++) if (lineStep(i) <= k) on = i;
+      return on;
+    };
+    function syncLines() {
+      const on = lineOnAt(cur, pickLine);
       GLOW = on >= 0 && meta ? markRefs((meta.c.steps || [])[on]) : new Set();
       if (sideEl.dataset.mode !== 'steps') return;
       sideEl.querySelectorAll('ol.go li').forEach(li => li.classList.toggle('on', +li.dataset.i === on));
@@ -1972,7 +1999,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const b1 = document.createElement('b'); b1.textContent = stp.name === String(cur + 1) ? '' : stp.name;
       box.append(i1, b1, document.createTextNode(stp.cap));
       if (CONT) { const h = document.createElement('span'); h.className = 'a3d-nxt'; h.textContent = '← → 키로 장면 넘기기'; box.appendChild(h); }
-      { let tg = null; for (let j = 0; j <= cur; j++) if (STEPS[j].tg !== undefined) tg = STEPS[j].tg;
+      { const tg = tgAt(cur);
         if (tg) { const t = document.createElement('span'); t.className = 'tgt'; t.textContent = '딜 대상: ' + (typeof tg === 'string' ? tg : [...new Set(Object.values(tg))].map(v => String(v).replace(/#\d+$/, '')).join(' · ')); box.appendChild(t); } }
       if (stp.mit && stp.mit.length) { const t = document.createElement('span'); t.className = 'mit'; t.textContent = '🛡 외생기: ' + stp.mit.map(m => m.who + ' ' + m.name).join(' · '); box.appendChild(t); }
       // KEY POINT: 이 기믹의 핵심 패턴(첫 줄)과 처리(둘째 줄)
@@ -2467,6 +2494,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     else { renderStep(0, 1); progEl.style.width = (1 / STEPS.length * 100) + '%'; syncUI(); }
     renderCast(0, 0, false);
     showSel();
+    // 점검용(주소에 ?a3ddebug 가 있을 때만): 단계 이름 · 말/보스 위치 · 걷는 길 · 켜지는 줄 · 딜 대상 · 징을 꺼내 봄 (tools 회귀 비교용)
+    if (/a3ddebug/.test(location.search)) window.__a3dDump = () => { const r1 = v => v ? [Math.round(v[0] * 10) / 10, Math.round(v[1] * 10) / 10] : null;
+      return { key: meta && meta.key, n: STEPS.length, FIRST_SEQ, names: STEPS.map(x => x.name), sqi: STEPS.map(x => x.sqi == null ? null : x.sqi), emph: STEPS.map(x => x.emph == null ? null : x.emph),
+        lineOn: STEPS.map((_, k) => lineOnAt(k)), lineStep: Array.from({ length: lineCount }, (_, i) => lineStep(i)), seqMap: (meta && meta.c.seqMap) || null,
+        tg: STEPS.map((_, k) => tgAt(k)), mk: STEPS.map(x => x.mk == null ? null : x.mk), pdrop: PDROP.map(d => d.at != null ? d.at : Math.min(LAST, d.sq + 1)),
+        pawns: Object.fromEntries(pawnsE.map(e => [e.role, { pos: e.pos.map(r1), paths: STEPS.map((_, k) => e.paths[k] ? r1(e.paths[k][e.paths[k].length - 1]) : null) }])),
+        units: unitsE.map(e => ({ b: (items[e.idx] || {}).b || (items[e.idx] || {}).m || '', upos: e.upos.map(r1), upaths: STEPS.map((_, k) => e.upaths && e.upaths[k] ? r1(e.upaths[k][e.upaths[k].length - 1]) : null) })),
+        ent: ENT.map(e => [e.kind, e.at, e.goneAt == null ? null : e.goneAt]) }; };
     if (camState) { camera.position.copy(camState.pos); controls.target.copy(camState.target); controls.update(); }
     else {
       const [qp, qt] = VIEWS.quarter();

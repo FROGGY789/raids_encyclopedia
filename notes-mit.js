@@ -369,7 +369,10 @@
       const holder = (c.d || []).find(o => o && o.seq); if (!holder || holder.seq.length < 2) return;
       const seq = holder.seq, items = c.d.filter(o => o !== holder), vis = new Set();
       items.forEach(o => { if (o.sq != null) vis.add(o.sq); if (o.gq != null) vis.add(o.gq); });
-      const quiet = (f, j) => j > 0 && !f.mv && !f.bm && !f.cast && !f.aggro && f.tg === undefined && !f.by && !vis.has(j + 1);
+      // 설명(s) · 길이(dur) · mvAfter 말고는 아무것도 없는 단계만 합침. 머리 위 징(mk · mkc) · 딜 대상(tg) · 화면 색(tint) · 보스 방향(face) ·
+      // 기울기(tilt) · 점프(hop) · 번개(zap) 처럼 화면에 보이는 값이 하나라도 있으면 그 장면이 따로 있어야 보임 (합치면 앞 단계 값만 남아 사라짐)
+      const QUIETK = new Set(['s', 'dur', 'mvAfter']);
+      const quiet = (f, j) => j > 0 && Object.keys(f).every(k => QUIETK.has(k) || f[k] === undefined) && !vis.has(j + 1);
       const map = [0], out = [];
       seq.forEach((f, j) => {
         if (quiet(f, j) && out.length) { const p = out[out.length - 1]; p.s = (p.s || '') + ' → ' + (f.s || ''); if (f.dur) p.dur = Math.max(p.dur || 0, f.dur); map.push(out.length); n++; }
