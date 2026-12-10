@@ -154,6 +154,15 @@
 .mkc .use .uv{text-align:right;white-space:nowrap}.mkc .use .uv b{display:block;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}.mkc .use .uv b.p{color:var(--good)}.mkc .use .uv b.m{color:var(--bad)}.mkc .use .uv small{display:block;font-size:10.5px;color:var(--sub);font-weight:600}
 .mkc .usex .none{margin:0;font-size:12.5px;color:var(--sub);padding:8px 2px}.mkc .uft{margin:6px 0 0;font-size:11.5px;color:var(--sub);font-weight:600}
 @media(max-width:1300px){.mkc .usex{grid-template-columns:1fr}}
+.mkc.cc .rhead,.mkc.cc .row{grid-template-columns:34px 44px minmax(0,1fr) 92px 132px 108px 36px}
+.mkc .cplus{all:unset;box-sizing:border-box;cursor:pointer;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;font-weight:900;background:#f1eff8;color:#4b3bd6;transition:background .15s,color .15s,transform .15s}
+.mkc .cplus:hover{background:#e6e1fb;transform:scale(1.06)}.mkc .cplus.on{background:#4b3bd6;color:#fff;font-size:15px}.mkc .cplus:focus-visible{outline:2px solid #4b3bd6;outline-offset:2px}
+.mkc .addbar{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:14px 0 0;padding:10px 12px;border-radius:16px;background:var(--soft);font-size:13.5px;font-weight:600}
+.mkc .addbar .btn2{margin-left:auto}.mkc .cstep-l{color:var(--sub)}
+.mkc .cstep{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+.mkc .cstep button{all:unset;cursor:pointer;width:32px;display:grid;place-items:center;font-weight:800;color:#4b4760;background:#f6f5fa;font-size:15px}.mkc .cstep button:hover{background:#ece8fb}.mkc .cstep button:focus-visible{outline:2px solid #4b3bd6;outline-offset:-2px}
+.mkc .cstep input{all:unset;width:44px;text-align:center;font-weight:800;font-size:14px;color:var(--ink);padding:6px 0;font-variant-numeric:tabular-nums;-moz-appearance:textfield}.mkc .cstep input::-webkit-inner-spin-button,.mkc .cstep input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+@media(prefers-color-scheme:dark){.mkc .cplus{background:#2a2734;color:#cfc6ff}.mkc .cplus.on{background:#cfc6ff;color:#16151a}.mkc .cstep{background:#15141b;border-color:#34313f}.mkc .cstep button{background:#262330;color:#d6d2e4}}
 @media(prefers-color-scheme:dark){.mkc .use .ic{background:#2a2734}.mkc .use:hover{background:#2f2a44}}
 .mkc .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 4px}
 .mkc .facts div{background:var(--soft);border-radius:12px;padding:9px 10px;min-width:0}
@@ -231,7 +240,7 @@
 .mkc .chip,.mkc .sw button{transition:background .2s,color .2s,border-color .2s,box-shadow .2s}
 .mkc .pill,.mkc .row{transition:background .18s,box-shadow .18s}
 @media(prefers-reduced-motion:reduce){.mkc *{animation:none!important;transition:none!important}}
-@media(max-width:1100px){.mkc.xx .rhead,.mkc.xx .row{grid-template-columns:30px 40px minmax(0,1fr) 110px 124px}.mkc .pill small.dup{display:block}.mkc .rhead,.mkc .row{grid-template-columns:30px 40px minmax(0,1fr) 120px 104px}.mkc .rhead .c-spd,.mkc .row .spd{display:none}.mkc .ic{width:40px;height:40px;font-size:20px}}
+@media(max-width:1100px){.mkc.cc .rhead,.mkc.cc .row{grid-template-columns:30px 40px minmax(0,1fr) 120px 104px 36px}.mkc.xx .rhead,.mkc.xx .row{grid-template-columns:30px 40px minmax(0,1fr) 110px 124px}.mkc .pill small.dup{display:block}.mkc .rhead,.mkc .row{grid-template-columns:30px 40px minmax(0,1fr) 120px 104px}.mkc .rhead .c-spd,.mkc .row .spd{display:none}.mkc .ic{width:40px;height:40px;font-size:20px}}
 @media(max-width:960px){
   .mkc .hero{grid-template-columns:repeat(2,minmax(0,1fr))}.mkc .hero .best{grid-column:1/-1}
   .mkc .grid{grid-template-columns:minmax(0,1fr)}
@@ -258,6 +267,8 @@
   .mkc .ic{width:38px;height:38px;font-size:19px;border-radius:11px}
   .mkc .nm>b{font-size:15px}
   .mkc .why{grid-column:1/-1}
+  .mkc.cc .row{grid-template-columns:24px 38px minmax(0,1fr) auto 34px}.mkc.cc .row .cplus{grid-column:5;grid-row:1/3;width:32px;height:32px}
+  .mkc .addbar .btn2{margin-left:0}
   .mkc .fpan{grid-template-columns:minmax(0,1fr)}
   .mkc .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mkc .srv div{grid-template-columns:58px minmax(0,1fr) 76px 70px;gap:6px}
@@ -289,6 +300,8 @@
     return JTP || (JTP = A.getJSON('jtree.json').then(t => { const m = new Map(); for (const [rid, a] of Object.entries(t.r || {})) for (let i = 1; i + 2 < a.length; i += 3) { const id = a[i], l = m.get(id) || m.set(id, []).get(id), o = l.find(u => u.rid === +rid), amt = a[i + 2] === 0 ? a[i + 1] : null; if (!o) l.push({ rid: +rid, amt }); else if (amt && !o.amt) o.amt = amt; } USE = m; return m; }).catch(e => { JTP = null; throw e; }));
   }
   let MAKE = load(MKEY, {}), makeVer = 1;
+  // 🛒 사기 ↔ 🔨 만들기 선택은 모든 탭이 같이 씀 (⚒️ 제작 수익 · 🛒 장바구니) — 바뀌면 'jam:mkt-make'
+  function setMakeAll(id, to) { if (to) MAKE[id] = to; else delete MAKE[id]; save(MKEY, MAKE); makeVer++; dispatchEvent(new CustomEvent('jam:mkt-make', { detail: { id, to } })); }
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
 
@@ -379,7 +392,8 @@
     const m = applyMakes(d, r.resultAmount || 1); m.ver = makeVer; m.d = d;
     return (ds.mk[r.id] = m);
   }
-  function setMake(id, to) { if (to) MAKE[id] = to; else delete MAKE[id]; save(MKEY, MAKE); makeVer++; liveMap = {}; draw(); }
+  function setMake(id, to) { setMakeAll(id, to); draw(); }
+  addEventListener('jam:mkt-make', () => { liveMap = {}; });
 
   /* ---------- 계산 (원본 compute 와 같은 식) ---------- */
   function compute(ds) {
@@ -429,6 +443,9 @@
   let curMax = 0;
   // 교환 비율 꼬리표: 팔기 = 「군표 200개 → 1개」, 만들기 = 「자화 400개 → 푸딩 살 2개」
   const rateTag = r => EX ? `<i class="tg book">${esc(curShort(r.job))} ${gil(r.level)}개 → ${gil(r.resultAmount || 1)}개</i>` : EC ? `<i class="tg">${esc(r.craftJob)} Lv${r.level}</i><i class="tg book">${esc(curShort(r.job))} ${gil(r.spend)}개 → ${esc(r.mat || '')} ${gil(r.matQty || 0)}개</i>` : '';
+  // 🛒 장바구니 + (제작 수익 목록 줄 끝) — 이미 담겨 있으면 ✓
+  const CC = P === 'craft';
+  const cartPlus = r => { if (!CC || !A.cart) return ''; const on = A.cart.has(r.id); return `<button type="button" class="cplus${on ? ' on' : ''}" data-cadd="${r.id}" aria-pressed="${on}" aria-label="${esc(r.name)} ${on ? '장바구니에서 빼기' : '장바구니에 1회 담기'}" title="${on ? '🛒 장바구니에 있어요 · 누르면 빼요' : '🛒 장바구니에 1회 담기'}">${on ? '✓' : '+'}</button>`; };
   function rowHtml(x, i, dim) {
     const r = x.r, on = sel === r.id, spdW = Math.min(100, Math.round(Math.sqrt(x.perDay || 0) * 18));
     const bds = (x.stale ? [{ kind: 'stale', text: '⚠ 오래된 시세' }] : []).concat(r.badges).concat(x.s.badges || []).slice(0, 2);
@@ -438,6 +455,7 @@
       <div class="spd"><b>${perDayTxt(x.perDay)}개<small>/일</small></b><small>매물 ${gil(x.s.listings)}건</small><i><u style="width:${spdW}%"></u></i></div>
       <div class="pr"><b>${gil(x.s.sell)}<small style="display:inline;margin-left:2px">길</small></b><small>${NOCOST ? `세금 뒤 ${gil(x.s.sell == null ? null : x.s.sell * (1 - (lastC ? lastC.tax : 0)))}` : `재료비 ${gil(x.cost)}`}</small></div>
       <div class="pill ${pillCls(x)}">${XX && x.net != null ? `<b>${perTxt(x.perCur)}길</b><small class="cu" title="${esc(r.job)} 1개당">${esc(curTiny(r.job))}${curTiny(r.job).length > 7 ? '' : ' 1개당'}</small></div>` : `<b>${x.net == null ? '시세 없음' : sgn(x.net)}</b>${x.net == null ? '' : `<small${G ? ' class="dup"' : ''}>${G ? `하루 ${perDayTxt(x.perDay)}개` : pct(x.margin)}</small>`}</div>`}
+${cartPlus(r)}
       ${dim && x.why ? `<div class="why">${esc(x.why)}</div>` : ''}</div>`;
   }
   function filterSummary(S, meta) {
@@ -586,6 +604,16 @@
   }
   // ☆ 즐겨찾기 = 📈 재료 트래킹 「⭐ 완성품 기준」 (제작 수익 상세만)
   const favBtn = r => { if (P !== 'craft' || !A.track) return ''; const on = A.track.fav.has(r.id % HQ_OFF); return `<button type="button" class="star${on ? ' on' : ''}" data-fav="${r.id % HQ_OFF}" data-favi="${r.item || ''}" data-favn="${esc(r.name)}" aria-pressed="${on}" title="⭐ 누르면 재료 트래킹 「완성품 기준」에 담겨요">${on ? '★ 즐겨찾기' : '☆ 즐겨찾기'}</button>`; };
+  // 상세: 만들 횟수 − n + · 「🛒 장바구니에 담기」 (담겨 있으면 「🛒 n회 담김 · 고치기」)
+  const cartN = {};
+  function addBar(r) {
+    if (!CC || !A.cart) return '';
+    const inC = A.cart.get(r.id), n = cartN[r.id] != null ? cartN[r.id] : inC ? inC.times : 1, ra = r.resultAmount || 1;
+    const btn = !inC ? `<button type="button" class="btn2" data-cset="${r.id}">🛒 장바구니에 담기</button>`
+      : n === inC.times ? `<button type="button" class="btn2 ghost" data-cgo="1" title="🛒 장바구니 탭에서 고쳐요">🛒 ${gil(inC.times)}회 담김 · 고치기</button>`
+      : `<button type="button" class="btn2" data-cset="${r.id}">🛒 ${gil(n)}회로 고치기</button>`;
+    return `<div class="addbar"><span class="cstep-l">만들 횟수</span><span class="cstep"><button type="button" data-cstep="-1" aria-label="한 번 덜">−</button><input type="number" min="1" max="999" value="${n}" data-cn="${r.id}" aria-label="만들 횟수"><button type="button" data-cstep="1" aria-label="한 번 더">+</button></span><span class="cstep-l">회${ra > 1 ? ` (${gil(n * ra)}개)` : ''}</span>${btn}</div>`;
+  }
   function detHtml(ds, x, C) {
     if (!x) return `<div class="empty">왼쪽 목록에서 템을 누르면<br>남는 돈 계산 · 가격 추이 · 서버별 값${NOCOST ? '' : ' · 재료'}${XX ? ' · 교환 장소' : ''}${NOCOST && !XX ? '이' : '가'} 여기 나와요.</div>`;
     const r = x.r, m = NOCOST ? null : detailOf(ds, r), meta = C.meta; let d = m && m.d;
@@ -606,7 +634,7 @@
     return `<div class="x"><button type="button" data-close="1">닫기</button></div>
       <div class="dh"><h2><span class="ic" aria-hidden="true">${iconOf(r, true)}</span><span>${esc(r.name)}${nameHq(r) ? ' <i class="tg hq" style="vertical-align:3px">✨ HQ</i>' : ''}</span></h2>${favBtn(r)}${G || EX ? trkBtn(r.item || r.id, r.name, 99, true) : ''}</div>
       <p class="meta">${EX ? `${esc(r.job)}로 교환 · NQ로 받음 · ${esc(srvName)} 기준</p>` : EC ? `${esc(r.craftJob)} Lv${r.level}${r.stars ? ' ' + '★'.repeat(r.stars) : ''}${r.resultAmount > 1 ? ` · 한 번에 ${r.resultAmount}개` : ''} · ${esc(r.job)} 재료 · ${esc(srvName)} 기준</p>` : `${esc(r.job)} Lv${r.level}${r.stars ? ' ' + '★'.repeat(r.stars) : ''} · ${G ? esc(r.cat === '일반' ? '언제든 캘 수 있음' : r.cat === '시간 한정' ? '⏰ 정해진 시간에만 캘 수 있음' : r.cat) : esc(r.cat)}${r.sub ? ' · ' + esc(r.sub) : ''}${r.resultAmount > 1 ? ` · 한 번에 ${r.resultAmount}개` : ''}${tierTag(r) ? ` · ${r.tier}차 제작템` : ''} · ${esc(srvName)} 기준</p>`}
-      ${flow}${big}
+      ${addBar(r)}${flow}${big}
       <div class="facts"><div><span>하루 판매</span><b>${perDayTxt(x.perDay)}개</b></div><div><span>지금 매물</span><b>${gil(x.s.listings)}건</b></div><div><span>최저 매물</span><b>${gil(x.s.minListing)}</b></div><div><span>다 팔리는 데</span><b>${x.s.sellDays == null ? '-' : '~' + Math.ceil(x.s.sellDays) + '일'}</b></div></div>
       ${!x.scope ? `<div class="why" style="margin-top:8px">내 설정 레벨 밖이에요 (${esc(EC ? r.craftJob : r.job)} Lv${r.level}) — ⚙️ 내 설정에서 바꿀 수 있어요.</div>` : x.reasons && x.reasons.length ? `<div class="why" style="margin-top:8px">지금 필터에서 빠져요: ${esc(x.reasons.join(' · '))}</div>` : ''}
       <div class="sec">돈 계산 <small>판매가는 ${periodTxt(meta)} 판매 중앙값·매물 보정</small></div>${wfHtml(x.s.sell, C.tax, x.cost, x.net, x)}
@@ -662,7 +690,7 @@
     const subAll = UI.cat === '장비' ? '장비 전체' : '전체', subIc = s => s === '제작자' ? '⚒️' : s === '채집가' ? '⛏️' : ICON[s] || '';
     const sortLbl = (SORTS.find(s => s[0] === by) || SORTS[0])[1];
     const scroll = host.querySelector('.det') ? host.querySelector('.det').scrollTop : 0, qFocus = document.activeElement && document.activeElement.matches && document.activeElement.matches('.mkc .q input');
-    const html = `<div class="mkc${XX ? ' xx' : ''}">
+    const html = `<div class="mkc${XX ? ' xx' : ''}${CC && A.cart ? ' cc' : ''}">
       <div class="hero">${XX ? heroX(hp, inScope, top, bestDaily, avgM) : `
         <div class="card best" data-id="${top ? top.r.id : ''}" role="button" tabindex="0"><div class="k">🏆 지금 제일 ${G ? '돈 되는 채집' : '남는 장사'} · ${esc(sortLbl.replace(/^\S+ /, ''))}</div>${top ? `<div class="nm"><span class="ic">${iconOf(top.r, true)}</span><span>${esc(top.r.name)}</span></div><div class="v">${sgn(top.net)}<small style="color:#d9d3ff">길 / 1개</small></div><div class="d">${G ? `${esc(top.r.job)} Lv${top.r.level}` : `수익률 ${pct(top.margin)}`} · 하루 ${perDayTxt(top.perDay)}개 팔림</div>` : '<div class="d" style="margin-top:10px">지금 필터를 통과한 템이 없어요</div>'}</div>
         <div class="card"><div class="k">✅ 추천 목록</div><div class="v">${gil(pass.length)}<small>개</small></div><div class="d">내 레벨로 ${G ? '캘' : '만들'} 수 있는 ${gil(inScope.length)}개 중 필터 통과</div></div>
@@ -680,7 +708,7 @@
       <div class="chips"><button type="button" class="chip" data-fopen="1" aria-expanded="${UI.fopen}">⚙ 필터 ${UI.fopen ? '접기' : '바꾸기'}</button><span class="fsum">${filterSummary(S, meta)} · 판매세 <b>${Math.round(C.tax * 100)}%</b></span></div>
       ${UI.fopen ? fpanHtml(S, meta) : ''}
       <div class="grid"><div class="card list">
-        <div class="rhead"><span>#</span><span></span><span>템</span><span class="c-spd">팔리는 속도</span><span class="r">${NOCOST ? '판매가 / 세금 뒤' : '판매가 / 재료비'}</span><span class="r">${XX ? '화폐 1개당' : '1개당 남는 돈'}</span></div>
+        <div class="rhead"><span>#</span><span></span><span>템</span><span class="c-spd">팔리는 속도</span><span class="r">${NOCOST ? '판매가 / 세금 뒤' : '판매가 / 재료비'}</span><span class="r">${XX ? '화폐 1개당' : '1개당 남는 돈'}</span>${CC && A.cart ? '<span title="장바구니">🛒</span>' : ''}</div>
         ${q ? `<div class="fsum" style="padding:4px 12px 8px">「${esc(q)}」 추천 목록에 ${list.length}개${dimmed.length ? ` · 빠진 것 ${dimmed.length}개 (이유 같이 표시)` : ''}</div>` : ''}
         ${list.slice(0, more).map((x, i) => rowHtml(x, i)).join('') || (q && dimmed.length ? '' : `<div class="empty">${q ? (XX ? `「${esc(q)}」 이름의 ${EX ? '교환템' : '교환 재료 레시피'}이 없어요.<br><small>다른 화폐 분류(전체)도 눌러 보세요.</small>` : G ? `「${esc(q)}」 이름의 채집템이 없어요.<br><small>채집 순위에는 광부 · 원예가로 캐는 템만 있어요.</small>` : `「${esc(q)}」 이름으로 만들 수 있는 레시피가 없어요.<br><small>제작 수익 순위에는 만들 수 있는 템만 있어요.</small>`) : '이 조건에 맞는 템이 없어요.<br>⚙ 필터를 풀거나 다른 분류를 골라 보세요.'}</div>`)}
         ${list.length > more ? `<button type="button" class="btn2 ghost more" data-more="1">더 보기 (${gil(list.length - more)}개 남음)</button>` : ''}
@@ -762,6 +790,10 @@
       const t = e.target;
       { const cq = t.closest('[data-craftq]'); if (cq) { A.go('craft', { q: cq.dataset.craftq }); return; } }
       { const tk = t.closest('[data-trk]'); if (tk && A.track) { if (!A.track.has(tk.dataset.trk)) A.track.add({ id: +tk.dataset.trk, n: tk.dataset.trn, qty: +tk.dataset.trq, from: tk.closest('.mat') ? trFrom : G ? '⛏️ 채집' : '🪙 교환' }); else A.track.add({ id: +tk.dataset.trk, n: tk.dataset.trn }); draw(); return; } }
+      { const ca = t.closest('[data-cadd]'); if (ca && A.cart) { e.stopPropagation(); const id = +ca.dataset.cadd, x = lastC && lastC.all.find(o => o.r.id === id); if (A.cart.has(id)) A.cart.remove(id); else if (x) A.cart.set({ id, rid: id % HQ_OFF, item: x.r.item, n: x.r.name }, 1); delete cartN[id]; draw(); return; } }
+      { const cs = t.closest('[data-cstep]'); if (cs && sel != null) { const inC = A.cart && A.cart.get(sel), cur = cartN[sel] != null ? cartN[sel] : inC ? inC.times : 1; cartN[sel] = Math.max(1, Math.min(999, cur + +cs.dataset.cstep)); draw(); return; } }
+      { const cs = t.closest('[data-cset]'); if (cs && A.cart) { const id = +cs.dataset.cset, x = lastC && lastC.all.find(o => o.r.id === id), inp = host.querySelector('[data-cn]'), n = inp ? Math.max(1, Math.min(999, Math.round(+inp.value) || 1)) : 1; if (x) A.cart.set({ id, rid: id % HQ_OFF, item: x.r.item, n: x.r.name }, n); delete cartN[id]; draw(); return; } }
+      if (t.closest('[data-cgo]')) { A.go('cart'); return; }
       { const fv = t.closest('[data-fav]'); if (fv && A.track) { A.track.fav.toggle({ rid: +fv.dataset.fav, item: +fv.dataset.favi, n: fv.dataset.favn }); draw(); return; } }
       if (t.closest('[data-useretry]')) { useErr = null; draw(); return; }
       const row = t.closest('.row[data-id], .best[data-id]');
@@ -791,11 +823,13 @@
     host.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.row[data-id], .best[data-id]')) { e.preventDefault(); e.target.click(); } if (e.key === 'Escape' && sheet) { sheet = false; draw(); } });
     host.addEventListener('input', e => { if (e.target.matches('.q input')) { clearTimeout(qT); const v = e.target.value; qT = setTimeout(() => { q = v.trim(); more = 40; anim.list = true; draw(); }, 220); } });
     host.addEventListener('change', e => {
+      const cn = e.target.closest('[data-cn]'); if (cn) { cartN[+cn.dataset.cn] = Math.max(1, Math.min(999, Math.round(+cn.value) || 1)); draw(); return; }
       const f = e.target.closest('[data-f]'); if (!f) return;
       const v = +f.value; if (!isFinite(v)) { draw(); return; }
       const S = A.settings(); S[P][f.dataset.f] = Math.max(+f.min, Math.min(+f.max, v)); A.saveSet(S, true); draw();
     });
   }
+  if (P === 'craft') addEventListener('jam:mkt-cart', () => { if (host && host.isConnected) draw(); });
   function mount(el, api) {
     A = api; addCss();
     if (host !== el) { host = el; bind(); }
@@ -804,7 +838,9 @@
     if (A.icons && !A.iconsReady()) A.icons().then(() => draw());
   }
   // 📈 재료 트래킹이 같은 시세표를 씀 (data = 지금 설정 품질의 표를 받아 둠 · view = 서버별 숫자)
-  return { mount, applyMakes, dataset: () => lastDs, redraw: draw, css: addCss, data(api) { if (!A) A = api; return dataset(dsName(A.settings())); }, view: (ds, r, k) => view(ds, r, k) };
+  // 🛒 장바구니도 같은 상세 조각 · 사기/만들기 계산을 씀 (loadDetail · detailOf · makeOf/setMake)
+  return { mount, applyMakes, dataset: () => lastDs, redraw: draw, css: addCss, data(api) { if (!A) A = api; return dataset(dsName(A.settings())); }, view: (ds, r, k) => view(ds, r, k),
+    loadDetail: (ds, id) => loadDetail(ds, id), detailOf: (ds, r) => detailOf(ds, r), makeOf: id => MAKE[id] || null, setMake: setMakeAll };
   }
   window.JamMarketCraft = make('craft');
   window.JamMarketGather = make('gather');
