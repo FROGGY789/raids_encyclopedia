@@ -670,7 +670,8 @@
    "memo": "[ACT 자동 기록] 트라이 1번 · 클리어 1번 · 클리어",
    "auto": "[ACT 자동 기록] 트라이 1번 · 클리어 1번 · 클리어",
    "tries": 1,
-   "farm": true
+   "farm": true,
+   "farmAuto": true
   }
  ]
 }
