@@ -146,7 +146,7 @@
             seq: [
               { s: '말뚝 1', mv: { D1: PT(45, 48), D2: PT(135, 48), D3: PT(225, 48), D4: PT(315, 48) }, tg: { D1: IK + '#2', D2: IK + '#4', D3: IK + '#6', D4: IK + '#8' }, mk: DD, mkc: '#8a7a5a', dur: 1.6 },
               { s: '말뚝 2', mv: { D1: PT(0, 48), D2: PT(90, 48), D3: PT(180, 48), D4: PT(270, 48) }, tg: { D1: IK, D2: IK + '#3', D3: IK + '#5', D4: IK + '#7' }, mk: DD, mkc: '#8a7a5a', dur: 1.6 },
-              { s: '숨결', cast: '서리 숨결', by: AD, mv: { T1: [0, -34] }, tg: { T1: AD, D1: AD, D2: AD, D3: AD, D4: AD }, mk: ['T1'], mkc: '#7ab0e0', dur: 1 },
+              { s: '숨결', cast: '서리 숨결', by: AD, mv: { T1: [0, -34], D1: [-16, -14] }, tg: { T1: AD, D1: AD, D2: AD, D3: AD, D4: AD }, mk: ['T1'], mkc: '#7ab0e0', dur: 1 },
               { s: '원시별', cast: '원시별', by: MG, mk: { H1: 3, H2: 3 }, mkc: '#4ab0a0' }
             ],
             seqMap: [1, 3, 4],
