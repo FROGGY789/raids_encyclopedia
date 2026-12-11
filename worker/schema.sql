@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
   prefs       TEXT    NOT NULL DEFAULT '{}', -- {"levels":{"목수":90,...},"asked":true}
   overrides   TEXT    NOT NULL DEFAULT '{}', -- 사람별 권한 {"review.board":"w",...}
   squads      TEXT    NOT NULL DEFAULT '{}', -- 공대 소속 {"공대id":"member" 공대원 | "lead" 공대장}
+  raid_name   TEXT    NOT NULL DEFAULT '',   -- 공대 안 이름 (전투 기록 속 캐릭터 이름 · 비면 닉네임으로 판정)
   token_ver   INTEGER NOT NULL DEFAULT 0,    -- 올리면 그 사람의 옛 로그인 표가 전부 무효
   must_change INTEGER NOT NULL DEFAULT 0     -- 비밀번호 초기화 뒤 1
 );

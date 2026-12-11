@@ -2,9 +2,9 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 
-export function makeD1(schemaPath) {
+export function makeD1(schemaPath, fix) { // fix: 스키마 글자를 고쳐서 쓰기 (예전 표 흉내)
   const db = new DatabaseSync(':memory:');
-  db.exec(readFileSync(schemaPath, 'utf8'));
+  { const sql = readFileSync(schemaPath, 'utf8'); db.exec(fix ? fix(sql) : sql); }
   const stmt = (sql, args) => ({
     bind: (...a) => stmt(sql, a),
     async first() { const r = db.prepare(sql).get(...(args || [])); return r ? { ...r } : null; },

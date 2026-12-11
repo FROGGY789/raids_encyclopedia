@@ -31,16 +31,16 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓', m);
   ok(l.h.get('Access-Control-Allow-Origin') === 'http://localhost:8799', 'CORS: localhost 허용'); }
 
 // 첫 운영자
-{ const bad = await call('POST', '/api/signup', { nick: '피토', server: '모그리', password: 'ownerpass1', setup_code: 'nope' });
+{ const bad = await call('POST', '/api/signup', { nick: '주인장', server: '모그리', password: 'ownerpass1', setup_code: 'nope' });
   ok(bad.s === 400 && bad.j.error === 'code', '틀린 운영자 코드는 거절'); }
-const own = await call('POST', '/api/signup', { nick: '피토', server: '모그리', password: 'ownerpass1', setup_code: 'owner-code-test' });
+const own = await call('POST', '/api/signup', { nick: '주인장', server: '모그리', password: 'ownerpass1', setup_code: 'owner-code-test' });
 ok(own.s === 200 && own.j.status === 'active' && own.j.user.owner && own.j.user.role === 'guard', '운영자 코드 가입 → 바로 주인');
 const OT = own.j.token;
 
 // 일반 가입 → 대기
-const su = await call('POST', '/api/signup', { nick: '로살리아', server: '모그리', password: 'memberpass', memo: '공대 지인' });
+const su = await call('POST', '/api/signup', { nick: '가짜공대원', server: '모그리', password: 'memberpass', memo: '공대 지인' });
 ok(su.s === 200 && su.j.status === 'pending', '가입 신청 → 대기');
-{ const dup = await call('POST', '/api/signup', { nick: '로살리아', server: '모그리', password: 'memberpass' });
+{ const dup = await call('POST', '/api/signup', { nick: '가짜공대원', server: '모그리', password: 'memberpass' });
   ok(dup.s === 409, '같은 닉네임@서버 중복 거절');
   const short = await call('POST', '/api/signup', { nick: '짧은비번', server: '모그리', password: '123' });
   ok(short.s === 400, '짧은 비밀번호 거절');
@@ -74,11 +74,11 @@ const uid = pend.j.users[0].id;
   ok(a.s === 200 && JSON.stringify(a.j.squads) === '{"gA":"member"}', '수락하면서 공대 고르기 (없는 공대 · 이상한 역할은 버림)'); }
 
 // 로그인
-{ const w = await call('POST', '/api/login', { nick: '로살리아', server: '모그리', password: 'wrongpass' });
+{ const w = await call('POST', '/api/login', { nick: '가짜공대원', server: '모그리', password: 'wrongpass' });
   ok(w.s === 401, '틀린 비밀번호 거절');
-  const w2 = await call('POST', '/api/login', { nick: '로살리아', server: '초코보', password: 'memberpass' });
+  const w2 = await call('POST', '/api/login', { nick: '가짜공대원', server: '초코보', password: 'memberpass' });
   ok(w2.s === 401, '다른 서버 이름은 다른 사람'); }
-const li = await call('POST', '/api/login', { nick: '로살리아', server: '모그리', password: 'memberpass' });
+const li = await call('POST', '/api/login', { nick: '가짜공대원', server: '모그리', password: 'memberpass' });
 ok(li.s === 200 && li.j.status === 'active', '로그인');
 let MT = li.j.token;
 { const me = await call('GET', '/api/me', null, MT);
@@ -127,6 +127,48 @@ let MT = li.j.token;
   const ns = await worker.fetch(new Request('https://w.test/api/me', { headers: { Origin: ORIGIN, Authorization: 'Bearer ' + bt } }), Object.assign({}, env, { SQUAD_SEED: '' }));
   const nj = await ns.json(); ok(!Object.keys(nj.squad_keys).length && nj.seed_ok === false, 'SQUAD_SEED 가 없으면 아무에게도 공대 열쇠 없음'); }
 
+// 수호자(공대에 한 번도 안 넣은 사람): 열쇠 · 공대 목록 · 예전 열쇠 전부 없음 + 회초리 숨김
+{ const s = await call('POST', '/api/signup', { nick: '그냥수호자', server: '모그리', password: '12345678' });
+  await call('POST', '/api/admin/approve', { id: s.j.user.id }, OT);
+  const m = await call('GET', '/api/me', null, s.j.token);
+  ok(m.j.status === 'active' && !Object.keys(m.j.squad_keys).length && !Object.keys(m.j.squads).length && !m.j.groups.length && !m.j.legacy_key && !m.j.squad_key && m.j.squad === false, '수호자 me: 공대 열쇠 · 공대 목록 · 예전 열쇠 없음');
+  ok(Object.keys(m.j.perms).filter(k => k.startsWith('review.') || k.startsWith('fight.')).every(k => m.j.perms[k] === 'h') && m.j.perms['notes.view'] === 'v' && m.j.perms['market.price'] === 'v', '수호자 me: 회초리(공격대 · 대시보드 · 전략게시판 · 내 기록) 전부 숨김 · 공략 · 장터는 보기');
+  ok(JSON.stringify(m.j).indexOf(env.SQUAD_SEED) < 0 && JSON.stringify(m.j).indexOf(env.SQUAD_KEY) < 0, '수호자 me: 응답 어디에도 씨앗 · 예전 열쇠 글자가 없음');
+  // 사람별로 공격대를 「보기」로 열어 줘도 속한 공대가 없으면 열쇠는 없음
+  await call('PUT', '/api/admin/overrides', { id: s.j.user.id, overrides: { 'review.squad': 'v' } }, OT);
+  const m2 = await call('GET', '/api/me', null, s.j.token);
+  ok(m2.j.squad === true && !Object.keys(m2.j.squad_keys).length && !m2.j.legacy_key, '공격대 탭만 열어 준 수호자: 그래도 열쇠 없음 (소속 공대가 없어서)');
+  ok((await call('PUT', '/api/admin/groups', { groups: [{ id: 'gA', name: 'x' }] }, s.j.token)).s === 403, '수호자는 공대 목록(열쇠 받기) 거절'); }
+// 주인 응답에도 씨앗 자체는 없음 · 공대 열쇠는 공대 목록에 있는 것만
+{ const m = await call('GET', '/api/me', null, OT);
+  ok(JSON.stringify(m.j).indexOf(env.SQUAD_SEED) < 0 && Object.keys(m.j.squad_keys).sort().join() === 'gA,gB', '주인 me: 씨앗은 안 내려감 · 열쇠는 공대 목록만큼'); }
+
+// 공대 안 이름 (계정 ↔ 전투 기록 속 캐릭터 이름) — 관리 권한만 바꿈 · me 로 내려감
+{ const m0 = await call('GET', '/api/me', null, MT); ok(m0.j.user.raid_name === '', '공대 안 이름: 처음엔 비어 있음 (닉네임으로 판정)');
+  ok((await call('POST', '/api/admin/raid-name', { id: uid, name: '남의이름' }, MT)).s === 403, '공대 안 이름: 본인(공대원)은 못 바꿈');
+  const r = await call('POST', '/api/admin/raid-name', { id: uid, name: "  가짜  캐릭터'  " }, OT);
+  ok(r.s === 200 && r.j.raid_name === "가짜 캐릭터'", "공대 안 이름 저장 (앞뒤 · 겹친 빈칸 정리 · 게임 이름의 ' 허용)");
+  const m1 = await call('GET', '/api/me', null, MT); ok(m1.j.user.raid_name === "가짜 캐릭터'" && m1.j.user.nick === '가짜공대원', 'me 에 공대 안 이름 (닉네임은 그대로)');
+  const us = await call('GET', '/api/admin/users', null, OT), one = await call('GET', '/api/admin/user?id=' + uid, null, OT);
+  ok(us.j.users.find(u => u.id === uid).raid_name === "가짜 캐릭터'" && one.j.user.raid_name === "가짜 캐릭터'", '관리 › 사람별 목록 · 한 사람에도 보임');
+  ok((await call('POST', '/api/admin/raid-name', { id: uid, name: 'x'.repeat(31) }, OT)).s === 400 && (await call('POST', '/api/admin/raid-name', { id: uid, name: '<b>이름' }, OT)).s === 400, '공대 안 이름: 너무 길거나 이상한 글자는 거절');
+  ok((await call('GET', '/api/me', null, MT)).j.user.raid_name === "가짜 캐릭터'", '거절된 값은 저장 안 됨');
+  ok((await call('POST', '/api/admin/raid-name', { id: 999999, name: '없는사람' }, OT)).s === 404, '공대 안 이름: 없는 사람은 404');
+  const c = await call('POST', '/api/admin/raid-name', { id: uid, name: '' }, OT);
+  ok(c.s === 200 && c.j.raid_name === '' && (await call('GET', '/api/me', null, MT)).j.user.raid_name === '', '공대 안 이름 비우기 → 다시 닉네임으로 판정');
+  ok((await call('POST', '/api/admin/raid-name', { id: own.j.user.id, name: '주인캐릭터' }, OT)).s === 200 && (await call('GET', '/api/me', null, OT)).j.user.raid_name === '주인캐릭터', '주인 계정에도 둘 수 있음'); }
+// 예전 D1 (raid_name 칸 없음)에 새 서버 코드: 나머지는 그대로 돌고, 이름 저장만 안내와 함께 실패 → migrate-3 SQL 뒤엔 됨
+{ const e3 = Object.assign({}, env, { DB: makeD1(path.join(dir, '..', 'schema.sql'), sql => sql.replace(/^\s*raid_name .*$/m, '')) });
+  const c3 = async (method, p, data, token) => { const r = await worker.fetch(new Request('https://w.test' + p, { method, headers: { Origin: ORIGIN, 'CF-Connecting-IP': '10.3.0.' + (ip++ % 200), ...(data ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: data ? JSON.stringify(data) : undefined }), e3); return { s: r.status, j: await r.json() }; };
+  const o = await c3('POST', '/api/signup', { nick: '옛표주인', server: '모그리', password: 'ownerpass1', setup_code: 'owner-code-test' });
+  const m = await c3('GET', '/api/me', null, o.j.token);
+  ok(o.s === 200 && m.s === 200 && m.j.user.raid_name === '', '칸이 없는 예전 표: 가입 · me 는 그대로 (공대 안 이름은 빈 값)');
+  const f = await c3('POST', '/api/admin/raid-name', { id: o.j.user.id, name: '이름' }, o.j.token);
+  ok(f.s === 500 && f.j.error === 'no_column', '칸이 없는 예전 표: 이름 저장은 안내와 함께 실패');
+  e3.DB._db.exec(readFileSync(path.join(dir, '..', 'migrate-3-raid-name.sql'), 'utf8'));
+  const g = await c3('POST', '/api/admin/raid-name', { id: o.j.user.id, name: '이름' }, o.j.token);
+  ok(g.s === 200 && (await c3('GET', '/api/me', null, o.j.token)).j.user.raid_name === '이름', 'migrate-3 SQL 뒤엔 저장됨'); }
+
 // 역할 기본값
 { const g = await call('GET', '/api/admin/roles', null, OT);
   ok(g.s === 200 && g.j.perms.length === PERMS.length && g.j.roles.join() === 'guard,sqm,sql' && g.j.matrix.guard['notes.view'] === 'v' && g.j.matrix.guard['review.squad'] === 'h' && g.j.groups.length === 2, '권한 표 읽기 (수호자 · 공대원 · 공대장 · 공대 목록)');
@@ -144,7 +186,7 @@ let MT = li.j.token;
 { const r = await call('POST', '/api/admin/reset-password', { id: uid }, OT);
   ok(r.s === 200 && /^[a-z0-9]{10}$/.test(r.j.temp), '비밀번호 초기화 → 임시 비밀번호 한 번');
   ok((await call('GET', '/api/me', null, MT)).s === 401, '초기화 뒤 옛 로그인 무효');
-  const l = await call('POST', '/api/login', { nick: '로살리아', server: '모그리', password: r.j.temp });
+  const l = await call('POST', '/api/login', { nick: '가짜공대원', server: '모그리', password: r.j.temp });
   ok(l.s === 200 && l.j.user.must_change, '임시 비밀번호로 로그인 (바꾸기 요청)');
   const c = await call('POST', '/api/password', { old: r.j.temp, password: 'newmemberpw' }, l.j.token);
   ok(c.s === 200 && c.j.token, '비밀번호 바꾸기');
@@ -154,15 +196,15 @@ let MT = li.j.token;
 { ok((await call('POST', '/api/admin/suspend', { id: own.j.user.id }, OT)).s === 400, '내 계정은 정지 못 함');
   ok((await call('POST', '/api/admin/suspend', { id: uid, suspended: true }, OT)).j.status === 'suspended', '계정 정지');
   ok((await call('GET', '/api/me', null, MT)).s === 401, '정지 → 옛 로그인 거절');
-  const l = await call('POST', '/api/login', { nick: '로살리아', server: '모그리', password: 'newmemberpw' });
+  const l = await call('POST', '/api/login', { nick: '가짜공대원', server: '모그리', password: 'newmemberpw' });
   ok(l.s === 403 && l.j.error === 'suspended', '정지된 계정 로그인 거절');
   ok((await call('POST', '/api/admin/suspend', { id: uid, suspended: false }, OT)).j.status === 'active', '정지 풀기'); }
 
 // 거절 → 같은 이름으로 다시 신청 가능
-{ const s = await call('POST', '/api/signup', { nick: '초코라떼', server: '초코보', password: '12345678' });
+{ const s = await call('POST', '/api/signup', { nick: '딸기라떼', server: '초코보', password: '12345678' });
   ok((await call('POST', '/api/admin/reject', { id: s.j.user.id }, OT)).s === 200, '가입 거절');
   ok((await call('GET', '/api/me', null, s.j.token)).s === 401, '거절된 사람 토큰 무효');
-  ok((await call('POST', '/api/signup', { nick: '초코라떼', server: '초코보', password: '12345678' })).s === 200, '거절 뒤 다시 신청 가능'); }
+  ok((await call('POST', '/api/signup', { nick: '딸기라떼', server: '초코보', password: '12345678' })).s === 200, '거절 뒤 다시 신청 가능'); }
 
 // 계정 완전 삭제
 { const s = await call('POST', '/api/signup', { nick: '냠냠치킨', server: '초코보', password: '12345678' });
@@ -175,30 +217,30 @@ let MT = li.j.token;
   ok((await call('POST', '/api/signup', { nick: '냠냠치킨', server: '초코보', password: '12345678' })).s === 200, '지운 뒤 같은 닉네임으로 다시 신청 가능'); }
 
 // 운영진(주인 아님)은 주인을 못 건드림
-{ const s = await call('POST', '/api/signup', { nick: '키오레', server: '모그리', password: '12345678' });
+{ const s = await call('POST', '/api/signup', { nick: '운영둘', server: '모그리', password: '12345678' });
   await call('POST', '/api/admin/approve', { id: s.j.user.id }, OT);
   await call('PUT', '/api/admin/overrides', { id: s.j.user.id, overrides: { 'admin.users': 'w' } }, OT);
-  const st = (await call('POST', '/api/login', { nick: '키오레', server: '모그리', password: '12345678' })).j.token;
+  const st = (await call('POST', '/api/login', { nick: '운영둘', server: '모그리', password: '12345678' })).j.token;
   ok((await call('GET', '/api/admin/users', null, st)).s === 200, '사람별로 관리 권한을 준 운영진은 관리 가능');
   ok((await call('POST', '/api/admin/suspend', { id: own.j.user.id }, st)).s === 403, '주인 계정은 주인만');
   ok((await call('PUT', '/api/admin/groups', { groups: [] }, st)).s === 403, '공대 목록 · 열쇠는 주인만');
   const m = await call('GET', '/api/me', null, st); ok(!m.j.legacy_key && !Object.keys(m.j.squad_keys).length, '관리 권한이 있어도 공대 열쇠는 속한 공대만'); }
 
 // 시도 제한
-{ let last; for (let i = 0; i < 10; i++) last = await call('POST', '/api/login', { nick: '로살리아', server: '모그리', password: 'bad' + i }, null, { ip: '9.9.9.9' });
+{ let last; for (let i = 0; i < 10; i++) last = await call('POST', '/api/login', { nick: '가짜공대원', server: '모그리', password: 'bad' + i }, null, { ip: '9.9.9.9' });
   ok(last.s === 429, '같은 닉네임 로그인 실패가 많으면 잠깐 막음');
   let s; for (let i = 0; i < 7; i++) s = await call('POST', '/api/signup', { nick: '도배' + i, server: '모그리', password: '12345678' }, null, { ip: '8.8.8.8' });
   ok(s.s === 429, '같은 IP 가입 신청이 많으면 막음'); }
 
 // 비밀값이 없으면
 { const e2 = Object.assign({}, env, { SESSION_SECRET: '' });
-  const r = await worker.fetch(new Request('https://w.test/api/login', { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ nick: '피토', server: '모그리', password: 'ownerpass1' }) }), e2);
+  const r = await worker.fetch(new Request('https://w.test/api/login', { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ nick: '주인장', server: '모그리', password: 'ownerpass1' }) }), e2);
   ok(r.status === 500 && (await r.json()).error === 'not_configured', 'SESSION_SECRET 없으면 로그인 안 됨'); }
 
 // 예전 D1 (squads 칸 없음 · visitor/member/staff) → 옮기기 SQL
 { const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(':memory:');
-  const old = readFileSync(path.join(dir, '..', 'schema.sql'), 'utf8').replace(/^\s*squads .*$/m, '').replace("DEFAULT 'guard'", "DEFAULT 'member'");
+  const old = readFileSync(path.join(dir, '..', 'schema.sql'), 'utf8').replace(/^\s*squads .*$/m, '').replace(/^\s*raid_name .*$/m, '').replace("DEFAULT 'guard'", "DEFAULT 'member'");
   db.exec(old);
   ok(!db.prepare("SELECT * FROM pragma_table_info('users') WHERE name = 'squads'").get(), '(준비) 예전 표: squads 칸 없음');
   const ins = db.prepare("INSERT INTO users (nick, server, nick_key, pw_hash, pw_salt, pw_iter, role, status, is_owner, created_at) VALUES (?, '모그리', ?, 'x', 'x', 1, ?, 'active', ?, 0)");
@@ -207,7 +249,9 @@ let MT = li.j.token;
   db.exec(readFileSync(path.join(dir, '..', 'migrate-2-squads.sql'), 'utf8'));
   const rows = db.prepare('SELECT nick, role, is_owner, squads FROM users ORDER BY id').all();
   ok(rows.every(r => r.role === 'guard' && r.squads === '{}') && rows[0].is_owner === 1, '옮기기 SQL: 모두 수호자 · 공대 없음 · 주인은 그대로');
-  ok(db.prepare('SELECT k FROM settings ORDER BY k').all().map(r => r.k).join() === 'keep', '옮기기 SQL: 예전 역할 표만 지움'); }
+  ok(db.prepare('SELECT k FROM settings ORDER BY k').all().map(r => r.k).join() === 'keep', '옮기기 SQL: 예전 역할 표만 지움');
+  db.exec(readFileSync(path.join(dir, '..', 'migrate-3-raid-name.sql'), 'utf8'));
+  ok(db.prepare('SELECT raid_name FROM users').all().every(r => r.raid_name === ''), '옮기기 SQL 3: 공대 안 이름 칸 추가 (모두 빈 값)'); }
 // 옮기기 전 · 모르는 역할 값이어도 수호자로 다룸
 { const r = await env.DB.prepare("UPDATE users SET role = 'member' WHERE id = ?").bind(uid).run();
   const me = await call('GET', '/api/admin/user?id=' + uid, null, OT); ok(me.j.user.role === 'guard' && me.j.perms['notes.view'] === 'v' && me.j.perms['review.squad'] === 'v', '예전 역할 값(member)도 수호자로 다룸'); }

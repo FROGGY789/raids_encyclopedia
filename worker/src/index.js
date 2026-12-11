@@ -7,6 +7,7 @@
  * - 역할: 주인(is_owner) · 수호자(기본) + 공대마다 공대원 / 공대장 (users.squads = {"공대id":"member"|"lead"})
  * - 공대 열쇠: 공대마다 따로. 비밀값 SQUAD_SEED 에서 HMAC-SHA256(SQUAD_SEED, 'jamkeon-squad-v1:' + 공대id) 로 만듦
  *   /api/me 는 그 사람이 속한 공대의 열쇠만 내려줌 · 주인은 전부 + 예전 공용 열쇠(SQUAD_KEY, 옮기기용)
+ * - 공대 안 이름(users.raid_name): 전투 기록 속 캐릭터 이름 — 닉네임과 다를 때 주인이 이어 줌 (「내 점수만」의 「나」)
  * 비밀값은 코드에 없어요. 대시보드(Settings › Variables and Secrets) 또는 `wrangler secret put` 으로만 넣어요 (worker/README.md).
  */
 
@@ -191,11 +192,18 @@ function cleanNick(n) {
   if (/[\u0000-\u001f<>"'`\\]/.test(s)) throw bad('nick', '닉네임에 쓸 수 없는 글자가 있어요');
   return s;
 }
+// 공대 안 이름: 전투 기록 속 캐릭터 이름 (계정 닉네임과 다를 때 주인이 이어 줌 · 비우면 닉네임으로 판정). 게임 이름에 들어가는 ' 는 허용
+function cleanRaidName(n) {
+  const s = String(n == null ? '' : n).normalize('NFC').trim().replace(/\s+/g, ' ');
+  if (s.length > 30) throw bad('raid_name', '공대 안 이름은 30자까지 쓸 수 있어요');
+  if (/[\u0000-\u001f<>"`\\]/.test(s)) throw bad('raid_name', '공대 안 이름에 쓸 수 없는 글자가 있어요');
+  return s;
+}
 function cleanServer(s) { if (!SERVERS.includes(s)) throw bad('server', '서버를 골라 주세요'); return s; }
 function cleanPw(p) { const s = String(p == null ? '' : p); if (s.length < 8 || s.length > 72) throw bad('password', '비밀번호는 8~72자로 정해 주세요'); return s; }
 const userById = (env, id) => env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
 function pub(u) {
-  return { id: u.id, nick: u.nick, server: u.server, role: ROLES.includes(u.role) ? u.role : 'guard', squads: squadsOf(u), status: u.status, owner: !!u.is_owner, memo: u.memo || '',
+  return { id: u.id, nick: u.nick, server: u.server, role: ROLES.includes(u.role) ? u.role : 'guard', squads: squadsOf(u), raid_name: typeof u.raid_name === 'string' ? u.raid_name : '', status: u.status, owner: !!u.is_owner, memo: u.memo || '',
     created_at: u.created_at, last_login: u.last_login, must_change: !!u.must_change, overrides: Object.keys(cleanOverrides(parseJ(u.overrides, {}))).length };
 }
 const iterOf = env => { const n = parseInt(env.PBKDF2_ITER, 10); return n >= 10000 && n <= MAX_ITER ? n : DEFAULT_ITER; };
@@ -374,6 +382,15 @@ const routes = {
     const sq = await knownSquads(env, j.squads);
     await env.DB.prepare('UPDATE users SET squads = ? WHERE id = ?').bind(JSON.stringify(sq), u.id).run();
     return { ok: true, squads: sq };
+  },
+  /* 사람별 「공대 안 이름」 — 전투 기록 속 이름과 계정을 이어 줌 (점수 가리기의 「나」 판정). 본인은 못 바꿈(관리 권한만) */
+  'POST /api/admin/raid-name': async (env, req) => {
+    const me = await adminOf(env, req, true), j = await body(req), u = await userById(env, +j.id);
+    guard(me, u);
+    const name = cleanRaidName(j.name);
+    try { await env.DB.prepare('UPDATE users SET raid_name = ? WHERE id = ?').bind(name, u.id).run(); }
+    catch (e) { throw new HttpError(500, 'no_column', '계정 표에 「공대 안 이름」 칸이 아직 없어요. D1 Console 에서 migrate-3-raid-name.sql 을 먼저 실행해 주세요'); }
+    return { ok: true, raid_name: name };
   },
   /* 공대 목록 맞추기 (주인 브라우저가 공격대 데이터를 읽을 때) → 공대마다 열쇠를 같이 돌려줌 (주인만) */
   'PUT /api/admin/groups': async (env, req) => {

@@ -79,7 +79,8 @@
     const v = Object.keys(mySquads()).map(x => scopeIn(k, x)); if (!v.length) return 'none';
     return v.every(x => x === 'all') ? 'all' : 'mine';
   }
-  const myName = () => (ready() && st.me.user.nick) || '';
+  // 「나」 = 공대 안 이름(주인이 관리 › 사람별에서 이어 준 전투 기록 속 이름) · 비어 있으면 계정 닉네임
+  const myName = () => (ready() && (String(st.me.user.raid_name || '').trim() || st.me.user.nick)) || '';
   const isMe = name => !!(ready() && name != null && nz(name) && nz(name) === nz(myName()));
   // 이 사람의 개인 점수를 보여 줘도 되나: 주인 · 내 이름 · 이 공대의 「점수: 공대원 전부」(공대장 기본)
   const seeScore = (name, g) => !!ready() && (isOwner() || isMe(name) || scope('score', g) === 'all');
@@ -306,6 +307,10 @@ button.ja-chip{cursor:pointer}button.ja-chip:hover{background:#e2dbff}
 .ja-sql{display:flex;flex-direction:column;gap:6px}
 .ja-sqr{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
 .ja-sqr b{font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ja-rnr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ja-rnr input{flex:1 1 180px;min-width:0;height:34px;border:1px solid var(--line);border-radius:10px;padding:0 11px;font:inherit;font-size:13.5px;color:var(--ink);background:#fff;outline:0}
+.ja-rnr input:focus{border-color:#b9a9f5;box-shadow:0 0 0 3px rgba(109,79,224,.14)}
+.ja-rnr .ja-btn{flex:none;height:34px}
 .ja-tri3 button{width:auto;min-width:58px;padding:0 10px}
 .ja-tri3 button.on.n{background:#ece9f5;color:#6b6585}.ja-tri3 button.on.member{background:#dff4ea;color:var(--ok)}.ja-tri3 button.on.lead{background:#fff3df;color:#b26d00}
 /* 장터 직업 레벨 */
@@ -576,14 +581,15 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       }
       return; // 저장된 로그인이 있으면 그대로 (잠깐 끊긴 것)
     }
-    const prev = JSON.stringify(st.me && [st.me.status, st.me.perms, st.me.scopes, st.me.squad, st.me.squads, Object.keys(st.me.squad_keys || {})]);
+    const sig = m => JSON.stringify(m && [m.status, m.perms, m.scopes, m.squad, m.squads, Object.keys(m.squad_keys || {}), m.user && m.user.raid_name]);
+    const prev = sig(st.me);
     st.me = me; if (me.user) { st.nick = me.user.nick; st.server = me.user.server; } lsSet(st);
     syncSquadKey(me);
     if (me.status === 'pending') { showWaiting(); return; }
     if (me.user && me.user.must_change) { showForcePw(); return; }
     if (me.prefs && me.prefs.levels) { const loc = localLevels(); if (Object.keys(me.prefs.levels).some(j => loc[j] !== me.prefs.levels[j])) applyLevels(me.prefs.levels); }
     if (!wasReady) { location.reload(); return; } // 처음 들어옴: 새로고침해서 권한대로 화면을 처음부터
-    if (prev !== JSON.stringify([me.status, me.perms, me.scopes, me.squad, me.squads, Object.keys(me.squad_keys || {})])) { apply(document.documentElement); document.documentElement.classList.toggle('jauth-nonotes', can('notes.view') === 'h'); try { dispatchEvent(new CustomEvent('jam:auth')); } catch (e) {} }
+    if (prev !== sig(me)) { apply(document.documentElement); document.documentElement.classList.toggle('jauth-nonotes', can('notes.view') === 'h'); try { dispatchEvent(new CustomEvent('jam:auth')); } catch (e) {} }
   }
 
   /* ---------- 계정 알약 (입구) · 회초리 설정 › 계정 ---------- */
@@ -707,7 +713,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     const [R, U] = await Promise.all([loadRoles(), api('GET', '/api/admin/users')]);
     const users = U.users; if (!A.sel || !users.some(u => u.id === A.sel)) A.sel = (users.find(u => !u.owner) || users[0] || {}).id;
     A.body.innerHTML = `<div class="ja-people"><section class="ja-sec"><h3>사람</h3><p class="ja-sub">눌러서 그 사람만의 권한을 봐요.</p><div class="ja-scroll"><table class="ja-t ja-plist"><thead><tr><th>사람</th><th>역할</th></tr></thead><tbody>
-      ${users.map(u => `<tr data-id="${u.id}" class="${u.id === A.sel ? 'on' : ''}" tabindex="0"><td><b>${esc(u.nick)}</b> @ ${esc(u.server)}</td><td>${roleChip(u)}${u.overrides ? ` <span class="ja-chip o">개별 ${u.overrides}</span>` : ''}${u.status === 'suspended' ? ' <span class="ja-chip r">정지</span>' : ''}</td></tr>`).join('')}
+      ${users.map(u => `<tr data-id="${u.id}" class="${u.id === A.sel ? 'on' : ''}" tabindex="0"><td><b>${esc(u.nick)}</b> @ ${esc(u.server)}${u.raid_name ? `<div class="ja-sub" style="margin:2px 0 0">공대 안 이름 · ${esc(u.raid_name)}</div>` : ''}</td><td>${roleChip(u)}${u.overrides ? ` <span class="ja-chip o">개별 ${u.overrides}</span>` : ''}${u.status === 'suspended' ? ' <span class="ja-chip r">정지</span>' : ''}</td></tr>`).join('')}
       </tbody></table></div></section><section class="ja-sec ja-pd"><div class="ja-empty">사람을 골라 주세요</div></section></div>`;
     A.body.querySelectorAll('.ja-plist tr[data-id]').forEach(tr => { const go = () => { A.sel = +tr.dataset.id; A.body.querySelectorAll('.ja-plist tr').forEach(x => x.classList.toggle('on', x === tr)); person(R); if (innerWidth < 760) A.body.querySelector('.ja-pd').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); });
     if (A.sel) person(R);
@@ -717,11 +723,14 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     const r = await api('GET', '/api/admin/user?id=' + id); if (!A || A.sel !== id) return;
     const u = r.user, T = treeOf(R.perms), base = r.base || {}, W = canAdminWrite() && !(u.owner && !meOwner()), self = u.id === st.me.user.id, G = R.groups || [];
     let ov = Object.assign({}, r.overrides);
+    let RN = []; try { RN = ((window.JamLive && window.JamLive.members && window.JamLive.members()) || []).filter(n => typeof n === 'string' && n).slice(0, 80); } catch (e) { RN = []; } // 고르기 쉽게: 이 브라우저가 아는 공대원 이름
     const val = k => u.owner ? 'w' : (ov[k] || base[k]);
     const draw = (tmp) => {
       box.innerHTML = `<div class="ja-user"><span class="ja-av" aria-hidden="true">${esc(u.nick.slice(0, 1))}</span><div><b>${esc(u.nick)}</b> @ ${esc(u.server)} ${roleChip(u)}${u.status === 'suspended' ? ' <span class="ja-chip r">정지</span>' : ''}<div class="ja-sub" style="margin:3px 0 0">마지막 접속 ${u.last_login ? fmtD(u.last_login) : '아직 없어요'} · 가입 ${fmtD(u.created_at)}${u.memo ? ' · ' + esc(u.memo) : ''}</div></div></div>
         ${u.owner ? '<p class="ja-sub">주인 계정은 모든 칸이 「쓰기」이고, 모든 공대를 볼 수 있어요.</p>' : `<div class="ja-sqs"><h4>공대 <small>공대마다 따로 · 누르면 바로 저장돼요 · 공대원은 내 점수만, 공대장은 그 공대 전원의 점수를 봐요</small></h4>
           ${G.length ? `<div class="ja-sql">${G.map(g => `<div class="ja-sqr"><b>${esc(g.name)}</b>${tri3(g.id, (u.squads || {})[g.id], !W)}</div>`).join('')}</div>` : '<p class="ja-sub" style="margin:0">공대가 아직 없어요. 주인이 회초리 › 공격대에서 공대를 만들면 여기에 나와요.</p>'}</div>
+        <div class="ja-sqs ja-rn"><h4>공대 안 이름 <small>전투 기록 속 캐릭터 이름이에요. 닉네임과 다를 때만 적어 주세요 · 비워 두면 닉네임(${esc(u.nick)})으로 「내 점수」를 찾아요</small></h4>
+          <div class="ja-rnr"><input type="text" class="ja-rni" maxlength="30" autocomplete="off" spellcheck="false" aria-label="공대 안 이름" placeholder="${esc(u.nick)}" value="${esc(u.raid_name || '')}"${RN.length ? ' list="ja-rnl"' : ''}${W ? '' : ' disabled'}>${RN.length ? `<datalist id="ja-rnl">${RN.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>` : ''}<button type="button" class="ja-btn sm pri" data-rn${W ? '' : ' disabled'}>저장</button></div></div>
         <p class="ja-sub">주황 테두리 = 역할 기본값과 다르게 바꾼 칸 · 누르면 바로 저장돼요</p>`}
         <div class="ja-scroll"><table class="ja-t ja-mx"><thead><tr><th>탭</th><th class="c">이 사람</th><th class="c">역할 기본</th></tr></thead><tbody>
         ${R.perms.map(p => { const dp = T.depth(p), v = cellVal(p.k, T.desc, val), bv = cellVal(p.k, T.desc, x => base[x]); const diff = !u.owner && [p.k].concat(T.desc(p.k)).some(x => ov[x] && ov[x] !== base[x]);
@@ -741,6 +750,12 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       });
       const pw = box.querySelector('[data-pw]'); if (pw) pw.addEventListener('click', async () => { if (!await ask(`${u.nick} 님의 비밀번호를 초기화할까요?\n임시 비밀번호를 한 번만 보여 드려요.`, '초기화')) return; try { const x = await api('POST', '/api/admin/reset-password', { id }); draw(x.temp); } catch (e) { toast(e.message); } });
       const cp = box.querySelector('[data-copy]'); if (cp) cp.addEventListener('click', () => { try { navigator.clipboard.writeText(box.querySelector('.ja-tmp code').textContent); toast('복사했어요'); } catch (e) {} });
+      const rb = box.querySelector('[data-rn]'), ri = box.querySelector('.ja-rni');
+      if (rb && ri) { const go = async () => { const name = ri.value.trim().replace(/\s+/g, ' '); if (name === (u.raid_name || '')) { toast('바뀐 게 없어요'); return; } rb.disabled = true;
+          try { const x = await api('POST', '/api/admin/raid-name', { id, name }); u.raid_name = x.raid_name || ''; ri.value = u.raid_name; toast(u.raid_name ? `공대 안 이름을 「${u.raid_name}」(으)로 이었어요 · 그분이 다음에 열 때 반영돼요` : '공대 안 이름을 비웠어요 · 닉네임으로 찾아요'); if (self) refresh(true); }
+          catch (e) { toast(e.status === 404 ? '계정 서버가 예전 버전이에요 · 서버 코드를 먼저 바꿔 주세요' : e.message); }
+          rb.disabled = false; };
+        rb.addEventListener('click', go); ri.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }); }
       box.querySelectorAll('.ja-tri3 button').forEach(b => b.addEventListener('click', async () => { const sq = Object.assign({}, u.squads || {}), g = b.dataset.g; if (b.dataset.sv) sq[g] = b.dataset.sv; else delete sq[g]; if ((u.squads || {})[g] === sq[g]) return;
         try { await api('POST', '/api/admin/squads', { id, squads: sq }); const gn = (G.find(x => x.id === g) || {}).name || g; toast(b.dataset.sv ? `${gn} · ${SQ_KO[b.dataset.sv]}(으)로 정했어요` : `${gn}에서 뺐어요`); const y = A.body.scrollTop; await person(R); A.body.scrollTop = y; refreshList(); } catch (e) { toast(e.message); } }));
     };
@@ -756,7 +771,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       ${(R.scope_roles || []).map(r => `<tr><td><b>${esc(R.role_ko[r])}</b></td>${R.scope_defs.map(s => `<td><select data-r="${r}" data-s="${s.k}" aria-label="${esc(R.role_ko[r] + ' ' + s.t)}" style="width:160px"${W ? '' : ' disabled'}>${s.o.map(([v, t]) => `<option value="${v}"${S[r][s.k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></td>`).join('')}</tr>`).join('')}
       </tbody></table></div>
       <div class="ja-bar"><button type="button" class="ja-btn pri" data-save${W ? '' : ' disabled'}>저장</button><span class="st">주인 계정은 늘 「공대원 전부」예요</span></div></section>
-      <section class="ja-sec"><h3>「내 점수만」이 적용되는 곳</h3><ul class="ja-pts"><li>「나」는 계정 닉네임(게임 캐릭터 이름)과 같은 이름의 파티원이에요.</li><li>전투 리포트 파티 점수 · 개인 코칭 · 1:1 과외(단기속성반 · 장기집중반) · 파티 피드백(이름 아래 평균 점수 · 칭찬스티커 점수) · 트라이 비교(파티원 점수표) · 대시보드 · 공대 발전노트 · 피드백 공유 페이지에서 다른 사람의 개인 점수를 숨겨요.</li><li>파티 평균 점수와 어워드는 그대로 보여요.</li></ul></section>`;
+      <section class="ja-sec"><h3>「내 점수만」이 적용되는 곳</h3><ul class="ja-pts"><li>「나」는 계정 닉네임(게임 캐릭터 이름)과 같은 이름의 파티원이에요. 닉네임이 전투 기록 속 이름과 다르면 「사람별 › 공대 안 이름」에 적어 주세요.</li><li>전투 리포트 파티 점수 · 개인 코칭 · 1:1 과외(단기속성반 · 장기집중반) · 파티 피드백(이름 아래 평균 점수 · 칭찬스티커 점수) · 트라이 비교(파티원 점수표) · 대시보드 · 공대 발전노트 · 피드백 공유 페이지에서 다른 사람의 개인 점수를 숨겨요.</li><li>파티 평균 점수와 어워드는 그대로 보여요.</li></ul></section>`;
     A.body.querySelectorAll('select[data-r]').forEach(s => s.addEventListener('change', () => { S[s.dataset.r][s.dataset.s] = s.value; }));
     const sv = A.body.querySelector('[data-save]');
     sv.addEventListener('click', async () => { sv.disabled = true; try { const x = await api('PUT', '/api/admin/roles', { scopes: S }); R.scopes = x.scopes; toast('기록 범위를 저장했어요'); } catch (e) { toast(e.message); } sv.disabled = false; });
