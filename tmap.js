@@ -58,6 +58,18 @@
 .jtm .gr b{display:block;font-size:14px;line-height:19px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jtm .gr small{display:block;font-size:12px;line-height:16px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jtm .gr>span{min-width:0}
+.jtm .gr{padding:10px 10px;gap:12px;border-radius:12px}
+.jtm .gr{position:relative}
+.jtm .gr+.gr::before{content:"";position:absolute;left:60px;right:10px;top:0;height:1px;background:#ece9f5}
+.jtm .gr:hover::before,.jtm .gr.on::before,.jtm .gr:hover+.gr::before,.jtm .gr.on+.gr::before{opacity:0}
+.jtm .gr .ic{width:38px;height:38px;flex:none}
+.jtm .gr .gt{flex:1;display:flex;flex-direction:column;gap:5px}
+.jtm .gr .gk{display:flex;gap:4px;align-items:center}
+.jtm .gr .gk i{font-style:normal;display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:1;font-weight:650;color:#6f6a8c;background:#f1eff8;text-box:trim-both cap alphabetic}
+.jtm .gr .gk i.g1{color:#2f7a4c;background:#e7f5ec}
+.jtm .gr .gk i.g8{color:#5a43c9;background:#efeafe}
+.jtm .gr .gk i.gp2{color:#a2601a;background:#fbf0e2}
+.jtm .gr small.lp{flex:none;margin-left:auto;text-align:right;font-size:13px;line-height:18px;min-width:64px}
 .jtm .gr small.lp{color:var(--gold);font-weight:750;font-variant-numeric:tabular-nums}.jtm .gr small.lp.na{color:#9a95b2;font-weight:600}
 .jtm .pick{display:none;margin:0 0 12px}
 .jtm .pick select{width:100%;font:inherit;font-size:15px;font-weight:700;color:var(--ink);height:46px;padding:0 40px 0 14px;border-radius:14px;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23555' stroke-width='1.8' fill='none'/%3E%3C/svg%3E") right 14px center/12px no-repeat;appearance:none;-webkit-appearance:none;cursor:pointer}
@@ -221,6 +233,11 @@
 .jtm{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;--gold:#f0b648}
 .jtm .card{border-color:#2e2b3a}.jtm .seg{background:#1f1d2880;border-color:#2e2b3a}.jtm .seg button{color:#c9c5d8}.jtm .seg button.on{color:#16151a}
 .jtm .pl{background:#2e2b3a;color:#c9c5d8}.jtm .gr:hover{background:#ffffff0d}.jtm .gr.on,.jtm .sp.on{background:#2e2950}
+.jtm .gr+.gr::before{background:#ffffff14}
+.jtm .gr .gk i{background:#ffffff12;color:#b9b4d6}
+.jtm .gr .gk i.g1{background:#2f7a4c33;color:#8fd6a9}
+.jtm .gr .gk i.g8{background:#6d4fe033;color:#bfb0ff}
+.jtm .gr .gk i.gp2{background:#a2601a33;color:#f0bf86}
 .jtm .zc,.jtm .sp,.jtm .cm,.jtm .pnote,.jtm .src{background:#262330;color:var(--ink)}.jtm .zc.on{background:#eceaf3;color:#16151a}
 .jtm .tip{background:#3a2f1a;color:#f3dca6}.jtm .clr,.jtm .more,.jtm .pick select,.jtm .ck i{background-color:#15141b;border-color:#34313f;color:var(--ink)}
 .jtm .toast{background:#2a2734f0;border-color:#3a3650}.jtm .rw,.jtm .ar,.jtm .kr{border-color:#2e2b3a}.jtm .bar{background:#2e2b3a}}
@@ -262,7 +279,7 @@
   // 확장팩별(최신 먼저) 묶음
   function groups() { const out = []; for (let x = S.exp.length - 1; x >= 0; x--) { const L = S.ranks.filter(r => r.x === x); if (L.length) out.push([x, L]); } return out; }
   function listHtml(sel) {
-    return `<div class="card lst" role="listbox" aria-label="지도 고르기">${groups().map(([x, L]) => `<div class="lx">${esc(S.exp[x])}</div>${L.map(R => `<button type="button" class="gr${R.id === sel ? ' on' : ''}" data-rank="${R.id}" role="option" aria-selected="${R.id === sel}">${img(R.ic)}<span><b>${esc(R.ko)}</b><small>${esc(subOf(R))}</small><small class="lp${R.u ? ' na' : ''}" data-lp="${R.id}">${R.u ? '거래 불가' : '시세 확인 중…'}</small></span></button>`).join('')}`).join('')}</div>
+    return `<div class="card lst" role="listbox" aria-label="지도 고르기">${groups().map(([x, L]) => `<div class="lx">${esc(S.exp[x])}</div>${L.map(R => `<button type="button" class="gr${R.id === sel ? ' on' : ''}" data-rank="${R.id}" role="option" aria-selected="${R.id === sel}">${img(R.ic)}<span class="gt"><b>${esc(R.ko)}</b><span class="gk"><i class="${R.p > 1 ? 'g8' : 'g1'}">${R.p > 1 ? `${R.p}명` : '혼자'}</i>${R.pt ? '<i class="gp2">보물고</i>' : ''}</span></span><small class="lp${R.u ? ' na' : ''}" data-lp="${R.id}">${R.u ? '거래 불가' : '…'}</small></button>`).join('')}`).join('')}</div>
       <label class="pick"><select data-rsel aria-label="지도 고르기">${groups().map(([x, L]) => `<optgroup label="${esc(S.exp[x])}">${L.map(R => `<option value="${R.id}" data-ko="${esc(R.ko)}"${R.id === sel ? ' selected' : ''}>${esc(R.ko)}${R.u ? ' · 거래 불가' : ''}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
   }
 
@@ -318,7 +335,7 @@
     S.ranks.forEach(R => {
       if (R.u) return;
       priceOf(R.id).then(r => r, () => ({ st: 'err' })).then(r => {
-        const t = r.st === 'ok' ? `최저 ${gil(r.v)}` : '시세 없음';
+        const t = r.st === 'ok' ? gil(r.v) : '시세 없음';
         body.querySelectorAll(`[data-lp="${R.id}"]`).forEach(el => { el.textContent = t; el.classList.toggle('na', r.st !== 'ok'); });
         body.querySelectorAll(`[data-rsel] option[value="${R.id}"]`).forEach(o => { o.textContent = `${o.dataset.ko} · ${r.st === 'ok' ? gil(r.v) : '시세 없음'}`; });
       });
