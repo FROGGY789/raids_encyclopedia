@@ -115,7 +115,7 @@ html.jh-pad body{padding-top:0}
       <text x="60" y="69.5" font-size="18" font-weight="900" text-anchor="middle" fill="#8a5400" font-family="Pretendard Variable,system-ui,sans-serif">G</text>`)
   };
   const PAGES = [
-    { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선, 트라이 일지. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
+    { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '회초리', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
     { k: 'market', no: '03', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' }
   ];

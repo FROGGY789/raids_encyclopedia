@@ -29,7 +29,7 @@ button{font:inherit;font-size:12px;font-weight:800;border:0;border-radius:999px;
 <script>
 (function () {
   const $ = id => document.getElementById(id), mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  // 트라이 일지 자동 기록용: 공략일지 레이드 목록
+  // 공략일지 레이드 목록 (공략 카드 연결용)
   fetch('./raids.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(j => { if (Array.isArray(j)) window.JAM_RAIDS = j; }).catch(() => {});
   $('login').addEventListener('click', () => window.JamAdmin && window.JamAdmin.login());
   function draw() {
