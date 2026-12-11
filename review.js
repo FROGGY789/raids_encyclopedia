@@ -477,6 +477,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     awardList: rows => awardList(rows)
   };
   function open(t, skip) {
+    if (window.JamAuth && window.JamAuth.active && (!window.JamAuth.ready || window.JamAuth.can('review') === 'h')) return; // 계정 모드: 회초리를 숨긴 사람(수호자)은 어떤 길로도 안 열림
     ensureCss();
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
