@@ -130,7 +130,7 @@
 .jgt .gtw{padding:0;container:gt/inline-size}
 .jgt .gt{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px;line-height:18px}
 .jgt .gt col.c-ck{width:46px}.jgt .gt col.c-nm{width:190px}.jgt .gt-node col.c-nm{width:230px}.jgt .gt col.c-tm{width:128px}.jgt .gt col.c-up{width:92px}.jgt .gt col.c-loc{width:176px}.jgt .gt-node col.c-loc{width:auto}
-.jgt .gt col.c-big{width:58px}.jgt .gt col.c-tg{width:52px}.jgt .gt col.c-hs{width:66px}.jgt .gt col.c-cond{width:150px}.jgt .gt-node col.c-cond{width:170px}.jgt .gt col.c-act{width:78px}.jgt .gt col.c-kd{width:62px}.jgt .gt col.c-st{width:66px}.jgt .gt col.c-lv{width:62px}.jgt .gt col.c-m2{width:0}
+.jgt .gt col.c-big{width:58px}.jgt .gt col.c-tg{width:52px}.jgt .gt col.c-hs{width:66px}.jgt .gt col.c-cond{width:150px}.jgt .gt-node col.c-cond{width:170px}.jgt .gt col.c-act{width:78px}.jgt .gt col.c-kd{width:62px}.jgt .gt col.c-st{width:66px}.jgt .gt col.c-lv{width:62px}.jgt .gt col.c-m2{width:0}.jgt .gt .star.bell svg{margin-top:-1px}
 .jgt .gt th{position:sticky;top:58px;z-index:2;height:36px;padding:0 8px;background:#f7f6fcf2;border-bottom:1px solid var(--line);text-align:left;font-size:12px;font-weight:650;color:#5d5a78;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .jgt .gt thead tr th:first-child{border-top-left-radius:22px}.jgt .gt thead tr th:nth-last-child(2){border-top-right-radius:22px}
 .jgt .gt th.c{text-align:center}
@@ -171,8 +171,10 @@
 .jgt .tck{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;border:1.5px solid #cfcce0;background:#fff;color:transparent;cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s}
 .jgt .tck svg{display:block}.jgt .tck:hover{border-color:#3fc28a}.jgt .tck.on{background:#1fae6e;border-color:#1fae6e;color:#fff}.jgt .tck:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jgt .gt tr.got td.c-ck{opacity:1}
-@container gt (max-width:1080px){.jgt .gt .c-big{display:none}.jgt .gt-fsh col.c-loc{width:150px}.jgt .gt col.c-cond{width:130px}}
-@container gt (max-width:980px){.jgt .gt .c-hs{display:none}.jgt .gt col.c-up{width:80px}.jgt .gt .tup i{width:30px}}
+@container gt (max-width:1080px){.jgt .gt .c-big{padding:0;visibility:hidden;overflow:hidden;border-left:0;border-right:0}.jgt .gt col.c-big{width:0}.jgt .gt-fsh col.c-loc{width:150px}.jgt .gt col.c-cond{width:130px}}
+@container gt (max-width:980px){.jgt .gt .c-hs{padding:0;visibility:hidden;overflow:hidden;border-left:0;border-right:0}.jgt .gt col.c-hs{width:0}.jgt .gt col.c-up{width:80px}.jgt .gt .tup i{width:30px}}
+@container gt (max-width:940px){.jgt .gt-fsh .c-tg{padding:0;visibility:hidden;overflow:hidden;border-left:0;border-right:0}.jgt .gt-fsh col.c-tg{width:0}.jgt .gt-fsh col.c-nm{width:170px}.jgt .gt-fsh col.c-loc{width:140px}.jgt .gt-fsh col.c-cond{width:124px}}
+@container gt (max-width:860px){.jgt .gt-fsh .c-up{padding:0;visibility:hidden;overflow:hidden;border-left:0;border-right:0}.jgt .gt-fsh col.c-up{width:0}}
 @media(max-width:900px){
  .jgt .gt,.jgt .gt tbody{display:block}.jgt .gt thead,.jgt .gt colgroup{display:none}
  .jgt .gt tr.gr{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"ck nm tm act" "ck m2 m2 act";align-items:center;column-gap:8px;row-gap:3px;padding:7px 8px 7px 10px;border-bottom:1px solid #efedf6}
@@ -448,7 +450,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   const condOf = n => n.fish ? GF.condTbl(n.s) : `ET ${n.t.join(' · ')}시 · ${etUp(n.up)}`;
   const locKo = n => n.fish ? (n.name.ko || '') + ' ' + zoneKo(n) : zoneKo(n);
   const KO = new Intl.Collator('ko');
-  function tmTxt(s, now) { return s.none ? ['far', '30일 안엔 없음'] : s.on ? ['on', `${dur(s.b - now)} 남음`] : [s.a - now <= SOON30 ? 'soon' : 'far', `${dur(s.a - now)} 뒤`]; }
+  function tmTxt(s, now) { return s.none ? ['far', '30일 안엔 없음'] : s.on ? ['on', s.b - now > 3 * 864e5 ? '언제나' : `${dur(s.b - now)} 남음`] : [s.a - now <= SOON30 ? 'soon' : 'far', `${dur(s.a - now)} 뒤`]; }
   function sortKey(n, k, now) {
     if (k === 'next') { const s = stOf(n, now); return s.none ? 9e15 : s.on ? s.b - now - 1e13 : s.a - now; }
     if (k === 'up') return -(upOf(n, now).p || 0);
@@ -552,7 +554,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       const fs = L.filter(x => x.fish), on = !fs.every(x => GF.isCaught(x.f.id));
       bulkCk = true; try { fs.forEach(x => GF.setCaught(x.f.id, on)); } finally { bulkCk = false; }
       toast(on ? `${fs.length}마리를 잡았다고 표시했어요` : `${fs.length}마리의 잡은 표시를 지웠어요`);
-      const y = host.scrollTop; draw(false); host.scrollTop = y;
+      const y = host.scrollTop; draw(false); host.scrollTop = y; selSync(); selBar();
     }
   }
   function selClick(b, shift) {
