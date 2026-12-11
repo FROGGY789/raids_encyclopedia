@@ -26,7 +26,7 @@
 
   const OM = '오메가', LC = '레벨 측정기', RP = '로켓 주먹', CF = '뇌력 투사 지점';
   const BC = { [OM]: '#5a6a7a', [LC]: '#4a7aa0', [RP]: '#a05a3a', [CF]: '#4ab0c0' };
-  const BOSS = (xy = [0, 0], o = {}) => B(OM, xy, BC[OM], Object.assign({ r: 14, look: 'T1' }, o));
+  const BOSS = (xy = [0, 0], o = {}) => B(OM, xy, BC[OM], Object.assign({ r: 14 }, o));
   const U = (n, k, xy, o = {}) => B(n + (k > 1 ? '#' + k : ''), xy, o.c || BC[n], Object.assign({ r: 5 }, k > 1 ? { nl: 1 } : {}, o, G(o.gq)));
 
   const W = 80;
@@ -50,7 +50,7 @@
         wake: '오메가 교란기(특수 액션) = 대상과 주변에 전기 범위 공격 · 두 곳에서 씀(로켓 주먹 벽 · 델타 공격). 오메가는 가운데 · T1 북쪽.',
         cards: [
           { h: '원자 파동 = 전체 · 겨자 폭탄 = 작은 범위 탱버 → 탱커 곁에 붙지 않음 · 미사일 착탄(모두 원) + 화염방사(여덟 부채꼴) → 부채꼴 사이 틈에 한 명씩', en: 'Atomic Ray · Mustard Bomb · Ballistic Impact · Flame Thrower', cast: '화염방사',
-            d: [SQ, BOSS(), { z: 'c', on: 'T1', xy: [0, -18], r: 8, k: 'bad', sq: 2, gq: 2, fall: 0, el: 0, dl: 0.5 }, ...FLAME(3, 'warn', 4), ...FLAME(4, 'bad', 5), ...Object.entries(CL(44, 22.5)).map(([k, p]) => Object.assign(ZX(p, 9, 3, 'warn', 5), { on: k, fall: 0 })), ...Object.values(CL(44, 22.5)).map(p => Object.assign(ZX(p, 9, 5, 'bad'), { fall: 0, el: 0 })), ...MARKS],
+            d: [SQ, BOSS([0, 0], { look: 'T1' }), { z: 'c', on: 'T1', xy: [0, -18], r: 8, k: 'bad', sq: 2, gq: 2, fall: 0, el: 0, dl: 0.5 }, ...FLAME(3, 'warn', 4), ...FLAME(4, 'bad', 5), ...Object.entries(CL(44, 22.5)).map(([k, p]) => Object.assign(ZX(p, 9, 3, 'warn', 5), { on: k, fall: 0 })), ...Object.values(CL(44, 22.5)).map(p => Object.assign(ZX(p, 9, 5, 'bad'), { fall: 0, el: 0 })), ...MARKS],
             cap: '원자 파동 = 피할 수 없는 전체 · 겨자 폭탄 = 주 대상 작은 범위 탱버 → 남은 탱커에게서 떨어짐 · 미사일 착탄 = 여덟 명 모두 원 → 터진 자리에 불 장판(오래 서 있으면 화상) · 같은 때 화염방사 = 오메가에서 여덟 방향 부채꼴 → 부채꼴 사이 틈에 한 명씩 서서 원도 안 겹침 · 부채꼴 방향은 예시',
             start: HOME,
             steps: [
@@ -73,7 +73,7 @@
             kp: ['화염방사 = 틈', '겨자 = 탱커만'] },
 
           { h: '좌현 사격: 파동포 = 오메가 왼쪽 · 우현 사격 = 오른쪽 큰 부채꼴 → 반대쪽 · 쏜 뒤 오메가가 돌아서서 한 번 더 → 다시 판단', en: 'Larboard / Starboard Wave Cannon', cast: '좌현 사격: 파동포',
-            d: [SQ, BOSS(), WAVE('W', 1, 'warn', 2), WAVE('W', 2, 'bad', 3), WAVE('E', 3, 'warn', 4), WAVE('E', 4, 'bad'), ...MARKS],
+            d: [SQ, BOSS([0, 0], { look: 'T1' }), WAVE('W', 1, 'warn', 2), WAVE('W', 2, 'bad', 3), WAVE('E', 3, 'warn', 4), WAVE('E', 4, 'bad'), ...MARKS],
             cap: '좌현 = 왼쪽(Larboard = Left) · 우현 = 오른쪽 → 오메가가 보는 방향 기준 그쪽 큰 부채꼴(맞으면 큰 피해 + 받는 피해량 증가) · 쏘고 나면 오메가가 반대로 돌아서 다시 파동포 → 돈 뒤의 왼쪽/오른쪽으로 다시 판단 · 오메가 정면(북쪽 T1)에서 보면 좌현 = 내 오른쪽이 맞음 · 예시: 좌현 → 돌아서 좌현(이번엔 동쪽)',
             start: HOME,
             steps: [
@@ -94,7 +94,7 @@
             kp: ['좌현 = 왼쪽', '돌면 다시 판단'] },
 
           { h: '출력 = 한쪽 가장자리에 로켓 주먹 벽 → 천천히 건너옴(맞으면 넉백 + 받는 피해량 증가) → 오메가 교란기로 주먹 반쯤 깎아 부숨', en: 'Peripheral Synthesis · Rocket Punch · Omega Jammer', cast: '출력',
-            d: [SQ, BOSS(), ...[-60, -30, 0, 30, 60].map((x, i) => U(RP, i + 1, [x, -66], Object.assign({ r: 16, sq: 1, look: 180 }, i === 2 ? { gq: 4 } : {}))), BX([-80, -66], [80, -66], 14, 1, 'warn', 2), BX([-80, -40], [80, -40], 14, 2, 'warn', 4), ZX([0, -40], 12, 4, 'safe', 5), ...MARKS],
+            d: [SQ, BOSS([0, 0], { look: 'T1' }), ...[-60, -30, 0, 30, 60].map((x, i) => U(RP, i + 1, [x, -66], Object.assign({ r: 16, sq: 1, look: 180 }, i === 2 ? { gq: 4 } : {}))), BX([-80, -66], [80, -66], 14, 1, 'warn', 2), BX([-80, -40], [80, -40], 14, 2, 'warn', 4), ZX([0, -40], 12, 4, 'safe', 5), ...MARKS],
             cap: '출력(대사 「로켓 추진 무장 재구축」) = 한쪽 가장자리에 로켓 주먹 벽 → 천천히 반대쪽으로 건너옴 → 닿으면 큰 피해 + 넉백 + 받는 피해량 증가 겹침 · 체력이 많아 평타로는 못 부숨 → 오메가 교란기(특수 액션) = 체력의 약 절반 → 여럿이 주먹에 써서 길을 엶 · 이어서 화염방사 + 원자 파동 · 주먹 줄 · 쓰는 사람은 예시',
             start: HOME,
             steps: [
@@ -143,7 +143,7 @@
             kp: ['원 = 한 명씩', '둘째 = 밖 → 안'] },
 
           { h: '델타 공격 = 오메가가 북쪽 밖에서 충전 · 가운데 뇌력 투사 지점에 모두 오메가 교란기 → 게이지 100 = 보호막 → 버팀', en: 'Delta Attack · Conductive Focus', cast: '델타 공격',
-            d: [SQ, ...EDGE(0, 2), U(LC, 1, [0, 0], { r: 14, gq: 2 }), BOSS([0, -96], { sq: 1 }), U(CF, 1, [0, 0], { r: 12, sq: 1, dl: 0.5 }), Object.assign(FULL(2, 'bad', 3), { dl: 0.6, fall: 0 }), DX([0, 0], 20, 22, 2, 'safe'), ZX([0, 0], 20, 2, 'safe'), ...MARKS],
+            d: [SQ, ...EDGE(0, 2), U(LC, 1, [0, 0], { r: 14, gq: 2 }), BOSS([0, -96], { sq: 1, look: 'T1' }), U(CF, 1, [0, 0], { r: 12, sq: 1, dl: 0.5 }), Object.assign(FULL(2, 'bad', 3), { dl: 0.6, fall: 0 }), DX([0, 0], 20, 22, 2, 'safe'), ZX([0, 0], 20, 2, 'safe'), ...MARKS],
             cap: '측정기를 잡으면 장판이 사라지고 오메가가 북쪽 밖에 나타나 델타 공격 충전 · 가운데 아군 뇌력 투사 지점 → 모두 대상으로 오메가 교란기 → 게이지 100% = 가운데 보호막 → 델타 피해가 크게 줄어듦 · 못 채우면 전멸 · 시드 대사는 탱커 리미트를 권하지만 꼭 필요하진 않음',
             start: CL(30),
             steps: [
@@ -163,7 +163,7 @@
         wake: '델타 공격 뒤 오메가가 돌아와 첫 단계 기술 + 새 기술 셋을 섞어 반복.',
         cards: [
           { h: '출력(강화) = 가장자리에 큰 로켓 주먹 1~2 → 잠시 뒤 일직선 돌진 · 오메가 슬라이드 = 한 명 쉐어 → 오메가가 그 자리로 날아옴 → 모두 모임', en: 'Peripheral Synthesis (giant) · Electric Slide', cast: '오메가 슬라이드',
-            d: [SQ, BOSS(), U(RP, 1, [-70, -30], { r: 22, sq: 1, gq: 4, out: 'fade', look: 90 }), BX([-80, -30], [80, -30], 22, 1, 'warn', 2), BX([-80, -30], [80, -30], 22, 2, 'bad', 3), Object.assign(ZX([20, 40], 12, 3, 'warn', 4), { fall: 0 }), Object.assign(ZX([20, 40], 12, 4, 'bad', 5), { fall: 0 }), ...MARKS],
+            d: [SQ, BOSS([0, 0], { look: 'T1' }), U(RP, 1, [-70, -30], { r: 22, sq: 1, gq: 4, out: 'fade', look: 90 }), BX([-80, -30], [80, -30], 22, 1, 'warn', 2), BX([-80, -30], [80, -30], 22, 2, 'bad', 3), Object.assign(ZX([20, 40], 12, 3, 'warn', 4), { fall: 0 }), Object.assign(ZX([20, 40], 12, 4, 'bad', 5), { fall: 0 }), ...MARKS],
             cap: '출력(강화) = 가장자리에 큰 로켓 주먹 한두 개 → 잠시 뒤 반대편까지 일직선 돌진 → 그 줄 밖 · 작은 주먹 벽과 동시에 나오기도 함 · 오메가 슬라이드 = 무작위 한 명 쉐어 표식 → 오메가가 그 자리로 몸통 박치기 → 모두 모여 나눔 · 주먹 자리 · 대상은 예시',
             start: HOME,
             steps: [
@@ -183,7 +183,7 @@
             kp: ['큰 주먹 = 줄 밖', '슬라이드 = 모임'] },
 
           { h: '겨자 폭탄(강화) = 두 번째마다 한 명에게 줄 → 쏜 뒤 그 사람 자리에 큰 폭발 + 마비 → T2가 줄을 받아 무리에서 멀리', en: 'Mustard Bomb (tether)', cast: '겨자 폭탄',
-            d: [SQ, BOSS(), { z: 'c', on: 'T1', xy: [0, -18], r: 8, k: 'bad', sq: 1, gq: 1, fall: 0, el: 0, dl: 0.3 }, { te: [[0, 0], [10, 30]], teP: ['', 'H1'], c: '#e0a030', sq: 1, gq: 1 }, { te: [[0, 0], [-60, 60]], teP: ['', 'T2'], c: '#e0a030', sq: 2, gq: 4 }, ZX([-60, 60], 26, 3, 'bad', 4), ...MARKS],
+            d: [SQ, BOSS([0, 0], { look: 'T1' }), { z: 'c', on: 'T1', xy: [0, -18], r: 8, k: 'bad', sq: 1, gq: 1, fall: 0, el: 0, dl: 0.3 }, { te: [[0, 0], [10, 30]], teP: ['', 'H1'], c: '#e0a030', sq: 1, gq: 1 }, { te: [[0, 0], [-60, 60]], teP: ['', 'T2'], c: '#e0a030', sq: 2, gq: 4 }, ZX([-60, 60], 26, 3, 'bad', 4), ...MARKS],
             cap: '마지막 단계 겨자 폭탄은 두 번째마다 무작위 한 명에게 줄 → 탱버 뒤 줄 대상 자리에 아주 큰 범위 폭발 + 범위 안 모두 마비 → 남은 탱커(T2)가 줄을 가져가 무리에서 멀리 · 줄 대상 · 방향은 예시',
             start: HOME,
             steps: [
