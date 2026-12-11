@@ -208,10 +208,16 @@
     const wn = wxNow(e, Date.now());
     if (wn && (s.w || s.pw)) rows.push(['지금 날씨', `<span class="fz-cl" data-wx>${wxNowHtml(wn)}</span>`]);
     // 🎣 낚는 법 (미끼 · 입질 · 미끼 사는 곳) — 제일 위에 크게
-    const how = [];
-    how.push(['미끼', ch.length ? `<div class="fz-chs">${ch.slice(0, 3).map(x => `<div class="fz-line big">${chainHtml(x, f, 'l')}</div>`).join('')}${ch.length > 3 ? `<small class="fz-sub">다른 미끼도 ${ch.length - 3}가지 더 써요</small>` : ''}${(s.b || []).some(x => x.length > 1) ? '<small class="fz-sub">앞선 물고기를 미끼로 써요 · 낚은 물고기로 다시 낚기(생미끼 낚시)</small>' : ''}</div>` : '<span class="fz-na">미끼 정보 없음</span>']);
-    const nk = noteKo(s.nt);
-    how.push(['입질', `<div class="fz-tugs">${s.tg ? `<span class="fz-tgb t${s.tg}"><b>${TUG[s.tg][0]}</b><span>${TUG[s.tg][1]}</span></span>` : '<span class="fz-tgb t0"><span>입질 정보 없음</span></span>'}<span class="fz-hsb"><span>${s.hs ? HS[s.hs] : '보통 낚아채기'}</span></span></div>${nk ? `<small class="fz-sub fz-nk">${nk}</small>` : ''}`]);
+    const how = [], nk = noteKo(s.nt);
+    // 미끼 → (입질 · 낚아채기) → 낚은 물고기 → … → 목표 : 단계마다 그 물고기의 같은 낚시터 정보 (없으면 표시 안 함)
+    const tugB = x => x && x.tg ? `<span class="fz-tgb t${x.tg}" data-jtip="${TUG[x.tg][1]}"><b>${TUG[x.tg][0]}</b><span>${TUG[x.tg][1]}</span></span>` : '';
+    const hsB = x => x && (x.tg || x.hs) ? `<span class="fz-hsb"><span>${x.hs ? HS[x.hs] : '보통 낚아채기'}</span></span>` : '';
+    const stepHtml = c => `<ol class="fz-step">${c.concat(f.id).map((id, i) => {
+      const isT = i === c.length, sx = isT ? s : i ? ((FB.get(id) || { s: [] }).s.find(x => x.s === s.s) || null) : null, ic = isT ? f.ic : itIc(id), nm = isT ? (f.ko || f.en) : itKo(id);
+      return `<li class="${i ? (isT ? 'tgt' : 'mo') : 'bait'}">${img(ic, 'l')}<div><b>${esc(nm)}</b>${i ? `<div class="fz-bd">${tugB(sx)}${hsB(sx)}${sx ? '' : '<small class="fz-sub">입질 정보 없음</small>'}</div>` : '<small class="fz-sub">미끼</small>'}</div></li>`;
+    }).join('')}</ol>`;
+    how.push(['미끼 · 입질', ch.length ? `<div class="fz-chs">${ch.slice(0, 3).map((x, i) => (i ? '<div class="fz-orl">또는</div>' : '') + stepHtml(x)).join('')}${ch.length > 3 ? `<small class="fz-sub">다른 미끼도 ${ch.length - 3}가지 더 써요</small>` : ''}${(s.b || []).some(x => x.length > 1) ? '<small class="fz-sub">앞에서 낚은 물고기를 미끼로 써요</small>' : ''}${nk ? `<small class="fz-sub">${nk}</small>` : ''}</div>`
+      : `<span class="fz-na">미끼 정보 없음</span><div class="fz-bd" style="margin-top:6px">${tugB(s)}${hsB(s)}</div>${nk ? `<small class="fz-sub fz-nk">${nk}</small>` : ''}`]);
     if (ch.length) { const first = [...new Set(ch.map(x => x[0]))].filter(id => !FB.has(id)).slice(0, 2); if (first.length) how.push(['미끼 사는 곳', first.map(id => `<div class="fz-buy"><div class="fz-bt">${img(itIc(id), 'l')}<b>${esc(itKo(id))}</b></div><div class="fz-bs">${shopHtml(id)}</div></div>`).join('')]); }
     if (s.lu) rows.push(['루어', `${LURE[s.lu]}를 써야 해요`]);
     if (s.gr) rows.push(['획득력', `${s.gr.toLocaleString('ko-KR')} 이상이어야 해요`]);
@@ -300,19 +306,30 @@
 .jgt .fz-hv{min-width:0}
 .jgt .fz-how .fz-line.big{font-size:14px;gap:6px 8px}.jgt .fz-how .fz-b>span{font-weight:750}
 .jgt .fz-how .fz-chs{gap:8px}.jgt .fz-how .fz-chs small{display:block;line-height:18px}
-.jgt .fz-tugs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:38px}
+.jgt .fz-step{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.jgt .fz-step li{position:relative;display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 0}
+.jgt .fz-step li:not(:last-child)::after{content:"";position:absolute;left:18px;top:42px;bottom:-6px;width:2px;border-radius:2px;background:linear-gradient(#b9c6e4,#d6ccf5)}
+.jgt .fz-step li>div{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.jgt .fz-step b{font-size:14px;font-weight:750}
+.jgt .fz-step li.tgt b{font-size:14.5px;font-weight:800}
+.jgt .fz-step li.tgt .ic.l{box-shadow:0 0 0 2px #fff,0 0 0 4px #8bb8f0}
+.jgt .fz-step .ic.l{width:38px;height:38px;border-radius:9px;z-index:1}
+.jgt .fz-bd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.jgt .fz-orl{margin:6px 0 4px 48px;font-size:11.5px;font-weight:700;color:var(--sub)}
+.jgt .fz-step .fz-tgb{height:28px;padding:0 11px 0 4px;font-size:12.5px;gap:6px}.jgt .fz-step .fz-tgb b{height:22px;min-width:30px;font-size:15px}
+.jgt .fz-step .fz-hsb{height:28px;padding:0 11px;font-size:12px}
 .jgt .fz-tgb{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px 0 5px;border-radius:999px;background:#e6f7ef;color:#138a5a;font-size:13.5px;font-weight:750;line-height:1}
 .jgt .fz-tgb b{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:26px;padding:0 8px 2px;border-radius:999px;background:#16a36a;color:#fff;font-size:17px;font-weight:900;letter-spacing:1px}
 .jgt .fz-tgb>span{padding-top:1px}
 .jgt .fz-tgb.t2{background:#fff1d6;color:#a35f00}.jgt .fz-tgb.t2 b{background:#e39a12}
 .jgt .fz-tgb.t3{background:#fde7ec;color:#c4123b}.jgt .fz-tgb.t3 b{background:#e5484d}
 .jgt .fz-tgb.t0{padding:0 14px;background:#ecebf2;color:var(--sub)}
-.jgt .fz-hsb{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:#efeaff;color:#5b3fd0;font-size:13px;font-weight:750;line-height:1}.jgt .fz-hsb>span{padding-top:1px}
+.jgt .fz-hsb{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:#efeaff;color:#5b3fd0;font-size:13px;font-weight:750;line-height:1}.jgt .fz-hsb>span{padding:0 0 1px}
 .jgt .fz-nk{display:block;margin-top:6px;line-height:18px}
 .jgt .fz-buy{display:grid;gap:6px;padding:2px 0 8px}.jgt .fz-buy+.fz-buy{border-top:1px dashed #dfe6f5;padding-top:10px}.jgt .fz-buy:last-child{padding-bottom:0}
 .jgt .fz-bt{display:flex;align-items:center;gap:10px;min-width:0}.jgt .fz-bt b{font-size:14px;font-weight:750}.jgt .fz-bt .ic.l{width:38px;height:38px;border-radius:9px}
 .jgt .fz-bs{display:grid;gap:4px;padding-left:48px}
-.jgt .fz-pr2{justify-self:start;display:inline-flex;align-items:center;height:22px;padding:1px 9px 0;line-height:1;border-radius:999px;background:#fff1d6;color:#a35f00;font-size:12px;font-weight:800}
+.jgt .fz-pr2{justify-self:start;display:inline-flex;align-items:center;height:22px;padding:0 9px 1px;line-height:1;border-radius:999px;background:#fff1d6;color:#a35f00;font-size:12px;font-weight:800}
 .jgt .fz-vl{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .jgt .fz-v{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:30px;padding:3px 4px 3px 10px;border-radius:12px;background:#ffffffb0;font-size:13px;line-height:18px}
 .jgt .fz-v b{font-weight:750}.jgt .fz-v .fz-sub{font-variant-numeric:tabular-nums}.jgt .fz-v .fz-pin{margin-left:auto}

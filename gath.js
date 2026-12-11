@@ -133,7 +133,7 @@
 .jgt .nvh{display:flex;align-items:center;justify-content:space-between;padding:0 6px 10px}
 .jgt .nvh b{display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:800;letter-spacing:-.01em}.jgt .nvh b svg{color:var(--pri)}
 .jgt .nvh .x{position:static;display:none}
-.jgt .nav .chs{display:flex;width:100%;margin:0 0 8px}.jgt .nav .chs .ch{flex:1 1 0;min-width:0;padding:1px 4px 0;font-size:12px}
+.jgt .nav .chs{display:flex;width:100%;margin:0 0 8px}.jgt .nav .chs .ch{flex:1 1 0;min-width:0;padding:0 4px 1px;font-size:12px}
 .jgt .nvall{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:30px;margin:0 0 8px;padding:1px 0 0;line-height:1;border-radius:999px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 8px 18px -12px var(--ink)}
 .jgt .nvall:hover{transform:translateY(-1px)}
 .jgt .nvx{margin:12px 8px 4px;font-size:11px;line-height:14px;font-weight:800;color:#9a96aa;letter-spacing:.04em}
@@ -158,7 +158,7 @@
 .jgt .nvb svg{flex:none;display:block;margin-top:-1px}.jgt .nvb svg:first-child{color:var(--pri)}.jgt .nvb:hover{box-shadow:0 4px 12px rgba(60,40,140,.16)}
 .jgt .nvf{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;height:34px;padding:0 5px 0 14px;border-radius:999px;background:#efeaff;color:#4b3bd6;font-size:13px;font-weight:650}
 .jgt .nvf>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:1px;line-height:1}.jgt .nvf b{font-weight:800}
-.jgt .nvfx{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;padding:1px 10px 0 9px;line-height:1;border-radius:999px;background:#fff;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer}
+.jgt .nvfx{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;padding:0 10px 1px 9px;line-height:1;border-radius:999px;background:#fff;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer}
 .jgt .nvfx svg{display:block;margin-top:-1px}.jgt .nvfx:hover{box-shadow:0 4px 12px rgba(60,40,140,.16)}
 .jgt .nvbk{display:none}
 @media(max-width:900px){

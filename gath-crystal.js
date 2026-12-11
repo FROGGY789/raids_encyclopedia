@@ -95,10 +95,10 @@
 .jgc .mb:hover{background:#e4dcff}.jgc .mb:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jgc .mb svg{flex:none;margin-top:-1px}
 .jgc .tw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
-.jgc .gb{height:28px;padding:1px 12px 0 10px;gap:5px;font-size:12px;background:#fff;border:1px solid var(--line);color:#4b4760;transition:background .15s,box-shadow .15s,transform .15s}
+.jgc .gb{height:28px;padding:0 12px 1px 10px;gap:5px;font-size:12px;background:#fff;border:1px solid var(--line);color:#4b4760;transition:background .15s,box-shadow .15s,transform .15s}
 .jgc .gb:hover{background:#fff;color:var(--ink);transform:translateY(-1px);box-shadow:0 4px 12px rgba(60,40,140,.16)}
 .jgc .gb.on{background:#efeaff;border-color:#cfc3ff;color:#4b3bd6}.jgc .gb.on:hover{background:#e4dcff}
-.jgc .gb.all{height:30px;padding:1px 14px 0 12px;font-size:12.5px}
+.jgc .gb.all{height:30px;padding:0 14px 0 12px;font-size:12.5px}
 .jgc .gb.all:not(.on){background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 8px 18px -10px var(--ink)}
 .jgc .tg .sw{align-items:center}
 .jgc .map{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin-top:12px;border-radius:16px;overflow:hidden;background:#d9d2bd linear-gradient(110deg,#d9d2bd 30%,#e9e3d0 50%,#d9d2bd 70%) 0 0/250% 100%}
