@@ -112,9 +112,13 @@ npx wrangler deploy
 ## 예전 계정 서버에서 올리기 (공대별 역할 · 공대별 열쇠)
 
 1. D1 Console 에 `migrate-2-squads.sql` 내용을 붙여 넣고 실행해요 (예전 운영진 · 공대원 → 수호자, 공대 소속 없음 · 주인은 그대로).
-2. 새 `src/index.js` 로 배포하고 `SQUAD_SEED` 비밀값을 넣어요.
-3. 주인 계정으로 사이트 → 관리 › 안내 → 「공대별 열쇠로 옮기기」. 「관리자(GitHub)」 연결이 필요하고, 중간에 끊겨도 다시 누르면 이어서 해요.
-4. 관리 › 사람별에서 사람마다 공대 소속(공대원 / 공대장)을 정해요.
+   `duplicate column name: squads` 라고 나오면 이미 해 둔 거라 넘어가면 돼요.
+2. 이어서 `migrate-3-raid-name.sql` 을 실행해요 (계정 표에 「공대 안 이름」 칸 추가). 이 칸이 없어도 서버는 돌지만 이름 저장만 안 돼요.
+3. 새 `src/index.js` 로 배포하고 `SQUAD_SEED` 비밀값을 넣어요.
+4. 새 사이트를 바로 올려요. 서버와 사이트 중 한쪽만 새것인 동안에는 공대 사람들에게 공격대 기록이 안 보여요 (점수가 새는 일은 없어요).
+5. 주인 계정으로 사이트 → 관리 › 안내 → 「공대별 열쇠로 옮기기」. 「관리자(GitHub)」 연결이 필요하고, 중간에 끊겨도 다시 누르면 이어서 해요.
+6. 관리 › 사람별에서 사람마다 공대 소속(공대원 / 공대장)을 정하고, 닉네임과 전투 기록 속 이름이 다른 사람은 「공대 안 이름」을 적어요.
+   공대원은 이 이름(비어 있으면 닉네임)과 같은 사람의 점수만 봐요.
 
 ## 열쇠 바꾸기 (선택)
 
@@ -134,6 +138,7 @@ npx wrangler deploy
 | `GET /api/admin/users` · `GET /api/admin/user?id=` | 사람 목록 · 한 사람 |
 | `GET/PUT /api/admin/roles` | 역할 기본값 · 기록 범위 |
 | `PUT /api/admin/overrides` · `POST /api/admin/squads` | 사람별 권한 · 공대 소속 `{id, squads:{공대id:'member'\|'lead'}}` |
+| `POST /api/admin/raid-name` | 공대 안 이름 `{id, name}` (빈 글자 = 닉네임으로 찾기 · 30자까지) |
 | `PUT /api/admin/groups` | (주인) 공대 목록 맞추기 `{groups:[{id,name}]}` → 공대 열쇠 |
 | `POST /api/admin/suspend` · `POST /api/admin/reset-password` | 정지 · 비밀번호 초기화(임시 비밀번호 한 번) |
 
@@ -141,5 +146,5 @@ npx wrangler deploy
 
 ```
 cd worker
-npm test        # node:sqlite 로 D1 흉내 → 가입 · 수락 · 로그인 · 권한 · 정지 · 시도 제한 · 공대 열쇠 · 역할 옮기기 (74개)
+npm test        # node:sqlite 로 D1 흉내 → 가입 · 수락 · 로그인 · 권한 · 정지 · 시도 제한 · 공대 열쇠 · 역할 옮기기 · 공대 안 이름 (100개)
 ```
