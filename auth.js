@@ -501,7 +501,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       <label class="ja-l" for="ja-ssrv">서버</label>${srvSel(st.server || '초코보').replace('<select', '<select id="ja-ssrv"')}
       <label class="ja-l" for="ja-spw">비밀번호 <span style="font-weight:500">(8자 이상)</span></label><input id="ja-spw" name="pw" type="password" autocomplete="new-password" maxlength="72">
       <label class="ja-l" for="ja-spw2">비밀번호 확인</label><input id="ja-spw2" name="pw2" type="password" autocomplete="new-password" maxlength="72">
-      <label class="ja-l" for="ja-memo">자유롭게 한마디 <span style="font-weight:500">(선택)</span></label><input id="ja-memo" name="memo" maxlength="60" placeholder="예: 공대 지인">
+      <label class="ja-l" for="ja-memo">자유롭게 한마디 <span style="font-weight:500">(선택)</span></label><input id="ja-memo" name="memo" maxlength="60" placeholder="예: 개구리 다리 치킨맛">
       <details><summary>운영자 코드가 있어요</summary><input name="code" type="password" autocomplete="off" placeholder="처음 운영자만" aria-label="운영자 코드" style="margin-top:8px"></details>
       <p class="ja-err" aria-live="polite"></p>
       <div class="ja-row" style="margin-top:6px"><button type="submit" class="ja-btn pri">가입 신청</button><button type="button" class="ja-btn" data-go="login">로그인으로</button></div></form>`);
