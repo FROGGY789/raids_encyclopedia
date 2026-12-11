@@ -106,7 +106,12 @@
 .jgt .emp{padding:40px 20px;text-align:center;color:var(--sub);font-size:13.5px;line-height:22px}
 .jgt .emp b{display:block;color:var(--ink);font-size:15px;line-height:22px;margin-bottom:2px}
 /* 전체 목록 · 하루 시간표 */
-.jgt .zn{margin:14px 4px 4px;line-height:18px;font-size:12.5px;font-weight:700;color:var(--sub)}
+.jgt .zn{display:flex;align-items:center;gap:8px;margin:18px -6px 4px;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,#efeaff,#f6f3ffb0 60%,transparent);box-shadow:inset 3px 0 0 #8b6cf0;line-height:20px}
+.jgt .ax+.zn{margin-top:6px}
+.jgt .zn svg{flex:none;color:var(--pri)}
+.jgt .zn b{font-size:15px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.jgt .zn small{font-size:12px;font-weight:600;color:var(--sub)}
+.jgt .zn small::before{content:"·";margin:0 6px 0 0;color:#b7b2c8}
 .jgt .ar,.jgt .ax{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(220px,1.4fr) 124px 70px;gap:12px;align-items:center}
 .jgt .ar{padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}
 .jgt .ar:hover{background:#ffffffb0}.jgt .ar:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
@@ -177,7 +182,8 @@
 .jgt .q,.jgt .star,.jgt .more,.jgt .fav2,.jgt .x{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .bell.on,.jgt .fav2.ga.on{background:#2e2950;border-color:#4a4378;color:#cfc6ff}
 .jgt .row:hover,.jgt .ar:hover{background:#ffffff0d}.jgt .t3{color:#c9c5d8}.jgt .dbox{background:#1f1d28f2}.jgt .its li{background:#262330}
 .jgt .toast{background:#2a2734f0;border-color:#3a3650}.jgt .mlb,.jgt .zb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
-.jgt .pl{background:#2e2b3a}.jgt .cp,.jgt .cnt{background:#2e2950;color:#cfc6ff}}
+.jgt .pl{background:#2e2b3a}.jgt .cp,.jgt .cnt{background:#2e2950;color:#cfc6ff}
+.jgt .zn{background:linear-gradient(90deg,#2e2950,#2a274090 60%,transparent)}.jgt .zn svg{color:#b9adff}}
 `;
   let stEl = null;
   function addCss() { if (stEl) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }
@@ -185,8 +191,11 @@
   /* ---------- 저장 ---------- */
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const F = Object.assign({ tab: 'now', job: 'all', exp: -1, kind: 'all', q: '', lx: 0, ll: false, lb: false, lc: false, lq: '' }, rd(FKEY, {}));
+  const F = Object.assign({ tab: 'now', job: 'all', exp: [], kind: 'all', q: '', lx: 0, ll: false, lb: false, lc: false, lq: '' }, rd(FKEY, {}));
   if (!TABS.some(t => t[0] === F.tab)) F.tab = 'now';
+  // 확장팩은 여러 개 고르기 (빈 배열 = 전체) · 예전 저장값(숫자 하나, -1 = 전체)도 그대로 읽음
+  F.exp = (Array.isArray(F.exp) ? F.exp : typeof F.exp === 'number' && F.exp >= 0 ? [F.exp] : []).map(Number).filter((v, i, a) => v >= 0 && v < EXP.length && a.indexOf(v) === i).sort((a, b) => a - b);
+  if (F.exp.length === EXP.length) F.exp = [];
   let FAV = new Set((rd(VKEY, []) || []).map(Number));
   const saveF = () => wr(FKEY, F);
   const saveFav = () => wr(VKEY, [...FAV]);
@@ -243,7 +252,7 @@
   const all = () => GF && GF.ready() ? N.concat(GF.entries()) : N;
   function pass(n) {
     if (F.job !== 'all' && n.job !== F.job) return false;
-    if (F.exp >= 0 && n.exp !== F.exp) return false;
+    if (F.exp.length && !F.exp.includes(n.exp)) return false;
     if (F.kind !== 'all' && F.job !== 'fsh' && n.kind !== F.kind) return false;
     if (n.fish && GF.isCaught(n.f.id)) return false; // 잡은 물고기는 목록에서 빠짐
     const q = F.q.trim().toLowerCase(); if (q && !q.split(/\s+/).every(w => n._s.includes(w))) return false;
@@ -257,6 +266,7 @@
   const zoneKo = n => ZO(n.z).ko || '';
   const STAR = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.83 5.9 6.47.8-4.76 4.46 1.2 6.42L12 17.05 6.26 20.18l1.2-6.42L2.7 9.3l6.47-.8z"/></svg>';
   const BELL = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>';
+  const PIN = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2.5a7 7 0 0 1 7 7c0 4.9-5.6 10.9-6.3 11.6a1 1 0 0 1-1.4 0C10.6 20.4 5 14.4 5 9.5a7 7 0 0 1 7-7zm0 4.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z"/></svg>';
   const XSV = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   const img = (ic, cls) => `<img class="ic${cls ? ' ' + cls : ''}" src="${ICO(ic)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`;
   const kindPl = n => n.fish ? GF.pill(n) : `<span class="pl ${n.kind}" data-jtip="${esc(KIND[n.kind][1])}">${KIND[n.kind][0]}</span>`;
@@ -298,12 +308,14 @@
   let host = null, root = null, body = null, tick = 0, sig = '', soonAll = false;
   function shell() {
     const fx = (k, list) => `<div class="chs" role="group">${list.map(([v, t]) => `<button type="button" class="ch${String(F[k]) === String(v) ? ' on' : ''}" data-f="${k}" data-v="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`).join('')}</div>`;
+    // 확장팩: 여러 개 켜고 끄기 · 아무것도 안 고르면 「전체」
+    const fxE = () => `<div class="chs" role="group" aria-label="확장팩 · 여러 개 고를 수 있어요">${[[-1, '전체']].concat(EXP.map((t, i) => [i, t])).map(([v, t]) => { const on = v < 0 ? !F.exp.length : F.exp.includes(v); return `<button type="button" class="ch${on ? ' on' : ''}" data-f="exp" data-v="${v}" aria-pressed="${on}">${t}</button>`; }).join('')}</div>`;
     host.innerHTML = `<div class="jgt"><div class="top"><div><h1>채집 도우미</h1><p class="lead">시간제 채집물이 언제 어디서 뜨는지 · 광부 · 원예가 · 어부</p></div>
       <div class="card clk"><div class="et" data-et>--:--</div><small>에오르제아 시간<br>현실 <b data-rt>--:--</b> · 1시간 = 현실 2분 55초</small></div></div>
       <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">🎣</span>' : k === 'crystal' ? '<span class="te" aria-hidden="true">💎</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}</nav>
       <div class="card flt"${noFlt() ? ' hidden' : ''}>
-        <div class="fg"><span>직업</span>${fx('job', [['all', '전체'], ['min', '광부'], ['btn', '원예가'], ['fsh', '어부']])}</div>
-        <div class="fg"><span>확장팩</span>${fx('exp', [[-1, '전체']].concat(EXP.map((t, i) => [i, t])))}</div>
+        <div class="fg"><span>직업</span>${fx('job', [['min', '광부'], ['btn', '원예가'], ['fsh', '어부'], ['all', '전체']])}</div>
+        <div class="fg"><span>확장팩</span>${fxE()}</div>
         <div class="fg" data-kindg${F.job === 'fsh' ? ' hidden' : ''}><span>종류</span>${fx('kind', [['all', '전체']].concat(KORD.map(k => [k, KIND[k][0]])))}</div>
         <label class="q"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" placeholder="품목 · 지역 이름으로 찾기" aria-label="품목 · 지역 이름으로 찾기" value="${esc(F.q)}"></label></div>
       <div class="bd"></div>
@@ -352,7 +364,7 @@
       else if (F.tab === 'now') html = sections(L, now, true).html;
       else {
         const g = {}; L.forEach(n => { (g[n.exp] = g[n.exp] || {}); (g[n.exp][n.z] = g[n.exp][n.z] || []).push(n); });
-        html = Object.keys(g).sort((a, b) => a - b).map(ex => `<h2>${EXP[ex]} <span class="pl">${Object.values(g[ex]).reduce((a, v) => a + v.length, 0)}</span></h2><div class="card lst">${axHtml()}${Object.keys(g[ex]).sort((a, b) => a - b).map(z => `<div class="zn">${esc(ZO(z).ko)}${ZO(z).region ? ' · ' + esc(ZO(z).region.ko) : ''}</div>` + g[ex][z].sort((a, b) => a.lv - b.lv || a.id - b.id).map(n => arHtml(n, now)).join('')).join('')}</div>`).join('');
+        html = Object.keys(g).sort((a, b) => a - b).map(ex => `<h2>${EXP[ex]} <span class="pl">${Object.values(g[ex]).reduce((a, v) => a + v.length, 0)}</span></h2><div class="card lst">${axHtml()}${Object.keys(g[ex]).sort((a, b) => a - b).map(z => `<div class="zn">${PIN}<b>${esc(ZO(z).ko)}</b>${ZO(z).region ? `<small>${esc(ZO(z).region.ko)}</small>` : ''}</div>` + g[ex][z].sort((a, b) => a.lv - b.lv || a.id - b.id).map(n => arHtml(n, now)).join('')).join('')}</div>`).join('');
       }
     }
     body.innerHTML = html;
@@ -487,7 +499,13 @@
       if (t.closest('[data-gcretry]')) { gcErr = null; draw(); return; }
       if (t.closest('[data-gfretry]')) { gfErr = null; draw(); loadGF().then(() => draw(true), () => draw()); return; }
       const fb = t.closest('[data-f]');
-      if (fb) { const k = fb.dataset.f; F[k] = k === 'exp' ? +fb.dataset.v : fb.dataset.v; saveF(); if (k === 'job') { const kg = root.querySelector('[data-kindg]'); if (kg) kg.hidden = F.job === 'fsh'; } fb.parentNode.querySelectorAll('.ch').forEach(b => { const on = b === fb; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); draw(true); return; }
+      if (fb && fb.dataset.f === 'exp') {
+        const v = +fb.dataset.v;
+        if (v < 0) F.exp = []; else { F.exp = F.exp.includes(v) ? F.exp.filter(x => x !== v) : F.exp.concat(v).sort((a, b) => a - b); if (F.exp.length === EXP.length) F.exp = []; }
+        saveF(); fb.parentNode.querySelectorAll('.ch').forEach(b => { const x = +b.dataset.v, on = x < 0 ? !F.exp.length : F.exp.includes(x); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        draw(true); return;
+      }
+      if (fb) { const k = fb.dataset.f; F[k] = fb.dataset.v; saveF(); if (k === 'job') { const kg = root.querySelector('[data-kindg]'); if (kg) kg.hidden = F.job === 'fsh'; } fb.parentNode.querySelectorAll('.ch').forEach(b => { const on = b === fb; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); draw(true); return; }
       if (t.closest('[data-more]')) { soonAll = true; const y = host.scrollTop; draw(false); host.scrollTop = y; return; }
       if (t.closest('[data-retry]')) { dErr = null; draw(); load().then(() => draw(true), () => draw()); return; }
       if (t.closest('[data-x]') || t.classList.contains('dlg')) { closeDlg(); return; }
