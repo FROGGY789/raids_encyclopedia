@@ -1,12 +1,12 @@
 # 전멸 연구소
 
-우리 부대 절(Ultimate) 트라이용 기믹 노트 + 트라이 일지.
+우리 부대 절(Ultimate) 트라이용 기믹 노트.
 
 ## 파일
 
 | 파일 | 내용 |
 |---|---|
-| `index.html` | 전멸 연구소 메인 (레이드 목록, 기믹, 트라이 일지). `support.js`, `image-slot.js` 런타임 필요 |
+| `index.html` | 전멸 연구소 메인 (레이드 목록, 기믹). `support.js`, `image-slot.js` 런타임 필요 |
 | `uwu-note.html` | 절테마 기믹 노트 (단독 페이지) |
 | `uwu-data.js` | 절테마 기믹 데이터 + 평면도 그리기 (`window.UWU`) |
 | `arena3d.js` | 기믹 도식 3D 뷰어 |

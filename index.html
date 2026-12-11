@@ -143,20 +143,6 @@ input,select,textarea,button{font:inherit;color:inherit}
 @keyframes rise{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
 .post-body{display:grid;grid-template-columns:minmax(0,1fr);column-gap:22px}
 @media(min-width:1180px){.post-body{grid-template-columns:minmax(0,360px) minmax(0,1fr)}.post-body>ol,.post-body>div>ol{margin-top:22px!important}.post-body>div>.jam-fx{margin-top:22px!important}.post-body>div>.jam-fx+ol{margin-top:12px!important}}
-.log-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
-@media(min-width:900px){.log-grid{grid-template-columns:minmax(300px,380px) minmax(0,1fr)}}
-.log-photo{aspect-ratio:16/9;height:auto;margin:0 0 10px;border-radius:12px;overflow:hidden} /* 파판 스샷(16:9)이 거의 그대로 보이게 */
-.log-photo image-slot{display:block;width:100%;height:100%}
-.pv{position:fixed;inset:0;z-index:200;background:rgba(8,8,14,.88);display:grid;place-items:center;opacity:0;transition:opacity .2s;overflow:hidden;cursor:zoom-out}
-.pv.on{opacity:1}
-.pv img{max-width:96vw;max-height:90vh;object-fit:contain;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5);cursor:grab;user-select:none;-webkit-user-drag:none;transition:transform .08s linear;touch-action:none}
-.pv-x{position:fixed;top:14px;right:16px;width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.14);color:#fff;font-size:26px;cursor:pointer}
-.pv-x:hover{background:rgba(255,255,255,.26)}
-.pv-h{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.7);font-size:12px;white-space:nowrap}
-.log-photo image-slot[data-filled]{cursor:zoom-in}
-
-html:not(.adm-on) .log-photo:not(:has(image-slot[data-filled])){display:none}
-html.adm-on .log-photo:not(:has(image-slot[data-filled])){aspect-ratio:auto;height:90px}
 /* 랜딩 배경: 은은한 오로라 */
 .landing{position:relative;isolation:isolate}
 .landing::before,.landing::after{content:'';position:fixed;inset:-25%;z-index:-1;pointer-events:none;filter:blur(70px)}
@@ -329,14 +315,15 @@ html.jh-on.jh-hubview .nav-hov{display:none}
                       </div>
                     </div>
                     <div style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg);background:var(--holo);border-radius:18px;padding:16px;display:flex;flex-direction:column;box-shadow:0 20px 40px -26px rgba(20,20,40,.45)">
-                      <div style="display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.14em;text-transform:uppercase"><span>Try log / {{ c.no }}</span><span style="border:1px solid var(--ink,#16151a);border-radius:999px;padding:2px 8px;letter-spacing:.06em">{{ c.status }}</span></div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.14em;text-transform:uppercase"><span>{{ c.kindLabel }} / {{ c.no }}</span><span>난이도</span></div>
                       <div style="font-size:15px;font-weight:600;margin-top:16px;letter-spacing:-.02em">{{ c.name }}<span style="color:#d24545;font-weight:inherit;white-space:nowrap">{{ c.suffix }}</span><span title="{{ c.diffTip }}" class="jk-star" style="margin-left:6px;font-size:.6em;font-weight:700;vertical-align:.12em">{{ c.diff }}<span class="jk-star-on" style="width:{{ c.diffPct }}%">{{ c.diff }}</span></span></div>
-                      <div style="display:flex;align-items:baseline;gap:4px;margin-top:6px"><span style="font-size:48px;font-weight:500;letter-spacing:-.04em;line-height:1">{{ c.tries }}</span><span style="font-size:14px">릴 트라이</span></div>
-                      <div style="display:grid;margin-top:16px">
-                        <sc-for list="{{ c.rows }}" as="row" hint-placeholder-count="4">
-                          <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--ink,#16151a) 14%,transparent);font-size:12.5px"><span style="opacity:.75">{{ row.l }}</span><span style="font-weight:600;text-align:right">{{ row.v }}</span></div>
+                      <sc-if value="{{ c.hasDiff }}"><div style="display:flex;align-items:baseline;gap:4px;margin-top:6px"><span style="font-size:48px;font-weight:500;letter-spacing:-.04em;line-height:1">{{ c.diffN }}</span><span style="font-size:14px">/ 5</span></div>
+                      <div style="display:grid;margin-top:12px">
+                        <sc-for list="{{ c.diffRows }}" as="row" hint-placeholder-count="3">
+                          <div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--ink,#16151a) 14%,transparent);font-size:12.5px"><span style="opacity:.75">{{ row.l }}</span><span style="font-weight:600;text-align:right">{{ row.v }}</span></div>
                         </sc-for>
                       </div>
+                      <p style="margin:10px 0 0;font-size:12px;line-height:1.5;opacity:.82;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">{{ c.diffWhy }}</p></sc-if>
                       <div style="flex:1"></div>
                       <button onClick="{{ c.open }}" style="border:none;background:var(--ink,#16151a);color:var(--bg,#f6f5f8);border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center"><span>기믹 노트 열기</span><span>↗</span></button>
                     </div>
@@ -371,7 +358,6 @@ html.jh-on.jh-hubview .nav-hov{display:none}
                 <image-slot id="raid-{{ m.id }}" src="{{ m.img }}" shape="rounded" radius="9" placeholder="{{ m.ph }}"></image-slot>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:8px"><span style="font-size:14px;font-weight:600;letter-spacing:-.02em">{{ m.name }}<span style="color:#d24545;font-weight:inherit">{{ m.suffix }}</span><span title="{{ m.diffTip }}" class="jk-star" style="margin-left:6px;font-size:.6em;font-weight:700;vertical-align:.12em">{{ m.diff }}<span class="jk-star-on" style="width:{{ m.diffPct }}%">{{ m.diff }}</span></span></span><span style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;color:var(--sub,#6f6c78)">{{ m.code }}</span></div>
-              <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--sub,#6f6c78);margin-top:3px">{{ m.triesLabel }}</div>
             </div>
           </div>
         </sc-for>
@@ -384,10 +370,6 @@ html.jh-on.jh-hubview .nav-hov{display:none}
       <div style="display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--sub,#6f6c78)"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent,#a597e3)"></span><span>{{ raid.kindLabel }} · {{ raid.code }} · #{{ raid.no }}</span></div>
       <h1 style="margin:16px 0 0;font-size:46px;line-height:1.06;font-weight:500;letter-spacing:-.045em">{{ raid.name }}<span style="color:#d24545;font-weight:inherit">{{ raid.suffix }}</span><span title="{{ raid.diffTip }}" class="jk-star" style="margin-left:6px;font-size:.6em;font-weight:700;vertical-align:.12em">{{ raid.diff }}<span class="jk-star-on" style="width:{{ raid.diffPct }}%">{{ raid.diff }}</span></span><sc-if value="{{ raid.hasTag }}" hint-placeholder-val="{{ true }}"><br><span style="color:var(--accent,#a597e3);font-size:30px;letter-spacing:-.03em">{{ raid.tag }}</span></sc-if></h1>
       <p style="margin:10px 0 0;font-size:14px;color:var(--sub,#6f6c78)">{{ raid.en }}</p>
-      <div style="display:inline-flex;gap:4px;margin-top:20px;padding:4px;border-radius:999px;background:var(--card,#ececef)">
-        <button onClick="{{ toGimmick }}" style="{{ tabGStyle }}">기믹</button>
-        <button onClick="{{ toLog }}" style="{{ tabLStyle }}">트라이 일지 · {{ logCount }}</button>
-      </div>
       <sc-if value="{{ tabGimmick }}" hint-placeholder-val="{{ true }}"><div style="animation:rise .4s both">
 
       <sc-if value="{{ hasNotes }}" hint-placeholder-val="{{ true }}">
@@ -474,74 +456,11 @@ html.jh-on.jh-hubview .nav-hov{display:none}
         <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
           <div style="border:1px dashed var(--line,#dddbe2);border-radius:20px;padding:40px 24px;text-align:center">
             <div style="font-size:17px;font-weight:600">아직 정리된 기믹이 없음</div>
-            <p style="margin:6px auto 0;max-width:36ch;font-size:14px;color:var(--sub,#6f6c78);line-height:1.6">이 레이드의 기믹 노트를 보내 주면 여기에 피드로 올라옴. 트라이 일지는 지금 바로 쓸 수 있음.</p>
+            <p style="margin:6px auto 0;max-width:36ch;font-size:14px;color:var(--sub,#6f6c78);line-height:1.6">이 레이드의 기믹 노트를 보내 주면 여기에 피드로 올라옴.</p>
           </div>
         </sc-if>
       </div>
       </div></sc-if>
-      <sc-if value="{{ tabLog }}" hint-placeholder-val="{{ false }}">
-      <div class="log-grid" style="margin-top:22px;animation:rise .4s both">
-      <div style="background:var(--card,#ececef);border-radius:20px;padding:18px">
-        <div style="display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--sub,#6f6c78)"><span style="width:6px;height:6px;border-radius:50%;background:var(--dot,#4fcf9a)"></span><span>Try log · 트라이 일지</span></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin-top:14px">
-          <sc-for list="{{ stats }}" as="sx" hint-placeholder-count="4">
-            <div><div style="font-size:11.5px;color:var(--sub,#6f6c78)">{{ sx.l }}</div><div style="font-size:21px;font-weight:600;letter-spacing:-.03em;margin-top:2px">{{ sx.v }}</div></div>
-          </sc-for>
-        </div>
-        <sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}">
-        <div style="display:grid;gap:8px;margin-top:16px;border-top:1px solid var(--line,#dddbe2);padding-top:14px">
-          <div role="radiogroup" aria-label="기록 분류" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--bg,#f6f5f8);border:1px solid var(--line,#dddbe2);border-radius:12px;padding:3px">
-            <sc-for list="{{ catOpts }}" as="c"><button type="button" role="radio" aria-checked="{{ c.on }}" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
-          </div>
-          <input type="date" value="{{ form.date }}" onChange="{{ setDate }}" style="width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line,#dddbe2);background:var(--bg,#f6f5f8);font-size:13px">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <label style="display:grid;gap:3px;font-size:11.5px;color:var(--sub,#6f6c78)">시작<input type="time" aria-label="시작 시각" value="{{ form.start }}" onChange="{{ setStart }}" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#dddbe2);background:var(--bg,#f6f5f8);font-size:13px;color:var(--ink,#16151a)"></label>
-            <label style="display:grid;gap:3px;font-size:11.5px;color:var(--sub,#6f6c78)">끝<input type="time" aria-label="끝 시각" value="{{ form.end }}" onChange="{{ setEnd }}" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#dddbe2);background:var(--bg,#f6f5f8);font-size:13px;color:var(--ink,#16151a)"></label>
-          </div>
-          <div style="display:grid;gap:4px"><span style="font-size:11.5px;color:var(--sub,#6f6c78)">참여 멤버</span>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px 8px">
-            <sc-for list="{{ memberSlots }}" as="m"><label style="display:grid;grid-template-columns:30px 40px minmax(0,1fr);align-items:center;gap:4px"><span style="{{ m.dot }}">{{ m.r }}</span><button type="button" onClick="{{ m.pickJob }}" aria-label="{{ m.jobLabel }}" title="{{ m.jobLabel }}" style="{{ m.jobBtnStyle }}"><sc-if value="{{ m.hasJob }}"><img src="{{ m.jobIcon }}" alt="" width="24" height="24" style="display:block;width:24px;height:24px;border-radius:5px"></sc-if><sc-if value="{{ m.noJob }}"><span style="font-size:11px;color:var(--sub,#6f6c78)">직업</span></sc-if></button><input list="jam-members" aria-label="{{ m.r }} 닉네임" placeholder="닉네임" value="{{ m.v }}" onChange="{{ m.set }}" style="width:100%;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#dddbe2);background:var(--bg,#f6f5f8);font-size:12.5px;color:var(--ink,#16151a)"></label></sc-for>
-          </div>
-          <datalist id="jam-members"><sc-for list="{{ memberNames }}" as="nm"><option value="{{ nm }}"></option></sc-for></datalist>
-          </div>
-          <select value="{{ form.best }}" onChange="{{ setBest }}" style="width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line,#dddbe2);background:var(--bg,#f6f5f8);font-size:13px">
-            <sc-for list="{{ phaseOpts }}" as="o"><option value="{{ o }}">최고 진도 · {{ o }}</option></sc-for>
-          </select>
-          <sc-if value="{{ hasGOpts }}"><select aria-label="이 일지를 볼 공대" value="{{ form.g }}" onChange="{{ setG }}" style="width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line,#dddbe2);background:var(--bg,#f6f5f8);font-size:13px">
-            <sc-for list="{{ gOpts }}" as="o"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
-          </select></sc-if>
-          <textarea rows="6" placeholder="오늘 막힌 곳, 다음에 바꿀 것 (엔터로 줄바꿈)" value="{{ form.memo }}" onChange="{{ setMemo }}" style="width:100%;min-height:130px;resize:vertical;line-height:1.55;padding:9px 10px;border-radius:10px;border:1px solid var(--line,#dddbe2);background:var(--bg,#f6f5f8);font-size:13px;resize:vertical"></textarea>
-          <div style="display:flex;gap:6px"><button onClick="{{ addLog }}" style="flex:1;border:none;background:var(--ink,#16151a);color:var(--bg,#f6f5f8);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer">{{ addLabel }}</button><sc-if value="{{ isEditingLog }}"><button onClick="{{ cancelEdit }}" style="border:1px solid var(--line,#dddbe2);background:transparent;color:inherit;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer">취소</button></sc-if></div>
-        </div>
-        </sc-if>
-        <sc-if value="{{ readOnly }}" hint-placeholder-val="{{ false }}"><p style="margin:16px 0 0;border-top:1px solid var(--line,#dddbe2);padding-top:12px;font-size:12.5px;color:var(--sub,#6f6c78);line-height:1.55">기록 추가·사진은 관리자 로그인 후 가능. 오른쪽 아래 관리자 버튼.</p></sc-if>
-      </div>
-      <div style="display:grid;gap:10px;align-content:start">
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <sc-for list="{{ logFilters }}" as="f"><button type="button" onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
-      </div>
-      <sc-if value="{{ logsEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin:4px 0 0;font-size:13px;color:var(--sub,#6f6c78)">이 분류로 적은 기록 없음</p></sc-if>
-      <sc-for list="{{ logs }}" as="l">
-        <div class="log-card" style="background:var(--card,#ececef);border-radius:16px;padding:12px 14px">
-          <div class="log-photo"><image-slot id="log-{{ l.id }}" shape="rounded" radius="12" placeholder="이 날 사진 (끌어다 놓거나 클릭)"></image-slot></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;color:var(--sub,#6f6c78)">{{ l.dateLabel }}</span>
-            <sc-if value="{{ l.canEdit }}"><span style="display:inline-flex;gap:2px;align-items:center"><button onClick="{{ l.edit }}" title="이 기록 수정" style="border:none;background:none;cursor:pointer;color:var(--sub,#6f6c78);font-size:12px;font-weight:700;padding:2px 6px">수정</button><button onClick="{{ l.remove }}" title="삭제" style="border:none;background:none;cursor:pointer;color:var(--sub,#6f6c78);font-size:15px;line-height:1;padding:2px 4px">×</button></span></sc-if>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
-            <span style="{{ l.catStyle }}">{{ l.catLabel }}</span>
-            <span style="font-size:15px;font-weight:600">{{ l.summary }}</span>
-            <sc-if value="{{ l.gLabel }}"><span style="font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;border:1px solid var(--line,#dddbe2);color:var(--sub,#6f6c78)">{{ l.gLabel }}</span></sc-if>
-            <span style="font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;background:color-mix(in srgb,var(--accent,#a597e3) 28%,transparent)">{{ l.best }}</span>
-          </div>
-          <sc-if value="{{ l.hasMembers }}"><div style="display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:12px"><sc-for list="{{ l.memberList }}" as="mm"><span style="display:inline-flex;align-items:center;gap:4px"><span style="{{ mm.dot }}">{{ mm.r }}</span><sc-if value="{{ mm.icon }}"><img src="{{ mm.icon }}" alt="{{ mm.jobName }}" title="{{ mm.jobName }}" width="20" height="20" style="width:20px;height:20px;border-radius:4px"></sc-if>{{ mm.n }}</span></sc-for></div></sc-if>
-          <sc-if value="{{ l.hasMemo }}"><p style="margin:6px 0 0;font-size:13px;line-height:1.6;color:var(--sub,#6f6c78);white-space:pre-wrap">{{ l.memo }}</p></sc-if>
-        </div>
-      </sc-for>
-      <sc-if value="{{ noLogs }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:var(--sub,#6f6c78);padding:4px 6px">아직 기록이 없음. 첫 트라이를 남겨 볼 것.</div></sc-if>
-      </div>
-      </div>
-      </sc-if>
     </div>
   </main>
 </div>
@@ -565,63 +484,11 @@ const RAIDS=[
  {id:'top',no:'05',code:'TOP',name:'절 오메가',en:'The Omega Protocol',ph:'절오메가 사진',n:6},
  {id:'fru',no:'06',code:'FRU',name:'절 에덴',en:'Futures Rewritten',ph:'절에덴 사진',n:5}
 ];
-const SEED={};
 const FLOW=[['P1 가루다','저기압 스택으로 각성','빛 장판 → 힐러','#2f7d5b'],['P2 이프리트','말뚝 4개로 각성','빛 장판 → 캐스터','#d2552b'],['P3 타이탄','감옥 연쇄로 각성','빛 장판 → 근딜','#a07228'],['P4 라하브레아','LB3 네 번 연속','캐스터→힐러→근딜→탱커','#6b4bb0'],['P5 알테마 웨폰','세 야만신 기믹 복합','게이지 100 = 전멸','#14868c']];
 const DROPS=[12,50,24,60,16,42],ROTS=[-3,2.2,-1.6,2.8,-2.2,1.8];
 window.JAM_RAIDS=RAIDS; // raids.js 가 카드 목록(이름·추가·삭제)을 저장소 raids.json 에서 읽어 이 배열을 바꿈
-const ROLES=['T1','T2','H1','H2','D1','D2','D3','D4'],ROLE_C={T:'#2f6fe4',H:'#2e9e55',D:'#d24545'};
-const BASE_MEMBERS=[];
-// 직업 (공식 아이콘 대신 이모지)
-const JOBS={T:[['PLD','나이트','🛡️'],['WAR','전사','🪓'],['DRK','암흑기사','🌑'],['GNB','건브레이커','🔫']],
- H:[['WHM','백마도사','🕊️'],['SCH','학자','📖'],['AST','점성술사','⭐'],['SGE','현자','🌿']],
- D:[['MNK','몽크','👊'],['DRG','용기사','🐉'],['NIN','닌자','🥷'],['SAM','사무라이','⚔️'],['RPR','리퍼','💀'],['VPR','바이퍼','🐍'],
-    ['BRD','음유시인','🏹'],['MCH','기공사','🔧'],['DNC','무도가','💃'],['BLM','흑마도사','🔥'],['SMN','소환사','💎'],['RDM','적마도사','🌹'],['PCT','픽토맨서','🎨']]};
-const JOB_MAP=Object.fromEntries(Object.values(JOBS).flat().map(j=>[j[0],j]));
-const jobIcon=c=>`./assets/jobs/${c}.png`;
-// 직업 아이콘 고르기 판 (버튼 아래에 뜸)
-function openJobPicker(anchor,list,cur,onPick){
-  document.querySelectorAll('.job-pop').forEach(x=>x.remove());
-  const pop=document.createElement('div');pop.className='job-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','직업 고르기');
-  pop.style.cssText='position:fixed;z-index:200;display:grid;grid-template-columns:repeat(5,40px);gap:4px;padding:8px;border-radius:12px;background:var(--card,#ececef);border:1px solid var(--line,#dddbe2);box-shadow:0 12px 30px rgba(0,0,0,.22)';
-  const mk=(code,label)=>{const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);
-    b.style.cssText='width:40px;height:40px;padding:3px;border-radius:9px;border:2px solid '+(code===cur?'var(--accent,#a597e3)':'transparent')+';background:var(--bg,#f6f5f8);cursor:pointer;display:grid;place-items:center';
-    if(code){const i=document.createElement('img');i.src=jobIcon(code);i.alt='';i.width=30;i.height=30;i.style.borderRadius='6px';b.appendChild(i)}else{b.textContent='✕';b.style.color='var(--sub,#6f6c78)'}
-    b.addEventListener('click',()=>{onPick(code);close()});return b};
-  list.forEach(j=>pop.appendChild(mk(j[0],j[1])));pop.appendChild(mk('','직업 비우기'));
-  document.body.appendChild(pop);
-  const r=anchor.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
-  pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';pop.style.top=(r.bottom+h+8>innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+'px';
-  const away=e=>{if(!pop.contains(e.target)&&e.target!==anchor)close()},esc=e=>{if(e.key==='Escape')close()};
-  function close(){pop.remove();document.removeEventListener('pointerdown',away,true);document.removeEventListener('keydown',esc,true);anchor.focus&&anchor.focus()}
-  setTimeout(()=>{document.addEventListener('pointerdown',away,true);document.addEventListener('keydown',esc,true)},0);
-  const first=pop.querySelector('button');first&&first.focus();
-}
-// D1·D2 는 근딜, D3 원딜, D4 캐스터를 위에 보여줌
-const jobOrder=r=>{const L=JOBS[r[0]]||[];if(r[0]!=='D')return L;const melee=L.slice(0,6),phys=L.slice(6,9),cast=L.slice(9);return r==='D3'?[...phys,...melee,...cast]:r==='D4'?[...cast,...phys,...melee]:[...melee,...phys,...cast]};
-const roleDot=(r,sz)=>({minWidth:sz,height:sz-6,padding:'0 5px',borderRadius:999,background:ROLE_C[r[0]],color:'#fff',fontSize:10.5,fontWeight:700,display:'inline-grid',placeItems:'center'});
 const MONO="'JetBrains Mono',monospace";
 const dec=t=>t.replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&');
-// 일지 사진 크게 보기: 더블클릭 → 화면 가득(휠 확대, 끌어서 이동, 클릭·Esc·× 닫기). 관리자 위치 조정은 Shift+더블클릭
-(function(){if(window.__pv)return;window.__pv=1;
-  let ov=null;
-  function open(src){
-    ov=document.createElement('div');ov.className='pv';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','사진 크게 보기');
-    ov.innerHTML='<img alt="일지 사진"><button type="button" class="pv-x" aria-label="닫기">×</button><div class="pv-h">휠: 확대 · 끌기: 이동 · 더블클릭: 원래 크기 · Esc: 닫기</div>';
-    const img=ov.querySelector('img');img.src=src;document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
-    let z=1,x=0,y=0,drag=null,moved=false;const apply=()=>{img.style.transform=`translate(${x}px,${y}px) scale(${z})`};
-    ov.addEventListener('wheel',e=>{e.preventDefault();const r=img.getBoundingClientRect(),cx=e.clientX-(r.left+r.width/2),cy=e.clientY-(r.top+r.height/2),nz=Math.max(1,Math.min(6,z*(e.deltaY<0?1.15:1/1.15)));x-=cx*(nz/z-1);y-=cy*(nz/z-1);z=nz;if(z===1){x=0;y=0}apply()},{passive:false});
-    img.addEventListener('pointerdown',e=>{drag={sx:e.clientX,sy:e.clientY,x,y};moved=false;img.setPointerCapture(e.pointerId)});
-    img.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;x=drag.x+dx;y=drag.y+dy;apply()});
-    img.addEventListener('pointerup',()=>{drag=null});
-    img.addEventListener('dblclick',e=>{e.stopPropagation();z=z>1?1:2.5;x=0;y=0;apply()});
-    ov.addEventListener('click',e=>{if(e.target===img&&(moved||z>1))return;close()});
-    ov.querySelector('.pv-x').addEventListener('click',close);
-  }
-  function close(){if(!ov)return;const o=ov;ov=null;o.classList.remove('on');setTimeout(()=>o.remove(),200)}
-  addEventListener('keydown',e=>{if(ov&&e.key==='Escape'){e.preventDefault();close()}});
-  document.addEventListener('dblclick',e=>{const slot=e.target.closest&&e.target.closest('.log-photo image-slot[data-filled]');if(!slot||e.shiftKey)return;
-    const img=slot.shadowRoot&&slot.shadowRoot.querySelector('.frame img');if(!img||!img.src)return;e.preventDefault();e.stopImmediatePropagation();open(img.currentSrc||img.src)},true);
-})();
 const segs=html=>{const out=[];let b=0,hl=0;String(html).split(/(<\/?b>|<span class="hl">|<\/span>)/).forEach(tok=>{
  if(tok==='<b>')b++;else if(tok==='</b>')b--;else if(tok==='<span class="hl">')hl++;else if(tok==='</span>')hl--;
  else if(tok)out.push({t:dec(tok.replace(/<[^>]+>/g,'')),style:{fontWeight:b?700:'inherit',background:hl?'linear-gradient(transparent 42%, color-mix(in srgb, var(--accent) 38%, transparent) 42%)':'none',borderRadius:2}})});return out};
@@ -629,38 +496,24 @@ const segs=html=>{const out=[];let b=0,hl=0;String(html).split(/(<\/?b>|<span cl
 const fxSegs=(list,key)=>{const N=window.JamMit?window.JamMit.fxNames(key):[];if(!N.length)return list;
  const rx=new RegExp('('+N.map(x=>x.n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).sort((a,b)=>b.length-a.length).join('|')+')');
  const out=[];list.forEach(sg=>String(sg.t).split(rx).forEach(t=>{if(!t)return;const f=N.find(x=>x.n===t);out.push(f?{t,style:{...sg.style,fontWeight:700,color:window.JamMit.fxColor(f.k),background:'color-mix(in srgb, '+window.JamMit.fxColor(f.k)+' 12%, transparent)',borderRadius:4,padding:'0 2px'}}:{t,style:sg.style})}));return out};
-const fmtH=h=>(Math.round(h*10)/10)+'시간';
-// 시작~끝 시각으로 시간 계산 (자정 넘기면 다음 날로)
-// 기록 분류: 트라이(진도 뚫기) / 반복클리어(파밍) / 숙련(손에 익히기) / 재활(오랜만에 감 찾기)
-const CATS=[['try','트라이','#7b61ff'],['farm','반복클리어','#2e9e55'],['skill','숙련','#2f6fe4'],['rehab','재활','#d2552b']];
-const CAT_MAP=Object.fromEntries(CATS.map(c=>[c[0],c]));
-const catOf=l=>CAT_MAP[l&&l.cat]||CATS[0];
 // 확장팩별 오로라 색 [주색, 보조색, 세 번째]. 스크롤하면 구역 사이에서 섞임
 const AUR={arr:['#4f7fe0','#e0b84f','#8fb0ff'],hw:['#6fc3ee','#c9e6ff','#7a9cff'],sb:['#e05050','#f29a6b','#b06ad8'],shb:['#8a6bff','#c08cff','#4f6fd8'],ew:['#2fbfae','#7fe0c8','#5f8fe8'],dt:['#e8a63a','#8fd16a','#f2d36b'],etc:['#a597e3','#50c8b9','#6e96ff']};
 const hex2=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixC=(a,b,t)=>{const x=hex2(a),y=hex2(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 // 토벌전(극) 카드는 이름 뒤에 붉은 "토벌전"(리오레우스는 "수렵전")을 자동으로 붙임. 부제는 클리어 후 직접 쓰는 칸
 const DIFF_EX={"극 이프리트":[3,"글섭은 입문용으로 보지만, 최저템·노초에선 힐러 부담과 즉사 장판으로 확 어려워짐(한섭 '뉴비힐러들의 무덤', 최저노초 약 10릴 후기)","2~1","3","4~5"],"극 가루다":[2,"세 지역 모두 신생 극 중 쉬운 편. 바위 기둥 뒤 숨기·쫄 처리만 알면 됨(한섭 '셋 중 제일 쉬움')","2","2","2"],"극 타이탄":[4,"세 지역 모두 신생 최상위권. 대지의 무게 연속 장판·넉백 낙사 사고. 패턴은 단순해서 익히면 빨리 깸","5~4","4","4"],"극 리바이어선":[1.5,"글섭·한섭은 극 최약체 취급(한섭 최저노초 새싹 3명 끼고 1릴 클리어). 일섭은 난간 넉백 때문에 중간","1","3","1"],"극 라무":[4,"세 지역 모두 상위권. 판결 기믹 역할 분담 + 딜컷(한섭 '최저노초 극만신의 마지막 종착지')","4~3","4","4~5"],"극 모그루 모그":[3,"중간. 각자 맡은 모그 처리 순서를 알면 쉽고 모르면 막힘 · 딜체크(한섭 후기는 적음)","3~2","3","3"],"극 시바":[2.5,"지역마다 갈림. 글섭은 어렵게, 일섭·한섭은 무난하게 봄(한섭 '기믹이 중구난방'이지만 라무보다 쉬움 · 후기 적음)","4~3","2","2~3"],"극 비스마르크":[2,"창천 극 중 가장 쉬운 쪽. 딜컷만 빡빡하다는 평(한섭 '매우 쉽게 클리어하게 구성')","1","3","1~2"],"극 라바나":[3,"중상위. 검 기믹·해방 패턴이 길게 이어지고 실수 대부분이 전멸(한섭 '초행 둘 이상이면 정말 어렵다')","3","3","3~4"],"극 나이츠 오브 라운드":[5,"세 지역 모두 창천 1위. 기믹이 넘치고 딜컷이 빡빡함(한섭 '기억력 테스트', 최저템 극만신 부동의 1위)","5","5","5"],"극 세피로트":[4.5,"창천 3대장. 한 명 실수 = 몰살 구조, 쫄 딜체크(개발진 별명 '타이탄 2')","5","4","4~5"],"극 니드호그":[3,"중간. 연속 기믹이 길어 힐 부담이 있지만 딜 요구는 낮음(한섭 '극보다 진이 더 어렵다')","3","4","2~3"],"극 소피아":[2,"대체로 쉬운 편. 저울(천칭)에 적응 못 하면 힐러가 고통(한섭 '사망 제1의 원인')","1~2","2","3"],"극 주르반":[2.5,"중간. 기믹은 단순한 편이지만 노초면 딜·생존 부담(한섭 평가가 갈림)","3","2","3"],"극 스사노오":[2,"세 지역 모두 홍련 극 하위권. 입문용(한섭 '니드호그급으로 쉬운 극만신', 탱·힐은 다소 바쁨)","2","2","1~2"],"극 락슈미":[1.5,"세 지역 모두 하위권. 찬찰라 때 에테르(브릴)만 챙기면 됨(한섭 '거의 공짜 수준')","2","1","1~2"],"극 신룡":[4.5,"세 지역 모두 홍련 1위. 발판·날개 기믹 + 딜체크, 힐러 체감 최고(한섭 '기믹만 보면 극 나이츠급')","5","4","4~5"],"극 백호":[2,"쉬운 편. 분신·사자 처리 순서만 익히면 됨(한섭 '홍련 극만신 중 쉬운 편')","3","2","1"],"극 리오레우스":[2.5,"중간. 4인 수렵전이라 3번 쓰러지면 실패 · 공격이 아픔, 딜컷은 낮음(한섭 비교 근거 부족)","3","2","3"],"극 츠쿠요미":[3,"중상위. 디버프 확인이 핵심. 글섭·한섭은 신룡 다음으로, 일섭은 쉬운 편으로 봄","4","2","3~4"],"극 주작":[4,"상위. 깃털·링 스텝(DDR) 처리, 최저템에서도 원미스 즉사(한섭 '처음 하면 크게 고생')","4~5","3","4~5"],"극 청룡":[2.5,"하위~중간. 패턴은 정직하지만 템포가 빠르고 체력이 많아 최저템이면 딜컷 부담(한섭)","1~2","2","3~4"]};
 const DIFF_RAID={"대미궁 바하무트: 해후편 1":[1.5,"인벤 공략에서 주요 공격은 큰 어려움 없이 피할 수 있다고 설명하며, 카두케우스 동시 처치만 주의하면 되는 입문 층입니다.","1~2","2","1"],"대미궁 바하무트: 해후편 2":[2,"인벤 공략은 침묵 처리와 범위 회피만 지키면 어렵지 않다고 평가하지만, 구역별 장치 처리 실수가 겹치면 전멸 위험이 있습니다.","2","2","2"],"대미궁 바하무트: 해후편 3":[2,"나무위키는 이 층의 가장 어려운 점이 입장 그 자체라고 서술할 만큼 전투 부담이 적은 층으로 평가합니다.","2","2","1~2"],"대미궁 바하무트: 해후편 4":[2.5,"인벤 공략은 거미 전차를 우선 처리하면 광역 공격으로 어렵지 않게 넘어갈 수 있다고 설명합니다.","2~3","3","1~2"],"대미궁 바하무트: 해후편 5":[4,"나무위키 공대 파괴자 문서에 이름이 오르고, 인벤의 역대 고DPS 레이드 7위로 꼽힐 만큼 출시 당시 화력과 처리 부담이 컸던 층입니다.","4","4~5","3~4"],"대미궁 바하무트: 침공편 1":[3,"인벤 공략은 해후편보다 높은 난이도로 한 번의 실수가 전멸로 이어질 수 있다고 소개합니다.","3","3","2~3"],"대미궁 바하무트: 침공편 2":[4,"나무위키 공대 파괴자 문서에 올라 있으며, 보정이 적용된 뒤에도 목소리·외침 처리가 어긋나면 쉽게 전멸한다고 평가됩니다.","3~4","4~5","3~4"],"대미궁 바하무트: 침공편 3":[3,"인벤 공략은 호흡이 맞지 않으면 공략이 어렵다고 하며, 나무위키는 5웨이브를 보면 화력이 부족한 것이라고 설명합니다.","3","3","2~3"],"대미궁 바하무트: 침공편 4":[5,"인벤은 지금까지의 레이드와 차원이 다른 난이도라고 소개하고, 나무위키도 확장팩을 포함해 최고 수준의 기믹 난이도로 평가합니다.","5","5","5"],"대미궁 바하무트: 진성편 1":[2.5,"인벤 공략은 11분 시간 제한과 강력한 잡몹을 주의점으로 꼽으며, 진성편 가운데서는 비교적 부담이 적은 층입니다.","2~3","3","2~3"],"대미궁 바하무트: 진성편 2":[3,"인벤 공략은 높은 DPS를 요구해 장비가 좋지 않으면 공략이 힘들 수 있다고 설명합니다.","3","3","3"],"대미궁 바하무트: 진성편 3":[4,"인벤은 진행은 단순하지만 강력한 파괴력으로 압도한다고 평가하며, 벤누 구간은 역대 고DPS 레이드 6위로 꼽혔습니다.","4","4","3~4"],"대미궁 바하무트: 진성편 4":[5,"인벤은 단순한 구조를 압도적인 위력으로 위협한다고 평가하고, 나무위키는 메가플레어 다이브 구간을 클리어를 어렵게 만드는 핵심으로 꼽습니다.","5","5","5"],"대미궁 바하무트: 침공편(영웅) 1":[4,"인벤 인터뷰에서 당시 아이템 레벨로는 1층까지가 한계라는 예상이 있었으나, 영웅 층 가운데서는 비교적 수월하게 성공했다고 합니다.","4","4","3~4"],"대미궁 바하무트: 침공편(영웅) 2":[4.5,"인벤 인터뷰는 영웅 난이도 중 최악으로 불렸다고 전하며, 나무위키도 2.0 시절 가장 어려운 레이드이자 침공편 4층 영웅보다 어렵다고 평가합니다.","4","5","5"],"대미궁 바하무트: 침공편(영웅) 3":[4,"인벤 인터뷰에 따르면 당시 커뮤니티는 2층보다 3·4층을 공략 가능하다고 보았지만, 영웅 난이도 특유의 높은 요구 수준은 여전합니다.","4","3~4","4"],"대미궁 바하무트: 침공편(영웅) 4":[4.5,"인벤 인터뷰 시점에 이미 클리어 사례가 나와 2층보다는 먼저 돌파되었으나, 일반 난이도부터 최고 수준으로 꼽히는 넬 전투의 강화판입니다.","5","4~5","4~5"],"기공성 알렉산더: 기동편 1":[1,"나무위키는 일반 난이도라 까다로운 부분이 딱히 없는 편이라고 평가합니다.","1","1","1"],"기공성 알렉산더: 기동편 2":[1,"나무위키는 고블린 워커 운용이 영웅 난이도의 핵심일 뿐, 일반 난이도는 크게 어려울 것이 없다고 설명합니다.","1","1","1"],"기공성 알렉산더: 기동편 3":[1,"인벤 공략은 딜러 입장에서는 범위 공격만 피하면 될 정도로 쉽고 탱커 부담만 다소 있다고 평가합니다.","1~2","1","1"],"기공성 알렉산더: 기동편 4":[2,"나무위키는 익숙해지면 크게 어렵지 않지만 초행은 3페이즈에서 전멸이 잦다고 설명합니다.","2","1~2","2"],"기공성 알렉산더: 율동편 1":[1.5,"나무위키의 일반 난이도 서술은 변신 기믹 위주의 단순한 구성으로, 특별한 위험 요소를 언급하지 않습니다.","1","2","1"],"기공성 알렉산더: 율동편 2":[1.5,"나무위키는 물회오리 유도 위치만 잡으면 되는 구성으로 설명하며, 일반 난이도에서 진행 상황이 유지되어 부담이 적습니다.","1~2","1~2","1"],"기공성 알렉산더: 율동편 3":[1.5,"나무위키는 일반과 영웅의 기술 구성이 거의 같다고 설명하며, 일반 난이도는 기믹 이해만 있으면 부담이 크지 않은 편입니다.","1~2","1~2","1~2"],"기공성 알렉산더: 율동편 4":[1.5,"나무위키는 장판을 피하고 큰 공격에 생존기만 돌리면 무난하다고 평가합니다.","2","1~2","1~2"],"기공성 알렉산더: 천동편 1":[1.5,"나무위키는 일반 난이도인데도 공략을 모르면 전멸 패턴이 있는 드문 경우로, 랜덤 매칭에서 파우스트 처리 실패가 잦았다고 서술합니다.","1","2","1~2"],"기공성 알렉산더: 천동편 2":[1,"나무위키는 함정 발판에 가까이 가지 않으면 되는 구성으로, 초행은 잡몹 구간의 길이 헷갈리는 정도라고 설명합니다.","1","1~2","1"],"기공성 알렉산더: 천동편 3":[2,"인벤 공략은 제한 시간 안에 청금석을 파괴하지 못하면 전멸한다고 하며, 나무위키도 3페이즈 난이도가 높다고 설명합니다.","1~2","2","2"],"기공성 알렉산더: 천동편 4":[2,"인벤 공략은 제한 시간 안에 하수인을 모두 처치하지 못하면 전멸한다고 주의를 줍니다.","2","2","2"],"기공성 알렉산더: 기동편(영웅) 1":[3,"인벤이 역대 고DPS 레이드 3위로 꼽았으며, 나무위키도 파우스트를 화력만으로 공략대를 가로막는 첫 관문으로 평가합니다.","2~3","3","3"],"기공성 알렉산더: 기동편(영웅) 2":[3,"인벤 공략은 고블린 워커 탑승자의 숙련도에 따라 난이도가 달라진다고 하며, 나무위키는 1·3층에 비해 비교적 쉬운 층으로 봅니다.","3","3","3"],"기공성 알렉산더: 기동편(영웅) 3":[4.5,"인벤의 역대 고DPS 레이드 1위로, 한국 서버에서도 공격대가 매일 해체될 만큼 악명이 높았고 나무위키도 종합적으로 매우 어려운 레이드로 평가합니다.","4","5","5"],"기공성 알렉산더: 기동편(영웅) 4":[5,"인벤의 역대 고DPS 레이드 2위이며, 나무위키에 따르면 당시 클리어 인원이 수십 명에 불과할 만큼 화력 요구량이 극단적이었습니다.","5","5","5"],"기공성 알렉산더: 율동편(영웅) 1":[3,"나무위키는 구식 장비 기준 화력 요구량이 높았지만 한국 서버에서는 제작 장비 준비 덕분에 큰 걸림돌이 되지 않았다고 설명합니다.","2~3","3","3"],"기공성 알렉산더: 율동편(영웅) 2":[4,"나무위키는 폭격자 2페이즈를 공략대의 관문으로 꼽고, 인벤도 악명 높은 난이도로 소개합니다.","4","4~5","4"],"기공성 알렉산더: 율동편(영웅) 3":[3.5,"나무위키에 따르면 이후 패치로 제한 시간이 크게 완화되었을 만큼 현역 당시에는 처리 부담이 컸던 층입니다.","3~4","4","3~4"],"기공성 알렉산더: 율동편(영웅) 4":[5,"나무위키는 파판14 영웅 난이도의 정점으로, 지금도 역대 가장 어려운 영웅 레이드로 꼽히며 한국·글로벌 모두 최저 클리어율이었다고 서술합니다.","5","5","5"],"기공성 알렉산더: 천동편(영웅) 1":[2,"나무위키는 기존 영웅 난이도에 비해 굉장히 쉬운 보스로, 천동편의 진입 장벽을 낮췄다고 평가합니다.","2","2","2"],"기공성 알렉산더: 천동편(영웅) 2":[2.5,"나무위키는 기존 영웅 난이도보다는 쉽지만 1층과 비교하면 만만히 볼 곳이 아니라고 설명합니다.","3","2","2~3"],"기공성 알렉산더: 천동편(영웅) 3":[3.5,"나무위키는 1·2층에 비해 난이도가 크게 올라 공략대의 관문 역할을 했으며, 딜러에게는 4층보다 어렵다는 평가도 있다고 서술합니다.","4","3","4"],"기공성 알렉산더: 천동편(영웅) 4":[4,"나무위키는 체감 난이도가 3층과 비슷하거나 낮지만 보스 공격력이 높아 힐러 부담이 크고, 결코 만만한 난이도가 아니라고 평가합니다.","4","4","4"],"차원의 틈 오메가: 델타편 1":[1,"나무위키는 첫 층인 만큼 크게 어렵지 않다고 평가합니다.","1","1","1"],"차원의 틈 오메가: 델타편 2":[1,"나무위키는 그다지 어려운 난이도는 아니지만 장판과 중력 장치 활용에 신경 써야 한다고 설명합니다.","1","1~2","1"],"차원의 틈 오메가: 델타편 3":[1,"나무위키는 일반 난이도에서는 앞 층처럼 장판 대처가 핵심이라고 설명하며, 큰 위험 요소를 언급하지 않습니다.","1~2","1","1"],"차원의 틈 오메가: 델타편 4":[2,"인벤 공략은 엑스데스 중심으로 모이는 등 기본 대처만 하면 쉽게 통과할 수 있다고 설명합니다.","2","2","1~2"],"차원의 틈 오메가: 시그마편 1":[1,"나무위키는 특이한 기믹이 몇몇 있지만 그렇게 어려울 것은 없는 보스라고 평가합니다.","1","1~2","1"],"차원의 틈 오메가: 시그마편 2":[1,"인벤 프리뷰는 그림 기믹을 파악하고 대처하면 쉽게 성공할 수 있는 던전이라고 소개합니다.","1","1~2","1"],"차원의 틈 오메가: 시그마편 3":[1.5,"나무위키는 1·2층보다 어렵고 실수하면 일반 난이도에서도 파티가 전멸할 수 있다고 설명합니다.","1~2","1~2","2"],"차원의 틈 오메가: 시그마편 4":[2,"나무위키는 집중하면 큰 무리는 없지만 최소한 공략은 보고 와야 클리어하기 쉽다고 평가합니다.","2","2","2"],"차원의 틈 오메가: 알파편 1":[1,"나무위키의 일반 난이도 서술은 기본 패턴 위주로, 특별히 어렵다는 평가가 없습니다.","1","1~2","1"],"차원의 틈 오메가: 알파편 2":[1.5,"나무위키는 이동이 요구되는 패턴이 많아 번거로운 층이라고 설명하지만, 일반 난이도 부담은 크지 않습니다.","1","2","1~2"],"차원의 틈 오메가: 알파편 3":[2,"나무위키는 일반 난이도여도 정신없는 패턴이 많고 교란기 사용이 필수인 패턴이 있다고 설명합니다.","1~2","2","2"],"차원의 틈 오메가: 알파편 4":[2,"나무위키는 두 보스를 동시에 처치해야 하는 구조를 핵심으로 설명하며, 한쪽만 먼저 잡으면 전멸기가 나오는 점을 주의해야 합니다.","2","2","2"],"차원의 틈 오메가(영웅): 델타편 1":[2,"나무위키는 쉽다고 평가받는 천동편 영웅 1층보다도 아래로 둘 만큼 매우 쉽다고 서술합니다.","2","2","2"],"차원의 틈 오메가(영웅): 델타편 2":[2.5,"나무위키는 영웅 난이도에서 공격이 상당히 아프고 석화 교대 등 처리 요소가 늘어난다고 설명하지만, 델타편 영웅 중 부담이 큰 층은 아닙니다.","2~3","3","2~3"],"차원의 틈 오메가(영웅): 델타편 3":[3,"나무위키는 1·2층에 비해 갑자기 어려워지지만, 기동·율동 수준은 아니어서 하루이틀 시행착오로 최저 아이템 레벨로도 충분히 클리어할 수 있다고 평가합니다.","2~3","3~4","3"],"차원의 틈 오메가(영웅): 델타편 4":[4,"나무위키는 여덟 명 전원의 완벽한 기믹 숙지가 필요하다고 하며, 천동편 영웅보다 어려운 보스로 네오 엑스데스를 예외로 꼽습니다.","4","4","4"],"차원의 틈 오메가(영웅): 시그마편 1":[2.5,"인벤 공략은 델타편 1층보다 어렵지만 순서대로 대처하면 쉽게 성공할 수 있다고 평가합니다.","2~3","2~3","2"],"차원의 틈 오메가(영웅): 시그마편 2":[2,"공식 GM 노트는 1층보다 2층이 더 쉬웠다고 적고 있으며, 나무위키도 델타편 영웅 최종 장비로 충분하다고 설명합니다.","2","2","2"],"차원의 틈 오메가(영웅): 시그마편 3":[3,"공식 GM 노트는 1·2층에 비해 높은 난이도로 클리어에 3일이 걸렸다고 소개합니다.","3~4","3","3"],"차원의 틈 오메가(영웅): 시그마편 4":[4,"인벤이 역대 고DPS 레이드 5위로 꼽았고, 공식 GM 노트도 고통의 연속이었다고 할 만큼 처리 부담이 컸습니다.","4","4~5","4"],"차원의 틈 오메가(영웅): 알파편 1":[2.5,"나무위키는 1층이라 쉬운 편이지만, 델타·시그마를 생각하고 덤비면 흑수정 구간에서 전멸할 수 있다고 경고합니다.","2~3","2","2~3"],"차원의 틈 오메가(영웅): 알파편 2":[3,"나무위키는 2층부터 난이도가 갑자기 험악해져 공격대가 많이 무너졌다며, 공략대를 가로막는 관문으로 평가합니다.","3","2~3","4"],"차원의 틈 오메가(영웅): 알파편 3":[3,"나무위키는 모든 패턴이 강력해 영웅편다운 난이도가 되었다고 하며, 공대 파괴자 문서도 3층의 까다로운 패턴을 언급합니다.","3~4","2~3","3~4"],"차원의 틈 오메가(영웅): 알파편 4":[4.5,"나무위키는 천동편·진성편급 난이도로 돌아갔고 화력 요구량도 빠듯해 홍련 레이드 중 꽤 피곤한 난이도라고 평가합니다.","5","4","4~5"]};
-const diffOf=r=>{const nm=String(r&&r.name||'').trim(),k=r&&r.kind==='ex'&&Object.keys(DIFF_EX).find(x=>nm===x||nm.startsWith(x+' ')),d=k?DIFF_EX[k]:(r&&r.kind==='raid'&&DIFF_RAID[nm]);return d?{diff:'★★★★★',diffPct:d[0]*20,diffTip:`난이도 ${d[0]}/5 (현역 기준 체감) · ${d[1]} — 최저템·노초 기준, 세 지역 커뮤니티 평의 평균: 글섭 ${d[2]} · 일섭 ${d[3]} · 한섭 ${d[4]} (각 5점 만점)`}:{diff:'',diffPct:0,diffTip:''};};
+const diffOf=r=>{const nm=String(r&&r.name||'').trim(),k=r&&r.kind==='ex'&&Object.keys(DIFF_EX).find(x=>nm===x||nm.startsWith(x+' ')),d=k?DIFF_EX[k]:(r&&r.kind==='raid'&&DIFF_RAID[nm]);return d?{diff:'★★★★★',diffPct:d[0]*20,diffTip:`난이도 ${d[0]}/5 (현역 기준 체감) · ${d[1]} — 최저템·노초 기준, 세 지역 커뮤니티 평의 평균: 글섭 ${d[2]} · 일섭 ${d[3]} · 한섭 ${d[4]} (각 5점 만점)`,hasDiff:true,diffN:String(d[0]),diffWhy:d[1],diffRows:[{l:'글섭',v:d[2]},{l:'일섭',v:d[3]},{l:'한섭',v:d[4]}]}:{diff:'',diffPct:0,diffTip:'',hasDiff:false,diffN:'',diffWhy:'',diffRows:[]};};
 const suffixOf=r=>r&&r.kind==='ex'?(/great hunt/i.test(r.en||'')?' 수렵전':' 토벌전'):'';
 const tagOf=r=>{const t=String((r&&r.tag)||'').trim();return t&&(' '+t)!==suffixOf(r)?t:''};
-const spanH=(a,b)=>{if(!a||!b)return 0;const m=t=>{const[h,mi]=t.split(':').map(Number);return h*60+mi};let d=m(b)-m(a);if(d<=0)d+=1440;return Math.round(d/6)/10};
-const logH=l=>l.start&&l.end?spanH(l.start,l.end):(+l.hours||0);
-// 조풀(레벨·장비로 밀어서 빨리 깬 판)은 트라이 통계에서 뺌: ACT 자동 기록 중 1~2번 만에 6분 안 클리어
-const isFarm=l=>!!l&&(l.farm===true||(l.farm!==false&&!!l.act&&l.best==='클리어'&&(+l.tries||1)<=2&&logH(l)<=0.1));
-const realLogs=L=>(L||[]).filter(l=>!isFarm(l));
 
 class Component extends DCLogic {
-  state={exp:(()=>{try{return localStorage.getItem('jamkeon.exp')||'all'}catch(e){return 'all'}})(),kindF:(()=>{try{return localStorage.getItem('jamkeon.kind')||'all'}catch(e){return 'all'}})(),view:null,flip:null,logs:SEED,learned:{},open:{},filter:'all',form:this.blankForm('uwu')};
-  blankForm(id){const last=this.state&&((this.state.logs||{})[id]||[])[0];return {date:new Date().toISOString().slice(0,10),start:'20:00',end:'',best:this.phasesOf(id)[0],cat:(last&&last.cat)||'try',memo:'',members:{...((last&&last.members)||{})},jobs:{...((last&&last.jobs)||{})}}}
+  state={exp:(()=>{try{return localStorage.getItem('jamkeon.exp')||'all'}catch(e){return 'all'}})(),kindF:(()=>{try{return localStorage.getItem('jamkeon.kind')||'all'}catch(e){return 'all'}})(),view:null,flip:null,learned:{},open:{},filter:'all'};
   phasesOf(id){const r=RAIDS.find(x=>x.id===id);const ns=window.JamNotes&&window.JamNotes.forRaid(id);if(ns)return [...ns.PH.map(p=>p.name),'클리어'];
     if(id==='uwu')return ['P1 가루다','P2 이프리트','P3 타이탄','P4 라하브레아','P5 알테마','클리어'];
     return [...Array.from({length:r.n},(_,i)=>'P'+(i+1)),'클리어']}
   componentDidMount(){
     try{const g=localStorage.getItem('jml-learned-v1');if(g)this.setState({learned:JSON.parse(g)})}catch(e){}
-    this.loadLogs();
     window.JamOpenRaid=id=>{if(RAIDS.some(r=>r.id===id))this.open(id)}; // 회초리에서 공략 카드로 바로 가기
-    window.JamTryLogs={get:()=>this.state.logs,reload:()=>this.loadLogs()};
     this.applyTheme();
     if(!window.UWU)this._t=setInterval(()=>{if(window.UWU){clearInterval(this._t);this.forceUpdate()}},120);
     this._onRaids=()=>this.forceUpdate();addEventListener('jam-raids',this._onRaids);
@@ -742,31 +595,14 @@ class Component extends DCLogic {
     Object.entries(t).forEach(([k,v])=>s.setProperty('--'+k,v));
     s.setProperty('--bad','rgba(226,64,52,.30)');s.setProperty('--badS','rgba(200,40,30,.8)');s.setProperty('--safe','rgba(40,170,90,.25)');s.setProperty('--safeS','rgba(30,140,70,.9)');s.setProperty('--buf','rgba(60,170,220,.25)');s.setProperty('--bufS','rgba(40,130,190,.9)')}
   save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-  // 트라이 일지: 저장소 try-logs.json 에 공유 저장 (관리자만 쓰기). 없으면 이 브라우저에 남아 있던 기록을 씀
-  async loadLogs(){const T=window.JamLive&&window.JamLive.tl;if(T){let j=null;try{j=await T.load()}catch(e){j=T.account()?{}:null}if(j&&typeof j==='object')this.setState({logs:j});return}
-    let j=null;try{const A=window.JamAdmin;const t=A&&A.on?await A.get('try-logs.json'):await fetch('try-logs.json',{cache:'no-cache'}).then(r=>r.ok?r.text():null);j=t?JSON.parse(t):null}catch(e){}
-    if(!j){try{const l=localStorage.getItem('jml-logs-v2');if(l)j=JSON.parse(l)}catch(e){}}
-    if(j&&typeof j==='object')this.setState({logs:j})}
-  async persistLogs(mut,msg){const A=window.JamAdmin;if(!A||!A.on){alert('관리자 로그인 후 가능');return}
-    const T=window.JamLive&&window.JamLive.tl;if(T&&T.account()){const L0=JSON.parse(JSON.stringify(this.state.logs));try{mut(L0);this.setState({logs:L0})}catch(e){}
-      try{await T.save(L=>mut(L),msg);A.toast&&A.toast('저장했어요 · 사이트 반영까지 1~2분',3000)}catch(e){alert('일지를 저장하지 못했어요 · '+e.message)}return this.loadLogs()}
-    let latest;try{const t=await A.get('try-logs.json');latest=t?JSON.parse(t):JSON.parse(JSON.stringify(this.state.logs))}catch(e){latest=JSON.parse(JSON.stringify(this.state.logs))}
-    mut(latest);this.setState({logs:latest});this.save('jml-logs-v2',latest);
-    try{await A.save('try-logs.json',JSON.stringify(latest,null,1),msg)}catch(e){alert('일지 저장 실패: '+e.message)}}
-  statsOf(id){const L=realLogs(this.state.logs[id]);const ph=this.phasesOf(id);
-    const tries=L.length,hours=L.reduce((a,b)=>a+logH(b),0);
-    let bi=-1;L.forEach(l=>{const i=ph.indexOf(l.best);if(i>bi)bi=i});
-    const best=bi<0?'—':ph[bi];const last=L.length?[...L].sort((a,b)=>b.date.localeCompare(a.date))[0].date.replace(/-/g,'.'):'—';
-    return {tries,hours,sessions:L.length,best,last,status:best==='클리어'?'Cleared':L.length?'진행 중':'기록 없음'}}
-  open(id){this.setState({view:id,flip:null,filter:'all',tab:'gimmick',editId:null,form:this.blankForm(id)});window.JAM_VIEW=id;setTimeout(()=>{try{dispatchEvent(new CustomEvent('jam:view',{detail:{id}}))}catch(e){}},0)}
+  open(id){this.setState({view:id,flip:null,filter:'all',tab:'gimmick'});window.JAM_VIEW=id;setTimeout(()=>{try{dispatchEvent(new CustomEvent('jam:view',{detail:{id}}))}catch(e){}},0)}
   htmlEl(k,h){this._html=this._html||{};const c=this._html[k];if(c&&c.h===h)return c.el;const el=React.createElement('div',{dangerouslySetInnerHTML:{__html:h}});this._html[k]={h,el};return el}
   svgFor(k,d){this._svg=this._svg||{};if(!this._svg[k]&&window.UWU){const s=window.UWU.draw(d).replace('<svg ','<svg style="width:100%;height:auto;display:block;color:var(--ink)" ');this._svg[k]=React.createElement('div',{dangerouslySetInnerHTML:{__html:s}})}return this._svg[k]}
   toggle(key,k){this.setState(s=>{const v={...s[key],[k]:!s[key][k]};if(key==='learned')this.save('jml-learned-v1',v);return {[key]:v}})}
 
   renderVals(){
     const mode=this.props.flipTrigger??'hover', sway=this.props.sway??true;
-    const {view,flip,filter,form}=this.state;
-    const grand=RAIDS.reduce((a,r)=>a+this.statsOf(r.id).tries,0);
+    const {view,flip,filter}=this.state;
     const EXPS=window.JAM_EXPS||[];
     // 확장팩별 구역: 신생 → … → 최신, 마지막에 기타. 카드가 있는 구역만
     // 확장팩 탭: 고른 확장팩 하나만 빨랫줄로. 안에서는 토벌전 → 레이드(일반 → 영웅) → 연합 레이드 → 절 순서
@@ -779,9 +615,8 @@ class Component extends DCLogic {
     const kSel=(this.state.kindF&&kCnt(this.state.kindF))?this.state.kindF:'all';
     const kindNav=KT.filter(([k])=>kCnt(k)).map(([k,t])=>({label:t,cnt:kCnt(k),cur:k===kSel?'true':'false',cls:k===kSel?'on':'',aria:t+' 보기',go:()=>{try{localStorage.setItem('jamkeon.kind',k)}catch(e){}this.swapView({kindF:k,flip:null})}}));
     const groups=allG.filter(g=>g.k===selK).map(g=>({...g,list:kSel==='all'?g.list:g.list.filter(r=>kOf(r)===kSel)}));
-    const mkCard=(r,i,NC,fx)=>{const f=fx!=null?fx:(i+.5)/NC,tt=20+80*f*(1-f),top=128+DROPS[i%6]*.7,st=this.statsOf(r.id),fl=flip===r.id;
-      return {...r,suffix:suffixOf(r),...diffOf(r),kindLabel:r.kind==='raid'&&/savage/i.test(r.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[r.kind||'ult']||'Ultimate',tries:st.tries,status:st.status,
-        rows:[{l:'총 시간',v:fmtH(st.hours)},{l:'평균',v:st.sessions?fmtH(st.hours/st.sessions):'—'},{l:'최고 진도',v:st.best},{l:'마지막 트라이',v:st.last}],
+    const mkCard=(r,i,NC,fx)=>{const f=fx!=null?fx:(i+.5)/NC,tt=20+80*f*(1-f),top=128+DROPS[i%6]*.7,fl=flip===r.id;
+      return {...r,suffix:suffixOf(r),...diffOf(r),kindLabel:r.kind==='raid'&&/savage/i.test(r.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[r.kind||'ult']||'Ultimate',
         swayStyle:{position:'absolute',left:'clamp(18px,2.4vw,44px)',right:'clamp(18px,2.4vw,44px)',top:tt,transformOrigin:'50% 0',animation:sway?`sway ${5+i*.7}s ease-in-out ${-i*1.3}s infinite`:'none'},
         hangStyle:{transformOrigin:'50% 0',transform:`rotate(${fl?0:ROTS[i%6]}deg)`,transition:'transform .7s cubic-bezier(.2,.9,.25,1.15)'},
         threadStyle:{width:1,margin:'0 auto',background:'var(--sub)',opacity:.55,height:top-tt-10},
@@ -812,18 +647,18 @@ class Component extends DCLogic {
       edgeLeave:()=>{if(this.state.edge)this.setState({edge:null})},
       prevStyle:arrow('l'),nextStyle:arrow('r')};
     const base={...strip,isLanding:!view,isDetail:!!view,cards,
-      sections,expNav,kindNav,showKind:kindNav.length>2,selLabel:[(expNav.find(n=>n.cur==='true')||{}).label,kindNav.length>2?(kindNav.find(n=>n.cur==='true')||{}).label:''].filter(Boolean).join(' · ')||'확장팩 · 분류',flowCls,rowDown:e=>this.rowDown(e),rowMove:e=>this.rowMove(e),rowUp:e=>this.rowUp(e),totalLabel:`${String(RAIDS.length).padStart(2,"0")} Raids · 누적 ${grand}릴`,
+      sections,expNav,kindNav,showKind:kindNav.length>2,selLabel:[(expNav.find(n=>n.cur==='true')||{}).label,kindNav.length>2?(kindNav.find(n=>n.cur==='true')||{}).label:''].filter(Boolean).join(' · ')||'확장팩 · 분류',flowCls,rowDown:e=>this.rowDown(e),rowMove:e=>this.rowMove(e),rowUp:e=>this.rowUp(e),totalLabel:`${String(RAIDS.length).padStart(2,"0")} Raids`,
       hintLabel:mode==='hover'?'Hover to flip · Click to open':'Click to flip · 노트 열기 버튼으로 이동',goHome:()=>{this.setState({view:null,flip:null});window.JAM_VIEW=null;try{dispatchEvent(new CustomEvent('jam:view',{detail:{id:null}}))}catch(e){}}};
-    if(!view)return {...base,raid:{},minis:[],feed:[],chips:[],stats:[],logs:[],phaseOpts:[],flow:[],form};
+    if(!view)return {...base,raid:{},minis:[],feed:[],chips:[],flow:[]};
 
     const raid=RAIDS.find(r=>r.id===view),U=window.JamNotes&&window.JamNotes.forRaid(view),isU=!!U;
     const MV=(()=>{const e=this.expOf(raid||{})||'etc';const v=RAIDS.filter(r=>(this.expOf(r)||'etc')===e);return v.length?v:RAIDS})();
-    const minis=MV.map((r,i)=>{const a=r.id===view;return {...r,suffix:suffixOf(r),...diffOf(r),triesLabel:(()=>{const d=realLogs(this.state.logs[r.id]).map(l=>l.date||'').filter(Boolean).sort().pop();return d?`${d.slice(0,4)}년 ${+d.slice(5,7)}월`:'기록 없음'})(),go:()=>{if(!a)this.open(r.id)},
+    const minis=MV.map((r,i)=>{const a=r.id===view;return {...r,suffix:suffixOf(r),...diffOf(r),go:()=>{if(!a)this.open(r.id)},
       wrapStyle:{transformOrigin:'50% 0',transform:`rotate(${a?0:(i%2?1.8:-1.8)}deg)`,transition:'transform .5s',animation:`dropIn .65s cubic-bezier(.2,.8,.2,1) ${i*80}ms both`},
       cardStyle:{background:'var(--card)',borderRadius:14,padding:8,cursor:a?'default':'pointer',transition:'box-shadow .3s',boxShadow:a?'0 0 0 2px var(--accent), 0 16px 30px -20px rgba(0,0,0,.45)':'0 12px 28px -22px rgba(0,0,0,.4)'}}});
     const feed=[];let total=0,learnedN=0;
     // 외생기 계획에 쓸 공대 직업: 이 공략의 가장 최근 트라이 기록에 적힌 직업
-    const jobsNow=(()=>{const L=realLogs(this.state.logs[view]).filter(l=>l.jobs&&Object.keys(l.jobs).length).sort((a,b)=>String(b.date).localeCompare(String(a.date)));return L[0]?L[0].jobs:null})(),jobsKey=JSON.stringify(jobsNow||{});window.JAM_JOBS=jobsNow;
+    const jobsNow=null,jobsKey='{}';window.JAM_JOBS=jobsNow;
     if(isU)U.PH.forEach((ph,pi)=>{const n=ph.cards.length;
       ph.cards.forEach((c,ci)=>{total++;if(this.state.learned[ph.id+'-'+ci])learnedN++});
       if(filter!=='all'&&filter!==ph.id)return;
@@ -841,11 +676,8 @@ class Component extends DCLogic {
     const chipStyle=a=>({border:'1px solid '+(a?'var(--ink)':'var(--line)'),background:a?'var(--ink)':'transparent',color:a?'var(--bg)':'var(--ink)',borderRadius:999,padding:'7px 14px',fontSize:13,fontWeight:600,cursor:'pointer'});
     const chips=isU?[{id:'all',label:'전체'},...U.PH.map(p=>({id:p.id,label:p.name}))].map(c=>({...c,style:chipStyle(filter===c.id),pick:()=>this.setState({filter:c.id})})):[];
     const tabS=a=>({border:'none',borderRadius:999,padding:'9px 18px',fontSize:13.5,fontWeight:600,cursor:'pointer',background:a?'var(--ink)':'transparent',color:a?'var(--bg)':'var(--ink)',transition:'background .25s, color .25s'});
-    const st=this.statsOf(view),L=realLogs(this.state.logs[view]).sort((a,b)=>b.date.localeCompare(a.date));
-    const setF=k=>e=>{const v=e.target.value;this.setState(s=>({form:{...s.form,[k]:v}}))};
-    const TL=window.JamLive&&window.JamLive.tl,gList=TL&&TL.account()&&TL.owner()&&window.JamAdmin&&window.JamAdmin.on?TL.groups():[],gOpts=gList.length?[{v:'',t:'볼 사람 · 주인만 보기'},...gList.map(g=>({v:g.id,t:'볼 사람 · '+g.name+(g.hide?' (숨긴 공대 · 주인만)':'')}))]:[],gName=id=>{const o=gList.find(g=>g.id===id);return o?o.name:'없어진 공대'};
-    return {...base,raid:{...raid,suffix:suffixOf(raid),...diffOf(raid),tag:tagOf(raid),hasTag:!!tagOf(raid),kindLabel:raid.kind==='raid'&&/savage/i.test(raid.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[raid.kind||'ult']||'Ultimate'},minis,feed,chips,hasNotes:isU,isEmpty:!isU,tabGimmick:this.state.tab!=='log'&&this.state.tab!=='sim',tabLog:this.state.tab==='log',tabSim:this.state.tab==='sim',logCount:L.length,
-      toGimmick:()=>this.setState({tab:'gimmick'}),toLog:()=>this.setState({tab:'log'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='log'&&this.state.tab!=='sim'),tabLStyle:tabS(this.state.tab==='log'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',...(()=>{const e=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),A=[],V=[];if(!A.length&&!V.length)return {hasKit:false,kit:null}; /* 출처 목록은 화면에 안 보임(데이터만 보관) */
+    return {...base,raid:{...raid,suffix:suffixOf(raid),...diffOf(raid),tag:tagOf(raid),hasTag:!!tagOf(raid),kindLabel:raid.kind==='raid'&&/savage/i.test(raid.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',etc:'Duty'})[raid.kind||'ult']||'Ultimate'},minis,feed,chips,hasNotes:isU,isEmpty:!isU,tabGimmick:this.state.tab!=='sim',tabSim:this.state.tab==='sim',
+      toGimmick:()=>this.setState({tab:'gimmick'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='sim'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',...(()=>{const e=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),A=[],V=[];if(!A.length&&!V.length)return {hasKit:false,kit:null}; /* 출처 목록은 화면에 안 보임(데이터만 보관) */
         const a=l=>l.map(x=>`<a href="${e(x[1])}" target="_blank" rel="noopener" style="color:var(--accent,#6b5bd6);white-space:nowrap">${e(x[0])}</a>${x[2]?` <small style="color:var(--sub,#6f6c78)">${e(x[2])}</small>`:''}`).join(' · ');
         const h=`<details style="margin-top:14px;font-size:13px;line-height:1.8"><summary style="cursor:pointer;color:var(--sub,#6f6c78)">📚 이 공략을 만들 때 대조한 자료 ${A.length}곳${V.length?` · 🎬 영상 ${V.length}개`:''}</summary>${A.length?`<div><b>자료</b> ${a(A)}</div>`:''}${V.length?`<div><b>영상 공략</b> ${a(V)}</div>`:''}${U.audit?`<div style="color:#2e9e55;font-size:12px">✔ ${e(U.audit)}</div>`:''}</details>`;
         return {hasKit:true,kit:this.htmlEl('src:'+view,h)}})(),
@@ -854,27 +686,7 @@ const pills='<div class="jk-ovp">'+(O.enrage?'<span>⏱ '+E(O.enrage)+'</span>':
 const h=(O.one?'<p class="jk-ov1">'+M(O.one)+'</p>':'')+'<ol class="jk-ovl">'+O.lines.map((l,i)=>'<li'+(/!!/.test(l)?' class="w"':'')+'><span class="n"><em>'+(i+1)+'</em></span><span class="t">'+M(l)+'</span></li>').join('')+'</ol>'+(O.text?'<details class="jk-ovd"><summary>기믹 순서 자세히 보기</summary><p>'+E(O.text)+'</p></details>':'');
 return {ovNew:true,ovOld:false,ovPills:this.htmlEl('ovp:'+view,pills),ovA:this.htmlEl('ova:'+view,h)}})(),flow:((isU&&U.ov&&U.ov.flow)||FLOW).map((f,i)=>({n:f[0],s:f[1],lp:f[2],style:{background:(c=>{const m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c);if(!m)return c;const h=m[1].length===3?m[1].replace(/./g,x=>x+x):m[1],L=.299*parseInt(h.slice(0,2),16)+.587*parseInt(h.slice(2,4),16)+.114*parseInt(h.slice(4,6),16);return L>150?'color-mix(in srgb,'+c+' 55%,#1b1420)':c})(/^(#|rgb|hsl)/.test(String(f[3]))?f[3]:((isU&&U.BC&&U.BC[f[3]])||(isU&&U.PH&&U.PH[i]&&U.PH[i].color)||['#2f7d5b','#d2552b','#a07228','#6b4bb0','#14868c'][i%5])),color:'#fff',borderRadius:14,padding:12}})),
       progressStyle:{height:'100%',width:(total?learnedN/total*100:0)+'%',background:'var(--accent)',transition:'width .4s'},progressLabel:`익힘 ${learnedN} / ${total}`,
-      stats:[{l:'트라이',v:st.tries+'릴'},{l:'총 시간',v:fmtH(st.hours)},{l:'평균',v:st.sessions?fmtH(st.hours/st.sessions):'—'},{l:'최고 진도',v:st.best}],
-      form,phaseOpts:this.phasesOf(view),setDate:setF('date'),setStart:setF('start'),setEnd:setF('end'),
-      memberSlots:ROLES.map(r=>{const jc=(form.jobs||{})[r]||'',jj=JOB_MAP[jc];return {r,v:(form.members||{})[r]||'',hasJob:!!jj,noJob:!jj,jobIcon:jj?jobIcon(jc):'',jobLabel:`${r} 직업: ${jj?jj[1]:'고르기'}`,jobBtnStyle:{width:40,height:34,padding:0,borderRadius:9,border:'1px solid var(--line,#dddbe2)',background:'var(--bg,#f6f5f8)',cursor:'pointer',display:'grid',placeItems:'center'},pickJob:e=>openJobPicker(e.currentTarget,jobOrder(r),jc,v=>this.setState(s=>({form:{...s.form,jobs:{...(s.form.jobs||{}),[r]:v}}}))),dot:roleDot(r,30),set:e=>{const v=e.target.value;this.setState(s=>({form:{...s.form,members:{...(s.form.members||{}),[r]:v}}}))}}}),
-      memberNames:[...new Set([...BASE_MEMBERS,...Object.values(this.state.logs||{}).flat().flatMap(l=>Object.values(l.members||{}))].map(x=>String(x).trim()).filter(Boolean))],setBest:setF('best'),setMemo:setF('memo'),setG:setF('g'),gOpts,hasGOpts:gOpts.length>1,
-      canEdit:!!(window.JamAdmin&&window.JamAdmin.on),readOnly:!(window.JamAdmin&&window.JamAdmin.on),
-      isEditingLog:!!this.state.editId,addLabel:this.state.editId?'수정 저장':'기록 추가',
-      cancelEdit:()=>this.setState({editId:null,form:this.blankForm(view)}),
-      addLog:()=>{if(!form.start||!form.end){alert('시작·끝 시각을 넣을 것');return}const mem={},jobs={};ROLES.forEach(r=>{const v=((form.members||{})[r]||'').trim();if(v)mem[r]=v;const jb=(form.jobs||{})[r];if(jb)jobs[r]=jb});
-        const eid=this.state.editId;const e={id:eid||Date.now(),date:form.date,start:form.start,end:form.end,hours:spanH(form.start,form.end),best:form.best,cat:form.cat||'try',memo:form.memo.replace(/\s+$/,''),members:mem,jobs};if(gOpts.length>1){e.g=form.g||'';const o0=eid&&L.find(x=>x.id===eid);if(!o0||(o0.g||'')!==e.g||o0.gM)e.gM=1}
-        this.setState(s=>({editId:null,form:{...s.form,end:'',memo:''}}));
-        if(eid)this.persistLogs(L=>{L[view]=(L[view]||[]).map(x=>x.id===eid?{...x,...e}:x)},`트라이 일지 수정: ${view} ${e.date}`);
-        else this.persistLogs(L=>{L[view]=[e,...(L[view]||[])]},`트라이 일지 추가: ${view} ${e.date}`)},
-      catOpts:CATS.map(([k,t,c])=>{const on=(form.cat||'try')===k;return {label:t,on:String(on),pick:()=>this.setState(s=>({form:{...s.form,cat:k}})),style:{border:'none',borderRadius:9,padding:'8px 4px',fontSize:12.5,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap',background:on?c:'transparent',color:on?'#fff':'var(--sub,#6f6c78)',transition:'background .2s,color .2s'}}}),
-      logsEmpty:L.length>0&&(this.state.logCat||'all')!=='all'&&!L.some(l=>catOf(l)[0]===this.state.logCat),
-      logFilters:[['all','전체','var(--ink,#16151a)'],...CATS].map(([k,t,c])=>{const on=(this.state.logCat||'all')===k,n=k==='all'?L.length:L.filter(l=>catOf(l)[0]===k).length;return {label:`${t} ${n}`,pick:()=>this.setState({logCat:k}),style:{border:'1px solid '+(on?c:'var(--line,#dddbe2)'),background:on?c:'transparent',color:on?(k==='all'?'var(--bg,#f6f5f8)':'#fff'):'var(--ink,#16151a)',borderRadius:999,padding:'5px 11px',fontSize:12,fontWeight:700,cursor:'pointer'}}}),
-      logs:L.filter(l=>(this.state.logCat||'all')==='all'||catOf(l)[0]===this.state.logCat).map(l=>({...l,catLabel:catOf(l)[1],catStyle:{fontSize:11,fontWeight:700,borderRadius:999,padding:'2px 8px',color:'#fff',background:catOf(l)[2]},hasMembers:ROLES.some(r=>(l.members||{})[r]||(l.jobs||{})[r]),memberList:ROLES.filter(r=>(l.members||{})[r]||(l.jobs||{})[r]).map(r=>{const jc=(l.jobs||{})[r],j=JOB_MAP[jc];return {r,n:(l.members||{})[r]||'',icon:j?jobIcon(jc):'',jobName:j?j[1]:'',dot:roleDot(r,26)}}),dateLabel:l.date.replace(/-/g,'.'),summary:l.start&&l.end?`${l.start} ~ ${l.end} · ${fmtH(logH(l))}`:`${l.tries?l.tries+'회 · ':''}${fmtH(logH(l))}`,hasMemo:!!l.memo,gLabel:gOpts.length>1?(l.g?'공대 · '+gName(l.g):'주인만 보기'):'',
-        canEdit:!!(window.JamAdmin&&window.JamAdmin.on),
-        edit:()=>{this.setState({editId:l.id,form:{date:l.date,start:l.start||'',end:l.end||'',best:l.best,cat:l.cat||'try',memo:l.memo||'',g:l.g||'',members:{...(l.members||{})},jobs:{...(l.jobs||{})}}});
-          setTimeout(()=>{const t=document.querySelector('textarea[placeholder^="오늘 막힌 곳"]');if(t){t.scrollIntoView({block:'center',behavior:'smooth'});t.focus()}},50)},
-        remove:async()=>{if(!await JamUI.confirm(`${l.date} 기록을 삭제할까?`,{ok:'삭제'}))return;this.persistLogs(L=>{L[view]=(L[view]||[]).filter(x=>x.id!==l.id)},`트라이 일지 삭제: ${view} ${l.date}`)}})),
-      noLogs:!L.length};
+    };
   }
 }
 </script>
