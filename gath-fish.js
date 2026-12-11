@@ -171,13 +171,16 @@
   /* ---------- 물고기 상세 (오른쪽 칸) ---------- */
   function noteKo(nt) { const m = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*seconds?$/i.exec(String(nt || '').trim()); return m ? `던지고 ${m[1]}~${m[2]}초 뒤에 물어요` : null; }
   // 미끼 구하는 곳: 상점(길 · 교환) → 「또는 제작」 / 제작만 → 「제작 · 직업 Lv」 + 장터 / 장터만 / 없음
+  // 📍 상인 위치 지도 버튼 (지역 지도 · 좌표가 있을 때만) → gath.js 가 작은 지도 창을 띄움
+  const PIN = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2.5a7 7 0 0 1 7 7c0 4.9-5.6 10.9-6.3 11.6a1 1 0 0 1-1.4 0C10.6 20.4 5 14.4 5 9.5a7 7 0 0 1 7-7zm0 4.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z"/></svg>';
+  const pinBtn = (zid, x, y, nm) => { const z = ZN(zid); return z.map && x != null && y != null ? `<button type="button" class="fz-pin" data-vmap="${zid}" data-vpos="${x},${y}" data-vname="${esc(nm)}" aria-label="${esc(nm)} 위치 지도 보기" data-jtip="지도에서 보기">${PIN}</button>` : ''; };
   function shopHtml(bid) {
     const o = D.shops[bid] || {};
-    const loc = (v, i) => { const z = ZN(v[2]); return `<span class="fz-shop">${esc(v[0] || v[1])} <span class="fz-sub">${esc(z.ko || z.en)} X ${v[3].toFixed(1)} Y ${v[4].toFixed(1)}</span></span>`; };
+    const loc = (v, i) => { const z = ZN(v[2]); return `<span class="fz-shop">${esc(v[0] || v[1])} <span class="fz-sub">${esc(z.ko || z.en)} X ${v[3].toFixed(1)} Y ${v[4].toFixed(1)}</span>${pinBtn(v[2], v[3], v[4], v[0] || v[1])}</span>`; };
     const cr = o.c && CRAFT[o.c[0]] ? `제작 · ${CRAFT[o.c[0]]} Lv ${o.c[1]}` : '';
     const orCr = cr ? `<span class="fz-sub">또는 ${cr}</span>` : '';
     if (o.v) return `<span class="fz-shops">${o.g ? `<b>${o.g.toLocaleString('ko-KR')}길</b>` : ''}${o.v.map(loc).join('')}${orCr}</span>`;
-    if (o.x) { const v = o.x.v, z = v ? ZN(v.z) : {}; return `<span class="fz-shops">${o.x.c ? `<b>${esc(itKo(o.x.c))} ${o.x.n}개로 교환</b>` : '<b>교환</b>'}${v ? `<span class="fz-shop">${esc(v.n || v.e)} <span class="fz-sub">${esc(z.ko || z.en)} X ${v.x.toFixed(1)} Y ${v.y.toFixed(1)}</span></span>` : ''}${orCr}</span>`; }
+    if (o.x) { const v = o.x.v, z = v ? ZN(v.z) : {}; return `<span class="fz-shops">${o.x.c ? `<b>${esc(itKo(o.x.c))} ${o.x.n}개로 교환</b>` : '<b>교환</b>'}${v ? `<span class="fz-shop">${esc(v.n || v.e)} <span class="fz-sub">${esc(z.ko || z.en)} X ${v.x.toFixed(1)} Y ${v.y.toFixed(1)}</span>${pinBtn(v.z, v.x, v.y, v.n || v.e)}</span>` : ''}${orCr}</span>`; }
     if (cr) return `<span class="fz-shops"><b class="fz-cr">${cr}</b>${o.t ? '<span class="fz-sub">장터에서 살 수 있어요</span>' : ''}</span>`;
     if (o.t) return '<span class="fz-na">장터에서 살 수 있어요</span>';
     return '<span class="fz-na">구하는 곳 정보가 없어요</span>';
@@ -280,14 +283,16 @@
 .jgt .fz-chs{display:grid;gap:6px}.jgt .fz-line.big{font-size:13px}
 .jgt .fz-buy{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:4px}.jgt .fz-buy:last-child{margin-bottom:0}
 .jgt .fz-shops{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.jgt .fz-shops>b{color:#a35f00}.jgt .fz-shops>b.fz-cr{color:#5b3fd0}
-.jgt .fz-shop{white-space:nowrap}
+.jgt .fz-shop{white-space:nowrap;display:inline-flex;align-items:center;gap:0 4px}
+.jgt .fz-pin{all:unset;box-sizing:border-box;flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-left:2px;border-radius:50%;background:#efeaff;color:#4b3bd6;cursor:pointer;transition:background .15s,transform .15s}
+.jgt .fz-pin svg{display:block}.jgt .fz-pin:hover{background:#e4dcff;transform:translateY(-1px)}.jgt .fz-pin:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jgt .fz-guide{margin:14px 0 0;padding:10px 14px;border-radius:14px;background:#f6f4fb;font-size:12.5px;line-height:20px;color:#4b4760}
 .jgt .fz-same{margin-top:14px}.jgt .fz-same>b{display:block;font-size:13px;margin-bottom:6px}.jgt .fz-same>div{display:flex;flex-wrap:wrap;gap:6px}
 .jgt .fz-sm{all:unset;cursor:pointer;border-radius:8px;display:grid;place-items:center}.jgt .fz-sm .ic.s{width:30px;height:30px;border-radius:7px}.jgt .fz-sm.done{opacity:.45}.jgt .fz-sm:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 @media(max-width:900px){.jgt .fz-grid{grid-template-columns:minmax(0,1fr)}.jgt .fz-mini{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.jgt .fz-pr{flex-wrap:wrap;gap:8px 12px}.jgt .fz-bar{order:3;flex:1 1 100%}.jgt .fz-bg{margin-left:auto}.jgt .fz-c{padding:10px;gap:10px}.jgt .fz-zn{padding:4px 10px 10px}.jgt .fz-mini{gap:6px}.jgt .fz-mx{padding:7px 8px}}
 @media(prefers-reduced-motion:reduce){.jgt .fz-ck,.jgt .fz-c,.jgt .fz-bar i{transition:none}}
-@media(prefers-color-scheme:dark){.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}.jgt .fz-shops>b.fz-cr{color:#b9adff}}
+@media(prefers-color-scheme:dark){.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}.jgt .fz-shops>b.fz-cr{color:#b9adff}.jgt .fz-pin{background:#2e2950;color:#cfc6ff}}
 `;
   let stEl = null;
   function addCss() { if (stEl) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }

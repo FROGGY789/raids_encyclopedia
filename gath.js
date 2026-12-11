@@ -126,6 +126,14 @@
 .jgt .bd.in{animation:jgtIn .28s cubic-bezier(.2,.8,.2,1) both}@keyframes jgtIn{from{opacity:0;transform:translateY(8px)}}
 .jgt .toast{position:fixed;left:50%;bottom:26px;z-index:120;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:11px 18px 10px;border-radius:999px;background:linear-gradient(180deg,#fffffff0,#eaf3ffe0);border:1px solid #fff;box-shadow:0 10px 26px rgba(30,60,140,.2);font-size:13px;font-weight:650;line-height:1.2;color:var(--ink);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:.3s}
 .jgt .toast.on{opacity:1;transform:translate(-50%,0)}
+/* 미끼 상인 위치 지도 창 (물고기 상세 위) */
+.jgt .vdlg{z-index:112;background:rgba(30,26,60,.22)}
+.jgt .dbox.vbox{position:relative;display:block;width:min(460px,100%);margin:20px auto 0;padding:16px;background:#fffffff2}
+.jgt .vh{display:flex;align-items:flex-start;gap:10px;padding-right:40px;margin-bottom:12px}
+.jgt .vh>svg{flex:none;margin-top:3px;color:#d9822b}
+.jgt .vh b{display:block;font-size:16.5px;line-height:24px;font-weight:750;letter-spacing:-.02em}
+.jgt .vh small{display:block;font-size:12.5px;line-height:19px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
+.jgt .vh small+small{font-weight:500}
 /* 상세 */
 .jgt .dlg{position:fixed;inset:0;z-index:110;display:block;padding:0 16px 20px;background:rgba(30,26,60,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);overflow:auto}
 .jgt .dlg[hidden]{display:none}
@@ -181,7 +189,7 @@
 .jgt .chs{background:#2a2734}.jgt .ch{color:#c9c5d8}.jgt .ch.on{background:#3a3650;color:#fff}
 .jgt .q,.jgt .star,.jgt .more,.jgt .fav2,.jgt .x{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .bell.on,.jgt .fav2.ga.on{background:#2e2950;border-color:#4a4378;color:#cfc6ff}
 .jgt .row:hover,.jgt .ar:hover{background:#ffffff0d}.jgt .t3{color:#c9c5d8}.jgt .dbox{background:#1f1d28f2}.jgt .its li{background:#262330}
-.jgt .toast{background:#2a2734f0;border-color:#3a3650}.jgt .mlb,.jgt .zb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
+.jgt .toast{background:#2a2734f0;border-color:#3a3650}.jgt .dbox.vbox{background:#1f1d28f2}.jgt .mlb,.jgt .zb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
 .jgt .pl{background:#2e2b3a}.jgt .cp,.jgt .cnt{background:#2e2950;color:#cfc6ff}
 .jgt .zn{background:linear-gradient(90deg,#2e2950,#2a274090 60%,transparent)}.jgt .zn svg{color:#b9adff}}
 `;
@@ -320,7 +328,7 @@
         <label class="q"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" placeholder="품목 · 지역 이름으로 찾기" aria-label="품목 · 지역 이름으로 찾기" value="${esc(F.q)}"></label></div>
       <div class="bd"></div>
       <p class="cr">FINAL FANTASY XIV 의 아이템 이름 · 아이콘 · 지도 등 게임 이미지와 데이터의 저작권은 SQUARE ENIX 에 있어요. © SQUARE ENIX CO., LTD. All Rights Reserved.</p>
-      <div class="toast" role="status" aria-live="polite"></div><div class="dlg" hidden></div></div>`;
+      <div class="toast" role="status" aria-live="polite"></div><div class="dlg" hidden></div><div class="dlg vdlg" hidden></div></div>`;
     root = host.firstChild; body = root.querySelector('.bd');
     placeInd(false);
     bind();
@@ -417,26 +425,37 @@
   /* ---------- 상세 (실제 지도) ---------- */
   let dlgN = null, dlgFrom = null;
   const pct = (v, z) => (v - 1) * (z.sf || 100) / 100 / 41 * 100;
+  // 실제 지도 + 표시 (상세 창 · 미끼 상인 지도 창이 같이 씀) · o = { x, y, ae, rr, C:[색, 채움, 글자색], fsh, label }
+  function mapBox(z, o) {
+    const C = o.C || ['#6d4fe0', 'rgba(109,79,224,.3)', '#4a34b0'], rr = o.rr || 2.6, ae = o.ae;
+    const nx = pct(o.x, z), ny = pct(o.y, z), ax = ae ? pct(ae.x, z) : 0, ay = ae ? pct(ae.y, z) : 0;
+    const lbl = (x, y, t, c, anc) => `<text x="${x}" y="${y}" text-anchor="${anc}" fill="${c}">${esc(t)}</text>`;
+    const left = nx > 70 ? 'end' : nx < 30 ? 'start' : 'middle';
+    return `<div class="map ld" style="--z:1"><div class="mi" style="transform-origin:${nx}% ${ny}%"><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}"><svg viewBox="0 0 100 100" aria-hidden="true">
+        ${ae ? `<path d="M${ax} ${ay} L${nx} ${ny}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M${ax} ${ay} L${nx} ${ny}" stroke="#221d3d" stroke-width="1.6" fill="none" stroke-dasharray="1 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
+        <circle class="pu" cx="${nx}" cy="${ny}" r="2.6" fill="none" stroke="${C[0]}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <circle cx="${nx}" cy="${ny}" r="${rr}" fill="${C[1]}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>${o.fsh ? `<circle cx="${nx}" cy="${ny}" r="${rr}" fill="none" stroke="${C[0]}" stroke-width="1.2" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<circle cx="${nx}" cy="${ny}" r=".75" fill="${C[0]}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        ${ae ? `<circle cx="${ax}" cy="${ay}" r="1.5" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${lbl(ax, ay - 2.6, ae.ko, '#1c4f9c', 'middle')}` : ''}
+        ${lbl(nx, ny + (ny > 90 ? -rr - 1.4 : rr + 3.6), o.label || '', C[2], left)}</svg></div>
+        <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · X ${fmtC(o.x)} Y ${fmtC(o.y)}</span><button type="button" class="zb" data-zoom aria-pressed="false">확대</button></div>`;
+  }
+  function wireMap(mp) {
+    if (!mp) return; const im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
+    const ok = () => { im.classList.add('ok'); mp.classList.remove('ld'); if (msg) msg.remove(); };
+    if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { mp.classList.remove('ld'); if (msg) msg.textContent = '지도를 못 불러왔어요'; }; }
+  }
   function openDlg(id, from) {
     const n = byId(id); if (!n) return;
     dlgN = n; dlgFrom = from || document.activeElement;
     const z = ZO(n.z), dl = root.querySelector('.dlg'), now = Date.now(), m = n._m, fsh = !!n.fish;
     const C = fsh ? ['#2f7fe4', 'rgba(47,127,228,.28)', '#1c4f9c'] : ['#6d4fe0', 'rgba(109,79,224,.3)', '#4a34b0'];
     const rr = fsh ? Math.max(2.6, GF.radPct(n)) : 2.6; // 낚시터는 반지름이 있으면 그만큼 (README)
-    const nx = pct(n.x, z), ny = pct(n.y, z), ae = n.ae, ax = ae ? pct(ae.x, z) : 0, ay = ae ? pct(ae.y, z) : 0;
+    const ae = n.ae;
     const aeTxt = ae ? `${esc(ae.ko)} <span style="color:var(--sub);font-weight:500">X ${fmtC(ae.x)} Y ${fmtC(ae.y)}</span>` : (z.ko === '저지 드라바니아' ? '이딜샤이어에서 이동' : '가까운 에테라이트 없음');
     const flags = x => [x.hidden ? '<span class="pl r">숨김</span>' : `<span class="pl">${x.slot}칸</span>`, x.untradable ? '<span class="pl">거래 불가</span>' : '', x.collectable ? '<span class="pl unspoiled">수집품</span>' : ''].join('');
-    const lbl = (x, y, t, c, anc) => `<text x="${x}" y="${y}" text-anchor="${anc}" fill="${c}">${esc(t)}</text>`;
-    const left = nx > 70 ? 'end' : nx < 30 ? 'start' : 'middle';
     dl.innerHTML = `<div class="card dbox" role="dialog" aria-modal="true" aria-label="${esc(m[0].ko)} 상세">
       <button type="button" class="x" data-x aria-label="닫기">${XSV}</button>
-      <div><div class="map ld" style="--z:1"><div class="mi" style="transform-origin:${nx}% ${ny}%"><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}"><svg viewBox="0 0 100 100" aria-hidden="true">
-        ${ae ? `<path d="M${ax} ${ay} L${nx} ${ny}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M${ax} ${ay} L${nx} ${ny}" stroke="#221d3d" stroke-width="1.6" fill="none" stroke-dasharray="1 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
-        <circle class="pu" cx="${nx}" cy="${ny}" r="2.6" fill="none" stroke="${C[0]}" stroke-width="2" vector-effect="non-scaling-stroke"/>
-        <circle cx="${nx}" cy="${ny}" r="${rr}" fill="${C[1]}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>${fsh ? `<circle cx="${nx}" cy="${ny}" r="${rr}" fill="none" stroke="${C[0]}" stroke-width="1.2" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<circle cx="${nx}" cy="${ny}" r=".75" fill="${C[0]}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
-        ${ae ? `<circle cx="${ax}" cy="${ay}" r="1.5" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${lbl(ax, ay - 2.6, ae.ko, '#1c4f9c', 'middle')}` : ''}
-        ${lbl(nx, ny + (ny > 90 ? -rr - 1.4 : rr + 3.6), fsh ? (n.name.ko || m[0].ko) : m[0].ko, C[2], left)}</svg></div>
-        <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · X ${fmtC(n.x)} Y ${fmtC(n.y)}</span><button type="button" class="zb" data-zoom aria-pressed="false">확대</button></div></div>
+      <div>${mapBox(z, { x: n.x, y: n.y, ae, rr, C, fsh, label: fsh ? (n.name.ko || m[0].ko) : m[0].ko })}</div>
       ${fsh ? `<div>${GF.detailHtml(n, { fav: favBig, dbell: dBell })}</div></div>` : `<div><div class="dh">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${jobPl(n)}${kindPl(n)}</div><div class="t2">${lvTxt(n)} · ${EXP[n.exp]}</div></div></div>
         <dl class="kv"><dt>위치</dt><dd>${esc(z.region ? z.region.ko + ' · ' : '')}${esc(z.ko)} · ${esc(n.name && n.name.ko || '')}</dd>
         <dt>좌표</dt><dd><button type="button" class="cp" data-copy data-jtip="눌러서 복사">${esc(z.ko)} ( ${fmtC(n.x)} , ${fmtC(n.y)} )</button></dd>
@@ -448,10 +467,8 @@
         <ul class="its">${(n.items || []).map(x => `<li>${img(x.icon)}<div class="nmx">${esc(x.ko)}<div class="fl">${flags(x)}</div>${(x.reduce || []).map(r => `<div class="rd">정제 → ${img(r.icon, 's')}${esc(r.ko)}</div>`).join('')}</div></li>`).join('')}</ul>
         <div class="dact">${favBig(n)}${dBell(n)}</div>
         <div class="gslot" data-gaslot="${n.id}">${GA ? GA.slotHtml(n.id) : ''}</div></div></div>`}`;
-    const mp = dl.querySelector('.map'), im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
-    const ok = () => { im.classList.add('ok'); mp.classList.remove('ld'); msg.remove(); };
     if (window.ResizeObserver) new ResizeObserver(placeDlg).observe(dl.firstChild);
-    if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { mp.classList.remove('ld'); msg.textContent = '지도를 못 불러왔어요'; }; }
+    wireMap(dl.querySelector('.map'));
     host.style.zIndex = '75'; // 위쪽 메뉴(70)보다 위로
     dl.hidden = false; dl.classList.remove('in'); void dl.offsetWidth; dl.classList.add('in');
     placeDlg(); updDlg(now);
@@ -469,7 +486,30 @@
   }
   const favBig = n => `<button type="button" class="fav2${FAV.has(n.id) ? ' on' : ''}" data-fav="${n.id}" aria-pressed="${FAV.has(n.id)}">${STAR}<span>${FAV.has(n.id) ? '즐겨찾기 됨' : '즐겨찾기'}</span></button>`;
   const dBell = n => { const on = !!(GA && GA.has(n.id)); return `<button type="button" class="fav2 ga${on ? ' on' : ''}" data-gabell="${n.id}" aria-pressed="${on}">${BELL}<span>${on ? '알람 받는 중' : '알람 받기'}</span></button>`; };
+  // 📍 미끼 상인 위치 (gath-fish.js 의 data-vmap 버튼) — 지도는 상세 창과 같은 mapBox · 에테라이트는 그 지도의 가장 가까운 곳
+  let vFrom = null;
+  function openVmap(b) {
+    const z = ZO(+b.dataset.vmap), [x, y] = (b.dataset.vpos || '').split(',').map(Number), nm = b.dataset.vname || '';
+    if (!z.map || !isFinite(x) || !isFinite(y)) return;
+    const ae = (z.ae || []).reduce((a, e) => { const d = Math.hypot(e.x - x, e.y - y); return !a || d < a[1] ? [e, d] : a; }, null), A = ae && ae[0];
+    const vl = root.querySelector('.vdlg'); vFrom = b;
+    vl.innerHTML = `<div class="card dbox vbox" role="dialog" aria-modal="true" aria-label="${esc(nm)} 위치">
+      <button type="button" class="x" data-vclose aria-label="닫기">${XSV}</button>
+      <div class="vh">${PIN.replace('width="16" height="16"', 'width="18" height="18"')}<div><b>${esc(nm)}</b><small>${esc(z.region ? z.region.ko + ' · ' : '')}${esc(z.ko)} · X ${fmtC(x)} Y ${fmtC(y)}</small><small>${A ? `에테라이트 ${esc(A.ko)} · X ${fmtC(A.x)} Y ${fmtC(A.y)}` : '이 지도엔 에테라이트가 없어요'}</small></div></div>
+      ${mapBox(z, { x, y, ae: A, C: ['#d9822b', 'rgba(217,130,43,.3)', '#8a4a0c'], label: nm })}</div>`;
+    wireMap(vl.querySelector('.map'));
+    vl.hidden = false; vl.classList.remove('in'); void vl.offsetWidth; vl.classList.add('in');
+    const bx = vl.firstChild; bx.style.marginTop = Math.max(20, Math.round((vl.clientHeight - bx.offsetHeight) / 2)) + 'px';
+    vl.querySelector('[data-vclose]').focus({ preventScroll: true });
+  }
+  const vOpen = () => { const v = root && root.querySelector('.vdlg'); return !!(v && !v.hidden); };
+  function closeVmap() {
+    const vl = root && root.querySelector('.vdlg'); if (!vl || vl.hidden) return;
+    vl.hidden = true; vl.innerHTML = '';
+    if (vFrom && vFrom.isConnected) try { vFrom.focus({ preventScroll: true }); } catch (e) {}
+  }
   function closeDlg() {
+    closeVmap();
     const dl = root && root.querySelector('.dlg'); if (!dl || dl.hidden) return;
     dl.hidden = true; dl.innerHTML = ''; dlgN = null; host.style.zIndex = '';
     if (dlgFrom && dlgFrom.isConnected) try { dlgFrom.focus({ preventScroll: true }); } catch (e) {}
@@ -489,7 +529,7 @@
       const tb = t.closest('.seg [data-tab]');
       if (tb) { setTab(tb.dataset.tab); return; }
       const fv = t.closest('[data-fav]'); if (fv) { e.stopPropagation(); setFav(fv.dataset.fav); return; }
-      const gb = t.closest('[data-gabell]'); if (gb) { e.stopPropagation(); setBell(gb.dataset.gabell); return; }
+      const gb = t.closest('[data-gabell]'); if (gb) { e.stopPropagation(); if (gb.hasAttribute('data-gaall')) bellAll(gb.dataset.gaall); else setBell(gb.dataset.gabell); return; }
       const go = t.closest('[data-gaopen]'); if (go) { if (D) openDlg(go.dataset.gaopen, go); return; }
       if (t.closest('[data-ga]')) return; // 알람 설정 조각은 gath-alarm.js 가 처리
       const ck = t.closest('[data-fck]'); if (ck) { e.stopPropagation(); if (GF) { const id = +ck.dataset.fck, on = !GF.isCaught(id); GF.setCaught(id, on); toast(on ? '잡았다고 표시했어요' : '잡은 표시를 지웠어요'); } return; }
@@ -508,6 +548,8 @@
       if (fb) { const k = fb.dataset.f; F[k] = fb.dataset.v; saveF(); if (k === 'job') { const kg = root.querySelector('[data-kindg]'); if (kg) kg.hidden = F.job === 'fsh'; } fb.parentNode.querySelectorAll('.ch').forEach(b => { const on = b === fb; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); draw(true); return; }
       if (t.closest('[data-more]')) { soonAll = true; const y = host.scrollTop; draw(false); host.scrollTop = y; return; }
       if (t.closest('[data-retry]')) { dErr = null; draw(); load().then(() => draw(true), () => draw()); return; }
+      const vm = t.closest('[data-vmap]'); if (vm) { e.stopPropagation(); openVmap(vm); return; }
+      if (t.closest('[data-vclose]') || t.classList.contains('vdlg')) { closeVmap(); return; }
       if (t.closest('[data-x]') || t.classList.contains('dlg')) { closeDlg(); return; }
       if (t.closest('[data-copy]')) { const z = ZO(dlgN.z); copy(`${z.ko} ( ${fmtC(dlgN.x)} , ${fmtC(dlgN.y)} )`); return; }
       const zb = t.closest('[data-zoom]');
@@ -515,6 +557,8 @@
       const rw = t.closest('.row,.ar'); if (rw) openDlg(rw.dataset.id, rw);
     });
     root.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && vOpen()) { e.preventDefault(); e.stopPropagation(); closeVmap(); return; }
+      if (e.key === 'Tab' && vOpen()) { const f = [...root.querySelectorAll('.vdlg button')]; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } return; }
       if (e.key === 'Escape' && dlgN) { e.preventDefault(); e.stopPropagation(); closeDlg(); return; }
       if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.row,.ar')) { e.preventDefault(); openDlg(e.target.dataset.id, e.target); }
       if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fz-c') && GF) { e.preventDefault(); openDlg(GF.FID + +e.target.dataset.fopen, e.target); }
@@ -527,7 +571,7 @@
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => placeInd(false)); root.querySelectorAll('.seg button').forEach(b => ro.observe(b)); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeInd(false));
   }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && dlgN && host && !host.hidden && !root.contains(e.target)) closeDlg(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && dlgN && host && !host.hidden && !root.contains(e.target)) { if (vOpen()) closeVmap(); else closeDlg(); } });
 
   /* ---------- 🔔 알람 (gath-alarm.js · hub.js 가 받아 둠) ---------- */
   let GA = window.JamGathAlarm || null, gaErr = null, gaP = null, pendId = null;
@@ -543,10 +587,22 @@
     const on = GA.toggle(n, Z);
     toast(on ? '알람을 걸었어요 · 내 알람 탭에서 바꿀 수 있어요' : '알람을 지웠어요');
   }
+  // 💎 크리스탈 루트 「이 루트 시간 전부 알람」: 아직 안 건 곳만 걸기 · 모두 걸려 있으면 전부 지우기 (장터 채집 탭과 같은 방식)
+  function bellAll(ids) {
+    if (!GA) return;
+    const L = String(ids || '').split(',').map(byId).filter(n => n && n.t);
+    if (!L.length) return;
+    const todo = L.filter(n => !GA.has(n.id));
+    if (!todo.length) { L.forEach((n, i) => GA.remove(n.id, i < L.length - 1)); toast(`${L.length}곳 알람을 지웠어요`); return; }
+    GA.addMany(todo);
+    toast(todo.length > 1 ? `${todo.length}곳에 알람을 걸었어요` : '알람을 걸었어요');
+  }
   // 알람이 바뀌면: 🔔 버튼 · 탭 숫자 · 내 알람 탭 · 상세 창 설정
   function syncAlarm() {
     if (!root || !root.isConnected || !GA) return;
+    if (GC && GC.syncAlarm) GC.syncAlarm(); // 크리스탈 루트 버튼은 gath-crystal.js 가 맞춤
     root.querySelectorAll('[data-gabell]').forEach(b => {
+      if (b.closest('.jgc')) return;
       const a = GA.get(b.dataset.gabell), on = !!a; b.setAttribute('aria-pressed', on);
       if (b.classList.contains('star')) { b.classList.toggle('on', on && a.on); b.classList.toggle('pz', on && !a.on); b.setAttribute('data-jtip', on ? '알람 지우기' : '알람 걸기'); }
       else { b.classList.toggle('on', on); b.lastChild.textContent = on ? '알람 받는 중' : '알람 받기'; }
@@ -595,7 +651,7 @@
     const k = D ? 'd' : 'n', el = body.firstElementChild;
     if (!anim && gcK === k && el && el.classList.contains('jgc')) return;
     gcK = k;
-    GC.mount(body, { ICO, openNode: id => openDlg(id), nodes: N, zones: Z, mapUrl: MAPURL });
+    GC.mount(body, { ICO, openNode: id => openDlg(id), nodes: N, zones: Z, mapUrl: MAPURL, alarm: id => GA ? GA.get(id) : null });
     if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
   }
   // 권한이 바뀌면(auth.js 가 다시 확인) 숨긴 탭에 있지 않게
@@ -609,7 +665,7 @@
     if (host !== el || !root || !root.isConnected) { host = el; shell(); }
     draw(false); loop();
     if (GA) takePend();
-    else loadGA().then(() => { const c = root.querySelector('[data-ac]'); if (c) { c.textContent = acN(); c.hidden = !acN(); } draw(false); takePend(); }, () => { if (F.tab === 'alarm') draw(false); });
+    else loadGA().then(() => { const c = root.querySelector('[data-ac]'); if (c) { c.textContent = acN(); c.hidden = !acN(); } if (F.tab === 'crystal') gcK = ''; draw(false); takePend(); }, () => { if (F.tab === 'alarm') draw(false); });
     if (!D) load().then(() => { draw(true); if (GA) GA.setData(D); openPend(); }, () => draw());
     if (!(GF && GF.ready())) loadGF().then(() => { draw(false); openPend(); }, () => { if (F.tab === 'log') draw(false); });
   }
