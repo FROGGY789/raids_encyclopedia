@@ -43,7 +43,7 @@
 .jgt .seg button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jgt .seg .ind{position:absolute;left:0;top:4px;bottom:4px;border-radius:999px;background:var(--ink);box-shadow:0 8px 18px -10px var(--ink);transition:transform .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1);pointer-events:none}
 .jgt .cnt{display:inline-flex;align-items:center;justify-content:center;height:18px;min-width:18px;padding:.5px 6px 0;line-height:1;border-radius:999px;background:#efecff;color:#4b3bd6;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
-.jgt .seg .ts{color:#f2b400;margin:-1px 0 0 -2px}.jgt .seg button.on .cnt{background:#ffffff33;color:#fff}
+.jgt .seg .ts{color:#f2b400;margin:-1px 0 0 -2px}.jgt .seg .cnt{margin-top:-1px}.jgt .seg button.on .cnt{background:#ffffff33;color:#fff}
 .jgt .flt{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 14px;margin-bottom:16px}
 .jgt .fg{display:flex;align-items:center;gap:8px;min-width:0}
 .jgt .fg>span{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}

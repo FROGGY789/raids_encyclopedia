@@ -128,7 +128,7 @@
 .jga-h div{min-width:0}
 .jga-n{display:flex;align-items:center;gap:6px;min-width:0}
 .jga-n b{font-size:15.5px;font-weight:800;letter-spacing:-.02em;line-height:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.jga-k{flex:none;display:inline-flex;align-items:center;justify-content:center;height:20px;padding:1px 8px 0;line-height:1;border-radius:999px;font-size:11.5px;font-weight:700;background:#efeaff;color:#5b3fd0}
+.jga-k{flex:none;display:inline-flex;align-items:center;justify-content:center;height:20px;padding:2px 8px 0;line-height:1;border-radius:999px;font-size:11.5px;font-weight:700;background:#efeaff;color:#5b3fd0}
 .jga-k.legendary{background:#fff1d6;color:#a35f00}.jga-k.ephemeral{background:#e2f1fc;color:#1f6fb8}
 .jga-h small{display:block;margin-top:2px;font-size:12px;line-height:17px;font-weight:600;color:#4b5a78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jga-s{display:flex;align-items:center;gap:7px;margin:10px 2px 0;font-size:13.5px;font-weight:800;line-height:18px;color:#a35f00;font-variant-numeric:tabular-nums}
@@ -136,7 +136,7 @@
 .jga-s.on{color:#138a5a}.jga-s.on::before{background:currentColor}
 .jga-b{display:flex;gap:6px;margin-top:10px}
 .jga-b button{all:unset;box-sizing:border-box;flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 8px;line-height:1;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid #dfe5f3;font-size:12.5px;font-weight:700;color:#10244a;cursor:pointer;white-space:nowrap;transition:background .15s,transform .15s}
-.jga-b button:hover{background:#fff;transform:translateY(-1px)}
+.jga-b button:hover{background:#fff;transform:translateY(-1px)}.jga-b button[hidden]{display:none}
 .jga-b .pri{background:#221d3d;border-color:#221d3d;color:#fff}.jga-b .pri:hover{background:#352e5c}
 .jga-b button:focus-visible,.jga-x:focus-visible,.jga-nt button:focus-visible{outline:2px solid #6d4fe0;outline-offset:2px}
 .jga-x{all:unset;box-sizing:border-box;position:absolute;top:10px;right:10px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;cursor:pointer;color:#4b5a78}
@@ -173,10 +173,11 @@
     const s = t.el.querySelector('[data-s]'); s.className = 'jga-s' + (now >= t.s ? ' on' : ''); const tx = stTxt(t.s, t.e, now); if (s.textContent !== tx) s.textContent = tx;
     const z = t.el.querySelector('[data-t=snz]'); if (z) z.hidden = now + SNZ >= t.e; // 5분 뒤에 이미 지는 것은 못 미룸
   }
-  function closeToast(t, now) {
+  // keep: 창이 끝나서 저절로 닫힐 때는 제목 깜빡임을 그대로 둠 (같은 채집터의 다음 알람이 막 시작했을 수 있음)
+  function closeToast(t, now, keep) {
     const i = toasts.indexOf(t); if (i >= 0) toasts.splice(i, 1);
     if (now || RM) t.el.remove(); else { t.el.classList.add('out'); setTimeout(() => t.el.remove(), 230); }
-    blinkOff(t.id);
+    if (!keep) blinkOff(t.id);
   }
   const dropToast = id => toasts.filter(t => t.id === id).forEach(t => closeToast(t));
   function toastAct(t, k) {
@@ -187,12 +188,14 @@
     closeToast(t);
   }
   let ntEl = null, ntT = 0;
+  const ntHide = ms => { clearTimeout(ntT); ntT = setTimeout(() => ntEl && ntEl.classList.remove('on'), ms); };
   function notice(txt, link) {
     addCss();
     if (!ntEl || !ntEl.isConnected) { ntEl = document.createElement('div'); ntEl.className = 'jga-nt'; ntEl.setAttribute('role', 'status'); ntEl.setAttribute('aria-live', 'polite'); document.body.appendChild(ntEl); }
     ntEl.innerHTML = `<span>${esc(txt)}</span>`; ntEl.classList.toggle('lk', !!link);
     if (link) { const b = document.createElement('button'); b.type = 'button'; b.textContent = link.t; b.onclick = () => { ntEl.classList.remove('on'); go(link.go); }; ntEl.appendChild(b); }
-    ntEl.classList.add('on'); clearTimeout(ntT); ntT = setTimeout(() => ntEl.classList.remove('on'), link ? 4200 : 2200);
+    ntEl.classList.add('on'); ntHide(link ? 6000 : 2200);
+    if (!ntEl._h) { ntEl._h = 1; ntEl.addEventListener('pointerenter', () => clearTimeout(ntT)); ntEl.addEventListener('pointerleave', () => ntHide(2000)); }
   }
 
   /* ---------- 탭 제목 깜빡이기 ---------- */
@@ -257,7 +260,7 @@
     }
     if (snd) play(snd, S.set.vol);
     if (dirty) { persist(); emit(); }
-    for (const t of toasts.slice()) { if (now >= t.e) closeToast(t); else updToast(t, now); }
+    for (const t of toasts.slice()) { if (now >= t.e) closeToast(t, false, true); else updToast(t, now); }
     updBlink(now); updCd(now);
     if (!S.list.some(a => a.on) && !toasts.length && !blink) { clearInterval(iv); iv = 0; }
   }
@@ -287,7 +290,7 @@
   /* ---------- 설정 화면 조각 (채집 도우미 「내 알람」 탭 · 상세 창) ---------- */
   const tabCss = `
 .jgt .gan{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding:11px 16px;font-size:13px;line-height:20px;font-weight:600;color:var(--sub)}
-.jgt .gan b{color:var(--ink);font-weight:700}
+.jgt .gan b{color:var(--ink);font-weight:700}.jgt .gan span{word-break:keep-all}.jgt .gan svg{flex:none}
 .jgt .gacol{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:0 20px;align-items:start}
 .jgt .gai{padding:10px 2px;border-bottom:1px solid var(--line)}.jgt .gai:last-child{border-bottom:0}
 .jgt .gai-r{display:grid;grid-template-columns:minmax(0,1fr) 112px auto;gap:12px;align-items:center}
@@ -331,9 +334,9 @@
 .jgt .gam{margin:0;font-size:12.5px;line-height:19px;color:var(--sub);font-weight:600}
 .jgt .gtest{all:unset;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;margin-top:16px;padding:0 18px;line-height:1;border-radius:999px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;width:100%;box-shadow:0 8px 18px -10px var(--ink)}
 .jgt .gtest:hover{transform:translateY(-1px)}
-.jgt .gdn{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;line-height:18px;color:var(--sub);font-weight:600}
+.jgt .gdn{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;line-height:18px;color:var(--sub);font-weight:600}.jgt .gdx{display:flex;align-items:baseline;gap:8px}.jgt .gdx b{color:var(--ink);font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}.jgt .gdx small{font-size:12.5px;font-variant-numeric:tabular-nums}
 @media(max-width:900px){.jgt .gacol{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){.jgt .gai-r{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}.jgt .gai-n{grid-column:1;grid-row:2;display:flex;align-items:baseline;gap:8px}.jgt .gai-a{grid-column:2;grid-row:2}.jgt .gai-e{padding:12px 10px}.jgt .gsub,.jgt .gtm{margin-left:4px}.jgt .gvol input{width:100px}}
+@media(max-width:560px){.jgt .gai .t2{white-space:normal}.jgt .gai-r{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}.jgt .gai-n{grid-column:1;grid-row:2;display:flex;align-items:baseline;gap:8px}.jgt .gai-a{grid-column:2;grid-row:2}.jgt .gai-e{padding:12px 10px}.jgt .gsub,.jgt .gtm{margin-left:4px}.jgt .gvol input{width:100px}}
 @media(prefers-reduced-motion:reduce){.jgt .gsw,.jgt .gsw i{transition:none}}
 @media(prefers-color-scheme:dark){.jgt .gib,.jgt .gtm input{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .gsw{background:#3a3650}.jgt .gar,.jgt .gai-e{background:#262330}.jgt .gai-e .gar{background:#1f1d28}.jgt .gst{background:#2a2734}.jgt .gst button{background:#3a3650;color:#fff}.jgt .gpl{background:#2e2950;color:#cfc6ff}.jgt .gtest{color:#16151a}}
 `;
@@ -401,7 +404,7 @@
   function slotHtml(id) {
     const a = get(id); if (!a) return '';
     const [b, s] = nxTxt(a, Date.now());
-    return `<div class="gdn" data-ganx="${a.id}">${BELL(14)}<b style="color:var(--ink)">${b}</b><span>${s}</span></div><div class="gai-e" data-gactx="${a.id}">${edHtml(a.id)}</div>`;
+    return `<div class="gdn"><span>다음 알람</span><span class="gdx" data-ganx="${a.id}"><b>${b}</b><small>${s}</small></span></div><div class="gai-e" data-gactx="${a.id}">${edHtml(a.id)}</div>`;
   }
   // 다시 그려도 누르던 버튼에 포커스가 남게
   function render(el, html) {
