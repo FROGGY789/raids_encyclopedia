@@ -284,7 +284,11 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
       if (hit <= cnt) { rest.forEach(h => put(h.id, 'ok', N.why || '대상 지정 기믹 — 대상자는 피할 수 없어요')); return; }
       rest.forEach(h => {
         const to = F.sh === 'circle' ? C.hits.filter(x => String(x.id) !== String(h.id) && whoMoved(C, F, x.id, h.id, C.t - 5000) === 'b') : [];
+        // 처음부터 붙어 있던 경우: 대상자만 빠지면 되는 기믹(car)이 아니면 미리 흩어지지 않은 맞은 사람 모두 실수
+        //  (단 3명 넘게 같이 맞았으면 공략상 모여 있는 자리라고 보고 감점하지 않음 — 예: 침공4 초신성)
+        const st = F.sh === 'circle' && F.m !== 'car' && hit <= 3 ? C.hits.filter(x => String(x.id) !== String(h.id) && whoMoved(C, F, x.id, h.id, C.t - 5000) === 'stay') : [];
         if (to.length) put(h.id, 'miss', `맞기 직전 ${ns(to.map(x => x.id)) || '다른 사람'} 쪽으로 다가가 같이 맞았어요 — 대상 지정 공격은 서로 떨어져서 받기`);
+        else if (st.length) put(h.id, 'miss', `${ns(st.map(x => x.id)) || '다른 사람'}와(과) 붙어 있다가 같이 맞았어요 — 누가 대상이 될지 모르는 공격이라 미리 흩어져서 받기`);
         else put(h.id, 'ok', `${hit}명이 같이 맞았어요(대상은 ${cnt}명) — 누가 대상자인지 기록이 없어 감점하지 않아요`); });
       return;
     }
