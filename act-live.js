@@ -1427,6 +1427,7 @@
     if (!au.ready || !V || !V.readEncWith) return {};
     const d = D();
     if (au.isOwner() && d) {
+      try { await sqLoad(); } catch (e) {} // 공대 이름 (일지 편집 화면의 공대 고르기)
       let m = null, ok = true; try { m = await d.getJson(TL_PUB); } catch (e) { ok = false; }
       if (m) { tlInfo = { legacy: 0, master: true }; return tlClean(m); }
       if (ok) { let o = {}; try { const t = await A.get(TL_PUB); o = tlClean(t ? JSON.parse(t) : {}); } catch (e) {} tlInfo = { legacy: tlCount(o), master: false }; return o; } // 옮기기 전
@@ -1480,15 +1481,17 @@
     const sq = await d.getJson('squad.json'), auto = await tlAuto(sq), gids = new Set(((sq && sq.groups) || []).map(g => g.id));
     let next = null, moved = 0;
     await d.put(TL_PUB, null, msg, async cur => {
-      let L; moved = 0;
-      if (cur) L = tlClean(cur); else { const t = await A.get(TL_PUB); L = tlClean(t ? JSON.parse(t) : {}); moved = tlCount(L); }
+      let L; moved = 0; const was = cur ? JSON.stringify(cur, null, 1) : null;
+      let pub = {}; try { const t = await A.get(TL_PUB); pub = tlClean(t ? JSON.parse(t) : {}); } catch (e) { if (!cur) throw e; }
+      if (cur) { L = tlClean(cur); Object.keys(pub).forEach(r => pub[r].forEach(e => { const a = L[r] = L[r] || []; if (!a.some(x => String(x.id) === String(e.id))) { a.unshift(e); moved++; } })); } // 예전 화면이 공개 파일에 적어 둔 줄도 주워 옴
+      else { L = pub; moved = tlCount(L); }
       if (mut) await mut(L, { auto });
       Object.values(L).forEach(a => a.forEach(e => {
         if (e.act && !e.gM) { const g = auto(e.act); if (g || typeof e.g !== 'string') e.g = g; } // ACT 기록: 담긴 공대를 따라감 (아직 안 담겼으면 그대로)
         if (typeof e.g !== 'string' || (e.g && !gids.has(e.g))) e.g = ''; // 없어진 공대 → 주인만 보기
       }));
       next = L; const body = JSON.stringify(L, null, 1);
-      return cur && JSON.stringify(cur, null, 1) === body ? null : body;
+      return was === body ? null : body;
     });
     await tlPublish(next, sq, msg);
     tlInfo = { legacy: 0, master: true };

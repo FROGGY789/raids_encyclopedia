@@ -791,7 +791,11 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       ${own ? `<section class="ja-sec ja-mig"><h3>공대별 열쇠로 옮기기</h3><p class="ja-sub">예전 공용 열쇠로 올린 공격대 기록(목록 · 전투 · 공대 일지)을 공대마다 다른 열쇠로 다시 암호화해서 올리고, 예전 파일은 지워요. 중간에 끊겨도 다시 누르면 남은 것만 이어서 해요.</p>
         <ul class="ja-pts ja-mst"><li>공대 열쇠 비밀값(SQUAD_SEED): ${seed ? '<b style="color:var(--ok)">있어요</b>' : '<b style="color:var(--no)">없어요</b> — Cloudflare 대시보드에서 먼저 넣어 주세요 (worker/README.md)'}</li>
         <li>관리자(GitHub) 연결: ${ga && ga.on ? '<b style="color:var(--ok)">연결돼 있어요</b>' : '<b style="color:var(--no)">연결이 필요해요</b>'}</li><li class="ja-mold">예전 파일 확인 중이에요…</li></ul>
-        <div class="ja-bar"><button type="button" class="ja-btn pri" data-mig${seed && ga && ga.on && L ? '' : ' disabled'}>옮기기 시작</button><span class="st ja-mpg" aria-live="polite"></span></div></section>` : ''}`;
+        <div class="ja-bar"><button type="button" class="ja-btn pri" data-mig${seed && ga && ga.on && L ? '' : ' disabled'}>옮기기 시작</button><span class="st ja-mpg" aria-live="polite"></span></div></section>
+      <section class="ja-sec ja-tl"><h3>트라이 일지 공대별로 잠그기</h3><p class="ja-sub">공략일지의 트라이 일지를 공대마다 그 공대 열쇠로 잠가서 올리고, 누구나 받을 수 있던 예전 파일은 비워요. ACT 자동 기록은 그 전투가 담긴 공대로, 나머지는 「주인만 보기」로 들어가요. 수호자에게는 일지가 안 보여요.</p>
+        <div class="ja-bar"><button type="button" class="ja-btn pri" data-tlm${ga && ga.on && window.JamLive && window.JamLive.tl ? '' : ' disabled'}>일지 옮기기</button><span class="st ja-tlp" aria-live="polite"></span></div>
+        <div class="ja-tll"></div></section>` : ''}`;
+    tlPanel();
     const gh = A.body.querySelector('[data-gh]'); if (gh) gh.addEventListener('click', () => { A.d.close(); ga.login(); });
     const mb = A.body.querySelector('[data-mig]'); if (!mb) return;
     const old = A.body.querySelector('.ja-mold'), pg = A.body.querySelector('.ja-mpg');
@@ -805,6 +809,40 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       mb.disabled = false;
       if (L.status) L.status().then(x => { if (old.isConnected) old.innerHTML = x.legacy ? `예전 공용 열쇠 파일: <b>${x.legacy}개</b> 남아 있어요` : '예전 공용 열쇠 파일: <b style="color:var(--ok)">없어요</b> (다 옮겼어요)'; }).catch(() => {});
     });
+  }
+
+  // 관리 › 안내: 트라이 일지 옮기기 + 공대를 못 정한 일지 고치기 (주인)
+  function tlPanel() {
+    const T = window.JamLive && window.JamLive.tl, ga = window.JamAdmin, btn = A.body.querySelector('[data-tlm]'), pg = A.body.querySelector('.ja-tlp'), box = A.body.querySelector('.ja-tll');
+    if (!btn || !T) return;
+    const rname = id => { const r = (window.JAM_RAIDS || []).find(x => x.id === id); return (r && (r.name || r.title)) || id; };
+    const draw = async () => {
+      if (!ga || !ga.on) { pg.textContent = '관리자(GitHub) 연결이 필요해요'; return; }
+      let L; try { L = await T.load(); } catch (e) { pg.textContent = '일지를 읽지 못했어요 · ' + e.message; return; }
+      if (!box.isConnected) return;
+      const I = T.info(), S = T.stat(L), G = T.groups();
+      if (!pg.dataset.done) pg.textContent = I.legacy ? `아직 안 옮긴 일지가 ${I.legacy}줄 있어요` : I.master ? `일지 ${S.n}줄 · 주인만 보기 ${S.none}줄` : '옮길 일지가 없어요';
+      btn.textContent = I.master ? '공대 다시 맞추기' : '일지 옮기기';
+      const rows = []; Object.keys(L).forEach(r => L[r].forEach(e => { if (!e.g) rows.push([r, e]); }));
+      rows.sort((a, b) => String(b[1].date || '').localeCompare(String(a[1].date || '')));
+      box.innerHTML = !I.master || !rows.length ? '' : `<p class="ja-sub" style="margin-top:14px">주인만 보는 일지예요. 공대를 고르면 그 공대 사람들에게도 보여요.</p>
+        <div class="ja-scroll"><table class="ja-t"><thead><tr><th>날짜</th><th>레이드</th><th>내용</th><th>볼 사람</th></tr></thead><tbody>${rows.map(([r, e]) => `<tr><td>${esc(e.date || '')}</td><td>${esc(rname(r))}</td><td>${esc(String(e.memo || '').replace(/\s+/g, ' ').slice(0, 40))}</td>
+        <td><select data-tlr="${esc(r)}" data-tli="${esc(e.id)}" aria-label="${esc((e.date || '') + ' 일지를 볼 공대')}" style="width:170px"><option value="">주인만 보기</option>${G.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`;
+      box.querySelectorAll('select[data-tlr]').forEach(sel => sel.addEventListener('change', async () => {
+        if (!sel.value) return; sel.disabled = true;
+        try { await T.setG(sel.dataset.tlr, sel.dataset.tli, sel.value); toast('일지를 그 공대로 옮겼어요 · 사이트 반영까지 1~2분'); draw(); }
+        catch (e) { sel.disabled = false; sel.value = ''; toast('옮기지 못했어요 · ' + e.message); }
+      }));
+    };
+    btn.addEventListener('click', async () => {
+      const first = !T.info().master;
+      if (first && !await ask('트라이 일지를 공대별로 잠가서 올릴까요?\n끝나면 누구나 받을 수 있던 예전 일지 파일은 비워요.', '옮기기')) return;
+      btn.disabled = true; pg.textContent = '일지를 옮기는 중이에요…';
+      try { const r = await T.migrate(); pg.dataset.done = '1'; pg.textContent = `${first ? '다 옮겼어요' : '다시 맞췄어요'} · 일지 ${r.n}줄 · 공대에 들어간 것 ${r.n - r.none}줄 · 주인만 보기 ${r.none}줄`; toast(first ? '트라이 일지를 공대별로 잠갔어요 · 사이트 반영까지 1~2분' : '트라이 일지 공대를 다시 맞췄어요'); }
+      catch (e) { pg.textContent = '멈췄어요 · ' + e.message + ' · 다시 눌러 주세요'; }
+      btn.disabled = false; draw();
+    });
+    draw();
   }
 
   /* ---------- 시작 ---------- */
