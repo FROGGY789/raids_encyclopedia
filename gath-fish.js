@@ -367,8 +367,11 @@
 .jgt .fz-step .ic.l{width:38px;height:38px;border-radius:9px;z-index:1}
 .jgt .fz-bd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .jgt .fz-orl{margin:6px 0 4px 48px;font-size:11.5px;font-weight:700;color:var(--sub)}
-.jgt .fz-step .fz-tgb{height:28px;padding:0 11px 0 4px;font-size:12.5px;gap:6px}.jgt .fz-step .fz-tgb b{height:22px;min-width:30px;font-size:15px}
-.jgt .fz-step .fz-hsb{height:28px;padding:0 11px;font-size:12px}.fz-btm{height:28px;padding:0 11px;font-size:12px}
+.jgt .fz-step .fz-tgb{height:28px;padding:0 11px 0 4px;font-size:12.5px;gap:6px}.jgt .fz-step .fz-tgb b{height:22px;min-width:30px;font-size:15px;padding:0 8px}
+.jgt .fz-step .fz-hsb{height:28px;padding:0 11px;font-size:12px}
+.jgt .fz-step .fz-btm{height:28px;padding:1px 11px 0;font-size:12px;gap:4px}
+.jgt .fz-step .fz-btm i{font-size:12px}
+.jgt span.fz-tgb{margin:0}
 .jgt .fz-tgb{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px 0 5px;border-radius:999px;background:#e6f7ef;color:#138a5a;font-size:13.5px;font-weight:750;line-height:1}
 .jgt .fz-tgb b{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:26px;padding:0 8px 2px;border-radius:999px;background:#16a36a;color:#fff;font-size:17px;font-weight:900;letter-spacing:1px}
 .jgt .fz-tgb>span{padding-top:1px}
