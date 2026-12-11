@@ -34,6 +34,7 @@
 .jh-card:hover .shine::before{left:130%}
 .jh-bub{position:fixed;left:0;top:0;z-index:2147483600;pointer-events:none;opacity:0;transform:translate(var(--bx,0),var(--by,0)) scale(.55);transform-origin:var(--ox,0) var(--oy,100%);transition:opacity .16s,transform .24s cubic-bezier(.3,1.5,.5,1)}
 .jh-bub.on{opacity:1;transform:translate(var(--bx,0),var(--by,0)) scale(1)}
+.jh-bub.on.mv{transition:opacity .16s;will-change:transform}
 .jh-bub svg{position:absolute;left:0;top:0;overflow:visible}
 .jh-bub span{position:relative;display:block;padding:12px 20px 11px;white-space:nowrap;font:800 19px/1.15 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.02em;color:#10244a}
 .jh-bub.long span{white-space:normal;max-width:min(380px,calc(100vw - 40px));padding:11px 16px 10px;font:650 14px/1.55 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
@@ -152,7 +153,7 @@ html.jh-pad body{padding-top:0}
       bubEl.innerHTML = '<svg><defs><linearGradient id="jhbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#eaf3ff" stop-opacity=".66"/></linearGradient><filter id="jhbs" x="-30%" y="-40%" width="160%" height="200%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#031430" flood-opacity=".3"/></filter></defs><g><path fill="url(#jhbg)" stroke="#fff" stroke-opacity=".95" stroke-width="1.5" filter="url(#jhbs)"/><path class="hl" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.2"/></g></svg><span></span>';
       document.body.appendChild(bubEl);
     }
-    if (!t) { bubEl.classList.remove('on'); return; }
+    if (!t) { bubEl.classList.remove('on', 'mv'); return; }
     { let host = document.fullscreenElement; if (!host) { const M = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch (e) { return false; } }); host = M[M.length - 1] || document.body; } if (bubEl.parentNode !== host) host.appendChild(bubEl); } // 전체 화면·모달 창(PPT) 위에서도 보이게 (top layer 안으로)
     const kind = sm === 'one' ? 'one' : t.length > 26 ? 'long' : sm ? 'sm' : t.length > 12 ? 'mid' : ''; /* data-jsm 붙은 곳만 작은 말풍선 · data-j1(기술 이름) = 길어도 한 줄 */ if (bubEl._k !== kind) { bubEl.classList.toggle('long', kind === 'long'); bubEl.classList.toggle('mid', kind === 'mid'); bubEl.classList.toggle('sm', kind === 'sm'); bubEl.classList.toggle('one', kind === 'one'); bubEl._k = kind; bubEl.lastChild.textContent = ''; }
     const sp = bubEl.lastChild;
@@ -179,7 +180,10 @@ html.jh-pad body{padding-top:0}
     let cur = null;
     const take = el => { const t = el.getAttribute('title'); if (t != null) { if (t) el.setAttribute('data-jtip', t); el.removeAttribute('title'); } return el.getAttribute('data-jtip') || ''; };
     document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[title],[data-jtip]'); if (!el || el.closest('.jh')) { if (cur) { cur = null; bub(null); } return; } cur = el; const t = take(el), nz = x => String(x || '').replace(/[\s·…:]+/g, ''); if (!t || nz(el.textContent) === nz(t)) { cur = null; bub(null); } else bub(t, e.clientX, e.clientY, el.hasAttribute('data-j1') ? 'one' : el.hasAttribute('data-jsm')); }, true);
-    document.addEventListener('pointermove', e => { if (!cur || e.pointerType !== 'mouse') return; if (!cur.isConnected || !cur.contains(e.target)) { cur = null; bub(null); return; } const t = take(cur); if (t) bub(t, e.clientX, e.clientY, cur.hasAttribute('data-j1') ? 'one' : cur.hasAttribute('data-jsm')); else bub(null); }, true);
+    // 마우스를 따라갈 때는 한 화면에 한 번만 그림(requestAnimationFrame) + 통통 튀는 이동 효과는 끔 → 칸이 많은 표에서도 안 끌림
+    let mvE = null, mvR = 0;
+    const mvRun = () => { mvR = 0; const e = mvE; if (!cur || !e) return; if (!cur.isConnected || !cur.contains(e.target)) { cur = null; bub(null); return; } const t = take(cur); if (!t) { bub(null); return; } if (bubEl && bubEl.classList.contains('on')) bubEl.classList.add('mv'); bub(t, e.clientX, e.clientY, cur.hasAttribute('data-j1') ? 'one' : cur.hasAttribute('data-jsm')); };
+    document.addEventListener('pointermove', e => { if (!cur || e.pointerType !== 'mouse') return; mvE = e; if (!mvR) mvR = requestAnimationFrame(mvRun); }, true);
     document.addEventListener('pointerout', e => { if (cur && (!e.relatedTarget || !cur.contains(e.relatedTarget))) { cur = null; bub(null); } }, true);
     ['pointerdown', 'scroll', 'keydown'].forEach(k => addEventListener(k, () => { if (cur) { cur = null; bub(null); } }, true));
   })();
