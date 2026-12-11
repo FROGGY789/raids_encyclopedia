@@ -157,8 +157,8 @@
   }
 
   /* ---------- 시세 (Universalis 바로) ---------- */
-  async function fetchItem(id) {
-    const meta = A.meta(), dc = encodeURIComponent(meta.dc || '한국');
+  async function fetchItem(id, M) {
+    const meta = M || A.meta(), dc = encodeURIComponent(meta.dc || '한국');
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
     try {
       const [cur, hist] = await Promise.all([
@@ -393,5 +393,6 @@
     if (A.icons && !A.iconsReady()) A.icons().then(draw);
     if (sel && !data[sel.id]) refresh();
   }
-  window.JamMarketPrice = { mount };
+  // 채집 도우미 상세 창이 템 하나의 시세만 물어볼 때 (화면 없이 숫자만 · meta = JamMarket.meta())
+  window.JamMarketPrice = { mount, quote: (id, meta) => fetchItem(id, meta) };
 })();

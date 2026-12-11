@@ -134,7 +134,8 @@
     else { const g = GA(); if (!g) return { p: null, approx: false }; const H = now + 3 * 864e5, L = g.fishWins(spec(e), now, 600, 3); let sum = 0; L.forEach(([a, b]) => { sum += Math.max(0, Math.min(b, H) - Math.max(a, now)); }); r = { p: sum / (H - now) * 100, approx: false }; }
     r.at = now; UPC.set(k, r); return r;
   }
-  const chainTbl = e => { const ch = bestChain(e.s); return ch ? `<span class="fz-line">${chainHtml(ch, null, true)}</span>` : '<span class="fz-na">미끼 정보 없음</span>'; };
+  // 표 칸: 첫 미끼는 그림 + 이름, 생미끼로 쓰는 물고기는 그림만 (이름은 말풍선)
+  const chainTbl = e => { const ch = bestChain(e.s); return ch ? `<span class="fz-line fz-tc" title="${esc(ch.map(itKo).join(' → '))}">${ch.map((id, i) => i ? `<span class="fz-ar">→</span><span class="fz-b" data-jtip="${esc(itKo(id))}">${img(itIc(id), 's')}</span>` : `<span class="fz-b">${img(itIc(id), 's')}<span>${esc(itKo(id))}</span></span>`).join('')}</span>` : '<span class="fz-na">미끼 정보 없음</span>'; };
   const baitKo = e => { const ch = bestChain(e.s); return ch ? itKo(ch[0]) : ''; };
   const tugPill = s => s.tg ? `<span class="fz-tg t${s.tg}" data-jtip="${TUG[s.tg][1]}">${TUG[s.tg][0]}</span>` : '';
   const hsTbl = s => `<span class="fz-hs${s.hs ? '' : ' n'}">${s.hs ? HS[s.hs].slice(0, 2) : '보통'}</span>`;
@@ -257,6 +258,7 @@
     if (s.gr) rows.push(['획득력', `${s.gr.toLocaleString('ko-KR')} 이상이어야 해요`]);
     if (f.fl) rows.push(['필요', `<span class="fz-b">${img(itIc(f.fl), 's')}<span>${esc(itKo(f.fl))}</span></span>`]);
     if (s.pr) rows.push(['먼저 잡기', s.pr.map(([id, n]) => `<span class="fz-b">${img(itIc(id), 's')}<span>${esc(itKo(id))} ${n}마리</span></span>`).join('') + '<small class="fz-sub" style="display:block">를 먼저 잡아야 해요 (어부의 직감)</small>']);
+    rows.push(['시세', `<span data-price="${f.id}" data-pname="${esc(f.ko || f.en)}"><span class="fz-na">불러오는 중…</span></span>`]);
     rows.push(['확률', '<span class="fz-na">확률 정보 없음</span>']);
     if (f.s.length > 1) rows.push(['다른 낚시터', f.s.filter(x => x.s !== s.s).map(x => { const p = D.spots[x.s] || {}, pz = ZN(p.z); return `${esc(pz.ko || pz.en)} · ${esc(p.ko || p.en)}`; }).join('<br>')]);
     const same = (sp.f || []).filter(id => id !== f.id).map(id => FB.get(id)).filter(Boolean);
@@ -284,9 +286,9 @@
 .jgt .fz-b{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap}
 .jgt .fz-b .ic.s{width:20px;height:20px}.jgt .fz-b .ic.m{width:28px;height:28px;border-radius:7px}
 .jgt .fz-ar{color:#9a96aa;font-weight:700}
-.jgt .fz-tg{display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:24px;padding:0 7px 1px;line-height:1;border-radius:999px;font-size:12px;font-weight:900;letter-spacing:.5px;background:#e6f7ef;color:#138a5a}
+.jgt .fz-tg{display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:24px;padding:1px 7px 0;line-height:1;border-radius:999px;font-size:12px;font-weight:900;letter-spacing:.5px;background:#e6f7ef;color:#138a5a}
 .jgt .fz-tg.t2{background:#fff1d6;color:#a35f00}.jgt .fz-tg.t3{background:#fde7ec;color:#c4123b}
-.jgt .fz-hs{display:inline-flex;align-items:center;justify-content:center;height:20px;padding:1px 8px 0;line-height:1;border-radius:999px;font-size:11.5px;font-weight:700;background:#efeaff;color:#5b3fd0}.jgt .fz-hs.n{background:#ecebf2;color:var(--sub)}
+.jgt .fz-hs{display:inline-flex;align-items:center;justify-content:center;height:20px;padding:1px 8px 0;line-height:1;border-radius:999px;font-size:11.5px;font-weight:700;background:#efeaff;color:#5b3fd0}.jgt .fz-hs.n{background:#ecebf2;color:var(--sub)}.jgt .fz-tc .fz-b:first-child{flex:0 1 auto;min-width:0}.jgt .fz-tc .fz-b:first-child>span{overflow:hidden;text-overflow:ellipsis}.jgt .fz-tc .fz-b,.jgt .fz-tc .fz-ar{flex:none}
 .jgt .fz-w{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-weight:650}
 .jgt .fz-wi{width:20px;height:20px;flex:none}
 .jgt .fz-wc{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
