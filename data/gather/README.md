@@ -172,9 +172,9 @@ node tools/fish-build.js <캐시 폴더> --built 2026-12-11 --report
 
 | 내용 | 출처 |
 | --- | --- |
-| 낚시터 목록·좌표·반경, 물고기별 미끼 사슬·입질·낚아채기·시간·날씨·이전 날씨·선행 물고기·전승록, 미끼 상인·교환 상점, 날씨 확률표 | garlandtools.org (`browse/en/2/fishing.json`, `fishing/en/2/<id>.json`, `item/en/3/<id>.json`, `core/en/3/data.json`) |
+| 낚시터 목록·좌표·반경, 물고기별 미끼 사슬·입질·낚아채기·시간·날씨·이전 날씨·선행 물고기·전승록, 미끼 상인·교환 상점·제작 레시피(`craft[].job`·`lvl`), 날씨 확률표 | garlandtools.org (`browse/en/2/fishing.json`, `fishing/en/2/<id>.json`, `item/en/3/<id>.json`, `core/en/3/data.json`) |
 | 효월·황금 등 garland 에 조건이 비어 있는 물고기의 시간·날씨·미끼·입질 | icykoneko/ff14-fish-tracker-app 의 `private/fishData.yaml` (값이 있으면 이쪽을 먼저 씀) |
-| 터줏대감 여부(`FishParameter.IsHidden`), 아이콘, 지도·에테라이트, 확장팩 | `xivapi/ffxiv-datamining` `csv/en/*.csv` |
+| 터주(큰 물고기) 여부(`FishParameter.IsHidden`), 아이콘, 지도·에테라이트, 확장팩 | `xivapi/ffxiv-datamining` `csv/en/*.csv` |
 | 한글 물고기·미끼·지명·날씨·NPC 이름, 물고기 설명 | `data/track/items.json`, `Ra-Workspace/ffxiv-datamining-ko` (`Item`, `PlaceName`, `Weather`, `ENpcResident`, `FishParameter`) |
 
 2026-12-11 빌드: 한글 이름 빠짐 0. 조건을 보충한 값 — 시간 추가 233, 시간 다름 23, 날씨 추가 128, 날씨 다름 6, 미끼 242, 입질 239, 낚아채기 237, 선행 물고기 13, 루어 13. 보충 파일에 없는 물고기 387종(대부분 언제나 낚이는 물고기). 지역 날씨표에 없는 날씨 3건은 버렸습니다.
@@ -189,8 +189,9 @@ node tools/fish-build.js <캐시 폴더> --built 2026-12-11 --report
   "spots": { "<낚시터 id>": { ko, en, z, x, y, lv, cat, r(반경, 게임 단위), ae(zones.ae 의 순번), f:[물고기 id] } },
   "items": { "<미끼·물고기 id>": [ko, en, 아이콘] },
   "shops": { "<미끼 id>": { g?(길), t?(거래 가능), v?:[[NPC ko, NPC en, zoneId, x, y]] (최대 3곳, 물고기와 같은 지역 먼저),
-                            x?:{ shop, c(교환 재화 id), n(개수), v?:{n,e,z,x,y} } } },
-  "fish":  [ { id, ko, en, ic, lv, big(터줏대감 1), g(한글 설명), exp(가장 이른 확장팩), p(패치), fl(전승록 id),
+                            x?:{ shop, c(교환 재화 id), n(개수), v?:{n,e,z,x,y} },
+                            c?:[제작 직업 ClassJob id(8 목수 … 11 보석공 … 15 요리사), 제작 레벨] } },
+  "fish":  [ { id, ko, en, ic, lv, big(터주 1), g(한글 설명), exp(가장 이른 확장팩), p(패치), fl(전승록 id),
                s:[ { s(낚시터), b:[[미끼, 생미끼…]](대안 사슬 여러 개), tg(1 ! / 2 !! / 3 !!!), hs(1 강력한 / 2 섬세한 낚아채기),
                      t?:[시작, 끝](ET 시), w?:[날씨], pw?:[이전 날씨], pr?:[[물고기 id, 마리]], nt?(입질 시간 원문),
                      gr?(획득력), sn?(갈고리 낚시 1), fe?(물고기 눈 1), lu?(1 거대한 / 2 소박한 루어) } ] } ] }
@@ -201,7 +202,7 @@ node tools/fish-build.js <캐시 폴더> --built 2026-12-11 --report
 - 지도 원 반경: 지도 이미지 대비 % = `r × 2π / 2048 / 41 × 100`(garland 지도와 같은 환산), 최소 2.6%.
 - 확률: 원본 어디에도 낚일 확률이 없어서 넣지 않았습니다. 화면에는 "확률 정보 없음"으로 보입니다.
 - 크기: 물고기별 크기 범위 데이터가 원본에 없어 넣지 않았습니다(`FishingRecordType` 은 기록 분류이지 크기 범위가 아님).
-- 미끼 상점: 상인 59종, 교환 24종, 정보 없음 11종(루어류 등 — 화면에는 "상점 판매 정보가 없어요"). 
+- 미끼 구하는 곳(94종): 상인 59종(그중 11종은 제작도 됨 — "또는 제작 · 요리사 Lv 5"), 교환 24종, 제작만 11종(루어류 — "제작 · 보석공 Lv 34" + "장터에서 살 수 있어요"), 정보 없음 0종(화면에는 "구하는 곳 정보가 없어요"). 제작 레벨은 garland `item.craft[]` 중 가장 낮은 것의 `lvl`(직업 레벨).
 - garland 물고기 문서가 없는 4종(King Puffer, Yok Huy Pleco, Qor Pirarucu, Raging Hanuhead)은 보충 파일 값만 씁니다.
 
 ## 날씨 계산

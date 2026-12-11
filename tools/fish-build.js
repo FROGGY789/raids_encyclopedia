@@ -112,7 +112,7 @@ need(ko.FishParameter, 'ko FishParameter', 'Text', 'Item');
 const track = new Map(readJson('ko-items-track.json', TRACK).map(p => [String(p[0]), p[1]]));
 
 // ---------- 이름 ----------
-const stats = { itemsNoKo: new Map(), placesNoKo: new Set(), npcNoKo: new Set(), noFishDoc: [], baitNoShop: new Map(), weatherUnknown: new Set() };
+const stats = { itemsNoKo: new Map(), placesNoKo: new Set(), npcNoKo: new Set(), noFishDoc: [], baitNoShop: new Map(), baitNoSource: new Map(), weatherUnknown: new Set() };
 function koItem(id) { id = String(id); const r = ko.Item.map.get(id); return track.get(id) || (r && r[ko.Item.col.Name]) || null; }
 function enItem(id) { const r = en.Item.map.get(String(id)); return r ? r[en.Item.col.Name] : null; }
 function iconOf(id) { const r = en.Item.map.get(String(id)); return r ? +r[en.Item.col.Icon] : 0; }
@@ -177,8 +177,8 @@ function weatherIds(names, zid) {
   return out;
 }
 
-// ---------- 큰 물고기(터줏대감) ----------
-// FishParameter.IsHidden = 낚시 수첩에서 「터줏대감」(Big Fish) 으로 따로 숨겨 두는 물고기. 아래 README 참고.
+// ---------- 큰 물고기(터주) ----------
+// FishParameter.IsHidden = 낚시 수첩에서 「터주」(Big Fish) 로 따로 숨겨 두는 물고기. 아래 README 참고. (데이터 키는 big)
 const fp = new Map();
 for (const r of en.FishParameter.rows) { const it = r[en.FishParameter.col.Item]; if (it && it !== '0') fp.set(it, { hidden: r[en.FishParameter.col.IsHidden] === 'True', row: r[0] }); }
 const koGuide = new Map();
@@ -337,7 +337,11 @@ for (const bid of baitIds) {
     const n = ts.npcs && npcs.get(ts.npcs[0]);
     if (n && n.l && Array.isArray(n.c)) { zoneOf(n.l); o.x.v = { n: koNpc(ts.npcs[0]), e: enNpc(ts.npcs[0]) || n.n, z: n.l, x: r1(n.c[0]), y: r1(n.c[1]) }; }
   }
+  // 제작 미끼: garland item.craft[] (job = ClassJob id 8~15, lvl = 제작 레벨) → [직업 id, 레벨], 가장 낮은 레벨 하나
+  const cr = (it.craft || []).filter(c => c && c.job >= 8 && c.job <= 15 && c.lvl).sort((a, b) => a.lvl - b.lvl)[0];
+  if (cr) o.c = [cr.job, cr.lvl];
   if (!o.v && !o.x) stats.baitNoShop.set(bid, it.name);
+  if (!o.v && !o.x && !o.c && !o.t) stats.baitNoSource.set(bid, it.name);
   shops[bid] = o;
 }
 // 상인은 물고기 확장팩과 가까운 순서로 3명만 (지역이 같은 상인이 앞)
@@ -379,7 +383,7 @@ if (opt.report) {
   const cnt = (L, fn) => { const m = {}; for (const x of L) { const k = fn(x); m[k] = (m[k] || 0) + 1; } return m; };
   console.log('확장팩별', cnt(fish, f => f.exp));
   console.log('시간·날씨 제한', fish.filter(lim).length, cnt(fish.filter(lim), f => f.exp));
-  console.log('터줏대감(IsHidden)', fish.filter(f => f.big).length, cnt(fish.filter(f => f.big), f => f.exp));
+  console.log('터주(IsHidden)', fish.filter(f => f.big).length, cnt(fish.filter(f => f.big), f => f.exp));
   console.log('조건 데이터 없음(garland fish 없음)', stats.noFishDoc.length, stats.noFishDoc.slice(0, 10));
   console.log('전승록 필요', fish.filter(f => f.fl).length, '| 선행 물고기', fish.filter(f => f.s.some(s => s.pr)).length, '| 생미끼', fish.filter(f => f.s.some(s => (s.b || []).some(c => c.length > 1))).length);
   console.log('낚시터 키 사용 수', JSON.stringify([...spotKeys]));
@@ -390,7 +394,8 @@ if (opt.report) {
   console.log('한글 이름 없는 날씨', Object.entries(weathers).filter(([, w]) => !w[0]).map(([k, w]) => k + ' ' + w[1]));
   console.log('보충(추적표)', JSON.stringify({ 조건바뀐물고기칸: sup.cond, 시간추가: sup.tAdd, 시간다름: sup.tDiff, 날씨추가: sup.wAdd, 날씨다름: sup.wDiff, 미끼: sup.bait, 입질: sup.tug, 낚아채기: sup.hs, 선행: sup.pred, 루어: sup.lure }), '| 추적표엔 조건 없고 garland 에만', sup.gOnly.length, sup.gOnly.slice(0, 8), '| 추적표에 없는 물고기', fish.filter(f => !ft.has(String(f.en).toLowerCase())).length, '| 이름 못 찾음', [...sup.unresolved]);
   console.log('미끼 파는 곳 없음', stats.baitNoShop.size, JSON.stringify([...stats.baitNoShop]));
-  console.log('미끼: 상인', Object.values(shops).filter(s => s.v).length, '| 교환', Object.values(shops).filter(s => s.x).length);
+  const S = Object.values(shops), sold = s => s.v || s.x;
+  console.log('미끼: 상인', S.filter(s => s.v).length, '| 교환', S.filter(s => s.x).length, '| 제작', S.filter(s => s.c).length, '(상점+제작', S.filter(s => sold(s) && s.c).length, '| 제작만', S.filter(s => !sold(s) && s.c).length + ')', '| 장터만', S.filter(s => !sold(s) && !s.c && s.t).length, '| 구하는 곳 없음', stats.baitNoSource.size, JSON.stringify([...stats.baitNoSource]), '| 미끼 전체', S.length);
   console.log('날씨 이름 못 찾음', [...stats.weatherUnknown]);
   console.log('지도 없는 지역', Object.entries(zones).filter(([, z]) => !z.map).map(([k, z]) => k + ' ' + z.en));
   console.log('날씨 표 없는 지역(물고기 조건)', [...new Set(fish.filter(lim).flatMap(f => f.s.filter(s => s.w || s.pw).map(s => spots[s.s].z)).filter(z => zones[z].wr == null))]);

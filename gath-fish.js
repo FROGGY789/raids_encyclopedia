@@ -21,6 +21,8 @@
   const TUG = { 1: ['!', '약한 입질'], 2: ['!!', '강한 입질'], 3: ['!!!', '매우 강한 입질'] };
   const HS = { 1: '강력한 낚아채기', 2: '섬세한 낚아채기' };
   const LURE = { 1: '거대한 루어', 2: '소박한 루어' };
+  // 제작 직업 (ClassJob id 8~15, 한국 서버 이름)
+  const CRAFT = { 8: '목수', 9: '대장장이', 10: '갑주제작사', 11: '보석공', 12: '가죽공', 13: '재봉사', 14: '연금술사', 15: '요리사' };
   const GA = () => window.JamGathAlarm;
 
   /* ---------- 데이터 ---------- */
@@ -93,7 +95,7 @@
   const bestChain = s => (s.b || []).slice().sort((a, b) => a.length - b.length)[0] || null;
 
   /* ---------- 목록 줄 조각 (gath.js 의 지금 · 곧 / 전체 목록이 씀) ---------- */
-  const pill = e => e.f.big ? '<span class="pl big" data-jtip="낚시 수첩에서 따로 모으는 큰 물고기예요">터줏대감</span>' : '<span class="pl fsh">어부</span>';
+  const pill = e => e.f.big ? '<span class="pl big" data-jtip="낚시 수첩에서 따로 모으는 큰 물고기예요">터주</span>' : '<span class="pl fsh">어부</span>';
   const t2 = e => `어부 · Lv ${e.lv} · ${EXP[e.exp] || ''} · ${esc(condShort(e.s))}`;
   function t3(e) { const ch = bestChain(e.s); return ch ? `<span class="fz-line">${chainHtml(ch, null, true)}${tugHtml(e.s)}${hsPill(e.s)}</span>` : ''; }
   // 전체 목록의 하루 띠: 에오르제아 시간 창 (날씨만 조건이면 하루 전체 + 날씨 아이콘)
@@ -117,7 +119,7 @@
   const CK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   /* ---------- 🎣 낚시 도감 ---------- */
-  // L: { x: 확장팩, lim: 시간·날씨만, big: 터줏대감만, sc: 잡은 것도 보기, q: 검색 }
+  // L: { x: 확장팩, lim: 시간·날씨만, big: 터주만, sc: 잡은 것도 보기, q: 검색 }
   function logHtml(L, h) {
     if (!D) return '';
     const g = GA(), cm = g ? g.caughtMap() : {};
@@ -129,10 +131,10 @@
     const P = per[L.x] || per[0];
     let html = `<div class="card flt fz-flt">
         <div class="fg"><span>확장팩</span><div class="chs" role="group">${EXP.map((t, i) => chip('x', i, t, L.x === i)).join('')}</div></div>
-        <div class="fg"><span>보기</span><div class="chs" role="group">${chip('lim', 1, '시간 · 날씨 제한만', L.lim)}${chip('big', 1, '터줏대감만', L.big)}</div></div>
+        <div class="fg"><span>보기</span><div class="chs" role="group">${chip('lim', 1, '시간 · 날씨 제한만', L.lim)}${chip('big', 1, '터주만', L.big)}</div></div>
         <button type="button" class="fz-sw" data-lf="sc" role="switch" aria-checked="${!!L.sc}"><i class="gsw${L.sc ? ' on' : ''}" aria-hidden="true"><i></i></i><span>잡은 것도 보기</span></button>
         <label class="q"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" data-lq placeholder="물고기 · 낚시터 · 미끼 이름으로 찾기" aria-label="물고기 · 낚시터 · 미끼 이름으로 찾기" value="${esc(L.q || '')}"></label></div>
-      <div class="card fz-pg"><div class="fz-pr"><b>${P.t} 도감 <span data-pgn>${P.c} / ${P.n}</span></b><div class="fz-bar" role="progressbar" aria-label="${P.t} 도감 진행" aria-valuemin="0" aria-valuemax="${P.n}" aria-valuenow="${P.c}"><i style="width:${P.n ? (P.c / P.n * 100).toFixed(1) : 0}%"></i></div><span class="fz-bg">터줏대감 ${P.bc} / ${P.b}</span></div></div>`;
+      <div class="card fz-pg"><div class="fz-pr"><b>${P.t} 도감 <span data-pgn>${P.c} / ${P.n}</span></b><div class="fz-bar" role="progressbar" aria-label="${P.t} 도감 진행" aria-valuemin="0" aria-valuemax="${P.n}" aria-valuenow="${P.c}"><i style="width:${P.n ? (P.c / P.n * 100).toFixed(1) : 0}%"></i></div><span class="fz-bg">터주 ${P.bc} / ${P.b}</span></div></div>`;
     // 낚시터별로 (검색어가 있으면 모든 확장팩에서)
     const ok = f => (!L.lim || f.s.some(limS)) && (!L.big || f.big) && (L.sc || !cm[f.id]);
     const groups = new Map(); // zone → spot → [fish]
@@ -160,7 +162,7 @@
     const s = f.s.find(x => x.s === sid) || f.s[0], c = cm[f.id], e = BY.get(FID + f.id), ch = bestChain(s);
     const d = c ? new Date(c) : null;
     return `<div class="fz-c${c ? ' done' : ''}" role="button" tabindex="0" data-fopen="${f.id}" data-fs="${sid}">
-      ${img(f.ic)}<div class="fz-ct"><div class="t1"><b>${esc(f.ko || f.en)}</b>${f.big ? '<span class="pl big">터줏대감</span>' : ''}</div>
+      ${img(f.ic)}<div class="fz-ct"><div class="t1"><b>${esc(f.ko || f.en)}</b>${f.big ? '<span class="pl big">터주</span>' : ''}</div>
       <div class="fz-cd">${c ? `잡음 · ${d.getMonth() + 1}월 ${d.getDate()}일` : `<span class="fz-lv">Lv ${f.lv}</span>${condHtml(s)}`}</div>
       ${c ? '' : `<div class="fz-line">${ch ? chainHtml(ch, null, true) : '<span class="fz-na">미끼 정보 없음</span>'}${tugHtml(s)}${hsPill(s)}</div>`}</div>
       <div class="fz-ac">${e && e.lim && !c && h.bell ? h.bell(e) : ''}${ckBtn(f)}</div></div>`;
@@ -168,26 +170,19 @@
 
   /* ---------- 물고기 상세 (오른쪽 칸) ---------- */
   function noteKo(nt) { const m = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*seconds?$/i.exec(String(nt || '').trim()); return m ? `던지고 ${m[1]}~${m[2]}초 뒤에 물어요` : null; }
+  // 미끼 구하는 곳: 상점(길 · 교환) → 「또는 제작」 / 제작만 → 「제작 · 직업 Lv」 + 장터 / 장터만 / 없음
   function shopHtml(bid) {
-    const o = D.shops[bid];
-    if (!o) return '<span class="fz-na">파는 곳 정보 없음</span>';
+    const o = D.shops[bid] || {};
     const loc = (v, i) => { const z = ZN(v[2]); return `<span class="fz-shop">${esc(v[0] || v[1])} <span class="fz-sub">${esc(z.ko || z.en)} X ${v[3].toFixed(1)} Y ${v[4].toFixed(1)}</span></span>`; };
-    if (o.v) return `<span class="fz-shops">${o.g ? `<b>${o.g.toLocaleString('ko-KR')}길</b>` : ''}${o.v.map(loc).join('')}</span>`;
-    if (o.x) { const v = o.x.v, z = v ? ZN(v.z) : {}; return `<span class="fz-shops">${o.x.c ? `<b>${esc(itKo(o.x.c))} ${o.x.n}개로 교환</b>` : '<b>교환</b>'}${v ? `<span class="fz-shop">${esc(v.n || v.e)} <span class="fz-sub">${esc(z.ko || z.en)} X ${v.x.toFixed(1)} Y ${v.y.toFixed(1)}</span></span>` : ''}</span>`; }
-    return `<span class="fz-na">상점 판매 정보가 없어요${o.t ? ' · 장터에서 살 수 있어요' : ''}</span>`;
+    const cr = o.c && CRAFT[o.c[0]] ? `제작 · ${CRAFT[o.c[0]]} Lv ${o.c[1]}` : '';
+    const orCr = cr ? `<span class="fz-sub">또는 ${cr}</span>` : '';
+    if (o.v) return `<span class="fz-shops">${o.g ? `<b>${o.g.toLocaleString('ko-KR')}길</b>` : ''}${o.v.map(loc).join('')}${orCr}</span>`;
+    if (o.x) { const v = o.x.v, z = v ? ZN(v.z) : {}; return `<span class="fz-shops">${o.x.c ? `<b>${esc(itKo(o.x.c))} ${o.x.n}개로 교환</b>` : '<b>교환</b>'}${v ? `<span class="fz-shop">${esc(v.n || v.e)} <span class="fz-sub">${esc(z.ko || z.en)} X ${v.x.toFixed(1)} Y ${v.y.toFixed(1)}</span></span>` : ''}${orCr}</span>`; }
+    if (cr) return `<span class="fz-shops"><b class="cr">${cr}</b>${o.t ? '<span class="fz-sub">장터에서 살 수 있어요</span>' : ''}</span>`;
+    if (o.t) return '<span class="fz-na">장터에서 살 수 있어요</span>';
+    return '<span class="fz-na">구하는 곳 정보가 없어요</span>';
   }
-  // 쓰면 좋은 기술 — 데이터(입질 · 낚아채기 · 생미끼 · 선행 물고기)에서만 고름. 일반적인 요령이라고 밝힘.
-  function tips(e) {
-    const s = e.s, l = [];
-    if (s.hs) l.push(`<b>인내</b>를 켰다면 입질이 오면 <b>${HS[s.hs]}</b>`);
-    if (s.tg === 3) l.push('입질이 <b>!!!</b> 이면 이 물고기일 가능성이 높아요');
-    if (s.tg && s.tg < 3) l.push(`입질이 <b>${TUG[s.tg][0]}</b> 이 아니면 다른 물고기예요`);
-    if ((s.b || []).some(c => c.length > 1)) l.push('앞에서 낚은 물고기로 <b>생미끼 낚시</b>를 해요');
-    if (s.lu) l.push(`<b>${LURE[s.lu]}</b>를 켜고 던져요`);
-    if (s.pr) l.push('먼저 잡을 물고기를 다 채우면 <b>어부의 직감</b>이 걸려요 · 그동안 낚아요');
-    if (e.f.big) l.push('터줏대감은 줄이 잘 끊겨요 · 낚싯줄 강화 장비가 있으면 좋아요');
-    return l;
-  }
+  // (예전 「쓰면 좋은 기술」 칸은 뺐음: 일반 요령을 빼고 나면 입질 · 낚아채기 · 생미끼 · 루어 · 먼저 잡기 · 필요 줄과 같은 말만 남아서)
   function detailHtml(e, h) {
     const f = e.f, s = e.s, sp = e.sp, z = ZN(sp.z), c = isC(f.id);
     const ch = (s.b || []).slice().sort((a, b) => a.length - b.length);
@@ -214,12 +209,10 @@
     if (s.pr) rows.push(['먼저 잡기', s.pr.map(([id, n]) => `<span class="fz-b">${img(itIc(id), 's')}<span>${esc(itKo(id))} ${n}마리</span></span>`).join('') + '<small class="fz-sub" style="display:block">를 먼저 잡아야 해요 (어부의 직감)</small>']);
     rows.push(['확률', '<span class="fz-na">확률 정보 없음</span>']);
     if (f.s.length > 1) rows.push(['다른 낚시터', f.s.filter(x => x.s !== s.s).map(x => { const p = D.spots[x.s] || {}, pz = ZN(p.z); return `${esc(pz.ko || pz.en)} · ${esc(p.ko || p.en)}`; }).join('<br>')]);
-    const tp = tips(e);
     const same = (sp.f || []).filter(id => id !== f.id).map(id => FB.get(id)).filter(Boolean);
-    return `<div class="dh">${img(f.ic)}<div class="nm"><div class="t1"><b>${esc(f.ko || f.en)}</b><span class="pl fsh">어부</span>${f.big ? '<span class="pl big">터줏대감</span>' : ''}${e.lim ? '<span class="pl legendary">시간 · 날씨</span>' : ''}</div><div class="t2">Lv ${f.lv} · ${EXP[f.exp] || ''}${f.p ? ' · 패치 ' + f.p : ''}</div></div></div>
+    return `<div class="dh">${img(f.ic)}<div class="nm"><div class="t1"><b>${esc(f.ko || f.en)}</b><span class="pl fsh">어부</span>${f.big ? '<span class="pl big">터주</span>' : ''}${e.lim ? '<span class="pl legendary">시간 · 날씨</span>' : ''}</div><div class="t2">Lv ${f.lv} · ${EXP[f.exp] || ''}${f.p ? ' · 패치 ' + f.p : ''}</div></div></div>
       <dl class="kv">${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
       ${f.g ? `<p class="fz-guide">${esc(f.g)}</p>` : ''}
-      ${tp.length ? `<div class="fz-tips"><b>쓰면 좋은 기술 <span class="fz-sub">입질 · 미끼 정보로 고른 일반 요령</span></b><ul>${tp.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}
       ${same.length ? `<div class="fz-same"><b>같은 낚시터</b><div>${same.slice(0, 14).map(x => `<button type="button" class="fz-sm${isC(x.id) ? ' done' : ''}" data-fopen="${x.id}" data-fs="${s.s}" data-jtip="${esc(x.ko || x.en)}">${img(x.ic, 's')}</button>`).join('')}</div></div>` : ''}
       <div class="dact">${ckBtn(f, true)}${e.lim && h.fav ? h.fav(e) : ''}${e.lim && h.dbell ? h.dbell(e) : ''}</div>
       ${e.lim ? `<div class="gslot" data-gaslot="${e.id}">${GA() ? GA().slotHtml(e.id) : ''}</div>` : ''}`;
@@ -286,17 +279,15 @@
 .jgt .fz-ck.big span{padding-top:1px}
 .jgt .fz-chs{display:grid;gap:6px}.jgt .fz-line.big{font-size:13px}
 .jgt .fz-buy{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:4px}.jgt .fz-buy:last-child{margin-bottom:0}
-.jgt .fz-shops{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.jgt .fz-shops>b{color:#a35f00}
+.jgt .fz-shops{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.jgt .fz-shops>b{color:#a35f00}.jgt .fz-shops>b.cr{color:#5b3fd0}
 .jgt .fz-shop{white-space:nowrap}
 .jgt .fz-guide{margin:14px 0 0;padding:10px 14px;border-radius:14px;background:#f6f4fb;font-size:12.5px;line-height:20px;color:#4b4760}
-.jgt .fz-tips{margin-top:14px}.jgt .fz-tips>b{display:block;font-size:13px;margin-bottom:6px}
-.jgt .fz-tips ul{margin:0;padding-left:18px;font-size:12.5px;line-height:21px;color:#4b4760}
 .jgt .fz-same{margin-top:14px}.jgt .fz-same>b{display:block;font-size:13px;margin-bottom:6px}.jgt .fz-same>div{display:flex;flex-wrap:wrap;gap:6px}
 .jgt .fz-sm{all:unset;cursor:pointer;border-radius:8px;display:grid;place-items:center}.jgt .fz-sm .ic.s{width:30px;height:30px;border-radius:7px}.jgt .fz-sm.done{opacity:.45}.jgt .fz-sm:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 @media(max-width:900px){.jgt .fz-grid{grid-template-columns:minmax(0,1fr)}.jgt .fz-mini{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.jgt .fz-pr{flex-wrap:wrap;gap:8px 12px}.jgt .fz-bar{order:3;flex:1 1 100%}.jgt .fz-bg{margin-left:auto}.jgt .fz-c{padding:10px;gap:10px}.jgt .fz-zn{padding:4px 10px 10px}.jgt .fz-mini{gap:6px}.jgt .fz-mx{padding:7px 8px}}
 @media(prefers-reduced-motion:reduce){.jgt .fz-ck,.jgt .fz-c,.jgt .fz-bar i{transition:none}}
-@media(prefers-color-scheme:dark){.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-tips ul,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}}
+@media(prefers-color-scheme:dark){.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}.jgt .fz-shops>b.cr{color:#b9adff}}
 `;
   let stEl = null;
   function addCss() { if (stEl) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }
