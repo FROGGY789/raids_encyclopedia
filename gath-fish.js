@@ -41,7 +41,7 @@
     FB = new Map(D.fish.map(f => [f.id, f]));
     ALL = D.fish.map(f => {
       const s = f.s.find(limS) || f.s.find(x => x.b) || f.s[0], sp = D.spots[s.s] || {}, z = ZN(sp.z);
-      const e = { id: FID + f.id, fish: 1, f, s, sp, job: 'fsh', kind: 'fish', exp: f.exp, lv: f.lv, z: sp.z, x: sp.x, y: sp.y, lim: f.s.some(limS),
+      const e = { id: FID + f.id, fish: 1, f, s, sp, sp_id: s.s, job: 'fsh', kind: 'fish', exp: f.exp, lv: f.lv, z: sp.z, x: sp.x, y: sp.y, lim: f.s.some(limS),
         name: { ko: sp.ko, en: sp.en }, ae: z.ae && sp.ae != null ? z.ae[sp.ae] : null,
         _m: [{ ko: f.ko || f.en, en: f.en, icon: f.ic }] };
       e._s = [f.ko, f.en, z.ko, z.region && z.region.ko, ...f.s.map(x => (D.spots[x.s] || {}).ko), ...f.s.flatMap(x => (x.b || []).flat()).map(itKo)].filter(Boolean).join(' ').toLowerCase();
@@ -106,6 +106,39 @@
     return `<div class="band fsh${t ? '' : ' wo'}" data-jtip="${esc(tip)}">${segs.map(([a, b]) => `<i style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}${(e.s.w || []).length ? `<span class="fz-bw">${e.s.w.slice(0, 3).map(id => wIc(id)).join('')}</span>` : ''}<s class="nw"></s></div>`;
   }
 
+  /* ---------- 표 조각 (gath.js 의 표가 씀) ---------- */
+  // 같은 물고기의 다른 낚시터 (낚시 도감 표: 그 낚시터 기준 시간 · 미끼)
+  const SPV = new Map();
+  function atSpot(e, sid) {
+    if (!e || sid == null || +sid === +e.sp_id) return e;
+    const k = e.id + ':' + sid; if (SPV.has(k)) return SPV.get(k);
+    const s = e.f.s.find(x => x.s === +sid), sp = D.spots[sid]; if (!s || !sp) return e;
+    const z = ZN(sp.z), v = Object.assign({}, e, { s, sp, sp_id: +sid, z: sp.z, x: sp.x, y: sp.y, name: { ko: sp.ko, en: sp.en }, ae: z.ae && sp.ae != null ? z.ae[sp.ae] : null });
+    SPV.set(k, v); return v;
+  }
+  // 조건: 「ET 18~2시 · 맑음 → 비/폭우」
+  function condTbl(s) {
+    const p = [], ws = ids => ids.map(wKo).join('/');
+    if (s.t) p.push(`ET ${fh(s.t[0]).replace('시', '')}~${fh(s.t[1])}`);
+    if (s.pw && s.pw.length) p.push(`${ws(s.pw)} → ${s.w && s.w.length ? ws(s.w) : '아무 날씨'}`);
+    else if (s.w && s.w.length) p.push(ws(s.w));
+    return p.join(' · ') || '언제나';
+  }
+  // 업타임: 앞으로 현실 3일 동안 낚을 수 있는 시간의 비율 (날씨 포함 · 날씨 표가 없으면 시간만 → approx)
+  const UPC = new Map();
+  function upPct(e, now) {
+    const k = e.id + ':' + (e.sp_id || e.s.s), c = UPC.get(k); if (c && now - c.at < 1800e3) return c;
+    let r;
+    if (!e.lim) r = { p: 100, approx: false };
+    else if (!known(e)) { const t = e.s.t; r = { p: t ? ((t[1] - t[0] + 24) % 24 || 24) / 24 * 100 : 100, approx: true }; }
+    else { const g = GA(); if (!g) return { p: null, approx: false }; const H = now + 3 * 864e5, L = g.fishWins(spec(e), now, 600, 3); let sum = 0; L.forEach(([a, b]) => { sum += Math.max(0, Math.min(b, H) - Math.max(a, now)); }); r = { p: sum / (H - now) * 100, approx: false }; }
+    r.at = now; UPC.set(k, r); return r;
+  }
+  const chainTbl = e => { const ch = bestChain(e.s); return ch ? `<span class="fz-line">${chainHtml(ch, null, true)}</span>` : '<span class="fz-na">미끼 정보 없음</span>'; };
+  const baitKo = e => { const ch = bestChain(e.s); return ch ? itKo(ch[0]) : ''; };
+  const tugPill = s => s.tg ? `<span class="fz-tg t${s.tg}" data-jtip="${TUG[s.tg][1]}">${TUG[s.tg][0]}</span>` : '';
+  const hsTbl = s => `<span class="fz-hs${s.hs ? '' : ' n'}">${s.hs ? HS[s.hs].slice(0, 2) : '보통'}</span>`;
+
   /* ---------- 알람 스냅샷 (gath-alarm.js 가 fish.json 없이 계산하도록 날씨 표까지) ---------- */
   function snap(e) {
     const z = ZN(e.sp.z), sp = spec(e);
@@ -158,10 +191,11 @@
     if (L.zf) for (const zid of [...groups.keys()]) if (!L.zf(zid)) { shown -= lastZ.find(x => x[0] === zid)[1]; groups.delete(zid); }
     if (!shown && L.zf && lastZ.length) return html + `<div class="card emp"><b>이 지역엔 보여 줄 물고기가 없어요</b>왼쪽 지역에서 「전체 보기」를 눌러 주세요</div>`;
     if (!shown) return html + `<div class="card emp"><b>${q ? '찾는 물고기가 없어요' : L.sc ? '조건에 맞는 물고기가 없어요' : '이 확장팩은 다 잡았어요'}</b>${q ? '이름을 다시 확인해 주세요' : L.sc ? '보기 조건을 바꿔 보세요' : '「잡은 것도 보기」를 켜면 다시 보여요'}</div>`;
-    html += [...groups].map(([zid, gz]) => { const z = ZN(zid); return `<h2 data-zone="${zid}">${esc(z.ko || z.en)}${z.region ? ` <span class="fz-rg">${esc(z.region.ko || z.region.en)}</span>` : ''}${q ? ` <span class="pl">${EXP[z.exp] || ''}</span>` : ''}</h2><div class="card fz-zn">${[...gz].map(([sid, l]) => {
+    // 지역마다 표 하나 · 낚시터는 표 안의 구역 줄 (gath.js h.table)
+    html += [...groups].map(([zid, gz]) => { const z = ZN(zid); return `<h2 data-zone="${zid}">${esc(z.ko || z.en)}${z.region ? ` <span class="fz-rg">${esc(z.region.ko || z.region.en)}</span>` : ''}${q ? ` <span class="pl">${EXP[z.exp] || ''}</span>` : ''}</h2>${h.table ? h.table([...gz].map(([sid, l]) => { const sp = D.spots[sid]; return { head: `<b>${esc(sp.ko || sp.en)}</b><span class="fz-xy">X ${sp.x.toFixed(1)} Y ${sp.y.toFixed(1)} · Lv ${sp.lv}</span>`, rows: l.map(f => atSpot(BY.get(FID + f.id), sid)).filter(Boolean) }; })) : `<div class="card fz-zn">${[...gz].map(([sid, l]) => {
       const sp = D.spots[sid];
       return `<div class="zn">${esc(sp.ko || sp.en)} <span class="fz-xy">X ${sp.x.toFixed(1)} Y ${sp.y.toFixed(1)} · Lv ${sp.lv}</span></div><div class="fz-grid">${l.map(f => cardHtml(f, sid, cm, h)).join('')}</div>`;
-    }).join('')}</div>`; }).join('');
+    }).join('')}</div>`}`; }).join('');
     return html;
   }
   function cardHtml(f, sid, cm, h) {
@@ -353,6 +387,6 @@
 
   window.JamGathFish = {
     FID, load, ready: () => !!D, data: () => D, entries: () => E, all: () => ALL, byId: id => BY.get(+id) || null,
-    zone: ZN, logZones: () => lastZ, stOf, wins, known, wxNow, wxNowHtml, condShort, t2, t3, pill, bandHtml, logHtml, detailHtml, radPct, isCaught: isC, setCaught: setC, snap
+    zone: ZN, logZones: () => lastZ, atSpot, condTbl, upPct, chainTbl, baitKo, tugPill, hsTbl, stOf, wins, known, wxNow, wxNowHtml, condShort, t2, t3, pill, bandHtml, logHtml, detailHtml, radPct, isCaught: isC, setCaught: setC, snap
   };
 })();
