@@ -273,35 +273,70 @@ html.jh-on .rv-fab{display:none}
 .rv .seg button{border-radius:999px;padding:6px 13px;background:transparent;font-size:13px}
 .rv .seg button[aria-pressed=true]{background:var(--ink,#16151a);color:var(--bg,#f6f5f8)}
 .rv .cmpb{margin-top:6px;width:100%;border-radius:10px!important;padding:7px 10px!important;font-size:12.5px!important;background:rgba(255,255,255,.55)!important;border:1px dashed rgba(0,0,0,.2)!important;color:#2a241d!important}
-.rv .bw2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}@media(max-width:700px){.rv .bw2{grid-template-columns:1fr}}
-.rv .bw2>.good,.rv .bw2>.badd,.rv .repx{margin:0;border:0;border-radius:16px;padding:14px 14px 12px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}.rv .bw2>.good{background:#ecf8f1;color:#163a24}.rv .bw2>.badd{background:#fdeef1;color:#3a1820}
-.rv .bw2>div>b,.rv .repx>b{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:900;margin:0 0 9px}.rv .bw2>.good>b{color:#1f8a55}.rv .bw2>.badd>b{color:#c0304d}.rv .repx>b{color:#a35f00}
-.rv .bw2 ul,.rv .repx ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.rv .bw2 li,.rv .repx li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0;padding:7px 11px;border-radius:10px;background:rgba(255,255,255,.7);font-size:13.5px;line-height:1.45}
-.rv .bw2 li .v,.rv .repx li .v{flex:none;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums}.rv .bw2 li .v i{font-style:normal;opacity:.45;margin:0 4px}.rv .bw2 .hint{margin:0;opacity:.6}
-.rv .repx{margin-top:12px;background:#fff6e2;color:#3a2a10}
-@media(prefers-color-scheme:dark){.rv .bw2>.good{background:#16301f;color:#d9f5e3}.rv .bw2>.badd{background:#3a1820;color:#ffe3e8}.rv .repx{background:#3a2e14;color:#fbecc8}.rv .bw2 li,.rv .repx li{background:rgba(0,0,0,.22)}.rv .bw2>.good>b{color:#7fe0a6}.rv .bw2>.badd>b{color:#ff8fa3}.rv .repx>b{color:#ffc76a}}
 .rv .ctab th.click{cursor:pointer}.rv .ctab th.click:hover{background:color-mix(in srgb,#a597e3 14%,transparent)}.rv .ctab td:first-child{white-space:nowrap;font-weight:700}
 .rv .cmp .dtitle small{font-weight:600}
 .rv:has(.cmp),dialog.rv:has(.cmp){background:radial-gradient(60% 50% at 0% 0%,#dfe7ff 0%,transparent 70%),radial-gradient(50% 45% at 100% 0%,#efe2ff 0%,transparent 70%),radial-gradient(60% 55% at 85% 100%,#ffe4ee 0%,transparent 70%),radial-gradient(55% 50% at 0% 100%,#dff6ee 0%,transparent 70%),#f4f3fa fixed!important}
 .rv .cmp .ctt{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em}.rv .cmpj .ddesc{margin:10px 0 14px;font-size:13.5px}
 .rv .cmp{max-width:1400px;margin:0 auto;padding:6px 0 30px;box-sizing:border-box;animation:cmpIn .45s cubic-bezier(.2,.8,.2,1) both}@keyframes cmpIn{from{opacity:0;filter:blur(8px);transform:translateY(10px)}to{opacity:1;filter:none;transform:none}}
 .rv .cmp .ctabs{display:inline-flex!important;gap:4px!important;padding:5px;border-radius:999px;background:#ffffff59;border:1px solid #ffffffc0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 14px 34px -26px #2a2a6a88}
-.rv .pstab td.n,.rv .pstab th.n{text-align:center!important;white-space:nowrap}.rv .pstab .pc{display:inline-flex;align-items:center;justify-content:center;gap:5px}.rv .pstab .pc>em{flex:none;width:12px;text-align:center;font-style:normal;font-size:12px;line-height:1}.rv .pstab .pc>b,.rv .pstab .pc>.sb{flex:none;min-width:46px;box-sizing:border-box;text-align:center;display:inline-flex;align-items:center;justify-content:center}
 .rv .cmp .ctabs button{border:0!important;background:transparent!important;color:#6b6480!important;transition:background .3s,color .3s;position:relative;z-index:1}.rv .cmp .ctabs{position:relative}.rv .cmp .ctabs>.ind{position:absolute;top:5px;bottom:5px;left:5px;width:0;border-radius:999px;background:#221d3d;box-shadow:0 8px 18px -10px #221d3d;transition:left .38s cubic-bezier(.3,.8,.3,1),width .38s cubic-bezier(.3,.8,.3,1);z-index:0;pointer-events:none}.rv .cmp .ctabs.has-ind button[aria-selected=true]{background:transparent!important;box-shadow:none!important}.rv .cmp .ctabs button[aria-selected=true]{background:#221d3d!important;color:#fff!important;box-shadow:0 8px 18px -10px #221d3d}
-.rv .cmp .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px}
-.rv .cmp .kpis>div{border-radius:20px;padding:14px 16px;background:#ffffffd0;border:1px solid #fff;box-shadow:0 14px 34px -28px #2a2a6a77}
-.rv .cmp .kpis b{display:block;font:900 26px/1.1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.03em;margin-top:4px}.rv .cmp .kpis span{font-size:12.5px;font-weight:800;color:var(--sub,#6f6c78)}.rv .cmp .kpis small{display:block;font-size:12px;color:var(--sub,#6f6c78);margin-top:3px}
 
 .rv .cmp details.ctd>summary{cursor:pointer;font-weight:800;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}.rv .cmp details.ctd>summary::before{content:'▸';transition:transform .25s}.rv .cmp details.ctd[open]>summary::before{transform:rotate(90deg)}.rv .cmp details.ctd>summary small{font-weight:600;color:var(--sub,#6f6c78);font-size:12.5px}
 .rv .cmp section{background:#ffffffd9;border:1px solid #fff;border-radius:22px;padding:16px 18px;box-shadow:0 18px 44px -30px #2a3a6a66}
-.rv .cmp .tjump{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:20px;background:#ffffffb3;box-shadow:0 14px 34px -28px #2a3a6a77}
-.rv .cmp .tjump>.hint{font-weight:800;margin-right:2px}
-.rv .cmp .tj{display:grid;gap:1px;justify-items:start;text-align:left;border:1px solid #e6e9f2!important;background:#fff!important;border-radius:14px!important;padding:7px 11px!important;cursor:pointer;min-width:84px;transition:transform .12s,box-shadow .12s}
-.rv .cmp .tj:hover{transform:translateY(-2px);box-shadow:0 10px 22px -14px #2a3a6a88}
-.rv .cmp .tj b{font-size:13px}.rv .cmp .tj small{font-size:11px;color:var(--sub,#6f6c78);font-weight:600}
-.rv .cmp .tj.kill{border-color:#bfe8cf!important}.rv .cmp .tj[style*='--tjh'] .w{color:hsl(var(--tjh) 75% 38%)!important;font-weight:900}
 .rv .cmp .k.nail{color:#fff!important;background:linear-gradient(90deg,#1f8a55,#2fb874);border-radius:999px;padding:1px 8px}
 .rv .cmp .k.close{color:#b86b00!important}
+.rv .cmp .dbar:not(:has(button)):has(.prog:empty){display:none}
+.rv .cmp .hint{font-weight:500}.rv .cmp h3 small{font-weight:600;font-size:12px;color:var(--sub,#6f6c78)}
+.rv .cmp .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,2fr);gap:18px;align-items:center;padding:20px 22px;margin:0 0 14px;background:#ffffffcc;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#221d3d}
+.rv .cmp .hero .ctt{font-size:28px;letter-spacing:-.04em;line-height:1.2;word-break:keep-all}.rv .cmp .hmeta{color:#6f6c78;font-size:13px;margin-top:6px;line-height:1.5}
+.rv .cmp .vpill{margin-top:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;box-sizing:border-box;padding:0 13px;border-radius:999px;font-weight:800;font-size:13.5px;line-height:1;background:#2e9e5514;color:#1d7a40}
+.rv .cmp .vpill.bad{background:#d6113f12;color:#b4123a}.rv .cmp .vpill.mid{background:#221d3d0d;color:#4a4560}
+.rv .cmp .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rv .cmp .kp>div{background:#fff;border-radius:16px;padding:12px 14px;border:1px solid #221d3d0d;min-width:0}
+.rv .cmp .kp span{display:flex;align-items:center;gap:5px;font-size:12px;color:#6f6c78;font-weight:700;white-space:nowrap}.rv .cmp .kp span i{font-style:normal;font-size:10.5px;font-weight:800;color:#7b68d6;background:#7b68d61a;border-radius:6px;height:17px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.rv .cmp .kp b{display:block;font:900 24px/1.15 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.03em;margin:4px 0 2px;white-space:nowrap}
+.rv .cmp .kp .kd{display:block;font-size:11.5px;font-weight:700;color:#6f6c78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv .cmp .kp .kd.up{color:#2e9e55}.rv .cmp .kp .kd.down{color:#d6113f}
+.rv .cmp .tl{margin:0 0 14px;padding:18px 18px 14px;min-width:0}
+.rv .cmp .tbars{overflow-x:auto;overflow-y:hidden;margin:0 -4px;padding:0 4px}
+.rv .cmp .tbrow{position:relative;display:flex;align-items:stretch;gap:8px;height:210px;padding:24px 0 0 36px;box-sizing:border-box}
+.rv .cmp .tax{position:absolute;left:0;right:0;top:24px;bottom:28px;pointer-events:none}
+.rv .cmp .tax span{position:absolute;left:0;font-size:10.5px;color:#6f6c78;transform:translateY(-50%);line-height:1}.rv .cmp .tax i{position:absolute;left:32px;right:0;border-top:1px dashed #221d3d1c}
+.rv .cmp .tbar{all:unset;box-sizing:border-box;flex:1 0 34px;max-width:64px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;position:relative;min-width:0}
+.rv .cmp .tbar:focus-visible{outline:2px solid #7b68d6;outline-offset:3px;border-radius:10px}
+.rv .cmp .tpl{flex:1;width:100%;position:relative;display:flex;align-items:flex-end}
+.rv .cmp .tcol{display:block;width:100%;min-height:4px;border-radius:10px 10px 6px 6px;position:relative;background:linear-gradient(180deg,hsl(var(--h) 80% 62%),hsl(var(--h) 70% 50%));transition:transform .15s,box-shadow .15s}
+.rv .cmp .tbar:hover .tcol{transform:translateY(-3px);box-shadow:0 10px 18px -10px #221d3d66}
+.rv .cmp .tcol em{position:absolute;bottom:100%;margin-bottom:4px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10px;font-weight:900;white-space:nowrap;z-index:3;background:#fff;border-radius:6px;height:16px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;line-height:1;color:hsl(var(--h) 70% 30%);box-shadow:0 1px 4px -1px #221d3d33}
+.rv .cmp .tbar.kill .tcol::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:16px;line-height:1}
+.rv .cmp .tdot{position:absolute;left:50%;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;background:#7b68d6;border:2px solid #fff;box-sizing:border-box;box-shadow:0 0 0 1px #7b68d6;z-index:2;pointer-events:none}
+.rv .cmp .tbar>b{font-size:11.5px;font-weight:800;line-height:1;height:20px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;border-radius:999px;white-space:nowrap;color:#221d3d}
+.rv .cmp .tbar.best>b{background:#221d3d;color:#fff}
+.rv .cmp .tlg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:#6f6c78;font-weight:600;margin-top:10px}.rv .cmp .tlg span{display:inline-flex;align-items:center;gap:6px}.rv .cmp .tlg i{width:12px;height:12px;border-radius:4px;display:inline-block}.rv .cmp .tlg i.dt{border-radius:50%;background:#7b68d6;width:10px;height:10px;border:2px solid #fff;box-shadow:0 0 0 1px #7b68d6}
+.rv .cmp .fhd{margin:20px 2px 10px}.rv .cmp .fhd h3{margin:0}.rv .cmp .fhd .hint{margin:6px 0 0}
+.rv .cmp .flow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px;align-items:stretch}
+.rv .cmp .fc{padding:16px 18px;background:#ffffffcc;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#221d3d;min-width:0}
+.rv .cmp .fc h4{margin:0 0 10px;font-size:14px;font-weight:900;display:flex;align-items:center;gap:8px}
+.rv .cmp .fc h4 i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9px;font-size:14px;line-height:1}
+.rv .cmp .fc.g h4 i{background:#2e9e551a}.rv .cmp .fc.b h4 i{background:#d6113f14}.rv .cmp .fc.r h4 i{background:#e0a21a1f}
+.rv .cmp .fc ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.rv .cmp .fc li{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:11px;background:#fff}
+.rv .cmp .fc li>span:first-child{min-width:0}
+.rv .cmp .fc li .v{flex:none;font-weight:900;white-space:nowrap;font-size:12.5px;font-variant-numeric:tabular-nums}.rv .cmp .fc li .v s{text-decoration:none;color:#6f6c78;font-weight:700}.rv .cmp .fc li .v i{font-style:normal;opacity:.45;margin:0 4px}
+.rv .cmp .fc.g li .v{color:#1d7a40}.rv .cmp .fc.b li .v{color:#b4123a}.rv .cmp .fc.r li .v{color:#9a5a00}
+.rv .cmp .fc .hint{margin:0}
+.rv .cmp .pt{margin:0 0 14px;padding:18px;min-width:0}
+.rv .cmp .ptw{overflow-x:auto}
+.rv .cmp table.hm{width:100%;border-collapse:separate;border-spacing:4px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.rv .cmp table.hm th{font-size:11px;color:#6f6c78;font-weight:800;text-align:center;padding:0 0 2px;border:0;white-space:nowrap}
+.rv .cmp table.hm td{position:relative;text-align:center;height:34px;min-width:38px;border-radius:9px;font-weight:900;padding:0 4px;border:0;white-space:nowrap;line-height:1}
+.rv .cmp table.hm td em{position:absolute;right:3px;top:3px;font-style:normal;font-size:8px;line-height:1;opacity:.85}
+.rv .cmp table.hm td.na{background:#221d3d08;color:#a4a1ae;font-weight:700}
+.rv .cmp table.hm td.nm{text-align:left;background:none;font-weight:800;padding:0 8px 0 0;color:#221d3d}.rv .cmp table.hm tr.avg td.nm{color:#7b68d6}
+.rv .cmp table.hm td.sp{background:none;width:96px;padding:0}.rv .cmp table.hm td.sp svg{display:block;margin:0 auto}
+.rv .cmp table.hm td.dl{background:none;font-size:12px;color:#6f6c78}.rv .cmp table.hm td.dl.up{color:#2e9e55}.rv .cmp table.hm td.dl.down{color:#d6113f}
+.rv .cmp .jchip{display:inline-flex;align-items:center;justify-content:center;height:18px;padding:0 6px;border-radius:5px;color:#fff;font-size:10.5px;font-weight:800;margin-right:6px;line-height:1;vertical-align:middle}
+.rv .cmp .scl{display:flex;align-items:center;gap:6px;font-size:11px;color:#6f6c78;font-weight:700;margin-top:10px}.rv .cmp .scl i{display:inline-block;width:120px;height:8px;border-radius:99px;background:linear-gradient(90deg,hsl(350 75% 70%),hsl(50 80% 66%),hsl(140 60% 58%))}
+@media(max-width:760px){.rv .cmp .hero{grid-template-columns:1fr;padding:18px 16px}.rv .cmp .kp{grid-template-columns:repeat(2,minmax(0,1fr))}.rv .cmp .hero .ctt{font-size:23px}.rv .cmp .flow3{grid-template-columns:1fr}.rv .cmp table.hm .sp{display:none}.rv .cmp .tl,.rv .cmp .pt{padding:16px 14px 12px}}
 .rv .lq{min-width:180px;padding:7px 12px!important;border-radius:999px!important}
 .rv .lfoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .rv .cust{display:inline-flex;gap:6px;align-items:center;font-size:13px}.rv .cust input{padding:6px 9px}
@@ -782,9 +817,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const rowsOf = () => arr.map((x, i) => ({ i: i + 1, x, s: okC(cache[x.r.code]) ? cache[x.r.code] : null }));
     // 보던 판이 있으면 위 메뉴(트라이 비교 · 전투 리포트 · 개인 코칭)를 그대로 보여 줌 → 언제든 그 판으로 돌아감
     const modeBar = from ? `<div class="jf" style="padding:0;margin:0 0 12px"><div class="jmode" role="group" aria-label="보기"><button type="button" aria-pressed="true">📊 트라이 비교<small>${from.all ? '이 목록의 트라이 전부' : '공격대에 담은 판만'}</small></button>${window.JamFB ? '<button type="button" data-fm="fb" aria-pressed="false">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>' : ''}<button type="button" data-fm="party" aria-pressed="false">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-fm="coach" aria-pressed="false">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div></div>` : '';
-    bd.innerHTML = `<div class="cmp${from ? ' cmpj' : ''}"><div class="row ctop" style="margin:0 0 2px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px"><button type="button" class="back">← 기록으로</button>${from ? `<h2 class="ctt">${esc(String(zone).replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, ''))}</h2><span class="meta">${esc(zone)} · 트라이 ${arr.length}번 비교</span>` : ''}</div>${modeBar}
-      ${from ? '' : `<h2 class="dtitle">${esc(zone)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${arr.length}번 비교</small></h2>`}
-      <p class="ddesc">트라이마다 파티원 전원을 같은 기준(100점)으로 매김. 실제 전투 시간(칠 수 없는 구간 제외) 기준.</p>
+    bd.innerHTML = `<div class="cmp${from ? ' cmpj' : ''}"><div class="row ctop" style="margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px"><button type="button" class="back">← 기록으로</button></div>${modeBar}
       <div class="dbar"><span class="prog hint"></span></div><div class="cbody"></div></div>`;
     bd.querySelector('.back').addEventListener('click', () => show('logs'));
     if (window.JamFight && window.JamFight.glass) window.JamFight.glass(bd.querySelector('.jmode'));
@@ -822,10 +855,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const sc = window.JamFight.scores();
     const rows = C.arr.map((x, i) => ({ i: i + 1, x, s: (sc[x.r.code + ':' + x.f.id] && sc[x.r.code + ':' + x.f.id].v >= 3) ? sc[x.r.code + ':' + x.f.id] : null }));
     const todo = rows.filter(r => !r.s), stale = rows.filter(r => r.s && r.s.v < 4);  // stale: 예전 방식 점수 → 저장된 원본으로 조용히 다시 계산
-    bd.innerHTML = `<div class="cmp"><div class="row" style="margin:0 0 10px"><button type="button" class="back">← 기록으로</button></div>
-      <h2 class="dtitle">${esc(boss)} <small class="serif" style="font-size:.5em;color:var(--sub,#6f6c78)">트라이 ${rows.length}번 비교</small></h2>
-      <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름.` : `내 보스 전투를 점수로 모아 본 곳.`} 실제 전투 시간(칠 수 없는 구간 제외) 기준으로 GCD·재사용 기술·기믹·딜사이클·생존·시너지를 100점으로 매김. 왼쪽에서 사람·직업·콘텐츠를 고르면 그것만 봄.</p>
-      ${todo.length ? `<div class="dbar"><span class="hint">아직 분석 안 한 트라이 ${todo.length}개 (파티원 전원 점수까지 · 트라이당 몇 초)</span><button type="button" class="dbtn runc">${run ? '분석 중…' : '전부 분석하기'}</button><span class="prog hint"${C.msg ? ' style="color:#d6113f;font-weight:700"' : ''}>${esc(C.msg || '')}</span></div>` : ''}
+    bd.innerHTML = `<div class="cmp"><div class="row ctop" style="margin:0 0 12px"><button type="button" class="back">← 기록으로</button></div>
+      ${todo.length ? `<div class="dbar"><span class="hint">아직 분석하지 않은 트라이 ${todo.length}개가 있어요 (파티원 전원 점수까지 · 트라이당 몇 초)</span><button type="button" class="dbtn runc">${run ? '분석 중…' : '전부 분석하기'}</button><span class="prog hint"${C.msg ? ' style="color:#d6113f;font-weight:700"' : ''}>${esc(C.msg || '')}</span></div>` : ''}
       <div class="cbody"></div></div>`;
     bd.querySelector('.back').addEventListener('click', () => show('logs'));
     const rb = bd.querySelector('.runc');
@@ -853,17 +884,6 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const done = rows.filter(r => r.s);
     const remain = r => r.x.f.kill ? 0 : (r.x.f.fightPercentage != null ? r.x.f.fightPercentage : 100);
     const fmtT = t => new Date(t).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
-    // ① 진행 그래프: 보스 남은 HP(낮을수록 좋음) + 내 점수
-    const W = 900, H = 220, L = 40, B = 30, n = rows.length, X = i => L + (n === 1 ? (W - L) / 2 : i * (W - L - 20) / (n - 1)), Y = v => 14 + v / 100 * (H - B - 14);
-    const Ys = v => H - B - v / 100 * (H - B - 14);
-    let svg = `<svg class="ch" viewBox="0 0 ${W} ${H}">`;
-    [0, 25, 50, 75, 100].forEach(v => { svg += `<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".07"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`; });
-    svg += `<polyline points="${rows.map((r, i) => `${X(i)},${Y(remain(r))}`).join(' ')}" fill="none" stroke="#d6113f" stroke-width="2.5"/>`;
-    rows.forEach((r, i) => { svg += `<circle cx="${X(i)}" cy="${Y(remain(r))}" r="5" fill="${r.x.f.kill ? '#2e9e55' : '#d6113f'}"><title>${r.i}트 · ${r.x.f.kill ? '클리어' : remain(r).toFixed(1) + '% 남음'}</title></circle><text x="${X(i)}" y="${H - 10}" text-anchor="middle">${r.i}트</text>`; });
-    // 보라 점선 = 파티 평균 점수 (내 점수는 1:1 과외에서)
-    const pav = r => r.s && r.s.party && r.s.party.length ? r.s.party.reduce((a, p) => a + p.score, 0) / r.s.party.length : null;
-    if (done.length) { svg += `<polyline points="${rows.map((r, i) => pav(r) != null ? `${X(i)},${Ys(pav(r))}` : '').filter(Boolean).join(' ')}" fill="none" stroke="#7b68d6" stroke-width="2" stroke-dasharray="5 4"/>`; rows.forEach((r, i) => { const v = pav(r); if (v != null) svg += `<circle cx="${X(i)}" cy="${Ys(v)}" r="4" fill="#7b68d6"><title>${r.i}트 · 파티 평균 ${Math.round(v)}점</title></circle>`; }); }
-    svg += '</svg>';
     // ② 그날 트라이: 전반 vs 후반으로 나눠서 나아진 것 / 아직 부족한 것 (바로 앞 한 판보다 흐름이 보임)
     const dk = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
     const lastDay = rows.length ? dk(rows[rows.length - 1].x.at) : '', dayRows = rows.filter(r => dk(r.x.at) === lastDay), DR = dayRows.length >= 2 ? dayRows : rows;
@@ -892,9 +912,6 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     // ③ 트라이별 표
     const cell = (r, f, good, prevR) => { if (!r.s) return '<td class="n meta">-</td>'; const v = f(r.s), pv = prevR && prevR.s ? f(prevR.s) : null; let dl = ''; if (pv != null && v != null && typeof v === 'number' && v !== pv) { const up = v > pv; dl = ` <em class="${up === good ? 'up' : 'down'}">${up ? '▲' : '▼'}</em>`; } return `<td class="n">${v == null ? '-' : typeof v === 'number' && v % 1 ? v.toFixed(1) : v}${dl}</td>`; };
     const keys = [...new Set(done.flatMap(r => (r.s.parts || []).map(p => p.k)))];
-    // 보스 체력을 깎을수록 빨강 → 주황 → 노랑 → 초록으로 (배경·테두리·글씨·아래 진행 막대)
-    const tjSty = r => { if (r.x.f.kill) return ''; const rm = Math.max(0, Math.min(100, remain(r))), q = Math.max(0, Math.min(1, 1 - rm / 70)), h = Math.round((350 + q * 140) % 360);
-      return `--tjh:${h};--tjp:${(100 - rm).toFixed(1)}%;background:linear-gradient(90deg,hsl(${h} 85% 50%/.16) var(--tjp),transparent 0) bottom/100% 4px no-repeat,hsl(${h} 90% 97%)!important;border-color:hsl(${h} 70% 82%)!important`; };
     const tag = r => { if (!r.x.f.kill) return `<span class="w">${remain(r).toFixed(1)}%</span>`; const d = r.s ? r.s.partyDeaths : r.x.deaths, t = clearTag(d, r.s && r.s.party ? r.s.party.length : 8); return `<span class="${t.c}">${t.t}</span>`; };
     const C0 = cmpCtx || {}, ct = C0.ctab || 'all', zn = String(C0.zone || C0.boss || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, '');
     const tabsH = `<div class="ctabs" role="tablist" style="display:flex;gap:6px;margin:0 0 14px"><button type="button" role="tab" data-ct="all" aria-selected="${ct === 'all'}" style="${ctS(ct === 'all')}">📊 한눈에 비교</button><button type="button" role="tab" data-ct="aw" aria-selected="${ct === 'aw'}" style="${ctS(ct === 'aw')}">🏆 ${esc(zn)} 어워드</button></div>`;
@@ -906,18 +923,46 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       const prev = ctLast && bar.querySelector(`[data-ct="${ctLast}"]`); ctLast = ct;
       if (prev && prev !== on) { ind.style.transition = 'none'; at(prev); void ind.offsetWidth; ind.style.transition = ''; requestAnimationFrame(() => at(on)); } else at(on); };
     // 어워드는 「공격대」 탭에 담아 둔 전투만 (ACT 기록)
+    // 머리 카드: 제목 · 날짜·트라이 수·시간 · 한 줄 판정 · 숫자 4개(후반 값 + 전반 대비 ▲▼)
+    const kills = rows.filter(r => r.x.f.kill).length, bestAll = rows.length ? (kills ? 0 : Math.min(...rows.map(remain))) : 100;
+    const dOf = r => r.s ? r.s.partyDeaths : r.x.deaths, durOf = r => r.x.f.endTime - r.x.f.startTime, split = E2.length > 0;
+    const ttl = String(C0.boss || C0.zone || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, '');
+    const dLbl = t => new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
+    const d0 = rows.length ? dLbl(rows[0].x.at) : '', d1 = rows.length ? dLbl(rows[rows.length - 1].x.at) : '';
+    const meta = [d0 === d1 ? d0 : `${d0} ~ ${d1}`, `트라이 ${rows.length}번`, rows.length ? `${fmtT(rows[0].x.at)} ~ ${fmtT(rows[rows.length - 1].x.at)}` : '', !C0.act && dashFilter ? `「${dashFilter}」 전투만` : ''].filter(Boolean);
+    const vd = !split ? null : better.length > worse.length ? (worse.length ? { c: 'good', t: '🌱 전반보다 후반이 좋아졌어요' } : { c: 'good', t: '🌱 전반보다 후반이 확실히 좋아졌어요' }) : worse.length > better.length ? { c: 'bad', t: '🔧 후반에 아쉬운 점이 더 많았어요' } : better.length ? { c: 'mid', t: '⚖️ 좋아진 것과 아쉬운 것이 비슷해요' } : { c: 'mid', t: '➖ 전반과 후반이 비슷해요' };
+    // 작은 글씨: ▲▼ = 숫자가 오르내린 방향, 색 = 좋아졌는지(초록) 나빠졌는지(빨강)
+    const dl = (now, was, fmt, good, min) => { if (!split || now == null || was == null) return ''; if (Math.abs(now - was) < (min || 1e-9)) return `<small class="kd">전반 ${fmt(was)}와 비슷</small>`; const up = now > was; return `<small class="kd ${up === good ? 'up' : 'down'}">${up ? '▲' : '▼'} 전반 ${fmt(was)}</small>`; };
+    const bestOf2 = A => A.some(r => r.x.f.kill) ? 0 : Math.min(...A.map(remain));
+    const pct = v => v === 0 ? '클리어' : v.toFixed(1) + '%';
+    const half = (f) => split ? avA(E2.map(f)) : avA(rows.map(f)), wasH = f => split ? avA(E1.map(f)) : null, sub = split ? '<i>후반</i>' : '';
+    const pNow = half(pAvg), dNow = half(dOf), tNow = half(durOf);
+    const kpis = `<div class="kp">
+      <div><span>${kills ? '클리어' : '최고 기록'}</span><b>${kills ? kills + '번' : rows.length ? bestAll.toFixed(1) + '%' : '-'}</b>${kills ? `<small class="kd">첫 클리어 ${rows.find(r => r.x.f.kill).i}트</small>` : split ? dl(bestAll, bestOf2(E1), pct, false, .05) : rows.length ? `<small class="kd">${rows.find(r => remain(r) === bestAll).i}트 · 보스 남은 HP</small>` : ''}</div>
+      <div><span>파티 평균${sub}</span><b>${pNow != null ? Math.round(pNow) + '점' : '-'}</b>${dl(pNow, wasH(pAvg), v => Math.round(v) + '점', true, 1)}</div>
+      <div><span>트라이당 사망${sub}</span><b>${dNow != null ? dNow.toFixed(1) + '번' : '-'}</b>${dl(dNow, wasH(dOf), v => v.toFixed(1) + '번', false, .3)}</div>
+      <div><span>버틴 시간${sub}</span><b>${tNow != null ? mmss(tNow) : '-'}</b>${dl(tNow, wasH(durOf), v => mmss(v), true, 5000)}</div></div>`;
+    const hero = `<section class="hero"><div class="hl"><h2 class="ctt">${esc(ttl)}</h2><div class="hmeta">${meta.map(esc).join(' · ')}</div>${vd ? `<div class="vpill ${vd.c}">${esc(vd.t)}</div>` : ''}</div>${kpis}</section>`;
     if (ct === 'aw') { const sq = rows.filter(r => r.x.act && window.JamLive && window.JamLive.isSq && window.JamLive.isSq({ id: r.x.r.code }));
-      body.innerHTML = tabsH + `<p class="hint" style="margin:0 0 10px">🏆 어워드는 「공격대」에 담아 둔 트라이만으로 뽑아요 · 이 비교 ${rows.length}판 중 ${sq.length}판이 담겨 있어요${window.JamLive && window.JamLive.canShare && window.JamLive.canShare() ? ' (「공격대」 탭 → 「＋ 전투 추가」)' : ''}</p>` + (sq.length >= 2 ? awards(sq, zn) : '<p class="hint">공격대에 담은 트라이가 2판 이상이면 시상식이 열려요.</p>'); bindCt(); return; }
-    const kills = rows.filter(r => r.x.f.kill).length, bestAll = kills ? 0 : Math.min(...rows.map(remain)), pa = rows.map(pAvg).filter(v => v != null);
-    const kpis = `<div class="kpis"><div><span>트라이</span><b>${rows.length}번</b><small>${dayLbl ? `${esc(dayLbl)} ${DR === dayRows ? DR.length + '번' : ''}` : ''}</small></div><div><span>${kills ? '클리어' : '최고 기록'}</span><b>${kills ? kills + '번' : bestAll.toFixed(1) + '%'}</b><small>${kills ? `첫 클리어 ${rows.find(r => r.x.f.kill).i}트` : `${rows.find(r => remain(r) === bestAll).i}트 · 보스 남은 HP`}</small></div><div><span>트라이당 파티 사망</span><b>${(avA(rows.map(r => r.s ? r.s.partyDeaths : r.x.deaths)) || 0).toFixed(1)}번</b><small>모든 트라이 평균</small></div><div><span>파티 평균 점수</span><b>${pa.length ? Math.round(pa[pa.length - 1]) + '점' : '-'}</b><small>${pa.length >= 2 ? `처음 ${Math.round(pa[0])}점 → 마지막` : '마지막 트라이'}</small></div></div>`;
-    const bwLi = x => { const m = String(x).match(/^(.*\S)\s+(\S+)\s*→\s*(\S+)$/); return m ? `<li><span>${esc(m[1])}</span><span class="v">${esc(m[2])}<i>→</i>${esc(m[3])}</span></li>` : `<li><span>${esc(x)}</span></li>`; };
-    body.innerHTML = tabsH + kpis + `<div class="tjump"><span class="hint">트라이 바로 가기</span>${rows.map(r => `<button type="button" class="tj ${r.x.f.kill ? 'kill' : ''}" style="${tjSty(r)}" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}"><b>${r.i}트</b>${tag(r)}<small>${fmtT(r.x.at)}${pAvg(r) != null ? ` · 파티 ${Math.round(pAvg(r))}점` : ''}</small></button>`).join('')}</div>
-      <div class="dtwo"><section><h3 class="serif">트라이 흐름 <small>빨강 = 보스 남은 HP(낮을수록 좋음) · 보라 점선 = 파티 평균 점수</small></h3>${svg}</section>
-      <section><h3 class="serif">${esc(dayLbl)} 트라이 ${DR.length}번 <small>${E2.length ? `전반 ${E1.length}트 → 후반 ${E2.length}트 흐름` : '트라이가 2번 이상이면 흐름이 보임'}</small></h3>
-        <div class="bw2"><div class="good"><b>🌱 나아진 것</b>${better.length ? '<ul>' + better.map(bwLi).join('') + '</ul>' : '<p class="hint">눈에 띄게 달라진 건 아직 없음</p>'}</div>
-        <div class="badd"><b>🔧 아직 부족한 것</b>${worse.length ? '<ul>' + worse.map(bwLi).join('') + '</ul>' : '<p class="hint">전반보다 나빠진 건 없음 👍</p>'}</div></div>
-        ${rep.length || wipe.size ? `<div class="repx"><b>🔁 계속 반복되는 것</b><ul>${rep.slice(0, 5).map(([k, c]) => `<li><span>${esc(k)}</span><span class="v">${c}트에서</span></li>`).join('')}${[...wipe.entries()].filter(([, c]) => c >= 2).map(([k, c]) => `<li><span>파티 첫 사망 원인 「${esc(k)}」</span><span class="v">${c}번</span></li>`).join('')}</ul></div>` : ''}
-        ${!done.length ? '<p class="hint">「전부 분석하기」를 누르면 점수·항목 비교가 채워짐.</p>' : ''}</section></div>
+      body.innerHTML = hero + tabsH + `<p class="hint" style="margin:0 0 10px">🏆 어워드는 「공격대」에 담아 둔 트라이만으로 뽑아요 · 이 비교 ${rows.length}판 중 ${sq.length}판이 담겨 있어요${window.JamLive && window.JamLive.canShare && window.JamLive.canShare() ? ' (「공격대」 탭 → 「＋ 전투 추가」)' : ''}</p>` + (sq.length >= 2 ? awards(sq, zn) : '<p class="hint">공격대에 담은 트라이가 2판 이상이면 시상식이 열려요.</p>'); bindCt(); return; }
+    // 트라이 막대: 높이 = 보스를 깎은 양(100 − 남은 HP), 색 = 빨강 → 노랑 → 초록, 보라 점 = 파티 평균 점수. 누르면 그 트라이로
+    const hueOf = r => { if (r.x.f.kill) return 140; const rm = Math.max(0, Math.min(100, remain(r))), q = Math.max(0, Math.min(1, 1 - rm / 70)); return Math.round((350 + q * 140) % 360); };
+    const bestR = kills ? rows.find(r => r.x.f.kill) : rows.find(r => remain(r) === bestAll);
+    const oOf = r => `${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}`;
+    const bars = rows.map(r => { const rm = remain(r), got = r.x.f.kill ? 100 : Math.max(0, Math.min(100, 100 - rm)), h = hueOf(r), pv = pAvg(r);
+      const tt = `${r.i}트 · ${r.x.f.kill ? '클리어' : `보스 ${rm.toFixed(1)}% 남음`}${pv != null ? ` · 파티 평균 ${Math.round(pv)}점` : ''} · ${fmtT(r.x.at)}`;
+      return `<button type="button" class="tbar${r.x.f.kill ? ' kill' : ''}${r === bestR ? ' best' : ''}" data-o="${oOf(r)}" title="${esc(tt)}" aria-label="${esc(tt)}"><span class="tpl"><span class="tcol" style="height:${got.toFixed(1)}%;--h:${h}"><em>${r.x.f.kill ? '클리어' : Math.round(rm) + '% 남음'}</em></span>${pv != null ? `<span class="tdot" style="bottom:${Math.max(0, Math.min(100, pv)).toFixed(1)}%"></span>` : ''}</span><b>${r.i}트</b></button>`; }).join('');
+    const strip = `<section class="tl"><h3 class="serif">트라이 흐름 <small>막대 = 보스를 얼마나 깎았는지 · 보라 점 = 파티 평균 점수 · 막대를 누르면 그 트라이로 가요</small></h3>
+      <div class="tbars"><div class="tbrow" style="min-width:${34 + rows.length * 42}px"><div class="tax">${[100, 50, 0].map(v => `<span style="top:${100 - v}%">${v}%</span><i style="top:${100 - v}%"></i>`).join('')}</div>${bars}</div></div>
+      <div class="tlg"><span><i style="background:hsl(350 80% 62%)"></i>초반 전멸</span><span><i style="background:hsl(50 90% 58%)"></i>중반</span><span><i style="background:hsl(140 55% 50%)"></i>막바지·클리어</span><span><i class="dt"></i>파티 평균 점수</span></div></section>`;
+    // 전반 → 후반: 나아진 것 / 아직 부족한 것 / 계속 반복되는 것 (카드 3장)
+    const bwLi = x => { const m = String(x).match(/^(.*\S)\s+(\S+)\s*→\s*(\S+)$/); return m ? `<li><span>${esc(m[1])}</span><span class="v"><s>${esc(m[2])}</s><i>→</i>${esc(m[3])}</span></li>` : `<li><span>${esc(x)}</span></li>`; };
+    const repL = rep.slice(0, 5).map(([k, c]) => `<li><span>${esc(k)}</span><span class="v">${c}트에서</span></li>`).join('') + [...wipe.entries()].filter(([, c]) => c >= 2).map(([k, c]) => `<li><span>파티 첫 사망 원인 「${esc(k)}」</span><span class="v">${c}번</span></li>`).join('');
+    const flow = `<div class="fhd"><h3 class="serif">${dayLbl ? esc(dayLbl) + ' ' : ''}트라이 ${DR.length}번 <small>${split ? `전반 ${E1.length}트 → 후반 ${E2.length}트 흐름` : '트라이가 2번 이상이면 흐름이 보여요'}</small></h3>${!done.length ? `<p class="hint">${C0.act ? '점수를 계산하고 있어요. 잠깐만 기다려 주세요.' : '「전부 분석하기」를 누르면 점수·항목 비교가 채워져요.'}</p>` : ''}</div>
+      <div class="flow3"><section class="fc g"><h4><i>🌱</i>나아진 것</h4>${better.length ? '<ul>' + better.map(bwLi).join('') + '</ul>' : '<p class="hint">눈에 띄게 달라진 건 아직 없어요</p>'}</section>
+        <section class="fc b"><h4><i>🔧</i>아직 부족한 것</h4>${worse.length ? '<ul>' + worse.map(bwLi).join('') + '</ul>' : '<p class="hint">전반보다 나빠진 건 없어요 👍</p>'}</section>
+        <section class="fc r"><h4><i>🔁</i>계속 반복되는 것</h4>${repL ? '<ul>' + repL + '</ul>' : '<p class="hint">여러 트라이에서 반복된 실수는 아직 없어요</p>'}</section></div>`;
+    body.innerHTML = hero + tabsH + strip + flow + `
       ${partyCmp(rows)}
       <section><details class="ctd"><summary>트라이별 세부 표 <small>점수 항목 · GCD · DPS · 처음 죽은 사람 · ▲▼ = 바로 앞 트라이 대비 · 열을 누르면 그 트라이 상세</small></summary><div style="overflow-x:auto;margin-top:10px"><table class="dtab ctab">
         <tr><th></th>${rows.map(r => `<th class="n click" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}">${r.i}트<br><span class="meta">${fmtT(r.x.at)}</span></th>`).join('')}</tr>
@@ -985,7 +1030,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     { const pav = av(L.map(x => x.avg)), q = pick(L.slice().sort((a, b) => Math.abs(a.avg - pav) - Math.abs(b.avg - pav))); add('🪞', '파티의 거울상', q, `평균 ${Math.round(q.avg)}점 (파티 평균 ${Math.round(pav)}점)`, `이 사람 점수만 보면 오늘 파티 컨디션이 다 보임. 걸어 다니는 파티 평균`, '#4d908e'); }
     return { A, done };
   }
-  // 트라이 비교: 파티원별 점수 흐름
+  // 트라이 비교: 파티원별 점수 흐름 (색 히트맵 · 작은 흐름선 · 첫→끝 변화)
   function partyCmp(rows) {
     const done = rows.filter(r => r.s && r.s.party);
     if (!done.length) return '';
@@ -997,13 +1042,23 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     // 첫 트라이 → 마지막 트라이 변화가 큰 사람
     const first = done[0], last = done[done.length - 1];
     const ch = list.map(p => { const a = get(first, p.name), b = get(last, p.name); return a && b ? { n: p.name, d: b.score - a.score } : null; }).filter(Boolean).sort((a, b) => b.d - a.d);
-    const cell = (r, i, n) => { const p = get(r, n); if (!p) return '<td class="n meta">-</td>'; const q = i ? get(rows[i - 1], n) : null; const dl = q && p.score > q.score ? '<em class="up">▲</em>' : q && p.score < q.score ? '<em class="down">▼</em>' : '<em></em>'; return `<td class="n" title="${p.ex != null ? `실행 ${p.ex} · 기믹 ${p.mc} · ` : ''}GCD ${(p.up * 100).toFixed(1)}% · 사망 ${p.deaths} · 기믹 실수 ${p.mist}"><span class="pc"><span class="sb g-${p.grade}">${p.score}</span>${dl}</span></td>`; };
-    return `<section><h3 class="serif">파티원 점수 <small>트라이마다 파티원 전원 같은 기준 · ▲▼ = 앞 트라이 대비 · 칸에 마우스를 올리면 GCD·기믹 실수</small></h3>
-      ${done.length >= 2 && ch.length ? `<p class="hint" style="margin:0 0 8px">${done.length}번 중 첫 트라이 → 마지막 트라이: 가장 좋아진 사람 <b>${esc(ch[0].n)}</b> (${ch[0].d >= 0 ? '+' : ''}${ch[0].d}점) · 가장 떨어진 사람 <b>${esc(ch[ch.length - 1].n)}</b> (${ch[ch.length - 1].d >= 0 ? '+' : ''}${ch[ch.length - 1].d}점)</p>` : ''}
-      <div style="overflow-x:auto"><table class="dtab ctab pstab"><tr><th></th>${rows.map(r => `<th class="n"><span class="pc"><b>${r.i}트</b><em></em></span></th>`).join('')}</tr>
-      <tr><td><b>파티 평균</b></td>${rows.map((r, i) => { const v = avgOf(r), pv = i ? avgOf(rows[i - 1]) : null; return `<td class="n"><span class="pc"><b>${v == null ? '-' : v}</b>${v != null && pv != null && v !== pv ? `<em class="${v > pv ? 'up' : 'down'}">${v > pv ? '▲' : '▼'}</em>` : '<em></em>'}</span></td>`; }).join('')}</tr>
-      ${list.map(p => `<tr><td><span style="display:inline-block;font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px;background:${RC[p.role] || '#888'}">${esc(p.job)}</span>${esc(p.name)}${p.me ? ' <span class="meta">(나)</span>' : ''}</td>${rows.map((r, i) => cell(r, i, p.name)).join('')}</tr>`).join('')}
-      </table></div></section>`;
+    // 칸 색: 50점 이하 빨강 → 75점 노랑 → 100점 초록 (글씨는 같은 색의 진한 톤)
+    const col = v => { const q = Math.max(0, Math.min(1, (v - 50) / 50)), h = Math.round((350 + q * 150) % 360); return `background:hsl(${h} 75% ${(90 - q * 8).toFixed(1)}%);color:hsl(${h} 70% 28%)`; };
+    const arrow = (v, pv) => v != null && pv != null && v !== pv ? `<em class="${v > pv ? 'up' : 'down'}">${v > pv ? '▲' : '▼'}</em>` : '';
+    const spark = a => { const v = a.filter(x => x != null); if (v.length < 2) return ''; const w = 90, h = 26, mn = Math.min(...v), mx = Math.max(...v);
+      const pts = v.map((x, i) => [(i / (v.length - 1) * (w - 4) + 2).toFixed(1), (h - 4 - (x - mn) / (mx - mn || 1) * (h - 8)).toFixed(1)]);
+      return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#7b68d6" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="2.6" fill="#7b68d6"/></svg>`; };
+    const delta = a => { const v = a.filter(x => x != null); if (v.length < 2) return '<td class="dl"></td>'; const d = v[v.length - 1] - v[0]; return `<td class="dl ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</td>`; };
+    const cell = (r, i, n) => { const p = get(r, n); if (!p) return '<td class="na">-</td>'; const q = i ? get(rows[i - 1], n) : null;
+      return `<td style="${col(p.score)}" title="${esc(n)} · ${r.i}트 ${p.score}점 · ${p.ex != null ? `실행 ${p.ex} · 기믹 ${p.mc} · ` : ''}GCD ${(p.up * 100).toFixed(1)}% · 사망 ${p.deaths} · 기믹 실수 ${p.mist}">${p.score}${arrow(p.score, q ? q.score : null)}</td>`; };
+    const avs = rows.map(avgOf);
+    const lastD = ch.length ? ch[ch.length - 1] : null;
+    return `<section class="pt"><h3 class="serif">파티원 점수 <small>파티원 전원을 같은 기준(100점)으로 매겨요 · 실제 전투 시간 기준 · 칸 색 = 점수 (빨강 낮음 → 초록 높음) · ▲▼ = 앞 트라이 대비 · 칸에 마우스를 올리면 GCD·기믹 실수가 보여요</small></h3>
+      ${done.length >= 2 && ch.length ? `<p class="hint" style="margin:0 0 8px">${done.length}번 중 첫 트라이 → 마지막 트라이: 가장 좋아진 사람 <b>${esc(ch[0].n)}</b> (${ch[0].d >= 0 ? '+' : ''}${ch[0].d}점) · ${lastD.d >= 0 ? '가장 적게 오른 사람' : '가장 떨어진 사람'} <b>${esc(lastD.n)}</b> (${lastD.d >= 0 ? '+' : ''}${lastD.d}점)</p>` : ''}
+      <div class="ptw"><table class="hm"><tr><th></th>${rows.map(r => `<th>${r.i}트</th>`).join('')}<th class="sp">흐름</th><th class="dh">첫→끝</th></tr>
+      <tr class="avg"><td class="nm">파티 평균</td>${rows.map((r, i) => avs[i] == null ? '<td class="na">-</td>' : `<td style="${col(avs[i])}" title="${r.i}트 · 파티 평균 ${avs[i]}점">${avs[i]}${arrow(avs[i], i ? avs[i - 1] : null)}</td>`).join('')}<td class="sp">${spark(avs)}</td>${delta(avs)}</tr>
+      ${list.map(p => { const sc = rows.map(r => { const q = get(r, p.name); return q ? q.score : null; }); return `<tr><td class="nm"><span class="jchip" style="background:${RC[p.role] || '#888'}">${esc(p.job)}</span>${esc(p.name)}${p.me ? ' <span class="meta">(나)</span>' : ''}</td>${rows.map((r, i) => cell(r, i, p.name)).join('')}<td class="sp">${spark(sc)}</td>${delta(sc)}</tr>`; }).join('')}
+      </table></div><div class="scl">50<i></i>100</div></section>`;
   }
 
   function openFight(code, fid) {
