@@ -80,6 +80,11 @@
 @media(max-width:700px){.jgt .gi.ar{contain-intrinsic-size:auto 122px}}@media(max-width:560px){.jgt .gi{contain-intrinsic-size:auto 160px}.jgt .gi.ar{contain-intrinsic-size:auto 122px}}.jgt .lst.k3{--acw:108px}
 .jgt .gi{display:grid;gap:16px;align-items:center;border-bottom:1px solid var(--line);cursor:pointer;border-radius:14px;transition:background .15s}
 .jgt .row{grid-template-columns:18px minmax(0,1.5fr) minmax(0,1fr) 232px var(--acw);padding:17px 8px}
+.jgt .row.fzr{grid-template-columns:18px minmax(0,1.25fr) minmax(0,1.05fr) minmax(0,1fr) 232px var(--acw);padding:13px 8px}
+.jgt .fzb{min-width:0}.jgt .fzb .fz-line{flex-wrap:wrap;gap:6px;font-size:13px;color:#4b4760;line-height:22px}
+.jgt .fzb .fz-tg,.jgt .fzb .fz-hs{height:22px;padding:1px 8px 0;font-size:12.5px}
+@media(max-width:900px){.jgt .row.fzr{grid-template-columns:18px minmax(0,1.2fr) minmax(0,1fr) 200px var(--acw)}}
+@media(max-width:560px){.jgt .row.fzr{grid-template-columns:18px minmax(0,1fr) minmax(0,auto) auto}.jgt .row.fzr>.iw{grid-column:2;grid-row:1}.jgt .row.fzr>.fzb{grid-column:3/-1;grid-row:1;justify-self:end;max-width:150px}.jgt .row.fzr>.fzb .fz-line{justify-content:flex-end}.jgt .row.fzr>.st{grid-column:2/4}.jgt .row.fzr>.acts{grid-column:4}}
 .jgt .gi:last-child{border-bottom:0}
 .jgt .gi:hover{background:#ffffffb0}
 .jgt .gi:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
@@ -478,12 +483,14 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       : f ? GF.t2(n) : n.log ? `${JOB[n.job]} · ${lvTxt(n)} · ${EXP[n.exp] || ''} · ${esc(n.tyKo || '')}` : L2(n);
     const zl = ar ? '' : `<div class="t2 zl">${f ? esc(n.name.ko || '') + ' · ' : ''}${esc(z)} · ${xy}</div>`;
     const t3 = ar || n.log ? '' : f ? GF.t3(n) : m.slice(1, 4).map(x => `<span>${img(x.icon, 's')}${esc(x.ko)}</span>`).join('');
+    // 물고기: 미끼 · 입질 · 낚아채기는 오른쪽 칸으로 (카드 높이를 낮춤)
+    if (f && t3) return `<div class="iw">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${pills}</div><div class="t2">${t2}</div>${zl}</div></div><div class="fzb">${t3}</div>`;
     return `<div class="iw">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${pills}</div><div class="t2">${t2}</div>${zl}${t3 ? `<div class="t3">${t3}</div>` : ''}</div></div>`;
   }
   const locHtml = n => { const z = zoneKo(n), xy = `X ${fmtC(n.x)} Y ${fmtC(n.y)}`; return n.fish ? `<div class="loc"><b>${esc(n.name.ko || '')}</b><div class="t2">${esc(z)} · ${xy}</div></div>` : `<div class="loc"><b>${esc(z)}</b><div class="t2">${xy}${n.name && n.name.ko ? ' · ' + esc(n.name.ko) : ''}</div></div>`; };
   function giHtml(n, now, ar) {
     const s = stOf(n, now);
-    return `<div class="gi ${ar ? 'ar' : 'row'}${s.on && !s.always ? ' now' : ''}${caught(n) ? ' got' : ''}${SEL.has(String(n.id)) ? ' sel' : ''}" role="button" tabindex="0" data-id="${n.id}"${n.fish && n.sp_id != null ? ` data-sp="${n.sp_id}"` : ''} aria-label="${esc(n._m[0].ko)}">${selBox(n)}${infoHtml(n, ar)}${ar ? (n.fish ? GF.bandHtml(n) : bandHtml(n)) : locHtml(n)}${stHtml(s, now, !ar)}${actsHtml(n)}</div>`;
+    return `<div class="gi ${ar ? 'ar' : 'row'}${n.fish && !ar && !n.log ? ' fzr' : ''}${s.on && !s.always ? ' now' : ''}${caught(n) ? ' got' : ''}${SEL.has(String(n.id)) ? ' sel' : ''}" role="button" tabindex="0" data-id="${n.id}"${n.fish && n.sp_id != null ? ` data-sp="${n.sp_id}"` : ''} aria-label="${esc(n._m[0].ko)}">${selBox(n)}${infoHtml(n, ar)}${ar ? (n.fish ? GF.bandHtml(n) : bandHtml(n)) : locHtml(n)}${stHtml(s, now, !ar)}${actsHtml(n)}</div>`;
   }
   const axHtml = () => `<div class="ax" aria-hidden="true"><span></span><span></span><div class="hrs">${[0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${h}</span>`).join('')}</div><span></span><span></span></div>`;
   // 정렬 칩 (전체 목록 · 도감) — 같은 칩을 다시 누르면 거꾸로
