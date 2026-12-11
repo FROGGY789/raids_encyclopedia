@@ -18,8 +18,11 @@
   // 게임 안 이름: 「미지/전설/환상의 광맥」 (채집터 찾기 효과 설명과 같은 말)
   const KIND = { unspoiled: ['미지', '누구나 캘 수 있어요'], legendary: ['전설', '전승록을 읽어야 보여요'], ephemeral: ['환상', '정제용 소장품 · 4시간 동안'] };
   const KORD = ['unspoiled', 'legendary', 'ephemeral'];
+  // 도감(채집 수첩)에만 나오는 종류 · 정렬 순서 (쉬운 것부터)
+  Object.assign(KIND, { regular: ['일반', '언제든 캘 수 있어요'], hidden: ['숨은 품목', '채집터에서 숨은 품목이 나와야 보여요'] });
+  const LKO = ['regular', 'hidden', 'unspoiled', 'ephemeral', 'legendary'];
   const JOB = { min: '광부', btn: '원예가', fsh: '어부' };
-  const TABS = [['now', '지금 · 곧'], ['all', '전체 목록'], ['log', '낚시 도감'], ['fav', '즐겨찾기'], ['alarm', '내 알람'], ['crystal', '크리스탈 루트']];
+  const TABS = [['now', '지금 · 곧'], ['all', '전체 목록'], ['log', '도감'], ['fav', '즐겨찾기'], ['alarm', '내 알람'], ['crystal', '크리스탈 루트']];
   const FID = 1000000;
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
@@ -319,13 +322,20 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   /* ---------- 저장 ---------- */
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const F = Object.assign({ tab: 'now', job: 'all', exp: [], kind: 'all', q: '', lx: 0, ll: false, lb: false, lc: false, lq: '', nz: '', lnz: '', nvm: 'go', sk: 'next', sd: 1 }, rd(FKEY, {}));
+  const F = Object.assign({ tab: 'now', job: 'all', exp: [], kind: 'all', q: '', lx: 0, ll: false, lb: false, lc: false, lq: '', nz: '', lnz: '', nvm: 'go', sk: 'next', sd: 1, lj: 'min', lgm: 'exp', gx: 0, gc: false, gq: '', gnz: '', gsk: 'lv', gsd: 1 }, rd(FKEY, {}));
   if (!TABS.some(t => t[0] === F.tab)) F.tab = 'now';
   // 확장팩은 여러 개 고르기 (빈 배열 = 전체) · 예전 저장값(숫자 하나, -1 = 전체)도 그대로 읽음
   F.exp = (Array.isArray(F.exp) ? F.exp : typeof F.exp === 'number' && F.exp >= 0 ? [F.exp] : []).map(Number).filter((v, i, a) => v >= 0 && v < EXP.length && a.indexOf(v) === i).sort((a, b) => a - b);
   if (F.exp.length === EXP.length) F.exp = [];
   // 지역 바로 가기: nz(전체 목록) · lnz(낚시 도감) = '' 전체 | 'z:지역 id' | 'r:큰 지역 이름' · nvm = 'go'(바로 가기) | 'only'(이 지역만 보기)
-  ['nz', 'lnz'].forEach(k => { if (typeof F[k] !== 'string' || !/^(z:\d+|r:.+)?$/.test(F[k])) F[k] = ''; });
+  // 도감: lj 직업(min 광부 · btn 원예가 · fsh 어부) · lgm 묶기(exp 확장팩별 · zone 지역별) · gx 확장팩(-1 전체) · gc 완료한 것도 보기 · gq 검색 · gnz 지역 · gsk/gsd 정렬
+  if (!['min', 'btn', 'fsh'].includes(F.lj)) F.lj = 'min';
+  if (F.lgm !== 'zone') F.lgm = 'exp';
+  F.gx = Number.isInteger(F.gx) && F.gx >= -1 && F.gx < EXP.length ? F.gx : 0;
+  F.gc = !!F.gc; if (typeof F.gq !== 'string') F.gq = '';
+  if (!['got', 'kind', 'lv', 'name', 'loc', 'next'].includes(F.gsk)) F.gsk = 'lv';
+  F.gsd = F.gsd < 0 ? -1 : 1;
+  ['nz', 'lnz', 'gnz'].forEach(k => { if (typeof F[k] !== 'string' || !/^(z:\d+|r:.+)?$/.test(F[k])) F[k] = ''; });
   if (F.nvm !== 'only') F.nvm = 'go';
   if (!['next', 'up', 'got', 'tg', 'hs', 'big', 'kind', 'stars', 'lv', 'name', 'bait', 'det', 'loc', 'cond'].includes(F.sk)) F.sk = 'next';
   F.sd = F.sd < 0 ? -1 : 1;
@@ -356,8 +366,9 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   const realUp = up => { const s = Math.round(up * EM / 1000); return s >= 60 ? `${Math.floor(s / 60)}분${s % 60 ? ' ' + (s % 60) + '초' : ''}` : s + '초'; };
   const etUp = up => up % 60 ? `${Math.floor(up / 60)}시간 ${up % 60}분` : `${up / 60}시간`;
   // 지금 상태: 떠 있으면 끝나는 시각, 아니면 다음 시작 시각 (현실 ms)
-  const stOf = (n, now) => n.fish ? GF.stOf(n, now) : nodeSt(n, now);
-  const wins = (n, now, k) => n.fish ? GF.wins(n, now, k) : nodeWins(n, now, k);
+  const ALW = now => ({ on: true, always: true, a: now, b: now + 864e9, f: 1 }); // 시간 제한 없는 도감 품목
+  const stOf = (n, now) => n.fish ? GF.stOf(n, now) : n.log && !n.t ? ALW(now) : nodeSt(n, now);
+  const wins = (n, now, k) => n.fish ? GF.wins(n, now, k) : n.log && !n.t ? [] : nodeWins(n, now, k);
   function nodeSt(n, now) {
     const e = now / EM, day = Math.floor(e / 1440) * 1440;
     let on = null, next = Infinity, prevEnd = -Infinity;
@@ -396,7 +407,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 
   /* ---------- 그리기 조각 ---------- */
   const fmtC = v => Number(v).toFixed(1);
-  const ZO = z => Z[z] || (GF && GF.zone(z)) || {};
+  const ZO = z => Z[z] || (GF && GF.zone(z)) || (GL && GL.ready() && GL.zone(z)) || {};
   const zoneKo = n => ZO(n.z).ko || '';
   const STAR = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.83 5.9 6.47.8-4.76 4.46 1.2 6.42L12 17.05 6.26 20.18l1.2-6.42L2.7 9.3l6.47-.8z"/></svg>';
   const BELL = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>';
@@ -441,43 +452,48 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   /* ---------- 📋 표 (지금 · 곧 / 즐겨찾기 / 전체 목록 / 낚시 도감) ---------- */
   // 줄 높이 40px · 머리줄 36px(붙어 다님) · 머리줄 눌러 정렬(F.sk · F.sd) · 900px 이하는 두 줄짜리 작은 줄
   // 열 모음: 어부(fsh) · 광부/원예가(node) · 섞임(mix, 직업 「전체」)
-  const TCOL = { fsh: ['sel', 'ck', 'nm', 'tm', 'up', 'bait', 'loc', 'big', 'tg', 'hs', 'cond', 'act'], node: ['sel', 'nm', 'kd', 'st', 'lv', 'tm', 'up', 'loc', 'cond', 'act'], mix: ['sel', 'nm', 'tm', 'up', 'det', 'loc', 'tg', 'cond', 'act'] };
+  const TCOL = { fsh: ['sel', 'ck', 'nm', 'tm', 'up', 'bait', 'loc', 'big', 'tg', 'hs', 'cond', 'act'], node: ['sel', 'nm', 'kd', 'st', 'lv', 'tm', 'up', 'loc', 'cond', 'act'], mix: ['sel', 'nm', 'tm', 'up', 'det', 'loc', 'tg', 'cond', 'act'], lg: ['sel', 'ck', 'nm', 'kd', 'lv', 'tm', 'loc', 'act'] };
   const TH = { sel: ['', ''], ck: ['잡음', 'got'], nm: ['이름', 'name'], tm: ['다음 시간', 'next'], up: ['업타임', 'up'], bait: ['미끼', 'bait'], loc: ['위치', 'loc'], big: ['종류', 'big'], tg: ['입질', 'tg'], hs: ['낚아채기', 'hs'], cond: ['조건', 'cond'], act: ['알람', ''], kd: ['종류', 'kind'], st: ['별', 'stars'], lv: ['레벨', 'lv'], det: ['미끼 · 종류', 'det'] };
   const CK = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const SOON30 = 30 * 60e3;
-  const caught = n => !!(n.fish && GF && GF.isCaught(n.f.id));
+  const caught = n => n.log ? !!(GL && GL.isDone(n.id)) : !!(n.fish && GF && GF.isCaught(n.f.id));
+  // 도감 품목의 알람 · 즐겨찾기 대상: 시간제면 그 채집터(nodes.json), 아니면 품목 줄 자신(즐겨찾기만)
+  const alN = n => n.log ? (n.tn ? byId(n.tn) : null) : (!n.fish || n.lim ? n : null);
+  const favId = n => n.log && n.tn ? n.tn : n.id;
   const upOf = (n, now) => n.fish ? (GF ? GF.upPct(n, now) : { p: null }) : { p: Math.min(100, n.t.length * n.up / 1440 * 100), approx: false };
   const condOf = n => n.fish ? GF.condTbl(n.s) : `ET ${n.t.join(' · ')}시 · ${etUp(n.up)}`;
   const locKo = n => n.fish ? (n.name.ko || '') + ' ' + zoneKo(n) : zoneKo(n);
   const KO = new Intl.Collator('ko');
-  function tmTxt(s, now) { return s.none ? ['far', '30일 안엔 없음'] : s.on ? ['on', s.b - now > 3 * 864e5 ? '언제나' : `${dur(s.b - now)} 남음`] : [s.a - now <= SOON30 ? 'soon' : 'far', `${dur(s.a - now)} 뒤`]; }
+  function tmTxt(s, now) { return s.always ? ['al', '언제나'] : s.none ? ['far', '30일 안엔 없음'] : s.on ? ['on', s.b - now > 3 * 864e5 ? '언제나' : `${dur(s.b - now)} 남음`] : [s.a - now <= SOON30 ? 'soon' : 'far', `${dur(s.a - now)} 뒤`]; }
   function sortKey(n, k, now) {
-    if (k === 'next') { const s = stOf(n, now); return s.none ? 9e15 : s.on ? s.b - now - 1e13 : s.a - now; }
+    if (k === 'next') { const s = stOf(n, now); return s.always ? 5e15 : s.none ? 9e15 : s.on ? s.b - now - 1e13 : s.a - now; }
     if (k === 'up') return -(upOf(n, now).p || 0);
     if (k === 'got') return caught(n) ? 1 : 0;
     if (k === 'tg') return -(n.fish ? n.s.tg || 0 : 0);
     if (k === 'hs') return n.fish ? n.s.hs || 0 : 0;
     if (k === 'big') return n.fish && n.f.big ? 0 : 1;
-    if (k === 'kind') return n.fish ? 9 : KORD.indexOf(n.kind);
+    if (k === 'kind') return n.fish ? 9 : n.log ? LKO.indexOf(n.kind) : KORD.indexOf(n.kind);
     if (k === 'stars') return -(n.stars || 0);
-    if (k === 'lv') return n.lv || 0;
+    if (k === 'lv') return (n.lv || 0) * 10 + (n.stars || 0);
     if (k === 'name') return n._m[0].ko || '';
     if (k === 'bait' || k === 'det') return n.fish ? GF.baitKo(n) : '~' + (KIND[n.kind] ? KIND[n.kind][0] : '');
     if (k === 'loc') return locKo(n);
     if (k === 'cond') return condOf(n);
     return 0;
   }
+  const skOf = () => lgView() ? [F.gsk, F.gsd] : [F.sk, F.sd];
   function tSort(L, now) {
-    const k = F.sk, d = F.sd < 0 ? -1 : 1, v = new Map(L.map(n => [n, sortKey(n, k, now)])), nx = k === 'next' ? null : new Map(L.map(n => [n, sortKey(n, 'next', now)]));
+    const [k, sd] = skOf(), d = sd < 0 ? -1 : 1, v = new Map(L.map(n => [n, sortKey(n, k, now)])), nx = k === 'next' ? null : new Map(L.map(n => [n, sortKey(n, 'next', now)]));
     return L.slice().sort((a, b) => { const x = v.get(a), y = v.get(b); const c = typeof x === 'string' ? KO.compare(x, y) : x - y; return c * d || (nx ? nx.get(a) - nx.get(b) : 0); });
   }
-  const modeOf = L => { const f = L.filter(n => n.fish).length; return !f ? 'node' : f === L.length ? 'fsh' : 'mix'; };
+  const modeOf = L => { if (L.length && L.every(n => n.log)) return 'lg'; const f = L.filter(n => n.fish).length; return !f ? 'node' : f === L.length ? 'fsh' : 'mix'; };
   function tdHtml(c, n, now, s) {
     const f = n.fish, m = n._m, z = ZO(n.z);
     switch (c) {
       case 'sel': { const on = SEL.has(String(n.id)); return `<td class="c c-sel"><button type="button" class="tsel${on ? ' on' : ''}" data-sel="${n.id}" role="checkbox" aria-checked="${on}" aria-label="${esc(m[0].ko)} 고르기">${CK}</button></td>`; }
-      case 'ck': return f ? `<td class="c c-ck"><button type="button" class="tck${caught(n) ? ' on' : ''}" data-fck="${n.f.id}" aria-pressed="${caught(n)}" aria-label="${esc(m[0].ko)} 잡았어요" data-jtip="${caught(n) ? '잡은 표시 지우기' : '잡았으면 눌러 주세요'}">${CK}</button></td>` : '<td class="c c-ck"></td>';
-      case 'nm': return `<td class="c-nm"><div class="tn">${img(m[0].icon, 't')}<b>${esc(m[0].ko)}</b>${f && n.f.big ? '<span class="pl big">터주</span>' : ''}${!f && m.length > 1 ? `<span class="tmore" data-jtip="${esc(m.slice(1).map(x => x.ko).join(' · '))}">+${m.length - 1}</span>` : ''}</div></td>`;
+      case 'ck': if (n.log) { const d = caught(n); return `<td class="c c-ck"><button type="button" class="tck${d ? ' on' : ''}" data-ldn="${n.id}" aria-pressed="${d}" aria-label="${esc(m[0].ko)} 채집함" data-jtip="${d ? '채집함 표시 지우기' : '캤으면 눌러 주세요'}">${CK}</button></td>`; }
+        return f ? `<td class="c c-ck"><button type="button" class="tck${caught(n) ? ' on' : ''}" data-fck="${n.f.id}" aria-pressed="${caught(n)}" aria-label="${esc(m[0].ko)} 잡았어요" data-jtip="${caught(n) ? '잡은 표시 지우기' : '잡았으면 눌러 주세요'}">${CK}</button></td>` : '<td class="c c-ck"></td>';
+      case 'nm': return `<td class="c-nm"><div class="tn">${img(m[0].icon, 't')}<b>${esc(m[0].ko)}</b>${f && n.f.big ? '<span class="pl big">터주</span>' : ''}${n.log && m[0].collectable ? '<span class="pl unspoiled" data-jtip="소장품">소장품</span>' : ''}${!f && m.length > 1 ? `<span class="tmore" data-jtip="${esc(m.slice(1).map(x => x.ko).join(' · '))}">+${m.length - 1}</span>` : ''}</div></td>`;
       case 'tm': { const [k, t] = tmTxt(s, now); return `<td class="c-tm"><span class="tm ${k}" data-s data-tm>${t}</span></td>`; }
       case 'up': { const u = upOf(n, now); return `<td class="c-up"><div class="tup"${u.approx ? ' data-jtip="날씨 확률은 빼고 시간만으로 셌어요"' : ''}><i><s style="width:${u.p == null ? 0 : Math.max(2, u.p).toFixed(1)}%"></s></i><span>${u.p == null ? '—' : (u.approx ? '≈' : '') + (u.p >= 10 ? Math.round(u.p) : u.p.toFixed(1)) + '%'}</span></div></td>`; }
       case 'bait': return `<td class="c-bait">${f ? GF.chainTbl(n) : ''}</td>`;
@@ -489,8 +505,9 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       case 'cond': { const t = condOf(n); return `<td class="c-cond" title="${esc(t)}"><span class="tsub">${esc(t)}</span></td>`; }
       case 'kd': return `<td class="c c-kd">${f ? '' : kindPl(n)}</td>`;
       case 'st': return `<td class="c c-st">${n.stars ? `<span class="stars">${'★'.repeat(n.stars)}</span>` : '<span class="tsub">—</span>'}</td>`;
-      case 'lv': return `<td class="c c-lv"><span class="tsub">Lv ${n.lv}</span></td>`;
-      case 'act': return `<td class="c c-act"><div class="acts">${!f || n.lim ? bellBtn(n) : ''}${!f || n.lim ? starBtn(n) : ''}</div></td>`;
+      case 'lv': return `<td class="c c-lv"><span class="tsub">Lv ${n.lv}</span>${n.log && n.stars ? `<span class="stars">${'★'.repeat(n.stars)}</span>` : ''}</td>`;
+      case 'act': if (n.log) { const t = alN(n); return `<td class="c c-act"><div class="acts">${t ? bellBtn(t) : '<span class="nob" aria-hidden="true"></span>'}${starBtn(t || n)}</div></td>`; }
+        return `<td class="c c-act"><div class="acts">${!f || n.lim ? bellBtn(n) : ''}${!f || n.lim ? starBtn(n) : ''}</div></td>`;
     }
     return '<td></td>';
   }
@@ -498,14 +515,15 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   const m2Html = n => `<td class="c-m2">${n.fish ? `${GF.chainTbl(n)}${GF.tugPill(n.s)}<span class="tsub">${esc(n.name.ko || '')} · ${esc(zoneKo(n))}</span>` : `${kindPl(n)}${n.stars ? `<span class="stars">${'★'.repeat(n.stars)}</span>` : ''}<span class="tsub">Lv ${n.lv} · ${esc(zoneKo(n))} · X ${fmtC(n.x)} Y ${fmtC(n.y)}</span>`}</td>`;
   function trHtml(n, now, cols) {
     const s = stOf(n, now), cg = caught(n);
-    return `<tr class="gr${s.on ? ' now' : ''}${cg ? ' got' : ''}${SEL.has(String(n.id)) ? ' sel' : ''}" tabindex="0" data-id="${n.id}"${n.fish && n.sp_id != null ? ` data-sp="${n.sp_id}"` : ''} aria-label="${esc(n._m[0].ko)}">${cols.map(c => tdHtml(c, n, now, s)).join('')}${m2Html(n)}</tr>`;
+    return `<tr class="gr${s.on && !s.always ? ' now' : ''}${cg ? ' got' : ''}${SEL.has(String(n.id)) ? ' sel' : ''}" tabindex="0" data-id="${n.id}"${n.fish && n.sp_id != null ? ` data-sp="${n.sp_id}"` : ''} aria-label="${esc(n._m[0].ko)}">${cols.map(c => tdHtml(c, n, now, s)).join('')}${m2Html(n)}</tr>`;
   }
   // groups: [{ head?: html, zone?: id, rows: [...] }] → 표 하나 (구역 줄 + 줄들, 구역 안에서 정렬)
   function tableHtml(groups, now, o) {
     o = o || {};
     const all = groups.flatMap(g => g.rows), mode = o.mode || modeOf(all), cols = TCOL[mode];
-    const nmH = mode === 'fsh' ? '물고기' : mode === 'node' ? '품목' : '이름', locH = mode === 'fsh' ? '낚시터' : '위치';
-    const th = cols.map(c => { if (c === 'sel') return '<th class="c c-sel"><button type="button" class="tsel" data-selall role="checkbox" aria-checked="false" aria-label="보이는 줄 모두 고르기">' + CK + '</button></th>'; const [t, k] = TH[c], on = k && F.sk === k; return `<th class="c-${c}${['ck', 'big', 'tg', 'hs', 'kd', 'st', 'lv', 'act'].includes(c) ? ' c' : ''}"${on ? ` aria-sort="${F.sd < 0 ? 'descending' : 'ascending'}"` : ''}>${k ? `<button type="button" class="ths${on ? ' on' : ''}" data-sk="${k}">${c === 'nm' ? nmH : c === 'loc' ? locH : t}<i aria-hidden="true">${on ? (F.sd < 0 ? '▼' : '▲') : ''}</i></button>` : `<span>${t}</span>`}</th>`; }).join('');
+    const nmH = mode === 'fsh' ? '물고기' : mode === 'node' || mode === 'lg' ? '품목' : '이름', locH = mode === 'fsh' ? '낚시터' : '위치';
+    const [SK, SD] = skOf();
+    const th = cols.map(c => { if (c === 'sel') return '<th class="c c-sel"><button type="button" class="tsel" data-selall role="checkbox" aria-checked="false" aria-label="보이는 줄 모두 고르기">' + CK + '</button></th>'; const [t0, k] = TH[c], t = c === 'ck' && mode === 'lg' ? '채집함' : t0, on = k && SK === k; return `<th class="c-${c}${['ck', 'big', 'tg', 'hs', 'kd', 'st', 'lv', 'act'].includes(c) ? ' c' : ''}"${on ? ` aria-sort="${SD < 0 ? 'descending' : 'ascending'}"` : ''}>${k ? `<button type="button" class="ths${on ? ' on' : ''}" data-sk="${k}">${c === 'nm' ? nmH : c === 'loc' ? locH : t}<i aria-hidden="true">${on ? (SD < 0 ? '▼' : '▲') : ''}</i></button>` : `<span>${t}</span>`}</th>`; }).join('');
     const body = groups.map(g => (g.head ? `<tr class="zr"><td colspan="${cols.length + 1}">${g.head}</td></tr>` : '') + tSort(g.rows, now).slice(0, g.lim || 1e9).map(n => trHtml(n, now, cols)).join('')).join('');
     return `<div class="card gtw${o.cls ? ' ' + o.cls : ''}"><table class="gt gt-${mode}"><colgroup>${cols.map(c => `<col class="c-${c}">`).join('')}<col class="c-m2"></colgroup><thead><tr>${th}<th class="c-m2"></th></tr></thead><tbody>${body}</tbody></table>${o.more || ''}</div>`;
   }
@@ -526,34 +544,47 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   function selBar() {
     const bar = root && root.querySelector('.sbar'); if (!bar) return;
     const L = selNodes(), n = L.length; bar.hidden = !n; if (!n) return;
-    const AL = L.filter(x => !x.fish || x.lim), fav = AL.length && AL.every(x => FAV.has(x.id)), al = GA && AL.length && AL.every(x => GA.has(x.id)), fs = L.filter(x => x.fish), ck = fs.length && fs.every(x => GF.isCaught(x.f.id));
+    // 즐겨찾기: 채집터 · 시간제 물고기 · 도감 품목 전부 / 알람: 시간제만 (도감의 시간 제한 없는 품목은 건너뜀)
+    const FV = L.filter(x => x.log || !x.fish || x.lim), AN = L.map(alN).filter(Boolean), lg = L.filter(x => x.log);
+    const fav = FV.length && FV.every(x => FAV.has(favId(x))), al = GA && AN.length && AN.every(x => GA.has(x.id)), fs = L.filter(x => x.fish), ck = fs.length && fs.every(x => GF.isCaught(x.f.id)), dn = lg.length && lg.every(x => GL.isDone(x.id));
     bar.innerHTML = `<b class="sbn">${n}개 선택됨</b>
-      ${AL.length ? `<button type="button" class="sbb" data-sact="fav">${STAR.replace('width="16" height="16"', 'width="14" height="14"')}<span>${fav ? '즐겨찾기 빼기' : '즐겨찾기'}</span></button>` : ''}
-      ${AL.length && GA ? `<button type="button" class="sbb" data-sact="alarm" data-gabell="">${BELL.replace('width="16" height="16"', 'width="14" height="14"')}<span>${al ? '알람 빼기' : '알람 걸기'}</span></button>` : ''}
+      ${FV.length ? `<button type="button" class="sbb" data-sact="fav">${STAR.replace('width="16" height="16"', 'width="14" height="14"')}<span>${fav ? '즐겨찾기 빼기' : '즐겨찾기'}</span></button>` : ''}
+      ${(AN.length || lg.length) && GA ? `<button type="button" class="sbb" data-sact="alarm" data-gabell="">${BELL.replace('width="16" height="16"', 'width="14" height="14"')}<span>${al ? '알람 빼기' : '알람 걸기'}</span></button>` : ''}
       ${F.tab === 'log' && fs.length ? `<button type="button" class="sbb" data-sact="ck">${CK}<span>${ck ? '잡음 지우기' : '잡음 표시'}</span></button>` : ''}
+      ${lg.length ? `<button type="button" class="sbb" data-sact="ld">${CK}<span>${dn ? '채집함 지우기' : '채집함 표시'}</span></button>` : ''}
       <button type="button" class="sbb x2" data-sact="clr"><span>선택 해제</span></button>`;
   }
   let bulkCk = false;
   function selAct(k) {
-    const L = selNodes(), AL = L.filter(x => !x.fish || x.lim);
+    const L = selNodes();
     if (k === 'clr') { selClear(); return; }
     if (k === 'fav') {
-      if (AL.every(x => FAV.has(x.id))) { AL.forEach(x => FAV.delete(x.id)); toast(`${AL.length}개를 즐겨찾기에서 뺐어요`); }
-      else { const todo = AL.filter(x => !FAV.has(x.id)); todo.forEach(x => FAV.add(x.id)); toast(`${todo.length}개를 즐겨찾기에 넣었어요`); }
+      const ids = [...new Set(L.filter(x => x.log || !x.fish || x.lim).map(favId))];
+      if (ids.every(i => FAV.has(i))) { ids.forEach(i => FAV.delete(i)); toast(`${ids.length}개를 즐겨찾기에서 뺐어요`); }
+      else { const todo = ids.filter(i => !FAV.has(i)); todo.forEach(i => FAV.add(i)); toast(`${todo.length}개를 즐겨찾기에 넣었어요`); }
       saveFav(); const c = root.querySelector('[data-fc]'); if (c) { c.textContent = FAV.size; c.hidden = !FAV.size; }
       root.querySelectorAll('[data-fav]').forEach(b => { const on = FAV.has(+b.dataset.fav); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (b.classList.contains('star')) b.setAttribute('data-jtip', on ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'); });
       if (F.tab === 'fav') { const y = host.scrollTop; draw(false); host.scrollTop = y; } else selBar();
       return;
     }
     if (k === 'alarm' && GA) {
-      if (AL.every(x => GA.has(x.id))) { AL.forEach((x, i) => GA.remove(x.id, i < AL.length - 1)); toast(`${AL.length}곳 알람을 지웠어요`); }
-      else { const todo = AL.filter(x => !GA.has(x.id)); GA.addMany(todo); toast(todo.length > 1 ? `${todo.length}곳에 알람을 걸었어요` : '알람을 걸었어요'); }
+      const AN = [...new Map(L.map(alN).filter(Boolean).map(x => [x.id, x])).values()], skip = L.filter(x => x.log && !x.tn).length;
+      const sk = skip ? `시간 제한 없는 ${skip}개는 알람 없이 건너뛰었어요` : '';
+      if (!AN.length) { toast(sk); return; }
+      if (AN.every(x => GA.has(x.id))) { AN.forEach((x, i) => GA.remove(x.id, i < AN.length - 1)); toast(`${AN.length}곳 알람을 지웠어요`); }
+      else { const todo = AN.filter(x => !GA.has(x.id)); GA.addMany(todo); toast((todo.length > 1 ? `${todo.length}곳에 알람을 걸었어요` : '알람을 걸었어요') + (sk ? ' · ' + sk : '')); }
       selBar(); return;
     }
     if (k === 'ck' && GF) {
       const fs = L.filter(x => x.fish), on = !fs.every(x => GF.isCaught(x.f.id));
       bulkCk = true; try { fs.forEach(x => GF.setCaught(x.f.id, on)); } finally { bulkCk = false; }
       toast(on ? `${fs.length}마리를 잡았다고 표시했어요` : `${fs.length}마리의 잡은 표시를 지웠어요`);
+      const y = host.scrollTop; draw(false); host.scrollTop = y; selSync(); selBar();
+    }
+    if (k === 'ld' && GL) {
+      const lg = L.filter(x => x.log), on = !lg.every(x => GL.isDone(x.id));
+      bulkCk = true; try { GL.setDone(lg.map(x => x.id), on); } finally { bulkCk = false; }
+      toast(on ? `${lg.length}개를 채집함으로 표시했어요` : `${lg.length}개의 채집함 표시를 지웠어요`);
       const y = host.scrollTop; draw(false); host.scrollTop = y; selSync(); selBar();
     }
   }
@@ -574,7 +605,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const fxE = () => `<div class="chs" role="group" aria-label="확장팩 · 여러 개 고를 수 있어요">${[[-1, '전체']].concat(EXP.map((t, i) => [i, t])).map(([v, t]) => { const on = v < 0 ? !F.exp.length : F.exp.includes(v); return `<button type="button" class="ch${on ? ' on' : ''}" data-f="exp" data-v="${v}" aria-pressed="${on}">${t}</button>`; }).join('')}</div>`;
     host.innerHTML = `<div class="jgt"><div class="top"><div><h1>채집 도우미</h1><p class="lead">시간제 채집물이 언제 어디서 뜨는지 · 광부 · 원예가 · 어부</p></div>
       <div class="card clk"><div class="et" data-et>--:--</div><small>에오르제아 시간<br>현실 <b data-rt>--:--</b> · 1시간 = 현실 2분 55초</small></div></div>
-      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">🎣</span>' : k === 'crystal' ? '<span class="te" aria-hidden="true">💎</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}</nav>
+      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">📖</span>' : k === 'crystal' ? '<span class="te" aria-hidden="true">💎</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}</nav>
       <div class="card flt"${noFlt() ? ' hidden' : ''}>
         <div class="fg"><span>직업</span>${fx('job', [['min', '광부'], ['btn', '원예가'], ['fsh', '어부'], ['all', '전체']])}</div>
         <div class="fg"><span>확장팩</span>${fxE()}</div>
@@ -710,7 +741,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   // 떠 있는 것 목록이 바뀌었는지 (바뀌면 한 번만 다시 그림)
   const rowN = el => { const n = byId(el.dataset.id); return el.dataset.sp && n && GF ? GF.atSpot(n, +el.dataset.sp) : n; };
   function sigOf(now) { let s = ''; body.querySelectorAll('[data-id]').forEach(el => { const n = rowN(el); if (n) s += stOf(n, now).on ? '1' : '0'; }); return s; }
-  const idx = {}; const byId = id => +id >= FID ? (GF && GF.byId(id)) : idx[id] || (idx[id] = N.find(n => n.id === +id));
+  const idx = {}; const byId = id => +id >= 2000000 ? (GL && GL.ready() ? GL.byId(id) : null) : +id >= FID ? (GF && GF.byId(id)) : idx[id] || (idx[id] = N.find(n => n.id === +id));
   function upd(now) {
     if (!root) return;
     const e = root.querySelector('[data-et]'); if (e) e.textContent = etStr(now);
