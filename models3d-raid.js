@@ -723,7 +723,7 @@
       anims.push(t => { h.rotation.z = 0.1 * Math.sin(t * 0.9 + ph); h.rotation.x = 0.06 * Math.sin(t * 1.3 + ph); fing.forEach((f, i) => { f.rotation.x = 0.15 + 0.22 * Math.sin(t * 1.7 + i * 0.6 + ph); }); th.rotation.z = 0.15 * Math.sin(t * 1.7 + ph);
         dr.forEach((d, i) => { const q = (t * 0.55 + i * 0.25) % 1; d.position.set(Math.cos(i * 1.7) * 3.2 * k, (16 - q * 16) * k, 1 + Math.sin(i * 1.7) * 2 * k); }); });
       K.beast(); return { top: 24 * k, ls: 7 }; }
-    if (/^살아있는 액체:회오리$/.test(n)) { const k = Math.min(r, 14) / 14 * 1.7, segs = [], N = 5, Ht = 20 * k;
+    if (/^살아있는 액체:회오리$|용오름|waterspout/i.test(n)) { const k = Math.min(r, 14) / 14 * 1.7, segs = [], N = 5, Ht = 20 * k;
       K.noSh(add(new T.CircleGeometry(8 * k, 32), glowM(0x4aa8e0, 0.35), 0, 0.3, 0)).rotation.x = -Math.PI / 2; const foam = ring(K, 4 * k, 0.5 * k, glowM(0xf2fbff, 0.55), 0, 0.6, 0);
       for (let j = 0; j < N; j++) { const rb = (1.3 + j * 1.15) * k, rt = (1.3 + (j + 1) * 1.15) * k, hh = Ht / N + 0.4, m = new T.MeshStandardMaterial({ color: j % 2 ? 0x3a9ae0 : 0x2a7ac8, emissive: 0x123e7a, emissiveIntensity: 0.3, transparent: true, opacity: 0.82 - j * 0.05, roughness: 0.05, side: T.DoubleSide, depthWrite: false, flatShading: false });
         const s = K.noSh(add(new T.CylinderGeometry(rt, rb, hh, 22, 1, true), m, 0, j * Ht / N + hh / 2, 0)); segs.push(s); }
