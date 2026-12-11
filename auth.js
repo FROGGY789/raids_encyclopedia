@@ -281,6 +281,7 @@ dialog.jauth-d::backdrop{background:rgba(20,16,50,.32);-webkit-backdrop-filter:b
 html.jauth-nonotes x-dc,html.jauth-nonotes .nav-hov{display:none!important}
 .ja-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483646;padding:10px 16px;border-radius:999px;background:rgba(34,29,61,.92);color:#fff;font:600 13px/1.3 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 12px 30px -12px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
 .ja-toast.on{opacity:1}
+dialog .ja-toast{bottom:auto;top:18px}
 /* ---- 관리 ---- */
 dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px);max-height:none}
 .ja-adm{height:100%;display:flex;flex-direction:column;border-radius:24px;background:linear-gradient(160deg,rgba(239,234,255,.94),rgba(248,246,255,.95) 40%,rgba(238,244,255,.94));border:1px solid #fff;box-shadow:0 30px 80px -30px rgba(30,20,90,.55);overflow:hidden}
@@ -290,6 +291,7 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-tabs::-webkit-scrollbar{display:none}
 .ja-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:13px;font-weight:700;line-height:1;color:#4b4760;cursor:pointer;white-space:nowrap}
 .ja-tabs button.on{background:var(--ink);color:#fff}
+.ja-tabs button em[hidden]{display:none}
 .ja-tabs button em{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--no);color:#fff;font-style:normal;font-size:11px;line-height:1}
 .ja-x{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font:inherit;font-size:15px;line-height:1;cursor:pointer;color:var(--ink);flex:none}
 .ja-ab{flex:1;overflow:auto;padding:16px 18px 30px}
@@ -330,7 +332,7 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-tmp code{display:inline-flex;align-items:center;height:28px;padding:0 10px;margin:0 6px;border-radius:8px;background:#fff;border:1px solid #f0d58f;font:700 15px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;user-select:all}
 ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-size:13.5px}
 .ja-empty{padding:26px 10px;text-align:center;color:var(--sub);font-size:13.5px}
-@media (max-width:760px){.ja-people{grid-template-columns:minmax(0,1fr)}.ja-ah{padding:12px 12px 10px}.ja-ab{padding:12px 10px 26px}.ja-sec{padding:12px}.ja-tri button{width:30px}.ja-mx td:first-child{min-width:150px}.ja-t th,.ja-t td{padding:7px 6px}}
+@media (max-width:760px){.ja-tabs{order:3;flex:1 1 100%}.ja-mx th:first-child,.ja-mx td:first-child{position:sticky;left:0;z-index:1;background:#fcfbff}.ja-mx tr.g td:first-child{background:#f6f3ff}.ja-people{grid-template-columns:minmax(0,1fr)}.ja-ah{padding:12px 12px 10px}.ja-ab{padding:12px 10px 26px}.ja-sec{padding:12px}.ja-tri button{width:30px}.ja-mx td:first-child{min-width:150px}.ja-t th,.ja-t td{padding:7px 6px}}
 @media (max-width:420px){.ja-card{padding:18px 16px}.ja-pair select{width:96px}}
 `;
   let cssOn = false;
@@ -597,7 +599,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     let ov = Object.assign({}, r.overrides);
     const val = k => u.owner ? 'w' : (ov[k] || base[k]);
     const draw = (tmp) => {
-      box.innerHTML = `<div class="ja-user"><span class="ja-av" aria-hidden="true">${esc(u.nick.slice(0, 1))}</span><div><b>${esc(u.nick)}</b> @ ${esc(u.server)} ${roleChip(u)}${u.status === 'suspended' ? ' <span class="ja-chip r">정지</span>' : ''}<div class="ja-sub" style="margin:3px 0 0">마지막 접속 ${fmtD(u.last_login)} · 가입 ${fmtD(u.created_at)}${u.memo ? ' · ' + esc(u.memo) : ''}</div></div></div>
+      box.innerHTML = `<div class="ja-user"><span class="ja-av" aria-hidden="true">${esc(u.nick.slice(0, 1))}</span><div><b>${esc(u.nick)}</b> @ ${esc(u.server)} ${roleChip(u)}${u.status === 'suspended' ? ' <span class="ja-chip r">정지</span>' : ''}<div class="ja-sub" style="margin:3px 0 0">마지막 접속 ${u.last_login ? fmtD(u.last_login) : '아직 없어요'} · 가입 ${fmtD(u.created_at)}${u.memo ? ' · ' + esc(u.memo) : ''}</div></div></div>
         ${u.owner ? '<p class="ja-sub">주인 계정은 모든 칸이 「쓰기」예요.</p>' : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px"><span class="ja-sub" style="margin:0">역할</span><select class="ja-role" aria-label="역할"${W && !self ? '' : ' disabled'} style="width:120px;height:32px;font-size:13px">${R.roles.filter(x => x !== 'staff' || meOwner() || u.role === 'staff').map(x => `<option value="${x}"${x === u.role ? ' selected' : ''}>${esc(R.role_ko[x])}</option>`).join('')}</select></div>
         <p class="ja-sub">주황 테두리 = 역할 기본값과 다르게 바꾼 칸 · 누르면 바로 저장돼요</p>`}
         <div class="ja-scroll"><table class="ja-t ja-mx"><thead><tr><th>탭</th><th class="c">이 사람</th><th class="c">${esc(R.role_ko[u.role] || u.role)} 기본</th></tr></thead><tbody>
