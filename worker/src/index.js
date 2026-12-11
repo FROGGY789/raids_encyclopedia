@@ -3,54 +3,57 @@
  * 사이트(정적 파일)는 그대로 GitHub Pages 에 있고, 이 Worker 는 「누가 들어올 수 있나 · 무엇을 볼 수 있나」만 맡아요.
  * - 비밀번호: PBKDF2-SHA256 (사람마다 다른 salt) · 비교는 일정 시간 비교
  * - 로그인 표: HMAC 서명 토큰 (비밀값 SESSION_SECRET) · 30일 · 요청마다 확인 (정지된 계정 · 비밀번호 초기화 뒤 옛 토큰은 거절)
- * - 첫 운영자: 비밀값 OWNER_SETUP_CODE 를 가입할 때 같이 넣으면 바로 운영진(주인)
- * - 공격대 기록 열쇠: 비밀값 SQUAD_KEY (base64) · 「공격대」를 볼 수 있는 사람에게만 /api/me 로 내려줌
- * 비밀값은 코드에 없어요. `wrangler secret put` 으로만 넣어요 (worker/README.md).
+ * - 첫 운영자: 비밀값 OWNER_SETUP_CODE 를 가입할 때 같이 넣으면 바로 주인
+ * - 역할: 주인(is_owner) · 수호자(기본) + 공대마다 공대원 / 공대장 (users.squads = {"공대id":"member"|"lead"})
+ * - 공대 열쇠: 공대마다 따로. 비밀값 SQUAD_SEED 에서 HMAC-SHA256(SQUAD_SEED, 'jamkeon-squad-v1:' + 공대id) 로 만듦
+ *   /api/me 는 그 사람이 속한 공대의 열쇠만 내려줌 · 주인은 전부 + 예전 공용 열쇠(SQUAD_KEY, 옮기기용)
+ * 비밀값은 코드에 없어요. 대시보드(Settings › Variables and Secrets) 또는 `wrangler secret put` 으로만 넣어요 (worker/README.md).
  */
 
-export const ROLES = ['visitor', 'member', 'staff'];
-export const ROLE_KO = { visitor: '방문자', member: '공대원', staff: '운영진' };
+export const ROLES = ['guard', 'sqm', 'sql'];
+export const ROLE_KO = { guard: '수호자', sqm: '공대원', sql: '공대장' };
+export const SQ_ROLES = ['sqm', 'sql'];          // 기록 범위는 공대 역할에만
+const SQ_OF = { member: 'sqm', lead: 'sql' };   // users.squads 값 → 권한 표 열
 export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜리르'];
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
- * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [방문자, 공대원, 운영진] 기본값 (h 숨김 · v 보기 · w 쓰기) */
+ * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
+ * 공대원 · 공대장 열은 그 공대에 하나라도 속한 사람에게 더해져요 (가장 넓은 값). 공격대에 전투 담기는 주인만 (표에 없음) */
 export const PERMS = [
   { k: 'notes', g: 1, t: '공략' },
   { k: 'notes.view', p: 'notes', t: '토벌전·레이드 공략 보기', d: ['v', 'v', 'v'] },
   { k: 'notes.3d', p: 'notes', t: '3D 공략 재생', d: ['v', 'v', 'v'] },
   { k: 'review', g: 1, t: '회초리' },
-  { k: 'review.squad', p: 'review', t: '공격대', d: ['v', 'v', 'w'] },
-  { k: 'fight.basic', p: 'review.squad', t: '공격대 › 개요·분석·딜량·치유량', d: ['v', 'v', 'v'] },
+  { k: 'review.squad', p: 'review', t: '공격대 (내가 속한 공대만)', d: ['h', 'v', 'v'] },
+  { k: 'fight.basic', p: 'review.squad', t: '공격대 › 전투 리포트·개인 코칭', d: ['h', 'v', 'v'] },
   { k: 'fight.timeline', p: 'review.squad', t: '공격대 › 타임라인·리플레이', d: ['h', 'v', 'v'] },
   { k: 'fight.tutor', p: 'review.squad', t: '공격대 › 1:1 과외 (단기속성반·장기집중반)', d: ['h', 'v', 'v'] },
-  { k: 'fight.fb', p: 'review.squad', t: '공격대 › 파티 피드백', d: ['h', 'v', 'w'] },
+  { k: 'fight.fb', p: 'review.squad', t: '공격대 › 파티 피드백', d: ['h', 'v', 'v'] },
   { k: 'fight.prog', p: 'review.squad', t: '공격대 › 공대 발전노트', d: ['h', 'v', 'v'] },
   { k: 'review.board', p: 'review', t: '전략게시판', d: ['h', 'v', 'w'] },
-  { k: 'review.dash', p: 'review', t: '대시보드', d: ['h', 'v', 'v'] },
-  { k: 'review.logs', p: 'review', t: '내 기록 (ACT 연결)', d: ['h', 'w', 'w'] },
-  { k: 'review.live', p: 'review', t: '설정 › 실시간', d: ['h', 'w', 'w'] },
+  { k: 'review.dash', p: 'review', t: '대시보드 (내가 속한 공대만)', d: ['h', 'v', 'v'] },
+  { k: 'review.logs', p: 'review', t: '내 기록 (ACT 연결)', d: ['h', 'h', 'h'] },
+  { k: 'review.live', p: 'review', t: '설정 › 실시간', d: ['h', 'h', 'h'] },
   { k: 'review.share', p: 'review', t: '피드백 공유 링크 만들기', d: ['h', 'h', 'w'] },
   { k: 'market', g: 1, t: '장터' },
   { k: 'market.price', p: 'market', t: '시세 검색', d: ['v', 'v', 'v'] },
-  { k: 'market.craft', p: 'market', t: '제작 수익', d: ['h', 'v', 'v'] },
-  { k: 'market.gather', p: 'market', t: '채집', d: ['h', 'v', 'v'] },
-  { k: 'market.exchange', p: 'market', t: '교환', d: ['h', 'v', 'v'] },
-  { k: 'market.track', p: 'market', t: '재료 트래킹', d: ['h', 'v', 'v'] },
-  { k: 'market.favcart', p: 'market', t: '즐겨찾기 · 장바구니', d: ['h', 'w', 'w'] },
-  { k: 'market.set', p: 'market', t: '내 설정 (직업 레벨)', d: ['h', 'w', 'w'] },
+  { k: 'market.craft', p: 'market', t: '제작 수익', d: ['v', 'v', 'v'] },
+  { k: 'market.gather', p: 'market', t: '채집', d: ['v', 'v', 'v'] },
+  { k: 'market.exchange', p: 'market', t: '교환', d: ['v', 'v', 'v'] },
+  { k: 'market.track', p: 'market', t: '재료 트래킹', d: ['v', 'v', 'v'] },
+  { k: 'market.favcart', p: 'market', t: '즐겨찾기 · 장바구니', d: ['w', 'w', 'w'] },
+  { k: 'market.set', p: 'market', t: '내 설정 (직업 레벨)', d: ['w', 'w', 'w'] },
   { k: 'admin', g: 1, t: '관리' },
-  { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] },
-  { k: 'squad.edit', p: 'admin', t: '공격대에 담기 · 지우기', d: ['h', 'h', 'w'] }
+  { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
 ];
 export const LEAVES = PERMS.filter(p => !p.g).map(p => p.k);
 
-/* 기록 범위: 탭을 볼 수 있어도 「어떤 기록」을 보는지 */
+/* 기록 범위 (공대원 · 공대장만): 탭을 볼 수 있어도 「누구의 점수 · 과외」를 보는지. d: [공대원, 공대장] */
 export const SCOPES = [
-  { k: 'squad', t: '공격대 기록', o: [['summary', '공대 카드만 (요약)'], ['all', '전부']], d: ['summary', 'all', 'all'] },
-  { k: 'tutor', t: '다른 사람 1:1 과외', o: [['none', '안 보임'], ['mine', '내 것만'], ['all', '전부']], d: ['none', 'mine', 'all'] },
-  { k: 'score', t: '점수·순위', o: [['none', '안 보임'], ['party', '파티 평균만'], ['all', '전부']], d: ['none', 'party', 'all'] }
+  { k: 'score', t: '점수 (개인 점수 · 순위)', o: [['mine', '내 점수만'], ['all', '공대원 전부']], d: ['mine', 'all'] },
+  { k: 'tutor', t: '1:1 과외 · 개인 코칭', o: [['mine', '내 것만'], ['all', '공대원 전부']], d: ['mine', 'all'] }
 ];
 
 export const DEFAULT_ITER = 30000;          // PBKDF2 반복 횟수 (무료 요금제 CPU 10ms 안쪽 · 사람마다 저장돼서 나중에 올려도 됨)
@@ -113,7 +116,7 @@ async function readToken(env, t) {
 async function getSetting(env, k) { const r = await env.DB.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first(); if (!r) return null; try { return JSON.parse(r.v); } catch (e) { return null; } }
 async function putSetting(env, k, v) { await env.DB.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify(v)).run(); }
 export function defaultMatrix() { const o = {}; ROLES.forEach((r, i) => { o[r] = {}; PERMS.forEach(p => { if (!p.g) o[r][p.k] = p.d[i]; }); }); return o; }
-export function defaultScopes() { const o = {}; ROLES.forEach((r, i) => { o[r] = {}; SCOPES.forEach(s => { o[r][s.k] = s.d[i]; }); }); return o; }
+export function defaultScopes() { const o = {}; SQ_ROLES.forEach((r, i) => { o[r] = {}; SCOPES.forEach(s => { o[r][s.k] = s.d[i]; }); }); return o; }
 function cleanMatrix(m) {
   const d = defaultMatrix(), o = {};
   ROLES.forEach(r => { o[r] = {}; LEAVES.forEach(k => { const v = m && m[r] && m[r][k]; o[r][k] = LV.includes(v) ? v : d[r][k]; }); });
@@ -121,21 +124,49 @@ function cleanMatrix(m) {
 }
 function cleanScopes(m) {
   const d = defaultScopes(), o = {};
-  ROLES.forEach(r => { o[r] = {}; SCOPES.forEach(s => { const v = m && m[r] && m[r][s.k]; o[r][s.k] = s.o.some(x => x[0] === v) ? v : d[r][s.k]; }); });
+  SQ_ROLES.forEach(r => { o[r] = {}; SCOPES.forEach(s => { const v = m && m[r] && m[r][s.k]; o[r][s.k] = s.o.some(x => x[0] === v) ? v : d[r][s.k]; }); });
   return o;
 }
 function cleanOverrides(m) { const o = {}; if (m && typeof m === 'object') LEAVES.forEach(k => { if (LV.includes(m[k])) o[k] = m[k]; }); return o; }
-const matrix = async env => cleanMatrix(await getSetting(env, 'roles'));
-const scopes = async env => cleanScopes(await getSetting(env, 'scopes'));
+// 설정 이름에 2 를 붙임: 예전(방문자 · 공대원 · 운영진) 표는 새 역할과 맞지 않아 쓰지 않아요
+const matrix = async env => cleanMatrix(await getSetting(env, 'roles2'));
+const scopes = async env => cleanScopes(await getSetting(env, 'scopes2'));
 const parseJ = (s, d) => { try { const v = JSON.parse(s || ''); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } };
 
+/* 공대 소속 {공대id: 'member'|'lead'} — 모르는 값 · 이상한 id 는 버림 */
+const GID = /^[A-Za-z0-9_-]{1,40}$/;
+export function cleanSquads(m) { const o = {}; if (m && typeof m === 'object' && !Array.isArray(m)) Object.keys(m).slice(0, 60).forEach(g => { if (GID.test(g) && (m[g] === 'member' || m[g] === 'lead')) o[g] = m[g]; }); return o; }
+const squadsOf = u => cleanSquads(parseJ(u.squads, {}));
+const RANK = { h: 0, v: 1, w: 2 };
+// 역할 기본값: 수호자 열 + (공대원인 공대가 있으면) 공대원 열 + (공대장인 공대가 있으면) 공대장 열 중 가장 넓은 값
+export function baseOf(u, M) {
+  const cols = [M.guard], sq = Object.values(squadsOf(u));
+  if (sq.includes('member')) cols.push(M.sqm);
+  if (sq.includes('lead')) cols.push(M.sql);
+  const o = {}; LEAVES.forEach(k => { o[k] = cols.reduce((m, c) => (RANK[c[k]] > RANK[m] ? c[k] : m), 'h'); });
+  return o;
+}
 export function effective(u, M) {
   const o = {};
   if (u.is_owner) { LEAVES.forEach(k => { o[k] = 'w'; }); return o; }
-  const base = M[u.role] || M.visitor, ov = cleanOverrides(parseJ(u.overrides, {}));
+  const base = baseOf(u, M), ov = cleanOverrides(parseJ(u.overrides, {}));
   LEAVES.forEach(k => { o[k] = ov[k] || base[k]; });
   return o;
 }
+
+/* ---------- 공대 열쇠 ---------- */
+// 공대마다 다른 AES-256 열쇠 = HMAC-SHA256(SQUAD_SEED, 'jamkeon-squad-v1:' + 공대id). SQUAD_SEED 는 아무에게도 내려가지 않는 비밀값
+const seedOk = env => !!(env.SQUAD_SEED && String(env.SQUAD_SEED).length >= 16);
+export async function squadKey(env, gid) {
+  if (!seedOk(env) || !GID.test(String(gid))) return null;
+  const k = await crypto.subtle.importKey('raw', te.encode(String(env.SQUAD_SEED)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64(new Uint8Array(await crypto.subtle.sign('HMAC', k, te.encode('jamkeon-squad-v1:' + gid))));
+}
+async function keysFor(env, ids) { const o = {}; for (const g of ids) { const k = await squadKey(env, g); if (k) o[g] = k; } return o; }
+// 공대 목록 (이름 · id) — 주인 브라우저가 공격대 데이터를 읽을 때 맞춰 둠
+const GROUPS_K = 'squad_groups';
+function cleanGroups(a) { const seen = new Set(), out = []; (Array.isArray(a) ? a : []).forEach(g => { const id = g && String(g.id || ''); if (!GID.test(id) || seen.has(id)) return; seen.add(id); out.push({ id, name: String(g.name == null ? '' : g.name).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 30) || id }); }); return out.slice(0, 60); }
+const groupsOf = async env => cleanGroups(await getSetting(env, GROUPS_K));
 
 /* ---------- 시도 횟수 제한 (D1 숫자 칸) ---------- */
 async function limited(env, keys, max) {
@@ -164,7 +195,7 @@ function cleanServer(s) { if (!SERVERS.includes(s)) throw bad('server', '서버�
 function cleanPw(p) { const s = String(p == null ? '' : p); if (s.length < 8 || s.length > 72) throw bad('password', '비밀번호는 8~72자로 정해 주세요'); return s; }
 const userById = (env, id) => env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
 function pub(u) {
-  return { id: u.id, nick: u.nick, server: u.server, role: u.role, status: u.status, owner: !!u.is_owner, memo: u.memo || '',
+  return { id: u.id, nick: u.nick, server: u.server, role: ROLES.includes(u.role) ? u.role : 'guard', squads: squadsOf(u), status: u.status, owner: !!u.is_owner, memo: u.memo || '',
     created_at: u.created_at, last_login: u.last_login, must_change: !!u.must_change, overrides: Object.keys(cleanOverrides(parseJ(u.overrides, {}))).length };
 }
 const iterOf = env => { const n = parseInt(env.PBKDF2_ITER, 10); return n >= 10000 && n <= MAX_ITER ? n : DEFAULT_ITER; };
@@ -190,6 +221,9 @@ function guard(me, target, self) {
   if (target.is_owner && !me.is_owner) throw new HttpError(403, 'forbidden', '주인 계정은 주인만 바꿀 수 있어요');
   if (self && target.id === me.id) throw bad('self', '내 계정에는 할 수 없어요');
 }
+
+// 알고 있는 공대만 (공대 목록이 아직 없으면 id 모양만 확인)
+async function knownSquads(env, m) { const sq = cleanSquads(m), G = await groupsOf(env); if (G.length) Object.keys(sq).forEach(g => { if (!G.some(x => x.id === g)) delete sq[g]; }); return sq; }
 
 /* ---------- 요청 처리 ---------- */
 function allowedOrigin(env, o) {
@@ -225,8 +259,8 @@ const routes = {
     const k = nickKey(nick, server);
     if (await env.DB.prepare('SELECT id FROM users WHERE nick_key = ?').bind(k).first()) throw new HttpError(409, 'taken', '이미 신청했거나 가입한 닉네임이에요');
     const h = await hashPw(pw, iterOf(env));
-    const r = await env.DB.prepare('INSERT INTO users (nick, server, nick_key, pw_hash, pw_salt, pw_iter, role, status, is_owner, memo, created_at, prefs, overrides, token_ver, must_change) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0) RETURNING *')
-      .bind(nick, server, k, h.hash, h.salt, h.iter, owner ? 'staff' : 'member', owner ? 'active' : 'pending', owner ? 1 : 0, memo, now(), '{}', '{}').first();
+    const r = await env.DB.prepare("INSERT INTO users (nick, server, nick_key, pw_hash, pw_salt, pw_iter, role, status, is_owner, memo, created_at, prefs, overrides, squads, token_ver, must_change) VALUES (?, ?, ?, ?, ?, ?, 'guard', ?, ?, ?, ?, '{}', '{}', '{}', 0, 0) RETURNING *")
+      .bind(nick, server, k, h.hash, h.salt, h.iter, owner ? 'active' : 'pending', owner ? 1 : 0, memo, now()).first();
     return { token: await makeToken(env, r), status: r.status, user: pub(r) };
   },
   /* 로그인 */
@@ -238,19 +272,28 @@ const routes = {
     const pw = String(j.password || '').slice(0, 200);
     const ok = u ? await checkPw(pw, u) : (await pbkdf2(pw, new Uint8Array(16), iterOf(env)), false); // 없는 이름도 같은 시간
     if (!ok) { await bump(env, 'ip:' + ip, 900); await bump(env, 'nk:' + k, 900); throw new HttpError(401, 'wrong', '닉네임 · 서버 · 비밀번호를 다시 확인해 주세요'); }
-    if (u.status === 'suspended') throw new HttpError(403, 'suspended', '정지된 계정이에요. 운영진에게 물어봐 주세요');
+    if (u.status === 'suspended') throw new HttpError(403, 'suspended', '정지된 계정이에요. 주인에게 물어봐 주세요');
     await clearHits(env, 'nk:' + k);
     await env.DB.prepare('UPDATE users SET last_login = ? WHERE id = ?').bind(now(), u.id).run();
     return { token: await makeToken(env, u), status: u.status, user: pub(u) };
   },
-  /* 나 (권한 표 · 기록 범위 · 공격대 열쇠) */
+  /* 나 (권한 표 · 기록 범위 · 내 공대 · 내 공대 열쇠) */
   'GET /api/me': async (env, req) => {
     const u = await auth(env, req, true);
     if (u.status === 'pending') return { status: 'pending', user: pub(u) };
-    const P = effective(u, await matrix(env)), S = (await scopes(env))[u.is_owner ? 'staff' : u.role] || {};
+    const P = effective(u, await matrix(env)), SC = await scopes(env), G = await groupsOf(env), sq = squadsOf(u);
     const squad = P['review.squad'] !== 'h';
-    const out = { status: 'active', user: pub(u), perms: P, scopes: S, squad, prefs: parseJ(u.prefs, {}) };
-    if (squad && env.SQUAD_KEY) out.squad_key = String(env.SQUAD_KEY).trim();
+    const out = { status: 'active', user: pub(u), perms: P, scopes: SC, squads: u.is_owner ? {} : sq, squad, prefs: parseJ(u.prefs, {}), seed_ok: seedOk(env) };
+    if (u.is_owner) {
+      // 주인: 모든 공대 열쇠 + 예전 공용 열쇠(옮기기 · 옮기기 전 읽기용)
+      out.groups = G; out.squad_keys = await keysFor(env, G.map(g => g.id));
+      if (env.SQUAD_KEY) out.legacy_key = String(env.SQUAD_KEY).trim();
+    } else {
+      // 나머지: 내가 속한 공대만 (공격대를 숨긴 사람은 열쇠도 없음)
+      const mine = Object.keys(sq);
+      out.groups = G.filter(g => mine.includes(g.id)).concat(mine.filter(id => !G.some(g => g.id === id)).map(id => ({ id, name: id })));
+      out.squad_keys = squad ? await keysFor(env, mine) : {};
+    }
     const t = now(); if (!u.last_login || t - u.last_login > 3600) await env.DB.prepare('UPDATE users SET last_login = ? WHERE id = ?').bind(t, u.id).run();
     return out;
   },
@@ -284,10 +327,10 @@ const routes = {
   'POST /api/admin/approve': async (env, req) => {
     const me = await adminOf(env, req, true), j = await body(req), u = await userById(env, +j.id);
     guard(me, u); if (u.status !== 'pending') throw bad('state', '대기 중인 신청만 수락할 수 있어요');
-    if (!ROLES.includes(j.role)) throw bad('role', '역할을 골라 주세요');
-    if (j.role === 'staff' && !me.is_owner) throw new HttpError(403, 'forbidden', '운영진은 주인만 정할 수 있어요');
-    await env.DB.prepare("UPDATE users SET status = 'active', role = ?, approved_by = ? WHERE id = ?").bind(j.role, me.id, u.id).run();
-    return { ok: true };
+    // 수락하면 수호자 · 공대는 골라서 같이 (없으면 소속 없음)
+    const sq = await knownSquads(env, j.squads);
+    await env.DB.prepare("UPDATE users SET status = 'active', role = 'guard', squads = ?, approved_by = ? WHERE id = ?").bind(JSON.stringify(sq), me.id, u.id).run();
+    return { ok: true, squads: sq };
   },
   'POST /api/admin/reject': async (env, req) => {
     const me = await adminOf(env, req, true), j = await body(req), u = await userById(env, +j.id);
@@ -297,38 +340,47 @@ const routes = {
   },
   'GET /api/admin/users': async (env, req) => {
     await adminOf(env, req);
-    const r = await env.DB.prepare("SELECT * FROM users WHERE status != 'pending' ORDER BY is_owner DESC, role DESC, nick").all();
+    const r = await env.DB.prepare("SELECT * FROM users WHERE status != 'pending' ORDER BY is_owner DESC, nick").all();
     return { users: (r.results || []).map(pub) };
   },
   'GET /api/admin/user': async (env, req, url) => {
     await adminOf(env, req);
     const u = await userById(env, +url.searchParams.get('id')); if (!u) throw new HttpError(404, 'nouser', '그런 사람이 없어요');
-    return { user: pub(u), overrides: cleanOverrides(parseJ(u.overrides, {})), perms: effective(u, await matrix(env)) };
+    const M = await matrix(env);
+    return { user: pub(u), overrides: cleanOverrides(parseJ(u.overrides, {})), perms: effective(u, M), base: baseOf(u, M) };
   },
   'GET /api/admin/roles': async (env, req) => {
     await adminOf(env, req);
-    return { roles: ROLES, role_ko: ROLE_KO, perms: PERMS, scope_defs: SCOPES, matrix: await matrix(env), scopes: await scopes(env), defaults: defaultMatrix(), default_scopes: defaultScopes() };
+    return { roles: ROLES, role_ko: ROLE_KO, scope_roles: SQ_ROLES, perms: PERMS, scope_defs: SCOPES, matrix: await matrix(env), scopes: await scopes(env), defaults: defaultMatrix(), default_scopes: defaultScopes(), groups: await groupsOf(env) };
   },
   'PUT /api/admin/roles': async (env, req) => {
     await adminOf(env, req, true); const j = await body(req);
-    if (j.matrix) await putSetting(env, 'roles', cleanMatrix(j.matrix));
-    if (j.scopes) await putSetting(env, 'scopes', cleanScopes(j.scopes));
+    if (j.matrix) await putSetting(env, 'roles2', cleanMatrix(j.matrix));
+    if (j.scopes) await putSetting(env, 'scopes2', cleanScopes(j.scopes));
     return { matrix: await matrix(env), scopes: await scopes(env) };
   },
   'PUT /api/admin/overrides': async (env, req) => {
     const me = await adminOf(env, req, true), j = await body(req), u = await userById(env, +j.id);
     guard(me, u);
-    const ov = cleanOverrides(j.overrides), base = (await matrix(env))[u.role] || {};
+    const ov = cleanOverrides(j.overrides), base = baseOf(u, await matrix(env));
     Object.keys(ov).forEach(k => { if (ov[k] === base[k]) delete ov[k]; }); // 역할 기본값과 같으면 따로 안 둠
     await env.DB.prepare('UPDATE users SET overrides = ? WHERE id = ?').bind(JSON.stringify(ov), u.id).run();
     return { overrides: ov };
   },
-  'POST /api/admin/role': async (env, req) => {
+  /* 사람별 공대 소속 {공대id: 'member' 공대원 | 'lead' 공대장} — 빠진 공대는 「소속 아님」 */
+  'POST /api/admin/squads': async (env, req) => {
     const me = await adminOf(env, req, true), j = await body(req), u = await userById(env, +j.id);
-    guard(me, u, true); if (!ROLES.includes(j.role)) throw bad('role', '역할을 골라 주세요');
-    if ((j.role === 'staff' || u.role === 'staff') && !me.is_owner) throw new HttpError(403, 'forbidden', '운영진은 주인만 정할 수 있어요');
-    await env.DB.prepare('UPDATE users SET role = ? WHERE id = ?').bind(j.role, u.id).run();
-    return { ok: true };
+    guard(me, u); if (u.is_owner) throw bad('owner', '주인은 모든 공대를 볼 수 있어요');
+    const sq = await knownSquads(env, j.squads);
+    await env.DB.prepare('UPDATE users SET squads = ? WHERE id = ?').bind(JSON.stringify(sq), u.id).run();
+    return { ok: true, squads: sq };
+  },
+  /* 공대 목록 맞추기 (주인 브라우저가 공격대 데이터를 읽을 때) → 공대마다 열쇠를 같이 돌려줌 (주인만) */
+  'PUT /api/admin/groups': async (env, req) => {
+    const me = await auth(env, req), j = await body(req);
+    if (!me.is_owner) throw new HttpError(403, 'forbidden', '주인만 할 수 있어요');
+    const G = cleanGroups(j.groups); await putSetting(env, GROUPS_K, G);
+    return { groups: G, squad_keys: await keysFor(env, G.map(g => g.id)), seed_ok: seedOk(env) };
   },
   'POST /api/admin/suspend': async (env, req) => {
     const me = await adminOf(env, req, true), j = await body(req), u = await userById(env, +j.id);

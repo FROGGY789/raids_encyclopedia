@@ -1,13 +1,15 @@
 // 계정 서버 로컬 시험: node --no-warnings worker/test/worker.test.mjs
-// 가입 → 대기 → 주인 수락 → 로그인 → me → 사람별 권한 → 정지 → 비밀번호 초기화 → 시도 제한
+// 가입 → 대기 → 주인 수락 → 로그인 → me → 공대 · 공대 열쇠 → 사람별 권한 → 정지 → 비밀번호 초기화 → 시도 제한 → 예전 역할 옮기기
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import worker, { PERMS, LEAVES } from '../src/index.js';
+import { readFileSync } from 'node:fs';
+import { webcrypto as wc } from 'node:crypto';
+import worker, { PERMS, LEAVES, squadKey } from '../src/index.js';
 import { makeD1 } from './d1-shim.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const env = { DB: makeD1(path.join(dir, '..', 'schema.sql')), SESSION_SECRET: 'test-secret-0123456789abcdef', OWNER_SETUP_CODE: 'owner-code-test', SQUAD_KEY: 'dGVzdC1zcXVhZC1rZXktMzJieXRlcy0wMTIzNDU2Nzg=' };
+const env = { DB: makeD1(path.join(dir, '..', 'schema.sql')), SESSION_SECRET: 'test-secret-0123456789abcdef', OWNER_SETUP_CODE: 'owner-code-test', SQUAD_KEY: 'dGVzdC1zcXVhZC1rZXktMzJieXRlcy0wMTIzNDU2Nzg=', SQUAD_SEED: 'test-squad-seed-0123456789abcdef' };
 const ORIGIN = 'https://froggy789.github.io';
 let ip = 1;
 async function call(method, p, data, token, extra) {
@@ -32,7 +34,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓', m);
 { const bad = await call('POST', '/api/signup', { nick: '피토', server: '모그리', password: 'ownerpass1', setup_code: 'nope' });
   ok(bad.s === 400 && bad.j.error === 'code', '틀린 운영자 코드는 거절'); }
 const own = await call('POST', '/api/signup', { nick: '피토', server: '모그리', password: 'ownerpass1', setup_code: 'owner-code-test' });
-ok(own.s === 200 && own.j.status === 'active' && own.j.user.owner && own.j.user.role === 'staff', '운영자 코드 가입 → 바로 운영진(주인)');
+ok(own.s === 200 && own.j.status === 'active' && own.j.user.owner && own.j.user.role === 'guard', '운영자 코드 가입 → 바로 주인');
 const OT = own.j.token;
 
 // 일반 가입 → 대기
@@ -45,7 +47,7 @@ ok(su.s === 200 && su.j.status === 'pending', '가입 신청 → 대기');
   const sv = await call('POST', '/api/signup', { nick: '서버없음', server: '없는서버', password: '12345678' });
   ok(sv.s === 400, '없는 서버 거절'); }
 { const me = await call('GET', '/api/me', null, su.j.token);
-  ok(me.s === 200 && me.j.status === 'pending' && !me.j.perms && !me.j.squad_key, '대기 중 me → 권한·열쇠 없음');
+  ok(me.s === 200 && me.j.status === 'pending' && !me.j.perms && !me.j.squad_keys && !me.j.legacy_key, '대기 중 me → 권한·열쇠 없음');
   const pr = await call('GET', '/api/prefs', null, su.j.token);
   ok(pr.s === 403, '대기 중엔 다른 기능 거절');
   const ad = await call('GET', '/api/admin/pending', null, su.j.token);
@@ -55,7 +57,21 @@ ok(su.s === 200 && su.j.status === 'pending', '가입 신청 → 대기');
 const pend = await call('GET', '/api/admin/pending', null, OT);
 ok(pend.s === 200 && pend.j.users.length === 1 && pend.j.users[0].memo === '공대 지인', '가입 대기 목록');
 const uid = pend.j.users[0].id;
-ok((await call('POST', '/api/admin/approve', { id: uid, role: 'member' }, OT)).s === 200, '공대원으로 수락');
+// 공대 목록 (주인 브라우저가 맞춰 둠) → 공대마다 열쇠
+{ const no = await call('PUT', '/api/admin/groups', { groups: [{ id: 'gA', name: 'A' }] }, su.j.token); ok(no.s === 403, '대기 중엔 공대 목록 못 바꿈');
+  const g = await call('PUT', '/api/admin/groups', { groups: [{ id: 'gA', name: '목요 A공대' }, { id: 'gB', name: 'B공대' }, { id: 'bad id!', name: 'x' }, { id: 'gA', name: '중복' }] }, OT);
+  ok(g.s === 200 && g.j.groups.length === 2 && g.j.groups[0].name === '목요 A공대', '공대 목록 저장 (이상한 id · 중복은 버림)');
+  ok(Object.keys(g.j.squad_keys).join() === 'gA,gB' && g.j.squad_keys.gA !== g.j.squad_keys.gB, '주인: 공대마다 다른 열쇠');
+  // 열쇠 = HMAC-SHA256(SQUAD_SEED, 'jamkeon-squad-v1:' + id) · 32바이트
+  const k = await wc.subtle.importKey('raw', new TextEncoder().encode(env.SQUAD_SEED), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const want = Buffer.from(await wc.subtle.sign('HMAC', k, new TextEncoder().encode('jamkeon-squad-v1:gA'))).toString('base64');
+  ok(g.j.squad_keys.gA === want && Buffer.from(want, 'base64').length === 32, '공대 열쇠 = HMAC(SQUAD_SEED, 공대 id) · AES-256 크기');
+  ok(await squadKey(env, 'gA') === want && await squadKey(Object.assign({}, env, { SQUAD_SEED: '' }), 'gA') === null, 'SQUAD_SEED 가 없으면 공대 열쇠를 안 만듦');
+  ok(want !== env.SQUAD_KEY && await squadKey(Object.assign({}, env, { SQUAD_SEED: 'another-seed-0123456789' }), 'gA') !== want, '예전 공용 열쇠로는 공대 열쇠를 못 만듦 (다른 비밀값)'); }
+{ const m = await call('GET', '/api/me', null, OT);
+  ok(Object.keys(m.j.squad_keys).length === 2 && m.j.legacy_key === env.SQUAD_KEY && m.j.groups.length === 2 && m.j.seed_ok === true, '주인 me: 모든 공대 열쇠 + 예전 열쇠(옮기기용)'); }
+{ const a = await call('POST', '/api/admin/approve', { id: uid, squads: { gA: 'member', gZ: 'lead', gB: 'boss' } }, OT);
+  ok(a.s === 200 && JSON.stringify(a.j.squads) === '{"gA":"member"}', '수락하면서 공대 고르기 (없는 공대 · 이상한 역할은 버림)'); }
 
 // 로그인
 { const w = await call('POST', '/api/login', { nick: '로살리아', server: '모그리', password: 'wrongpass' });
@@ -66,17 +82,19 @@ const li = await call('POST', '/api/login', { nick: '로살리아', server: '모
 ok(li.s === 200 && li.j.status === 'active', '로그인');
 let MT = li.j.token;
 { const me = await call('GET', '/api/me', null, MT);
-  ok(me.j.status === 'active' && me.j.user.role === 'member', 'me: 공대원');
+  ok(me.j.status === 'active' && me.j.user.role === 'guard' && me.j.squads.gA === 'member', 'me: 수호자 + A공대 공대원');
   ok(LEAVES.every(k => ['h', 'v', 'w'].includes(me.j.perms[k])), 'me: 모든 탭 권한이 h/v/w');
-  ok(me.j.perms['review.board'] === 'v' && me.j.perms['review.share'] === 'h' && me.j.perms['review.logs'] === 'w', 'me: 시안 기본값 (전략게시판 보기 · 공유 링크 숨김 · 내 기록 쓰기)');
-  ok(me.j.squad === true && me.j.squad_key === env.SQUAD_KEY, 'me: 공격대 볼 수 있으면 열쇠 받음');
-  ok(me.j.scopes.tutor === 'mine' && me.j.scopes.score === 'party', 'me: 기록 범위'); }
+  ok(me.j.perms['review.squad'] === 'v' && me.j.perms['review.board'] === 'v' && me.j.perms['review.share'] === 'h' && me.j.perms['review.logs'] === 'h', 'me: 공대원 기본값 (공격대 보기 · 전략게시판 보기 · 공유 링크 숨김)');
+  ok(!('squad.edit' in me.j.perms), '공격대에 전투 담기는 권한 표에 없음 (주인만)');
+  ok(Object.keys(me.j.squad_keys).join() === 'gA' && !me.j.legacy_key && !me.j.squad_key, 'me: 내 공대(A) 열쇠만 · 예전 공용 열쇠 없음');
+  ok(me.j.groups.length === 1 && me.j.groups[0].id === 'gA', 'me: 공대 목록도 내 공대만');
+  ok(me.j.scopes.sqm.score === 'mine' && me.j.scopes.sql.score === 'all' && me.j.scopes.sqm.tutor === 'mine', 'me: 기록 범위 (공대원 내 점수만 · 공대장 전부)'); }
 { const bad = await call('GET', '/api/me', null, MT.slice(0, -2) + 'xx'); ok(bad.s === 401, '서명이 틀린 토큰 거절'); }
 { const na = await call('GET', '/api/admin/users', null, MT); ok(na.s === 403, '공대원은 관리 화면 거절'); }
 
 // 사람별 권한
-{ const r = await call('PUT', '/api/admin/overrides', { id: uid, overrides: { 'review.board': 'w', 'fight.prog': 'h', 'review.logs': 'w', 'bogus.key': 'w' } }, OT);
-  ok(r.s === 200 && r.j.overrides['review.board'] === 'w' && r.j.overrides['fight.prog'] === 'h' && !('review.logs' in r.j.overrides) && !('bogus.key' in r.j.overrides), '사람별: 기본값과 같은 칸·모르는 칸은 버림');
+{ const r = await call('PUT', '/api/admin/overrides', { id: uid, overrides: { 'review.board': 'w', 'fight.prog': 'h', 'review.dash': 'v', 'bogus.key': 'w' } }, OT);
+  ok(r.s === 200 && r.j.overrides['review.board'] === 'w' && r.j.overrides['fight.prog'] === 'h' && !('review.dash' in r.j.overrides) && !('bogus.key' in r.j.overrides), '사람별: 기본값과 같은 칸·모르는 칸은 버림');
   const me = await call('GET', '/api/me', null, MT);
   ok(me.j.perms['review.board'] === 'w' && me.j.perms['fight.prog'] === 'h', '사람별 권한이 me 에 반영');
   const us = await call('GET', '/api/admin/users', null, OT);
@@ -84,15 +102,37 @@ let MT = li.j.token;
   // 공격대를 숨기면 열쇠도 안 줌
   await call('PUT', '/api/admin/overrides', { id: uid, overrides: { 'review.squad': 'h' } }, OT);
   const me2 = await call('GET', '/api/me', null, MT);
-  ok(me2.j.squad === false && !me2.j.squad_key, '공격대 숨김 → 열쇠 안 줌');
+  ok(me2.j.squad === false && !Object.keys(me2.j.squad_keys).length, '공격대 숨김 → 열쇠 안 줌');
   await call('PUT', '/api/admin/overrides', { id: uid, overrides: {} }, OT); }
+
+// 공대 소속 바꾸기 · 공대장 · 여러 공대
+{ const no = await call('POST', '/api/admin/squads', { id: uid, squads: { gB: 'lead' } }, MT); ok(no.s === 403, '공대원은 공대 소속을 못 바꿈');
+  const r = await call('POST', '/api/admin/squads', { id: uid, squads: { gA: 'member', gB: 'lead' } }, OT);
+  ok(r.s === 200 && r.j.squads.gB === 'lead', '사람별: A 공대원 · B 공대장');
+  const me = await call('GET', '/api/me', null, MT);
+  ok(Object.keys(me.j.squad_keys).sort().join() === 'gA,gB' && me.j.perms['review.board'] === 'w', '공대장인 공대가 있으면 전략게시판 쓰기 · 두 공대 열쇠');
+  await call('POST', '/api/admin/squads', { id: uid, squads: {} }, OT);
+  const g = await call('GET', '/api/me', null, MT);
+  ok(!Object.keys(g.j.squad_keys).length && g.j.perms['review.squad'] === 'h' && g.j.perms['review.dash'] === 'h' && g.j.perms['market.craft'] === 'v' && g.j.perms['notes.view'] === 'v', '소속 없음(수호자): 회초리 전부 숨김 · 공략 · 장터 전부');
+  await call('POST', '/api/admin/squads', { id: uid, squads: { gA: 'member' } }, OT);
+  ok((await call('POST', '/api/admin/squads', { id: own.j.user.id, squads: { gA: 'member' } }, OT)).s === 400, '주인에게는 공대 소속을 안 둠'); }
+// 공대장 · 다른 공대 공대원 열쇠는 서로 다름
+{ const b = await call('POST', '/api/signup', { nick: '비공대원', server: '모그리', password: '12345678' });
+  await call('POST', '/api/admin/approve', { id: b.j.user.id, squads: { gB: 'member' } }, OT);
+  const bt = (await call('POST', '/api/login', { nick: '비공대원', server: '모그리', password: '12345678' })).j.token;
+  const bm = await call('GET', '/api/me', null, bt), am = await call('GET', '/api/me', null, MT);
+  ok(Object.keys(bm.j.squad_keys).join() === 'gB' && !('gA' in bm.j.squad_keys) && am.j.squad_keys.gA && !('gB' in am.j.squad_keys), 'B공대원은 A 열쇠 없음 · A공대원은 B 열쇠 없음');
+  const ownM = await call('GET', '/api/me', null, OT);
+  ok(ownM.j.squad_keys.gB === bm.j.squad_keys.gB && ownM.j.squad_keys.gA === am.j.squad_keys.gA, '같은 공대면 주인과 같은 열쇠');
+  const ns = await worker.fetch(new Request('https://w.test/api/me', { headers: { Origin: ORIGIN, Authorization: 'Bearer ' + bt } }), Object.assign({}, env, { SQUAD_SEED: '' }));
+  const nj = await ns.json(); ok(!Object.keys(nj.squad_keys).length && nj.seed_ok === false, 'SQUAD_SEED 가 없으면 아무에게도 공대 열쇠 없음'); }
 
 // 역할 기본값
 { const g = await call('GET', '/api/admin/roles', null, OT);
-  ok(g.s === 200 && g.j.perms.length === PERMS.length && g.j.matrix.visitor['notes.view'] === 'v', '권한 표 읽기');
-  g.j.matrix.member['review.dash'] = 'h';
-  const p = await call('PUT', '/api/admin/roles', { matrix: g.j.matrix, scopes: { member: { tutor: 'all' } } }, OT);
-  ok(p.j.matrix.member['review.dash'] === 'h' && p.j.scopes.member.tutor === 'all' && p.j.scopes.member.score === 'party', '권한 표 · 기록 범위 저장');
+  ok(g.s === 200 && g.j.perms.length === PERMS.length && g.j.roles.join() === 'guard,sqm,sql' && g.j.matrix.guard['notes.view'] === 'v' && g.j.matrix.guard['review.squad'] === 'h' && g.j.groups.length === 2, '권한 표 읽기 (수호자 · 공대원 · 공대장 · 공대 목록)');
+  g.j.matrix.sqm['review.dash'] = 'h';
+  const p = await call('PUT', '/api/admin/roles', { matrix: g.j.matrix, scopes: { sqm: { tutor: 'all' }, guard: { score: 'all' } } }, OT);
+  ok(p.j.matrix.sqm['review.dash'] === 'h' && p.j.scopes.sqm.tutor === 'all' && p.j.scopes.sqm.score === 'mine' && !p.j.scopes.guard, '권한 표 · 기록 범위 저장 (수호자 기록 범위는 없음)');
   const me = await call('GET', '/api/me', null, MT); ok(me.j.perms['review.dash'] === 'h', '역할 기본값 바꾸면 그 역할 전원에 반영'); }
 
 // 장터 레벨
@@ -126,13 +166,13 @@ let MT = li.j.token;
 
 // 운영진(주인 아님)은 주인을 못 건드림
 { const s = await call('POST', '/api/signup', { nick: '키오레', server: '모그리', password: '12345678' });
-  await call('POST', '/api/admin/approve', { id: s.j.user.id, role: 'staff' }, OT);
+  await call('POST', '/api/admin/approve', { id: s.j.user.id }, OT);
   await call('PUT', '/api/admin/overrides', { id: s.j.user.id, overrides: { 'admin.users': 'w' } }, OT);
   const st = (await call('POST', '/api/login', { nick: '키오레', server: '모그리', password: '12345678' })).j.token;
   ok((await call('GET', '/api/admin/users', null, st)).s === 200, '사람별로 관리 권한을 준 운영진은 관리 가능');
   ok((await call('POST', '/api/admin/suspend', { id: own.j.user.id }, st)).s === 403, '주인 계정은 주인만');
-  const p = (await call('GET', '/api/admin/pending', null, st)).j.users[0];
-  ok((await call('POST', '/api/admin/approve', { id: p.id, role: 'staff' }, st)).s === 403, '운영진 지정은 주인만'); }
+  ok((await call('PUT', '/api/admin/groups', { groups: [] }, st)).s === 403, '공대 목록 · 열쇠는 주인만');
+  const m = await call('GET', '/api/me', null, st); ok(!m.j.legacy_key && !Object.keys(m.j.squad_keys).length, '관리 권한이 있어도 공대 열쇠는 속한 공대만'); }
 
 // 시도 제한
 { let last; for (let i = 0; i < 10; i++) last = await call('POST', '/api/login', { nick: '로살리아', server: '모그리', password: 'bad' + i }, null, { ip: '9.9.9.9' });
@@ -144,5 +184,22 @@ let MT = li.j.token;
 { const e2 = Object.assign({}, env, { SESSION_SECRET: '' });
   const r = await worker.fetch(new Request('https://w.test/api/login', { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ nick: '피토', server: '모그리', password: 'ownerpass1' }) }), e2);
   ok(r.status === 500 && (await r.json()).error === 'not_configured', 'SESSION_SECRET 없으면 로그인 안 됨'); }
+
+// 예전 D1 (squads 칸 없음 · visitor/member/staff) → 옮기기 SQL
+{ const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(':memory:');
+  const old = readFileSync(path.join(dir, '..', 'schema.sql'), 'utf8').replace(/^\s*squads .*$/m, '').replace("DEFAULT 'guard'", "DEFAULT 'member'");
+  db.exec(old);
+  ok(!db.prepare("SELECT * FROM pragma_table_info('users') WHERE name = 'squads'").get(), '(준비) 예전 표: squads 칸 없음');
+  const ins = db.prepare("INSERT INTO users (nick, server, nick_key, pw_hash, pw_salt, pw_iter, role, status, is_owner, created_at) VALUES (?, '모그리', ?, 'x', 'x', 1, ?, 'active', ?, 0)");
+  ins.run('주인', 'a', 'staff', 1); ins.run('운영', 'b', 'staff', 0); ins.run('공대', 'c', 'member', 0); ins.run('방문', 'd', 'visitor', 0);
+  db.exec("INSERT INTO settings (k, v) VALUES ('roles', '{}'), ('scopes', '{}'), ('keep', '1')");
+  db.exec(readFileSync(path.join(dir, '..', 'migrate-2-squads.sql'), 'utf8'));
+  const rows = db.prepare('SELECT nick, role, is_owner, squads FROM users ORDER BY id').all();
+  ok(rows.every(r => r.role === 'guard' && r.squads === '{}') && rows[0].is_owner === 1, '옮기기 SQL: 모두 수호자 · 공대 없음 · 주인은 그대로');
+  ok(db.prepare('SELECT k FROM settings ORDER BY k').all().map(r => r.k).join() === 'keep', '옮기기 SQL: 예전 역할 표만 지움'); }
+// 옮기기 전 · 모르는 역할 값이어도 수호자로 다룸
+{ const r = await env.DB.prepare("UPDATE users SET role = 'member' WHERE id = ?").bind(uid).run();
+  const me = await call('GET', '/api/admin/user?id=' + uid, null, OT); ok(me.j.user.role === 'guard' && me.j.perms['notes.view'] === 'v' && me.j.perms['review.squad'] === 'v', '예전 역할 값(member)도 수호자로 다룸'); }
 
 console.log(`\n${n}개 통과`);

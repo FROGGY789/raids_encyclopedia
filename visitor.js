@@ -6,6 +6,7 @@
  * 비공개 기록 저장소(survival_diary_data)는 그대로 비공개. 공개되는 건 공격대에 담은 전투의 암호문뿐.
  * 계정 모드(auth.js 에 서버 주소가 있을 때): 열쇠는 계정 서버가 「공격대」를 볼 수 있는 사람에게만 같은 자리(jamkeon.visitorKey)에 넣어 줌.
  *   그때 on 은 꺼 두고(탭은 권한 표가 정함), 암호 풀기(has · readEnc)는 그대로 씀.
+ *   공대별 열쇠(auth.js squadKeys): encryptWith · decryptWith · readEncWith 에 열쇠(base64)를 직접 넘겨 씀 (공용 열쇠는 주인 옮기기용으로만)
  */
 (function () {
   'use strict';
@@ -28,22 +29,32 @@
     let dk; try { dk = dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(j.iv) }, k, fromB64(j.ct))); } catch (e) { throw new Error('비밀번호 틀림'); }
     localStorage.setItem(KEY, dk); ck = null; return true;
   }
-  async function encrypt(obj) {
+  // 열쇠(base64) → AES 열쇠 (공대별 열쇠는 여러 개라 열쇠 글자마다 한 번만 만듦)
+  const KC = new Map();
+  function keyOf(raw) {
+    if (raw == null) return cryptoKey();
+    if (!KC.has(raw)) KC.set(raw, crypto.subtle.importKey('raw', fromB64(raw), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']));
+    return KC.get(raw);
+  }
+  async function encryptWith(obj, raw) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await cryptoKey(), enc.encode(JSON.stringify(obj))));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyOf(raw), enc.encode(JSON.stringify(obj))));
     return JSON.stringify({ v: 1, iv: toB64(iv), ct: toB64(ct) });
   }
-  async function decrypt(text) {
+  async function decryptWith(text, raw) {
     const j = JSON.parse(text);
-    return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(j.iv) }, await cryptoKey(), fromB64(j.ct))));
+    return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(j.iv) }, await keyOf(raw), fromB64(j.ct))));
   }
-  // 사이트에 올라간 암호문 읽기 (방금 올린 것도 보이게 저장소 최신본 먼저)
-  async function readEnc(path) {
+  const encrypt = obj => encryptWith(obj, null), decrypt = text => decryptWith(text, null);
+  // 사이트에 올라간 암호문 그대로 (방금 올린 것도 보이게 저장소 최신본 먼저) · 없으면 null
+  async function readRaw(path) {
     let t = null;
     try { if (window.JamAdmin && window.JamAdmin.read) t = await window.JamAdmin.read(path); } catch (e) {}
     if (t == null || typeof t !== 'string') { const r = await fetch(path + '?t=' + Date.now(), { cache: 'no-store' }); if (r.status === 404) return null; if (!r.ok) throw new Error('읽기 실패 (' + r.status + ')'); t = await r.text(); }
-    return decrypt(t);
+    return t;
   }
+  async function readEncWith(path, raw) { const t = await readRaw(path); return t == null ? null : decryptWith(t, raw); }
+  const readEnc = path => readEncWith(path, null);
   // 관리자: 열쇠가 없으면 방문자 비밀번호를 한 번 물어서 풀어 둠
   async function ensure() {
     if (get()) return true;
@@ -56,5 +67,5 @@
     return false;
   }
   const isAdmin = () => !!(window.JamAdmin && window.JamAdmin.on);
-  window.JamVisitor = { get on() { return !!get() && !isAdmin() && !(window.JamAuth && window.JamAuth.active); }, has: () => !!get(), unlock, encrypt, decrypt, readEnc, ensure, logout: () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); } };
+  window.JamVisitor = { get on() { return !!get() && !isAdmin() && !(window.JamAuth && window.JamAuth.active); }, has: () => !!get(), unlock, encrypt, decrypt, readEnc, encryptWith, decryptWith, readEncWith, readRaw, ensure, logout: () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); } };
 })();
