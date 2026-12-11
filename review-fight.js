@@ -441,6 +441,7 @@
   const AUF = () => (window.JamAuth && window.JamAuth.active ? window.JamAuth : null);
   const seeSc = name => { const a = AUF(); return !a || a.seeScore(name); };
   const meP = S => { const a = AUF(); return a ? S.players.find(p => a.isMe(p.name)) : null; };
+  const allSc = S => !AUF() || !(S.players || []).some(p => !seeSc(p.name)); // 파티원 전원의 점수를 볼 수 있나 (주인 · 공대장)
   async function pick(S, id) {
     { const p = S.players.find(x => x.id === id); if (p && !seeSc(p.name)) { const me = meP(S); if (me) id = me.id; else if (S.mode === 'coach') { S.mode = 'party'; S.tab = 'ps'; } } }
     S.target = id;
@@ -762,11 +763,11 @@
       <section><h3>사람별 딜 <small>버스트 비중 = 버스트 구간 안에서 넣은 딜 비율 · 버스트 배율 = 버스트 안 DPS ÷ 평소 DPS (1.15배 이상이면 초록) · 시너지 기여 = 내 시너지로 남들이 더 넣은 딜(초당, 추정)</small></h3>
         <div style="overflow-x:auto"><table><tr><th>이름</th><th class="n">총 피해</th><th></th><th class="n">DPS</th><th class="n">비중</th><th class="n">버스트 비중</th><th class="n">버스트 배율</th><th class="n">시너지 기여</th><th>사망</th></tr>${tbl}</table></div></section>
       <section><h3>버스트 구간 ${W.length}번 <small>누가 언제 시너지를 눌렀나 · +초 = 첫 시너지보다 늦게 씀(4초 넘으면 빨강) · 안 씀 = 다른 구간엔 썼는데 여기선 빠짐</small></h3>${burstTable(S, true)}</section>
-      <section><h3>사망 시점과 원인 <small>행을 누르면 그 사람 개인 코칭</small></h3>${deathRows(S)}</section>`;
+      <section><h3>사망 시점과 원인${allSc(S) ? ' <small>행을 누르면 그 사람 개인 코칭</small>' : ''}</h3>${deathRows(S)}</section>`;
   }
   /* 파티원: 점수 · 딜 · 치유 · 받은 피해 표 */
   function vPpl(S) {
-    return `<section><h3>파티 점수 <small>파티원 모두 같은 기준(100점) · 행을 누르면 그 사람 개인 코칭</small></h3><div class="pscores">${S.party ? '<p class="meta">파티원 기록 분석하는 중…</p>' : '<button type="button" class="prun">파티원 8명 점수 계산하기</button>'}</div></section>
+    return `<section><h3>파티 점수 <small>파티원 모두 같은 기준(100점) · ${allSc(S) ? '행을 누르면 그 사람 개인 코칭' : '공대원은 파티 평균과 내 점수만 볼 수 있어요'}</small></h3><div class="pscores">${S.party ? '<p class="meta">파티원 기록 분석하는 중…</p>' : '<button type="button" class="prun">파티원 8명 점수 계산하기</button>'}</div></section>
       ${vDmg(S, 1)}${vHeal(S, 1)}${vTaken(S, 1)}`;
   }
   /* 개인 코칭: 점수 해설 탭 */
@@ -1363,7 +1364,7 @@
   function vDmg(S, po) {
     const rows = S.dmgRows.slice().sort((a, b) => b.total - a.total), tot = rows.reduce((s, r) => s + r.total, 0), max = Math.max(1, ...rows.map(r => r.total));
     const ab = S.P ? entries(S.P.R.dmgAb).slice().sort((a, b) => b.total - a.total) : [], abT = ab.reduce((s, x) => s + (x.total || 0), 0), abM = Math.max(1, ...ab.map(x => x.total || 0));
-    return `<section><h3>파티 딜량 <small>행을 누르면 그 사람으로 분석</small></h3><table><tr><th>이름</th><th>비율</th><th class="n">총 피해</th><th class="n">DPS</th><th class="n">rDPS</th><th class="n">순위</th><th class="n">활동 시간</th></tr>
+    return `<section><h3>파티 딜량${allSc(S) ? ' <small>행을 누르면 그 사람으로 분석</small>' : ''}</h3><table><tr><th>이름</th><th>비율</th><th class="n">총 피해</th><th class="n">DPS</th><th class="n">rDPS</th><th class="n">순위</th><th class="n">활동 시간</th></tr>
       ${rows.map(r => { const rk = S.rank.get(lc(r.name)); return `<tr class="click${r.id === S.target ? ' me' : ''}" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td style="width:28%">${bar(r.total, max, ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.total)} <span class="meta">${pct(r.total / tot)}</span></td><td class="n">${num(r.dps)}</td><td class="n">${rk ? num(rk.amount) : '-'}</td><td class="n">${rk && rk.pct != null ? Math.round(rk.pct) + '%' : '-'}</td><td class="n">${pct(r.active)}</td></tr>`; }).join('')}</table></section>
       ${(() => { const C = contrib(S); if (!C) return ''; const eff = S.A ? S.A.abc.effDur / 1000 : S.dur / 1000, mx = Math.max(1, ...C.map(x => x.r.total - x.rc + x.g)); return `<section><h3>시너지 기여 (추정) <small>준 딜 = 내 시너지로 남들이 더 낸 몫 · 받은 딜 = 남의 시너지 덕에 내가 더 낸 몫 · 조정 DPS = 받은 건 빼고 준 건 더한 것(FFLogs rDPS 비슷)</small></h3><table><tr><th>이름</th><th></th><th class="n">준 딜</th><th class="n">받은 딜</th><th class="n">조정 DPS</th></tr>
         ${C.slice().sort((a, b) => (b.r.total - b.rc + b.g) - (a.r.total - a.rc + a.g)).map(x => `<tr class="click${x.r.id === S.target ? ' me' : ''}" data-pp="${x.r.id}"><td>${jobTag(x.r.job)}${esc(x.r.name)}</td><td style="width:26%">${bar(x.r.total - x.rc + x.g, mx, ROLE_C[roleOf(x.r.job)])}</td><td class="n">${x.g ? num(x.g) : '-'}</td><td class="n">${x.rc ? num(x.rc) : '-'}</td><td class="n"><b>${num((x.r.total - x.rc + x.g) / eff)}</b></td></tr>`).join('')}</table></section>`; })()}

@@ -22,6 +22,8 @@
   const AU = () => (window.JamAuth && window.JamAuth.active ? window.JamAuth : null);
   const gKey = g => { const a = AU(); return a && g ? (a.squadKeys() || {})[g] || null : null; };
   const DFILE = g => `sq2-${g}-diary.enc`;
+  // 칭찬 스티커 글: 그 사람 점수를 못 보는 공대원에게는 점수 숫자를 뺀 글(ns) · 예전에 저장돼 ns 가 없는 상은 점수가 들어간 글이면 비움
+  const awV = x => { const a = AU(); if (!a || a.seeScore(x.n, gid || undefined)) return x.v || ''; return x.ns != null ? x.ns : (/점|흔들림|최고|최저/.test(x.v || '') ? '' : x.v || ''); };
   async function keyFor(g) { // 주인: 새로 만든 공대면 열쇠를 받아 옴
     let k = gKey(g); if (k || !AU() || !AU().isOwner()) return k;
     try { await AU().syncGroups((sq && sq.G) || [], true); } catch (e) {}
@@ -387,7 +389,7 @@ ${Object.entries(TC).map(([k, c]) => `.dy .c-${k}{color:${c}}`).join('')}${Objec
             <p>트라이 <b>${z.n}번</b>${tr ? ` (${tr})` : ''} · ${hm(z.from)} ~ ${hm(z.to)} <span style="opacity:.7">(${dur(z.to - z.from)})</span></p>
             <p>${z.kills ? `<b>🎉 클리어${z.kills > 1 ? ' ' + z.kills + '번' : ''}!</b>` : cut != null ? `보스 <b>${r1(cut)}%</b> 깎음 · 최고 <b>${r1(z.best)}%</b> 남김` : ''}</p>
             ${cut != null ? `<span class="y-mk" title="보스를 ${r1(cut)}% 깎음"><i style="width:${cut}%"></i></span>` : ''}</div>`; }).join('')}</section>` : ''}
-        ${awL.length ? `<section class="y-sec"><h4>오늘의 칭찬 스티커</h4>${awL.map(a => `${awL.length > 1 ? `<div class="y-awz">${esc(a.z)}</div>` : ''}<div class="y-aw">${a.L.map((x, j) => `<div style="--ac:${esc(x.c || '#888')};--r:${tilt(k, j, 5).toFixed(1)}deg" title="${esc(x.v)}"><i>${x.ic}</i><b>${esc(x.t)}</b><span>${esc(x.n)}</span><small>${esc(x.v)}</small></div>`).join('')}</div>`).join('')}</section>`
+        ${awL.length ? `<section class="y-sec"><h4>오늘의 칭찬 스티커</h4>${awL.map(a => `${awL.length > 1 ? `<div class="y-awz">${esc(a.z)}</div>` : ''}<div class="y-aw">${a.L.map((x, j) => `<div style="--ac:${esc(x.c || '#888')};--r:${tilt(k, j, 5).toFixed(1)}deg" title="${esc(awV(x))}"><i>${x.ic}</i><b>${esc(x.t)}</b><span>${esc(x.n)}</span><small>${esc(awV(x))}</small></div>`).join('')}</div>`).join('')}</section>`
           : adm() && Z.some(z => z.n >= 2) ? `<section class="y-sec"><h4>오늘의 칭찬 스티커</h4><span class="dy-aws" data-k="${k}">🏆 상 계산 기다리는 중…</span></section>` : ''}
         <section class="y-sec"><h4>오늘의 일기</h4><div class="dy-body"></div></section>
         <section class="y-sec dy-phs"${(E.ph || []).length ? '' : ' hidden'}><h4>사진</h4><div class="y-ph">${(E.ph || []).map((p, j) => `<button type="button" data-f="${esc(p.f)}" style="--r:${tilt(k, 'p' + j, 3.2).toFixed(1)}deg"><div class="y-fr">불러오는 중…</div></button>`).join('')}</div></section>

@@ -151,6 +151,7 @@
     ['fight.prog', '[data-mode="prog"]'],
     ['review.share', '.jshr'],
     ['squad.edit', '.sq-add,.sq-new,.sq-ren,.sq-rm,.sq-del,.sq-pub,.sq-form'],
+    ['squad.edit', '.af-re,.af-cmp,.jrp .oldre'], // 판 다시 해석 · FFLogs 숫자 맞춰 보기: 기록을 고쳐 저장하는 주인 도구
     ['market.price', '.jmk .seg [data-tab="price"]'], ['market.craft', '.jmk .seg [data-tab="craft"]'], ['market.gather', '.jmk .seg [data-tab="gather"]'],
     ['market.exchange', '.jmk .seg [data-tab="exchange"]'], ['market.track', '.jmk .seg [data-tab="track"]'],
     ['market.favcart', '.jmk .seg [data-tab="fav"],.jmk .seg [data-tab="cart"]'], ['market.set', '.jmk .seg [data-tab="set"]'],

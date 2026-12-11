@@ -814,7 +814,7 @@
         const RV = window.JamReview; if (!RV || !RV.awardList || D.length < 2) return res([]);
         const rows = D.map(d => { const fd = (d.deaths || []).slice().sort((x, y) => x.t - y.t)[0];
           return { i: d.n, s: { party: (d.players || []).map(p => ({ name: p.name, job: p.job, role: p.role, score: p.score, deaths: p.deaths || 0, mist: p.mist || 0, up: p.up })), firstDeath: fd ? { who: fd.name } : null } }; });
-        const R = RV.awardList(rows); res(R && R.A ? R.A.map(a => ({ n: a.q.n, job: a.q.job || '', role: a.q.role || '', ic: a.ic, t: a.t, v: a.v, c: a.c })) : []);
+        const R = RV.awardList(rows); res(R && R.A ? R.A.map(a => ({ n: a.q.n, job: a.q.job || '', role: a.q.role || '', ic: a.ic, t: a.t, v: a.v, ns: a.ns, c: a.c })) : []); // ns: 점수 숫자를 뺀 글 (공대 일지에 같이 저장 → 공대원 화면용)
       } catch (e) { console.warn('[fb awards]', e); res([]); } };
       if (!L.length) return res([]);
       RDY.then(() => {

@@ -581,7 +581,7 @@
   }
   async function openFight(id, month, who) {
     view = 'fight';
-    { const au = AU(); if (au) { const g = SQF.get(id) || (S.tries && S.tries.sq ? String(S.tries.sq).split('|')[0] : null); if (g) au.setCtx(g); if (!au.seeAll()) who = au.myName(); } } // 점수를 못 보는 공대원: 늘 내 캐릭터 기준
+    { const au = AU(); if (au) { const g = SQF.get(id) || (S.tries && S.tries.sq ? String(S.tries.sq).split('|')[0] : null); au.setCtx(g || null); if (!au.seeAll()) who = au.myName(); } } // 어느 공대 판인지 모르면 가장 좁은 범위로 // 점수를 못 보는 공대원: 늘 내 캐릭터 기준
     host.innerHTML = '<p class="hint">불러오는 중…</p>';
     let s = lsGet(LOCAL_KEY, []).find(x => x.id === id);
     if (!s) { try { s = await getFight(id, month); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
