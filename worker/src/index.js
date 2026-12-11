@@ -389,6 +389,15 @@ const routes = {
     await env.DB.prepare('UPDATE users SET status = ?, token_ver = token_ver + 1 WHERE id = ?').bind(on ? 'suspended' : 'active', u.id).run();
     return { ok: true, status: on ? 'suspended' : 'active' };
   },
+  // 계정 완전 삭제: 사람 줄 자체를 지움(되돌릴 수 없음) · 주인 계정 · 내 계정은 못 지움
+  'POST /api/admin/delete': async (env, req) => {
+    const me = await adminOf(env, req, true), j = await body(req), u = await userById(env, +j.id);
+    guard(me, u, true); if (u.is_owner) throw new HttpError(403, 'forbidden', '주인 계정은 지울 수 없어요');
+    if (String(j.confirm || '') !== u.nick) throw bad('confirm', '확인용 닉네임이 맞지 않아요');
+    await env.DB.prepare('UPDATE users SET approved_by = NULL WHERE approved_by = ?').bind(u.id).run();
+    await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(u.id).run(); // 지우면 같은 닉네임으로 다시 신청 가능
+    return { ok: true };
+  },
   'POST /api/admin/reset-password': async (env, req) => {
     const me = await adminOf(env, req, true), j = await body(req), u = await userById(env, +j.id);
     guard(me, u, true);

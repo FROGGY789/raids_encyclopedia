@@ -323,6 +323,7 @@ dialog.jauth-d::backdrop{background:rgba(20,16,50,.32);-webkit-backdrop-filter:b
 .ja-me>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ja-menu{position:absolute;right:0;top:44px;min-width:180px;padding:6px;border-radius:16px;background:rgba(255,255,255,.86);border:1px solid #fff;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 18px 40px -20px rgba(10,40,70,.5)}
 .ja-menu[hidden]{display:none}
+.ja-bar .ja-del{margin-left:auto}
 .ja-menu .ja-msep{display:block;height:1px;margin:4px 8px;background:var(--line)}
 .ja-menu p{margin:4px 10px 6px;font-size:11.5px;color:var(--sub)}
 .ja-menu button{display:flex;align-items:center;width:100%;height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:13.5px;font-weight:600;line-height:1;color:var(--ink);cursor:pointer;text-align:left}
@@ -725,12 +726,18 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
         ${R.perms.map(p => { const dp = T.depth(p), v = cellVal(p.k, T.desc, val), bv = cellVal(p.k, T.desc, x => base[x]); const diff = !u.owner && [p.k].concat(T.desc(p.k)).some(x => ov[x] && ov[x] !== base[x]);
           return `<tr class="${p.g ? 'g' : ''}"><td class="n${dp}">${esc(p.t)}</td><td class="c">${tri(v, `data-k="${p.k}"`, diff ? 'ovr' : '', !W || u.owner)}</td><td class="c ja-sub" style="margin:0">${bv === 'mix' ? '섞임' : { h: '숨김', v: '보기', w: '쓰기' }[bv] || '-'}</td></tr>`; }).join('')}
         </tbody></table></div>
-        ${u.owner ? '' : `<div class="ja-bar"><button type="button" class="ja-btn sm" data-reset${W && Object.keys(ov).length ? '' : ' disabled'}>역할 기본값으로 되돌리기</button><button type="button" class="ja-btn sm no" data-susp${W && !self ? '' : ' disabled'}>${u.status === 'suspended' ? '정지 풀기' : '계정 정지'}</button><button type="button" class="ja-btn sm" data-pw${W && !self ? '' : ' disabled'}>비밀번호 초기화</button></div>`}
+        ${u.owner ? '' : `<div class="ja-bar"><button type="button" class="ja-btn sm" data-reset${W && Object.keys(ov).length ? '' : ' disabled'}>역할 기본값으로 되돌리기</button><button type="button" class="ja-btn sm no" data-susp${W && !self ? '' : ' disabled'}>${u.status === 'suspended' ? '정지 풀기' : '계정 정지'}</button><button type="button" class="ja-btn sm" data-pw${W && !self ? '' : ' disabled'}>비밀번호 초기화</button><button type="button" class="ja-btn sm no ja-del" data-del${W && !self ? '' : ' disabled'}>계정 완전 삭제</button></div>`}
         ${tmp ? `<div class="ja-tmp">임시 비밀번호: <code>${esc(tmp)}</code><button type="button" class="ja-btn sm" data-copy>복사</button><br>지금 한 번만 보여요. 본인에게 전해 주세요 · 로그인하면 새 비밀번호를 정하게 돼요.</div>` : ''}`;
       const save = async () => { try { const x = await api('PUT', '/api/admin/overrides', { id, overrides: ov }); ov = x.overrides; toast('저장했어요'); } catch (e) { toast(e.message); } draw(); refreshList(); };
       box.querySelectorAll('.ja-tri button').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k, v = b.dataset.v; [k].concat(T.desc(k)).forEach(x => { if (!(x in base)) return; if (v === base[x]) delete ov[x]; else ov[x] = v; }); draw(); save(); }));
       const rs = box.querySelector('[data-reset]'); if (rs) rs.addEventListener('click', async () => { if (!await ask(`${u.nick} 님의 개별 권한을 지우고 역할 기본값으로 되돌릴까요?`, '되돌리기')) return; ov = {}; save(); });
       const sp = box.querySelector('[data-susp]'); if (sp) sp.addEventListener('click', async () => { const on = u.status !== 'suspended'; if (on && !await ask(`${u.nick} 님의 계정을 정지할까요?\n바로 로그아웃되고 다시 로그인할 수 없어요.`, '정지')) return; try { const x = await api('POST', '/api/admin/suspend', { id, suspended: on }); u.status = x.status; toast(on ? '정지했어요' : '정지를 풀었어요'); draw(); refreshList(); } catch (e) { toast(e.message); } });
+      const dl = box.querySelector('[data-del]'); if (dl) dl.addEventListener('click', async () => {
+        if (!await ask(`${u.nick} 님의 계정을 완전히 지울까요?\n가입 정보 · 권한 · 장터 설정이 모두 사라지고 되돌릴 수 없어요.\n(공격대 전투 기록은 그대로 남아요)`, '다음')) return;
+        const typed = prompt(`확인을 위해 닉네임을 그대로 적어 주세요: ${u.nick}`); if (typed == null) return;
+        if (typed.trim() !== u.nick) { toast('닉네임이 맞지 않아 지우지 않았어요'); return; }
+        try { await api('POST', '/api/admin/delete', { id, confirm: u.nick }); toast(`${u.nick} 님 계정을 지웠어요`); A.sel = null; aTab('ppl'); } catch (e) { toast(e.message); }
+      });
       const pw = box.querySelector('[data-pw]'); if (pw) pw.addEventListener('click', async () => { if (!await ask(`${u.nick} 님의 비밀번호를 초기화할까요?\n임시 비밀번호를 한 번만 보여 드려요.`, '초기화')) return; try { const x = await api('POST', '/api/admin/reset-password', { id }); draw(x.temp); } catch (e) { toast(e.message); } });
       const cp = box.querySelector('[data-copy]'); if (cp) cp.addEventListener('click', () => { try { navigator.clipboard.writeText(box.querySelector('.ja-tmp code').textContent); toast('복사했어요'); } catch (e) {} });
       box.querySelectorAll('.ja-tri3 button').forEach(b => b.addEventListener('click', async () => { const sq = Object.assign({}, u.squads || {}), g = b.dataset.g; if (b.dataset.sv) sq[g] = b.dataset.sv; else delete sq[g]; if ((u.squads || {})[g] === sq[g]) return;

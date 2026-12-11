@@ -164,6 +164,16 @@ let MT = li.j.token;
   ok((await call('GET', '/api/me', null, s.j.token)).s === 401, '거절된 사람 토큰 무효');
   ok((await call('POST', '/api/signup', { nick: '초코라떼', server: '초코보', password: '12345678' })).s === 200, '거절 뒤 다시 신청 가능'); }
 
+// 계정 완전 삭제
+{ const s = await call('POST', '/api/signup', { nick: '냠냠치킨', server: '초코보', password: '12345678' });
+  await call('POST', '/api/admin/approve', { id: s.j.user.id }, OT);
+  ok((await call('POST', '/api/admin/delete', { id: own.j.user.id, confirm: own.j.user.nick }, OT)).s >= 400, '주인 · 내 계정은 못 지움');
+  ok((await call('POST', '/api/admin/delete', { id: s.j.user.id, confirm: '틀린이름' }, OT)).s === 400, '확인 닉네임 틀리면 안 지움');
+  ok((await call('POST', '/api/admin/delete', { id: s.j.user.id, confirm: '냠냠치킨' }, OT)).s === 200, '계정 완전 삭제');
+  ok((await call('GET', '/api/me', null, s.j.token)).s === 401, '지운 계정 토큰 무효');
+  ok(!(await call('GET', '/api/admin/users', null, OT)).j.users.some(u => u.nick === '냠냠치킨'), '목록에서 사라짐');
+  ok((await call('POST', '/api/signup', { nick: '냠냠치킨', server: '초코보', password: '12345678' })).s === 200, '지운 뒤 같은 닉네임으로 다시 신청 가능'); }
+
 // 운영진(주인 아님)은 주인을 못 건드림
 { const s = await call('POST', '/api/signup', { nick: '키오레', server: '모그리', password: '12345678' });
   await call('POST', '/api/admin/approve', { id: s.j.user.id }, OT);
