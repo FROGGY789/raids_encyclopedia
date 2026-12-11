@@ -457,6 +457,7 @@
   const TABS = [['sum', '개요'], ['an', '분석'], ['death', '사망·전멸'], ['mit', '큰 공격·경감'], ['dmg', '딜량'], ['heal', '치유량'], ['taken', '받은 피해'], ['aura', '버프·디버프'], ['tl', '시전 타임라인']];
   function head(S) {
     const f = S.fight, R = S.R;
+    if (AUF() && S.el && S.el.dataset) S.el.dataset.tme = AUF().isMe(tname(S)) ? '1' : '0'; // 지금 고른 사람이 「나」인지 (auth.js 가 1:1 과외 탭을 내 것일 때만 보여 줌 · 사람 고르기 칸이 없는 공대원 화면에서도)
     return `<div class="top"><button type="button" class="back">← 기록으로</button>
       <h2>${esc(f.name)}</h2><span class="chip ${f.kill ? 'kill' : 'wipe'}">${f.kill ? (S.deaths.length === 0 ? '완벽 클리어' : S.deaths.length / Math.max(1, S.players.length || 8) <= 0.25 ? '무난 클리어' : '간신히 클리어') : '전멸 ' + (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '')}</span>
       <span class="meta">${esc(((n) => window.JamZoneKo && S.opt.src !== 'act' ? window.JamZoneKo(n, f.name) : n)((f.gameZone && f.gameZone.name) || (R.zone && R.zone.name) || ''))} · ${mmss(S.dur)} · ${new Date(R.startTime + f.startTime).toLocaleString('ko-KR')}</span>
@@ -866,7 +867,7 @@
       if (!S.el.contains(box)) return;
       box.innerHTML = `<p class="meta" style="margin:0 0 8px">파티 평균 <b style="font-size:16px;color:var(--ink,#16151a)">${rows.some(r => r.x) ? Math.round(avg) : '-'}</b>점</p><div style="overflow-x:auto"><table class="ptab"><tr><th>이름</th><th class="n">점수</th>${keys.map(k => `<th class="n">${esc(k)}</th>`).join('')}<th class="n">GCD</th><th class="n">기믹 실수</th><th class="n">실전투 DPS</th></tr>
         ${rows.map(r => { const x = r.x, d = S.dmgRows.find(q => q.id === r.p.id); return `<tr class="${r.sh ? 'click' : ''}${r.p.id === S.target ? ' me' : ''}"${r.sh ? ` data-pp="${r.p.id}"` : ''}><td>${jobTag(r.p.job)}${esc(r.p.name)}${r.p.id === S.meId && (!AUF() || AUF().isOwner() || AUF().isMe(r.p.name)) ? ' <span class="meta">(나)</span>' : ''}</td>
-          ${x && !r.sh ? `<td class="n meta" colspan="${keys.length + 3}" title="공대원은 다른 사람의 개인 점수를 볼 수 없어요">-</td><td class="n">${d ? num(d.total / (S.dur / 1000)) : '-'}</td>` : x ? `<td class="n"><span class="psb g-${x.sc.grade}">${x.sc.total} ${x.sc.grade}</span></td>${keys.map(k => { const q = x.sc.parts.find(z => z.k === k); return `<td class="n"${q ? ` style="color:${q.v >= 80 ? '#1f8a55' : q.v >= 55 ? '#b86b00' : '#c8103a'};font-weight:700"` : ''}>${q ? q.v : '-'}</td>`; }).join('')}
+          ${x && !r.sh ? `<td class="n meta" colspan="${keys.length + 3}">-</td><td class="n">${d ? num(d.total / (S.dur / 1000)) : '-'}</td>` : x ? `<td class="n"><span class="psb g-${x.sc.grade}">${x.sc.total} ${x.sc.grade}</span></td>${keys.map(k => { const q = x.sc.parts.find(z => z.k === k); return `<td class="n"${q ? ` style="color:${q.v >= 80 ? '#1f8a55' : q.v >= 55 ? '#b86b00' : '#c8103a'};font-weight:700"` : ''}>${q ? q.v : '-'}</td>`; }).join('')}
             <td class="n">${pct(x.A.abc.up)}</td><td class="n">${x.A.mist}</td><td class="n">${d ? num(d.total / (S.dur / 1000)) : '-'}</td>`
             : `<td class="n meta" colspan="${keys.length + 4}">${x === null ? '못 읽음' : '분석 중…'}</td>`}</tr>`; }).join('')}</table></div>`;
       box.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));

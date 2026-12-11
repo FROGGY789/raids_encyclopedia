@@ -182,7 +182,8 @@
     // 1:1 과외: 기록 범위가 「내 것만」이면 내가 고른 사람일 때만
     within(root.closest && root.closest('.jf, dialog.rv') || root, '[data-tab="tutor"]').forEach(el => {
       const box = el.closest('.jf') || el.closest('dialog') || document, pr = box.querySelector('[data-p][aria-pressed="true"]');
-      const sc = scope('tutor'), ok = can('fight.tutor') !== 'h' && (sc === 'all' || (sc === 'mine' && pr && isMe(pr.textContent)));
+      const mine = (box.dataset && box.dataset.tme === '1') || !!(pr && isMe(pr.textContent)); // 고른 사람이 「나」(review-fight.js 가 표시) — 공대원은 사람 고르기 칸이 없어요
+      const sc = scope('tutor'), ok = can('fight.tutor') !== 'h' && (sc === 'all' || (sc === 'mine' && mine));
       hideEl(el, !ok);
     });
     // 관리자(GitHub) 버튼은 관리 권한이 있는 사람에게만
