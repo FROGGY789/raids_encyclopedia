@@ -184,6 +184,10 @@ html.jh-pad body{padding-top:0}
     let mvE = null, mvR = 0;
     const mvRun = () => { mvR = 0; const e = mvE; if (!cur || !e) return; if (!cur.isConnected || !cur.contains(e.target)) { cur = null; bub(null); return; } const t = take(cur); if (!t) { bub(null); return; } if (bubEl && bubEl.classList.contains('on')) bubEl.classList.add('mv'); bub(t, e.clientX, e.clientY, cur.hasAttribute('data-j1') ? 'one' : cur.hasAttribute('data-jsm')); };
     document.addEventListener('pointermove', e => { if (!cur || e.pointerType !== 'mouse') return; mvE = e; if (!mvR) mvR = requestAnimationFrame(mvRun); }, true);
+    // 누르면(다른 화면·새 창으로 넘어가는 버튼 포함) 말풍선을 바로 닫음 · 화면이 바뀌거나 숨겨져도 닫음
+    const hide = () => { if (cur || (bubEl && bubEl.classList.contains('on'))) { cur = null; bub(null); } };
+    document.addEventListener('pointerdown', hide, true); document.addEventListener('keydown', hide, true);
+    addEventListener('blur', hide); addEventListener('hashchange', hide); addEventListener('popstate', hide); document.addEventListener('visibilitychange', hide);
     document.addEventListener('pointerout', e => { if (cur && (!e.relatedTarget || !cur.contains(e.relatedTarget))) { cur = null; bub(null); } }, true);
     ['pointerdown', 'scroll', 'keydown'].forEach(k => addEventListener(k, () => { if (cur) { cur = null; bub(null); } }, true));
   })();
