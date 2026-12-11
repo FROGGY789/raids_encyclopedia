@@ -512,6 +512,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   function show(t) {
     if (dlg) dlg.classList.remove('hdh');
     if (window.JamVisitor && window.JamVisitor.on && t !== 'squad') t = 'squad';
+    if (window.JamAuth && window.JamAuth.active) t = window.JamAuth.fixTab('review', t); // 계정 모드: 숨긴 탭이면 볼 수 있는 탭으로
     if (!pulledOnce && window.JamFight && window.JamFight.pull) { pulledOnce = true; window.JamFight.pull().then(n => { if (n && tab === t && t !== 'live' && t !== 'set') show(tab); }); }
     tab = t; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === (t === 'live' ? 'set' : t))));
     if (t === 'live') { // 실시간은 설정 안쪽 (← 설정으로 돌아감)

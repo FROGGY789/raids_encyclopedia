@@ -4,6 +4,8 @@
  * - 방문자: 입장 화면에서 방문자 비밀번호 → 열쇠를 풀어 이 브라우저에만 저장 → 공략 + 회초리 「공격대」 탭만.
  * - 관리자: 공격대에 담으면 그 묶음의 전투 기록을 이 열쇠로 암호화해서 사이트의 squad/ 폴더에 올림 (열쇠가 없으면 방문자 비밀번호를 한 번 물어봄).
  * 비공개 기록 저장소(survival_diary_data)는 그대로 비공개. 공개되는 건 공격대에 담은 전투의 암호문뿐.
+ * 계정 모드(auth.js 에 서버 주소가 있을 때): 열쇠는 계정 서버가 「공격대」를 볼 수 있는 사람에게만 같은 자리(jamkeon.visitorKey)에 넣어 줌.
+ *   그때 on 은 꺼 두고(탭은 권한 표가 정함), 암호 풀기(has · readEnc)는 그대로 씀.
  */
 (function () {
   'use strict';
@@ -54,5 +56,5 @@
     return false;
   }
   const isAdmin = () => !!(window.JamAdmin && window.JamAdmin.on);
-  window.JamVisitor = { get on() { return !!get() && !isAdmin(); }, has: () => !!get(), unlock, encrypt, decrypt, readEnc, ensure, logout: () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); } };
+  window.JamVisitor = { get on() { return !!get() && !isAdmin() && !(window.JamAuth && window.JamAuth.active); }, has: () => !!get(), unlock, encrypt, decrypt, readEnc, ensure, logout: () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); } };
 })();

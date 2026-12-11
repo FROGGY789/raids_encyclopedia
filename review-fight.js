@@ -534,6 +534,7 @@
     // 1:1 과외 = 단기속성반(tutor) · 장기집중반(reel) 두 탭짜리 모드. 다른 곳에서 탭만 바꿔 들어와도 모드를 맞춤
     // 1:1 과외 탭(개인 코칭 안) = 단기속성반(이 판) · 장기집중반(그날 릴) 두 칸
     if (S.tab === 'reel') { S.tab = 'tutor'; S.tuSub = 'long'; } if (S.tab === 'tutor') S.mode = 'coach'; if (!S.tuSub) S.tuSub = 'short';
+    if (window.JamAuth && window.JamAuth.active) window.JamAuth.fixFight(S); // 계정 모드: 숨긴 보기 · 탭이면 볼 수 있는 쪽으로
     const FB = S.tab === 'fbp' || S.tab === 'fbn';
     const PG = S.tab === 'prog' && window.JamProg && S.opt.pick;
     if (S.tab === 'prog' && !PG) { S.mode = 'party'; S.tab = 'ps'; }

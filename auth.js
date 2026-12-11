@@ -1,0 +1,663 @@
+/* auth.js — 계정 · 탭별 권한 (로그인 · 가입 신청 · 수락 대기 · 관리 화면)
+ *
+ * ▶ 설정: 아래 AUTH_URL 에 계정 서버(Cloudflare Worker) 주소를 넣으면 켜져요 (worker/README.md).
+ *   비워 두면 이 파일은 아무것도 안 하고, 사이트는 예전 방문자 비밀번호 입장 화면 그대로예요.
+ *
+ * 켜지면
+ * - 대문: 로그인(닉네임 · 서버 · 비밀번호) / 가입 신청 → 운영진이 수락해야 들어옴 (공략 포함 전부 잠금)
+ * - JamAuth.can('탭 아이디') → 'h' 숨김 · 'v' 보기 · 'w' 쓰기. 메뉴 · 탭 · 버튼을 화면에서 숨기거나(h) 막음(v)
+ * - 「공격대」를 볼 수 있는 사람만 서버가 공격대 기록 열쇠를 내려줌 → visitor.js 가 쓰던 자리(jamkeon.visitorKey)에 저장
+ * - 장터를 처음 열 때 직업 레벨을 한 번 물어서 계정에 저장 (장터 › 내 설정과 같이 맞춤)
+ *
+ * 솔직한 한계: 이건 「대문 잠금」이에요. 공략 파일(notes-*.js 등)은 주소를 아는 사람이면 받을 수 있어요.
+ * 공격대 기록은 암호문으로만 올라가고, 열쇠는 권한이 있는 사람에게만 가요.
+ */
+(function () {
+  'use strict';
+  const AUTH_URL = ''; // ← 계정 서버 주소 (예: https://jamkeon-auth.내이름.workers.dev). 비우면 꺼짐
+  const BASE = String(window.JAM_AUTH_URL != null ? window.JAM_AUTH_URL : AUTH_URL).trim().replace(/\/+$/, '');
+  window.JAM_AUTH_URL = BASE;
+  if (!BASE) { // 꺼짐: 예전 그대로
+    window.JamAuth = { active: false, ready: true, can: () => 'w', scope: () => 'all', fixTab: (a, t) => t, fixFight() {}, isAdmin: () => false };
+    return;
+  }
+
+  const LS = 'jamkeon.auth', VKEY = 'jamkeon.visitorKey', MKT = 'jamkeon.mkt.set';
+  const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜리르'];
+  const CRAFT = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사'], GATHER = ['광부', '원예가', '어부'], JOBS = CRAFT.concat(GATHER);
+  const ROLE_KO = { visitor: '방문자', member: '공대원', staff: '운영진' };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const lsGet = () => { try { return JSON.parse(localStorage.getItem(LS) || 'null') || {}; } catch (e) { return {}; } };
+  const lsSet = v => { try { if (v) localStorage.setItem(LS, JSON.stringify(v)); else localStorage.removeItem(LS); } catch (e) {} };
+  let st = lsGet(); // { t: 토큰, me: 마지막 /api/me, nick, server }
+  const ready = () => !!(st.t && st.me && st.me.status === 'active' && !(st.me.user && st.me.user.must_change));
+
+  /* ---------- 서버 ---------- */
+  async function api(method, path, data) {
+    let r;
+    try { r = await fetch(BASE + path, { method, headers: Object.assign({}, data ? { 'Content-Type': 'application/json' } : {}, st.t ? { Authorization: 'Bearer ' + st.t } : {}), body: data ? JSON.stringify(data) : undefined, cache: 'no-store' }); }
+    catch (e) { const er = new Error('계정 서버에 연결하지 못했어요'); er.status = 0; throw er; }
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) { const er = new Error((j && j.message) || `서버 응답 ${r.status}`); er.status = r.status; er.code = j && j.error; throw er; }
+    return j || {};
+  }
+
+  /* ---------- 권한 ---------- */
+  const RANK = { h: 0, v: 1, w: 2 }, MAXV = a => a.reduce((m, x) => (RANK[x] > RANK[m] ? x : m), 'h');
+  const groupOf = k => k.startsWith('fight.') ? 'review' : k === 'squad.edit' ? 'admin' : k.split('.')[0];
+  const ALIAS = { logs: 'review.logs', squad: 'review.squad', dash: 'review.dash', board: 'review.board', live: 'review.live', share: 'review.share',
+    price: 'market.price', craft: 'market.craft', gather: 'market.gather', exchange: 'market.exchange', track: 'market.track', fav: 'market.favcart', cart: 'market.favcart',
+    party: 'fight.basic', coach: 'fight.basic', fb: 'fight.fb', prog: 'fight.prog', tl: 'fight.timeline', rp: 'fight.timeline', tutor: 'fight.tutor' };
+  function can(k) {
+    if (!ready()) return 'h';
+    const P = st.me.perms || {}; k = ALIAS[k] || k;
+    if (k in P) return P[k];
+    const kids = Object.keys(P).filter(x => groupOf(x) === k);
+    return kids.length ? MAXV(kids.map(x => P[x])) : 'h';
+  }
+  const scope = k => (ready() && st.me.scopes && st.me.scopes[k]) || 'none';
+  const isAdmin = () => ready() && !!(st.me.user.owner || can('admin.users') !== 'h');
+  const canAdminWrite = () => ready() && !!(st.me.user.owner || can('admin.users') === 'w');
+  const myNick = () => (st.me && st.me.user && st.me.user.nick) || '';
+  const RV_ORDER = ['squad', 'logs', 'dash', 'board'], MK_ORDER = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'set'];
+  // 숨긴 탭으로 들어가려 하면 볼 수 있는 첫 탭으로
+  function fixTab(area, t) {
+    if (area === 'review') {
+      const k = t === 'live' ? 'review.live' : RV_ORDER.includes(t) ? 'review.' + t : null;
+      if (!k || can(k) !== 'h') return t;
+      return RV_ORDER.find(x => can('review.' + x) !== 'h') || 'set';
+    }
+    if (area === 'market') {
+      const mk = x => x === 'fav' || x === 'cart' ? 'market.favcart' : 'market.' + x;
+      if (!MK_ORDER.includes(t) || can(mk(t)) !== 'h') return t;
+      return MK_ORDER.find(x => can(mk(x)) !== 'h') || t;
+    }
+    return t;
+  }
+  // 전투 화면: 보기(파티 피드백 · 전투 리포트 · 개인 코칭 · 발전노트)와 탭을 권한에 맞게
+  const MODE_K = { party: 'fight.basic', coach: 'fight.basic', fb: 'fight.fb', prog: 'fight.prog' };
+  const MODE_T0 = { party: 'ps', coach: 'sum', fb: 'fbp', prog: 'prog' };
+  const nz = s => String(s || '').replace(/\s*\(나\)\s*$/, '').trim().normalize('NFC').toLowerCase();
+  function tutorOk(S) {
+    if (can('fight.tutor') === 'h') return false;
+    const sc = scope('tutor'); if (sc === 'all') return true; if (sc === 'none') return false;
+    const p = S && S.players && S.players.find(x => x.id === S.target);
+    return !!(p && nz(p.name) === nz(myNick()));
+  }
+  function fixFight(S) {
+    if (!S || !ready()) return;
+    if (MODE_K[S.mode] && can(MODE_K[S.mode]) === 'h') {
+      const m = ['fb', 'party', 'coach'].find(x => can(MODE_K[x]) !== 'h');
+      if (m) { S.mode = m; S.tab = MODE_T0[m]; }
+    }
+    const tk = ALIAS[S.tab];
+    if ((tk === 'fight.timeline' && can(tk) === 'h') || (S.tab === 'tutor' && !tutorOk(S))) S.tab = MODE_T0[S.mode] || 'sum';
+  }
+
+  /* ---------- 화면에 적용 (숨김 · 막기) ---------- */
+  // [권한, 선택자, 'h' 면 숨김 / 'w' 면 보기일 때 막음, 특수 처리]
+  const RULES = [
+    ['notes', '.jh-card[data-go="notes"],.jnav button[data-go="notes"]'],
+    ['review', '.jh-card[data-go="review"],.jnav button[data-go="review"]'],
+    ['market', '.jh-card[data-go="market"],.jnav button[data-go="market"]'],
+    ['notes.3d', 'button[title*="3D"],button[data-jtip*="3D"]'],
+    ['review.logs', 'dialog.rv .tabs [data-t="logs"]'], ['review.squad', 'dialog.rv .tabs [data-t="squad"]'],
+    ['review.dash', 'dialog.rv .tabs [data-t="dash"]'], ['review.board', 'dialog.rv .tabs [data-t="board"]'],
+    ['review.live', '.golive', 'h', el => { const out = [el.parentElement || el], p = out[0].previousElementSibling; if (p && p.tagName === 'P') { out.push(p); const h = p.previousElementSibling; if (h && h.tagName === 'H3') out.push(h); } return out; }],
+    ['fight.basic', '[data-mode="party"],[data-mode="coach"],[data-fm="party"],[data-fm="coach"]'],
+    ['fight.timeline', '[role="tab"][data-tab="tl"],[role="tab"][data-tab="rp"]'],
+    ['fight.fb', '[data-mode="fb"],[data-fm="fb"],.jppt'],
+    ['fight.prog', '[data-mode="prog"]'],
+    ['review.share', '.jshr'],
+    ['squad.edit', '.sq-add,.sq-new,.sq-ren,.sq-rm,.sq-del,.sq-pub,.sq-form'],
+    ['market.price', '.jmk .seg [data-tab="price"]'], ['market.craft', '.jmk .seg [data-tab="craft"]'], ['market.gather', '.jmk .seg [data-tab="gather"]'],
+    ['market.exchange', '.jmk .seg [data-tab="exchange"]'], ['market.track', '.jmk .seg [data-tab="track"]'],
+    ['market.favcart', '.jmk .seg [data-tab="fav"],.jmk .seg [data-tab="cart"]'], ['market.set', '.jmk .seg [data-tab="set"]'],
+    // 보기(v)면 막는 쓰기 버튼
+    ['market.set', '.jmk .sets input,.jmk .sets select,.jmk .sets button,.jmk .sets [data-mini] button', 'w'],
+    ['market.favcart', '[data-fav],[data-favit],[data-favr],[data-favn],[data-favi],[data-favadd],[data-favc],.jmk .addbar button', 'w'],
+    ['review.board', '#sim-root .save,#sim-root .saveas,#sim-root .rm', 'w'],
+    ['review.squad', 'dialog.rv .memsv', 'w']
+  ];
+  const SEL_ALL = RULES.map(r => r[1]).concat('[data-tab="tutor"]', '.adm-fab').join(',');
+  function hideEl(el, on) {
+    if (on) { if (el.dataset.jauthH !== '1') { el.dataset.jauthH = '1'; el.style.setProperty('display', 'none', 'important'); } }
+    else if (el.dataset.jauthH === '1') { delete el.dataset.jauthH; el.style.removeProperty('display'); }
+  }
+  function lockEl(el, on) {
+    if (on) { if (el.dataset.jauthW !== '1') { el.dataset.jauthW = '1'; if ('disabled' in el) el.disabled = true; el.setAttribute('aria-disabled', 'true'); el.setAttribute('data-jtip', '보기 권한이라 바꿀 수 없어요'); } }
+    else if (el.dataset.jauthW === '1') { delete el.dataset.jauthW; if ('disabled' in el) el.disabled = false; el.removeAttribute('aria-disabled'); el.removeAttribute('data-jtip'); }
+  }
+  const within = (root, sel) => { const a = []; if (root.matches && root.matches(sel)) a.push(root); if (root.querySelectorAll) a.push(...root.querySelectorAll(sel)); return a; };
+  function apply(root) {
+    if (!ready()) return;
+    root = root || document.documentElement;
+    if (root.nodeType !== 1 || (root.querySelector && !root.matches(SEL_ALL) && !root.querySelector(SEL_ALL))) return;
+    RULES.forEach(([k, sel, mode, fn]) => within(root, sel).forEach(el => {
+      const v = can(k);
+      if (mode === 'w') lockEl(el, v === 'v');
+      else (fn ? fn(el) : [el]).forEach(x => hideEl(x, v === 'h'));
+    }));
+    // 1:1 과외: 기록 범위가 「내 것만」이면 내가 고른 사람일 때만
+    within(root.closest && root.closest('.jf, dialog.rv') || root, '[data-tab="tutor"]').forEach(el => {
+      const box = el.closest('.jf') || el.closest('dialog') || document, pr = box.querySelector('[data-p][aria-pressed="true"]');
+      const sc = scope('tutor'), ok = can('fight.tutor') !== 'h' && (sc === 'all' || (sc === 'mine' && pr && nz(pr.textContent) === nz(myNick())));
+      hideEl(el, !ok);
+    });
+    // 관리자(GitHub) 버튼은 관리 권한이 있는 사람에게만
+    within(root, '.adm-fab:not(.on)').forEach(el => hideEl(el, !isAdmin()));
+    queueFallback();
+  }
+  // 고른 상태의 탭이 숨겨졌으면 옆의 보이는 탭을 대신 누름
+  let fbT = 0;
+  function queueFallback() {
+    if (fbT) return;
+    fbT = setTimeout(() => {
+      fbT = 0;
+      document.querySelectorAll('[data-jauth-h="1"][aria-pressed="true"],[data-jauth-h="1"][aria-selected="true"],[data-jauth-h="1"].on').forEach(el => {
+        if (el.matches('.jh-card,.jnav button')) return;
+        const sib = [...el.parentElement.children].find(x => x !== el && x.tagName === el.tagName && x.dataset.jauthH !== '1' && !x.hidden);
+        if (sib && !el._jauthFb) { el._jauthFb = 1; sib.click(); }
+      });
+    }, 30);
+  }
+  let mo = null;
+  function watch() {
+    if (mo) return;
+    apply(document.documentElement);
+    mo = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) apply(n); acctInject(); });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    // 보기 권한: 쓰기 버튼은 눌러도 반응 없게 (disabled 가 안 먹는 요소까지)
+    document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('[data-jauth-w="1"]'); if (w) { e.preventDefault(); e.stopImmediatePropagation(); toast('보기 권한이라 바꿀 수 없어요'); } }, true);
+    document.documentElement.classList.toggle('jauth-nonotes', can('notes.view') === 'h');
+  }
+
+  /* ---------- 공격대 열쇠 ---------- */
+  function syncSquadKey(me) {
+    try {
+      if (!me || me.status !== 'active' || !me.squad) { localStorage.removeItem(VKEY); return; }
+      if (me.squad_key && localStorage.getItem(VKEY) !== me.squad_key) localStorage.setItem(VKEY, me.squad_key);
+    } catch (e) {}
+  }
+
+  /* ---------- 장터 직업 레벨 ---------- */
+  function readMkt() { try { return JSON.parse(localStorage.getItem(MKT) || '{}') || {}; } catch (e) { return {}; } }
+  function localLevels() { const s = readMkt(), o = {}; CRAFT.forEach(j => { const v = s.craft && s.craft.jobLevels && s.craft.jobLevels[j]; if (v != null) o[j] = +v; }); GATHER.forEach(j => { const v = s.gather && s.gather.jobLevels && s.gather.jobLevels[j]; if (v != null) o[j] = +v; }); return o; }
+  let quietSync = false;
+  function applyLevels(L) {
+    if (!L || !Object.keys(L).length) return;
+    const put = (S, k, list) => { S[k] = S[k] || {}; S[k].jobLevels = Object.assign({}, S[k].jobLevels || {}); list.forEach(j => { if (L[j] != null) S[k].jobLevels[j] = +L[j]; }); const top = Math.max(...list.map(j => L[j] != null ? +L[j] : 0)); if (top > 0) { S[k].levelMax = Math.max(top, ...Object.values(S[k].jobLevels).map(Number).filter(isFinite)); if (S[k].levelMin > S[k].levelMax) S[k].levelMin = S[k].levelMax; } };
+    quietSync = true;
+    try {
+      const M = window.JamMarket;
+      if (M && M.meta && M.meta() && M.settings) { const S = M.settings(); put(S, 'craft', CRAFT); put(S, 'gather', GATHER); M.saveSet(S, true); if (M.tab && M.tab() === 'set' && M.go) M.go('set'); }
+      else { const S = readMkt(); put(S, 'craft', CRAFT); put(S, 'gather', GATHER); localStorage.setItem(MKT, JSON.stringify(S)); }
+    } catch (e) {} finally { quietSync = false; }
+  }
+  let lvT = 0;
+  addEventListener('jam:mkt-settings', e => {
+    if (quietSync || !ready() || can('market.set') !== 'w') return;
+    const S = e.detail || {}, L = {};
+    CRAFT.forEach(j => { const v = S.craft && S.craft.jobLevels && S.craft.jobLevels[j]; if (v != null) L[j] = +v; });
+    GATHER.forEach(j => { const v = S.gather && S.gather.jobLevels && S.gather.jobLevels[j]; if (v != null) L[j] = +v; });
+    const cur = (st.me.prefs && st.me.prefs.levels) || {};
+    if (!Object.keys(L).some(j => cur[j] !== L[j])) return;
+    clearTimeout(lvT); lvT = setTimeout(() => api('PUT', '/api/prefs', { levels: L }).then(r => { st.me.prefs = r.prefs; lsSet(st); }).catch(() => {}), 1200);
+  });
+  addEventListener('jam:page', e => { if (e.detail && e.detail.k === 'market') setTimeout(askLevels, 400); });
+  function askLevels() {
+    if (!ready() || can('market.set') !== 'w' || (st.me.prefs && st.me.prefs.asked) || document.querySelector('dialog.jauth-lv')) return;
+    const L0 = Object.assign({}, localLevels(), (st.me.prefs && st.me.prefs.levels) || {});
+    const d = dlg('jauth-lv', `<div class="ja-card ja-lvc"><h2>장터 처음 오셨네요</h2><p class="ja-note">직업 레벨을 한 번만 알려 주세요. 못 만드는 레시피 · 못 캐는 채집물은 순위에서 빼 드려요.<br>나중에 「장터 › 내 설정」에서 바꿀 수 있어요.</p>
+      <div class="ja-lv">${JOBS.map(j => `<label><b>${esc(j)}</b><input type="number" inputmode="numeric" min="1" max="100" data-job="${esc(j)}" value="${L0[j] != null ? esc(L0[j]) : ''}" placeholder="100" aria-label="${esc(j)} 레벨"></label>`).join('')}</div>
+      <div class="ja-all">${[50, 70, 90, 100].map(v => `<button type="button" class="ja-chip" data-all="${v}">전부 ${v}</button>`).join('')}</div>
+      <p class="ja-err" aria-live="polite"></p>
+      <div class="ja-row"><button type="button" class="ja-btn pri" data-save>저장하고 장터로</button><button type="button" class="ja-btn" data-later>나중에</button></div></div>`);
+    d.querySelectorAll('[data-all]').forEach(b => b.addEventListener('click', () => d.querySelectorAll('[data-job]').forEach(i => { i.value = b.dataset.all; })));
+    d.querySelector('[data-later]').addEventListener('click', () => { api('PUT', '/api/prefs', { asked: true }).then(r => { st.me.prefs = r.prefs; lsSet(st); }).catch(() => {}); d.close(); });
+    d.querySelector('[data-save]').addEventListener('click', async () => {
+      const L = {}; d.querySelectorAll('[data-job]').forEach(i => { const v = Math.round(+(i.value || 100)); L[i.dataset.job] = Math.max(1, Math.min(100, isFinite(v) ? v : 100)); });
+      const b = d.querySelector('[data-save]'); b.disabled = true;
+      try { const r = await api('PUT', '/api/prefs', { levels: L, asked: true }); st.me.prefs = r.prefs; lsSet(st); applyLevels(L); d.close(); toast('직업 레벨을 저장했어요'); }
+      catch (e) { d.querySelector('.ja-err').textContent = e.message; b.disabled = false; }
+    });
+  }
+
+  /* ---------- 모양 ---------- */
+  const CSS = `
+.jauth,.jauth-d{--ink:#221d3d;--sub:#6b6585;--line:#e7e3f3;--pri:#6d4fe0;--ok:#16a36a;--no:#d6113f;--warn:#e39a12;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;font-size:14px;letter-spacing:-.01em}
+.jauth *,.jauth-d *{box-sizing:border-box}
+.jauth{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:auto;padding:24px 16px;background:radial-gradient(60% 50% at 10% 0%,rgba(239,234,255,.55),transparent 70%),radial-gradient(50% 50% at 100% 100%,rgba(226,244,255,.55),transparent 70%),rgba(240,246,255,.3);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);opacity:0;transition:opacity .4s}
+.jauth.in{opacity:1}
+html.jauth-gated body{overflow:hidden}
+.ja-card{width:min(400px,100%);padding:22px 22px 20px;border-radius:24px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 24px 60px -28px rgba(40,30,110,.45),inset 0 1px 0 #fff}
+.ja-card h2{margin:2px 0 4px;font-size:21px;font-weight:800;letter-spacing:-.03em;text-align:center}
+.ja-kick{text-align:center;font-size:12.5px;font-weight:600;color:var(--sub)}
+.ja-note{margin:0 0 6px;color:var(--sub);font-size:12.5px;line-height:1.6;text-align:center}
+.ja-card label.ja-l{display:block;font-size:12px;font-weight:600;color:var(--sub);margin:12px 0 5px}
+.ja-card input,.ja-card select,dialog.jauth-d select{width:100%;height:40px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:14.5px;color:var(--ink);background:#fff;outline:0;transition:border-color .15s,box-shadow .15s}
+.ja-card input:focus,.ja-card select:focus{border-color:#b9a9f5;box-shadow:0 0 0 3px rgba(109,79,224,.14)}
+.ja-card select,dialog.jauth-d select{appearance:none;-webkit-appearance:none;padding-right:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b6585' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") right 11px center/10px no-repeat;cursor:pointer}
+.ja-pair{display:flex;gap:6px}.ja-pair select{width:108px;flex:none}
+.ja-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.ja-btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.85);font:inherit;font-size:14px;font-weight:700;line-height:1;color:var(--ink);cursor:pointer;white-space:nowrap;transition:transform .15s,box-shadow .15s,background .15s}
+.ja-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px -8px rgba(60,40,140,.35)}
+.ja-btn:disabled{opacity:.55;cursor:default}
+.ja-btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.ja-btn.ok{color:var(--ok)}.ja-btn.no{color:var(--no)}
+.ja-btn.sm{height:30px;padding:0 13px;font-size:12.5px}
+.ja-err{min-height:1.2em;margin:10px 0 0;color:var(--no);font-size:12.5px;font-weight:600;text-align:center}
+.ja-foot{margin:12px 0 0;text-align:center;font-size:11.5px;color:var(--sub);line-height:1.6}
+.ja-wait{padding:14px 4px 4px;text-align:center}.ja-wait .ic{font-size:36px;line-height:1}.ja-wait b{display:block;font-size:17px;margin:10px 0 6px}
+.ja-card details{margin-top:12px;font-size:12.5px;color:var(--sub)}.ja-card summary{cursor:pointer;font-weight:600;list-style:none;text-align:center}.ja-card summary::-webkit-details-marker{display:none}
+.ja-chip{display:inline-flex;align-items:center;justify-content:center;height:24px;padding:0 10px;border-radius:999px;border:0;font:inherit;font-size:11.5px;font-weight:700;line-height:1;background:#efeaff;color:var(--pri);white-space:nowrap;cursor:default}
+button.ja-chip{cursor:pointer}button.ja-chip:hover{background:#e2dbff}
+.ja-chip.g{background:#e6f7ef;color:var(--ok)}.ja-chip.o{background:#fff3df;color:#b26d00}.ja-chip.r{background:#fde7ec;color:var(--no)}.ja-chip.k{background:#ece9f5;color:#6b6585}
+/* 장터 직업 레벨 */
+.ja-lvc{width:min(560px,100%)}
+.ja-lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:12px}
+.ja-lv label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px 6px 11px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:12.5px}
+.ja-lv input{width:54px;height:30px;padding:0 8px;text-align:right;font-variant-numeric:tabular-nums;border-radius:9px}
+.ja-all{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+/* 대화 상자 */
+dialog.jauth-d{border:0;padding:0;background:transparent;max-width:calc(100vw - 24px);overflow:visible}
+dialog.jauth-d::backdrop{background:rgba(20,16,50,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* 계정 알약 (입구) */
+.ja-me{position:absolute;top:14px;right:14px;z-index:5}
+.ja-me>button{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px 0 6px;border-radius:999px;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:0 10px 22px -16px rgba(10,40,70,.5);font:inherit;font-size:13px;font-weight:700;line-height:1;color:#0b2740;cursor:pointer;max-width:min(240px,calc(100vw - 28px))}
+.ja-me>button i{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#0b2740;color:#fff;font-style:normal;font-size:12px;line-height:1;flex:none}
+.ja-me>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ja-menu{position:absolute;right:0;top:44px;min-width:180px;padding:6px;border-radius:16px;background:rgba(255,255,255,.86);border:1px solid #fff;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 18px 40px -20px rgba(10,40,70,.5)}
+.ja-menu[hidden]{display:none}
+.ja-menu p{margin:4px 10px 6px;font-size:11.5px;color:var(--sub)}
+.ja-menu button{display:flex;align-items:center;width:100%;height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:13.5px;font-weight:600;line-height:1;color:var(--ink);cursor:pointer;text-align:left}
+.ja-menu button:hover{background:#efeaff}
+/* 회초리 설정 › 계정 */
+.ja-acct{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 18px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.6);border:1px solid var(--line,#e7e3f3)}
+.ja-acct .who{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 200px}
+.ja-av{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#e5ddff;color:var(--pri);font-weight:800;line-height:1;flex:none}
+.ja-acct .who b{font-size:14.5px}.ja-acct .who small{display:block;color:var(--sub);font-size:12px;margin-top:3px}
+.ja-acct .acts{display:flex;gap:6px;flex-wrap:wrap}
+html.jauth-nonotes x-dc,html.jauth-nonotes .nav-hov{display:none!important}
+.ja-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483646;padding:10px 16px;border-radius:999px;background:rgba(34,29,61,.92);color:#fff;font:600 13px/1.3 "Pretendard Variable",Pretendard,system-ui,sans-serif;box-shadow:0 12px 30px -12px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.ja-toast.on{opacity:1}
+dialog .ja-toast{bottom:auto;top:18px}
+/* ---- 관리 ---- */
+dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px);max-height:none}
+.ja-adm{height:100%;display:flex;flex-direction:column;border-radius:24px;background:linear-gradient(160deg,rgba(239,234,255,.94),rgba(248,246,255,.95) 40%,rgba(238,244,255,.94));border:1px solid #fff;box-shadow:0 30px 80px -30px rgba(30,20,90,.55);overflow:hidden}
+.ja-ah{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:16px 18px 12px;border-bottom:1px solid rgba(231,227,243,.9)}
+.ja-ah h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.03em}
+.ja-tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid #fff;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.ja-tabs::-webkit-scrollbar{display:none}
+.ja-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:13px;font-weight:700;line-height:1;color:#4b4760;cursor:pointer;white-space:nowrap}
+.ja-tabs button.on{background:var(--ink);color:#fff}
+.ja-tabs button em[hidden]{display:none}
+.ja-tabs button em{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--no);color:#fff;font-style:normal;font-size:11px;line-height:1}
+.ja-x{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font:inherit;font-size:15px;line-height:1;cursor:pointer;color:var(--ink);flex:none}
+.ja-ab{flex:1;overflow:auto;padding:16px 18px 30px}
+.ja-sec{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);box-shadow:0 8px 30px rgba(60,40,140,.08);border-radius:18px;padding:16px}
+.ja-sec+.ja-sec{margin-top:14px}
+.ja-sec h3{margin:0 0 4px;font-size:16px;font-weight:800}
+.ja-sub{margin:0 0 12px;color:var(--sub);font-size:12.5px;line-height:1.6}
+.ja-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ja-t{width:100%;border-collapse:collapse}
+.ja-t th,.ja-t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:13.5px}
+.ja-t th{font-size:12px;color:var(--sub);font-weight:600;white-space:nowrap}
+.ja-t td.c,.ja-t th.c{text-align:center}
+.ja-t td.r{text-align:right;white-space:nowrap}
+.ja-t td.r .ja-btn+.ja-btn{margin-left:6px}
+.ja-t select{height:32px;width:116px;font-size:13px}
+.ja-mx tr.g td{background:#f6f3ff;font-weight:800}
+.ja-mx td.n1{padding-left:24px}.ja-mx td.n2{padding-left:42px;color:#3d3760}
+.ja-mx td:first-child{min-width:190px}
+.ja-tri{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff;vertical-align:middle}
+.ja-tri button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:26px;padding:0;border:0;background:transparent;font:inherit;font-size:11.5px;font-weight:600;line-height:1;color:#a39ebb;cursor:pointer}
+.ja-tri button+button{border-left:1px solid #f1eef8}
+.ja-tri button:hover{color:var(--ink)}
+.ja-tri button.on.h{background:#ece9f5;color:#6b6585}.ja-tri button.on.v{background:#dff4ea;color:var(--ok)}.ja-tri button.on.w{background:#e5ddff;color:var(--pri)}
+.ja-tri.mix{border-style:dashed}
+.ja-tri.ovr{outline:2px solid var(--warn);outline-offset:1px}
+.ja-tri[aria-disabled="true"]{opacity:.55;pointer-events:none}
+.ja-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:0 0 10px}
+.ja-legend span{display:inline-flex;align-items:center;gap:6px}.ja-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.ja-bar{position:sticky;bottom:-30px;z-index:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px -6px 0;padding:10px 6px;border-radius:14px;background:rgba(255,255,255,.9)}
+.ja-bar .st{font-size:12.5px;color:var(--sub);font-weight:600}
+.ja-people{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px;align-items:start}
+.ja-plist tr{cursor:pointer}.ja-plist tr.on td{background:#f6f3ff}.ja-plist tr:hover td{background:#faf8ff}
+.ja-plist td .ja-chip+.ja-chip{margin-left:4px}
+.ja-user{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.ja-user .ja-av{width:42px;height:42px;font-size:16px}
+.ja-user b{font-size:15.5px}
+.ja-tmp{margin-top:12px;padding:12px 14px;border-radius:14px;background:#fff8e8;border:1px solid #f5dfa8;font-size:13px;line-height:1.6}
+.ja-tmp code{display:inline-flex;align-items:center;height:28px;padding:0 10px;margin:0 6px;border-radius:8px;background:#fff;border:1px solid #f0d58f;font:700 15px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;user-select:all}
+ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-size:13.5px}
+.ja-empty{padding:26px 10px;text-align:center;color:var(--sub);font-size:13.5px}
+@media (max-width:760px){.ja-tabs{order:3;flex:1 1 100%}.ja-mx th:first-child,.ja-mx td:first-child{position:sticky;left:0;z-index:1;background:#fcfbff}.ja-mx tr.g td:first-child{background:#f6f3ff}.ja-people{grid-template-columns:minmax(0,1fr)}.ja-ah{padding:12px 12px 10px}.ja-ab{padding:12px 10px 26px}.ja-sec{padding:12px}.ja-tri button{width:30px}.ja-mx td:first-child{min-width:150px}.ja-t th,.ja-t td{padding:7px 6px}}
+@media (max-width:420px){.ja-card{padding:18px 16px}.ja-pair select{width:96px}}
+`;
+  let cssOn = false;
+  function addCss() { if (cssOn) return; cssOn = true; const s = document.createElement('style'); s.id = 'jauth-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
+  let toastEl = null, toastT = 0;
+  function toast(m) {
+    if (!document.body) return; addCss();
+    if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'ja-toast'; toastEl.setAttribute('role', 'status'); }
+    const host = [...document.querySelectorAll('dialog[open]')].pop() || document.body; if (toastEl.parentNode !== host) host.appendChild(toastEl);
+    toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2200);
+  }
+  function dlg(cls, html) {
+    addCss();
+    const d = document.createElement('dialog'); d.className = 'jauth-d ' + cls; d.innerHTML = html;
+    document.body.appendChild(d); d.addEventListener('close', () => d.remove());
+    d.addEventListener('click', e => { if (e.target === d && !cls.includes('jauth-adm')) d.close(); });
+    d.showModal(); return d;
+  }
+  const ask = (m, ok) => window.JamUI ? window.JamUI.confirm(m, { ok }) : Promise.resolve(confirm(m));
+
+  /* ---------- 대문 (로그인 · 가입 · 대기) ---------- */
+  let gateEl = null;
+  function gateOpen(html) {
+    addCss();
+    if (!gateEl) {
+      gateEl = document.createElement('div'); gateEl.className = 'jauth jgate'; // .jgate: 공유 링크(review-share.js)가 대문이 닫힐 때까지 기다림
+      gateEl.setAttribute('role', 'dialog'); gateEl.setAttribute('aria-modal', 'true'); gateEl.setAttribute('aria-label', '로그인');
+      document.body.appendChild(gateEl); document.documentElement.classList.add('jauth-gated');
+      requestAnimationFrame(() => gateEl.classList.add('in'));
+    }
+    gateEl.innerHTML = html;
+    const f = gateEl.querySelector('input:not([type=hidden])'); if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) {} }, 60);
+    return gateEl;
+  }
+  const srvSel = (v, cls) => `<select name="server" class="${cls || ''}" aria-label="서버">${SERVERS.map(s => `<option${s === v ? ' selected' : ''}>${s}</option>`).join('')}</select>`;
+  function busy(form, on) { form.querySelectorAll('button').forEach(b => { b.disabled = on; }); }
+  function showLogin(msg) {
+    const g = gateOpen(`<form class="ja-card" autocomplete="on" novalidate>
+      <div class="ja-kick">잼킨 공략 · 회초리 · 장터</div><h2>로그인</h2>
+      <label class="ja-l" for="ja-nick">닉네임 @ 서버</label>
+      <div class="ja-pair"><input id="ja-nick" name="nick" autocomplete="username" maxlength="20" placeholder="게임 캐릭터 이름" value="${esc(st.nick || '')}">${srvSel(st.server || SERVERS[0])}</div>
+      <label class="ja-l" for="ja-pw">비밀번호</label><input id="ja-pw" name="pw" type="password" autocomplete="current-password" maxlength="72">
+      <p class="ja-err" aria-live="polite">${esc(msg || '')}</p>
+      <div class="ja-row" style="margin-top:6px"><button type="submit" class="ja-btn pri">로그인</button><button type="button" class="ja-btn" data-go="signup">가입 신청</button></div>
+      <p class="ja-foot">로그인 상태는 이 브라우저에 30일 유지 · 공용 PC에선 「로그아웃」</p></form>`);
+    const f = g.querySelector('form'), err = g.querySelector('.ja-err');
+    g.querySelector('[data-go=signup]').addEventListener('click', () => showSignup());
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); const nick = f.nick.value.trim(), server = f.server.value, pw = f.pw.value;
+      if (!nick || !pw) { err.textContent = '닉네임과 비밀번호를 넣어 주세요'; return; }
+      busy(f, true); err.textContent = '';
+      try { const r = await api('POST', '/api/login', { nick, server, password: pw }); st = { t: r.token, nick, server }; lsSet(st); await refresh(true); }
+      catch (ex) { err.textContent = ex.message; busy(f, false); f.pw.select(); }
+    });
+  }
+  function showSignup() {
+    const g = gateOpen(`<form class="ja-card" autocomplete="on" novalidate>
+      <div class="ja-kick">잼킨 공략 · 회초리 · 장터</div><h2>가입 신청</h2><p class="ja-note">운영진이 수락해야 들어올 수 있어요.</p>
+      <label class="ja-l" for="ja-snick">닉네임 (게임 캐릭터 이름)</label><input id="ja-snick" name="nick" autocomplete="username" maxlength="20" value="${esc(st.nick || '')}">
+      <label class="ja-l" for="ja-ssrv">서버</label>${srvSel(st.server || SERVERS[0]).replace('<select', '<select id="ja-ssrv"')}
+      <label class="ja-l" for="ja-spw">비밀번호 <span style="font-weight:500">(8자 이상)</span></label><input id="ja-spw" name="pw" type="password" autocomplete="new-password" maxlength="72">
+      <label class="ja-l" for="ja-spw2">비밀번호 확인</label><input id="ja-spw2" name="pw2" type="password" autocomplete="new-password" maxlength="72">
+      <label class="ja-l" for="ja-memo">한마디 <span style="font-weight:500">(선택 · 운영진이 봐요)</span></label><input id="ja-memo" name="memo" maxlength="60" placeholder="예: 공대 지인">
+      <details><summary>운영자 코드가 있어요</summary><input name="code" type="password" autocomplete="off" placeholder="처음 운영자만" aria-label="운영자 코드" style="margin-top:8px"></details>
+      <p class="ja-err" aria-live="polite"></p>
+      <div class="ja-row" style="margin-top:6px"><button type="submit" class="ja-btn pri">가입 신청</button><button type="button" class="ja-btn" data-go="login">로그인으로</button></div></form>`);
+    const f = g.querySelector('form'), err = g.querySelector('.ja-err');
+    g.querySelector('[data-go=login]').addEventListener('click', () => showLogin());
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); const nick = f.nick.value.trim(), server = f.server.value;
+      if (nick.length < 2) { err.textContent = '닉네임은 2자 이상 써 주세요'; return; }
+      if (f.pw.value.length < 8) { err.textContent = '비밀번호는 8자 이상으로 정해 주세요'; return; }
+      if (f.pw.value !== f.pw2.value) { err.textContent = '비밀번호 확인이 달라요'; f.pw2.select(); return; }
+      busy(f, true); err.textContent = '';
+      try { const r = await api('POST', '/api/signup', { nick, server, password: f.pw.value, memo: f.memo.value, setup_code: f.code.value || undefined }); st = { t: r.token, nick, server }; lsSet(st); await refresh(true); }
+      catch (ex) { err.textContent = ex.message; busy(f, false); }
+    });
+  }
+  let pollT = 0;
+  function showWaiting() {
+    const u = (st.me && st.me.user) || {};
+    const g = gateOpen(`<div class="ja-card"><div class="ja-wait"><div class="ic" aria-hidden="true">⏳</div><b>가입 신청을 보냈어요</b>
+      <p class="ja-note">운영진이 수락하면 바로 이용할 수 있어요.<br>신청: ${esc(u.nick || st.nick)} @ ${esc(u.server || st.server)}</p></div>
+      <p class="ja-err" aria-live="polite"></p>
+      <div class="ja-row"><button type="button" class="ja-btn pri" data-re>다시 확인</button><button type="button" class="ja-btn" data-out>다른 계정으로</button></div></div>`);
+    g.querySelector('[data-out]').addEventListener('click', () => logout());
+    g.querySelector('[data-re]').addEventListener('click', async e => { e.target.disabled = true; await refresh(true); const b = g.querySelector('[data-re]'); if (b) { b.disabled = false; const er = g.querySelector('.ja-err'); if (er && st.me && st.me.status === 'pending') er.textContent = '아직 수락 전이에요'; } });
+    clearTimeout(pollT); pollT = setTimeout(function p() { if (st.me && st.me.status === 'pending' && gateEl) { refresh(true); pollT = setTimeout(p, 60000); } }, 60000);
+  }
+  function pwForm(forced) {
+    return `<form class="ja-card" novalidate><h2>비밀번호 바꾸기</h2>${forced ? '<p class="ja-note">운영진이 비밀번호를 초기화했어요. 받은 임시 비밀번호를 넣고 새 비밀번호를 정해 주세요.</p>' : ''}
+      <label class="ja-l">지금 비밀번호${forced ? ' (임시)' : ''}</label><input name="old" type="password" autocomplete="current-password" maxlength="72" aria-label="지금 비밀번호">
+      <label class="ja-l">새 비밀번호 <span style="font-weight:500">(8자 이상)</span></label><input name="pw" type="password" autocomplete="new-password" maxlength="72" aria-label="새 비밀번호">
+      <label class="ja-l">새 비밀번호 확인</label><input name="pw2" type="password" autocomplete="new-password" maxlength="72" aria-label="새 비밀번호 확인">
+      <p class="ja-err" aria-live="polite"></p>
+      <div class="ja-row" style="margin-top:6px"><button type="submit" class="ja-btn pri">바꾸기</button><button type="button" class="ja-btn" data-cancel>${forced ? '로그아웃' : '닫기'}</button></div></form>`;
+  }
+  function bindPw(root, forced, done) {
+    const f = root.querySelector('form'), err = root.querySelector('.ja-err');
+    root.querySelector('[data-cancel]').addEventListener('click', () => forced ? logout() : done());
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (f.pw.value.length < 8) { err.textContent = '새 비밀번호는 8자 이상으로 정해 주세요'; return; }
+      if (f.pw.value !== f.pw2.value) { err.textContent = '새 비밀번호 확인이 달라요'; return; }
+      busy(f, true); err.textContent = '';
+      try { const r = await api('POST', '/api/password', { old: f.old.value, password: f.pw.value }); st.t = r.token; lsSet(st); toast('비밀번호를 바꿨어요'); if (forced) await refresh(true); else done(); }
+      catch (ex) { err.textContent = ex.message; busy(f, false); }
+    });
+  }
+  function showForcePw() { bindPw(gateOpen(pwForm(true)), true); }
+  function changePw() { const d = dlg('jauth-pw', pwForm(false)); bindPw(d, false, () => d.close()); }
+  function closeGate() { if (!gateEl) return; const g = gateEl; gateEl = null; g.classList.remove('in'); document.documentElement.classList.remove('jauth-gated'); setTimeout(() => g.remove(), 400); }
+  function logout() {
+    lsSet({ nick: st.nick, server: st.server }); // 다음 로그인 칸에 이름만 남김
+    try { localStorage.removeItem(VKEY); } catch (e) {}
+    location.reload();
+  }
+
+  /* ---------- 서버에 나 확인 ---------- */
+  let wasReady = ready();
+  async function refresh(interactive) {
+    let me;
+    try { me = await api('GET', '/api/me'); }
+    catch (e) {
+      if (e.status === 401 || e.status === 403) {
+        const m = e.code === 'suspended' ? '정지된 계정이에요. 운영진에게 물어봐 주세요' : e.code === 'login' ? '로그인이 끝났어요. 다시 로그인해 주세요' : e.message;
+        st = { nick: st.nick, server: st.server }; lsSet(st); syncSquadKey(null);
+        if (wasReady) { document.querySelectorAll('dialog[open]').forEach(d => { try { d.close(); } catch (x) {} }); wasReady = false; }
+        showLogin(m); return;
+      }
+      if (!ready()) { // 서버 연결 실패 + 저장된 로그인도 없음
+        const g = gateOpen(`<div class="ja-card"><div class="ja-wait"><div class="ic" aria-hidden="true">📡</div><b>계정 서버에 연결하지 못했어요</b><p class="ja-note">${esc(e.message)}<br>잠시 뒤 다시 해 주세요.</p></div><div class="ja-row"><button type="button" class="ja-btn pri" data-re>다시 시도</button><button type="button" class="ja-btn" data-out>로그인 화면</button></div></div>`);
+        g.querySelector('[data-re]').addEventListener('click', () => refresh(true));
+        g.querySelector('[data-out]').addEventListener('click', () => showLogin());
+      }
+      return; // 저장된 로그인이 있으면 그대로 (잠깐 끊긴 것)
+    }
+    const prev = JSON.stringify(st.me && [st.me.status, st.me.perms, st.me.scopes, st.me.squad]);
+    st.me = me; if (me.user) { st.nick = me.user.nick; st.server = me.user.server; } lsSet(st);
+    syncSquadKey(me);
+    if (me.status === 'pending') { showWaiting(); return; }
+    if (me.user && me.user.must_change) { showForcePw(); return; }
+    if (me.prefs && me.prefs.levels) { const loc = localLevels(); if (Object.keys(me.prefs.levels).some(j => loc[j] !== me.prefs.levels[j])) applyLevels(me.prefs.levels); }
+    if (!wasReady) { location.reload(); return; } // 처음 들어옴: 새로고침해서 권한대로 화면을 처음부터
+    if (prev !== JSON.stringify([me.status, me.perms, me.scopes, me.squad])) { apply(document.documentElement); document.documentElement.classList.toggle('jauth-nonotes', can('notes.view') === 'h'); }
+  }
+
+  /* ---------- 계정 알약 (입구) · 회초리 설정 › 계정 ---------- */
+  function acctInject() {
+    if (!ready()) return;
+    const u = st.me.user, hub = document.querySelector('.jh');
+    if (hub && !hub.querySelector('.ja-me')) {
+      addCss();
+      const w = document.createElement('div'); w.className = 'ja-me jauth-d';
+      w.innerHTML = `<button type="button" aria-haspopup="true" aria-expanded="false" title="내 계정"><i aria-hidden="true">${esc((u.nick || '?').slice(0, 1))}</i><span>${esc(u.nick)}</span></button>
+        <div class="ja-menu" hidden><p>${esc(u.nick)} @ ${esc(u.server)} · ${esc(u.owner ? '주인' : ROLE_KO[u.role] || u.role)}</p>${isAdmin() ? '<button type="button" data-a="admin">관리</button>' : ''}<button type="button" data-a="pw">비밀번호 바꾸기</button><button type="button" data-a="out">로그아웃</button></div>`;
+      const b = w.querySelector('button'), m = w.querySelector('.ja-menu');
+      b.addEventListener('click', e => { e.stopPropagation(); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); });
+      document.addEventListener('click', e => { if (!w.contains(e.target)) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
+      m.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; m.hidden = true; acct(a.dataset.a); });
+      hub.appendChild(w);
+    }
+    // 회초리 「설정」 탭 맨 위에 계정 줄
+    const bd = document.querySelector('dialog.rv .rv-bd');
+    if (bd && bd.querySelector('.memtx') && !bd.querySelector('.ja-acct')) {
+      addCss();
+      const s = document.createElement('section'); s.className = 'ja-acct jauth-d';
+      s.innerHTML = `<div class="who"><span class="ja-av" aria-hidden="true">${esc((u.nick || '?').slice(0, 1))}</span><div><b>${esc(u.nick)}</b> @ ${esc(u.server)} <span class="ja-chip${u.owner ? '' : u.role === 'member' ? ' g' : u.role === 'visitor' ? ' r' : ''}">${esc(u.owner ? '주인' : ROLE_KO[u.role] || u.role)}</span><small>이 브라우저에 30일 동안 로그인돼 있어요</small></div></div>
+        <div class="acts">${isAdmin() ? '<button type="button" class="ja-btn sm pri" data-a="admin">관리</button>' : ''}<button type="button" class="ja-btn sm" data-a="pw">비밀번호 바꾸기</button><button type="button" class="ja-btn sm no" data-a="out">로그아웃</button></div>`;
+      s.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a) acct(a.dataset.a); });
+      bd.insertBefore(s, bd.firstChild);
+    }
+  }
+  async function acct(a) {
+    if (a === 'out') { if (await ask('로그아웃할까요?\n이 브라우저에 저장된 공격대 열쇠도 지워요.', '로그아웃')) logout(); }
+    else if (a === 'pw') changePw();
+    else if (a === 'admin') openAdmin();
+  }
+
+  /* ---------- 관리 화면 ---------- */
+  const TRI = [['h', '숨김'], ['v', '보기'], ['w', '쓰기']];
+  const tri = (v, data, cls, off) => `<span class="ja-tri${v === 'mix' ? ' mix' : ''}${cls ? ' ' + cls : ''}" role="radiogroup"${off ? ' aria-disabled="true"' : ''}>${TRI.map(([k, t]) => `<button type="button" class="${k}${k === v ? ' on' : ''}" data-v="${k}" ${data} role="radio" aria-checked="${k === v}" aria-label="${t}">${t}</button>`).join('')}</span>`;
+  const fmtT = s => { if (!s) return '-'; const d = new Date(s * 1000); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const fmtD = s => { if (!s) return '-'; const d = new Date(s * 1000); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const roleChip = u => u.owner ? '<span class="ja-chip">주인</span>' : `<span class="ja-chip${u.role === 'member' ? ' g' : u.role === 'visitor' ? ' r' : ''}">${esc(ROLE_KO[u.role] || u.role)}</span>`;
+  let A = null; // 관리 화면 상태
+  function openAdmin(tab) {
+    if (!isAdmin()) return;
+    if (A && A.d && A.d.open) { aTab(tab || A.tab); return; }
+    const d = dlg('jauth-adm', `<div class="ja-adm"><div class="ja-ah"><h2>관리</h2><nav class="ja-tabs" aria-label="관리 메뉴">
+      <button type="button" data-at="pend">가입 대기<em hidden></em></button><button type="button" data-at="mx">권한 표</button><button type="button" data-at="ppl">사람별</button><button type="button" data-at="scope">기록 범위</button><button type="button" data-at="info">안내</button></nav>
+      <button type="button" class="ja-x" aria-label="닫기" title="닫기">✕</button></div><div class="ja-ab"></div></div>`);
+    A = { d, tab: 'pend', body: d.querySelector('.ja-ab'), roles: null, sel: null };
+    d.querySelector('.ja-x').addEventListener('click', () => d.close());
+    d.querySelectorAll('[data-at]').forEach(b => b.addEventListener('click', () => aTab(b.dataset.at)));
+    d.addEventListener('close', () => { A = null; });
+    aTab(tab || 'pend');
+    pendCount();
+  }
+  async function pendCount() { try { const r = await api('GET', '/api/admin/pending'); const em = A && A.d.querySelector('[data-at=pend] em'); if (em) { em.hidden = !r.users.length; em.textContent = r.users.length; } return r; } catch (e) { return null; } }
+  function aTab(t) {
+    if (!A) return; A.tab = t;
+    A.d.querySelectorAll('[data-at]').forEach(b => b.classList.toggle('on', b.dataset.at === t));
+    A.body.innerHTML = '<div class="ja-empty">불러오는 중이에요…</div>'; A.body.scrollTop = 0;
+    ({ pend: aPend, mx: aMx, ppl: aPpl, scope: aScope, info: aInfo })[t]().catch(e => { if (A && A.tab === t) A.body.innerHTML = `<div class="ja-sec"><div class="ja-empty">${esc(e.message)}</div></div>`; });
+  }
+  const loadRoles = async force => { if (!A.roles || force) A.roles = await api('GET', '/api/admin/roles'); return A.roles; };
+  const meOwner = () => !!(st.me && st.me.user && st.me.user.owner);
+  /* 2. 가입 대기 */
+  async function aPend() {
+    const r = await pendCount(); if (!r) throw new Error('목록을 못 불러왔어요');
+    const W = canAdminWrite();
+    A.body.innerHTML = `<section class="ja-sec"><h3>가입 대기</h3><p class="ja-sub">역할을 고르고 수락해요. 거절하면 신청이 지워지고, 같은 닉네임으로 다시 신청할 수 있어요.</p>
+      ${r.users.length ? `<div class="ja-scroll"><table class="ja-t"><thead><tr><th>신청</th><th>닉네임 @ 서버</th><th>메모</th><th>역할</th><th></th></tr></thead><tbody>${r.users.map(u => `<tr data-id="${u.id}"><td>${fmtT(u.created_at)}</td><td><b>${esc(u.nick)}</b> @ ${esc(u.server)}</td><td class="ja-sub" style="margin:0">${esc(u.memo || '-')}</td>
+        <td><select aria-label="역할"${W ? '' : ' disabled'}><option value="member">공대원</option><option value="visitor">방문자</option>${meOwner() ? '<option value="staff">운영진</option>' : ''}</select></td>
+        <td class="r"><button type="button" class="ja-btn sm ok" data-ok${W ? '' : ' disabled'}>수락</button><button type="button" class="ja-btn sm no" data-no${W ? '' : ' disabled'}>거절</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="ja-empty">대기 중인 신청이 없어요</div>'}</section>`;
+    A.body.querySelectorAll('tr[data-id]').forEach(tr => {
+      const id = +tr.dataset.id, nm = tr.querySelector('b').textContent;
+      tr.querySelector('[data-ok]').addEventListener('click', async () => { const role = tr.querySelector('select').value; try { await api('POST', '/api/admin/approve', { id, role }); toast(`${nm} 님을 ${ROLE_KO[role]}(으)로 수락했어요`); aTab('pend'); } catch (e) { toast(e.message); } });
+      tr.querySelector('[data-no]').addEventListener('click', async () => { if (!await ask(`${nm} 님의 신청을 거절할까요?`, '거절')) return; try { await api('POST', '/api/admin/reject', { id }); toast('거절했어요'); aTab('pend'); } catch (e) { toast(e.message); } });
+    });
+  }
+  /* 권한 표 공통: 줄 깊이 · 아래 칸 */
+  function treeOf(P) {
+    const by = {}; P.forEach(p => { by[p.k] = p; });
+    const depth = p => p.g ? 0 : by[p.p] && by[p.p].g ? 1 : 2;
+    const desc = k => { const out = []; P.forEach(p => { if (p.g) return; let x = p; while (x && x.p) { if (x.p === k) { out.push(p.k); break; } x = by[x.p]; } }); return out; };
+    return { depth, desc };
+  }
+  const cellVal = (k, desc, get) => { const ks = [k].concat(desc(k)).filter(x => get(x) != null); const vs = [...new Set(ks.map(get))]; return vs.length === 1 ? vs[0] : 'mix'; };
+  /* 3. 권한 표 (역할 기본값) */
+  async function aMx() {
+    const R = await loadRoles(true), T = treeOf(R.perms), W = canAdminWrite();
+    let M = JSON.parse(JSON.stringify(R.matrix));
+    const draw = () => {
+      const dirty = R.roles.reduce((n, r) => n + Object.keys(M[r]).filter(k => M[r][k] !== R.matrix[r][k]).length, 0);
+      A.body.innerHTML = `<section class="ja-sec"><h3>권한 표 · 역할 기본값</h3><p class="ja-sub">역할마다 기본값을 정해요. 큰 메뉴를 바꾸면 아래 탭이 같이 바뀌고, 탭 하나만 다르게 둘 수도 있어요. 사람마다 따로 바꾸는 건 「사람별」에서 해요.</p>
+        <div class="ja-legend"><span><i style="background:#ece9f5"></i>숨김 — 메뉴 자체가 안 보여요</span><span><i style="background:#dff4ea"></i>보기</span><span><i style="background:#e5ddff"></i>쓰기 — 글쓰기·담기·수정</span><span><i style="border:1px dashed #b8b2cc"></i>섞임 (아래 탭이 서로 달라요)</span></div>
+        <div class="ja-scroll"><table class="ja-t ja-mx"><thead><tr><th>메뉴 · 탭</th>${R.roles.map(r => `<th class="c">${esc(R.role_ko[r])}</th>`).join('')}</tr></thead><tbody>
+        ${R.perms.map(p => { const dp = T.depth(p); return `<tr class="${p.g ? 'g' : ''}"><td class="n${dp}">${esc(p.t)}</td>${R.roles.map(r => `<td class="c">${tri(cellVal(p.k, T.desc, x => M[r][x]), `data-k="${p.k}" data-r="${r}"`, '', !W)}</td>`).join('')}</tr>`; }).join('')}
+        </tbody></table></div>
+        <div class="ja-bar"><button type="button" class="ja-btn pri" data-save${dirty && W ? '' : ' disabled'}>저장</button><button type="button" class="ja-btn" data-def${W ? '' : ' disabled'}>처음 기본값으로</button><span class="st">${!W ? '보기 권한이라 바꿀 수 없어요' : dirty ? `저장 안 한 칸 ${dirty}개` : '저장된 그대로예요'}</span></div></section>`;
+      A.body.querySelectorAll('.ja-tri button').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k, r = b.dataset.r; [k].concat(T.desc(k)).forEach(x => { if (x in M[r]) M[r][x] = b.dataset.v; }); const y = A.body.scrollTop; draw(); A.body.scrollTop = y; }));
+      const sv = A.body.querySelector('[data-save]');
+      sv.addEventListener('click', async () => { sv.disabled = true; try { const r = await api('PUT', '/api/admin/roles', { matrix: M }); R.matrix = r.matrix; M = JSON.parse(JSON.stringify(r.matrix)); toast('권한 표를 저장했어요 · 다음 접속부터 반영돼요'); const y = A.body.scrollTop; draw(); A.body.scrollTop = y; } catch (e) { toast(e.message); sv.disabled = false; } });
+      A.body.querySelector('[data-def]').addEventListener('click', () => { M = JSON.parse(JSON.stringify(R.defaults)); const y = A.body.scrollTop; draw(); A.body.scrollTop = y; });
+    };
+    draw();
+  }
+  /* 4. 사람별 */
+  async function aPpl() {
+    const [R, U] = await Promise.all([loadRoles(), api('GET', '/api/admin/users')]);
+    const users = U.users; if (!A.sel || !users.some(u => u.id === A.sel)) A.sel = (users.find(u => !u.owner) || users[0] || {}).id;
+    A.body.innerHTML = `<div class="ja-people"><section class="ja-sec"><h3>사람</h3><p class="ja-sub">눌러서 그 사람만의 권한을 봐요.</p><div class="ja-scroll"><table class="ja-t ja-plist"><thead><tr><th>사람</th><th>역할</th></tr></thead><tbody>
+      ${users.map(u => `<tr data-id="${u.id}" class="${u.id === A.sel ? 'on' : ''}" tabindex="0"><td><b>${esc(u.nick)}</b> @ ${esc(u.server)}</td><td>${roleChip(u)}${u.overrides ? ` <span class="ja-chip o">개별 ${u.overrides}</span>` : ''}${u.status === 'suspended' ? ' <span class="ja-chip r">정지</span>' : ''}</td></tr>`).join('')}
+      </tbody></table></div></section><section class="ja-sec ja-pd"><div class="ja-empty">사람을 골라 주세요</div></section></div>`;
+    A.body.querySelectorAll('.ja-plist tr[data-id]').forEach(tr => { const go = () => { A.sel = +tr.dataset.id; A.body.querySelectorAll('.ja-plist tr').forEach(x => x.classList.toggle('on', x === tr)); person(R); if (innerWidth < 760) A.body.querySelector('.ja-pd').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); });
+    if (A.sel) person(R);
+  }
+  async function person(R) {
+    const box = A.body.querySelector('.ja-pd'), id = A.sel; if (!box) return;
+    const r = await api('GET', '/api/admin/user?id=' + id); if (!A || A.sel !== id) return;
+    const u = r.user, T = treeOf(R.perms), base = R.matrix[u.role] || {}, W = canAdminWrite() && !(u.owner && !meOwner()), self = u.id === st.me.user.id;
+    let ov = Object.assign({}, r.overrides);
+    const val = k => u.owner ? 'w' : (ov[k] || base[k]);
+    const draw = (tmp) => {
+      box.innerHTML = `<div class="ja-user"><span class="ja-av" aria-hidden="true">${esc(u.nick.slice(0, 1))}</span><div><b>${esc(u.nick)}</b> @ ${esc(u.server)} ${roleChip(u)}${u.status === 'suspended' ? ' <span class="ja-chip r">정지</span>' : ''}<div class="ja-sub" style="margin:3px 0 0">마지막 접속 ${u.last_login ? fmtD(u.last_login) : '아직 없어요'} · 가입 ${fmtD(u.created_at)}${u.memo ? ' · ' + esc(u.memo) : ''}</div></div></div>
+        ${u.owner ? '<p class="ja-sub">주인 계정은 모든 칸이 「쓰기」예요.</p>' : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px"><span class="ja-sub" style="margin:0">역할</span><select class="ja-role" aria-label="역할"${W && !self ? '' : ' disabled'} style="width:120px;height:32px;font-size:13px">${R.roles.filter(x => x !== 'staff' || meOwner() || u.role === 'staff').map(x => `<option value="${x}"${x === u.role ? ' selected' : ''}>${esc(R.role_ko[x])}</option>`).join('')}</select></div>
+        <p class="ja-sub">주황 테두리 = 역할 기본값과 다르게 바꾼 칸 · 누르면 바로 저장돼요</p>`}
+        <div class="ja-scroll"><table class="ja-t ja-mx"><thead><tr><th>탭</th><th class="c">이 사람</th><th class="c">${esc(R.role_ko[u.role] || u.role)} 기본</th></tr></thead><tbody>
+        ${R.perms.map(p => { const dp = T.depth(p), v = cellVal(p.k, T.desc, val), bv = cellVal(p.k, T.desc, x => base[x]); const diff = !u.owner && [p.k].concat(T.desc(p.k)).some(x => ov[x] && ov[x] !== base[x]);
+          return `<tr class="${p.g ? 'g' : ''}"><td class="n${dp}">${esc(p.t)}</td><td class="c">${tri(v, `data-k="${p.k}"`, diff ? 'ovr' : '', !W || u.owner)}</td><td class="c ja-sub" style="margin:0">${bv === 'mix' ? '섞임' : { h: '숨김', v: '보기', w: '쓰기' }[bv] || '-'}</td></tr>`; }).join('')}
+        </tbody></table></div>
+        ${u.owner ? '' : `<div class="ja-bar"><button type="button" class="ja-btn sm" data-reset${W && Object.keys(ov).length ? '' : ' disabled'}>역할 기본값으로 되돌리기</button><button type="button" class="ja-btn sm no" data-susp${W && !self ? '' : ' disabled'}>${u.status === 'suspended' ? '정지 풀기' : '계정 정지'}</button><button type="button" class="ja-btn sm" data-pw${W && !self ? '' : ' disabled'}>비밀번호 초기화</button></div>`}
+        ${tmp ? `<div class="ja-tmp">임시 비밀번호: <code>${esc(tmp)}</code><button type="button" class="ja-btn sm" data-copy>복사</button><br>지금 한 번만 보여요. 본인에게 전해 주세요 · 로그인하면 새 비밀번호를 정하게 돼요.</div>` : ''}`;
+      const save = async () => { try { const x = await api('PUT', '/api/admin/overrides', { id, overrides: ov }); ov = x.overrides; toast('저장했어요'); } catch (e) { toast(e.message); } draw(); refreshList(); };
+      box.querySelectorAll('.ja-tri button').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k, v = b.dataset.v; [k].concat(T.desc(k)).forEach(x => { if (!(x in base)) return; if (v === base[x]) delete ov[x]; else ov[x] = v; }); draw(); save(); }));
+      const rs = box.querySelector('[data-reset]'); if (rs) rs.addEventListener('click', async () => { if (!await ask(`${u.nick} 님의 개별 권한을 지우고 역할 기본값으로 되돌릴까요?`, '되돌리기')) return; ov = {}; save(); });
+      const sp = box.querySelector('[data-susp]'); if (sp) sp.addEventListener('click', async () => { const on = u.status !== 'suspended'; if (on && !await ask(`${u.nick} 님의 계정을 정지할까요?\n바로 로그아웃되고 다시 로그인할 수 없어요.`, '정지')) return; try { const x = await api('POST', '/api/admin/suspend', { id, suspended: on }); u.status = x.status; toast(on ? '정지했어요' : '정지를 풀었어요'); draw(); refreshList(); } catch (e) { toast(e.message); } });
+      const pw = box.querySelector('[data-pw]'); if (pw) pw.addEventListener('click', async () => { if (!await ask(`${u.nick} 님의 비밀번호를 초기화할까요?\n임시 비밀번호를 한 번만 보여 드려요.`, '초기화')) return; try { const x = await api('POST', '/api/admin/reset-password', { id }); draw(x.temp); } catch (e) { toast(e.message); } });
+      const cp = box.querySelector('[data-copy]'); if (cp) cp.addEventListener('click', () => { try { navigator.clipboard.writeText(box.querySelector('.ja-tmp code').textContent); toast('복사했어요'); } catch (e) {} });
+      const rl = box.querySelector('.ja-role'); if (rl) rl.addEventListener('change', async () => { try { await api('POST', '/api/admin/role', { id, role: rl.value }); toast(`역할을 ${R.role_ko[rl.value]}(으)로 바꿨어요`); aTab('ppl'); } catch (e) { toast(e.message); rl.value = u.role; } });
+    };
+    const refreshList = async () => { try { const U = await api('GET', '/api/admin/users'), x = U.users.find(z => z.id === id), tr = A && A.body.querySelector(`.ja-plist tr[data-id="${id}"] td:last-child`); if (x && tr) tr.innerHTML = `${roleChip(x)}${x.overrides ? ` <span class="ja-chip o">개별 ${x.overrides}</span>` : ''}${x.status === 'suspended' ? ' <span class="ja-chip r">정지</span>' : ''}`; } catch (e) {} };
+    draw();
+  }
+  /* 5. 기록 범위 */
+  async function aScope() {
+    const R = await loadRoles(true), W = canAdminWrite();
+    const S = JSON.parse(JSON.stringify(R.scopes));
+    A.body.innerHTML = `<section class="ja-sec"><h3>기록 범위</h3><p class="ja-sub">탭을 볼 수 있어도 「어떤 기록」을 보는지는 따로 정해요.</p>
+      <div class="ja-scroll"><table class="ja-t"><thead><tr><th>역할</th>${R.scope_defs.map(s => `<th>${esc(s.t)}</th>`).join('')}</tr></thead><tbody>
+      ${R.roles.map(r => `<tr><td><b>${esc(R.role_ko[r])}</b></td>${R.scope_defs.map(s => `<td><select data-r="${r}" data-s="${s.k}" aria-label="${esc(R.role_ko[r] + ' ' + s.t)}" style="width:160px"${W ? '' : ' disabled'}>${s.o.map(([v, t]) => `<option value="${v}"${S[r][s.k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>
+      <div class="ja-bar"><button type="button" class="ja-btn pri" data-save${W ? '' : ' disabled'}>저장</button><span class="st">주인 계정은 늘 「전부」예요</span></div></section>
+      <section class="ja-sec"><h3>지금 화면에 적용되는 곳</h3><ul class="ja-pts"><li>다른 사람 1:1 과외 — 「내 것만」이면 내 캐릭터를 골랐을 때만 1:1 과외 탭이 보여요. 「안 보임」이면 1:1 과외 탭이 숨어요.</li><li>공격대 기록 · 점수·순위 — 값은 저장되고 화면 코드가 읽을 수 있어요 (JamAuth.scope). 화면별 세부 적용은 다음 단계예요.</li></ul></section>`;
+    A.body.querySelectorAll('select[data-r]').forEach(s => s.addEventListener('change', () => { S[s.dataset.r][s.dataset.s] = s.value; }));
+    const sv = A.body.querySelector('[data-save]');
+    sv.addEventListener('click', async () => { sv.disabled = true; try { const x = await api('PUT', '/api/admin/roles', { scopes: S }); R.scopes = x.scopes; toast('기록 범위를 저장했어요'); } catch (e) { toast(e.message); } sv.disabled = false; });
+  }
+  async function aInfo() {
+    const ga = window.JamAdmin;
+    A.body.innerHTML = `<section class="ja-sec"><h3>알아 두세요</h3><ul class="ja-pts">
+      <li>이 잠금은 「대문 잠금」이에요. 공략 파일(notes-*.js 등 정적 파일)은 주소를 아는 사람이면 받을 수 있어요.</li>
+      <li>공격대 기록은 암호문으로만 올라가요. 열쇠는 「공격대」를 볼 수 있는 사람에게만 계정 서버가 내려줘요.</li>
+      <li>권한을 숨김으로 바꾸면 그 사람이 다음에 사이트를 열 때 반영돼요. 이미 받아 간 공격대 열쇠를 완전히 막으려면 열쇠를 새로 바꿔야 해요.</li>
+      <li>숨김 · 보기 · 쓰기는 이 사이트 화면에 적용돼요. 사이트 파일을 실제로 저장하는 일(공격대에 담기 · 사진 올리기 등)은 지금처럼 「관리자(GitHub)」 연결이 따로 필요해요.</li>
+      <li>비밀번호는 계정 서버에 PBKDF2 로 바꿔서만 저장돼요. 운영진도 원래 비밀번호는 볼 수 없어요.</li></ul>
+      ${ga ? `<div class="ja-bar">${ga.on ? '<span class="st">이 브라우저는 관리자(GitHub)에 연결돼 있어요</span>' : '<button type="button" class="ja-btn" data-gh>관리자(GitHub) 연결</button><span class="st">공격대에 담기 · 사진 저장에 필요해요</span>'}</div>` : ''}</section>`;
+    const gh = A.body.querySelector('[data-gh]'); if (gh) gh.addEventListener('click', () => { A.d.close(); ga.login(); });
+  }
+
+  /* ---------- 시작 ---------- */
+  window.JamAuth = {
+    active: true, get ready() { return ready(); }, get user() { return ready() ? Object.assign({}, st.me.user) : null; },
+    can, scope, fixTab, fixFight, isAdmin, openAdmin: t => openAdmin(t), logout, refresh: () => refresh(true), apply: () => apply(document.documentElement)
+  };
+  function boot() {
+    addCss();
+    if (!st.t) showLogin();
+    else if (!st.me) gateOpen('<div class="ja-card"><div class="ja-wait"><div class="ic" aria-hidden="true">🔐</div><b>확인하는 중이에요…</b></div></div>');
+    else if (st.me.status === 'pending') showWaiting();
+    else if (st.me.user && st.me.user.must_change) showForcePw();
+    if (ready()) { watch(); acctInject(); }
+    if (st.t) refresh(false);
+  }
+  if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
+})();
