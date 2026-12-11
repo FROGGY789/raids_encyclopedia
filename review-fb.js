@@ -553,7 +553,7 @@
   async function rpOpen(host, R, id, t, zone, ab, sum0) {
     addCss();
     const ov = document.createElement('div'); ov.className = 'fbrp';
-    ov.innerHTML = `<div class="box"><div class="hd"><b>리플레이</b><span class="m">불러오는 중…</span><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기">✕</button></div><div class="rh"></div></div>`; // 장면 보기 = 리플레이(판+재생바)만
+    ov.innerHTML = `<div class="box"><div class="hd"><b>리플레이</b><span class="m">불러오는 중…</span><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="display:block"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><div class="rh"></div></div>`; // 장면 보기 = 리플레이(판+재생바)만
     host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on'));
     let off = null;
     const close = () => { document.removeEventListener('keydown', key, true); if (off) off(); ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); };
@@ -716,7 +716,7 @@
     addCss();
     const host = (S.el && S.el.closest('dialog')) || document.body;
     const ov = document.createElement('div'); ov.className = 'fbppt'; ov.tabIndex = -1;
-    ov.innerHTML = '<div class="stage"><div class="sl cur" style="justify-content:center;align-items:center"><div class="ld">릴 트라이 불러오는 중…</div></div></div><div class="bar"><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기">✕</button><div class="dots"></div><span class="pg"></span><label class="vol" title="효과음 볼륨"><button type="button" class="vm" aria-label="소리 끄기/켜기">🔊</button><input type="range" min="0" max="100" step="5" aria-label="효과음 볼륨"></label><button type="button" class="fs">⛶ 전체 화면 (F)</button></div><canvas class="curt" aria-hidden="true"></canvas><div class="spot"></div>';
+    ov.innerHTML = '<div class="stage"><div class="sl cur" style="justify-content:center;align-items:center"><div class="ld">릴 트라이 불러오는 중…</div></div></div><div class="bar"><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="display:block"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="dots"></div><span class="pg"></span><label class="vol" title="효과음 볼륨"><button type="button" class="vm" aria-label="소리 끄기/켜기">🔊</button><input type="range" min="0" max="100" step="5" aria-label="효과음 볼륨"></label><button type="button" class="fs">⛶ 전체 화면 (F)</button></div><canvas class="curt" aria-hidden="true"></canvas><div class="spot"></div>';
     host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on')); ov.focus();
     let cur = 0, N = 0;
     const stage = ov.querySelector('.stage');
