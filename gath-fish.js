@@ -120,7 +120,9 @@
 
   /* ---------- 🎣 낚시 도감 ---------- */
   // L: { x: 확장팩, lim: 시간·날씨만, big: 터주만, sc: 잡은 것도 보기, q: 검색 }
+  let lastZ = [];
   function logHtml(L, h) {
+    lastZ = [];
     if (!D) return '';
     const g = GA(), cm = g ? g.caughtMap() : {};
     // 확장팩별 집계: 그 확장팩 낚시터에 나오는 물고기를 모두 셈 (목록과 같은 기준)
@@ -151,8 +153,12 @@
         gz.get(sid).push(f); shown++;
       }
     }
+    // 지역 바로 가기(gath.js)용: 지역 고르기 전 낚시터 지역 · 물고기 수 → L.zf 로 고른 지역만 남김
+    lastZ = [...groups].map(([zid, gz]) => [zid, [...gz.values()].reduce((a, l) => a + l.length, 0)]);
+    if (L.zf) for (const zid of [...groups.keys()]) if (!L.zf(zid)) { shown -= lastZ.find(x => x[0] === zid)[1]; groups.delete(zid); }
+    if (!shown && L.zf && lastZ.length) return html + `<div class="card emp"><b>이 지역엔 보여 줄 물고기가 없어요</b>왼쪽 지역에서 「전체 보기」를 눌러 주세요</div>`;
     if (!shown) return html + `<div class="card emp"><b>${q ? '찾는 물고기가 없어요' : L.sc ? '조건에 맞는 물고기가 없어요' : '이 확장팩은 다 잡았어요'}</b>${q ? '이름을 다시 확인해 주세요' : L.sc ? '보기 조건을 바꿔 보세요' : '「잡은 것도 보기」를 켜면 다시 보여요'}</div>`;
-    html += [...groups].map(([zid, gz]) => { const z = ZN(zid); return `<h2>${esc(z.ko || z.en)}${z.region ? ` <span class="fz-rg">${esc(z.region.ko || z.region.en)}</span>` : ''}${q ? ` <span class="pl">${EXP[z.exp] || ''}</span>` : ''}</h2><div class="card fz-zn">${[...gz].map(([sid, l]) => {
+    html += [...groups].map(([zid, gz]) => { const z = ZN(zid); return `<h2 data-zone="${zid}">${esc(z.ko || z.en)}${z.region ? ` <span class="fz-rg">${esc(z.region.ko || z.region.en)}</span>` : ''}${q ? ` <span class="pl">${EXP[z.exp] || ''}</span>` : ''}</h2><div class="card fz-zn">${[...gz].map(([sid, l]) => {
       const sp = D.spots[sid];
       return `<div class="zn">${esc(sp.ko || sp.en)} <span class="fz-xy">X ${sp.x.toFixed(1)} Y ${sp.y.toFixed(1)} · Lv ${sp.lv}</span></div><div class="fz-grid">${l.map(f => cardHtml(f, sid, cm, h)).join('')}</div>`;
     }).join('')}</div>`; }).join('');
@@ -300,6 +306,6 @@
 
   window.JamGathFish = {
     FID, load, ready: () => !!D, data: () => D, entries: () => E, all: () => ALL, byId: id => BY.get(+id) || null,
-    zone: ZN, stOf, wins, known, wxNow, wxNowHtml, condShort, t2, t3, pill, bandHtml, logHtml, detailHtml, radPct, isCaught: isC, setCaught: setC, snap
+    zone: ZN, logZones: () => lastZ, stOf, wins, known, wxNow, wxNowHtml, condShort, t2, t3, pill, bandHtml, logHtml, detailHtml, radPct, isCaught: isC, setCaught: setC, snap
   };
 })();
