@@ -286,8 +286,10 @@ html.jh-on .rv-fab{display:none}
 .rv .cmp .k.nail{color:#fff!important;background:linear-gradient(90deg,#1f8a55,#2fb874);border-radius:999px;padding:1px 8px}
 .rv .cmp .k.close{color:#b86b00!important}
 .rv .cmp .dbar:not(:has(button)):has(.prog:empty){display:none}
+.rv .cmp .ctabs{max-width:100%;box-sizing:border-box;overflow-x:auto;scrollbar-width:none}.rv .cmp .ctabs::-webkit-scrollbar{display:none}.rv .cmp .ctabs button{white-space:nowrap;flex:none;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.rv .cmp details.ctd>summary{flex-wrap:wrap;row-gap:4px}.rv .cmp details.ctd>summary small{flex:1 1 240px}
 .rv .cmp .hint{font-weight:500}.rv .cmp h3 small{font-weight:600;font-size:12px;color:var(--sub,#6f6c78)}
-.rv .cmp .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,2fr);gap:18px;align-items:center;padding:20px 22px;margin:0 0 14px;background:#ffffffcc;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#221d3d}
+.rv .cmp .hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr);gap:18px;align-items:center;padding:20px 22px;margin:0 0 14px;background:#ffffffcc;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#221d3d}
 .rv .cmp .hero .ctt{font-size:28px;letter-spacing:-.04em;line-height:1.2;word-break:keep-all}.rv .cmp .hmeta{color:#6f6c78;font-size:13px;margin-top:6px;line-height:1.5}
 .rv .cmp .vpill{margin-top:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;box-sizing:border-box;padding:0 13px;border-radius:999px;font-weight:800;font-size:13.5px;line-height:1;background:#2e9e5514;color:#1d7a40}
 .rv .cmp .vpill.bad{background:#d6113f12;color:#b4123a}.rv .cmp .vpill.mid{background:#221d3d0d;color:#4a4560}
@@ -301,7 +303,7 @@ html.jh-on .rv-fab{display:none}
 .rv .cmp .tbrow{position:relative;display:flex;align-items:stretch;gap:8px;height:210px;padding:24px 0 0 36px;box-sizing:border-box}
 .rv .cmp .tax{position:absolute;left:0;right:0;top:24px;bottom:28px;pointer-events:none}
 .rv .cmp .tax span{position:absolute;left:0;font-size:10.5px;color:#6f6c78;transform:translateY(-50%);line-height:1}.rv .cmp .tax i{position:absolute;left:32px;right:0;border-top:1px dashed #221d3d1c}
-.rv .cmp .tbar{all:unset;box-sizing:border-box;flex:1 0 34px;max-width:64px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;position:relative;min-width:0}
+.rv .cmp .tbar{all:unset;box-sizing:border-box;flex:1 0 34px;max-width:84px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;position:relative;min-width:0}
 .rv .cmp .tbar:focus-visible{outline:2px solid #7b68d6;outline-offset:3px;border-radius:10px}
 .rv .cmp .tpl{flex:1;width:100%;position:relative;display:flex;align-items:flex-end}
 .rv .cmp .tcol{display:block;width:100%;min-height:4px;border-radius:10px 10px 6px 6px;position:relative;background:linear-gradient(180deg,hsl(var(--h) 80% 62%),hsl(var(--h) 70% 50%));transition:transform .15s,box-shadow .15s}
@@ -311,7 +313,7 @@ html.jh-on .rv-fab{display:none}
 .rv .cmp .tdot{position:absolute;left:50%;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;background:#7b68d6;border:2px solid #fff;box-sizing:border-box;box-shadow:0 0 0 1px #7b68d6;z-index:2;pointer-events:none}
 .rv .cmp .tbar>b{font-size:11.5px;font-weight:800;line-height:1;height:20px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;border-radius:999px;white-space:nowrap;color:#221d3d}
 .rv .cmp .tbar.best>b{background:#221d3d;color:#fff}
-.rv .cmp .tlg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:#6f6c78;font-weight:600;margin-top:10px}.rv .cmp .tlg span{display:inline-flex;align-items:center;gap:6px}.rv .cmp .tlg i{width:12px;height:12px;border-radius:4px;display:inline-block}.rv .cmp .tlg i.dt{border-radius:50%;background:#7b68d6;width:10px;height:10px;border:2px solid #fff;box-shadow:0 0 0 1px #7b68d6}
+.rv .cmp .tlg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:#6f6c78;font-weight:600;margin-top:10px}.rv .cmp .tlg span{display:inline-flex;align-items:center;gap:6px}.rv .cmp .tlg i{width:12px;height:12px;border-radius:4px;display:inline-block}.rv .cmp .tlg i.pdot{border-radius:50%;background:#7b68d6;width:10px;height:10px;border:2px solid #fff;box-shadow:0 0 0 1px #7b68d6}
 .rv .cmp .fhd{margin:20px 2px 10px}.rv .cmp .fhd h3{margin:0}.rv .cmp .fhd .hint{margin:6px 0 0}
 .rv .cmp .flow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px;align-items:stretch}
 .rv .cmp .fc{padding:16px 18px;background:#ffffffcc;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#221d3d;min-width:0}
@@ -954,7 +956,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       return `<button type="button" class="tbar${r.x.f.kill ? ' kill' : ''}${r === bestR ? ' best' : ''}" data-o="${oOf(r)}" title="${esc(tt)}" aria-label="${esc(tt)}"><span class="tpl"><span class="tcol" style="height:${got.toFixed(1)}%;--h:${h}"><em>${r.x.f.kill ? '클리어' : Math.round(rm) + '% 남음'}</em></span>${pv != null ? `<span class="tdot" style="bottom:${Math.max(0, Math.min(100, pv)).toFixed(1)}%"></span>` : ''}</span><b>${r.i}트</b></button>`; }).join('');
     const strip = `<section class="tl"><h3 class="serif">트라이 흐름 <small>막대 = 보스를 얼마나 깎았는지 · 보라 점 = 파티 평균 점수 · 막대를 누르면 그 트라이로 가요</small></h3>
       <div class="tbars"><div class="tbrow" style="min-width:${34 + rows.length * 42}px"><div class="tax">${[100, 50, 0].map(v => `<span style="top:${100 - v}%">${v}%</span><i style="top:${100 - v}%"></i>`).join('')}</div>${bars}</div></div>
-      <div class="tlg"><span><i style="background:hsl(350 80% 62%)"></i>초반 전멸</span><span><i style="background:hsl(50 90% 58%)"></i>중반</span><span><i style="background:hsl(140 55% 50%)"></i>막바지·클리어</span><span><i class="dt"></i>파티 평균 점수</span></div></section>`;
+      <div class="tlg"><span><i style="background:hsl(350 80% 62%)"></i>초반 전멸</span><span><i style="background:hsl(50 90% 58%)"></i>중반</span><span><i style="background:hsl(140 55% 50%)"></i>막바지·클리어</span><span><i class="pdot"></i>파티 평균 점수</span></div></section>`;
     // 전반 → 후반: 나아진 것 / 아직 부족한 것 / 계속 반복되는 것 (카드 3장)
     const bwLi = x => { const m = String(x).match(/^(.*\S)\s+(\S+)\s*→\s*(\S+)$/); return m ? `<li><span>${esc(m[1])}</span><span class="v"><s>${esc(m[2])}</s><i>→</i>${esc(m[3])}</span></li>` : `<li><span>${esc(x)}</span></li>`; };
     const repL = rep.slice(0, 5).map(([k, c]) => `<li><span>${esc(k)}</span><span class="v">${c}트에서</span></li>`).join('') + [...wipe.entries()].filter(([, c]) => c >= 2).map(([k, c]) => `<li><span>파티 첫 사망 원인 「${esc(k)}」</span><span class="v">${c}번</span></li>`).join('');
