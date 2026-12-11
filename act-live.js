@@ -811,6 +811,7 @@
       const sent = new Set(ops.map(o => o.q)); lsSet(SQP_KEY, sqPend().filter(o => !sent.has(o.q))); // 그사이 새로 쌓인 명령만 남김
       sqSetView(merged); sqAt = Date.now();
       sqPublish(merged);
+      if (ops.some(o => o.add || o.del || o.groups || o.delG)) tlSync(); // 담긴 공대가 바뀌면 그 날 트라이 일지도 같은 공대로
       return true;
     }).catch(() => false);
     return sqBusy;
@@ -1377,7 +1378,7 @@
     const A = window.JamAdmin; if (!A || !A.on || !TLQ.size) return;
     const keys = [...TLQ]; TLQ.clear(); listCache = null;
     let L; try { L = await list(); } catch (e) { return; }
-    let logs; try { const t = await A.get('try-logs.json'); logs = t ? JSON.parse(t) : {}; } catch (e) { return; }
+    try { await tlSave(async (logs, ctx) => {
     for (const key of keys) {
       const [r, day] = key.split('|');
       const rows = L.filter(x => dayKey(x.start) === day && window.JamNoteLink.raidOf(x.zone) === r).sort((a, b) => a.start - b.start); if (!rows.length) continue;
@@ -1398,13 +1399,114 @@
       const manual = !!ex && typeof ex.farm === 'boolean' && (ex.farmM || (ex.farmAuto === undefined ? ex.farm !== oldAuto : ex.farm !== ex.farmAuto));
       Object.assign(e, { date: day, start: hhmm(rows[0].start), end: hhmm(end), hours: Math.round((end - rows[0].start) / 360000) / 10, best: kills ? '클리어' : `보스 ${best}%`, members, jobs,
         memo: !ex || ex.memo === ex.auto ? auto : ex.memo, auto, tries: PU.length, farmAuto }, manual ? { farmM: 1 } : { farm: farmAuto });
+      if (ctx && ctx.auto && !e.gM) e.g = ctx.auto(key); // 그 전투가 담긴 공대로 (손으로 고른 공대는 그대로)
       if (!ex) arr.unshift(e);
     }
-    try { await A.save('try-logs.json', JSON.stringify(logs, null, 1), '트라이 일지: ACT 자동 기록'); if (window.JamTryLogs) window.JamTryLogs.reload(); } catch (e) {}
+    }, '트라이 일지: ACT 자동 기록'); if (window.JamTryLogs) window.JamTryLogs.reload(); } catch (e) {}
   }
+
+  /* ---------- 트라이 일지 저장 · 읽기 (공대별 잠금) ----------
+   * 계정 모드: 원본 = 비공개 저장소의 try-logs.json ({레이드: [일지…]}, 일지마다 g = 공대 id · '' = 주인만 보기)
+   *   사이트에는 공대마다 try-logs-<공대id>.enc (그 공대 열쇠로 잠금) 만 올림 · 공대 없는 일지와 숨긴 공대 일지는 안 올림
+   *   읽기: 주인(관리자 연결) = 원본 전부 · 나머지 = 내 공대 열쇠로 풀리는 파일만 · 이 브라우저에 남은 예전 사본은 안 씀(지움)
+   *   ACT 자동 기록(act = "레이드|날짜")은 그 날 그 레이드 전투가 담긴 공대로 자동 지정 (gM = 손으로 고름 → 안 바꿈)
+   * 계정 없이 쓰는 예전 방식: 사이트의 try-logs.json 그대로 */
+  const TLF = g => `try-logs-${g}.enc`, TL_RE = /^try-logs-([A-Za-z0-9_-]+)\.enc$/, TL_PUB = 'try-logs.json', TL_LS = 'jml-logs-v2';
+  const tlClean = j => { const o = {}; if (j && typeof j === 'object' && !Array.isArray(j)) Object.keys(j).forEach(r => { if (Array.isArray(j[r])) o[r] = j[r].filter(e => e && typeof e === 'object'); }); return o; };
+  const tlCount = j => Object.values(j || {}).reduce((a, b) => a + (Array.isArray(b) ? b.length : 0), 0);
+  const tlOwner = () => { const au = AU(); return !!(au && au.isOwner()); };
+  let tlInfo = { legacy: 0, master: false };
+  async function tlLoad() {
+    const au = AU(), A = window.JamAdmin, V = window.JamVisitor;
+    if (!au) { // 예전 방식
+      let j = null; try { const t = A && A.on ? await A.get(TL_PUB) : await fetch(TL_PUB, { cache: 'no-cache' }).then(r => (r.ok ? r.text() : null)); j = t ? JSON.parse(t) : null; } catch (e) {}
+      if (!j) { try { const l = localStorage.getItem(TL_LS); if (l) j = JSON.parse(l); } catch (e) {} }
+      return j && typeof j === 'object' ? j : null;
+    }
+    try { localStorage.removeItem(TL_LS); } catch (e) {} // 예전에 받아 둔 사본은 권한과 상관없이 남아 있던 것 → 안 씀
+    if (!au.ready || !V || !V.readEncWith) return {};
+    const d = D();
+    if (au.isOwner() && d) {
+      try { await sqLoad(); } catch (e) {} // 공대 이름 (일지 편집 화면의 공대 고르기)
+      let m = null, ok = true; try { m = await d.getJson(TL_PUB); } catch (e) { ok = false; }
+      if (m) { tlInfo = { legacy: 0, master: true }; return tlClean(m); }
+      if (ok) { let o = {}; try { const t = await A.get(TL_PUB); o = tlClean(t ? JSON.parse(t) : {}); } catch (e) {} tlInfo = { legacy: tlCount(o), master: false }; return o; } // 옮기기 전
+    }
+    const K = au.squadKeys() || {}, out = {}, seen = new Set();
+    await Promise.all(Object.keys(K).filter(GID_OK).map(async g => {
+      let j = null; try { j = await V.readEncWith(TLF(g), K[g]); } catch (e) { j = null; }
+      const L = tlClean(j && j.logs); Object.keys(L).forEach(r => L[r].forEach(e => { const k = r + '|' + e.id; if (seen.has(k)) return; seen.add(k); (out[r] = out[r] || []).push(Object.assign({}, e, { g })); }));
+    }));
+    Object.values(out).forEach(a => a.sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')) || (y.id || 0) - (x.id || 0)));
+    return out;
+  }
+  // 그 날 그 레이드 전투가 담긴 공대 찾기 ("레이드|날짜" → 공대 id · 없으면 '')
+  async function tlAuto(sq) {
+    const m = new Map(); ((sq && sq.list) || []).forEach(e => { if (e && e.g) sqIdsOf(e).forEach(x => m.set(x.id, e.g)); });
+    let idx = []; try { idx = (await list()) || []; } catch (e) { idx = []; }
+    const NL = window.JamNoteLink;
+    return key => {
+      const i = String(key || '').indexOf('|'); if (i < 0 || !NL) return '';
+      const r = key.slice(0, i), day = key.slice(i + 1), c = {};
+      idx.forEach(x => { if (dayKey(x.start) !== day || NL.raidOf(x.zone) !== r) return; const g = m.get(x.id); if (g) c[g] = (c[g] || 0) + 1; });
+      const top = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return top || '';
+    };
+  }
+  async function tlPublish(L, sq, msg) {
+    const A = window.JamAdmin, V = window.JamVisitor, au = AU();
+    const Gs = ((sq && sq.groups) || []).filter(g => g && GID_OK(g.id));
+    let K = au.squadKeys() || {}; if (Gs.some(g => !K[g.id])) { try { K = ((await au.syncGroups(Gs, true)) || {}).squad_keys || K; } catch (e) {} }
+    const hid = new Set(Gs.filter(g => g.hide).map(g => g.id)), parts = {};
+    Object.keys(L).forEach(r => L[r].forEach(e => { const g = e.g; if (!g || !GID_OK(g) || !K[g] || hid.has(g)) return; const P = parts[g] = parts[g] || {}; (P[r] = P[r] || []).push(e); }));
+    return A.bulk(async o => {
+      const put = {}, keep = new Set();
+      for (const g of Object.keys(parts)) {
+        const f = TLF(g); keep.add(f);
+        if (o.has(f)) { try { const cur = await V.decryptWith(JSON.stringify(await o.get(f)), K[g]); if (JSON.stringify(cur && cur.logs) === JSON.stringify(parts[g])) continue; } catch (e) {} }
+        put[f] = await V.encryptWith({ v: 1, g, logs: parts[g] }, K[g]);
+      }
+      const del = o.paths.filter(p => TL_RE.test(p) && !keep.has(p));
+      if (o.has(TL_PUB)) { let pub = null; try { pub = await o.get(TL_PUB); } catch (e) { pub = 1; } if (!(pub && typeof pub === 'object' && !Object.keys(pub).length)) put[TL_PUB] = '{}\n'; } // 누구나 받던 예전 파일은 비움
+      return del.length || Object.keys(put).length ? { del, put } : null;
+    }, null, msg);
+  }
+  /* 일지 고치기: mut(일지 전체, { auto }) → 원본 저장 → 공대별 파일 다시 올림. 처음 저장할 때 예전 공개 파일을 원본으로 옮김 */
+  async function tlSave(mut, msg) {
+    const A = window.JamAdmin, au = AU();
+    if (!A || !A.on) throw new Error('관리자(GitHub) 연결이 필요해요');
+    if (!au) { const t = await A.get(TL_PUB), L = t ? JSON.parse(t) : {}; if (mut) await mut(L, null); await A.save(TL_PUB, JSON.stringify(L, null, 1), msg); return L; }
+    const d = D();
+    if (!au.isOwner()) throw new Error('일지는 주인만 쓸 수 있어요');
+    if (!d || !A.bulk || !window.JamVisitor) throw new Error('관리자(GitHub) 연결이 필요해요');
+    const sq = await d.getJson('squad.json'), auto = await tlAuto(sq), gids = new Set(((sq && sq.groups) || []).map(g => g.id));
+    let next = null, moved = 0;
+    await d.put(TL_PUB, null, msg, async cur => {
+      let L; moved = 0; const was = cur ? JSON.stringify(cur, null, 1) : null;
+      let pub = {}; try { const t = await A.get(TL_PUB); pub = tlClean(t ? JSON.parse(t) : {}); } catch (e) { if (!cur) throw e; }
+      if (cur) { L = tlClean(cur); Object.keys(pub).forEach(r => pub[r].forEach(e => { const a = L[r] = L[r] || []; if (!a.some(x => String(x.id) === String(e.id))) { a.unshift(e); moved++; } })); } // 예전 화면이 공개 파일에 적어 둔 줄도 주워 옴
+      else { L = pub; moved = tlCount(L); }
+      if (mut) await mut(L, { auto });
+      Object.values(L).forEach(a => a.forEach(e => {
+        if (e.act && !e.gM) { const g = auto(e.act); if (g || typeof e.g !== 'string') e.g = g; } // ACT 기록: 담긴 공대를 따라감 (아직 안 담겼으면 그대로)
+        if (typeof e.g !== 'string' || (e.g && !gids.has(e.g))) e.g = ''; // 없어진 공대 → 주인만 보기
+      }));
+      next = L; const body = JSON.stringify(L, null, 1);
+      return was === body ? null : body;
+    });
+    await tlPublish(next, sq, msg);
+    tlInfo = { legacy: 0, master: true };
+    return { logs: next, moved };
+  }
+  const tlStat = L => { let n = 0, none = 0; const by = {}; Object.values(L || {}).forEach(a => a.forEach(e => { n++; if (e.g) by[e.g] = (by[e.g] || 0) + 1; else none++; })); return { n, none, by }; };
+  async function tlMigrate() { const r = await tlSave(null, '트라이 일지 옮기기 (공대별 암호화)'); if (window.JamTryLogs) window.JamTryLogs.reload(); return Object.assign({ moved: r.moved }, tlStat(r.logs)); }
+  const tlSetG = (raid, id, g) => tlSave(L => { (L[raid] || []).forEach(e => { if (String(e.id) === String(id)) { e.g = g || ''; e.gM = 1; } }); }, '트라이 일지: 공대 바꾸기').then(r => { if (window.JamTryLogs) window.JamTryLogs.reload(); return r; });
+  // 공대에 전투를 담거나 빼면 그 날 ACT 일지도 같은 공대로 (주인 · 조금 모아서)
+  let tlSyncT = null;
+  function tlSync() { if (!tlOwner() || !D() || !tlInfo.master) return; clearTimeout(tlSyncT); tlSyncT = setTimeout(() => { tlSave(null, '트라이 일지: 공대 맞추기').then(() => { if (window.JamTryLogs) window.JamTryLogs.reload(); }).catch(() => {}); }, 8000); }
+  addEventListener('jam:auth', () => { if (window.JamTryLogs) window.JamTryLogs.reload(); });
   addEventListener('beforeunload', () => { if (TLQ.size) flushTryLog(); });
 
   function openIn(el, id, month, who, mode) { host = el; modeNext = mode || null; openFight(id, month, who); }
 
-  window.JamLive = { _sq: { apply: sqApply, idsOf: sqIdsOf, keep: pruneKeep, pend: sqPend, flush: sqFlush, save: sqSave, publish: sqPublish, summarize, idxUpdate }, pruneOld, PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, setMembers, ckGet, ckSet, canShare: () => !!D(), openTry, sq2: { status: sq2Status, migrate: sq2Migrate, groupOf: id => SQF.get(id) || null, file: SQ2F }, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { tl: { load: tlLoad, save: tlSave, migrate: tlMigrate, setG: tlSetG, stat: tlStat, info: () => Object.assign({}, tlInfo), account: () => !!AU(), owner: tlOwner, groups: () => (sqGroups || lsGet(SQG_KEY, [])).filter(g => g && GID_OK(g.id)).map(g => ({ id: g.id, name: g.name || g.id, hide: !!g.hide })) }, _sq: { apply: sqApply, idsOf: sqIdsOf, keep: pruneKeep, pend: sqPend, flush: sqFlush, save: sqSave, publish: sqPublish, summarize, idxUpdate }, pruneOld, PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, setMembers, ckGet, ckSet, canShare: () => !!D(), openTry, sq2: { status: sq2Status, migrate: sq2Migrate, groupOf: id => SQF.get(id) || null, file: SQ2F }, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();
