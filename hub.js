@@ -1,4 +1,4 @@
-/* hub.js — 입구 화면(공략일지 · 회초리 · 전략게시판 · 장터) + 위쪽 리퀴드 글래스 메뉴 + 전략게시판 페이지
+/* hub.js — 입구 화면(공략일지 · 회초리 · 전략게시판 · 장터 · 채집 도우미) + 위쪽 리퀴드 글래스 메뉴 + 전략게시판 페이지
  *
  * 처음 들어오면 휴양지 바다 배경 위에 카드 네 장이 펼쳐짐. 카드를 누르면 그 카드가 화면 전체로 커지면서 다음 페이지로 넘어감.
  *   공략일지 → 지금의 랜딩(절·극 카드 목록)
@@ -77,7 +77,7 @@ html.jh-pad body{padding-top:0}
   /* ---------- 카드 그림 (선 그림) ---------- */
   /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
   // 문양은 그림 범위(getBBox) 한가운데가 파란 네모 한가운데(60,60)에 오도록 옮겨 둠
-  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3] };
+  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75] };
   function badge(id, glyph) {
     const [dx, dy] = MID[id] || [0, 0];
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
@@ -112,12 +112,19 @@ html.jh-pad body{padding-top:0}
     market: badge('m', `<path d="M30.1 49.1 A33 33 0 0 1 86 42.7" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M90.6 48.6 L80.9 46.7 L91.1 38.6Z"/>
       <path d="M89.9 76.9 A33 33 0 0 1 34 83.3" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M29.4 77.4 L39.1 79.3 L28.9 87.4Z"/>
       <circle cx="60" cy="63" r="18"/><circle cx="60" cy="63" r="13" fill="#ffd56b"/><circle cx="60" cy="63" r="13" fill="none" stroke="#c98a12" stroke-width="1.6"/>
-      <text x="60" y="69.5" font-size="18" font-weight="900" text-anchor="middle" fill="#8a5400" font-family="Pretendard Variable,system-ui,sans-serif">G</text>`)
+      <text x="60" y="69.5" font-size="18" font-weight="900" text-anchor="middle" fill="#8a5400" font-family="Pretendard Variable,system-ui,sans-serif">G</text>`),
+    // 채집 도우미: 자명종(종 두 개 + 시계 + 다리), 분침은 노란색
+    gath: badge('g', `<path d="M35.5 38.5 A12 12 0 0 1 50.5 30" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M84.5 38.5 A12 12 0 0 0 69.5 30" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="60" cy="63" r="27" fill="none" stroke="#fff" stroke-width="5"/>
+      <path d="M60 41.5v4.5M60 80v4.5M38.5 63h4.5M77 63h4.5" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+      <path d="M60 63 L60 48" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M60 63 L71.5 70" stroke="#ffd56b" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="60" cy="63" r="3.6" fill="#ffd56b"/>
+      <path d="M42 85 L36 92 M78 85 L84 92" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`)
   };
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '회초리', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
-    { k: 'market', no: '03', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' }
+    { k: 'market', no: '03', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' },
+    { k: 'gath', no: '04', t: '채집 도우미', d: '시간제 채집물이 언제 어디서 뜨는지. 실제 지도와 즐겨찾기.', to: '#f6f5f8' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
@@ -131,6 +138,23 @@ html.jh-pad body{padding-top:0}
     market.hidden = false; market.classList.remove('in'); void market.offsetWidth; market.classList.add('in');
     loadMarket().then(M => { if (cur === 'market' && M) M.mount(market); }).catch(e => { market.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
+  // 채집 도우미도 장터처럼 처음 누를 때만 받음 (gath.js)
+  let gath = null, gtLoad = null;
+  function loadGath() {
+    if (window.JamGath) return Promise.resolve(window.JamGath);
+    return gtLoad || (gtLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath.js?v=' + VER; s.onload = () => ok(window.JamGath); s.onerror = () => { gtLoad = null; no(new Error('채집 도우미 코드를 못 받았어요')); }; document.head.appendChild(s); }));
+  }
+  // 🔔 채집 알람 엔진(gath-alarm.js): 걸어 둔 알람이 있으면 사이트를 열 때 바로 받아서 어느 화면에서든 울림
+  let gaLoad = null;
+  function loadGathAlarm() {
+    if (window.JamGathAlarm) return Promise.resolve(window.JamGathAlarm);
+    return gaLoad || (gaLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath-alarm.js?v=' + VER; s.onload = () => ok(window.JamGathAlarm); s.onerror = () => { gaLoad = null; no(new Error('알람 코드를 못 받았어요')); }; document.head.appendChild(s); }));
+  }
+  function openGath() {
+    if (!gath) { gath = document.createElement('div'); gath.className = 'jb jgt-host'; document.body.appendChild(gath); gath.innerHTML = '<div class="jb-in"><div class="jb-empty">채집 도우미 여는 중…</div></div>'; }
+    gath.hidden = false; gath.classList.remove('in'); void gath.offsetWidth; gath.classList.add('in');
+    loadGath().then(G => { if (cur === 'gath' && G) G.mount(gath); }).catch(e => { gath.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+  }
 
   /* ---------- 상태 ---------- */
   let hub, nav, board, cur = null;
@@ -141,6 +165,7 @@ html.jh-pad body{padding-top:0}
     if (k === 'review') return window.JamAdmin && window.JamAdmin.on ? '전투 기록 보기' : VIS() ? '공격대 기록 보기' : '관리자 로그인 필요';
     if (k === 'board') return board && board._n != null ? `전략 ${board._n}개` : '레이드별 전략';
     if (k === 'market') return '시세 · 제작 수익';
+    if (k === 'gath') { const n = window.JamGath && window.JamGath.upCount && window.JamGath.upCount(); return n ? `지금 뜨는 채집물 ${n}개` : '시간제 채집물'; }
     return '';
   }
   let bubEl = null;
@@ -266,17 +291,20 @@ html.jh-pad body{padding-top:0}
   function show(k, push, keep) {
     if (k === 'board') { if (locked()) { if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; } show('review', push, keep); if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('board'); return; }
     if (k === cur) return;
+    if (k === 'gath' && gathOff()) return; // 계정 모드에서 채집 도우미를 숨긴 사람
     const prev = cur; cur = k;
     if (push !== false) try { history.pushState({ jh: k }, '', location.pathname + location.search); } catch (e) {}
     if (k === 'hub') {
       if (window.JamReview && window.JamReview.isOpen()) window.JamReview.close(true);
       if (market) market.hidden = true;
+      if (gath) gath.hidden = true;
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden';
       setTimeout(() => hub.classList.remove('in'), 700); refreshMeta();
     } else {
       if (!keep) { hub.classList.add('out'); setTimeout(() => { if (cur !== 'hub') hub.hidden = true; }, 650); }
       document.documentElement.style.overflow = '';
       if (k === 'market') openMarket(); else if (market) market.hidden = true;
+      if (k === 'gath') openGath(); else if (gath) gath.hidden = true;
       if (k === 'review') {
         if (window.JamReview && !locked()) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
         else { cur = prev || 'hub'; if (cur === 'hub') { hub.hidden = false; hub.classList.remove('out'); } if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); navMark(cur); return; }
@@ -293,6 +321,7 @@ html.jh-pad body{padding-top:0}
   // 비밀번호 없이 들어온 손님: 공략만 (회초리 · 전략게시판은 다시 비밀번호)
   const GUEST = 'jamkeon.guest';
   const isGuest = () => { try { return sessionStorage.getItem(GUEST) === '1'; } catch (e) { return false; } };
+  const gathOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('gath') !== 'h');
   const locked = () => AU() ? !(window.JamAuth.ready && window.JamAuth.can('review') !== 'h') : !(window.JamAdmin && window.JamAdmin.on) && !VIS();
   function gate(force) {
     if (AU()) return; // 계정 모드: 로그인 화면은 auth.js
@@ -334,6 +363,7 @@ html.jgated body{overflow:hidden}`;
     });
   }
   function go(k, card) {
+    if (k === 'gath' && gathOff()) return;
     if ((k === 'review' || k === 'board') && locked()) { if (AU()) return; if (isGuest()) gate(true); else if (k === 'review' && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
     if (!card || RM) { show(k); return; }
     const r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -344,7 +374,7 @@ html.jgated body{overflow:hidden}`;
     setTimeout(() => {
       show(k, true, true);
       // 열린 페이지는 살짝 커지며 또렷해짐
-      const page = k === 'notes' ? document.querySelector('.landing') || document.querySelector('x-dc') : k === 'market' ? market : null;
+      const page = k === 'notes' ? document.querySelector('.landing') || document.querySelector('x-dc') : k === 'market' ? market : k === 'gath' ? gath : null;
       if (page && page.animate) page.animate([{ transform: 'scale(1.035)', filter: 'blur(6px)', opacity: .4 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
       if (k === 'review') { // 회초리는 맨 위 층(dialog)이라 그 창 자체를 동그랗게 열기
         const d = document.querySelector('dialog.rv');
@@ -367,6 +397,7 @@ html.jgated body{overflow:hidden}`;
   function boot() {
     addCss(); buildHub(); buildNav(); document.documentElement.classList.add('jh-on');
     gate();
+    try { const a = JSON.parse(localStorage.getItem('jamkeon.gath.alarm') || 'null'); if (a && a.list && a.list.length) loadGathAlarm().catch(() => {}); } catch (e) {}
     try { history.replaceState({ jh: 'hub' }, '', location.pathname + location.search + (location.hash && location.hash !== '#회초리' ? location.hash : '')); } catch (e) {}
     // FFLogs 로그인에서 돌아온 경우(?code=)엔 회초리가 바로 열리니 입구는 건너뜀
     if (new URLSearchParams(location.search).get('code')) { cur = 'review'; hub.hidden = true; navMark('review'); }
@@ -379,5 +410,5 @@ html.jgated body{overflow:hidden}`;
     let n = 0; const iv = setInterval(() => { refreshMeta(); fabs(); if (++n > 20) clearInterval(iv); }, 500);
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
-  window.JamHub = { go: k => go(k), show, renderBoard: (el, pick) => buildBoard(pick, el) };
+  window.JamHub = { go: k => go(k), show, renderBoard: (el, pick) => buildBoard(pick, el), gathAlarm: loadGathAlarm };
 })();

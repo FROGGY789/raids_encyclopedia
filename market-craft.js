@@ -211,6 +211,10 @@
 .mkc .star{all:unset;box-sizing:border-box;cursor:pointer;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid #f1d47a;background:#fff8e1;color:#8a6200;white-space:nowrap;flex:none}
 .mkc .star.on{background:#ffe9a8;border-color:#e8bf45;color:#6b4a00}
 .mkc .dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mkc .dh h2{flex:1 1 200px;min-width:0}
+.mkc .gab{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 8px;line-height:1;border-radius:999px;border:1px solid #d9cfff;background:#fff;color:#5b34b0;font-size:11.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+.mkc .gab:hover{background:#f4f0ff}.mkc .gab.on{background:#efeaff;border-color:#cfc3ff;color:#4b3bd6}.mkc .gab:focus-visible{outline:2px solid #4b3bd6;outline-offset:1px}
+.mkc .gab.big{height:33px;padding:0 13px;font-size:13px}
+@media(prefers-color-scheme:dark){.mkc .gab{background:#1f1d28;border-color:#4a4378;color:#cfc6ff}.mkc .gab.on{background:#2e2950}}
 @media(prefers-color-scheme:dark){.mkc .tk{background:#1f1d28;border-color:#4a4378;color:#cfc6ff}.mkc .tk.on{background:#173826;border-color:#2a6b45;color:#8fe0b1}.mkc .star{background:#3b3214;border-color:#6b5a20;color:#f2d27a}.mkc .star.on{background:#5a4a14;color:#ffe08a}}
 .mkc .live{margin-top:10px;padding:14px 16px;border-radius:16px;border:1.5px solid #cfc8f5;background:#faf9ff}
 .mkc .live .lh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;font-weight:700}
@@ -449,12 +453,25 @@
   // 🛒 장바구니 + (제작 수익 목록 줄 끝) — 이미 담겨 있으면 ✓
   const CC = P === 'craft';
   const cartPlus = r => { if (!CC || !A.cart) return ''; const on = A.cart.has(r.id); return `<button type="button" class="cplus${on ? ' on' : ''}" data-cadd="${r.id}" aria-pressed="${on}" aria-label="${esc(r.name)} ${on ? '장바구니에서 빼기' : '장바구니에 1회 담기'}" title="${on ? '🛒 장바구니에 있어요 · 누르면 빼요' : '🛒 장바구니에 1회 담기'}">${on ? '✓' : '+'}</button>`; };
+  // ⏰ 시간제 채집터 알람 (채집 도우미 gath-alarm.js) — 채집 탭을 열 때만 채집터 색인(nodes.json)을 받음
+  let GA = null, GIX = null, gaBusy = false, gaFail = false;
+  function gaIdx() {
+    if (!G || GIX || gaBusy || gaFail) return; const L = window.JamHub && window.JamHub.gathAlarm; if (!L) return;
+    gaBusy = true; L().then(a => { GA = a; return a.index(); }).then(m => { GIX = m; gaBusy = false; draw(); }, () => { gaBusy = false; gaFail = true; });
+  }
+  const gaNodes = r => GIX && GIX.get(r.item || r.id);
+  const gaBtn = (r, big) => { const L = gaNodes(r); if (!L || !GA) return ''; const on = L.every(n => GA.has(n.id)); return `<button type="button" class="gab${on ? ' on' : ''}${big ? ' big' : ''}" data-galarm="${r.item || r.id}" aria-pressed="${on}" title="${on ? '알람을 걸어 뒀어요 · 누르면 꺼요' : '뜨기 전에 알려 드려요'}">${on ? '🔔 알람 걸림' : '⏰ 알람'}</button>`; };
+  function gaToggle(id) {
+    const L = GIX && GIX.get(id); if (!L || !GA) return;
+    if (L.every(n => GA.has(n.id))) { L.forEach((n, i) => GA.remove(n.id, i < L.length - 1)); GA.notice('알람을 껐어요'); }
+    else { GA.addMany(L, id); GA.notice(L.length > 1 ? `${L.length}곳에 알람을 걸었어요` : '알람을 걸었어요', { t: '채집 도우미에서 보기', go: L.length > 1 ? { tab: 'alarm' } : { id: L[0].id } }); }
+  }
   function rowHtml(x, i, dim) {
     const r = x.r, on = sel === r.id, spdW = Math.min(100, Math.round(Math.sqrt(x.perDay || 0) * 18));
     const bds = (x.stale ? [{ kind: 'stale', text: '⚠ 오래된 시세' }] : []).concat(r.badges).concat(x.s.badges || []).slice(0, 2);
     return `<div class="row${on ? ' sel' : ''}${dim ? ' dim' : ''}" data-id="${r.id}" tabindex="0" role="button" aria-label="${esc(r.name)}">
       <div class="no${i < 3 && !dim ? ' t' : ''}">${dim ? '·' : i + 1}</div><div class="ic" aria-hidden="true">${iconOf(r)}</div>
-      <div class="nm"><b>${esc(r.name)}</b><span class="tags">${nameHq(r) ? '<i class="tg hq">✨ HQ</i>' : ''}${XX ? rateTag(r) : `<i class="tg">${esc(r.job)} Lv${r.level}${r.stars ? ' ' + '★'.repeat(r.stars) : ''}</i>`}${bds.map(badgeTag).join('')}</span></div>
+      <div class="nm"><b>${esc(r.name)}</b><span class="tags">${G ? gaBtn(r) : ''}${nameHq(r) ? '<i class="tg hq">✨ HQ</i>' : ''}${XX ? rateTag(r) : `<i class="tg">${esc(r.job)} Lv${r.level}${r.stars ? ' ' + '★'.repeat(r.stars) : ''}</i>`}${bds.map(badgeTag).join('')}</span></div>
       <div class="spd"><b>${perDayTxt(x.perDay)}개<small>/일</small></b><small>매물 ${gil(x.s.listings)}건</small><i><u style="width:${spdW}%"></u></i></div>
       <div class="pr"><b>${gil(x.s.sell)}<small style="display:inline;margin-left:2px">길</small></b><small>${NOCOST ? `세금 뒤 ${gil(x.s.sell == null ? null : x.s.sell * (1 - (lastC ? lastC.tax : 0)))}` : `재료비 ${gil(x.cost)}`}</small></div>
       <div class="pill ${pillCls(x)}">${XX && x.net != null ? `<b>${perTxt(x.perCur)}길</b><small class="cu" title="${esc(r.job)} 1개당">${esc(curTiny(r.job))}${curTiny(r.job).length > 7 ? '' : ' 1개당'}</small></div>` : `<b>${x.net == null ? '시세 없음' : sgn(x.net)}</b>${x.net == null ? '' : `<small${G ? ' class="dup"' : ''}>${G ? `하루 ${perDayTxt(x.perDay)}개` : pct(x.margin)}</small>`}</div>`}
@@ -647,7 +664,7 @@ ${cartPlus(r)}
       : XX ? bigX() : `<div class="big${x.net < 0 ? ' neg' : ''}"><div><div class="k">1개 ${G ? '캐서' : '만들어'} 팔면 남는 돈</div><div class="v">${sgn(x.net)}<small>길</small></div></div><div class="r">${G ? `하루 ${perDayTxt(x.perDay)}개 팔림 (시장 전체)<br>지금 매물 ${gil(x.s.listings)}건` : `수익률 ${pct(x.margin)}<br><span title="${DAILY_TIP}" style="cursor:help">하루 벌이 ${sgn(x.daily)}길 ⓘ</span><br><small style="font-size:11.5px;font-weight:500;opacity:.8">시장 전체 판매량 기준 · 실제론 더 적어요</small>`}</div></div>`;
     const srvName = ((meta.servers || []).find(s => s.key === C.key) || {}).name || '통합';
     return `<div class="x"><button type="button" data-close="1">닫기</button></div>
-      <div class="dh"><h2><span class="ic" aria-hidden="true">${iconOf(r, true)}</span><span>${esc(r.name)}${nameHq(r) ? ' <i class="tg hq" style="vertical-align:3px">✨ HQ</i>' : ''}</span></h2>${favBtn(r)}${G || EX ? trkBtn(r.item || r.id, r.name, 99, true) : ''}</div>
+      <div class="dh"><h2><span class="ic" aria-hidden="true">${iconOf(r, true)}</span><span>${esc(r.name)}${nameHq(r) ? ' <i class="tg hq" style="vertical-align:3px">✨ HQ</i>' : ''}</span></h2>${favBtn(r)}${G || EX ? trkBtn(r.item || r.id, r.name, 99, true) : ''}${G ? gaBtn(r, true) : ''}</div>
       <p class="meta">${EX ? `${esc(r.job)}로 교환 · NQ로 받음 · ${esc(srvName)} 기준</p>` : EC ? `${esc(r.craftJob)} Lv${r.level}${r.stars ? ' ' + '★'.repeat(r.stars) : ''}${r.resultAmount > 1 ? ` · 한 번에 ${r.resultAmount}개` : ''} · ${esc(r.job)} 재료 · ${esc(srvName)} 기준</p>` : `${esc(r.job)} Lv${r.level}${r.stars ? ' ' + '★'.repeat(r.stars) : ''} · ${G ? esc(r.cat === '일반' ? '언제든 캘 수 있음' : r.cat === '시간 한정' ? '⏰ 정해진 시간에만 캘 수 있음' : r.cat) : esc(r.cat)}${r.sub ? ' · ' + esc(r.sub) : ''}${r.resultAmount > 1 ? ` · 한 번에 ${r.resultAmount}개` : ''}${tierTag(r) ? ` · ${r.tier}차 제작템` : ''} · ${esc(srvName)} 기준</p>`}
       ${addBar(r)}${flow}${big}
       <div class="facts"><div><span>하루 판매</span><b>${perDayTxt(x.perDay)}개</b></div><div><span>지금 매물</span><b>${gil(x.s.listings)}건</b></div><div><span>최저 매물</span><b>${gil(x.s.minListing)}</b></div><div><span>다 팔리는 데</span><b>${x.s.sellDays == null ? '-' : '~' + Math.ceil(x.s.sellDays) + '일'}</b></div></div>
@@ -683,6 +700,7 @@ ${cartPlus(r)}
       return;
     }
     const C = compute(ds); lastC = C; lastDs = ds;
+    gaIdx();
     const by = SORTS.some(o => o[0] === S[P].sort) ? S[P].sort : 'net';
     const inScope = C.all.filter(x => x.scope);
     const pass = sorted(inScope.filter(x => x.passes), by);
@@ -803,6 +821,7 @@ ${cartPlus(r)}
   function bind() {
     host.addEventListener('click', e => {
       const t = e.target;
+      { const ga = t.closest('[data-galarm]'); if (ga) { e.stopPropagation(); gaToggle(+ga.dataset.galarm); return; } }
       { const cq = t.closest('[data-craftq]'); if (cq) { A.go('craft', { q: cq.dataset.craftq }); return; } }
       { const tk = t.closest('[data-trk]'); if (tk && A.track) { if (!A.track.has(tk.dataset.trk)) A.track.add({ id: +tk.dataset.trk, n: tk.dataset.trn, qty: +tk.dataset.trq, from: tk.closest('.mat') ? trFrom : G ? '⛏️ 채집' : '🪙 교환' }); else A.track.add({ id: +tk.dataset.trk, n: tk.dataset.trn }); draw(); return; } }
       { const ca = t.closest('[data-cadd]'); if (ca && A.cart) { e.stopPropagation(); const id = +ca.dataset.cadd, x = lastC && lastC.all.find(o => o.r.id === id); if (A.cart.has(id)) A.cart.remove(id); else if (x) A.cart.set({ id, rid: id % HQ_OFF, item: x.r.item, n: x.r.name }, 1); delete cartN[id]; draw(); return; } }
@@ -845,6 +864,9 @@ ${cartPlus(r)}
       const S = A.settings(); S[P][f.dataset.f] = Math.max(+f.min, Math.min(+f.max, v)); A.saveSet(S, true); draw();
     });
   }
+  // 알람 목록이 바뀔 때만 다시 그림 (울릴 때마다 그리지 않게)
+  let gaSig = '';
+  if (G) addEventListener('jam:gath-alarm', () => { if (!GA || !GIX) return; const sg = GA.list().map(a => a.id).sort().join(); if (sg === gaSig) return; gaSig = sg; if (host && host.isConnected) draw(); });
   if (P === 'craft') addEventListener('jam:mkt-cart', () => { if (host && host.isConnected) draw(); });
   // 다른 탭(⭐ 즐겨찾기)에서 빼거나 담으면 ☆ 상태도 같이
   addEventListener('jam:mkt-track', () => { if (host && host.isConnected && sel != null) draw(); });
