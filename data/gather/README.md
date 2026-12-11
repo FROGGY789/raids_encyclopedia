@@ -221,3 +221,28 @@ base = days*100 + inc; s1 = (base<<11) ^ base; s2 = (s1>>>8) ^ s1; 값 = s2 % 10
 
 - 알람 항목(`jamkeon.gath.alarms`)에 물고기는 `{ id, f:{ t, w, pw, wr(지역 날씨표) }, nm, ic, z, x, y, k:'big'|'fish', cd }` 를 저장해서 데이터 파일 없이 어느 페이지에서나 계산합니다.
 - 잡은 물고기는 `localStorage['jamkeon.gath.caught'] = { "<아이템 id>": 체크한 시각 }`. 바뀌면 `jam:gath-caught` 이벤트를 보냅니다.
+
+# 도감(채집 수첩) 데이터 (`data/gather/log.json`)
+
+채집 도우미 「도감」 탭의 광부 · 원예가 목록입니다. 게임 채집 수첩(GatheringNotebookList)에 있는 품목 전부(일반 채집터 포함)를 담았습니다.
+도감 탭에서 광부 · 원예가를 처음 열 때만 받습니다(`gath-log.js`). 어부는 `fish.json` 을 그대로 씁니다.
+
+```
+node tools/gatherlog-build.js <캐시 폴더> --also <gather-build 캐시> --also <crystal-build 캐시> --built 2026-12-11 --report
+```
+
+- 파일은 `<캐시 폴더>` → `--also` 폴더 순서로 찾고, 없으면 `<캐시 폴더>` 로 내려받습니다(`curl`, 일반 User-Agent, 요청 사이 0.25초).
+- 원본: 수첩 목록 · 품목 레벨/별 · 채집터 8칸은 `xivapi/ffxiv-datamining` 의 csv, 채집터 좌표 · 종류 · 숨은 품목은 garlandtools 노드 문서, 한글 이름은 `track/items.json` → `Ra-Workspace/ffxiv-datamining-ko`.
+
+```
+{ "v": 1, "built": "2026-12-11",
+  "zones": { "<zoneId>": { ko, region:{ko}, exp, map, sf, ox, oy, ae:[{ko,x,y}] } },
+  "nodes": { "<채집터 id>": [지역 id, x, y, 레벨, 채집 방식(0 채광 1 채석 2 벌목 3 수확), 종류, 채집터 이름, 별, (전설) 전승록 이름] },
+  "items": [ [직업(0 광부 1 원예가), 품목 id, 한글 이름, 아이콘, 레벨, 별, 종류, 확장팩, 채집 방식, [채집터 id…], (1 = 소장품)] ] }
+```
+
+- 종류: `n` 일반, `h` 숨은 품목, `u` 미지, `e` 환상, `l` 전설. 한 품목이 여러 곳에서 나오면 가장 쉬운 종류의 채집터만(최대 6곳, 레벨 낮은 순) 적습니다.
+- 확장팩은 첫 채집터가 있는 지역의 확장팩입니다(디아뎀 품목은 그 지역 기준으로 창천).
+- 시간제(`u` `e` `l`) 채집터 id 는 `nodes.json` 의 id 와 같아서, 화면에서는 그 채집터의 시간 · 알람을 그대로 씁니다.
+- 「채집함」 체크는 `localStorage` 의 `jamkeon.gath.logdone` (`{ 줄 id: 시각 }`, 줄 id = 2000000 + 직업×100000 + 품목 id) 에 저장합니다.
+- 2026-12-11 빌드: 광부 551줄 · 원예가 692줄(크리스탈 등은 두 직업에 다 있음), 채집터 592곳, 지역 47곳, 한글 이름 빠진 품목 0, 채집터 없는 품목 0, 좌표 없는 채집터 0.
