@@ -289,8 +289,9 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-ah h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.03em}
 .ja-tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid #fff;overflow-x:auto;scrollbar-width:none;max-width:100%}
 .ja-tabs::-webkit-scrollbar{display:none}
-.ja-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:13px;font-weight:700;line-height:1;color:#4b4760;cursor:pointer;white-space:nowrap}
+.ja-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13.4px 0 14.6px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:13px;font-weight:700;line-height:1;color:#4b4760;cursor:pointer;white-space:nowrap}
 .ja-tabs button.on{background:var(--ink);color:#fff}
+.ja-tabs button>span.t{display:block;transform:translateY(-.4px)}
 .ja-tabs button em[hidden]{display:none}
 .ja-tabs button em{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--no);color:#fff;font-style:normal;font-size:11px;line-height:1}
 .ja-x{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font:inherit;font-size:15px;line-height:1;cursor:pointer;color:var(--ink);flex:none}
@@ -334,6 +335,20 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
 .ja-empty{padding:26px 10px;text-align:center;color:var(--sub);font-size:13.5px}
 @media (max-width:760px){.ja-tabs{order:3;flex:1 1 100%}.ja-mx th:first-child,.ja-mx td:first-child{position:sticky;left:0;z-index:1;background:#fcfbff}.ja-mx tr.g td:first-child{background:#f6f3ff}.ja-people{grid-template-columns:minmax(0,1fr)}.ja-ah{padding:12px 12px 10px}.ja-ab{padding:12px 10px 26px}.ja-sec{padding:12px}.ja-tri button{width:30px}.ja-mx td:first-child{min-width:150px}.ja-t th,.ja-t td{padding:7px 6px}}
 @media (max-width:420px){.ja-card{padding:18px 16px}.ja-pair select{width:96px}}
+
+/* 대문(로그인 · 가입): 흑백 글래스 */
+.jauth.jgate{--ink:#141416;--sub:#5e5e66;--line:rgba(20,20,22,.14);--pri:#141416;background:rgba(18,18,20,.22);-webkit-backdrop-filter:blur(22px) grayscale(1);backdrop-filter:blur(22px) grayscale(1)}
+html.jauth-gated body>*:not(.jgate){filter:grayscale(1)}
+.jgate .ja-card{-webkit-backdrop-filter:blur(14px) grayscale(1);backdrop-filter:blur(14px) grayscale(1);background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.8);box-shadow:0 30px 70px -30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.95)}
+.jgate .ja-kick{letter-spacing:.02em;color:#3a3a40}
+.jgate .ja-card input,.jgate .ja-card select{background-color:rgba(255,255,255,.72);border-color:rgba(20,20,22,.14)}
+.jgate .ja-card input:focus,.jgate .ja-card select:focus{border-color:#141416;box-shadow:0 0 0 3px rgba(20,20,22,.12)}
+.jgate .ja-btn{background:rgba(255,255,255,.62);border-color:rgba(20,20,22,.16);color:#141416}
+.jgate .ja-btn.pri{background:#141416;border-color:#141416;color:#fff}
+.jgate .ja-btn:hover{transform:translateY(-1px);box-shadow:0 10px 20px -12px rgba(0,0,0,.55)}
+.jgate .ja-btn.pri:hover{background:#000}
+.jgate .ja-chip{background:rgba(20,20,22,.08);color:#141416}
+.jgate .ja-av{background:#e8e8ec;color:#141416}
 `;
   let cssOn = false;
   function addCss() { if (cssOn) return; cssOn = true; const s = document.createElement('style'); s.id = 'jauth-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
@@ -371,7 +386,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
   function busy(form, on) { form.querySelectorAll('button').forEach(b => { b.disabled = on; }); }
   function showLogin(msg) {
     const g = gateOpen(`<form class="ja-card" autocomplete="on" novalidate>
-      <div class="ja-kick">잼킨 공략 · 회초리 · 장터</div><h2>로그인</h2>
+      <div class="ja-kick">에오르제아의 수호자들 모여라</div><h2>로그인</h2>
       <label class="ja-l" for="ja-nick">닉네임 @ 서버</label>
       <div class="ja-pair"><input id="ja-nick" name="nick" autocomplete="username" maxlength="20" placeholder="게임 캐릭터 이름" value="${esc(st.nick || '')}">${srvSel(st.server || SERVERS[0])}</div>
       <label class="ja-l" for="ja-pw">비밀번호</label><input id="ja-pw" name="pw" type="password" autocomplete="current-password" maxlength="72">
@@ -390,12 +405,12 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
   }
   function showSignup() {
     const g = gateOpen(`<form class="ja-card" autocomplete="on" novalidate>
-      <div class="ja-kick">잼킨 공략 · 회초리 · 장터</div><h2>가입 신청</h2><p class="ja-note">운영진이 수락해야 들어올 수 있어요.</p>
+      <div class="ja-kick">에오르제아의 수호자들 모여라</div><h2>가입 신청</h2><p class="ja-note">운영진이 수락해야 들어올 수 있어요.</p>
       <label class="ja-l" for="ja-snick">닉네임 (게임 캐릭터 이름)</label><input id="ja-snick" name="nick" autocomplete="username" maxlength="20" value="${esc(st.nick || '')}">
       <label class="ja-l" for="ja-ssrv">서버</label>${srvSel(st.server || SERVERS[0]).replace('<select', '<select id="ja-ssrv"')}
       <label class="ja-l" for="ja-spw">비밀번호 <span style="font-weight:500">(8자 이상)</span></label><input id="ja-spw" name="pw" type="password" autocomplete="new-password" maxlength="72">
       <label class="ja-l" for="ja-spw2">비밀번호 확인</label><input id="ja-spw2" name="pw2" type="password" autocomplete="new-password" maxlength="72">
-      <label class="ja-l" for="ja-memo">한마디 <span style="font-weight:500">(선택 · 운영진이 봐요)</span></label><input id="ja-memo" name="memo" maxlength="60" placeholder="예: 공대 지인">
+      <label class="ja-l" for="ja-memo">자유롭게 한마디 <span style="font-weight:500">(선택)</span></label><input id="ja-memo" name="memo" maxlength="60" placeholder="예: 공대 지인">
       <details><summary>운영자 코드가 있어요</summary><input name="code" type="password" autocomplete="off" placeholder="처음 운영자만" aria-label="운영자 코드" style="margin-top:8px"></details>
       <p class="ja-err" aria-live="polite"></p>
       <div class="ja-row" style="margin-top:6px"><button type="submit" class="ja-btn pri">가입 신청</button><button type="button" class="ja-btn" data-go="login">로그인으로</button></div></form>`);
@@ -523,8 +538,8 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     if (!isAdmin()) return;
     if (A && A.d && A.d.open) { aTab(tab || A.tab); return; }
     const d = dlg('jauth-adm', `<div class="ja-adm"><div class="ja-ah"><h2>관리</h2><nav class="ja-tabs" aria-label="관리 메뉴">
-      <button type="button" data-at="pend">가입 대기<em hidden></em></button><button type="button" data-at="mx">권한 표</button><button type="button" data-at="ppl">사람별</button><button type="button" data-at="scope">기록 범위</button><button type="button" data-at="info">안내</button></nav>
-      <button type="button" class="ja-x" aria-label="닫기" title="닫기">✕</button></div><div class="ja-ab"></div></div>`);
+      <button type="button" data-at="pend"><span class="t">가입 대기</span><em hidden></em></button><button type="button" data-at="mx"><span class="t">권한 표</span></button><button type="button" data-at="ppl"><span class="t">사람별</span></button><button type="button" data-at="scope"><span class="t">기록 범위</span></button><button type="button" data-at="info"><span class="t">안내</span></button></nav>
+      <button type="button" class="ja-x" aria-label="닫기"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="display:block"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="ja-ab"></div></div>`);
     A = { d, tab: 'pend', body: d.querySelector('.ja-ab'), roles: null, sel: null };
     d.querySelector('.ja-x').addEventListener('click', () => d.close());
     d.querySelectorAll('[data-at]').forEach(b => b.addEventListener('click', () => aTab(b.dataset.at)));
