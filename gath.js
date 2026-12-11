@@ -98,7 +98,7 @@
 .jgt .bell.on{background:#efeaff;border-color:#cfc3ff;color:var(--pri)}.jgt .bell.pz{background:#f3f1f9;border-color:#d9d4ea;color:#8f88b0}
 .jgt .seg .tb{color:#8b6cf0;margin:-1px 0 0 -2px}.jgt .seg .te{font-size:14px;line-height:1;margin:-1px -2px 0 -1px}.jgt .seg button.on .tb{color:#c9b8ff}
 .jgt .dact{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.jgt .dact .fav2{margin-top:0}
-.jgt .fav2.ga.on{background:#efeaff;border-color:#cfc3ff;color:#4b3bd6}
+.jgt .fav2.ga{padding:0 16.5px 0 15.5px}.jgt .fav2.ga.on{background:#efeaff;border-color:#cfc3ff;color:#4b3bd6}
 .jgt .gslot:not(:empty){margin-top:12px}
 .jgt .more{all:unset;display:flex;align-items:center;justify-content:center;height:37px;margin:8px auto 4px;padding:0 18px .5px;line-height:1;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:650;cursor:pointer;width:max-content}
 .jgt .emp{padding:40px 20px;text-align:center;color:var(--sub);font-size:13.5px;line-height:22px}
@@ -310,7 +310,8 @@
   function placeInd(anim) {
     const ind = root.querySelector('.seg .ind'), on = root.querySelector('.seg .on'); if (!ind || !on) return;
     if (!anim || RM) ind.style.transition = 'none';
-    ind.style.transform = `translateX(${on.offsetLeft}px)`; ind.style.width = on.offsetWidth + 'px';
+    const sg = ind.parentNode, a = on.getBoundingClientRect(), b = sg.getBoundingClientRect(); // 소수점 위치까지 맞춰야 글자가 가운데 와요
+    ind.style.transform = `translateX(${a.left - b.left - sg.clientLeft + sg.scrollLeft}px)`; ind.style.width = a.width + 'px';
     if (!anim || RM) { void ind.offsetWidth; ind.style.transition = ''; }
   }
   function sections(list, now, cap) {

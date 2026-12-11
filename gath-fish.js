@@ -121,7 +121,9 @@
   function logHtml(L, h) {
     if (!D) return '';
     const g = GA(), cm = g ? g.caughtMap() : {};
-    const per = EXP.map((t, i) => { const l = D.fish.filter(f => f.exp === i); return { t, n: l.length, c: l.filter(f => cm[f.id]).length, b: l.filter(f => f.big).length, bc: l.filter(f => f.big && cm[f.id]).length }; });
+    // 확장팩별 집계: 그 확장팩 낚시터에 나오는 물고기를 모두 셈 (목록과 같은 기준)
+    const inX = (f, i) => f.s.some(c => { const sp = D.spots[c.s]; return sp && ZN(sp.z).exp === i; }) || (f.exp === i && !f.s.some(c => D.spots[c.s]));
+    const per = EXP.map((t, i) => { const l = D.fish.filter(f => inX(f, i)); return { t, n: l.length, c: l.filter(f => cm[f.id]).length, b: l.filter(f => f.big).length, bc: l.filter(f => f.big && cm[f.id]).length }; });
     const chip = (k, v, t, on) => `<button type="button" class="ch${on ? ' on' : ''}" data-lf="${k}" data-v="${v}" aria-pressed="${!!on}">${t}</button>`;
     const q = (L.q || '').trim().toLowerCase();
     const P = per[L.x] || per[0];
@@ -279,8 +281,8 @@
 .jgt .fz-ck:hover{border-color:#3fc28a;transform:translateY(-1px)}.jgt .fz-ck:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jgt .fz-ck.on{background:#16a36a;border-color:#16a36a;color:#fff}
 .jgt .fz-ck svg{display:block;flex:none}
-.jgt .fz-ck.big{width:auto;height:36px;padding:0 16px 0 12px;border-radius:999px;color:var(--ink);font-size:13px;font-weight:700;line-height:1}
-.jgt .fz-ck.big svg{color:#c9c5d8}.jgt .fz-ck.big.on{color:#fff}.jgt .fz-ck.big.on svg{color:#fff}
+.jgt .fz-ck.big{width:auto;height:36px;padding:0 17px 0 15px;gap:6px;border-width:1px;border-color:var(--line);border-radius:999px;color:var(--ink);font-size:13px;font-weight:700;line-height:1}
+.jgt .fz-ck.big svg{color:#9a96aa}.jgt .fz-ck.big.on{color:#fff}.jgt .fz-ck.big.on svg{color:#fff}
 .jgt .fz-ck.big span{padding-top:1px}
 .jgt .fz-chs{display:grid;gap:6px}.jgt .fz-line.big{font-size:13px}
 .jgt .fz-buy{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:4px}.jgt .fz-buy:last-child{margin-bottom:0}

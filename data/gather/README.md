@@ -154,3 +154,69 @@ node tools/crystal-build.js <캐시 폴더> --also <gather-build 캐시 폴더> 
 - 정제 결과의 개수 · 확률, 시세는 원본에 없어서 넣지 않았습니다. 「같이 나올 수 있는 것」은 그 재료의 정제 결과 목록일 뿐 확률이 아닙니다.
 - 숨은 품목(`cry` 의 두 번째 값 1)은 garland 가 `?` 로 표시한 것으로, 칸에 바로 보이지 않습니다.
 - 정제 기능을 배우는 조건 · 필요한 수집 가치는 넣지 않았습니다.
+
+# 낚시 데이터 (`data/gather/fish.json`)
+
+좌표가 있는 일반 낚시터(308곳, 78개 지역)에서 낚을 수 있는 물고기 1296종입니다. `tools/fish-build.js` 가 만들므로 손으로 고치지 않습니다.
+작살 낚시(낚시터 id 10000 이상)와 지도가 없는 바다 낚시(오션 피싱)는 넣지 않았습니다.
+
+## 다시 만드는 방법
+
+```
+node tools/fish-build.js <캐시 폴더> --built 2026-12-11 --report
+```
+
+옵션은 `gather-build.js` 와 같습니다(`--out`, `--offline`, `--report`). 내려받은 파일은 캐시에 남고, 다시 돌리면 빠진 것만 받습니다(요청 사이 150ms, 일반 User-Agent).
+
+## 원본
+
+| 내용 | 출처 |
+| --- | --- |
+| 낚시터 목록·좌표·반경, 물고기별 미끼 사슬·입질·낚아채기·시간·날씨·이전 날씨·선행 물고기·전승록, 미끼 상인·교환 상점, 날씨 확률표 | garlandtools.org (`browse/en/2/fishing.json`, `fishing/en/2/<id>.json`, `item/en/3/<id>.json`, `core/en/3/data.json`) |
+| 효월·황금 등 garland 에 조건이 비어 있는 물고기의 시간·날씨·미끼·입질 | icykoneko/ff14-fish-tracker-app 의 `private/fishData.yaml` (값이 있으면 이쪽을 먼저 씀) |
+| 터줏대감 여부(`FishParameter.IsHidden`), 아이콘, 지도·에테라이트, 확장팩 | `xivapi/ffxiv-datamining` `csv/en/*.csv` |
+| 한글 물고기·미끼·지명·날씨·NPC 이름, 물고기 설명 | `data/track/items.json`, `Ra-Workspace/ffxiv-datamining-ko` (`Item`, `PlaceName`, `Weather`, `ENpcResident`, `FishParameter`) |
+
+2026-12-11 빌드: 한글 이름 빠짐 0. 조건을 보충한 값 — 시간 추가 233, 시간 다름 23, 날씨 추가 128, 날씨 다름 6, 미끼 242, 입질 239, 낚아채기 237, 선행 물고기 13, 루어 13. 보충 파일에 없는 물고기 387종(대부분 언제나 낚이는 물고기). 지역 날씨표에 없는 날씨 3건은 버렸습니다.
+
+## 구조
+
+```
+{ "v": 1, "built": "2026-12-11", "src": { "garland": "7.5" },
+  "wr":    { "<날씨표 id>": [[날씨 id, 누적 상한], ...] },   // 0~99 값이 상한보다 작으면 그 날씨
+  "w":     { "<날씨 id>": [ko, en, 아이콘] },
+  "zones": { "<zoneId>": { ko, en, region, wr, exp, map, sf, ox, oy, ae? } },  // nodes.json 과 같은 규칙
+  "spots": { "<낚시터 id>": { ko, en, z, x, y, lv, cat, r(반경, 게임 단위), ae(zones.ae 의 순번), f:[물고기 id] } },
+  "items": { "<미끼·물고기 id>": [ko, en, 아이콘] },
+  "shops": { "<미끼 id>": { g?(길), t?(거래 가능), v?:[[NPC ko, NPC en, zoneId, x, y]] (최대 3곳, 물고기와 같은 지역 먼저),
+                            x?:{ shop, c(교환 재화 id), n(개수), v?:{n,e,z,x,y} } } },
+  "fish":  [ { id, ko, en, ic, lv, big(터줏대감 1), g(한글 설명), exp(가장 이른 확장팩), p(패치), fl(전승록 id),
+               s:[ { s(낚시터), b:[[미끼, 생미끼…]](대안 사슬 여러 개), tg(1 ! / 2 !! / 3 !!!), hs(1 강력한 / 2 섬세한 낚아채기),
+                     t?:[시작, 끝](ET 시), w?:[날씨], pw?:[이전 날씨], pr?:[[물고기 id, 마리]], nt?(입질 시간 원문),
+                     gr?(획득력), sn?(갈고리 낚시 1), fe?(물고기 눈 1), lu?(1 거대한 / 2 소박한 루어) } ] } ] }
+```
+
+- 시간·날씨 제한: `t` 가 0~24가 아니거나 `w`/`pw` 가 있는 물고기(447종). 나머지는 언제나 낚을 수 있어서 낚시 도감에만 나옵니다.
+- 목록·알람에서 물고기 id 는 `1000000 + 아이템 id` 입니다(채집터 id 와 겹치지 않게).
+- 지도 원 반경: 지도 이미지 대비 % = `r × 2π / 2048 / 41 × 100`(garland 지도와 같은 환산), 최소 2.6%.
+- 확률: 원본 어디에도 낚일 확률이 없어서 넣지 않았습니다. 화면에는 "확률 정보 없음"으로 보입니다.
+- 크기: 물고기별 크기 범위 데이터가 원본에 없어 넣지 않았습니다(`FishingRecordType` 은 기록 분류이지 크기 범위가 아님).
+- 미끼 상점: 상인 59종, 교환 24종, 정보 없음 11종(루어류 등 — 화면에는 "상점 판매 정보가 없어요"). 
+- garland 물고기 문서가 없는 4종(King Puffer, Yok Huy Pleco, Qor Pirarucu, Raging Hanuhead)은 보충 파일 값만 씁니다.
+
+## 날씨 계산
+
+`gath-alarm.js` 의 `wxVal` / `wxAt` / `fishWins` 가 계산합니다(낚시 화면 없이도 알람이 돌도록).
+
+```
+unix = floor(ms/1000); bell = floor(unix/175); inc = (bell + 8 - bell % 8) % 24; days = floor(unix/4200)
+base = days*100 + inc; s1 = (base<<11) ^ base; s2 = (s1>>>8) ^ s1; 값 = s2 % 100   (모두 uint32)
+```
+
+날씨는 실제 시간 1,400,000ms(ET 8시간)마다 바뀌고 Unix 0에 맞춰집니다. 2026-12-11 에 npm `eorzea-weather@3.2.0` 과 7개 지역(림사 상층, 그리다니아 신시가지, 홍옥해, 아지스 라, 기라바니아 변방, 에우레카 피로스, 콜루시아) × 2000구간을 비교해 어긋남 0, 홍옥해 10만 구간의 날씨 비율도 확률표와 일치했습니다.
+다음 기회는 ET 시간 구간 ∩ 날씨 ∩ 이전 날씨를 8시간 단위로 30일까지 찾고, 이어지는 구간은 합칩니다.
+
+## 알람 · 잡은 물고기 저장
+
+- 알람 항목(`jamkeon.gath.alarms`)에 물고기는 `{ id, f:{ t, w, pw, wr(지역 날씨표) }, nm, ic, z, x, y, k:'big'|'fish', cd }` 를 저장해서 데이터 파일 없이 어느 페이지에서나 계산합니다.
+- 잡은 물고기는 `localStorage['jamkeon.gath.caught'] = { "<아이템 id>": 체크한 시각 }`. 바뀌면 `jam:gath-caught` 이벤트를 보냅니다.
