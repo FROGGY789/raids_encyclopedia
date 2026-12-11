@@ -38,7 +38,7 @@
     try { r = await fetch(BASE + path, { method, headers: Object.assign({}, data ? { 'Content-Type': 'application/json' } : {}, st.t ? { Authorization: 'Bearer ' + st.t } : {}), body: data ? JSON.stringify(data) : undefined, cache: 'no-store' }); }
     catch (e) { const er = new Error('계정 서버에 연결하지 못했어요'); er.status = 0; throw er; }
     let j = null; try { j = await r.json(); } catch (e) {}
-    if (!r.ok) { const er = new Error((j && j.message) || `서버 응답 ${r.status}`); er.status = r.status; er.code = j && j.error; throw er; }
+    if (!r.ok) { const er = new Error(j && j.error === 'suspended' ? '정지된 계정이에요.\n운영진에게 문의 부탁드립니다.' : (j && j.message) || `서버 응답 ${r.status}`); er.status = r.status; er.code = j && j.error; throw er; }
     return j || {};
   }
 
@@ -246,7 +246,8 @@ html.jauth-gated body{overflow:hidden}
 .ja-btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
 .ja-btn.ok{color:var(--ok)}.ja-btn.no{color:var(--no)}
 .ja-btn.sm{height:30px;padding:0 13px;font-size:12.5px}
-.ja-err{min-height:1.2em;margin:10px 0 0;color:var(--no);font-size:12.5px;font-weight:600;text-align:center}
+.ja-err{margin:16px 0 14px;padding:10px 14px;border-radius:12px;background:rgba(214,17,63,.06);border:1px solid rgba(214,17,63,.16);color:var(--no);font-size:12.5px;font-weight:600;line-height:1.55;text-align:center;white-space:pre-line}
+.ja-err:empty{min-height:10px;margin:0;padding:0;border:0;background:none}
 .ja-foot{margin:12px 0 0;text-align:center;font-size:11.5px;color:var(--sub);line-height:1.6}
 .ja-wait{padding:14px 4px 4px;text-align:center}.ja-wait .ic{font-size:36px;line-height:1}.ja-wait b{display:block;font-size:17px;margin:10px 0 6px}
 .ja-card details{margin-top:12px;font-size:12.5px;color:var(--sub)}.ja-card summary{cursor:pointer;font-weight:600;list-style:none;text-align:center}.ja-card summary::-webkit-details-marker{display:none}
