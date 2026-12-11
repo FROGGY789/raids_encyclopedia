@@ -58,6 +58,7 @@
 .jtm .gr b{display:block;font-size:14px;line-height:19px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jtm .gr small{display:block;font-size:12px;line-height:16px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jtm .gr>span{min-width:0}
+.jtm .gr small.lp{color:var(--gold);font-weight:750;font-variant-numeric:tabular-nums}.jtm .gr small.lp.na{color:#9a95b2;font-weight:600}
 .jtm .pick{display:none;margin:0 0 12px}
 .jtm .pick select{width:100%;font:inherit;font-size:15px;font-weight:700;color:var(--ink);height:46px;padding:0 40px 0 14px;border-radius:14px;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23555' stroke-width='1.8' fill='none'/%3E%3C/svg%3E") right 14px center/12px no-repeat;appearance:none;-webkit-appearance:none;cursor:pointer}
 .jtm .main{padding:18px;min-width:0}
@@ -119,10 +120,14 @@
 .jtm .kt{padding:4px 16px}
 .jtm .kx{display:flex;align-items:center;gap:8px;margin:16px 2px 4px;font-size:15px;font-weight:800}
 .jtm .kx:first-child{margin-top:8px}
-.jtm .kr{display:grid;grid-template-columns:minmax(0,250px) 180px minmax(0,1fr);gap:8px 16px;align-items:start;padding:12px 2px;border-top:1px solid var(--line)}
+.jtm .kr{display:grid;grid-template-columns:minmax(0,240px) 170px minmax(0,1fr) 130px;grid-template-areas:"n p a m";gap:8px 16px;align-items:start;padding:12px 2px;border-top:1px solid var(--line)}
 .jtm .kn{display:flex;align-items:center;gap:12px;min-width:0}
 .jtm .kn b{display:block;font-size:14.5px;line-height:20px;font-weight:700}
 .jtm .kn small{display:block;font-size:12px;line-height:17px;color:var(--sub)}
+.jtm .kn{grid-area:n}.jtm .kp{grid-area:p}.jtm .kr>.bl,.jtm .kr>.na{grid-area:a}
+.jtm .kpr{grid-area:m;text-align:right;font-variant-numeric:tabular-nums;margin-top:2px}
+.jtm .kpr small{display:block;font-size:11.5px;line-height:16px;color:var(--sub)}
+.jtm .kpr b{display:block;font-size:15px;line-height:21px;font-weight:800;color:var(--gold)}.jtm .kpr b.na{font-size:13px;color:#9a95b2;font-weight:650}
 .jtm .kp{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}.jtm .kr>.bl,.jtm .kr>.na{margin-top:10px}
 /* 보상 */
 .jtm .pnote{margin:0 0 14px;padding:10px 14px;border-radius:14px;background:#f5f3fb;font-size:12.5px;line-height:19px;color:#5d5a78}
@@ -163,13 +168,13 @@
 .jtm .ar .tl{color:#9a5a00;font-weight:650}
 .jtm .ar.dn .at b{color:#8d89a3}
 .jtm .ar .pl{min-width:48px}
-@media(max-width:1100px){.jtm h1{font-size:42px}.jtm .kr{grid-template-columns:minmax(0,230px) minmax(0,1fr)}.jtm .kr .bl{grid-column:1/-1}}
+@media(max-width:1100px){.jtm h1{font-size:42px}.jtm .kr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n m" "p p" "a a"}.jtm .kp{margin-top:0}.jtm .kr>.bl,.jtm .kr>.na{margin-top:2px}}
 @media(max-width:1000px){.jtm .mb{grid-template-columns:minmax(0,1fr)}.jtm .sps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
 @media(max-width:900px){.jtm .two{grid-template-columns:minmax(0,1fr)}.jtm .lst{display:none}.jtm .pick{display:block}}
 @media(max-width:560px){.jtm{padding:70px 16px 60px}.jtm h1{font-size:34px}.jtm .main{padding:14px}.jtm .seg{width:100%}.jtm .seg button{flex:1 1 auto;min-width:0;padding:1px 8px 0;font-size:13px}
  .jtm .hd .ic{width:48px;height:48px}.jtm .hd h2{font-size:20px;line-height:26px}.jtm .price{margin-left:0;text-align:left;width:100%}
  .jtm .zc{height:32px;padding:1px 12px 0;font-size:13px}.jtm .pin{width:26px;height:26px;font-size:12.5px;border-width:2px}.jtm .pin.on{width:32px;height:32px;font-size:14px}
- .jtm .kr{grid-template-columns:minmax(0,1fr)}.jtm .kt,.jtm .ag{padding-left:12px;padding-right:12px}.jtm .rw .pq{display:none}}
+ .jtm .kt,.jtm .ag{padding-left:12px;padding-right:12px}.jtm .rw .pq{display:none}}
 @media(prefers-reduced-motion:reduce){.jtm *,.jtm-host{animation:none!important;transition:none!important}}
 @media(prefers-color-scheme:dark){
 .jtm-host{background:radial-gradient(60% 50% at 0% 0%,#3a2f1a,transparent 70%),radial-gradient(50% 50% at 100% 10%,#2a2347,transparent 70%),#15141b!important}
@@ -216,8 +221,8 @@
   // 확장팩별(최신 먼저) 묶음
   function groups() { const out = []; for (let x = S.exp.length - 1; x >= 0; x--) { const L = S.ranks.filter(r => r.x === x); if (L.length) out.push([x, L]); } return out; }
   function listHtml(sel) {
-    return `<div class="card lst" role="listbox" aria-label="지도 고르기">${groups().map(([x, L]) => `<div class="lx">${esc(S.exp[x])}</div>${L.map(R => `<button type="button" class="gr${R.id === sel ? ' on' : ''}" data-rank="${R.id}" role="option" aria-selected="${R.id === sel}">${img(R.ic)}<span><b>${esc(R.ko)}</b><small>${esc(subOf(R))}</small></span></button>`).join('')}`).join('')}</div>
-      <label class="pick"><select data-rsel aria-label="지도 고르기">${groups().map(([x, L]) => `<optgroup label="${esc(S.exp[x])}">${L.map(R => `<option value="${R.id}"${R.id === sel ? ' selected' : ''}>${esc(R.ko)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
+    return `<div class="card lst" role="listbox" aria-label="지도 고르기">${groups().map(([x, L]) => `<div class="lx">${esc(S.exp[x])}</div>${L.map(R => `<button type="button" class="gr${R.id === sel ? ' on' : ''}" data-rank="${R.id}" role="option" aria-selected="${R.id === sel}">${img(R.ic)}<span><b>${esc(R.ko)}</b><small>${esc(subOf(R))}</small><small class="lp${R.u ? ' na' : ''}" data-lp="${R.id}">${R.u ? '거래 불가' : '시세 확인 중…'}</small></span></button>`).join('')}`).join('')}</div>
+      <label class="pick"><select data-rsel aria-label="지도 고르기">${groups().map(([x, L]) => `<optgroup label="${esc(S.exp[x])}">${L.map(R => `<option value="${R.id}" data-ko="${esc(R.ko)}"${R.id === sel ? ' selected' : ''}>${esc(R.ko)}${R.u ? ' · 거래 불가' : ''}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
   }
 
   /* ---------- 💰 시세 (장터 코드 그대로) ---------- */
@@ -227,24 +232,57 @@
     if (window.JamMarket) return Promise.resolve(window.JamMarket);
     return mkP || (mkP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './market.js?v=' + VER; s.onload = () => window.JamMarket ? ok(window.JamMarket) : no(new Error('market')); s.onerror = () => { mkP = null; no(new Error('market')); }; document.head.appendChild(s); }));
   }
-  // { st: 'ok', v: 최저가, w: 서버 } | { st: 'none' } 매물 없음 · 거래 불가 여부는 데이터(게임의 거래소 분류)로 미리 가름
+  // 시세: 지도 · 보상 아이디를 잠깐 모았다가 최대 100개씩 한 번에 받음 (동시에 2묶음까지) · 이 페이지를 연 동안 5분 기억
+  // 결과 { st: 'ok' | 'none', v: 지금 최저가, w: 서버, a: 최근 2주 판매가 가운데 값, n: 판매 건수 }
+  const UNI = 'https://universalis.app/api/v2', PC = new Map(); let wait = [], pT = 0, pRun = 0; const PQ = [];
+  const med = L => { if (!L.length) return null; const a = L.slice().sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
   function priceOf(id) {
-    const c = PRC.get(id); if (c && Date.now() - c.at < 5 * 60e3) return c.q;
-    const q = loadMK().then(M => Promise.all([M, M.loadMeta(), M.mod('price')]))
-      .then(([M, meta, P]) => {
-        return P.quote(+id, meta).then(R => {
-          const st = M.settings(), w = st.server && st.server !== 'dc' ? (R.worlds || []).find(x => x.key === st.server) : null;
-          const v = w ? w.min : R.best && R.best.min, wn = w ? w.name : R.best && R.best.name;
-          return v == null ? { st: 'none' } : { st: 'ok', v, w: wn || '' };
-        });
-      });
-    PRC.set(id, { at: Date.now(), q }); q.catch(() => PRC.delete(id));
+    id = +id; const c = PC.get(id); if (c && Date.now() - c.at < 5 * 60e3) return c.q;
+    const q = new Promise((ok, no) => wait.push([id, ok, no]));
+    PC.set(id, { at: Date.now(), q }); q.catch(() => PC.delete(id));
+    clearTimeout(pT); pT = setTimeout(flushP, 30);
     return q;
   }
-  // 한 번에 3개씩만 받음 (보상 목록)
-  let pq = [], pRun = 0;
-  function queuePrice(id, fn) { pq.push([id, fn]); pump(); }
-  function pump() { while (pRun < 3 && pq.length) { const [id, fn] = pq.shift(); pRun++; priceOf(id).then(r => fn(r), () => fn({ st: 'err' })).finally(() => { pRun--; pump(); }); } }
+  function flushP() { const W = wait; wait = []; for (let i = 0; i < W.length; i += 100) PQ.push(W.slice(i, i + 100)); pumpP(); }
+  function pumpP() {
+    while (pRun < 2 && PQ.length) {
+      const W = PQ.shift(); pRun++;
+      fetchBatch(W.map(w => w[0])).then(out => W.forEach(([id, ok]) => ok(out[id] || { st: 'none' })), e => W.forEach(w => w[2](e))).finally(() => { pRun--; pumpP(); });
+    }
+  }
+  function fetchBatch(ids) {
+    return loadMK().then(M => M.loadMeta().then(meta => {
+      const st = M.settings(), one = st.server && st.server !== 'dc' ? (meta.servers || []).find(x => x.key === st.server) : null, nm = {};
+      (meta.servers || []).forEach(x => { nm[x.key] = x.name; });
+      const scope = encodeURIComponent(one ? one.key : meta.dc || '한국'), ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
+      return fetch(`${UNI}/${scope}/${ids.join(',')}?listings=1&entries=20&entriesWithin=1209600`, { signal: ac.signal })
+        .then(r => { if (r.status === 404) return {}; if (!r.ok) throw new Error('시세 서버 응답 ' + r.status); return r.json(); })
+        .finally(() => clearTimeout(to))
+        .then(d => {
+          const items = ids.length === 1 ? { [ids[0]]: d } : (d && d.items) || {}, out = {}, since = Date.now() / 1000 - 14 * 86400;
+          ids.forEach(id => {
+            const o = items[id]; if (!o) return;
+            const l = (o.listings || [])[0], h = (o.recentHistory || []).filter(x => x.timestamp >= since).map(x => x.pricePerUnit);
+            out[id] = { st: l ? 'ok' : 'none', v: l ? l.pricePerUnit : null, w: l ? (one ? one.name : nm[String(l.worldID)] || '') : '', a: med(h), n: h.length };
+          });
+          return out;
+        });
+    }));
+  }
+  // 장터 설정(기준 서버)을 바꾸면 기억한 시세를 버림
+  addEventListener('jam:mkt-settings', () => PC.clear());
+  const avgTxt = r => r && r.a != null ? `최근 판매 ${gil(r.a)}` : '';
+  // 왼쪽 목록 · 폰 선택 상자에 지도 시세 채우기 (30종을 한 번에)
+  function listPrices() {
+    S.ranks.forEach(R => {
+      if (R.u) return;
+      priceOf(R.id).then(r => r, () => ({ st: 'err' })).then(r => {
+        const t = r.st === 'ok' ? `최저 ${gil(r.v)}` : '시세 없음';
+        body.querySelectorAll(`[data-lp="${R.id}"]`).forEach(el => { el.textContent = t; el.classList.toggle('na', r.st !== 'ok'); });
+        body.querySelectorAll(`[data-rsel] option[value="${R.id}"]`).forEach(o => { o.textContent = `${o.dataset.ko} · ${r.st === 'ok' ? gil(r.v) : '시세 없음'}`; });
+      });
+    });
+  }
   function goMarket(id, nm) { loadMK().then(M => { M.go('price', { id: +id, n: nm }); if (window.JamHub && window.JamHub.go) window.JamHub.go('market'); }, () => toast('장터를 못 열었어요')); }
 
   /* ---------- 화면 ---------- */
@@ -293,7 +331,7 @@
       <div class="zs" role="group" aria-label="지역 고르기">${R.z.map(([k, pts]) => `<button type="button" class="zc${k === zk ? ' on' : ''}" data-zone="${k}" aria-pressed="${k === zk}">${esc(zoneOf(k)[0])}<i>${pts.length}</i></button>`).join('')}</div>
       <div class="mb" data-mb></div></div></div>`;
     drawZone(R, zk);
-    headPrice(R);
+    headPrice(R); listPrices();
   }
   function drawZone(R, zk) {
     const z = R.z.find(x => x[0] === zk), Z = zoneOf(zk), sf = Z[2] || 100, pc = v => ((v - 1) * sf / 100 / 41 * 100).toFixed(2);
@@ -309,8 +347,11 @@
   }
   function priceHtml(r, id, nm) {
     if (r.st === 'ut') return ['거래 불가', ''];
-    if (r.st !== 'ok') return ['시세 없음', ''];
-    return [gil(r.v), (r.w ? r.w + ' 최저가' : '') + (mkHidden() ? '' : `${r.w ? ' · ' : ''}<button type="button" class="mk" data-mkgo="${id}" data-pname="${esc(nm)}">장터에서 자세히 →</button>`)];
+    const bits = [];
+    if (r.st === 'ok' && r.w) bits.push(esc(r.w) + ' 최저가');
+    if (r.a != null) bits.push(avgTxt(r));
+    if (r.st !== 'err' && !mkHidden()) bits.push(`<button type="button" class="mk" data-mkgo="${id}" data-pname="${esc(nm)}">장터에서 자세히 →</button>`);
+    return [r.st === 'ok' ? gil(r.v) : r.st === 'none' && r.a != null ? '매물 없음' : '시세 없음', bits.join(' · ')];
   }
   function headPrice(R) {
     const b = body.querySelector('[data-hp]'); if (!b) return;
@@ -353,9 +394,18 @@
   const acqHtml = id => { const L = (X.acq[id] || []); return L.length ? `<ul class="bl">${L.map(([t, s]) => `<li>${esc(t)}<span class="src">${SRC[s] || ''}</span></li>`).join('')}</ul>` : '<span class="na">얻는 곳 정보 없음</span>'; };
   function drawKind() {
     body.innerHTML = `<div class="card nts"><h3>알아 두면 좋아요</h3><ul class="bl">${X.notes.map(([t, s]) => `<li>${esc(t)}<span class="src">${SRC[s] || ''}</span></li>`).join('')}</ul></div>
+      <p class="pnote">시세는 지금 거래소 최저가예요 · 작은 글씨는 최근 2주 동안 팔린 값의 가운데 값이에요 · 해독한 지도와 거래 불가 지도는 거래소에 올릴 수 없어요</p>
       <div class="card kt">${groups().map(([x, L]) => `<div class="kx">${esc(S.exp[x])}<span class="pl">${L.length}종</span></div>${L.map(R => `<div class="kr">
         <div class="kn">${img(R.ic)}<div><b>${esc(R.ko)}</b><small>권장 레벨 ${R.lv || '—'} · 상자 ${nSpots(R)}곳</small></div></div>
-        <div class="kp">${partyPl(R)}${portalPl(R)}</div>${acqHtml(R.id)}</div>`).join('')}`).join('')}</div>`;
+        <div class="kp">${partyPl(R)}${portalPl(R)}</div>${acqHtml(R.id)}<div class="kpr"><small>거래소 최저가</small><b class="na" data-kp="${R.id}">${R.u ? '거래 불가' : '확인 중…'}</b><small class="ka" data-ka="${R.id}"></small></div></div>`).join('')}`).join('')}</div>`;
+    S.ranks.forEach(R => {
+      if (R.u) return;
+      priceOf(R.id).then(r => r, () => ({ st: 'err' })).then(r => {
+        const b = body.querySelector(`[data-kp="${R.id}"]`), a = body.querySelector(`[data-ka="${R.id}"]`); if (!b || !b.isConnected) return;
+        b.textContent = r.st === 'ok' ? gil(r.v) : r.st === 'none' && r.a != null ? '매물 없음' : '시세 없음'; b.classList.toggle('na', r.st !== 'ok');
+        if (a) a.textContent = avgTxt(r);
+      });
+    });
   }
 
   /* ----- 💰 보상 · 시세 ----- */
@@ -364,26 +414,23 @@
     const o = X.rw[R.id] || {}, base = o.same ? rankBy(o.same) : null, ob = base ? X.rw[base.id] || {} : o;
     const it = id => X.items[id] || ['', 0, 0];
     const rows = (ob.r || []).map(id => `<li class="rw">${img(it(id)[1])}<span class="rn">${esc(it(id)[0])}</span><span class="na pq">확률 정보 없음</span><span class="pb" data-pr="${id}"><span class="na">${it(id)[2] ? '거래 불가' : '시세 확인 중…'}</span></span></li>`).join('');
-    const chips = (ob.c || []).map(id => `<button type="button" class="cm" data-cp="${id}"${it(id)[2] ? ' data-ut="1"' : ''}><img src="${ICO(it(id)[1])}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(it(id)[0])}</span></button>`).join('');
+    const chips = (ob.c || []).map(id => `<button type="button" class="cm" data-cp="${id}"${it(id)[2] ? ' data-ut="1"' : ''}><img src="${ICO(it(id)[1])}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(it(id)[0])}</span><em class="na">${it(id)[2] ? '거래 불가' : '…'}</em></button>`).join('');
     body.innerHTML = `<div class="two">${listHtml(R.id)}<div class="card main">
       <div class="hd">${img(R.ic)}<div class="hn"><h2>${esc(R.ko)}</h2><div class="tags">${partyPl(R)}${portalPl(R)}</div></div></div>
-      <p class="pnote">확률은 공개된 자료가 없어 적지 않았어요 · 시세는 지금 거래소 최저가예요${ob.inc ? ' · 보상 목록은 공개 자료 기준이라 빠진 것이 있을 수 있어요' : ''}</p>
+      <p class="pnote">확률은 공개된 자료가 없어 적지 않았어요 · 시세는 지금 거래소 최저가이고, 작은 글씨는 최근 2주 동안 팔린 값의 가운데 값이에요${ob.inc ? ' · 보상 목록은 공개 자료 기준이라 빠진 것이 있을 수 있어요' : ''}</p>
       ${base ? `<p class="pnote">이 지도는 <button type="button" class="same" data-rank="${base.id}">${esc(base.ko)}</button>와 같은 보상이 나와요 · 아래는 그 지도의 보상이에요</p>` : ''}
-      ${rows || chips ? `${rows ? `<div class="sec"><h3>주요 보상</h3><ul class="rws">${rows}</ul></div>` : ''}${chips ? `<div class="sec"><h3>그 밖의 보상 <span class="na">· 누르면 시세를 보여 드려요</span></h3><div class="cg">${chips}</div></div>` : ''}` : '<div class="emp"><b>보상 정보 없음</b>이 지도의 보상은 공개된 자료를 찾지 못했어요</div>'}
+      ${rows || chips ? `${rows ? `<div class="sec"><h3>주요 보상</h3><ul class="rws">${rows}</ul></div>` : ''}${chips ? `<div class="sec"><h3>그 밖의 보상${mkHidden() ? '' : ' <span class="na">· 누르면 장터에서 자세히 볼 수 있어요</span>'}</h3><div class="cg">${chips}</div></div>` : ''}` : '<div class="emp"><b>보상 정보 없음</b>이 지도의 보상은 공개된 자료를 찾지 못했어요</div>'}
       </div></div>`;
     body.querySelectorAll('[data-pr]').forEach(el => {
       const id = +el.dataset.pr; if (it(id)[2]) return;
-      queuePrice(id, r => { if (!el.isConnected) return; el.innerHTML = r.st === 'ok' ? `<b>${gil(r.v)}</b>${r.w ? `<br><span class="na">${esc(r.w)}</span>` : ''}` : `<span class="na">${r.st === 'ut' ? '거래 불가' : '시세 없음'}</span>`; });
+      priceOf(id).then(r => r, () => ({ st: 'err' })).then(r => { if (!el.isConnected) return; el.innerHTML = (r.st === 'ok' ? `<b>${gil(r.v)}</b>` : `<span class="na">${r.st === 'none' && r.a != null ? '매물 없음' : '시세 없음'}</span>`) + (r.a != null ? `<br><span class="na">${avgTxt(r)}</span>` : ''); });
+    });
+    listPrices();
+    body.querySelectorAll('[data-cp]').forEach(b => {
+      if (b.dataset.ut) return; const em = b.querySelector('em');
+      priceOf(+b.dataset.cp).then(r => r, () => ({ st: 'err' })).then(r => { if (!em.isConnected) return; em.className = r.st === 'ok' ? '' : 'na'; em.textContent = r.st === 'ok' ? gil(r.v) : '시세 없음'; });
     });
   }
-  function chipPrice(b) {
-    if (b.querySelector('em')) return;
-    const em = document.createElement('em'); em.className = 'na'; b.appendChild(em);
-    if (b.dataset.ut) { em.textContent = '거래 불가'; return; }
-    em.textContent = '…';
-    priceOf(+b.dataset.cp).then(r => r, () => ({ st: 'err' })).then(r => { if (r.st === 'ok') { em.className = ''; em.textContent = gil(r.v); } else em.textContent = r.st === 'ut' ? '거래 불가' : '시세 없음'; });
-  }
-
   /* ----- 🏆 업적 ----- */
   const vaultOf = a => a.m ? '' : a.n.replace(/(에 침입한 자|[을를] 제패한 자).*$/, '');
   function drawAch() {
@@ -426,7 +473,7 @@
       const pn = t.closest('[data-pin]'); if (pn) { pick(+pn.dataset.pin, true); return; }
       const rw = t.closest('[data-row]'); if (rw) { pick(+rw.dataset.row, true); return; }
       const mg = t.closest('[data-mkgo]'); if (mg) { goMarket(mg.dataset.mkgo, mg.dataset.pname); return; }
-      const cp = t.closest('[data-cp]'); if (cp) { chipPrice(cp); return; }
+      const cp = t.closest('[data-cp]'); if (cp) { if (!cp.dataset.ut && !mkHidden()) goMarket(cp.dataset.cp, cp.querySelector('span').textContent); return; }
       const ac = t.closest('[data-ach]'); if (ac) { setAch(ac.dataset.ach); return; }
     });
     root.addEventListener('change', e => { if (e.target.matches('[data-rsel]')) setRank(e.target.value); });
