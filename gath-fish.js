@@ -165,7 +165,7 @@
     const chip = (k, v, t, on) => `<button type="button" class="ch${on ? ' on' : ''}" data-lf="${k}" data-v="${v}" aria-pressed="${!!on}">${t}</button>`;
     const q = (L.q || '').trim().toLowerCase();
     const P = per[L.x] || per[0];
-    let html = `<div class="card flt fz-flt">
+    let html = `<div class="card flt fz-flt">${h.pre || ''}
         <div class="fg"><span>확장팩</span><div class="chs" role="group">${EXP.map((t, i) => chip('x', i, t, L.x === i)).join('')}</div></div>
         <div class="fg"><span>보기</span><div class="chs" role="group">${chip('lim', 1, '시간 · 날씨 제한만', L.lim)}${chip('big', 1, '터주만', L.big)}</div></div>
         <button type="button" class="fz-sw" data-lf="sc" role="switch" aria-checked="${!!L.sc}"><i class="gsw${L.sc ? ' on' : ''}" aria-hidden="true"><i></i></i><span>잡은 것도 보기</span></button>

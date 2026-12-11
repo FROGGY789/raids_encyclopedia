@@ -251,7 +251,7 @@
   function toastAct(t, k) {
     const a = get(t.id);
     if (k === 'snz') { if (a && !t.test) { a.snz = { s: t.s, e: t.e, t: Date.now() + SNZ }; changed(); } closeToast(t); notice(`5분 뒤 ${hm(Date.now() + SNZ)}에 다시 알려 드려요`); return; }
-    if (k === 'done' && t.fish) { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.snz = null; caught(t.id - FID, true); changed(); } closeToast(t); notice(t.test ? '테스트 알람이라 도감은 그대로예요' : '낚시 도감에 잡았다고 표시했어요'); return; }
+    if (k === 'done' && t.fish) { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.snz = null; caught(t.id - FID, true); changed(); } closeToast(t); notice(t.test ? '테스트 알람이라 도감은 그대로예요' : '도감에 잡았다고 표시했어요'); return; }
     if (k === 'done') { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.snz = null; changed(); } closeToast(t); notice('이번 알람은 껐어요 · 다음에 뜰 때 또 알려요'); return; }
     if (k === 'map') { closeToast(t); go({ id: t.id }); return; }
     closeToast(t);
