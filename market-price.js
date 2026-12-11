@@ -131,7 +131,8 @@
 
   /* ---------- 템 이름 목록 ---------- */
   function loadNames() {
-    return namesP || (namesP = A.getJSON('track/items.json').then(list => {
+    return namesP || (namesP = Promise.all([A.getJSON('track/items.json'), A.getJSON('track/more.json').catch(() => [])]).then(([l1, l2]) => {
+      const seen = new Set(l1.map(x => x[0])), list = l1.concat(l2.filter(x => !seen.has(x[0])));
       names = list.map(([id, n]) => { const k = skey(n); return { id, n, k, c: choKey(k) }; });
       names.byId = new Map(names.map(o => [o.id, o])); namesErr = null; return names;
     }).catch(e => { namesP = null; namesErr = e; throw e; }));
