@@ -76,7 +76,8 @@
 /* 🃏 카드 줄 (지금 · 곧 / 즐겨찾기 / 도감 = .row · 전체 목록 = .ar 하루 띠) — 다음 시간을 크게 */
 .jgt .lst{padding:4px 16px 8px;--acw:70px;background:#ffffffe6;-webkit-backdrop-filter:none;backdrop-filter:none}
 /* 줄이 수천 개여도 화면 밖 줄은 그리지 않게 */
-.jgt .gi{content-visibility:auto;contain-intrinsic-size:auto 112px}.jgt .gi.ar{contain-intrinsic-size:auto 76px}.jgt .lst.k3{--acw:108px}
+.jgt .gi{content-visibility:auto;contain-intrinsic-size:auto 108px}.jgt .gi.ar{contain-intrinsic-size:auto 72px}
+@media(max-width:700px){.jgt .gi.ar{contain-intrinsic-size:auto 122px}}@media(max-width:560px){.jgt .gi{contain-intrinsic-size:auto 160px}.jgt .gi.ar{contain-intrinsic-size:auto 122px}}.jgt .lst.k3{--acw:108px}
 .jgt .gi{display:grid;gap:16px;align-items:center;border-bottom:1px solid var(--line);cursor:pointer;border-radius:14px;transition:background .15s}
 .jgt .row{grid-template-columns:18px minmax(0,1.5fr) minmax(0,1fr) 232px var(--acw);padding:17px 8px}
 .jgt .gi:last-child{border-bottom:0}
@@ -270,7 +271,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 @media(max-width:900px){.jgt .row{grid-template-columns:18px minmax(0,1fr) 200px var(--acw)}.jgt .row .loc{display:none}.jgt .zl{display:block}.jgt .dbox{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:901px){.jgt .zl{display:none}}
 @media(max-width:700px){.jgt .ar,.jgt .ax{grid-template-columns:18px minmax(0,1fr) 120px;column-gap:10px;row-gap:10px}.jgt .ar>.gsl{grid-column:1;grid-row:1/3}.jgt .ar>.iw{grid-column:2;grid-row:1}.jgt .ar>.st{grid-column:3;grid-row:1;text-align:right}.jgt .ar>.band{grid-column:2;grid-row:2}.jgt .ar>.acts{grid-column:3;grid-row:2}
- .jgt .ar .sl{font-size:16px;line-height:22px}.jgt .ar .sl::before{width:8px;height:8px;margin-right:6px}.jgt .ax>:not(.hrs){display:none}.jgt .ax>.hrs{grid-column:2}}
+ .jgt .ar .sl{font-size:16px;line-height:22px}.jgt .ar .t1{align-items:flex-start;flex-wrap:wrap;row-gap:4px}.jgt .ar .t1 b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all}.jgt .ar .sl::before{width:8px;height:8px;margin-right:6px}.jgt .ax>:not(.hrs){display:none}.jgt .ax>.hrs{grid-column:2}}
 @media(max-width:560px){.jgt{padding:70px 16px 60px}.jgt h1{font-size:34px}.jgt .clk{margin-left:0;width:100%}.jgt .lst{padding:2px 10px 6px}.jgt .gi{column-gap:10px}.jgt .row{grid-template-columns:18px minmax(0,1fr) var(--acw);row-gap:12px;padding:15px 6px}.jgt .ar{padding:13px 6px}.jgt .ax{padding:10px 14px 6px}
  .jgt .row{grid-template-columns:18px minmax(0,1fr) auto}.jgt .row>.gsl{grid-column:1;grid-row:1/3}.jgt .row>.iw{grid-column:2/-1;grid-row:1}.jgt .row>.st{grid-column:2;grid-row:2;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:8px}.jgt .row>.acts{grid-column:3;grid-row:2}
  .jgt .row .st .bar{grid-column:1/-1;margin-top:7px}.jgt .row .ss{margin:0}.jgt .row .sl{font-size:20px}.jgt .gi .t3{flex-wrap:wrap;white-space:normal}.jgt .gi .t3 .fz-line{flex-wrap:wrap}
@@ -775,10 +776,14 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   }
   // 위쪽 메뉴(58px) + 전체 목록의 시간 눈금(붙어 다님) 만큼 띄워서 머리글이 가려지지 않게
   const spyOff = () => { const ax = F.tab === 'all' && body.querySelector('.ax'); return 58 + (ax && ax.offsetHeight ? ax.offsetHeight : 0) + 8; };
-  function goZone(z) {
+  // 화면 밖 줄은 높이를 어림해 두므로(content-visibility) 도착한 뒤 한 번 더 맞춤
+  let gzT = 0;
+  function goZone(z, n) {
     const el = body.querySelector(`[data-zone="${z}"]`); if (!el) { if (lgView()) setNz('z:' + z); return; } // 도감 「확장팩별」은 지역 머리줄이 없어서 그 지역만 보기로
     const top = el.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop - spyOff();
-    host.scrollTo({ top: Math.max(0, top), behavior: RM ? 'auto' : 'smooth' });
+    host.scrollTo({ top: Math.max(0, top), behavior: RM || n ? 'auto' : 'smooth' });
+    clearTimeout(gzT);
+    if ((n || 0) < 3) gzT = setTimeout(() => { const e = body.querySelector(`[data-zone="${z}"]`); if (e && Math.abs(e.getBoundingClientRect().top - host.getBoundingClientRect().top - spyOff()) > 3 && host.scrollTop + host.clientHeight < host.scrollHeight - 2) goZone(z, (n || 0) + 1); }, RM ? 80 : 700);
   }
   function setNz(v) {
     const k = nvKey(); if (!k) return;
