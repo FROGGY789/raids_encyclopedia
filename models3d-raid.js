@@ -440,8 +440,8 @@
       ring(K, (big ? 5 : 3.4) * k, 0.16 * k, glowM(0xd0b8ff, 0.85), 0, 0.25, 0, b); ring(K, (big ? 3.6 : 2.4) * k, 0.1 * k, glowM(0xd0b8ff, 0.6), 0, 0.25, 0, b);
       anims.push(t => { cr.rotation.y = t * 0.8; cr.position.y = 5 * k + Math.sin(t * 2 + ph) * 0.4 * k; h.scale.setScalar(1 + 0.12 * Math.sin(t * 4 + ph)); }); return { top: 9 * k }; }
     // 침공 4 — 별조각 · 블랙홀
-    if (/별조각|stardust|별똥/.test(n)) { const k = r / 8 * 5, rk = add(new T.DodecahedronGeometry(2.4 * k, 0), S(0x5a4a3a, { roughness: 0.9 }), 0, 4 * k, 0), lv = add(new T.DodecahedronGeometry(2.45 * k, 0), new T.MeshBasicMaterial({ color: 0xff8a30, wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }), 0, 4 * k, 0);
-      const h = K.noSh(add(new T.SphereGeometry(3.6 * k, 14, 10), glowM(0xffb060, 0.25), 0, 4 * k, 0)); lv.castShadow = false; anims.push(t => { rk.rotation.y = lv.rotation.y = t; rk.rotation.x = lv.rotation.x = t * 0.7; h.scale.setScalar(1 + 0.15 * Math.sin(t * 5 + ph)); }); return { top: 8 * k }; }
+    if (/별조각|stardust|별똥/.test(n)) { const k = r / 8 * 5, rk = add(new T.DodecahedronGeometry(2.4 * k, 0), new T.MeshStandardMaterial({ color: new T.Color(0x4a3a30).lerp(C, 0.65), emissive: C, emissiveIntensity: 0.45, roughness: 0.85, flatShading: true }), 0, 4 * k, 0), lv = add(new T.DodecahedronGeometry(2.45 * k, 0), new T.MeshBasicMaterial({ color: C.clone().lerp(new T.Color(0xffffff), 0.25), wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }), 0, 4 * k, 0);
+      const h = K.noSh(add(new T.SphereGeometry(3.6 * k, 14, 10), glowM(C.getHex(), 0.4), 0, 4 * k, 0)); lv.castShadow = false; anims.push(t => { rk.rotation.y = lv.rotation.y = t; rk.rotation.x = lv.rotation.x = t * 0.7; h.scale.setScalar(1 + 0.15 * Math.sin(t * 5 + ph)); }); return { top: 8 * k }; }
     if (/블랙홀|black hole/i.test(n)) {
       // 바닥에 뚫린 검은 소용돌이: 가운데 검은 구 + 바닥 나선 원반(여러 겹이 다른 속도로 돎) + 보라 사건의 지평선 + 빨려 드는 빛 알갱이
       const k = Math.max(r, 5) / 8 * 2.6, y = 2.4 * k;
@@ -723,7 +723,7 @@
       anims.push(t => { h.rotation.z = 0.1 * Math.sin(t * 0.9 + ph); h.rotation.x = 0.06 * Math.sin(t * 1.3 + ph); fing.forEach((f, i) => { f.rotation.x = 0.15 + 0.22 * Math.sin(t * 1.7 + i * 0.6 + ph); }); th.rotation.z = 0.15 * Math.sin(t * 1.7 + ph);
         dr.forEach((d, i) => { const q = (t * 0.55 + i * 0.25) % 1; d.position.set(Math.cos(i * 1.7) * 3.2 * k, (16 - q * 16) * k, 1 + Math.sin(i * 1.7) * 2 * k); }); });
       K.beast(); return { top: 24 * k, ls: 7 }; }
-    if (/^살아있는 액체:회오리$/.test(n)) { const k = Math.min(r, 14) / 14 * 1.7, segs = [], N = 5, Ht = 20 * k;
+    if (/^살아있는 액체:회오리$|용오름|waterspout/i.test(n)) { const k = Math.min(r, 14) / 14 * 1.7, segs = [], N = 5, Ht = 20 * k;
       K.noSh(add(new T.CircleGeometry(8 * k, 32), glowM(0x4aa8e0, 0.35), 0, 0.3, 0)).rotation.x = -Math.PI / 2; const foam = ring(K, 4 * k, 0.5 * k, glowM(0xf2fbff, 0.55), 0, 0.6, 0);
       for (let j = 0; j < N; j++) { const rb = (1.3 + j * 1.15) * k, rt = (1.3 + (j + 1) * 1.15) * k, hh = Ht / N + 0.4, m = new T.MeshStandardMaterial({ color: j % 2 ? 0x3a9ae0 : 0x2a7ac8, emissive: 0x123e7a, emissiveIntensity: 0.3, transparent: true, opacity: 0.82 - j * 0.05, roughness: 0.05, side: T.DoubleSide, depthWrite: false, flatShading: false });
         const s = K.noSh(add(new T.CylinderGeometry(rt, rb, hh, 22, 1, true), m, 0, j * Ht / N + hh / 2, 0)); segs.push(s); }
@@ -1394,7 +1394,7 @@
       for (let q = 0; q < 3; q++) { const c = add(new T.OctahedronGeometry(0.8 * k, 0), ice, (q - 1) * 1.8 * k, 10.8 * k, -2.6 * k); c.scale.y = 2.6; c.rotation.x = -0.4; }
       K.beast(); return { top: 14 * k }; }
     if (/^얼음 덩어리$/.test(n)) { const k = r / 6, ice = new T.MeshStandardMaterial({ color: 0xd8f4ff, emissive: 0x3a9ad8, emissiveIntensity: 0.3, roughness: 0.08, transparent: true, opacity: 0.8 });
-      for (let i = 0; i < 5; i++) { const c = add(new T.OctahedronGeometry((1.4 + (i % 2) * 0.6) * k, 0), ice, Math.cos(i * 1.3) * 1.2 * k, (1.6 + (i % 3) * 0.6) * k, Math.sin(i * 1.3) * 1.2 * k); c.scale.y = 1.8 + (i % 2); c.rotation.set(i * 0.3, i, i * 0.2); } return { top: 6 * k }; }
+      for (let i = 0; i < 6; i++) { const c = add(new T.OctahedronGeometry((2 + (i % 2) * 0.8) * k, 0), ice, Math.cos(i * 1.05) * 2.4 * k, (2 + (i % 3) * 0.7) * k, Math.sin(i * 1.05) * 2.4 * k); c.scale.y = 1.8 + (i % 2); c.rotation.set(i * 0.3, i, i * 0.2); } return { top: 8 * k }; }
     return 0;
   });
   // ═════════ 창천 극 토벌전: 라바나 · 토르당과 성기사 · 세피로트 · 소피아 · 주르반 (+ 쫄)
