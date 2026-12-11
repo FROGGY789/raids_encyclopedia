@@ -1545,7 +1545,7 @@
     if (/^신룡$|^shinryu$/i.test(n)) return wyrm(K, { k: Math.min(r, 18) / 14 * 1.7, m: S(0xe8e8f0, { roughness: 0.35 }), bel: S(0xd8c8a0), hm: met(0xd8b048), wm: mem(0xc8d8f0), bm: met(0xd8b048), eye: 0x6ad0ff, core: 0x6ad0ff, mane: met(0xd8b048), span: 21, hornL: 6.4, halo: 0xffe8a0, ls: 9 });
     if (/^(왼쪽|오른쪽) 날개$/.test(n)) { const sx = /왼쪽/.test(n) ? -1 : 1, k = r / 9 * 1.1; const w = K.wing(sx, 0, 6 * k, 0, 12 * k, mem(0xc8d8f0), met(0xd8b048), 1.4); void w; K.noSh(add(new T.SphereGeometry(1 * k, 10, 8), glowM(0x6ad0ff, 0.9), 0, 6 * k, 0)); return { top: 12 * k }; }
     if (/신룡의 심핵/.test(n)) return orb(K, { R: r * 0.55, c: 0x6ad0ff, ring: 1 });
-    if (/^영룡$/.test(n)) return wyrm(K, { k: r / 14 * 0.6, m: S(0xe8e8f0), bel: S(0xd8c8a0), hm: met(0xd8b048), wm: mem(0xc8d8f0), eye: 0x6ad0ff, ghost: 1 });
+    if (/^영룡$/.test(n)) return wyrm(K, { k: r / 14 * 1.5, m: S(0x8a5ad0), bel: S(0xb898f0), hm: met(0xd8b048), wm: mem(0x6a3ab0), eye: 0xf0d0ff, ghost: 1 }); // 보라 용머리(줄로 이어진 딜러 옆에 뜸)
     if (/^분출구$/.test(n)) { const k = r / 7, m = S(0x5a5048, { roughness: 0.9 }); add(new T.CylinderGeometry(2 * k, 3 * k, 1.6 * k, 10), m, 0, 0.8 * k, 0); const j = K.noSh(add(new T.CylinderGeometry(0.8 * k, 1.6 * k, 8 * k, 12, 1, true), glowM(0x9ad0ff, 0.35), 0, 5.6 * k, 0)); anims.push(t => { j.scale.y = 0.6 + 0.4 * Math.abs(Math.sin(t * 2 + ph)); j.position.y = 1.6 * k + 4 * k * j.scale.y; }); return { top: 10 * k }; }
     // 백호 — 흰 호랑이: 검은 줄무늬 · 푸른 기운 꼬리 / 하얀 제왕 (거대 호랑이)
     if (/^백호$|^byakko$/i.test(n)) return tiger(B * 1.6, 0xf0ece4, 0x2a2a34, 0x6ad0ff);
