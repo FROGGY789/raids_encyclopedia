@@ -1,0 +1,21 @@
+# 이 파일을 wrangler.toml 로 복사해서 database_id 만 내 것으로 바꿔요.
+# (wrangler.toml 은 .gitignore 에 들어 있어서 저장소에 안 올라가요)
+name = "jamkeon-auth"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jamkeon-auth"
+database_id = "여기에-d1-create-가-알려준-id"
+
+[vars]
+# PBKDF2 반복 횟수 (비워 두면 30000 · 최대 100000)
+# PBKDF2_ITER = "30000"
+# 사이트 주소가 바뀌면 쉼표로 추가 (기본: https://froggy789.github.io 와 localhost)
+# EXTRA_ORIGINS = "https://example.com"
+
+# 비밀값은 여기 쓰지 말고 `npx wrangler secret put 이름` 으로:
+#   SESSION_SECRET   로그인 표 서명용 (긴 무작위 문자열)
+#   OWNER_SETUP_CODE 첫 운영자 가입 코드 (만든 뒤 지워도 돼요)
+#   SQUAD_KEY        공격대 기록 열쇠 (base64)

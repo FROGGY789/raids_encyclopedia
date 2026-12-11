@@ -1,1 +1,7 @@
 mech-audit.json
+
+# 계정 서버 (진짜 id · 로컬 비밀값)
+worker/wrangler.toml
+worker/.wrangler/
+worker/.dev.vars
+worker/node_modules/
