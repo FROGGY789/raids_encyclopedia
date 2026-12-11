@@ -125,7 +125,7 @@
 .jtm .kt{padding:4px 16px}
 .jtm .kx{display:flex;align-items:center;gap:8px;margin:16px 2px 4px;font-size:15px;font-weight:800}
 .jtm .kx:first-child{margin-top:8px}
-.jtm .kr{display:grid;grid-template-columns:minmax(0,240px) 170px minmax(0,1fr) 130px;grid-template-areas:"n p a m";gap:8px 16px;align-items:start;padding:12px 2px;border-top:1px solid var(--line)}
+.jtm .kr{display:grid;grid-template-columns:minmax(0,240px) 170px minmax(0,1fr) 130px;grid-template-areas:"n p a m" "w w w w";gap:8px 16px;align-items:start;padding:12px 2px;border-top:1px solid var(--line)}
 .jtm .kn{display:flex;align-items:center;gap:12px;min-width:0}
 .jtm .kn b{display:block;font-size:14.5px;line-height:20px;font-weight:700}
 .jtm .kn small{display:block;font-size:12px;line-height:17px;color:var(--sub)}
@@ -173,7 +173,7 @@
 .jtm .ar .tl{color:#9a5a00;font-weight:650}
 .jtm .ar.dn .at b{color:#8d89a3}
 .jtm .ar .pl{min-width:48px}
-@media(max-width:1100px){.jtm h1{font-size:42px}.jtm .kr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n m" "p p" "a a"}.jtm .kp{margin-top:0}.jtm .kr>.bl,.jtm .kr>.na{margin-top:2px}}
+@media(max-width:1100px){.jtm h1{font-size:42px}.jtm .kr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n m" "p p" "a a" "w w"}.jtm .kp{margin-top:0}.jtm .kr>.bl,.jtm .kr>.na{margin-top:2px}}
 @media(max-width:1000px){.jtm .mb{grid-template-columns:minmax(0,1fr)}.jtm .sps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
 @media(max-width:900px){.jtm .two{grid-template-columns:minmax(0,1fr)}.jtm .lst{display:none}.jtm .pick{display:block}}
 @media(max-width:560px){.jtm{padding:70px 16px 60px}.jtm h1{font-size:34px}.jtm .main{padding:14px}.jtm .seg{width:100%}.jtm .seg button{flex:1 1 auto;min-width:0;padding:1px 8px 0;font-size:13px}
@@ -181,6 +181,36 @@
  .jtm .zc{height:32px;padding:1px 12px 0;font-size:13px}.jtm .pin{width:26px;height:26px;font-size:12.5px;border-width:2px}.jtm .pin.on{width:32px;height:32px;font-size:14px}
  .jtm .kt,.jtm .ag{padding-left:12px;padding-right:12px}.jtm .rw .pq{display:none}}
 @media(prefers-reduced-motion:reduce){.jtm *,.jtm-host{animation:none!important;transition:none!important}}
+.jtm .wh{grid-area:w;border-radius:12px;background:#f7f5fc;border:1px solid var(--line)}
+.jtm .wh>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;cursor:pointer;font-size:13.5px;line-height:1}
+.jtm .wh>summary::-webkit-details-marker{display:none}
+.jtm .wh .wi{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:#ece6ff;font-size:12px;line-height:1}
+.jtm .wh summary b{font-weight:750}.jtm .wh .wc{color:var(--sub);font-size:12.5px}
+.jtm .wh .wa{margin-left:auto;width:8px;height:8px;border-right:2px solid #8a85a0;border-bottom:2px solid #8a85a0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.jtm .wh[open] .wa{transform:translateY(2px) rotate(-135deg)}
+.jtm .wh>summary:hover{background:#efeaf9;border-radius:12px}
+.jtm .wb{padding:2px 12px 12px}.jtm .wnote{margin:0 0 8px;font-size:12px;line-height:18px;color:var(--sub)}
+.jtm .wz{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px;align-items:start;padding:7px 0;border-top:1px dashed var(--line)}
+.jtm .wzn{font-size:13px;font-weight:750;line-height:30px}.jtm .wzn small{display:block;font-size:11.5px;font-weight:550;color:var(--sub);line-height:15px}
+.jtm .wl{display:flex;flex-wrap:wrap;gap:6px}
+.jtm .wn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border-radius:9px;background:#fff;border:1px solid var(--line);font-size:12.5px;line-height:1;cursor:pointer;transition:background .15s,transform .15s,box-shadow .15s}
+.jtm .wn:hover{background:#fff8e8;box-shadow:0 3px 10px #3a2c0a1a;transform:translateY(-1px)}
+.jtm .wn:focus-visible{outline:2px solid #7b6cf6;outline-offset:2px}
+.jtm .wt{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:#ece6ff;color:#5b4fc4;font-size:11px;font-weight:700}
+.jtm .wr{font-weight:650}.jtm .wx{color:var(--sub);font-variant-numeric:tabular-nums}.jtm .wp{font-size:12px}
+.jtm .wfl{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px}.jtm .wf{display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:8px;background:#eef6ff;color:#2d5d8a;font-size:12.5px;line-height:1}
+@supports (text-box:trim-both cap alphabetic){.jtm .wn,.jtm .wt,.jtm .wf,.jtm .wh>summary{text-box:trim-both cap alphabetic}}
+.jtm .wpop{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:#14121c66;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:jtmfade .18s ease}
+@keyframes jtmfade{from{opacity:0}to{opacity:1}}
+.jtm .wpc{width:min(560px,100%);border-radius:20px;background:#ffffffee;border:1px solid #ffffff;box-shadow:0 20px 60px #0004;padding:14px}
+.jtm .wph{display:flex;align-items:center;gap:10px;margin-bottom:10px}.jtm .wph>div{flex:1;min-width:0}
+.jtm .wph b{display:block;font-size:15px;line-height:21px}.jtm .wph small{display:block;font-size:12.5px;color:var(--sub);line-height:18px}
+.jtm .wpx{all:unset;box-sizing:border-box;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f1eff7;color:#4b4760;cursor:pointer;transition:background .15s}
+.jtm .wpx svg{display:block}.jtm .wpx:hover{background:#e4e0f0}
+.jtm .wpin{width:22px!important;height:22px!important;cursor:default;animation:jtmping 1.4s ease-out infinite}
+@keyframes jtmping{0%{box-shadow:0 0 0 0 #e5484d99,0 3px 10px #0006}100%{box-shadow:0 0 0 16px #e5484d00,0 3px 10px #0006}}
+@media(max-width:560px){.jtm .wz{grid-template-columns:1fr}.jtm .wzn{line-height:20px}}
+@media(prefers-color-scheme:dark){.jtm .wh{background:#1b1924}.jtm .wn{background:#262330;color:var(--ink)}.jtm .wn:hover{background:#2e2950}.jtm .wt{background:#2e2950;color:#c8beff}.jtm .wf{background:#1d2a38;color:#b6d4f2}.jtm .wh>summary:hover{background:#262330}.jtm .wh .wi{background:#2e2950}.jtm .wpc{background:#1f1d28f0;border-color:#34313f}.jtm .wpx{background:#2e2b3a;color:var(--ink)}}
 @media(prefers-color-scheme:dark){
 .jtm-host{background:radial-gradient(60% 50% at 0% 0%,#3a2f1a,transparent 70%),radial-gradient(50% 50% at 100% 10%,#2a2347,transparent 70%),#15141b!important}
 .jtm{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;--gold:#f0b648}
@@ -208,7 +238,8 @@
   let S = null, X = null, sErr = null, xErr = null, sP = null, xP = null;
   const getJ = p => fetch('./data/tmap/' + p + '?v=' + VER).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   function loadS() { return sP || (sP = getJ('spots.json').then(j => { S = j; sErr = null; return j; }, e => { sErr = e; sP = null; throw e; })); }
-  function loadX() { return xP || (xP = getJ('extra.json').then(j => { X = j; xErr = null; return j; }, e => { xErr = e; xP = null; throw e; })); }
+  let W = { g: {} };
+  function loadX() { return xP || (xP = Promise.all([getJ('extra.json'), getJ('where.json').catch(() => ({ g: {} }))]).then(([j, w]) => { X = j; W = w || { g: {} }; xErr = null; return j; }, e => { xErr = e; xP = null; throw e; })); }
   const rankBy = id => S && S.ranks.find(r => r.id === +id);
   const curRank = () => rankBy(F.rank) || (S && S.ranks.slice().reverse().find(r => r.x === 5)) || (S && S.ranks[S.ranks.length - 1]);
   const zoneOf = k => (S && S.zones[k]) || ['', '', 100];
@@ -398,12 +429,39 @@
   /* ----- 📜 지도 종류 ----- */
   const SRC = { g: '게임 데이터', w: '공개 위키' };
   const acqHtml = id => { const L = (X.acq[id] || []); return L.length ? `<ul class="bl">${L.map(([t, s]) => `<li>${esc(t)}<span class="src">${SRC[s] || ''}</span></li>`).join('')}</ul>` : '<span class="na">얻는 곳 정보 없음</span>'; };
+  const FISHN = { '낚': ['🎣 낚시', '갈고리 낚시를 켜야 나와요'], '작살': ['🔱 작살 낚시', '인양을 켜야 나와요'] };
+  function whereHtml(id) {
+    const g = W.g && W.g[id]; if (!g || (!g.n.length && !g.f.length)) return '';
+    const by = new Map(); g.n.forEach((n, i) => { const k = n[0]; if (!by.has(k)) by.set(k, []); by.get(k).push([n, i]); });
+    const fk = ['낚', '작살'].map(k => [k, g.f.filter(f => f[0] === k)]).filter(x => x[1].length);
+    return `<details class="wh"><summary><span class="wi" aria-hidden="true">⛏</span><b>지도가 나오는 채집터</b><span class="wc">${g.n.length ? `채집터 ${g.n.length}곳` : ''}${g.n.length && g.f.length ? ' · ' : ''}${g.f.length ? `낚시터 ${g.f.length}곳` : ''}</span><span class="wa" aria-hidden="true"></span></summary>
+      <div class="wb"><p class="wnote">레벨 ${g.lv || '—'} 보통 채집터에서 가끔 나와요 · 미지·전설 채집터에서는 안 나와요 · 아래는 공개 위키에 적힌 곳이라 전부가 아닐 수 있어요</p>
+      ${[...by].map(([zk, L]) => `<div class="wz"><div class="wzn">${esc(zoneOf(zk)[0])}</div><div class="wl">${L.map(([n, i]) => `<button type="button" class="wn" data-wpin="${id}:${i}"><span class="wt">${esc(n[2])}</span><span class="wr">${esc(n[1])}</span><span class="wx">X ${fmtC(n[3])} · Y ${fmtC(n[4])}</span><span class="wp" aria-hidden="true">📍</span></button>`).join('')}</div></div>`).join('')}
+      ${fk.map(([k, L]) => `<div class="wz"><div class="wzn">${FISHN[k][0]}<small>${FISHN[k][1]}</small></div><div class="wfl">${L.map(f => `<span class="wf">${esc(f[1])} · ${esc(f[2])}</span>`).join('')}</div></div>`).join('')}
+      </div></details>`;
+  }
+  function openWhere(id, i) {
+    const n = W.g[id] && W.g[id].n[i]; if (!n) return;
+    const Z = zoneOf(n[0]), sf = Z[2] || 100, pc = v => ((v - 1) * sf / 100 / 41 * 100).toFixed(2);
+    closeWhere();
+    const d = document.createElement('div'); d.className = 'wpop'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', `${Z[0]} ${n[1]} 위치`);
+    d.innerHTML = `<div class="wpc"><div class="wph"><div><b>${esc(Z[0])} · ${esc(n[1])}</b><small>${esc(n[2])} · X ${fmtC(n[3])} · Y ${fmtC(n[4])}</small></div><button type="button" class="wpx" data-wclose aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+      <div class="map ld"><img alt="${esc(Z[0])} 지도" src="${MAPURL(Z[1])}"><span class="pin wpin" style="left:${pc(n[3])}%;top:${pc(n[4])}%"></span><span class="mmsg">지도 불러오는 중…</span></div></div>`;
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-wclose]')) closeWhere(); });
+    root.appendChild(d);
+    const mp = d.querySelector('.map'), im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
+    const ok = () => { im.classList.add('ok'); mp.classList.remove('ld'); if (msg) msg.remove(); };
+    if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { mp.classList.remove('ld'); if (msg) msg.textContent = '지도를 못 불러왔어요'; }; }
+    const x = d.querySelector('.wpx'); if (x) x.focus();
+  }
+  function closeWhere() { const d = root && root.querySelector('.wpop'); if (d) d.remove(); }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWhere(); });
   function drawKind() {
     body.innerHTML = `<div class="card nts"><h3>알아 두면 좋아요</h3><ul class="bl">${X.notes.map(([t, s]) => `<li>${esc(t)}<span class="src">${SRC[s] || ''}</span></li>`).join('')}</ul></div>
       <p class="pnote">시세는 지금 거래소 최저가예요 · 작은 글씨는 최근 2주 동안 팔린 값의 가운데 값이에요 · 해독한 지도와 거래 불가 지도는 거래소에 올릴 수 없어요</p>
       <div class="card kt">${groups().map(([x, L]) => `<div class="kx">${esc(S.exp[x])}<span class="pl">${L.length}종</span></div>${L.map(R => `<div class="kr">
         <div class="kn">${img(R.ic)}<div><b>${esc(R.ko)}</b><small>권장 레벨 ${R.lv || '—'} · 상자 ${nSpots(R)}곳</small></div></div>
-        <div class="kp">${partyPl(R)}${portalPl(R)}</div>${acqHtml(R.id)}<div class="kpr"><small>거래소 최저가</small><b class="na" data-kp="${R.id}">${R.u ? '거래 불가' : '확인 중…'}</b><small class="ka" data-ka="${R.id}"></small></div></div>`).join('')}`).join('')}</div>`;
+        <div class="kp">${partyPl(R)}${portalPl(R)}</div>${acqHtml(R.id)}${whereHtml(R.id)}<div class="kpr"><small>거래소 최저가</small><b class="na" data-kp="${R.id}">${R.u ? '거래 불가' : '확인 중…'}</b><small class="ka" data-ka="${R.id}"></small></div></div>`).join('')}`).join('')}</div>`;
     S.ranks.forEach(R => {
       if (R.u) return;
       priceOf(R.id).then(r => r, () => ({ st: 'err' })).then(r => {
@@ -472,6 +530,7 @@
       const t = e.target;
       const tb = t.closest('.seg [data-tab]'); if (tb) { setTab(tb.dataset.tab); return; }
       const rt = t.closest('[data-retry]'); if (rt) { if (rt.dataset.retry === 's') { loadS().then(() => draw(true), () => draw()); } else { xErr = null; draw(false); } draw(false); return; }
+      const wp = t.closest('[data-wpin]'); if (wp) { const [a, b] = wp.dataset.wpin.split(':'); openWhere(+a, +b); return; }
       const rk = t.closest('[data-rank]'); if (rk) { setRank(rk.dataset.rank); return; }
       const zc = t.closest('[data-zone]'); if (zc) { const R = curRank(); F.z[R.id] = +zc.dataset.zone; saveF(); body.querySelectorAll('.zc').forEach(b => { const on = b === zc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); drawZone(R, +zc.dataset.zone); return; }
       const dn = t.closest('[data-done]'); if (dn) { e.stopPropagation(); setDone(+dn.dataset.done); return; }
