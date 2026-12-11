@@ -74,9 +74,15 @@
     (m, r, m2) => `${josa(m, '이', '가')} ${m2}에게 ${r} 장판을 넘겨줬습니다!`,
     (m, r, m2) => `${josa(m, '과', '와')} ${josa(m2, '이', '가')} ${r} 앞에서 같은 쪽으로 피했습니다!`
   ];
-  function loadingLine(meta) {
-    const raid = (meta && meta.ph.raid) || (window.UWU && window.UWU.raid) || '보스';
-    const m = pick(MEMBERS); let m2 = pick(MEMBERS); while (m2 === m) m2 = pick(MEMBERS);
+  function loadingLine(meta, items) {
+    // 상대 = 이 카드(없으면 그 레이드 아무 카드)에 나오는 보스 이름 · 레이드 이름은 마지막 수단
+    const bossOf = d => { const o = (d || []).find(x => x && x.b && (BC[x.b] || (x.r || 11) >= 9)); return o ? String(o.b).split(/[#:]/)[0].trim() : ''; };
+    let raid = bossOf(items);
+    if (!raid && meta && meta.ph) for (const c of meta.ph.cards || []) { raid = bossOf(c.d); if (raid) break; }
+    raid = raid || (meta && meta.ph.raid) || (window.UWU && window.UWU.raid) || '보스';
+    // 나 = 로그인한 사람 닉네임(없으면 공대원 중 아무나)
+    let me = ''; try { const u = window.JamAuth && window.JamAuth.user; me = (u && u.nick) || ''; } catch (e) { me = ''; }
+    const m = me || pick(MEMBERS); const pool = MEMBERS.filter(x => x !== m); const m2 = pick(pool.length ? pool : MEMBERS);
     return pick(LINES)(m, raid, m2);
   }
 
@@ -770,7 +776,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     let L;
     if (!libsReady) {
       // 첫 로딩: 부대원 멘트를 돌려가며 보여줌 (최소 1.4초)
-      const say = () => { loadEl.innerHTML = ''; const d = document.createElement('div'); d.textContent = loadingLine(metaOf(items)); const s = document.createElement('small'); s.textContent = '3D 필드 준비 중…'; loadEl.append(d, s); };
+      const say = () => { loadEl.innerHTML = ''; const d = document.createElement('div'); d.textContent = loadingLine(metaOf(items), items); const s = document.createElement('small'); s.textContent = '3D 필드 준비 중…'; loadEl.append(d, s); };
       say(); loadEl.style.display = '';
       const tm = setInterval(say, 1600);
       try { [L] = await Promise.all([loadLibs(), new Promise(r => setTimeout(r, 1400))]); }
