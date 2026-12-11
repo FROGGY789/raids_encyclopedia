@@ -224,6 +224,7 @@
   }
 
   /* ---------- 물고기 상세 (오른쪽 칸) ---------- */
+  const btTxt = x => x && x.bt ? `${x.bt[0]}~${x.bt[1]}초` : '';
   function noteKo(nt) { const m = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*seconds?$/i.exec(String(nt || '').trim()); return m ? `던지고 ${m[1]}~${m[2]}초 뒤에 물어요` : null; }
   // 미끼 구하는 곳: 상점(길 · 교환) → 「또는 제작」 / 제작만 → 「제작 · 직업 Lv」 + 장터 / 장터만 / 없음
   // 📍 상인 위치 지도 버튼 (지역 지도 · 좌표가 있을 때만) → gath.js 가 작은 지도 창을 띄움
@@ -250,6 +251,8 @@
     rows.push(['좌표', `<button type="button" class="cp" data-copy data-jtip="눌러서 복사">${esc(z.ko || z.en)} ( ${sp.x.toFixed(1)} , ${sp.y.toFixed(1)} )</button>`]);
     rows.push(['에테라이트', e.ae ? `${esc(e.ae.ko || e.ae.en)} <span style="color:var(--sub);font-weight:500">X ${e.ae.x.toFixed(1)} Y ${e.ae.y.toFixed(1)}</span>` : '가까운 에테라이트 없음']);
     rows.push(['조건', `<span class="fz-cl">${condHtml(s)}</span>`]);
+    const nk = s.bt ? `던지고 ${btTxt(s)} 뒤에 물어요` : noteKo(s.nt);
+    if (nk) rows.push(['입질 시간', `<b class="fz-btr">${esc(nk)}</b><small class="fz-sub" style="display:block">낚시꾼들이 남긴 기록 기준 · 미끼나 버프에 따라 조금 달라질 수 있어요</small>`]);
     if (e.lim) {
       rows.push(['지금', '<span class="sl" data-ds></span>']);
       rows.push(['다음 3번', '<span class="nx" data-nx></span>']);
@@ -257,13 +260,13 @@
     const wn = wxNow(e, Date.now());
     if (wn && (s.w || s.pw)) rows.push(['지금 날씨', `<span class="fz-cl" data-wx>${wxNowHtml(wn)}</span>`]);
     // 🎣 낚는 법 (미끼 · 입질 · 미끼 사는 곳) — 제일 위에 크게
-    const how = [], nk = noteKo(s.nt);
+    const how = [];
     // 미끼 → (입질 · 낚아채기) → 낚은 물고기 → … → 목표 : 단계마다 그 물고기의 같은 낚시터 정보 (없으면 표시 안 함)
     const tugB = x => x && x.tg ? `<span class="fz-tgb t${x.tg}" data-jtip="${TUG[x.tg][1]}"><b>${TUG[x.tg][0]}</b><span>${TUG[x.tg][1]}</span></span>` : '';
     const hsB = x => x && (x.tg || x.hs) ? `<span class="fz-hsb"><span>${x.hs ? HS[x.hs] : '보통 낚아채기'}</span></span>` : '';
     const stepHtml = c => `<ol class="fz-step">${c.concat(f.id).map((id, i) => {
       const isT = i === c.length, sx = isT ? s : i ? ((FB.get(id) || { s: [] }).s.find(x => x.s === s.s) || null) : null, ic = isT ? f.ic : itIc(id), nm = isT ? (f.ko || f.en) : itKo(id);
-      return `<li class="${i ? (isT ? 'tgt' : 'mo') : 'bait'}">${img(ic, 'l')}<div><b>${esc(nm)}</b>${i ? `<div class="fz-bd">${tugB(sx)}${hsB(sx)}${sx ? '' : '<small class="fz-sub">입질 정보 없음</small>'}</div>` : '<small class="fz-sub">미끼</small>'}</div></li>`;
+      return `<li class="${i ? (isT ? 'tgt' : 'mo') : 'bait'}">${img(ic, 'l')}<div><b>${esc(nm)}</b>${i ? `<div class="fz-bd">${tugB(sx)}${hsB(sx)}${sx && sx.bt ? `<span class="fz-btm" data-jtip="던지고 이만큼 뒤에 물어요"><i aria-hidden="true">⏱</i>${btTxt(sx)}</span>` : ''}${sx ? '' : '<small class="fz-sub">입질 정보 없음</small>'}</div>` : '<small class="fz-sub">미끼</small>'}</div></li>`;
     }).join('')}</ol>`;
     how.push(['미끼 · 입질', ch.length ? `<div class="fz-chs">${ch.slice(0, 3).map((x, i) => (i ? '<div class="fz-orl">또는</div>' : '') + stepHtml(x)).join('')}${ch.length > 3 ? `<small class="fz-sub">다른 미끼도 ${ch.length - 3}가지 더 써요</small>` : ''}${(s.b || []).some(x => x.length > 1) ? '<small class="fz-sub">앞에서 낚은 물고기를 미끼로 써요</small>' : ''}${nk ? `<small class="fz-sub">${nk}</small>` : ''}</div>`
       : `<span class="fz-na">미끼 정보 없음</span><div class="fz-bd" style="margin-top:6px">${tugB(s)}${hsB(s)}</div>${nk ? `<small class="fz-sub fz-nk">${nk}</small>` : ''}`]);
@@ -367,14 +370,17 @@
 .jgt .fz-bd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .jgt .fz-orl{margin:6px 0 4px 48px;font-size:11.5px;font-weight:700;color:var(--sub)}
 .jgt .fz-step .fz-tgb{height:28px;padding:0 11px 0 4px;font-size:12.5px;gap:6px}.jgt .fz-step .fz-tgb b{height:22px;min-width:30px;font-size:15px}
-.jgt .fz-step .fz-hsb{height:28px;padding:0 11px;font-size:12px}
+.jgt .fz-step .fz-hsb{height:28px;padding:0 11px;font-size:12px}.fz-btm{height:28px;padding:0 11px;font-size:12px}
 .jgt .fz-tgb{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px 0 5px;border-radius:999px;background:#e6f7ef;color:#138a5a;font-size:13.5px;font-weight:750;line-height:1}
 .jgt .fz-tgb b{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:26px;padding:0 8px 2px;border-radius:999px;background:#16a36a;color:#fff;font-size:17px;font-weight:900;letter-spacing:1px}
 .jgt .fz-tgb>span{padding-top:1px}
 .jgt .fz-tgb.t2{background:#fff1d6;color:#a35f00}.jgt .fz-tgb.t2 b{background:#e39a12}
 .jgt .fz-tgb.t3{background:#fde7ec;color:#c4123b}.jgt .fz-tgb.t3 b{background:#e5484d}
 .jgt .fz-tgb.t0{padding:0 14px;background:#ecebf2;color:var(--sub)}
-.jgt .fz-hsb{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:#efeaff;color:#5b3fd0;font-size:13px;font-weight:750;line-height:1}.jgt .fz-hsb>span{padding:0 0 1px}
+.jgt .fz-hsb{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:#efeaff;color:#5b3fd0;font-size:13px;font-weight:750;line-height:1}
+.fz-btm{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 13px;border-radius:999px;background:#fff3df;color:#9a5a00;font-size:13px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}.fz-btm i{font-style:normal;font-size:13px}
+@supports (text-box:trim-both cap alphabetic){.fz-btm{text-box:trim-both cap alphabetic}}
+.fz-btr{font-size:14px;color:#9a5a00}.jgt .fz-hsb>span{padding:0 0 1px}
 .jgt .fz-nk{display:block;margin-top:6px;line-height:18px}
 .jgt .fz-buy{display:grid;gap:6px;padding:2px 0 8px}.jgt .fz-buy+.fz-buy{border-top:1px dashed #dfe6f5;padding-top:10px}.jgt .fz-buy:last-child{padding-bottom:0}
 .jgt .fz-bt{display:flex;align-items:center;gap:10px;min-width:0}.jgt .fz-bt b{font-size:14px;font-weight:750}.jgt .fz-bt .ic.l{width:38px;height:38px;border-radius:9px}
@@ -395,7 +401,7 @@
 @media(max-width:900px){.jgt .fz-grid{grid-template-columns:minmax(0,1fr)}.jgt .fz-mini{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.jgt .fz-pr{flex-wrap:wrap;gap:8px 12px}.jgt .fz-bar{order:3;flex:1 1 100%}.jgt .fz-bg{margin-left:auto}.jgt .fz-c{padding:10px;gap:10px}.jgt .fz-zn{padding:4px 10px 10px}.jgt .fz-mini{gap:6px}.jgt .fz-mx{padding:7px 8px}}
 @media(prefers-reduced-motion:reduce){.jgt .fz-ck,.jgt .fz-c,.jgt .fz-bar i{transition:none}}
-@media(prefers-color-scheme:dark){.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}.jgt .fz-cr{color:#b9adff}.jgt .fz-pin{background:#2e2950;color:#cfc6ff}.jgt .fz-how{background:linear-gradient(180deg,#1d2a3fd9,#262240cc);border-color:#2e2b3a}.jgt .fz-how h3{color:#9cc8f5}.jgt .fz-hr,.jgt .fz-buy+.fz-buy{border-color:#34313f}.jgt .fz-hl{color:#a09cb0}.jgt .fz-v{background:#15141bb0}.jgt .fz-kv dd{color:#c9c5d8}.jgt .fz-tgb{background:#173a2b;color:#6fdca6}.jgt .fz-tgb.t2{background:#3a2f1a;color:#f5c97a}.jgt .fz-tgb.t3{background:#3a1d26;color:#ff9db1}.jgt .fz-hsb{background:#2e2950;color:#cfc6ff}.jgt .fz-pr2{background:#3a2f1a;color:#f5c97a}}
+@media(prefers-color-scheme:dark){.fz-btm{background:#3a2c14;color:#f3c77a}.fz-btr{color:#f3c77a}.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}.jgt .fz-cr{color:#b9adff}.jgt .fz-pin{background:#2e2950;color:#cfc6ff}.jgt .fz-how{background:linear-gradient(180deg,#1d2a3fd9,#262240cc);border-color:#2e2b3a}.jgt .fz-how h3{color:#9cc8f5}.jgt .fz-hr,.jgt .fz-buy+.fz-buy{border-color:#34313f}.jgt .fz-hl{color:#a09cb0}.jgt .fz-v{background:#15141bb0}.jgt .fz-kv dd{color:#c9c5d8}.jgt .fz-tgb{background:#173a2b;color:#6fdca6}.jgt .fz-tgb.t2{background:#3a2f1a;color:#f5c97a}.jgt .fz-tgb.t3{background:#3a1d26;color:#ff9db1}.jgt .fz-hsb{background:#2e2950;color:#cfc6ff}.jgt .fz-pr2{background:#3a2f1a;color:#f5c97a}}
 `;
   let stEl = null;
   function addCss() { if (stEl) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }
