@@ -56,8 +56,15 @@
   const spec = e => { const z = ZN(e.sp.z), wr = z.wr != null && D.wr[z.wr]; return { t: e.s.t || null, w: e.s.w || null, pw: e.s.pw || null, wr: wr || [[0, 100]] }; };
   const known = e => !((e.s.w || e.s.pw) && !(ZN(e.sp.z).wr != null && D.wr[ZN(e.sp.z).wr]));
   function wins(e, now, k) { const g = GA(); if (!g || !known(e)) return []; return g.fishWins(spec(e), now, k); }
+  // 다음 기회는 그 창이 끝날 때까지 바뀌지 않으므로 기억해 둠 (정렬 · 1초마다 고침이 날씨 계산을 되풀이하지 않게)
+  const WC = new Map();
+  function nextWin(e, now) {
+    const k = e.id + ':' + (e.sp_id != null ? e.sp_id : e.s && e.s.s), c = WC.get(k);
+    if (c && c.at <= now && (c.w ? now < c.w[1] : now - c.at < 600e3)) return c.w;
+    const w = wins(e, now, 1)[0] || null; WC.set(k, { w, at: now }); return w;
+  }
   function stOf(e, now) {
-    const w = wins(e, now, 1)[0];
+    const w = nextWin(e, now);
     if (!w) return { on: false, a: Infinity, b: Infinity, f: 0, none: true };
     if (w[0] <= now) return { on: true, a: w[0], b: w[1], f: (w[1] - now) / (w[1] - w[0]) };
     return { on: false, a: w[0], b: w[1], f: Math.max(0, Math.min(1, 1 - (w[0] - now) / (2 * 3600e3))) };

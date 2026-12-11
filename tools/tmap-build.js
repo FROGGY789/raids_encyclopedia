@@ -216,7 +216,8 @@ for (const [k, r] of ko.Achievement.rows) {
   const n = (r[AC.Name] || '').trim(); if (!n) continue;
   const d = (r[AC.Description] || '').trim(), t = +r[AC.Title];
   const tt = t ? (C(ko.Title, t, 'Masculine') || '').trim() : '', tf = t ? (C(ko.Title, t, 'Feminine') || '').trim() : '';
-  const map = ranks.find(R => d.includes(R.ko.replace(/\s+/g, '')) || d.replace(/(\d+)\s+등급/, '$1등급').includes(R.ko));
+  const dd = d.replace(/(\d+)\s+등급/, '$1등급'); // 「1등급」이 「11등급」 안에서 맞지 않게 앞 글자를 봄
+  const map = ranks.find(R => new RegExp('(^|[^0-9특])' + R.ko.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(dd));
   const a = { id: +k, n, d: d.replace(/(\d+)\s+등급/, '$1등급'), pt: +r[AC.Points] || 0, g: +r[AC.Key] || 0, o: +r[AC.Order] || 0 };
   if (tt) a.t = tt === tf || !tf ? tt : tt + ' / ' + tf;
   if (map) a.m = map.id;

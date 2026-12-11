@@ -49,7 +49,7 @@
   const nz = s => String(s || '').replace(/\s*\(나\)\s*$/, '').trim().normalize('NFC').toLowerCase();
   const RANK = { h: 0, v: 1, w: 2 }, MAXV = a => a.reduce((m, x) => (RANK[x] > RANK[m] ? x : m), 'h');
   const groupOf = k => k.startsWith('fight.') ? 'review' : k === 'squad.edit' ? 'admin' : k.split('.')[0];
-  const SOFT = ['gath']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
+  const SOFT = ['gath', 'tmap']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
   const ALIAS = { logs: 'review.logs', squad: 'review.squad', dash: 'review.dash', board: 'review.board', live: 'review.live', share: 'review.share',
     price: 'market.price', craft: 'market.craft', gather: 'market.gather', exchange: 'market.exchange', track: 'market.track', fav: 'market.favcart', cart: 'market.favcart',
     party: 'fight.basic', coach: 'fight.basic', fb: 'fight.fb', prog: 'fight.prog', tl: 'fight.timeline', rp: 'fight.timeline', tutor: 'fight.tutor' };
@@ -60,7 +60,7 @@
     if (k in P) return P[k];
     const kids = Object.keys(P).filter(x => groupOf(x) === k);
     if (kids.length) return MAXV(kids.map(x => P[x]));
-    // 새로 생긴 묶음(채집 도우미): 계정 서버가 아직 예전 코드라 칸이 아예 없으면 지금처럼 보이게
+    // 새로 생긴 묶음(채집 도우미 · 보물지도): 계정 서버가 아직 예전 코드라 칸이 아예 없으면 지금처럼 보이게
     const g = groupOf(k); if (SOFT.includes(g) && !Object.keys(P).some(x => groupOf(x) === g)) return 'v';
     return 'h';
   }
@@ -106,6 +106,8 @@
   const RV_ORDER = ['squad', 'logs', 'dash', 'board'], MK_ORDER = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'set'];
   // 채집 도우미 탭 → 권한 칸 (지금 · 곧 / 전체 목록 / 즐겨찾기는 한 칸)
   const GT_ORDER = ['now', 'all', 'log', 'fav', 'alarm', 'crystal'], GT_K = { now: 'gath.timed', all: 'gath.timed', fav: 'gath.timed', alarm: 'gath.alarm', log: 'gath.fish', crystal: 'gath.crystal' };
+  // 보물지도 탭 → 권한 칸
+  const TM_ORDER = ['spot', 'kind', 'reward', 'ach'];
   // 숨긴 탭으로 들어가려 하면 볼 수 있는 첫 탭으로
   function fixTab(area, t) {
     if (area === 'review') {
@@ -117,6 +119,10 @@
       const mk = x => x === 'fav' || x === 'cart' ? 'market.favcart' : 'market.' + x;
       if (!MK_ORDER.includes(t) || can(mk(t)) !== 'h') return t;
       return MK_ORDER.find(x => can(mk(x)) !== 'h') || t;
+    }
+    if (area === 'tmap') {
+      if (!TM_ORDER.includes(t) || can('tmap.' + t) !== 'h') return t;
+      return TM_ORDER.find(x => can('tmap.' + x) !== 'h') || t;
     }
     if (area === 'gath') {
       if (!GT_K[t] || can(GT_K[t]) !== 'h') return t;
@@ -152,6 +158,7 @@
     ['review', '.jh-card[data-go="review"],.jnav button[data-go="review"]'],
     ['market', '.jh-card[data-go="market"],.jnav button[data-go="market"]'],
     ['gath', '.jh-card[data-go="gath"],.jnav button[data-go="gath"]'],
+    ['tmap', '.jh-card[data-go="tmap"],.jnav button[data-go="tmap"]'],
     ['notes.3d', 'button[title*="3D"],button[data-jtip*="3D"]'],
     ['review.logs', 'dialog.rv .tabs [data-t="logs"]'], ['review.squad', 'dialog.rv .tabs [data-t="squad"]'],
     ['review.dash', 'dialog.rv .tabs [data-t="dash"]'], ['review.board', 'dialog.rv .tabs [data-t="board"]'],
@@ -169,6 +176,8 @@
     // 채집 도우미 탭 (.jgt 안만 · 장터 .jmk 탭과 이름이 겹쳐요)
     ['gath.timed', '.jgt .seg [data-tab="now"],.jgt .seg [data-tab="all"],.jgt .seg [data-tab="fav"]'], ['gath.alarm', '.jgt .seg [data-tab="alarm"]'],
     ['gath.fish', '.jgt .seg [data-tab="log"]'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'],
+    // 보물지도 탭 (.jtm 안만)
+    ['tmap.spot', '.jtm .seg [data-tab="spot"]'], ['tmap.kind', '.jtm .seg [data-tab="kind"]'], ['tmap.reward', '.jtm .seg [data-tab="reward"]'], ['tmap.ach', '.jtm .seg [data-tab="ach"]'],
     // 알람 숨김: 채집 도우미 🔔 · 상세 창 「알람 받기」 · 알람 설정 조각 · 장터 채집 탭 「⏰ 알람」
     ['gath.alarm', '[data-gabell],[data-gaslot],[data-galarm]'],
     // 보기(v)면 막는 쓰기 버튼

@@ -52,6 +52,12 @@ export const PERMS = [
   { k: 'gath.alarm', p: 'gath', t: '내 알람', d: ['v', 'v', 'v'] },
   { k: 'gath.fish', p: 'gath', t: '낚시 도감', d: ['v', 'v', 'v'] },
   { k: 'gath.crystal', p: 'gath', t: '크리스탈 루트', d: ['v', 'v', 'v'] },
+  // 보물지도 (2026-12 추가) — 채집 도우미처럼 저장된 표에 이 키가 없으면 아래 기본값을 씀. DB 바꿀 것 없음
+  { k: 'tmap', g: 1, t: '보물지도' },
+  { k: 'tmap.spot', p: 'tmap', t: '상자 위치 찾기', d: ['v', 'v', 'v'] },
+  { k: 'tmap.kind', p: 'tmap', t: '지도 종류', d: ['v', 'v', 'v'] },
+  { k: 'tmap.reward', p: 'tmap', t: '보상 · 시세', d: ['v', 'v', 'v'] },
+  { k: 'tmap.ach', p: 'tmap', t: '업적', d: ['v', 'v', 'v'] },
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
 ];
