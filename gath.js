@@ -3,6 +3,8 @@
  * 입구 네 번째 카드를 처음 누를 때만 받는 코드 (hub.js loadGath). 데이터는 data/gather/nodes.json (README 참고).
  * 에오르제아 시간: 현실 175초 = 에오르제아 1시간. 채집터는 t[i]시 정각에 떠서 up 분(에오르제아) 동안 유지.
  * 지도 좌표 → 그림 위 위치: (좌표 − 1) × (sf / 100) / 41 (오프셋 0). 즐겨찾기 · 필터는 이 브라우저(localStorage)에만.
+ * 4단계 🎣 낚시: gath-fish.js(같은 ?v=) · data/gather/fish.json 을 처음 열 때 받음. 물고기 줄은 id 1000000+품목 id 로 같은 목록에 섞임.
+ *   시간 · 날씨 제한 물고기만 지금 · 곧 / 전체 목록 / 즐겨찾기에 나오고, 언제나 낚이는 물고기는 낚시 도감에만. 잡은 물고기는 목록에서 빠짐.
  */
 (function () {
   'use strict';
@@ -14,8 +16,9 @@
   // 게임 안 이름: 「미지/전설/환상의 광맥」 (채집터 찾기 효과 설명과 같은 말)
   const KIND = { unspoiled: ['미지', '누구나 캘 수 있어요'], legendary: ['전설', '전승록을 읽어야 보여요'], ephemeral: ['환상', '정제용 소장품 · 4시간 동안'] };
   const KORD = ['unspoiled', 'legendary', 'ephemeral'];
-  const JOB = { min: '광부', btn: '원예가' };
-  const TABS = [['now', '지금 · 곧'], ['all', '전체 목록'], ['fav', '즐겨찾기'], ['alarm', '내 알람']];
+  const JOB = { min: '광부', btn: '원예가', fsh: '어부' };
+  const TABS = [['now', '지금 · 곧'], ['all', '전체 목록'], ['log', '낚시 도감'], ['fav', '즐겨찾기'], ['alarm', '내 알람']];
+  const FID = 1000000;
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
   const EM = 175000 / 60; // 에오르제아 1분 = 현실 ms
@@ -93,7 +96,7 @@
 .jgt .star:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jgt .acts{display:flex;align-items:center;justify-content:flex-end;gap:6px}
 .jgt .bell.on{background:#efeaff;border-color:#cfc3ff;color:var(--pri)}.jgt .bell.pz{background:#f3f1f9;border-color:#d9d4ea;color:#8f88b0}
-.jgt .seg .tb{color:#8b6cf0;margin:-1px 0 0 -2px}.jgt .seg button.on .tb{color:#c9b8ff}
+.jgt .seg .tb{color:#8b6cf0;margin:-1px 0 0 -2px}.jgt .seg .te{font-size:14px;line-height:1;margin:-1px -2px 0 -1px}.jgt .seg button.on .tb{color:#c9b8ff}
 .jgt .dact{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.jgt .dact .fav2{margin-top:0}
 .jgt .fav2.ga.on{background:#efeaff;border-color:#cfc3ff;color:#4b3bd6}
 .jgt .gslot:not(:empty){margin-top:12px}
@@ -178,7 +181,7 @@
   /* ---------- 저장 ---------- */
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const F = Object.assign({ tab: 'now', job: 'all', exp: -1, kind: 'all', q: '' }, rd(FKEY, {}));
+  const F = Object.assign({ tab: 'now', job: 'all', exp: -1, kind: 'all', q: '', lx: 0, ll: false, lb: false, lc: false, lq: '' }, rd(FKEY, {}));
   if (!TABS.some(t => t[0] === F.tab)) F.tab = 'now';
   let FAV = new Set((rd(VKEY, []) || []).map(Number));
   const saveF = () => wr(FKEY, F);
@@ -207,7 +210,9 @@
   const realUp = up => { const s = Math.round(up * EM / 1000); return s >= 60 ? `${Math.floor(s / 60)}분${s % 60 ? ' ' + (s % 60) + '초' : ''}` : s + '초'; };
   const etUp = up => up % 60 ? `${Math.floor(up / 60)}시간 ${up % 60}분` : `${up / 60}시간`;
   // 지금 상태: 떠 있으면 끝나는 시각, 아니면 다음 시작 시각 (현실 ms)
-  function stOf(n, now) {
+  const stOf = (n, now) => n.fish ? GF.stOf(n, now) : nodeSt(n, now);
+  const wins = (n, now, k) => n.fish ? GF.wins(n, now, k) : nodeWins(n, now, k);
+  function nodeSt(n, now) {
     const e = now / EM, day = Math.floor(e / 1440) * 1440;
     let on = null, next = Infinity, prevEnd = -Infinity;
     for (let k = -1; k <= 1; k++) for (const h of n.t) {
@@ -220,17 +225,21 @@
     if (next === Infinity) next = day + 1440 + n.t[0] * 60;
     return { on: false, a: next * EM, b: (next + n.up) * EM, f: prevEnd > -Infinity ? Math.max(0, Math.min(1, (e - prevEnd) / (next - prevEnd))) : 0 };
   }
-  function wins(n, now, k) {
+  function nodeWins(n, now, k) {
     const e = now / EM, day = Math.floor(e / 1440) * 1440, out = [];
     for (let d = -1; d <= 2; d++) for (const h of n.t) { const s = day + d * 1440 + h * 60; if (s + n.up > e) out.push(s); }
     return out.sort((a, b) => a - b).slice(0, k).map(s => [s * EM, (s + n.up) * EM]);
   }
 
   /* ---------- 거르기 ---------- */
+  const noFlt = () => F.tab === 'fav' || F.tab === 'alarm' || F.tab === 'log';
+  // 채집터 + (받아 둔 경우) 시간 · 날씨 제한 물고기
+  const all = () => GF && GF.ready() ? N.concat(GF.entries()) : N;
   function pass(n) {
     if (F.job !== 'all' && n.job !== F.job) return false;
     if (F.exp >= 0 && n.exp !== F.exp) return false;
-    if (F.kind !== 'all' && n.kind !== F.kind) return false;
+    if (F.kind !== 'all' && F.job !== 'fsh' && n.kind !== F.kind) return false;
+    if (n.fish && GF.isCaught(n.f.id)) return false; // 잡은 물고기는 목록에서 빠짐
     const q = F.q.trim().toLowerCase(); if (q && !q.split(/\s+/).every(w => n._s.includes(w))) return false;
     return true;
   }
@@ -238,25 +247,29 @@
 
   /* ---------- 그리기 조각 ---------- */
   const fmtC = v => Number(v).toFixed(1);
-  const zoneKo = n => (Z[n.z] || {}).ko || '';
+  const ZO = z => Z[z] || (GF && GF.zone(z)) || {};
+  const zoneKo = n => ZO(n.z).ko || '';
   const STAR = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.83 5.9 6.47.8-4.76 4.46 1.2 6.42L12 17.05 6.26 20.18l1.2-6.42L2.7 9.3l6.47-.8z"/></svg>';
   const BELL = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>';
   const XSV = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   const img = (ic, cls) => `<img class="ic${cls ? ' ' + cls : ''}" src="${ICO(ic)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`;
-  const kindPl = n => `<span class="pl ${n.kind}" data-jtip="${esc(KIND[n.kind][1])}">${KIND[n.kind][0]}</span>`;
+  const kindPl = n => n.fish ? GF.pill(n) : `<span class="pl ${n.kind}" data-jtip="${esc(KIND[n.kind][1])}">${KIND[n.kind][0]}</span>`;
   const jobPl = n => `<span class="pl ${n.job}">${JOB[n.job]}</span>`;
+  // 어부 줄: 둘째 줄은 조건, 셋째 줄은 미끼 · 입질 · 낚아채기
+  const L2 = n => n.fish ? GF.t2(n) : `${JOB[n.job]} · ${lvTxt(n)} · ${EXP[n.exp]} · 에오르제아 ${hours(n)}`;
   const starBtn = n => `<button type="button" class="star${FAV.has(n.id) ? ' on' : ''}" data-fav="${n.id}" aria-pressed="${FAV.has(n.id)}" aria-label="즐겨찾기 ${esc(n._m[0].ko)}" data-jtip="${FAV.has(n.id) ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'}">${STAR}</button>`;
   const bellBtn = n => { const a = GA && GA.get(n.id), on = !!a; return `<button type="button" class="star bell${on ? (a.on ? ' on' : ' pz') : ''}" data-gabell="${n.id}" aria-pressed="${on}" aria-label="알람 ${esc(n._m[0].ko)}" data-jtip="${on ? '알람 지우기' : '알람 걸기'}">${BELL}</button>`; };
   const acts = n => `<div class="acts">${bellBtn(n)}${starBtn(n)}</div>`;
   const lvTxt = n => `Lv ${n.lv}${n.stars ? ` <span class="stars">${'★'.repeat(n.stars)}</span>` : ''}`;
   const hours = n => n.t.map(h => h + '시').join(' · ');
-  function stTxt(s, now) { return s.on ? `${dur(s.b - now)} 남음` : `${dur(s.a - now)} 뒤 · ${hm(s.a)}`; }
+  function stTxt(s, now) { return s.none ? '30일 안에 기회 없음' : s.on ? `${dur(s.b - now)} 남음` : `${dur(s.a - now)} 뒤 · ${hm(s.a)}`; }
+  const stShort = (s, now) => s.none ? '30일 안엔 없음' : s.on ? dur(s.b - now) + ' 남음' : dur(s.a - now) + ' 뒤';
   function rowHtml(n, now) {
     const s = stOf(n, now), m = n._m, z = zoneKo(n);
-    const rest = m.slice(1, 4).map(x => `<span>${img(x.icon, 's')}${esc(x.ko)}</span>`).join('');
+    const rest = n.fish ? GF.t3(n) : m.slice(1, 4).map(x => `<span>${img(x.icon, 's')}${esc(x.ko)}</span>`).join('');
     return `<div class="row" role="button" tabindex="0" data-id="${n.id}">
       <div class="iw">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${kindPl(n)}</div>
-        <div class="t2">${JOB[n.job]} · ${lvTxt(n)} · ${EXP[n.exp]} · 에오르제아 ${hours(n)}</div><div class="t2 zl">${esc(z)} · X ${fmtC(n.x)} Y ${fmtC(n.y)}</div>${rest ? `<div class="t3">${rest}</div>` : ''}</div></div>
+        <div class="t2">${L2(n)}</div><div class="t2 zl">${esc(z)} · X ${fmtC(n.x)} Y ${fmtC(n.y)}</div>${rest ? `<div class="t3">${rest}</div>` : ''}</div></div>
       <div class="loc"><b>${esc(z)}</b><div class="t2">X ${fmtC(n.x)} Y ${fmtC(n.y)} · ${esc(n.name && n.name.ko || '')}</div></div>
       <div class="st"><span class="sl ${s.on ? 'on' : 'soon'}" data-s>${stTxt(s, now)}</span><div class="bar${s.on ? '' : ' w'}"><i style="width:${(s.f * 100).toFixed(1)}%"></i></div></div>
       ${acts(n)}</div>`;
@@ -270,8 +283,8 @@
   function arHtml(n, now) {
     const s = stOf(n, now), m = n._m;
     return `<div class="ar" role="button" tabindex="0" data-id="${n.id}">
-      <div class="iw">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${kindPl(n)}</div><div class="t2">${JOB[n.job]} · ${lvTxt(n)} · X ${fmtC(n.x)} Y ${fmtC(n.y)}</div></div></div>
-      ${bandHtml(n)}<span class="sl ${s.on ? 'on' : 'soon'}" data-s data-short>${s.on ? dur(s.b - now) + ' 남음' : dur(s.a - now) + ' 뒤'}</span>${acts(n)}</div>`;
+      <div class="iw">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${kindPl(n)}</div><div class="t2">${n.fish ? esc(n.name.ko || '') + ' · ' + esc(GF.condShort(n.s)) : `${JOB[n.job]} · ${lvTxt(n)} · X ${fmtC(n.x)} Y ${fmtC(n.y)}`}</div></div></div>
+      ${n.fish ? GF.bandHtml(n) : bandHtml(n)}<span class="sl ${s.on ? 'on' : 'soon'}" data-s data-short>${stShort(s, now)}</span>${acts(n)}</div>`;
   }
   const axHtml = () => `<div class="ax" aria-hidden="true"><span></span><div class="hrs">${[0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${h}</span>`).join('')}</div><span></span><span></span></div>`;
 
@@ -279,13 +292,13 @@
   let host = null, root = null, body = null, tick = 0, sig = '', soonAll = false;
   function shell() {
     const fx = (k, list) => `<div class="chs" role="group">${list.map(([v, t]) => `<button type="button" class="ch${String(F[k]) === String(v) ? ' on' : ''}" data-f="${k}" data-v="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`).join('')}</div>`;
-    host.innerHTML = `<div class="jgt"><div class="top"><div><h1>채집 도우미</h1><p class="lead">시간제 채집물이 언제 어디서 뜨는지 · 광부 · 원예가</p></div>
+    host.innerHTML = `<div class="jgt"><div class="top"><div><h1>채집 도우미</h1><p class="lead">시간제 채집물이 언제 어디서 뜨는지 · 광부 · 원예가 · 어부</p></div>
       <div class="card clk"><div class="et" data-et>--:--</div><small>에오르제아 시간<br>현실 <b data-rt>--:--</b> · 1시간 = 현실 2분 55초</small></div></div>
-      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}</nav>
-      <div class="card flt"${F.tab === 'fav' || F.tab === 'alarm' ? ' hidden' : ''}>
-        <div class="fg"><span>직업</span>${fx('job', [['all', '전체'], ['min', '광부'], ['btn', '원예가']])}</div>
+      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">🎣</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}</nav>
+      <div class="card flt"${noFlt() ? ' hidden' : ''}>
+        <div class="fg"><span>직업</span>${fx('job', [['all', '전체'], ['min', '광부'], ['btn', '원예가'], ['fsh', '어부']])}</div>
         <div class="fg"><span>확장팩</span>${fx('exp', [[-1, '전체']].concat(EXP.map((t, i) => [i, t])))}</div>
-        <div class="fg"><span>종류</span>${fx('kind', [['all', '전체']].concat(KORD.map(k => [k, KIND[k][0]])))}</div>
+        <div class="fg" data-kindg${F.job === 'fsh' ? ' hidden' : ''}><span>종류</span>${fx('kind', [['all', '전체']].concat(KORD.map(k => [k, KIND[k][0]])))}</div>
         <label class="q"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" placeholder="품목 · 지역 이름으로 찾기" aria-label="품목 · 지역 이름으로 찾기" value="${esc(F.q)}"></label></div>
       <div class="bd"></div>
       <p class="cr">FINAL FANTASY XIV 의 아이템 이름 · 아이콘 · 지도 등 게임 이미지와 데이터의 저작권은 SQUARE ENIX 에 있어요. © SQUARE ENIX CO., LTD. All Rights Reserved.</p>
@@ -305,26 +318,32 @@
     list.forEach(n => { const s = stOf(n, now); if (s.on) on.push([n, s]); else if (s.a - now <= SOON) soon.push([n, s]); });
     on.sort((a, b) => a[1].b - b[1].b); soon.sort((a, b) => a[1].a - b[1].a);
     const lim = cap && !soonAll ? 20 : 1e9;
-    return { on, soon, lim, html: `<h2>지금 떠 있어요 <span class="pl g">${on.length}</span></h2><div class="card lst">${on.length ? on.map(x => rowHtml(x[0], now)).join('') : '<div class="emp">지금 떠 있는 채집물이 없어요</div>'}</div>
-      <h2>곧 떠요 <span class="pl">${soon.length}</span></h2><div class="card lst">${soon.length ? soon.slice(0, lim).map(x => rowHtml(x[0], now)).join('') : '<div class="emp">2시간 안에 뜨는 채집물이 없어요</div>'}${soon.length > lim ? `<button type="button" class="more" data-more>${soon.length - lim}개 더 보기</button>` : ''}</div>` };
+    const fo = F.job === 'fsh' && F.tab !== 'fav';
+    return { on, soon, lim, html: `<h2>${fo ? '지금 낚을 수 있어요' : '지금 떠 있어요'} <span class="pl g">${on.length}</span></h2><div class="card lst">${on.length ? on.map(x => rowHtml(x[0], now)).join('') : `<div class="emp">${fo ? '지금 낚을 수 있는 물고기가 없어요' : '지금 떠 있는 채집물이 없어요'}</div>`}</div>
+      <h2>${fo ? '곧 낚을 수 있어요' : '곧 떠요'} <span class="pl">${soon.length}</span></h2><div class="card lst">${soon.length ? soon.slice(0, lim).map(x => rowHtml(x[0], now)).join('') : `<div class="emp">${fo ? '2시간 안에 기회가 오는 물고기가 없어요' : '2시간 안에 뜨는 채집물이 없어요'}</div>`}${soon.length > lim ? `<button type="button" class="more" data-more>${soon.length - lim}개 더 보기</button>` : ''}</div>` };
   }
   function draw(anim) {
     if (!root) return;
     const now = Date.now();
     if (F.tab === 'alarm') { body.innerHTML = GA ? GA.tabHtml() : gaErr ? '<div class="card emp"><b>알람 코드를 못 불러왔어요</b>새로고침 해 주세요</div>' : '<div class="card emp">알람 불러오는 중…</div>'; if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); } sig = ''; upd(now); return; }
+    if (F.tab === 'log') {
+      body.innerHTML = GF && GF.ready() ? GF.logHtml({ x: F.lx, lim: F.ll, big: F.lb, sc: F.lc, q: F.lq }, { bell: bellBtn }) : gfErr ? `<div class="card emp"><b>낚시 데이터를 못 불러왔어요</b>${esc(gfErr.message)}<br><button type="button" class="more" data-gfretry>다시 시도</button></div>` : '<div class="card emp">낚시 데이터 받는 중…</div>';
+      if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
+      sig = ''; upd(now); return;
+    }
     if (dErr) { body.innerHTML = `<div class="card emp"><b>채집 데이터를 못 불러왔어요</b>${esc(dErr.message)}<br><button type="button" class="more" data-retry>다시 시도</button></div>`; return; }
     if (!D) { body.innerHTML = '<div class="card emp">채집 데이터 받는 중…</div>'; return; }
     let html;
     if (F.tab === 'fav') {
-      const L = N.filter(n => FAV.has(n.id));
+      const L = all().filter(n => FAV.has(n.id));
       html = L.length ? sections(L, now, false).html : '<div class="card emp"><b>아직 즐겨찾기가 없어요</b>목록에서 ☆ 를 누르면 여기에 모여요</div>';
     } else {
-      const L = N.filter(pass);
+      const L = all().filter(pass);
       if (!L.length) html = '<div class="card emp"><b>조건에 맞는 채집물이 없어요</b>필터나 검색어를 바꿔 보세요</div>';
       else if (F.tab === 'now') html = sections(L, now, true).html;
       else {
         const g = {}; L.forEach(n => { (g[n.exp] = g[n.exp] || {}); (g[n.exp][n.z] = g[n.exp][n.z] || []).push(n); });
-        html = Object.keys(g).sort((a, b) => a - b).map(ex => `<h2>${EXP[ex]} <span class="pl">${Object.values(g[ex]).reduce((a, v) => a + v.length, 0)}</span></h2><div class="card lst">${axHtml()}${Object.keys(g[ex]).sort((a, b) => a - b).map(z => `<div class="zn">${esc((Z[z] || {}).ko)}${(Z[z] || {}).region ? ' · ' + esc(Z[z].region.ko) : ''}</div>` + g[ex][z].sort((a, b) => a.lv - b.lv || a.id - b.id).map(n => arHtml(n, now)).join('')).join('')}</div>`).join('');
+        html = Object.keys(g).sort((a, b) => a - b).map(ex => `<h2>${EXP[ex]} <span class="pl">${Object.values(g[ex]).reduce((a, v) => a + v.length, 0)}</span></h2><div class="card lst">${axHtml()}${Object.keys(g[ex]).sort((a, b) => a - b).map(z => `<div class="zn">${esc(ZO(z).ko)}${ZO(z).region ? ' · ' + esc(ZO(z).region.ko) : ''}</div>` + g[ex][z].sort((a, b) => a.lv - b.lv || a.id - b.id).map(n => arHtml(n, now)).join('')).join('')}</div>`).join('');
       }
     }
     body.innerHTML = html;
@@ -333,7 +352,7 @@
   }
   // 떠 있는 것 목록이 바뀌었는지 (바뀌면 한 번만 다시 그림)
   function sigOf(now) { if (!D) return ''; let s = ''; body.querySelectorAll('[data-id]').forEach(el => { const n = byId(el.dataset.id); s += stOf(n, now).on ? '1' : '0'; }); return s; }
-  const idx = {}; const byId = id => idx[id] || (idx[id] = N.find(n => n.id === +id));
+  const idx = {}; const byId = id => +id >= FID ? (GF && GF.byId(id)) : idx[id] || (idx[id] = N.find(n => n.id === +id));
   function upd(now) {
     if (!root) return;
     const e = root.querySelector('[data-et]'); if (e) e.textContent = etStr(now);
@@ -343,7 +362,7 @@
     let s = '';
     body.querySelectorAll('[data-id]').forEach(el => {
       const n = byId(el.dataset.id), st = stOf(n, now), sl = el.querySelector('[data-s]'); s += st.on ? '1' : '0';
-      if (sl) sl.textContent = sl.hasAttribute('data-short') ? (st.on ? dur(st.b - now) + ' 남음' : dur(st.a - now) + ' 뒤') : stTxt(st, now);
+      if (sl) sl.textContent = sl.hasAttribute('data-short') ? stShort(st, now) : stTxt(st, now);
       const b = el.querySelector('.bar i'); if (b) b.style.width = (st.f * 100).toFixed(1) + '%';
     });
     if (s !== sig && F.tab !== 'all') { const y = host.scrollTop; draw(false); host.scrollTop = y; }
@@ -360,7 +379,7 @@
     if (!TABS.some(x => x[0] === k) || F.tab === k) return;
     F.tab = k; saveF();
     root.querySelectorAll('.seg [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    placeInd(true); root.querySelector('.flt').hidden = F.tab === 'fav' || F.tab === 'alarm'; soonAll = false; draw(true);
+    placeInd(true); root.querySelector('.flt').hidden = noFlt(); soonAll = false; draw(true);
   }
   function setFav(id) {
     id = +id; if (FAV.has(id)) FAV.delete(id); else FAV.add(id); saveFav();
@@ -377,7 +396,9 @@
   function openDlg(id, from) {
     const n = byId(id); if (!n) return;
     dlgN = n; dlgFrom = from || document.activeElement;
-    const z = Z[n.z] || {}, dl = root.querySelector('.dlg'), now = Date.now(), m = n._m;
+    const z = ZO(n.z), dl = root.querySelector('.dlg'), now = Date.now(), m = n._m, fsh = !!n.fish;
+    const C = fsh ? ['#2f7fe4', 'rgba(47,127,228,.28)', '#1c4f9c'] : ['#6d4fe0', 'rgba(109,79,224,.3)', '#4a34b0'];
+    const rr = fsh ? Math.max(2.6, GF.radPct(n)) : 2.6; // 낚시터는 반지름이 있으면 그만큼 (README)
     const nx = pct(n.x, z), ny = pct(n.y, z), ae = n.ae, ax = ae ? pct(ae.x, z) : 0, ay = ae ? pct(ae.y, z) : 0;
     const aeTxt = ae ? `${esc(ae.ko)} <span style="color:var(--sub);font-weight:500">X ${fmtC(ae.x)} Y ${fmtC(ae.y)}</span>` : (z.ko === '저지 드라바니아' ? '이딜샤이어에서 이동' : '가까운 에테라이트 없음');
     const flags = x => [x.hidden ? '<span class="pl r">숨김</span>' : `<span class="pl">${x.slot}칸</span>`, x.untradable ? '<span class="pl">거래 불가</span>' : '', x.collectable ? '<span class="pl unspoiled">수집품</span>' : ''].join('');
@@ -387,12 +408,12 @@
       <button type="button" class="x" data-x aria-label="닫기">${XSV}</button>
       <div><div class="map ld" style="--z:1"><div class="mi" style="transform-origin:${nx}% ${ny}%"><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}"><svg viewBox="0 0 100 100" aria-hidden="true">
         ${ae ? `<path d="M${ax} ${ay} L${nx} ${ny}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M${ax} ${ay} L${nx} ${ny}" stroke="#221d3d" stroke-width="1.6" fill="none" stroke-dasharray="1 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
-        <circle class="pu" cx="${nx}" cy="${ny}" r="2.6" fill="none" stroke="#6d4fe0" stroke-width="2" vector-effect="non-scaling-stroke"/>
-        <circle cx="${nx}" cy="${ny}" r="2.6" fill="rgba(109,79,224,.3)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${nx}" cy="${ny}" r=".75" fill="#6d4fe0" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        <circle class="pu" cx="${nx}" cy="${ny}" r="2.6" fill="none" stroke="${C[0]}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <circle cx="${nx}" cy="${ny}" r="${rr}" fill="${C[1]}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>${fsh ? `<circle cx="${nx}" cy="${ny}" r="${rr}" fill="none" stroke="${C[0]}" stroke-width="1.2" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<circle cx="${nx}" cy="${ny}" r=".75" fill="${C[0]}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
         ${ae ? `<circle cx="${ax}" cy="${ay}" r="1.5" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${lbl(ax, ay - 2.6, ae.ko, '#1c4f9c', 'middle')}` : ''}
-        ${lbl(nx, ny + (ny > 90 ? -4 : 6.2), m[0].ko, '#4a34b0', left)}</svg></div>
+        ${lbl(nx, ny + (ny > 90 ? -rr - 1.4 : rr + 3.6), fsh ? (n.name.ko || m[0].ko) : m[0].ko, C[2], left)}</svg></div>
         <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · X ${fmtC(n.x)} Y ${fmtC(n.y)}</span><button type="button" class="zb" data-zoom aria-pressed="false">확대</button></div></div>
-      <div><div class="dh">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${jobPl(n)}${kindPl(n)}</div><div class="t2">${lvTxt(n)} · ${EXP[n.exp]}</div></div></div>
+      ${fsh ? `<div>${GF.detailHtml(n, { fav: favBig, dbell: dBell })}</div></div>` : `<div><div class="dh">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${jobPl(n)}${kindPl(n)}</div><div class="t2">${lvTxt(n)} · ${EXP[n.exp]}</div></div></div>
         <dl class="kv"><dt>위치</dt><dd>${esc(z.region ? z.region.ko + ' · ' : '')}${esc(z.ko)} · ${esc(n.name && n.name.ko || '')}</dd>
         <dt>좌표</dt><dd><button type="button" class="cp" data-copy data-jtip="눌러서 복사">${esc(z.ko)} ( ${fmtC(n.x)} , ${fmtC(n.y)} )</button></dd>
         <dt>에테라이트</dt><dd>${aeTxt}</dd>
@@ -401,8 +422,8 @@
         <dt>다음</dt><dd class="nx" data-nx></dd>
         ${n.folklore ? `<dt>필요</dt><dd>${esc(n.folklore.ko)}</dd>` : ''}</dl>
         <ul class="its">${(n.items || []).map(x => `<li>${img(x.icon)}<div class="nmx">${esc(x.ko)}<div class="fl">${flags(x)}</div>${(x.reduce || []).map(r => `<div class="rd">정제 → ${img(r.icon, 's')}${esc(r.ko)}</div>`).join('')}</div></li>`).join('')}</ul>
-        <div class="dact"><button type="button" class="fav2${FAV.has(n.id) ? ' on' : ''}" data-fav="${n.id}" aria-pressed="${FAV.has(n.id)}">${STAR}<span>${FAV.has(n.id) ? '즐겨찾기 됨' : '즐겨찾기'}</span></button>${dBell(n)}</div>
-        <div class="gslot" data-gaslot="${n.id}">${GA ? GA.slotHtml(n.id) : ''}</div></div></div>`;
+        <div class="dact">${favBig(n)}${dBell(n)}</div>
+        <div class="gslot" data-gaslot="${n.id}">${GA ? GA.slotHtml(n.id) : ''}</div></div></div>`}`;
     const mp = dl.querySelector('.map'), im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
     const ok = () => { im.classList.add('ok'); mp.classList.remove('ld'); msg.remove(); };
     if (window.ResizeObserver) new ResizeObserver(placeDlg).observe(dl.firstChild);
@@ -418,9 +439,11 @@
   function updDlg(now) {
     if (!dlgN || !root) return; const dl = root.querySelector('.dlg'); if (!dl || dl.hidden) return;
     const s = stOf(dlgN, now), ds = dl.querySelector('[data-ds]'), nx = dl.querySelector('[data-nx]');
-    if (ds) { ds.className = 'sl ' + (s.on ? 'on' : 'soon'); ds.textContent = s.on ? `떠 있어요 · ${dur(s.b - now)} 남음` : `${dur(s.a - now)} 뒤에 떠요`; }
+    if (ds) { ds.className = 'sl ' + (s.on ? 'on' : 'soon'); ds.textContent = s.none ? '현실 30일 안에는 기회가 없어요' : dlgN.fish ? (s.on ? `낚을 수 있어요 · ${dur(s.b - now)} 남음` : `${dur(s.a - now)} 뒤에 낚을 수 있어요`) : s.on ? `떠 있어요 · ${dur(s.b - now)} 남음` : `${dur(s.a - now)} 뒤에 떠요`; }
+    const wx = dlgN.fish && dl.querySelector('[data-wx]'); if (wx) { const w = GF.wxNow(dlgN, now); if (w) { const h = GF.wxNowHtml(w); if (wx._h !== h) { wx._h = h; wx.innerHTML = h; } } }
     if (nx) { const h = wins(dlgN, now, 3).map(([a, b]) => `<span class="pl${a <= now ? ' g' : ''}">${a <= now ? '지금' : hm(a)} – ${hm(b)}</span>`).join(''); if (nx._h !== h) { nx._h = h; nx.innerHTML = h; } }
   }
+  const favBig = n => `<button type="button" class="fav2${FAV.has(n.id) ? ' on' : ''}" data-fav="${n.id}" aria-pressed="${FAV.has(n.id)}">${STAR}<span>${FAV.has(n.id) ? '즐겨찾기 됨' : '즐겨찾기'}</span></button>`;
   const dBell = n => { const on = !!(GA && GA.has(n.id)); return `<button type="button" class="fav2 ga${on ? ' on' : ''}" data-gabell="${n.id}" aria-pressed="${on}">${BELL}<span>${on ? '알람 받는 중' : '알람 받기'}</span></button>`; };
   function closeDlg() {
     const dl = root && root.querySelector('.dlg'); if (!dl || dl.hidden) return;
@@ -445,12 +468,17 @@
       const gb = t.closest('[data-gabell]'); if (gb) { e.stopPropagation(); setBell(gb.dataset.gabell); return; }
       const go = t.closest('[data-gaopen]'); if (go) { if (D) openDlg(go.dataset.gaopen, go); return; }
       if (t.closest('[data-ga]')) return; // 알람 설정 조각은 gath-alarm.js 가 처리
+      const ck = t.closest('[data-fck]'); if (ck) { e.stopPropagation(); if (GF) { const id = +ck.dataset.fck, on = !GF.isCaught(id); GF.setCaught(id, on); toast(on ? '잡았다고 표시했어요' : '잡은 표시를 지웠어요'); } return; }
+      const lf = t.closest('[data-lf]');
+      if (lf) { const k = lf.dataset.lf; if (k === 'x') F.lx = +lf.dataset.v; else if (k === 'lim') F.ll = !F.ll; else if (k === 'big') F.lb = !F.lb; else if (k === 'sc') F.lc = !F.lc; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(k === 'x' ? `[data-lf="x"][data-v="${F.lx}"]` : `[data-lf="${k}"]`); if (f) f.focus({ preventScroll: true }); return; }
+      const fo = t.closest('[data-fopen]'); if (fo) { if (GF && GF.ready()) openDlg(GF.FID + +fo.dataset.fopen, fo); return; }
+      if (t.closest('[data-gfretry]')) { gfErr = null; draw(); loadGF().then(() => draw(true), () => draw()); return; }
       const fb = t.closest('[data-f]');
-      if (fb) { const k = fb.dataset.f; F[k] = k === 'exp' ? +fb.dataset.v : fb.dataset.v; saveF(); fb.parentNode.querySelectorAll('.ch').forEach(b => { const on = b === fb; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); draw(true); return; }
+      if (fb) { const k = fb.dataset.f; F[k] = k === 'exp' ? +fb.dataset.v : fb.dataset.v; saveF(); if (k === 'job') { const kg = root.querySelector('[data-kindg]'); if (kg) kg.hidden = F.job === 'fsh'; } fb.parentNode.querySelectorAll('.ch').forEach(b => { const on = b === fb; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); draw(true); return; }
       if (t.closest('[data-more]')) { soonAll = true; const y = host.scrollTop; draw(false); host.scrollTop = y; return; }
       if (t.closest('[data-retry]')) { dErr = null; draw(); load().then(() => draw(true), () => draw()); return; }
       if (t.closest('[data-x]') || t.classList.contains('dlg')) { closeDlg(); return; }
-      if (t.closest('[data-copy]')) { const z = Z[dlgN.z] || {}; copy(`${z.ko} ( ${fmtC(dlgN.x)} , ${fmtC(dlgN.y)} )`); return; }
+      if (t.closest('[data-copy]')) { const z = ZO(dlgN.z); copy(`${z.ko} ( ${fmtC(dlgN.x)} , ${fmtC(dlgN.y)} )`); return; }
       const zb = t.closest('[data-zoom]');
       if (zb) { const mp = zb.closest('.map'), on = zb.getAttribute('aria-pressed') !== 'true', zz = on ? 2.4 : 1; zb.setAttribute('aria-pressed', on); zb.textContent = on ? '전체 지도' : '확대'; mp.style.setProperty('--z', zz); mp.querySelector('.mi').style.transform = on ? `scale(${zz})` : ''; return; }
       const rw = t.closest('.row,.ar'); if (rw) openDlg(rw.dataset.id, rw);
@@ -458,10 +486,13 @@
     root.addEventListener('keydown', e => {
       if (e.key === 'Escape' && dlgN) { e.preventDefault(); e.stopPropagation(); closeDlg(); return; }
       if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.row,.ar')) { e.preventDefault(); openDlg(e.target.dataset.id, e.target); }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fz-c') && GF) { e.preventDefault(); openDlg(GF.FID + +e.target.dataset.fopen, e.target); }
       if (e.key === 'Tab' && dlgN) { const f = [...root.querySelectorAll('.dlg button')]; if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
     });
     const q = root.querySelector('.q input');
     q.addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { F.q = q.value; saveF(); draw(false); }, 160); });
+    // 낚시 도감 검색칸 (다시 그려도 커서 자리 유지)
+    root.addEventListener('input', e => { const x = e.target; if (!x.matches || !x.matches('[data-lq]')) return; clearTimeout(qT); qT = setTimeout(() => { F.lq = x.value; saveF(); const p = x.selectionStart; draw(false); const n = body.querySelector('[data-lq]'); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(p, p); } catch (er) {} } }, 200); });
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => placeInd(false)); root.querySelectorAll('.seg button').forEach(b => ro.observe(b)); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeInd(false));
   }
@@ -498,8 +529,24 @@
   function show(o) {
     if (!o || !root) return;
     if (o.tab) setTab(o.tab);
-    if (o.id) { if (D) openDlg(o.id); else pendId = o.id; }
+    if (o.id) { if (canOpen(o.id)) openDlg(o.id); else pendId = o.id; }
   }
+  const canOpen = id => +id >= FID ? !!(GF && GF.ready()) : !!D;
+  function openPend() { if (pendId != null && canOpen(pendId)) { const i = pendId; pendId = null; openDlg(i); } }
+
+  /* ---------- 🎣 낚시 (gath-fish.js · fish.json) ---------- */
+  let GF = window.JamGathFish || null, gfErr = null, gfP = null;
+  function loadGF() {
+    if (GF && GF.ready()) return Promise.resolve(GF);
+    return gfP || (gfP = (GF ? Promise.resolve(GF) : new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath-fish.js?v=' + VER; s.onload = () => ok(window.JamGathFish); s.onerror = () => no(new Error('낚시 코드를 못 받았어요')); document.head.appendChild(s); }))
+      .then(g => { GF = g; return g.load(); }).then(() => { gfErr = null; return GF; }, e => { gfErr = e; gfP = null; throw e; }));
+  }
+  // 잡음 표시가 바뀌면: 체크 칸 · 목록(잡은 것은 빠짐) · 도감
+  addEventListener('jam:gath-caught', () => {
+    if (!root || !root.isConnected || !GF) return;
+    root.querySelectorAll('.dlg [data-fck]').forEach(b => { const on = !!GF.isCaught(b.dataset.fck); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const sp = b.querySelector('span'); if (sp) sp.textContent = on ? '잡았어요' : '잡았으면 체크'; });
+    if (F.tab !== 'alarm') { const y = host.scrollTop; draw(false); host.scrollTop = y; }
+  });
   function takePend() { const p = GA && GA.take(); if (p) show(p); }
 
   function mount(el) {
@@ -508,7 +555,8 @@
     draw(false); loop();
     if (GA) takePend();
     else loadGA().then(() => { const c = root.querySelector('[data-ac]'); if (c) { c.textContent = acN(); c.hidden = !acN(); } draw(false); takePend(); }, () => { if (F.tab === 'alarm') draw(false); });
-    if (!D) load().then(() => { draw(true); if (GA) GA.setData(D); if (pendId != null) { const i = pendId; pendId = null; openDlg(i); } }, () => draw());
+    if (!D) load().then(() => { draw(true); if (GA) GA.setData(D); openPend(); }, () => draw());
+    if (!(GF && GF.ready())) loadGF().then(() => { draw(false); openPend(); }, () => { if (F.tab === 'log') draw(false); });
   }
   window.JamGath = { mount, upCount, load, show, mounted: () => !!(root && root.isConnected) };
 })();
