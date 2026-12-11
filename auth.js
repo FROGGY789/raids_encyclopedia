@@ -58,6 +58,7 @@
     if (k === 'squad.edit') return st.me.user.owner ? 'w' : 'h'; // 공격대에 전투 담기 · 공대 만들기는 주인만
     const P = st.me.perms || {}; k = ALIAS[k] || k;
     if (k in P) return P[k];
+    if (k === 'tmap.gath' && 'tmap.spot' in P) return P['tmap.spot']; // 워커를 다시 올리기 전에는 「상자 위치 찾기」 권한을 따라가요
     const kids = Object.keys(P).filter(x => groupOf(x) === k);
     if (kids.length) return MAXV(kids.map(x => P[x]));
     // 새로 생긴 묶음(채집 도우미 · 보물지도): 계정 서버가 아직 예전 코드라 칸이 아예 없으면 지금처럼 보이게
@@ -107,7 +108,7 @@
   // 채집 도우미 탭 → 권한 칸 (지금 · 곧 / 전체 목록 / 즐겨찾기는 한 칸)
   const GT_ORDER = ['now', 'all', 'log', 'fav', 'alarm', 'crystal'], GT_K = { now: 'gath.timed', all: 'gath.timed', fav: 'gath.timed', alarm: 'gath.alarm', log: 'gath.fish', crystal: 'gath.crystal' };
   // 보물지도 탭 → 권한 칸
-  const TM_ORDER = ['spot', 'kind', 'reward', 'ach'];
+  const TM_ORDER = ['gath', 'spot', 'kind', 'reward', 'ach'];
   // 숨긴 탭으로 들어가려 하면 볼 수 있는 첫 탭으로
   function fixTab(area, t) {
     if (area === 'review') {
@@ -177,7 +178,7 @@
     ['gath.timed', '.jgt .seg [data-tab="now"],.jgt .seg [data-tab="all"],.jgt .seg [data-tab="fav"]'], ['gath.alarm', '.jgt .seg [data-tab="alarm"]'],
     ['gath.fish', '.jgt .seg [data-tab="log"]'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'],
     // 보물지도 탭 (.jtm 안만)
-    ['tmap.spot', '.jtm .seg [data-tab="spot"]'], ['tmap.kind', '.jtm .seg [data-tab="kind"]'], ['tmap.reward', '.jtm .seg [data-tab="reward"]'], ['tmap.ach', '.jtm .seg [data-tab="ach"]'],
+    ['tmap.gath', '.jtm .seg [data-tab="gath"]'], ['tmap.spot', '.jtm .seg [data-tab="spot"]'], ['tmap.kind', '.jtm .seg [data-tab="kind"]'], ['tmap.reward', '.jtm .seg [data-tab="reward"]'], ['tmap.ach', '.jtm .seg [data-tab="ach"]'],
     // 알람 숨김: 채집 도우미 🔔 · 상세 창 「알람 받기」 · 알람 설정 조각 · 장터 채집 탭 「⏰ 알람」
     ['gath.alarm', '[data-gabell],[data-gaslot],[data-galarm]'],
     // 보기(v)면 막는 쓰기 버튼
