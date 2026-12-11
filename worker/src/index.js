@@ -205,7 +205,7 @@ async function auth(env, req, allowPending) {
   const p = await readToken(env, t); if (!p) throw new HttpError(401, 'login', '다시 로그인해 주세요');
   const u = await userById(env, p.u);
   if (!u || (u.token_ver || 0) !== p.v) throw new HttpError(401, 'login', '다시 로그인해 주세요');
-  if (u.status === 'suspended') throw new HttpError(403, 'suspended', '정지된 계정이에요');
+  if (u.status === 'suspended') throw new HttpError(403, 'suspended', '정지된 계정이에요. 운영진에게 문의 부탁드립니다.');
   if (u.status === 'pending' && !allowPending) throw new HttpError(403, 'pending', '아직 수락 대기 중이에요');
   if (u.status !== 'active' && u.status !== 'pending') throw new HttpError(401, 'login', '다시 로그인해 주세요');
   return u;
@@ -272,7 +272,7 @@ const routes = {
     const pw = String(j.password || '').slice(0, 200);
     const ok = u ? await checkPw(pw, u) : (await pbkdf2(pw, new Uint8Array(16), iterOf(env)), false); // 없는 이름도 같은 시간
     if (!ok) { await bump(env, 'ip:' + ip, 900); await bump(env, 'nk:' + k, 900); throw new HttpError(401, 'wrong', '닉네임 · 서버 · 비밀번호를 다시 확인해 주세요'); }
-    if (u.status === 'suspended') throw new HttpError(403, 'suspended', '정지된 계정이에요. 주인에게 물어봐 주세요');
+    if (u.status === 'suspended') throw new HttpError(403, 'suspended', '정지된 계정이에요. 운영진에게 문의 부탁드립니다.');
     await clearHits(env, 'nk:' + k);
     await env.DB.prepare('UPDATE users SET last_login = ? WHERE id = ?').bind(now(), u.id).run();
     return { token: await makeToken(env, u), status: u.status, user: pub(u) };
