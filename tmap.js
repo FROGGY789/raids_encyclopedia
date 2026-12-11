@@ -87,6 +87,11 @@
 .jtm .mmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:13px;font-weight:650;color:#6b5a32}
 .jtm .pin{all:unset;box-sizing:border-box;position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:30px;height:30px;padding-top:1px;line-height:1;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:14px;border:2.5px solid #fff;box-shadow:0 3px 10px #0006;cursor:pointer;font-variant-numeric:tabular-nums;transition:width .15s,height .15s,background .15s}
 .jtm .pin:hover{z-index:2;filter:brightness(1.08)}
+.jtm .bur{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:11px 14px;border-radius:14px;background:#fff6e2;border:1px solid #f3dfae}
+.jtm .bur .bi{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#ffe7a6;font-size:18px;line-height:1}
+.jtm .bur b{display:block;font-size:14.5px;color:#7a5200;line-height:20px}.jtm .bur small{display:block;font-size:12.5px;color:#8a6a2a;line-height:18px}
+.jtm .pin,.jtm .sp .n{font-variant-numeric:normal;letter-spacing:0}
+@supports (text-box:trim-both cap alphabetic){.jtm .pin,.jtm .sp .n{padding-top:0;text-box:trim-both cap alphabetic}}
 .jtm .pin.dn{background:#8d8aa0}
 .jtm .pin.on{z-index:3;width:38px;height:38px;font-size:16px;background:var(--pri);box-shadow:0 0 0 6px #6d4fe055,0 3px 10px #0006}
 .jtm .pin:focus-visible{outline:3px solid #ffe7a6;outline-offset:2px}
@@ -328,6 +333,7 @@
     body.innerHTML = `<div class="two">${listHtml(R.id)}<div class="card main">
       <div class="hd">${img(R.ic)}<div class="hn"><h2>${esc(R.ko)}</h2><div class="tags">${partyPl(R)}${portalPl(R)}<span class="pl">${esc(S.exp[R.x])} · ${R.z.length}개 지역 · 상자 ${nSpots(R)}곳</span></div></div>
         <div class="price"><small>지금 거래소 최저가</small><b class="na" data-hp="${R.id}">불러오는 중…</b><span data-hpx></span></div></div>
+      <div class="bur"><span class="bi" aria-hidden="true">📦</span><div><b>상자가 묻혀 있을 수 있는 자리</b><small>지도를 해독하면 아래 번호 중 한 곳에 상자가 있어요 · 지도를 얻는 곳은 「지도 종류」 탭에서 볼 수 있어요</small></div></div>
       <div class="zs" role="group" aria-label="지역 고르기">${R.z.map(([k, pts]) => `<button type="button" class="zc${k === zk ? ' on' : ''}" data-zone="${k}" aria-pressed="${k === zk}">${esc(zoneOf(k)[0])}<i>${pts.length}</i></button>`).join('')}</div>
       <div class="mb" data-mb></div></div></div>`;
     drawZone(R, zk);
@@ -340,7 +346,7 @@
     mb.innerHTML = `<div class="map ld"><img alt="${esc(Z[0])} 지도" src="${MAPURL(Z[1])}">${z[1].map(([x, y], i) => `<button type="button" class="pin${isD(i) ? ' dn' : ''}" style="left:${pc(x)}%;top:${pc(y)}%" data-pin="${i}" aria-label="${i + 1}번 자리 X ${fmtC(x)} Y ${fmtC(y)}">${i + 1}</button>`).join('')}<span class="mmsg">지도 불러오는 중…</span></div>
       <div><div class="sps">${z[1].map(([x, y], i) => `<div class="sp${isD(i) ? ' dn' : ''}" data-row="${i}" tabindex="0" role="button" aria-label="${i + 1}번 자리 좌표 복사"><span class="n">${i + 1}</span><b>X ${fmtC(x)} · Y ${fmtC(y)}</b><button type="button" class="ck${isD(i) ? ' on' : ''}" data-done="${i}" aria-pressed="${isD(i)}" aria-label="${i + 1}번 자리 판 곳 체크" data-jtip="판 곳 체크"><i>${CHK}</i></button></div>`).join('')}</div>
         <button type="button" class="clr" data-clr${Object.keys(DONE).some(k => k.startsWith(R.r + '.')) ? '' : ' disabled'}>체크 모두 지우기</button>
-        <ul class="tip"><li>내 지도 그림과 같은 자리의 번호를 눌러 주세요</li><li>번호를 누르면 지역과 좌표가 복사돼요</li><li>판 곳은 체크해 두면 회색으로 바뀌어요</li></ul></div>`;
+        <ul class="tip"><li>번호 = 해독한 지도의 상자가 묻힌 자리예요</li><li>내 지도 그림과 같은 자리의 번호를 눌러 주세요</li><li>번호를 누르면 지역과 좌표가 복사돼요</li><li>판 곳은 체크해 두면 회색으로 바뀌어요</li></ul></div>`;
     const mp = mb.querySelector('.map'), im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
     const ok = () => { im.classList.add('ok'); mp.classList.remove('ld'); if (msg) msg.remove(); };
     if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { mp.classList.remove('ld'); if (msg) msg.textContent = '지도를 못 불러왔어요'; }; }
