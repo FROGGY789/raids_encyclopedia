@@ -960,7 +960,32 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 
   /* ---------- 이벤트 ---------- */
   let qT = 0;
+  // 칩·스위치: 다시 그려도 눌린 느낌이 남도록 새 요소에 짧은 움직임을 입힘
+  function sel4(el) { let q = el.tagName.toLowerCase(); for (const at of el.attributes) if (at.name.startsWith('data-')) q += `[${at.name}="${CSS.escape(at.value)}"]`; return q; }
+  function bindMotion() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    root.addEventListener('click', e => {
+      const ch = e.target.closest('.ch'), sw = e.target.closest('.fz-sw,[role="switch"]');
+      const el = sw || ch; if (!el || !el.attributes.length) return;
+      const q = sel4(el); if (q === el.tagName.toLowerCase()) return;
+      const k0 = sw && sw.querySelector('.gsw'), was = k0 ? k0.classList.contains('on') : el.classList.contains('on');
+      requestAnimationFrame(() => {
+        const n = [...root.querySelectorAll(q)].find(x => x.getClientRects().length); if (!n) return;
+        const ease = 'cubic-bezier(.3,.9,.3,1)';
+        if (sw) {
+          const g = n.querySelector('.gsw'), kn = g && g.querySelector('i'); if (!g || !kn) return;
+          const on = g.classList.contains('on'); if (on === was) return;
+          kn.animate([{ transform: `translateX(${was ? 18 : 0}px)` }, { transform: `translateX(${on ? 18 : 0}px)` }], { duration: 240, easing: ease });
+          g.animate([{ backgroundColor: was ? '#6d4fe0' : '#d6d2e3' }, { backgroundColor: getComputedStyle(g).backgroundColor }], { duration: 240, easing: 'ease' });
+        } else {
+          n.animate([{ transform: 'scale(.88)' }, { transform: 'scale(1.04)', offset: .6 }, { transform: 'scale(1)' }], { duration: 260, easing: ease });
+          if (n.classList.contains('on') && !was) n.animate([{ backgroundColor: 'rgba(255,255,255,0)', boxShadow: '0 0 0 0 #0000' }, { backgroundColor: getComputedStyle(n).backgroundColor, boxShadow: getComputedStyle(n).boxShadow }], { duration: 220, easing: 'ease' });
+        }
+      });
+    }, true);
+  }
   function bind() {
+    bindMotion();
     root.addEventListener('click', e => {
       const t = e.target;
       const tb = t.closest('.seg [data-tab]');
