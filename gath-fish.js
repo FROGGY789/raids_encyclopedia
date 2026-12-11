@@ -44,7 +44,7 @@
       const e = { id: FID + f.id, fish: 1, f, s, sp, job: 'fsh', kind: 'fish', exp: f.exp, lv: f.lv, z: sp.z, x: sp.x, y: sp.y, lim: f.s.some(limS),
         name: { ko: sp.ko, en: sp.en }, ae: z.ae && sp.ae != null ? z.ae[sp.ae] : null,
         _m: [{ ko: f.ko || f.en, en: f.en, icon: f.ic }] };
-      e._s = [f.ko, f.en, z.ko, z.region && z.region.ko, ...f.s.map(x => (D.spots[x.s] || {}).ko), ...(s.b || []).flat().map(itKo)].filter(Boolean).join(' ').toLowerCase();
+      e._s = [f.ko, f.en, z.ko, z.region && z.region.ko, ...f.s.map(x => (D.spots[x.s] || {}).ko), ...f.s.flatMap(x => (x.b || []).flat()).map(itKo)].filter(Boolean).join(' ').toLowerCase();
       e.gaSnap = () => snap(e);
       return e;
     });
@@ -89,7 +89,7 @@
   const tugHtml = s => s.tg ? `<span class="fz-tg t${s.tg}" data-jtip="${TUG[s.tg][1]}">${TUG[s.tg][0]}</span>` : '';
   // 미끼 사슬: 첫 미끼 → 낚은 물고기 → … → 목표
   function chainHtml(ch, target, small) {
-    const cls = small ? 's' : 'm';
+    const cls = small === 'l' ? 'l' : small ? 's' : 'm';
     return ch.map((id, i) => `<span class="fz-b">${img(itIc(id), cls)}<span>${esc(itKo(id))}</span></span>`).join('<span class="fz-ar">→</span>') + (target ? `<span class="fz-ar">→</span><span class="fz-b">${img(target.ic, cls)}<span>${esc(target.ko || target.en)}</span></span>` : '');
   }
   const bestChain = s => (s.b || []).slice().sort((a, b) => a.length - b.length)[0] || null;
@@ -147,7 +147,7 @@
       if (!q && z.exp !== L.x) continue;
       for (const fid of sp.f) {
         const f = FB.get(fid); if (!f || !ok(f)) continue;
-        if (q) { const e = BY.get(FID + fid); if (!e || !q.split(/\s+/).every(w => e._s.includes(w) || (sp.ko || '').toLowerCase().includes(w))) continue; }
+        if (q) { const e = BY.get(FID + fid); if (!e || !(q.split(/\s+/).every(w => e._s.includes(w) || (sp.ko || '').toLowerCase().includes(w)) || (e._s + (sp.ko || '').toLowerCase()).replace(/\s+/g, '').includes(q.replace(/\s+/g, '')))) continue; }
         if (!groups.has(sp.z)) groups.set(sp.z, new Map());
         const gz = groups.get(sp.z); if (!gz.has(sid)) gz.set(sid, []);
         gz.get(sid).push(f); shown++;
@@ -180,16 +180,17 @@
   // 📍 상인 위치 지도 버튼 (지역 지도 · 좌표가 있을 때만) → gath.js 가 작은 지도 창을 띄움
   const PIN = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2.5a7 7 0 0 1 7 7c0 4.9-5.6 10.9-6.3 11.6a1 1 0 0 1-1.4 0C10.6 20.4 5 14.4 5 9.5a7 7 0 0 1 7-7zm0 4.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z"/></svg>';
   const pinBtn = (zid, x, y, nm) => { const z = ZN(zid); return z.map && x != null && y != null ? `<button type="button" class="fz-pin" data-vmap="${zid}" data-vpos="${x},${y}" data-vname="${esc(nm)}" aria-label="${esc(nm)} 위치 지도 보기" data-jtip="지도에서 보기">${PIN}</button>` : ''; };
+  // 상인마다 한 줄: 이름(굵게) · 지역 X Y · 📍
+  const vRow = (nm, zid, x, y) => { const z = ZN(zid); return `<li class="fz-v"><b>${esc(nm)}</b><span class="fz-sub">${esc(z.ko || z.en || '')} X ${(+x).toFixed(1)} Y ${(+y).toFixed(1)}</span>${pinBtn(zid, x, y, nm)}</li>`; };
   function shopHtml(bid) {
     const o = D.shops[bid] || {};
-    const loc = (v, i) => { const z = ZN(v[2]); return `<span class="fz-shop">${esc(v[0] || v[1])} <span class="fz-sub">${esc(z.ko || z.en)} X ${v[3].toFixed(1)} Y ${v[4].toFixed(1)}</span>${pinBtn(v[2], v[3], v[4], v[0] || v[1])}</span>`; };
     const cr = o.c && CRAFT[o.c[0]] ? `제작 · ${CRAFT[o.c[0]]} Lv ${o.c[1]}` : '';
-    const orCr = cr ? `<span class="fz-sub">또는 ${cr}</span>` : '';
-    if (o.v) return `<span class="fz-shops">${o.g ? `<b>${o.g.toLocaleString('ko-KR')}길</b>` : ''}${o.v.map(loc).join('')}${orCr}</span>`;
-    if (o.x) { const v = o.x.v, z = v ? ZN(v.z) : {}; return `<span class="fz-shops">${o.x.c ? `<b>${esc(itKo(o.x.c))} ${o.x.n}개로 교환</b>` : '<b>교환</b>'}${v ? `<span class="fz-shop">${esc(v.n || v.e)} <span class="fz-sub">${esc(z.ko || z.en)} X ${v.x.toFixed(1)} Y ${v.y.toFixed(1)}</span>${pinBtn(v.z, v.x, v.y, v.n || v.e)}</span>` : ''}${orCr}</span>`; }
-    if (cr) return `<span class="fz-shops"><b class="fz-cr">${cr}</b>${o.t ? '<span class="fz-sub">장터에서 살 수 있어요</span>' : ''}</span>`;
-    if (o.t) return '<span class="fz-na">장터에서 살 수 있어요</span>';
-    return '<span class="fz-na">구하는 곳 정보가 없어요</span>';
+    const crL = cr ? `<div class="fz-crl"><span class="fz-cr">${o.v || o.x ? '또는 ' : ''}${cr}</span>${!o.v && !o.x && o.t ? '<span class="fz-sub">장터에서도 살 수 있어요</span>' : ''}</div>` : '';
+    if (o.v) return `${o.g ? `<span class="fz-pr2">${o.g.toLocaleString('ko-KR')}길</span>` : ''}<ul class="fz-vl">${o.v.map(v => vRow(v[0] || v[1], v[2], v[3], v[4])).join('')}</ul>${crL}`;
+    if (o.x) { const v = o.x.v; return `<span class="fz-pr2">${o.x.c ? `${esc(itKo(o.x.c))} ${o.x.n}개로 교환` : '교환'}</span>${v ? `<ul class="fz-vl">${vRow(v.n || v.e, v.z, v.x, v.y)}</ul>` : ''}${crL}`; }
+    if (cr) return crL;
+    if (o.t) return '<div class="fz-crl"><span class="fz-na">장터에서 살 수 있어요</span></div>';
+    return '<div class="fz-crl"><span class="fz-na">구하는 곳 정보가 없어요</span></div>';
   }
   // (예전 「쓰면 좋은 기술」 칸은 뺐음: 일반 요령을 빼고 나면 입질 · 낚아채기 · 생미끼 · 루어 · 먼저 잡기 · 필요 줄과 같은 말만 남아서)
   function detailHtml(e, h) {
@@ -206,12 +207,12 @@
     }
     const wn = wxNow(e, Date.now());
     if (wn && (s.w || s.pw)) rows.push(['지금 날씨', `<span class="fz-cl" data-wx>${wxNowHtml(wn)}</span>`]);
-    rows.push(['미끼', ch.length ? `<div class="fz-chs">${ch.slice(0, 3).map(x => `<div class="fz-line big">${chainHtml(x, f)}</div>`).join('')}${ch.length > 3 ? `<small class="fz-sub">다른 미끼도 ${ch.length - 3}가지 더 써요</small>` : ''}</div>` : '<span class="fz-na">미끼 정보 없음</span>']);
-    if (ch.length) { const first = [...new Set(ch.map(x => x[0]))].filter(id => !FB.has(id)).slice(0, 2); if (first.length) rows.push(['미끼 사는 곳', first.map(id => `<div class="fz-buy">${img(itIc(id), 's')}<b>${esc(itKo(id))}</b>${shopHtml(id)}</div>`).join('')]); }
-    if ((s.b || []).some(x => x.length > 1)) rows.push(['생미끼', '앞선 물고기를 미끼로 써요 · 낚은 물고기로 다시 낚기(생미끼 낚시)']);
-    rows.push(['입질', s.tg ? `${tugHtml(s)} ${TUG[s.tg][1]}` : '<span class="fz-na">정보 없음</span>']);
-    rows.push(['낚아채기', s.hs ? HS[s.hs] : '보통 낚아채기']);
-    const nk = noteKo(s.nt); if (nk) rows.push(['입질 시간', nk]);
+    // 🎣 낚는 법 (미끼 · 입질 · 미끼 사는 곳) — 제일 위에 크게
+    const how = [];
+    how.push(['미끼', ch.length ? `<div class="fz-chs">${ch.slice(0, 3).map(x => `<div class="fz-line big">${chainHtml(x, f, 'l')}</div>`).join('')}${ch.length > 3 ? `<small class="fz-sub">다른 미끼도 ${ch.length - 3}가지 더 써요</small>` : ''}${(s.b || []).some(x => x.length > 1) ? '<small class="fz-sub">앞선 물고기를 미끼로 써요 · 낚은 물고기로 다시 낚기(생미끼 낚시)</small>' : ''}</div>` : '<span class="fz-na">미끼 정보 없음</span>']);
+    const nk = noteKo(s.nt);
+    how.push(['입질', `<div class="fz-tugs">${s.tg ? `<span class="fz-tgb t${s.tg}"><b>${TUG[s.tg][0]}</b><span>${TUG[s.tg][1]}</span></span>` : '<span class="fz-tgb t0"><span>입질 정보 없음</span></span>'}<span class="fz-hsb"><span>${s.hs ? HS[s.hs] : '보통 낚아채기'}</span></span></div>${nk ? `<small class="fz-sub fz-nk">${nk}</small>` : ''}`]);
+    if (ch.length) { const first = [...new Set(ch.map(x => x[0]))].filter(id => !FB.has(id)).slice(0, 2); if (first.length) how.push(['미끼 사는 곳', first.map(id => `<div class="fz-buy"><div class="fz-bt">${img(itIc(id), 'l')}<b>${esc(itKo(id))}</b></div><div class="fz-bs">${shopHtml(id)}</div></div>`).join('')]); }
     if (s.lu) rows.push(['루어', `${LURE[s.lu]}를 써야 해요`]);
     if (s.gr) rows.push(['획득력', `${s.gr.toLocaleString('ko-KR')} 이상이어야 해요`]);
     if (f.fl) rows.push(['필요', `<span class="fz-b">${img(itIc(f.fl), 's')}<span>${esc(itKo(f.fl))}</span></span>`]);
@@ -220,7 +221,9 @@
     if (f.s.length > 1) rows.push(['다른 낚시터', f.s.filter(x => x.s !== s.s).map(x => { const p = D.spots[x.s] || {}, pz = ZN(p.z); return `${esc(pz.ko || pz.en)} · ${esc(p.ko || p.en)}`; }).join('<br>')]);
     const same = (sp.f || []).filter(id => id !== f.id).map(id => FB.get(id)).filter(Boolean);
     return `<div class="dh">${img(f.ic)}<div class="nm"><div class="t1"><b>${esc(f.ko || f.en)}</b><span class="pl fsh">어부</span>${f.big ? '<span class="pl big">터주</span>' : ''}${e.lim ? '<span class="pl legendary">시간 · 날씨</span>' : ''}</div><div class="t2">Lv ${f.lv} · ${EXP[f.exp] || ''}${f.p ? ' · 패치 ' + f.p : ''}</div></div></div>
-      <dl class="kv">${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
+      <section class="fz-how" aria-label="낚는 법"><h3>🎣 낚는 법</h3>${how.map(r => `<div class="fz-hr"><span class="fz-hl">${r[0]}</span><div class="fz-hv">${r[1]}</div></div>`).join('')}</section>
+      <h3 class="fz-more">자세한 정보</h3>
+      <dl class="kv fz-kv">${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
       ${f.g ? `<p class="fz-guide">${esc(f.g)}</p>` : ''}
       ${same.length ? `<div class="fz-same"><b>같은 낚시터</b><div>${same.slice(0, 14).map(x => `<button type="button" class="fz-sm${isC(x.id) ? ' done' : ''}" data-fopen="${x.id}" data-fs="${s.s}" data-jtip="${esc(x.ko || x.en)}">${img(x.ic, 's')}</button>`).join('')}</div></div>` : ''}
       <div class="dact">${ckBtn(f, true)}${e.lim && h.fav ? h.fav(e) : ''}${e.lim && h.dbell ? h.dbell(e) : ''}</div>
@@ -287,10 +290,37 @@
 .jgt .fz-ck.big svg{color:#9a96aa}.jgt .fz-ck.big.on{color:#fff}.jgt .fz-ck.big.on svg{color:#fff}
 .jgt .fz-ck.big span{padding-top:1px}
 .jgt .fz-chs{display:grid;gap:6px}.jgt .fz-line.big{font-size:13px}
-.jgt .fz-buy{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:4px}.jgt .fz-buy:last-child{margin-bottom:0}
-.jgt .fz-shops{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.jgt .fz-shops>b{color:#a35f00}.jgt .fz-shops>b.fz-cr{color:#5b3fd0}
-.jgt .fz-shop{white-space:nowrap;display:inline-flex;align-items:center;gap:0 4px}
-.jgt .fz-pin{all:unset;box-sizing:border-box;flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-left:2px;border-radius:50%;background:#efeaff;color:#4b3bd6;cursor:pointer;transition:background .15s,transform .15s}
+.jgt .fz-b .ic.l{width:38px;height:38px;border-radius:9px}
+/* 🎣 낚는 법 카드 (물고기 상세 위쪽) */
+.jgt .fz-how{margin:16px 0 0;padding:14px 16px 12px;border-radius:18px;background:linear-gradient(180deg,#eef6ffd9,#f3efffcc);border:1px solid #fff;box-shadow:0 10px 26px -20px #2a4a8a,inset 0 1px 0 #fff}
+.jgt .fz-how h3{margin:0 0 6px;font-size:14px;line-height:20px;font-weight:800;letter-spacing:-.01em;color:#1c4f9c}
+.jgt .fz-hr{display:grid;grid-template-columns:86px minmax(0,1fr);gap:4px 12px;padding:10px 0;border-top:1px solid #dfe6f5}
+.jgt .fz-hr:first-of-type{border-top:0;padding-top:4px}
+.jgt .fz-hl{font-size:12.5px;line-height:20px;font-weight:750;color:#4b5a78;padding-top:9px}
+.jgt .fz-hv{min-width:0}
+.jgt .fz-how .fz-line.big{font-size:14px;gap:6px 8px}.jgt .fz-how .fz-b>span{font-weight:750}
+.jgt .fz-how .fz-chs{gap:8px}.jgt .fz-how .fz-chs small{display:block;line-height:18px}
+.jgt .fz-tugs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:38px}
+.jgt .fz-tgb{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px 0 5px;border-radius:999px;background:#e6f7ef;color:#138a5a;font-size:13.5px;font-weight:750;line-height:1}
+.jgt .fz-tgb b{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:26px;padding:0 8px 2px;border-radius:999px;background:#16a36a;color:#fff;font-size:17px;font-weight:900;letter-spacing:1px}
+.jgt .fz-tgb>span{padding-top:1px}
+.jgt .fz-tgb.t2{background:#fff1d6;color:#a35f00}.jgt .fz-tgb.t2 b{background:#e39a12}
+.jgt .fz-tgb.t3{background:#fde7ec;color:#c4123b}.jgt .fz-tgb.t3 b{background:#e5484d}
+.jgt .fz-tgb.t0{padding:0 14px;background:#ecebf2;color:var(--sub)}
+.jgt .fz-hsb{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:#efeaff;color:#5b3fd0;font-size:13px;font-weight:750;line-height:1}.jgt .fz-hsb>span{padding-top:1px}
+.jgt .fz-nk{display:block;margin-top:6px;line-height:18px}
+.jgt .fz-buy{display:grid;gap:6px;padding:2px 0 8px}.jgt .fz-buy+.fz-buy{border-top:1px dashed #dfe6f5;padding-top:10px}.jgt .fz-buy:last-child{padding-bottom:0}
+.jgt .fz-bt{display:flex;align-items:center;gap:10px;min-width:0}.jgt .fz-bt b{font-size:14px;font-weight:750}.jgt .fz-bt .ic.l{width:38px;height:38px;border-radius:9px}
+.jgt .fz-bs{display:grid;gap:4px;padding-left:48px}
+.jgt .fz-pr2{justify-self:start;display:inline-flex;align-items:center;height:22px;padding:1px 9px 0;line-height:1;border-radius:999px;background:#fff1d6;color:#a35f00;font-size:12px;font-weight:800}
+.jgt .fz-vl{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.jgt .fz-v{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:30px;padding:3px 4px 3px 10px;border-radius:12px;background:#ffffffb0;font-size:13px;line-height:18px}
+.jgt .fz-v b{font-weight:750}.jgt .fz-v .fz-sub{font-variant-numeric:tabular-nums}.jgt .fz-v .fz-pin{margin-left:auto}
+.jgt .fz-crl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:13px;line-height:20px}.jgt .fz-cr{font-weight:750;color:#5b3fd0}
+.jgt .fz-more{margin:18px 0 0;font-size:12.5px;line-height:18px;font-weight:750;color:var(--sub)}
+.jgt .kv.fz-kv{margin-top:8px;font-size:12.5px;gap:7px 12px}.jgt .kv.fz-kv dt{font-weight:500;color:#9a96aa}.jgt .kv.fz-kv dd{font-weight:550;color:#4b4760}
+@media(max-width:560px){.jgt .fz-how{padding:12px 12px 10px}.jgt .fz-hr{grid-template-columns:minmax(0,1fr);gap:6px}.jgt .fz-hl{padding-top:0}.jgt .fz-bs{padding-left:0}.jgt .fz-v{padding-left:8px}}
+.jgt .fz-pin{all:unset;box-sizing:border-box;flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#efeaff;color:#4b3bd6;cursor:pointer;transition:background .15s,transform .15s}
 .jgt .fz-pin svg{display:block}.jgt .fz-pin:hover{background:#e4dcff;transform:translateY(-1px)}.jgt .fz-pin:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jgt .fz-guide{margin:14px 0 0;padding:10px 14px;border-radius:14px;background:#f6f4fb;font-size:12.5px;line-height:20px;color:#4b4760}
 .jgt .fz-same{margin-top:14px}.jgt .fz-same>b{display:block;font-size:13px;margin-bottom:6px}.jgt .fz-same>div{display:flex;flex-wrap:wrap;gap:6px}
@@ -298,7 +328,7 @@
 @media(max-width:900px){.jgt .fz-grid{grid-template-columns:minmax(0,1fr)}.jgt .fz-mini{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.jgt .fz-pr{flex-wrap:wrap;gap:8px 12px}.jgt .fz-bar{order:3;flex:1 1 100%}.jgt .fz-bg{margin-left:auto}.jgt .fz-c{padding:10px;gap:10px}.jgt .fz-zn{padding:4px 10px 10px}.jgt .fz-mini{gap:6px}.jgt .fz-mx{padding:7px 8px}}
 @media(prefers-reduced-motion:reduce){.jgt .fz-ck,.jgt .fz-c,.jgt .fz-bar i{transition:none}}
-@media(prefers-color-scheme:dark){.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}.jgt .fz-shops>b.fz-cr{color:#b9adff}.jgt .fz-pin{background:#2e2950;color:#cfc6ff}}
+@media(prefers-color-scheme:dark){.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}.jgt .fz-cr{color:#b9adff}.jgt .fz-pin{background:#2e2950;color:#cfc6ff}.jgt .fz-how{background:linear-gradient(180deg,#1d2a3fd9,#262240cc);border-color:#2e2b3a}.jgt .fz-how h3{color:#9cc8f5}.jgt .fz-hr,.jgt .fz-buy+.fz-buy{border-color:#34313f}.jgt .fz-hl{color:#a09cb0}.jgt .fz-v{background:#15141bb0}.jgt .fz-kv dd{color:#c9c5d8}.jgt .fz-tgb{background:#173a2b;color:#6fdca6}.jgt .fz-tgb.t2{background:#3a2f1a;color:#f5c97a}.jgt .fz-tgb.t3{background:#3a1d26;color:#ff9db1}.jgt .fz-hsb{background:#2e2950;color:#cfc6ff}.jgt .fz-pr2{background:#3a2f1a;color:#f5c97a}}
 `;
   let stEl = null;
   function addCss() { if (stEl) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }

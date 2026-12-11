@@ -309,7 +309,8 @@
     if (F.exp.length && !F.exp.includes(n.exp)) return false;
     if (F.kind !== 'all' && F.job !== 'fsh' && n.kind !== F.kind) return false;
     if (n.fish && GF.isCaught(n.f.id)) return false; // 잡은 물고기는 목록에서 빠짐
-    const q = F.q.trim().toLowerCase(); if (q && !q.split(/\s+/).every(w => n._s.includes(w))) return false;
+    // 품목 · 지역 · (물고기는) 미끼 이름 · 띄어쓰기 달라도 찾게
+    const q = F.q.trim().toLowerCase(); if (q && !q.split(/\s+/).every(w => n._s.includes(w)) && !(n._s0 || (n._s0 = n._s.replace(/\s+/g, ''))).includes(q.replace(/\s+/g, ''))) return false;
     return true;
   }
   const upCount = () => { if (!D) return 0; const t = Date.now(); return N.filter(n => stOf(n, t).on).length; };
@@ -371,7 +372,7 @@
         <div class="fg"><span>직업</span>${fx('job', [['min', '광부'], ['btn', '원예가'], ['fsh', '어부'], ['all', '전체']])}</div>
         <div class="fg"><span>확장팩</span>${fxE()}</div>
         <div class="fg" data-kindg${F.job === 'fsh' ? ' hidden' : ''}><span>종류</span>${fx('kind', [['all', '전체']].concat(KORD.map(k => [k, KIND[k][0]])))}</div>
-        <label class="q"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" placeholder="품목 · 지역 이름으로 찾기" aria-label="품목 · 지역 이름으로 찾기" value="${esc(F.q)}"></label></div>
+        <label class="q"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" placeholder="품목 · 지역 · 미끼 이름으로 찾기" aria-label="품목 · 지역 · 미끼 이름으로 찾기" value="${esc(F.q)}"></label></div>
       <div class="bd"></div>
       <p class="cr">FINAL FANTASY XIV 의 아이템 이름 · 아이콘 · 지도 등 게임 이미지와 데이터의 저작권은 SQUARE ENIX 에 있어요. © SQUARE ENIX CO., LTD. All Rights Reserved.</p>
       <div class="toast" role="status" aria-live="polite"></div><div class="dlg" hidden></div><div class="dlg vdlg" hidden></div></div>`;
