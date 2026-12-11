@@ -14,7 +14,7 @@
  */
 (function () {
   'use strict';
-  const AUTH_URL = ''; // ← 계정 서버 주소 (예: https://jamkeon-auth.내이름.workers.dev). 비우면 꺼짐
+  const AUTH_URL = 'https://jamkeon-auth.cyl7013.workers.dev'; // ← 계정 서버 주소 (예: https://jamkeon-auth.내이름.workers.dev). 비우면 꺼짐
   const BASE = String(window.JAM_AUTH_URL != null ? window.JAM_AUTH_URL : AUTH_URL).trim().replace(/\/+$/, '');
   window.JAM_AUTH_URL = BASE;
   if (!BASE) { // 꺼짐: 예전 그대로
