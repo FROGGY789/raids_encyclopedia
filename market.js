@@ -310,6 +310,7 @@
   }
   function render() {
     if (!host) return;
+    if (window.JamAuth && window.JamAuth.active) tab = window.JamAuth.fixTab('market', tab); // 계정 모드: 숨긴 탭이면 볼 수 있는 탭으로
     const S = settings(), T = TABS.find(t => t.k === tab) || TABS[0];
     let body;
     if (metaErr) body = `<div class="card msg">장터 데이터를 못 불러왔어요.<br><small>${esc(metaErr.message)}</small><br><button type="button" data-retry="1">다시 시도</button></div>`;

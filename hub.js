@@ -135,6 +135,7 @@ html.jh-pad body{padding-top:0}
   /* ---------- 상태 ---------- */
   let hub, nav, board, cur = null;
   const VIS = () => !!(window.JamVisitor && window.JamVisitor.on); // 방문자: 공략 + 회초리 「공격대」 탭만
+  const AU = () => !!(window.JamAuth && window.JamAuth.active); // 계정 모드(auth.js): 입장 화면 대신 로그인 · 탭마다 권한
   function metaOf(k) {
     if (k === 'notes') { const R = window.JAM_RAIDS || []; return `공략 ${R.length}개`; }
     if (k === 'review') return window.JamAdmin && window.JamAdmin.on ? '전투 기록 보기' : VIS() ? '공격대 기록 보기' : '관리자 로그인 필요';
@@ -262,7 +263,7 @@ html.jh-pad body{padding-top:0}
 
   /* ---------- 페이지 이동 ---------- */
   function show(k, push, keep) {
-    if (k === 'board') { if (locked()) { if (window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; } show('review', push, keep); if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('board'); return; }
+    if (k === 'board') { if (locked()) { if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; } show('review', push, keep); if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('board'); return; }
     if (k === cur) return;
     const prev = cur; cur = k;
     if (push !== false) try { history.pushState({ jh: k }, '', location.pathname + location.search); } catch (e) {}
@@ -276,8 +277,8 @@ html.jh-pad body{padding-top:0}
       document.documentElement.style.overflow = '';
       if (k === 'market') openMarket(); else if (market) market.hidden = true;
       if (k === 'review') {
-        if (window.JamReview && ((window.JamAdmin && window.JamAdmin.on) || VIS())) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
-        else { cur = prev || 'hub'; if (cur === 'hub') { hub.hidden = false; hub.classList.remove('out'); } if (window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); navMark(cur); return; }
+        if (window.JamReview && !locked()) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
+        else { cur = prev || 'hub'; if (cur === 'hub') { hub.hidden = false; hub.classList.remove('out'); } if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); navMark(cur); return; }
       } else if (window.JamReview && window.JamReview.isOpen()) window.JamReview.close(true);
       if (k === 'notes') window.scrollTo(0, 0);
     }
@@ -291,8 +292,9 @@ html.jh-pad body{padding-top:0}
   // 비밀번호 없이 들어온 손님: 공략만 (회초리 · 전략게시판은 다시 비밀번호)
   const GUEST = 'jamkeon.guest';
   const isGuest = () => { try { return sessionStorage.getItem(GUEST) === '1'; } catch (e) { return false; } };
-  const locked = () => !(window.JamAdmin && window.JamAdmin.on) && !VIS();
+  const locked = () => AU() ? !(window.JamAuth.ready && window.JamAuth.can('review') !== 'h') : !(window.JamAdmin && window.JamAdmin.on) && !VIS();
   function gate(force) {
+    if (AU()) return; // 계정 모드: 로그인 화면은 auth.js
     const A = window.JamAdmin; if (!A || A.on || !A.unlock || VIS()) return;
     if (!force && isGuest()) return;
     if (document.querySelector('.jgate')) return;
@@ -331,7 +333,7 @@ html.jgated body{overflow:hidden}`;
     });
   }
   function go(k, card) {
-    if ((k === 'review' || k === 'board') && locked()) { if (isGuest()) gate(true); else if (k === 'review' && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
+    if ((k === 'review' || k === 'board') && locked()) { if (AU()) return; if (isGuest()) gate(true); else if (k === 'review' && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
     if (!card || RM) { show(k); return; }
     const r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const R = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 80;
