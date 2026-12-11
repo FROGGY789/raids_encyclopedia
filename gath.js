@@ -1,4 +1,4 @@
-/* gath.js — ⏰ 채집 도우미 (2단계: 지금 · 곧 / 전체 목록 / 즐겨찾기 / 상세 지도)
+/* gath.js — ⏰ 채집 도우미 (2단계: 지금 · 곧 / 전체 목록 / 즐겨찾기 / 상세 지도 · 3단계: 🔔 알람 — 엔진 · 설정 조각은 gath-alarm.js)
  *
  * 입구 네 번째 카드를 처음 누를 때만 받는 코드 (hub.js loadGath). 데이터는 data/gather/nodes.json (README 참고).
  * 에오르제아 시간: 현실 175초 = 에오르제아 1시간. 채집터는 t[i]시 정각에 떠서 up 분(에오르제아) 동안 유지.
@@ -15,7 +15,7 @@
   const KIND = { unspoiled: ['미지', '누구나 캘 수 있어요'], legendary: ['전설', '전승록을 읽어야 보여요'], ephemeral: ['환상', '정제용 소장품 · 4시간 동안'] };
   const KORD = ['unspoiled', 'legendary', 'ephemeral'];
   const JOB = { min: '광부', btn: '원예가' };
-  const TABS = [['now', '지금 · 곧'], ['all', '전체 목록'], ['fav', '즐겨찾기']];
+  const TABS = [['now', '지금 · 곧'], ['all', '전체 목록'], ['fav', '즐겨찾기'], ['alarm', '내 알람']];
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
   const EM = 175000 / 60; // 에오르제아 1분 = 현실 ms
@@ -65,7 +65,7 @@
 .jgt h2:first-child{margin-top:4px}
 .jgt h2 .pl{font-size:11.5px}
 .jgt .lst{padding:4px 14px}
-.jgt .row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 200px 34px;gap:14px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:12px;transition:background .15s}
+.jgt .row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 200px 70px;gap:14px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:12px;transition:background .15s}
 .jgt .row:last-child{border-bottom:0}
 .jgt .row:hover{background:#ffffffb0}
 .jgt .row:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
@@ -91,12 +91,18 @@
 .jgt .star:hover{transform:translateY(-1px) scale(1.06);box-shadow:0 4px 12px rgba(60,40,140,.16)}
 .jgt .star.on{background:#fff6d8;border-color:#f0cf6b;color:#e0a100}
 .jgt .star:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.jgt .acts{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.jgt .bell.on{background:#efeaff;border-color:#cfc3ff;color:var(--pri)}.jgt .bell.pz{background:#f3f1f9;border-color:#d9d4ea;color:#8f88b0}
+.jgt .seg .tb{color:#8b6cf0;margin:-1px 0 0 -2px}.jgt .seg button.on .tb{color:#c9b8ff}
+.jgt .dact{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.jgt .dact .fav2{margin-top:0}
+.jgt .fav2.ga.on{background:#efeaff;border-color:#cfc3ff;color:#4b3bd6}
+.jgt .gslot:not(:empty){margin-top:12px}
 .jgt .more{all:unset;display:flex;align-items:center;justify-content:center;height:37px;margin:8px auto 4px;padding:0 18px .5px;line-height:1;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:650;cursor:pointer;width:max-content}
 .jgt .emp{padding:40px 20px;text-align:center;color:var(--sub);font-size:13.5px;line-height:22px}
 .jgt .emp b{display:block;color:var(--ink);font-size:15px;line-height:22px;margin-bottom:2px}
 /* 전체 목록 · 하루 시간표 */
 .jgt .zn{margin:14px 4px 4px;line-height:18px;font-size:12.5px;font-weight:700;color:var(--sub)}
-.jgt .ar,.jgt .ax{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(220px,1.4fr) 124px 34px;gap:12px;align-items:center}
+.jgt .ar,.jgt .ax{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(220px,1.4fr) 124px 70px;gap:12px;align-items:center}
 .jgt .ar{padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}
 .jgt .ar:hover{background:#ffffffb0}.jgt .ar:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
 .jgt .ar .ic{width:32px;height:32px;border-radius:8px}
@@ -149,10 +155,10 @@
 .jgt .fav2.on{background:#fff6d8;border-color:#f0cf6b}
 .jgt .fav2:focus-visible{outline:2px solid var(--pri)}
 @media(max-width:1100px){.jgt h1{font-size:42px}}
-@media(max-width:900px){.jgt .row{grid-template-columns:minmax(0,1fr) 160px 34px}.jgt .row .loc{display:none}.jgt .zl{display:block}.jgt .dbox{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.jgt .row{grid-template-columns:minmax(0,1fr) 160px 70px}.jgt .row .loc{display:none}.jgt .zl{display:block}.jgt .dbox{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:901px){.jgt .zl{display:none}}
-@media(max-width:700px){.jgt .ar{grid-template-columns:minmax(0,1fr) auto 34px;row-gap:8px}.jgt .ar .band{grid-column:1/-1;grid-row:2}.jgt .ax{grid-template-columns:minmax(0,1fr)}.jgt .ax>:not(.hrs){display:none}}
-@media(max-width:560px){.jgt{padding:70px 16px 60px}.jgt h1{font-size:34px}.jgt .clk{margin-left:0;width:100%}.jgt .row{grid-template-columns:minmax(0,1fr) 34px;row-gap:8px}.jgt .row .st{grid-column:1/-1;grid-row:2}.jgt .lst{padding:4px 10px}
+@media(max-width:700px){.jgt .ar{grid-template-columns:minmax(0,1fr) auto 70px;row-gap:8px}.jgt .ar .band{grid-column:1/-1;grid-row:2}.jgt .ax{grid-template-columns:minmax(0,1fr)}.jgt .ax>:not(.hrs){display:none}}
+@media(max-width:560px){.jgt{padding:70px 16px 60px}.jgt h1{font-size:34px}.jgt .clk{margin-left:0;width:100%}.jgt .row{grid-template-columns:minmax(0,1fr) 70px;row-gap:8px}.jgt .row .st{grid-column:1/-1;grid-row:2}.jgt .lst{padding:4px 10px}
  .jgt .flt{padding:10px;gap:8px}.jgt .fg{width:100%}.jgt .fg>span{width:38px;flex:none;font-size:11.5px}.jgt .ch{padding:1px 8px 0}.jgt .t3{flex-wrap:wrap}.jgt .q{min-width:0;width:100%;flex:none}.jgt .dbox{padding:14px}.jgt .kv{grid-template-columns:64px minmax(0,1fr)}.jgt .seg button{padding:1px 13px 0;font-size:13px}}
 .jgt.jgt button{box-sizing:border-box}
 @media(prefers-reduced-motion:reduce){.jgt *,.jgt-host{animation:none!important;transition:none!important}}
@@ -161,7 +167,7 @@
 .jgt{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8}
 .jgt .card{border-color:#2e2b3a}.jgt .seg{background:#1f1d2880;border-color:#2e2b3a}.jgt .seg button{color:#c9c5d8}.jgt .seg button.on{color:#16151a}
 .jgt .chs{background:#2a2734}.jgt .ch{color:#c9c5d8}.jgt .ch.on{background:#3a3650;color:#fff}
-.jgt .q,.jgt .star,.jgt .more,.jgt .fav2,.jgt .x{background:#15141b;border-color:#34313f;color:var(--ink)}
+.jgt .q,.jgt .star,.jgt .more,.jgt .fav2,.jgt .x{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .bell.on,.jgt .fav2.ga.on{background:#2e2950;border-color:#4a4378;color:#cfc6ff}
 .jgt .row:hover,.jgt .ar:hover{background:#ffffff0d}.jgt .t3{color:#c9c5d8}.jgt .dbox{background:#1f1d28f2}.jgt .its li{background:#262330}
 .jgt .toast{background:#2a2734f0;border-color:#3a3650}.jgt .mlb,.jgt .zb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
 .jgt .pl{background:#2e2b3a}.jgt .cp,.jgt .cnt{background:#2e2950;color:#cfc6ff}}
@@ -234,11 +240,14 @@
   const fmtC = v => Number(v).toFixed(1);
   const zoneKo = n => (Z[n.z] || {}).ko || '';
   const STAR = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.83 5.9 6.47.8-4.76 4.46 1.2 6.42L12 17.05 6.26 20.18l1.2-6.42L2.7 9.3l6.47-.8z"/></svg>';
+  const BELL = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>';
   const XSV = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   const img = (ic, cls) => `<img class="ic${cls ? ' ' + cls : ''}" src="${ICO(ic)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`;
   const kindPl = n => `<span class="pl ${n.kind}" data-jtip="${esc(KIND[n.kind][1])}">${KIND[n.kind][0]}</span>`;
   const jobPl = n => `<span class="pl ${n.job}">${JOB[n.job]}</span>`;
   const starBtn = n => `<button type="button" class="star${FAV.has(n.id) ? ' on' : ''}" data-fav="${n.id}" aria-pressed="${FAV.has(n.id)}" aria-label="즐겨찾기 ${esc(n._m[0].ko)}" data-jtip="${FAV.has(n.id) ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'}">${STAR}</button>`;
+  const bellBtn = n => { const a = GA && GA.get(n.id), on = !!a; return `<button type="button" class="star bell${on ? (a.on ? ' on' : ' pz') : ''}" data-gabell="${n.id}" aria-pressed="${on}" aria-label="알람 ${esc(n._m[0].ko)}" data-jtip="${on ? '알람 지우기' : '알람 걸기'}">${BELL}</button>`; };
+  const acts = n => `<div class="acts">${bellBtn(n)}${starBtn(n)}</div>`;
   const lvTxt = n => `Lv ${n.lv}${n.stars ? ` <span class="stars">${'★'.repeat(n.stars)}</span>` : ''}`;
   const hours = n => n.t.map(h => h + '시').join(' · ');
   function stTxt(s, now) { return s.on ? `${dur(s.b - now)} 남음` : `${dur(s.a - now)} 뒤 · ${hm(s.a)}`; }
@@ -250,7 +259,7 @@
         <div class="t2">${JOB[n.job]} · ${lvTxt(n)} · ${EXP[n.exp]} · 에오르제아 ${hours(n)}</div><div class="t2 zl">${esc(z)} · X ${fmtC(n.x)} Y ${fmtC(n.y)}</div>${rest ? `<div class="t3">${rest}</div>` : ''}</div></div>
       <div class="loc"><b>${esc(z)}</b><div class="t2">X ${fmtC(n.x)} Y ${fmtC(n.y)} · ${esc(n.name && n.name.ko || '')}</div></div>
       <div class="st"><span class="sl ${s.on ? 'on' : 'soon'}" data-s>${stTxt(s, now)}</span><div class="bar${s.on ? '' : ' w'}"><i style="width:${(s.f * 100).toFixed(1)}%"></i></div></div>
-      ${starBtn(n)}</div>`;
+      ${acts(n)}</div>`;
   }
   function bandHtml(n) {
     const segs = [];
@@ -262,7 +271,7 @@
     const s = stOf(n, now), m = n._m;
     return `<div class="ar" role="button" tabindex="0" data-id="${n.id}">
       <div class="iw">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${kindPl(n)}</div><div class="t2">${JOB[n.job]} · ${lvTxt(n)} · X ${fmtC(n.x)} Y ${fmtC(n.y)}</div></div></div>
-      ${bandHtml(n)}<span class="sl ${s.on ? 'on' : 'soon'}" data-s data-short>${s.on ? dur(s.b - now) + ' 남음' : dur(s.a - now) + ' 뒤'}</span>${starBtn(n)}</div>`;
+      ${bandHtml(n)}<span class="sl ${s.on ? 'on' : 'soon'}" data-s data-short>${s.on ? dur(s.b - now) + ' 남음' : dur(s.a - now) + ' 뒤'}</span>${acts(n)}</div>`;
   }
   const axHtml = () => `<div class="ax" aria-hidden="true"><span></span><div class="hrs">${[0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${h}</span>`).join('')}</div><span></span><span></span></div>`;
 
@@ -272,8 +281,8 @@
     const fx = (k, list) => `<div class="chs" role="group">${list.map(([v, t]) => `<button type="button" class="ch${String(F[k]) === String(v) ? ' on' : ''}" data-f="${k}" data-v="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`).join('')}</div>`;
     host.innerHTML = `<div class="jgt"><div class="top"><div><h1>채집 도우미</h1><p class="lead">시간제 채집물이 언제 어디서 뜨는지 · 광부 · 원예가</p></div>
       <div class="card clk"><div class="et" data-et>--:--</div><small>에오르제아 시간<br>현실 <b data-rt>--:--</b> · 1시간 = 현실 2분 55초</small></div></div>
-      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : ''}</button>`).join('')}</nav>
-      <div class="card flt"${F.tab === 'fav' ? ' hidden' : ''}>
+      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}</nav>
+      <div class="card flt"${F.tab === 'fav' || F.tab === 'alarm' ? ' hidden' : ''}>
         <div class="fg"><span>직업</span>${fx('job', [['all', '전체'], ['min', '광부'], ['btn', '원예가']])}</div>
         <div class="fg"><span>확장팩</span>${fx('exp', [[-1, '전체']].concat(EXP.map((t, i) => [i, t])))}</div>
         <div class="fg"><span>종류</span>${fx('kind', [['all', '전체']].concat(KORD.map(k => [k, KIND[k][0]])))}</div>
@@ -302,6 +311,7 @@
   function draw(anim) {
     if (!root) return;
     const now = Date.now();
+    if (F.tab === 'alarm') { body.innerHTML = GA ? GA.tabHtml() : gaErr ? '<div class="card emp"><b>알람 코드를 못 불러왔어요</b>새로고침 해 주세요</div>' : '<div class="card emp">알람 불러오는 중…</div>'; if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); } sig = ''; upd(now); return; }
     if (dErr) { body.innerHTML = `<div class="card emp"><b>채집 데이터를 못 불러왔어요</b>${esc(dErr.message)}<br><button type="button" class="more" data-retry>다시 시도</button></div>`; return; }
     if (!D) { body.innerHTML = '<div class="card emp">채집 데이터 받는 중…</div>'; return; }
     let html;
@@ -346,6 +356,12 @@
   }
   let toastT = 0;
   function toast(t) { const el = root && root.querySelector('.toast'); if (!el) return; el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
+  function setTab(k) {
+    if (!TABS.some(x => x[0] === k) || F.tab === k) return;
+    F.tab = k; saveF();
+    root.querySelectorAll('.seg [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    placeInd(true); root.querySelector('.flt').hidden = F.tab === 'fav' || F.tab === 'alarm'; soonAll = false; draw(true);
+  }
   function setFav(id) {
     id = +id; if (FAV.has(id)) FAV.delete(id); else FAV.add(id); saveFav();
     const on = FAV.has(id);
@@ -385,7 +401,8 @@
         <dt>다음</dt><dd class="nx" data-nx></dd>
         ${n.folklore ? `<dt>필요</dt><dd>${esc(n.folklore.ko)}</dd>` : ''}</dl>
         <ul class="its">${(n.items || []).map(x => `<li>${img(x.icon)}<div class="nmx">${esc(x.ko)}<div class="fl">${flags(x)}</div>${(x.reduce || []).map(r => `<div class="rd">정제 → ${img(r.icon, 's')}${esc(r.ko)}</div>`).join('')}</div></li>`).join('')}</ul>
-        <button type="button" class="fav2${FAV.has(n.id) ? ' on' : ''}" data-fav="${n.id}" aria-pressed="${FAV.has(n.id)}">${STAR}<span>${FAV.has(n.id) ? '즐겨찾기 됨' : '즐겨찾기'}</span></button></div></div>`;
+        <div class="dact"><button type="button" class="fav2${FAV.has(n.id) ? ' on' : ''}" data-fav="${n.id}" aria-pressed="${FAV.has(n.id)}">${STAR}<span>${FAV.has(n.id) ? '즐겨찾기 됨' : '즐겨찾기'}</span></button>${dBell(n)}</div>
+        <div class="gslot" data-gaslot="${n.id}">${GA ? GA.slotHtml(n.id) : ''}</div></div></div>`;
     const mp = dl.querySelector('.map'), im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
     const ok = () => { im.classList.add('ok'); mp.classList.remove('ld'); msg.remove(); };
     if (window.ResizeObserver) new ResizeObserver(placeDlg).observe(dl.firstChild);
@@ -404,6 +421,7 @@
     if (ds) { ds.className = 'sl ' + (s.on ? 'on' : 'soon'); ds.textContent = s.on ? `떠 있어요 · ${dur(s.b - now)} 남음` : `${dur(s.a - now)} 뒤에 떠요`; }
     if (nx) { const h = wins(dlgN, now, 3).map(([a, b]) => `<span class="pl${a <= now ? ' g' : ''}">${a <= now ? '지금' : hm(a)} – ${hm(b)}</span>`).join(''); if (nx._h !== h) { nx._h = h; nx.innerHTML = h; } }
   }
+  const dBell = n => { const on = !!(GA && GA.has(n.id)); return `<button type="button" class="fav2 ga${on ? ' on' : ''}" data-gabell="${n.id}" aria-pressed="${on}">${BELL}<span>${on ? '알람 받는 중' : '알람 받기'}</span></button>`; };
   function closeDlg() {
     const dl = root && root.querySelector('.dlg'); if (!dl || dl.hidden) return;
     dl.hidden = true; dl.innerHTML = ''; dlgN = null; host.style.zIndex = '';
@@ -422,8 +440,11 @@
     root.addEventListener('click', e => {
       const t = e.target;
       const tb = t.closest('.seg [data-tab]');
-      if (tb) { if (F.tab === tb.dataset.tab) return; F.tab = tb.dataset.tab; saveF(); root.querySelectorAll('.seg [data-tab]').forEach(b => { const on = b === tb; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); placeInd(true); root.querySelector('.flt').hidden = F.tab === 'fav'; soonAll = false; draw(true); return; }
+      if (tb) { setTab(tb.dataset.tab); return; }
       const fv = t.closest('[data-fav]'); if (fv) { e.stopPropagation(); setFav(fv.dataset.fav); return; }
+      const gb = t.closest('[data-gabell]'); if (gb) { e.stopPropagation(); setBell(gb.dataset.gabell); return; }
+      const go = t.closest('[data-gaopen]'); if (go) { if (D) openDlg(go.dataset.gaopen, go); return; }
+      if (t.closest('[data-ga]')) return; // 알람 설정 조각은 gath-alarm.js 가 처리
       const fb = t.closest('[data-f]');
       if (fb) { const k = fb.dataset.f; F[k] = k === 'exp' ? +fb.dataset.v : fb.dataset.v; saveF(); fb.parentNode.querySelectorAll('.ch').forEach(b => { const on = b === fb; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); draw(true); return; }
       if (t.closest('[data-more]')) { soonAll = true; const y = host.scrollTop; draw(false); host.scrollTop = y; return; }
@@ -446,11 +467,48 @@
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && dlgN && host && !host.hidden && !root.contains(e.target)) closeDlg(); });
 
+  /* ---------- 🔔 알람 (gath-alarm.js · hub.js 가 받아 둠) ---------- */
+  let GA = window.JamGathAlarm || null, gaErr = null, gaP = null, pendId = null;
+  const acN = () => GA ? GA.count() : 0;
+  function loadGA() {
+    if (GA) return Promise.resolve(GA);
+    const H = window.JamHub && window.JamHub.gathAlarm;
+    return gaP || (gaP = (H ? H() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath-alarm.js?v=' + VER; s.onload = () => ok(window.JamGathAlarm); s.onerror = () => no(new Error('알람 코드를 못 받았어요')); document.head.appendChild(s); }))
+      .then(a => { GA = a; gaErr = null; if (D) GA.setData(D); return a; }, e => { gaErr = e; gaP = null; throw e; }));
+  }
+  function setBell(id) {
+    const n = byId(id); if (!GA || !n) return;
+    const on = GA.toggle(n, Z);
+    toast(on ? '알람을 걸었어요 · 내 알람 탭에서 바꿀 수 있어요' : '알람을 지웠어요');
+  }
+  // 알람이 바뀌면: 🔔 버튼 · 탭 숫자 · 내 알람 탭 · 상세 창 설정
+  function syncAlarm() {
+    if (!root || !root.isConnected || !GA) return;
+    root.querySelectorAll('[data-gabell]').forEach(b => {
+      const a = GA.get(b.dataset.gabell), on = !!a; b.setAttribute('aria-pressed', on);
+      if (b.classList.contains('star')) { b.classList.toggle('on', on && a.on); b.classList.toggle('pz', on && !a.on); b.setAttribute('data-jtip', on ? '알람 지우기' : '알람 걸기'); }
+      else { b.classList.toggle('on', on); b.lastChild.textContent = on ? '알람 받는 중' : '알람 받기'; }
+    });
+    const c = root.querySelector('[data-ac]'); if (c) { c.textContent = acN(); c.hidden = !acN(); }
+    if (F.tab === 'alarm') GA.render(body, GA.tabHtml());
+    const sl = root.querySelector('[data-gaslot]'); if (sl) GA.render(sl, GA.slotHtml(+sl.dataset.gaslot));
+  }
+  addEventListener('jam:gath-alarm', syncAlarm);
+  // 다른 화면(말풍선 「지도 보기」 · 장터)에서 열어 달라고 한 것
+  function show(o) {
+    if (!o || !root) return;
+    if (o.tab) setTab(o.tab);
+    if (o.id) { if (D) openDlg(o.id); else pendId = o.id; }
+  }
+  function takePend() { const p = GA && GA.take(); if (p) show(p); }
+
   function mount(el) {
     addCss();
     if (host !== el || !root || !root.isConnected) { host = el; shell(); }
     draw(false); loop();
-    if (!D) load().then(() => draw(true), () => draw());
+    if (GA) takePend();
+    else loadGA().then(() => { const c = root.querySelector('[data-ac]'); if (c) { c.textContent = acN(); c.hidden = !acN(); } draw(false); takePend(); }, () => { if (F.tab === 'alarm') draw(false); });
+    if (!D) load().then(() => { draw(true); if (GA) GA.setData(D); if (pendId != null) { const i = pendId; pendId = null; openDlg(i); } }, () => draw());
   }
-  window.JamGath = { mount, upCount, load };
+  window.JamGath = { mount, upCount, load, show, mounted: () => !!(root && root.isConnected) };
 })();

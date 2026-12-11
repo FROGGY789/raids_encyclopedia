@@ -144,6 +144,12 @@ html.jh-pad body{padding-top:0}
     if (window.JamGath) return Promise.resolve(window.JamGath);
     return gtLoad || (gtLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath.js?v=' + VER; s.onload = () => ok(window.JamGath); s.onerror = () => { gtLoad = null; no(new Error('채집 도우미 코드를 못 받았어요')); }; document.head.appendChild(s); }));
   }
+  // 🔔 채집 알람 엔진(gath-alarm.js): 걸어 둔 알람이 있으면 사이트를 열 때 바로 받아서 어느 화면에서든 울림
+  let gaLoad = null;
+  function loadGathAlarm() {
+    if (window.JamGathAlarm) return Promise.resolve(window.JamGathAlarm);
+    return gaLoad || (gaLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath-alarm.js?v=' + VER; s.onload = () => ok(window.JamGathAlarm); s.onerror = () => { gaLoad = null; no(new Error('알람 코드를 못 받았어요')); }; document.head.appendChild(s); }));
+  }
   function openGath() {
     if (!gath) { gath = document.createElement('div'); gath.className = 'jb jgt-host'; document.body.appendChild(gath); gath.innerHTML = '<div class="jb-in"><div class="jb-empty">채집 도우미 여는 중…</div></div>'; }
     gath.hidden = false; gath.classList.remove('in'); void gath.offsetWidth; gath.classList.add('in');
@@ -388,6 +394,7 @@ html.jgated body{overflow:hidden}`;
   function boot() {
     addCss(); buildHub(); buildNav(); document.documentElement.classList.add('jh-on');
     gate();
+    try { const a = JSON.parse(localStorage.getItem('jamkeon.gath.alarm') || 'null'); if (a && a.list && a.list.length) loadGathAlarm().catch(() => {}); } catch (e) {}
     try { history.replaceState({ jh: 'hub' }, '', location.pathname + location.search + (location.hash && location.hash !== '#회초리' ? location.hash : '')); } catch (e) {}
     // FFLogs 로그인에서 돌아온 경우(?code=)엔 회초리가 바로 열리니 입구는 건너뜀
     if (new URLSearchParams(location.search).get('code')) { cur = 'review'; hub.hidden = true; navMark('review'); }
@@ -400,5 +407,5 @@ html.jgated body{overflow:hidden}`;
     let n = 0; const iv = setInterval(() => { refreshMeta(); fabs(); if (++n > 20) clearInterval(iv); }, 500);
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
-  window.JamHub = { go: k => go(k), show, renderBoard: (el, pick) => buildBoard(pick, el) };
+  window.JamHub = { go: k => go(k), show, renderBoard: (el, pick) => buildBoard(pick, el), gathAlarm: loadGathAlarm };
 })();
