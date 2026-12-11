@@ -73,22 +73,46 @@
 .jgt h2{display:flex;align-items:center;gap:8px;margin:22px 4px 10px;font-size:16px;line-height:22px;font-weight:750;letter-spacing:-.02em}
 .jgt h2:first-child{margin-top:4px}
 .jgt h2 .pl{font-size:11.5px}
-.jgt .lst{padding:4px 14px}
-.jgt .row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 200px 70px;gap:14px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:12px;transition:background .15s}
-.jgt .row:last-child{border-bottom:0}
-.jgt .row:hover{background:#ffffffb0}
-.jgt .row:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
-.jgt .iw{display:flex;align-items:center;gap:12px;min-width:0}
+/* 🃏 카드 줄 (지금 · 곧 / 즐겨찾기 / 도감 = .row · 전체 목록 = .ar 하루 띠) — 다음 시간을 크게 */
+.jgt .lst{padding:4px 16px 8px;--acw:70px}.jgt .lst.k3{--acw:108px}
+.jgt .gi{display:grid;gap:16px;align-items:center;border-bottom:1px solid var(--line);cursor:pointer;border-radius:14px;transition:background .15s}
+.jgt .row{grid-template-columns:18px minmax(0,1.5fr) minmax(0,1fr) 232px var(--acw);padding:17px 8px}
+.jgt .gi:last-child{border-bottom:0}
+.jgt .gi:hover{background:#ffffffb0}
+.jgt .gi:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
+.jgt .gi.sel,.jgt .gi.sel:hover{background:#f1edffcc}
+.jgt .gi.now{box-shadow:inset 3px 0 0 #1fae6e}
+.jgt .gi.got .iw,.jgt .gi.got .loc,.jgt .gi.got .st,.jgt .gi.got .band{opacity:.45}
+.jgt .gsl{display:flex;align-items:center;justify-content:center}
+.jgt .iw{display:flex;align-items:center;gap:14px;min-width:0}
 .jgt .ic{flex:none;width:40px;height:40px;border-radius:9px;background:#2a2740;box-shadow:0 2px 6px rgba(20,20,60,.25);object-fit:cover}
+.jgt .gi .iw>.ic{width:54px;height:54px;border-radius:12px}
 .jgt .ic.s{width:20px;height:20px;border-radius:5px;box-shadow:none}
 .jgt .nm{min-width:0}
 .jgt .t1{display:flex;align-items:center;gap:6px;min-width:0;font-weight:700;font-size:14.5px}
+.jgt .gi .t1{font-size:16px;line-height:22px;gap:7px}
 .jgt .t1 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .jgt .t2{margin-top:4px;line-height:16px;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jgt .t3{display:flex;align-items:center;gap:4px 10px;margin-top:4px;line-height:20px;font-size:12px;color:#4b4760;min-width:0;overflow:hidden;white-space:nowrap}
+.jgt .gi .t2{margin-top:5px;line-height:18px;font-size:12.5px}
+.jgt .t3{display:flex;align-items:center;gap:4px 10px;margin-top:6px;line-height:22px;font-size:12.5px;color:#4b4760;min-width:0;overflow:hidden;white-space:nowrap}
 .jgt .t3 span{display:inline-flex;align-items:center;gap:4px;min-width:0}
+.jgt .t3 .ic.s{width:22px;height:22px}
 .jgt .stars{color:#d99a00;letter-spacing:-1px}
-.jgt .loc{min-width:0}.jgt .loc b{display:block;line-height:18px;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jgt .loc{min-width:0}.jgt .loc b{display:block;line-height:20px;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jgt .gi .st{min-width:0}
+.jgt .gi .sl{display:block;line-height:26px;font-size:21px;font-weight:800;letter-spacing:-.025em;overflow:hidden;text-overflow:ellipsis}
+.jgt .gi .sl.far{color:var(--warn)}.jgt .gi .sl.al{color:#8a879f;font-size:17px;font-weight:700}.jgt .gi .sl.al::before{display:none}
+.jgt .gi .sl::before{width:9px;height:9px;margin-right:8px;vertical-align:3px}.jgt .gi .sl.soon::before,.jgt .gi .sl.far::before{background:none;box-shadow:inset 0 0 0 2px currentColor}
+.jgt .ss{display:block;margin-top:2px;line-height:16px;font-size:12px;font-weight:600;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.jgt .ss:empty{display:none}
+.jgt .gi .bar{height:8px;margin-top:9px}
+.jgt .ckb.on{background:#1fae6e;border-color:#1fae6e;color:#fff}.jgt .ckb svg{width:15px;height:15px}
+.jgt .lh{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:12px 8px 10px;border-bottom:1px solid var(--line)}
+.jgt .lha{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 10px 0 0;line-height:1;font-size:12.5px;font-weight:700;color:#5d5a78;cursor:pointer;white-space:nowrap}
+.jgt .lha span{padding-top:1px}.jgt .lha:hover{color:var(--ink)}.jgt .lha:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
+.jgt .lso{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0}
+.jgt .lso>span{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}
+.jgt .lso .ch{gap:3px}.jgt .lso .ch svg{flex:none;display:block}
 .jgt .sl{line-height:18px;font-size:12.5px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .jgt .sl.on{color:var(--ok)}.jgt .sl.soon{color:var(--warn)}
 .jgt .sl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 6px 0 0;vertical-align:1px;background:currentColor}.jgt .sl.soon::before{background:none;box-shadow:inset 0 0 0 1.6px currentColor}
@@ -116,97 +140,38 @@
 .jgt .zh b{font-size:15px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 .jgt .zh small{font-size:12px;font-weight:600;color:var(--sub)}
 .jgt .zh small::before{content:"·";margin:0 6px 0 0;color:#b7b2c8}
-.jgt .ar,.jgt .ax{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(220px,1.4fr) 124px 70px;gap:12px;align-items:center}
-.jgt .ar{padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}
-.jgt .ar:hover{background:#ffffffb0}.jgt .ar:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
-.jgt .ar .ic{width:32px;height:32px;border-radius:8px}
-.jgt .ax{position:sticky;top:58px;z-index:2;margin:0 -8px;padding:10px 10px 6px;background:var(--card);border-radius:12px;font-size:10.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.jgt .ar,.jgt .ax{display:grid;grid-template-columns:18px minmax(0,1.3fr) minmax(200px,1.4fr) 178px var(--acw);gap:16px;align-items:center}
+.jgt .ar{padding:13px 8px}
+.jgt .gi.ar .iw>.ic{width:44px;height:44px;border-radius:10px}
+.jgt .ar .sl{font-size:18px;line-height:24px}
+.jgt .ar .band{height:18px}
+.jgt .ax{position:sticky;top:58px;z-index:2;margin:0 -8px;padding:10px 16px 6px;background:#fbfaffee;border-radius:12px;font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
 .jgt .hrs{position:relative;height:12px}.jgt .hrs span{position:absolute;top:0;transform:translateX(-50%)}.jgt .hrs span:first-child{transform:none}.jgt .hrs span:last-child{transform:translateX(-100%)}
 .jgt .band{position:relative;height:16px;border-radius:6px;background:rgba(34,29,61,.07);background-image:linear-gradient(90deg,rgba(34,29,61,.08) 1px,transparent 1px);background-size:calc(100% / 4) 100%}
 .jgt .band i{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--btn)}.jgt .band.min i{background:#d08a3a}
 .jgt .band .nw{position:absolute;top:-4px;bottom:-4px;left:var(--now,0);width:2px;margin-left:-1px;border-radius:2px;background:#e5484d}
-.jgt .ar .sl{font-size:12px}
 .jgt .cr{margin:36px 0 0;text-align:center;font-size:10.5px;line-height:17px;color:#9a96aa}
 .jgt .bd.in{animation:jgtIn .28s cubic-bezier(.2,.8,.2,1) both}@keyframes jgtIn{from{opacity:0;transform:translateY(8px)}}
 .jgt .toast{position:fixed;left:50%;bottom:26px;z-index:120;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:11px 18px 10px;border-radius:999px;background:linear-gradient(180deg,#fffffff0,#eaf3ffe0);border:1px solid #fff;box-shadow:0 10px 26px rgba(30,60,140,.2);font-size:13px;font-weight:650;line-height:1.2;color:var(--ink);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:.3s}
 .jgt .toast.on{opacity:1;transform:translate(-50%,0)}
-/* 📋 표 */
-.jgt .gtw{padding:0;container:gt/inline-size}
-.jgt .gt{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:14px;line-height:20px}
-.jgt .gt col.c-ck{width:46px}.jgt .gt col.c-nm{width:220px}.jgt .gt-node col.c-nm{width:230px}.jgt .gt col.c-tm{width:128px}.jgt .gt col.c-up{width:92px}.jgt .gt col.c-loc{width:176px}.jgt .gt-node col.c-loc{width:auto}
-.jgt .gt col.c-big{width:58px}.jgt .gt col.c-tg{width:52px}.jgt .gt col.c-hs{width:66px}.jgt .gt col.c-cond{width:150px}.jgt .gt-node col.c-cond{width:170px}.jgt .gt col.c-act{width:78px}.jgt .gt col.c-kd{width:62px}.jgt .gt col.c-st{width:66px}.jgt .gt col.c-lv{width:62px}.jgt .gt col.c-m2{width:0}.jgt .gt-lg col.c-ck{width:62px}.jgt .gt-lg col.c-nm{width:250px}.jgt .gt-lg col.c-kd{width:92px}.jgt .gt-lg col.c-lv{width:98px}.jgt .gt-lg col.c-tm{width:120px}.jgt .gt-lg col.c-loc{width:auto}
-.jgt .tm.al{color:#8a879f;font-weight:600}.jgt .pl.regular{background:#eef0f5;color:#4d5568}.jgt .pl.hidden{background:#fde9f1;color:#b3306a}.jgt .c-lv .stars{margin-left:4px}.jgt .nob{display:block;width:32px;flex:none}
+/* 도감 · 고르기 · 작업 막대 */
+.jgt .pl.regular{background:#eef0f5;color:#4d5568}.jgt .pl.hidden{background:#fde9f1;color:#b3306a}.jgt .nob{display:block;width:32px;flex:none}
 .jgt .zh .gpn{margin-left:auto;font-size:12px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}.jgt .zh .gpn::before{content:none}.jgt .zh .gpn.all{color:#1f9a63}
 .jgt .zh.lvh b{font-size:14px}.jgt .lgo{display:flex;flex-wrap:wrap;gap:4px 10px}.jgt .lgo span{white-space:nowrap}
-.jgt .fav2.ld.on{background:#1fae6e;border-color:#1fae6e;color:#fff}.jgt .gt .star.bell svg{margin-top:-1px}
-.jgt .gt th{position:sticky;top:58px;z-index:2;height:36px;padding:0 8px;background:#f7f6fcf2;border-bottom:1px solid var(--line);text-align:left;font-size:12px;font-weight:650;color:#5d5a78;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.jgt .gt thead tr th:first-child{border-top-left-radius:22px}.jgt .gt thead tr th:nth-last-child(2){border-top-right-radius:22px}
-.jgt .gt th.c{text-align:center}
-.jgt .gt th>span{display:inline-flex;align-items:center;height:24px;padding-top:1px;line-height:1}
-.jgt .ths{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:3px;height:24px;margin:0 -6px;padding:1px 6px 0;line-height:1;border-radius:8px;cursor:pointer;white-space:nowrap}
-.jgt .ths:hover{background:#ffffffc0;color:var(--ink)}.jgt .ths.on{color:var(--pri)}.jgt .ths:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
-.jgt .ths i{font-style:normal;font-size:9px;width:9px}
-.jgt .gt td{height:54px;padding:0 9px;border-bottom:1px solid #efedf6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;box-sizing:border-box}
-.jgt .gt td.c{text-align:center}
-.jgt .gt th.c-m2,.jgt .gt td.c-m2{display:none;padding:0;width:0}
-.jgt .gt tbody tr:last-child td{border-bottom:0}
-.jgt .gt tr.gr{cursor:pointer;transition:background .12s}
-.jgt .gt tr.gr:hover td{background:#f8f6ffcc}
-.jgt .gt tr.gr:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
-.jgt .gt tr.now td:first-child{box-shadow:inset 3px 0 0 #1fae6e}
-.jgt .gt tr.got td{opacity:.45}
-.jgt .gt tr.zr td{height:auto;padding:8px 8px 4px;border-bottom:0;white-space:normal;overflow:visible}
-.jgt .gt tr.zr .zh{margin:6px 0 2px}
-.jgt .gt tbody tr.zr:first-child .zh{margin-top:0}
-.jgt .sph{display:flex;align-items:baseline;gap:6px;padding:6px 6px 2px;font-size:13px;line-height:18px}.jgt .sph b{font-weight:800}
-.jgt .tn{display:flex;align-items:center;gap:10px;min-width:0}
-.jgt .tn b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700}
-.jgt .ic.t{width:32px;height:32px;border-radius:8px;box-shadow:0 1px 3px rgba(20,20,60,.22)}
-.jgt .gt .pl{height:22px;font-size:12px;padding:0 8px 1px}
-.jgt .tmore{flex:none;font-size:11px;font-weight:700;color:var(--sub)}
-.jgt .tm{font-weight:700;font-variant-numeric:tabular-nums;font-size:12.5px}
-.jgt .tm.on{color:var(--ok)}.jgt .tm.soon{color:var(--warn)}.jgt .tm.far{color:#8a879f;font-weight:600}
-.jgt .tm.on::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 6px 0 0;vertical-align:1px;background:currentColor}
-.jgt .tup{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#5d5a78;font-variant-numeric:tabular-nums}
-.jgt .tup i{flex:none;display:block;width:40px;height:5px;border-radius:9px;background:#eceaf4;overflow:hidden}.jgt .tup s{display:block;height:100%;border-radius:9px;background:#8f80ea}
-.jgt .gt .fz-line{flex-wrap:nowrap;overflow:hidden;gap:4px 5px;font-size:12.5px}
-.jgt .gt .fz-b .ic.s{width:20px;height:20px}
-.jgt .tl{display:flex;align-items:baseline;gap:6px;min-width:0}.jgt .tl b{flex:none;max-width:62%;overflow:hidden;text-overflow:ellipsis;font-weight:700}.jgt .tl span{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--sub)}
+.jgt .fav2.ld.on{background:#1fae6e;border-color:#1fae6e;color:#fff}.jgt .star.bell svg{margin-top:-1px}
+.jgt .lst .zh{margin:16px -6px 4px}.jgt .lh+.zh,.jgt .ax+.zh,.jgt .lh+.sph{margin-top:10px}
+.jgt .sph{display:flex;align-items:baseline;gap:6px;padding:14px 6px 4px;font-size:13.5px;line-height:18px}.jgt .sph b{font-weight:800}
 .jgt .tsub{font-size:12px;color:var(--sub);font-weight:500}
-.jgt .tdet{display:inline-flex;align-items:center;gap:6px}
-.jgt .gt .acts{gap:4px;justify-content:center}
-.jgt .gt .star{width:28px;height:28px}.jgt .gt .star svg{width:14px;height:14px}
-.jgt .tck{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;border:1.5px solid #cfcce0;background:#fff;color:transparent;cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s}
-.jgt .tck svg{display:block}.jgt .tck:hover{border-color:#3fc28a}.jgt .tck.on{background:#1fae6e;border-color:#1fae6e;color:#fff}.jgt .tck:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
-.jgt .gt tr.got td.c-ck{opacity:1}
-@container gt (max-width:1080px){.jgt .gt .c-big{padding:0;visibility:hidden;overflow:hidden;border-left:0;border-right:0}.jgt .gt col.c-big{width:0}.jgt .gt-fsh col.c-loc{width:150px}.jgt .gt col.c-cond{width:130px}}
-@container gt (max-width:980px){.jgt .gt .c-hs{padding:0;visibility:hidden;overflow:hidden;border-left:0;border-right:0}.jgt .gt col.c-hs{width:0}.jgt .gt col.c-up{width:80px}.jgt .gt .tup i{width:30px}}
-@container gt (max-width:940px){.jgt .gt-fsh .c-tg{padding:0;visibility:hidden;overflow:hidden;border-left:0;border-right:0}.jgt .gt-fsh col.c-tg{width:0}.jgt .gt-fsh col.c-nm{width:170px}.jgt .gt-fsh col.c-loc{width:140px}.jgt .gt-fsh col.c-cond{width:124px}}
-@container gt (max-width:860px){.jgt .gt-fsh .c-up{padding:0;visibility:hidden;overflow:hidden;border-left:0;border-right:0}.jgt .gt-fsh col.c-up{width:0}}
-@media(max-width:900px){
- .jgt .gt,.jgt .gt tbody{display:block}.jgt .gt thead,.jgt .gt colgroup{display:none}
- .jgt .gt tr.gr{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"ck nm tm act" "ck m2 m2 act";align-items:center;column-gap:8px;row-gap:3px;padding:7px 8px 7px 10px;border-bottom:1px solid #efedf6}
- .jgt .gt tr.gr>td{display:none;height:auto;padding:0;border:0}
- .jgt .gt tr.gr>td.c-ck{display:block;grid-area:ck}.jgt .gt tr.gr>td.c-nm{display:block;grid-area:nm}.jgt .gt tr.gr>td.c-tm{display:block;grid-area:tm;text-align:right}.jgt .gt tr.gr>td.c-act{display:block;grid-area:act}
- .jgt .gt tr.gr>td.c-m2{display:flex;grid-area:m2;align-items:center;gap:4px 6px;min-width:0;overflow:hidden;white-space:nowrap;font-size:12px;width:auto}
- .jgt .gt td.c-m2 .fz-line{flex:0 1 auto;min-width:0}.jgt .gt td.c-m2 .tsub{min-width:0;overflow:hidden;text-overflow:ellipsis}
- .jgt .gt tr.now{box-shadow:inset 3px 0 0 #1fae6e}.jgt .gt tr.now td:first-child{box-shadow:none}
- .jgt .gt tr.zr{display:block}.jgt .gt tr.zr td{display:block}
- .jgt .gt tbody tr.gr:last-child{border-bottom:0}}
-.jgt .gt col.c-sel{width:36px}.jgt .gt td.c-sel,.jgt .gt th.c-sel{padding:0 0 0 10px}
-.jgt .tsel{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;border:1.5px solid #c9c3e6;background:#fff;color:transparent;cursor:pointer;vertical-align:middle;transition:background .12s,border-color .12s}
-.jgt .tsel svg{display:block;width:11px;height:11px}.jgt .tsel:hover{border-color:var(--pri)}.jgt .tsel.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.jgt .tsel{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid #c9c3e6;background:#fff;color:transparent;cursor:pointer;vertical-align:middle;transition:background .12s,border-color .12s}
+.jgt .tsel svg{display:block;width:11px;height:11px}.jgt .tsel:hover,.jgt .lha:hover .tsel{border-color:var(--pri)}.jgt .tsel.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .jgt .tsel.mx{background:var(--pri);border-color:var(--pri);color:transparent;background-image:linear-gradient(#fff,#fff);background-size:8px 2px;background-repeat:no-repeat;background-position:center}
 .jgt .tsel:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
-.jgt .tck{border-radius:50%;border-color:#a9dcc3}
-.jgt .gt tr.sel td{background:#f1edffcc}.jgt .gt tr.sel:hover td{background:#ebe5ff}
 .jgt .sbar{position:fixed;left:50%;bottom:22px;z-index:100;transform:translateX(-50%);display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:6px 8px;max-width:calc(100vw - 32px);padding:8px 8px 8px 18px;border-radius:999px;background:#ffffffe6;box-shadow:0 18px 40px -16px #2a2a6a88;animation:jgtIn .25s cubic-bezier(.2,.8,.2,1) both}
 .jgt .sbar:not([hidden])+.toast{bottom:84px}
 .jgt .sbn{font-size:13.5px;font-weight:800;margin-right:4px;white-space:nowrap;padding-top:1px}
 .jgt .sbb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:1px 14px 0 12px;line-height:1;border-radius:999px;background:var(--ink);color:#fff;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:transform .15s,box-shadow .15s}
 .jgt .sbb svg{flex:none;display:block;margin-top:-1px}.jgt .sbb:hover{transform:translateY(-1px);box-shadow:0 6px 14px -8px var(--ink)}.jgt .sbb:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jgt .sbb.x2{background:#fff;color:var(--ink);border:1px solid var(--line);padding:1px 14px 0}
-@media(max-width:900px){.jgt .gt tr.gr{grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"sl ck nm tm act" "sl ck m2 m2 act"}.jgt .gt tr.gr>td.c-sel{display:block;grid-area:sl;padding:0}.jgt .gt tr.sel{background:#f1edffcc}}
 @media(max-width:560px){.jgt .sbar{bottom:14px;border-radius:22px;padding:8px 10px;width:calc(100vw - 32px)}.jgt .sbn{width:100%;text-align:center;margin:0}.jgt .sbb{height:32px;padding:1px 11px 0 10px;font-size:12.5px}.jgt .sbb.x2{padding:1px 11px 0}}
 /* 📍 지역 바로 가기 */
 .jgt .nvw{display:grid;grid-template-columns:212px minmax(0,1fr);gap:16px;align-items:start}
@@ -301,10 +266,13 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 .jgt .fav2.on{background:#fff6d8;border-color:#f0cf6b}
 .jgt .fav2:focus-visible{outline:2px solid var(--pri)}
 @media(max-width:1100px){.jgt h1{font-size:42px}}
-@media(max-width:900px){.jgt .row{grid-template-columns:minmax(0,1fr) 160px 70px}.jgt .row .loc{display:none}.jgt .zl{display:block}.jgt .dbox{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.jgt .row{grid-template-columns:18px minmax(0,1fr) 200px var(--acw)}.jgt .row .loc{display:none}.jgt .zl{display:block}.jgt .dbox{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:901px){.jgt .zl{display:none}}
-@media(max-width:700px){.jgt .ar{grid-template-columns:minmax(0,1fr) auto 70px;row-gap:8px}.jgt .ar .band{grid-column:1/-1;grid-row:2}.jgt .ax{grid-template-columns:minmax(0,1fr)}.jgt .ax>:not(.hrs){display:none}}
-@media(max-width:560px){.jgt{padding:70px 16px 60px}.jgt h1{font-size:34px}.jgt .clk{margin-left:0;width:100%}.jgt .row{grid-template-columns:minmax(0,1fr) 70px;row-gap:8px}.jgt .row .st{grid-column:1/-1;grid-row:2}.jgt .lst{padding:4px 10px}
+@media(max-width:700px){.jgt .ar,.jgt .ax{grid-template-columns:18px minmax(0,1fr) 128px;column-gap:10px;row-gap:10px}.jgt .ar>.gsl{grid-column:1;grid-row:1}.jgt .ar>.iw{grid-column:2;grid-row:1}.jgt .ar>.acts{grid-column:3;grid-row:1}.jgt .ar>.band{grid-column:2;grid-row:2}.jgt .ar>.st{grid-column:3;grid-row:2;text-align:right}
+ .jgt .ar .sl{font-size:16px;line-height:22px}.jgt .ar .sl::before{width:8px;height:8px;margin-right:6px}.jgt .ax>:not(.hrs){display:none}.jgt .ax>.hrs{grid-column:2}}
+@media(max-width:560px){.jgt{padding:70px 16px 60px}.jgt h1{font-size:34px}.jgt .clk{margin-left:0;width:100%}.jgt .lst{padding:2px 10px 6px}.jgt .gi{column-gap:10px}.jgt .row{grid-template-columns:18px minmax(0,1fr) var(--acw);row-gap:12px;padding:15px 6px}.jgt .ar{padding:13px 6px}.jgt .ax{padding:10px 14px 6px}
+ .jgt .row>.gsl{grid-row:1}.jgt .row>.st{grid-column:2/-1;grid-row:2;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:10px}.jgt .row .st .bar{grid-column:1/-1;margin-top:6px}.jgt .row .ss{margin:0}
+ .jgt .gi .iw{gap:12px}.jgt .gi .iw>.ic{width:48px;height:48px;border-radius:11px}.jgt .gi.ar .iw>.ic{width:40px;height:40px}.jgt .gi .t1{font-size:15.5px}.jgt .lso{margin-left:0;width:100%}.jgt .lso .chs{flex:1}.jgt .lso .ch{flex:1 1 auto}
  .jgt .flt{padding:10px;gap:8px}.jgt .fg{width:100%}.jgt .fg>span{width:38px;flex:none;font-size:11.5px}.jgt .ch{padding:1px 8px 0}.jgt .t3{flex-wrap:wrap}.jgt .q{min-width:0;width:100%;flex:none}.jgt .dbox{padding:14px}.jgt .kv{grid-template-columns:64px minmax(0,1fr)}.jgt .seg button{padding:1px 13px 0;font-size:13px}}
 .jgt.jgt button{box-sizing:border-box}
 /* 탭 6개가 한 줄에 안 들어가면 3개씩 두 줄 (가운데 · 같은 너비) */
@@ -317,8 +285,8 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 .jgt .chs{background:#2a2734}.jgt .ch{color:#c9c5d8}.jgt .ch.on{background:#3a3650;color:#fff}
 .jgt .pl.regular{background:#2e3240;color:#c3c9d8}.jgt .pl.hidden{background:#46213a;color:#ff9cc5}.jgt .tm.al{color:#a09cb0}
 .jgt .q,.jgt .star,.jgt .more,.jgt .fav2,.jgt .x{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .bell.on,.jgt .fav2.ga.on{background:#2e2950;border-color:#4a4378;color:#cfc6ff}
-.jgt .row:hover,.jgt .ar:hover{background:#ffffff0d}.jgt .t3{color:#c9c5d8}.jgt .dbox{background:#1f1d28f2}.jgt .its li{background:#262330}
-.jgt .toast{background:#2a2734f0;border-color:#3a3650}.jgt .sbar{background:#1f1d28e6}.jgt .tsel{background:#15141b;border-color:#4a4660}.jgt .gt tr.sel td{background:#2e295080}.jgt .sbb{background:#eceaf3;color:#16151a}.jgt .sbb.x2{background:#15141b;color:var(--ink);border-color:#34313f}.jgt .gt th{background:#1f1d28f2;color:#a09cb0}.jgt .gt td{border-color:#2e2b3a}.jgt .gt tr.gr:hover td{background:#ffffff0a}.jgt .tck{background:#15141b;border-color:#4a4660}.jgt .tup{color:#a09cb0}.jgt .tup i{background:#2e2b3a}.jgt .ths:hover{background:#ffffff12}.jgt .nvb,.jgt .nvfx{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .nvf,.jgt .nvzn.on{background:#2e2950;color:#cfc6ff}.jgt .nvzn{color:#c9c5d8}.jgt .nvrn.on{color:#cfc6ff}.jgt .nvrn:hover,.jgt .nvzn:hover,.jgt .nvch:hover{background:#ffffff12}.jgt .nvrn.sel,.jgt .nvzn.sel,.jgt .nvall{background:#eceaf3;color:#16151a}.jgt .dbox.vbox{background:#1f1d28f2}.jgt .mlb,.jgt .zb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
+.jgt .gi:hover{background:#ffffff0d}.jgt .t3{color:#c9c5d8}.jgt .dbox{background:#1f1d28f2}.jgt .its li{background:#262330}
+.jgt .toast{background:#2a2734f0;border-color:#3a3650}.jgt .sbar{background:#1f1d28e6}.jgt .tsel{background:#15141b;border-color:#4a4660}.jgt .gi.sel,.jgt .gi.sel:hover{background:#2e295080}.jgt .sbb{background:#eceaf3;color:#16151a}.jgt .sbb.x2{background:#15141b;color:var(--ink);border-color:#34313f}.jgt .ax{background:#1f1d28ee}.jgt .lha{color:#c9c5d8}.jgt .ckb.on{background:#1fae6e;border-color:#1fae6e;color:#fff}.jgt .nvb,.jgt .nvfx{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .nvf,.jgt .nvzn.on{background:#2e2950;color:#cfc6ff}.jgt .nvzn{color:#c9c5d8}.jgt .nvrn.on{color:#cfc6ff}.jgt .nvrn:hover,.jgt .nvzn:hover,.jgt .nvch:hover{background:#ffffff12}.jgt .nvrn.sel,.jgt .nvzn.sel,.jgt .nvall{background:#eceaf3;color:#16151a}.jgt .dbox.vbox{background:#1f1d28f2}.jgt .mlb,.jgt .zb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
 .jgt .pl{background:#2e2b3a}.jgt .cp,.jgt .cnt{background:#2e2950;color:#cfc6ff}
 .jgt .zh{background:linear-gradient(90deg,#2e2950,#2a274090 60%,transparent)}.jgt .zh svg{color:#b9adff}}
 `;
@@ -328,16 +296,26 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   /* ---------- 저장 ---------- */
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const F = Object.assign({ tab: 'now', job: 'all', exp: [], kind: 'all', q: '', lx: 0, ll: false, lb: false, lc: false, lq: '', nz: '', lnz: '', nvm: 'go', sk: 'next', sd: 1, lj: 'min', lgm: 'exp', gx: 0, gc: false, gq: '', gnz: '', gsk: 'lv', gsd: 1 }, rd(FKEY, {}));
+  const F = Object.assign({ tab: 'now', job: 'all', exp: [], kind: 'all', q: '', lx: [0], ll: false, lb: false, lc: false, lq: '', nz: '', lnz: '', nvm: 'go', sk: 'next', sd: 1, lj: 'min', lgm: 'exp', gx: [0], gc: false, gq: '', gnz: '', gsk: 'lv', gsd: 1 }, rd(FKEY, {}));
   if (!TABS.some(t => t[0] === F.tab)) F.tab = 'now';
   // 확장팩은 여러 개 고르기 (빈 배열 = 전체) · 예전 저장값(숫자 하나, -1 = 전체)도 그대로 읽음
-  F.exp = (Array.isArray(F.exp) ? F.exp : typeof F.exp === 'number' && F.exp >= 0 ? [F.exp] : []).map(Number).filter((v, i, a) => v >= 0 && v < EXP.length && a.indexOf(v) === i).sort((a, b) => a - b);
-  if (F.exp.length === EXP.length) F.exp = [];
+  // 도감(gx) · 낚시 도감(lx) 확장팩도 같은 방식 · 예전 값: 숫자 · 글자 숫자('2') · 글자 배열('[1,2]')
+  function expArr(v, d) {
+    let a = v;
+    if (typeof a === 'string') { const t = a.trim(); if (/^-?\d+$/.test(t)) a = +t; else try { a = JSON.parse(t); } catch (e) { a = d; } }
+    if (typeof a === 'number') a = [a];
+    if (!Array.isArray(a)) a = d;
+    a = a.map(Number).filter((x, i, l) => Number.isInteger(x) && x >= 0 && x < EXP.length && l.indexOf(x) === i).sort((x, y) => x - y);
+    return a.length === EXP.length ? [] : a;
+  }
+  // 칩 하나 누름: 「전체」(-1) = 비우기 · 나머지는 켜고 끄기 · 다 켜지면 「전체」로
+  const togX = (a, v) => { if (v < 0) return []; const r = a.includes(v) ? a.filter(x => x !== v) : a.concat(v).sort((x, y) => x - y); return r.length === EXP.length ? [] : r; };
+  F.exp = expArr(F.exp, []);
+  F.gx = expArr(F.gx, [0]); F.lx = expArr(F.lx, [0]);
   // 지역 바로 가기: nz(전체 목록) · lnz(낚시 도감) = '' 전체 | 'z:지역 id' | 'r:큰 지역 이름' · nvm = 'go'(바로 가기) | 'only'(이 지역만 보기)
-  // 도감: lj 직업(min 광부 · btn 원예가 · fsh 어부) · lgm 묶기(exp 확장팩별 · zone 지역별) · gx 확장팩(-1 전체) · gc 완료한 것도 보기 · gq 검색 · gnz 지역 · gsk/gsd 정렬
+  // 도감: lj 직업(min 광부 · btn 원예가 · fsh 어부) · lgm 묶기(exp 확장팩별 · zone 지역별) · gx 확장팩(여러 개 · 빈 배열 = 전체) · gc 완료한 것도 보기 · gq 검색 · gnz 지역 · gsk/gsd 정렬
   if (!['min', 'btn', 'fsh'].includes(F.lj)) F.lj = 'min';
   if (F.lgm !== 'zone') F.lgm = 'exp';
-  F.gx = Number.isInteger(F.gx) && F.gx >= -1 && F.gx < EXP.length ? F.gx : 0;
   F.gc = !!F.gc; if (typeof F.gq !== 'string') F.gq = '';
   if (!['got', 'kind', 'lv', 'name', 'loc', 'next'].includes(F.gsk)) F.gsk = 'lv';
   F.gsd = F.gsd < 0 ? -1 : 1;
@@ -429,37 +407,12 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   const acts = n => `<div class="acts">${bellBtn(n)}${starBtn(n)}</div>`;
   const lvTxt = n => `Lv ${n.lv}${n.stars ? ` <span class="stars">${'★'.repeat(n.stars)}</span>` : ''}`;
   const hours = n => n.t.map(h => h + '시').join(' · ');
-  function stTxt(s, now) { return s.none ? '30일 안에 기회 없음' : s.on ? `${dur(s.b - now)} 남음` : `${dur(s.a - now)} 뒤 · ${hm(s.a)}`; }
-  const stShort = (s, now) => s.none ? '30일 안엔 없음' : s.on ? dur(s.b - now) + ' 남음' : dur(s.a - now) + ' 뒤';
-  function rowHtml(n, now) {
-    const s = stOf(n, now), m = n._m, z = zoneKo(n);
-    const rest = n.fish ? GF.t3(n) : m.slice(1, 4).map(x => `<span>${img(x.icon, 's')}${esc(x.ko)}</span>`).join('');
-    return `<div class="row" role="button" tabindex="0" data-id="${n.id}">
-      <div class="iw">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${kindPl(n)}</div>
-        <div class="t2">${L2(n)}</div><div class="t2 zl">${esc(z)} · X ${fmtC(n.x)} Y ${fmtC(n.y)}</div>${rest ? `<div class="t3">${rest}</div>` : ''}</div></div>
-      <div class="loc"><b>${esc(z)}</b><div class="t2">X ${fmtC(n.x)} Y ${fmtC(n.y)} · ${esc(n.name && n.name.ko || '')}</div></div>
-      <div class="st"><span class="sl ${s.on ? 'on' : 'soon'}" data-s>${stTxt(s, now)}</span><div class="bar${s.on ? '' : ' w'}"><i style="width:${(s.f * 100).toFixed(1)}%"></i></div></div>
-      ${acts(n)}</div>`;
-  }
   function bandHtml(n) {
     const segs = [];
     n.t.forEach(h => { const a = h * 60, b = a + n.up; if (b <= 1440) segs.push([a, b]); else { segs.push([a, 1440]); segs.push([0, b - 1440]); } });
     const tip = '에오르제아 ' + n.t.map(h => `${h}:00–${(h + n.up / 60) % 24}:${two(n.up % 60)}`).join(' · ');
     return `<div class="band ${n.job}" data-jtip="${esc(tip)}">${segs.map(([a, b]) => `<i style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}<s class="nw"></s></div>`;
   }
-  function arHtml(n, now) {
-    const s = stOf(n, now), m = n._m;
-    return `<div class="ar" role="button" tabindex="0" data-id="${n.id}">
-      <div class="iw">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${kindPl(n)}</div><div class="t2">${n.fish ? esc(n.name.ko || '') + ' · ' + esc(GF.condShort(n.s)) : `${JOB[n.job]} · ${lvTxt(n)} · X ${fmtC(n.x)} Y ${fmtC(n.y)}`}</div></div></div>
-      ${n.fish ? GF.bandHtml(n) : bandHtml(n)}<span class="sl ${s.on ? 'on' : 'soon'}" data-s data-short>${stShort(s, now)}</span>${acts(n)}</div>`;
-  }
-  const axHtml = () => `<div class="ax" aria-hidden="true"><span></span><div class="hrs">${[0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${h}</span>`).join('')}</div><span></span><span></span></div>`;
-
-  /* ---------- 📋 표 (지금 · 곧 / 즐겨찾기 / 전체 목록 / 낚시 도감) ---------- */
-  // 줄 높이 40px · 머리줄 36px(붙어 다님) · 머리줄 눌러 정렬(F.sk · F.sd) · 900px 이하는 두 줄짜리 작은 줄
-  // 열 모음: 어부(fsh) · 광부/원예가(node) · 섞임(mix, 직업 「전체」)
-  const TCOL = { fsh: ['sel', 'ck', 'nm', 'tm', 'up', 'bait', 'loc', 'big', 'tg', 'hs', 'cond', 'act'], node: ['sel', 'nm', 'kd', 'st', 'lv', 'tm', 'up', 'loc', 'cond', 'act'], mix: ['sel', 'nm', 'tm', 'up', 'det', 'loc', 'tg', 'cond', 'act'], lg: ['sel', 'ck', 'nm', 'kd', 'lv', 'tm', 'loc', 'act'] };
-  const TH = { sel: ['', ''], ck: ['잡음', 'got'], nm: ['이름', 'name'], tm: ['다음 시간', 'next'], up: ['업타임', 'up'], bait: ['미끼', 'bait'], loc: ['위치', 'loc'], big: ['종류', 'big'], tg: ['입질', 'tg'], hs: ['낚아채기', 'hs'], cond: ['조건', 'cond'], act: ['알람', ''], kd: ['종류', 'kind'], st: ['별', 'stars'], lv: ['레벨', 'lv'], det: ['미끼 · 종류', 'det'] };
   const CK = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const SOON30 = 30 * 60e3;
   const caught = n => n.log ? !!(GL && GL.isDone(n.id)) : !!(n.fish && GF && GF.isCaught(n.f.id));
@@ -493,58 +446,74 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     return L.slice().sort((a, b) => { const x = v.get(a), y = v.get(b); const c = typeof x === 'string' ? KO.compare(x, y) : x - y; return c * d || (nx ? nx.get(a) - nx.get(b) : 0); });
   }
   const modeOf = L => { if (L.length && L.every(n => n.log)) return 'lg'; const f = L.filter(n => n.fish).length; return !f ? 'node' : f === L.length ? 'fsh' : 'mix'; };
-  function tdHtml(c, n, now, s) {
-    const f = n.fish, m = n._m, z = ZO(n.z);
-    switch (c) {
-      case 'sel': { const on = SEL.has(String(n.id)); return `<td class="c c-sel"><button type="button" class="tsel${on ? ' on' : ''}" data-sel="${n.id}" role="checkbox" aria-checked="${on}" aria-label="${esc(m[0].ko)} 고르기">${CK}</button></td>`; }
-      case 'ck': if (n.log) { const d = caught(n); return `<td class="c c-ck"><button type="button" class="tck${d ? ' on' : ''}" data-ldn="${n.id}" aria-pressed="${d}" aria-label="${esc(m[0].ko)} 채집함" data-jtip="${d ? '채집함 표시 지우기' : '캤으면 눌러 주세요'}">${CK}</button></td>`; }
-        return f ? `<td class="c c-ck"><button type="button" class="tck${caught(n) ? ' on' : ''}" data-fck="${n.f.id}" aria-pressed="${caught(n)}" aria-label="${esc(m[0].ko)} 잡았어요" data-jtip="${caught(n) ? '잡은 표시 지우기' : '잡았으면 눌러 주세요'}">${CK}</button></td>` : '<td class="c c-ck"></td>';
-      case 'nm': return `<td class="c-nm"><div class="tn">${img(m[0].icon, 't')}<b>${esc(m[0].ko)}</b>${f && n.f.big ? '<span class="pl big">터주</span>' : ''}${n.log && m[0].collectable ? '<span class="pl unspoiled" data-jtip="소장품">소장품</span>' : ''}${!f && m.length > 1 ? `<span class="tmore" data-jtip="${esc(m.slice(1).map(x => x.ko).join(' · '))}">+${m.length - 1}</span>` : ''}</div></td>`;
-      case 'tm': { const [k, t] = tmTxt(s, now); return `<td class="c-tm"><span class="tm ${k}" data-s data-tm>${t}</span></td>`; }
-      case 'up': { const u = upOf(n, now); return `<td class="c-up"><div class="tup"${u.approx ? ' data-jtip="날씨 확률은 빼고 시간만으로 셌어요"' : ''}><i><s style="width:${u.p == null ? 0 : Math.max(2, u.p).toFixed(1)}%"></s></i><span>${u.p == null ? '—' : (u.approx ? '≈' : '') + (u.p >= 10 ? Math.round(u.p) : u.p.toFixed(1)) + '%'}</span></div></td>`; }
-      case 'bait': return `<td class="c-bait">${f ? GF.chainTbl(n) : ''}</td>`;
-      case 'det': return `<td class="c-det">${f ? GF.chainTbl(n) : `<span class="tdet">${kindPl(n)}${n.stars ? `<span class="stars">${'★'.repeat(n.stars)}</span>` : ''}<span class="tsub">Lv ${n.lv}</span></span>`}</td>`;
-      case 'loc': return `<td class="c-loc" title="${esc((z.ko || '') + ' · X ' + fmtC(n.x) + ' Y ' + fmtC(n.y))}"><div class="tl">${f ? `<b>${esc(n.name.ko || '')}</b><span>${esc(z.ko || '')}</span>` : `<b>${esc(z.ko || '')}</b><span>X ${fmtC(n.x)} Y ${fmtC(n.y)}</span>`}</div></td>`;
-      case 'big': return `<td class="c c-big">${f ? (n.f.big ? '<span class="pl big">터주</span>' : '<span class="pl">일반</span>') : ''}</td>`;
-      case 'tg': return `<td class="c c-tg">${f ? GF.tugPill(n.s) : ''}</td>`;
-      case 'hs': return `<td class="c c-hs">${f ? GF.hsTbl(n.s) : ''}</td>`;
-      case 'cond': { const t = condOf(n); return `<td class="c-cond" title="${esc(t)}"><span class="tsub">${esc(t)}</span></td>`; }
-      case 'kd': return `<td class="c c-kd">${f ? '' : kindPl(n)}</td>`;
-      case 'st': return `<td class="c c-st">${n.stars ? `<span class="stars">${'★'.repeat(n.stars)}</span>` : '<span class="tsub">—</span>'}</td>`;
-      case 'lv': return `<td class="c c-lv"><span class="tsub">Lv ${n.lv}</span>${n.log && n.stars ? `<span class="stars">${'★'.repeat(n.stars)}</span>` : ''}</td>`;
-      case 'act': if (n.log) { const t = alN(n); return `<td class="c c-act"><div class="acts">${t ? bellBtn(t) : '<span class="nob" aria-hidden="true"></span>'}${starBtn(t || n)}</div></td>`; }
-        return `<td class="c c-act"><div class="acts">${!f || n.lim ? bellBtn(n) : ''}${!f || n.lim ? starBtn(n) : ''}</div></td>`;
-    }
-    return '<td></td>';
+  // 🃏 카드 줄 — 시간 칸: 큰 글자(남음 · 뒤) + 작은 현실 시각 + 진행 막대
+  const hmD = (ms, now) => { const d = new Date(ms); return (ms - now > 20 * 3600e3 ? `${d.getMonth() + 1}/${d.getDate()} ` : '') + hm(ms); };
+  function stParts(s, now) {
+    const [k, t] = tmTxt(s, now);
+    const sub = s.always ? '시간 제한 없음' : s.none ? '' : s.on ? (s.b - now > 3 * 864e5 ? '' : `현실 ${hmD(s.b, now)}까지`) : `현실 ${hmD(s.a, now)}에 시작`;
+    return [k, t, sub];
   }
-  // 900px 이하 둘째 줄: 미끼 · 입질 (또는 종류 · 별 · Lv) · 지역
-  const m2Html = n => `<td class="c-m2">${n.fish ? `${GF.chainTbl(n)}${GF.tugPill(n.s)}<span class="tsub">${esc(n.name.ko || '')} · ${esc(zoneKo(n))}</span>` : `${kindPl(n)}${n.stars ? `<span class="stars">${'★'.repeat(n.stars)}</span>` : ''}<span class="tsub">Lv ${n.lv} · ${esc(zoneKo(n))} · X ${fmtC(n.x)} Y ${fmtC(n.y)}</span>`}</td>`;
-  function trHtml(n, now, cols) {
-    const s = stOf(n, now), cg = caught(n);
-    return `<tr class="gr${s.on && !s.always ? ' now' : ''}${cg ? ' got' : ''}${SEL.has(String(n.id)) ? ' sel' : ''}" tabindex="0" data-id="${n.id}"${n.fish && n.sp_id != null ? ` data-sp="${n.sp_id}"` : ''} aria-label="${esc(n._m[0].ko)}">${cols.map(c => tdHtml(c, n, now, s)).join('')}${m2Html(n)}</tr>`;
+  const stHtml = (s, now, bar) => { const [k, t, sub] = stParts(s, now); return `<div class="st"><span class="sl ${k}" data-s data-big>${t}</span><span class="ss" data-s2>${sub}</span>${bar && !s.always && !s.none ? `<div class="bar${s.on ? '' : ' w'}"><i style="width:${(s.f * 100).toFixed(1)}%"></i></div>` : ''}</div>`; };
+  const CK15 = CK.replace('width="12" height="12"', 'width="15" height="15"');
+  // 잡음(물고기) · 채집함(도감) = 초록 동그라미 ✓ · 고르기 = 맨 왼쪽 보라 네모
+  const ckBtn = n => {
+    if (!n.log && !n.fish) return '';
+    const d = caught(n), nm = esc(n._m[0].ko);
+    return `<button type="button" class="star ckb${d ? ' on' : ''}" ${n.log ? `data-ldn="${n.id}"` : `data-fck="${n.f.id}"`} aria-pressed="${d}" aria-label="${nm} ${n.log ? '채집함' : '잡았어요'}" data-jtip="${d ? (n.log ? '채집함 표시 지우기' : '잡은 표시 지우기') : (n.log ? '캤으면 눌러 주세요' : '잡았으면 눌러 주세요')}">${CK15}</button>`;
+  };
+  function actsHtml(n) {
+    let b = '', s = '';
+    if (n.log) { const t = alN(n); b = t ? bellBtn(t) : '<span class="nob" aria-hidden="true"></span>'; s = starBtn(t || n); }
+    else if (!n.fish || n.lim) { b = bellBtn(n); s = starBtn(n); }
+    return `<div class="acts">${ckBtn(n)}${b}${s}</div>`;
   }
-  // groups: [{ head?: html, zone?: id, rows: [...] }] → 표 하나 (구역 줄 + 줄들, 구역 안에서 정렬)
-  function tableHtml(groups, now, o) {
+  const selBox = n => { const on = SEL.has(String(n.id)); return `<span class="gsl"><button type="button" class="tsel${on ? ' on' : ''}" data-sel="${n.id}" role="checkbox" aria-checked="${on}" aria-label="${esc(n._m[0].ko)} 고르기">${CK}</button></span>`; };
+  function infoHtml(n, ar) {
+    const m = n._m, f = n.fish, z = zoneKo(n), xy = `X ${fmtC(n.x)} Y ${fmtC(n.y)}`;
+    const pills = kindPl(n) + (n.log && m[0].collectable ? '<span class="pl unspoiled">소장품</span>' : '');
+    const t2 = ar ? (f ? `${esc(n.name.ko || '')} · ${esc(GF.condShort(n.s))}` : `${JOB[n.job]} · ${lvTxt(n)} · ${xy}`)
+      : f ? GF.t2(n) : n.log ? `${JOB[n.job]} · ${lvTxt(n)} · ${EXP[n.exp] || ''} · ${esc(n.tyKo || '')}` : L2(n);
+    const zl = ar ? '' : `<div class="t2 zl">${f ? esc(n.name.ko || '') + ' · ' : ''}${esc(z)} · ${xy}</div>`;
+    const t3 = ar || n.log ? '' : f ? GF.t3(n) : m.slice(1, 4).map(x => `<span>${img(x.icon, 's')}${esc(x.ko)}</span>`).join('');
+    return `<div class="iw">${img(m[0].icon)}<div class="nm"><div class="t1"><b>${esc(m[0].ko)}</b>${pills}</div><div class="t2">${t2}</div>${zl}${t3 ? `<div class="t3">${t3}</div>` : ''}</div></div>`;
+  }
+  const locHtml = n => { const z = zoneKo(n), xy = `X ${fmtC(n.x)} Y ${fmtC(n.y)}`; return n.fish ? `<div class="loc"><b>${esc(n.name.ko || '')}</b><div class="t2">${esc(z)} · ${xy}</div></div>` : `<div class="loc"><b>${esc(z)}</b><div class="t2">${xy}${n.name && n.name.ko ? ' · ' + esc(n.name.ko) : ''}</div></div>`; };
+  function giHtml(n, now, ar) {
+    const s = stOf(n, now);
+    return `<div class="gi ${ar ? 'ar' : 'row'}${s.on && !s.always ? ' now' : ''}${caught(n) ? ' got' : ''}${SEL.has(String(n.id)) ? ' sel' : ''}" role="button" tabindex="0" data-id="${n.id}"${n.fish && n.sp_id != null ? ` data-sp="${n.sp_id}"` : ''} aria-label="${esc(n._m[0].ko)}">${selBox(n)}${infoHtml(n, ar)}${ar ? (n.fish ? GF.bandHtml(n) : bandHtml(n)) : locHtml(n)}${stHtml(s, now, !ar)}${actsHtml(n)}</div>`;
+  }
+  const axHtml = () => `<div class="ax" aria-hidden="true"><span></span><span></span><div class="hrs">${[0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${h}</span>`).join('')}</div><span></span><span></span></div>`;
+  // 정렬 칩 (전체 목록 · 도감) — 같은 칩을 다시 누르면 거꾸로
+  const SKS = { node: [['next', '다음 시간'], ['lv', '레벨'], ['name', '이름'], ['loc', '위치']], fsh: [['next', '다음 시간'], ['name', '이름'], ['bait', '미끼'], ['loc', '낚시터'], ['got', '잡음']], lg: [['lv', '레벨'], ['next', '뜨는 시간'], ['name', '이름'], ['loc', '위치'], ['got', '채집함']] };
+  const ARW = d => `<svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="${d < 0 ? 'M2 3.5l3 3 3-3' : 'M2 6.5l3-3 3 3'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  function sortChips(mode) {
+    const [SK, SD] = skOf(), L = SKS[mode] || SKS.node;
+    return `<div class="lso"><span>정렬</span><div class="chs" role="group" aria-label="정렬">${L.map(([k, t]) => { const on = SK === k; return `<button type="button" class="ch${on ? ' on' : ''}" data-sk="${k}" aria-pressed="${on}"${on ? ` aria-label="${t} ${SD < 0 ? '내림차순' : '오름차순'}"` : ''}>${t}${on ? ARW(SD) : ''}</button>`; }).join('')}</div></div>`;
+  }
+  // groups: [{ head?: html, rows: [...], lim? }] → 카드 하나 (구역 머리 + 줄들) · o = { ar: 하루 띠 줄, sort: 정렬 칩, keep: 받은 순서 그대로, mode, more }
+  function listHtml(groups, now, o) {
     o = o || {};
-    const all = groups.flatMap(g => g.rows), mode = o.mode || modeOf(all), cols = TCOL[mode];
-    const nmH = mode === 'fsh' ? '물고기' : mode === 'node' || mode === 'lg' ? '품목' : '이름', locH = mode === 'fsh' ? '낚시터' : '위치';
-    const [SK, SD] = skOf();
-    const th = cols.map(c => { if (c === 'sel') return '<th class="c c-sel"><button type="button" class="tsel" data-selall role="checkbox" aria-checked="false" aria-label="보이는 줄 모두 고르기">' + CK + '</button></th>'; const [t0, k] = TH[c], t = mode === 'lg' && c === 'ck' ? '채집함' : mode === 'lg' && c === 'tm' ? '뜨는 시간' : t0, on = k && SK === k; return `<th class="c-${c}${['ck', 'big', 'tg', 'hs', 'kd', 'st', 'lv', 'act'].includes(c) ? ' c' : ''}"${on ? ` aria-sort="${SD < 0 ? 'descending' : 'ascending'}"` : ''}>${k ? `<button type="button" class="ths${on ? ' on' : ''}" data-sk="${k}">${c === 'nm' ? nmH : c === 'loc' ? locH : t}<i aria-hidden="true">${on ? (SD < 0 ? '▼' : '▲') : ''}</i></button>` : `<span>${t}</span>`}</th>`; }).join('');
-    const body = groups.map(g => (g.head ? `<tr class="zr"><td colspan="${cols.length + 1}">${g.head}</td></tr>` : '') + tSort(g.rows, now).slice(0, g.lim || 1e9).map(n => trHtml(n, now, cols)).join('')).join('');
-    return `<div class="card gtw${o.cls ? ' ' + o.cls : ''}"><table class="gt gt-${mode}"><colgroup>${cols.map(c => `<col class="c-${c}">`).join('')}<col class="c-m2"></colgroup><thead><tr>${th}<th class="c-m2"></th></tr></thead><tbody>${body}</tbody></table>${o.more || ''}</div>`;
+    const all = groups.flatMap(g => g.rows), mode = o.mode || modeOf(all), k3 = all.some(n => n.fish || n.log);
+    const lh = `<div class="lh"><button type="button" class="lha" data-selall role="checkbox" aria-checked="false"><i class="tsel" aria-hidden="true">${CK}</i><span>모두 고르기</span></button>${o.sort ? sortChips(mode === 'mix' ? 'node' : mode) : ''}</div>`;
+    const rows = groups.map(g => (g.head || '') + (o.keep ? g.rows : tSort(g.rows, now)).slice(0, g.lim || 1e9).map(n => giHtml(n, now, o.ar)).join('')).join('');
+    return `<div class="card lst${o.ar ? ' lar' : ''}${k3 ? ' k3' : ''}">${lh}${o.ar ? axHtml() : ''}${rows}${o.more || ''}</div>`;
   }
+
   // 낚시 도감: 낚시터 구역 → 표 (gath-fish.js logHtml 이 부름)
   /* ---------- ☑ 여러 줄 고르기 → 아래 작업 막대 (즐겨찾기 · 알람 · 잡음) ---------- */
   // 고르기 칸 = 맨 왼쪽 네모(보라) · 잡음 = 초록 동그라미 ✓ (어부 표만) — 모양 · 색이 달라서 헷갈리지 않게
   const SEL = new Set(); let selLast = null;
-  const selRows = () => [...body.querySelectorAll('tr.gr[data-id]')];
+  const selRows = sc => [...(sc || body).querySelectorAll('.gi[data-id]')];
   const selNodes = () => [...SEL].map(byId).filter(Boolean);
   function selClear(quiet) { SEL.clear(); selLast = null; if (!quiet) selSync(); else selBar(); }
   function selSync() {
     if (!body) return;
-    body.querySelectorAll('[data-sel]').forEach(b => { const on = SEL.has(b.dataset.sel); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); const tr = b.closest('tr'); if (tr) tr.classList.toggle('sel', on); });
-    const ids = new Set(selRows().map(r => r.dataset.id)), n = [...ids].filter(i => SEL.has(i)).length;
-    body.querySelectorAll('[data-selall]').forEach(b => { const st = !n ? 'false' : n === ids.size ? 'true' : 'mixed'; b.setAttribute('aria-checked', st); b.classList.toggle('on', st === 'true'); b.classList.toggle('mx', st === 'mixed'); });
+    body.querySelectorAll('[data-sel]').forEach(b => { const on = SEL.has(b.dataset.sel); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); const r = b.closest('.gi'); if (r) r.classList.toggle('sel', on); });
+    // 「모두 고르기」는 자기 카드 안의 줄만
+    body.querySelectorAll('[data-selall]').forEach(b => {
+      const ids = new Set(selRows(b.closest('.lst')).map(r => r.dataset.id)), n = [...ids].filter(i => SEL.has(i)).length, st = !n ? 'false' : n === ids.size ? 'true' : 'mixed', bx = b.querySelector('.tsel') || b;
+      b.setAttribute('aria-checked', st); bx.classList.toggle('on', st === 'true'); bx.classList.toggle('mx', st === 'mixed');
+    });
     selBar();
   }
   function selBar() {
@@ -595,13 +564,13 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     }
   }
   function selClick(b, shift) {
-    if (b.hasAttribute('data-selall')) { const ids = selRows().map(r => r.dataset.id), all = ids.every(i => SEL.has(i)); ids.forEach(i => all ? SEL.delete(i) : SEL.add(i)); selLast = null; selSync(); return; }
+    if (b.hasAttribute('data-selall')) { const ids = selRows(b.closest('.lst')).map(r => r.dataset.id), all = ids.every(i => SEL.has(i)); ids.forEach(i => all ? SEL.delete(i) : SEL.add(i)); selLast = null; selSync(); return; }
     const id = b.dataset.sel, on = !SEL.has(id), rows = selRows().map(r => r.dataset.id);
     if (shift && selLast != null) { const a = rows.indexOf(selLast), z = rows.indexOf(id); if (a >= 0 && z >= 0) rows.slice(Math.min(a, z), Math.max(a, z) + 1).forEach(i => on ? SEL.add(i) : SEL.delete(i)); }
     if (on) SEL.add(id); else SEL.delete(id);
     selLast = id; selSync();
   }
-  const logTable = gs => tableHtml(gs.map(g => ({ head: `<div class="sph">${g.head}</div>`, rows: g.rows })), Date.now(), { mode: 'fsh' });
+  const logTable = gs => listHtml(gs.map(g => ({ head: `<div class="sph">${g.head}</div>`, rows: g.rows })), Date.now(), { mode: 'fsh', sort: true });
 
   /* ---------- 📖 도감: 광부 · 원예가 = 게임 채집 수첩 전부 (gath-log.js · log.json · 이 탭에서 처음 받음) / 어부 = gath-fish.js 의 낚시 도감 ---------- */
   const lgView = () => F.tab === 'log' && F.lj !== 'fsh';
@@ -613,12 +582,12 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   function logGHtml(now) {
     const chip = (k, v, t, on) => `<button type="button" class="ch${on ? ' on' : ''}" data-lgf="${k}" data-v="${v}" aria-pressed="${!!on}">${t}</button>`;
     const q = F.gq.trim().toLowerCase(), q0 = q.replace(/\s+/g, '');
-    const A = GL.entries(F.lj), inX = e => F.gx < 0 || e.exp === F.gx;
+    const A = GL.entries(F.lj), inX = e => !F.gx.length || F.gx.includes(e.exp);
     const P = A.filter(inX), pd = P.filter(caught).length, PT = P.filter(e => e.tn), ptd = PT.filter(caught).length;
-    const pt = F.gx < 0 ? '전체' : EXP[F.gx];
+    const pt = !F.gx.length ? '전체' : F.gx.map(i => EXP[i]).join(' · ');
     let html = `<div class="card flt fz-flt lg-flt">${ljFg()}
       <div class="fg"><span>묶기</span><div class="chs" role="group" aria-label="묶는 방법">${chip('gm', 'exp', '확장팩별', F.lgm === 'exp')}${chip('gm', 'zone', '지역별', F.lgm === 'zone')}</div></div>
-      <div class="fg"><span>확장팩</span><div class="chs" role="group" aria-label="확장팩">${[[-1, '전체']].concat(EXP.map((t, i) => [i, t])).map(([v, t]) => chip('x', v, t, F.gx === v)).join('')}</div></div>
+      <div class="fg"><span>확장팩</span><div class="chs" role="group" aria-label="확장팩 · 여러 개 고를 수 있어요">${[[-1, '전체']].concat(EXP.map((t, i) => [i, t])).map(([v, t]) => chip('x', v, t, v < 0 ? !F.gx.length : F.gx.includes(v))).join('')}</div></div>
       <button type="button" class="fz-sw" data-lgf="gc" role="switch" aria-checked="${F.gc}"><i class="gsw${F.gc ? ' on' : ''}" aria-hidden="true"><i></i></i><span>완료한 것도 보기</span></button>
       <label class="q">${QSV}<input type="search" data-gq placeholder="품목 · 지역 이름으로 찾기" aria-label="품목 · 지역 이름으로 찾기" value="${esc(F.gq)}"></label></div>
       <div class="card fz-pg"><div class="fz-pr"><b>${JOB[F.lj]} ${pt} 수첩 <span data-pgn>${pd} / ${P.length}</span></b><div class="fz-bar" role="progressbar" aria-label="${JOB[F.lj]} ${pt} 수첩 진행" aria-valuemin="0" aria-valuemax="${P.length}" aria-valuenow="${pd}"><i style="width:${P.length ? (pd / P.length * 100).toFixed(1) : 0}%"></i></div><span class="fz-bg">시간제 ${ptd} / ${PT.length}</span></div></div>`;
@@ -641,7 +610,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
         gs = [...bm.keys()].sort((a, b) => a - b).map(k => { const l = bm.get(k); return { head: `<div class="zh lvh"><b>Lv ${k}–${k + 4}</b>${gpn(l.filter(caught).length, l.length)}</div>`, rows: vis(l) }; });
       }
       gs = gs.filter(g => g.rows.length);
-      return gs.length ? `<h2>${EXP[ex] || ''} <span class="pl${d === L.length ? ' g' : ''}">${d} / ${L.length}</span></h2>${tableHtml(gs, now, { mode: 'lg' })}` : '';
+      return gs.length ? `<h2>${EXP[ex] || ''} <span class="pl${d === L.length ? ' g' : ''}">${d} / ${L.length}</span></h2>${listHtml(gs, now, { mode: 'lg', sort: true })}` : '';
     }).join('');
     return html;
   }
@@ -697,8 +666,8 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const lim = cap && !soonAll ? 20 : 1e9;
     const fo = F.job === 'fsh' && F.tab !== 'fav';
     const md = modeOf(list);
-    return { on, soon, lim, html: `<h2>${fo ? '지금 낚을 수 있어요' : '지금 떠 있어요'} <span class="pl g">${on.length}</span></h2>${on.length ? tableHtml([{ rows: on.map(x => x[0]) }], now, { mode: md }) : `<div class="card lst"><div class="emp">${fo ? '지금 낚을 수 있는 물고기가 없어요' : '지금 떠 있는 채집물이 없어요'}</div></div>`}
-      <h2>${fo ? '곧 낚을 수 있어요' : '곧 떠요'} <span class="pl">${soon.length}</span></h2>${soon.length ? tableHtml([{ rows: soon.map(x => x[0]), lim }], now, { mode: md, more: soon.length > lim ? `<button type="button" class="more" data-more>${soon.length - lim}개 더 보기</button>` : '' }) : `<div class="card lst"><div class="emp">${fo ? '2시간 안에 기회가 오는 물고기가 없어요' : '2시간 안에 뜨는 채집물이 없어요'}</div></div>`}` };
+    return { on, soon, lim, html: `<h2>${fo ? '지금 낚을 수 있어요' : '지금 떠 있어요'} <span class="pl g">${on.length}</span></h2>${on.length ? listHtml([{ rows: on.map(x => x[0]) }], now, { mode: md, keep: true }) : `<div class="card lst"><div class="emp">${fo ? '지금 낚을 수 있는 물고기가 없어요' : '지금 떠 있는 채집물이 없어요'}</div></div>`}
+      <h2>${fo ? '곧 낚을 수 있어요' : '곧 떠요'} <span class="pl">${soon.length}</span></h2>${soon.length ? listHtml([{ rows: soon.map(x => x[0]), lim }], now, { mode: md, keep: true, more: soon.length > lim ? `<button type="button" class="more" data-more>${soon.length - lim}개 더 보기</button>` : '' }) : `<div class="card lst"><div class="emp">${fo ? '2시간 안에 기회가 오는 물고기가 없어요' : '2시간 안에 뜨는 채집물이 없어요'}</div></div>`}` };
   }
   function draw(anim) {
     if (!root) return;
@@ -727,7 +696,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       const L = all().filter(n => FAV.has(n.id)), LF = [...FAV].filter(i => i >= 2000000);
       let R = [];
       if (LF.length) { if (GL && GL.ready()) R = LF.map(i => GL.byId(i)).filter(Boolean); else if (!glErr) loadGL().then(() => { if (F.tab === 'fav') draw(false); }, () => {}); }
-      html = L.length || LF.length ? (L.length ? sections(L, now, false).html : '') + (R.length ? `<h2>시간 제한 없는 즐겨찾기 <span class="pl">${R.length}</span></h2>${tableHtml([{ rows: R }], now, { mode: 'lg' })}` : LF.length && !(GL && GL.ready()) ? '<div class="card emp">도감 즐겨찾기 불러오는 중…</div>' : '') : '<div class="card emp"><b>아직 즐겨찾기가 없어요</b>목록에서 ☆ 를 누르면 여기에 모여요</div>';
+      html = L.length || LF.length ? (L.length ? sections(L, now, false).html : '') + (R.length ? `<h2>시간 제한 없는 즐겨찾기 <span class="pl">${R.length}</span></h2>${listHtml([{ rows: R }], now, { mode: 'lg' })}` : LF.length && !(GL && GL.ready()) ? '<div class="card emp">도감 즐겨찾기 불러오는 중…</div>' : '') : '<div class="card emp"><b>아직 즐겨찾기가 없어요</b>목록에서 ☆ 를 누르면 여기에 모여요</div>';
     } else {
       const L = all().filter(pass);
       if (!L.length) html = '<div class="card emp"><b>조건에 맞는 채집물이 없어요</b>필터나 검색어를 바꿔 보세요</div>';
@@ -736,7 +705,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
         const g = {}, zc = {}; L.forEach(n => { zc[n.z] = (zc[n.z] || 0) + 1; if (F.nz && !nzOk(F.nz, n.z)) return; (g[n.exp] = g[n.exp] || {}); (g[n.exp][n.z] = g[n.exp][n.z] || []).push(n); });
         const zl = zOrder(Object.keys(zc)).map(z => [z, zc[z]]);
         const md = modeOf(L);
-        html = navWrap('nz', Object.keys(g).length ? Object.keys(g).sort((a, b) => a - b).map(ex => `<h2>${EXP[ex]} <span class="pl">${Object.values(g[ex]).reduce((a, v) => a + v.length, 0)}</span></h2>${tableHtml(zOrder(Object.keys(g[ex])).map(z => ({ head: `<div class="zh" data-zone="${z}">${PIN}<b>${esc(ZO(z).ko)}</b>${ZO(z).region ? `<small>${esc(ZO(z).region.ko)}</small>` : ''}</div>`, rows: g[ex][z] })), now, { mode: md })}`).join('') : '<div class="card emp"><b>이 지역엔 조건에 맞는 채집물이 없어요</b>왼쪽 지역에서 「전체 보기」를 눌러 주세요</div>', zl);
+        html = navWrap('nz', Object.keys(g).length ? Object.keys(g).sort((a, b) => a - b).map(ex => `<h2>${EXP[ex]} <span class="pl">${Object.values(g[ex]).reduce((a, v) => a + v.length, 0)}</span></h2>${listHtml(zOrder(Object.keys(g[ex])).map(z => ({ head: `<div class="zh" data-zone="${z}">${PIN}<b>${esc(ZO(z).ko)}</b>${ZO(z).region ? `<small>${esc(ZO(z).region.ko)}</small>` : ''}</div>`, rows: g[ex][z] })), now, { mode: md, ar: true, sort: true })}`).join('') : '<div class="card emp"><b>이 지역엔 조건에 맞는 채집물이 없어요</b>왼쪽 지역에서 「전체 보기」를 눌러 주세요</div>', zl);
       }
     }
     body.innerHTML = html;
@@ -785,7 +754,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const f = nvOpen ? w.querySelector('.nav .nvzn.on,.nav .nvzn.sel,.nav [data-nvm].on') : w.querySelector('[data-nvopen]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
   // 위쪽 메뉴(58px) + 전체 목록의 시간 눈금(붙어 다님) 만큼 띄워서 머리글이 가려지지 않게
-  const spyOff = () => { const th = (F.tab === 'all' || lgView()) && body.querySelector('.gt thead'); return 58 + (th && th.offsetHeight ? th.offsetHeight : 0) + 8; };
+  const spyOff = () => { const ax = F.tab === 'all' && body.querySelector('.ax'); return 58 + (ax && ax.offsetHeight ? ax.offsetHeight : 0) + 8; };
   function goZone(z) {
     const el = body.querySelector(`[data-zone="${z}"]`); if (!el) { if (lgView()) setNz('z:' + z); return; } // 도감 「확장팩별」은 지역 머리줄이 없어서 그 지역만 보기로
     const top = el.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop - spyOff();
@@ -827,9 +796,12 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     let s = '';
     body.querySelectorAll('[data-id]').forEach(el => {
       const n = rowN(el); if (!n) return; const st = stOf(n, now), sl = el.querySelector('[data-s]'); s += st.on ? '1' : '0';
-      if (sl && sl.hasAttribute('data-tm')) { const [k, t] = tmTxt(st, now); if (sl.textContent !== t) sl.textContent = t; sl.className = 'tm ' + k; el.classList.toggle('now', !!st.on && !st.always); }
-      else if (sl) sl.textContent = sl.hasAttribute('data-short') ? stShort(st, now) : stTxt(st, now);
-      const b = el.querySelector('.bar i'); if (b) b.style.width = (st.f * 100).toFixed(1) + '%';
+      if (sl && sl.hasAttribute('data-big')) {
+        const [k, t, sub] = stParts(st, now), s2 = el.querySelector('[data-s2]');
+        if (sl.textContent !== t) sl.textContent = t; if (sl.className !== 'sl ' + k) sl.className = 'sl ' + k; if (s2 && s2.textContent !== sub) s2.textContent = sub;
+        el.classList.toggle('now', !!st.on && !st.always);
+      }
+      const b = el.querySelector('.bar i'); if (b) { b.style.width = (st.f * 100).toFixed(1) + '%'; b.parentNode.classList.toggle('w', !st.on); }
     });
     // 지금 · 곧 · 즐겨찾기는 떠 있는 것이 바뀌면 다시 그림(구역이 바뀜) · 전체 목록 · 낚시 도감은 위 글자 · 색만 바꿈
     if (s !== sig && F.tab !== 'all' && F.tab !== 'log') { const y = host.scrollTop; draw(false); host.scrollTop = y; }
@@ -977,18 +949,18 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       const ldn = t.closest('[data-ldn]'); if (ldn) { e.stopPropagation(); if (GL) { const id = +ldn.dataset.ldn, on = !GL.isDone(id); GL.setDone(id, on); toast(on ? '채집함으로 표시했어요' : '채집함 표시를 지웠어요'); } return; }
       const lj = t.closest('[data-lj]'); if (lj) { if (F.lj !== lj.dataset.lj) { F.lj = lj.dataset.lj; saveF(); selClear(true); draw(true); } const f = body.querySelector(`[data-lj="${F.lj}"]`); if (f) f.focus({ preventScroll: true }); return; }
       const lg = t.closest('[data-lgf]');
-      if (lg) { const k = lg.dataset.lgf; selClear(true); if (k === 'gm') F.lgm = lg.dataset.v; else if (k === 'x') { F.gx = +lg.dataset.v; F.gnz = ''; } else if (k === 'gc') F.gc = !F.gc; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(k === 'gc' ? '[data-lgf="gc"]' : `[data-lgf="${k}"][data-v="${lg.dataset.v}"]`); if (f) f.focus({ preventScroll: true }); return; }
+      if (lg) { const k = lg.dataset.lgf; selClear(true); if (k === 'gm') F.lgm = lg.dataset.v; else if (k === 'x') { F.gx = togX(F.gx, +lg.dataset.v); F.gnz = ''; } else if (k === 'gc') F.gc = !F.gc; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(k === 'gc' ? '[data-lgf="gc"]' : `[data-lgf="${k}"][data-v="${lg.dataset.v}"]`); if (f) f.focus({ preventScroll: true }); return; }
       if (t.closest('[data-glretry]')) { glErr = null; draw(); return; }
       const ck = t.closest('[data-fck]'); if (ck) { e.stopPropagation(); if (GF) { const id = +ck.dataset.fck, on = !GF.isCaught(id); GF.setCaught(id, on); toast(on ? '잡았다고 표시했어요' : '잡은 표시를 지웠어요'); } return; }
       const lf = t.closest('[data-lf]');
-      if (lf) { const k = lf.dataset.lf; selClear(true); if (k === 'x') { F.lx = +lf.dataset.v; F.lnz = ''; } else if (k === 'lim') F.ll = !F.ll; else if (k === 'big') F.lb = !F.lb; else if (k === 'sc') F.lc = !F.lc; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(k === 'x' ? `[data-lf="x"][data-v="${F.lx}"]` : `[data-lf="${k}"]`); if (f) f.focus({ preventScroll: true }); return; }
+      if (lf) { const k = lf.dataset.lf; selClear(true); if (k === 'x') { F.lx = togX(F.lx, +lf.dataset.v); F.lnz = ''; } else if (k === 'lim') F.ll = !F.ll; else if (k === 'big') F.lb = !F.lb; else if (k === 'sc') F.lc = !F.lc; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(k === 'x' ? `[data-lf="x"][data-v="${lf.dataset.v}"]` : `[data-lf="${k}"]`); if (f) f.focus({ preventScroll: true }); return; }
       const fo = t.closest('[data-fopen]'); if (fo) { if (GF && GF.ready()) openDlg(GF.FID + +fo.dataset.fopen, fo); return; }
       if (t.closest('[data-gcretry]')) { gcErr = null; draw(); return; }
       if (t.closest('[data-gfretry]')) { gfErr = null; draw(); loadGF().then(() => draw(true), () => draw()); return; }
       const fb = t.closest('[data-f]');
       if (fb && fb.dataset.f === 'exp') {
         const v = +fb.dataset.v;
-        if (v < 0) F.exp = []; else { F.exp = F.exp.includes(v) ? F.exp.filter(x => x !== v) : F.exp.concat(v).sort((a, b) => a - b); if (F.exp.length === EXP.length) F.exp = []; }
+        F.exp = togX(F.exp, v);
         saveF(); fb.parentNode.querySelectorAll('.ch').forEach(b => { const x = +b.dataset.v, on = x < 0 ? !F.exp.length : F.exp.includes(x); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
         draw(true); return;
       }
@@ -1018,14 +990,14 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       const zb = t.closest('[data-zoom]');
       if (zb) { const mp = zb.closest('.map'), on = zb.getAttribute('aria-pressed') !== 'true', zz = on ? 2.4 : 1; zb.setAttribute('aria-pressed', on); zb.textContent = on ? '전체 지도' : '확대'; mp.style.setProperty('--z', zz); mp.querySelector('.mi').style.transform = on ? `scale(${zz})` : ''; return; }
       const sk = t.closest('[data-sk]'); if (sk) { const k = sk.dataset.sk, a = lgView() ? ['gsk', 'gsd'] : ['sk', 'sd']; if (F[a[0]] === k) F[a[1]] = -(F[a[1]] || 1); else { F[a[0]] = k; F[a[1]] = 1; } saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const nb = body.querySelector(`[data-sk="${k}"]`); if (nb) try { nb.focus({ preventScroll: true }); } catch (er) {} return; }
-      const rw = t.closest('.row,.ar,tr.gr'); if (rw) openDlg(rw.dataset.id, rw);
+      const rw = t.closest('.gi'); if (rw) openDlg(rw.dataset.id, rw);
     });
     root.addEventListener('keydown', e => {
       if (e.key === 'Escape' && nvOpen) { e.preventDefault(); e.stopPropagation(); nvSheet(false); return; }
       if (e.key === 'Escape' && vOpen()) { e.preventDefault(); e.stopPropagation(); closeVmap(); return; }
       if (e.key === 'Tab' && vOpen()) { const f = [...root.querySelectorAll('.vdlg button')]; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } return; }
       if (e.key === 'Escape' && dlgN) { e.preventDefault(); e.stopPropagation(); closeDlg(); return; }
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.row,.ar,tr.gr')) { e.preventDefault(); openDlg(e.target.dataset.id, e.target); }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.gi')) { e.preventDefault(); openDlg(e.target.dataset.id, e.target); }
       if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fz-c') && GF) { e.preventDefault(); openDlg(GF.FID + +e.target.dataset.fopen, e.target); }
       if (e.key === 'Tab' && dlgN) { const f = [...root.querySelectorAll('.dlg button')]; if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
     });

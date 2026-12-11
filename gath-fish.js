@@ -164,9 +164,11 @@
     const per = EXP.map((t, i) => { const l = D.fish.filter(f => inX(f, i)); return { t, n: l.length, c: l.filter(f => cm[f.id]).length, b: l.filter(f => f.big).length, bc: l.filter(f => f.big && cm[f.id]).length }; });
     const chip = (k, v, t, on) => `<button type="button" class="ch${on ? ' on' : ''}" data-lf="${k}" data-v="${v}" aria-pressed="${!!on}">${t}</button>`;
     const q = (L.q || '').trim().toLowerCase();
-    const P = per[L.x] || per[0];
+    // 확장팩은 여러 개 고르기 (빈 배열 = 전체) · 진행은 고른 확장팩 낚시터의 물고기를 한 번씩만 셈
+    const xs = Array.isArray(L.x) ? L.x : L.x == null || L.x < 0 ? [] : [+L.x], inXs = f => !xs.length || xs.some(i => inX(f, i));
+    const P = xs.length === 1 ? per[xs[0]] : (() => { const l = D.fish.filter(inXs); return { t: xs.length ? xs.map(i => EXP[i]).join(' · ') : '전체', n: l.length, c: l.filter(f => cm[f.id]).length, b: l.filter(f => f.big).length, bc: l.filter(f => f.big && cm[f.id]).length }; })();
     let html = `<div class="card flt fz-flt">${h.pre || ''}
-        <div class="fg"><span>확장팩</span><div class="chs" role="group">${EXP.map((t, i) => chip('x', i, t, L.x === i)).join('')}</div></div>
+        <div class="fg"><span>확장팩</span><div class="chs" role="group" aria-label="확장팩 · 여러 개 고를 수 있어요">${chip('x', -1, '전체', !xs.length)}${EXP.map((t, i) => chip('x', i, t, xs.includes(i))).join('')}</div></div>
         <div class="fg"><span>보기</span><div class="chs" role="group">${chip('lim', 1, '시간 · 날씨 제한만', L.lim)}${chip('big', 1, '터주만', L.big)}</div></div>
         <button type="button" class="fz-sw" data-lf="sc" role="switch" aria-checked="${!!L.sc}"><i class="gsw${L.sc ? ' on' : ''}" aria-hidden="true"><i></i></i><span>잡은 것도 보기</span></button>
         <label class="q"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" data-lq placeholder="물고기 · 낚시터 · 미끼 이름으로 찾기" aria-label="물고기 · 낚시터 · 미끼 이름으로 찾기" value="${esc(L.q || '')}"></label></div>
@@ -178,7 +180,7 @@
     let shown = 0;
     for (const sid of spotIds) {
       const sp = D.spots[sid], z = ZN(sp.z);
-      if (!q && z.exp !== L.x) continue;
+      if (!q && xs.length && !xs.includes(z.exp)) continue;
       for (const fid of sp.f) {
         const f = FB.get(fid); if (!f || !ok(f)) continue;
         if (q) { const e = BY.get(FID + fid); if (!e || !(q.split(/\s+/).every(w => e._s.includes(w) || (sp.ko || '').toLowerCase().includes(w)) || (e._s + (sp.ko || '').toLowerCase()).replace(/\s+/g, '').includes(q.replace(/\s+/g, '')))) continue; }
@@ -192,7 +194,7 @@
     if (L.zf) for (const zid of [...groups.keys()]) if (!L.zf(zid)) { shown -= lastZ.find(x => x[0] === zid)[1]; groups.delete(zid); }
     if (!shown && L.zf && lastZ.length) return html + `<div class="card emp"><b>이 지역엔 보여 줄 물고기가 없어요</b>왼쪽 지역에서 「전체 보기」를 눌러 주세요</div>`;
     if (!shown) return html + `<div class="card emp"><b>${q ? '찾는 물고기가 없어요' : L.sc ? '조건에 맞는 물고기가 없어요' : '이 확장팩은 다 잡았어요'}</b>${q ? '이름을 다시 확인해 주세요' : L.sc ? '보기 조건을 바꿔 보세요' : '「잡은 것도 보기」를 켜면 다시 보여요'}</div>`;
-    // 지역마다 표 하나 · 낚시터는 표 안의 구역 줄 (gath.js h.table)
+    // 지역마다 카드 하나 · 낚시터는 카드 안의 구역 머리 (gath.js h.table)
     html += [...groups].map(([zid, gz]) => { const z = ZN(zid); return `<h2 data-zone="${zid}">${esc(z.ko || z.en)}${z.region ? ` <span class="fz-rg">${esc(z.region.ko || z.region.en)}</span>` : ''}${q ? ` <span class="pl">${EXP[z.exp] || ''}</span>` : ''}</h2>${h.table ? h.table([...gz].map(([sid, l]) => { const sp = D.spots[sid]; return { head: `<b>${esc(sp.ko || sp.en)}</b><span class="fz-xy">X ${sp.x.toFixed(1)} Y ${sp.y.toFixed(1)} · Lv ${sp.lv}</span>`, rows: l.map(f => atSpot(BY.get(FID + f.id), sid)).filter(Boolean) }; })) : `<div class="card fz-zn">${[...gz].map(([sid, l]) => {
       const sp = D.spots[sid];
       return `<div class="zn">${esc(sp.ko || sp.en)} <span class="fz-xy">X ${sp.x.toFixed(1)} Y ${sp.y.toFixed(1)} · Lv ${sp.lv}</span></div><div class="fz-grid">${l.map(f => cardHtml(f, sid, cm, h)).join('')}</div>`;
