@@ -21,7 +21,7 @@
   window.JAM_AUTH_URL = BASE;
   if (!BASE) { // 꺼짐: 예전 그대로
     window.JamAuth = { active: false, ready: true, can: () => 'w', scope: () => 'all', fixTab: (a, t) => t, fixFight() {}, isAdmin: () => false,
-      seeScore: () => true, seeAll: () => true, myName: () => '', isMe: () => false, isOwner: () => false, setCtx() {}, ctx: () => null, squadKeys: () => null, legacyKey: () => null, syncGroups: async () => null, roleIn: () => null };
+      seeScore: () => true, seeAll: () => true, myName: () => '', isMe: () => false, isOwner: () => false, setCtx() {}, ctx: () => null, squadKeys: () => null, legacyKey: () => null, syncGroups: async () => null, roleIn: () => null, squads: () => ({}), groups: () => [], seedOk: () => false };
     return;
   }
 
@@ -280,7 +280,7 @@ html.jauth-gated body{overflow:hidden}
 .ja-card input,.ja-card select,dialog.jauth-d select{width:100%;height:40px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:14.5px;color:var(--ink);background:#fff;outline:0;transition:border-color .15s,box-shadow .15s}
 .ja-card input:focus,.ja-card select:focus{border-color:#b9a9f5;box-shadow:0 0 0 3px rgba(109,79,224,.14)}
 .ja-card select,dialog.jauth-d select{appearance:none;-webkit-appearance:none;padding-right:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b6585' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") right 11px center/10px no-repeat;cursor:pointer}
-.ja-pair{display:flex;gap:6px}.ja-pair select{width:108px;flex:none}
+.ja-pair{display:flex;gap:6px}.ja-pair select{width:108px;flex:none}.ja-pair .ja-dd{width:108px;flex:none}
 .ja-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .ja-btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.85);font:inherit;font-size:14px;font-weight:700;line-height:1;color:var(--ink);cursor:pointer;white-space:nowrap;transition:transform .15s,box-shadow .15s,background .15s}
 .ja-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px -8px rgba(60,40,140,.35)}
@@ -388,8 +388,21 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-size:13.5px}
 .ja-empty{padding:26px 10px;text-align:center;color:var(--sub);font-size:13.5px}
 @media (max-width:760px){.ja-tabs{order:3;flex:1 1 100%}.ja-mx th:first-child,.ja-mx td:first-child{position:sticky;left:0;z-index:1;background:#fcfbff}.ja-mx tr.g td:first-child{background:#f6f3ff}.ja-people{grid-template-columns:minmax(0,1fr)}.ja-ah{padding:12px 12px 10px}.ja-ab{padding:12px 10px 26px}.ja-sec{padding:12px}.ja-tri button{width:30px}.ja-mx td:first-child{min-width:150px}.ja-t th,.ja-t td{padding:7px 6px}}
-@media (max-width:420px){.ja-card{padding:18px 16px}.ja-pair select{width:96px}}
+@media (max-width:420px){.ja-card{padding:18px 16px}.ja-pair select{width:96px}.ja-pair .ja-dd{width:96px}}
 
+.ja-dd{position:relative;min-width:0}
+.ja-dd .ja-ddsrc{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;left:0;top:0}
+.ja-ddb{all:unset;box-sizing:border-box;width:100%;height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 0 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.8);font:inherit;font-size:14.5px;font-weight:500;letter-spacing:-.01em;color:var(--ink);cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.ja-ddb svg{color:var(--sub);transition:transform .2s}
+.ja-ddb:hover{background:#fff}
+.ja-ddb:focus-visible,.ja-dd.on .ja-ddb{border-color:#b9a9f5;box-shadow:0 0 0 3px rgba(109,79,224,.14)}
+.ja-dd.on .ja-ddb svg{transform:rotate(180deg)}
+.ja-ddl{position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:100%;box-sizing:border-box;padding:5px;border-radius:14px;background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 18px 40px -18px rgba(40,30,110,.5),inset 0 1px 0 #fff;opacity:0;transform:translateY(-4px) scale(.98);transform-origin:top right;pointer-events:none;transition:opacity .15s,transform .18s}
+.ja-dd.on .ja-ddl{opacity:1;transform:none;pointer-events:auto}
+.ja-ddl button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;height:34px;padding:0 10px 0 11px;border-radius:9px;font:inherit;font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--ink);cursor:pointer;white-space:nowrap}
+.ja-ddl button:hover,.ja-ddl button:focus-visible{background:rgba(109,79,224,.1)}
+.ja-ddl button[aria-selected=true]{color:var(--pri)}
+.ja-ddl button i{font-style:normal;font-size:12px;font-weight:800}
 /* 대문(로그인 · 가입): 색 있는 글래스 · 바깥 블러 유지 */
 .jgate .ja-card{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.85);box-shadow:0 30px 70px -30px rgba(40,30,110,.5),inset 0 1px 0 #fff}
 .jgate .ja-kick{margin:2px 0 12px;font-size:12.5px;font-weight:600;letter-spacing:-.01em;color:var(--pri)}
@@ -426,11 +439,36 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       gateEl = document.createElement('div'); gateEl.className = 'jauth jgate'; // .jgate: 공유 링크(review-share.js)가 대문이 닫힐 때까지 기다림
       gateEl.setAttribute('role', 'dialog'); gateEl.setAttribute('aria-modal', 'true'); gateEl.setAttribute('aria-label', '로그인');
       document.body.appendChild(gateEl); document.documentElement.classList.add('jauth-gated');
-      requestAnimationFrame(() => gateEl.classList.add('in'));
     }
     gateEl.innerHTML = html;
+    // 글꼴: 쓰는 글자 조각을 먼저 받아 두고 보여 줌 (기본 글꼴로 깜빡였다 돌아오는 것 막기)
+    { const g0 = gateEl, first = !g0.classList.contains('in'), card = g0.querySelector('.ja-card'), txt = (html.replace(/<[^>]+>/g, ' ') + ' ' + (html.match(/placeholder="[^"]*"/g) || []).join(' ') + ' 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@·').replace(/\s+/g, ' ');
+      const ld = document.fonts && document.fonts.load ? Promise.race([Promise.all(['500', '600', '700', '800'].map(w => document.fonts.load(`${w} 14px "Pretendard Variable"`, txt).catch(() => {}))), new Promise(r => setTimeout(r, 1200))]) : Promise.resolve();
+      if (!first && card) card.style.opacity = '0';
+      ld.then(() => requestAnimationFrame(() => { if (first) g0.classList.add('in'); if (card) { card.style.transition = 'opacity .18s'; card.style.opacity = ''; } })); }
+    gateEl.querySelectorAll('select[name=server]').forEach(ddEnhance);
     const f = gateEl.querySelector('input:not([type=hidden])'); if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) {} }, 60);
     return gateEl;
+  }
+  // 서버 고르기: 기본 select 대신 유리 드롭다운 (값은 숨긴 select에 그대로)
+  function ddEnhance(sel) {
+    if (sel._dd) return; sel._dd = 1; sel.classList.add('ja-ddsrc'); sel.tabIndex = -1;
+    const w = document.createElement('div'); w.className = 'ja-dd'; sel.parentNode.insertBefore(w, sel); w.appendChild(sel);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ja-ddb'; b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', '서버');
+    const L = document.createElement('div'); L.className = 'ja-ddl'; L.setAttribute('role', 'listbox');
+    const opts = [...sel.options].map(o => o.value || o.textContent);
+    const paint = () => { b.innerHTML = `<span>${esc(sel.value)}</span><svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
+      L.innerHTML = opts.map(v => `<button type="button" role="option" data-v="${esc(v)}" aria-selected="${v === sel.value}"><span>${esc(v)}</span>${v === sel.value ? '<i aria-hidden="true">✓</i>' : ''}</button>`).join(''); };
+    const open = on => { w.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); if (on) { const c = L.querySelector('[aria-selected=true]') || L.firstChild; c && c.focus({ preventScroll: true }); } };
+    const pick = v => { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); paint(); open(false); b.focus({ preventScroll: true }); };
+    b.addEventListener('click', () => open(!w.classList.contains('on')));
+    b.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(true); } });
+    L.addEventListener('click', e => { const o = e.target.closest('[data-v]'); if (o) pick(o.dataset.v); });
+    L.addEventListener('keydown', e => { const it = [...L.children], i = it.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); (it[i + 1] || it[0]).focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); (it[i - 1] || it[it.length - 1]).focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); open(false); b.focus(); } else if (e.key === 'Tab') open(false); });
+    document.addEventListener('pointerdown', e => { if (!w.contains(e.target)) open(false); }, true);
+    paint(); w.appendChild(b); w.appendChild(L);
   }
   const srvSel = (v, cls) => `<select name="server" class="${cls || ''}" aria-label="서버">${SERVERS.map(s => `<option${s === v ? ' selected' : ''}>${s}</option>`).join('')}</select>`;
   function busy(form, on) { form.querySelectorAll('button').forEach(b => { b.disabled = on; }); }
@@ -438,7 +476,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     const g = gateOpen(`<form class="ja-card" autocomplete="on" novalidate>
       <div class="ja-kick">에오르제아의 수호자들 모여라</div><h2>로그인</h2>
       <label class="ja-l" for="ja-nick">닉네임 @ 서버</label>
-      <div class="ja-pair"><input id="ja-nick" name="nick" autocomplete="username" maxlength="20" placeholder="게임 캐릭터 이름" value="${esc(st.nick || '')}">${srvSel(st.server || SERVERS[0])}</div>
+      <div class="ja-pair"><input id="ja-nick" name="nick" autocomplete="username" maxlength="20" placeholder="게임 캐릭터 이름" value="${esc(st.nick || '')}">${srvSel(st.server || '초코보')}</div>
       <label class="ja-l" for="ja-pw">비밀번호</label><input id="ja-pw" name="pw" type="password" autocomplete="current-password" maxlength="72">
       <p class="ja-err" aria-live="polite">${esc(msg || '')}</p>
       <div class="ja-row" style="margin-top:6px"><button type="submit" class="ja-btn pri">로그인</button><button type="button" class="ja-btn" data-go="signup">가입 신청</button></div>
@@ -457,7 +495,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     const g = gateOpen(`<form class="ja-card" autocomplete="on" novalidate>
       <div class="ja-kick">에오르제아의 수호자들 모여라</div><h2>가입 신청</h2><p class="ja-note">주인이 수락해야 들어올 수 있어요.</p>
       <label class="ja-l" for="ja-snick">닉네임 (게임 캐릭터 이름)</label><input id="ja-snick" name="nick" autocomplete="username" maxlength="20" value="${esc(st.nick || '')}">
-      <label class="ja-l" for="ja-ssrv">서버</label>${srvSel(st.server || SERVERS[0]).replace('<select', '<select id="ja-ssrv"')}
+      <label class="ja-l" for="ja-ssrv">서버</label>${srvSel(st.server || '초코보').replace('<select', '<select id="ja-ssrv"')}
       <label class="ja-l" for="ja-spw">비밀번호 <span style="font-weight:500">(8자 이상)</span></label><input id="ja-spw" name="pw" type="password" autocomplete="new-password" maxlength="72">
       <label class="ja-l" for="ja-spw2">비밀번호 확인</label><input id="ja-spw2" name="pw2" type="password" autocomplete="new-password" maxlength="72">
       <label class="ja-l" for="ja-memo">자유롭게 한마디 <span style="font-weight:500">(선택)</span></label><input id="ja-memo" name="memo" maxlength="60" placeholder="예: 공대 지인">
