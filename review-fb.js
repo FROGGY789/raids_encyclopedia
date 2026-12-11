@@ -763,7 +763,7 @@
       if (!ov.isConnected) return;
       const L = F.A && F.A.N ? slides(S, F.A, api) : ['<h2 style="margin:auto">트라이 기록을 못 읽었어요</h2>'];
       N = L.length; stage.innerHTML = L.map(h => `<div class="sl">${h}</div>`).join('');
-      ov.querySelector('.dots').innerHTML = L.map((_, k) => `<i data-k="${k}" title="${k + 1}번째 슬라이드"></i>`).join(''); ov.querySelectorAll('.dots i').forEach(d => d.addEventListener('click', ev => { ev.stopPropagation(); go(+d.dataset.k); }));
+      ov.querySelector('.dots').innerHTML = L.map((_, k) => `<i data-k="${k}"></i>`).join(''); ov.querySelectorAll('.dots i').forEach(d => d.addEventListener('click', ev => { ev.stopPropagation(); go(+d.dataset.k); }));
       rpBind(stage, S, api, ov); g3dBind(stage, api.zoneOf(S));
       requestAnimationFrame(() => go(0));
     });

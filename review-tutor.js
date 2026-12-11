@@ -862,7 +862,7 @@
       let x = t.replace(/「([^」<>]{1,24})」/g, (q, n) => { const e = m.get(n);
         if (e) { const im = U.icon(S, e.g, e.ic); return `<span class="skn" data-ska="${e.g}" data-n="${n}" data-j1 data-jtip="${U.esc(skTip(e.g, n))}">${im ? im.replace('<img ', '<img class="skim" ') : ''}「${n}」</span>`; }
         const f = bossOf(S, n); return f ? `<span class="bsn" data-bsk="${n}" data-z="${z}" data-j1 data-jtip="${U.esc(bsTip(f, n))}">「${n}」</span>` : q; });
-      if (rp) x = x.replace(/(^|[^\d:~])(\d{1,2}):(\d{2})(?=\s*(?:<span class="(?:bsn|skn)"|「))/g, (q, p0, mm, ss) => `${p0}<button type="button" class="tpl" data-rpt="${Math.max(0, (+mm * 60 + +ss) * 1000 - 3000)}" title="이 순간 3D 리플레이">▶ ${mm}:${ss}</button>`);
+      if (rp) x = x.replace(/(^|[^\d:~])(\d{1,2}):(\d{2})(?=\s*(?:<span class="(?:bsn|skn)"|「))/g, (q, p0, mm, ss) => `${p0}<button type="button" class="tpl" data-rpt="${Math.max(0, (+mm * 60 + +ss) * 1000 - 3000)}">▶ ${mm}:${ss}</button>`);
       return '>' + x + '<'; });
   }
   // 말풍선 글 (사이트 공통 유리 말풍선이 data-jtip을 읽음)
@@ -899,7 +899,7 @@
   function deck(S, R) {
     R0 = R; const D = [], me = U.esc(R.me), job = U.esc(U.jobKo(R.job)), g = R.grade;
     const zone = U.esc(U.zoneOf(S)), nm = g => U.abName(S, g);
-    const evc = (t, title, sub, c) => `<div class="tp-evc" style="--c:${c}"><button type="button" class="tp-evt" data-rpt="${Math.max(0, t - 3000)}" title="이 순간 3D 리플레이">▶ ${U.mmss(t)}</button><div><b>${U.esc(title)}</b>${sub ? `<span>${U.esc(sub)}</span>` : ''}</div></div>`;
+    const evc = (t, title, sub, c) => `<div class="tp-evc" style="--c:${c}"><button type="button" class="tp-evt" data-rpt="${Math.max(0, t - 3000)}">▶ ${U.mmss(t)}</button><div><b>${U.esc(title)}</b>${sub ? `<span>${U.esc(sub)}</span>` : ''}</div></div>`;
     // 0. 여는 장 (표지)
     { const rp = S.opt && S.opt.replay, rl = S.opt && S.opt.ril && S.opt.ril.list, k = rp && rl ? rl.findIndex(q => String(q.id) === String(rp.id)) : -1;
       const day = rp && rp.start ? new Date(rp.start).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) : '';
@@ -940,7 +940,7 @@
     // 4. 분야별
     // ① 기믹
     const groups = []; R.mech.forEach(m => { const x = groups.find(q => q.n === m.n && q.k === m.k); if (x) x.L.push(m); else groups.push({ n: m.n, k: m.k, L: [m] }); });
-    D.push({ html: groups.length ? `<div class="tp-kick" style="color:${CATN.mech[2]}">① 기믹·이동</div><h2>피할 수 있던 것 ${R.mech.length}번</h2><p class="tp-sub" style="color:#4a4658;font-weight:700">기술 이름에 마우스를 올리면 공략 설명 · ▶ 시간을 누르면 그 순간 리플레이</p><div class="tp-mc${groups.length === 1 ? ' one' : ''}" style="--n:${Math.min(groups.length, 2)}">${groups.map(x => `<div class="tp-mci"><em>${x.L.length}<small>번</small></em><div><b>${U.esc(x.k === 'vuln' ? `디버프 「${x.n}」` : x.k === 'carry' ? `내 「${x.n}」에 남이 휘말림` : `「${x.n}」`)}</b><p class="tp-mct">${x.L.map(m => `<button type="button" class="tp-evt" data-rpt="${Math.max(0, m.t - 3000)}" title="이 순간 3D 리플레이">▶ ${U.mmss(m.t)}</button>`).join('')}</p>${groups.length === 1 ? '<p class="tp-mch">이렇게 피해요</p>' : ''}${pts(mHow(S, x.n, groups.length === 1 ? 4 : 2), 4)}</div></div>`).join('')}</div>` : good('① 기믹·이동', CATN.mech[2], '기믹 실수 0번', '장판·징·디버프 처리 깔끔했음') });
+    D.push({ html: groups.length ? `<div class="tp-kick" style="color:${CATN.mech[2]}">① 기믹·이동</div><h2>피할 수 있던 것 ${R.mech.length}번</h2><p class="tp-sub" style="color:#4a4658;font-weight:700">기술 이름에 마우스를 올리면 공략 설명 · ▶ 시간을 누르면 그 순간 리플레이</p><div class="tp-mc${groups.length === 1 ? ' one' : ''}" style="--n:${Math.min(groups.length, 2)}">${groups.map(x => `<div class="tp-mci"><em>${x.L.length}<small>번</small></em><div><b>${U.esc(x.k === 'vuln' ? `디버프 「${x.n}」` : x.k === 'carry' ? `내 「${x.n}」에 남이 휘말림` : `「${x.n}」`)}</b><p class="tp-mct">${x.L.map(m => `<button type="button" class="tp-evt" data-rpt="${Math.max(0, m.t - 3000)}">▶ ${U.mmss(m.t)}</button>`).join('')}</p>${groups.length === 1 ? '<p class="tp-mch">이렇게 피해요</p>' : ''}${pts(mHow(S, x.n, groups.length === 1 ? 4 : 2), 4)}</div></div>`).join('')}</div>` : good('① 기믹·이동', CATN.mech[2], '기믹 실수 0번', '장판·징·디버프 처리 깔끔했음') });
     groups.filter(x => (x.k === 'hit' || x.k === 'spl') && !done.has('hit:' + x.n)).slice(0, 2).forEach(x => { const m = x.L[0], mm = miniMap(S, m); evSlide('① 기믹·이동', `${U.mmss(m.t)} 「${x.n}」 ${x.k === 'spl' ? '휘말림' : '피격'}`, CATN.mech[2], mm ? mm.lines : [], howCard(S, x.n), { k: 'mech', m }); });
     // ② 외생기
     const M = R.mit, ok = M.rows.filter(r => r.st === 'mine').length, pa = M.rows.filter(r => r.st === 'party').length, no = M.rows.filter(r => r.st === 'none' && !r.weak).length;
@@ -1143,9 +1143,9 @@
     if (!document.getElementById('tp-css')) { const st = document.createElement('style'); st.id = 'tp-css'; st.textContent = PCSS; document.head.appendChild(st); }
     const D = D0 || deck(S, R); D.forEach(d => { d.html = skx(S, d.html, { rp: !D0 }); }); const host = (S.el && S.el.closest('dialog')) || document.body;
     const ov = document.createElement('div'); ov.className = 'tppt'; ov.tabIndex = -1;
-    const SIDE = D.G ? `<nav class="tp-side" aria-label="피드백 순서"><h6>피드백 순서</h6>${D.G.map((g, k) => `<button type="button" data-jump="${g.jump}" data-to="${g.to + 1}" style="--c:${g.c}" title="${U.esc(g.what)}"><i>${k + 1}</i><span>${U.esc(g.step)}</span></button>`).join('')}</nav>` : '';
-    ov.innerHTML = `<i class="tp-hint l" aria-hidden="true" title="피드백 순서">»</i><i class="tp-hint b"></i><div class="tp-stage">${SIDE}<div class="tp-deck">${D.map((d, i) => `<section class="tp-sl ${d.cls || ''}${i ? '' : ' cur'}">${d.html}</section>`).join('')}</div></div>
-      <div class="tp-bar"><button type="button" class="tp-x" title="닫기 (Esc)">✕ 닫기</button><button type="button" class="tp-p" title="이전 (←)">‹</button><div class="tp-dots">${D.map((d, i) => `<i data-go="${i}" class="${d.rp ? 'rp' : ''}" title="${i + 1}${d.rp ? ' · 리플레이 장면' : ''}"></i>`).join('')}</div><span class="tp-pg"></span><button type="button" class="tp-n" title="다음 (→)">›</button><button type="button" class="tp-f" title="전체 화면 (F)">⛶</button></div>`;
+    const SIDE = D.G ? `<nav class="tp-side" aria-label="피드백 순서"><h6>피드백 순서</h6>${D.G.map((g, k) => `<button type="button" data-jump="${g.jump}" data-to="${g.to + 1}" style="--c:${g.c}"><i>${k + 1}</i><span>${U.esc(g.step)}</span></button>`).join('')}</nav>` : '';
+    ov.innerHTML = `<i class="tp-hint l" aria-hidden="true">»</i><i class="tp-hint b"></i><div class="tp-stage">${SIDE}<div class="tp-deck">${D.map((d, i) => `<section class="tp-sl ${d.cls || ''}${i ? '' : ' cur'}">${d.html}</section>`).join('')}</div></div>
+      <div class="tp-bar"><button type="button" class="tp-x" title="닫기 (Esc)">✕ 닫기</button><button type="button" class="tp-p" title="이전 (←)">‹</button><div class="tp-dots">${D.map((d, i) => `<i data-go="${i}" class="${d.rp ? 'rp' : ''}"></i>`).join('')}</div><span class="tp-pg"></span><button type="button" class="tp-n" title="다음 (→)">›</button><button type="button" class="tp-f" title="전체 화면 (F)">⛶</button></div>`;
     host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on')); ov.focus();
     // 메뉴·버튼 줄은 평소 접어 두고 가장자리에 마우스를 대면 올라옴
     ov.addEventListener('mousemove', e => { const r = ov.getBoundingClientRect(); ov.classList.toggle('showbar', e.clientY > r.bottom - 70 || !!e.target.closest('.tp-bar')); ov.classList.toggle('showside', e.clientX < r.left + 48 || !!e.target.closest('.tp-side')); });
