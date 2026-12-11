@@ -37,10 +37,10 @@
 .jh-bub.on.mv{transition:opacity .16s;will-change:transform}
 .jh-bub svg{position:absolute;left:0;top:0;overflow:visible}
 .jh-bub span{position:relative;display:block;padding:12px 20px 11px;white-space:nowrap;font:800 19px/1.15 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.02em;color:#10244a}
-.jh-bub.long span{white-space:normal;max-width:min(380px,calc(100vw - 40px));padding:11px 16px 10px;font:650 14px/1.55 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+.jh-bub.long span{white-space:normal;max-width:min(380px,calc(100vw - 40px));padding:8px 13px 8px;font:600 12.5px/1.5 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
 .jh-bub.mid span{padding:9px 15px 8px;font:750 15px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
-.jh-bub.sm span{padding:6px 13px 7px;font:750 13.5px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
-.jh-bub.one span{padding:9px 15px 8px;font:750 15px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif;max-width:min(720px,calc(100vw - 40px));overflow:hidden;text-overflow:ellipsis}
+.jh-bub.sm span{padding:5px 11px 6px;font:700 12.5px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
+.jh-bub.one span{padding:5px 11px 6px;font:700 12.5px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif;max-width:min(720px,calc(100vw - 40px));overflow:hidden;text-overflow:ellipsis}
 @media(hover:none){.jh-bub{display:none}}
 @media(max-width:560px){.jh-cards{gap:22px 26px;max-width:340px}.jh-card{width:min(36vw,150px)}}
 /* 카드 → 화면 전체 */
@@ -179,11 +179,12 @@ html.jh-pad body{padding-top:0}
   (function tips() {
     if (!window.matchMedia || !matchMedia('(hover: hover)').matches) return;
     let cur = null;
+    const OBV = /^(닫기|닫기 ?\(Esc\)|창 닫기|목록으로|뒤로|삭제|지우기|이전|다음|이전 \(←\)|다음 \(→\)|전체 ?화면( \(F\))?|전체보기|장바구니|튜토리얼|내 계정|보기 설정|효과음 볼륨|지난주|파티창 접기\/펴기|눌러서 바로 가기|눌러서 자세히|클릭하면 공개|접기|펼치기|열기|확인|취소)$/;
     const take = el => { const t = el.getAttribute('title'); if (t != null) { if (t) el.setAttribute('data-jtip', t); el.removeAttribute('title'); } return el.getAttribute('data-jtip') || ''; };
-    document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[title],[data-jtip]'); if (!el || el.closest('.jh')) { if (cur) { cur = null; bub(null); } return; } cur = el; const t = take(el), nz = x => String(x || '').replace(/[\s·…:]+/g, ''); if (!t || nz(el.textContent) === nz(t)) { cur = null; bub(null); } else bub(t, e.clientX, e.clientY, el.hasAttribute('data-j1') ? 'one' : el.hasAttribute('data-jsm')); }, true);
+    document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[title],[data-jtip]'); if (!el || el.closest('.jh')) { if (cur) { cur = null; bub(null); } return; } cur = el; const t = take(el), nz = x => String(x || '').replace(/[\s·…:]+/g, ''); if (!t || OBV.test(t.trim()) || nz(el.textContent) === nz(t) || nz(el.getAttribute('aria-label')) === nz(t)) { cur = null; bub(null); } else bub(t, e.clientX, e.clientY, el.hasAttribute('data-j1') ? 'one' : true); }, true);
     // 마우스를 따라갈 때는 한 화면에 한 번만 그림(requestAnimationFrame) + 통통 튀는 이동 효과는 끔 → 칸이 많은 표에서도 안 끌림
     let mvE = null, mvR = 0;
-    const mvRun = () => { mvR = 0; const e = mvE; if (!cur || !e) return; if (!cur.isConnected || !cur.contains(e.target)) { cur = null; bub(null); return; } const t = take(cur); if (!t) { bub(null); return; } if (bubEl && bubEl.classList.contains('on')) bubEl.classList.add('mv'); bub(t, e.clientX, e.clientY, cur.hasAttribute('data-j1') ? 'one' : cur.hasAttribute('data-jsm')); };
+    const mvRun = () => { mvR = 0; const e = mvE; if (!cur || !e) return; if (!cur.isConnected || !cur.contains(e.target)) { cur = null; bub(null); return; } const t = take(cur); if (!t) { bub(null); return; } if (bubEl && bubEl.classList.contains('on')) bubEl.classList.add('mv'); if (OBV.test(t.trim())) { bub(null); return; } bub(t, e.clientX, e.clientY, cur.hasAttribute('data-j1') ? 'one' : true); };
     document.addEventListener('pointermove', e => { if (!cur || e.pointerType !== 'mouse') return; mvE = e; if (!mvR) mvR = requestAnimationFrame(mvRun); }, true);
     // 누르면(다른 화면·새 창으로 넘어가는 버튼 포함) 말풍선을 바로 닫음 · 화면이 바뀌거나 숨겨져도 닫음
     const hide = () => { if (cur || (bubEl && bubEl.classList.contains('on'))) { cur = null; bub(null); } };
