@@ -56,8 +56,15 @@
   const spec = e => { const z = ZN(e.sp.z), wr = z.wr != null && D.wr[z.wr]; return { t: e.s.t || null, w: e.s.w || null, pw: e.s.pw || null, wr: wr || [[0, 100]] }; };
   const known = e => !((e.s.w || e.s.pw) && !(ZN(e.sp.z).wr != null && D.wr[ZN(e.sp.z).wr]));
   function wins(e, now, k) { const g = GA(); if (!g || !known(e)) return []; return g.fishWins(spec(e), now, k); }
+  // 다음 기회는 그 창이 끝날 때까지 바뀌지 않으므로 기억해 둠 (정렬 · 1초마다 고침이 날씨 계산을 되풀이하지 않게)
+  const WC = new Map();
+  function nextWin(e, now) {
+    const k = e.id + ':' + (e.sp_id != null ? e.sp_id : e.s && e.s.s), c = WC.get(k);
+    if (c && c.at <= now && (c.w ? now < c.w[1] : now - c.at < 600e3)) return c.w;
+    const w = wins(e, now, 1)[0] || null; WC.set(k, { w, at: now }); return w;
+  }
   function stOf(e, now) {
-    const w = wins(e, now, 1)[0];
+    const w = nextWin(e, now);
     if (!w) return { on: false, a: Infinity, b: Infinity, f: 0, none: true };
     if (w[0] <= now) return { on: true, a: w[0], b: w[1], f: (w[1] - now) / (w[1] - w[0]) };
     return { on: false, a: w[0], b: w[1], f: Math.max(0, Math.min(1, 1 - (w[0] - now) / (2 * 3600e3))) };
@@ -155,30 +162,37 @@
   /* ---------- 🎣 낚시 도감 ---------- */
   // L: { x: 확장팩, lim: 시간·날씨만, big: 터주만, sc: 잡은 것도 보기, q: 검색 }
   let lastZ = [];
+  // 확장팩은 여러 개 고르기 (빈 배열 = 전체)
+  const xsOf = L => Array.isArray(L.x) ? L.x : L.x == null || L.x < 0 ? [] : [+L.x];
+  // 확장팩별 집계: 그 확장팩 낚시터에 나오는 물고기를 모두 셈 (목록과 같은 기준) · 여러 개면 한 번씩만
+  const inX = (f, i) => f.s.some(c => { const sp = D.spots[c.s]; return sp && ZN(sp.z).exp === i; }) || (f.exp === i && !f.s.some(c => D.spots[c.s]));
+  function progHtml(L) {
+    const g = GA(), cm = g ? g.caughtMap() : {}, xs = xsOf(L), l = D.fish.filter(f => !xs.length || xs.some(i => inX(f, i)));
+    const P = { t: xs.length ? xs.map(i => EXP[i]).join(' · ') : '전체', n: l.length, c: l.filter(f => cm[f.id]).length, b: l.filter(f => f.big).length, bc: l.filter(f => f.big && cm[f.id]).length };
+    return `<div class="card fz-pg"><div class="fz-pr"><b>${P.t} 도감 <span data-pgn>${P.c} / ${P.n}</span></b><div class="fz-bar" role="progressbar" aria-label="${P.t} 도감 진행" aria-valuemin="0" aria-valuemax="${P.n}" aria-valuenow="${P.c}"><i style="width:${P.n ? (P.c / P.n * 100).toFixed(1) : 0}%"></i></div><span class="fz-bg">터주 ${P.bc} / ${P.b}</span></div></div>`;
+  }
   function logHtml(L, h) {
     lastZ = [];
     if (!D) return '';
     const g = GA(), cm = g ? g.caughtMap() : {};
-    // 확장팩별 집계: 그 확장팩 낚시터에 나오는 물고기를 모두 셈 (목록과 같은 기준)
-    const inX = (f, i) => f.s.some(c => { const sp = D.spots[c.s]; return sp && ZN(sp.z).exp === i; }) || (f.exp === i && !f.s.some(c => D.spots[c.s]));
-    const per = EXP.map((t, i) => { const l = D.fish.filter(f => inX(f, i)); return { t, n: l.length, c: l.filter(f => cm[f.id]).length, b: l.filter(f => f.big).length, bc: l.filter(f => f.big && cm[f.id]).length }; });
     const chip = (k, v, t, on) => `<button type="button" class="ch${on ? ' on' : ''}" data-lf="${k}" data-v="${v}" aria-pressed="${!!on}">${t}</button>`;
     const q = (L.q || '').trim().toLowerCase();
-    const P = per[L.x] || per[0];
+    const xs = xsOf(L);
     let html = `<div class="card flt fz-flt">${h.pre || ''}
-        <div class="fg"><span>확장팩</span><div class="chs" role="group">${EXP.map((t, i) => chip('x', i, t, L.x === i)).join('')}</div></div>
+        <div class="fg"><span>확장팩</span><div class="chs" role="group" aria-label="확장팩 · 여러 개 고를 수 있어요">${chip('x', -1, '전체', !xs.length)}${EXP.map((t, i) => chip('x', i, t, xs.includes(i))).join('')}</div></div>
         <div class="fg"><span>보기</span><div class="chs" role="group">${chip('lim', 1, '시간 · 날씨 제한만', L.lim)}${chip('big', 1, '터주만', L.big)}</div></div>
-        <button type="button" class="fz-sw" data-lf="sc" role="switch" aria-checked="${!!L.sc}"><i class="gsw${L.sc ? ' on' : ''}" aria-hidden="true"><i></i></i><span>잡은 것도 보기</span></button>
+        <button type="button" class="fz-sw" data-lf="sc" role="switch" aria-checked="${!!L.sc}"${L.co ? ' hidden' : ''}><i class="gsw${L.sc ? ' on' : ''}" aria-hidden="true"><i></i></i><span>잡은 것도 보기</span></button>
+        <button type="button" class="fz-sw" data-lf="co" role="switch" aria-checked="${!!L.co}"><i class="gsw${L.co ? ' on' : ''}" aria-hidden="true"><i></i></i><span>잡은 것만 보기</span></button>
         <label class="q"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" data-lq placeholder="물고기 · 낚시터 · 미끼 이름으로 찾기" aria-label="물고기 · 낚시터 · 미끼 이름으로 찾기" value="${esc(L.q || '')}"></label></div>
-      <div class="card fz-pg"><div class="fz-pr"><b>${P.t} 도감 <span data-pgn>${P.c} / ${P.n}</span></b><div class="fz-bar" role="progressbar" aria-label="${P.t} 도감 진행" aria-valuemin="0" aria-valuemax="${P.n}" aria-valuenow="${P.c}"><i style="width:${P.n ? (P.c / P.n * 100).toFixed(1) : 0}%"></i></div><span class="fz-bg">터주 ${P.bc} / ${P.b}</span></div></div>`;
+      ${progHtml(L)}`;
     // 낚시터별로 (검색어가 있으면 모든 확장팩에서)
-    const ok = f => (!L.lim || f.s.some(limS)) && (!L.big || f.big) && (L.sc || !cm[f.id]);
+    const ok = f => (!L.lim || f.s.some(limS)) && (!L.big || f.big) && (L.co ? !!cm[f.id] : L.sc || !cm[f.id]);
     const groups = new Map(); // zone → spot → [fish]
     const spotIds = Object.keys(D.spots).map(Number).sort((a, b) => a - b);
     let shown = 0;
     for (const sid of spotIds) {
       const sp = D.spots[sid], z = ZN(sp.z);
-      if (!q && z.exp !== L.x) continue;
+      if (!q && xs.length && !xs.includes(z.exp)) continue;
       for (const fid of sp.f) {
         const f = FB.get(fid); if (!f || !ok(f)) continue;
         if (q) { const e = BY.get(FID + fid); if (!e || !(q.split(/\s+/).every(w => e._s.includes(w) || (sp.ko || '').toLowerCase().includes(w)) || (e._s + (sp.ko || '').toLowerCase()).replace(/\s+/g, '').includes(q.replace(/\s+/g, '')))) continue; }
@@ -191,8 +205,8 @@
     lastZ = [...groups].map(([zid, gz]) => [zid, [...gz.values()].reduce((a, l) => a + l.length, 0)]);
     if (L.zf) for (const zid of [...groups.keys()]) if (!L.zf(zid)) { shown -= lastZ.find(x => x[0] === zid)[1]; groups.delete(zid); }
     if (!shown && L.zf && lastZ.length) return html + `<div class="card emp"><b>이 지역엔 보여 줄 물고기가 없어요</b>왼쪽 지역에서 「전체 보기」를 눌러 주세요</div>`;
-    if (!shown) return html + `<div class="card emp"><b>${q ? '찾는 물고기가 없어요' : L.sc ? '조건에 맞는 물고기가 없어요' : '이 확장팩은 다 잡았어요'}</b>${q ? '이름을 다시 확인해 주세요' : L.sc ? '보기 조건을 바꿔 보세요' : '「잡은 것도 보기」를 켜면 다시 보여요'}</div>`;
-    // 지역마다 표 하나 · 낚시터는 표 안의 구역 줄 (gath.js h.table)
+    if (!shown) return html + `<div class="card emp"><b>${q ? '찾는 물고기가 없어요' : L.co ? '잡았다고 표시한 물고기가 없어요' : L.sc ? '조건에 맞는 물고기가 없어요' : '이 확장팩은 다 잡았어요'}</b>${q ? '이름을 다시 확인해 주세요' : L.co ? '목록에서 ✓ 를 누르면 여기에 모여요' : L.sc ? '보기 조건을 바꿔 보세요' : '「잡은 것도 보기」를 켜면 다시 보여요'}</div>`;
+    // 지역마다 카드 하나 · 낚시터는 카드 안의 구역 머리 (gath.js h.table)
     html += [...groups].map(([zid, gz]) => { const z = ZN(zid); return `<h2 data-zone="${zid}">${esc(z.ko || z.en)}${z.region ? ` <span class="fz-rg">${esc(z.region.ko || z.region.en)}</span>` : ''}${q ? ` <span class="pl">${EXP[z.exp] || ''}</span>` : ''}</h2>${h.table ? h.table([...gz].map(([sid, l]) => { const sp = D.spots[sid]; return { head: `<b>${esc(sp.ko || sp.en)}</b><span class="fz-xy">X ${sp.x.toFixed(1)} Y ${sp.y.toFixed(1)} · Lv ${sp.lv}</span>`, rows: l.map(f => atSpot(BY.get(FID + f.id), sid)).filter(Boolean) }; })) : `<div class="card fz-zn">${[...gz].map(([sid, l]) => {
       const sp = D.spots[sid];
       return `<div class="zn">${esc(sp.ko || sp.en)} <span class="fz-xy">X ${sp.x.toFixed(1)} Y ${sp.y.toFixed(1)} · Lv ${sp.lv}</span></div><div class="fz-grid">${l.map(f => cardHtml(f, sid, cm, h)).join('')}</div>`;
@@ -389,6 +403,6 @@
 
   window.JamGathFish = {
     FID, load, ready: () => !!D, data: () => D, entries: () => E, all: () => ALL, byId: id => BY.get(+id) || null,
-    zone: ZN, logZones: () => lastZ, atSpot, condTbl, upPct, chainTbl, baitKo, tugPill, hsTbl, stOf, wins, known, wxNow, wxNowHtml, condShort, t2, t3, pill, bandHtml, logHtml, detailHtml, radPct, isCaught: isC, setCaught: setC, snap
+    zone: ZN, logZones: () => lastZ, atSpot, condTbl, upPct, chainTbl, baitKo, tugPill, hsTbl, stOf, wins, known, wxNow, wxNowHtml, condShort, t2, t3, pill, bandHtml, logHtml, progHtml, detailHtml, radPct, isCaught: isC, setCaught: setC, snap
   };
 })();
