@@ -437,7 +437,13 @@
     S.pc.set(id, P); return P;
   }
 
+  /* 계정 모드 점수 가리기 (auth.js): 공대원은 내 점수만 · 공대장 · 주인은 전원. 다른 사람 개인 코칭으로 넘어가지 않게 */
+  const AUF = () => (window.JamAuth && window.JamAuth.active ? window.JamAuth : null);
+  const seeSc = name => { const a = AUF(); return !a || a.seeScore(name); };
+  const meP = S => { const a = AUF(); return a ? S.players.find(p => a.isMe(p.name)) : null; };
+  const allSc = S => !AUF() || !(S.players || []).some(p => !seeSc(p.name)); // 파티원 전원의 점수를 볼 수 있나 (주인 · 공대장)
   async function pick(S, id) {
+    { const p = S.players.find(x => x.id === id); if (p && !seeSc(p.name)) { const me = meP(S); if (me) id = me.id; else if (S.mode === 'coach') { S.mode = 'party'; S.tab = 'ps'; } } }
     S.target = id;
     S.el.innerHTML = head(S) + '<p class="loading">이 사람의 기록 분석하는 중…</p>';
     bindHead(S);
@@ -452,6 +458,7 @@
   const TABS = [['sum', '개요'], ['an', '분석'], ['death', '사망·전멸'], ['mit', '큰 공격·경감'], ['dmg', '딜량'], ['heal', '치유량'], ['taken', '받은 피해'], ['aura', '버프·디버프'], ['tl', '시전 타임라인']];
   function head(S) {
     const f = S.fight, R = S.R;
+    if (AUF() && S.el && S.el.dataset) S.el.dataset.tme = AUF().isMe(tname(S)) ? '1' : '0'; // 지금 고른 사람이 「나」인지 (auth.js 가 1:1 과외 탭을 내 것일 때만 보여 줌 · 사람 고르기 칸이 없는 공대원 화면에서도)
     return `<div class="top"><button type="button" class="back">← 기록으로</button>
       <h2>${esc(f.name)}</h2><span class="chip ${f.kill ? 'kill' : 'wipe'}">${f.kill ? (S.deaths.length === 0 ? '완벽 클리어' : S.deaths.length / Math.max(1, S.players.length || 8) <= 0.25 ? '무난 클리어' : '간신히 클리어') : '전멸 ' + (f.fightPercentage != null ? f.fightPercentage.toFixed(1) + '%' : '')}</span>
       <span class="meta">${esc(((n) => window.JamZoneKo && S.opt.src !== 'act' ? window.JamZoneKo(n, f.name) : n)((f.gameZone && f.gameZone.name) || (R.zone && R.zone.name) || ''))} · ${mmss(S.dur)} · ${new Date(R.startTime + f.startTime).toLocaleString('ko-KR')}</span>
@@ -459,8 +466,8 @@
       <a href="https://xivanalysis.com/fflogs/${esc(S.code)}/${S.fid}/${S.target || ''}" target="_blank" rel="noopener"><button type="button">xivanalysis</button></a></span></div>`}
       ${S.bossWins && S.bossWins.length > 1 ? `<div class="party bw" role="group" aria-label="보스별로 보기"><span class="meta" style="align-self:center;margin-right:4px">보스별</span><button type="button" class="pl" data-w="-1" aria-pressed="${!S.win}">전체</button>${S.bossWins.map((w, i) => `<button type="button" class="pl" data-w="${i}" aria-pressed="${!!S.win && S.win.i === i}">${esc(w.name)} <span class="meta">${mmss(w.s - S.fight.startTime)}~${mmss(w.e - S.fight.startTime)}</span></button>`).join('')}</div>` : ''}
       ${S.opt.pick ? pickRow(S) : ''}
-      <div class="hrow${S.mode === 'coach' ? ' coach' : ''}"><div class="jmode" role="group" aria-label="보기">${S.opt.cmpSquad ? '<button type="button" class="jcmp" aria-pressed="false">📊 트라이 비교<small>공격대에 담은 판만</small></button>' : ''}${window.JamFB ? `<button type="button" data-mode="fb" aria-pressed="${S.mode === 'fb'}">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>` : ''}<button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button>${S.opt.pick && window.JamProg ? `<button type="button" data-mode="prog" aria-pressed="${S.mode === 'prog'}">📈 공대 발전노트<small>여러 릴 성장 흐름</small></button>` : ''}</div>
-      ${S.mode === 'coach' ? `<div class="party" role="group" aria-label="분석할 사람">${S.players.map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}">${jobIc(p.job)}${esc(p.name)}${(S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>` : ''}</div>
+      <div class="hrow${S.mode === 'coach' ? ' coach' : ''}"><div class="jmode" role="group" aria-label="보기">${S.opt.cmpSquad ? '<button type="button" class="jcmp" aria-pressed="false">📊 트라이 비교<small>공격대에 담은 판만</small></button>' : ''}${window.JamFB ? `<button type="button" data-mode="fb" aria-pressed="${S.mode === 'fb'}">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>` : ''}<button type="button" data-mode="party" aria-pressed="${S.mode === 'party'}">🛡 전투 리포트<small>파티 전체</small></button>${seeSc(tname(S)) ? `<button type="button" data-mode="coach" aria-pressed="${S.mode === 'coach'}">🎯 개인 코칭<small>당신을 위한 피드백</small></button>` : ''}${S.opt.pick && window.JamProg ? `<button type="button" data-mode="prog" aria-pressed="${S.mode === 'prog'}">📈 공대 발전노트<small>여러 릴 성장 흐름</small></button>` : ''}</div>
+      ${S.mode === 'coach' && S.players.filter(p => seeSc(p.name)).length > 1 ? `<div class="party" role="group" aria-label="분석할 사람">${S.players.filter(p => seeSc(p.name)).map(p => `<button type="button" class="pl" data-p="${p.id}" aria-pressed="${p.id === S.target}">${jobIc(p.job)}${esc(p.name)}${(AUF() ? AUF().isMe(p.name) : S.opt.meName ? p.name === S.opt.meName : p.id === S.meId) ? ' (나)' : ''}</button>`).join('')}</div>` : ''}</div>
       <div class="hrow"${S.mode === 'prog' ? ' style="display:none"' : ''}><div class="tabs" role="tablist">${(S.mode === 'prog' ? [] : S.mode === 'fb' ? FTABS : S.mode === 'party' ? PTABS.concat(S.opt.replay && S.opt.replay.pos && Object.keys(S.opt.replay.pos).length ? [['rp', '리플레이']] : []).concat(gdSet(S) ? [['gd', '📖 공략 보기']] : []) : CTABS).map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('')}</div>${S.tab === 'tutor' ? tuRow(S) : ''}</div>`;
   }
   // 릴 · 트라이 고르기 (ACT 묶음): 릴 칩 + ‹ 트라이 고르기 › — 고르면 지금 보던 보기(파티 피드백·전투 리포트·개인 코칭) 그대로 그 판으로
@@ -529,6 +536,11 @@
     const prev = S._tabInd && S._tabInd.mode === S.mode && g.querySelector(`[data-tab="${S._tabInd.tab}"]`); S._tabInd = { mode: S.mode, tab: S.tab };
     if (prev && prev !== on) { ind.style.transition = 'none'; at(prev); void ind.offsetWidth; ind.style.transition = ''; requestAnimationFrame(() => at(on)); } else at(on);
   }
+  // 점수를 못 보는 사람의 줄: 「개인 코칭 →」으로 못 넘어가게 (누르는 칸 · 안내 글자 없앰)
+  function hidePP(S, root) {
+    if (!AUF()) return;
+    root.querySelectorAll('[data-pp]').forEach(el => { const p = S.players.find(x => x.id === +el.dataset.pp); if (p && seeSc(p.name)) return; el.removeAttribute('data-pp'); el.classList.remove('click'); el.querySelectorAll('.go').forEach(g => { g.textContent = ''; }); });
+  }
   function render(S) {
     if (S._rpOff) { S._rpOff(); S._rpOff = null; }
     // 1:1 과외 = 단기속성반(tutor) · 장기집중반(reel) 두 탭짜리 모드. 다른 곳에서 탭만 바꿔 들어와도 모드를 맞춤
@@ -556,6 +568,7 @@
     S.el.querySelectorAll('[data-gopen]').forEach(b => b.addEventListener('click', () => window.JamNoteLink.open(gdSet(S).r)));
     if (S.tab === 'rp' && window.JamReplay) { if (!S.dc && !S.dcBusy && S.deaths.length) loadDC(S).then(() => { if (S.tab === 'rp') render(S); }); S._rpOff = window.JamReplay.mount(S.el.querySelector('.rp-host'), S.opt.replay, { zone: zoneOf(S), t0: S.rpT || 0, onTime: t => { S.rpT = t; }, causes: S.dc && !S.dc.err ? S.dc.D.map(x => ({ t: x.d.t, id: x.id, name: x.name, why: x.why, sk: x.kb ? abName(S, x.kb.g) : x.d.by })) : null }); }
     S.el.querySelectorAll('[data-rp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (window.JamFB && window.JamFB.popReplay && S.opt.replay) { window.JamFB.popReplay(S.opt.replay, +b.dataset.rp, zoneOf(S)); return; } S.rpT = Math.max(0, +b.dataset.rp - 6000); S.tab = 'rp'; render(S); }));
+    hidePP(S, S.el);
     S.el.querySelectorAll('[data-pp]').forEach(tr => tr.addEventListener('click', () => { if (S.mode === 'party') { S.mode = 'coach'; S.tab = 'sum'; } pick(S, +tr.dataset.pp); }));
     S.el.querySelectorAll('.pleg [data-hl]').forEach(b => b.addEventListener('click', () => { const sv = S.el.querySelector('.pgr svg'); const on = b.getAttribute('aria-pressed') !== 'true'; S.el.querySelectorAll('.pleg [data-hl]').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', String(on)); sv.querySelectorAll('[data-ln]').forEach(l => { const me = l.dataset.ln === b.dataset.hl; l.style.opacity = !on || me ? '' : '.12'; l.style.strokeWidth = on && me ? '3.2' : ''; }); }));
     if (S.tab === 'sum') { bindMemo(S); whipFill(S); }
@@ -750,11 +763,11 @@
       <section><h3>사람별 딜 <small>버스트 비중 = 버스트 구간 안에서 넣은 딜 비율 · 버스트 배율 = 버스트 안 DPS ÷ 평소 DPS (1.15배 이상이면 초록) · 시너지 기여 = 내 시너지로 남들이 더 넣은 딜(초당, 추정)</small></h3>
         <div style="overflow-x:auto"><table><tr><th>이름</th><th class="n">총 피해</th><th></th><th class="n">DPS</th><th class="n">비중</th><th class="n">버스트 비중</th><th class="n">버스트 배율</th><th class="n">시너지 기여</th><th>사망</th></tr>${tbl}</table></div></section>
       <section><h3>버스트 구간 ${W.length}번 <small>누가 언제 시너지를 눌렀나 · +초 = 첫 시너지보다 늦게 씀(4초 넘으면 빨강) · 안 씀 = 다른 구간엔 썼는데 여기선 빠짐</small></h3>${burstTable(S, true)}</section>
-      <section><h3>사망 시점과 원인 <small>행을 누르면 그 사람 개인 코칭</small></h3>${deathRows(S)}</section>`;
+      <section><h3>사망 시점과 원인${allSc(S) ? ' <small>행을 누르면 그 사람 개인 코칭</small>' : ''}</h3>${deathRows(S)}</section>`;
   }
   /* 파티원: 점수 · 딜 · 치유 · 받은 피해 표 */
   function vPpl(S) {
-    return `<section><h3>파티 점수 <small>파티원 모두 같은 기준(100점) · 행을 누르면 그 사람 개인 코칭</small></h3><div class="pscores">${S.party ? '<p class="meta">파티원 기록 분석하는 중…</p>' : '<button type="button" class="prun">파티원 8명 점수 계산하기</button>'}</div></section>
+    return `<section><h3>파티 점수 <small>파티원 모두 같은 기준(100점) · ${allSc(S) ? '행을 누르면 그 사람 개인 코칭' : '공대원은 파티 평균과 내 점수만 볼 수 있어요'}</small></h3><div class="pscores">${S.party ? '<p class="meta">파티원 기록 분석하는 중…</p>' : '<button type="button" class="prun">파티원 8명 점수 계산하기</button>'}</div></section>
       ${vDmg(S, 1)}${vHeal(S, 1)}${vTaken(S, 1)}`;
   }
   /* 개인 코칭: 점수 해설 탭 */
@@ -847,13 +860,15 @@
   async function partyScores(S) {
     const box = S.el.querySelector('.pscores'); if (!box || !S.party) return;
     const draw = () => {
-      const rows = S.players.map(p => ({ p, x: S.party[p.id] })).sort((a, b) => (b.x ? b.x.sc.total : -1) - (a.x ? a.x.sc.total : -1));
+      // 점수를 못 보는 사람이 있으면 점수 순으로 줄 세우지 않음 (순위가 드러나지 않게) · 그 사람 칸은 이름 · 직업 · DPS 만
+      const hide = S.players.some(p => !seeSc(p.name));
+      const rows = S.players.map(p => ({ p, x: S.party[p.id], sh: seeSc(p.name) })); if (!hide) rows.sort((a, b) => (b.x ? b.x.sc.total : -1) - (a.x ? a.x.sc.total : -1));
       const keys = [...new Set(rows.flatMap(r => r.x ? r.x.sc.parts.map(q => q.k) : []))];
       const avg = rows.filter(r => r.x).reduce((a, r) => a + r.x.sc.total, 0) / Math.max(1, rows.filter(r => r.x).length);
       if (!S.el.contains(box)) return;
       box.innerHTML = `<p class="meta" style="margin:0 0 8px">파티 평균 <b style="font-size:16px;color:var(--ink,#16151a)">${rows.some(r => r.x) ? Math.round(avg) : '-'}</b>점</p><div style="overflow-x:auto"><table class="ptab"><tr><th>이름</th><th class="n">점수</th>${keys.map(k => `<th class="n">${esc(k)}</th>`).join('')}<th class="n">GCD</th><th class="n">기믹 실수</th><th class="n">실전투 DPS</th></tr>
-        ${rows.map(r => { const x = r.x, d = S.dmgRows.find(q => q.id === r.p.id); return `<tr class="click${r.p.id === S.target ? ' me' : ''}" data-pp="${r.p.id}"><td>${jobTag(r.p.job)}${esc(r.p.name)}${r.p.id === S.meId ? ' <span class="meta">(나)</span>' : ''}</td>
-          ${x ? `<td class="n"><span class="psb g-${x.sc.grade}">${x.sc.total} ${x.sc.grade}</span></td>${keys.map(k => { const q = x.sc.parts.find(z => z.k === k); return `<td class="n"${q ? ` style="color:${q.v >= 80 ? '#1f8a55' : q.v >= 55 ? '#b86b00' : '#c8103a'};font-weight:700"` : ''}>${q ? q.v : '-'}</td>`; }).join('')}
+        ${rows.map(r => { const x = r.x, d = S.dmgRows.find(q => q.id === r.p.id); return `<tr class="${r.sh ? 'click' : ''}${r.p.id === S.target ? ' me' : ''}"${r.sh ? ` data-pp="${r.p.id}"` : ''}><td>${jobTag(r.p.job)}${esc(r.p.name)}${r.p.id === S.meId && (!AUF() || AUF().isOwner() || AUF().isMe(r.p.name)) ? ' <span class="meta">(나)</span>' : ''}</td>
+          ${x && !r.sh ? `<td class="n meta" colspan="${keys.length + 3}">-</td><td class="n">${d ? num(d.total / (S.dur / 1000)) : '-'}</td>` : x ? `<td class="n"><span class="psb g-${x.sc.grade}">${x.sc.total} ${x.sc.grade}</span></td>${keys.map(k => { const q = x.sc.parts.find(z => z.k === k); return `<td class="n"${q ? ` style="color:${q.v >= 80 ? '#1f8a55' : q.v >= 55 ? '#b86b00' : '#c8103a'};font-weight:700"` : ''}>${q ? q.v : '-'}</td>`; }).join('')}
             <td class="n">${pct(x.A.abc.up)}</td><td class="n">${x.A.mist}</td><td class="n">${d ? num(d.total / (S.dur / 1000)) : '-'}</td>`
             : `<td class="n meta" colspan="${keys.length + 4}">${x === null ? '못 읽음' : '분석 중…'}</td>`}</tr>`; }).join('')}</table></div>`;
       box.querySelectorAll('tr[data-pp]').forEach(tr => tr.addEventListener('click', () => pick(S, +tr.dataset.pp)));
@@ -1349,7 +1364,7 @@
   function vDmg(S, po) {
     const rows = S.dmgRows.slice().sort((a, b) => b.total - a.total), tot = rows.reduce((s, r) => s + r.total, 0), max = Math.max(1, ...rows.map(r => r.total));
     const ab = S.P ? entries(S.P.R.dmgAb).slice().sort((a, b) => b.total - a.total) : [], abT = ab.reduce((s, x) => s + (x.total || 0), 0), abM = Math.max(1, ...ab.map(x => x.total || 0));
-    return `<section><h3>파티 딜량 <small>행을 누르면 그 사람으로 분석</small></h3><table><tr><th>이름</th><th>비율</th><th class="n">총 피해</th><th class="n">DPS</th><th class="n">rDPS</th><th class="n">순위</th><th class="n">활동 시간</th></tr>
+    return `<section><h3>파티 딜량${allSc(S) ? ' <small>행을 누르면 그 사람으로 분석</small>' : ''}</h3><table><tr><th>이름</th><th>비율</th><th class="n">총 피해</th><th class="n">DPS</th><th class="n">rDPS</th><th class="n">순위</th><th class="n">활동 시간</th></tr>
       ${rows.map(r => { const rk = S.rank.get(lc(r.name)); return `<tr class="click${r.id === S.target ? ' me' : ''}" data-pp="${r.id}"><td>${jobTag(r.job)}${esc(r.name)}</td><td style="width:28%">${bar(r.total, max, ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.total)} <span class="meta">${pct(r.total / tot)}</span></td><td class="n">${num(r.dps)}</td><td class="n">${rk ? num(rk.amount) : '-'}</td><td class="n">${rk && rk.pct != null ? Math.round(rk.pct) + '%' : '-'}</td><td class="n">${pct(r.active)}</td></tr>`; }).join('')}</table></section>
       ${(() => { const C = contrib(S); if (!C) return ''; const eff = S.A ? S.A.abc.effDur / 1000 : S.dur / 1000, mx = Math.max(1, ...C.map(x => x.r.total - x.rc + x.g)); return `<section><h3>시너지 기여 (추정) <small>준 딜 = 내 시너지로 남들이 더 낸 몫 · 받은 딜 = 남의 시너지 덕에 내가 더 낸 몫 · 조정 DPS = 받은 건 빼고 준 건 더한 것(FFLogs rDPS 비슷)</small></h3><table><tr><th>이름</th><th></th><th class="n">준 딜</th><th class="n">받은 딜</th><th class="n">조정 DPS</th></tr>
         ${C.slice().sort((a, b) => (b.r.total - b.rc + b.g) - (a.r.total - a.rc + a.g)).map(x => `<tr class="click${x.r.id === S.target ? ' me' : ''}" data-pp="${x.r.id}"><td>${jobTag(x.r.job)}${esc(x.r.name)}</td><td style="width:26%">${bar(x.r.total - x.rc + x.g, mx, ROLE_C[roleOf(x.r.job)])}</td><td class="n">${x.g ? num(x.g) : '-'}</td><td class="n">${x.rc ? num(x.rc) : '-'}</td><td class="n"><b>${num((x.r.total - x.rc + x.g) / eff)}</b></td></tr>`).join('')}</table></section>`; })()}

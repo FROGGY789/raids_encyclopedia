@@ -50,7 +50,7 @@
   const compass = (dx, dy) => (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
 
   /* ---------- 로딩 멘트 ---------- */
-  const MEMBERS = ['로살리아', '키오레', '팔콘', '말랑찰떡', '홀가분', '피토', 'Ember'];
+  const MEMBERS = ['초코보', '모그리', '뚱보 초코보', '카벙클', '톤베리', '나마즈', '선인장'];
   // 받침 있으면 a, 없으면 b (이/가, 을/를, 과/와). 영문 이름은 읽는 소리 기준
   const LATIN_BATCHIM = { ember: false };
   function josa(w, a, b) {

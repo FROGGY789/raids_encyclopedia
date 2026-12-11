@@ -568,11 +568,20 @@
   // 전투 파일: 이 PC → 비공개 저장소(관리자) → 방문자는 공격대에 담겨 공개된 암호문
   async function getFight(id, month) {
     const data = D(); if (data) return data.getJson(`fights/${month}/${id}.json`);
-    if (window.JamVisitor && window.JamVisitor.has()) { const f = await window.JamVisitor.readEnc(`squad-f-${id}.enc`); if (f) return f; throw new Error('공격대에 공개된 기록이 아님'); }
+    const au = AU(), V = window.JamVisitor;
+    if (au && V) { // 계정 모드: 내 공대 열쇠로 그 공대 암호문만 (주인은 옮기기 전 예전 파일도)
+      if (!SQF.has(id)) { try { await sqLoad(true); } catch (e) {} }
+      const g = SQF.get(id), K = au.squadKeys() || {};
+      if (g && K[g]) { const f = await V.readEncWith(SQ2F(g, id), K[g]).catch(() => null); if (f) return f; }
+      if (au.legacyKey() && V.has()) { const f = await V.readEnc(`squad-f-${id}.enc`).catch(() => null); if (f) return f; }
+      throw new Error('내 공대에 공개된 기록이 아니에요');
+    }
+    if (V && V.has()) { const f = await V.readEnc(`squad-f-${id}.enc`); if (f) return f; throw new Error('공격대에 공개된 기록이 아님'); }
     throw new Error('관리자 로그인 필요');
   }
   async function openFight(id, month, who) {
     view = 'fight';
+    { const au = AU(); if (au) { const g = SQF.get(id) || (S.tries && S.tries.sq ? String(S.tries.sq).split('|')[0] : null); au.setCtx(g || null); if (!au.seeAll()) who = au.myName(); } } // 어느 공대 판인지 모르면 가장 좁은 범위로 // 점수를 못 보는 공대원: 늘 내 캐릭터 기준
     host.innerHTML = '<p class="hint">불러오는 중…</p>';
     let s = lsGet(LOCAL_KEY, []).find(x => x.id === id);
     if (!s) { try { s = await getFight(id, month); } catch (e) { host.innerHTML = `<p class="hint" style="color:#c0392b">못 읽음: ${esc(e.message)}</p>`; return; } }
@@ -696,6 +705,28 @@
   /* 공격대 데이터에 같이 담는 것: ck = 1:1 과외 숙제 체크 { 칸 이름: [체크한 숙제 key] } · mem = 공대원 명단
    * 저장은 묶음과 같은 길(squad.json → 방문자용 squad-list.enc 암호문) · 이 PC에도 사본(SQX_KEY) */
   const SQX_KEY = 'jamkeon.live.squadX'; let sqX = null;
+  /* 계정 모드: 공대마다 다른 열쇠 (auth.js squadKeys · 계정 서버가 내가 속한 공대 열쇠만 줌)
+   * 사이트 파일: sq2-<공대id>-list.enc (그 공대 묶음 목록) · sq2-<공대id>-f-<전투id>.enc (전투) · sq2-<공대id>-diary.enc (공대 일지, diary.js)
+   * 「공대 없음」 묶음과 숨긴 공대는 사이트에 안 올림 (주인만 관리자 연결로 봄) */
+  const AU = () => (window.JamAuth && window.JamAuth.active ? window.JamAuth : null);
+  const GID_OK = g => /^[A-Za-z0-9_-]{1,40}$/.test(String(g || ''));
+  const SQ2 = g => `sq2-${g}-list.enc`, SQ2F = (g, id) => `sq2-${g}-f-${id}.enc`;
+  const SQ2_RE = /^sq2-([A-Za-z0-9_-]+)-(list|diary|f-(.+))\.enc$/, LEG_RE = /^(squad-list\.enc|squad-f-.+\.enc|diary-list\.enc)$/;
+  const SQF = new Map(); // 전투 id → 공대 id (내가 받은 공대 목록에서)
+  async function sq2Read() {
+    const au = AU(), V = window.JamVisitor; if (!au || !V || !V.readEncWith) return null;
+    const K = au.squadKeys() || {}, ids = Object.keys(K).filter(GID_OK);
+    const got = (await Promise.all(ids.map(g => V.readEncWith(SQ2(g), K[g]).then(j => (j ? [g, j] : null)).catch(() => null)))).filter(Boolean);
+    if (!got.length) return null;
+    const out = { v: 3, list: [], groups: [], ck: {}, mem: [] };
+    got.forEach(([g, j]) => {
+      (j.list || []).forEach(e => { const c = Object.assign({}, e, { g }); out.list.push(c); sqIdsOf(c).forEach(x => SQF.set(x.id, g)); });
+      const gm = (j.groups || []).find(x => x.id === g); out.groups.push({ id: g, name: (gm && gm.name) || g });
+      Object.assign(out.ck, j.ck || {}); (j.mem || []).forEach(n => { if (!out.mem.includes(n)) out.mem.push(n); });
+    });
+    out.list.sort((a, b) => (b.k || 0) - (a.k || 0));
+    return out;
+  }
   function sqXGet() { if (!sqX) { const o = lsGet(SQX_KEY, null); sqX = { ck: (o && o.ck && typeof o.ck === 'object') ? o.ck : {}, mem: o && Array.isArray(o.mem) ? o.mem : null }; } return sqX; }
   function sqXSet(j) { if (!j) return; sqX = { ck: (j.ck && typeof j.ck === 'object') ? j.ck : {}, mem: Array.isArray(j.mem) ? j.mem : null }; lsSet(SQX_KEY, sqX); }
   // 묶음 하나의 전투 id 들 — 여러 페이즈 판이면 앞 페이즈(extra: [{ id, m }])까지
@@ -729,13 +760,20 @@
   function sqSetView(base) {
     const ops = sqPend(), v = sqApply(base, ops), pk = new Set(ops.flatMap(op => (op.add || []).map(a => a.k)));
     v.list.forEach(e => { if (pk.has(e.k)) e.pend = 1; });
-    sqList = v.list; sqGroups = v.groups; lsSet(SQ_KEY, v.list); lsSet(SQG_KEY, v.groups); sqXSet(v); return v;
+    sqList = v.list; sqGroups = v.groups; lsSet(SQ_KEY, v.list); lsSet(SQG_KEY, v.groups); sqXSet(v);
+    if (AU() && AU().isOwner()) AU().syncGroups(v.groups.filter(g => GID_OK(g.id))).catch(() => {}); // 계정 서버 공대 목록 맞추기 (관리 › 사람별에 보임)
+    return v;
   }
   async function sqLoad(fresh) {
     if (sqList && !fresh && Date.now() - sqAt < SQ_TTL) return sqList;
     let L = null; const d = D();
     let G = null;
     if (d) { try { const j = await d.getJson('squad.json'); sqSetView(j); sqAt = Date.now(); if (sqPend().length) sqFlush(); return sqList; } catch (e) { L = null; } }
+    else if (AU()) { // 계정 모드: 내 공대 목록만 (못 읽으면 빈 목록 · 이 PC에 남은 예전 사본은 안 씀)
+      let j = null; try { j = await sq2Read(); } catch (e) { j = null; }
+      if (!j && AU().legacyKey() && window.JamVisitor && window.JamVisitor.has()) { try { j = await window.JamVisitor.readEnc('squad-list.enc'); } catch (e) { j = null; } } // 주인 · 옮기기 전
+      L = (j && j.list) || []; G = (j && j.groups) || []; sqXSet(j || { ck: {}, mem: null });
+    }
     else if (window.JamVisitor && window.JamVisitor.has()) { try { const j = await window.JamVisitor.readEnc('squad-list.enc'); L = (j && j.list) || []; G = (j && j.groups) || []; if (j) sqXSet(j); } catch (e) { L = null; } }
     if (!L) { if (sqList) return sqList; L = lsGet(SQ_KEY, []); G = lsGet(SQG_KEY, []); } else { lsSet(SQ_KEY, L); lsSet(SQG_KEY, G || []); }
     sqGroups = G || []; sqAt = Date.now();
@@ -784,6 +822,7 @@
   const PUB_KEY = 'jamkeon.squadPub'; let pubBusy = null;
   function sqPublish(src) {
     const A = window.JamAdmin, V = window.JamVisitor; if (!A || !A.on || !A.save || !V) return Promise.resolve(false);
+    if (AU()) return (pubBusy = (pubBusy || Promise.resolve()).then(() => sq2Publish(src)).catch(() => false));
     pubBusy = (pubBusy || Promise.resolve()).then(async () => {
       if (!(await V.ensure())) return false;
       const data = D(); let j = src;
@@ -807,6 +846,116 @@
       return true;
     }).catch(() => false);
     return pubBusy;
+  }
+  /* 계정 모드 공개: 공대마다 그 공대 열쇠로 (목록 · 전투) · 숨긴 공대 · 공대 없음은 안 올림 · 안 쓰는 sq2 파일은 지움 */
+  const BATCH = 8; // 커밋 하나에 전투 파일 몇 개씩
+  async function putBatch(A, put, msg) { if (Object.keys(put).length) await A.bulk([], put, msg); }
+  function sq2Lists(j, K, names) {
+    const out = {}, Gs = (j.groups || []).filter(g => g && GID_OK(g.id) && !g.hide && K[g.id]);
+    Gs.forEach(g => {
+      const L = (j.list || []).filter(e => e.g === g.id).map(e => { const c = Object.assign({}, e); delete c.pend; return c; });
+      const ids = [], zones = new Set(), nm = new Set(); L.forEach(e => { zones.add(e.zone); sqIdsOf(e).forEach(x => { ids.push(x.id); ((names && names.get(x.id)) || []).forEach(n => nm.add(n)); }); });
+      // 숙제 체크 · 명단은 그 공대 것만 (tu|전투…|이름 · rl|지역|이름|날짜)
+      const ck = {}; Object.entries(j.ck || {}).forEach(([k, v]) => { const p = k.split('|'); if ((p[0] === 'tu' && ids.some(id => k.includes(String(id)))) || (p[0] === 'rl' && zones.has(p[1]))) ck[k] = v; });
+      const mem = Array.isArray(j.mem) && names ? j.mem.filter(n => nm.has(n)) : null;
+      out[g.id] = { g, ids, body: Object.assign({ v: 3, g: g.id, list: L, groups: [{ id: g.id, name: g.name }], ck }, mem ? { mem } : {}) };
+    });
+    return out;
+  }
+  async function sq2Publish(src) {
+    const A = window.JamAdmin, V = window.JamVisitor, au = AU(), data = D();
+    let j = src; if (!j && data) { try { j = await data.getJson('squad.json'); } catch (e) { return false; } }
+    if (!j || !Array.isArray(j.list)) return false;
+    let K; try { K = ((await au.syncGroups((j.groups || []).filter(g => GID_OK(g.id)))) || {}).squad_keys || {}; } catch (e) { return false; }
+    if (!Object.keys(K).length) return false; // SQUAD_SEED 가 없거나 공대가 없음
+    let idx = []; try { idx = (await list()) || []; } catch (e) { idx = []; }
+    const names = new Map(idx.map(r => [r.id, (r.pt || []).map(p => p[0])]));
+    const LS2 = sq2Lists(j, K, names), want = new Map();
+    Object.values(LS2).forEach(({ g, body }) => { body.list.forEach(e => sqIdsOf(e).forEach(x => want.set(SQ2F(g.id, x.id), { g: g.id, id: x.id, m: x.m }))); });
+    let have = new Set(); try { await A.bulk(async o => { have = new Set(o.paths); return null; }); } catch (e) { return false; }
+    let put = {};
+    for (const [p, x] of want) {
+      if (have.has(p)) continue;
+      try { const f = await data.getJson(`fights/${x.m}/${x.id}.json`); if (f) put[p] = await V.encryptWith(f, K[x.g]); } catch (e) {}
+      if (Object.keys(put).length >= BATCH) { try { await putBatch(A, put, '공격대 기록(공대별 암호화) 공개'); } catch (e) { return false; } put = {}; }
+    }
+    try { await putBatch(A, put, '공격대 기록(공대별 암호화) 공개'); } catch (e) { return false; }
+    const lists = {}; for (const id of Object.keys(LS2)) lists[SQ2(id)] = await V.encryptWith(LS2[id].body, K[id]);
+    try { await A.bulk(async o => { const del = o.paths.filter(p => { const m = SQ2_RE.exec(p); if (!m) return false; if (m[2] === 'diary') return !LS2[m[1]]; return m[2] === 'list' ? !LS2[m[1]] : !want.has(p); }); return { del, put: lists }; }, null, '공격대 목록(공대별 암호화) 공개 · 안 쓰는 파일 정리'); } catch (e) { return false; }
+    if (A.toast) A.toast('공격대 기록을 공대별로 올렸어요 · 반영까지 1~2분', 3000);
+    return true;
+  }
+  /* 주인: 예전 공용 열쇠 파일(squad-list.enc · squad-f-<id>.enc · diary-list.enc) → 공대별 열쇠로 다시 암호화 · 다 되면 예전 파일 지움
+   * 중간에 끊겨도 다시 하면 이미 옮긴 파일은 건너뜀 (전투: 새 파일이 있으면 · 일지 사진: 공대 열쇠로 풀리면) */
+  async function sq2Status() { const A = window.JamAdmin; if (!A || !A.on || !A.bulk) throw new Error('관리자(GitHub) 연결이 필요해요'); let n = 0; await A.bulk(async o => { n = o.paths.filter(p => LEG_RE.test(p)).length; return null; }); return { legacy: n }; }
+  async function sq2Migrate(prog) {
+    const A = window.JamAdmin, V = window.JamVisitor, au = AU(), data = D(), say = m => { try { prog && prog(m); } catch (e) {} };
+    if (!au || !au.isOwner()) throw new Error('주인만 할 수 있어요');
+    if (!A || !A.on || !A.bulk || !V) throw new Error('관리자(GitHub) 연결이 필요해요');
+    if (!au.seedOk()) throw new Error('계정 서버에 SQUAD_SEED 가 없어요');
+    say('사이트 파일 목록 읽는 중이에요…');
+    let paths = []; await A.bulk(async o => { paths = o.paths; return null; });
+    const have = new Set(paths), legacy = paths.filter(p => LEG_RE.test(p));
+    const needOld = legacy.length > 0;
+    if (needOld && !V.has()) throw new Error('예전 공용 열쇠가 이 브라우저에 없어요 · 다시 로그인해 주세요');
+    let old = null; if (have.has('squad-list.enc')) { say('예전 공격대 목록 푸는 중이에요…'); old = await V.readEnc('squad-list.enc'); }
+    let cur = null; if (data) { try { cur = await data.getJson('squad.json'); } catch (e) { cur = null; } }
+    const src = cur && Array.isArray(cur.list) ? cur : old || { list: [], groups: [] };
+    const Gs = [...(src.groups || []), ...((old && old.groups) || []), ...au.groups()].filter((g, i, a) => g && GID_OK(g.id) && a.findIndex(x => x.id === g.id) === i);
+    const K = ((await au.syncGroups(Gs, true)) || {}).squad_keys || {};
+    if (!Object.keys(K).length) throw new Error('공대 열쇠를 못 받았어요');
+    // 1) 전투: 예전 목록(옛 공개본)에 있던 공대 묶음 → 새 공대 파일
+    const L0 = (old || src).list || [], hid = new Set((src.groups || []).filter(g => g.hide).map(g => g.id));
+    const todo = []; L0.forEach(e => { if (!K[e.g] || hid.has(e.g)) return; sqIdsOf(e).forEach(x => { const p = SQ2F(e.g, x.id); if (!todo.some(t => t.p === p)) todo.push({ p, g: e.g, id: x.id, m: x.m }); }); });
+    let idx = []; if (data) { try { idx = (await list()) || []; } catch (e) { idx = []; } }
+    const names = new Map(idx.map(r => [r.id, (r.pt || []).map(p => p[0])]));
+    let put = {}, moved = 0, k = 0;
+    for (const t of todo) {
+      k++; say(`전투 옮기는 중이에요 · ${k} / ${todo.length}`);
+      if (have.has(t.p) && names.has(t.id)) continue;
+      let f = null;
+      if (have.has(t.p)) { try { f = await V.readEncWith(t.p, K[t.g]); } catch (e) { f = null; } if (f) { names.set(t.id, (f.players || []).map(q => q.name)); continue; } }
+      if (have.has(`squad-f-${t.id}.enc`)) { try { f = await V.readEnc(`squad-f-${t.id}.enc`); } catch (e) { f = null; } }
+      if (!f && data) { try { f = await data.getJson(`fights/${t.m}/${t.id}.json`); } catch (e) { f = null; } }
+      if (!f) continue; // 원본이 어디에도 없음 (예전에 지운 판)
+      names.set(t.id, (f.players || []).map(q => q.name));
+      put[t.p] = await V.encryptWith(f, K[t.g]); moved++;
+      if (Object.keys(put).length >= BATCH) { await putBatch(A, put, '공격대 기록 옮기기 (공대별 암호화)'); put = {}; }
+    }
+    await putBatch(A, put, '공격대 기록 옮기기 (공대별 암호화)');
+    // 2) 공대 목록 — 관리자 연결로 공격대 원본(squad.json)을 읽을 수 있으면 원본 기준으로 전부(목록 · 빠진 전투까지) 다시 올림
+    say('공대 목록 올리는 중이에요…');
+    let LS2 = {};
+    if (cur && Array.isArray(cur.list)) { if (!(await sq2Publish(cur))) throw new Error('공대 목록을 올리지 못했어요'); LS2 = sq2Lists(cur, K, names); }
+    else {
+    const base = Object.assign({}, src, { list: L0.filter(e => K[e.g] && !hid.has(e.g)), groups: Gs.map(g => Object.assign({}, (src.groups || []).find(x => x.id === g.id) || g)) });
+    LS2 = sq2Lists(base, K, names); const lists = {};
+    for (const id of Object.keys(LS2)) lists[SQ2(id)] = await V.encryptWith(LS2[id].body, K[id]);
+    if (Object.keys(lists).length) await A.bulk([], lists, '공격대 목록 옮기기 (공대별 암호화)');
+    }
+    // 3) 공대 일지 (목록 · 사진은 같은 이름 그대로 공대 열쇠로 다시 암호화)
+    let photos = 0;
+    if (have.has('diary-list.enc')) {
+      say('공대 일지 옮기는 중이에요…');
+      const b = await V.readEnc('diary-list.enc'), dput = {}; const gs = Object.keys((b && b.g) || {}).filter(g => K[g] && !hid.has(g));
+      for (const g of gs) {
+        const book = b.g[g] || { days: {} };
+        for (const E of Object.values(book.days || {})) for (const ph of (E.ph || [])) {
+          if (!ph || !ph.f || !have.has(ph.f)) continue;
+          const t = await V.readRaw(ph.f); if (t == null) continue;
+          try { await V.decryptWith(t, K[g]); continue; } catch (e) {} // 이미 옮김
+          let o; try { o = await V.decrypt(t); } catch (e) { continue; }
+          await A.bulk([], { [ph.f]: await V.encryptWith(o, K[g]) }, '공대 일지 사진 옮기기 (공대별 암호화)'); photos++; say(`공대 일지 사진 옮기는 중이에요 · ${photos}장`);
+        }
+        dput[`sq2-${g}-diary.enc`] = await V.encryptWith({ v: 3, g, book }, K[g]);
+      }
+      if (Object.keys(dput).length) await A.bulk([], dput, '공대 일지 옮기기 (공대별 암호화)');
+    }
+    // 4) 예전 공용 열쇠 파일 지우기 (전부 옮긴 뒤에만)
+    say('예전 파일 지우는 중이에요…');
+    let removed = 0; await A.bulk(async o => { const del = o.paths.filter(p => LEG_RE.test(p)); removed = del.length; return del.length ? { del } : null; }, null, '공격대 기록 옮기기: 예전 공용 열쇠 파일 지움');
+    SQF.clear(); sqList = null; sqAt = 0;
+    return { groups: Object.keys(LS2).length, fights: moved, photos, removed };
   }
   const isSq = r => { const id = r && r.id; return !!id && (sqList || lsGet(SQ_KEY, [])).some(e => sqIdsOf(e).some(x => x.id === id)); };
   const dayOf = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
@@ -876,7 +1025,7 @@
       const gn = ((sqGroups || []).find(g => g.id === e0.g) || {}).name || '', d0 = R.length && R[0][0].start ? dayOf(R[0][0].start) : '', d1 = R.length && R[R.length - 1][0].start ? dayOf(R[R.length - 1][0].start) : '';
       if (it) { const ri = R.findIndex(g => g.some(x => x.id === id));
         S.tries = { zone: e0.zone, list: ids, sq: (e0.g || '') + '|' + e0.zone, sqName: `${gn ? gn + ' · ' : ''}${e0.zone}`, sqGn: gn || '공격대 기록', sqDay: d0 === d1 ? d0 : `${d0} ~ ${d1}`, sqRange: `${R.length}릴 · ${ids.length}트` };
-        S.tries._rk = ids; S.tries.ril = R.length >= 2 ? ri : null; month = month || it.m; } }
+        S.tries._rk = ids; S.tries.ril = R.length >= 2 ? ri : null; month = month || it.m; if (AU()) AU().setCtx(e0.g || null); } }
     openIn(el, id, month || null, who, mode);
   }
   async function mountSquad(el, go, L0) {
@@ -893,7 +1042,7 @@
       <div class="sq-bar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px">${chip('all', '전체', L.length)}${G.map(g => chip(g.id, g.name, L.filter(e => e.g === g.id).length)).join('')}${hasNone ? chip('none', '공대 없음', L.filter(e => !e.g || !G.some(g => g.id === e.g)).length) : ''}
         ${adm ? `<button type="button" class="sq-new" style="border:1.5px dashed var(--line,#dddbe2);background:transparent;border-radius:999px;padding:5px 13px 5px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer">＋ 공격대 만들기</button>
         ${sel !== 'all' && sel !== 'none' ? `<button type="button" class="sq-ren" title="이 공격대 이름 바꾸기" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.7">✎ 이름 바꾸기</button><button type="button" class="sq-rm" title="이 공격대 지우기" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.7">🗑 공대 지우기</button>` : ''}
-        <button type="button" class="sq-pub" title="${sel !== 'all' && sel !== 'none' ? '이 공대를 방문자에게 보여 줄지 (바꾸면 바로 다시 올림)' : '공격대 기록을 방문자용으로 다시 올림'} · 방문자 비밀번호가 이 브라우저에 없으면 물어봄" style="margin-left:auto;border:1.5px solid var(--line,#dddbe2);background:transparent;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">${sel !== 'all' && sel !== 'none' ? ((G.find(g => g.id === sel) || {}).hide ? '🙈 방문자에게 숨김 · 눌러서 공개' : '👁 방문자에게 공개 중 · 눌러서 숨기기') : '🔄 방문자용 다시 올리기'}</button>
+        <button type="button" class="sq-pub" title="${AU() ? (sel !== 'all' && sel !== 'none' ? '이 공대를 공대원에게 보여 줄지 (바꾸면 바로 다시 올려요)' : '공격대 기록을 공대별 열쇠로 다시 올려요') : (sel !== 'all' && sel !== 'none' ? '이 공대를 방문자에게 보여 줄지 (바꾸면 바로 다시 올림)' : '공격대 기록을 방문자용으로 다시 올림') + ' · 방문자 비밀번호가 이 브라우저에 없으면 물어봄'}" style="margin-left:auto;border:1.5px solid var(--line,#dddbe2);background:transparent;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">${(t => AU() ? t.replace('방문자에게', '공대원에게').replace('방문자용 다시 올리기', '공대별로 다시 올리기') : t)(sel !== 'all' && sel !== 'none' ? ((G.find(g => g.id === sel) || {}).hide ? '🙈 방문자에게 숨김 · 눌러서 공개' : '👁 방문자에게 공개 중 · 눌러서 숨기기') : '🔄 방문자용 다시 올리기')}</button>
         <button type="button" class="sq-add" style="border:0;border-radius:999px;padding:7px 15px 7px 13px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;background:#e0a400;color:#fff">＋ 전투 추가</button>` : ''}</div>
       ${dv !== null ? `<div class="sq-vw" role="tablist" style="display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:var(--bg,#f6f5f8);border:1px solid var(--line,#dddbe2);margin:0 0 14px">${[['fights', '⚔️ 전투 기록'], ['diary', '📔 공대 일지']].map(([k, t]) => `<button type="button" role="tab" data-v="${k}" aria-selected="${dv === k}" style="border:0;border-radius:999px;padding:7px 16px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;background:${dv === k ? 'var(--card,#fff)' : 'transparent'};color:inherit;box-shadow:${dv === k ? '0 1px 4px rgba(0,0,0,.12)' : 'none'}">${t}</button>`).join('')}</div>` : ''}
       <div class="sq-diary"${dv === 'diary' ? '' : ' hidden'}></div>
@@ -906,7 +1055,7 @@
     const newG = async () => { const n = ((await JamUI.prompt('새 공격대 이름', '', { placeholder: '예: 우연 고정공대 · 목요 극 파티', ok: '만들기' })) || '').trim(); if (!n) return null; const g = { id: 'g' + Date.now().toString(36), name: n.slice(0, 30) }; await sqSave({ groups: [g] }); return g; };
     { const b = box.querySelector('.sq-new'); if (b) b.addEventListener('click', async () => { const g = await newG(); if (g) { lsSet(SQSEL_KEY, g.id); redraw(); } }); }
     
-    { const b = box.querySelector('.sq-pub'); if (b) b.addEventListener('click', async () => { b.disabled = true; b.textContent = '올리는 중…'; const one = sel !== 'all' && sel !== 'none'; let ok; if (one) { const g0 = G.find(g => g.id === sel) || {}; ok = (await sqSave({ groups: [{ id: sel, hide: !g0.hide }] })) && (await pubBusy); } else ok = await sqPublish(); redraw(); if (ok) (window.JamUI ? window.JamUI.alert : alert)('방문자 공개 완료 · 사이트 반영까지 1~2분'); }); }
+    { const b = box.querySelector('.sq-pub'); if (b) b.addEventListener('click', async () => { b.disabled = true; b.textContent = '올리는 중…'; const one = sel !== 'all' && sel !== 'none'; let ok; if (one) { const g0 = G.find(g => g.id === sel) || {}; ok = (await sqSave({ groups: [{ id: sel, hide: !g0.hide }] })) && (await pubBusy); } else ok = await sqPublish(); redraw(); if (ok) (window.JamUI ? window.JamUI.alert : alert)(AU() ? '공대별로 올렸어요 · 사이트 반영까지 1~2분이에요' : '방문자 공개 완료 · 사이트 반영까지 1~2분'); }); }
     { const b = box.querySelector('.sq-ren'); if (b) b.addEventListener('click', async () => { const n = ((await JamUI.prompt('공격대 이름 바꾸기', gName(sel), { ok: '바꾸기' })) || '').trim(); if (!n) return; await sqSave({ groups: [{ id: sel, name: n.slice(0, 30) }] }); redraw(); }); }
     { const b = box.querySelector('.sq-rm'); if (b) b.addEventListener('click', async () => { const n = L.filter(e => e.g === sel).length; if (!await JamUI.confirm(`「${gName(sel)}」 공격대를 지울까?` + (n ? `\n안에 담긴 ${n}묶음은 지워지지 않고 「공대 없음」으로 감.` : ''))) return; await sqSave({ delG: [sel] }); lsSet(SQSEL_KEY, 'all'); redraw(); }); }
     // ＋ 전투 추가: 공대 → 어디(토벌전·레이드) → 몇 트 ~ 몇 트
@@ -954,7 +1103,7 @@
     const openC = (C, ri) => { const ids = C.ids; if (!ids.length) return; const gn = gName(C.g), R = C.R, d0 = R.length && R[0][0].start ? dayOf(R[0][0].start) : '', d1 = R.length && R[R.length - 1][0].start ? dayOf(R[R.length - 1][0].start) : '';
       const pick = ri != null && R[ri] ? R[ri][R[ri].length - 1] : ids[0];
       S.tries = { zone: C.zone, list: ids, sq: C.key, sqName: `${gn ? gn + ' · ' : ''}${C.zone}`, sqGn: gn || '공격대 기록', sqDay: d0 === d1 ? d0 : `${d0} ~ ${d1}`, sqRange: `${R.length}릴 · ${ids.length}트` };
-      S.tries._rk = ids; S.tries.ril = ri != null && R.length >= 2 ? ri : null; go(pick.id, pick.m, ''); };
+      S.tries._rk = ids; S.tries.ril = ri != null && R.length >= 2 ? ri : null; if (AU()) AU().setCtx(C.g || null); go(pick.id, pick.m, ''); };
     if (dv !== 'diary') CARDS.forEach(C => {
       const ids = C.ids, R = C.R, kills = ids.filter(x => x.kill).length, best = bestOf(ids);
       const kind = zoneKind(C.zone), zi = window.JamZoneImg && window.JamZoneImg(C.zone), gn = gName(C.g);
@@ -1145,7 +1294,7 @@
     // 사람(행) × 트라이(열)
     const people = new Map();
     ids.forEach((id, i) => ((C[id] && C[id].party) || []).forEach(q => { const m = people.get(q.name) || people.set(q.name, { name: q.name, job: q.job, role: q.role, me: q.me, s: [] }).get(q.name); m.s[i] = q; }));
-    const P = [...people.values()].sort((a, b) => ({ T: 0, H: 1, D: 2 }[a.role] - { T: 0, H: 1, D: 2 }[b.role]) || a.name.localeCompare(b.name));
+    const P = [...people.values()].filter(m => m.me || !AU() || AU().seeScore(m.name)).sort((a, b) => ({ T: 0, H: 1, D: 2 }[a.role] - { T: 0, H: 1, D: 2 }[b.role]) || a.name.localeCompare(b.name));
     if (!P.length) { box.querySelector('.lv-pscm').textContent = '점수를 못 냄'; return; }
     const col = v => v == null ? '' : v >= 80 ? '#1f8a55' : v >= 60 ? '#b86b00' : '#c0283a';
     const avg = a => { const v = a.filter(x => x).map(x => x.score); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null; };
@@ -1257,5 +1406,5 @@
 
   function openIn(el, id, month, who, mode) { host = el; modeNext = mode || null; openFight(id, month, who); }
 
-  window.JamLive = { _sq: { apply: sqApply, idsOf: sqIdsOf, keep: pruneKeep, pend: sqPend, flush: sqFlush, save: sqSave, publish: sqPublish, summarize, idxUpdate }, pruneOld, PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, setMembers, ckGet, ckSet, canShare: () => !!D(), openTry, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { _sq: { apply: sqApply, idsOf: sqIdsOf, keep: pruneKeep, pend: sqPend, flush: sqFlush, save: sqSave, publish: sqPublish, summarize, idxUpdate }, pruneOld, PARSER_V, clearOf, useOverlay, importLog, compare, flushTryLog, _q: queueTryLog, getSum, zoneKind, setBack: f => { backTo = f; }, members, setMembers, ckGet, ckSet, canShare: () => !!D(), openTry, sq2: { status: sq2Status, migrate: sq2Migrate, groupOf: id => SQF.get(id) || null, file: SQ2F }, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();

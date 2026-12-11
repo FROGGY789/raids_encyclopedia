@@ -6,6 +6,8 @@
  *   - 사진은 하루 3장까지 (이 브라우저에서 줄여서 올림)
  * 보는 사람: 공격대 기록과 같음(방문자 비밀번호). 사이트에는 방문자 열쇠로 암호화한 파일만 올라감:
  *   diary-list.enc (일기 목록) · diary-p-<날짜>-<번호>.enc (사진)
+ * 계정 모드(JamAuth): 공대마다 따로 암호화 — sq2-<공대id>-diary.enc (일지) · 사진도 그 공대 열쇠로. 그 공대 사람만 풀 수 있음
+ *   (주인은 옮기기 전 예전 파일도 예전 열쇠로 읽음)
  * 관리자 쪽 원본은 비공개 기록 저장소의 diary.json (사진은 암호문 파일 이름만)
  * 하루는 새벽 6시 기준 (자정 넘겨서 한 트라이도 전날 일기로)
  */
@@ -16,6 +18,17 @@
   const A = () => window.JamAdmin, V = () => window.JamVisitor;
   const D = () => A() && A().on && A().data;
   const adm = () => !!D();
+  // 계정 모드: 공대마다 열쇠가 따로 (계정 서버가 내 공대 열쇠만 줌)
+  const AU = () => (window.JamAuth && window.JamAuth.active ? window.JamAuth : null);
+  const gKey = g => { const a = AU(); return a && g ? (a.squadKeys() || {})[g] || null : null; };
+  const DFILE = g => `sq2-${g}-diary.enc`;
+  // 칭찬 스티커 글: 그 사람 점수를 못 보는 공대원에게는 점수 숫자를 뺀 글(ns) · 예전에 저장돼 ns 가 없는 상은 점수가 들어간 글이면 비움
+  const awV = x => { const a = AU(); if (!a || a.seeScore(x.n, gid || undefined)) return x.v || ''; return x.ns != null ? x.ns : (/점|흔들림|최고|최저/.test(x.v || '') ? '' : x.v || ''); };
+  async function keyFor(g) { // 주인: 새로 만든 공대면 열쇠를 받아 옴
+    let k = gKey(g); if (k || !AU() || !AU().isOwner()) return k;
+    try { await AU().syncGroups((sq && sq.G) || [], true); } catch (e) {}
+    return gKey(g);
+  }
   const pad = n => String(n).padStart(2, '0');
   const dayKey = t => { const d = new Date(t - CUT); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const keyDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -66,6 +79,20 @@
     const L = window.JamLive && window.JamLive.sqLoad ? await window.JamLive.sqLoad().catch(() => []) : [];
     const G = window.JamLive && window.JamLive.sqGroups ? window.JamLive.sqGroups() : [];
     sq = { L: (L || []).filter(e => e.g === g), G };
+    if (AU()) { // 계정 모드: 공대마다 따로 읽음
+      if (!all) {
+        let b = null;
+        if (adm()) { try { b = await D().getJson(RAW); } catch (e) { b = null; } }
+        all = b && b.g ? b : { v: 2, g: {} }; all._raw = !!(b && b.g);
+      }
+      if (!all._raw && !all.g[g]) {
+        const k = gKey(g); let o = null;
+        if (k) { try { o = await V().readEncWith(DFILE(g), k); } catch (e) { o = null; } }
+        if (!o && AU().legacyKey()) { try { const b = await V().readEncWith(LIST, AU().legacyKey()); o = b && b.g && b.g[g] ? { book: b.g[g] } : null; } catch (e) { o = null; } } // 옮기기 전 (주인만)
+        if (o && o.book) all.g[g] = o.book;
+      }
+      gid = g; book = all.g[g] || { days: {} }; return;
+    }
     if (!all) {
       let b = null;
       if (adm()) { try { b = await D().getJson(RAW); } catch (e) { b = null; } }
@@ -95,7 +122,12 @@
   }
   async function getPhoto(f) {
     if (photo.has(f)) return photo.get(f);
-    const p = (async () => { if (!V() || !V().has()) { if (!adm() || !(await V().ensure())) return null; } const j = await V().readEnc(f); return j && j.d; })().catch(() => null);
+    const p = (async () => {
+      if (AU()) { const k = gKey(gid); let j = null;
+        if (k) { try { j = await V().readEncWith(f, k); } catch (e) { j = null; } }
+        if (!j && AU().legacyKey()) { try { j = await V().readEncWith(f, AU().legacyKey()); } catch (e) { j = null; } }
+        return j && j.d; }
+      if (!V() || !V().has()) { if (!adm() || !(await V().ensure())) return null; } const j = await V().readEnc(f); return j && j.d; })().catch(() => null);
     photo.set(f, p); const d = await p; photo.set(f, d); return d;
   }
   // 사진 줄이기: 긴 변 1600px · JPEG, 너무 크면 품질 낮춤
@@ -113,18 +145,27 @@
   async function publish(msg) {
     all.g[gid] = book;
     const hid = new Set((sq.G || []).filter(g => g.hide).map(g => g.id)), pub = { v: 2, g: {} }; Object.keys(all.g).forEach(g => { if (!hid.has(g)) pub.g[g] = all.g[g]; });
-    try { await D().put(RAW, JSON.stringify(all), '공대 일지'); } catch (e) { console.warn('[diary] raw', e); }
+    const raw = Object.assign({}, all); delete raw._raw;
+    try { await D().put(RAW, JSON.stringify(raw), '공대 일지'); } catch (e) { console.warn('[diary] raw', e); }
+    if (AU()) { // 계정 모드: 이 공대 일지만 이 공대 열쇠로 (숨긴 공대는 사이트에 안 올림)
+      if (hid.has(gid)) return;
+      const k = await keyFor(gid); if (!k) throw new Error('이 공대 열쇠를 못 받았어요 (계정 서버 SQUAD_SEED 설정을 확인해 주세요)');
+      await A().save(DFILE(gid), await V().encryptWith({ v: 3, g: gid, book }, k), '공대 일지(공대별 암호화)', msg);
+      return;
+    }
     await A().save(LIST, await V().encrypt(pub), '공대 일지(암호화)', msg);
   }
   // 저장: 새 사진 올리기 → 일기 저장 (상은 저장을 기다리지 않고 뒤에서 채움)
   async function save(k, rt, keep, add, prog) {
     const txt = rtText(rt);
-    if (!(await V().ensure())) throw new Error('방문자 비밀번호가 있어야 방문자에게 보여 줄 수 있어');
+    const K = AU() ? await keyFor(gid) : null;
+    if (AU() && !K) throw new Error('이 공대 열쇠를 못 받았어요 (계정 서버 SQUAD_SEED 설정을 확인해 주세요)');
+    if (!AU() && !(await V().ensure())) throw new Error('방문자 비밀번호가 있어야 방문자에게 보여 줄 수 있어');
     const ph = keep.slice();
     for (let i = 0; i < add.length; i++) {
       prog(`사진 올리는 중 ${i + 1} / ${add.length}…`);
       const f = `diary-p-${gid}-${k}-${Date.now().toString(36)}${i}.enc`;
-      await A().save(f, await V().encrypt({ d: add[i].d }), '공대 일지 사진(암호화)', '사진 올림');
+      await A().save(f, K ? await V().encryptWith({ d: add[i].d }, K) : await V().encrypt({ d: add[i].d }), '공대 일지 사진(암호화)', '사진 올림');
       photo.set(f, add[i].d); ph.push({ f, w: add[i].w, h: add[i].h });
     }
     const old = book.days[k] || {};
@@ -139,7 +180,7 @@
   let awRun = null; const awSt = { k: null, a: 0, b: 0 };
   function needAw(AU) { const out = []; AU.forEach((Z, k) => { const E = book.days[k] || {}; Z.filter(z => z.n >= 2).forEach(z => { const o = (E.aw || []).find(a => a.z === z.z); if (!o || o.s !== sigOf(z)) out.push([k, z]); }); }); return out.sort((a, b) => b[0].localeCompare(a[0])); }
   function fillAw(el) {
-    if (!adm() || awRun || !window.JamFB || !window.JamFB.awardsFor || !V() || !V().has()) return;
+    if (!adm() || awRun || !window.JamFB || !window.JamFB.awardsFor || (!AU() && (!V() || !V().has()))) return;
     const todo = needAw(autoOf()); if (!todo.length) return;
     const g0 = gid;
     awRun = (async () => {
@@ -348,7 +389,7 @@ ${Object.entries(TC).map(([k, c]) => `.dy .c-${k}{color:${c}}`).join('')}${Objec
             <p>트라이 <b>${z.n}번</b>${tr ? ` (${tr})` : ''} · ${hm(z.from)} ~ ${hm(z.to)} <span style="opacity:.7">(${dur(z.to - z.from)})</span></p>
             <p>${z.kills ? `<b>🎉 클리어${z.kills > 1 ? ' ' + z.kills + '번' : ''}!</b>` : cut != null ? `보스 <b>${r1(cut)}%</b> 깎음 · 최고 <b>${r1(z.best)}%</b> 남김` : ''}</p>
             ${cut != null ? `<span class="y-mk" title="보스를 ${r1(cut)}% 깎음"><i style="width:${cut}%"></i></span>` : ''}</div>`; }).join('')}</section>` : ''}
-        ${awL.length ? `<section class="y-sec"><h4>오늘의 칭찬 스티커</h4>${awL.map(a => `${awL.length > 1 ? `<div class="y-awz">${esc(a.z)}</div>` : ''}<div class="y-aw">${a.L.map((x, j) => `<div style="--ac:${esc(x.c || '#888')};--r:${tilt(k, j, 5).toFixed(1)}deg" title="${esc(x.v)}"><i>${x.ic}</i><b>${esc(x.t)}</b><span>${esc(x.n)}</span><small>${esc(x.v)}</small></div>`).join('')}</div>`).join('')}</section>`
+        ${awL.length ? `<section class="y-sec"><h4>오늘의 칭찬 스티커</h4>${awL.map(a => `${awL.length > 1 ? `<div class="y-awz">${esc(a.z)}</div>` : ''}<div class="y-aw">${a.L.map((x, j) => `<div style="--ac:${esc(x.c || '#888')};--r:${tilt(k, j, 5).toFixed(1)}deg" title="${esc(awV(x))}"><i>${x.ic}</i><b>${esc(x.t)}</b><span>${esc(x.n)}</span><small>${esc(awV(x))}</small></div>`).join('')}</div>`).join('')}</section>`
           : adm() && Z.some(z => z.n >= 2) ? `<section class="y-sec"><h4>오늘의 칭찬 스티커</h4><span class="dy-aws" data-k="${k}">🏆 상 계산 기다리는 중…</span></section>` : ''}
         <section class="y-sec"><h4>오늘의 일기</h4><div class="dy-body"></div></section>
         <section class="y-sec dy-phs"${(E.ph || []).length ? '' : ' hidden'}><h4>사진</h4><div class="y-ph">${(E.ph || []).map((p, j) => `<button type="button" data-f="${esc(p.f)}" style="--r:${tilt(k, 'p' + j, 3.2).toFixed(1)}deg"><div class="y-fr">불러오는 중…</div></button>`).join('')}</div></section>

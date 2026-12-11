@@ -202,7 +202,9 @@
 
   function open(root, sum, opt) {
     if (!window.JamFight) { root.innerHTML = '<p class="hint">분석 화면을 못 불러옴</p>'; return; }
-    const me = (sum.players || []).find(p => p.me) || (sum.players || [])[0] || {};
+    // 계정 모드(주인 말고): 「나」 = 내 계정 닉네임(게임 캐릭터) — 기록을 남긴 사람(주인)이 아니라
+    const au = window.JamAuth && window.JamAuth.active && !window.JamAuth.isOwner() ? window.JamAuth : null;
+    const me = (au ? (sum.players || []).find(p => au.isMe(p.name)) : null) || (sum.players || []).find(p => p.me) || (sum.players || [])[0] || {};
     // 아래쪽: 같은 판을 FFLogs 에 올렸으면 숫자 맞춰 보기 (ACT 해석이 맞는지 확인용)
     root.innerHTML = '<div class="af-main"></div><details class="af-cmp" style="max-width:1400px;margin:10px auto 0"><summary class="meta" style="cursor:pointer;font-weight:700">FFLogs 기록과 숫자 맞춰 보기 (같은 판을 FFLogs 에 올렸을 때)</summary><div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><input class="af-url" placeholder="FFLogs 보고서 주소 (예: https://www.fflogs.com/reports/AbCd1234) — fight 번호 없어도 같은 시각 판을 찾아 줌" style="flex:1;min-width:260px"><button type="button" class="af-go">비교</button></div><div class="af-out"></div></details><div class="af-re" style="max-width:1400px;margin:8px auto 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="dbtn" style="cursor:pointer;font-weight:800">🔁 이 판만 다시 해석<input type="file" accept=".log,.txt" hidden></label><span class="meta af-reo">그 날 ACT 로그 파일(Network_…)을 고르면 이 판 시간대만 읽어서 이 판 하나만 새 해석기로 다시 저장 (빠름)</span></div>';
     const cmp = root.querySelector('.af-cmp');
