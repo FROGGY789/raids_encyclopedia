@@ -413,9 +413,14 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-legend span{display:inline-flex;align-items:center;gap:6px}.ja-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
 .ja-bar{position:sticky;bottom:-30px;z-index:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px -6px 0;padding:10px 6px;border-radius:14px;background:rgba(255,255,255,.9)}
 .ja-bar .st{font-size:12.5px;color:var(--sub);font-weight:600}
-.ja-people{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px;align-items:start}
+.ja-people{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:14px;align-items:start}
 .ja-plist tr{cursor:pointer}.ja-plist tr.on td{background:#f6f3ff}.ja-plist tr:hover td{background:#faf8ff}
-.ja-plist td .ja-chip+.ja-chip{margin-left:4px}
+.ja-plist td{vertical-align:middle}
+.ja-pn b{display:block;font-size:13.5px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ja-pn small{display:block;font-size:11.5px;line-height:16px;color:var(--sub,#8a85a0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ja-pr{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.ja-plist th:first-child,.ja-plist td:first-child{width:36%;max-width:140px}
+.ja-plist .ja-pr .ja-chip{height:22px;padding:0 8px;font-size:11px}
+@supports (text-box:trim-both cap alphabetic){.ja-plist .ja-pr .ja-chip{text-box:trim-both cap alphabetic}}
 .ja-user{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .ja-user .ja-av{width:42px;height:42px;font-size:16px}
 .ja-user b{font-size:15.5px}
@@ -741,7 +746,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     const [R, U] = await Promise.all([loadRoles(), api('GET', '/api/admin/users')]);
     const users = U.users; if (!A.sel || !users.some(u => u.id === A.sel)) A.sel = (users.find(u => !u.owner) || users[0] || {}).id;
     A.body.innerHTML = `<div class="ja-people"><section class="ja-sec"><h3>사람</h3><p class="ja-sub">눌러서 그 사람만의 권한을 봐요.</p><div class="ja-scroll"><table class="ja-t ja-plist"><thead><tr><th>사람</th><th>역할</th></tr></thead><tbody>
-      ${users.map(u => `<tr data-id="${u.id}" class="${u.id === A.sel ? 'on' : ''}" tabindex="0"><td><b>${esc(u.nick)}</b> @ ${esc(u.server)}${u.raid_name ? `<div class="ja-sub" style="margin:2px 0 0">공대 안 이름 · ${esc(u.raid_name)}</div>` : ''}</td><td>${roleChip(u)}${u.overrides ? ` <span class="ja-chip o">개별 ${u.overrides}</span>` : ''}${u.status === 'suspended' ? ' <span class="ja-chip r">정지</span>' : ''}</td></tr>`).join('')}
+      ${users.map(u => `<tr data-id="${u.id}" class="${u.id === A.sel ? 'on' : ''}" tabindex="0"><td><div class="ja-pn"><b>${esc(u.nick)}</b><small>@ ${esc(u.server)}${u.raid_name ? ` · 공대 안 이름 ${esc(u.raid_name)}` : ''}</small></div></td><td><div class="ja-pr">${roleChip(u)}${u.overrides ? `<span class="ja-chip o">개별 ${u.overrides}</span>` : ''}${u.status === 'suspended' ? '<span class="ja-chip r">정지</span>' : ''}</div></td></tr>`).join('')}
       </tbody></table></div></section><section class="ja-sec ja-pd"><div class="ja-empty">사람을 골라 주세요</div></section></div>`;
     A.body.querySelectorAll('.ja-plist tr[data-id]').forEach(tr => { const go = () => { A.sel = +tr.dataset.id; A.body.querySelectorAll('.ja-plist tr').forEach(x => x.classList.toggle('on', x === tr)); person(R); if (innerWidth < 760) A.body.querySelector('.ja-pd').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); });
     if (A.sel) person(R);
