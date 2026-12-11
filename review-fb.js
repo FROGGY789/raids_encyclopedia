@@ -169,6 +169,8 @@
 .fbppt .nmh.on.still{animation:none;transform:rotate(-5deg)}
 .fbppt .nmw{display:inline-flex;align-items:center;gap:.25em;vertical-align:middle;transform-origin:50% 60%}
 .fbppt .nmw .jbh{margin-right:0;vertical-align:0}
+.fbppt h2 .nmw{font-size:1.5em;gap:.3em}
+.fbppt .nmw .job{font-size:calc(2.3*var(--u));padding:calc(.35*var(--u)) calc(1*var(--u));border-radius:calc(.8*var(--u))}
 .fbppt .nmw.on{animation:nmS .55s cubic-bezier(.2,1.6,.4,1) forwards}.fbppt .nmw.on.still{animation:none;transform:rotate(-5deg)}.fbppt .nmw.un{animation:nmS .42s cubic-bezier(.6,0,.8,.4) reverse forwards}
 .fbppt .nmw .nmh.on,.fbppt .nmw .nmh.on.still,.fbppt .nmw .nmh.un,.fbppt .nmw .jbh.on,.fbppt .nmw .jbh.on.un{animation:none;transform:none;opacity:1}
 .fbppt .nmh.un{animation:nmS .42s cubic-bezier(.6,0,.8,.4) reverse forwards}
