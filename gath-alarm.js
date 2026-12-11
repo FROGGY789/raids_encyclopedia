@@ -230,7 +230,7 @@
     el.innerHTML = `<button type="button" class="jga-x" data-t="x" aria-label="알림 닫기">${XSV}</button>
       <div class="jga-h"><img class="jga-ic" src="${ICO(n.ic)}" alt="" onerror="this.style.visibility='hidden'"><div><div class="jga-n"><b>${esc(n.nm)}</b>${KIND[n.k] ? `<span class="jga-k ${n.k}">${KIND[n.k]}</span>` : ''}</div><small>${esc(n.z)} · X ${fmtC(n.x)} Y ${fmtC(n.y)}${n.cd ? ' · ' + esc(n.cd) : ''}${test ? ' · 테스트' : ''}</small></div></div>
       <div class="jga-s" data-s></div>
-      <div class="jga-b"><button type="button" data-t="snz">5분 미루기</button><button type="button" data-t="done">${n.f ? '잡았어요' : '캤어요'}</button><button type="button" class="pri" data-t="map">지도 보기</button></div>`;
+      <div class="jga-b"><button type="button" data-t="snz">5분 미루기</button><button type="button" data-t="done">${n.f ? '잡았어요' : '캤어요'}</button>${hid(n.f ? 'gath.fish' : 'gath.timed') ? '' : '<button type="button" class="pri" data-t="map">지도 보기</button>'}</div>`;
     const t = { id: a.id, s, e, el, test: !!test, fish: !!n.f };
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-t]'); if (b) toastAct(t, b.dataset.t); });
     stk.prepend(el); toasts.unshift(t);
@@ -311,6 +311,7 @@
   function firedElsewhere(id, s) { try { const j = JSON.parse(localStorage.getItem(KEY)), b = j && j.list && j.list.find(x => x.id === id); return !!(b && b.last >= s); } catch (e) { return false; } }
   let iv = 0;
   // 계정 모드에서 「내 알람」 권한이 숨김이면 울리지 않음 (시간은 지나간 것으로 넘김) · auth.js 가 없거나 확인 전이면 그대로 울림
+  const hid = k => { try { const A = window.JamAuth; return !!(A && A.active && A.ready && A.can && A.can(k) === 'h'); } catch (e) { return false; } };
   const muted = () => { try { const A = window.JamAuth; return !!(A && A.active && A.ready && A.can && A.can('gath.alarm') === 'h'); } catch (e) { return false; } };
   function tick() {
     const now = Date.now(), mu = muted(); let dirty = false, snd = null;
