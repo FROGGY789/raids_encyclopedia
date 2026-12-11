@@ -291,6 +291,7 @@ html.jh-pad body{padding-top:0}
   function show(k, push, keep) {
     if (k === 'board') { if (locked()) { if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; } show('review', push, keep); if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('board'); return; }
     if (k === cur) return;
+    if (k === 'gath' && gathOff()) return; // 계정 모드에서 채집 도우미를 숨긴 사람
     const prev = cur; cur = k;
     if (push !== false) try { history.pushState({ jh: k }, '', location.pathname + location.search); } catch (e) {}
     if (k === 'hub') {
@@ -320,6 +321,7 @@ html.jh-pad body{padding-top:0}
   // 비밀번호 없이 들어온 손님: 공략만 (회초리 · 전략게시판은 다시 비밀번호)
   const GUEST = 'jamkeon.guest';
   const isGuest = () => { try { return sessionStorage.getItem(GUEST) === '1'; } catch (e) { return false; } };
+  const gathOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('gath') !== 'h');
   const locked = () => AU() ? !(window.JamAuth.ready && window.JamAuth.can('review') !== 'h') : !(window.JamAdmin && window.JamAdmin.on) && !VIS();
   function gate(force) {
     if (AU()) return; // 계정 모드: 로그인 화면은 auth.js
@@ -361,6 +363,7 @@ html.jgated body{overflow:hidden}`;
     });
   }
   function go(k, card) {
+    if (k === 'gath' && gathOff()) return;
     if ((k === 'review' || k === 'board') && locked()) { if (AU()) return; if (isGuest()) gate(true); else if (k === 'review' && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
     if (!card || RM) { show(k); return; }
     const r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;

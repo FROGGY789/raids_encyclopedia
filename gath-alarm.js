@@ -310,19 +310,21 @@
   // 다른 탭이 방금 같은 창을 울렸으면 건너뜀
   function firedElsewhere(id, s) { try { const j = JSON.parse(localStorage.getItem(KEY)), b = j && j.list && j.list.find(x => x.id === id); return !!(b && b.last >= s); } catch (e) { return false; } }
   let iv = 0;
+  // 계정 모드에서 「내 알람」 권한이 숨김이면 울리지 않음 (시간은 지나간 것으로 넘김) · auth.js 가 없거나 확인 전이면 그대로 울림
+  const muted = () => { try { const A = window.JamAuth; return !!(A && A.active && A.ready && A.can && A.can('gath.alarm') === 'h'); } catch (e) { return false; } };
   function tick() {
-    const now = Date.now(); let dirty = false, snd = null;
+    const now = Date.now(), mu = muted(); let dirty = false, snd = null;
     for (const a of S.list) {
       if (!a.on) continue;
       const o = eff(a);
       if (a.snz) {
         if (a.snz.e <= now) { a.snz = null; dirty = true; }
-        else if (now >= a.snz.t) { const z = a.snz; a.snz = null; dirty = true; if (!dndOn(now)) { fire(a, z.s, z.e, now, o); if (o.how.snd && !snd) snd = o.snd; } continue; }
+        else if (now >= a.snz.t) { const z = a.snz; a.snz = null; dirty = true; if (!dndOn(now) && !mu) { fire(a, z.s, z.e, now, o); if (o.how.snd && !snd) snd = o.snd; } continue; }
       }
       const w = wins(a.n, now, 4).find(x => x[0] > (a.last || 0));
       if (!w || now < w[0] - o.lead * MIN) continue;
       a.last = w[0]; dirty = true;
-      if (firedElsewhere(a.id, w[0]) || dndOn(now) || capHit(a, o)) continue;
+      if (mu || firedElsewhere(a.id, w[0]) || dndOn(now) || capHit(a, o)) continue;
       const td = today(); if (a.d !== td) { a.d = td; a.dn = 0; } a.dn = (a.dn || 0) + 1;
       if (o.rep === 'once') a.on = false;
       fire(a, w[0], w[1], now, o); if (o.how.snd && !snd) snd = o.snd;

@@ -46,6 +46,12 @@ export const PERMS = [
   { k: 'market.track', p: 'market', t: '재료 트래킹', d: ['v', 'v', 'v'] },
   { k: 'market.favcart', p: 'market', t: '즐겨찾기 · 장바구니', d: ['w', 'w', 'w'] },
   { k: 'market.set', p: 'market', t: '내 설정 (직업 레벨)', d: ['w', 'w', 'w'] },
+  // 채집 도우미 (2026-12 추가) — 저장된 표 · 사람별 칸에 이 키가 없으면 아래 기본값을 씀 (cleanMatrix · baseOf). DB 바꿀 것 없음
+  { k: 'gath', g: 1, t: '채집 도우미' },
+  { k: 'gath.timed', p: 'gath', t: '시간제 채집 (지금·곧 · 전체 목록 · 즐겨찾기)', d: ['v', 'v', 'v'] },
+  { k: 'gath.alarm', p: 'gath', t: '내 알람', d: ['v', 'v', 'v'] },
+  { k: 'gath.fish', p: 'gath', t: '낚시 도감', d: ['v', 'v', 'v'] },
+  { k: 'gath.crystal', p: 'gath', t: '크리스탈 루트', d: ['v', 'v', 'v'] },
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
 ];

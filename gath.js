@@ -5,6 +5,8 @@
  * 지도 좌표 → 그림 위 위치: (좌표 − 1) × (sf / 100) / 41 (오프셋 0). 즐겨찾기 · 필터는 이 브라우저(localStorage)에만.
  * 4단계 🎣 낚시: gath-fish.js(같은 ?v=) · data/gather/fish.json 을 처음 열 때 받음. 물고기 줄은 id 1000000+품목 id 로 같은 목록에 섞임.
  *   시간 · 날씨 제한 물고기만 지금 · 곧 / 전체 목록 / 즐겨찾기에 나오고, 언제나 낚이는 물고기는 낚시 도감에만. 잡은 물고기는 목록에서 빠짐.
+ * 5단계 💎 크리스탈 루트: gath-crystal.js(같은 ?v=) 를 탭을 처음 열 때 받아 .bd 안에 붙임 (지도 버튼 → 이 파일의 상세 창).
+ * 6단계 권한: 계정 모드(auth.js)면 JamAuth.fixTab('gath', 탭) 으로 숨긴 탭을 피함. 탭 · 버튼 숨김은 auth.js RULES 가 맡음.
  */
 (function () {
   'use strict';
@@ -17,7 +19,7 @@
   const KIND = { unspoiled: ['미지', '누구나 캘 수 있어요'], legendary: ['전설', '전승록을 읽어야 보여요'], ephemeral: ['환상', '정제용 소장품 · 4시간 동안'] };
   const KORD = ['unspoiled', 'legendary', 'ephemeral'];
   const JOB = { min: '광부', btn: '원예가', fsh: '어부' };
-  const TABS = [['now', '지금 · 곧'], ['all', '전체 목록'], ['log', '낚시 도감'], ['fav', '즐겨찾기'], ['alarm', '내 알람']];
+  const TABS = [['now', '지금 · 곧'], ['all', '전체 목록'], ['log', '낚시 도감'], ['fav', '즐겨찾기'], ['alarm', '내 알람'], ['crystal', '크리스탈 루트']];
   const FID = 1000000;
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
@@ -44,7 +46,7 @@
 .jgt .seg button{all:unset;position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:1px 16px 0;line-height:1;border-radius:999px;font-size:13.5px;font-weight:650;color:#4b4760;cursor:pointer;white-space:nowrap;transition:color .25s}
 .jgt .seg button.on{color:#fff}
 .jgt .seg button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
-.jgt .seg .ind{position:absolute;left:0;top:4px;bottom:4px;border-radius:999px;background:var(--ink);box-shadow:0 8px 18px -10px var(--ink);transition:transform .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1);pointer-events:none}
+.jgt .seg .ind{position:absolute;left:0;top:0;height:34px;border-radius:999px;background:var(--ink);box-shadow:0 8px 18px -10px var(--ink);transition:transform .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1),height .32s cubic-bezier(.3,.9,.3,1);pointer-events:none}
 .jgt .cnt{display:inline-flex;align-items:center;justify-content:center;height:18px;min-width:18px;padding:.5px 6px 0;line-height:1;border-radius:999px;background:#efecff;color:#4b3bd6;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
 .jgt .seg .ts{color:#f2b400;margin:-1px 0 0 -2px}.jgt .seg .cnt{margin-top:-1px}.jgt .seg button.on .cnt{background:#ffffff33;color:#fff}
 .jgt .flt{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 14px;margin-bottom:16px}
@@ -164,6 +166,8 @@
 @media(max-width:560px){.jgt{padding:70px 16px 60px}.jgt h1{font-size:34px}.jgt .clk{margin-left:0;width:100%}.jgt .row{grid-template-columns:minmax(0,1fr) 70px;row-gap:8px}.jgt .row .st{grid-column:1/-1;grid-row:2}.jgt .lst{padding:4px 10px}
  .jgt .flt{padding:10px;gap:8px}.jgt .fg{width:100%}.jgt .fg>span{width:38px;flex:none;font-size:11.5px}.jgt .ch{padding:1px 8px 0}.jgt .t3{flex-wrap:wrap}.jgt .q{min-width:0;width:100%;flex:none}.jgt .dbox{padding:14px}.jgt .kv{grid-template-columns:64px minmax(0,1fr)}.jgt .seg button{padding:1px 13px 0;font-size:13px}}
 .jgt.jgt button{box-sizing:border-box}
+/* 탭 6개가 한 줄에 안 들어가면 3개씩 두 줄 (가운데 · 같은 너비) */
+@media(max-width:700px){.jgt .seg{flex-wrap:wrap;justify-content:center;width:100%;border-radius:22px}.jgt .seg button{flex:1 1 30%;min-width:0;padding:1px 6px 0}}
 @media(prefers-reduced-motion:reduce){.jgt *,.jgt-host{animation:none!important;transition:none!important}}
 @media(prefers-color-scheme:dark){
 .jgt-host{background:radial-gradient(60% 50% at 0% 0%,#2a2347,transparent 70%),radial-gradient(50% 50% at 100% 10%,#1d2d3f,transparent 70%),#15141b!important}
@@ -232,7 +236,9 @@
   }
 
   /* ---------- 거르기 ---------- */
-  const noFlt = () => F.tab === 'fav' || F.tab === 'alarm' || F.tab === 'log';
+  const noFlt = () => F.tab === 'fav' || F.tab === 'alarm' || F.tab === 'log' || F.tab === 'crystal';
+  // 계정 모드: 숨긴 탭이면 볼 수 있는 첫 탭으로 (auth.js · 장터 market.js 와 같은 방식)
+  const fixT = t => window.JamAuth && window.JamAuth.active && window.JamAuth.fixTab ? window.JamAuth.fixTab('gath', t) : t;
   // 채집터 + (받아 둔 경우) 시간 · 날씨 제한 물고기
   const all = () => GF && GF.ready() ? N.concat(GF.entries()) : N;
   function pass(n) {
@@ -294,7 +300,7 @@
     const fx = (k, list) => `<div class="chs" role="group">${list.map(([v, t]) => `<button type="button" class="ch${String(F[k]) === String(v) ? ' on' : ''}" data-f="${k}" data-v="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`).join('')}</div>`;
     host.innerHTML = `<div class="jgt"><div class="top"><div><h1>채집 도우미</h1><p class="lead">시간제 채집물이 언제 어디서 뜨는지 · 광부 · 원예가 · 어부</p></div>
       <div class="card clk"><div class="et" data-et>--:--</div><small>에오르제아 시간<br>현실 <b data-rt>--:--</b> · 1시간 = 현실 2분 55초</small></div></div>
-      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">🎣</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}</nav>
+      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">🎣</span>' : k === 'crystal' ? '<span class="te" aria-hidden="true">💎</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}</nav>
       <div class="card flt"${noFlt() ? ' hidden' : ''}>
         <div class="fg"><span>직업</span>${fx('job', [['all', '전체'], ['min', '광부'], ['btn', '원예가'], ['fsh', '어부']])}</div>
         <div class="fg"><span>확장팩</span>${fx('exp', [[-1, '전체']].concat(EXP.map((t, i) => [i, t])))}</div>
@@ -311,7 +317,8 @@
     const ind = root.querySelector('.seg .ind'), on = root.querySelector('.seg .on'); if (!ind || !on) return;
     if (!anim || RM) ind.style.transition = 'none';
     const sg = ind.parentNode, a = on.getBoundingClientRect(), b = sg.getBoundingClientRect(); // 소수점 위치까지 맞춰야 글자가 가운데 와요
-    ind.style.transform = `translateX(${a.left - b.left - sg.clientLeft + sg.scrollLeft}px)`; ind.style.width = a.width + 'px';
+    const k = sg.offsetWidth ? b.width / sg.offsetWidth || 1 : 1; // 페이지가 열리며 커지는 중(scale)이어도 맞게
+    ind.style.transform = `translate(${(a.left - b.left) / k - sg.clientLeft + sg.scrollLeft}px,${(a.top - b.top) / k - sg.clientTop + sg.scrollTop}px)`; ind.style.width = a.width / k + 'px'; ind.style.height = a.height / k + 'px';
     if (!anim || RM) { void ind.offsetWidth; ind.style.transition = ''; }
   }
   function sections(list, now, cap) {
@@ -326,6 +333,7 @@
   function draw(anim) {
     if (!root) return;
     const now = Date.now();
+    if (F.tab === 'crystal') { drawCry(anim); sig = ''; upd(now); return; }
     if (F.tab === 'alarm') { body.innerHTML = GA ? GA.tabHtml() : gaErr ? '<div class="card emp"><b>알람 코드를 못 불러왔어요</b>새로고침 해 주세요</div>' : '<div class="card emp">알람 불러오는 중…</div>'; if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); } sig = ''; upd(now); return; }
     if (F.tab === 'log') {
       body.innerHTML = GF && GF.ready() ? GF.logHtml({ x: F.lx, lim: F.ll, big: F.lb, sc: F.lc, q: F.lq }, { bell: bellBtn }) : gfErr ? `<div class="card emp"><b>낚시 데이터를 못 불러왔어요</b>${esc(gfErr.message)}<br><button type="button" class="more" data-gfretry>다시 시도</button></div>` : '<div class="card emp">낚시 데이터 받는 중…</div>';
@@ -359,6 +367,7 @@
     const e = root.querySelector('[data-et]'); if (e) e.textContent = etStr(now);
     const r = root.querySelector('[data-rt]'); if (r) r.textContent = hm(now);
     root.style.setProperty('--now', ((now / EM) % 1440 / 14.4).toFixed(2) + '%');
+    if (F.tab === 'crystal') { updDlg(now); return; } // 크리스탈 루트는 자기 시계로 고침
     if (!D) return;
     let s = '';
     body.querySelectorAll('[data-id]').forEach(el => {
@@ -377,7 +386,9 @@
   let toastT = 0;
   function toast(t) { const el = root && root.querySelector('.toast'); if (!el) return; el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
   function setTab(k) {
+    k = fixT(k);
     if (!TABS.some(x => x[0] === k) || F.tab === k) return;
+    if (F.tab === 'crystal' && GC) GC.unmount();
     F.tab = k; saveF();
     root.querySelectorAll('.seg [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     placeInd(true); root.querySelector('.flt').hidden = noFlt(); soonAll = false; draw(true);
@@ -473,6 +484,7 @@
       const lf = t.closest('[data-lf]');
       if (lf) { const k = lf.dataset.lf; if (k === 'x') F.lx = +lf.dataset.v; else if (k === 'lim') F.ll = !F.ll; else if (k === 'big') F.lb = !F.lb; else if (k === 'sc') F.lc = !F.lc; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(k === 'x' ? `[data-lf="x"][data-v="${F.lx}"]` : `[data-lf="${k}"]`); if (f) f.focus({ preventScroll: true }); return; }
       const fo = t.closest('[data-fopen]'); if (fo) { if (GF && GF.ready()) openDlg(GF.FID + +fo.dataset.fopen, fo); return; }
+      if (t.closest('[data-gcretry]')) { gcErr = null; draw(); return; }
       if (t.closest('[data-gfretry]')) { gfErr = null; draw(); loadGF().then(() => draw(true), () => draw()); return; }
       const fb = t.closest('[data-f]');
       if (fb) { const k = fb.dataset.f; F[k] = k === 'exp' ? +fb.dataset.v : fb.dataset.v; saveF(); if (k === 'job') { const kg = root.querySelector('[data-kindg]'); if (kg) kg.hidden = F.job === 'fsh'; } fb.parentNode.querySelectorAll('.ch').forEach(b => { const on = b === fb; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); draw(true); return; }
@@ -548,10 +560,34 @@
     root.querySelectorAll('.dlg [data-fck]').forEach(b => { const on = !!GF.isCaught(b.dataset.fck); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const sp = b.querySelector('span'); if (sp) sp.textContent = on ? '잡았어요' : '잡았으면 체크'; });
     if (F.tab !== 'alarm') { const y = host.scrollTop; draw(false); host.scrollTop = y; }
   });
+  /* ---------- 💎 크리스탈 루트 (gath-crystal.js · crystal.json) ---------- */
+  let GC = window.JamGathCrystal || null, gcErr = null, gcP = null, gcK = '';
+  function loadGC() {
+    if (GC) return Promise.resolve(GC);
+    return gcP || (gcP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath-crystal.js?v=' + VER; s.onload = () => window.JamGathCrystal ? ok(window.JamGathCrystal) : no(new Error('크리스탈 루트 코드를 못 받았어요')); s.onerror = () => no(new Error('크리스탈 루트 코드를 못 받았어요')); document.head.appendChild(s); })
+      .then(g => { GC = g; gcErr = null; return g; }, e => { gcErr = e; gcP = null; throw e; }));
+  }
+  // 이미 붙어 있으면 그대로 둠 (펼친 지도 유지) · 채집터 데이터가 막 왔으면 다시 붙여서 「지도에서 보기」가 상세 창을 열게
+  function drawCry(anim) {
+    if (!GC) {
+      body.innerHTML = gcErr ? `<div class="card emp"><b>크리스탈 루트를 못 불러왔어요</b>${esc(gcErr.message)}<br><button type="button" class="more" data-gcretry>다시 시도</button></div>` : '<div class="card emp">크리스탈 루트 불러오는 중…</div>';
+      if (!gcErr) loadGC().then(() => { if (F.tab === 'crystal') draw(true); }, () => { if (F.tab === 'crystal') draw(false); });
+      return;
+    }
+    const k = D ? 'd' : 'n', el = body.firstElementChild;
+    if (!anim && gcK === k && el && el.classList.contains('jgc')) return;
+    gcK = k;
+    GC.mount(body, { ICO, openNode: id => openDlg(id), nodes: N, zones: Z, mapUrl: MAPURL });
+    if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
+  }
+  // 권한이 바뀌면(auth.js 가 다시 확인) 숨긴 탭에 있지 않게
+  addEventListener('jam:auth', () => { if (root && root.isConnected) setTab(F.tab); });
+
   function takePend() { const p = GA && GA.take(); if (p) show(p); }
 
   function mount(el) {
     addCss();
+    const ft = fixT(F.tab); if (ft !== F.tab && TABS.some(x => x[0] === ft)) { if (root && root.isConnected && host === el) setTab(ft); else F.tab = ft; }
     if (host !== el || !root || !root.isConnected) { host = el; shell(); }
     draw(false); loop();
     if (GA) takePend();
