@@ -97,7 +97,7 @@ need(ko.TreasureHuntRank, 'TreasureHuntRank', 'ItemName', 'InstanceMap', 'MaxPar
 need(ko.TreasureSpot, 'TreasureSpot', 'Location');
 need(ko.Level, 'Level', 'X', 'Z', 'Map');
 need(ko.Map, 'Map', 'Id', 'SizeFactor', 'Offset{X}', 'Offset{Y}', 'PlaceName', 'PlaceName{Sub}');
-need(ko.Item, 'Item', 'Name', 'Icon', 'Description', 'IsUntradable');
+need(ko.Item, 'Item', 'Name', 'Icon', 'Description', 'IsUntradable', 'ItemSearchCategory');
 need(ko.Achievement, 'Achievement', 'AchievementCategory', 'Name', 'Description', 'Points', 'Title', 'Key', 'Order');
 need(ko.AchievementCategory, 'AchievementCategory', 'Name');
 need(en.Item, 'en Item', 'Name');
@@ -107,6 +107,8 @@ const r1 = v => Math.round(v * 10) / 10;
 const C = (s, row, c) => (s.rows.get(String(row)) || [])[s.col[c]];
 const itemKo = id => (C(ko.Item, id, 'Name') || '').trim();
 const itemIcon = id => +C(ko.Item, id, 'Icon') || 0;
+// 거래소에 올릴 수 있나 (게임 데이터: 거래 가능 + 거래소 분류가 있음)
+const noMarket = id => C(ko.Item, id, 'IsUntradable') === 'True' || !+C(ko.Item, id, 'ItemSearchCategory') ? 1 : 0;
 const place = id => (C(ko.PlaceName, id, 'Name') || '').trim();
 
 // ---------- 지도 등급 · 상자 자리 ----------
@@ -140,7 +142,7 @@ for (const [k, r] of ko.TreasureHuntRank.rows) {
     byMap.get(mp).push([co(x + z.ox), co(y + z.oy)]);
   });
   const ptOk = /전송 마법문양 발생 확정/.test(desc) ? 2 : +r[ko.TreasureHuntRank.col.InstanceMap] ? 1 : 0;
-  ranks.push({ r: +k, id: item, ko: itemKo(item), ic: itemIcon(item), lv, x: expOf(lv), p: +r[ko.TreasureHuntRank.col.MaxPartySize] || 1, pt: ptOk, z: [...byMap].map(([mp, pts]) => [+mp, pts]) });
+  ranks.push({ r: +k, id: item, ko: itemKo(item), ic: itemIcon(item), lv, x: expOf(lv), p: +r[ko.TreasureHuntRank.col.MaxPartySize] || 1, pt: ptOk, u: noMarket(item), z: [...byMap].map(([mp, pts]) => [+mp, pts]) });
 }
 
 // ---------- 얻는 곳 ----------
@@ -166,7 +168,7 @@ const SAME = { 24794: 17836, 33328: 26745, 39593: 36612, 39918: 39591, 44349: 43
 const enByName = new Map();
 for (const [k, r] of en.Item.rows) { const n = (r[en.Item.col.Name] || '').trim().toLowerCase(); if (n && !enByName.has(n) && itemKo(k)) enByName.set(n, +k); }
 const items = {}, miss = new Set(), rw = {};
-const addItem = id => { if (!items[id]) items[id] = [itemKo(id), itemIcon(id), C(ko.Item, id, 'IsUntradable') === 'True' ? 1 : 0]; return id; };
+const addItem = id => { if (!items[id]) items[id] = [itemKo(id), itemIcon(id), noMarket(id)]; return id; };
 function loot(txt) {
   const out = { rare: [], com: [] }; let sec = null, stub = false;
   for (const line of txt.split('\n')) {
@@ -233,7 +235,7 @@ const spots = { v: 1, built, exp: EXP, zones: Z, ranks };
 const extra = { v: 1, built, acq, rw, items, ach, notes: [
   ['채집으로 얻는 지도는 현실 시간 18시간에 한 장만 얻을 수 있어요', 'w'],
   ['해독은 몇 장이든 할 수 있고, 해독한 지도는 팔 수 없어요', 'w'],
-  ['미지 · 전설 채집터와 징표 채집터에서는 지도가 나오지 않아요', 'w']
+  ['미지 채집터와 길드 의뢰 채집터에서는 지도가 나오지 않아요', 'w']
 ] };
 const w1 = path.join(opt.out, 'spots.json'), w2 = path.join(opt.out, 'extra.json');
 fs.writeFileSync(w1, JSON.stringify(spots));
