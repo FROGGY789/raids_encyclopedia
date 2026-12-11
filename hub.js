@@ -77,7 +77,7 @@ html.jh-pad body{padding-top:0}
   /* ---------- 카드 그림 (선 그림) ---------- */
   /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
   // 문양은 그림 범위(getBBox) 한가운데가 파란 네모 한가운데(60,60)에 오도록 옮겨 둠
-  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3] };
+  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75] };
   function badge(id, glyph) {
     const [dx, dy] = MID[id] || [0, 0];
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
