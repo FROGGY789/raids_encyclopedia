@@ -12,9 +12,12 @@
  *                나머지(상시 채집터 등)는 카드 안에 작은 실제 지도를 펼칩니다.
  *       zones  : nodes.json 의 zones (지금은 참고용 · 지도는 crystal.json 의 zones 로 그림)
  *       mapUrl(mapId) → 지도 그림 주소. 없으면 gath.js 와 같은 규칙.
+ *       alarm(nodeId) → 걸어 둔 알람(gath-alarm.js JamGathAlarm.get) 또는 null. 있으면 시간제 채집터마다 🔔 버튼과
+ *                「이 루트 시간 전부 알람」 버튼을 그림 (data-gabell · 누르는 처리는 gath.js · auth.js 가 권한으로 숨김).
  *       dataUrl : crystal.json 주소. 기본 './data/gather/crystal.json?v=<버전>'
  *       data    : 이미 읽은 crystal.json 객체(있으면 받지 않음 · 테스트용)
  *   window.JamGathCrystal.unmount()  — 1초 시계를 멈춥니다(el 이 문서에서 빠지면 저절로 멈춤).
+ *   window.JamGathCrystal.syncAlarm() — 알람이 바뀌었을 때 🔔 버튼 모양만 다시 맞춥니다.
  *   window.JamGathCrystal.load(url?) — 데이터만 미리 받기(Promise).
  *
  *   gath.js 에서 탭 「💎 크리스탈 루트」 를 붙일 때 예:
@@ -91,6 +94,13 @@
 .jgc .mb{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:33px;padding:1px 14px 0;line-height:1;border-radius:999px;background:#efeaff;color:#4b3bd6;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
 .jgc .mb:hover{background:#e4dcff}.jgc .mb:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jgc .mb svg{flex:none;margin-top:-1px}
+.jgc .tw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.jgc .gb{height:28px;padding:0 12px 1px 10px;gap:5px;font-size:12px;background:#fff;border:1px solid var(--line);color:#4b4760;transition:background .15s,box-shadow .15s,transform .15s}
+.jgc .gb:hover{background:#fff;color:var(--ink);transform:translateY(-1px);box-shadow:0 4px 12px rgba(60,40,140,.16)}
+.jgc .gb.on{background:#efeaff;border-color:#cfc3ff;color:#4b3bd6}.jgc .gb.on:hover{background:#e4dcff}
+.jgc .gb.all{height:30px;padding:0 14px 0 12px;font-size:12.5px}
+.jgc .gb.all:not(.on){background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 8px 18px -10px var(--ink)}
+.jgc .tg .sw{align-items:center}
 .jgc .map{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin-top:12px;border-radius:16px;overflow:hidden;background:#d9d2bd linear-gradient(110deg,#d9d2bd 30%,#e9e3d0 50%,#d9d2bd 70%) 0 0/250% 100%}
 .jgc .map.ld{animation:jgcSh 1.4s linear infinite}@keyframes jgcSh{to{background-position:-150% 0}}
 .jgc .map img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
@@ -111,7 +121,7 @@
 @media(prefers-color-scheme:dark){
 .jgc{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8}
 .jgc .card{border-color:#2e2b3a}.jgc .chs{background:#2a2734}.jgc .ch{color:#c9c5d8}.jgc .ch.on{background:#3a3650;color:#fff}
-.jgc .pl{background:#2e2b3a}.jgc .mb,.jgc .no{background:#2e2950;color:#cfc6ff}.jgc .rk{background:#eceaf3;color:#16151a}
+.jgc .pl{background:#2e2b3a}.jgc .mb,.jgc .no{background:#2e2950;color:#cfc6ff}.jgc .gb{background:#15141b;border-color:#34313f;color:var(--ink)}.jgc .gb.on{background:#2e2950;border-color:#4a4378;color:#cfc6ff}.jgc .gb.all:not(.on){background:#eceaf3;border-color:#eceaf3;color:#16151a}.jgc .rk{background:#eceaf3;color:#16151a}
 .jgc .sl{background:#3a2f1a}.jgc .sl.on{background:#173a2b}.jgc .mlb{background:#1f1d28de;color:var(--ink)}}
 `;
   let stEl = null;
@@ -163,6 +173,20 @@
   const it = id => (D.items[id] || {});
   const itm = (id, cls) => `${img(it(id).icon, cls || 's')} <b>${esc(it(id).ko)}</b>`;
   const PIN = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2.5a7 7 0 0 1 7 7c0 4.9-5.6 10.9-6.3 11.6a1 1 0 0 1-1.4 0C10.6 20.4 5 14.4 5 9.5a7 7 0 0 1 7-7zm0 4.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z"/></svg>';
+  // 🔔 알람 (빈 종 = 안 걸림 · 꽉 찬 종 = 걸림)
+  const BELL = on => `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">${on ? '<path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/>' : '<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.6c.5 0 .8.4.8.8v1.1a5.6 5.6 0 0 1 4.7 5.5v4l1.6 2.2c.2.3 0 .6-.3.6H5.2c-.3 0-.5-.3-.3-.6l1.6-2.2v-4a5.6 5.6 0 0 1 4.7-5.5V4.4c0-.4.3-.8.8-.8z"/><path fill="currentColor" d="M9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/>'}</svg>`;
+  const alOn = id => !!(C.alarm && C.alarm(+id));
+  const timedIds = () => { const R = curR(); return R ? [...new Set(R.o.map(o => o[1]).filter(id => D.nodes[id] && D.nodes[id].t && canOpen(id)))] : []; };
+  const curR = () => D && (D.routes[S.lv] || {})[2 + S.k * 6 + S.el];
+  function bellHtml(id) { const on = alOn(id); return `<button type="button" class="mb gb${on ? ' on' : ''}" data-gabell="${id}" aria-pressed="${on}" title="${on ? '알람을 걸어 뒀어요 · 누르면 지워요' : '뜨기 전에 알려 드려요'}">${BELL(on)}<span>${on ? '알람 걸림' : '알람'}</span></button>`; }
+  function allHtml(ids) { if (!ids.length) return ''; const on = ids.every(alOn); return `<button type="button" class="mb gb all${on ? ' on' : ''}" data-gabell="" data-gaall="${ids.join(',')}" aria-pressed="${on}" title="${on ? '모두 걸어 뒀어요 · 누르면 전부 지워요' : `시간제 채집터 ${ids.length}곳에 한 번에 알람을 걸어요`}">${BELL(on)}<span>${on ? '이 루트 알람 전부 걸림' : '이 루트 시간 전부 알람'}</span></button>`; }
+  function syncAlarm() {
+    if (!root || !root.isConnected || !C.alarm) return;
+    // 다시 만들어도 누르던 버튼에 포커스가 남게
+    const swap = (b, html) => { const t = document.createElement('div'); t.innerHTML = html; const nb = t.firstChild, f = document.activeElement === b; b.replaceWith(nb); if (f) try { nb.focus({ preventScroll: true }); } catch (e) {} };
+    root.querySelectorAll('[data-gaall]').forEach(b => { const ids = b.dataset.gaall.split(',').filter(Boolean).map(Number); if (ids.length) swap(b, allHtml(ids)); });
+    root.querySelectorAll('.gb[data-gabell]:not([data-gaall])').forEach(b => { if (b.classList.contains('on') !== alOn(b.dataset.gabell)) swap(b, bellHtml(b.dataset.gabell)); });
+  }
   const canOpen = id => {
     if (!C.openNode || !C.nodes) return false;
     if (!C._ids) C._ids = new Set((C.nodes || []).map(n => +(n && typeof n === 'object' ? n.id : n)));
@@ -211,7 +235,7 @@
   function cardHtml(o, i, now) {
     const n = D.nodes[o[1]], z = D.zones[n.z] || {};
     const pills = [`<span class="pl ${n.job}">${JOB[n.job]}</span>`, n.kind ? `<span class="pl ${n.kind}" title="${esc(KIND[n.kind] ? KIND[n.kind][1] : '')}">${KIND[n.kind] ? KIND[n.kind][0] : esc(n.kind)}</span>` : '<span class="pl n">언제나</span>', `<span class="pl">Lv ${n.lv}</span>`, z.exp != null ? `<span class="pl">${EXP[z.exp]}</span>` : ''].join('');
-    const tw = n.t ? (() => { const s = stOf(n, now); return `<div class="tw"><span class="sl${s.on ? ' on' : ''}" data-tw="${o[1]}" title="에오르제아 ${n.t.map(h => h + ':00').join(' · ')}부터 ${n.up / 60}시간 (현실 ${realUp(n.up)})">${stTxt(s, now)}</span></div>`; })() : '';
+    const tw = n.t ? (() => { const s = stOf(n, now); return `<div class="tw"><span class="sl${s.on ? ' on' : ''}" data-tw="${o[1]}" title="에오르제아 ${n.t.map(h => h + ':00').join(' · ')}부터 ${n.up / 60}시간 (현실 ${realUp(n.up)})">${stTxt(s, now)}</span>${C.alarm && canOpen(o[1]) ? bellHtml(o[1]) : ''}</div>`; })() : '';
     const key = i + ':' + o[1];
     const mapBtn = canOpen(o[1]) ? `<button type="button" class="mb" data-open="${o[1]}">${PIN}지도에서 보기</button>`
       : z.map ? `<button type="button" class="mb" data-map="${key}" aria-expanded="${OPEN.has(key)}">${PIN}${OPEN.has(key) ? '지도 접기' : '지도에서 보기'}</button>` : '';
@@ -247,7 +271,8 @@
     const now = Date.now(), tgt = 2 + S.k * 6 + S.el, t = it(tgt), R = (D.routes[S.lv] || {})[tgt] || { o: [], all: {} };
     const a = R.all || {}, tot = (a.n || 0) + (a.t || 0) + (a.r || 0), more = tot - R.o.length;
     const sw = [a.n ? `<span class="pl n">상시 ${a.n}곳</span>` : '', a.t ? `<span class="pl ephemeral">시간제 ${a.t}곳</span>` : '', a.r ? `<span class="pl unspoiled">정제 ${a.r}곳</span>` : ''].join('');
-    const head = `<div class="card tg">${img(t.icon)}<div><h3>${esc(t.ko)}</h3><p>채집 Lv ${S.lv} 기준 · 채집 → 정제 순서로 정리했어요</p></div>${sw ? `<div class="sw">${sw}</div>` : ''}</div>`;
+    const ab = C.alarm ? allHtml(timedIds()) : '';
+    const head = `<div class="card tg">${img(t.icon)}<div><h3>${esc(t.ko)}</h3><p>채집 Lv ${S.lv} 기준 · 채집 → 정제 순서로 정리했어요</p></div>${sw || ab ? `<div class="sw">${sw}${ab}</div>` : ''}</div>`;
     body.innerHTML = head + (R.o.length
       ? `<div class="grid">${R.o.map((o, i) => cardHtml(o, i, now)).join('')}</div>
         <p class="nt">순서: 레벨 ${S.lv - 10}~${S.lv} 채집터 → 그 레벨 확장팩 지역 → 레벨 높은 곳 · 언제나 있는 채집터 → 시간제 → 정제${more > 0 ? ` · 비슷한 곳 ${more}곳은 빼고 보여 줘요` : ''}</p>`
@@ -290,5 +315,5 @@
     if (!D) load(C.dataUrl).then(() => draw(true), () => draw(false));
   }
   function unmount() { clearInterval(tick); tick = 0; }
-  window.JamGathCrystal = { mount, unmount, load };
+  window.JamGathCrystal = { mount, unmount, load, syncAlarm };
 })();
