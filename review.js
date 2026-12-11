@@ -811,12 +811,16 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   /* ---------- 트라이 비교: 같은 보스의 트라이들을 나란히 ---------- */
   let cmpCtx = null;
   /* ACT 기록 트라이 비교 — FFLogs 비교와 같은 화면. 트라이마다 점수(파티원 전원)를 ACT 원본으로 계산해서 이 PC에 저장 */
+  // 점수 보기 권한(계정 모드): 공대원은 자기 점수만 — 모든 점수 표시는 이 함수를 거쳐요
+  const seeSc = n => !window.JamAuth || !window.JamAuth.seeScore || window.JamAuth.seeScore(n);
+  const meNow = () => (window.JamAuth && window.JamAuth.active && !window.JamAuth.isOwner() && window.JamAuth.myName) ? window.JamAuth.myName() : null;
+  const myRow = s => !!s && (s.party && s.party.length ? s.party.some(p => p.me && seeSc(p.name)) : seeSc(s.meN || ''));
   const ACT_CMP = 'jamkeon.act.cmp4'; // 해석기·이름 고칠 때 올리면 트라이 비교 점수를 새로 계산
   async function compareAct(zone, pulls, from) {
     tab = 'cmp'; dlg.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     const arr = pulls.map(p => ({ act: 1, month: p.month, at: p.start, deaths: p.deaths, r: { code: p.id }, f: { id: 1, kill: p.result === 'kill', fightPercentage: p.result === 'kill' ? 0 : (p.bossPct != null ? p.bossPct : null), startTime: 0, endTime: p.dur } }));
     const C = cmpCtx = { zone, boss: zone, arr, act: 1 };
-    const cache = lsGet(ACT_CMP, {}), SV = actV(), okC = c => !!(c && c.sv === SV); // 점수 규칙 버전이 다른 예전 계산은 다시
+    const cache = lsGet(ACT_CMP, {}), SV = actV(), MN = meNow(), okC = c => !!(c && c.sv === SV && (MN == null || c.meN === MN)); // 계정 모드: 「나」가 바뀌면 다시 // 점수 규칙 버전이 다른 예전 계산은 다시
     const rowsOf = () => arr.map((x, i) => ({ i: i + 1, x, s: okC(cache[x.r.code]) ? cache[x.r.code] : null }));
     // 보던 판이 있으면 위 메뉴(트라이 비교 · 전투 리포트 · 개인 코칭)를 그대로 보여 줌 → 언제든 그 판으로 돌아감
     const modeBar = from ? `<div class="jf" style="padding:0;margin:0 0 12px"><div class="jmode" role="group" aria-label="보기"><button type="button" aria-pressed="true">📊 트라이 비교<small>${from.all ? '이 목록의 트라이 전부' : '공격대에 담은 판만'}</small></button>${window.JamFB ? '<button type="button" data-fm="fb" aria-pressed="false">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>' : ''}<button type="button" data-fm="party" aria-pressed="false">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-fm="coach" aria-pressed="false">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div></div>` : '';
@@ -834,9 +838,9 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       const x = todo[k];
       try {
         const sum = await window.JamLive.getSum(x.r.code, x.month);
-        const meN = ((sum.players || []).find(p => p.me) || {}).name || sum.me || '';
+        const meN = MN != null ? MN : ((sum.players || []).find(p => p.me) || {}).name || sum.me || '';
         const y = await window.JamFight.scoreAct(sum, meN); // 대시보드·전투 화면과 같은 계산 경로
-        if (y) cache[x.r.code] = y;
+        if (y) { if (MN != null) y.meN = MN; cache[x.r.code] = y; }
       } catch (e) {}
       if (k % 3 === 2 || k === todo.length - 1) { lsSet(ACT_CMP, cache); if (cmpCtx === C) drawCompare(rowsOf()); }
     }
@@ -909,11 +913,11 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       cmp('버틴 시간', avA(E1.map(r => r.x.f.endTime - r.x.f.startTime)), avA(E2.map(r => r.x.f.endTime - r.x.f.startTime)), v => mmss(v), true, 5000);
     }
     // 반복되는 실수: 여러 트라이에서 같은 원인으로 죽거나 같은 공격을 혼자 맞음
-    const cnt = new Map(); done.forEach(r => { (r.s.myDeaths || []).forEach(d => cnt.set('사망 · ' + d.by, (cnt.get('사망 · ' + d.by) || 0) + 1)); (r.s.mistNames || []).forEach(m => cnt.set('혼자 맞음 · ' + m, (cnt.get('혼자 맞음 · ' + m) || 0) + 1)); });
+    const cnt = new Map(); done.filter(r => myRow(r.s)).forEach(r => { (r.s.myDeaths || []).forEach(d => cnt.set('사망 · ' + d.by, (cnt.get('사망 · ' + d.by) || 0) + 1)); (r.s.mistNames || []).forEach(m => cnt.set('혼자 맞음 · ' + m, (cnt.get('혼자 맞음 · ' + m) || 0) + 1)); });
     const rep = [...cnt.entries()].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]);
     const wipe = new Map(); done.forEach(r => { if (r.s.firstDeath) { const k = r.s.firstDeath.by; wipe.set(k, (wipe.get(k) || 0) + 1); } });
     // ③ 트라이별 표
-    const cell = (r, f, good, prevR) => { if (!r.s) return '<td class="n meta">-</td>'; const v = f(r.s), pv = prevR && prevR.s ? f(prevR.s) : null; let dl = ''; if (pv != null && v != null && typeof v === 'number' && v !== pv) { const up = v > pv; dl = ` <em class="${up === good ? 'up' : 'down'}">${up ? '▲' : '▼'}</em>`; } return `<td class="n">${v == null ? '-' : typeof v === 'number' && v % 1 ? v.toFixed(1) : v}${dl}</td>`; };
+    const cell = (r, f, good, prevR, mine) => { if (!r.s || (mine !== false && !myRow(r.s))) return '<td class="n meta">-</td>'; const v = f(r.s), pv = prevR && prevR.s ? f(prevR.s) : null; let dl = ''; if (pv != null && v != null && typeof v === 'number' && v !== pv) { const up = v > pv; dl = ` <em class="${up === good ? 'up' : 'down'}">${up ? '▲' : '▼'}</em>`; } return `<td class="n">${v == null ? '-' : typeof v === 'number' && v % 1 ? v.toFixed(1) : v}${dl}</td>`; };
     const keys = [...new Set(done.flatMap(r => (r.s.parts || []).map(p => p.k)))];
     const tag = r => { if (!r.x.f.kill) return `<span class="w">${remain(r).toFixed(1)}%</span>`; const d = r.s ? r.s.partyDeaths : r.x.deaths, t = clearTag(d, r.s && r.s.party ? r.s.party.length : 8); return `<span class="${t.c}">${t.t}</span>`; };
     const C0 = cmpCtx || {}, ct = C0.ctab || 'all', zn = String(C0.zone || C0.boss || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, '');
@@ -971,12 +975,12 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         <tr><th></th>${rows.map(r => `<th class="n click" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}">${r.i}트<br><span class="meta">${fmtT(r.x.at)}</span></th>`).join('')}</tr>
         <tr><td>결과</td>${rows.map(r => `<td class="n">${tag(r)}</td>`).join('')}</tr>
         <tr><td>전투 시간</td>${rows.map(r => `<td class="n">${mmss(r.x.f.endTime - r.x.f.startTime)}</td>`).join('')}</tr>
-        <tr><td><b>내 점수</b></td>${rows.map((r, i) => r.s ? `<td class="n"><span class="sb g-${r.s.grade}">${r.s.score}</span>${i && rows[i - 1].s ? (r.s.score > rows[i - 1].s.score ? ' <em class="up">▲</em>' : r.s.score < rows[i - 1].s.score ? ' <em class="down">▼</em>' : '') : ''}</td>` : '<td class="n meta">-</td>').join('')}</tr>
+        <tr><td><b>내 점수</b></td>${rows.map((r, i) => r.s && myRow(r.s) ? `<td class="n"><span class="sb g-${r.s.grade}">${r.s.score}</span>${i && rows[i - 1].s && myRow(rows[i - 1].s) ? (r.s.score > rows[i - 1].s.score ? ' <em class="up">▲</em>' : r.s.score < rows[i - 1].s.score ? ' <em class="down">▼</em>' : '') : ''}</td>` : '<td class="n meta">-</td>').join('')}</tr>
         ${keys.map(k => `<tr><td>${esc(k)}</td>${rows.map((r, i) => cell(r, s => ((s.parts || []).find(p => p.k === k) || {}).v, true, rows[i - 1])).join('')}</tr>`).join('')}
         <tr><td>GCD 적용 시간(%)</td>${rows.map((r, i) => cell(r, s => s.up != null ? +(s.up * 100).toFixed(1) : null, true, rows[i - 1])).join('')}</tr>
         <tr><td>내 사망</td>${rows.map((r, i) => cell(r, s => s.deaths, false, rows[i - 1])).join('')}</tr>
         <tr><td>기믹 실수</td>${rows.map((r, i) => cell(r, s => s.mist, false, rows[i - 1])).join('')}</tr>
-        <tr><td>파티 사망</td>${rows.map((r, i) => cell(r, s => s.partyDeaths, false, rows[i - 1])).join('')}</tr>
+        <tr><td>파티 사망</td>${rows.map((r, i) => cell(r, s => s.partyDeaths, false, rows[i - 1], false)).join('')}</tr>
         <tr><td>실전투 DPS</td>${rows.map((r, i) => cell(r, s => s.dps != null ? Math.round(s.dps) : null, true, rows[i - 1])).join('')}</tr>
         <tr><td>처음 죽은 사람</td>${rows.map(r => `<td class="n" style="white-space:normal;min-width:110px">${r.s && r.s.firstDeath ? `${mmss(r.s.firstDeath.t)} ${esc(r.s.firstDeath.who)}<br><span class="meta">${esc(r.s.firstDeath.by)}</span>` : r.s ? '-' : '<span class="meta">-</span>'}</td>`).join('')}</tr>
       </table></div></details></section>`;
@@ -1038,6 +1042,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const done = rows.filter(r => r.s && r.s.party);
     if (!done.length) return '';
     const people = new Map(); done.forEach(r => r.s.party.forEach(p => { if (!people.has(p.name)) people.set(p.name, p); }));
+    const hid = [...people.keys()].filter(n => !seeSc(n)).length; // 공대원: 다른 사람 줄은 빼고 파티 평균 + 내 줄만
+    [...people.keys()].forEach(n => { if (!seeSc(n)) people.delete(n); });
     const order = { T: 0, H: 1, D: 2 }, list = [...people.values()].sort((a, b) => (order[a.role] - order[b.role]) || a.name.localeCompare(b.name));
     const get = (r, n) => r.s && r.s.party ? r.s.party.find(p => p.name === n) : null;
     const avgOf = r => r.s && r.s.party && r.s.party.length ? Math.round(r.s.party.reduce((a, p) => a + p.score, 0) / r.s.party.length) : null;
@@ -1056,8 +1062,9 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       return `<td style="${col(p.score)}" title="${esc(n)} · ${r.i}트 ${p.score}점 · ${p.ex != null ? `실행 ${p.ex} · 기믹 ${p.mc} · ` : ''}GCD ${(p.up * 100).toFixed(1)}% · 사망 ${p.deaths} · 기믹 실수 ${p.mist}">${p.score}${arrow(p.score, q ? q.score : null)}</td>`; };
     const avs = rows.map(avgOf);
     const lastD = ch.length ? ch[ch.length - 1] : null;
-    return `<section class="pt"><h3 class="serif">파티원 점수 <small>파티원 전원을 같은 기준(100점)으로 매겨요 · 실제 전투 시간 기준 · 칸 색 = 점수 (빨강 낮음 → 초록 높음) · ▲▼ = 앞 트라이 대비 · 칸에 마우스를 올리면 GCD·기믹 실수가 보여요</small></h3>
-      ${done.length >= 2 && ch.length ? `<p class="hint" style="margin:0 0 8px">${done.length}번 중 첫 트라이 → 마지막 트라이: 가장 좋아진 사람 <b>${esc(ch[0].n)}</b> (${ch[0].d >= 0 ? '+' : ''}${ch[0].d}점) · ${lastD.d >= 0 ? '가장 적게 오른 사람' : '가장 떨어진 사람'} <b>${esc(lastD.n)}</b> (${lastD.d >= 0 ? '+' : ''}${lastD.d}점)</p>` : ''}
+    return `<section class="pt"><h3 class="serif">${hid ? '파티 점수' : '파티원 점수'} <small>파티원 전원을 같은 기준(100점)으로 매겨요 · 실제 전투 시간 기준 · 칸 색 = 점수 (빨강 낮음 → 초록 높음) · ▲▼ = 앞 트라이 대비 · 칸에 마우스를 올리면 GCD·기믹 실수가 보여요</small></h3>
+      ${hid ? `<p class="hint" style="margin:0 0 8px">공대원은 파티 평균과 내 점수만 볼 수 있어요</p>` : ''}
+      ${!hid && done.length >= 2 && ch.length ? `<p class="hint" style="margin:0 0 8px">${done.length}번 중 첫 트라이 → 마지막 트라이: 가장 좋아진 사람 <b>${esc(ch[0].n)}</b> (${ch[0].d >= 0 ? '+' : ''}${ch[0].d}점) · ${lastD.d >= 0 ? '가장 적게 오른 사람' : '가장 떨어진 사람'} <b>${esc(lastD.n)}</b> (${lastD.d >= 0 ? '+' : ''}${lastD.d}점)</p>` : ''}
       <div class="ptw"><table class="hm"><tr><th></th>${rows.map(r => `<th>${r.i}트</th>`).join('')}<th class="sp">흐름</th><th class="dh">첫→끝</th></tr>
       <tr class="avg"><td class="nm">파티 평균</td>${rows.map((r, i) => avs[i] == null ? '<td class="na">-</td>' : `<td style="${col(avs[i])}" title="${r.i}트 · 파티 평균 ${avs[i]}점">${avs[i]}${arrow(avs[i], i ? avs[i - 1] : null)}</td>`).join('')}<td class="sp">${spark(avs)}</td>${delta(avs)}</tr>
       ${list.map(p => { const sc = rows.map(r => { const q = get(r, p.name); return q ? q.score : null; }); return `<tr><td class="nm"><span class="jchip" style="background:${RC[p.role] || '#888'}">${esc(p.job)}</span>${esc(p.name)}${p.me ? ' <span class="meta">(나)</span>' : ''}</td>${rows.map((r, i) => cell(r, i, p.name)).join('')}<td class="sp">${spark(sc)}</td>${delta(sc)}</tr>`; }).join('')}
@@ -1099,6 +1106,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   // 점수 저장 칸·규칙 버전은 review-fight.js(JamFight) 하나에만 둠 — act-live.js 파티 점수와 같은 값 (review.js 가 먼저 불려서 쓸 때 읽음)
   const actSC = () => (window.JamFight && window.JamFight.ACT_SC) || 'jamkeon.act.scores', WHO_D = 'jamkeon.dash.who';
   const actV = () => (window.JamFight && window.JamFight.SCORE_V) || 0;
+  // 이 판(공대)에서 이 사람 점수를 보여 줘도 되나 — 공대원은 자기 것만, 공대장은 자기 공대 사람 전부
+  const visQ = (id, q) => q.me || !window.JamAuth || !window.JamAuth.active || window.JamAuth.seeScore(q.name, (window.JamLive && window.JamLive.sq2 && window.JamLive.sq2.groupOf(id)) || undefined);
   // 점수 설명 (review-fight.js scoreOf 의 실제 항목과 맞춤)
   const SCORE_DESC = '총점 = 실행 60% + 기믹 40%. 실행은 역할마다 다름(탱커: GCD 적용·재사용 기술·탱버 생존기·딜사이클 · 힐러: GCD 적용·재사용 기술·오버힐·딜사이클·파티 지원 · 딜러: GCD 적용·재사용 기술·딜사이클·시너지 맞추기). 기믹은 100점에서 실수 한 번 −15, 기믹 실수로 인한 사망 −30이며, 전멸이 시작된 뒤의 일과 공략상 맞아야 하는 공격은 빼고 셈. 보스 진도는 파티 공동 기록이라 개인 점수에 넣지 않음. 평균은 1분 미만 전투를 빼고 전투 시간에 비례해 냄.';
   let actBusy = false;
@@ -1110,8 +1119,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     L.sort((p, q) => q.start - p.start);
     // 버전이 다르거나 · 지난번에 오류로 못 냈거나(err) 파티 점수가 비어 나온 판은 다시 계산 (잠깐 못 읽은 걸 영원히 기억하지 않게)
     //   다른 PC에서 저장한 판은 그 PC 캐릭터가 「나」라 이 PC에서 못 찾으면 빈 결과가 나왔음 → 이젠 비어도 다시 시도 · 실패한 판은 10분 뒤에 다시
-    const ACT_V = actV(), C = lsGet(actSC(), {}), RETRY_MS = 10 * 60000;
-    const todo = L.filter(r => { const c = C[r.id]; if (!c || c.v !== ACT_V) return true; if (c.err || !(c.party || []).length) return !c.errAt || Date.now() - c.errAt > RETRY_MS; return false; });
+    const ACT_V = actV(), C = lsGet(actSC(), {}), RETRY_MS = 10 * 60000, MN = meNow();
+    const todo = L.filter(r => { const c = C[r.id]; if (!c || c.v !== ACT_V || (MN != null && !c.err && c.me !== MN)) return true; if (c.err || !(c.party || []).length) return !c.errAt || Date.now() - c.errAt > RETRY_MS; return false; });
     if (todo.length && !actBusy) {
       actBusy = true;
       try {
@@ -1119,7 +1128,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
           const r = todo[i]; if (onProg) onProg(i + 1, todo.length);
           try {
             const sum = await window.JamLive.getSum(r.id, r.month);
-            const meN = ((sum.players || []).find(p => p.me) || {}).name || sum.me || '';
+            const meN = MN != null ? MN : ((sum.players || []).find(p => p.me) || {}).name || sum.me || ''; // 계정 모드: 「나」 = 내 계정 닉네임
             const x = await window.JamFight.scoreAct(sum, meN); // 전투 화면과 같은 계산 경로
             const kind = r.kind || window.JamLive.zoneKind(r.zone);
             C[r.id] = Object.assign({ v: ACT_V, id: r.id, month: r.month, at: r.start, zone: r.zone, kind, boss: kind === '던전' ? (r.boss || r.zone) : r.zone, fightBoss: r.boss, kill: r.result === 'kill', pct: r.bossPct, dur: r.dur, me: meN, party: x ? x.party : [] }, x && x.party && x.party.length ? {} : { errAt: Date.now() });
@@ -1134,7 +1143,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   const PART_TIP = { 'GCD 적용': '이동 중에도 쓸 수 있는 기술로 GCD 이어 가기', '재사용 기술': '쿨이 돌아오면 바로 누르기', '기믹 처리': '혼자 맞는 공격 피하기', '기믹': '피할 수 있는 공격과 기믹 실수 줄이기 — 점수 해설에서 시각 확인', '탱버 생존기': '탱버 직전에 생존기 켜기', '파티 지원': '피해가 몰릴 때 공격 GCD보다 회복 능력·GCD 힐 먼저', '생존': '죽지 않기 — 사망·전멸 탭에서 원인 확인', '딜사이클': '분석 탭의 직업 체크리스트 확인', '시너지 맞추기': '2분 버스트를 파티 시너지에 맞추기', '오버힐': '능력 힐·보호막 먼저, GCD 힐 줄이기', '도트 유지': '도트 끊기지 않게' };
   function teamStats(R) {
     const M = new Map(), names = ['나', ...(window.JamLive ? window.JamLive.members() : [])];
-    R.L.forEach(r => { const c = R.C[r.id]; if (!c || !c.party) return; c.party.forEach(q => { const key = q.me ? '나' : q.name; if (!names.includes(key)) return; const m = M.get(key) || M.set(key, { name: key, real: q.name, rows: [] }).get(key); m.rows.push({ at: c.at, score: q.score, deaths: q.deaths, mist: q.mist, parts: q.parts || [], job: q.job, boss: c.boss, dur: c.dur }); }); });
+    R.L.forEach(r => { const c = R.C[r.id]; if (!c || !c.party) return; c.party.forEach(q => { const key = q.me ? '나' : q.name; if (!names.includes(key) || !visQ(r.id, q)) return; const m = M.get(key) || M.set(key, { name: key, real: q.name, rows: [] }).get(key); m.rows.push({ at: c.at, score: q.score, deaths: q.deaths, mist: q.mist, parts: q.parts || [], job: q.job, boss: c.boss, dur: c.dur }); }); });
     return names.map(n => M.get(n)).filter(Boolean).map(m => {
       m.rows.sort((a, b) => a.at - b.at);
       const av = k => m.rows.reduce((a, x) => a + (x[k] || 0), 0) / m.rows.length;
@@ -1182,15 +1191,20 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   async function renderDash() {
     bd.innerHTML = '<p class="hint">불러오는 중…</p>';
     let list, cand = [], allList, sc = {};
-    const actMode = !!window.JamLive || !ffOn(), who = lsGet(WHO_D, '나'); // 대시보드는 FFLogs를 켜도 늘 공격대 판(ACT) 기준
+    const actMode = !!window.JamLive || !ffOn(); let who = lsGet(WHO_D, '나'); // 대시보드는 FFLogs를 켜도 늘 공격대 판(ACT) 기준
     if (actMode) {
       if (!window.JamLive || !window.JamActFight) { bd.innerHTML = '<p class="hint">ACT 모듈을 못 불러옴</p>'; return; }
       let R;
       try { R = await actScores((i, n) => { const h = bd.querySelector('.hint'); if (h && tab === 'dash') h.textContent = `ACT 전투 점수 계산 중… ${i} / ${n} (처음 한 번만, 파티 전원)`; }); }
       catch (e) { bd.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
       if (tab !== 'dash') return;
+      if (window.JamAuth && window.JamAuth.setCtx) window.JamAuth.setCtx(null); // 대시보드는 여러 공대를 함께 봄 → 판마다 그 공대 권한으로
+      // 계정 모드: 점수를 볼 수 있는 사람만 「누구」에 (공대원은 나만)
+      const seeN = n => n === '나' || R.L.some(r => { const c = R.C[r.id], q = c && (c.party || []).find(z => z.name === n && !z.me); return q && visQ(r.id, q); });
+      renderDash.who = ['나', ...window.JamLive.members()].filter(seeN);
+      if (!renderDash.who.includes(who)) who = '나';
       allList = [];
-      R.L.forEach(r => { const c = R.C[r.id]; if (!c || !c.party) return; const p = c.party.find(q => (who === '나' ? q.me : q.name === who)); if (!p) return;
+      R.L.forEach(r => { const c = R.C[r.id]; if (!c || !c.party) return; const p = c.party.find(q => (who === '나' ? q.me : q.name === who)); if (!p || !visQ(r.id, p)) return;
         allList.push({ act: 1, id: c.id, month: c.month, at: c.at, boss: c.boss, job: p.job, score: p.score, grade: p.grade, parts: p.parts, up: p.up, deaths: p.deaths, mist: p.mist, ex: p.ex, mc: p.mc, dps: p.dps, kill: c.kill, pct: c.pct, dur: c.dur }); });
       allList.sort((a, b) => a.at - b.at);
       renderDash.team = teamStats(R);
@@ -1222,7 +1236,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const JOBC = { '나이트': '#2f6fe4', '전사': '#2f6fe4', '암흑기사': '#2f6fe4', '건브레이커': '#2f6fe4', '백마도사': '#2e9e55', '학자': '#2e9e55', '점성술사': '#2e9e55', '현자': '#2e9e55' };
     const fmtD = t => new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     bd.innerHTML = `<div class="dash dsty">
-      <aside class="dside">${actMode ? `<p class="dlab">누구</p>${['나', ...window.JamLive.members()].map(n => `<button type="button" class="dli${who === n ? ' on' : ''}" data-who="${esc(n)}"><i style="background:${n === '나' ? '#16151a' : '#7b68d6'}"></i>${esc(n)}<span>${renderDash.cnt(n)}</span></button>`).join('')}` : ''}<p class="dlab">최근</p><button type="button" class="dli${dashFilter ? '' : ' on'}" data-f=""><i style="background:#16151a"></i>전체<span>${allList.length}</span></button>
+      <aside class="dside">${actMode ? `<p class="dlab">누구</p>${(renderDash.who || ['나']).map(n => `<button type="button" class="dli${who === n ? ' on' : ''}" data-who="${esc(n)}"><i style="background:${n === '나' ? '#16151a' : '#7b68d6'}"></i>${esc(n)}<span>${renderDash.cnt(n)}</span></button>`).join('')}` : ''}<p class="dlab">최근</p><button type="button" class="dli${dashFilter ? '' : ' on'}" data-f=""><i style="background:#16151a"></i>전체<span>${allList.length}</span></button>
         ${jobs.size ? `<p class="dlab">직업</p><button type="button" class="dli${dashJob ? '' : ' on'}" data-j=""><i style="background:#16151a"></i>모든 직업<span>${allList.length}</span></button>${[...jobs.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" class="dli${dashJob === k ? ' on' : ''}" data-j="${esc(k)}"><i style="background:${JOBC[k] || '#d24545'};border-radius:3px"></i>${esc(k)}<span>${n}</span></button>`).join('')}` : ''}
         <p class="dlab">콘텐츠</p>${[...bosses.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" class="dli${dashFilter === k ? ' on' : ''}" data-f="${esc(k)}"><i style="background:${DOT[colorOf(k)]}"></i>${esc(k)}<span>${n}</span></button>`).join('')}</aside>
       <div class="dmain">

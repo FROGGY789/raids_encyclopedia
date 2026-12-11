@@ -1394,7 +1394,7 @@
       for (let q = 0; q < 3; q++) { const c = add(new T.OctahedronGeometry(0.8 * k, 0), ice, (q - 1) * 1.8 * k, 10.8 * k, -2.6 * k); c.scale.y = 2.6; c.rotation.x = -0.4; }
       K.beast(); return { top: 14 * k }; }
     if (/^얼음 덩어리$/.test(n)) { const k = r / 6, ice = new T.MeshStandardMaterial({ color: 0xd8f4ff, emissive: 0x3a9ad8, emissiveIntensity: 0.3, roughness: 0.08, transparent: true, opacity: 0.8 });
-      for (let i = 0; i < 5; i++) { const c = add(new T.OctahedronGeometry((1.4 + (i % 2) * 0.6) * k, 0), ice, Math.cos(i * 1.3) * 1.2 * k, (1.6 + (i % 3) * 0.6) * k, Math.sin(i * 1.3) * 1.2 * k); c.scale.y = 1.8 + (i % 2); c.rotation.set(i * 0.3, i, i * 0.2); } return { top: 6 * k }; }
+      for (let i = 0; i < 6; i++) { const c = add(new T.OctahedronGeometry((2 + (i % 2) * 0.8) * k, 0), ice, Math.cos(i * 1.05) * 2.4 * k, (2 + (i % 3) * 0.7) * k, Math.sin(i * 1.05) * 2.4 * k); c.scale.y = 1.8 + (i % 2); c.rotation.set(i * 0.3, i, i * 0.2); } return { top: 8 * k }; }
     return 0;
   });
   // ═════════ 창천 극 토벌전: 라바나 · 토르당과 성기사 · 세피로트 · 소피아 · 주르반 (+ 쫄)

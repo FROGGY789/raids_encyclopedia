@@ -26,11 +26,14 @@
   const ICBG = ['#fff6dc', '#e6f6ec', '#ece6fb', '#fde8ec', '#e3effd', '#fff0e3'];
 
   /* ---------- 모델: 화면에 그릴 값만 (가짜 데이터로도 바로 그릴 수 있게) ---------- */
+  // 계정 모드 점수 가리기 (auth.js): 공대원이 만든 공유 페이지엔 내 점수만
+  const seeSc = name => !(window.JamAuth && window.JamAuth.active) || window.JamAuth.seeScore(name);
+  const praiseOf = m => (window.JamFB && window.JamFB.praiseOf ? window.JamFB.praiseOf(m) : m.praise) || [];
   function stickerOf(A, m) {
     const FB = window.JamFB, aw = ((FB && FB.awardsOf ? FB.awardsOf(A).get(m.name) : null) || []).filter(a => !AW_SKIP.test(a.t));
-    const p0 = m.praise && m.praise[0], cut = t => String(t || '').split(' — ')[0].replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim();
+    const p0 = praiseOf(m)[0], cut = t => String(t || '').split(' — ')[0].replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim();
     if (aw.length) return { ic: aw[0].ic, t: aw[0].t, nm: m.name, d: aw[0].v + (p0 ? ' · ' + cut(p0.t) : '') };
-    return { ic: m.stamp ? m.stamp[1] : '🌟', t: m.stamp ? m.stamp[0] : '참 잘했어요', nm: m.name, d: p0 ? cut(p0.t) : `${m.tr}트 함께 · 평균 ${Math.round(m.avg)}점` };
+    return { ic: m.stamp ? m.stamp[1] : '🌟', t: m.stamp ? m.stamp[0] : '참 잘했어요', nm: m.name, d: p0 ? cut(p0.t) : `${m.tr}트 함께${seeSc(m.name) ? ` · 평균 ${Math.round(m.avg)}점` : ''}` };
   }
   function noteOf(x, N, zone) {
     const FB = window.JamFB, nm = x.nl ? (FB && FB.kn ? FB.kn(x.nl) : x.nl) : ((String(x.t).match(/「([^」]+)」/) || [])[1] || ''), q = `「${nm}」`;
@@ -80,7 +83,7 @@
     } else L.push(`파티 평균 점수는 <em>${Math.round(av(D.map(d => av(d.players.map(p => p.score)) || 0)) || 0)}점</em>이에요. 트라이가 4번 이상 쌓이면 전반과 후반을 비교해 드려요.`);
     // 점수표
     const cnt = { T: 0, H: 0, D: 0 };
-    const rows = (A.mem || []).map(m => { const r = m.rows || []; cnt[m.role] = (cnt[m.role] || 0) + 1;
+    const rows = (A.mem || []).filter(m => seeSc(m.name)).map(m => { const r = m.rows || []; cnt[m.role] = (cnt[m.role] || 0) + 1;
       return { role: (m.role || 'D') + cnt[m.role], rc: RC[m.role] || RC.D, nm: m.name, job: m.job || '', avg: Math.round(m.avg), ex: Math.round(av(r.map(x => x.ex).filter(v => v != null)) || 0), mc: Math.round(av(r.map(x => x.mc).filter(v => v != null)) || 0), best: m.bestR ? m.bestR.score : Math.round(m.avg) }; });
     return { kind: 'party', zn, day: dayOf(R.list && R.list[0] && R.list[0].start), ymd: ymdOf(R.list && R.list[0] && R.list[0].start), rn: R.one ? 0 : R.n, reel: R.one ? '' : `${R.n}릴`, N,
       chips, prog: A.kills ? 100 : Math.max(2, 100 - best), progR: A.kills ? '클리어' : `보스 HP ${r1(best)}% 남음`,
@@ -90,6 +93,7 @@
   const HW_GEN = { live: '쓰러진 공격 직전에 경감과 회복을 먼저 챙겨요.', mech: '공략 카드의 처리 순서를 한 번 더 확인하고 들어가요.', mit: '쿨표에 이 공격을 넣고 쓸 경감을 미리 정해 둬요.', rot: '기믹 사이에도 손을 멈추지 않고 이어 가요.' };
   function meModel(S, A, zone, who) {
     const R = A.R, zn = zoneShort(zone || R.zone), FB = window.JamFB;
+    if (!seeSc(who)) return null; // 다른 사람 개인 점수 페이지는 안 만듦
     const pts = A.D.map(d => { const p = (d.players || []).find(q => q.name === who); return p ? Object.assign({ n: d.n, kill: !!d.kill, pct: d.pct }, p) : null; }).filter(Boolean);
     if (!pts.length) return null;
     const m = (A.mem || []).find(q => q.name === who), last = pts[pts.length - 1], sc = pts.map(p => p.score), bestP = pts.slice().sort((a, b) => b.score - a.score)[0];
@@ -102,7 +106,7 @@
       return { t: String(h.title || '').replace(/^▶\s*/, '').replace(/^\d+:\d{2}\s+/, ''), c: h.c, of: pts.length, fix: card ? polite(card) : polite(h.how) || HW_GEN[h.cat] || HW_GEN.mech };
     });
     const st = []; if (m) { const aw = ((FB && FB.awardsOf ? FB.awardsOf(A).get(who) : null) || []).filter(a => !AW_SKIP.test(a.t)); aw.forEach(a => st.push({ ic: a.ic, t: a.t, nm: who, d: a.v }));
-      if (!st.length) st.push(stickerOf(A, m)); (m.praise || []).slice(st.length ? 0 : 1, 3).forEach(c => { const d = String(c.t).split(' — ')[0].replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim(); if (!st.some(s => s.d.includes(d))) st.push({ ic: c.ic, t: '잘한 점', nm: who, d }); }); }
+      if (!st.length) st.push(stickerOf(A, m)); praiseOf(m).slice(st.length ? 0 : 1, 3).forEach(c => { const d = String(c.t).split(' — ')[0].replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim(); if (!st.some(s => s.d.includes(d))) st.push({ ic: c.ic, t: '잘한 점', nm: who, d }); }); }
     const chips = [`📊 릴 평균 ${avg}점 (${gradeOf(avg)})`, `🏅 최고 ${bestP.score}점 · ${bestP.n}트`];
     if (pts.length >= 2) chips.push(`${last.score >= pts[0].score ? '📈' : '📉'} 1트 ${pts[0].score}점 → ${last.n}트 ${last.score}점`);
     return { kind: 'me', zn, who, job: last.job || '', day: dayOf(R.list && R.list[0] && R.list[0].start), ymd: ymdOf(R.list && R.list[0] && R.list[0].start), rn: R.one ? 0 : R.n, reel: R.one ? '' : `${R.n}릴`, N: pts.length,
@@ -256,7 +260,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){try{if(pare
     const m = String(location.hash || '').match(/^#fb=([^~]+)~([^~]*)(?:~(.+))?$/); if (!m) return;
     const id = decodeURIComponent(m[1]), mo = decodeURIComponent(m[2]), who = m[3] ? decodeURIComponent(m[3]) : null;
     let n = 0;
-    const ready = () => !document.querySelector('.jgate') && ((window.JamAdmin && window.JamAdmin.on) || (window.JamVisitor && window.JamVisitor.has && window.JamVisitor.has()));
+    const ready = () => !document.querySelector('.jgate') && ((window.JamAdmin && window.JamAdmin.on) || (window.JamVisitor && window.JamVisitor.has && window.JamVisitor.has()) || (window.JamAuth && window.JamAuth.active && window.JamAuth.ready && window.JamAuth.can('review.squad') !== 'h'));
     const tick = async () => {
       if (!ready()) { if (++n < 600) setTimeout(tick, 500); return; } // 비밀번호를 넣을 때까지 기다림 (넣으면 새로고침돼서 다시 여기로)
       try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}

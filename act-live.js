@@ -1294,7 +1294,7 @@
     // 사람(행) × 트라이(열)
     const people = new Map();
     ids.forEach((id, i) => ((C[id] && C[id].party) || []).forEach(q => { const m = people.get(q.name) || people.set(q.name, { name: q.name, job: q.job, role: q.role, me: q.me, s: [] }).get(q.name); m.s[i] = q; }));
-    const P = [...people.values()].sort((a, b) => ({ T: 0, H: 1, D: 2 }[a.role] - { T: 0, H: 1, D: 2 }[b.role]) || a.name.localeCompare(b.name));
+    const P = [...people.values()].filter(m => m.me || !AU() || AU().seeScore(m.name)).sort((a, b) => ({ T: 0, H: 1, D: 2 }[a.role] - { T: 0, H: 1, D: 2 }[b.role]) || a.name.localeCompare(b.name));
     if (!P.length) { box.querySelector('.lv-pscm').textContent = '점수를 못 냄'; return; }
     const col = v => v == null ? '' : v >= 80 ? '#1f8a55' : v >= 60 ? '#b86b00' : '#c0283a';
     const avg = a => { const v = a.filter(x => x).map(x => x.score); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null; };

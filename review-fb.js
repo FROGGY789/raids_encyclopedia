@@ -259,7 +259,7 @@
     const pMist = av(mem.map(m => m.mpt));
     mem.forEach(m => {
       const C = [];
-      const add = (w, ic, t, cat) => C.push({ w, ic, t, cat });
+      const add = (w, ic, t, cat, ns) => C.push({ w, ic, t, cat, ns }); // ns: 점수 숫자를 뺀 글 (점수를 못 보는 공대원 화면용)
       if (m.alive === m.tr) add(10, '🪶', `${m.tr}트 내내 한 번도 안 쓰러짐 — 파티가 기댈 수 있는 기둥`, 1);
       else if (m.alive / m.tr >= .6) add(6 + m.alive / m.tr * 2, '🪶', `${m.tr}트 중 ${m.alive}트를 끝까지 버팀`, 1);
       // 부활: 쓰러진 사람 일으켜 세운 횟수 — 이건 진짜 고생한 거라 크게
@@ -274,29 +274,29 @@
       else if (m.up >= .8) add(7, '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 손이 꾸준히 돌아감`, 3);
       if (m.syn >= 2 && m.synOk / m.syn >= .9) add(8, '⏱️', `시너지 ${m.syn}번을 ${m.synOk === m.syn ? '전부' : m.synOk + '번'} 파티 버스트에 딱 맞춤`, 4);
       if (m.role === 'T' && m.tb >= 1 && m.tbOk / m.tb >= .8) add(9, '🛡️', `탱버 ${m.tb}번 중 ${m.tbOk}번을 생존기 켜고 받음 — 힐러가 편했던 이유`, 5);
-      if (m.tr >= 3 && m.last - m.first >= 5) add(8 + Math.min(3, (m.last - m.first) / 6), '🚀', `첫 트 ${m.first}점 → 마지막 ${m.last}점, 릴 안에서 +${m.last - m.first}점 성장`, 6);
-      if (m.avg >= 85) add(9, '👑', `평균 ${Math.round(m.avg)}점 — 트라이마다 안정적으로 잘함`, 7);
-      else if (m.avg >= 75) add(5, '👑', `평균 ${Math.round(m.avg)}점 — 기본기가 탄탄함`, 7);
-      { const P0 = m.parts.find(x => !(m.spl && /기믹|생존/.test(x.k))); if (P0 && P0.v >= 80) add(6 + (P0.v - 80) / 10, '🎯', `「${P0.k}」 ${P0.v}점 — ${PART_PRAISE[P0.k] || '이 부분은 이미 완성형'}`, 8); }
+      if (m.tr >= 3 && m.last - m.first >= 5) add(8 + Math.min(3, (m.last - m.first) / 6), '🚀', `첫 트 ${m.first}점 → 마지막 ${m.last}점, 릴 안에서 +${m.last - m.first}점 성장`, 6, '첫 트보다 마지막 트가 훨씬 좋아짐 — 릴 안에서 쑥쑥 성장');
+      if (m.avg >= 85) add(9, '👑', `평균 ${Math.round(m.avg)}점 — 트라이마다 안정적으로 잘함`, 7, '트라이마다 안정적으로 잘함');
+      else if (m.avg >= 75) add(5, '👑', `평균 ${Math.round(m.avg)}점 — 기본기가 탄탄함`, 7, '기본기가 탄탄함');
+      { const P0 = m.parts.find(x => !(m.spl && /기믹|생존/.test(x.k))); if (P0 && P0.v >= 80) add(6 + (P0.v - 80) / 10, '🎯', `「${P0.k}」 ${P0.v}점 — ${PART_PRAISE[P0.k] || '이 부분은 이미 완성형'}`, 8, `「${P0.k}」 — ${PART_PRAISE[P0.k] || '이 부분은 이미 완성형'}`); }
       { const dc = (m.parts.find(x => x.k === '딜사이클') || {}).v, ds = m.dps != null ? ` (DPS ${Math.round(m.dps).toLocaleString()})` : '';
-        if (m.role === 'D' && dc >= 80) add(8, '⚔️', `딜을 잘 넣었음 — 딜사이클 ${dc}점${ds}`, 9);
+        if (m.role === 'D' && dc >= 80) add(8, '⚔️', `딜을 잘 넣었음 — 딜사이클 ${dc}점${ds}`, 9, `딜을 잘 넣었음 — 딜사이클이 깔끔함${ds}`);
         else if (m.role !== 'D' && m.up >= .85 && m.dps != null) add(6, '⚔️', m.role === 'H' ? `힐 챙기면서 딜도 잘 넣었음${ds}` : `탱킹하면서 딜도 잘 넣었음${ds}`, 9); }
       if (m.mv != null && rMv(m) === 1 && m.mpt <= .5) add(7, '🧭', '동선이 군더더기 없이 깔끔 — 꼭 필요한 만큼만 움직이고 기믹 처리', 10);
-      add(4, '🎬', `인생 트라이: ${m.bestR.n}트 ${m.bestR.score}점`, 12);
-      if (m.parts[1] && m.parts[1].v >= 75) add(4, '✅', `「${m.parts[1].k}」도 ${m.parts[1].v}점으로 탄탄`, 8);
+      add(4, '🎬', `인생 트라이: ${m.bestR.n}트 ${m.bestR.score}점`, 12, `인생 트라이: ${m.bestR.n}트`);
+      if (m.parts[1] && m.parts[1].v >= 75) add(4, '✅', `「${m.parts[1].k}」도 ${m.parts[1].v}점으로 탄탄`, 8, `「${m.parts[1].k}」도 탄탄`);
       // 칭찬이 4줄보다 적으면 쥐어짜서라도 채움 (보는 사람 민망하지 않게) — 가중치가 낮아서 진짜 칭찬 뒤에 붙음
       { const F = [], pct = v => (v * 100).toFixed(1) + '%', P = m.parts.filter(x => !(m.spl && /기믹|생존/.test(x.k)));
         if (m.up != null && m.up >= .6) F.push(['⌨️', `GCD 적용 ${pct(m.up)} — 기믹 사이사이 손을 놓지 않음`, 3]);
-        if (P[1] && P[1].v >= 55) F.push(['✅', `「${P[1].k}」 ${P[1].v}점 — 이 부분은 믿고 맡겨도 됨`, 21]);
-        if (P[2] && P[2].v >= 55) F.push(['🧩', `「${P[2].k}」 ${P[2].v}점 — 기본은 확실히 챙김`, 22]);
+        if (P[1] && P[1].v >= 55) F.push(['✅', `「${P[1].k}」 ${P[1].v}점 — 이 부분은 믿고 맡겨도 됨`, 21, `「${P[1].k}」 — 이 부분은 믿고 맡겨도 됨`]);
+        if (P[2] && P[2].v >= 55) F.push(['🧩', `「${P[2].k}」 ${P[2].v}점 — 기본은 확실히 챙김`, 22, `「${P[2].k}」 — 기본은 확실히 챙김`]);
         if (m.syn >= 1) F.push(['⏱️', `시너지 ${m.syn}번 — 버스트 타이밍 챙겨서 파티 딜에 보탬`, 4]);
         if (m.role === 'T' && m.tb >= 1) F.push(['🛡️', `탱버 ${m.tb}번 정면으로 받아냄 — 앞에서 버텨 준 몫`, 5]);
         if (m.dps != null) F.push(['⚔️', `평균 DPS ${Math.round(m.dps).toLocaleString()} — 매 트라이 딜 기여 꾸준`, 9]);
         if (m.alive >= 1 && m.alive < m.tr) F.push(['🪶', `${m.alive}트는 끝까지 살아남아 진도에 기여`, 1]);
         if (m.mv != null) F.push(['🧭', '기믹마다 부지런히 움직임 — 발이 멈추지 않음', 10]);
-        if (m.last >= m.first && m.tr >= 2) F.push(['📈', `마지막 트라이까지 점수 유지 (${m.first} → ${m.last}점) — 집중력 안 무너짐`, 6]);
+        if (m.last >= m.first && m.tr >= 2) F.push(['📈', `마지막 트라이까지 점수 유지 (${m.first} → ${m.last}점) — 집중력 안 무너짐`, 6, '마지막 트라이까지 점수 유지 — 집중력 안 무너짐']);
         F.push(['🔥', `${m.tr}트 동안 한 번도 안 꺾이고 다시 들어감 — 이 끈기가 결국 클리어 만듦`, 30]);
-        F.forEach((f, k) => add(1 - k * .01, f[0], f[1], f[2])); }
+        F.forEach((f, k) => add(1 - k * .01, f[0], f[1], f[2], f[3])); }
       C.sort((a, b) => b.w - a.w);
       const seen = new Set(); m.praise = C.filter(c => !seen.has(c.cat) && seen.add(c.cat)).slice(0, 5);
       const top = m.praise[0] ? m.praise[0].cat : 0;
@@ -442,12 +442,16 @@
       const R = RV.awardList(rows); if (R && R.A) R.A.forEach(a => { const L = M.get(a.q.n) || M.set(a.q.n, []).get(a.q.n); L.push({ ic: a.ic, t: a.t, v: a.v, c: a.c }); }); } catch (e) {}
     return M; }
   const awH = (A, name, ppt) => { const L = awOf(A).get(name) || []; return L.length ? `<div class="awr${ppt ? ' p' : ''}">${L.map(a => `<span class="aw" style="--ac:${a.c}" title="${esc(a.v)}"><i>${a.ic}</i>${esc(a.t)}<small>${esc(a.v)}</small></span>`).join('')}</div>` : ''; };
+  /* 계정 모드 점수 가리기: 점수를 못 보는 사람(공대원이 보는 다른 파티원)은 칭찬 글에서 점수 숫자를 뺀 글 · 평균 점수 안 보임 (내용은 그대로) */
+  const seeSc = name => !(window.JamAuth && window.JamAuth.active) || window.JamAuth.seeScore(name);
+  const praiseOf = m => seeSc(m.name) ? (m.praise || []) : (m.praise || []).map(c => Object.assign({}, c, { t: c.ns || c.t }));
+  const memMeta = m => `${m.tr}트 함께${seeSc(m.name) ? ` · 평균 ${Math.round(m.avg)}점` : ''}`;
   function stickers(A, api) {
     if (!A.mem.length) return '<p class="empty">함께한 멤버 기록이 부족해요.</p>';
-    return `<div class="stk">${A.mem.map(m => { const st = m.stamp, p0 = m.praise[0];
-      return `<div class="stc" style="--c1:${st[2]};--c2:${st[3]}"><div class="sth"><div class="stn"><h4>${api.jobTag(m.jc)}${esc(m.name)}</h4><div class="meta">${m.tr}트 함께 · 평균 ${Math.round(m.avg)}점</div></div><div class="st"><div><span>${st[1]}</span>${st[0]}</div></div></div>
+    return `<div class="stk">${A.mem.map(m => { const st = m.stamp, PR = praiseOf(m), p0 = PR[0];
+      return `<div class="stc" style="--c1:${st[2]};--c2:${st[3]}"><div class="sth"><div class="stn"><h4>${api.jobTag(m.jc)}${esc(m.name)}</h4><div class="meta">${memMeta(m)}</div></div><div class="st"><div><span>${st[1]}</span>${st[0]}</div></div></div>
         <div class="stb">${awH(A, m.name)}${p0 ? `<p class="hl"><i>${p0.ic}</i><span>${hd(p0.t)}</span></p>` : ''}
-        <ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div></div>`; }).join('')}</div>`;
+        <ul>${PR.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div></div>`; }).join('')}</div>`;
   }
   /* ---------- 그 장면 리플레이: 문제 기믹이 나온 트라이를 그 몇 초 전부터 자동 재생 ---------- */
   const rpBtn = (x, big) => x.rp ? `<button type="button" class="fbrpb${big ? ' big' : ''}" data-fr="${esc(x.rp.id)}" data-ft="${x.rp.t}" data-ab="${esc(x.nl || '')}">▶ ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 보기</button>` : '';
@@ -609,9 +613,9 @@
     out.push(`<i class="fx-curt" hidden></i><div class="kk" style="margin-top:auto">PART 1</div><h1 style="margin-bottom:auto">🏆 시상식 · 🌟 칭찬스티커<div class="sub">한 명 한 명, 오늘 제일 빛났던 순간</div></h1>`);
     // 발표 순서는 매번 무작위 (T1부터 차례로 나오면 누군지 뻔하니까)
     const MS = A.mem.slice(); for (let i = MS.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [MS[i], MS[j]] = [MS[j], MS[i]]; }
-    MS.forEach(m => { const st = m.stamp, p0 = m.praise[0];
+    MS.forEach(m => { const st = m.stamp, PR = praiseOf(m), p0 = PR[0];
       out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="nmw"><span class="job jbh" data-j="${esc(m.job)}" data-bg="${api.ROLE_C[m.role] || '#888'}">？</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></span></h2>
-        <div class="stkl"><div>${awH(A, m.name, 1)}${p0 ? `<div class="hlp"><i>${p0.ic}</i><span>${hd(p0.t)}</span></div>` : ''}<ul>${m.praise.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div>
+        <div class="stkl"><div>${awH(A, m.name, 1)}${p0 ? `<div class="hlp"><i>${p0.ic}</i><span>${hd(p0.t)}</span></div>` : ''}<ul>${PR.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div>
         <div class="bigst hide" style="--c1:${st[2]};--c2:${st[3]}"><div><span>${st[1]}</span>${st[0]}</div></div></div>`); });
     out.push(`<div class="kk" style="margin-top:auto">PART 2</div><h1 style="margin-bottom:auto">📝 오답노트<div class="sub">파티 전체가 같이 고칠 것 · 클리어에 가장 방해되는 것부터</div></h1>`);
     const ZN = api.zoneOf(S);
@@ -763,7 +767,7 @@
       if (!ov.isConnected) return;
       const L = F.A && F.A.N ? slides(S, F.A, api) : ['<h2 style="margin:auto">트라이 기록을 못 읽었어요</h2>'];
       N = L.length; stage.innerHTML = L.map(h => `<div class="sl">${h}</div>`).join('');
-      ov.querySelector('.dots').innerHTML = L.map((_, k) => `<i data-k="${k}" title="${k + 1}번째 슬라이드"></i>`).join(''); ov.querySelectorAll('.dots i').forEach(d => d.addEventListener('click', ev => { ev.stopPropagation(); go(+d.dataset.k); }));
+      ov.querySelector('.dots').innerHTML = L.map((_, k) => `<i data-k="${k}"></i>`).join(''); ov.querySelectorAll('.dots i').forEach(d => d.addEventListener('click', ev => { ev.stopPropagation(); go(+d.dataset.k); }));
       rpBind(stage, S, api, ov); g3dBind(stage, api.zoneOf(S));
       requestAnimationFrame(() => go(0));
     });
@@ -829,5 +833,5 @@
       if (!t) { const segs = String(ci.cap || '').split(/\s·\s/), sg = segs.find(x => nm && x.includes(nm)); t = sg ? (sg.split(/\s*→\s*/).slice(1).join(' → ') || sg) : ''; }
       return t.length > 110 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t; } catch (e) { return ''; }
   }
-  window.JamFB = { view, bind, ppt, agg, warm, popReplay, awardsFor, shareFix, awardsOf: A => awOf(A), kn: KN, ready: id => has(id), cached: id => { const d = MEM[id]; return d && d.v === DV ? d : null; }, whenReady: () => RDY, _load: load };
+  window.JamFB = { praiseOf, seeSc, view, bind, ppt, agg, warm, popReplay, awardsFor, shareFix, awardsOf: A => awOf(A), kn: KN, ready: id => has(id), cached: id => { const d = MEM[id]; return d && d.v === DV ? d : null; }, whenReady: () => RDY, _load: load };
 })();
