@@ -126,6 +126,7 @@
     // 다른 스크립트(arena3d.js 기믹 편집)용
     window.JamAdmin = {
       on: true,
+      logout: () => logout(),
       toast: (msg, ms) => toast(msg, ms),
       // 파일 내용(텍스트). ref = 커밋 sha (없으면 최신). 파일 없으면 null
       async get(name, ref) {
@@ -214,6 +215,7 @@
 .adm-fab{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;gap:6px;align-items:center;font:600 12px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;
   padding:8px 12px;min-height:34px;border-radius:999px;border:1px solid var(--line,#dddbe2);background:color-mix(in srgb,var(--bg,#f6f5f8) 88%,transparent);color:var(--sub,#6f6c78);cursor:pointer;backdrop-filter:blur(6px)}
 .adm-fab:hover{color:var(--ink,#16151a)}
+html.jauth-acct .adm-main,html.jauth-acct .adm-page,html.jauth-acct .adm-stats{display:none!important} /* 계정으로 들어오면 관리자 버튼은 「내 계정」 메뉴 안으로 */
 .adm-fab.on{background:var(--ink,#16151a);color:var(--bg,#f6f5f8);border-color:transparent}
 .adm-stats{right:auto;left:14px;text-decoration:none}
 .adm-page{text-decoration:none}
@@ -243,7 +245,7 @@ html.adm-on image-slot{outline:2px dashed color-mix(in srgb,var(--accent,#a597e3
     toastEl = document.createElement('div'); toastEl.className = 'adm-toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl);
 
     const fab = document.createElement('button');
-    fab.type = 'button'; fab.className = 'adm-fab' + (token ? ' on' : '');
+    fab.type = 'button'; fab.className = 'adm-fab adm-main' + (token ? ' on' : '');
     fab.innerHTML = token ? '<i></i>관리자 · 로그아웃' : '관리자';
     fab.title = token ? '사진 칸에 이미지를 끌어다 놓거나 클릭해서 올림' : '관리자 로그인';
     fab.addEventListener('click', async () => token ? ((await JamUI.confirm('관리자에서 로그아웃할까?', { ok: '로그아웃' })) && logout()) : openLogin());

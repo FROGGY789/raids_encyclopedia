@@ -440,8 +440,8 @@
       ring(K, (big ? 5 : 3.4) * k, 0.16 * k, glowM(0xd0b8ff, 0.85), 0, 0.25, 0, b); ring(K, (big ? 3.6 : 2.4) * k, 0.1 * k, glowM(0xd0b8ff, 0.6), 0, 0.25, 0, b);
       anims.push(t => { cr.rotation.y = t * 0.8; cr.position.y = 5 * k + Math.sin(t * 2 + ph) * 0.4 * k; h.scale.setScalar(1 + 0.12 * Math.sin(t * 4 + ph)); }); return { top: 9 * k }; }
     // 침공 4 — 별조각 · 블랙홀
-    if (/별조각|stardust|별똥/.test(n)) { const k = r / 8 * 5, rk = add(new T.DodecahedronGeometry(2.4 * k, 0), S(0x5a4a3a, { roughness: 0.9 }), 0, 4 * k, 0), lv = add(new T.DodecahedronGeometry(2.45 * k, 0), new T.MeshBasicMaterial({ color: 0xff8a30, wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }), 0, 4 * k, 0);
-      const h = K.noSh(add(new T.SphereGeometry(3.6 * k, 14, 10), glowM(0xffb060, 0.25), 0, 4 * k, 0)); lv.castShadow = false; anims.push(t => { rk.rotation.y = lv.rotation.y = t; rk.rotation.x = lv.rotation.x = t * 0.7; h.scale.setScalar(1 + 0.15 * Math.sin(t * 5 + ph)); }); return { top: 8 * k }; }
+    if (/별조각|stardust|별똥/.test(n)) { const k = r / 8 * 5, rk = add(new T.DodecahedronGeometry(2.4 * k, 0), new T.MeshStandardMaterial({ color: new T.Color(0x4a3a30).lerp(C, 0.65), emissive: C, emissiveIntensity: 0.45, roughness: 0.85, flatShading: true }), 0, 4 * k, 0), lv = add(new T.DodecahedronGeometry(2.45 * k, 0), new T.MeshBasicMaterial({ color: C.clone().lerp(new T.Color(0xffffff), 0.25), wireframe: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }), 0, 4 * k, 0);
+      const h = K.noSh(add(new T.SphereGeometry(3.6 * k, 14, 10), glowM(C.getHex(), 0.4), 0, 4 * k, 0)); lv.castShadow = false; anims.push(t => { rk.rotation.y = lv.rotation.y = t; rk.rotation.x = lv.rotation.x = t * 0.7; h.scale.setScalar(1 + 0.15 * Math.sin(t * 5 + ph)); }); return { top: 8 * k }; }
     if (/블랙홀|black hole/i.test(n)) {
       // 바닥에 뚫린 검은 소용돌이: 가운데 검은 구 + 바닥 나선 원반(여러 겹이 다른 속도로 돎) + 보라 사건의 지평선 + 빨려 드는 빛 알갱이
       const k = Math.max(r, 5) / 8 * 2.6, y = 2.4 * k;

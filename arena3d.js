@@ -3330,7 +3330,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           const cx = (vp.x + 1) / 2 * Wd, cy = (1 - vp.y) / 2 * Ht, x0 = cx - wP / 2, y0 = cy - hP / 2;
           const moved = ud.tx || ud.ty, gap = 1.5 + (moved ? 4 : 0); // 한 번 비켜선 글자는 여유를 더 둬서 경계에서 들락날락 안 하게
           // dx: 오른쪽 +, dy: 위로 + (화면 px)
-          const free = (dx, dy) => { const a0 = x0 + dx, a1 = a0 + wP, b0 = y0 - dy, b1 = b0 + hP; for (let k = 0; k < placed.length; k++) { const q = placed[k]; if (a1 + gap > q[0] && a0 < q[1] + gap && b1 + gap > q[2] && b0 < q[3] + gap) return false; } return true; };
+          const free = (dx, dy, g0) => { const g = g0 == null ? gap : g0, a0 = x0 + dx, a1 = a0 + wP, b0 = y0 - dy, b1 = b0 + hP; for (let k = 0; k < placed.length; k++) { const q = placed[k]; if (a1 + g > q[0] && a0 < q[1] + g && b1 + g > q[2] && b0 < q[3] + g) return false; } return true; };
           let dx = 0, dy = 0;
           const pdx = (ud.tx || 0) * wW * ppu, pdy = (ud.ty || 0) * hW * ppu;
           if (!free(0, 0)) {
@@ -3343,8 +3343,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             cs.sort((p, q) => p[0] - q[0]); for (let k = 0; k < cs.length; k++) if (free(cs[k][1], cs[k][2])) { best = [cs[k][1], cs[k][2]]; break; } // 싼 자리부터 → 처음 빈 곳
             if (best) { dx = best[0]; dy = best[1]; } else { dy = Math.min(hP * 6, Math.max(0, ...ys)); }
           }
+          // 떨림 막기: 새 자리가 지난 자리와 다르면, 지난 자리가 거의 비어 있는 동안(2px 겹침까지)은 그대로 두고 · 계속 막힐 때(10프레임)만 옮김
+          if (Math.abs(dx - pdx) > 1 || Math.abs(dy - pdy) > 1) {
+            const keep = (pdx || pdy) ? free(pdx, pdy, -2) : free(0, 0, -2);
+            const home = !dx && !dy; // 제자리로 돌아가는 건 10프레임 기다렸다가, 다른 빈 자리로 옮기는 건 지난 자리가 막혔을 때만
+            if (keep && (!home || (ud.hold = (ud.hold || 0) + 1) < 10)) { dx = pdx; dy = pdy; } else ud.hold = 0;
+          } else ud.hold = 0;
           ud.tx = dx / (wW * ppu); ud.ty = dy / (hW * ppu);
-          const ez = (c, t) => REDUCED || c == null ? t : (Math.abs(c + (t - c) * 0.2 - t) < 0.004 ? t : c + (t - c) * 0.2);
+          const ez = (c, t) => REDUCED || c == null ? t : (Math.abs(c + (t - c) * 0.14 - t) < 0.004 ? t : c + (t - c) * 0.14);
           ud.lx = ez(ud.lx, ud.tx); ud.ly = ez(ud.ly, ud.ty);
           s.center.set(0.5 - ud.lx, 0.5 - ud.ly);
           placed.push([x0 + dx, x0 + dx + wP, y0 - dy, y0 - dy + hP]);
