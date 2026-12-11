@@ -336,19 +336,15 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
 @media (max-width:760px){.ja-tabs{order:3;flex:1 1 100%}.ja-mx th:first-child,.ja-mx td:first-child{position:sticky;left:0;z-index:1;background:#fcfbff}.ja-mx tr.g td:first-child{background:#f6f3ff}.ja-people{grid-template-columns:minmax(0,1fr)}.ja-ah{padding:12px 12px 10px}.ja-ab{padding:12px 10px 26px}.ja-sec{padding:12px}.ja-tri button{width:30px}.ja-mx td:first-child{min-width:150px}.ja-t th,.ja-t td{padding:7px 6px}}
 @media (max-width:420px){.ja-card{padding:18px 16px}.ja-pair select{width:96px}}
 
-/* 대문(로그인 · 가입): 흑백 글래스 */
-.jauth.jgate{--ink:#141416;--sub:#5e5e66;--line:rgba(20,20,22,.14);--pri:#141416;background:rgba(18,18,20,.22);-webkit-backdrop-filter:blur(22px) grayscale(1);backdrop-filter:blur(22px) grayscale(1)}
-html.jauth-gated body>*:not(.jgate){filter:grayscale(1)}
-.jgate .ja-card{-webkit-backdrop-filter:blur(14px) grayscale(1);backdrop-filter:blur(14px) grayscale(1);background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.8);box-shadow:0 30px 70px -30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.95)}
-.jgate .ja-kick{letter-spacing:.02em;color:#3a3a40}
-.jgate .ja-card input,.jgate .ja-card select{background-color:rgba(255,255,255,.72);border-color:rgba(20,20,22,.14)}
-.jgate .ja-card input:focus,.jgate .ja-card select:focus{border-color:#141416;box-shadow:0 0 0 3px rgba(20,20,22,.12)}
-.jgate .ja-btn{background:rgba(255,255,255,.62);border-color:rgba(20,20,22,.16);color:#141416}
-.jgate .ja-btn.pri{background:#141416;border-color:#141416;color:#fff}
-.jgate .ja-btn:hover{transform:translateY(-1px);box-shadow:0 10px 20px -12px rgba(0,0,0,.55)}
-.jgate .ja-btn.pri:hover{background:#000}
-.jgate .ja-chip{background:rgba(20,20,22,.08);color:#141416}
-.jgate .ja-av{background:#e8e8ec;color:#141416}
+/* 대문(로그인 · 가입): 색 있는 글래스 · 바깥 블러 유지 */
+.jgate .ja-card{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.85);box-shadow:0 30px 70px -30px rgba(40,30,110,.5),inset 0 1px 0 #fff}
+.jgate .ja-kick{margin:2px 0 12px;font-size:12.5px;font-weight:600;letter-spacing:-.01em;color:var(--pri)}
+.jgate .ja-card h2{margin:0 0 14px;letter-spacing:-.03em}
+.jgate .ja-l{font-weight:600;letter-spacing:-.01em}
+.jgate .ja-card input,.jgate .ja-card select{font-weight:500;letter-spacing:-.01em;background-color:rgba(255,255,255,.8)}
+.jgate .ja-btn{letter-spacing:-.01em}
+.jgate .ja-btn:hover{transform:translateY(-1px);box-shadow:0 10px 20px -12px rgba(40,30,110,.5)}
+.jgate .ja-foot,.jgate .ja-note{letter-spacing:-.01em}
 `;
   let cssOn = false;
   function addCss() { if (cssOn) return; cssOn = true; const s = document.createElement('style'); s.id = 'jauth-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
