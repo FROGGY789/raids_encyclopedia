@@ -953,8 +953,15 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (!dlgN || !root) return; const dl = root.querySelector('.dlg'); if (!dl || dl.hidden) return;
     const s = stOf(dlgN, now), ds = dl.querySelector('[data-ds]'), nx = dl.querySelector('[data-nx]');
     if (ds) { ds.className = 'sl ' + (s.on ? 'on' : 'soon'); ds.textContent = s.none ? '현실 30일 안에는 기회가 없어요' : dlgN.fish ? (s.on ? `낚을 수 있어요 · ${dur(s.b - now)} 남음` : `${dur(s.a - now)} 뒤에 낚을 수 있어요`) : s.on ? `떠 있어요 · ${dur(s.b - now)} 남음` : `${dur(s.a - now)} 뒤에 떠요`; }
+    const fw = dl.querySelector('[data-fnow]');
+    if (fw) {
+      fw.classList.toggle('w', !s.on);
+      const t = s.none ? '현실 30일 안에는 기회가 없어요' : s.on ? '지금 낚을 수 있어요' : `${dur(s.a - now)} 뒤에 낚을 수 있어요`, u = s.none ? '' : s.on ? `${dur(s.b - now)} 남음 · 현실 ${hm(s.b)}까지` : `현실 ${hm(s.a)}부터 ${hm(s.b)}까지`;
+      const b = fw.querySelector('[data-fnb]'), sm = fw.querySelector('[data-fns]'), br = fw.querySelector('[data-fnbar]');
+      if (b.textContent !== t) b.textContent = t; if (sm.textContent !== u) sm.textContent = u; br.style.width = ((s.none ? 0 : s.f) * 100).toFixed(1) + '%';
+    }
     const wx = dlgN.fish && dl.querySelector('[data-wx]'); if (wx) { const w = GF.wxNow(dlgN, now); if (w) { const h = GF.wxNowHtml(w); if (wx._h !== h) { wx._h = h; wx.innerHTML = h; } } }
-    if (nx) { const h = wins(dlgN, now, 3).map(([a, b]) => `<span class="pl${a <= now ? ' g' : ''}">${a <= now ? '지금' : hm(a)} – ${hm(b)}</span>`).join(''); if (nx._h !== h) { nx._h = h; nx.innerHTML = h; } }
+    if (nx) { const h = (fw ? wins(dlgN, now, 3).filter(([x]) => x > now).slice(0, 2) : wins(dlgN, now, 3)).map(([a, b]) => `<span class="pl${a <= now ? ' g' : ''}">${a <= now ? '지금' : hm(a)} – ${hm(b)}</span>`).join(''); if (nx._h !== h) { nx._h = h; nx.innerHTML = h; } }
   }
   const favBig = n => `<button type="button" class="fav2${FAV.has(n.id) ? ' on' : ''}" data-fav="${n.id}" aria-pressed="${FAV.has(n.id)}">${STAR}<span>${FAV.has(n.id) ? '즐겨찾기 됨' : '즐겨찾기'}</span></button>`;
   const dBell = n => { const on = !!(GA && GA.has(n.id)); return `<button type="button" class="fav2 ga${on ? ' on' : ''}" data-gabell="${n.id}" aria-pressed="${on}">${BELL}<span>${on ? '알람 받는 중' : '알람 받기'}</span></button>`; };
