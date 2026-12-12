@@ -119,7 +119,7 @@
             ],
             seq: [
               { s: '뒤로', cast: '껑충껑충 텔레포', by: KF, mv: stack([50, 58], ALLX, 0.4), mk: [], dur: 1.6 },
-              { s: '부채꼴', cast: '파삭파삭 루인가', by: KF, bm: { [KF]: [40, 50] }, fly: { [KF]: { m: 'jump', to: [40, 50] } }, face: 300, mk: [], dur: 1.2 },
+              { s: '부채꼴', cast: '파삭파삭 루인가', by: KF, bm: { [KF]: { to: [40, 50], tp: 1, dl: 0.1 } }, face: 300, mk: [], dur: 1.2 },
               { s: '넉백', cast: '갈기갈기 에어로가', by: KF, mv: stack([30, 40], ALLX, 0.4), kb: { from: KF, d: 25 }, face: 315, tint: { c: '#ffd', a: 0.15 }, mk: ALLX, mkc: '#4ab0a0', dur: 1.4 }
             ],
             roles: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -282,7 +282,7 @@
               '[신들의 상] 넉백: 동쪽으로 밀려도 발판 안.'
             ],
             seq: [
-              { s: '뒤로', cast: '껑충껑충 텔레포', by: KF, mv: stack([0, 84], ALLX, 0.35), fly: { [KF]: { m: 'jump', to: [0, 64] } }, mk: [], dur: 1.8 },
+              { s: '뒤로', cast: '껑충껑충 텔레포', by: KF, mv: stack([0, 84], ALLX, 0.35), fly: { [KF]: { m: 'blink', to: [0, 64], dl: 0.6 } }, mk: [], dur: 1.8 },
               { s: '부채꼴', cast: '파삭파삭 루인가', by: KF, mk: [], dur: 0.8 },
               { s: '구슬', cast: '신들의 상', by: KF, mv: Object.assign(stack([-56, 10], R6, 0.4), { T1: [-30, 50], T2: [-40, 40] }), mk: [], dur: 1.6 },
               { s: '넉백', mv: Object.assign(stack([10, 10], R6, 0.5), { T1: [16, 30], T2: [6, 24] }), mk: [], dur: 0.8 }

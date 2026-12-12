@@ -338,7 +338,7 @@
             seq: [
               { s: '번호', cast: '리미터 해제', by: CC, pface: { T1: 0, T2: 0, H1: 90, H2: 90, D1: 180, D2: 180, D3: 270, D4: 270 }, mk: [], dur: 1.6 },
               ...[0, 90, 180, 270].flatMap((a, i) => [   // 홀수 = 등 뒤로 와서 벰 → 짝수 = 그 사람에게 돌진
-                { s: String(i * 2 + 1), bm: { [CC]: i ? PT(a, 48) : [[14, -24], PT(a, 48)] }, face: a, mk: [PAIR[i][0]], mkc: '#3d7ad0', dur: 1.1 },
+                { s: String(i * 2 + 1), bm: { [CC]: { to: PT(a, 48), tp: 1 } }, face: a, mk: [PAIR[i][0]], mkc: '#3d7ad0', dur: 1.1 },
                 { s: String(i * 2 + 2), dash: { [CC]: { to: PAIR[i][1], gap: 9 } }, face: PAIR[i][1], mk: [PAIR[i][1]], mkc: '#d24545', dur: 1.1 }
               ])
             ],
@@ -410,7 +410,7 @@
               { s: 'T2', cast: '광자', by: CC, mk: ['T2'], mkc: '#d24545' },
               { s: '교차', cast: '레이저 교차베기', by: CC, face: 0, mv: { T1: [-5, -22], T2: [5, -22] }, mk: ['T1', 'T2'], mkc: '#d24545', dur: 1.6 },
               { s: '딜러', cast: '광자', by: CC, mv: { T2: [52, 18] }, tg: { T2: ED }, mk: DPS, mkc: '#d24545', dur: 1.6 },
-              { s: '광선검', cast: '광선검', by: ED, face: { [ED]: [60, 26] }, mvAfter: true, mv: Object.assign(stack([20, 20], DPS, 0.5), { T2: [66, 4] }), tg: Object.assign(TGT(ED, DPS), { T2: ED }), mk: ['T2'], mkc: '#d24545', dur: 1.8 },
+              { s: '광선검', cast: '광선검', by: ED, face: { [ED]: [60, 26] }, mvAfter: ['T2'], mv: Object.assign(stack([20, 20], DPS, 0.5), { T2: [66, 4] }), tg: Object.assign(TGT(ED, DPS), { T2: ED }), mk: ['T2'], mkc: '#d24545', dur: 1.8 },
               { s: '힐러', cast: '광자', by: CC, tg: Object.assign(TGT(ED, DPS), { T2: ED }), mk: ['H1'], mkc: '#d24545', dur: 1.6 }
             ],
             roles: [['', ''], ['광자 ① · 광선검', ''], ['광자 ③', ''], ['채움', ''], ['광자 ②', ''], ['광자 ②', ''], ['광자 ②', ''], ['광자 ②', '']],
@@ -498,7 +498,7 @@
             seq: [
               { s: '교차', cast: '레이저 교차베기', by: CC, face: 0, mv: { T1: [-5, -58], T2: [5, -58] }, mk: ['T1', 'T2'], mkc: '#d24545', dur: 1.6 },
               { s: 'E.D.D.', cast: '광자', by: CC, mv: { T2: [24, 34] }, tg: { T2: ED }, mk: DPS, mkc: '#d24545', dur: 1.6 },
-              { s: '광선검', cast: '광선검', by: ED, face: { [ED]: [80, 42] }, mvAfter: true, mv: Object.assign(stack([-18, 34], DPS, 0.5), { T2: [27, 14] }), tg: Object.assign(TGT(ED, DPS), { T2: ED }), mk: ['T2'], mkc: '#3d8fe0', dur: 1.8 },
+              { s: '광선검', cast: '광선검', by: ED, face: { [ED]: [80, 42] }, mvAfter: ['T2'], mv: Object.assign(stack([-18, 34], DPS, 0.5), { T2: [27, 14] }), tg: Object.assign(TGT(ED, DPS), { T2: ED }), mk: ['T2'], mkc: '#3d8fe0', dur: 1.8 },
               { s: '돌진', cast: '블래스티 돌진', by: CC, face: 'D3', mv: { T1: [0, -66], T2: [21, -57], H2: [29, -28], D2: [19, -13], D4: [10, -8], D3: [-10, -8], D1: [-23, -17], H1: [-29, -28] }, pface: { '*': CC }, dash: { [CC]: { to: 'D3', over: 30, t: 0.6 } }, tg: TGT(CC, ['T1', 'T2', ...DPS]), mk: ['D3'], mkc: '#d24545', dur: 2 },
               { s: '처치', cast: 'GA-100', by: CC, pface: { '*': null }, mk: DPS, mkc: '#f0c040' }
             ],

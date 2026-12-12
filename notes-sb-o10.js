@@ -189,7 +189,7 @@
             ],
             seq: [
               { s: '미끄럼', cast: '북십자성', by: MG, mk: ALLX, mkc: '#7ab0e0' },
-              { s: '멀리', cast: '창익의 불꽃', by: MG, mv: Object.assign(stack([0, 50], R6, 0.45), { T1: [-8, 40], T2: [8, 40], D3: [-30, 50], D4: [30, 50] }), mk: [], dur: 1 },
+              { s: '멀리', cast: '창익의 불꽃', by: MG, slide: 1, mv: Object.assign(stack([0, 50], R6, 0.45), { T1: [-8, 40], T2: [8, 40], D3: [-30, 50], D4: [30, 50] }), mk: [], dur: 1 },
               { s: '빠짐', cast: '아크 라이', by: MG, mvAfter: true, mv: { D3: [-46, 56], D4: [46, 56] }, mk: ['D3', 'D4'], mkc: '#d24545', dur: 1 },
               { s: '구석', cast: '홍아의 불꽃', by: MG, mv: CORNER, mk: ['H1', 'H2', 'D1', 'D2'], mkc: '#c0b040', dur: 1.6 }
             ],
@@ -280,7 +280,7 @@
             ],
             seq: [
               { s: '사슬', cast: '천지개벽', by: MG, mv: { T2: [0, -20], T1: [14, -18] }, tg: { T2: MG }, mk: ['T2'], mkc: '#c0b040', dur: 1.2 },
-              { s: '미끄럼', cast: '북십자성', by: MG, mv: Object.assign(stack([0, 50], ['H1', 'H2', 'D3', 'D4'], 0.45), { T1: [-30, -40], T2: [30, -40], D1: [-22, 56], D2: [22, 56] }), mk: ALLX, mkc: '#7ab0e0', dur: 1 },
+              { s: '미끄럼', cast: '북십자성', by: MG, slide: 1, mv: Object.assign(stack([0, 50], ['H1', 'H2', 'D3', 'D4'], 0.45), { T1: [-30, -40], T2: [30, -40], D1: [-22, 56], D2: [22, 56] }), mk: ALLX, mkc: '#7ab0e0', dur: 1 },
               { s: '구석', cast: '지면 동결', by: MG, mvAfter: true, mv: { H1: [-70, 70], H2: [70, 70], D1: [-40, -10], D2: [40, -10] }, mk: ['H1', 'H2', 'D1', 'D2'], mkc: '#7ab0e0', dur: 1.6 },
               { s: '포효', cast: '소름 끼치는 포효', by: MG, mv: CL(50), mk: [], dur: 1.4 }
             ],

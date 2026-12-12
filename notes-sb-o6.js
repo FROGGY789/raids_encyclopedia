@@ -337,7 +337,7 @@
               { s: '모임', cast: '그림 빙의', by: DM, mv: Object.assign(stack([0, 50], ['T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'], 0.45), { T1: [-74, -16] }), mk: ['T1'], mkc: '#e080b0', dur: 1.6 },
               { s: '빠짐', mv: Object.assign(stack([0, 10], ['T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'], 0.45), { T1: [-62, -32] }), mvAfter: true, mk: [], dur: 1.6 },
               { s: '티폰', mv: { T1: sNW }, mk: ['T1'], mkc: '#e080b0', dur: 1.2 },
-              { s: '콧김', cast: '콧김', by: 'T1', mv: { T1: [-14, -24] }, pface: { T1: 180 }, bm: { [EZ]: [-70, 30], [EZ + '#2']: [70, 30], [EZ + '#3']: [-40, 74], [EZ + '#4']: [40, 74] }, mk: ['T1'], mkc: '#e080b0', dur: 1.6 }
+              { s: '콧김', cast: '콧김', by: 'T1', mv: { T1: [-14, -24] }, pface: { T1: 180 }, bmAfter: true, bm: { [EZ]: [-70, 30], [EZ + '#2']: [70, 30], [EZ + '#3']: [-40, 74], [EZ + '#4']: [40, 74] }, mk: ['T1'], mkc: '#e080b0', dur: 1.6 }
             ],
             roles: [['티폰', '콧김'], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 1: '흩어져 있으면 원이 바닥을 다 덮음.', 3: '구슬이 남으면 악령의 외침 두 번에 터져 큰 피해.' },
@@ -359,7 +359,7 @@
             seq: [
               { s: '남동', cast: '그림 빙의', by: DM, mv: Object.fromEntries(Object.entries(stack(sSE, ALLX, 0.5)).map(([r, p]) => [r, [[74, 16], p]])), mk: ALLX, mkc: '#4a8ad0', dur: 2.4 },
               { s: '검정', mv: stack([74, -16], ALLX, 0.4), mvAfter: true, mk: ALLX, mkc: '#4a8ad0', dur: 1.8 },
-              { s: '북동', mv: Object.fromEntries(Object.entries(stack([56, -56], ALLX, 0.4)).map(([r, p]) => [r, [[44, -44], p]])), mk: ALLX, mkc: '#4a4a4a', dur: 1.6 },
+              { s: '북동', mv: Object.fromEntries(Object.entries(stack([56, -56], ALLX, 0.4)).map(([r, p]) => [r, [[44, -44], p]])), hop: { h: 16, path: 1 }, mk: ALLX, mkc: '#4a4a4a', dur: 1.6 },
               { s: '직선', cast: '돌발 홍수', by: GD, mk: [] },
               { s: '버팀', cast: '지진', by: DM, mv: stack([52, -52], ALLX, 0.4), hop: 14, mk: [] }
             ],
@@ -412,7 +412,7 @@
               { s: '바위', mv: stack([-28, 28], ALLX, 0.45), mk: ['H2'], mkc: '#c0a040', dur: 1.4 },
               { s: '숨음', cast: '악령의 물결', by: DM, mv: stack([-20, 20], ALLX, 0.45), mk: [], dur: 0.8 },
               { s: '티폰', mv: { T1: [[-74, -16], [-44, -44], [-30, -10]] }, mk: ['T1'], mkc: '#e080b0', dur: 2 },
-              { s: '콧김', cast: '콧김', by: 'T1', pface: { T1: 90 }, bm: { [EZ]: [70, -10], [EZ + '#2']: [70, -40], [EZ + '#3']: [70, 20], [EZ + '#4']: [50, 70] }, mk: ['T1'], mkc: '#e080b0', dur: 1.4 }
+              { s: '콧김', cast: '콧김', by: 'T1', pface: { T1: 90 }, bmAfter: true, bm: { [EZ]: [70, -10], [EZ + '#2']: [70, -40], [EZ + '#3']: [70, 20], [EZ + '#4']: [50, 70] }, mk: ['T1'], mkc: '#e080b0', dur: 1.4 }
             ],
             seqMap: [1, 2, 3, 4],
             roles: [['티폰', '콧김'], ['', ''], ['', ''], ['바윗덩이', ''], ['', ''], ['', ''], ['', ''], ['', '']],
