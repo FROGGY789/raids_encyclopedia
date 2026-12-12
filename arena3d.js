@@ -41,7 +41,9 @@
   /* ---------- 좌표 헬퍼 (평면도와 동일) ---------- */
   const P = (a, d) => { const r = a * Math.PI / 180; return [Math.sin(r) * d, -Math.cos(r) * d]; };
   const xy = v => (v.length === 2 && v.pol ? P(v[0], v[1]) : v);
-  const at = o => (o.xy ? o.xy : P(o.at[0], o.at[1]));
+  // at · xy 가 없는 항목(on:'H1' 로 사람을 따라다니는 장판 등): 따라가는 사람의 시작 자리(ON_AT) → 없으면 가운데
+  let ON_AT = null;
+  const at = o => (o.xy ? o.xy : o.at ? P(o.at[0], o.at[1]) : (ON_AT && (typeof o.on === 'string' || typeof o.chase === 'string') && ON_AT(typeof o.on === 'string' ? o.on : o.chase)) || [0, 0]);
   const strip = s => String(s == null ? '' : s).replace(/<[^>]+>/g, '');
   const htmlText = s => { const d = document.createElement('div'); d.innerHTML = String(s == null ? '' : s); return d.textContent.trim(); };
   const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -1295,6 +1297,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const ENT = []; // {kind, g, idx, at, delay, span, ...}
     const textItems = [];
     const add = (kind, g, extra) => { const e = Object.assign({ kind, g, delay: 0, span: 1 }, extra); g.userData.ent = e; ENT.push(e); return e; };
+    ON_AT = k => { const st = (items.find(x => x && x.seq && x.start) || {}).start, v = st && st[k]; if (v) return !Array.isArray(v) && v.at ? P(v.at[0], v.at[1]) : xy(v);
+      const q = items.find(x => x && (x.p === k || x.b === k) && (x.at || x.xy)); return q ? (q.xy || P(q.at[0], q.at[1])) : null; };
     items.forEach((o, idx) => {
       if (!o || typeof o !== 'object' || o.plat) return;
       const k = o.k || 'bad';
@@ -1329,7 +1333,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const col = resolveColor(o.c || '#27a35a').hex, g = new T.Group(); G.guides.add(g); let key = ''; // tubeAlong은 G.guides에 붙이지만 아래 g.add로 옮겨오므로 g 자체를 장면에 붙여야 보임
         const uEnd = r => { if (!r || typeof r !== 'string' || pawns[r]) return null; try { return unitBy(r) || null; } catch (err) { return null; } }; // unitBy 는 아래에서 만들어짐(그리기는 그 뒤라 괜찮음)
         const end = (r, f) => { if (pawns[r]) return [pawns[r].g.position.x, pawns[r].g.position.z]; const ue = uEnd(r); return ue ? [ue.g.position.x, ue.g.position.z] : xy(f); };
-        const TE = { ends: o.teP.slice() };
+        const TE = { ends: o.teP.slice() }; TE.pos = () => [end(TE.ends[0], o.te[0]), end(TE.ends[1], o.te[1])]; // 두 끝 지금 자리(끊어짐 break 확인용)
         const upd = () => { const a = end(TE.ends[0], o.te[0]), b = end(TE.ends[1], o.te[1]), k = a.concat(b).map(v => v.toFixed(1)).join(); if (k === key) return; key = k;
           g.children.slice().forEach(c => { g.remove(c); c.geometry && c.geometry.dispose(); });
           const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(V(a[0] + (b[0] - a[0]) * u, 14 + Math.sin(u * Math.PI) * 8, a[1] + (b[1] - a[1]) * u)); }
@@ -1338,7 +1342,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const upd0 = upd; let rv = 1; const upd2 = () => { upd0(); g.children.forEach(c => c.userData.reveal && c.userData.reveal(rv)); };
         g.userData.reveal = u => { rv = u; g.children.forEach(c => c.userData.reveal && c.userData.reveal(u)); };
         const pass = Object.entries(o.pass || {}).map(([k, v]) => ({ sq: +k, ends: Array.isArray(v) ? v.slice(0, 2) : [null, v] })).filter(p => p.sq > 0).sort((a, b) => a.sq - b.sq);
-        add('tether', g, { idx, fixed: 1, uEnd, te: TE, pass: pass.length ? pass : null, passU: o.passU != null ? +o.passU : 0.5 }); upd2.always = 1; animators.push(upd2); setTimeout(upd2, 0);
+        // break:40 = 두 끝이 40 보다 멀어지면 그 순간 줄이 툭 끊어져 사라짐(17-d P3)
+        add('tether', g, { idx, fixed: 1, uEnd, te: TE, pass: pass.length ? pass : null, passU: o.passU != null ? +o.passU : 0.5, brk: o.break != null && +o.break > 0 ? +o.break : null }); upd2.always = 1; animators.push(upd2); setTimeout(upd2, 0);
       } else if (o.te) {
         const a = xy(o.te[0]), b = xy(o.te[1]); const pts = [];
         for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(V(a[0] + (b[0] - a[0]) * u, 10 + Math.sin(u * Math.PI) * 8, a[1] + (b[1] - a[1]) * u)); }
@@ -1482,6 +1487,13 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const ue = unitBy(k); if (ue) { ue.upos[0] = ue.upos[1] = q; }
       });
     }
+    // 사람에게 붙은 유닛(17-d P3): 유닛 항목 on:'H1' · seq carry/drop → 단계마다 들고 있는 사람(carS)
+    const ZPATHE = ENT.filter(e => { const o = items[e.idx] || {}; return e.kind === 'zone' && o.path && typeof o.path === 'object' && !Array.isArray(o.path); });
+    let CARRYST = new Map();
+    unitsE.forEach(e => { const o = items[e.idx] || {}, pe = typeof o.on === 'string' && pawnsE.find(p => p.role === o.on); if (!pe) return;
+      const off = o.off ? ptOf(o.off) : [0, 0]; CARRYST.set(e, { pe, y: o.y != null ? +o.y : null, off }); e.upos[0] = e.upos[1] = [pe.pos[0][0] + off[0], pe.pos[0][1] + off[1]]; });
+    const HASCARRY = CARRYST.size > 0 || !!(seq && seq.some(f => f && (f.carry || f.drop)));
+    if (HASCARRY) STEPS[0].carS = STEPS[1].carS = CARRYST;
     // 외생기: 그 공격 단계에 누를 사람 머리 위에 스킬 아이콘 (notes-mit.js · 최근 트라이 직업 기준)
     const MITS = (seq && seq.length && meta && window.JamMit && window.JamMit.mitSteps) ? window.JamMit.mitSteps(meta.key, seq, window.JAM_JOBS || null) : {};
     if (seq && seq.length) {
@@ -1683,6 +1695,20 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             else if (R) R = Object.assign({}, R, { off: [e.upos[i][0] - R.ue.upos[i][0], e.upos[i][1] - R.ue.upos[i][1]] });
             e._ride = R; if (R) RR.set(e, R); });
           STEPS[i].rideR = RR; }
+        // 장판 옮기기(17-d P3): 장판 항목 path:{3:[x,y] | [[x,y],[x,y]] | {at:[각도,거리]}} → seq 3번째 단계 동안 그 자리(길)로 미끄러져 감
+        { const zm = new Map(); ZPATHE.forEach(e => { const v = items[e.idx].path[si + 1]; if (v == null) return; const pts = isPathV(v) ? v.map(p => ptOf(p)) : [ptOf(v)]; if (pts.every(Boolean)) zm.set(e, pts); });
+          if (zm.size) STEPS[i].zmv = zm; }
+        // 들고 다니기(17-d P3): carry:{T2:'발전기'} | {T2:['발전기','폭탄']} | {T2:{on:'발전기', y:머리 위 높이, off:[x,y]}} → 그 사람 머리 위에 붙어 같이 움직임(bm 을 단계마다 안 적어도 됨)
+        //   drop:'발전기' | ['발전기'] | '*' → 그 단계 끝에 든 사람 발밑에 내려놓음 · carry:{T2:''} = T2 가 든 것 전부 내려놓음
+        //   유닛 항목에 on:'H1'(+ y · off) = 처음부터 그 사람에게 붙어 있음
+        if (HASCARRY) { const st = new Map(CARRYST);
+          if (f.drop) (f.drop === '*' ? [...st.keys()] : [].concat(f.drop).map(k => unitBy(k)).filter(Boolean)).forEach(e => st.delete(e));
+          if (f.carry) Object.entries(f.carry).forEach(([r, v]) => { const pe = pawnsE.find(p => p.role === r); if (!pe) return;
+            if (v == null || v === '') { [...st].forEach(([e, c]) => { if (c.pe === pe) st.delete(e); }); return; }
+            [].concat(v).forEach(x => { const c = x && typeof x === 'object' && !Array.isArray(x) ? x : { on: x }, e = c.on != null && unitBy(c.on); if (e) st.set(e, { pe, y: c.y != null ? +c.y : null, off: c.off ? ptOf(c.off) : [0, 0] }); }); });
+          st.forEach((c, e) => { e.upos[i] = [c.pe.pos[i][0] + c.off[0], c.pe.pos[i][1] + c.off[1]]; if (e.upaths) e.upaths[i] = undefined; });
+          CARRYST.forEach((c, e) => { if (!st.has(e)) { e.upos[i] = [c.pe.pos[i][0] + c.off[0], c.pe.pos[i][1] + c.off[1]]; if (e.upaths) e.upaths[i] = undefined; } });
+          STEPS[i].carS = st; CARRYST = st; }
         // 광선: beam:{from:'아바타', to:'D1'} | [{…},{…}] | {'아바타':'D1'}(짧게) → 시전자에서 대상까지 곧은 빛줄기(둘이 움직이면 같이 따라감)
         //   {from, to, c:색(빨강), w:굵기(2.2), t:나오는 때(0~1), len:켜져 있는 몫(기본 = 단계 끝까지), y:시전자 쪽 높이, side:옆으로 비킴(+ = 시전자 오른손 쪽), part:'C'(모형 부위에서)}
         if (f.beam) { const L0 = Array.isArray(f.beam) ? f.beam : f.beam.to != null ? [f.beam] : Object.entries(f.beam).map(([a, b]) => ({ from: a, to: b }));
@@ -1880,7 +1906,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         e.fall = { grp, shadow, sz, fire, ice, r: o.r || 10 }; }); }
     // 속성 효과(불기둥·얼음 가시·회오리·낙뢰·물기둥·바위): 원형 '피할 장판'이 다 퍼지는 순간 한 번 터짐 — 리플레이와 같은 elfx.js
     { const lineOf3 = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
-      if (window.JamEL) ENT.forEach(e => { if (e.kind !== 'zone' || e.fall) return; const o = items[e.idx] || {}; if ((o.z !== 'c' && o.z !== 'band') || (o.k && o.k !== 'bad') || o.el === 0 || o.grow || o.sweep) return;
+      if (window.JamEL) ENT.forEach(e => { if (e.kind !== 'zone' || e.fall) return; const o = items[e.idx] || {}; if ((o.z !== 'c' && o.z !== 'band') || (o.k && o.k !== 'bad') || o.el === 0 || o.grow || o.sweep || o.aim || o.rot || o.chase || o.path) return;
         const cn = STEPS[e.at] && STEPS[e.at].cast && STEPS[e.at].cast.name, el = o.el || JamEL.EL(String(o.t || o.lb || '') + ' ' + (cn || '')) || (cn ? null : JamEL.EL(lineOf3(e.at)));
         if (!el) return; e.elx = { el, r: o.r || 10 };
         // 돌진(띠): 지나간 자리를 따라 불길 · 물보라 … 여러 군데서
@@ -1892,7 +1918,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             if (!safe.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) pts.push([x, z, (ring * 90 + j * 37) % 420]); } }
           e.elx.pts = pts; e.elx.r = Math.min(14, R * 0.13); } }); }
     // 돌진(고속 돌진 · 진홍 회오리 · 분신 돌진 …): 띠 장판이 다 깔리면 시전자 모형(반투명 잔상)이 띠를 따라 한 번에 내달림 — 다시보기와 같은 분류표(mech-rules.js의 'charge')
-    { ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (o.z !== 'band' || (o.k && o.k !== 'bad') || o.rush === 0 || o.sweep || !window.JamMD) return;
+    { ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (o.z !== 'band' || (o.k && o.k !== 'bad') || o.rush === 0 || o.sweep || o.aim || o.rot || o.chase || o.path || !window.JamMD) return;
         const M = window.JAM_MECH, cA = k => STEPS[k] && STEPS[k].cast, c = cA(e.at) || cA(e.at + 1) || cA(e.at - 1) || cA(e.at - 2) || cA(e.at - 3); if (!c || !c.name || !M || !M.fallKind) return;
         if (!o.rush && M.fallKind(setKeyNow(), c.name) !== 'charge') return;
         if (STEPS.some((x, k) => x.dashE && Math.abs(k - e.at) <= 2)) return; // 돌진(dash)으로 진짜 유닛이 달리면 잔상은 안 띄움
@@ -2029,7 +2055,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     // 올라타기(ride): 단계마다 타고 있는 유닛 · 등 위 자리(유닛 기준 off)
     const rideAt = (pe, k) => { for (let j = Math.min(k, STEPS.length - 1); j >= 0; j--) { const m = STEPS[j].rideR; if (m) return m.get(pe) || null; } return null; };
     const HASRIDE = STEPS.some(x => x.rideR);
-    const MKG = {}; // 롤별 머리 위 징(보석)
+    // 들고 다니기(carry): 단계 k 에 이 유닛을 든 사람 {pe, y, off} | null (강조 장면은 앞 장면 것)
+    const carryAt = (e, k) => { for (let j = Math.min(k, STEPS.length - 1); j >= 0; j--) { const m = STEPS[j].carS; if (m) return m.get(e) || null; } return null; };
+    const MKG = {}, MKU = new Map(); // 롤별 머리 위 징(보석) · 유닛 머리 위 징
     // 징 색: mkc 가 글자 하나면 모두 그 색, {롤: 색, '*': 나머지} 이면 사람마다 (없으면 보라)
     const mkColOf = (x, r) => { const M = x && x.mkc; return M && typeof M === 'object' ? (M[r] || M['*'] || '#c13cff') : (M || '#c13cff'); };
     // 땅에 박힐 때 먼지 고리
@@ -2066,6 +2094,38 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const tri = new T.Mesh(track(new T.ShapeGeometry(ts)), track(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false, side: T.DoubleSide })));
       tri.rotation.x = -Math.PI / 2; tri.position.set(0, 0.9, 6.4); tri.renderOrder = 4; fg.add(tri);
       fg.visible = false; pw.g.add(fg); pw.fg = fg; });
+    /* 장판 움직임(17-d P3) ─ 장판 항목에 붙이는 값 (2D 그림은 원래 자리 그대로)
+     *  aim:'D3' | '유닛' → 띠(a 쪽 끝) · 부채꼴(꼭짓점)을 축으로 매 순간 대상 쪽으로 돎 (on 과 같이 쓰면 축도 그 유닛 · 사람을 따라감)
+     *  rot:{from:0, to:180} | {by:90} → 띠 · 부채꼴 방향(나침반 각도)이 보이는 동안(gq 없으면 나온 단계 동안) from → to 로 돎 · by = 처음 방향에서 시계 방향으로
+     *  chase:'D4' | '유닛', lag:0.35 → 대상이 지나간 길을 lag(단계 몫)만큼 늦게 따라감 (at · xy 가 있으면 거기서 출발해 따라붙음)
+     *  path:[[x,y],…] → 보이는 동안 그 길을 고르게 따라감 · path:{3:[x,y] | [[x,y],[x,y]]} → seq 3번째 단계 동안 그 자리(길)로 옮겨 감
+     *  trail:true | {every:0.25(단계 몫), life:1.5(단계), r} → 지나간 자리에 작은 장판이 남았다가 사라짐 (chase · path 장판) */
+    const yawOfC = c => { const r = c * Math.PI / 180; return Math.atan2(Math.sin(r), -Math.cos(r)); };
+    const zAnchor = o => o.z === 'band' ? xy(o.a) : at(o);
+    ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}, Z = e.g.userData.z; if (!Z || o.sweep || o.grow) return;
+      const turn = (o.aim != null || (o.rot && typeof o.rot === 'object')) && (o.z === 'band' || o.z === 'cone'), mv = !o.on && (typeof o.chase === 'string' || (o.path && typeof o.path === 'object'));
+      if (!turn && !mv) return;
+      if (turn) { const an = zAnchor(o), dx = an[0] - Z.home.x, dz = an[1] - Z.home.z; e.g.children.forEach(ch => { ch.position.x -= dx; ch.position.z -= dz; }); e.g.position.x = an[0]; e.g.position.z = an[1]; Z.home = e.g.position.clone();
+        const d0 = o.z === 'band' ? (b => compass(b[0] - an[0], b[1] - an[1]))(xy(o.b)) : +o.dir || 0, R = o.rot && typeof o.rot === 'object' ? o.rot : null, f0 = R && R.from != null ? +R.from : d0;
+        e.turn = { aim: o.aim != null ? String(o.aim) : null, yaw0: yawOfC(d0), rot: R ? { from: f0, to: R.to != null ? +R.to : f0 + (+R.by || 0) } : null }; }
+      if (mv) { const an = zAnchor(o); e.zmove = { off: [Z.home.x - an[0], Z.home.z - an[1]], an, has: !!(o.at || o.xy || o.a), chase: typeof o.chase === 'string' ? o.chase : null, lag: o.lag != null ? Math.max(0, +o.lag) : 0.35,
+        path: Array.isArray(o.path) ? [an, ...o.path.map(p => ptOf(p)).filter(Boolean)] : null, trail: o.trail ? Object.assign({ every: 0.25, life: 1.5, r: Math.max(3, (o.r || o.w || 10) * 0.6) }, o.trail === true ? {} : o.trail) : null }; } });
+    const ZMOVE = ENT.filter(e => e.zmove), TURNZ = ENT.filter(e => e.turn), TRAILP = [], TETHB = ENT.filter(e => e.kind === 'tether' && e.brk && e.te);
+    // 데이터로 본 롤 · 유닛 자리(단계 k 의 u 순간 · 걷는 길 포함) → 늦게 따라가는 장판이 씀
+    const posKU = (key, k, u) => { k = Math.max(0, Math.min(k, STEPS.length - 1)); const pe = pawnsE.find(p => p.role === key), ue = !pe && unitBy(key); if (!pe && !ue) return null;
+      const A = pe ? pe.pos : ue.upos, PA = pe ? pe.paths : ue.upaths; if (!A || !A[k]) return null; if (k === 0) return A[0];
+      const f = easeIO(clamp01(u)); if (PA && PA[k]) return alongPath(PA[k], f); const a = A[k - 1], b = A[k]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+    const posT = (key, T) => { const k = Math.floor(T); return posKU(key, k, T - k); };
+    const zEnd = e => e.goneAt != null ? e.goneAt + 1 : LAST + 1;
+    const zoneAt = (e, T) => { const M = e.zmove, Ta = e.at + e.delay;
+      if (M.chase) { const L = M.lag; if (!M.has) return posT(M.chase, Math.max(T, Ta) - L) || M.an;
+        const q = posT(M.chase, Math.max(Ta, T - L)); if (!q) return M.an; if (L <= 0 || T >= Ta + L) return q; const f = easeIO(clamp01((T - Ta) / L)); return [M.an[0] + (q[0] - M.an[0]) * f, M.an[1] + (q[1] - M.an[1]) * f]; }
+      if (M.path) return alongPath(M.path, clamp01((T - Ta) / Math.max(0.05, zEnd(e) - Ta)));
+      let p = M.an; const kT = Math.floor(T); for (let k = 0; k <= Math.min(kT, STEPS.length - 1); k++) { const zm = STEPS[k].zmv && STEPS[k].zmv.get(e); if (!zm) continue; if (k === kT) return alongPath([p, ...zm], easeIO(clamp01(T - k))); p = zm[zm.length - 1]; }
+      return p; };
+    function trailObj(n, e) { if (TRAILP[n]) return TRAILP[n]; const Z = e.g.userData.z, mt = c => track(new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }));
+      const g = new T.Group(), disc = new T.Mesh(track(new T.CircleGeometry(1, 32)), mt(Z.fill.material.color.clone())), ring = new T.Mesh(track(new T.RingGeometry(0.86, 1, 32)), mt(Z.lineMat.color.clone()));
+      [disc, ring].forEach(m => { m.rotation.x = -Math.PI / 2; m.renderOrder = 2; g.add(m); }); ring.position.y = 0.05; g.visible = false; G.zones.add(g); return (TRAILP[n] = { g, disc, ring }); }
     // 사람을 따라다니는 장판: 장판 항목에 on:'H1'(롤) | '유닛 이름' → 장판 기준점(at · a)이 그 사람 지금 자리에 붙어 같이 움직임
     ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}; if (!o.on || typeof o.on !== 'string') return; const Z = e.g.userData.z; if (!Z) return;
       const an = o.at || o.xy ? at(o) : o.a ? xy(o.a) : [Z.home.x, Z.home.z]; e.follow = { key: o.on, off: [Z.home.x - an[0], Z.home.z - an[1]] }; });
@@ -2104,6 +2164,22 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       FOLLOWZ.forEach(e => { if (!e.g.visible && !(e.grow)) return; const k = e.follow.key, pw = pawns[k], ue = !pw && unitBy(k), tp = pw ? pw.g.position : ue && ue.g.position; if (!tp) return;
         const x = tp.x + e.follow.off[0], z = tp.z + e.follow.off[1]; e.g.position.x = x; e.g.position.z = z; e.g.position.y = heightAt(x, z);
         if (e.grow) e.grow.waves.forEach(W => [W.f, W.cr, W.wl].forEach(m => { m.position.x = x; m.position.z = z; })); });
+      // 쫓아가는 · 길 따라 움직이는 장판(chase · path) + 지나간 자리 자국(trail) · 도는 띠 · 부채꼴(aim · rot)  (17-d P3)
+      if (ZMOVE.length || TURNZ.length) { const TT = i + uu; let nt = 0;
+        ZMOVE.forEach(e => { const M = e.zmove;
+          if (e.g.visible) { const q = zoneAt(e, TT); if (q) { const x = q[0] + M.off[0], z = q[1] + M.off[1]; e.g.position.x = x; e.g.position.z = z; e.g.position.y = heightAt(x, z); } }
+          const Tr = M.trail; if (!Tr || e.at < 0) return; const Ta = e.at + e.delay, end = Math.min(TT, zEnd(e)), ev = Math.max(0.05, +Tr.every || 0.25), life = Math.max(0.1, +Tr.life || 1.5), Z = e.g.userData.z;
+          for (let s = Ta + ev, j = 0; s <= end && j < 48; s += ev, j++) { const age = (TT - s) / life; if (age >= 1) continue; const q = zoneAt(e, s); if (!q) continue; const O = trailObj(nt++, e);
+            O.disc.material.color.copy(Z.fill.material.color); O.ring.material.color.copy(Z.lineMat.color); const a = clamp01((1 - age) / 0.35), g0 = clamp01((TT - s) / 0.08);
+            O.g.visible = true; O.g.position.set(q[0], heightAt(q[0], q[1]) + 0.2, q[1]); O.g.scale.setScalar(Tr.r * (0.35 + 0.65 * easeO(g0))); O.disc.material.opacity = Z.baseOp * 0.8 * a; O.ring.material.opacity = 0.85 * a; } });
+        for (let k = nt; k < TRAILP.length; k++) TRAILP[k].g.visible = false;
+        TURNZ.forEach(e => { if (!e.g.visible) return; const Tn = e.turn;
+          if (Tn.aim) { const pw = pawns[Tn.aim], ue = !pw && unitBy(Tn.aim), tp = pw ? pw.g.position : ue && ue.g.visible !== false && ue.g.position; if (tp) { const dx = tp.x - e.g.position.x, dz = tp.z - e.g.position.z; if (dx * dx + dz * dz > 0.25) { e.g.rotation.y = Math.atan2(dx, dz) - Tn.yaw0; return; } } }
+          if (Tn.rot) { const Ta = e.at + e.delay, end = e.goneAt != null ? e.goneAt + 1 : e.at + 1, s = clamp01((TT - Ta) / Math.max(0.05, end - Ta)); e.g.rotation.y = yawOfC(Tn.rot.from + (Tn.rot.to - Tn.rot.from) * s) - Tn.yaw0; } }); }
+      // 끊어지는 줄(teP + break:n): 두 끝이 n 보다 멀어지는 순간 툭 끊겨 사라짐 · 앞 장면으로 돌아가면 다시 이어짐
+      TETHB.forEach(e => { const TT = i + uu; if (e.brkAt != null && TT < e.brkAt - 1e-6) e.brkAt = null; if (!e.g.visible) return;
+        if (e.brkAt == null) { const [a, b] = e.te.pos(); if (a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > e.brk) e.brkAt = TT; }
+        if (e.brkAt != null) { const q = clamp01((TT - e.brkAt) / 0.12); if (q >= 1) e.g.visible = false; else e.g.userData.reveal(1 - q); } });
       // 사람 방향
       PFROLES.forEach(r => { const pw = pawns[r]; if (!pw || !pw.fg) return; const v = pfaceAt(r, i), ud = pw.g.userData; const on = v != null && pw.g.visible && !ud.down;
         pw.fg.visible = on; if (!on) return; const want = yawTo(pw.g, v); if (want == null) return; ud.pyWant = want; if (ud.pyaw == null || REDUCED) { ud.pyaw = want; pw.fg.rotation.y = want; } });
@@ -2412,6 +2488,13 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           if (isU) y += g.userData.fy || 0; // 처음 나타날 때 솟아오름 · 떨어짐 효과는 등 높이 위에서
           g.position.set(x, y, z); g.userData.hy = y; });
         for (let k = fxn; k < FXP.length; k++) FXP[k].g.visible = false; }
+      // 들고 다니기(carry · 유닛 on:'H1'): 머리 위에 붙어 같이 감 · 집는 단계엔 끝 무렵 들어 올리고 · 내려놓는 단계엔 끝 무렵 발밑에 내려놓음 (17-d P3)
+      if (HASCARRY) { const uu = u == null ? 1 : u, top = c => c.pe.g.position.y + (c.y != null ? c.y : ((pawns[c.pe.role] || {}).topY || 27) + 1), onP = c => [c.pe.g.position.x + c.off[0], c.pe.g.position.z + c.off[1]];
+        unitsE.forEach(e => { const C1 = carryAt(e, i), C0 = i > 0 ? carryAt(e, i - 1) : C1; if (!C1 && !C0) return; let x, y, z;
+          if (C1 && C0 && C1.pe === C0.pe) { [x, z] = onP(C1); y = top(C1); }
+          else { const f = easeIO(clamp01((uu - 0.55) / 0.4)), a = C0 ? onP(C0) : (e.upos[i - 1] || e.upos[i]), b = C1 ? onP(C1) : e.upos[i], ya = C0 ? top(C0) : heightAt(a[0], a[1]), yb = C1 ? top(C1) : heightAt(b[0], b[1]);
+            x = a[0] + (b[0] - a[0]) * f; z = a[1] + (b[1] - a[1]) * f; y = ya + (yb - ya) * f + (C0 && C1 ? Math.sin(Math.PI * f) * 10 : 0); }
+          e.g.userData.hy = y; e.g.position.set(x, y + (e.g.userData.fy || 0), z); }); }
       // 어그로: 그 단계까지 마지막으로 지정된 탱커
       let ag = agLocal || aggroOf();
       for (let j = 0; j <= i; j++) if (STEPS[j].aggro) ag = STEPS[j].aggro;
@@ -2448,7 +2531,16 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           Object.keys(MKG).forEach(k => { if (k.startsWith(r + '#')) MKG[k].visible = on && k === r + col; });
           const pw = pawns[r], n = on && cnt[r] ? String(cnt[r]) : ''; // 겹침 숫자: 보석 옆에 작게
           if (pw.stk && pw.stk.userData.n !== n) { pw.g.remove(pw.stk); pw.stk = null; }
-          if (n && !pw.stk) { pw.stk = label(n, { color: '#fff', bg: col, size: 8 }); pw.stk.userData.n = n; pw.stk.position.set(7, pw.topY + 5, 0); pw.g.add(pw.stk); } }); }
+          if (n && !pw.stk) { pw.stk = label(n, { color: '#fff', bg: col, size: 8 }); pw.stk.userData.n = n; pw.stk.position.set(7, pw.topY + 5, 0); pw.g.add(pw.stk); } });
+        // 쫄 · 보스 머리 위 징(17-d P3): mk:['에테르 쫄'] | {'민달팽이#2':2} + mkc → 이름표 위에 보석(색) + 옆에 숫자 · 다음 단계 mk 에 없으면 사라짐
+        const um = new Map(); mk.forEach(k => { if (pawns[k]) return; const e = unitBy(k); if (e) um.set(e, k); });
+        unitsE.forEach(e => { const k = um.get(e); let S = MKU.get(e); if (k == null && !S) return; if (!S) MKU.set(e, S = { gems: {}, stk: null });
+          const on = k != null, col = on ? mkColOf(STEPS[i], k) : '', top = (e.g.userData.mdTop || 20) + 13;
+          if (on && !S.gems[col]) { const g = gem(col); g.userData.y = top; e.g.add(g); S.gems[col] = g; }
+          Object.entries(S.gems).forEach(([c, g]) => { g.visible = on && c === col; });
+          const n = on && cnt[k] != null && cnt[k] !== '' && typeof cnt[k] !== 'boolean' ? String(cnt[k]) : '';
+          if (S.stk && S.stk.userData.n !== n + col) { e.g.remove(S.stk); S.stk = null; }
+          if (n && !S.stk) { S.stk = label(n, { color: '#fff', bg: col, size: 8 }); S.stk.userData.n = n + col; S.stk.position.set(7, top + 2, 0); e.g.add(S.stk); } }); }
       drawFx2(i, u);
       showMit(STEPS[i] && STEPS[i].mit, u);
       // 딜 대상: seq 의 tg:'가루다' 또는 {D1:'흑마', '*':'왕'} → 롤에서 대상까지 빨간 점선. 다음 tg 가 나올 때까지 유지('' = 끔)
@@ -2482,6 +2574,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
               if (add['*'] !== undefined) DR.forEach(r => { if (!(r in add)) { if (add['*']) nx[r] = add['*']; else delete nx[r]; } });
               Object.entries(add).forEach(([r, v]) => { if (r === '*') return; if (v) nx[r] = v; else delete nx[r]; });
               now = Object.keys(nx).length ? nx : null; } }
+          // 대상 유닛이 사라졌으면(gq · out · 앞 단계에 처치) 그 롤의 대상 선 · 딜 대상 글자도 끔 (17-d P3)
+          if (now) { const nx = Object.assign({}, now); let ch = 0; Object.entries(nx).forEach(([r, v]) => { const ue = v && unitBy(v); if (ue && ue.goneAt != null && j > ue.goneAt) { delete nx[r]; ch = 1; } }); if (ch) now = Object.keys(nx).length ? nx : null; }
           TGS[j] = now; }); }
       return TGS[Math.max(0, Math.min(k, TGS.length - 1))] || null; };
     const tgPos = new Float32Array(16 * 6);
@@ -3286,6 +3380,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     // 점검용: 유닛 겉모습(크기 · 몸 묶음 돌기 · 첫 재료 색 · 멈춤) — paint · recolor · size · spin · pose · idle 확인
     if (/a3ddebug/.test(location.search)) window.__a3dLook = () => unitsE.map(e => { const g = e.g, ud = g.userData, P = ud.pose, m = (ud.pmesh || [])[0], mt = m && [].concat(m.material)[0];
       return { b: (items[e.idx] || {}).b, vis: g.visible, sc: +g.scale.x.toFixed(3), rot: P ? [P.rotation.x, P.rotation.y, P.rotation.z].map(v => +v.toFixed(2)) : null, lift: P ? +P.position.y.toFixed(2) : 0, col: mt ? '#' + mt.color.getHexString() : null, still: !!ud.still }; });
+    if (/a3ddebug/.test(location.search)) window.__a3dAt = (i, u) => { if (anim) return false; renderStep(i, u); return true; }; // 디버그: 단계 i 의 u(0~1) 순간 모습
     if (/a3ddebug/.test(location.search)) { window.__a3dOcc = () => OCC.dbg(); window.__a3dLbl = () => LBL.map(s => [s.userData.txt, s.visible, +s.center.x.toFixed(2), +s.center.y.toFixed(2)]); }
     if (/a3ddebug/.test(location.search)) window.__a3dDump = () => { const r1 = v => v ? [Math.round(v[0] * 10) / 10, Math.round(v[1] * 10) / 10] : null;
       return { key: meta && meta.key, n: STEPS.length, FIRST_SEQ, names: STEPS.map(x => x.name), sqi: STEPS.map(x => x.sqi == null ? null : x.sqi), emph: STEPS.map(x => x.emph == null ? null : x.emph),
