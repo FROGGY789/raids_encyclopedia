@@ -92,6 +92,7 @@
 .jtm .zc i{font-style:normal;font-size:12px;opacity:.65;font-variant-numeric:tabular-nums}
 .jtm .zc:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jtm .mb{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start}
+.jtm [data-mb]{grid-template-columns:minmax(0,1fr)}.jtm [data-mb]>.map{width:100%;max-width:760px;justify-self:center}
 .jtm .map{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;background:#d9d2bd linear-gradient(110deg,#d9d2bd 30%,#e9e3d0 50%,#d9d2bd 70%) 0 0/250% 100%}
 .jtm .map.ld{animation:jtmSh 1.4s linear infinite}@keyframes jtmSh{to{background-position:-150% 0}}
 .jtm .map img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .35s}
@@ -133,7 +134,7 @@
 .jtm .bl{margin:0;padding:0;list-style:none;font-size:13px;line-height:20px;color:#4b4760}
 .jtm .bl li{position:relative;padding-left:12px}.jtm .bl li+li{margin-top:3px}
 .jtm .bl li::before{content:"";position:absolute;left:1px;top:8px;width:4px;height:4px;border-radius:50%;background:#a59fc0}
-.jtm .src{display:inline-flex;align-items:center;justify-content:center;height:18px;margin-left:6px;padding:1px 6px 0;line-height:1;border-radius:6px;background:#f1eff7;color:#8a85a0;font-size:10.5px;font-weight:700;vertical-align:1px;white-space:nowrap}
+.jtm .src{display:inline-flex;align-items:center;justify-content:center;height:18px;margin-left:6px;padding:2px 6px 0;line-height:1;border-radius:6px;background:#f1eff7;color:#8a85a0;font-size:10.5px;font-weight:700;vertical-align:1.5px;white-space:nowrap}
 .jtm .kt{padding:4px 16px}
 .jtm .kx{display:flex;align-items:center;gap:8px;margin:16px 2px 4px;font-size:15px;font-weight:800}
 .jtm .kx:first-child{margin-top:8px}
@@ -458,11 +459,8 @@
     sel = -1;
     const z = R.z.find(x => x[0] === zk), Z = zoneOf(zk), sf = Z[2] || 100, pc = v => ((v - 1) * sf / 100 / 41 * 100).toFixed(2);
     const mb = body.querySelector('[data-mb]'); if (!mb || !z) return;
-    const isD = i => !!DONE[dkey(R, zk, i)];
+    const isD = () => false;
     mb.innerHTML = `<div class="map ld"><img alt="${esc(Z[0])} 지도" src="${MAPURL(Z[1])}">${z[1].map(([x, y], i) => `<button type="button" class="pin${isD(i) ? ' dn' : ''}" style="left:${pc(x)}%;top:${pc(y)}%" data-pin="${i}" aria-label="${i + 1}번 자리 X ${fmtC(x)} Y ${fmtC(y)}">${i + 1}</button>`).join('')}<span class="mmsg">지도 불러오는 중…</span></div>
-      <div><div class="sps">${z[1].map(([x, y], i) => `<div class="sp${isD(i) ? ' dn' : ''}" data-row="${i}" tabindex="0" role="button" aria-label="${i + 1}번 자리 지도에서 보기"><span class="n">${i + 1}</span><b>X ${fmtC(x)} · Y ${fmtC(y)}</b><button type="button" class="ck${isD(i) ? ' on' : ''}" data-done="${i}" aria-pressed="${isD(i)}" aria-label="${i + 1}번 자리 판 곳 체크" data-jtip="판 곳 체크"><i>${CHK}</i></button></div>`).join('')}</div>
-        <button type="button" class="clr" data-clr${Object.keys(DONE).some(k => k.startsWith(R.r + '.')) ? '' : ' disabled'}>체크 모두 지우기</button>
-        <ul class="tip"><li>번호 = 해독한 지도의 상자가 묻힌 자리예요</li><li>내 지도 그림과 같은 자리의 번호를 눌러 주세요</li><li>판 곳은 체크해 두면 회색으로 바뀌어요</li></ul></div>
       <div class="thz"><div class="thh"><b>지도 그림으로 찾기</b><small>해독한 지도에 보이는 그림과 비슷한 칸을 골라 주세요 · 빨간 ✕ 자리가 상자예요</small></div>
         <div class="ths">${z[1].map(([x, y], i) => `<button type="button" class="th${isD(i) ? ' dn' : ''}" data-th="${i}" aria-label="${i + 1}번 자리 그림"><span class="tim" style="background-image:url('${MAPURL(Z[1])}');background-position:${thp(x, sf)} ${thp(y, sf)}"></span><span class="tx" aria-hidden="true"></span><span class="tn">${i + 1}</span></button>`).join('')}</div></div>`;
     const mp = mb.querySelector('.map'), im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
