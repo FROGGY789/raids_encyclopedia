@@ -24,6 +24,7 @@
 .jh-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.12),rgba(255,255,255,0) 55%,rgba(6,30,52,.12) 100%)}
 .jh-in{position:relative;min-height:100%;display:grid;place-items:center;padding:40px 18px;box-sizing:border-box}
 .jh-cards{display:flex;gap:clamp(26px,5vw,72px);align-items:center;justify-content:center;flex-wrap:wrap}
+.jh-going,.jh-going *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation-play-state:paused!important}
 .jh-card{all:unset;box-sizing:border-box;position:relative;display:block;width:clamp(128px,14vw,200px);aspect-ratio:1;cursor:pointer;border-radius:28%;transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s;will-change:transform;filter:drop-shadow(0 18px 26px rgba(3,20,48,.45))}
 .jh-card svg{display:block;width:100%;height:100%;overflow:visible}
 .jh-card:hover{transform:translateY(-8px) scale(1.06);filter:drop-shadow(0 26px 34px rgba(3,20,48,.5)) drop-shadow(0 0 22px rgba(120,190,255,.55))}
@@ -393,28 +394,25 @@ html.jgated body{overflow:hidden}`;
     const R = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 80;
     const anims = [card.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' })];
     hub.querySelectorAll('.jh-card').forEach(c => { if (c !== card) anims.push(c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }], { duration: 360, easing: 'ease', fill: 'forwards' })); });
-    const done = () => { hub.hidden = true; hub.style.webkitMaskImage = hub.style.maskImage = ''; anims.forEach(a => a.cancel()); };
-    setTimeout(() => {
-      show(k, true, true);
+    hub.classList.add('jh-going');
+    const done = () => { hub.hidden = true; hub.style.transformOrigin = ''; hub.classList.remove('jh-going'); hub.style.webkitMaskImage = hub.style.maskImage = ''; anims.forEach(a => a.cancel()); };
+    const t1 = performance.now(); show(k, true, true);
+    const wait = Math.max(0, 140 - (performance.now() - t1));
+    setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
       // 열린 페이지는 살짝 커지며 또렷해짐
       const page = k === 'notes' ? document.querySelector('.landing') || document.querySelector('x-dc') : k === 'market' ? market : k === 'gath' ? gath : k === 'tmap' ? tmap : null;
-      if (page && page.animate) page.animate([{ transform: 'scale(1.035)', filter: 'blur(6px)', opacity: .4 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      void page; // 열린 페이지 자체 애니메이션은 뺌 (페이지 전체를 크게 다시 그려서 버벅임)
       if (k === 'review') { // 회초리는 맨 위 층(dialog)이라 그 창 자체를 동그랗게 열기
         const d = document.querySelector('dialog.rv');
         if (d && d.animate) { d.animate([{ clipPath: `circle(0px at ${cx}px ${cy}px)` }, { clipPath: `circle(${R}px at ${cx}px ${cy}px)` }], { duration: 820, easing: 'cubic-bezier(.65,0,.25,1)' }).onfinish = done; }
         else done();
         return;
       }
-      // 입구에 구멍을 내서 아래 페이지가 보이게 (가장자리는 부드럽게)
-      const t0 = performance.now(), D = 820;
-      const step = now => {
-        const t = Math.min(1, (now - t0) / D), rr = ease(t) * R;
-        const m = `radial-gradient(circle at ${cx}px ${cy}px, transparent ${rr.toFixed(1)}px, #000 ${(rr + 90).toFixed(1)}px)`;
-        hub.style.webkitMaskImage = m; hub.style.maskImage = m;
-        if (t < 1) requestAnimationFrame(step); else done();
-      };
-      requestAnimationFrame(step);
-    }, 140);
+      // 입구가 살짝 커지며 스르륵 사라짐 (화면 합성만 써서 버벅임 없음 · 예전 구멍 내기는 매 프레임 다시 그려서 무거웠음)
+      hub.style.transformOrigin = `${cx}px ${cy}px`;
+      const ha = hub.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.06)' }], { duration: 620, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      ha.onfinish = () => { done(); ha.cancel(); };
+    })), wait);
   }
 
   function boot() {

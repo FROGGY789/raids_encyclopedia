@@ -366,7 +366,13 @@
   function anim() { if (RM) return; body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
   const errBox = (t, e, k) => `<div class="card emp"><b>${t}</b>${esc(e.message)}<br><button type="button" class="more" data-retry="${k}">다시 시도</button></div>`;
 
+  // 다시 그려도 왼쪽 지도 목록 스크롤은 그대로
   function draw(an) {
+    const l = root && root.querySelector('.lst'), y = l ? l.scrollTop : 0;
+    draw0(an);
+    const n = root && root.querySelector('.lst'); if (n && y) n.scrollTop = y;
+  }
+  function draw0(an) {
     if (!root) return;
     if (!S) { body.innerHTML = sErr ? errBox('보물지도 데이터를 못 불러왔어요', sErr, 's') : '<div class="card emp">보물지도 데이터 받는 중…</div>'; return; }
     if (F.tab !== 'spot' && !X) {
@@ -393,7 +399,7 @@
       headPrice(R); listPrices(); return;
     }
     const zs = [...new Set(g.n.map(n => n[0]))];
-    let zk = F.gz[R.id]; if (!zs.includes(zk)) zk = zs[0];
+    let zk = F.gz[R.id] != null ? String(F.gz[R.id]) : null; if (!zs.includes(zk)) zk = zs[0];
     const cnt = k => g.n.filter(n => n[0] === k).length;
     const fk = ['낚', '작살'].map(k => [k, g.f.filter(f => f[0] === k)]).filter(x => x[1].length);
     body.innerHTML = `<div class="two">${listHtml(R.id)}<div class="card main">${head}
@@ -581,7 +587,7 @@
       const t = e.target;
       const tb = t.closest('.seg [data-tab]'); if (tb) { setTab(tb.dataset.tab); return; }
       const rt = t.closest('[data-retry]'); if (rt) { if (rt.dataset.retry === 's') { loadS().then(() => draw(true), () => draw()); } else { xErr = null; draw(false); } draw(false); return; }
-      const gz = t.closest('[data-gzone]'); if (gz) { const R = curRank(); F.gz[R.id] = +gz.dataset.gzone; saveF(); body.querySelectorAll('[data-gzone]').forEach(b => { const on = b === gz; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); gsel = -1; drawGZone(R, +gz.dataset.gzone); return; }
+      const gz = t.closest('[data-gzone]'); if (gz) { const R = curRank(); F.gz[R.id] = gz.dataset.gzone; saveF(); body.querySelectorAll('[data-gzone]').forEach(b => { const on = b === gz; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); gsel = -1; drawGZone(R, gz.dataset.gzone); return; }
       const gp = t.closest('[data-gpin],[data-grow]'); if (gp) { gpick(+(gp.dataset.gpin != null ? gp.dataset.gpin : gp.dataset.grow)); return; }
       const rk = t.closest('[data-rank]'); if (rk) { setRank(rk.dataset.rank); return; }
       const zc = t.closest('[data-zone]'); if (zc) { const R = curRank(); F.z[R.id] = +zc.dataset.zone; saveF(); body.querySelectorAll('.zc').forEach(b => { const on = b === zc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); drawZone(R, +zc.dataset.zone); return; }
