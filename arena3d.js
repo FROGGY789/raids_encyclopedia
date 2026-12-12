@@ -1104,7 +1104,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       // md:'손' = 처음 모양(모형 '이름:손', 없으면 '손') · 단계마다 바꾸기는 seq 의 form
       const base = String(name || '').replace(/#\d+$/, ''), mdOf = v => !name || o.plain || !window.JamMD ? null : v ? (JamMD.build(T, base + ':' + v, r, col, p) || JamMD.build(T, String(v), r, col, p)) : JamMD.build(T, base, r, col, p);
       const md = mdOf(o.md != null && o.md !== '' ? String(o.md) : ''), sp = md && { top: md.top, ls: md.ls };
-      if (md) { md.g.traverse(x => { if (x.geometry) track(x.geometry); if (x.material) track(x.material); }); g.add(md.g); md.anims.forEach(f => animators.push(f)); if (md.beast) g.userData.beast = md.beast; if (md.parts) g.userData.parts = md.parts; g.userData.mdg = md.g; g.userData.mdTop = md.top; g.userData.mdOf = mdOf; }
+      if (md) { md.g.traverse(x => { if (x.geometry) track(x.geometry); if (x.material) track(x.material); }); g.add(md.g); md.anims.forEach(f => { const w = t => { if (!g.userData.still) f(t); }; if (f.always) w.always = f.always; animators.push(w); }); /* idle:'still' 이면 모형 움직임 멈춤 */ if (md.beast) g.userData.beast = md.beast; if (md.parts) g.userData.parts = md.parts; g.userData.mdg = md.g; g.userData.mdTop = md.top; g.userData.mdOf = mdOf; }
       if (sp) { if (!(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ''), { size: sp.ls || 6 }); l.position.y = sp.top + 6; l.userData.lpri = 2; g.add(l); g.userData.mdLab = l; g.userData.nameLab = l; g.userData.nameSz = sp.ls || 6; } }
       else if (o.sh === 'd') {
         // 오브젝트: 받침 위에 떠 있는 마름모(보스·몬스터·애드의 기둥 모양과 구별)
@@ -1127,10 +1127,34 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (name && !(o && o.nl)) { const l = label(String(name).replace(/#\d+$/, ""), { size: 6 }); l.position.y = h + r * 1.6 + 6; g.add(l); g.userData.nameLab = l; g.userData.nameSz = 6; }
         g.userData.mdTop = h + r * 1.4;
       }
+      // 몸 색(paint) · 테두리 빛(rim): 고를 때만 바뀜. 색 바꾸기(seq recolor)가 쓸 재료 목록도 여기서 만들어 둠
+      g.userData.pmesh = paintPrep(g);
+      { const P = paintOf(o, col); if (P) paintApply(g.userData.pmesh, P, null, 0); }
+      if (o.rim) rimAdd(g, typeof o.rim === 'string' ? o.rim : '#d8ecff');
       g.position.copy(W3(p));
       G.units.add(g);
       return g;
     }
+    /* --- 몸 색 입히기: 모형 재료 색을 c 의 색조로 (밝기 흐름은 살려서 무늬 · 그늘은 남음). 눈 같은 불투명 단색(MeshBasic)은 그대로
+       항목 paint:1(=c) | '#색' | {c, k:세기 0~1} · seq recolor 가 같은 방법으로 바꿈. 원래 색은 재료 userData.pc0 (가림 풀기가 복제해도 따라감) */
+    const pHs = {}, pTs = {}, pTmp = new T.Color(), pA = new T.Color(), pB = new T.Color();
+    function paintPrep(g) { const ms = [];
+      g.traverse(o => { if (o.isSprite || !o.isMesh || !o.material || o.userData.noPaint) return; let ok = false;
+        [].concat(o.material).forEach(mt => { if (!mt || !mt.color || mt.visible === false) return; if (mt.isMeshBasicMaterial && !mt.transparent) return;
+          if (!mt.userData.pc0) mt.userData.pc0 = [mt.color.getHex(), mt.emissive ? mt.emissive.getHex() : -1]; ok = true; });
+        if (ok) ms.push(o); });
+      return ms; }
+    function paintOf(o, col) { const v = o && o.paint; if (!v) return null; const c = typeof v === 'string' ? v : v.c || o.c || col; return c ? { c: String(c), k: v.k != null ? clamp01(+v.k) : 1 } : null; }
+    function paintHex(hex, P, out) { out.setHex(hex); if (!P || !(P.k > 0)) return out; out.getHSL(pHs); pTmp.set(P.c).getHSL(pTs);
+      const w = 1 - Math.abs(2 * pHs.l - 1), l = pHs.l + (pTs.l - pHs.l) * (0.3 + 0.55 * w); pTmp.setHSL(pTs.h, pTs.s, Math.max(0, Math.min(1, l))); return out.lerp(pTmp, P.k); }
+    // A → B 를 f 만큼 (A · B = {c, k} 또는 null = 원래 색)
+    function paintApply(ms, A, B, f) { (ms || []).forEach(o => [].concat(o.material).forEach(mt => { const c0 = mt && mt.userData.pc0; if (!c0) return;
+      paintHex(c0[0], A, pA); if (f > 0) pA.lerp(paintHex(c0[0], B, pB), f); mt.color.copy(pA);
+      if (mt.emissive && c0[1] > 0) { paintHex(c0[1], A, pA); if (f > 0) pA.lerp(paintHex(c0[1], B, pB), f); mt.emissive.copy(pA); } })); }
+    // 테두리 빛(rim): 어두운 반투명 모형(검은 망토 유령 등)도 윤곽이 보이게 각 부품 뒤에 살짝 큰 밝은 뒷면 껍질
+    function rimAdd(g, c) { const m = track(new T.MeshBasicMaterial({ color: c, side: T.BackSide, transparent: true, opacity: 0.5, depthWrite: false })), list = [];
+      g.traverse(o => { if (o.isMesh && o.material && !o.userData.noPaint && [].concat(o.material).some(mt => mt && (mt.isMeshStandardMaterial || mt.isMeshPhongMaterial || mt.isMeshLambertMaterial) && mt.visible !== false)) list.push(o); });
+      list.forEach(o => { const s = new T.Mesh(o.geometry, m); s.scale.setScalar(1.14); s.userData.noPaint = 1; s.castShadow = false; o.add(s); }); }
     // 필드 마커: 게임과 같은 색·모양 (A·1 빨강, B·2 노랑, C·3 파랑, D·4 보라 / 글자는 원, 숫자는 사각)
     const WM = { A: '#e8474d', B: '#f0b92c', C: '#3d8fe0', D: '#a65ee0', 1: '#e8474d', 2: '#f0b92c', 3: '#3d8fe0', 4: '#a65ee0' };
     function waymark(ch, p) {
@@ -1572,6 +1596,31 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           //   lb:'돌 르노' = 이름표도 바꿈(쓰러지지 않고 다른 유닛처럼 보이게) · to 를 빼고 lb 만 주면 모형은 그대로 두고 이름만 바뀜
           Object.entries(f.form).forEach(([k, v]) => { const e = unitBy(k); if (!e) return; const c = v && typeof v === 'object' ? v : { to: v }; fm.set(e, { to: c.to === undefined && c.lb != null ? undefined : c.to == null ? '' : String(c.to), t: c.t != null ? clamp01(+c.t) : f.cast ? 0.4 : 0.2, c: c.c || null, lb: c.lb != null ? String(c.lb) : null }); });
           if (fm.size) STEPS[i].formE = fm; }
+        // 몸 색 바꾸기: recolor:{'골렘':'#4a8ad0', '츠쿠요미':{c:'#ffe9a0', lb:'보름달', t:바뀌는 때(0~1), k:세기}} → 그 단계에 몸 색이 서서히 바뀌고 다음에 바뀔 때까지 유지
+        //   null · '' = 처음 색 · lb 를 주면 이름표도 바꿈(form 의 lb 와 같음) · 복사본(out:'swap') 없이 한 유닛으로
+        if (f.recolor) { const rm = new Map();
+          Object.entries(f.recolor).forEach(([k, v]) => { const e = unitBy(k); if (!e) return; const c = v && typeof v === 'object' ? v : { c: v }, t = c.t != null ? clamp01(+c.t) : f.cast ? 0.4 : 0.15;
+            rm.set(e, { c: c.c ? String(c.c) : '', k: c.k != null ? clamp01(+c.k) : 1, t });
+            if (c.lb != null) { const fm = STEPS[i].formE || (STEPS[i].formE = new Map()); if (!fm.has(e)) fm.set(e, { to: undefined, t, c: c.c || null, lb: String(c.lb) }); } });
+          if (rm.size) STEPS[i].rcE = rm; }
+        // 크기 바꾸기: size:{'에테르 폭뢰':0.6, '골렘':{s:1.4, t:0.3}} → 처음 크기의 몇 배로 서서히(살짝 튕김) · 다음에 바뀔 때까지 유지 · 1 = 원래 크기
+        if (f.size) { const sm = new Map();
+          Object.entries(f.size).forEach(([k, v]) => { const e = unitBy(k); if (!e) return; const c = v && typeof v === 'object' ? v : { s: v }; sm.set(e, { s: Math.max(0.05, c.s != null ? +c.s || 1 : 1), t: c.t != null ? clamp01(+c.t) : f.cast ? 0.4 : 0.15 }); });
+          if (sm.size) STEPS[i].szE = sm; }
+        // 제자리 돌기: spin:{'오메가':'h'(팽이처럼 옆으로) | 'v'(세로로 한 바퀴) | {ax:'h', n:바퀴 수(기본 1), t:시작(0~1), d:걸리는 비율}} → 그 단계에만
+        if (f.spin) { const pm = new Map();
+          Object.entries(f.spin).forEach(([k, v]) => { const e = unitBy(k); if (!e) return; const c = v && typeof v === 'object' ? v : { ax: v };
+            const t = c.t != null ? clamp01(+c.t) : f.cast ? 0.35 : 0.1; pm.set(e, { ax: c.ax === 'v' ? 'v' : 'h', n: c.n != null ? +c.n || 1 : 1, t, d: Math.max(0.1, Math.min(1 - t, c.d != null ? +c.d : 0.5)) }); });
+          if (pm.size) STEPS[i].spinE = pm; }
+        // 몸짓: pose:{'산 사역귀':'raise'(몸 · 팔을 치켜들고 버팀) | 'windup'(뒤로 젖혀 힘을 모았다가 t 에 앞으로 휘두름) | {to:'windup', t:휘두르는 때}} → 그 단계에만
+        if (f.pose) { const pm = new Map();
+          Object.entries(f.pose).forEach(([k, v]) => { const e = unitBy(k); if (!e) return; const c = v && typeof v === 'object' ? v : { to: v }; if (!/^(raise|windup)$/.test(c.to)) return;
+            pm.set(e, { to: c.to, t: c.t != null ? clamp01(+c.t) : f.cast ? 0.6 : 0.5 }); });
+          if (pm.size) STEPS[i].poseE = pm; }
+        // 가만히 · 꿈틀: idle:{'촉수':'still'(모형 움직임 멈춤) | 'wiggle'(꿈틀거림) | ''(원래대로)} → 다음에 바뀔 때까지 유지 · 처음 상태는 항목의 idle
+        if (f.idle) { const im = new Map();
+          Object.entries(f.idle).forEach(([k, v]) => { const e = unitBy(k); if (e) im.set(e, /^(still|wiggle)$/.test(v) ? v : ''); });
+          if (im.size) STEPS[i].idleE = im; }
         // 보호막 돔: dome:'D4' | ['H1','H2'](사람마다 하나) | '유닛' | [x,y] | {at:[각도,거리]} | {on:…, r:반지름(사람 9 · 유닛 몸+4), c:색, t:생기는 때(0~1), brk:true(이 단계 안에 깨짐)}
         //   → 바닥에서 반투명 반구가 솟아 대상을 덮음(사람 · 유닛이면 따라다님) · 다음에 brk 가 올 때까지 남음
         //   brk:'D4' | ['D4'] | '*'(있는 돔 전부) | {on:…, t:깨지는 때} → 금이 번쩍이다 조각으로 깨져 흩어짐
@@ -1722,7 +1771,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const ROLEW = { '탱커': ['T1', 'T2'], '힐러': ['H1', 'H2'], '근딜': ['D1', 'D2'], '원딜': ['D3', 'D4'], '딜러': ['D1', 'D2', 'D3', 'D4'], 'MT': ['T1'], 'ST': ['T2'] };
       // 화면이 하나도 안 바뀌는 장면(이동·보스 이동·시전·새로 생기거나 사라지는 것 없음)도 그 줄을 강조로 보여 줌
       const moved = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5;
-      const changed = k => !!(STEPS[k].cast || STEPS[k].flyE || STEPS[k].kbP || STEPS[k].boltS || STEPS[k].dashE || STEPS[k].hitsS || STEPS[k].downE || STEPS[k].upE || STEPS[k].eatE || STEPS[k].formE || STEPS[k].domeS || STEPS[k].brkS || STEPS[k].rideE || STEPS[k].beamS || STEPS[k].partE || STEPS[k].coilS || STEPS[k].pfE || (STEPS[k].formE && [...STEPS[k].formE.values()].some(F => F.lb != null)) || pawnsE.some(e => moved(e.pos[k], e.pos[k - 1]) || e.paths[k]) || unitsE.some(e => moved(e.upos[k], e.upos[k - 1])) || ENT.some(e => e.at === k || e.goneAt === k || (e.pass && e.pass.some(p => p.at === k))));
+      const changed = k => !!(STEPS[k].cast || STEPS[k].flyE || STEPS[k].kbP || STEPS[k].boltS || STEPS[k].dashE || STEPS[k].hitsS || STEPS[k].downE || STEPS[k].upE || STEPS[k].eatE || STEPS[k].formE || STEPS[k].domeS || STEPS[k].brkS || STEPS[k].rideE || STEPS[k].beamS || STEPS[k].partE || STEPS[k].coilS || STEPS[k].pfE || STEPS[k].rcE || STEPS[k].szE || STEPS[k].spinE || STEPS[k].poseE || STEPS[k].idleE || (STEPS[k].formE && [...STEPS[k].formE.values()].some(F => F.lb != null)) || pawnsE.some(e => moved(e.pos[k], e.pos[k - 1]) || e.paths[k]) || unitsE.some(e => moved(e.upos[k], e.upos[k - 1])) || ENT.some(e => e.at === k || e.goneAt === k || (e.pass && e.pass.some(p => p.at === k))));
       for (let k = 1; k <= LAST; k++) if (STEPS[k].emph == null && !changed(k)) { const li = LINEMAP.indexOf(k); if (li >= 0) STEPS[k].emph = li; }
       STEPS.forEach((x, k) => {
         const li = x.emph != null ? x.emph : null; if (li == null) return;
@@ -1890,6 +1939,13 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const downAt = (e, k) => { let s = !!(items[e.idx] || {}).dead; for (let j = 0; j <= Math.min(k, STEPS.length - 1); j++) { const x = STEPS[j]; if (x.downE && x.downE.has(e)) s = true; if (x.upE && x.upE.has(e)) s = false; } return s; };
     const HASDOWN = STEPS.some(x => x.downE || x.upE) || ENT.some(e => (e.kind === 'unit' || e.kind === 'pawn') && (items[e.idx] || {}).dead), EATS = []; STEPS.forEach((x, k) => { if (x.eatE) x.eatE.forEach((E, by) => E.tg.forEach(t => EATS.push({ k, by, t, E }))); });
     const GRAY = new T.Color('#9aa0a8');
+    // 몸만 움직이는 안쪽 묶음(쓰러짐 · 돌기 · 몸짓이 같이 씀): 말 = 받침 · 몸통 · 머리, 유닛 = 이름표 말고 전부 → 이름표 · 징은 곧게 서 있음
+    const poseG = (g, pw) => { const ud = g.userData; if (ud.pose) return ud.pose; const q = new T.Group(); (pw ? g.children.filter(c => c.isMesh && c.castShadow) : g.children.filter(c => !c.isSprite)).forEach(c => q.add(c)); g.add(q); return (ud.pose = q); };
+    // 단계마다 이어지는 상태(색 recolor · 크기 size · 가만히 idle): 그 단계까지 마지막으로 준 값 · 없으면 def
+    const stAt = (key, e, k, def) => { let s = def; for (let j = 0; j <= Math.min(k, STEPS.length - 1); j++) { const x = STEPS[j][key]; if (x && x.has(e)) s = x.get(e); } return s; };
+    const HAS17 = { rc: STEPS.some(x => x.rcE), sz: STEPS.some(x => x.szE), mo: STEPS.some(x => x.spinE || x.poseE || x.idleE) || unitsE.some(e => /^(still|wiggle)$/.test((items[e.idx] || {}).idle || '')) };
+    if (HAS17.rc) unitsE.forEach(e => { e.rc0 = paintOf(items[e.idx] || {}, null); });
+    const v17 = new T.Vector3();
     // 모양 바뀜(form): 쓰는 유닛만 모양마다 모형을 하나씩 미리 만들어 감춰 둠(크기는 감싸는 묶음이 맡음)
     const formAt = (e, k) => { let s = (items[e.idx] || {}).md; s = s == null ? '' : String(s); for (let j = 0; j <= Math.min(k, STEPS.length - 1); j++) { const x = STEPS[j].formE; if (x && x.has(e) && x.get(e).to !== undefined) s = x.get(e).to; } return s; };
     // 이름표 바꾸기(form 의 lb): 그 단계까지 마지막으로 준 이름 · 없으면 null(처음 이름)
@@ -2212,7 +2268,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           if (!g.visible) k = 0; if (!k && !ud.dpose) return;
           const pw = e.kind === 'pawn', dir = ud.fallDir || (ud.fallDir = e.idx % 2 ? 1 : -1), th = dir * k * (pw ? 1.45 : 1.3);
           // 몸만 눕힘: 몸(말 = 받침 · 몸통 · 머리, 유닛 = 이름표 말고 전부)을 안쪽 묶음으로 옮겨 그 묶음만 돌림 → 이름표 · 징 · 외생기 아이콘은 곧게 서 있음
-          const PG = ud.pose || (() => { const q = new T.Group(); (pw ? g.children.filter(c => c.isMesh && c.castShadow) : g.children.filter(c => !c.isSprite)).forEach(c => q.add(c)); g.add(q); return (ud.pose = q); })();
+          const PG = poseG(g, pw);
           PG.rotation.z = th; PG.position.y = pw ? Math.sin(Math.abs(th)) * 4.2 : -k * 1.5;
           g.children.forEach(c => { if (!c.isSprite) return; const q = c.userData.dp0 || (c.userData.dp0 = c.position.clone()); c.position.set(q.x, q.y * (1 - (pw ? 0.3 : 0.35) * k), q.z); });
           if (pw) { const P0 = pawns[e.role]; if (P0) { const m = P0.mat, c0 = ud.col0 || (ud.col0 = m.color.clone()); m.color.copy(c0).lerp(GRAY, 0.8 * k); } }
@@ -2228,6 +2284,27 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             const fz = clamp01((uu - E.t - 0.4) / 0.25); if (!grown.has(E)) grown.set(E, [by, 1 + (E.g - 1) * (fz > 0 ? backO(fz) : 0)]);
             if (fz > 0 && fz < 1 && E.tg[0] === t) { const r = ((items[by.idx] || {}).r || 11); fxAt(fxn++, b.x, b.z, '#ffd36a', r * (0.9 + fz * 1.2), 0.85 * (1 - fz), 0, 0); } });
           const mul = new Map(); grown.forEach(([by, m]) => mul.set(by, (mul.get(by) || 1) * m)); mul.forEach((m, by) => { if (m !== 1) by.g.scale.multiplyScalar(m); }); }
+        // 몸 색 바꾸기(recolor): 앞 단계 색 → 이번 단계 색 (t 부터 0.35 동안 · 바뀔 때 그 색 고리가 퍼짐)
+        if (HAS17.rc) unitsE.forEach(e => { const g = e.g, ud = g.userData; const A = i > 0 ? stAt('rcE', e, i - 1, e.rc0) : e.rc0, B = stAt('rcE', e, i, e.rc0), F = i > 0 && STEPS[i].rcE && STEPS[i].rcE.get(e);
+          const cOf = P => P && P.c ? P : null, a = cOf(A), b = cOf(B), q = F && (a ? a.c + a.k : '') !== (b ? b.c + b.k : '') ? clamp01((uu - F.t) / 0.35) : 1, key = (a ? a.c + a.k : '-') + '|' + (b ? b.c + b.k : '-') + '|' + q.toFixed(3);
+          if (ud.rcKey !== key) { ud.rcKey = key; paintApply(ud.pmesh, a, b, q); }
+          if (F && q > 0 && q < 1 && g.visible) { const r = (items[e.idx] || {}).r || 11; fxAt(fxn++, g.position.x, g.position.z, (b && b.c) || '#ffffff', r * (0.8 + q * 1.3), 0.75 * (1 - q), r * 0.6 * Math.sin(Math.PI * q), r * 0.7); } });
+        // 크기 바꾸기(size): 앞 단계 크기 → 이번 단계 크기 (t 부터 0.45 동안 · 살짝 튕김)
+        if (HAS17.sz) unitsE.forEach(e => { const g = e.g; if (!g.visible) return; const A = i > 0 ? stAt('szE', e, i - 1, null) : null, B = stAt('szE', e, i, null), sa = A ? A.s : 1, sb = B ? B.s : 1; if (sa === 1 && sb === 1) return;
+          const F = i > 0 && STEPS[i].szE && STEPS[i].szE.get(e), q = F && sa !== sb ? clamp01((uu - F.t) / 0.45) : 1; g.scale.multiplyScalar(Math.max(0.05, sa + (sb - sa) * (q < 1 ? backO(q) : 1))); });
+        // 돌기(spin) · 몸짓(pose) · 가만히 · 꿈틀(idle): 몸 묶음만 돌림 (쓰러져 있는 동안은 안 함)
+        if (HAS17.mo) unitsE.forEach(e => { const g = e.g, ud = g.userData, o = items[e.idx] || {};
+          const idl = stAt('idleE', e, i, /^(still|wiggle)$/.test(o.idle || '') ? o.idle : ''); ud.still = idl === 'still' && !REDUCED;
+          const S = i > 0 && STEPS[i].spinE && STEPS[i].spinE.get(e), P = i > 0 && STEPS[i].poseE && STEPS[i].poseE.get(e);
+          if (ud.dpose || !g.visible || (!S && !P && idl !== 'wiggle') || REDUCED) { if (ud.mo17 && !ud.dpose) { const PG = ud.pose; if (PG) { PG.rotation.set(0, 0, 0); PG.position.set(0, 0, 0); } } ud.mo17 = 0; return; }
+          const PG = poseG(g, false), top = ud.mdTop || 24; let rx = 0, ry = 0, rz = 0, lift = 0, hc = 0;
+          if (S) { const q = clamp01((uu - S.t) / S.d), a = easeIO(q) * S.n * Math.PI * 2; if (S.ax === 'v') { rx += a; hc = top * 0.5; } else ry += a; }
+          if (P && P.to === 'windup') { const t0 = Math.max(0.1, P.t), a = uu < t0 ? easeO(uu / t0) : 0, b = uu >= t0 ? clamp01((uu - t0) / 0.12) : 0, c2 = uu >= t0 + 0.12 ? easeIO(clamp01((uu - t0 - 0.12) / Math.max(0.05, 0.98 - t0 - 0.12))) : 0;
+            const back = uu < t0 ? a : 1 - b; rx += -0.32 * back + (b > 0 ? 0.3 * Math.sin(Math.PI * 0.5 * b) * (1 - c2) : 0); ry += -0.55 * back + (b > 0 ? 0.3 * b * (1 - c2) : 0); }
+          if (P && P.to === 'raise') { const nx = STEPS[i + 1] && STEPS[i + 1].poseE && STEPS[i + 1].poseE.get(e), up = easeO(clamp01(uu / 0.3)) * (nx && nx.to === 'raise' ? 1 : 1 - easeIO(clamp01((uu - 0.86) / 0.14)));
+            rx += -0.28 * up; lift += top * 0.14 * up; }
+          if (idl === 'wiggle') { const t = performance.now() / 1000 + e.idx; rz += Math.sin(t * 6.5) * 0.08; rx += Math.sin(t * 4.3 + 1) * 0.05; }
+          PG.rotation.set(rx, ry, rz); v17.set(0, hc, 0).applyEuler(PG.rotation); PG.position.set(-v17.x, hc - v17.y + lift, -v17.z); ud.mo17 = 1; });
         // 모양 바뀜(form): 옛 모양이 옆으로 퍼지며 주저앉고 → 물보라 고리 → 새 모양이 솟아오름 · 이름표도 새 키에 맞춰 오르내림
         FORMS.forEach((M, e) => { const g = e.g, a = formAt(e, Math.max(0, i - 1)), b = formAt(e, i), F = i > 0 && STEPS[i].formE && STEPS[i].formE.get(e), lab = g.userData.mdLab;
           const A = M.get(a) || M.get(''), Bf = M.get(b) || A; let top;
@@ -3218,7 +3295,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
        그린 뒤 바로 되돌려서, 모델 애니메이션이 매 프레임 바꾸는 opacity · 정리(dispose)는 그대로 둠 */
     const OCCT = /a3ddebug/.test(location.search) ? (window.__a3dOccT = { occ: 0, dcl: 0, mx: 0, n: 0 }) : null; // 디버그: 가림 · 겹침 처리에 쓴 시간
     const OCC = (() => {
-      const FADE = 0.3, info = new Map(), owner = new Map(), rc = new T.Raycaster(), ray = rc.ray, wb = new T.Box3(), tb = new T.Box3(), hit = V(0, 0, 0), P = V(0, 0, 0), m4 = new T.Matrix4(), lr = new T.Ray(), hits = [];
+      const FADE = 0.3, FADE1 = 0.55, info = new Map(), owner = new Map(), rc = new T.Raycaster(), ray = rc.ray, wb = new T.Box3(), tb = new T.Box3(), hit = V(0, 0, 0), P = V(0, 0, 0), m4 = new T.Matrix4(), lr = new T.Ray(), hits = [];
       let fr = 0, faded = [];
       function infoOf(e) {
         const g = e.g; let I = info.get(g); if (I) return I;
@@ -3238,6 +3315,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         });
         const sz = I.lb.isEmpty() ? null : I.lb.getSize(V(0, 0, 0));
         I.big = !!sz && (sz.y >= 24 || Math.max(sz.x, sz.z) >= 28);
+        // 항목 occ: 0(false) = 흐리게 하지 않음 · 0.6 = 가려도 그만큼까지만 흐림 · 안 주면 작은 쫄(r 10 미만)은 흐리게 하지 않음
+        { const o = items[e.idx] || {}; if (o.occ === 0 || o.occ === false) I.big = false; else if (typeof o.occ === 'number') I.min = Math.max(0.05, Math.min(1, o.occ)); else if (o.r != null && +o.r < 10) I.big = false; }
         I.lb.expandByScalar(1);
         return I;
       }
@@ -3264,26 +3343,28 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             const q = pts[k]; if (q[3] === g || (q[4] && Math.hypot(q[0] - gx, q[2] - gz) < foot)) continue;
             P.set(q[0], q[1], q[2]); const d = P.distanceTo(cam); if (d < 1) continue;
             ray.origin.copy(cam); ray.direction.subVectors(P, cam).divideScalar(d);
-            if (ray.intersectBox(wb, hit) && hit.distanceTo(cam) < d - 1) cand.push([ray.direction.clone(), d]);
+            if (ray.intersectBox(wb, hit) && hit.distanceTo(cam) < d - 1) cand.push([ray.direction.clone(), d, q[3]]);
           }
-          let blk = false;
+          let blk = false, nb = 0; // nb = 가려진 대상 수(둘까지만 셈): 하나만 가리면 덜 흐리게
           if (cand.length) {
             // 2) 부품마다 자기 좌표의 상자로 거르고 3) 걸린 부품만 실제 면 검사
             const meshes = I.meshes.filter(visUp);
-            for (let m = 0; m < meshes.length && !blk; m++) {
+            const hitK = new Set();
+            for (let m = 0; m < meshes.length && nb < 2; m++) {
               const o = meshes[m], bb = o.geometry.boundingBox; if (!bb) continue;
               m4.copy(o.matrixWorld).invert();
-              for (let k = 0; k < cand.length && !blk; k++) {
+              for (let k = 0; k < cand.length && nb < 2; k++) {
+                if (hitK.has(cand[k][2])) continue;
                 const [dv, d] = cand[k];
                 lr.origin.copy(cam); lr.direction.copy(dv); lr.applyMatrix4(m4);
                 if (!lr.intersectBox(bb, hit)) continue;
                 if (hit.applyMatrix4(o.matrixWorld).distanceTo(cam) > d - 1.5) continue;
                 ray.origin.copy(cam); ray.direction.copy(dv); rc.near = 0; rc.far = d - 1.5; hits.length = 0;
-                o.raycast(rc, hits); if (hits.length) blk = true;
+                o.raycast(rc, hits); if (hits.length) { blk = true; hitK.add(cand[k][2]); nb++; }
               }
             }
           }
-          if (blk) { I.want = FADE; I.hold = t + 0.45; } else if (t >= I.hold) I.want = 1;
+          if (blk) { I.want = I.min != null ? I.min : nb >= 2 ? FADE : FADE1; I.hold = t + 0.45; } else if (t >= I.hold) I.want = 1;
         });
       }
       function setOn(I, on) {

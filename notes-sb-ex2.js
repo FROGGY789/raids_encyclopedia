@@ -26,7 +26,7 @@
   const BEHIND = stack(P(180, 32), R8, 0.8); // 락슈미 몸 밖 남쪽에 8명 다 같이
   const AURA = (sq = 1) => ({ z: 'c', at: [0, 0], r: 16, k: 'buf', c: '#ffb0e0', sq }); // 찬찰라 강화 오라
   const SHIELD = gq => [{ z: 'c', at: [0, 0], r: 18, k: 'buf', c: '#ffd0ec', gq }, { t: '보호막', at: [0, 0], gq }]; // 못 치는 상태
-  const BUB = (p, i, sq, gq) => B(i ? '거품#' + (i + 1) : '거품', p[0], p[1], '#70d0f0', Object.assign({ r: 7, sq, gq }, i ? { nl: 1 } : {}));
+  const BUB = (p, i, sq, gq) => B(i ? '거품#' + (i + 1) : '거품', p[0], p[1], '#70d0f0', Object.assign({ r: 7, sq, gq, paint: 1 }, i ? { nl: 1 } : {}));
   const ANG = { T1: 0, T2: 45, H1: 225, H2: 135, D1: 270, D2: 90, D3: 315, D4: 180 }; // 8방향 자리
   const PAIRS = { T1: P(315, 40), D1: P(325, 52), T2: P(45, 40), D2: P(35, 52), H1: P(225, 40), D3: P(215, 52), H2: P(135, 40), D4: P(145, 52) };
 
