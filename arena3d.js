@@ -727,6 +727,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   try { const v = parseFloat(localStorage.getItem('jamkeon.speed')); if (v >= 0.1 && v <= 2) SPEED = v; } catch (e) {}
   let EDIT = false;        // 편집 모드
   let camState = null;     // 카드 넘길 때 카메라 유지
+  let LMT = 0; const LMEM = new Map();   // 이름표 비켜 선 자리 (편집 · 같은 카드 다시 그릴 때 이어 써서 튀지 않게)
   const POP3D = false;        // 3D 안 설명 팝오버
   let PEN = false;         // 강조펜 버튼 (터치 기기용). Shift 누른 채 끌어도 됨
   const LOCKCAM = false;     // 시점 고정: 회전·이동 막음 (확대/축소는 됨)
@@ -747,7 +748,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     if (EDIT && dirty() && items !== CUR && !await JamUI.confirm('저장 안 한 편집이 있음. 버리고 넘어갈까?', { ok: '버리기' })) return;
     if (items !== CUR && dirty()) { EDITS = JSON.parse(JSON.stringify(SAVED)); applyAll(); refresh2D(); }
     if (items !== CUR) { EDIT = EDIT && !!metaOf(items); SEL = -1; MSEL.clear(); }
-    if (!opts.keepCam) camState = null;
+    LMT = performance.now();
+    if (!opts.keepCam) { camState = null; LMEM.clear(); }
     else if (R) camState = R.cam();
     CUR = items; OPTS = opts;
     const meta = metaOf(items);
@@ -3325,8 +3327,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         up.setFromMatrixColumn(camera.matrixWorld, 1); rt.setFromMatrixColumn(camera.matrixWorld, 0);
         const rest = s => { s.userData.lx = s.userData.ly = s.userData.tx = s.userData.ty = 0; s.center.set(0.5, 0.5); };
         for (let i = 0; i < order.length; i++) {
-          const s = order[i], ud = s.userData;
-          let ok = s.parent && s.material.opacity > 0.05;
+          const s = order[i], ud = s.userData, mk = i + '|' + ud.txt;
+          if (ud.tx === undefined && LMEM.has(mk)) { const m = LMEM.get(mk); ud.tx = ud.lx = m[0]; ud.ty = ud.ly = m[1]; }
+          let ok = s.parent && (s.material.opacity > 0.05 || (performance.now() - LMT < 1500 && LMEM.has(mk))); // 다시 그린 직후 나타나는 중에도 지난 자리 지킴
           if (ok) { for (let o = s; o; o = o.parent) { if (!o.visible) { ok = false; break; } if (o === scene) break; if (!o.parent) ok = false; } }
           if (!ok) { rest(s); continue; }
           wp.setFromMatrixPosition(s.matrixWorld);
@@ -3357,7 +3360,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             const home = !dx && !dy; // 제자리로 돌아가는 건 10프레임 기다렸다가, 다른 빈 자리로 옮기는 건 지난 자리가 막혔을 때만
             if (keep && (!home || (ud.hold = (ud.hold || 0) + 1) < 10)) { dx = pdx; dy = pdy; } else ud.hold = 0;
           } else ud.hold = 0;
-          ud.tx = dx / (wW * ppu); ud.ty = dy / (hW * ppu);
+          ud.tx = dx / (wW * ppu); ud.ty = dy / (hW * ppu); LMEM.set(mk, [ud.tx, ud.ty]);
           const ez = (c, t) => REDUCED || c == null ? t : (Math.abs(c + (t - c) * 0.14 - t) < 0.004 ? t : c + (t - c) * 0.14);
           ud.lx = ez(ud.lx, ud.tx); ud.ly = ez(ud.ly, ud.ty);
           s.center.set(0.5 - ud.lx, 0.5 - ud.ly);
