@@ -668,13 +668,13 @@
     const ctx = cv.getContext('2d'); let W = 0, H = 0, raf = 0, dead = false; const T0 = performance.now();
     const nz = document.createElement('canvas'); nz.width = nz.height = 128; { const c = nz.getContext('2d'), im = c.createImageData(128, 128); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); }
     let pat = null;
-    const size = () => { const d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (w === W && h === H) return; W = w; H = h; cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0); pat = ctx.createPattern(nz, 'repeat'); };
+    const size = () => { const d = 1, /* 천 무늬라 고해상도 필요 없음 · 큰 화면 렉 줄이기 */ w = cv.clientWidth, h = cv.clientHeight; if (w === W && h === H) return; W = w; H = h; cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0); pat = ctx.createPattern(nz, 'repeat'); };
     const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
     // 아래쪽은 늦게 따라오고(천의 무게), 끝에서 살짝 되튐
     const prog = (tt, yf) => { const x = (tt - HOLD - yf * yf * 380) / OPEN; if (x <= 0) return 0; if (x >= 1.25) return 1; const e = ease(Math.min(1, x)); return x < 1 ? e : 1 + Math.sin((x - 1) / .25 * Math.PI) * .025 * (1 - (x - 1) / .25); };
-    const K = 9, NS = K * 8;
+    const K = 9, NS = K * 5;
     function side(tt, s) {
-      const half = W / 2 + 1, minW = Math.max(46, W * .085), bh = 4;
+      const half = W / 2 + 1, minW = Math.max(46, W * .085), bh = H > 700 ? 7 : 5;
       for (let y = 0; y < H; y += bh) {
         const yf = y / H, p = prog(tt, yf), v = (prog(tt + 16, yf) - p) * 60, edge = half - (half - minW) * Math.min(1.02, p), c = (edge - minW) / (half - minW);
         const A = .3 + .38 * (1 - Math.min(1, c)), ph = Math.sin(tt / 900 + yf * 2.2) * .18 + v * Math.sin(yf * 5 - tt / 140) * 1.4 + (1 - c) * yf * .6;

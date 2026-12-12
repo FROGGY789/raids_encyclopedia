@@ -598,7 +598,7 @@
   // 전투 화면 위 「릴 · 트라이 고르기」 줄: 같은 묶음(공격대 카드면 그 던전 전체)을 릴로 나눠서 · 오래된 것부터
   function pickOf(id, who) {
     const T = S.tries; if (!T || !T.list || T.list.length < 2 || !T.list.some(x => x.id === id) || T.list.some(x => x.lab)) return null;
-    const R = []; let pv = null; T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)).forEach(x => { if (!pv || !x.start || !pv.start || x.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3) R.push([]); R[R.length - 1].push(x); pv = x; });
+    const R = []; let pv = null; T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)).forEach(x => { if (newReel(pv, x)) R.push([]); R[R.length - 1].push(x); pv = x; });
     const back = backTo;
     return { cur: id, R: R.map(g => ({ day: g[0].start ? (d => `${d.getMonth() + 1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`)(new Date(g[0].start)) : '', list: g.map(x => ({ id: x.id, m: x.m, n: x.n, kill: x.kill, pct: x.pct, dur: x.dur, start: x.start })) })), zone: T.zone, sqGn: T.sq ? T.sqGn || '' : '',
       go: (nid, m, mode, who2) => { if (nid === id) return; const ri = R.findIndex(g => g.some(x => x.id === nid)); if (R.length >= 2) T.ril = ri; T._rk = T.list; document.querySelectorAll('.lv-tr').forEach(n => n.remove()); backTo = back; modeNext = mode || null; openFight(nid, m, who2 != null ? who2 : who); } };
@@ -607,7 +607,7 @@
   function rilOf(id) {
     const T = S.tries; if (!T || !T.list || !T.list.some(x => x.id === id)) return null;
     const asc = T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)), G = []; let pv = null;
-    asc.forEach(x => { if (!pv || !x.start || !pv.start || x.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3) G.push([]); G[G.length - 1].push(x); pv = x; });
+    asc.forEach(x => { if (newReel(pv, x)) G.push([]); G[G.length - 1].push(x); pv = x; });
     const gi = G.findIndex(g => g.some(x => x.id === id)), g = G[gi];
     return { zone: T.zone, n: gi + 1, of: G.length, list: g.map(x => ({ id: x.id, m: x.m, n: x.n, start: x.start, kill: x.kill, pct: x.pct, dur: x.dur })) };
   }
@@ -617,7 +617,7 @@
     const T = S.tries; if (!T || !T.list || !T.list.length || !T.list.some(x => x.id === id)) return;
     const open = false, back = backTo; // 트라이 목록은 늘 접힌 채로 시작 (펼치려면 「트라이 ▶」)
     // 릴 고르기: 앞 트라이 끝나고 3시간 넘게 쉬면 다음 릴. 기본은 지금 보는 트라이의 릴
-    const RG = []; if (!T.list.some(x => x.lab)) { let pv = null; T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)).forEach(x => { if (!pv || !x.start || !pv.start || x.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3) RG.push([]); RG[RG.length - 1].push(x); pv = x; }); }
+    const RG = []; if (!T.list.some(x => x.lab)) { let pv = null; T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)).forEach(x => { if (newReel(pv, x)) RG.push([]); RG[RG.length - 1].push(x); pv = x; }); }
     const curR = RG.findIndex(g => g.some(x => x.id === id));
     if (T._rk !== T.list) { T._rk = T.list; T.ril = null; }
     let rsel = RG.length >= 2 ? (T.ril != null ? T.ril : curR) : -1; if (rsel >= RG.length) rsel = curR;
@@ -1014,15 +1014,20 @@
   //   관리자: 공대 만들기·이름 바꾸기·지우기, 「＋ 전투 추가」(공대 · 어디 · 몇 트 ~ 몇 트), 카드 오른쪽 위 × 로 빼기
   const SQSEL_KEY = 'jamkeon.live.squadSel'; const SQV_KEY = 'jamkeon.live.squadView';
   // 한 카드(같은 공대 · 같은 곳) 묶음들 → 트라이 목록(최근 판부터) · 릴(오래된 판부터, 릴마다 1트부터 번호)
+  // 릴 = 던전에 들어가서 나올 때까지 (나왔다 다시 들어가면 다음 릴). 입장 시각(zin)이 같으면 같은 릴
+  //   입장 시각을 모르는 예전 기록만: 앞 트라이 끝나고 3시간 넘게 쉬면 다음 릴
+  const ZIN = new Map(), zinOf = x => x && (x.zin || ZIN.get(x.id) || (x.rows && x.rows[0] && x.rows[0].zin)) || null;
+  async function fillZin() { try { ((await list()) || []).forEach(r => { if (r && r.id && r.zin) ZIN.set(r.id, r.zin); }); } catch (e) {} }
+  function newReel(pv, x) { if (!pv) return true; const a = zinOf(pv), b = zinOf(x); if (a && b) return a !== b; if (!x.start || !pv.start) return true; return x.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3; }
   function sqReels(es) {
     const M = new Map(), ph = new Set(); es.forEach(e => (e.ids || []).forEach(x => { if (!x || !x.id) return; (x.extra || []).forEach(q => q && q.id && q.id !== x.id && ph.add(q.id)); if (!M.has(x.id)) M.set(x.id, x); }));
     const asc = [...M.values()].filter(x => !ph.has(x.id)).sort((a, b) => (a.start || 0) - (b.start || 0) || String(a.id).localeCompare(String(b.id))), R = []; let pv = null;
-    asc.forEach(x => { if (!pv || !x.start || !pv.start || x.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3) R.push([]); const g = R[R.length - 1]; g.push(Object.assign({}, x, { n: g.length + 1 })); pv = x; });
+    asc.forEach(x => { if (newReel(pv, x)) R.push([]); const g = R[R.length - 1]; g.push(Object.assign({}, x, { n: g.length + 1 })); pv = x; });
     return { ids: R.flat().reverse(), R };
   }
   // 공유 링크로 들어온 트라이: 공격대 카드에서 연 것처럼 그 던전 묶음(릴 · 트라이 번호)을 같이 실어서 엶
   async function openTry(el, id, month, who, mode) {
-    let L = []; try { L = (await sqLoad()) || []; } catch (e) {}
+    let L = []; try { L = (await sqLoad()) || []; } catch (e) {} if (!ZIN.size) await fillZin();
     const e0 = L.find(e => (e.ids || []).some(x => x && x.id === id));
     if (e0) { const es = L.filter(e => (e.g || '') === (e0.g || '') && e.zone === e0.zone), { ids, R } = sqReels(es), it = ids.find(x => x.id === id);
       const gn = ((sqGroups || []).find(g => g.id === e0.g) || {}).name || '', d0 = R.length && R[0][0].start ? dayOf(R[0][0].start) : '', d1 = R.length && R[R.length - 1][0].start ? dayOf(R[R.length - 1][0].start) : '';
@@ -1032,7 +1037,7 @@
     openIn(el, id, month || null, who, mode);
   }
   async function mountSquad(el, go, L0) {
-    const L = await sqLoad(); if (!el.isConnected) return;
+    const L = await sqLoad(); if (!ZIN.size) await fillZin(); (L || []).forEach(e => (e.ids || []).forEach(x => { if (x && !x.zin && ZIN.get(x.id)) x.zin = ZIN.get(x.id); })); if (!el.isConnected) return; // 예전에 담은 트라이도 이 PC 기록에 입장 시각이 있으면 채움 (다시 올리면 공개본에도 반영)
     const G = sqGroups || [], adm = !!D(), gName = id => (G.find(g => g.id === id) || {}).name || '';
     let sel = lsGet(SQSEL_KEY, 'all'); if (sel !== 'all' && sel !== 'none' && !G.some(g => g.id === sel)) sel = 'all';
     const hasNone = L.some(e => !e.g || !G.some(g => g.id === e.g));
@@ -1067,7 +1072,7 @@
       const R = (L0 || []).slice(), Z = new Map(); R.forEach(r => { const k = r.zone || '기타'; if (!Z.has(k)) Z.set(k, []); Z.get(k).push(r); });
       const zones = [...Z.entries()].filter(([zn, a]) => { const k = (a.find(x => x.kind && x.kind !== '필드') || {}).kind || zoneKind(zn); return k === '토벌전' || k === '레이드' || k === '연합 레이드'; }).sort((x, y) => Math.max(...y[1].map(r => r.start)) - Math.max(...x[1].map(r => r.start)));
       if (!zones.length) { F.hidden = false; F.innerHTML = '<p class="hint" style="margin:0">담을 토벌전·레이드 ACT 기록이 아직 없음.</p>'; return; }
-      const tries = zn => { const items = pullsOf(Z.get(zn).slice().sort((a, b2) => b2.start - a.start)).reverse(); return items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, extra: r.rows && r.rows.length > 1 ? r.rows.slice(0, -1).map(x => ({ id: x.id, m: x.month })) : undefined, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0), deaths: r.deaths })); };
+      const tries = zn => { const items = pullsOf(Z.get(zn).slice().sort((a, b2) => b2.start - a.start)).reverse(); return items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, extra: r.rows && r.rows.length > 1 ? r.rows.slice(0, -1).map(x => ({ id: x.id, m: x.month })) : undefined, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, zin: zinOf(r) || undefined, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0), deaths: r.deaths })); };
       const lab = 'display:block;font-size:12px;font-weight:800;color:var(--sub,#6f6c78);margin:0 0 3px', inp = 'width:100%;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line,#dddbe2);border-radius:9px;background:var(--bg,#f6f5f8);color:inherit;box-sizing:border-box';
       F.hidden = false;
       F.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end">
@@ -1153,7 +1158,7 @@
       const multi = !ally && (kind === '토벌전' || kind === '레이드'), dun = !multi, items = multi ? pullsOf(arr).reverse() : runsOf(arr).reverse();
       const kills = items.filter(x => x.result === 'kill').length, best = kills ? '클리어' : '최고 ' + Math.min(...items.map(x => x.bossPct != null ? x.bossPct : 100)) + '%';
       // 릴: 한 번 모여서 연달아 트라이한 묶음(앞 트라이 끝나고 3시간 넘게 쉬면 다음 릴)
-      const RIL = new Map(), RIN = new Map(); let rils = 0; if (multi) { let pv = null, k = 0; items.slice().reverse().forEach(r => { if (!pv || r.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3) { rils++; k = 0; } RIL.set(r, rils); RIN.set(r, ++k); pv = r; }); }
+      const RIL = new Map(), RIN = new Map(); let rils = 0; if (multi) { let pv = null, k = 0; items.slice().reverse().forEach(r => { if (newReel(pv, r)) { rils++; k = 0; } RIL.set(r, rils); RIN.set(r, ++k); pv = r; }); }
       const rilHd = (r, i) => { if (!multi || rils < 1) return ''; const k = RIL.get(r); if (i && RIL.get(items[i - 1]) === k) return ''; const g = items.filter(x => RIL.get(x) === k), gk = g.filter(x => x.result === 'kill').length, gb = gk ? `클리어 ${gk}번` : '최고 ' + Math.min(...g.map(x => x.bossPct != null ? x.bossPct : 100)) + '%', d0 = new Date(g[g.length - 1].start);
         return `<div class="lv-ril" style="display:flex;align-items:center;gap:8px;margin:${i ? 12 : 4}px 0 4px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.05);font-size:12.5px"><b style="font-size:13.5px">${k}릴</b><span class="hint">${d0.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })} ${d0.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}~</span><span style="margin-left:auto;font-weight:800">${g.length}트 · ${gb}</span></div>`; };
       const c = document.createElement('article'); c.className = 'duty t-' + kind;
@@ -1180,7 +1185,7 @@
       // 카드를 누르면 가장 최근 트라이로 바로 이동 → 왼쪽 트라이 서랍으로 옮겨 다님 (아래로 길게 펼치지 않음)
       // 던전은 판마다 보스 전투만 서랍에 (「3판 수전노의 아내」)
       const TL = dun ? items.flatMap((r, i) => { const rs = r.rows || [r], last = rs[rs.length - 1]; return rs.filter(x => isB(x) || (x === last && x.result !== 'kill')).slice().reverse().map(x => ({ id: x.id, m: x.month, n: items.length - i, boss: x.boss || '', lab: `${items.length - i}판 ${x.boss || ''}`, kill: x.result === 'kill', pct: x.bossPct, start: x.start, dur: x.dur })); })
-        : items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0) }));
+        : items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, zin: zinOf(r) || undefined, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0) }));
       c.querySelector('.dtop').addEventListener('click', () => { if (!TL.length) return; S.tries = { zone: zn, list: TL }; go(TL[0].id, TL[0].m, who === '나' || who === '전체' ? '' : who); });
       body.querySelectorAll('.lv-go2').forEach(b => b.addEventListener('click', () => { if (b.dataset.run) { const sub = b.nextElementSibling, o = sub.hidden; sub.hidden = !o; b.setAttribute('aria-expanded', o); const c2 = b.querySelector('.lv-car'); if (c2) c2.textContent = o ? '▴' : '▾'; return; } S.tries = { zone: zn, list: items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0) })) }; go(b.dataset.id, b.dataset.m, who === '나' || who === '전체' ? '' : who); }));
       // 던전·연합 레이드: 같은 보스끼리 모아서 비교 (네임드 / 보스별)
