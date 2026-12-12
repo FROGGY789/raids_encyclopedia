@@ -434,7 +434,7 @@
   function headHtml(S, api, A) {
     const R = A.R, zn = String(api.zoneOf(S) || R.zone || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, '');
     const bars = A.D.map(d => { const h = d.kill ? 100 : Math.max(4, 100 - (d.pct != null ? d.pct : 100)); return `<i class="${d.kill ? 'k' : ''}" style="height:${h}%" title="${d.n}트 · ${d.kill ? '클리어' : (d.pct != null ? r1(d.pct) + '% 남김' : '')}"><b>${d.n}트</b></i>`; }).join('');
-    return `<section><div class="fbhd"><h3>🏫 파티 피드백 <small>${esc(zn)} · ${R.one ? '이 트라이만' : `${R.n}릴`} ${esc(dayTxt(R))} · ${A.N}트 기준</small></h3>
+    return `<section><div class="fbhd"><h3>🏫 파티 피드백 <small>${esc(zn)} · ${R.one ? '이 트라이만' : R.unit ? `${esc(R.unit)}${R.reels >= 2 ? ' (' + esc(R.rl) + ')' : ''}` : `${R.n}릴`} ${esc(dayTxt(R))} · ${A.N}트 기준</small></h3>
       <span class="meta">클리어 <b>${A.kills}</b>번 · ${A.kills ? '' : `최고 <b>${r1(A.best)}%</b> 남김 · `}트라이당 사망 <b>${r1(A.deathsPer)}</b>번</span></div>
       ${A.N >= 2 ? `<div class="fbtl" aria-label="트라이별 진도(막대가 길수록 보스를 많이 깎음)">${bars}</div>
       <div class="fbtrend"><div class="g"><b>🌱 이 릴에서 나아진 것 <small style="font-weight:700;opacity:.7">전반 ${A.H[0]}트 → 후반 ${A.H[1]}트</small></b>${A.better.length ? '<ul>' + A.better.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p style="margin:6px 0 0">눈에 띄게 달라진 건 아직 없음</p>'}</div>
@@ -617,7 +617,7 @@
   /* ---------- 발표용 슬라이드 ---------- */
   function slides(S, A, api) {
     const R = A.R, zn = String(api.zoneOf(S) || R.zone || '').replace(/\s*(토벌전|섬멸전|파괴작전|수렵전|공략전)$/, ''), out = [];
-    out.push(`<div class="kk">OUR STATIC · ${esc(dayTxt(R))}</div><h1 style="margin-top:auto">🏫 오늘의 공격대 일지</h1><div class="sub">${esc(zn)} · ${R.one ? '1트' : `${R.n}릴 · ${A.N}트`}</div>
+    out.push(`<div class="kk">OUR STATIC · ${esc(dayTxt(R))}</div><h1 style="margin-top:auto">🏫 오늘의 공격대 일지</h1><div class="sub">${esc(zn)} · ${R.one ? '1트' : R.unit ? `${esc(R.unit)} · ${esc(R.reels >= 2 ? R.rl : A.N + '트')}` : `${R.n}릴 · ${A.N}트`}</div>
       <div class="chips" style="margin-bottom:auto"><span>클리어 ${A.kills}번</span>${A.kills ? '' : `<span>최고 ${r1(A.best)}% 남김</span>`}<span>트라이당 사망 ${r1(A.deathsPer)}번</span><span>칭찬스티커 ${A.mem.length}장</span><span>오답노트 ${A.notes.length}개</span></div>`);
     if (A.N >= 2) out.push(`<div class="kk">TODAY'S FLOW</div><h2>오늘의 흐름</h2><div class="bars">${A.D.map(d => `<i class="${d.kill ? 'k' : ''}" style="height:${d.kill ? 100 : Math.max(4, 100 - (d.pct != null ? d.pct : 100))}%"><b>${d.n}트</b></i>`).join('')}</div>
       <div class="two"><div class="glass"><b style="font-size:calc(1.7*var(--u))">🌱 나아진 것</b><ul>${(A.better.length ? A.better : ['눈에 띄게 달라진 건 아직 없음']).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>

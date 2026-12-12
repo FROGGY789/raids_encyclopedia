@@ -590,7 +590,8 @@
     curSum = s;
     const cmpSquad = () => { const T = S.tries; const L = T && T.list ? T.list.filter(x => isSq(x)) : [];
       if (L.length < 2) { (window.JamUI ? window.JamUI.alert : alert)('공격대에 담긴 트라이가 2개 이상이어야 비교할 수 있어요.' + (D() ? '\n「공격대」 탭 → 「＋ 전투 추가」로 담아 주세요.' : '\n트라이는 관리자가 공격대에 담아요. 담긴 뒤 다시 열어 주세요.')); return; }
-      const P = L.sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths }));
+      const so = L.some(x => x.id === id) && !L.some(x => x.lab) ? new Set(sortieOf(L, id).list.map(x => x.id)) : null; const L2 = so && so.size >= 2 ? L.filter(x => so.has(x.id)) : L;
+      const P = L2.sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths }));
       document.querySelectorAll('.lv-tr').forEach(n => n.remove()); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(T.zone, P, { id, month, who }); };
     if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, mode: modeNext, reopen: () => openFight(id, month, who), cmpSquad: window.JamReview && window.JamReview.compareAct ? cmpSquad : null, ril: rilOf(id), pick: pickOf(id, who) }); backTo = null; modeNext = null; } else drawFight(s);
     drawTries(id, who);
@@ -606,10 +607,9 @@
   // 지금 보는 트라이가 속한 릴(연달아 트라이한 묶음: 앞 트라이 끝나고 3시간 넘게 쉬면 다음 릴)의 트라이들 — 오래된 것부터
   function rilOf(id) {
     const T = S.tries; if (!T || !T.list || !T.list.some(x => x.id === id)) return null;
-    const asc = T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)), G = []; let pv = null;
-    asc.forEach(x => { if (newReel(pv, x)) G.push([]); G[G.length - 1].push(x); pv = x; });
-    const gi = G.findIndex(g => g.some(x => x.id === id)), g = G[gi];
-    return { zone: T.zone, n: gi + 1, of: G.length, list: g.map(x => ({ id: x.id, m: x.m, n: x.n, start: x.start, kill: x.kill, pct: x.pct, dur: x.dur })) };
+    if (T.list.some(x => x.lab)) { const asc = T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)); return { zone: T.zone, n: 1, of: 1, list: asc.map(x => ({ id: x.id, m: x.m, n: x.n, start: x.start, kill: x.kill, pct: x.pct, dur: x.dur })) }; }
+    const O = sortieOf(T.list, id);
+    return { zone: T.zone, n: O.gi + 1, of: O.G.length, unit: dayLab(O.gi + 1), rl: O.rl, reels: O.reels, list: O.list.map(x => ({ id: x.id, m: x.m, n: x.n, rn: x.rn, rt: x.rt, start: x.start, kill: x.kill, pct: x.pct, dur: x.dur })) };
   }
   // 트라이 목록 서랍(왼쪽): 같은 묶음의 다른 트라이로 바로 이동
   const TR_KEY = 'jamkeon.act.trOpen';
@@ -650,7 +650,7 @@
     let isOpen = open;
     const place = anim => { const p = w.querySelector('.tr-p'); if (!anim) w.style.transition = 'none'; w.style.transform = `translateY(-50%) translateX(${isOpen ? 0 : -p.offsetWidth}px)`; p.style.opacity = isOpen ? '' : '0'; if (!anim) { void w.offsetWidth; w.style.transition = 'transform .32s cubic-bezier(.22,.8,.3,1)'; } };
     w.querySelector('.tr-t').addEventListener('click', () => { isOpen = !isOpen; place(true); lsSet(TR_KEY, isOpen); w.querySelector('.tr-t').textContent = isOpen ? '◀ 접기' : '트라이 ▶'; });
-    { const cb = w.querySelector('.tr-cmp'); if (cb) cb.addEventListener('click', () => { const P = LIST.slice().sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths })); w.remove(); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(bsel ? `${T.zone} · ${bsel}` : T.zone, P, id ? { id, month: (T.list.find(x => x.id === id) || {}).m, who, all: 1 } : undefined); }); } // 보던 판에서 누르는 「트라이 비교」와 같은 화면(위 메뉴 포함)
+    { const cb = w.querySelector('.tr-cmp'); if (cb) cb.addEventListener('click', () => { let CL = LIST; if (!T.list.some(x => x.lab)) { const ids = new Set(sortieOf(T.list, id).list.map(x => x.id)); CL = T.list.filter(x => ids.has(x.id)); } const P = CL.slice().sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths })); w.remove(); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(bsel ? `${T.zone} · ${bsel}` : T.zone, P, id ? { id, month: (T.list.find(x => x.id === id) || {}).m, who, all: 1 } : undefined); }); } // 보던 판에서 누르는 「트라이 비교」와 같은 화면(위 메뉴 포함)
     w.querySelectorAll('.tr-p button[data-id]').forEach(b => b.addEventListener('click', () => { if (b.dataset.id === id) return; lsSet(TR_KEY, false); /* 하나 고르면 칸은 접힘 */ backTo = back; openFight(b.dataset.id, b.dataset.m, who); }));
     w.querySelectorAll('.tr-boss [data-bs]').forEach(b => b.addEventListener('click', () => { T.bsel = b.dataset.bs; w.remove(); backTo = back; drawTries(id, who); }));
     w.querySelectorAll('.tr-ril [data-r]').forEach(b => b.addEventListener('click', () => { T.ril = +b.dataset.r; w.remove(); backTo = back; drawTries(id, who); }));
@@ -1018,6 +1018,18 @@
   //   입장 시각을 모르는 예전 기록만: 앞 트라이 끝나고 3시간 넘게 쉬면 다음 릴
   const ZIN = new Map(), zinOf = x => x && (x.zin || ZIN.get(x.id) || (x.rows && x.rows[0] && x.rows[0].zin)) || null;
   async function fillZin() { try { ((await list()) || []).forEach(r => { if (r && r.id && r.zin) ZIN.set(r.id, r.zin); }); } catch (e) {} }
+  // 공략 N일차 = 그날 연달아 트라이한 총 묶음 (앞 트라이 끝나고 4시간 넘게 쉬면 다음 일차) · 릴과 따로 · 파티 피드백 · 장기집중반 · 트라이 비교는 일차 기준
+  const dayLab = n => `공략 ${n}일차`, SORTIE_GAP = 4 * 3600e3;
+  function newSortie(pv, x) { if (!pv) return true; if (!x.start || !pv.start) return true; return x.start - (pv.start + (pv.dur || 0)) > SORTIE_GAP; }
+  // 시간순 목록 → 지금 트라이가 든 일차의 트라이들 (n = 출정 안 순번 · rn = 릴 번호 · rt = 그 릴 안 몇 트) + 「1릴 16트 + 2릴 1트」
+  function sortieOf(list, id) {
+    const asc = list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)), G = []; let pv = null;
+    asc.forEach(x => { if (newSortie(pv, x)) G.push([]); G[G.length - 1].push(x); pv = x; });
+    const gi = Math.max(0, G.findIndex(g => g.some(x => x.id === id))), g = G[gi] || [];
+    const out = []; let rn = 0, rt = 0; pv = null; g.forEach((x, i) => { if (newReel(pv, x)) { rn++; rt = 0; } rt++; out.push(Object.assign({}, x, { n: i + 1, rn, rt })); pv = x; });
+    const cnt = []; out.forEach(x => { cnt[x.rn - 1] = (cnt[x.rn - 1] || 0) + 1; });
+    return { G, gi, list: out, reels: cnt.length, rl: cnt.length >= 2 ? cnt.map((c, i) => `${i + 1}릴 ${c}트`).join(' + ') : `${out.length}트` };
+  }
   function newReel(pv, x) { if (!pv) return true; const a = zinOf(pv), b = zinOf(x); if (a && b) return a !== b; if (!x.start || !pv.start) return true; return x.start - (pv.start + (pv.dur || 0)) > 3 * 3600e3; }
   function sqReels(es) {
     const M = new Map(), ph = new Set(); es.forEach(e => (e.ids || []).forEach(x => { if (!x || !x.id) return; (x.extra || []).forEach(q => q && q.id && q.id !== x.id && ph.add(q.id)); if (!M.has(x.id)) M.set(x.id, x); }));
