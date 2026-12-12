@@ -269,9 +269,10 @@ const routes = {
   /* 가입 신청 */
   'POST /api/signup': async (env, req) => {
     const j = await body(req), ip = ipOf(req);
+    // 글자·비번 같은 입력 실수는 횟수에 안 셈 (고쳐서 다시 내면 되니까) — 통과한 신청만 시간당 5번
+    const nick = cleanNick(j.nick), server = cleanServer(j.server), pw = cleanPw(j.password);
     if (await limited(env, [['su:' + ip, 5]])) throw new HttpError(429, 'slow', '신청이 너무 많아요. 한 시간 뒤에 다시 해 주세요');
     await bump(env, 'su:' + ip, 3600);
-    const nick = cleanNick(j.nick), server = cleanServer(j.server), pw = cleanPw(j.password);
     const memo = String(j.memo == null ? '' : j.memo).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60);
     let owner = false;
     if (j.setup_code != null && String(j.setup_code) !== '') {
