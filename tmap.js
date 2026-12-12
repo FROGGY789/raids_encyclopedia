@@ -212,8 +212,8 @@
 .jtm .gbur{background:#eef8f0;border-color:#cfe8d5}.jtm .gbur .bi{background:#cdebd5}.jtm .gbur b{color:#1f6b3a}.jtm .gbur small{color:#3f7a52}
 .jtm .lgd{display:flex;align-items:center;gap:6px;margin:-4px 0 10px;font-size:12.5px;color:var(--sub);line-height:1}
 .jtm .lgd span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff}.jtm .lgd span+*{margin-right:8px}
-.jtm .lgd .gb{margin-left:8px}
-.jtm .gm{background:#c9761e!important}.jtm .gb{background:#2f9a55!important}
+.jtm .lgd .gb,.jtm .lgd .gfi,.jtm .lgd .gsi{margin-left:8px}.jtm .lgd>span:first-child{margin-left:0}
+.jtm .gm{background:#c9761e!important}.jtm .gb{background:#2f9a55!important}.jtm .gfi{background:#2f7fd0!important}.jtm .gsi{background:#1b9aa6!important}
 .jtm .pin.gp{color:#fff;padding:0}.jtm .pin.gp svg{display:block}
 .jtm .pin.gp.on{width:34px;height:34px;box-shadow:0 0 0 4px #fff9,0 3px 10px #0006;z-index:2}
 .jtm .gsp{height:auto;min-height:50px;padding:7px 10px}
@@ -386,6 +386,10 @@
 
   /* ----- ⛏ 지도 채집하기 ----- */
   const MINER = n => n[2] === '광맥' || n[2] === '바위터';
+  const GK = n => MINER(n) ? 'gm' : n[2] === '낚시터' ? 'gfi' : n[2] === '작살 낚시터' ? 'gsi' : 'gb';
+  const ICF = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M14 3v11a4 4 0 0 1-8 0v-2M6 12l-2 2"/></svg>';
+  const ICS = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 22V5M7 3v5a5 5 0 0 0 10 0V3M12 2v3"/></svg>';
+  const GI = n => ({ gm: ICM, gfi: ICF, gsi: ICS })[GK(n)] || ICB;
   const ICM = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 9c4-4 12-4 16 0M12 7.5 6 20"/></svg>';
   const ICB = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M19 4C10 4 5 8.5 5 15c0 1.3.3 2.6.8 3.7L4 20.5 5.4 22l1.9-1.9c1.1.6 2.4.9 3.7.9 6.5 0 8-6 8-17zm-9.4 14 7-7"/><path d="M8.5 16.5 15 10" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
   function drawGath() {
@@ -398,14 +402,17 @@
         <div class="emp gemp"><b>채집으로 얻는 지도가 아니에요</b>${acqHtml(R.id)}</div></div></div>`;
       headPrice(R); listPrices(); return;
     }
+    if (g.fs && !g._m) { g.n = g.n.concat(g.fs); g._m = 1; }
     const zs = [...new Set(g.n.map(n => n[0]))];
+    const has = k => g.n.some(n => GK(n) === k);
     let zk = F.gz[R.id] != null ? String(F.gz[R.id]) : null; if (!zs.includes(zk)) zk = zs[0];
     const cnt = k => g.n.filter(n => n[0] === k).length;
-    const fk = ['낚', '작살'].map(k => [k, g.f.filter(f => f[0] === k)]).filter(x => x[1].length);
+    const fsn = new Set((g.fs || []).map(n => n[1]));
+    const fk = ['낚', '작살'].map(k => [k, g.f.filter(f => f[0] === k && !fsn.has(f[2]))]).filter(x => x[1].length);
     body.innerHTML = `<div class="two">${listHtml(R.id)}<div class="card main">${head}
       <div class="bur gbur"><span class="bi" aria-hidden="true">⛏</span><div><b>이 지도가 나오는 채집터</b><small>레벨 ${g.lv || '—'} 보통 채집터에서 가끔 나와요 · 미지·전설 채집터에서는 안 나와요 · 공개 위키에 적힌 곳이라 전부가 아닐 수 있어요</small></div></div>
       ${zs.length ? `<div class="zs" role="group" aria-label="지역 고르기">${zs.map(k => `<button type="button" class="zc${k === zk ? ' on' : ''}" data-gzone="${k}" aria-pressed="${k === zk}">${esc(zoneOf(k)[0])}<i>${cnt(k)}</i></button>`).join('')}</div>
-      <div class="lgd"><span class="gm">${ICM}</span>광부<span class="gb">${ICB}</span>원예가</div>
+      <div class="lgd">${has('gm') ? `<span class="gm">${ICM}</span>광부` : ''}${has('gb') ? `<span class="gb">${ICB}</span>원예가` : ''}${has('gfi') ? `<span class="gfi">${ICF}</span>낚시` : ''}${has('gsi') ? `<span class="gsi">${ICS}</span>작살 낚시` : ''}</div>
       <div class="mb" data-gmb></div>` : ''}
       ${fk.length ? `<div class="gfs">${fk.map(([k, L]) => `<div class="gf"><div class="gfn">${FISHN[k][0]}<small>${FISHN[k][1]}</small></div><div class="gfl">${L.map(f => `<span class="wf">${esc(f[1])} · ${esc(f[2])}</span>`).join('')}</div></div>`).join('')}</div>` : ''}
       </div></div>`;
@@ -415,9 +422,9 @@
   function drawGZone(R, zk) {
     const g = W.g[R.id], L = g.n.map((n, i) => [n, i]).filter(([n]) => n[0] === zk), Z = zoneOf(zk), sf = Z[2] || 100, pc = v => ((v - 1) * sf / 100 / 41 * 100).toFixed(2);
     const mb = body.querySelector('[data-gmb]'); if (!mb) return;
-    mb.innerHTML = `<div class="map ld"><img alt="${esc(Z[0])} 지도" src="${MAPURL(Z[1])}">${L.map(([n, i]) => `<button type="button" class="pin gp ${MINER(n) ? 'gm' : 'gb'}" style="left:${pc(n[3])}%;top:${pc(n[4])}%" data-gpin="${i}" aria-label="${esc(n[1])} ${esc(n[2])} X ${fmtC(n[3])} Y ${fmtC(n[4])}">${MINER(n) ? ICM : ICB}</button>`).join('')}<span class="mmsg">지도 불러오는 중…</span></div>
-      <div><div class="sps">${L.map(([n, i]) => `<div class="sp gsp" data-grow="${i}" tabindex="0" role="button" aria-label="${esc(n[1])} 좌표 복사"><span class="n ${MINER(n) ? 'gm' : 'gb'}">${MINER(n) ? ICM : ICB}</span><div class="gtx"><b>${esc(n[1])}</b><small>${esc(n[2])} · X ${fmtC(n[3])} · Y ${fmtC(n[4])}</small></div></div>`).join('')}</div>
-        <ul class="tip"><li>아이콘을 누르면 지역과 좌표가 복사돼요</li><li>지도는 18시간에 한 장만 채집으로 얻을 수 있어요</li></ul></div>`;
+    mb.innerHTML = `<div class="map ld"><img alt="${esc(Z[0])} 지도" src="${MAPURL(Z[1])}">${L.map(([n, i]) => `<button type="button" class="pin gp ${GK(n)}" style="left:${pc(n[3])}%;top:${pc(n[4])}%" data-gpin="${i}" aria-label="${esc(n[1])} ${esc(n[2])} X ${fmtC(n[3])} Y ${fmtC(n[4])}">${GI(n)}</button>`).join('')}<span class="mmsg">지도 불러오는 중…</span></div>
+      <div><div class="sps">${L.map(([n, i]) => `<div class="sp gsp" data-grow="${i}" tabindex="0" role="button" aria-label="${esc(n[1])} 지도에서 보기"><span class="n ${GK(n)}">${GI(n)}</span><div class="gtx"><b>${esc(n[1])}</b><small>${GK(n) === 'gsi' ? '작살' : esc(n[2])} · X ${fmtC(n[3])} · Y ${fmtC(n[4])}</small></div></div>`).join('')}</div>
+        <ul class="tip"><li>목록을 누르면 지도에서 그 자리가 강조돼요</li><li>지도는 18시간에 한 장만 채집으로 얻을 수 있어요</li></ul></div>`;
     const mp = mb.querySelector('.map'), im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
     const ok = () => { im.classList.add('ok'); mp.classList.remove('ld'); if (msg) msg.remove(); };
     if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { mp.classList.remove('ld'); if (msg) msg.textContent = '지도를 못 불러왔어요'; }; }
@@ -429,7 +436,6 @@
     gsel = i;
     body.querySelectorAll('[data-gpin]').forEach(p => p.classList.toggle('on', +p.dataset.gpin === i));
     body.querySelectorAll('[data-grow]').forEach(p => p.classList.toggle('on', +p.dataset.grow === i));
-    copy(`${zoneOf(n[0])[0]} X ${fmtC(n[3])} Y ${fmtC(n[4])}`, `${n[1]} 좌표를 복사했어요`);
   }
 
   /* ----- 📍 상자 위치 찾기 ----- */
@@ -454,9 +460,9 @@
     const mb = body.querySelector('[data-mb]'); if (!mb || !z) return;
     const isD = i => !!DONE[dkey(R, zk, i)];
     mb.innerHTML = `<div class="map ld"><img alt="${esc(Z[0])} 지도" src="${MAPURL(Z[1])}">${z[1].map(([x, y], i) => `<button type="button" class="pin${isD(i) ? ' dn' : ''}" style="left:${pc(x)}%;top:${pc(y)}%" data-pin="${i}" aria-label="${i + 1}번 자리 X ${fmtC(x)} Y ${fmtC(y)}">${i + 1}</button>`).join('')}<span class="mmsg">지도 불러오는 중…</span></div>
-      <div><div class="sps">${z[1].map(([x, y], i) => `<div class="sp${isD(i) ? ' dn' : ''}" data-row="${i}" tabindex="0" role="button" aria-label="${i + 1}번 자리 좌표 복사"><span class="n">${i + 1}</span><b>X ${fmtC(x)} · Y ${fmtC(y)}</b><button type="button" class="ck${isD(i) ? ' on' : ''}" data-done="${i}" aria-pressed="${isD(i)}" aria-label="${i + 1}번 자리 판 곳 체크" data-jtip="판 곳 체크"><i>${CHK}</i></button></div>`).join('')}</div>
+      <div><div class="sps">${z[1].map(([x, y], i) => `<div class="sp${isD(i) ? ' dn' : ''}" data-row="${i}" tabindex="0" role="button" aria-label="${i + 1}번 자리 지도에서 보기"><span class="n">${i + 1}</span><b>X ${fmtC(x)} · Y ${fmtC(y)}</b><button type="button" class="ck${isD(i) ? ' on' : ''}" data-done="${i}" aria-pressed="${isD(i)}" aria-label="${i + 1}번 자리 판 곳 체크" data-jtip="판 곳 체크"><i>${CHK}</i></button></div>`).join('')}</div>
         <button type="button" class="clr" data-clr${Object.keys(DONE).some(k => k.startsWith(R.r + '.')) ? '' : ' disabled'}>체크 모두 지우기</button>
-        <ul class="tip"><li>번호 = 해독한 지도의 상자가 묻힌 자리예요</li><li>내 지도 그림과 같은 자리의 번호를 눌러 주세요</li><li>번호를 누르면 지역과 좌표가 복사돼요</li><li>판 곳은 체크해 두면 회색으로 바뀌어요</li></ul></div>
+        <ul class="tip"><li>번호 = 해독한 지도의 상자가 묻힌 자리예요</li><li>내 지도 그림과 같은 자리의 번호를 눌러 주세요</li><li>판 곳은 체크해 두면 회색으로 바뀌어요</li></ul></div>
       <div class="thz"><div class="thh"><b>지도 그림으로 찾기</b><small>해독한 지도에 보이는 그림과 비슷한 칸을 골라 주세요 · 빨간 ✕ 자리가 상자예요</small></div>
         <div class="ths">${z[1].map(([x, y], i) => `<button type="button" class="th${isD(i) ? ' dn' : ''}" data-th="${i}" aria-label="${i + 1}번 자리 그림"><span class="tim" style="background-image:url('${MAPURL(Z[1])}');background-position:${thp(x, sf)} ${thp(y, sf)}"></span><span class="tx" aria-hidden="true"></span><span class="tn">${i + 1}</span></button>`).join('')}</div></div>`;
     const mp = mb.querySelector('.map'), im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
@@ -487,7 +493,6 @@
     body.querySelectorAll('.pin').forEach(p => p.classList.toggle('on', +p.dataset.pin === i));
     body.querySelectorAll('[data-th]').forEach(p => p.classList.toggle('on', +p.dataset.th === i));
     body.querySelectorAll('.sp').forEach(p => p.classList.toggle('on', +p.dataset.row === i));
-    if (copyIt) { const [x, y] = z[1][i]; copy(`${zoneOf(zk)[0]} X ${fmtC(x)} Y ${fmtC(y)}`, `${i + 1}번 자리 좌표를 복사했어요`); }
   }
   function setDone(i) {
     const R = curRank(), zk = +body.querySelector('.zc.on').dataset.zone, k = dkey(R, zk, i), on = !DONE[k];
@@ -577,9 +582,15 @@
     root.querySelectorAll('.seg [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     placeInd(true); draw(true);
   }
+  // 바뀐 부분이 띡 나오지 않게 살짝 떠오르며 나타남 (화면 합성만 · 움직임 줄이기 설정이면 생략)
+  function soft(els, dy) {
+    if (RM) return;
+    els.forEach((el, i) => { if (el && el.animate) el.animate([{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, delay: i * 45, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); });
+  }
   function setRank(id) {
     if (!rankBy(id)) return; F.rank = +id; saveF();
     const y = host.scrollTop; draw(false);
+    const mn = body.querySelector('.main'); if (mn) soft([...mn.children].slice(0, 6), 8);
     if (innerWidth > 900) host.scrollTop = Math.min(y, body.offsetTop);
   }
   function bind() {
@@ -587,10 +598,10 @@
       const t = e.target;
       const tb = t.closest('.seg [data-tab]'); if (tb) { setTab(tb.dataset.tab); return; }
       const rt = t.closest('[data-retry]'); if (rt) { if (rt.dataset.retry === 's') { loadS().then(() => draw(true), () => draw()); } else { xErr = null; draw(false); } draw(false); return; }
-      const gz = t.closest('[data-gzone]'); if (gz) { const R = curRank(); F.gz[R.id] = gz.dataset.gzone; saveF(); body.querySelectorAll('[data-gzone]').forEach(b => { const on = b === gz; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); gsel = -1; drawGZone(R, gz.dataset.gzone); return; }
+      const gz = t.closest('[data-gzone]'); if (gz) { const R = curRank(); F.gz[R.id] = gz.dataset.gzone; saveF(); body.querySelectorAll('[data-gzone]').forEach(b => { const on = b === gz; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); gsel = -1; drawGZone(R, gz.dataset.gzone); soft([...(body.querySelector('[data-gmb]') || { children: [] }).children], 6); return; }
       const gp = t.closest('[data-gpin],[data-grow]'); if (gp) { gpick(+(gp.dataset.gpin != null ? gp.dataset.gpin : gp.dataset.grow)); return; }
       const rk = t.closest('[data-rank]'); if (rk) { setRank(rk.dataset.rank); return; }
-      const zc = t.closest('[data-zone]'); if (zc) { const R = curRank(); F.z[R.id] = +zc.dataset.zone; saveF(); body.querySelectorAll('.zc').forEach(b => { const on = b === zc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); drawZone(R, +zc.dataset.zone); return; }
+      const zc = t.closest('[data-zone]'); if (zc) { const R = curRank(); F.z[R.id] = +zc.dataset.zone; saveF(); body.querySelectorAll('.zc').forEach(b => { const on = b === zc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); drawZone(R, +zc.dataset.zone); { const m = body.querySelector('.map'); soft(m && m.parentElement ? [...m.parentElement.children] : [], 6); } return; }
       const th = t.closest('[data-th]'); if (th) { pick(+th.dataset.th, true); return; }
       const dn = t.closest('[data-done]'); if (dn) { e.stopPropagation(); setDone(+dn.dataset.done); return; }
       if (t.closest('[data-clr]')) { clearDone(); return; }
