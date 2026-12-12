@@ -311,7 +311,11 @@ html.jh-on .rv-fab{display:none}
 .rv .cmp .tcol em{position:absolute;bottom:100%;margin-bottom:4px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10px;font-weight:900;white-space:nowrap;z-index:3;background:#fff;border-radius:6px;height:16px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;line-height:1;color:hsl(var(--h) 70% 30%);box-shadow:0 1px 4px -1px #221d3d33}
 .rv .cmp .tcol em small{font:inherit}
 .rv .cmp .tbar.kill .tcol::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:16px;line-height:1}
-.rv .cmp .tdot{position:absolute;left:50%;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;background:#7b68d6;border:2px solid #fff;box-sizing:border-box;box-shadow:0 0 0 1px #7b68d6;z-index:2;pointer-events:none}
+.rv .cmp .tavg{position:absolute;left:0;top:0;pointer-events:none;z-index:1;overflow:visible}
+.cmp .tavg polyline{fill:none;stroke:#7b68d6;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;opacity:.85}
+.cmp .tlg .pline{display:inline-block;width:16px;height:0;border-top:2px solid #7b68d6;border-radius:2px;vertical-align:middle;position:relative}
+.cmp .tlg .pline::after{content:"";position:absolute;left:5px;top:-4px;width:6px;height:6px;border-radius:50%;background:#7b68d6}
+.cmp .tdot{position:absolute;left:50%;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;background:#7b68d6;border:2px solid #fff;box-sizing:border-box;box-shadow:0 0 0 1px #7b68d6;z-index:2;pointer-events:none}
 .rv .cmp .tbar>b{font-size:11.5px;font-weight:800;line-height:1;height:20px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;border-radius:999px;white-space:nowrap;color:#221d3d}
 .rv .cmp .tbar.best>b{background:#221d3d;color:#fff}
 .rv .cmp .tlg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:#6f6c78;font-weight:600;margin-top:10px}.rv .cmp .tlg span{display:inline-flex;align-items:center;gap:6px}.rv .cmp .tlg i{width:12px;height:12px;border-radius:4px;display:inline-block}.rv .cmp .tlg i.pdot{border-radius:50%;background:#7b68d6;width:10px;height:10px;border:2px solid #fff;box-shadow:0 0 0 1px #7b68d6}
@@ -960,9 +964,9 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const bars = rows.map(r => { const rm = remain(r), got = r.x.f.kill ? 100 : Math.max(0, Math.min(100, 100 - rm)), h = hueOf(r), pv = pAvg(r);
       const tt = `${r.i}트 · ${r.x.f.kill ? '클리어' : `보스 ${rm.toFixed(1)}% 남음`}${pv != null ? ` · 파티 평균 ${Math.round(pv)}점` : ''} · ${fmtT(r.x.at)}`;
       return `<button type="button" class="tbar${r.x.f.kill ? ' kill' : ''}${r === bestR ? ' best' : ''}" data-o="${oOf(r)}" title="${esc(tt)}" aria-label="${esc(tt)}"><span class="tplot"><span class="tcol" style="height:${got.toFixed(1)}%;--h:${h}"><em>${r.x.f.kill ? '클리어' : Math.round(rm) + '%<small>&nbsp;남음</small>'}</em></span>${pv != null ? `<span class="tdot" style="bottom:${Math.max(0, Math.min(100, pv)).toFixed(1)}%"></span>` : ''}</span><b>${r.i}트</b></button>`; }).join('');
-    const strip = `<section class="tl"><h3 class="serif">트라이 흐름 <small>막대 = 보스를 얼마나 깎았는지 · 보라 점 = 파티 평균 점수 · 막대를 누르면 그 트라이로 가요</small></h3>
+    const strip = `<section class="tl"><h3 class="serif">트라이 흐름 <small>막대 = 보스를 얼마나 깎았는지 · 보라 선 = 파티 평균 점수 · 막대를 누르면 그 트라이로 가요</small></h3>
       <div class="tbars"><div class="tbrow" style="min-width:${34 + rows.length * 42}px"><div class="tax">${[100, 50, 0].map(v => `<span style="top:${100 - v}%">${v}%</span><i style="top:${100 - v}%"></i>`).join('')}</div>${bars}</div></div>
-      <div class="tlg"><span><i style="background:hsl(350 80% 62%)"></i>초반 전멸</span><span><i style="background:hsl(50 90% 58%)"></i>중반</span><span><i style="background:hsl(140 55% 50%)"></i>막바지·클리어</span><span><i class="pdot"></i>파티 평균 점수</span></div></section>`;
+      <div class="tlg"><span><i style="background:hsl(350 80% 62%)"></i>초반 전멸</span><span><i style="background:hsl(50 90% 58%)"></i>중반</span><span><i style="background:hsl(140 55% 50%)"></i>막바지·클리어</span><span><i class="pline"></i>파티 평균 점수</span></div></section>`;
     // 전반 → 후반: 나아진 것 / 아직 부족한 것 / 계속 반복되는 것 (카드 3장)
     const bwLi = x => { const m = String(x).match(/^(.*\S)\s+(\S+)\s*→\s*(\S+)$/); return m ? `<li><span>${esc(m[1])}</span><span class="v"><s>${esc(m[2])}</s><i>→</i>${esc(m[3])}</span></li>` : `<li><span>${esc(x)}</span></li>`; };
     const repL = rep.slice(0, 5).map(([k, c]) => `<li><span>${esc(k)}</span><span class="v">${c}트에서</span></li>`).join('') + [...wipe.entries()].filter(([, c]) => c >= 2).map(([k, c]) => `<li><span>파티 첫 사망 원인 「${esc(k)}」</span><span class="v">${c}번</span></li>`).join('');
@@ -985,6 +989,10 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         <tr><td>실전투 DPS</td>${rows.map((r, i) => cell(r, s => s.dps != null ? Math.round(s.dps) : null, true, rows[i - 1])).join('')}</tr>
         <tr><td>처음 죽은 사람</td>${rows.map(r => `<td class="n" style="white-space:normal;min-width:110px">${r.s && r.s.firstDeath ? `${mmss(r.s.firstDeath.t)} ${esc(r.s.firstDeath.who)}<br><span class="meta">${esc(r.s.firstDeath.by)}</span>` : r.s ? '-' : '<span class="meta">-</span>'}</td>`).join('')}</tr>
       </table></div></details></section>`;
+    { const row = body.querySelector('.cmp .tbrow');
+      const drawAvg = () => { if (!row) return; row.querySelectorAll('.tavg').forEach(x => x.remove()); const R = row.getBoundingClientRect(), pts = [...row.querySelectorAll('.tdot')].map(d => { const b = d.getBoundingClientRect(); return [(b.left + b.width / 2 - R.left).toFixed(1), (b.top + b.height / 2 - R.top).toFixed(1)]; }); if (pts.length < 2) return;
+        row.insertAdjacentHTML('beforeend', `<svg class="tavg" width="${R.width}" height="${R.height}" viewBox="0 0 ${R.width} ${R.height}" aria-hidden="true"><polyline points="${pts.map(p => p.join(',')).join(' ')}"/></svg>`); };
+      if (row) { requestAnimationFrame(drawAvg); try { new ResizeObserver(() => requestAnimationFrame(drawAvg)).observe(row); } catch (e) {} } }
     bindCt();
     body.querySelectorAll('[data-o]').forEach(th => th.addEventListener('click', () => { const [c, f, m] = th.dataset.o.split(':'); if (m != null) { const C0 = cmpCtx; tab = 'fight'; window.JamLive.setBack(() => { cmpCtx = C0; compareAct(C0.zone, C0.arr.map(x => ({ id: x.r.code, month: x.month, start: x.at, dur: x.f.endTime, result: x.f.kill ? 'kill' : 'wipe', bossPct: x.f.fightPercentage, deaths: x.deaths }))); }); window.JamLive.openIn(bd, c, m); return; } openFight(c, +f); }));
   }

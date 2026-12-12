@@ -210,6 +210,7 @@
 .jgt .nvrn,.jgt .nvzn{all:unset;box-sizing:border-box;flex:1;min-width:0;width:100%;display:flex;align-items:center;gap:6px;height:30px;padding:1px 6px 0 8px;line-height:1;border-radius:10px;font-size:13px;font-weight:750;color:var(--ink);cursor:pointer;transition:background .15s,color .15s}
 .jgt .nvrn>span,.jgt .nvzn>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 0}
 .jgt .nav .cnt{flex:none;margin-top:-1px}
+.jgt .nvemp{margin:10px 4px;font-size:12.5px;color:#8a87a0;line-height:18px}
 .jgt .nvz{display:none;margin:0 0 4px 12px;padding-left:12px;border-left:1.5px solid var(--line)}
 .jgt .nvr.open .nvz{display:block}
 .jgt .nvzn{height:28px;font-size:12.5px;font-weight:600;color:#4b4760}
@@ -317,7 +318,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   /* ---------- 저장 ---------- */
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const F = Object.assign({ tm: 'time', tcz: [], tab: 'now', job: 'all', exp: [], kind: 'all', q: '', lx: [0], ll: false, lb: false, lc: false, lq: '', nz: '', lnz: '', nvm: 'go', sk: 'next', sd: 1, lj: 'min', lgm: 'exp', gx: [0], gc: false, gq: '', gnz: '', gsk: 'lv', gsd: 1 }, rd(FKEY, {}));
+  const F = Object.assign({ tm: 'time', tcz: [], tab: 'now', job: 'all', exp: [], kind: 'all', q: '', lx: [0], ll: false, lb: false, lc: false, lq: '', nz: '', lnz: '', tnz: '', nvm: 'go', sk: 'next', sd: 1, lj: 'min', lgm: 'exp', gx: [0], gc: false, gq: '', gnz: '', gsk: 'lv', gsd: 1 }, rd(FKEY, {}));
   if (!TABS.some(t => t[0] === F.tab)) F.tab = 'now';
   // 확장팩은 여러 개 고르기 (빈 배열 = 전체) · 예전 저장값(숫자 하나, -1 = 전체)도 그대로 읽음
   // 도감(gx) · 낚시 도감(lx) 확장팩도 같은 방식 · 예전 값: 숫자 · 글자 숫자('2') · 글자 배열('[1,2]')
@@ -756,8 +757,11 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     } else {
       if (F.tab === 'all' && needGL() && !(GL && GL.ready()) && !glErr) { body.innerHTML = '<div class="card emp">언제나 캐는 품목까지 불러오는 중…</div>'; loadGL().then(() => { if (F.tab === 'all') draw(false); }, () => { if (F.tab === 'all') draw(false); }); return; }
       const L = (F.tab === 'all' ? allPlus() : all()).filter(pass);
-      if (!L.length) html = '<div class="card emp"><b>조건에 맞는 채집물이 없어요</b>필터나 검색어를 바꿔 보세요</div>';
-      else if (F.tab === 'now') html = tmBar() + (F.tm === 'zone' ? zoneSecs(L, now) : sections(L, now, true).html);
+      if (F.tab === 'now') { // 지금 · 곧: 왼쪽 지역 바로 가기 (지금이나 곧 뜨는 것만 셈)
+        const zc = {}; L.forEach(n => { const st = stOf(n, now); if (st.on || st.a - now <= SOON) zc[n.z] = (zc[n.z] || 0) + 1; });
+        const Lf = F.tnz ? L.filter(n => nzOk(F.tnz, n.z)) : L;
+        html = navWrap('tnz', !L.length ? '<div class="card emp"><b>조건에 맞는 채집물이 없어요</b>필터나 검색어를 바꿔 보세요</div>' : tmBar() + (F.tm === 'zone' ? zoneSecs(Lf, now) : sections(Lf, now, true).html), zOrder(Object.keys(zc)).map(z => [z, zc[z]]), true);
+      } else if (!L.length) html = navWrap('nz', '<div class="card emp"><b>조건에 맞는 채집물이 없어요</b>필터나 검색어를 바꿔 보세요</div>', [], true);
       else {
         const g = {}, zc = {}; L.forEach(n => { zc[n.z] = (zc[n.z] || 0) + 1; if (F.nz && !nzOk(F.nz, n.z)) return; (g[n.exp] = g[n.exp] || {}); (g[n.exp][n.z] = g[n.exp][n.z] || []).push(n); });
         const zl = zOrder(Object.keys(zc)).map(z => [z, zc[z]]);
@@ -780,10 +784,10 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     return zs.slice().sort((a, b) => ex(a) - ex(b) || first[ex(a) + '|' + rgOf(a)] - first[ex(b) + '|' + rgOf(b)] || a - b);
   }
   const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const NVX = { nz: null, lnz: null, gnz: null }; // 펼친 큰 지역 (이 창에서만)
+  const NVX = { nz: null, lnz: null, gnz: null, tnz: null }; // 펼친 큰 지역 (이 창에서만)
   let nvOpen = false;
   function navWrap(key, inner, zl) {
-    if (!zl || !zl.length) return inner;
+    zl = zl || []; // 검색 결과가 없어도 지역 창은 그대로 둠 (창이 사라지면 화면 폭이 확 바뀜)
     const cur = F[key], tree = [];
     zOrder(zl.map(x => x[0])).forEach(z => {
       const n = (zl.find(x => +x[0] === +z) || [0, 0])[1], ex = ZO(z).exp, rg = rgOf(z);
@@ -791,14 +795,14 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       let G = E.rs.find(r => r.rg === rg); if (!G) E.rs.push(G = { rg, n: 0, zs: [] });
       G.n += n; G.zs.push([z, n]);
     });
-    if (!NVX[key]) { NVX[key] = new Set(); const sel = cur && (cur[0] === 'r' ? cur.slice(2) : rgOf(cur.slice(2))); NVX[key].add(sel || tree[0].rs[0].rg); }
+    if (!NVX[key]) { NVX[key] = new Set(); const sel = cur && (cur[0] === 'r' ? cur.slice(2) : rgOf(cur.slice(2))); NVX[key].add(sel || (tree[0] ? tree[0].rs[0].rg : '')); }
     const only = F.nvm === 'only', curNm = cur ? (cur[0] === 'r' ? cur.slice(2) : ZO(cur.slice(2)).ko || '') : '';
     const tr = tree.map(E => `${tree.length > 1 && EXP[E.ex] ? `<div class="nvx">${EXP[E.ex]}</div>` : ''}<ul class="nvt">${E.rs.map(G => { const op = NVX[key].has(G.rg); return `<li class="nvr${op ? ' open' : ''}" data-nvr="${esc(G.rg)}"><div class="nvrr"><button type="button" class="nvch" data-nvtog="${esc(G.rg)}" aria-expanded="${op}" aria-label="${esc(G.rg)} ${op ? '접기' : '펼치기'}">${CHEV}</button><button type="button" class="nvrn${cur === 'r:' + G.rg ? ' sel' : ''}" data-nvreg="${esc(G.rg)}" aria-pressed="${cur === 'r:' + G.rg}"><span>${esc(G.rg)}</span><b class="cnt">${G.n}</b></button></div>
       <ul class="nvz">${G.zs.map(([z, n]) => `<li><button type="button" class="nvzn${cur === 'z:' + z ? ' sel' : ''}" data-nvz="${z}" aria-pressed="${cur === 'z:' + z}"><span>${esc(ZO(z).ko || '')}</span><b class="cnt">${n}</b></button></li>`).join('')}</ul></li>`; }).join('')}</ul>`).join('');
     return `<div class="nvw" data-nvkey="${key}"><aside class="card nav${nvOpen ? ' open' : ''}" aria-label="지역 바로 가기">
       <div class="nvh"><b>${PIN}지역</b><button type="button" class="x" data-nvclose aria-label="지역 창 닫기">${XSV}</button></div>
       <div class="chs nvm" role="group" aria-label="지역을 누르면"><button type="button" class="ch${only ? '' : ' on'}" data-nvm="go" aria-pressed="${!only}">바로 가기</button><button type="button" class="ch${only ? ' on' : ''}" data-nvm="only" aria-pressed="${only}">이 지역만 보기</button></div>
-      ${cur ? `<button type="button" class="nvall" data-nz="">전체 보기</button>` : ''}${tr}</aside>
+      ${cur ? `<button type="button" class="nvall" data-nz="">전체 보기</button>` : ''}${tr || '<p class="nvemp">맞는 지역이 없어요</p>'}</aside>
       <div class="nvmain"><div class="nvbar"><button type="button" class="nvb" data-nvopen aria-haspopup="dialog">${PIN}<span>지역</span>${CHEV}</button>${cur ? `<span class="nvf"><span><b>${esc(curNm)}</b>만 보는 중</span><button type="button" class="nvfx" data-nz="">${XSV.replace(/width="16" height="16"/, 'width="11" height="11"')}<span>전체 보기</span></button></span>` : ''}</div>${inner}</div>
       <div class="nvbk${nvOpen ? ' open' : ''}" data-nvclose></div></div>`;
   }
@@ -815,7 +819,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   // 화면 밖 줄은 높이를 어림해 두므로(content-visibility) 도착한 뒤 한 번 더 맞춤
   let gzT = 0;
   function goZone(z, n) {
-    const el = body.querySelector(`[data-zone="${z}"]`); if (!el) { if (lgView()) setNz('z:' + z); return; } // 도감 「확장팩별」은 지역 머리줄이 없어서 그 지역만 보기로
+    const el = body.querySelector(`[data-zone="${z}"]`); if (!el) { if (nvKey()) setNz('z:' + z); return; } // 도감 「확장팩별」은 지역 머리줄이 없어서 그 지역만 보기로
     const top = el.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop - spyOff();
     host.scrollTo({ top: Math.max(0, top), behavior: RM || n ? 'auto' : 'smooth' });
     clearTimeout(gzT);

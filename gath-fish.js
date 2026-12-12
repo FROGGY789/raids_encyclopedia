@@ -496,7 +496,10 @@
 .jgt .fz-sts{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:fs}
 .jgt .fz-sts li{counter-increment:fs;display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:start;font-size:13px;line-height:22px}
 .jgt .fz-sts li::before{content:counter(fs);display:flex;align-items:center;justify-content:center;width:22px;height:22px;padding-top:1px;box-sizing:border-box;border-radius:50%;background:#efeafe;color:#5b4fd0;font-size:11.5px;line-height:1;font-weight:800}
-.jgt .fz-sts b{font-weight:800}.jgt .fz-mu{color:#8a87a3}
+.jgt .fz-sts b{font-weight:800}
+.jgt .fz-sts li>span .fz-tq{vertical-align:top;margin-top:2px}
+.jgt .fz-xt .fz-b,.jgt .fz-b{gap:6px}
+.jgt .fz-b+.fz-b{margin-left:14px}.jgt .fz-mu{color:#8a87a3}
 .jgt .fz-sc{display:inline-flex;align-items:center;gap:4px;height:22px;padding:1px 8px 0 4px;border-radius:999px;background:#f3f1fa;font-size:12px;line-height:1;font-weight:700;vertical-align:top;box-sizing:border-box;white-space:nowrap}
 .jgt .fz-sc .ic.s{width:16px;height:16px;border-radius:4px;margin-top:-1px}
 .jgt .fz-sl{display:inline-flex;align-items:center;height:20px;padding:1px 8px 0;border-radius:999px;background:#fff1d6;color:#a35f00;font-size:12px;line-height:1;font-weight:800;vertical-align:1px;box-sizing:border-box}
