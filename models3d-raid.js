@@ -883,7 +883,7 @@
     if (/^조준 구슬/.test(n)) return orb(K, { R: r * 0.5, c: 0x6ad0ff, ring: 1 });
     if (/플라스마 방어막|적층과학 필드|방어막/.test(n)) { const k = r / 8, c = /적층/.test(n) ? 0xb08aff : 0x6ad0ff, d = K.noSh(add(new T.SphereGeometry(4 * k, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.5, transparent: true, opacity: 0.28, depthWrite: false, side: T.DoubleSide }), 0, 0, 0));
       const w = K.noSh(add(new T.SphereGeometry(4.02 * k, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: c, wireframe: true, transparent: true, opacity: 0.45, blending: T.AdditiveBlending, depthWrite: false }), 0, 0, 0)); anims.push(t => { w.rotation.y = t * 0.4; d.material.opacity = 0.22 + 0.08 * Math.sin(t * 3); }); return { top: 4.5 * k }; }
-    if (/에테르 폭뢰|aether mine/i.test(n)) return orb(K, { R: r * 0.45, c: 0xff6a3a, ring: 1 });
+    if (/에테르 폭뢰|aether mine/i.test(n)) return orb(K, { R: r * 0.8, c: 0xff6a3a, ring: 1 });   // 0.45 는 절 알테마 구슬이 점처럼 작아 보여 키움
     if (/견갑부/.test(n)) { const k = r / 6, m = iron(0xe8ecf4), b = grp(K, 0, 5 * k, 0); add(new T.SphereGeometry(2.4 * k, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0, 0, b).scale.set(1.2, 0.8, 1); K.noSh(add(new T.BoxGeometry(3 * k, 0.3 * k, 0.3 * k), glowM(0x4ab0ff, 0.95), 0, 0.4 * k, 2 * k, b));
       K.noSh(add(new T.ConeGeometry(0.8 * k, 2.4 * k, 8, 1, true), glowM(0x6ad0ff, 0.5), 0, -1.4 * k, 0, b)).rotation.x = Math.PI; anims.push(t => { b.position.y = 5 * k + Math.sin(t * 2 + ph) * 0.5 * k; }); return { top: 8 * k }; }
     // 천동편 4 — 알렉산더 프라임 (흰 금 갑옷 · 왕관 후광 · 망토) · 아리다이오스 · 거대 알렉산더
