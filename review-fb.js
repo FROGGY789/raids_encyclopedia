@@ -125,7 +125,8 @@
 .fbppt .bar:hover{opacity:1}
 .fbrpb{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#221d3d;color:#fff;box-shadow:0 6px 14px -8px #221d3d;transition:transform .2s}.fbrpb:hover{transform:translateY(-1px)}
 .fbppt .fbrpb.big{font-size:calc(1.5*var(--u));padding:calc(.6*var(--u)) calc(1.6*var(--u));background:#fff;color:#221d3d}
-.fbrp{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;background:#0d0b1acc;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .3s}.fbrp.on{opacity:1}
+.fbrp{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;background:#0d0b1ae8;opacity:0;transition:opacity .3s}.fbrp.on{opacity:1}
+.fbrp-open .fbppt *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation-play-state:paused!important}
 .fbrp .rh .jrp{width:min(94vw,calc(94vh - 225px),1100px);min-width:min(94vw,560px);grid-template-columns:minmax(0,1fr)!important;max-width:none!important}.fbrp .rh .jrp>div:first-child{min-width:0}
 .fbrp .box{width:fit-content;max-width:96vw;max-height:96vh;overflow:hidden;border-radius:20px;background:#f4f3fa;color:#16151a;box-shadow:0 30px 80px -30px #000;padding:12px 14px 14px}
 .fbrp .hd{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:14px}.fbrp .hd .m{color:#6f6c78;font-size:13px}
@@ -569,9 +570,9 @@
     addCss();
     const ov = document.createElement('div'); ov.className = 'fbrp';
     ov.innerHTML = `<div class="box"><div class="hd"><b>리플레이</b><span class="m">불러오는 중…</span><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="display:block"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><div class="rh"></div></div>`; // 장면 보기 = 리플레이(판+재생바)만
-    host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on'));
+    host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on')); document.documentElement.classList.add('fbrp-open');
     let off = null;
-    const close = () => { document.removeEventListener('keydown', key, true); if (off) off(); ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); };
+    const close = () => { document.removeEventListener('keydown', key, true); if (off) off(); if (document.querySelectorAll('.fbrp').length <= 1) document.documentElement.classList.remove('fbrp-open'); ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); };
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (/^Arrow|^ $|^Enter$|^[fF]$/.test(e.key)) e.stopPropagation(); };
     document.addEventListener('keydown', key, true);
     ov.querySelector('.fbx').addEventListener('click', close);
