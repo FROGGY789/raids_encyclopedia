@@ -202,7 +202,8 @@ const nickKey = (nick, server) => String(nick).normalize('NFC').toLowerCase() + 
 function cleanNick(n) {
   const s = String(n == null ? '' : n).normalize('NFC').trim().replace(/\s+/g, ' ');
   if (s.length < 2 || s.length > 20) throw bad('nick', '닉네임은 2~20자로 써 주세요');
-  if (/[\u0000-\u001f<>"'`\\]/.test(s)) throw bad('nick', '닉네임에 쓸 수 없는 글자가 있어요');
+  // 게임 이름에 들어가는 ' (예: 아포스트로피가 들어간 종족 이름)는 허용 — 화면에는 늘 esc() 로 찍음
+  if (/[\u0000-\u001f<>"`\\]/.test(s)) throw bad('nick', '닉네임에 쓸 수 없는 글자가 있어요');
   return s;
 }
 // 공대 안 이름: 전투 기록 속 캐릭터 이름 (계정 닉네임과 다를 때 주인이 이어 줌 · 비우면 닉네임으로 판정). 게임 이름에 들어가는 ' 는 허용
