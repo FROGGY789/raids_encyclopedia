@@ -872,7 +872,8 @@
   const tip1 = (t, n) => { let x = String(t || '').replace(/[A-F0-9]{6,}.*$/, '').replace(/\s+/g, ' ').trim().replace(/^\[[^\]]{1,20}\]\s*/, ''); // 「[대격진 전조] …」처럼 머리말 괄호를 먼저 떼야 「전조] …」가 안 남음
     if (n) { const k = String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); x = x.replace(new RegExp('^\\s*[\\[「【]?\\s*' + k + '\\s*[\\]」】]?\\s*[:：—\\-·]?\\s*'), ''); }
     x = x.replace(/^\[[^\]]{1,20}\]\s*/, '').split(/(?<=[.다요음함])(?<!다음|처음|지금|조금|마음|[\s:：]다)\s|\s—\s|\s·\s|;|\n|(?<=\))\s(?=→)/)[0].replace(/[.。]$/, '').trim();
-    if (x.length > 45) { const c = x.slice(0, 45), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(',')); x = (i > 24 ? c.slice(0, i) : c.slice(0, 44)).replace(/[,\s]+$/, '') + '…'; }
+    x = x.replace(/^[^\[\]「」]{0,30}\]\s*/, '').trim(); // 「[이름 → 다른 이름] …」에서 남은 「… ]」 꼬리
+    if (x.length > 62) { const c = x.slice(0, 62); let i = Math.max(c.lastIndexOf(', '), c.lastIndexOf('): '), c.lastIndexOf(': '), c.lastIndexOf(' · ')); let cl = true; if (i < 28) { i = c.lastIndexOf(' '); cl = false; } x = (i > 20 ? c.slice(0, i + (c[i] === ')' ? 1 : 0)) : c.slice(0, 61)).replace(/[,:·\s]+$/, '') + (cl ? '' : '…'); }
     return x; };
   function bsTip(f, n) { const c = f.card || {}, st = (c.steps || []).map(tipTx).filter(Boolean), k = String(n).replace(/\s+/g, ''), hit = st.find(x => x.replace(/\s+/g, '').includes(k));
     return `「${n}」 ${tip1(hit || tipTx(c.cap) || st[0] || tipTx(c.h), n) || '공략 카드 있음'}`; }
