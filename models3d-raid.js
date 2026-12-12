@@ -1193,9 +1193,9 @@
     // 알파편 2 — 미드가르드오름 (청록 비늘 · 흰 갈기 · 긴 몸) · 고룡 · 용의 말뚝 · 불덩이
     if (/미드가르드오름|midgardsormr/i.test(n)) return wyrm(K, { k: B * 1.75, m: S(0x3a7a8a, { roughness: 0.4 }), bel: S(0xd8d0b0), hm: S(0xe8e0d0), wm: mem(0x2a5a7a), bm: S(0x2a4a5a), eye: 0x8affff, core: 0x6affe0, mane: S(0xf0f0f0, { flatShading: false }), span: 20, hornL: 6, ls: 8 });
     if (/고룡|ancient dragon/i.test(n)) return wyrm(K, { k: r / 14 * 1.1, m: S(0x6a4a3a), bel: S(0xc8a870), hm: S(0xd8c8a0), wm: mem(0x8a3a2a), eye: 0xffa040, span: 16 });
-    if (/용의 말뚝/.test(n)) { const k = r / 4 * 0.6, m = S(0x8a7a6a, { roughness: 0.7 }); const s = add(new T.CylinderGeometry(0.6 * k, 1.4 * k, 7 * k, 6), m, 0, 3.5 * k, 0); void s; cone(K, 0.6 * k, [0, 7 * k, 0], [0, 9 * k, 0], m); const rn = K.noSh(add(new T.TorusGeometry(1.3 * k, 0.15 * k, 6, 16), glowM(0x6affe0, 0.8), 0, 4 * k, 0)); rn.rotation.x = Math.PI / 2;
+    if (/용의 말뚝/.test(n)) { const k = r / 4 * 1.1, m = S(0x8a7a6a, { roughness: 0.7 }); const s = add(new T.CylinderGeometry(0.6 * k, 1.4 * k, 7 * k, 6), m, 0, 3.5 * k, 0); void s; cone(K, 0.6 * k, [0, 7 * k, 0], [0, 9 * k, 0], m); const rn = K.noSh(add(new T.TorusGeometry(1.3 * k, 0.15 * k, 6, 16), glowM(0x6affe0, 0.8), 0, 4 * k, 0)); rn.rotation.x = Math.PI / 2;
       anims.push(t => { rn.position.y = (2 + ((t * 2 + ph) % 5)) * k; }); return { top: 9.5 * k }; }
-    if (/불덩이/.test(n)) return orb(K, { R: r * 0.5, c: 0xff6a2a, flame: 1 });
+    if (/불덩이/.test(n)) return orb(K, { R: r * 0.9, c: 0xff6a2a, flame: 1 });
     // 알파편 3 — 오메가 (네 다리 거대 전투 기계 · 위 몸통 · 팔 · 붉은 외눈) · 로켓 주먹 · 레벨 측정기 · 뇌력 투사 지점
     if (/^오메가$|^omega$/i.test(n)) { const k = B * 1.6, m = iron(0xb8bec8), d = iron(0x2e3036), gd = iron(0xc8a048), rd = glowM(0xff3a3a, 0.95), b = grp(K, 0, 0, 0);
       const bd = add(new T.SphereGeometry(5 * k, 16, 10), m, 0, 9 * k, 0, b); bd.scale.set(1.3, 0.55, 1.5); add(new T.CylinderGeometry(5.6 * k, 5.6 * k, 0.8 * k, 16), gd, 0, 9 * k, 0, b);
