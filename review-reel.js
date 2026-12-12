@@ -120,7 +120,7 @@
     if (upA != null && upA >= 0.95) good.push(`GCD 가동률 평균 ${pc(upA)} — 손이 쉬지 않음`);
     if (rAll && rMine / rAll >= 0.5) good.push(`큰 공격 ${rAll}번 중 ${rMine}번에 내 경감을 넣음`);
     Object.entries(rcN).forEach(([k, v]) => { if (v.length >= 2 && v.every(z => z >= 0.85)) good.push(`「${k}」 매 판 잘 지킴 (${pc(v.reduce((a, b) => a + b, 0) / v.length)})`); });
-    const fl = T[0], ll = T[N - 1]; if (N >= 3 && oa(ll.tu.g) - oa(fl.tu.g) >= 5) good.push(`첫 판 ${oa(fl.tu.g)}점 → 마지막 판 ${oa(ll.tu.g)}점, 릴 안에서 실력이 올라감`);
+    const fl = T[0], ll = T[N - 1]; if (N >= 3 && oa(ll.tu.g) - oa(fl.tu.g) >= 5) good.push(`첫 판 ${oa(fl.tu.g)}점 → 마지막 판 ${oa(ll.tu.g)}점, 이번 공략 안에서 실력이 올라감`);
     const I = {}; Object.keys(B).forEach(k => I[k] = B[k].list(N).filter(m => m.w > 0 || m.c));
     // 확인 필요(기술 성격이 애매해서 실수로 안 센 피격) — 기술별로 몇 판에서 나왔나만
     const mq = new Map(); T.forEach(r => (r.tu.mq || []).forEach(m => { const x = mq.get(m.n) || mq.set(m.n, { n: m.n, c: 0, tr: new Set(), why: m.why, ts: [] }).get(m.n); x.c++; x.tr.add(r.n); if (x.ts.length < 4) x.ts.push([r.n, r.id, m.t]); }));
@@ -194,12 +194,12 @@
     U = api;
     if (!document.getElementById('rl-css')) { const st = document.createElement('style'); st.id = 'rl-css'; st.textContent = CSS; document.head.appendChild(st); }
     const ril = S.opt.ril && S.opt.ril.list;
-    if (!ril || ril.length < 2) return '<section><h3>📚 장기집중반</h3><p class="empty">이 트라이 하나만 열려 있어서 릴로 묶을 기록이 없어요. 「공격대」 탭에서 그날 전투 카드를 열면 그 릴(같은 날 연달아 한 트라이) 전체를 함께 볼 수 있어요.</p></section>';
+    if (!ril || ril.length < 2) return '<section><h3>📚 장기집중반</h3><p class="empty">이 트라이 하나만 열려 있어서 공략 일차로 묶을 기록이 없어요. 「공격대」 탭에서 그날 전투 카드를 열면 그 릴(같은 날 연달아 한 트라이) 전체를 함께 볼 수 있어요.</p></section>';
     if (!window.JamFB || !window.JamFB._load) return '<p class="err">릴 불러오기 기능이 없음</p>';
     const F = S.fb;
     if (!F || !F.done) { window.JamFB._load(S, window.JamFight.fbApi).then(() => { if (S.tab === 'tutor' && S.tuSub === 'long') U.render(S); }); return `<section><h3>📚 장기집중반</h3><p class="fbprog">릴 트라이 불러오는 중…${F && F.n ? ` (${F.k} / ${F.n})` : ''}</p><p class="meta">처음 한 번만 오래 걸리고, 다음부터는 저장된 걸 씀.</p></section>`; }
     const L = rows(S, F), me = U.esc(U.tname(S)), job = U.esc(U.jobKo(U.tjob(S)));
-    if (!L.length) return `<section><h3>📚 장기집중반</h3><p class="empty">이 릴에서 ${me}의 기록을 못 찾음.</p></section>`;
+    if (!L.length) return `<section><h3>📚 장기집중반</h3><p class="empty">이번 공략에서 ${me}의 기록을 못 찾음.</p></section>`;
     if (!L.some(r => r.tu)) return `<section><h3>📚 장기집중반</h3><p class="empty">저장된 요약이 예전 형식이라 과외 내용이 없어요. 페이지를 새로고침(Ctrl+F5)한 뒤 다시 열어 주세요.</p></section>`;
     const best = L.filter(r => r.tu).slice().sort((a, b) => (oa(b.tu.g) || 0) - (oa(a.tu.g) || 0))[0];
     const far = L.filter(r => r.pct != null).slice().sort((a, b) => a.pct - b.pct)[0];
@@ -216,13 +216,13 @@
         <div class="rl-kpi"><div><b style="color:${GC(oa(best.tu.g))}">${best.n}트</b><span>베스트 트라이 (종합 ${oa(best.tu.g)}점)</span></div><div><b>${far ? (far.kill ? '클리어' : far.pct.toFixed(1) + '%') : '-'}</b><span>최고 진도${far ? ` · ${far.n}트` : ''}</span></div><div><b>${dsum}</b><span>전멸 전 사망 (릴 합계)</span></div><div><b>${L.length}</b><span>트라이</span></div></div>
         ${chart(L)}
         <table class="rl-tb"><thead><tr><th>트라이</th><th>보스 남은 HP</th>${Object.values(CAT).map(c => `<th>${c[0].slice(2)}</th>`).join('')}<th>종합</th><th>전멸 전 사망</th></tr></thead><tbody>${L.map(r => { const g = r.tu ? r.tu.g : {}; return `<tr class="${r === best ? 'best' : ''}"><td><b>${r.n}트</b>${r === best ? '<span class="bst">베스트</span>' : ''}</td><td>${r.kill ? '클리어' : r.pct != null ? r.pct.toFixed(1) + '%' : '-'}</td>${Object.keys(CAT).map(k => `<td><span class="gd" style="--gc:${GC(g[k])}">${GRADE(g[k])}</span></td>`).join('')}<td><b style="color:${GC(oa(g))}">${oa(g) == null ? '-' : oa(g)}</b></td><td>${r.tu ? r.tu.live.filter(l => l.early).map(l => U.esc(l.sk)).join(', ') || '-' : '-'}</td></tr>`; }).join('')}</tbody></table></div>
-      <div class="rl-sec"><h4>📝 이 릴 숙제 TOP ${HW.length}<small>아래 다섯 측면에서 반복된 것 중 제일 큰 것 · 판 번호 누르면 그 장면 다시보기</small></h4>
+      <div class="rl-sec"><h4>📝 이번 공략 숙제 TOP ${HW.length}<small>아래 다섯 측면에서 반복된 것 중 제일 큰 것 · 판 번호 누르면 그 장면 다시보기</small></h4>
         ${HW.length ? `<div class="rl-hw">${HW.map((h, i) => `<div style="--c:${SEC[h.cat][3]}"><span><b class="n">${i + 1}</b><span class="t">${U.esc(h.title)}</span></span><p>${SEC[h.cat][1]} · ${subH(h.sub)}${h.c >= 3 ? ' — 습관이 된 실수라 가장 먼저 고쳐 주세요' : h.c === 2 ? ' — 두 번 반복됐어요' : ''}</p>${chips(h.tries)}${howL(h, true)}</div>`).join('')}</div>` : '<p class="meta">반복된 실수가 없음. 이대로 👏</p>'}</div>
       <nav class="rl-nav"><b>🔍 측면별 반복 피드백</b>${['mech', 'mit', 'rot', 'live', 'role'].filter(k => k !== 'role' || (C.I.role.length || C.st.role.length)).map(k => `<button type="button" data-rlgo="${k}" style="--c:${SEC[k][3]}">${SEC[k][0]} ${SEC[k][1].slice(2)} <small>${C.I[k].length || '✓'}</small></button>`).join('')}<button type="button" data-rlgo="good" style="--c:#1f8a55">👍 잘한 점 <small>${C.good.length || '-'}</small></button></nav>
       ${['mech', 'mit', 'rot', 'live', 'role'].map(k => aspect(k, C)).join('')}
       <div class="rl-sec" id="rl-good"><h4>👍 꾸준히 잘한 것<small>이건 그대로 유지</small></h4>${C.good.length ? `<ul class="rl-good">${C.good.map(x => `<li>${U.esc(x)}</li>`).join('')}</ul>` : '<p class="meta" style="margin:0">이 릴에선 매 판 꾸준했던 강점이 아직 안 보임 — 위 숙제 하나씩 고치면 여기로 옮겨 옴</p>'}</div>
-      <div class="rl-sec"><h4>🔁 초반 vs 후반<small>이 릴 안에서 나아졌나</small></h4>${trend(L)}</div>
-      <div class="rl-sec rl-ck" data-ck="${U.esc(ckK)}"><h4>✅ 다음 릴 숙제<small>${ckShared() ? '체크하면 공격대 데이터에 저장돼요 · 다른 PC와 공대원 화면에도 보여요' : '체크하면 이 기기에 저장돼요 · 관리자가 저장한 체크도 함께 보여요'}</small></h4>${HW.length ? ckHtml(HW, done) : '<p class="meta">없음</p>'}</div>
+      <div class="rl-sec"><h4>🔁 초반 vs 후반<small>이번 공략 안에서 나아졌나</small></h4>${trend(L)}</div>
+      <div class="rl-sec rl-ck" data-ck="${U.esc(ckK)}"><h4>✅ 다음 공략 숙제<small>${ckShared() ? '체크하면 공격대 데이터에 저장돼요 · 다른 PC와 공대원 화면에도 보여요' : '체크하면 이 기기에 저장돼요 · 관리자가 저장한 체크도 함께 보여요'}</small></h4>${HW.length ? ckHtml(HW, done) : '<p class="meta">없음</p>'}</div>
     </section>`);
   }
 
@@ -261,15 +261,15 @@
       else if (k === 'role' && st.some(([, b]) => parseFloat(b) < 60)) {
         const link = { '버스트를 파티 시너지에': ['rot', 'rot:al'], '방향 기술(측면·후방)': ['rot', 'rot:posi'], '탱버에 생존기 켜고 받기': ['mit', null] };
         right = `<div class="rp-big"><p class="rp-bt">낮은 항목은 앞 장에서 자세히 봤어요</p>${st.filter(([, b]) => parseFloat(b) < 60).map(([a, b]) => { const L2 = link[a], it = L2 && (C.I[L2[0]] || []).find(m => !L2[1] || m.key === L2[1]); return `<div class="rp-lk"><b>${esc(b)}</b><div><span>${esc(a)}</span><em>${L2 ? `→ ${SEC[L2[0]][1]}${it ? ` 「${esc(it.title)}」 · ${N}판 중 ${it.c}판` : ''}` : ''}</em></div></div>`; }).join('')}<p class="rp-bw">💡 ${C.role === 'D' ? '파티 시너지(약 0:07 · 2:07 · 4:07…)가 켜지는 걸 보고 내 버스트 시작' : C.role === 'H' ? '큰 공격 직후 능력 힐 → 모자랄 때만 GCD 힐' : '탱버 시간표에 생존기 순서를 미리 적어 두기'}</p></div>`;
-      } else right = `<div class="rp-big rp-ok">${J ? J('참 잘했어요', '이대로만!', 'big') : ''}<p class="rp-bt">이 릴에서 ${esc(s[1].slice(2))} 실수 없음</p></div>`;
+      } else right = `<div class="rp-big rp-ok">${J ? J('참 잘했어요', '이대로만!', 'big') : ''}<p class="rp-bt">이번 공략에서 ${esc(s[1].slice(2))} 실수 없음</p></div>`;
       return `<div class="rp-split" style="--c:${s[3]}">${left || '<div></div>'}<div class="rp-bR">${right}</div></div>`;
     };
     // 0. 여는 장 + 1. 표지
     if (window.JamTutor.opener) D.push(window.JamTutor.opener('long', U.tname(S), U.jobKo(U.tjob(S)), U.zoneOf(S), `${day} · ${L.length}트`));
     const c0 = D.length;
-    D.push({ cls: 'tp-cover', html: `<div class="tc"><div class="tc-hd"><div><div class="tp-kick">1:1 과외 · 장기집중반 · ${zone} · ${esc(day)}</div><h1>${me} <small>${job}</small></h1></div><div class="tc-ov" style="--gc:${GC(OV)}"><b>${GRADE(OV)}</b><span>릴 평균 ${OV == null ? '-' : OV + '점'}</span></div></div>
+    D.push({ cls: 'tp-cover', html: `<div class="tc"><div class="tc-hd"><div><div class="tp-kick">1:1 과외 · 장기집중반 · ${zone}${S.opt.ril && S.opt.ril.unit ? ' · ' + esc(S.opt.ril.unit) : ''} · ${esc(day)}</div><h1>${me} <small>${job}</small></h1></div><div class="tc-ov" style="--gc:${GC(OV)}"><b>${GRADE(OV)}</b><span>릴 평균 ${OV == null ? '-' : OV + '점'}</span></div></div>
       <div class="rp-cv"><div class="rp-kp"><div><b style="color:${GC(oa(best.tu.g))}">${best.n}트</b><span>베스트 트라이 · ${oa(best.tu.g)}점</span></div><div><b>${far ? (far.kill ? '클리어' : far.pct.toFixed(1) + '%') : '-'}</b><span>최고 진도${far ? ` · ${far.n}트` : ''}</span></div><div><b>${dsum}</b><span>전멸 전 사망 합계</span></div><div><b>${L.length}</b><span>트라이</span></div></div><div class="rp-chw">${chart(L)}</div></div>
-      ${HW.length ? `<div class="rp-tp"><h5>이 릴 숙제 TOP ${HW.length}</h5>${HW.map((h, i) => `<p style="--c:${SEC[h.cat][3]}"><em>${i + 1}</em>${esc(h.title)}<small>${N}판 중 ${h.c}판</small></p>`).join('')}</div>` : ''}</div>` });
+      ${HW.length ? `<div class="rp-tp"><h5>이번 공략 숙제 TOP ${HW.length}</h5>${HW.map((h, i) => `<p style="--c:${SEC[h.cat][3]}"><em>${i + 1}</em>${esc(h.title)}<small>${N}판 중 ${h.c}판</small></p>`).join('')}</div>` : ''}</div>` });
     // 2. 숙제 TOP3
     // 숙제 장: 공략 카드에 2D 그림이 있으면 조감도 + 짧은 고치기 · 없으면 판 위치 + 짧은 고치기
     const map2d = n => { try { const NL = window.JamNoteLink, r = n && NL && NL.raidOf(U.zoneOf(S)), f = r && NL.cardOf(r, n), c = f && f.card; return c && c.d && window.UWU && window.UWU.draw ? window.UWU.draw(c.d).replace('<svg ', '<svg class="rp-map" ') : ''; } catch (e) { return ''; } };
@@ -285,18 +285,18 @@
       const s = SEC[k], I = C.I[k] || [], st = C.st[k] || [], rep = I.filter(m => m.c >= 2).length; if (k === 'role' && !I.length && !st.length) return;
       D.push({ g: k, html: `<div class="tp-kick" style="color:${s[3]}">${s[0]} ${s[1]}${k === 'role' ? ' · ' + ({ T: '탱커', H: '힐러', D: '딜러' }[C.role] || '') : ''}</div><h2 style="--c:${s[3]}">${esc(s[2])} <em class="rp-vd">${I.length ? rep ? `반복 실수 ${rep}개` : `한 번씩 ${I.length}개` : k === 'role' && st.some(([, b]) => parseInt(b) < 60) ? '②·③에서 봄' : '깔끔'}</em></h2>
         ${I.length <= 2 ? splitBody(k, s, I, st) : `${st.length ? `<div class="rp-st">${st.slice(0, 4).map(([a, b]) => `<div><b>${esc(b)}</b><span>${esc(a)}</span></div>`).join('')}</div>` : ''}
-        ${I.length ? `<div class="rp-it">${I.slice(0, 5).map(m => `<div class="${m.c >= 2 ? 'rep' : ''}" style="--c:${s[3]}"><b>${m.c}<small>/${N}</small></b><p>${esc(m.title)}</p>${chipsP(m.tries, 8)}</div>`).join('')}</div>${I.length > 5 ? `<p class="tp-line" style="opacity:.65;margin-top:calc(1*var(--u))">그 밖에 ${I.length - 5}개는 장기집중반 페이지에서</p>` : ''}` : k === 'role' && st.some(([, b]) => parseInt(b) < 60) ? `<p class="tp-line">낮은 항목은 ②외생기·③딜사이클 장에서 판·시간까지 자세히 봤어요 — 여기선 비율만</p>` : `<div class="tp-goodw">${J ? J('참 잘했어요', '이대로만!', 'big') : ''}<p class="tp-big">이 릴에서 ${esc(s[1].slice(2))} 실수 없음</p></div>`}`}` });
+        ${I.length ? `<div class="rp-it">${I.slice(0, 5).map(m => `<div class="${m.c >= 2 ? 'rep' : ''}" style="--c:${s[3]}"><b>${m.c}<small>/${N}</small></b><p>${esc(m.title)}</p>${chipsP(m.tries, 8)}</div>`).join('')}</div>${I.length > 5 ? `<p class="tp-line" style="opacity:.65;margin-top:calc(1*var(--u))">그 밖에 ${I.length - 5}개는 장기집중반 페이지에서</p>` : ''}` : k === 'role' && st.some(([, b]) => parseInt(b) < 60) ? `<p class="tp-line">낮은 항목은 ②외생기·③딜사이클 장에서 판·시간까지 자세히 봤어요 — 여기선 비율만</p>` : `<div class="tp-goodw">${J ? J('참 잘했어요', '이대로만!', 'big') : ''}<p class="tp-big">이번 공략에서 ${esc(s[1].slice(2))} 실수 없음</p></div>`}`}` });
     });
     // 4. 잘한 점 · 초반 vs 후반 · 체크
     D.push({ g: 'good', html: `<div class="tp-kick" style="color:#1f8a55">👍 꾸준히 잘한 것</div><h2>이건 그대로 유지</h2>${C.good.length ? `<ul class="rp-good">${C.good.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${J ? J('참 잘했어요', '이대로만!', 'corner') : ''}` : '<p class="tp-line">아직 매 판 꾸준했던 강점이 안 보임 — 숙제 하나씩 고치면 여기로 옮겨 옴</p>'}` });
-    D.push({ g: 'trend', html: `<div class="tp-kick">🔁 초반 vs 후반</div><h2>이 릴 안에서 나아졌나</h2>${trendSlide(L)}` });
-    D.push({ g: 'end', cls: 'tp-end', html: `<button type="button" class="tp-esc" data-tpx><span>나가려면</span><kbd>Esc</kbd></button><div class="tp-kick">다음 릴 전에</div><h2>✅ 다음 릴 숙제</h2>${HW.length ? `<div class="tu-check tp-ck rp-ck"><p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️</p>${ckHtml(HW, done)}</div>` : `<div class="tp-goodw">${J ? J('참 잘했어요', '이대로만!', 'big') : ''}<p class="tp-big">숙제 없음 — 다음 릴도 이대로!</p></div>`}` });
+    D.push({ g: 'trend', html: `<div class="tp-kick">🔁 초반 vs 후반</div><h2>이번 공략 안에서 나아졌나</h2>${trendSlide(L)}` });
+    D.push({ g: 'end', cls: 'tp-end', html: `<button type="button" class="tp-esc" data-tpx><span>나가려면</span><kbd>Esc</kbd></button><div class="tp-kick">다음 공략 전에</div><h2>✅ 다음 공략 숙제</h2>${HW.length ? `<div class="tu-check tp-ck rp-ck"><p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️</p>${ckHtml(HW, done)}</div>` : `<div class="tp-goodw">${J ? J('참 잘했어요', '이대로만!', 'big') : ''}<p class="tp-big">숙제 없음 — 다음 릴도 이대로!</p></div>`}` });
     // 순서표 (표지 바로 뒤) + 왼쪽 메뉴
-    const NM = { hw: ['릴 숙제 TOP' + HW.length, '#d6113f', '여러 판에서 반복된 큰 것부터'], mech: ['① 기믹', SEC.mech[3]], mit: ['② 외생기', SEC.mit[3]], rot: ['③ 딜사이클', SEC.rot[3]], live: ['④ 생존', SEC.live[3]], role: ['⑤ 역할', SEC.role[3]], good: ['👍 잘한 점', '#1f8a55', '그대로 유지할 것'], trend: ['초반 vs 후반', '#7b4fd6', '릴 안에서 나아졌나'], end: ['다음 릴 숙제', '#7b4fd6', '체크하고 다음 릴로'] };
+    const NM = { hw: ['공략 숙제 TOP' + HW.length, '#d6113f', '여러 판에서 반복된 큰 것부터'], mech: ['① 기믹', SEC.mech[3]], mit: ['② 외생기', SEC.mit[3]], rot: ['③ 딜사이클', SEC.rot[3]], live: ['④ 생존', SEC.live[3]], role: ['⑤ 역할', SEC.role[3]], good: ['👍 잘한 점', '#1f8a55', '그대로 유지할 것'], trend: ['초반 vs 후반', '#7b4fd6', '릴 안에서 나아졌나'], end: ['다음 릴 숙제', '#7b4fd6', '체크하고 다음 릴로'] };
     const G = []; D.forEach((d, i) => { if (i <= c0) return; const last = G[G.length - 1]; if (last && last.id === d.g) { last.to = i; return; } const nm = NM[d.g]; G.push({ id: d.g, from: i, to: i, step: nm[0], c: nm[1], what: nm[2] || ((C.I[d.g] || []).length ? `${(C.I[d.g] || []).length}개 · 제일 많이: ${C.I[d.g][0].title}` : '실수 없음') }); });
     G.forEach(g => { g.sl = g.from + 2 + (g.to > g.from ? '–' + (g.to + 2) : ''); g.jump = g.from + 1; });
     D.G = G; D.side0 = c0 + 2;
-    D.splice(c0 + 1, 0, { cls: 'tp-fo', html: `<div class="tp-kick">이 릴 피드백 순서</div><h2>${G.length}단계로 같이 볼게요</h2><ol class="tp-fo2" style="--rows:${Math.ceil(G.length / 2)}">${G.map((g, k) => `<li data-jump="${g.jump}" style="--c:${g.c}" title="눌러서 바로 가기"><em>${k + 1}</em><div><b>${esc(g.step)}</b><span>${esc(g.what)}</span></div><small>${g.sl}장</small></li>`).join('')}</ol><p class="tp-sub" style="color:#8a8796;font-weight:600">다음 장부터는 왼쪽 메뉴에서 골라서 바로 갈 수 있어요 · ▶ 판 번호를 누르면 그 장면 리플레이</p>` });
+    D.splice(c0 + 1, 0, { cls: 'tp-fo', html: `<div class="tp-kick">이번 공략 피드백 순서</div><h2>${G.length}단계로 같이 볼게요</h2><ol class="tp-fo2" style="--rows:${Math.ceil(G.length / 2)}">${G.map((g, k) => `<li data-jump="${g.jump}" style="--c:${g.c}" title="눌러서 바로 가기"><em>${k + 1}</em><div><b>${esc(g.step)}</b><span>${esc(g.what)}</span></div><small>${g.sl}장</small></li>`).join('')}</ol><p class="tp-sub" style="color:#8a8796;font-weight:600">다음 장부터는 왼쪽 메뉴에서 골라서 바로 갈 수 있어요 · ▶ 판 번호를 누르면 그 장면 리플레이</p>` });
     return D;
   }
   async function rlReplay(S, b) {

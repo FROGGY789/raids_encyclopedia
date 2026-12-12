@@ -646,7 +646,7 @@
     const H = history(S, R), done = ckDone(S, R), n = R.top.filter(h => done.has(h.key)).length;
     return `<section class="tu-check"><h3>오늘의 숙제 <small>다음 트라이 전에 이것만</small></h3>
       ${R.top.length ? `<p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${ckCnt(n, R.top.length)}</span></p>` + ckItems(R, done) + `<p class="meta" style="margin:6px 0 0">${ckNote()}</p>` : '<p class="meta">숙제가 없어요.</p>'}
-      <h4>지난 판 숙제 <span class="meta">같은 릴 바로 앞 트라이${H.n ? `(${H.n}트)` : ''}의 숙제 TOP3 · 이 판 기록으로 판정</span></h4>
+      <h4>지난 판 숙제 <span class="meta">바로 앞 트라이${H.n ? `(${H.n}트)` : ''}의 숙제 TOP3 · 이 판 기록으로 판정</span></h4>
       <div class="tu-prevw">${H.st === 'ok' ? `<ul class="tu-prev">${H.items.map(x => `<li class="${x.fixed ? 'ok' : 'no'}">${x.fixed ? '✔ 고쳤어요' : '✘ 또 나왔어요'} — ${U.esc(x.t)}</li>`).join('')}</ul>` : `<p class="meta">${prevMsg(H)}</p>`}</div></section>`;
   }
 
@@ -920,7 +920,7 @@
   const ensureCss = () => { if (!document.getElementById('tu-css')) { const st = document.createElement('style'); st.id = 'tu-css'; st.textContent = CSS; document.head.appendChild(st); } };
   // 여는 장: 단기속성반·장기집중반 공통 표지
   function opener(kind, me, job, zone, meta) {
-    const L = kind === 'long' ? ['📚', '장기집중반', '그날 릴 전체를 한 사람 기준으로'] : ['⚡', '단기속성반', '이 트라이 한 판을 장면별로'];
+    const L = kind === 'long' ? ['📚', '장기집중반', '그날 공략 전체를 한 사람 기준으로'] : ['⚡', '단기속성반', '이 트라이 한 판을 장면별로'];
     return { cls: 'tp-open', html: `<div class="tpo"><i class="tpo-r r1"></i><i class="tpo-r r2"></i><i class="tpo-r r3"></i>
       <div class="tpo-c"><div class="tpo-k">1:1 과외</div><h1 class="tpo-t"><span>${L[0]}</span>${L[1]}</h1><p class="tpo-s">${L[2]}</p>
       <div class="tpo-who"><b>${U.esc(me)}</b><em>${U.esc(job)}</em></div><p class="tpo-m">${U.esc(zone)}${meta ? ` · ${U.esc(meta)}` : ''}</p></div>
