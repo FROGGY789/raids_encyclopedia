@@ -1486,20 +1486,37 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const MITS = (seq && seq.length && meta && window.JamMit && window.JamMit.mitSteps) ? window.JamMit.mitSteps(meta.key, seq, window.JAM_JOBS || null) : {};
     if (seq && seq.length) {
       seq.forEach((f, si) => {
-        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mvAfter: f.mvAfter, face: f.face, tint: f.tint, zap: f.zap, mit: MITS[si + 1] || null, tilt: f.tilt, hop: f.hop, uface: f.uface, pface: f.pface, sqi: si + 1 });
+        STEPS.push({ name: String(STEPS.length + 1), cap: strip(f.s || ''), dur: f.dur || (f.cast ? 2 : 1.3), cast: f.cast ? { boss: f.by || bossName, name: koCast(f.cast, meta && meta.c) } : null, aggro: f.aggro, tg: f.tg, mk: f.mk, mkc: f.mkc, mvAfter: f.mvAfter === true || undefined, face: f.face, tint: f.tint, zap: f.zap, mit: MITS[si + 1] || null, tilt: f.tilt, hop: f.hop && typeof f.hop === 'object' ? (+f.hop.h || 28) : f.hop, hopPath: !!(f.hop && typeof f.hop === 'object' && f.hop.path), uface: f.uface, pface: f.pface, sqi: si + 1 });
         extend();
         const i = STEPS.length - 1;
         if (f.mv && f.mv['*'] === 'home') pawnsE.forEach(e => { e.pos[i] = e.p0; });
         if (f.bm && f.bm['*'] === 'home') unitsE.forEach(e => { e.upos[i] = e.home; });
-        Object.entries(f.mv || {}).forEach(([role, v]) => {
-          const e = pawnsE.find(x => x.role === role); if (!e || v === 'home') return;
-          if (Array.isArray(v) && v.length > 1 && (Array.isArray(v[0]) || (v[0] && v[0].at))) { // 여러 지점 거쳐 걷기: [[x,y],[x,y],...]
-            const pts = v.map(p => !Array.isArray(p) && p.at ? at(p) : xy(p)); e.pos[i] = pts[pts.length - 1]; e.paths[i] = [e.pos[i - 1], ...pts]; return; }
-          e.pos[i] = !Array.isArray(v) && v.at ? at(v) : xy(v);
+        // 걷는 때 · 모양 (17-d): mvAfter:true = 사람 전원이 시전 뒤(45%)에 · mvAfter:['T2', '전령'] = 적힌 사람 · 유닛만 시전 뒤에 · bmAfter:true = 보스 · 쫄 전원이 시전 뒤에
+        //   mv:{T1:{to:자리 | [[x,y],…], dl:출발(0~1), end:도착(0~1), slide:1(빙판: 걷지 않고 고른 빠르기로 미끄러짐), hop:높이(포물선 · 여러 지점이면 마지막 구간만), split:n(앞 n 구간은 시전 전, 나머지는 시전 뒤)}}
+        //   step slide:1 = 그 단계 mv 전원 미끄러짐 · step hop:{h:28, path:1} = 여러 지점 걷기도 마지막 구간을 뛰어 넘음
+        //   bm:{'보스':{to:자리, dl:0.6, end, leap:1(포물선으로 뛰어 내려찍음 = fly jump · h:높이), tp:1(순간이동: 옛 자리에서 사라지고 새 자리에 번쩍 나타남 · c:빛 색)}}
+        const MVA = Array.isArray(f.mvAfter) ? f.mvAfter.map(String) : null, isLate = k => !!(MVA && (MVA.includes(k) || MVA.includes(String(k).replace(/#\d+$/, ''))));
+        const optOf = v => v && typeof v === 'object' && !Array.isArray(v) && v.to !== undefined ? v : null;
+        const twin = (O, late, slide) => { const t0 = Math.min(0.95, O && O.dl != null ? clamp01(+O.dl) : late ? 0.45 : slide ? 0.1 : 0);
+          const t1 = O && O.end != null ? Math.max(t0 + 0.05, Math.min(1, +O.end)) : slide ? Math.min(1, t0 + 0.5) : 1; return { t0, t1 }; };
+        const isPathV = v => Array.isArray(v) && v.length > 1 && (Array.isArray(v[0]) || (v[0] && v[0].at));
+        const ptE = new Map(), utE = new Map(), leapE = new Map(), tpE = new Map();
+        Object.entries(f.mv || {}).forEach(([role, v0]) => {
+          const e = pawnsE.find(x => x.role === role); if (!e || v0 === 'home') return; const O = optOf(v0), v = O ? O.to : v0; if (v == null || v === 'home') return;
+          if (isPathV(v)) { // 여러 지점 거쳐 걷기: [[x,y],[x,y],...]
+            const pts = v.map(p => !Array.isArray(p) && p.at ? at(p) : xy(p)); e.pos[i] = pts[pts.length - 1]; e.paths[i] = [e.pos[i - 1], ...pts]; }
+          else e.pos[i] = !Array.isArray(v) && v.at ? at(v) : xy(v);
+          const late = isLate(role), slide = O && O.slide != null ? !!+O.slide : !!f.slide;
+          if (O || late || slide) ptE.set(e, Object.assign(twin(O, late && !(O && O.dl != null), slide), { slide, hop: O && O.hop ? (O.hop === true ? 28 : +O.hop || 28) : 0, split: O && O.split ? Math.max(1, Math.round(+O.split)) : 0 }));
         });
-        Object.entries(f.bm || {}).forEach(([k, v]) => { const e = k !== '*' && unitBy(k); if (!e) return;
-          if (Array.isArray(v) && v.length > 1 && (Array.isArray(v[0]) || (v[0] && v[0].at))) { const pts = v.map(p => !Array.isArray(p) && p.at ? at(p) : xy(p)); e.upos[i] = pts[pts.length - 1]; (e.upaths || (e.upaths = []))[i] = [e.upos[i - 1], ...pts]; return; }
-          e.upos[i] = !Array.isArray(v) && v.at ? at(v) : xy(v); });
+        Object.entries(f.bm || {}).forEach(([k, v0]) => { const e = k !== '*' && unitBy(k); if (!e) return; const O = optOf(v0), v = O ? O.to : v0; if (v == null) return;
+          if (isPathV(v)) { const pts = v.map(p => !Array.isArray(p) && p.at ? at(p) : xy(p)); e.upos[i] = pts[pts.length - 1]; (e.upaths || (e.upaths = []))[i] = [e.upos[i - 1], ...pts]; }
+          else { e.upos[i] = !Array.isArray(v) && v.at ? at(v) : xy(v); if (e.upaths) e.upaths[i] = undefined; }
+          const late = isLate(k) || f.bmAfter === true, tw = twin(O, late && !(O && O.dl != null), false);
+          if (O && +O.leap) { leapE.set(e, { m: 'jump', h: O.h, dl: tw.t0 > 0 ? tw.t0 : null }); if (e.upaths) e.upaths[i] = undefined; }
+          else if (O && +O.tp) { tpE.set(e, { t: O.dl != null ? tw.t0 : late ? 0.5 : f.cast ? 0.45 : 0.25, c: O.c || '#c9a8ff' }); if (e.upaths) e.upaths[i] = undefined; }
+          else if (O || late) utE.set(e, tw); });
+        if (ptE.size) STEPS[i].ptE = ptE; if (utE.size) STEPS[i].utE = utE;
         // 쫓아가는 구슬 · 쫄: chase:{'어둠의 에테르':'D3', '투기탄#2':{to:'D2', k:0.5, gap:6}} → 그 단계 동안 대상(롤 · 유닛)의 지금 자리를 따라가 옆(gap, 기본 4)에서 멈춤
         //   k = 남은 거리 중 얼마나 따라붙나(0~1, 기본 1 = 끝까지 · 0.4 = 느려서 반도 못 옴)
         if (f.chase) { const chs = [];
@@ -1517,8 +1534,13 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             c.m = String(c.m || (c.to != null ? 'jump' : 'down'));
             if (c.to != null) { const pe = typeof c.to === 'string' && pawnsE.find(x => x.role === c.to), ue = !pe && typeof c.to === 'string' && unitBy(c.to), q = pe ? pe.pos[i] : ue ? ue.upos[i] : ptOf(c.to);
               if (q) { const a = e.upos[i - 1], L = Math.hypot(q[0] - a[0], q[1] - a[1]), gp = Math.min(L, +c.gap || 0); e.upos[i] = L > 1e-6 ? [q[0] - (q[0] - a[0]) / L * gp, q[1] - (q[1] - a[1]) / L * gp] : q; if (e.upaths) e.upaths[i] = undefined; } }
+            if (c.dl == null && isLate(k) && c.m === 'jump') c.dl = 0.45;
+            if (c.m === 'blink') { tpE.set(e, { t: c.dl != null ? Math.min(0.75, clamp01(+c.dl)) : isLate(k) ? 0.5 : f.cast ? 0.45 : 0.25, c: c.c || '#c9a8ff' }); if (e.upaths) e.upaths[i] = undefined; return; } // 순간이동(blink)
             fm.set(e, c); });
           if (fm.size) STEPS[i].flyE = fm; }
+        // bm {to, leap:1} = fly jump 과 같음 (fly 로 직접 준 게 있으면 그쪽이 먼저)
+        if (leapE.size) { const fm = STEPS[i].flyE || new Map(); leapE.forEach((c, e) => { if (!fm.has(e)) fm.set(e, c); }); if (fm.size) STEPS[i].flyE = fm; }
+        if (tpE.size) { tpE.forEach((T0, e) => { T0.A = e.upos[i - 1]; T0.B = e.upos[i]; T0.t = Math.min(0.62, T0.t); }); STEPS[i].tpE = tpE; }
         // 넉백: kb:{from:'라바나'|'T1'|[x,y](기본 = 그 단계 시전자 · 없으면 보스), d:20(음수 = 끌어당김), who:['D1',…](기본 전원), r:반경(이 안의 사람만),
         //   dir:각도(시작점 대신 한 방향으로), wall:true(기본 · 가장자리에서 멈춤) | false(그대로 밀려 나감) | 숫자(멈출 반경), t:밀리기 시작하는 때(0~1)}
         //   mv 가 같이 있으면 먼저 걸어간 자리에서 밀림 · 배열 [{…},{…}] 이면 차례로 두 번 밀림. 손으로 끝 자리를 적지 않아도 됨
@@ -1564,12 +1586,23 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         // 돌진: dash:{'트윈타니아#2': 대상} — 대상 = 'T1'(롤) | '유닛' | [x,y] | {at:[각도,거리]} |
         //   {to:대상, from:먼저 설 자리(그 자리로 옮겨 간 뒤 돌진), gap:대상 앞에서 멈춤, over:지나쳐 더 감, t:출발(0~1), w:자국 폭, c:자국 색}
         //   → 출발 직전 웅크렸다 일직선으로 빠르게 미끄러짐 · 지나간 길이 띠로 잠깐 남았다 사라짐 (bm 으로 끝 자리를 따로 안 적어도 됨)
+        //   dl = t 와 같음 · mvAfter 에 유닛 이름이 있으면 시전 뒤(0.5)에 출발
+        //   여러 번 돌진: dash:{'넬':[{to:'D1', t:0}, {to:'H1', t:0.3}, {to:'T1', t:0.6}]} → 한 단계 안에서 차례로 (앞 돌진 끝 자리에서 다음 출발 · t 를 빼면 고르게 나눔)
         if (f.dash) { const dm = new Map();
-          Object.entries(f.dash).forEach(([k, v]) => { const e = unitBy(k); if (!e) return; const c = v && typeof v === 'object' && !Array.isArray(v) && !v.at && !v.xy ? Object.assign({}, v) : { to: v };
-            const A = c.from != null ? spot(c.from) : e.upos[i - 1], q = spot(c.to); if (!A || !q) return;
-            const L = Math.hypot(q[0] - A[0], q[1] - A[1]); if (L < 1e-6) return; const ux = (q[0] - A[0]) / L, uy = (q[1] - A[1]) / L, d = Math.max(0, L - (+c.gap || 0) + (+c.over || 0));
-            e.upos[i] = [A[0] + ux * d, A[1] + uy * d]; if (e.upaths) e.upaths[i] = undefined;
-            dm.set(e, { A, B: e.upos[i], pre: c.from != null ? e.upos[i - 1] : null, t: Math.min(0.75, c.t != null ? clamp01(+c.t) : f.cast ? 0.5 : 0.3), w: c.w != null ? +c.w : null, c: c.c || '#ff8a4a' }); });
+          const isLegs = v => Array.isArray(v) && v.length > 0 && v.every(x => x && typeof x === 'object' && !Array.isArray(x) && x.to != null);
+          Object.entries(f.dash).forEach(([k, v]) => { const e = unitBy(k); if (!e) return;
+            const tDef = isLate(k) ? 0.5 : f.cast ? 0.5 : 0.3, tOf = c => c.t != null ? clamp01(+c.t) : c.dl != null ? clamp01(+c.dl) : null;
+            const leg = (c, A0, tt) => { const A = c.from != null ? spot(c.from) : A0, q = spot(c.to); if (!A || !q) return null;
+              const L = Math.hypot(q[0] - A[0], q[1] - A[1]); if (L < 1e-6) return null; const ux = (q[0] - A[0]) / L, uy = (q[1] - A[1]) / L, d = Math.max(0, L - (+c.gap || 0) + (+c.over || 0));
+              return { A, B: [A[0] + ux * d, A[1] + uy * d], pre: c.from != null ? A0 : null, t: Math.min(0.78, tt), w: c.w != null ? +c.w : null, c: c.c || '#ff8a4a' }; };
+            if (isLegs(v)) { const n = v.length, t0 = tOf(v[0]) != null ? tOf(v[0]) : f.cast || isLate(k) ? 0.4 : 0.08, gap = n > 1 ? Math.min(0.25, Math.max(0.12, (0.78 - t0) / (n - 1))) : 0;
+              let A0 = e.upos[i - 1], last = -1; const legs = [];
+              v.forEach((c, j) => { let tt = tOf(c) != null ? tOf(c) : t0 + j * gap; tt = Math.max(tt, last + 0.1); const D = leg(c, A0, tt); if (!D) return; legs.push(D); A0 = D.B; last = D.t; });
+              if (!legs.length) return; e.upos[i] = legs[legs.length - 1].B; if (e.upaths) e.upaths[i] = undefined;
+              dm.set(e, Object.assign({}, legs[0], { B: e.upos[i], legs })); return; }
+            const c = v && typeof v === 'object' && !Array.isArray(v) && !v.at && !v.xy ? Object.assign({}, v) : { to: v };
+            const D = leg(c, e.upos[i - 1], tOf(c) != null ? tOf(c) : tDef); if (!D) return; D.t = Math.min(0.75, D.t);
+            e.upos[i] = D.B; if (e.upaths) e.upaths[i] = undefined; dm.set(e, D); });
           if (dm.size) STEPS[i].dashE = dm; }
         // 여러 번 맞음: hits:3 | {n:3, on:'*'(기본 전원) | ['T1'] | '유닛' | [x,y], c:색, t:첫 타(0~1), gap:다음 타까지(0.12)}
         //   → 「×3」 배지(시전 막대 아래) + 맞을 때마다 대상 둘레가 번쩍 · 화면 가장자리도 번쩍
@@ -1707,9 +1740,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         const r = Math.max(6, Math.min(26, ((items[e.idx] || {}).r || 11) * 1.1)), sh = new T.Mesh(track(new T.CircleGeometry(r, 40)), track(new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false })));
         sh.rotation.x = -Math.PI / 2; sh.visible = false; sh.renderOrder = 3; G.zones.add(sh); FLYU.push({ e, mats, op: [], sh, r }); }); }
     // 돌진 자국(dash): 단계 · 유닛마다 띠 하나 (지나간 길을 따라 늘어났다가 옅어짐)
-    STEPS.forEach(x => { if (x.dashE) x.dashE.forEach((D, e) => { const w = D.w || Math.max(8, Math.min(28, ((items[e.idx] || {}).r || 11) * 1.5));
+    STEPS.forEach(x => { if (x.dashE) x.dashE.forEach((D0, e) => (D0.legs || [D0]).forEach(D => { const w = D.w || Math.max(8, Math.min(28, ((items[e.idx] || {}).r || 11) * 1.5));
       const m = new T.Mesh(track(new T.PlaneGeometry(1, 1).translate(0, 0.5, 0)), track(new T.MeshBasicMaterial({ color: D.c, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })));
-      m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.rotation.y = Math.atan2(D.B[0] - D.A[0], D.B[1] - D.A[1]); m.scale.set(w, 1, 1); m.visible = false; m.renderOrder = 3; G.zones.add(m); D.trail = m; }); });
+      m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.rotation.y = Math.atan2(D.B[0] - D.A[0], D.B[1] - D.A[1]); m.scale.set(w, 1, 1); m.visible = false; m.renderOrder = 3; G.zones.add(m); D.trail = m; })); });
+    // 순간이동(tp · blink): 옛 자리 · 새 자리에 빛기둥 + 바닥 고리 (단계 · 유닛마다 한 벌)
+    STEPS.forEach(x => { if (x.tpE) x.tpE.forEach((P0, e) => { const r = Math.max(6, Math.min(24, ((items[e.idx] || {}).r || 11) * 0.9)), col = resolveColor(P0.c).hex;
+      P0.fx = [0, 1].map(() => { const g = new T.Group(), AB = op => track(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }));
+        const col1 = new T.Mesh(track(new T.CylinderGeometry(r * 0.7, r, 90, 28, 1, true).translate(0, 45, 0)), AB(0.5)), ring = new T.Mesh(track(new T.RingGeometry(r * 0.8, r * 1.15, 48)), AB(0.8));
+        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.6; g.add(col1, ring); g.userData.parts = [col1, ring]; g.visible = false; g.renderOrder = 6; G.zones.add(g); return g; }); }); });
     const airAt = (e, k) => { let s = null; for (let j = 0; j <= Math.min(k, STEPS.length - 1); j++) { const c = STEPS[j] && STEPS[j].flyE && STEPS[j].flyE.get(e); if (c) s = c.m === 'up' ? 'gone' : c.m === 'hover' ? 'hover' : null; } return s; };
     let LAST = STEPS.length - 1, FIRST_SEQ = 2;
     // 항목에 step:N 이 있으면 그 단계(1부터)에서 나타남. 예) 장판이 깔린 뒤 생기는 회오리
@@ -1772,7 +1810,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const ROLEW = { '탱커': ['T1', 'T2'], '힐러': ['H1', 'H2'], '근딜': ['D1', 'D2'], '원딜': ['D3', 'D4'], '딜러': ['D1', 'D2', 'D3', 'D4'], 'MT': ['T1'], 'ST': ['T2'] };
       // 화면이 하나도 안 바뀌는 장면(이동·보스 이동·시전·새로 생기거나 사라지는 것 없음)도 그 줄을 강조로 보여 줌
       const moved = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5;
-      const changed = k => !!(STEPS[k].cast || STEPS[k].flyE || STEPS[k].kbP || STEPS[k].boltS || STEPS[k].dashE || STEPS[k].hitsS || STEPS[k].downE || STEPS[k].upE || STEPS[k].eatE || STEPS[k].formE || STEPS[k].domeS || STEPS[k].brkS || STEPS[k].rideE || STEPS[k].beamS || STEPS[k].partE || STEPS[k].coilS || STEPS[k].pfE || STEPS[k].rcE || STEPS[k].szE || STEPS[k].spinE || STEPS[k].poseE || STEPS[k].idleE || (STEPS[k].formE && [...STEPS[k].formE.values()].some(F => F.lb != null)) || pawnsE.some(e => moved(e.pos[k], e.pos[k - 1]) || e.paths[k]) || unitsE.some(e => moved(e.upos[k], e.upos[k - 1])) || ENT.some(e => e.at === k || e.goneAt === k || (e.pass && e.pass.some(p => p.at === k))));
+      const changed = k => !!(STEPS[k].cast || STEPS[k].flyE || STEPS[k].kbP || STEPS[k].boltS || STEPS[k].dashE || STEPS[k].tpE || STEPS[k].hitsS || STEPS[k].downE || STEPS[k].upE || STEPS[k].eatE || STEPS[k].formE || STEPS[k].domeS || STEPS[k].brkS || STEPS[k].rideE || STEPS[k].beamS || STEPS[k].partE || STEPS[k].coilS || STEPS[k].pfE || STEPS[k].rcE || STEPS[k].szE || STEPS[k].spinE || STEPS[k].poseE || STEPS[k].idleE || (STEPS[k].formE && [...STEPS[k].formE.values()].some(F => F.lb != null)) || pawnsE.some(e => moved(e.pos[k], e.pos[k - 1]) || e.paths[k]) || unitsE.some(e => moved(e.upos[k], e.upos[k - 1])) || ENT.some(e => e.at === k || e.goneAt === k || (e.pass && e.pass.some(p => p.at === k))));
       for (let k = 1; k <= LAST; k++) if (STEPS[k].emph == null && !changed(k)) { const li = LINEMAP.indexOf(k); if (li >= 0) STEPS[k].emph = li; }
       STEPS.forEach((x, k) => {
         const li = x.emph != null ? x.emph : null; if (li == null) return;
@@ -1803,9 +1841,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     { const JW = /강하|점프|도약|뛰어|내려찍|착지|날아올|뛰어내/, lineOf = k => { const li = LINEMAP.length ? LINEMAP.indexOf(k) : -1; return li >= 0 ? htmlText(String(LINES0[li] || '')) : String(STEPS[k] && STEPS[k].cap || ''); };
       unitsE.forEach(e => { e.jumps = new Set(); for (let k = 1; k < STEPS.length; k++) { const a = e.upos[k - 1], b = e.upos[k]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) continue; if (STEPS[k].flyE && STEPS[k].flyE.has(e)) continue; // fly 로 직접 준 단계는 아래 날기 연출이 맡음
         if (STEPS[k].dashE && STEPS[k].dashE.has(e)) continue; // 돌진(dash)도 따로 그림
+        if (STEPS[k].tpE && STEPS[k].tpE.has(e)) continue; // 순간이동(tp)도 따로 그림
         const cn = (STEPS[k].cast && STEPS[k].cast.name) || '', M = window.JAM_MECH, fk = cn && M && M.fallKind ? M.fallKind(setKeyNow(), cn) : '', t = lineOf(k) + ' ' + cn; if (JW.test(t) || fk === 'leap' || fk === 'dive') e.jumps.add(k); } });
       // 점프 기술인데 공략에 이동이 없으면(대지 붕괴 · 공중 도약 · 슈퍼 점프 …): 시전자가 제자리에서 높이 뛰었다 쿵
-      { const M = window.JAM_MECH; if (M && M.fallKind) for (let k = 0; k < STEPS.length; k++) { const c = STEPS[k] && STEPS[k].cast; if (!c || !c.name) continue; const fk = M.fallKind(setKeyNow(), c.name); if (fk !== 'leap' && fk !== 'dive') continue; if (STEPS[k].flyE || STEPS[k].dashE) continue;
+      { const M = window.JAM_MECH; if (M && M.fallKind) for (let k = 0; k < STEPS.length; k++) { const c = STEPS[k] && STEPS[k].cast; if (!c || !c.name) continue; const fk = M.fallKind(setKeyNow(), c.name); if (fk !== 'leap' && fk !== 'dive') continue; if (STEPS[k].flyE || STEPS[k].dashE || STEPS[k].tpE) continue;
           if (unitsE.some(e => e.jumps && (e.jumps.has(k) || e.jumps.has(k + 1)))) continue;
           const nm = String(c.boss || (() => { try { const st = (window.JamNotes.sets || []).find(x => x.key === setKeyNow()); return (st && st.raid) || ''; } catch (er) { return ''; } })()).replace(/#\d+$/, ''), nmOf = e => strip(String((items[e.idx] || {}).b || '')).replace(/#\d+$/, '');
           const u = unitsE.find(e => nm && nmOf(e) === nm) || unitsE.find(e => (items[e.idx] || {}).b && ((items[e.idx] || {}).r || 11) >= 9); if (u) { (u.hops = u.hops || new Set()).add(k); continue; }
@@ -1898,6 +1937,15 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         d -= seg[k];
       }
     }
+    // 걷는 때 · 모양(ptE): t0~t1 사이에만 움직임 · slide = 고른 빠르기(빙판) · split = 앞 n 구간은 시전 전(~0.4) · 나머지는 시전 뒤(0.55~)
+    //   돌려주는 s = 길 전체에서 지금 몇 %까지 왔나(뛰어넘기 높이 계산용)
+    function ptMove(e, i, PT, u) { const uu = u == null ? 1 : u, P = e.paths[i] || [e.pos[i - 1], e.pos[i]], ez = k => PT.slide ? k : easeIO(k), win = (a, b) => clamp01((uu - a) / Math.max(0.05, b - a));
+      const lenOf = Q => { let t = 0; for (let k = 1; k < Q.length; k++) t += Math.hypot(Q[k][0] - Q[k - 1][0], Q[k][1] - Q[k - 1][1]); return t; };
+      if (PT.split && P.length > PT.split + 1) { const A = P.slice(0, PT.split + 1), B = P.slice(PT.split), la = lenOf(A), lb = lenOf(B), tot = la + lb || 1;
+        const m1 = Math.max(PT.t0 + 0.05, 0.4), m2 = Math.min(Math.max(0.55, m1 + 0.05), PT.t1 - 0.05);
+        if (uu < m2) { const k = ez(win(PT.t0, m1)); return { q: alongPath(A, k), s: k * la / tot }; }
+        const k = ez(win(m2, PT.t1)); return { q: alongPath(B, k), s: (la + k * lb) / tot }; }
+      const k = ez(win(PT.t0, PT.t1)); return { q: alongPath(P, k), s: k }; }
     let KBRING = null; // 넉백 시작점에서 퍼지는 고리(하나를 다시 씀)
     // 번개 · 빛기둥(bolt): 단계 안 시간 u 로만 정해짐 → 느린 재생 · 뒤로 가기 · 다시 보기에도 같은 모습. 물체는 모아 두고 다시 씀
     const BOLTP = [], BOLT_H = 150;
@@ -2096,9 +2144,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (e.kind === 'pawn') {
           e.g.visible = v > 0 || !!e.carry;
           e.g.scale.setScalar(Math.max(0.001, i > 0 || e.carry ? 1 : backO(v)));
-          let q;
+          let q, PS = null; const PT = i > 0 && STEPS[i] && STEPS[i].ptE && STEPS[i].ptE.get(e);
           if (i === 0 && e.carry) { const f = easeIO(u); q = [e.carry[0] + (e.pos[0][0] - e.carry[0]) * f, e.carry[1] + (e.pos[0][1] - e.carry[1]) * f]; }
           else if (i === 0) q = e.pos[0];
+          else if (PT) { const M = ptMove(e, i, PT, u); q = M.q; PS = M.s; }
           else if (e.paths[i]) q = alongPath(e.paths[i], easeIO(STEPS[i] && STEPS[i].mvAfter ? clamp01((u - 0.45) / 0.55) : u));
           else { const a = e.pos[i - 1], b = e.pos[i], f = easeIO(STEPS[i] && STEPS[i].mvAfter ? clamp01((u - 0.45) / 0.55) : u); q = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
           // 넉백(kb): t0 까지는 걸어가고(mv) → 그 자리에서 밀려 미끄러짐(빨리 출발해 서서히 멈춤) · 밀리는 동안 몸이 뒤로 젖혀짐
@@ -2109,8 +2158,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
               q = alongPath([KB.s, ...KB.pts], easeO(k)); e.g.rotation.z = dx / L * a; e.g.rotation.x = -dz / L * a; }
             e.g.userData.kbLean = 1; }
           else if (e.g.userData.kbLean) { e.g.rotation.x = e.g.rotation.z = 0; e.g.userData.kbLean = 0; }
-          { const hop = i > 0 && STEPS[i] && STEPS[i].hop && !(e.paths[i]) && !KB;
-            if (hop && (e.pos[i - 1][0] !== e.pos[i][0] || e.pos[i - 1][1] !== e.pos[i][1])) { // 점프대: 포물선으로 날아감
+          { const hop = i > 0 && STEPS[i] && STEPS[i].hop && !(e.paths[i]) && !KB && !PT, HP = !KB && PT ? (PT.hop || (STEPS[i].hop && (!e.paths[i] || STEPS[i].hopPath) ? (STEPS[i].hop === true ? 28 : +STEPS[i].hop || 28) : 0)) : !KB && i > 0 && e.paths[i] && STEPS[i] && STEPS[i].hopPath && STEPS[i].hop ? (STEPS[i].hop === true ? 28 : +STEPS[i].hop || 28) : 0;
+            if (HP && PS == null && e.paths[i]) { const M = ptMove(e, i, { t0: STEPS[i].mvAfter ? 0.45 : 0, t1: 1 }, u); PS = M.s; }
+            if (HP && (e.pos[i - 1][0] !== e.pos[i][0] || e.pos[i - 1][1] !== e.pos[i][1])) { // 뛰어넘기(17-d): 여러 지점 걷기면 마지막 구간에서만 포물선
+              const P = e.paths[i] || [e.pos[i - 1], e.pos[i]], n = P.length - 1, ls = []; let tot = 0; for (let k = 1; k <= n; k++) { const l = Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); ls.push(l); tot += l; }
+              const fs = tot > 0 ? (tot - ls[n - 1]) / tot : 0, sN = PS != null ? PS : easeIO(clamp01(((u == null ? 1 : u) - PT.t0) / Math.max(0.05, PT.t1 - PT.t0))), k2 = clamp01((sN - fs) / Math.max(1e-3, 1 - fs));
+              const a = P[n - 1], b = P[n], ya = heightAt(a[0], a[1]), yb = heightAt(b[0], b[1]), y = sN <= fs ? heightAt(q[0], q[1]) : ya + (yb - ya) * k2 + Math.sin(Math.PI * k2) * HP;
+              e.g.userData.hy = y; e.g.position.set(q[0], y, q[1]); }
+            else if (hop && (e.pos[i - 1][0] !== e.pos[i][0] || e.pos[i - 1][1] !== e.pos[i][1])) { // 점프대: 포물선으로 날아감
               const a = e.pos[i - 1], b = e.pos[i], f = easeIO(u), ya = heightAt(a[0], a[1]), yb = heightAt(b[0], b[1]);
               const y = ya + (yb - ya) * f + Math.sin(Math.PI * f) * (STEPS[i].hop === true ? 28 : STEPS[i].hop); e.g.userData.hy = y; e.g.position.set(q[0], y, q[1]);
             } else e.g.position.set(q[0], easeY(e.g, heightAt(q[0], q[1])), q[1]); }
@@ -2125,13 +2180,14 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
             e.g.userData.fy = y; if (e.fx === 'drop' && v >= 0.7 && !e.g.userData.thud) { e.g.userData.thud = 1; thud(e.g.position.x, e.g.position.z, ((items[e.idx] || {}).r || 0) >= 12 ? 1 : 0); }
             if (v < 0.7) e.g.userData.thud = 0;
           } else { e.g.visible = v > 0; e.g.scale.setScalar(Math.max(0.001, backO(v))); e.g.userData.fy = 0; }
+          const UT = i > 0 && STEPS[i] && STEPS[i].utE && STEPS[i].utE.get(e), uw = UT ? clamp01(((u == null ? 1 : u) - UT.t0) / Math.max(0.05, UT.t1 - UT.t0)) : u; // 걷는 때(bm dl · mvAfter)
           if (e.upos && i > 0 && e.jumps && e.jumps.has(i)) { // 뛰어올라 → 공중 → 쿵
-            const a = e.upos[i - 1], b = e.upos[i], f = clamp01(u / 0.8), h = Math.sin(Math.PI * f) * 70; e.g.position.set(a[0] + (b[0] - a[0]) * f, h, a[1] + (b[1] - a[1]) * f);
+            const a = e.upos[i - 1], b = e.upos[i], f = clamp01(uw / 0.8), h = Math.sin(Math.PI * f) * 70; e.g.position.set(a[0] + (b[0] - a[0]) * f, h, a[1] + (b[1] - a[1]) * f);
             e.g.scale.setScalar(1 + 0.25 * Math.sin(Math.PI * f));
             if (f >= 1 && e.g.userData.jl !== i) { e.g.userData.jl = i; thud(b[0], b[1], 1); }
             if (f < 1 && e.g.userData.jl === i) e.g.userData.jl = null; }
-          else if (e.upos && i > 0 && e.upaths && e.upaths[i]) { const q = alongPath(e.upaths[i], easeIO(u)); e.g.position.set(q[0], 0, q[1]); }
-          else if (e.upos && i > 0 && (e.upos[i] !== e.upos[i - 1])) { const a = e.upos[i - 1], b = e.upos[i], f = easeIO(u); e.g.position.set(a[0] + (b[0] - a[0]) * f, 0, a[1] + (b[1] - a[1]) * f); }
+          else if (e.upos && i > 0 && e.upaths && e.upaths[i]) { const q = alongPath(e.upaths[i], easeIO(uw)); e.g.position.set(q[0], 0, q[1]); }
+          else if (e.upos && i > 0 && (e.upos[i] !== e.upos[i - 1])) { const a = e.upos[i - 1], b = e.upos[i], f = easeIO(uw); e.g.position.set(a[0] + (b[0] - a[0]) * f, 0, a[1] + (b[1] - a[1]) * f); }
           else if (e.upos && (i > 0 || !e.carry)) e.g.position.set(e.upos[i][0], 0, e.upos[i][1]);
           { const hy = easeY(e.g, heightAt(e.g.position.x, e.g.position.z)); if (!(e.upos && i > 0 && e.jumps && e.jumps.has(i))) e.g.position.y = hy; else e.g.position.y += hy; }
           if (e.g.userData.fy) e.g.position.y += e.g.userData.fy;
@@ -2225,7 +2281,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         else if (sp && sp.m === 'down') { const f = clamp01((uu - 0.08) / 0.62), y0 = st0 === 'gone' ? 190 : st0 === 'hover' ? HH : 70; // 하늘에서 내려앉아 쿵
           if (st0 === 'gone') { g.position.x = b[0]; g.position.z = b[1]; } else setXZ(easeIO(f)); y = y0 * Math.pow(1 - f, 2); op = st0 === 'hover' ? 0.45 + 0.55 * f : 1; sc = st0 === 'gone' ? Math.max(0.001, Math.min(1, f * 4)) : 1; air = f < 1; land = f >= 1;
           if (i < e.at || (i === e.at && uu <= 0)) g.visible = false; else if (!(e.goneAt != null && i > e.goneAt)) g.visible = true; }
-        else if (sp && sp.m === 'jump') { const f = clamp01((uu - 0.08) / 0.72), L = Math.hypot(b[0] - a[0], b[1] - a[1]), Hj = sp.h != null ? +sp.h : Math.max(40, Math.min(110, L * 0.7)), y0 = st0 === 'hover' ? HH : 0; // 포물선으로 뛰어 내려찍음
+        else if (sp && sp.m === 'jump') { const j0 = sp.dl != null ? Math.min(0.8, clamp01(+sp.dl)) : 0.08, f = clamp01((uu - j0) / (sp.dl != null ? Math.max(0.15, Math.min(0.72, 0.97 - j0)) : 0.72)), L = Math.hypot(b[0] - a[0], b[1] - a[1]), Hj = sp.h != null ? +sp.h : Math.max(40, Math.min(110, L * 0.7)), y0 = st0 === 'hover' ? HH : 0; // 포물선으로 뛰어 내려찍음
           setXZ(f); y = y0 * (1 - f) + Math.sin(Math.PI * f) * Hj; sc = 1 + 0.18 * Math.sin(Math.PI * f); air = f > 0 && f < 1; land = f >= 1; }
         else if (st === 'gone') { if (i > 0) g.visible = false; }
         else if (st === 'hover') { y = HH + (REDUCED ? 0 : Math.sin(performance.now() / 400) * 1.5); op = 0.45; }
@@ -2242,14 +2298,24 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       drawBolts(i, u);
       { const uu = u == null ? 1 : u; let fxn = 0;
         // 돌진(dash): t 전에는 제자리(웅크림) 또는 from 자리로 옮겨 감 → 0.2 동안 일직선으로 빠르게 → 지나간 길에 띠가 남았다 옅어짐
-        STEPS.forEach((x, k) => { if (x.dashE) x.dashE.forEach((D, e) => { const tr = D.trail; if (k !== i || i === 0) { tr.visible = false; return; }
-          const g = e.g, t0 = D.t, t1 = t0 + 0.2, f = clamp01((uu - t0) / 0.2), w = f * f * (3 - 2 * f), L = Math.hypot(D.B[0] - D.A[0], D.B[1] - D.A[1]); let p;
-          if (uu < t0 && D.pre) { const k2 = easeIO(clamp01(uu / Math.max(0.05, t0 - 0.06))); p = [D.pre[0] + (D.A[0] - D.pre[0]) * k2, D.pre[1] + (D.A[1] - D.pre[1]) * k2]; }
-          else p = [D.A[0] + (D.B[0] - D.A[0]) * w, D.A[1] + (D.B[1] - D.A[1]) * w];
-          g.position.y += heightAt(p[0], p[1]) - heightAt(g.position.x, g.position.z); g.position.x = p[0]; g.position.z = p[1]; // 높이는 지형 차이만 (떠나기 · 날기 높이는 그대로)
-          const cr = uu < t0 && uu > t0 - 0.16 && !REDUCED ? Math.sin(Math.PI * (uu - t0 + 0.16) / 0.16) : 0; if (cr) g.scale.y *= 1 - 0.12 * cr; // 출발 직전 움츠림
-          tr.visible = uu >= t0 && w * L > 0.5; if (tr.visible) { tr.position.set(p[0], heightAt(p[0], p[1]) + 0.45, p[1]); tr.scale.y = Math.max(0.5, w * L); tr.material.opacity = uu < t1 ? 0.55 : 0.55 * (1 - clamp01((uu - t1) / 0.4)); tr.visible = tr.material.opacity > 0.01; }
-          const ud = g.userData; if (f >= 1 && ud.dashl !== i) { ud.dashl = i; thud(D.B[0], D.B[1], ((items[e.idx] || {}).r || 11) >= 9 ? 1 : 0); } if (f < 1 && ud.dashl === i) ud.dashl = null; }); });
+        STEPS.forEach((x, k) => { if (x.dashE) x.dashE.forEach((D0, e) => { const LG = D0.legs || [D0]; if (k !== i || i === 0) { LG.forEach(D => { D.trail.visible = false; }); return; }
+          const g = e.g, ud = g.userData; let ai = 0; LG.forEach((D, j) => { if (uu >= D.t) ai = j; }); // 여러 번 돌진이면 지금 달리는 구간
+          LG.forEach((D, j) => { const tr = D.trail, t0 = D.t, t1 = t0 + 0.2, f = clamp01((uu - t0) / 0.2), w = f * f * (3 - 2 * f), L = Math.hypot(D.B[0] - D.A[0], D.B[1] - D.A[1]); let p;
+            if (uu < t0 && D.pre) { const k2 = easeIO(clamp01(uu / Math.max(0.05, t0 - 0.06))); p = [D.pre[0] + (D.A[0] - D.pre[0]) * k2, D.pre[1] + (D.A[1] - D.pre[1]) * k2]; }
+            else p = [D.A[0] + (D.B[0] - D.A[0]) * w, D.A[1] + (D.B[1] - D.A[1]) * w];
+            if (j === ai) { g.position.y += heightAt(p[0], p[1]) - heightAt(g.position.x, g.position.z); g.position.x = p[0]; g.position.z = p[1]; // 높이는 지형 차이만 (떠나기 · 날기 높이는 그대로)
+              const cr = uu < t0 && uu > t0 - 0.16 && !REDUCED ? Math.sin(Math.PI * (uu - t0 + 0.16) / 0.16) : 0; if (cr) g.scale.y *= 1 - 0.12 * cr; } // 출발 직전 움츠림
+            tr.visible = uu >= t0 && w * L > 0.5; if (tr.visible) { tr.position.set(p[0], heightAt(p[0], p[1]) + 0.45, p[1]); tr.scale.y = Math.max(0.5, w * L); tr.material.opacity = uu < t1 ? 0.55 : 0.55 * (1 - clamp01((uu - t1) / 0.4)); tr.visible = tr.material.opacity > 0.01; }
+            const key = j ? i + j / 100 : i; if (f >= 1 && !(ud.dashL || (ud.dashL = {}))[key]) { ud.dashL[key] = 1; if (j === 0) ud.dashl = i; thud(D.B[0], D.B[1], ((items[e.idx] || {}).r || 11) >= 9 ? 1 : 0); } if (f < 1 && ud.dashL && ud.dashL[key]) { ud.dashL[key] = 0; if (j === 0 && ud.dashl === i) ud.dashl = null; } }); }); });
+        // 순간이동(tp · blink): t 부터 옛 자리에서 빛기둥과 함께 작아져 사라짐 → 잠깐 뒤 새 자리에서 빛기둥과 함께 나타남
+        STEPS.forEach((x, k) => { if (x.tpE) x.tpE.forEach((P0, e) => { const [fa, fb] = P0.fx; if (k !== i || i === 0) { fa.visible = fb.visible = false; return; }
+          const g = e.g, t = P0.t, k1 = clamp01((uu - t) / 0.16), k2 = clamp01((uu - t - 0.22) / 0.16), at2 = uu < t + 0.19 ? P0.A : P0.B;
+          g.position.y += heightAt(at2[0], at2[1]) - heightAt(g.position.x, g.position.z); g.position.x = at2[0]; g.position.z = at2[1];
+          const sc = uu < t ? 1 : uu < t + 0.19 ? 1 - easeIO(k1) : easeIO(k2); if (g.visible) g.scale.multiplyScalar(Math.max(0.001, sc));
+          const flash = (G2, p, xz) => { G2.visible = !REDUCED && p > 0 && p < 1; if (!G2.visible) return; const a = Math.sin(Math.PI * p); G2.position.set(xz[0], heightAt(xz[0], xz[1]), xz[1]);
+            const [c1, rg] = G2.userData.parts; c1.material.opacity = 0.55 * a; c1.scale.set(1 - 0.5 * p, 0.4 + 0.8 * a, 1 - 0.5 * p); rg.material.opacity = 0.85 * a; rg.scale.setScalar(0.6 + 0.9 * p); };
+          flash(fa, (uu - t + 0.04) / 0.3, P0.A); flash(fb, (uu - t - 0.18) / 0.32, P0.B);
+          const ud = g.userData; if (k2 >= 1 && ud.tpl !== i) { ud.tpl = i; thud(P0.B[0], P0.B[1], 0); } if (k2 < 1 && ud.tpl === i) ud.tpl = null; }); });
         // 유닛 넉백(kb who 에 유닛 이름): t0 까지는 원래 걸음(bm) → 그 자리에서 밀려 미끄러짐(빨리 출발해 서서히 멈춤) · 몸이 살짝 뒤로 젖혀짐 · 그동안 몸을 돌리지 않음
         unitsE.forEach(e => { const KB = i > 0 && STEPS[i] && STEPS[i].kbU && STEPS[i].kbU.get(e), g = e.g, ud = g.userData;
           if (!KB) { if (ud.kbNow) { ud.kbNow = 0; g.rotation.x = 0; if (!ud.dpose) g.rotation.z = 0; } return; }
@@ -3402,6 +3468,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       let order = null;
       const inFloor = o => { for (; o; o = o.parent) if (o === G.floor) return true; return false; };
       return function () {
+        // 편집 화면에서 말을 끄는 동안엔 다시 계산하지 않음 (다른 이름표가 프레임마다 흔들리던 것) — 놓으면 그때 한 번 정리
+        if (drag) { if (lg.drawRange.count) lg.setDrawRange(0, 0); return; }
         if (!order || order.n !== LBL.length) order = LBL.map((s, i) => [s, i]).filter(([s]) => !s.userData.lfix && !inFloor(s)).sort((x, y) => ((x[0].userData.role ? 1 : x[0].userData.lpri || 3) - (y[0].userData.role ? 1 : y[0].userData.lpri || 3)) || x[1] - y[1]).map(x => x[0]), order.n = LBL.length;
         const Wd = W(), Ht = H(), th = 2 * Math.tan(camera.fov * Math.PI / 360);
         const placed = []; let nl = 0; const la = lg.attributes.position.array;
