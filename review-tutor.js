@@ -233,7 +233,7 @@
     if (R.rot.intr.length >= 3) add({ key: 'int', cat: 'rot', score: 3 * R.rot.intr.length, t: R.rot.intr[0].t, title: `시전 ${R.rot.intr.length}번 끊김`, what: R.rot.intr.slice(0, 4).map(x => `${U.mmss(x.t)} 「${nm(x.g)}」 시전하다 끊김 (약 ${sec(x.lost)} 손해)`), how: ['장판이 깔릴 걸 알면 시전 기술 대신 즉시 시전 기술로', '움직이기 직전엔 시전 시작하지 않기'] });
     (R.rot.cdl || []).filter(c => c.lost >= 1 && (c.burst || c.lost >= 2)).forEach(c => add({ key: 'cd:' + c.g, cat: 'rot', score: 9 * c.lost + (c.burst ? 6 : 0) + Math.min(10, c.idle / 15000), t: c.worst ? c.worst[0] : c.times[0] || 0, title: `「${nm(c.g)}」 쿨 놀림 → ${c.lost}번 덜 씀`, what: [`쓸 수 있던 ${c.max}번 중 ${c.uses}번 (쿨 ${c.cd}초)`, `쿨이 돌아왔는데 안 누른 시간 총 ${sec(c.idle)}`, c.worst ? `제일 오래 놀린 때: ${U.mmss(c.worst[0])}~${U.mmss(c.worst[1])} (${sec(c.worst[1] - c.worst[0])})` : null].filter(Boolean), how: [c.burst ? '2분(시너지) 기술이면 시너지 켜질 때 바로 — 쿨 돌아왔는데 시너지가 멀면(20초 넘게) 그냥 먼저 쓰기' : '쿨 돌아오면 바로 누르기 — 아껴 두면 한 판에 쓸 횟수가 줄어듦', '쿨 확인이 어려우면 핫바 해당 칸 크기를 키우거나 쿨 끝 알림(소리) 켜기'], ref: { k: 'cd', c } }));
     if (role === 'H' && A.heal && A.heal.over > 0.4) add({ key: 'oh', cat: 'rot', score: (A.heal.over - 0.3) * 90, t: 0, title: `오버힐 ${U.pct(A.heal.over, 0)}`, what: A.heal.rows.filter(r => r.total + r.over > 0).sort((a, b) => b.over - a.over).slice(0, 3).map(r => `「${r.name}」 오버힐 ${U.pct(r.over / (r.total + r.over), 0)}`), how: ['HP가 70% 넘으면 GCD 힐 대신 공격 마법', '큰 공격 직후에 능력 힐 → 모자라면 그때 GCD 힐'] });
-    if (A.posi && A.posi.bad.length >= 3) add({ key: 'posi', cat: 'rot', score: 4 * A.posi.bad.length, t: A.posi.bad[0].a.t, title: `방향 기술 ${A.posi.bad.length}번 실패`, what: A.posi.bad.slice(0, 3).map(r => `${U.mmss(r.a.t)} 「${nm(r.a.g)}」 — ${r.need === 'r' ? '후방' : '측면'} 기술을 ${r.side === 'r' ? '후방' : r.side === 'f' ? '측면' : '정면'}에서`), how: ['방향 기술 한 GCD 전에 미리 자리 잡기', '기믹 때문에 못 가면 진북'] });
+    if (A.posi && A.posi.bad.length >= 3) add({ key: 'posi', cat: 'rot', score: 4 * A.posi.bad.length, t: A.posi.bad[0].a.t, title: `방향 기술 ${A.posi.bad.length}번 실패`, what: A.posi.bad.slice(0, 3).map(r => `${U.mmss(r.a.t)} 「${nm(r.a.g)}」 — ${r.need === 'r' ? '후방' : '측면'} 기술을 ${r.side === 'r' ? '후방' : r.side === 'f' ? '측면' : '정면'}에서`), how: ['방향 기술 한 GCD 전에 미리 자리 잡기', '기믹 때문에 못 가면 진북'], ref: { k: 'posi', P: A.posi } });
     H.sort((a, b) => b.score - a.score);
     const seen = new Set(); R.top = H.filter(h => { if (seen.has(h.key)) return false; seen.add(h.key); return true; }).slice(0, 3);
 
@@ -764,6 +764,14 @@
     if (best == null) (sum.ec || []).forEach(c => { if (c[1] === n && c[0] <= t + 200 && c[0] >= t - 15000 && (!best || c[0] > best)) best = c[0]; });
     return best;
   }
+  // 방향 기술 조감도: 보스(위가 정면) · 써야 했던 구역(초록) · 실제로 선 곳(빨간 점)
+  function posiMap(S, P) {
+    const SN = { r: '후방', f: '측면', front: '정면' }, L = P.bad.slice(0, 3);
+    const one = r => { const zone = r.need === 'r' ? '<path d="M50 50 L22 78 A40 40 0 0 0 78 78 Z" fill="#1f9d5533" stroke="#1f9d55" stroke-width="1.5"/>' : '<path d="M50 50 L22 22 A40 40 0 0 0 22 78 Z" fill="#1f9d5533" stroke="#1f9d55" stroke-width="1.5"/><path d="M50 50 L78 22 A40 40 0 0 1 78 78 Z" fill="#1f9d5533" stroke="#1f9d55" stroke-width="1.5"/>';
+      const me = r.side === 'r' ? [50, 84] : r.side === 'f' ? [86, 50] : [50, 14];
+      return `<figure class="tp-pm"><svg viewBox="0 0 100 100" width="100%" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="#f4f2fa" stroke="#d9d4ea"/>${zone}<circle cx="50" cy="50" r="11" fill="#3b3170"/><path d="M50 30 L44 40 L56 40 Z" fill="#e5484d"/><text x="50" y="9" text-anchor="middle" font-size="7" font-weight="800" fill="#8a8796">정면</text><circle cx="${me[0]}" cy="${me[1]}" r="7" fill="#e5484d" stroke="#fff" stroke-width="2.5"/></svg><figcaption><b>${U.mmss(r.a.t)}</b> ${U.esc(U.abName(S, r.a.g))}<small>${SN[r.need]} 기술 → ${SN[r.side] || '?'}에서</small></figcaption></figure>`; };
+    return `<div class="tp-pmw"><p class="tp-k">조감도 <small>초록 = 써야 하는 곳 · 빨간 점 = 내가 선 곳 · 보스 위쪽이 정면</small></p><div class="tp-pms">${L.map(one).join('')}</div></div>`;
+  }
   function beats(S, R, ref) {
     const B = [], nm = g => U.abName(S, g), push = (t, k, x) => { if (t != null && x) B.push({ t: Math.max(0, t), k, x }); };
     const cast = (n, t) => { const c = castStart(S, n, t); if (c != null && t - c > 400) push(c, 'cast', `보스가 「${n}」 시전 시작 — ${sec(t - c)} 뒤에 터짐`); };
@@ -797,6 +805,10 @@
       push(c.t, 'hit', comboLine(S, c).replace(/^\d+:\d{2}\s+/, ''));
       push(c.t + 600, 'fix', `정답 순서: ${c.chain.map(g => `「${nm(g)}」`).join(' → ')}`);
       push(c.t + 1200, 'fix', '콤보 중간엔 다른 무기 기술(GCD)을 끼우지 않기 · 움직일 땐 능력 기술로 메우기');
+    } else if (ref.k === 'posi') {
+      // 방향 기술: 놓친 순간마다 멈추고 '어디서 써야 했는데 어디서 썼는지'
+      const SN = { r: '후방', f: '측면', front: '정면' };
+      ref.P.bad.slice(0, 4).forEach(r => { push(r.a.t, 'hit', `「${nm(r.a.g)}」 — ${SN[r.need]} 기술인데 ${SN[r.side] || '다른 곳'}에서 씀`); push(r.a.t + 500, 'fix', `보스 ${SN[r.need]}${r.need === 'r' ? '(등 뒤)' : '(옆구리)'}로 미리 이동 · 못 가면 진북`); });
     } else if (ref.k === 'gap') {
       const g = ref.g; push(g.t, 'me', `마지막 GCD ${g.be ? `「${nm(g.be)}」` : ''} — 여기서 손이 멈춤`);
       if (g.during.length) push(g.t + Math.min(1500, g.d / 3), 'cast', `그 사이 보스: ${g.during.join(', ')} → 피하느라 멈춘 듯`);
@@ -945,10 +957,10 @@
     const done = { add() {}, has: () => false };
     const evSlide = (kick, title, color, what, how, ref, num) => {
       const B = ref && hasRp(S) && !['burst', 'cd'].includes(ref.k) ? beats(S, R, ref) : null, seq = ref ? seqHtml(S, ref) : '';
-      const t0 = B && B.length ? Math.max(0, Math.min(B[0].t - 2500, (ref.l ? ref.l.t : ref.m ? ref.m.t : ref.r ? ref.r.t : ref.w ? ref.w.t : ref.g ? ref.g.t : ref.c ? B[0].t + 3500 : B[0].t) - 6000)) : 0;
+      const t0 = B && B.length ? Math.max(0, Math.min(B[0].t - 2500, (ref.l ? ref.l.t : ref.m ? ref.m.t : ref.r ? ref.r.t : ref.w ? ref.w.t : ref.g ? ref.g.t : ref.c || ref.P ? B[0].t + 3500 : B[0].t) - 6000)) : 0;
       const an = ref && ref.k === 'mech' ? { n: ref.m.n, t: ref.m.t } : ref && ref.k === 'death' && ref.l.sk ? { n: ref.l.sk, t: ref.l.t } : null;
       if (B && B.length) { D.push({ rp: { t0, B, an }, html: `<div class="tp-ev two rpx" style="--c:${color}"><div class="tp-l"><div class="tp-kick">${kick}</div><h2>${num ? `<span class="tp-num">${num}</span>` : ''}${U.esc(title)}</h2>
-        <div class="tp-cap"><button type="button" class="tp-again">↺ 장면 다시</button><span>리플레이 시간에 맞춰 해설이 켜져 · 줄을 누르면 그 순간부터</span></div>${ref.k === 'combo' && seq ? `<div class="tp-cseq">${seq}</div>` : ''}${beatHtml(B)}</div>
+        <div class="tp-cap"><button type="button" class="tp-again">↺ 장면 다시</button><span>리플레이 시간에 맞춰 해설이 켜져 · 줄을 누르면 그 순간부터</span></div>${ref.k === 'combo' && seq ? `<div class="tp-cseq">${seq}</div>` : ref.k === 'posi' ? posiMap(S, ref.P) : ''}${beatHtml(B)}</div>
         <div class="tp-r"><div class="tp-rh"><p class="tp-wait">리플레이 준비 중…</p></div></div></div>` }); return; }
       D.push({ rp: null, html: `<div class="tp-ev${B && B.length || seq ? ' two' : ''}" style="--c:${color}"><div class="tp-l"><div class="tp-kick">${kick}</div><h2>${num ? `<span class="tp-num">${num}</span>` : ''}${U.esc(title)}</h2>
         ${what && what.length ? `<p class="tp-k">무슨 일</p>${bl(what)}` : ''}${how && how.length ? `<p class="tp-k">이렇게</p>${ol(how)}` : ''}</div>
@@ -1098,6 +1110,13 @@
   .tppt .tp-bx{display:flex;flex-direction:column;gap:calc(.4*var(--u));min-width:0}.tppt .tp-bx>b{font-weight:800}
   .tppt .tp-beats .tp-pts{gap:calc(.2*var(--u))}.tppt .tp-beats .tp-pts li{font-size:.86em;font-weight:600;color:inherit;opacity:.88}.tppt .tp-beats .tp-pts li::before{background:var(--bc)}
   .tppt .tp-cseq{margin:0 0 10px;zoom:.62}
+.tppt .tp-pmw{margin:0 0 10px}.tppt .tp-pmw .tp-k small{font-weight:600;color:#8a8796;margin-left:6px}
+.tppt .tp-pms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tppt .tp-pm{margin:0;padding:8px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px #221d3d12}
+.tppt .tp-pm svg{display:block;max-width:150px;margin:0 auto}
+.tppt .tp-pm figcaption{margin-top:4px;text-align:center;font-size:12.5px;line-height:1.35}
+.tppt .tp-pm figcaption b{color:#e5484d;font-variant-numeric:tabular-nums;margin-right:4px}
+.tppt .tp-pm figcaption small{display:block;color:#6f6c78}
 .tppt .tp-cseq .tp-seqw{margin:0}
 .tppt .tp-hold{all:unset;position:absolute;left:50%;bottom:calc(17*var(--u));transform:translate(-50%,6px);z-index:60;display:inline-flex;align-items:center;justify-content:center;gap:.4em;height:calc(4.4*var(--u));padding:0 calc(2.2*var(--u));border-radius:999px;box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16));border:1px solid rgba(255,255,255,.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 0 4px rgba(123,79,214,.28);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);font-size:calc(1.7*var(--u));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
   .tppt .tp-hold.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;animation:tpHold 1.8s ease-in-out infinite}@keyframes tpHold{50%{box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 0 8px rgba(123,79,214,.12)}}@media (prefers-reduced-motion:reduce){.tppt .tp-hold.on{animation:none}}.tppt .tp-hold:hover{background:rgba(255,255,255,.26)}
