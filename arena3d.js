@@ -2097,6 +2097,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     /* 장판 움직임(17-d P3) ─ 장판 항목에 붙이는 값 (2D 그림은 원래 자리 그대로)
      *  aim:'D3' | '유닛' → 띠(a 쪽 끝) · 부채꼴(꼭짓점)을 축으로 매 순간 대상 쪽으로 돎 (on 과 같이 쓰면 축도 그 유닛 · 사람을 따라감)
      *  rot:{from:0, to:180} | {by:90} → 띠 · 부채꼴 방향(나침반 각도)이 보이는 동안(gq 없으면 나온 단계 동안) from → to 로 돎 · by = 처음 방향에서 시계 방향으로
+     *      n:1 = 나온 뒤 몇 단계 동안 돌지(그 뒤엔 to 방향으로 멈춤) · mid:1 = 띠 가운데를 축으로 돎(기본은 a 쪽 끝)
      *  chase:'D4' | '유닛', lag:0.35 → 대상이 지나간 길을 lag(단계 몫)만큼 늦게 따라감 (at · xy 가 있으면 거기서 출발해 따라붙음)
      *  path:[[x,y],…] → 보이는 동안 그 길을 고르게 따라감 · path:{3:[x,y] | [[x,y],[x,y]]} → seq 3번째 단계 동안 그 자리(길)로 옮겨 감
      *  trail:true | {every:0.25(단계 몫), life:1.5(단계), r} → 지나간 자리에 작은 장판이 남았다가 사라짐 (chase · path 장판) */
@@ -2105,9 +2106,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     ENT.forEach(e => { if (e.kind !== 'zone') return; const o = items[e.idx] || {}, Z = e.g.userData.z; if (!Z || o.sweep || o.grow) return;
       const turn = (o.aim != null || (o.rot && typeof o.rot === 'object')) && (o.z === 'band' || o.z === 'cone'), mv = !o.on && (typeof o.chase === 'string' || (o.path && typeof o.path === 'object'));
       if (!turn && !mv) return;
-      if (turn) { const an = zAnchor(o), dx = an[0] - Z.home.x, dz = an[1] - Z.home.z; e.g.children.forEach(ch => { ch.position.x -= dx; ch.position.z -= dz; }); e.g.position.x = an[0]; e.g.position.z = an[1]; Z.home = e.g.position.clone();
+      if (turn) { const an = o.z === 'band' && o.rot && o.rot.mid ? (A => (B => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2])(xy(o.b)))(xy(o.a)) : zAnchor(o), dx = an[0] - Z.home.x, dz = an[1] - Z.home.z; e.g.children.forEach(ch => { ch.position.x -= dx; ch.position.z -= dz; }); e.g.position.x = an[0]; e.g.position.z = an[1]; Z.home = e.g.position.clone();
         const d0 = o.z === 'band' ? (b => compass(b[0] - an[0], b[1] - an[1]))(xy(o.b)) : +o.dir || 0, R = o.rot && typeof o.rot === 'object' ? o.rot : null, f0 = R && R.from != null ? +R.from : d0;
-        e.turn = { aim: o.aim != null ? String(o.aim) : null, yaw0: yawOfC(d0), rot: R ? { from: f0, to: R.to != null ? +R.to : f0 + (+R.by || 0) } : null }; }
+        e.turn = { aim: o.aim != null ? String(o.aim) : null, yaw0: yawOfC(d0), rot: R ? { from: f0, to: R.to != null ? +R.to : f0 + (+R.by || 0), n: R.n != null ? Math.max(0.1, +R.n) : null } : null }; }
       if (mv) { const an = zAnchor(o); e.zmove = { off: [Z.home.x - an[0], Z.home.z - an[1]], an, has: !!(o.at || o.xy || o.a), chase: typeof o.chase === 'string' ? o.chase : null, lag: o.lag != null ? Math.max(0, +o.lag) : 0.35,
         path: Array.isArray(o.path) ? [an, ...o.path.map(p => ptOf(p)).filter(Boolean)] : null, trail: o.trail ? Object.assign({ every: 0.25, life: 1.5, r: Math.max(3, (o.r || o.w || 10) * 0.6) }, o.trail === true ? {} : o.trail) : null }; } });
     const ZMOVE = ENT.filter(e => e.zmove), TURNZ = ENT.filter(e => e.turn), TRAILP = [], TETHB = ENT.filter(e => e.kind === 'tether' && e.brk && e.te);
@@ -2175,7 +2176,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         for (let k = nt; k < TRAILP.length; k++) TRAILP[k].g.visible = false;
         TURNZ.forEach(e => { if (!e.g.visible) return; const Tn = e.turn;
           if (Tn.aim) { const pw = pawns[Tn.aim], ue = !pw && unitBy(Tn.aim), tp = pw ? pw.g.position : ue && ue.g.visible !== false && ue.g.position; if (tp) { const dx = tp.x - e.g.position.x, dz = tp.z - e.g.position.z; if (dx * dx + dz * dz > 0.25) { e.g.rotation.y = Math.atan2(dx, dz) - Tn.yaw0; return; } } }
-          if (Tn.rot) { const Ta = e.at + e.delay, end = e.goneAt != null ? e.goneAt + 1 : e.at + 1, s = clamp01((TT - Ta) / Math.max(0.05, end - Ta)); e.g.rotation.y = yawOfC(Tn.rot.from + (Tn.rot.to - Tn.rot.from) * s) - Tn.yaw0; } }); }
+          if (Tn.rot) { const Ta = e.at + e.delay, end = Tn.rot.n ? e.at + Tn.rot.n : e.goneAt != null ? e.goneAt + 1 : e.at + 1, s = clamp01((TT - Ta) / Math.max(0.05, end - Ta)); e.g.rotation.y = yawOfC(Tn.rot.from + (Tn.rot.to - Tn.rot.from) * s) - Tn.yaw0; } }); }
       // 끊어지는 줄(teP + break:n): 두 끝이 n 보다 멀어지는 순간 툭 끊겨 사라짐 · 앞 장면으로 돌아가면 다시 이어짐
       TETHB.forEach(e => { const TT = i + uu; if (e.brkAt != null && TT < e.brkAt - 1e-6) e.brkAt = null; if (!e.g.visible) return;
         if (e.brkAt == null) { const [a, b] = e.te.pos(); if (a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > e.brk) e.brkAt = TT; }

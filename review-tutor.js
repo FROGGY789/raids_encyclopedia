@@ -1005,7 +1005,7 @@
     if (S._tuCmp && S._tuCmp.st === 'ok' && S._tuCmp.key === S.code + '|' + S.target) D.push({ cls: 'tp-cmps', html: `<div class="tp-kick" style="color:#2f7bf0">잘한 판이랑 나란히</div><div class="tp-cmp">${cmpBody(S, S._tuCmp, true)}</div>` });
     // 마지막: 체크리스트
     const H = history(S, R), dn = ckDone(S, R);
-    D.push({ cls: 'tp-end', html: `<p class="tp-esc">나가려면 <kbd>Esc</kbd></p><div class="tp-kick">다음 트라이 전에</div><h2>숙제 체크</h2>${R.top.length ? `<div class="tu-check tp-ck"><p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${ckCnt(R.top.filter(h => dn.has(h.key)).length, R.top.length)}</span></p>${ckItems(R, dn)}</div>` : `<div class="tp-goodw">${jst('참 잘했어요', '이대로만!', 'big')}<p class="tp-big">숙제가 없어요 — 다음 판도 이대로!</p></div>`}${H.st === 'ok' ? `<p class="tp-k">지난 판(${H.n}트) 숙제</p>${H.items.map(x => `<p class="tp-line" style="color:${x.fixed ? '#1f8a55' : '#d6113f'}">${x.fixed ? '✔ 고쳤어요' : '✘ 또 나왔어요'} — ${U.esc(x.t)}</p>`).join('')}` : ''}` });
+    D.push({ cls: 'tp-end', html: `<button type="button" class="tp-esc" data-tpx><span>나가려면</span><kbd>Esc</kbd></button><div class="tp-kick">다음 트라이 전에</div><h2>숙제 체크</h2>${R.top.length ? `<div class="tu-check tp-ck"><p class="tu-ask">한 번씩 확인하면 체크해 주세요! ✍️ <span class="tu-cnt">${ckCnt(R.top.filter(h => dn.has(h.key)).length, R.top.length)}</span></p>${ckItems(R, dn)}</div>` : `<div class="tp-goodw">${jst('참 잘했어요', '이대로만!', 'big')}<p class="tp-big">숙제가 없어요 — 다음 판도 이대로!</p></div>`}${H.st === 'ok' ? `<p class="tp-k">지난 판(${H.n}트) 숙제</p>${H.items.map(x => `<p class="tp-line" style="color:${x.fixed ? '#1f8a55' : '#d6113f'}">${x.fixed ? '✔ 고쳤어요' : '✘ 또 나왔어요'} — ${U.esc(x.t)}</p>`).join('')}` : ''}` });
     // 표지 바로 뒤: 오늘 피드백 순서표 (슬라이드에서 자동으로 묶음)
     { const tx = h => String(h || '').replace(/<span class="tp-num">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
       const kickOf = d => tx((d.html.match(/class="tp-kick"[^>]*>([^<]*)/) || [])[1]), h2Of = d => tx((d.html.match(/<h2>([\s\S]*?)<\/h2>/) || [])[1]);
@@ -1105,8 +1105,10 @@
   .tppt .tp-mch{margin:calc(.8*var(--u)) 0 0;font-size:calc(1.5*var(--u));font-weight:900;color:#d6113f;letter-spacing:.02em}
   .tppt .tp-ov p .tpl{font-size:.62em;line-height:1;padding:.42em .7em;vertical-align:.18em;box-sizing:border-box}
   .tppt .tp-ov>div{min-height:calc(11.5*var(--u));box-sizing:border-box}
-  .tppt .tp-esc{position:absolute;right:calc(3*var(--u));bottom:calc(2.4*var(--u));margin:0;font-size:calc(1.4*var(--u));font-weight:700;color:#8a8796;display:flex;align-items:center;gap:.4em}
-  .tppt .tp-esc kbd{font:inherit;font-weight:800;display:inline-flex;align-items:center;justify-content:center;height:1.9em;padding:.32em .6em 0;box-sizing:border-box;border-radius:6px;background:#fff;border:1px solid #d9d5e3;box-shadow:0 1px 0 #d9d5e3;color:#4a4658;line-height:1}
+  .tppt .tp-esc{all:unset;box-sizing:border-box;position:absolute;right:calc(3*var(--u));bottom:calc(2.4*var(--u));font-size:calc(1.4*var(--u));font-weight:700;color:#8a8796;display:flex;align-items:center;gap:.45em;height:2.2em;padding:0 .3em 0 .6em;border-radius:.6em;cursor:pointer;transition:background .15s,color .15s}
+.tppt .tp-esc:hover{background:#221d3d0d;color:#4a4658}.tppt .tp-esc:focus-visible{outline:2px solid #7b4fd6;outline-offset:2px}
+.tppt .tp-esc>span{display:block;line-height:1}
+  .tppt .tp-esc kbd{font:inherit;font-weight:800;display:inline-flex;align-items:center;justify-content:center;height:1.9em;padding:0 .6em;box-sizing:border-box;border-radius:6px;background:#fff;border:1px solid #d9d5e3;box-shadow:0 1px 0 #d9d5e3;color:#4a4658;line-height:1}
   .tppt .tp-bx{display:flex;flex-direction:column;gap:calc(.4*var(--u));min-width:0}.tppt .tp-bx>b{font-weight:800}
   .tppt .tp-beats .tp-pts{gap:calc(.2*var(--u))}.tppt .tp-beats .tp-pts li{font-size:.86em;font-weight:600;color:inherit;opacity:.88}.tppt .tp-beats .tp-pts li::before{background:var(--bc)}
   .tppt .tp-cseq{margin:0 0 10px;zoom:.62}
@@ -1243,6 +1245,7 @@
       ov.querySelectorAll('.tp-dots i').forEach((d, k) => d.classList.toggle('on', k === cur));
       ov.classList.toggle('hasside', !!D.G && cur >= (D.side0 || 2)); ov.querySelectorAll('.tp-side button').forEach(b => { const a = +b.dataset.jump, z = +b.dataset.to; b.classList.toggle('on', cur >= a && cur <= z); b.classList.toggle('done', cur > z); }); ov.querySelector('.tp-pg').textContent = `${cur + 1} / ${SL.length}`; mount(cur); };
     const close = () => { unmount(); document.removeEventListener('keydown', key, true); window.removeEventListener('keydown', spc, true); window.removeEventListener('keyup', spc, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); };
+    ov.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-tpx]')) { e.preventDefault(); e.stopPropagation(); close(); } }, true); // 마지막 장 '나가려면 Esc' 눌러도 나감
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
     const key = e => { if (!ov.isConnected || document.querySelector('.fbrp')) return; const k = e.key;
       if (k === 'Escape') { if (document.fullscreenElement) return; e.preventDefault(); e.stopPropagation(); close(); }
