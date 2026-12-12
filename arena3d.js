@@ -1608,10 +1608,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         if (f.size) { const sm = new Map();
           Object.entries(f.size).forEach(([k, v]) => { const e = unitBy(k); if (!e) return; const c = v && typeof v === 'object' ? v : { s: v }; sm.set(e, { s: Math.max(0.05, c.s != null ? +c.s || 1 : 1), t: c.t != null ? clamp01(+c.t) : f.cast ? 0.4 : 0.15 }); });
           if (sm.size) STEPS[i].szE = sm; }
-        // 제자리 돌기: spin:{'오메가':'h'(팽이처럼 옆으로) | 'v'(세로로 한 바퀴) | {ax:'h', n:바퀴 수(기본 1), t:시작(0~1), d:걸리는 비율}} → 그 단계에만
+        // 제자리 돌기: spin:{'오메가':'h'(팽이처럼 옆으로) | 'v'(세로로 한 바퀴) | ['h','v'](차례로 두 번) | {ax:'h' 또는 ['h','v'], n:한 번에 바퀴 수(기본 1), t:시작(0~1), d:걸리는 비율}} → 그 단계에만
         if (f.spin) { const pm = new Map();
-          Object.entries(f.spin).forEach(([k, v]) => { const e = unitBy(k); if (!e) return; const c = v && typeof v === 'object' ? v : { ax: v };
-            const t = c.t != null ? clamp01(+c.t) : f.cast ? 0.35 : 0.1; pm.set(e, { ax: c.ax === 'v' ? 'v' : 'h', n: c.n != null ? +c.n || 1 : 1, t, d: Math.max(0.1, Math.min(1 - t, c.d != null ? +c.d : 0.5)) }); });
+          Object.entries(f.spin).forEach(([k, v]) => { const e = unitBy(k); if (!e) return; const c = v && typeof v === 'object' && !Array.isArray(v) ? v : { ax: v }, axs = [].concat(c.ax || 'h').map(a => a === 'v' ? 'v' : 'h');
+            const t = c.t != null ? clamp01(+c.t) : f.cast ? 0.3 : 0.1; pm.set(e, { axs, n: c.n != null ? +c.n || 1 : 1, t, d: Math.max(0.1, Math.min(1 - t, c.d != null ? +c.d : axs.length > 1 ? 0.6 : 0.45)) }); });
           if (pm.size) STEPS[i].spinE = pm; }
         // 몸짓: pose:{'산 사역귀':'raise'(몸 · 팔을 치켜들고 버팀) | 'windup'(뒤로 젖혀 힘을 모았다가 t 에 앞으로 휘두름) | {to:'windup', t:휘두르는 때}} → 그 단계에만
         if (f.pose) { const pm = new Map();
@@ -2299,7 +2299,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           const S = i > 0 && STEPS[i].spinE && STEPS[i].spinE.get(e), P = i > 0 && STEPS[i].poseE && STEPS[i].poseE.get(e);
           if (ud.dpose || !g.visible || (!S && !P && idl !== 'wiggle') || REDUCED) { if (ud.mo17 && !ud.dpose) { const PG = ud.pose; if (PG) { PG.rotation.set(0, 0, 0); PG.position.set(0, 0, 0); } } ud.mo17 = 0; return; }
           const PG = poseG(g, false), top = ud.mdTop || 24; let rx = 0, ry = 0, rz = 0, lift = 0, hc = 0;
-          if (S) { const q = clamp01((uu - S.t) / S.d), a = easeIO(q) * S.n * Math.PI * 2; if (S.ax === 'v') { rx += a; hc = top * 0.5; } else ry += a; }
+          if (S) { const L = S.axs.length, q = clamp01((uu - S.t) / S.d) * L; S.axs.forEach((ax, k) => { const a = easeIO(clamp01(q - k)) * S.n * Math.PI * 2; if (ax === 'v') { rx += a; hc = top * 0.5; } else ry += a; }); }
           if (P && P.to === 'windup') { const t0 = Math.max(0.1, P.t), a = uu < t0 ? easeO(uu / t0) : 0, b = uu >= t0 ? clamp01((uu - t0) / 0.12) : 0, c2 = uu >= t0 + 0.12 ? easeIO(clamp01((uu - t0 - 0.12) / Math.max(0.05, 0.98 - t0 - 0.12))) : 0;
             const back = uu < t0 ? a : 1 - b; rx += -0.32 * back + (b > 0 ? 0.3 * Math.sin(Math.PI * 0.5 * b) * (1 - c2) : 0); ry += -0.55 * back + (b > 0 ? 0.3 * b * (1 - c2) : 0); }
           if (P && P.to === 'raise') { const nx = STEPS[i + 1] && STEPS[i + 1].poseE && STEPS[i + 1].poseE.get(e), up = easeO(clamp01(uu / 0.3)) * (nx && nx.to === 'raise' ? 1 : 1 - easeIO(clamp01((uu - 0.86) / 0.14)));
@@ -3217,6 +3217,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     renderCast(0, 0, false);
     showSel();
     // 점검용(주소에 ?a3ddebug 가 있을 때만): 단계 이름 · 말/보스 위치 · 걷는 길 · 켜지는 줄 · 딜 대상 · 징을 꺼내 봄 (tools 회귀 비교용)
+    // 점검용: 유닛 겉모습(크기 · 몸 묶음 돌기 · 첫 재료 색 · 멈춤) — paint · recolor · size · spin · pose · idle 확인
+    if (/a3ddebug/.test(location.search)) window.__a3dLook = () => unitsE.map(e => { const g = e.g, ud = g.userData, P = ud.pose, m = (ud.pmesh || [])[0], mt = m && [].concat(m.material)[0];
+      return { b: (items[e.idx] || {}).b, vis: g.visible, sc: +g.scale.x.toFixed(3), rot: P ? [P.rotation.x, P.rotation.y, P.rotation.z].map(v => +v.toFixed(2)) : null, lift: P ? +P.position.y.toFixed(2) : 0, col: mt ? '#' + mt.color.getHexString() : null, still: !!ud.still }; });
     if (/a3ddebug/.test(location.search)) { window.__a3dOcc = () => OCC.dbg(); window.__a3dLbl = () => LBL.map(s => [s.userData.txt, s.visible, +s.center.x.toFixed(2), +s.center.y.toFixed(2)]); }
     if (/a3ddebug/.test(location.search)) window.__a3dDump = () => { const r1 = v => v ? [Math.round(v[0] * 10) / 10, Math.round(v[1] * 10) / 10] : null;
       return { key: meta && meta.key, n: STEPS.length, FIRST_SEQ, names: STEPS.map(x => x.name), sqi: STEPS.map(x => x.sqi == null ? null : x.sqi), emph: STEPS.map(x => x.emph == null ? null : x.emph),
