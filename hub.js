@@ -41,7 +41,7 @@
 .jh-bub.long span{white-space:normal;max-width:min(380px,calc(100vw - 40px));padding:8px 13px 8px;font:600 12.5px/1.5 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
 .jh-bub.mid span{padding:9px 15px 8px;font:750 15px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jh-bub.sm span{padding:5px 11px 6px;font:700 12.5px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
-.jh-bub.one span{padding:5px 11px 6px;font:700 12.5px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif;max-width:min(720px,calc(100vw - 40px));overflow:hidden;text-overflow:ellipsis}
+.jh-bub.one span{padding:6px 12px 7px;font:700 12.5px/1.45 "Pretendard Variable",Pretendard,system-ui,sans-serif;max-width:min(480px,calc(100vw - 40px));white-space:normal;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 @media(hover:none){.jh-bub{display:none}}
 @media(max-width:560px){.jh-cards{gap:22px 26px;max-width:340px}.jh-card{width:min(36vw,150px)}}
 /* 카드 → 화면 전체 */
