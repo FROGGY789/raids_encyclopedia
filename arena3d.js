@@ -1146,11 +1146,12 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       return ms; }
     function paintOf(o, col) { const v = o && o.paint; if (!v) return null; const c = typeof v === 'string' ? v : v.c || o.c || col; return c ? { c: String(c), k: v.k != null ? clamp01(+v.k) : 1 } : null; }
     function paintHex(hex, P, out) { out.setHex(hex); if (!P || !(P.k > 0)) return out; out.getHSL(pHs); pTmp.set(P.c).getHSL(pTs);
-      const w = 1 - Math.abs(2 * pHs.l - 1), l = pHs.l + (pTs.l - pHs.l) * (0.3 + 0.55 * w); pTmp.setHSL(pTs.h, pTs.s, Math.max(0, Math.min(1, l))); return out.lerp(pTmp, P.k); }
+      const w = 1 - Math.abs(2 * pHs.l - 1), l = pHs.l + (pTs.l - pHs.l) * (0.55 + 0.35 * w); pTmp.setHSL(pTs.h, pTs.s, Math.max(0, Math.min(1, l))); return out.lerp(pTmp, P.k); }
     // A → B 를 f 만큼 (A · B = {c, k} 또는 null = 원래 색)
     function paintApply(ms, A, B, f) { (ms || []).forEach(o => [].concat(o.material).forEach(mt => { const c0 = mt && mt.userData.pc0; if (!c0) return;
       paintHex(c0[0], A, pA); if (f > 0) pA.lerp(paintHex(c0[0], B, pB), f); mt.color.copy(pA);
-      if (mt.emissive && c0[1] > 0) { paintHex(c0[1], A, pA); if (f > 0) pA.lerp(paintHex(c0[1], B, pB), f); mt.emissive.copy(pA); } })); }
+      if (mt.emissive && c0[1] > 0) { paintHex(c0[1], A, pA); if (f > 0) pA.lerp(paintHex(c0[1], B, pB), f); mt.emissive.copy(pA); }
+      else if (mt.emissive && c0[1] === 0 && mt.transparent) { pA.setRGB(0, 0, 0); if (A && A.c) pA.set(A.c).multiplyScalar(0.35 * A.k); if (f > 0) { pB.setRGB(0, 0, 0); if (B && B.c) pB.set(B.c).multiplyScalar(0.35 * B.k); pA.lerp(pB, f); } mt.emissive.copy(pA); } })); } // 유리 · 거품처럼 투명한 재료는 은은한 빛도 그 색으로
     // 테두리 빛(rim): 어두운 반투명 모형(검은 망토 유령 등)도 윤곽이 보이게 각 부품 뒤에 살짝 큰 밝은 뒷면 껍질
     function rimAdd(g, c) { const m = track(new T.MeshBasicMaterial({ color: c, side: T.BackSide, transparent: true, opacity: 0.5, depthWrite: false })), list = [];
       g.traverse(o => { if (o.isMesh && o.material && !o.userData.noPaint && [].concat(o.material).some(mt => mt && (mt.isMeshStandardMaterial || mt.isMeshPhongMaterial || mt.isMeshLambertMaterial) && mt.visible !== false)) list.push(o); });
