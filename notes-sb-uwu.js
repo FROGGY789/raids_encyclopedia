@@ -651,7 +651,7 @@
               { s: '북', cast: '흡착식 에테르 폭뢰', by: UW, mv: ST(PT(0, 56), ALLX, 0.4), mk: ['T1', 'H2'], mkc: '#c050c0', dur: 1.4 },
               { s: '북서', cast: '흡착식 에테르 폭뢰', by: UW, mv: ST(PT(315, 56), ALLX, 0.4), bm: { [IF]: [80, 0] }, mk: ['D3'], mkc: '#c050c0', dur: 1.2 },
               { s: '북', cast: '흡착식 에테르 폭뢰', by: UW, mv: ST(PT(0, 56), ALLX, 0.4), mk: ['T2', 'H2'], mkc: '#c050c0', dur: 1.2 },
-              { s: '처치', cast: '알테마', by: UW, bm: { [UW]: [0, -76] }, mk: [] },
+              { s: '처치', cast: '알테마', by: UW, bm: { [UW]: [0, -76] }, mv: ST(PT(40, 40), ALLX, 0.4), mk: [] },
               { s: '공성', cast: '공성', by: UW, mk: [] },
               { s: '사비크', cast: '알테마 사비크', by: UW, mk: [] }
             ],
