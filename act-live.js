@@ -851,7 +851,7 @@
   const BATCH = 8; // 커밋 하나에 전투 파일 몇 개씩
   async function putBatch(A, put, msg) { if (Object.keys(put).length) await A.bulk([], put, msg); }
   function sq2Lists(j, K, names) {
-    const out = {}, Gs = (j.groups || []).filter(g => g && GID_OK(g.id) && !g.hide && K[g.id]);
+    const out = {}, Gs = (j.groups || []).filter(g => g && GID_OK(g.id) && K[g.id]); // 숨김 공대도 올림: 주인은 모든 공대를 보고, 공대원은 자기 공대 열쇠로만 풂
     Gs.forEach(g => {
       const L = (j.list || []).filter(e => e.g === g.id).map(e => { const c = Object.assign({}, e); delete c.pend; return c; });
       const ids = [], zones = new Set(), nm = new Set(); L.forEach(e => { zones.add(e.zone); sqIdsOf(e).forEach(x => { ids.push(x.id); ((names && names.get(x.id)) || []).forEach(n => nm.add(n)); }); });
@@ -906,10 +906,10 @@
     if (!Object.keys(K).length) throw new Error('공대 열쇠를 못 받았어요');
     // 1) 전투: 예전 목록(옛 공개본)에 있던 공대 묶음 → 새 공대 파일
     const L0 = (old || src).list || [], hid = new Set((src.groups || []).filter(g => g.hide).map(g => g.id));
-    const todo = []; L0.forEach(e => { if (!K[e.g] || hid.has(e.g)) return; sqIdsOf(e).forEach(x => { const p = SQ2F(e.g, x.id); if (!todo.some(t => t.p === p)) todo.push({ p, g: e.g, id: x.id, m: x.m }); }); });
+    void hid; const todo = []; L0.forEach(e => { if (!K[e.g]) return; sqIdsOf(e).forEach(x => { const p = SQ2F(e.g, x.id); if (!todo.some(t => t.p === p)) todo.push({ p, g: e.g, id: x.id, m: x.m }); }); });
     let idx = []; if (data) { try { idx = (await list()) || []; } catch (e) { idx = []; } }
     const names = new Map(idx.map(r => [r.id, (r.pt || []).map(p => p[0])]));
-    let put = {}, moved = 0, k = 0;
+    let put = {}, moved = 0, k = 0, lost = 0;
     for (const t of todo) {
       k++; say(`전투 옮기는 중이에요 · ${k} / ${todo.length}`);
       if (have.has(t.p) && names.has(t.id)) continue;
@@ -917,7 +917,7 @@
       if (have.has(t.p)) { try { f = await V.readEncWith(t.p, K[t.g]); } catch (e) { f = null; } if (f) { names.set(t.id, (f.players || []).map(q => q.name)); continue; } }
       if (have.has(`squad-f-${t.id}.enc`)) { try { f = await V.readEnc(`squad-f-${t.id}.enc`); } catch (e) { f = null; } }
       if (!f && data) { try { f = await data.getJson(`fights/${t.m}/${t.id}.json`); } catch (e) { f = null; } }
-      if (!f) continue; // 원본이 어디에도 없음 (예전에 지운 판)
+      if (!f) { lost++; continue; } // 원본이 어디에도 없음 (예전에 지운 판)
       names.set(t.id, (f.players || []).map(q => q.name));
       put[t.p] = await V.encryptWith(f, K[t.g]); moved++;
       if (Object.keys(put).length >= BATCH) { await putBatch(A, put, '공격대 기록 옮기기 (공대별 암호화)'); put = {}; }
@@ -928,7 +928,7 @@
     let LS2 = {};
     if (cur && Array.isArray(cur.list)) { if (!(await sq2Publish(cur))) throw new Error('공대 목록을 올리지 못했어요'); LS2 = sq2Lists(cur, K, names); }
     else {
-    const base = Object.assign({}, src, { list: L0.filter(e => K[e.g] && !hid.has(e.g)), groups: Gs.map(g => Object.assign({}, (src.groups || []).find(x => x.id === g.id) || g)) });
+    const base = Object.assign({}, src, { list: L0.filter(e => K[e.g]), groups: Gs.map(g => Object.assign({}, (src.groups || []).find(x => x.id === g.id) || g)) });
     LS2 = sq2Lists(base, K, names); const lists = {};
     for (const id of Object.keys(LS2)) lists[SQ2(id)] = await V.encryptWith(LS2[id].body, K[id]);
     if (Object.keys(lists).length) await A.bulk([], lists, '공격대 목록 옮기기 (공대별 암호화)');
@@ -937,7 +937,7 @@
     let photos = 0;
     if (have.has('diary-list.enc')) {
       say('공대 일지 옮기는 중이에요…');
-      const b = await V.readEnc('diary-list.enc'), dput = {}; const gs = Object.keys((b && b.g) || {}).filter(g => K[g] && !hid.has(g));
+      const b = await V.readEnc('diary-list.enc'), dput = {}; const gs = Object.keys((b && b.g) || {}).filter(g => K[g]);
       for (const g of gs) {
         const book = b.g[g] || { days: {} };
         for (const E of Object.values(book.days || {})) for (const ph of (E.ph || [])) {
@@ -952,8 +952,11 @@
       if (Object.keys(dput).length) await A.bulk([], dput, '공대 일지 옮기기 (공대별 암호화)');
     }
     // 4) 예전 공용 열쇠 파일 지우기 (전부 옮긴 뒤에만)
-    say('예전 파일 지우는 중이에요…');
-    let removed = 0; await A.bulk(async o => { const del = o.paths.filter(p => LEG_RE.test(p)); removed = del.length; return del.length ? { del } : null; }, null, '공격대 기록 옮기기: 예전 공용 열쇠 파일 지움');
+    // 열쇠를 못 받은 공대가 있거나 못 옮긴 판이 있으면 예전 파일은 남겨 둠
+    const skipped = L0.filter(e => !K[e.g]).length;
+    let removed = 0;
+    if (skipped || lost) { SQF.clear(); sqList = null; sqAt = 0; return { groups: Object.keys(LS2).length, fights: moved, photos, removed, kept: skipped + lost }; }
+    say('예전 파일 지우는 중이에요…'); await A.bulk(async o => { const del = o.paths.filter(p => LEG_RE.test(p)); removed = del.length; return del.length ? { del } : null; }, null, '공격대 기록 옮기기: 예전 공용 열쇠 파일 지움');
     SQF.clear(); sqList = null; sqAt = 0;
     return { groups: Object.keys(LS2).length, fights: moved, photos, removed };
   }
