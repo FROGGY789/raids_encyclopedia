@@ -153,6 +153,13 @@
 .og .fx{margin:4px 0;font-size:13.5px}.og .fx i{font-style:normal;font-size:11px;font-weight:800;background:#ede9fb;color:#4b3bd6;border-radius:999px;padding:1px 7px;margin-right:5px}.og .fx span{color:#6f6c78;font-size:12.5px}.og .fx em{font-style:normal;color:#1f8a55;font-weight:700}
 .og .mt{margin:6px 0;font-size:13.5px;font-weight:700}.og .mt .tm{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#6f6c78;font-weight:600}.og .mt div{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.og .mt .u{font-size:12px;font-weight:700;background:#fff;border:1px solid #e6e3f0;border-radius:999px;padding:1px 8px}.og .mt em{font-size:12px;color:#6f6c78;font-style:normal}
 .fbrp .og{margin:0 0 10px}
+.fbrp .rh{position:relative}
+.fbrp .fbstop{all:unset;box-sizing:border-box;position:absolute;left:50%;bottom:150px;transform:translate(-50%,6px);opacity:0;z-index:5;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 0 0 2px #e5484d,0 10px 28px -10px rgba(229,72,77,.6);font-size:13.5px;line-height:1;color:#221d3d;cursor:pointer;white-space:nowrap;transition:opacity .25s,transform .25s;max-width:92%}
+.fbrp .fbstop.on{opacity:1;transform:translate(-50%,0);animation:fbstopP 1.4s ease-in-out 2}
+.fbrp .fbstop b{color:#e5484d;font-variant-numeric:tabular-nums}
+.fbrp .fbstop span{overflow:hidden;text-overflow:ellipsis}
+.fbrp .fbstop em{font-style:normal;font-size:12px;color:#6f6c78;padding-left:8px;border-left:1px solid #221d3d22}
+@keyframes fbstopP{50%{box-shadow:0 0 0 5px #e5484d55,0 10px 28px -10px rgba(229,72,77,.6)}}
 @media(max-width:760px){.og{grid-template-columns:1fr}}
 .fbtip{position:relative;cursor:help;text-decoration:underline dotted 2px;text-underline-offset:5px}
 .fbtip::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 10px);z-index:50;width:max-content;max-width:min(460px,80vw);white-space:normal;font-size:14px;line-height:1.6;font-weight:600;letter-spacing:0;text-align:left;padding:10px 14px;border-radius:14px;background:#221d3df2;color:#fff;box-shadow:0 18px 40px -16px #000;opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .2s,transform .2s}
@@ -544,17 +551,21 @@
       ${mit.length ? `<div><b>🛡️ 외생기 추천</b>${mit.map(rw => `<div class="mt"><span class="tm">약 ${mmT(rw.t * 1000)}</span> ${esc(rw.name)}<div>${rw.use.map(u => u.txt ? `<em>${esc(u.txt)}</em>` : `<span class="u">${esc(u.who)} ${esc(u.name)}</span>`).join('')}</div></div>`).join('')}</div>` : ''}
       </div></div>`;
   }
-  async function rpMount(rh, mEl, R, id, t, zone, sum0) {
+  async function rpMount(rh, mEl, R, id, t, zone, sum0, ex) {
     const it = sum0 ? {} : (R.list || []).find(x => x.id === id) || {};
     const sum = sum0 || await window.JamLive.getSum(id, it.m); if (!sum) throw new Error('기록 없음');
     if (window.JamUnk) await window.JamUnk.fix(sum);
     if (!rh.isConnected) return null;
     if (mEl) mEl.textContent = `${it.n ? it.n + '트 · ' : ''}${mmT(t)} 조금 전부터 재생`;
-    const off = window.JamReplay.mount(rh, sum, { zone: zone || (sum.zone && sum.zone.name) || '', t0: Math.max(0, t - 4000), mini: 1, pauseDeath: 1 });
+    // ex.stopAt: 그 사람만 밝게(focus) 보여 주다가 실수 순간에 멈추고 강조 → 클릭으로 이어 보기
+    let stopped = !(ex && ex.stopAt != null);
+    const pill = () => { let h = rh.querySelector('.fbstop'); if (!h) { h = document.createElement('button'); h.type = 'button'; h.className = 'fbstop'; h.innerHTML = `<span class="d">💥</span><b>${mmT(ex.stopAt)}</b><span>${esc(ex.note || '여기서 맞음')}</span><em>클릭하면 계속</em>`; h.addEventListener('click', e => { e.stopPropagation(); h.classList.remove('on'); const pp = rh.querySelector('.pp'); if (pp && pp.textContent.trim() === '▶') pp.click(); }); rh.appendChild(h); } requestAnimationFrame(() => h.classList.add('on')); };
+    const onTime = ex && ex.stopAt != null ? t1 => { if (!stopped && t1 >= ex.stopAt) { stopped = true; const pp = rh.querySelector('.pp'); if (pp && pp.textContent.trim() !== '▶') pp.click(); pill(); } } : undefined;
+    const off = window.JamReplay.mount(rh, sum, { zone: zone || (sum.zone && sum.zone.name) || '', t0: Math.max(0, t - 4000), mini: 1, pauseDeath: 1, focus: ex && ex.focus, ans: ex && ex.ans, onTime });
     setTimeout(() => { const pp = rh.querySelector('.pp'); if (pp && pp.textContent.trim() === '▶') pp.click(); }, 400);
     return off;
   }
-  async function rpOpen(host, R, id, t, zone, ab, sum0) {
+  async function rpOpen(host, R, id, t, zone, ab, sum0, ex) {
     addCss();
     const ov = document.createElement('div'); ov.className = 'fbrp';
     ov.innerHTML = `<div class="box"><div class="hd"><b>리플레이</b><span class="m">불러오는 중…</span><button type="button" class="fbx" title="닫기 (Esc)" aria-label="닫기"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="display:block"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><div class="rh"></div></div>`; // 장면 보기 = 리플레이(판+재생바)만
@@ -565,7 +576,7 @@
     document.addEventListener('keydown', key, true);
     ov.querySelector('.fbx').addEventListener('click', close);
     ov.addEventListener('click', e => { if (e.target === ov) close(); });
-    try { off = await rpMount(ov.querySelector('.rh'), ov.querySelector('.m'), R, id, t, zone, sum0); } catch (e) { ov.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; }
+    try { off = await rpMount(ov.querySelector('.rh'), ov.querySelector('.m'), R, id, t, zone, sum0, ex); } catch (e) { ov.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; }
   }
   const rpBind = (root, S, api, host) => root.querySelectorAll('.fbrpb').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); rpOpen(document.fullscreenElement || (host && host.closest && host.closest('dialog')) || [...document.querySelectorAll('dialog[open]')].pop() || document.body, (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, api.zoneOf(S), b.dataset.ab); }));
   // 오답노트 탭: 항목 바로 아래에 펼쳐서 (페이지 이동 없이) 공략 + 그 장면 리플레이
@@ -804,7 +815,7 @@
     tick(); wLoop();
   }
   // 다른 탭(사망·전멸 등)에서 그 장면만 팝업 리플레이로: 이미 가진 기록(sum)으로 바로 띄움
-  const popReplay = (sum, t, zone) => rpOpen(document.fullscreenElement || [...document.querySelectorAll('dialog[open]')].pop() || document.body, {}, '', t, zone, '', sum);
+  const popReplay = (sum, t, zone, ex) => rpOpen(document.fullscreenElement || [...document.querySelectorAll('dialog[open]')].pop() || document.body, {}, '', t, zone, '', sum, ex);
   // 공대 일지: 트라이 묶음([{id, m, start}])의 어워드(누가 무슨 상) → [{n, job, role, ic, t, v, c}] · 요약이 없으면 먼저 계산(prog(k, n))
   function awardsFor(list, prog) {
     const L = (list || []).filter(x => x && x.id);

@@ -207,7 +207,14 @@
       RC.push(['부활 타이밍', rs.length ? `부활 ${rs.length}번 · 쓰러진 뒤 평균 ${sec(pd.reduce((a, v) => a + v, 0) / Math.max(1, pd.length))} 만에 시전` : S.deaths.some(d => d.id !== id) ? '이 판에서 부활 안 씀' : '쓰러진 사람 없음', rs.length && pd.length ? Math.max(0, Math.min(1, 1 - (pd.reduce((a, v) => a + v, 0) / pd.length - 6000) / 20000)) : null]);
     } else {
       const al = A.align, bw = R.rot.burst; RC.push(['버스트를 파티 시너지에', al.length ? `2분 버스트 ${al.filter(a => a.ok).length} / ${al.length}번 시너지와 겹침` : bw.length ? `시너지 구간 ${bw.length}번 중 큰 기술 다 넣은 구간 ${bw.filter(b => !b.miss.length).length}번` : '맞출 시너지 없음(레벨·파티 구성)', al.length ? al.filter(a => a.ok).length / al.length : bw.length ? bw.filter(b => !b.miss.length).length / bw.length : null]);
-      if (MELEE.test(job)) RC.push(['방향 기술(측면·후방)', A.posi ? `${A.posi.n - A.posi.bad.length} / ${A.posi.n}번 성공` : '위치 기록이 없어 확인 불가', A.posi ? A.posi.v : null]);
+      if (MELEE.test(job)) { const P = A.posi, rw = P && P.rows || [];
+        // 측면·후방 따로: 방향별 성공 수 · 진북 덕 · 가장 많이 놓친 기술과 그때 서 있던 곳
+        const dir = d => { const L = rw.filter(r => r.need === d); return L.length ? `${d === 'r' ? '후방' : '측면'} ${L.filter(r => r.ok).length}/${L.length}` : ''; };
+        const tn = rw.filter(r => r.tnOn).length, SN = { r: '후방', f: '측면', front: '정면' };
+        const miss = {}; (P ? P.bad : []).forEach(r => { const k = r.a.g; (miss[k] = miss[k] || { n: 0, at: {} }).n++; miss[k].at[r.side] = (miss[k].at[r.side] || 0) + 1; });
+        const mw = Object.entries(miss).sort((x, y) => y[1].n - x[1].n)[0];
+        const mtx = mw ? `가장 많이 놓친 것 「${U.abName(S, +mw[0] || mw[0])}」 ${mw[1].n}번(${Object.entries(mw[1].at).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${SN[k] || k}에서 ${v}`).join('·')})` : '';
+        RC.push(['방향 기술(측면·후방)', P ? [`${P.n - P.bad.length} / ${P.n}번 성공`, dir('r'), dir('f'), tn ? `진북으로 맞춘 ${tn}번` : '', mtx].filter(Boolean).join(' · ') : '위치 기록이 없어 확인 불가', P ? P.v : null]); }
     }
     RC.push(['게이지 낭비', '확인 불가 — ACT 로그에 다른 사람 게이지 숫자가 안 남음 (기술 횟수로 추정한 값은 「딜사이클·점검」 탭)', null]);
 
@@ -783,6 +790,13 @@
     } else if (ref.k === 'mitw') {
       const w = ref.w; push(w.t, 'me', `「${w.n}」 사용 — 그런데 켜진 동안 큰 공격이 없음`); push(w.end, 'hit', `「${w.n}」 효과 끝 — 허공에 씀`);
       if (w.next) { cast(w.next.n, w.next.t); push(w.next.t, 'fix', `진짜 큰 공격은 여기 — 「${w.next.n}」. 이 직전에 썼어야 함`); }
+    } else if (ref.k === 'combo') {
+      // 콤보 끊김: 그 사람이 쓴 GCD마다 멈추고 강조 (끼워 넣은 기술은 빨강)
+      const c = ref.c, bad = new Set(c.inter || []);
+      (c.before || []).forEach(q => push(q.t, bad.has(q) ? 'hit' : 'me', bad.has(q) ? `「${nm(q.g)}」 — 콤보 사이에 끼운 기술 (여기서 끊김)` : `「${nm(q.g)}」 사용`));
+      push(c.t, 'hit', comboLine(S, c).replace(/^\d+:\d{2}\s+/, ''));
+      push(c.t + 600, 'fix', `정답 순서: ${c.chain.map(g => `「${nm(g)}」`).join(' → ')}`);
+      push(c.t + 1200, 'fix', '콤보 중간엔 다른 무기 기술(GCD)을 끼우지 않기 · 움직일 땐 능력 기술로 메우기');
     } else if (ref.k === 'gap') {
       const g = ref.g; push(g.t, 'me', `마지막 GCD ${g.be ? `「${nm(g.be)}」` : ''} — 여기서 손이 멈춤`);
       if (g.during.length) push(g.t + Math.min(1500, g.d / 3), 'cast', `그 사이 보스: ${g.during.join(', ')} → 피하느라 멈춘 듯`);
@@ -886,7 +900,10 @@
     if (window._jtip) return; const d = document.createElement('div'); d.id = 'jtip'; d.hidden = true; window._jtip = d;
     const tx = h => { const q = document.createElement('div'); q.innerHTML = String(h || ''); return q.textContent.replace(/\s+/g, ' ').trim(); };
     document.addEventListener('pointerover', e => { const x = e.target.closest && e.target.closest('[data-ska]'); if (x && window.JAM_DESC_A) x.setAttribute('data-jtip', skTip(x.dataset.ska, x.dataset.n || '')); }, true);
-    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-rpt]'); if (!b) return; const S = window._jamTuS; if (!S || !S.opt || !S.opt.replay || !window.JamFB || !window.JamFB.popReplay) return; e.stopPropagation(); e.preventDefault(); window.JamFB.popReplay(S.opt.replay, +b.dataset.rpt, U.zoneOf(S)); }, true);
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-rpt]'); if (!b) return; const S = window._jamTuS; if (!S || !S.opt || !S.opt.replay || !window.JamFB || !window.JamFB.popReplay) return; e.stopPropagation(); e.preventDefault();
+      // 그 사람만 밝게 · ▶ 시간(실수 순간)에서 멈추고 강조 → 클릭으로 이어 보기
+      const R0 = S.opt.replay, st = +b.dataset.rpt + 3000, an = b.dataset.rpa ? { n: b.dataset.rpa, t: st } : null;
+      window.JamFB.popReplay(R0, +b.dataset.rpt, U.zoneOf(S), { focus: R0._num2act ? R0._num2act[S.target] : S.target, stopAt: st, note: b.dataset.rpn || '이 순간', ans: an }); }, true);
   }
   const ensureCss = () => { if (!document.getElementById('tu-css')) { const st = document.createElement('style'); st.id = 'tu-css'; st.textContent = CSS; document.head.appendChild(st); } };
   // 여는 장: 단기속성반·장기집중반 공통 표지
@@ -927,11 +944,11 @@
     // 사용자 요청: 앞(숙제)에서 본 것도 각 분야 장에서 생략하지 않고 다시 다 보여줌
     const done = { add() {}, has: () => false };
     const evSlide = (kick, title, color, what, how, ref, num) => {
-      const B = ref && hasRp(S) && !['combo', 'burst', 'cd'].includes(ref.k) ? beats(S, R, ref) : null, seq = ref ? seqHtml(S, ref) : '';
-      const t0 = B && B.length ? Math.max(0, Math.min(B[0].t - 2500, (ref.l ? ref.l.t : ref.m ? ref.m.t : ref.r ? ref.r.t : ref.w ? ref.w.t : ref.g ? ref.g.t : B[0].t) - 6000)) : 0;
+      const B = ref && hasRp(S) && !['burst', 'cd'].includes(ref.k) ? beats(S, R, ref) : null, seq = ref ? seqHtml(S, ref) : '';
+      const t0 = B && B.length ? Math.max(0, Math.min(B[0].t - 2500, (ref.l ? ref.l.t : ref.m ? ref.m.t : ref.r ? ref.r.t : ref.w ? ref.w.t : ref.g ? ref.g.t : ref.c ? B[0].t + 3500 : B[0].t) - 6000)) : 0;
       const an = ref && ref.k === 'mech' ? { n: ref.m.n, t: ref.m.t } : ref && ref.k === 'death' && ref.l.sk ? { n: ref.l.sk, t: ref.l.t } : null;
       if (B && B.length) { D.push({ rp: { t0, B, an }, html: `<div class="tp-ev two rpx" style="--c:${color}"><div class="tp-l"><div class="tp-kick">${kick}</div><h2>${num ? `<span class="tp-num">${num}</span>` : ''}${U.esc(title)}</h2>
-        <div class="tp-cap"><button type="button" class="tp-again">↺ 장면 다시</button><span>리플레이 시간에 맞춰 해설이 켜져 · 줄을 누르면 그 순간부터</span></div>${beatHtml(B)}</div>
+        <div class="tp-cap"><button type="button" class="tp-again">↺ 장면 다시</button><span>리플레이 시간에 맞춰 해설이 켜져 · 줄을 누르면 그 순간부터</span></div>${ref.k === 'combo' && seq ? `<div class="tp-cseq">${seq}</div>` : ''}${beatHtml(B)}</div>
         <div class="tp-r"><div class="tp-rh"><p class="tp-wait">리플레이 준비 중…</p></div></div></div>` }); return; }
       D.push({ rp: null, html: `<div class="tp-ev${B && B.length || seq ? ' two' : ''}" style="--c:${color}"><div class="tp-l"><div class="tp-kick">${kick}</div><h2>${num ? `<span class="tp-num">${num}</span>` : ''}${U.esc(title)}</h2>
         ${what && what.length ? `<p class="tp-k">무슨 일</p>${bl(what)}` : ''}${how && how.length ? `<p class="tp-k">이렇게</p>${ol(how)}` : ''}</div>
@@ -941,7 +958,7 @@
     // 4. 분야별
     // ① 기믹
     const groups = []; R.mech.forEach(m => { const x = groups.find(q => q.n === m.n && q.k === m.k); if (x) x.L.push(m); else groups.push({ n: m.n, k: m.k, L: [m] }); });
-    D.push({ html: groups.length ? `<div class="tp-kick" style="color:${CATN.mech[2]}">① 기믹·이동</div><h2>피할 수 있던 것 ${R.mech.length}번</h2><p class="tp-sub" style="color:#4a4658;font-weight:700">기술 이름에 마우스를 올리면 공략 설명 · ▶ 시간을 누르면 그 순간 리플레이</p><div class="tp-mc${groups.length === 1 ? ' one' : ''}" style="--n:${Math.min(groups.length, 2)}">${groups.map(x => `<div class="tp-mci"><em>${x.L.length}<small>번</small></em><div><b>${U.esc(x.k === 'vuln' ? `디버프 「${x.n}」` : x.k === 'carry' ? `내 「${x.n}」에 남이 휘말림` : `「${x.n}」`)}</b><p class="tp-mct">${x.L.map(m => `<button type="button" class="tp-evt" data-rpt="${Math.max(0, m.t - 3000)}">▶ ${U.mmss(m.t)}</button>`).join('')}</p>${groups.length === 1 ? '<p class="tp-mch">이렇게 피해요</p>' : ''}${pts(mHow(S, x.n, groups.length === 1 ? 4 : 2), 4)}</div></div>`).join('')}</div>` : good('① 기믹·이동', CATN.mech[2], '기믹 실수 0번', '장판·징·디버프 처리 깔끔했음') });
+    D.push({ html: groups.length ? `<div class="tp-kick" style="color:${CATN.mech[2]}">① 기믹·이동</div><h2>피할 수 있던 것 ${R.mech.length}번</h2><p class="tp-sub" style="color:#4a4658;font-weight:700">기술 이름에 마우스를 올리면 공략 설명 · ▶ 시간을 누르면 그 순간 리플레이</p><div class="tp-mc${groups.length === 1 ? ' one' : ''}" style="--n:${Math.min(groups.length, 2)}">${groups.map(x => `<div class="tp-mci"><em>${x.L.length}<small>번</small></em><div><b>${U.esc(x.k === 'vuln' ? `디버프 「${x.n}」` : x.k === 'carry' ? `내 「${x.n}」에 남이 휘말림` : `「${x.n}」`)}</b><p class="tp-mct">${x.L.map(m => `<button type="button" class="tp-evt" data-rpt="${Math.max(0, m.t - 3000)}" data-rpn="${U.esc(x.k === 'vuln' ? `디버프 「${x.n}」 붙음` : `「${x.n}」에 맞음`)}"${x.k === 'hit' || x.k === 'spl' ? ` data-rpa="${U.esc(x.n)}"` : ''}>▶ ${U.mmss(m.t)}</button>`).join('')}</p>${groups.length === 1 ? '<p class="tp-mch">이렇게 피해요</p>' : ''}${pts(mHow(S, x.n, groups.length === 1 ? 4 : 2), 4)}</div></div>`).join('')}</div>` : good('① 기믹·이동', CATN.mech[2], '기믹 실수 0번', '장판·징·디버프 처리 깔끔했음') });
     groups.filter(x => (x.k === 'hit' || x.k === 'spl') && !done.has('hit:' + x.n)).slice(0, 2).forEach(x => { const m = x.L[0], mm = miniMap(S, m); evSlide('① 기믹·이동', `${U.mmss(m.t)} 「${x.n}」 ${x.k === 'spl' ? '휘말림' : '피격'}`, CATN.mech[2], mm ? mm.lines : [], howCard(S, x.n), { k: 'mech', m }); });
     // ② 외생기
     const M = R.mit, ok = M.rows.filter(r => r.st === 'mine').length, pa = M.rows.filter(r => r.st === 'party').length, no = M.rows.filter(r => r.st === 'none' && !r.weak).length;
@@ -1080,7 +1097,9 @@
   .tppt .tp-esc kbd{font:inherit;font-weight:800;display:inline-flex;align-items:center;justify-content:center;height:1.9em;padding:.32em .6em 0;box-sizing:border-box;border-radius:6px;background:#fff;border:1px solid #d9d5e3;box-shadow:0 1px 0 #d9d5e3;color:#4a4658;line-height:1}
   .tppt .tp-bx{display:flex;flex-direction:column;gap:calc(.4*var(--u));min-width:0}.tppt .tp-bx>b{font-weight:800}
   .tppt .tp-beats .tp-pts{gap:calc(.2*var(--u))}.tppt .tp-beats .tp-pts li{font-size:.86em;font-weight:600;color:inherit;opacity:.88}.tppt .tp-beats .tp-pts li::before{background:var(--bc)}
-  .tppt .tp-hold{all:unset;position:absolute;left:50%;bottom:calc(17*var(--u));transform:translate(-50%,6px);z-index:60;display:inline-flex;align-items:center;justify-content:center;gap:.4em;height:calc(4.4*var(--u));padding:0 calc(2.2*var(--u));border-radius:999px;box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16));border:1px solid rgba(255,255,255,.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 0 4px rgba(123,79,214,.28);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);font-size:calc(1.7*var(--u));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  .tppt .tp-cseq{margin:0 0 10px;zoom:.62}
+.tppt .tp-cseq .tp-seqw{margin:0}
+.tppt .tp-hold{all:unset;position:absolute;left:50%;bottom:calc(17*var(--u));transform:translate(-50%,6px);z-index:60;display:inline-flex;align-items:center;justify-content:center;gap:.4em;height:calc(4.4*var(--u));padding:0 calc(2.2*var(--u));border-radius:999px;box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16));border:1px solid rgba(255,255,255,.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 0 4px rgba(123,79,214,.28);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);font-size:calc(1.7*var(--u));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
   .tppt .tp-hold.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;animation:tpHold 1.8s ease-in-out infinite}@keyframes tpHold{50%{box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7),0 0 0 8px rgba(123,79,214,.12)}}@media (prefers-reduced-motion:reduce){.tppt .tp-hold.on{animation:none}}.tppt .tp-hold:hover{background:rgba(255,255,255,.26)}
   .tppt .tp-hold kbd{font:inherit;font-size:.85em;font-weight:800;padding:.2em .5em;border-radius:6px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);line-height:1}
   .tppt .tp-r{min-width:0;min-height:0;display:flex;flex-direction:column;gap:calc(1*var(--u));height:100%;overflow:hidden}
