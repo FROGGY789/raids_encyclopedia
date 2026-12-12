@@ -3317,6 +3317,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       let order = null;
       const inFloor = o => { for (; o; o = o.parent) if (o === G.floor) return true; return false; };
       return function () {
+        // 편집 화면에서 말을 끄는 동안엔 다시 계산하지 않음 (다른 이름표가 프레임마다 흔들리던 것) — 놓으면 그때 한 번 정리
+        if (drag) { if (lg.drawRange.count) lg.setDrawRange(0, 0); return; }
         if (!order || order.n !== LBL.length) order = LBL.map((s, i) => [s, i]).filter(([s]) => !s.userData.lfix && !inFloor(s)).sort((x, y) => ((x[0].userData.role ? 1 : x[0].userData.lpri || 3) - (y[0].userData.role ? 1 : y[0].userData.lpri || 3)) || x[1] - y[1]).map(x => x[0]), order.n = LBL.length;
         const Wd = W(), Ht = H(), th = 2 * Math.tan(camera.fov * Math.PI / 360);
         const placed = []; let nl = 0; const la = lg.attributes.position.array;
