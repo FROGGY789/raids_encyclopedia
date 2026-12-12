@@ -340,12 +340,12 @@
     return `<div class="dh">${img(f.ic)}<div class="nm"><div class="t1"><b>${esc(f.ko || f.en)}</b><span class="pl fsh">어부</span>${f.big ? '<span class="pl big">터주</span>' : ''}${e.lim ? '<span class="pl legendary">시간 · 날씨</span>' : ''}</div><div class="t2">Lv ${f.lv} · ${EXP[f.exp] || ''}${f.p ? ' · 패치 ' + f.p : ''}</div></div></div>
       <section class="fz-how" aria-label="낚는 법"><h3>🎣 낚는 법</h3>${how.map(r => `<div class="fz-hr"><span class="fz-hl">${r[0]}</span><div class="fz-hv">${r[1]}</div></div>`).join('')}</section>
       ${BT ? stratHtml(f, s) : (loadBT().then(() => fillStrat()), `<div data-fst="${f.id}:${s.s}"></div>`)}
-      <h3 class="fz-more">자세한 정보</h3>
+      <div class="fz-side"><h3 class="fz-more">자세한 정보</h3>
       ${info}
       ${f.g ? `<p class="fz-guide">${esc(f.g)}</p>` : ''}
       ${same.length ? `<div class="fz-same"><b>같은 낚시터</b><div>${same.slice(0, 14).map(x => `<button type="button" class="fz-sm${isC(x.id) ? ' done' : ''}" data-fopen="${x.id}" data-fs="${s.s}" data-jtip="${esc(x.ko || x.en)}">${img(x.ic, 's')}</button>`).join('')}</div></div>` : ''}
       <div class="dact">${ckBtn(f, true)}${e.lim && h.fav ? h.fav(e) : ''}${e.lim && h.dbell ? h.dbell(e) : ''}</div>
-      ${e.lim ? `<div class="gslot" data-gaslot="${e.id}">${GA() ? GA().slotHtml(e.id) : ''}</div>` : ''}`;
+      ${e.lim ? `<div class="gslot" data-gaslot="${e.id}">${GA() ? GA().slotHtml(e.id) : ''}</div>` : ''}</div>`;
   }
   function wxNowHtml(wn) { return `<span class="fz-w">${wIc(wn.cur)}${esc(wKo(wn.cur))}</span><span class="fz-sub">바로 전 ${esc(wKo(wn.prev))} · ${hm(wn.end)}부터 ${esc(wKo(wn.next))}</span>`; }
 
@@ -454,6 +454,8 @@
 .jgt .fz-v{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:30px;padding:3px 4px 3px 10px;border-radius:12px;background:#ffffffb0;font-size:13px;line-height:18px}
 .jgt .fz-v b{font-weight:750}.jgt .fz-v .fz-sub{font-variant-numeric:tabular-nums}.jgt .fz-v .fz-pin{margin-left:auto}
 .jgt .fz-crl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:13px;line-height:20px}.jgt .fz-cr{font-weight:750;color:#5b3fd0}
+.jgt .dbox>div>.fz-side>.fz-more:first-child{margin-top:0}
+.jgt .dbox>div>.map+.fz-side{margin-top:16px}
 .jgt .fz-more{margin:18px 0 0;font-size:12.5px;line-height:18px;font-weight:750;color:var(--sub)}
 .jgt .kv.fz-kv{margin-top:8px;font-size:12.5px;gap:7px 12px}.jgt .kv.fz-kv dt{font-weight:500;color:#9a96aa}.jgt .kv.fz-kv dd{font-weight:550;color:#4b4760}
 @media(max-width:560px){.jgt .fz-how{padding:12px 12px 10px}.jgt .fz-hr{grid-template-columns:minmax(0,1fr);gap:6px}.jgt .fz-hl{padding-top:0}.jgt .fz-bs{padding-left:0}.jgt .fz-v{padding-left:8px}}
