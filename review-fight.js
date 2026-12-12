@@ -1316,7 +1316,7 @@
           return { a, ok: tnOn || side === need, side, need, tnOn }; }).filter(Boolean);
         if (rows.length >= 3) {
           const bad = rows.filter(r => !r.ok), v = 1 - bad.length / rows.length, SN = { r: '후방', f: '측면', front: '정면' };
-          posi = { v, n: rows.length, bad };
+          posi = { v, n: rows.length, bad, rows };
           ck.push({ k: 'posi', job: 1, title: '방향 맞추기 (측면·후방)', v, cls: lvl(v, 0.9, 0.75), desc: '측면·후방 기술은 보스의 그 방향에서 써야 추가 위력이 붙음. 못 맞출 때는 진북을 쓰기. 위치 기록(1초 간격)으로 판정해서 경계에 서 있으면 조금 틀릴 수 있음.',
             items: [`${rows.length}번 중 ${rows.length - bad.length}번 성공`, ...bad.slice(0, 6).map(r => `${mmss(r.a.t)} ${nm(r.a.g)} — ${SN[r.need]} 기술인데 ${SN[r.side]}에서 씀`)] });
           if (bad.length) sugg.push({ sev: bad.length >= 4 ? 3 : 2, text: `방향 기술 ${bad.length}번 실패. 보스 측면·후방 자리를 미리 잡거나 진북을 쓰기.`, why: bad.slice(0, 4).map(r => `${mmss(r.a.t)} ${nm(r.a.g)}`).join(', '), g: bad[0].a.g });
