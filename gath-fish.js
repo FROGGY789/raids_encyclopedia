@@ -36,6 +36,66 @@
   function load() {
     return dP || (dP = fetch('./data/gather/fish.json?v=' + VER).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => { D = j; prep(); return j; }).catch(e => { dP = null; throw e; }));
   }
+  // 미끼별 입질 비율 (낚시꾼들이 남긴 기록) — 상세 창을 처음 열 때만 받음
+  let BT = null, btP = null;
+  function loadBT() {
+    return btP || (btP = fetch('./data/gather/fishbait.json?v=' + VER).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => { BT = j.s || {}; return BT; }).catch(e => { btP = null; BT = {}; return BT; }));
+  }
+  function fillStrat(root) {
+    (root || document).querySelectorAll('[data-fst]').forEach(el => { const [fid, sid] = el.dataset.fst.split(':'); const f = FB.get(+fid); const sx = f && f.s.find(x => x.s === +sid); if (sx) el.outerHTML = stratHtml(f, sx); });
+  }
+  // 🎯 이렇게 노리세요: 입질 시간·강도 + 같은 미끼 경쟁종으로 전략 만들기 (데이터에 있는 것만)
+  const jo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b); };
+  const joRo = w => { const c = String(w).charCodeAt(String(w).length - 1), j = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 : 0; return w + (j && j !== 8 ? '으로' : '로'); };
+  function stratHtml(f, s) {
+    if (!s.bt && !s.tg) return '';
+    const ch = (s.b || []).slice().sort((a, b) => a.length - b.length)[0] || [];
+    const bait = ch.length ? ch[ch.length - 1] : null;
+    const [a, b] = s.bt || [null, null];
+    const tg = s.tg;
+    const T = n => `<i class="fz-tq t${n}">${TUG[n][0]}</i>`;
+    const fn = esc(f.ko || f.en);
+    const row = BT && bait != null && BT[s.s] && BT[s.s][bait];
+    const tot = row ? row[0] : 0, ok = row && tot >= 30;
+    const comp = ok ? row[1].map(([id, pc]) => { const g = FB.get(id); const sx = g && g.s.find(x => x.s === s.s); return g && sx ? { id, g, pc, tg: sx.tg, bt: sx.bt } : null; }).filter(Boolean) : [];
+    const mine = comp.find(c => c.id === f.id);
+    const others = comp.filter(c => c.id !== f.id);
+    const st = [];
+    if (s.pr) st.push(`${s.pr.map(([id, n]) => `<span class="fz-sc">${img(itIc(id), 's')}${esc(itKo(id))}</span> <b>${n}마리</b>`).join(' · ')} 먼저 낚기 → <b>예감</b>이 뜨면 시작`);
+    if (ch.length) st.push(ch.length > 1 ? `${ch.map((id, i) => `<span class="fz-sc">${img(itIc(id), 's')}${esc(itKo(id))}</span>`).join('<span class="fz-ar">→</span>')} <span class="fz-mu">마지막 물고기로 생미끼</span>` : `<span class="fz-sc">${img(itIc(ch[0]), 's')}${esc(itKo(ch[0]))}</span> 끼우고 던지기`);
+    if (tg && ok) {
+      const ot = [...new Set(others.filter(c => c.tg && c.tg !== tg).map(c => c.tg))];
+      ot.forEach(t => { const nm = others.filter(c => c.tg === t).map(c => c.g.ko || c.g.en); st.push(`${T(t)}는 <b>무시</b> <span class="fz-mu">— 이 미끼에 ${T(t)}는 ${esc(nm.slice(0, 3).join('·'))}${nm.length > 3 ? ' 등' : nm.length === 1 ? '뿐' : ''}</span>`); });
+    } else if (tg) st.push(`${T(tg)}일 때만 낚아채기 <span class="fz-mu">— 다른 입질은 이 물고기가 아니에요</span>`);
+    if (a != null) st.push(`<b>${a}초 전</b>에 오는 입질은 <b>무시</b> <span class="fz-mu">— ${jo(fn, '은', '는')} ${a}초 전에 안 물어요</span>`);
+    if (b != null) st.push(`<b>${b}초</b>가 지나면 <b>거두고 다시 던지기</b>`);
+    const same = others.filter(c => c.tg === tg && c.bt);
+    if (ok && a != null) {
+      const ov = same.map(c => ({ c, o: Math.max(0, Math.min(b, c.bt[1]) - Math.max(a, c.bt[0])) })).filter(x => x.o > 0);
+      const lastEnd = ov.length ? Math.max(...ov.map(x => x.c.bt[1])) : null;
+      if (!ov.length) st.push(`이 미끼로 ${T(tg)}가 ${a}~${b}초에 오면 <b>바로 낚아채기</b> <span class="fz-mu">— 같은 입질로 겹치는 물고기가 없어요</span>`);
+      else {
+        if (lastEnd < b) st.push(`<b>${lastEnd}초 넘어</b> 오는 ${T(tg)}는 거의 확실 <span class="fz-mu">— 이 구간엔 ${fn}만 남아요</span>`);
+        const top = ov.map(x => ({ ...x, sc: x.c.pc * x.o / Math.max(1, x.c.bt[1] - x.c.bt[0]) })).sort((p, q) => q.sc - p.sc)[0];
+        st.push(`<span class="fz-sc">${img(top.c.g.ic, 's')}${esc(top.c.g.ko || top.c.g.en)}</span>${/[가-힣]$/.test(top.c.g.ko || '') && ((top.c.g.ko.charCodeAt(top.c.g.ko.length - 1) - 0xac00) % 28) ? '을' : '를'} 낚으면 <span class="fz-sl">교방</span> <span class="fz-mu">— ${a}~${b}초에 제일 많이 겹치는 경쟁종</span>`);
+      }
+    }
+    const pre = s.pr ? '예감 띄우고 → ' : ch.length > 1 ? '생미끼로 ' : '';
+    const hero = a != null ? `${pre}<span class="fz-sec">${a}~${b}초</span> 사이의 ${tg ? T(tg) : '입질'}만 챈다` : `${pre}${T(tg)}만 챈다`;
+    let tl = '';
+    if (ok && a != null) {
+      const list = comp.filter(c => c.bt).sort((p, q) => (p.id === f.id) - (q.id === f.id) || q.pc - p.pc);
+      const MX = Math.max(30, ...list.map(c => c.bt[1])) + 2, X = t => (t / MX * 100).toFixed(2);
+      const ticks = []; for (let t = 0; t <= MX; t += 5) ticks.push(`<span style="left:${X(t)}%">${t}</span>`);
+      tl = `<div class="fz-tlh"><b>같은 미끼로 함께 무는 물고기</b><small>입질 시간 · 이 미끼 비율</small></div>
+        <div class="fz-tlw"><div class="fz-zl"><span style="left:${X(a / 2)}%">무시</span><span class="c" style="left:${X((a + b) / 2)}%">챈다</span><span class="g" style="left:${X((b + MX) / 2)}%">거두기</span></div>
+        <div class="fz-tlb"><div class="fz-zn"><i class="z0" style="left:0;width:${X(a)}%"></i><i class="z1" style="left:${X(a)}%;width:${(X(b) - X(a)).toFixed(2)}%"></i><i class="z2" style="left:${X(b)}%;right:0"></i></div>
+        ${list.map(c => `<div class="fz-tr${c.id === f.id ? ' me' : ''}${c.tg !== tg ? ' off' : ''}"><div class="nm">${img(c.g.ic, 's')}<span>${esc(c.g.ko || c.g.en)}</span>${c.tg ? T(c.tg) : ''}</div><div class="br"><b style="left:${X(c.bt[0])}%;width:${(X(c.bt[1]) - X(c.bt[0])).toFixed(2)}%">${c.id === f.id ? `<em>${c.bt[0]}~${c.bt[1]}초</em>` : ''}</b></div><div class="pc"><span style="width:${Math.min(100, c.pc * 2.5)}%"></span><small>${c.pc}%</small></div></div>`).join('')}</div>
+        <div class="fz-ax">${ticks.join('')}</div></div>
+        <div class="fz-src">낚시꾼들이 남긴 기록 기준 · 이 낚시터에서 ${esc(joRo(itKo(bait)))} ${tot.toLocaleString('ko-KR')}번${mine ? '' : ` · 기록에 ${jo(fn, '이', '가')} 없어요`} · 비율은 시간·날씨 상관없이 전체 평균${f.s.some(limS) ? `이라, ${fn} 시간대에는 실제로 더 자주 물어요` : '이에요'}.</div>`;
+    } else if (bait != null && BT) tl = `<div class="fz-src">이 미끼로 낚은 기록이 적어서 경쟁종 표는 생략했어요.</div>`;
+    return `<section class="fz-st" aria-label="이렇게 노리세요"><h3>🎯 이렇게 노리세요</h3><div class="fz-hero"><small>한 줄 요약</small><div>${hero}</div></div><ol class="fz-sts">${st.map(x => `<li><span>${x}</span></li>`).join('')}</ol>${tl}</section>`;
+  }
   const limS = s => !!(s.t || (s.w && s.w.length) || (s.pw && s.pw.length));
   function prep() {
     FB = new Map(D.fish.map(f => [f.id, f]));
@@ -279,6 +339,7 @@
     const same = (sp.f || []).filter(id => id !== f.id).map(id => FB.get(id)).filter(Boolean);
     return `<div class="dh">${img(f.ic)}<div class="nm"><div class="t1"><b>${esc(f.ko || f.en)}</b><span class="pl fsh">어부</span>${f.big ? '<span class="pl big">터주</span>' : ''}${e.lim ? '<span class="pl legendary">시간 · 날씨</span>' : ''}</div><div class="t2">Lv ${f.lv} · ${EXP[f.exp] || ''}${f.p ? ' · 패치 ' + f.p : ''}</div></div></div>
       <section class="fz-how" aria-label="낚는 법"><h3>🎣 낚는 법</h3>${how.map(r => `<div class="fz-hr"><span class="fz-hl">${r[0]}</span><div class="fz-hv">${r[1]}</div></div>`).join('')}</section>
+      ${BT ? stratHtml(f, s) : (loadBT().then(() => fillStrat()), `<div data-fst="${f.id}:${s.s}"></div>`)}
       <h3 class="fz-more">자세한 정보</h3>
       ${info}
       ${f.g ? `<p class="fz-guide">${esc(f.g)}</p>` : ''}
@@ -422,6 +483,44 @@
 .jgt .fz-sm{all:unset;cursor:pointer;border-radius:8px;display:grid;place-items:center}.jgt .fz-sm .ic.s{width:30px;height:30px;border-radius:7px}.jgt .fz-sm.done{opacity:.45}.jgt .fz-sm:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 @media(max-width:900px){.jgt .fz-grid{grid-template-columns:minmax(0,1fr)}.jgt .fz-mini{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.jgt .fz-pr{flex-wrap:wrap;gap:8px 12px}.jgt .fz-bar{order:3;flex:1 1 100%}.jgt .fz-bg{margin-left:auto}.jgt .fz-c{padding:10px;gap:10px}.jgt .fz-zn{padding:4px 10px 10px}.jgt .fz-mini{gap:6px}.jgt .fz-mx{padding:7px 8px}}
+.jgt .fz-st{margin:14px 0 0;padding:14px 16px 12px;border-radius:18px;background:#fff;border:1px solid #ebe8f5;box-shadow:0 10px 26px -22px #2a2a6a}
+.jgt .fz-st h3{margin:0 0 10px;font-size:14px;line-height:20px;font-weight:800;color:#4b3fb0}
+.jgt .fz-hero{background:linear-gradient(135deg,#f4f1ff,#eef6ff);border:1px solid #ddd6fb;border-radius:14px;padding:11px 14px 12px;margin-bottom:12px}
+.jgt .fz-hero small{display:block;font-size:11.5px;line-height:16px;font-weight:700;color:#7b72c9;margin-bottom:3px}
+.jgt .fz-hero>div{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:18px;line-height:26px;font-weight:800;letter-spacing:-.02em}
+.jgt .fz-hero .fz-sec{color:#c2610c}.jgt .fz-hero .fz-tq{height:24px;min-width:30px;font-size:14px}
+.jgt .fz-tq{display:inline-flex;align-items:center;justify-content:center;height:18px;min-width:20px;padding:1px 5px 0;border-radius:5px;font-style:normal;font-size:11px;line-height:1;font-weight:900;color:#fff;vertical-align:1px;box-sizing:border-box}
+.jgt .fz-tq.t1{background:#3aa76d}.jgt .fz-tq.t2{background:#e8a317}.jgt .fz-tq.t3{background:#d94b3d}
+.jgt .fz-sts{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:fs}
+.jgt .fz-sts li{counter-increment:fs;display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:start;font-size:13px;line-height:22px}
+.jgt .fz-sts li::before{content:counter(fs);display:flex;align-items:center;justify-content:center;width:22px;height:22px;padding-top:1px;box-sizing:border-box;border-radius:50%;background:#efeafe;color:#5b4fd0;font-size:11.5px;line-height:1;font-weight:800}
+.jgt .fz-sts b{font-weight:800}.jgt .fz-mu{color:#8a87a3}
+.jgt .fz-sc{display:inline-flex;align-items:center;gap:4px;height:22px;padding:1px 8px 0 4px;border-radius:999px;background:#f3f1fa;font-size:12px;line-height:1;font-weight:700;vertical-align:top;box-sizing:border-box;white-space:nowrap}
+.jgt .fz-sc .ic.s{width:16px;height:16px;border-radius:4px;margin-top:-1px}
+.jgt .fz-sl{display:inline-flex;align-items:center;height:20px;padding:1px 8px 0;border-radius:999px;background:#fff1d6;color:#a35f00;font-size:12px;line-height:1;font-weight:800;vertical-align:1px;box-sizing:border-box}
+.jgt .fz-tlh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 6px}.jgt .fz-tlh b{font-size:13px}.jgt .fz-tlh small{font-size:11.5px;color:#8a87a3}
+.jgt .fz-tlw{--nw:120px;--pw:60px}
+.jgt .fz-zl,.jgt .fz-ax{position:relative;height:16px;margin:0 var(--pw) 2px var(--nw);font-size:10.5px;line-height:16px;font-weight:700;color:#9a97b3}
+.jgt .fz-zl span,.jgt .fz-ax span{position:absolute;transform:translateX(-50%);white-space:nowrap}.jgt .fz-zl .c{color:#c2610c}.jgt .fz-zl .g{color:#2f9a5e}
+.jgt .fz-ax{margin-top:2px;font-weight:600;font-size:10px}
+.jgt .fz-tlb{position:relative}
+.jgt .fz-zn{position:absolute;top:0;bottom:0;left:var(--nw);right:var(--pw);pointer-events:none}.jgt .fz-zn i{position:absolute;top:0;bottom:0}
+.jgt .fz-zn .z0{background:repeating-linear-gradient(135deg,#f5f4fa 0 6px,#fbfbfd 6px 12px)}.jgt .fz-zn .z1{background:#fff7e3;border-left:2px dashed #e8a317;border-right:2px dashed #e8a317;box-sizing:border-box}.jgt .fz-zn .z2{background:#e9fbf0}
+.jgt .fz-tr{position:relative;display:grid;grid-template-columns:var(--nw) minmax(0,1fr) var(--pw);align-items:center;height:28px}
+.jgt .fz-tr .nm{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;min-width:0}
+.jgt .fz-tr .nm .ic.s{width:20px;height:20px;border-radius:5px;flex:none}.jgt .fz-tr .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jgt .fz-tr .nm .fz-tq{height:16px;min-width:18px;font-size:10px;padding:1px 4px 0;flex:none}
+.jgt .fz-tr .br{position:relative;height:28px}.jgt .fz-tr .br b{position:absolute;top:9px;height:10px;border-radius:5px;background:#d8d3ea}
+.jgt .fz-tr.off{opacity:.45}.jgt .fz-tr.off .br b{background:#b8dcc8}
+.jgt .fz-tr.me{background:linear-gradient(90deg,#fff4dc,#fff4dc00);border-radius:8px}.jgt .fz-tr.me .nm{font-weight:800}
+.jgt .fz-tr.me .br b{top:6px;height:16px;border-radius:8px;background:linear-gradient(90deg,#f0a92a,#e07b12);box-shadow:0 2px 6px #e07b1255}
+.jgt .fz-tr .br em{position:absolute;left:50%;top:0;transform:translateX(-50%);font-style:normal;font-size:10.5px;line-height:16px;font-weight:800;color:#fff;white-space:nowrap}
+.jgt .fz-tr .pc{position:relative;height:16px;margin-left:6px;background:#f3f1fa;border-radius:4px;overflow:hidden}
+.jgt .fz-tr .pc span{position:absolute;left:0;top:0;bottom:0;background:#cfc8f2}.jgt .fz-tr.me .pc span{background:#f0b44d}
+.jgt .fz-tr .pc small{position:absolute;right:4px;top:0;font-size:10.5px;line-height:16px;font-weight:700}
+.jgt .fz-src{margin-top:8px;font-size:11.5px;line-height:1.55;color:#8a87a3}
+@media(max-width:560px){.jgt .fz-st{padding:12px 12px 10px}.jgt .fz-tlw{--nw:92px;--pw:46px}.jgt .fz-tr .nm span{font-size:11px}.jgt .fz-tr .pc small{font-size:9.5px}.jgt .fz-hero>div{font-size:16px}}
+@media(prefers-color-scheme:dark){.jgt .fz-st{background:#1f1d28;border-color:#34313f}.jgt .fz-hero{background:#26223a;border-color:#3a3456}.jgt .fz-sc,.jgt .fz-tr .pc{background:#2c2938}.jgt .fz-zn .z0{background:#24222d}.jgt .fz-zn .z1{background:#33291a}.jgt .fz-zn .z2{background:#1b2c22}.jgt .fz-tr.me{background:linear-gradient(90deg,#3a2e17,#3a2e1700)}.jgt .fz-sts li::before{background:#2e2848;color:#b9b0ff}}
 @media(prefers-reduced-motion:reduce){.jgt .fz-ck,.jgt .fz-c,.jgt .fz-bar i{transition:none}}
 @media(prefers-color-scheme:dark){.jgt .fz-now{background:#16281c;border-color:#24442e}.jgt .fz-now.w{background:#2a2312;border-color:#4a3c1a}.jgt .fz-nw small{color:#9cc9ad}.jgt .fz-tile{background:#1f1d28;border-color:#34313f}.jgt .fz-mini>div{background:#262330}.jgt .fz-xv{color:#c9c5d8}.jgt .fz-btv{color:#f3c77a}.fz-btm{background:#3a2c14;color:#f3c77a}.fz-btr{color:#f3c77a}.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}.jgt .fz-cr{color:#b9adff}.jgt .fz-pin{background:#2e2950;color:#cfc6ff}.jgt .fz-how{background:linear-gradient(180deg,#1d2a3fd9,#262240cc);border-color:#2e2b3a}.jgt .fz-how h3{color:#9cc8f5}.jgt .fz-hr,.jgt .fz-buy+.fz-buy{border-color:#34313f}.jgt .fz-hl{color:#a09cb0}.jgt .fz-v{background:#15141bb0}.jgt .fz-kv dd{color:#c9c5d8}.jgt .fz-tgb{background:#173a2b;color:#6fdca6}.jgt .fz-tgb.t2{background:#3a2f1a;color:#f5c97a}.jgt .fz-tgb.t3{background:#3a1d26;color:#ff9db1}.jgt .fz-hsb{background:#2e2950;color:#cfc6ff}.jgt .fz-pr2{background:#3a2f1a;color:#f5c97a}}
 `;
@@ -431,6 +530,6 @@
 
   window.JamGathFish = {
     FID, load, ready: () => !!D, data: () => D, entries: () => E, all: () => ALL, byId: id => BY.get(+id) || null,
-    zone: ZN, logZones: () => lastZ, atSpot, condTbl, upPct, chainTbl, baitKo, tugPill, hsTbl, stOf, wins, known, wxNow, wxNowHtml, condShort, t2, t3, pill, bandHtml, logHtml, progHtml, detailHtml, radPct, isCaught: isC, setCaught: setC, snap
+    zone: ZN, logZones: () => lastZ, atSpot, condTbl, upPct, chainTbl, baitKo, tugPill, hsTbl, stOf, wins, known, wxNow, wxNowHtml, condShort, t2, t3, pill, bandHtml, logHtml, progHtml, detailHtml, stratHtml, loadBT, radPct, isCaught: isC, setCaught: setC, snap
   };
 })();
