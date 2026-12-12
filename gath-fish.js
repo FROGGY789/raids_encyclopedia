@@ -303,6 +303,8 @@
 .jgt .fz-ar{color:#9a96aa;font-weight:700}
 .jgt .fz-tg{display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:24px;padding:1px 7px 0;line-height:1;border-radius:999px;font-size:12px;font-weight:900;letter-spacing:.5px;background:#e6f7ef;color:#138a5a}
 .jgt .fz-tg.t2{background:#fff1d6;color:#a35f00}.jgt .fz-tg.t3{background:#fde7ec;color:#c4123b}
+.jgt span.fz-tg.t2,.jgt span.fz-tg.t3{display:inline-flex;margin:0;line-height:1;overflow:visible;font-size:12px;gap:0;flex:none;white-space:nowrap;min-width:24px}
+.jgt span.fz-tg{padding:0 7px}.jgt .fzb span.fz-tg{padding:0 8px}
 .jgt .fz-hs{display:inline-flex;align-items:center;justify-content:center;height:20px;padding:1px 8px 0;line-height:1;border-radius:999px;font-size:11.5px;font-weight:700;background:#efeaff;color:#5b3fd0}.jgt .fz-hs.n{background:#ecebf2;color:var(--sub)}.jgt .fz-tc .fz-b:first-child{flex:0 1 auto;min-width:0}.jgt .fz-tc .fz-b:first-child>span{overflow:hidden;text-overflow:ellipsis}.jgt .fz-tc .fz-b,.jgt .fz-tc .fz-ar{flex:none}
 .jgt .fz-w{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-weight:650}
 .jgt .fz-wi{width:20px;height:20px;flex:none}
