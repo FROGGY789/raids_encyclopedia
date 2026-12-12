@@ -305,7 +305,7 @@ html.jh-on .rv-fab{display:none}
 .rv .cmp .tax span{position:absolute;left:0;font-size:10.5px;color:#6f6c78;transform:translateY(-50%);line-height:1}.rv .cmp .tax i{position:absolute;left:32px;right:0;border-top:1px dashed #221d3d1c}
 .rv .cmp .tbar{all:unset;box-sizing:border-box;flex:1 0 34px;max-width:84px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;position:relative;min-width:0}
 .rv .cmp .tbar:focus-visible{outline:2px solid #7b68d6;outline-offset:3px;border-radius:10px}
-.rv .cmp .tpl{flex:1;width:100%;position:relative;display:flex;align-items:flex-end}
+.rv .cmp .tplot{flex:1;width:100%;position:relative;display:flex;align-items:flex-end}
 .rv .cmp .tcol{display:block;width:100%;min-height:4px;border-radius:10px 10px 6px 6px;position:relative;background:linear-gradient(180deg,hsl(var(--h) 80% 62%),hsl(var(--h) 70% 50%));transition:transform .15s,box-shadow .15s}
 .rv .cmp .tbar:hover .tcol{transform:translateY(-3px);box-shadow:0 10px 18px -10px #221d3d66}
 .rv .cmp .tcol em{position:absolute;bottom:100%;margin-bottom:4px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10px;font-weight:900;white-space:nowrap;z-index:3;background:#fff;border-radius:6px;height:16px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;line-height:1;color:hsl(var(--h) 70% 30%);box-shadow:0 1px 4px -1px #221d3d33}
@@ -959,7 +959,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const oOf = r => `${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}`;
     const bars = rows.map(r => { const rm = remain(r), got = r.x.f.kill ? 100 : Math.max(0, Math.min(100, 100 - rm)), h = hueOf(r), pv = pAvg(r);
       const tt = `${r.i}트 · ${r.x.f.kill ? '클리어' : `보스 ${rm.toFixed(1)}% 남음`}${pv != null ? ` · 파티 평균 ${Math.round(pv)}점` : ''} · ${fmtT(r.x.at)}`;
-      return `<button type="button" class="tbar${r.x.f.kill ? ' kill' : ''}${r === bestR ? ' best' : ''}" data-o="${oOf(r)}" title="${esc(tt)}" aria-label="${esc(tt)}"><span class="tpl"><span class="tcol" style="height:${got.toFixed(1)}%;--h:${h}"><em>${r.x.f.kill ? '클리어' : Math.round(rm) + '%<small>&nbsp;남음</small>'}</em></span>${pv != null ? `<span class="tdot" style="bottom:${Math.max(0, Math.min(100, pv)).toFixed(1)}%"></span>` : ''}</span><b>${r.i}트</b></button>`; }).join('');
+      return `<button type="button" class="tbar${r.x.f.kill ? ' kill' : ''}${r === bestR ? ' best' : ''}" data-o="${oOf(r)}" title="${esc(tt)}" aria-label="${esc(tt)}"><span class="tplot"><span class="tcol" style="height:${got.toFixed(1)}%;--h:${h}"><em>${r.x.f.kill ? '클리어' : Math.round(rm) + '%<small>&nbsp;남음</small>'}</em></span>${pv != null ? `<span class="tdot" style="bottom:${Math.max(0, Math.min(100, pv)).toFixed(1)}%"></span>` : ''}</span><b>${r.i}트</b></button>`; }).join('');
     const strip = `<section class="tl"><h3 class="serif">트라이 흐름 <small>막대 = 보스를 얼마나 깎았는지 · 보라 점 = 파티 평균 점수 · 막대를 누르면 그 트라이로 가요</small></h3>
       <div class="tbars"><div class="tbrow" style="min-width:${34 + rows.length * 42}px"><div class="tax">${[100, 50, 0].map(v => `<span style="top:${100 - v}%">${v}%</span><i style="top:${100 - v}%"></i>`).join('')}</div>${bars}</div></div>
       <div class="tlg"><span><i style="background:hsl(350 80% 62%)"></i>초반 전멸</span><span><i style="background:hsl(50 90% 58%)"></i>중반</span><span><i style="background:hsl(140 55% 50%)"></i>막바지·클리어</span><span><i class="pdot"></i>파티 평균 점수</span></div></section>`;
