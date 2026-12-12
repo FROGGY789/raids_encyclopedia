@@ -941,6 +941,10 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
         <div class="dact">${favBig(n)}${dBell(n)}</div>
         <div class="gslot" data-gaslot="${n.id}">${GA ? GA.slotHtml(n.id) : ''}</div></div></div>`}`;
     if (window.ResizeObserver) new ResizeObserver(placeDlg).observe(dl.firstChild);
+    // 물고기: 넓은 화면에선 '자세한 정보'를 지도 아래 빈 칸으로 (오른쪽 = 낚는 법·전략 / 왼쪽 = 지도·지금·어디서·언제)
+    if (fsh) { const sd = dl.querySelector('.fz-side'), lc = dl.querySelector('.map') && dl.querySelector('.map').parentElement;
+      const put = () => { if (!sd || !lc || !sd.isConnected) return; const wide = !matchMedia('(max-width:900px)').matches, rc = lc.nextElementSibling; if (wide && sd.parentElement !== lc) lc.appendChild(sd); else if (!wide && rc && sd.parentElement === lc) rc.appendChild(sd); };
+      put(); if (!openDlg._mq) { openDlg._mq = 1; matchMedia('(max-width:900px)').addEventListener('change', () => { const d = root.querySelector('.dlg .fz-side'); if (d) { const l = root.querySelector('.dlg .map').parentElement, w = !matchMedia('(max-width:900px)').matches; if (w && d.parentElement !== l) l.appendChild(d); else if (!w && d.parentElement === l && l.nextElementSibling) l.nextElementSibling.appendChild(d); } }); } }
     wireMap(dl.querySelector('.map'));
     host.style.zIndex = '75'; // 위쪽 메뉴(70)보다 위로
     dl.hidden = false; dl.classList.remove('in'); void dl.offsetWidth; dl.classList.add('in');
