@@ -204,10 +204,10 @@
 .jf .jmode .jind{position:absolute;z-index:0;left:0;top:0;border-radius:19px;pointer-events:none;background:linear-gradient(135deg,#3b3170f0,#221d3df0);box-shadow:0 12px 28px -12px #221d3daa,inset 0 1px 0 #ffffff40;transition:transform .5s cubic-bezier(.2,.9,.25,1.05),width .5s cubic-bezier(.2,.9,.25,1.05),height .5s;will-change:transform}
 .jf .jmode:not(:has(.jind)) button[aria-pressed=true]{background:#221d3d!important}
 .jf .hrow .tabs{position:relative}.jf .hrow .tabs>button{position:relative;z-index:1}.jf .hrow .tabs>.tind{position:absolute;z-index:0;left:0;top:0;border-radius:999px;pointer-events:none;background:#221d3d;box-shadow:0 8px 18px -10px #221d3d;transition:transform .42s cubic-bezier(.2,.9,.25,1.05),width .42s cubic-bezier(.2,.9,.25,1.05),height .42s}.jf .hrow .tabs.has-tind>button[aria-selected=true]{background:transparent!important;box-shadow:none!important}
-.jf .jbody{transition:opacity .16s ease,filter .16s ease,transform .16s ease}
-.jf .jbody.jout{opacity:0;filter:blur(6px);transform:translateY(6px) scale(.995)}
+.jf .jbody{transition:opacity .16s ease,transform .16s ease}
+.jf .jbody.jout{opacity:0;transform:translateY(6px)}
 .jf .jbody.jin{animation:jfIn .45s cubic-bezier(.2,.8,.2,1) both}
-@keyframes jfIn{from{opacity:0;filter:blur(8px);transform:translateY(10px) scale(.99)}to{opacity:1;filter:none;transform:none}}
+@keyframes jfIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .jf .top .jppt{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0!important;border-radius:999px!important;padding:9px 16px!important;font-weight:900!important;font-size:14px!important;color:#fff!important;background:linear-gradient(120deg,#ff7a59,#e8457c 50%,#8a5cff)!important;box-shadow:0 12px 26px -12px #e8457c;cursor:pointer}
 .jf .top .jppt[hidden]{display:none!important}
 .jf .top .jshr{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;border-radius:999px;border:1px solid #ffffffa0;background:#ffffffb3;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 16px -8px #2a215033;font:inherit;font-size:14px;font-weight:800;line-height:1;color:#221d3d;cursor:pointer;transition:transform .15s}.jf .top .jshr:hover{transform:translateY(-1px)}.jf .top .jshr[hidden]{display:none}.jf .top .jshr:not([hidden])+.jppt{margin-left:8px}.jf .top .jppt:hover{filter:brightness(1.06);transform:translateY(-1px)}
