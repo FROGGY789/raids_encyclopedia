@@ -240,7 +240,7 @@
 .jf .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .jf .top>button.back{line-height:normal;padding:calc(8px + .14em) 12px}
 .jf .top h2{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em}
-.jf .chip{display:inline-flex;align-items:center;gap:5px;padding:4.5px 9px;line-height:normal;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:#8a8796;white-space:nowrap}
+.jf .chip{display:inline-flex;align-items:center;gap:5px;padding:4.5px 9px;line-height:normal;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:#8a8796;white-space:nowrap}.dcl{white-space:nowrap}.dclr{display:flex;align-items:center;gap:8px;height:24px}.dclr+.dclr{margin-top:3px}.dclr>b{display:inline-block;width:34px;text-align:left;color:#c0283a;font-variant-numeric:tabular-nums;font-weight:800;font-size:12.5px}.dclr .chip{height:22px;padding:0 10px;line-height:1;justify-content:center;box-sizing:border-box}
 .jf .chip.kill{background:#2e9e55}.jf .chip.wipe{background:#d24545}
 .jf .meta{color:var(--sub,#6f6c78);font-size:12.5px}
 .jf .party{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
@@ -809,7 +809,7 @@
       const md = S.deaths.filter(d => d.id === r.id), cc = C && C.find(q => q.r.id === r.id);
       return `<tr class="click" data-pp="${r.id}"><td>${x ? `<i class="sw" style="background:${x.c}"></i>` : ''}${jobTag(r.job)}${esc(r.name)}</td><td class="n">${num(r.total)}</td><td style="width:20%">${bar(r.dps, mx, x ? x.c : ROLE_C[roleOf(r.job)])}</td><td class="n">${num(r.dps)}</td><td class="n">${pct(r.total / Math.max(1, totD), 1)}</td>
         <td class="n">${b != null && r.total ? pct(b / r.total, 0) : '-'}</td><td class="n">${bd != null && od ? `<b style="color:${bd / od >= 1.15 ? '#1f8a55' : '#b86b00'}">×${(bd / od).toFixed(2)}</b>` : '-'}</td><td class="n">${cc && cc.g ? '+' + num(cc.g / (S.dur / 1000)) : '-'}</td>
-        <td>${md.length ? md.map(d => { const c = dcOf(S, d); return `<b style="color:#c0283a">${mmss(d.t)}</b>${c ? ' ' + tag(c.cat) : ''}`; }).join('<br>') : '-'}</td></tr>`;
+        <td class="dcl">${md.length ? md.map(d => { const c = dcOf(S, d); return `<div class="dclr"><b>${mmss(d.t)}</b>${c ? tag(c.cat) : ''}</div>`; }).join('') : '-'}</td></tr>`;
     }).join('');
     return `<section><h3>사람별 딜 흐름 <small>이름을 눌러서 한 사람씩 보면 편함</small></h3>${partyGraph(S, { h: 340 })}</section>
       <section><h3>사람별 딜 <small>버스트 비중 = 버스트 구간 안에서 넣은 딜 비율 · 버스트 배율 = 버스트 안 DPS ÷ 평소 DPS (1.15배 이상이면 초록) · 시너지 기여 = 내 시너지로 남들이 더 넣은 딜(초당, 추정)</small></h3>
