@@ -552,10 +552,10 @@
     const P = deathPick(S, R), hasRp_ = hasRp(S);
     const top = `<div class="tu-dtop"><p class="tu-sub">꼭 고칠 사망 ${P.length}개 <span class="meta">내 실수·혼자 맞음·오늘 여러 판 반복된 것 순서${S.fb && S.fb.D ? '' : ' (다른 트라이를 불러오면 반복 여부도 반영됨)'}</span></p>${P.map((p, i) => { const l = p.l, mm = l.x.cat === 'mech' && l.sk ? miniMap(S, { t: l.t, n: l.sk }) : null;
       return `<div class="tu-dc"><div class="tu-dch"><span class="tu-dn">${i + 1}</span><div><h4>${U.mmss(l.t)} 「${U.esc(l.sk)}」에 쓰러짐</h4><p class="tu-dtg">${p.tags.map(t => `<span class="tu-chip" style="background:${t[1]}">${U.esc(t[0])}</span>`).join(' ')}</p></div></div>
-        <div class="tu-dcb">${mm ? `<div class="tu-mapw">${mm.svg}</div>` : ''}<div><p>${U.esc(l.x.why)}</p>${mm && mm.lines[2] ? `<p class="meta">${U.esc(mm.lines[2])}</p>` : ''}<p class="tu-sub">이렇게</p><ol>${(p.rep ? [`오늘 ${p.rep + 1}판에서 같은 「${l.sk}」에 쓰러짐 → 반복되는 실수라 제일 먼저 고칠 것`] : []).concat(howDeath(S, l)).map(x => `<li>${U.esc(x)}</li>`).join('')}</ol>
+        <div class="tu-dcb">${mm ? `<div class="tu-mapw">${mm.svg}</div>` : ''}<div><p>${U.esc(l.x.s || l.x.why)}</p>${mm && mm.lines[2] ? `<p class="meta">${U.esc(mm.lines[2])}</p>` : ''}<p class="tu-sub">이렇게</p><ol>${(p.rep ? [`오늘 ${p.rep + 1}판에서 같은 「${l.sk}」에 쓰러짐 → 반복되는 실수라 제일 먼저 고칠 것`] : []).concat(howDeath(S, l)).map(x => `<li>${U.esc(x)}</li>`).join('')}</ol>
         <div class="tu-act">${hasRp_ ? `<button type="button" class="tu-rp tu-dpp" data-dk="death@${Math.round(l.t)}">🎞 그 장면만 해설과 함께 보기</button>` : ''}${rpBtn(S, l.t)}</div></div></div></div>`; }).join('')}</div>`;
     return top + `<details class="tu-dall"><summary>사망 ${R.live.length}번 자세히 보기</summary>` + R.live.map(l => `<div class="tu-ev"><h4>${U.mmss(l.t)} 「${U.esc(l.sk)}」 — 사망 ${l.first ? '<span class="tu-chip" style="background:#d6113f">전멸의 시작</span>' : l.inChain ? '<span class="tu-chip" style="background:#e58a00">전멸 연쇄 중</span>' : ''}${U.nl(S, l.sk)}</h4>
-      <p>${U.esc(l.x.why)}</p><ul>
+      <p>${U.esc(l.x.s || l.x.why)}</p><ul>
         <li>맞기 전 HP: ${l.x.hpB != null ? Math.round(l.x.hpB) + '%' : '기록 없음'}</li>
         <li>그때 켜져 있던 경감·보호막: ${l.x.mit.length ? l.x.mit.map(a => U.esc(a.n)).join(' · ') : '<b style="color:#d6113f">없음</b>'}${l.ready.length ? ` · 쓸 수 있었던 내 것: <b>${l.ready.map(U.esc).join(' · ')}</b>` : ''}</li>
         <li>죽기 전 맞은 순서: ${l.x.ev.slice(-6).map(h => `${U.mmss(h.t)} ${U.esc(U.abName(S, h.g))} ${U.num(h.amt)}`).join(' → ') || '기록 없음'}</li>
