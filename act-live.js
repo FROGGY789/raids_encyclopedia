@@ -599,10 +599,13 @@
   // 전투 화면 위 「릴 · 트라이 고르기」 줄: 같은 묶음(공격대 카드면 그 던전 전체)을 릴로 나눠서 · 오래된 것부터
   function pickOf(id, who) {
     const T = S.tries; if (!T || !T.list || T.list.length < 2 || !T.list.some(x => x.id === id) || T.list.some(x => x.lab)) return null;
-    const R = []; let pv = null; T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)).forEach(x => { if (newReel(pv, x)) R.push([]); R[R.length - 1].push(x); pv = x; });
+    // 위쪽 칩 = 공략 N일차(4시간 넘게 쉬면 다음 일차) · 왼쪽 서랍의 릴 칩은 그대로 릴 단위
+    const asc0 = T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)), R = [], RR = []; let pv = null;
+    asc0.forEach(x => { if (newSortie(pv, x)) R.push([]); R[R.length - 1].push(x); pv = x; }); pv = null;
+    asc0.forEach(x => { if (newReel(pv, x)) RR.push([]); RR[RR.length - 1].push(x); pv = x; });
     const back = backTo;
-    return { cur: id, R: R.map(g => ({ day: g[0].start ? (d => `${d.getMonth() + 1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`)(new Date(g[0].start)) : '', list: g.map(x => ({ id: x.id, m: x.m, n: x.n, kill: x.kill, pct: x.pct, dur: x.dur, start: x.start })) })), zone: T.zone, sqGn: T.sq ? T.sqGn || '' : '',
-      go: (nid, m, mode, who2) => { if (nid === id) return; const ri = R.findIndex(g => g.some(x => x.id === nid)); if (R.length >= 2) T.ril = ri; T._rk = T.list; document.querySelectorAll('.lv-tr').forEach(n => n.remove()); backTo = back; modeNext = mode || null; openFight(nid, m, who2 != null ? who2 : who); } };
+    return { cur: id, R: R.map((g, gi) => ({ lab: dayLab(gi + 1), day: g[0].start ? (d => `${d.getMonth() + 1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`)(new Date(g[0].start)) : '', list: g.map(x => ({ id: x.id, m: x.m, n: x.n, kill: x.kill, pct: x.pct, dur: x.dur, start: x.start })) })), zone: T.zone, sqGn: T.sq ? T.sqGn || '' : '',
+      go: (nid, m, mode, who2) => { if (nid === id) return; const ri = RR.findIndex(g => g.some(x => x.id === nid)); if (RR.length >= 2) T.ril = ri; T._rk = T.list; document.querySelectorAll('.lv-tr').forEach(n => n.remove()); backTo = back; modeNext = mode || null; openFight(nid, m, who2 != null ? who2 : who); } };
   }
   // 지금 보는 트라이가 속한 릴(연달아 트라이한 묶음: 앞 트라이 끝나고 3시간 넘게 쉬면 다음 릴)의 트라이들 — 오래된 것부터
   function rilOf(id) {
