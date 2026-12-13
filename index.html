@@ -517,6 +517,7 @@ class Component extends DCLogic {
     if(id==='uwu')return ['P1 가루다','P2 이프리트','P3 타이탄','P4 라하브레아','P5 알테마','클리어'];
     return [...Array.from({length:r.n},(_,i)=>'P'+(i+1)),'클리어']}
   componentDidMount(){
+    this._pv=this.state.view;
     try{const g=localStorage.getItem('jml-learned-v1');if(g)this.setState({learned:JSON.parse(g)})}catch(e){}
     window.JamOpenRaid=id=>{if(RAIDS.some(r=>r.id===id))this.open(id)}; // 회초리에서 공략 카드로 바로 가기
     this.applyTheme();
@@ -551,7 +552,7 @@ class Component extends DCLogic {
     let v=-d.v*16;const tick=()=>{v*=.93;el.scrollLeft+=v;if(Math.abs(v)>1.5)this._raf=requestAnimationFrame(tick);else this.snap(el,0)};
     if(Math.abs(v)>2)this._raf=requestAnimationFrame(tick);else this.snap(el,0);
     setTimeout(()=>{this._dragged=false},0)}
-  componentDidUpdate(pp,ps){this.applyTheme();if(ps.view!==this.state.view){window.scrollTo(0,0);window.JAM_VIEW=this.state.view;try{dispatchEvent(new CustomEvent('jam:view',{detail:{id:this.state.view}}))}catch(e){}}this.wireLanding()}
+  componentDidUpdate(){this.applyTheme();const pv=this._pv;this._pv=this.state.view;if(pv!==this._pv){window.scrollTo(0,0);window.JAM_VIEW=this._pv}this.wireLanding()} // support.js 는 이전 state 를 안 넘김 → 이전 view 를 직접 기억 · jam:view 알림은 open()/goHome() 이 이미 보냄(두 번 세지 않게)
   // 가로 줄(확장팩 한 줄) 마우스로 끌어서 넘기기 + 관성
   rowDown(e){if(e.pointerType!=='mouse'||e.button!==0)return;const el=e.currentTarget;cancelAnimationFrame(this._raf);this._drag={el,x:e.clientX,left:el.scrollLeft,t:performance.now(),v:0,lx:e.clientX};this._dragged=false}
   rowMove(e){const d=this._drag;if(!d)return;const dx=e.clientX-d.x;if(Math.abs(dx)>6){this._dragged=true;d.el.style.cursor='grabbing';if(this.state.flip&&(this.props.flipTrigger??'hover')==='hover')this.setState({flip:null})}
