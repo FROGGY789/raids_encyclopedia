@@ -158,6 +158,9 @@ html.jh-on .rv-fab{display:none}
 .rv-in{display:grid;grid-template-rows:auto 1fr;height:100%}
 .rv-hd{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,3vw,40px);border-bottom:1px solid var(--line,#dddbe2)}
 .rv-hd h2{margin:0;font-size:19px;font-weight:900;letter-spacing:-.01em}
+.rv-in>*{min-width:0}
+.rv-hd .tabs button{white-space:nowrap;flex:none}
+@media(max-width:600px){.rv-hd{flex-wrap:wrap;row-gap:10px}.rv-hd .tabs{order:3;flex:1 0 100%;min-width:0;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.rv-hd .tabs::-webkit-scrollbar{display:none}}
 .rv-hd .tabs{display:flex;gap:4px;margin-left:8px}
 .rv button{font:inherit;border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;background:var(--card,#ececef);color:inherit}
 .rv button.pri{background:var(--ink,#16151a);color:var(--bg,#f6f5f8)}
@@ -318,6 +321,26 @@ html.jh-on .rv-fab{display:none}
 .cmp .tdot{position:absolute;left:50%;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;background:#7b68d6;border:2px solid #fff;box-sizing:border-box;box-shadow:0 0 0 1px #7b68d6;z-index:2;pointer-events:none}
 .rv .cmp .tbar>b{font-size:11.5px;font-weight:800;line-height:1;height:20px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;border-radius:999px;white-space:nowrap;color:#221d3d}
 .rv .cmp .tbar.best>b{background:#221d3d;color:#fff}
+.rv .cmp .wchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.rv .cmp .wchips .wl{font-size:12px;font-weight:800;color:#6f6c78;margin-right:2px}
+.rv .cmp .wc{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:#f4f2f8;font-size:12px;line-height:1;color:#3b3550;box-sizing:border-box}
+.rv .cmp .wc b{font-weight:800}.rv .cmp .wc i{font-style:normal;font-weight:900;color:#c0344d}
+.rv .cmp .wc.top{background:#fde8ec}.rv .cmp .wc.more{color:#8a8f9c;font-weight:700}
+.rv .cmp .sv .svw{position:relative;display:grid;gap:4px}
+.rv .cmp .svr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;align-items:center;height:22px;cursor:pointer;border-radius:6px;transition:background .15s}
+.rv .cmp .svr:hover{background:#f4f2f8}
+.rv .cmp .svn{font-size:11.5px;font-weight:800;color:#6f6c78;text-align:right;line-height:1}
+.rv .cmp .svt{position:relative;height:10px;display:block}
+.rv .cmp .svb{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:#e4e0ef}
+.rv .cmp .svb.kill{background:#bfe5cd}
+.rv .cmp .svt i{position:absolute;top:50%;transform:translate(-50%,-50%);font-style:normal;font-size:11px;font-weight:900;line-height:1;color:#d0294a}
+.rv .cmp .svwall{position:absolute;top:-4px;bottom:16px;background:#d0294a14;border-left:1px dashed #d0294a66;border-right:1px dashed #d0294a66;pointer-events:none}
+.rv .cmp .svwall span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:800;color:#c0344d}
+.rv .cmp .svw.hw{margin-top:24px}
+.rv .cmp .svax{display:flex;justify-content:space-between;margin-left:64px;font-size:11px;color:#8a8f9c;font-weight:600}
+.rv .cmp .ptm{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:#f1eff8;margin:0 0 10px}
+.rv .cmp .ptm button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:800;line-height:1;color:#5d5a78;cursor:pointer;transition:background .2s,color .2s}
+.rv .cmp .ptm button[aria-selected=true]{background:#221d3d;color:#fff}
 .rv .cmp .tlg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:#6f6c78;font-weight:600;margin-top:10px}.rv .cmp .tlg span{display:inline-flex;align-items:center;gap:6px}.rv .cmp .tlg i{width:12px;height:12px;border-radius:4px;display:inline-block}.rv .cmp .tlg i.pdot{border-radius:50%;background:#7b68d6;width:10px;height:10px;border:2px solid #fff;box-shadow:0 0 0 1px #7b68d6}
 .rv .cmp .fhd{margin:20px 2px 10px}.rv .cmp .fhd h3{margin:0}.rv .cmp .fhd .hint{margin:6px 0 0}
 .rv .cmp .flow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px;align-items:stretch}
@@ -972,14 +995,28 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const strip = `<section class="tl"><h3 class="serif">트라이 흐름 <small>막대 = 보스를 얼마나 깎았는지 · 보라 선 = 파티 평균 점수 · 막대를 누르면 그 트라이로 가요</small></h3>
       <div class="tbars"><div class="tbrow" style="min-width:${34 + rows.length * 42}px"><div class="tax">${[100, 50, 0].map(v => `<span style="top:${100 - v}%">${v}%</span><i style="top:${100 - v}%"></i>`).join('')}</div>${bars}</div></div>
       <div class="tlg"><span><i style="background:hsl(350 80% 62%)"></i>초반 전멸</span><span><i style="background:hsl(50 90% 58%)"></i>중반</span><span><i style="background:hsl(140 55% 50%)"></i>막바지·클리어</span><span><i class="pline"></i>파티 평균 점수</span></div></section>`;
+    // 전멸 원인 줄: 파티에서 처음 쓰러진 기술 (많은 순)
+    const WC = [...wipe.entries()].sort((a, b) => b[1] - a[1]), wTot = WC.reduce((a, [, c]) => a + c, 0);
+    const wchips = WC.length ? `<div class="wchips"><span class="wl">처음 쓰러진 원인</span>${WC.slice(0, 6).map(([k, c], j) => `<span class="wc${j ? '' : ' top'}"><b>${esc(k)}</b><i>${c}번</i></span>`).join('')}${WC.length > 6 ? `<span class="wc more">외 ${WC.length - 6}개</span>` : ''}</div>` : '';
+    // 생존 타임라인: 한 줄 = 한 트라이, ✕ = 누가 쓰러진 시각, 여러 트라이에서 겹치는 구간 = 벽
+    const svR = rows.filter(r => r.s), maxD = Math.max(1, ...svR.map(durOf));
+    const svD = r => r.s.pDeaths || (r.s.firstDeath ? [r.s.firstDeath] : []);
+    const NB = 20, bins = new Array(NB).fill(0); svR.forEach(r => { const seen = new Set(); svD(r).forEach(d => { const b = Math.min(NB - 1, Math.floor(d.t / maxD * NB)); if (!seen.has(b)) { seen.add(b); bins[b]++; } }); });
+    const wb = bins.indexOf(Math.max(...bins)), wall = svR.length >= 3 && bins[wb] >= Math.max(3, Math.ceil(svR.length * .4)) ? wb : -1;
+    const surv = svR.length < 2 ? '' : `<section class="sv"><h3 class="serif">생존 타임라인 <small>한 줄 = 한 트라이 · ✕ = 쓰러진 시각 · 붉은 띠 = 여러 트라이에서 쓰러짐이 몰린 구간 · 줄을 누르면 그 트라이로</small></h3>
+      <div class="svw${wall >= 0 ? ' hw' : ''}">${wall >= 0 ? `<div class="svwall" style="left:calc(64px + (100% - 64px) * ${wb / NB});width:calc((100% - 64px) * ${1 / NB})"><span>벽 ${mmss(wb / NB * maxD)}~${mmss((wb + 1) / NB * maxD)}</span></div>` : ''}
+      ${svR.map(r => { const dd = svD(r), w = durOf(r) / maxD * 100;
+        return `<button type="button" class="svr" data-o="${oOf(r)}" aria-label="${r.i}트 · ${mmss(durOf(r))} · 쓰러짐 ${dd.length}번"><span class="svn">${r.i}트</span><span class="svt"><span class="svb${r.x.f.kill ? ' kill' : ''}" style="width:${w.toFixed(2)}%"></span>${dd.map(d => `<i style="left:${(d.t / maxD * 100).toFixed(2)}%" title="${mmss(d.t)} · ${esc(d.who || '')}${d.by ? ' · ' + esc(d.by) : ''}">✕</i>`).join('')}</span></button>`; }).join('')}
+      <div class="svax"><span>0:00</span><span>${mmss(maxD / 2)}</span><span>${mmss(maxD)}</span></div></div>
+      ${wall >= 0 ? `<p class="hint" style="margin:8px 0 0">${bins[wb]}번의 트라이가 ${mmss(wb / NB * maxD)}~${mmss((wb + 1) / NB * maxD)} 사이에서 쓰러졌어요. 이 구간 기믹을 먼저 맞춰 보세요.</p>` : ''}</section>`;
     // 전반 → 후반: 나아진 것 / 아직 부족한 것 / 계속 반복되는 것 (카드 3장)
     const bwLi = x => { const m = String(x).match(/^(.*\S)\s+(\S+)\s*→\s*(\S+)$/); return m ? `<li><span>${esc(m[1])}</span><span class="v"><s>${esc(m[2])}</s><i>→</i>${esc(m[3])}</span></li>` : `<li><span>${esc(x)}</span></li>`; };
-    const repL = rep.slice(0, 5).map(([k, c]) => `<li><span>${esc(k)}</span><span class="v">${c}트에서</span></li>`).join('') + [...wipe.entries()].filter(([, c]) => c >= 2).map(([k, c]) => `<li><span>파티 첫 사망 원인 「${esc(k)}」</span><span class="v">${c}번</span></li>`).join('');
+    const repL = rep.slice(0, 5).map(([k, c]) => `<li><span>${esc(k)}</span><span class="v">${c}트에서</span></li>`).join('');
     const flow = `<div class="fhd"><h3 class="serif">${dayLbl ? esc(dayLbl) + ' ' : ''}트라이 ${DR.length}번 <small>${split ? `전반 ${E1.length}트 → 후반 ${E2.length}트 흐름` : '트라이가 2번 이상이면 흐름이 보여요'}</small></h3>${!done.length ? `<p class="hint">${C0.act ? '점수가 아직 없어요. 계산이 끝나면 여기가 채워져요.' : '「전부 분석하기」를 누르면 점수·항목 비교가 채워져요.'}</p>` : ''}</div>
       <div class="flow3"><section class="fc g"><h4><i>🌱</i>나아진 것</h4>${better.length ? '<ul>' + better.map(bwLi).join('') + '</ul>' : '<p class="hint">눈에 띄게 달라진 건 아직 없어요</p>'}</section>
         <section class="fc b"><h4><i>🔧</i>아직 부족한 것</h4>${worse.length ? '<ul>' + worse.map(bwLi).join('') + '</ul>' : '<p class="hint">전반보다 나빠진 건 없어요 👍</p>'}</section>
         <section class="fc r"><h4><i>🔁</i>계속 반복되는 것</h4>${repL ? '<ul>' + repL + '</ul>' : '<p class="hint">여러 트라이에서 반복된 실수는 아직 없어요</p>'}</section></div>`;
-    body.innerHTML = hero + tabsH + strip + flow + `
+    body.innerHTML = hero + tabsH + strip.replace('</section>', wchips + '</section>') + surv + flow + `
       ${partyCmp(rows)}
       <section><details class="ctd"><summary>트라이별 세부 표 <small>점수 항목 · GCD · DPS · 처음 죽은 사람 · ▲▼ = 바로 앞 트라이 대비 · 열을 누르면 그 트라이 상세</small></summary><div style="overflow-x:auto;margin-top:10px"><table class="dtab ctab">
         <tr><th></th>${rows.map(r => `<th class="n click" data-o="${esc(r.x.r.code)}:${r.x.f.id}${r.x.act ? ':' + esc(r.x.month || '') : ''}">${r.i}트<br><span class="meta">${fmtT(r.x.at)}</span></th>`).join('')}</tr>
@@ -999,6 +1036,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         row.insertAdjacentHTML('beforeend', `<svg class="tavg" width="${R.width}" height="${R.height}" viewBox="0 0 ${R.width} ${R.height}" aria-hidden="true"><polyline points="${pts.map(p => p.join(',')).join(' ')}"/></svg>`); };
       if (row) { requestAnimationFrame(drawAvg); try { new ResizeObserver(() => requestAnimationFrame(drawAvg)).observe(row); } catch (e) {} } }
     bindCt();
+    body.querySelectorAll('[data-ptm]').forEach(b => b.addEventListener('click', () => { if (ptM === b.dataset.ptm) return; ptM = b.dataset.ptm; const sc = body.closest('.bd') || body.parentElement, y = sc ? sc.scrollTop : 0; drawCompare(rows); if (sc) sc.scrollTop = y; }));
     body.querySelectorAll('[data-o]').forEach(th => th.addEventListener('click', () => { const [c, f, m] = th.dataset.o.split(':'); if (m != null) { const C0 = cmpCtx; tab = 'fight'; window.JamLive.setBack(() => { cmpCtx = C0; compareAct(C0.zone, C0.arr.map(x => ({ id: x.r.code, month: x.month, start: x.at, dur: x.f.endTime, result: x.f.kill ? 'kill' : 'wipe', bossPct: x.f.fightPercentage, deaths: x.deaths }))); }); window.JamLive.openIn(bd, c, m); return; } openFight(c, +f); }));
   }
 
@@ -1053,6 +1091,12 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     return { A, done };
   }
   // 트라이 비교: 파티원별 점수 흐름 (색 히트맵 · 작은 흐름선 · 첫→끝 변화)
+  // 파티원 표에서 볼 숫자: 점수 · 쓰러짐 · 기믹 피격 · GCD
+  let ptM = 'score';
+  const PTM = { score: { t: '점수', v: p => p.score, g: v => v, f: v => String(v), hi: true },
+    deaths: { t: '쓰러짐', v: p => p.deaths, g: v => 100 - v * 40, f: v => v + '번', hi: false },
+    mist: { t: '기믹 피격', v: p => p.mist, g: v => 100 - v * 20, f: v => v + '번', hi: false },
+    up: { t: 'GCD', v: p => p.up != null ? Math.round(p.up * 1000) / 10 : null, g: v => 50 + (v - 70) * 1.7, f: v => v + '%', hi: true } };
   function partyCmp(rows) {
     const done = rows.filter(r => r.s && r.s.party);
     if (!done.length) return '';
@@ -1068,22 +1112,24 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const ch = list.map(p => { const a = get(first, p.name), b = get(last, p.name); return a && b ? { n: p.name, d: b.score - a.score } : null; }).filter(Boolean).sort((a, b) => b.d - a.d);
     // 칸 색: 50점 이하 빨강 → 75점 노랑 → 100점 초록 (글씨는 같은 색의 진한 톤)
     const col = v => { const q = Math.max(0, Math.min(1, (v - 50) / 50)), h = Math.round((350 + q * 150) % 360); return `background:hsl(${h} 75% ${(90 - q * 8).toFixed(1)}%);color:hsl(${h} 70% 28%)`; };
-    const arrow = (v, pv) => v != null && pv != null && v !== pv ? `<em class="${v > pv ? 'up' : 'down'}">${v > pv ? '▲' : '▼'}</em>` : '';
+    const M = PTM[ptM] || PTM.score, mv = p => p ? M.v(p) : null;
+    const arrow = (v, pv) => v != null && pv != null && v !== pv ? `<em class="${(v > pv) === M.hi ? 'up' : 'down'}">${v > pv ? '▲' : '▼'}</em>` : '';
     const spark = a => { const v = a.filter(x => x != null); if (v.length < 2) return ''; const w = 90, h = 26, mn = Math.min(...v), mx = Math.max(...v);
       const pts = v.map((x, i) => [(i / (v.length - 1) * (w - 4) + 2).toFixed(1), (h - 4 - (x - mn) / (mx - mn || 1) * (h - 8)).toFixed(1)]);
       return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#7b68d6" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="2.6" fill="#7b68d6"/></svg>`; };
-    const delta = a => { const v = a.filter(x => x != null); if (v.length < 2) return '<td class="dl"></td>'; const d = v[v.length - 1] - v[0]; return `<td class="dl ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</td>`; };
-    const cell = (r, i, n) => { const p = get(r, n); if (!p) return '<td class="na">-</td>'; const q = i ? get(rows[i - 1], n) : null;
-      return `<td style="${col(p.score)}" title="${esc(n)} · ${r.i}트 ${p.score}점 · ${p.ex != null ? `실행 ${p.ex} · 기믹 ${p.mc} · ` : ''}GCD ${(p.up * 100).toFixed(1)}% · 사망 ${p.deaths} · 기믹 실수 ${p.mist}">${p.score}${arrow(p.score, q ? q.score : null)}</td>`; };
-    const avs = rows.map(avgOf);
+    const delta = a => { const v = a.filter(x => x != null); if (v.length < 2) return '<td class="dl"></td>'; const d = Math.round((v[v.length - 1] - v[0]) * 10) / 10; return `<td class="dl ${d && (d > 0) === M.hi ? 'up' : d ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</td>`; };
+    const cell = (r, i, n) => { const p = get(r, n); if (!p || mv(p) == null) return '<td class="na">-</td>'; const q = i ? get(rows[i - 1], n) : null, v = mv(p);
+      return `<td style="${col(M.g(v))}" title="${esc(n)} · ${r.i}트 ${p.score}점 · ${p.ex != null ? `실행 ${p.ex} · 기믹 ${p.mc} · ` : ''}GCD ${(p.up * 100).toFixed(1)}% · 사망 ${p.deaths} · 기믹 실수 ${p.mist}">${M.f(v)}${arrow(v, mv(q))}</td>`; };
+    const avs = ptM === 'score' ? rows.map(avgOf) : rows.map(r => { const a = r.s && r.s.party ? r.s.party.map(mv).filter(x => x != null) : []; return a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10 : null; });
+    const mt = `<div class="ptm" role="tablist" aria-label="표에서 볼 숫자">${Object.entries(PTM).map(([k, o]) => `<button type="button" role="tab" data-ptm="${k}" aria-selected="${k === ptM}">${o.t}</button>`).join('')}</div>`;
     const lastD = ch.length ? ch[ch.length - 1] : null;
-    return `<section class="pt"><h3 class="serif">${hid ? '파티 점수' : '파티원 점수'} <small>파티원 전원을 같은 기준(100점)으로 매겨요 · 실제 전투 시간 기준 · 칸 색 = 점수 (빨강 낮음 → 초록 높음) · ▲▼ = 앞 트라이 대비 · 칸에 마우스를 올리면 GCD·기믹 실수가 보여요</small></h3>
+    return `<section class="pt"><h3 class="serif">${hid ? '파티 ' : '파티원 '}${M.t} <small>${ptM === 'score' ? '파티원 전원을 같은 기준(100점)으로 매겨요 · ' : ''}실제 전투 시간 기준 · 칸 색 = 좋을수록 초록 · ▲▼ = 앞 트라이 대비 · 칸에 마우스를 올리면 GCD·기믹 실수가 보여요</small></h3>
       ${hid ? `<p class="hint" style="margin:0 0 8px">공대원은 파티 평균과 내 점수만 볼 수 있어요</p>` : ''}
-      ${!hid && done.length >= 2 && ch.length ? `<p class="hint" style="margin:0 0 8px">${done.length}번 중 첫 트라이 → 마지막 트라이: 가장 좋아진 사람 <b>${esc(ch[0].n)}</b> (${ch[0].d >= 0 ? '+' : ''}${ch[0].d}점) · ${lastD.d >= 0 ? '가장 적게 오른 사람' : '가장 떨어진 사람'} <b>${esc(lastD.n)}</b> (${lastD.d >= 0 ? '+' : ''}${lastD.d}점)</p>` : ''}
+      ${mt}${ptM === 'score' && !hid && done.length >= 2 && ch.length ? `<p class="hint" style="margin:0 0 8px">${done.length}번 중 첫 트라이 → 마지막 트라이: 가장 좋아진 사람 <b>${esc(ch[0].n)}</b> (${ch[0].d >= 0 ? '+' : ''}${ch[0].d}점) · ${lastD.d >= 0 ? '가장 적게 오른 사람' : '가장 떨어진 사람'} <b>${esc(lastD.n)}</b> (${lastD.d >= 0 ? '+' : ''}${lastD.d}점)</p>` : ''}
       <div class="ptw"><table class="hm"><tr><th></th>${rows.map(r => `<th>${r.i}트</th>`).join('')}<th class="sp">흐름</th><th class="dh">첫→끝</th></tr>
-      <tr class="avg"><td class="nm">파티 평균</td>${rows.map((r, i) => avs[i] == null ? '<td class="na">-</td>' : `<td style="${col(avs[i])}" title="${r.i}트 · 파티 평균 ${avs[i]}점">${avs[i]}${arrow(avs[i], i ? avs[i - 1] : null)}</td>`).join('')}<td class="sp">${spark(avs)}</td>${delta(avs)}</tr>
-      ${list.map(p => { const sc = rows.map(r => { const q = get(r, p.name); return q ? q.score : null; }); return `<tr><td class="nm"><span class="jchip" style="background:${RC[p.role] || '#888'}">${esc(p.job)}</span>${esc(p.name)}${p.me ? ' <span class="meta">(나)</span>' : ''}</td>${rows.map((r, i) => cell(r, i, p.name)).join('')}<td class="sp">${spark(sc)}</td>${delta(sc)}</tr>`; }).join('')}
-      </table></div><div class="scl">50<i></i>100</div></section>`;
+      <tr class="avg"><td class="nm">파티 평균</td>${rows.map((r, i) => avs[i] == null ? '<td class="na">-</td>' : `<td style="${col(M.g(avs[i]))}" title="${r.i}트 · 파티 평균 ${M.f(avs[i])}">${M.f(avs[i])}${arrow(avs[i], i ? avs[i - 1] : null)}</td>`).join('')}<td class="sp">${spark(avs)}</td>${delta(avs)}</tr>
+      ${list.map(p => { const sc = rows.map(r => mv(get(r, p.name))); return `<tr><td class="nm"><span class="jchip" style="background:${RC[p.role] || '#888'}">${esc(p.job)}</span>${esc(p.name)}${p.me ? ' <span class="meta">(나)</span>' : ''}</td>${rows.map((r, i) => cell(r, i, p.name)).join('')}<td class="sp">${spark(sc)}</td>${delta(sc)}</tr>`; }).join('')}
+      </table></div>${ptM === 'score' ? '<div class="scl">50<i></i>100</div>' : ''}</section>`;
   }
 
   function openFight(code, fid) {
