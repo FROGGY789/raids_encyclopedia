@@ -455,7 +455,7 @@
     if (!a.on) return ['꺼짐', '켜면 다시 알려요'];
     const o = eff(a);
     if (capHit(a, o)) return ['오늘은 끝', `오늘 ${o.cap}번 다 울렸어요`];
-    const x = next(a, now); if (!x) return ['—', ''];
+    const x = next(a, now); if (!x) return a.n.r ? ['울렸어요', `승선 ${hm(a.n.r.s)}`] : ['—', ''];
     if (x.f <= now) return [now < x.s ? `${hm(x.s)} ${a.n.r ? '승선' : '뜸'}` : a.n.r ? '탈 수 있어요' : '떠 있어요', now < x.s ? `${dur(x.s - now)} 뒤` : `${dur(x.e - now)} 남음`];
     return [hm(x.f), `${dur(x.f - now)} 뒤${x.snz ? ' · 미룸' : ''}`];
   }

@@ -1,0 +1,508 @@
+/* gath-ocean.js — 🚢 채집 도우미 7단계: 먼바다 낚시 (다음 출항 · 라운드별 고득점 규칙 · 업적 · 챙길 미끼 · 다음 배들)
+ *
+ * 데이터: data/gather/ocean.json (tools/ocean-build.js 가 만듦, data/gather/README.md 「먼바다 낚시」 참고)
+ *
+ * ── 붙이는 법 ─────────────────────────────────────────────────────────────
+ *   window.JamGathOcean.mount(el, ctx)
+ *     el   : 그릴 자리(빈 div). 안쪽을 통째로 바꿉니다.
+ *     ctx  : (모두 선택)
+ *       ICO(iconId) → 아이콘 그림 주소. 없으면 gath.js 와 같은 주소 규칙.
+ *       ga() → 알람 엔진(gath-alarm.js JamGathAlarm) 또는 null. 있으면 「출항 5분 전 알림」 버튼을 그림
+ *              (data-galarm · 권한으로 숨김은 auth.js). 누르는 처리는 이 파일이 함.
+ *       toast(글) → 짧은 안내. 없으면 엔진의 notice.
+ *       dataUrl · data : ocean.json 주소 · 이미 읽은 객체(테스트용)
+ *   window.JamGathOcean.unmount()   — 1초 시계를 멈춥니다(el 이 문서에서 빠지면 저절로 멈춤).
+ *   window.JamGathOcean.syncAlarm() — 알람이 바뀌었을 때 🔔 버튼만 다시 맞춥니다.
+ *   window.JamGathOcean.load(url?)  — 데이터만 미리 받기(Promise).
+ *
+ * 시간표: 2시간 칸 slot = floor(유닉스초 / 7200), idx = (slot + 136) % 144, 항로 = P[줄][idx].
+ *   칸 시작(짝수 UTC 시 = 한국 홀수 시) 정각부터 15분 동안 승선 접수 · :15 에 출항. 근해 · 원양은 같은 시각에 따로 떠남.
+ *   접수 전 → 다음 배 · 접수 중 → 「지금 탈 수 있어요」 · :15 지나면 다음 칸 배.
+ * 고른 항로(근해/원양) · 미끼 체크는 이 브라우저(localStorage)에만 저장합니다.
+ */
+(function () {
+  'use strict';
+  const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
+  const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const KEY = 'jamkeon.gath.ocean';
+  const H2 = 7200000, WIN = 900000, LEAD = 5, MIN = 60000, AID = 3000000;
+  const TOD = [['낮', 'day', '☀'], ['해질녘', 'sun', '🌇'], ['밤', 'nit', '🌙']];
+  const LN = { i: ['근해 항로', '림사 로민사'], r: ['원양 항로', '쿠가네'] };
+  const ACT = { h: '낚아채기', d: '이중 낚아채기', t: '삼중 낚아채기', l: '낚아채지 않음' };
+  const PAT = { pw: '강력한 낚아채기', pr: '섬세한 낚아채기' };
+  const TUG = ['', '!', '!!', '!!!'];
+  const NO = ['①', '②', '③'];
+  const EMO = { octopus: '🐙', shark: '🦈', jellyfish: '🎐', seadragon: '🐉', balloon: '🐡', crab: '🦀', manta: '🐟', shellfish: '🐚', squid: '🦑', shrimp: '🦐', prehistoric: '🦕', mantis_shrimp: '🦞' };
+  const defICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
+
+  const css = `
+.jgo{--ink:#221d3d;--sub:#6b6585;--line:#e7e3f3;--pri:#6d4fe0;--sea:#2a7fd4;--day:#e9b100;--sun:#f08a3c;--nit:#4b4fb8;--card:#ffffffd0;--wh:#fff;color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:14px;line-height:20px}
+.jgo *{box-sizing:border-box}
+.jgo [hidden]{display:none!important}
+.jgo button{font-family:inherit}
+.jgo .card{background:var(--card);border:1px solid #fff;border-radius:22px;box-shadow:0 18px 44px -30px #2a2a6a88;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.jgo h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0 0 12px;font-size:15.5px;line-height:22px;font-weight:750;letter-spacing:-.01em}
+.jgo h2 small{font-size:12px;font-weight:600;color:var(--sub)}
+.jgo .pl{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:22px;padding:1.5px 9px 0;line-height:1;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;flex:none;background:#eef0f6;color:#555a75}
+.jgo .pl.day{background:#fff5d6;color:#946f00}.jgo .pl.sun{background:#ffe8d8;color:#b9561a}.jgo .pl.nit{background:#e5e6fb;color:#3e43a8}
+.jgo .pl.blue{background:#e2efff;color:#1f66b8}.jgo .pl.u1{background:#e3f7ec;color:#178a50}.jgo .pl.u2{background:#fff1d6;color:#a06d00}.jgo .pl.u3{background:#ffe5ea;color:#c92f48}
+.jgo .pl.bt{background:#faf6ef;color:#6b5434;box-shadow:inset 0 0 0 1px #efe6d6}.jgo .pl.ok{background:#e6f7ef;color:#16a36a}
+.jgo .ic{flex:none;width:22px;height:22px;border-radius:6px;background:#2a2740;object-fit:cover}
+/* 맨 위 */
+.jgo .hero{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px}
+.jgo .dep{position:relative;overflow:hidden;border-radius:22px;padding:20px 22px;color:#fff;background:linear-gradient(150deg,#1f4f9a,#2a7fd4 60%,#57b3e8);box-shadow:0 18px 40px -26px #1f4f9a}
+.jgo .dep::after{content:"";position:absolute;right:-30px;bottom:-40px;width:180px;height:180px;border-radius:50%;background:#ffffff14;pointer-events:none}
+.jgo .dep .k{font-size:12.5px;line-height:18px;font-weight:650;opacity:.9}
+.jgo .dep .k b{font-weight:800}
+.jgo .dep .t{margin:6px 0 8px;font-size:44px;line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.jgo .dep .t small{margin-left:8px;font-size:14px;font-weight:700;letter-spacing:0;opacity:.85}
+.jgo .dep .cd{display:inline-flex;align-items:center;justify-content:center;height:28px;padding:1.5px 12px 0;line-height:1;border-radius:999px;background:#ffffff2b;font-size:12.5px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.jgo .dep .cd.go{background:#fff;color:#137a4c}
+.jgo .dep ul{margin:14px 0 0;padding:0;list-style:none;font-size:12.5px;line-height:21px;opacity:.95}
+.jgo .dep li::before{content:"· "}
+.jgo .dep .dac{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.jgo .db{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:1px 14px 0;line-height:1;border-radius:999px;background:#fff;color:#1f4f9a;font-size:12.5px;font-weight:750;cursor:pointer;white-space:nowrap;transition:transform .15s,box-shadow .15s}
+.jgo .db:hover{transform:translateY(-1px);box-shadow:0 6px 16px -8px #0b2a5c}
+.jgo .db.on{background:#173a6e;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff66}
+.jgo .db.gh{background:#ffffff26;color:#fff}
+.jgo .db:focus-visible,.jgo .ch:focus-visible,.jgo .tv:focus-visible,.jgo .ck:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.jgo .db svg{flex:none;margin-top:-1px}
+.jgo .brief{padding:18px 20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.jgo .rt-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
+.jgo .rt-h b{font-size:18px;line-height:24px;font-weight:800;letter-spacing:-.02em}
+.jgo .chs{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#ece9f4;margin-left:auto}
+.jgo .ch{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:29px;padding:1.5px 12px 0;line-height:1;border-radius:999px;font-size:12.5px;font-weight:650;color:#4b4760;cursor:pointer;white-space:nowrap}
+.jgo .ch.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px -3px #2a2a6a55}
+.jgo .flow{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr) 18px minmax(0,1fr);align-items:stretch;gap:6px}
+.jgo .fl{border:1px solid var(--line);border-radius:16px;background:var(--wh);padding:12px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.jgo .fl b{font-size:15px;line-height:20px;font-weight:800}
+.jgo .fl span.nm{font-size:13px;line-height:18px;color:#3e3a58}
+.jgo .fl em{font-style:normal;font-weight:750;color:var(--sea);font-size:13.5px;line-height:19px}
+.jgo .fa{display:flex;align-items:center;justify-content:center;color:#b5b3c9;font-size:16px}
+.jgo .one{font-size:13px;line-height:20px;background:#f2f8ff;border-radius:14px;padding:10px 14px;color:#2b3a55}
+.jgo .one b{font-weight:750}
+/* 라운드 카드 */
+.jgo .rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start}
+.jgo .rd{padding:18px;display:flex;flex-direction:column;gap:12px;border-top:5px solid var(--day);min-width:0}
+.jgo .rd.sun{border-top-color:var(--sun)}.jgo .rd.nit{border-top-color:var(--nit)}
+.jgo .rh{display:flex;align-items:center;gap:12px;min-width:0}
+.jgo .rh .no{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding-top:1px;line-height:1;border-radius:14px;background:var(--ink);color:#fff;font-size:22px;font-weight:800}
+.jgo .rh>div{min-width:0}
+.jgo .rl{font-size:15px;line-height:21px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jgo .rtg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.jgo .focus{background:linear-gradient(120deg,#eaf3ff,#f4efff);border-radius:16px;padding:12px 14px}
+.jgo .focus .fk{font-size:11.5px;line-height:16px;font-weight:700;color:#5d6a86}
+.jgo .focus .fv{margin-top:2px;font-size:19px;line-height:26px;font-weight:800;letter-spacing:-.02em}
+.jgo .focus .fs{margin-top:3px;font-size:12px;line-height:18px;color:#4e5a76;font-weight:600}
+.jgo .gp{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:19px;color:#3e3a58}
+.jgo .gp .pl{margin-top:-1px}
+.jgo .ph{display:flex;align-items:baseline;gap:6px;margin-top:2px;font-size:12.5px;line-height:18px;font-weight:800;color:#3e3c58}
+.jgo .ph small{font-weight:600;color:var(--sub);font-size:11.5px}
+.jgo .ph.sp{color:#7442c8}
+.jgo .rules{display:flex;flex-direction:column;gap:6px}
+.jgo .rule{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:4px 8px;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--wh)}
+.jgo .rb{display:inline-flex;align-items:center;justify-content:center;height:24px;padding:1.5px 8px 0;line-height:1;border-radius:999px;background:#faf6ef;box-shadow:inset 0 0 0 1px #efe6d6;color:#5b4630;font-weight:650;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.jgo .rb.no{background:#f3f2f8;box-shadow:none;color:var(--sub)}
+.jgo .rb.mo{background:#eef6ff;box-shadow:inset 0 0 0 1px #d4e6fb;color:#1f5fa6}
+.jgo .rc{min-width:0}
+.jgo .rc b{display:block;font-size:13px;line-height:18px;font-weight:750;color:#2b3a55;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jgo .rc small{display:block;font-size:11.5px;line-height:16px;color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jgo .ra{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.jgo .ac{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 10px;line-height:1;border-radius:999px;font-weight:800;font-size:12px;white-space:nowrap}
+.jgo .ac.h{background:#e2efff;color:#1f66b8}.jgo .ac.d{background:#fff1d6;color:#a06d00}.jgo .ac.t{background:#ffe5ea;color:#c92f48}.jgo .ac.l{background:#f0f0f5;color:#7d7b92}
+.jgo .tg{display:inline-flex;align-items:center;justify-content:center;height:18px;padding:2.5px 6px 0;line-height:1;border-radius:6px;font-size:10.5px;font-weight:800;white-space:nowrap;flex:none}
+.jgo .tg.ex{background:#f3f2f8;color:#77738e;box-shadow:inset 0 0 0 1px #e1deec}
+.jgo .tg.pat{background:#efeaff;color:#5b3fd0}.jgo .tg.cb{background:#ffe5ea;color:#c92f48}.jgo .tg.mo{background:#e2efff;color:#1f66b8}
+.jgo .rs{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:11.5px;line-height:16px;color:#4b4866;font-weight:600;border-top:1px dashed #efedf6;padding-top:5px;min-width:0}
+.jgo .rs span:last-child{min-width:0}
+.jgo .nt{margin:0;padding:9px 12px 9px 24px;font-size:12px;line-height:19px;color:#5d5a78;background:#f7f8fc;border-radius:12px}
+.jgo .prep{padding:14px;border-radius:14px;background:#f7f5fc;text-align:center;font-size:13px;line-height:20px;font-weight:700;color:#4b4866}
+.jgo .prep small{display:block;font-weight:600;color:var(--sub);font-size:12px}
+.jgo .fsh{display:flex;flex-direction:column}
+.jgo .fr{display:flex;align-items:center;gap:8px;min-height:32px;border-top:1px dashed #efedf6;font-size:12.5px}
+.jgo .fr:first-child{border-top:0}
+.jgo .fr .nm{flex:1;min-width:0;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jgo .fr .bt{font-size:11.5px;color:var(--sub);white-space:nowrap}
+/* 아래 두 칸 */
+.jgo .g2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.jgo .box{padding:18px 20px;min-width:0}
+.jgo .achs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.jgo .acd{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--wh);min-width:0}
+.jgo .acd.hot{border-color:#b9d8ff;box-shadow:0 0 0 3px #2a7fd414}
+.jgo .acd.off{background:#fbfbfd}
+.jgo .ah{display:flex;align-items:center;gap:10px}
+.jgo .em{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;font-size:18px;line-height:1;background:#eef5ff}
+.jgo .acd.off .em{background:#f1f0f6;filter:grayscale(.6)}
+.jgo .ah>div{min-width:0}
+.jgo .ah b{display:block;font-size:13.5px;line-height:19px;font-weight:750}
+.jgo .ah small{display:block;font-size:11.5px;line-height:16px;color:var(--sub);font-weight:600}
+.jgo .fit{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.jgo .acd ul{margin:8px 0 0;padding-left:16px;font-size:12px;line-height:19px;color:#3e3c58}
+.jgo .chk{display:flex;flex-direction:column;gap:8px}
+.jgo .ck{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:42px;border:1px solid var(--line);border-radius:14px;padding:6px 12px;background:var(--wh);font-size:13px;cursor:pointer;min-width:0}
+.jgo .ck .bx{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;border:2px solid #cfcde0;color:#fff}
+.jgo .ck.on .bx{background:var(--sea);border-color:var(--sea)}
+.jgo .ck.on .nm{color:var(--sub);text-decoration:line-through;text-decoration-color:#b9b6c9}
+.jgo .ck .nm{font-weight:650;min-width:0}
+.jgo .ck .bq{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--sub);white-space:nowrap}
+.jgo .tl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.jgo .tv{all:unset;box-sizing:border-box;display:block;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--wh);font-size:12px;cursor:pointer;min-width:0;transition:transform .15s,box-shadow .15s}
+.jgo .tv:hover{transform:translateY(-1px);box-shadow:0 6px 16px -10px #2a2a6a88}
+.jgo .tv.cur{border-color:var(--sea);box-shadow:0 0 0 3px #2a7fd41f}
+.jgo .tv .tt{display:flex;align-items:baseline;gap:5px;font-size:16px;line-height:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.jgo .tv .tt small{font-size:11px;font-weight:700;color:var(--sub)}
+.jgo .tv .tt small.g{color:#16a36a}
+.jgo .tv .tr{color:var(--sub);font-size:11px;line-height:15px;margin:2px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jgo .tv .tod{display:flex;gap:3px;margin-bottom:6px}
+.jgo .tv .tod i{flex:1;height:6px;border-radius:3px;background:var(--day)}
+.jgo .tv .tod i.sun{background:var(--sun)}.jgo .tv .tod i.nit{background:var(--nit)}
+.jgo .tv .ae{display:flex;gap:3px;flex-wrap:wrap;min-height:18px;font-size:14px;line-height:18px}
+.jgo .tv .ae .none{font-size:11px;color:#b0adc2}
+.jgo .tips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.jgo .tip{background:var(--wh);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:12.5px;line-height:20px}
+.jgo .tip b{display:block;font-size:13.5px;margin-bottom:4px}
+.jgo .tip ul{margin:0;padding-left:16px}
+.jgo .src{margin:12px 4px 0;font-size:12px;line-height:19px;color:var(--sub)}
+.jgo .emp{padding:40px 20px;text-align:center;color:var(--sub);font-size:13.5px;line-height:22px}
+.jgo .emp b{display:block;color:var(--ink);font-size:15px;line-height:22px;margin-bottom:2px}
+.jgo .bd.in{animation:jgoIn .28s cubic-bezier(.2,.8,.2,1) both}@keyframes jgoIn{from{opacity:0;transform:translateY(8px)}}
+@media(max-width:1100px){.jgo .rounds{grid-template-columns:minmax(0,1fr)}.jgo .g2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.jgo .hero{grid-template-columns:minmax(0,1fr)}.jgo .achs{grid-template-columns:minmax(0,1fr)}.jgo .tips{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.jgo .flow{grid-template-columns:minmax(0,1fr);gap:8px}.jgo .fa{display:none}.jgo .fl{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 12px}.jgo .fl em{flex-basis:100%}.jgo .chs{margin-left:0}.jgo .rt-h{flex-direction:column;align-items:flex-start}
+ .jgo .rule{grid-template-columns:auto minmax(0,1fr)}.jgo .rule .ra{grid-column:1/-1;justify-content:flex-start}.jgo .rb{max-width:150px}
+ .jgo .dep{padding:18px}.jgo .rd,.jgo .box,.jgo .brief{padding:14px}.jgo .tl{grid-template-columns:repeat(2,minmax(0,1fr))}.jgo .ck .bq .w{display:none}}
+@media(prefers-reduced-motion:reduce){.jgo *{animation:none!important;transition:none!important}}
+@media(prefers-color-scheme:dark){
+.jgo{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;--wh:#18171f}
+.jgo .card{border-color:#2e2b3a}.jgo .chs{background:#2a2734}.jgo .ch{color:#c9c5d8}.jgo .ch.on{background:#3a3650;color:#fff}
+.jgo .pl{background:#2e2b3a;color:#c9c5d8}.jgo .pl.bt,.jgo .rb{background:#2c2620;color:#e6d3b8;box-shadow:inset 0 0 0 1px #4a3f30}.jgo .rb.no{background:#26242f;color:var(--sub);box-shadow:none}.jgo .rb.mo{background:#1c2a3e;color:#9cc8ff;box-shadow:none}
+.jgo .pl.day{background:#3a3115;color:#f2cf5b}.jgo .pl.sun{background:#3d2516;color:#f6a46a}.jgo .pl.nit{background:#25264a;color:#b8bbff}.jgo .pl.blue,.jgo .ac.h,.jgo .tg.mo{background:#1c2a3e;color:#9cc8ff}
+.jgo .pl.u1{background:#173a2b;color:#6fdca6}.jgo .pl.u2,.jgo .ac.d{background:#3a2f1a;color:#f5c97a}.jgo .pl.u3,.jgo .ac.t,.jgo .tg.cb{background:#3e1d25;color:#ff9aac}.jgo .ac.l,.jgo .tg.ex{background:#2a2832;color:#a09cb0;box-shadow:none}.jgo .tg.pat{background:#2e2950;color:#cfc6ff}
+.jgo .rh .no{background:#eceaf3;color:#16151a}.jgo .focus{background:linear-gradient(120deg,#1d2a3e,#272040)}.jgo .focus .fk,.jgo .focus .fs{color:#a9b5cf}
+.jgo .rc b{color:#dfe6f5}.jgo .fl span.nm,.jgo .gp,.jgo .ph,.jgo .rs,.jgo .acd ul{color:#cfcbe0}.jgo .one{background:#1c2636;color:#cfdcf2}.jgo .nt,.jgo .prep{background:#23212c;color:#bdb9cf}.jgo .acd.off{background:#1b1a22}.jgo .em{background:#1c2a3e}
+.jgo .rs,.jgo .fr{border-top-color:#2e2b3a}.jgo .ck .bx{border-color:#4a4660}}
+`;
+  let stEl = null;
+  function addCss() { if (stEl && stEl.isConnected) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }
+
+  /* ---------- 저장 (고른 항로 · 미끼 체크) ---------- */
+  const S = { ln: 'i', ck: {}, sel: null };
+  function readS() {
+    let v = {}; try { v = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { v = {}; }
+    S.ln = v.ln === 'r' ? 'r' : 'i';
+    S.ck = v.ck && typeof v.ck === 'object' && !Array.isArray(v.ck) ? v.ck : {};
+  }
+  function wrS() {
+    // 지나간 배의 체크는 지움
+    const cut = curSlot(Date.now()) - 1;
+    Object.keys(S.ck).forEach(k => { if (+k.split(':')[0] < cut || !Array.isArray(S.ck[k]) || !S.ck[k].length) delete S.ck[k]; });
+    try { localStorage.setItem(KEY, JSON.stringify({ ln: S.ln, ck: S.ck })); } catch (e) {}
+  }
+
+  /* ---------- 데이터 ---------- */
+  let D = null, dP = null, dErr = null, FS = null;
+  function load(url) {
+    return dP || (dP = fetch(url || './data/gather/ocean.json?v=' + VER).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(j => { D = j; FS = null; return j; }, e => { dErr = e; dP = null; throw e; }));
+  }
+
+  /* ---------- 시간표 ---------- */
+  const curSlot = now => { const s = Math.floor(now / H2); return now - s * H2 < WIN ? s : s + 1; };
+  const routeOf = (slot, ln) => { const P = D.P[ln], i = ((slot + 136) % 144 + 144) % 144; return P[i]; };
+  const two = n => String(n).padStart(2, '0');
+  const hm = ms => { const d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); };
+  const dayKey = ms => { const d = new Date(ms); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
+  function dayTag(ms, now) {
+    const a = new Date(now); a.setHours(0, 0, 0, 0); const b = new Date(ms); b.setHours(0, 0, 0, 0);
+    const n = Math.round((b - a) / 864e5); if (n === 0) return ''; if (n === 1) return '내일'; if (n === 2) return '모레';
+    return (b.getMonth() + 1) + '/' + b.getDate();
+  }
+  const whenTxt = (ms, now) => { const t = dayTag(ms, now); return (t ? t + ' ' : '') + hm(ms); };
+  function dur(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); if (s >= 3600) { const m = Math.floor(s % 3600 / 60); return `${Math.floor(s / 3600)}시간${m ? ' ' + m + '분' : ''}`; } return s >= 60 ? `${Math.floor(s / 60)}분 ${two(s % 60)}초` : `${s}초`; }
+  const durM = ms => { const m = Math.max(1, Math.ceil(ms / MIN)); return m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}` : m + '분'; };
+
+  /* ---------- 데이터 조각 ---------- */
+  let host = null, root = null, body = null, C = {}, tick = 0, sig = '';
+  const ICO = id => (C.ICO || defICO)(id);
+  const F = id => D.F[id] || {};
+  const img = ic => ic ? `<img class="ic" src="${esc(ICO(ic))}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : '';
+  const baitName = id => D.B[id] ? D.B[id][0] : F(id).ko || '';
+  const baitIcon = id => D.B[id] ? D.B[id][1] : F(id).ic || 0;
+  const bit = tod => 1 << tod;
+  const okAt = (f, tod) => !f.tm || (f.tm & bit(tod));
+  // 받침에 따라 조사 (을/를)
+  const bat = w => { const c = String(w || '').trim().slice(-1).charCodeAt(0) - 0xac00; return c >= 0 && c <= 11171 ? c % 28 : -1; };
+  const eul = w => bat(w) > 0 ? '을' : '를';
+  // 물고기 → 낚시터 (평상시 · 해류)
+  function fishStops() {
+    if (FS) return FS; FS = {};
+    for (const [k, s] of Object.entries(D.S)) { s.n.forEach(id => (FS[id] = FS[id] || []).push([k, 0])); s.s.forEach(id => (FS[id] = FS[id] || []).push([k, 1])); }
+    return FS;
+  }
+  const blueAt = (stop, tod) => (D.S[stop] ? D.S[stop].s : []).map(id => +id).filter(id => F(id).bl && okAt(F(id), tod));
+  const planOf = (stop, tod) => D.SP[stop + ':' + tod] || null;
+  const ptsOf = r => r.pt || (r.f ? F(r.f).pt : 0) || 0;
+  const yOf = r => r.y || (r.f ? F(r.f).y : null) || [1, 1];
+  function topTarget(pl) {
+    let best = null;
+    for (const r of pl ? pl.s : []) if (r.f && (!best || ptsOf(r) > ptsOf(best))) best = r;
+    return best;
+  }
+  const trigger = pl => pl ? pl.n.find(r => r.f && r.b) || null : null;
+  const voyage = (slot, ln) => { const rid = routeOf(slot, ln); return { slot, ln, rid, R: D.R[rid], start: slot * H2 }; };
+
+  // 업적: 이 항로에서 노릴 수 있는 대상 (평상시 1 · 해류 3)
+  function achHits(a, rid) {
+    const fs = fishStops(), R = D.R[rid], out = []; let sc = 0;
+    R[3].forEach(([stop, tod], i) => a.f.forEach(id => (fs[id] || []).forEach(([k, sp]) => {
+      if (k !== stop || !okAt(F(id), tod)) return;
+      out.push({ i, stop, tod, id, sp }); sc += sp ? 3 : 1;
+    })));
+    return { sc, out };
+  }
+  const bestCache = new Map();
+  function achBest(a) {
+    if (bestCache.has(a.id)) return bestCache.get(a.id);
+    let mx = 0; const sc = {};
+    for (const [rid, R] of Object.entries(D.R)) if (R[0] === a.ln) { sc[rid] = achHits(a, rid).sc; mx = Math.max(mx, sc[rid]); }
+    const good = new Set(Object.keys(sc).filter(k => mx && sc[k] === mx).map(Number));
+    const o = { mx, good }; bestCache.set(a.id, o); return o;
+  }
+  function nextGood(a, fromSlot) {
+    const g = achBest(a).good; if (!g.size) return null;
+    for (let k = 1; k <= 144; k++) if (g.has(routeOf(fromSlot + k, a.ln))) return fromSlot + k;
+    return null;
+  }
+
+  /* ---------- 그리기 조각 ---------- */
+  const todPl = tod => `<span class="pl ${TOD[tod][1]}">${TOD[tod][2]} ${TOD[tod][0]}</span>`;
+  const tugPl = t => t ? `<span class="pl u${t}">${TUG[t]}</span>` : '';
+  const BELL = on => `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">${on ? '<path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/>' : '<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.6c.5 0 .8.4.8.8v1.1a5.6 5.6 0 0 1 4.7 5.5v4l1.6 2.2c.2.3 0 .6-.3.6H5.2c-.3 0-.5-.3-.3-.6l1.6-2.2v-4a5.6 5.6 0 0 1 4.7-5.5V4.4c0-.4.3-.8.8-.8z"/><path fill="currentColor" d="M9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/>'}</svg>`;
+  const CHK = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function timeTxt(r) { if (r.a != null && r.z != null) return `${r.a}~${r.z}초`; if (r.a != null) return `${r.a}초 이후`; if (r.z != null) return `${r.z}초 전`; return ''; }
+
+  function ruleHtml(r) {
+    const bait = r.b ? (r.m ? `<span class="rb mo" title="생미끼 낚시: ${esc(F(r.b).ko)}${eul(F(r.b).ko)} 낚아 바로 던져요">↻ ${esc(F(r.b).ko)}</span>` : `<span class="rb">${esc(baitName(r.b))}</span>`) : '<span class="rb no">아무 미끼</span>';
+    const l1 = [TUG[r.t || 0], timeTxt(r)].filter(Boolean).join(' · ');
+    let l2 = '';
+    if (r.f) { const p = ptsOf(r), y = yOf(r), n = r.k === 'd' ? y[0] : r.k === 't' ? y[1] : 1; l2 = `${esc(F(r.f).ko)}${p ? ` · ${p}점` : ''}${n > 1 ? ` × ${n}마리` : ''}${r.n ? ' · ' + esc(r.n) : ''}`; }
+    const mid = l1 ? `<b>${l1}</b>${l2 || r.x ? `<small>${l2 || esc(r.x)}</small>` : ''}` : `<b>${esc(r.x || (r.f ? F(r.f).ko : '그 외 입질'))}</b>${l2 && !r.x ? `<small>${l2}</small>` : ''}`;
+    const subs = [];
+    if (r.p) subs.push(`<span class="tg pat">인내 중</span><span>${PAT[r.p]}</span>`);
+    if (r.c) subs.push(`<span class="tg cb">콤보</span><span>이어서 한결같은 챔질 → 대물 낚시 → 삼중 낚아채기 (${yOf(r)[1]}마리)</span>`);
+    if (r.m) subs.push(`<span class="tg mo">생미끼</span><span>먼저 ${esc(F(r.b).ko)}${eul(F(r.b).ko)} 낚아 생미끼 낚시로 던져요</span>`);
+    return `<div class="rule">${bait}<span class="rc">${mid}</span><span class="ra">${r.e ? '<span class="tg ex" title="이 물고기는 낚는 수를 보고 고른 동작이에요">예상</span>' : ''}<span class="ac ${r.k}">${ACT[r.k]}</span></span>${subs.map(s => `<div class="rs">${s}</div>`).join('')}</div>`;
+  }
+
+  const GP_PL = ['GP 아껴두기', 'GP 해류에 몰아쓰기', 'GP 전부 쓰기'];
+  const GP_TX = [
+    '시작할 때 인내 → 강력한·섬세한 낚아채기로 「월척 낚시꾼」 중첩 쌓기 · 해류 GP는 남겨 둬요',
+    'GP가 가득 찼을 때만 인내로 중첩 쌓기 · 나머지 GP는 해류의 이중·삼중 낚아채기에 써요',
+    '마지막 낚시터예요 · 해류에서 GP · 고성능 강장제 · 살리아크의 은총까지 전부 써요'
+  ];
+  function stopPlan(stop, tod, i) {
+    const s = D.S[stop], bl = blueAt(stop, tod), pl = planOf(stop, tod);
+    if (bl.length) return `파란 물고기 ${F(bl[0]).ko}`;
+    if (!s.cov || !pl) return '규칙 준비 중 · 물고기만 봐요';
+    return ['인내로 중첩 쌓고 해류 부르기', '해류 부르고 GP 몰아쓰기', '남은 GP 전부 쓰기'][i];
+  }
+  function fishRows(ids, tod) {
+    return ids.map(Number).filter(id => okAt(F(id), tod)).map(id => { const f = F(id); return `<div class="fr">${img(f.ic)}<span class="nm">${esc(f.ko)}${f.bl ? ' ✦' : ''}</span>${f.b ? `<span class="bt">${esc(baitName(f.b))}</span>` : f.mo ? `<span class="bt">↻ ${esc(F(f.mo).ko)}</span>` : ''}${tugPl(f.t)}</div>`; }).join('');
+  }
+  function roundHtml(stop, tod, i, ln) {
+    const s = D.S[stop], pl = s.cov ? planOf(stop, tod) : null, bl = blueAt(stop, tod), top = topTarget(pl), tr = trigger(pl);
+    let fv = '고득점 규칙 준비 중', fs = '';
+    if (bl.length) { const f = F(bl[0]); fv = `파란 물고기 ${f.ko}`; fs = `${f.b ? baitName(f.b) : f.mo ? '↻ ' + F(f.mo).ko : ''} · 「어부의 직감」 필요${f.in ? ' · 먼저 ' + f.in.f.map(([id, n]) => `${F(id).ko} ${n}마리`).join(' · ') : ''}`; }
+    else if (top) { fv = `해류에서 ${F(top.f).ko}`; }
+    if (tr && pl) fs = (fs ? fs + '<br>' : '') + `해류 부르기: ${esc(F(tr.f).ko)} (${esc(baitName(tr.b))} · ${TUG[tr.t] || ''})`;
+    else if (!fs && !s.cov) fs = '물고기 목록만 먼저 보여 드려요';
+    const head = `<div class="rh"><span class="no" aria-hidden="true">${i + 1}</span><div><div class="rl">${i + 1}라운드 · ${esc(s.ko)}</div><div class="rtg">${todPl(tod)}<span class="pl">${GP_PL[i]}</span></div></div></div>
+      <div class="focus"><div class="fk">이 라운드 목표</div><div class="fv">${esc(fv)}</div>${fs ? `<div class="fs">${fs.split('<br>').map(esc).join('<br>')}</div>` : ''}</div>`;
+    if (!pl) {
+      return `<article class="card rd ${TOD[tod][1]}">${head}<div class="prep">고득점 규칙은 아직 준비 중이에요<small>물고기와 미끼만 먼저 정리했어요</small></div>
+        <div class="ph">평상시 물고기 <small>미끼 · 입질</small></div><div class="fsh">${fishRows(s.n, tod)}</div>
+        <div class="ph sp">✦ 환상 해류 물고기 <small>${TOD[tod][0]} 해류</small></div><div class="fsh">${fishRows(s.s, tod)}</div></article>`;
+    }
+    const notes = [ln === 'i' ? '해류 중엔 대상이 아닌 입질도 다 낚아요 (해류 물고기는 점수가 높아요)' : '해류 중엔 대물 낚시 → 대상에만 삼중 낚아채기 · GP가 떨어지면 다 낚아요'];
+    if (pl.s.some(r => r.c)) notes.push('콤보에는 고성능 강장제와 살리아크의 은총이 1번 이상 필요해요');
+    if (pl.s.some(r => r.e)) notes.push('「예상」은 낚는 수를 보고 고른 동작이에요');
+    if (top && !bl.length) notes.push(`${F(top.f).ko}${eul(F(top.f).ko)} 놓치지 않는 게 이 라운드 점수의 핵심이에요`);
+    return `<article class="card rd ${TOD[tod][1]}">${head}
+      <div class="gp"><span class="pl">GP</span><span>${GP_TX[i]}</span></div>
+      <div class="ph">해류 전 <small>미끼 · 입질 · 몇 초 → 할 일</small></div><div class="rules">${pl.n.map(ruleHtml).join('')}</div>
+      <div class="ph sp">✦ 환상 해류 중 <small>여기서 점수가 크게 나요</small></div><div class="rules">${pl.s.map(ruleHtml).join('')}</div>
+      <ul class="nt">${notes.slice(0, 3).map(t => `<li>${esc(t)}</li>`).join('')}</ul></article>`;
+  }
+
+  function alarmBtn(v, now) {
+    const G = C.ga && C.ga(); if (!G) return '';
+    const at = v.start - LEAD * MIN; if (at <= now) return '';
+    const on = !!G.get(AID + v.slot);
+    return `<button type="button" class="db${on ? ' on' : ''}" data-galarm="ocean" data-oal="${v.slot}" aria-pressed="${on}" title="${on ? '알람을 걸어 뒀어요 · 누르면 지워요' : '승선 접수 5분 전에 알려 드려요'}">${BELL(on)}<span>${on ? `${hm(at)} 알람 걸림` : `${hm(at)}에 알림`}</span></button>`;
+  }
+  function depHtml(v, now, auto) {
+    const st = v.start, open = now >= st && now < st + WIN;
+    let k, cd;
+    if (open) { k = `<b>지금 탈 수 있어요</b> · ${durM(st + WIN - now)} 남음`; cd = `<span class="cd go" data-ocd>출항 ${hm(st + WIN)} · ${dur(st + WIN - now)} 남음</span>`; }
+    else {
+      const prev = st - H2;
+      k = auto ? `다음 출항${now >= prev + WIN && now < st ? ` · ${new Date(prev).getHours()}시 배는 이미 떠났어요` : ''}` : `고른 배${dayTag(st, now) ? ' · ' + dayTag(st, now) : ''}`;
+      cd = `<span class="cd" data-ocd>승선까지 ${dur(st - now)}</span>`;
+    }
+    return `<div class="dep" data-odep><div class="k" data-ok>${k}</div><div class="t">${hm(st)}${dayTag(st, now) ? `<small>${dayTag(st, now)}</small>` : ''}</div>${cd}
+      <ul><li>출항지: ${LN[v.ln][1]} (${LN[v.ln][0]})</li><li>2시간마다 홀수 정각에 승선 접수 · 15분 뒤 출항</li><li>낚시터 3곳을 차례로 돌아요</li></ul>
+      <div class="dac" data-oacts>${alarmBtn(v, now)}${auto ? '' : '<button type="button" class="db gh" data-onow>가장 가까운 배로</button>'}</div></div>`;
+  }
+  function briefHtml(v) {
+    const R = v.R, stops = R[3];
+    const blues = stops.map(([s, t], i) => blueAt(s, t).map(id => `<span class="pl blue">✦ 파란 물고기 ${i + 1}라 · ${esc(F(id).ko)}</span>`).join('')).join('');
+    const flow = stops.map(([s, t], i) => `<div class="fl">${todPl(t)}<b>${i + 1}라</b><span class="nm">${esc(D.S[s].ko)}</span><em>${esc(stopPlan(s, t, i))}</em></div>`).join('<span class="fa" aria-hidden="true">→</span>');
+    const sum = stops.map(([s, t], i) => { const pl = D.S[s].cov ? planOf(s, t) : null, bl = blueAt(s, t), top = topTarget(pl); return `${i + 1}라 ${bl.length ? F(bl[0]).ko + '(파란)' : top ? F(top.f).ko : '준비 중'}`; }).join(' → ');
+    const ch = Object.entries(LN).map(([k, [t]]) => `<button type="button" class="ch${S.ln === k ? ' on' : ''}" data-oln="${k}" aria-pressed="${S.ln === k}">${t}</button>`).join('');
+    return `<div class="card brief"><div class="rt-h"><b>${esc(LN[v.ln][0])} · ${esc(R[1])}행</b>${blues}<div class="chs" role="group" aria-label="항로 고르기">${ch}</div></div>
+      <div class="flow">${flow}</div><div class="one">해류 목표 한 줄 요약 · <b>${esc(sum)}</b></div></div>`;
+  }
+  function achHtml(v, now) {
+    const L = D.A.filter(a => a.ln === v.ln).map(a => {
+      const h = achHits(a, v.rid), b = achBest(a), good = b.good.has(v.rid), ng = good ? null : nextGood(a, v.slot);
+      return { a, h, good, ng };
+    }).sort((x, y) => (y.h.sc > 0) - (x.h.sc > 0) || y.good - x.good || y.h.sc - x.h.sc || (x.ng || 1e9) - (y.ng || 1e9));
+    return L.map(({ a, h, good, ng }) => {
+      const on = h.sc > 0, nx = ng != null ? whenTxt(ng * H2, now) : '';
+      const sub = on ? `${a.req}${good ? ' · 이 배가 제일 좋아요' : nx ? ` · 더 좋은 배 ${nx}` : ''}` : `이번 배엔 없어요${nx ? ` · 다음 좋은 배 ${nx}` : ''}`;
+      let pills = '', tips = [];
+      if (on) {
+        const seen = new Set(), baits = new Set(), tugs = new Set();
+        h.out.forEach(x => { const key = x.i; if (!seen.has(key)) { seen.add(key); pills += `<span class="pl ${TOD[x.tod][1]}">${NO[x.i]} ${TOD[x.tod][0]}</span>`; } const f = F(x.id); if (f.b) baits.add(f.b); if (f.t) tugs.add(f.t); });
+        pills += [...baits].map(b => `<span class="pl bt">${esc(baitName(b))}</span>`).join('') + [...tugs].sort().map(tugPl).join('');
+        const top = h.out.slice().sort((p, q) => q.sp - p.sp || p.i - q.i);
+        const uniq = []; top.forEach(x => { if (!uniq.some(u => u.id === x.id && u.i === x.i)) uniq.push(x); });
+        uniq.slice(0, 2).forEach(x => { const f = F(x.id); tips.push(`${NO[x.i]} ${D.S[x.stop].ko} ${x.sp ? '해류' : '평상시'}: ${f.ko} (${[f.b ? baitName(f.b) : '', TUG[f.t] || ''].filter(Boolean).join(' · ')})`); });
+        tips.push(a.pc ? '개인 합계라 직접 낚아야 해요' : '파티 합계라 다 같이 노리면 빨라요');
+        if (h.out.some(x => x.sp)) tips.push('해류에서 걸리면 이중·삼중 낚아채기로 수를 늘려요');
+      } else {
+        pills = nx ? `<span class="pl">다음 좋은 배 ${esc(nx)}</span>` : '';
+        const fs = fishStops(), f0 = a.f.map(id => [id, (fs[id] || [])[0]]).filter(x => x[1]).slice(0, 2);
+        f0.forEach(([id, [k, sp]]) => tips.push(`${D.S[k].ko} ${sp ? '해류' : '평상시'}: ${F(id).ko}`));
+        tips.push(a.req);
+      }
+      return `<div class="acd${good ? ' hot' : ''}${on ? '' : ' off'}"><div class="ah"><span class="em" aria-hidden="true">${EMO[a.tt] || '🎣'}</span><div><b>${esc(a.ko)}</b><small>${esc(sub)}</small></div></div>
+        ${pills ? `<div class="fit">${pills}</div>` : ''}<ul>${tips.slice(0, 3).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+    }).join('');
+  }
+  function baitList(v) {
+    const M = new Map();
+    const add = (id, i, why) => { if (!id || !D.B[id]) return; const o = M.get(id) || M.set(id, { st: new Set(), why: new Set() }).get(id); o.st.add(i); o.why.add(why); };
+    v.R[3].forEach(([stop, tod], i) => {
+      const pl = D.S[stop].cov ? planOf(stop, tod) : null;
+      if (pl) { pl.n.forEach(r => add(r.b, i, '해류 부르기')); pl.s.forEach(r => add(r.b, i, '해류')); }
+      else { [...D.S[stop].n, ...D.S[stop].s].forEach(id => { const f = F(id); if (okAt(f, tod)) add(f.b, i, '물고기'); }); }
+      blueAt(stop, tod).forEach(id => add(F(id).b, i, '파란 물고기'));
+    });
+    return [...M.entries()].sort((a, b) => D.B[b[0]][2] - D.B[a[0]][2] || Math.min(...a[1].st) - Math.min(...b[1].st));
+  }
+  function chkHtml(v) {
+    const L = baitList(v), on = new Set(S.ck[v.slot + ':' + v.ln] || []);
+    if (!L.length) return '<div class="emp">챙길 미끼가 없어요</div>';
+    return L.map(([id, o]) => { const c = on.has(id), boat = D.B[id][2]; return `<button type="button" class="ck${c ? ' on' : ''}" data-ock="${id}" aria-pressed="${c}"><span class="bx" aria-hidden="true">${c ? CHK : ''}</span>${img(baitIcon(id))}<span class="nm">${esc(baitName(id))}</span><span class="bq"><span class="w">${[...o.st].sort().map(i => NO[i]).join('')} · ${esc([...o.why].join(' · '))}</span><span class="pl${boat ? ' ok' : ' u2'}">${boat ? '배에서 팔아요' : '미리 사 두기'}</span></span></button>`; }).join('');
+  }
+  function nextHtml(sel, now) {
+    const c0 = curSlot(now), out = [];
+    for (let k = 0; k < 6; k++) {
+      const v = voyage(c0 + k, S.ln), R = v.R, open = now >= v.start && now < v.start + WIN;
+      const ae = D.A.filter(a => a.ln === S.ln && achBest(a).good.has(v.rid)).map(a => `<span title="${esc(a.ko)}">${EMO[a.tt] || '🎣'}</span>`).join('');
+      const bl = R[3].some(([s, t]) => blueAt(s, t).length);
+      const dt = dayTag(v.start, now);
+      out.push(`<button type="button" class="tv${v.slot === sel ? ' cur' : ''}" data-ovs="${v.slot}" aria-pressed="${v.slot === sel}"><div class="tt">${hm(v.start)}${open ? '<small class="g">탈 수 있어요</small>' : dt ? `<small>${dt}</small>` : ''}</div>
+        <div class="tr">${esc(R[1])}행${R[2] ? ' · ' + esc(R[2]) : ''}</div><div class="tod">${R[3].map(([, t]) => `<i class="${TOD[t][1]}"></i>`).join('')}</div><div class="ae">${ae}${bl ? '<span title="파란 물고기 기회">✦</span>' : ''}${ae || bl ? '' : '<span class="none">—</span>'}</div></button>`);
+    }
+    return out.join('');
+  }
+  const TIPS = [
+    ['✦ 환상 해류', ['낚시터마다 정해진 물고기를 낚으면 생겨요 (게임 안 이름 「환해류」)', '낚시터마다 한 번까지 · 남은 시간이 1분 30초쯤 안 되면 안 생겨요', '보통 2분쯤 이어지고 · 못 쓴 시간은 다음 해류에 더해져요']],
+    ['🎯 높은 점수', ['점수 대부분은 해류에서 나와요 · 해류를 부르는 게 1순위', '필요 없는 입질은 낚아채지 않거나 낚싯대 거두기로 끊어요 · 놓아주기는 시간이 걸려요', '인내 중 이중 낚아채기는 40% 실패해요 (인내 2는 75%)']],
+    ['🧰 출발 전 준비', ['바위털갯지렁이 · 크릴 · 굵은지렁이는 배에서도 팔아요', '파란 물고기용 미끼는 배에서 안 팔아요 · 미리 사 두기', 'GP 1000 이상이면 편해요 · 고성능 강장제는 해류용으로 남겨 둬요']]
+  ];
+
+  function draw(anim) {
+    if (!root) return;
+    if (dErr) { body.innerHTML = `<div class="card emp"><b>먼바다 낚시 데이터를 못 불러왔어요</b>${esc(dErr.message)}<br>새로고침 해 주세요</div>`; return; }
+    if (!D) { body.innerHTML = '<div class="card emp">먼바다 낚시 데이터 받는 중…</div>'; return; }
+    const now = Date.now(), c0 = curSlot(now);
+    if (S.sel != null && S.sel < c0) S.sel = null;
+    const auto = S.sel == null, v = voyage(auto ? c0 : S.sel, S.ln);
+    sig = c0 + ':' + (now >= c0 * H2 ? 1 : 0);
+    body.innerHTML = `<div class="hero">${depHtml(v, now, auto)}${briefHtml(v)}</div>
+      <div class="rounds">${v.R[3].map(([s, t], i) => roundHtml(s, t, i, v.ln)).join('')}</div>
+      <div class="g2"><section class="card box"><h2>이 배에서 하기 좋은 업적 <small>${esc(LN[v.ln][0])} 업적 · 이 배에서 노릴 수 있는 것부터</small></h2><div class="achs">${achHtml(v, now)}</div></section>
+        <div class="card box"><h2>챙길 미끼 <small>${hm(v.start)} 배 기준 · 체크는 이 브라우저에만 저장돼요</small></h2><div class="chk" data-ochk>${chkHtml(v)}</div>
+          <h2 style="margin-top:20px">다음 배들 <small>누르면 그 배로 바뀌어요 · 아이콘 = 그 배에서 좋은 업적</small></h2><div class="tl">${nextHtml(v.slot, now)}</div></div></div>
+      <section class="card box" style="margin-top:16px"><h2>먼바다 낚시 요령</h2><div class="tips">${TIPS.map(([h, l]) => `<div class="tip"><b>${h}</b><ul>${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div></section>
+      <p class="src">낚시꾼들이 남긴 기록 기준이에요 · 입질 시간은 패치에 따라 조금 달라질 수 있어요 · 시각은 이 기기 시계 기준이에요</p>`;
+    cur = v;
+    if (anim && !RM()) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
+  }
+  let cur = null;
+  // 1초마다: 남은 시간 글자만 · 배가 바뀌면(접수 시작 · 출항) 다시 그림
+  function upd() {
+    if (!root || !D || !cur) return;
+    const now = Date.now(), c0 = curSlot(now), s2 = c0 + ':' + (now >= c0 * H2 ? 1 : 0);
+    if (s2 !== sig) { const y = host.scrollTop; draw(false); host.scrollTop = y; return; }
+    const st = cur.start, el = body.querySelector('[data-ocd]'); if (!el) return;
+    const open = now >= st && now < st + WIN, t = open ? `출항 ${hm(st + WIN)} · ${dur(st + WIN - now)} 남음` : `승선까지 ${dur(st - now)}`;
+    if (el.textContent !== t) el.textContent = t;
+    if (open) { const k = body.querySelector('[data-ok]'), h = `<b>지금 탈 수 있어요</b> · ${durM(st + WIN - now)} 남음`; if (k && k.innerHTML !== h) k.innerHTML = h; }
+    const ac = body.querySelector('[data-oacts]'); if (ac && !!ac.querySelector('[data-oal]') !== !!alarmBtn(cur, now)) syncAlarm();
+  }
+  function syncAlarm() {
+    if (!root || !root.isConnected || !D || !cur) return;
+    const ac = body.querySelector('[data-oacts]'); if (!ac) return;
+    const f = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-oal]');
+    const old = ac.querySelector('[data-oal]'), html = alarmBtn(cur, Date.now());
+    if (old) old.remove();
+    if (html) { ac.insertAdjacentHTML('afterbegin', html); if (f) try { ac.querySelector('[data-oal]').focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function say(t) { if (C.toast) C.toast(t); else { const G = C.ga && C.ga(); if (G && G.notice) G.notice(t); } }
+  function toggleAlarm(slot) {
+    const G = C.ga && C.ga(); if (!G) return;
+    const id = AID + slot;
+    if (G.get(id)) { G.remove(id); say('출항 알람을 지웠어요'); return; }
+    const v = voyage(slot, S.ln), pl = planOf(v.R[3][0][0], v.R[3][0][1]), top = topTarget(pl);
+    const ic = top ? F(top.f).ic : F(D.S[v.R[3][0][0]].s[0]).ic || 0;
+    G.add({ id, gaSnap: () => ({ r: { s: v.start, d: WIN }, nm: `먼바다 낚시 ${hm(v.start)} 배`, ic, z: LN[v.ln][1], cd: `${LN[v.ln][0]} · ${v.R[1]}행`, k: 'ocean' }), gaOpt: () => ({ lead: LEAD }) });
+    say(`승선 5분 전 ${hm(v.start - LEAD * MIN)}에 알려 드려요 · 사이트를 열어 둔 동안만 울려요`);
+  }
+  function onClick(e) {
+    const t = e.target;
+    const ln = t.closest('[data-oln]');
+    if (ln) { e.stopPropagation(); if (S.ln !== ln.dataset.oln) { S.ln = ln.dataset.oln; wrS(); draw(false); const f = body.querySelector(`[data-oln="${S.ln}"]`); if (f) f.focus({ preventScroll: true }); } return; }
+    const vs = t.closest('[data-ovs]');
+    if (vs) { e.stopPropagation(); const s = +vs.dataset.ovs; S.sel = s === curSlot(Date.now()) ? null : s; const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(`[data-ovs="${s}"]`); if (f) f.focus({ preventScroll: true }); return; }
+    if (t.closest('[data-onow]')) { e.stopPropagation(); S.sel = null; draw(true); return; }
+    const al = t.closest('[data-oal]'); if (al) { e.stopPropagation(); toggleAlarm(+al.dataset.oal); syncAlarm(); return; }
+    const ck = t.closest('[data-ock]');
+    if (ck && cur) {
+      e.stopPropagation();
+      const k = cur.slot + ':' + cur.ln, id = +ck.dataset.ock, L = new Set(S.ck[k] || []);
+      if (L.has(id)) L.delete(id); else L.add(id);
+      S.ck[k] = [...L]; wrS();
+      const on = L.has(id); ck.classList.toggle('on', on); ck.setAttribute('aria-pressed', on); ck.querySelector('.bx').innerHTML = on ? CHK : '';
+    }
+  }
+  function loop() {
+    clearInterval(tick);
+    tick = setInterval(() => { if (!host || !host.isConnected || !root || !root.isConnected) { clearInterval(tick); tick = 0; return; } upd(); }, 1000);
+  }
+  function mount(el, ctx) {
+    C = Object.assign({}, ctx || {});
+    readS(); addCss(); host = el;
+    host.innerHTML = '<div class="jgo"><div class="bd" aria-live="polite"></div></div>';
+    root = host.firstChild; body = root.querySelector('.bd'); root.addEventListener('click', onClick);
+    if (C.data) { D = C.data; dErr = null; FS = null; }
+    draw(false); loop();
+    if (!D) load(C.dataUrl).then(() => draw(true), () => draw(false));
+  }
+  function unmount() { clearInterval(tick); tick = 0; }
+  window.JamGathOcean = { mount, unmount, load, syncAlarm };
+})();
