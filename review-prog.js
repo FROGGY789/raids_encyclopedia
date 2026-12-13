@@ -38,8 +38,13 @@
 .jf .jprg td.rl{font-weight:900}.jf .jprg td.rl small{font-weight:700;color:#8a8f9c;margin-left:6px}
 .jf .jprg .tw{overflow-x:auto}
 .jf .jprg .wall{display:grid;gap:8px}
-.jf .jprg .wr{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:center}
-.jf .jprg .wr>b{font-size:13.5px;font-weight:900}.jf .jprg .wr>b small{display:block;font-size:11px;color:#8a8f9c;font-weight:700}
+.jf .jprg .whos{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.jf .jprg .whos button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 13px;border-radius:999px;background:#f1eff8;color:#4d4766;font-size:12.5px;font-weight:800;line-height:1;cursor:pointer;transition:background .2s,color .2s,transform .15s}
+.jf .jprg .whos button:hover{background:#e6e2f4}
+.jf .jprg .whos button:active{transform:scale(.96)}
+.jf .jprg .whos button.on{background:#221d3d;color:#fff}
+.jf .jprg .wr{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:center}
+.jf .jprg .wr>b{font-size:13.5px;font-weight:900}.jf .jprg .wr>b small{display:block;white-space:nowrap;font-size:11px;color:#8a8f9c;font-weight:700}
 .jf .jprg .wb{display:flex;height:30px;border-radius:10px;overflow:hidden;background:#f1eff6}
 .jf .jprg .wb>span{display:flex;align-items:center;justify-content:center;line-height:normal;min-width:0;color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;box-shadow:inset -1px 0 0 #ffffff80;transform-origin:left;animation:pgW .6s cubic-bezier(.22,.8,.3,1) both}
 @keyframes pgW{from{transform:scaleX(0)}}
@@ -59,6 +64,21 @@
 @media(max-width:600px){.jf .jprg>section,.jf .jprg .two>section{padding:16px 14px;border-radius:20px}.jf .jprg .hero .big{font-size:21px}.jf .jprg h3 small{display:block;margin:3px 0 0}.jf .jprg .ms li{grid-template-columns:28px 1fr}.jf .jprg .ms li button{grid-column:2;justify-self:start}}
 .jf .jprg .two>section{border-radius:26px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88;padding:20px 22px;min-width:0}
 .jf .jprg .emp{font-size:13.5px;color:#8a8f9c;font-weight:700;margin:4px 0}
+.jf .jprg .lad{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}@media(max-width:600px){.jf .jprg .lad{grid-template-columns:minmax(0,1fr)}}
+.jf .jprg .lad .rg{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:800;color:#6b6480}
+.jf .jprg .steps{display:flex;align-items:flex-end;justify-content:center;gap:14px;height:150px;overflow-x:auto;padding-top:22px}
+.jf .jprg .steps>div{flex:0 1 96px;min-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.jf .jprg .steps i{display:block;width:100%;border-radius:12px 12px 6px 6px;position:relative;transform-origin:bottom;animation:pgU .6s cubic-bezier(.22,.8,.3,1) both}
+.jf .jprg .steps i b{position:absolute;left:0;right:0;top:-20px;text-align:center;font-size:12.5px;font-weight:900;color:#221d3d;font-style:normal}
+.jf .jprg .steps small{font-size:11.5px;font-weight:800;color:#6b6480;white-space:nowrap;line-height:1.3;text-align:center}
+@keyframes pgU{from{transform:scaleY(0)}}
+.jf .jprg .ins{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.jf .jprg .ins span{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:800;line-height:1;background:#f3f0ff;color:#4b3bd6}
+.jf .jprg .ins span.g{background:#e6f7ee;color:#14532d}.jf .jprg .ins span.r{background:#fdecef;color:#9b1230}
+.jf .jprg .gsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.jf .jprg .gsum>div{border-radius:16px;padding:10px 14px}.jf .jprg .gsum small{display:block;font-size:12px;font-weight:800}.jf .jprg .gsum b{font-size:22px;font-weight:900}
+.jf .jprg .gsum .g{background:#e6f7ee;color:#14532d}.jf .jprg .gsum .d{background:#eef4ff;color:#1e4fae}.jf .jprg .gsum .h{background:#fdecef;color:#9b1230}
+
 `;
     document.head.appendChild(st);
   }
@@ -87,18 +107,23 @@
     const T = st.all.map((x, i) => { const d = DM.get(x.n + '|' + x.start) || null; return Object.assign({}, x, { i, d, pct: x.kill ? 0 : x.pct != null ? x.pct : d && d.pct != null ? d.pct : null, dur: x.dur || (d && d.dur) || 0 }); });
     const cause = t => { if (t.kill) return null; const d = t.d; if (!d) return null; if (d.wipe && d.wipe.sk) return /^(공격|attack|auto-?attack|평타)$/i.test(String(d.wipe.sk).trim()) ? '보스 평타(탱 쓰러짐)' : KN(d.wipe.sk); if (d.timeout) return '딜 부족 · 시간 초과'; return '기타'; };
     T.forEach(t => { t.cause = cause(t); });
+    // 공략 N일차: 앞 트라이 끝나고 4시간 넘게 쉬면 다음 일차
+    { let dn = 0, pv = null; T.slice().sort((a, b) => (a.start || 0) - (b.start || 0)).forEach(t => { if (!pv || !t.start || !pv.start || t.start - (pv.start + (pv.dur || 0)) > 4 * 3600e3) dn++; t.dn = dn; pv = t; }); }
+    T.forEach(t => { const v = t.d && t.d.players ? t.d.players.map(p => p.score).filter(x => x != null) : []; t.psc = v.length ? av(v) : null; });
     const RL = P.R.map((g, ri) => { const L = T.filter(t => t.ri === ri), Dd = L.filter(t => t.d), pc = L.map(t => t.pct).filter(v => v != null);
       return { ri, day: g.day, L, n: L.length, kills: L.filter(t => t.kill).length, best: pc.length ? Math.min(...pc) : null, avg: av(pc), half: pc.length ? pc.filter(v => v <= 50).length / pc.length : null,
         deaths: Dd.length ? av(Dd.map(t => t.d.deaths.length)) : null, mist: Dd.length ? av(Dd.map(t => t.d.players.reduce((a, p) => a + (p.mist || 0), 0))) : null,
         dur: av(L.filter(t => t.dur).map(t => t.dur)), nd: Dd.length }; });
-    return { T, RL };
+    const DL = []; T.forEach(t => { const g = DL[t.dn - 1] || (DL[t.dn - 1] = { dn: t.dn, L: [] }); g.L.push(t); });
+    DL.forEach(g => { if (!g) return; const pc = g.L.map(t => t.kill ? 0 : t.pct).filter(v => v != null); g.best = pc.length ? Math.min(...pc) : null; g.kill = g.L.some(t => t.kill); g.t0 = Math.min(...g.L.map(t => t.start || Infinity)); g.date = isFinite(g.t0) ? (d => `${d.getMonth() + 1}/${d.getDate()}`)(new Date(g.t0)) : ''; });
+    return { T, RL, DL: DL.filter(Boolean) };
   }
 
   /* ---------- 화면 ---------- */
   const pctTxt = v => v == null ? '-' : v === 0 ? '클리어' : r1(v) + '%';
   function view(S, api) {
-    addCss(); CACHE.cur = S;
-    const { esc, mmss } = api, P = S.opt.pick, st = load(S, api), { T, RL } = model(S, st), wait = !st.done;
+    addCss(); CACHE.cur = S; S._api = api;
+    const { esc, mmss } = api, P = S.opt.pick, st = load(S, api), { T, RL, DL } = model(S, st), wait = !st.done;
     const prog = wait ? `<span class="pgprog">트라이 분석 중 ${st.S2.fb ? st.S2.fb.k : 0} / ${st.n}…</span>` : '';
     const L1 = RL[0], LN = RL[RL.length - 1], LP = RL.length >= 2 ? RL[RL.length - 2] : null, kill = T.find(t => t.kill);
     // ① 한 줄 요약
@@ -114,6 +139,29 @@
       ${cmpRow('평균 버틴 시간', LP.dur, LN.dur, v => mmss(v))}
       ${cmpRow('판당 사망', LP.deaths, LN.deaths, v => r1(v) + '명', 1)}
       ${cmpRow('판당 기믹 피격', LP.mist, LN.mist, v => r1(v) + '번', 1)}</div></section>` : '';
+    // ①-2 공략 일차 사다리: 일차마다 최고 기록이 얼마나 올라갔나
+    const ladder = (() => { if (!DL.length) return '';
+      const best = Math.min(...DL.map(g => g.kill ? 0 : g.best == null ? 100 : g.best)), done = Math.round(100 - best), C = 2 * Math.PI * 44;
+      const ring = `<div class="rg"><svg width="118" height="118" viewBox="0 0 110 110"><circle cx="55" cy="55" r="44" fill="none" stroke="#eeebf6" stroke-width="11"/><circle cx="55" cy="55" r="44" fill="none" stroke="${best === 0 ? '#1f9d55' : '#4b3bd6'}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - done / 100)).toFixed(1)}" transform="rotate(-90 55 55)"/><text x="55" y="61" text-anchor="middle" font-size="${best === 0 ? 18 : 22}" font-weight="900" fill="#221d3d">${best === 0 ? '클리어' : done + '%'}</text></svg>${best === 0 ? '공략 완료' : '보스를 깎은 최고 기록'}</div>`;
+      const bars = DL.map((g, i) => { const v = g.kill ? 100 : g.best == null ? 0 : 100 - g.best; return `<div><i style="height:${Math.max(6, v)}%;background:${g.kill ? '#1f9d55' : hpCol(v / 100)};animation-delay:${i * 80}ms"><b>${g.kill ? '클리어' : g.best == null ? '-' : r1(g.best) + '%'}</b></i><small>${g.dn}일차<br>${esc(g.date)} · ${g.L.length}트</small></div>`; }).join('');
+      return `<section><h3>공략 일차 사다리 <small>막대 = 그날 최고 기록(남은 HP) · 높을수록 많이 깎음</small></h3><div class="lad">${ring}<div class="steps">${bars}</div></div></section>`; })();
+    // ③-2 집중력 곡선: 그날 시작하고 지난 시간에 따라 파티 평균 점수가 어떻게 바뀌나
+    const focus = (() => { if (!st.F) return wait ? `<section><h3>집중력 곡선</h3><p class="emp">점수 모으는 중… <span class="pgprog"></span></p></section>` : '';
+      const G = DL.map(g => ({ g, P: g.L.filter(t => t.psc != null && t.start).map(t => ({ t, m: (t.start - g.t0) / 60000, v: t.psc })) })).filter(x => x.P.length >= 2); if (!G.length) return '';
+      const W2 = Math.max(330, Math.min(900, ((S.el && S.el.clientWidth) || 900) - 50)), H2 = 210, pl = 40, pr = 12, pt = 18, pb = 26;
+      const maxM = Math.max(10, ...G.flatMap(x => x.P.map(p => p.m))) * 1.04, all = G.flatMap(x => x.P.map(p => p.v)), lo = Math.max(0, Math.floor((Math.min(...all) - 5) / 10) * 10), hi = Math.min(100, Math.ceil((Math.max(...all) + 5) / 10) * 10);
+      const X2 = m => pl + (W2 - pl - pr) * (m / maxM), Y2 = v => pt + (H2 - pt - pb) * (1 - (v - lo) / Math.max(1, hi - lo)), DC = ['#7c6cff', '#f08a24', '#2f9bd6', '#d0547a', '#1f9d55', '#c9a400'];
+      const grid2 = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${pl}" x2="${W2 - pr}" y1="${Y2(v)}" y2="${Y2(v)}" stroke="#0000000f"/><text x="${pl - 6}" y="${Y2(v) + 4}" text-anchor="end" font-size="11" fill="#8a8f9c">${Math.round(v)}</text>`).join('');
+      const stp = maxM <= 30 ? 5 : maxM <= 90 ? 15 : maxM <= 240 ? 30 : 60, hrs = []; for (let h = stp; h <= maxM; h += stp) hrs.push(`<text x="${X2(h)}" y="${H2 - 6}" text-anchor="middle" font-size="11" fill="#8a8f9c">${h % 60 ? (h > 60 ? Math.floor(h / 60) + '시간 ' : '') + (h % 60) + '분' : h / 60 + '시간'}</text>`);
+      let brk = ''; const lines = G.map((x, k) => { const c = DC[k % DC.length]; x.P.forEach((p, i) => { if (i && p.t.start - (x.P[i - 1].t.start + (x.P[i - 1].t.dur || 0)) > 20 * 60000) brk += `<text x="${X2(p.m)}" y="${pt - 2}" text-anchor="middle" font-size="13">☕</text>`; });
+        return `<path d="${x.P.map((p, i) => (i ? 'L' : 'M') + X2(p.m).toFixed(1) + ' ' + Y2(p.v).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>${x.P.map(p => `<circle class="dot" data-pgo="${p.t.i}" cx="${X2(p.m).toFixed(1)}" cy="${Y2(p.v).toFixed(1)}" r="4" fill="${c}"><title>${x.g.dn}일차 ${Math.round(p.m)}분째 · 파티 평균 ${Math.round(p.v)}점 (누르면 그 판)</title></circle>`).join('')}`; }).join('');
+      const ins = [], A = G.flatMap(x => x.P), early = A.filter(p => p.m < 120).map(p => p.v), late = A.filter(p => p.m >= 120).map(p => p.v);
+      if (early.length >= 3 && late.length >= 3) { const dv = av(late) - av(early); ins.push(`<span class="${dv < -1 ? 'r' : dv > 1 ? 'g' : ''}">2시간 지나면 평균 ${dv >= 0 ? '+' : ''}${r1(dv)}점</span>`); }
+      const aft = []; G.forEach(x => x.P.forEach((p, i) => { if (i >= 2 && p.t.start - (x.P[i - 1].t.start + (x.P[i - 1].t.dur || 0)) > 20 * 60000) aft.push(p.v - av(x.P.slice(Math.max(0, i - 3), i).map(q => q.v))); }));
+      if (aft.length) { const dv = av(aft); ins.push(`<span class="${dv > 1 ? 'g' : dv < -1 ? 'r' : ''}">쉬고 온 첫 판 ${dv >= 0 ? '+' : ''}${r1(dv)}점</span>`); }
+      return `<section><h3>집중력 곡선 <small>가로 = 그날 시작하고 지난 시간 · 세로 = 파티 평균 점수 · ☕ = 20분 넘게 쉼</small></h3>
+        <svg class="gr" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="시간에 따른 파티 평균 점수">${grid2}${hrs.join('')}${brk}${lines}</svg>
+        <div class="lg">${G.map((x, k) => `<span><i style="background:${DC[k % DC.length]}"></i>${x.g.dn}일차 ${esc(x.g.date)}</span>`).join('')}</div>${ins.length ? `<div class="ins">${ins.join('')}</div>` : ''}</section>`; })();
     // ③ 진도 그래프: 가로 = 트라이(릴마다 띄움), 세로 = 남은 HP (위가 0% = 클리어)
     const W = Math.max(330, Math.min(900, ((S.el && S.el.clientWidth) || 900) - 50)), H = W < 600 ? 220 : 250, padL = 44, padR = 10, padT = 26, padB = 24, gap = 2.2, units = T.length + gap * (RL.length - 1), ux = (W - padL - padR) / Math.max(1, units);
     let u = 0; const X = T.map((t, i) => { if (i && t.ri !== T[i - 1].ri) u += gap; const x = padL + (u + .5) * ux; u++; return x; });
@@ -156,7 +204,9 @@
         if (first >= 0 && v[lastI] != null && v[first] > 0 && v[lastI] <= v[first] * .6) return '<span class="tag d">📉 줄어드는 중</span>';
         return seen[lastI] ? '<span class="tag h">📌 숙제</span>' : ''; };
       const cell = v => { if (v == null) return '<td class="c" style="color:#c3c0cc">-</td>'; if (v === 0) return '<td class="c" style="background:#e6f7ee;color:#1f8a55">0</td>'; const a = Math.min(1, v / 3); return `<td class="c" style="background:rgba(229,72,77,${(.12 + a * .55).toFixed(2)});color:${a > .5 ? '#fff' : '#9b1230'}">${r1(v)}<small>판당</small></td>`; };
-      return `<div class="tw"><table class="mt"><tr><th>기믹 (많이 맞은 순)</th>${RL.map(r => `<th style="text-align:center">${r.ri + 1}릴</th>`).join('')}<th style="text-align:left">상태</th></tr>
+      const tg = rows.map(tag), nG = tg.filter(x => /졸업|0번/.test(x)).length, nD = tg.filter(x => /줄어드는/.test(x)).length, nH = tg.filter(x => /숙제/.test(x)).length;
+      const gsum = `<div class="gsum"><div class="g"><small>🎓 졸업 · 지난 릴 0번</small><b>${nG}</b></div><div class="d"><small>📉 줄어드는 중</small><b>${nD}</b></div><div class="h"><small>📌 아직 숙제</small><b>${nH}</b></div></div>`;
+      return gsum + `<div class="tw"><table class="mt"><tr><th>기믹 (많이 맞은 순)</th>${RL.map(r => `<th style="text-align:center">${r.ri + 1}릴</th>`).join('')}<th style="text-align:left">상태</th></tr>
         ${rows.map(g => `<tr><td class="nm">${esc(g.k)}</td>${RL.map((r, i) => cell(per(g, i))).join('')}<td style="text-align:left">${tag(g)}</td></tr>`).join('')}</table></div>
         <div class="lg"><span>칸 = 그 릴에서 판당 맞은(또는 그걸로 쓰러진) 횟수</span><span>🎓 졸업 = 마지막 두 릴 연속 0번</span></div>`; })();
     const mechS = `<section><h3>기믹 졸업표 <small>피할 수 있던 기믹에 몇 번 맞았나 · 빨간 칸이 줄어들면 발전</small></h3>${mech}</section>`;
@@ -170,12 +220,27 @@
     // 같은 판에서 여러 개 해냈으면 한 줄로
     for (let i = MS.length - 1; i > 0; i--) if (MS[i].x.i === MS[i - 1].x.i) { MS[i - 1].t += ' · ' + MS[i].t.replace(/^처음으로 /, ''); if (MS[i].ic === '🏆') MS[i - 1].ic = '🏆'; MS.splice(i, 1); }
     const msS = `<section><h3>처음 해낸 순간 <small>누르면 그 판으로</small></h3>${MS.length ? `<ul class="ms">${MS.map(m => `<li><i>${m.ic}</i><div><b>${esc(m.t)}</b><small>${m.x.ri + 1}릴 · ${esc(String(m.x.n))}트 · ${esc(RL[m.x.ri].day)}${m.x.pct != null && !m.x.kill ? ' · 남은 HP ' + r1(m.x.pct) + '%' : ''}</small></div><button type="button" data-pgo="${m.x.i}">그 판 보기 →</button></li>`).join('')}</ul>` : '<p class="emp">아직 없음</p>'}</section>`;
-    return `<div class="jprg">${hero}${cmp}${graph}${table}<div class="two">${wallS}${msS}</div>${mechS}</div>`;
+    // ⑧ 내 발전: 볼 수 있는 사람만 (공대원 = 본인만 · 주인/공대장 = 골라 보기)
+    const mineS = (() => { if (!st.F) return '';
+      const A = window.JamAuth, act = !!(A && A.active), ok = n => !act || A.seeScore(n), names = new Set(); T.forEach(t => t.d && (t.d.players || []).forEach(p => { if (p.name && ok(p.name)) names.add(p.name); }));
+      if (!names.size) return ''; const me = act ? [...names].find(n => A.isMe(n)) : null, many = names.size > 1;
+      const who = S._pgWho && names.has(S._pgWho) ? S._pgWho : me || [...names][0]; S._pgWho = who;
+      const P = T.map(t => ({ t, p: t.d && (t.d.players || []).find(q => q.name === who) })).filter(x => x.p && x.p.score != null); if (P.length < 2) return '';
+      const byDay = DL.map(g => P.filter(x => x.t.dn === g.dn)).filter(a => a.length), f = byDay[0], l = byDay[byDay.length - 1], sc = a => av(a.map(x => x.p.score)), de = a => av(a.map(x => x.p.deaths || 0)), mi = a => av(a.map(x => x.p.mist || 0));
+      const kp = (lab, a, b, fmt, low) => { const dv = b - a, good = low ? dv < 0 : dv > 0, same = Math.abs(dv) < 1e-9; return `<div><small>${lab}</small><b>${fmt(b)}</b>${byDay.length >= 2 ? `<span class="ar ${same ? 'eq' : good ? 'up' : 'dn'}">${same ? '그대로' : (good ? '▲ ' : '▼ ') + '1일차 ' + fmt(a)}</span>` : ''}</div>`; };
+      const W3 = Math.max(330, Math.min(900, ((S.el && S.el.clientWidth) || 900) - 50)), H3 = 150, pl = 34, pr = 10, pt = 12, pb = 18, vs = P.map(x => x.p.score), lo = Math.max(0, Math.floor((Math.min(...vs) - 5) / 10) * 10), hi = Math.min(100, Math.ceil((Math.max(...vs) + 5) / 10) * 10);
+      const X3 = i => pl + (W3 - pl - pr) * (i / (P.length - 1)), Y3 = v => pt + (H3 - pt - pb) * (1 - (v - lo) / Math.max(1, hi - lo));
+      const svg = `<svg class="gr" viewBox="0 0 ${W3} ${H3}" role="img" aria-label="점수 흐름">${[lo, hi].map(v => `<line x1="${pl}" x2="${W3 - pr}" y1="${Y3(v)}" y2="${Y3(v)}" stroke="#0000000f"/><text x="${pl - 6}" y="${Y3(v) + 4}" text-anchor="end" font-size="11" fill="#8a8f9c">${v}</text>`).join('')}<path d="${P.map((x, i) => (i ? 'L' : 'M') + X3(i).toFixed(1) + ' ' + Y3(x.p.score).toFixed(1)).join(' ')}" fill="none" stroke="#9d8ff0" stroke-width="2.4" stroke-linejoin="round"/>${P.map((x, i) => `<circle class="dot" data-pgo="${x.t.i}" cx="${X3(i).toFixed(1)}" cy="${Y3(x.p.score).toFixed(1)}" r="3.5" fill="#4b3bd6"><title>${x.t.dn}일차 · ${esc(String(x.t.n))}트 · ${Math.round(x.p.score)}점 (누르면 그 판)</title></circle>`).join('')}</svg>`;
+      const sel = many ? `<div class="whos" role="group" aria-label="사람 고르기">${[...names].map(n => `<button type="button" data-pgwho="${esc(n)}" class="${n === who ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>` : '';
+      return `<section class="mine"><h3>${me && who === me ? '내 발전' : '사람별 발전'} <small>${many ? '점 하나 = 트라이 하나' : '본인 기록만 보여요'}</small></h3>${sel}
+        <div class="cmp">${kp('평균 점수', sc(f), sc(l), v => Math.round(v) + '점')}${kp('판당 쓰러짐', de(f), de(l), v => r1(v) + '번', 1)}${kp('판당 기믹 피격', mi(f), mi(l), v => r1(v) + '번', 1)}</div>${svg}</section>`; })();
+    return `<div class="jprg">${hero}${ladder}${cmp}${graph}${focus}${table}<div class="two">${wallS}${msS}</div>${mechS}${mineS}</div>`;
   }
   function bind(S) {
     const P = S.opt.pick, st = CACHE.get(keyOf(P)); if (!st) return;
     const go = i => { const t = st.all[+i]; if (t) P.go(t.id, t.m, 'party'); };
     S.el.querySelectorAll('.jprg [data-pgo]').forEach(b => b.addEventListener('click', () => go(b.dataset.pgo)));
+    S.el.querySelectorAll('.jprg [data-pgwho]').forEach(b => b.addEventListener('click', () => { if (b.classList.contains('on')) return; S._pgWho = b.dataset.pgwho; const y = S.el.scrollTop; if (S._api) S._api.render(S); S.el.scrollTop = y; }));
     // 점이 차례로 톡톡 찍힘 (처음 그릴 때만)
     if (!still() && !st.shown) { st.shown = 1; S.el.querySelectorAll('.jprg .gr .dot').forEach((c, i) => c.animate && c.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: Math.min(900, i * 18), easing: 'cubic-bezier(.22,.8,.3,1)', fill: 'backwards' })); }
   }
