@@ -613,9 +613,9 @@
   }
   // 트라이 목록 서랍(왼쪽): 같은 묶음의 다른 트라이로 바로 이동
   const TR_KEY = 'jamkeon.act.trOpen';
-  function drawTries(id, who) {
+  function drawTries(id, who, keep) {
     const T = S.tries; if (!T || !T.list || !T.list.length || !T.list.some(x => x.id === id)) return;
-    const open = false, back = backTo; // 트라이 목록은 늘 접힌 채로 시작 (펼치려면 「트라이 ▶」)
+    const open = !!keep, back = backTo; // 트라이 목록은 늘 접힌 채로 시작 (펼치려면 「트라이 ▶」)
     // 릴 고르기: 앞 트라이 끝나고 3시간 넘게 쉬면 다음 릴. 기본은 지금 보는 트라이의 릴
     const RG = []; if (!T.list.some(x => x.lab)) { let pv = null; T.list.slice().sort((a, b) => (a.start || 0) - (b.start || 0)).forEach(x => { if (newReel(pv, x)) RG.push([]); RG[RG.length - 1].push(x); pv = x; }); }
     const curR = RG.findIndex(g => g.some(x => x.id === id));
@@ -652,8 +652,8 @@
     w.querySelector('.tr-t').addEventListener('click', () => { isOpen = !isOpen; place(true); lsSet(TR_KEY, isOpen); w.querySelector('.tr-t').textContent = isOpen ? '◀ 접기' : '트라이 ▶'; });
     { const cb = w.querySelector('.tr-cmp'); if (cb) cb.addEventListener('click', () => { let CL = LIST; if (!T.list.some(x => x.lab)) { const ids = new Set(sortieOf(T.list, id).list.map(x => x.id)); CL = T.list.filter(x => ids.has(x.id)); } const P = CL.slice().sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths })); w.remove(); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(bsel ? `${T.zone} · ${bsel}` : T.zone, P, id ? { id, month: (T.list.find(x => x.id === id) || {}).m, who, all: 1 } : undefined); }); } // 보던 판에서 누르는 「트라이 비교」와 같은 화면(위 메뉴 포함)
     w.querySelectorAll('.tr-p button[data-id]').forEach(b => b.addEventListener('click', () => { if (b.dataset.id === id) return; lsSet(TR_KEY, false); /* 하나 고르면 칸은 접힘 */ backTo = back; openFight(b.dataset.id, b.dataset.m, who); }));
-    w.querySelectorAll('.tr-boss [data-bs]').forEach(b => b.addEventListener('click', () => { T.bsel = b.dataset.bs; w.remove(); backTo = back; drawTries(id, who); }));
-    w.querySelectorAll('.tr-ril [data-r]').forEach(b => b.addEventListener('click', () => { T.ril = +b.dataset.r; w.remove(); backTo = back; drawTries(id, who); }));
+    w.querySelectorAll('.tr-boss [data-bs]').forEach(b => b.addEventListener('click', () => { T.bsel = b.dataset.bs; w.remove(); backTo = back; drawTries(id, who, 1); }));
+    w.querySelectorAll('.tr-ril [data-r]').forEach(b => b.addEventListener('click', () => { T.ril = +b.dataset.r; w.remove(); backTo = back; drawTries(id, who, 1); }));
     host.appendChild(w); place(false);
     const cur = w.querySelector('.tr-p button[style*="outline"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
   }
