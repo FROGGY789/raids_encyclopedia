@@ -1541,5 +1541,41 @@
   "ph": "카른의 무너진 사원(어려움) 사진",
   "n": 3,
   "img": "assets/raids/dun-qarn-hard.webp"
+ },
+ {
+  "id": "dun-sastasha-hard",
+  "kind": "dun",
+  "no": "124",
+  "code": "DG",
+  "name": "사스타샤 침식 동굴(어려움)",
+  "en": "Sastasha (Hard)",
+  "exp": "arr",
+  "ph": "사스타샤 침식 동굴(어려움) 사진",
+  "n": 3,
+  "img": "assets/raids/dun-sastasha-hard.webp"
+ },
+ {
+  "id": "dun-amdapor-hard",
+  "kind": "dun",
+  "no": "125",
+  "code": "DG",
+  "name": "옛 암다포르 성(어려움)",
+  "en": "Amdapor Keep (Hard)",
+  "exp": "arr",
+  "ph": "옛 암다포르 성(어려움) 사진",
+  "n": 3,
+  "img": "assets/raids/dun-amdapor-hard.webp"
+ },
+ {
+  "id": "dun-wanderers-hard",
+  "kind": "dun",
+  "no": "126",
+  "code": "DG",
+  "name": "방랑자의 궁전(어려움)",
+  "en": "The Wanderer's Palace (Hard)",
+  "exp": "arr",
+  "ph": "방랑자의 궁전(어려움) 사진",
+  "n": 3,
+  "img": "assets/raids/dun-wanderers-hard.webp"
  }
 ]
