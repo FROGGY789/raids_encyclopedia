@@ -693,7 +693,7 @@
     if (!S.deaths.length) return '<p class="empty" style="margin:0">아무도 안 죽음 👍</p>';
     if (!S.dc) { if (!S.dcBusy) loadDC(S).then(() => { if (DCT.has(S.tab)) render(S); }); }
     const D = S.dc && !S.dc.err ? S.dc.D : S.deaths.map(d => ({ d, name: d.name, id: d.id, job: (S.players.find(p => p.id === d.id) || {}).job, cat: null, why: '「' + d.by + '」에 맞고 사망' }));
-    return `<div class="drows">${D.slice(0, max || 99).map(x => `<div class="drow" data-pp="${x.id}"><b class="dtm">${mmss(x.d.t)}</b><span>${jobTag(x.job)}${esc(x.name)}</span><span>${x.cat ? tag(x.cat) : ''}</span><span class="meta">${esc(x.why)}</span></div>`).join('')}${!S.dc ? '<p class="meta" style="margin:4px 0 0">원인 분석하는 중…</p>' : ''}</div>`;
+    return `<div class="drows">${D.slice(0, max || 99).map(x => `<div class="drow" data-pp="${x.id}"><b class="dtm">${mmss(x.d.t)}</b><span>${jobTag(x.job)}${esc(x.name)}</span><span>${x.cat ? tag(x.cat) : ''}</span><span class="meta">${esc(x.s || x.why)}</span></div>`).join('')}${!S.dc ? '<p class="meta" style="margin:4px 0 0">원인 분석하는 중…</p>' : ''}</div>`;
   }
   // 버스트 구간 표
   function burstTable(S, full) {
@@ -828,7 +828,7 @@
   function myDeaths(S) {
     const md = S.deaths.filter(d => d.id === S.target); if (!md.length) return '';
     if (!S.dc && !S.dcBusy) loadDC(S).then(() => { if (DCT.has(S.tab)) render(S); });
-    return `<section><h3>사망 ${md.length}번</h3>${md.map(d => { const c = dcOf(S, d); return `<p style="margin:0 0 4px"><b>${mmss(d.t)}</b> ${c ? tag(c.cat) : ''} <span class="meta">${esc(c ? c.why : '「' + d.by + '」에 맞고 사망')}</span></p>`; }).join('')}</section>`;
+    return `<section><h3>사망 ${md.length}번</h3>${md.map(d => { const c = dcOf(S, d); return `<p style="margin:0 0 4px"><b>${mmss(d.t)}</b> ${c ? tag(c.cat) : ''} <span class="meta">${esc(c ? (c.s || c.why) : '「' + d.by + '」에 맞고 사망')}</span></p>`; }).join('')}</section>`;
   }
 
   /* ---------- 공통 조각 ---------- */
@@ -1695,7 +1695,20 @@
           else if (hv.v === 'over') { if (!['mit', 'tank', 'burst'].includes(cat)) cat = 'over'; why = hv.why; }
           else if (cat === 'q' || cat === 'etc') { cat = 'q'; why = `${why} · ${hv.why}`; }
         }
-        return { d, ev, kb, n, mit, bad, en, hpB, cat, why, own, blame, hv, ded, sp: sp ? { n: sp.n, car: sp.car.map(nm) } : null, name: d.name || nm(d.id), id: d.id, job: d.job || job.get(d.id) };
+        // 한 줄 요약 (화면용) · 자세한 근거는 why에 그대로
+        const K = x => `「${x}」`, hpS = hpB != null ? ` · 맞기 전 HP ${Math.round(hpB)}%` : '';
+        let sh;
+        if (cat === 'mech') sh = bl ? `${K(bl.c.n)} 다른 사람 기믹에 휘말림 (감점 없음)` : sp ? (own ? `${K(sp.n)} 대상자 곁에 있다가 같이 맞음` : `${K(sp.n)} 대상자 기믹에 휘말림 (감점 없음)`)
+          : mv ? `${K(mv.c.n)}에 맞음 — 피할 수 있던 공격` : bad.some(a => a.k === 'doom') ? `${K(bad.find(a => a.k === 'doom').n)} 선고를 풀지 못함` : bad.length ? `실수 디버프가 붙은 채 ${K(kbn)}에 맞음` : `${K(kbn)} 피했어야 하는 공격`;
+        else if (cat === 'tank') sh = `탱버 ${K(kbn)} 때 생존기 없음`;
+        else if (cat === 'mit') sh = `전체 공격 ${K(kbn)} · 경감이 모자람`;
+        else if (cat === 'burst') sh = `3초 안에 ${burst}번 연속으로 맞음`;
+        else if (cat === 'heal') sh = `${K(kbn)} · 회복할 여유가 있었음`;
+        else if (cat === 'alloc') sh = `회복이 다른 파티원에게 몰림`;
+        else if (cat === 'over') sh = `${K(kbn)} · 피해가 회복 한계보다 큼${hv && hv.ratio ? ` (${hv.ratio.toFixed(1)}배)` : ''}`;
+        else if (cat === 'q') sh = kb && n <= 2 && !tank && FORCED.test(kbn) ? `${K(kbn)} 피할 수 없는 대상 지정 공격${hpS}` : kb && n <= 2 && tank ? `탱버 ${K(kbn)} · 생존기는 켰지만 HP 부족${hpS}` : kb ? `${K(kbn)} · 경감·자리·힐 함께 점검${hpS}` : '경감·자리·힐 함께 점검';
+        else sh = kb ? `${K(kbn)}에 맞고 쓰러짐` : d.near ? `${K(d.near)}에 맞은 것으로 추정` : '원인을 알 수 없음';
+        return { d, ev, kb, n, mit, bad, en, hpB, cat, why, s: sh, own, blame, hv, ded, sp: sp ? { n: sp.n, car: sp.car.map(nm) } : null, name: d.name || nm(d.id), id: d.id, job: d.job || job.get(d.id) };
       });
       // ---- 전멸 ----
       // 전멸 사슬: deathSplit(점수와 같은 기준)의 사슬 첫 사망부터 전멸 시각 + 6초까지
