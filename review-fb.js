@@ -155,6 +155,7 @@
 .og .mt{margin:6px 0;font-size:13.5px;font-weight:700}.og .mt .tm{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#6f6c78;font-weight:600}.og .mt div{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.og .mt .u{font-size:12px;font-weight:700;background:#fff;border:1px solid #e6e3f0;border-radius:999px;padding:1px 8px}.og .mt em{font-size:12px;color:#6f6c78;font-style:normal}
 .fbrp .og{margin:0 0 10px}
 .fbrp .rh{position:relative}
+.onx .rh{position:relative}
 .fbrp .fbstop{all:unset;box-sizing:border-box;position:absolute;left:50%;bottom:150px;transform:translate(-50%,6px);opacity:0;z-index:5;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 0 0 2px #e5484d,0 10px 28px -10px rgba(229,72,77,.6);font-size:13.5px;line-height:1;color:#221d3d;cursor:pointer;white-space:nowrap;transition:opacity .25s,transform .25s;max-width:92%}
 .fbrp .fbstop.on{opacity:1;transform:translate(-50%,0);animation:fbstopP 1.4s ease-in-out 2}
 .fbrp .fbstop b{color:#e5484d;font-variant-numeric:tabular-nums}
@@ -573,13 +574,15 @@
     host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on')); document.documentElement.classList.add('fbrp-open');
     let off = null;
     const close = () => { document.removeEventListener('keydown', key, true); if (off) off(); if (document.querySelectorAll('.fbrp').length <= 1) document.documentElement.classList.remove('fbrp-open'); ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); };
-    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (/^Arrow|^ $|^Enter$|^[fF]$/.test(e.key)) e.stopPropagation(); };
+    const key = e => { const sp = ov.querySelector('.fbstop.on'); if (sp && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation(); sp.click(); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (/^Arrow|^ $|^Enter$|^[fF]$/.test(e.key)) e.stopPropagation(); };
     document.addEventListener('keydown', key, true);
     ov.querySelector('.fbx').addEventListener('click', close);
     ov.addEventListener('click', e => { if (e.target === ov) close(); });
     try { off = await rpMount(ov.querySelector('.rh'), ov.querySelector('.m'), R, id, t, zone, sum0, ex); } catch (e) { ov.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; }
   }
-  const rpBind = (root, S, api, host) => root.querySelectorAll('.fbrpb').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); rpOpen(document.fullscreenElement || (host && host.closest && host.closest('dialog')) || [...document.querySelectorAll('dialog[open]')].pop() || document.body, (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, api.zoneOf(S), b.dataset.ab); }));
+  // 장면 보기: 그 순간에서 멈추고 무엇을 맞았는지 강조 → 클릭/Space로 이어 보기
+  const stopEx = b => ({ stopAt: +b.dataset.ft, note: b.dataset.ab ? `「${b.dataset.ab}」 여기서` : '이 순간' });
+  const rpBind = (root, S, api, host) => root.querySelectorAll('.fbrpb').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); rpOpen(document.fullscreenElement || (host && host.closest && host.closest('dialog')) || [...document.querySelectorAll('dialog[open]')].pop() || document.body, (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, api.zoneOf(S), b.dataset.ab, null, stopEx(b)); }));
   // 오답노트 탭: 항목 바로 아래에 펼쳐서 (페이지 이동 없이) 공략 + 그 장면 리플레이
   const inBtn = x => (x.rp || x.nl) ? `<button type="button" class="fbrpi" data-ab="${esc(x.nl || '')}"${x.rp ? ` data-fr="${esc(x.rp.id)}" data-ft="${x.rp.t}"` : ''}>${x.rp ? `<span class="pl">▶</span> ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 보기` : '📖 공략 펼치기'}</button>` : '';
   function inBind(root, S, api) {
@@ -595,7 +598,7 @@
         if (g) { const og = document.createElement('div'); og.className = 'ogx'; og.innerHTML = g; on.appendChild(og); }
       } else px.innerHTML = g || '<div class="m">이 기믹은 공략 카드가 아직 없어요.</div>';
       on.appendChild(px); b.classList.add('act'); b.dataset.lb = b.innerHTML; b.textContent = b.dataset.fr ? '✕ 장면 닫기' : '✕ 접기'; requestAnimationFrame(() => px.classList.add('open'));
-      if (b.dataset.fr) { try { px._off = await rpMount(px.querySelector('.rh'), px.querySelector('.m'), (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, zone); } catch (e) { px.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; } }
+      if (b.dataset.fr) { try { px._off = await rpMount(px.querySelector('.rh'), px.querySelector('.m'), (S.fb && S.fb.R) || {}, b.dataset.fr, +b.dataset.ft, zone, null, stopEx(b)); } catch (e) { px.querySelector('.m').textContent = '리플레이를 못 불러왔어요 (' + (e.message || e) + ')'; } }
     }));
   }
   function notes(S, A, api) {
