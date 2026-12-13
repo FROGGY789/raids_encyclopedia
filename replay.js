@@ -457,6 +457,8 @@
     // 이름은 「감옥」이어도 걸어다니는 큰 놈(극 타이탄 중반 쫄 두 마리 = 감옥 간수)은 감옥이 아니라 쫄로 그림
     const gSpan = e => { if (e._gs == null) { const P = (D.pos[e.id] || []).filter(q => q[4] !== 0); e._gs = P.length ? Math.max(Math.max(...P.map(q => q[1])) - Math.min(...P.map(q => q[1])), Math.max(...P.map(q => q[2])) - Math.min(...P.map(q => q[2]))) : 0; } return e._gs; };
     const isGdr = e => /감옥|牢獄|gaol/i.test(e.name || '') && gSpan(e) > 1.5;
+    // 때릴 수 없지만 판 밖에서 기믹을 쓰는 이름 있는 개체(침공편 4 바깥 용 셋 등)는 몸을 그림
+    const SHOWN = /^(화염뿔|얼음발톱|번개날개|firehorn|iceclaw|thunderwing)$/i, isShown = e => SHOWN.test(String(e.name || '').trim());
     const isGaolE = e => /감옥|牢獄|gaol/i.test(e.name || '') && !isGdr(e);
     const TH = () => light ? { bg: '#f4f3f8', a0: '#ffffff', a1: '#e8e6ef', ring: 'rgba(60,55,85,.6)', grid: 'rgba(60,55,85,.13)', cmp: 'rgba(60,55,85,.85)' } : { bg: '#17161f', a0: '#3a3848', a1: '#2a2936', ring: 'rgba(210,205,235,.55)', grid: 'rgba(210,205,235,.13)', cmp: 'rgba(230,226,245,.75)' };
     el.querySelector('.lg').addEventListener('change', e => { light = e.target.checked; jrp.classList.toggle('lt', light); if (v3 && v3.setTheme) v3.setTheme(light); try { localStorage.setItem('jamkeon.rp.light', light ? '1' : '0'); } catch (e2) { } draw(true); });
@@ -772,7 +774,7 @@
       const dead0 = new Set(D.deaths.filter(d => d.t <= t && t < d.rv).map(d => d.id));
       D.EN.forEach(e => { const P = D.pos[e.id], big = e === D.boss, isG = isGaolE(e), isB = /폭탄|bomb/i.test(e.name || '');
         // 기술만 쓰는 안 보이는 보조 개체(아무도 못 때림 · 보통 보스와 이름이 같음)는 몸을 안 그림. 그 개체가 쓴 장판은 따로 그려짐
-        if (!big && !isG && !isB && !isGdr(e) && !(e.dmg > 0) && (e.dmg === 0 || (D.boss && e.name === D.boss.name))) return;
+        if (!big && !isG && !isB && !isGdr(e) && !isShown(e) && !(e.dmg > 0) && (e.dmg === 0 || (D.boss && e.name === D.boss.name))) return;
         if (isG && !e._gi) e._gi = gaolInfo(e);
         if (!big && (t < (isG ? e._gi.t0 : (P[0][0] - 0.5) * 1000) || t > (isG ? e._gi.t1 : isB ? D.until[e.id] || (P[P.length - 1][0] * 1000 + 10000) : Math.max(D.until[e.id] || 0, P[P.length - 1][0] * 1000 + 1500)))) return; // 쫄은 생긴 뒤 터지거나(폭발 시각) 죽을 때까지 그 자리에
         if (isB && D.land[e.id] && t < D.land[e.id] - 150) return; // 떨어지기 전(공중)에는 안 보임
