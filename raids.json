@@ -1493,5 +1493,53 @@
   "ph": "탐타라 묘소(어려움) 사진",
   "n": 4,
   "img": "assets/raids/dun-tamtara-hard.webp"
+ },
+ {
+  "id": "dun-halatali-hard",
+  "kind": "dun",
+  "no": "120",
+  "code": "DG",
+  "name": "할라탈리 수련장(어려움)",
+  "en": "Halatali (Hard)",
+  "exp": "arr",
+  "ph": "할라탈리 수련장(어려움) 사진",
+  "n": 4,
+  "img": "assets/raids/dun-halatali-hard.webp"
+ },
+ {
+  "id": "dun-brayflox-hard",
+  "kind": "dun",
+  "no": "121",
+  "code": "DG",
+  "name": "브레이플록스의 야영지(어려움)",
+  "en": "Brayflox's Longstop (Hard)",
+  "exp": "arr",
+  "ph": "브레이플록스의 야영지(어려움) 사진",
+  "n": 3,
+  "img": "assets/raids/dun-brayflox-hard.webp"
+ },
+ {
+  "id": "dun-stonevigil-hard",
+  "kind": "dun",
+  "no": "122",
+  "code": "DG",
+  "name": "돌방패 경계초소(어려움)",
+  "en": "The Stone Vigil (Hard)",
+  "exp": "arr",
+  "ph": "돌방패 경계초소(어려움) 사진",
+  "n": 3,
+  "img": "assets/raids/dun-stonevigil-hard.webp"
+ },
+ {
+  "id": "dun-qarn-hard",
+  "kind": "dun",
+  "no": "123",
+  "code": "DG",
+  "name": "카른의 무너진 사원(어려움)",
+  "en": "The Sunken Temple of Qarn (Hard)",
+  "exp": "arr",
+  "ph": "카른의 무너진 사원(어려움) 사진",
+  "n": 3,
+  "img": "assets/raids/dun-qarn-hard.webp"
  }
 ]

@@ -568,7 +568,7 @@
   let lastInd = null;
   function glassMove(g, btn) {
     if (!g || !btn) return; let ind = g.querySelector('.jind'); if (!ind) return;
-    const gr = g.getBoundingClientRect(), r = btn.getBoundingClientRect(), x = r.left - gr.left, y = r.top - gr.top;
+    const gr = g.getBoundingClientRect(), r = btn.getBoundingClientRect(), x = r.left - gr.left - g.clientLeft, y = r.top - gr.top - g.clientTop;
     ind.style.width = r.width + 'px'; ind.style.height = r.height + 'px'; ind.style.transform = `translate(${x}px,${y}px)`;
     lastInd = { x, y, w: r.width, h: r.height };
   }
