@@ -211,7 +211,9 @@
   const fanW = (n, t, sh) => { if (!sh || sh.k !== 'cone') return sh; const L = FANW[n]; if (!L) return sh; let b = null; for (const q of L) if (Math.abs(q[0] - t) < 6000 && (!b || Math.abs(q[0] - t) < Math.abs(b[0] - t))) b = q; return b && b[1] < (sh.deg || 90) ? Object.assign({}, sh, { deg: b[1] }) : sh; };
   function buildFanW(list) { FANW = {}; const G = new Map(); list.forEach(c => { const k = c[1] + '|' + Math.round(c[0] / 400) + '|' + Math.round(c[4]) + ',' + Math.round(c[5]); (G.get(k) || G.set(k, []).get(k)).push(c); });
     G.forEach(A => { if (A.length < 3) return; const hs = [...new Set(A.map(c => Math.round(((c[6] * 180 / Math.PI) % 360 + 360) % 360 * 10) / 10))].sort((a, b) => a - b); if (hs.length < 3) return;
-      let g = 360; for (let i = 0; i < hs.length; i++) { const d = ((hs[(i + 1) % hs.length] - hs[i]) + 360) % 360; if (d > 1 && d < g) g = d; } if (g < 80) (FANW[A[0][1]] || (FANW[A[0][1]] = [])).push([A[0][0], Math.round(g * 10) / 10]); }); }
+      let g = 360; for (let i = 0; i < hs.length; i++) { const d = ((hs[(i + 1) % hs.length] - hs[i]) + 360) % 360; if (d > 1 && d < g) g = d; } if (g < 80) (FANW[A[0][1]] || (FANW[A[0][1]] = [])).push([A[0][0], Math.round(g * 10) / 10]); });
+    // 같은 기술이 갈래를 건너뛰어 쏘는 판(열전자 폭발: 22.5° 칸 8개를 한 칸씩 띄워 쏨)이 있으므로 그 전투에서 본 가장 좁은 간격이 실제 폭
+    Object.values(FANW).forEach(L => { const m = Math.min(...L.map(q => q[1])); L.forEach(q => { q[1] = m; }); }); }
   const shapeOf = (n, helper, hasTgt, id) => { if (cardDonut(n)) { const g0 = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)], er = g0 && g0[1] > 0 && g0[1] < 40 ? g0[1] : 20; return { k: 'donut', ri: Math.max(4, Math.round(er * 0.3)), ro: er + 1 }; } const g = geoShape(id); if (g) return g.k === 'tgt' && !hasTgt ? { k: 'none' } : g; for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
   function prep(sum) {
     try { if (window.JamActFight && window.JamActFight.clean) window.JamActFight.clean(sum); } catch (e) { } // 요정·힐러 기술은 사망 원인·피격에서 뺌
@@ -318,6 +320,10 @@
       const G = EN.filter(e => /골렘|golem/i.test(e.name || ''));
       erS.forEach(r => { if (r[1] !== '운석 낙하' || r[3] == null) return; if (o.some(f => Math.abs(f.t0 - r[0]) < 1500 && Math.hypot(f.x - r[3], f.y - r[4]) < 1.5)) return;
         const f = { x: r[3], y: r[4], t0: r[0] + 250, t1: sum.dur };
+        // 골렘이 먹는 신호: 별조각(운석을 떨어뜨린 대상)에서 골렘으로 선(000E)이 이어짐 → 그 골렘이 별조각에 닿는 순간(4.5m 안) 빨려 들어감
+        const tq = (sum.te || []).find(q => String(q[1]) === String(r[2]) && q[3] === '000E' && q[0] >= r[0]);
+        if (tq) { const P = pos[tq[2]] || [], q = P.find(q2 => q2[0] * 1000 >= tq[0] && Math.hypot(q2[1] - f.x, q2[2] - f.y) < 4.5), e = q ? q[0] * 1000 : tq[0] + 6000;
+          f.eat = { t: e, g: String(tq[2]) }; f.t1 = Math.min(f.t1, e + 900); o.push(f); return; }
         G.forEach(g => { const P = pos[g.id]; if (!P || !P.length) return; const sp = P[0];
           if (sp[0] * 1000 >= r[0] - 500 && sp[0] * 1000 - r[0] < 4000 && Math.hypot(sp[1] - f.x, sp[2] - f.y) < 3) { f.t1 = Math.min(f.t1, sp[0] * 1000); f.golem = 1; return; }
           const q = P.find(q => q[0] * 1000 > r[0] + 1000 && Math.hypot(q[1] - f.x, q[2] - f.y) < 3.5); if (q) f.t1 = Math.min(f.t1, q[0] * 1000); });
@@ -350,6 +356,9 @@
       out.sort((a, b) => a.t - b.t); return out.filter((m, k) => !out.some((o, j) => j < k && o.id === m.id && m.t - o.t < 1500)); })(), real: !!(ecS.length || erS.length) };
   }
   // 1초 간격(빈 곳 있음) 기록을 시간으로 보간
+  // 지금 걸린 디버프(회복·보호 효과처럼 잘못 들어온 것은 뺌): 이름 + 남은 초 · 최대 3개
+  const DBX = /^(빛의 속삭임|요정의 광휘|수호의 빛|생명의 회복|재생|은총|활력|치유의 빛)$/;
+  function dbNow(p, t) { const o = []; (p.dbf || []).forEach(d => { if (DBX.test(d.n || '')) return; const q = (d.b || []).find(z => z[0] <= t && t <= z[1]); if (q) o.push({ n: d.n, r: Math.max(0, Math.ceil((q[1] - t) / 1000)) }); }); return o.slice(0, 3); }
   function at(arr, t) {
     const s = t / 1000; let lo = 0, hi = arr.length - 1;
     if (s <= arr[0][0]) return arr[0]; if (s >= arr[hi][0]) return arr[hi];
@@ -641,8 +650,11 @@
       // 하늘에서 떨어지는 공격: 맞기 1.1초 전부터 위에서 떨어지는 모습(그림자가 점점 커짐) — 시전바 없는 운석 낙하·유성 폭풍·강하도 포함
       SC.fall = []; SC.imp = [];
       // 바닥에 남은 별조각: 골렘이 먹을 때까지 그 자리에 돌로 남음 (2초 동안 서서히 나타남 · 먹히기 직전 깜빡임)
-      SC.frag = (D.frag || []).filter(f => t >= f.t0 && t < f.t1).map(f => ({ x: f.x, y: f.y, a: Math.min(1, (t - f.t0) / 400), end: f.t1 - t < 1200 && f.t1 < D.dur - 100, gm: !!f.golem }));
-      SC.frag.forEach(f => { const [sx, sy] = toS(f.x, f.y), k = KK(), rr = 1.25 * k; ctx.save(); ctx.globalAlpha = f.a * (f.end ? .5 + .5 * Math.sin(t / 60) : 1);
+      SC.frag = (D.frag || []).filter(f => t >= f.t0 && t < f.t1).map(f => { let x = f.x, y = f.y, sc = 1, end = !f.eat && f.t1 - t < 1200 && f.t1 < D.dur - 100;
+        // 먹히는 중: 0.9초 동안 골렘 쪽으로 빨려 들어가며 작아짐
+        if (f.eat && t >= f.eat.t) { const k = Math.min(1, (t - f.eat.t) / 900), gp = at(D.pos[f.eat.g] || [], t); if (gp) { x += (gp[1] - x) * k * k; y += (gp[2] - y) * k * k; } sc = 1 - k * 0.85; }
+        return { x, y, a: Math.min(1, (t - f.t0) / 400), end, gm: !!f.golem, sc }; });
+      SC.frag.forEach(f => { const [sx, sy] = toS(f.x, f.y), k = KK(), rr = 1.25 * k * (f.sc || 1); ctx.save(); ctx.globalAlpha = f.a * (f.end ? .5 + .5 * Math.sin(t / 60) : 1);
         const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rr * 2.4); g.addColorStop(0, f.gm ? 'rgba(90,220,120,.55)' : 'rgba(255,150,60,.55)'); g.addColorStop(1, 'rgba(255,150,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, rr * 2.4, 0, 7); ctx.fill();
         ctx.fillStyle = f.gm ? '#3f8f52' : '#7a5236'; ctx.strokeStyle = f.gm ? '#8ff0a8' : '#ffb070'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, q = rr * (i % 2 ? .78 : 1); ctx[i ? 'lineTo' : 'moveTo'](sx + Math.cos(a) * q, sy + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffd27a'; ctx.font = `900 ${10 * U()}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('★', sx, sy + 3.5 * U()); ctx.restore(); });
@@ -853,7 +865,7 @@
  const r2 = PR * 1.65; ctx.fillStyle = 'rgba(170,166,190,.35)'; ctx.fillRect(x - r2, y - r2, r2 * 2, r2 * 2); ctx.strokeStyle = '#d9d6e8'; ctx.lineWidth = 3.5; ctx.strokeRect(x - r2, y - r2, r2 * 2, r2 * 2); ctx.lineWidth = 2; ctx.beginPath(); [-0.5, 0, 0.5].forEach(f => { ctx.moveTo(x + f * r2, y - r2); ctx.lineTo(x + f * r2, y + r2); }); ctx.stroke(); const ghp = hpStep(D.pos[jl.id], t); pill('🔒 감옥' + (ghp != null ? ' ' + Math.round(ghp) + '%' : ''), x, y - r2 - 11 * uu, '#e4e1f2', '#1c1a24', 12 * uu, 900); }
         HOV.push({ ent: 2, sx: x, sy: y, rad: PR + 3, p, dd, hp: a[4], jl: !!jl });
         scrPos.set(String(p.id), [x, y]);
-        SC.pl.push({ id: String(p.id), x: jl ? jl._gi.pin[0] : a[1], y: jl ? jl._gi.pin[1] : a[2], h: a[3], role: p._role, slot: p._slot || '', name: String(p.name || '').replace(/'$/, ''), job: JOBK[p.job] || '', dd, jl: !!jl, hit: hitNow, me: !!p.me, fo: mine, hp: a[4], sd: dd ? t - deadD.get(p.id).t : null, sr: (() => { const r = D.deaths.find(d => d.id === p.id && d.rv <= t && t - d.rv < 1600); return r ? t - r.rv : null; })() }); // sd=죽은 지 몇 ms(영혼 나감), sr=부활한 지 몇 ms(영혼 들어옴)
+        SC.pl.push({ db: dd ? [] : dbNow(p, t), id: String(p.id), x: jl ? jl._gi.pin[0] : a[1], y: jl ? jl._gi.pin[1] : a[2], h: a[3], role: p._role, slot: p._slot || '', name: String(p.name || '').replace(/'$/, ''), job: JOBK[p.job] || '', dd, jl: !!jl, hit: hitNow, me: !!p.me, fo: mine, hp: a[4], sd: dd ? t - deadD.get(p.id).t : null, sr: (() => { const r = D.deaths.find(d => d.id === p.id && d.rv <= t && t - d.rv < 1600); return r ? t - r.rv : null; })() }); // sd=죽은 지 몇 ms(영혼 나감), sr=부활한 지 몇 ms(영혼 들어옴)
         ctx.fillStyle = dd ? '#6d6a78' : col; ctx.beginPath(); ctx.arc(x, y, p.me ? PR * 1.12 : PR, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = hitNow && !dd ? '#ff3b4d' : '#fff'; ctx.lineWidth = hitNow && !dd ? 4.5 : p.me ? 3.5 : 2.5; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -885,7 +897,7 @@
               if (im) { ctx.drawImage(im, x0, yy - sz / 2 - 3 * uu, sz, sz); } outlined(String(lc[2]).slice(0, 10), x0 + (im ? sz + 3 : 0) + tw / 2, yy + 1, 10.5 * uu, '#cfe3ff', 700);
               const spl = SC.pl[SC.pl.length - 1]; if (spl) spl.ca = { id: lc[1], n: String(lc[2]), u: ICO(lc[1]), a: t - lc[0] }; } }
           // 실수 디버프
-          const db = (p.dbf || []).filter(d => (d.b || []).some(q => q[0] <= t && t <= q[1]));
+          const db = (p.dbf || []).filter(d => !DBX.test(d.n || '') && (d.b || []).some(q => q[0] <= t && t <= q[1]));
           if (db.length) { ctx.fillStyle = '#b07bff'; ctx.beginPath(); ctx.arc(x + PR * .8, y - PR * .8, 5.5 * uu, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
           if (side) { const R0 = rows.get(String(p.id)); if (R0) { const k = (jl ? ['🔒 감옥에 갇힘'] : []).concat(db.map(d => d.n)).join(' · '); if (R0.stk !== k) { R0.stk = k; R0.st.textContent = k ? (k.startsWith('🔒') ? k : '⚠ ' + k) : ''; } } }
         } else if (side) { const R0 = rows.get(String(p.id)); if (R0 && R0.stk) { R0.stk = ''; R0.st.textContent = ''; } }
