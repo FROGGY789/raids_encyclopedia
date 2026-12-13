@@ -23,6 +23,8 @@
   const gKey = g => { const a = AU(); return a && g ? (a.squadKeys() || {})[g] || null : null; };
   const DFILE = g => `sq2-${g}-diary.enc`;
   // 칭찬 스티커 글: 그 사람 점수를 못 보는 공대원에게는 점수 숫자를 뺀 글(ns) · 예전에 저장돼 ns 가 없는 상은 점수가 들어간 글이면 비움
+  // 칭찬 스티커를 사람별로: 탱 → 힐 → 딜 순 (역할이 없는 예전 기록은 맨 뒤 · 같은 역할은 처음 나온 순서)
+  const awBy = L => { const M = new Map(); (L || []).forEach(x => { const g = M.get(x.n) || M.set(x.n, { n: x.n, r: '', L: [], i: M.size }).get(x.n); if (!g.r && /^[THD]$/.test(x.role || '')) g.r = x.role; g.L.push(x); }); const RO = { T: 0, H: 1, D: 2 }; return [...M.values()].sort((a, b) => (a.r in RO ? RO[a.r] : 3) - (b.r in RO ? RO[b.r] : 3) || a.i - b.i); };
   const awV = x => { const a = AU(); if (!a || a.seeScore(x.n, gid || undefined)) return x.v || ''; return x.ns != null ? x.ns : (/점|흔들림|최고|최저/.test(x.v || '') ? '' : x.v || ''); };
   async function keyFor(g) { // 주인: 새로 만든 공대면 열쇠를 받아 옴
     let k = gKey(g); if (k || !AU() || !AU().isOwner()) return k;
@@ -259,10 +261,19 @@
 .dy .y-note h5{margin:0 0 6px;font:700 22px/1.15 ${PEN}}
 .dy .y-note p{margin:2px 0;font:400 19px/1.45 ${PEN}}.dy .y-note p b{font-weight:700}
 .dy .y-mk{display:block;height:12px;margin:8px 0 2px;border-radius:6px;background:rgba(0,0,0,.07);overflow:hidden}.dy .y-mk i{display:block;height:100%;background:linear-gradient(90deg,#ffd84d,#ff8a5c);border-radius:6px}
-.dy .y-aw{display:flex;flex-wrap:wrap;gap:16px 18px;padding:4px 0}
-.dy .y-aw div{width:118px;text-align:center;transform:rotate(var(--r,0deg))}
-.dy .y-aw i{display:flex;align-items:center;justify-content:center;width:74px;height:74px;margin:0 auto 6px;border-radius:50%;font-style:normal;font-size:36px;background:radial-gradient(circle at 35% 30%,#fff,color-mix(in srgb,var(--ac) 22%,#fff));border:3px solid var(--ac);box-shadow:0 0 0 4px #fff,0 0 0 5px color-mix(in srgb,var(--ac) 40%,transparent),0 6px 12px -4px rgba(0,0,0,.25)}
-.dy .y-aw b{display:block;font:700 15px/1.15 ${PEN};color:var(--ac)}.dy .y-aw span{display:block;font:700 19px/1.2 ${PEN};overflow-wrap:anywhere}.dy .y-aw small{display:block;font-size:11px;color:var(--ink2);font-weight:700;margin-top:1px}
+.dy .y-awp{display:flex;flex-direction:column;padding:2px 0}
+.dy .y-awr{display:grid;grid-template-columns:132px minmax(0,1fr);gap:8px 14px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--rule)}
+.dy .y-awr:last-child{border-bottom:0}
+.dy .y-awn{display:flex;align-items:center;gap:7px;min-width:0}
+.dy .y-awn span{font:700 19px/1.2 ${PEN};overflow-wrap:anywhere}
+.dy .y-awn em{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:20px;padding-top:1px;box-sizing:border-box;border-radius:6px;font-size:11px;font-weight:700;line-height:1;font-style:normal;color:#fff;background:#8a8a8a}
+.dy .y-awn em.r-T{background:#3d6fd8}.dy .y-awn em.r-H{background:#2f9a5c}.dy .y-awn em.r-D{background:#c94a4a}
+.dy .y-aws{display:flex;flex-wrap:wrap;gap:8px 16px}
+.dy .y-st{display:flex;align-items:center;gap:8px;transform:rotate(var(--r,0deg))}
+.dy .y-st i{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;font-style:normal;font-size:22px;background:radial-gradient(circle at 35% 30%,#fff,color-mix(in srgb,var(--ac) 22%,#fff));border:2.5px solid var(--ac);box-shadow:0 0 0 3px #fff,0 0 0 4px color-mix(in srgb,var(--ac) 40%,transparent),0 4px 8px -3px rgba(0,0,0,.25)}
+.dy .y-st p{margin:0;min-width:0}
+.dy .y-st b{display:block;font:700 15px/1.15 ${PEN};color:var(--ac);white-space:nowrap}
+.dy .y-st small{display:block;font-size:11px;color:var(--ink2);font-weight:700;margin-top:1px;white-space:nowrap}
 .dy .y-awz{font:700 17px/1 ${PEN};color:var(--ink2);margin:12px 0 8px}
 .dy .y-txt{white-space:pre-wrap;font:400 22px/34px ${PEN};word-break:keep-all;overflow-wrap:anywhere;padding:0 2px;min-height:136px;background:repeating-linear-gradient(transparent 0 33px,var(--rule) 33px 34px)}
 .dy .y-txt.y-no{color:var(--ink2)}
@@ -284,7 +295,8 @@
 .dy .y-txt b,.dy .y-rt b{font-weight:700}.dy .y-txt i,.dy .y-rt i{font-style:italic}
 .dy .y-txt mark{color:inherit;padding:0 2px;border-radius:3px;background:linear-gradient(transparent 38%,var(--hl) 38%,var(--hl) 88%,transparent 88%)}
 ${Object.entries(TC).map(([k, c]) => `.dy .c-${k}{color:${c}}`).join('')}${Object.entries(TH).map(([k, c]) => `.dy .h-${k}{--hl:${c}}`).join('')}
-.dy .y-ed .y-pl{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0 12px}
+.dy .y-ed .y-pl{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0 12px;border-radius:12px;transition:background .15s,box-shadow .15s}
+.dy .y-pl.drop{background:color-mix(in srgb,var(--ac,#e0a800) 10%,transparent);outline:2px dashed #c9a640;outline-offset:6px}
 .dy .y-ed .y-pt{position:relative;width:128px;height:96px;background:#fff;padding:5px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .dy .y-ed .y-pt img{width:100%;height:100%;object-fit:cover}
 .dy .y-ed .y-pt button{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border:0;border-radius:50%;background:#2f2b3a;color:#fff;cursor:pointer;font-size:12px;line-height:24px;padding:0}
@@ -292,7 +304,7 @@ ${Object.entries(TC).map(([k, c]) => `.dy .c-${k}{color:${c}}`).join('')}${Objec
 .dy .y-ed .y-msg{font-size:12.5px;color:var(--ink2);margin:8px 0 0}
 .dy-lb{position:fixed;inset:0;z-index:2147483000;background:rgba(10,10,14,.88);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
 .dy-lb img{max-width:94vw;max-height:92vh;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-@media (max-width:560px){.dy .y-pg{padding:28px 16px 30px 44px}.dy .y-stamp{width:76px;height:76px;font-size:13px;top:12px;right:10px}.dy .y-stamp small{font-size:11px}.dy .y-date{padding-right:70px}.dy .y-aw div{width:96px}.dy .y-aw i{width:60px;height:60px;font-size:29px}}`;
+@media (max-width:560px){.dy .y-pg{padding:28px 16px 30px 44px}.dy .y-stamp{width:76px;height:76px;font-size:13px;top:12px;right:10px}.dy .y-stamp small{font-size:11px}.dy .y-date{padding-right:70px}.dy .y-awr{grid-template-columns:1fr;gap:6px}}`;
   function ensureCss() {
     if (document.getElementById('dy-css')) return;
     const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap'; document.head.appendChild(f);
@@ -389,7 +401,7 @@ ${Object.entries(TC).map(([k, c]) => `.dy .c-${k}{color:${c}}`).join('')}${Objec
             <p>트라이 <b>${z.n}번</b>${tr ? ` (${tr})` : ''} · ${hm(z.from)} ~ ${hm(z.to)} <span style="opacity:.7">(${dur(z.to - z.from)})</span></p>
             <p>${z.kills ? `<b>🎉 클리어${z.kills > 1 ? ' ' + z.kills + '번' : ''}!</b>` : cut != null ? `보스 <b>${r1(cut)}%</b> 깎음 · 최고 <b>${r1(z.best)}%</b> 남김` : ''}</p>
             ${cut != null ? `<span class="y-mk" title="보스를 ${r1(cut)}% 깎음"><i style="width:${cut}%"></i></span>` : ''}</div>`; }).join('')}</section>` : ''}
-        ${awL.length ? `<section class="y-sec"><h4>오늘의 칭찬 스티커</h4>${awL.map(a => `${awL.length > 1 ? `<div class="y-awz">${esc(a.z)}</div>` : ''}<div class="y-aw">${a.L.map((x, j) => `<div style="--ac:${esc(x.c || '#888')};--r:${tilt(k, j, 5).toFixed(1)}deg" title="${esc(awV(x))}"><i>${x.ic}</i><b>${esc(x.t)}</b><span>${esc(x.n)}</span><small>${esc(awV(x))}</small></div>`).join('')}</div>`).join('')}</section>`
+        ${awL.length ? `<section class="y-sec"><h4>오늘의 칭찬 스티커</h4>${awL.map(a => `${awL.length > 1 ? `<div class="y-awz">${esc(a.z)}</div>` : ''}<div class="y-awp">${awBy(a.L).map((g, gi) => `<div class="y-awr"><div class="y-awn">${g.r ? `<em class="r-${g.r}">${g.r === 'T' ? '탱' : g.r === 'H' ? '힐' : '딜'}</em>` : ''}<span>${esc(g.n)}</span></div><div class="y-aws">${g.L.map((x, j) => `<div class="y-st" style="--ac:${esc(x.c || '#888')};--r:${tilt(k, gi * 7 + j, 3).toFixed(1)}deg"><i>${x.ic}</i><p><b>${esc(x.t)}</b>${awV(x) ? `<small>${esc(awV(x))}</small>` : ''}</p></div>`).join('')}</div></div>`).join('')}</div>`).join('')}</section>`
           : adm() && Z.some(z => z.n >= 2) ? `<section class="y-sec"><h4>오늘의 칭찬 스티커</h4><span class="dy-aws" data-k="${k}">🏆 상 계산 기다리는 중…</span></section>` : ''}
         <section class="y-sec"><h4>오늘의 일기</h4><div class="dy-body"></div></section>
         <section class="y-sec dy-phs"${(E.ph || []).length ? '' : ' hidden'}><h4>사진</h4><div class="y-ph">${(E.ph || []).map((p, j) => `<button type="button" data-f="${esc(p.f)}" style="--r:${tilt(k, 'p' + j, 3.2).toFixed(1)}deg"><div class="y-fr">불러오는 중…</div></button>`).join('')}</div></section>
@@ -440,11 +452,18 @@ ${Object.entries(TC).map(([k, c]) => `.dy .c-${k}{color:${c}}`).join('')}${Objec
       const pa = pl.querySelector('.y-pa'); if (pa) { pa.addEventListener('click', () => fi.click()); pa.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } }); }
     };
     draw();
-    fi.addEventListener('change', async () => {
-      const files = [...fi.files].filter(f => /^image\//.test(f.type)); fi.value = '';
-      const room = MAXP - keep.length - add.length; if (files.length > room) msg.textContent = `사진은 하루 ${MAXP}장까지라서 앞의 ${room}장만 넣었어.`;
-      for (const f of files.slice(0, room)) { try { add.push(await shrink(f)); } catch (e) { msg.textContent = e.message; } draw(); }
-    });
+    const addFiles = async list => {
+      const files = [...list].filter(f => /^image\//.test(f.type)); if (!files.length) return;
+      const room = MAXP - keep.length - add.length; if (files.length > room) msg.textContent = room > 0 ? `사진은 하루 ${MAXP}장까지라서 앞의 ${room}장만 넣었어.` : `사진은 하루 ${MAXP}장까지예요.`;
+      for (const f of files.slice(0, Math.max(0, room))) { try { add.push(await shrink(f)); } catch (e) { msg.textContent = e.message; } draw(); }
+    };
+    fi.addEventListener('change', () => { const L = [...fi.files]; fi.value = ''; addFiles(L); });
+    // 사진 칸에 파일을 끌어다 놓아도 들어가요
+    const hasImg = e => e.dataTransfer && [...(e.dataTransfer.items || [])].some(x => x.kind === 'file' && /^image\//.test(x.type || 'image/'));
+    pl.addEventListener('dragenter', e => { if (hasImg(e)) { e.preventDefault(); pl.classList.add('drop'); } });
+    pl.addEventListener('dragover', e => { if (hasImg(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; pl.classList.add('drop'); } });
+    pl.addEventListener('dragleave', e => { if (!pl.contains(e.relatedTarget)) pl.classList.remove('drop'); });
+    pl.addEventListener('drop', e => { e.preventDefault(); pl.classList.remove('drop'); if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
     body.querySelector('.dy-cc').addEventListener('click', () => mount(el, k));
     const sv = body.querySelector('.dy-sv');
     sv.addEventListener('click', async () => {
