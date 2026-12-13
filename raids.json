@@ -1205,5 +1205,49 @@
   "ph": "둔 스카 사진",
   "n": 3,
   "img": "assets/raids/hwmh3.webp"
+ },
+ {
+  "id": "dun-sastasha",
+  "kind": "dun",
+  "no": "96",
+  "code": "DG",
+  "name": "사스타샤 침식 동굴",
+  "en": "Sastasha",
+  "exp": "arr",
+  "ph": "사스타샤 침식 동굴 사진",
+  "n": 4
+ },
+ {
+  "id": "dun-tamtara",
+  "kind": "dun",
+  "no": "97",
+  "code": "DG",
+  "name": "탐타라 묘소",
+  "en": "The Tam-Tara Deepcroft",
+  "exp": "arr",
+  "ph": "탐타라 묘소 사진",
+  "n": 4
+ },
+ {
+  "id": "dun-copperbell",
+  "kind": "dun",
+  "no": "98",
+  "code": "DG",
+  "name": "구리종 광산",
+  "en": "Copperbell Mines",
+  "exp": "arr",
+  "ph": "구리종 광산 사진",
+  "n": 3
+ },
+ {
+  "id": "dun-halatali",
+  "kind": "dun",
+  "no": "99",
+  "code": "DG",
+  "name": "할라탈리 수련장",
+  "en": "Halatali",
+  "exp": "arr",
+  "ph": "할라탈리 수련장 사진",
+  "n": 4
  }
 ]
