@@ -62,10 +62,10 @@
               '[중력 100] 모두 레비테트가 풀려 땅으로.'
             ],
             seq: [
-              { s: '뜨기', mv: NUDGE(HOME), hop: 20, mk: ALLX, mkc: '#6ab0e0' },
+              { s: '뜨기', mv: NUDGE(HOME), float: '*', mk: ALLX, mkc: '#6ab0e0' },
               { s: '지진', cast: '지진', by: CA, mk: [] },
               { s: '대지진', cast: '대지진', by: CA, mk: [] },
-              { s: '풀림', cast: '중력 100', by: CA, mk: ALLX, mkc: '#8a8a9a' }
+              { s: '풀림', cast: '중력 100', by: CA, float: false, mk: ALLX, mkc: '#8a8a9a' }
             ],
             roles: [['레비테트', ''], ['레비테트', ''], ['레비테트', ''], ['레비테트', ''], ['레비테트', ''], ['레비테트', ''], ['레비테트', ''], ['레비테트', '']],
             sw: { 2: '땅에 있으면 대지진에 큰 피해 + 받는 피해량 증가.' },
@@ -103,10 +103,10 @@
               '[암흑광] 둘 다: 떠 있는 채로 가운데로 → 중력 100에 땅으로.'
             ],
             seq: [
-              { s: '땅', cast: '암흑광', by: CA, mv: NUDGE(HOME), hop: 20, mk: ALLX, mkc: '#6ab0e0' },
+              { s: '땅', cast: '암흑광', by: CA, mv: NUDGE(HOME), float: '*', mk: ALLX, mkc: '#6ab0e0' },
               { s: '공중', cast: '암흑광', by: CA, mk: [] },
               { s: '둘 다', cast: '암흑광', by: CA, mv: Object.assign(stack([0, 4], R6, 0.3), { T1: [-6, -6], T2: [6, -6] }), mk: ALLX, mkc: '#6ab0e0', dur: 1.6 },
-              { s: '땅으로', cast: '중력 100', by: CA, mk: ALLX, mkc: '#8a8a9a', dur: 1.6 }
+              { s: '땅으로', cast: '중력 100', by: CA, float: false, mk: ALLX, mkc: '#8a8a9a', dur: 1.6 }
             ],
             seqMap: [1, 2, 3],
             roles: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -126,7 +126,7 @@
             seq: [
               { s: '땅', cast: '암흑광', by: CA, mk: [] },
               { s: '침하', cast: '침하', by: CA, mk: [] },
-              { s: '뜨기', mv: NUDGE(HOME), hop: 20, mk: ALLX, mkc: '#6ab0e0' },
+              { s: '뜨기', mv: NUDGE(HOME), float: '*', mk: ALLX, mkc: '#6ab0e0' },
               { s: '쉐어', cast: '중력 폭발', by: CA, mv: Object.assign(stack(HOME.D3, ['H1', 'H2', 'D1', 'D2', 'D4'], 0.35), { T1: [HOME.D3[0] + 8, HOME.D3[1] - 10], T2: [HOME.D3[0] - 8, HOME.D3[1] - 10] }), mk: ['D3'], mkc: '#e08030', dur: 1.6 }
             ],
             seqMap: [1, 2, 4],
@@ -171,7 +171,7 @@
             ],
             seq: [
               { s: '양 끝', cast: '중력 -100', by: CA, mv: Object.assign(stack([0, -74], ['T1', 'H1', 'D1', 'D3'], 0.35), stack([0, 74], ['T2', 'H2', 'D2', 'D4'], 0.35)), mk: ALLX, mkc: '#4ab0a0', dur: 1.8 },
-              { s: '착지', cast: '중력 -100', by: CA, mv: Object.assign(stack([0, -71], ['T1', 'H1', 'D1', 'D3'], 0.35), stack([0, 71], ['T2', 'H2', 'D2', 'D4'], 0.35)), hop: 40, mk: ALLX, mkc: '#d24545' },
+              { s: '착지', cast: '중력 -100', by: CA, mv: Object.assign(stack([0, -71], ['T1', 'H1', 'D1', 'D3'], 0.35), stack([0, 71], ['T2', 'H2', 'D2', 'D4'], 0.35)), toss: { on: '*', h: 40 }, mk: ALLX, mkc: '#d24545' },
               { s: '힐', cast: '중력파', by: CA, mk: ['H1', 'H2'], mkc: '#4ab0a0' }
             ],
             roles: [['북', ''], ['남', ''], ['북 · 광역 치유', ''], ['남 · 광역 치유', ''], ['북', ''], ['남', ''], ['북', ''], ['남', '']],
@@ -265,7 +265,7 @@
               '[악의 세력권] T2 방어 기술 · 힐.'
             ],
             seq: [
-              { s: '뜨기', mv: NUDGE(Object.fromEntries(DD.map(r => [r, HOMES[r]]))), hop: 10, mvAfter: true, mk: DD, mkc: '#6ab0e0' },
+              { s: '뜨기', mv: NUDGE(Object.fromEntries(DD.map(r => [r, HOMES[r]]))), float: DD, mvAfter: true, mk: DD, mkc: '#6ab0e0' },
               { s: '파동', cast: '저주 파동', by: CA, mv: { T1: [0, -50] }, face: 'T1', mk: { T1: 2 }, mkc: '#d24545', dur: 1.2 },
               { s: '교대', cast: '저주 파동', by: CA, mv: { T1: [20, -40], T2: [0, -50] }, face: 'T2', mk: { T2: 1 }, mkc: '#3d8fe0', dur: 1.2 },
               { s: '강공', cast: '악의 세력권', by: CA, face: 'T2', mk: ['T2', 'H1', 'H2'], mkc: '#d24545' }
@@ -353,7 +353,7 @@
             ],
             seq: [
               { s: '기다림', cast: '암흑광', by: CA, mk: [] },
-              { s: '뜨기', cast: '지진', by: CA, mv: NUDGE(HOMES), hop: 10, mvAfter: true, mk: ALLX, mkc: '#6ab0e0' },
+              { s: '뜨기', cast: '지진', by: CA, mv: NUDGE(HOMES), float: '*', mvAfter: true, mk: ALLX, mkc: '#6ab0e0' },
               { s: '대지진', cast: '대지진', by: CA, mk: [] },
               { s: '전멸', cast: '중력파', by: CA, mk: [] }
             ],

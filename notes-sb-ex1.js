@@ -75,7 +75,7 @@
 
           { h: '재앙거품 + 나선 해협 · 야타의 거울 + 번개구름은 앞뒤에 두지 않기', en: 'Churn · Rasen Kaikyo · Yata-no-Kagami · Thunderhead', cast: '구름 방전',
             d: [SUS(), ...RAS.map(r => ZX(END1[r], 1, 2)),
-              CLOUD(180, { sq: 3, gq: 6 }), ...SPLIT(pol(0, 0), pol(270, 88), 4, 5), SHARE('D2', 11, 4, 4), BQ(pol(180, 92), pol(270, 88), 18, 5, 'bad', 6)],
+              CLOUD(180, { sq: 3, gq: 6 }), ...SPLIT(pol(0, 0), pol(270, 88), 4, 5), SHARE('D2', 11, 4, 4), Object.assign(BQ(pol(180, 92), pol(270, 88), 18, 5, 'bad', 6), { clip: 1 })],
             cap: '재앙거품 중에 나선 해협(발밑 원 5개) → 먼저 비키고 멈춤 · 번개구름이 가장자리(예: 남)에 생기면 구름 방전은 야타 대상 쪽 직선 → 구름이 스사노오 앞뒤면 줄과 겹쳐 안전지대가 없어짐 → 옆(서쪽)으로 돌아서 유도',
             start: END1,
             steps: [
@@ -111,7 +111,7 @@
               ...[[45, '', 2], [135, '#2', 3], [225, '#3', 3], [315, '#4', 4]].map(([a, n, g]) => B('번갯불' + n, a, 80, '#8a5ad0', Object.assign({ r: 20, sq: 1, gq: g, out: 'fade' }, n ? { nl: 1 } : {}))),
               // 번갯불 2차: T2가 칼을 막는 동안 T1이 터뜨림
               ...[[45, 70, '#5'], [135, 66, '#6'], [225, 64, '#7'], [315, 58, '#8']].map(([a, dd, n], i) => B('번갯불' + n, a, dd, '#8a5ad0', Object.assign({ r: 20, sq: 5, gq: 5, out: 'fade' }, i ? { nl: 1 } : {}))),
-              BQ(pol(0, 100), pol(180, 100), 16, 6, 'bad')],
+              Object.assign(BQ(pol(0, 100), pol(180, 100), 16, 6, 'bad'), { clip: 1 })],
             cap: '칼 그림자를 누른 탱커(T1)는 칼 막기(긴급 조작) + 절상 · 다른 탱커(T2)는 번갯불 구슬을 북동부터 시계 방향으로 몸으로 터뜨림 · 파티는 가운데 근처에서 칼(아메노무라쿠모)만 침 · 끝나면 칼 막은 탱커는 베기속성 저항 감소[강] → 교대해서 두 번째',
             start: stack(P(180, 30), R8, 1.1),
             steps: [
@@ -212,7 +212,7 @@
 
           { h: '재앙거품 + 나선 해협 2번 · 우레 + 번개구름 + 바다 가르기 · 시간 제한', en: 'Churn + Rasen Kaikyo ×2 · Levinbolt + Thunderhead + Seasplitter', cast: '내기 선언',
             d: [SINK(), SUS(270, 30), ...RAS.map(r => ZX(GATHER[r], 2, 2)), ...RAS.map(r => ZX(OUT3[r], 3, 3)),
-              CLOUD(20, { sq: 4, gq: 4, out: 'fade' }), Object.assign(BQ(pol(20, 92), pol(120, 60), 18, 4, 'bad', 4), { dl: 0.5 }), HALF(90, 4),
+              CLOUD(20, { sq: 4, gq: 4, out: 'fade' }), Object.assign(BQ(pol(20, 92), pol(120, 60), 18, 4, 'bad', 4), { dl: 0.5, clip: 1 }), HALF(90, 4),
               ...SPLIT(pol(270, 30), pol(210, 85), 5, 5), { z: 'c', at: [0, 0], r: 100, k: 'bad', sq: 6, fall: 0 }],
             cap: '거품 + 나선 해협 2번: 가운데 쪽에 모였다가 1번째 원이 보이면 밖으로 → 거품이 끝날 때까지 그 자리 → 2번째 원이 보이면 가운데로(너무 빨리 가지 않기) · 우레 + 번개구름 = 두 번째 우레 대상 쪽으로 구름 방전, 세 번째 대상 쪽으로 바다 가르기',
             start: GATHER,

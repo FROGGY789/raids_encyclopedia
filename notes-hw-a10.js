@@ -79,7 +79,7 @@
         wake: '동서 가장자리 전기 = 감전 · 마비 · 기절(마비는 시간이 지나야 풀림) · 가운데 버튼 셋은 밟지 않기. 메인 탱커는 보스를 파티 반대로 · 시작 자리는 쇠구슬과 화살 함정 사이 가장자리 근처. 보스가 직접 버튼에 뛰어 함정을 켬.',
         cards: [
           { h: '함정 셋: 북 = 얼음 화살(가장자리 → 가운데 줄로) · 가운데 = 쇠구슬(버튼 위 → 버튼 사이로) · 남 = 가시(바닥 전체 · 묶임)', en: 'Traps', cast: '함정 기동',
-            d: [...FLOOR, U(LB, 1, [-20, -22], { r: 12 }), ...ARROWS(1, 2).map(z => Object.assign(z, { k: 'warn' })), ...ARROWS(1, 2).map(z => Object.assign(z, { dl: 0.5 })), ...WEIGHTS(2, 3),
+            d: [...FLOOR, U(LB, 1, [-20, -22], { r: 12 }), ...ARROWS(1, 2).map(z => Object.assign(z, { k: 'warn' })), ...ARROWS(1, 2).map(z => Object.assign(z, { dl: 0.5, missile: { kind: 'arrow', c: '#9fd8ff' } })), ...WEIGHTS(2, 3),
               ...Object.values(BTN).map((xy, i) => U(WT, i + 1, xy, { r: 12, sq: 2, gq: 3, fx: 'drop' })), SPIKES(3)], // 화살 = 예고 뒤 발사 · 쇠구슬 = 버튼 셋 위로 떨어짐
             cap: '북쪽 버튼 = 잠시 뒤 동서 가장자리를 따라 얼음 화살 → 버튼과 같은 가운데 줄에 섬 · 가운데 버튼 = 버튼 셋 위에 큰 쇠구슬 → 버튼 둘 사이나 옆으로 · 남쪽 버튼 = 바닥에서 가시 → 그 안 모두 묶임 + 피해 · 보스가 시간이 지나면 버튼에 뛰어 함정을 켬 · 탱커는 보스를 끌고 버튼을 지나지 않기',
             start: HOME,
@@ -231,7 +231,7 @@
 
           { h: '진공베기(탱커) → 교대 · 줄 위 비움 · 총격 + 화살 함정 = 가운데 총격은 가장자리에서 → 사라지면 가운데로 · 되받아치기 = 무기 넣고 멈춤', en: 'Slicetops · Discharge + Arrows · Leghops · Gobrush Rushgob', cast: '고브류 되받아치기',
             d: [...FLOOR, U(LB, 1, BOSS0, { r: 12 }), BX(BOSS0, [-20, -84], 16, 1, 'warn', 2), Object.assign(BX(BOSS0, [-20, -84], 16, 1, 'bad', 2), { dl: 0.6 }), { te: [BOSS0, [-30, -22]], teP: [LB, 'T1'], c: '#d24545', sq: 1, gq: 1 },
-              ...DIS_MID(2, 3), ...ARROWS(3, 4), ZX([0, 0], 88, 4, 'shade', 5)], // 진공베기 = 표적 + 줄 → 직선 · 어두운 원은 되받아치기 동안만
+              ...DIS_MID(2, 3), ...ARROWS(3, 4).map(z => Object.assign(z, { missile: { kind: 'arrow', c: '#9fd8ff' } })), ZX([0, 0], 88, 4, 'shade', 5)], // 진공베기 = 표적 + 줄 → 직선 · 어두운 원은 되받아치기 동안만
             cap: '고브류 진공베기 = 적개심 1위에게 표적 + 근접 줄 → 6초 뒤 그 사람에게 직선(가까울수록 아픔) + 받는 물리 피해 증가 → 대상 탱커는 북쪽으로 · 다른 탱커가 교대 · 줄 사이에 서면 죽음 · 이 싸움은 줄 모양이 거리에 따라 안 바뀜 · 총격 = 가장자리나 가운데 줄에 원 여러 개 · 화살과 겹치면 처음엔 가장자리 · 다음 가운데로 · 고브류 되받아치기 = 행동 주의 → 움직이면 탱버급 피해 → 무기 넣고 끝날 때까지 가만히',
             start: HOMES,
             steps: [
@@ -350,7 +350,7 @@
         cards: [
           { h: '3연속 충전 = 「밖 · 산개 · 안」 또는 「안 · 밖 · 쉐어」 → 대회전베기: 보스가 돌며 줄 대상에게 다가옴 → 가장자리 쪽 화살 줄로 끌고 와 화살 함정으로 멈춤', en: 'Triple Charge · Gobspin Zoomdrops', cast: '고브류 대회전베기',
             d: [...FLOOR, U(LB, 1, BOSS0, { r: 12 }), ZX(BOSS0, 24, 1, 'bad', 2), ...Object.values(SPR3).map(xy => ZX(xy, 10, 2, 'warn', 3)), DX(BOSS0, 12, 70, 3, 'bad', 4),
-              Object.assign(ZX(BOSS0, 22, 4, 'bad', 7), { on: LB }), { te: [BOSS0, [0, 0]], teP: [LB, 'D1'], c: '#d24545', sq: 4, gq: 6 }, ...ARROWS(5, 6).map(z => Object.assign(z, { k: 'warn', dl: 0.5 })), ...ARROWS(6).map(z => Object.assign(z, { dl: 0.35 }))], // 밖 → 산개 → 안 · 회전 범위는 보스를 따라감 · 버튼을 밟으면 화살 예고 → 발사
+              Object.assign(ZX(BOSS0, 22, 4, 'bad', 7), { on: LB }), { te: [BOSS0, [0, 0]], teP: [LB, 'D1'], c: '#d24545', sq: 4, gq: 6 }, ...ARROWS(5, 6).map(z => Object.assign(z, { k: 'warn', dl: 0.5 })), ...ARROWS(6).map(z => Object.assign(z, { dl: 0.35, missile: { kind: 'arrow', c: '#9fd8ff' } }))], // 밖 → 산개 → 안 · 회전 범위는 보스를 따라감 · 버튼을 밟으면 화살 예고 → 발사
             cap: '3연속 충전 순서는 두 가지: 밖(회전베기) → 산개 → 안(연속베기) / 안 → 밖 → 쉐어 · 머리 위에 보인 순서 그대로 · 대회전베기 = 물리 · 마법 스톤스킨 + 회전 → 가까이 있으면 피해 + 밀림 · 전체 피해가 점점 세짐 · 무작위 한 명에게 넘길 수 있는 줄 → 그쪽으로 천천히 이동 · 화살 함정에 맞을 때까지 끝나지 않음 → 화살 버튼을 한 명이 밟고 다른 한 명이 보스를 가장자리 화살 줄로 끌고 옴 · 힐러는 전체 피해 버팀 · 담당은 예시',
             start: HOMES,
             steps: [
