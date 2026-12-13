@@ -1359,7 +1359,8 @@
   "en": "The Wanderer's Palace",
   "exp": "arr",
   "ph": "방랑자의 궁전 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-wanderers.webp"
  },
  {
   "id": "dun-amdapor",
@@ -1370,7 +1371,8 @@
   "en": "Amdapor Keep",
   "exp": "arr",
   "ph": "옛 암다포르 성 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-amdapor.webp"
  },
  {
   "id": "dun-castrum",
@@ -1381,7 +1383,8 @@
   "en": "Castrum Meridianum",
   "exp": "arr",
   "ph": "카스트룸 메리디아눔 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-castrum.webp"
  },
  {
   "id": "dun-praetorium",
@@ -1392,6 +1395,7 @@
   "en": "The Praetorium",
   "exp": "arr",
   "ph": "마도성 프라이토리움 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-praetorium.webp"
  }
 ]
