@@ -663,8 +663,11 @@
       if (zonesOn) { const seenF = new Set(), seenI = new Set();
         // 떨어지는 자리: 장판 모양이 있으면 그 자리, 대상이 있으면 대상 발밑, 아니면 보조 시전자(떨어지는 지점) 자리
         const spot = (n, sh, sx0, sy0, tg, th, src) => { const P = spot0(n, sh, sx0, sy0, tg, th, src); if (P && bigN(n)) P[2] = Math.max(P[2], 8); return P; }; // 전체가 맞는 낙하는 큰 덩어리
+        const raidN = n => { const M = window.JAM_MECH; try { return !!(M && M.nature && M.nature(CURZ, n, {}).k === 'raid'); } catch (e) { return false; } };
         const bigN = n => { const M = window.JAM_MECH; if (!D.syn) return false; try { return !!(M && M.nature && M.nature(CURZ, n, {}).k === 'raid'); } catch (e) { return false; } };
         const spot0 = (n, sh, sx0, sy0, tg, th, src) => { if (sh.k === 'c' || sh.k === 'tgt') { const p = sh.k === 'tgt' && tg ? posAt2(tg, th) : null; return p ? [p[0], p[1], sh.r] : [sx0, sy0, sh.r]; }
+          // 전원이 맞는 낙하(침공편 4 천지 붕괴 등): 사람마다 떨어뜨리지 않고 떨어지는 지점 한 곳에 큰 덩어리 하나
+          if (tg && !(D.boss && src === D.boss.id) && raidN(n)) return [sx0, sy0, 8];
           if (tg) { const p = posAt2(tg, th); if (p) return [p[0], p[1], /강하|dive/i.test(n) ? 5 : 3]; }
           if (D.boss && src === D.boss.id) return null; return [sx0, sy0, 5]; };
         // 유성 폭풍(분신 새): 바깥에서 날아와 머리를 치고 반대쪽으로 빠짐 — u: 1(멀리) → 0(머리) → -1(지나감)
