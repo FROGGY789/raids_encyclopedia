@@ -158,6 +158,9 @@ html.jh-on .rv-fab{display:none}
 .rv-in{display:grid;grid-template-rows:auto 1fr;height:100%}
 .rv-hd{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,3vw,40px);border-bottom:1px solid var(--line,#dddbe2)}
 .rv-hd h2{margin:0;font-size:19px;font-weight:900;letter-spacing:-.01em}
+.rv-in>*{min-width:0}
+.rv-hd .tabs button{white-space:nowrap;flex:none}
+@media(max-width:600px){.rv-hd{flex-wrap:wrap;row-gap:10px}.rv-hd .tabs{order:3;flex:1 0 100%;min-width:0;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.rv-hd .tabs::-webkit-scrollbar{display:none}}
 .rv-hd .tabs{display:flex;gap:4px;margin-left:8px}
 .rv button{font:inherit;border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;background:var(--card,#ececef);color:inherit}
 .rv button.pri{background:var(--ink,#16151a);color:var(--bg,#f6f5f8)}

@@ -106,8 +106,56 @@
 .jf .rlg .d{fill:#fff;stroke:var(--c,#7b6cf0);stroke-width:2.5;vector-effect:non-scaling-stroke;transition:r .2s}.jf .rlg .d.k{fill:#ffd65a;stroke:#e0a100}.jf .rlg .rp:hover .d{r:8}.jf .rlg .rp.on .d{fill:var(--c);stroke:#fff;stroke-width:3}.jf .rlg .rp.on .xt{fill:#221d3d}.jf .rlg .vt{font-size:12px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}.jf .rlg .vt.on,.jf .rlg .vt.best{font-size:13.5px;font-weight:800}
 .jf .rlg .rp:hover .vt{font-size:13.5px}
 .jf .rlg .dn{fill:#ddd8e8}.jf .rlg .rp.na{cursor:progress}
+.jf .cob{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px}
+.jf .cob>div{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;min-width:0}
+.jf .cob>div span{flex:none;font-size:12.5px;font-weight:800;line-height:1}
+.jf .cob>div b{font-size:15px;font-weight:900;line-height:1.35;min-width:0}
+.jf .cob .g{background:#e8f6ee;color:#17663c}.jf .cob .t{background:#efeafe;color:#3a2a8a}
+.jf .cogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px}
+.jf .cog2>section,.jf .cogrid>section{margin:0}
+.jf .cok{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:600px){.jf .cok{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.jf .cok>div{padding:10px 12px;border-radius:12px;background:#f7f6fb;min-width:0}
+.jf .cok span{display:block;font-size:12px;font-weight:700;color:#6f6c78}
+.jf .cok b{display:block;font-size:20px;font-weight:900;margin:3px 0 2px;color:#221d3d}
+.jf .cod{display:block;font-size:11.5px;font-weight:700;color:#8a8f9c}
+.jf .cod.up,.jf .coin .up,.jf .cobt td.up{color:#1a8a4a}.jf .cod.dn,.jf .coin .dn,.jf .cobt td.dn{color:#c0344d}
+.jf .coin{margin:8px 0 0;font-size:13px;color:#4d4766;line-height:1.5}
+.jf .cobt table{width:100%;border-collapse:collapse;font-size:13px}
+.jf .cobt th{font-size:11.5px;font-weight:800;color:#6f6c78;text-align:right;padding:6px 8px;border-bottom:1px solid #0000000f}
+.jf .cobt th:first-child,.jf .cobt td:first-child{text-align:left}
+.jf .cobt td{padding:7px 8px;text-align:right;font-weight:700;border-bottom:1px solid #0000000a}
+.jf .cothb{display:grid;gap:8px}
+.jf .cothb>div{display:grid;grid-template-columns:118px minmax(0,1fr) 44px;gap:4px 10px;align-items:center;padding:6px 8px;border-radius:10px}
+.jf .cothb>div.weak{background:#fdecef}
+.jf .cothb span{font-size:13px;font-weight:800}.jf .cothb span small{display:block;font-size:11px;color:#8a8f9c;font-weight:600}
+.jf .cothb u,.jf .cor u{display:block;height:10px;border-radius:6px;background:#eceaf3;overflow:hidden}
+.jf .cothb u i{display:block;height:100%;background:#4b3bd6;border-radius:6px}
+.jf .cothb b{font-size:13px;font-weight:900;text-align:right}
+.jf .cothb em{grid-column:2/4;font-style:normal;font-size:11.5px;font-weight:700;color:#c0344d}
+.jf .cothb em:empty{display:none}
+.jf .cor{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0}
+.jf .cor .n{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jf .cor .n img{width:20px;height:20px;border-radius:5px;flex:none}
+.jf .cor u i{display:block;height:100%;background:#e0782f;border-radius:6px}
+.jf .cor b{font-size:12.5px;font-weight:800;color:#4d4766;white-space:nowrap}
+.jf .cor .pips{display:flex;flex-wrap:wrap;gap:3px}
+.jf .cor .pips i{width:11px;height:11px;border-radius:3px;border:1.5px dashed #c9c4d8;box-sizing:border-box}
+.jf .cor .pips i.on{background:#1f9d55;border:0}
+.jf .comg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.jf .comg>span{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 8px;align-items:center;padding:8px 10px;border-radius:12px;min-width:0}
+.jf .comg>span.ok{background:#e8f6ee}.jf .comg>span.no{background:#fdecef}
+.jf .comg i{grid-row:1/3;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-style:normal;font-size:12px;font-weight:900;line-height:1;color:#fff}
+.jf .comg .ok i{background:#1f9d55}.jf .comg .no i{background:#d0294a}
+.jf .comg b{font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jf .comg small{font-size:11px;color:#8a8f9c;font-weight:600}
+.jf .dsub{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#f1eff8;margin:0 0 14px;flex-wrap:wrap}
+.jf .dsub button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:800;line-height:1;color:#5d5a78;cursor:pointer;transition:background .2s,color .2s}
+.jf .dsub button:hover{background:#e6e2f4}
+.jf .dsub button[aria-selected=true]{background:#221d3d;color:#fff}
+@media(max-width:600px){.jf .cothb>div{grid-template-columns:92px minmax(0,1fr) 40px}.jf .cor{grid-template-columns:minmax(0,110px) minmax(0,1fr) auto}}
 .jf .hero{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:16px;margin-bottom:14px}
-@media(max-width:900px){.jf .hero{grid-template-columns:1fr}}
+@media(max-width:900px){.jf .hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.jf .hero .ringc{flex-wrap:wrap;justify-content:center}.jf .hero .ringc svg{width:160px;height:160px}.jf .hero .ringc .leg{flex:1 1 200px;min-width:0}}
 .jf .hero .ringc{display:flex;align-items:center;gap:16px;margin:0}
 .jf .hero .leg{display:grid;gap:10px;font-size:13px;flex:1}.jf .hero .leg div{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}.jf .hero .leg i{width:12px;height:12px;border-radius:50%}.jf .hero .leg b{font-size:19px;font-weight:900}
 .jf .hero .leg .dtog{justify-self:start;font-size:11px;padding:5px 9px 4px;line-height:normal;border-radius:999px;border:1px solid #eadde3;background:#fff;color:#7d6f80;cursor:pointer}
@@ -146,7 +194,8 @@
 .jf .jpick .jp-t button{width:30px;height:30px;border-radius:50%;border:1px solid #dddbe2;background:#fff;font:inherit;font-size:17px;font-weight:900;line-height:1;cursor:pointer;color:#221d3d}.jf .jpick .jp-t button:disabled{opacity:.3;cursor:default}
 .jf .jpick .jp-t select{font:inherit;font-size:13.5px;font-weight:800;padding:5px 8px;border-radius:10px;border:1px solid #dddbe2;background:#fff;color:#16151a;max-width:220px}
 .jf .jpick .jp-t .meta{margin-left:4px;font-size:12px}
-.jf .hrow{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}.jf .hrow .party{margin:14px 0 4px;gap:4px}.jf .hrow.coach{flex-wrap:nowrap}.jf .hrow.coach .jmode{flex:none}.jf .hrow.coach .jmode button small{display:none}.jf .hrow.coach .jmode button{padding:9px 14px!important;font-size:14px!important}.jf .hrow.coach .party{flex-wrap:wrap;min-width:0}@media (max-width:900px){.jf .hrow.coach{flex-wrap:wrap}}.jf .party .pl .jic{width:24px;height:24px;border-radius:50%;flex:none;display:block;object-fit:cover;box-shadow:0 0 0 2px var(--rc,#888);margin-right:6px;vertical-align:middle}.jf .hrow .party .pl{padding:4px 10px 4px 5px;font-size:13px}.jf .hrow .tabs{margin:14px 0 16px!important}.jf .hrow .turow{margin:14px 0 16px}
+.jf .hrow{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}.jf .hrow .party{margin:14px 0 4px;gap:4px}.jf .hrow.coach{flex-wrap:nowrap}.jf .hrow.coach .jmode{flex:none}.jf .hrow.coach .jmode button small{display:none}
+@media(max-width:700px){.jf .hrow.coach{flex-wrap:wrap}.jf .hrow.coach .jmode{flex:0 1 auto;max-width:100%;box-sizing:border-box;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.jf .hrow.coach .jmode::-webkit-scrollbar{display:none}.jf .hrow.coach .jmode button{flex:none;white-space:nowrap}}.jf .hrow.coach .jmode button{padding:9px 14px!important;font-size:14px!important}.jf .hrow.coach .party{flex-wrap:wrap;min-width:0}@media (max-width:900px){.jf .hrow.coach{flex-wrap:wrap}}.jf .party .pl .jic{width:24px;height:24px;border-radius:50%;flex:none;display:block;object-fit:cover;box-shadow:0 0 0 2px var(--rc,#888);margin-right:6px;vertical-align:middle}.jf .hrow .party .pl{padding:4px 10px 4px 5px;font-size:13px}.jf .hrow .tabs{margin:14px 0 16px!important}.jf .hrow .turow{margin:14px 0 16px}
 .jf .turow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.jf .turow .tusub{margin:0}.jf .tuppt{margin-left:0;display:inline-flex;align-items:center;gap:6px;width:auto!important;border:0!important;border-radius:14px!important;padding:11px 18px!important;background:linear-gradient(135deg,#d6113f,#7b4fd6)!important;color:#fff!important;font-size:14px!important;font-weight:900!important;line-height:1.2;cursor:pointer;box-shadow:0 6px 18px rgba(123,79,214,.3);transition:transform .15s,box-shadow .15s}.jf .tuppt:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(123,79,214,.4)}
 .jf .tusub{display:inline-flex;gap:4px;padding:4px;margin:0 0 14px;border-radius:16px;background:#f3effc;border:1px solid #e4dcf7;max-width:100%;flex-wrap:wrap}.jf .tusub button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 16px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#6b6480!important;font-size:14px!important;font-weight:900!important;line-height:1.2;cursor:pointer;transition:background .25s,color .25s}.jf .tusub button small{font-size:11px;font-weight:700;opacity:.7}.jf .tusub button:hover{color:#221d3d!important}.jf .tusub button[aria-selected=true]{background:#7b4fd6!important;color:#fff!important;box-shadow:0 8px 18px -10px #7b4fd6}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .jf .tusub{background:#262233;border-color:#3a3450}}:root[data-theme=dark] .jf .tusub{background:#262233;border-color:#3a3450}
@@ -453,7 +502,8 @@
 
   const PTABS = [['ps', '요약'], ['pdmg', '딜·버스트'], ['death', '사망·전멸'], ['mit', '기믹·경감'], ['ppl', '파티원']];
   const FTABS = [['fbp', '🌟 칭찬스티커'], ['fbn', '📝 오답노트']];
-  const CTABS = [['sum', '성적표'], ['an', '딜사이클·점검'], ['aura', '버프·디버프'], ['tl', '타임라인'], ['why', '점수 해설'], ['tutor', '1:1 과외']];
+  const CTABS = [['sum', '요약'], ['deep', '깊게 보기'], ['tutor', '1:1 과외']];
+  const DEEP = [['an', '딜사이클·점검'], ['aura', '버프·디버프'], ['tl', '타임라인'], ['why', '점수 해설']];
   const TTABS = [['short', '⚡ 단기속성반', '이 트라이 한 판'], ['long', '📚 장기집중반', '그날 릴 전체']];
   const TABS = [['sum', '개요'], ['an', '분석'], ['death', '사망·전멸'], ['mit', '큰 공격·경감'], ['dmg', '딜량'], ['heal', '치유량'], ['taken', '받은 피해'], ['aura', '버프·디버프'], ['tl', '시전 타임라인']];
   function head(S) {
@@ -547,10 +597,11 @@
     // 1:1 과외 탭(개인 코칭 안) = 단기속성반(이 판) · 장기집중반(그날 릴) 두 칸
     if (S.tab === 'reel') { S.tab = 'tutor'; S.tuSub = 'long'; } if (S.tab === 'tutor') S.mode = 'coach'; if (!S.tuSub) S.tuSub = 'short';
     if (window.JamAuth && window.JamAuth.active) window.JamAuth.fixFight(S); // 계정 모드: 숨긴 보기 · 탭이면 볼 수 있는 쪽으로
+    if (S.mode === 'coach' && DEEP.some(d => d[0] === S.tab)) { S.dSub = S.tab; S.tab = 'deep'; }
     const FB = S.tab === 'fbp' || S.tab === 'fbn';
     const PG = S.tab === 'prog' && window.JamProg && S.opt.pick;
     if (S.tab === 'prog' && !PG) { S.mode = 'party'; S.tab = 'ps'; }
-    const body = PG ? window.JamProg.view(S, fbApi) : FB ? (window.JamFB ? window.JamFB.view(S, fbApi) : '') : S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { tutor: S => (S.tuSub === 'long' ? (window.JamReel ? window.JamReel.view(S, tuApi) : '<p class="empty">장기집중반을 불러오지 못함</p>') : (window.JamTutor ? window.JamTutor.view(S, tuApi) : '<p class="empty">1:1 과외를 불러오지 못함</p>')), gd: vGd, ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
+    const body = PG ? window.JamProg.view(S, fbApi) : FB ? (window.JamFB ? window.JamFB.view(S, fbApi) : '') : S.tab === 'rp' ? '<section><h3>리플레이 <small>위에서 내려다본 판 · 반투명 원 = 그 순간 보스 기술에 맞는 공략 카드의 자리</small></h3><div class="rp-host"></div></section>' : { deep: S => { const d = DEEP.some(x => x[0] === S.dSub) ? S.dSub : 'an'; return `<div class="dsub" role="tablist">${DEEP.map(([k, t]) => `<button type="button" role="tab" data-dsub="${k}" aria-selected="${k === d}">${t}</button>`).join('')}</div>` + { an: vAn, aura: vAura, tl: vTl, why: vWhy }[d](S); }, tutor: S => (S.tuSub === 'long' ? (window.JamReel ? window.JamReel.view(S, tuApi) : '<p class="empty">장기집중반을 불러오지 못함</p>') : (window.JamTutor ? window.JamTutor.view(S, tuApi) : '<p class="empty">1:1 과외를 불러오지 못함</p>')), gd: vGd, ps: vPS, pdmg: vPDmg, ppl: vPpl, why: vWhy, sum: vSum, an: vAn, dmg: vDmg, heal: vHeal, taken: vTaken, death: vDeath, mit: vMit, aura: vAura, tl: vTl }[S.tab](S);
     S.el.classList.toggle('pmode', S.mode === 'party');
     S.el.innerHTML = head(S) + `<div class="jbody${S._anim ? ' jin' : ''}">` + (S.perr && !S.P ? `<p class="err">이 사람 기록을 못 읽음: ${esc(S.perr)}</p>` : '') + body + '</div>';
     S._anim = 0;
@@ -562,6 +613,7 @@
       { const pb = S.el.querySelector('[data-tuppt]'); if (pb) pb.addEventListener('click', () => { if (S.tuSub === 'long') { if (window.JamReel && window.JamReel.ppt) window.JamReel.ppt(S); } else if (window.JamTutor && window.JamTutor.open) window.JamTutor.open(S, tuApi); }); } }
     S.el.querySelectorAll('img[data-ic]').forEach(im => im.addEventListener('error', () => im.remove()));
     S.el.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.go; swap(S); }));
+    S.el.querySelectorAll('[data-dsub]').forEach(b => b.addEventListener('click', () => { if (S.dSub === b.dataset.dsub) return; S.dSub = b.dataset.dsub; swap(S); }));
     if (window.JamNoteLink) window.JamNoteLink.bind(S.el);
     S.el.querySelectorAll('[data-gph]').forEach(b => b.addEventListener('click', () => { const G = gdSet(S), ph = G.set.PH[+b.dataset.gph], ci = (ph.cards || []).findIndex(c => c.d); if (ci < 0) return; const c = ph.cards[ci]; window.JamNoteLink.open3d({ set: G.set, ph, ci, card: c, title: gdTxt(c.h) }); }));
     S.el.querySelectorAll('[data-g3]').forEach(b => b.addEventListener('click', () => { const G = gdSet(S), [pi, ci] = b.dataset.g3.split(':').map(Number), ph = G.set.PH[pi], c = ph.cards[ci]; window.JamNoteLink.open3d({ set: G.set, ph, ci, card: c, title: gdTxt(c.h) }); }));
@@ -795,6 +847,90 @@
   const tjob = S => (S.players.find(p => p.id === S.target) || {}).job || '';
 
   /* ---------- 개요 ---------- */
+  /* ---------- 개인 코칭 요약 새 칸 (잘한 것·목표 · 한눈에 · 최근 흐름 · 구간별 · 베스트 비교 · 기믹 중 손해 · 쿨기 · 경감표) ---------- */
+  // 같은 던전 다른 트라이 기록: 발전노트와 같은 요약 저장소(파티 피드백 요약)를 같이 씀. 공대원은 본인 이름만
+  function coHist(S) {
+    const P = S.opt && S.opt.pick; if (!P || !window.JamProg || !window.JamProg.loadFor) return null;
+    const nm = tname(S); if (window.JamAuth && window.JamAuth.active && window.JamAuth.seeScore && !window.JamAuth.seeScore(nm)) return null;
+    const st = window.JamProg.loadFor(S, fbApi); if (!st) return null;
+    if (!st.F) { if (st.p && !st._coW) { st._coW = 1; st.p.then(() => { if (S.el && S.el.isConnected && S.mode === 'coach' && S.tab === 'sum') render(S); }); } return { wait: 1, n: st.n, k: st.S2 && st.S2.fb ? st.S2.fb.k : 0 }; }
+    const DM = new Map(); st.F.D.forEach(d => DM.set(d.n + '|' + d.start, d));
+    const L = []; st.all.forEach((x, i) => { const d = DM.get(x.n + '|' + x.start); const p = d && d.players ? d.players.find(q => q.name === nm) : null; if (p) L.push({ i, id: x.id, n: x.n, ri: x.ri, start: x.start, kill: !!x.kill, score: p.score, deaths: p.deaths || 0, mist: p.mist || 0, up: p.up, cur: x.id === P.cur }); });
+    return { L, cur: L.find(x => x.cur) || null };
+  }
+  const coDl = (now, was, good, fmt) => { if (now == null || was == null) return '<small class="cod">지난 판 기록 없음</small>'; const d = now - was; if (Math.abs(d) < 1e-9) return '<small class="cod">지난 판과 같음</small>'; const up = d > 0; return `<small class="cod ${up === good ? 'up' : 'dn'}">${up ? '▲' : '▼'} 지난 판 ${fmt(was)}</small>`; };
+  function coBanner(S) {
+    const sc = S.SC, pk = whipPick(S); if (!sc || !sc.parts || !sc.parts.length) return '';
+    const best = sc.parts.slice().sort((a, b) => b.v - a.v)[0], md = S.deaths.filter(d => d.id === S.target).length;
+    const good = md === 0 && S.fight && S.fight.kill ? '한 번도 안 쓰러지고 클리어' : best && best.v >= 80 ? `「${best.k}」 ${Math.round(best.v)}점` : md === 0 ? '한 번도 안 쓰러짐' : '';
+    const goal = pk && pk.top && pk.top.pts >= 2 ? `「${pk.top.k}」 챙기기 (약 +${Math.round(pk.top.pts)}점)` : '';
+    if (!good && !goal) return '';
+    return `<div class="cob">${good ? `<div class="g"><span>👍 잘한 것</span><b>${esc(good)}</b></div>` : ''}${goal ? `<div class="t"><span>🎯 다음 판 목표</span><b>${esc(goal)}</b></div>` : ''}</div>`;
+  }
+  function coGlance(S, H) {
+    if (!H) return '';
+    if (H.wait) return `<section class="cog"><h3>지난 판과 비교</h3><p class="empty">같은 던전 다른 트라이 정리하는 중… ${H.k || 0} / ${H.n || 0}</p></section>`;
+    const L = H.L, c = H.cur; if (!c || L.length < 2) return '';
+    const ci = L.indexOf(c), pv = ci > 0 ? L[ci - 1] : null;
+    const k4 = [['점수', c.score, pv && pv.score, true, v => Math.round(v) + '점'], ['GCD 적용', c.up != null ? c.up * 100 : null, pv && pv.up != null ? pv.up * 100 : null, true, v => v.toFixed(1) + '%'], ['기믹 피격', c.mist, pv && pv.mist, false, v => v + '번'], ['쓰러짐', c.deaths, pv && pv.deaths, false, v => v + '번']];
+    const av = L.reduce((a, x) => a + x.score, 0) / L.length, bs = Math.max(...L.map(x => x.score)), dA = c.score - av;
+    return `<section class="cog"><h3>지난 판과 비교 <small>${pv ? `${pv.ri + 1}릴 ${pv.n}트 → 이번 ${c.ri + 1}릴 ${c.n}트` : '이번이 첫 트라이'} · 쓰러짐·기믹 피격은 전멸 전까지</small></h3>
+      <div class="cok">${k4.map(([t, v, w, g, f]) => `<div><span>${t}</span><b>${v == null ? '-' : f(v)}</b>${pv ? coDl(v, w, g, f) : '<small class="cod">첫 트라이</small>'}</div>`).join('')}</div>
+      <p class="coin">같은 던전 ${L.length}판 중 내 평균 ${Math.round(av)}점 · 이번 판은 평균보다 <b class="${dA >= 0 ? 'up' : 'dn'}">${dA >= 0 ? '+' : '−'}${Math.abs(Math.round(dA))}점</b> · 내 최고 기록 <b>${bs}점</b>${c.score >= bs ? ' (이번 판!)' : ''}</p></section>`;
+  }
+  function coBest(S, H) {
+    if (!H || H.wait || !H.cur || H.L.length < 2) return '';
+    const c = H.cur, b = H.L.slice().sort((x, y) => y.score - x.score || x.deaths - y.deaths)[0]; if (b === c) return `<section class="cobt"><h3>내 베스트 판과 비교</h3><p class="empty">이번 판이 같은 던전 기록 중 내 최고 점수예요 (${c.score}점) 🎉</p></section>`;
+    const R = [['점수', b.score, c.score, true, v => v + '점'], ['GCD 적용', b.up != null ? b.up * 100 : null, c.up != null ? c.up * 100 : null, true, v => v.toFixed(1) + '%'], ['기믹 피격', b.mist, c.mist, false, v => v + '번'], ['쓰러짐', b.deaths, c.deaths, false, v => v + '번']];
+    const gap = R.slice(1).map(([t, bv, cv, g]) => ({ t, d: bv == null || cv == null ? 0 : (g ? bv - cv : cv - bv) / (t === 'GCD 적용' ? 5 : 1) })).sort((x, y) => y.d - x.d)[0];
+    return `<section class="cobt"><h3>내 베스트 판과 비교 <small>베스트 = ${b.ri + 1}릴 ${b.n}트 · 잘 됐던 판과 뭐가 달랐는지</small></h3>
+      <table><tr><th></th><th>베스트 ${b.ri + 1}릴 ${b.n}트</th><th>이번 ${c.ri + 1}릴 ${c.n}트</th></tr>${R.map(([t, bv, cv, g, f]) => `<tr><td>${t}</td><td>${bv == null ? '-' : f(bv)}</td><td class="${bv == null || cv == null || bv === cv ? '' : (cv > bv) === g ? 'up' : 'dn'}">${cv == null ? '-' : f(cv)}</td></tr>`).join('')}</table>
+      ${gap && gap.d > 0 ? `<p class="coin">가장 큰 차이: <b>${esc(gap.t)}</b></p>` : ''}</section>`;
+  }
+  // 구간별: 로그에 페이즈 표시가 없어서 전투 시간을 셋으로 나눠 봄
+  function coThirds(S) {
+    const A = S.A; if (!A || !S.dur || S.dur < 90000) return '';
+    const T = S.dur, seg = [0, T / 3, T * 2 / 3, T], gaps = A.abc.gaps || [];
+    const mistT = (A.mech || []).map(m => m.t).filter(t => t != null), md = S.deaths.filter(d => d.id === S.target).map(d => d.t);
+    const R = [0, 1, 2].map(i => { const a = seg[i], b = seg[i + 1], idle = gaps.reduce((s, g) => s + Math.max(0, Math.min(b, g.t + g.d) - Math.max(a, g.t)), 0);
+      return { nm: ['초반', '중반', '후반'][i], a, b, up: Math.max(0, Math.min(1, 1 - idle / (b - a))), idle, mi: mistT.filter(t => t >= a && t < b).length, de: md.filter(t => t >= a && t < b).length }; });
+    const w = R.slice().sort((x, y) => (x.up - x.mi * .05 - x.de * .1) - (y.up - y.mi * .05 - y.de * .1))[0];
+    return `<section class="coth"><h3>구간별 성적 <small>로그에 페이즈 표시가 없어 전투 시간을 셋으로 나눠 봐요 · 막대 = GCD 쉬지 않은 비율</small></h3>
+      <div class="cothb">${R.map(r => `<div class="${r === w && (r.up < .9 || r.mi || r.de) ? 'weak' : ''}"><span>${r.nm} <small>${mmss(r.a)}~${mmss(r.b)}</small></span><u><i style="width:${(r.up * 100).toFixed(1)}%"></i></u><b>${(r.up * 100).toFixed(0)}%</b><em>${r.mi ? `기믹 피격 ${r.mi}` : ''}${r.mi && r.de ? ' · ' : ''}${r.de ? `쓰러짐 ${r.de}` : ''}</em></div>`).join('')}</div>
+      ${w && (w.up < .9 || w.mi || w.de) ? `<p class="coin">가장 약한 구간은 <b>${w.nm}</b>: GCD 빈 시간 ${Math.round(w.idle / 1000)}초${w.mi ? ` · 기믹 피격 ${w.mi}번` : ''}${w.de ? ` · 쓰러짐 ${w.de}번` : ''}</p>` : ''}</section>`;
+  }
+  // 기믹 중 손해: GCD가 빈 시간을 그때 보스가 쓴 기술에 붙여서 합침
+  function coMechLoss(S) {
+    const A = S.A, dc = S.dc && !S.dc.err ? S.dc : null; if (!A || !dc || !dc.CL) return '';
+    const gcd = A.abc.gcd || 2500, M = new Map();
+    (A.abc.gaps || []).filter(g => !g.start).forEach(g => { const c = dc.CL.filter(x => x.n && !/^(공격|attack|unknown_|#)/i.test(String(x.n).trim()) && x.t >= g.t - 4000 && x.t <= g.t + g.d + 1000).sort((x, y) => Math.abs(x.t - g.t) - Math.abs(y.t - g.t))[0]; if (!c) return;
+      const k = String(c.n).trim(), o = M.get(k) || { n: k, ms: 0, c: 0 }; o.ms += g.d; o.c++; M.set(k, o); });
+    const L = [...M.values()].filter(o => o.ms >= gcd).sort((a, b) => b.ms - a.ms).slice(0, 5); if (!L.length) return '';
+    const mx = L[0].ms;
+    return `<section class="coml"><h3>기믹 중 손해 <small>GCD가 빈 시간을 그때 보스가 쓴 기술에 붙여 합쳤어요 · 이동이 길었던 기믹</small></h3>
+      ${L.map(o => `<div class="cor"><span class="n">${esc(o.n)}</span><u><i style="width:${(o.ms / mx * 100).toFixed(1)}%"></i></u><b>GCD 약 ${(o.ms / gcd).toFixed(1)}번</b></div>`).join('')}
+      <p class="coin">이동이 긴 기믹은 순간 이동기·즉발 기술을 미리 남겨 두면 손해가 줄어요.</p></section>`;
+  }
+  // 쿨기 놀린 시간: 쓸 수 있던 횟수 대비 실제 사용 + 돌아오고도 늦게 쓴 시간 합계
+  function coCds(S) {
+    const A = S.A; if (!A || !A.cds || !A.cds.length) return '';
+    const L = A.cds.filter(c => c.max >= 1).sort((a, b) => (b.max - b.uses) - (a.max - a.uses) || b.drift - a.drift).slice(0, 6); if (!L.length) return '';
+    const miss = L.reduce((s, c) => s + Math.max(0, c.max - c.uses), 0);
+    return `<section class="cocd"><h3>쿨기 놀린 시간 <small>■ = 쓴 횟수 · □ = 쓸 수 있었는데 안 쓴 횟수 (칠 수 없는 구간은 빼고 셈)</small></h3>
+      ${L.map(c => `<div class="cor"><span class="n">${icon(S, c.g) || ''}${esc(abName(S, c.g))}</span><span class="pips">${'<i class="on"></i>'.repeat(Math.min(c.uses, 12))}${'<i></i>'.repeat(Math.max(0, Math.min(12, c.max) - Math.min(c.uses, 12)))}</span><b>${c.uses}/${c.max}번</b></div>`).join('')}
+      ${miss ? `<p class="coin">돌아왔는데 안 쓴 쿨기 <b>${miss}번</b> · 쿨이 돌면 바로 쓰는 습관이 가장 쉬운 점수예요.</p>` : '<p class="coin">쓸 수 있던 만큼 다 썼어요 👍</p>'}</section>`;
+  }
+  // 큰 공격 경감 체크표 (탱커·힐러): 탱버는 내 경감, 전체 공격은 내가 15초 안에 쓴 경감·보호막
+  function coMit(S) {
+    const A = S.A, dc = S.dc && !S.dc.err ? S.dc : null, r = roleOf(tjob(S)); if (!A || !dc || !dc.big || (r !== 'T' && r !== 'H')) return '';
+    const me = tname(S), MN = dc.mitN || new Map(), mine = t => (A.acts || []).filter(a => !a.gcd && a.t <= t && a.t >= t - 15000 && MN.has(abName(S, a.g))).map(a => abName(S, a.g));
+    const L = dc.big.filter(b => b.raid || (r === 'T' && b.tankMit && b.tankMit.some(x => x.who === me))).slice(0, 24); if (!L.length) return '';
+    const R = L.map(b => { const tb = !b.raid, on = tb ? (b.tankMit.find(x => x.who === me) || { on: [] }).on : [...new Set(mine(b.t))]; return { b, tb, on }; });
+    const ok = R.filter(x => x.on.length).length;
+    if (!ok && r === 'H') return ''; // 레벨 싱크 등으로 쓸 경감이 없던 판은 빈칸만 늘어놓지 않음
+    return `<section class="comit"><h3>큰 공격 경감 체크 <small>${r === 'T' ? '탱버 = 맞을 때 켜 둔 내 경감 · ' : ''}전체 공격 = 맞기 15초 안에 내가 쓴 경감·보호막 · ${ok}/${R.length}</small></h3>
+      <div class="comg">${R.map(x => `<span class="${x.on.length ? 'ok' : 'no'}" title="${mmss(x.b.t)} ${esc(x.b.n)}${x.on.length ? ' · ' + esc(x.on.join(', ')) : ' · 경감 없음'}"><i>${x.on.length ? '✓' : '✕'}</i><b>${esc(x.b.n)}</b><small>${mmss(x.b.t)} · ${x.tb ? '탱버' : '전체'}</small></span>`).join('')}</div></section>`;
+  }
   function vSum(S) {
     const A = S.A, me = S.dmgRows.find(r => r.id === S.target), rk = S.rank.get(lc(tname(S)));
     const hr = S.healRows.find(r => r.id === S.target), tk = S.takenBy.find(r => r.id === S.target);
@@ -803,7 +939,10 @@
     const maxD = Math.max(1, ...S.dmgRows.map(r => r.dps));
     // 실전투 DPS: 보스를 칠 수 없던 구간만 빼고(쓰러져 있던 시간은 안 뺌 — 사망도 딜 손해라서)
     const eff = Math.max(1000, S.dur - (A ? A.abc.downMs || 0 : 0)), realDps = me ? me.total / (eff / 1000) : null, sc = S.SC;
-    return `${hero(S)}
+    if (A && !S.dc && !S.dcBusy) loadDC(S).then(() => { if (S.tab === 'sum' && S.el && S.el.isConnected) render(S); });
+    const H = coHist(S);
+    return `${coBanner(S)}${hero(S)}
+    ${coGlance(S, H)}
     ${myDeaths(S)}
     ${whip(S)}
     ${jobBlock(S)}
@@ -817,8 +956,11 @@
       ${card(hr ? num(hr.hps) : '-', '초당 치유', hr && hr.total ? '오버힐 ' + pct(hr.over / (hr.over + hr.total)) : '')}
     </div>
     <section><h3>딜 그래프 <small>${esc(tname(S))} · 5초 평균 · 세로선 = 파티 시너지 / 빨간 점 = 사망</small></h3>${graph(S)}</section>
-      <section><h3>먼저 고칠 것 <small><button type="button" data-go="an" style="padding:2px 8px;font-size:12px">분석 전체 보기 →</button></small></h3>
-        ${top.length ? top.map(sgHtml(S)).join('') : '<p class="empty">눈에 띄는 문제 없음.</p>'}</section>
+      <section><h3>고칠 것 TOP 3 <small><button type="button" data-go="an" style="padding:2px 8px;font-size:12px">분석 전체 보기 →</button></small></h3>
+        ${top.length ? top.slice(0, 3).map(sgHtml(S)).join('') : '<p class="empty">눈에 띄는 문제 없음.</p>'}</section>
+    <div class="cogrid">${coThirds(S)}${coBest(S, H)}</div>
+    <div class="cogrid">${coMechLoss(S)}${coCds(S)}</div>
+    ${coMit(S)}
     <details class="jmore"><summary>내 딜 구성 · 많이 누른 기술 · 많이 맞은 공격 · 버프 유지율 더 보기</summary>${more(S)}</details>
     ${'' /* 반성 메모 칸은 뺌 */}${true ? '' : `<section><h3>반성 메모 <small>요약과 같이 반성노트에 저장</small></h3><textarea class="memo" placeholder="다음 트라이에서 고칠 것"></textarea>
       <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="pri savebtn">반성노트에 저장</button><span class="meta svmsg"></span></div></section>`}
@@ -1784,7 +1926,7 @@
   }
   const zoneOf = S => (S.fight && S.fight.gameZone && S.fight.gameZone.name) || (S.R && S.R.zone && S.R.zone.name) || '';
   const nl = (S, ab) => window.JamNoteLink ? window.JamNoteLink.btns(zoneOf(S), ab) : '';
-  const DCT = new Set(['sum', 'ps', 'pdmg']);
+  const DCT = new Set(['sum', 'ps', 'pdmg', 'deep']);
   const CAT = { mech: ['기믹 실수', '#d6113f'], mit: ['경감 부족', '#7b4fd6'], heal: ['회복 여유가 있었음', '#e58a00'], alloc: ['회복 대상 배분', '#c27c0e'], over: ['피해량이 회복 한계를 넘음', '#5b6fd6'],
     tank: ['탱커 생존기 부족', '#2f6fe4'], burst: ['연속 피격', '#b45309'], q: ['종합 점검', '#8a8796'], etc: ['기타', '#6f6c78'] };
   const tag = c => `<span class="chip" style="background:${CAT[c][1]}">${CAT[c][0]}</span>`;

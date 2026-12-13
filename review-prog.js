@@ -244,5 +244,5 @@
     // 점이 차례로 톡톡 찍힘 (처음 그릴 때만)
     if (!still() && !st.shown) { st.shown = 1; S.el.querySelectorAll('.jprg .gr .dot').forEach((c, i) => c.animate && c.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: Math.min(900, i * 18), easing: 'cubic-bezier(.22,.8,.3,1)', fill: 'backwards' })); }
   }
-  window.JamProg = { view, bind };
+  window.JamProg = { view, bind, loadFor: (S, api) => (S.opt && S.opt.pick ? load(S, api) : null) };
 })();
