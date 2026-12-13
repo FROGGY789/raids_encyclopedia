@@ -212,26 +212,47 @@
     const R = S.opt.ril && S.opt.ril.list && S.opt.ril.list.length ? S.opt.ril : null;
     return R || { zone: '', n: 1, of: 1, list: [{ id: S.code, m: null, n: 1, start: S.R ? S.R.startTime + (S.fight.startTime || 0) : Date.now(), kill: !!S.fight.kill, pct: S.fight.fightPercentage }], one: 1 };
   }
+  // 한 판 요약: 저장된 것 → 지금 계산 중인 것(공격대 카드 미리 계산 등) 같이 기다림 → 새로 계산
+  //   예전엔 파티 피드백 열기와 미리 계산이 같은 트라이를 따로 두 번 계산했음 · 기록 다듬기(JamUnk.fix)는 getSum 안에서 이미 함
+  const PEND = new Map(), SUMP = new Map(), cachedD = id => { const d = MEM[id]; return d && d.v === DV ? d : null; };
+  function digOf(x, sumP, dg) {
+    const c = cachedD(x.id); if (c) return Promise.resolve(c);
+    if (PEND.has(x.id)) return PEND.get(x.id);
+    const p = (async () => {
+      const sum = await (sumP || SUMP.get(x.id) || window.JamLive.getSum(x.id, x.m)); if (!sum) throw new Error('no sum');
+      const d = await (dg || window.JamFight.digest)({ code: sum.id, gql: window.JamActFight.build(sum), cfg: { name: '' }, replay: sum });
+      if (d) lsPut(x.id, d); return d;
+    })();
+    const fin = () => { PEND.delete(x.id); SUMP.delete(x.id); }; PEND.set(x.id, p); p.then(fin, fin); return p;
+  }
+  // 아직 요약이 없는 트라이 기록을 몇 개씩 같이 받아 둠 (한 판씩 받고 → 계산하고 → 다음 판 받던 것: 13판이면 받는 시간만 13번 줄 섬)
+  function prefetch(list, n) {
+    const M = new Map(), Q = list.slice();
+    list.forEach(x => { let a, b; const p = new Promise((r, j) => { a = r; b = j; }); p.catch(() => {}); M.set(x.id, { p, a, b, x }); SUMP.set(x.id, p); }); // SUMP: 미리 계산(wLoop)도 같은 받기를 씀
+    const pump = () => { const x = Q.shift(); if (!x) return; const e = M.get(x.id); let q; try { q = Promise.resolve(window.JamLive.getSum(x.id, x.m)); } catch (err) { q = Promise.reject(err); } q.then(e.a, e.b).then(pump); };
+    for (let k = 0; k < Math.min(n, Q.length); k++) pump();
+    return id => (M.get(id) || {}).p || null;
+  }
+  const tick = () => new Promise(r => setTimeout(r, 0));
   function load(S, api) {
     if (S.fb && S.fb.p) return S.fb.p;
     const R = rilOf(S), F = S.fb = { R, D: [], k: 0, n: R.list.length, err: 0 };
     F.p = (async () => {
       // 전부 미리 계산돼 있으면 곧바로 끝나는데, 그게 화면 그리는 도중이면 '불러오는 중'에 멈춤 → 한 박자 쉬고 시작
-      await new Promise(r => setTimeout(r, 0)); await RDY; const C = lsGet();
+      await tick(); await RDY;
+      const ff = R.one && S.opt.src !== 'act', own = R.one && S.opt.replay;
+      const sp = ff || own ? () => null : prefetch(R.list.filter(x => !cachedD(x.id) && !PEND.has(x.id)), 4);
       for (const x of R.list) {
         F.k++; const pr = S.el && S.el.querySelector('.fbprog'); if (pr) pr.textContent = `릴 트라이 분석 중 ${F.k} / ${F.n}…`;
         const pp = document.querySelector('.fbppt .ld'); if (pp) pp.textContent = `릴 트라이 분석 중 ${F.k} / ${F.n}…`;
-        let d = C[x.id] && C[x.id].v === DV ? C[x.id] : null;
+        let d = cachedD(x.id);
         if (!d) {
           try {
-            if (R.one && S.opt.src !== 'act') d = await api.digest({ code: S.code, fid: S.fid, gql: S.opt.gql, cfg: S.opt.cfg, src: 'ff' });
-            else {
-              let sum;
-              if (R.one && S.opt.replay) sum = S.opt.replay; else { sum = await window.JamLive.getSum(x.id, x.m); if (window.JamUnk) await window.JamUnk.fix(sum); }
-              d = await api.digest({ code: sum.id, gql: window.JamActFight.build(sum), cfg: { name: '' }, replay: sum });
-            }
-            if (d && !(R.one && S.opt.src !== 'act')) lsPut(x.id, d);
+            if (ff) d = await api.digest({ code: S.code, fid: S.fid, gql: S.opt.gql, cfg: S.opt.cfg, src: 'ff' });
+            else if (own) { const sum = S.opt.replay; d = await api.digest({ code: sum.id, gql: window.JamActFight.build(sum), cfg: { name: '' }, replay: sum }); if (d) lsPut(x.id, d); }
+            else d = await digOf(x, sp(x.id), api.digest);
           } catch (e) { F.err++; d = null; console.error('[fb] digest', x.id, e && e.message); }
+          await tick(); // 한 판 계산마다 화면에 숨 돌릴 틈 (진행 글자 · 스크롤이 계산 내내 멈추지 않게)
         }
         if (d) F.D.push(Object.assign({}, d, { n: x.n, start: x.start }));
       }
@@ -240,6 +261,15 @@
       return F;
     })();
     return F.p;
+  }
+  // 릴 트라이 요약이 전부 저장돼 있으면: '불러오는 중'을 한 번 그렸다가 다시 통째로 그리지 않고 처음부터 결과를 그림
+  let rdy = false; RDY.then(() => { rdy = true; });
+  function quick(S, api) {
+    if (S.fb || !rdy) return;
+    const R = rilOf(S); if (!R.list.every(x => cachedD(x.id))) return;
+    const F = S.fb = { R, D: R.list.map(x => Object.assign({}, cachedD(x.id), { n: x.n, start: x.start })), k: R.list.length, n: R.list.length, err: 0 };
+    try { F.A = agg(F.D, R, api); } catch (e) { console.error('[fb] agg', e); F.A = { N: 0, D: [], R, err: e.message }; }
+    F.done = 1; F.p = Promise.resolve(F);
   }
 
   /* ---------- 모으기 ---------- */
@@ -610,6 +640,7 @@
   }
   function view(S, api) {
     addCss();
+    quick(S, api);
     if (!S.fb || !S.fb.done) { load(S, api); return `<section><h3>🏫 파티 피드백</h3><p class="fbprog">릴 트라이 불러오는 중…</p><p class="meta">같은 날 연달아 한 트라이를 전부 모아서 분석해요. 트라이당 몇 초.</p></section>`; }
     const A = S.fb.A;
     if (!A.N) return '<section><h3>🏫 파티 피드백</h3><p class="err">트라이 기록을 못 읽었어요.</p></section>';
@@ -800,10 +831,7 @@
         if (!has(x.id)) {
           await idle();
           try {
-            const sum = await window.JamLive.getSum(x.id, x.m); if (!sum) throw new Error('no sum');
-            if (window.JamUnk) await window.JamUnk.fix(sum);
-            const d = await window.JamFight.digest({ code: sum.id, gql: window.JamActFight.build(sum), cfg: { name: '' }, replay: sum });
-            if (d) lsPut(x.id, d);
+            await digOf(x);
           } catch (e) { x.err = 1; console.warn('[fb warm]', x.id, e && e.message); }
         }
         if (x.cb) try { x.cb(); } catch (e) {}

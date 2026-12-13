@@ -992,11 +992,14 @@
   async function list() {
     const data = D(); if (!data) return noField(lsGet(LOCAL_KEY, []).map(s2 => ({ id: s2.id, start: s2.start, dur: s2.dur, zone: s2.zone && s2.zone.name, boss: s2.boss, bossPct: s2.bossPct, result: s2.result, month: s2.month })));
     if (listCache && Date.now() - (listCache._t || 0) < 60000) return listCache;
-    const j = await data.getJson('index.json'); listCache = noField((j && j.list) || []); listCache._t = Date.now(); lastTop = (j && j.list && j.list[0] && j.list[0].id) || lastTop;
-    await fillParty(listCache);
-    fillHp(listCache);
-    return listCache;
+    if (listP) return listP; // 여러 판을 같이 읽을 때(파티 피드백) 목록은 한 번만 받음
+    listP = (async () => { const j = await data.getJson('index.json'); listCache = noField((j && j.list) || []); listCache._t = Date.now(); lastTop = (j && j.list && j.list[0] && j.list[0].id) || lastTop;
+      await fillParty(listCache);
+      fillHp(listCache);
+      return listCache; })();
+    try { return await listP; } finally { listP = null; }
   }
+  let listP = null;
   // 「내 기록」 맨 위: ACT 기록을 지역별 카드로 묶어서
   // 저장되면 열려 있는 목록들을 바로 다시 그림 (내 기록 카드 · 실시간 목록)
   const MOUNTS = [];
