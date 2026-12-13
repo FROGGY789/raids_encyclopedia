@@ -104,10 +104,10 @@
             ],
             seq: [
               { s: '찬찰라', cast: '찬찰라', by: LK },
-              { s: '에테르 · 가까이 → 조금 밀림', cast: '완전한 거절', by: LK, mv: Object.fromEntries(R8.map(r => [r, [P(ANG[r], 17), P(ANG[r], 36)]])), mk: ALL, mkc: VC },
+              { s: '에테르 · 가까이 → 조금 밀림', cast: '완전한 거절', by: LK, mv: Object.fromEntries(R8.map(r => [r, { to: [P(ANG[r], 17), P(ANG[r], 36)], split: 1 }])), mk: ALL, mkc: VC },
               { s: '힐러 장판', cast: '아름다운 왼손', by: LK, mv: { H1: P(270, 80), H2: P(90, 80) }, mk: ['H1', 'H2'], mkc: VC },
               { s: '탱커 에테르', cast: '빛의 파동', by: LK, face: 'T2', mv: { H1: P(200, 30), H2: P(160, 30), T2: P(100, 40) }, mk: ['T1', 'T2'], mkc: VC },
-              { s: '에테르 · 가장자리 → 끌려옴', cast: '완전한 유인', by: LK, mv: (a => Object.fromEntries(R8.map(r => [r, [a[r], stack(P(180, 48), R8, 1.2)[r]]])))(stack(P(180, 72), R8, 1.2)), mk: ALL, mkc: VC }
+              { s: '에테르 · 가장자리 → 끌려옴', cast: '완전한 유인', by: LK, mv: (a => Object.fromEntries(R8.map(r => [r, { to: [a[r], stack(P(180, 48), R8, 1.2)[r]], split: 1 }])))(stack(P(180, 72), R8, 1.2)), mk: ALL, mkc: VC }
             ],
             roles: [['에테르: 거절 · 유인 · 급류', ''], ['에테르: 거절 · 유인 · 파동', ''], ['에테르: 거절 · 왼손 · 유인', ''], ['에테르: 거절 · 왼손 · 유인', ''], ['에테르: 거절 · 유인', '1번 남음'], ['', ''], ['', ''], ['', '']],
             fx: [['b', '락슈미 에테르', '특수 기술(3번)', '50초 · 락슈미 공격 1번에 사라짐 · 찬찰라 효과를 막음', '큰 기술 직전에'], ['d', '과중력', '아름다운 왼손(에테르 없을 때)', '15초 이동 느림', '힐러 에테르'], ['d', '고통', '왼손 · 유인 장판', '지속 피해', '장판 피하기']],
@@ -184,9 +184,9 @@
             seq: [
               { s: '짝 → 폭포', cast: '완전한 혼란', by: LK, mv: PAIRS, mk: ALL, mkc: VC },
               { s: '뒤에 모임', cast: '빛의 폭포', by: LK, mv: BEHIND, mk: ['H2'], mkc: '#f0c040' },
-              { s: '거품 → 안쪽', cast: '성스러운 창', by: LK, mv: Object.fromEntries(R8.map(r => [r, [P(ANG[r], 64), P(ANG[r], 36), P(ANG[r], 31)]])), mk: ALL, mkc: VC },
+              { s: '거품 → 안쪽', cast: '성스러운 창', by: LK, mv: Object.fromEntries(R8.map(r => [r, { to: [P(ANG[r], 64), P(ANG[r], 36), P(ANG[r], 31)], split: 2 }])), mk: ALL, mkc: VC },
               { s: '스토트람 에테르', cast: '스토트람', by: LK, mv: { T1: P(0, 34), T2: P(45, 34), H1: P(225, 34), H2: P(135, 34), D1: P(270, 34), D2: P(90, 34), D3: P(315, 34), D4: P(180, 34) }, mk: ALL, mkc: VC },
-              { s: '시간 제한', cast: '완전한 거절', by: LK, mv: Object.fromEntries(Object.entries({ T1: 0, T2: 60, H1: 200, H2: 160, D1: 220, D2: 140, D3: 186, D4: 174 }).map(([r, a]) => [r, [BASE[r], P(a, 96)]])), mk: [], tint: { c: '#300', a: 0.35 } }
+              { s: '시간 제한', cast: '완전한 거절', by: LK, mv: Object.fromEntries(Object.entries({ T1: 0, T2: 60, H1: 200, H2: 160, D1: 220, D2: 140, D3: 186, D4: 174 }).map(([r, a]) => [r, { to: [BASE[r], P(a, 96)], split: 1 }])), mk: [], tint: { c: '#300', a: 0.35 } }
             ],
             roles: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 2: '거품은 도넛 장판 안에 있음. 거품을 밟고 안쪽으로 돌아와야 장판도 피하고, 가운데 고통 장판까지 안 끌려가는 거리에서 유인을 받음.', 3: '스토트람이 찬찰라 강화를 받아 아주 셈. 거품으로 막 채운 에테르를 바로 한 번 더 씀.' },
