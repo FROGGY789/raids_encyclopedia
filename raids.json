@@ -1215,7 +1215,8 @@
   "en": "Sastasha",
   "exp": "arr",
   "ph": "사스타샤 침식 동굴 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/dun-sastasha.webp"
  },
  {
   "id": "dun-tamtara",
@@ -1226,7 +1227,8 @@
   "en": "The Tam-Tara Deepcroft",
   "exp": "arr",
   "ph": "탐타라 묘소 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/dun-tamtara.webp"
  },
  {
   "id": "dun-copperbell",
@@ -1237,7 +1239,8 @@
   "en": "Copperbell Mines",
   "exp": "arr",
   "ph": "구리종 광산 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-copperbell.webp"
  },
  {
   "id": "dun-halatali",
@@ -1248,7 +1251,8 @@
   "en": "Halatali",
   "exp": "arr",
   "ph": "할라탈리 수련장 사진",
-  "n": 4
+  "n": 4,
+  "img": "assets/raids/dun-halatali.webp"
  },
  {
   "id": "dun-totorak",
@@ -1259,7 +1263,8 @@
   "en": "The Thousand Maws of Toto-Rak",
   "exp": "arr",
   "ph": "토토라크 감옥 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-totorak.webp"
  },
  {
   "id": "dun-haukke",
@@ -1270,7 +1275,8 @@
   "en": "Haukke Manor",
   "exp": "arr",
   "ph": "하우케타 별궁 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-haukke.webp"
  },
  {
   "id": "dun-brayflox",
@@ -1281,7 +1287,8 @@
   "en": "Brayflox's Longstop",
   "exp": "arr",
   "ph": "브레이플록스의 야영지 사진",
-  "n": 5
+  "n": 5,
+  "img": "assets/raids/dun-brayflox.webp"
  },
  {
   "id": "dun-qarn",
@@ -1292,7 +1299,8 @@
   "en": "The Sunken Temple of Qarn",
   "exp": "arr",
   "ph": "카른의 무너진 사원 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-qarn.webp"
  },
  {
   "id": "dun-cutterscry",
@@ -1303,7 +1311,8 @@
   "en": "Cutter's Cry",
   "exp": "arr",
   "ph": "나무꾼의 비명 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-cutterscry.webp"
  },
  {
   "id": "dun-stonevigil",
@@ -1314,7 +1323,8 @@
   "en": "The Stone Vigil",
   "exp": "arr",
   "ph": "돌방패 경계초소 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-stonevigil.webp"
  },
  {
   "id": "dun-dzemael",
@@ -1325,7 +1335,8 @@
   "en": "Dzemael Darkhold",
   "exp": "arr",
   "ph": "제멜 요새 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-dzemael.webp"
  },
  {
   "id": "dun-aurumvale",
@@ -1336,6 +1347,7 @@
   "en": "The Aurum Vale",
   "exp": "arr",
   "ph": "금빛 골짜기 사진",
-  "n": 3
+  "n": 3,
+  "img": "assets/raids/dun-aurumvale.webp"
  }
 ]
