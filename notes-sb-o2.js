@@ -287,8 +287,8 @@
             ],
             seq: [
               { s: '깔기', cast: '촉수 난무', by: CA, mv: { T1: PT(0, 44), T2: PT(90, 44), H2: PT(180, 44), H1: PT(270, 44) }, mk: TH, mkc: '#7a5ab0', dur: 1.6 },
-              { s: '등', cast: '사신의 눈동자', by: CA, mv: Object.assign(stack([20, 20], DD, 0.5), { T1: [0, -24], T2: [20, -10], H1: [-20, 10], H2: [0, 26] }), pface: { '*': 'away:카타스트로피' }, mk: ALLX, mkc: '#7a5ab0', dur: 1.2 },
-              { s: '서쪽', cast: '진원 생성', by: CA, mv: Object.assign(stack([-78, 0], R6, 0.35), { T1: [-72, -12], T2: [-72, 12] }), mk: ALLX, mkc: '#4ab0a0', dur: 1.8 },
+              { s: '등', cast: '사신의 눈동자', by: CA, mv: Object.assign(stack([20, 20], DD, 0.5), { T1: [0, -24], T2: [20, -10], H1: [-20, 10], H2: [0, 26] }), pface: { '*': 'away:카타스트로피' }, idle: { [TN]: 'wiggle', [TN + '#2']: 'wiggle', [TN + '#3']: 'wiggle', [TN + '#4']: 'wiggle' }, mk: ALLX, mkc: '#7a5ab0', dur: 1.2 },
+              { s: '서쪽', cast: '진원 생성', by: CA, idle: { [TN + '#4']: 'still' }, mv: Object.assign(stack([-78, 0], R6, 0.35), { T1: [-72, -12], T2: [-72, 12] }), mk: ALLX, mkc: '#4ab0a0', dur: 1.8 },
               { s: '중력 100', cast: '중력 100', by: CA, mv: Object.assign(stack([-74, 0], R6, 0.3), { T1: [-74, -12], T2: [-74, 12] }), mk: ['T1', 'T2'], mkc: '#3d8fe0', dur: 1 }
             ],
             roles: [['북 촉수', ''], ['동 촉수', ''], ['서 촉수', ''], ['남 촉수', ''], ['', ''], ['', ''], ['', ''], ['', '']],
