@@ -1445,5 +1445,53 @@
   "ph": "얼음외투 대빙벽 사진",
   "n": 3,
   "img": "assets/raids/dun-snowcloak.webp"
+ },
+ {
+  "id": "dun-keeper",
+  "kind": "dun",
+  "no": "116",
+  "code": "DG",
+  "name": "묵약의 탑",
+  "en": "The Keeper of the Lake",
+  "exp": "arr",
+  "ph": "묵약의 탑 사진",
+  "n": 4,
+  "img": "assets/raids/dun-keeper.webp"
+ },
+ {
+  "id": "dun-copperbell-hard",
+  "kind": "dun",
+  "no": "117",
+  "code": "DG",
+  "name": "구리종 광산(어려움)",
+  "en": "Copperbell Mines (Hard)",
+  "exp": "arr",
+  "ph": "구리종 광산(어려움) 사진",
+  "n": 4,
+  "img": "assets/raids/dun-copperbell-hard.webp"
+ },
+ {
+  "id": "dun-haukke-hard",
+  "kind": "dun",
+  "no": "118",
+  "code": "DG",
+  "name": "하우케타 별궁(어려움)",
+  "en": "Haukke Manor (Hard)",
+  "exp": "arr",
+  "ph": "하우케타 별궁(어려움) 사진",
+  "n": 4,
+  "img": "assets/raids/dun-haukke-hard.webp"
+ },
+ {
+  "id": "dun-tamtara-hard",
+  "kind": "dun",
+  "no": "119",
+  "code": "DG",
+  "name": "탐타라 묘소(어려움)",
+  "en": "The Tam-Tara Deepcroft (Hard)",
+  "exp": "arr",
+  "ph": "탐타라 묘소(어려움) 사진",
+  "n": 4,
+  "img": "assets/raids/dun-tamtara-hard.webp"
  }
 ]
