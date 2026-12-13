@@ -107,7 +107,7 @@
             ],
             seq: [
               { s: '정면 = T1', cast: '피의 애무', by: RF, tg: Object.assign({ T1: RF }, DPS(RF)), mk: ['T1'], mkc: '#7a5ab0' },
-              { s: '양쪽으로', cast: '가시채찍', by: RF, mv: { D1: P(270, 52), D2: P(90, 52) }, mk: ['D1', 'D2'], mkc: '#2e9e55' },
+              { s: '양쪽으로', cast: '가시채찍', by: RF, mv: { D1: P(270, 52), D2: P(90, 52) }, mvAfter: true, mk: ['D1', 'D2'], mkc: '#2e9e55' },
               { s: '구근 셋', mv: { D1: P(195, 24), D2: P(165, 24) }, mk: [] },
               { s: '가운데 부숨', mv: { D1: P(318, 34), D2: P(340, 34), D3: P(314, 50), D4: P(342, 54) }, tg: Object.assign({}, DPS(BU)) },
               { s: '가시밭', mv: { D1: P(195, 24), D2: P(165, 24), D3: P(205, 30), D4: P(155, 30) }, tg: DPS(RF) }

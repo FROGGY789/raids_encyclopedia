@@ -70,7 +70,7 @@
         wake: '락슈미는 북쪽 가운데. 파티는 락슈미 근처에 모여 있고, 범위를 받는 사람만 가장자리로.',
         cards: [
           { h: '우아한 오른손(딜러 3명 십자) · 빛의 급류 · 빛의 파동은 옆으로 · 빛의 폭포는 뒤에 모임', en: 'Hand of Grace · Pull of Light · Path of Light · Pall of Light', cast: '빛의 폭포',
-            d: [LAK(), ...CROSS(225, 86, 1, 1), ...CROSS(135, 86, 1, 1), ...CROSS(315, 86, 1, 1), { z: 'c', on: 'T1', at: [0, 22], fall: 0, r: 8, k: 'bad', sq: 2, gq: 2 }, Object.assign(ZQ(0, 0, 100, 2, 'bad', 2), { dl: 0.55, el: 0, fall: 0 }), CQ(0, 0, 90, 90, 100, 3, 'bad', 3),
+            d: [LAK(), ...CROSS(225, 86, 1, 1), ...CROSS(135, 86, 1, 1), ...CROSS(315, 86, 1, 1), { z: 'c', on: 'T1', at: [0, 22], fall: 0, r: 8, k: 'bad', sq: 2, gq: 2 }, Object.assign(ZQ(0, 0, 100, 2, 'bad', 2), { dl: 0.55, el: 0, fall: 0 }), Object.assign(CQ(0, 0, 90, 90, 100, 3, 'bad', 3), { aim: 'T2' }),
               { z: 'c', on: 'H1', at: [180, 32], fall: 0, r: 12, k: 'safe', sq: 4, gq: 4 }],
             cap: '우아한 오른손 = 딜러 3명 발밑에서 동서남북 십자 직선 → 서로 다른 가장자리 끝(예: 남서 · 남동 · 북서)으로 · 빛의 급류 = T1 탱버 · 빛의 파동 = 적개심 2위(T2)에게 90도 부채꼴(파란 원) → T2는 파티 반대쪽 옆으로 · 빛의 폭포 = 쉐어, 락슈미 뒤에 다 같이',
             start: BASE,
@@ -92,7 +92,7 @@
 
           { h: '찬찰라: 완전한 거절은 에테르 + 가까이 · 아름다운 왼손은 힐러 에테르 · 완전한 유인은 에테르 + 가장자리', en: 'Chanchala · Divine Denial · Hand of Beauty · Divine Desire', cast: '완전한 유인',
             d: [LAK(), AURA(), Object.assign(ZQ(0, 0, 100, 2, 'bad', 2), { dl: 0.4, el: 0, fall: 0 }), Object.assign(ZQ(0, 0, 30, 5, 'bad', 6), { dl: 0.5 }), Object.assign(ZQ(270, 80, 26, 3, 'bad', 6), { dl: 0.6 }), Object.assign(ZQ(90, 80, 26, 3, 'bad', 6), { dl: 0.6 }),
-              { z: 'c', on: 'T1', at: [0, 22], fall: 0, r: 8, k: 'bad', sq: 4, gq: 4 }, CQ(0, 0, 100, 90, 100, 4, 'bad', 4)],
+              { z: 'c', on: 'T1', at: [0, 22], fall: 0, r: 8, k: 'bad', sq: 4, gq: 4 }, Object.assign(CQ(0, 0, 100, 90, 100, 4, 'bad', 4), { aim: 'T2' })],
             cap: '찬찰라 = 락슈미 강화 → 에테르 없는 사람은 피해 · 넉백 · 끌어당김이 크게 세짐 · 1페이즈 찬찰라 동안 거절 · 유인에 에테르 2번 + 탱커 · 힐러는 남은 1번을 왼손 · 급류 · 파동에 씀(급류는 강한 경감으로 버텨도 됨)',
             start: BASE,
             steps: [
