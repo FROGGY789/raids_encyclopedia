@@ -151,7 +151,7 @@
               '[내기 선언] 2~3번 연달아 전체 피해: 광역 회복.'
             ],
             seq: [
-              { s: '해풍참 · 교대', cast: '해풍참', by: SU, tg: TGT, mv: { T1: P(250, 26), T2: P(300, 50) }, mk: ['T1'], mkc: '#f0c040', aggro: 'T2' },
+              { s: '해풍참 · 교대', cast: '해풍참', by: SU, walkIn: { avoid: true, via: { D4: [[-20, 22]] } }, tg: TGT, mv: { T1: P(250, 26), T2: P(300, 50) }, mk: ['T1'], mkc: '#f0c040', aggro: 'T2' },
               { s: '건너편으로', cast: '우레', by: SU, mv: { D1: P(90, 40) }, mk: ['D1'], mkc: '#9a5ad0' },
               { s: '다음 대상 · D3', cast: '우레', by: SU, mv: { D1: P(260, 18), D3: P(90, 50) }, mk: ['D3'], mkc: '#9a5ad0' },
               { s: '다음 대상 · H2', cast: '우레', by: SU, mv: { D3: P(230, 32), H2: P(80, 45) }, mk: ['H2'], mkc: '#9a5ad0' },

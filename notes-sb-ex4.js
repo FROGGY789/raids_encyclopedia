@@ -26,7 +26,7 @@
   //   구슬 = 유닛(가운데 근처에서 생김) · ORBM = 그 단계 bm(소용돌이 경로로 바깥으로 퍼짐)
   const ORBE = [0, 60, 120, 180, 240, 300].map((a, i) => [a + 20, 30 + (i % 2) * 22]);
   const ORBN = i => '진홍빛 구슬' + (i ? '#' + (i + 1) : '');
-  const ORBS = (sq, gq) => ORBE.map((e, i) => B(ORBN(i), e[0] - 75, 5, '#d05a5a', Object.assign({ r: 16, sq, gq, out: 'fade' }, i ? { nl: 1 } : {})));
+  const ORBS = (sq, gq) => ORBE.map((e, i) => B(ORBN(i), e[0] - 75, 5, '#d05a5a', Object.assign({ r: 8, sq, gq, out: 'fade' }, i ? { nl: 1 } : {})));
   const ORBM = () => Object.fromEntries(ORBE.map((e, i) => [ORBN(i), [P(e[0] - 50, e[1] * 0.35), P(e[0] - 25, e[1] * 0.7), P(e[0], e[1])]]));
   const X = (o, e) => Object.assign(o, e);
   // 아라미타마 탄환 장판: 표식 둘이 서 · 동 가장자리를 걸으며 차례로 3개씩 깜(H1 = 남서→서, D3 = 남동→동)
