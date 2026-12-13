@@ -34,9 +34,9 @@
   const DIAG = [45, 135, 225, 315];
   const CUTDIR = dirTo(BXY, HOME.D2);
   // 네로: 둥근 전장 · 바깥쪽 전기장(예시)
-  const FIELD = () => DN(C0, 56, 90, 0, 'bad', 0, { c: VOLT });
-  const SIDEE = [-46, 0];
-  const SAFE_N = { T1: [-34, -40], D1: [-28, -42], H1: [-34, 40], D2: [-28, 42] };
+  const FIELD = () => DN(C0, 64, 96, 0, 'bad', 0, { c: VOLT });
+  const SIDEE = [-40, 0];
+  const SAFE_N = { T1: [-30, -36], D1: [-24, -40], H1: [-30, 36], D2: [-24, 40] };
   const CLAWX = [-40, 20];
   // 가이우스: 남북으로 긴 네모 전장(예시 · 긴 변 = 동서쪽 벽)
   const RECT = { arena: 'rect', w: 50, h: 80, rail: false };
@@ -113,7 +113,7 @@
         cards: [
           { h: '기본 자리 · 전기장 = 바깥쪽 감전 · 묠니르 내려치기 = 탱커 강공격 · 묠니르 상승격 = 정면 넉백', cast: '묠니르 상승격',
             cap: '전장 바깥쪽 전기장 → 들어가면 감전 지속 피해 · 묠니르 내려치기 = 탱커 대상 강공격 → 방어 기술 · 묠니르 상승격 = 전방 부채꼴 · 맞으면 밀려남 → 탱커 외 정면 피하기',
-            d: [BOSS(NE), FIELD(), { t: '전기장', xy: [0, -66], sq: 2 }, CN(BXY, 0, 70, 44, 4, 'bad', 4)],
+            d: [BOSS(NE), FIELD(), { t: '전기장', xy: [-46, 46], sq: 2 }, CN(BXY, 0, 70, 44, 4, 'bad', 4)],
             start: ENTRY,
             steps: [
               homeLine(NE),
