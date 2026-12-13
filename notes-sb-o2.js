@@ -141,7 +141,7 @@
         cards: [
           { h: '촉수 난무 → 진원 생성 = 파란 표시가 사라진 촉수 위로 · 나머지 촉수 = 큰 원', en: 'Maniacal Probe · Epicenter', cast: '진원 생성',
             d: [BOSS([0, 0]), EDGE, ...[0, 90, 180, 270].map((a, i) => TEN(i + 1, PT(a, 60), { sq: 1, r: 13, gq: 4, out: 'fade' })), ...[0, 90, 180, 270].map(a => ZX(PT(a, 60), 18, 1, 'bad', 2)),
-              ...[0, 90, 180, 270].map(a => Object.assign({ z: 'c', k: 'buf', c: '#4a8ae0', xy: PT(a, 60), r: 5, sq: 1 }, a === 270 ? { gq: 1 } : { gq: 3 })), ...[0, 90, 180].map(a => Object.assign(TX('▼', PT(a, 60), 1, 4), { c: '#4a8ae0' })), Object.assign(TX('▼', PT(270, 60), 1, 2), { c: '#4a8ae0' }),   // 촉수 머리 위 파란 표시 · 서쪽만 2단계에 사라짐
+              ...[0, 90, 180, 270].map(a => Object.assign({ z: 'c', k: 'buf', c: '#4a8ae0', xy: PT(a, 60), r: 5, sq: 1 }, a === 270 ? { gq: 1 } : { gq: 3 })),   // 촉수 머리 위 파란 표시 = seq mk(촉수 이름) · 서쪽만 2단계에 사라짐
               ...[0, 90, 180].map(a => ZX(PT(a, 60), 44, 3, 'bad')), ZX(PT(270, 60), 14, 3, 'safe'), ...MARKS],
             cap: '촉수 난무 = 동서남북에 촉수 넷 + 둘레 장판 · 머리 위 파란 화살표 → 진원 생성 뒤 한 촉수만 표시가 사라짐 → 그 촉수 위로 · 나머지는 큰 원 피해 · 다음번엔 표시가 남는 촉수가 하나 더 늘어남 · 안전 방향(서)은 예시',
             start: HOME,
@@ -151,9 +151,9 @@
               '[진원 생성] 나머지 셋이 큰 원: 서쪽은 안전.'
             ],
             seq: [
-              { s: '촉수', cast: '촉수 난무', by: CA, mv: Object.assign(stack([20, 20], R6, 0.5), { T1: [0, -24], T2: [12, -20] }), mk: [], dur: 1.2 },
-              { s: '서쪽', cast: '진원 생성', by: CA, mv: Object.assign(stack([-60, 0], R6, 0.5), { T1: [-60, -12], T2: [-60, 12] }), tg: { T1: CA, T2: CA }, mk: ALLX, mkc: '#4ab0a0', dur: 1.8 },
-              { s: '큰 원', cast: '진원 생성', by: CA, mk: [] }
+              { s: '촉수', cast: '촉수 난무', by: CA, mv: Object.assign(stack([20, 20], R6, 0.5), { T1: [0, -24], T2: [12, -20] }), mk: [TN, TN + '#2', TN + '#3', TN + '#4'], mkc: '#4a8ae0', dur: 1.2 },
+              { s: '서쪽', cast: '진원 생성', by: CA, mv: Object.assign(stack([-60, 0], R6, 0.5), { T1: [-60, -12], T2: [-60, 12] }), tg: { T1: CA, T2: CA }, mk: ALLX.concat([TN, TN + '#2', TN + '#3']), mkc: { '*': '#4ab0a0', [TN]: '#4a8ae0', [TN + '#2']: '#4a8ae0', [TN + '#3']: '#4a8ae0' }, dur: 1.8 },
+              { s: '큰 원', cast: '진원 생성', by: CA, mk: [TN, TN + '#2', TN + '#3'], mkc: '#4a8ae0' }
             ],
             roles: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 1: '파란 표시가 남아 있는 촉수 쪽에 있으면 큰 원에 맞음.' },
@@ -287,8 +287,8 @@
             ],
             seq: [
               { s: '깔기', cast: '촉수 난무', by: CA, mv: { T1: PT(0, 44), T2: PT(90, 44), H2: PT(180, 44), H1: PT(270, 44) }, mk: TH, mkc: '#7a5ab0', dur: 1.6 },
-              { s: '등', cast: '사신의 눈동자', by: CA, mv: Object.assign(stack([20, 20], DD, 0.5), { T1: [0, -24], T2: [20, -10], H1: [-20, 10], H2: [0, 26] }), pface: { '*': 'away:카타스트로피' }, mk: ALLX, mkc: '#7a5ab0', dur: 1.2 },
-              { s: '서쪽', cast: '진원 생성', by: CA, mv: Object.assign(stack([-78, 0], R6, 0.35), { T1: [-72, -12], T2: [-72, 12] }), mk: ALLX, mkc: '#4ab0a0', dur: 1.8 },
+              { s: '등', cast: '사신의 눈동자', by: CA, mv: Object.assign(stack([20, 20], DD, 0.5), { T1: [0, -24], T2: [20, -10], H1: [-20, 10], H2: [0, 26] }), pface: { '*': 'away:카타스트로피' }, idle: { [TN]: 'wiggle', [TN + '#2']: 'wiggle', [TN + '#3']: 'wiggle', [TN + '#4']: 'wiggle' }, mk: ALLX, mkc: '#7a5ab0', dur: 1.2 },
+              { s: '서쪽', cast: '진원 생성', by: CA, idle: { [TN + '#4']: 'still' }, mv: Object.assign(stack([-78, 0], R6, 0.35), { T1: [-72, -12], T2: [-72, 12] }), mk: ALLX, mkc: '#4ab0a0', dur: 1.8 },
               { s: '중력 100', cast: '중력 100', by: CA, mv: Object.assign(stack([-74, 0], R6, 0.3), { T1: [-74, -12], T2: [-74, 12] }), mk: ['T1', 'T2'], mkc: '#3d8fe0', dur: 1 }
             ],
             roles: [['북 촉수', ''], ['동 촉수', ''], ['서 촉수', ''], ['남 촉수', ''], ['', ''], ['', ''], ['', ''], ['', '']],

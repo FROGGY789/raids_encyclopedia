@@ -19,7 +19,7 @@
   // 넉백(kb)이 있는 카드의 끝 자리: arena3d.js 의 kb 와 같은 셈(시작점에서 바깥으로 d · 음수 = 끌어당김 · 가장자리에서 멈춤 · 배열이면 차례로)
   //   → 넉백으로 끝나는 카드 다음 카드(chain)도 밀려난 자리에서 시작. 걷기(mv)만 있는 카드는 예전 셈 그대로
   const kbEnd = c => {
-    const pt = v => !v ? null : Array.isArray(v) ? (v.length && (Array.isArray(v[0]) || (v[0] && v[0].at)) ? pt(v[v.length - 1]) : v.pol ? P(v[0], v[1]) : v) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
+    const pt = v => !v ? null : Array.isArray(v) ? (v.length && (Array.isArray(v[0]) || (v[0] && v[0].at)) ? pt(v[v.length - 1]) : v.pol ? P(v[0], v[1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
     const items = c.d || [], AR = items.find(o => o && o.arena === 'rect'), cur = {}, U = items.filter(o => o && (o.b || o.m)).map(o => ({ b: o.b, m: o.m, p: pt(o) }));
     const unit = key => { const ex = U.find(u => u.b === String(key)); if (ex) return ex; const m = String(key).match(/^(.*?)(?:#(\d+))?$/), n = +(m[2] || 1); return U.filter(u => u.b === m[1] || u.m === m[1])[n - 1]; };
     const boss = (items.find(o => o && o.b && (o.r || 11) >= 9) || {}).b || '';
@@ -62,7 +62,7 @@
     chain: PH => { const cs = PH.flatMap(ph => ph.cards).filter(c => c.start && c.seq && c.seq.length), K = v => JSON.stringify(v);
       const lay = c => { const a = (c.d || []).find(o => o && o.arena); return a ? a.arena + ':' + (a.w || '') + 'x' + (a.h || '') : 'round'; }; // 경기장 모양이 바뀌면(다른 방) 이어 붙이지 않음
       cs.forEach((c, i) => { if (!i) return; const pv = cs[i - 1]; if (lay(pv) !== lay(c) || c.walkIn === false) return; const end = pv.seq.some(x => x.kb) ? kbEnd(pv) : Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
-        Object.keys(end).forEach(r => { const v = end[r]; if (Array.isArray(v) && Array.isArray(v[0])) end[r] = v[v.length - 1]; }); // 여러 지점 경로면 마지막 지점
+        Object.keys(end).forEach(r => { let v = end[r]; while (v && !Array.isArray(v) && typeof v === 'object' && v.to !== undefined) v = v.to; if (Array.isArray(v) && Array.isArray(v[0])) v = v[v.length - 1]; end[r] = v; }); // mv:{to,…} 는 to · 여러 지점 경로면 마지막 지점
         if (!Object.keys(c.start).some(r => end[r] && K(end[r]) !== K(c.start[r]))) return;
         c.seq[0].mv = Object.assign({}, c.start, c.seq[0].mv || {}); c.start = Object.assign({}, c.start, end); });
       return PH; },
