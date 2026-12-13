@@ -273,6 +273,23 @@
     }).join('')}</div>`}`; }).join('');
     return html;
   }
+  /* ---------- 📖 수첩 순서 (게임 낚시 수첩과 같은 순서 · 한 쪽 100칸) — data/gather/fishlog.json: r 낚시 · s 작살 = [품목 id] 또는 [id, 이름, 아이콘] ---------- */
+  let BK = null, bkP = null, bkErr = null;
+  const loadBook = () => bkP || (bkP = fetch('./data/gather/fishlog.json?v=' + VER).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => { BK = j; bkErr = null; return j; }).catch(e => { bkP = null; bkErr = e; throw e; }));
+  const BKN = 100;
+  function bookHtml(L, h) {
+    if (!BK) { loadBook().then(() => h.redraw && h.redraw(), () => h.redraw && h.redraw()); return (h.pre || '') + `<div class="card emp">${bkErr ? `<b>수첩 순서를 못 불러왔어요</b>${esc(bkErr.message)}` : '수첩 순서 받는 중…'}</div>`; }
+    const g = GA(), cm = g ? g.caughtMap() : {}, k = L.bk === 's' ? 's' : 'r', A = BK[k] || [], np = Math.max(1, Math.ceil(A.length / BKN)), pg = Math.min(np, Math.max(1, +L.pg || 1));
+    const it = x => { const f = x.length > 1 ? null : FB.get(x[0]); return { id: x[0], n: f ? (f.ko || f.en) : x[1], ic: f ? f.ic : x[2], f }; };
+    const L0 = A.slice((pg - 1) * BKN, pg * BKN).map(it), done = A.filter(x => cm[x[0]]).length, pd = L0.filter(x => cm[x.id]).length;
+    const pgs = Array.from({ length: np }, (_, i) => { const a = A.slice(i * BKN, (i + 1) * BKN), full = a.length && a.every(x => cm[x[0]]); return `<button type="button" class="fb-p${i + 1 === pg ? ' on' : ''}${full ? ' full' : ''}" data-bkp="${i + 1}" aria-pressed="${i + 1 === pg}" aria-label="${i + 1}쪽${full ? ' · 다 잡음' : ''}">${i + 1}</button>`; }).join('');
+    return `${h.pre || ''}<div class="card fb-wrap">
+      <div class="fb-top"><div class="fb-k" role="group" aria-label="수첩 종류"><button type="button" class="ch${k === 'r' ? ' on' : ''}" data-bkk="r" aria-pressed="${k === 'r'}">🎣 낚시</button><button type="button" class="ch${k === 's' ? ' on' : ''}" data-bkk="s" aria-pressed="${k === 's'}">🔱 작살</button></div>
+        <b class="fb-n">${done} / ${A.length}<small> · 이 쪽 ${pd} / ${L0.length}</small></b></div>
+      <div class="fb-pn"><button type="button" class="fb-ar" data-bkp="${pg - 1}"${pg <= 1 ? ' disabled' : ''} aria-label="앞 쪽">‹</button><div class="fb-ps">${pgs}</div><button type="button" class="fb-ar" data-bkp="${pg + 1}"${pg >= np ? ' disabled' : ''} aria-label="다음 쪽">›</button></div>
+      <div class="fb-g">${L0.map(x => { const c = !!cm[x.id]; return `<button type="button" class="fb-c${c ? ' on' : ''}" data-fck="${x.id}" aria-pressed="${c}" aria-label="${esc(x.n)}${c ? ' · 잡음' : ''}" data-jtip="${esc(x.n)}">${x.ic ? img(x.ic) : '<i class="fb-q">?</i>'}${c ? '<i class="fb-ok" aria-hidden="true">✓</i>' : ''}</button>`; }).join('')}</div>
+      <p class="fb-h">게임 낚시 수첩과 같은 순서 · 칸을 누르면 잡음 표시가 켜지고 꺼져요 · 흐린 칸 = 아직 안 잡음</p></div>`;
+  }
   function cardHtml(f, sid, cm, h) {
     const s = f.s.find(x => x.s === sid) || f.s[0], c = cm[f.id], e = BY.get(FID + f.id), ch = bestChain(s);
     const d = c ? new Date(c) : null;
@@ -379,6 +396,29 @@
 .jgt .fz-sw .gsw{display:inline-block}.jgt .fz-sw:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:999px}
 .jgt .fz-sw span{padding-top:1px}
 .jgt .fz-pg{padding:14px 16px;margin-bottom:6px}
+.jgt .fb-wrap{max-width:680px;padding:16px;background:linear-gradient(160deg,#2f5a2c,#3e7a35 55%,#2b5127);border-color:#1f3d1c;color:#f3f7ee}
+.jgt .fb-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.jgt .fb-k{display:flex;gap:6px}
+.jgt .fb-k .ch{background:#ffffff1f;color:#eef6e6;border-color:#ffffff33}.jgt .fb-k .ch.on{background:#f3e3a8;color:#3a2f10;border-color:#e9cf74}
+.jgt .fb-n{font-size:15px;font-weight:900}.jgt .fb-n small{font-size:12px;font-weight:700;opacity:.8}
+.jgt .fb-pn{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.jgt .fb-ps{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px}.jgt .fb-ps::-webkit-scrollbar{display:none}
+.jgt .fb-p,.jgt .fb-ar{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border-radius:9px;font-size:13px;font-weight:900;line-height:1;cursor:pointer;color:#e7f1dd;background:#00000026;transition:background .15s,transform .15s}
+.jgt .fb-p:hover,.jgt .fb-ar:hover{background:#ffffff26}.jgt .fb-p:active{transform:scale(.94)}
+.jgt .fb-p.on{background:#f3e3a8;color:#3a2f10;box-shadow:0 0 0 2px #e9cf74 inset}
+.jgt .fb-p.full::after{content:"";width:5px;height:5px;border-radius:50%;background:#7dff8a;margin-left:3px}
+.jgt .fb-ar{font-size:18px;padding-bottom:2px}.jgt .fb-ar[disabled]{opacity:.35;cursor:default}
+.jgt .fb-p:focus-visible,.jgt .fb-ar:focus-visible,.jgt .fb-c:focus-visible{outline:2px solid #f3e3a8;outline-offset:2px}
+.jgt .fb-g{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.jgt .fb-c{all:unset;box-sizing:border-box;position:relative;aspect-ratio:1;border-radius:10px;background:linear-gradient(#5d5b52,#3d3c36);border:2px solid #23221f;box-shadow:inset 0 1px 0 #ffffff26;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s,border-color .15s}
+.jgt .fb-c:hover{transform:translateY(-1px);border-color:#f3e3a8}
+.jgt .fb-c .ic{width:86%;height:86%;object-fit:contain;filter:grayscale(1) brightness(.75);opacity:.6;transition:filter .2s,opacity .2s}
+.jgt .fb-c.on .ic{filter:none;opacity:1}
+.jgt .fb-c.on{border-color:#2a2a24}
+.jgt .fb-q{font-style:normal;font-size:18px;font-weight:900;color:#cfe8c8}
+.jgt .fb-ok{position:absolute;right:-4px;top:-4px;display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#41d36b;color:#fff;font-size:10px;font-weight:900;font-style:normal;line-height:1;box-shadow:0 0 0 2px #23221f}
+.jgt .fb-h{margin:12px 0 0;font-size:12px;opacity:.85}
+@media(max-width:560px){.jgt .fb-g{gap:4px}.jgt .fb-c{border-radius:7px;border-width:1.5px}}
 .jgt .fz-pr{display:flex;align-items:center;gap:14px}
 .jgt .fz-pr>b{font-size:15px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
 .jgt .fz-bar{flex:1;min-width:120px;height:10px;border-radius:99px;background:rgba(34,29,61,.08);overflow:hidden}
@@ -535,6 +575,6 @@
 
   window.JamGathFish = {
     FID, load, ready: () => !!D, data: () => D, entries: () => E, all: () => ALL, byId: id => BY.get(+id) || null,
-    zone: ZN, logZones: () => lastZ, atSpot, condTbl, upPct, chainTbl, baitKo, tugPill, hsTbl, stOf, wins, known, wxNow, wxNowHtml, condShort, t2, t3, pill, bandHtml, logHtml, progHtml, detailHtml, stratHtml, loadBT, radPct, isCaught: isC, setCaught: setC, snap
+    zone: ZN, logZones: () => lastZ, bookHtml, loadBook, atSpot, condTbl, upPct, chainTbl, baitKo, tugPill, hsTbl, stOf, wins, known, wxNow, wxNowHtml, condShort, t2, t3, pill, bandHtml, logHtml, progHtml, detailHtml, stratHtml, loadBT, radPct, isCaught: isC, setCaught: setC, snap
   };
 })();
