@@ -35,8 +35,8 @@
 .jtm .seg button.on{color:#fff}
 .jtm .seg button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jtm .seg .ind{position:absolute;left:0;top:0;height:34px;border-radius:999px;background:var(--ink);box-shadow:0 8px 18px -10px var(--ink);transition:transform .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1);pointer-events:none}
-.jtm .pl{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 9px;line-height:1;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;flex:none;background:#ecebf2;color:#4b4668}
-.jtm .pl.p8{background:#fde9e4;color:#b4432b}.jtm .pl.p1{background:#e3f5ec;color:#16794d}.jtm .pl.pt{background:#efeaff;color:#5b3fd1}.jtm .pl.pg{background:#fff1d6;color:#9a5a00}.jtm .pl.na{background:#f1f0f5;color:#8a85a0}
+.jtm .pl{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 9px;box-sizing:border-box;line-height:1;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;flex:none;background:#ecebf2;color:#4b4668}
+.jtm .pl.p8{background:#fde9e4;color:#b4432b}.jtm .pl.p1{background:#e3f5ec;color:#16794d}.jtm .pl.pt{background:#efeaff;color:#5b3fd1}.jtm .pl.pg{background:#fff1d6;color:#9a5a00}.jtm .pl.na{background:#f1f0f5;color:#8a85a0;padding-top:2px}
 .jtm .ic{flex:none;width:40px;height:40px;border-radius:9px;background:#2a2740;box-shadow:0 2px 6px rgba(20,20,60,.25);object-fit:cover}
 .jtm .emp{padding:40px 20px;text-align:center;color:var(--sub);font-size:13.5px;line-height:22px}
 .jtm .emp b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
@@ -138,7 +138,7 @@
 .jtm .kt{padding:4px 16px}
 .jtm .kx{display:flex;align-items:center;gap:8px;margin:16px 2px 4px;font-size:15px;font-weight:800}
 .jtm .kx:first-child{margin-top:8px}
-.jtm .kr{display:grid;grid-template-columns:minmax(0,240px) 170px minmax(0,1fr) 130px;grid-template-areas:"n p a m"gap:8px 16px;align-items:start;padding:12px 2px;border-top:1px solid var(--line)}
+.jtm .kr{display:grid;grid-template-columns:minmax(0,240px) 170px minmax(0,1fr) 130px;grid-template-areas:"n p a m";gap:8px 16px;align-items:start;padding:12px 2px;border-top:1px solid var(--line)}
 .jtm .kn{display:flex;align-items:center;gap:12px;min-width:0}
 .jtm .kn b{display:block;font-size:14.5px;line-height:20px;font-weight:700}
 .jtm .kn small{display:block;font-size:12px;line-height:17px;color:var(--sub)}
