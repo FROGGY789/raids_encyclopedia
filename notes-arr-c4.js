@@ -283,9 +283,9 @@
               { s: '빨강 = 2개', bm: { [GR]: { to: P(210, 70), end: 0.45 } }, mv: { T2: P(210, 60) }, eat: { [GR]: [SD + '#3', SD + '#4'] }, dur: 2 }, // 별조각이 빨려 들어가고 골렘이 커짐
               { s: '초록 = 2개', bm: { [GG]: { to: P(90, 70), end: 0.45 } }, mv: { T1: P(90, 60) }, eat: { [GG]: [SD, SD + '#2'] }, dur: 2 },
               { s: '파랑 = 1개', bm: { [GB]: { to: P(300, 70), end: 0.45 } }, eat: { [GB]: [SD + '#5'] }, mv: { D1: P(300, 60), H1: P(280, 40), H2: P(250, 30), D2: P(300, 46), D3: P(310, 44), D4: P(290, 50) }, tg: DPS(GB), dur: 2 },
-              { s: '색 바뀜', mk: ['T1', 'T2', 'D1'], mkc: '#f0c040' },
-              { s: '파랑 처치', tg: DPS(GB), mk: [] },
-              { s: '빨강 · 초록 처치', tg: Object.assign({ T2: GR, T1: GG }, DPS(GR)), mk: [] }
+              { s: '색 바뀜', mk: ['T1', 'T2', 'D1'], mkc: '#f0c040', recolor: { [GG]: { c: BC[GR], lb: GR }, [GR]: { c: BC[GG], lb: GG } }, mv: { T1: P(210, 60), T2: P(90, 60) }, mvAfter: true, tg: Object.assign({ T1: GR, T2: GG, D1: GB }, DPS(GB)) }, // 예시: 초록 ↔ 빨강이 바뀜 → 탱커 둘이 바뀐 색으로 갈아탐
+              { s: '파랑 처치', tg: Object.assign({ T1: GR, T2: GG }, DPS(GB)), mk: [] },
+              { s: '빨강 · 초록 처치', tg: Object.assign({ T2: GG, T1: GR }, DPS(GG)), mk: [] }
             ],
             seqMap: [1, 2, 3, 4],
             roles: [['초록 · 2시 4시', ''], ['빨강 · 6시 8시', ''], ['', ''], ['', ''], ['파랑 · 10시', ''], ['', ''], ['', ''], ['', '']],
