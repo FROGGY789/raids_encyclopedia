@@ -67,7 +67,7 @@
         c.seq[0].mv = Object.assign({}, c.start, c.seq[0].mv || {}); c.start = Object.assign({}, c.start, end); });
       return PH; },
     add(def) {
-      const set = { key: def.key, raid: def.raid, en: def.en, names: def.names, BC: def.BC || {}, ov: def.ov, PH: [], RL: {}, RW: {}, SW: {}, GL: def.GL || [], SRC: def.SRC || [], VID: def.VID || [], audit: def.audit || '', RN: R8.slice(), RC: { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' } };
+      const set = { key: def.key, raid: def.raid, en: def.en, names: def.names, BC: def.BC || {}, ov: def.ov, PH: [], RL: {}, RW: {}, SW: {}, GL: def.GL || [], SRC: def.SRC || [], VID: def.VID || [], audit: def.audit || '', RN: def.RN ? def.RN.slice() : R8.slice(), RC: { T: '#2f6fe4', H: '#2e9e55', D: '#d24545' } };
       def.PH.forEach(ph => {
         const P2 = { id: ph.id, name: ph.name, color: ph.color, wake: ph.wake, cards: [], set: def.key, raid: def.raid };
         set.RL[ph.id] = [];
