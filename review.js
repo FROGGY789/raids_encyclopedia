@@ -360,6 +360,10 @@ html.jh-on .rv-fab{display:none}
 @keyframes rvImg{0%{--cut:100%;transform:scale(1.07);opacity:0}18%{opacity:1}42%{--cut:100%}100%{--cut:26%;transform:none}}
 .rv article.duty.hasimg>.dtop{position:relative;padding:18px 16px 16px 43%;min-height:176px;box-sizing:border-box;justify-content:center;border-radius:22px 22px 0 0}
 .rv article.duty.hasimg>.dtop>:not(.dimg){position:relative}
+.rv article.duty.sqc.hasimg>.dtop{position:static}
+.rv article.duty.sqc.hasimg>.dtop>.dimg{border-radius:22px 0 0 22px}
+.rv article.duty.sqc.hasimg .dbody{padding:0 16px 16px 43%;margin-top:-8px}
+.rv article.duty.sqc.hasimg .sq-rils{justify-content:flex-start}
 /* 카드는 위에서부터 차례로 살짝 떠오르며 등장 */
 .rv .dgrid>article.duty{animation:rvCard .5s cubic-bezier(.2,.8,.2,1) both}
 .rv .dgrid>article.duty:nth-child(2){animation-delay:45ms}.rv .dgrid>article.duty:nth-child(3){animation-delay:90ms}.rv .dgrid>article.duty:nth-child(4){animation-delay:135ms}.rv .dgrid>article.duty:nth-child(5){animation-delay:180ms}.rv .dgrid>article.duty:nth-child(6){animation-delay:225ms}.rv .dgrid>article.duty:nth-child(7){animation-delay:270ms}.rv .dgrid>article.duty:nth-child(8){animation-delay:315ms}.rv .dgrid>article.duty:nth-child(9){animation-delay:360ms}.rv .dgrid>article.duty:nth-child(10){animation-delay:405ms}.rv .dgrid>article.duty:nth-child(11){animation-delay:450ms}.rv .dgrid>article.duty:nth-child(12){animation-delay:495ms}.rv .dgrid>article.duty:nth-child(n+13){animation-delay:540ms}
