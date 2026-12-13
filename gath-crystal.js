@@ -58,7 +58,7 @@
 .jgc .ch:hover{color:var(--ink)}
 .jgc .ch.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px -3px #2a2a6a55}
 .jgc .ch:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
-.jgc .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c);margin-top:-1px;box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 22%,transparent)}
+.jgc .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c);margin:-1px 0 0 2px;box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 22%,transparent)}
 .jgc .tg{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:16px}
 .jgc .tg .ic{width:52px;height:52px;border-radius:12px}
 .jgc .tg h3{margin:0;font-size:19px;line-height:26px;font-weight:750;letter-spacing:-.02em}
