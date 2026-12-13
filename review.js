@@ -449,7 +449,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
 .rv .duty{border:1px solid color-mix(in srgb,#fff 70%,transparent);box-shadow:0 20px 44px -30px rgba(30,40,90,.55),inset 0 1px 0 rgba(255,255,255,.55);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
 .rv .duty:hover{transform:translateY(-4px);box-shadow:0 28px 54px -30px rgba(30,40,90,.6),inset 0 1px 0 rgba(255,255,255,.6)}
 `;
-  let dlg, bd, tab = 'logs', cur = null;
+  let dlg, bd, tab = '', cur = null;
+  const firstTab = () => (!window.JamAuth || window.JamAuth.can('review.squad') !== 'h') ? 'squad' : 'logs';
   const gateOk = () => A().on;
   async function enter(t) { if (gateOk()) { open(t); trySide(window.JAM_VIEW); } }
   // 회초리 꾸밈: 관리자 · 방문자 둘 다 (방문자는 boot 를 안 거치니 열 때 넣음)
@@ -490,7 +491,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
       dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><div class="tabs" role="tablist">
-        <button type="button" data-t="logs">내 기록</button><button type="button" data-t="squad">공격대</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="board">전략게시판</button><button type="button" data-t="set">설정</button></div>
+        <button type="button" data-t="squad">공격대</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="board">전략게시판</button><button type="button" data-t="logs">내 기록</button><button type="button" data-t="set">설정</button></div>
         <button type="button" class="x" aria-label="닫기">✕</button></div><div class="rv-bd"></div></div>`;
       document.body.appendChild(dlg);
       bd = dlg.querySelector('.rv-bd');
@@ -518,7 +519,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const vis = !!(window.JamVisitor && window.JamVisitor.on);
     if (vis) { dlg.querySelectorAll('[data-t]').forEach(b => { b.hidden = b.dataset.t !== 'squad'; }); t = 'squad'; tab = 'squad'; }
     if (!dlg.open) { dlg.showModal(); document.documentElement.style.overflow = 'hidden'; try { history.pushState({ rv: 1 }, '', '#회초리'); } catch (e) {} }
-    if (!skip) show(t || (tab && tab !== 'set' && tab !== 'notes' ? tab : 'logs')); // FFLogs 연결이 없어도 내 기록(ACT 기록)부터
+    if (!skip) show(t || (tab && tab !== 'set' && tab !== 'notes' ? tab : firstTab())); // 처음엔 공격대부터 (못 보면 내 기록)
   }
 
   /* ---------- 공략 페이지 오른쪽: 이 레이드의 내 트라이 ---------- */
