@@ -318,7 +318,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   /* ---------- 저장 ---------- */
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const F = Object.assign({ tm: 'time', tcz: [], tab: 'now', job: 'all', exp: [], kind: 'all', q: '', lx: [0], ll: false, lb: false, lc: false, lq: '', nz: '', lnz: '', tnz: '', nvm: 'go', sk: 'next', sd: 1, lj: 'min', lgm: 'exp', gx: [0], gc: false, gq: '', gnz: '', gsk: 'lv', gsd: 1 }, rd(FKEY, {}));
+  const F = Object.assign({ tm: 'time', tcz: [], tab: 'now', job: 'all', exp: [], kind: 'all', q: '', lx: [0], ll: false, lb: false, lc: false, lq: '', nz: '', lnz: '', tnz: '', nvm: 'go', sk: 'next', sd: 1, lj: 'min', lv: 'spot', lbk: 'r', lpg: 1, lgm: 'exp', gx: [0], gc: false, gq: '', gnz: '', gsk: 'lv', gsd: 1 }, rd(FKEY, {}));
   if (!TABS.some(t => t[0] === F.tab)) F.tab = 'now';
   // 확장팩은 여러 개 고르기 (빈 배열 = 전체) · 예전 저장값(숫자 하나, -1 = 전체)도 그대로 읽음
   // 도감(gx) · 낚시 도감(lx) 확장팩도 같은 방식 · 예전 값: 숫자 · 글자 숫자('2') · 글자 배열('[1,2]')
@@ -620,7 +620,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 
   /* ---------- 📖 도감: 광부 · 원예가 = 게임 채집 수첩 전부 (gath-log.js · log.json · 이 탭에서 처음 받음) / 어부 = gath-fish.js 의 낚시 도감 ---------- */
   const lgView = () => F.tab === 'log' && F.lj !== 'fsh';
-  const ljFg = () => `<div class="fg"><span>직업</span><div class="chs" role="group" aria-label="도감 직업">${[['min', '광부'], ['btn', '원예가'], ['fsh', '어부']].map(([v, t]) => `<button type="button" class="ch${F.lj === v ? ' on' : ''}" data-lj="${v}" aria-pressed="${F.lj === v}">${t}</button>`).join('')}</div></div>`;
+  const ljFg = () => `<div class="fg"><span>직업</span><div class="chs" role="group" aria-label="도감 직업">${[['min', '광부'], ['btn', '원예가'], ['fsh', '어부']].map(([v, t]) => `<button type="button" class="ch${F.lj === v ? ' on' : ''}" data-lj="${v}" aria-pressed="${F.lj === v}">${t}</button>`).join('')}</div></div>${F.lj === 'fsh' ? `<div class="fg"><span>보는 방식</span><div class="chs" role="group" aria-label="낚시 도감 보는 방식">${[['spot', '낚시터별'], ['book', '수첩 순서']].map(([v, t]) => `<button type="button" class="ch${F.lv === v ? ' on' : ''}" data-lv="${v}" aria-pressed="${F.lv === v}">${t}</button>`).join('')}</div></div>` : ''}`;
   const QSV = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   const band = lv => { const a = Math.floor((Math.max(1, lv) - 1) / 5) * 5 + 1; return [a, a + 4]; };
   const gpn = (d, t) => `<small class="gpn${t && d === t ? ' all' : ''}">${d} / ${t}</small>`;
@@ -742,7 +742,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       sig = sigOf(now); upd(now); spy(); if (SEL.size) selSync(); return;
     }
     if (F.tab === 'log') {
-      body.innerHTML = GF && GF.ready() ? navWrap('lnz', GF.logHtml({ x: F.lx, lim: F.ll, big: F.lb, sc: F.lc, co: F.lo, q: F.lq, zf: F.lnz ? z => nzOk(F.lnz, z) : null }, { bell: bellBtn, table: logTable, pre: ljFg() }), GF.logZones()) : gfErr ? `<div class="card flt fz-flt lg-flt">${ljFg()}</div><div class="card emp"><b>낚시 데이터를 못 불러왔어요</b>${esc(gfErr.message)}<br><button type="button" class="more" data-gfretry>다시 시도</button></div>` : `<div class="card flt fz-flt lg-flt">${ljFg()}</div><div class="card emp">낚시 데이터 받는 중…</div>`;
+      body.innerHTML = GF && GF.ready() && F.lv === 'book' && GF.bookHtml ? GF.bookHtml({ bk: F.lbk, pg: F.lpg }, { pre: `<div class="card flt fz-flt lg-flt">${ljFg()}</div>`, redraw: () => { if (F.tab === 'log' && F.lj === 'fsh' && F.lv === 'book') draw(false); } }) : GF && GF.ready() ? navWrap('lnz', GF.logHtml({ x: F.lx, lim: F.ll, big: F.lb, sc: F.lc, co: F.lo, q: F.lq, zf: F.lnz ? z => nzOk(F.lnz, z) : null }, { bell: bellBtn, table: logTable, pre: ljFg() }), GF.logZones()) : gfErr ? `<div class="card flt fz-flt lg-flt">${ljFg()}</div><div class="card emp"><b>낚시 데이터를 못 불러왔어요</b>${esc(gfErr.message)}<br><button type="button" class="more" data-gfretry>다시 시도</button></div>` : `<div class="card flt fz-flt lg-flt">${ljFg()}</div><div class="card emp">낚시 데이터 받는 중…</div>`;
       if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
       sig = D || (GF && GF.ready()) ? sigOf(now) : ''; upd(now); spy(); return;
     }
@@ -1052,6 +1052,9 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       const lg = t.closest('[data-lgf]');
       if (lg) { const k = lg.dataset.lgf; selClear(true); if (k === 'gm') F.lgm = lg.dataset.v; else if (k === 'x') { F.gx = togX(F.gx, +lg.dataset.v); F.gnz = ''; } else if (k === 'gc') F.gc = !F.gc; else if (k === 'go') F.go = !F.go; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(k === 'gc' || k === 'go' ? `[data-lgf="${k}"]` : `[data-lgf="${k}"][data-v="${lg.dataset.v}"]`); if (f) f.focus({ preventScroll: true }); return; }
       if (t.closest('[data-glretry]')) { glErr = null; draw(); return; }
+      const lvb = t.closest('[data-lv]'); if (lvb) { if (F.lv !== lvb.dataset.lv) { F.lv = lvb.dataset.lv; saveF(); selClear(true); draw(true); } const f = body.querySelector(`[data-lv="${F.lv}"]`); if (f) f.focus({ preventScroll: true }); return; }
+      const bkk = t.closest('[data-bkk]'); if (bkk) { if (F.lbk !== bkk.dataset.bkk) { F.lbk = bkk.dataset.bkk; F.lpg = 1; saveF(); draw(false); } const f = body.querySelector(`[data-bkk="${F.lbk}"]`); if (f) f.focus({ preventScroll: true }); return; }
+      const bkp = t.closest('[data-bkp]'); if (bkp) { if (!bkp.disabled && +bkp.dataset.bkp !== F.lpg) { F.lpg = +bkp.dataset.bkp; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const g = body.querySelector('.fb-g'); if (g && !RM) g.animate([{ opacity: .3, transform: 'translateX(8px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.22,.8,.3,1)' }); } const f = body.querySelector(`.fb-p[data-bkp="${F.lpg}"]`); if (f) f.focus({ preventScroll: true }); return; }
       const ck = t.closest('[data-fck]'); if (ck) { e.stopPropagation(); if (GF) { const id = +ck.dataset.fck, on = !GF.isCaught(id); GF.setCaught(id, on); toast(on ? '잡았다고 표시했어요' : '잡은 표시를 지웠어요'); } return; }
       const lf = t.closest('[data-lf]');
       if (lf) { const k = lf.dataset.lf; selClear(true); if (k === 'x') { F.lx = togX(F.lx, +lf.dataset.v); F.lnz = ''; } else if (k === 'lim') F.ll = !F.ll; else if (k === 'big') F.lb = !F.lb; else if (k === 'sc') F.lc = !F.lc; else if (k === 'co') F.lo = !F.lo; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(k === 'x' ? `[data-lf="x"][data-v="${lf.dataset.v}"]` : `[data-lf="${k}"]`); if (f) f.focus({ preventScroll: true }); return; }
@@ -1217,6 +1220,9 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   });
   // 낚시 도감(줄이 수천 개)은 다시 그리지 않고 바뀐 줄만 고침 · 지금 보기에 안 맞는 줄은 뺌 · 진행 막대만 새로
   function ckInPlace() {
+    if (F.tab === 'log' && F.lj === 'fsh' && F.lv === 'book' && GF && body.querySelector('.fb-g')) {
+      const y = host.scrollTop; draw(false); host.scrollTop = y; return true;
+    }
     if (F.tab !== 'log' || lgView() || !GF || !GF.ready() || !body.querySelector('.gi')) return false;
     const keep = on => F.lo ? on : F.lc || !on;
     body.querySelectorAll('.gi [data-fck]').forEach(b => {
