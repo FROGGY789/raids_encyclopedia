@@ -3,7 +3,7 @@
 //   예) node tools/guide-lint.js alp3        → 그 열쇠 하나
 //       node tools/guide-lint.js all         → 모든 공략
 // 결과: ✖ 오류(꼭 고칠 것) · ⚠ 경고(보고 판단) · 마지막 줄에 개수 요약. 오류가 있으면 종료 코드 1.
-// 규칙서: docs/NEW-RAID.md · GUIDE-RULES.md
+// 규칙서: docs/NEW-RAID.md · docs/GUIDE-LESSONS.md(전수점검 교훈) · GUIDE-RULES.md
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const WANT = process.argv[2] || 'all', JSONOUT = process.argv.includes('--json');
@@ -67,7 +67,8 @@ raw.forEach(def => {
     const sm = c.seqMap;
     if (sm) {
       if (sm.length !== steps.length) add('E', id, `seqMap 길이 ${sm.length} ≠ 줄 수 ${steps.length}`);
-      sm.forEach((v, i) => { if (!(v >= 1 && v <= seq.length)) add('E', id, `seqMap[${i}] = ${v} → 1~${seq.length} 밖`); if (i && v < sm[i - 1]) add('W', id, `seqMap 이 거꾸로 감 (${sm[i - 1]} → ${v})`); });
+      sm.forEach((v, i) => { if (!(v >= 1 && v <= seq.length)) add('E', id, `seqMap[${i}] = ${v} → 1~${seq.length} 밖`); if (i && v < sm[i - 1]) add('E', id, `seqMap 이 거꾸로 감 (${sm[i - 1]} → ${v}) → 설명 줄이 밀림, 글 순서를 옮기기`); });
+      { let run = 1; sm.forEach((v, i) => { run = i && v === sm[i - 1] ? run + 1 : 1; if (run === 3) add('W', id, `seqMap 에 같은 장면 ${v} 이 3줄 이상 → 장면 나누기`); }); }
     } else if (seq.length !== steps.length) add('W', id, `줄 ${steps.length}개 · 장면 ${seq.length}개인데 seqMap 이 없음 → 줄과 장면이 어긋날 수 있음`);
     // 4) 물건 · 장판 시점
     const units = new Map();
@@ -93,6 +94,32 @@ raw.forEach(def => {
         || d.some(o => o && !o.seq && (+o.sq === n || +o.gq === n - 1));
       if (!vis && n > 1) add('W', id, `${n}번 장면에 눈에 보이는 변화가 없음 → 강조(★)로 보이는지 확인`);
     });
+    // 5-b) 전수점검 교훈 (docs/GUIDE-LESSONS.md)
+    const stepOf = i => (sm && sm[i]) || Math.min(seq.length, i + 1);
+    const posOf = o => Array.isArray(o.xy) ? o.xy : Array.isArray(o.at) ? [Math.sin(o.at[0] * Math.PI / 180) * o.at[1], -Math.cos(o.at[0] * Math.PI / 180) * o.at[1]] : null;
+    const pt = v => Array.isArray(v) && Array.isArray(v[0]) ? v[v.length - 1] : (Array.isArray(v) && typeof v[0] === 'number' ? v : null);
+    const has = (n, keys) => { const st = seq[n - 1] || {}; return keys.some(k => st[k] != null && st[k] !== false && !(Array.isArray(st[k]) && !st[k].length)); };
+    steps.forEach((l, i) => { const n = stepOf(i);
+      if (/도발|탱\s*교대|탱커\s*교대/.test(l) && !has(n, ['aggro'])) add('W', id, `${i + 1}번 줄 「도발 · 교대」인데 ${n}번 장면에 aggro 없음`);
+      if (/넉백|밀려|밀어|끌려|끌어당|미끄러/.test(l) && !/넉백\s*(방지|무효)/.test(l) && !has(n, ['kb', 'slide', 'toss'])) add('W', id, `${i + 1}번 줄 넉백 · 끌림인데 ${n}번 장면에 kb/slide 없음 (걷기로 대신하지 않기)`);
+      if (/줄로|줄이|사슬|이어져|이어진|테더/.test(l) && !seq.some(st => st && (st.beam || st.te || st.tether || st.link)) && !d.some(o => o && (o.beam || o.te || o.tether || o.link))) add('W', id, `${i + 1}번 줄 줄 · 사슬인데 카드에 줄(beam 등)이 없음`);
+      if (/(빨간|빨강|파란|파랑|초록|노란|노랑|보라)\s*(징|표식|마커)/.test(l)) { const st = seq[n - 1] || {}; if (st.mk && (!Array.isArray(st.mk) || st.mk.length) && !st.mkc) add('W', id, `${i + 1}번 줄에 징 색이 적혀 있는데 ${n}번 장면에 mkc 없음 (비우면 보라)`); }
+      if (/차례로|하나씩|순서대로/.test(l)) { const g = {}; d.forEach(o => { if (o && typeof o.b === 'string' && +o.sq === n) { const k = base(o.b).replace(/\s*\d+$/, '') + '|' + (o.dl || 0); g[k] = (g[k] || 0) + 1; } }); Object.entries(g).forEach(([k, c]) => { if (c >= 2) add('W', id, `${i + 1}번 줄 「차례로」인데 「${k.split('|')[0]}」 ${c}개가 같은 장면 · 같은 dl`); }); }
+    });
+    // 보스 몸 속 사람: 첫 이동 전 보스 자리 기준
+    { const casters = new Set(seq.filter(st => st && st.by).map(st => base(st.by))); const bosses = d.filter(o => o && typeof o.b === 'string' && casters.has(base(o.b)) && (o.r || 0) >= 10 && posOf(o) && !o.sq);
+      const moved = new Set(); seq.forEach(st => st && st.bm && Object.keys(st.bm).forEach(k => moved.add(base(k))));
+      const cur = Object.assign({}, start);
+      const chk = (n, pos) => bosses.forEach(bo => { if (moved.has(base(bo.b)) && n > 0) return; Object.entries(pos).forEach(([r, v]) => { const q = pt(v), bp = posOf(bo); if (q && ROLES.has(r) && Math.hypot(q[0] - bp[0], q[1] - bp[1]) < bo.r * 0.6) add('W', id, `${n ? n + '번 장면' : '시작'}에 ${r} 이 「${bo.b}」 몸 속 (보스 r ${bo.r} · 거리 ${Math.round(Math.hypot(q[0] - bp[0], q[1] - bp[1]))}) → r+4 밖으로`); }); });
+      chk(0, cur); seq.forEach((st, j) => { if (st && st.mv && typeof st.mv === 'object') { Object.assign(cur, st.mv); chk(j + 1, st.mv); } }); }
+    // 예고(warn) 다음 장면에 터짐(bad)
+    d.forEach(o => { if (!o || o.k !== 'warn' || o.z !== 'c' || o.gq == null || o.gq === false || !posOf(o)) return; const g = +o.gq + 1; if (g > seq.length) return; const p0 = posOf(o);
+      const boom = d.some(x => x && x.k === 'bad' && x.z && posOf(x) && Math.hypot(posOf(x)[0] - p0[0], posOf(x)[1] - p0[1]) <= 5 && (x.sq == null ? 0 : +x.sq) <= g && (x.gq == null || x.gq === false || +x.gq >= g));
+      const anyNew = d.some(x => x && x.k === 'bad' && x.z && +x.sq === g) || (seq[g - 1] && seq[g - 1].cast);
+      if (!boom && !anyNew) add('W', id, `예고 장판(warn) ${p0.map(Math.round)} 이 ${o.gq}번에서 끝나는데 다음 장면에 같은 자리 bad 없음 → 터지는 장면 넣기`); });
+    // 부채꼴 시작점 = 시전자 자리
+    d.forEach(o => { if (!o || o.z !== 'cone' || !o.sq || !posOf(o)) return; const st = seq[+o.sq - 1]; if (!st || !st.by) return; const u = (units.get(base(st.by)) || [])[0]; if (!u || !posOf(u) || seq.slice(0, +o.sq).some(x => x && x.bm && x.bm[st.by])) return;
+      const dd = Math.hypot(posOf(u)[0] - posOf(o)[0], posOf(u)[1] - posOf(o)[1]); if (dd > 15) add('W', id, `${o.sq}번 장면 부채꼴이 시전자 「${st.by}」 에서 ${Math.round(dd)} 떨어진 곳에서 나옴`); });
     // 6) 시작 자리
     if (!Object.keys(start).length) add('W', id, '파티 시작 자리(start)가 없음');
     else Object.keys(start).forEach(r => { if (!ROLES.has(r)) add('W', id, `start 에 모르는 역할 「${r}」`); });

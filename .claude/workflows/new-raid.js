@@ -18,7 +18,7 @@ if (!A.name || !A.key || !A.file) throw new Error('args 에 name · key · file 
 
 const REPO = '/home/user/FFXIV_JAMKEON'
 const COMMON = `
-저장소: ${REPO} (정적 사이트 · 일반 JS). 먼저 docs/NEW-RAID.md 와 GUIDE-RULES.md 를 끝까지 읽고 그대로 따른다.
+저장소: ${REPO} (정적 사이트 · 일반 JS). 먼저 docs/NEW-RAID.md · docs/GUIDE-LESSONS.md · GUIDE-RULES.md 를 끝까지 읽고 그대로 따른다 (GUIDE-LESSONS 는 전수점검에서 반복된 실수 목록이라 특히 중요).
 대상 공략: 「${A.name}」${A.savage ? ' (영웅)' : ''} · 영문 「${A.en || ''}」 · 열쇠 ${A.key} · 레벨 ${A.lv || '?'} · 파일 ${A.file}
 반드시 지킬 것:
 - git commit · push · 브랜치 변경 금지. 서버(8765)를 켜거나 끄지 않는다 (이미 떠 있으면 그대로 씀; 안 떠 있으면 사진 단계는 건너뛰고 보고).
@@ -86,7 +86,7 @@ phase('검사')
 const LINT = { type: 'object', properties: { errors: { type: 'number' }, style: { type: 'number' }, warnings: { type: 'number' }, fixed: { type: 'string' }, left: { type: 'string' } }, required: ['errors', 'style'] }
 let lint = null
 for (let round = 1; round <= 3; round++) {
-  lint = await agent(`${COMMON}\n할 일: node tools/guide-lint.js ${A.key} 를 돌리고 ✖ 오류와 · 글 꼴을 모두 고친다. ⚠ 경고는 하나씩 보고 진짜 문제면 고치고, 의도한 것이면 left 에 이유를 적는다. 고친 뒤 다시 돌려 마지막 숫자를 errors/style/warnings 로 돌려줘.`, { label: `검사:${round}회`, phase: '검사', schema: LINT })
+  lint = await agent(`${COMMON}\n할 일: node tools/guide-lint.js ${A.key} 를 돌리고 ✖ 오류와 · 글 꼴을 모두 고친다. ⚠ 경고는 하나씩 보고 진짜 문제면 고치고, 의도한 것이면 left 에 이유를 적는다 (docs/GUIDE-LESSONS.md 3장 「오해하지 말 것」 참고). 고친 뒤 다시 돌려 마지막 숫자를 errors/style/warnings 로 돌려줘.`, { label: `검사:${round}회`, phase: '검사', schema: LINT })
   log(`검사 ${round}회: 오류 ${lint && lint.errors} · 글 꼴 ${lint && lint.style} · 경고 ${lint && lint.warnings}`)
   if (lint && !lint.errors && !lint.style) break
 }
@@ -95,7 +95,7 @@ phase('사진 검증')
 const shots = []
 for (const ph of PHS) {
   const r = await agent(`${COMMON}\n할 일: 페이즈 ${ph.id} 의 카드마다 node tools/guide-shot.js ${A.key} ${ph.id} <카드번호> <스크래치 폴더>/${A.key}/${ph.id}-<카드번호> 로 단계 사진을 찍고 Read 로 하나씩 본다 (사진은 저장소 밖에).
-글과 장면이 다른 곳(물건이 먼저 서 있음 · 끝난 장판이 남음 · 글에 있는 물건이 없음 · 보스 방향 · 너무 작음 · 이어 재생 시 순간이동)을 ${A.file} 데이터로 고친다. 고친 카드는 다시 찍어 확인.
+docs/GUIDE-LESSONS.md 1~2장의 항목을 체크리스트로 삼아 글과 장면이 다른 곳(물건이 먼저 서 있음 · 끝난 장판이 남음 · 글에 있는 물건이 없음 · 모양 낱말 ≠ 장판 · 줄이 좌표에 묶임 · 넉백이 걷기로 · 장판/보스 몸 관통 · 위험 장판 안에 섬 · 징 색 · 보스 방향 · 너무 작음 · 이름표 겹침 · 이어 재생 시 순간이동/개수 바뀜)을 ${A.file} 데이터로 고친다. 고친 카드는 다시 찍어 확인.
 마지막에 node tools/guide-run.js ${A.key} 로 콘솔 오류 0 확인. 고친 것 · 남은 것 · 엔진 바람을 짧게 돌려줘.`, { label: `사진:${ph.id}`, phase: '사진 검증' })
   shots.push({ id: ph.id, r })
 }

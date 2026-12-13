@@ -1,5 +1,6 @@
 # 공략 작성 체크리스트
 
+> 전수점검에서 배운 규칙(반복 실수 · 주인 지적 · 오탐)은 [`docs/GUIDE-LESSONS.md`](docs/GUIDE-LESSONS.md).
 > 새 공략을 처음부터 만들 때의 순서 · 파일 · 데이터 꼴 · 3D 기능 · 검사 도구는 [`docs/NEW-RAID.md`](docs/NEW-RAID.md).
 
 모든 공략(극 · 절 · 레이드 · 연합, 지난 것과 앞으로 쓸 것)에 똑같이 적용함.
