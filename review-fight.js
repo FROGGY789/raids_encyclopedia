@@ -526,7 +526,7 @@
     const lab = x => `${x.n != null ? x.n + '트' : ''} · ${x.kill ? '클리어' : x.pct != null ? Math.round(x.pct * 10) / 10 + '%' : '-'}${x.dur ? ' · ' + mmss(x.dur) : ''}`;
     // 트라이는 왼쪽 서랍에서 고름 · 여기엔 릴 칩만 (릴이 2개 이상일 때)
     if (R.length < 2) return '';
-    return `<div class="jpick" role="group" aria-label="릴 고르기">${R.length >= 2 ? `<div class="jp-r">${R.map((r, i) => `<button type="button" data-pr="${i}" aria-pressed="${i === ri}" title="${esc(r.day)} · ${r.list.length}트 · 그 릴 마지막 트라이로"><b>${i + 1}릴</b><small>${esc(r.day.replace(/\.\s*\(/, ' (').replace(/\.$/, ''))}</small>${r.list.some(x => x.kill) ? '<i>클리어</i>' : ''}</button>`).join('')}</div>` : ''}
+    return `<div class="jpick" role="group" aria-label="공략 일차 고르기">${R.length >= 2 ? `<div class="jp-r">${R.map((r, i) => `<button type="button" data-pr="${i}" aria-pressed="${i === ri}" title="${esc(r.day)} · ${r.list.length}트 · 그 일차 마지막 트라이로"><b>${esc(r.lab || (i + 1) + '릴')}</b><small>${esc(r.day.replace(/\.\s*\(/, ' (').replace(/\.$/, ''))}</small>${r.list.some(x => x.kill) ? '<i>클리어</i>' : ''}</button>`).join('')}</div>` : ''}
       </div>`;
   }
   function bindPick(S) {
