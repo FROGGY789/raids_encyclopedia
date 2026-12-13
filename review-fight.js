@@ -1963,7 +1963,7 @@
     return { id: S.code + ':' + S.fid + (S.win ? '@' + S.win.i : ''), code: S.code, fid: S.fid, at: S.R.startTime + f.startTime, boss: f.name, zone: window.JamZoneKo ? window.JamZoneKo((f.gameZone && f.gameZone.name) || '', f.name) : '',
       kill: !!f.kill, pct: f.fightPercentage, job: jobKo(p.job), dur: S.dur, eff: A.abc.effDur, score: sc.total, grade: sc.grade, parts: sc.parts, ex: sc.ex, mc: sc.mc,
       up: A.abc.up, deaths: A.deaths.length, tail: (A.tail || []).length, mist: A.mist, dps: me ? me.total / (S.dur / 1000) : null, rank: (S.rank.get(lc(p.name)) || {}).pct,
-      partyDeaths: S.deaths.length, firstDeath: S.deaths.slice().sort((x, y) => x.t - y.t).map(d => ({ t: d.t, who: d.name, by: d.by }))[0] || null,
+      partyDeaths: S.deaths.length, pDeaths: S.deaths.map(d => ({ t: d.t, who: d.name, by: d.by })).sort((x, y) => x.t - y.t), firstDeath: S.deaths.slice().sort((x, y) => x.t - y.t).map(d => ({ t: d.t, who: d.name, by: d.by }))[0] || null,
       myDeaths: A.deaths.map(d => ({ t: d.t, by: d.by })), mistNames: A.onlyMe.map(x => x.name).concat(A.vulns.map(x => x.name)), idle: A.abc.idle, downMs: A.abc.downMs, v: SUM_V };
   }
   const SC_KEY = 'jamkeon.review.scores4';  // 직업 판정 수정 전 점수는 버림(전투 원본은 저장돼 있어 다시 계산해도 FFLogs 사용량 거의 없음)
