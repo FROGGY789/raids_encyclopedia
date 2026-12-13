@@ -1349,5 +1349,49 @@
   "ph": "금빛 골짜기 사진",
   "n": 3,
   "img": "assets/raids/dun-aurumvale.webp"
+ },
+ {
+  "id": "dun-wanderers",
+  "kind": "dun",
+  "no": "108",
+  "code": "DG",
+  "name": "방랑자의 궁전",
+  "en": "The Wanderer's Palace",
+  "exp": "arr",
+  "ph": "방랑자의 궁전 사진",
+  "n": 3
+ },
+ {
+  "id": "dun-amdapor",
+  "kind": "dun",
+  "no": "109",
+  "code": "DG",
+  "name": "옛 암다포르 성",
+  "en": "Amdapor Keep",
+  "exp": "arr",
+  "ph": "옛 암다포르 성 사진",
+  "n": 3
+ },
+ {
+  "id": "dun-castrum",
+  "kind": "dun",
+  "no": "110",
+  "code": "DG",
+  "name": "카스트룸 메리디아눔",
+  "en": "Castrum Meridianum",
+  "exp": "arr",
+  "ph": "카스트룸 메리디아눔 사진",
+  "n": 3
+ },
+ {
+  "id": "dun-praetorium",
+  "kind": "dun",
+  "no": "111",
+  "code": "DG",
+  "name": "마도성 프라이토리움",
+  "en": "The Praetorium",
+  "exp": "arr",
+  "ph": "마도성 프라이토리움 사진",
+  "n": 3
  }
 ]
