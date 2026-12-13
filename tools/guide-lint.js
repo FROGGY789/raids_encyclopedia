@@ -20,7 +20,7 @@ for (const f of files) {
   let code = ''; try { code = fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { continue; }
   try { vm.runInContext(code, ctx, { filename: f }); } catch (e) { console.error('읽기 실패', f, e.message); }
   if (win.JamHW && !win.JamHW.__w) { const o = win.JamHW.add.bind(win.JamHW); win.JamHW.add = d => { raw.push(d); return o(d); }; win.JamHW.__w = 1; }
-  const keys = code.match(/key:\s*'([a-z0-9]+)'/g) || []; keys.forEach(k => { const kk = k.match(/'(.+)'/)[1]; (src[kk] = src[kk] || []).push(f); });
+  const keys = code.match(/key:\s*'([a-z0-9-]+)'/g) || []; keys.forEach(k => { const kk = k.match(/'(.+)'/)[1]; (src[kk] = src[kk] || []).push(f); });
 }
 
 // ── 규칙 ──
@@ -132,7 +132,7 @@ raw.forEach(def => {
 // 순서 점검기(audit-order) 결과도 같은 열쇠만 붙임
 try {
   const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'audit-order.js'), ROOT], { encoding: 'utf8', maxBuffer: 64e6 });
-  (r.stdout || '').split('\n').forEach(l => { const m = l.match(/^([a-z0-9]+)\/(\S+)\s+(.*)$/); if (m && (WANT === 'all' || m[1] === WANT)) add('W', m[1] + '/' + m[2], '[순서] ' + m[3]); });
+  (r.stdout || '').split('\n').forEach(l => { const m = l.match(/^([a-z0-9-]+)\/(\S+)\s+(.*)$/); if (m && (WANT === 'all' || m[1] === WANT)) add('W', m[1] + '/' + m[2], '[순서] ' + m[3]); });
 } catch (e) { /* 없으면 넘어감 */ }
 
 if (WANT !== 'all' && !seenSet.size) { console.log(`열쇠 「${WANT}」 공략을 못 찾음 (index.html 에 notes 파일이 들어 있는지 확인)`); process.exit(2); }
