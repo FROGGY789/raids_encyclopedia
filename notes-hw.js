@@ -60,7 +60,8 @@
     clock: (d = 70, order = ['T1', 'T2', 'H2', 'D2', 'D4', 'H1', 'D1', 'D3']) => Object.fromEntries(order.map((r, i) => [r, P(i * 45, d)])),
     // 카드 이어 붙이기: 다음 카드는 앞 카드가 끝난 자리에서 시작 · 첫 장면에서 제자리로 걸어감(뚝 끊김 방지)
     chain: PH => { const cs = PH.flatMap(ph => ph.cards).filter(c => c.start && c.seq && c.seq.length), K = v => JSON.stringify(v);
-      cs.forEach((c, i) => { if (!i) return; const pv = cs[i - 1], end = pv.seq.some(x => x.kb) ? kbEnd(pv) : Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
+      const lay = c => { const a = (c.d || []).find(o => o && o.arena); return a ? a.arena + ':' + (a.w || '') + 'x' + (a.h || '') : 'round'; }; // 경기장 모양이 바뀌면(다른 방) 이어 붙이지 않음
+      cs.forEach((c, i) => { if (!i) return; const pv = cs[i - 1]; if (lay(pv) !== lay(c) || c.walkIn === false) return; const end = pv.seq.some(x => x.kb) ? kbEnd(pv) : Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
         Object.keys(end).forEach(r => { const v = end[r]; if (Array.isArray(v) && Array.isArray(v[0])) end[r] = v[v.length - 1]; }); // 여러 지점 경로면 마지막 지점
         if (!Object.keys(c.start).some(r => end[r] && K(end[r]) !== K(c.start[r]))) return;
         c.seq[0].mv = Object.assign({}, c.start, c.seq[0].mv || {}); c.start = Object.assign({}, c.start, end); });
@@ -73,7 +74,7 @@
         ph.cards.forEach((c, ci) => {
           const key = ph.id + ':' + ci;
           const card = { h: c.h, en: c.en || '', cast: c.cast, d: (c.d || []).slice(), cap: c.cap || '', steps: c.steps, tip: c.tip };
-          if (c.seq) { card.d.push({ seq: c.seq, start: c.start }); card.seqMap = c.seqMap || c.steps.map((_, i) => Math.min(c.seq.length, i + 1)); }
+          if (c.seq) { card.d.push(Object.assign({ seq: c.seq, start: c.start }, c.walkIn !== undefined ? { walkIn: c.walkIn } : {})); card.seqMap = c.seqMap || c.steps.map((_, i) => Math.min(c.seq.length, i + 1)); }
           // 말(파티원)을 그림에 안 깔고 시작 위치(start)·이동(mv)만 적은 카드 → 그 위치로 8명을 자동으로 깔아 줌
           if (c.seq && !card.d.some(o => o && o.p)) {
             const first = {}; (c.seq || []).forEach(f => Object.entries(f.mv || {}).forEach(([r, v]) => { if (!(r in first)) first[r] = v; }));

@@ -62,10 +62,10 @@
               '[중력 100] 모두 레비테트가 풀려 땅으로.'
             ],
             seq: [
-              { s: '뜨기', mv: NUDGE(HOME), hop: 20, mk: ALLX, mkc: '#6ab0e0' },
+              { s: '뜨기', mv: NUDGE(HOME), float: '*', mk: ALLX, mkc: '#6ab0e0' },
               { s: '지진', cast: '지진', by: CA, mk: [] },
               { s: '대지진', cast: '대지진', by: CA, mk: [] },
-              { s: '풀림', cast: '중력 100', by: CA, mk: ALLX, mkc: '#8a8a9a' }
+              { s: '풀림', cast: '중력 100', by: CA, float: false, mk: ALLX, mkc: '#8a8a9a' }
             ],
             roles: [['레비테트', ''], ['레비테트', ''], ['레비테트', ''], ['레비테트', ''], ['레비테트', ''], ['레비테트', ''], ['레비테트', ''], ['레비테트', '']],
             sw: { 2: '땅에 있으면 대지진에 큰 피해 + 받는 피해량 증가.' },
@@ -103,10 +103,10 @@
               '[암흑광] 둘 다: 떠 있는 채로 가운데로 → 중력 100에 땅으로.'
             ],
             seq: [
-              { s: '땅', cast: '암흑광', by: CA, mv: NUDGE(HOME), hop: 20, mk: ALLX, mkc: '#6ab0e0' },
+              { s: '땅', cast: '암흑광', by: CA, mv: NUDGE(HOME), float: '*', mk: ALLX, mkc: '#6ab0e0' },
               { s: '공중', cast: '암흑광', by: CA, mk: [] },
               { s: '둘 다', cast: '암흑광', by: CA, mv: Object.assign(stack([0, 4], R6, 0.3), { T1: [-6, -6], T2: [6, -6] }), mk: ALLX, mkc: '#6ab0e0', dur: 1.6 },
-              { s: '땅으로', cast: '중력 100', by: CA, mk: ALLX, mkc: '#8a8a9a', dur: 1.6 }
+              { s: '땅으로', cast: '중력 100', by: CA, float: false, mk: ALLX, mkc: '#8a8a9a', dur: 1.6 }
             ],
             seqMap: [1, 2, 3],
             roles: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -126,7 +126,7 @@
             seq: [
               { s: '땅', cast: '암흑광', by: CA, mk: [] },
               { s: '침하', cast: '침하', by: CA, mk: [] },
-              { s: '뜨기', mv: NUDGE(HOME), hop: 20, mk: ALLX, mkc: '#6ab0e0' },
+              { s: '뜨기', mv: NUDGE(HOME), float: '*', mk: ALLX, mkc: '#6ab0e0' },
               { s: '쉐어', cast: '중력 폭발', by: CA, mv: Object.assign(stack(HOME.D3, ['H1', 'H2', 'D1', 'D2', 'D4'], 0.35), { T1: [HOME.D3[0] + 8, HOME.D3[1] - 10], T2: [HOME.D3[0] - 8, HOME.D3[1] - 10] }), mk: ['D3'], mkc: '#e08030', dur: 1.6 }
             ],
             seqMap: [1, 2, 4],
@@ -171,7 +171,7 @@
             ],
             seq: [
               { s: '양 끝', cast: '중력 -100', by: CA, mv: Object.assign(stack([0, -74], ['T1', 'H1', 'D1', 'D3'], 0.35), stack([0, 74], ['T2', 'H2', 'D2', 'D4'], 0.35)), mk: ALLX, mkc: '#4ab0a0', dur: 1.8 },
-              { s: '착지', cast: '중력 -100', by: CA, mv: Object.assign(stack([0, -71], ['T1', 'H1', 'D1', 'D3'], 0.35), stack([0, 71], ['T2', 'H2', 'D2', 'D4'], 0.35)), hop: 40, mk: ALLX, mkc: '#d24545' },
+              { s: '착지', cast: '중력 -100', by: CA, mv: Object.assign(stack([0, -71], ['T1', 'H1', 'D1', 'D3'], 0.35), stack([0, 71], ['T2', 'H2', 'D2', 'D4'], 0.35)), toss: { on: '*', h: 40 }, mk: ALLX, mkc: '#d24545' },
               { s: '힐', cast: '중력파', by: CA, mk: ['H1', 'H2'], mkc: '#4ab0a0' }
             ],
             roles: [['북', ''], ['남', ''], ['북 · 광역 치유', ''], ['남 · 광역 치유', ''], ['북', ''], ['남', ''], ['북', ''], ['남', '']],
@@ -255,7 +255,7 @@
             kp: ['탱힐 = 공중 · 딜러 = 땅', '두 표식 겹치기'] },
 
           { h: '침하 = 쉐어가 끝나면 모두 뜸 · 저주 파동 ×2 → 탱커 교대 · 악의 세력권 = 방어 기술 · 세 번째 파동 전에 교대 안 하면 석화', en: 'Aetherial Rift · Paranormal Wave', cast: '저주 파동',
-            d: [BOSS(), EDGE, ...DD.map(r => ({ z: 'c', k: 'bad', on: r, xy: HOMES[r], r: 5, sq: 1, gq: 1, fall: 0 })), CX([0, -20], 0, 90, 70, 2, 'bad', 4), ZX([0, -50], 12, 4, 'bad'), ...MARKS],
+            d: [BOSS(undefined, { occ: 0.6 }), EDGE, ...DD.map(r => ({ z: 'c', k: 'bad', on: r, xy: HOMES[r], r: 5, sq: 1, gq: 1, fall: 0 })), CX([0, -20], 0, 90, 70, 2, 'bad', 4), ZX([0, -50], 12, 4, 'bad'), ...MARKS],
             cap: '침하 = 땅에 있는 사람이 10초 동안 가라앉음(0이 되면 죽음) → 레비테트로 풀림 → 중력 조작이 끝나면 모두 뜸 · 저주 파동 = 쪼개기 + 서서히 석화 1겹 → 3겹 = 석화의 저주 → 두 번마다 탱커 교대 · 악의 세력권 = 마법 탱커 강공 · 침하 기술 한글 이름은 못 찾아 상태 이름으로 씀',
             start: HOMES,
             steps: [
@@ -265,7 +265,7 @@
               '[악의 세력권] T2 방어 기술 · 힐.'
             ],
             seq: [
-              { s: '뜨기', mv: NUDGE(Object.fromEntries(DD.map(r => [r, HOMES[r]]))), hop: 10, mvAfter: true, mk: DD, mkc: '#6ab0e0' },
+              { s: '뜨기', mv: NUDGE(Object.fromEntries(DD.map(r => [r, HOMES[r]]))), float: DD, mvAfter: true, mk: DD, mkc: '#6ab0e0' },
               { s: '파동', cast: '저주 파동', by: CA, mv: { T1: [0, -50] }, face: 'T1', mk: { T1: 2 }, mkc: '#d24545', dur: 1.2 },
               { s: '교대', cast: '저주 파동', by: CA, mv: { T1: [20, -40], T2: [0, -50] }, face: 'T2', mk: { T2: 1 }, mkc: '#3d8fe0', dur: 1.2 },
               { s: '강공', cast: '악의 세력권', by: CA, face: 'T2', mk: ['T2', 'H1', 'H2'], mkc: '#d24545' }
@@ -301,7 +301,7 @@
         wake: '중력 -100 = 가운데 띠 암흑광 겹침 → 북 · 남만 안전 · 작은 산개 넷 → 둘은 북 · 둘은 남 → 착지 뒤 바로 사신의 눈동자. 자유낙하(쉐어 + 떠 있는 사람 넉백) + 중력 폭발(네 명 · 18초 뒤 큰 원) = 가운데 모이고 중력 폭발 대상만 떠서 담당 방향 쪽 쉐어 가장자리에 → 벽까지 밀려 흩어짐. 막판 = 금색 암흑광 + 대지진 → 암흑광이 사라진 뒤 마지막에 뜸 · 10분 15초 전멸.',
         cards: [
           { h: '중력 -100 = 가운데 띠가 땅 · 공중 모두 위험 → 북 · 남만 안전 · 산개 넷 중 둘은 북 둘은 남 → 착지하자마자 사신의 눈동자 = 뒤돌기', en: '-100 Gs · Death\'s Gaze', cast: '중력 -100',
-            d: [BOSS([0, 0]), EDGE, BX([-88, 0], [88, 0], 110, 1, 'bad', 4), ...['T1', 'H1', 'T2', 'H2'].map(r => ({ z: 'c', k: 'warn', on: r, xy: HOMES[r], r: 9, sq: 1, gq: 2, fall: 0 })), ZX([0, 0], 88, 3, 'warn', 4), ...MARKS],
+            d: [BOSS([0, 0], { occ: 0.6 }), EDGE, BX([-88, 0], [88, 0], 110, 1, 'bad', 4), ...['T1', 'H1', 'T2', 'H2'].map(r => ({ z: 'c', k: 'warn', on: r, xy: HOMES[r], r: 9, sq: 1, gq: 2, fall: 0 })), ZX([0, 0], 88, 3, 'warn', 4), ...MARKS],
             cap: '중력 -100 = 두 겹 암흑광이 가운데를 가로질러 높이와 상관없이 북 · 남만 안전 · 탱힐 넷(또는 딜러 넷)에게 작은 산개 → 둘은 북 · 둘은 남에서 떨어져 섬 · 끝에 모두 공중으로 던져져 착지 피해 → 착지하자마자 사신의 눈동자(뒤돌기) → 중력 100(탱커와 모임)',
             start: HOMES,
             steps: [
@@ -353,7 +353,7 @@
             ],
             seq: [
               { s: '기다림', cast: '암흑광', by: CA, mk: [] },
-              { s: '뜨기', cast: '지진', by: CA, mv: NUDGE(HOMES), hop: 10, mvAfter: true, mk: ALLX, mkc: '#6ab0e0' },
+              { s: '뜨기', cast: '지진', by: CA, mv: NUDGE(HOMES), float: '*', mvAfter: true, mk: ALLX, mkc: '#6ab0e0' },
               { s: '대지진', cast: '대지진', by: CA, mk: [] },
               { s: '전멸', cast: '중력파', by: CA, mk: [] }
             ],

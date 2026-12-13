@@ -14,6 +14,7 @@
   const ring = (K, R, t, m, x, y, z, par, rx) => { const o = K.add(new K.T.TorusGeometry(R, t, 8, 36), m, x, y, z, par); o.rotation.x = rx == null ? Math.PI / 2 : rx; o.castShadow = false; return o; };
   const flick = (K, list, sp, base, amp) => K.anims.push(t => list.forEach((o, i) => { const s = base + amp * Math.sin(t * sp + K.ph * 3 + i * 1.7); o.scale.setScalar(s); }));
   const sc = (k, a) => a.map(v => v * k);
+  const MINR = 12; // 폭탄 · 폭뢰 · 지뢰 · 구슬 모형의 최소 크기(r) — r 8 이하는 말 옆에서 점처럼 보였음
 
   // ───────── 서양 용 (트윈타니아 · 넬 · 바하무트 프라임 · 화염뿔 · 얼음발톱 · 번개날개 · 메라시디아 용들)
   // o: k, m 몸, bel 배, hm 뿔·발톱, wm 날개막, bm 날개뼈, eye, span 날개폭, biped(앞발 없음=와이번), ghost, core(가슴 빛), fire(불 뿔), ice(얼음 결정), bolt(번개), halo(달무리), armor(구속구), mane
@@ -427,7 +428,7 @@
         domes.forEach((b, i) => { b.material.opacity = 0.65 + 0.3 * Math.abs(Math.sin(t * 2 + ph + i * 0.7)); });
         bands.forEach(b => { b.material.opacity = 0.4 + 0.25 * Math.abs(Math.sin(t * 1.5 + ph)); }); dots.forEach((d, i) => { d.material.opacity = 0.6 + 0.4 * Math.sin(t * 3 + i); }); });
       K.beast(); return { top: 16 * k, ls: 7, parts: { F: grp(K, 0, 9.2 * k, 6 * k, bd) } }; } // parts.F = 앞판 가운데(광선이 나오는 자리)
-    if (/지뢰|mine/i.test(n)) { const k = r / 8 * 0.8, mt = S(0x4a4e56, { metalness: 0.7, roughness: 0.3 }); add(new T.SphereGeometry(2 * k, 14, 10), mt, 0, 2 * k, 0);
+    if (/지뢰|mine/i.test(n)) { const k = Math.max(r, MINR) / 8 * 0.8, mt = S(0x4a4e56, { metalness: 0.7, roughness: 0.3 }); add(new T.SphereGeometry(2 * k, 14, 10), mt, 0, 2 * k, 0);
       for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; cone(K, 0.3 * k, [Math.cos(a) * 1.8 * k, 2 * k, Math.sin(a) * 1.8 * k], [Math.cos(a) * 3 * k, 2 * k, Math.sin(a) * 3 * k], mt); }
       const l = K.noSh(add(new T.SphereGeometry(0.5 * k, 8, 6), glowM(0xff2a2a, 1), 0, 4.1 * k, 0)); anims.push(t => { l.visible = Math.sin(t * 8 + ph) > 0; }); return { top: 5 * k }; }
     if (/^알라그 태엽|태엽|clockwork/i.test(n)) { const t = /벌레|bug/.test(n) ? 'bug' : /거미|spider/.test(n) ? 'spider' : /기사|knight/.test(n) ? 'knight' : /병사|soldier/.test(n) ? 'soldier' : 'servant'; return clock(K, { k: r / 8 * (t === 'spider' ? 1 : 0.95), t }); }
@@ -671,7 +672,7 @@
   window.JamMD.raid(function alexA(K, n) {
     const { T, add, S, glowM, lit, eyeM, anims, ph, r } = K;
     const iron = (c, o) => S(c, Object.assign({ metalness: 0.7, roughness: 0.32 }, o || {})), dk = () => iron(0x2e3036);
-    if (/^(초고성능 )?폭탄$|^폭뢰$/.test(n)) return bomb(K, r / 8 * (/초고성능/.test(n) ? 1.3 : 0.9), /초고성능/.test(n));
+    if (/^(초고성능 )?폭탄$|^폭뢰$/.test(n)) return bomb(K, Math.max(r, MINR) / 8 * (/초고성능/.test(n) ? 1.3 : 0.9), /초고성능/.test(n));
     // 파우스트: 쪼그만 강철 인형 · 집게 팔 · 굵은 다리 · 외눈 바이저 (최종형 · 완전무장 · 네오 = 더 크고 무장)
     if (/파우스트|faust/i.test(n)) { const big = /최종형|완전무장|네오/.test(n), k = r / 10 * (big ? 1.35 : 1.15), m = iron(/최종형/.test(n) ? 0x8a2a2a : /완전무장/.test(n) ? 0x5a6a8a : 0xa04a2a), d = dk(), gl = glowM(0xffe040, 0.95);
       const bd = add(new T.SphereGeometry(4 * k, 16, 12), m, 0, 9 * k, 0); bd.scale.set(1.1, 1, 0.9); add(new T.CylinderGeometry(4.3 * k, 4.3 * k, 0.8 * k, 16), d, 0, 8.4 * k, 0);
@@ -1607,7 +1608,7 @@
   // ═════════ 전장 물체 공용 모양 (신생·창천·홍련 모든 던전·토벌전·레이드 조사 → 이름표 OBJ)
   // 위 레이드별 모형에 안 걸린 이름만 여기서 정확히(^이름$) 잡음. s = 플레이어 키 기준 배수, c = 색
   function objShape(K, a, c, s, o) {
-    const { T, add, S, glowM, anims, ph, noSh, lit, eyeM } = K, k = K.r / 8 * s, op = o || {};
+    const { T, add, S, glowM, anims, ph, noSh, lit, eyeM } = K, k = (a === 'orb' || a === 'bomb' ? Math.max(K.r, MINR) : K.r) / 8 * s, op = o || {}; // 구슬 · 폭탄은 r 이 작아도 점처럼 안 보이게 최소 크기
     const H = 8 * k, b = grp(K, 0, 0, 0), spin = (q, v) => anims.push(t => { q.rotation.y = t * v + ph; }), hov = (q, y0, amp, sp) => anims.push(t => { q.position.y = y0 + Math.sin(t * (sp || 2) + ph) * amp; });
     const glass = (cc, opa) => new T.MeshStandardMaterial({ color: cc, emissive: cc, emissiveIntensity: 0.45, roughness: 0.1, metalness: 0.2, transparent: true, opacity: opa == null ? 0.85 : opa, depthWrite: (opa == null ? 0.85 : opa) > 0.7 });
     const disc = (R, cc, opa, y) => { const d = noSh(add(new T.CircleGeometry(R, 32), glowM(cc, opa), 0, y || 0.3, 0)); d.rotation.x = -Math.PI / 2; return d; };
