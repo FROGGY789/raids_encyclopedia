@@ -403,6 +403,48 @@ html.jh-on .rv-fab{display:none}
 .rv .dgrid.small article.duty h4{font-size:16px}
 .rv article.duty .stat{align-self:flex-start;margin:4px 0 0;padding:8px 12px;background:#fff;border-radius:14px;box-shadow:0 6px 16px -10px rgba(40,30,70,.35);font-size:12.5px;color:#5b6070;font-weight:600}.rv article.duty .stat b{display:inline;font-size:20px;font-weight:900;letter-spacing:-.03em;color:var(--ac);margin:0 1px}
 .rv article.duty.sqc{container-type:inline-size}
+.dgrid:has(>.sqn){grid-template-columns:repeat(auto-fill,minmax(min(460px,100%),1fr))}
+.rv article.duty.sqn{padding:0;display:flex;flex-direction:column;background:#fff;border-radius:26px;container-type:inline-size}
+.rv article.duty.sqn>.dtop{display:flex;flex-direction:column;gap:0;border-radius:26px 26px 0 0}
+.rv article.duty.sqn .sqn-ban{position:relative;height:150px;background:linear-gradient(135deg,var(--ac),#221d3d) center 40%/cover no-repeat;border-radius:26px 26px 0 0;overflow:hidden}
+.rv article.duty.sqn .sqn-ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 28%,rgba(18,14,42,.82));pointer-events:none}
+.rv article.duty.sqn .sqn-ban header{position:absolute;left:16px;right:16px;top:14px;z-index:1;padding-right:30px}
+.rv article.duty.sqn .badge,.rv article.duty.sqn .when{display:inline-flex;align-items:center;justify-content:center;height:24px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.88);color:#3b3170;font-size:12px;font-weight:800;line-height:1;box-shadow:none;white-space:nowrap}
+.rv article.duty.sqn .badge{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rv article.duty.sqn .sqn-ban h4{position:absolute;left:18px;right:18px;bottom:14px;z-index:1;margin:0;color:#fff;font-size:22px;font-weight:900;letter-spacing:-.02em;line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.rv article.duty.sqn .sqs{margin:16px 16px 0;width:auto;background:#f6f5fb;box-shadow:none;border-radius:16px}
+.rv article.duty.sqn .sqs>span{padding:10px 4px;gap:3px}
+.rv article.duty.sqn .sqs small{font-size:11.5px}
+.rv article.duty.sqn .sqs b{font-size:clamp(15px,4.2cqi,20px)}
+.rv article.duty.sqn .sqs b.k{color:#1f8a55}
+.rv article.duty.sqn .sqn-days{margin:12px 16px 0}
+.rv article.duty.sqn .sqn-dt{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;height:40px;padding:0 14px;border-radius:14px;background:#fafafe;border:1px solid #efeef7;transition:background .2s,border-color .2s}
+.rv article.duty.sqn .sqn-dt:hover{background:#f1effc;border-color:#dcd8f3}
+.rv article.duty.sqn .sqn-dt:focus-visible,.rv article.duty.sqn .sqn-day:focus-visible,.rv article.duty.sqn .sqn-go:focus-visible{outline:2px solid #2a241d;outline-offset:2px}
+.rv article.duty.sqn .sqn-dt b{font-size:13.5px;font-weight:900;color:#1f1b2d}
+.rv article.duty.sqn .sqn-dt span{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#7a7690;font-variant-numeric:tabular-nums}
+.rv article.duty.sqn .sqn-dt i{font-style:normal;font-size:11px;line-height:1;transition:transform .25s}
+.rv article.duty.sqn .sqn-dt[aria-expanded=true] i{transform:rotate(180deg)}
+.rv article.duty.sqn .sqn-dl{display:grid;gap:6px;margin-top:6px;max-height:340px;overflow:auto;animation:sqnIn .25s ease both}
+.rv article.duty.sqn .sqn-dl[hidden]{display:none}
+@keyframes sqnIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.rv article.duty.sqn .sqn-day{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:96px minmax(0,1fr) 62px 12px;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;background:#fafafe;border:1px solid #efeef7;transition:background .2s,border-color .2s}
+.rv article.duty.sqn .sqn-day:hover{background:#f1effc;border-color:#dcd8f3}
+.rv article.duty.sqn .sqn-day .dn{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rv article.duty.sqn .sqn-day .dn b{font-size:13px;font-weight:900;color:#1f1b2d;white-space:nowrap}
+.rv article.duty.sqn .sqn-day .dn small,.rv article.duty.sqn .sqn-day .dm small{font-size:11.5px;font-weight:700;color:#7a7690;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.rv article.duty.sqn .sqn-day .dm{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rv article.duty.sqn .sqn-day .bar{display:block;position:relative;height:9px;border-radius:999px;background:#ebe9f5;overflow:hidden}
+.rv article.duty.sqn .sqn-day .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#8b7cf6,#4b3bd6)}
+.rv article.duty.sqn .sqn-day.k .bar i{background:linear-gradient(90deg,#4cc38a,#1f8a55)}
+.rv article.duty.sqn .sqn-day .dv{text-align:right;font-size:15px;font-weight:900;color:#2f3a8f;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rv article.duty.sqn .sqn-day.k .dv{color:#1f8a55}
+.rv article.duty.sqn .sqn-day .da{color:#b3afc8;font-weight:900;text-align:center}
+.rv article.duty.sqn .sqf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 16px 16px}
+.rv article.duty.sqn .sqn-go{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 16px;border-radius:999px;background:#221d3d;color:#fff;font-size:13px;font-weight:800;line-height:1;white-space:nowrap;transition:background .2s}
+.rv article.duty.sqn .sqn-go:hover{background:#3b3170}
+.rv article.duty.sqn .sq-fb{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 11px;margin-left:auto;border-radius:999px;font-size:12px;font-weight:800;line-height:1;color:#6b6f7c;background:#f1f0f6;white-space:nowrap}
+.rv article.duty.sqn .sq-fb.ok{color:#1f8a55;background:#e6f6ee}
 .rv article.duty.sqc header{flex-direction:row!important;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:12px;min-width:0;max-width:100%;padding-right:28px;box-sizing:border-box}
 .rv article.duty.sqc .badge{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(10px,2.6cqi,11.5px)}
 .rv article.duty.sqc .when{flex:none;white-space:nowrap;font-size:clamp(10px,2.7cqi,12px);padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.5);line-height:1.3;font-variant-numeric:tabular-nums}

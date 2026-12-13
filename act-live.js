@@ -1126,27 +1126,36 @@
     const CARDS = [...CM.values()].map(C => { const { ids, R } = sqReels(C.es);
       return Object.assign(C, { ids, R, last: ids.length ? ids[0].start || 0 : Math.max(...C.es.map(e => e.k || 0)) }); }).sort((a, b) => b.last - a.last);
     const bestOf = A => A.some(x => x.kill) ? '클리어' : (() => { const v = A.map(x => x.pct).filter(x => x != null); return v.length ? Math.min(...v) + '%' : '-'; })();
-    const openC = (C, ri) => { const ids = C.ids; if (!ids.length) return; const gn = gName(C.g), R = C.R, d0 = R.length && R[0][0].start ? dayOf(R[0][0].start) : '', d1 = R.length && R[R.length - 1][0].start ? dayOf(R[R.length - 1][0].start) : '';
-      const pick = ri != null && R[ri] ? R[ri][R[ri].length - 1] : ids[0];
+    const openC = (C, ri, pt) => { const ids = C.ids; if (!ids.length) return; const gn = gName(C.g), R = C.R, d0 = R.length && R[0][0].start ? dayOf(R[0][0].start) : '', d1 = R.length && R[R.length - 1][0].start ? dayOf(R[R.length - 1][0].start) : '';
+      const pick = pt || (ri != null && R[ri] ? R[ri][R[ri].length - 1] : ids[0]);
       S.tries = { zone: C.zone, list: ids, sq: C.key, sqName: `${gn ? gn + ' · ' : ''}${C.zone}`, sqGn: gn || '공격대 기록', sqDay: d0 === d1 ? d0 : `${d0} ~ ${d1}`, sqRange: `${R.length}릴 · ${ids.length}트` };
-      S.tries._rk = ids; S.tries.ril = ri != null && R.length >= 2 ? ri : null; if (AU()) AU().setCtx(C.g || null); go(pick.id, pick.m, ''); };
+      S.tries._rk = ids; S.tries.ril = !pt && ri != null && R.length >= 2 ? ri : null; if (AU()) AU().setCtx(C.g || null); go(pick.id, pick.m, ''); };
     if (dv !== 'diary') CARDS.forEach(C => {
       const ids = C.ids, R = C.R, kills = ids.filter(x => x.kill).length, best = bestOf(ids);
       const kind = zoneKind(C.zone), zi = window.JamZoneImg && window.JamZoneImg(C.zone), gn = gName(C.g);
       const d0 = R.length && R[0][0].start ? dayOf(R[0][0].start) : (C.es[C.es.length - 1].day || ''), d1 = R.length && R[R.length - 1][0].start ? dayOf(R[R.length - 1][0].start) : (C.es[0].day || '');
-      const c = document.createElement('article'); c.className = 'duty sqc t-' + kind; c.style.position = 'relative'; if (zi) { c.classList.add('hasimg'); if (window.JamTint) window.JamTint(c, zi); }
-      c.innerHTML = `<button type="button" class="dtop">${zi ? `<div class="dimg" style="background-image:url('${zi}')"></div>` : ''}<header><span class="badge">⭐ ${esc(gn || '공대 없음')}</span><span class="when">${C.es.some(e => e.pend) ? '<span title="저장소에 아직 저장 못 함 · 이 PC에만 있음 · 자동으로 다시 저장해요">⏳ 저장 대기 · </span>' : ''}${esc(d0 === d1 ? d0 : d0 + ' ~ ' + d1)}</span></header><h4>${esc(C.zone)}</h4>
-        <div class="sqs"><span><small>릴</small><b>${R.length || C.es.length}릴</b></span><span><small>트라이</small><b>${ids.length}트</b></span><span><small>클리어</small><b>${kills}번</b></span><span><small>${kills ? '결과' : '최고 기록'}</small><b>${esc(best)}</b></span></div><span class="sqf"><span class="more2">가장 최근 트라이 열기 →</span></span></button>
-        ${R.length >= 2 ? `<div class="dbody"><div class="sq-rils" role="group" aria-label="릴 골라 열기">${R.map((g, i) => `${i ? '<i aria-hidden="true">›</i>' : ''}<button type="button" data-ri="${i}" title="${g[0].start ? esc(new Date(g[0].start).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })) : ''} · ${g.length}트 · 그 릴 마지막 트라이 열기"${g.some(x => x.kill) ? ' class="k"' : ''}><small>${i + 1}릴</small>${esc(bestOf(g))}</button>`).join('')}</div></div>` : ''}`
+      // 일차(4시간 넘게 쉬면 다음 일차) 묶음 · 안쪽 화면 「공략 N일차」와 같은 기준
+      const DG = []; { let pv = null; ids.slice().reverse().forEach(x => { if (newSortie(pv, x)) DG.push([]); DG[DG.length - 1].push(x); pv = x; }); }
+      const dayRow = (g, i) => { let rn = 0, pv = null; g.forEach(x => { if (newReel(pv, x)) rn++; pv = x; });
+        const k = g.filter(x => x.kill).length, v = g.map(x => x.pct).filter(x => x != null), b = v.length ? Math.min(...v) : null, w = k ? 100 : b == null ? 0 : Math.max(2, 100 - b);
+        const d = g[0].start ? (t => `${t.getMonth() + 1}/${t.getDate()} (${'일월화수목금토'[t.getDay()]})`)(new Date(g[0].start)) : '';
+        return `<button type="button" class="sqn-day${k ? ' k' : ''}" data-di="${i}" title="그 일차 마지막 트라이 열기"><span class="dn"><b>${dayLab(i + 1)}</b><small>${esc(d)}</small></span><span class="dm"><span class="bar"><i style="width:${w}%"></i></span><small>${g.length}트 · ${rn}릴${k ? ` · ${k}번 클리어` : b != null ? ` · 최고 ${b}%` : ''}</small></span><span class="dv">${k ? '클리어' : b != null ? b + '%' : '-'}</span><span class="da" aria-hidden="true">›</span></button>`; };
+      const c = document.createElement('article'); c.className = 'duty sqn t-' + kind; c.style.position = 'relative'; if (zi && window.JamTint) window.JamTint(c, zi);
+      c.innerHTML = `<button type="button" class="dtop"><div class="sqn-ban"${zi ? ` style="background-image:url('${zi}')"` : ''}><header><span class="badge">⭐ ${esc(gn || '공대 없음')}</span><span class="when">${C.es.some(e => e.pend) ? '<span title="저장소에 아직 저장 못 함 · 이 PC에만 있음 · 자동으로 다시 저장해요">⏳ 저장 대기 · </span>' : ''}${esc(d0 === d1 ? d0 : d0 + ' ~ ' + d1)}</span></header><h4>${esc(C.zone)}</h4></div>
+        <div class="sqs"><span><small>공략</small><b>${DG.length || 1}일</b></span><span><small>트라이</small><b>${ids.length}트</b></span><span><small>클리어</small><b${kills ? ' class="k"' : ''}>${kills}번</b></span><span><small>${kills ? '결과' : '최고 기록'}</small><b${kills ? ' class="k"' : ''}>${esc(best)}</b></span></div></button>
+        ${DG.length ? `<div class="sqn-days"><button type="button" class="sqn-dt" aria-expanded="false"><b>일차별 진도</b><span>${DG.length}일 · ${ids.length}트<i aria-hidden="true">▾</i></span></button><div class="sqn-dl" hidden>${DG.map(dayRow).join('')}</div></div>` : ''}
+        <div class="sqf"><button type="button" class="sqn-go">가장 최근 트라이 열기 →</button></div>`
         + (adm ? `<button type="button" class="sq-del" title="이 던전 기록을 공격대에서 빼기" aria-label="공격대에서 빼기" style="position:absolute;top:8px;right:8px;z-index:3;width:24px;height:24px;border:0;border-radius:50%;background:rgba(255,255,255,.75);color:#555;font:inherit;font-size:13px;line-height:24px;padding:0;cursor:pointer;opacity:.55;transition:opacity .2s">✕</button>` : '');
       watchTitle(c);
       c.querySelector('.dtop').addEventListener('click', () => openC(C));
-      c.querySelectorAll('.sq-rils [data-ri]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); openC(C, +b.dataset.ri); }));
+      c.querySelector('.sqn-go').addEventListener('click', () => openC(C));
+      { const t = c.querySelector('.sqn-dt'), l = c.querySelector('.sqn-dl'); if (t) t.addEventListener('click', () => { const o = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', o); l.hidden = !o; }); }
+      c.querySelectorAll('.sqn-day').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); const g = DG[+b.dataset.di]; if (g && g.length) openC(C, null, g[g.length - 1]); }));
       { const d = c.querySelector('.sq-del'); if (d) { d.addEventListener('mouseenter', () => d.style.opacity = '1'); d.addEventListener('mouseleave', () => d.style.opacity = '.55'); d.addEventListener('click', async ev => { ev.stopPropagation(); if (!await JamUI.confirm(`${gn ? gn + ' · ' : ''}${C.zone}\n이 던전 기록(${R.length}릴 · ${ids.length}트)을 공격대에서 뺄까?\nACT 기록 자체는 그대로 남아.`, { ok: '빼기' })) return; sqSave({ del: C.es.map(e => e.k) }).then(redraw); }); } }
       grid.appendChild(c);
       // 파티 피드백 미리 계산 (안 눌러도 뒤에서 하나씩) · 카드 아래 작은 표시
       if (window.JamFB && window.JamFB.warm && ids.length) { const st = document.createElement('span'); st.className = 'sq-fb'; (c.querySelector('.sqf') || c).appendChild(st);
-        window.JamFB.warm(ids, (k, n) => { st.textContent = k >= n ? '✓' : `${k}/${n}`; st.title = k >= n ? '파티 피드백 준비됨' : '파티 피드백 미리 계산 중'; st.classList.toggle('ok', k >= n); }); }
+        window.JamFB.warm(ids, (k, n) => { st.textContent = k >= n ? '✔ 파티 피드백 준비됨' : `피드백 계산 중 ${k}/${n}`; st.title = k >= n ? '파티 피드백 준비됨' : '파티 피드백 미리 계산 중'; st.classList.toggle('ok', k >= n); }); }
     });
     el.innerHTML = ''; el.appendChild(box);
   }
