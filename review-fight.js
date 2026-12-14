@@ -224,7 +224,8 @@
 .jf .rbar{height:8px;border-radius:99px;background:#eef0f6;margin-top:10px;overflow:hidden}.jf .rbar u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f0687c,#d6334b)}
 .jf .rchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.jf .rchips span{background:#f4f6fb;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:#4d5568}.jf .rchips b{color:#1b1420}
 .jf .story h2{margin:2px 0 8px;font-size:clamp(19px,2vw,25px);line-height:1.3;letter-spacing:-.03em}.jf .story p{margin:0;color:#4d5568;font-size:14px;line-height:1.6}
-.jf .chain{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .chain span{background:#fff;border-radius:12px;padding:calc(7px + .14em) 11px;line-height:normal;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #3a2a5a55}.jf .chain b{color:#e5484d}
+.jf .chain{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .chain span{display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;height:32px;background:#fff;border-radius:12px;padding:2.5px 11px 0;line-height:1;font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:0 4px 14px -8px #3a2a5a55}
+.jf .chain b{line-height:1}.jf .chain b{color:#e5484d}
 .jf .pleg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.jf .pleg button{display:inline-flex;align-items:center;gap:6px;font-size:12.5px!important;font-weight:800!important;padding:5px 10px!important;border-radius:999px!important;background:#fff!important;border:1px solid #eef0f6!important;color:#1b1420!important}
 .jf .pleg button[aria-pressed=true]{outline:2px solid #1b1420}.jf .pleg i,.jf i.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
 .jf .pgr polyline{transition:opacity .15s,stroke-width .15s}
@@ -313,6 +314,7 @@
 .jf .whip .wlead{margin:0 0 12px;font-size:15px;line-height:1.6;max-width:900px}
 .jf .whip .wline{margin:8px 0 12px}.jf .whip .wline svg{width:100%;height:34px;display:block}.jf .whip .wax{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub,#6f6c78)}
 .jf .whip .wtab{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 10px}.jf .whip .wtab td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,#d6113f 18%,transparent)}.jf .whip .wtab td:first-child{font-weight:800;white-space:nowrap}
+.jf .whip .wtab td:nth-child(2){white-space:nowrap;word-break:keep-all}
 .jf .whip .wsub{display:block;margin-top:6px;font-size:14px}
 .jf .whip .wtodo{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--bg,#f6f5f8)}.jf .whip .wtodo b{font-size:14px}.jf .whip .wtodo ol{margin:6px 0 0;padding-left:20px}.jf .whip .wtodo li{margin:4px 0;font-size:14px;line-height:1.55}
 .jf .whip .wrest{margin:10px 0 0}
@@ -618,7 +620,7 @@
     S.el.querySelectorAll('[data-gph]').forEach(b => b.addEventListener('click', () => { const G = gdSet(S), ph = G.set.PH[+b.dataset.gph], ci = (ph.cards || []).findIndex(c => c.d); if (ci < 0) return; const c = ph.cards[ci]; window.JamNoteLink.open3d({ set: G.set, ph, ci, card: c, title: gdTxt(c.h) }); }));
     S.el.querySelectorAll('[data-g3]').forEach(b => b.addEventListener('click', () => { const G = gdSet(S), [pi, ci] = b.dataset.g3.split(':').map(Number), ph = G.set.PH[pi], c = ph.cards[ci]; window.JamNoteLink.open3d({ set: G.set, ph, ci, card: c, title: gdTxt(c.h) }); }));
     S.el.querySelectorAll('[data-gopen]').forEach(b => b.addEventListener('click', () => window.JamNoteLink.open(gdSet(S).r)));
-    if (S.tab === 'rp' && window.JamReplay) { if (!S.dc && !S.dcBusy && S.deaths.length) loadDC(S).then(() => { if (S.tab === 'rp') render(S); }); S._rpOff = window.JamReplay.mount(S.el.querySelector('.rp-host'), S.opt.replay, { zone: zoneOf(S), t0: S.rpT || 0, onTime: t => { S.rpT = t; }, causes: S.dc && !S.dc.err ? S.dc.D.map(x => ({ t: x.d.t, id: x.id, name: x.name, why: x.why, sk: x.kb ? abName(S, x.kb.g) : x.d.by })) : null }); }
+    if (S.tab === 'rp' && window.JamReplay) { if (!S.dc && !S.dcBusy && S.deaths.length) loadDC(S).then(() => { if (S.tab === 'rp') render(S); }); S._rpOff = window.JamReplay.mount(S.el.querySelector('.rp-host'), S.opt.replay, { zone: zoneOf(S), t0: S.rpT || 0, onTime: t => { S.rpT = t; }, causes: S.dc && !S.dc.err ? S.dc.D.map(x => ({ t: x.d.t, id: x.id, name: x.name, why: String(x.s || x.why || '').replace(/\s*\(감점 없음\)/g, ''), sk: x.kb ? abName(S, x.kb.g) : x.d.by })) : null }); }
     S.el.querySelectorAll('[data-rp]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (window.JamFB && window.JamFB.popReplay && S.opt.replay) { window.JamFB.popReplay(S.opt.replay, +b.dataset.rp, zoneOf(S)); return; } S.rpT = Math.max(0, +b.dataset.rp - 6000); S.tab = 'rp'; render(S); }));
     hidePP(S, S.el);
     S.el.querySelectorAll('[data-pp]').forEach(tr => tr.addEventListener('click', () => { if (S.mode === 'party') { S.mode = 'coach'; S.tab = 'sum'; } pick(S, +tr.dataset.pp); }));
@@ -2127,7 +2129,7 @@
    *   8 / 3: 분석 순서로 남의 점수가 바뀌던 것 · 전멸 시작 사망 · 전멸 뒤 피격 · 기믹 실수 사건 단위 · 모든 화면 같은 경로
    *   9 / 4: 새 점수 체계(실행 60% + 기믹 40% · 역할별 실행 비중 · 힐러 파티 지원 · 디버프 대상자 폭발 · 정석 디버프 · 배운 쿨기 0회 · 전체 시간 DPS)
    *   12: 대상 지정 기믹에 여럿이 맞았을 때 자리 기록(누가 다가갔나)과 공략 기준으로 실수한 사람을 정함 */
-  const SCORE_V = 13, SUM_V = 4;
+  const SCORE_V = 14, SUM_V = 4;
   const scAll = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '{}'); } catch (e) { return {}; } };
   const scGet = () => { const m = scAll(), o = {}; Object.keys(m).forEach(k => { if (m[k] && (m[k].v || 0) >= SUM_V) o[k] = m[k]; }); return o; };
   const scPut = x => { try { const m = scGet(); m[x.id] = x; localStorage.setItem(SC_KEY, JSON.stringify(m)); } catch (e) {} pushLater(); };

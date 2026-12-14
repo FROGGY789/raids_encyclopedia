@@ -56,7 +56,7 @@ window.JAM_MECH_DB = {"대미궁바하무트:침공편(4)":{"흉조의 강하":[
   // 조사한 기술표(한섭·일섭·글섭 자료 교차 확인) — 던전 이름 → { 기술 이름: [성격, 대상 규칙, 설명, 실수 기준] } · 아래 DB 블록은 tools 로 만듦
   const DB = window.JAM_MECH_DB || {};
   const zn = z => String(z || '').replace(/\s+/g, '');
-  const dbOf = (zone, n) => { const z = zn(zone), t = DB[z] || null; const r = t && t[nm(n)]; return r ? { k: r[0], who: r[1] || '', why: r[2] || '', miss: r[3] || '', conf: r[4] || 'mid', cnt: r[5] || 1, many: !!r[6], src: 'db' } : null; };
+  const dbOf = (zone, n) => { const z = zn(zone), t = DB[z] || null; const r = t && t[nm(n)]; return r ? { k: r[0], who: r[1] || '', why: r[2] || '', miss: r[3] || '', conf: r[4] || 'mid', cnt: r[5] || 1, many: !!r[6] || (r[0] === 'avoid' && r[4] === 'high'), src: 'db' } : null; };
   const rule = (zone, n) => { const r = R.find(r => r.z.test(String(zone || '')) && r.n.test(nm(n))); return r ? Object.assign({ src: 'rule' }, r) : dbOf(zone, n); };
   const WHO = { farthest: '제일 먼 사람', nearest: '제일 가까운 사람', marker: '징 받은 사람', random: '무작위 한 명', tank: '탱커', healer: '힐러', dps: '딜러', enmity2: '적대 2위', other: '정해진 사람' };
 

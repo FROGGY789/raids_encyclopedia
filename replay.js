@@ -155,6 +155,13 @@
 .jrp.fsm .rpl.rc .p:not(:has(.ji))>i{display:grid}
 .jrp.fsm .ev,.jrp.fsm .ghostnote{display:none}
 .jrp.fsm .ctl{position:absolute;z-index:8;left:20px;right:20px;bottom:16px;margin:0!important;border-radius:18px;transition:opacity .3s}
+.jrp.ctlh:not(.fsm)>div{position:relative;overflow:hidden;border-radius:18px}
+.jrp.ctlh:not(.fsm) .ctl{position:absolute;z-index:8;left:12px;right:12px;bottom:10px;margin:0!important;border-radius:16px;transform:translateY(calc(100% + 14px));opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.jrp.ctlh.ctlon:not(.fsm) .ctl{transform:none;opacity:1}
+.jrp.ctlh .dban{transition:bottom .35s cubic-bezier(.2,.8,.2,1),opacity .2s}.jrp.ctlh.ctlon:not(.fsm) .dban{bottom:calc(var(--ctlh,110px) + 20px)}
+.jrp.ctlh:not(.fsm)>div::after{content:"";position:absolute;z-index:7;left:50%;bottom:7px;width:46px;height:4px;border-radius:2px;background:rgba(255,255,255,.45);box-shadow:0 0 0 1px rgba(0,0,0,.12);transform:translateX(-50%);pointer-events:none;transition:opacity .25s}
+.jrp.ctlh.ctlon:not(.fsm)>div::after{opacity:0}
+@media (hover:none){.jrp.ctlh:not(.fsm) .ctl{position:static;transform:none;opacity:1;margin-top:10px!important}.jrp.ctlh:not(.fsm)>div{overflow:visible}.jrp.ctlh:not(.fsm)>div::after{display:none}}
 .jrp.fsm .dban{left:20px;bottom:180px;transform:none;max-width:420px;text-align:left}
 .jrp.fsm .hud,.jrp.fsm .nowc,.jrp.fsm .rpl,.jrp.fsm .stl{transition:opacity .35s}
 .jrp.fsm.idle .hud,.jrp.fsm.idle .nowc,.jrp.fsm.idle .rpl,.jrp.fsm.idle .stl,.jrp.fsm.idle .ctl{opacity:.28}
@@ -176,16 +183,16 @@
   const LB = n => window.JamNoteLink && window.JamNoteLink.label ? window.JamNoteLink.label(n) : n;
   /* 게임 데이터(Action 시트)의 장판 모양·크기: CastType · EffectRange · XAxisModifier · Omen(부채꼴 각도)
    * 기술 번호마다 한 번 받아서 이 브라우저에 저장. 못 받으면 위 이름 표로 */
-  const GEO_KEY = 'jamkeon.actGeo.v1';
+  const GEO_KEY = 'jamkeon.actGeo.v2'; try { localStorage.removeItem('jamkeon.actGeo.v1'); } catch (e) { } // v1: 받기 실패도 「모양 없음」으로 굳어 장판이 사라지던 저장값 → 버림
   let GEO = {}; try { GEO = JSON.parse(localStorage.getItem(GEO_KEY) || '{}') || {}; } catch (e) { GEO = {}; }
   const geoWait = new Set();
   function geoLoad(ids, done) {
     const need = [...new Set(ids.map(x => typeof x === 'number' ? x : parseInt(x, 16)).filter(x => x > 0 && !(x in GEO) && !geoWait.has(x)))]; if (!need.length) return;
     need.forEach(x => geoWait.add(x));
     const chunks = []; for (let i = 0; i < need.length; i += 80) chunks.push(need.slice(i, i + 80));
-    Promise.all(chunks.map(c => fetch(`https://v2.xivapi.com/api/sheet/Action?rows=${c.join(',')}&fields=CastType,EffectRange,XAxisModifier,Omen.Path`).then(r => r.ok ? r.json() : { rows: [] }).catch(() => ({ rows: [] }))))
+    Promise.all(chunks.map(c => fetch(`https://v2.xivapi.com/api/sheet/Action?rows=${c.join(',')}&fields=CastType,EffectRange,XAxisModifier,Omen.Path`).then(r => r.ok ? r.json() : { rows: [], bad: 1 }).catch(() => ({ rows: [], bad: 1 }))))
       .then(rs => { rs.forEach(r => (r.rows || []).forEach(x => { const f = x.fields || {}, om = (f.Omen && f.Omen.fields && f.Omen.fields.Path) || '', fan = /fan(\d{2,3})/.exec(om); GEO[x.row_id] = [f.CastType || 0, f.EffectRange || 0, f.XAxisModifier || 0, fan ? +fan[1] : 0, /sircle|donut/.test(om) ? 1 : 0]; }));
-        need.forEach(x => { if (!(x in GEO)) GEO[x] = null; geoWait.delete(x); }); try { localStorage.setItem(GEO_KEY, JSON.stringify(GEO)); } catch (e) { } if (done) done(); });
+        const okAll = rs.every(r => !r.bad); need.forEach(x => { if (!(x in GEO) && okAll) GEO[x] = null; geoWait.delete(x); }); /* 받기 실패는 저장하지 않음(다음에 다시 받음) */ try { localStorage.setItem(GEO_KEY, JSON.stringify(GEO)); } catch (e) { } if (done) done(); });
   }
   function geoShape(id) {
     const g = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)]; if (!g) return null;
@@ -316,6 +323,10 @@
         const r = n > 20 ? Math.ceil((m + 0.8) * 2) / 2 : prevR; gc.push({ t: ht, s: c ? c[0] : ht - 3000, e: c ? c[0] + (c[3] || 0) : ht, x: c ? c[4] : cx, y: c ? c[5] : cy, r0: prevR, r: Math.min(prevR, r) }); prevR = Math.min(prevR, r); }); }
     // 바닥에 남는 별조각(침공편 4 「운석 낙하」가 떨어진 자리): 골렘이 먹을 때(골렘이 3.5m 안에 옴)까지 계속 남음
     //  · 그 자리에서 2초 안에 골렘이 생기면 = 골렘이 나오는 초록 운석 → 골렘이 나오면 사라짐
+    // 메라시디아의 유령: 쓰러진 자리에 흰 장판(밟으면 「구속 가속」이 풀림) → 쓰러진 순간부터, 그 장판 위에서 구속 가속이 풀린 마지막 순간까지
+    const pud = (() => { const o = []; EN.filter(e => /메라시디아의 유령|ghost of meracydia/i.test(e.name || '')).forEach(e => { const P = pos[e.id] || [], q = P.find(z => z[4] === 0); if (!q) return;
+        const t0 = q[0] * 1000; let t1 = 0; PL.forEach(p => (p.dbf || []).forEach(d => { if (!/구속 가속|accelerat/i.test(d.n || '')) return; (d.b || []).forEach(b => { const e2 = b[1]; if (e2 < t0 || e2 > t0 + 30000) return; const pp = (pos[p.id] || []).reduce((a, z) => Math.abs(z[0] * 1000 - e2) < Math.abs((a ? a[0] : -1e9) * 1000 - e2) ? z : a, null); if (pp && Math.hypot(pp[1] - q[1], pp[2] - q[2]) < 4) t1 = Math.max(t1, e2); }); }));
+        o.push({ x: q[1], y: q[2], t0, t1: (t1 || t0 + 15000) + 1200 }); }); return o; })();
     const frag = (() => { const o = []; if (!/침공편\s*\(4\)|second coil.*turn 4/i.test(String((sum.zone && sum.zone.name) || ''))) return o;
       const G = EN.filter(e => /골렘|golem/i.test(e.name || ''));
       erS.forEach(r => { if (r[1] !== '운석 낙하' || r[3] == null) return; if (o.some(f => Math.abs(f.t0 - r[0]) < 1500 && Math.hypot(f.x - r[3], f.y - r[4]) < 1.5)) return;
@@ -334,7 +345,7 @@
       const ev = {}; (sum.ec || []).concat(sum.er || []).forEach(c => { const id = String(c[2]); if (!ids.has(id)) return; const m = M.find(x => x[0].test(c[1] || '')); if (m) (ev[id] = ev[id] || []).push([c[0], m[1]]); });
       const o = {}; Object.keys(ev).forEach(id => { const L = ev[id].sort((a, b) => a[0] - b[0]), seg = [[-1e12, L[0][1]]]; for (let i = 1; i < L.length; i++) if (L[i][1] !== L[i - 1][1]) seg.push([(L[i - 1][0] + L[i][0]) / 2, L[i][1]]); o[id] = seg; });
       return Object.keys(o).length ? o : null; })();
-    return { gcl, gc, agg, aggX, agMainNm, land, pos, PL, EN, boss, cx, cy, R, frag, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: (sum.mk || []).map(q => { const id = String(q[1]), T0 = q[0]; let hit = null; // 징의 뜻 = 그 사람에게 몇 초 안에 날아오는 기술
+    return { pud, gcl, gc, agg, aggX, agMainNm, land, pos, PL, EN, boss, cx, cy, R, frag, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: (sum.mk || []).map(q => { const id = String(q[1]), T0 = q[0]; let hit = null; // 징의 뜻 = 그 사람에게 몇 초 안에 날아오는 기술
       for (const c of ecS) { if (c[0] < T0 - 500) continue; if (c[0] > T0 + 9000) break; if (String(c[7] || '') === id && c[3]) { hit = { t: c[0] + c[3], n: c[1] }; break; } }
       const mkSet = new Set((sum.mk || []).filter(o => Math.abs(o[0] - T0) < 1500).map(o => String(o[1])));
       // 징 안 받은 사람도 같이 맞은 기술(전체 공격·장판)은 징의 뜻이 아님
@@ -465,6 +476,12 @@
     const fsB = el.querySelector('.fsb');
     { const rb = el.querySelector('.rcb'), rp = el.querySelector('.rpl'); rb.addEventListener('click', () => { rp.classList.toggle('rc'); rb.textContent = rp.classList.contains('rc') ? '펴기 ›' : '‹ 접기'; setTimeout(() => rb.blur(), 0); }); }
     // 전체보기: 마우스를 안 움직이면 떠 있는 카드들이 흐려짐
+    // 회초리 전투 화면: 재생바는 평소 아래로 숨김 · 마우스를 아래쪽으로 내리면(또는 재생바에 올리면) 올라옴
+    if (jrp.closest('.jf')) { const box = jrp.firstElementChild, ctl = jrp.querySelector('.ctl'); jrp.classList.add('ctlh'); let hT = 0;
+      const on = v => { clearTimeout(hT); if (v) { jrp.style.setProperty('--ctlh', ctl.offsetHeight + 'px'); jrp.classList.add('ctlon'); } else hT = setTimeout(() => { if (!ctl.matches(':hover,:focus-within')) jrp.classList.remove('ctlon'); }, 700); };
+      box.addEventListener('mousemove', e => { const r = box.getBoundingClientRect(); on(e.clientY > r.bottom - Math.max(110, ctl.offsetHeight + 30)); });
+      box.addEventListener('mouseleave', () => on(false)); ctl.addEventListener('focusin', () => on(true)); ctl.addEventListener('focusout', () => on(false));
+      on(true); on(false); }
     { let idT = 0; const wake = () => { jrp.classList.remove('idle'); clearTimeout(idT); idT = setTimeout(() => { if (jrp.classList.contains('fsm')) jrp.classList.add('idle'); }, 2500); }; jrp.addEventListener('mousemove', wake); jrp.addEventListener('pointerdown', wake); }
     { const ob = el.querySelector('.oldre'); if (ob) { const fi = () => document.querySelector('.af-re input[type=file]'); ob.addEventListener('click', () => { const f = fi(); if (isFs()) fsB.click(); if (f) f.click(); else alert('전투 화면 맨 아래 「🔁 이 판만 다시 해석」에서 그 날 ACT 로그 파일을 골라 주세요.'); }); } }
     // 3D 보기: 같은 장면 데이터(SC)를 replay3d.js 로 넘김
@@ -652,6 +669,9 @@
       // 하늘에서 떨어지는 공격: 맞기 1.1초 전부터 위에서 떨어지는 모습(그림자가 점점 커짐) — 시전바 없는 운석 낙하·유성 폭풍·강하도 포함
       SC.fall = []; SC.imp = [];
       // 바닥에 남은 별조각: 골렘이 먹을 때까지 그 자리에 돌로 남음 (2초 동안 서서히 나타남 · 먹히기 직전 깜빡임)
+      SC.pud = (D.pud || []).filter(f => t >= f.t0 && t < f.t1).map(f => ({ x: f.x, y: f.y, a: Math.min(1, (t - f.t0) / 500) * Math.min(1, (f.t1 - t) / 1200) }));
+      SC.pud.forEach(f => { const [sx, sy] = toS(f.x, f.y), rr = 3 * KK(); ctx.save(); ctx.globalAlpha = f.a; const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rr); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.75, 'rgba(235,240,255,.55)'); g.addColorStop(1, 'rgba(220,230,255,.15)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, rr, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); });
       SC.frag = (D.frag || []).filter(f => t >= f.t0 && t < f.t1).map(f => { let x = f.x, y = f.y, sc = 1, end = !f.eat && f.t1 - t < 1200 && f.t1 < D.dur - 100;
         // 먹히는 중: 0.9초 동안 골렘 쪽으로 빨려 들어가며 작아짐
         if (f.eat && t >= f.eat.t) { const k = Math.min(1, (t - f.eat.t) / 900), gp = at(D.pos[f.eat.g] || [], t); if (gp) { x += (gp[1] - x) * k * k; y += (gp[2] - y) * k * k; } sc = 1 - k * 0.85; }
@@ -665,7 +685,8 @@
         const spot = (n, sh, sx0, sy0, tg, th, src) => { const P = spot0(n, sh, sx0, sy0, tg, th, src); if (P && bigN(n)) P[2] = Math.max(P[2], 8); return P; }; // 전체가 맞는 낙하는 큰 덩어리
         const raidN = n => { const M = window.JAM_MECH; try { return !!(M && M.nature && M.nature(CURZ, n, {}).k === 'raid'); } catch (e) { return false; } };
         const bigN = n => { const M = window.JAM_MECH; if (!D.syn) return false; try { return !!(M && M.nature && M.nature(CURZ, n, {}).k === 'raid'); } catch (e) { return false; } };
-        const spot0 = (n, sh, sx0, sy0, tg, th, src) => { if (sh.k === 'c' || sh.k === 'tgt') { const p = sh.k === 'tgt' && tg ? posAt2(tg, th) : null; return p ? [p[0], p[1], sh.r] : [sx0, sy0, sh.r]; }
+        const spot0 = (n, sh, sx0, sy0, tg, th, src) => { if (/천지\s?붕괴|heavensfall/i.test(n) && /침공편\s*\(?4|turn 9/i.test(CURZ)) return [D.cx, D.cy, 4]; // 침공편 4 천지붕괴: 정가운데 막대 하나가 꿍
+          if (sh.k === 'c' || sh.k === 'tgt') { const p = sh.k === 'tgt' && tg ? posAt2(tg, th) : null; return p ? [p[0], p[1], sh.r] : [sx0, sy0, sh.r]; }
           // 전원이 맞는 낙하(침공편 4 천지 붕괴 등): 사람마다 떨어뜨리지 않고 떨어지는 지점 한 곳에 큰 덩어리 하나
           if (tg && !(D.boss && src === D.boss.id) && raidN(n)) return [sx0, sy0, 8];
           if (tg) { const p = posAt2(tg, th); if (p) return [p[0], p[1], /강하|dive/i.test(n) ? 5 : 3]; }
@@ -711,6 +732,9 @@
           for (const r of D.er) { if (r[0] > t) break; if (t - r[0] > 900 || !isC(r[1])) continue; const sh = shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]), bp = r[2] && r[2] !== '~' ? posAt2(r[2], r[0]) : null;
             rush(r[1], sh, bp ? bp[0] : r[3], bp ? bp[1] : r[4], r[5], r[0], r[2]); } }
         for (const r of D.er) { if (r[0] - t > 1100) break; if (t - r[0] > 1100 || !fallIn(r[1])) continue; const P0 = spot(r[1], shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]), r[3], r[4], r[6], r[0], r[2]); if (!P0) continue; if (r[0] > t) addF(r[1], P0, r[0] - t); else addI(r[1], P0, t - r[0]); } }
+      // 시전 기록 없이 바로 내려찍는 기술(달라가브 강하 등): 맞기 3초 전부터 시전바처럼 예고
+      for (const r of D.er) { if (r[0] - t > 3000) break; if (r[0] < t || !/달라가브 강하|dalamud dive/i.test(r[1])) continue; if (D.ec.some(c => c[1] === r[1] && Math.abs(c[0] + (c[3] || 0) - r[0]) < 2000)) continue;
+        const bk = r[1] + '@dive' + Math.round(r[0] / 1000); if (!bars.has(bk)) bars.set(bk, { n: r[1], s: r[0] - 3000, e: r[0], cnt: 1 }); }
       setCasts([...bars.values()].sort((a, b) => a.e - b.e).slice(0, 3));
       ctx.textAlign = 'center';
     }
