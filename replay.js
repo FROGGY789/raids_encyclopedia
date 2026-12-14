@@ -669,7 +669,7 @@
         ctx.globalAlpha = 1 - age / 900; fillZone(sh, x, y, r[5], 'hit', 1, age < 500 ? LB(r[1]) : '', false, { n: r[1], at: r[0], tg: r[6], syn: D.syn }); ctx.globalAlpha = 1;
       }
       // 하늘에서 떨어지는 공격: 맞기 1.1초 전부터 위에서 떨어지는 모습(그림자가 점점 커짐) — 시전바 없는 운석 낙하·유성 폭풍·강하도 포함
-      SC.fall = []; SC.imp = [];
+      SC.fall = []; SC.imp = []; SC.pil = [];
       // 바닥에 남은 별조각: 골렘이 먹을 때까지 그 자리에 돌로 남음 (2초 동안 서서히 나타남 · 먹히기 직전 깜빡임)
       SC.pud = (D.pud || []).filter(f => t >= f.t0 && t < f.t1).map(f => ({ x: f.x, y: f.y, a: Math.min(1, (t - f.t0) / 500) * Math.min(1, (f.t1 - t) / 1200) }));
       SC.pud.forEach(f => { const [sx, sy] = toS(f.x, f.y), rr = 3 * KK(); ctx.save(); ctx.globalAlpha = f.a; const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rr); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.75, 'rgba(235,240,255,.55)'); g.addColorStop(1, 'rgba(220,230,255,.15)');
@@ -716,6 +716,16 @@
           if (age < 350) { ctx.globalAlpha = 1 - age / 350; ctx.fillStyle = (L0 => L0.k === 'rock' ? '#ffc080' : L0.k === 'fire' ? '#ffe0a0' : L0.css(2))(lookOf(n)); ctx.beginPath(); ctx.arc(sx, sy, r0 * k * (.4 + age / 500), 0, 7); ctx.fill(); }
           for (let m = 0; m < 2; m++) { const ww = w * 1.4 - m * .2; if (ww <= 0 || ww >= 1) continue; ctx.globalAlpha = 1 - ww; ctx.strokeStyle = m ? '#ffd7a8' : '#ff8a3d'; ctx.lineWidth = (5 - m * 2) * U(); ctx.beginPath(); ctx.arc(sx, sy, r0 * k * (.6 + ww * 1.3), 0, 7); ctx.stroke(); }
           ctx.restore(); if (age < 300) SHK = Math.max(SHK, (300 - age) / 300 * Math.min(5, 1.5 + r0 * .4) * U()); };
+        // 침공편 4 천지붕괴: 정가운데 기둥이 한 번 꽂힘 → 열전자 폭발이 다 끝날 때까지 서 있다가 사라짐 (맞은 기록 두 줄 = 기둥 하나)
+        const HFR = /천지\s?붕괴|heavensfall/i, T9 = /침공편\s*\(?4|turn 9/i.test(CURZ);
+        if (T9 && !D._hf) { D._hf = []; for (const r of D.er) { if (!HFR.test(r[1])) continue; const g = D._hf[D._hf.length - 1]; if (g && r[0] - g.t0 < 8000) continue;
+            const bs = D.er.filter(q => /열전자 폭발|thermionic burst/i.test(q[1]) && q[0] > r[0] && q[0] - r[0] < 20000).map(q => q[0]); D._hf.push({ t0: r[0], t1: (bs.length ? Math.max(...bs) : r[0] + 3000) + 500 }); } }
+        const hfSkip = r => T9 && HFR.test(r[1]) && !(D._hf || []).some(g => g.t0 === r[0]);
+        if (T9) (D._hf || []).forEach(g => { if (t < g.t0 + 250 || t > g.t1) return; const fade = Math.min(1, (g.t1 - t) / 400), age = t - g.t0; SC.pil.push({ x: D.cx, y: D.cy, age, fade });
+          const [sx, sy] = toS(D.cx, D.cy), k = KK(), r0 = 2.2 * k; ctx.save(); ctx.globalAlpha = .9 * fade;
+          const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, r0 * 2.2); gr.addColorStop(0, 'rgba(232,226,255,.95)'); gr.addColorStop(.45, 'rgba(154,124,255,.7)'); gr.addColorStop(1, 'rgba(154,124,255,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, r0 * 2.2, 0, 7); ctx.fill();
+          ctx.fillStyle = '#f2eeff'; ctx.strokeStyle = '#7a5cf0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, r0, 0, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#4a37c0'; ctx.font = `900 ${11 * U()}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('기둥', sx, sy - r0 - 6 * U()); ctx.restore(); });
         for (const c of D.ec) { if (c[0] > t) break; const end = c[0] + (c[3] || 0), rem = end - t; if (!c[3] || rem <= 0 || rem > 1100 || !fallIn(c[1])) continue; const P0 = spot(c[1], shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]), c[4], c[5], c[7], end, c[2]); if (P0) addF(c[1], P0, rem); }
         // 돌진(고속 돌진 · 진홍 회오리 · 분신 돌진 …): 시전이 끝나는 순간(아무도 안 맞아도) 또는 맞는 순간, 시전자 잔상이 줄을 따라 내달리고 뒤로 빛줄기 — 3D도 같은 목록(SC.rush)을 씀
         { const M = window.JAM_MECH, seenR = [], isC = n => !!(M && M.fallKind && M.fallKind(CURZ, n) === 'charge');
@@ -733,7 +743,7 @@
             const sh = shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]), me = c[9] ? null : posAt2(c[2], end), x = me ? me[0] : c[4], y = me ? me[1] : c[5], hd = c[9] ? c[6] : me ? me[2] : c[6]; rush(c[1], sh, x, y, hd, end, c[2]); }
           for (const r of D.er) { if (r[0] > t) break; if (t - r[0] > 900 || !isC(r[1])) continue; const sh = shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]), bp = r[2] && r[2] !== '~' ? posAt2(r[2], r[0]) : null;
             rush(r[1], sh, bp ? bp[0] : r[3], bp ? bp[1] : r[4], r[5], r[0], r[2]); } }
-        for (const r of D.er) { if (r[0] - t > 1100) break; if (t - r[0] > 1100 || !fallIn(r[1])) continue; const P0 = spot(r[1], shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]), r[3], r[4], r[6], r[0], r[2]); if (!P0) continue; if (r[0] > t) addF(r[1], P0, r[0] - t); else addI(r[1], P0, t - r[0]); } }
+        for (const r of D.er) { if (r[0] - t > 1100) break; if (t - r[0] > 1100 || !fallIn(r[1]) || hfSkip(r)) continue; const P0 = spot(r[1], shapeOf(r[1], isHelper(r[2]), !!r[6], r[8]), r[3], r[4], r[6], r[0], r[2]); if (!P0) continue; if (r[0] > t) addF(r[1], P0, r[0] - t); else addI(r[1], P0, t - r[0]); } }
       // 시전 기록 없이 바로 내려찍는 기술(달라가브 강하 등): 맞기 3초 전부터 시전바처럼 예고
       for (const r of D.er) { if (r[0] - t > 3000) break; if (r[0] < t || !/달라가브 강하|dalamud dive/i.test(r[1])) continue; if (D.ec.some(c => c[1] === r[1] && Math.abs(c[0] + (c[3] || 0) - r[0]) < 2000)) continue;
         const bk = r[1] + '@dive' + Math.round(r[0] / 1000); if (!bars.has(bk)) bars.set(bk, { n: r[1], s: r[0] - 3000, e: r[0], cnt: 1 }); }
