@@ -695,8 +695,8 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
   function aTab(t) {
     if (!A) return; A.tab = t;
     A.d.querySelectorAll('[data-at]').forEach(b => b.classList.toggle('on', b.dataset.at === t));
-    A.body.innerHTML = '<div class="ja-empty">불러오는 중이에요…</div>'; A.body.scrollTop = 0;
-    ({ pend: aPend, mx: aMx, ppl: aPpl, scope: aScope, info: aInfo })[t]().catch(e => { if (A && A.tab === t) A.body.innerHTML = `<div class="ja-sec"><div class="ja-empty">${esc(e.message)}</div></div>`; });
+    clearTimeout(A.lt); A.lt = setTimeout(() => { if (A && A.tab === t && A.body.dataset.tab !== t) { A.body.innerHTML = '<div class="ja-empty">불러오는 중이에요…</div>'; A.body.scrollTop = 0; } }, 300); A.body.dataset.tab = '';
+    ({ pend: aPend, mx: aMx, ppl: aPpl, scope: aScope, info: aInfo })[t]().then(() => { if (A && A.tab === t) { clearTimeout(A.lt); A.body.dataset.tab = t; } }, e => { throw e; }).catch(e => { if (A && A.tab === t) A.body.innerHTML = `<div class="ja-sec"><div class="ja-empty">${esc(e.message)}</div></div>`; });
   }
   const loadRoles = async force => { if (!A.roles || force) A.roles = await api('GET', '/api/admin/roles'); return A.roles; };
   const meOwner = () => !!(st.me && st.me.user && st.me.user.owner);
@@ -746,15 +746,17 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
   async function aPpl() {
     const [R, U] = await Promise.all([loadRoles(), api('GET', '/api/admin/users')]);
     const users = U.users; if (!A.sel || !users.some(u => u.id === A.sel)) A.sel = (users.find(u => !u.owner) || users[0] || {}).id;
+    const pre = A.sel ? await api('GET', '/api/admin/user?id=' + A.sel).catch(() => null) : null; if (!A || A.tab !== 'ppl') return;
+    clearTimeout(A.lt); A.body.dataset.tab = 'ppl'; A.body.scrollTop = 0;
     A.body.innerHTML = `<div class="ja-people"><section class="ja-sec"><h3>사람</h3><p class="ja-sub">눌러서 그 사람만의 권한을 봐요.</p><div class="ja-scroll"><table class="ja-t ja-plist"><thead><tr><th>사람</th><th>역할</th></tr></thead><tbody>
       ${users.map(u => `<tr data-id="${u.id}" class="${u.id === A.sel ? 'on' : ''}" tabindex="0"><td><div class="ja-pn"><b>${esc(u.nick)}</b><small>@ ${esc(u.server)}${u.raid_name ? ` · 공대 안 이름 ${esc(u.raid_name)}` : ''}</small></div></td><td><div class="ja-pr">${roleChip(u)}${u.overrides ? `<span class="ja-chip o">개별 ${u.overrides}</span>` : ''}${u.status === 'suspended' ? '<span class="ja-chip r">정지</span>' : ''}</div></td></tr>`).join('')}
-      </tbody></table></div></section><section class="ja-sec ja-pd"><div class="ja-empty">사람을 골라 주세요</div></section></div>`;
+      </tbody></table></div></section><section class="ja-sec ja-pd">${A.sel ? '' : '<div class="ja-empty">사람을 골라 주세요</div>'}</section></div>`;
     A.body.querySelectorAll('.ja-plist tr[data-id]').forEach(tr => { const go = () => { A.sel = +tr.dataset.id; A.body.querySelectorAll('.ja-plist tr').forEach(x => x.classList.toggle('on', x === tr)); person(R); if (innerWidth < 760) A.body.querySelector('.ja-pd').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); });
-    if (A.sel) person(R);
+    if (A.sel) person(R, pre);
   }
-  async function person(R) {
+  async function person(R, pre) {
     const box = A.body.querySelector('.ja-pd'), id = A.sel; if (!box) return;
-    const r = await api('GET', '/api/admin/user?id=' + id); if (!A || A.sel !== id) return;
+    const r = pre || await api('GET', '/api/admin/user?id=' + id); if (!A || A.sel !== id) return;
     const u = r.user, T = treeOf(R.perms), base = r.base || {}, W = canAdminWrite() && !(u.owner && !meOwner()), self = u.id === st.me.user.id, G = R.groups || [];
     let ov = Object.assign({}, r.overrides);
     let RN = []; try { RN = ((window.JamLive && window.JamLive.members && window.JamLive.members()) || []).filter(n => typeof n === 'string' && n).slice(0, 80); } catch (e) { RN = []; } // 고르기 쉽게: 이 브라우저가 아는 공대원 이름
