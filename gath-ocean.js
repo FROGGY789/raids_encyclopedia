@@ -266,6 +266,8 @@
 .jgo .ln .cnt{height:22px!important;font-size:12.5px!important}
 .jgo .ln{--c2:76px}
 .jgo .ln .dt .fn b{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}.jgo .ln .fn em{margin-left:3px}
+@media(min-width:900px){.jgo .hero{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)!important}.jgo .dep{padding:26px 30px!important}.jgo .dep .k{font-size:15px;line-height:22px}.jgo .dep .t{font-size:72px;margin:8px 0 12px}.jgo .dep .t small{font-size:17px}.jgo .dep .cd{height:34px;padding:1.5px 16px 0;font-size:15px}.jgo .dep ul{font-size:15px;line-height:27px;margin-top:18px}.jgo .dep .dac{margin-top:20px}.jgo .dep::after{width:260px;height:260px}}
+.jgo .brief .nbl{font-size:13px;font-weight:850;color:var(--sub);margin-top:2px}.jgo .brief .nbs{display:flex;flex-direction:column;gap:8px}.jgo .brief .nb{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px 0 6px;border-radius:13px;background:#f6f5fb;border:1px solid #e6e4f0;white-space:nowrap}.jgo .brief .nb .ic{width:36px;height:36px;border-radius:9px;flex:none}.jgo .brief .nb b{font-size:15.5px;font-weight:900;padding-top:1.5px}.jgo .brief .nb small{font-size:12px;font-weight:800;color:#8d8aa6;padding-top:1.5px}
 .jgo .ln{padding:11px 12px!important;border-radius:11px!important}.jgo .ijb{min-height:44px;display:flex!important;align-items:center}.jgo .ijb b{font-size:14.5px}
 .jgo .ln:has(.hm:empty):not(:has(.ha)) .fn{grid-column:2/4!important}.jgo .zn.sp .sh>b{color:#fff!important}.jgo .zn.sp .sh .hint{color:#ffffffd9!important}
 .jgo .ln:has(.ha) .fn{grid-column:2/4!important;justify-self:end}.jgo .st.need .ln .pt{display:none!important}.jgo .st.need .ln .fn{grid-column:3/-1!important}
@@ -702,7 +704,7 @@
     const sum = stops.map(([s, t], i) => { const pl = D.S[s].cov ? planOf(s, t) : null, bl = blueAt(s, t), top = topTarget(pl); return `${i + 1}라 ${bl.length ? F(bl[0]).ko + '(파란)' : top ? F(top.f).ko : '준비 중'}`; }).join(' → ');
     const ch = Object.entries(LN).map(([k, [t]]) => `<button type="button" class="ch${S.ln === k ? ' on' : ''}" data-oln="${k}" aria-pressed="${S.ln === k}">${t}</button>`).join('');
     return `<div class="card brief"><div class="rt-h"><b>${esc(LN[v.ln][0])} · ${esc(R[1])}행</b>${blues}<div class="chs" role="group" aria-label="항로 고르기">${ch}</div></div>
-      <div class="flow">${flow}</div><div class="one">해류 목표 한 줄 요약 · <b>${esc(sum)}</b></div></div>`;
+      <div class="nbl">필요 미끼</div><div class="nbs">${baitList(v).map(([id, o]) => `<span class="nb">${img(baitIcon(id))}<b>${esc(baitName(id))}</b><small>${[...o.st].sort().map(i => i + 1).join(' · ')}라</small></span>`).join('') || '<span class="nb"><b>아무 미끼</b></span>'}</div></div>`;
   }
   function achHtml(v, now) {
     const L = D.A.filter(a => a.ln === v.ln).map(a => {
