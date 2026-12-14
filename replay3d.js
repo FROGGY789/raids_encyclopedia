@@ -321,6 +321,10 @@
       for (let i = zi; i < ZP.length; i++) { ZP[i].visible = false; ZP[i]._e.visible = false; }
       // 실감 효과: 하늘에서 떨어지는 공격(운석·별조각·메가플레어·강하…) = 시전 끝 1초 동안 위에서 떨어지고, 터지면 섬광·충격파·파편·패인 자국·화면 흔들림
       { let fi = 0; const seen = new Set();
+        // 침공편 4 천지붕괴 기둥: 꽂힌 뒤 열전자 폭발이 끝날 때까지 서 있음 — 맨 먼저 그려서 늘 같은 효과 칸(0번)을 씀 (다른 효과가 많아 칸이 모자라면 깜빡이던 문제)
+        (S.pil || []).forEach(z => { if (fi >= FXN) return; const f = fxObj(fi++); f.rock.visible = true; f.trail.visible = false; f.rock.material.color.set(0xe8e2ff); f.rock.material.emissive.set(0x9a7cff); f.rock.material.emissiveIntensity = 1.0;
+          f.rock.material.transparent = true; f.rock.material.opacity = z.fade; f.rock.position.copy(P3(z.x, z.y, 9)); f.rock.scale.set(1.1, 9, 1.1); f.rock.rotation.set(0, 0, 0);
+          f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(3); f.dot.material.opacity = 0.45 * z.fade; });
         // 날아와서 머리를 치고 가는 공격(침공편 4 「유성 폭풍」 = 분신 새): 바깥에서 낮게 날아와 머리를 툭 → 반대쪽으로 날아감
         const bird = (f, z, u) => { const dx = z.x - cx, dy = z.y - cy, L = Math.hypot(dx, dy), ux = L > 1 ? dx / L : 0.6, uy = L > 1 ? dy / L : -0.8, D0 = 20;
           const x = z.x + ux * D0 * u, y = z.y + uy * D0 * u, h = 2.3 + Math.abs(u) * Math.abs(u) * 7; f.bird.visible = true; f.bird.mat.color.set(0x8a5cf0); f.bird.mat.emissive.set(0x5a2fd0); f.bird.position.copy(P3(x, y, h)); f.bird.scale.setScalar(1.35);
@@ -346,13 +350,9 @@
         (S.fall || []).forEach(z => { if (fi >= FXN || SWOOP.test(z.n) || DDIVE.test(z.n) || LEAPN.test(z.n)) return; const f = fxObj(fi++), q = z.rem / 1100, hgt = Math.pow(q, 1.5) * 24, sz = Math.max(0.7, Math.min(3.2, z.r * 0.32)), fire = FIRE.test(z.n);
           f.rock.visible = f.trail.visible = true; f.rock.material.transparent = false; f.rock.material.opacity = 1; const LK = window.JAM_MECH && JAM_MECH.fallLook ? JAM_MECH.fallLook(o.zone || '', z.n) : { k: 'rock', body: 0x6b4a36, glow: 0xff6a1a, trail: 0xffa040 }; f.rock.material.color.set(LK.body); f.rock.material.emissive.set(LK.glow); f.trail.material.color.set(LK.trail); f.rock.material.emissiveIntensity = LK.k === 'fire' ? 1.4 : LK.k === 'rock' ? 0.55 + (1 - q) * 0.6 : 0.9 + (1 - q) * 0.5;
           if (/천지\s?붕괴|heavensfall/i.test(z.n)) { f.trail.visible = false; f.rock.material.color.set(0xe8e2ff); f.rock.material.emissive.set(0x9a7cff); f.rock.material.emissiveIntensity = 1.1 + (1 - q) * 0.8; // 정가운데로 곧게 꽂히는 막대
-            f.rock.position.copy(P3(z.x, z.y, hgt + 9)); f.rock.scale.set(1.1, 9, 1.1); f.rock.rotation.set(0, q * 3, 0); f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(2.4 * (1.6 - q * 0.9)); f.dot.material.opacity = 0.3 + (1 - q) * 0.5; if (q < 0.08) shake = Math.max(shake, 0.35); return; }
+            f.rock.position.copy(P3(z.x, z.y, hgt + 9)); f.rock.scale.set(1.1, 9, 1.1); f.rock.rotation.set(0, q * 3, 0); f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(2.4 * (1.6 - q * 0.9)); f.dot.material.opacity = 0.3 + (1 - q) * 0.5; return; }
           const ox = q * 6; f.rock.position.copy(P3(z.x + ox, z.y - ox * .3, hgt + sz)); f.rock.scale.setScalar(sz); f.rock.rotation.set(q * 7, q * 5, 0); f.trail.position.copy(P3(z.x + ox + sz * .5, z.y - ox * .3, hgt + sz + sz * 2.2)); f.trail.scale.set(sz * 0.95, sz * 4.5, sz * 0.95); f.trail.rotation.z = -0.25;
           f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(sz * (1.6 - q * 0.9)); f.dot.material.opacity = 0.25 + (1 - q) * 0.45; });
-        // 침공편 4 천지붕괴 기둥: 꽂힌 뒤 열전자 폭발이 끝날 때까지 서 있음
-        (S.pil || []).forEach(z => { if (fi >= FXN) return; const f = fxObj(fi++); f.rock.visible = true; f.trail.visible = false; f.rock.material.color.set(0xe8e2ff); f.rock.material.emissive.set(0x9a7cff); f.rock.material.emissiveIntensity = 1.0;
-          f.rock.material.transparent = true; f.rock.material.opacity = z.fade; f.rock.position.copy(P3(z.x, z.y, 9)); f.rock.scale.set(1.1, 9, 1.1); f.rock.rotation.set(0, 0, 0);
-          f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(3); f.dot.material.opacity = 0.45 * z.fade; });
         const zs = (S.imp || []).filter(q => !SWOOP.test(q.n) && !DDIVE.test(q.n) && !LEAPN.test(q.n)).map(q => ({ n: q.n, x: q.x, y: q.y, kind: 'hit', age: q.age, sh: { k: 'c', r: q.r }, imp: 1 })).concat((S.z || []).filter(z => z.n && !isFallFx(z.n)));
         zs.forEach(z => { if (fi >= FXN || z.later) return; const k = z.sh.k, r = k === 'c' || k === 'tgt' ? z.sh.r : k === 'donut' ? z.sh.ri : 0; if (!r) return;
           const fall = !!z.imp, key = Math.round(z.x / 2) + ':' + Math.round(z.y / 2) + ':' + z.kind; if (seen.has(key)) return; seen.add(key);
@@ -364,7 +364,7 @@
             if (fall) { f.crater.visible = true; f.crater.position.copy(P3(z.x, z.y, 0.06)); f.crater.scale.setScalar(Math.max(1, r * 0.55)); f.crater.material.opacity = 0.75 * Math.min(1, (1100 - a) / 400);
               f.deb.forEach((m, i) => { const tt = a / 1000, ang = i / f.deb.length * Math.PI * 2 + (i % 3) * 0.4, sp = 5 + (i * 7 % 5) * 1.6, vy = 7 + (i * 5 % 4) * 2, y = vy * tt - 14 * tt * tt; m.visible = y > -0.1 && a < 1000; if (!m.visible) return;
                 const d0 = r * 0.25 + sp * tt; m.position.copy(P3(z.x + Math.sin(ang) * d0, z.y + Math.cos(ang) * d0, Math.max(0.1, y))); m.rotation.set(tt * 9 + i, tt * 7, i); m.scale.setScalar(Math.max(0.25, Math.min(0.8, r * 0.07))); m.material.color.set(fall && window.JAM_MECH && JAM_MECH.fallLook ? (L2 => L2.k === 'rock' ? 0x7a5a42 : L2.k === 'fire' ? 0xffa040 : L2.body)(JAM_MECH.fallLook(o.zone || '', z.n)) : fire ? 0xffa040 : window.JamEL && JamEL.EL(z.n) === 'ice' ? 0xcff2ff : 0x7a5a42); });
-              if (a < 380) shake = Math.max(shake, 0.45 * (1 - a / 380) * Math.min(1, r / 6)); } } });
+              if (a < 380 && !/천지\s?붕괴|heavensfall/i.test(z.n)) shake = Math.max(shake, 0.45 * (1 - a / 380) * Math.min(1, r / 6)); else if (a < 160) shake = Math.max(shake, 0.1); } } }); // 천지붕괴 기둥은 짧게 한 번만 쿵 (덜덜 떨면 기둥이 흔들려 보임)
         for (let i = fi; i < FX.length; i++) FX[i].visible = false; }
       // 적
       const enSeen = new Set(), jailed = new Set();

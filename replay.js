@@ -158,6 +158,7 @@
 .jrp.ctlh:not(.fsm)>div{position:relative;overflow:hidden;border-radius:18px}
 .jrp.ctlh:not(.fsm) .ctl{position:absolute;z-index:8;left:12px;right:12px;bottom:10px;margin:0!important;border-radius:16px;transform:translateY(calc(100% + 14px));opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
 .jrp.ctlh.ctlon:not(.fsm) .ctl{transform:none;opacity:1}
+.jrp.ctlh.fsm .ctl{transform:translateY(calc(100% + 24px));opacity:0!important;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}.jrp.ctlh.fsm.ctlon .ctl{transform:none;opacity:1!important} /* 전체 화면도: 마우스를 아래로 가져갈 때만 재생바가 스르륵 올라옴 */
 .jrp.ctlh .dban{transition:bottom .35s cubic-bezier(.2,.8,.2,1),opacity .2s}.jrp.ctlh.ctlon:not(.fsm) .dban{bottom:calc(var(--ctlh,110px) + 20px)}
 .jrp.ctlh:not(.fsm)>div::after{content:"";position:absolute;z-index:7;left:50%;bottom:7px;width:46px;height:4px;border-radius:2px;background:rgba(255,255,255,.45);box-shadow:0 0 0 1px rgba(0,0,0,.12);transform:translateX(-50%);pointer-events:none;transition:opacity .25s}
 .jrp.ctlh.ctlon:not(.fsm)>div::after{opacity:0}
@@ -482,9 +483,9 @@
     // 전체보기: 마우스를 안 움직이면 떠 있는 카드들이 흐려짐
     // 회초리 전투 화면: 재생바는 평소 아래로 숨김 · 마우스를 아래쪽으로 내리면(또는 재생바에 올리면) 올라옴
     if (jrp.closest('.jf')) { const box = jrp.firstElementChild, ctl = jrp.querySelector('.ctl'); jrp.classList.add('ctlh'); let hT = 0;
-      const on = v => { clearTimeout(hT); if (v) { jrp.style.setProperty('--ctlh', ctl.offsetHeight + 'px'); jrp.classList.add('ctlon'); } else hT = setTimeout(() => { if (!ctl.matches(':hover,:focus-within')) jrp.classList.remove('ctlon'); }, 700); };
+      const on = v => { clearTimeout(hT); if (v) { jrp.style.setProperty('--ctlh', ctl.offsetHeight + 'px'); jrp.classList.add('ctlon'); } else hT = setTimeout(() => { if (!ctl.matches(':hover')) jrp.classList.remove('ctlon'); }, 700); };
       box.addEventListener('mousemove', e => { const r = box.getBoundingClientRect(); on(e.clientY > r.bottom - Math.max(110, ctl.offsetHeight + 30)); });
-      box.addEventListener('mouseleave', () => on(false)); ctl.addEventListener('focusin', () => on(true)); ctl.addEventListener('focusout', () => on(false));
+      box.addEventListener('mouseleave', () => on(false)); ctl.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) on(true); }); // 키보드로 들어올 때만 (눌러서 생긴 포커스로는 안 열려 있게)
       on(true); on(false); }
     { let idT = 0; const wake = () => { jrp.classList.remove('idle'); clearTimeout(idT); idT = setTimeout(() => { if (jrp.classList.contains('fsm')) jrp.classList.add('idle'); }, 2500); }; jrp.addEventListener('mousemove', wake); jrp.addEventListener('pointerdown', wake); }
     { const ob = el.querySelector('.oldre'); if (ob) { const fi = () => document.querySelector('.af-re input[type=file]'); ob.addEventListener('click', () => { const f = fi(); if (isFs()) fsB.click(); if (f) f.click(); else alert('전투 화면 맨 아래 「🔁 이 판만 다시 해석」에서 그 날 ACT 로그 파일을 골라 주세요.'); }); } }
@@ -725,7 +726,7 @@
         if (T9 && !D._hf) { D._hf = []; for (const r of D.er) { if (!HFR.test(r[1])) continue; const g = D._hf[D._hf.length - 1]; if (g && r[0] - g.t0 < 8000) continue;
             const bs = D.er.filter(q => /열전자 폭발|thermionic burst/i.test(q[1]) && q[0] > r[0] && q[0] - r[0] < 20000).map(q => q[0]); D._hf.push({ t0: r[0], t1: (bs.length ? Math.max(...bs) : r[0] + 3000) + 500 }); } }
         const hfSkip = r => T9 && HFR.test(r[1]) && !(D._hf || []).some(g => g.t0 === r[0]);
-        if (T9) (D._hf || []).forEach(g => { if (t < g.t0 + 250 || t > g.t1) return; const fade = Math.min(1, (g.t1 - t) / 400), age = t - g.t0; SC.pil.push({ x: D.cx, y: D.cy, age, fade });
+        if (T9) (D._hf || []).forEach(g => { if (t < g.t0 || t > g.t1) return; // 꽂히는 순간부터 바로 서 있음 (빈틈 없이) const fade = Math.min(1, (g.t1 - t) / 400), age = t - g.t0; SC.pil.push({ x: D.cx, y: D.cy, age, fade });
           const [sx, sy] = toS(D.cx, D.cy), k = KK(), r0 = 2.2 * k; ctx.save(); ctx.globalAlpha = .9 * fade;
           const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, r0 * 2.2); gr.addColorStop(0, 'rgba(232,226,255,.95)'); gr.addColorStop(.45, 'rgba(154,124,255,.7)'); gr.addColorStop(1, 'rgba(154,124,255,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, r0 * 2.2, 0, 7); ctx.fill();
           ctx.fillStyle = '#f2eeff'; ctx.strokeStyle = '#7a5cf0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, r0, 0, 7); ctx.fill(); ctx.stroke();
