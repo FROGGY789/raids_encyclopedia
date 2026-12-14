@@ -3,7 +3,7 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 18; // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
+  const FB_KEY = 'jamkeon.fb.d1', DV = 19; // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
   let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
   // 판 요약 저장: 브라우저 저장소(localStorage)는 5MB라 13판쯤 담으면 꽉 차서 저장이 조용히 실패 → 들어갈 때마다 다시 계산했음
   //   → IndexedDB(용량 넉넉)에 저장 · 처음 한 번 예전 localStorage 것도 옮겨 담음 · IndexedDB를 못 쓰는 브라우저만 예전 방식
@@ -296,6 +296,11 @@
     const rank = (f, asc) => { const L = mem.filter(m => f(m) != null).slice().sort((a, b) => asc ? f(a) - f(b) : f(b) - f(a)); return m => L.indexOf(m) + 1; };
     const rAvg = rank(m => m.avg), rMist = rank(m => m.mpt, 1), rUp = rank(m => m.up), rMv = rank(m => m.mv, 1);
     const pMist = av(mem.map(m => m.mpt));
+    // 기믹별로 누가 맞았나 (그날 트라이 전체 · 탱버 제외) → 「이 기믹은 한 번도 안 맞음」 칭찬
+    const MG = new Map(), TBN = new Set(); D.forEach(d => (d.big || []).forEach(b => { if (!b.raid) TBN.add(b.n); }));
+    D.forEach(d => (d.pain || []).forEach(p => { if (!p.who || TBN.has(p.n) || /^(이름 없는 기술|unknown)/i.test(p.n || '')) return;
+      const g = MG.get(p.n) || MG.set(p.n, { n: p.n, tot: 0, tr: 0, who: {} }).get(p.n); g.tr++; for (const k in p.who) { g.tot += p.who[k]; g.who[k] = 1; } }));
+    MG.forEach((g, k) => { if (Object.keys(g.who).length < 2) MG.delete(k); });
     mem.forEach(m => {
       const C = [];
       const add = (w, ic, t, cat, ns) => C.push({ w, ic, t, cat, ns }); // ns: 점수 숫자를 뺀 글 (점수를 못 보는 공대원 화면용)
@@ -309,31 +314,33 @@
       else if (m.mpt === 0) add(10, '🕺', '피해야 할 기믹은 단 한 번도 안 맞음 — 스텝이 교과서', 2);
       else if (m.mpt <= .5 && !m.spl) add(9, '🕺', `피할 기믹 피격이 판당 ${r1(m.mpt)}번뿐 — 장판을 읽는 눈이 좋음`, 2);
       else if (m.mpt <= 1 && !m.spl) add(6, '🕺', `피할 기믹 피격 판당 ${r1(m.mpt)}번 — 스텝이 안정적`, 2);
+      { let bg = null; MG.forEach(g => { if (g.who[m.name] || !(g.tr >= 2 && g.tot >= 3)) return; if (!bg || g.tot > bg.tot) bg = g; });
+        if (bg) add(9.5, '🧘', `「${KN(bg.n)}」 — 파티가 ${bg.tot}번 맞는 동안 ${bg.tr}판 내내 한 번도 안 맞음`, 11); }
       if (m.up >= .9) add(8 + (rUp(m) === 1 ? 1 : 0), '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 기믹 도는 중에도 손이 안 쉼`, 3);
       else if (m.up >= .8) add(7, '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 손이 꾸준히 돌아감`, 3);
       if (m.syn >= 2 && m.synOk / m.syn >= .9) add(8, '⏱️', `시너지 ${m.syn}번을 ${m.synOk === m.syn ? '전부' : m.synOk + '번'} 파티 버스트에 딱 맞춤`, 4);
       if (m.role === 'T' && m.tb >= 1 && m.tbOk / m.tb >= .8) add(9, '🛡️', `탱버 ${m.tb}번 중 ${m.tbOk}번을 생존기 켜고 받음 — 힐러가 편했던 이유`, 5);
-      if (m.tr >= 3 && m.last - m.first >= 5) add(8 + Math.min(3, (m.last - m.first) / 6), '🚀', `첫 트 ${m.first}점 → 마지막 ${m.last}점, 릴 안에서 +${m.last - m.first}점 성장`, 6, '첫 트보다 마지막 트가 훨씬 좋아짐 — 릴 안에서 쑥쑥 성장');
+      if (m.tr >= 3 && m.last - m.first >= 5) add(8 + Math.min(3, (m.last - m.first) / 6), '🚀', m.last >= 80 ? `첫 트 ${m.first}점 → 마지막 ${m.last}점, 릴 안에서 +${m.last - m.first}점 성장` : '첫 트보다 마지막 트가 훨씬 좋아짐 — 릴 안에서 쑥쑥 성장', 6, '첫 트보다 마지막 트가 훨씬 좋아짐 — 릴 안에서 쑥쑥 성장');
       if (m.avg >= 85) add(9, '👑', `평균 ${Math.round(m.avg)}점 — 트라이마다 안정적으로 잘함`, 7, '트라이마다 안정적으로 잘함');
-      else if (m.avg >= 75) add(5, '👑', `평균 ${Math.round(m.avg)}점 — 기본기가 탄탄함`, 7, '기본기가 탄탄함');
+      else if (m.avg >= 80) add(5, '👑', `평균 ${Math.round(m.avg)}점 — 기본기가 탄탄함`, 7, '기본기가 탄탄함');
       { const P0 = m.parts.find(x => !(m.spl && /기믹|생존/.test(x.k))); if (P0 && P0.v >= 80) add(6 + (P0.v - 80) / 10, '🎯', `「${P0.k}」 ${P0.v}점 — ${PART_PRAISE[P0.k] || '이 부분은 이미 완성형'}`, 8, `「${P0.k}」 — ${PART_PRAISE[P0.k] || '이 부분은 이미 완성형'}`); }
       { const dc = (m.parts.find(x => x.k === '딜사이클') || {}).v, ds = m.dps != null ? ` (DPS ${Math.round(m.dps).toLocaleString()})` : '';
         if (m.role === 'D' && dc >= 80) add(8, '⚔️', `딜을 잘 넣었음 — 딜사이클 ${dc}점${ds}`, 9, `딜을 잘 넣었음 — 딜사이클이 깔끔함${ds}`);
         else if (m.role !== 'D' && m.up >= .85 && m.dps != null) add(6, '⚔️', m.role === 'H' ? `힐 챙기면서 딜도 잘 넣었음${ds}` : `탱킹하면서 딜도 잘 넣었음${ds}`, 9); }
       if (m.mv != null && rMv(m) === 1 && m.mpt <= .5) add(7, '🧭', '동선이 군더더기 없이 깔끔 — 꼭 필요한 만큼만 움직이고 기믹 처리', 10);
-      add(4, '🎬', `인생 트라이: ${m.bestR.n}트 ${m.bestR.score}점`, 12, `인생 트라이: ${m.bestR.n}트`);
-      if (m.parts[1] && m.parts[1].v >= 75) add(4, '✅', `「${m.parts[1].k}」도 ${m.parts[1].v}점으로 탄탄`, 8, `「${m.parts[1].k}」도 탄탄`);
+      add(4, '🎬', m.bestR.score >= 80 ? `인생 트라이: ${m.bestR.n}트 ${m.bestR.score}점` : `인생 트라이: ${m.bestR.n}트 — 이 판의 흐름을 기억하기`, 12, `인생 트라이: ${m.bestR.n}트`);
+      if (m.parts[1] && m.parts[1].v >= 80) add(4, '✅', `「${m.parts[1].k}」도 ${m.parts[1].v}점으로 탄탄`, 8, `「${m.parts[1].k}」도 탄탄`);
       // 칭찬이 4줄보다 적으면 쥐어짜서라도 채움 (보는 사람 민망하지 않게) — 가중치가 낮아서 진짜 칭찬 뒤에 붙음
       { const F = [], pct = v => (v * 100).toFixed(1) + '%', P = m.parts.filter(x => !(m.spl && /기믹|생존/.test(x.k)));
         if (m.up != null && m.up >= .6) F.push(['⌨️', `GCD 적용 ${pct(m.up)} — 기믹 사이사이 손을 놓지 않음`, 3]);
-        if (P[1] && P[1].v >= 55) F.push(['✅', `「${P[1].k}」 ${P[1].v}점 — 이 부분은 믿고 맡겨도 됨`, 21, `「${P[1].k}」 — 이 부분은 믿고 맡겨도 됨`]);
-        if (P[2] && P[2].v >= 55) F.push(['🧩', `「${P[2].k}」 ${P[2].v}점 — 기본은 확실히 챙김`, 22, `「${P[2].k}」 — 기본은 확실히 챙김`]);
+        if (P[1] && P[1].v >= 55) F.push(['✅', P[1].v >= 80 ? `「${P[1].k}」 ${P[1].v}점 — 이 부분은 믿고 맡겨도 됨` : `「${P[1].k}」 — 이 부분은 믿고 맡겨도 됨`, 21, `「${P[1].k}」 — 이 부분은 믿고 맡겨도 됨`]);
+        if (P[2] && P[2].v >= 55) F.push(['🧩', P[2].v >= 80 ? `「${P[2].k}」 ${P[2].v}점 — 기본은 확실히 챙김` : `「${P[2].k}」 — 기본은 확실히 챙김`, 22, `「${P[2].k}」 — 기본은 확실히 챙김`]);
         if (m.syn >= 1) F.push(['⏱️', `시너지 ${m.syn}번 — 버스트 타이밍 챙겨서 파티 딜에 보탬`, 4]);
         if (m.role === 'T' && m.tb >= 1) F.push(['🛡️', `탱버 ${m.tb}번 정면으로 받아냄 — 앞에서 버텨 준 몫`, 5]);
         if (m.dps != null) F.push(['⚔️', `평균 DPS ${Math.round(m.dps).toLocaleString()} — 매 트라이 딜 기여 꾸준`, 9]);
         if (m.alive >= 1 && m.alive < m.tr) F.push(['🪶', `${m.alive}트는 끝까지 살아남아 진도에 기여`, 1]);
         if (m.mv != null) F.push(['🧭', '기믹마다 부지런히 움직임 — 발이 멈추지 않음', 10]);
-        if (m.last >= m.first && m.tr >= 2) F.push(['📈', `마지막 트라이까지 점수 유지 (${m.first} → ${m.last}점) — 집중력 안 무너짐`, 6, '마지막 트라이까지 점수 유지 — 집중력 안 무너짐']);
+        if (m.last >= m.first && m.tr >= 2) F.push(['📈', m.last >= 80 ? `마지막 트라이까지 점수 유지 (${m.first} → ${m.last}점) — 집중력 안 무너짐` : '마지막 트라이까지 집중력 안 무너짐', 6, '마지막 트라이까지 점수 유지 — 집중력 안 무너짐']);
         F.push(['🔥', `${m.tr}트 동안 한 번도 안 꺾이고 다시 들어감 — 이 끈기가 결국 클리어 만듦`, 30]);
         F.forEach((f, k) => add(1 - k * .01, f[0], f[1], f[2], f[3])); }
       C.sort((a, b) => b.w - a.w);
@@ -477,7 +484,7 @@
     if (A._aw) return A._aw; const M = new Map(); A._aw = M;
     try { const RV = window.JamReview; if (!RV || !RV.awardList || !A.D || A.D.length < 2) return M;
       const rows = A.D.map(d => { const fd = (d.deaths || []).slice().sort((x, y) => x.t - y.t)[0];
-        return { i: d.n, s: { party: (d.players || []).map(p => ({ name: p.name, job: p.job, role: p.role, score: p.score, deaths: p.deaths || 0, mist: p.mist || 0, up: p.up })), firstDeath: fd ? { who: fd.name } : null } }; });
+        return { i: d.n, s: { party: (d.players || []).map(p => ({ name: p.name, job: p.job, role: p.role, score: p.score, deaths: p.deaths || 0, mist: p.mist || 0, up: p.up })), firstDeath: fd ? { who: fd.name } : null, pain: d.pain || [] } }; });
       const R = RV.awardList(rows); if (R && R.A) R.A.forEach(a => { const L = M.get(a.q.n) || M.set(a.q.n, []).get(a.q.n); L.push({ ic: a.ic, t: a.t, v: a.v, c: a.c }); }); } catch (e) {}
     return M; }
   const awH = (A, name, ppt) => { const L = awOf(A).get(name) || []; return L.length ? `<div class="awr${ppt ? ' p' : ''}">${L.map(a => `<span class="aw" style="--ac:${a.c}" title="${esc(a.v)}"><i>${a.ic}</i>${esc(a.t)}<small>${esc(a.v)}</small></span>`).join('')}</div>` : ''; };
@@ -856,7 +863,7 @@
         const C = lsGet(), D = L.slice().sort((a, b) => (a.start || 0) - (b.start || 0)).map((x, i) => C[x.id] && C[x.id].v === DV ? Object.assign({}, C[x.id], { n: x.n || i + 1 }) : null).filter(Boolean);
         const RV = window.JamReview; if (!RV || !RV.awardList || D.length < 2) return res([]);
         const rows = D.map(d => { const fd = (d.deaths || []).slice().sort((x, y) => x.t - y.t)[0];
-          return { i: d.n, s: { party: (d.players || []).map(p => ({ name: p.name, job: p.job, role: p.role, score: p.score, deaths: p.deaths || 0, mist: p.mist || 0, up: p.up })), firstDeath: fd ? { who: fd.name } : null } }; });
+          return { i: d.n, s: { party: (d.players || []).map(p => ({ name: p.name, job: p.job, role: p.role, score: p.score, deaths: p.deaths || 0, mist: p.mist || 0, up: p.up })), firstDeath: fd ? { who: fd.name } : null, pain: d.pain || [] } }; });
         const R = RV.awardList(rows); res(R && R.A ? R.A.map(a => ({ n: a.q.n, job: a.q.job || '', role: a.q.role || '', ic: a.ic, t: a.t, v: a.v, ns: a.ns, c: a.c })) : []); // ns: 점수 숫자를 뺀 글 (공대 일지에 같이 저장 → 공대원 화면용)
       } catch (e) { console.warn('[fb awards]', e); res([]); } };
       if (!L.length) return res([]);

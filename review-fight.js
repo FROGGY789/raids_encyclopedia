@@ -567,16 +567,17 @@
     jb.classList.add('jout'); clearTimeout(S._swT); S._swT = setTimeout(() => render(S), 150);
   }
   // 유리 알약: 눌린 버튼 뒤로 미끄러져 감. 화면을 새로 그려도 직전 자리에서 이어서 움직임
-  let lastInd = null;
+  // 줄마다 따로 기억 (위 줄 요약/깊게 보기와 아래 줄 세부 탭이 서로의 자리에서 출발하면 번쩍 튐)
+  const lastInds = new Map(), gKey = g => [...g.querySelectorAll('button')].map(b => b.textContent.trim()).join('|');
   function glassMove(g, btn) {
     if (!g || !btn) return; let ind = g.querySelector('.jind'); if (!ind) return;
     const gr = g.getBoundingClientRect(), r = btn.getBoundingClientRect(), x = r.left - gr.left - g.clientLeft, y = r.top - gr.top - g.clientTop;
     ind.style.width = r.width + 'px'; ind.style.height = r.height + 'px'; ind.style.transform = `translate(${x}px,${y}px)`;
-    lastInd = { x, y, w: r.width, h: r.height };
+    lastInds.set(gKey(g), { x, y, w: r.width, h: r.height });
   }
   function glass(g) {
     if (!g) return; const btn = g.querySelector('button[aria-pressed=true]'); if (!btn) return;
-    const ind = document.createElement('i'); ind.className = 'jind'; g.prepend(ind);
+    const ind = document.createElement('i'); ind.className = 'jind'; g.prepend(ind); const lastInd = lastInds.get(gKey(g));
     if (lastInd) { ind.style.transition = 'none'; ind.style.width = lastInd.w + 'px'; ind.style.height = lastInd.h + 'px'; ind.style.transform = `translate(${lastInd.x}px,${lastInd.y}px)`; void ind.offsetWidth; ind.style.transition = ''; }
     requestAnimationFrame(() => glassMove(g, btn));
   }
@@ -2129,7 +2130,7 @@
    *   8 / 3: 분석 순서로 남의 점수가 바뀌던 것 · 전멸 시작 사망 · 전멸 뒤 피격 · 기믹 실수 사건 단위 · 모든 화면 같은 경로
    *   9 / 4: 새 점수 체계(실행 60% + 기믹 40% · 역할별 실행 비중 · 힐러 파티 지원 · 디버프 대상자 폭발 · 정석 디버프 · 배운 쿨기 0회 · 전체 시간 DPS)
    *   12: 대상 지정 기믹에 여럿이 맞았을 때 자리 기록(누가 다가갔나)과 공략 기준으로 실수한 사람을 정함 */
-  const SCORE_V = 14, SUM_V = 4;
+  const SCORE_V = 14, SUM_V = 5;
   const scAll = () => { try { return JSON.parse(localStorage.getItem(SC_KEY) || '{}'); } catch (e) { return {}; } };
   const scGet = () => { const m = scAll(), o = {}; Object.keys(m).forEach(k => { if (m[k] && (m[k].v || 0) >= SUM_V) o[k] = m[k]; }); return o; };
   const scPut = x => { try { const m = scGet(); m[x.id] = x; localStorage.setItem(SC_KEY, JSON.stringify(m)); } catch (e) {} pushLater(); };
@@ -2167,13 +2168,14 @@
     const AUTO = /^(공격|사격|attack|shot|auto-?attack|평타|combined dots|지속 피해.*|unknown_.*|빛의 치유|요정의 속삭임|빛의 순환|요정의 빛|embrace|whispering dawn|fey illumination)$/i; // 끝 몇 개 = 학자 요정(펫) 힐이 맞은 것처럼 잡히는 경우
     // 피할 수 있던 피격(1~2명만 · 탱커만 맞은 것 제외)과 그 순간 맞은 사람의 자리: 무리에서 떨어져 있었나(far) / 무리 안이었나(pack)
     const pain = new Map();
-    const pg = n => pain.get(n) || pain.set(n, { n, hits: 0, deaths: 0, casts: 0, far: 0, pack: 0, ts: [] }).get(n);
+    const pg = n => pain.get(n) || pain.set(n, { n, hits: 0, deaths: 0, casts: 0, far: 0, pack: 0, ts: [], who: {} }).get(n);
     if (dc) {
       dc.CL.forEach(c => {
         if (AUTO.test(String(c.n || '').trim())) return;
         const mi = missIds(c, id => role.get(id)); if (!mi.length) return;
         const g = pg(c.n); g.casts++; g.hits += mi.length; g.ts.push(c.t);
         mi.forEach(tid => {
+          const wp = S.players.find(p => p.id === tid); if (wp) g.who[wp.name] = (g.who[wp.name] || 0) + 1;
           const me = pAt(tid, c.t); if (!me) return;
           const oth = S.players.filter(p => p.id !== tid).map(p => pAt(p.id, c.t)).filter(q => q && (q[4] == null || q[4] > 0)); if (oth.length < 3) return;
           const cx = oth.reduce((a, q) => a + q[1], 0) / oth.length, cy = oth.reduce((a, q) => a + q[2], 0) / oth.length;
@@ -2181,7 +2183,7 @@
           if (d > Math.max(6, med * 2)) g.far++; else g.pack++;
         });
       });
-      dc.D.forEach(x => { if (x.cat === 'mech') { const n = x.kb ? abName(S, x.kb.g) : x.d.by; if (AUTO.test(String(n || '').trim())) return; const g = pg(n); g.deaths++; if (!g.ts.length) g.ts.push(x.d.t); } });
+      dc.D.forEach(x => { if (x.cat === 'mech') { const n = x.kb ? abName(S, x.kb.g) : x.d.by; if (AUTO.test(String(n || '').trim())) return; const g = pg(n); g.deaths++; if (x.name) g.who[x.name] = (g.who[x.name] || 0) + 1; if (!g.ts.length) g.ts.push(x.d.t); } });
     }
     // 공략 카드에 이름이 안 나오는 공격(쫄·부가 피해 등) → 같은 시간대(앞 12초·뒤 6초)에 나온, 카드에 있는 공격 이름으로 이어 줌 (예: 「피 빨기」 → 그 패턴의 카드)
     const al = {};
@@ -2215,7 +2217,7 @@
       deaths: dc ? dc.D.map(x => ({ t: x.d.t, cat: x.cat, sk: x.kb ? abName(S, x.kb.g) : x.d.by, n: x.n, name: x.name, role: role.get(x.id) || 'D' })) : S.deaths.map(d => ({ t: d.t, cat: 'etc', sk: d.by, n: 0, name: d.name, role: role.get(d.id) || 'D' })),
       wipe: dc && dc.wipe ? { t: dc.wipe.t, sk: dc.wipe.first.kb ? abName(S, dc.wipe.first.kb.g) : dc.wipe.first.d.by, cat: dc.wipe.first.cat, chain: dc.wipe.chain.length } : null,
       timeout: !S.fight.kill && S.deaths.length < half,
-      pain: [...pain.values()].map(g => ({ n: g.n, hits: g.hits, deaths: g.deaths, casts: g.casts, far: g.far, pack: g.pack, t: g.ts.length ? Math.min(...g.ts) : null })),
+      pain: [...pain.values()].map(g => ({ n: g.n, hits: g.hits, deaths: g.deaths, casts: g.casts, far: g.far, pack: g.pack, who: g.who, t: g.ts.length ? Math.min(...g.ts) : null })),
       big: dc ? dc.big.map(b => ({ n: b.n, t: b.t, raid: b.raid, hit: b.hit, party: b.party, en: b.en, shield: b.shield, dead: b.dead.length, tankNoMit: b.tankMit ? b.tankMit.filter(x => !x.on.length).length : 0 })) : [],
       burst: { n: W.length, synced: W.filter(w => !w.miss.length && w.u.every(r => r.t - w.u[0].t <= 4000)).length, late: W.reduce((a, w) => a + w.u.filter(r => r.t - w.u[0].t > 4000).length, 0), miss: W.reduce((a, w) => a + w.miss.length, 0) },
       spl: dc && dc.spl ? dc.spl.map(q => ({ n: q.n, t: q.t, c: q.carN, x: q.exN, d: q.deadN })) : [],
