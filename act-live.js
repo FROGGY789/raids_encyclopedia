@@ -593,8 +593,10 @@
       const so = L.some(x => x.id === id) && !L.some(x => x.lab) ? new Set(sortieOf(L, id).list.map(x => x.id)) : null; const L2 = so && so.size >= 2 ? L.filter(x => so.has(x.id)) : L;
       const P = L2.sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths }));
       document.querySelectorAll('.lv-tr').forEach(n => n.remove()); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(T.zone, P, { id, month, who }); };
+    const wantCmp = modeNext === 'cmp'; if (wantCmp) modeNext = 'fb';
     if (window.JamActFight && window.JamFight) { window.JamActFight.open(host, s, { back: backTo || drawList, who, mode: modeNext, reopen: () => openFight(id, month, who), cmpSquad: window.JamReview && window.JamReview.compareAct ? cmpSquad : null, ril: rilOf(id), pick: pickOf(id, who) }); backTo = null; modeNext = null; } else drawFight(s);
     drawTries(id, who);
+    if (wantCmp && window.JamReview && window.JamReview.compareAct) cmpSquad();
   }
   // 전투 화면 위 「릴 · 트라이 고르기」 줄: 같은 묶음(공격대 카드면 그 던전 전체)을 릴로 나눠서 · 오래된 것부터
   function pickOf(id, who) {

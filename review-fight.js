@@ -557,7 +557,7 @@
     S.el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { if (S.tab === b.dataset.tab) return; S.tab = b.dataset.tab; swap(S); }));
     { const pb = S.el.querySelector('.jppt'); if (pb) pb.addEventListener('click', () => window.JamFB.ppt(S, fbApi)); }
     { const sb = S.el.querySelector('.jshr'); if (sb) sb.addEventListener('click', () => window.JamShare.open(S, fbApi, S.mode === 'coach' ? 'me' : 'party')); }
-    { const cb = S.el.querySelector('.jcmp'); if (cb) cb.addEventListener('click', () => S.opt.cmpSquad()); }
+    { const cb = S.el.querySelector('.jcmp'); if (cb) cb.addEventListener('click', () => { const q = c => S.el.querySelector(c), jm = q('.hrow .jmode'); window.JamFight.cmpHead = { id: S.opt.pick ? S.opt.pick.cur : null, top: q('.top') ? q('.top').outerHTML : '', pick: q('.jpick') ? q('.jpick').outerHTML : '', mode: jm ? jm.outerHTML : '', P: S.opt.pick }; S.opt.cmpSquad(); }); }
     S.el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === S.mode) return; S.el.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.mode = m; { const pb = S.el.querySelector('.jppt'); if (pb) pb.hidden = m !== 'fb'; const sb = S.el.querySelector('.jshr'); if (sb) sb.hidden = !(m === 'fb' || m === 'coach'); } S.tab = m === 'party' ? 'ps' : m === 'fb' ? 'fbp' : m === 'prog' ? 'prog' : 'sum'; glassMove(S.el.querySelector('.jmode'), b); swap(S); }));
   }
   // 모드·탭 바꿀 때: 지금 내용을 살짝 흐리게 빼고 → 새 내용을 부드럽게 (뚝 끊기지 않게)

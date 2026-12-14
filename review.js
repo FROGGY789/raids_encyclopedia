@@ -1071,9 +1071,20 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const rowsOf = () => arr.map((x, i) => ({ i: i + 1, x, s: okC(cache[x.r.code]) ? cache[x.r.code] : null }));
     // 보던 판이 있으면 위 메뉴(트라이 비교 · 전투 리포트 · 개인 코칭)를 그대로 보여 줌 → 언제든 그 판으로 돌아감
     const modeBar = from ? `<div class="jf" style="padding:0;margin:0 0 12px"><div class="jmode" role="group" aria-label="보기"><button type="button" aria-pressed="true">📊 트라이 비교<small>${from.all ? '이 목록의 트라이 전부' : '공격대에 담은 판만'}</small></button>${window.JamFB ? '<button type="button" data-fm="fb" aria-pressed="false">🏫 파티 피드백<small>칭찬스티커 · 오답노트</small></button>' : ''}<button type="button" data-fm="party" aria-pressed="false">🛡 전투 리포트<small>파티 전체</small></button><button type="button" data-fm="coach" aria-pressed="false">🎯 개인 코칭<small>당신을 위한 피드백</small></button></div></div>` : '';
-    bd.innerHTML = `<div class="cmp${from ? ' cmpj' : ''}"><div class="row ctop" style="margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px"><button type="button" class="back">← 기록으로</button></div>${modeBar}
+    const HD = from && window.JamFight && window.JamFight.cmpHead && String(window.JamFight.cmpHead.id) === String(from.id) ? window.JamFight.cmpHead : null;
+    const headH = HD ? `<div class="jf jfh" style="padding:0">${HD.top}${HD.pick}<div class="hrow">${HD.mode}</div></div>` : `<div class="row ctop" style="margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px"><button type="button" class="back">← 기록으로</button></div>${modeBar}`;
+    bd.innerHTML = `<div class="cmp${from ? ' cmpj' : ''}">${headH}
       <div class="dbar"><span class="prog hint"></span></div><div class="cbody"></div></div>`;
     bd.querySelector('.back').addEventListener('click', () => show('logs'));
+    if (HD) {
+      const hj = bd.querySelector('.jfh');
+      hj.querySelectorAll('.jshr,.jppt').forEach(x => x.remove());
+      const jm = hj.querySelector('.jmode'); jm.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.classList.contains('jcmp'))));
+      const goMode = (b, m) => { if (window.JamFight.glassMove) { jm.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); window.JamFight.glassMove(jm, b); } cmpCtx = null; tab = 'fight'; window.JamLive.setBack(() => show('logs')); window.JamLive.openIn(bd, from.id, from.month, from.who, m); };
+      jm.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => goMode(b, b.dataset.mode)));
+      { const ind = jm.querySelector('.jind'), on = jm.querySelector('.jcmp'); if (ind && on) { ind.style.transition = 'none'; const fit = () => { if (window.JamFight.glassMove) window.JamFight.glassMove(jm, on); }; fit(); requestAnimationFrame(() => { fit(); requestAnimationFrame(() => { ind.style.transition = ''; }); }); setTimeout(fit, 350); } }
+      const P = HD.P; hj.querySelectorAll('[data-pr]').forEach(b => b.addEventListener('click', () => { const g = P && P.R[+b.dataset.pr]; if (!g || b.getAttribute('aria-pressed') === 'true') return; const x = g.list[g.list.length - 1]; cmpCtx = null; tab = 'fight'; window.JamLive.setBack(() => show('logs')); window.JamLive.openIn(bd, x.id, x.m, from.who, 'cmp'); }));
+    }
     if (window.JamFight && window.JamFight.glass) window.JamFight.glass(bd.querySelector('.jmode'));
     bd.querySelectorAll('[data-fm]').forEach(b => b.addEventListener('click', () => { if (window.JamFight.glassMove) { bd.querySelectorAll('.jmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); window.JamFight.glassMove(bd.querySelector('.jmode'), b); } cmpCtx = null; tab = 'fight'; window.JamLive.setBack(() => show('logs')); window.JamLive.openIn(bd, from.id, from.month, from.who, b.dataset.fm); }));
     const pg = bd.querySelector('.prog');
