@@ -129,6 +129,11 @@
 .jgo .zn.sp .steps::before{background:rgba(255,255,255,.35)}
 .jgo .zn.sp .st.sp .sb{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 .jgo .zn.sp .st.sp>.sn{background:#fff;color:var(--sp2)}
+.jgo .st.ij{align-items:center}
+.jgo .st.ij>.sn{background:#ffc928;color:#5a3d00;font-size:16px;padding-top:0;box-shadow:0 0 0 4px rgba(255,201,40,.35)}
+.jgo .ijb{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:9px 14px;border-radius:12px;background:linear-gradient(90deg,#fff3c2,#ffe27a);color:#5a3d00}
+.jgo .ijb b{font-size:15px;font-weight:800;white-space:nowrap}
+.jgo .ijb span{font-size:12.5px;color:#7a5a10}
 .jgo .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;position:relative}
 .jgo .steps::before{content:"";position:absolute;left:15px;top:16px;bottom:16px;width:2px;background:var(--pz2)}
 .jgo .st{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px}
@@ -476,6 +481,7 @@
     if (spT.length) steps.push(step(++no, 'sp', '이것만 노려요', `<span class="hint">미끼</span>${bChip(X)}${X && X === tb ? '<span class="keep">그대로</span>' : '<span class="chg">교체</span>'}`, spT.map(r => lnHtml(r, { bait: r.m ? bChip(r.b, 1) : '' })).join('')));
     if (B0) {
       steps.push(step(++no, 'sp need', '직감 조건 채우기', spT.length ? `<span class="hint">이걸 낚으면 「어부의 직감」</span>` : `<span class="hint">미끼</span>${bChip(X)}${X && X === tb ? '<span class="keep">그대로</span>' : '<span class="chg">교체</span>'}`, needR.map(({ r, n }) => lnHtml(Object.assign({}, r), { bait: +r.b !== X ? `<span class="chg">교체</span>${bChip(r.b, r.m)}` : `<span class="keep">${esc(baitName(X))}</span>`, note: `${n}마리 낚으면 조건 채움` })).join('')));
+      steps.push(`<li class="st ij"><span class="sn">⚡</span><div class="ijb"><b>「어부의 직감」 발동!</b><span>${needR.length ? needR.map(x => esc(F(x.r.f).ko) + ' ' + x.n + '마리').join(' + ') + ' 채우면 떠요 · ' : ''}${B0.in ? B0.in.s + '초 안에 바로 아래로' : '바로 아래로'}</span></div></li>`);
       steps.push(step(++no, 'tj', `직감 뜨면 터주 ${esc(B0.ko)}`, `<span class="hint">${B0.in ? B0.in.s + '초 안에' : ''}</span>`, lnHtml(tjOne, { tj: 1, bait: (tjOne.m ? +tjOne.b : +tjOne.b) !== X ? `<span class="chg">교체</span>${bChip(tjOne.b, tjOne.m)}` : '' })));
     }
     const notes = [];
