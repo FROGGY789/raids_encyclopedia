@@ -671,7 +671,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     if (!A().on) return;
     document.documentElement.classList.add('rv-on');
     ensureCss();
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'rv-fab'; b.textContent = '회초리';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'rv-fab'; b.textContent = '공격대';
     b.title = 'FFLogs 기록으로 반성노트'; b.addEventListener('click', () => enter());
     document.body.appendChild(b);
     // FFLogs 로그인에서 돌아온 경우
@@ -702,7 +702,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     ensureCss();
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
-      dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><div class="rv-top"><div class="rv-t1"><h2 class="rv-ttl"><span class="tn">공격대</span><i aria-hidden="true">›</i></h2><div class="rv-sqs"></div><div class="rv-act"></div></div><div class="rv-t2"><div class="tabs" role="tablist">
+      dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>공격대</h2><div class="rv-top"><div class="rv-t1"><h2 class="rv-ttl"><span class="tn">공격대</span><i aria-hidden="true">›</i></h2><div class="rv-sqs"></div><div class="rv-act"></div></div><div class="rv-t2"><div class="tabs" role="tablist">
         <button type="button" data-t="squad">공격대</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="board">전략게시판</button><button type="button" data-t="logs">내 기록</button><button type="button" data-t="set">설정</button><span class="rv-ul" aria-hidden="true"></span></div><div class="rv-vw"></div></div></div>
         <button type="button" class="x" aria-label="닫기">✕</button></div><div class="rv-bd"></div><button type="button" class="rv-up" aria-label="맨 위로">↑</button></div>`;
       document.body.appendChild(dlg);

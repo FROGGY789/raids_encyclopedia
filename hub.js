@@ -100,10 +100,12 @@ html.jh-pad body{padding-top:0}
     notes: badge('n', `<path d="M60 44 C 50 37, 38 35, 27 36 L27 82 C 38 81, 50 83, 60 90Z"/><path d="M60 44 C 70 37, 82 35, 93 36 L93 82 C 82 81, 70 83, 60 90Z" opacity=".92"/>
       <path d="M32 46 C 40 45.5, 47 47, 54 50 M32 54 C 40 53.5, 47 55, 54 58 M32 62 C 40 61.5, 47 63, 54 66 M66 50 C 73 47, 80 45.5, 88 46 M66 58 C 73 55, 80 53.5, 88 54 M66 66 C 73 63, 80 61.5, 88 62" stroke="#2a6fd0" stroke-width="2" fill="none" stroke-linecap="round" opacity=".55"/>
       <path d="M78 34 L86 34 L86 50 L82 46.5 L78 50Z" fill="#ffd56b"/>`),
-    // 회초리: 비스듬한 회초리(손잡이 + 가는 끝) + 휘두른 자국
-    review: badge('r', `<rect x="68" y="66" width="13" height="30" rx="5" transform="rotate(42 74 81)"/><path d="M66 70 L36 34 Q33 30 36 28 Q39 26 42 30 L71 66Z"/>
-      <path d="M30 56 Q 24 44, 30 32" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".85"/><path d="M40 62 Q 31 52, 34 40" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".6"/>
-      <path d="M86 32 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z" fill="#ffd56b"/>`),
+    // 공격대: 방패 + 나란히 선 파티원 셋(가운데 앞) + 노란 별
+    review: badge('r', `<path d="M60 24 L90 34 L90 60 C 90 79, 77 91, 60 98 C 43 91, 30 79, 30 60 L30 34Z" fill="none" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <circle cx="46" cy="55" r="6.5" opacity=".8"/><path d="M35 77 C 35 68, 40 64, 46 64 C 52 64, 57 68, 57 77Z" opacity=".8"/>
+      <circle cx="74" cy="55" r="6.5" opacity=".8"/><path d="M63 77 C 63 68, 68 64, 74 64 C 80 64, 85 68, 85 77Z" opacity=".8"/>
+      <circle cx="60" cy="58" r="8"/><path d="M46 84 C 46 74, 52 69, 60 69 C 68 69, 74 74, 74 84Z"/>
+      <path d="M60 31 l2.6 5.4 5.9 .8 -4.3 4.1 1.1 5.8 -5.3 -2.8 -5.3 2.8 1.1 -5.8 -4.3 -4.1 5.9 -.8Z" fill="#ffd56b"/>`),
     // 전략게시판: 필드 마커(A·1)와 이동 화살표가 놓인 원판
     board: badge('b', `<circle cx="60" cy="62" r="33" fill="none" stroke="#fff" stroke-width="4.5"/><circle cx="60" cy="62" r="17" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 5" opacity=".8"/>
       <circle cx="43" cy="49" r="9" fill="#ff6b6b" stroke="#fff" stroke-width="2.5"/><text x="43" y="53.5" font-size="12" font-weight="900" text-anchor="middle" fill="#fff" font-family="Pretendard Variable,system-ui,sans-serif">A</text>
@@ -128,7 +130,7 @@ html.jh-pad body{padding-top:0}
   };
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
-    { k: 'review', no: '02', t: '회초리', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
+    { k: 'review', no: '02', t: '공격대', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
     { k: 'market', no: '03', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' },
     { k: 'gath', no: '04', t: '채집 도우미', d: '시간제 채집물이 언제 어디서 뜨는지. 실제 지도와 즐겨찾기.', to: '#f6f5f8' },
     { k: 'tmap', no: '05', t: '보물지도', d: '지도 등급별 상자 위치를 실제 지도로. 보상 시세와 업적까지.', to: '#f6f5f8' }
