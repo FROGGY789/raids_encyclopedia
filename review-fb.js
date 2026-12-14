@@ -274,7 +274,7 @@
 
   /* ---------- 모으기 ---------- */
   const PART_PRAISE = { 'GCD 적용': '이동 중에도 글쿨을 안 놓침', '재사용 기술': '쿨 돌아오면 바로바로, 버리는 쿨이 없음', '기믹 처리': '장판을 읽는 눈이 좋음', '생존': '목숨 관리가 안정적', '기믹': '기믹을 실수 없이 처리함', '탱버 생존기': '탱버마다 생존기를 빠짐없이 챙김', '파티 지원': '피해가 몰릴 때 회복이 늦지 않음', '딜사이클': '스킬 순서가 깔끔함', '시너지 맞추기': '버스트 타이밍 감각이 좋음', '오버힐': '힐을 낭비 없이 딱 필요한 만큼', '도트 유지': '도트 관리가 꼼꼼함' };
-  const STAMP = [['참 잘했어요', '🌸', '#ff8a5b', '#e8457c'], ['최고예요', '🏅', '#ffb347', '#e07b12'], ['훌륭해요', '🌟', '#7c6cff', '#4b3bd6'], ['멋져요', '✨', '#3bc9a6', '#1f8a6a'], ['든든해요', '🛡️', '#5f9bff', '#2f6fe4'], ['성장왕', '🚀', '#58d68d', '#1f9d55'], ['수호천사', '👼', '#ffc94d', '#f08a24'], ['기믹 장인', '🧘', '#6cc7ff', '#2a7fd6']];
+  const STAMP = [['참 잘했어요', '🌸', '#ff8a5b', '#e8457c'], ['최고예요', '🏅', '#ffb347', '#e07b12'], ['훌륭해요', '🌟', '#7c6cff', '#4b3bd6'], ['멋져요', '✨', '#3bc9a6', '#1f8a6a'], ['든든해요', '🛡️', '#5f9bff', '#2f6fe4'], ['성장왕', '🚀', '#58d68d', '#1f9d55'], ['수호천사', '👼', '#ffc94d', '#f08a24'], ['기믹 장인', '🧘', '#6cc7ff', '#2a7fd6'], ['쉼 없는 손', '⌨️', '#9b8cff', '#5b45d6'], ['타이밍 장인', '⏱️', '#ffa3c7', '#d6457f'], ['딜 장인', '⚔️', '#ff8f6b', '#d1432a'], ['동선 장인', '🧭', '#5fd4c4', '#178a7c'], ['완성형', '🎯', '#8fd16a', '#3f8f22']];
   function agg(D, R, api) {
     AL = {}; D.forEach(d => Object.entries((d && d.al) || {}).forEach(([k, v]) => { if (!AL[k]) AL[k] = v; }));
     D = D.slice().sort((a, b) => (a.n || 0) - (b.n || 0));
@@ -315,7 +315,7 @@
       else if (m.mpt <= .5 && !m.spl) add(9, '🕺', `피할 기믹 피격이 판당 ${r1(m.mpt)}번뿐 — 장판을 읽는 눈이 좋음`, 2);
       else if (m.mpt <= 1 && !m.spl) add(6, '🕺', `피할 기믹 피격 판당 ${r1(m.mpt)}번 — 스텝이 안정적`, 2);
       { let bg = null; MG.forEach(g => { if (g.who[m.name] || !(g.tr >= 2 && g.tot >= 3)) return; if (!bg || g.tot > bg.tot) bg = g; });
-        if (bg) add(9.5, '🧘', `「${KN(bg.n)}」 — 파티가 ${bg.tot}번 맞는 동안 ${bg.tr}판 내내 한 번도 안 맞음`, 12); }
+        if (bg) add(bg.tot >= 6 && bg.tr >= 3 ? 9.5 : 7, '🧘', `「${KN(bg.n)}」 — 파티가 ${bg.tot}번 맞는 동안 ${bg.tr}판 내내 한 번도 안 맞음`, 12); }
       if (m.up >= .9) add(8 + (rUp(m) === 1 ? 1 : 0), '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 기믹 도는 중에도 손이 안 쉼`, 3);
       else if (m.up >= .8) add(7, '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 손이 꾸준히 돌아감`, 3);
       if (m.syn >= 2 && m.synOk / m.syn >= .9) add(8, '⏱️', `시너지 ${m.syn}번을 ${m.synOk === m.syn ? '전부' : m.synOk + '번'} 파티 버스트에 딱 맞춤`, 4);
@@ -346,8 +346,20 @@
       C.sort((a, b) => b.w - a.w);
       const seen = new Set(); m.praise = C.filter(c => !seen.has(c.cat) && seen.add(c.cat)).slice(0, 5);
       const top = m.praise[0] ? m.praise[0].cat : 0;
-      m.stamp = STAMP[top === 12 ? 7 : top === 11 ? 6 : top === 6 ? 5 : top === 5 ? 4 : top === 7 ? 1 : top === 1 ? 0 : top === 2 ? 3 : 2];
+      m.stamp = STAMP[top === 12 ? 7 : top === 11 ? 6 : top === 6 ? 5 : top === 5 ? 4 : top === 7 ? 1 : top === 1 ? 0 : top === 2 ? 3 : 2]; m.C = C;
     });
+    // 도장 고르기: 각자 「파티 안에서 제일 돋보이는 것」 — 같은 도장이 몰리지 않게 (이미 받은 도장은 점수를 깎음)
+    { const SI = { 12: 7, 11: 6, 6: 5, 5: 4, 7: 1, 1: 0, 2: 3, 3: 8, 4: 9, 9: 10, 10: 11, 8: 12 }, best = {}, cnt = {};
+      mem.forEach(m => { m.cw = {}; m.C.forEach(c => { if (SI[c.cat] == null || c.w < 6 || (c.cat === 11 && m.rz < 4)) return; m.cw[c.cat] = Math.max(m.cw[c.cat] || 0, c.w); }); for (const k in m.cw) best[k] = Math.max(best[k] || 0, m.cw[k]); });
+      const top = m => Math.max(0, ...Object.values(m.cw));
+      mem.slice().sort((a, b) => top(b) - top(a)).forEach(m => {
+        let pick = null, ps = -1e9;
+        for (const k in m.cw) { const w = m.cw[k], sc = w + (w >= best[k] ? 2 : 0) - (cnt[k] || 0) * 3; if (sc > ps) { ps = sc; pick = +k; } }
+        if (pick == null) return; cnt[pick] = (cnt[pick] || 0) + 1; m.stamp = STAMP[SI[pick]];
+        const i = m.praise.findIndex(c => c.cat === pick);
+        if (i > 0) m.praise.unshift(m.praise.splice(i, 1)[0]);
+        else if (i < 0) { const c = m.C.filter(c => c.cat === pick).sort((a, b) => b.w - a.w)[0]; if (c) m.praise = [c].concat(m.praise).slice(0, 5); }
+      }); }
     const RO = { T: 0, H: 1, D: 2 };
     out.mem = mem.sort((a, b) => (RO[a.role] - RO[b.role]) || a.name.localeCompare(b.name));
     // ---- 오답노트 (파티 전체 · 이름 없음) ----
