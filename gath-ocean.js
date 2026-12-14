@@ -268,7 +268,7 @@
 .jgo .ln .dt .fn b{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}.jgo .ln .fn em{margin-left:3px}
 @media(min-width:900px){.jgo .hero{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important}.jgo .dep{padding:22px 26px!important}.jgo .dep .k{font-size:14px;line-height:20px}.jgo .dep .t{font-size:58px;margin:6px 0 10px}.jgo .dep .t small{font-size:15.5px}.jgo .dep .cd{height:31px;padding:1.5px 14px 0;font-size:14px}.jgo .dep ul{font-size:14px;line-height:24px;margin-top:14px}.jgo .dep .dac{margin-top:16px}.jgo .dep::after{width:220px;height:220px}}
 .jgo .brief .nbl{font-size:13px;font-weight:850;color:var(--sub);margin-top:2px}.jgo .brief .nbs{display:flex;flex-direction:column;gap:8px}.jgo .brief .nb{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px 0 6px;border-radius:13px;background:#f6f5fb;border:1px solid #e6e4f0;white-space:nowrap}.jgo .brief .nb .ic{width:32px;height:32px;border-radius:9px;flex:none}.jgo .brief .nb b{font-size:15.5px;font-weight:900;padding-top:1.5px}.jgo .brief .nb small{font-size:12px;font-weight:800;color:#8d8aa6;padding-top:1.5px}
-.jgo .ln{padding:11px 12px!important;border-radius:11px!important}.jgo .ijb{min-height:44px;display:flex!important;align-items:center}.jgo .ijb b{font-size:14.5px}
+.jgo .ln{padding:11px 12px!important;border-radius:11px!important}.jgo .ijb{min-height:44px;display:flex!important;align-items:center;justify-content:center!important;text-align:center}.jgo .ijb b{display:inline-flex;align-items:center;gap:10px;font-size:15.5px;font-weight:900;letter-spacing:.32em;padding:0 0 1px;line-height:1}.jgo .ijb b i{font-style:normal;letter-spacing:0;font-size:14px}
 .jgo .ln:has(.hm:empty):not(:has(.ha)) .fn{grid-column:2/4!important}.jgo .zn.sp .sh>b{color:#fff!important}.jgo .zn.sp .sh .hint{color:#ffffffd9!important}
 .jgo .ln:has(.ha) .fn{grid-column:2/4!important;justify-self:end}.jgo .st.need .ln .pt{display:none!important}.jgo .st.need .ln .fn{grid-column:3/-1!important}
 @container ln (max-width:340px){.jgo .ln{--c2:62px;--g:6px}.jgo .ln .hm{font-size:16.5px!important;letter-spacing:-.6px!important}.jgo .ln .dt .fn b{font-size:14px!important}.jgo .ln .cnt{padding:1.5px 6px 0!important;font-size:12px!important}.jgo .ln .pt{font-size:12px!important}.jgo .ln .dt .fn{gap:4px!important}}
@@ -659,13 +659,13 @@
     if (nt) {
       const chgB = (b, mo) => +b !== tb ? `<span class="chg">${mo ? '생미끼' : '교체'}</span>${bChip(b, mo)}` : '';
       pre.push(step(0, 'pre need', '직감 조건 채우기', '<span class="hint">이걸 낚으면 「어부의 직감」</span>', nt.n.map(([id, c, mo, any]) => lnHtml({ f: id, b: mo || F(id).b, m: mo ? 1 : 0, t: F(id).t, k: 'h', a: (NBT[id] || [])[0], z: (NBT[id] || [])[1] }, { bait: any ? '' : chgB(mo || F(id).b, mo ? 1 : 0), cnt: c, note: any ? '지금 미끼 그대로 돼요' : '' })).join('')));
-      pre.push(`<li class="st ij"><div class="ijb"><b>⚡ 「어부의 직감」 발동!</b></div></li>`);
+      pre.push(`<li class="st ij"><div class="ijb"><b><i>⚡</i>어부의 직감<i>⚡</i></b></div></li>`);
       pre.push(step(0, 'tj', `직감 뜨면 터주 ${esc(F(nt.f).ko)}`, `<span class="hint">${NT_SEC}초 안에</span>`, lnHtml({ f: nt.f, b: nt.b, t: F(nt.f).t || 3, k: 'h', a: nt.a, z: nt.z }, { tj: 1, bait: chgB(nt.b) })));
     }
     if (spT.length) steps.push(step(++no, 'sp', '이것만 노려요', '', spT.map(r => lnHtml(r, { bait: r.m ? bChip(r.b, 1) : '' })).join('')));
     if (B0) {
       steps.push(step(++no, 'sp need', '직감 조건 채우기', `<span class="hint">이걸 낚으면 「어부의 직감」</span>`, needR.map(({ r, n }) => lnHtml(Object.assign({}, r), { bait: +r.b !== X ? `<span class="chg">${r.m ? '생미끼' : '교체'}</span>${bChip(r.b, r.m)}` : '', cnt: n })).join('')));
-      steps.push(`<li class="st ij"><div class="ijb"><b>⚡ 「어부의 직감」 발동!</b></div></li>`);
+      steps.push(`<li class="st ij"><div class="ijb"><b><i>⚡</i>어부의 직감<i>⚡</i></b></div></li>`);
       steps.push(step(++no, 'tj', `직감 뜨면 터주 ${esc(B0.ko)}`, `<span class="hint">${B0.in ? B0.in.s + '초 안에' : ''}</span>`, lnHtml(tjOne, { tj: 1, bait: +tjOne.b !== X ? `<span class="chg">${tjOne.m ? '생미끼' : '교체'}</span>${bChip(tjOne.b, tjOne.m)}` : '' })));
     }
     const notes = [];
