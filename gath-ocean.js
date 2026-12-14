@@ -465,7 +465,7 @@
       return `<div class="ln${opt.tj ? ' tj' : ''}">${opt.bait ? `<span class="lb">${opt.bait}</span>` : ''}<span class="lt">${tugPl(t)}${tm ? `<span class="tm">${esc(tm)}</span>` : ''}</span>${fishOf(r)}${p ? `<span class="pt">${p}점</span>` : ''}<span class="ac ${r.k || 'h'}">${ACT[r.k || 'h']}</span>${r.e ? '<span class="tg ex">예상</span>' : ''}${sub.length ? `<div class="ls">${sub.map(esc).join(' · ')}</div>` : ''}</div>`;
     };
     const bChip = (b, mo) => b ? baitChip(b, mo) : '<span class="rb no">아무 미끼</span>';
-    const trg = pl.n.filter(r => r.f);
+    const trg = pl.n.filter(r => r.f && !r.n);
     const tb = trg[0] ? +trg[0].b : 0;
     const spT = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && (r.m || +r.b === X)).map(r => [r, (F(r.f).pt || 0) * nOf(r)]).sort((p, q) => q[1] - p[1]).slice(0, B0 ? 1 : 2).map(p => p[0]);
     const drop = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && !(r.m || +r.b === X));
