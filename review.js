@@ -734,7 +734,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         const dock = () => { const pi = bd.querySelector('.sq-head .sq-pi'); if (pi) { const q = k => pi.querySelector(k); if (pi.dataset.dk !== '1') { pi.dataset.dk = '1'; put(sqs, q('.sq-bar')); put(act, q('.sq-act')); put(vw, q('.sq-vw')); } } else if (!bd.querySelector('.sq-head')) { put(sqs, null); put(act, null); put(vw, null); } top.classList.toggle('hsq', !!sqs.firstChild); };
         new MutationObserver(dock).observe(bd, { childList: true, subtree: true });
         // 내용이 머리 밑으로 지나가면 머리에 흐린 배경을 깔아 글자가 겹쳐 보이지 않게
-        bd.addEventListener('scroll', () => { dlg.classList.toggle('scl', bd.scrollTop > 4); dlg.classList.toggle('upon', bd.scrollTop > 500); }, { passive: true });
+        bd.addEventListener('scroll', () => { const st = bd.scrollTop, tp = dlg.querySelector('.rv-top'); if (tp) { tp.style.transform = st ? `translateY(${-st}px)` : ''; tp.style.visibility = st > 260 ? 'hidden' : ''; } dlg.classList.toggle('upon', st > 500); }, { passive: true }); // 머리는 고정하지 않고 내용과 함께 위로 올라감
         dlg.querySelector('.rv-up').addEventListener('click', () => bd.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
         // 「가나공대 ▾」 를 누르면 공대 목록이 펼쳐짐 · 고르면 닫힘
         sqs.addEventListener('click', e => { const bar = sqs.querySelector('.sq-bar'); if (!bar) return; const c = e.target.closest('.sq-chip,.sq-new');
