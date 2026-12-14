@@ -220,6 +220,8 @@
 .jgo .rule .rc small{white-space:normal;word-break:keep-all}
 .jgo .rb .ic{width:34px;height:34px;border-radius:9px;flex:none;margin-top:-1.5px;background:#2a2520;box-shadow:0 1px 3px #0003}
 .jgo .rb>span{overflow:hidden;text-overflow:ellipsis}
+.jgo .rd{container-type:inline-size}
+@container (max-width:520px){.jgo .rule{grid-template-columns:auto minmax(0,1fr)}.jgo .rule .ra{grid-column:2;justify-content:flex-start}}
 @media(max-width:1100px){.jgo .rounds{grid-template-columns:minmax(0,1fr)}.jgo .g2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.jgo .hero{grid-template-columns:minmax(0,1fr)}.jgo .achs{grid-template-columns:minmax(0,1fr)}.jgo .tips{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.jgo .goal{grid-template-columns:minmax(0,1fr)}.jgo .flow{grid-template-columns:minmax(0,1fr);gap:8px}.jgo .fa{display:none}.jgo .fl{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 12px}.jgo .fl em{flex-basis:100%}.jgo .chs{margin-left:0}.jgo .rt-h{flex-direction:column;align-items:flex-start}
@@ -385,7 +387,7 @@
     const tjRow = id => { const f = F(id); return f.mo ? { b: f.mo, m: 1, t: f.t, k: 'h', f: id } : { b: f.b, t: f.t, k: 'h', f: id }; };
     const tjMiss = bl.filter(id => !(pl && pl.s.some(r => +r.f === id)));
     const tjOff = (s.s || []).map(Number).filter(id => F(id).bl && !okAt(F(id), tod));
-    const tjNote = tjOff.map(id => `터주 ${F(id).ko}${eun(F(id).ko)} ${TOD.filter((x, k) => okAt(F(id), k)).map(x => x[0]).join(' · ')} 배에서만 나와요`);
+    const tjNote = [];
     if (!pl) {
       return `<article class="card rd ${TOD[tod][1]}">${head}<div class="prep">고득점 규칙은 아직 준비 중이에요<small>물고기와 미끼만 먼저 정리했어요</small></div>
         <div class="ph">평상시 물고기 <small>미끼 · 입질</small></div><div class="fsh">${fishRows(s.n, tod)}</div>
