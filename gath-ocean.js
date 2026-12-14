@@ -98,6 +98,9 @@
 .jgo{--dp1:#1f4f9a;--dp2:#2a7fd4;--dp3:#57b3e8;--sp1:#173f8f;--sp2:#2465c9;--sp3:#3d8ee6;--spS:#2465c933;--pz1:#eef4fc;--pz2:#d9e6f6;--spk:#e3eeff}
 .jgo.lnr{--dp1:#8f1f2e;--dp2:#cf3b3b;--dp3:#f07a52;--sp1:#7d1a2a;--sp2:#c0303a;--sp3:#e8583f;--spS:#c0303a33;--pz1:#fcf1ef;--pz2:#f4dcd6;--spk:#ffe6e0}
 .jgo .goal .sp .fk,.jgo .goal .sp .fs{color:var(--spk)!important}
+.jgo .goal .tjb{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:100%;margin-top:2px}
+.jgo .goal .tjb .rb{height:34px}
+.jgo .goal .tjb .rb .ic{width:28px;height:28px}
 .jgo .goal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .jgo .goal .g{border-radius:14px;padding:10px 12px;min-width:0}
 .jgo .goal .pre{background:var(--pz1);box-shadow:inset 0 0 0 1px var(--pz2)}
@@ -356,7 +359,7 @@
     const subs = [];
     if (r.p) subs.push(`<span class="tg pat">인내 중</span><span>${PAT[r.p]}</span>`);
     if (r.c) subs.push(`<span class="tg cb">콤보</span><span>이어서 한결같은 챔질 → 대물 낚시 → 삼중 낚아채기 (${yOf(r)[1]}마리)</span>`);
-    if (r.f && F(r.f).bl && F(r.f).in) { const fi = F(r.f).in; subs.push(`<span class="tg tj">터주</span><span>${fi.f.map(([id, k]) => `${esc(F(id).ko)} ${k}마리`).join(' · ')} 낚으면 「어부의 직감」 → ${fi.s}초 안에 강력한 낚아채기</span>`); }
+    if (r.f && F(r.f).bl && F(r.f).in) { const fi = F(r.f).in; subs.push(`<span class="tg tj">터주</span><span>${fi.f.map(([id, k]) => `${esc(F(id).ko)} ${k}마리`).join(' · ')} 낚으면 「어부의 직감」 → ${fi.s}초 안에 낚기</span>`); }
     if (r.m) subs.push(`<span class="tg mo">생미끼</span><span>먼저 ${esc(F(r.b).ko)}${eul(F(r.b).ko)} 낚아 생미끼 낚시로 던져요</span>`);
     return `<div class="rule${r.f && F(r.f).bl ? ' blu' : ''}"><span class="rbw">${n ? `<span class="sn">${n}</span>` : ''}${bait}</span><span class="rc">${mid}</span><span class="ra">${r.e ? '<span class="tg ex" title="이 물고기는 낚는 수를 보고 고른 동작이에요">예상</span>' : ''}<span class="ac ${r.k}">${ACT[r.k]}</span></span>${subs.map(s => `<div class="rs">${s}</div>`).join('')}</div>`;
   }
@@ -381,7 +384,7 @@
     const g1 = tr ? `${F(tr.f).ko} 낚아 해류 부르기` : '평소 물고기 낚으며 해류 기다리기';
     const g1s = tr && pl ? `${baitChip(tr.b)}<span class="pl u${tr.t}">${TUG[tr.t] || ''}</span>${timeTxt(tr) ? `<em>${esc(timeTxt(tr))}</em>` : ''}` : '';
     const g2 = bl.length ? `터주 ${F(bl[0]).ko}` : top ? `${F(top.f).ko} 놓치지 않기` : s.cov ? '해류 물고기 다 낚기' : '고득점 규칙 준비 중';
-    const g2s = top && !bl.length ? `<span>${esc(F(top.f).ko)} · ${ptsOf(top) || F(top.f).pt}점</span>` : bl.length && F(bl[0]).in ? `<span>${F(bl[0]).in.f.map(([id, k]) => `${esc(F(id).ko)} ${k}마리`).join(' · ')} → 「어부의 직감」</span>` : '';
+    const g2s = top && !bl.length ? `<span>${esc(F(top.f).ko)} · ${ptsOf(top) || F(top.f).pt}점</span>` : bl.length && F(bl[0]).in ? `<span>${F(bl[0]).in.f.map(([id, k]) => `${esc(F(id).ko)} ${k}마리`).join(' · ')} 낚기 → 「어부의 직감」 ${F(bl[0]).in.s}초 안에</span><span class="tjb">${F(bl[0]).mo ? baitChip(F(bl[0]).mo, 1) : F(bl[0]).b ? baitChip(F(bl[0]).b) : ''}<span class="pl u${F(bl[0]).t}">${TUG[F(bl[0]).t]}</span><span class="ac h">낚아채기</span></span>` : '';
     const head = `<div class="rh"><span class="no" aria-hidden="true">${i + 1}</span><div><div class="rl">${i + 1}라운드 · ${esc(s.ko)}</div><div class="rtg">${todPl(tod)}<span class="pl">${GP_PL[i]}</span></div></div></div>
       <div class="goal"><div class="g pre"><div class="fk">해류 전</div><div class="fv">${esc(g1)}</div>${g1s ? `<div class="fs">${g1s}</div>` : ''}</div><div class="g sp"><div class="fk">✦ 환상 해류 중</div><div class="fv">${esc(g2)}</div>${g2s ? `<div class="fs">${g2s}</div>` : ''}</div></div>`;
     const tjRow = id => { const f = F(id); return f.mo ? { b: f.mo, m: 1, t: f.t, k: 'h', f: id } : { b: f.b, t: f.t, k: 'h', f: id }; };
@@ -393,7 +396,7 @@
         <div class="ph">평상시 물고기 <small>미끼 · 입질</small></div><div class="fsh">${fishRows(s.n, tod)}</div>
         <div class="ph sp">✦ 환상 해류 물고기 <small>${TOD[tod][0]} 해류</small></div>${tjMiss.length ? `<div class="rules">${tjMiss.map(id => ruleHtml(tjRow(id))).join('')}</div>` : ''}<div class="fsh">${fishRows(s.s, tod)}</div>${tjNote.length ? `<ul class="nt">${tjNote.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</article>`;
     }
-    const spR = pl.s.slice(); if (tjMiss.length) { const at = spR.length && !spR[spR.length - 1].f ? spR.length - 1 : spR.length; spR.splice(at, 0, ...tjMiss.map(tjRow)); }
+    const spR = pl.s.slice().sort((a, b) => (b.f && F(b.f).bl && okAt(F(b.f), tod) ? 1 : 0) - (a.f && F(a.f).bl && okAt(F(a.f), tod) ? 1 : 0)); if (tjMiss.length) { spR.unshift(...tjMiss.map(tjRow)); }
     const notes = [ln === 'i' ? '해류 중엔 대상이 아닌 입질도 다 낚아요 (해류 물고기는 점수가 높아요)' : '해류 중엔 대물 낚시 → 대상에만 삼중 낚아채기 · GP가 떨어지면 다 낚아요'];
     notes.unshift(...tjNote);
     if (pl.s.some(r => r.c)) notes.push('콤보에는 고성능 강장제와 살리아크의 은총이 1번 이상 필요해요');
