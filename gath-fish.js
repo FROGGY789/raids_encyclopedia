@@ -90,7 +90,7 @@
       tl = `<div class="fz-tlh"><b>같은 미끼로 함께 무는 물고기</b><small>입질 시간 · 이 미끼 비율</small></div>
         <div class="fz-tlw"><div class="fz-zl"><span style="left:${X(a / 2)}%">무시</span><span class="c" style="left:${X((a + b) / 2)}%">챈다</span><span class="g" style="left:${X((b + MX) / 2)}%">거두기</span></div>
         <div class="fz-tlb"><div class="fz-zn"><i class="z0" style="left:0;width:${X(a)}%"></i><i class="z1" style="left:${X(a)}%;width:${(X(b) - X(a)).toFixed(2)}%"></i><i class="z2" style="left:${X(b)}%;right:0"></i></div>
-        ${list.map(c => `<div class="fz-tr${c.id === f.id ? ' me' : ''}${c.tg !== tg ? ' off' : ''}"><div class="nm">${img(c.g.ic, 's')}<em class="tqc">${c.tg ? T(c.tg) : ''}</em><span>${esc(c.g.ko || c.g.en)}</span></div><div class="br"><b style="left:${X(c.bt[0])}%;width:${(X(c.bt[1]) - X(c.bt[0])).toFixed(2)}%">${c.id === f.id ? `<em>${c.bt[0]}~${c.bt[1]}초</em>` : ''}</b></div><div class="pc"><span style="width:${Math.min(100, c.pc * 2.5)}%"></span><small>${c.pc}%</small></div></div>`).join('')}</div>
+        ${list.map(c => `<div class="fz-tr${c.id === f.id ? ' me' : ''}${c.tg !== tg ? ' off' : ''}"><div class="nm">${img(c.g.ic, 's')}<em class="tqc">${c.tg ? T(c.tg) : ''}</em><span>${esc(c.g.ko || c.g.en)}</span></div><div class="br"><b style="left:${X(c.bt[0])}%;width:${(X(c.bt[1]) - X(c.bt[0])).toFixed(2)}%">${c.id === f.id ? `<em${+X(c.bt[1]) > 70 ? ' class="l"' : ''}>${c.bt[0]}~${c.bt[1]}초</em>` : ''}</b></div><div class="pc"><span style="width:${Math.min(100, c.pc * 2.5)}%"></span><small>${c.pc}%</small></div></div>`).join('')}</div>
         <div class="fz-ax">${ticks.join('')}</div></div>
         <div class="fz-src">낚시꾼들이 남긴 기록 기준 · 이 낚시터에서 ${esc(joRo(itKo(bait)))} ${tot.toLocaleString('ko-KR')}번${mine ? '' : ` · 기록에 ${jo(fn, '이', '가')} 없어요`} · 비율은 시간·날씨 상관없이 전체 평균${f.s.some(limS) ? `이라, ${fn} 시간대에는 실제로 더 자주 물어요` : '이에요'}.</div>`;
     } else if (bait != null && BT) tl = `<div class="fz-src">이 미끼로 낚은 기록이 적어서 경쟁종 표는 생략했어요.</div>`;
@@ -559,7 +559,7 @@
 .jgt .fz-tr.off{opacity:.45}.jgt .fz-tr.off .br b{background:#b8dcc8}
 .jgt .fz-tr.me{background:linear-gradient(90deg,#fff4dc,#fff4dc00);border-radius:8px}.jgt .fz-tr.me .nm{font-weight:800}
 .jgt .fz-tr.me .br b{top:6px;height:16px;border-radius:8px;background:linear-gradient(90deg,#f0a92a,#e07b12);box-shadow:0 2px 6px #e07b1255}
-.jgt .fz-tr .br em{position:absolute;left:calc(100% + 6px);top:0;font-style:normal;font-size:11.5px;line-height:16px;font-weight:850;color:#c2610c;white-space:nowrap}
+.jgt .fz-tr .br em{position:absolute;left:calc(100% + 6px);top:0;font-style:normal;font-size:11.5px;line-height:16px;font-weight:850;color:#c2610c;white-space:nowrap}.jgt .fz-tr .br em.l{left:auto;right:calc(100% + 6px)}
 .jgt .fz-tr .pc{position:relative;height:16px;margin-left:6px;background:#f3f1fa;border-radius:4px;overflow:hidden}
 .jgt .fz-tr .pc span{position:absolute;left:0;top:0;bottom:0;background:#cfc8f2}.jgt .fz-tr.me .pc span{background:#f0b44d}
 .jgt .fz-tr .pc small{position:absolute;right:4px;top:0;font-size:10.5px;line-height:16px;font-weight:700}
