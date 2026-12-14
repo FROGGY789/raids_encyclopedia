@@ -139,7 +139,7 @@
     }
 
     // 말·적·장판은 id 별로 만들어 두고 다시 씀
-    const PL = new Map(), EN = new Map(), ZP = [], WM = new Map(), TE = [], AN = {}, FRG = [];
+    const PL = new Map(), EN = new Map(), ZP = [], WM = new Map(), TE = [], AN = {}, FRG = [], PUD = [];
     const GEO = new Map();
     function zoneGeo(sh) {
       const k = JSON.stringify(sh); let g = GEO.get(k); if (g) return g;
@@ -345,6 +345,8 @@
           if (z.age < 200) shake = Math.max(shake, 0.2); });
         (S.fall || []).forEach(z => { if (fi >= FXN || SWOOP.test(z.n) || DDIVE.test(z.n) || LEAPN.test(z.n)) return; const f = fxObj(fi++), q = z.rem / 1100, hgt = Math.pow(q, 1.5) * 24, sz = Math.max(0.7, Math.min(3.2, z.r * 0.32)), fire = FIRE.test(z.n);
           f.rock.visible = f.trail.visible = true; const LK = window.JAM_MECH && JAM_MECH.fallLook ? JAM_MECH.fallLook(o.zone || '', z.n) : { k: 'rock', body: 0x6b4a36, glow: 0xff6a1a, trail: 0xffa040 }; f.rock.material.color.set(LK.body); f.rock.material.emissive.set(LK.glow); f.trail.material.color.set(LK.trail); f.rock.material.emissiveIntensity = LK.k === 'fire' ? 1.4 : LK.k === 'rock' ? 0.55 + (1 - q) * 0.6 : 0.9 + (1 - q) * 0.5;
+          if (/천지\s?붕괴|heavensfall/i.test(z.n)) { f.trail.visible = false; f.rock.material.color.set(0xe8e2ff); f.rock.material.emissive.set(0x9a7cff); f.rock.material.emissiveIntensity = 1.1 + (1 - q) * 0.8; // 정가운데로 곧게 꽂히는 막대
+            f.rock.position.copy(P3(z.x, z.y, hgt + 9)); f.rock.scale.set(1.1, 9, 1.1); f.rock.rotation.set(0, q * 3, 0); f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(2.4 * (1.6 - q * 0.9)); f.dot.material.opacity = 0.3 + (1 - q) * 0.5; if (q < 0.08) shake = Math.max(shake, 0.35); return; }
           const ox = q * 6; f.rock.position.copy(P3(z.x + ox, z.y - ox * .3, hgt + sz)); f.rock.scale.setScalar(sz); f.rock.rotation.set(q * 7, q * 5, 0); f.trail.position.copy(P3(z.x + ox + sz * .5, z.y - ox * .3, hgt + sz + sz * 2.2)); f.trail.scale.set(sz * 0.95, sz * 4.5, sz * 0.95); f.trail.rotation.z = -0.25;
           f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(sz * (1.6 - q * 0.9)); f.dot.material.opacity = 0.25 + (1 - q) * 0.45; });
         const zs = (S.imp || []).filter(q => !SWOOP.test(q.n) && !DDIVE.test(q.n) && !LEAPN.test(q.n)).map(q => ({ n: q.n, x: q.x, y: q.y, kind: 'hit', age: q.age, sh: { k: 'c', r: q.r }, imp: 1 })).concat((S.z || []).filter(z => z.n && !isFallFx(z.n)));
@@ -362,7 +364,7 @@
         for (let i = fi; i < FX.length; i++) FX[i].visible = false; }
       // 적
       const enSeen = new Set(), jailed = new Set();
-      (S.en || []).forEach(e => { enSeen.add(e.id); const g = enemyMesh(e); g.visible = true; g.position.copy(P3(e.x, e.y, 0)); if (e.h != null && (e.k === 'boss' || e.k === 'add')) g.rotation.y = e.h;
+      let bossLbl = false; (S.en || []).forEach(e => { enSeen.add(e.id); const g = enemyMesh(e); g.visible = true; g.position.copy(P3(e.x, e.y, 0)); if (e.h != null && (e.k === 'boss' || e.k === 'add')) g.rotation.y = e.h;
         if (e.gc) { const u = g.userData; if (!u.gr) { u.gr = new T.Mesh(new T.RingGeometry(2.1, 2.7, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false })); u.gr.position.y = 0.06; g.add(u.gr);
             u.gd = new T.Mesh(new T.CircleGeometry(2.1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, opacity: 0.28, depthWrite: false })); u.gd.position.y = 0.05; g.add(u.gd); }
           if (u.gk !== e.gk) { u.gk = e.gk; u.gr.material.color.set(e.gc); u.gd.material.color.set(e.gc); u.gSw = performance.now(); }
@@ -374,8 +376,11 @@
             if (a > 180 && a < 420) shake = (420 - a) / 240 * 0.35; } }
         if (e.k === 'gaol' && e.jailed) { jailed.add(e.jailed); g.visible = false; return; }
         if (e.k === 'boss') { const cs = (S.casts || []).slice(0, 2).map(b => { const u = b.e ? Math.min(1, (S.t - b.s) / Math.max(1, b.e - b.s)) : 1; return `<div class="r3c"><u style="width:${(u * 100).toFixed(1)}%"></u><span>${esc(LB(b.n))}${b.cnt > 1 ? ' ×' + b.cnt : ''}</span>${b.e ? `<em>${((b.e - S.t) / 1000).toFixed(1)}초</em>` : ''}</div>`; }).join('');
-          label('e' + e.id, P3(e.x, e.y, 8.8), 'bs', `${cs}<div class="bn">${esc(e.n)}</div>`); }
+          bossLbl = true; label('e' + e.id, P3(e.x, e.y, 8.8), 'bs', `${cs}<div class="bn">${esc(e.n)}</div>`); }
         else if (e.lbl) label('e' + e.id, P3(e.x, e.y, e.k === 'bomb' ? 2.2 : 2.8), 'el', esc(e.lbl)); });
+      // 보스가 날아올라 안 보일 때(달라가브 강하 등)도 시전바는 전장 위쪽에 띄움
+      if (!bossLbl && (S.casts || []).length) { const cs = S.casts.slice(0, 2).map(b => { const u = b.e ? Math.min(1, (S.t - b.s) / Math.max(1, b.e - b.s)) : 1; return `<div class="r3c"><u style="width:${(u * 100).toFixed(1)}%"></u><span>${esc(LB(b.n))}${b.cnt > 1 ? ' ×' + b.cnt : ''}</span>${b.e ? `<em>${((b.e - S.t) / 1000).toFixed(1)}초</em>` : ''}</div>`; }).join('');
+        label('castfb', P3(o.cx, o.cy - o.R * 0.55, 8.8), 'bs', cs); }
       EN.forEach((g, k) => { if (!enSeen.has(k)) g.visible = false; });
       // 사람
       const mkC = new Map((S.mk || []).filter(q => !q.mx).map(q => [q.id, q.c || '#ffd23f'])), mkF = { '#ff4d5e': '#fff', '#b06bff': '#fff' }, mk = new Map((S.mk || []).filter(q => !q.mx).map(q => [q.id, q.s])), mx = new Map((S.mk || []).filter(q => q.mx).map(q => [q.id, q.s]));
@@ -419,6 +424,10 @@
           const bl = f.end ? 0.5 + 0.5 * Math.sin(performance.now() / 60) : 1; m.visible = m.glow.visible = true; m.position.copy(P3(f.x, f.y, 0.95)); m.rotation.set(i * 0.7, i * 1.3 + S.t / 4000, i * 0.4); m.material.opacity = f.a * bl; m.scale.setScalar(f.sc || 1); m.glow.scale.setScalar(f.sc || 1);
           m.material.color.set(f.gm ? 0x3f8f52 : 0x7a5236); m.material.emissive.set(f.gm ? 0x2ad060 : 0xff6a1a); m.glow.material.color.set(f.gm ? 0x5adc78 : 0xff9a3d); m.glow.position.copy(P3(f.x, f.y, 0.05)); m.glow.material.opacity = 0.35 * f.a * bl; });
         for (let i = L.length; i < FRG.length; i++) FRG[i].visible = FRG[i].glow.visible = false; }
+      // 메라시디아의 유령이 남긴 흰 장판
+      { const L = S.pud || []; L.forEach((f, i) => { let m = PUD[i]; if (!m) { m = new T.Mesh(new T.CircleGeometry(3, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false })); scene.add(m); PUD[i] = m; }
+          m.visible = true; m.position.copy(P3(f.x, f.y, 0.06)); m.material.opacity = 0.6 * f.a; });
+        for (let i = L.length; i < PUD.length; i++) PUD[i].visible = false; }
       // 정답 자리: 초록 점선 고리 + 내 자리에서 바닥을 따라가는 화살표 (2D와 같은 뜻)
       { const q = S.ans; if (!AN.ring) { const gm = new T.MeshBasicMaterial({ color: 0x2e9e55, transparent: true, opacity: 0.95, depthWrite: false });
           AN.ring = new T.Mesh(new T.RingGeometry(1.55, 1.9, 48).rotateX(-Math.PI / 2), gm); AN.fill = new T.Mesh(new T.CircleGeometry(1.55, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x2e9e55, transparent: true, opacity: 0.18, depthWrite: false }));
