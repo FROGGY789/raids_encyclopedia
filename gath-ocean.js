@@ -229,7 +229,7 @@
 .jgo .ln .dt .fn b{font-size:14px!important}
 .jgo .ln .dt .fn{gap:6px!important}
 @container ln (max-width:460px){.jgo .ln .hl:has(.ha)+.dt{padding-left:calc(var(--c1) + var(--c2) + var(--g)*2)!important;border-top:0!important;padding-top:2px!important}}
-@media(max-width:560px){.jgo .ln{--c1:30px}.jgo .ln .hm{width:auto!important;min-width:0!important}.jgo .ln .dt,.jgo .ln .hl:has(.ha)+.dt{flex:1 1 100%!important;padding:2px 0 0 calc(var(--c1) + var(--g))!important;border-top:0!important}.jgo .ln .dt .fn .ic{width:26px!important;height:26px!important}.jgo .ln .dt .fn b{font-size:15px!important}}
+@media(max-width:560px){.jgo .ln{--c1:28px;--c2:60px;--g:6px}.jgo .ln .dt .fn .ic{width:22px!important;height:22px!important}}
 .jgo .sb>.sh{flex:1 1 100%!important}
 .jgo .ln{display:grid!important;grid-template-columns:var(--c1) var(--c2) minmax(0,1fr) auto!important;align-items:center!important;column-gap:var(--g)!important;row-gap:4px!important;--r1:1;--r2:2}
 .jgo .ln:has(>.lb){--r1:2;--r2:3}
@@ -239,14 +239,14 @@
 .jgo .ln .hm{grid-row:var(--r1);grid-column:2;width:auto!important;min-width:0!important}
 .jgo .ln .ha{grid-row:var(--r1);grid-column:3;justify-self:start}
 .jgo .ln .ex{grid-row:var(--r1);grid-column:4;justify-self:end}
-.jgo .ln .fn{grid-row:var(--r1);grid-column:3;min-width:0;overflow:hidden}
+.jgo .ln .fn{grid-row:var(--r1);grid-column:3;min-width:0;display:flex!important}
 .jgo .ln .pt{grid-row:var(--r1);grid-column:4;justify-self:end}
 .jgo .ln:has(.ha) .fn{grid-row:var(--r2)}
 .jgo .ln:has(.ha) .pt{grid-row:var(--r2)}
-.jgo .ln .fn b{overflow:hidden!important;text-overflow:ellipsis!important}
+.jgo .ln .fn b{min-width:0;overflow:hidden!important;text-overflow:ellipsis!important}
 .jgo .ln .fn .cnt,.jgo .ln .fn em,.jgo .ln .fn .ic{flex:none}
 .jgo .ln>.ls{grid-column:1/-1}
-@container ln (max-width:320px){.jgo .ln .fn{grid-row:var(--r2);grid-column:2/4}.jgo .ln .pt{grid-row:var(--r2)}}
+@container ln (max-width:360px){.jgo .ln{--c1:28px;--c2:54px;--g:6px}.jgo .ln .tb{height:24px!important;font-size:13px!important}.jgo .ln .hm{font-size:15px!important;letter-spacing:-.8px!important}.jgo .ln .dt .fn .ic{width:20px!important;height:20px!important}.jgo .ln .dt .fn b{font-size:13px!important}.jgo .ln .dt .fn{gap:4px!important}.jgo .ln .cnt{height:18px!important;padding:1.5px 5px 0!important;font-size:11px!important;margin-left:2px!important}.jgo .ln .pt{font-size:11px!important}}
 .jgo .zbt .btg{height:38px!important;padding:0 14px 0 5px!important;border-radius:11px!important}
 .jgo .zbt .btg img,.jgo .zbt .btg .ic{width:30px!important;height:30px!important;border-radius:8px!important}
 .jgo .zbt .btg b{font-size:16px!important}
