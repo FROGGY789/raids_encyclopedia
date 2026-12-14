@@ -538,6 +538,7 @@
     thavnair: { f: 51238, n: [[51229, 3, 0, 1]], b: 29715, a: 13, z: 16 }
   };
   const NT_SEC = 60;
+  const NBT = { 28938: [6, 11], 29718: [7, 14], 29722: [4, 8], 29727: [7, 14], 29731: [7, 14], 29743: [10, 17], 32057: [5, 11], 32082: [14, 22], 32096: [6, 11], 40527: [17, 29], 40543: [5, 9], 40548: [6, 12], 40561: [4, 7], 40581: [6, 10], 51212: [12, 14], 51229: [7, 9] };
   function timeTxt(r) { if (r.a != null && r.z != null) return `${r.a}~${r.z}초`; if (r.a != null) return `${r.a}초 이후`; if (r.z != null) return `${r.z}초 전`; return ''; }
 
   function ruleHtml(r, n, X) {
@@ -612,7 +613,7 @@
     const nt = NT[stop];
     if (nt) {
       const chgB = (b, mo) => +b !== tb ? `<span class="chg">교체</span>${bChip(b, mo)}` : '';
-      pre.push(step(0, 'pre need', '직감 조건 채우기', '<span class="hint">이걸 낚으면 「어부의 직감」</span>', nt.n.map(([id, c, mo, any]) => lnHtml({ f: id, b: mo || F(id).b, m: mo ? 1 : 0, t: F(id).t, k: 'h' }, { bait: any ? '' : chgB(mo || F(id).b, mo ? 1 : 0), cnt: c, note: any ? '지금 미끼 그대로 돼요' : '' })).join('')));
+      pre.push(step(0, 'pre need', '직감 조건 채우기', '<span class="hint">이걸 낚으면 「어부의 직감」</span>', nt.n.map(([id, c, mo, any]) => lnHtml({ f: id, b: mo || F(id).b, m: mo ? 1 : 0, t: F(id).t, k: 'h', a: (NBT[id] || [])[0], z: (NBT[id] || [])[1] }, { bait: any ? '' : chgB(mo || F(id).b, mo ? 1 : 0), cnt: c, note: any ? '지금 미끼 그대로 돼요' : '' })).join('')));
       pre.push(`<li class="st ij"><div class="ijb"><b>⚡ 「어부의 직감」 발동!</b><span>${nt.n.map(([id, c]) => esc(F(id).ko) + ' ' + c + '마리').join(' + ')} 채우면 떠요 · ${NT_SEC}초 안에 바로 아래로</span></div></li>`);
       pre.push(step(0, 'tj', `직감 뜨면 터주 ${esc(F(nt.f).ko)}`, `<span class="hint">${NT_SEC}초 안에</span>`, lnHtml({ f: nt.f, b: nt.b, t: F(nt.f).t || 3, k: 'h', a: nt.a, z: nt.z }, { tj: 1, bait: chgB(nt.b) })));
     }
