@@ -160,6 +160,7 @@
 .jgo .btg img,.jgo .btg .ic{width:26px;height:26px;border-radius:7px;flex:none}
 .jgo .btg b{font-size:14px;font-weight:800;color:#2b2a40;padding-top:1.5px;line-height:1}
 .jgo .btg.no{padding-left:12px}
+.jgo .btg .mtm{display:inline-flex;align-items:center;gap:4px;margin-left:2px;font-size:12.5px;font-weight:800;color:#5d5a78;white-space:nowrap}.jgo .btg .mtm i{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;min-width:20px;padding:1px 4px 0;border-radius:5px;font-style:normal;font-size:11px;font-weight:900;color:#fff;line-height:1;background:#9a98ad}.jgo .btg .mtm i.t1{background:#2fb36a}.jgo .btg .mtm i.t2{background:#f0a019}.jgo .btg .mtm i.t3{background:#e5394f}
 .jgo .zt .zbt .btg{height:40px;padding:0 14px 0 5px;border-radius:12px}
 .jgo .zt .zbt .btg img,.jgo .zt .zbt .btg .ic{width:32px;height:32px;border-radius:8px}
 .jgo .zt .zbt .btg b{font-size:16px!important;color:#2b2a40!important}
@@ -265,6 +266,8 @@
 .jgo .ln .cnt{height:22px!important;font-size:12.5px!important}
 .jgo .ln{--c2:76px}
 .jgo .ln .dt .fn b{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}.jgo .ln .fn em{margin-left:3px}
+.jgo .ln{padding:11px 12px!important;border-radius:11px!important}.jgo .ijb{min-height:44px;display:flex!important;align-items:center}.jgo .ijb b{font-size:14.5px}
+.jgo .ln:has(.hm:empty):not(:has(.ha)) .fn{grid-column:2/4!important}.jgo .zn.sp .sh>b{color:#fff!important}.jgo .zn.sp .sh .hint{color:#ffffffd9!important}
 .jgo .ln:has(.ha) .fn{grid-column:2/4!important;justify-self:end}.jgo .st.need .ln .pt{display:none!important}.jgo .st.need .ln .fn{grid-column:3/-1!important}
 @container ln (max-width:340px){.jgo .ln{--c2:62px;--g:6px}.jgo .ln .hm{font-size:16.5px!important;letter-spacing:-.6px!important}.jgo .ln .dt .fn b{font-size:14px!important}.jgo .ln .cnt{padding:1.5px 6px 0!important;font-size:12px!important}.jgo .ln .pt{font-size:12px!important}.jgo .ln .dt .fn{gap:4px!important}}
 .jgo .ln>*,.jgo .ln .hl>*,.jgo .ln .dt>*{align-self:center!important;margin-top:0!important;margin-bottom:0!important}
@@ -639,7 +642,8 @@
       const sub = []; if (r.p) sub.push(`인내 중이면 ${PAT[r.p]}`); if (r.c) sub.push(`이어서 한결같은 챔질 → 대물 낚시 → 삼중 낚아채기 (${yOf(r)[1]}마리)`); if (r.m) sub.push(`먼저 ${F(r.b).ko}${eul(F(r.b).ko)} 낚아 생미끼로 던져요`); if (opt.note) sub.push(opt.note);
       return `<div class="ln${opt.tj ? ' tj' : ''}">${opt.bait ? `<div class="lb">${r.m && !opt.bait.includes('class="chg"') ? '<span class="chg">생미끼</span>' : ''}${opt.bait}</div>` : ''}<div class="hl"><span class="tb t${t}">${t ? '!'.repeat(t) : '?'}</span><span class="hm">${tm ? esc(tm) : ''}</span>${(r.k || 'h') !== 'h' ? `<span class="ha ${r.k}">${ACT[r.k]}</span>` : ''}${r.e ? '<span class="ex">예상</span>' : ''}</div><div class="dt">${fishOf(r, opt.cnt)}${p ? `<span class="pt">${p}점</span>` : ''}</div>${sub.length ? `<div class="ls">${sub.map(esc).join(' · ')}</div>` : ''}</div>`;
     };
-    const bChip = (b, mo) => b ? `<span class="btg${mo ? ' mo' : ''}">${img(mo ? F(b).ic : baitIc(b))}<b>${mo ? '↻ ' : ''}${esc(mo ? F(b).ko : baitName(b))}</b></span>` : '<span class="btg no"><b>아무 미끼</b></span>';
+    const moT = b => { let r = null; for (const k in D.SP) for (const g of ['n', 's']) for (const x of D.SP[k][g] || []) if (+x.f === +b && (x.a != null || x.z != null) && !r) r = x; const nb = NBT[b]; const a = r ? r.a : nb && nb[0], z = r ? r.z : nb && nb[1], t = (r && r.t) || F(b).t || 0; const tm = timeTxt({ a, z }); return tm ? `<span class="mtm"><i class="t${t}">${t ? '!'.repeat(t) : '?'}</i>${esc(tm)}</span>` : ''; };
+    const bChip = (b, mo) => b ? `<span class="btg${mo ? ' mo' : ''}">${img(mo ? F(b).ic : baitIc(b))}<b>${mo ? '↻ ' : ''}${esc(mo ? F(b).ko : baitName(b))}</b>${mo ? moT(b) : ''}</span>` : '<span class="btg no"><b>아무 미끼</b></span>';
     const trg = pl.n.filter(r => r.f && !r.n);
     const tb = trg[0] ? +trg[0].b : 0;
     const spT = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && (r.m || +r.b === X)).map(r => [r, (F(r.f).pt || 0) * val(r)]).sort((p, q) => q[1] - p[1]).filter((p, i, A) => i === 0 || (i === 1 && p[1] >= A[0][1] * 0.85)).map(p => p[0]);
@@ -653,13 +657,13 @@
     if (nt) {
       const chgB = (b, mo) => +b !== tb ? `<span class="chg">${mo ? '생미끼' : '교체'}</span>${bChip(b, mo)}` : '';
       pre.push(step(0, 'pre need', '직감 조건 채우기', '<span class="hint">이걸 낚으면 「어부의 직감」</span>', nt.n.map(([id, c, mo, any]) => lnHtml({ f: id, b: mo || F(id).b, m: mo ? 1 : 0, t: F(id).t, k: 'h', a: (NBT[id] || [])[0], z: (NBT[id] || [])[1] }, { bait: any ? '' : chgB(mo || F(id).b, mo ? 1 : 0), cnt: c, note: any ? '지금 미끼 그대로 돼요' : '' })).join('')));
-      pre.push(`<li class="st ij"><div class="ijb"><b>⚡ 「어부의 직감」 발동!</b><span>${nt.n.map(([id, c]) => esc(F(id).ko) + ' ' + c + '마리').join(' + ')} 채우면 떠요 · ${NT_SEC}초 안에 바로 아래로</span></div></li>`);
+      pre.push(`<li class="st ij"><div class="ijb"><b>⚡ 「어부의 직감」 발동!</b></div></li>`);
       pre.push(step(0, 'tj', `직감 뜨면 터주 ${esc(F(nt.f).ko)}`, `<span class="hint">${NT_SEC}초 안에</span>`, lnHtml({ f: nt.f, b: nt.b, t: F(nt.f).t || 3, k: 'h', a: nt.a, z: nt.z }, { tj: 1, bait: chgB(nt.b) })));
     }
     if (spT.length) steps.push(step(++no, 'sp', '이것만 노려요', '', spT.map(r => lnHtml(r, { bait: r.m ? bChip(r.b, 1) : '' })).join('')));
     if (B0) {
       steps.push(step(++no, 'sp need', '직감 조건 채우기', `<span class="hint">이걸 낚으면 「어부의 직감」</span>`, needR.map(({ r, n }) => lnHtml(Object.assign({}, r), { bait: +r.b !== X ? `<span class="chg">${r.m ? '생미끼' : '교체'}</span>${bChip(r.b, r.m)}` : '', cnt: n })).join('')));
-      steps.push(`<li class="st ij"><div class="ijb"><b>⚡ 「어부의 직감」 발동!</b><span>${needR.length ? needR.map(x => esc(F(x.r.f).ko) + ' ' + x.n + '마리').join(' + ') + ' 채우면 떠요 · ' : ''}${B0.in ? B0.in.s + '초 안에 바로 아래로' : '바로 아래로'}</span></div></li>`);
+      steps.push(`<li class="st ij"><div class="ijb"><b>⚡ 「어부의 직감」 발동!</b></div></li>`);
       steps.push(step(++no, 'tj', `직감 뜨면 터주 ${esc(B0.ko)}`, `<span class="hint">${B0.in ? B0.in.s + '초 안에' : ''}</span>`, lnHtml(tjOne, { tj: 1, bait: +tjOne.b !== X ? `<span class="chg">${tjOne.m ? '생미끼' : '교체'}</span>${bChip(tjOne.b, tjOne.m)}` : '' })));
     }
     const notes = [];
