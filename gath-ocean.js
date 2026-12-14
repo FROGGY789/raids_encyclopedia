@@ -130,6 +130,32 @@
 .jgo .zn.sp .st.sp .sb{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 .jgo .zn.sp .st.sp>.sn{background:#fff;color:var(--sp2)}
 .jgo .st.ij{align-items:center}
+.jgo .ln{display:block!important;padding:10px 12px!important}
+.jgo .ln .lb{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+.jgo .ln .hl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;white-space:nowrap}
+.jgo .ln .tb{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:34px;padding:1px 8px 0;box-sizing:border-box;line-height:1;border-radius:10px;font-size:19px;font-weight:900;letter-spacing:-1px;color:#fff}
+.jgo .ln .tb.t1{background:#2fb36a}.jgo .ln .tb.t2{background:#f0a019}.jgo .ln .tb.t3{background:#e5394f}.jgo .ln .tb.t0{background:#9a98ad}
+.jgo .ln .hm{font-size:22px;font-weight:900;color:#1d1b2e;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.jgo .ln .ar{font-size:18px;font-weight:800;color:#b5b2c7}
+.jgo .ln .ha{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:1.5px 14px 0;box-sizing:border-box;line-height:1;border-radius:10px;font-size:17px;font-weight:900}
+.jgo .ln .ha.h{background:#e2efff;color:#1f66b8}.jgo .ln .ha.d{background:#fff0cf;color:#9a6600}.jgo .ln .ha.t{background:#ffe2e8;color:#c92f48}.jgo .ln .ha.l{background:#f0f0f5;color:#7d7b92}
+.jgo .ln .ex{display:inline-flex;align-items:center;height:20px;padding:1px 7px 0;line-height:1;border-radius:6px;background:#f0eff6;color:#8a87a0;font-size:11px;font-weight:700}
+.jgo .ln .dt{display:flex;align-items:center;gap:8px;margin-top:7px;padding-top:7px;border-top:1px dashed #ecebf3;color:#5d5a75}
+.jgo .ln .dt .fn{flex:1 1 auto}
+.jgo .ln .dt .fn .ic{width:24px;height:24px}
+.jgo .ln .dt .fn b{font-size:13.5px;font-weight:750;color:#3d3a55}
+.jgo .ln .dt .fn em{font-size:12.5px}
+.jgo .ln .ls{border-top:0!important;padding-top:4px!important;font-size:12px!important;color:#7a7794!important}
+.jgo .bt{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 4px;border-radius:10px;background:#fff;box-shadow:0 1px 3px #0000001f;white-space:nowrap}
+.jgo .bt img,.jgo .bt .ic{width:26px;height:26px;border-radius:7px;flex:none}
+.jgo .bt b{font-size:14px;font-weight:800;color:#2b2a40;padding-top:1.5px;line-height:1}
+.jgo .bt.no{padding-left:12px}
+.jgo .zt .zbt .bt{height:40px;padding:0 14px 0 5px;border-radius:12px}
+.jgo .zt .zbt .bt img,.jgo .zt .zbt .bt .ic{width:32px;height:32px;border-radius:8px}
+.jgo .zt .zbt .bt b{font-size:16px!important;color:#2b2a40!important}
+@media(max-width:560px){.jgo .zn{padding:8px 6px 10px}.jgo .st .sb{padding:8px!important}.jgo .ln{padding:9px 10px!important}.jgo .ln .hl{gap:6px 8px}.jgo .ln .tb{min-width:34px;height:30px;font-size:16px}.jgo .ln .hm{font-size:19px}.jgo .ln .ar{display:none}.jgo .ln .ha{height:30px;font-size:15px;padding:1.5px 11px 0}.jgo .zt .zbt::before{display:none}.jgo .zt>span:not(.zbt){display:none}}
+.jgo .zt .zbt::before{content:"미끼";font-size:12px;font-weight:700;color:#8a87a0}
+.jgo .zn.sp .zt .zbt::before{color:rgba(255,255,255,.8)}
 .jgo .zt .zbt{position:static;font-style:normal;margin-left:auto;font-size:inherit;color:inherit;overflow:visible;display:inline-flex;align-items:center;gap:6px;flex:none}
 .jgo .zt .zbt .rb{height:46px;font-size:16px;padding-right:16px}
 .jgo .zt .zbt .rb .ic{width:38px;height:38px}
@@ -477,9 +503,9 @@
     const lnHtml = (r, opt = {}) => {
       const t = r.t || (r.f ? F(r.f).t : 0), tm = timeTxt(r), p = r.f ? ptsOf(r) : 0;
       const sub = []; if (r.p) sub.push(`인내 중이면 ${PAT[r.p]}`); if (r.c) sub.push(`이어서 한결같은 챔질 → 대물 낚시 → 삼중 낚아채기 (${yOf(r)[1]}마리)`); if (r.m) sub.push(`먼저 ${F(r.b).ko}${eul(F(r.b).ko)} 낚아 생미끼로 던져요`); if (opt.note) sub.push(opt.note);
-      return `<div class="ln${opt.tj ? ' tj' : ''}">${opt.bait ? `<span class="lb">${opt.bait}</span>` : ''}<span class="lt">${tugPl(t)}${tm ? `<span class="tm">${esc(tm)}</span>` : ''}</span>${fishOf(r)}${p ? `<span class="pt">${p}점</span>` : ''}<span class="ac ${r.k || 'h'}">${ACT[r.k || 'h']}</span>${r.e ? '<span class="tg ex">예상</span>' : ''}${sub.length ? `<div class="ls">${sub.map(esc).join(' · ')}</div>` : ''}</div>`;
+      return `<div class="ln${opt.tj ? ' tj' : ''}">${opt.bait ? `<div class="lb">${opt.bait}</div>` : ''}<div class="hl"><span class="tb t${t}">${t ? '!'.repeat(t) : '?'}</span>${tm ? `<span class="hm">${esc(tm)}</span><span class="ar">→</span>` : ''}<span class="ha ${r.k || 'h'}">${ACT[r.k || 'h']}</span>${r.e ? '<span class="ex">예상</span>' : ''}</div><div class="dt">${fishOf(r)}${p ? `<span class="pt">${p}점</span>` : ''}</div>${sub.length ? `<div class="ls">${sub.map(esc).join(' · ')}</div>` : ''}</div>`;
     };
-    const bChip = (b, mo) => b ? baitChip(b, mo) : '<span class="rb no">아무 미끼</span>';
+    const bChip = (b, mo) => b ? `<span class="bt${mo ? ' mo' : ''}">${img(mo ? F(b).ic : baitIc(b))}<b>${mo ? '↻ ' : ''}${esc(mo ? F(b).ko : baitName(b))}</b></span>` : '<span class="bt no"><b>아무 미끼</b></span>';
     const trg = pl.n.filter(r => r.f && !r.n);
     const tb = trg[0] ? +trg[0].b : 0;
     const spT = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && (r.m || +r.b === X)).map(r => [r, (F(r.f).pt || 0) * nOf(r)]).sort((p, q) => q[1] - p[1]).slice(0, B0 ? 1 : 2).map(p => p[0]);
