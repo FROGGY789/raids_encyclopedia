@@ -655,7 +655,9 @@
           const lk = c[1] + '@' + Math.round(c[0] / 400), first = !labeled.has(lk); labeled.add(lk);
           const isBombCaster = D.EN.some(e => e.id === c[2] && /폭탄|bomb/i.test(e.name || '')); fillZone(sh, x, y, sh.k === 'tgt' ? 0 : hd, sh.k === 'tgt' ? 'tgt' : 'cast', u, isBombCaster ? '' : first ? `${LB(c[1])} ${((end - t) / 1000).toFixed(1)}` : '', end - firstEnd > 400, { n: c[1], end, tg: c[7], later: end - firstEnd > 400 });
         }
-        const bk = c[1] + '@' + Math.round(c[0] / 400); const b = bars.get(bk) || bars.set(bk, { n: c[1], s: c[0], e: end, cnt: 0 }).get(bk); b.cnt++;
+        // 쫄(메라시디아의 유령 등)이 쓰는 기술은 보스 시전바에 올리지 않음 (바닥 장판·이름은 그대로)
+        const addC = D.boss && c[2] !== D.boss.id && D.EN.some(e => e.id === c[2] && !e.boss && (e.max || 0) < (D.boss.max || 0) * 0.3); // 체력이 보스의 30% 미만인 쫄만 (보스 둘 전투는 그대로)
+        if (!addC) { const bk = c[1] + '@' + Math.round(c[0] / 400); const b = bars.get(bk) || bars.set(bk, { n: c[1], s: c[0], e: end, cnt: 0 }).get(bk); b.cnt++; }
       }
       if (zonesOn) for (let i = 0; i < D.er.length; i++) {
         const r = D.er[i]; if (r[0] > t) break; const age = t - r[0]; if (age > 900) continue;
