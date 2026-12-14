@@ -198,8 +198,32 @@ dialog.rv.rvc .rv-dd:has([data-t="squad"]:hover) .rv-sub,dialog.rv.rvc .rv-sub:i
 dialog.rv.rvc .rv-sub:has(.rv-subi:empty){display:none}
 dialog.rv.rvc .rv-subi{box-sizing:border-box;max-width:min(1100px,calc(100vw - 48px));padding:12px 14px 2px;border-radius:22px;background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.95);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 14px 30px -20px rgba(30,40,90,.55)}
 dialog.rv.rvc .rv-subi h3.sec{display:none}
-dialog.rv.rvc .rv-subi .sq-bar{margin:0 0 10px!important}
-dialog.rv.rvc .rv-subi .sq-vw{margin:0 0 10px!important}
+dialog.rv.rvc .rv-subi {padding:8px!important;border-radius:20px!important;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:max-content}
+dialog.rv.rvc .rv-subi .sq-bar{margin:0!important;justify-content:center}
+dialog.rv.rvc .rv-subi .sq-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:#efedf6;max-width:100%;overflow-x:auto;scrollbar-width:none}
+dialog.rv.rvc .rv-subi .sq-chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex!important;align-items:center;justify-content:center;gap:5px;height:30px;padding:1.5px 13px 0!important;border-radius:999px;font-size:12.5px;font-weight:800;color:#3d3a4f;white-space:nowrap;line-height:1;transition:background .2s,color .2s}
+dialog.rv.rvc .rv-subi .sq-chip small{font-size:10.5px;font-weight:700;opacity:.55!important;font-variant-numeric:tabular-nums}
+dialog.rv.rvc .rv-subi .sq-chip:hover{background:rgba(255,255,255,.7)}
+dialog.rv.rvc .rv-subi .sq-chip[aria-pressed=true]{background:#1f1d2b!important;color:#fff!important;box-shadow:0 2px 8px rgba(20,16,40,.25)}
+dialog.rv.rvc .rv-subi .sq-chip[aria-pressed=true] small{opacity:.7!important}
+dialog.rv.rvc .rv-subi .sq-new{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:1.5px 12px 0;margin-left:4px;border-radius:999px;font-size:12px;font-weight:800;color:#6b6780;white-space:nowrap;line-height:1;border:1.5px dashed #cfcbe0}
+dialog.rv.rvc .rv-subi .sq-new:hover{color:#1f1d2b;border-color:#9d97bd;background:#fff}
+dialog.rv.rvc .rv-subi .sq-r2{margin:0!important;padding:4px 2px 0;border-top:1px solid #efedf6;gap:6px!important;flex-wrap:nowrap!important}
+dialog.rv.rvc .rv-subi .sq-r2:empty{display:none}
+dialog.rv.rvc .rv-subi .sq-vw{margin:0!important;padding:2px!important;background:#f4f3f8!important;border:0!important;gap:2px!important}
+dialog.rv.rvc .rv-subi .sq-vw [data-v]{display:inline-flex;align-items:center;justify-content:center;height:28px;box-sizing:border-box;padding:1.5px 12px 0!important;font-size:12px!important;line-height:1;white-space:nowrap}
+dialog.rv.rvc .rv-subi .sq-act{gap:4px!important;flex-wrap:nowrap!important}
+dialog.rv.rvc .rv-subi .sq-ren,dialog.rv.rvc .rv-subi .sq-rm,dialog.rv.rvc .rv-subi .sq-pub{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:28px;padding:1.5px 10px 0;border-radius:999px;font-size:11.5px;font-weight:700;color:#6b6780;white-space:nowrap;line-height:1;margin:0!important;transition:background .2s,color .2s}
+dialog.rv.rvc .rv-subi .sq-ren:hover,dialog.rv.rvc .rv-subi .sq-rm:hover,dialog.rv.rvc .rv-subi .sq-pub:hover{background:#f1effa;color:#1f1d2b}
+dialog.rv.rvc .rv-subi .sq-pub{border:1px solid #e3e0ef}
+dialog.rv.rvc .rv-subi .sq-add{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:28px;padding:1.5px 13px 0;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:#1f1d2b;white-space:nowrap;line-height:1;margin-left:4px;transition:background .2s}
+dialog.rv.rvc .rv-subi .sq-add:hover{background:#3b3170!important}
+dialog.rv.rvc .rv-subi .sq-chip{background:transparent!important;border:0!important;color:#3d3a4f!important}
+dialog.rv.rvc .rv-subi .sq-chip:hover{background:rgba(255,255,255,.75)!important}
+dialog.rv.rvc .rv-subi .sq-new{border:1.5px dashed #cfcbe0!important;background:transparent!important;padding:1.5px 12px 0!important}
+dialog.rv.rvc .rv-subi .sq-ren,dialog.rv.rvc .rv-subi .sq-rm{opacity:1!important}
+dialog.rv.rvc .rv-subi .sq-pub{border:1px solid #e3e0ef!important;padding:1.5px 11px 0!important}
+dialog.rv.rvc .rv-subi .sq-add{background:#1f1d2b!important;padding:1.5px 13px 0!important}
 dialog.rv.rvc .lv-sum>.sq-head{display:none}
 .rv input,.rv select,.rv textarea{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid var(--line,#dddbe2);background:var(--card,#ececef);color:inherit;box-sizing:border-box}
 .rv textarea{width:100%;min-height:120px;resize:vertical}
