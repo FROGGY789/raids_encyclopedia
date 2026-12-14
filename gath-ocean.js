@@ -117,6 +117,11 @@
 .jgo .rule .rc small{white-space:normal;word-break:keep-all}
 .jgo .rb .ic{width:28px;height:28px;border-radius:8px;flex:none;margin-top:-1.5px;background:#2a2520;box-shadow:0 1px 3px #0003}
 .jgo .rb>span{overflow:hidden;text-overflow:ellipsis}
+.jgo .rbw{display:flex;align-items:center;gap:6px;min-width:0}
+.jgo .rbw .sn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding-top:1px;line-height:1;border-radius:50%;background:#ece6fb;color:#6a3fd1;font-size:11.5px;font-weight:850;flex:none}
+.jgo .phz.pre .rbw .sn{background:#e3e9f3;color:#4b5a78}
+.jgo .rule.blu{box-shadow:0 0 0 2px #ffd65a!important}
+.jgo .tg.tj{background:#2a6fd0;color:#fff}
 .jgo .intu{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 0 0 2px #ffd65a,0 4px 14px #2a145a40;display:flex;flex-direction:column;gap:6px}
 .jgo .intu .ih{display:flex;align-items:center;gap:7px;min-width:0}
 .jgo .intu .ih .ic{width:28px;height:28px;border-radius:7px}
@@ -135,7 +140,7 @@
 .jgo .ph small{font-weight:600;color:var(--sub);font-size:11.5px}
 .jgo .ph.sp{color:#7442c8}
 .jgo .rules{display:flex;flex-direction:column;gap:6px}
-.jgo .rule{display:grid;grid-template-columns:160px minmax(0,1fr) auto;align-items:center;gap:4px 8px;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--wh)}
+.jgo .rule{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 8px;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--wh)}
 .jgo .rb{display:inline-flex;align-items:center;justify-content:center;height:24px;padding:1.5px 8px 0;line-height:1;border-radius:999px;background:#faf6ef;box-shadow:inset 0 0 0 1px #efe6d6;color:#5b4630;font-weight:650;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .jgo .rb.no{background:#f3f2f8;box-shadow:none;color:var(--sub)}
 .jgo .rb.mo{background:#eef6ff;box-shadow:inset 0 0 0 1px #d4e6fb;color:#1f5fa6}
@@ -325,7 +330,7 @@
   const CHK = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function timeTxt(r) { if (r.a != null && r.z != null) return `${r.a}~${r.z}초`; if (r.a != null) return `${r.a}초 이후`; if (r.z != null) return `${r.z}초 전`; return ''; }
 
-  function ruleHtml(r) {
+  function ruleHtml(r, n) {
     const bait = r.b ? baitChip(r.b, r.m) : '<span class="rb no">아무 미끼</span>';
     const l1 = [TUG[r.t || 0], timeTxt(r)].filter(Boolean).join(' · ');
     let l2 = '';
@@ -334,8 +339,9 @@
     const subs = [];
     if (r.p) subs.push(`<span class="tg pat">인내 중</span><span>${PAT[r.p]}</span>`);
     if (r.c) subs.push(`<span class="tg cb">콤보</span><span>이어서 한결같은 챔질 → 대물 낚시 → 삼중 낚아채기 (${yOf(r)[1]}마리)</span>`);
+    if (r.f && F(r.f).bl && F(r.f).in) { const fi = F(r.f).in; subs.push(`<span class="tg tj">터주</span><span>${fi.f.map(([id, k]) => `${esc(F(id).ko)} ${k}마리`).join(' · ')} 낚으면 「어부의 직감」 → ${fi.s}초 안에 강력한 낚아채기</span>`); }
     if (r.m) subs.push(`<span class="tg mo">생미끼</span><span>먼저 ${esc(F(r.b).ko)}${eul(F(r.b).ko)} 낚아 생미끼 낚시로 던져요</span>`);
-    return `<div class="rule">${bait}<span class="rc">${mid}</span><span class="ra">${r.e ? '<span class="tg ex" title="이 물고기는 낚는 수를 보고 고른 동작이에요">예상</span>' : ''}<span class="ac ${r.k}">${ACT[r.k]}</span></span>${subs.map(s => `<div class="rs">${s}</div>`).join('')}</div>`;
+    return `<div class="rule${r.f && F(r.f).bl ? ' blu' : ''}"><span class="rbw">${n ? `<span class="sn">${n}</span>` : ''}${bait}</span><span class="rc">${mid}</span><span class="ra">${r.e ? '<span class="tg ex" title="이 물고기는 낚는 수를 보고 고른 동작이에요">예상</span>' : ''}<span class="ac ${r.k}">${ACT[r.k]}</span></span>${subs.map(s => `<div class="rs">${s}</div>`).join('')}</div>`;
   }
 
   const GP_PL = ['GP 아껴두기', 'GP 해류에 몰아쓰기', 'GP 전부 쓰기'];
@@ -358,12 +364,9 @@
     const g1 = tr ? `${F(tr.f).ko} 낚아 해류 부르기` : '평소 물고기 낚으며 해류 기다리기';
     const g1s = tr && pl ? `${baitChip(tr.b)}<span class="pl u${tr.t}">${TUG[tr.t] || ''}</span>${timeTxt(tr) ? `<em>${esc(timeTxt(tr))}</em>` : ''}` : '';
     const g2 = bl.length ? `터주 ${F(bl[0]).ko}` : top ? `${F(top.f).ko} 놓치지 않기` : s.cov ? '해류 물고기 다 낚기' : '고득점 규칙 준비 중';
-    const g2s = top && !bl.length ? `<span>${esc(F(top.f).ko)} · ${ptsOf(top) || F(top.f).pt}점</span>` : bl.length ? '<span>아래 「어부의 직감」 조건부터 채워요</span>' : '';
+    const g2s = top && !bl.length ? `<span>${esc(F(top.f).ko)} · ${ptsOf(top) || F(top.f).pt}점</span>` : bl.length && F(bl[0]).in ? `<span>${F(bl[0]).in.f.map(([id, k]) => `${esc(F(id).ko)} ${k}마리`).join(' · ')} → 「어부의 직감」</span>` : '';
     const head = `<div class="rh"><span class="no" aria-hidden="true">${i + 1}</span><div><div class="rl">${i + 1}라운드 · ${esc(s.ko)}</div><div class="rtg">${todPl(tod)}<span class="pl">${GP_PL[i]}</span></div></div></div>
       <div class="goal"><div class="g pre"><div class="fk">해류 전</div><div class="fv">${esc(g1)}</div>${g1s ? `<div class="fs">${g1s}</div>` : ''}</div><div class="g sp"><div class="fk">✦ 환상 해류 중</div><div class="fv">${esc(g2)}</div>${g2s ? `<div class="fs">${g2s}</div>` : ''}</div></div>`;
-    const intu = bl.map(id => { const f = F(id); if (!f.in) return ''; return `<div class="intu"><div class="ih"><span class="tj">터주</span>${img(f.ic)}<b>${esc(f.ko)}</b><small>${f.pt}점</small></div>
-      <div class="ist"><span class="sn">1</span><span class="sx">해류 안에서 이것부터 낚기</span></div><div class="ifs">${f.in.f.map(([fid, n]) => `<span class="if">${img(F(fid).ic)}<span>${esc(F(fid).ko)}</span><b>× ${n}</b></span>`).join('')}</div>
-      <div class="ist"><span class="sn">2</span><span class="sx">「어부의 직감」이 뜨면 ${f.in.s}초 안에</span></div><div class="ifs">${f.b ? baitChip(f.b) : f.mo ? baitChip(f.mo, 1) : ''}<span class="pl u${f.t}">${TUG[f.t]}</span><span class="ac h">강력한 낚아채기</span></div></div>`; }).join('');
     if (!pl) {
       return `<article class="card rd ${TOD[tod][1]}">${head}<div class="prep">고득점 규칙은 아직 준비 중이에요<small>물고기와 미끼만 먼저 정리했어요</small></div>
         <div class="ph">평상시 물고기 <small>미끼 · 입질</small></div><div class="fsh">${fishRows(s.n, tod)}</div>
@@ -375,8 +378,8 @@
     if (top && !bl.length) notes.push(`${F(top.f).ko}${eul(F(top.f).ko)} 놓치지 않는 게 이 라운드 점수의 핵심이에요`);
     return `<article class="card rd ${TOD[tod][1]}">${head}
       <div class="gp"><span class="pl">GP</span><span>${GP_TX[i]}</span></div>
-      <section class="phz pre"><div class="ph">해류 전 <small>미끼 · 입질 · 몇 초 → 할 일</small></div><div class="rules">${pl.n.map(ruleHtml).join('')}</div></section>
-      <section class="phz sp"><div class="ph">✦ 환상 해류 중 <small>여기서 점수가 크게 나요</small></div>${intu}<div class="rules">${pl.s.map(ruleHtml).join('')}</div></section>
+      <section class="phz pre"><div class="ph">해류 전 <small>미끼 · 입질 · 몇 초 → 할 일</small></div><div class="rules">${pl.n.map((r, k) => ruleHtml(r, k + 1)).join('')}</div></section>
+      <section class="phz sp"><div class="ph">✦ 환상 해류 중 <small>여기서 점수가 크게 나요</small></div><div class="rules">${pl.s.map((r, k) => ruleHtml(r, k + 1)).join('')}</div></section>
       <ul class="nt">${notes.slice(0, 3).map(t => `<li>${esc(t)}</li>`).join('')}</ul></article>`;
   }
 
