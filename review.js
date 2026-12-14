@@ -298,7 +298,14 @@ dialog.rv.rvc .lv-sum>.sq-head{display:none}
 .rv .dside .dli i{width:10px;height:10px;border-radius:50%;flex:none}.rv .dside .dli span{margin-left:auto;color:var(--sub,#6f6c78);font-size:13px}
 .rv .dside .dli:hover{background:color-mix(in srgb,var(--line,#dddbe2) 50%,transparent)}.rv .dside .dli.on{font-weight:800;background:color-mix(in srgb,var(--line,#dddbe2) 70%,transparent)}
 .rv .dtitle{margin:0;font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-size:clamp(30px,4vw,44px);font-weight:700;letter-spacing:-.02em}
-.rv .ddesc{margin:8px 0 18px;max-width:760px;font-size:15px;line-height:1.6;color:var(--sub,#6f6c78)}
+.rv .ddesc{margin:6px 0 12px;max-width:760px;font-size:14px;line-height:1.6;color:var(--sub,#6f6c78)}
+.rv .dsc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.rv .dsc-c{display:flex;flex-direction:column;gap:3px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.75);border:1px solid #ebe9f3;min-width:150px}
+.rv .dsc-c b{font-size:13px;font-weight:900;color:#1f1b2d;white-space:nowrap}.rv .dsc-c b em{font-style:normal;color:#6b5bd6;margin-left:3px}
+.rv .dsc-c span{font-size:12px;color:#7a7690;white-space:nowrap}
+.rv .dsc-d{margin:0 0 18px;font-size:12.5px;color:#6f6c78}.rv .dsc-d summary{cursor:pointer;display:inline-block;font-weight:800;color:#6b5bd6;padding:4px 0}
+.rv .dsc-d summary::-webkit-details-marker{display:none}.rv .dsc-d summary::after{content:' ▾';font-size:11px}.rv .dsc-d[open] summary::after{content:' ▴'}
+.rv .dsc-d ul{margin:6px 0 0;padding-left:18px;line-height:1.8}.rv .dsc-d li b{display:inline-block;min-width:52px;color:#1f1b2d;font-weight:800}
 .rv .dbtn{border:1px solid color-mix(in srgb,var(--ink,#16151a) 18%,transparent)!important;background:transparent!important;border-radius:999px!important;padding:7px 14px!important}
 .rv .pill{display:inline-block;align-self:flex-start;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.72);color:#3a332a}
 .rv .dcard{border-radius:16px;padding:14px 16px 16px;border:1px solid rgba(0,0,0,.07);box-shadow:0 3px 0 rgba(0,0,0,.06);color:#2a241d;display:flex;flex-direction:column;gap:6px}
@@ -1386,6 +1393,11 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
   // 이 판(공대)에서 이 사람 점수를 보여 줘도 되나 — 공대원은 자기 것만, 공대장은 자기 공대 사람 전부
   const visQ = (id, q) => q.me || !window.JamAuth || !window.JamAuth.active || window.JamAuth.seeScore(q.name, (window.JamLive && window.JamLive.sq2 && window.JamLive.sq2.groupOf(id)) || undefined);
   // 점수 설명 (review-fight.js scoreOf 의 실제 항목과 맞춤)
+  // 점수 계산법: 긴 글 대신 세 칸 + 접는 「자세히」
+  const SCORE_BOX = `<div class="dsc"><div class="dsc-c"><b>실행 <em>60%</em></b><span>역할별 기본기</span></div><div class="dsc-c"><b>기믹 <em>40%</em></b><span>실수 −15 · 실수로 쓰러짐 −30</span></div><div class="dsc-c"><b>평균</b><span>1분 미만 빼고 · 전투 시간 비례</span></div></div>
+    <details class="dsc-d"><summary>점수 자세히</summary><ul>
+      <li><b>탱커</b> GCD 적용 · 재사용 기술 · 탱버 생존기 · 딜사이클</li><li><b>힐러</b> GCD 적용 · 재사용 기술 · 오버힐 · 딜사이클 · 파티 지원</li><li><b>딜러</b> GCD 적용 · 재사용 기술 · 딜사이클 · 시너지 맞추기</li>
+      <li><b>빼고 셈</b> 전멸이 시작된 뒤의 일 · 공략상 맞아야 하는 공격</li><li><b>진도</b> 보스 남은 HP는 파티 공동 기록이라 개인 점수에 안 넣음</li></ul></details>`;
   const SCORE_DESC = '총점 = 실행 60% + 기믹 40%. 실행은 역할마다 다름(탱커: GCD 적용·재사용 기술·탱버 생존기·딜사이클 · 힐러: GCD 적용·재사용 기술·오버힐·딜사이클·파티 지원 · 딜러: GCD 적용·재사용 기술·딜사이클·시너지 맞추기). 기믹은 100점에서 실수 한 번 −15, 기믹 실수로 인한 사망 −30이며, 전멸이 시작된 뒤의 일과 공략상 맞아야 하는 공격은 빼고 셈. 보스 진도는 파티 공동 기록이라 개인 점수에 넣지 않음. 평균은 1분 미만 전투를 빼고 전투 시간에 비례해 냄.';
   let actBusy = false;
   async function actScores(onProg) {
@@ -1518,7 +1530,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         <p class="dlab">콘텐츠</p>${[...bosses.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" class="dli${dashFilter === k ? ' on' : ''}" data-f="${esc(k)}"><i style="background:${DOT[colorOf(k)]}"></i>${esc(k)}<span>${n}</span></button>`).join('')}</aside>
       <div class="dmain">
       <h2 class="dtitle">${esc([actMode && who !== '나' ? who : '', dashJob, dashFilter].filter(Boolean).join(' · ') || (actMode && who !== '나' ? who + '의 전투 기록' : '나의 전투 기록'))}</h2>
-      <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름. ${SCORE_DESC}` : (actMode ? `공격대에 넣은 판만 모아서 ${who === '나' ? '내' : esc(who) + '의'} 기준으로 점수 매겨 모아 본 곳. ${SCORE_DESC} 왼쪽에서 사람·직업·콘텐츠를 고르면 그것만 봄.` : `FFLogs 에 올라간 내 보스 전투를 점수로 모아 본 곳. ${SCORE_DESC} 왼쪽에서 콘텐츠를 고르면 그 전투만 봄.`)}</p>
+      <p class="ddesc">${dashFilter ? `「${esc(dashFilter)}」 전투만 모아 본 점수 흐름` : (actMode ? `공격대에 넣은 판만 모아 본 ${who === '나' ? '내' : esc(who) + '의'} 점수 · 왼쪽에서 사람 · 직업 · 콘텐츠를 고를 수 있어요` : 'FFLogs에 올라간 내 보스 전투를 모아 본 점수 · 왼쪽에서 콘텐츠를 고를 수 있어요')}</p>${SCORE_BOX}
       ${actMode && who === '나' && renderDash.team && renderDash.team.length ? teamTable(renderDash.team) : ''}
       ${actMode ? '<div class="dbar" style="margin-bottom:6px"><button type="button" class="dbtn wkrep">주간 공대 리포트 →</button><span class="hint">이번 주 공대원 점수 변화 · 각자 고칠 것 1개 · 디스코드에 붙여 넣을 글</span></div>' : ''}
       <div class="dbar"><span class="hint">${list.length ? `점수가 매겨진 전투 ${list.length}개` : '아직 점수가 매겨진 전투가 없음'}${missing.length ? ` · 아직 분석 안 한 보스 전투 ${missing.length}개` : ''}${actMode && renderDash.wait ? ` · 기록을 아직 읽지 못한 전투 ${renderDash.wait}개는 10분 뒤 다시 시도해요` : ''}</span>
