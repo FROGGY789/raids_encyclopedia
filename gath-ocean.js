@@ -29,6 +29,7 @@
   const H2 = 7200000, WIN = 900000, LEAD = 5, MIN = 60000, AID = 3000000;
   const TOD = [['낮', 'day', '☀'], ['해질녘', 'sun', '🌇'], ['밤', 'nit', '🌙']];
   const LN = { i: ['근해 항로', '림사 로민사'], r: ['원양 항로', '쿠가네'] };
+  const ACT_S = { d: '이중', t: '삼중', l: '낚지 않음', h: '' };
   const ACT = { h: '낚아채기', d: '이중 낚아채기', t: '삼중 낚아채기', l: '낚아채지 않음' };
   const PAT = { pw: '강력한 낚아채기', pr: '섬세한 낚아채기' };
   const TUG = ['', '!', '!!', '!!!'];
@@ -266,11 +267,20 @@
 .jgo .ln .cnt{height:22px!important;font-size:12.5px!important}
 .jgo .ln{--c2:76px}
 .jgo .ln .dt .fn b{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}.jgo .ln .fn em{margin-left:3px}
+.jgo .ln{grid-template-columns:var(--c1) var(--c2) auto minmax(0,1fr) auto!important;row-gap:9px!important}
+.jgo .ln>.lb{grid-column:1/-1!important;padding-bottom:1px}.jgo .ln>.ls{grid-column:1/-1!important}
+.jgo .ln .hx{grid-row:var(--r1);grid-column:3;display:inline-flex;align-items:center;gap:4px}
+.jgo .ln .hx .ha,.jgo .ln .hx .ex{grid-row:auto!important;grid-column:auto!important}
+.jgo .ln.ln .fn{grid-row:var(--r1)!important;grid-column:3/5!important;justify-self:start!important}
+.jgo .ln.ln:has(.hx) .fn{grid-column:4!important}.jgo .zn.sp .ln:has(.hx){--c2:max-content;column-gap:6px!important}.jgo .zn.sp .ln:has(.hx) .hm{font-size:15.5px!important}.jgo .zn.sp .ln .hx .ha{padding:1.5px 7px 0!important}.jgo .zn.sp .ln:has(.hx) .fn{gap:4px!important}.jgo .zn.sp .ln:has(.hx) .fn em{margin-left:1px}.jgo .ln.ln:has(.hx) .fn{justify-self:stretch!important}
+.jgo .ln.ln:has(.hm:empty):not(:has(.hx)) .fn{grid-column:2/5!important}
+.jgo .ln.ln .pt{grid-row:var(--r1)!important;grid-column:5!important}
+.jgo .ln.ln.w2:has(.hx) .fn{grid-row:var(--r2)!important;grid-column:2/5!important}.jgo .ln.ln.w2:has(.hx) .pt{grid-row:var(--r2)!important}@container ln (max-width:270px){.jgo .ln.ln:has(.hx) .fn{grid-row:var(--r2)!important;grid-column:2/5!important}.jgo .ln.ln:has(.hx) .pt{grid-row:var(--r2)!important}}
 @media(min-width:900px){.jgo .hero{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important}.jgo .dep{padding:22px 26px!important}.jgo .dep .k{font-size:14px;line-height:20px}.jgo .dep .t{font-size:58px;margin:6px 0 10px}.jgo .dep .t small{font-size:15.5px}.jgo .dep .cd{height:31px;padding:1.5px 14px 0;font-size:14px}.jgo .dep ul{font-size:14px;line-height:24px;margin-top:14px}.jgo .dep .dac{margin-top:16px}.jgo .dep::after{width:220px;height:220px}}
 .jgo .brief .nbl{font-size:13px;font-weight:850;color:var(--sub);margin-top:2px}.jgo .brief .nbs{display:flex;flex-direction:column;gap:8px}.jgo .brief .nb{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px 0 6px;border-radius:13px;background:#f6f5fb;border:1px solid #e6e4f0;white-space:nowrap}.jgo .brief .nb .ic{width:32px;height:32px;border-radius:9px;flex:none}.jgo .brief .nb b{font-size:15.5px;font-weight:900;padding-top:1.5px}.jgo .brief .nb small{font-size:12px;font-weight:800;color:#8d8aa6;padding-top:1.5px}
 .jgo .ln{padding:11px 12px!important;border-radius:11px!important}.jgo .ijb{min-height:48px;display:flex!important;align-items:center;justify-content:center!important;text-align:center}.jgo .ijb b{display:inline-flex;align-items:center;gap:12px;font-size:18px!important;font-weight:900;letter-spacing:.32em;padding:0 0 1px;line-height:1}.jgo .ijb b i{font-style:normal;letter-spacing:0;font-size:16px!important}
-.jgo .ln:has(.hm:empty):not(:has(.ha)) .fn{grid-column:2/4!important}.jgo .zn.sp .sh>b{color:#fff!important}.jgo .zn.sp .sh .hint{color:#ffffffd9!important}
-.jgo .ln:has(.ha) .fn{grid-column:2/4!important;justify-self:end}.jgo .st.need .ln .pt{display:none!important}.jgo .st.need .ln .fn{grid-column:3/-1!important}
+.jgo .zn.sp .sh>b{color:#fff!important}.jgo .zn.sp .sh .hint{color:#ffffffd9!important}
+.jgo .st.need .ln .pt{display:none!important}
 @container ln (max-width:340px){.jgo .ln{--c2:62px;--g:6px}.jgo .ln .hm{font-size:16.5px!important;letter-spacing:-.6px!important}.jgo .ln .dt .fn b{font-size:14px!important}.jgo .ln .cnt{padding:1.5px 6px 0!important;font-size:12px!important}.jgo .ln .pt{font-size:12px!important}.jgo .ln .dt .fn{gap:4px!important}}
 .jgo .ln>*,.jgo .ln .hl>*,.jgo .ln .dt>*{align-self:center!important;margin-top:0!important;margin-bottom:0!important}
 @media(max-width:560px){.jgo .ln .ha{min-width:80px!important}.jgo .ln .tb{width:30px!important;min-width:30px!important}.jgo .zt{flex-wrap:wrap;row-gap:6px}.jgo .zn{padding:8px 6px 10px}.jgo .st .sb{padding:8px!important}.jgo .ln{padding:9px 10px!important}.jgo .ln .hl{gap:6px 8px}.jgo .ln .tb{min-width:34px;height:30px;font-size:16px}.jgo .ln .hm{font-size:19px}.jgo .ln .ar{display:none}.jgo .ln .ha{height:30px;font-size:15px;padding:1.5px 11px 0}.jgo .zt .zbt::before{display:none}.jgo .zt>span:not(.zbt):not(.pz){display:none}}
@@ -642,7 +652,7 @@
     const lnHtml = (r, opt = {}) => {
       const t = r.t || (r.f ? F(r.f).t : 0), tm = timeTxt(r), p = r.f ? ptsOf(r) : 0;
       const sub = []; if (r.p) sub.push(`인내 중이면 ${PAT[r.p]}`); if (r.c) sub.push(`이어서 한결같은 챔질 → 대물 낚시 → 삼중 낚아채기 (${yOf(r)[1]}마리)`); if (r.m) sub.push(`먼저 ${F(r.b).ko}${eul(F(r.b).ko)} 낚아 생미끼로 던져요`); if (opt.note) sub.push(opt.note);
-      return `<div class="ln${opt.tj ? ' tj' : ''}">${opt.bait ? `<div class="lb">${r.m && !opt.bait.includes('class="chg"') ? '<span class="chg">생미끼</span>' : ''}${opt.bait}</div>` : ''}<div class="hl"><span class="tb t${t}">${t ? '!'.repeat(t) : '?'}</span><span class="hm">${tm ? esc(tm) : ''}</span>${(r.k || 'h') !== 'h' ? `<span class="ha ${r.k}">${ACT[r.k]}</span>` : ''}${r.e ? '<span class="ex">예상</span>' : ''}</div><div class="dt">${fishOf(r, opt.cnt)}${p ? `<span class="pt">${p}점</span>` : ''}</div>${sub.length ? `<div class="ls">${sub.map(esc).join(' · ')}</div>` : ''}</div>`;
+      return `<div class="ln${opt.tj ? ' tj' : ''}">${opt.bait ? `<div class="lb">${r.m && !opt.bait.includes('class="chg"') ? '<span class="chg">생미끼</span>' : ''}${opt.bait}</div>` : ''}<div class="hl"><span class="tb t${t}">${t ? '!'.repeat(t) : '?'}</span><span class="hm">${tm ? esc(tm) : ''}</span>${(r.k || 'h') !== 'h' || r.e ? `<span class="hx">${(r.k || 'h') !== 'h' ? `<span class="ha ${r.k}">${ACT_S[r.k]}</span>` : ''}${r.e ? '<span class="ex">예상</span>' : ''}</span>` : ''}</div><div class="dt">${fishOf(r, opt.cnt)}${p ? `<span class="pt">${p}점</span>` : ''}</div>${sub.length ? `<div class="ls">${sub.map(esc).join(' · ')}</div>` : ''}</div>`;
     };
     const moT = b => { let r = null; for (const k in D.SP) for (const g of ['n', 's']) for (const x of D.SP[k][g] || []) if (+x.f === +b && (x.a != null || x.z != null) && !r) r = x; const nb = NBT[b]; const a = r ? r.a : nb && nb[0], z = r ? r.z : nb && nb[1], t = (r && r.t) || F(b).t || 0; const tm = timeTxt({ a, z }); return tm ? `<span class="mtm"><i class="t${t}">${t ? '!'.repeat(t) : '?'}</i>${esc(tm)}</span>` : ''; };
     const bChip = (b, mo) => b ? `<span class="btg${mo ? ' mo' : ''}">${img(mo ? F(b).ic : baitIc(b))}<b>${mo ? '↻ ' : ''}${esc(mo ? F(b).ko : baitName(b))}</b>${mo ? moT(b) : ''}</span>` : '<span class="btg no"><b>아무 미끼</b></span>';
@@ -784,6 +794,8 @@
           <h2 style="margin-top:20px">다음 배들 <small>누르면 그 배로 바뀌어요 · 아이콘 = 그 배에서 좋은 업적</small></h2><div class="tl">${nextHtml(v.slot, now)}</div></div></div>
       <section class="card box" style="margin-top:16px"><h2>먼바다 낚시 요령</h2><div class="tips">${TIPS.map(([h, l]) => `<div class="tip"><b>${h}</b><ul>${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div></section>
       <p class="src">낚시꾼들이 남긴 기록 기준이에요 · 입질 시간은 패치에 따라 조금 달라질 수 있어요 · 시각은 이 기기 시계 기준이에요</p>`;
+    const fitLn = () => body.querySelectorAll('.zn.sp .ln').forEach(l => { l.classList.remove('w2'); if ([...l.querySelectorAll('.fn b')].some(b => b.scrollWidth > b.clientWidth + 1)) l.classList.add('w2'); });
+    requestAnimationFrame(fitLn); if (!body._fitR) { body._fitR = 1; addEventListener('resize', () => requestAnimationFrame(() => body.querySelectorAll('.zn.sp .ln').length && body.querySelectorAll('.zn.sp .ln').forEach(l => { l.classList.remove('w2'); if ([...l.querySelectorAll('.fn b')].some(b => b.scrollWidth > b.clientWidth + 1)) l.classList.add('w2'); }))); }
     cur = v;
     if (anim && !RM()) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
   }
