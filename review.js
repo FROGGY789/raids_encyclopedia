@@ -191,6 +191,9 @@ dialog.rv.rvc .rv-hov:is(:hover,.open,:has(:focus-visible)) .rv-dd{grid-template
 dialog.rv.rvc .rv-hd .tabs{margin:8px 0 0;display:flex;background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 14px 30px -18px rgba(30,40,90,.55)}
 dialog.rv.rvc .rv-hd .rv-sub{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .4s cubic-bezier(.3,.9,.3,1),opacity .25s,visibility 0s linear .4s}
 dialog.rv.rvc .rv-hd .rv-sub>div{overflow:hidden;min-height:0;padding-top:8px}
+dialog.rv.rvc .rv-cr{display:none!important}
+dialog.rv.rvc .rv-dd{grid-template-rows:1fr!important;opacity:1!important;transform:none!important;visibility:visible!important}
+dialog.rv.rvc .rv-dd .tabs{margin-top:0!important}
 dialog.rv.rvc .rv-dd:has([data-t="squad"]:hover) .rv-sub,dialog.rv.rvc .rv-sub:is(:hover,:has(:focus-visible)){grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .4s cubic-bezier(.3,.9,.3,1),opacity .25s,visibility 0s}
 dialog.rv.rvc .rv-sub:has(.rv-subi:empty){display:none}
 dialog.rv.rvc .rv-subi{box-sizing:border-box;max-width:min(1100px,calc(100vw - 48px));padding:12px 14px 2px;border-radius:22px;background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.95);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 14px 30px -20px rgba(30,40,90,.55)}
@@ -432,22 +435,24 @@ dialog.rv.rvc .lv-sum>.sq-head{display:none}
 .rv .dgrid.small article.duty h4{font-size:16px}
 .rv article.duty .stat{align-self:flex-start;margin:4px 0 0;padding:8px 12px;background:#fff;border-radius:14px;box-shadow:0 6px 16px -10px rgba(40,30,70,.35);font-size:12.5px;color:#5b6070;font-weight:600}.rv article.duty .stat b{display:inline;font-size:20px;font-weight:900;letter-spacing:-.03em;color:var(--ac);margin:0 1px}
 .rv article.duty.sqc{container-type:inline-size}
-.dgrid:has(>.sqn){grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr))}
+.dgrid:has(>.sqn){grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:14px}
 .rv article.duty.sqn{padding:0;display:flex;flex-direction:column;background:#fff;border-radius:26px;container-type:inline-size}
 .rv article.duty.sqn>.dtop{display:flex;flex-direction:column;gap:0;border-radius:26px 26px 0 0}
-.rv article.duty.sqn .sqn-ban{position:relative;height:108px;background:linear-gradient(135deg,var(--ac),#221d3d) center 40%/cover no-repeat;border-radius:26px 26px 0 0;overflow:hidden}
+.rv article.duty.sqn .sqn-ban{position:relative;height:84px;background:linear-gradient(135deg,var(--ac),#221d3d) center 40%/cover no-repeat;border-radius:26px 26px 0 0;overflow:hidden}
 .rv article.duty.sqn .sqn-ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 28%,rgba(18,14,42,.82));pointer-events:none}
 .rv article.duty.sqn .sqn-ban header{position:absolute;left:12px;right:12px;top:11px;z-index:1;padding-right:30px}
 .rv article.duty.sqn .badge,.rv article.duty.sqn .when{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:1.5px 10px 0;border-radius:999px;background:rgba(255,255,255,.88);color:#3b3170;font-size:11.5px;font-weight:800;line-height:1;box-shadow:none;white-space:nowrap}
 .rv article.duty.sqn .badge{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.rv article.duty.sqn .sqn-ban h4{position:absolute;left:14px;right:14px;bottom:11px;z-index:1;margin:0;color:#fff;font-size:18px;font-weight:900;letter-spacing:-.02em;line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.5)}
-.rv article.duty.sqn .sqs{margin:12px 12px 0;width:auto;background:#f6f5fb;box-shadow:none;border-radius:16px}
-.rv article.duty.sqn .sqs>span{padding:7px 4px;gap:2px}
+.rv article.duty.sqn .sqn-ban h4{position:absolute;left:14px;right:14px;bottom:9px;z-index:1;margin:0;color:#fff;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:900;letter-spacing:-.02em;line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.rv article.duty.sqn .sqs{margin:10px 10px 0;width:auto;background:#f6f5fb;box-shadow:none;border-radius:16px}
+.rv article.duty.sqn .sqs>span{padding:5px 4px;gap:1px}
+.rv article.duty.sqn .sqs>span b{font-size:16px}
+.rv article.duty.sqn .sqs>span small{font-size:10.5px}
 .rv article.duty.sqn .sqs small{font-size:11px}
 .rv article.duty.sqn .sqs b{font-size:clamp(14px,4cqi,17px)}
 .rv article.duty.sqn .sqs b.k{color:#1f8a55}
-.rv article.duty.sqn .sqn-days{margin:10px 12px 0}
-.rv article.duty.sqn .sqn-dt{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;height:34px;padding:0 12px;border-radius:12px;background:#fafafe;border:1px solid #efeef7;transition:background .2s,border-color .2s}
+.rv article.duty.sqn .sqn-days{margin:8px 10px 0}
+.rv article.duty.sqn .sqn-dt{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;height:30px;padding:0 12px;border-radius:12px;background:#fafafe;border:1px solid #efeef7;transition:background .2s,border-color .2s}
 .rv article.duty.sqn .sqn-dt:hover{background:#f1effc;border-color:#dcd8f3}
 .rv article.duty.sqn .sqn-dt:focus-visible,.rv article.duty.sqn .sqn-day:focus-visible,.rv article.duty.sqn .sqn-go:focus-visible{outline:2px solid #2a241d;outline-offset:2px}
 .rv article.duty.sqn .sqn-dt b{font-size:12.5px;font-weight:900;color:#1f1b2d}
