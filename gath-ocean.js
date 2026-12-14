@@ -124,11 +124,17 @@
 .jgo .zn.sp{background:linear-gradient(160deg,var(--sp1),var(--sp2) 60%,var(--sp3));box-shadow:0 8px 20px var(--spS)}
 .jgo .zt{display:flex;align-items:baseline;gap:8px;margin:0 2px 9px;white-space:nowrap}
 .jgo .zt b{font-size:15px;font-weight:800;color:#2b2a40}
-.jgo .zt>span:not(.zbt){font-size:12px;color:#7a7894;overflow:hidden;text-overflow:ellipsis}
-.jgo .zn.sp .zt b{color:#fff}.jgo .zn.sp .zt>span:not(.zbt){color:rgba(255,255,255,.78)}
+.jgo .zt>span:not(.zbt):not(.pz){font-size:12px;color:#7a7894;overflow:hidden;text-overflow:ellipsis}
+.jgo .zn.sp .zt b{color:#fff}.jgo .zn.sp .zt>span:not(.zbt):not(.pz){color:rgba(255,255,255,.78)}
 .jgo .zn.sp .steps::before{background:rgba(255,255,255,.35)}
 .jgo .zn.sp .st.sp .sb{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 .jgo .zn.sp .st.sp>.sn{background:#fff;color:var(--sp2)}
+.jgo .zt{flex-wrap:wrap;row-gap:6px}
+.jgo .zt .pz{display:inline-flex;align-items:center;justify-content:center;height:24px;padding:1.5px 10px 0;box-sizing:border-box;line-height:1;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap;flex:none}
+.jgo .zt .pz.on{background:#2fb36a;color:#fff}
+.jgo .zt .pz.mid{background:#fff0cf;color:#9a6600}
+.jgo .zt .pz.off{background:#5d5a75;color:#fff}
+.jgo .zn.sp .zt .pz.off{background:rgba(0,0,0,.28);color:#fff}
 .jgo .st.ij{align-items:center}
 .jgo .ln{display:block!important;padding:10px 12px!important}
 .jgo .ln .lb{display:flex;align-items:center;gap:6px;margin-bottom:7px}
@@ -153,7 +159,7 @@
 .jgo .zt .zbt .bt{height:40px;padding:0 14px 0 5px;border-radius:12px}
 .jgo .zt .zbt .bt img,.jgo .zt .zbt .bt .ic{width:32px;height:32px;border-radius:8px}
 .jgo .zt .zbt .bt b{font-size:16px!important;color:#2b2a40!important}
-@media(max-width:560px){.jgo .zn{padding:8px 6px 10px}.jgo .st .sb{padding:8px!important}.jgo .ln{padding:9px 10px!important}.jgo .ln .hl{gap:6px 8px}.jgo .ln .tb{min-width:34px;height:30px;font-size:16px}.jgo .ln .hm{font-size:19px}.jgo .ln .ar{display:none}.jgo .ln .ha{height:30px;font-size:15px;padding:1.5px 11px 0}.jgo .zt .zbt::before{display:none}.jgo .zt>span:not(.zbt){display:none}}
+@media(max-width:560px){.jgo .zt{flex-wrap:wrap;row-gap:6px}.jgo .zn{padding:8px 6px 10px}.jgo .st .sb{padding:8px!important}.jgo .ln{padding:9px 10px!important}.jgo .ln .hl{gap:6px 8px}.jgo .ln .tb{min-width:34px;height:30px;font-size:16px}.jgo .ln .hm{font-size:19px}.jgo .ln .ar{display:none}.jgo .ln .ha{height:30px;font-size:15px;padding:1.5px 11px 0}.jgo .zt .zbt::before{display:none}.jgo .zt>span:not(.zbt):not(.pz){display:none}}
 .jgo .zt .zbt::before{content:"미끼";font-size:12px;font-weight:700;color:#8a87a0}
 .jgo .zn.sp .zt .zbt::before{color:rgba(255,255,255,.8)}
 .jgo .zt .zbt{position:static;font-style:normal;margin-left:auto;font-size:inherit;color:inherit;overflow:visible;display:inline-flex;align-items:center;gap:6px;flex:none}
@@ -526,7 +532,7 @@
     if (pl.s.some(r => r.e)) notes.push('「예상」은 낚는 수를 보고 고른 동작이에요');
     return `<article class="card rd ${TOD[tod][1]}">${head0}
       <div class="gp"><span class="pl">GP</span><span>${GP_TX[i]}</span></div>
-      <div class="zn pre"><div class="zt"><b>해류 전</b><span>평소 바다</span><span class="zbt">${trg.length ? bChip(tb) : ''}</span></div><ol class="steps">${pre.join('')}</ol></div>${steps.length ? `<div class="zn sp"><div class="zt"><b>✨ 환상 해류 중</b><span>약 2분</span><span class="zbt">${X && X !== tb ? '<span class="chg">교체</span>' : ''}${bChip(X)}</span></div><ol class="steps">${steps.join('')}</ol></div>` : ''}
+      <div class="zn pre"><div class="zt"><b>해류 전</b>${['<span class="pz on">인내 켜기</span>', '<span class="pz mid">인내 · GP 가득일 때만</span>', '<span class="pz mid">인내 · GP 가득일 때만</span>'][i]}<span class="zbt">${trg.length ? bChip(tb) : ''}</span></div><ol class="steps">${pre.join('')}</ol></div>${steps.length ? `<div class="zn sp"><div class="zt"><b>✨ 환상 해류 중</b><span class="pz off">인내 끄기</span><span class="zbt">${X && X !== tb ? '<span class="chg">교체</span>' : ''}${bChip(X)}</span></div><ol class="steps">${steps.join('')}</ol></div>` : ''}
       ${notes.length ? `<ul class="nt">${notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</article>`;
   }
 
