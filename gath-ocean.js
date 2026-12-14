@@ -163,6 +163,31 @@
 .jgo .zt .zbt .btg{height:40px;padding:0 14px 0 5px;border-radius:12px}
 .jgo .zt .zbt .btg img,.jgo .zt .zbt .btg .ic{width:32px;height:32px;border-radius:8px}
 .jgo .zt .zbt .btg b{font-size:16px!important;color:#2b2a40!important}
+/* compact */
+.jgo .zn{padding:8px 8px 9px!important}.jgo .zn+.zn{margin-top:8px!important}
+.jgo .zt{margin:0 2px 7px!important}.jgo .zt b{font-size:14.5px!important}
+.jgo .zt .zbt .btg{height:32px!important;padding:0 11px 0 4px!important;border-radius:10px}
+.jgo .zt .zbt .btg img,.jgo .zt .zbt .btg .ic{width:25px!important;height:25px!important;border-radius:7px}
+.jgo .zt .zbt .btg b{font-size:13.5px!important}
+.jgo .steps{gap:6px!important}
+.jgo .st .sb{padding:7px 8px 8px!important;border-radius:11px}
+.jgo .st .sh{margin-bottom:5px!important;min-height:0!important}.jgo .st .sh>b{font-size:13px!important}.jgo .st .sh .hint{font-size:11px}
+.jgo .ln{padding:7px 9px!important;border-radius:9px!important;min-height:0!important}
+.jgo .ln+.ln{margin-top:5px}
+.jgo .ln .hl{gap:6px 7px!important}
+.jgo .ln .tb{min-width:30px!important;height:26px!important;padding:1px 6px 0!important;border-radius:8px!important;font-size:14.5px!important}
+.jgo .ln .hm{font-size:17px!important}
+.jgo .ln .ar{font-size:14px!important}
+.jgo .ln .ha{height:26px!important;padding:1.5px 10px 0!important;border-radius:8px!important;font-size:13.5px!important}
+.jgo .ln .dt{margin-top:5px!important;padding-top:5px!important;gap:6px!important}
+.jgo .ln .dt .fn .ic{width:20px!important;height:20px!important}
+.jgo .ln .dt .fn b{font-size:12.5px!important}.jgo .ln .dt .pt{font-size:11.5px}
+.jgo .ln .ls{padding-top:3px!important;font-size:11.5px!important;line-height:16px!important}
+.jgo .ln .lb{margin-bottom:5px!important}
+.jgo .btg{height:26px!important}.jgo .btg img,.jgo .btg .ic{width:21px!important;height:21px!important}.jgo .btg b{font-size:12.5px!important}
+.jgo .ijb{padding:6px 11px!important}.jgo .ijb b{font-size:13px!important}.jgo .ijb span{font-size:11.5px!important}
+.jgo .zt .pz{height:21px!important;font-size:11.5px!important;padding:1.5px 8px 0!important}
+.jgo .zn.sp .ref{padding:7px 10px 4px!important;margin-top:7px!important}
 @media(max-width:560px){.jgo .zt{flex-wrap:wrap;row-gap:6px}.jgo .zn{padding:8px 6px 10px}.jgo .st .sb{padding:8px!important}.jgo .ln{padding:9px 10px!important}.jgo .ln .hl{gap:6px 8px}.jgo .ln .tb{min-width:34px;height:30px;font-size:16px}.jgo .ln .hm{font-size:19px}.jgo .ln .ar{display:none}.jgo .ln .ha{height:30px;font-size:15px;padding:1.5px 11px 0}.jgo .zt .zbt::before{display:none}.jgo .zt>span:not(.zbt):not(.pz){display:none}}
 .jgo .zt .zbt::before{content:"미끼";font-size:12px;font-weight:700;color:#8a87a0}
 .jgo .zn.sp .zt .zbt::before{color:rgba(255,255,255,.8)}
