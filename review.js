@@ -169,22 +169,35 @@ html.jh-on .rv-fab{display:none}
 .rv a{color:inherit;text-decoration:none}.rv .hint a{text-decoration:underline}
 .rv .x{margin-left:auto;width:36px;height:36px;padding:0;font-size:18px}
 .rv-bd{overflow:auto;scrollbar-gutter:stable;padding:20px clamp(16px,3vw,40px) 60px}
-.rv-hd .rv-cr{display:none}
-dialog.rv.rvc .rv-hd .rv-cr{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:34px;padding:1px 15px 0;border-radius:999px;background:rgba(255,255,255,.72);border:1px solid #e6e3ef;font-size:13.5px;font-weight:800;color:#2b2540;line-height:1;white-space:pre;max-width:100%;overflow:hidden;text-overflow:ellipsis;transition:background .2s}
-dialog.rv.rvc .rv-hd .rv-cr{margin:5.5px 0}
-dialog.rv.rvc .rv-hd .rv-cr em{font-style:normal;font-size:10px;opacity:.55;transition:transform .3s}
-dialog.rv.rvc .rv-hd .rv-cr:focus-visible{outline:2px solid #2a241d;outline-offset:2px}
-dialog.rv.rvc .rv-hd .tabs{display:none}
-dialog.rv.rvc .rv-hd:is(:hover,:focus-within,.open) .tabs,dialog.rv.rvc:has(.sq-head:hover,.sq-head:focus-within) .rv-hd .tabs{display:flex;animation:rvTabsIn .28s cubic-bezier(.2,.8,.2,1) both}
-dialog.rv.rvc .rv-hd:is(:hover,.open) .rv-cr,dialog.rv.rvc:has(.sq-head:hover) .rv-hd .rv-cr{display:none}
-@keyframes rvTabsIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
-dialog.rv.rvc .lv-sum>.sq-head{position:sticky;top:-20px;z-index:30;height:0;margin:-20px calc(-1 * clamp(16px,3vw,40px)) 20px}
-dialog.rv.rvc .sq-head>.sq-pn{position:absolute;left:0;right:0;top:0;display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;pointer-events:none;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid #e8e5f0;box-shadow:0 18px 34px -24px rgba(40,30,70,.45);border-radius:0 0 22px 22px;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1),opacity .25s,visibility 0s linear .35s}
-dialog.rv.rvc .sq-head>.sq-pn>.sq-pi{overflow:hidden;min-height:0;padding:0 clamp(16px,3vw,40px)}
-dialog.rv.rvc .sq-head>.sq-pn>.sq-pi>:first-child{margin-top:14px!important}
-dialog.rv.rvc .sq-head>.sq-pn>.sq-pi>:last-child{margin-bottom:14px!important}
-dialog.rv.rvc .sq-head>.sq-pn::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:44px}
-dialog.rv.rvc:has(.rv-hd:is(:hover,:focus-within,.open)) .sq-head>.sq-pn,dialog.rv.rvc .sq-head:is(:hover,:focus-within)>.sq-pn{grid-template-rows:1fr;opacity:1;visibility:visible;pointer-events:auto;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1),opacity .25s,visibility 0s}
+.rv-hd .rv-cr,.rv-hd .rv-sub{display:none}
+/* 회초리 머리: 공략일지처럼 작은 유리 알약 → (마우스) 탭 유리 줄 → 「공격대」에 손 대면 공격대 세부 유리 판 */
+dialog.rv.rvc .rv-in{position:relative}
+dialog.rv.rvc .rv-hd{position:absolute;inset:0 0 auto 0;height:0;padding:0;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;z-index:40;margin:0!important;opacity:1!important}
+dialog.rv.rvc .rv-hd>h2{position:absolute;left:clamp(16px,3vw,40px);top:18px}
+dialog.rv.rvc.pg .rv-hd>h2{display:none}
+dialog.rv.rvc .rv-hd>.x{position:absolute;right:clamp(12px,2vw,24px);top:12px}
+dialog.rv.rvc .rv-hov{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;width:max-content;max-width:calc(100vw - 32px)}
+dialog.rv.rvc.pg .rv-hov{top:62px}
+dialog.rv.rvc .rv-bd{padding-top:64px}
+dialog.rv.rvc.pg .rv-bd{padding-top:108px}
+dialog.rv.rvc .rv-hd .rv-cr{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:1.5px 13px 0;border-radius:999px;font-size:12px;font-weight:700;line-height:1;color:#0b2740;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.8);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:0 10px 22px -16px rgba(10,40,70,.5);transition:background .25s,color .25s;white-space:nowrap}
+dialog.rv.rvc .rv-hd .rv-cr em{font-style:normal;font-size:10px;opacity:.6;transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+dialog.rv.rvc .rv-hd .rv-cr:focus-visible{outline:2px solid var(--accent,#a597e3);outline-offset:2px}
+dialog.rv.rvc .rv-hov:is(:hover,.open) .rv-cr{background:rgba(30,34,44,.85);color:#fff}
+dialog.rv.rvc .rv-hov:is(:hover,.open) .rv-cr em{transform:rotate(180deg)}
+dialog.rv.rvc .rv-dd{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-6px) scaleY(.96);transform-origin:top center;visibility:hidden;transition:grid-template-rows .45s cubic-bezier(.3,.9,.3,1),opacity .3s,transform .45s cubic-bezier(.3,.9,.3,1),visibility 0s linear .45s}
+dialog.rv.rvc .rv-dd>div{overflow:hidden;min-height:0;display:flex;flex-direction:column;align-items:center;padding:0 30px 30px;margin:0 -30px -30px}
+dialog.rv.rvc .rv-hov:is(:hover,.open,:has(:focus-visible)) .rv-dd{grid-template-rows:1fr;opacity:1;transform:none;visibility:visible;transition:grid-template-rows .45s cubic-bezier(.3,.9,.3,1),opacity .3s,transform .45s cubic-bezier(.3,.9,.3,1),visibility 0s}
+dialog.rv.rvc .rv-hd .tabs{margin:8px 0 0;display:flex;background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 14px 30px -18px rgba(30,40,90,.55)}
+dialog.rv.rvc .rv-hd .rv-sub{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .4s cubic-bezier(.3,.9,.3,1),opacity .25s,visibility 0s linear .4s}
+dialog.rv.rvc .rv-hd .rv-sub>div{overflow:hidden;min-height:0;padding-top:8px}
+dialog.rv.rvc .rv-dd:has([data-t="squad"]:hover) .rv-sub,dialog.rv.rvc .rv-sub:is(:hover,:has(:focus-visible)){grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .4s cubic-bezier(.3,.9,.3,1),opacity .25s,visibility 0s}
+dialog.rv.rvc .rv-sub:has(.rv-subi:empty){display:none}
+dialog.rv.rvc .rv-subi{box-sizing:border-box;max-width:min(1100px,calc(100vw - 48px));padding:12px 14px 2px;border-radius:22px;background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.95);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 14px 30px -20px rgba(30,40,90,.55)}
+dialog.rv.rvc .rv-subi h3.sec{display:none}
+dialog.rv.rvc .rv-subi .sq-bar{margin:0 0 10px!important}
+dialog.rv.rvc .rv-subi .sq-vw{margin:0 0 10px!important}
+dialog.rv.rvc .lv-sum>.sq-head{display:none}
 .rv input,.rv select,.rv textarea{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid var(--line,#dddbe2);background:var(--card,#ececef);color:inherit;box-sizing:border-box}
 .rv textarea{width:100%;min-height:120px;resize:vertical}
 .rv .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
@@ -574,8 +587,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     ensureCss();
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'rv';
-      dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><button type="button" class="rv-cr" aria-label="메뉴 펼치기"><span>공격대</span><em aria-hidden="true">▾</em></button><div class="tabs" role="tablist">
-        <button type="button" data-t="squad">공격대</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="board">전략게시판</button><button type="button" data-t="logs">내 기록</button><button type="button" data-t="set">설정</button></div>
+      dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><div class="rv-hov"><button type="button" class="rv-cr" aria-label="메뉴 펼치기"><span>공격대</span><em aria-hidden="true">▾</em></button><div class="rv-dd"><div><div class="tabs" role="tablist">
+        <button type="button" data-t="squad">공격대</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="board">전략게시판</button><button type="button" data-t="logs">내 기록</button><button type="button" data-t="set">설정</button></div><div class="rv-sub"><div><div class="rv-subi"></div></div></div></div></div></div>
         <button type="button" class="x" aria-label="닫기">✕</button></div><div class="rv-bd"></div></div>`;
       document.body.appendChild(dlg);
       bd = dlg.querySelector('.rv-bd');
@@ -597,16 +610,19 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       dlg.querySelector('.x').addEventListener('click', () => { if (history.state && history.state.rv) history.back(); else shut(); });
       dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; const nv = dlg.querySelector('.jnav'); if (nv) document.body.appendChild(nv); if (history.state && history.state.rv) history.back(); if (!quietClose) { try { dispatchEvent(new CustomEvent('jam:review-close')); } catch (e) {} } quietClose = false; });
       addEventListener('popstate', () => { if (dlg.open && !(history.state && history.state.rv)) shut(); });
-      dlg.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { show(b.dataset.t); dlg.querySelector('.rv-hd').classList.remove('open'); }));
+      dlg.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { show(b.dataset.t); dlg.querySelector('.rv-hov').classList.remove('open'); }));
       // 위쪽 메뉴는 접어 둠: 「회초리 › 공격대 › …」 한 줄 · 마우스를 올리거나(터치는 누르면) 탭 · 공대 고르기가 펼쳐짐
       dlg.classList.add('rvc');
-      { const hd = dlg.querySelector('.rv-hd'); dlg.querySelector('.rv-cr').addEventListener('click', () => hd.classList.toggle('open'));
-        bd.addEventListener('pointerdown', e => { if (!e.target.closest('.sq-head')) hd.classList.remove('open'); }); }
+      { const hv = dlg.querySelector('.rv-hov'), sub = dlg.querySelector('.rv-subi'); dlg.querySelector('.rv-cr').addEventListener('click', () => hv.classList.toggle('open'));
+        bd.addEventListener('pointerdown', () => hv.classList.remove('open'));
+        // 공격대 고르기·버튼 줄은 머리의 「공격대 세부」 유리 판으로 옮겨 붙임 (탭을 바꾸면 비움)
+        const dock = () => { const pi = bd.querySelector('.sq-head .sq-pi'); if (pi) sub.replaceChildren(pi); else if (!bd.querySelector('.sq-head') && sub.firstChild) sub.replaceChildren(); };
+        new MutationObserver(dock).observe(bd, { childList: true, subtree: true }); }
     }
     // 방문자: 「공격대」 탭만
     const vis = !!(window.JamVisitor && window.JamVisitor.on);
     if (vis) { dlg.querySelectorAll('[data-t]').forEach(b => { b.hidden = b.dataset.t !== 'squad'; }); t = 'squad'; tab = 'squad'; }
-    if (!dlg.open) { dlg.showModal(); document.documentElement.style.overflow = 'hidden'; try { history.pushState({ rv: 1 }, '', '#회초리'); } catch (e) {} }
+    if (!dlg.open) { dlg.showModal(); { const f = document.activeElement; if (f && f.closest && f.closest('.rv-hov')) f.blur(); } /* 열자마자 머리 메뉴가 펼쳐지지 않게 */ document.documentElement.style.overflow = 'hidden'; try { history.pushState({ rv: 1 }, '', '#회초리'); } catch (e) {} }
     if (!skip) show(t || (tab && tab !== 'set' && tab !== 'notes' ? tab : firstTab())); // 처음엔 공격대부터 (못 보면 내 기록)
   }
 
@@ -1304,7 +1320,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       const tip = top ? `「${top[0]}」 피하기·버티기` : t.weak ? PART_TIP[t.weak[0]] || t.weak[0] : '-';
       return { t, n: a.length, now: av(a), prev: av(b), deaths: a.reduce((p, q) => p + q.deaths, 0), top, tip }; }).filter(x => x.n || x.prev != null);
     const fights = rows.length, kills = rows.filter(r => r.result === 'kill').length;
-    const txt = [`**우연 공대 주간 리포트 (${wk} 주)**`, `전투 ${fights}판 · 클리어 ${kills}판`, ...L.map(x => `- ${x.t.name === '나' ? x.t.real : x.t.name}: ${x.now != null ? Math.round(x.now) + '점' : '이번 주 기록 없음'}${x.now != null && x.prev != null ? ` (${x.now - x.prev >= 0 ? '+' : ''}${Math.round(x.now - x.prev)})` : ''} · 사망 ${x.deaths} · 고칠 것: ${x.tip}`)].join('\n');
+    const txt = [`**공대 주간 리포트 (${wk} 주)**`, `전투 ${fights}판 · 클리어 ${kills}판`, ...L.map(x => `- ${x.t.name === '나' ? x.t.real : x.t.name}: ${x.now != null ? Math.round(x.now) + '점' : '이번 주 기록 없음'}${x.now != null && x.prev != null ? ` (${x.now - x.prev >= 0 ? '+' : ''}${Math.round(x.now - x.prev)})` : ''} · 사망 ${x.deaths} · 고칠 것: ${x.tip}`)].join('\n');
     bd.innerHTML = `<div class="row" style="margin:0 0 12px"><button type="button" class="dbtn wkb">← 대시보드</button></div>
       <h2 class="dtitle">주간 공대 리포트 <small class="hint">${wk} 주 (월요일 시작) · 지난주와 비교</small></h2>
       <p class="hint">전투 ${fights}판 · 클리어 ${kills}판</p>
