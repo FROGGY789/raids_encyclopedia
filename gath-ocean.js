@@ -220,7 +220,7 @@
 .jgo .ln .dt{flex:1 1 auto;justify-content:space-between}
 @container ln (max-width:460px){.jgo .ln .ha+.ex+.dt,.jgo .ln .hl:has(.ha)+.dt{flex:1 1 100%;padding-top:5px!important;border-top:1px dashed #ecebf3!important}}
 /* columns */
-.jgo .ln{--c1:32px;--c2:88px;--g:8px}
+.jgo .ln{--c1:32px;--c2:70px;--g:8px}
 .jgo .ln .hl{gap:0 var(--g)!important}
 .jgo .ln .tb{width:var(--c1)!important;min-width:var(--c1)!important}
 .jgo .ln .hm{width:var(--c2)!important;min-width:var(--c2)!important;flex:none}
@@ -246,13 +246,17 @@
 .jgo .ln .fn b{overflow:hidden!important;text-overflow:ellipsis!important}
 .jgo .ln .fn .cnt,.jgo .ln .fn em,.jgo .ln .fn .ic{flex:none}
 .jgo .ln>.ls{grid-column:1/-1}
-@container ln (max-width:400px){.jgo .ln .fn{grid-row:var(--r2);grid-column:2/4}.jgo .ln .pt{grid-row:var(--r2)}}
+@container ln (max-width:320px){.jgo .ln .fn{grid-row:var(--r2);grid-column:2/4}.jgo .ln .pt{grid-row:var(--r2)}}
 .jgo .zbt .btg{height:38px!important;padding:0 14px 0 5px!important;border-radius:11px!important}
 .jgo .zbt .btg img,.jgo .zbt .btg .ic{width:30px!important;height:30px!important;border-radius:8px!important}
 .jgo .zbt .btg b{font-size:16px!important}
 .jgo .ln .lb .btg{height:32px!important;padding:0 12px 0 4px!important}
 .jgo .ln .lb .btg img,.jgo .ln .lb .btg .ic{width:26px!important;height:26px!important}
 .jgo .ln .lb .btg b{font-size:14px!important}
+.jgo .sb{background:none!important;box-shadow:none!important;padding:0!important;gap:5px!important}
+.jgo .sb>.sh{padding:2px 2px 0}
+.jgo .steps{gap:10px!important}
+.jgo .zn{padding:10px!important}
 @media(max-width:560px){.jgo .ln .ha{min-width:80px!important}.jgo .ln .tb{width:30px!important;min-width:30px!important}.jgo .zt{flex-wrap:wrap;row-gap:6px}.jgo .zn{padding:8px 6px 10px}.jgo .st .sb{padding:8px!important}.jgo .ln{padding:9px 10px!important}.jgo .ln .hl{gap:6px 8px}.jgo .ln .tb{min-width:34px;height:30px;font-size:16px}.jgo .ln .hm{font-size:19px}.jgo .ln .ar{display:none}.jgo .ln .ha{height:30px;font-size:15px;padding:1.5px 11px 0}.jgo .zt .zbt::before{display:none}.jgo .zt>span:not(.zbt):not(.pz){display:none}}
 .jgo .zt .zbt::before{content:"미끼";font-size:12px;font-weight:700;color:#8a87a0}
 .jgo .zn.sp .zt .zbt::before{color:rgba(255,255,255,.8)}
@@ -562,7 +566,7 @@
   };
   const NT_SEC = 60;
   const NBT = { 28938: [6, 11], 29718: [7, 14], 29722: [4, 8], 29727: [7, 14], 29731: [7, 14], 29743: [10, 17], 32057: [5, 11], 32082: [14, 22], 32096: [6, 11], 40527: [17, 29], 40543: [5, 9], 40548: [6, 12], 40561: [4, 7], 40581: [6, 10], 51212: [12, 14], 51229: [7, 9] };
-  function timeTxt(r) { if (r.a != null && r.z != null) return `${r.a}~${r.z}초`; if (r.a != null) return `${r.a}초 이후`; if (r.z != null) return `${r.z}초 전`; return ''; }
+  function timeTxt(r) { if (r.a != null && r.z != null) return `${r.a}~${r.z}초`; if (r.a != null) return `${r.a}초↑`; if (r.z != null) return `${r.z}초↓`; return ''; }
 
   function ruleHtml(r, n, X) {
     const bait = X && r.b && !r.m && +r.b === X ? '' : r.b ? (X ? '<span class="sw">교체</span>' : '') + baitChip(r.b, r.m) : X ? '' : '<span class="rb no">아무 미끼</span>';
