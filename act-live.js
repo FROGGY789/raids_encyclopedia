@@ -724,12 +724,33 @@
     const out = { v: 3, list: [], groups: [], ck: {}, mem: [] };
     got.forEach(([g, j]) => {
       (j.list || []).forEach(e => { const c = Object.assign({}, e, { g }); out.list.push(c); sqIdsOf(c).forEach(x => SQF.set(x.id, g)); });
-      const gm = (j.groups || []).find(x => x.id === g); out.groups.push({ id: g, name: (gm && gm.name) || g });
+      const gm = (j.groups || []).find(x => x.id === g); out.groups.push(Object.assign({ id: g, name: (gm && gm.name) || g }, gm && gm.sl ? { sl: gm.sl } : {}));
       Object.assign(out.ck, j.ck || {}); (j.mem || []).forEach(n => { if (!out.mem.includes(n)) out.mem.push(n); });
     });
     out.list.sort((a, b) => (b.k || 0) - (a.k || 0));
     return out;
   }
+  /* 공대별 자리(T1·T2·H1·H2·D1~D4): 공대 정보(groups[].sl = { 이름: 'T1' })에 저장 → 다시보기·파티창 칸 이름이 이걸 따름 */
+  const SLOTS = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
+  function slotDlg(gid, gname, cur, save) {
+    const inv = {}; Object.entries(cur || {}).forEach(([n, k]) => { inv[k] = n; });
+    const names = [...new Set(members().concat(Object.keys(cur || {})))].filter(n => n && n !== '나' && n !== '전체');
+    const dl = document.createElement('dialog'); dl.className = 'jsl';
+    dl.innerHTML = `<style>dialog.jsl{border:0;border-radius:20px;padding:22px 22px 18px;width:min(380px,92vw);box-shadow:0 20px 60px rgba(30,20,80,.25);font-family:inherit;color:#1f1b2d}dialog.jsl::backdrop{background:rgba(20,16,40,.35);backdrop-filter:blur(4px)}
+      dialog.jsl h3{margin:0 0 4px;font-size:17px;font-weight:900}dialog.jsl p{margin:0 0 14px;font-size:12px;color:#7a7690}dialog.jsl .r{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;margin-bottom:7px}
+      dialog.jsl .r b{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;padding-top:1.5px;border-radius:8px;font-size:12px;font-weight:900;color:#fff;white-space:nowrap}dialog.jsl .r input{height:34px;border:1px solid #e3e1ee;border-radius:10px;padding:0 10px;font:inherit;font-size:13px;min-width:0}
+      dialog.jsl .bt{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}dialog.jsl .bt button{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:34px;padding:0 16px .5px;border-radius:10px;font-size:13px;font-weight:800;white-space:nowrap}dialog.jsl .bt .c{background:#ecebf4;color:#3b3754}dialog.jsl .bt .o{background:#1f1d2b;color:#fff}</style>
+      <h3>${esc(gname)} 자리 정하기</h3><p>캐릭터 이름을 적으면 다시보기와 파티창의 T1 · H1 · D1 이름이 이대로 붙어요. 비운 칸은 직업 순서대로 채워요.</p>
+      <datalist id="jsl-n">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      ${SLOTS.map(k => `<div class="r"><b style="background:${k[0] === 'T' ? '#3f6fd0' : k[0] === 'H' ? '#3f9a56' : '#d0484a'}">${k}</b><input data-k="${k}" list="jsl-n" value="${esc(inv[k] || '')}" placeholder="캐릭터 이름" autocomplete="off"></div>`).join('')}
+      <div class="bt"><button type="button" class="c">취소</button><button type="button" class="o">저장</button></div>`;
+    document.body.appendChild(dl); dl.showModal();
+    const close = () => { dl.close(); dl.remove(); };
+    dl.querySelector('.c').addEventListener('click', close); dl.addEventListener('cancel', close);
+    dl.querySelector('.o').addEventListener('click', () => { const sl = {}; dl.querySelectorAll('input[data-k]').forEach(i => { const n = i.value.trim().slice(0, 30); if (n) sl[n] = i.dataset.k; }); close(); save(sl); });
+  }
+  // 이 파티 이름들과 가장 많이 겹치는 공대의 자리표 (3명 이상 겹칠 때만)
+  function slotMap(names) { let best = null, bn = 2; (sqGroups || lsGet(SQG_KEY, []) || []).forEach(g => { if (!g || !g.sl) return; const n = (names || []).filter(x => g.sl[x]).length; if (n > bn) { bn = n; best = g.sl; } }); return best; }
   function sqXGet() { if (!sqX) { const o = lsGet(SQX_KEY, null); sqX = { ck: (o && o.ck && typeof o.ck === 'object') ? o.ck : {}, mem: o && Array.isArray(o.mem) ? o.mem : null }; } return sqX; }
   function sqXSet(j) { if (!j) return; sqX = { ck: (j.ck && typeof j.ck === 'object') ? j.ck : {}, mem: Array.isArray(j.mem) ? j.mem : null }; lsSet(SQX_KEY, sqX); }
   // 묶음 하나의 전투 id 들 — 여러 페이즈 판이면 앞 페이즈(extra: [{ id, m }])까지
@@ -1067,7 +1088,7 @@
     box.innerHTML = `<div class="sq-head"><div class="sq-pn"><div class="sq-pi"><h3 class="sec" style="margin-top:4px">공격대 기록 <small>던전마다 카드 한 장 · 누르면 가장 최근 트라이부터 · 「일차별 진도」를 펼쳐 그 일차로</small></h3>
       <div class="sq-bar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px"><span class="sq-seg">${chip('all', '전체', L.length)}${G.map(g => chip(g.id, g.name, L.filter(e => e.g === g.id).length)).join('')}${hasNone ? chip('none', '공대 없음', L.filter(e => !e.g || !G.some(g => g.id === e.g)).length) : ''}${adm ? `<button type="button" class="sq-new" title="공격대 만들기" style="border:1.5px dashed var(--line,#dddbe2);background:transparent;border-radius:999px;padding:5px 13px 5px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer">＋ 공격대 만들기</button>` : ''}</span></div>
       <div class="sq-r2" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px">${dv !== null ? `<div class="sq-vw" role="tablist" style="display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:var(--bg,#f6f5f8);border:1px solid var(--line,#dddbe2);margin:0 0 14px">${[['fights', '⚔️ 전투 기록'], ['diary', '📔 공대 일지']].map(([k, t]) => `<button type="button" role="tab" data-v="${k}" aria-selected="${dv === k}" style="border:0;border-radius:999px;padding:7px 16px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;background:${dv === k ? 'var(--card,#fff)' : 'transparent'};color:inherit;box-shadow:${dv === k ? '0 1px 4px rgba(0,0,0,.12)' : 'none'}">${t}</button>`).join('')}</div>` : ''}${adm ? `<span class="sq-act" style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto">
-        ${sel !== 'all' && sel !== 'none' ? `<button type="button" class="sq-ren" title="이 공격대 이름 바꾸기" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.7">✎ 이름 바꾸기</button><button type="button" class="sq-rm" title="이 공격대 지우기" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.7">🗑 공대 지우기</button>` : ''}
+        ${sel !== 'all' && sel !== 'none' ? `<button type="button" class="sq-ren" title="이 공격대 이름 바꾸기" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.7">✎ 이름 바꾸기</button><button type="button" class="sq-slot" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.7">⇄ 자리 정하기</button><button type="button" class="sq-rm" title="이 공격대 지우기" style="border:0;background:transparent;font:inherit;font-size:12.5px;cursor:pointer;opacity:.7">🗑 공대 지우기</button>` : ''}
         <button type="button" class="sq-pub" title="${AU() ? (sel !== 'all' && sel !== 'none' ? '이 공대를 공대원에게 보여 줄지 (바꾸면 바로 다시 올려요)' : '공격대 기록을 공대별 열쇠로 다시 올려요') : (sel !== 'all' && sel !== 'none' ? '이 공대를 방문자에게 보여 줄지 (바꾸면 바로 다시 올림)' : '공격대 기록을 방문자용으로 다시 올림') + ' · 방문자 비밀번호가 이 브라우저에 없으면 물어봄'}" style="margin-left:auto;border:1.5px solid var(--line,#dddbe2);background:transparent;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">${(t => AU() ? t.replace('방문자에게', '공대원에게').replace('방문자용 다시 올리기', '공대별로 다시 올리기') : t)(sel !== 'all' && sel !== 'none' ? ((G.find(g => g.id === sel) || {}).hide ? '🙈 방문자에게 숨김 · 눌러서 공개' : '👁 방문자에게 공개 중 · 눌러서 숨기기') : '🔄 방문자용 다시 올리기')}</button>
         <button type="button" class="sq-add" style="border:0;border-radius:999px;padding:7px 15px 7px 13px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;background:#e0a400;color:#fff">＋ 전투 추가</button></span>` : ''}</div>
 </div></div></div>
@@ -1083,6 +1104,7 @@
     { const b = box.querySelector('.sq-new'); if (b) b.addEventListener('click', async () => { const g = await newG(); if (g) { lsSet(SQSEL_KEY, g.id); redraw(); } }); }
     
     { const b = box.querySelector('.sq-pub'); if (b) b.addEventListener('click', async () => { b.disabled = true; b.textContent = '올리는 중…'; const one = sel !== 'all' && sel !== 'none'; let ok; if (one) { const g0 = G.find(g => g.id === sel) || {}; ok = (await sqSave({ groups: [{ id: sel, hide: !g0.hide }] })) && (await pubBusy); } else ok = await sqPublish(); redraw(); if (ok) (window.JamUI ? window.JamUI.alert : alert)(AU() ? '공대별로 올렸어요 · 사이트 반영까지 1~2분이에요' : '방문자 공개 완료 · 사이트 반영까지 1~2분'); }); }
+    { const b = box.querySelector('.sq-slot'); if (b) b.addEventListener('click', () => slotDlg(sel, gName(sel), (G.find(g => g.id === sel) || {}).sl || {}, async sl => { await sqSave({ groups: [{ id: sel, sl }] }); redraw(); })); }
     { const b = box.querySelector('.sq-ren'); if (b) b.addEventListener('click', async () => { const n = ((await JamUI.prompt('공격대 이름 바꾸기', gName(sel), { ok: '바꾸기' })) || '').trim(); if (!n) return; await sqSave({ groups: [{ id: sel, name: n.slice(0, 30) }] }); redraw(); }); }
     { const b = box.querySelector('.sq-rm'); if (b) b.addEventListener('click', async () => { const n = L.filter(e => e.g === sel).length; if (!await JamUI.confirm(`「${gName(sel)}」 공격대를 지울까?` + (n ? `\n안에 담긴 ${n}묶음은 지워지지 않고 「공대 없음」으로 감.` : ''))) return; await sqSave({ delG: [sel] }); lsSet(SQSEL_KEY, 'all'); redraw(); }); }
     // ＋ 전투 추가: 공대 → 어디(토벌전·레이드) → 몇 트 ~ 몇 트
@@ -1402,5 +1424,5 @@
 
   function openIn(el, id, month, who, mode) { host = el; modeNext = mode || null; openFight(id, month, who); }
 
-  window.JamLive = { _sq: { apply: sqApply, idsOf: sqIdsOf, keep: pruneKeep, pend: sqPend, flush: sqFlush, save: sqSave, publish: sqPublish, summarize, idxUpdate }, pruneOld, PARSER_V, clearOf, useOverlay, importLog, compare, getSum, zoneKind, setBack: f => { backTo = f; }, members, setMembers, ckGet, ckSet, canShare: () => !!D(), openTry, sq2: { status: sq2Status, migrate: sq2Migrate, groupOf: id => SQF.get(id) || null, file: SQ2F }, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
+  window.JamLive = { slotMap, _sq: { apply: sqApply, idsOf: sqIdsOf, keep: pruneKeep, pend: sqPend, flush: sqFlush, save: sqSave, publish: sqPublish, summarize, idxUpdate }, pruneOld, PARSER_V, clearOf, useOverlay, importLog, compare, getSum, zoneKind, setBack: f => { backTo = f; }, members, setMembers, ckGet, ckSet, canShare: () => !!D(), openTry, sq2: { status: sq2Status, migrate: sq2Migrate, groupOf: id => SQF.get(id) || null, file: SQ2F }, render, feed, connect, stop, list, mountSummary, isSq, sqLoad, sqGroups: () => sqGroups || [], openIn, get state() { return S; }, _end: () => S.fight && endFight(S.fight.last, 'test'), _dmgOf: dmgOf };
 })();

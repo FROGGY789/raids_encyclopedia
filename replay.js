@@ -244,7 +244,10 @@
     const R = Math.max(18, Math.min(50, Math.max((dists[Math.floor(dists.length * 0.98)] || 20) * 1.08, (dists[Math.floor(dists.length * 0.995)] || 0) + 1.5, eMax + 3))); // 탱커가 판 끝에 서 있어도 안 잘리게
     // 역할 칸: T1 T2 H1 H2 D1~D4 (직업 순서대로)
     const used = { T: 0, H: 0, D: 0 }, SL = { T: ['T1', 'T2'], H: ['H1', 'H2'], D: ['D1', 'D2', 'D3', 'D4'] };
-    PL.forEach(p => { const r = ROLE(p.job); p._slot = SL[r][used[r]++] || null; p._role = r; });
+    // 공대에서 정한 자리표가 있으면 그대로 (공격대 머리 「⇄ 자리 정하기」) · 없는 사람은 남은 칸을 직업 순서대로
+    let SM = null; try { SM = window.JamLive && window.JamLive.slotMap ? window.JamLive.slotMap(PL.map(p => String(p.name || ''))) : null; } catch (e) {}
+    const taken = new Set(); PL.forEach(p => { p._role = ROLE(p.job); const k = SM && SM[String(p.name || '')]; if (k && SL[p._role].includes(k) && !taken.has(k)) { p._slot = k; taken.add(k); } else p._slot = null; });
+    PL.forEach(p => { if (p._slot) return; const r = p._role; while (used[r] < SL[r].length && taken.has(SL[r][used[r]])) used[r]++; p._slot = SL[r][used[r]++] || null; if (p._slot) taken.add(p._slot); });
     const deaths = (sum.deaths || []).map(d => ({ t: d.t, id: d.id, name: d.name, by: d.by })).sort((a, b) => a.t - b.t);
     // 부활: 죽은 뒤 HP 가 다시 생기거나 기술을 누른 첫 시각 (그 전까지는 쓰러진 자리에 고정)
     deaths.forEach(d => { const p = PL.find(q => q.id === d.id); let rv = Infinity; if (p) { const q = (pos[p.id] || []).find(z => z[0] * 1000 > d.t + 1500 && z[4] > 0); if (q) rv = q[0] * 1000; const c = (p.casts || []).find(z => z[0] > d.t + 1500); if (c) rv = Math.min(rv, c[0]); }
