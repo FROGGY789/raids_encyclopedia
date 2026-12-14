@@ -456,13 +456,13 @@
     const bChip = (b, mo) => b ? baitChip(b, mo) : '<span class="rb no">아무 미끼</span>';
     const trg = pl.n.filter(r => r.f);
     const tb = trg[0] ? +trg[0].b : 0;
-    const spT = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && (r.m || +r.b === X));
+    const spT = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && (r.m || +r.b === X)).map(r => [r, (F(r.f).pt || 0) * nOf(r)]).sort((p, q) => q[1] - p[1]).slice(0, B0 ? 1 : 2).map(p => p[0]);
     const drop = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && !(r.m || +r.b === X));
     const needR = B0 && B0.in ? B0.in.f.map(([id, n]) => { const r = pl.s.find(x => +x.f === +id) || { f: +id, b: F(id).b, t: F(id).t, k: 'h' }; return { r, n }; }).sort((a, b) => (+a.r.b === X ? 0 : 1) - (+b.r.b === X ? 0 : 1)) : [];
     const step = (no, cls, title, bait, body) => `<li class="st ${cls}"><span class="sn">${no}</span><div class="sb"><div class="sh"><b>${title}</b>${bait || ''}</div>${body}</div></li>`;
     let no = 0; const steps = [];
     steps.push(step(++no, 'pre', '해류 부르기', trg.length ? `<span class="hint">미끼</span>${bChip(tb)}` : '', trg.map(r => lnHtml(r, { bait: +r.b !== tb ? bChip(r.b, r.m) : '' })).join('') || '<div class="ln"><span class="fn"><b>평소 물고기 낚으며 해류 기다리기</b></span></div>'));
-    if (spT.length) steps.push(step(++no, 'sp', '환상 해류 · 점수 물고기', `<span class="hint">미끼</span>${bChip(X)}${X && X === tb ? '<span class="keep">그대로</span>' : '<span class="chg">교체</span>'}`, spT.map(r => lnHtml(r, { bait: r.m ? bChip(r.b, 1) : '' })).join('')));
+    if (spT.length) steps.push(step(++no, 'sp', '환상 해류 · 이것만 노려요', `<span class="hint">미끼</span>${bChip(X)}${X && X === tb ? '<span class="keep">그대로</span>' : '<span class="chg">교체</span>'}`, spT.map(r => lnHtml(r, { bait: r.m ? bChip(r.b, 1) : '' })).join('')));
     if (B0) {
       steps.push(step(++no, 'sp need', spT.length ? '직감 조건 채우기' : '환상 해류 · 직감 조건 채우기', spT.length ? `<span class="hint">이걸 낚으면 「어부의 직감」</span>` : `<span class="hint">미끼</span>${bChip(X)}${X && X === tb ? '<span class="keep">그대로</span>' : '<span class="chg">교체</span>'}`, needR.map(({ r, n }) => lnHtml(Object.assign({}, r), { bait: +r.b !== X ? `<span class="chg">교체</span>${bChip(r.b, r.m)}` : `<span class="keep">${esc(baitName(X))}</span>`, note: `${n}마리 낚으면 조건 채움` })).join('')));
       steps.push(step(++no, 'tj', `직감 뜨면 터주 ${esc(B0.ko)}`, `<span class="hint">${B0.in ? B0.in.s + '초 안에' : ''}</span>`, lnHtml(tjOne, { tj: 1, bait: (tjOne.m ? +tjOne.b : +tjOne.b) !== X ? `<span class="chg">교체</span>${bChip(tjOne.b, tjOne.m)}` : '' })));
