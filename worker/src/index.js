@@ -26,7 +26,7 @@ export const PERMS = [
   { k: 'notes', g: 1, t: '공략' },
   { k: 'notes.view', p: 'notes', t: '토벌전·레이드 공략 보기', d: ['v', 'v', 'v'] },
   { k: 'notes.3d', p: 'notes', t: '3D 공략 재생', d: ['v', 'v', 'v'] },
-  { k: 'review', g: 1, t: '회초리' },
+  { k: 'review', g: 1, t: '공격대' },
   { k: 'review.squad', p: 'review', t: '공격대 (내가 속한 공대만)', d: ['h', 'v', 'v'] },
   { k: 'fight.basic', p: 'review.squad', t: '공격대 › 전투 리포트·개인 코칭', d: ['h', 'v', 'v'] },
   { k: 'fight.timeline', p: 'review.squad', t: '공격대 › 타임라인·리플레이', d: ['h', 'v', 'v'] },
