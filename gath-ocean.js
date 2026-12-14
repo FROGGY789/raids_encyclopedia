@@ -135,6 +135,10 @@
 .jgo .zt .pz.mid{background:#fff0cf;color:#9a6600}
 .jgo .zt .pz.off{background:#5d5a75;color:#fff}
 .jgo .zn.sp .zt .pz.off{background:rgba(0,0,0,.28);color:#fff}
+.jgo .zn.sp .ref{margin-top:10px;background:#fff;border-radius:12px;padding:10px 12px 6px}
+.jgo .zn.sp .ref .rh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px;white-space:nowrap}
+.jgo .zn.sp .ref .rh b{font-size:14.5px;font-weight:800;color:#2b2a40}
+.jgo .zn.sp .ref .rh span{font-size:12px;color:#8a87a0;overflow:hidden;text-overflow:ellipsis}
 .jgo .st.ij{align-items:center}
 .jgo .ln{display:block!important;padding:10px 12px!important}
 .jgo .ln .lb{display:flex;align-items:center;gap:6px;margin-bottom:7px}
@@ -152,13 +156,13 @@
 .jgo .ln .dt .fn b{font-size:13.5px;font-weight:750;color:#3d3a55}
 .jgo .ln .dt .fn em{font-size:12.5px}
 .jgo .ln .ls{border-top:0!important;padding-top:4px!important;font-size:12px!important;color:#7a7794!important}
-.jgo .bt{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 4px;border-radius:10px;background:#fff;box-shadow:0 1px 3px #0000001f;white-space:nowrap}
-.jgo .bt img,.jgo .bt .ic{width:26px;height:26px;border-radius:7px;flex:none}
-.jgo .bt b{font-size:14px;font-weight:800;color:#2b2a40;padding-top:1.5px;line-height:1}
-.jgo .bt.no{padding-left:12px}
-.jgo .zt .zbt .bt{height:40px;padding:0 14px 0 5px;border-radius:12px}
-.jgo .zt .zbt .bt img,.jgo .zt .zbt .bt .ic{width:32px;height:32px;border-radius:8px}
-.jgo .zt .zbt .bt b{font-size:16px!important;color:#2b2a40!important}
+.jgo .btg{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 4px;border-radius:10px;background:#fff;box-shadow:0 1px 3px #0000001f;white-space:nowrap}
+.jgo .btg img,.jgo .btg .ic{width:26px;height:26px;border-radius:7px;flex:none}
+.jgo .btg b{font-size:14px;font-weight:800;color:#2b2a40;padding-top:1.5px;line-height:1}
+.jgo .btg.no{padding-left:12px}
+.jgo .zt .zbt .btg{height:40px;padding:0 14px 0 5px;border-radius:12px}
+.jgo .zt .zbt .btg img,.jgo .zt .zbt .btg .ic{width:32px;height:32px;border-radius:8px}
+.jgo .zt .zbt .btg b{font-size:16px!important;color:#2b2a40!important}
 @media(max-width:560px){.jgo .zt{flex-wrap:wrap;row-gap:6px}.jgo .zn{padding:8px 6px 10px}.jgo .st .sb{padding:8px!important}.jgo .ln{padding:9px 10px!important}.jgo .ln .hl{gap:6px 8px}.jgo .ln .tb{min-width:34px;height:30px;font-size:16px}.jgo .ln .hm{font-size:19px}.jgo .ln .ar{display:none}.jgo .ln .ha{height:30px;font-size:15px;padding:1.5px 11px 0}.jgo .zt .zbt::before{display:none}.jgo .zt>span:not(.zbt):not(.pz){display:none}}
 .jgo .zt .zbt::before{content:"미끼";font-size:12px;font-weight:700;color:#8a87a0}
 .jgo .zn.sp .zt .zbt::before{color:rgba(255,255,255,.8)}
@@ -450,6 +454,23 @@
   const tugPl = t => t ? `<span class="pl u${t}">${TUG[t]}</span>` : '';
   const BELL = on => `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">${on ? '<path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/>' : '<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.6c.5 0 .8.4.8.8v1.1a5.6 5.6 0 0 1 4.7 5.5v4l1.6 2.2c.2.3 0 .6-.3.6H5.2c-.3 0-.5-.3-.3-.6l1.6-2.2v-4a5.6 5.6 0 0 1 4.7-5.5V4.4c0-.4.3-.8.8-.8z"/><path fill="currentColor" d="M9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/>'}</svg>`;
   const CHK = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // 일반 바다 터주: 조건 물고기 [id, 마리, 생미끼id(없으면 0), 아무미끼면 1] · 터주 미끼 · 입질 초
+  const NT = {
+    galadion: { f: 29744, n: [[28938, 3, 0, 1]], b: 29715, a: 15, z: 28 },
+    south_merlthor: { f: 29745, n: [[29727, 1, 29722, 0]], b: 29716, a: 16, z: 28 },
+    north_merlthor: { f: 29747, n: [[29743, 1, 29718, 0]], b: 29714, a: 16, z: 28 },
+    rhotano: { f: 29746, n: [[29731, 2, 0, 0]], b: 29715, a: 11, z: 19 },
+    cieldalaes: { f: 32064, n: [[32057, 3, 0, 1]], b: 29715, a: 13, z: 26 },
+    bloodbrine: { f: 32084, n: [[32082, 1, 0, 0]], b: 29715, a: 8, z: 15 },
+    rothlyt: { f: 32104, n: [[32096, 3, 0, 1]], b: 29714, a: 11, z: 18 },
+    sirensong: { f: 40530, n: [[40527, 2, 0, 1]], b: 29716, a: 12, z: 23 },
+    kugane: { f: 40550, n: [[40548, 2, 40543, 0]], b: 29714, a: 14, z: 26 },
+    ruby_sea: { f: 40570, n: [[40561, 3, 0, 1]], b: 29715, a: 15, z: 27 },
+    one_river: { f: 40590, n: [[40581, 3, 0, 1]], b: 29716, a: 17, z: 28 },
+    unnamed_island: { f: 51218, n: [[51212, 3, 0, 1]], b: 29714, a: 10, z: 14 },
+    thavnair: { f: 51238, n: [[51229, 3, 0, 1]], b: 29715, a: 13, z: 16 }
+  };
+  const NT_SEC = 60;
   function timeTxt(r) { if (r.a != null && r.z != null) return `${r.a}~${r.z}초`; if (r.a != null) return `${r.a}초 이후`; if (r.z != null) return `${r.z}초 전`; return ''; }
 
   function ruleHtml(r, n, X) {
@@ -482,7 +503,7 @@
     return ids.map(Number).filter(id => okAt(F(id), tod)).map(id => { const f = F(id); return `<div class="fr">${img(f.ic)}<span class="nm">${esc(f.ko)}${f.bl ? ' ✦' : ''}</span>${f.b ? `<span class="bt">${esc(baitName(f.b))}</span>` : f.mo ? `<span class="bt">↻ ${esc(F(f.mo).ko)}</span>` : ''}${tugPl(f.t)}</div>`; }).join('');
   }
   function roundHtml(stop, tod, i, ln) {
-    const s = D.S[stop], pl = s.cov ? planOf(stop, tod) : null, bl = blueAt(stop, tod), top = topTarget(pl), tr = trigger(pl);
+    const s = D.S[stop], pl0 = s.cov ? planOf(stop, tod) : null, tr0 = pl0 ? 0 : s.n.map(Number).find(id => /^(유령|환해) /.test(F(id).ko) && F(id).pt === 100), syn = !pl0 && !!tr0, pl = pl0 || (tr0 ? { n: [{ f: tr0, b: F(tr0).b, t: F(tr0).t, k: 'h' }], s: [] } : null), bl = blueAt(stop, tod), top = topTarget(pl), tr = trigger(pl);
     const g1 = tr ? `${F(tr.f).ko} 낚아 해류 부르기` : '평소 물고기 낚으며 해류 기다리기';
     const g1s = tr && pl ? `${baitChip(tr.b)}<span class="pl u${tr.t}">${TUG[tr.t] || ''}</span>${timeTxt(tr) ? `<em>${esc(timeTxt(tr))}</em>` : ''}` : '';
     const g2 = bl.length ? `터주 ${F(bl[0]).ko}` : top ? `${F(top.f).ko} 놓치지 않기` : s.cov ? '해류 물고기 다 낚기' : '고득점 규칙 준비 중';
@@ -503,7 +524,7 @@
     const isTj = r => r.f && F(r.f).bl;
     const B0 = bl.length ? F(bl[0]) : null, need = new Set(B0 && B0.in ? B0.in.f.map(([id]) => +id) : []);
     const sc = {}; pl.s.forEach(r => { if (!r.f || !r.b || r.m || isTj(r)) return; sc[r.b] = (sc[r.b] || 0) + ptsOf(r) * nOf(r) + (need.has(+r.f) ? 1e6 : 0); });
-    const X = +(Object.entries(sc).sort((a, b) => b[1] - a[1])[0] || [0])[0];
+    let X = +(Object.entries(sc).sort((a, b) => b[1] - a[1])[0] || [0])[0];
     const tjOne = B0 ? (pl.s.find(r => isTj(r)) || tjRow(bl[0])) : null;
     const fishOf = r => r.f ? `<span class="fn">${img(F(r.f).ic)}<b>${esc(F(r.f).ko)}</b>${nOf(r) > 1 ? `<em>× ${nOf(r)}</em>` : ''}</span>` : '';
     const lnHtml = (r, opt = {}) => {
@@ -511,15 +532,23 @@
       const sub = []; if (r.p) sub.push(`인내 중이면 ${PAT[r.p]}`); if (r.c) sub.push(`이어서 한결같은 챔질 → 대물 낚시 → 삼중 낚아채기 (${yOf(r)[1]}마리)`); if (r.m) sub.push(`먼저 ${F(r.b).ko}${eul(F(r.b).ko)} 낚아 생미끼로 던져요`); if (opt.note) sub.push(opt.note);
       return `<div class="ln${opt.tj ? ' tj' : ''}">${opt.bait ? `<div class="lb">${opt.bait}</div>` : ''}<div class="hl"><span class="tb t${t}">${t ? '!'.repeat(t) : '?'}</span>${tm ? `<span class="hm">${esc(tm)}</span><span class="ar">→</span>` : ''}<span class="ha ${r.k || 'h'}">${ACT[r.k || 'h']}</span>${r.e ? '<span class="ex">예상</span>' : ''}</div><div class="dt">${fishOf(r)}${p ? `<span class="pt">${p}점</span>` : ''}</div>${sub.length ? `<div class="ls">${sub.map(esc).join(' · ')}</div>` : ''}</div>`;
     };
-    const bChip = (b, mo) => b ? `<span class="bt${mo ? ' mo' : ''}">${img(mo ? F(b).ic : baitIc(b))}<b>${mo ? '↻ ' : ''}${esc(mo ? F(b).ko : baitName(b))}</b></span>` : '<span class="bt no"><b>아무 미끼</b></span>';
+    const bChip = (b, mo) => b ? `<span class="btg${mo ? ' mo' : ''}">${img(mo ? F(b).ic : baitIc(b))}<b>${mo ? '↻ ' : ''}${esc(mo ? F(b).ko : baitName(b))}</b></span>` : '<span class="btg no"><b>아무 미끼</b></span>';
     const trg = pl.n.filter(r => r.f && !r.n);
     const tb = trg[0] ? +trg[0].b : 0;
-    const spT = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && (r.m || +r.b === X)).map(r => [r, (F(r.f).pt || 0) * nOf(r)]).sort((p, q) => q[1] - p[1]).filter((p, i, A) => i === 0 || (!B0 && i === 1 && p[1] >= A[0][1] * 0.85)).map(p => p[0]);
+    const spT = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && (r.m || +r.b === X)).map(r => [r, (F(r.f).pt || 0) * nOf(r)]).sort((p, q) => q[1] - p[1]).filter((p, i, A) => i === 0 || (i === 1 && p[1] >= A[0][1] * 0.85)).map(p => p[0]);
     const drop = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && !(r.m || +r.b === X));
     const needR = B0 && B0.in ? B0.in.f.map(([id, n]) => { const r = pl.s.find(x => +x.f === +id) || { f: +id, b: F(id).b, t: F(id).t, k: 'h' }; return { r, n }; }).sort((a, b) => (+a.r.b === X ? 0 : 1) - (+b.r.b === X ? 0 : 1)) : [];
+    if (!X && needR.length && !needR[0].r.m) X = +needR[0].r.b;
     const step = (no, cls, title, bait, body) => `<li class="st ${cls}"><div class="sb"><div class="sh"><b>${title}</b>${bait || ''}</div>${body}</div></li>`;
     let no = 0; const steps = [], pre = [];
     pre.push(step(++no, 'pre', '해류 부르기', '', trg.map(r => lnHtml(r, { bait: +r.b !== tb ? bChip(r.b, r.m) : '' })).join('') || '<div class="ln"><span class="fn"><b>평소 물고기 낚으며 해류 기다리기</b></span></div>'));
+    const nt = NT[stop];
+    if (nt) {
+      const chgB = (b, mo) => +b !== tb ? `<span class="chg">교체</span>${bChip(b, mo)}` : '';
+      pre.push(step(0, 'pre need', '직감 조건 채우기', '<span class="hint">이걸 낚으면 「어부의 직감」</span>', nt.n.map(([id, c, mo, any]) => lnHtml({ f: id, b: mo || F(id).b, m: mo ? 1 : 0, t: F(id).t, k: 'h' }, { bait: any ? '' : chgB(mo || F(id).b, mo ? 1 : 0), note: `${c}마리 낚으면 조건 채움${any ? ' · 지금 미끼 그대로 돼요' : ''}` })).join('')));
+      pre.push(`<li class="st ij"><div class="ijb"><b>⚡ 「어부의 직감」 발동!</b><span>${nt.n.map(([id, c]) => esc(F(id).ko) + ' ' + c + '마리').join(' + ')} 채우면 떠요 · ${NT_SEC}초 안에 바로 아래로</span></div></li>`);
+      pre.push(step(0, 'tj', `직감 뜨면 터주 ${esc(F(nt.f).ko)}`, `<span class="hint">${NT_SEC}초 안에</span>`, lnHtml({ f: nt.f, b: nt.b, t: F(nt.f).t || 3, k: 'h', a: nt.a, z: nt.z }, { tj: 1, bait: chgB(nt.b) })));
+    }
     if (spT.length) steps.push(step(++no, 'sp', '이것만 노려요', '', spT.map(r => lnHtml(r, { bait: r.m ? bChip(r.b, 1) : '' })).join('')));
     if (B0) {
       steps.push(step(++no, 'sp need', '직감 조건 채우기', `<span class="hint">이걸 낚으면 「어부의 직감」</span>`, needR.map(({ r, n }) => lnHtml(Object.assign({}, r), { bait: +r.b !== X ? `<span class="chg">교체</span>${bChip(r.b, r.m)}` : '', note: `${n}마리 낚으면 조건 채움` })).join('')));
@@ -532,7 +561,7 @@
     if (pl.s.some(r => r.e)) notes.push('「예상」은 낚는 수를 보고 고른 동작이에요');
     return `<article class="card rd ${TOD[tod][1]}">${head0}
       <div class="gp"><span class="pl">GP</span><span>${GP_TX[i]}</span></div>
-      <div class="zn pre"><div class="zt"><b>해류 전</b>${['<span class="pz on">인내 켜기</span>', '<span class="pz mid">인내 · GP 가득일 때만</span>', '<span class="pz mid">인내 · GP 가득일 때만</span>'][i]}<span class="zbt">${trg.length ? bChip(tb) : ''}</span></div><ol class="steps">${pre.join('')}</ol></div>${steps.length ? `<div class="zn sp"><div class="zt"><b>✨ 환상 해류 중</b><span class="pz off">인내 끄기</span><span class="zbt">${X && X !== tb ? '<span class="chg">교체</span>' : ''}${bChip(X)}</span></div><ol class="steps">${steps.join('')}</ol></div>` : ''}
+      <div class="zn pre"><div class="zt"><b>해류 전</b>${['<span class="pz on">인내 켜기</span>', '<span class="pz mid">인내 · GP 가득일 때만</span>', '<span class="pz mid">인내 · GP 가득일 때만</span>'][i]}<span class="zbt">${trg.length ? bChip(tb) : ''}</span></div><ol class="steps">${pre.join('')}</ol></div>${steps.length || syn ? `<div class="zn sp"><div class="zt"><b>✨ 환상 해류 중</b><span class="pz off">인내 끄기</span>${X ? `<span class="zbt">${X !== tb ? '<span class="chg">교체</span>' : ''}${bChip(X)}</span>` : ''}</div>${steps.length ? `<ol class="steps">${steps.join('')}</ol>` : ''}${syn ? `<div class="ref"><div class="rh"><b>해류 물고기</b><span>고득점 규칙 준비 중 · 미끼·입질만</span></div><div class="fsh">${fishRows(s.s, tod)}</div></div>` : ''}</div>` : ''}
       ${notes.length ? `<ul class="nt">${notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</article>`;
   }
 
