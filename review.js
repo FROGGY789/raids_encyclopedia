@@ -184,6 +184,10 @@ dialog.rv.rvc .rv-top{position:absolute;left:clamp(16px,3vw,40px);right:clamp(60
 dialog.rv.rvc.pg .rv-top{top:62px;right:clamp(16px,3vw,40px)}
 dialog.rv.rvc .rv-top::before{content:'';position:absolute;left:-90px;right:-90px;top:-80px;bottom:-1px;z-index:-1;background:rgba(243,242,249,.86);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 24px -18px rgba(40,30,90,.45);opacity:0;transition:opacity .25s;pointer-events:none}
 dialog.rv.rvc.scl .rv-top::before{opacity:1}
+dialog.rv .rv-up{all:unset;box-sizing:border-box;position:absolute;right:clamp(16px,2.4vw,32px);bottom:24px;z-index:45;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;line-height:1;color:#1f1d2b;cursor:pointer;background:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.95);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:0 10px 26px -10px rgba(30,30,80,.4);opacity:0;transform:translateY(12px) scale(.9);pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.3,1.3,.5,1),background .2s}
+dialog.rv.upon .rv-up{opacity:1;transform:none;pointer-events:auto}
+dialog.rv .rv-up:hover{background:#1f1d2b;color:#fff}
+dialog.rv .rv-up:focus-visible{outline:2px solid #a597e3;outline-offset:2px}
 dialog.rv.rvc .rv-top .rv-t1{display:flex;align-items:center;gap:8px;min-height:42px;min-width:0}
 dialog.rv.rvc .rv-top .rv-ttl{all:unset;display:flex;align-items:center;gap:8px;font-size:24px;font-weight:900;letter-spacing:-.02em;color:#1f1b2d;white-space:nowrap;line-height:1.2}
 dialog.rv.rvc .rv-top .rv-ttl .tn{display:inline-block}
@@ -700,7 +704,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
       dlg = document.createElement('dialog'); dlg.className = 'rv';
       dlg.innerHTML = `<div class="rv-in"><div class="rv-hd"><h2>회초리</h2><div class="rv-top"><div class="rv-t1"><h2 class="rv-ttl"><span class="tn">공격대</span><i aria-hidden="true">›</i></h2><div class="rv-sqs"></div><div class="rv-act"></div></div><div class="rv-t2"><div class="tabs" role="tablist">
         <button type="button" data-t="squad">공격대</button><button type="button" data-t="dash">대시보드</button><button type="button" data-t="board">전략게시판</button><button type="button" data-t="logs">내 기록</button><button type="button" data-t="set">설정</button><span class="rv-ul" aria-hidden="true"></span></div><div class="rv-vw"></div></div></div>
-        <button type="button" class="x" aria-label="닫기">✕</button></div><div class="rv-bd"></div></div>`;
+        <button type="button" class="x" aria-label="닫기">✕</button></div><div class="rv-bd"></div><button type="button" class="rv-up" aria-label="맨 위로">↑</button></div>`;
       document.body.appendChild(dlg);
       bd = dlg.querySelector('.rv-bd');
       // 아래로 스크롤하면 위쪽 메뉴·탭 줄이 부드럽게 접히고, 위로 올리면 다시 나옴
@@ -730,7 +734,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         const dock = () => { const pi = bd.querySelector('.sq-head .sq-pi'); if (pi) { const q = k => pi.querySelector(k); if (pi.dataset.dk !== '1') { pi.dataset.dk = '1'; put(sqs, q('.sq-bar')); put(act, q('.sq-act')); put(vw, q('.sq-vw')); } } else if (!bd.querySelector('.sq-head')) { put(sqs, null); put(act, null); put(vw, null); } top.classList.toggle('hsq', !!sqs.firstChild); };
         new MutationObserver(dock).observe(bd, { childList: true, subtree: true });
         // 내용이 머리 밑으로 지나가면 머리에 흐린 배경을 깔아 글자가 겹쳐 보이지 않게
-        bd.addEventListener('scroll', () => dlg.classList.toggle('scl', bd.scrollTop > 4), { passive: true });
+        bd.addEventListener('scroll', () => { dlg.classList.toggle('scl', bd.scrollTop > 4); dlg.classList.toggle('upon', bd.scrollTop > 500); }, { passive: true });
+        dlg.querySelector('.rv-up').addEventListener('click', () => bd.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
         // 「가나공대 ▾」 를 누르면 공대 목록이 펼쳐짐 · 고르면 닫힘
         sqs.addEventListener('click', e => { const bar = sqs.querySelector('.sq-bar'); if (!bar) return; const c = e.target.closest('.sq-chip,.sq-new');
           if (!bar.classList.contains('open')) { if (c && c.getAttribute('aria-pressed') === 'true') { e.preventDefault(); e.stopPropagation(); bar.classList.add('open'); } }
@@ -742,7 +747,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const vis = !!(window.JamVisitor && window.JamVisitor.on);
     if (vis) { dlg.querySelectorAll('[data-t]').forEach(b => { b.hidden = b.dataset.t !== 'squad'; }); t = 'squad'; tab = 'squad'; }
     if (!dlg.open) { dlg.showModal(); { const f = document.activeElement; if (f && f.closest && f.closest('.rv-top')) f.blur(); } requestAnimationFrame(() => moveUl(false)); document.documentElement.style.overflow = 'hidden'; try { history.pushState({ rv: 1 }, '', '#회초리'); } catch (e) {} }
-    if (!skip) show(t || (tab && tab !== 'set' && tab !== 'notes' ? tab : firstTab())); // 처음엔 공격대부터 (못 보면 내 기록)
+    if (!skip) show(t || (['squad', 'dash', 'board', 'logs'].includes(tab) ? tab : firstTab())); /* 전투 화면·비교 화면에서 닫았으면 다시 열 때 첫 탭부터 */ // 처음엔 공격대부터 (못 보면 내 기록)
   }
 
   /* ---------- 공략 페이지 오른쪽: 이 레이드의 내 트라이 ---------- */
@@ -1285,9 +1290,9 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     { let best = null; L.forEach(x => { for (let i = 1; i < x.sc.length; i++) { const d = x.sc[i] - x.sc[i - 1]; if (!best || d > best.d) best = { q: x, d, i }; } }); if (best && best.d >= 8) add('🔄', '역전의 명수상', best.q, `한 판 만에 +${best.d}점`, `어제의 나를 한 판 만에 따라잡은 사람. 반성 속도 세계 1위`, '#3a86ff', '한 판 만에 껑충'); }
     { const q = top(x => x.z / x.tr, 1); if (q.z >= 2) add('🧷', '끝까지 버틴 상', q, `${q.tr}판 중 ${q.z}판 생존`, `파티가 무너져도 마지막까지 서 있던 사람. 불 꺼진 무대의 마지막 조명`, '#8338ec'); }
     { const S2 = L.slice().sort((a, b) => b.tr - a.tr), q = S2[0]; if (q.tr >= 3 && (!S2[1] || S2[1].tr < q.tr)) add('📅', '개근상', q, `${q.tr}판 출석`, `한 판도 안 빠지고 출근 도장. 체력이 무한인지 연구가 필요함`, '#6c757d'); }
-    { const T = L.filter(x => x.role === 'T'); if (T.length) { const q = pick(T.slice().sort((a, b) => b.avg - a.avg)); add('🛡️', '움직이는 성벽상', q, `탱커 평균 ${Math.round(q.avg)}점`, `보스가 이 사람만 보면 한숨 쉼. 파티의 등짝을 책임지는 사람`, '#2f6fe4', '탱커 으뜸'); } }
-    { const H = L.filter(x => x.role === 'H'); if (H.length) { const q = pick(H.slice().sort((a, b) => b.avg - a.avg)); add('💚', '생명보험 설계사상', q, `힐러 평균 ${Math.round(q.avg)}점`, `이 사람 있을 땐 HP바가 이상하게 안 닳음. 보장 범위 넓음`, '#2e9e55', '힐러 으뜸'); } }
-    { const Dd = L.filter(x => x.role === 'D'); if (Dd.length) { const q = pick(Dd.slice().sort((a, b) => b.avg - a.avg)); add('⚔️', '딜 미터기 파괴자상', q, `딜러 평균 ${Math.round(q.avg)}점`, `보스 HP가 이 사람 근처에서 유독 빨리 녹음. 딜 미터기 AS 접수 중`, '#d24545', '딜러 으뜸'); } }
+    { const T = L.filter(x => x.role === 'T'); if (T.length) { const q = pick(T.slice().sort((a, b) => b.avg - a.avg)); if (q && q.avg >= 80) add('🛡️', '움직이는 성벽상', q, `탱커 평균 ${Math.round(q.avg)}점`, `보스가 이 사람만 보면 한숨 쉼. 파티의 등짝을 책임지는 사람`, '#2f6fe4', '탱커 으뜸'); } }
+    { const H = L.filter(x => x.role === 'H'); if (H.length) { const q = pick(H.slice().sort((a, b) => b.avg - a.avg)); if (q && q.avg >= 80) add('💚', '생명보험 설계사상', q, `힐러 평균 ${Math.round(q.avg)}점`, `이 사람 있을 땐 HP바가 이상하게 안 닳음. 보장 범위 넓음`, '#2e9e55', '힐러 으뜸'); } }
+    { const Dd = L.filter(x => x.role === 'D'); if (Dd.length) { const q = pick(Dd.slice().sort((a, b) => b.avg - a.avg)); if (q && q.avg >= 80) add('⚔️', '딜 미터기 파괴자상', q, `딜러 평균 ${Math.round(q.avg)}점`, `보스 HP가 이 사람 근처에서 유독 빨리 녹음. 딜 미터기 AS 접수 중`, '#d24545', '딜러 으뜸'); } }
     { const C = L.filter(x => x.sc.length >= 4); if (C.length) { const q = pick(C.slice().sort((a, b) => (a.sc[0] - av(a.sc)) - (b.sc[0] - av(b.sc)))); if (av(q.sc) - q.sc[0] >= 5) add('☕', '예열 장인상', q, `첫 판 ${q.sc[0]}점 → 평균 ${Math.round(av(q.sc))}점`, `첫 판은 몸풀기일 뿐. 커피 한 잔 들어가면 그때부터 진짜 시작`, '#b5838d', '첫 판보다 뒤가 훨씬 좋아요'); } }
     { const pav = av(L.map(x => x.avg)), q = pick(L.slice().sort((a, b) => Math.abs(a.avg - pav) - Math.abs(b.avg - pav))); add('🪞', '파티의 거울상', q, `평균 ${Math.round(q.avg)}점 (파티 평균 ${Math.round(pav)}점)`, `이 사람 점수만 보면 오늘 파티 컨디션이 다 보임. 걸어 다니는 파티 평균`, '#4d908e', '파티 평균과 가장 비슷해요'); }
     return { A, done };
