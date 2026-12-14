@@ -628,8 +628,9 @@
     }
     const nOf = r => r.k === 'd' ? yOf(r)[0] : r.k === 't' ? yOf(r)[1] : 1;
     const isTj = r => r.f && F(r.f).bl;
+    const val = r => (r.c ? (yOf(r)[0] + yOf(r)[1]) * 1.3 : nOf(r)) * (r.e ? .6 : 1); // 콤보 대상 우선 · 「예상」 줄은 뒤로
     const B0 = bl.length ? F(bl[0]) : null, need = new Set(B0 && B0.in ? B0.in.f.map(([id]) => +id) : []);
-    const sc = {}; pl.s.forEach(r => { if (!r.f || !r.b || r.m || isTj(r)) return; sc[r.b] = (sc[r.b] || 0) + ptsOf(r) * nOf(r) + (need.has(+r.f) ? 1e6 : 0); });
+    const sc = {}; pl.s.forEach(r => { if (!r.f || !r.b || r.m || isTj(r)) return; sc[r.b] = (sc[r.b] || 0) + ptsOf(r) * val(r) + (need.has(+r.f) ? 1e6 : 0); });
     let X = +(Object.entries(sc).sort((a, b) => b[1] - a[1])[0] || [0])[0];
     const tjOne = B0 ? (pl.s.find(r => isTj(r)) || tjRow(bl[0])) : null;
     const fishOf = (r, cnt) => r.f ? `<span class="fn">${img(F(r.f).ic)}<b>${esc(F(r.f).ko)}</b>${cnt ? `<span class="cnt">${cnt}마리</span>` : nOf(r) > 1 ? `<em>× ${nOf(r)}</em>` : ''}</span>` : '';
@@ -641,7 +642,7 @@
     const bChip = (b, mo) => b ? `<span class="btg${mo ? ' mo' : ''}">${img(mo ? F(b).ic : baitIc(b))}<b>${mo ? '↻ ' : ''}${esc(mo ? F(b).ko : baitName(b))}</b></span>` : '<span class="btg no"><b>아무 미끼</b></span>';
     const trg = pl.n.filter(r => r.f && !r.n);
     const tb = trg[0] ? +trg[0].b : 0;
-    const spT = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && (r.m || +r.b === X)).map(r => [r, (F(r.f).pt || 0) * nOf(r)]).sort((p, q) => q[1] - p[1]).filter((p, i, A) => i === 0 || (i === 1 && p[1] >= A[0][1] * 0.85)).map(p => p[0]);
+    const spT = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && (r.m || +r.b === X)).map(r => [r, (F(r.f).pt || 0) * val(r)]).sort((p, q) => q[1] - p[1]).filter((p, i, A) => i === 0 || (i === 1 && p[1] >= A[0][1] * 0.85)).map(p => p[0]);
     const drop = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && !(r.m || +r.b === X));
     const needR = B0 && B0.in ? B0.in.f.map(([id, n]) => { const r = pl.s.find(x => +x.f === +id) || { f: +id, b: F(id).b, t: F(id).t, k: 'h' }; return { r, n }; }).sort((a, b) => (+a.r.b === X ? 0 : 1) - (+b.r.b === X ? 0 : 1)) : [];
     if (!X && needR.length && !needR[0].r.m) X = +needR[0].r.b;
