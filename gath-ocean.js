@@ -95,13 +95,52 @@
 .jgo .focus .fk{font-size:11.5px;line-height:16px;font-weight:700;color:#5d6a86}
 .jgo .focus .fv{margin-top:2px;font-size:19px;line-height:26px;font-weight:800;letter-spacing:-.02em}
 .jgo .focus .fs{margin-top:3px;font-size:12px;line-height:18px;color:#4e5a76;font-weight:600}
+.jgo .goal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.jgo .goal .g{border-radius:14px;padding:10px 12px;min-width:0}
+.jgo .goal .pre{background:#eef3fa;box-shadow:inset 0 0 0 1px #dde6f2}
+.jgo .goal .sp{background:linear-gradient(135deg,#6a3fd1,#9b5cf0);color:#fff}
+.jgo .goal .fk{font-size:11.5px;line-height:16px;font-weight:800;color:#5d6a86;white-space:nowrap}
+.jgo .goal .sp .fk{color:#e9ddff}
+.jgo .goal .fv{margin-top:2px;font-size:16px;line-height:22px;font-weight:800;letter-spacing:-.02em;word-break:keep-all}
+.jgo .goal .fs{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px;line-height:18px;font-weight:650;color:#4e5a76}
+.jgo .goal .sp .fs{color:#efe7ff}
+.jgo .goal .fs em{font-style:normal;color:#5d6a86}
+.jgo .phz{border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.jgo .phz.pre{background:#f4f6fa;box-shadow:inset 0 0 0 1px #e4e8f0}
+.jgo .phz.sp{background:linear-gradient(160deg,#5a34bf,#8650e6 60%,#a066f2);box-shadow:0 6px 18px #6a3fd133}
+.jgo .phz .ph{margin:0 2px}
+.jgo .phz.sp .ph,.jgo .phz.sp .ph small{color:#fff}
+.jgo .phz.sp .ph small{opacity:.8}
+.jgo .phz.sp .rule{border-color:transparent;box-shadow:0 1px 3px #2a145a33}
+.jgo .rb{gap:7px;height:34px;padding:1.5px 11px 0 4px;font-size:13.5px;font-weight:800;color:#4a3518;background:#fff6e6;box-shadow:inset 0 0 0 1.5px #f0d9ad;justify-self:start;max-width:100%}
+.jgo .rb.no{height:30px;padding:1.5px 11px 0;font-size:12px}
+.jgo .rule .rc small{white-space:normal;word-break:keep-all}
+.jgo .rb .ic{width:28px;height:28px;border-radius:8px;flex:none;margin-top:-1.5px;background:#2a2520;box-shadow:0 1px 3px #0003}
+.jgo .rb>span{overflow:hidden;text-overflow:ellipsis}
+.jgo .rbw{display:flex;align-items:center;gap:6px;min-width:0}
+.jgo .rbw .sn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding-top:1px;line-height:1;border-radius:50%;background:#ece6fb;color:#6a3fd1;font-size:11.5px;font-weight:850;flex:none}
+.jgo .phz.pre .rbw .sn{background:#e3e9f3;color:#4b5a78}
+.jgo .rule.blu{box-shadow:0 0 0 2px #ffd65a!important}
+.jgo .tg.tj{background:#2a6fd0;color:#fff}
+.jgo .intu{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 0 0 2px #ffd65a,0 4px 14px #2a145a40;display:flex;flex-direction:column;gap:6px}
+.jgo .intu .ih{display:flex;align-items:center;gap:7px;min-width:0}
+.jgo .intu .ih .ic{width:28px;height:28px;border-radius:7px}
+.jgo .intu .ih b{font-size:15px;line-height:20px;font-weight:850;white-space:nowrap}
+.jgo .intu .ih small{color:#7d58d0;font-weight:800;font-size:12px}
+.jgo .intu .tj{display:inline-flex;align-items:center;justify-content:center;height:20px;padding:1.5px 8px 0;line-height:1;border-radius:999px;background:#2a6fd0;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
+.jgo .intu .ist{display:flex;align-items:center;gap:6px;font-size:12px;line-height:18px;font-weight:750;color:#3e3c58}
+.jgo .intu .sn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding-top:1px;line-height:1;border-radius:50%;background:#ece6fb;color:#6a3fd1;font-size:11px;font-weight:850;flex:none}
+.jgo .intu .ifs{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding-left:24px}
+.jgo .intu .if{display:inline-flex;align-items:center;gap:5px;height:26px;padding:1px 9px 0 4px;line-height:1;border-radius:999px;background:#f6f3fd;box-shadow:inset 0 0 0 1px #e6defa;font-size:12px;font-weight:700;color:#3e3c58;white-space:nowrap}
+.jgo .intu .if .ic{width:18px;height:18px;border-radius:5px;margin-top:-1px}
+.jgo .intu .if b{color:#6a3fd1;font-weight:850}
 .jgo .gp{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:19px;color:#3e3a58}
 .jgo .gp .pl{margin-top:-1px}
 .jgo .ph{display:flex;align-items:baseline;gap:6px;margin-top:2px;font-size:12.5px;line-height:18px;font-weight:800;color:#3e3c58}
 .jgo .ph small{font-weight:600;color:var(--sub);font-size:11.5px}
 .jgo .ph.sp{color:#7442c8}
 .jgo .rules{display:flex;flex-direction:column;gap:6px}
-.jgo .rule{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:4px 8px;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--wh)}
+.jgo .rule{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 8px;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--wh)}
 .jgo .rb{display:inline-flex;align-items:center;justify-content:center;height:24px;padding:1.5px 8px 0;line-height:1;border-radius:999px;background:#faf6ef;box-shadow:inset 0 0 0 1px #efe6d6;color:#5b4630;font-weight:650;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .jgo .rb.no{background:#f3f2f8;box-shadow:none;color:var(--sub)}
 .jgo .rb.mo{background:#eef6ff;box-shadow:inset 0 0 0 1px #d4e6fb;color:#1f5fa6}
@@ -169,8 +208,8 @@
 .jgo .bd.in{animation:jgoIn .28s cubic-bezier(.2,.8,.2,1) both}@keyframes jgoIn{from{opacity:0;transform:translateY(8px)}}
 @media(max-width:1100px){.jgo .rounds{grid-template-columns:minmax(0,1fr)}.jgo .g2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.jgo .hero{grid-template-columns:minmax(0,1fr)}.jgo .achs{grid-template-columns:minmax(0,1fr)}.jgo .tips{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){.jgo .flow{grid-template-columns:minmax(0,1fr);gap:8px}.jgo .fa{display:none}.jgo .fl{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 12px}.jgo .fl em{flex-basis:100%}.jgo .chs{margin-left:0}.jgo .rt-h{flex-direction:column;align-items:flex-start}
- .jgo .rule{grid-template-columns:auto minmax(0,1fr)}.jgo .rule .ra{grid-column:1/-1;justify-content:flex-start}.jgo .rb{max-width:150px}
+@media(max-width:640px){.jgo .goal{grid-template-columns:minmax(0,1fr)}.jgo .flow{grid-template-columns:minmax(0,1fr);gap:8px}.jgo .fa{display:none}.jgo .fl{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 12px}.jgo .fl em{flex-basis:100%}.jgo .chs{margin-left:0}.jgo .rt-h{flex-direction:column;align-items:flex-start}
+ .jgo .rule{grid-template-columns:auto minmax(0,1fr)}.jgo .rule .ra{grid-column:1/-1;justify-content:flex-start}.jgo .rb{max-width:230px}
  .jgo .dep{padding:18px}.jgo .rd,.jgo .box,.jgo .brief{padding:14px}.jgo .tl{grid-template-columns:repeat(2,minmax(0,1fr))}.jgo .ck .bq .w{display:none}}
 @media(prefers-reduced-motion:reduce){.jgo *{animation:none!important;transition:none!important}}
 @media(prefers-color-scheme:dark){
@@ -180,6 +219,13 @@
 .jgo .pl.day{background:#3a3115;color:#f2cf5b}.jgo .pl.sun{background:#3d2516;color:#f6a46a}.jgo .pl.nit{background:#25264a;color:#b8bbff}.jgo .pl.blue,.jgo .ac.h,.jgo .tg.mo{background:#1c2a3e;color:#9cc8ff}
 .jgo .pl.u1{background:#173a2b;color:#6fdca6}.jgo .pl.u2,.jgo .ac.d{background:#3a2f1a;color:#f5c97a}.jgo .pl.u3,.jgo .ac.t,.jgo .tg.cb{background:#3e1d25;color:#ff9aac}.jgo .ac.l,.jgo .tg.ex{background:#2a2832;color:#a09cb0;box-shadow:none}.jgo .tg.pat{background:#2e2950;color:#cfc6ff}
 .jgo .rh .no{background:#eceaf3;color:#16151a}.jgo .focus{background:linear-gradient(120deg,#1d2a3e,#272040)}.jgo .focus .fk,.jgo .focus .fs{color:#a9b5cf}
+.jgo .goal .pre,.jgo .phz.pre{background:#1f2533;box-shadow:inset 0 0 0 1px #2d3548}
+.jgo .goal .fk,.jgo .goal .fs{color:#a9b5cf}
+.jgo .goal .sp .fk,.jgo .goal .sp .fs{color:#efe7ff}
+.jgo .intu{background:#211d30}
+.jgo .intu .ist,.jgo .intu .if{color:#dcd6ee}
+.jgo .intu .if{background:#2b2540;box-shadow:inset 0 0 0 1px #3a3254}
+.jgo .intu .sn{background:#3a3058;color:#cdb8ff}
 .jgo .rc b{color:#dfe6f5}.jgo .fl span.nm,.jgo .gp,.jgo .ph,.jgo .rs,.jgo .acd ul{color:#cfcbe0}.jgo .one{background:#1c2636;color:#cfdcf2}.jgo .nt,.jgo .prep{background:#23212c;color:#bdb9cf}.jgo .acd.off{background:#1b1a22}.jgo .em{background:#1c2a3e}
 .jgo .rs,.jgo .fr{border-top-color:#2e2b3a}.jgo .ck .bx{border-color:#4a4660}}
 `;
@@ -228,6 +274,8 @@
   const F = id => D.F[id] || {};
   const img = ic => ic ? `<img class="ic" src="${esc(ICO(ic))}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : '';
   const baitName = id => D.B[id] ? D.B[id][0] : F(id).ko || '';
+  const baitIc = id => D.B[id] ? D.B[id][1] : F(id).ic;
+  const baitChip = (id, mo) => `<span class="rb${mo ? ' mo' : ''}">${img(baitIc(id))}<span>${mo ? '↻ ' : ''}${esc(mo ? F(id).ko : baitName(id))}</span></span>`;
   const baitIcon = id => D.B[id] ? D.B[id][1] : F(id).ic || 0;
   const bit = tod => 1 << tod;
   const okAt = (f, tod) => !f.tm || (f.tm & bit(tod));
@@ -282,8 +330,8 @@
   const CHK = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function timeTxt(r) { if (r.a != null && r.z != null) return `${r.a}~${r.z}초`; if (r.a != null) return `${r.a}초 이후`; if (r.z != null) return `${r.z}초 전`; return ''; }
 
-  function ruleHtml(r) {
-    const bait = r.b ? (r.m ? `<span class="rb mo" title="생미끼 낚시: ${esc(F(r.b).ko)}${eul(F(r.b).ko)} 낚아 바로 던져요">↻ ${esc(F(r.b).ko)}</span>` : `<span class="rb">${esc(baitName(r.b))}</span>`) : '<span class="rb no">아무 미끼</span>';
+  function ruleHtml(r, n) {
+    const bait = r.b ? baitChip(r.b, r.m) : '<span class="rb no">아무 미끼</span>';
     const l1 = [TUG[r.t || 0], timeTxt(r)].filter(Boolean).join(' · ');
     let l2 = '';
     if (r.f) { const p = ptsOf(r), y = yOf(r), n = r.k === 'd' ? y[0] : r.k === 't' ? y[1] : 1; l2 = `${esc(F(r.f).ko)}${p ? ` · ${p}점` : ''}${n > 1 ? ` × ${n}마리` : ''}${r.n ? ' · ' + esc(r.n) : ''}`; }
@@ -291,8 +339,9 @@
     const subs = [];
     if (r.p) subs.push(`<span class="tg pat">인내 중</span><span>${PAT[r.p]}</span>`);
     if (r.c) subs.push(`<span class="tg cb">콤보</span><span>이어서 한결같은 챔질 → 대물 낚시 → 삼중 낚아채기 (${yOf(r)[1]}마리)</span>`);
+    if (r.f && F(r.f).bl && F(r.f).in) { const fi = F(r.f).in; subs.push(`<span class="tg tj">터주</span><span>${fi.f.map(([id, k]) => `${esc(F(id).ko)} ${k}마리`).join(' · ')} 낚으면 「어부의 직감」 → ${fi.s}초 안에 강력한 낚아채기</span>`); }
     if (r.m) subs.push(`<span class="tg mo">생미끼</span><span>먼저 ${esc(F(r.b).ko)}${eul(F(r.b).ko)} 낚아 생미끼 낚시로 던져요</span>`);
-    return `<div class="rule">${bait}<span class="rc">${mid}</span><span class="ra">${r.e ? '<span class="tg ex" title="이 물고기는 낚는 수를 보고 고른 동작이에요">예상</span>' : ''}<span class="ac ${r.k}">${ACT[r.k]}</span></span>${subs.map(s => `<div class="rs">${s}</div>`).join('')}</div>`;
+    return `<div class="rule${r.f && F(r.f).bl ? ' blu' : ''}"><span class="rbw">${n ? `<span class="sn">${n}</span>` : ''}${bait}</span><span class="rc">${mid}</span><span class="ra">${r.e ? '<span class="tg ex" title="이 물고기는 낚는 수를 보고 고른 동작이에요">예상</span>' : ''}<span class="ac ${r.k}">${ACT[r.k]}</span></span>${subs.map(s => `<div class="rs">${s}</div>`).join('')}</div>`;
   }
 
   const GP_PL = ['GP 아껴두기', 'GP 해류에 몰아쓰기', 'GP 전부 쓰기'];
@@ -312,13 +361,12 @@
   }
   function roundHtml(stop, tod, i, ln) {
     const s = D.S[stop], pl = s.cov ? planOf(stop, tod) : null, bl = blueAt(stop, tod), top = topTarget(pl), tr = trigger(pl);
-    let fv = '고득점 규칙 준비 중', fs = '';
-    if (bl.length) { const f = F(bl[0]); fv = `파란 물고기 ${f.ko}`; fs = `${f.b ? baitName(f.b) : f.mo ? '↻ ' + F(f.mo).ko : ''} · 「어부의 직감」 필요${f.in ? ' · 먼저 ' + f.in.f.map(([id, n]) => `${F(id).ko} ${n}마리`).join(' · ') : ''}`; }
-    else if (top) { fv = `해류에서 ${F(top.f).ko}`; }
-    if (tr && pl) fs = (fs ? fs + '<br>' : '') + `해류 부르기: ${esc(F(tr.f).ko)} (${esc(baitName(tr.b))} · ${TUG[tr.t] || ''})`;
-    else if (!fs && !s.cov) fs = '물고기 목록만 먼저 보여 드려요';
+    const g1 = tr ? `${F(tr.f).ko} 낚아 해류 부르기` : '평소 물고기 낚으며 해류 기다리기';
+    const g1s = tr && pl ? `${baitChip(tr.b)}<span class="pl u${tr.t}">${TUG[tr.t] || ''}</span>${timeTxt(tr) ? `<em>${esc(timeTxt(tr))}</em>` : ''}` : '';
+    const g2 = bl.length ? `터주 ${F(bl[0]).ko}` : top ? `${F(top.f).ko} 놓치지 않기` : s.cov ? '해류 물고기 다 낚기' : '고득점 규칙 준비 중';
+    const g2s = top && !bl.length ? `<span>${esc(F(top.f).ko)} · ${ptsOf(top) || F(top.f).pt}점</span>` : bl.length && F(bl[0]).in ? `<span>${F(bl[0]).in.f.map(([id, k]) => `${esc(F(id).ko)} ${k}마리`).join(' · ')} → 「어부의 직감」</span>` : '';
     const head = `<div class="rh"><span class="no" aria-hidden="true">${i + 1}</span><div><div class="rl">${i + 1}라운드 · ${esc(s.ko)}</div><div class="rtg">${todPl(tod)}<span class="pl">${GP_PL[i]}</span></div></div></div>
-      <div class="focus"><div class="fk">이 라운드 목표</div><div class="fv">${esc(fv)}</div>${fs ? `<div class="fs">${fs.split('<br>').map(esc).join('<br>')}</div>` : ''}</div>`;
+      <div class="goal"><div class="g pre"><div class="fk">해류 전</div><div class="fv">${esc(g1)}</div>${g1s ? `<div class="fs">${g1s}</div>` : ''}</div><div class="g sp"><div class="fk">✦ 환상 해류 중</div><div class="fv">${esc(g2)}</div>${g2s ? `<div class="fs">${g2s}</div>` : ''}</div></div>`;
     if (!pl) {
       return `<article class="card rd ${TOD[tod][1]}">${head}<div class="prep">고득점 규칙은 아직 준비 중이에요<small>물고기와 미끼만 먼저 정리했어요</small></div>
         <div class="ph">평상시 물고기 <small>미끼 · 입질</small></div><div class="fsh">${fishRows(s.n, tod)}</div>
@@ -330,8 +378,8 @@
     if (top && !bl.length) notes.push(`${F(top.f).ko}${eul(F(top.f).ko)} 놓치지 않는 게 이 라운드 점수의 핵심이에요`);
     return `<article class="card rd ${TOD[tod][1]}">${head}
       <div class="gp"><span class="pl">GP</span><span>${GP_TX[i]}</span></div>
-      <div class="ph">해류 전 <small>미끼 · 입질 · 몇 초 → 할 일</small></div><div class="rules">${pl.n.map(ruleHtml).join('')}</div>
-      <div class="ph sp">✦ 환상 해류 중 <small>여기서 점수가 크게 나요</small></div><div class="rules">${pl.s.map(ruleHtml).join('')}</div>
+      <section class="phz pre"><div class="ph">해류 전 <small>미끼 · 입질 · 몇 초 → 할 일</small></div><div class="rules">${pl.n.map((r, k) => ruleHtml(r, k + 1)).join('')}</div></section>
+      <section class="phz sp"><div class="ph">✦ 환상 해류 중 <small>여기서 점수가 크게 나요</small></div><div class="rules">${pl.s.map((r, k) => ruleHtml(r, k + 1)).join('')}</div></section>
       <ul class="nt">${notes.slice(0, 3).map(t => `<li>${esc(t)}</li>`).join('')}</ul></article>`;
   }
 
