@@ -182,6 +182,8 @@ dialog.rv.rvc .rv-bd{padding-top:118px}
 dialog.rv.rvc.pg .rv-bd{padding-top:166px}
 dialog.rv.rvc .rv-top{position:absolute;left:clamp(16px,3vw,40px);right:clamp(60px,5vw,76px);top:14px}
 dialog.rv.rvc.pg .rv-top{top:62px;right:clamp(16px,3vw,40px)}
+dialog.rv.rvc .rv-top::before{content:'';position:absolute;left:-90px;right:-90px;top:-80px;bottom:-1px;z-index:-1;background:rgba(243,242,249,.86);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 24px -18px rgba(40,30,90,.45);opacity:0;transition:opacity .25s;pointer-events:none}
+dialog.rv.rvc.scl .rv-top::before{opacity:1}
 dialog.rv.rvc .rv-top .rv-t1{display:flex;align-items:center;gap:8px;min-height:42px;min-width:0}
 dialog.rv.rvc .rv-top .rv-ttl{all:unset;display:flex;align-items:center;gap:8px;font-size:24px;font-weight:900;letter-spacing:-.02em;color:#1f1b2d;white-space:nowrap;line-height:1.2}
 dialog.rv.rvc .rv-top .rv-ttl .tn{display:inline-block}
@@ -727,6 +729,8 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
         const put = (slot, el) => { if (el) { if (slot.firstChild !== el) slot.replaceChildren(el); } else if (slot.firstChild) slot.replaceChildren(); };
         const dock = () => { const pi = bd.querySelector('.sq-head .sq-pi'); if (pi) { const q = k => pi.querySelector(k); if (pi.dataset.dk !== '1') { pi.dataset.dk = '1'; put(sqs, q('.sq-bar')); put(act, q('.sq-act')); put(vw, q('.sq-vw')); } } else if (!bd.querySelector('.sq-head')) { put(sqs, null); put(act, null); put(vw, null); } top.classList.toggle('hsq', !!sqs.firstChild); };
         new MutationObserver(dock).observe(bd, { childList: true, subtree: true });
+        // 내용이 머리 밑으로 지나가면 머리에 흐린 배경을 깔아 글자가 겹쳐 보이지 않게
+        bd.addEventListener('scroll', () => dlg.classList.toggle('scl', bd.scrollTop > 4), { passive: true });
         // 「가나공대 ▾」 를 누르면 공대 목록이 펼쳐짐 · 고르면 닫힘
         sqs.addEventListener('click', e => { const bar = sqs.querySelector('.sq-bar'); if (!bar) return; const c = e.target.closest('.sq-chip,.sq-new');
           if (!bar.classList.contains('open')) { if (c && c.getAttribute('aria-pressed') === 'true') { e.preventDefault(); e.stopPropagation(); bar.classList.add('open'); } }
