@@ -374,7 +374,7 @@
     S.players.forEach(p => { if (!S.dmgRows.some(r => r.id === p.id)) { const byName = S.dmgRows.find(r => r.name === p.name); if (byName) p.id = byName.id; } });
     if (!S.players.some(p => lc(p.name) === lc(S.opt.cfg.name) && p.id === S.meId)) { const me = S.players.find(p => lc(p.name) === lc(S.opt.cfg.name)); if (me) S.meId = me.id; }
     S.players.forEach(p => { const d = S.dmgRows.find(r => r.id === p.id), a = S.actor.get(p.id); const j = (d && okJob(d.job) && d.job) || (a && okJob(a.subType) && a.subType) || p.job; p.job = j; });
-    S.players.sort((a, b) => ({ T: 0, H: 1, D: 2, L: 3 })[roleOf(a.job)] - ({ T: 0, H: 1, D: 2, L: 3 })[roleOf(b.job)]);
+    partySort(S.players);
     const healTot = (tdata(R.heal).totalTime) || S.dur;
     S.healRows = entries(R.heal).map(e => ({ id: e.id, name: e.name, job: e.type || e.icon, total: e.total, hps: e.total / (healTot / 1000), over: e.overheal || 0 }));
     S.takenAb = entries(R.taken).map(e => ({ name: koAb(e.name), guid: e.guid, total: e.total, hits: e.hitCount || 0, icon: e.abilityIcon || e.icon }));
@@ -436,7 +436,7 @@
       S.diag.jobSig = (S.diag.jobSig || []).concat([[p.name, p.id, [...ids], best, bv]]);
       if (best && bv >= 3 && best !== p.job) { S.diag.jobFix = (S.diag.jobFix || []).concat([[p.name, p.job, best]]); p.job = best; }
     });
-    const order = { T: 0, H: 1, D: 2, L: 3 }; S.players.sort((a, b) => order[roleOf(a.job)] - order[roleOf(b.job)]);
+    partySort(S.players);
     [S.dmgRows, S.healRows, S.takenBy, S.deaths].forEach(L => (L || []).forEach(r => { const p = S.players.find(x => x.id === r.id); if (p) r.job = p.job; }));
   }
   async function computeDown(S) {
@@ -566,6 +566,11 @@
     if (!jb || matchMedia('(prefers-reduced-motion: reduce)').matches) { render(S); return; }
     jb.classList.add('jout'); clearTimeout(S._swT); S._swT = setTimeout(() => render(S), 150);
   }
+  // 파티원 순서: 공대에서 정한 자리(T1·T2·H1·H2·D1~D4)가 있으면 그 순서, 없으면 탱 → 힐 → 딜
+  function partySort(L) { const order = { T: 0, H: 1, D: 2, L: 3 }, SO = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
+    let SM = null; try { SM = window.JamLive && window.JamLive.slotMap ? window.JamLive.slotMap(L.map(p => String(p.name || ''))) : null; } catch (e) {}
+    const k = p => { const r = order[roleOf(p.job)]; const sl = SM && SM[p.name]; const i = sl ? SO.indexOf(sl) : -1; return r * 100 + (i >= 0 && sl[0] === 'THD'[r] ? i : 50); };
+    L.sort((a, b) => k(a) - k(b)); return L; }
   // 유리 알약: 눌린 버튼 뒤로 미끄러져 감. 화면을 새로 그려도 직전 자리에서 이어서 움직임
   // 줄마다 따로 기억 (위 줄 요약/깊게 보기와 아래 줄 세부 탭이 서로의 자리에서 출발하면 번쩍 튐)
   const lastInds = new Map(), gKey = g => [...g.querySelectorAll('button')].map(b => b.textContent.trim()).join('|');
