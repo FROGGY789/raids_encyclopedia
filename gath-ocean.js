@@ -188,6 +188,20 @@
 .jgo .ijb{padding:6px 11px!important}.jgo .ijb b{font-size:13px!important}.jgo .ijb span{font-size:11.5px!important}
 .jgo .zt .pz{height:21px!important;font-size:11.5px!important;padding:1.5px 8px 0!important}
 .jgo .zn.sp .ref{padding:7px 10px 4px!important;margin-top:7px!important}
+/* one-line */
+.jgo .sb{flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;gap:5px 8px!important}
+.jgo .sh{min-height:0!important;flex:0 0 auto}
+.jgo .sb>.ln,.jgo .sb>.ijb,.jgo .sb>.ref,.jgo .sb>:not(.sh){flex:1 1 380px;min-width:0}
+.jgo .ln{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:4px 8px!important}
+.jgo .ln .hl{gap:5px 6px!important}
+.jgo .ln .ar{display:none!important}
+.jgo .ijb span{white-space:nowrap}
+.jgo .ln .lb{margin:0!important}
+.jgo .ln .hl{flex:0 0 auto}
+.jgo .ln .dt{flex:1 1 auto;margin:0!important;padding:0!important;border:0!important;min-width:auto}
+.jgo .ln .dt .fn b{overflow:visible!important;text-overflow:clip!important}
+.jgo .ln .ls{flex:1 1 100%;padding-top:0!important}
+.jgo .ijb{align-items:center!important}
 @media(max-width:560px){.jgo .zt{flex-wrap:wrap;row-gap:6px}.jgo .zn{padding:8px 6px 10px}.jgo .st .sb{padding:8px!important}.jgo .ln{padding:9px 10px!important}.jgo .ln .hl{gap:6px 8px}.jgo .ln .tb{min-width:34px;height:30px;font-size:16px}.jgo .ln .hm{font-size:19px}.jgo .ln .ar{display:none}.jgo .ln .ha{height:30px;font-size:15px;padding:1.5px 11px 0}.jgo .zt .zbt::before{display:none}.jgo .zt>span:not(.zbt):not(.pz){display:none}}
 .jgo .zt .zbt::before{content:"미끼";font-size:12px;font-weight:700;color:#8a87a0}
 .jgo .zn.sp .zt .zbt::before{color:rgba(255,255,255,.8)}
