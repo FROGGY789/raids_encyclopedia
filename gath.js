@@ -339,7 +339,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   // 도감: lj 직업(min 광부 · btn 원예가 · fsh 어부) · lgm 묶기(exp 확장팩별 · zone 지역별) · gx 확장팩(여러 개 · 빈 배열 = 전체) · gc 완료한 것도 보기 · gq 검색 · gnz 지역 · gsk/gsd 정렬
   if (!['min', 'btn', 'fsh'].includes(F.lj)) F.lj = 'min';
   if (F.lgm !== 'zone') F.lgm = 'exp';
-  F.gc = !!F.gc; F.go = !!F.go; F.lo = !!F.lo; if (typeof F.gq !== 'string') F.gq = '';
+  F.gc = !!F.gc; F.go = !!F.go; F.ac = !!F.ac; F.lo = !!F.lo; if (typeof F.gq !== 'string') F.gq = '';
   if (!['got', 'kind', 'lv', 'name', 'loc', 'next'].includes(F.gsk)) F.gsk = 'lv';
   F.gsd = F.gsd < 0 ? -1 : 1;
   ['nz', 'lnz', 'gnz'].forEach(k => { if (typeof F[k] !== 'string' || !/^(z:\d+|r:.+)?$/.test(F[k])) F[k] = ''; });
@@ -410,7 +410,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (F.job !== 'all' && n.job !== F.job) return false;
     if (F.exp.length && !F.exp.includes(n.exp)) return false;
     if (F.kind !== 'all' && F.job !== 'fsh' && (F.kind === 'regular' ? !(n.log && !n.tn) && !(n.fish && !n.lim) : n.kind !== F.kind)) return false;
-    if (n.fish && GF.isCaught(n.f.id)) return false; // 잡은 물고기는 목록에서 빠짐
+    if (n.fish && GF.isCaught(n.f.id) && !(F.tab === 'all' && F.ac)) return false; // 잡은 물고기는 목록에서 빠짐 (전체 목록에서 「잡은 것도 보기」면 남김)
     // 품목 · 지역 · (물고기는) 미끼 이름 · 띄어쓰기 달라도 찾게
     const q = F.q.trim().toLowerCase(); if (q && !q.split(/\s+/).every(w => n._s.includes(w)) && !(n._s0 || (n._s0 = n._s.replace(/\s+/g, ''))).includes(q.replace(/\s+/g, ''))) return false;
     return true;
@@ -771,6 +771,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
         html = navWrap('nz', Object.keys(g).length ? Object.keys(g).sort((a, b) => a - b).map(ex => `<h2>${EXP[ex]} <span class="pl">${Object.values(g[ex]).reduce((a, v) => a + v.length, 0)}</span></h2>${listHtml(zOrder(Object.keys(g[ex])).map(z => ({ head: `<div class="zh" data-zone="${z}">${PIN}<b>${esc(ZO(z).ko)}</b>${ZO(z).region ? `<small>${esc(ZO(z).region.ko)}</small>` : ''}</div>`, rows: g[ex][z] })), now, { mode: md, ar: true, sort: true })}`).join('') : '<div class="card emp"><b>이 지역엔 조건에 맞는 채집물이 없어요</b>왼쪽 지역에서 「전체 보기」를 눌러 주세요</div>', zl);
       }
     }
+    if (F.tab === 'all' && F.job !== 'min' && F.job !== 'btn') html = `<div class="acb"><button type="button" class="fz-sw" data-lgf="ac" role="switch" aria-checked="${F.ac}"><i class="gsw${F.ac ? ' on' : ''}" aria-hidden="true"><i></i></i><span>잡은 것도 보기</span></button></div>` + html;
     body.innerHTML = html;
     if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
     sig = sigOf(now); upd(now); spy(); if (SEL.size) selSync();
@@ -1054,7 +1055,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       const ldn = t.closest('[data-ldn]'); if (ldn) { e.stopPropagation(); if (GL) { const id = +ldn.dataset.ldn, on = !GL.isDone(id); GL.setDone(id, on); toast(on ? '채집함으로 표시했어요' : '채집함 표시를 지웠어요'); } return; }
       const lj = t.closest('[data-lj]'); if (lj) { if (F.lj !== lj.dataset.lj) { F.lj = lj.dataset.lj; saveF(); selClear(true); draw(true); } const f = body.querySelector(`[data-lj="${F.lj}"]`); if (f) f.focus({ preventScroll: true }); return; }
       const lg = t.closest('[data-lgf]');
-      if (lg) { const k = lg.dataset.lgf; selClear(true); if (k === 'gm') F.lgm = lg.dataset.v; else if (k === 'x') { F.gx = togX(F.gx, +lg.dataset.v); F.gnz = ''; } else if (k === 'gc') F.gc = !F.gc; else if (k === 'go') F.go = !F.go; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(k === 'gc' || k === 'go' ? `[data-lgf="${k}"]` : `[data-lgf="${k}"][data-v="${lg.dataset.v}"]`); if (f) f.focus({ preventScroll: true }); return; }
+      if (lg) { const k = lg.dataset.lgf; selClear(true); if (k === 'gm') F.lgm = lg.dataset.v; else if (k === 'x') { F.gx = togX(F.gx, +lg.dataset.v); F.gnz = ''; } else if (k === 'gc') F.gc = !F.gc; else if (k === 'ac') F.ac = !F.ac; else if (k === 'go') F.go = !F.go; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(k === 'gc' || k === 'go' || k === 'ac' ? `[data-lgf="${k}"]` : `[data-lgf="${k}"][data-v="${lg.dataset.v}"]`); if (f) f.focus({ preventScroll: true }); return; }
       if (t.closest('[data-glretry]')) { glErr = null; draw(); return; }
       const lvb = t.closest('[data-lv]'); if (lvb) { if (F.lv !== lvb.dataset.lv) { F.lv = lvb.dataset.lv; saveF(); selClear(true); draw(true); } const f = body.querySelector(`[data-lv="${F.lv}"]`); if (f) f.focus({ preventScroll: true }); return; }
       const bkk = t.closest('[data-bkk]'); if (bkk) { if (F.lbk !== bkk.dataset.bkk) { F.lbk = bkk.dataset.bkk; F.lpg = 1; saveF(); draw(false); } const f = body.querySelector(`[data-bkk="${F.lbk}"]`); if (f) f.focus({ preventScroll: true }); return; }
