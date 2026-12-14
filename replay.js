@@ -104,6 +104,11 @@
 .jrp .trk .ru{position:relative;height:14px;border-top:1px solid var(--ln2)}.jrp .trk .ru span{position:absolute;top:1px;font-size:9.5px;color:var(--sub,#6f6c78);transform:translateX(-50%);font-variant-numeric:tabular-nums}.jrp .trk .ru span:first-child{transform:none}
 .jrp .trk .phd{position:absolute;top:0;bottom:12px;width:2px;margin-left:-1px;background:var(--ink,#16151a);pointer-events:none;box-shadow:0 0 6px color-mix(in srgb,var(--ink,#16151a) 50%,transparent)}
 .jrp .trk input[type=range]{position:absolute;left:0;right:0;bottom:-6px;width:100%;margin:0;height:18px;opacity:.9;accent-color:#2a6fd0;cursor:pointer}
+.jrp .trk input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;opacity:1;padding:0;border:0;box-sizing:border-box} /* 직접 그린 슬라이더: 점 16px 고정 → 흰 줄(재생 위치)과 정확히 맞음 */
+.jrp .trk input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(90deg,#2a6fd0 0 var(--f,0%),rgba(150,146,170,.35) var(--f,0%) 100%)}
+.jrp .trk input[type=range]::-moz-range-track{height:5px;border-radius:99px;background:rgba(150,146,170,.35)}.jrp .trk input[type=range]::-moz-range-progress{height:5px;border-radius:99px;background:#2a6fd0}
+.jrp .trk input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5.5px;border-radius:50%;background:#2a6fd0;border:2px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.jrp .trk input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#2a6fd0;border:2px solid #fff;box-sizing:border-box}
 .jrp .side .hud .bh{border-radius:14px}
 .jrp .nowc{background:var(--cd);border:1px solid var(--ln2);border-radius:16px;padding:12px 14px;min-height:64px}
 .jrp .nowc .k{font-size:11px;color:var(--sub,#6f6c78);font-weight:800;letter-spacing:.03em}
@@ -1014,7 +1019,7 @@
       if (side) {
         lastSide = Math.floor(t / 150);
         const tm = `${mmss(t)} / ${mmss(D.dur)}`; if (tmEl.textContent !== tm) tmEl.textContent = tm;
-        if (document.activeElement !== rng) rng.value = t; phEl.style.left = pct(t);
+        if (document.activeElement !== rng) rng.value = t; { const f = Math.max(0, Math.min(1, t / (D.dur || 1))); phEl.style.left = `calc(${(f * 100).toFixed(3)}% + ${((0.5 - f) * 16).toFixed(2)}px)`; rng.style.setProperty('--f', `calc(${(f * 100).toFixed(3)}% + ${((0.5 - f) * 16).toFixed(2)}px)`); } // 기본 슬라이더 점(16px)은 양 끝에서 반지름만큼 안쪽까지만 감 → 흰 줄도 똑같이
         const evs = D.deaths.filter(d => d.t <= t && t - d.t < 20000).map(d => `<div class="evd"><b>${mmss(d.t)} ${esc(d.name)} 사망</b> ← <button type="button" class="abk" data-ab="${esc(d.by)}" title="누르면 이 기믹 공략">${esc(LB(d.by))} 📖</button></div>`).concat(D.casts.filter(x => x.t <= t && t - x.t < 15000).slice(-5).reverse().map(x => `<div>${mmss(x.t)} 보스 시전 「${esc(x.n)}」</div>`));
         // 파티 절반 이상에게 걸린 버프(시너지·파티 경감)
         const bc = new Map(); D.PL.forEach(p => (p.buffs || []).forEach(b => { if ((b.b || []).some(q => q[0] <= t && t <= q[1])) bc.set(b.n, (bc.get(b.n) || 0) + 1); }));
