@@ -72,6 +72,7 @@
   const isOwner = () => ready() && !!st.me.user.owner;
   const mySquads = () => (ready() && !isOwner() && st.me.squads) || {};
   let ctxG = null;
+  const noSquad = () => ready() && !isOwner() && !Object.keys(mySquads()).length;
   const roleIn = g => !ready() ? null : isOwner() ? 'owner' : mySquads()[g] || null;
   function scopeIn(k, g) {
     const r = roleIn(g); if (r === 'owner') return 'all'; if (!r) return 'none';
@@ -203,7 +204,7 @@
     root = root || document.documentElement;
     if (root.nodeType !== 1 || (root.querySelector && !root.matches(SEL_ALL) && !root.querySelector(SEL_ALL))) return;
     RULES.forEach(([k, sel, mode, fn]) => within(root, sel).forEach(el => {
-      const v = can(k);
+      const v = k === 'review' && noSquad() ? 'h' : can(k); // 공대장 · 공대원이 아니면 공격대 아이콘 자체를 숨김
       if (mode === 'w') lockEl(el, v === 'v');
       else (fn ? fn(el) : [el]).forEach(x => hideEl(x, v === 'h'));
     }));
@@ -846,7 +847,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     active: true, get ready() { return ready(); }, get user() { return ready() ? Object.assign({}, st.me.user) : null; },
     can, scope, fixTab, fixFight, isAdmin, openAdmin: t => openAdmin(t), logout, refresh: () => refresh(true), apply: () => apply(document.documentElement),
     // 공대 · 점수 (화면 코드는 점수를 그리기 전에 꼭 seeScore 로 확인)
-    seeScore, seeAll, myName, isMe, isOwner, roleIn, squads: () => Object.assign({}, mySquads()),
+    seeScore, seeAll, myName, isMe, isOwner, roleIn, noSquad, squads: () => Object.assign({}, mySquads()),
     groups: () => ((ready() && st.me.groups) || []).slice(), setCtx: g => { ctxG = g || null; }, ctx: () => ctxG,
     squadKeys, legacyKey, syncGroups, seedOk: () => !!(ready() && st.me.seed_ok)
   };
