@@ -330,7 +330,7 @@ html.jh-pad body{padding-top:0}
       if (k === 'gath') openGath(); else if (gath) gath.hidden = true;
       if (k === 'tmap') openTmap(); else if (tmap) tmap.hidden = true;
       if (k === 'review') {
-        if (window.JamReview && !locked()) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
+        if (window.JamReview && !locked() && !noSq()) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
         else { cur = prev || 'hub'; if (cur === 'hub') { hub.hidden = false; hub.classList.remove('out'); } if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); navMark(cur); return; }
       } else if (window.JamReview && window.JamReview.isOpen()) window.JamReview.close(true);
       if (k === 'notes') window.scrollTo(0, 0);
@@ -348,6 +348,7 @@ html.jh-pad body{padding-top:0}
   const gathOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('gath') !== 'h');
   const tmapOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('tmap') !== 'h');
   const locked = () => AU() ? !(window.JamAuth.ready && window.JamAuth.can('review') !== 'h') : !(window.JamAdmin && window.JamAdmin.on) && !VIS();
+  const noSq = () => AU() && window.JamAuth.ready && window.JamAuth.noSquad && window.JamAuth.noSquad(); // 공대 소속 없는 수호자
   function gate(force) {
     if (AU()) return; // 계정 모드: 로그인 화면은 auth.js
     const A = window.JamAdmin; if (!A || A.on || !A.unlock || VIS()) return;
@@ -390,6 +391,7 @@ html.jgated body{overflow:hidden}`;
   function go(k, card) {
     if (k === 'gath' && gathOff()) return;
     if (k === 'tmap' && tmapOff()) return;
+    if (k === 'review' && noSq()) return;
     if ((k === 'review' || k === 'board') && locked()) { if (AU()) return; if (isGuest()) gate(true); else if (k === 'review' && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
     if (!card || RM) { show(k); return; }
     const r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
