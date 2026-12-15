@@ -99,6 +99,11 @@
 .mkc .rhead{padding:10px 12px 6px;font-size:12px;font-weight:600;color:#8d89a0}.mkc .rhead .r{text-align:right}
 .mkc .row{padding:11px 12px;border-radius:16px;cursor:pointer;transition:background .15s;position:relative}
 .mkc .row:hover{background:#f4f2fa}.mkc .row.sel{background:#efecff;box-shadow:inset 0 0 0 2px #b9adff}
+.mkc .row.fcr:not(.sel){box-shadow:inset 0 0 0 1.5px #ddd3ff}
+.mkc .det .fcbox{display:grid;gap:6px;padding:12px 14px;border-radius:14px;background:#f1edff;color:#3d2d9c;font-size:13px;margin:0 0 12px}
+.mkc .det .fcbox>b{font-size:13.5px}.mkc .det .fcbox .fcl{display:flex;justify-content:space-between;gap:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mkc .det .fcbox small{color:#6b5fb0;font-size:12px}
+@media(prefers-color-scheme:dark){.mkc .row.fcr:not(.sel){box-shadow:inset 0 0 0 1.5px #4a3d8a}.mkc .det .fcbox{background:#262040;color:#cfc3ff}.mkc .det .fcbox small{color:#a99ce0}}
 .mkc .row .no{font-size:16px;font-weight:700;color:#a39fb3;text-align:center;font-variant-numeric:tabular-nums}
 .mkc .row .no.t{color:var(--gold)}
 .mkc .ic{width:44px;height:44px;border-radius:13px;flex:none;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#f1eefb,#e6e1f7)}
@@ -770,7 +775,30 @@ ${cartPlus(r)}
     if (anim.sheet) requestAnimationFrame(() => requestAnimationFrame(() => { const d2 = host.querySelector('.det'), s2 = host.querySelector('.shade'); if (d2) d2.classList.add('open'); if (s2) s2.classList.add('on'); }));
     anim = {};
     fitChart();
+    fcDeco();
     if (qFocus && !oldTools) { const i = host.querySelector('.q input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  }
+
+  /* ---------- 🏠 우리 부대: 부대원이 이미 파는 템에 배지 (market-fc.js) ---------- */
+  let fcSeq = 0;
+  function fcDeco() {
+    const FC = window.JamMarketFC; if (!FC || !FC.on() || !lastC || !host) return;
+    const byId = new Map(lastC.all.map(x => [String(x.r.id), x.r.item])), rows = [...host.querySelectorAll('.list .row[data-id]')].slice(0, 120);
+    const items = rows.map(r => byId.get(r.dataset.id)).filter(Boolean), my = ++fcSeq;
+    const selItem = sel != null ? byId.get(String(sel)) : null;
+    FC.fetch(selItem ? items.concat(selItem) : items).then(() => {
+      if (my !== fcSeq) return;
+      rows.forEach(row => {
+        if (!row.isConnected || row.querySelector('.fcb')) return;
+        const b = FC.badge(FC.sellers(byId.get(row.dataset.id))); if (!b) return;
+        const t = row.querySelector('.tags'); if (t) t.insertAdjacentHTML('afterbegin', b); row.classList.add('fcr');
+      });
+      const det = host.querySelector('.det'), s = selItem && FC.sellers(selItem);
+      if (det && s && (s.mine.length || s.mates.length) && !det.querySelector('.fcbox')) {
+        const by = new Map(); s.mates.concat(s.mine).forEach(o => { const k = (o.fc.me ? '나' : o.fc.nick) + '|' + o.wn; const v = by.get(k) || { me: o.fc.me, nick: o.fc.me ? '내 매물' : o.fc.nick, wn: o.wn, q: 0, p: o.p }; v.q += o.q; v.p = Math.min(v.p, o.p); by.set(k, v); });
+        det.insertAdjacentHTML('afterbegin', `<div class="fcbox"><b>🏠 ${s.mates.length ? '부대원이 팔고 있어요' : '내 매물이 올라가 있어요'}</b>${[...by.values()].map(v => `<div class="fcl"><span>${esc(v.nick)} · ${esc(v.wn)}</span><span>${gil(v.q)}개 · <b>${gil(v.p)}길</b></span></div>`).join('')}${s.mates.length && !s.mine.length ? '<small>같은 템을 올리면 부대원끼리 값 경쟁이 돼요.</small>' : ''}</div>`);
+      }
+    }).catch(() => {});
   }
 
   /* ---------- ⚡ 지금 시세 (원본 loadLive · liveMaterials) ---------- */
