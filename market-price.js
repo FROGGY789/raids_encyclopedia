@@ -303,7 +303,7 @@
           <div class="stab"><div class="h"><span>서버</span><span></span><span class="r">최저가</span><span class="r">매물</span><span class="r up">갱신</span></div>
           ${R.worlds.map(w => `<div class="${b && w === b ? 'win' : ''}"><span>${b && w === b ? '👑 ' : ''}${esc(w.name)}${w.home ? '<span class="home">기본</span>' : ''}</span><i style="width:${w.min ? Math.round(w.min / mx * 100) : 0}%"></i><span class="r"><b>${gil(w.min)}</b>${w.minHq != null && w.minNq != null ? `<small>HQ ${gil(w.minHq)}</small>` : w.minHq != null ? '<small>HQ만</small>' : ''}</span><span class="r">${w.count}건</span><span class="r up">${esc(ago(w.up))}</span></div>`).join('')}</div>
           <div class="note">「갱신」은 그 서버 매물 정보가 마지막으로 올라온 때예요. 오래됐으면 지금 게임이랑 다를 수 있어요.${R.worlds.some(w => w.sold != null) ? ` · 서버별 최근 판매가: ${R.worlds.filter(w => w.sold != null).map(w => `${esc(w.name)} ${gil(w.sold)}`).join(' · ')}` : ''}</div>
-          <div class="sec">이 템 지켜보기${link ? ' · 돈 벌기' : ''} <small>📈 담으면 쌀 때를 알려 줘요</small></div><div class="links">${favBtn()}${trkBtn()}${link}</div></div>
+          <div class="sec">이 템 지켜보기${link ? ' · 돈 벌기' : ''} <small>📈 담으면 쌀 때를 알려 줘요</small></div><div class="links">${favBtn()}${sel && window.JamMarketFC && window.JamMarketFC.sellBtn ? window.JamMarketFC.sellBtn(sel.id) : ''}${trkBtn()}${link}</div></div>
       </div>`;
   }
   function acHtml() {
