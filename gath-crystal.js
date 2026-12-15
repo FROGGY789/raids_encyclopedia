@@ -58,7 +58,7 @@
 .jgc .cr .l1 .zn{font-size:15px;font-weight:800;margin-left:4px;white-space:nowrap}
 .jgc .cr .l1 .nn{font-size:13px;color:#5d5a78;white-space:nowrap}
 .jgc .cr .l2{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:13.5px;min-width:0}
-.jgc .cr .l2>*{flex:none;width:auto;margin:0}.jgc .cr .l2 b{display:inline;font-weight:750;white-space:nowrap}
+.jgc .cr .l2>*{flex:none;width:auto;margin:0}.jgc .cr .l2 b{display:inline;font-weight:800;white-space:nowrap;color:#231d4a;font-size:14.5px}
 .jgc .cr .l2 small{font-size:11px;font-weight:700;color:#8b5cf6}
 .jgc .cr .l2 .cw{display:inline;width:auto;font-style:normal;color:#b3aecb;font-weight:700}
 .jgc .cr .l2 .rd{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;padding:0 8px;border-radius:6px;background:#efeafe;color:#5b45d6;font-size:12px;line-height:1;font-weight:800;white-space:nowrap}
@@ -145,7 +145,7 @@
 @media(max-width:560px){.jgc .cf{padding:10px;gap:8px}.jgc .fg{width:100%}.jgc .fg>span{width:38px;flex:none;font-size:11.5px}.jgc .ch{padding:1.5px 9px 0}.jgc .chs.c-el{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1;border-radius:17px}
  .jgc .tg{flex-wrap:wrap;padding:12px 14px}.jgc .tg .sw{margin-left:0;justify-content:flex-start;width:100%}.jgc .rc{padding:14px 12px 12px}.jgc .map{max-width:none}}
 @media(prefers-reduced-motion:reduce){.jgc *{animation:none!important;transition:none!important}}
-@media(prefers-color-scheme:dark){
+@media(prefers-color-scheme:dark){.jgc .cr .l2 b{color:#f1eeff}
 .jgc{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8}
 .jgc .card{border-color:#2e2b3a}.jgc .chs{background:#2a2734}.jgc .ch{color:#c9c5d8}.jgc .ch.on{background:#3a3650;color:#fff}
 .jgc .pl{background:#2e2b3a}.jgc .mb,.jgc .no{background:#2e2950;color:#cfc6ff}.jgc .gb{background:#15141b;border-color:#34313f;color:var(--ink)}.jgc .gb.on{background:#2e2950;border-color:#4a4378;color:#cfc6ff}.jgc .gb.all:not(.on){background:#eceaf3;border-color:#eceaf3;color:#16151a}.jgc .rk{background:#eceaf3;color:#16151a}
