@@ -591,7 +591,7 @@
     thavnair: { f: 51238, n: [[51229, 3, 0, 1]], b: 29715, a: 13, z: 16 }
   };
   const NT_SEC = 60;
-  const NBT = { 28938: [6, 11], 29718: [7, 14], 29722: [4, 8], 29727: [7, 14], 29731: [7, 14], 29743: [10, 17], 32057: [5, 11], 32082: [14, 22], 32096: [6, 11], 40527: [17, 29], 40543: [5, 9], 40548: [6, 12], 40561: [4, 7], 40581: [6, 10], 51212: [12, 14], 51229: [7, 9] };
+  const NBT = { 28938: [6, 11], 32089: [2, 3], 29718: [7, 14], 29722: [4, 8], 29727: [7, 14], 29731: [7, 14], 29743: [10, 17], 32057: [5, 11], 32082: [14, 22], 32096: [6, 11], 40527: [17, 29], 40543: [5, 9], 40548: [6, 12], 40561: [4, 7], 40581: [6, 10], 51212: [12, 14], 51229: [7, 9] };
   function timeTxt(r) { if (r.a != null && r.z != null) return `${r.a}~${r.z}초`; if (r.a != null) return `${r.a}초↑`; if (r.z != null) return `${r.z}초↓`; return ''; }
 
   function ruleHtml(r, n, X) {
@@ -660,7 +660,7 @@
     const tb = trg[0] ? +trg[0].b : 0;
     const spT = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && (r.m || +r.b === X)).map(r => [r, (F(r.f).pt || 0) * val(r)]).sort((p, q) => q[1] - p[1]).filter((p, i, A) => i === 0 || (i === 1 && p[1] >= A[0][1] * 0.85)).map(p => p[0]);
     const drop = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && !(r.m || +r.b === X));
-    const needR = B0 && B0.in ? B0.in.f.map(([id, n]) => { const r = pl.s.find(x => +x.f === +id) || { f: +id, b: F(id).b, t: F(id).t, k: 'h' }; return { r, n }; }).sort((a, b) => (+a.r.b === X ? 0 : 1) - (+b.r.b === X ? 0 : 1)) : [];
+    const needR = B0 && B0.in ? B0.in.f.map(([id, n]) => { const r = pl.s.find(x => +x.f === +id) || { f: +id, b: F(id).b, t: F(id).t, k: 'h', a: (NBT[id] || [])[0], z: (NBT[id] || [])[1] }; return { r, n }; }).sort((a, b) => (+a.r.b === X ? 0 : 1) - (+b.r.b === X ? 0 : 1)) : [];
     if (!X && needR.length && !needR[0].r.m) X = +needR[0].r.b;
     const step = (no, cls, title, bait, body) => `<li class="st ${cls}"><div class="sb"><div class="sh"><b>${title}</b>${bait || ''}</div>${body}</div></li>`;
     let no = 0; const steps = [], pre = [];

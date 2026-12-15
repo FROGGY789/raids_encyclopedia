@@ -2,7 +2,8 @@
 /* 먼바다 낚시 데이터 줄이기 — data/gather/ocean.json 생성 (채집 도우미 「먼바다 낚시」 탭)
  *
  * 사용법:
- *   node tools/ocean-build.js <조사 data.json> <Item.csv(한글 또는 영문 · Icon 칸)> [--out data/gather/ocean.json] [--built 2026-12-13]
+ *   node tools/ocean-build.js <조사 data.json> <Item.csv(한글 또는 영문 · Icon 칸)> [--out data/gather/ocean.json] [--built 2026-12-13] [--patch tools/ocean-patch.json | none]
+ *   - 마지막에 tools/ocean-patch.json(손 고침 목록)을 덮어씁니다. 화면용 데이터를 손으로 고칠 땐 이 파일에 넣어야 다시 만들어도 남아요.
  *
  * - 조사 결과(data.json)에서 화면에 쓰는 칸만 남깁니다. 영어 원문(_en · en) · 출처 메모 · 설명 문장은 모두 버립니다.
  * - 아이콘 번호는 게임 Item.csv 의 Icon 칸에서 가져옵니다(그림 주소는 다른 채집 탭과 같은 규칙으로 화면에서 만듦).
@@ -26,6 +27,7 @@ const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv.splice(i, 2)[1] : d; };
 const OUT = opt('--out', path.join(__dirname, '..', 'data', 'gather', 'ocean.json'));
 const BUILT = opt('--built', new Date().toISOString().slice(0, 10));
+const PATCH = opt('--patch', path.join(__dirname, 'ocean-patch.json'));
 const [SRC, ITEM] = argv;
 if (!SRC || !ITEM) { console.error('사용법: node tools/ocean-build.js <data.json> <Item.csv> [--out 경로] [--built 날짜]'); process.exit(1); }
 
@@ -102,6 +104,15 @@ for (const p of D.scorePlan) {
 const A = D.achievements.filter(a => a.kind === 'voyage_bonus').map(a => ({ id: a.id, ko: a.ko, tt: a.target_type, tk: a.target_type_ko, ln: a.line === 'ruby' ? 'r' : 'i', req: a.bonus_requirement_ko, pc: a.personal_count ? 1 : 0, f: [...new Set(a.target_fish.map(f => f.id))] }));
 
 const out = { v: 1, built: BUILT, P, R, S, F, B, SP, A };
+// 손 고침 (tools/ocean-patch.json): 조사 자료에 없는 고득점 계획표 · 수확량 · 입질 바로잡음. 다시 만들어도 지워지지 않게 마지막에 덮어씀
+if (PATCH !== 'none' && fs.existsSync(PATCH)) {
+  const list = JSON.parse(fs.readFileSync(PATCH, 'utf8')).patches || [];
+  for (const { path: pp, value, del } of list) {
+    let o = out; for (const k of pp.slice(0, -1)) { if (o[k] == null) o[k] = {}; o = o[k]; }
+    const last = pp[pp.length - 1]; if (del) delete o[last]; else o[last] = value;
+  }
+  console.log(`손 고침 ${list.length}곳 반영 (${path.basename(PATCH)})`);
+}
 const txt = JSON.stringify(out);
 if (/_en"|"en":/.test(txt)) throw new Error('영어 칸이 남았어요');
 fs.writeFileSync(OUT, txt + '\n');
