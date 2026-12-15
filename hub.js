@@ -240,7 +240,7 @@ html.jh-pad body{padding-top:0}
     ['pointerdown', 'scroll', 'keydown'].forEach(k => addEventListener(k, () => { if (cur) { cur = null; bub(null); } }, true));
   })();
   function buildHub() {
-    hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연히 살았네 입구');
+    hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연한 파판 백과사전 입구');
     const now = new Date();
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in">
       <div class="jh-cards">${PAGES.map(p => `<button type="button" class="jh-card" data-go="${p.k}" aria-label="${p.t}">${ART[p.k]}<span class="shine"></span></button>`).join('')}</div></div>
