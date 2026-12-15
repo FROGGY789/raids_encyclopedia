@@ -29,7 +29,7 @@ const KO = 'https://raw.githubusercontent.com/Ra-Workspace/ffxiv-datamining-ko/m
 const TRACK = 'https://don-duruwa.pages.dev/data/track/items.json';
 const EN_SHEETS = ['Item', 'Map', 'MapMarker', 'Aetheryte', 'TerritoryType', 'PlaceName', 'GatheringPointBase', 'GatheringItem'];
 const KO_SHEETS = ['Item', 'PlaceName', 'BaseParam'];
-const BANDS = [50, 60, 70];
+const BANDS = [50, 60, 70, 80, 90, 100];
 const SKIP_ZONES = new Set([1647]); // 디아뎀(별도 콘텐츠) 제외
 const ELS = ['fire', 'ice', 'wind', 'earth', 'lightning', 'water'];
 const EL_EN = ['Fire', 'Ice', 'Wind', 'Earth', 'Lightning', 'Water'];
@@ -268,7 +268,7 @@ for (const [r] of redTo) {
 // 무리 순서: 상시 채집터(n) → 시간제 채집터(t: 미지·전설·환상) → 정제(r: 소장품 재료를 캐서 정제)
 // 시간제 카드에 뽑힌 채집터가 같은 크리스탈로 정제되는 재료도 주면 그 카드에 재료를 붙이고(t 의 세 번째 값), 정제 무리에서는 뺍니다.
 const isTimed = n => !!(n.limitType);
-const BAND_EXP = { 50: 0, 60: 1, 70: 2 };
+const BAND_EXP = { 50: 0, 60: 1, 70: 2, 80: 3, 90: 4, 100: 5 };
 function rankKey(B, n, hidden) {
   const ze = (zones[n.zoneid] || (zones[n.zoneid] = buildZone(n.zoneid))).exp;
   return [n.lvl >= B - 10 ? 0 : 1, ze != null && ze > BAND_EXP[B] ? 1 : 0, -n.lvl, n.stars || 0, hidden ? 1 : 0, yieldBonus(n).length ? 0 : 1, n.id];
@@ -295,14 +295,10 @@ for (const B of BANDS) {
     // 시간제 채집터가 정제 재료도 주면 같은 카드로 합침
     for (const t of T) { const r = seenR.get(t.id); if (r) { t.src = r.src; R.splice(R.indexOf(r), 1); } }
     R.sort(cmp);
-    // 2~4장: 상시 2 + 시간제 1 + 정제 1, 모자라면 남는 자리를 같은 순서로 채움
-    const pick = [N.slice(0, 2), T.slice(0, 1), R.slice(0, 1)];
-    const rest = [N.slice(2), T.slice(1), R.slice(1)];
-    let total = pick.reduce((s, l) => s + l.length, 0);
-    for (let g = 0; g < 3 && total < 4; g++) {
-      for (let gi of [1, 2, 0]) { while (total < 4 && rest[gi].length) { pick[gi].push(rest[gi].shift()); total++; } }
-    }
-    const opts = [].concat(...pick).map(o => (o.src ? [o.m, o.id, o.src] : [o.m, o.id]));
+    // 코스 후보: 시간제(t) + 정제(r) 전부(순위순 · 최대 16곳). 상시 채집터(n)는 시간제·정제가 하나도 없을 때(조각 등)만 2곳.
+    // 화면(gath-crystal.js)이 지금 에오르제아 시간부터 30분 · 1시간 코스를 짭니다.
+    const TR = T.concat(R).sort(cmp).slice(0, 16);
+    const opts = (TR.length ? TR : N.slice(0, 2)).map(o => (o.src ? [o.m, o.id, o.src] : [o.m, o.id]));
     for (const o of opts) { useNode(o[1]); cnt[o[0]]++; if (o[2]) { useItem(o[2]); const mn = srcMain.get(o[2]); if (mn) useItem(mn); } }
     const more = { n: N.length, t: T.length, r: R.length };
     if (!opts.length) cnt.empty.push(B + ':' + cid);
