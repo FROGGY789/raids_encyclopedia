@@ -744,7 +744,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       sig = sigOf(now); upd(now); spy(); if (SEL.size) selSync(); return;
     }
     if (F.tab === 'log') {
-      body.innerHTML = GF && GF.ready() && F.lv === 'book' && GF.bookHtml ? GF.bookHtml({ bk: F.lbk, pg: F.lpg }, { pre: `<div class="card flt fz-flt lg-flt">${ljFg()}</div>`, redraw: () => { if (F.tab === 'log' && F.lj === 'fsh' && F.lv === 'book') draw(false); } }) : GF && GF.ready() ? navWrap('lnz', GF.logHtml({ x: F.lx, lim: F.ll, big: F.lb, sc: F.lc, co: F.lo, q: F.lq, zf: F.lnz ? z => nzOk(F.lnz, z) : null }, { bell: bellBtn, table: logTable, pre: ljFg() }), GF.logZones()) : gfErr ? `<div class="card flt fz-flt lg-flt">${ljFg()}</div><div class="card emp"><b>낚시 데이터를 못 불러왔어요</b>${esc(gfErr.message)}<br><button type="button" class="more" data-gfretry>다시 시도</button></div>` : `<div class="card flt fz-flt lg-flt">${ljFg()}</div><div class="card emp">낚시 데이터 받는 중…</div>`;
+      body.innerHTML = GF && GF.ready() && F.lv === 'book' && GF.bookHtml ? GF.bookHtml({ bk: F.lbk, pg: F.lpg, sel: F.lsel }, { side: bookSide, pre: `<div class="card flt fz-flt lg-flt">${ljFg()}</div>`, redraw: () => { if (F.tab === 'log' && F.lj === 'fsh' && F.lv === 'book') draw(false); } }) : GF && GF.ready() ? navWrap('lnz', GF.logHtml({ x: F.lx, lim: F.ll, big: F.lb, sc: F.lc, co: F.lo, q: F.lq, zf: F.lnz ? z => nzOk(F.lnz, z) : null }, { bell: bellBtn, table: logTable, pre: ljFg() }), GF.logZones()) : gfErr ? `<div class="card flt fz-flt lg-flt">${ljFg()}</div><div class="card emp"><b>낚시 데이터를 못 불러왔어요</b>${esc(gfErr.message)}<br><button type="button" class="more" data-gfretry>다시 시도</button></div>` : `<div class="card flt fz-flt lg-flt">${ljFg()}</div><div class="card emp">낚시 데이터 받는 중…</div>`;
       if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
       sig = D || (GF && GF.ready()) ? sigOf(now) : ''; upd(now); spy(); return;
     }
@@ -976,6 +976,19 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const wx = dlgN.fish && dl.querySelector('[data-wx]'); if (wx) { const w = GF.wxNow(dlgN, now); if (w) { const h = GF.wxNowHtml(w); if (wx._h !== h) { wx._h = h; wx.innerHTML = h; } } }
     if (nx) { const h = (fw ? wins(dlgN, now, 3).filter(([x]) => x > now).slice(0, 2) : wins(dlgN, now, 3)).map(([a, b]) => `<span class="pl${a <= now ? ' g' : ''}">${a <= now ? '지금' : hm(a)} – ${hm(b)}</span>`).join(''); if (nx._h !== h) { nx._h = h; nx.innerHTML = h; } }
   }
+  // 📖 수첩 순서: 칸을 누르면 넓은 화면은 오른쪽 칸에 상세, 좁은 화면은 상세 창
+  function bookPick(id, el) {
+    if (!GF || !GF.ready()) return;
+    if (!matchMedia('(min-width:1100px)').matches) { if (byId(GF.FID + id)) openDlg(GF.FID + id, el); return; }
+    F.lsel = F.lsel === id ? null : id; saveF();
+    const y = host.scrollTop; draw(false); host.scrollTop = y;
+    const c = body.querySelector(`.fb-c[data-bksel="${id}"]`); if (c) c.focus({ preventScroll: true });
+  }
+  function bookSide(id) {
+    const n = id ? byId(GF.FID + id) : null;
+    if (!n) return `<div class="card fb-sd"><div class="fb-emp">${id ? '이 물고기는 자세한 정보가 아직 없어요.' : '🐟 왼쪽 수첩에서 물고기를 누르면<br>잡는 법 · 미끼 · 시간이 여기 나와요.'}</div></div>`;
+    return `<div class="card fb-sd">${GF.detailHtml(n, { fav: favBig, dbell: dBell })}<button type="button" class="fb-big" data-fopen="${id}">🗺 지도와 함께 크게 보기</button></div>`;
+  }
   const favBig = n => `<button type="button" class="fav2${FAV.has(n.id) ? ' on' : ''}" data-fav="${n.id}" aria-pressed="${FAV.has(n.id)}">${STAR}<span>${FAV.has(n.id) ? '즐겨찾기 됨' : '즐겨찾기'}</span></button>`;
   const dBell = n => { const on = !!(GA && GA.has(n.id)); return `<button type="button" class="fav2 ga${on ? ' on' : ''}" data-gabell="${n.id}" aria-pressed="${on}">${BELL}<span>${on ? '알람 받는 중' : '알람 받기'}</span></button>`; };
   // 📍 미끼 상인 위치 (gath-fish.js 의 data-vmap 버튼) — 지도는 상세 창과 같은 mapBox · 에테라이트는 그 지도의 가장 가까운 곳
@@ -1063,6 +1076,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       const ck = t.closest('[data-fck]'); if (ck) { e.stopPropagation(); if (GF) { const id = +ck.dataset.fck, on = !GF.isCaught(id); GF.setCaught(id, on); toast(on ? '잡았다고 표시했어요' : '잡은 표시를 지웠어요'); } return; }
       const lf = t.closest('[data-lf]');
       if (lf) { const k = lf.dataset.lf; selClear(true); if (k === 'x') { F.lx = togX(F.lx, +lf.dataset.v); F.lnz = ''; } else if (k === 'lim') F.ll = !F.ll; else if (k === 'big') F.lb = !F.lb; else if (k === 'sc') F.lc = !F.lc; else if (k === 'co') F.lo = !F.lo; saveF(); const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(k === 'x' ? `[data-lf="x"][data-v="${lf.dataset.v}"]` : `[data-lf="${k}"]`); if (f) f.focus({ preventScroll: true }); return; }
+      const bs = t.closest('[data-bksel]'); if (bs) { bookPick(+bs.dataset.bksel, bs); return; }
       const fo = t.closest('[data-fopen]'); if (fo) { if (GF && GF.ready()) openDlg(GF.FID + +fo.dataset.fopen, fo); return; }
       if (t.closest('[data-gcretry]')) { gcErr = null; draw(); return; }
       if (t.closest('[data-goretry]')) { goErr = null; draw(); return; }
@@ -1111,6 +1125,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       if (e.key === 'Tab' && vOpen()) { const f = [...root.querySelectorAll('.vdlg button')]; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } return; }
       if (e.key === 'Escape' && dlgN) { e.preventDefault(); e.stopPropagation(); closeDlg(); return; }
       if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.gi')) { e.preventDefault(); openDlg(e.target.dataset.id, e.target); }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fb-c[data-bksel]')) { e.preventDefault(); bookPick(+e.target.dataset.bksel, e.target); return; }
       if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fz-c') && GF) { e.preventDefault(); openDlg(GF.FID + +e.target.dataset.fopen, e.target); }
       if (e.key === 'Tab' && dlgN) { const f = [...root.querySelectorAll('.dlg button')]; if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
     });
