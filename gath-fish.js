@@ -124,12 +124,16 @@
         <div class="fz-src">낚시꾼들이 남긴 기록 기준 · 이 낚시터에서 ${esc(joRo(itKo(bt0)))} ${rw[0].toLocaleString('ko-KR')}번${mn ? '' : ` · 기록에 ${jo(tn, '이', '가')} 없어요`} · 비율은 시간·날씨 상관없이 전체 평균${tf && tf.s.some(limS) ? `이라, ${tn} 시간대에는 실제로 더 자주 물어요` : '이에요'}.</div>`;
     };
     let tl = '';
-    const many = ch.length > 1;
+    let shown = 0;
     for (let i = 1; i < ch.length; i++) {
       const g = FB.get(+ch[i]), sx = g && g.s.find(x => x.s === s.s);
-      if (g && sx && sx.bt) tl += mkTL(ch[i], ch[i - 1], sx.tg, sx.bt[0], sx.bt[1], `${i}단계 · ${esc(joRo(itKo(ch[i - 1])))} 생미끼 ${esc(itKo(ch[i]))} 낚기`);
+      // 그래프가 쓸모 있을 때만: 같은 입질 경쟁종이 시간으로 갈라질 때 (일부만 겹침)
+      const rw = g && sx && sx.bt && sx.tg && BT && BT[s.s] && BT[s.s][ch[i - 1]];
+      const need = rw && rw[0] >= 30 && rw[1].some(([id, pc]) => { if (id === +ch[i] || pc < 5) return false; const h = FB.get(id), hx = h && h.s.find(x => x.s === s.s); if (!hx || hx.tg !== sx.tg || !hx.bt) return false; const lo = Math.max(sx.bt[0], hx.bt[0]), hi = Math.min(sx.bt[1], hx.bt[1]); return hi > lo && (hx.bt[0] > sx.bt[0] || hx.bt[1] < sx.bt[1]) && (L => { const fr = L - (hi - lo); return fr >= 3 && fr / L >= 0.3; })(sx.bt[1] - sx.bt[0]); });
+      if (need) shown++;
+      if (need) tl += mkTL(ch[i], ch[i - 1], sx.tg, sx.bt[0], sx.bt[1], `${i}단계 · ${esc(joRo(itKo(ch[i - 1])))} 생미끼 ${esc(itKo(ch[i]))} 낚기`);
     }
-    tl += mkTL(f.id, bait, tg, a, b, many ? `${ch.length}단계 · ${esc(joRo(itKo(bait)))} ${fn} 낚기` : '');
+    tl += mkTL(f.id, bait, tg, a, b, shown ? `${ch.length}단계 · ${esc(joRo(itKo(bait)))} ${fn} 낚기` : '');
     return `<section class="fz-st" aria-label="이렇게 노리세요"><h3>🎯 이렇게 노리세요</h3><div class="fz-hero"><small>한 줄 요약</small><div>${hero}</div></div><ol class="fz-sts">${st.map(x => `<li><span>${x}</span></li>`).join('')}</ol>${tl}</section>`;
   }
   const limS = s => !!(s.t || (s.w && s.w.length) || (s.pw && s.pw.length));
