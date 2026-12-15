@@ -42,7 +42,34 @@
   const defICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const defMAP = m => 'https://v2.xivapi.com/api/asset/map/' + m;
 
-  const css = `
+  const css = `.jgc .cl{list-style:none;margin:0;padding:6px 0;counter-reset:c}
+.jgc .cr{text-align:left;position:relative;display:grid;grid-template-columns:118px minmax(0,1fr) auto;column-gap:16px;align-items:center;padding:12px 18px 12px 16px}
+.jgc .cr+.cr{border-top:1px solid #efedf6}
+.jgc .cr::before{content:"";position:absolute;left:54px;top:0;bottom:0;width:2px;background:#ece8fb;z-index:0}
+.jgc .cr:first-child::before{top:50%}.jgc .cr:last-child::before{bottom:50%}
+.jgc .cr .tm{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
+.jgc .cr .tm b{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;min-width:66px;padding:1.5px 10px 0;border-radius:9px;background:#221d3d;color:#fff;font-size:15.5px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.jgc .cr.on .tm b{background:#1f9d5c}.jgc .cr.fill .tm b{background:#8f8aa8}
+.jgc .cr .tm span{font-size:11px;line-height:14px;color:#8a87a3;background:#fff;padding:0 2px}
+.jgc .cr .tm em{font-style:normal;font-size:12px;line-height:15px;font-weight:750;color:#3b3170;background:#fff;padding:0 2px}
+.jgc .cr.on .tm em{color:#15784a}
+.jgc .cr .mn{min-width:0;display:grid;gap:5px}
+.jgc .cr .l1{display:flex;align-items:center;flex-wrap:wrap;gap:5px 6px;min-width:0}
+.jgc .cr .l1 .zn{font-size:15px;font-weight:800;margin-left:4px;white-space:nowrap}
+.jgc .cr .l1 .nn{font-size:13px;color:#5d5a78;white-space:nowrap}
+.jgc .cr .l2{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:13.5px;min-width:0}
+.jgc .cr .l2>*{flex:none;width:auto;margin:0}.jgc .cr .l2 b{display:inline;font-weight:750;white-space:nowrap}
+.jgc .cr .l2 small{font-size:11px;font-weight:700;color:#8b5cf6}
+.jgc .cr .l2 .cw{display:inline;width:auto;font-style:normal;color:#b3aecb;font-weight:700}
+.jgc .cr .l2 .rd{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;padding:0 8px;border-radius:6px;background:#efeafe;color:#5b45d6;font-size:12px;line-height:1;font-weight:800;white-space:nowrap}
+.jgc .cr .l2 .rd.g{background:#e7f7ee;color:#15784a}
+.jgc .cr .l3{font-size:12px;line-height:16px;color:#8a87a3}.jgc .cr .l3 b{color:#5d5a78;font-weight:700}
+.jgc .cr .ac{display:flex;align-items:center;gap:6px}
+.jgc .cr .dt{grid-column:2/-1}.jgc .cr .dt:not(:empty){margin-top:12px}.jgc .cr .dt:empty{display:none}.jgc .cl.card{padding:4px 0!important}.jgc .cl>.cr{margin:0!important}
+.jgc .cr.fill{background:#fbfaff}
+.jgc .emp.sm{margin-bottom:14px}
+@media(max-width:560px){.jgc .cr{grid-template-columns:76px minmax(0,1fr);column-gap:10px;padding:12px 10px}.jgc .cr::before{left:37px}.jgc .cr .tm b{min-width:60px;font-size:14px}.jgc .cr .tm span{display:none}.jgc .cr .ac{grid-column:2;margin-top:8px}.jgc .cr .dt{grid-column:1/-1}.jgc .cr .l1 .zn{margin-left:0}}
+
 .jgc{--ink:#221d3d;--sub:#6b6585;--line:#e7e3f3;--pri:#6d4fe0;--ok:#16a36a;--warn:#c27c00;--min:#a8641c;--btn:#23874a;--card:#ffffffd0;color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:14px;line-height:20px}
 .jgc *{box-sizing:border-box}
 .jgc [hidden]{display:none!important}
@@ -130,10 +157,11 @@
   /* ---------- 저장 ---------- */
   const rd = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   const wr = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
-  const S = { lv: 60, el: 4, k: 2 };
+  const S = { lv: 60, el: 4, k: 2, cl: 30 };
   function readS() {
     const v = rd();
-    S.lv = [50, 60, 70].includes(v.lv) ? v.lv : 60;
+    S.lv = [50, 60, 70, 80, 90, 100].includes(v.lv) ? v.lv : 60;
+    S.cl = v.cl === 60 ? 60 : 30;
     S.el = v.el >= 0 && v.el < 6 ? v.el : 4;
     S.k = v.k >= 0 && v.k < 3 ? v.k : 2;
   }
@@ -165,7 +193,7 @@
   const stTxt = (s, now) => s.on ? `떠 있어요 · ${dur(s.b - now)} 남음` : `${dur(s.a - now)} 뒤 · ${hm(s.a)}`;
 
   /* ---------- 그리기 조각 ---------- */
-  let host = null, root = null, body = null, C = {}, OPEN = new Set(), tick = 0;
+  let host = null, root = null, body = null, C = {}, OPEN = new Set(), tick = 0, curCS = [];
   const ICO = id => (C.ICO || defICO)(id);
   const MAPU = m => (C.mapUrl || defMAP)(m);
   const fmt = v => Number(v).toFixed(1);
@@ -176,7 +204,7 @@
   // 🔔 알람 (빈 종 = 안 걸림 · 꽉 찬 종 = 걸림)
   const BELL = on => `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">${on ? '<path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/>' : '<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.6c.5 0 .8.4.8.8v1.1a5.6 5.6 0 0 1 4.7 5.5v4l1.6 2.2c.2.3 0 .6-.3.6H5.2c-.3 0-.5-.3-.3-.6l1.6-2.2v-4a5.6 5.6 0 0 1 4.7-5.5V4.4c0-.4.3-.8.8-.8z"/><path fill="currentColor" d="M9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/>'}</svg>`;
   const alOn = id => !!(C.alarm && C.alarm(+id));
-  const timedIds = () => { const R = curR(); return R ? [...new Set(R.o.map(o => o[1]).filter(id => D.nodes[id] && D.nodes[id].t && canOpen(id)))] : []; };
+  const timedIds = () => { const R = curR(); return R ? [...new Set((curCS.length ? curCS.map(x => x.o) : R.o).map(o => o[1]).filter(id => D.nodes[id] && D.nodes[id].t && canOpen(id)))] : []; };
   const curR = () => D && (D.routes[S.lv] || {})[2 + S.k * 6 + S.el];
   function bellHtml(id) { const on = alOn(id); return `<button type="button" class="mb gb${on ? ' on' : ''}" data-gabell="${id}" aria-pressed="${on}" title="${on ? '알람을 걸어 뒀어요 · 누르면 지워요' : '뜨기 전에 알려 드려요'}">${BELL(on)}<span>${on ? '알람 걸림' : '알람'}</span></button>`; }
   function allHtml(ids) { if (!ids.length) return ''; const on = ids.every(alOn); return `<button type="button" class="mb gb all${on ? ' on' : ''}" data-gabell="" data-gaall="${ids.join(',')}" aria-pressed="${on}" title="${on ? '모두 걸어 뒀어요 · 누르면 전부 지워요' : `시간제 채집터 ${ids.length}곳에 한 번에 알람을 걸어요`}">${BELL(on)}<span>${on ? '이 루트 알람 전부 걸림' : '이 루트 시간 전부 알람'}</span></button>`; }
@@ -201,9 +229,10 @@
   function shell() {
     const g = (k, list) => `<div class="chs c-${k}" role="group">${list.map(([v, t, ex]) => `<button type="button" class="ch${S[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}" aria-pressed="${S[k] === v}"${ex || ''}>${t}</button>`).join('')}</div>`;
     host.innerHTML = `<div class="jgc"><div class="card cf">
-      <div class="fg"><span>레벨</span>${g('lv', [50, 60, 70].map(v => [v, 'Lv ' + v]))}</div>
+      <div class="fg"><span>레벨</span>${g('lv', [50, 60, 70, 80, 90, 100].map(v => [v, 'Lv ' + v]))}</div>
       <div class="fg"><span>속성</span>${g('el', EL.map(([t, c], i) => [i, `<i class="dot" style="--c:${c}" aria-hidden="true"></i>${t}`]))}</div>
-      <div class="fg"><span>종류</span>${g('k', KD.map((t, i) => [i, t, i === 0 ? ' title="게임 안 이름은 「샤드」예요"' : '']))}</div></div>
+      <div class="fg"><span>종류</span>${g('k', KD.map((t, i) => [i, t, i === 0 ? ' title="게임 안 이름은 「샤드」예요"' : '']))}</div>
+      <div class="fg"><span>코스</span>${g('cl', [[30, '30분'], [60, '1시간']])}</div></div>
       <div class="bd" aria-live="polite"></div></div>`;
     root = host.firstChild; body = root.querySelector('.bd');
     root.addEventListener('click', onClick);
@@ -221,7 +250,7 @@
     if (c) st.push(`${c[1] ? '숨은 칸에서 ' : ''}${itm(tgt)} 캐기${c[1] ? '<div class="mu">칸에 바로 안 보이는 숨은 품목이에요</div>' : yb ? `<div class="mu">${yb}</div>` : ''}${src ? `<span class="or mu">또는 아래처럼 정제해도 나와요</span>` : ''}`);
     if (src) {
       st.push(`${itm(src)}${it(src).c ? eul(it(src).ko) + ' <b>수집품</b>으로 캐기' : ' 캐기'}<div class="mu">수집 가치가 높을수록 정제 결과가 좋아요</div>`);
-      const outs = [red && red.main, tgt].filter(Boolean);
+      const outs = [...new Set([red && red.main, tgt].filter(Boolean))];
       st.push(`<b>정제</b> → ${outs.map(x => itm(x)).join(' + ')}${red && red.to && red.to.length > 1 ? `<div class="mu">같이 나올 수 있는 것: ${red.to.filter(x => x !== tgt).map(x => esc(it(x).ko)).join(' · ')}</div>` : ''}`);
     }
     return st;
@@ -232,14 +261,64 @@
     if (o[0] === 'r') return '수집품을 캐서 정제하기';
     return `${KIND[n.kind] ? KIND[n.kind][0] : '시간제'} 채집터${o[2] ? ' · 캐기 또는 정제' : '에서 캐기'}`;
   }
-  function cardHtml(o, i, now) {
+  // ── 코스: 지금 에오르제아 시간부터 L(현실) 동안 뜨는 시간제·정제 채집터를 차례로 ──
+  // 한 곳에 머무는 시간(텔레포·캐기·정제)은 현실 4분으로 잡고, 빈 시간은 언제나 캘 수 있는 정제용 채집터로 채웁니다.
+  const STOP = 4 * 60e3;
+  function wins(n, now, end) {
+    const e0 = now / EM, day = Math.floor(e0 / 1440) * 1440, out = [];
+    for (let k = -1; k <= 1; k++) for (const h of n.t) { const a = (day + k * 1440 + h * 60) * EM, b = a + n.up * EM; if (b > now && a < end) out.push({ a, b }); }
+    return out.sort((x, y) => x.a - y.a);
+  }
+  function course(R, now, L) {
+    const end = now + L * 60e3, cand = R.o.map((o, i) => ({ o, i, n: D.nodes[o[1]] })).filter(c => c.n && c.o[0] !== 'n');
+    const timed = cand.filter(c => c.n.t), always = cand.filter(c => !c.n.t), used = new Set(), out = [];
+    let cur = now;
+    while (cur < end && out.length < 14) {
+      let best = null;
+      for (const c of timed) for (const w of wins(c.n, now, end)) {
+        if (used.has(c.o[1] + ':' + w.a)) continue;
+        const st = Math.max(cur, w.a); if (st >= end || w.b - st < 90e3) continue;
+        const sc = st + c.i * 30e3; // 같은 때면 순위 높은(레벨 맞는) 곳 먼저
+        if (!best || sc < best.sc) best = { c, w, st, sc };
+      }
+      if (best && best.st - cur < STOP) { used.add(best.c.o[1] + ':' + best.w.a); out.push({ o: best.c.o, st: best.st, w: best.w }); cur = best.st + STOP; }
+      else if (always.length && !(out.length && out[out.length - 1].fill)) { const until = best ? best.st : end; out.push({ o: always[0].o, st: cur, fill: true, until }); cur = until; }
+      else if (best) { used.add(best.c.o[1] + ':' + best.w.a); out.push({ o: best.c.o, st: best.st, w: best.w }); cur = best.st + STOP; }
+      else break;
+    }
+    return out;
+  }
+  const etHm = ms => { const m = Math.floor(ms / EM) % 1440; return two(Math.floor(m / 60)) + ':' + two(m % 60); };
+  function stopHtml(x, now) {
+    const on = x.st <= now;
+    const when = x.fill ? `${on ? '지금' : hm(x.st)} ~ ${hm(x.until)}` : on ? `지금 · ${dur(x.w.b - now)} 남음` : `${hm(x.st)} 시작 · ${dur(x.st - now)} 뒤`;
+    return `<div class="ct${on ? ' on' : ''}"${x.fill ? '' : ` data-cst="${x.st}" data-cwb="${x.w.b}"`}><b>${on ? '지금' : hm(x.st)}</b><span>에오르제아 ${etHm(x.st)}${x.fill ? ' · 빈 시간 채우기' : ''}</span><em>${when}</em></div>`;
+  }
+  function rowHtml(x, i, now) {
+    const o = x.o, [m, id, src] = o, n = D.nodes[id], z = D.zones[n.z] || {}, tgt = 2 + S.k * 6 + S.el, ae = n.ae != null && z.ae ? z.ae[n.ae] : null;
+    const on = x.st <= now, key = 'c' + i + ':' + id, op = OPEN.has(key);
+    const when = x.fill ? `~ ${hm(x.until)}` : on ? `${dur(x.w.b - now)} 남음` : `${dur(x.st - now)} 뒤`;
+    const what = src ? `${img(it(src).icon, 's')}<b>${esc(it(src).ko)}</b>${it(src).c ? '<small>수집품</small>' : ''}<i class="cw" aria-hidden="true">→</i><span class="rd">정제</span><i class="cw" aria-hidden="true">→</i>${img(it(tgt).icon, 's')}<b>${esc(it(tgt).ko)}</b>` : `${img(it(tgt).icon, 's')}<b>${esc(it(tgt).ko)}</b><span class="rd g">바로 캐기</span>`;
+    const kd = n.kind && KIND[n.kind] ? KIND[n.kind][0] : x.fill ? '언제나' : '시간제';
+    return `<li class="cr${on ? ' on' : ''}${x.fill ? ' fill' : ''}">
+      <div class="tm"${x.fill ? '' : ` data-cst="${x.st}" data-cwb="${x.w.b}"`}><b>${on ? '지금' : hm(x.st)}</b><span>에오르제아 ${etHm(x.st)}</span><em>${when}</em></div>
+      <div class="mn"><div class="l1"><span class="pl ${n.job}">${JOB[n.job]}</span><span class="pl ${n.kind || 'n'}">${kd}</span><span class="pl">Lv ${n.lv}</span><b class="zn">${esc(z.ko)}</b><span class="nn">${esc(n.name || '')} <span class="co">(${fmt(n.x)}, ${fmt(n.y)})</span></span></div>
+        <div class="l2">${what}</div>${ae ? `<div class="l3">에테라이트 <b>${esc(ae.ko)}</b>${x.fill ? ' · 시간제가 없는 동안 캐기' : ''}</div>` : x.fill ? '<div class="l3">시간제가 없는 동안 캐기</div>' : ''}</div>
+      <div class="ac">${C.alarm && n.t && canOpen(id) ? bellHtml(id) : ''}<button type="button" class="mb" data-det="${key}" aria-expanded="${op}">${op ? '접기' : '자세히'}</button></div>
+      <div class="dt" data-detbox="${key}">${op ? detHtml(o, key) : ''}</div></li>`;
+  }
+  function detHtml(o, key) {
+    const z = D.zones[D.nodes[o[1]].z] || {};
+    return `<ol class="sp">${stepsFor(o).map((s, j) => `<li><span class="no" aria-hidden="true">${j + 1}</span><div>${s}</div></li>`).join('')}</ol>${canOpen(o[1]) ? `<div class="ra"><button type="button" class="mb" data-open="${o[1]}">${PIN}큰 지도에서 보기</button></div>` : ''}${z.map ? mapHtml(o[1]) : ''}`;
+  }
+  function cardHtml(o, i, now, x) {
     const n = D.nodes[o[1]], z = D.zones[n.z] || {};
     const pills = [`<span class="pl ${n.job}">${JOB[n.job]}</span>`, n.kind ? `<span class="pl ${n.kind}" title="${esc(KIND[n.kind] ? KIND[n.kind][1] : '')}">${KIND[n.kind] ? KIND[n.kind][0] : esc(n.kind)}</span>` : '<span class="pl n">언제나</span>', `<span class="pl">Lv ${n.lv}</span>`, z.exp != null ? `<span class="pl">${EXP[z.exp]}</span>` : ''].join('');
     const tw = n.t ? (() => { const s = stOf(n, now); return `<div class="tw"><span class="sl${s.on ? ' on' : ''}" data-tw="${o[1]}" title="에오르제아 ${n.t.map(h => h + ':00').join(' · ')}부터 ${n.up / 60}시간 (현실 ${realUp(n.up)})">${stTxt(s, now)}</span>${C.alarm && canOpen(o[1]) ? bellHtml(o[1]) : ''}</div>`; })() : '';
     const key = i + ':' + o[1];
     const mapBtn = canOpen(o[1]) ? `<button type="button" class="mb" data-open="${o[1]}">${PIN}지도에서 보기</button>`
       : z.map ? `<button type="button" class="mb" data-map="${key}" aria-expanded="${OPEN.has(key)}">${PIN}${OPEN.has(key) ? '지도 접기' : '지도에서 보기'}</button>` : '';
-    return `<article class="card rc"><div class="rh"><span class="rk" aria-label="${i + 1}번째">${i + 1}</span><div class="rt"><b>${titleOf(o)}</b><div class="fl">${pills}</div></div></div>${tw}
+    return `<article class="card rc${x ? ' cs' : ''}">${x ? stopHtml(x, now) : ''}<div class="rh"><span class="rk" aria-label="${i + 1}번째">${i + 1}</span><div class="rt"><b>${titleOf(o)}</b><div class="fl">${pills}</div></div></div>${tw}
       <ol class="sp">${stepsFor(o).map((s, j) => `<li><span class="no" aria-hidden="true">${j + 1}</span><div>${s}</div></li>`).join('')}</ol>
       <div class="ra">${mapBtn}</div><div data-mapbox="${key}">${OPEN.has(key) ? mapHtml(o[1]) : ''}</div></article>`;
   }
@@ -270,12 +349,16 @@
     if (!D) { body.innerHTML = '<div class="card emp">크리스탈 데이터 받는 중…</div>'; return; }
     const now = Date.now(), tgt = 2 + S.k * 6 + S.el, t = it(tgt), R = (D.routes[S.lv] || {})[tgt] || { o: [], all: {} };
     const a = R.all || {}, tot = (a.n || 0) + (a.t || 0) + (a.r || 0), more = tot - R.o.length;
-    const sw = [a.n ? `<span class="pl n">상시 ${a.n}곳</span>` : '', a.t ? `<span class="pl ephemeral">시간제 ${a.t}곳</span>` : '', a.r ? `<span class="pl unspoiled">정제 ${a.r}곳</span>` : ''].join('');
+    const sw = [a.t ? `<span class="pl ephemeral">시간제 ${a.t}곳</span>` : '', a.r ? `<span class="pl unspoiled">정제 ${a.r}곳</span>` : ''].join('');
+    const onlyN = R.o.length && R.o.every(o => o[0] === 'n'), CS = onlyN ? [] : course(R, now, S.cl);
+    curCS = CS;
     const ab = C.alarm ? allHtml(timedIds()) : '';
-    const head = `<div class="card tg">${img(t.icon)}<div><h3>${esc(t.ko)}</h3><p>채집 Lv ${S.lv} 기준 · 채집 → 정제 순서로 정리했어요</p></div>${sw || ab ? `<div class="sw">${sw}${ab}</div>` : ''}</div>`;
-    body.innerHTML = head + (R.o.length
-      ? `<div class="grid">${R.o.map((o, i) => cardHtml(o, i, now)).join('')}</div>
-        <p class="nt">순서: 레벨 ${S.lv - 10}~${S.lv} 채집터 → 그 레벨 확장팩 지역 → 레벨 높은 곳 · 언제나 있는 채집터 → 시간제 → 정제${more > 0 ? ` · 비슷한 곳 ${more}곳은 빼고 보여 줘요` : ''}</p>`
+    const head = `<div class="card tg">${img(t.icon)}<div><h3>${esc(t.ko)}</h3><p>채집 Lv ${S.lv} 기준 · ${onlyN ? '언제나 있는 채집터' : `지금부터 ${S.cl === 60 ? '1시간' : '30분'} 정제 코스`}</p></div>${sw || ab ? `<div class="sw">${sw}${ab}</div>` : ''}</div>`;
+    body.innerHTML = head + (CS.length
+      ? `<ol class="card cl">${CS.map((x, i) => rowHtml(x, i, now)).join('')}</ol>
+        <p class="nt">지금부터 현실 ${S.cl === 60 ? '1시간' : '30분'} 동안 뜨는 곳을 시간 순서로 이었어요 · 한 곳에 4분쯤(텔레포 · 캐기 · 정제) 잡았어요 · 같은 시간이면 레벨 ${S.lv - 10}~${S.lv} 채집터 먼저${a.n ? ` · 언제나 있는 채집터 ${a.n}곳은 효율이 낮아서 뺐어요` : ''}</p>`
+      : R.o.length
+      ? `<div class="card emp sm"><b>${esc(t.ko)}${onlyN ? '는 정제로 나오지 않아요' : '는 이 시간에 뜨는 곳이 없어요'}</b>${onlyN ? '시간제 · 정제 채집터가 없어서 언제나 있는 채집터를 보여 줘요' : '코스를 1시간으로 늘리거나 레벨을 바꿔 보세요'}</div>${onlyN ? `<div class="grid">${R.o.map((o, i) => cardHtml(o, i, now)).join('')}</div>` : ''}`
       : `<div class="card emp"><b>이 조합은 루트가 없어요</b>Lv ${S.lv} 안에서 ${esc(t.ko)}${eul(t.ko)} 주는 채집터나 정제 재료를 못 찾았어요<br>레벨이나 종류를 바꿔 보세요</div>`);
     wireMaps(body);
     if (anim && !RM()) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
@@ -283,6 +366,9 @@
   function upd() {
     if (!root || !D) return;
     const now = Date.now();
+    // 코스 첫 곳이 끝나면 코스를 다시 짬
+    if (curCS.length && curCS[0].w && curCS[0].w.b < now || curCS.length && curCS[0].fill && curCS[0].until < now) { draw(false); return; }
+    body.querySelectorAll('.cr .tm[data-cst]').forEach(el => { const st = +el.dataset.cst, wb = +el.dataset.cwb, on = st <= now, e = el.querySelector('em'), b = el.querySelector('b'); el.parentNode.classList.toggle('on', on); b.textContent = on ? '지금' : hm(st); e.textContent = on ? `${dur(wb - now)} 남음` : `${dur(st - now)} 뒤`; });
     body.querySelectorAll('[data-tw]').forEach(el => { const s = stOf(D.nodes[el.dataset.tw], now); el.className = 'sl' + (s.on ? ' on' : ''); el.textContent = stTxt(s, now); });
   }
   function onClick(e) {
@@ -294,6 +380,13 @@
       OPEN.clear(); draw(true); return;
     }
     const op = t.closest('[data-open]'); if (op) { C.openNode(+op.dataset.open); return; }
+    const dt = t.closest('[data-det]');
+    if (dt) {
+      const key = dt.dataset.det, box = body.querySelector(`[data-detbox="${key}"]`), on = !OPEN.has(key), x = curCS[+key.slice(1).split(':')[0]];
+      if (on) OPEN.add(key); else OPEN.delete(key);
+      dt.setAttribute('aria-expanded', on); dt.textContent = on ? '접기' : '자세히';
+      box.innerHTML = on && x ? detHtml(x.o, key) : ''; if (on) wireMaps(box); return;
+    }
     const mb = t.closest('[data-map]');
     if (mb) {
       const key = mb.dataset.map, box = body.querySelector(`[data-mapbox="${key}"]`), on = !OPEN.has(key);
