@@ -402,8 +402,9 @@
     fcInit();
   }
   // 부대 확인되면 탭 버튼만 끼워 넣음 (화면 전체를 다시 그리지 않음 · 검색 중 입력 안 날아가게)
+  addEventListener('jam:auth', () => { if (host && host.isConnected) fcInit(); }); // 로그인 정보가 늦게 오면 다시 확인
   function fcInit() {
-    if (!(window.JamAuth && window.JamAuth.active)) return;
+    if (!(window.JamAuth && window.JamAuth.active && window.JamAuth.ready)) return;
     loadMod('fc').then(M => M.init(API).then(() => {
       const v = M.on(); if (v === fcOn) return; fcOn = v;
       const seg = host && host.querySelector('.seg'), set = seg && seg.querySelector('[data-tab="set"]');

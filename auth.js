@@ -399,7 +399,17 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-t td.c,.ja-t th.c{text-align:center}
 .ja-t td.r{text-align:right;white-space:nowrap}
 .ja-t td.r .ja-btn+.ja-btn{margin-left:6px}
-.ja-t select{height:32px;width:116px;font-size:13px}.ja-fcs{display:grid;gap:8px}.ja-fcr{display:flex;align-items:center;gap:10px}.ja-fcr .ja-rni{width:220px}.ja-fcn{font-size:13px;font-weight:700;color:var(--mut,#6b6680);white-space:nowrap;min-width:36px}.ja-nw{white-space:nowrap;word-break:keep-all}
+.ja-t select{height:32px;width:116px;font-size:13px}.ja-fcs{display:grid;gap:8px;margin-top:12px}
+.ja-fcr{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:14px;background:#f6f3ff;border:1px solid #e6dfff}
+.ja-fci{flex:none;font-size:17px;line-height:1}
+.ja-fcin{flex:1 1 auto;min-width:0;max-width:280px;height:36px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:#fff;outline:0}
+.ja-fcin:focus{border-color:#a897ff;box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+.ja-fcn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:0 10px 1px;border-radius:999px;background:#fff;border:1px solid #ddd5ff;color:#5b3fd9;font-size:12px;font-weight:800;line-height:1;white-space:nowrap}
+.ja-fcd{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;padding:1.5px 12px 0;border-radius:999px;border:0;background:none;color:#a39cb8;font:inherit;font-size:12.5px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap}
+.ja-fcd:hover{background:#fde7e7;color:#d93d42}
+.ja-fca{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:44px;padding:1.5px 14px 0;border-radius:14px;border:1.5px dashed #c9bfff;background:none;color:#5b3fd9;font:inherit;font-size:13.5px;font-weight:800;line-height:1;cursor:pointer;white-space:nowrap}
+.ja-fca:hover{background:#f6f3ff}
+.ja-nw{white-space:nowrap;word-break:keep-all}.ja-nw{white-space:nowrap;word-break:keep-all}
 .ja-mx tr.g td{background:#f6f3ff;font-weight:800}
 .ja-mx td.n1{padding-left:24px}.ja-mx td.n2{padding-left:42px;color:#3d3760}
 .ja-mx td:first-child{min-width:190px}
@@ -821,8 +831,8 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     const fcOf = id => { const f = F.find(x => x.members.includes(id)); return f ? f.id : ''; };
     const draw = () => {
       A.body.innerHTML = `<section class="ja-sec"><h3>장터 · 우리 부대</h3><p class="ja-sub">같은 부대로 묶인 사람끼리 장터에서 「누가 무엇을 팔고 있는지」 서로 보여요. 각자 설정에서 집사 이름만 적으면 매물은 자동으로 찾아요.</p>
-        <div class="ja-fcs">${F.map((f, i) => `<div class="ja-fcr"><input type="text" class="ja-rni" data-fn="${i}" maxlength="24" autocomplete="off" spellcheck="false" aria-label="부대 이름" value="${esc(f.name)}"${W ? '' : ' disabled'}><span class="ja-fcn">${f.members.length}명</span>${W ? `<button type="button" class="ja-btn" data-fd="${i}">지우기</button>` : ''}</div>`).join('') || '<div class="ja-empty">아직 부대가 없어요</div>'}</div>
-        ${W ? '<div class="ja-bar"><button type="button" class="ja-btn" data-fa>+ 부대 만들기</button></div>' : ''}</section>
+        <div class="ja-fcs">${F.map((f, i) => `<div class="ja-fcr"><span class="ja-fci" aria-hidden="true">🏠</span><input type="text" class="ja-fcin" data-fn="${i}" maxlength="24" autocomplete="off" spellcheck="false" aria-label="부대 이름" value="${esc(f.name)}"${W ? '' : ' disabled'}><span class="ja-fcn">${f.members.length}명</span>${W ? `<button type="button" class="ja-fcd" data-fd="${i}" aria-label="${esc(f.name)} 부대 지우기">지우기</button>` : ''}</div>`).join('') || '<div class="ja-empty">아직 부대가 없어요</div>'}
+        ${W ? '<button type="button" class="ja-fca" data-fa>+ 부대 만들기</button>' : ''}</div></section>
         <section class="ja-sec"><h3>부대원</h3><div class="ja-scroll"><table class="ja-t"><thead><tr><th>닉네임</th><th>서버</th><th>부대</th></tr></thead><tbody>
         ${users.map(u => `<tr><td><b class="ja-nw">${esc(u.nick)}</b></td><td class="ja-nw">${esc(u.server || '')}</td><td><select data-fu="${u.id}" aria-label="${esc(u.nick)} 부대" style="width:160px"${W && F.length ? '' : ' disabled'}><option value="">없음</option>${F.map(f => `<option value="${esc(f.id)}"${fcOf(u.id) === f.id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select></td></tr>`).join('')}
         </tbody></table></div>

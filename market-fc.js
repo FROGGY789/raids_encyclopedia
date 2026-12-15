@@ -228,7 +228,7 @@
   }
 
   window.JamMarketFC = {
-    init(api) { A = api; css(); return load().then(s => { if (on()) syncItems(); return s; }); },
+    init(api) { A = api; css(); return load(!on()).then(s => { if (on()) syncItems(); return s; }); },
     load, on, who, sellers, badge, fetch: fetchL, canW,
     mount(el, api) { A = api; css(); host = el; el.innerHTML = '<div class="card msg">부대 정보 받는 중…</div>'; load(true).then(draw); }
   };
