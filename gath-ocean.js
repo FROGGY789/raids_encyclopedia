@@ -658,7 +658,7 @@
     const moT = b => { let r = null; for (const k in D.SP) for (const g of ['n', 's']) for (const x of D.SP[k][g] || []) if (+x.f === +b && (x.a != null || x.z != null) && !r) r = x; const nb = NBT[b]; const a = r ? r.a : nb && nb[0], z = r ? r.z : nb && nb[1], t = (r && r.t) || F(b).t || 0; const tm = timeTxt({ a, z }); return tm ? `<span class="mtm"><i class="t${t}">${t ? '!'.repeat(t) : '?'}</i>${esc(tm)}</span>` : ''; };
     const bChip = (b, mo) => b ? `<span class="btg${mo ? ' mo' : ''}">${img(mo ? F(b).ic : baitIc(b))}<b>${mo ? '↻ ' : ''}${esc(mo ? F(b).ko : baitName(b))}</b>${mo ? moT(b) : ''}</span>` : '<span class="btg no"><b>아무 미끼</b></span>';
     const trg = pl.n.filter(r => r.f && !r.n);
-    const tb = trg[0] ? +trg[0].b : 0;
+    let tb = trg[0] ? +trg[0].b : 0;
     const spT = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && (r.m || +r.b === X)).map(r => [r, (F(r.f).pt || 0) * val(r)]).sort((p, q) => q[1] - p[1]).filter((p, i, A) => i === 0 || (i === 1 && p[1] >= A[0][1] * 0.85)).map(p => p[0]);
     const drop = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && !(r.m || +r.b === X));
     const needR = B0 && B0.in ? B0.in.f.map(([id, n]) => { const r = pl.s.find(x => +x.f === +id) || { f: +id, b: F(id).b, t: F(id).t, k: 'h', a: (NBT[id] || [])[0], z: (NBT[id] || [])[1] }; return { r, n }; }).sort((a, b) => (+a.r.b === X ? 0 : 1) - (+b.r.b === X ? 0 : 1)) : [];
@@ -667,15 +667,25 @@
       X = +tjOne.b;
       needR.forEach(o => { const j = B0.jb[o.r.f] || B0.jb[String(o.r.f)]; if (j) o.r = Object.assign({}, o.r, { b: X, m: 0, a: j[0], z: j[1] }); });
     }
+    needR.forEach(o => { if (X && +o.r.b !== X && !o.r.m) { const j = (F(o.r.f).bb || {})[X]; if (j) o.r = Object.assign({}, o.r, { b: X, a: j[0], z: j[1] }); } });
+    { const ntB = NT[stop] ? +NT[stop].b : 0;
+      for (const c of [ntB, X].filter(Boolean)) {
+        if (c === tb) break;
+        if (trg.length && trg.every(r => r.m || +r.b === c || (F(r.f).bb || {})[c])) {
+          trg.forEach((r, i) => { if (!r.m && +r.b !== c) { const j = F(r.f).bb[c]; trg[i] = Object.assign({}, r, { b: c, a: j[0], z: j[1] }); } });
+          tb = c; break;
+        }
+      } }
     const step = (no, cls, title, bait, body) => `<li class="st ${cls}"><div class="sb"><div class="sh"><b>${title}</b>${bait || ''}</div>${body}</div></li>`;
     let no = 0; const steps = [], pre = [];
     pre.push(step(++no, 'pre', '해류 부르기', '', trg.map(r => lnHtml(r, { bait: +r.b !== tb ? bChip(r.b, r.m) : '' })).join('') || '<div class="ln"><span class="fn"><b>평소 물고기 낚으며 해류 기다리기</b></span></div>'));
     const nt = NT[stop];
     if (nt) {
+      let lastB = tb;
       const chgB = (b, mo) => +b !== tb ? `<span class="chg">${mo ? '생미끼' : '교체'}</span>${bChip(b, mo)}` : '';
-      pre.push(step(0, 'pre need', '직감 조건 채우기', '<span class="hint">이걸 낚으면 「어부의 직감」</span>', nt.n.map(([id, c, mo, any]) => lnHtml({ f: id, b: mo || F(id).b, m: mo ? 1 : 0, t: F(id).t, k: 'h', a: (NBT[id] || [])[0], z: (NBT[id] || [])[1] }, { bait: any ? '' : chgB(mo || F(id).b, mo ? 1 : 0), cnt: c, note: any ? '지금 미끼 그대로 돼요' : '' })).join('')));
+      pre.push(step(0, 'pre need', '직감 조건 채우기', '<span class="hint">이걸 낚으면 「어부의 직감」</span>', nt.n.map(([id, c, mo, any]) => { const bb = F(id).bb || {}, u = !mo && !any && tb && bb[tb] ? bb[tb] : (!mo && !any && bb[nt.b] ? bb[nt.b] : null), ub = u ? (bb[tb] && u === bb[tb] ? tb : +nt.b) : 0; if (!any && !mo) lastB = ub || +F(id).b; return lnHtml({ f: id, b: ub || mo || F(id).b, m: mo ? 1 : 0, t: F(id).t, k: 'h', a: u ? u[0] : (NBT[id] || [])[0], z: u ? u[1] : (NBT[id] || [])[1] }, { bait: any ? '' : chgB(ub || mo || F(id).b, mo ? 1 : 0), cnt: c, note: any ? '지금 미끼 그대로 돼요' : '' }); }).join('')));
       pre.push(`<li class="st ij"><div class="ijb"><b><i>⚡</i>어부의 직감<i>⚡</i></b></div></li>`);
-      pre.push(step(0, 'tj', `직감 뜨면 터주 ${esc(F(nt.f).ko)}`, `<span class="hint">${NT_SEC}초 안에</span>`, lnHtml({ f: nt.f, b: nt.b, t: F(nt.f).t || 3, k: 'h', a: nt.a, z: nt.z }, { tj: 1, bait: chgB(nt.b) })));
+      pre.push(step(0, 'tj', `직감 뜨면 터주 ${esc(F(nt.f).ko)}`, `<span class="hint">${NT_SEC}초 안에</span>`, lnHtml({ f: nt.f, b: nt.b, t: F(nt.f).t || 3, k: 'h', a: nt.a, z: nt.z }, { tj: 1, bait: +lastB === +nt.b ? '' : `<span class="chg">교체</span>${bChip(nt.b)}` })));
     }
     if (spT.length) steps.push(step(++no, 'sp', '이것만 노려요', '', spT.map(r => lnHtml(r, { bait: r.m ? bChip(r.b, 1) : '' })).join('')));
     if (B0) {
