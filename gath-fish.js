@@ -105,18 +105,31 @@
     }
     const pre = s.pr ? '예감 띄우고 → ' : ch.length > 1 ? '생미끼로 ' : '';
     const hero = a != null ? `${pre}<span class="fz-sec">${a}~${b}초</span> 사이의 ${tg ? T(tg) : '입질'}만 챈다` : `${pre}${T(tg)}만 챈다`;
-    let tl = '';
-    if (ok && a != null) {
-      const list = comp.filter(c => c.bt).sort((p, q) => (p.id === f.id) - (q.id === f.id) || q.pc - p.pc);
+    // 같은 미끼로 함께 무는 물고기 그래프 (목표 물고기 · 미끼 · 단계 제목)
+    const mkTL = (tid, bt0, tq, A, B, head) => {
+      const rw = BT && bt0 != null && BT[s.s] && BT[s.s][bt0];
+      if (A == null) return '';
+      if (!rw || rw[0] < 30) return bt0 != null && BT ? `<div class="fz-src">${head ? head + ' · ' : ''}이 미끼로 낚은 기록이 적어서 경쟁종 표는 생략했어요.</div>` : '';
+      const cm = rw[1].map(([id, pc]) => { const g = FB.get(id); const sx = g && g.s.find(x => x.s === s.s); return g && sx ? { id, g, pc, tg: sx.tg, bt: sx.bt } : null; }).filter(Boolean);
+      const tn = esc(itKo(tid)), mn = cm.find(c => c.id === +tid);
+      const list = cm.filter(c => c.bt).sort((p, q) => (p.id === +tid) - (q.id === +tid) || q.pc - p.pc);
       const MX = Math.max(30, ...list.map(c => c.bt[1])) + 2, X = t => (t / MX * 100).toFixed(2);
       const ticks = []; for (let t = 0; t <= MX; t += 5) ticks.push(`<span style="left:${X(t)}%">${t}</span>`);
-      tl = `<div class="fz-tlh"><b>같은 미끼로 함께 무는 물고기</b><small>입질 시간 · 이 미끼 비율</small></div>
-        <div class="fz-tlw"><div class="fz-zl"><span style="left:${X(a / 2)}%">무시</span><span class="c" style="left:${X((a + b) / 2)}%">챈다</span><span class="g" style="left:${X((b + MX) / 2)}%">거두기</span></div>
-        <div class="fz-tlb"><div class="fz-zn"><i class="z0" style="left:0;width:${X(a)}%"></i><i class="z1" style="left:${X(a)}%;width:${(X(b) - X(a)).toFixed(2)}%"></i><i class="z2" style="left:${X(b)}%;right:0"></i></div>
-        ${list.map(c => `<div class="fz-tr${c.id === f.id ? ' me' : ''}${c.tg !== tg ? ' off' : ''}"><div class="nm">${img(c.g.ic, 's')}<em class="tqc">${c.tg ? T(c.tg) : ''}</em><span>${esc(c.g.ko || c.g.en)}</span></div><div class="br"><b style="left:${X(c.bt[0])}%;width:${(X(c.bt[1]) - X(c.bt[0])).toFixed(2)}%">${c.id === f.id ? `<em${+X(c.bt[1]) > 70 ? ' class="l"' : ''}>${c.bt[0]}~${c.bt[1]}초</em>` : ''}</b></div><div class="pc"><span style="width:${Math.min(100, c.pc * 2.5)}%"></span><small>${c.pc}%</small></div></div>`).join('')}</div>
+      const tf = FB.get(+tid);
+      return `<div class="fz-tlh"><b>${head || '같은 미끼로 함께 무는 물고기'}</b><small>입질 시간 · 이 미끼 비율</small></div>
+        <div class="fz-tlw"><div class="fz-zl"><span style="left:${X(A / 2)}%">무시</span><span class="c" style="left:${X((A + B) / 2)}%">챈다</span><span class="g" style="left:${X((B + MX) / 2)}%">거두기</span></div>
+        <div class="fz-tlb"><div class="fz-zn"><i class="z0" style="left:0;width:${X(A)}%"></i><i class="z1" style="left:${X(A)}%;width:${(X(B) - X(A)).toFixed(2)}%"></i><i class="z2" style="left:${X(B)}%;right:0"></i></div>
+        ${list.map(c => `<div class="fz-tr${c.id === +tid ? ' me' : ''}${c.tg !== tq ? ' off' : ''}"><div class="nm">${img(c.g.ic, 's')}<em class="tqc">${c.tg ? T(c.tg) : ''}</em><span>${esc(c.g.ko || c.g.en)}</span></div><div class="br"><b style="left:${X(c.bt[0])}%;width:${(X(c.bt[1]) - X(c.bt[0])).toFixed(2)}%">${c.id === +tid ? `<em${+X(c.bt[1]) > 70 ? ' class="l"' : ''}>${c.bt[0]}~${c.bt[1]}초</em>` : ''}</b></div><div class="pc"><span style="width:${Math.min(100, c.pc * 2.5)}%"></span><small>${c.pc}%</small></div></div>`).join('')}</div>
         <div class="fz-ax">${ticks.join('')}</div></div>
-        <div class="fz-src">낚시꾼들이 남긴 기록 기준 · 이 낚시터에서 ${esc(joRo(itKo(bait)))} ${tot.toLocaleString('ko-KR')}번${mine ? '' : ` · 기록에 ${jo(fn, '이', '가')} 없어요`} · 비율은 시간·날씨 상관없이 전체 평균${f.s.some(limS) ? `이라, ${fn} 시간대에는 실제로 더 자주 물어요` : '이에요'}.</div>`;
-    } else if (bait != null && BT) tl = `<div class="fz-src">이 미끼로 낚은 기록이 적어서 경쟁종 표는 생략했어요.</div>`;
+        <div class="fz-src">낚시꾼들이 남긴 기록 기준 · 이 낚시터에서 ${esc(joRo(itKo(bt0)))} ${rw[0].toLocaleString('ko-KR')}번${mn ? '' : ` · 기록에 ${jo(tn, '이', '가')} 없어요`} · 비율은 시간·날씨 상관없이 전체 평균${tf && tf.s.some(limS) ? `이라, ${tn} 시간대에는 실제로 더 자주 물어요` : '이에요'}.</div>`;
+    };
+    let tl = '';
+    const many = ch.length > 1;
+    for (let i = 1; i < ch.length; i++) {
+      const g = FB.get(+ch[i]), sx = g && g.s.find(x => x.s === s.s);
+      if (g && sx && sx.bt) tl += mkTL(ch[i], ch[i - 1], sx.tg, sx.bt[0], sx.bt[1], `${i}단계 · ${esc(joRo(itKo(ch[i - 1])))} 생미끼 ${esc(itKo(ch[i]))} 낚기`);
+    }
+    tl += mkTL(f.id, bait, tg, a, b, many ? `${ch.length}단계 · ${esc(joRo(itKo(bait)))} ${fn} 낚기` : '');
     return `<section class="fz-st" aria-label="이렇게 노리세요"><h3>🎯 이렇게 노리세요</h3><div class="fz-hero"><small>한 줄 요약</small><div>${hero}</div></div><ol class="fz-sts">${st.map(x => `<li><span>${x}</span></li>`).join('')}</ol>${tl}</section>`;
   }
   const limS = s => !!(s.t || (s.w && s.w.length) || (s.pw && s.pw.length));
