@@ -65,7 +65,7 @@
 .jgc .cr .l2 .rd.g{background:#e7f7ee;color:#15784a}
 .jgc .cr .l3{font-size:12px;line-height:16px;color:#8a87a3}.jgc .cr .l3 b{color:#5d5a78;font-weight:700}
 .jgc .cr .ac{display:flex;align-items:center;gap:6px}
-.jgc .cr .dt{grid-column:2/-1}.jgc .cr .dt:not(:empty){margin-top:12px}.jgc .cr .dt:empty{display:none}.jgc .cl.card{padding:4px 0!important}.jgc .cl>.cr{margin:0!important}
+.jgc .cr .dt{grid-column:2/-1;display:grid;grid-template-rows:0fr;margin-top:0;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1),margin-top .4s cubic-bezier(.2,.8,.2,1)}.jgc .cr .dt.op{grid-template-rows:1fr;margin-top:12px}.jgc .cr .dti{overflow:hidden;min-height:0}.jgc .cr .bigm .map{max-width:560px;margin:0;box-shadow:0 10px 30px -14px rgba(40,30,90,.45)}.jgc .cr.ck{cursor:pointer;transition:background .15s}.jgc .cr.ck:hover{background:#faf8ff}.jgc .cr.ck.fill:hover{background:#f6f3ff}.jgc .cr .mb .cv{display:inline-block;width:6px;height:6px;margin-left:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .3s}.jgc .cr.opn .mb .cv{transform:translateY(1px) rotate(225deg)}@media(prefers-reduced-motion:reduce){.jgc .cr .dt,.jgc .cr .mb .cv{transition:none}}.jgc .cl.card{padding:4px 0!important}.jgc .cl>.cr{margin:0!important}
 .jgc .cr.fill{background:#fbfaff}
 .jgc .emp.sm{margin-bottom:14px}
 @media(max-width:560px){.jgc .cr{grid-template-columns:76px minmax(0,1fr);column-gap:10px;padding:12px 10px}.jgc .cr::before{left:37px}.jgc .cr .tm b{min-width:60px;font-size:14px}.jgc .cr .tm span{display:none}.jgc .cr .ac{grid-column:2;margin-top:8px}.jgc .cr .dt{grid-column:1/-1}.jgc .cr .l1 .zn{margin-left:0}}
@@ -118,7 +118,7 @@
 .jgc .co{font-variant-numeric:tabular-nums}
 .jgc .or{display:block;margin-top:2px}
 .jgc .ra{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:auto;padding-top:12px}
-.jgc .mb{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:33px;padding:1px 14px 0;line-height:1;border-radius:999px;background:#efeaff;color:#4b3bd6;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.jgc .mb{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:33px;padding:2.5px 14px 0;line-height:1;border-radius:999px;background:#efeaff;color:#4b3bd6;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
 .jgc .mb:hover{background:#e4dcff}.jgc .mb:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jgc .mb svg{flex:none;margin-top:-1px}
 .jgc .tw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
@@ -300,15 +300,17 @@
     const when = x.fill ? `~ ${hm(x.until)}` : on ? `${dur(x.w.b - now)} 남음` : `${dur(x.st - now)} 뒤`;
     const what = src ? `${img(it(src).icon, 's')}<b>${esc(it(src).ko)}</b>${it(src).c ? '<small>수집품</small>' : ''}<i class="cw" aria-hidden="true">→</i><span class="rd">정제</span><i class="cw" aria-hidden="true">→</i>${img(it(tgt).icon, 's')}<b>${esc(it(tgt).ko)}</b>` : `${img(it(tgt).icon, 's')}<b>${esc(it(tgt).ko)}</b><span class="rd g">바로 캐기</span>`;
     const kd = n.kind && KIND[n.kind] ? KIND[n.kind][0] : x.fill ? '언제나' : '시간제';
-    return `<li class="cr${on ? ' on' : ''}${x.fill ? ' fill' : ''}">
+    return `<li class="cr ck${on ? ' on' : ''}${x.fill ? ' fill' : ''}${op ? ' opn' : ''}" data-det="${key}">
       <div class="tm"${x.fill ? '' : ` data-cst="${x.st}" data-cwb="${x.w.b}"`}><b>${on ? '지금' : hm(x.st)}</b><span>에오르제아 ${etHm(x.st)}</span><em>${when}</em></div>
       <div class="mn"><div class="l1"><span class="pl ${n.job}">${JOB[n.job]}</span><span class="pl ${n.kind || 'n'}">${kd}</span><span class="pl">Lv ${n.lv}</span><b class="zn">${esc(z.ko)}</b><span class="nn">${esc(n.name || '')} <span class="co">(${fmt(n.x)}, ${fmt(n.y)})</span></span></div>
         <div class="l2">${what}</div>${ae ? `<div class="l3">에테라이트 <b>${esc(ae.ko)}</b>${x.fill ? ' · 시간제가 없는 동안 캐기' : ''}</div>` : x.fill ? '<div class="l3">시간제가 없는 동안 캐기</div>' : ''}</div>
-      <div class="ac">${C.alarm && n.t && canOpen(id) ? bellHtml(id) : ''}<button type="button" class="mb" data-det="${key}" aria-expanded="${op}">${op ? '접기' : '자세히'}</button></div>
-      <div class="dt" data-detbox="${key}">${op ? detHtml(o, key) : ''}</div></li>`;
+      <div class="ac">${C.alarm && n.t && canOpen(id) ? bellHtml(id) : ''}<button type="button" class="mb" data-det="${key}" aria-expanded="${op}">${op ? '접기' : '지도'}<i class="cv" aria-hidden="true"></i></button></div>
+      <div class="dt${op ? ' op' : ''}" data-detbox="${key}"><div class="dti">${op ? detHtml(o, key) : ''}</div></div></li>`;
   }
+  // 줄을 누르면 펼쳐지는 칸: 지도만 크게 (지도가 없는 곳은 예전처럼 순서 안내)
   function detHtml(o, key) {
     const z = D.zones[D.nodes[o[1]].z] || {};
+    if (z.map) return `<div class="bigm">${mapHtml(o[1])}</div>`;
     return `<ol class="sp">${stepsFor(o).map((s, j) => `<li><span class="no" aria-hidden="true">${j + 1}</span><div>${s}</div></li>`).join('')}</ol>${canOpen(o[1]) ? `<div class="ra"><button type="button" class="mb" data-open="${o[1]}">${PIN}큰 지도에서 보기</button></div>` : ''}${z.map ? mapHtml(o[1]) : ''}`;
   }
   function cardHtml(o, i, now, x) {
@@ -381,11 +383,17 @@
     }
     const op = t.closest('[data-open]'); if (op) { C.openNode(+op.dataset.open); return; }
     const dt = t.closest('[data-det]');
-    if (dt) {
-      const key = dt.dataset.det, box = body.querySelector(`[data-detbox="${key}"]`), on = !OPEN.has(key), x = curCS[+key.slice(1).split(':')[0]];
+    // 줄 아무 데나 눌러도 펼침 (알람 버튼 · 펼친 지도 안은 빼고)
+    if (dt && !(t.closest('.dt') || (t.closest('button,a,input,select') && !t.closest('button[data-det]')))) {
+      const key = dt.dataset.det, li = dt.closest('.cr') || dt, box = li.querySelector('.dt'), in_ = box && box.firstElementChild, on = !OPEN.has(key), x = curCS[+key.slice(1).split(':')[0]];
+      if (!box || !in_) return;
       if (on) OPEN.add(key); else OPEN.delete(key);
-      dt.setAttribute('aria-expanded', on); dt.textContent = on ? '접기' : '자세히';
-      box.innerHTML = on && x ? detHtml(x.o, key) : ''; if (on) wireMaps(box); return;
+      const bt = li.querySelector('button[data-det]'); if (bt) { bt.setAttribute('aria-expanded', on); bt.firstChild.textContent = on ? '접기' : '지도'; }
+      li.classList.toggle('opn', on);
+      clearTimeout(box._t);
+      if (on) { if (x) in_.innerHTML = detHtml(x.o, key); wireMaps(box); void box.offsetHeight; box.classList.add('op'); }
+      else { box.classList.remove('op'); box._t = setTimeout(() => { if (!box.classList.contains('op')) in_.innerHTML = ''; }, RM() ? 0 : 420); }
+      return;
     }
     const mb = t.closest('[data-map]');
     if (mb) {
