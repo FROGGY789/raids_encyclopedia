@@ -374,13 +374,13 @@ const routes = {
     const u = await auth(env, req), P = effective(u, await matrix(env));
     if (P['market.fc'] === 'h') return { fc: null, off: true };
     const F = (await fcsOf(env)).find(f => f.members.includes(u.id));
-    const myRet = cleanRet(parseJ(u.prefs, {}).ret), myItems = cleanItems(parseJ(u.prefs, {}).fi);
-    if (!F) return { fc: null, ret: myRet, items: myItems };
-    const ids = F.members; if (!ids.length) return { fc: { id: F.id, name: F.name, members: [] }, ret: myRet, items: myItems };
+    const myRet = cleanRet(parseJ(u.prefs, {}).ret), myItems = cleanItems(parseJ(u.prefs, {}).fi), mySell = cleanItems(parseJ(u.prefs, {}).fs);
+    if (!F) return { fc: null, ret: myRet, items: myItems, sell: mySell };
+    const ids = F.members; if (!ids.length) return { fc: { id: F.id, name: F.name, members: [] }, ret: myRet, items: myItems, sell: mySell };
     const r = await env.DB.prepare(`SELECT id, nick, server, prefs, status FROM users WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
-    const members = (r.results || []).filter(x => x.status === 'active').map(x => ({ nick: x.nick, server: x.server, me: x.id === u.id ? 1 : 0, ret: cleanRet(parseJ(x.prefs, {}).ret), items: cleanItems(parseJ(x.prefs, {}).fi) }));
+    const members = (r.results || []).filter(x => x.status === 'active').map(x => ({ nick: x.nick, server: x.server, me: x.id === u.id ? 1 : 0, ret: cleanRet(parseJ(x.prefs, {}).ret), items: cleanItems(parseJ(x.prefs, {}).fi), sell: cleanItems(parseJ(x.prefs, {}).fs) }));
     members.sort((a, b) => b.me - a.me || a.nick.localeCompare(b.nick, 'ko'));
-    return { fc: { id: F.id, name: F.name, members }, ret: myRet, items: myItems };
+    return { fc: { id: F.id, name: F.name, members }, ret: myRet, items: myItems, sell: mySell };
   },
   // 내 집사(ret) · 부대 매장에서 확인할 내 목록 템 번호(items: 즐겨찾기 · 트래킹 · 장바구니) — 보낸 것만 바꿈
   'PUT /api/fc/me': async (env, req) => {
@@ -389,8 +389,9 @@ const routes = {
     const j = await body(req), p = parseJ(u.prefs, {});
     if (j.ret !== undefined) p.ret = cleanRet(j.ret);
     if (j.items !== undefined) p.fi = cleanItems(j.items);
+    if (j.sell !== undefined) p.fs = cleanItems(j.sell); // 🏠 내가 파는 템 (부대원에게 공유)
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
-    return { ret: cleanRet(p.ret), items: cleanItems(p.fi) };
+    return { ret: cleanRet(p.ret), items: cleanItems(p.fi), sell: cleanItems(p.fs) };
   },
   /* ----- 관리 ----- */
   'GET /api/admin/fcs': async (env, req) => { await adminOf(env, req); return { fcs: await fcsOf(env) }; },

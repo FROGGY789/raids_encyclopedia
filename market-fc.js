@@ -41,6 +41,7 @@
     rd('jamkeon.mkt.track').forEach(o => { if (+o.id) s.add(+o.id % HQ_OFF); });
     rd('jamkeon.mkt.fav').forEach(o => { const i = o.rid != null ? +o.item : +o.id; if (i) s.add(i % HQ_OFF); });
     rd('jamkeon.mkt.cart').forEach(o => { const i = +o.item || +o.id; if (i) s.add(i % HQ_OFF); });
+    (st && st.sell || []).forEach(i => s.add(+i));
     return [...s].slice(0, 300);
   }
   let syT = 0;
@@ -83,14 +84,38 @@
   function sellers(id) {
     const c = cache.get(+id % HQ_OFF); if (!c) return null;
     const mine = c.L.filter(o => o.fc && o.fc.me), mates = c.L.filter(o => o.fc && !o.fc.me);
-    const nicks = [...new Set(mates.map(o => o.fc.nick))];
-    return { L: c.L, low: c.L[0] || null, mine, mates, nicks };
+    const reg = regOf(id), nicks = [...new Set(mates.map(o => o.fc.nick).concat(reg))];
+    return { L: c.L, low: c.L[0] || null, mine, mates, nicks, reg, meReg: isSell(id) };
   }
+
+  /* ---------- 🏠 내가 파는 템 (직접 등록 · 부대원에게 공유) ---------- */
+  const isSell = id => !!(st && (st.sell || []).includes(+id % HQ_OFF));
+  // 부대원(나 빼고)이 「판매 중」으로 등록한 템 → 닉네임들
+  const regOf = id => ((st && st.fc && st.fc.members) || []).filter(m => !m.me && (m.sell || []).includes(+id % HQ_OFF)).map(m => m.nick);
+  function sellBtn(id) {
+    id = +id % HQ_OFF; if (!id || !on() || !canW()) return '';
+    const v = isSell(id);
+    return `<button type="button" class="fsb${v ? ' on' : ''}" data-fsell="${id}" aria-pressed="${v}" title="부대원에게 「내가 파는 템」으로 보여요">🏠 ${v ? '판매 등록됨' : '내가 파는 템'}</button>`;
+  }
+  let sellBusy = false;
+  async function toggleSell(id) {
+    if (sellBusy || !on() || !canW()) return; sellBusy = true;
+    const cur = (st.sell || []).slice(), v = !cur.includes(id), next = v ? cur.concat(id) : cur.filter(x => x !== id);
+    st.sell = next; paintSell(id);
+    try {
+      const r = await AU().fcSave({ sell: next }); st.sell = r.sell || next;
+      const m = (st.fc.members || []).find(x => x.me); if (m) m.sell = st.sell;
+      if (A) A.toast(v ? '🏠 내가 파는 템으로 등록했어요 · 부대원에게 보여요' : '🏠 판매 등록을 뺐어요');
+    } catch (e) { st.sell = cur; if (A) A.toast(e.message); }
+    sellBusy = false; paintSell(id);
+  }
+  function paintSell(id) { document.querySelectorAll(`[data-fsell="${id}"]`).forEach(b => { const v = isSell(id); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); b.textContent = '🏠 ' + (v ? '판매 등록됨' : '내가 파는 템'); }); }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fsell]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toggleSell(+b.dataset.fsell); }, true);
 
   /* ---------- 배지 (다른 탭에서도 씀) ---------- */
   function badge(s) {
-    if (!s || (!s.mine.length && !s.nicks.length)) return '';
-    if (s.mine.length && !s.nicks.length) return '<span class="fcb me">🏠 내 매물</span>';
+    if (!s || (!s.mine.length && !s.meReg && !s.nicks.length)) return '';
+    if ((s.mine.length || s.meReg) && !s.nicks.length) return '<span class="fcb me">🏠 내 매물</span>';
     if (s.nicks.length === 1) return `<span class="fcb">🏠 ${esc(s.nicks[0])} 판매 중</span>`;
     return `<span class="fcb">🏠 부대원 ${s.nicks.length}명 판매 중</span>`;
   }
@@ -101,6 +126,8 @@
     el.textContent = `
 .fcb{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;padding:1.5px 9px 0;border-radius:999px;background:#7c5cff;color:#fff;font-size:11.5px;font-weight:800;line-height:1;white-space:nowrap;word-break:keep-all;vertical-align:middle}
 .fcb.me{background:#efeaff;color:#5b3fd9;box-shadow:inset 0 0 0 1px #d6cbff}
+.fsb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:1.5px 12px 0;border-radius:999px;border:1px solid #d6cbff;background:#f6f3ff;color:#5b3fd9;font-size:13px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;flex:none}
+.fsb:hover{background:#ece6ff}.fsb.on{background:#7c5cff;border-color:#7c5cff;color:#fff}.fsb:focus-visible{outline:2px solid #4b3bd6;outline-offset:1px}
 .fcw{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#f1edff;color:#3d2d9c;font-size:13px;font-weight:700;line-height:1.45;margin:0 0 10px}
 .fcw i{font-style:normal;font-size:16px;flex:none}
 .mkf{--fc:#7c5cff;--fcb:#f1edff;--line:#e7e4ef;--sub:#6f6c78;--up:#1f9d55;--dn:#e5484d}
@@ -135,11 +162,11 @@
 .mkf .st .pr{text-align:right;font-weight:800;font-size:14.5px;white-space:nowrap;font-variant-numeric:tabular-nums}.mkf .st .pr small{display:block;font-weight:500;color:var(--sub);font-size:11.5px}
 .mkf .st .ps{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .mkf .pill{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:1.5px 10px 0;border-radius:999px;font-size:12px;font-weight:800;line-height:1;white-space:nowrap}
-.mkf .pill.lo{background:#e3f6eb;color:var(--up)}.mkf .pill.un{background:#fde7e7;color:var(--dn)}.mkf .pill.dup{background:#fff1d6;color:#a06a00}
+.mkf .pill.reg{background:#efeaff;color:#5b3fd9}.mkf .pill.lo{background:#e3f6eb;color:var(--up)}.mkf .pill.un{background:#fde7e7;color:var(--dn)}.mkf .pill.dup{background:#fff1d6;color:#a06a00}
 .mkf .empty{padding:18px;text-align:center;color:var(--sub);font-size:13.5px;line-height:1.6}
 .mkf .note{font-size:12px;color:var(--sub);margin:12px 0 0;line-height:1.55}
 @media(max-width:760px){.mkf .g2{grid-template-columns:1fr}.mkf .st{grid-template-columns:36px minmax(0,1fr) auto}.mkf .st .ps{grid-column:2/-1;justify-content:flex-start}.mkf .st .ic,.mkf .st .ic img{width:36px;height:36px}}
-@media(prefers-color-scheme:dark){.fcb.me{background:#2c2550;color:#cfc3ff;box-shadow:inset 0 0 0 1px #4a3d8a}.fcw{background:#262040;color:#cfc3ff}
+@media(prefers-color-scheme:dark){.fsb{background:#262040;border-color:#4a3d8a;color:#cfc3ff}.fsb:hover{background:#2f2850}.fsb.on{background:#7c5cff;color:#fff}.mkf .pill.reg{background:#2c2550;color:#cfc3ff}.fcb.me{background:#2c2550;color:#cfc3ff;box-shadow:inset 0 0 0 1px #4a3d8a}.fcw{background:#262040;color:#cfc3ff}
 .mkf{--fcb:#262040;--line:#34303f;--sub:#a29db0}.mkf .fch{background:var(--fcb)}.mkf .mem span{background:#1d1b24;border-color:#4a3d8a}.mkf .rrow input,.mkf .rrow select{background:#1d1b24}.mkf .rrow button{background:#1d1b24}.mkf .rbar .sv{background:#7c5cff}
 .mkf .sum div{background:#211f29}.mkf .st{border-color:#2b2834}.mkf .st:hover{background:#221f2b}.mkf .st .ic{background:#2a2733}.mkf .pill.lo{background:#173826}.mkf .pill.un{background:#3d1f22}.mkf .pill.dup{background:#3a2e14;color:#e8b64a}}`;
     document.head.appendChild(el);
@@ -193,7 +220,7 @@
       return;
     }
     const F = st.fc, members = F.members || [];
-    const ids = [...new Set([].concat(myIds(), ...members.map(m => m.items || [])))];
+    const ids = [...new Set([].concat(myIds(), ...members.map(m => (m.items || []).concat(m.sell || []))))];
     host.innerHTML = `<div class="mkf"><div class="g2">
       <div class="card"><h3>우리 부대</h3><p class="s">같은 부대 사람끼리 누가 무엇을 팔고 있는지 서로 보여요.</p>
         <div class="fch"><span aria-hidden="true">🏠</span><div><b>${esc(F.name)}</b><br><small>부대원 ${members.length}명 · 찾아보는 템 ${ids.length}개</small></div></div>
@@ -209,18 +236,18 @@
     drawStore(box, ids);
   }
   function drawStore(box, ids) {
-    const rows = ids.map(id => { const s = sellers(id); return s && (s.mine.length || s.mates.length) ? { id, s } : null; }).filter(Boolean).map(({ id, s }) => {
-      const myMin = s.mine.length ? s.mine[0].p : null, low = s.low.p;
-      return { id, s, myMin, low, lowest: myMin != null && myMin <= low, under: myMin != null ? myMin - low : 0, dup: s.mine.length > 0 && s.nicks.length > 0, n: names.get(id) || '#' + id };
+    const rows = ids.map(id => { const s = sellers(id); return s && (s.mine.length || s.mates.length || s.reg.length || s.meReg) ? { id, s } : null; }).filter(Boolean).map(({ id, s }) => {
+      const myMin = s.mine.length ? s.mine[0].p : null, low = s.low ? s.low.p : null;
+      return { id, s, myMin, low, lowest: myMin != null && low != null && myMin <= low, under: myMin != null ? myMin - low : 0, dup: s.mine.length > 0 && s.nicks.length > 0, n: names.get(id) || '#' + id };
     });
     const nMine = rows.filter(r => r.myMin != null), cnt = { lo: nMine.filter(r => r.lowest).length, un: nMine.filter(r => !r.lowest).length, dup: rows.filter(r => r.dup || r.s.nicks.length > 1).length };
     const F = { all: () => true, un: r => r.myMin != null && !r.lowest, dup: r => r.dup || r.s.nicks.length > 1, me: r => r.myMin != null };
     const list = rows.filter(F[ui.f] || F.all).sort((a, b) => (b.myMin != null) - (a.myMin != null) || (a.lowest - b.lowest) || a.n.localeCompare(b.n, 'ko'));
-    const pills = r => [r.myMin != null ? (r.lowest ? '<span class="pill lo">최저가</span>' : `<span class="pill un">${gil(r.under)}길 밀림</span>`) : '', (r.dup || r.s.nicks.length > 1) ? '<span class="pill dup">부대원끼리 겹침</span>' : '', r.s.nicks.length ? badge({ mine: [], nicks: r.s.nicks }) : ''].join('');
-    const sub = r => { const by = new Map(); r.s.mine.concat(r.s.mates).forEach(o => { const k = (o.fc.me ? '나' : o.fc.nick) + ' · ' + o.wn; by.set(k, (by.get(k) || 0) + o.q); }); return [...by].map(([k, q]) => `${k} ${gil(q)}개`).join(' · '); };
+    const pills = r => [r.myMin != null ? (r.lowest ? '<span class="pill lo">최저가</span>' : `<span class="pill un">${gil(r.under)}길 밀림</span>`) : '', (r.dup || r.s.nicks.length > 1) ? '<span class="pill dup">부대원끼리 겹침</span>' : '', r.myMin == null && r.s.meReg ? '<span class="pill reg">🏠 판매 등록 · 매물 아직 안 잡힘</span>' : '', r.s.nicks.length ? badge({ mine: [], nicks: r.s.nicks }) : ''].join('');
+    const sub = r => { const by = new Map(); r.s.mine.concat(r.s.mates).forEach(o => { const k = (o.fc.me ? '나' : o.fc.nick) + ' · ' + o.wn; by.set(k, (by.get(k) || 0) + o.q); }); const seen = new Set(r.s.mates.map(o => o.fc.nick)); return [...by].map(([k, q]) => `${k} ${gil(q)}개`).concat(r.s.reg.filter(n => !seen.has(n)).map(n => `${n} 판매 등록`)).join(' · ') || '판매 등록 · 매물 아직 안 잡힘'; };
     box.innerHTML = `<div class="sum"><div><b>${nMine.length}</b><small>내가 파는 템</small></div><div class="lo"><b>${cnt.lo}</b><small>최저가</small></div><div class="un"><b>${cnt.un}</b><small>밀림</small></div></div>
       <div class="fil" role="group" aria-label="보기">${[['all', '전체'], ['un', '밀린 것만'], ['dup', '부대원끼리 겹침'], ['me', '내 것만']].map(([k, t]) => `<button type="button" data-ff="${k}" class="${ui.f === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-      ${list.map(r => `<div class="st" data-fid="${r.id}" role="button" tabindex="0"><span class="ic">${A.icon(r.id, '📦')}</span><span class="nm"><b>${esc(r.n)}</b><small>${esc(sub(r))}</small></span><span class="pr">${gil(r.myMin != null ? r.myMin : r.s.mates[0].p)}<small>최저 ${gil(r.low)}</small></span><span class="ps">${pills(r)}</span></div>`).join('') || `<div class="empty">${rows.length ? '이 보기에 맞는 템이 없어요' : '지금 부대원이 올려 둔 매물이 없어요'}</div>`}
+      ${list.map(r => `<div class="st" data-fid="${r.id}" role="button" tabindex="0"><span class="ic">${A.icon(r.id, '📦')}</span><span class="nm"><b>${esc(r.n)}</b><small>${esc(sub(r))}</small></span><span class="pr">${gil(r.myMin != null ? r.myMin : r.s.mates.length ? r.s.mates[0].p : null)}<small>최저 ${gil(r.low)}</small></span><span class="ps">${pills(r)}</span></div>`).join('') || `<div class="empty">${rows.length ? '이 보기에 맞는 템이 없어요' : '지금 부대원이 올려 둔 매물이 없어요'}</div>`}
       <p class="note">아무도 안 파는 템 ${ids.length - rows.length}개는 숨겼어요. 줄을 누르면 시세 검색으로 가요. 매물은 5분마다 새로 받아요.</p>`;
     box.querySelectorAll('[data-ff]').forEach(b => b.addEventListener('click', () => { ui.f = b.dataset.ff; saveUi(); drawStore(box, ids); }));
     const open = el => A.go('price', { id: +el.dataset.fid, n: names.get(+el.dataset.fid) || '' });
@@ -229,7 +256,7 @@
 
   window.JamMarketFC = {
     init(api) { A = api; css(); return load(!on()).then(s => { if (on()) syncItems(); return s; }); },
-    load, on, who, sellers, badge, fetch: fetchL, canW,
+    load, on, who, sellers, badge, fetch: fetchL, canW, sellBtn, isSell,
     mount(el, api) { A = api; css(); host = el; el.innerHTML = '<div class="card msg">부대 정보 받는 중…</div>'; load(true).then(draw); }
   };
 })();
