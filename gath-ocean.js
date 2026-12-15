@@ -663,6 +663,10 @@
     const drop = pl.s.filter(r => r.f && !isTj(r) && !need.has(+r.f) && !(r.m || +r.b === X));
     const needR = B0 && B0.in ? B0.in.f.map(([id, n]) => { const r = pl.s.find(x => +x.f === +id) || { f: +id, b: F(id).b, t: F(id).t, k: 'h', a: (NBT[id] || [])[0], z: (NBT[id] || [])[1] }; return { r, n }; }).sort((a, b) => (+a.r.b === X ? 0 : 1) - (+b.r.b === X ? 0 : 1)) : [];
     if (!X && needR.length && !needR[0].r.m) X = +needR[0].r.b;
+    if (B0 && B0.jb && tjOne && !tjOne.m && (!spT.length || X === +tjOne.b)) {
+      X = +tjOne.b;
+      needR.forEach(o => { const j = B0.jb[o.r.f] || B0.jb[String(o.r.f)]; if (j) o.r = Object.assign({}, o.r, { b: X, m: 0, a: j[0], z: j[1] }); });
+    }
     const step = (no, cls, title, bait, body) => `<li class="st ${cls}"><div class="sb"><div class="sh"><b>${title}</b>${bait || ''}</div>${body}</div></li>`;
     let no = 0; const steps = [], pre = [];
     pre.push(step(++no, 'pre', '해류 부르기', '', trg.map(r => lnHtml(r, { bait: +r.b !== tb ? bChip(r.b, r.m) : '' })).join('') || '<div class="ln"><span class="fn"><b>평소 물고기 낚으며 해류 기다리기</b></span></div>'));
