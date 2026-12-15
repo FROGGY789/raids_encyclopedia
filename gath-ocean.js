@@ -26,7 +26,7 @@
   const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KEY = 'jamkeon.gath.ocean';
-  const H2 = 7200000, WIN = 900000, LEAD = 5, MIN = 60000, AID = 3000000;
+  const H2 = 7200000, WIN = 900000, LEAD = 5, MIN = 60000, AID = 3000000, SAIL = 25 * MIN; // SAIL: 출항 뒤 항해(낚시터 3곳) 동안은 그 배를 계속 보여줌
   const TOD = [['낮', 'day', '☀'], ['해질녘', 'sun', '🌇'], ['밤', 'nit', '🌙']];
   const LN = { i: ['근해 항로', '림사 로민사'], r: ['원양 항로', '쿠가네'] };
   const ACT_S = { d: '이중', t: '삼중', l: '낚지 않음', h: '' };
@@ -499,7 +499,8 @@
   }
 
   /* ---------- 시간표 ---------- */
-  const curSlot = now => { const s = Math.floor(now / H2); return now - s * H2 < WIN ? s : s + 1; };
+  const curSlot = now => { const s = Math.floor(now / H2); return now - s * H2 < WIN + SAIL ? s : s + 1; };
+  const phase = (c0, now) => now < c0 * H2 ? 0 : now < c0 * H2 + WIN ? 1 : 2;
   const routeOf = (slot, ln) => { const P = D.P[ln], i = ((slot + 136) % 144 + 144) % 144; return P[i]; };
   const two = n => String(n).padStart(2, '0');
   const hm = ms => { const d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); };
@@ -695,9 +696,10 @@
     return `<button type="button" class="db${on ? ' on' : ''}" data-galarm="ocean" data-oal="${v.slot}" aria-pressed="${on}" title="${on ? '알람을 걸어 뒀어요 · 누르면 지워요' : '승선 접수 5분 전에 알려 드려요'}">${BELL(on)}<span>${on ? `${hm(at)} 알람 걸림` : `${hm(at)}에 알림`}</span></button>`;
   }
   function depHtml(v, now, auto) {
-    const st = v.start, open = now >= st && now < st + WIN;
+    const st = v.start, open = now >= st && now < st + WIN, sail = now >= st + WIN && now < st + WIN + SAIL;
     let k, cd;
-    if (open) { k = `<b>지금 탈 수 있어요</b> · ${durM(st + WIN - now)} 남음`; cd = `<span class="cd go" data-ocd>출항 ${hm(st + WIN)} · ${dur(st + WIN - now)} 남음</span>`; }
+    if (sail) { k = `<b>지금 항해 중</b> · ${hm(st + WIN)} 출항`; cd = `<span class="cd go" data-ocd>${dur(st + WIN + SAIL - now)} 뒤 ${hm(st + H2)} 배로 넘어가요</span>`; }
+    else if (open) { k = `<b>지금 탈 수 있어요</b> · ${durM(st + WIN - now)} 남음`; cd = `<span class="cd go" data-ocd>출항 ${hm(st + WIN)} · ${dur(st + WIN - now)} 남음</span>`; }
     else {
       const prev = st - H2;
       k = auto ? `다음 출항${now >= prev + WIN && now < st ? ` · ${new Date(prev).getHours()}시 배는 이미 떠났어요` : ''}` : `고른 배${dayTag(st, now) ? ' · ' + dayTag(st, now) : ''}`;
@@ -785,7 +787,7 @@
     const now = Date.now(), c0 = curSlot(now);
     if (S.sel != null && S.sel < c0) S.sel = null;
     const auto = S.sel == null, v = voyage(auto ? c0 : S.sel, S.ln);
-    sig = c0 + ':' + (now >= c0 * H2 ? 1 : 0);
+    sig = c0 + ':' + phase(c0, now);
     body.parentElement.classList.toggle('lnr', S.ln === 'r');
     body.innerHTML = `<div class="hero">${depHtml(v, now, auto)}${briefHtml(v)}</div>
       <div class="rounds">${v.R[3].map(([s, t], i) => roundHtml(s, t, i, v.ln)).join('')}</div>
@@ -803,10 +805,10 @@
   // 1초마다: 남은 시간 글자만 · 배가 바뀌면(접수 시작 · 출항) 다시 그림
   function upd() {
     if (!root || !D || !cur) return;
-    const now = Date.now(), c0 = curSlot(now), s2 = c0 + ':' + (now >= c0 * H2 ? 1 : 0);
+    const now = Date.now(), c0 = curSlot(now), s2 = c0 + ':' + phase(c0, now);
     if (s2 !== sig) { const y = host.scrollTop; draw(false); host.scrollTop = y; return; }
     const st = cur.start, el = body.querySelector('[data-ocd]'); if (!el) return;
-    const open = now >= st && now < st + WIN, t = open ? `출항 ${hm(st + WIN)} · ${dur(st + WIN - now)} 남음` : `승선까지 ${dur(st - now)}`;
+    const open = now >= st && now < st + WIN, sail = now >= st + WIN && now < st + WIN + SAIL, t = sail ? `${dur(st + WIN + SAIL - now)} 뒤 ${hm(st + H2)} 배로 넘어가요` : open ? `출항 ${hm(st + WIN)} · ${dur(st + WIN - now)} 남음` : `승선까지 ${dur(st - now)}`;
     if (el.textContent !== t) el.textContent = t;
     if (open) { const k = body.querySelector('[data-ok]'), h = `<b>지금 탈 수 있어요</b> · ${durM(st + WIN - now)} 남음`; if (k && k.innerHTML !== h) k.innerHTML = h; }
     const ac = body.querySelector('[data-oacts]'); if (ac && !!ac.querySelector('[data-oal]') !== !!alarmBtn(cur, now)) syncAlarm();
