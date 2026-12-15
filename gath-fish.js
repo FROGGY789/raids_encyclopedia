@@ -63,6 +63,29 @@
     const st = [];
     if (s.pr) st.push(`${s.pr.map(([id, n]) => `<span class="fz-sc">${img(itIc(id), 's')}${esc(itKo(id))}</span> <b>${n}마리</b>`).join(' · ')} 먼저 낚기 → <b>예감</b>이 뜨면 시작`);
     if (ch.length) st.push(ch.length > 1 ? `${ch.map((id, i) => `<span class="fz-sc">${img(itIc(id), 's')}${esc(itKo(id))}</span>`).join('<span class="fz-ar">→</span>')} <span class="fz-mu">마지막 물고기로 생미끼</span>` : `<span class="fz-sc">${img(itIc(ch[0]), 's')}${esc(itKo(ch[0]))}</span> 끼우고 던지기`);
+    // 생미끼 물고기 낚는 요령: 체인 중간 물고기마다 (이 낚시터 · 앞 미끼 기준)
+    for (let i = 1; i < ch.length; i++) {
+      const mid = ch[i], prev = ch[i - 1], g = FB.get(+mid), sx = g && g.s.find(x => x.s === s.s);
+      if (!g || !sx) continue;
+      const mn = esc(g.ko || g.en), mr = BT && BT[s.s] && BT[s.s][prev], mok = mr && mr[0] >= 30;
+      const mc = mok ? mr[1].map(([id, pc]) => { const h = FB.get(id); const hx = h && h.s.find(x => x.s === s.s); return h && hx ? { id, h, pc, tg: hx.tg, bt: hx.bt } : null; }).filter(Boolean) : [];
+      const me = mc.find(c => c.id === +mid);
+      const ri = [];
+      if (sx.tg && sx.bt) ri.push(`${T(sx.tg)} <b>${sx.bt[0]}~${sx.bt[1]}초</b>에 낚아채기`);
+      else if (sx.tg) ri.push(`${T(sx.tg)}일 때 낚아채기`);
+
+      let tip = '';
+      if (sx.tg && mok) {
+        const ot = [...new Set(mc.filter(c => c.id !== +mid && c.tg && c.tg !== sx.tg).map(c => c.tg))];
+        if (ot.length) tip += ` · ${ot.map(T).join('')}는 무시`;
+        if (sx.bt) {
+          const sm = mc.filter(c => c.id !== +mid && c.tg === sx.tg && c.bt && Math.min(sx.bt[1], c.bt[1]) > Math.max(sx.bt[0], c.bt[0]));
+          if (!sm.length) tip += ` · 이 입질은 ${jo(mn, '이', '가')} 거의 확실`;
+          else { const le = Math.max(...sm.map(c => c.bt[1])); const fs = Math.min(...sm.map(c => c.bt[0])); tip += (le < sx.bt[1] ? ` · <b>${le}초 넘어</b> 오면 거의 ${mn}` : '') + (fs > sx.bt[0] ? ` · <b>${fs}초 전</b>에 오면 거의 ${mn}` : '') + ` · 같은 입질 ${esc(sm.slice(0, 2).map(c => `${c.h.ko || c.h.en} ${c.bt[0]}~${c.bt[1]}초`).join(', '))}`; }
+        }
+      }
+      st.push(`<b>생미끼 낚기</b><span class="fz-sc">${img(g.ic, 's')}${mn}</span> ${ri.join(' ')}${me ? ` <span class="fz-mu">— ${esc(itKo(prev))} 입질의 ${Math.round(me.pc)}%</span>` : ''}${tip ? `<span class="fz-mu">${tip}</span>` : ''}`);
+    }
     if (tg && ok) {
       const ot = [...new Set(others.filter(c => c.tg && c.tg !== tg).map(c => c.tg))];
       ot.forEach(t => { const nm = others.filter(c => c.tg === t).map(c => c.g.ko || c.g.en); st.push(`${T(t)}는 <b>무시</b> <span class="fz-mu">— 이 미끼에 ${T(t)}는 ${esc(nm.slice(0, 3).join('·'))}${nm.length > 3 ? ' 등' : nm.length === 1 ? '뿐' : ''}</span>`); });
