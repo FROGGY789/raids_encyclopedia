@@ -46,6 +46,8 @@ export const PERMS = [
   { k: 'market.track', p: 'market', t: '재료 트래킹', d: ['v', 'v', 'v'] },
   { k: 'market.favcart', p: 'market', t: '즐겨찾기 · 장바구니', d: ['w', 'w', 'w'] },
   { k: 'market.set', p: 'market', t: '내 설정 (직업 레벨)', d: ['w', 'w', 'w'] },
+  // 부대 함께 팔기 (2026-12 추가) — 저장된 표에 이 키가 없으면 아래 기본값. DB 바꿀 것 없음 (부대 목록은 settings · 내 집사는 prefs.ret)
+  { k: 'market.fc', p: 'market', t: '우리 부대 (함께 팔기 · 집사 등록)', d: ['w', 'w', 'w'] },
   // 채집 도우미 (2026-12 추가) — 저장된 표 · 사람별 칸에 이 키가 없으면 아래 기본값을 씀 (cleanMatrix · baseOf). DB 바꿀 것 없음
   { k: 'gath', g: 1, t: '채집 도우미' },
   { k: 'gath.timed', p: 'gath', t: '시간제 채집 (지금·곧 · 전체 목록 · 즐겨찾기)', d: ['v', 'v', 'v'] },
@@ -182,6 +184,31 @@ async function keysFor(env, ids) { const o = {}; for (const g of ids) { const k 
 const GROUPS_K = 'squad_groups';
 function cleanGroups(a) { const seen = new Set(), out = []; (Array.isArray(a) ? a : []).forEach(g => { const id = g && String(g.id || ''); if (!GID.test(id) || seen.has(id)) return; seen.add(id); out.push({ id, name: String(g.name == null ? '' : g.name).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 30) || id }); }); return out.slice(0, 60); }
 const groupsOf = async env => cleanGroups(await getSetting(env, GROUPS_K));
+
+/* ---------- 부대 (장터 함께 팔기) ---------- settings 'fcs' = [{ id, name, members:[사용자 id] }] · 내 집사 = prefs.ret [{ n, w }] */
+const FCS_K = 'fcs';
+function cleanFcs(a) {
+  const seen = new Set(), used = new Set(), out = [];
+  (Array.isArray(a) ? a : []).slice(0, 20).forEach(f => {
+    const id = f && String(f.id || ''); if (!GID.test(id) || seen.has(id)) return; seen.add(id);
+    const name = String(f.name == null ? '' : f.name).replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 24) || '우리 부대';
+    const members = [...new Set((Array.isArray(f.members) ? f.members : []).map(x => +x).filter(x => Number.isInteger(x) && x > 0 && !used.has(x)))].slice(0, 60);
+    members.forEach(x => used.add(x)); // 한 사람은 한 부대에만
+    out.push({ id, name, members });
+  });
+  return out;
+}
+const fcsOf = async env => cleanFcs(await getSetting(env, FCS_K));
+const cleanItems = a => [...new Set((Array.isArray(a) ? a : []).map(x => +x).filter(x => Number.isInteger(x) && x > 0 && x < 1e8))].slice(0, 300);
+function cleanRet(a) {
+  const seen = new Set(), out = [];
+  (Array.isArray(a) ? a : []).slice(0, 10).forEach(r => {
+    const n = String((r && r.n) || '').replace(/[\u0000-\u001f<>"'`\\]/g, '').trim().slice(0, 20), w = String((r && r.w) || '');
+    if (n.length < 2 || !SERVERS.includes(w)) return;
+    const k = n.toLowerCase() + '@' + w; if (seen.has(k)) return; seen.add(k); out.push({ n, w });
+  });
+  return out;
+}
 
 /* ---------- 시도 횟수 제한 (D1 숫자 칸) ---------- */
 async function limited(env, keys, max) {
@@ -342,7 +369,35 @@ const routes = {
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { prefs: p };
   },
+  /* 내 부대 · 부대원 집사 (같은 부대원만 봄) */
+  'GET /api/fc': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['market.fc'] === 'h') return { fc: null, off: true };
+    const F = (await fcsOf(env)).find(f => f.members.includes(u.id));
+    const myRet = cleanRet(parseJ(u.prefs, {}).ret), myItems = cleanItems(parseJ(u.prefs, {}).fi);
+    if (!F) return { fc: null, ret: myRet, items: myItems };
+    const ids = F.members; if (!ids.length) return { fc: { id: F.id, name: F.name, members: [] }, ret: myRet, items: myItems };
+    const r = await env.DB.prepare(`SELECT id, nick, server, prefs, status FROM users WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+    const members = (r.results || []).filter(x => x.status === 'active').map(x => ({ nick: x.nick, server: x.server, me: x.id === u.id ? 1 : 0, ret: cleanRet(parseJ(x.prefs, {}).ret), items: cleanItems(parseJ(x.prefs, {}).fi) }));
+    members.sort((a, b) => b.me - a.me || a.nick.localeCompare(b.nick, 'ko'));
+    return { fc: { id: F.id, name: F.name, members }, ret: myRet, items: myItems };
+  },
+  // 내 집사(ret) · 부대 매장에서 확인할 내 목록 템 번호(items: 즐겨찾기 · 트래킹 · 장바구니) — 보낸 것만 바꿈
+  'PUT /api/fc/me': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['market.fc'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), p = parseJ(u.prefs, {});
+    if (j.ret !== undefined) p.ret = cleanRet(j.ret);
+    if (j.items !== undefined) p.fi = cleanItems(j.items);
+    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    return { ret: cleanRet(p.ret), items: cleanItems(p.fi) };
+  },
   /* ----- 관리 ----- */
+  'GET /api/admin/fcs': async (env, req) => { await adminOf(env, req); return { fcs: await fcsOf(env) }; },
+  'PUT /api/admin/fcs': async (env, req) => {
+    await adminOf(env, req, true); const j = await body(req), F = cleanFcs(j.fcs);
+    await putSetting(env, FCS_K, F); return { fcs: F };
+  },
   'GET /api/admin/pending': async (env, req) => {
     await adminOf(env, req);
     const r = await env.DB.prepare("SELECT * FROM users WHERE status = 'pending' ORDER BY created_at DESC").all();

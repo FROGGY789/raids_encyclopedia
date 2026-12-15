@@ -237,6 +237,19 @@ let MT = li.j.token;
   const r = await worker.fetch(new Request('https://w.test/api/login', { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ nick: '주인장', server: '모그리', password: 'ownerpass1' }) }), e2);
   ok(r.status === 500 && (await r.json()).error === 'not_configured', 'SESSION_SECRET 없으면 로그인 안 됨'); }
 
+// 부대 (장터 함께 팔기)
+{ const lg = await call('POST', '/api/login', { nick: '가짜공대원', server: '모그리', password: 'newpass12' }); const MT = lg.j && lg.j.token;
+  const none = await call('GET', '/api/fc', null, MT || OT);
+  ok(none.s === 200 && none.j.fc === null, '부대 없으면 fc 없음');
+  const r1 = await call('PUT', '/api/fc/me', { items: [5, 5, -1, 'x', 123], ret: [{ n: '로즈마리', w: '모그리' }, { n: '로즈마리', w: '모그리' }, { n: 'x', w: '모그리' }, { n: '바질', w: '없는서버' }, { n: '<b>', w: '초코보' }] }, OT);
+  ok(r1.s === 200 && r1.j.ret.length === 1 && r1.j.ret[0].n === '로즈마리' && r1.j.items.join() === '5,123', '집사 · 목록 등록: 중복 · 짧은 이름 · 없는 서버 · 태그 · 이상한 번호 거름');
+  const adm = await call('PUT', '/api/admin/fcs', { fcs: [{ id: 'fc1', name: '모그모그 상단', members: [1, uid, 1] }, { id: 'fc2', name: '다른 부대', members: [uid] }] }, OT);
+  ok(adm.s === 200 && adm.j.fcs[0].members.length === 2 && adm.j.fcs[1].members.length === 0, '부대 저장: 한 사람은 한 부대만');
+  const mine = await call('GET', '/api/fc', null, OT);
+  ok(mine.s === 200 && mine.j.fc.name === '모그모그 상단' && mine.j.fc.members.some(m => m.me && m.ret[0].n === '로즈마리'), '내 부대 · 부대원 집사 보기');
+  if (MT) { const no = await call('PUT', '/api/admin/fcs', { fcs: [] }, MT); ok(no.s === 403, '관리 권한 없으면 부대 못 바꿈'); }
+  await call('PUT', '/api/admin/fcs', { fcs: [] }, OT); }
+
 // 예전 D1 (squads 칸 없음 · visitor/member/staff) → 옮기기 SQL
 { const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(':memory:');
