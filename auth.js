@@ -21,7 +21,7 @@
   window.JAM_AUTH_URL = BASE;
   if (!BASE) { // 꺼짐: 예전 그대로
     window.JamAuth = { active: false, ready: true, can: () => 'w', scope: () => 'all', fixTab: (a, t) => t, fixFight() {}, isAdmin: () => false,
-      seeScore: () => true, seeAll: () => true, myName: () => '', isMe: () => false, isOwner: () => false, setCtx() {}, ctx: () => null, squadKeys: () => null, legacyKey: () => null, syncGroups: async () => null, roleIn: () => null, squads: () => ({}), groups: () => [], seedOk: () => false };
+      seeScore: () => true, seeAll: () => true, myName: () => '', isMe: () => false, isOwner: () => false, setCtx() {}, ctx: () => null, squadKeys: () => null, legacyKey: () => null, fcGet: async () => ({ fc: null, off: true }), fcSave: async () => ({}), syncGroups: async () => null, roleIn: () => null, squads: () => ({}), groups: () => [], seedOk: () => false };
     return;
   }
 
@@ -106,7 +106,7 @@
   const isAdmin = () => ready() && !!(st.me.user.owner || can('admin.users') !== 'h');
   const canAdminWrite = () => ready() && !!(st.me.user.owner || can('admin.users') === 'w');
   const myNick = () => (st.me && st.me.user && st.me.user.nick) || '';
-  const RV_ORDER = ['squad', 'logs', 'dash', 'board'], MK_ORDER = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'set'];
+  const RV_ORDER = ['squad', 'logs', 'dash', 'board'], MK_ORDER = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'fc', 'set'];
   // 채집 도우미 탭 → 권한 칸 (지금 · 곧 / 전체 목록 / 즐겨찾기는 한 칸)
   const GT_ORDER = ['now', 'all', 'log', 'fav', 'alarm', 'crystal', 'ocean'], GT_K = { now: 'gath.timed', all: 'gath.timed', fav: 'gath.timed', alarm: 'gath.alarm', log: 'gath.fish', crystal: 'gath.crystal', ocean: 'gath.ocean' };
   // 보물지도 탭 → 권한 칸
@@ -175,7 +175,7 @@
     ['squad.edit', '.af-re,.af-cmp,.jrp .oldre'], // 판 다시 해석 · FFLogs 숫자 맞춰 보기: 기록을 고쳐 저장하는 주인 도구
     ['market.price', '.jmk .seg [data-tab="price"]'], ['market.craft', '.jmk .seg [data-tab="craft"]'], ['market.gather', '.jmk .seg [data-tab="gather"]'],
     ['market.exchange', '.jmk .seg [data-tab="exchange"]'], ['market.track', '.jmk .seg [data-tab="track"]'],
-    ['market.favcart', '.jmk .seg [data-tab="fav"],.jmk .seg [data-tab="cart"]'], ['market.set', '.jmk .seg [data-tab="set"]'],
+    ['market.favcart', '.jmk .seg [data-tab="fav"],.jmk .seg [data-tab="cart"]'], ['market.set', '.jmk .seg [data-tab="set"]'], ['market.fc', '.jmk .seg [data-tab="fc"]'],
     // 채집 도우미 탭 (.jgt 안만 · 장터 .jmk 탭과 이름이 겹쳐요)
     ['gath.timed', '.jgt .seg [data-tab="now"],.jgt .seg [data-tab="all"],.jgt .seg [data-tab="fav"]'], ['gath.alarm', '.jgt .seg [data-tab="alarm"]'],
     ['gath.fish', '.jgt .seg [data-tab="log"]'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'], ['gath.ocean', '.jgt .seg [data-tab="ocean"]'],
@@ -399,7 +399,7 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-t td.c,.ja-t th.c{text-align:center}
 .ja-t td.r{text-align:right;white-space:nowrap}
 .ja-t td.r .ja-btn+.ja-btn{margin-left:6px}
-.ja-t select{height:32px;width:116px;font-size:13px}
+.ja-t select{height:32px;width:116px;font-size:13px}.ja-fcs{display:grid;gap:8px}.ja-fcr{display:flex;align-items:center;gap:10px}.ja-fcr .ja-rni{width:220px}.ja-fcn{font-size:13px;font-weight:700;color:var(--mut,#6b6680);white-space:nowrap;min-width:36px}.ja-nw{white-space:nowrap;word-break:keep-all}
 .ja-mx tr.g td{background:#f6f3ff;font-weight:800}
 .ja-mx td.n1{padding-left:24px}.ja-mx td.n2{padding-left:42px;color:#3d3760}
 .ja-mx td:first-child{min-width:190px}
@@ -683,7 +683,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     if (!isAdmin()) return;
     if (A && A.d && A.d.open) { aTab(tab || A.tab); return; }
     const d = dlg('jauth-adm', `<div class="ja-adm"><div class="ja-ah"><h2>관리</h2><nav class="ja-tabs" aria-label="관리 메뉴">
-      <button type="button" data-at="pend"><span class="t">가입 대기</span><em hidden></em></button><button type="button" data-at="mx"><span class="t">권한 표</span></button><button type="button" data-at="ppl"><span class="t">사람별</span></button><button type="button" data-at="scope"><span class="t">기록 범위</span></button><button type="button" data-at="info"><span class="t">안내</span></button></nav>
+      <button type="button" data-at="pend"><span class="t">가입 대기</span><em hidden></em></button><button type="button" data-at="mx"><span class="t">권한 표</span></button><button type="button" data-at="ppl"><span class="t">사람별</span></button><button type="button" data-at="scope"><span class="t">기록 범위</span></button><button type="button" data-at="fc"><span class="t">부대</span></button><button type="button" data-at="info"><span class="t">안내</span></button></nav>
       <button type="button" class="ja-x" aria-label="닫기"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="display:block"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="ja-ab"></div></div>`);
     A = { d, tab: 'pend', body: d.querySelector('.ja-ab'), roles: null, sel: null };
     d.querySelector('.ja-x').addEventListener('click', () => d.close());
@@ -697,7 +697,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     if (!A) return; A.tab = t;
     A.d.querySelectorAll('[data-at]').forEach(b => b.classList.toggle('on', b.dataset.at === t));
     clearTimeout(A.lt); A.lt = setTimeout(() => { if (A && A.tab === t && A.body.dataset.tab !== t) { A.body.innerHTML = '<div class="ja-empty">불러오는 중이에요…</div>'; A.body.scrollTop = 0; } }, 300); A.body.dataset.tab = '';
-    ({ pend: aPend, mx: aMx, ppl: aPpl, scope: aScope, info: aInfo })[t]().then(() => { if (A && A.tab === t) { clearTimeout(A.lt); A.body.dataset.tab = t; } }, e => { throw e; }).catch(e => { if (A && A.tab === t) A.body.innerHTML = `<div class="ja-sec"><div class="ja-empty">${esc(e.message)}</div></div>`; });
+    ({ pend: aPend, mx: aMx, ppl: aPpl, scope: aScope, fc: aFc, info: aInfo })[t]().then(() => { if (A && A.tab === t) { clearTimeout(A.lt); A.body.dataset.tab = t; } }, e => { throw e; }).catch(e => { if (A && A.tab === t) A.body.innerHTML = `<div class="ja-sec"><div class="ja-empty">${esc(e.message)}</div></div>`; });
   }
   const loadRoles = async force => { if (!A.roles || force) A.roles = await api('GET', '/api/admin/roles'); return A.roles; };
   const meOwner = () => !!(st.me && st.me.user && st.me.user.owner);
@@ -813,6 +813,29 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     const sv = A.body.querySelector('[data-save]');
     sv.addEventListener('click', async () => { sv.disabled = true; try { const x = await api('PUT', '/api/admin/roles', { scopes: S }); R.scopes = x.scopes; toast('기록 범위를 저장했어요'); } catch (e) { toast(e.message); } sv.disabled = false; });
   }
+  // 장터 「우리 부대」: 부대 만들기 · 이름 · 부대원 고르기 (한 사람은 한 부대만)
+  async function aFc() {
+    const W = canAdminWrite();
+    const [X, U] = await Promise.all([api('GET', '/api/admin/fcs'), api('GET', '/api/admin/users')]);
+    const F = JSON.parse(JSON.stringify(X.fcs || [])), users = (U.users || []).filter(u => u.status === 'active');
+    const fcOf = id => { const f = F.find(x => x.members.includes(id)); return f ? f.id : ''; };
+    const draw = () => {
+      A.body.innerHTML = `<section class="ja-sec"><h3>장터 · 우리 부대</h3><p class="ja-sub">같은 부대로 묶인 사람끼리 장터에서 「누가 무엇을 팔고 있는지」 서로 보여요. 각자 설정에서 집사 이름만 적으면 매물은 자동으로 찾아요.</p>
+        <div class="ja-fcs">${F.map((f, i) => `<div class="ja-fcr"><input type="text" class="ja-rni" data-fn="${i}" maxlength="24" autocomplete="off" spellcheck="false" aria-label="부대 이름" value="${esc(f.name)}"${W ? '' : ' disabled'}><span class="ja-fcn">${f.members.length}명</span>${W ? `<button type="button" class="ja-btn" data-fd="${i}">지우기</button>` : ''}</div>`).join('') || '<div class="ja-empty">아직 부대가 없어요</div>'}</div>
+        ${W ? '<div class="ja-bar"><button type="button" class="ja-btn" data-fa>+ 부대 만들기</button></div>' : ''}</section>
+        <section class="ja-sec"><h3>부대원</h3><div class="ja-scroll"><table class="ja-t"><thead><tr><th>닉네임</th><th>서버</th><th>부대</th></tr></thead><tbody>
+        ${users.map(u => `<tr><td><b class="ja-nw">${esc(u.nick)}</b></td><td class="ja-nw">${esc(u.server || '')}</td><td><select data-fu="${u.id}" aria-label="${esc(u.nick)} 부대" style="width:160px"${W && F.length ? '' : ' disabled'}><option value="">없음</option>${F.map(f => `<option value="${esc(f.id)}"${fcOf(u.id) === f.id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select></td></tr>`).join('')}
+        </tbody></table></div>
+        <div class="ja-bar"><button type="button" class="ja-btn pri" data-fs${W ? '' : ' disabled'}>저장</button><span class="st">한 사람은 한 부대에만 들어가요</span></div></section>`;
+      A.body.querySelectorAll('[data-fn]').forEach(el => el.addEventListener('input', () => { F[+el.dataset.fn].name = el.value; }));
+      A.body.querySelectorAll('[data-fd]').forEach(el => el.addEventListener('click', async () => { const f = F[+el.dataset.fd]; if (f.members.length && !await ask(`「${f.name}」 부대를 지울까요?\n부대원 ${f.members.length}명은 부대 없음이 돼요.`, '지우기')) return; F.splice(+el.dataset.fd, 1); draw(); }));
+      const fa = A.body.querySelector('[data-fa]'); if (fa) fa.addEventListener('click', () => { if (F.length >= 20) return toast('부대는 20개까지예요'); let id; do id = 'fc' + Math.random().toString(36).slice(2, 8); while (F.some(f => f.id === id)); F.push({ id, name: '우리 부대', members: [] }); draw(); });
+      A.body.querySelectorAll('[data-fu]').forEach(el => el.addEventListener('change', () => { const id = +el.dataset.fu; F.forEach(f => { f.members = f.members.filter(m => m !== id); }); const f = F.find(x => x.id === el.value); if (f) f.members.push(id); A.body.querySelectorAll('.ja-fcn').forEach((n, i) => { n.textContent = F[i].members.length + '명'; }); }));
+      const sv = A.body.querySelector('[data-fs]');
+      sv.addEventListener('click', async () => { sv.disabled = true; try { const r = await api('PUT', '/api/admin/fcs', { fcs: F }); F.splice(0, F.length, ...r.fcs); toast('부대를 저장했어요'); draw(); } catch (e) { toast(e.message); sv.disabled = false; } });
+    };
+    draw();
+  }
   async function aInfo() {
     const ga = window.JamAdmin, own = meOwner(), seed = !!(st.me && st.me.seed_ok), L = window.JamLive && window.JamLive.sq2;
     A.body.innerHTML = `<section class="ja-sec"><h3>알아 두세요</h3><ul class="ja-pts">
@@ -849,7 +872,9 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     // 공대 · 점수 (화면 코드는 점수를 그리기 전에 꼭 seeScore 로 확인)
     seeScore, seeAll, myName, isMe, isOwner, roleIn, noSquad, squads: () => Object.assign({}, mySquads()),
     groups: () => ((ready() && st.me.groups) || []).slice(), setCtx: g => { ctxG = g || null; }, ctx: () => ctxG,
-    squadKeys, legacyKey, syncGroups, seedOk: () => !!(ready() && st.me.seed_ok)
+    squadKeys, legacyKey, syncGroups, seedOk: () => !!(ready() && st.me.seed_ok),
+    // 장터 「우리 부대」
+    fcGet: () => api('GET', '/api/fc'), fcSave: d => api('PUT', '/api/fc/me', d)
   };
   function boot() {
     addCss();

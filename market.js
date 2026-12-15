@@ -19,8 +19,12 @@
     { k: 'track', t: '📈 재료 트래킹', d: '지켜볼 재료의 14일 가격 이력과 🟢 살 때 · 🟡 보통 · 🔴 기다려 신호, 어느 서버에서 몇 개 사면 제일 싼지.' },
     { k: 'cart', t: '🛒 장바구니', d: '만들 걸 담고 횟수를 바꾸면 예상 수익 합계와 서버별 장보기 목록.' },
     { k: 'fav', t: '⭐ 즐겨찾기', d: '즐겨찾은 완성품 · 채집물 · 교환템을 한곳에서 남는 돈 · 시세 변화 · 재료 상태로.' },
+    { k: 'fc', t: '🏠 우리 부대', d: '같은 부대 사람끼리 누가 무엇을 팔고 있는지 · 내 매물이 최저가인지 · 부대원끼리 겹치는지.' },
     { k: 'set', t: '⚙️ 내 설정' }
   ];
+  // 🏠 우리 부대 탭은 부대에 들어간 사람만 (market-fc.js 가 계정 서버에서 확인)
+  let fcOn = false;
+  const tabVis = t => t.k !== 'fc' || fcOn || tab === 'fc';
   const QUAL = ['NQ', 'HQ', '통합'];
   const css = `
 .jb.jmk-host.in{animation-fill-mode:backwards}
@@ -319,7 +323,7 @@
     else body = statHtml(S) + (T.k === 'set' ? setHtml(S) : soonHtml(T));
     const prevOn = host.querySelector('.seg .on'), from = prevOn ? [prevOn.offsetLeft, prevOn.offsetWidth] : null, swapped = drawnTab !== tab; drawnTab = tab;
     host.innerHTML = `<div class="jmk"><div class="top"><div><h1>장터</h1><p class="lead">한국 서버 거래소 시세로 뭘 만들어 팔면 남는지 알려 줘요. 시세는 매시간 새로 받아요.</p></div>${updHtml()}</div>
-      <div class="segw"><nav class="seg ind-on" aria-label="장터 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(t => `<button type="button" data-tab="${t.k}" class="${t.k === tab ? 'on' : ''}"${t.k === tab ? ' aria-current="page"' : ''}>${tabLabel(t)}</button>`).join('')}</nav></div>
+      <div class="segw"><nav class="seg ind-on" aria-label="장터 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.filter(tabVis).map(t => `<button type="button" data-tab="${t.k}" class="${t.k === tab ? 'on' : ''}"${t.k === tab ? ' aria-current="page"' : ''}>${tabLabel(t)}</button>`).join('')}</nav></div>
       <div class="jmk-body${swapped && from ? ' mk-in' : ''}">${body}</div><p class="jmk-cr">FINAL FANTASY XIV 의 아이템 이름 · 아이콘 등 게임 이미지와 데이터의 저작권은 SQUARE ENIX 에 있어요. © SQUARE ENIX CO., LTD. All Rights Reserved.</p><div class="toast" role="status" aria-live="polite"></div><button type="button" class="tourq" data-tour="welcome" title="튜토리얼" data-jsm aria-label="튜토리얼 · 장터 사용법 둘러보기">❓</button></div>`;
     // 탭 밑 동그란 표시가 이전 탭 자리에서 새 탭으로 미끄러짐
     const ind = host.querySelector('.seg .ind'), nb = host.querySelector('.seg .on');
@@ -331,7 +335,7 @@
   }
   // 탭 화면 코드는 처음 열 때만 받음 (market-craft.js …)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
-  const MODS = { price: ['market-price.js', 'JamMarketPrice'], craft: ['market-craft.js', 'JamMarketCraft'], gather: ['market-craft.js', 'JamMarketGather'], exchange: ['market-craft.js', 'JamMarketExchange'], track: ['market-track.js', 'JamMarketTrack'], cart: ['market-cart.js', 'JamMarketCart'], fav: ['market-fav.js', 'JamMarketFav'], tour: ['market-tour.js', 'JamMarketTour'] }, modP = {};
+  const MODS = { price: ['market-price.js', 'JamMarketPrice'], craft: ['market-craft.js', 'JamMarketCraft'], gather: ['market-craft.js', 'JamMarketGather'], exchange: ['market-craft.js', 'JamMarketExchange'], track: ['market-track.js', 'JamMarketTrack'], cart: ['market-cart.js', 'JamMarketCart'], fav: ['market-fav.js', 'JamMarketFav'], fc: ['market-fc.js', 'JamMarketFC'], tour: ['market-tour.js', 'JamMarketTour'] }, modP = {};
 
   /* ---------- 🖼 실물 템 아이콘 (XIVAPI) ----------
    * market-icons.json = [아이디 차이값[], 아이콘 번호[]] (거래 가능한 템 전부, 압축 약 28KB, 장터 처음 열 때 한 번)
@@ -395,6 +399,18 @@
     loadMeta().then(render, render);
     loadIcons();
     autoTour();
+    fcInit();
+  }
+  // 부대 확인되면 탭 버튼만 끼워 넣음 (화면 전체를 다시 그리지 않음 · 검색 중 입력 안 날아가게)
+  function fcInit() {
+    if (!(window.JamAuth && window.JamAuth.active)) return;
+    loadMod('fc').then(M => M.init(API).then(() => {
+      const v = M.on(); if (v === fcOn) return; fcOn = v;
+      const seg = host && host.querySelector('.seg'), set = seg && seg.querySelector('[data-tab="set"]');
+      if (!seg || (v && seg.querySelector('[data-tab="fc"]'))) return;
+      if (v && set) { set.insertAdjacentHTML('beforebegin', `<button type="button" data-tab="fc">${tabLabel(TABS.find(t => t.k === 'fc'))}</button>`); if (window.JamAuth.apply) window.JamAuth.apply(); }
+      else if (!v && tab !== 'fc') { const b = seg.querySelector('[data-tab="fc"]'); if (b) b.remove(); }
+    })).catch(() => {});
   }
   /* ---------- ❓ 사용법 둘러보기 (market-tour.js · 누를 때 · 이 브라우저에서 처음 한 번) ---------- */
   const TOURKEY = 'jamkeon.mkt.tourSeen';

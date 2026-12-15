@@ -66,6 +66,7 @@
 .mkp .cheap>div.h{background:none;padding:0 12px 2px;font-size:12px;color:#8d89a0}
 .mkp .cheap>div.top{background:#e3f6ea;box-shadow:inset 0 0 0 1.5px #9fdcb8}
 .mkp .cheap b{font-size:16px;font-weight:750}
+.mkp .cheap .wnc{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
 .mkp .no{font-weight:700;color:#a39fb3;text-align:center}.mkp .no.t{color:var(--gold)}
 .mkp .r{text-align:right}
 .mkp .hq{font-size:10.5px;font-weight:750;color:#9a6a00;background:#fff3cf;border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:2px}
@@ -176,7 +177,8 @@
     const servers = (meta.servers || []).filter(s => s.key !== 'dc'), nameOf = {};
     servers.forEach(s => { nameOf[s.key] = s.name; });
     const wn = o => nameOf[String(o.worldID)] || o.worldName || '?';
-    const L = (cur.listings || []).map(o => ({ w: String(o.worldID), wn: wn(o), p: o.pricePerUnit, q: o.quantity, hq: !!o.hq })).sort((a, b) => a.p - b.p);
+    const FC = window.JamMarketFC && window.JamMarketFC.on() ? window.JamMarketFC : null; // 🏠 우리 부대: 부대원 집사면 닉네임만 남김
+    const L = (cur.listings || []).map(o => ({ w: String(o.worldID), wn: wn(o), p: o.pricePerUnit, q: o.quantity, hq: !!o.hq, fc: FC ? FC.who(o.retainerName, wn(o)) : null })).sort((a, b) => a.p - b.p);
     const now = Date.now() / 1000, H = (hist.entries || []).filter(o => o.timestamp >= now - DAYS * 86400).map(o => ({ w: String(o.worldID), p: o.pricePerUnit, q: o.quantity, hq: !!o.hq, t: o.timestamp }));
     const worlds = servers.map(s => {
       const l = L.filter(o => o.w === s.key), h = H.filter(o => o.w === s.key), nq = l.filter(o => !o.hq), hq = l.filter(o => o.hq);
@@ -191,7 +193,8 @@
     const units = H.reduce((a, o) => a + o.q, 0), withMin = worlds.filter(w => w.min != null);
     const best = withMin.length ? withMin.reduce((a, w) => (w.min < a.min ? w : a)) : null;
     const t = new Date();
-    return { L, cheap: L.slice(0, 5), worlds, best, home: worlds.find(w => w.home) || null, total: L.length, hqCount: L.filter(o => o.hq).length,
+    const fcM = L.filter(o => o.fc && !o.fc.me), fcBy = new Map(); fcM.forEach(o => { const k = o.fc.nick + '|' + o.wn; if (!fcBy.has(k)) fcBy.set(k, { nick: o.fc.nick, wn: o.wn, p: o.p }); });
+    return { L, cheap: L.slice(0, 5), fcMates: [...fcBy.values()], fcMine: L.filter(o => o.fc && o.fc.me).length, worlds, best, home: worlds.find(w => w.home) || null, total: L.length, hqCount: L.filter(o => o.hq).length,
       sold: med(H.map(o => o.p)), perDay: units / DAYS, sales: H.length, trend, at: `${two(t.getHours())}:${two(t.getMinutes())}`, atTs: Date.now() };
   }
 
@@ -292,8 +295,9 @@
       </div>
       <div class="grid">
         <div class="card pane"><div class="sec">💸 제일 싼 매물 5개 <small>서버 상관없이 싼 순 · 판매자 이름은 안 보여줘요</small></div>
+          ${R.fcMates && R.fcMates.length ? `<div class="fcw"><i aria-hidden="true">🏠</i><span>부대원 ${new Set(R.fcMates.map(m => m.nick)).size}명이 이미 팔고 있어요 · ${R.fcMates.slice(0, 4).map(m => `${esc(m.nick)}(${esc(m.wn)} ${gil(m.p)})`).join(' · ')}${R.fcMates.length > 4 ? ' …' : ''}</span></div>` : ''}
           ${R.cheap.length ? `<div class="cheap"><div class="h"><span></span><span>서버</span><span>개당</span><span class="r">수량</span><span class="r tot">합계</span></div>
-          ${R.cheap.map((c, i) => `<div class="${i === 0 ? 'top' : ''}"><span class="no${i < 3 ? ' t' : ''}">${i + 1}</span><span>${esc(c.wn)}</span><b>${gil(c.p)}${c.hq ? '<span class="hq">HQ</span>' : ''}</b><span class="r">${gil(c.q)}개</span><span class="r tot">${gil(c.p * c.q)}</span></div>`).join('')}</div>` : '<div class="empty" style="padding:16px">지금 올라온 매물이 없어요.</div>'}
+          ${R.cheap.map((c, i) => `<div class="${i === 0 ? 'top' : ''}"><span class="no${i < 3 ? ' t' : ''}">${i + 1}</span><span class="wnc">${esc(c.wn)}${c.fc ? `<span class="fcb${c.fc.me ? ' me' : ''}">🏠 ${c.fc.me ? '내 매물' : esc(c.fc.nick)}</span>` : ''}</span><b>${gil(c.p)}${c.hq ? '<span class="hq">HQ</span>' : ''}</b><span class="r">${gil(c.q)}개</span><span class="r tot">${gil(c.p * c.q)}</span></div>`).join('')}</div>` : '<div class="empty" style="padding:16px">지금 올라온 매물이 없어요.</div>'}
           <div class="sec">시세 흐름 <small>${DAYS}일 · 한국 전체 · 날마다 판매 중간값</small></div>${chart(R.trend)}</div>
         <div class="card pane"><div class="sec">🗺 서버별 <small>최저가 · 매물 수 · 매물 올라온 때</small></div>
           <div class="stab"><div class="h"><span>서버</span><span></span><span class="r">최저가</span><span class="r">매물</span><span class="r up">갱신</span></div>
