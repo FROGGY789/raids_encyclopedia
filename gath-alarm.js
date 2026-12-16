@@ -23,7 +23,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const two = n => String(n).padStart(2, '0');
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
-  const KIND = { unspoiled: '미지', legendary: '전설', ephemeral: '환상', fish: '어부', big: '터주', ocean: '먼바다' };
+  const KIND = { unspoiled: '미지', legendary: '전설', ephemeral: '환상', fish: '어부', big: '터주', king: '터주왕', ocean: '먼바다' };
   const LEADS = [[0, '뜰 때'], [1, '1분 전'], [2, '2분 전'], [3, '3분 전'], [5, '5분 전']];
   const HOW = [['snd', '소리', '고른 소리로 알려요'], ['toast', '화면 말풍선', '오른쪽 위에 띄워요'], ['noti', '브라우저 알림', '다른 창을 보고 있어도 알려요'], ['blink', '탭 제목 깜빡이기', '다른 탭에 있을 때 제목으로 알려요']];
   const SNDS = [['dd', '딩동'], ['bell', '종소리'], ['beep', '삐삐'], ['drop', '방울']];
@@ -200,7 +200,7 @@
 .jga-n{display:flex;align-items:center;gap:6px;min-width:0}
 .jga-n b{font-size:15.5px;font-weight:800;letter-spacing:-.02em;line-height:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jga-k{flex:none;display:inline-flex;align-items:center;justify-content:center;height:20px;padding:2px 8px 0;line-height:1;border-radius:999px;font-size:11.5px;font-weight:700;background:#efeaff;color:#5b3fd0}
-.jga-k.legendary{background:#fff1d6;color:#a35f00}.jga-k.ephemeral{background:#e2f1fc;color:#1f6fb8}
+.jga-k.legendary{background:#fff1d6;color:#a35f00}.jga-k.ephemeral{background:#e2f1fc;color:#1f6fb8}.jga-k.big{background:#fde7ec;color:#c4123b}.jga-k.king{background:linear-gradient(135deg,#4a2585,#8a2f8f);color:#ffe08a}
 .jga-h small{display:block;margin-top:2px;font-size:12px;line-height:17px;font-weight:600;color:#4b5a78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jga-s{display:flex;align-items:center;gap:7px;margin:10px 2px 0;font-size:13.5px;font-weight:800;line-height:18px;color:#a35f00;font-variant-numeric:tabular-nums}
 .jga-s::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.8px currentColor}
