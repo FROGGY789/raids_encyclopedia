@@ -177,6 +177,8 @@ function weatherIds(names, zid) {
   return out;
 }
 
+// 터주왕: 게임 데이터에 따로 표시가 없어 위키 「Legendary Fish」 표의 물고기 번호를 적어 둠 (새 확장팩이 나오면 여기에 더함)
+const KING = new Set([8754, 8756, 8763, 8768, 8772, 8775, 17588, 17589, 17590, 17591, 17592, 17593, 24990, 24991, 24992, 24993, 24994, 24995, 33239, 33240, 33241, 33242, 33243, 33244, 41407, 41408, 41409, 41410, 41411, 41412]);
 // ---------- 큰 물고기(터주) ----------
 // FishParameter.IsHidden = 낚시 수첩에서 「터주」(Big Fish) 로 따로 숨겨 두는 물고기. 아래 README 참고. (데이터 키는 big)
 const fp = new Map();
@@ -275,6 +277,7 @@ for (const [id, sl] of [...fishSpots].sort((a, b) => a[0] - b[0])) {
   if (!f.ko) stats.itemsNoKo.set(id, f.en);
   const p = fp.get(String(id));
   if (p && p.hidden) f.big = 1;
+  if (KING.has(+f.id)) f.kg = 1; // 터주왕 (확장팩마다 6마리 · 위키 Legendary Fish 표)
   const g = koGuide.get(String(id)); if (g) f.g = g;
   const exps = sl.map(s => zoneOf(spots[s].z).exp).filter(v => v != null);
   f.exp = exps.length ? Math.min(...exps) : null;

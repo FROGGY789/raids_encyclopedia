@@ -202,7 +202,8 @@
   const bestChain = s => (s.b || []).slice().sort((a, b) => a.length - b.length)[0] || null;
 
   /* ---------- 목록 줄 조각 (gath.js 의 지금 · 곧 / 전체 목록이 씀) ---------- */
-  const pill = e => e.f.big ? '<span class="pl big" data-jtip="낚시 수첩에서 따로 모으는 큰 물고기예요">터주</span>' : '<span class="pl fsh">어부</span>';
+  const bigP = (f, tip) => f.kg ? `<span class="pl king"${tip ? ' data-jtip="확장팩마다 6마리뿐인 가장 어려운 터주예요"' : ''}>터주왕</span>` : f.big ? `<span class="pl big"${tip ? ' data-jtip="낚시 수첩에서 따로 모으는 큰 물고기예요"' : ''}>터주</span>` : '';
+  const pill = e => bigP(e.f, 1) || '<span class="pl fsh">어부</span>';
   const t2 = e => `어부 · Lv ${e.lv} · ${EXP[e.exp] || ''} · ${esc(condShort(e.s))}`;
   function t3(e) { const ch = bestChain(e.s); return ch ? `<span class="fz-line">${chainHtml(ch, null, true)}${tugHtml(e.s)}${hsPill(e.s)}</span>` : ''; }
   // 전체 목록의 하루 띠: 에오르제아 시간 창 (날씨만 조건이면 하루 전체 + 날씨 아이콘)
@@ -250,7 +251,7 @@
   /* ---------- 알람 스냅샷 (gath-alarm.js 가 fish.json 없이 계산하도록 날씨 표까지) ---------- */
   function snap(e) {
     const z = ZN(e.sp.z), sp = spec(e);
-    return { f: { t: sp.t, w: sp.w, pw: sp.pw, wr: sp.wr }, nm: e.f.ko || e.f.en, ic: e.f.ic, z: (z.ko || '') + (e.sp.ko ? ' · ' + e.sp.ko : ''), x: e.x, y: e.y, k: e.f.big ? 'big' : 'fish', cd: condShort(e.s) };
+    return { f: { t: sp.t, w: sp.w, pw: sp.pw, wr: sp.wr }, nm: e.f.ko || e.f.en, ic: e.f.ic, z: (z.ko || '') + (e.sp.ko ? ' · ' + e.sp.ko : ''), x: e.x, y: e.y, k: e.f.kg ? 'king' : e.f.big ? 'big' : 'fish', cd: condShort(e.s) };
   }
 
   /* ---------- 잡음 표시 ---------- */
@@ -334,7 +335,7 @@
     const s = f.s.find(x => x.s === sid) || f.s[0], c = cm[f.id], e = BY.get(FID + f.id), ch = bestChain(s);
     const d = c ? new Date(c) : null;
     return `<div class="fz-c${c ? ' done' : ''}" role="button" tabindex="0" data-fopen="${f.id}" data-fs="${sid}">
-      ${img(f.ic)}<div class="fz-ct"><div class="t1"><b>${esc(f.ko || f.en)}</b>${f.big ? '<span class="pl big">터주</span>' : ''}</div>
+      ${img(f.ic)}<div class="fz-ct"><div class="t1"><b>${esc(f.ko || f.en)}</b>${bigP(f)}</div>
       <div class="fz-cd">${c ? `잡음 · ${d.getMonth() + 1}월 ${d.getDate()}일` : `<span class="fz-lv">Lv ${f.lv}</span>${condHtml(s)}`}</div>
       ${c ? '' : `<div class="fz-line">${ch ? chainHtml(ch, null, true) : '<span class="fz-na">미끼 정보 없음</span>'}${tugHtml(s)}${hsPill(s)}</div>`}</div>
       <div class="fz-ac">${e && e.lim && !c && h.bell ? h.bell(e) : ''}${ckBtn(f)}</div></div>`;
@@ -394,7 +395,7 @@
       </div>
       <div class="fz-mini"><div><span>시세</span><b data-price="${f.id}" data-pname="${esc(f.ko || f.en)}"><span class="fz-na">불러오는 중…</span></b></div><div><span>확률</span><b class="fz-na">정보 없음</b></div></div>`;
     const same = (sp.f || []).filter(id => id !== f.id).map(id => FB.get(id)).filter(Boolean);
-    return `<div class="dh">${img(f.ic)}<div class="nm"><div class="t1"><b>${esc(f.ko || f.en)}</b><span class="pl fsh">어부</span>${f.big ? '<span class="pl big">터주</span>' : ''}${e.lim ? '<span class="pl legendary">시간 · 날씨</span>' : ''}</div><div class="t2">Lv ${f.lv} · ${EXP[f.exp] || ''}${f.p ? ' · 패치 ' + f.p : ''}</div></div></div>
+    return `<div class="dh">${img(f.ic)}<div class="nm"><div class="t1"><b>${esc(f.ko || f.en)}</b><span class="pl fsh">어부</span>${bigP(f)}${e.lim ? '<span class="pl legendary">시간 · 날씨</span>' : ''}</div><div class="t2">Lv ${f.lv} · ${EXP[f.exp] || ''}${f.p ? ' · 패치 ' + f.p : ''}</div></div></div>
       <section class="fz-how" aria-label="낚는 법"><h3>🎣 낚는 법</h3>${how.map(r => `<div class="fz-hr"><span class="fz-hl">${r[0]}</span><div class="fz-hv">${r[1]}</div></div>`).join('')}</section>
       ${BT ? stratHtml(f, s) : (loadBT().then(() => fillStrat()), `<div data-fst="${f.id}:${s.s}"></div>`)}
       <div class="fz-side"><h3 class="fz-more">자세한 정보</h3>
@@ -411,7 +412,7 @@
   const radPct = e => e.sp.r ? e.sp.r * 2 * Math.PI / 2048 / 41 * 100 : 0;
 
   const css = `
-.jgt .pl.fsh{background:#e2f0fc;color:#1f6fb8}.jgt .pl.big{background:#fde7ec;color:#c4123b}
+.jgt .pl.fsh{background:#e2f0fc;color:#1f6fb8}.jgt .pl.big{background:#fde7ec;color:#c4123b}.jgt .pl.king{background:linear-gradient(135deg,#4a2585,#8a2f8f);color:#ffe08a}
 .jgt .band.fsh i{background:#3b8fe0}.jgt .band.fsh.wo i{background:repeating-linear-gradient(135deg,#3b8fe0 0 6px,#6aaef0 6px 12px)}
 .jgt .fz-bw{position:absolute;right:3px;top:0;bottom:0;display:flex;align-items:center;gap:2px}.jgt .fz-bw .fz-wi{width:14px;height:14px;filter:drop-shadow(0 0 1px #fff)}
 .jgt .fz-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0;line-height:20px}
@@ -607,7 +608,7 @@
 @media(max-width:560px){.jgt .fz-st{padding:12px 12px 10px}.jgt .fz-tlw{--nw:112px;--pw:42px}.jgt .fz-tr .nm span{font-size:11px}.jgt .fz-tr .pc small{font-size:9.5px}.jgt .fz-hero>div{font-size:16px}}
 @media(prefers-color-scheme:dark){.jgt .fz-st{background:#1f1d28;border-color:#34313f}.jgt .fz-hero{background:#26223a;border-color:#3a3456}.jgt .fz-sc,.jgt .fz-tr .pc{background:#2c2938}.jgt .fz-zn .z0{background:#24222d}.jgt .fz-zn .z1{background:#33291a}.jgt .fz-zn .z2{background:#1b2c22}.jgt .fz-tr.me{background:linear-gradient(90deg,#3a2e17,#3a2e1700)}.jgt .fz-sts li::before{background:#2e2848;color:#b9b0ff}}
 @media(prefers-reduced-motion:reduce){.jgt .fz-ck,.jgt .fz-c,.jgt .fz-bar i{transition:none}}
-@media(prefers-color-scheme:dark){.jgt .fz-now{background:#16281c;border-color:#24442e}.jgt .fz-now.w{background:#2a2312;border-color:#4a3c1a}.jgt .fz-nw small{color:#9cc9ad}.jgt .fz-tile{background:#1f1d28;border-color:#34313f}.jgt .fz-mini>div{background:#262330}.jgt .fz-xv{color:#c9c5d8}.jgt .fz-btv{color:#f3c77a}.fz-btm{background:#3a2c14;color:#f3c77a}.fz-btr{color:#f3c77a}.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}.jgt .fz-cr{color:#b9adff}.jgt .fz-pin{background:#2e2950;color:#cfc6ff}.jgt .fz-how{background:linear-gradient(180deg,#1d2a3fd9,#262240cc);border-color:#2e2b3a}.jgt .fz-how h3{color:#9cc8f5}.jgt .fz-hr,.jgt .fz-buy+.fz-buy{border-color:#34313f}.jgt .fz-hl{color:#a09cb0}.jgt .fz-v{background:#15141bb0}.jgt .fz-kv dd{color:#c9c5d8}.jgt .fz-tgb{background:#173a2b;color:#6fdca6}.jgt .fz-tgb.t2{background:#3a2f1a;color:#f5c97a}.jgt .fz-tgb.t3{background:#3a1d26;color:#ff9db1}.jgt .fz-hsb{background:#2e2950;color:#cfc6ff}.jgt .fz-pr2{background:#3a2f1a;color:#f5c97a}}
+@media(prefers-color-scheme:dark){.jgt .fz-now{background:#16281c;border-color:#24442e}.jgt .fz-now.w{background:#2a2312;border-color:#4a3c1a}.jgt .fz-nw small{color:#9cc9ad}.jgt .fz-tile{background:#1f1d28;border-color:#34313f}.jgt .fz-mini>div{background:#262330}.jgt .fz-xv{color:#c9c5d8}.jgt .fz-btv{color:#f3c77a}.fz-btm{background:#3a2c14;color:#f3c77a}.fz-btr{color:#f3c77a}.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .pl.king{background:linear-gradient(135deg,#5b2ea3,#a03aa6);color:#ffe08a}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}.jgt .fz-cr{color:#b9adff}.jgt .fz-pin{background:#2e2950;color:#cfc6ff}.jgt .fz-how{background:linear-gradient(180deg,#1d2a3fd9,#262240cc);border-color:#2e2b3a}.jgt .fz-how h3{color:#9cc8f5}.jgt .fz-hr,.jgt .fz-buy+.fz-buy{border-color:#34313f}.jgt .fz-hl{color:#a09cb0}.jgt .fz-v{background:#15141bb0}.jgt .fz-kv dd{color:#c9c5d8}.jgt .fz-tgb{background:#173a2b;color:#6fdca6}.jgt .fz-tgb.t2{background:#3a2f1a;color:#f5c97a}.jgt .fz-tgb.t3{background:#3a1d26;color:#ff9db1}.jgt .fz-hsb{background:#2e2950;color:#cfc6ff}.jgt .fz-pr2{background:#3a2f1a;color:#f5c97a}}
 `;
   let stEl = null;
   function addCss() { if (stEl) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }
