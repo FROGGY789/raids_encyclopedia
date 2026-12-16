@@ -1769,5 +1769,29 @@
   "ph": "난파선의 섬(어려움) 사진",
   "n": 3,
   "img": "assets/raids/dun-hullbreaker-hard.webp"
+ },
+ {
+  "id": "dun-gubal-hard",
+  "kind": "dun",
+  "no": "143",
+  "code": "DG",
+  "name": "구브라 환상도서관(어려움)",
+  "en": "The Great Gubal Library (Hard)",
+  "exp": "hw",
+  "ph": "구브라 환상도서관(어려움) 사진",
+  "n": 3,
+  "img": "assets/raids/dun-gubal-hard.webp"
+ },
+ {
+  "id": "dun-sohmal-hard",
+  "kind": "dun",
+  "no": "144",
+  "code": "DG",
+  "name": "솜 알(어려움)",
+  "en": "Sohm Al (Hard)",
+  "exp": "hw",
+  "ph": "솜 알(어려움) 사진",
+  "n": 3,
+  "img": "assets/raids/dun-sohmal-hard.webp"
  }
 ]
