@@ -1082,7 +1082,11 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       if (t.closest('[data-retry]')) { dErr = null; draw(); load().then(() => draw(true), () => draw()); return; }
       if (t.closest('[data-nvopen]')) { nvSheet(true); return; }
       if (t.closest('[data-nvclose]')) { nvSheet(false); return; }
-      const nm = t.closest('[data-nvm]'); if (nm) { F.nvm = nm.dataset.nvm; saveF(); nm.parentNode.querySelectorAll('[data-nvm]').forEach(b => { const on = b === nm; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
+      const nm = t.closest('[data-nvm]'); if (nm) { const was = F.nvm; F.nvm = nm.dataset.nvm; saveF(); nm.parentNode.querySelectorAll('[data-nvm]').forEach(b => { const on = b === nm; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        if (was !== F.nvm) { const k = nvKey(); // 모드를 바꾸면 지금 보던 지역에 바로 적용: 바로 가기 → 이 지역만 보기 = 그 지역만 남김 · 반대 = 전체로 풀고 그 지역으로 이동
+          if (F.nvm === 'only') { const z = (body.querySelector('.nav .nvzn.on') || {}).dataset; if (z && z.nvz && (!k || !F[k])) setNz('z:' + z.nvz); }
+          else if (k && F[k]) { const v = F[k]; F[k] = ''; saveF(); draw(false); if (v[0] === 'z') goZone(v.slice(2), 3); } }
+        return; }
       const ntg = t.closest('[data-nvtog]');
       if (ntg) { const k = nvKey(), rg = ntg.dataset.nvtog, li = ntg.closest('.nvr'), on = !li.classList.contains('open'); if (NVX[k]) { if (on) NVX[k].add(rg); else NVX[k].delete(rg); } li.classList.toggle('open', on); ntg.setAttribute('aria-expanded', on); ntg.setAttribute('aria-label', `${rg} ${on ? '접기' : '펼치기'}`); return; }
       const nzb = t.closest('[data-nz]'); if (nzb) { setNz(nzb.dataset.nz); return; }
