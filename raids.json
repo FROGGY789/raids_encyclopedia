@@ -1721,5 +1721,53 @@
   "ph": "무한연속 박물함 사진",
   "n": 3,
   "img": "assets/raids/dun-fractal.webp"
+ },
+ {
+  "id": "dun-mocianne",
+  "kind": "dun",
+  "no": "139",
+  "code": "DG",
+  "name": "성 모샨 식물원",
+  "en": "Saint Mocianne's Arboretum",
+  "exp": "hw",
+  "ph": "성 모샨 식물원 사진",
+  "n": 3,
+  "img": "assets/raids/dun-mocianne.webp"
+ },
+ {
+  "id": "dun-pharos-hard",
+  "kind": "dun",
+  "no": "140",
+  "code": "DG",
+  "name": "시리우스 대등대(어려움)",
+  "en": "Pharos Sirius (Hard)",
+  "exp": "hw",
+  "ph": "시리우스 대등대(어려움) 사진",
+  "n": 4,
+  "img": "assets/raids/dun-pharos-hard.webp"
+ },
+ {
+  "id": "dun-lostcity-hard",
+  "kind": "dun",
+  "no": "141",
+  "code": "DG",
+  "name": "옛 암다포르 시가지(어려움)",
+  "en": "The Lost City of Amdapor (Hard)",
+  "exp": "hw",
+  "ph": "옛 암다포르 시가지(어려움) 사진",
+  "n": 3,
+  "img": "assets/raids/dun-lostcity-hard.webp"
+ },
+ {
+  "id": "dun-hullbreaker-hard",
+  "kind": "dun",
+  "no": "142",
+  "code": "DG",
+  "name": "난파선의 섬(어려움)",
+  "en": "Hullbreaker Isle (Hard)",
+  "exp": "hw",
+  "ph": "난파선의 섬(어려움) 사진",
+  "n": 3,
+  "img": "assets/raids/dun-hullbreaker-hard.webp"
  }
 ]
