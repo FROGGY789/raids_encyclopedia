@@ -7,6 +7,7 @@
  * 로컬 서버 http://127.0.0.1:8765/ 필요 (python3 -m http.server 8765 --bind 127.0.0.1)
  */
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+const OKS = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data/replay-shape-ok.json'), 'utf8')); } catch (e) { return {}; } })();
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
 (async () => {
   const filt = (process.argv[2] || 'all').split(',').filter(Boolean), OUTF = process.argv[3] || '';
@@ -51,10 +52,11 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
       if (!ck.length) st = 'card-none'; // 카드에 그 장면 장판이 없음(전체 공격 · 징 · 넉백 등) — 참고만
       else if (rk.every(k => k === 'none' || k === 'null')) st = 'replay-none'; // 카드엔 장판 · 다시보기는 안 그림
       else if (!ck.some(k => rk.includes(k))) st = 'mismatch';
+      if ((st === 'mismatch' || st === 'replay-none') && OKS[s.key + '|' + m.n]) st = 'checked'; // 조사해서 지금 모양이 맞다고 확인한 것 (tools/data/replay-shape-ok.json)
       rows.push({ key: s.key, raid: s.raid, n: m.n, st, card: m.card, rep: m.rep, nCand: m.nCand, where: m.where }); });
   }
   if (OUTF) fs.writeFileSync(OUTF, JSON.stringify(rows, null, 1));
-  const by = {}; rows.forEach(r => { const a = by[r.key] || (by[r.key] = { raid: r.raid, ok: 0, mismatch: 0, 'replay-none': 0, 'card-none': 0 }); a[r.st]++; });
+  const by = {}; rows.forEach(r => { const a = by[r.key] || (by[r.key] = { raid: r.raid, ok: 0, checked: 0, mismatch: 0, 'replay-none': 0, 'card-none': 0 }); a[r.st]++; });
   console.log('공략', Object.keys(by).length, '기술', rows.length, 'errs', errs.slice(0, 3));
   Object.entries(by).forEach(([k, a]) => { if (a.mismatch || a['replay-none']) console.log(k, a.raid, '맞음', a.ok, '어긋남', a.mismatch, '다시보기 없음', a['replay-none'], '(카드 장판 없음', a['card-none'] + ')'); });
   const tot = rows.reduce((a, r) => (a[r.st] = (a[r.st] || 0) + 1, a), {}); console.log('합계', JSON.stringify(tot));
