@@ -34,8 +34,13 @@ const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의
       // 그려지는 장판 (다시보기 drawReal 과 같은 규칙)
       const shapes = [];
       Dp.er.forEach(r => { const sh = P.fanW(r[1], r[0], P.shapeOf(r[1], helper(r[2]), !!r[6], r[8])); if (!sh || sh.k === 'none') return;
-        let x = r[3], y = r[4]; if (sh.k === 'tgt') { const q = r[6] ? pAt(r[6], r[0]) : null; if (q) { x = q[1]; y = q[2]; } }
-        shapes.push({ t: r[0], n: r[1], sh, x, y, h: r[5] }); });
+        // 다시보기 atSpots 와 같은 규칙
+        const T = r.T && r.T.length ? r.T : r[6] ? [r[6]] : [];
+        if (sh.k !== 'tgt' && !sh.at) { shapes.push({ t: r[0], n: r[1], sh, x: r[3], y: r[4], h: r[5] }); return; }
+        const out = []; T.forEach(id => { const q = pAt(id, r[0]); if (!q) return; if (sh.at && !P.farHit(r[1], sh.r) && Math.hypot(q[1] - r[3], q[2] - r[4]) <= sh.r) { if (!out.some(o => o.c)) out.push({ x: r[3], y: r[4], c: 1 }); return; }
+          if (out.some(o => Math.hypot(o.x - q[1], o.y - q[2]) < (sh.r || 2) * 0.8)) return; out.push({ x: q[1], y: q[2] }); });
+        if (!out.length) out.push({ x: r[3], y: r[4] });
+        out.forEach(o => shapes.push({ t: r[0], n: r[1], sh, x: o.x, y: o.y, h: r[5] })); });
       const inside = (S, px, py, pad) => { const dx = px - S.x, dy = py - S.y, sh = S.sh, fx = Math.sin(S.h), fy = Math.cos(S.h);
         const along = dx * fx + dy * fy, side = -dx * fy + dy * fx, d = Math.hypot(dx, dy);
         if (sh.k === 'c' || sh.k === 'tgt') return d <= sh.r + pad;
@@ -52,21 +57,27 @@ const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의
       raw.forEach(r => { const tg = String(r[6] || ''); if (!PLid.includes(tg)) return; const n = r[1]; if (/^(공격|attack)$/i.test(n)) return;
         const near = shapes.filter(S => S.n === n && Math.abs(S.t - r[0]) <= 1600); const x = rec(n); x.hit++;
         if (!near.length) { const sh0 = P.shapeOf(n, helper(r[2]), !!r[6], r[8]); if (sh0 && sh0.k === 'none') { x.hitIn++; x.k = 'none'; return; } x.noShape++; if (x.ex.length < 3) x.ex.push(['noShape', r[0]]); return; }
-        x.k = near[0].sh.k; const q = pAt(tg, r[0]); if (!q) { x.hitIn++; return; }
+        x.k = near[0].sh.k; const q = pAt(tg, r[0]); if (!q || Math.abs(q[0] * 1000 - r[0]) > 1500) { x.hit--; return; } // 위치 기록이 1.5초 넘게 오래됨 → 채점 못 함
+        (x.ds || (x.ds = [])).push(Math.round(Math.min(...near.map(S => Math.hypot(q[1] - S.x, q[2] - S.y))) * 10) / 10);
         if (near.some(S => inside(S, q[1], q[2], PAD))) x.hitIn++; else if (x.ex.length < 3) x.ex.push(['out', r[0], Math.round(q[1] * 10) / 10, Math.round(q[2] * 10) / 10]); });
       // 2) 장판 안에 있었는데 안 맞은 사람 (같은 이름 1.6초 묶음 기준)
+      // 예전 해석기(12-10 전) 기록은 기술 한 번에 한 줄만 남아 「안 맞은 사람」을 알 수 없음 → 그런 판은 2) 를 건너뜀
+      const multi = (() => { const k = new Set(); for (const r of raw) { const q = r[0] + '|' + r[1] + '|' + r[2]; if (k.has(q)) return true; k.add(q); } return false; })();
+      if (!multi) return o;
       const seenG = new Set();
-      shapes.forEach(S => { const g = S.n + '@' + Math.round(S.t / 1600); if (seenG.has(g)) return; seenG.add(g);
+      shapes.forEach(S => { if (S.sh.one) return; const g = S.n + '@' + Math.round(S.t / 1600); if (seenG.has(g)) return; seenG.add(g);
         const grp = shapes.filter(T => T.n === S.n && Math.abs(T.t - S.t) <= 1600), hitIds = new Set(raw.filter(r => r[1] === S.n && Math.abs(r[0] - S.t) <= 2500).map(r => String(r[6])));
-        PLid.forEach(id => { if (hitIds.has(id) || deadAt(id, S.t)) return; const q = pAt(id, S.t); if (!q || q[4] === 0) return;
+        PLid.forEach(id => { if (hitIds.has(id) || deadAt(id, S.t)) return; const q = pAt(id, S.t); if (!q || q[4] === 0 || Math.abs(q[0] * 1000 - S.t) > 1500) return;
           if (grp.some(T => inside(T, q[1], q[2], -0.5))) { const x = rec(S.n); x.falseIn++; if (x.ex.length < 3) x.ex.push(['falseIn', S.t]); } }); });
       return o;
     }, s);
     if (!r) continue;
     Object.values(r).forEach(x => { const k = z + '|' + x.n, y = OUT[k] || (OUT[k] = { z, n: x.n, k: x.k, hit: 0, hitIn: 0, noShape: 0, falseIn: 0, fights: 0, ex: [] });
-      y.k = y.k || x.k; y.hit += x.hit; y.hitIn += x.hitIn; y.noShape += x.noShape; y.falseIn += x.falseIn; y.fights++; x.ex.forEach(e => { if (y.ex.length < 4) y.ex.push([path.basename(f), ...e]); }); });
+      y.k = y.k || x.k; y.hit += x.hit; y.hitIn += x.hitIn; y.noShape += x.noShape; y.falseIn += x.falseIn; y.fights++; if (x.ds) (y.ds || (y.ds = [])).push(...x.ds); x.ex.forEach(e => { if (y.ex.length < 4) y.ex.push([path.basename(f), ...e]); }); });
   }
-  const rows = Object.values(OUT).map(x => Object.assign(x, { acc: x.hit + x.falseIn ? Math.round(x.hitIn / (x.hit + x.falseIn) * 1000) / 10 : 100 }));
+  // 한 번도 사람을 맞히지 않은 기술(피해 없는 연출·디버프만 거는 기술)은 「안 맞았는데 안에 있음」을 셀 수 없음 → 채점에서 뺌
+  const q = (A, p) => { if (!A || !A.length) return null; const B = A.slice().sort((a, b) => a - b); return B[Math.floor((B.length - 1) * p)]; };
+  const rows = Object.values(OUT).map(x => { const nd = x.hit <= 1 && x.falseIn > 0; if (nd) x.falseIn = 0; if (x.ds) { x.d50 = q(x.ds, .5); x.d90 = q(x.ds, .9); x.dmax = q(x.ds, 1); delete x.ds; } return Object.assign(x, { nodmg: nd || undefined, acc: x.hit + x.falseIn ? Math.round(x.hitIn / (x.hit + x.falseIn) * 1000) / 10 : 100 }); });
   fs.writeFileSync(OUTF, JSON.stringify(rows, null, 1));
   const Z = {}; rows.forEach(x => { const a = Z[x.z] || (Z[x.z] = { hit: 0, ok: 0, fi: 0, bad: 0, n: 0 }); a.hit += x.hit; a.ok += x.hitIn; a.fi += x.falseIn; a.n++; if (x.acc < 95 && x.hit + x.falseIn >= 3) a.bad++; });
   console.log('fights', nF, 'skills', rows.length, 'errs', errs.slice(0, 3));

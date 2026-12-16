@@ -203,11 +203,12 @@
   function geoShape(id) {
     const g = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)]; if (!g) return null;
     const [ct, er, xw, fan, dn] = g;
-    if (er >= 30 && (ct === 2 || ct === 5 || ct === 1)) return { k: 'none' }; // 전체 공격
-    if (ct === 1) return er > 0 ? { k: 'tgt', r: er } : { k: 'tgt', r: 2.5 };
+    if (er >= 30 && (ct === 2 || ct === 5 || ct === 1 || ct === 6)) return { k: 'none' }; // 전체 공격
+    if (ct === 1) return er > 0 ? { k: 'tgt', r: er } : { k: 'tgt', r: 2.5, one: 1 }; // 범위 0: 그 사람 한 명만
     if (dn || ct === 10) return { k: 'donut', ri: Math.max(2, er * 0.35), ro: er + 1 };
-    if (ct === 2 || ct === 7) return { k: 'c', r: er };
-    if (ct === 5 || ct === 6) return { k: 'c', r: er };
+    if (ct === 2 || ct === 7) return { k: 'c', r: er, at: 1 }; // 대상(또는 찍은 바닥) 자리에 떨어지는 원
+    if (ct === 6) return er < 1 ? { k: 'tgt', r: 2 } : { k: 'c', r: er };
+    if (ct === 5) return { k: 'c', r: er, self: 1 }; // 시전자 둘레 원: 게임은 시전자 몸 크기만큼 더 넓음 → 전투 기록으로 맞춤
     if (ct === 3 || ct === 13) return { k: 'cone', r: er + 1, deg: fan || 90 };
     if (ct === 4 || ct === 8) return { k: 'line', w: xw || 4, l: er + 1 };
     if (ct === 12) return { k: 'line2', w: xw || 4, l: er };
@@ -227,7 +228,14 @@
       let g = 360; for (let i = 0; i < hs.length; i++) { const d = ((hs[(i + 1) % hs.length] - hs[i]) + 360) % 360; if (d > 1 && d < g) g = d; } if (g < 80) (FANW[A[0][1]] || (FANW[A[0][1]] = [])).push([A[0][0], Math.round(g * 10) / 10]); });
     // 같은 기술이 갈래를 건너뛰어 쏘는 판(열전자 폭발: 22.5° 칸 8개를 한 칸씩 띄워 쏨)이 있으므로 그 전투에서 본 가장 좁은 간격이 실제 폭
     Object.values(FANW).forEach(L => { const m = Math.min(...L.map(q => q[1])); L.forEach(q => { q[1] = m; }); }); }
-  const shapeOf = (n, helper, hasTgt, id) => { if (cardDonut(n)) { const g0 = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)], er = g0 && g0[1] > 0 && g0[1] < 40 ? g0[1] : 20; return { k: 'donut', ri: Math.max(4, Math.round(er * 0.3)), ro: er + 1 }; } const g = geoShape(id); if (g) return g.k === 'tgt' && !hasTgt ? { k: 'none' } : g; for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
+  // 기술마다 실제로 맞은 사람이 시전자에서 얼마나 떨어져 있었는지 (90%) — 시전자 몸 크기만큼 넓은 원을 맞춤
+  let HITR = {}, HITD = {};
+  function buildHitR(list, pos) { HITR = {}; HITD = {}; const at0 = (L, t) => { if (!L || !L.length) return null; let lo = 0, hi = L.length - 1; const s0 = t / 1000; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (L[m][0] <= s0) lo = m; else hi = m - 1; } return L[lo]; };
+    const H = {}; list.forEach(r => { if (!r[6] || !/^1/.test(String(r[6]))) return; const q = at0(pos[r[6]], r[0]); if (!q) return; (H[r[1]] || (H[r[1]] = [])).push(Math.hypot(q[1] - r[3], q[2] - r[4])); });
+    Object.keys(H).forEach(n => { const A = H[n].sort((a, b) => a - b); if (A.length >= 3) HITR[n] = A[Math.floor((A.length - 1) * 0.9)] + 0.6; HITD[n] = A; }); }
+  // 대상 자리 원인데 시전자 가까이 선 사람도 있을 때: 그 기술이 이 전투에서 시전자와 먼 사람을 맞힌 적이 많으면 늘 대상 자리
+  const farHit = (n, r) => { const A = HITD[n]; if (!A || !A.length) return false; return A.filter(d => d > r + 1).length >= A.length * 0.3; };
+  const shapeOf = (n, helper, hasTgt, id) => { const RS = window.JAM_RSHAPE, RT = RS && ((CURZ && RS[CURZ] && RS[CURZ][n] && RS[CURZ]) || (RS['*'] && RS['*'][n] && RS['*'])); if (RT) { const v = RT[n]; return v.k === 'tgt' && !hasTgt ? { k: 'none' } : v; } if (cardDonut(n)) { const g0 = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)], er = g0 && g0[1] > 0 && g0[1] < 40 ? g0[1] : 20; return { k: 'donut', ri: Math.max(4, Math.round(er * 0.3)), ro: er + 1 }; } const g = geoShape(id); if (g) { if (g.k === 'tgt' && !hasTgt) return { k: 'none' }; const cr = HITR[n]; if (cr && g.self && cr > g.r && cr < g.r + 9) return { k: 'c', r: Math.round(cr * 10) / 10, self: 1 }; return g; } for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
   function prep(sum) {
     try { if (window.JamActFight && window.JamActFight.clean) window.JamActFight.clean(sum); } catch (e) { } // 요정·힐러 기술은 사망 원인·피격에서 뺌
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
@@ -268,7 +276,8 @@
     const PET = /^(빛의 치유|빛의 속삭임|빛의 침묵|광휘의 속삭임|수호의 빛|요정의 광휘|요정의 빛|요정의 결합|요정의 달빛|요정의 서약|요정의 축복|요정의 햇빛|빛의 순환|세라핌의 보호|위안|지옥의 화염|대지의 분노|대기 폭발|에메랄드의 광휘|토파즈의 빛|역화|하강 기류|산 쪼개기|진홍 회오리|비룡파|아크 몬|불타는 일격|화염 작열|초열지옥|바람의 마검|에테르 박격포|충전 박격포|충전 포격|룩 과부하|퀸 돌격|퀸 충돌기|퀸 파일벙커|퀸 펀치|초코 .+|embrace|whispering dawn|fey .+|aerial blast|earthen fury|inferno|wyrmwave|akh morn)$/i, enIds = new Set((sum.enemies || []).map(e => String(e.id)));
     const notPet = c => !(PET.test(String(c[1] || '').trim()) && !enIds.has(String(c[2])));
     let ecS = (sum.ec || []).filter(notPet), erS = (sum.er || []).filter(notPet);
-    { const lk = {}; erS = erS.filter(r => { const k = r[2] + '|' + (r[8] || r[1]); if (lk[k] != null && r[0] - lk[k] < 1500) return false; lk[k] = r[0]; return true; }); } // 해석기 12-10·2 부터 er 은 대상마다 한 줄 — 화면은 예전처럼 시전자·기술당 1.5초에 한 번만
+    buildHitR(erS, sum.pos || {});
+    { const lk = {}, out = []; erS.forEach(r => { const k = r[2] + '|' + (r[8] || r[1]), o = lk[k]; if (o && r[0] - o[0] < 1500) { if (r[6] && !o.T.includes(r[6])) o.T.push(r[6]); return; } const c = r.slice(); c.T = r[6] ? [r[6]] : []; lk[k] = c; out.push(c); }); out._syn = erS._syn; erS = out; } // 해석기 12-10·2 부터 er 은 대상마다 한 줄 — 화면은 시전자·기술당 1.5초에 한 번 (맞은 사람 목록은 T 에)
     buildFanW(ecS);
     if (!erS.length) {
       const abn = sum.ab || {}, bid = boss && boss.id, rr = [], begins = (sum.bossCasts || []).filter(c => c[2] === 'begin');
@@ -653,6 +662,13 @@
       else if (k === 'tb') { const r0 = pr + 2 * uu; ctx.globalAlpha *= .9; ctx.beginPath(); ctx.arc(x, y, r0 + 5 * uu, -Math.PI * .85, -Math.PI * .15); ctx.lineWidth = 4 * uu; ctx.stroke(); }
       else if (k === 'tether') { ctx.setLineDash([4 * uu, 3 * uu]); ctx.beginPath(); ctx.arc(x, y, pr + 5 * uu, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
       ctx.restore(); };
+    // 맞은 자리: 대상 머리 위 원 · 대상 자리에 떨어지는 원(시전자에서 반지름보다 멀면)은 맞은 사람마다(겹치면 하나) · 나머지는 시전자 자리
+    function atSpots(sh, r) {
+      const T = r.T && r.T.length ? r.T : r[6] ? [r[6]] : [];
+      if (sh.k !== 'tgt' && !sh.at) return [[r[3], r[4], r[6]]];
+      const out = []; T.forEach(id => { const p = posAt2(id, r[0]); if (!p) return; if (sh.at && !farHit(r[1], sh.r) && Math.hypot(p[0] - r[3], p[1] - r[4]) <= sh.r) { if (!out.some(o => o[2] === '~')) out.push([r[3], r[4], '~']); return; }
+        if (out.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < (sh.r || 2) * 0.8)) return; out.push([p[0], p[1], id]); });
+      return out.length ? out : [[r[3], r[4], r[6]]]; }
     function drawReal() {
       const bars = new Map(), labeled = new Set();
       // 지금 시전 중인 것 중 가장 먼저 터지는 묶음만 진하게, 나중 것은 점선 테두리만 (무엇을 먼저 피할지 한눈에)
@@ -660,7 +676,7 @@
       for (let i = 0; i < D.ec.length; i++) {
         const c = D.ec[i]; if (c[0] > t) break; const end = c[0] + (c[3] || 0); if (t > end || !c[3]) continue;
         const u = (t - c[0]) / c[3], tg = c[7] ? posAt2(c[7], t) : null, me = c[9] ? null : posAt2(c[2], t), sh = fanW(c[1], c[0] + (c[3] || 0), shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]));
-        const [x, y] = sh.k === 'tgt' && tg ? tg : me || [c[4], c[5]], hd = c[9] ? c[6] : me ? me[2] : c[6];
+        const cx0 = me || [c[4], c[5]], [x, y] = tg && (sh.k === 'tgt' || (sh.at && Math.hypot(tg[0] - cx0[0], tg[1] - cx0[1]) > sh.r)) ? tg : cx0, hd = c[9] ? c[6] : me ? me[2] : c[6];
         if (zonesOn && sh.k !== 'none' && !((sh.k === 'c' || sh.k === 'donut') && isHelper(c[2]) && parked(D.ec, i, 0, 4, 5, 9))) {
           const lk = c[1] + '@' + Math.round(c[0] / 400), first = !labeled.has(lk); labeled.add(lk);
           const isBombCaster = D.EN.some(e => e.id === c[2] && /폭탄|bomb/i.test(e.name || '')); fillZone(sh, x, y, sh.k === 'tgt' ? 0 : hd, sh.k === 'tgt' ? 'tgt' : 'cast', u, isBombCaster ? '' : first ? `${LB(c[1])} ${((end - t) / 1000).toFixed(1)}` : '', end - firstEnd > 400, { n: c[1], end, tg: c[7], later: end - firstEnd > 400 });
@@ -675,8 +691,8 @@
           const [sx, sy] = toS(r[3], r[4]), k = KK(); ctx.globalAlpha = 1 - age / 900; ctx.strokeStyle = '#ffcf99'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, (1.2 + age / 900 * 1.8) * k, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; continue; }
         const sh = fanW(r[1], r[0], shapeOf(r[1], isHelper(r[2]), !!r[6], r[8])); if (sh.k === 'none') continue;
         if ((sh.k === 'c' || sh.k === 'donut') && isHelper(r[2]) && parked(D.er, i, 0, 3, 4, 7)) continue;
-        const tg = r[6] ? posAt2(r[6], r[0]) : null, [x, y] = sh.k === 'tgt' && tg ? tg : [r[3], r[4]];
-        ctx.globalAlpha = 1 - age / 900; fillZone(sh, x, y, r[5], 'hit', 1, age < 500 ? LB(r[1]) : '', false, { n: r[1], at: r[0], tg: r[6], syn: D.syn }); ctx.globalAlpha = 1;
+        ctx.globalAlpha = 1 - age / 900;
+        atSpots(sh, r).forEach(([x, y, tid], j) => fillZone(sh, x, y, r[5], 'hit', 1, age < 500 && !j ? LB(r[1]) : '', false, { n: r[1], at: r[0], tg: tid, syn: D.syn })); ctx.globalAlpha = 1;
       }
       // 하늘에서 떨어지는 공격: 맞기 1.1초 전부터 위에서 떨어지는 모습(그림자가 점점 커짐) — 시전바 없는 운석 낙하·유성 폭풍·강하도 포함
       SC.fall = []; SC.imp = []; SC.pil = [];
@@ -1132,5 +1148,5 @@
       s2.addEventListener('click', show); setTimeout(() => { if (el.isConnected && !v3) b3.click(); let k = 0; const w = setInterval(() => { if (++k > 40 || !el.isConnected || el.querySelector('.v3d canvas')) { clearInterval(w); setTimeout(show, 150); } }, 100); }, 0); }
     return () => { cancelAnimationFrame(raf); ro.disconnect(); if (v3) { v3.dispose(); v3 = null; } off(); };
   }
-  window.JamReplay = { mount, prep, ghost: ghostOf, _probe: { shapeOf, fanW, at, geoLoad, geoHas: x => (typeof x === 'number' ? x : parseInt(x, 16)) in GEO, zone: z => { CURZ = z || ''; DON.clear(); } } }; // _probe: 로컬 다시보기 채점 도구(tools/replay-audit.js)용
+  window.JamReplay = { mount, prep, ghost: ghostOf, _probe: { farHit: (n, r) => farHit(n, r), shapeOf, fanW, at, geoLoad, geoHas: x => (typeof x === 'number' ? x : parseInt(x, 16)) in GEO, zone: z => { CURZ = z || ''; DON.clear(); } } }; // _probe: 로컬 다시보기 채점 도구(tools/replay-audit.js)용
 })();
