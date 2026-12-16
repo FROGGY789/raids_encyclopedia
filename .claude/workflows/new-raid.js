@@ -9,6 +9,7 @@ export const meta = {
     { title: '작성', detail: '페이즈마다 글 + 3D' },
     { title: '검사', detail: 'guide-lint 오류 0 · 글 꼴 0 될 때까지' },
     { title: '사진 검증', detail: '카드마다 단계 사진을 보고 글과 대조' },
+    { title: '다시보기', detail: '하드 콘텐츠: 장판 모양 대조(replay-shapes) · 기록 있으면 채점(replay-audit)' },
     { title: '마무리', detail: '빠진 기술 찾기 + 보고' },
   ],
 }
@@ -100,6 +101,12 @@ docs/GUIDE-LESSONS.md 1~2장의 항목을 체크리스트로 삼아 글과 장�
   shots.push({ id: ph.id, r })
 }
 
+phase('다시보기')
+const replay = await agent(`${COMMON}\n할 일: 다시보기 준비 (CLAUDE.md 「다시보기」 규칙 · 하드 콘텐츠는 빠짐없이).
+1) node tools/replay-shapes.js ${A.key} 를 돌려 기술마다 게임 데이터 · 공략 카드 · 다시보기 장판 모양이 같은지 본다. 어긋난 것은 다시보기 쪽 규칙(replay.js 의 이름 표 · 모양표)이나 카드 중 틀린 쪽을 근거를 대고 고친다. 어긋남 0 될 때까지.
+2) 전투 기록 폴더가 주어졌을 때만(사람이 허락한 경우) node tools/replay-audit.js 로 채점 — 기록은 비공개, 결과에 플레이어 이름 금지.
+고친 것 · 남은 어긋남(이유) 을 짧게 돌려줘.`, { label: '다시보기', phase: '다시보기' })
+
 phase('마무리')
 const final = await agent(`${COMMON}\n할 일: 완성도 점검.
 1) 기술표의 모든 기술이 카드 steps 에 나오는지 하나씩 대조 → 빠진 것은 알맞은 카드에 줄을 더해 채움.
@@ -108,4 +115,4 @@ const final = await agent(`${COMMON}\n할 일: 완성도 점검.
 사람에게 보여 줄 보고를 한국어 반말로: 만든 페이즈/카드 수 · 검사 결과 숫자 · 확인 못 한 사실 · 엔진 바람 · 사람이 정할 것(별표 등). 배포는 하지 않는다.
 기술표: ${JSON.stringify(table)}`, { label: '마무리', phase: '마무리' })
 
-return { table: { phases: PHS.length, conflicts: table.conflicts || '' }, lint, written, shots, final }
+return { table: { phases: PHS.length, conflicts: table.conflicts || '' }, lint, written, shots, replay, final }
