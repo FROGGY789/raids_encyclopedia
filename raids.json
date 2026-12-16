@@ -1889,5 +1889,29 @@
   "ph": "성도산 사원 사진",
   "n": 3,
   "img": "assets/raids/dun-fist.webp"
+ },
+ {
+  "id": "dun-skalla",
+  "kind": "dun",
+  "no": "153",
+  "code": "DG",
+  "name": "스칼라 유적",
+  "en": "The Drowned City of Skalla",
+  "exp": "sb",
+  "ph": "스칼라 유적 사진",
+  "n": 3,
+  "img": "assets/raids/dun-skalla.webp"
+ },
+ {
+  "id": "dun-hellslid",
+  "kind": "dun",
+  "no": "154",
+  "code": "DG",
+  "name": "지옥뚜껑",
+  "en": "Hells' Lid",
+  "exp": "sb",
+  "ph": "지옥뚜껑 사진",
+  "n": 3,
+  "img": "assets/raids/dun-hellslid.webp"
  }
 ]
