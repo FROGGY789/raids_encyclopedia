@@ -46,7 +46,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
   for (const s of card) {
     const res = await pg.evaluate(([s, GEOs]) => { const P = window.JamReplay._probe; P.zone(s.raid || '');
       return s.skills.map(m => { const cand = (GEOs[m.n] || []).filter(g => g[1] > 1 || g[6]); // CastType 2 이상(범위) 또는 예고 장판이 있는 것만
-        const rep = {}; cand.forEach(g => { const sh = P.shapeOf(m.n, true, true, g[0]); const k = !sh ? 'null' : sh.k === 'tgt' ? 'c' : sh.k === 'line2' || sh.k === 'cross' ? 'line' : sh.k; rep[k] = (rep[k] || 0) + 1; if (sh && sh.k === 'cone') rep['cone' + (sh.deg || 90)] = 1; });
+        const rep = {}; cand.forEach(g => { const sh = P.shapeOf(m.n, true, true, g[0]); const k = !sh ? 'null' : sh.k === 'tgt' ? 'c' : sh.k === 'line2' || sh.k === 'cross' ? 'line' : sh.k; if (k === 'tri') { rep.cone = (rep.cone || 0) + 1; rep.line = (rep.line || 0) + 1; return; } rep[k] = (rep[k] || 0) + 1; if (sh && sh.k === 'cone') rep['cone' + (sh.deg || 90)] = 1; });
         if (!cand.length) { const sh = P.shapeOf(m.n, true, true, null); const k = !sh ? 'null' : sh.k === 'tgt' ? 'c' : sh.k; rep[k + '(이름표)'] = 1; }
         return Object.assign({}, m, { rep, nCand: cand.length }); }); }, [s, Object.fromEntries(s.skills.map(m => [m.n, GEO[m.n] || []]))]);
     res.forEach(m => { const ck = Object.keys(m.card).filter(k => !/^cone\d/.test(k)), rk = Object.keys(m.rep).map(k => k.replace('(이름표)', '')).filter(k => !/^cone\d/.test(k));

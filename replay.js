@@ -237,7 +237,7 @@
     Object.keys(H).forEach(n => { const A = H[n].sort((a, b) => a - b); if (A.length >= 3) HITR[n] = A[Math.floor((A.length - 1) * 0.9)] + 0.6; HITD[n] = A; }); }
   // 대상 자리 원인데 시전자 가까이 선 사람도 있을 때: 그 기술이 이 전투에서 시전자와 먼 사람을 맞힌 적이 많으면 늘 대상 자리
   const farHit = (n, r) => { const A = HITD[n]; if (!A || !A.length) return false; return A.filter(d => d > r + 1).length >= A.length * 0.3; };
-  const shapeOf = (n, helper, hasTgt, id) => { const RS = window.JAM_RSHAPE, CK = curKey(), RT = RS && ((CURZ && RS[CURZ] && RS[CURZ][n] && RS[CURZ]) || (CK && RS[CK] && RS[CK][n] && RS[CK]) || (RS['*'] && RS['*'][n] && RS['*'])); if (RT) { const v = RT[n]; return v.k === 'tgt' && !hasTgt ? { k: 'none' } : v; } if (cardDonut(n)) { const g0 = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)], er = g0 && g0[1] > 0 && g0[1] < 40 ? g0[1] : 20; return { k: 'donut', ri: Math.max(4, Math.round(er * 0.3)), ro: er + 1 }; } const g = geoShape(id); if (g) { if (g.k === 'tgt' && !hasTgt) return { k: 'none' }; const cr = HITR[n]; if (cr && g.self && cr > g.r && cr < g.r + 9) return { k: 'c', r: Math.round(cr * 10) / 10, self: 1 }; return g; } for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
+  const shapeOf = (n, helper, hasTgt, id) => { const RS = window.JAM_RSHAPE, CK = curKey(), RT = RS && ((CURZ && RS[CURZ] && RS[CURZ][n] && RS[CURZ]) || (CK && RS[CK] && RS[CK][n] && RS[CK]) || (RS['*'] && RS['*'][n] && RS['*'])); if (RT) { let v = RT[n]; if (v.byId) { const hx = id == null ? '' : (typeof id === 'number' ? id.toString(16) : String(id)).toUpperCase(); v = v.byId[hx] || v.byId['*'] || { k: 'none' }; } return v.k === 'tgt' && !hasTgt ? { k: 'none' } : v; } if (cardDonut(n)) { const g0 = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)], er = g0 && g0[1] > 0 && g0[1] < 40 ? g0[1] : 20; return { k: 'donut', ri: Math.max(4, Math.round(er * 0.3)), ro: er + 1 }; } const g = geoShape(id); if (g) { if (g.k === 'tgt' && !hasTgt) return { k: 'none' }; const cr = HITR[n]; if (cr && g.self && cr > g.r && cr < g.r + 9) return { k: 'c', r: Math.round(cr * 10) / 10, self: 1 }; return g; } for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
   function prep(sum) {
     try { if (window.JamActFight && window.JamActFight.clean) window.JamActFight.clean(sum); } catch (e) { } // 요정·힐러 기술은 사망 원인·피격에서 뺌
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
@@ -539,12 +539,13 @@
     el.addEventListener('keydown', e => { if (e.key === 'Escape' && isFs() && !document.fullscreenElement) { fsOff(); fsSync(); fsSize(); } });
     const HOV = [];
     // 마우스를 올린 장판·적·파티원 설명
-    const SHN = sh => sh.k === 'c' ? `원 · 반지름 ${sh.r}m` : sh.k === 'tgt' ? `대상 머리 위 원 · ${sh.r}m` : sh.k === 'line' ? `직선 · 길이 ${Math.round(sh.l)}m · 폭 ${sh.w}m` : sh.k === 'line2' ? `양쪽 직선 · 폭 ${sh.w}m` : sh.k === 'cross' ? `십자 · 폭 ${sh.w}m` : sh.k === 'cone' ? `부채꼴 · ${sh.deg}° · ${Math.round(sh.r)}m` : sh.k === 'donut' ? `도넛 · 안쪽 ${Math.round(sh.ri)}m 안전` : '';
+    const SHN = sh => sh.k === 'c' ? `원 · 반지름 ${sh.r}m` : sh.k === 'tgt' ? `대상 머리 위 원 · ${sh.r}m` : sh.k === 'line' ? `직선 · 길이 ${Math.round(sh.l)}m · 폭 ${sh.w}m` : sh.k === 'line2' ? `양쪽 직선 · 폭 ${sh.w}m` : sh.k === 'cross' ? `십자 · 폭 ${sh.w}m` : sh.k === 'tri' ? `삼각형 · 꼭짓점까지 ${sh.r}m` : sh.k === 'cone' ? `부채꼴 · ${sh.deg}° · ${Math.round(sh.r)}m` : sh.k === 'donut' ? `도넛 · 안쪽 ${Math.round(sh.ri)}m 안전` : '';
     const nameOfId = id => { const p = D.PL.find(q => String(q.id) === String(id)); return p ? p.name : ''; };
     const cardTxt = n => { const L2 = window.JamNoteLink; if (!L2) return null; const r = L2.raidOf(opt.zone), f = r && L2.cardOf(r, n); if (!f) return null; const d0 = document.createElement('div'); d0.innerHTML = ((f.card.steps || [])[0] || ''); return { t: f.title, s: d0.textContent.slice(0, 120) }; };
     const inShape = (h, gx, gy) => { const sh = h.sh, dx = gx - h.x, dy = gy - h.y, fx = Math.sin(h.h || 0), fy = Math.cos(h.h || 0), f = dx * fx + dy * fy, sd = -dx * fy + dy * fx, d = Math.hypot(dx, dy);
       if (sh.k === 'c' || sh.k === 'tgt') return d <= sh.r; if (sh.k === 'donut') return d <= sh.ro && d >= sh.ri;
       if (sh.k === 'line') return f >= 0 && f <= sh.l && Math.abs(sd) <= sh.w / 2; if (sh.k === 'line2') return Math.abs(f) <= sh.l && Math.abs(sd) <= sh.w / 2;
+      if (sh.k === 'tri') { const q = sh.r / 2; return f <= q && -0.5 * f + 0.866 * sd <= q && -0.5 * f - 0.866 * sd <= q; }
       if (sh.k === 'cross') return (Math.abs(f) <= sh.l && Math.abs(sd) <= sh.w / 2) || (Math.abs(sd) <= sh.l && Math.abs(f) <= sh.w / 2);
       if (sh.k === 'cone') return d <= sh.r && Math.acos(Math.max(-1, Math.min(1, f / (d || 1)))) <= sh.deg * Math.PI / 360; return false; };
     function hover(ev) {
@@ -603,6 +604,7 @@
       if (sh.k === 'c' || sh.k === 'tgt') ctx.arc(sx, sy, sh.r * k, 0, Math.PI * 2);
       else if (sh.k === 'donut') { ctx.moveTo(sx + sh.ro * k, sy); ctx.arc(sx, sy, sh.ro * k, 0, Math.PI * 2); ctx.moveTo(sx + sh.ri * k, sy); ctx.arc(sx, sy, sh.ri * k, 0, Math.PI * 2, true); }
       else if (sh.k === 'line') { const px = -fy * sh.w / 2 * k, py = fx * sh.w / 2 * k, ex = sx + fx * sh.l * k, ey = sy + fy * sh.l * k; ctx.moveTo(sx + px, sy + py); ctx.lineTo(ex + px, ey + py); ctx.lineTo(ex - px, ey - py); ctx.lineTo(sx - px, sy - py); ctx.closePath(); }
+      else if (sh.k === 'tri') { const R = sh.r * k, d = Math.atan2(fy, fx) + Math.PI; [0, 1, 2].forEach(i => { const a = d + i * Math.PI * 2 / 3; (i ? ctx.lineTo : ctx.moveTo).call(ctx, sx + Math.cos(a) * R, sy + Math.sin(a) * R); }); ctx.closePath(); }
       else if (sh.k === 'cone') { const d = Math.atan2(fy, fx), w = sh.deg * Math.PI / 360; ctx.moveTo(sx, sy); ctx.arc(sx, sy, sh.r * k, d - w, d + w); ctx.closePath(); }
       else if (sh.k === 'line2' || sh.k === 'cross') { const seg = (ax, ay) => { const px = -ay * sh.w / 2 * k, py = ax * sh.w / 2 * k, ex = ax * sh.l * k, ey = ay * sh.l * k; ctx.moveTo(sx - ex + px, sy - ey + py); ctx.lineTo(sx + ex + px, sy + ey + py); ctx.lineTo(sx + ex - px, sy + ey - py); ctx.lineTo(sx - ex - px, sy - ey - py); ctx.closePath(); }; seg(fx, fy); if (sh.k === 'cross') seg(-fy, fx); }
       else return false;

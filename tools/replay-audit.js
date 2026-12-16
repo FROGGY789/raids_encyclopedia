@@ -51,6 +51,7 @@ const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의
         if (sh.k === 'donut') return d <= sh.ro + pad && d >= sh.ri - pad;
         if (sh.k === 'line') return along >= -pad && along <= sh.l + pad && Math.abs(side) <= sh.w / 2 + pad;
         if (sh.k === 'line2') return Math.abs(along) <= sh.l + pad && Math.abs(side) <= sh.w / 2 + pad;
+        if (sh.k === 'tri') { const q = sh.r / 2 + pad; return along <= q && -0.5 * along + 0.866 * side <= q && -0.5 * along - 0.866 * side <= q; }
         if (sh.k === 'cross') return (Math.abs(along) <= sh.l + pad && Math.abs(side) <= sh.w / 2 + pad) || (Math.abs(side) <= sh.l + pad && Math.abs(along) <= sh.w / 2 + pad);
         if (sh.k === 'cone') { if (d > sh.r + pad) return false; if (d < pad + 0.5) return true; let a = Math.atan2(side, along); return Math.abs(a) <= sh.deg * Math.PI / 360 + pad / Math.max(d, 1); }
         return false; };
