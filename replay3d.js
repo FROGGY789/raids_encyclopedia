@@ -148,6 +148,7 @@
       else if (sh.k === 'donut') g = new T.RingGeometry(sh.ri, sh.ro, 64);
       else if (sh.k === 'line') g = new T.PlaneGeometry(sh.w, sh.l).translate(0, -sh.l / 2, 0);
       else if (sh.k === 'line2') g = new T.PlaneGeometry(sh.w, sh.l * 2);
+      else if (sh.k === 'tri') { const s = new T.Shape(), R = sh.r; s.moveTo(0, R); s.lineTo(R * 0.866, -R / 2); s.lineTo(-R * 0.866, -R / 2); s.closePath(); g = new T.ShapeGeometry(s); }
       else if (sh.k === 'cone') g = new T.CircleGeometry(sh.r, 48, -Math.PI / 2 - half, half * 2);
       else if (sh.k === 'cross') { const a = sh.w / 2, l = sh.l, s = new T.Shape(); [[-a, -l], [a, -l], [a, -a], [l, -a], [l, a], [a, a], [a, l], [-a, l], [-a, a], [-l, a], [-l, -a], [-a, -a]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); g = new T.ShapeGeometry(s); }
       else return null;
