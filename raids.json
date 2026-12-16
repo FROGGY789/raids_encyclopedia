@@ -1577,5 +1577,53 @@
   "ph": "방랑자의 궁전(어려움) 사진",
   "n": 3,
   "img": "assets/raids/dun-wanderers-hard.webp"
+ },
+ {
+  "id": "dun-duskvigil",
+  "kind": "dun",
+  "no": "127",
+  "code": "DG",
+  "name": "어스름 요새",
+  "en": "The Dusk Vigil",
+  "exp": "hw",
+  "ph": "어스름 요새 사진",
+  "n": 3,
+  "img": "assets/raids/dun-duskvigil.webp"
+ },
+ {
+  "id": "dun-sohmal",
+  "kind": "dun",
+  "no": "128",
+  "code": "DG",
+  "name": "솜 알",
+  "en": "Sohm Al",
+  "exp": "hw",
+  "ph": "솜 알 사진",
+  "n": 3,
+  "img": "assets/raids/dun-sohmal.webp"
+ },
+ {
+  "id": "dun-aery",
+  "kind": "dun",
+  "no": "129",
+  "code": "DG",
+  "name": "용의 둥지",
+  "en": "The Aery",
+  "exp": "hw",
+  "ph": "용의 둥지 사진",
+  "n": 3,
+  "img": "assets/raids/dun-aery.webp"
+ },
+ {
+  "id": "dun-vault",
+  "kind": "dun",
+  "no": "130",
+  "code": "DG",
+  "name": "이슈가르드 교황청",
+  "en": "The Vault",
+  "exp": "hw",
+  "ph": "이슈가르드 교황청 사진",
+  "n": 3,
+  "img": "assets/raids/dun-vault.webp"
  }
 ]
