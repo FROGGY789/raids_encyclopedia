@@ -6,6 +6,8 @@
  *  - 이름 → 기술 번호는 한섭 게임 데이터 표(tools/data/geo-ko.json · 없으면 python3 -I tools/geo-ko-build.py 로 만듦)
  * 로컬 서버 http://127.0.0.1:8765/ 필요 (python3 -m http.server 8765 --bind 127.0.0.1)
  */
+// 모양표가 브라우저에서 깨지면(따옴표 빠진 값 등) 표 전체가 안 먹음 → 먼저 확인
+try { const vm = require('vm'), ctx = { window: {} }; vm.runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'replay-shapes.js'), 'utf8'), ctx); if (!ctx.window.JAM_RSHAPE) throw new Error('JAM_RSHAPE 없음'); } catch (e) { console.error('replay-shapes.js 가 깨짐: ' + e.message); process.exit(3); }
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const OKS = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data/replay-shape-ok.json'), 'utf8')); } catch (e) { return {}; } })();
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/';

@@ -5,6 +5,8 @@
  *  - 그려진 장판 안에 서 있었는데 안 맞은 사람 → falseIn (살아 있는 파티원만)
  *  - 기술마다 일치율 = hitIn / (hit + falseIn) · 95% 미만이면 고칠 목록
  */
+// 모양표가 브라우저에서 깨지면(따옴표 빠진 값 등) 표 전체가 안 먹음 → 먼저 확인
+try { const vm = require('vm'), ctx = { window: {} }; vm.runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'replay-shapes.js'), 'utf8'), ctx); if (!ctx.window.JAM_RSHAPE) throw new Error('JAM_RSHAPE 없음'); } catch (e) { console.error('replay-shapes.js 가 깨짐: ' + e.message); process.exit(3); }
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
 const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의 틈|알렉산더|절 |알테마 웨폰|토벌전|섬멸전|파괴작전/;
@@ -30,6 +32,8 @@ const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의
       P.zone(z); const Dp = R.prep(s); if (!Dp) return null;
       const bossId = Dp.boss && Dp.boss.id, helper = id => !bossId || id !== bossId, pos = Dp.pos;
       const pAt = (id, t) => { const L = pos[id]; if (!L || !L.length) return null; return P.at(L, t); };
+      // 채점용: 기술 시각에서 0.6초 안에 찍힌 위치만 (위치는 가끔만 찍혀서, 피하며 뛰는 사람은 1.5초면 9m 움직임)
+      const pNear = (id, t) => { const L = pos[id]; if (!L || !L.length) return null; let b = null, bd = 1e9; for (const q of L) { const dd = Math.abs(q[0] * 1000 - t); if (dd < bd) { bd = dd; b = q; } } return bd <= 600 ? b : null; };
       const PLid = Dp.PL.map(p => String(p.id)), deadAt = (id, t) => Dp.deaths.some(d => d.id === id && d.t <= t && t < d.rv);
       // 그려지는 장판 (다시보기 drawReal 과 같은 규칙)
       const shapes = [];
@@ -57,7 +61,7 @@ const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의
       raw.forEach(r => { const tg = String(r[6] || ''); if (!PLid.includes(tg)) return; const n = r[1]; if (/^(공격|attack)$/i.test(n)) return;
         const near = shapes.filter(S => S.n === n && Math.abs(S.t - r[0]) <= 1600); const x = rec(n); x.hit++;
         if (!near.length) { const sh0 = P.shapeOf(n, helper(r[2]), !!r[6], r[8]); if (sh0 && sh0.k === 'none') { x.hitIn++; x.k = 'none'; return; } x.noShape++; if (x.ex.length < 3) x.ex.push(['noShape', r[0]]); return; }
-        x.k = near[0].sh.k; const q = pAt(tg, r[0]); if (!q || Math.abs(q[0] * 1000 - r[0]) > 1500) { x.hit--; return; } // 위치 기록이 1.5초 넘게 오래됨 → 채점 못 함
+        x.k = near[0].sh.k; const q = pNear(tg, r[0]); if (!q) { x.hit--; return; } // 위치 기록이 1.5초 넘게 오래됨 → 채점 못 함
         (x.ds || (x.ds = [])).push(Math.round(Math.min(...near.map(S => Math.hypot(q[1] - S.x, q[2] - S.y))) * 10) / 10);
         if (near.some(S => inside(S, q[1], q[2], PAD))) x.hitIn++; else if (x.ex.length < 3) x.ex.push(['out', r[0], Math.round(q[1] * 10) / 10, Math.round(q[2] * 10) / 10]); });
       // 2) 장판 안에 있었는데 안 맞은 사람 (같은 이름 1.6초 묶음 기준)
@@ -67,7 +71,7 @@ const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의
       const seenG = new Set();
       shapes.forEach(S => { if (S.sh.one) return; const g = S.n + '@' + Math.round(S.t / 1600); if (seenG.has(g)) return; seenG.add(g);
         const grp = shapes.filter(T => T.n === S.n && Math.abs(T.t - S.t) <= 1600), hitIds = new Set(raw.filter(r => r[1] === S.n && Math.abs(r[0] - S.t) <= 2500).map(r => String(r[6])));
-        PLid.forEach(id => { if (hitIds.has(id) || deadAt(id, S.t)) return; const q = pAt(id, S.t); if (!q || q[4] === 0 || Math.abs(q[0] * 1000 - S.t) > 1500) return;
+        PLid.forEach(id => { if (hitIds.has(id) || deadAt(id, S.t)) return; const q = pNear(id, S.t); if (!q || q[4] === 0) return;
           if (grp.some(T => inside(T, q[1], q[2], -0.5))) { const x = rec(S.n); x.falseIn++; if (x.ex.length < 3) x.ex.push(['falseIn', S.t]); } }); });
       return o;
     }, s);
