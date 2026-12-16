@@ -1793,5 +1793,53 @@
   "ph": "솜 알(어려움) 사진",
   "n": 3,
   "img": "assets/raids/dun-sohmal-hard.webp"
+ },
+ {
+  "id": "dun-sirensong",
+  "kind": "dun",
+  "no": "145",
+  "code": "DG",
+  "name": "세이렌 해",
+  "en": "The Sirensong Sea",
+  "exp": "sb",
+  "ph": "세이렌 해 사진",
+  "n": 3,
+  "img": "assets/raids/dun-sirensong.webp"
+ },
+ {
+  "id": "dun-shisui",
+  "kind": "dun",
+  "no": "146",
+  "code": "DG",
+  "name": "시스이 궁",
+  "en": "Shisui of the Violet Tides",
+  "exp": "sb",
+  "ph": "시스이 궁 사진",
+  "n": 3,
+  "img": "assets/raids/dun-shisui.webp"
+ },
+ {
+  "id": "dun-bardam",
+  "kind": "dun",
+  "no": "147",
+  "code": "DG",
+  "name": "바르담 패도",
+  "en": "Bardam's Mettle",
+  "exp": "sb",
+  "ph": "바르담 패도 사진",
+  "n": 3,
+  "img": "assets/raids/dun-bardam.webp"
+ },
+ {
+  "id": "dun-doma",
+  "kind": "dun",
+  "no": "148",
+  "code": "DG",
+  "name": "도마 성",
+  "en": "Doma Castle",
+  "exp": "sb",
+  "ph": "도마 성 사진",
+  "n": 3,
+  "img": "assets/raids/dun-doma.webp"
  }
 ]

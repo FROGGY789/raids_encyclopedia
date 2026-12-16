@@ -102,7 +102,7 @@ raw.forEach(def => {
     steps.forEach((l, i) => { const n = stepOf(i);
       if (/도발|탱\s*교대|탱커\s*교대/.test(l) && !has(n, ['aggro'])) add('W', id, `${i + 1}번 줄 「도발 · 교대」인데 ${n}번 장면에 aggro 없음`);
       if (/넉백|밀려|밀어|끌려|끌어당|미끄러/.test(l) && !/넉백\s*(방지|무효)/.test(l) && !has(n, ['kb', 'slide', 'toss'])) add('W', id, `${i + 1}번 줄 넉백 · 끌림인데 ${n}번 장면에 kb/slide 없음 (걷기로 대신하지 않기)`);
-      if (/줄로|줄이|사슬|이어져|이어진|테더/.test(l) && !seq.some(st => st && (st.beam || st.te || st.tether || st.link)) && !d.some(o => o && (o.beam || o.te || o.tether || o.link))) add('W', id, `${i + 1}번 줄 줄 · 사슬인데 카드에 줄(beam 등)이 없음`);
+      if (/줄로|줄이|사슬|이어져|이어진|테더/.test(seq.reduce((t, st) => st && st.cast && /사슬\s+\S/.test(String(st.cast)) ? t.split(String(st.cast)).join('') : t, l)) && !seq.some(st => st && (st.beam || st.te || st.tether || st.link)) && !d.some(o => o && (o.beam || o.te || o.tether || o.link))) add('W', id, `${i + 1}번 줄 줄 · 사슬인데 카드에 줄(beam 등)이 없음`);
       if (/(빨간|빨강|파란|파랑|초록|노란|노랑|보라)\s*(징|표식|마커)/.test(l)) { const st = seq[n - 1] || {}; if (st.mk && (!Array.isArray(st.mk) || st.mk.length) && !st.mkc) add('W', id, `${i + 1}번 줄에 징 색이 적혀 있는데 ${n}번 장면에 mkc 없음 (비우면 보라)`); }
       if (/차례로|하나씩|순서대로/.test(l)) { const g = {}; d.forEach(o => { if (o && typeof o.b === 'string' && +o.sq === n) { const k = base(o.b).replace(/\s*\d+$/, '') + '|' + (o.dl || 0); g[k] = (g[k] || 0) + 1; } }); Object.entries(g).forEach(([k, c]) => { if (c >= 2) add('W', id, `${i + 1}번 줄 「차례로」인데 「${k.split('|')[0]}」 ${c}개가 같은 장면 · 같은 dl`); }); }
     });
@@ -113,7 +113,7 @@ raw.forEach(def => {
       const chk = (n, pos) => bosses.forEach(bo => { if (moved.has(base(bo.b)) && n > 0) return; Object.entries(pos).forEach(([r, v]) => { const q = pt(v), bp = posOf(bo); if (q && ROLES.has(r) && Math.hypot(q[0] - bp[0], q[1] - bp[1]) < bo.r * 0.6) add('W', id, `${n ? n + '번 장면' : '시작'}에 ${r} 이 「${bo.b}」 몸 속 (보스 r ${bo.r} · 거리 ${Math.round(Math.hypot(q[0] - bp[0], q[1] - bp[1]))}) → r+4 밖으로`); }); });
       chk(0, cur); seq.forEach((st, j) => { if (st && st.mv && typeof st.mv === 'object') { Object.assign(cur, st.mv); chk(j + 1, st.mv); } }); }
     // 예고(warn) 다음 장면에 터짐(bad)
-    d.forEach(o => { if (!o || o.k !== 'warn' || o.z !== 'c' || o.gq == null || o.gq === false || !posOf(o)) return; const g = +o.gq + 1; if (g > seq.length) return; const p0 = posOf(o);
+    d.forEach(o => { if (!o || o.k !== 'warn' || o.z !== 'c' || o.on || o.gq == null || o.gq === false || !posOf(o)) return; const g = +o.gq + 1; if (g > seq.length) return; const p0 = posOf(o);
       const boom = d.some(x => x && x.k === 'bad' && x.z && posOf(x) && Math.hypot(posOf(x)[0] - p0[0], posOf(x)[1] - p0[1]) <= 5 && (x.sq == null ? 0 : +x.sq) <= g && (x.gq == null || x.gq === false || +x.gq >= g));
       const anyNew = d.some(x => x && x.k === 'bad' && x.z && +x.sq === g) || (seq[g - 1] && seq[g - 1].cast);
       if (!boom && !anyNew) add('W', id, `예고 장판(warn) ${p0.map(Math.round)} 이 ${o.gq}번에서 끝나는데 다음 장면에 같은 자리 bad 없음 → 터지는 장면 넣기`); });
@@ -125,7 +125,7 @@ raw.forEach(def => {
     else Object.keys(start).forEach(r => { if (!ROLES.has(r)) add('W', id, `start 에 모르는 역할 「${r}」`); });
     // 7) 글에 나오는 몹·물건이 그림에 있는지 (칩 이름 기준)
     steps.forEach((l, i) => { const m = l.match(/^\s*\[([^\]]+)\]/); if (!m) return;
-      m[1].split(/\s*·\s*/).forEach(k => { if (/사하긴|골렘|쫄|분신|혜성|폭탄|말뚝|구슬|탑|기둥|감옥|회오리/.test(k) && !seq.some(s => s && s.cast && String(s.cast).includes(k)) && !units.has(k) && ![...units.keys()].some(u => u.includes(k) || k.includes(u))) add('W', id, `${i + 1}번 줄 칩 「${k}」 가 그림에 없음`); }); });
+      m[1].split(/\s*·\s*/).forEach(k => { k = k.replace(/\s+(전조|대비)$/, ''); if (/사하긴|골렘|쫄|분신|혜성|폭탄|말뚝|구슬|탑|기둥|감옥|회오리/.test(k) && !seq.some(s => s && s.cast && String(s.cast).includes(k)) && !units.has(k) && ![...units.keys()].some(u => u.includes(k) || k.includes(u))) add('W', id, `${i + 1}번 줄 칩 「${k}」 가 그림에 없음`); }); });
   }));
 });
 
