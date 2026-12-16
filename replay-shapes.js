@@ -5,6 +5,19 @@
  * k: c(원) · tgt(대상 머리 위 원) · donut(ri~ro) · cone(r, deg) · line(w, l) · none(바닥 장판 없음)
  */
 window.JAM_RSHAPE = {
+  'sopx': {
+    '선더가': { k: 'donut', ri: 5, ro: 20 }, // 위키: 소피아 몸 바로 안쪽만 안전한 도넛 · 전투 보조 모듈 AOEShapeDonut(5, 20) · 일반 예고 m0344sp08o0h도 도넛
+    '이행': { k: 'donut', ri: 5, ro: 20 }, // 복제체 6573: 같은 게임 데이터 · 같은 도넛
+  },
+  'ratx': {
+    '으깨기': { byId: { '2853': { k: 'cone', r: 10, deg: 120 }, '285C': { k: 'cone', r: 10, deg: 120 }, '2863': { k: 'cone', r: 9, deg: 90 }, '2CB7': { k: 'cone', r: 9, deg: 90 } } }, // 게임 데이터 CastType13 r10 · 전투 보조 모듈 Mangle 120°(1·2페이즈) · 3페이즈 Mangle2 9m 90°
+  },
+  'dun-copperbell-hard': {
+    '대지 균열': { byId: { '692': { k: 'c', r: 8.2 }, '*': { k: 'c', r: 8.2 } } }, // 1682 Plaincracker CastType2 r6 + 고그마골렘 몸 2.2 · 전투 보조 모듈 AOEShapeCircle 같음
+  },
+  'lakx': {
+    '우아한 오른손': { k: 'none' }, // 8524 = 십자 표식만 붙이는 보스 연출(CastType1·범위0). 실제 십자는 성스러운 창 8529/8530(CastType11 · 40m · 폭8)을 게임 데이터대로 따로 그림
+  },
   'mgex': {
     // 게임 데이터 889 예고 delta(삼각형) · 기록: 기사 셋 위치가 꼭짓점(중앙에서 20m), 왕은 한 변 가운데를 바라봄. 피해는 왕의 80F로 들어옴. 삼각형 안/밖과 맞음/안 맞음 91% 일치(원 19m는 58%)
     '모그모그 삼각편대': { byId: { '80F': { k: 'tri', r: 20 }, '889': { k: 'none' }, '810': { k: 'none' } } },
