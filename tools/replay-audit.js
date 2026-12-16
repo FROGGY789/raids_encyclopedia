@@ -21,12 +21,12 @@ const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의
     const s = JSON.parse(fs.readFileSync(f)); const z = (s.zone && s.zone.name) || '';
     if (!s.er || !s.er.length || !s.pos) continue;
     if (ONLY.length ? !ONLY.some(o => z.includes(o)) : !SCOPE.test(z)) continue;
-    nF++;
+    nF++; if (nF % 10 === 0) console.error('..', nF, z);
     // 게임 데이터 모양 받기 (기다림)
-    await pg.evaluate(ids => new Promise(res => { const P = window.JamReplay._probe; let done = false; P.geoLoad(ids, () => { done = true; res(); }); setTimeout(() => { if (!done) res(); }, 15000); }), [...new Set([...(s.er || []).map(r => r[8]), ...(s.ec || []).map(c => c[8])].filter(Boolean))]);
+    await pg.evaluate(ids => new Promise(res => { const P = window.JamReplay._probe; ids = ids.filter(x => !P.geoHas(x)); if (!ids.length) return res(); let done = false; P.geoLoad(ids, () => { done = true; res(); }); setTimeout(() => { if (!done) res(); }, 15000); }), [...new Set([...(s.er || []).map(r => r[8]), ...(s.ec || []).map(c => c[8])].filter(Boolean))]);
     const r = await pg.evaluate(s => {
       const R = window.JamReplay, P = R._probe, z = (s.zone && s.zone.name) || '';
-      const raw = JSON.parse(JSON.stringify(s.er || [])), alive0 = {};
+      const ENI = new Set((s.enemies || []).map(e => String(e.id))), raw = JSON.parse(JSON.stringify(s.er || [])).filter(r => ENI.has(String(r[2])) || !/^1/.test(String(r[2]))).filter(r => !/^(빛의 치유|빛의 속삭임|수호의 빛|요정의 광휘|요정의 빛|광휘의 속삭임|세라핌의 보호|위안)$/.test(r[1]));
       P.zone(z); const Dp = R.prep(s); if (!Dp) return null;
       const bossId = Dp.boss && Dp.boss.id, helper = id => !bossId || id !== bossId, pos = Dp.pos;
       const pAt = (id, t) => { const L = pos[id]; if (!L || !L.length) return null; return P.at(L, t); };
