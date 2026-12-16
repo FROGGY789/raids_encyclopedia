@@ -749,7 +749,7 @@
         if (T9 && !D._hf) { D._hf = []; for (const r of D.er) { if (!HFR.test(r[1])) continue; const g = D._hf[D._hf.length - 1]; if (g && r[0] - g.t0 < 8000) continue;
             const bs = D.er.filter(q => /열전자 폭발|thermionic burst/i.test(q[1]) && q[0] > r[0] && q[0] - r[0] < 20000).map(q => q[0]); D._hf.push({ t0: r[0], t1: (bs.length ? Math.max(...bs) : r[0] + 3000) + 500 }); } }
         const hfSkip = r => T9 && HFR.test(r[1]) && !(D._hf || []).some(g => g.t0 === r[0]);
-        if (T9) (D._hf || []).forEach(g => { if (t < g.t0 || t > g.t1) return; // 꽂히는 순간부터 바로 서 있음 (빈틈 없이) const fade = Math.min(1, (g.t1 - t) / 400), age = t - g.t0; SC.pil.push({ x: D.cx, y: D.cy, age, fade });
+        if (T9) (D._hf || []).forEach(g => { if (t < g.t0 || t > g.t1) return; /* 꽂히는 순간부터 바로 서 있음 (빈틈 없이) */ const fade = Math.min(1, (g.t1 - t) / 400), age = t - g.t0; SC.pil.push({ x: D.cx, y: D.cy, age, fade });
           const [sx, sy] = toS(D.cx, D.cy), k = KK(), r0 = 2.2 * k; ctx.save(); ctx.globalAlpha = .9 * fade;
           const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, r0 * 2.2); gr.addColorStop(0, 'rgba(232,226,255,.95)'); gr.addColorStop(.45, 'rgba(154,124,255,.7)'); gr.addColorStop(1, 'rgba(154,124,255,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, r0 * 2.2, 0, 7); ctx.fill();
           ctx.fillStyle = '#f2eeff'; ctx.strokeStyle = '#7a5cf0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, r0, 0, 7); ctx.fill(); ctx.stroke();
