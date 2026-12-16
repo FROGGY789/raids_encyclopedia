@@ -5,3 +5,4 @@ worker/wrangler.toml
 worker/.wrangler/
 worker/.dev.vars
 worker/node_modules/
+tools/data/dl/
