@@ -42,7 +42,9 @@ raw.forEach(def => (def.PH || []).forEach(ph => (ph.cards || []).forEach((c, ci)
 // 이어짐 점검: 앞 카드가 끝난 자리 ↔ 다음 카드 시작 자리(같은 전투 안, 카드 넘어갈 때 뚝 끊기면 안 됨)
 raw.forEach(def => { const cs = []; (def.PH || []).forEach(ph => (ph.cards || []).forEach((c, ci) => { if (c.start && c.seq) cs.push([ph.id + ':' + ci, c]); }));
   const lay = c => { const a = (c.d || []).find(o => o && o.arena); return a ? a.arena + ':' + (a.w || '') + 'x' + (a.h || '') : 'round'; }; // 다른 방(경기장 모양이 바뀜) · walkIn:false = 새로 배치
-  cs.forEach(([id, c], i) => { if (!i) return; if (lay(cs[i - 1][1]) !== lay(c) || c.walkIn === false) return; const pv = cs[i - 1][1], end = Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
+  cs.forEach(([id, c], i) => { if (!i) return; if (lay(cs[i - 1][1]) !== lay(c) || c.walkIn === false) return;
+    if (cs[i - 1][1].seq.some(x => x.kb)) return; // 넉백으로 끝나는 카드: JamHW.chain 이 kbEnd(밀려난 자리)로 다음 카드 시작을 맞춰 줌 → 걷기(mv)만 더하는 이 셈으로는 비교하지 않음
+    const pv = cs[i - 1][1], end = Object.assign({}, pv.start, ...pv.seq.map(x => x.mv || {}));
     const far = Object.keys(c.start).filter(r => Array.isArray(end[r]) && Array.isArray(c.start[r]) && Math.hypot(end[r][0] - c.start[r][0], end[r][1] - c.start[r][1]) > 12);
     if (far.length) out.push(`${def.key}/${id} 「${c.h}」  앞 카드 끝 자리와 시작 자리가 다름(${far.join(' ')}) → 뚝 끊김`); }); });
 // gq 점검(17-d P4): 유닛이 사라진(gq) 뒤 단계에서 그 유닛이 기술을 쓰거나(by) 움직이거나(bm · dash) 글에서 처치되면 → gq 가 한 칸 이상 이름

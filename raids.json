@@ -1841,5 +1841,53 @@
   "ph": "도마 성 사진",
   "n": 3,
   "img": "assets/raids/dun-doma.webp"
+ },
+ {
+  "id": "dun-abania",
+  "kind": "dun",
+  "no": "149",
+  "code": "DG",
+  "name": "카스트룸 아바니아",
+  "en": "Castrum Abania",
+  "exp": "sb",
+  "ph": "카스트룸 아바니아 사진",
+  "n": 3,
+  "img": "assets/raids/dun-abania.webp"
+ },
+ {
+  "id": "dun-alamhigo",
+  "kind": "dun",
+  "no": "150",
+  "code": "DG",
+  "name": "알라미고",
+  "en": "Ala Mhigo",
+  "exp": "sb",
+  "ph": "알라미고 사진",
+  "n": 3,
+  "img": "assets/raids/dun-alamhigo.webp"
+ },
+ {
+  "id": "dun-kugane",
+  "kind": "dun",
+  "no": "151",
+  "code": "DG",
+  "name": "쿠가네 성",
+  "en": "Kugane Castle",
+  "exp": "sb",
+  "ph": "쿠가네 성 사진",
+  "n": 3,
+  "img": "assets/raids/dun-kugane.webp"
+ },
+ {
+  "id": "dun-fist",
+  "kind": "dun",
+  "no": "152",
+  "code": "DG",
+  "name": "성도산 사원",
+  "en": "The Temple of the Fist",
+  "exp": "sb",
+  "ph": "성도산 사원 사진",
+  "n": 3,
+  "img": "assets/raids/dun-fist.webp"
  }
 ]
