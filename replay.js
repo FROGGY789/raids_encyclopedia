@@ -217,6 +217,8 @@
   }
   // 옛 레이드는 예고 장판(omen)이 없어 게임 데이터가 그냥 「원」으로 나옴 → 공략 카드에 「도넛」이라 적힌 기술은 도넛으로 (예: 달의 원동력)
   let CURZ = ''; const DON = new Map();
+  // 지금 지역의 공략 키 (극 이프리트 토벌전 → ifex) — 모양표는 지역 이름이나 공략 키로 찾음
+  let CKZ = null, CKV = ''; const curKey = () => { if (CKZ === CURZ) return CKV; CKZ = CURZ; try { const M = window.JAM_MECH; CKV = (M && M.setKeyOf && M.setKeyOf(CURZ)) || ''; } catch (e) { CKV = ''; } return CKV; };
   const cardDonut = n => { if (!n || !CURZ) return false; const k = CURZ + '|' + n; if (DON.has(k)) return DON.get(k); let v = false;
     try { const NL = window.JamNoteLink, r = NL && NL.raidOf(CURZ), f = r && NL.cardOf(r, n); if (f) { const d = document.createElement('div'); d.innerHTML = (f.card.h || '') + ' · ' + (f.card.cap || ''); const seg = d.textContent.split(/\s[·→]\s|\s*→\s*/).filter(x => x.includes(n)); v = seg.some(x => /도넛|donut/i.test(x)); } } catch (e) {}
     DON.set(k, v); return v; };
@@ -235,7 +237,7 @@
     Object.keys(H).forEach(n => { const A = H[n].sort((a, b) => a - b); if (A.length >= 3) HITR[n] = A[Math.floor((A.length - 1) * 0.9)] + 0.6; HITD[n] = A; }); }
   // 대상 자리 원인데 시전자 가까이 선 사람도 있을 때: 그 기술이 이 전투에서 시전자와 먼 사람을 맞힌 적이 많으면 늘 대상 자리
   const farHit = (n, r) => { const A = HITD[n]; if (!A || !A.length) return false; return A.filter(d => d > r + 1).length >= A.length * 0.3; };
-  const shapeOf = (n, helper, hasTgt, id) => { const RS = window.JAM_RSHAPE, RT = RS && ((CURZ && RS[CURZ] && RS[CURZ][n] && RS[CURZ]) || (RS['*'] && RS['*'][n] && RS['*'])); if (RT) { const v = RT[n]; return v.k === 'tgt' && !hasTgt ? { k: 'none' } : v; } if (cardDonut(n)) { const g0 = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)], er = g0 && g0[1] > 0 && g0[1] < 40 ? g0[1] : 20; return { k: 'donut', ri: Math.max(4, Math.round(er * 0.3)), ro: er + 1 }; } const g = geoShape(id); if (g) { if (g.k === 'tgt' && !hasTgt) return { k: 'none' }; const cr = HITR[n]; if (cr && g.self && cr > g.r && cr < g.r + 9) return { k: 'c', r: Math.round(cr * 10) / 10, self: 1 }; return g; } for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
+  const shapeOf = (n, helper, hasTgt, id) => { const RS = window.JAM_RSHAPE, CK = curKey(), RT = RS && ((CURZ && RS[CURZ] && RS[CURZ][n] && RS[CURZ]) || (CK && RS[CK] && RS[CK][n] && RS[CK]) || (RS['*'] && RS['*'][n] && RS['*'])); if (RT) { const v = RT[n]; return v.k === 'tgt' && !hasTgt ? { k: 'none' } : v; } if (cardDonut(n)) { const g0 = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)], er = g0 && g0[1] > 0 && g0[1] < 40 ? g0[1] : 20; return { k: 'donut', ri: Math.max(4, Math.round(er * 0.3)), ro: er + 1 }; } const g = geoShape(id); if (g) { if (g.k === 'tgt' && !hasTgt) return { k: 'none' }; const cr = HITR[n]; if (cr && g.self && cr > g.r && cr < g.r + 9) return { k: 'c', r: Math.round(cr * 10) / 10, self: 1 }; return g; } for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
   function prep(sum) {
     try { if (window.JamActFight && window.JamActFight.clean) window.JamActFight.clean(sum); } catch (e) { } // 요정·힐러 기술은 사망 원인·피격에서 뺌
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
