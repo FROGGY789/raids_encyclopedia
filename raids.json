@@ -1937,5 +1937,41 @@
   "ph": "강엔 종묘 사진",
   "n": 3,
   "img": "assets/raids/dun-swallow.webp"
+ },
+ {
+  "id": "dun-burn",
+  "kind": "dun",
+  "no": "157",
+  "code": "DG",
+  "name": "영구 초토지대",
+  "en": "The Burn",
+  "exp": "sb",
+  "ph": "영구 초토지대 사진",
+  "n": 3,
+  "img": "assets/raids/dun-burn.webp"
+ },
+ {
+  "id": "dun-mocianne-hard",
+  "kind": "dun",
+  "no": "158",
+  "code": "DG",
+  "name": "성 모샨 식물원(어려움)",
+  "en": "Saint Mocianne's Arboretum (Hard)",
+  "exp": "sb",
+  "ph": "성 모샨 식물원(어려움) 사진",
+  "n": 3,
+  "img": "assets/raids/dun-mocianne-hard.webp"
+ },
+ {
+  "id": "dun-ghimlyt",
+  "kind": "dun",
+  "no": "159",
+  "code": "DG",
+  "name": "김리트 황야",
+  "en": "The Ghimlyt Dark",
+  "exp": "sb",
+  "ph": "김리트 황야 사진",
+  "n": 3,
+  "img": "assets/raids/dun-ghimlyt.webp"
  }
 ]
