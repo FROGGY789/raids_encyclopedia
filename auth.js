@@ -49,7 +49,7 @@
   const nz = s => String(s || '').replace(/\s*\(나\)\s*$/, '').trim().normalize('NFC').toLowerCase();
   const RANK = { h: 0, v: 1, w: 2 }, MAXV = a => a.reduce((m, x) => (RANK[x] > RANK[m] ? x : m), 'h');
   const groupOf = k => k.startsWith('fight.') ? 'review' : k === 'squad.edit' ? 'admin' : k.split('.')[0];
-  const SOFT = ['gath', 'tmap', 'ach', 'book']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
+  const SOFT = ['gath', 'tmap', 'ach', 'book', 'mob', 'sub']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
   const ALIAS = { logs: 'review.logs', squad: 'review.squad', dash: 'review.dash', board: 'review.board', live: 'review.live', share: 'review.share',
     price: 'market.price', craft: 'market.craft', gather: 'market.gather', exchange: 'market.exchange', track: 'market.track', fav: 'market.favcart', cart: 'market.favcart',
     party: 'fight.basic', coach: 'fight.basic', fb: 'fight.fb', prog: 'fight.prog', tl: 'fight.timeline', rp: 'fight.timeline', tutor: 'fight.tutor' };
@@ -61,6 +61,7 @@
     if (k === 'tmap.gath' && 'tmap.spot' in P) return P['tmap.spot']; // 워커를 다시 올리기 전에는 「상자 위치 찾기」 권한을 따라가요
     if (k === 'gath.ocean' && 'gath.crystal' in P) return P['gath.crystal']; // 워커를 다시 올리기 전에는 「크리스탈 루트」 권한을 따라가요
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
+    if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
     const kids = Object.keys(P).filter(x => groupOf(x) === k);
     if (kids.length) return MAXV(kids.map(x => P[x]));
     // 새로 생긴 묶음(채집 도우미 · 보물지도): 계정 서버가 아직 예전 코드라 칸이 아예 없으면 지금처럼 보이게
@@ -165,6 +166,11 @@
     ['tmap', '.jh-card[data-go="tmap"],.jnav button[data-go="tmap"]'],
     ['ach', '.jh-card[data-go="ach"],.jnav button[data-go="ach"]'],
     ['book', '.jh-card[data-go="book"],.jnav button[data-go="book"]'], ['book.sslog', '.jbk .seg [data-bt="sslog"]'],
+    ['book.hunt', '.jbk .seg [data-bt="hunt"]'],
+    ['mob', '.jh-card[data-go="mob"],.jnav button[data-go="mob"]'],
+    ['mob.find', '.jmb .seg [data-mt="find"]'], ['mob.zone', '.jmb .seg [data-mt="zone"]'], ['mob.hunt', '.jmb .seg [data-mt="hunt"]'],
+    ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
+    ['sub.route', '.jsb .out .rts,.jsb .out .ohd'], ['sub.alarm', '.jsb [data-a="al"]'],
     ['notes.3d', 'button[title*="3D"],button[data-jtip*="3D"]'],
     ['review.logs', 'dialog.rv .tabs [data-t="logs"]'], ['review.squad', 'dialog.rv .tabs [data-t="squad"]'],
     ['review.dash', 'dialog.rv .tabs [data-t="dash"]'], ['review.board', 'dialog.rv .tabs [data-t="board"]'],
