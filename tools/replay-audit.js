@@ -72,8 +72,9 @@ const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의
       const seenG = new Set();
       shapes.forEach(S => { if (S.sh.one) return; const g = S.n + '@' + Math.round(S.t / 1600); if (seenG.has(g)) return; seenG.add(g);
         const grp = shapes.filter(T => T.n === S.n && Math.abs(T.t - S.t) <= 1600), hitIds = new Set(raw.filter(r => r[1] === S.n && Math.abs(r[0] - S.t) <= 2500).map(r => String(r[6])));
-        PLid.forEach(id => { if (hitIds.has(id) || deadAt(id, S.t)) return; const q = pNear(id, S.t); if (!q || q[4] === 0) return;
-          if (grp.some(T => inside(T, q[1], q[2], -0.5))) { const x = rec(S.n); x.falseIn++; if (x.ex.length < 3) x.ex.push(['falseIn', S.t]); } }); });
+        // 차례로 터지는 장판(바위 폭탄 등)은 각 장판이 터지는 그 순간의 자리로 따진다
+        PLid.forEach(id => { if (hitIds.has(id) || deadAt(id, S.t)) return;
+          if (grp.some(T => { const q = pNear(id, T.t); return q && q[4] !== 0 && inside(T, q[1], q[2], -0.5); })) { const x = rec(S.n); x.falseIn++; if (x.ex.length < 3) x.ex.push(['falseIn', S.t]); } }); });
       return o;
     }, s);
     if (!r) continue;
