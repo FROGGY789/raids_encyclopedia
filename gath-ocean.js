@@ -470,7 +470,46 @@
  .jgo .rule{grid-template-columns:auto minmax(0,1fr)}.jgo .rule .ra{grid-column:1/-1;justify-content:flex-start}.jgo .rb{max-width:230px}
  .jgo .dep{padding:18px}.jgo .rd,.jgo .box,.jgo .brief{padding:14px}.jgo .tl{grid-template-columns:repeat(2,minmax(0,1fr))}.jgo .ck .bq .w{display:none}}
 @media(prefers-reduced-motion:reduce){.jgo *{animation:none!important;transition:none!important}}
-@media(prefers-color-scheme:dark){
+.jgo .obait{margin-top:16px}.jgo .obait .chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:8px}
+.jgo .ogde{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}
+.jgo .ogls{position:sticky;top:8px;max-height:calc(100vh - 40px);overflow:auto;padding:12px 10px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
+.jgo .oggr{font-size:12px;font-weight:800;color:var(--sub);margin:12px 6px 4px;white-space:nowrap}.jgo .oggr:first-child{margin-top:2px}
+.jgo .oggs{font-size:11.5px;font-weight:700;color:var(--sub);margin:6px 8px 2px;opacity:.8}
+.jgo .ogi{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:38px;padding:6px 10px;border-radius:12px;cursor:pointer;font-size:13.5px;font-weight:700}
+.jgo .ogi:hover{background:#6d4fe012}.jgo .ogi.on{background:#6d4fe01c;box-shadow:inset 0 0 0 2px var(--pri)}.jgo .ogi.dn .nm{opacity:.5}
+.jgo .ogi:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.jgo .ogi .em{flex:none;width:22px;text-align:center;font-size:17px;line-height:1}
+.jgo .ogi .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:keep-all}
+.jgo .ogcd{flex:none;font-size:12px;font-weight:800;color:var(--pri);white-space:nowrap}
+.jgo .ogdt{min-height:300px}
+.jgo .ogdh{display:flex;align-items:flex-start;gap:12px}.jgo .ogdh>div{flex:1;min-width:0}
+.jgo .ogdh h3{margin:0;font-size:19px;line-height:26px;font-weight:800;word-break:keep-all}.jgo .ogdh p{margin:2px 0 0;font-size:13px;line-height:20px;color:var(--sub)}
+.jgo .ogdn{flex:none;background:var(--wh);color:var(--pri);box-shadow:inset 0 0 0 1.5px #6d4fe055}.jgo .ogdn.on{background:#16a36a;color:#fff;box-shadow:none}
+.jgo .ogsb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 10px}
+.jgo .ogsb>div{background:var(--wh);border:1px solid var(--line);border-radius:14px;padding:11px 14px;min-width:0}
+.jgo .ogsb b{display:block;font-size:21px;line-height:28px;font-weight:800;color:var(--pri);white-space:nowrap}.jgo .ogsb span{display:block;font-size:12px;line-height:18px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jgo .ogwy{font-size:12.5px;font-weight:700;color:var(--sub);margin:4px 2px 8px}
+.jgo .ognx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.jgo .ogv{display:flex;align-items:center;gap:4px;background:var(--wh);border:1px solid var(--line);border-radius:12px;padding:4px 6px 4px 4px;min-width:0}.jgo .ogv.on{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
+.jgo .ogvb{all:unset;box-sizing:border-box;flex:1;min-width:0;cursor:pointer;padding:5px 8px;border-radius:9px}.jgo .ogvb:focus-visible{outline:2px solid var(--pri)}
+.jgo .ogvb b{display:block;font-size:13.5px;line-height:19px;white-space:nowrap}.jgo .ogvb small{display:block;font-size:11.5px;line-height:16px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jgo .ogab{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:999px;color:#8b6cf0;cursor:pointer}
+.jgo .ogab:hover{background:#8b6cf01a}.jgo .ogab.on{background:#6d4fe0;color:#fff}.jgo .ogab:focus-visible{outline:2px solid var(--pri)}
+.jgo .ogrt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.jgo .ogst{background:var(--wh);border:1px solid var(--line);border-radius:14px;padding:11px 12px;min-width:0}.jgo .ogst.zero{opacity:.6}
+.jgo .ogrt.one{grid-template-columns:minmax(0,1fr)}.jgo .ogrt.one .ogst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-content:start}.jgo .ogrt.one .ogst>h4,.jgo .ogrt.one .ogst>.ognt{grid-column:1/-1}.jgo .ogoff{margin-top:8px}
+@media(max-width:700px){.jgo .ogrt.one .ogst{grid-template-columns:minmax(0,1fr)}}
+.jgo .ogst h4{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13.5px;line-height:20px;white-space:nowrap}
+.jgo .ogfl{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px;font-size:13px}.jgo .ogfl .ic{width:24px;height:24px;border-radius:6px}
+.jgo .ogfl b{white-space:nowrap;word-break:keep-all}.jgo .ogfl.got b{opacity:.55}.jgo .ogtm{font-size:12px;color:var(--sub);white-space:nowrap}
+.jgo .ogck{color:#16a36a;font-weight:900}.jgo .pl.sp{background:#efe4ff;color:#6a2fb8}
+.jgo .ognt{font-size:12.5px;line-height:19px;color:var(--sub)}
+.jgo .ogtl{margin:14px 0 0;padding:10px 14px 10px 30px;background:#fff8e8;border-radius:12px;font-size:13px;line-height:21px}
+.jgo .ogtip{margin-top:16px;background:#fff8e8;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:21px}
+@media(max-width:1100px){.jgo .ognx{grid-template-columns:repeat(2,minmax(0,1fr))}.jgo .ogrt{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.jgo .ogde{grid-template-columns:minmax(0,1fr)}.jgo .ogls{position:static;max-height:300px}.jgo .ogsb{grid-template-columns:minmax(0,1fr)}.jgo .obait .chk{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-color-scheme:dark){.jgo .ogtl,.jgo .ogtip{background:#2c2620;color:#e6d3b8}.jgo .pl.sp{background:#33264a;color:#cdb4ff}
+
 .jgo{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;--wh:#18171f}
 .jgo .card{border-color:#2e2b3a}.jgo .chs{background:#2a2734}.jgo .ch{color:#c9c5d8}.jgo .ch.on{background:#3a3650;color:#fff}
 .jgo .pl{background:#2e2b3a;color:#c9c5d8}.jgo .pl.bt,.jgo .rb{background:#2c2620;color:#e6d3b8;box-shadow:inset 0 0 0 1px #4a3f30}.jgo .rb.no{background:#26242f;color:var(--sub);box-shadow:none}.jgo .rb.mo{background:#1c2a3e;color:#9cc8ff;box-shadow:none}
@@ -491,17 +530,21 @@
   function addCss() { if (stEl && stEl.isConnected) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }
 
   /* ---------- 저장 (고른 항로 · 미끼 체크) ---------- */
-  const S = { ln: 'i', ck: {}, sel: null };
+  const S = { ln: 'i', ck: {}, sel: null, as: null, av: null, sub: 'boat' };
+  const OSK = 'jamkeon.ocean.sub';
+  const subOk = k => (k === 'boat' || k === 'tip' || k === 'ach') && !(k === 'ach' && window.JamAuth && window.JamAuth.can && window.JamAuth.can('gath.oach') === 'h');
+  const readSub = () => { let v = 'boat'; try { v = localStorage.getItem(OSK) || 'boat'; } catch (e) {} return subOk(v) ? v : 'boat'; };
   function readS() {
     let v = {}; try { v = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { v = {}; }
     S.ln = v.ln === 'r' ? 'r' : 'i';
     S.ck = v.ck && typeof v.ck === 'object' && !Array.isArray(v.ck) ? v.ck : {};
+    S.as = Number.isInteger(v.as) ? v.as : null; S.sub = readSub();
   }
   function wrS() {
     // 지나간 배의 체크는 지움
     const cut = curSlot(Date.now()) - 1;
     Object.keys(S.ck).forEach(k => { if (+k.split(':')[0] < cut || !Array.isArray(S.ck[k]) || !S.ck[k].length) delete S.ck[k]; });
-    try { localStorage.setItem(KEY, JSON.stringify({ ln: S.ln, ck: S.ck })); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ ln: S.ln, ck: S.ck, as: S.as })); } catch (e) {}
   }
 
   /* ---------- 데이터 ---------- */
@@ -734,11 +777,13 @@
       ${notes.length ? `<ul class="nt">${notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</article>`;
   }
 
-  function alarmBtn(v, now) {
+  const aid = (ln, slot) => (ln === 'r' ? AID + 500000 : AID) + slot; // 근해 · 원양 배가 같은 시각에 떠서 칸을 나눔
+  function alarmBtn(v, now, sm) {
     const G = C.ga && C.ga(); if (!G) return '';
     const at = v.start - LEAD * MIN; if (at <= now) return '';
-    const on = !!G.get(AID + v.slot);
-    return `<button type="button" class="db${on ? ' on' : ''}" data-galarm="ocean" data-oal="${v.slot}" aria-pressed="${on}" title="${on ? '알람을 걸어 뒀어요 · 누르면 지워요' : '승선 접수 5분 전에 알려 드려요'}">${BELL(on)}<span>${on ? `${hm(at)} 알람 걸림` : `${hm(at)}에 알림`}</span></button>`;
+    const on = !!G.get(aid(v.ln, v.slot));
+    if (sm) return `<button type="button" class="ogab${on ? ' on' : ''}" data-oal="${v.slot}" data-oaln="${v.ln}" aria-pressed="${on}" aria-label="${on ? '알람 지우기' : '승선 5분 전 알람'}" data-jtip="${on ? `${hm(at)} 알람 걸림 · 누르면 지워요` : `${hm(at)}에 알려 드려요`}">${BELL(on)}</button>`;
+    return `<button type="button" class="db${on ? ' on' : ''}" data-galarm="ocean" data-oal="${v.slot}" data-oaln="${v.ln}" aria-pressed="${on}" title="${on ? '알람을 걸어 뒀어요 · 누르면 지워요' : '승선 접수 5분 전에 알려 드려요'}">${BELL(on)}<span>${on ? `${hm(at)} 알람 걸림` : `${hm(at)}에 알림`}</span></button>`;
   }
   function depHtml(v, now, auto) {
     const st = v.start, open = now >= st && now < st + WIN, sail = now >= st + WIN && now < st + WIN + SAIL;
@@ -763,34 +808,6 @@
     return `<div class="card brief"><div class="rt-h"><b>${esc(LN[v.ln][0])} · ${esc(R[1])}행</b>${blues}<div class="chs" role="group" aria-label="항로 고르기">${ch}</div></div>
       <div class="nbl">필요 미끼</div><div class="nbs">${baitList(v).map(([id, o]) => `<span class="nb">${img(baitIcon(id))}<b>${esc(baitName(id))}</b><small>${[...o.st].sort().map(i => i + 1).join(' · ')}라</small></span>`).join('') || '<span class="nb"><b>아무 미끼</b></span>'}</div></div>`;
   }
-  function achHtml(v, now) {
-    const L = D.A.filter(a => a.ln === v.ln).map(a => {
-      const h = achHits(a, v.rid), b = achBest(a), good = b.good.has(v.rid), ng = good ? null : nextGood(a, v.slot);
-      return { a, h, good, ng };
-    }).sort((x, y) => (y.h.sc > 0) - (x.h.sc > 0) || y.good - x.good || y.h.sc - x.h.sc || (x.ng || 1e9) - (y.ng || 1e9));
-    return L.map(({ a, h, good, ng }) => {
-      const on = h.sc > 0, nx = ng != null ? whenTxt(ng * H2, now) : '';
-      const sub = on ? `${a.req}${good ? ' · 이 배가 제일 좋아요' : nx ? ` · 더 좋은 배 ${nx}` : ''}` : `이번 배엔 없어요${nx ? ` · 다음 좋은 배 ${nx}` : ''}`;
-      let pills = '', tips = [];
-      if (on) {
-        const seen = new Set(), baits = new Set(), tugs = new Set();
-        h.out.forEach(x => { const key = x.i; if (!seen.has(key)) { seen.add(key); pills += `<span class="pl ${TOD[x.tod][1]}">${NO[x.i]} ${TOD[x.tod][0]}</span>`; } const f = F(x.id); if (f.b) baits.add(f.b); if (f.t) tugs.add(f.t); });
-        pills += [...baits].map(b => `<span class="pl bt">${esc(baitName(b))}</span>`).join('') + [...tugs].sort().map(tugPl).join('');
-        const top = h.out.slice().sort((p, q) => q.sp - p.sp || p.i - q.i);
-        const uniq = []; top.forEach(x => { if (!uniq.some(u => u.id === x.id && u.i === x.i)) uniq.push(x); });
-        uniq.slice(0, 2).forEach(x => { const f = F(x.id); tips.push(`${NO[x.i]} ${D.S[x.stop].ko} ${x.sp ? '해류' : '평상시'}: ${f.ko} (${[f.b ? baitName(f.b) : '', TUG[f.t] || ''].filter(Boolean).join(' · ')})`); });
-        tips.push(a.pc ? '개인 합계라 직접 낚아야 해요' : '파티 합계라 다 같이 노리면 빨라요');
-        if (h.out.some(x => x.sp)) tips.push('해류에서 걸리면 이중·삼중 낚아채기로 수를 늘려요');
-      } else {
-        pills = nx ? `<span class="pl">다음 좋은 배 ${esc(nx)}</span>` : '';
-        const fs = fishStops(), f0 = a.f.map(id => [id, (fs[id] || [])[0]]).filter(x => x[1]).slice(0, 2);
-        f0.forEach(([id, [k, sp]]) => tips.push(`${D.S[k].ko} ${sp ? '해류' : '평상시'}: ${F(id).ko}`));
-        tips.push(a.req);
-      }
-      return `<div class="acd${good ? ' hot' : ''}${on ? '' : ' off'}"><div class="ah"><span class="em" aria-hidden="true">${EMO[a.tt] || '🎣'}</span><div><b>${esc(a.ko)}</b><small>${esc(sub)}</small></div></div>
-        ${pills ? `<div class="fit">${pills}</div>` : ''}<ul>${tips.slice(0, 3).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
-    }).join('');
-  }
   function baitList(v) {
     const M = new Map();
     const add = (id, i, why) => { if (!id || !D.B[id]) return; const o = M.get(id) || M.set(id, { st: new Set(), why: new Set() }).get(id); o.st.add(i); o.why.add(why); };
@@ -807,23 +824,109 @@
     if (!L.length) return '<div class="emp">챙길 미끼가 없어요</div>';
     return L.map(([id, o]) => { const c = on.has(id), boat = D.B[id][2]; return `<button type="button" class="ck${c ? ' on' : ''}" data-ock="${id}" aria-pressed="${c}"><span class="bx" aria-hidden="true">${c ? CHK : ''}</span>${img(baitIcon(id))}<span class="nm">${esc(baitName(id))}</span><span class="bq"><span class="w">${[...o.st].sort().map(i => NO[i]).join('')} · ${esc([...o.why].join(' · '))}</span><span class="pl${boat ? ' ok' : ' u2'}">${boat ? '배에서 팔아요' : '미리 사 두기'}</span></span></button>`; }).join('');
   }
-  function nextHtml(sel, now) {
-    const c0 = curSlot(now), out = [];
-    for (let k = 0; k < 6; k++) {
-      const v = voyage(c0 + k, S.ln), R = v.R, open = now >= v.start && now < v.start + WIN;
-      const ae = D.A.filter(a => a.ln === S.ln && achBest(a).good.has(v.rid)).map(a => `<span title="${esc(a.ko)}">${EMO[a.tt] || '🎣'}</span>`).join('');
-      const bl = R[3].some(([s, t]) => blueAt(s, t).length);
-      const dt = dayTag(v.start, now);
-      out.push(`<button type="button" class="tv${v.slot === sel ? ' cur' : ''}" data-ovs="${v.slot}" aria-pressed="${v.slot === sel}"><div class="tt">${hm(v.start)}${open ? '<small class="g">탈 수 있어요</small>' : dt ? `<small>${dt}</small>` : ''}</div>
-        <div class="tr">${esc(R[1])}행${R[2] ? ' · ' + esc(R[2]) : ''}</div><div class="tod">${R[3].map(([, t]) => `<i class="${TOD[t][1]}"></i>`).join('')}</div><div class="ae">${ae}${bl ? '<span title="파란 물고기 기회">✦</span>' : ''}${ae || bl ? '' : '<span class="none">—</span>'}</div></button>`);
-    }
-    return out.join('');
-  }
   const TIPS = [
     ['✦ 환상 해류', ['낚시터마다 정해진 물고기를 낚으면 생겨요 (게임 안 이름 「환해류」)', '낚시터마다 한 번까지 · 남은 시간이 1분 30초쯤 안 되면 안 생겨요', '보통 2분쯤 이어지고 · 못 쓴 시간은 다음 해류에 더해져요']],
     ['🎯 높은 점수', ['점수 대부분은 해류에서 나와요 · 해류를 부르는 게 1순위', '필요 없는 입질은 낚아채지 않거나 낚싯대 거두기로 끊어요 · 놓아주기는 시간이 걸려요', '인내 중 이중 낚아채기는 40% 실패해요 (인내 2는 75%)']],
     ['🧰 출발 전 준비', ['바위털갯지렁이 · 크릴 · 굵은지렁이는 배에서도 팔아요', '파란 물고기용 미끼는 배에서 안 팔아요 · 미리 사 두기', 'GP 1000 이상이면 편해요 · 고성능 강장제는 해류용으로 남겨 둬요']]
   ];
+
+  /* ---------- 🏆 업적 가이드 (세부 탭 ach) ---------- */
+  // 업적 완료는 업적 백과와 같은 칸(jamkeon.ach)을 씀 → 업적 백과를 열면 계정에도 같이 올라감
+  const ACK = 'jamkeon.ach', ACKT = 'jamkeon.ach.t', CYC = 144;
+  // 승선 접수 중이면 「지금 탈 수 있어요」 · 목록은 시간 단위로만 (rough)
+  const soon = (at, now, rough) => now >= at && now < at + WIN ? (rough ? '지금' : '지금 탈 수 있어요') : rough && at - now >= 3600e3 ? Math.floor((at - now) / 3600e3) + '시간 뒤' : durM(at - now) + ' 뒤';
+  const achDone = () => { try { return new Set(JSON.parse(localStorage.getItem(ACK) || '[]')); } catch (e) { return new Set(); } };
+  function achSetDone(id, on) {
+    const s = achDone(); if (on) s.add(id); else s.delete(id);
+    try { localStorage.setItem(ACK, JSON.stringify([...s])); localStorage.setItem(ACKT, String(Date.now())); } catch (e) {}
+    dispatchEvent(new CustomEvent('jam:ach-done'));
+  }
+  const RWN = { t: '칭호', p: '꼬마 친구', m: '탈것' };
+  const AXG = [['fish', '물고기 종류 잡기'], ['dex', '낚시터 도감'], ['score', '한 배 점수'], ['total', '누적 점수'], ['etc', '기타']];
+  const stopLn = st => { for (const R of Object.values(D.R)) if (R[3].some(([k]) => k === st)) return R[0]; return 'i'; };
+  const axOf = id => (D.AX || []).find(x => x.id === id) || null;
+  // 업적마다 「좋은 배」 점수: 항로 → 점수 (0 이면 안 좋음)
+  function achRoutes(x) {
+    const sc = {};
+    if (x.g === 'fish') { const a = D.A.find(y => y.id === x.id); if (!a) return { ln: 'i', sc }; for (const [rid, R] of Object.entries(D.R)) if (R[0] === a.ln) sc[rid] = achHits(a, rid).sc; return { ln: a.ln, sc, a }; }
+    if (x.g === 'dex') {
+      const G = C.ga && C.ga(), ids = D.S[x.st][x.sp ? 's' : 'n'].map(Number), left = ids.filter(id => !(G && G.caught(id)));
+      const want = left.length ? left : ids;
+      for (const [rid, R] of Object.entries(D.R)) { const hit = R[3].find(([k]) => k === x.st); if (hit) sc[rid] = want.filter(id => okAt(F(id), hit[1])).length; }
+      return { ln: stopLn(x.st), sc, left: left.length, all: ids.length };
+    }
+    if (x.g === 'score') { const ln = /원양/.test(x.ko) ? 'r' : 'i'; for (const [rid, R] of Object.entries(D.R)) if (R[0] === ln) sc[rid] = R[3].reduce((n, [s, t]) => n + blueAt(s, t).length, 0); return { ln, sc }; }
+    return { ln: 'i', sc };
+  }
+  function achPlan(x, c0) {
+    const r = achRoutes(x), mx = Math.max(0, ...Object.values(r.sc)), good = new Set(Object.keys(r.sc).filter(k => mx && r.sc[k] === mx).map(Number));
+    const nx = []; let n = 0;
+    if (good.size) for (let k = 0; k < CYC; k++) { const s = c0 + k; if (good.has(routeOf(s, r.ln))) { n++; if (nx.length < 4) nx.push(s); } }
+    return Object.assign(r, { mx, good, n, nx });
+  }
+  const biteOf = f => { const bb = f.bb || {}; return bb[f.b] || Object.values(bb)[0] || null; };
+  function fishLine(id, sp, extra) {
+    const f = F(id), bt = biteOf(f), G = C.ga && C.ga(), got = G && G.caught(id);
+    return `<div class="ogfl${got ? ' got' : ''}">${img(f.ic)}<b>${esc(f.ko)}</b>${sp ? '<span class="pl sp">해류</span>' : ''}${f.b ? `<span class="pl bt">${esc(baitName(f.b))}</span>` : ''}${tugPl(f.t)}${bt ? `<span class="ogtm">${bt[0]}~${bt[1]}초</span>` : ''}${extra || ''}${got ? '<span class="ogck" aria-label="잡음">✓</span>' : ''}</div>`;
+  }
+  function stopCard(x, v, i, a) {
+    const R = v.R, [st, tod] = R[3][i], head = `<h4>${NO[i]} ${esc(D.S[st].ko)} <span class="pl ${TOD[tod][1]}">${TOD[tod][2]} ${TOD[tod][0]}</span></h4>`;
+    let L = [];
+    if (x.g === 'fish' && a) { const seen = new Set(); achHits(a, v.rid).out.filter(h => h.i === i).forEach(h => { if (!seen.has(h.id)) { seen.add(h.id); L.push(fishLine(h.id, h.sp)); } }); }
+    else if (x.g === 'dex' && st === x.st) { D.S[st][x.sp ? 's' : 'n'].map(Number).filter(id => okAt(F(id), tod)).forEach(id => L.push(fishLine(id, x.sp))); const tg = x.sp && trigger(planOf(st, tod)); if (tg) L.unshift(`<div class="ognt">해류 부르기: ${esc(F(tg.f).ko)}${tg.b ? ` · ${esc(baitName(tg.b))}` : ''}</div>`); }
+    else if (x.g === 'score') blueAt(st, tod).forEach(id => L.push(fishLine(id, 1, '<span class="pl blue">터주</span>')));
+    return `<div class="ogst${L.length ? '' : ' zero'}">${head}${L.length ? L.join('') : `<div class="ognt">${x.g === 'dex' ? '이 업적과 상관없는 낚시터예요' : '대상 물고기 없음 · 평소대로 점수·해류 노리기'}</div>`}</div>`;
+  }
+  function guideList(done, c0, now) {
+    const AX = D.AX || [];
+    return AXG.map(([g, t]) => {
+      const L = AX.filter(x => x.g === g); if (!L.length) return '';
+      const sub = g === 'fish' ? [['i', '근해'], ['r', '원양']] : [[null, '']];
+      return `<div class="oggr">${t}</div>` + sub.map(([ln, lt]) => {
+        const M = ln ? L.filter(x => (D.A.find(y => y.id === x.id) || {}).ln === ln) : L;
+        return (lt ? `<div class="oggs">${lt}</div>` : '') + M.map(x => {
+          const on = S.as === x.id, dn = done.has(x.id), a = D.A.find(y => y.id === x.id);
+          const em = a ? EMO[a.tt] || '🎣' : g === 'dex' ? (x.sp ? '✨' : '📘') : g === 'score' ? '🎯' : g === 'total' ? '🏅' : '🕊️';
+          let r = '';
+          if (dn) r = '<span class="pl ok">완료</span>';
+          else if (g === 'fish' || g === 'dex' || g === 'score') { const p = achPlan(x, c0); r = p.nx.length ? `<span class="ogcd">${esc(soon(p.nx[0] * H2, now, 1))}</span>` : ''; }
+          const nm = g === 'dex' ? x.ko.replace(' 먼바다의 ', ' ').replace('의 어탁왕', ' 어탁왕').replace('의 환해왕', ' 환해왕') : x.ko;
+          return `<button type="button" class="ogi${on ? ' on' : ''}${dn ? ' dn' : ''}" data-oas="${x.id}" aria-pressed="${on}"><span class="em" aria-hidden="true">${em}</span><span class="nm">${esc(nm)}</span>${r}</button>`;
+        }).join('');
+      }).join('');
+    }).join('');
+  }
+  function guideDetail(x, done, c0, now) {
+    const dn = done.has(x.id), p = achPlan(x, c0), a = p.a;
+    const head = `<div class="ogdh"><div><h3>${esc(x.ko)}</h3><p>${esc(a ? a.req : x.d)}${x.p != null ? ` · 달성 ${x.p}%` : ''}${x.rn ? ` · 보상: ${RWN[x.rw] ? RWN[x.rw] + ' ' : ''}「${esc(x.rn)}」` : ''}</p></div><button type="button" class="db ogdn${dn ? ' on' : ''}" data-oadn="${x.id}" aria-pressed="${dn}">${dn ? '✓ 완료했어요' : '완료로 표시'}</button></div>`;
+    if (!(x.g === 'fish' || x.g === 'dex' || x.g === 'score')) {
+      const tip = x.g === 'total' ? '배를 탈 때마다 그 배 점수가 쌓여요 · 「이번 배」 탭 규칙대로 해류와 터주를 노리면 빨리 쌓여요' : '정해진 배나 낚시터 정보가 없어요 · 먼바다 낚시를 계속 타면서 노려요';
+      return head + `<div class="ogtip">💡 ${esc(tip)}</div>`;
+    }
+    if (!p.nx.length) return head + `<div class="ogtip">${x.g === 'dex' ? '이 낚시터는 지금 데이터로 항로를 못 찾았어요' : '이 업적에 맞는 배를 못 찾았어요'}</div>`;
+    const sel = S.av != null && p.nx.includes(S.av) ? S.av : p.nx[0], v = voyage(sel, p.ln), R = v.R;
+    const avg = p.n ? Math.round(CYC * 2 / p.n) : 0;
+    const left = x.g === 'dex' ? `<div><b>${p.left} / ${p.all}</b><span>아직 못 잡은 물고기</span></div>` : `<div><b>${p.n}번</b><span>12일 동안 좋은 배</span></div>`;
+    const stat = `<div class="ogsb">${left}<div><b data-oat="${p.nx[0] * H2}">${esc(soon(p.nx[0] * H2, now))}</b><span>다음 좋은 배 · ${esc(whenTxt(p.nx[0] * H2, now))}</span></div><div><b>${avg >= 24 && avg % 24 === 0 ? `${avg / 24}일` : `${avg}시간`}마다</b><span>평균 · 배 사이 기다림</span></div></div>`;
+    const nxs = `<div class="ognx">${p.nx.map(s => { const w = voyage(s, p.ln); return `<div class="ogv${s === sel ? ' on' : ''}"><button type="button" class="ogvb" data-oav="${s}" aria-pressed="${s === sel}"><b>${esc(whenTxt(s * H2, now))}</b><small>${esc(w.R[1])}행</small></button>${alarmBtn(w, now, true)}</div>`; }).join('')}</div>`;
+    const why = x.g === 'dex' ? (p.left ? '아직 못 잡은 물고기가 제일 많이 나오는 배' : '다 잡았어요 · 완료로 표시해 주세요') : x.g === 'score' ? '터주(파란 물고기)가 제일 많이 나오는 배' : `제일 좋은 배 · 대상 물고기가 나오는 곳 ${p.mx}곳 (해류는 3으로 셈)`;
+    const tips = [];
+    if (a) { tips.push(a.pc ? '개인 합계라 직접 낚아야 해요' : '파티 합계라 다 같이 노리면 빨라요'); const hs = achHits(a, v.rid).out, bs = new Set(hs.map(h => F(h.id).b).filter(Boolean)); if (bs.size === 1) tips.push(`미끼는 ${baitName([...bs][0])} 하나로 충분해요`); if (hs.some(h => h.sp)) tips.push('해류에서 대상이 걸리면 이중·삼중 낚아채기로 수를 늘려요'); }
+    if (x.g === 'dex') tips.push(x.sp ? '환해왕은 해류가 흐를 때만 · 해류 부르기 물고기를 먼저 낚아요' : '어탁왕은 해류가 아닐 때 · 낚은 물고기는 도감 체크와 같이 표시돼요');
+    if (x.g === 'score') tips.push('「이번 배」 탭에서 라운드별 고득점 규칙을 그대로 따라 하세요');
+    return head + stat + `<div class="ogwy">${esc(why)} · 배를 누르면 그 배 기준 · 🔔 승선 5분 전 알림</div>` + nxs +
+      (x.g === 'dex' ? (() => { const i = R[3].findIndex(([k]) => k === x.st), tod = R[3][i][1], ids = D.S[x.st][x.sp ? 's' : 'n'].map(Number), off = ids.filter(id => !okAt(F(id), tod)); return `<div class="ogrt one">${stopCard(x, v, i, a)}</div>${off.length ? `<div class="ognt ogoff">이 배(${TOD[tod][0]})에 안 나오는 물고기 ${off.length}마리: ${off.map(id => esc(F(id).ko) + ' (' + [0, 1, 2].filter(t => okAt(F(id), t)).map(t => TOD[t][0]).join('·') + ')').join(' · ')}</div>` : ''}`; })() : `<div class="ogrt">${R[3].map((_, i) => stopCard(x, v, i, a)).join('')}</div>`) + (tips.length ? `<ul class="ogtl">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
+  }
+  function guideHtml(now) {
+    const done = achDone(), c0 = curSlot(now), AX = D.AX || [];
+    if (!AX.length) return '<div class="card emp">업적 목록을 못 불러왔어요 · 새로고침 해 주세요</div>';
+    if (!AX.some(x => x.id === S.as)) S.as = (AX.find(x => x.g === 'fish') || AX[0]).id;
+    const x = axOf(S.as);
+    return `<div class="ogde"><nav class="card ogls" aria-label="먼바다 업적 목록">${guideList(done, c0, now)}</nav><section class="card box ogdt">${guideDetail(x, done, c0, now)}</section></div>
+      <p class="src">완료 표시는 업적 백과와 같이 저장돼요 · 알람은 사이트를 열어 둔 동안만 울려요 · 시각은 이 기기 시계 기준이에요</p>`;
+  }
+  const tipHtml = () => `<section class="card box"><h2>먼바다 낚시 요령</h2><div class="tips">${TIPS.map(([h, l]) => `<div class="tip"><b>${h}</b><ul>${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div></section>
+      <p class="src">낚시꾼들이 남긴 기록 기준이에요 · 입질 시간은 패치에 따라 조금 달라질 수 있어요</p>`;
 
   function draw(anim) {
     if (!root) return;
@@ -834,12 +937,11 @@
     const auto = S.sel == null, v = voyage(auto ? c0 : S.sel, S.ln);
     sig = c0 + ':' + phase(c0, now);
     body.parentElement.classList.toggle('lnr', S.ln === 'r');
+    if (!subOk(S.sub)) S.sub = 'boat';
+    if (S.sub !== 'boat') { body.parentElement.classList.remove('lnr'); body.innerHTML = S.sub === 'ach' ? guideHtml(now) : tipHtml(); cur = v; if (anim && !RM()) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); } return; }
     body.innerHTML = `<div class="hero">${depHtml(v, now, auto)}${briefHtml(v)}</div>
       <div class="rounds">${v.R[3].map(([s, t], i) => roundHtml(s, t, i, v.ln)).join('')}</div>
-      <div class="g2"><section class="card box"><h2>이 배에서 하기 좋은 업적 <small>${esc(LN[v.ln][0])} 업적 · 이 배에서 노릴 수 있는 것부터</small></h2><div class="achs">${achHtml(v, now)}</div></section>
-        <div class="card box"><h2>챙길 미끼 <small>${hm(v.start)} 배 기준 · 체크는 이 브라우저에만 저장돼요</small></h2><div class="chk" data-ochk>${chkHtml(v)}</div>
-          <h2 style="margin-top:20px">다음 배들 <small>누르면 그 배로 바뀌어요 · 아이콘 = 그 배에서 좋은 업적</small></h2><div class="tl">${nextHtml(v.slot, now)}</div></div></div>
-      <section class="card box" style="margin-top:16px"><h2>먼바다 낚시 요령</h2><div class="tips">${TIPS.map(([h, l]) => `<div class="tip"><b>${h}</b><ul>${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div></section>
+      <section class="card box obait"><h2>챙길 미끼 <small>${hm(v.start)} 배 기준 · 체크는 이 브라우저에만 저장돼요</small></h2><div class="chk" data-ochk>${chkHtml(v)}</div></section>
       <p class="src">낚시꾼들이 남긴 기록 기준이에요 · 입질 시간은 패치에 따라 조금 달라질 수 있어요 · 시각은 이 기기 시계 기준이에요</p>`;
     const fitLn = () => body.querySelectorAll('.zn.sp .ln').forEach(l => { l.classList.remove('w2'); if ([...l.querySelectorAll('.fn b')].some(b => b.scrollWidth > b.clientWidth + 1)) l.classList.add('w2'); });
     requestAnimationFrame(fitLn); if (!body._fitR) { body._fitR = 1; addEventListener('resize', () => requestAnimationFrame(() => body.querySelectorAll('.zn.sp .ln').length && body.querySelectorAll('.zn.sp .ln').forEach(l => { l.classList.remove('w2'); if ([...l.querySelectorAll('.fn b')].some(b => b.scrollWidth > b.clientWidth + 1)) l.classList.add('w2'); }))); }
@@ -852,6 +954,7 @@
     if (!root || !D || !cur) return;
     const now = Date.now(), c0 = curSlot(now), s2 = c0 + ':' + phase(c0, now);
     if (s2 !== sig) { const y = host.scrollTop; draw(false); host.scrollTop = y; return; }
+    if (S.sub === 'ach') { body.querySelectorAll('[data-oat]').forEach(e => { const t = soon(+e.dataset.oat, now); if (e.textContent !== t) e.textContent = t; }); return; }
     const st = cur.start, el = body.querySelector('[data-ocd]'); if (!el) return;
     const open = now >= st && now < st + WIN, sail = now >= st + WIN && now < st + WIN + SAIL, t = sail ? `${dur(st + WIN + SAIL - now)} 뒤 ${hm(st + H2)} 배로 넘어가요` : open ? `출항 ${hm(st + WIN)} · ${dur(st + WIN - now)} 남음` : `승선까지 ${dur(st - now)}`;
     if (el.textContent !== t) el.textContent = t;
@@ -860,6 +963,7 @@
   }
   function syncAlarm() {
     if (!root || !root.isConnected || !D || !cur) return;
+    if (S.sub === 'ach') { redraw(); return; }
     const ac = body.querySelector('[data-oacts]'); if (!ac) return;
     const f = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-oal]');
     const old = ac.querySelector('[data-oal]'), html = alarmBtn(cur, Date.now());
@@ -867,11 +971,11 @@
     if (html) { ac.insertAdjacentHTML('afterbegin', html); if (f) try { ac.querySelector('[data-oal]').focus({ preventScroll: true }); } catch (e) {} }
   }
   function say(t) { if (C.toast) C.toast(t); else { const G = C.ga && C.ga(); if (G && G.notice) G.notice(t); } }
-  function toggleAlarm(slot) {
+  function toggleAlarm(slot, ln) {
     const G = C.ga && C.ga(); if (!G) return;
-    const id = AID + slot;
+    ln = ln || S.ln; const id = aid(ln, slot);
     if (G.get(id)) { G.remove(id); say('출항 알람을 지웠어요'); return; }
-    const v = voyage(slot, S.ln), pl = planOf(v.R[3][0][0], v.R[3][0][1]), top = topTarget(pl);
+    const v = voyage(slot, ln), pl = planOf(v.R[3][0][0], v.R[3][0][1]), top = topTarget(pl);
     const ic = top ? F(top.f).ic : F(D.S[v.R[3][0][0]].s[0]).ic || 0;
     G.add({ id, gaSnap: () => ({ r: { s: v.start, d: WIN }, nm: `먼바다 낚시 ${hm(v.start)} 배`, ic, z: LN[v.ln][1], cd: `${LN[v.ln][0]} · ${v.R[1]}행`, k: 'ocean' }), gaOpt: () => ({ lead: LEAD }) });
     say(`승선 5분 전 ${hm(v.start - LEAD * MIN)}에 알려 드려요 · 사이트를 열어 둔 동안만 울려요`);
@@ -883,7 +987,10 @@
     const vs = t.closest('[data-ovs]');
     if (vs) { e.stopPropagation(); const s = +vs.dataset.ovs; S.sel = s === curSlot(Date.now()) ? null : s; const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(`[data-ovs="${s}"]`); if (f) f.focus({ preventScroll: true }); return; }
     if (t.closest('[data-onow]')) { e.stopPropagation(); S.sel = null; draw(true); return; }
-    const al = t.closest('[data-oal]'); if (al) { e.stopPropagation(); toggleAlarm(+al.dataset.oal); syncAlarm(); return; }
+    const al = t.closest('[data-oal]'); if (al) { e.stopPropagation(); toggleAlarm(+al.dataset.oal, al.dataset.oaln); if (S.sub === 'ach') redraw(); else syncAlarm(); return; }
+    const as = t.closest('[data-oas]'); if (as) { e.stopPropagation(); S.as = +as.dataset.oas; S.av = null; wrS(); redraw(); const d = body.querySelector('.ogdt'); if (d && innerWidth < 900) d.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
+    const av = t.closest('[data-oav]'); if (av) { e.stopPropagation(); S.av = +av.dataset.oav; redraw(); return; }
+    const dn = t.closest('[data-oadn]'); if (dn) { e.stopPropagation(); const id = +dn.dataset.oadn, on = !achDone().has(id); achSetDone(id, on); say(on ? '완료로 표시했어요 · 업적 백과에도 같이 저장돼요' : '완료 표시를 지웠어요'); redraw(); return; }
     const dx = t.closest('[data-odx]');
     if (dx) { e.stopPropagation(); const G = C.ga && C.ga(); if (G) { const id = +dx.dataset.odx; G.caught(id, !G.caught(id)); syncDex(); } return; }
     const ck = t.closest('[data-ock]');
@@ -909,5 +1016,8 @@
     if (!D) load(C.dataUrl).then(() => draw(true), () => draw(false));
   }
   function unmount() { clearInterval(tick); tick = 0; }
-  window.JamGathOcean = { mount, unmount, load, syncAlarm };
+  function redraw() { const y = host ? host.scrollTop : 0; draw(false); if (host) host.scrollTop = y; }
+  function setSub(k) { if (!subOk(k)) return; S.sub = k; if (root && root.isConnected) draw(true); }
+  addEventListener('jam:auth', () => { if (root && root.isConnected && !subOk(S.sub)) { S.sub = 'boat'; draw(false); } });
+  window.JamGathOcean = { mount, unmount, load, syncAlarm, setSub };
 })();

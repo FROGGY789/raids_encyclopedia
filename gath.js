@@ -24,6 +24,18 @@
   Object.assign(KIND, { regular: ['일반', '언제든 캘 수 있어요'], hidden: ['숨은 품목', '채집터에서 숨은 품목이 나와야 보여요'] });
   const LKO = ['regular', 'hidden', 'unspoiled', 'ephemeral', 'legendary'];
   const JOB = { min: '광부', btn: '원예가', fsh: '어부' };
+  // 🚢 먼바다 낚시 세부 탭 (먼바다 낚시를 고르면 오른쪽에 나옴 · 고른 탭은 이 브라우저에 기억 · gath-ocean.js 도 같은 칸을 읽음)
+  const OSUB = [['boat', '🚢', '이번 배'], ['ach', '🏆', '업적 가이드'], ['tip', '💡', '꿀팁']], OSK = 'jamkeon.ocean.sub';
+  const oCan = k => { const A = window.JamAuth; return !(k === 'ach' && A && A.can && A.can('gath.oach') === 'h'); };
+  const oSub = () => { let v = 'boat'; try { v = localStorage.getItem(OSK) || 'boat'; } catch (e) {} return OSUB.some(x => x[0] === v) && oCan(v) ? v : 'boat'; };
+  const osubHtml = () => { const c = oSub(); return `<span class="osub" role="group" aria-label="먼바다 낚시 세부 메뉴"${F.tab === 'ocean' ? '' : ' hidden'}>${OSUB.map(([k, e, t]) => `<button type="button" class="os${c === k ? ' sel' : ''}" data-osub="${k}" aria-pressed="${c === k}"><span class="te" aria-hidden="true">${e}</span>${t}</button>`).join('')}</span>`; };
+  function setOSub(k) {
+    if (!oCan(k)) return;
+    try { localStorage.setItem(OSK, k); } catch (e) {}
+    root.querySelectorAll('.seg [data-osub]').forEach(b => { const on = b.dataset.osub === k; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
+    if (F.tab !== 'ocean') { setTab('ocean'); return; }
+    if (GO && GO.setSub) GO.setSub(k);
+  }
   const TABS = [['now', '시간제'], ['all', '전체 목록'], ['log', '도감'], ['fav', '즐겨찾기'], ['alarm', '내 알람'], ['crystal', '크리스탈 루트'], ['ocean', '먼바다 낚시']];
   const FID = 1000000;
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
@@ -135,7 +147,11 @@
 .jgt .star:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jgt .acts{display:flex;align-items:center;justify-content:flex-end;gap:6px}
 .jgt .bell.on{background:#efeaff;border-color:#cfc3ff;color:var(--pri)}.jgt .bell.pz{background:#f3f1f9;border-color:#d9d4ea;color:#8f88b0}
-.jgt .seg .tb{color:#8b6cf0;margin:-1px 0 0 -2px}.jgt .seg .te{font-size:14px;line-height:1;margin:-1px -2px 0 -1px}.jgt .seg button.on .tb{color:#c9b8ff}
+.jgt .seg .tb{color:#8b6cf0;margin:-1px 0 0 -2px}.jgt .seg .osub{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding-left:7px;border-left:2px solid #e3e1f5}.jgt .seg .osub[hidden]{display:none}
+.jgt .seg .osub.in{animation:jgOs .42s cubic-bezier(.3,.9,.3,1)}@keyframes jgOs{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.jgt .seg .osub button.os{height:30px;padding:0 13px;font-size:13px;color:#4a55b8;background:#eef0ff;box-sizing:border-box}
+.jgt .seg .osub button.os.sel{background:#28307a;color:#fff}.jgt .seg .osub button.os:hover:not(.sel){background:#e2e5ff}
+.jgt .seg .te{font-size:14px;line-height:1;margin:-1px -2px 0 -1px}.jgt .seg button.on .tb{color:#c9b8ff}
 .jgt .dact{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.jgt .dact .fav2{margin-top:0}
 .jgt .fav2.ga{padding:0 16.5px 0 15.5px}.jgt .fav2.ga.on{background:#efeaff;border-color:#cfc3ff;color:#4b3bd6}
 .jgt .gslot:not(:empty){margin-top:12px}
@@ -687,7 +703,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const fxE = () => `<div class="chs" role="group" aria-label="확장팩 · 여러 개 고를 수 있어요">${[[-1, '전체']].concat(EXP.map((t, i) => [i, t])).map(([v, t]) => { const on = v < 0 ? !F.exp.length : F.exp.includes(v); return `<button type="button" class="ch${on ? ' on' : ''}" data-f="exp" data-v="${v}" aria-pressed="${on}">${t}</button>`; }).join('')}</div>`;
     host.innerHTML = `<div class="jgt"><div class="top"><div><h1>채집 도우미</h1><p class="lead">시간제 채집물이 언제 어디서 뜨는지 · 광부 · 원예가 · 어부</p></div>
       <div class="card clk"><div class="et" data-et>--:--</div><small>에오르제아 시간<br>현실 <b data-rt>--:--</b> · 1시간 = 현실 2분 55초</small></div></div>
-      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">📖</span>' : k === 'crystal' ? '<span class="te" aria-hidden="true">💎</span>' : k === 'ocean' ? '<span class="te" aria-hidden="true">🚢</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}</nav>
+      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">📖</span>' : k === 'crystal' ? '<span class="te" aria-hidden="true">💎</span>' : k === 'ocean' ? '<span class="te" aria-hidden="true">🚢</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}${osubHtml()}</nav>
       <div class="card flt"${noFlt() ? ' hidden' : ''}>
         <div class="fg"><span>직업</span>${fx('job', [['min', '광부'], ['btn', '원예가'], ['fsh', '어부'], ['all', '전체']])}</div>
         <div class="fg"><span>확장팩</span>${fxE()}</div>
@@ -889,6 +905,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (F.tab === 'ocean' && GO) GO.unmount();
     F.tab = k; saveF();
     root.querySelectorAll('.seg [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    const ow = root.querySelector('.seg .osub'); if (ow) { const was = !ow.hidden; ow.hidden = k !== 'ocean'; if (!ow.hidden && !was && !RM) { ow.classList.remove('in'); void ow.offsetWidth; ow.classList.add('in'); } }
     placeInd(true); root.querySelector('.flt').hidden = noFlt(); soonAll = false; if (nvOpen) { nvOpen = false; if (!dlgN) host.style.zIndex = ''; } draw(true);
   }
   function setFav(id) {
@@ -1045,6 +1062,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       const t = e.target;
       const tb = t.closest('.seg [data-tab]');
       if (tb) { setTab(tb.dataset.tab); return; }
+      const os = t.closest('.seg [data-osub]'); if (os) { setOSub(os.dataset.osub); return; }
       const fv = t.closest('[data-fav]'); if (fv) { e.stopPropagation(); setFav(fv.dataset.fav); return; }
       const sa = t.closest('[data-sact]'); if (sa) { e.stopPropagation(); selAct(sa.dataset.sact); return; }
       const sb = t.closest('[data-sel],[data-selall]'); if (sb) { e.stopPropagation(); selClick(sb, e.shiftKey); return; }

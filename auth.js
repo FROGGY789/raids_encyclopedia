@@ -60,6 +60,7 @@
     if (k in P) return P[k];
     if (k === 'tmap.gath' && 'tmap.spot' in P) return P['tmap.spot']; // 워커를 다시 올리기 전에는 「상자 위치 찾기」 권한을 따라가요
     if (k === 'gath.ocean' && 'gath.crystal' in P) return P['gath.crystal']; // 워커를 다시 올리기 전에는 「크리스탈 루트」 권한을 따라가요
+    if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     const kids = Object.keys(P).filter(x => groupOf(x) === k);
     if (kids.length) return MAXV(kids.map(x => P[x]));
     // 새로 생긴 묶음(채집 도우미 · 보물지도): 계정 서버가 아직 예전 코드라 칸이 아예 없으면 지금처럼 보이게
@@ -179,7 +180,7 @@
     ['market.favcart', '.jmk .seg [data-tab="fav"],.jmk .seg [data-tab="cart"]'], ['market.set', '.jmk .seg [data-tab="set"]'], ['market.fc', '.jmk .seg [data-tab="fc"]'],
     // 채집 도우미 탭 (.jgt 안만 · 장터 .jmk 탭과 이름이 겹쳐요)
     ['gath.timed', '.jgt .seg [data-tab="now"],.jgt .seg [data-tab="all"],.jgt .seg [data-tab="fav"]'], ['gath.alarm', '.jgt .seg [data-tab="alarm"]'],
-    ['gath.fish', '.jgt .seg [data-tab="log"],.jgo .odx'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'], ['gath.ocean', '.jgt .seg [data-tab="ocean"]'],
+    ['gath.fish', '.jgt .seg [data-tab="log"],.jgo .odx'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'], ['gath.ocean', '.jgt .seg [data-tab="ocean"],.jgt .seg .osub'], ['gath.oach', '.jgt .seg [data-osub="ach"]'],
     // 보물지도 탭 (.jtm 안만)
     ['tmap.gath', '.jtm .seg [data-tab="gath"]'], ['tmap.spot', '.jtm .seg [data-tab="spot"]'], ['tmap.kind', '.jtm .seg [data-tab="kind"]'], ['tmap.reward', '.jtm .seg [data-tab="reward"]'], ['tmap.ach', '.jtm .seg [data-tab="ach"]'],
     // 알람 숨김: 채집 도우미 🔔 · 상세 창 「알람 받기」 · 알람 설정 조각 · 장터 채집 탭 「⏰ 알람」
