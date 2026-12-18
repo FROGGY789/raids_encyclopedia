@@ -56,6 +56,8 @@
 .jnav.jnav button:focus-visible{outline:2px solid #2a7fd4;outline-offset:2px}
 .jnav .home{padding:8px 11px}
 @media(max-width:560px){.jnav.jnav button{padding:8px 10px;font-size:12px}}
+/* 메뉴가 화면보다 길면(폰 · 9칸): 🔔 왼쪽까지만 · 옆으로 밀어서 봄 */
+.jnav.jsc{left:8px;right:60px;transform:none;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.jnav.jsc::-webkit-scrollbar{display:none}
 @media(max-width:400px){.jnav.jnav button{padding:8px 8px;font-size:11.5px}.jnav .home{padding:8px 9px}}
 @media(prefers-color-scheme:dark){.jnav{background:rgba(30,34,44,.6);border-color:rgba(255,255,255,.14)}.jnav.jnav button{color:#e8ecf3}.jnav .blob{background:#e8ecf3}.jnav.jnav button[aria-current="page"]{color:#10151f}}
 html.jh-pad body{padding-top:0}
@@ -153,7 +155,7 @@ html.jh-pad body{padding-top:0}
   /* ---------- 카드 그림 (선 그림) ---------- */
   /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
   // 문양은 그림 범위(getBBox) 한가운데가 파란 네모 한가운데(60,60)에 오도록 옮겨 둠
-  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0] };
+  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0], p: [0, 0], s: [-2.5, .5] };
   function badge(id, glyph) {
     const [dx, dy] = MID[id] || [0, 0];
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
@@ -205,10 +207,22 @@ html.jh-pad body{padding-top:0}
     // 업적: 트로피 + 노란 별
     // 수첩: 스프링 수첩 + 책갈피 끈 + 줄
     book: badge('k', `<rect x="38" y="30" width="48" height="60" rx="6"/><path d="M74 30 L74 52 L69 47.5 L64 52 L64 30Z" fill="#2a5fae" opacity=".55"/><path d="M46 62 H78 M46 71 H78 M46 80 H68" stroke="#2a5fae" stroke-width="3.6" stroke-linecap="round" opacity=".5"/><g fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round"><path d="M31 38 H43"/><path d="M31 49 H43"/><path d="M31 60 H43"/><path d="M31 71 H43"/><path d="M31 82 H43"/></g>`),
+    // 마물사전: 곰발바닥 (발가락 넷 + 큰 발바닥 + 노란 발톱)
+    // 잠수함: 흰 잠수함(조타탑 · 잠망경) + 파란 창 둘 + 노란 창 · 노란 앞불빛 + 물방울
+    sub: badge('s', `<path d="M30 74 C 30 63, 38 58, 50 58 L 78 58 C 89 58, 95 64, 95 72 C 95 80, 89 86, 78 86 L 46 86 C 37 86, 30 82, 30 74Z"/>
+      <path d="M50 58 L 52 46 C 52.5 43.5, 54 42.5, 56.5 42.5 L 68 42.5 C 70.5 42.5, 72 43.5, 72.5 46 L 74 58Z"/>
+      <path d="M62 43 V 33 H 71" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="47" cy="72" r="4.6" fill="#2a5fae" opacity=".55"/><circle cx="61" cy="72" r="4.6" fill="#2a5fae" opacity=".55"/><circle cx="75" cy="72" r="4.6" fill="#ffd56b"/>
+      <path d="M30 74 L 23 67 L 23 81Z"/><path d="M95 70 L 101 66 M95 74 L 102 74 M95 78 L 101 82" stroke="#ffd56b" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <circle cx="36" cy="49" r="3.2" fill="none" stroke="#fff" stroke-width="2.2" opacity=".8"/><circle cx="29" cy="40" r="2.2" fill="none" stroke="#fff" stroke-width="1.8" opacity=".65"/>`),
+    mob: badge('p', `<g transform="translate(60 60) scale(.9) translate(-60 -56.8)"><path d="M60 60 C 72 60, 84 70, 84 80 C 84 89, 75 92, 68 90 C 64 89, 62 88, 60 88 C 58 88, 56 89, 52 90 C 45 92, 36 89, 36 80 C 36 70, 48 60, 60 60Z"/>
+      <ellipse cx="37" cy="56" rx="7" ry="9" transform="rotate(-22 37 56)"/><ellipse cx="50.5" cy="44" rx="7.5" ry="9.5" transform="rotate(-8 50.5 44)"/><ellipse cx="69.5" cy="44" rx="7.5" ry="9.5" transform="rotate(8 69.5 44)"/><ellipse cx="83" cy="56" rx="7" ry="9" transform="rotate(22 83 56)"/>
+      <path d="M60 66 C 67 66, 74 71, 75 77" stroke="#2a6fd0" stroke-width="3" fill="none" stroke-linecap="round" opacity=".35"/>
+      <g fill="#ffd56b"><path d="M29.5 49 Q27 41 31 36 Q32 43 35.5 47Z"/><path d="M45.5 36 Q45 27 50 23 Q50 30 52.5 35Z"/><path d="M74.5 36 Q75 27 70 23 Q70 30 67.5 35Z"/><path d="M90.5 49 Q93 41 89 36 Q88 43 84.5 47Z"/></g></g>`),
     ach: badge('a', `<path d="M42 30 L78 30 L78 52 C 78 64, 70 72, 60 72 C 50 72, 42 64, 42 52Z"/><path d="M42 36 L32 36 C 32 48, 36 54, 44 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M78 36 L88 36 C 88 48, 84 54, 76 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><rect x="55" y="71" width="10" height="11"/><rect x="44" y="82" width="32" height="8" rx="2"/><path d="M60 38 l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5-3.4 -6.5 3.4 1.3-7.2 -5.2-5 7.2-1z" fill="#ffd64a"/>`)
   };
   // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1, S2 = Shift+1, Shift+2)
-  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['board', '전략게시판'], ['market', '장터'], ['gath', '채집 도우미'], ['tmap', '보물지도'], ['ach', '업적'], ['book', '수첩']];
+  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['board', '전략게시판'], ['market', '장터'], ['gath', '채집 도우미'], ['tmap', '보물지도'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함']];
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2'];
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
@@ -217,7 +231,9 @@ html.jh-pad body{padding-top:0}
     { k: 'gath', no: '04', t: '채집 도우미', d: '시간제 채집물이 언제 어디서 뜨는지. 실제 지도와 즐겨찾기.', to: '#f6f5f8' },
     { k: 'tmap', no: '05', t: '보물지도', d: '지도 등급별 상자 위치를 실제 지도로. 보상 시세와 업적까지.', to: '#f6f5f8' },
     { k: 'ach', no: '06', t: '업적', d: '모든 업적을 항목별로. 달성 비율 · 태그 검색 · 어디서 하는지.', to: '#f6f5f8' },
-    { k: 'book', no: '07', t: '수첩', d: '탐험수첩 — 언제 어디서 볼 수 있는지, 본 곳 체크와 알람.', to: '#f6f5f8' }
+    { k: 'book', no: '07', t: '수첩', d: '탐험수첩 — 언제 어디서 볼 수 있는지, 본 곳 체크와 알람.', to: '#f6f5f8' },
+    { k: 'mob', no: '08', t: '마물사전', d: '마물 이름으로 위치 찾기 · 지역별 A·B급 출현 지점 · S급 소환 조건.', to: '#f6f5f8' },
+    { k: 'sub', no: '09', t: '잠수함', d: '랭크 · 부품 · 접속 주기로 레벨업 · 돈벌이 · 아이템 루트 추천과 귀환 알람.', to: '#f6f5f8' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
@@ -277,6 +293,30 @@ html.jh-pad body{padding-top:0}
     loadBook().then(B => { if (cur === 'book' && B) B.mount(book); }).catch(e => { book.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
   function hideBook() { if (book) { book.hidden = true; if (window.JamBook) window.JamBook.unmount(); } }
+  // 마물사전도 처음 누를 때만 받음 (mob.js · 데이터는 data/mob/)
+  let mob = null, mbLoad = null, mbOpt = null;
+  function loadMob() {
+    if (window.JamMob) return Promise.resolve(window.JamMob);
+    return mbLoad || (mbLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './mob.js?v=' + VER; s.onload = () => ok(window.JamMob); s.onerror = () => { mbLoad = null; no(new Error('마물사전 코드를 못 받았어요')); }; document.head.appendChild(s); }));
+  }
+  function openMob() {
+    if (!mob) { mob = document.createElement('div'); mob.className = 'jb jmb-host'; document.body.appendChild(mob); mob.innerHTML = '<div class="jb-in"><div class="jb-empty">마물사전 여는 중…</div></div>'; }
+    mob.hidden = false; mob.classList.remove('in'); void mob.offsetWidth; mob.classList.add('in');
+    loadMob().then(M => { if (cur === 'mob' && M) { M.mount(mob, mbOpt || undefined); mbOpt = null; } }).catch(e => { mob.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+  }
+  function hideMob() { if (mob) { mob.hidden = true; if (window.JamMob) window.JamMob.unmount(); } }
+  // 잠수함도 처음 누를 때만 받음 (sub.js · 데이터는 data/sub.json)
+  let sub = null, sbLoad = null;
+  function loadSub() {
+    if (window.JamSub) return Promise.resolve(window.JamSub);
+    return sbLoad || (sbLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './sub.js?v=' + VER; s.onload = () => ok(window.JamSub); s.onerror = () => { sbLoad = null; no(new Error('잠수함 코드를 못 받았어요')); }; document.head.appendChild(s); }));
+  }
+  function openSub() {
+    if (!sub) { sub = document.createElement('div'); sub.className = 'jb jsb-host'; document.body.appendChild(sub); sub.innerHTML = '<div class="jb-in"><div class="jb-empty">잠수함 여는 중…</div></div>'; }
+    sub.hidden = false; sub.classList.remove('in'); void sub.offsetWidth; sub.classList.add('in');
+    loadSub().then(B => { if (cur === 'sub' && B) B.mount(sub); }).catch(e => { sub.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+  }
+  function hideSub() { if (sub) { sub.hidden = true; if (window.JamSub) window.JamSub.unmount(); } }
   /* ---------- 🔔 공용 알람: 오른쪽 위 늘 떠 있는 버튼 → 알람 창 (채집 · 먼바다 · 탐험수첩을 한 목록으로) ---------- */
   const BELLSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>';
   let bellEl = null, bpEl = null, bpT = 0;
@@ -326,6 +366,8 @@ html.jh-pad body{padding-top:0}
     if (k === 'market') return '시세 · 제작 수익';
     if (k === 'tmap') return '보물지도 상자 위치';
     if (k === 'book') return '탐험수첩';
+    if (k === 'mob') return '마물 찾기 · 마물 사냥';
+    if (k === 'sub') return '루트 추천 · 귀환 알람';
     if (k === 'gath') { const n = window.JamGath && window.JamGath.upCount && window.JamGath.upCount(); return n ? `지금 뜨는 채집물 ${n}개` : '시간제 채집물'; }
     return '';
   }
@@ -383,7 +425,7 @@ html.jh-pad body{padding-top:0}
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연한 파판 백과사전 입구');
     const slots = KEYS.map((k, i) => { const d = DOCK[i];
       if (!d) return `<div class="sl em" aria-hidden="true"><b class="k">${k}</b></div>`;
-      return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k === 'S1' ? 'Shift+1' : k === 'S2' ? 'Shift+2' : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'book' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
+      return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k === 'S1' ? 'Shift+1' : k === 'S2' ? 'Shift+2' : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'mob' || d[0] === 'sub' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in jd">
       <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
@@ -434,13 +476,18 @@ html.jh-pad body{padding-top:0}
   }
   // 강조 알약: 버튼의 실제 자리(테두리 빼고)에 맞추고, 글꼴이 늦게 와서 버튼 폭이 바뀌면 다시 맞춤
   let navAct = null;
-  function navBlob() { const act = navAct; if (!nav || !act || nav.hidden) return; nav.querySelectorAll('.blob').forEach(bl => { bl.style.left = (act.offsetLeft - 5) + 'px'; bl.style.width = act.offsetWidth + 'px'; }); }
+  // 메뉴가 🔔 자리까지 넘치면 왼쪽 정렬 + 옆으로 밀기 (jsc)
+  function navFit() { if (!nav) return; nav.classList.remove('jsc'); const r = nav.getBoundingClientRect(); if (r.left < 8 || r.right > innerWidth - 60) nav.classList.add('jsc'); }
+  function navBlob() { const act = navAct; if (!nav || !act || nav.hidden) return; nav.querySelectorAll('.blob').forEach(bl => { bl.style.left = (act.offsetLeft - 5) + 'px'; bl.style.width = act.offsetWidth + 'px'; });
+    navFit(); const bs = nav.querySelector('.blobs'); if (bs) bs.style.width = nav.classList.contains('jsc') ? (nav.scrollWidth - 10) + 'px' : '';
+    if (nav.classList.contains('jsc') && (act.offsetLeft < nav.scrollLeft || act.offsetLeft + act.offsetWidth > nav.scrollLeft + nav.clientWidth)) nav.scrollLeft = act.offsetLeft - (nav.clientWidth - act.offsetWidth) / 2; }
   function navMark(k) {
     if (!nav) return;
     nav.hidden = k === 'hub';
     let act = null; nav.querySelectorAll('button').forEach(b => { const on = b.dataset.go === k; b.setAttribute('aria-current', on ? 'page' : 'false'); if (on) act = b; });
     if (!act) return;
     navAct = act; requestAnimationFrame(navBlob);
+    if (!nav._rz) { nav._rz = 1; addEventListener('resize', () => navBlob()); }
     if (!nav._ro && window.ResizeObserver) { nav._ro = new ResizeObserver(() => navBlob()); nav.querySelectorAll('button').forEach(b => nav._ro.observe(b)); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => navBlob());
   }
@@ -474,6 +521,8 @@ html.jh-pad body{padding-top:0}
     if (k === 'tmap' && tmapOff()) return;
     if (k === 'ach' && achOff()) return;
     if (k === 'book' && bookOff()) return;
+    if (k === 'mob' && mobOff()) return;
+    if (k === 'sub' && subOff()) return;
     const prev = cur; cur = k;
     if (push !== false) try { history.pushState({ jh: k }, '', location.pathname + location.search); } catch (e) {}
     if (k === 'hub') {
@@ -482,7 +531,7 @@ html.jh-pad body{padding-top:0}
       if (gath) gath.hidden = true;
       if (tmap) tmap.hidden = true;
       if (ach) ach.hidden = true;
-      hideBook();
+      hideBook(); hideMob(); hideSub();
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden';
       setTimeout(() => hub.classList.remove('in'), 700); refreshMeta(); setTimeout(bellPlace, 30);
     } else {
@@ -494,6 +543,8 @@ html.jh-pad body{padding-top:0}
       if (k === 'tmap') openTmap(); else if (tmap) tmap.hidden = true;
       if (k === 'ach') openAch(); else if (ach) ach.hidden = true;
       if (k === 'book') openBook(); else hideBook();
+      if (k === 'mob') openMob(); else hideMob();
+      if (k === 'sub') openSub(); else hideSub();
       if (k === 'review') {
         if (window.JamReview && !locked() && !noSq()) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
         else { cur = prev || 'hub'; if (cur === 'hub') { hub.hidden = false; hub.classList.remove('out'); } if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); navMark(cur); return; }
@@ -514,6 +565,8 @@ html.jh-pad body{padding-top:0}
   const tmapOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('tmap') !== 'h');
   const achOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('ach') !== 'h');
   const bookOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('book') !== 'h');
+  const subOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('sub') !== 'h');
+  const mobOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('mob') !== 'h');
   const locked = () => AU() ? !(window.JamAuth.ready && window.JamAuth.can('review') !== 'h') : !(window.JamAdmin && window.JamAdmin.on) && !VIS();
   const noSq = () => AU() && window.JamAuth.ready && window.JamAuth.noSquad && window.JamAuth.noSquad(); // 공대 소속 없는 수호자
   function gate(force) {
@@ -560,6 +613,8 @@ html.jgated body{overflow:hidden}`;
     if (k === 'tmap' && tmapOff()) return;
     if (k === 'ach' && achOff()) return;
     if (k === 'book' && bookOff()) return;
+    if (k === 'mob' && mobOff()) return;
+    if (k === 'sub' && subOff()) return;
     if (k === 'review' && noSq()) return;
     if ((k === 'review' || k === 'board') && locked()) { if (AU()) return; if (isGuest()) gate(true); else if (k === 'review' && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
     if (!card || RM) { show(k); return; }
@@ -604,5 +659,5 @@ html.jgated body{overflow:hidden}`;
     let n = 0; const iv = setInterval(() => { refreshMeta(); fabs(); if (++n > 20) clearInterval(iv); }, 500);
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
-  window.JamHub = { go: k => go(k), show, open: (k, o) => { if (k === 'gath' && o && o.tab) { gTab = o.tab; if (cur === 'gath' && window.JamGath && gath) { window.JamGath.mount(gath, { tab: gTab }); gTab = null; return; } } show(k); }, renderBoard: (el, pick) => buildBoard(pick, el), bellClose, bellOpen, gathAlarm: loadGathAlarm };
+  window.JamHub = { go: k => go(k), show, open: (k, o) => { if (k === 'gath' && o && o.tab) { gTab = o.tab; if (cur === 'gath' && window.JamGath && gath) { window.JamGath.mount(gath, { tab: gTab }); gTab = null; return; } } if (k === 'mob' && o) { if (cur === 'mob' && window.JamMob && mob) { window.JamMob.mount(mob, o); return; } mbOpt = o; } show(k); }, renderBoard: (el, pick) => buildBoard(pick, el), bellClose, bellOpen, gathAlarm: loadGathAlarm };
 })();

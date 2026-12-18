@@ -19,7 +19,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -74,6 +74,16 @@ export const PERMS = [
   { k: 'book', g: 1, t: '수첩' },
   { k: 'book.sslog', p: 'book', t: '탐험수첩', d: ['v', 'v', 'v'] },
   { k: 'book.sync', p: 'book', t: '수첩 체크 계정에 저장', d: ['w', 'w', 'w'] },
+  { k: 'book.hunt', p: 'book', t: '토벌수첩', d: ['v', 'v', 'v'] },
+  // 마물사전 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 보기만 (저장하는 것 없음) · 토벌수첩 체크는 book.sync 로 prefs.gh
+  { k: 'mob', g: 1, t: '마물사전' },
+  { k: 'mob.find', p: 'mob', t: '마물 찾기', d: ['v', 'v', 'v'] },
+  { k: 'mob.zone', p: 'mob', t: '지역별 · 출현 지점', d: ['v', 'v', 'v'] },
+  { k: 'mob.hunt', p: 'mob', t: '마물 사냥', d: ['v', 'v', 'v'] },
+  // 잠수함 (2027-01 추가) — 입력값은 브라우저에만 저장
+  { k: 'sub', g: 1, t: '잠수함' },
+  { k: 'sub.route', p: 'sub', t: '루트 추천', d: ['v', 'v', 'v'] },
+  { k: 'sub.alarm', p: 'sub', t: '귀환 알람', d: ['v', 'v', 'v'] },
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
 ];
@@ -388,12 +398,12 @@ const routes = {
     const p = parseJ(u.prefs, {});
     return { d: p.ach || '', f: p.achf || '', t: p.acht || 0 };
   },
-  /* 도감 체크 (본인 것만 · 권한 gath.sync = 쓰기) — c: 잡은 물고기 · l: 채집함(광부·원예) 줄 · s: 탐험수첩 본 곳 · 36진수 쉼표 · t: 저장한 때 */
+  /* 도감 체크 (본인 것만 · 권한 gath.sync = 쓰기) — c: 잡은 물고기 · l: 채집함(광부·원예) 줄 · s: 탐험수첩 본 곳 · 36진수 쉼표 · h: 토벌수첩 (book.sync) · t: 저장한 때 */
   'GET /api/gath': async (env, req) => {
     const u = await auth(env, req), P = effective(u, await matrix(env)), G = P['gath.sync'] === 'w', B = P['book.sync'] === 'w';
     if (!G && !B) throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
-    return { c: G ? p.gc || '' : undefined, l: G ? p.gl || '' : undefined, s: B ? p.gs || '' : undefined, t: p.gt || 0 };
+    return { c: G ? p.gc || '' : undefined, l: G ? p.gl || '' : undefined, s: B ? p.gs || '' : undefined, h: B ? p.gh || '' : undefined, t: p.gt || 0 };
   },
   'PUT /api/gath': async (env, req) => {
     const u = await auth(env, req), P = effective(u, await matrix(env));
@@ -401,7 +411,10 @@ const routes = {
     if (!G && !B) throw new HttpError(403, 'forbidden', '권한이 없어요');
     const j = await body(req), p = parseJ(u.prefs, {}), ok = (x, n) => typeof x === 'string' && x.length <= n && /^[0-9a-z,]*$/.test(x);
     if (!ok(j.c || '', 60000) || !ok(j.l || '', 60000) || !ok(j.s || '', 8000)) throw new HttpError(400, 'bad_input', '도감 기록 모양이 이상해요');
-    if (G) { p.gc = j.c || ''; p.gl = j.l || ''; } if (B && j.s !== undefined) p.gs = j.s; p.gt = Date.now();
+    // h: 토벌수첩 체크 = '칸:마리 수' 36진수 쉼표 (칸 = 권 순번 × 256 + 칸 번호 × 4 + 대상 순번 · 마리 수 1~99)
+    const hOk = x => x === undefined || (typeof x === 'string' && x.length <= 12000 && (x === '' || x.split(',').every(t => /^[0-9a-z]{1,3}:[0-9a-z]{1,2}$/.test(t) && parseInt(t.split(':')[0], 36) < 4096 && parseInt(t.split(':')[1], 36) >= 1 && parseInt(t.split(':')[1], 36) <= 99)));
+    if (!hOk(j.h)) throw new HttpError(400, 'bad_input', '토벌수첩 기록 모양이 이상해요');
+    if (G) { p.gc = j.c || ''; p.gl = j.l || ''; } if (B && j.s !== undefined) p.gs = j.s; if (B && j.h !== undefined) p.gh = j.h; p.gt = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.gt };
   },
