@@ -63,7 +63,7 @@
   }
   /* ---------- ☁️ 도감 체크 계정 저장 (낚시 caught + 광부·원예 logdone · 본인 것만 · 권한 gath.sync 가 쓰기일 때) ----------
    * 이 브라우저가 먼저 · 바뀐 때(GST)와 마지막으로 맞춘 때(GSM {u, t})를 비교해 더 새로운 쪽으로 맞춤 (업적 백과와 같은 방식) */
-  const LKEY = 'jamkeon.gath.logdone', GST = 'jamkeon.gath.sync.t', GSM = 'jamkeon.gath.sync';
+  const LKEY = 'jamkeon.gath.logdone', SKEY = 'jamkeon.gath.ss', GST = 'jamkeon.gath.sync.t', GSM = 'jamkeon.gath.sync';
   const lsJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const lsW = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const gsAU = () => window.JamAuth && window.JamAuth.active;
@@ -85,7 +85,7 @@
     if (!gsCan()) return; clearTimeout(gsT); GS = 'wait'; gsShow();
     gsT = setTimeout(async () => {
       if (gsBusy) { gsPush(); return; } gsBusy = true;
-      try { const r = await window.JamAuth.gathSave({ c: gsEnc(caughtMap()), l: gsEnc(lsJ(LKEY, {})) }); lsW(GSM, { u: gsMe, t: r.t }); GS = 'ok'; }
+      try { const r = await window.JamAuth.gathSave({ c: gsEnc(caughtMap()), l: gsEnc(lsJ(LKEY, {})), s: gsEnc(lsJ(SKEY, {})) }); lsW(GSM, { u: gsMe, t: r.t }); GS = 'ok'; }
       catch (e) { GS = 'err'; setTimeout(gsPush, 15000); }
       gsBusy = false; gsShow();
     }, 1500);
@@ -96,10 +96,10 @@
     const u = window.JamAuth.user; gsMe = u ? (u.id || (u.nick + '@' + u.server)) : null;
     try {
       GS = 'wait'; gsShow();
-      const r = await window.JamAuth.gathGet(), m = lsJ(GSM, {}), lt = lsJ(GST, 0), hasLocal = Object.keys(caughtMap()).length || Object.keys(lsJ(LKEY, {})).length;
+      const r = await window.JamAuth.gathGet(), m = lsJ(GSM, {}), lt = lsJ(GST, 0), hasLocal = Object.keys(caughtMap()).length || Object.keys(lsJ(LKEY, {})).length || Object.keys(lsJ(SKEY, {})).length;
       const take = () => {
         CA = gsDec(r.c, caughtMap()); try { localStorage.setItem(CKEY, JSON.stringify(CA)); } catch (e) {}
-        lsW(LKEY, gsDec(r.l, lsJ(LKEY, {}))); lsW(GSM, { u: gsMe, t: r.t }); lsW(GST, 0);
+        lsW(LKEY, gsDec(r.l, lsJ(LKEY, {}))); if (r.s !== undefined) lsW(SKEY, gsDec(r.s, lsJ(SKEY, {}))); lsW(GSM, { u: gsMe, t: r.t }); lsW(GST, 0);
         try { dispatchEvent(new CustomEvent('jam:gath-sync')); dispatchEvent(new CustomEvent('jam:gath-caught', { detail: {} })); } catch (e) {}
         GS = 'ok';
       };
@@ -581,7 +581,9 @@
     if (t.dataset.ga === 'dnda' || t.dataset.ga === 'dndb') { if (/^\d{2}:\d{2}/.test(t.value)) { S.set.dnd[t.dataset.ga === 'dnda' ? 'a' : 'b'] = t.value.slice(0, 5); changed(); } }
   });
 
-  window.JamGathAlarm = { FID, caught, caughtMap, syncTouched: gsTouched, syncShow: gsShow, syncPull: gsPull, syncHtml: gsHtml, wxAt, wxVal, fishWins, WP, has, get, list: () => S.list, count: () => S.list.length, add, addMany, remove, toggle, setOn, next, data, setData, index, notice, go, take, tabHtml, slotHtml, render, test, css: addCss, BELL, tick };
+  const ssMap = () => lsJ(SKEY, {});
+  function ssSet(id, on) { const m = ssMap(); if (on) m[id] = Date.now(); else delete m[id]; lsW(SKEY, m); gsTouched(); try { dispatchEvent(new CustomEvent('jam:gath-ss', { detail: { id: +id, on: !!on } })); } catch (e) {} return !!on; }
+  window.JamGathAlarm = { FID, caught, caughtMap, ssMap, ssSet, syncTouched: gsTouched, syncShow: gsShow, syncPull: gsPull, syncHtml: gsHtml, wxAt, wxVal, fishWins, WP, has, get, list: () => S.list, count: () => S.list.length, add, addMany, remove, toggle, setOn, next, data, setData, index, notice, go, take, tabHtml, slotHtml, render, test, css: addCss, BELL, tick };
   addCss();
   run();
 })();
