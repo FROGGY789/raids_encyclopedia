@@ -315,14 +315,26 @@
         const B = []; for (let j = i; j < ecS.length && ecS[j][0] - c[0] < 400; j++) if (!used.has(j) && ecS[j][1] === c[1] && !ecS[j][9]) B.push(j);
         const dup = B.length >= 2 && B.some(j => B.some(k => k !== j && ecS[k][2] !== ecS[j][2] && ecS[k][4] === ecS[j][4] && ecS[k][5] === ecS[j][5]));
         if (!dup) { out.push(c); return; }
+        // 가짜 자리(여럿이 같은 좌표)에 찍힌 보조 시전자만 장판 — 보스 자신의 같은 이름 시전(장판 없음)은 그대로 둠
+        const fk = {}; B.forEach(j => { const k2 = ecS[j][4] + ',' + ecS[j][5]; fk[k2] = (fk[k2] || 0) + 1; });
+        const fake = Object.keys(fk).sort((x, y) => fk[y] - fk[x])[0];
+        B.filter(j => ecS[j][4] + ',' + ecS[j][5] !== fake).forEach(j => { used.add(j); out.push(ecS[j]); });
+        for (let k2 = B.length - 1; k2 >= 0; k2--) if (ecS[B[k2]][4] + ',' + ecS[B[k2]][5] !== fake) B.splice(k2, 1);
+        const BS = new Set(B.map(j => ecS[j][2]));
         B.forEach(j => used.add(j));
         const dur = Math.max(...B.map(j => ecS[j][3] || 0)), t0 = c[0], tEnd = t0 + dur + 1500;
-        const hitIds = new Set(); erS.forEach((r, ri) => { if (r[1] === c[1] && r[0] >= t0 && r[0] <= tEnd) { erDrop.add(ri); if (r[6]) hitIds.add(String(r[6])); } });
+        const hitIds = new Set(); erS.forEach((r, ri) => { if (r[1] === c[1] && BS.has(r[2]) && r[0] >= t0 && r[0] <= tEnd) { erDrop.add(ri); if (r[6]) hitIds.add(String(r[6])); } });
         const cl = []; PL.forEach(p => { const q = pAt(p.id, t0); if (!q || q[4] === 0) return; let g = cl.find(z => Math.hypot(z.x - q[1], z.y - q[2]) < 2.5); if (!g) cl.push(g = { x: 0, y: 0, n: 0, hit: 0 }); g.x = (g.x * g.n + q[1]) / (g.n + 1); g.y = (g.y * g.n + q[2]) / (g.n + 1); g.n++; if (hitIds.has(String(p.id))) g.hit++; });
         cl.sort((a, b) => b.hit - a.hit || b.n - a.n);
-        const hitT = (erS.find((r, ri) => erDrop.has(ri) && r[0] >= t0) || [t0 + dur])[0];
-        cl.slice(0, B.length).forEach((g, k) => { const src = ecS[B[k % B.length]][2], x = Math.round(g.x * 10) / 10, y = Math.round(g.y * 10) / 10;
-          out.push([t0, c[1], src, dur, x, y, 0, '', c[8], 1]); erAdd.push([hitT, c[1], src, x, y, 0, '', 1, c[8]]); });
+        const hitT = (erS.find(r => r[1] === c[1] && BS.has(r[2]) && r[0] >= t0 && r[0] <= tEnd) || [t0 + dur])[0];
+        // 맞은 사람은 터질 때 장판 안에 있었음 → 그 순간 자리에서 6m 넘게 떨어졌으면 장판을 그쪽으로 당김 (위치 기록이 드문드문이라 생기는 어긋남)
+        //  안 맞은 장판은 터질 때 아무도 없던 자리(대상자가 빠져나간 자리)만 고름
+        const nowP = []; PL.forEach(p => { const q = pAt(p.id, hitT); if (q && q[4] !== 0) nowP.push({ id: String(p.id), x: q[1], y: q[2] }); });
+        cl.forEach(g => { if (!g.hit) return; const hp = nowP.filter(q => hitIds.has(q.id) && cl.filter(h => h.hit).reduce((bst, h) => Math.hypot(q.x - h.x, q.y - h.y) < Math.hypot(q.x - bst.x, q.y - bst.y) ? h : bst, g) === g); if (!hp.length) return;
+          const hx = hp.reduce((s2, q) => s2 + q.x, 0) / hp.length, hy = hp.reduce((s2, q) => s2 + q.y, 0) / hp.length, dd = Math.hypot(g.x - hx, g.y - hy); if (dd > 4.5) { g.x = hx + (g.x - hx) * 4.5 / dd; g.y = hy + (g.y - hy) * 4.5 / dd; } });
+        for (let k = cl.length - 1; k >= 0; k--) { const g = cl[k]; if (!g.hit && nowP.some(q => Math.hypot(q.x - g.x, q.y - g.y) < 6.5)) cl.splice(k, 1); }
+        cl.slice(0, B.length).forEach((g, k) => { const bc = ecS[B[k % B.length]], src = bc[2], aid = bc[8], x = Math.round(g.x * 10) / 10, y = Math.round(g.y * 10) / 10;
+          out.push([bc[0], c[1], src, dur, x, y, 0, '', aid, 1]); erAdd.push([hitT, c[1], src, x, y, 0, '', 1, aid]); });
       });
       if (erDrop.size || erAdd.length) { ecS = out.sort((a, b) => a[0] - b[0]); erS = erS.filter((r, ri) => !erDrop.has(ri)).concat(erAdd).sort((a, b) => a[0] - b[0]); }
     }
