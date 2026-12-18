@@ -422,56 +422,56 @@
 
   /* ---------- 설정 화면 조각 (채집 도우미 「내 알람」 탭 · 상세 창) ---------- */
   const tabCss = `
-.jgt .gan{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding:11px 16px;font-size:13px;line-height:20px;font-weight:600;color:var(--sub)}
-.jgt .gan b{color:var(--ink);font-weight:700}.jgt .gan span{word-break:keep-all}.jgt .gan svg{flex:none}
-.jgt .gacol{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:0 20px;align-items:start}
-.jgt .gai{padding:10px 2px;border-bottom:1px solid var(--line)}.jgt .gai:last-child{border-bottom:0}
-.jgt .gai-r{display:grid;grid-template-columns:minmax(0,1fr) 112px auto;gap:12px;align-items:center}
-.jgt .gai-m{all:unset;display:flex;align-items:center;gap:12px;min-width:0;cursor:pointer;border-radius:12px;padding:2px}
-.jgt .gai-m:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .gai-m:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
-.jgt .gai.off .gai-m,.jgt .gai.off .gai-n{opacity:.5}
-.jgt .gai-n{min-width:0}
-.jgt .gai-n b{display:block;font-size:15px;font-weight:750;line-height:20px;font-variant-numeric:tabular-nums}
-.jgt .gai-n small{display:block;font-size:12px;line-height:16px;color:var(--sub);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.jgt .gai-a{display:flex;align-items:center;gap:6px}
-.jgt .gib{all:unset;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 12px;line-height:1;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
-.jgt .gib:hover{box-shadow:0 4px 12px rgba(60,40,140,.14)}.jgt .gib[aria-expanded=true]{background:#efeaff;border-color:#cfc3ff;color:#4b3bd6}
-.jgt .gib.del{width:30px;padding:0;color:#c4123b}.jgt .gib svg{display:block}
-.jgt .gib:focus-visible,.jgt .gsw:focus-visible,.jgt .gtest:focus-visible,.jgt .gst button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
-.jgt .gai-e{margin:10px 0 4px;padding:14px;border-radius:16px;background:#f7f5fc}
-.jgt .gas{padding:16px}
-.jgt .gsw{all:unset;position:relative;flex:none;width:42px;height:24px;border-radius:999px;background:#d6d2e3;cursor:pointer;transition:background .2s;box-shadow:inset 0 1px 2px rgba(42,42,106,.18)}
-.jgt .gsw i{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(42,42,106,.35);transition:transform .22s cubic-bezier(.3,.9,.3,1)}
-.jgt .gsw.on{background:var(--pri)}.jgt .gsw.on i{transform:translateX(18px)}
-.jgt .gao{display:grid;gap:16px}
-.jgt .gaf>b{display:block;margin:0 0 8px 2px;font-size:12.5px;line-height:18px;font-weight:750;color:var(--sub)}
-.jgt .gaf .chs{width:max-content;max-width:100%}
-.jgt .gah{display:grid;gap:6px}
-.jgt .gar{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;background:#f3f1f9}
-.jgt .gai-e .gar{background:#fff}
-.jgt .gar>span{flex:1;min-width:0}.jgt .gar b{display:block;font-size:13px;font-weight:700;line-height:18px}.jgt .gar small{display:block;font-size:11.5px;line-height:16px;color:var(--sub);font-weight:500}
-.jgt .gar small.bad{color:#c4123b;font-weight:650}
-.jgt .gsub{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:2px 0 2px 12px}
-.jgt .gvol{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;color:var(--sub)}
-.jgt .gvol input{width:120px;accent-color:var(--pri);margin:0}
-.jgt .gpl{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 12px;line-height:1;border-radius:999px;background:#efeaff;color:#4b3bd6;font-size:12.5px;font-weight:700;cursor:pointer}
-.jgt .gpl:focus-visible{outline:2px solid var(--pri);outline-offset:2px}.jgt .gpl svg{display:block}
-.jgt .grp{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.jgt .gst{display:inline-flex;align-items:center;gap:2px;height:34px;padding:3px;border-radius:999px;background:#ece9f4}
-.jgt .gst button{all:unset;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;cursor:pointer;color:var(--ink);box-shadow:0 2px 6px -3px #2a2a6a55}
-.jgt .gst button svg{display:block}.jgt .gst button:disabled{opacity:.4;cursor:default}
-.jgt .gst span{min-width:40px;text-align:center;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
-.jgt .gtm{display:flex;align-items:center;gap:8px;margin:8px 0 0 12px;font-size:12.5px;font-weight:650;color:var(--sub)}
-.jgt .gtm input{font:inherit;font-weight:650;color:var(--ink);height:32px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff}
-.jgt .gtm input:disabled{opacity:.5}
-.jgt .gam{margin:0;font-size:12.5px;line-height:19px;color:var(--sub);font-weight:600}
-.jgt .gtest{all:unset;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;margin-top:16px;padding:0 18px;line-height:1;border-radius:999px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;width:100%;box-shadow:0 8px 18px -10px var(--ink)}
-.jgt .gtest:hover{transform:translateY(-1px)}
-.jgt .gdn{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;line-height:18px;color:var(--sub);font-weight:600}.jgt .gdx{display:flex;align-items:baseline;gap:8px}.jgt .gdx b{color:var(--ink);font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}.jgt .gdx small{font-size:12.5px;font-variant-numeric:tabular-nums}
-@media(max-width:900px){.jgt .gacol{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){.jgt .gai .t2{white-space:normal}.jgt .gai-r{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}.jgt .gai-n{grid-column:1;grid-row:2;display:flex;align-items:baseline;gap:8px}.jgt .gai-a{grid-column:2;grid-row:2}.jgt .gai-e{padding:12px 10px}.jgt .gsub,.jgt .gtm{margin-left:4px}.jgt .gvol input{width:100px}}
-@media(prefers-reduced-motion:reduce){.jgt .gsw,.jgt .gsw i{transition:none}}
-@media(prefers-color-scheme:dark){.jgt .gib,.jgt .gtm input{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .gsw{background:#3a3650}.jgt .gar,.jgt .gai-e{background:#262330}.jgt .gai-e .gar{background:#1f1d28}.jgt .gst{background:#2a2734}.jgt .gst button{background:#3a3650;color:#fff}.jgt .gpl{background:#2e2950;color:#cfc6ff}.jgt .gtest{color:#16151a}}
+:is(.jgt,.jbp) .gan{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding:11px 16px;font-size:13px;line-height:20px;font-weight:600;color:var(--sub)}
+:is(.jgt,.jbp) .gan b{color:var(--ink);font-weight:700}:is(.jgt,.jbp) .gan span{word-break:keep-all}:is(.jgt,.jbp) .gan svg{flex:none}
+:is(.jgt,.jbp) .gacol{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:0 20px;align-items:start}
+:is(.jgt,.jbp) .gai{padding:10px 2px;border-bottom:1px solid var(--line)}:is(.jgt,.jbp) .gai:last-child{border-bottom:0}
+:is(.jgt,.jbp) .gai-r{display:grid;grid-template-columns:minmax(0,1fr) 112px auto;gap:12px;align-items:center}
+:is(.jgt,.jbp) .gai-m{all:unset;display:flex;align-items:center;gap:12px;min-width:0;cursor:pointer;border-radius:12px;padding:2px}
+:is(.jgt,.jbp) .gai-m:hover b{text-decoration:underline;text-underline-offset:3px}:is(.jgt,.jbp) .gai-m:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+:is(.jgt,.jbp) .gai.off .gai-m,:is(.jgt,.jbp) .gai.off .gai-n{opacity:.5}
+:is(.jgt,.jbp) .gai-n{min-width:0}
+:is(.jgt,.jbp) .gai-n b{display:block;font-size:15px;font-weight:750;line-height:20px;font-variant-numeric:tabular-nums}
+:is(.jgt,.jbp) .gai-n small{display:block;font-size:12px;line-height:16px;color:var(--sub);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(.jgt,.jbp) .gai-a{display:flex;align-items:center;gap:6px}
+:is(.jgt,.jbp) .gib{all:unset;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 12px;line-height:1;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
+:is(.jgt,.jbp) .gib:hover{box-shadow:0 4px 12px rgba(60,40,140,.14)}:is(.jgt,.jbp) .gib[aria-expanded=true]{background:#efeaff;border-color:#cfc3ff;color:#4b3bd6}
+:is(.jgt,.jbp) .gib.del{width:30px;padding:0;color:#c4123b}:is(.jgt,.jbp) .gib svg{display:block}
+:is(.jgt,.jbp) .gib:focus-visible,:is(.jgt,.jbp) .gsw:focus-visible,:is(.jgt,.jbp) .gtest:focus-visible,:is(.jgt,.jbp) .gst button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+:is(.jgt,.jbp) .gai-e{margin:10px 0 4px;padding:14px;border-radius:16px;background:#f7f5fc}
+:is(.jgt,.jbp) .gas{padding:16px}
+:is(.jgt,.jbp) .gsw{all:unset;position:relative;flex:none;width:42px;height:24px;border-radius:999px;background:#d6d2e3;cursor:pointer;transition:background .2s;box-shadow:inset 0 1px 2px rgba(42,42,106,.18)}
+:is(.jgt,.jbp) .gsw i{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(42,42,106,.35);transition:transform .22s cubic-bezier(.3,.9,.3,1)}
+:is(.jgt,.jbp) .gsw.on{background:var(--pri)}:is(.jgt,.jbp) .gsw.on i{transform:translateX(18px)}
+:is(.jgt,.jbp) .gao{display:grid;gap:16px}
+:is(.jgt,.jbp) .gaf>b{display:block;margin:0 0 8px 2px;font-size:12.5px;line-height:18px;font-weight:750;color:var(--sub)}
+:is(.jgt,.jbp) .gaf .chs{width:max-content;max-width:100%}
+:is(.jgt,.jbp) .gah{display:grid;gap:6px}
+:is(.jgt,.jbp) .gar{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;background:#f3f1f9}
+:is(.jgt,.jbp) .gai-e .gar{background:#fff}
+:is(.jgt,.jbp) .gar>span{flex:1;min-width:0}:is(.jgt,.jbp) .gar b{display:block;font-size:13px;font-weight:700;line-height:18px}:is(.jgt,.jbp) .gar small{display:block;font-size:11.5px;line-height:16px;color:var(--sub);font-weight:500}
+:is(.jgt,.jbp) .gar small.bad{color:#c4123b;font-weight:650}
+:is(.jgt,.jbp) .gsub{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:2px 0 2px 12px}
+:is(.jgt,.jbp) .gvol{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;color:var(--sub)}
+:is(.jgt,.jbp) .gvol input{width:120px;accent-color:var(--pri);margin:0}
+:is(.jgt,.jbp) .gpl{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 12px;line-height:1;border-radius:999px;background:#efeaff;color:#4b3bd6;font-size:12.5px;font-weight:700;cursor:pointer}
+:is(.jgt,.jbp) .gpl:focus-visible{outline:2px solid var(--pri);outline-offset:2px}:is(.jgt,.jbp) .gpl svg{display:block}
+:is(.jgt,.jbp) .grp{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+:is(.jgt,.jbp) .gst{display:inline-flex;align-items:center;gap:2px;height:34px;padding:3px;border-radius:999px;background:#ece9f4}
+:is(.jgt,.jbp) .gst button{all:unset;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;cursor:pointer;color:var(--ink);box-shadow:0 2px 6px -3px #2a2a6a55}
+:is(.jgt,.jbp) .gst button svg{display:block}:is(.jgt,.jbp) .gst button:disabled{opacity:.4;cursor:default}
+:is(.jgt,.jbp) .gst span{min-width:40px;text-align:center;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+:is(.jgt,.jbp) .gtm{display:flex;align-items:center;gap:8px;margin:8px 0 0 12px;font-size:12.5px;font-weight:650;color:var(--sub)}
+:is(.jgt,.jbp) .gtm input{font:inherit;font-weight:650;color:var(--ink);height:32px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff}
+:is(.jgt,.jbp) .gtm input:disabled{opacity:.5}
+:is(.jgt,.jbp) .gam{margin:0;font-size:12.5px;line-height:19px;color:var(--sub);font-weight:600}
+:is(.jgt,.jbp) .gtest{all:unset;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;margin-top:16px;padding:0 18px;line-height:1;border-radius:999px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;width:100%;box-shadow:0 8px 18px -10px var(--ink)}
+:is(.jgt,.jbp) .gtest:hover{transform:translateY(-1px)}
+:is(.jgt,.jbp) .gdn{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;line-height:18px;color:var(--sub);font-weight:600}:is(.jgt,.jbp) .gdx{display:flex;align-items:baseline;gap:8px}:is(.jgt,.jbp) .gdx b{color:var(--ink);font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}:is(.jgt,.jbp) .gdx small{font-size:12.5px;font-variant-numeric:tabular-nums}
+@media(max-width:900px){:is(.jgt,.jbp) .gacol{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){:is(.jgt,.jbp) .gai .t2{white-space:normal}:is(.jgt,.jbp) .gai-r{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}:is(.jgt,.jbp) .gai-n{grid-column:1;grid-row:2;display:flex;align-items:baseline;gap:8px}:is(.jgt,.jbp) .gai-a{grid-column:2;grid-row:2}:is(.jgt,.jbp) .gai-e{padding:12px 10px}:is(.jgt,.jbp) .gsub,:is(.jgt,.jbp) .gtm{margin-left:4px}:is(.jgt,.jbp) .gvol input{width:100px}}
+@media(prefers-reduced-motion:reduce){:is(.jgt,.jbp) .gsw,:is(.jgt,.jbp) .gsw i{transition:none}}
+@media(prefers-color-scheme:dark){:is(.jgt,.jbp) .gib,:is(.jgt,.jbp) .gtm input{background:#15141b;border-color:#34313f;color:var(--ink)}:is(.jgt,.jbp) .gsw{background:#3a3650}:is(.jgt,.jbp) .gar,:is(.jgt,.jbp) .gai-e{background:#262330}:is(.jgt,.jbp) .gai-e .gar{background:#1f1d28}:is(.jgt,.jbp) .gst{background:#2a2734}:is(.jgt,.jbp) .gst button{background:#3a3650;color:#fff}:is(.jgt,.jbp) .gpl{background:#2e2950;color:#cfc6ff}:is(.jgt,.jbp) .gtest{color:#16151a}}
 `;
   const BELL = (w, cls) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}"${cls ? ` class="${cls}"` : ''} aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>`;
   const TRASH = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -510,8 +510,9 @@
     if (!a.on) return ['꺼짐', '켜면 다시 알려요'];
     const o = eff(a);
     if (capHit(a, o)) return ['오늘은 끝', `오늘 ${o.cap}번 다 울렸어요`];
-    const x = next(a, now); if (!x) return a.n.r ? ['울렸어요', `승선 ${hm(a.n.r.s)}`] : ['—', ''];
-    if (x.f <= now) return [now < x.s ? `${hm(x.s)} ${a.n.r ? '승선' : '뜸'}` : a.n.r ? '탈 수 있어요' : '떠 있어요', now < x.s ? `${dur(x.s - now)} 뒤` : `${dur(x.e - now)} 남음`];
+    const ss = a.n.k === 'sslog', W = ss ? ['볼 수 있어요', '시작'] : a.n.r ? ['탈 수 있어요', '승선'] : ['떠 있어요', '뜸'];
+    const x = next(a, now); if (!x) return a.n.r ? ['울렸어요', `${W[1]} ${hm(a.n.r.s)}`] : ['—', ''];
+    if (x.f <= now) return [now < x.s ? `${hm(x.s)} ${W[1]}` : W[0], now < x.s ? `${dur(x.s - now)} 뒤` : `${dur(x.e - now)} 남음`];
     return [hm(x.f), `${dur(x.f - now)} 뒤${x.snz ? ' · 미룸' : ''}`];
   }
   function updCd(now) {
@@ -522,14 +523,14 @@
   function itemHtml(a, now) {
     const n = a.n, [b, s] = nxTxt(a, now), op = edOpen.has(a.id);
     return `<div class="gai${a.on ? '' : ' off'}" data-gactx="${a.id}">
-      <div class="gai-r"><button type="button" class="gai-m" ${n.r ? 'data-gaocean="1"' : `data-gaopen="${a.id}"`} data-fk="${a.id}-open" data-jtip="${n.r ? '먼바다 낚시 보기' : '지도 보기'}"><img class="ic" src="${ICO(n.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="nm"><span class="t1"><b>${esc(n.nm)}</b>${KIND[n.k] ? `<span class="pl ${n.k}">${KIND[n.k]}</span>` : ''}</span><span class="t2" style="display:block">${n.r ? `${esc(n.z)} · ${esc(n.cd || '')} · 승선 ${hm(n.r.s)}` : `${esc(n.z)} · X ${fmtC(n.x)} Y ${fmtC(n.y)} · ${n.f ? esc(n.cd || '') : '에오르제아 ' + n.t.map(h => h + '시').join(' · ')}`}</span></span></button>
+      <div class="gai-r"><button type="button" class="gai-m" ${n.k === 'sslog' ? 'data-gass="1"' : n.r ? 'data-gaocean="1"' : `data-gaopen="${a.id}"`} data-fk="${a.id}-open" data-jtip="${n.k === 'sslog' ? '수첩에서 보기' : n.r ? '먼바다 낚시 보기' : '지도 보기'}">${n.ic ? `<img class="ic" src="${ICO(n.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ic ice" aria-hidden="true">${n.k === 'sslog' ? '📘' : '🔔'}</span>`}<span class="nm"><span class="t1"><b>${esc(n.nm)}</b>${KIND[n.k] ? `<span class="pl ${n.k}">${KIND[n.k]}</span>` : ''}</span><span class="t2" style="display:block">${n.k === 'sslog' && n.r ? `${esc(n.z)} · X ${fmtC(n.x)} Y ${fmtC(n.y)} · ${hm(n.r.s)}부터 볼 수 있어요` : n.r ? `${esc(n.z)} · ${esc(n.cd || '')} · 승선 ${hm(n.r.s)}` : `${esc(n.z)} · X ${fmtC(n.x)} Y ${fmtC(n.y)} · ${n.f ? esc(n.cd || '') : '에오르제아 ' + n.t.map(h => h + '시').join(' · ')}`}</span></span></button>
         <div class="gai-n" data-ganx="${a.id}"><b>${b}</b><small>${s}</small></div>
         <div class="gai-a">${sw(a.on, a.id + '-on', 'data-ga="on"', `${n.nm} 알람 켜기`)}<button type="button" class="gib" data-ga="edit" aria-expanded="${op}" data-fk="${a.id}-edit">설정</button><button type="button" class="gib del" data-ga="del" aria-label="${esc(n.nm)} 알람 지우기" data-jtip="알람 지우기" data-fk="${a.id}-del">${TRASH}</button></div></div>
       ${op ? `<div class="gai-e">${edHtml(a.id)}</div>` : ''}</div>`;
   }
   function tabHtml() {
     const now = Date.now(), L = sorted(now);
-    return `<p class="card gan">${BELL(16)}<span>사이트를 <b>열어 둔 동안</b>만 울려요. 공략일지 · 장터 화면에 있어도 괜찮아요.</span></p>
+    return `<p class="card gan">${BELL(16)}<span>사이트를 <b>열어 둔 동안</b>만 울려요. 어느 화면에 있어도 괜찮아요.</span></p>
       <div class="gacol"><div><h2>내 알람 <span class="pl">${L.length}</span></h2>${L.length ? `<div class="card lst">${L.map(a => itemHtml(a, now)).join('')}</div>` : '<div class="card emp"><b>아직 알람이 없어요</b>목록에서 🔔 를 누르면 여기에 모여요</div>'}</div>
       <div><h2>기본 알람</h2><div class="card gas">${edHtml('g')}<button type="button" class="gtest" data-ga="test" data-fk="g-test">${BELL(16)}<span>테스트 알람 울려 보기</span></button></div></div></div>`;
   }
@@ -554,6 +555,8 @@
     changed();
   }
   document.addEventListener('click', e => {
+    const pm = e.target.closest && e.target.closest('.jbp .gai-m');
+    if (pm) { const H = window.JamHub; if (H && H.bellClose) H.bellClose(); if (pm.dataset.gass) { if (H) H.go('book'); } else if (pm.dataset.gaocean) go({ tab: 'ocean' }); else if (pm.dataset.gaopen) go({ id: +pm.dataset.gaopen }); return; } // 🔔 공용 알람 창에서 누름
     const b = e.target.closest && e.target.closest('[data-ga]'); if (!b || b.tagName === 'INPUT') return;
     const k = b.dataset.ga, wrap = b.closest('[data-gactx]'), cx = wrap ? wrap.dataset.gactx : 'g', v = b.dataset.v;
     if (k === 'test') { ctx(); test(); return; }

@@ -165,7 +165,7 @@
     if (G.get(aid)) { G.remove(aid); say('알람을 지웠어요'); return; }
     const w = nextWin(e, Date.now()); if (!w) return;
     const z = D.Z[e[4]];
-    G.add({ id: aid, gaSnap: () => ({ r: { s: w[0], d: w[1] - w[0] }, nm: `탐험수첩 ${e[3]}`, ic: 0, z: z.ko, cd: `${EXP[e[2]]} ${e[1]}번 · /${e[10]}`, x: e[5], y: e[6], k: 'sslog' }), gaOpt: () => ({ lead: LEAD }) });
+    G.add({ id: aid, gaSnap: () => ({ r: { s: w[0], d: w[1] - w[0] }, nm: e[3], ic: 0, z: z.ko, cd: `${EXP[e[2]]} ${e[1]}번 · /${e[10]}`, x: e[5], y: e[6], k: 'sslog' }), gaOpt: () => ({ lead: LEAD }) });
     say(w[0] <= Date.now() ? '지금 볼 수 있어요! 다음 창부터 알려 드려요' : `${hmK(w[0])} 시작 ${LEAD}분 전에 알려 드려요 · 사이트를 열어 둔 동안만 울려요`);
   }
   const say = t => { if (C.toast) C.toast(t); else { const G = GA(); if (G && G.notice) G.notice(t); } };

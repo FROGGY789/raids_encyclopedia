@@ -36,7 +36,7 @@
     if (F.tab !== 'ocean') { setTab('ocean'); return; }
     if (GO && GO.setSub) GO.setSub(k);
   }
-  const TABS = [['now', '시간제'], ['all', '전체 목록'], ['log', '도감'], ['fav', '즐겨찾기'], ['alarm', '내 알람'], ['crystal', '크리스탈 루트'], ['ocean', '먼바다 낚시']];
+  const TABS = [['now', '시간제'], ['all', '전체 목록'], ['log', '도감'], ['fav', '즐겨찾기'], ['crystal', '크리스탈 루트'], ['ocean', '먼바다 낚시']];
   const FID = 1000000;
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
@@ -1195,7 +1195,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   function setBell(id) {
     const n = byId(id); if (!GA || !n) return;
     const on = GA.toggle(n, Z);
-    toast(on ? '알람을 걸었어요 · 내 알람 탭에서 바꿀 수 있어요' : '알람을 지웠어요');
+    toast(on ? '알람을 걸었어요 · 오른쪽 위 🔔 에서 바꿀 수 있어요' : '알람을 지웠어요');
   }
   // 💎 크리스탈 루트 「이 루트 시간 전부 알람」: 아직 안 건 곳만 걸기 · 모두 걸려 있으면 전부 지우기 (장터 채집 탭과 같은 방식)
   function bellAll(ids) {
