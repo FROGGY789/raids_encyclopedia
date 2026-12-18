@@ -1304,8 +1304,9 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 
   function takePend() { const p = GA && GA.take(); if (p) show(p); }
 
-  function mount(el) {
+  function mount(el, o) {
     addCss();
+    if (o && o.tab && TABS.some(x => x[0] === o.tab)) { if (root && root.isConnected && host === el) setTab(o.tab); else F.tab = o.tab; } // 입구 바로가기 카드에서 탭을 골라 열기
     const ft = fixT(F.tab); if (ft !== F.tab && TABS.some(x => x[0] === ft)) { if (root && root.isConnected && host === el) setTab(ft); else F.tab = ft; }
     if (host !== el || !root || !root.isConnected) { host = el; shell(); }
     draw(false); loop();
