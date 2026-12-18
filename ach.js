@@ -28,7 +28,7 @@
     ['트리플 트라이어드', /트리플 트라이어드|카드/],
     ['하우징', /하우스|주택|정원|개인실|가구|부대 주택/],
     ['우호부족', /우호부족/],
-    ['PvP', /PvP|전장|투기장|크리스탈 컨플릭트|프론트라인|경쟁의 날개|대인전|라이벌 윙즈/],
+    ['PvP', /PvP|전장|투기장|크리스탈라인 컨플릭트|크리스탈 컨플릭트|더 피스트|프론트라인|경쟁의 날개|대인전|라이벌 윙즈/],
     ['청마도사', /청마도사|청마법|가면무투회/],
     ['고대무기', /고대 무기|조디악|아니마|에우레카 웨폰|레지스탕스 웨폰|맨더빌|팬텀 웨폰|하늘강철|모웬|우주 도구/],
     ['절', /(^|[\s'「"])절 [가-힣]/],
@@ -41,12 +41,64 @@
     ['초코보', /초코보/],
     ['메인 퀘스트', /메인 퀘스트|주요 퀘스트|메인 스토리/],
     ['잡 퀘스트', /잡 퀘스트|역할 퀘스트|직업 퀘스트/],
-    ['레벨', /레벨 \d+/]
+    ['레벨', /레벨 \d+/],
+    ['영식', /\(영웅\)/],
+    ['무인도', /무인도/],
+    ['변형 던전', /변형 던전|변이 던전/],
+    ['무작위 임무', /무작위 임무/],
+    ['우주 개척', /우주 도구|우주 개척|코스모/],
+    ['부흥', /부흥|재건/]
   ];
   const RWT = { m: '탈것', p: '꼬마 친구', t: '칭호', o: '오케스트리온', c: '카드', e: '장비', b: '초코보 갑주', i: '아이템' };
   const RWI = { m: '🐎', p: '🐣', t: '🎖️', o: '🎵', c: '🃏', e: '🛡️', b: '🐤', i: '🎁' };
   // 검색어 → 태그 (줄임말 · 다른 이름)
-  const SYN = { 물고기: '낚시', 어부: '낚시', 터주: '낚시', 원양: '먼바다', 원양어선: '먼바다', 환해류: '먼바다', 마운트: '탈것', 탈것: '탈것', 미니언: '꼬마 친구', 꼬친: '꼬마 친구', 펫: '꼬마 친구', 타이틀: '칭호', 호칭: '칭호', 보물: '보물지도', 지도: '보물지도', 딥던: '딥던전', 망궁: '딥던전', 하우스: '하우징', 집: '하우징', 골소: '골드 소서', tt: '트리플 트라이어드', 트트: '트리플 트라이어드', 카드: '트리플 트라이어드', 전장: 'PvP', pvp: 'PvP', 대인전: 'PvP', 청마: '청마도사', 유물: '고대무기', 고대무기: '고대무기', 조디악: '고대무기', 특돌: '돌발', fate: '돌발', 이벤트: '기간 한정', 시즌: '기간 한정', 극만신: '극', 만신: '극', 마물런: '마물', 헌팅: '마물', 사냥: '마물', 총사: '총사령부', gc: '총사령부', 채광: '채집', 벌목: '채집', 크래프터: '제작', 제작자: '제작', 악보: '오케스트리온', 메퀘: '메인 퀘스트', 잡퀘: '잡 퀘스트', 에우레카: '특수 필드', 보즈야: '특수 필드' };
+  // 검색어 → 태그 또는 원래 이름 (줄임말 · 다른 이름 · 띄어쓰기 없이 쳐도 됨)
+  const SYN0 = {
+    '골드 소서': '골드소서 골소 소서 mgp 엠지피 골드',
+    '패션 체크': '패체 패션체크 패션',
+    '초코보 경주': '초경 초코경주 초코보레이스 경주',
+    '트리플 트라이어드': 'tt 트트 트리플 카드',
+    '낚시': '물고기 어부 터주 터주왕 대물 고기',
+    '먼바다': '원양 원양어선 환해류 해류 오션 배낚시',
+    '탈것': '마운트 탈것 탈 것',
+    '꼬마 친구': '미니언 꼬친 펫 꼬마',
+    '칭호': '타이틀 호칭',
+    '보물지도': '보물 지도 보물찾기',
+    '딥던전': '딥던 망궁 망자의궁전 천궁탑 오르쿠스 죽궁 필멸',
+    '하우징': '하우스 집 주택 정원 부대집',
+    'PvP': 'pvp 전장 대인전 피스트 프라인 프론트 프론트라인 라이벌윙즈',
+    '크리스탈라인 컨플릭트': '크컨 크리컨 cc 크리스탈컨플릭트',
+    '청마도사': '청마 청마법 블루',
+    '고대무기': '유물 고무 조디악 아니마 렐릭',
+    '돌발': '특돌 fate 페이트',
+    '기간 한정': '이벤트 시즌 기간한정 시즌이벤트',
+    '극': '극만신 만신 익스트림',
+    '절': '절만신 울티 얼티밋',
+    '영식': '영식 영웅 사베지 savage',
+    '마물': '마물런 헌팅 사냥 토벌수첩 사냥수첩 마물사냥',
+    '총사령부': '총사 gc 군표 소대',
+    '채집': '채광 벌목 채집가 개더러',
+    '제작': '크래프터 제작자 명품',
+    '오케스트리온': '악보 오케',
+    '메인 퀘스트': '메퀘 메인 메인스토리',
+    '잡 퀘스트': '잡퀘 직업퀘 역할퀘',
+    '특수 필드': '특필 에우레카 보즈야 자트고 오미크론 초승달',
+    '탐험수첩': '탐수 탐험',
+    '우호부족': '우부 우호 비스트',
+    '무인도': '섬 아일랜드 무인도개척',
+    '변형 던전': '변던 변형던전',
+    '무작위 임무': '룰렛 무작위',
+    '우주 개척': '우주 코스모 우주탐사 코스믹',
+    '부흥': '재건 도마부흥 이슈가르드부흥',
+    '나이트': '나잇 검술사', '전사': '도끼술사', '몽크': '격투사', '닌자': '쌍검사', '암흑기사': '암기 다크나이트', '건브레이커': '건브', '백마도사': '백마 환술사', '점성술사': '점성 점술', '용기사': '용기 용딱',
+    '사무라이': '사무', '음유시인': '음유 바드 궁술사', '흑마도사': '흑마 주술사', '소환사': '소환 서머너 비술사', '학자': '학잣', '적마도사': '적마', '픽토맨서': '픽토', '기공사': '기공',
+    '무도가': '무도 댄서', '연금술사': '연금', '대장장이': '대장', '갑주제작사': '갑주', '보석공예가': '보석', '가죽공예가': '가죽'
+  };
+  const NS = x => String(x).toLowerCase().replace(/\s+/g, '');
+  // 직업 → 같이 찾을 이름 (기본 클래스 · 게임에 적힌 다른 이름)
+  const ALT = { 나이트: ['검술사'], 전사: ['도끼술사'], 몽크: ['격투사'], 용기사: ['창술사'], 음유시인: ['궁술사'], 닌자: ['쌍검사'], 백마도사: ['환술사'], 흑마도사: ['주술사', '검은 마도사'], 소환사: ['비술사'], 학자: ['비술사'] };
+  const SYN = {};
+  for (const [to, al] of Object.entries(SYN0)) { SYN[NS(to)] = to; for (const w of al.split(' ')) SYN[NS(w)] = SYN[NS(w)] || to; }
 
   let D = null, root = null, host = null, loading = null;
   let DONE = new Set(rd(LS, [])), FAV = new Set(rd(LSF, []));
@@ -65,14 +117,15 @@
       const dm = a.d.split(/\s*※/)[0], cat = C[a.c], txt = `${a.n} ${dm} ${cat.n}`; // ※ 단서 조항(「전사로 한 날은 빼요」 같은)은 검색·태그에서 뺌 // 큰 항목 이름(「제작 및 채집」)은 빼야 낚시 업적에 제작·채집 태그가 안 붙음
       a.cn = cat.n; a.kn = cat.kn; a.k = cat.k;
       const t = new Set([cat.n, cat.kn]);
-      for (const [tag, re] of TAGS) if (re.test(txt)) t.add(tag);
+      const roul = /^우리들의 /.test(a.n); // 「우리들의 ○○」: 무작위 임무 목록에 극·절이 적혀 있을 뿐이라 극·절 태그는 안 붙임
+      for (const [tag, re] of TAGS) if (re.test(txt) && !(roul && (tag === '극' || tag === '절'))) t.add(tag);
       for (const ch of a.rw) t.add(RWT[ch]);
       if (a.S) t.add('기간 한정'); if (a.L) t.add('옛 업적');
       if (cat.n === '어부') t.add('낚시');
       if (cat.n === '광부' || cat.n === '원예가') t.add('채집');
       a.tags = [...t];
       a.raid = cat.kn === '전투' || cat.kn === '캐릭터' ? (R.find(r => r.name && (a.n.includes(r.name) || a.d.includes(r.name))) || null) : null;
-      a.low = `${a.n} ${dm} ${a.rn} ${cat.n} ${cat.kn}`.toLowerCase();
+      a.low = `${a.n} ${dm} ${a.rn} ${cat.n} ${cat.kn}`.toLowerCase(); a.lowN = NS(a.low); a.tagsN = a.tags.map(NS);
       // 단계 업적: 「…: 3단계」 「… 3단계」 · 「… III」 같은 묶음 (같은 항목 안)
       const m = /^(.*?)[\s:：]*(\d+)단계$/.exec(a.n) || /^(.*?)\s+(I{1,3}|IV|V|VI{0,3}|IX|X)$/.exec(a.n);
       if (m) { a.sk = a.c + '|' + m[1].trim(); a.st = /^\d+$/.test(m[2]) ? +m[2] : ROM[m[2]] || 0; }
@@ -113,13 +166,13 @@
 
   /* ---------- 거르기 · 정렬 ---------- */
   function tokens() { return S.q.trim().toLowerCase().split(/\s+/).filter(Boolean); }
-  function tagOf(tok) { const s = SYN[tok]; if (s) return s; const t = TAGS.find(x => x[0].toLowerCase() === tok); if (t) return t[0]; const r = Object.entries(RWT).find(([, v]) => v === tok); return r ? r[1] : null; }
+  function tagOf(tok) { const n = NS(tok), s = SYN[n]; if (s) return s; const t = TAGS.find(x => NS(x[0]) === n); if (t) return t[0]; const r = Object.entries(RWT).find(([, v]) => NS(v) === n); return r ? r[1] : null; }
   function hit(a, toks) {
     const tg = [];
     for (const tok of toks) {
-      const tag = tagOf(tok), byTag = tag && a.tags.includes(tag), byTxt = a.low.includes(tok), byTagTxt = a.tags.some(x => x.toLowerCase().includes(tok));
+      const tn = NS(tok), tag = tagOf(tok), byTag = tag && a.tags.includes(tag), one = tag && NS(tag).length < 2, byTxt = (!one && a.lowN.includes(tn)) || (tag && ((!one && a.lowN.includes(NS(tag))) || (ALT[tag] || []).some(x => a.lowN.includes(NS(x))))), byTagTxt = a.tagsN.some(x => x.includes(tn));
       if (!byTag && !byTxt && !byTagTxt) return null;
-      if (byTag) tg.push(tag); else if (byTagTxt) tg.push(a.tags.find(x => x.toLowerCase().includes(tok)));
+      if (byTag) tg.push(tag); else if (byTagTxt) tg.push(a.tags[a.tagsN.findIndex(x => x.includes(tn))]);
     }
     return tg;
   }
