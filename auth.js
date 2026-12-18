@@ -179,7 +179,7 @@
     ['market.favcart', '.jmk .seg [data-tab="fav"],.jmk .seg [data-tab="cart"]'], ['market.set', '.jmk .seg [data-tab="set"]'], ['market.fc', '.jmk .seg [data-tab="fc"]'],
     // 채집 도우미 탭 (.jgt 안만 · 장터 .jmk 탭과 이름이 겹쳐요)
     ['gath.timed', '.jgt .seg [data-tab="now"],.jgt .seg [data-tab="all"],.jgt .seg [data-tab="fav"]'], ['gath.alarm', '.jgt .seg [data-tab="alarm"]'],
-    ['gath.fish', '.jgt .seg [data-tab="log"]'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'], ['gath.ocean', '.jgt .seg [data-tab="ocean"]'],
+    ['gath.fish', '.jgt .seg [data-tab="log"],.jgo .odx'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'], ['gath.ocean', '.jgt .seg [data-tab="ocean"]'],
     // 보물지도 탭 (.jtm 안만)
     ['tmap.gath', '.jtm .seg [data-tab="gath"]'], ['tmap.spot', '.jtm .seg [data-tab="spot"]'], ['tmap.kind', '.jtm .seg [data-tab="kind"]'], ['tmap.reward', '.jtm .seg [data-tab="reward"]'], ['tmap.ach', '.jtm .seg [data-tab="ach"]'],
     // 알람 숨김: 채집 도우미 🔔 · 상세 창 「알람 받기」 · 알람 설정 조각 · 장터 채집 탭 「⏰ 알람」
@@ -887,7 +887,9 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     // 장터 「우리 부대」
     fcGet: () => api('GET', '/api/fc'), fcSave: d => api('PUT', '/api/fc/me', d),
     // 업적 체크 (본인 것만 · 권한 ach.sync)
-    achGet: () => api('GET', '/api/ach'), achSave: d => api('PUT', '/api/ach', d)
+    achGet: () => api('GET', '/api/ach'), achSave: d => api('PUT', '/api/ach', d),
+    // 도감 체크 (본인 것만 · 권한 gath.sync)
+    gathGet: () => api('GET', '/api/gath'), gathSave: d => api('PUT', '/api/gath', d)
   };
   function boot() {
     addCss();

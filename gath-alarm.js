@@ -58,8 +58,62 @@
     if (on) m[id] = Date.now(); else delete m[id];
     try { localStorage.setItem(CKEY, JSON.stringify(m)); } catch (e) {}
     try { dispatchEvent(new CustomEvent('jam:gath-caught', { detail: { id: +id, on: !!on } })); } catch (e) {}
+    gsTouched();
     return m[id] || 0;
   }
+  /* ---------- ☁️ 도감 체크 계정 저장 (낚시 caught + 광부·원예 logdone · 본인 것만 · 권한 gath.sync 가 쓰기일 때) ----------
+   * 이 브라우저가 먼저 · 바뀐 때(GST)와 마지막으로 맞춘 때(GSM {u, t})를 비교해 더 새로운 쪽으로 맞춤 (업적 백과와 같은 방식) */
+  const LKEY = 'jamkeon.gath.logdone', GST = 'jamkeon.gath.sync.t', GSM = 'jamkeon.gath.sync';
+  const lsJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+  const lsW = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const gsAU = () => window.JamAuth && window.JamAuth.active;
+  const gsCan = () => !!(gsAU() && window.JamAuth.ready && window.JamAuth.can('gath.sync') === 'w' && window.JamAuth.gathGet);
+  const gsEnc = m => Object.keys(m).map(n => (+n).toString(36)).join(',');
+  const gsDec = (str, old) => { const o = {}, now = Date.now(); String(str || '').split(',').filter(Boolean).forEach(x => { const n = parseInt(x, 36); if (n > 0) o[n] = (old && old[n]) || now; }); return o; };
+  let GS = 'local', gsT = null, gsBusy = false, gsMe = null, gsStyle = null;
+  const GST_T = { local: ['lo', '💻 이 브라우저에만'], wait: ['wt', '☁️ 저장하는 중'], ok: ['ok', '☁️ 계정에 저장됨'], err: ['er', '⚠️ 저장 실패 · 다시 할게요'] };
+  const gsTip = () => GS === 'local' ? (gsAU() ? '도감 체크를 계정에 저장할 권한이 없어요' : '로그인하면 폰·PC 어디서든 같은 체크가 보여요') : '폰·PC 어디서든 같은 체크가 보여요';
+  function gsHtml() { gsCss(); const T = GST_T[GS]; return `<span class="gsy ${T[0]}" data-gsy data-jtip="${gsTip()}">${T[1]}</span>`; }
+  function gsCss() {
+    if (!gsStyle) { gsStyle = document.createElement('style'); gsStyle.textContent = '.gsy{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:0 10px 0.5px;border-radius:999px;font-size:12px;font-weight:800;line-height:1;white-space:nowrap;word-break:keep-all;background:rgba(127,127,140,.14);color:var(--sub,#888)}.gsy.ok{background:rgba(47,182,124,.15);color:#1f9a63}.gsy.wt{background:rgba(80,120,255,.14);color:#4f74e0}.gsy.er{background:rgba(220,70,70,.14);color:#d04848}'; document.head.appendChild(gsStyle); }
+  }
+  function gsShow() {
+    gsCss(); const T = GST_T[GS], tip = gsTip();
+    document.querySelectorAll('[data-gsy]').forEach(el => { el.className = 'gsy ' + T[0]; el.textContent = T[1]; el.setAttribute('data-jtip', tip); });
+  }
+  function gsPush() {
+    if (!gsCan()) return; clearTimeout(gsT); GS = 'wait'; gsShow();
+    gsT = setTimeout(async () => {
+      if (gsBusy) { gsPush(); return; } gsBusy = true;
+      try { const r = await window.JamAuth.gathSave({ c: gsEnc(caughtMap()), l: gsEnc(lsJ(LKEY, {})) }); lsW(GSM, { u: gsMe, t: r.t }); GS = 'ok'; }
+      catch (e) { GS = 'err'; setTimeout(gsPush, 15000); }
+      gsBusy = false; gsShow();
+    }, 1500);
+  }
+  function gsTouched() { lsW(GST, Date.now()); gsPush(); }
+  async function gsPull() {
+    if (!gsCan()) { GS = 'local'; gsShow(); return; }
+    const u = window.JamAuth.user; gsMe = u ? (u.id || (u.nick + '@' + u.server)) : null;
+    try {
+      GS = 'wait'; gsShow();
+      const r = await window.JamAuth.gathGet(), m = lsJ(GSM, {}), lt = lsJ(GST, 0), hasLocal = Object.keys(caughtMap()).length || Object.keys(lsJ(LKEY, {})).length;
+      const take = () => {
+        CA = gsDec(r.c, caughtMap()); try { localStorage.setItem(CKEY, JSON.stringify(CA)); } catch (e) {}
+        lsW(LKEY, gsDec(r.l, lsJ(LKEY, {}))); lsW(GSM, { u: gsMe, t: r.t }); lsW(GST, 0);
+        try { dispatchEvent(new CustomEvent('jam:gath-sync')); dispatchEvent(new CustomEvent('jam:gath-caught', { detail: {} })); } catch (e) {}
+        GS = 'ok';
+      };
+      if (!r.t) { if (hasLocal) { gsPush(); return; } GS = 'ok'; }   // 계정에 아직 없음 → 이 브라우저 것을 올림
+      else if (m.u !== gsMe) take();                                  // 다른 계정이 쓰던 브라우저 → 계정 것으로
+      else if (lt > (m.t || 0)) { gsPush(); return; }                 // 맞춘 뒤 이 브라우저에서 바꿈 → 올림
+      else if (r.t > (m.t || 0)) take();                              // 다른 기기에서 바꿈 → 받아옴
+      else GS = 'ok';
+    } catch (e) { GS = 'err'; }
+    gsShow();
+  }
+  addEventListener('jam:auth', () => gsPull());
+  addEventListener('focus', () => { if (gsCan() && !gsBusy && GS !== 'wait') gsPull(); });
+  setTimeout(() => { if (window.JamAuth && window.JamAuth.ready) gsPull(); }, 1500);
   addEventListener('storage', e => { if (e.key === CKEY) { CA = null; try { dispatchEvent(new CustomEvent('jam:gath-caught', { detail: {} })); } catch (x) {} } });
   const has = id => !!get(id);
   const eff = a => a && a.o ? Object.assign({}, S.set, a.o, { how: Object.assign({}, S.set.how, a.o.how || {}) }) : S.set;
@@ -527,7 +581,7 @@
     if (t.dataset.ga === 'dnda' || t.dataset.ga === 'dndb') { if (/^\d{2}:\d{2}/.test(t.value)) { S.set.dnd[t.dataset.ga === 'dnda' ? 'a' : 'b'] = t.value.slice(0, 5); changed(); } }
   });
 
-  window.JamGathAlarm = { FID, caught, caughtMap, wxAt, wxVal, fishWins, WP, has, get, list: () => S.list, count: () => S.list.length, add, addMany, remove, toggle, setOn, next, data, setData, index, notice, go, take, tabHtml, slotHtml, render, test, css: addCss, BELL, tick };
+  window.JamGathAlarm = { FID, caught, caughtMap, syncTouched: gsTouched, syncShow: gsShow, syncPull: gsPull, syncHtml: gsHtml, wxAt, wxVal, fishWins, WP, has, get, list: () => S.list, count: () => S.list.length, add, addMany, remove, toggle, setOn, next, data, setData, index, notice, go, take, tabHtml, slotHtml, render, test, css: addCss, BELL, tick };
   addCss();
   run();
 })();

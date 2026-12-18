@@ -19,7 +19,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -57,6 +57,7 @@ export const PERMS = [
   { k: 'gath.fish', p: 'gath', t: '도감 (낚시 · 광부 · 원예)', d: ['v', 'v', 'v'] },
   { k: 'gath.crystal', p: 'gath', t: '크리스탈 루트', d: ['v', 'v', 'v'] },
   { k: 'gath.ocean', p: 'gath', t: '먼바다 낚시', d: ['v', 'v', 'v'] },
+  { k: 'gath.sync', p: 'gath', t: '도감 체크 계정에 저장 (낚시 · 광부 · 원예)', d: ['w', 'w', 'w'] },
   // 보물지도 (2026-12 추가) — 채집 도우미처럼 저장된 표에 이 키가 없으면 아래 기본값을 씀. DB 바꿀 것 없음
   { k: 'tmap', g: 1, t: '보물지도' },
   { k: 'tmap.gath', p: 'tmap', t: '지도 채집하기', d: ['v', 'v', 'v'] },
@@ -381,6 +382,22 @@ const routes = {
     if (P['ach.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
     return { d: p.ach || '', f: p.achf || '', t: p.acht || 0 };
+  },
+  /* 도감 체크 (본인 것만 · 권한 gath.sync = 쓰기) — c: 잡은 물고기 · l: 채집함(광부·원예) 줄 · 36진수 쉼표 · t: 저장한 때 */
+  'GET /api/gath': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['gath.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {});
+    return { c: p.gc || '', l: p.gl || '', t: p.gt || 0 };
+  },
+  'PUT /api/gath': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['gath.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), p = parseJ(u.prefs, {}), ok = (x, n) => typeof x === 'string' && x.length <= n && /^[0-9a-z,]*$/.test(x);
+    if (!ok(j.c, 60000) || !ok(j.l || '', 60000)) throw new HttpError(400, 'bad_input', '도감 기록 모양이 이상해요');
+    p.gc = j.c; p.gl = j.l || ''; p.gt = Date.now();
+    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    return { t: p.gt };
   },
   'PUT /api/ach': async (env, req) => {
     const u = await auth(env, req), P = effective(u, await matrix(env));
