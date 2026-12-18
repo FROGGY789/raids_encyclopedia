@@ -49,7 +49,7 @@
   const nz = s => String(s || '').replace(/\s*\(나\)\s*$/, '').trim().normalize('NFC').toLowerCase();
   const RANK = { h: 0, v: 1, w: 2 }, MAXV = a => a.reduce((m, x) => (RANK[x] > RANK[m] ? x : m), 'h');
   const groupOf = k => k.startsWith('fight.') ? 'review' : k === 'squad.edit' ? 'admin' : k.split('.')[0];
-  const SOFT = ['gath', 'tmap']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
+  const SOFT = ['gath', 'tmap', 'ach']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
   const ALIAS = { logs: 'review.logs', squad: 'review.squad', dash: 'review.dash', board: 'review.board', live: 'review.live', share: 'review.share',
     price: 'market.price', craft: 'market.craft', gather: 'market.gather', exchange: 'market.exchange', track: 'market.track', fav: 'market.favcart', cart: 'market.favcart',
     party: 'fight.basic', coach: 'fight.basic', fb: 'fight.fb', prog: 'fight.prog', tl: 'fight.timeline', rp: 'fight.timeline', tutor: 'fight.tutor' };
@@ -162,6 +162,7 @@
     ['market', '.jh-card[data-go="market"],.jnav button[data-go="market"]'],
     ['gath', '.jh-card[data-go="gath"],.jnav button[data-go="gath"]'],
     ['tmap', '.jh-card[data-go="tmap"],.jnav button[data-go="tmap"]'],
+    ['ach', '.jh-card[data-go="ach"],.jnav button[data-go="ach"]'],
     ['notes.3d', 'button[title*="3D"],button[data-jtip*="3D"]'],
     ['review.logs', 'dialog.rv .tabs [data-t="logs"]'], ['review.squad', 'dialog.rv .tabs [data-t="squad"]'],
     ['review.dash', 'dialog.rv .tabs [data-t="dash"]'], ['review.board', 'dialog.rv .tabs [data-t="board"]'],
@@ -884,7 +885,9 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     groups: () => ((ready() && st.me.groups) || []).slice(), setCtx: g => { ctxG = g || null; }, ctx: () => ctxG,
     squadKeys, legacyKey, syncGroups, seedOk: () => !!(ready() && st.me.seed_ok),
     // 장터 「우리 부대」
-    fcGet: () => api('GET', '/api/fc'), fcSave: d => api('PUT', '/api/fc/me', d)
+    fcGet: () => api('GET', '/api/fc'), fcSave: d => api('PUT', '/api/fc/me', d),
+    // 업적 체크 (본인 것만 · 권한 ach.sync)
+    achGet: () => api('GET', '/api/ach'), achSave: d => api('PUT', '/api/ach', d)
   };
   function boot() {
     addCss();
