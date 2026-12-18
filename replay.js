@@ -559,7 +559,7 @@
       if (sh.k === 'line') return f >= 0 && f <= sh.l && Math.abs(sd) <= sh.w / 2; if (sh.k === 'line2') return Math.abs(f) <= sh.l && Math.abs(sd) <= sh.w / 2;
       if (sh.k === 'tri') { const q = sh.r / 2; return f <= q && -0.5 * f + 0.866 * sd <= q && -0.5 * f - 0.866 * sd <= q; }
       if (sh.k === 'cross') return (Math.abs(f) <= sh.l && Math.abs(sd) <= sh.w / 2) || (Math.abs(sd) <= sh.l && Math.abs(f) <= sh.w / 2);
-      if (sh.k === 'cone') return d <= sh.r && Math.acos(Math.max(-1, Math.min(1, f / (d || 1)))) <= sh.deg * Math.PI / 360; return false; };
+      if (sh.k === 'cone') return (sh.nr && d <= sh.nr) || d <= sh.r && Math.acos(Math.max(-1, Math.min(1, f / (d || 1)))) <= sh.deg * Math.PI / 360; return false; };
     function hover(ev) {
       const rc = cv.getBoundingClientRect(), mx = ev.clientX - rc.left, my = ev.clientY - rc.top, s0 = cw / 2 / (VR * 1.08), gx = (mx - cw / 2) / s0 + D.cx, gy = (my - cw / 2) / s0 + D.cy;
       const sr = stEl.getBoundingClientRect(); showTip(tipHtml(gx, gy, [...HOV].reverse().find(h => h.ent === 1 && Math.hypot(h.sx - mx, h.sy - my) <= h.rad)), mx + rc.left - sr.left, my + rc.top - sr.top, sr.width, sr.height);
