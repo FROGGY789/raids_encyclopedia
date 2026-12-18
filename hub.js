@@ -71,22 +71,25 @@ html.jh-pad body{padding-top:0}
 .jd-c b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
 .jd-c .v{display:block;margin-top:6px;font-size:22px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .jd-c small{display:block;margin-top:3px;font-size:12px;font-weight:600;opacity:.85;white-space:nowrap}
-.jh-dock{margin:auto auto 0;display:flex;align-items:flex-end;gap:14px;padding:14px 16px;border-radius:28px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 18px 40px -22px rgba(4,24,50,.6),inset 0 1px 0 rgba(255,255,255,.5)}
-.jh-dock .sl{--z:76px;position:relative;flex:none;box-sizing:border-box;width:var(--z);height:var(--z);border-radius:19px;transition:width .18s cubic-bezier(.2,.8,.2,1),height .18s cubic-bezier(.2,.8,.2,1)}
+.jh-dock{margin:auto auto 0;display:flex;align-items:flex-end;gap:16px;padding:16px 18px;border-radius:32px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 18px 40px -22px rgba(4,24,50,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+.jh-dock .sl{--z:88px;position:relative;flex:none;box-sizing:border-box;width:var(--z);height:var(--z);border-radius:22px;transform-origin:50% 100%;transition:transform .2s cubic-bezier(.2,.8,.2,1);will-change:transform}
 .jh-dock .sl.em{background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.42)}
-.jh-dock .jh-card.sl{aspect-ratio:auto;border-radius:19px;filter:drop-shadow(0 6px 10px rgba(3,20,48,.35))}
-.jh-dock .jh-card.sl:hover{transform:none;filter:drop-shadow(0 10px 16px rgba(3,20,48,.45)) drop-shadow(0 0 14px rgba(120,190,255,.5))}
+.jh-dock .jh-card.sl{aspect-ratio:auto;border-radius:22px;filter:drop-shadow(0 6px 10px rgba(3,20,48,.35))}
+.jh-dock .jh-card.sl:hover{filter:drop-shadow(0 10px 16px rgba(3,20,48,.45)) drop-shadow(0 0 14px rgba(120,190,255,.5))}
 .jh-dock .jh-card.sl:active{transform:scale(.95)}
 .jh-dock .sl .ic{display:block;width:100%;height:100%}
 .jh-dock .sl .ic svg{display:block;width:100%;height:100%}
 .jh-dock .sl .k{position:absolute;right:7px;bottom:5px;font:800 12px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 3px rgba(0,0,0,.6);pointer-events:none}
 .jh-dock .sl .lb{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%) translateY(4px);height:32px;padding:1px 14px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(16,28,48,.82);color:#fff;font:800 15px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;word-break:keep-all;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
-@media(hover:hover){.jh-dock .sl:hover{--z:108px}.jh-dock .sl:has(+ .sl:hover),.jh-dock .sl:hover + .sl{--z:90px}.jh-dock .sl:hover .lb,.jh-dock .sl:focus-visible .lb{opacity:1;transform:translateX(-50%)}}
+/* 마우스 올린 칸 키우기: 크기 대신 transform 으로 (자리가 안 밀려서 커졌다 줄었다 떨리지 않음) */
+@media(hover:hover) and (min-width:761px){.jh-dock .jh-card.sl:hover{transform:scale(1.38);z-index:2}.jh-dock .sl:has(+ .sl:hover){transform:translateX(-14px) scale(1.17)}.jh-dock .sl:hover + .sl{transform:translateX(14px) scale(1.17)}.jh-dock .sl:has(+ .sl + .sl:hover){transform:translateX(-7px) scale(1.05)}.jh-dock .sl:hover + .sl + .sl{transform:translateX(7px) scale(1.05)}
+.jh-dock .sl .lb{transform-origin:50% 100%}.jh-dock .sl:hover .lb{opacity:1;transform:translateX(-50%) scale(.725)}.jh-dock .sl:focus-visible .lb{opacity:1;transform:translateX(-50%)}}
 .jh-dock .sl:focus-visible{outline:3px solid #ffe7a6;outline-offset:3px}
 .jh-dock .sl .nw{position:absolute;top:-7px;right:-7px;height:17px;padding:1px 6px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:#ff5a5f;color:#fff;font:900 9.5px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:.02em;pointer-events:none;box-shadow:0 2px 6px rgba(120,0,10,.35)}
 .jh-dock .sl .nw{top:-8px;right:-8px}
-@media(max-width:1200px) and (min-width:761px){.jh-dock{gap:10px;padding:12px}.jh-dock .sl{--z:60px}.jh-dock .sl:hover{--z:84px}.jh-dock .sl:has(+ .sl:hover),.jh-dock .sl:hover + .sl{--z:70px}}
-@media(max-width:760px){.jh-dock{display:grid;grid-template-columns:repeat(4,64px);gap:36px 16px;padding:16px 16px 34px}.jh-dock .sl{--z:64px!important}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 5px);transform:translateX(-50%);height:18px;padding:1px 6px 0;background:none;font-size:11.5px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
+@media(max-width:1380px) and (min-width:1101px){.jh-dock{gap:12px;padding:14px}.jh-dock .sl{--z:76px}}
+@media(max-width:1100px) and (min-width:761px){.jh-dock{gap:10px;padding:12px}.jh-dock .sl{--z:60px}}
+@media(max-width:760px){.jh-dock{display:grid;grid-template-columns:repeat(4,70px);gap:36px 14px;padding:16px 16px 34px}.jh-dock .sl{--z:70px!important}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 5px);transform:translateX(-50%);height:18px;padding:1px 6px 0;background:none;font-size:11.5px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
 @media(max-width:380px){.jh-dock{grid-template-columns:repeat(4,56px);gap:34px 12px}.jh-dock .sl{--z:56px!important}.jd-ttl{font-size:30px}}
 @media(hover:none){.jd-sub .kb{display:none}}
 
