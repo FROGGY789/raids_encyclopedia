@@ -433,7 +433,7 @@
   addEventListener('focus', () => { if (root && root.isConnected && canSync() && !syBusy && SY !== 'wait') pull(); });
 
   function mount(el) {
-    addCss();
+    addCss(); DONE = new Set(rd(LS, [])); // 먼바다 업적 가이드에서 완료를 바꿨을 수 있어요
     if (host === el && root && root.isConnected) { draw(true); pull(); return; }
     host = el;
     load().then(() => { shell(); draw(); pull(); }).catch(e => { el.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
