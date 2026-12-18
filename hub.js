@@ -115,7 +115,7 @@ html.jh-pad body{padding-top:0}
   /* ---------- 카드 그림 (선 그림) ---------- */
   /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
   // 문양은 그림 범위(getBBox) 한가운데가 파란 네모 한가운데(60,60)에 오도록 옮겨 둠
-  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1] };
+  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0] };
   function badge(id, glyph) {
     const [dx, dy] = MID[id] || [0, 0];
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
@@ -165,10 +165,12 @@ html.jh-pad body{padding-top:0}
       <path d="M35 72 C 42 66, 47 74, 54 66 S 64 56, 70 60" stroke="#8a5a12" stroke-width="2.8" fill="none" stroke-dasharray="1 5.2" stroke-linecap="round"/>
       <path d="M74 47 L84 57 M84 47 L74 57" stroke="#e5392f" stroke-width="5" stroke-linecap="round"/>`),
     // 업적: 트로피 + 노란 별
+    // 수첩: 스프링 수첩 + 책갈피 끈 + 줄
+    book: badge('k', `<rect x="38" y="30" width="48" height="60" rx="6"/><path d="M74 30 L74 52 L69 47.5 L64 52 L64 30Z" fill="#2a5fae" opacity=".55"/><path d="M46 62 H78 M46 71 H78 M46 80 H68" stroke="#2a5fae" stroke-width="3.6" stroke-linecap="round" opacity=".5"/><g fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round"><path d="M31 38 H43"/><path d="M31 49 H43"/><path d="M31 60 H43"/><path d="M31 71 H43"/><path d="M31 82 H43"/></g>`),
     ach: badge('a', `<path d="M42 30 L78 30 L78 52 C 78 64, 70 72, 60 72 C 50 72, 42 64, 42 52Z"/><path d="M42 36 L32 36 C 32 48, 36 54, 44 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M78 36 L88 36 C 88 48, 84 54, 76 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><rect x="55" y="71" width="10" height="11"/><rect x="44" y="82" width="32" height="8" rx="2"/><path d="M60 38 l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5-3.4 -6.5 3.4 1.3-7.2 -5.2-5 7.2-1z" fill="#ffd64a"/>`)
   };
   // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1, S2 = Shift+1, Shift+2)
-  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['board', '전략게시판'], ['market', '장터'], ['gath', '채집 도우미'], ['tmap', '보물지도'], ['ach', '업적']];
+  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['board', '전략게시판'], ['market', '장터'], ['gath', '채집 도우미'], ['tmap', '보물지도'], ['ach', '업적'], ['book', '수첩']];
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2'];
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
@@ -176,7 +178,8 @@ html.jh-pad body{padding-top:0}
     { k: 'market', no: '03', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' },
     { k: 'gath', no: '04', t: '채집 도우미', d: '시간제 채집물이 언제 어디서 뜨는지. 실제 지도와 즐겨찾기.', to: '#f6f5f8' },
     { k: 'tmap', no: '05', t: '보물지도', d: '지도 등급별 상자 위치를 실제 지도로. 보상 시세와 업적까지.', to: '#f6f5f8' },
-    { k: 'ach', no: '06', t: '업적', d: '모든 업적을 항목별로. 달성 비율 · 태그 검색 · 어디서 하는지.', to: '#f6f5f8' }
+    { k: 'ach', no: '06', t: '업적', d: '모든 업적을 항목별로. 달성 비율 · 태그 검색 · 어디서 하는지.', to: '#f6f5f8' },
+    { k: 'book', no: '07', t: '수첩', d: '탐험수첩 — 언제 어디서 볼 수 있는지, 본 곳 체크와 알람.', to: '#f6f5f8' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
@@ -224,6 +227,18 @@ html.jh-pad body{padding-top:0}
     ach.hidden = false; ach.classList.remove('in'); void ach.offsetWidth; ach.classList.add('in');
     loadAch().then(A => { if (cur === 'ach' && A) A.mount(ach); }).catch(e => { ach.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
+  // 수첩도 처음 누를 때만 받음 (book.js → gath-sslog.js · 데이터는 data/gather/sslog.json)
+  let book = null, bkLoad = null;
+  function loadBook() {
+    if (window.JamBook) return Promise.resolve(window.JamBook);
+    return bkLoad || (bkLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './book.js?v=' + VER; s.onload = () => ok(window.JamBook); s.onerror = () => { bkLoad = null; no(new Error('수첩 코드를 못 받았어요')); }; document.head.appendChild(s); }));
+  }
+  function openBook() {
+    if (!book) { book = document.createElement('div'); book.className = 'jb jbk-host'; document.body.appendChild(book); book.innerHTML = '<div class="jb-in"><div class="jb-empty">수첩 여는 중…</div></div>'; }
+    book.hidden = false; book.classList.remove('in'); void book.offsetWidth; book.classList.add('in');
+    loadBook().then(B => { if (cur === 'book' && B) B.mount(book); }).catch(e => { book.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+  }
+  function hideBook() { if (book) { book.hidden = true; if (window.JamBook) window.JamBook.unmount(); } }
   function openGath() {
     if (!gath) { gath = document.createElement('div'); gath.className = 'jb jgt-host'; document.body.appendChild(gath); gath.innerHTML = '<div class="jb-in"><div class="jb-empty">채집 도우미 여는 중…</div></div>'; }
     gath.hidden = false; gath.classList.remove('in'); void gath.offsetWidth; gath.classList.add('in');
@@ -240,6 +255,7 @@ html.jh-pad body{padding-top:0}
     if (k === 'board') return board && board._n != null ? `전략 ${board._n}개` : '레이드별 전략';
     if (k === 'market') return '시세 · 제작 수익';
     if (k === 'tmap') return '보물지도 상자 위치';
+    if (k === 'book') return '탐험수첩';
     if (k === 'gath') { const n = window.JamGath && window.JamGath.upCount && window.JamGath.upCount(); return n ? `지금 뜨는 채집물 ${n}개` : '시간제 채집물'; }
     return '';
   }
@@ -297,7 +313,7 @@ html.jh-pad body{padding-top:0}
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연한 파판 백과사전 입구');
     const slots = KEYS.map((k, i) => { const d = DOCK[i];
       if (!d) return `<div class="sl em" aria-hidden="true"><b class="k">${k}</b></div>`;
-      return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k === 'S1' ? 'Shift+1' : k === 'S2' ? 'Shift+2' : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'ach' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
+      return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k === 'S1' ? 'Shift+1' : k === 'S2' ? 'Shift+2' : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'book' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in jd">
       <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
@@ -317,6 +333,8 @@ html.jh-pad body{padding-top:0}
     let A = null; try { A = window.JamAch && window.JamAch.summary ? window.JamAch.summary() : JSON.parse(localStorage.getItem('jamkeon.ach.sum') || 'null'); } catch (e) {}
     if (A && A.total) set('ach', `${A.done.toLocaleString()} / ${A.total.toLocaleString()}`, A.done ? `${Math.round(A.done / A.total * 1000) / 10}% 달성` : '한 업적을 체크해 보세요');
     else set('ach', '업적 백과', '전체 업적 · 달성 비율 · 태그 검색');
+    let SS = null; try { SS = JSON.parse(localStorage.getItem('jamkeon.gath.ss') || 'null'); } catch (e) {}
+    const sn = SS ? Object.keys(SS).length : 0; set('book', sn ? `탐험수첩 ${sn}곳 봤어요` : '탐험수첩', sn ? '지금 볼 수 있는 곳 확인' : '언제 · 어디서 · 감정표현');
   }
   // 숫자 키(1~0) · Shift+1/2 로 단축바 열기 (입구에서만)
   addEventListener('keydown', e => {
@@ -385,6 +403,7 @@ html.jh-pad body{padding-top:0}
     if (k === 'gath' && gathOff()) return; // 계정 모드에서 채집 도우미를 숨긴 사람
     if (k === 'tmap' && tmapOff()) return;
     if (k === 'ach' && achOff()) return;
+    if (k === 'book' && bookOff()) return;
     const prev = cur; cur = k;
     if (push !== false) try { history.pushState({ jh: k }, '', location.pathname + location.search); } catch (e) {}
     if (k === 'hub') {
@@ -393,6 +412,7 @@ html.jh-pad body{padding-top:0}
       if (gath) gath.hidden = true;
       if (tmap) tmap.hidden = true;
       if (ach) ach.hidden = true;
+      hideBook();
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden';
       setTimeout(() => hub.classList.remove('in'), 700); refreshMeta();
     } else {
@@ -402,6 +422,7 @@ html.jh-pad body{padding-top:0}
       if (k === 'gath') openGath(); else if (gath) gath.hidden = true;
       if (k === 'tmap') openTmap(); else if (tmap) tmap.hidden = true;
       if (k === 'ach') openAch(); else if (ach) ach.hidden = true;
+      if (k === 'book') openBook(); else hideBook();
       if (k === 'review') {
         if (window.JamReview && !locked() && !noSq()) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
         else { cur = prev || 'hub'; if (cur === 'hub') { hub.hidden = false; hub.classList.remove('out'); } if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); navMark(cur); return; }
@@ -421,6 +442,7 @@ html.jh-pad body{padding-top:0}
   const gathOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('gath') !== 'h');
   const tmapOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('tmap') !== 'h');
   const achOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('ach') !== 'h');
+  const bookOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('book') !== 'h');
   const locked = () => AU() ? !(window.JamAuth.ready && window.JamAuth.can('review') !== 'h') : !(window.JamAdmin && window.JamAdmin.on) && !VIS();
   const noSq = () => AU() && window.JamAuth.ready && window.JamAuth.noSquad && window.JamAuth.noSquad(); // 공대 소속 없는 수호자
   function gate(force) {
@@ -466,6 +488,7 @@ html.jgated body{overflow:hidden}`;
     if (k === 'gath' && gathOff()) return;
     if (k === 'tmap' && tmapOff()) return;
     if (k === 'ach' && achOff()) return;
+    if (k === 'book' && bookOff()) return;
     if (k === 'review' && noSq()) return;
     if ((k === 'review' || k === 'board') && locked()) { if (AU()) return; if (isGuest()) gate(true); else if (k === 'review' && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
     if (!card || RM) { show(k); return; }

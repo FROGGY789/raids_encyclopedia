@@ -58,7 +58,6 @@ export const PERMS = [
   { k: 'gath.crystal', p: 'gath', t: '크리스탈 루트', d: ['v', 'v', 'v'] },
   { k: 'gath.ocean', p: 'gath', t: '먼바다 낚시', d: ['v', 'v', 'v'] },
   { k: 'gath.oach', p: 'gath', t: '먼바다 업적 가이드', d: ['v', 'v', 'v'] },
-  { k: 'gath.sslog', p: 'gath', t: '탐험수첩', d: ['v', 'v', 'v'] },
   { k: 'gath.sync', p: 'gath', t: '도감 체크 계정에 저장 (낚시 · 광부 · 원예)', d: ['w', 'w', 'w'] },
   // 보물지도 (2026-12 추가) — 채집 도우미처럼 저장된 표에 이 키가 없으면 아래 기본값을 씀. DB 바꿀 것 없음
   { k: 'tmap', g: 1, t: '보물지도' },
@@ -71,6 +70,10 @@ export const PERMS = [
   { k: 'ach', g: 1, t: '업적' },
   { k: 'ach.view', p: 'ach', t: '업적 백과 (보기 · 이 브라우저에 체크)', d: ['v', 'v', 'v'] },
   { k: 'ach.sync', p: 'ach', t: '업적 체크 계정에 저장', d: ['w', 'w', 'w'] },
+  // 수첩 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 본 곳 체크는 prefs.gs (도감 체크와 같은 /api/gath 로 · 본인 것만)
+  { k: 'book', g: 1, t: '수첩' },
+  { k: 'book.sslog', p: 'book', t: '탐험수첩', d: ['v', 'v', 'v'] },
+  { k: 'book.sync', p: 'book', t: '수첩 체크 계정에 저장', d: ['w', 'w', 'w'] },
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
 ];
@@ -387,17 +390,18 @@ const routes = {
   },
   /* 도감 체크 (본인 것만 · 권한 gath.sync = 쓰기) — c: 잡은 물고기 · l: 채집함(광부·원예) 줄 · s: 탐험수첩 본 곳 · 36진수 쉼표 · t: 저장한 때 */
   'GET /api/gath': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
-    if (P['gath.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const u = await auth(env, req), P = effective(u, await matrix(env)), G = P['gath.sync'] === 'w', B = P['book.sync'] === 'w';
+    if (!G && !B) throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
-    return { c: p.gc || '', l: p.gl || '', s: p.gs || '', t: p.gt || 0 };
+    return { c: G ? p.gc || '' : undefined, l: G ? p.gl || '' : undefined, s: B ? p.gs || '' : undefined, t: p.gt || 0 };
   },
   'PUT /api/gath': async (env, req) => {
     const u = await auth(env, req), P = effective(u, await matrix(env));
-    if (P['gath.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const G = P['gath.sync'] === 'w', B = P['book.sync'] === 'w';
+    if (!G && !B) throw new HttpError(403, 'forbidden', '권한이 없어요');
     const j = await body(req), p = parseJ(u.prefs, {}), ok = (x, n) => typeof x === 'string' && x.length <= n && /^[0-9a-z,]*$/.test(x);
-    if (!ok(j.c, 60000) || !ok(j.l || '', 60000) || !ok(j.s || '', 8000)) throw new HttpError(400, 'bad_input', '도감 기록 모양이 이상해요');
-    p.gc = j.c; p.gl = j.l || ''; if (j.s !== undefined) p.gs = j.s; p.gt = Date.now();
+    if (!ok(j.c || '', 60000) || !ok(j.l || '', 60000) || !ok(j.s || '', 8000)) throw new HttpError(400, 'bad_input', '도감 기록 모양이 이상해요');
+    if (G) { p.gc = j.c || ''; p.gl = j.l || ''; } if (B && j.s !== undefined) p.gs = j.s; p.gt = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.gt };
   },

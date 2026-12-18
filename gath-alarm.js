@@ -23,7 +23,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const two = n => String(n).padStart(2, '0');
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
-  const KIND = { unspoiled: '미지', legendary: '전설', ephemeral: '환상', fish: '어부', big: '터주', king: '터주왕', ocean: '먼바다' };
+  const KIND = { unspoiled: '미지', legendary: '전설', ephemeral: '환상', fish: '어부', big: '터주', king: '터주왕', ocean: '먼바다', sslog: '탐험수첩' };
   const LEADS = [[0, '뜰 때'], [1, '1분 전'], [2, '2분 전'], [3, '3분 전'], [5, '5분 전']];
   const HOW = [['snd', '소리', '고른 소리로 알려요'], ['toast', '화면 말풍선', '오른쪽 위에 띄워요'], ['noti', '브라우저 알림', '다른 창을 보고 있어도 알려요'], ['blink', '탭 제목 깜빡이기', '다른 탭에 있을 때 제목으로 알려요']];
   const SNDS = [['dd', '딩동'], ['bell', '종소리'], ['beep', '삐삐'], ['drop', '방울']];
@@ -67,7 +67,7 @@
   const lsJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const lsW = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const gsAU = () => window.JamAuth && window.JamAuth.active;
-  const gsCan = () => !!(gsAU() && window.JamAuth.ready && window.JamAuth.can('gath.sync') === 'w' && window.JamAuth.gathGet);
+  const gsCan = () => !!(gsAU() && window.JamAuth.ready && (window.JamAuth.can('gath.sync') === 'w' || window.JamAuth.can('book.sync') === 'w') && window.JamAuth.gathGet);
   const gsEnc = m => Object.keys(m).map(n => (+n).toString(36)).join(',');
   const gsDec = (str, old) => { const o = {}, now = Date.now(); String(str || '').split(',').filter(Boolean).forEach(x => { const n = parseInt(x, 36); if (n > 0) o[n] = (old && old[n]) || now; }); return o; };
   let GS = 'local', gsT = null, gsBusy = false, gsMe = null, gsStyle = null;
@@ -98,8 +98,8 @@
       GS = 'wait'; gsShow();
       const r = await window.JamAuth.gathGet(), m = lsJ(GSM, {}), lt = lsJ(GST, 0), hasLocal = Object.keys(caughtMap()).length || Object.keys(lsJ(LKEY, {})).length || Object.keys(lsJ(SKEY, {})).length;
       const take = () => {
-        CA = gsDec(r.c, caughtMap()); try { localStorage.setItem(CKEY, JSON.stringify(CA)); } catch (e) {}
-        lsW(LKEY, gsDec(r.l, lsJ(LKEY, {}))); if (r.s !== undefined) lsW(SKEY, gsDec(r.s, lsJ(SKEY, {}))); lsW(GSM, { u: gsMe, t: r.t }); lsW(GST, 0);
+        if (r.c !== undefined) { CA = gsDec(r.c, caughtMap()); try { localStorage.setItem(CKEY, JSON.stringify(CA)); } catch (e) {} } // 도감 권한 없으면 안 옴 → 이 브라우저 것 그대로
+        if (r.l !== undefined) lsW(LKEY, gsDec(r.l, lsJ(LKEY, {}))); if (r.s !== undefined) lsW(SKEY, gsDec(r.s, lsJ(SKEY, {}))); lsW(GSM, { u: gsMe, t: r.t }); lsW(GST, 0);
         try { dispatchEvent(new CustomEvent('jam:gath-sync')); dispatchEvent(new CustomEvent('jam:gath-caught', { detail: {} })); } catch (e) {}
         GS = 'ok';
       };
@@ -288,7 +288,7 @@
       <div class="jga-h"><img class="jga-ic" src="${ICO(n.ic)}" alt="" onerror="this.style.visibility='hidden'"><div><div class="jga-n"><b>${esc(n.nm)}</b>${KIND[n.k] ? `<span class="jga-k ${n.k}">${KIND[n.k]}</span>` : ''}</div><small>${esc(n.z)}${n.r ? '' : ` · X ${fmtC(n.x)} Y ${fmtC(n.y)}`}${n.cd ? ' · ' + esc(n.cd) : ''}${test ? ' · 테스트' : ''}</small></div></div>
       <div class="jga-s" data-s></div>
       <div class="jga-b"><button type="button" data-t="snz">5분 미루기</button><button type="button" data-t="done">${n.r ? '확인' : n.f ? '잡았어요' : '캤어요'}</button>${hid(n.r ? 'gath.ocean' : n.f ? 'gath.fish' : 'gath.timed') ? '' : `<button type="button" class="pri" data-t="map">${n.r ? '배 보기' : '지도 보기'}</button>`}</div>`;
-    const t = { id: a.id, s, e, el, test: !!test, fish: n.r ? 'ocean' : !!n.f };
+    const t = { id: a.id, s, e, el, test: !!test, fish: n.k === 'sslog' ? 'sslog' : n.r ? 'ocean' : !!n.f };
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-t]'); if (b) toastAct(t, b.dataset.t); });
     stk.prepend(el); toasts.unshift(t);
     while (toasts.length > 4) closeToast(toasts[toasts.length - 1], true);
@@ -309,8 +309,8 @@
     const a = get(t.id);
     if (k === 'snz') { if (a && !t.test) { a.snz = { s: t.s, e: t.e, t: Date.now() + SNZ }; changed(); } closeToast(t); notice(`5분 뒤 ${hm(Date.now() + SNZ)}에 다시 알려 드려요`); return; }
     if (k === 'done' && t.fish) { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.snz = null; caught(t.id - FID, true); changed(); } closeToast(t); notice(t.test ? '테스트 알람이라 도감은 그대로예요' : '도감에 잡았다고 표시했어요'); return; }
-    if (k === 'done') { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.snz = null; changed(); } closeToast(t); notice(t.fish === 'ocean' ? '이 배 알람은 껐어요' : '이번 알람은 껐어요 · 다음에 뜰 때 또 알려요'); return; }
-    if (k === 'map') { closeToast(t); go(t.fish === 'ocean' ? { tab: 'ocean' } : { id: t.id }); return; }
+    if (k === 'done') { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.snz = null; changed(); } closeToast(t); notice(t.fish === 'ocean' || t.fish === 'sslog' ? '이 알람은 껐어요' : '이번 알람은 껐어요 · 다음에 뜰 때 또 알려요'); return; }
+    if (k === 'map') { closeToast(t); go(t.fish === 'sslog' ? { tab: 'sslog' } : t.fish === 'ocean' ? { tab: 'ocean' } : { id: t.id }); return; }
     closeToast(t);
   }
   let ntEl = null, ntT = 0;
@@ -347,7 +347,7 @@
     if (!NOTI() || Notification.permission !== 'granted') return;
     try {
       const n = new Notification(`🔔 ${a.n.nm}`, { body: `${stTxt(s, e, now, a.n.r ? 'ocean' : !!a.n.f)}\n${a.n.z}${a.n.r ? ' · ' + (a.n.cd || '') : ` · X ${fmtC(a.n.x)} Y ${fmtC(a.n.y)}`}`, icon: ICO(a.n.ic), tag: 'jga-' + a.id });
-      n.onclick = () => { try { window.focus(); } catch (x) {} go(a.n.r ? { tab: 'ocean' } : { id: a.id }); n.close(); };
+      n.onclick = () => { try { window.focus(); } catch (x) {} go(a.n.k === 'sslog' ? { tab: 'sslog' } : a.n.r ? { tab: 'ocean' } : { id: a.id }); n.close(); };
     } catch (x) {} // 안드로이드 크롬 등은 이 방식이 막혀 있음 → 조용히 넘어감
   }
   function askNoti(done) {
@@ -412,6 +412,7 @@
   /* ---------- 다른 화면에서 채집 도우미로 ---------- */
   let pend = null;
   function go(o) {
+    const H0 = window.JamHub; if (o && o.tab === 'sslog') { if (H0 && H0.go) H0.go('book'); return; } // 탐험수첩 알람 → 수첩 페이지
     pend = o || {};
     const G = window.JamGath, H = window.JamHub;
     if (H && H.go) H.go('gath');

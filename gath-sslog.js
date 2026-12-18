@@ -9,8 +9,8 @@
  *   window.JamGathSS.unmount()     — 1초 시계 멈춤
  *
  * 시간: 1 ET 시간 = 175초, 날씨는 8 ET 시간(1400초)마다 바뀜. 시간 창이 날씨 바뀌는 때를 넘으면 이어 붙임.
- * 본 곳 체크: gath-alarm.js(ssMap · ssSet) 가 도감 체크와 같이 계정에 저장(권한 gath.sync) · 없으면 이 브라우저에만.
- * 권한: 탭 자체는 gath.sslog (auth.js 가 숨김). 알람 버튼은 알람 엔진이 있을 때만.
+ * 본 곳 체크: gath-alarm.js(ssMap · ssSet) 가 도감 체크와 같이 계정에 저장(권한 book.sync) · 없으면 이 브라우저에만.
+ * 권한: 수첩 페이지(book.js)의 book.sslog (auth.js 가 숨김). 알람 버튼은 알람 엔진이 있을 때만
  */
 (function () {
   'use strict';
