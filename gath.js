@@ -1227,7 +1227,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (bulkCk || !root || !root.isConnected || !GF) return;
     root.querySelectorAll('.dlg [data-fck]').forEach(b => { const on = !!GF.isCaught(b.dataset.fck); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const sp = b.querySelector('span'); if (sp) sp.textContent = on ? '잡았어요' : '잡았으면 체크'; });
     if (ckInPlace()) return;
-    if (F.tab !== 'alarm') { const y = host.scrollTop; draw(false); host.scrollTop = y; }
+    if (F.tab !== 'alarm' && F.tab !== 'ocean') { const y = host.scrollTop; draw(false); host.scrollTop = y; } // 먼바다는 도감 띠만 제자리에서 고침 (gath-ocean.js syncDex)
   });
   // 낚시 도감(줄이 수천 개)은 다시 그리지 않고 바뀐 줄만 고침 · 지금 보기에 안 맞는 줄은 뺌 · 진행 막대만 새로
   function ckInPlace() {

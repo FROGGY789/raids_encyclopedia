@@ -86,6 +86,19 @@
 /* 라운드 카드 */
 .jgo .rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start}
 .jgo .rd{padding:18px;display:flex;flex-direction:column;gap:12px;border-top:5px solid var(--day);min-width:0}
+.jgo .odx{margin-top:auto;padding-top:12px;border-top:1px dashed var(--line,rgba(127,127,140,.35))}
+.jgo .odx .oh{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px;font-size:12.5px;font-weight:800;color:var(--sub);white-space:nowrap}
+.jgo .odx .ohr{display:inline-flex;align-items:center;gap:8px}.jgo .odx .oh b{color:var(--ink);font-variant-numeric:tabular-nums}
+.jgo .odx .or{display:grid;grid-template-columns:repeat(10,minmax(0,40px));gap:5px;margin-bottom:6px}
+.jgo .odx .oi{position:relative;display:block;width:100%;aspect-ratio:1;height:auto;padding:0;border:0;border-radius:10px;background:rgba(127,127,140,.12);box-shadow:inset 0 0 0 2px rgba(127,127,140,.28);cursor:pointer;transition:transform .12s}
+.jgo .odx .oi:hover{transform:translateY(-2px)}.jgo .odx .oi:focus-visible{outline:2px solid var(--ac,#4f74e0);outline-offset:2px}
+.jgo .odx .oi img{display:block;width:84%;height:84%;margin:8%;border-radius:7px}
+.jgo .odx .oi.sp{box-shadow:inset 0 0 0 2px #a07cf5}.jgo .odx .oi.bl{box-shadow:inset 0 0 0 2px #e6a52e}
+.jgo .odx .oi.off{opacity:.35}
+.jgo .odx .oi.got img{filter:grayscale(1);opacity:.45}
+.jgo .odx .oi.got::after{content:'✓';position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;background:#2fb67c;color:#fff;font-size:10px;font-weight:900;line-height:16px;text-align:center;box-shadow:0 0 0 2px var(--card,#fff)}
+.jgo .odx .og{margin:2px 2px 0;font-size:11.5px;color:var(--sub);word-break:keep-all}
+.jgo .odx .og i{font-style:normal;font-weight:800}.jgo .odx .og i.sp{color:#8a5cf0}.jgo .odx .og i.bl{color:#c98a14}
 .jgo .rd.sun{border-top-color:var(--sun)}.jgo .rd.nit{border-top-color:var(--nit)}
 .jgo .rh{display:flex;align-items:center;gap:12px;min-width:0}
 .jgo .rh .no{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding-top:1px;line-height:1;border-radius:14px;background:var(--ink);color:#fff;font-size:22px;font-weight:800}
@@ -624,7 +637,25 @@
   function fishRows(ids, tod) {
     return ids.map(Number).filter(id => okAt(F(id), tod)).map(id => { const f = F(id); return `<div class="fr">${img(f.ic)}<span class="nm">${esc(f.ko)}${f.bl ? ' ✦' : ''}</span>${f.b ? `<span class="bt">${esc(baitName(f.b))}</span>` : f.mo ? `<span class="bt">↻ ${esc(F(f.mo).ko)}</span>` : ''}${tugPl(f.t)}</div>`; }).join('');
   }
-  function roundHtml(stop, tod, i, ln) {
+  /* 🐟 이 바다 도감: 라운드 카드 아래 아이콘 띠 (평소 · 환상 해류) — 누르면 낚시 도감 「잡았어요」와 같이 바뀜 (gath-alarm caught)
+   * 권한: 도감(gath.fish) 칸을 숨기면 auth.js 가 .odx 를 숨김 */
+  function dexHtml(stop, tod) {
+    const G = C.ga && C.ga(), s = D.S[stop]; if (!G || !G.caughtMap || !s) return '';
+    const cm = G.caughtMap(), ids = [...(s.n || []), ...(s.s || [])].map(Number), got = ids.filter(id => cm[id]).length;
+    const ic = (id, sp) => { const f = F(id), on = !!cm[id], off = !okAt(f, tod);
+      const tip = `${f.ko}${f.bl ? ' · 터주' : ''}${sp ? ' · 환상 해류' : ''}${off ? ' · 지금 시간엔 안 나와요' : ''} — ${on ? '잡은 표시 지우기' : '잡았으면 눌러 주세요'}`;
+      return `<button type="button" class="oi${on ? ' got' : ''}${sp ? ' sp' : ''}${f.bl ? ' bl' : ''}${off ? ' off' : ''}" data-odx="${id}" aria-pressed="${on}" aria-label="${esc(tip)}" data-jtip="${esc(tip)}"><img src="${ICO(f.ic)}" alt="" loading="lazy" width="30" height="30"></button>`; };
+    return `<div class="odx"><div class="oh"><span>🐟 이 바다 도감</span><span class="ohr">${G.syncHtml ? G.syncHtml() : ''}<b data-odxn="${stop}">${got}/${ids.length}</b></span></div><div class="or">${(s.n || []).map(id => ic(+id)).join('')}</div><div class="or">${(s.s || []).map(id => ic(+id, 1)).join('')}</div><div class="og">누르면 잡음 체크 · <i class="sp">보라</i> 환상 해류 · <i class="bl">노랑</i> 터주 · 흐림 = 지금 시간엔 안 나와요</div></div>`;
+  }
+  function syncDex() {
+    const G = C.ga && C.ga(); if (!G || !root || !root.isConnected) return; const cm = G.caughtMap();
+    root.querySelectorAll('[data-odx]').forEach(b => { const id = +b.dataset.odx, on = !!cm[id]; if (b.classList.contains('got') === on) return;
+      b.classList.toggle('got', on); b.setAttribute('aria-pressed', on); const t = b.dataset.jtip.replace(/ — .*$/, ' — ' + (on ? '잡은 표시 지우기' : '잡았으면 눌러 주세요')); b.dataset.jtip = t; b.setAttribute('aria-label', t); });
+    root.querySelectorAll('[data-odxn]').forEach(n => { const s = D.S[n.dataset.odxn]; if (!s) return; const ids = [...s.n, ...s.s].map(Number); n.textContent = ids.filter(id => cm[id]).length + '/' + ids.length; });
+  }
+  addEventListener('jam:gath-caught', syncDex);
+  function roundHtml(stop, tod, i, ln) { return roundHtml0(stop, tod, i, ln).replace(/<\/article>\s*$/, () => dexHtml(stop, tod) + '</article>'); }
+  function roundHtml0(stop, tod, i, ln) {
     const s = D.S[stop], pl0 = s.cov ? planOf(stop, tod) : null, tr0 = pl0 ? 0 : s.n.map(Number).find(id => /^(유령|환해) /.test(F(id).ko) && F(id).pt === 100), syn = !pl0 && !!tr0, pl = pl0 || (tr0 ? { n: [{ f: tr0, b: F(tr0).b, t: F(tr0).t, k: 'h' }], s: [] } : null), bl = blueAt(stop, tod), top = topTarget(pl), tr = trigger(pl);
     const g1 = tr ? `${F(tr.f).ko} 낚아 해류 부르기` : '평소 물고기 낚으며 해류 기다리기';
     const g1s = tr && pl ? `${baitChip(tr.b)}<span class="pl u${tr.t}">${TUG[tr.t] || ''}</span>${timeTxt(tr) ? `<em>${esc(timeTxt(tr))}</em>` : ''}` : '';
@@ -853,6 +884,8 @@
     if (vs) { e.stopPropagation(); const s = +vs.dataset.ovs; S.sel = s === curSlot(Date.now()) ? null : s; const y = host.scrollTop; draw(false); host.scrollTop = y; const f = body.querySelector(`[data-ovs="${s}"]`); if (f) f.focus({ preventScroll: true }); return; }
     if (t.closest('[data-onow]')) { e.stopPropagation(); S.sel = null; draw(true); return; }
     const al = t.closest('[data-oal]'); if (al) { e.stopPropagation(); toggleAlarm(+al.dataset.oal); syncAlarm(); return; }
+    const dx = t.closest('[data-odx]');
+    if (dx) { e.stopPropagation(); const G = C.ga && C.ga(); if (G) { const id = +dx.dataset.odx; G.caught(id, !G.caught(id)); syncDex(); } return; }
     const ck = t.closest('[data-ock]');
     if (ck && cur) {
       e.stopPropagation();

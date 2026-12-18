@@ -2,7 +2,7 @@
  *
  * gath.js 가 처음 필요할 때만 받음 (같은 ?v=). 데이터는 data/gather/fish.json (README 참고).
  * 다음 기회(시간 · 날씨 · 바로 전 날씨)는 gath-alarm.js 의 날씨 공식(JamGathAlarm.fishWins)으로 계산.
- * 잡은 물고기 체크는 localStorage 'jamkeon.gath.caught' (JamGathAlarm.caught) — 이 브라우저에만.
+ * 잡은 물고기 체크는 localStorage 'jamkeon.gath.caught' (JamGathAlarm.caught) — 로그인하면 계정에도 저장(gath-alarm.js · 권한 gath.sync).
  * 목록 · 즐겨찾기 · 알람에서 물고기 id = 1000000 + 품목 id (채집터 id 와 겹치지 않게).
  */
 (function () {
@@ -294,7 +294,7 @@
     const g = GA(), cm = g ? g.caughtMap() : {}, xs = xsOf(L), l = D.fish.filter(f => !xs.length || xs.some(i => inX(f, i)));
     const ol = ocList().filter(o => ocIn(o, xs)), la = l.concat(ol);
     const P = { t: xs.length ? xs.map(i => EXP[i]).join(' · ') : '전체', n: la.length, c: la.filter(f => cm[f.id]).length, b: la.filter(f => f.big).length, bc: la.filter(f => f.big && cm[f.id]).length };
-    return `<div class="card fz-pg"><div class="fz-pr"><b>${P.t} 도감 <span data-pgn>${P.c} / ${P.n}</span></b><div class="fz-bar" role="progressbar" aria-label="${P.t} 도감 진행" aria-valuemin="0" aria-valuemax="${P.n}" aria-valuenow="${P.c}"><i style="width:${P.n ? (P.c / P.n * 100).toFixed(1) : 0}%"></i></div><span class="fz-bg">터주 ${P.bc} / ${P.b}</span></div></div>`;
+    return `<div class="card fz-pg"><div class="fz-pr"><b>${P.t} 도감 <span data-pgn>${P.c} / ${P.n}</span></b><div class="fz-bar" role="progressbar" aria-label="${P.t} 도감 진행" aria-valuemin="0" aria-valuemax="${P.n}" aria-valuenow="${P.c}"><i style="width:${P.n ? (P.c / P.n * 100).toFixed(1) : 0}%"></i></div><span class="fz-bg">터주 ${P.bc} / ${P.b}</span>${g && g.syncHtml ? g.syncHtml() : ''}</div></div>`;
   }
   function logHtml(L, h) {
     lastZ = [];

@@ -37,7 +37,9 @@
     const m = doneMap(); (Array.isArray(ids) ? ids : [ids]).forEach(id => { if (on) m[id] = m[id] || Date.now(); else delete m[id]; });
     try { localStorage.setItem(DKEY, JSON.stringify(m)); } catch (e) {}
     try { dispatchEvent(new CustomEvent('jam:gath-logdone')); } catch (e) {}
+    try { if (window.JamGathAlarm && window.JamGathAlarm.syncTouched) window.JamGathAlarm.syncTouched(); } catch (e) {} // ☁️ 계정 저장
   }
+  addEventListener('jam:gath-sync', () => { DN = null; try { dispatchEvent(new CustomEvent('jam:gath-logdone')); } catch (x) {} }); // 계정에서 받아옴
   addEventListener('storage', e => { if (e.key === DKEY) { DN = null; try { dispatchEvent(new CustomEvent('jam:gath-logdone')); } catch (x) {} } });
   // 다른 채집터 (상세 창) — [{id, z, x, y, lv, ty, kind, area}]
   const nodesOf = e => (e.nodes || []).map(id => { const n = D.nodes[id]; return n ? { id: +id, z: n[0], x: n[1], y: n[2], lv: n[3], ty: n[4], kind: KN[n[5]] || 'regular', area: n[6], stars: n[7] || 0 } : null; }).filter(Boolean);
