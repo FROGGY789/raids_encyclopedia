@@ -18,8 +18,8 @@
 .jh.in{animation:jhIn .6s ease both}@keyframes jhIn{from{opacity:0}}
 /* ---- 바다 ---- */
 /* ---- 글자 ---- */
-.jh-bg{position:fixed;inset:0;overflow:hidden;background:#7fb8d8}
-.jh-bg i{position:absolute;inset:-40px;background:url('./assets/costa-del-sol-blur.jpg?v=3') center 55%/cover no-repeat;transform:scale(1.04);animation:jhBg 28s ease-in-out infinite alternate}
+.jh-bg{position:fixed;inset:0;overflow:hidden;background:#2b2a17}
+.jh-bg i{position:absolute;inset:-40px;background:url('./assets/fc-house-blur.jpg?v=2') center 50%/cover no-repeat;transform:scale(1.04);animation:jhBg 28s ease-in-out infinite alternate}
 @keyframes jhBg{to{transform:scale(1.1) translate(-1.2%,-.8%)}}
 .jh-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.12),rgba(255,255,255,0) 55%,rgba(6,30,52,.12) 100%)}
 .jh-in{position:relative;min-height:100%;display:grid;place-items:center;padding:40px 18px;box-sizing:border-box}
@@ -71,21 +71,23 @@ html.jh-pad body{padding-top:0}
 .jd-c b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
 .jd-c .v{display:block;margin-top:6px;font-size:22px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .jd-c small{display:block;margin-top:3px;font-size:12px;font-weight:600;opacity:.85;white-space:nowrap}
-.jh-dock{margin:auto auto 0;display:flex;align-items:flex-end;gap:10px;padding:10px 12px;border-radius:22px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 18px 40px -22px rgba(4,24,50,.6),inset 0 1px 0 rgba(255,255,255,.5)}
-.jh-dock .sl{--z:58px;position:relative;flex:none;box-sizing:border-box;width:var(--z);height:var(--z);border-radius:15px;transition:width .18s cubic-bezier(.2,.8,.2,1),height .18s cubic-bezier(.2,.8,.2,1)}
+.jh-dock{margin:auto auto 0;display:flex;align-items:flex-end;gap:14px;padding:14px 16px;border-radius:28px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 18px 40px -22px rgba(4,24,50,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+.jh-dock .sl{--z:76px;position:relative;flex:none;box-sizing:border-box;width:var(--z);height:var(--z);border-radius:19px;transition:width .18s cubic-bezier(.2,.8,.2,1),height .18s cubic-bezier(.2,.8,.2,1)}
 .jh-dock .sl.em{background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.42)}
-.jh-dock .jh-card.sl{aspect-ratio:auto;border-radius:15px;filter:drop-shadow(0 6px 10px rgba(3,20,48,.35))}
+.jh-dock .jh-card.sl{aspect-ratio:auto;border-radius:19px;filter:drop-shadow(0 6px 10px rgba(3,20,48,.35))}
 .jh-dock .jh-card.sl:hover{transform:none;filter:drop-shadow(0 10px 16px rgba(3,20,48,.45)) drop-shadow(0 0 14px rgba(120,190,255,.5))}
 .jh-dock .jh-card.sl:active{transform:scale(.95)}
 .jh-dock .sl .ic{display:block;width:100%;height:100%}
 .jh-dock .sl .ic svg{display:block;width:100%;height:100%}
-.jh-dock .sl .k{position:absolute;right:5px;bottom:3px;font:800 10px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 3px rgba(0,0,0,.6);pointer-events:none}
-.jh-dock .sl .lb{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%) translateY(4px);height:28px;padding:1px 12px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:14px;background:rgba(16,28,48,.82);color:#fff;font:800 13px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;word-break:keep-all;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
-@media(hover:hover){.jh-dock .sl:hover{--z:86px}.jh-dock .sl:has(+ .sl:hover),.jh-dock .sl:hover + .sl{--z:70px}.jh-dock .sl:hover .lb,.jh-dock .sl:focus-visible .lb{opacity:1;transform:translateX(-50%)}}
+.jh-dock .sl .k{position:absolute;right:7px;bottom:5px;font:800 12px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 3px rgba(0,0,0,.6);pointer-events:none}
+.jh-dock .sl .lb{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%) translateY(4px);height:32px;padding:1px 14px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(16,28,48,.82);color:#fff;font:800 15px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;word-break:keep-all;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+@media(hover:hover){.jh-dock .sl:hover{--z:108px}.jh-dock .sl:has(+ .sl:hover),.jh-dock .sl:hover + .sl{--z:90px}.jh-dock .sl:hover .lb,.jh-dock .sl:focus-visible .lb{opacity:1;transform:translateX(-50%)}}
 .jh-dock .sl:focus-visible{outline:3px solid #ffe7a6;outline-offset:3px}
 .jh-dock .sl .nw{position:absolute;top:-7px;right:-7px;height:17px;padding:1px 6px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:#ff5a5f;color:#fff;font:900 9.5px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:.02em;pointer-events:none;box-shadow:0 2px 6px rgba(120,0,10,.35)}
-@media(max-width:760px){.jh-dock{display:grid;grid-template-columns:repeat(4,64px);gap:22px 16px;padding:16px 16px 26px}.jh-dock .sl{--z:64px!important}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 5px);transform:translateX(-50%);height:18px;padding:1px 6px 0;background:none;font-size:11.5px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
-@media(max-width:380px){.jh-dock{grid-template-columns:repeat(4,56px);gap:22px 12px}.jh-dock .sl{--z:56px!important}.jd-ttl{font-size:30px}}
+.jh-dock .sl .nw{top:-8px;right:-8px}
+@media(max-width:1200px) and (min-width:761px){.jh-dock{gap:10px;padding:12px}.jh-dock .sl{--z:60px}.jh-dock .sl:hover{--z:84px}.jh-dock .sl:has(+ .sl:hover),.jh-dock .sl:hover + .sl{--z:70px}}
+@media(max-width:760px){.jh-dock{display:grid;grid-template-columns:repeat(4,64px);gap:36px 16px;padding:16px 16px 34px}.jh-dock .sl{--z:64px!important}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 5px);transform:translateX(-50%);height:18px;padding:1px 6px 0;background:none;font-size:11.5px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
+@media(max-width:380px){.jh-dock{grid-template-columns:repeat(4,56px);gap:34px 12px}.jh-dock .sl{--z:56px!important}.jd-ttl{font-size:30px}}
 @media(hover:none){.jd-sub .kb{display:none}}
 
 /* ---- 전략게시판 ---- */
@@ -291,21 +293,9 @@ html.jh-pad body{padding-top:0}
       if (!d) return `<div class="sl em" aria-hidden="true"><b class="k">${k}</b></div>`;
       return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k === 'S1' ? 'Shift+1' : k === 'S2' ? 'Shift+2' : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'ach' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in jd">
-      <div class="jd-top"><h1 class="jd-ttl">우연한 파판 백과사전</h1><p class="jd-sub"><span class="kb">숫자 키로 바로 열기 · 1 – 0 · S1 · S2</span></p>
-        <div class="jd-sc">
-          <button type="button" class="jd-c" data-sc="ocean"><b>🚢 다음 먼바다</b><span class="v" data-v="oc">--:--</span><small data-s="oc">&nbsp;</small></button>
-          <button type="button" class="jd-c" data-sc="et"><b>🕰️ 에오르제아 시간</b><span class="v" data-v="et">--:--</span><small data-s="et">&nbsp;</small></button>
-          <button type="button" class="jd-c" data-sc="ach"><b>🏆 업적</b><span class="v" data-v="ach">&nbsp;</span><small data-s="ach">&nbsp;</small></button>
-        </div></div>
       <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
     hub.querySelectorAll('.jh-card').forEach(c => { c.addEventListener('click', () => go(c.dataset.go, c)); });
-    hub.querySelectorAll('.jd-c').forEach(c => c.addEventListener('click', () => {
-      const k = c.dataset.sc;
-      if (k === 'ach') { go('ach', hub.querySelector('.sl[data-go="ach"]')); return; }
-      gTab = k === 'ocean' ? 'ocean' : 'now'; go('gath', hub.querySelector('.sl[data-go="gath"]'));
-    }));
-    tickHub(); setInterval(() => { if (cur === 'hub' && !document.hidden) tickHub(); }, 1000);
   }
   // 바로가기 카드: 다음 먼바다 배(한국 홀수 정각 승선 · 15분 뒤 출항) · 에오르제아 시간 · 업적 진행
   const hmK = t => new Date(t).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -333,7 +323,7 @@ html.jh-pad body{padding-top:0}
   });
   // 카드가 한가운데 겹쳐 있다가 휘리릭 펼쳐짐
   function deal() {
-    const els = [...hub.querySelectorAll('.jd-ttl,.jd-sub,.jd-c,.jh-dock')]; if (RM || !els.length) return;
+    const els = [...hub.querySelectorAll('.jh-dock')]; if (RM || !els.length) return;
     els.forEach((c, i) => c.animate([{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 120 + i * 70, easing: 'cubic-bezier(.2,1,.3,1)', fill: 'backwards' }));
     const sl = [...hub.querySelectorAll('.jh-dock .sl')];
     sl.forEach((c, i) => c.animate([{ transform: 'translateY(40px) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, delay: 420 + i * 45, easing: 'cubic-bezier(.2,1.3,.35,1)', fill: 'backwards' }));
