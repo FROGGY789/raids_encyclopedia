@@ -500,7 +500,7 @@
 .jgo .ogrt.one{grid-template-columns:minmax(0,1fr)}.jgo .ogrt.one .ogst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-content:start}.jgo .ogrt.one .ogst>h4,.jgo .ogrt.one .ogst>.ognt{grid-column:1/-1}.jgo .ogoff{margin-top:8px}
 @media(max-width:700px){.jgo .ogrt.one .ogst{grid-template-columns:minmax(0,1fr)}}
 .jgo .ogst h4{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13.5px;line-height:20px;white-space:nowrap}
-.jgo .ogfl{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px;font-size:13px}.jgo .ogfl .ic{width:24px;height:24px;border-radius:6px}
+.jgo .ogfl{margin-top:6px;font-size:13px}.jgo .ogfl .ogfr{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.jgo .ogfl.sk{background:#f6f4ff;border-radius:10px;padding:6px 8px}.jgo .ogsk{display:flex;flex-direction:column;gap:2px;margin:5px 0 0 29px;font-size:12.5px;font-weight:700;color:#4a3d9a;line-height:1.45}.jgo .ogsk span::before{content:'▸ ';color:#8a7fd6}.jgo .pl.mo{background:#e9f7ee;color:#1f7a45}.jgo .pl.hk{background:#ffe9d6;color:#b4500f}.jgo .pl.hk.t{background:#ffe0e6;color:#b31d45}.jgo .pl.hk.l{background:#eceef3;color:#5a6070}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jgo .ogfl.sk{background:#2a2645}:root:not([data-theme=light]) .jgo .ogsk{color:#cfc6ff}}:root[data-theme=dark] .jgo .ogfl.sk{background:#2a2645}:root[data-theme=dark] .jgo .ogsk{color:#cfc6ff}.jgo .ogfl .ic{width:24px;height:24px;border-radius:6px}
 .jgo .ogfl b{white-space:nowrap;word-break:keep-all}.jgo .ogfl.got b{opacity:.55}.jgo .ogtm{font-size:12px;color:var(--sub);white-space:nowrap}
 .jgo .ogck{color:#16a36a;font-weight:900}.jgo .pl.sp{background:#efe4ff;color:#6a2fb8}
 .jgo .ognt{font-size:12.5px;line-height:19px;color:var(--sub)}
@@ -686,14 +686,14 @@
     const G = C.ga && C.ga(), s = D.S[stop]; if (!G || !G.caughtMap || !s) return '';
     const cm = G.caughtMap(), ids = [...(s.n || []), ...(s.s || [])].map(Number), got = ids.filter(id => cm[id]).length;
     const ic = (id, sp) => { const f = F(id), on = !!cm[id], off = !okAt(f, tod);
-      const tip = `${f.ko}${f.bl ? ' · 터주' : ''}${sp ? ' · 환상 해류' : ''}${off ? ' · 지금 시간엔 안 나와요' : ''} — ${on ? '잡은 표시 지우기' : '잡았으면 눌러 주세요'}`;
-      return `<button type="button" class="oi${on ? ' got' : ''}${sp ? ' sp' : ''}${f.bl ? ' bl' : ''}${off ? ' off' : ''}" data-odx="${id}" aria-pressed="${on}" aria-label="${esc(tip)}" data-jtip="${esc(tip)}"><img src="${ICO(f.ic)}" alt="" loading="lazy" width="30" height="30"></button>`; };
+      const nm = `${f.ko}${f.bl ? ' · 터주' : ''}${sp ? ' · 환상 해류' : ''}${off ? ' · 지금 시간엔 안 나와요' : ''}`, tip = `${nm} — ${on ? '잡은 표시 지우기' : '잡았으면 눌러 주세요'}`;
+      return `<button type="button" class="oi${on ? ' got' : ''}${sp ? ' sp' : ''}${f.bl ? ' bl' : ''}${off ? ' off' : ''}" data-odx="${id}" aria-pressed="${on}" aria-label="${esc(tip)}" data-jtip="${esc(nm)}" data-j1><img src="${ICO(f.ic)}" alt="" loading="lazy" width="30" height="30"></button>`; };
     return `<div class="odx"><div class="oh"><span>🐟 이 바다 도감</span><span class="ohr">${G.syncHtml ? G.syncHtml() : ''}<b data-odxn="${stop}">${got}/${ids.length}</b></span></div><div class="or">${(s.n || []).map(id => ic(+id)).join('')}</div><div class="or">${(s.s || []).map(id => ic(+id, 1)).join('')}</div><div class="og">누르면 잡음 체크 · <i class="sp">보라</i> 환상 해류 · <i class="bl">노랑</i> 터주 · 흐림 = 지금 시간엔 안 나와요</div></div>`;
   }
   function syncDex() {
     const G = C.ga && C.ga(); if (!G || !root || !root.isConnected) return; const cm = G.caughtMap();
     root.querySelectorAll('[data-odx]').forEach(b => { const id = +b.dataset.odx, on = !!cm[id]; if (b.classList.contains('got') === on) return;
-      b.classList.toggle('got', on); b.setAttribute('aria-pressed', on); const t = b.dataset.jtip.replace(/ — .*$/, ' — ' + (on ? '잡은 표시 지우기' : '잡았으면 눌러 주세요')); b.dataset.jtip = t; b.setAttribute('aria-label', t); });
+      b.classList.toggle('got', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', b.dataset.jtip + ' — ' + (on ? '잡은 표시 지우기' : '잡았으면 눌러 주세요')); });
     root.querySelectorAll('[data-odxn]').forEach(n => { const s = D.S[n.dataset.odxn]; if (!s) return; const ids = [...s.n, ...s.s].map(Number); n.textContent = ids.filter(id => cm[id]).length + '/' + ids.length; });
   }
   addEventListener('jam:gath-caught', syncDex);
@@ -865,16 +865,24 @@
     return Object.assign(r, { mx, good, n, nx });
   }
   const biteOf = f => { const bb = f.bb || {}; return bb[f.b] || Object.values(bb)[0] || null; };
-  function fishLine(id, sp, extra) {
-    const f = F(id), bt = biteOf(f), G = C.ga && C.ga(), got = G && G.caught(id);
-    return `<div class="ogfl${got ? ' got' : ''}">${img(f.ic)}<b>${esc(f.ko)}</b>${sp ? '<span class="pl sp">해류</span>' : ''}${f.b ? `<span class="pl bt">${esc(baitName(f.b))}</span>` : ''}${tugPl(f.t)}${bt ? `<span class="ogtm">${bt[0]}~${bt[1]}초</span>` : ''}${extra || ''}${got ? '<span class="ogck" aria-label="잡음">✓</span>' : ''}</div>`;
+  function fishLine(id, sp, extra, st, tod) {
+    const f = F(id), G = C.ga && C.ga(), got = G && G.caught(id);
+    const P = st != null ? planOf(st, tod) : null, r = P ? (P[sp ? 's' : 'n'] || []).find(x => +x.f === +id) : null;
+    const bt = biteOf(f), t = (r && r.t) || f.t, tm = r ? timeTxt(r) : '', k = r ? r.k || 'h' : 'h';
+    const bait = r && r.m ? `<span class="pl mo">생미끼 ${esc(F(r.b).ko)}</span>` : (r && r.b) || f.b ? `<span class="pl bt">${esc(baitName((r && r.b) || f.b))}</span>` : '';
+    const sub = [];
+    if (r && r.m) sub.push(`먼저 ${F(r.b).ko}${eul(F(r.b).ko)} 낚아 생미끼로 던져요`);
+    if (r && r.c) sub.push(`이어서 한결같은 챔질 → 대물 낚시 → 삼중 낚아채기 (${yOf(r)[1]}마리)`);
+    if (r && r.p) sub.push(`인내 중이면 ${PAT[r.p]}`);
+    if (k === 'd' || k === 't') sub.push(`${t ? '!'.repeat(t) + ' ' : ''}${tm ? tm + ' ' : ''}입질에 ${ACT[k]}`);
+    return `<div class="ogfl${got ? ' got' : ''}${sub.length ? ' sk' : ''}"><div class="ogfr">${img(f.ic)}<b>${esc(f.ko)}</b>${sp ? '<span class="pl sp">해류</span>' : ''}${bait}${tugPl(t)}${k !== 'h' ? `<span class="pl hk ${k}">${ACT_S[k]}</span>` : ''}${tm ? `<span class="ogtm">${tm}</span>` : bt ? `<span class="ogtm">${bt[0]}~${bt[1]}초</span>` : ''}${extra || ''}${got ? '<span class="ogck" aria-label="잡음">✓</span>' : ''}</div>${sub.length ? `<div class="ogsk">${sub.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</div>`;
   }
   function stopCard(x, v, i, a) {
     const R = v.R, [st, tod] = R[3][i], head = `<h4>${NO[i]} ${esc(D.S[st].ko)} <span class="pl ${TOD[tod][1]}">${TOD[tod][2]} ${TOD[tod][0]}</span></h4>`;
     let L = [];
-    if (x.g === 'fish' && a) { const seen = new Set(); achHits(a, v.rid).out.filter(h => h.i === i).forEach(h => { if (!seen.has(h.id)) { seen.add(h.id); L.push(fishLine(h.id, h.sp)); } }); }
-    else if (x.g === 'dex' && st === x.st) { D.S[st][x.sp ? 's' : 'n'].map(Number).filter(id => okAt(F(id), tod)).forEach(id => L.push(fishLine(id, x.sp))); const tg = x.sp && trigger(planOf(st, tod)); if (tg) L.unshift(`<div class="ognt">해류 부르기: ${esc(F(tg.f).ko)}${tg.b ? ` · ${esc(baitName(tg.b))}` : ''}</div>`); }
-    else if (x.g === 'score') blueAt(st, tod).forEach(id => L.push(fishLine(id, 1, '<span class="pl blue">터주</span>')));
+    if (x.g === 'fish' && a) { const seen = new Set(); achHits(a, v.rid).out.filter(h => h.i === i).forEach(h => { if (!seen.has(h.id)) { seen.add(h.id); L.push(fishLine(h.id, h.sp, '', st, tod)); } }); }
+    else if (x.g === 'dex' && st === x.st) { D.S[st][x.sp ? 's' : 'n'].map(Number).filter(id => okAt(F(id), tod)).forEach(id => L.push(fishLine(id, x.sp, '', st, tod))); const tg = x.sp && trigger(planOf(st, tod)); if (tg) L.unshift(`<div class="ognt">해류 부르기: ${esc(F(tg.f).ko)}${tg.b ? ` · ${esc(baitName(tg.b))}` : ''}</div>`); }
+    else if (x.g === 'score') blueAt(st, tod).forEach(id => L.push(fishLine(id, 1, '<span class="pl blue">터주</span>', st, tod)));
     return `<div class="ogst${L.length ? '' : ' zero'}">${head}${L.length ? L.join('') : `<div class="ognt">${x.g === 'dex' ? '이 업적과 상관없는 낚시터예요' : '대상 물고기 없음 · 평소대로 점수·해류 노리기'}</div>`}</div>`;
   }
   function guideList(done, c0, now) {
@@ -941,7 +949,6 @@
     if (S.sub !== 'boat') { body.parentElement.classList.remove('lnr'); body.innerHTML = S.sub === 'ach' ? guideHtml(now) : tipHtml(); cur = v; if (anim && !RM()) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); } return; }
     body.innerHTML = `<div class="hero">${depHtml(v, now, auto)}${briefHtml(v)}</div>
       <div class="rounds">${v.R[3].map(([s, t], i) => roundHtml(s, t, i, v.ln)).join('')}</div>
-      <section class="card box obait"><h2>챙길 미끼 <small>${hm(v.start)} 배 기준 · 체크는 이 브라우저에만 저장돼요</small></h2><div class="chk" data-ochk>${chkHtml(v)}</div></section>
       <p class="src">낚시꾼들이 남긴 기록 기준이에요 · 입질 시간은 패치에 따라 조금 달라질 수 있어요 · 시각은 이 기기 시계 기준이에요</p>`;
     const fitLn = () => body.querySelectorAll('.zn.sp .ln').forEach(l => { l.classList.remove('w2'); if ([...l.querySelectorAll('.fn b')].some(b => b.scrollWidth > b.clientWidth + 1)) l.classList.add('w2'); });
     requestAnimationFrame(fitLn); if (!body._fitR) { body._fitR = 1; addEventListener('resize', () => requestAnimationFrame(() => body.querySelectorAll('.zn.sp .ln').length && body.querySelectorAll('.zn.sp .ln').forEach(l => { l.classList.remove('w2'); if ([...l.querySelectorAll('.fn b')].some(b => b.scrollWidth > b.clientWidth + 1)) l.classList.add('w2'); }))); }
