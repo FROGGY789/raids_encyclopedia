@@ -384,6 +384,7 @@ html.jh-pad body{padding-top:0}
     if (k === cur) return;
     if (k === 'gath' && gathOff()) return; // 계정 모드에서 채집 도우미를 숨긴 사람
     if (k === 'tmap' && tmapOff()) return;
+    if (k === 'ach' && achOff()) return;
     const prev = cur; cur = k;
     if (push !== false) try { history.pushState({ jh: k }, '', location.pathname + location.search); } catch (e) {}
     if (k === 'hub') {
@@ -419,6 +420,7 @@ html.jh-pad body{padding-top:0}
   const isGuest = () => { try { return sessionStorage.getItem(GUEST) === '1'; } catch (e) { return false; } };
   const gathOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('gath') !== 'h');
   const tmapOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('tmap') !== 'h');
+  const achOff = () => AU() && !(window.JamAuth.ready && window.JamAuth.can('ach') !== 'h');
   const locked = () => AU() ? !(window.JamAuth.ready && window.JamAuth.can('review') !== 'h') : !(window.JamAdmin && window.JamAdmin.on) && !VIS();
   const noSq = () => AU() && window.JamAuth.ready && window.JamAuth.noSquad && window.JamAuth.noSquad(); // 공대 소속 없는 수호자
   function gate(force) {
@@ -463,6 +465,7 @@ html.jgated body{overflow:hidden}`;
   function go(k, card) {
     if (k === 'gath' && gathOff()) return;
     if (k === 'tmap' && tmapOff()) return;
+    if (k === 'ach' && achOff()) return;
     if (k === 'review' && noSq()) return;
     if ((k === 'review' || k === 'board') && locked()) { if (AU()) return; if (isGuest()) gate(true); else if (k === 'review' && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
     if (!card || RM) { show(k); return; }

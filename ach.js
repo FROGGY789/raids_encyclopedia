@@ -1,6 +1,6 @@
 /* ach.js — 🏆 업적 백과 (입구 단축바 7번)
  *
- * 모든 업적을 항목별로 · 내가 한 것 체크(이 브라우저에 저장) · 이용자 달성 비율 · 태그 검색(이름에 없어도 찾기)
+ * 모든 업적을 항목별로 · 내가 한 것 체크(이 브라우저 + 로그인하면 내 계정 · 권한 ach.sync) · 이용자 달성 비율 · 태그 검색(이름에 없어도 찾기)
  * · 단계 업적 묶음 · 어디서 하는지(사이트 안 도우미로 바로 가기) · 다음 목표 추천
  * 데이터: data/ach.json (tools/ach-build.js 로 만듦 · 이름은 한섭 게임 데이터)
  */
@@ -9,7 +9,7 @@
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
-  const LS = 'jamkeon.ach', LSF = 'jamkeon.ach.fav', LSO = 'jamkeon.ach.opt', LSS = 'jamkeon.ach.sum';
+  const LS = 'jamkeon.ach', LSF = 'jamkeon.ach.fav', LSO = 'jamkeon.ach.opt', LSS = 'jamkeon.ach.sum', LST = 'jamkeon.ach.t', LSM = 'jamkeon.ach.sync';
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -253,7 +253,7 @@
   function shell() {
     root = document.createElement('div'); root.className = 'jac';
     root.innerHTML = `<div class="jac-in">
-      <header class="hd"><div class="tt"><h1>🏆 업적 백과</h1><p>모든 업적 ${D.A.length.toLocaleString()}개 · 항목별 · 내가 한 것 체크 · 이용자 달성률 · 어디서 하는지</p></div><div class="sts" data-stats></div></header>
+      <header class="hd"><div class="tt"><h1>🏆 업적 백과</h1><p>모든 업적 ${D.A.length.toLocaleString()}개 · 항목별 · 내가 한 것 체크 · 이용자 달성률 · 어디서 하는지</p><span class="sy lo" data-sy></span></div><div class="sts" data-stats></div></header>
       <label class="sb"><span class="mg" aria-hidden="true">🔍</span><input type="search" data-q placeholder="업적 이름 · 설명 · 태그로 찾기 (예: 먼바다, 탈것, 망궁)" autocomplete="off" spellcheck="false"><small>이름에 없어도 태그로 찾아요</small></label>
       <div class="chips" role="group" aria-label="거르기">${CHIPS.map(([k, t]) => `<button type="button" class="ch" data-ch="${k}">${t}</button>`).join('')}</div>
       <div class="lay"><nav class="side" data-side aria-label="업적 항목"></nav>
@@ -270,7 +270,7 @@
       if (b.dataset.go) { goTo(b.dataset.go); return; }
       const it = b.closest('.it'); if (!it) return; const a = D.byId.get(+it.dataset.id);
       if (b.hasAttribute('data-ck')) { toggle(a); return; }
-      if (b.hasAttribute('data-fav')) { FAV.has(a.id) ? FAV.delete(a.id) : FAV.add(a.id); wr(LSF, [...FAV]); b.classList.toggle('on', FAV.has(a.id)); b.setAttribute('aria-pressed', FAV.has(a.id)); root.querySelector('[data-side]').innerHTML = side(); return; }
+      if (b.hasAttribute('data-fav')) { FAV.has(a.id) ? FAV.delete(a.id) : FAV.add(a.id); wr(LSF, [...FAV]); touched(); b.classList.toggle('on', FAV.has(a.id)); b.setAttribute('aria-pressed', FAV.has(a.id)); root.querySelector('[data-side]').innerHTML = side(); return; }
     });
     root.querySelector('[data-msel]').addEventListener('change', e => { S.cat = e.target.value; saveOpt(); draw(); });
   }
@@ -280,7 +280,7 @@
     const on = !DONE.has(a.id);
     if (on) { DONE.add(a.id); if (a.ser) for (const s of a.ser) { if (s === a) break; DONE.add(s.id); } }
     else { DONE.delete(a.id); if (a.ser) { let after = false; for (const s of a.ser) { if (after) DONE.delete(s.id); if (s === a) after = true; } } }
-    wr(LS, [...DONE]); saveSum();
+    wr(LS, [...DONE]); saveSum(); touched();
     const keep = window.scrollY; draw(true); window.scrollTo(0, keep);
   }
   function draw(soft) {
@@ -318,6 +318,8 @@
 .jac-in{max-width:1500px;margin:0 auto;padding:78px clamp(16px,4vw,48px) 60px}
 .jac .hd{display:flex;align-items:flex-end;justify-content:space-between;gap:18px 24px;flex-wrap:wrap}
 .jac h1{margin:0;font:900 clamp(30px,3.4vw,44px)/1.05 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.04em;white-space:nowrap}
+.jac .sy{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;margin-top:9px;padding:1.5px 12px 0;border-radius:999px;font-size:12.5px;font-weight:800;line-height:1;white-space:nowrap;word-break:keep-all;background:rgba(127,127,140,.14);color:var(--sub)}
+.jac .sy.ok{background:var(--okb);color:var(--ok)}.jac .sy.wt{background:rgba(80,120,255,.14);color:#4f74e0}.jac .sy.er{background:rgba(220,70,70,.14);color:#d04848}
 .jac .tt p{margin:8px 0 0;color:var(--sub);font-size:13.5px;line-height:1.5;word-break:keep-all}
 .jac .sts{display:flex;gap:12px;flex-wrap:wrap}
 .jac .st{min-width:150px;padding:13px 16px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px -18px rgba(30,20,80,.25)}
@@ -389,11 +391,52 @@
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
 
+  /* ---------- ☁️ 계정 저장 (본인 것만 · 권한 ach.sync 가 쓰기일 때) ----------
+   * 이 브라우저(LS) 가 먼저 · 바뀐 때(LST)와 마지막으로 맞춘 때(LSM {u, t})를 비교해 더 새로운 쪽으로 맞춤 */
+  const AUa = () => window.JamAuth && window.JamAuth.active;
+  const canSync = () => !!(AUa() && window.JamAuth.ready && window.JamAuth.can('ach.sync') === 'w' && window.JamAuth.achGet);
+  const enc = set => [...set].map(n => (+n).toString(36)).join(',');
+  const dec = str => new Set(String(str || '').split(',').filter(Boolean).map(x => parseInt(x, 36)).filter(n => n > 0));
+  let SY = 'local', syT = null, syBusy = false, syMe = null;
+  function syShow() {
+    const el = root && root.querySelector('[data-sy]'); if (!el) return;
+    const T = { local: ['lo', AUa() ? '💻 이 브라우저에만 저장' : '💻 이 브라우저에만 저장돼요'], wait: ['wt', '☁️ 계정에 저장하는 중'], ok: ['ok', '☁️ 내 계정에 저장됨'], err: ['er', '⚠️ 계정 저장 실패 · 다시 할게요'] }[SY];
+    el.className = 'sy ' + T[0]; el.textContent = T[1];
+    el.setAttribute('data-jtip', SY === 'local' ? (AUa() ? '계정 저장 권한이 없어요' : '로그인하면 폰·PC 어디서든 같은 체크가 보여요') : '폰·PC 어디서든 같은 체크가 보여요');
+  }
+  function push() {
+    if (!canSync()) return; clearTimeout(syT); SY = 'wait'; syShow();
+    syT = setTimeout(async () => {
+      if (syBusy) { push(); return; } syBusy = true;
+      try { const r = await window.JamAuth.achSave({ d: enc(DONE), f: enc(FAV) }); wr(LSM, { u: syMe, t: r.t }); SY = 'ok'; }
+      catch (e) { SY = 'err'; setTimeout(push, 15000); }
+      syBusy = false; syShow();
+    }, 1200);
+  }
+  const touched = () => { wr(LST, Date.now()); push(); };
+  async function pull() {
+    if (!canSync()) { SY = 'local'; syShow(); return; }
+    const u = window.JamAuth.user; syMe = u ? (u.id || (u.nick + '@' + u.server)) : null;
+    try {
+      SY = 'wait'; syShow();
+      const r = await window.JamAuth.achGet(), m = rd(LSM, {}), lt = rd(LST, 0);
+      const take = () => { DONE = dec(r.d); FAV = dec(r.f); wr(LS, [...DONE]); wr(LSF, [...FAV]); wr(LSM, { u: syMe, t: r.t }); wr(LST, 0); saveSum(); if (root && root.isConnected) draw(true); SY = 'ok'; };
+      if (!r.t) { if (DONE.size || FAV.size) { push(); return; } SY = 'ok'; }          // 계정에 아직 없음 → 이 브라우저 것을 올림
+      else if (m.u !== syMe) take();                                                       // 다른 계정이 쓰던 브라우저 → 계정 것으로
+      else if (lt > (m.t || 0)) { push(); return; }                                        // 맞춘 뒤 이 브라우저에서 바꿈 → 올림
+      else if (r.t > (m.t || 0)) take();                                                   // 다른 기기에서 바꿈 → 받아옴
+      else SY = 'ok';
+    } catch (e) { SY = 'err'; }
+    syShow();
+  }
+  addEventListener('jam:auth', () => { if (root && root.isConnected) pull(); });
+  addEventListener('focus', () => { if (root && root.isConnected && canSync() && !syBusy && SY !== 'wait') pull(); });
+
   function mount(el) {
     addCss();
-    if (host === el && root && root.isConnected) { draw(true); return; }
+    if (host === el && root && root.isConnected) { draw(true); pull(); return; }
     host = el;
-    load().then(() => { shell(); draw(); }).catch(e => { el.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+    load().then(() => { shell(); draw(); pull(); }).catch(e => { el.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
   window.JamAch = { mount, summary, load };
 })();

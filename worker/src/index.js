@@ -18,6 +18,8 @@ const SQ_OF = { member: 'sqm', lead: 'sql' };   // users.squads 값 → 권한 �
 export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜리르'];
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
+// 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -62,6 +64,10 @@ export const PERMS = [
   { k: 'tmap.kind', p: 'tmap', t: '지도 종류', d: ['v', 'v', 'v'] },
   { k: 'tmap.reward', p: 'tmap', t: '보상 · 시세', d: ['v', 'v', 'v'] },
   { k: 'tmap.ach', p: 'tmap', t: '업적', d: ['v', 'v', 'v'] },
+  // 업적 백과 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 체크 기록은 prefs.ach (본인 것만 · /api/me 에는 안 실음)
+  { k: 'ach', g: 1, t: '업적' },
+  { k: 'ach.view', p: 'ach', t: '업적 백과 (보기 · 이 브라우저에 체크)', d: ['v', 'v', 'v'] },
+  { k: 'ach.sync', p: 'ach', t: '업적 체크 계정에 저장', d: ['w', 'w', 'w'] },
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
 ];
@@ -334,7 +340,7 @@ const routes = {
     if (u.status === 'pending') return { status: 'pending', user: pub(u) };
     const P = effective(u, await matrix(env)), SC = await scopes(env), G = await groupsOf(env), sq = squadsOf(u);
     const squad = P['review.squad'] !== 'h';
-    const out = { status: 'active', user: pub(u), perms: P, scopes: SC, squads: u.is_owner ? {} : sq, squad, prefs: parseJ(u.prefs, {}), seed_ok: seedOk(env) };
+    const out = { status: 'active', user: pub(u), perms: P, scopes: SC, squads: u.is_owner ? {} : sq, squad, prefs: slimPrefs(parseJ(u.prefs, {})), seed_ok: seedOk(env) };
     if (u.is_owner) {
       // 주인: 모든 공대 열쇠 + 예전 공용 열쇠(옮기기 · 옮기기 전 읽기용)
       out.groups = G; out.squad_keys = await keysFor(env, G.map(g => g.id));
@@ -357,7 +363,7 @@ const routes = {
     return { token: await makeToken(env, r) };
   },
   /* 장터 직업 레벨 */
-  'GET /api/prefs': async (env, req) => ({ prefs: parseJ((await auth(env, req)).prefs, {}) }),
+  'GET /api/prefs': async (env, req) => ({ prefs: slimPrefs(parseJ((await auth(env, req)).prefs, {})) }),
   'PUT /api/prefs': async (env, req) => {
     const u = await auth(env, req), j = await body(req), p = parseJ(u.prefs, {});
     if (j.levels && typeof j.levels === 'object') {
@@ -367,7 +373,23 @@ const routes = {
     }
     if (j.asked) p.asked = true;
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
-    return { prefs: p };
+    return { prefs: slimPrefs(p) };
+  },
+  /* 업적 체크 (본인 것만 · 권한 ach.sync = 쓰기) — d: 한 업적 번호(36진수, 쉼표) · f: 별표 · t: 저장한 때 */
+  'GET /api/ach': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['ach.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {});
+    return { d: p.ach || '', f: p.achf || '', t: p.acht || 0 };
+  },
+  'PUT /api/ach': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['ach.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), p = parseJ(u.prefs, {}), ok = (x, n) => typeof x === 'string' && x.length <= n && /^[0-9a-z,]*$/.test(x);
+    if (!ok(j.d, 40000) || !ok(j.f || '', 8000)) throw new HttpError(400, 'bad_input', '업적 기록 모양이 이상해요');
+    p.ach = j.d; p.achf = j.f || ''; p.acht = Date.now();
+    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    return { t: p.acht };
   },
   /* 내 부대 · 부대원 집사 (같은 부대원만 봄) */
   'GET /api/fc': async (env, req) => {
