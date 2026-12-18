@@ -19,7 +19,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -84,6 +84,10 @@ export const PERMS = [
   { k: 'sub', g: 1, t: '잠수함' },
   { k: 'sub.route', p: 'sub', t: '루트 추천', d: ['v', 'v', 'v'] },
   { k: 'sub.alarm', p: 'sub', t: '귀환 알람', d: ['v', 'v', 'v'] },
+  // 퀘스트 (2027-01 추가) — 고대무기 진행 · 계정 저장은 quest.sync
+  { k: 'quest', g: 1, t: '퀘스트' },
+  { k: 'quest.relic', p: 'quest', t: '고대무기', d: ['v', 'v', 'v'] },
+  { k: 'quest.sync', p: 'quest', t: '퀘스트 진행 계정에 저장', d: ['w', 'w', 'w'] },
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
 ];
@@ -426,6 +430,24 @@ const routes = {
     p.ach = j.d; p.achf = j.f || ''; p.acht = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.acht };
+  },
+  /* 퀘스트 진행 (본인 것만 · 권한 quest.sync = 쓰기) — r: 고대무기 '시리즈.직업.단계' · m: 모은 재료 '번호:개수' (36진수 쉼표) · t: 저장한 때 */
+  'GET /api/quest': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['quest.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {});
+    return { r: p.qr || '', m: p.qm || '', t: p.qt || 0 };
+  },
+  'PUT /api/quest': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['quest.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), p = parseJ(u.prefs, {});
+    const okL = (x, n, re) => typeof x === 'string' && x.length <= n && (x === '' || x.split(',').every(t => re.test(t)));
+    if (!okL(j.r, 4000, /^[0-9a-z]{1,2}\.[0-9a-z]{1,2}\.[0-9a-z]{1,2}$/)) throw new HttpError(400, 'bad_input', '고대무기 기록 모양이 이상해요');
+    if (!okL(j.m || '', 6000, /^[0-9a-z]{1,5}:[0-9a-z]{1,3}$/)) throw new HttpError(400, 'bad_input', '재료 기록 모양이 이상해요');
+    p.qr = j.r; p.qm = j.m || ''; p.qt = Date.now();
+    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    return { t: p.qt };
   },
   /* 내 부대 · 부대원 집사 (같은 부대원만 봄) */
   'GET /api/fc': async (env, req) => {
