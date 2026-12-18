@@ -96,6 +96,44 @@ html.jh-pad body{padding-top:0}
 @media(max-width:380px){.jh-dock{grid-template-columns:repeat(4,56px);gap:34px 12px}.jh-dock .sl{--z:56px!important}.jd-ttl{font-size:30px}}
 @media(hover:none){.jd-sub .kb{display:none}}
 
+/* ---- 🔔 공용 알람 (오른쪽 위 늘 떠 있음) ---- */
+.jbell{position:fixed;top:14px;right:14px;z-index:70;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;box-sizing:border-box;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.62);color:#2b2550;cursor:pointer;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:0 8px 22px -12px rgba(20,30,70,.45);transition:right .25s,transform .15s,background .2s}
+.jbell:hover{background:rgba(255,255,255,.85)}.jbell:active{transform:scale(.94)}.jbell:focus-visible{outline:2px solid #6d4fe0;outline-offset:2px}
+.jbell[hidden]{display:none}
+.jbell svg{width:19px;height:19px}
+.jbell.ring svg{animation:jbellR 1s ease-in-out 2}@keyframes jbellR{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}40%{transform:rotate(-14deg)}60%{transform:rotate(9deg)}80%{transform:rotate(-5deg)}}
+.jbell b{position:absolute;top:-4px;right:-4px;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;box-sizing:border-box;padding:1px 5px 0;line-height:1;border-radius:999px;background:#e5484d;color:#fff;font-size:10.5px;font-weight:800;white-space:nowrap;border:2px solid #fff}
+.jbell b[hidden]{display:none}
+.jbp{--ink:#221d3d;--sub:#6b6585;--line:#e7e3f3;--pri:#6d4fe0;--ok:#16a36a;--card:#ffffffd8;position:fixed;top:60px;right:14px;z-index:71;width:min(440px,calc(100vw - 28px));max-height:calc(100vh - 80px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:14px 14px 16px;border-radius:22px;background:rgba(248,247,252,.9);border:1px solid #fff;-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 28px 60px -26px rgba(20,30,70,.55);color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:14px;line-height:20px;transform-origin:calc(100% - 20px) -10px;animation:jbpIn .28s cubic-bezier(.2,1,.3,1)}
+.jbp[hidden]{display:none}
+@keyframes jbpIn{from{opacity:0;transform:translateY(-6px) scale(.96)}}
+.jbp .jbp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}
+.jbp .jbp-h b{font-size:16px;font-weight:800;white-space:nowrap}
+.jbp .jbp-x{all:unset;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;cursor:pointer;color:var(--sub)}.jbp .jbp-x:hover{background:#0000000d}
+.jbp .card{background:var(--card);border:1px solid #fff;border-radius:16px;box-shadow:0 12px 30px -24px #2a2a6a88}
+.jbp .pl{display:inline-flex;align-items:center;justify-content:center;height:20px;box-sizing:border-box;padding:1.5px 8px 0;line-height:1;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;flex:none;background:#ecebf2;color:var(--sub)}
+.jbp .lst{padding:2px 12px 6px;background:#ffffffe6}
+.jbp .emp{padding:26px 16px;text-align:center;color:var(--sub);font-size:13px;line-height:21px}
+.jbp .emp b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:2px}
+.jbp .gacol{display:block!important}.jbp .gacol>div+div{margin-top:14px}
+.jbp h2{display:flex;align-items:center;gap:6px;margin:0 2px 8px;font-size:14px;font-weight:800;white-space:nowrap}
+.jbp .gan{margin:0 0 12px!important}
+.jbp .gai-r{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"m m" "n a";row-gap:8px!important;column-gap:10px!important}
+.jbp .gai-m{grid-area:m}.jbp .gai-n{grid-area:n;display:flex;align-items:baseline;gap:8px}.jbp .gai-n b,.jbp .gai-n small{display:inline!important;white-space:nowrap}.jbp .gai-a{grid-area:a}
+.jbp .ic{flex:none;width:40px;height:40px;border-radius:9px;background:#2a2740;box-shadow:0 2px 6px rgba(20,20,60,.25);object-fit:cover}
+.jbp .ice{display:inline-flex;align-items:center;justify-content:center;font-size:21px;background:#e8e4fb;box-shadow:none}
+.jbp .nm{min-width:0;flex:1}
+.jbp .t1{display:flex;align-items:center;gap:6px;min-width:0;font-weight:700;font-size:14.5px}.jbp .t1 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jbp .t2{margin-top:4px;line-height:16px;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jbp .chs{display:flex;gap:2px;padding:3px;border-radius:999px;background:#ece9f4;overflow-x:auto;scrollbar-width:none;min-width:0;width:max-content;max-width:100%}.jbp .chs::-webkit-scrollbar{display:none}
+.jbp .ch{all:unset;display:inline-flex;align-items:center;justify-content:center;height:28px;box-sizing:border-box;padding:1px 10px 0;line-height:1;border-radius:999px;font-size:12.5px;font-weight:650;color:#4b4760;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.jbp .ch:hover{color:var(--ink)}.jbp .ch.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px -3px #2a2a6a55}.jbp .ch:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+@media(max-width:560px){.jbp{top:58px;right:8px;width:calc(100vw - 16px)}}
+@media(prefers-color-scheme:dark){
+.jbell{background:rgba(31,29,40,.7);border-color:#3a3650;color:#eceaf3}.jbell:hover{background:rgba(42,39,52,.9)}.jbell b{border-color:#1f1d28}
+.jbp{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;background:rgba(24,23,31,.92);border-color:#34313f}
+.jbp .card{border-color:#2e2b3a}.jbp .chs{background:#2a2734}.jbp .ch{color:#c9c5d8}.jbp .ch.on{background:#3a3650;color:#fff}.jbp .ice{background:#2e2b3a}.jbp .lst{background:#1f1d28e6}.jbp .pl{background:#2e2b3a}.jbp .jbp-x:hover{background:#ffffff12}
+}
 /* ---- 전략게시판 ---- */
 .jb{position:fixed;inset:0;z-index:55;overflow:auto;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jb.in{animation:jbIn .55s cubic-bezier(.2,.8,.2,1) both}@keyframes jbIn{from{opacity:0;transform:translateY(18px)}}
@@ -239,6 +277,38 @@ html.jh-pad body{padding-top:0}
     loadBook().then(B => { if (cur === 'book' && B) B.mount(book); }).catch(e => { book.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
   function hideBook() { if (book) { book.hidden = true; if (window.JamBook) window.JamBook.unmount(); } }
+  /* ---------- 🔔 공용 알람: 오른쪽 위 늘 떠 있는 버튼 → 알람 창 (채집 · 먼바다 · 탐험수첩을 한 목록으로) ---------- */
+  const BELLSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>';
+  let bellEl = null, bpEl = null, bpT = 0;
+  const bellN = () => { if (window.JamGathAlarm) return window.JamGathAlarm.count(); try { const a = JSON.parse(localStorage.getItem('jamkeon.gath.alarm') || 'null'); return a && a.list ? a.list.length : 0; } catch (e) { return 0; } };
+  function bellCount() { if (!bellEl) return; const n = bellN(), b = bellEl.querySelector('b'); b.textContent = n > 99 ? '99+' : n; b.hidden = !n; bellEl.setAttribute('aria-label', n ? `내 알람 ${n}개` : '내 알람'); }
+  // 입구에서는 계정 버튼 왼쪽에 붙음
+  function bellPlace() { if (!bellEl) return; const me = hub && !hub.hidden ? hub.querySelector('.ja-me') : null; const r = me && me.offsetWidth ? 14 + me.offsetWidth + 8 : 14; bellEl.style.right = r + 'px'; if (bpEl) bpEl.style.right = (innerWidth <= 560 ? 8 : 14) + 'px'; }
+  function bpDraw() { const G = window.JamGathAlarm, bd = bpEl && bpEl.querySelector('.jbp-b'); if (!bd) return; if (G) G.render(bd, G.tabHtml()); }
+  function bellOpen() {
+    if (!bpEl) {
+      bpEl = document.createElement('div'); bpEl.className = 'jbp'; bpEl.setAttribute('role', 'dialog'); bpEl.setAttribute('aria-label', '내 알람'); bpEl.hidden = true;
+      bpEl.innerHTML = '<div class="jbp-h"><b>🔔 내 알람</b><button type="button" class="jbp-x" aria-label="닫기">✕</button></div><div class="jbp-b"><div class="card emp">알람 불러오는 중…</div></div>';
+      bpEl.querySelector('.jbp-x').addEventListener('click', bellClose);
+      document.body.appendChild(bpEl);
+    }
+    bpEl.hidden = false; bellEl.setAttribute('aria-expanded', 'true'); bellPlace();
+    loadGathAlarm().then(G => { if (G.css) G.css(); bpDraw(); }, e => { const bd = bpEl.querySelector('.jbp-b'); bd.innerHTML = `<div class="card emp"><b>알람 코드를 못 불러왔어요</b>${esc(e.message)}</div>`; });
+    clearInterval(bpT); bpT = setInterval(() => { if (bpEl.hidden) return clearInterval(bpT); if (!bpEl.contains(document.activeElement) || !/INPUT|SELECT/.test(document.activeElement.tagName)) bpDraw(); }, 1000);
+  }
+  function bellClose() { if (!bpEl || bpEl.hidden) return; bpEl.hidden = true; clearInterval(bpT); if (bellEl) bellEl.setAttribute('aria-expanded', 'false'); }
+  function buildBell() {
+    if (bellEl) return;
+    bellEl = document.createElement('button'); bellEl.type = 'button'; bellEl.className = 'jbell'; bellEl.setAttribute('aria-haspopup', 'dialog'); bellEl.setAttribute('aria-expanded', 'false'); bellEl.dataset.jtip = '내 알람';
+    bellEl.innerHTML = BELLSVG + '<b hidden></b>';
+    bellEl.addEventListener('click', e => { e.stopPropagation(); if (bpEl && !bpEl.hidden) bellClose(); else bellOpen(); });
+    document.body.appendChild(bellEl);
+    document.addEventListener('pointerdown', e => { if (bpEl && !bpEl.hidden && !bpEl.contains(e.target) && !bellEl.contains(e.target) && !(e.target.closest && e.target.closest('.jga-t, .gatoast, [class*="toast"]'))) bellClose(); }, true);
+    addEventListener('keydown', e => { if (e.key === 'Escape' && bpEl && !bpEl.hidden) bellClose(); });
+    addEventListener('jam:gath-alarm', () => { const o = +(bellEl.querySelector('b').textContent || 0); bellCount(); if (bellN() > o) { bellEl.classList.remove('ring'); void bellEl.offsetWidth; bellEl.classList.add('ring'); } if (bpEl && !bpEl.hidden) bpDraw(); });
+    addEventListener('jam:auth', () => setTimeout(bellPlace, 50)); addEventListener('resize', bellPlace);
+    bellCount(); setTimeout(bellPlace, 300); setTimeout(bellPlace, 1500);
+  }
   function openGath() {
     if (!gath) { gath = document.createElement('div'); gath.className = 'jb jgt-host'; document.body.appendChild(gath); gath.innerHTML = '<div class="jb-in"><div class="jb-empty">채집 도우미 여는 중…</div></div>'; }
     gath.hidden = false; gath.classList.remove('in'); void gath.offsetWidth; gath.classList.add('in');
@@ -414,9 +484,10 @@ html.jh-pad body{padding-top:0}
       if (ach) ach.hidden = true;
       hideBook();
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden';
-      setTimeout(() => hub.classList.remove('in'), 700); refreshMeta();
+      setTimeout(() => hub.classList.remove('in'), 700); refreshMeta(); setTimeout(bellPlace, 30);
     } else {
-      if (!keep) { hub.classList.add('out'); setTimeout(() => { if (cur !== 'hub') hub.hidden = true; }, 650); }
+      if (!keep) { hub.classList.add('out'); setTimeout(() => { if (cur !== 'hub') hub.hidden = true; bellPlace(); }, 650); }
+      bellClose();
       document.documentElement.style.overflow = '';
       if (k === 'market') openMarket(); else if (market) market.hidden = true;
       if (k === 'gath') openGath(); else if (gath) gath.hidden = true;
@@ -518,7 +589,7 @@ html.jgated body{overflow:hidden}`;
   }
 
   function boot() {
-    addCss(); buildHub(); buildNav(); document.documentElement.classList.add('jh-on');
+    addCss(); buildHub(); buildNav(); buildBell(); document.documentElement.classList.add('jh-on');
     gate();
     try { const a = JSON.parse(localStorage.getItem('jamkeon.gath.alarm') || 'null'); if (a && a.list && a.list.length) loadGathAlarm().catch(() => {}); } catch (e) {}
     try { history.replaceState({ jh: 'hub' }, '', location.pathname + location.search + (location.hash && location.hash !== '#회초리' ? location.hash : '')); } catch (e) {}
@@ -533,5 +604,5 @@ html.jgated body{overflow:hidden}`;
     let n = 0; const iv = setInterval(() => { refreshMeta(); fabs(); if (++n > 20) clearInterval(iv); }, 500);
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
-  window.JamHub = { go: k => go(k), show, open: (k, o) => { if (k === 'gath' && o && o.tab) { gTab = o.tab; if (cur === 'gath' && window.JamGath && gath) { window.JamGath.mount(gath, { tab: gTab }); gTab = null; return; } } show(k); }, renderBoard: (el, pick) => buildBoard(pick, el), gathAlarm: loadGathAlarm };
+  window.JamHub = { go: k => go(k), show, open: (k, o) => { if (k === 'gath' && o && o.tab) { gTab = o.tab; if (cur === 'gath' && window.JamGath && gath) { window.JamGath.mount(gath, { tab: gTab }); gTab = null; return; } } show(k); }, renderBoard: (el, pick) => buildBoard(pick, el), bellClose, bellOpen, gathAlarm: loadGathAlarm };
 })();
