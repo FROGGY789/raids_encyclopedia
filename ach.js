@@ -62,7 +62,7 @@
     const A = raw.A.map(a => ({ id: a[0], c: a[1], n: a[2], d: a[3], p: a[4], pct: a[5] < 0 ? null : a[5] / 10, ic: a[6], rw: a[7], rn: a[8], ri: a[9], L: a[10].includes('L'), S: a[10].includes('S') }));
     const R = (window.JAM_RAIDS || []).slice().sort((x, y) => y.name.length - x.name.length);
     for (const a of A) {
-      const cat = C[a.c], txt = `${a.n} ${a.d} ${cat.n}`; // 큰 항목 이름(「제작 및 채집」)은 빼야 낚시 업적에 제작·채집 태그가 안 붙음
+      const dm = a.d.split(/\s*※/)[0], cat = C[a.c], txt = `${a.n} ${dm} ${cat.n}`; // ※ 단서 조항(「전사로 한 날은 빼요」 같은)은 검색·태그에서 뺌 // 큰 항목 이름(「제작 및 채집」)은 빼야 낚시 업적에 제작·채집 태그가 안 붙음
       a.cn = cat.n; a.kn = cat.kn; a.k = cat.k;
       const t = new Set([cat.n, cat.kn]);
       for (const [tag, re] of TAGS) if (re.test(txt)) t.add(tag);
@@ -72,7 +72,7 @@
       if (cat.n === '광부' || cat.n === '원예가') t.add('채집');
       a.tags = [...t];
       a.raid = cat.kn === '전투' || cat.kn === '캐릭터' ? (R.find(r => r.name && (a.n.includes(r.name) || a.d.includes(r.name))) || null) : null;
-      a.low = `${a.n} ${a.d} ${a.rn} ${cat.n} ${cat.kn}`.toLowerCase();
+      a.low = `${a.n} ${dm} ${a.rn} ${cat.n} ${cat.kn}`.toLowerCase();
       // 단계 업적: 「…: 3단계」 「… 3단계」 · 「… III」 같은 묶음 (같은 항목 안)
       const m = /^(.*?)[\s:：]*(\d+)단계$/.exec(a.n) || /^(.*?)\s+(I{1,3}|IV|V|VI{0,3}|IX|X)$/.exec(a.n);
       if (m) { a.sk = a.c + '|' + m[1].trim(); a.st = /^\d+$/.test(m[2]) ? +m[2] : ROM[m[2]] || 0; }
