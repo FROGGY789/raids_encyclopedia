@@ -59,6 +59,35 @@
 @media(max-width:400px){.jnav.jnav button{padding:8px 8px;font-size:11.5px}.jnav .home{padding:8px 9px}}
 @media(prefers-color-scheme:dark){.jnav{background:rgba(30,34,44,.6);border-color:rgba(255,255,255,.14)}.jnav.jnav button{color:#e8ecf3}.jnav .blob{background:#e8ecf3}.jnav.jnav button[aria-current="page"]{color:#10151f}}
 html.jh-pad body{padding-top:0}
+/* ---- 입구: 유리 단축바(독) ---- */
+.jh-in.jd{display:flex;flex-direction:column;align-items:stretch;place-items:initial;padding:clamp(28px,6vh,72px) clamp(18px,5vw,72px) 34px;gap:26px}
+.jd-top{max-width:1100px}
+.jd-ttl{margin:0;color:#fff;font:900 clamp(34px,4.4vw,58px)/1.05 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.04em;text-shadow:0 4px 24px rgba(6,30,60,.35);white-space:nowrap}
+.jd-sub{margin:10px 0 0;color:rgba(255,255,255,.88);font-size:14px;font-weight:600;letter-spacing:.01em;text-shadow:0 1px 8px rgba(6,30,60,.4);white-space:nowrap}
+.jd-sc{display:flex;flex-wrap:wrap;gap:14px;margin-top:clamp(22px,6vh,64px)}
+.jd-c{all:unset;box-sizing:border-box;cursor:pointer;width:214px;padding:13px 16px 14px;border-radius:16px;background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.5);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 12px 30px -18px rgba(4,24,50,.55);color:#fff;transition:transform .2s,background .2s}
+.jd-c:hover{transform:translateY(-3px);background:rgba(255,255,255,.26)}
+.jd-c:focus-visible{outline:2px solid #ffe7a6;outline-offset:3px}
+.jd-c b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.jd-c .v{display:block;margin-top:6px;font-size:22px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jd-c small{display:block;margin-top:3px;font-size:12px;font-weight:600;opacity:.85;white-space:nowrap}
+.jh-dock{margin:auto auto 0;display:flex;align-items:flex-end;gap:10px;padding:10px 12px;border-radius:22px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 18px 40px -22px rgba(4,24,50,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+.jh-dock .sl{--z:58px;position:relative;flex:none;box-sizing:border-box;width:var(--z);height:var(--z);border-radius:15px;transition:width .18s cubic-bezier(.2,.8,.2,1),height .18s cubic-bezier(.2,.8,.2,1)}
+.jh-dock .sl.em{background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.42)}
+.jh-dock .jh-card.sl{aspect-ratio:auto;border-radius:15px;filter:drop-shadow(0 6px 10px rgba(3,20,48,.35))}
+.jh-dock .jh-card.sl:hover{transform:none;filter:drop-shadow(0 10px 16px rgba(3,20,48,.45)) drop-shadow(0 0 14px rgba(120,190,255,.5))}
+.jh-dock .jh-card.sl:active{transform:scale(.95)}
+.jh-dock .sl .ic{display:block;width:100%;height:100%}
+.jh-dock .sl .ic svg{display:block;width:100%;height:100%}
+.jh-dock .sl .k{position:absolute;right:5px;bottom:3px;font:800 10px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 3px rgba(0,0,0,.6);pointer-events:none}
+.jh-dock .sl .lb{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%) translateY(4px);height:28px;padding:1px 12px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:14px;background:rgba(16,28,48,.82);color:#fff;font:800 13px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;word-break:keep-all;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+@media(hover:hover){.jh-dock .sl:hover{--z:86px}.jh-dock .sl:has(+ .sl:hover),.jh-dock .sl:hover + .sl{--z:70px}.jh-dock .sl:hover .lb,.jh-dock .sl:focus-visible .lb{opacity:1;transform:translateX(-50%)}}
+.jh-dock .sl:focus-visible{outline:3px solid #ffe7a6;outline-offset:3px}
+.jh-dock .sl .nw{position:absolute;top:-7px;right:-7px;height:17px;padding:1px 6px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:#ff5a5f;color:#fff;font:900 9.5px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:.02em;pointer-events:none;box-shadow:0 2px 6px rgba(120,0,10,.35)}
+@media(max-width:760px){.jh-dock{display:grid;grid-template-columns:repeat(4,64px);gap:22px 16px;padding:16px 16px 26px}.jh-dock .sl{--z:64px!important}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 5px);transform:translateX(-50%);height:18px;padding:1px 6px 0;background:none;font-size:11.5px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
+@media(max-width:380px){.jh-dock{grid-template-columns:repeat(4,56px);gap:22px 12px}.jh-dock .sl{--z:56px!important}.jd-ttl{font-size:30px}}
+@media(hover:none){.jd-sub .kb{display:none}}
+
 /* ---- 전략게시판 ---- */
 .jb{position:fixed;inset:0;z-index:55;overflow:auto;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jb.in{animation:jbIn .55s cubic-bezier(.2,.8,.2,1) both}@keyframes jbIn{from{opacity:0;transform:translateY(18px)}}
@@ -78,7 +107,7 @@ html.jh-pad body{padding-top:0}
   /* ---------- 카드 그림 (선 그림) ---------- */
   /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
   // 문양은 그림 범위(getBBox) 한가운데가 파란 네모 한가운데(60,60)에 오도록 옮겨 둠
-  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0] };
+  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1] };
   function badge(id, glyph) {
     const [dx, dy] = MID[id] || [0, 0];
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
@@ -126,14 +155,20 @@ html.jh-pad body{padding-top:0}
     tmap: badge('t', `<path d="M29 39 L50 32 L70 39 L91 32 L91 81 L70 88 L50 81 L29 88Z" fill="#ffe39a"/><path d="M50 32 L50 81 L29 88 L29 39Z" fill="#f6cf6e"/><path d="M70 39 L91 32 L91 81 L70 88Z" fill="#f6cf6e"/>
       <path d="M50 32 V81 M70 39 V88" stroke="#c9932a" stroke-width="1.6" opacity=".7"/>
       <path d="M35 72 C 42 66, 47 74, 54 66 S 64 56, 70 60" stroke="#8a5a12" stroke-width="2.8" fill="none" stroke-dasharray="1 5.2" stroke-linecap="round"/>
-      <path d="M74 47 L84 57 M84 47 L74 57" stroke="#e5392f" stroke-width="5" stroke-linecap="round"/>`)
+      <path d="M74 47 L84 57 M84 47 L74 57" stroke="#e5392f" stroke-width="5" stroke-linecap="round"/>`),
+    // 업적: 트로피 + 노란 별
+    ach: badge('a', `<path d="M42 30 L78 30 L78 52 C 78 64, 70 72, 60 72 C 50 72, 42 64, 42 52Z"/><path d="M42 36 L32 36 C 32 48, 36 54, 44 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M78 36 L88 36 C 88 48, 84 54, 76 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><rect x="55" y="71" width="10" height="11"/><rect x="44" y="82" width="32" height="8" rx="2"/><path d="M60 38 l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5-3.4 -6.5 3.4 1.3-7.2 -5.2-5 7.2-1z" fill="#ffd64a"/>`)
   };
+  // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1, S2 = Shift+1, Shift+2)
+  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['board', '전략게시판'], ['market', '장터'], ['gath', '채집 도우미'], ['tmap', '보물지도'], ['ach', '업적']];
+  const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2'];
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '공격대', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
     { k: 'market', no: '03', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' },
     { k: 'gath', no: '04', t: '채집 도우미', d: '시간제 채집물이 언제 어디서 뜨는지. 실제 지도와 즐겨찾기.', to: '#f6f5f8' },
-    { k: 'tmap', no: '05', t: '보물지도', d: '지도 등급별 상자 위치를 실제 지도로. 보상 시세와 업적까지.', to: '#f6f5f8' }
+    { k: 'tmap', no: '05', t: '보물지도', d: '지도 등급별 상자 위치를 실제 지도로. 보상 시세와 업적까지.', to: '#f6f5f8' },
+    { k: 'ach', no: '06', t: '업적', d: '모든 업적을 항목별로. 달성 비율 · 태그 검색 · 어디서 하는지.', to: '#f6f5f8' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
@@ -148,7 +183,7 @@ html.jh-pad body{padding-top:0}
     loadMarket().then(M => { if (cur === 'market' && M) M.mount(market); }).catch(e => { market.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
   // 채집 도우미도 장터처럼 처음 누를 때만 받음 (gath.js)
-  let gath = null, gtLoad = null;
+  let gath = null, gtLoad = null, gTab = null;
   function loadGath() {
     if (window.JamGath) return Promise.resolve(window.JamGath);
     return gtLoad || (gtLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath.js?v=' + VER; s.onload = () => ok(window.JamGath); s.onerror = () => { gtLoad = null; no(new Error('채집 도우미 코드를 못 받았어요')); }; document.head.appendChild(s); }));
@@ -170,10 +205,21 @@ html.jh-pad body{padding-top:0}
     tmap.hidden = false; tmap.classList.remove('in'); void tmap.offsetWidth; tmap.classList.add('in');
     loadTmap().then(T => { if (cur === 'tmap' && T) T.mount(tmap); }).catch(e => { tmap.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
+  // 업적 백과도 처음 누를 때만 받음 (ach.js · 데이터는 data/ach.json)
+  let ach = null, acLoad = null;
+  function loadAch() {
+    if (window.JamAch && window.JamAch.mount) return Promise.resolve(window.JamAch);
+    return acLoad || (acLoad = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './ach.js?v=' + VER; s.onload = () => ok(window.JamAch); s.onerror = () => { acLoad = null; no(new Error('업적 코드를 못 받았어요')); }; document.head.appendChild(s); }));
+  }
+  function openAch() {
+    if (!ach) { ach = document.createElement('div'); ach.className = 'jb jac-host'; document.body.appendChild(ach); ach.innerHTML = '<div class="jb-in"><div class="jb-empty">업적 여는 중…</div></div>'; }
+    ach.hidden = false; ach.classList.remove('in'); void ach.offsetWidth; ach.classList.add('in');
+    loadAch().then(A => { if (cur === 'ach' && A) A.mount(ach); }).catch(e => { ach.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+  }
   function openGath() {
     if (!gath) { gath = document.createElement('div'); gath.className = 'jb jgt-host'; document.body.appendChild(gath); gath.innerHTML = '<div class="jb-in"><div class="jb-empty">채집 도우미 여는 중…</div></div>'; }
     gath.hidden = false; gath.classList.remove('in'); void gath.offsetWidth; gath.classList.add('in');
-    loadGath().then(G => { if (cur === 'gath' && G) G.mount(gath); }).catch(e => { gath.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+    loadGath().then(G => { if (cur === 'gath' && G) { G.mount(gath, gTab ? { tab: gTab } : undefined); gTab = null; } }).catch(e => { gath.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
 
   /* ---------- 상태 ---------- */
@@ -241,28 +287,56 @@ html.jh-pad body{padding-top:0}
   })();
   function buildHub() {
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연한 파판 백과사전 입구');
-    const now = new Date();
-    hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in">
-      <div class="jh-cards">${PAGES.map(p => `<button type="button" class="jh-card" data-go="${p.k}" aria-label="${p.t}">${ART[p.k]}<span class="shine"></span></button>`).join('')}</div></div>
-      <svg width="0" height="0" style="position:absolute"><defs><marker id="jhA" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#fff"/></marker></defs></svg>`;
+    const slots = KEYS.map((k, i) => { const d = DOCK[i];
+      if (!d) return `<div class="sl em" aria-hidden="true"><b class="k">${k}</b></div>`;
+      return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k === 'S1' ? 'Shift+1' : k === 'S2' ? 'Shift+2' : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'ach' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
+    hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in jd">
+      <div class="jd-top"><h1 class="jd-ttl">우연한 파판 백과사전</h1><p class="jd-sub"><span class="kb">숫자 키로 바로 열기 · 1 – 0 · S1 · S2</span></p>
+        <div class="jd-sc">
+          <button type="button" class="jd-c" data-sc="ocean"><b>🚢 다음 먼바다</b><span class="v" data-v="oc">--:--</span><small data-s="oc">&nbsp;</small></button>
+          <button type="button" class="jd-c" data-sc="et"><b>🕰️ 에오르제아 시간</b><span class="v" data-v="et">--:--</span><small data-s="et">&nbsp;</small></button>
+          <button type="button" class="jd-c" data-sc="ach"><b>🏆 업적</b><span class="v" data-v="ach">&nbsp;</span><small data-s="ach">&nbsp;</small></button>
+        </div></div>
+      <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
-    hub.querySelectorAll('.jh-card').forEach(c => {
-      c.addEventListener('click', () => go(c.dataset.go, c));
-      // 마우스 자리에서 튀어나오는 만화 말풍선 (유리)
-      c.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; bub(c.getAttribute('aria-label'), e.clientX, e.clientY); });
-      c.addEventListener('pointerleave', () => bub(null));
-      c.addEventListener('click', () => bub(null));
-    });
+    hub.querySelectorAll('.jh-card').forEach(c => { c.addEventListener('click', () => go(c.dataset.go, c)); });
+    hub.querySelectorAll('.jd-c').forEach(c => c.addEventListener('click', () => {
+      const k = c.dataset.sc;
+      if (k === 'ach') { go('ach', hub.querySelector('.sl[data-go="ach"]')); return; }
+      gTab = k === 'ocean' ? 'ocean' : 'now'; go('gath', hub.querySelector('.sl[data-go="gath"]'));
+    }));
+    tickHub(); setInterval(() => { if (cur === 'hub' && !document.hidden) tickHub(); }, 1000);
   }
+  // 바로가기 카드: 다음 먼바다 배(한국 홀수 정각 승선 · 15분 뒤 출항) · 에오르제아 시간 · 업적 진행
+  const hmK = t => new Date(t).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
+  const durK = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
+  function tickHub() {
+    if (!hub) return; const now = Date.now(), H2 = 7200000, WIN = 900000;
+    const set = (k, v, sm) => { const a = hub.querySelector(`[data-v="${k}"]`), b = hub.querySelector(`[data-s="${k}"]`); if (a && a.textContent !== v) a.textContent = v; if (b && b.textContent !== sm) b.textContent = sm; };
+    const st = Math.floor(now / H2) * H2;
+    if (now < st + WIN) set('oc', '승선 중', `${hmK(st + WIN)} 출항 · ${durK(st + WIN - now)} 남음`);
+    else set('oc', hmK(st + H2), `승선 시작까지 ${durK(st + H2 - now)}`);
+    const em = now * 3600 / 175, eh = Math.floor(em / 3600000) % 24, en = Math.floor(em / 60000) % 60;
+    set('et', `${String(eh).padStart(2, '0')}:${String(en).padStart(2, '0')}`, `현실 시간 ${hmK(now)}`);
+    let A = null; try { A = window.JamAch && window.JamAch.summary ? window.JamAch.summary() : JSON.parse(localStorage.getItem('jamkeon.ach.sum') || 'null'); } catch (e) {}
+    if (A && A.total) set('ach', `${A.done.toLocaleString()} / ${A.total.toLocaleString()}`, A.done ? `${Math.round(A.done / A.total * 1000) / 10}% 달성` : '한 업적을 체크해 보세요');
+    else set('ach', '업적 백과', '전체 업적 · 달성 비율 · 태그 검색');
+  }
+  // 숫자 키(1~0) · Shift+1/2 로 단축바 열기 (입구에서만)
+  addEventListener('keydown', e => {
+    if (cur !== 'hub' || !hub || hub.hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const m = /^Digit(\d)$/.exec(e.code || ''); if (!m) return;
+    const k = e.shiftKey ? (m[1] === '1' ? 'S1' : m[1] === '2' ? 'S2' : '') : m[1]; if (!k) return;
+    const el = hub.querySelector(`.sl[data-key="${k}"]`); if (!el || el.hidden || getComputedStyle(el).display === 'none') return;
+    e.preventDefault(); go(el.dataset.go, el);
+  });
   // 카드가 한가운데 겹쳐 있다가 휘리릭 펼쳐짐
   function deal() {
-    const cards = [...hub.querySelectorAll('.jh-card')]; if (RM || !cards.length) return;
-    const box = hub.querySelector('.jh-cards').getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
-    cards.forEach((c, i) => {
-      const r = c.getBoundingClientRect(), dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2) + 60;
-      c.animate([{ transform: `translate(${dx}px,${dy}px) rotate(${(i - (cards.length - 1) / 2) * 7}deg) scale(.82)`, opacity: 0 }, { transform: `translate(${dx * 0.9}px,${dy * 0.6}px) rotate(${(i - (cards.length - 1) / 2) * 9}deg) scale(.86)`, opacity: 1, offset: 0.25 }, { transform: 'none', opacity: 1 }],
-        { duration: 900, delay: 260 + i * 110, easing: 'cubic-bezier(.2,1.25,.35,1)', fill: 'backwards' });
-    });
+    const els = [...hub.querySelectorAll('.jd-ttl,.jd-sub,.jd-c,.jh-dock')]; if (RM || !els.length) return;
+    els.forEach((c, i) => c.animate([{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 120 + i * 70, easing: 'cubic-bezier(.2,1,.3,1)', fill: 'backwards' }));
+    const sl = [...hub.querySelectorAll('.jh-dock .sl')];
+    sl.forEach((c, i) => c.animate([{ transform: 'translateY(40px) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, delay: 420 + i * 45, easing: 'cubic-bezier(.2,1.3,.35,1)', fill: 'backwards' }));
   }
   function refreshMeta() { if (!hub) return; hub.querySelectorAll('.jh-card').forEach(c => { const m = c.querySelector('.m'); if (m) m.textContent = metaOf(c.dataset.go); }); }
 
@@ -321,6 +395,7 @@ html.jh-pad body{padding-top:0}
       if (market) market.hidden = true;
       if (gath) gath.hidden = true;
       if (tmap) tmap.hidden = true;
+      if (ach) ach.hidden = true;
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden';
       setTimeout(() => hub.classList.remove('in'), 700); refreshMeta();
     } else {
@@ -329,6 +404,7 @@ html.jh-pad body{padding-top:0}
       if (k === 'market') openMarket(); else if (market) market.hidden = true;
       if (k === 'gath') openGath(); else if (gath) gath.hidden = true;
       if (k === 'tmap') openTmap(); else if (tmap) tmap.hidden = true;
+      if (k === 'ach') openAch(); else if (ach) ach.hidden = true;
       if (k === 'review') {
         if (window.JamReview && !locked() && !noSq()) { window.JamReview.open(); setTimeout(() => navMark('review'), 60); }
         else { cur = prev || 'hub'; if (cur === 'hub') { hub.hidden = false; hub.classList.remove('out'); } if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); navMark(cur); return; }
@@ -435,5 +511,5 @@ html.jgated body{overflow:hidden}`;
     let n = 0; const iv = setInterval(() => { refreshMeta(); fabs(); if (++n > 20) clearInterval(iv); }, 500);
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
-  window.JamHub = { go: k => go(k), show, renderBoard: (el, pick) => buildBoard(pick, el), gathAlarm: loadGathAlarm };
+  window.JamHub = { go: k => go(k), show, open: (k, o) => { if (k === 'gath' && o && o.tab) { gTab = o.tab; if (cur === 'gath' && window.JamGath && gath) { window.JamGath.mount(gath, { tab: gTab }); gTab = null; return; } } show(k); }, renderBoard: (el, pick) => buildBoard(pick, el), gathAlarm: loadGathAlarm };
 })();
