@@ -155,7 +155,7 @@ html.jh-pad body{padding-top:0}
   /* ---------- 카드 그림 (선 그림) ---------- */
   /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
   // 문양은 그림 범위(getBBox) 한가운데가 파란 네모 한가운데(60,60)에 오도록 옮겨 둠
-  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0], p: [0, 0], s: [-2.5, .5], q: [-1, 0], e: [-1, 1] };
+  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0], p: [0, 0], s: [-2.5, .5], q: [1, 0], e: [-1, 1] };
   function badge(id, glyph) {
     const [dx, dy] = MID[id] || [0, 0];
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
@@ -219,7 +219,7 @@ html.jh-pad body{padding-top:0}
     quest: badge('q', `<path d="M38 32 H80 C 85 32, 88 35, 88 40 C 88 45, 85 48, 80 48 H78 V84 C 78 88, 75 90, 71 90 H34 C 29 90, 26 87, 26 82 C 26 77, 29 74, 34 74 H38Z"/>
       <path d="M38 74 V40 C 38 35, 41 32, 46 32" fill="none" stroke="#2a5fae" stroke-width="2.6" opacity=".35"/>
       <path d="M45 50 H70 M45 59 H70 M45 68 H62" stroke="#2a5fae" stroke-width="3.6" stroke-linecap="round" opacity=".5"/>
-      <circle cx="70" cy="80" r="7.5" fill="#e5392f"/><path d="M66.5 80 H73.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M66 84 L63 95 L67.5 92.5 L70 96 L72 84Z M74 84 L77 95 L72.5 92.5 L70 96 L68 84Z" fill="#e5392f" opacity=".85"/><circle cx="70" cy="80" r="7.5" fill="#e5392f"/><circle cx="70" cy="80" r="4" fill="none" stroke="#ffb3ad" stroke-width="1.6"/>
       <path d="M95 24 V40" stroke="#ffd56b" stroke-width="6" stroke-linecap="round"/><circle cx="95" cy="49" r="3.6" fill="#ffd56b"/>`),
     // 장비: 방패 + 칼 (노란 날 끝) + 위로 화살표
     gear: badge('e', `<path d="M48 30 L72 30 C 78 30, 82 34, 82 40 L82 58 C 82 72, 72 82, 60 88 C 48 82, 38 72, 38 58 L38 40 C 38 34, 42 30, 48 30Z"/>
