@@ -239,7 +239,7 @@
   function tcard(g) {
     const L = g.L.slice().sort((x, y) => DONE.has(y.id) - DONE.has(x.id) || (y.pct || 0) - (x.pct || 0)), sh = L.slice(0, 3);
     return `<article class="tc${g.on ? ' on' : ''}"><div class="th"><b class="tn">「${esc(g.rn)}」</b>${g.on ? '<span class="tg2">✓ 받음</span>' : ''}</div>
-      <div class="tsrc">${sh.map(a => { const on = DONE.has(a.id); return `<div class="ta${on ? ' on' : ''}" data-id="${a.id}"><img src="${ICO(a.ic)}" alt="" loading="lazy" width="28" height="28"><div class="tx"><span class="an">${esc(a.n)}</span><small>${esc(a.cn)} · <em style="color:${pctCol(a.pct)}">${pctTxt(a.pct)}%</em>${a.L ? ' · 지금은 못 얻음' : a.S ? ' · 기간 한정' : ''}</small></div><button type="button" class="cbs" data-ck aria-pressed="${on}" aria-label="${on ? '한 것 지우기' : '했어요'}">${CKI}</button></div>`; }).join('')}
+      <div class="tsrc">${sh.map(a => { const on = DONE.has(a.id); return `<div class="ta${on ? ' on' : ''}" data-id="${a.id}"><button type="button" class="tgo" data-goach="${a.id}" data-jtip="업적 칸으로 가기"><img src="${ICO(a.ic)}" alt="" loading="lazy" width="28" height="28"><span class="tx"><span class="an">${esc(a.n)}</span><small>${esc(a.cn)} · <em style="color:${pctCol(a.pct)}">${pctTxt(a.pct)}%</em>${a.L ? ' · 지금은 못 얻음' : a.S ? ' · 기간 한정' : ''}</small></span></button><button type="button" class="cbs" data-ck aria-pressed="${on}" aria-label="${on ? '한 것 지우기' : '했어요'}">${CKI}</button></div>`; }).join('')}
       ${L.length > 3 ? `<button type="button" class="tmo" data-tq="${esc(g.rn)}">같은 칭호 업적 ${L.length - 3}개 더 · 업적으로 보기</button>` : ''}</div></article>`;
   }
   function side() {
@@ -287,6 +287,8 @@
       if (b.dataset.vw) { if (S.view !== b.dataset.vw) { S.view = b.dataset.vw; saveOpt(); draw(); } return; }
       if (b.dataset.ch) { const [k, v] = b.dataset.ch.split(':'); if (v) S[k] = S[k] === v ? (k === 'sort' ? 'def' : '') : v; else S[k] = !S[k]; saveOpt(); draw(); return; }
       if (b.dataset.cat) { S.cat = b.dataset.cat; if (S.q) { S.q = ''; q.value = ''; } saveOpt(); draw(); root.querySelector('.main').scrollIntoView({ block: 'nearest' }); return; }
+      if (b.dataset.goach) { const a = D.byId.get(+b.dataset.goach); if (!a) return; S.view = 'ach'; S.cat = 'all'; S.q = a.n; q.value = S.q; saveOpt(); draw();
+        const el = root.querySelector(`.it[data-id="${a.id}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } return; }
       if (b.dataset.tq) { S.view = 'ach'; S.q = b.dataset.tq; q.value = S.q; saveOpt(); draw(); return; }
       if (b.dataset.tag) { S.q = b.dataset.tag; q.value = S.q; draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); host.scrollTo && host.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       if (b.dataset.go) { goTo(b.dataset.go); return; }
@@ -369,7 +371,9 @@
 .jac .tg2{flex:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:22px;margin-top:1px;padding:1.5px 9px 0;border-radius:11px;background:var(--ok);color:#fff;font-size:11.5px;font-weight:800;line-height:1;white-space:nowrap}
 .jac .tsrc{margin-top:8px;display:flex;flex-direction:column}
 .jac .ta{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px dashed var(--line)}
-.jac .ta img{flex:none;width:28px;height:28px;border-radius:7px}.jac .ta .tx{flex:1;min-width:0}
+.jac .ta img{flex:none;width:28px;height:28px;border-radius:7px}.jac .ta .tgo{flex:1;min-width:0;display:flex;align-items:center;gap:9px;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:8px}.jac .ta .tgo:hover .an{color:var(--ac);text-decoration:underline;text-underline-offset:3px}.jac .ta .tgo:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.jac .ta .tx{display:block;flex:1;min-width:0}
+.jac .it.flash{animation:jacFl 1.6s ease}@keyframes jacFl{0%,40%{box-shadow:0 0 0 3px var(--ac)}100%{box-shadow:0 0 0 0 transparent}}
 .jac .ta .an{display:block;font-size:13px;line-height:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jac .ta small{display:block;font-size:11.5px;line-height:16px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jac .ta small em{font-style:normal;font-weight:800}
 .jac .cbs{all:unset;cursor:pointer;box-sizing:border-box;flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;border:2px solid var(--line);color:transparent;background:var(--card)}
