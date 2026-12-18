@@ -362,6 +362,17 @@ dialog.jauth-d::backdrop{background:rgba(20,16,50,.32);-webkit-backdrop-filter:b
 .ja-me>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ja-menu{position:absolute;right:0;top:44px;min-width:180px;padding:6px;border-radius:16px;background:rgba(255,255,255,.86);border:1px solid #fff;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 18px 40px -20px rgba(10,40,70,.5)}
 .ja-menu[hidden]{display:none}
+.jauth-cr .ja-cr{background:rgba(250,249,253,.97)!important;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 48px);overflow:auto;box-sizing:border-box;padding:22px 24px 20px;text-align:left}
+.ja-crh{display:flex;align-items:center;gap:10px;margin-bottom:6px}.ja-crh h2{margin:0!important;text-align:left!important}
+.ja-crp{margin:0 0 14px;font-size:13px;line-height:1.65;color:var(--sub)}
+.ja-cr section{margin-top:14px}.ja-cr h3{margin:0 0 6px;font-size:14px;font-weight:800;white-space:nowrap}
+.ja-cr ul{list-style:none;margin:0;padding:0;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.ja-cr li{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.5}.ja-cr li:last-child{border-bottom:0}
+.ja-cr li a,.ja-cr li b{font-weight:700;color:var(--ink);white-space:nowrap;word-break:keep-all;justify-self:start}.ja-cr li a{text-decoration:underline;text-decoration-color:rgba(109,79,224,.35);text-underline-offset:3px}.ja-cr li a:hover{color:#6d4fe0}
+.ja-cr li span{color:var(--sub);word-break:keep-all}
+@media(max-width:560px){.ja-cr li{grid-template-columns:1fr;gap:2px}}
+@media(prefers-color-scheme:dark){.jauth-cr .ja-cr{background:rgba(24,23,31,.97)!important}.ja-cr ul{background:#1f1d28;border-color:#34313f}.ja-cr li a:hover{color:#b9a8ff}}
+
 .ja-bar .ja-del{margin-left:auto}
 .ja-menu .ja-msep{display:block;height:1px;margin:4px 8px;background:var(--line)}
 .ja-menu p{margin:4px 10px 6px;font-size:11.5px;color:var(--sub)}
@@ -652,7 +663,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       addCss();
       const w = document.createElement('div'); w.className = 'ja-me jauth-d';
       w.innerHTML = `<button type="button" aria-haspopup="true" aria-expanded="false" title="내 계정"><i aria-hidden="true">${esc((u.nick || '?').slice(0, 1))}</i><span>${esc(u.nick)}</span></button>
-        <div class="ja-menu" hidden><p>${esc(u.nick)} @ ${esc(u.server)} · ${esc(roleLabel(u))}</p>${isAdmin() ? '<button type="button" data-a="admin">계정 · 권한 관리</button>' + (window.JamAdmin && window.JamAdmin.on ? '<button type="button" data-a="apage">관리자 페이지</button><button type="button" data-a="stats">방문 통계</button><button type="button" data-a="aoff">관리자 모드 끄기</button>' : '<button type="button" data-a="aon">관리자 모드 켜기</button>') + '<i class="ja-msep" aria-hidden="true"></i>' : ''}<button type="button" data-a="pw">비밀번호 바꾸기</button><button type="button" data-a="out">로그아웃</button></div>`;
+        <div class="ja-menu" hidden><p>${esc(u.nick)} @ ${esc(u.server)} · ${esc(roleLabel(u))}</p>${isAdmin() ? '<button type="button" data-a="admin">계정 · 권한 관리</button>' + (window.JamAdmin && window.JamAdmin.on ? '<button type="button" data-a="apage">관리자 페이지</button><button type="button" data-a="stats">방문 통계</button><button type="button" data-a="aoff">관리자 모드 끄기</button>' : '<button type="button" data-a="aon">관리자 모드 켜기</button>') + '<i class="ja-msep" aria-hidden="true"></i>' : ''}<button type="button" data-a="cr">📚 참고 자료</button><button type="button" data-a="pw">비밀번호 바꾸기</button><button type="button" data-a="out">로그아웃</button></div>`;
       const b = w.querySelector('button'), m = w.querySelector('.ja-menu');
       b.addEventListener('click', e => { e.stopPropagation(); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); });
       document.addEventListener('click', e => { if (!w.contains(e.target)) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
@@ -670,9 +681,71 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       bd.insertBefore(s, bd.firstChild);
     }
   }
+  /* ---------- 참고 자료 (계정 메뉴) — 사이트를 만들며 참고한 곳 · 다른 화면에는 출처 이름을 쓰지 않고 여기에만 모음 ---------- */
+  const CREDITS = [
+    ['🎮 게임 데이터 · 그림', [
+      ['파이널판타지14 공식', 'https://na.finalfantasyxiv.com/lodestone/', '로드스톤 · 게임 정보 · 패치 노트 (© SQUARE ENIX)'],
+      ['ffxiv-datamining-ko', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '한국 서버 이름 · 설명 (기술 · 아이템 · 업적 · 지역 · 탐험수첩)'],
+      ['ffxiv-datamining', 'https://github.com/xivapi/ffxiv-datamining', '게임 데이터 표 (번호 · 좌표 · 날씨 · 낚시 조건)'],
+      ['XIVAPI', 'https://v2.xivapi.com/', '아이콘 · 지도 그림'],
+      ['Garland Tools', 'https://garlandtools.org/', '채집 · 낚시 · 정제 데이터'],
+      ['FFXIV Teamcraft', 'https://ffxivteamcraft.com/', '채집 데이터 · 먼바다 낚시 점수 가이드']]],
+    ['⚔️ 공략 · 기믹', [
+      ['Console Games Wiki', 'https://ffxiv.consolegameswiki.com/', '레이드 · 토벌전 · 던전 기믹 · 보물지도 · 탐험수첩'],
+      ['Akurosia FFXIV Guide', 'https://ffxivguide.akurosia.org/', '기술 번호 · 장판 모양 · 시전 시간'],
+      ['Gamer Escape', 'https://ffxiv.gamerescape.com/', '기믹 · 탐험수첩'],
+      ['Final Fantasy Wiki', 'https://finalfantasy.fandom.com/', '보스 · 기술 설명'],
+      ['THONKY', 'https://thonky.com/ffxiv/', '공략 흐름'],
+      ['Guidestrats', 'https://guidestrats.com/', '공략 흐름'],
+      ['게임 란부', 'https://gameranbu.jp/', '일본 서버 공략 · 처리법'],
+      ['Game8', 'https://game8.jp/ff14', '일본 서버 공략'],
+      ['인벤 파이널판타지14', 'https://ff14.inven.co.kr/', '한국 서버 공략 · 용어 · 난이도 이야기'],
+      ['나무위키', 'https://namu.wiki/', '한국어 용어 · 이름 확인']]],
+    ['📊 전투 기록 · 다시보기', [
+      ['FF Logs', 'https://www.fflogs.com/', '전투 기록 · 점수 기준'],
+      ['cactbot', 'https://github.com/OverlayPlugin/cactbot', '기믹 시각 · 기술 번호'],
+      ['OverlayPlugin', 'https://github.com/OverlayPlugin/OverlayPlugin', '실시간 전투 기록 받기'],
+      ['xivanalysis', 'https://xivanalysis.com/', '직업별 점검 항목 참고']]],
+    ['🎣 채집 · 낚시 · 먼바다', [
+      ['FFXIV Fish Tracker', 'https://github.com/icykoneko/ff14-fish-tracker-app', '낚시 시간 · 날씨 계산'],
+      ['Ocean Fishing Tracker', 'https://ffxiv.oceanfishing.boats/', '먼바다 물고기 · 입질 시간 · 항로'],
+      ['Teamcraft 먼바다 가이드', 'https://guides.ffxivteamcraft.com/', '점수 · 인내 · 업적 가이드'],
+      ['Ocean Fishing Data 스프레드시트', '', '항로별 미끼 · 입질 표'],
+      ['Ro Minny 먼바다 가이드', '', '고득점 가이드'],
+      ["Lulu's Tools", 'https://ffxiv.pf-n.co/ko/ocean-fishing/fish', '근해 물고기 한국어 이름'],
+      ['세피시트 (세피르@모그리)', '', '시간 추천 미끼표'],
+      ['월암 블로그', 'https://fatalliqueur.tistory.com/', '먼바다 업적 가이드'],
+      ['인벤 먼바다 낚시 글', 'https://www.inven.co.kr/board/ff14/4467', '미끼표 · 물고기 목록']]],
+    ['📘 탐험수첩', [
+      ['Icy Veins', 'https://www.icy-veins.com/ffxiv/', '확장팩별 탐험수첩 위치 · 가는 길'],
+      ['Eorzea World', 'https://eorzeaworld.com/en/sightseeinglog', '탐험수첩 위치'],
+      ['TheGamer', 'https://www.thegamer.com/', '효월 · 황금 탐험수첩'],
+      ['Gamer Guides', 'https://www.gamerguides.com/', '효월 탐험수첩'],
+      ['Screen Rant', 'https://screenrant.com/', '황금 탐험수첩 열기'],
+      ['FFXIV Realm', 'https://ffxivrealm.com/', '점프 퍼즐 길 안내'],
+      ['aimoaio 블로그', 'https://aimoaio.wordpress.com/', '신생 탐험수첩 길 안내']]],
+    ['🏆 업적 · 장터', [
+      ['FFXIV Collect', 'https://ffxivcollect.com/', '업적 이용자 달성률 · 보상 종류'],
+      ['Universalis', 'https://universalis.app/', '거래소 시세'],
+      ['돈두루와', 'https://don-duruwa.pages.dev/', '예전 장터 (제작 수익 계산)']]],
+    ['🛠️ 사이트를 만든 도구', [
+      ['three.js', 'https://threejs.org/', '3D 공략 · 다시보기'],
+      ['Pretendard', 'https://github.com/orioncactus/pretendard', '본문 글꼴'],
+      ['Google Fonts', 'https://fonts.google.com/', '고운바탕 · JetBrains Mono 글꼴'],
+      ['GoatCounter', 'https://www.goatcounter.com/', '방문 통계 (개인 정보 없이)'],
+      ['Cloudflare Workers', 'https://workers.cloudflare.com/', '계정 · 권한 서버']]]
+  ];
+  function openCredits() {
+    const n = CREDITS.reduce((a, g) => a + g[1].length, 0);
+    const d = dlg('jauth-cr', `<div class="ja-card ja-cr"><div class="ja-crh"><h2>📚 참고 자료</h2><button type="button" class="ja-x" data-x aria-label="닫기">✕</button></div>
+      <p class="ja-crp">이 사이트를 만들며 참고한 곳 ${n}개예요. 좋은 자료를 공개해 주신 분들께 감사드려요.<br>FINAL FANTASY XIV 의 이름 · 그림 · 데이터의 권리는 SQUARE ENIX 에 있어요.</p>
+      ${CREDITS.map(([g, L]) => `<section><h3>${g}</h3><ul>${L.map(([t, u, w]) => `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>` : `<b>${esc(t)}</b>`}<span>${esc(w)}</span></li>`).join('')}</ul></section>`).join('')}</div>`);
+    d.querySelector('[data-x]').addEventListener('click', () => d.close());
+  }
   async function acct(a) {
     if (a === 'out') { if (await ask('로그아웃할까요?\n이 브라우저에 저장된 공격대 열쇠도 지워요.', '로그아웃')) logout(); }
     else if (a === 'pw') changePw();
+    else if (a === 'cr') openCredits();
     else if (a === 'admin') openAdmin();
     else if (a === 'apage') location.href = './admin.html';
     else if (a === 'stats') location.href = './stats.html';
@@ -879,7 +952,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
   }
 
   /* ---------- 시작 ---------- */
-  window.JamAuth = {
+  window.JamAuth = { credits: () => openCredits(),
     active: true, get ready() { return ready(); }, get user() { return ready() ? Object.assign({}, st.me.user) : null; },
     can, scope, fixTab, fixFight, isAdmin, openAdmin: t => openAdmin(t), logout, refresh: () => refresh(true), apply: () => apply(document.documentElement),
     // 공대 · 점수 (화면 코드는 점수를 그리기 전에 꼭 seeScore 로 확인)
