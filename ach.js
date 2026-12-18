@@ -158,6 +158,8 @@
   const pctTxt = v => v == null ? '–' : v >= 10 ? v.toFixed(1) : v.toFixed(1);
   const pctCol = v => v == null ? '#b9b6c4' : v < 1 ? '#e5484d' : v < 5 ? '#c84fd8' : v < 10 ? '#3b82f6' : v < 50 ? '#22b07d' : '#8b8a99';
   const rare = v => v == null ? '' : v < 1 ? '매우 희귀' : v < 5 ? '희귀' : '';
+  // 단서 조항(※ …)은 줄을 바꿔 작게
+  const dsHtml = d => { const [m, ...n] = String(d).split(/\s*※\s*/); return esc(m) + n.map(t => `<span class="nt">※ ${esc(t)}</span>`).join(''); };
   function card(x) {
     const a = x.a, on = DONE.has(a.id), w = where(a), fv = FAV.has(a.id);
     const tagShow = a.tags.filter(t => t !== a.kn && t !== a.cn && t !== '레벨').slice(0, 5);
@@ -167,7 +169,7 @@
     return `<article class="it${on ? ' on' : ''}${a.L ? ' lg' : ''}" data-id="${a.id}">
       <div class="ic"><img src="${ICO(a.ic)}" alt="" loading="lazy" width="48" height="48"></div>
       <div class="bd"><div class="h"><b class="nm">${esc(a.n)}</b><span class="pt">${a.p}</span>${rw}${a.S ? '<span class="fl s">기간 한정</span>' : ''}${a.L ? '<span class="fl l">지금은 못 얻음</span>' : ''}</div>
-        <p class="ds">${esc(a.d)}</p>${a.rn ? `<p class="rn">보상 · ${esc(a.rn)}</p>` : ''}
+        <p class="ds">${dsHtml(a.d)}</p>${a.rn ? `<p class="rn">보상 · ${esc(a.rn)}</p>` : ''}
         <div class="tg">${tagShow.map(t => `<button type="button" class="t${x.tg.includes(t) ? ' hl' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>${ser}</div>
       <div class="wh"><small>어디서</small><span>${esc(w.t)}</span>${w.b.length ? `<div class="wb">${w.b.map(([t, k]) => `<button type="button" data-go="${k}">${t}</button>`).join('')}</div>` : ''}</div>
       <div class="pc"><b style="color:${pctCol(a.pct)}">${pctTxt(a.pct)}<em>%</em></b><small>이용자 달성률${rare(a.pct) ? ' · ' + rare(a.pct) : ''}</small><i class="bar"><i style="width:${Math.max(a.pct || 0, a.pct ? 1.5 : 0)}%;background:${pctCol(a.pct)}"></i></i></div>
@@ -309,6 +311,7 @@
 .jac .fl{height:20px;padding:1.5px 7px 0;border-radius:6px;font-size:11px}.jac .fl.s{background:#ffe9f0;color:#b8326a}.jac .fl.l{background:var(--line);color:var(--sub)}
 @media(prefers-color-scheme:dark){.jac .pt{background:#3a3112;color:#ffd668}.jac .rw.rm{background:#12303f;color:#7dd3ff}.jac .rw.rt{background:#3a2810;color:#ffbb6b}.jac .fl.s{background:#3d1828;color:#ff8fbb}}
 .jac .ds{margin:5px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink);opacity:.86;word-break:keep-all}
+.jac .ds .nt{display:block;margin-top:3px;font-size:12.5px;color:var(--sub)}
 .jac .rn{margin:3px 0 0;font-size:12.5px;color:var(--sub);word-break:keep-all}
 .jac .tg{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .jac .t{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:22px;padding:1.5px 8px 0;border-radius:11px;background:var(--ac2);color:var(--ac);font-size:11.5px;font-weight:750;line-height:1;white-space:nowrap}
