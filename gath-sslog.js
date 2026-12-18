@@ -110,7 +110,7 @@
       <div class="srw"><button type="button" class="sck${seen ? ' son' : ''}" data-ssck="${e[0]}" aria-pressed="${seen}" aria-label="${esc(e[3])} ${seen ? '본 표시 지우기' : '봤어요'}">${seen ? '✓' : ''}</button>
       <span class="sno">${EXP[e[2]]} ${e[1]}</span>
       <button type="button" class="snm" data-ssop="${e[0]}" aria-expanded="${on}"><b>${esc(e[3])}</b><span class="szn">${esc(z.ko)} · ${e[5].toFixed(1)}, ${e[6].toFixed(1)}</span></button>
-      <span class="scw">${condHtml(e, now)}<span class="stg semo">/${esc(e[10])}</span>${e[12] ? '<span class="stg stp2">💡 요령</span>' : ''}</span>
+      <span class="scw">${condHtml(e, now)}<span class="stg semo">/${esc(e[10])}</span>${e[12] ? (/\?$/.test(e[13]) ? '<span class="stg stp2 lo" data-jtip="한 곳에서만 확인한 요령">💡 참고</span>' : '<span class="stg stp2">💡 요령</span>') : ''}</span>
       ${cdHtml(st, now)}${bell(e)}</div>
       ${on ? detail(e) : ''}</article>`;
   }
@@ -203,7 +203,7 @@
 .jss .scw{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .jss .swx,.jss .stm,.jss .stg,.jss .spl{display:inline-flex;align-items:center;justify-content:center;gap:3px;box-sizing:border-box;height:22px;padding:1.5px 8px 0;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1;white-space:nowrap}
 .jss .swx{background:#fff;border:1px solid var(--line);padding-left:5px}.jss .swx.shit{background:var(--okb);border-color:#b9e6cf;color:#127a4f}.jss .stm{background:#f1eff8;color:#4a3d9a}
-.jss .stg{background:#f6f5f8;color:var(--sub)}.jss .stg.semo{background:#fff;border:1px solid var(--line);color:inherit}.jss .stg.stp2{background:#fff6e3;color:#a86a00}
+.jss .stg{background:#f6f5f8;color:var(--sub)}.jss .stg.semo{background:#fff;border:1px solid var(--line);color:inherit}.jss .stg.stp2{background:#fff6e3;color:#a86a00}.jss .stg.stp2.lo{background:#f6f3ea;color:#9a8a66}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jss .stg.stp2{background:#3a2f17;color:#f0c46a}:root:not([data-theme=light]) .jss .stg.stp2.lo{background:#2c2a26;color:#a89f8a}}:root[data-theme=dark] .jss .stg.stp2{background:#3a2f17;color:#f0c46a}:root[data-theme=dark] .jss .stg.stp2.lo{background:#2c2a26;color:#a89f8a}
 .jss .spl.sok{background:#e4f7ee;color:var(--ok)}.jss .spl.sany{background:var(--ac2);color:var(--pri)}.jss .spl.smu{background:#efedf5;color:var(--sub)}.jss .spl.skd{height:20px;font-size:11px;background:#fff;color:#a86a00}
 .jss .scd{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}.jss .scd b{font-size:13px;font-variant-numeric:tabular-nums}.jss .scd small{font-size:11px;color:var(--sub)}
 .jss .sib,.jss .sib0{width:30px;height:30px}.jss .sib{border-radius:9px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;font-size:14px;filter:grayscale(1);opacity:.6}.jss .sib.son{background:var(--ac2);border-color:#d6cffc;filter:none;opacity:1}
