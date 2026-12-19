@@ -2,7 +2,9 @@
  *   window.JamQuest.mount(el) / unmount() — hub.js 가 처음 누를 때 이 파일을 받아 부름
  *   탭: ⚔️ 고대무기 (지금) · 🤝 우호부족 · 🔓 콘텐츠 해금 · 🛠️ 채집·제작 퀘스트 (준비 중)
  *   고대무기 화면 = 무기 카드(입구) → 보기 탭 3개 (미끄러지는 알약)
- *     단계별   = 세로 단계 + 재료(체크 = 다 모음) · 얻는 곳 · 교환처 + 좌표 있는 곳은 작은 지도(가까운 에테라이트 → 점선 길)
+ *     단계별   = 한 단계씩 큰 카드 · ‹ › / 단계 번호 / ←→ 키 / 휴대폰 밀기로 넘김 (지금 할 단계부터)
+ *                재료(체크 = 다 모음) · 얻는 곳 · 교환처 + 좌표 있는 곳은 지도(가까운 에테라이트 → 점선 길)
+ *                남은 재료 합계: 누르면 어디서 · 얼마에 바꾸는지 한 줄씩 · 장터에서 사고팔 수 있으면 「장터」 태그 (relic.json mb — tools/relic/market.py)
  *     표로 보기 = 직업 × 단계 표
  *     재료별   = 단계마다 그 단계 재료 × 아직 그 단계를 못 마친 직업 수 → 총 개수 · 얻는 곳 · 교환처(지도) · 재화 합계
  *   데이터: data/quest/relic.json (tools/relic-build.js — 한섭 게임 데이터 번호로 이름 맞춤)
@@ -89,7 +91,7 @@
     // 지도 자료는 못 받아도 길잡이는 그대로 (지도만 빠짐)
     const pl = fetch(BASE + 'data/quest/places.json?v=' + VER).then(r => r.ok ? r.json() : null).catch(() => null);
     return dP || (dP = Promise.all([fetch(BASE + 'data/quest/relic.json?v=' + VER).then(r => { if (!r.ok) throw new Error('고대무기 자료를 못 받았어요'); return r.json(); }), pl])
-      .then(([j, p]) => { P = p && p.Z ? p : null; return (D = j); }).catch(e => { dP = null; throw e; }));
+      .then(([j, p]) => { P = p && p.Z ? p : null; MB = new Set(j.mb || []); return (D = j); }).catch(e => { dP = null; throw e; }));
   }
   // 확장팩 고르기: 처음 열면 언제나 신생(첫 시리즈) · 이번 방문 동안만 고른 것을 기억 (저장값 S.ser 는 안 읽음)
   let curSer = '';
@@ -198,8 +200,8 @@
     const ic = m.icon ? `<img class="mi" src="${ICO(m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>';
     const ck = need ? `<button type="button" class="ck${ok ? ' on' : ''}" role="checkbox" aria-checked="${ok}" data-ck="${m.id}" data-need="${need}" aria-label="${esc(m.ko)} ${fmt(need)}개 다 모음">${CK}</button>` : '<span class="ck0"></span>';
     const q = need ? `<span class="mq nm">${fmt(need)}개</span>` : '';
-    if (sh != null) return `<div class="mt${ok ? ' ok' : ''}">${ck}<div class="mh">${ic}<span class="mnw"><span class="mn nm">${esc(m.ko)}</span>${sh ? `<span class="ms">${sh.split(' · ').map(x => `<span class="nm">${esc(x)}</span>`).join(' · ')}</span>` : ''}</span>${q}</div></div>`;
-    return `<div class="mt${ok ? ' ok' : ''}${op ? ' op' : ''}">${ck}<button type="button" class="mh" data-mo="${esc(key)}" aria-expanded="${op}">${ic}<span class="mnw"><span class="mn nm">${esc(m.ko)}</span><span class="ms nm">얻는 곳 ${(m.src || []).length}가지</span></span>${q}<span class="ar">${op ? '▴' : '▾'}</span></button>${op ? `<div class="mw">${where(m.src, key)}</div>` : ''}</div>`;
+    if (sh != null) return `<div class="mt${ok ? ' ok' : ''}">${ck}<div class="mh">${ic}<span class="mnw"><span class="mnn"><span class="mn nm">${esc(m.ko)}</span>${mbTag(m.id)}</span>${sh ?`<span class="ms">${sh.split(' · ').map(x => `<span class="nm">${esc(x)}</span>`).join(' · ')}</span>` : ''}</span>${q}</div></div>`;
+    return `<div class="mt${ok ? ' ok' : ''}${op ? ' op' : ''}">${ck}<button type="button" class="mh" data-mo="${esc(key)}" aria-expanded="${op}">${ic}<span class="mnw"><span class="mnn"><span class="mn nm">${esc(m.ko)}</span>${mbTag(m.id)}</span><span class="ms nm">얻는 곳 ${(m.src || []).length}가지</span></span>${q}<span class="ar">${op ? '▴' : '▾'}</span></button>${op ? `<div class="mw">${where(m.src, key)}</div>` : ''}</div>`;
   }
   // 한 줄로 보인 재료의 도움말은 아래에 한 번씩만 (같은 말은 하나로)
   function matNotes(mats) {
@@ -218,36 +220,144 @@
   }
   const JAB_K = { 나이트: 'PLD', 전사: 'WAR', 암흑기사: 'DRK', 건브레이커: 'GNB', 백마도사: 'WHM', 학자: 'SCH', 점성술사: 'AST', 현자: 'SGE', 몽크: 'MNK', 용기사: 'DRG', 닌자: 'NIN', 사무라이: 'SAM', 리퍼: 'RPR', 바이퍼: 'VPR', 음유시인: 'BRD', 기공사: 'MCH', 무도가: 'DNC', 흑마도사: 'BLM', 소환사: 'SMN', 적마도사: 'RDM', 픽토맨서: 'PCT' };
   const jIco = (j, cls) => JAB_K[j] ? `<img class="${cls || ''}" src="./assets/jobs/r/${JAB_K[j]}.png" alt="${esc(j)}" title="${esc(j)}" onerror="this.outerHTML='<i class=&quot;jic ${role(j)}&quot; title=&quot;${esc(j)}&quot;>${esc(jl(j))}</i>'">` : `<i class="jic ${role(j)}" title="${esc(j)}">${esc(jl(j))}</i>`;
+  // 직업 고르기 카드: 진행 고리는 역할 색(탱커 파랑 · 힐러 초록 · 딜러 빨강) · 다시 그릴 때 전 값에서 부드럽게 참
+  const RINGP = {}; // 'ser|job' → 직전에 그린 % (이번 방문 동안만)
   function viewCards(se) {
-    return `<div class="cards">${se.jobs.map(j => { const n = done(se, j), T = se.stages.length, p = Math.round(n / T * 100);
-      return `<button type="button" class="wc${S.job === j ? ' sel' : ''}" data-job="${esc(j)}" title="${esc(j)}" aria-label="${esc(j)} ${n}/${T}"><span class="ring" style="--p:${p}%"><span>${JAB_K[j] ? `<img src="./assets/jobs/r/${JAB_K[j]}.png" alt="" onerror="this.outerHTML='<i class=&quot;jic ${role(j)}&quot;>${esc(jl(j))}</i>'">` : `<i class="jic ${role(j)}">${esc(jl(j))}</i>`}</span></span><span class="wq${n >= T ? ' dn' : ''}">${n}/${T}</span></button>`; }).join('')}</div>`;
+    return `<div class="cards">${se.jobs.map(j => { const n = done(se, j), T = se.stages.length, p = Math.round(n / T * 100), k = se.key + '|' + j, p0 = RINGP[k] != null ? RINGP[k] : p; RINGP[k] = p;
+      return `<button type="button" class="wc${S.job === j ? ' sel' : ''}" data-job="${esc(j)}" title="${esc(j)}" aria-label="${esc(j)} ${n}/${T}"><span class="ring r-${role(j)}" style="--p:${p0}%" data-p="${p}"><span>${JAB_K[j] ? `<img src="./assets/jobs/r/${JAB_K[j]}.png" alt="" onerror="this.outerHTML='<i class=&quot;jic ${role(j)}&quot;>${esc(jl(j))}</i>'">` : `<i class="jic ${role(j)}">${esc(jl(j))}</i>`}</span></span><span class="wq r-${role(j)}${n >= T ? ' dn' : n ? ' on' : ''}">${n}/${T}</span></button>`; }).join('')}</div>`;
   }
-  function viewStep(se) {
-    const j = S.job && se.jobs.includes(S.job) ? S.job : se.jobs[0]; S.job = j;
-    const n = done(se, j), T = se.stages.length;
-    const steps = se.stages.map((st, i) => {
-      const cls = i < n ? 'ok' : i === n ? 'now' : '';
-      const q = st.quest || {};
-      const wp = st.weapons && st.weapons[j];
-      const head = `<h4><span class="sn nm">${i + 1}단계 · ${esc(st.ko)}</span>${st.il ? pill('p-il', 'IL ' + st.il) : ''}${i < n ? pill('p-ok', '완료') : i === n ? pill('p-now', '지금 할 것') : pill('p-lk', '다음')}</h4>`;
-      let body;
-      if (i === n || S.open['s' + i]) {
-        const maps = mapsFor(stagePins(st), se.key + ':' + i);
-        body = `<div class="box${maps.length === 1 ? ' hm' : maps.length ? ' hr' : ''}"><div class="bxt">
+  function ringGo() {
+    if (!root) return;
+    const L = [...root.querySelectorAll('.cards .ring[data-p]')].filter(r => parseFloat(r.style.getPropertyValue('--p')) !== +r.dataset.p);
+    if (!L.length) return;
+    const set = () => L.forEach(r => r.style.setProperty('--p', r.dataset.p + '%'));
+    if (RM()) set(); else requestAnimationFrame(() => requestAnimationFrame(set));
+  }
+
+  /* ---------- 단계별: 한 단계씩 크게 · 좌우로 넘김 ---------- */
+  const SI = {}; // 'ser|job' → 보고 있는 단계 (이번 방문 동안만 · 없으면 지금 할 단계)
+  let shown = null; // 직전에 그린 { k, i } → 단계를 마치면 다음 단계로 미끄러짐
+  let carRO = null, swipe = null;
+  function stageIdx(se, j) { const T = se.stages.length, v = SI[se.key + '|' + j]; return v != null && v >= 0 && v < T ? v : Math.min(done(se, j), T - 1); }
+  function stageSlide(se, j, i, n, cur) {
+    const st = se.stages[i], T = se.stages.length, q = st.quest || {}, wp = st.weapons && st.weapons[j];
+    const cls = i < n ? 'ok' : i === n ? 'now' : 'lk';
+    const maps = mapsFor(stagePins(st), se.key + ':' + i);
+    const box = `<div class="box${maps.length === 1 ? ' hm' : maps.length ? ' hr' : ''}"><div class="bxt">
         ${q.ko ? `<div class="qq">📜 <b class="nm">${esc(q.ko)}</b>${q.npc ? ` <span class="nm">· ${esc(q.npc)}</span>` : ''}${q.place ? ` <span class="nm">· ${esc(q.place)}</span>` : ''}${xy(q.x, q.y)}</div>` : ''}
         ${wp ? `<div class="wp">${wp.icon ? `<img class="mi" src="${ICO(wp.icon)}" alt="" loading="lazy">` : ''}<span class="nm">${esc(wp.ko)}</span></div>` : ''}
         ${(st.mats || []).map(m => matRow(m, m.n || 0, i + ':' + m.id)).join('') || '<div class="src none">이 단계는 퀘스트만 하면 돼요</div>'}
         ${matNotes(st.mats || [])}
         ${st.tip ? `<div class="tip">💡 ${esc(st.tip)}</div>` : ''}
         ${i === n ? `<div class="bt"><button type="button" class="go" data-adv="1">✓ ${i + 1}단계 마쳤어요</button></div>` : ''}</div>${maps.length ? `<div class="bxm">${maps.join('')}</div>` : ''}</div>`;
-      } else body = `<button type="button" class="more" data-so="${i}">재료 · 얻는 곳 보기</button>`;
-      return `<div class="sp ${cls}"><span class="dot">${i < n ? '✓' : i + 1}</span>${head}${st.sum ? `<p>${esc(st.sum)}</p>` : ''}${body}</div>`;
-    }).join('');
+    return `<section class="qsl ${cls}${i === cur ? ' qon' : ''}" data-si="${i}" role="group" aria-roledescription="단계" aria-label="${i + 1}단계 / ${T}단계"${i === cur ? '' : ' aria-hidden="true" inert'}>
+      <div class="slh"><span class="bn">${i < n ? '✓' : i + 1}</span><div class="slt"><h4><span class="sn nm">${i + 1}단계 · ${esc(st.ko)}</span>${st.il ? pill('p-il', 'IL ' + st.il) : ''}${i < n ? pill('p-ok', '완료') : i === n ? pill('p-now', '지금 할 것') : pill('p-lk', '다음')}</h4>${st.sum ? `<p>${esc(st.sum)}</p>` : ''}</div></div>${box}</section>`;
+  }
+  function viewStep(se) {
+    const j = S.job && se.jobs.includes(S.job) ? S.job : se.jobs[0]; S.job = j;
+    const n = done(se, j), T = se.stages.length, cur = stageIdx(se, j);
+    const dots = se.stages.map((st, i) => `<button type="button" class="cd ${i < n ? 'ok' : i === n ? 'now' : 'lk'}${i === cur ? ' on' : ''}" data-cg="${i}" aria-label="${i + 1}단계 · ${esc(st.ko)}${i < n ? ' (완료)' : i === n ? ' (지금 할 것)' : ''}"${i === cur ? ' aria-current="step"' : ''}>${i < n ? CK : i + 1}</button>`).join('');
+    const arr = (d, cls) => `<button type="button" class="cav ${cls}" data-cv="${d}" aria-label="${d < 0 ? '이전' : '다음'} 단계"${(d < 0 ? cur <= 0 : cur >= T - 1) ? ' disabled' : ''}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="${d < 0 ? 'M12.5 4.5 7 10l5.5 5.5' : 'M7.5 4.5 13 10l-5.5 5.5'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+    const bArr = (d) => `<button type="button" class="cbn" data-cv="${d}"${(d < 0 ? cur <= 0 : cur >= T - 1) ? ' disabled' : ''}>${d < 0 ? '‹ 이전 단계' : '다음 단계 ›'}</button>`;
+    const car = `<div class="car" data-t="${T}" data-i="${cur}" data-k="${esc(se.key + '|' + j)}">
+      <div class="cnav">${arr(-1, 'pv')}<div class="cdots" aria-label="단계 고르기">${dots}</div>${arr(1, 'nx')}</div>
+      <div class="cvp"><div class="ctr" style="transform:translateX(${-cur * 100}%)">${se.stages.map((_, i) => stageSlide(se, j, i, n, cur)).join('')}</div></div>
+      <div class="cbot">${bArr(-1)}<span class="cpos nm"><b>${cur + 1}</b> / ${T}</span>${bArr(1)}</div></div>`;
     const left = stageMats(se, T, n);
-    const sum = `<div class="card sum"><h3><span class="nm">${esc(j)}</span> · 남은 재료 합계</h3>${left.length ? left.map(o => { const have = Math.min(o.n, S.m[o.m.id] | 0); return `<div class="mat">${o.m.icon ? `<img class="mi" src="${ICO(o.m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>'}<span class="nm">${esc(o.m.ko)}</span><span class="q">${fmt(Math.max(0, o.n - have))}${have ? ` <small>(${fmt(have)} 모음)</small>` : ''}</span></div>`; }).join('') : '<div class="src none">남은 재료가 없어요 🎉</div>'}
+    const sum = `<div class="card sum"><h3><span class="nm">${esc(j)}</span> · 남은 재료 합계</h3>${left.length ? left.map(o => { const have = Math.min(o.n, S.m[o.m.id] | 0); return howRow(o.m, 'sum', `<span class="q">${fmt(Math.max(0, o.n - have))}${have ? ` <small>(${fmt(have)} 모음)</small>` : ''}</span>`); }).join('') : '<div class="src none">남은 재료가 없어요 🎉</div>'}
       ${se.share ? `<div class="tip">💡 ${esc(se.share)}</div>` : ''}</div>`;
     return `<div class="g A"><div class="card dr"><div class="drh"><h3><i class="jic ${role(j)}">${esc(jl(j))}</i><span class="nm">${esc(j)}</span></h3><span class="meta nm">${esc(se.ko)} · ${n >= T ? '완성' : `지금 ${n + 1}단계`}</span></div>
-      <div class="seg">${se.stages.map((_, i) => `<i class="${i < n ? 'ok' : i === n ? 'now' : ''}"></i>`).join('')}</div><div class="st">${steps}</div></div>${sum}</div>`;
+      <div class="seg">${se.stages.map((_, i) => `<i class="${i < n ? 'ok' : i === n ? 'now' : ''}"></i>`).join('')}</div>${car}</div>${sum}</div>`;
+  }
+  // 보고 있는 단계 칸 높이에 맞춤 (다른 단계가 길어도 아래가 비지 않게)
+  function carFit(car, anim) {
+    const vp = car.querySelector('.cvp'), sl = car.querySelector('.qsl.qon'); if (!vp || !sl) return;
+    if (!anim || RM()) { vp.style.transition = 'none'; vp.style.height = sl.offsetHeight + 'px'; void vp.offsetHeight; vp.style.transition = ''; }
+    else vp.style.height = sl.offsetHeight + 'px';
+  }
+  function carGo(i, how) {
+    const car = root && root.querySelector('.car'); if (!car) return;
+    const T = +car.dataset.t, k = car.dataset.k; i = Math.max(0, Math.min(T - 1, i));
+    const anim = how !== 'now';
+    SI[k] = i; shown = { k, i }; car.dataset.i = i;
+    const tr = car.querySelector('.ctr');
+    if (!anim || RM()) { tr.style.transition = 'none'; tr.style.transform = `translateX(${-i * 100}%)`; void tr.offsetWidth; tr.style.transition = ''; }
+    else tr.style.transform = `translateX(${-i * 100}%)`;
+    car.querySelectorAll('.qsl').forEach((s, x) => { const on = x === i; s.classList.toggle('qon', on); s.toggleAttribute('inert', !on); if (on) s.removeAttribute('aria-hidden'); else s.setAttribute('aria-hidden', 'true'); });
+    car.querySelectorAll('.cd').forEach((d, x) => { const on = x === i; d.classList.toggle('on', on); if (on) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
+    car.querySelectorAll('[data-cv]').forEach(b => { b.disabled = +b.dataset.cv < 0 ? i <= 0 : i >= T - 1; });
+    const ps = car.querySelector('.cpos b'); if (ps) ps.textContent = i + 1;
+    // 단계 번호 줄: 고른 칸이 보이게 가운데로
+    const dw = car.querySelector('.cdots'), on = dw && dw.children[i];
+    if (on && dw.scrollWidth > dw.clientWidth + 1) dw.scrollTo({ left: on.offsetLeft - (dw.clientWidth - on.offsetWidth) / 2, behavior: anim && !RM() ? 'smooth' : 'auto' });
+    carFit(car, anim);
+    if (carRO) { carRO.disconnect(); const sl = car.querySelector('.qsl.qon'); if (sl) carRO.observe(sl); }
+  }
+  function carWire() {
+    const car = root && root.querySelector('.car'); if (!car) { if (carRO) carRO.disconnect(); return; }
+    if (!carRO && window.ResizeObserver) carRO = new ResizeObserver(() => { const c = root && root.querySelector('.car'); if (c) carFit(c, true); });
+    const k = car.dataset.k, i = +car.dataset.i;
+    if (shown && shown.k === k && shown.i !== i && !RM()) { // 같은 직업에서 단계가 바뀜(마쳤어요) → 전 단계에서 미끄러져 옴
+      const from = shown.i; carGo(from, 'now'); requestAnimationFrame(() => carGo(i)); return;
+    }
+    carGo(i, 'now');
+  }
+  function carStep(d) { const car = root && root.querySelector('.car'); if (car) carGo(+car.dataset.i + d); }
+  function onKey(e) {
+    if (!root || !S || S.tab !== 'relic' || S.view !== 'step' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (!root.offsetParent && root.getClientRects().length === 0) return; // 화면에 안 보이면 그대로
+    const t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable],[role="slider"]')) return;
+    if (!root.querySelector('.car')) return;
+    e.preventDefault(); carStep(e.key === 'ArrowLeft' ? -1 : 1);
+  }
+  // 휴대폰: 카드를 좌우로 밀면 넘어감 (확대한 지도 위에서는 지도 이동이 먼저)
+  function onTS(e) {
+    const vp = e.target.closest && e.target.closest('.cvp'); swipe = null;
+    if (!vp || !root.contains(vp) || e.touches.length !== 1 || e.target.closest('[data-pz].pz-on')) return;
+    const t = e.touches[0]; swipe = { vp, x: t.clientX, y: t.clientY, dx: 0, ax: 0, t: performance.now() };
+  }
+  function onTM(e) {
+    if (!swipe) return; if (e.touches.length !== 1) { swipe = null; return; }
+    const t = e.touches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+    if (!swipe.ax) { if (Math.hypot(dx, dy) < 8) return; swipe.ax = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'; if (swipe.ax === 'y') { swipe = null; return; } }
+    const car = swipe.vp.closest('.car'), i = +car.dataset.i, T = +car.dataset.t, edge = (i === 0 && dx > 0) || (i === T - 1 && dx < 0);
+    swipe.dx = edge ? dx / 3 : dx;
+    const tr = car.querySelector('.ctr'); tr.style.transition = 'none'; tr.style.transform = `translateX(calc(${-i * 100}% + ${swipe.dx}px))`;
+  }
+  function onTE() {
+    if (!swipe) return; const s = swipe; swipe = null; if (s.ax !== 'x') return;
+    const car = s.vp.closest('.car'), w = s.vp.clientWidth || 1, v = Math.abs(s.dx) / Math.max(1, performance.now() - s.t);
+    const tr = car.querySelector('.ctr'); tr.style.transition = '';
+    const d = Math.abs(s.dx) > w * 0.18 || (Math.abs(s.dx) > 30 && v > 0.45) ? (s.dx < 0 ? 1 : -1) : 0;
+    carGo(+car.dataset.i + d);
+  }
+
+  /* ---------- 장터 · 교환 한 줄 ---------- */
+  let MB = new Set(); // 장터에서 사고팔 수 있는 재료 번호 (게임 데이터 Item: 검색 분류 있음 · 거래 가능)
+  const mbTag = id => MB.has(+id) ? '<span class="pl p-mb">장터</span>' : '';
+  const SX = new Set(); // 펼친 재료 (이번 방문 동안만)
+  // 얻는 방법 한 줄씩: 어디서(NPC · 지역 · 좌표) — 얼마 · 장터는 이름 옆 태그로
+  function howLines(m) {
+    const out = [], seen = new Set(), add = (k, h) => { if (!seen.has(k)) { seen.add(k); out.push(h); } };
+    for (const s of m.src || []) {
+      if (s.shop) {
+        const sh = s.shop, c = (sh.cost || []).map(c => `<span class="nm">${esc(c.ko)} ${fmt(c.n)}</span>`).join(' + ');
+        add('s' + sh.npc + sh.place + costTxt(sh), `<div class="hl"><span class="hw"><b class="nm">${esc(sh.npc || '')}</b>${sh.place ? ` · <span class="nm">${esc(sh.place)}</span>` : ''}${sh.x ? ` <span class="nm hx">X ${f1(sh.x)} Y ${f1(sh.y)}</span>` : ''}</span>${c ? `<span class="hp">${c}</span>` : ''}</div>`);
+      } else if (s.type !== 'market') {
+        let t = srcTxt(s); if (s.type === 'other' && s.ko && s.where) t = `${s.ko} · ${s.where}`;
+        if (t) add('t' + t, `<div class="hl"><span class="hw">${t.split(' · ').map(x => `<span class="nm">${esc(x)}</span>`).join(' · ')}${s.x ? ` <span class="nm hx">X ${f1(s.x)} Y ${f1(s.y)}</span>` : ''}</span></div>`);
+      }
+    }
+    if (!out.length) { const tp = (m.src || []).map(s => s.tip).find(Boolean); if (tp) out.push(`<div class="hl"><span class="hw ht">${esc(tp)}</span></div>`); }
+    if (!out.length && MB.has(+m.id)) out.push('<div class="hl"><span class="hw">장터에서 사요</span></div>');
+    return out.join('') || '<div class="hl"><span class="hw ht">얻는 곳 자료를 아직 모으는 중이에요</span></div>';
+  }
+  // 합계 줄: 누르면 그 아래로 얻는 곳 한 줄씩 펼침
+  function howRow(m, tag, right) {
+    const k = tag + ':' + m.id, op = SX.has(k);
+    const ic = m.icon ? `<img class="mi" src="${ICO(m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>';
+    return `<div class="hw-r${op ? ' op' : ''}"><button type="button" class="mat" data-sx="${esc(k)}" aria-expanded="${op}">${ic}<span class="mnn"><span class="nm">${esc(m.ko)}</span>${mbTag(m.id)}</span>${right}<span class="har" aria-hidden="true"></span></button><div class="hx-w"><div class="hx-i">${howLines(m)}</div></div></div>`;
   }
   function viewGrid(se) {
     const T = se.stages.length;
@@ -258,7 +368,7 @@
     const need = new Map();
     for (const j of se.jobs) { const n = done(se, j); if (n <= 0 || n >= T) continue; for (const m of se.stages[n].mats || []) { const o = need.get(m.id) || { m, n: 0, js: [] }; o.n += m.n || 0; o.js.push(j); need.set(m.id, o); } }
     return `<div class="g B"><div class="card mx"><div class="sc"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div><div class="legend"><span>칸을 누르면 그 단계까지 마친 것으로 바뀌어요 · 같은 칸을 다시 누르면 하나 전으로</span></div></div>
-      <div class="card need"><h3>진행 중인 직업의 다음 단계 재료</h3>${need.size ? [...need.values()].map(o => `<div class="row">${o.m.icon ? `<img class="mi" src="${ICO(o.m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>'}<span class="nm">${esc(o.m.ko)}</span><b>${fmt(o.n)}개</b></div>`).join('') : '<div class="src none">진행 중인 직업이 없어요 — 표 칸을 눌러 진행을 넣어 보세요</div>'}
+      <div class="card need"><h3>진행 중인 직업의 다음 단계 재료</h3>${need.size ? [...need.values()].map(o => `<div class="row">${o.m.icon ? `<img class="mi" src="${ICO(o.m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>'}<span class="mnn"><span class="nm">${esc(o.m.ko)}</span>${mbTag(o.m.id)}</span><b>${fmt(o.n)}개</b></div>`).join('') : '<div class="src none">진행 중인 직업이 없어요 — 표 칸을 눌러 진행을 넣어 보세요</div>'}
       <div class="tip">이 고대무기 가능 직업: ${se.jobs.map(esc).join(' · ')}</div></div></div>`;
   }
 
@@ -290,7 +400,7 @@
     const ico = m => m.icon ? `<img class="mi" src="${ICO(m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>';
     const top = live >= 2 || rep ? `<div class="card mtot"><h3>남은 단계 전체 합계 <small class="nm">못 마친 직업 모두</small></h3>
       ${cur.size ? `<div class="cur">${[...cur].map(([k, n]) => `<div class="cu"><span class="cn">${k.split(' / ').map(x => `<span class="nm">${esc(x)}</span>`).join(' / ')}</span><b class="nm">${fmt(n)}</b></div>`).join('')}</div>` : ''}
-      <div class="tl">${[...tot.values()].map(o => `<div class="row">${ico(o.m)}<span class="nm">${esc(o.m.ko)}</span><small class="stg">${o.st.join(' · ')}단계</small><b class="nm">${fmt(o.n)}개</b></div>`).join('') || '<div class="src none">남은 재료가 없어요 🎉</div>'}</div>
+      <div class="tl">${[...tot.values()].map(o => howRow(o.m, 'tot', `<small class="stg">${o.st.join(' · ')}단계</small><b class="q nm">${fmt(o.n)}개</b>`)).join('') || '<div class="src none">남은 재료가 없어요 🎉</div>'}</div>
       <div class="lg">재화는 교환으로 얻는 재료만 셈 · 교환처가 여럿이면 첫 교환처 값 · 체크해 둔 재료는 뺌</div></div>` : '';
     const cards = plan.map(p => {
       const { st, i, left, M } = p;
@@ -311,7 +421,7 @@
         const cs = cost ? `<div class="cs">${cost.parts.map(c => `<span class="cp">${curHtml(curName(c))}<span class="nm">${fmt(c.n)} × ${fmt(rest)} = <b class="big">${fmt(c.n * rest)}</b></span></span>`).join('')}</div>` : '';
         const ot = cost && cost.other.length ? `<div class="oth">다른 교환처: ${cost.other.map(s => `<span class="nm">${esc(s.shop.npc)} · ${esc(s.shop.place || '')}</span> <span class="nm">(${esc(costTxt(s.shop))})</span>`).join(', ')}</div>` : '';
         const fig = MAPO.has(mk) && exPins.length ? `<div class="mpw">${mapsFor(exPins, mk).join('')}</div>` : '';
-        return `<div class="mr${all ? ' all' : ''}">${ico(m)}<div class="mb"><div class="mrh"><span class="mn nm">${esc(m.ko)}</span>${all ? pill('p-ok', '모음') : ''}</div>${calc}${get}${ex}${cs}${ot}${tips.length ? `<div class="mtp">${tips.map(esc).join('<br>')}</div>` : ''}${fig}</div></div>`;
+        return `<div class="mr${all ? ' all' : ''}">${ico(m)}<div class="mb"><div class="mrh"><span class="mn nm">${esc(m.ko)}</span>${mbTag(m.id)}${all ? pill('p-ok', '모음') : ''}</div>${calc}${get}${ex}${cs}${ot}${tips.length ? `<div class="mtp">${tips.map(esc).join('<br>')}</div>` : ''}${fig}</div></div>`;
       }).join('') || '<div class="src none">재료 없이 퀘스트만 하면 돼요</div>';
       return `<div class="card mst">${h}${jobs}${rows}${shared.length ? `<div class="nts">${shared.map(t => `<div>💡 ${esc(t)}</div>`).join('')}</div>` : ''}</div>`;
     }).join('');
@@ -345,7 +455,7 @@
     const oi = root.querySelector('.vw .ind'), prev = oi && oi.dataset.x != null ? [+oi.dataset.x, parseFloat(oi.style.width) || 0] : null;
     root.innerHTML = `<div class="jqs"><div class="hd"><div><h1>📜 퀘스트</h1><p class="lead">고대무기 단계 · 재료를 어디서 얻는지 · 교환처까지 한곳에서 확인해요.</p></div><span class="sv"></span></div>
       <div class="tabs">${tabs.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-qt="${t[0]}">${t[1]} ${esc(t[2])}${t[0] !== 'relic' ? ' <small>준비 중</small>' : ''}</button>`).join('')}</div>${body}</div>`;
-    badge(); window.scrollTo(0, y); placeInd(prev); wireMaps();
+    carWire(); badge(); window.scrollTo(0, y); placeInd(prev); wireMaps(); ringGo();
     // 표로 보기: 오른쪽 재료 칸은 늘고 줄 때 부드럽게
     const nn = root.querySelector('.g.B .card.need');
     if (nn && oh && !RM()) { const nh = nn.offsetHeight; if (Math.abs(nh - oh) > 2) nn.animate([{ height: oh + 'px', overflow: 'hidden' }, { height: nh + 'px', overflow: 'hidden' }], { duration: 320, easing: 'cubic-bezier(.3,.8,.3,1)' }); }
@@ -364,7 +474,13 @@
     if (b.dataset.ser) { curSer = S.ser = b.dataset.ser; S.job = ''; S.open = {}; save(); draw(); return; }
     if (b.dataset.vw) { if (S.view === b.dataset.vw) return; S.view = b.dataset.vw; save(); redrawKeep(`[data-vw="${b.dataset.vw}"]`); return; }
     if (b.dataset.job) { S.job = b.dataset.job; S.open = {}; save(); draw(); const d = root.querySelector('.dr'); if (d && d.getBoundingClientRect().top > innerHeight * .6) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    if (b.dataset.so != null) { S.open['s' + b.dataset.so] = 1; draw(); return; }
+    if (b.dataset.cv) { carStep(+b.dataset.cv); if (b.classList.contains('cbn')) { const c = root.querySelector('.car'); if (c && c.getBoundingClientRect().top < 0) c.scrollIntoView({ behavior: RM() ? 'auto' : 'smooth', block: 'start' }); } return; }
+    if (b.dataset.cg != null) { carGo(+b.dataset.cg); return; }
+    if (b.dataset.sx) { // 합계 재료: 그 자리에서 펼치기 · 접기 (다시 그리지 않음)
+      const k = b.dataset.sx, w = b.parentNode, op = !SX.has(k);
+      if (op) SX.add(k); else SX.delete(k);
+      w.classList.toggle('op', op); b.setAttribute('aria-expanded', op); return;
+    }
     if (b.dataset.mp) { const k = b.dataset.mp; if (MAPO.has(k)) MAPO.delete(k); else MAPO.add(k); redrawKeep(`[data-mp="${window.CSS.escape(k)}"]`); return; }
     if (b.dataset.ck) { // 체크 = 다 모음 (모은 개수 = 그 단계 필요 개수) · 해제 = 0
       const id = b.dataset.ck, need = +b.dataset.need || 0, on = !b.classList.contains('on');
@@ -379,9 +495,9 @@
     if (b.dataset.adv && se) { // 단계를 마치면 그 단계 재료는 쓴 것으로 (모은 개수에서 뺌)
       const k = se.key + '|' + S.job, i = S.r[k] || 0, st = se.stages[i];
       if (st) for (const m of st.mats || []) { const v = (S.m[m.id] | 0) - (m.n || 0); if (v > 0) S.m[m.id] = v; else delete S.m[m.id]; }
-      S.r[k] = Math.min(se.stages.length, i + 1); S.open = {}; save(); draw(); return;
+      S.r[k] = Math.min(se.stages.length, i + 1); SI[k] = Math.min(se.stages.length - 1, i + 1); S.open = {}; save(); draw(); return;
     }
-    if (b.dataset.gj && se) { const k = se.key + '|' + b.dataset.gj, i = +b.dataset.gi; S.r[k] = (S.r[k] || 0) === i + 1 ? i : i + 1; save(); draw(); return; }
+    if (b.dataset.gj && se) { const k = se.key + '|' + b.dataset.gj, i = +b.dataset.gi; S.r[k] = (S.r[k] || 0) === i + 1 ? i : i + 1; delete SI[k]; save(); draw(); return; }
   }
   const onResize = () => { if (root) placeInd(null); };
 
@@ -415,23 +531,65 @@
 .jqs .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 .jqs .cards{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:5px}
 .jqs .cards .wc{padding:7px 1px 6px;gap:4px;border-radius:12px;min-width:0}.jqs .cards .wc.sel{padding:6px 0 5px}
-.jqs .cards .ring{width:50px;height:50px}.jqs .cards .ring span{width:40px;height:40px}.jqs .cards .ring img{width:30px;height:30px;display:block}.jqs .cards .ring .jic{width:24px;height:24px;font-size:11px}.jqs .cards .wq{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;padding:1px 0 0;font-size:11.5px;font-weight:800;line-height:1;color:var(--sub);white-space:nowrap}.jqs .cards .wq.dn{color:var(--gd)}
+.jqs .cards .ring{width:50px;height:50px}.jqs .cards .ring>span{width:40px;height:40px}.jqs .cards .ring img{width:30px;height:30px;display:block}.jqs .cards .ring .jic{width:24px;height:24px;font-size:11px}.jqs .cards .wq{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;padding:1px 0 0;font-size:11.5px;font-weight:800;line-height:1;color:var(--sub);white-space:nowrap}.jqs .cards .wq.on,.jqs .cards .wq.dn{color:var(--rc)}
 .jqs .cards .wn{font-size:10.5px;gap:3px;white-space:nowrap;word-break:keep-all;flex-direction:column;letter-spacing:-.02em;line-height:1.15}.jqs .cards .wn .jic{width:16px;height:16px;border-radius:5px;font-size:9px}
 .jqs .cards .wc>.pl{transform:scale(.78);margin:-3px -6px -2px}
 .jqs .wc{all:unset;cursor:pointer;box-sizing:border-box;background:var(--in);border:1px solid var(--ln);border-radius:18px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .jqs .wc:hover{border-color:#c9c4da}.jqs .wc.sel{border:2px solid var(--ac);padding:11px 9px}
-.jqs .ring{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(var(--gd) var(--p),#eee9f6 0)}
-.jqs .ring span{width:50px;height:50px;border-radius:50%;background:var(--in);display:flex;align-items:center;justify-content:center;font:800 13.5px/1 ${F};padding-top:1px;box-sizing:border-box}
+@property --p{syntax:'<percentage>';inherits:false;initial-value:0%}
+.jqs .ring{--rc:#d24a4a;--rt:#eee9f6;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(var(--rc) var(--p),var(--rt) 0);transition:--p .7s cubic-bezier(.3,.8,.3,1)}
+.jqs .r-t{--rc:#3b6fd8}.jqs .r-h{--rc:#2f9e5a}.jqs .r-d{--rc:#d24a4a}
+.jqs .ring>span{width:50px;height:50px;border-radius:50%;background:var(--in);display:flex;align-items:center;justify-content:center;font:800 13.5px/1 ${F};padding:0;box-sizing:border-box}
 .jqs .wn{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px}.jqs .wn .jic{width:20px;height:20px;border-radius:6px;font-size:10.5px}
-.jqs .A{grid-template-columns:minmax(0,1fr) 340px}.jqs .B{grid-template-columns:minmax(0,1fr) 320px}
+.jqs .A{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.jqs .B{grid-template-columns:minmax(0,1fr) 320px}
 .jqs .drh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.jqs .drh h3{margin:0;font-size:18px;line-height:26px;display:inline-flex;align-items:center;gap:8px}.jqs .meta{color:var(--sub);font-size:13px;line-height:20px}
 .jqs .seg{display:flex;gap:4px;margin:12px 0 18px}.jqs .seg i{flex:1;height:8px;border-radius:9px;background:#ebe8f2}.jqs .seg i.ok{background:var(--ok)}.jqs .seg i.now{background:var(--ac)}
-.jqs .st{position:relative;padding-left:34px}
-.jqs .sp{position:relative;padding:0 0 18px}.jqs .sp:before{content:"";position:absolute;left:-23px;top:26px;bottom:0;width:2px;background:#e3dff0}.jqs .sp:last-child:before{display:none}
-.jqs .sp .dot{position:absolute;left:-34px;top:0;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:800 11.5px/1 ${F};padding-top:1.5px;box-sizing:border-box;background:#efedf3;color:#8a86a0}
-.jqs .sp.ok .dot{background:var(--ok);color:#fff}.jqs .sp.now .dot{background:var(--ac);color:#fff;box-shadow:0 0 0 5px #dfe6ff}
-.jqs .sp h4{margin:0 0 4px;font-size:15px;line-height:22px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:24px}
-.jqs .sp p{margin:0;color:var(--sub);font-size:13px;line-height:20px;word-break:keep-all}
+.jqs .car{margin-top:2px}
+.jqs .cnav{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.jqs .cav{all:unset;cursor:pointer;flex:none;width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;background:var(--in);border:1px solid var(--ln);color:var(--tx);box-shadow:0 6px 16px -10px rgba(40,30,80,.5);transition:background .2s,transform .15s,opacity .2s}
+.jqs .cav:hover:not(:disabled){background:#1d1a2b;color:#fff;border-color:#1d1a2b}.jqs .cav:active:not(:disabled){transform:scale(.92)}.jqs .cav:disabled{opacity:.35;cursor:default;box-shadow:none}
+.jqs .cav:focus-visible,.jqs .cd:focus-visible,.jqs .cbn:focus-visible,.jqs .mat:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.jqs .cdots{flex:1;min-width:0;display:flex;gap:6px;justify-content:center;overflow-x:auto;scrollbar-width:none;padding:4px 2px}.jqs .cdots::-webkit-scrollbar{display:none}
+.jqs .cd{all:unset;cursor:pointer;flex:none;width:34px;height:34px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding-top:1.5px;font:800 13px/1 ${F};background:#efedf3;color:#8a86a0;transition:background .25s,color .25s,box-shadow .25s,transform .25s}
+.jqs .cd svg{margin-top:-1.5px}
+.jqs .cd.ok{background:#e6f6ea;color:#2b7a3b}.jqs .cd.now{background:#e7edff;color:#3b5bdb}
+.jqs .cd:hover{transform:translateY(-1px)}
+.jqs .cd.on{background:#1d1a2b;color:#fff;box-shadow:0 0 0 3px var(--in),0 0 0 5px #1d1a2b}.jqs .cd.on.ok{background:var(--ok);box-shadow:0 0 0 3px var(--in),0 0 0 5px var(--ok)}.jqs .cd.on.now{background:var(--ac);box-shadow:0 0 0 3px var(--in),0 0 0 5px var(--ac)}
+.jqs .cvp{overflow:hidden;overflow:clip;touch-action:pan-y;transition:height .45s cubic-bezier(.22,.8,.24,1);border-radius:18px}
+.jqs .ctr{display:flex;align-items:flex-start;transition:transform .5s cubic-bezier(.22,.8,.24,1);will-change:transform}
+.jqs .qsl{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:0 2px 2px;container-type:inline-size;opacity:.25;transition:opacity .5s}.jqs .qsl.qon{opacity:1}
+.jqs .slh{display:flex;align-items:flex-start;gap:14px;margin:0 0 14px}
+.jqs .bn{flex:none;width:48px;height:48px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:1px 0;font:800 21px/1 ${F};background:#efedf3;color:#8a86a0}
+.jqs .qsl.ok .bn{background:var(--ok);color:#fff}.jqs .qsl.now .bn{background:var(--ac);color:#fff;box-shadow:0 8px 20px -10px var(--ac)}
+.jqs .slt{min-width:0;flex:1}
+.jqs .slh h4{margin:0 0 4px;font-size:22px;line-height:30px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:48px;letter-spacing:-.01em}.jqs .slh h4 .sn{font-weight:800}
+.jqs .slh p{margin:0;color:var(--sub);font-size:14.5px;line-height:23px;word-break:keep-all}
+.jqs .qsl .box{margin-top:0;border-radius:18px;padding:16px 18px;font-size:14.5px;line-height:22px}
+.jqs .qsl .box.hm{grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:20px}
+.jqs .qsl .box.hr .bxm{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.jqs .qsl .mi{width:34px;height:34px;border-radius:10px}.jqs .qsl .mh{padding:10px 0}.jqs .qsl .ms{font-size:13px}.jqs .qsl .mq{font-size:14px}
+.jqs .qsl .ck{width:26px;height:26px;border-radius:8px}.jqs .qsl .ck0{width:26px}
+.jqs .qsl .qq,.jqs .qsl .wp{padding:4px 0 12px}.jqs .qsl .sw{font-size:13.5px;line-height:21px}.jqs .qsl .tip{font-size:13.5px;line-height:21px;padding:11px 14px}.jqs .qsl .nts{font-size:13px;line-height:20px}
+.jqs .qsl .go{height:42px;padding:1.5px 22px 0;font-size:14.5px;margin-top:14px}
+.jqs .qsl .qm figcaption{font-size:12.5px;line-height:18px}
+.jqs .cbot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.jqs .cbn{all:unset;cursor:pointer;height:36px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:1.5px 16px 0;border-radius:999px;font:700 13.5px/1 ${F};white-space:nowrap;background:#f1eff6;color:var(--tx);transition:background .2s,opacity .2s}
+.jqs .cbn:hover:not(:disabled){background:#e4e0ee}.jqs .cbn:disabled{opacity:.35;cursor:default}
+.jqs .cpos{font-size:13px;color:var(--sub);font-weight:700}.jqs .cpos b{color:var(--tx);font-size:15px}
+@container (max-width:620px){.jqs .qsl .box.hm{grid-template-columns:1fr}.jqs .qsl .box.hm .bxm{display:grid;grid-template-columns:1fr;max-width:420px}.jqs .qsl .box.hr .bxm{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}}
+.jqs .mnn{display:inline-flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.jqs .p-mb{height:18px;padding:1.5px 6px 0;font-size:10.5px;border-radius:6px;background:#e3f4f4;color:#16767a}
+.jqs .hw-r{border-top:1px solid var(--ln)}
+.jqs .hw-r .mat{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:13.5px;line-height:20px;border-top:0;border-radius:10px;transition:background .2s}
+.jqs .hw-r .mat:hover{background:rgba(120,110,160,.07)}
+.jqs .hw-r .q{margin-left:auto;font-weight:800;white-space:nowrap}.jqs .hw-r .q small{color:var(--sub);font-weight:600}
+.jqs .hw-r .stg{margin-left:auto;color:var(--sub);font-size:11.5px;font-weight:600;word-break:keep-all;line-height:15px;text-align:right}.jqs .hw-r .stg+.q{margin-left:6px}
+.jqs .hw-r .har{flex:none;width:14px;height:14px;position:relative}.jqs .hw-r .har:before{content:"";position:absolute;left:3px;top:2px;width:6px;height:6px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .3s}
+.jqs .hw-r.op .har:before{transform:translateY(3px) rotate(-135deg)}
+.jqs .hx-w{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s cubic-bezier(.3,.8,.3,1)}.jqs .hw-r.op .hx-w{grid-template-rows:1fr}
+.jqs .hx-i{overflow:hidden;min-height:0}.jqs .hw-r.op .hx-i{padding:0 0 8px 38px}
+.jqs .hl{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:3px 0;font-size:12.5px;line-height:19px;color:var(--sub)}.jqs .hl b{color:var(--tx)}
+.jqs .hl .hx{font-size:11.5px;font-weight:700}.jqs .hl .hp{color:#7a5a00;font-weight:700}.jqs .hl .hp:before{content:"— ";color:var(--sub);font-weight:400}.jqs .hl .ht{word-break:keep-all}
 .jqs .box{margin-top:8px;background:var(--in);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;font-size:13px;line-height:20px}
 .jqs .box.hm{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;align-items:start}.jqs .bxt{min-width:0}
 .jqs .bxm{display:flex;flex-direction:column;gap:10px;padding:2px 0}
@@ -482,7 +640,7 @@
 .jqs .mtot{margin-bottom:14px}.jqs .mtot h3 small{font-size:12px;color:var(--sub);font-weight:600;margin-left:6px}
 .jqs .cur{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
 .jqs .cu{display:inline-flex;align-items:center;gap:10px;min-height:36px;box-sizing:border-box;padding:1.5px 14px 0;border-radius:12px;background:#fff4d6;color:#7a5a00;font-size:13px}.jqs .cu b{font-size:15px;color:#5c4300}
-.jqs .tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:20px}
+.jqs .tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:20px;align-items:start}
 .jqs .mtot .row small{color:var(--sub);font-size:11.5px;font-weight:600;min-width:0;word-break:keep-all;line-height:15px}
 .jqs .lg{font-size:12px;line-height:18px;color:var(--sub);margin-top:8px;word-break:keep-all}
 .jqs .mlist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));align-items:start}
@@ -504,13 +662,21 @@
 .jqs .c{all:unset;cursor:pointer;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font:800 12px/1 ${F};padding-top:0;box-sizing:border-box;background:#f1eff6;color:#b3afc4}
 .jqs .c.ok{background:var(--ok);color:#fff}.jqs .c.now{background:var(--ac);color:#fff}.jqs .c:hover{outline:2px solid #c9c4da}
 .jqs .legend{font-size:12.5px;line-height:20px;color:var(--sub);margin:10px 0 0;word-break:keep-all}
-@media(prefers-reduced-motion:reduce){.jqs .vw .ind,.jqs .vw button,.jqs .ck,.jqs .ck path,.jqs .qml img{transition:none}.jqs .qml .pu,.jqs .qmap.ld{animation:none}}
+@media(prefers-reduced-motion:reduce){.jqs .ctr,.jqs .cvp,.jqs .qsl,.jqs .ring,.jqs .hx-w,.jqs .hw-r .har:before,.jqs .cd,.jqs .vw .ind,.jqs .vw button,.jqs .ck,.jqs .ck path,.jqs .qml img{transition:none}.jqs .qml .pu,.jqs .qmap.ld{animation:none}}
 @media(max-width:900px){.jqs .A,.jqs .B{grid-template-columns:1fr}.jqs h1{font-size:32px}}
 @media(max-width:640px){.jqs .box.hm,.jqs .card.in.hm{grid-template-columns:1fr}.jqs .bxm,.jqs .box.hr .bxm{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.jqs .card.in .im{max-width:200px}.jqs .ms{flex-basis:100%}}
-@media(max-width:520px){.jqs{padding-left:12px;padding-right:12px}.jqs .card{padding:14px}.jqs .cards{grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}.jqs .st{padding-left:28px}.jqs .sp .dot{left:-30px}.jqs .sp:before{left:-19px}.jqs .box{padding:8px 9px}.jqs .mt,.jqs .mh{gap:0 7px}.jqs .mi{width:24px;height:24px;border-radius:7px}.jqs .ar{display:none}.jqs .mw{padding-left:0}.jqs .vw{display:flex}.jqs .vw button{flex:1;padding:1.5px 8px 0}.jqs .mpw{grid-template-columns:1fr 1fr}.jqs .tl{grid-template-columns:1fr}}
+@media(max-width:520px){.jqs{padding-left:12px;padding-right:12px}.jqs .card{padding:14px}.jqs .cards{grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}.jqs .box{padding:8px 9px}.jqs .mt,.jqs .mh{gap:0 7px}.jqs .mi{width:24px;height:24px;border-radius:7px}.jqs .ar{display:none}.jqs .mw{padding-left:0}.jqs .vw{display:flex}.jqs .vw button{flex:1;padding:1.5px 8px 0}.jqs .mpw{grid-template-columns:1fr 1fr}.jqs .tl{grid-template-columns:1fr}
+.jqs .cnav{gap:6px}.jqs .cav{width:38px;height:38px}.jqs .cd{width:30px;height:30px;font-size:12px;padding-top:0}.jqs .cdots{justify-content:flex-start;gap:5px}
+.jqs .slh{gap:10px;margin-bottom:12px}.jqs .bn{width:40px;height:40px;border-radius:13px;font-size:18px;padding:.5px 0 0}.jqs .slh h4{font-size:18px;line-height:26px;min-height:40px}.jqs .slh p{font-size:13.5px;line-height:21px}
+.jqs .qsl .box{padding:12px 12px;font-size:13.5px;line-height:21px}.jqs .qsl .mi{width:28px;height:28px;border-radius:8px}.jqs .qsl .mh{padding:8px 0}.jqs .qsl .go{height:40px;padding:1.5px 18px 0}.jqs .hw-r.op .hx-i{padding-left:34px}}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .jqs-host{--card:rgba(32,30,42,.88);--ln:rgba(255,255,255,.09);--tx:#eceaf3;--sub:#a09cb0;--in:#25232f}
 :root:not([data-theme="light"]) .jqs .tab.on,:root:not([data-theme="light"]) .jqs .go,:root:not([data-theme="light"]) .jqs .vw .ind{background:#eceaf3;color:#1d1a2b}:root:not([data-theme="light"]) .jqs .vw button.on{color:#1d1a2b}
-:root:not([data-theme="light"]) .jqs .xy,:root:not([data-theme="light"]) .jqs .more,:root:not([data-theme="light"]) .jqs .c,:root:not([data-theme="light"]) .jqs .seg i,:root:not([data-theme="light"]) .jqs .sp .dot{background:#34313f}
+:root:not([data-theme="light"]) .jqs .xy,:root:not([data-theme="light"]) .jqs .more,:root:not([data-theme="light"]) .jqs .c,:root:not([data-theme="light"]) .jqs .seg i,:root:not([data-theme="light"]) .jqs .cd,:root:not([data-theme="light"]) .jqs .bn,:root:not([data-theme="light"]) .jqs .cbn{background:#34313f}
+:root:not([data-theme="light"]) .jqs .cd.ok{background:#1f3a29;color:#7fd296}:root:not([data-theme="light"]) .jqs .cd.now{background:#26304f;color:#9db4ff}
+:root:not([data-theme="light"]) .jqs .cd.on{background:#eceaf3;color:#1d1a2b;box-shadow:0 0 0 3px var(--in),0 0 0 5px #eceaf3}:root:not([data-theme="light"]) .jqs .cd.on.ok{background:var(--ok);color:#fff;box-shadow:0 0 0 3px var(--in),0 0 0 5px var(--ok)}:root:not([data-theme="light"]) .jqs .cd.on.now{background:var(--ac);color:#fff;box-shadow:0 0 0 3px var(--in),0 0 0 5px var(--ac)}
+:root:not([data-theme="light"]) .jqs .cav:hover:not(:disabled){background:#eceaf3;color:#1d1a2b;border-color:#eceaf3}:root:not([data-theme="light"]) .jqs .cbn:hover:not(:disabled){background:#403c4e}
+:root:not([data-theme="light"]) .jqs .ring{--rt:#34313f}:root:not([data-theme="light"]) .jqs .r-t{--rc:#5b8cf0}:root:not([data-theme="light"]) .jqs .r-h{--rc:#43b871}:root:not([data-theme="light"]) .jqs .r-d{--rc:#e46262}
+:root:not([data-theme="light"]) .jqs .p-mb{background:#173b3d;color:#7fd6d8}:root:not([data-theme="light"]) .jqs .hl .hp{color:#f0d79a}:root:not([data-theme="light"]) .jqs .hw-r .mat:hover{background:rgba(255,255,255,.05)}
 :root:not([data-theme="light"]) .jqs .ck{border-color:#55506a}:root:not([data-theme="light"]) .jqs .ck.on{border-color:#1fae6e}
 :root:not([data-theme="light"]) .jqs .mpb{background:#3d2c1c;color:#f3b77a}:root:not([data-theme="light"]) .jqs .mpb.on{background:#34313f;color:var(--sub)}
 :root:not([data-theme="light"]) .jqs .cu{background:#3a3120;color:#f0d79a}:root:not([data-theme="light"]) .jqs .cu b{color:#ffe6a8}
@@ -522,11 +688,14 @@
     if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); }
     el.innerHTML = '<div class="jb-in jqs-root"></div>'; root = el.firstChild;
     root.addEventListener('click', onClick);
+    root.addEventListener('touchstart', onTS, { passive: true }); root.addEventListener('touchmove', onTM, { passive: true });
+    root.addEventListener('touchend', onTE); root.addEventListener('touchcancel', () => { swipe = null; const c = root && root.querySelector('.car'); if (c) carGo(+c.dataset.i); });
+    addEventListener('keydown', onKey);
     addEventListener('resize', onResize);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(onResize);
     draw();
     data().then(() => { draw(); pull(); }).catch(e => { root.innerHTML = `<div class="jqs"><div class="card"><div class="src none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
   }
-  function unmount() { if (saveT) { clearTimeout(saveT); push(); } clearTimeout(ckT); removeEventListener('resize', onResize); host = null; root = null; }
+  function unmount() { if (saveT) { clearTimeout(saveT); push(); } clearTimeout(ckT); removeEventListener('resize', onResize); removeEventListener('keydown', onKey); if (carRO) { carRO.disconnect(); carRO = null; } shown = null; host = null; root = null; }
   window.JamQuest = { mount, unmount };
 })();
