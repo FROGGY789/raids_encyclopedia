@@ -564,7 +564,8 @@ dialog.rv.rvc .lv-sum>.sq-head{display:none}
 .rv article.duty.sqn .sqc-in{position:absolute;left:14px;top:12px;bottom:13px;right:104px;z-index:1;display:flex;flex-direction:column;align-items:flex-start;min-width:0;text-align:left}
 .rv article.duty.sqn .sqc-in .badge{background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28);max-width:100%}
 .rv article.duty.sqn .sqn-ban .sqc-in h4{position:static!important;margin:auto 0 4px!important;max-width:100%;font-size:15px!important}
-.rv article.duty.sqn .sqc-mt{font-size:11px;font-weight:700;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums}
+.rv article.duty.sqn .sqc-mem{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:20px;line-height:20px;padding:1px 9px 0;margin:0 0 4px;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;font-size:11px;font-weight:800;white-space:nowrap;word-break:keep-all;max-width:100%;overflow:hidden;text-overflow:ellipsis}@media(max-resolution:.85dppx){.sqc-mem{padding-top:0}}
+.sqc-mt{font-size:11px;font-weight:700;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums}
 .rv article.duty.sqn .sqc-rg{position:absolute;right:14px;top:50%;width:80px;height:80px;margin-top:-40px;z-index:1;color:#fff}
 .rv article.duty.sqn .sqc-rg svg{display:block;width:80px;height:80px}
 .rv article.duty.sqn .sqc-rg circle{fill:none;stroke-width:7}
