@@ -313,10 +313,13 @@
         const l = L[i], zk = l[0]; if (!z) return;
         const ar = HU.AR[l[1]], P = (z.m || []).filter(m => m[0] === t[0]).sort((a, b) => (b[4] || 0) - (a[4] || 0));
         if (seen[zk]) { if (ar && !seen[zk].ar.includes(ar)) seen[zk].ar.push(ar); return; }
-        seen[zk] = { ar: ar ? [ar] : [] }; parts.push({ z, P, zk });
+        // 소지역이 따로 지역(던전 등)이면 그 이름 — 자리 기록이 없을 때 「던전 안에서만」 안내
+        seen[zk] = { ar: ar ? [ar] : [] }; parts.push({ z, P, zk, dg: l[1] !== zk && HZ[l[1]] ? l[1] : 0 });
       });
-      el.innerHTML = parts.map(({ z, P, zk }) => {
+      const pinned = new Set(parts.filter(p => p.P.length).map(p => p.zk));
+      el.innerHTML = parts.filter(p => p.P.length || !p.dg || !pinned.has(p.dg)).map(({ z, P, zk, dg }) => {
         const ar = seen[zk].ar.join(' · '), lv = P.length ? [...new Set(P.map(m => m[3]).filter(Boolean))].join(', ') : '';
+        if (!P.length && dg) return `<div class="hmz"><div class="tip">던전 「<b>${esc(HZ[dg].ko)}</b>」 안에서만 나와요${t[5] ? ` · Lv${esc(t[5])}` : ''}</div></div>`;
         const head = `<div class="tip"><b>${esc(HZ[zk].ko)}</b>${ar ? ` · ${esc(ar)}` : ''}${lv ? ` · Lv${esc(lv)}` : ''}<br>${P.length ? `자리 ${P.length}곳 · ${P.slice(0, 5).map(m => `X ${fmtC(m[1])} Y ${fmtC(m[2])}`).join(' · ')}${P.length > 5 ? ' …' : ''}` : '정확한 자리 기록은 아직 없어요'}</div>`;
         return `<div class="hmz">${P.length ? mapMulti(z, P, t[1]) : ''}${head}</div>`;
       }).join('') || '<div class="tip">자리 기록이 없어요.</div>';

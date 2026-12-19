@@ -257,6 +257,9 @@ if WRITE:
                         zs = {l[0] for l in t[4]} | {l[1] for l in t[4] if l[1] in ZONES}
                         L = [n for z in zs for r in ZF.get(z, {}).get('m', []) if r[0] == t[0] for n in lvnums(r[3])]
                         v = (str(L[0]) if min(L) == max(L) else '%d-%d' % (min(L), max(L))) if L else (LV.get(t[0], '') if len(MZ.get(t[0], [])) == 1 else '')
+                        if not v:  # 자리 없는 마물: 지역 파일의 o(레벨) 에서
+                            L = [n for z in zs for o in ZF.get(z, {}).get('o', []) if o[0] == t[0] for n in lvnums(o[1])]
+                            if L: v = str(L[0]) if min(L) == max(L) else '%d-%d' % (min(L), max(L))
                         if v: t[5] = v; ch += 1
                     zs = {l[0] for l in t[4]}
                     for l in list(t[4]):
