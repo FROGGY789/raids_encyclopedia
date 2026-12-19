@@ -5,6 +5,13 @@
  *   계산: 레벨 100 식 (MAIN 440 · SUB 420 · DIV 2780) — 아래 CORE (node 로 불러 검증할 수 있게 module.exports 도 함)
  *   저장: 로그인 + gear.save 면 계정(/api/gear · 본인 것만), 아니면 이 브라우저(localStorage 'jamkeon.gear')
  *   권한: gear(입구) · gear.calc(표 편집) · gear.bis(BiS 주소 불러오기) · gear.save(계정 저장)
+ *   기대값: 한 방(r.dmg) × (속도 0 GCD ÷ 지금 GCD) = r.score (추정) — 세트 카드 · A−B · 「이것부터」 · 계산표가 이 값을 씀
+ *   반지 두 칸은 묶음으로 비교(alignRings) · 유일 반지는 두 칸에 같이 못 낌 · 내 장비 덮어쓰기는 알림의 「되돌리기」로 한 벌 되돌림
+ *   세트 묶음: BiS · 진행용(진행용 · 1주차) · 절(절마다) · 파생 던전 — 절 · 파생 던전 세트는 레벨 · 아이템 레벨 동기화로 계산(set.lv · set.sy)
+ *     내 장비는 목표(비교 대상) 세트의 동기화 조건으로 같이 계산 · 세트 키는 원본 번호(s.id)로 고정
+ *   내 장비 여러 벌: 직업마다 3벌까지(S.my[직업] = [{ n, it, f }] · 지금 고른 벌 S.mi) — 키 'm0'~'m2' 로 A/B · 비교 칩에 들어감
+ *     옛 저장 모양(S.my[직업] = { it, f })은 읽을 때 한 벌짜리 목록으로 바꿈 · 서버(/api/gear)도 두 모양을 다 받음
+ *   공유 주소: 내 장비 한 벌을 주소 뒤(?gear=…)에 담아 보냄 — 서버에 저장하지 않음 · 받은 사람은 「직업」을 열면 B 로 비교
  */
 (() => {
   'use strict';
@@ -18,59 +25,120 @@
       for (const m of D.materia.m) { M[m.k] = m; MI[m.i] = m; }
       for (const f of D.food.f) F[f.i] = f;
       for (const j of D.jobs.j) J[j.a] = j;
+      // 레벨별 상수 (C.lv[레벨] = { MAIN, SUB, DIV, apT, ap }) · 없으면 레벨 100 (C 그대로)
+      const LV = C.lv || {};
+      const LC = lv => (lv && LV[lv]) ? Object.assign({}, C, LV[lv], { lv }) : C;
+      // 상시 가속은 레벨에 따라 다를 수 있음 (job.hl[레벨] — 예: 몽크는 레벨 76 특성 전까지 15%) · 없으면 job.hs
+      const hsOf = (job, L) => (job.hl && L && L.lv && job.hl[L.lv] != null) ? job.hl[L.lv] : (job.hs || 0);
+      // 아이템 레벨 동기화 상한 (D.items.sc[동기화 아이템 레벨][칸 번호:BaseParamModifier] = { 능력치: 상한 })
+      const SCT = D.items.sc || {};
+      const SLOTN = { oh: 2, hd: 3, bd: 4, hn: 5, lg: 7, ft: 8, ea: 9, nk: 10, wr: 11, rg: 12 };
+      const slotN = x => x.s === 'wp' ? (x.h2 ? 13 : 1) : SLOTN[x.s];
+      const isSynced = (x, cx) => !!(cx && cx.sy && (x.l > cx.sy || (x.e || 100) > (cx.lv || 100)));
+      const syncCap = (x, cx) => { const t = SCT[cx.sy]; return (t && t[slotN(x) + ':' + (x.bm || 0)]) || null; };
       const cap = (x, k) => x ? (typeof x.cp === 'number' ? x.cp : (x.cp && x.cp[k]) || 0) : 0;
-      const critRate = c => fl(200 * (c - C.SUB) / C.DIV + 50) / 1000;
-      const critMult = c => (1400 + fl(200 * (c - C.SUB) / C.DIV)) / 1000;
-      const dhRate = d => fl(550 * (d - C.SUB) / C.DIV) / 1000;
-      const autoDh = d => fl(140 * (d - C.SUB) / C.DIV) / 1000;
-      const detMult = d => (1000 + fl(140 * (d - C.MAIN) / C.DIV)) / 1000;
-      const tenMult = t => (1000 + fl(112 * (t - C.SUB) / C.DIV)) / 1000;
-      const gcd = (spd, hs) => fl(fl(fl((1000 - fl(130 * (spd - C.SUB) / C.DIV)) * 2500 / 1000) * (100 - (hs || 0)) / 100) / 10) / 100;
-      const wdMult = (job, wd) => fl(C.MAIN * job.mod[job.ms] / 1000 + wd) / 100;
-      const apMult = (job, ap) => (Math.trunc((job.r === 't' ? C.apT : C.ap) * (ap - C.MAIN) / C.MAIN) + 100) / 100;
+      const critRate = (c, L) => { L = L || C; return fl(200 * (c - L.SUB) / L.DIV + 50) / 1000; };
+      const critMult = (c, L) => { L = L || C; return (1400 + fl(200 * (c - L.SUB) / L.DIV)) / 1000; };
+      const dhRate = (d, L) => { L = L || C; return fl(550 * (d - L.SUB) / L.DIV) / 1000; };
+      const autoDh = (d, L) => { L = L || C; return fl(140 * (d - L.SUB) / L.DIV) / 1000; };
+      const detMult = (d, L) => { L = L || C; return (1000 + fl(140 * (d - L.MAIN) / L.DIV)) / 1000; };
+      const tenMult = (t, L) => { L = L || C; return (1000 + fl(112 * (t - L.SUB) / L.DIV)) / 1000; };
+      const gcd = (spd, hs, L) => { L = L || C; return fl(fl(fl((1000 - fl(130 * (spd - L.SUB) / L.DIV)) * 2500 / 1000) * (100 - (hs || 0)) / 100) / 10) / 100; };
+      const wdMult = (job, wd, L) => { L = L || C; return fl(L.MAIN * job.mod[job.ms] / 1000 + wd) / 100; };
+      const apMult = (job, ap, L) => { L = L || C; return (Math.trunc((job.r === 't' ? L.apT : L.ap) * (ap - L.MAIN) / L.MAIN) + 100) / 100; };
       // 다음 GCD 계단까지 더 필요한 속도
-      const nextTier = (spd, hs) => { const g = gcd(spd, hs); for (let d = 1; d <= 600; d++) if (gcd(spd + d, hs) < g) return d; return 0; };
-      // 세트 = { it:{ 부위:{ i, m:['crt12',...], rs:{crt..} } }, f:음식 번호 } · o = { race:{str..}, pb }
+      const nextTier = (spd, hs, L) => { const g = gcd(spd, hs, L); for (let d = 1; d <= 600; d++) if (gcd(spd + d, hs, L) < g) return d; return 0; };
+      // 보조 능력치 계단: 다음 계단까지 더 필요한 값(next) · 지금 계단을 넘고 남는 값(over = 빼도 효과가 그대로인 점수)
+      //   계수는 각 식의 버림 단위(극대 200 · 직격 550 · 의지 140 · 불굴 112 · 신앙 150) · 속도는 GCD 계단
+      const TIERC = { crt: 200, dh: 550, det: 140, ten: 112, pie: 150 };
+      function tier(job, k, v, L) {
+        L = L || C;
+        const f = k === job.sp ? (x => gcd(x, hsOf(job, L), L)) : TIERC[k] ? (x => fl(TIERC[k] * (x - ((k === 'det' || k === 'pie') ? L.MAIN : L.SUB)) / L.DIV)) : null;
+        if (!f) return null;
+        const f0 = f(v); let next = 0, over = 0;
+        for (let d = 1; d <= 800; d++) if (f(v + d) !== f0) { next = d; break; }
+        for (let d = 1; d <= 800 && v - d >= 0; d++) { if (f(v - d) !== f0) break; over = d; }
+        return { next, over };
+      }
+      // 세트·조건의 동기화: { lv: 레벨, sy: 아이템 레벨 } — 없으면 레벨 100 · 동기화 없음
+      const ctxOf = s => (s && (s.lv || s.sy)) ? { lv: s.lv || 100, sy: s.sy || 0 } : null;
+      // 한 칸의 실제 능력치: 동기화되면 상한까지 깎이고 마테리아는 효과가 없음 (게임 규칙)
+      function slotStats(x, e, cx) {
+        const base = Object.assign({}, x.p);
+        if (e.rs) for (const k in e.rs) base[k] = (base[k] || 0) + (e.rs[k] | 0);
+        let wd = x.wd ? x.wd.slice() : null;
+        if (isSynced(x, cx)) {
+          const t = syncCap(x, cx) || {};
+          for (const k in base) if (t[k] != null) base[k] = Math.min(base[k], t[k]);
+          if (wd) wd = [t.wdP != null ? Math.min(wd[0], t.wdP) : wd[0], t.wdM != null ? Math.min(wd[1], t.wdM) : wd[1]];
+          return { base, wd, add: {}, waste: 0, sync: true };
+        }
+        const add = {};
+        for (const c of e.m || []) { const m = M[c]; if (m) add[m.p] = (add[m.p] || 0) + m.v; }
+        let w = 0; const real = {};
+        for (const k in add) { const r = Math.max(0, Math.min(add[k], cap(x, k) - (base[k] || 0))); w += add[k] - r; real[k] = r; }
+        return { base, wd, add: real, waste: w, sync: false };
+      }
+      // 세트 = { it:{ 부위:{ i, m:['crt12',...], rs:{crt..} } }, f:음식 번호, lv?, sy? } · o = { race:{str..}, pb, cx:{lv,sy} }
       function calc(job, set, o) {
         o = o || {};
+        const cx = o.cx !== undefined ? o.cx : ctxOf(set);
+        const L = LC(cx && cx.lv);
         const pb = o.pb != null ? o.pb : C.pb, race = o.race || {};
         const g = {}; for (const k of MAINK.concat(SUBK)) g[k] = 0;
-        let wd = 0, waste = 0, ilSum = 0, ilN = 0, two = false, hasOh = false; const wslot = {};
+        let wd = 0, waste = 0, ilSum = 0, ilN = 0, two = false, hasOh = false; const wslot = {}, sst = {}, synced = {};
         const it = (set && set.it) || {};
         for (const sl in it) {
           const e = it[sl]; const x = e && I[e.i]; if (!x) continue;
-          const base = Object.assign({}, x.p);
-          if (e.rs) for (const k in e.rs) base[k] = (base[k] || 0) + (e.rs[k] | 0);
-          for (const k in base) if (k in g) g[k] += base[k];
-          if (sl === 'wp') { wd = x.wd ? x.wd[job.wd === 'mag' ? 1 : 0] : 0; two = !!x.h2; }
+          const q = slotStats(x, e, cx);
+          for (const k in q.base) if (k in g) g[k] += q.base[k];
+          for (const k in q.add) g[k] += q.add[k];
+          if (sl === 'wp') { wd = q.wd ? q.wd[job.wd === 'mag' ? 1 : 0] : 0; two = !!x.h2; }
           if (sl === 'oh') hasOh = true;
-          ilSum += x.l; ilN++;
-          const add = {};
-          for (const c of e.m || []) { const m = M[c]; if (m) add[m.p] = (add[m.p] || 0) + m.v; }
-          let w = 0;
-          for (const k in add) { const real = Math.max(0, Math.min(add[k], cap(x, k) - (base[k] || 0))); w += add[k] - real; g[k] += real; }
-          waste += w; wslot[sl] = w;
+          const il = q.sync ? Math.min(x.l, cx.sy) : x.l;
+          ilSum += il; ilN++;
+          waste += q.waste; wslot[sl] = q.waste;
+          const tot = {}; for (const k of SUBK.concat(MAINK)) { const v = (q.base[k] || 0) + (q.add[k] || 0); if (v) tot[k] = v; }
+          sst[sl] = tot; if (q.sync) synced[sl] = 1;
         }
-        if (it.wp && I[it.wp.i] && two && !hasOh) { ilSum += I[it.wp.i].l; ilN++; } // 두손 무기는 방패 칸까지 셈
+        if (it.wp && I[it.wp.i] && two && !hasOh) { const x = I[it.wp.i]; ilSum += isSynced(x, cx) ? Math.min(x.l, cx.sy) : x.l; ilN++; } // 두손 무기는 방패 칸까지 셈
         const t = {};
-        for (const k in g) t[k] = MAINK.includes(k) ? fl(C.MAIN * (job.mod[k] || 0) / 100) + g[k] : (k === 'det' || k === 'pie') ? C.MAIN + g[k] : C.SUB + g[k];
+        for (const k in g) t[k] = MAINK.includes(k) ? fl(L.MAIN * (job.mod[k] || 0) / 100) + g[k] : (k === 'det' || k === 'pie') ? L.MAIN + g[k] : L.SUB + g[k];
+        // 음식: % 는 파티 보너스 전 (장비+기본) 값 기준. 활력은 파티 보너스를 먼저 곱한 뒤 음식 몫을 더함 (공개 계산 순서)
         const f = set && F[set.f]; const fb = {};
-        if (f) for (const e of f.e) { const hq = f.hq && e[3] != null; const pc = hq ? e[3] : e[1], mx = hq ? e[4] : e[2]; const b = Math.min(mx, fl(t[e[0]] * pc / 100)); t[e[0]] += b; fb[e[0]] = b; }
+        if (f) for (const e of f.e) { const hq = f.hq && e[3] != null; const pc = hq ? e[3] : e[1], mx = hq ? e[4] : e[2]; fb[e[0]] = Math.min(mx, fl(t[e[0]] * pc / 100)); }
+        const vit0 = t.vit;
+        for (const k in fb) t[k] += fb[k];
         const fin = Object.assign({}, t);
-        for (const k of [job.ms, 'vit']) fin[k] = fl((t[k] + (race[k] || 0)) * (1 + pb / 100));
+        fin[job.ms] = fl((t[job.ms] + (race[job.ms] || 0)) * (1 + pb / 100));
+        fin.vit = fl((vit0 + (race.vit || 0)) * (1 + pb / 100)) + (fb.vit || 0);
         const spd = t[job.sp];
         const r = {
-          st: fin, raw: t, food: fb, waste, wslot, wd,
+          st: fin, raw: t, food: fb, waste, wslot, sst, synced, wd, cx, lv: (cx && cx.lv) || 100,
           il: ilN ? Math.floor(ilSum / 12) : 0, ilN,
-          critRate: critRate(t.crt), critMult: critMult(t.crt), dhRate: dhRate(t.dh), autoDh: autoDh(t.dh), detMult: detMult(t.det), tenMult: tenMult(t.ten),
-          gcd: gcd(spd, job.hs), gcd25: gcd(spd, 0), next: nextTier(spd, job.hs), spd,
-          wdMult: wdMult(job, wd), apMult: apMult(job, fin[job.ms])
+          critRate: critRate(t.crt, L), critMult: critMult(t.crt, L), dhRate: dhRate(t.dh, L), autoDh: autoDh(t.dh, L), detMult: detMult(t.det, L), tenMult: tenMult(t.ten, L),
+          gcd: gcd(spd, hsOf(job, L), L), gcd25: gcd(spd, 0, L), next: nextTier(spd, hsOf(job, L), L), spd,
+          wdMult: wdMult(job, wd, L), apMult: apMult(job, fin[job.ms], L)
         };
-        // 기대 대미지(위력 100 한 방 · 비교용 상대값) — 속도는 넣지 않고 GCD 로 따로 봄
+        // 기대 대미지(위력 100 한 방 · 비교용 상대값)
         r.dmg = 100 * r.apMult * r.detMult * r.wdMult * (job.r === 't' ? r.tenMult : 1) * (job.tm || 1) * (1 + r.critRate * (r.critMult - 1)) * (1 + r.dhRate * 0.25);
+        // 속도 반영 점수(추정): 같은 시간에 GCD 를 몇 번 더 누르는지만 곱함 = 한 방 × (그 직업 속도 0 일 때 GCD ÷ 지금 GCD)
+        //   직업마다 실제 사이클(도트 · 버프 정렬 · 계단)은 넣지 않은 대략값 → 화면에 「추정」으로 밝힘
+        r.gcd0 = gcd(L.SUB, hsOf(job, L), L);
+        r.score = r.gcd > 0 ? r.dmg * r.gcd0 / r.gcd : r.dmg;
         return r;
       }
-      return { C, I, M, MI, F, J, cap, calc, gcd, nextTier, critRate, critMult, dhRate, autoDh, detMult, tenMult, wdMult, apMult };
+      // 반지 두 칸은 한 묶음: B 의 반지 1·2 를 바꿔 끼웠을 때 A 와 같은 칸이 더 많으면 바꾼 B 를 돌려줌 (비교용 · 원본은 그대로)
+      const sameE = (a, b) => (!a && !b) || !!(a && b && a.i === b.i && (a.m || []).join() === (b.m || []).join() && JSON.stringify(a.rs || {}) === JSON.stringify(b.rs || {}));
+      function alignRings(A, B) {
+        if (!A || !B || !B.it) return B;
+        const a = A.it || {}, b = B.it;
+        const now = (sameE(a.r1, b.r1) ? 1 : 0) + (sameE(a.r2, b.r2) ? 1 : 0), sw = (sameE(a.r1, b.r2) ? 1 : 0) + (sameE(a.r2, b.r1) ? 1 : 0);
+        if (sw <= now) return B;
+        const it = Object.assign({}, b); it.r1 = b.r2; it.r2 = b.r1; if (!it.r1) delete it.r1; if (!it.r2) delete it.r2;
+        return Object.assign({}, B, { it });
+      }
+      return { C, I, M, MI, F, J, LC, hsOf, cap, calc, ctxOf, isSynced, slotStats, gcd, nextTier, tier, critRate, critMult, dhRate, autoDh, detMult, tenMult, wdMult, apMult, sameE, alignRings };
     }
     return { mk, SUBK, MAINK };
   })();
@@ -87,6 +155,11 @@
   const fmt = n => Math.round(n).toLocaleString('ko-KR');
   const pct1 = v => (v * 100).toFixed(1) + '%';
   const sgn = (v, d) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(d == null ? 0 : d);
+  // 비율 차이(0.012 = +1.2%) — 0.05% 미만은 계산 오차 안쪽이라 「같음」
+  const SAMEP = 0.0005;
+  const pctT = v => Math.abs(v) < SAMEP ? '같음' : sgn(v * 100, Math.abs(v) < 0.01 ? 2 : 1) + '%';
+  const pctC = v => Math.abs(v) < SAMEP ? '' : v > 0 ? 'up' : 'dn';
+  const SCORE_TIP = '기대값 = 위력 100 한 방의 평균 대미지 × (속도 0 일 때 GCD ÷ 지금 GCD). 직업마다 다른 사이클 · 도트 · 버프 정렬은 넣지 않은 추정값입니다.';
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const can = k => !AU() || !window.JamAuth.ready ? 'w' : window.JamAuth.can(k);
   const vis = k => can(k) !== 'h';
@@ -99,31 +172,43 @@
   const SN = { crt: '극대화', dh: '직격', det: '의지력', sks: '기술 속도', sps: '마법 속도', ten: '불굴', pie: '신앙', str: '힘', dex: '민첩성', vit: '활력', int: '지능', mnd: '정신력' };
   const SS = { crt: '극대', dh: '직격', det: '의지', sks: '속도', sps: '속도', ten: '불굴', pie: '신앙' };
   const ROLE = [['t', '방어 역할(탱커)'], ['h', '회복 역할(힐러)'], ['m', '근거리 공격'], ['r', '원거리 물리 공격'], ['c', '마법 공격']];
-  const SRCN = { sv: '영식', tm: '석판 교환', ta: '석판 보강', cr: '제작', ca: '제작 보강', ex: '극 토벌전', ul: '절', rl: '유물 무기', al: '연합 레이드', fd: '특수 필드', nr: '일반 레이드', dg: '던전', dd: '딥던전' };
-  const SRCC = { sv: 'gold', ul: 'gold', ex: 'pri', al: 'pri', fd: 'pri', rl: 'pri', tm: 'sea', ta: 'sea', nr: 'sea', cr: 'ok', ca: 'ok', dg: '', dd: '' };
+  const SRCN = { sv: '영식', tm: '석판 교환', ta: '석판 보강', cr: '제작', ca: '제작 보강', ex: '극 토벌전', ul: '절', rl: '유물 무기', al: '연합 레이드', fd: '특수 필드', nr: '일반 레이드', dg: '던전', dd: '딥던전', vd: '파생 던전' };
+  const SRCC = { sv: 'gold', ul: 'gold', ex: 'pri', al: 'pri', fd: 'pri', rl: 'pri', vd: 'pri', tm: 'sea', ta: 'sea', nr: 'sea', cr: 'ok', ca: 'ok', dg: '', dd: '' };
   // 「얻기 쉬운 순」 대략 순서: 거래소에서 살 수 있는 제작 → 매주 모으는 석판 → 일반 레이드 → 보강 → 토벌전 · 필드 → 영식(층이 낮을수록) → 유물 → 절
-  const EASE = { cr: 1, tm: 2, nr: 3, ca: 4, ta: 5, ex: 6, al: 6, fd: 7, sv: 8, rl: 12, ul: 14, dg: 2, dd: 9 };
+  const EASE = { cr: 1, tm: 2, nr: 3, ca: 4, ta: 5, ex: 6, al: 6, fd: 7, vd: 7, sv: 8, rl: 12, ul: 14, dg: 2, dd: 9 };
   const ease = x => !x ? 99 : (EASE[x.src] || 10) + (x.src === 'sv' ? (x.f || 4) * 0.5 : 0);
 
   let D = null, dP = null, K = null, host = null, root = null, S = null, saveT = 0, toastT = 0, dlgId = 0, lecOpen = 0, busy = false;
 
   /* ---------- 저장 ---------- */
-  // S = { v:1, tab, step, job, b:{직업:세트 키}, cmp:{직업:[키]}, my:{직업:{it,f}}, imp:{직업:[세트]}, read:[강 번호], ord:'eff'|'easy', det:0|1, race:종족 번호, va:{직업:키}, vb:{직업:키} }
+  // S = { v:1, tab, step, job, b:{직업:세트 키}, cmp:{직업:[키]}, my:{직업:[{n,it,f}]}, mi:{직업:지금 벌}, imp:{직업:[세트]}, read:[강 번호], ord:'eff'|'easy', det:0|1, race:종족 번호,
+  //       va:{직업:키}, vb:{직업:키}, sg:{직업:묶음}, su:{직업:절 · 파생 던전 키}, wf:{직업:무기 거르개}, hs:같은 칸 숨기기, ce:비교 칩 모두 보기 }
   function load() {
     let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    return Object.assign({ v: 1, tab: 'wiz', step: 1, job: '', b: {}, cmp: {}, my: {}, imp: {}, read: [], ord: 'eff', det: 0, race: 0, va: {}, vb: {} }, j && j.v === 1 ? j : {});
+    const o = Object.assign({ v: 1, tab: 'wiz', step: 1, job: '', b: {}, cmp: {}, my: {}, mi: {}, imp: {}, read: [], ord: 'eff', det: 0, race: 0, va: {}, vb: {}, sg: {}, su: {}, wf: {}, hs: 1, ce: 0 }, j && j.v === 1 ? j : {});
+    for (const k of ['sg', 'su', 'mi', 'wf', 'my']) if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {};
+    for (const a in o.my) o.my[a] = normMy(o.my[a]);
+    return o;
   }
+  // 내 장비 저장 모양 맞추기: 옛 모양 { it, f } → [{ n:'내 장비 1', it, f }] · 3벌까지 · 이름 12자
+  const MYN = 3, MYL = 12;
+  function normMy(v) {
+    const L = Array.isArray(v) ? v : v && typeof v === 'object' && v.it ? [v] : [];
+    return L.filter(s => s && typeof s === 'object').slice(0, MYN).map((s, i) => ({ n: cleanN(s.n) || '내 장비 ' + (i + 1), it: s.it && typeof s.it === 'object' ? s.it : {}, f: +s.f || 0 }));
+  }
+  function cleanN(n) { return String(n == null ? '' : n).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, MYL); }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
     if (!sync()) return;
     clearTimeout(saveT); saveT = setTimeout(push, 1500);
   }
-  // 서버 모양 (워커가 모양 · 크기를 다시 검사): { my:{ 직업:{ it:{ 부위:{ i, m:[코드], rs? } }, f } }, read:[1..10] }
+  // 서버 모양 (워커가 모양 · 크기를 다시 검사): { my:{ 직업:[{ n:이름, it:{ 부위:{ i, m:[코드], rs? } }, f }] (3벌까지) }, read:[1..10] }
   function enc() {
     const my = {};
-    for (const a in S.my) { const s = S.my[a]; if (!s || !K.J[a]) continue; const it = {};
-      for (const sl in s.it || {}) { const e = s.it[sl]; if (!e || !K.I[e.i] || !SLN[sl]) continue; const o = { i: e.i, m: (e.m || []).filter(c => K.M[c]).slice(0, 5) }; if (e.rs) { o.rs = {}; for (const k in e.rs) if (CORE.SUBK.includes(k)) o.rs[k] = Math.max(0, Math.min(2000, e.rs[k] | 0)); } it[sl] = o; }
-      my[a] = { it, f: s.f && K.F[s.f] ? s.f : 0 }; }
+    for (const a in S.my) { if (!K.J[a]) continue;
+      my[a] = normMy(S.my[a]).map(s => { const it = {};
+        for (const sl in s.it || {}) { const e = s.it[sl]; if (!e || !K.I[e.i] || !SLN[sl]) continue; const o = { i: e.i, m: (e.m || []).filter(c => K.M[c]).slice(0, 5) }; /* 서버는 I~XII 를 받음 (절 · 동기화 세트의 옛 등급 마테리아) */ if (e.rs) { o.rs = {}; for (const k in e.rs) if (CORE.SUBK.includes(k)) o.rs[k] = Math.max(0, Math.min(2000, e.rs[k] | 0)); } it[sl] = o; }
+        return { n: s.n, it, f: s.f && K.F[s.f] ? s.f : 0 }; }); }
     return { my, read: S.read.filter(n => n >= 1 && n <= 10) };
   }
   const tok = () => { try { return (JSON.parse(localStorage.getItem('jamkeon.auth') || 'null') || {}).t || ''; } catch (e) { return ''; } };
@@ -139,7 +224,7 @@
     if (!sync()) { badge(); return; }
     call('GET', '/api/gear').then(o => {
       if (!o || !o.my) { badge(); return; }
-      for (const a in o.my) if (K.J[a]) S.my[a] = o.my[a]; // 서버에 있는 직업은 서버 것을 씀
+      for (const a in o.my) if (K.J[a]) { const L = normMy(o.my[a]); if (L.length) S.my[a] = L; } // 서버에 있는 직업은 서버 것을 씀 (옛 한 벌 모양도 읽음)
       for (const n of o.read || []) if (!S.read.includes(n)) S.read.push(n);
       try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
       draw(); badge();
@@ -164,46 +249,117 @@
   const cols = j => ['crt', 'dh', 'det', j.sp].concat(j.r === 't' ? ['ten'] : j.r === 'h' ? ['pie'] : []);
   const okFor = (x, a) => { const l = D.items.jc[x.c]; return !!(l && l.includes(a)); };
   const slotsOf = j => SL.filter(([s]) => s !== 'oh' || j.oh);
-  const sets = () => (D.bis.s[S.job] || []).map((s, i) => Object.assign({ key: 'b' + i }, s)).concat((S.imp[S.job] || []).map((s, i) => Object.assign({ key: 'i' + i, imp: 1 }, s)));
-  const mySet = () => { const m = S.my[S.job]; if (m && m.it) return m; return (S.my[S.job] = { it: {}, f: 0 }); };
-  const getSet = k => { if (k === 'my') return Object.assign({ key: 'my', n: '내 장비' }, mySet()); return sets().find(s => s.key === k) || null; };
-  const bKey = () => { const k = S.b[S.job]; return getSet(k) ? k : (sets()[0] || {}).key || ''; };
+  // 세트 키: 원본 번호(s.id)로 고정 → 목록 순서가 바뀌어도 저장한 목표가 다른 세트를 가리키지 않음
+  const sets = () => (D.bis.s[S.job] || []).map((s, i) => Object.assign({ key: s.id ? 'b:' + s.id : 'b' + i }, s)).concat((S.imp[S.job] || []).map((s, i) => Object.assign({ key: 'i' + i, imp: 1 }, s)));
+  // 묶음: bis · prog(진행용 · 1주차) · ult(절) · var(파생 던전) · imp(불러온 세트)
+  const GRPN = { bis: 'BiS', prog: '진행용', ult: '절', var: '파생 던전', imp: '불러온 세트' };
+  const grpOf = s => s.imp ? 'imp' : !s.k ? 'bis' : (s.k === 'prog' || s.k === 'w1') ? 'prog' : s.k === 'ult' ? 'ult' : s.k === 'var' ? 'var' : 'bis';
+  const gInfo = (g, k) => ((D.bis.g && D.bis.g[g]) || []).find(x => x.k === k) || null;
+  const subN = s => s.u ? ((gInfo(s.k, s.u) || {}).n || '') : '';
+  const cxTxt = c => c && (c.lv || c.sy) ? `Lv.${c.lv || 100}${c.sy ? ' · 아이템 레벨 ' + c.sy : ''}` : '';
+  const cxKey = c => c ? (c.lv || 100) + ':' + (c.sy || 0) : '100:0';
+  // 내 장비 여러 벌: myList() = 이 직업의 벌 목록 · myIdx() = 지금 고른 벌 · mySet() = 그 벌 (표 · 단계 3 이 고치는 것)
+  const myList = () => { let L = S.my[S.job]; if (!Array.isArray(L)) L = S.my[S.job] = normMy(L); if (!L.length) L.push({ n: '내 장비 1', it: {}, f: 0 }); return L; };
+  const myIdx = () => { const L = myList(); const i = S.mi[S.job] | 0; return i >= 0 && i < L.length ? i : 0; };
+  const mySet = () => { const s = myList()[myIdx()]; if (!s.it || typeof s.it !== 'object') s.it = {}; return s; };
+  const myKey = () => 'm' + myIdx();
+  const isMyK = k => k === 'my' || k === 'sh' || /^m\d$/.test(k || '');
+  const hasIt = s => !!(s && s.it && Object.keys(s.it).length);
+  // 받은 공유 장비(S.shared · 저장하지 않음) = 키 'sh'
+  const getSet = k => {
+    if (k === 'my') k = myKey();
+    if (/^m\d$/.test(k || '')) { const i = +k.slice(1), s = myList()[i]; return s ? Object.assign({}, s, { key: k, my: 1, n: s.n }) : null; }
+    if (k === 'sh') return shared && shared.job === S.job ? Object.assign({}, shared, { key: 'sh', my: 1 }) : null;
+    return sets().find(s => s.key === k) || null;
+  };
+  // 기본 목표 = 첫 진짜 BiS (진행용 · 제작 장비 세트는 기본으로 고르지 않음)
+  const bKey = () => { const k = S.b[S.job]; if (getSet(k)) return k; const L = sets(); return (L.find(s => !s.k) || L[0] || {}).key || ''; };
   const raceAdd = () => { const t = D.jobs.tr.find(x => x.id === S.race); return t || {}; };
-  const C = s => K.calc(job(), s, { race: raceAdd() });
+  // 계산: BiS 세트는 자기 동기화 조건으로, 내 장비 · 복사본(키 없음)은 ref(비교 대상)의 조건으로
+  const own = s => s && s.key && !isMyK(s.key) ? K.ctxOf(s) : undefined;
+  const cxFor = (s, ref) => { const c = own(s); if (c !== undefined) return c; const r = own(ref); return r === undefined ? null : r; };
+  const C = (s, ref) => K.calc(job(), s, { race: raceAdd(), cx: cxFor(s, ref) });
   const relicRs = id => { for (const a in D.bis.s) for (const s of D.bis.s[a]) for (const sl in s.it) if (s.it[sl].i === id && s.it[sl].rs) return Object.assign({}, s.it[sl].rs); return null; };
   const clone = s => JSON.parse(JSON.stringify({ it: s.it || {}, f: s.f || 0 }));
-  const sameE = (a, b) => (!a && !b) || (a && b && a.i === b.i && (a.m || []).join() === (b.m || []).join() && JSON.stringify(a.rs || {}) === JSON.stringify(b.rs || {}));
+  // 계산표 비교 열 · 나란히 보기에서 장비 이름 줄이기: 「그랜드 챔피언 치유사 머리보호구」 → 「그랜드 챔피언」 (부위는 줄 머리에 있음 · 전체 이름은 title)
+  const ROLEW = ['마술사', '치유사', '수호자', '유격대', '타격대', '공격대', '정찰대', '학살자', '마법사'];
+  const shortItem = x => { if (!x) return ''; if (x.s === 'wp' || x.s === 'oh') return x.n; const w = x.n.split(' '); return w.length >= 3 && ROLEW.includes(w[w.length - 2]) ? w.slice(0, -2).join(' ') : x.n; };
+  const sameE = (a, b) => K.sameE(a, b);
+  const al = (A, B) => K.alignRings(A, B); // 반지 두 칸은 한 묶음으로 맞춘 뒤 비교
   const shortN = s => s ? s.n : '';
-  function toast(t) { const el = root && root.querySelector('.jgr .toast'); if (!el) return; el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2400); }
+  // 알림. undo 를 주면 알림 안에 「되돌리기」 단추 (6초)
+  //   알림은 body 바로 아래 따로 둠 (페이지 틀의 흐림 효과 안에서는 position:fixed 가 화면이 아니라 틀에 붙어 화면 밖으로 나감)
+  let undoF = null, tw = null, shared = null;
+  function doUndo() { if (!undoF || !K) return; const f = undoF; undoF = null; f(); save(); draw(); toast('바로 전으로 되돌렸습니다.'); }
+  // undo = 되돌릴 때 부를 함수 (있으면 알림 안에 「되돌리기」)
+  function toast(t, undo) {
+    const el = tw && tw.querySelector('.toast'); if (!el) return;
+    undoF = typeof undo === 'function' ? undo : null;
+    el.innerHTML = esc(t) + (undo ? ' <button type="button" class="ub" data-a="undo">되돌리기</button>' : '');
+    el.classList.toggle('act', !!undo); el.classList.add('on'); clearTimeout(toastT);
+    toastT = setTimeout(() => { el.classList.remove('on', 'act'); }, undo ? 6000 : 2400);
+  }
+  // 내 장비를 통째로 바꾸기 전에 바로 전 한 벌을 보관 → 알림의 「되돌리기」
+  function replaceMy(next, msg) {
+    const a = S.job, i = myIdx(), L = myList(), old = JSON.parse(JSON.stringify(L[i]));
+    L[i] = Object.assign({ n: old.n }, next); save(); draw();
+    toast(msg, () => { const M = S.my[a]; if (Array.isArray(M) && M[i]) M[i] = old; S.job = a; S.mi[a] = i; });
+  }
+  // 벌 늘리기 · 복제 · 지우기 · 고르기
+  function myAct(a) {
+    const L = myList(), i = myIdx(), job0 = S.job;
+    if (a === 'mynew' || a === 'mydup') {
+      if (L.length >= MYN) { toast(`내 장비는 직업마다 ${MYN}벌까지입니다. 하나를 지운 뒤 더해 주세요.`); return; }
+      const src = L[i], n = a === 'mydup' ? cleanN(src.n + ' 복사') : '내 장비 ' + (L.length + 1);
+      L.push(a === 'mydup' ? Object.assign({ n }, clone(src)) : { n, it: {}, f: 0 }); S.mi[S.job] = L.length - 1; save(); draw();
+      toast(a === 'mydup' ? `「${src.n}」 벌을 복제했습니다. 이 벌을 고쳐도 원래 벌은 그대로입니다.` : '새 벌을 만들었습니다. 장비를 넣어 주세요.');
+      return;
+    }
+    if (a === 'mydel') {
+      if (L.length <= 1) { replaceMy({ it: {}, f: 0 }, '내 장비를 모두 비웠습니다.'); return; }
+      const old = L.splice(i, 1)[0]; S.mi[S.job] = Math.max(0, i - 1);
+      for (const t of ['va', 'vb']) if (S[t][S.job] && /^m\d$/.test(S[t][S.job])) delete S[t][S.job];
+      S.cmp[S.job] = (S.cmp[S.job] || []).filter(k => !/^m\d$/.test(k));
+      save(); draw();
+      toast(`「${old.n}」 벌을 지웠습니다.`, () => { const M = S.my[job0]; if (Array.isArray(M) && M.length < MYN) { M.splice(i, 0, old); S.mi[job0] = i; } S.job = job0; });
+    }
+  }
 
   /* ---------- 조각 ---------- */
   const pl = (t, c, a) => `<span class="pl ${c || ''}"${a || ''}>${esc(t)}</span>`;
   const srcPl = x => x && x.src ? `<button type="button" class="pl ${SRCC[x.src] || ''} lk" data-src="${x.i}" title="어디서 얻나요">${esc(SRCN[x.src] || '기타')}${x.src === 'sv' && x.f ? ' ' + x.f + '층' : ''}</button>` : (x ? `<button type="button" class="pl lk" data-src="${x.i}">얻는 곳</button>` : '');
   const ico = (x, cls) => x && x.ic ? `<img class="${cls || 'ic'}" src="${ICO(x.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="${cls || 'ic'} no"></span>`;
   const matTxt = c => { const m = K.M[c]; return m ? SS[m.p] + ' +' + m.v : c; };
-  function itemOpts(j, sl, cur) {
-    const L = D.items.it.filter(x => x.s === ISL(sl) && okFor(x, j.a)).sort((a, b) => b.l - a.l || a.n.localeCompare(b.n, 'ko'));
-    return `<option value="0">— 비어 있음 —</option>` + L.map(x => `<option value="${x.i}"${cur === x.i ? ' selected' : ''}>${x.l} · ${esc(x.n)}</option>`).join('');
+  // 고를 수 있는 장비: 동기화 없는 조건 = 이번 단계(minIl 이상) · 동기화 조건 = 그 레벨에 낄 수 있는 장비 전부 (높은 것은 깎여서 계산)
+  const inCx = (x, cx) => !cx || !cx.sy ? x.l >= (D.items.minIl || 0) && !x.e : (x.e || 100) <= (cx.lv || 100);
+  function itemOpts(j, sl, cur, cx) {
+    const L = D.items.it.filter(x => x.s === ISL(sl) && okFor(x, j.a) && (inCx(x, cx) || x.i === cur)).sort((a, b) => b.l - a.l || a.n.localeCompare(b.n, 'ko'));
+    const oe = ISL(sl) === 'rg' ? (mySet().it[sl === 'r1' ? 'r2' : 'r1'] || {}) : {};
+    return `<option value="0">— 비어 있음 —</option>` + L.map(x => { const lock = x.u && oe.i === x.i && cur !== x.i; return `<option value="${x.i}"${cur === x.i ? ' selected' : ''}${lock ? ' disabled' : ''}>${x.l} · ${esc(x.n)}${lock ? ' (다른 반지 칸에 있음 · 하나만)' : ''}</option>`; }).join('');
   }
   function matSlots(x) { if (!x) return 0; return x.ov ? 5 : (x.ms || 0); }
-  function matOpts(j, x, p, cur) {
-    const G = (x.ov && p > x.ms) ? [11] : [12, 11];
+  const MG = { 100: [12, 11], 90: [10, 9], 80: [8, 7], 70: [6, 5] };
+  function matOpts(j, x, p, cur, lv) {
+    const g2 = MG[lv || 100] || MG[100];
+    const G = (x.ov && p > x.ms) ? [g2[1]] : g2;
     const ks = cols(j); let o = '<option value="">빈 칸</option>', seen = false;
     for (const g of G) for (const k of ks) { const c = k + g, m = K.M[c]; if (!m) continue; if (c === cur) seen = true; o += `<option value="${c}"${c === cur ? ' selected' : ''}>${SS[k]} +${m.v}</option>`; }
     if (cur && !seen && K.M[cur]) o += `<option value="${cur}" selected>${matTxt(cur)}</option>`;
     return o;
   }
-  function matRow(j, key, sl, e, ro) {
+  function matRow(j, key, sl, e, ro, r) {
     const x = e && K.I[e.i]; const n = matSlots(x); if (!n) return x && x.rl ? `<span class="mut sm">유물 무기 · 마테리아 칸 없음</span>` : '';
+    const syn = r && r.synced && r.synced[sl] ? `<span class="mut sm nw">동기화로 능력치가 깎이고 마테리아 효과가 없습니다</span>` : '';
     let h = '';
     for (let p = 0; p < n; p++) {
       const c = (e.m || [])[p] || '';
       h += ro ? (c ? pl(matTxt(c), 'mp ' + (K.M[c] ? 'c-' + K.M[c].p : '')) : pl('빈 칸', 'mp em'))
-        : `<select class="msel ed${c && K.M[c] ? ' c-' + K.M[c].p : ''}${p >= (x.ms || 0) ? ' ov' : ''}" data-mt="${sl}:${p}" aria-label="${SLN[sl]} 마테리아 ${p + 1}${p >= (x.ms || 0) ? ' (금단)' : ''}"${edit() ? '' : ' disabled'}>${matOpts(j, x, p, c)}</select>`;
+        : `<select class="msel ed${c && K.M[c] ? ' c-' + K.M[c].p : ''}${p >= (x.ms || 0) ? ' ov' : ''}" data-mt="${sl}:${p}" aria-label="${SLN[sl]} 마테리아 ${p + 1}${p >= (x.ms || 0) ? ' (금단)' : ''}"${edit() ? '' : ' disabled'}>${matOpts(j, x, p, c, r && r.lv)}</select>`;
     }
-    return h;
+    return h + syn;
   }
-  const statBars = (st, j, mx) => cols(j).map(k => `<div class="sb"><span class="k c-${k}">${SS[k]}</span><span class="bar"><i class="b-${k}" style="width:${Math.max(2, Math.min(100, (st[k] - 400) / (mx - 400) * 100)).toFixed(1)}%"></i></span><b class="num">${st[k]}</b></div>`).join('');
+  // 막대 길이: 레벨마다 기본값 · 폭이 다르므로 레벨 상수로 줄임 (레벨 100 = 400 ~ 3800)
+  const statBars = (r, j) => { const L = K.LC(r.lv), lo = L.SUB - 20, mx = L.SUB + 3380 * L.DIV / 2780; return cols(j).map(k => `<div class="sb"><span class="k c-${k}">${SS[k]}</span><span class="bar"><i class="b-${k}" style="width:${Math.max(2, Math.min(100, (r.st[k] - lo) / (mx - lo) * 100)).toFixed(1)}%"></i></span><b class="num">${r.st[k]}</b></div>`).join(''); };
   const lectDone = n => S.read.includes(n);
   function courseRow(title) {
     const L = D.lect; const done = L.filter(l => lectDone(l.n)).length; const nx = (L.find(l => !lectDone(l.n)) || L[L.length - 1]).n;
@@ -211,11 +367,26 @@
       <div class="lrow">${L.map(l => `<button type="button" class="lc in${lectDone(l.n) ? ' done' : ''}${l.n === nx ? ' cur' : ''}" data-lec="${l.n}"><span class="r1"><span class="dot${lectDone(l.n) ? ' done' : l.n === nx ? ' cur' : ''}">${l.n}</span><span class="sp"></span>${lectDone(l.n) ? pl('읽음', 'ok') : l.n === nx ? pl('다음', 'pri') : ''}</span><b class="nm2">${esc(l.t)}</b></button>`).join('')}</div></section>`;
   }
 
+  // 내 장비 벌 고르기 줄: 벌 칩(누르면 그 벌을 고침) · 새 벌 · 복제 · 이름 · 지우기 · 공유 주소
+  function myBar() {
+    const L = myList(), i = myIdx(), ed = edit() ? '' : ' disabled';
+    return `<div class="myb" role="group" aria-label="내 장비 벌"><span class="k">내 장비</span>${L.map((s, k) => `<button type="button" class="ck${k === i ? ' on' : ''}" data-myi="${k}" aria-pressed="${k === i}"><span class="nw">${esc(s.n)}</span>${hasIt(s) ? '' : '<span class="cn">빈 벌</span>'}</button>`).join('')}
+      <span class="nmw"><span class="k">이름</span><input class="inp nmi ed" data-myname value="${esc(L[i].n)}" maxlength="${MYL}" aria-label="이 벌 이름" title="이 벌 이름 (${MYL}자까지)" autocomplete="off" spellcheck="false"${ed}></span>
+      <button type="button" class="bt sm ed" data-a="mynew"${ed}${L.length >= MYN ? ' title="3벌까지입니다"' : ''}>+ 새 벌</button><button type="button" class="bt sm ed" data-a="mydup"${ed}>복제</button><button type="button" class="bt sm ed" data-a="mydel"${ed} title="알림에서 되돌릴 수 있습니다">지우기</button>
+      <button type="button" class="bt sm" data-a="share"${hasIt(L[i]) ? '' : ' disabled'} title="이 벌을 주소에 담아 복사합니다 (서버에 저장하지 않음)">공유 주소 복사</button></div>`;
+  }
+  // 보조 능력치 계단 띠: 지금 값이 계단 사이 어디쯤인지 · 다음 계단까지 · 남는 값
+  function tierBand(r, j) {
+    const L = K.LC(r.lv);
+    return `<div class="tbd">${cols(j).map(k => { const t = K.tier(j, k, r.st[k], L); if (!t) return ''; const w = t.next + t.over ? t.over / (t.next + t.over) * 100 : 0;
+      return `<div class="trw" title="${esc(SN[k])} ${r.st[k]} — 다음 계단까지 +${t.next}, 지금 계단을 넘고 남는 값 ${t.over}"><span class="k c-${k} nw">${SS[k]}</span><span class="tb2"><i class="b-${k}" style="width:${w.toFixed(1)}%"></i></span><span class="num sm nw">다음 +${t.next}</span><span class="num sm nw mut">남는 ${t.over}</span></div>`; }).join('')}</div>`;
+  }
+
   /* ---------- 큰 틀 ---------- */
   function shell() {
     const tabs = TABS.map(([k, e, t]) => `<button type="button" data-gt="${k}" class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}"><span>${e}</span>${t}</button>`).join('');
     return `<div class="jgr"><div class="hd"><div><h1>직업</h1><p>내 장비를 BiS(가장 좋은 조합)와 견주어, 무엇부터 바꾸면 좋은지 알려 드립니다.</p></div><div class="hr"><span class="sv pl"><i class="em">💾</i>이 브라우저에만 저장</span></div></div>
-      <div class="seg" role="tablist">${tabs}</div><div class="bd"></div><div class="toast" role="status"></div><div class="dlgw"></div></div>`;
+      <div class="seg" role="tablist">${tabs}</div><div class="bd"></div><div class="dlgw"></div></div>`;
   }
   function draw() {
     if (!root) return;
@@ -245,109 +416,255 @@
     return `<section class="stg"><h2 class="h2"><span class="dot cur">1</span>직업을 골라 주세요</h2><p class="mut lead2">직업마다 쓰는 주능력치와 속도 종류가 다릅니다. 고른 직업의 장비만 보여 드립니다.</p>
       ${ROLE.map(([r, rn]) => `<div class="rl"><span class="k">${rn}</span><div class="jobs">${D.jobs.j.filter(x => x.r === r).map(x => `<button type="button" class="job in${S.job === x.a ? ' on' : ''}" data-job="${x.a}"><span class="ico r-${x.r}">${esc(x.n[0])}</span><span class="nw jn">${esc(x.n)}</span><span class="k">${SN[x.ms]}</span></button>`).join('')}</div></div>`).join('')}</section>`;
   }
-  function setCard(s, on, j) {
+  // 묶음 고르기: 지금 고른 묶음(S.sg) · 절 / 파생 던전이면 그 안의 콘텐츠(S.su) — 처음에는 목표 세트가 든 묶음
+  function grpState() {
+    const L = sets(), has = {}; for (const s of L) { const g = grpOf(s); (has[g] = has[g] || []).push(s); }
+    const t = getSet(bKey());
+    let g = S.sg[S.job]; if (!has[g]) { g = t ? grpOf(t) : 'bis'; if (!has[g]) g = Object.keys(has)[0] || 'bis'; }
+    let u = null, subs = [];
+    if (g === 'ult' || g === 'var') {
+      subs = ((D.bis.g && D.bis.g[g]) || []).map(x => x.k).filter(k => has[g].some(s => s.u === k));
+      u = S.su[S.job]; if (!subs.includes(u)) u = t && grpOf(t) === g && subs.includes(t.u) ? t.u : subs[0];
+    }
+    return { g, u, has, subs, list: (has[g] || []).filter(s => !u || s.u === u) };
+  }
+  function grpBar(st, noNote) {
+    const order = ['bis', 'prog', 'ult', 'var', 'imp'].filter(g => st.has[g]);
+    const top = `<div class="seg sm gseg" role="group" aria-label="세트 묶음">${order.map(g => `<button type="button" data-sg="${g}" class="${st.g === g ? 'on' : ''}" aria-pressed="${st.g === g}">${GRPN[g]}<span class="cn">${st.has[g].length}</span></button>`).join('')}</div>`;
+    const sub = st.subs.length ? `<div class="uchips" role="group" aria-label="${st.g === 'ult' ? '절' : '파생 던전'} 고르기">${st.subs.map(k => { const gi = gInfo(st.g, k), n = st.has[st.g].filter(s => s.u === k).length; return `<button type="button" class="ck${st.u === k ? ' on' : ''}" data-su="${k}" aria-pressed="${st.u === k}"><span class="nw">${esc(gi.n)}</span><span class="cn">${n}</span></button>`; }).join('')}</div>` : '';
+    const gi = st.u ? gInfo(st.g, st.u) : null;
+    const note = gi ? `<p class="mut sm cxn">${pl(gi.sy ? cxTxt(gi) + ' 동기화' : '동기화 없음', 'sea')} ${gi.sy ? '이보다 높은 장비는 능력치가 깎이고, 깎인 장비의 마테리아는 효과가 없습니다. 내 장비도 같은 조건으로 계산합니다.' : '지금 장비가 그대로 들어가는 곳이라, 이 곳에 맞춘 GCD · 조합만 따로 모았습니다.'}</p>`
+      : st.g === 'prog' ? '<p class="mut sm cxn">BiS 로 가는 길목의 세트입니다. 제작 장비 · 석판 몇 주차처럼 지금 모을 수 있는 만큼으로 맞춘 조합입니다.</p>' : '';
+    return `<div class="gbar">${top}${sub}${noNote ? '' : note}</div>`;
+  }
+  // 세트 카드: 기대값(속도 반영 · 추정) + 목표 세트 대비 % · GCD 가 다르면 「속도 다름」 태그와 GCD 차이
+  //   동기화 조건이 다른 세트끼리는 % 를 보여 주지 않음 (같은 조건이 아니라 견줄 수 없음)
+  // 무기 종류 (거르개): 유물 · 영식 · 절 · 극 · 그 밖
+  const WK = [['rl', '유물'], ['sv', '영식'], ['ul', '절'], ['ex', '극']];
+  const wKind = s => { const x = s.it && s.it.wp && K.I[s.it.wp.i]; const k = x && x.src; return WK.some(w => w[0] === k) ? k : 'etc'; };
+  // 얻는 곳 구성: 영식(층별) · 석판 · 보강 · 제작 · 유물 · 절 · 극 · 그 밖 — 막대 색과 짧은 글
+  const MIXK = [['sv4', '영식 4층'], ['sv3', '영식 3층'], ['sv2', '영식 2층'], ['sv1', '영식 1층'], ['tm', '석판'], ['ta', '보강'], ['cr', '제작'], ['rl', '유물'], ['ul', '절'], ['ex', '극'], ['etc', '그 밖']];
+  function srcMix(s) {
+    const c = {};
+    for (const sl in s.it || {}) { const x = K.I[s.it[sl].i]; if (!x) continue; const k = x.src === 'sv' ? 'sv' + Math.min(4, Math.max(1, x.f || 4)) : x.src === 'ca' ? 'cr' : ['tm', 'ta', 'cr', 'rl', 'ul', 'ex'].includes(x.src) ? x.src : 'etc'; c[k] = (c[k] || 0) + 1; }
+    const L = MIXK.filter(([k]) => c[k]).map(([k, t]) => [k, t, c[k]]);
+    const sv = L.filter(z => /^sv/.test(z[0])).reduce((a, z) => a + z[2], 0);
+    const short = (sv ? ['영식 ' + sv] : []).concat(L.filter(z => !/^sv/.test(z[0])).map(z => z[1] + ' ' + z[2]));
+    return `<span class="mix" title="${esc(L.map(z => z[1] + ' ' + z[2]).join(' · '))}"><span class="mb">${L.map(z => `<i class="m-${z[0]}" style="flex:${z[2]}"></i>`).join('')}</span><span class="mut sm nw ml">${esc(short.join(' · '))}</span></span>`;
+  }
+  // best = 같은 동기화 조건 안에서 가장 센 기대값 · rM = 내 장비(이 세트 조건으로) 계산값
+  function setCard(s, on, j, rB, best, rM) {
     const r = C(s);
     const nm = s.n.match(/^(.*?)\s*\(([^()]*)\)\s*$/) || [0, s.n, ''];
-    return `<button type="button" class="sc in${on ? ' on' : ''}" data-pick="${s.key}" title="${esc(s.n)}"><span class="r1"><b class="nm">${esc(nm[1])}</b>${s.imp ? pl('불러옴', 'sea') : ''}${on ? pl('목표', 'pri') : ''}</span>${nm[2] ? `<span class="nm mut sm sub2">${esc(nm[2])}</span>` : ''}
-      <span class="r2"><span class="pr"><span class="k">GCD</span><b class="num">${r.gcd.toFixed(2)}</b></span><span class="pr"><span class="k">기대값</span><b class="num">${fmt(r.dmg)}</b></span><span class="pr"><span class="k">평균 아이템 레벨</span><b class="num">${r.il}</b></span></span>
-      <span class="bars">${statBars(r.st, j, 3800)}</span></button>`;
+    const same = rB && cxKey(r.cx) === cxKey(rB.cx);
+    const dg = rB ? +(r.gcd - rB.gcd).toFixed(2) : 0, dv = rB ? r.score / rB.score - 1 : 0;
+    const rel = rB && !on ? (same ? `<span class="r3">${dg ? pl('속도 다름 · GCD ' + sgn(dg, 2), 'sea') : ''}<span class="rv"><span class="k">목표 대비</span> <b class="num ${pctC(dv)}">${pctT(dv)}</b></span></span>` : `<span class="r3"><span class="mut sm">목표와 동기화 조건이 달라 견주지 않습니다</span></span>`) : '';
+    const sy = r.cx && r.cx.sy ? pl('동기화 ' + r.cx.sy, 'sea', ` title="${esc(cxTxt(r.cx))} 동기화"`) : '';
+    const bs = best && best[cxKey(r.cx)], db = bs ? r.score / bs - 1 : 0;
+    const r4 = `<span class="r3">${bs ? (Math.abs(db) < SAMEP ? pl('가장 셈', 'gold') : `<span class="rv"><span class="k">가장 센 세트 대비</span> <b class="num dn">${pctT(db)}</b></span>`) : ''}${rM ? `<span class="rv"><span class="k">내 장비보다</span> <b class="num ${pctC(r.score / rM.score - 1)}">${pctT(r.score / rM.score - 1)}</b></span>` : ''}</span>`;
+    return `<button type="button" class="sc in${on ? ' on' : ''}" data-pick="${s.key}" title="${esc(s.n)}"><span class="r1"><b class="nm">${esc(nm[1])}</b>${s.k === 'prog' || s.k === 'w1' ? pl(s.k === 'w1' ? '1주차' : '진행용', '') : ''}${sy}${s.imp ? pl('불러옴', 'sea') : ''}${on ? pl('목표', 'pri') : ''}</span>${nm[2] ? `<span class="nm mut sm sub2">${esc(nm[2])}</span>` : ''}
+      <span class="r2"><span class="pr"><span class="k">GCD</span><b class="num">${r.gcd.toFixed(2)}</b></span><span class="pr" title="${esc(SCORE_TIP)}"><span class="k">기대값</span><b class="num">${fmt(r.score)}</b></span><span class="pr"><span class="k">평균 아이템 레벨</span><b class="num">${r.il}</b></span></span>${(rel + r4).replace('</span></span><span class="r3">', '</span>')}
+      ${srcMix(s)}<span class="bars">${statBars(r, j)}</span></button>`;
   }
   function step2() {
     const j = job(), bk = bKey();
-    const L = sets();
+    const st = grpState(), L0 = st.list, tB = getSet(bk), rB = tB ? C(tB) : null;
+    // 무기 거르개: 이 묶음에 무기 종류가 둘 이상일 때만
+    const kinds = WK.filter(([k]) => L0.some(s => wKind(s) === k)); let wf = S.wf[S.job] || '';
+    if (wf && !L0.some(s => wKind(s) === wf)) wf = '';
+    const L = wf ? L0.filter(s => wKind(s) === wf) : L0;
+    const wfBar = kinds.length > 1 ? `<div class="wfr"><span class="k">무기</span><div class="seg sm" role="group" aria-label="무기 종류">${[['', '모두']].concat(kinds).map(([k, t]) => `<button type="button" data-wf="${k}" class="${wf === k ? 'on' : ''}" aria-pressed="${wf === k}">${t}${k ? `<span class="cn">${L0.filter(s => wKind(s) === k).length}</span>` : ''}</button>`).join('')}</div></div>` : '';
+    const best = {}; for (const s of L) { const r = C(s), ck = cxKey(r.cx); if (!best[ck] || r.score > best[ck]) best[ck] = r.score; }
+    const my = mySet(), myOn = hasIt(my);
+    const tIn = tB && L.some(s => s.key === tB.key);
     const imp = vis('gear.bis') ? `<div class="imp in bisurl"><div class="hrow"><b class="h4">BiS 주소 붙여 넣기</b><span class="mut sm">공개 장비 계획 사이트에서 「공유」로 받은 주소를 넣으면 이 목록에 더해 드립니다.</span></div>
       <div class="ir"><input type="url" class="inp" data-bisu placeholder="https://… 공유 주소" autocomplete="off" spellcheck="false"><button type="button" class="pb" data-a="bisload"${busy ? ' disabled' : ''}>${busy ? '불러오는 중…' : '불러오기'}</button></div><div class="imsg mut sm" aria-live="polite"></div></div>` : '';
     return `<section class="stg"><h2 class="h2"><span class="dot cur">2</span>목표로 삼을 BiS 세트를 골라 주세요</h2>
-      <p class="mut lead2">BiS 는 지금 얻을 수 있는 장비 가운데 가장 강한 조합입니다. 이름 앞 숫자는 GCD(글로벌 재사용 시간)입니다. 처음이라면 맨 앞 세트를 고르셔도 됩니다. <button type="button" class="tl" data-lec="7">7강 · BiS 읽는 법</button></p>
-      <div class="scs">${L.map(s => setCard(s, s.key === bk, j)).join('')}</div>${imp}</section>`;
+      <p class="mut lead2">BiS 는 지금 얻을 수 있는 장비 가운데 가장 강한 조합입니다. 이름 앞 숫자는 GCD(글로벌 재사용 시간)입니다. 처음이라면 맨 앞 세트를 고르셔도 됩니다. 기대값은 속도까지 넣은 추정값이라, 0.5% 안쪽 차이는 손에 맞는 GCD 로 고르셔도 됩니다. 절마다 쓰는 세트는 「절」 묶음에서 고르세요. <button type="button" class="tl" data-lec="7">7강 · BiS 읽는 법</button></p>
+      ${grpBar(st)}${wfBar}${tB && !tIn ? `<p class="mut sm cxn">지금 목표: <b>${esc(tB.n)}</b> <span class="nw">(${esc(grpLabel(tB))})</span></p>` : ''}
+      <div class="scs">${L.map(s => setCard(s, s.key === bk, j, rB, L.length > 1 ? best : null, myOn ? C(my, s) : null)).join('')}</div>
+      ${myOn ? '' : '<p class="mut sm cxn">단계 3 에서 내 장비를 넣으면 카드마다 「내 장비보다 몇 %」가 나옵니다.</p>'}
+      <p class="mut sm cxn">자료 기준일 ${esc(D.bis.dt || D.bis.v || '')} · 「무기만 바꿈 · 계산」은 원본에 아직 없는 무기 조합을 방어구 · 마테리아는 그대로 두고 계산으로 만든 세트입니다.</p>${imp}</section>`;
   }
-  function slotCard(j, sl, e, bE) {
+  function slotCard(j, sl, e, bE, r) {
     const x = e && K.I[e.i], diff = !sameE(e, bE);
-    const r = C(mySet()); const w = r.wslot[sl] || 0;
-    return `<div class="slc in${diff ? ' diff' : ''}"><div class="r1">${ico(x)}<b class="nw">${SLN[sl]}</b>${x ? pl(String(x.l)) : ''}<span class="sp"></span>${srcPl(x)}</div>
-      <select class="isel ed" data-sl="${sl}" aria-label="${SLN[sl]} 장비"${edit() ? '' : ' disabled'}>${itemOpts(j, sl, e ? e.i : 0)}</select>
-      <div class="mats">${matRow(j, 'my', sl, e, !edit())}${w ? `<span class="waste">${w} 낭비</span>` : ''}</div>
+    const w = r.wslot[sl] || 0;
+    return `<div class="slc in${diff ? ' diff' : ''}"><div class="r1">${ico(x)}<b class="nw">${SLN[sl]}</b>${x ? pl(String(x.l), 'nb') : ''}<span class="sp"></span>${srcPl(x)}</div>
+      <select class="isel ed" data-sl="${sl}" aria-label="${SLN[sl]} 장비"${edit() ? '' : ' disabled'}>${itemOpts(j, sl, e ? e.i : 0, r.cx)}</select>
+      <div class="mats">${matRow(j, 'my', sl, e, !edit(), r)}${w ? `<span class="waste">${w} 낭비</span>` : ''}</div>
       ${bE && diff ? `<div class="tob nm">→ BiS: ${esc((K.I[bE.i] || {}).n || '')}</div>` : ''}</div>`;
   }
   function step3() {
-    const j = job(), my = mySet(), b = getSet(bKey()), r = C(my);
+    const j = job(), my = mySet(), b0 = getSet(bKey()), b = b0 && al(my, b0), r = C(my, b0);
     return `<section class="stg"><div class="hrow"><h2 class="h2"><span class="dot cur">3</span>지금 끼고 있는 장비를 넣어 주세요</h2><span class="sp"></span>
-      <button type="button" class="bt ed" data-a="copyb"${edit() ? '' : ' disabled'}>BiS 와 같게 시작</button><button type="button" class="bt ed" data-a="clear"${edit() ? '' : ' disabled'}>모두 비우기</button></div>
-      <p class="mut lead2">부위마다 장비를 고르고, 박혀 있는 마테리아를 넣어 주세요. 「BiS 와 같게 시작」을 누른 뒤 다른 칸만 고치면 빠릅니다. 빨간 테두리는 BiS 와 다른 칸입니다.</p>
+      <button type="button" class="bt ed" data-a="copyb"${edit() ? '' : ' disabled'} title="지금 내 장비를 목표 BiS 로 덮어씁니다 (알림에서 되돌릴 수 있음)">BiS 와 같게 시작</button><button type="button" class="bt ed" data-a="clear"${edit() ? '' : ' disabled'} title="알림에서 되돌릴 수 있습니다">모두 비우기</button></div>
+      <p class="mut lead2">부위마다 장비를 고르고, 박혀 있는 마테리아를 넣어 주세요. 「BiS 와 같게 시작」을 누른 뒤 다른 칸만 고치면 빠릅니다. 빨간 테두리는 BiS 와 다른 칸입니다. 「지금 장비」와 「이번 주 산 뒤」처럼 3벌까지 따로 넣어 두고 단계 4 에서 견줄 수 있습니다.</p>
+      ${myBar()}
+      ${r.cx && r.cx.sy ? `<p class="mut sm cxn">${pl(cxTxt(r.cx) + ' 동기화', 'sea')} 목표가 「${esc(grpLabel(b0))}」 세트라 내 장비도 그 조건으로 계산합니다.</p>` : ''}
       <div class="sum">${sumLine(r)}</div>
-      <div class="slg">${slotsOf(j).map(([sl]) => slotCard(j, sl, my.it[sl], b && b.it[sl])).join('')}</div>
-      <div class="fr"><span class="k">음식</span><select class="isel fsel ed" data-food="my"${edit() ? '' : ' disabled'}>${foodOpts(my.f)}</select></div></section>`;
+      <details class="tdt"><summary>보조 능력치 계단 보기 <span class="mut sm">다음 계단까지 · 남는 값</span></summary>${tierBand(r, j)}<p class="mut sm">남는 값은 지금 계단을 넘고 남은 점수라, 그만큼 다른 능력치로 옮겨도 이 능력치 효과는 그대로입니다.</p></details>
+      <div class="slg">${slotsOf(j).map(([sl]) => slotCard(j, sl, my.it[sl], b && b.it[sl], r)).join('')}</div>
+      <div class="fr"><span class="k">음식</span><select class="isel fsel ed" data-food="my"${edit() ? '' : ' disabled'}>${foodOpts(my.f, r.cx)}</select></div></section>`;
   }
   function sumLine(r) {
-    return `<span class="k">GCD</span><b class="num">${r.gcd.toFixed(2)}</b><span class="k">극대화</span><b class="num">${pct1(r.critRate)}</b><span class="k">직격</span><b class="num">${pct1(r.dhRate)}</b><span class="k">의지력</span><b class="num">×${r.detMult.toFixed(3)}</b><span class="k">기대값</span><b class="num">${fmt(r.dmg)}</b>${r.waste ? pl(r.waste + '점 낭비', 'warn') : ''}`;
+    return `<span class="k">GCD</span><b class="num">${r.gcd.toFixed(2)}</b><span class="k">극대화</span><b class="num">${pct1(r.critRate)}</b><span class="k">직격</span><b class="num">${pct1(r.dhRate)}</b><span class="k">의지력</span><b class="num">×${r.detMult.toFixed(3)}</b><span class="k" title="${esc(SCORE_TIP)}">기대값 (추정)</span><b class="num">${fmt(r.score)}</b>${r.waste ? pl(r.waste + '점 낭비', 'warn') : ''}`;
   }
-  function foodOpts(cur) { return `<option value="0">음식 없음</option>` + D.food.f.slice().sort((a, b) => b.l - a.l).map(f => `<option value="${f.i}"${cur === f.i ? ' selected' : ''}>${f.l} · ${esc(f.n)} (${f.e.map(e => SS[e[0]] || SN[e[0]]).join('·')})</option>`).join(''); }
-  function setSel(attr, cur) { const o = [['my', '내 장비']].concat(sets().map(s => [s.key, s.n])); return `<select class="isel" ${attr} title="${esc((o.find(x => x[0] === cur) || o[0])[1])}">${o.map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }
-  function todo(A, B, lim) {
-    const j = job(); const rA = C(A); const out = [];
+  function foodOpts(cur, cx) { return `<option value="0">음식 없음</option>` + D.food.f.filter(f => f.i === cur || f.l >= 740 || (cx && cx.sy)).sort((a, b) => b.l - a.l).map(f => `<option value="${f.i}"${cur === f.i ? ' selected' : ''}>${f.l} · ${esc(f.n)} (${f.e.map(e => SS[e[0]] || SN[e[0]]).join('·')})</option>`).join(''); }
+  // 세트 고르기 상자: 묶음(BiS · 진행용 · 절 이름 · 파생 던전 이름)마다 optgroup
+  const grpLabel = s => { const g = grpOf(s); return (g === 'ult' || g === 'var') ? subN(s) + (cxTxt(K.ctxOf(s)) ? ' (' + cxTxt(K.ctxOf(s)) + ')' : '') : GRPN[g]; };
+  function setOpts(cur, withMy) {
+    const L = sets(), grp = []; for (const s of L) { const g = grpLabel(s); let o = grp.find(x => x.g === g); if (!o) grp.push(o = { g, l: [] }); o.l.push(s); }
+    const mine = withMy ? myList().map((s, i) => [ 'm' + i, s.n + (hasIt(s) ? '' : ' (빈 벌)') ]).concat(getSet('sh') ? [['sh', shared.n]] : []) : [];
+    return (mine.length ? `<optgroup label="내 장비">${mine.map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>` : '') + grp.map(o => `<optgroup label="${esc(o.g)}">${o.l.map(s => `<option value="${s.key}"${s.key === cur ? ' selected' : ''}>${esc(s.n)}</option>`).join('')}</optgroup>`).join('');
+  }
+  function setSel(attr, cur) { const s0 = getSet(cur); return `<select class="isel" ${attr} title="${esc(s0 ? s0.n : '내 장비')}" aria-label="${attr.indexOf('vsa') >= 0 ? 'A' : 'B'} 고르기">${setOpts(cur, true)}</select>`; }
+  // 「이것부터 바꾸세요」: A 의 한 칸만 B 로 바꿨을 때 기대값(속도 반영) 이득
+  //   GCD 가 바뀌는 칸은 따로 「속도 계단 맞춤」 묶음(spd) — B 의 GCD 에 가까워지는 칸을 앞에
+  //   반지는 묶음으로 맞춘 뒤 비교 · 유일 반지가 겹치면 두 칸을 함께 바꿈
+  function todo(A, B0, lim) {
+    const j = job(), B = al(A, B0) || B0; const rA = C(A, B), rB = C(B, A); const out = []; let rgDone = false;
+    const refT = own(A) !== undefined ? A : B; // 한 칸 바꾼 복사본은 A 의 조건(A 가 내 장비면 B 의 조건)으로
     for (const [sl] of slotsOf(j)) {
       const a = A.it[sl], b = B.it[sl]; if (sameE(a, b) || !b) continue;
-      const T = clone(A); T.it[sl] = JSON.parse(JSON.stringify(b)); const rT = C(T);
-      out.push({ sl, x: K.I[b.i], gain: rT.dmg / rA.dmg - 1, dg: rT.gcd - rA.gcd });
+      const T = clone(A); T.it[sl] = JSON.parse(JSON.stringify(b)); let key = sl;
+      const isR = sl === 'r1' || sl === 'r2', os = sl === 'r1' ? 'r2' : 'r1';
+      if (isR && K.I[b.i] && K.I[b.i].u && T.it[os] && T.it[os].i === b.i) { if (rgDone) continue; rgDone = true; key = 'rg'; if (B.it[os]) T.it[os] = JSON.parse(JSON.stringify(B.it[os])); else delete T.it[os]; }
+      const rT = C(T, refT), dg = +(rT.gcd - rA.gcd).toFixed(2);
+      out.push({ sl: key, x: K.I[b.i], gain: rT.score / rA.score - 1, dg, near: dg !== 0 && Math.abs(rT.gcd - rB.gcd) < Math.abs(rA.gcd - rB.gcd) - 1e-9 });
     }
-    out.sort(S.ord === 'easy' ? (p, q) => ease(p.x) - ease(q.x) || q.gain - p.gain : (p, q) => q.gain - p.gain);
-    return out.slice(0, lim || 12);
+    const ord = S.ord === 'easy' ? (p, q) => ease(p.x) - ease(q.x) || q.gain - p.gain : (p, q) => q.gain - p.gain;
+    const main = out.filter(t => !t.dg).sort(ord), spd = out.filter(t => t.dg).sort((p, q) => (q.near - p.near) || ord(p, q));
+    return { main: main.slice(0, lim || 12), spd: spd.slice(0, lim || 12), gA: rA.gcd, gB: rB.gcd };
   }
+  const SLN2 = sl => sl === 'rg' ? '반지 두 칸' : SLN[sl];
   function ordSeg() { return `<div class="seg sm">${[['eff', '효율 순'], ['easy', '얻기 쉬운 순']].map(([k, t]) => `<button type="button" data-ord="${k}" class="${S.ord === k ? 'on' : ''}">${t}</button>`).join('')}</div>`; }
   function vsCol(tag, s, r, sel) {
     return `<div class="vc in"><div class="hrow"><span class="dot ${tag === 'A' ? '' : 'cur'}">${tag}</span>${sel}</div>
-      <div class="g2"><div><span class="k">GCD</span><b class="big num">${r.gcd.toFixed(2)}</b></div><div><span class="k">기대값 (위력 100)</span><b class="big num">${fmt(r.dmg)}</b></div>
+      <div class="g2"><div><span class="k">GCD</span><b class="big num">${r.gcd.toFixed(2)}</b></div><div title="${esc(SCORE_TIP)}"><span class="k">기대값 (속도 반영 · 추정)</span><b class="big num">${fmt(r.score)}</b></div>
       <div><span class="k">극대화</span><b class="num">${pct1(r.critRate)}</b> <span class="mut sm num">${r.st.crt}</span></div><div><span class="k">직격</span><b class="num">${pct1(r.dhRate)}</b> <span class="mut sm num">${r.st.dh}</span></div>
       <div><span class="k">의지력</span><b class="num">×${r.detMult.toFixed(3)}</b> <span class="mut sm num">${r.st.det}</span></div><div><span class="k">평균 아이템 레벨</span><b class="num">${r.il || '—'}</b></div></div></div>`;
   }
+  // 차이 숫자 색: good=true(클수록 좋음) · false(작을수록 좋음 = GCD) · null(좋고 나쁨이 정해지지 않음 = 속도 → 회색)
+  const dCls = (v, good) => v === 0 || good == null ? 'nt' : (good ? v > 0 : v < 0) ? 'up' : 'dn';
+  // 「이것부터 바꾸세요」 카드 (단계 4)
+  function tdCard(t, i, top) {
+    return `<div class="td in${top ? ' top' : ''}"><div class="r1"><span class="dot${top ? ' cur' : ''}">${i + 1}</span><b class="nw">${SLN2(t.sl)}</b><span class="sp"></span><b class="num nw ${pctC(t.gain)}">${pctT(t.gain)}</b></div>
+      <div class="nm">${esc(t.x ? t.x.n : '')}</div><div class="r1 tg">${srcPl(t.x)}${t.x ? pl(String(t.x.l), 'nb') : ''}${t.dg ? pl('GCD ' + sgn(t.dg, 2), t.near ? 'sea' : '') : ''}${t.near ? pl('B 의 GCD 쪽', 'sea') : ''}</div></div>`;
+  }
+  // 마테리아 두 줄 견주기: 서로 짝이 없는 알만 true (같은 알은 흐리게, 다른 알만 색)
+  function matDiff(ma, mb) { const cnt = {}; for (const c of mb) cnt[c] = (cnt[c] || 0) + 1; return ma.map(c => { if (cnt[c]) { cnt[c]--; return false; } return true; }); }
+  const matPills = (m, df) => m.length ? m.map((c, k) => pl(matTxt(c), 'mp ' + (df[k] ? 'mx c-' + ((K.M[c] || {}).p || '') : 'mq'))).join('') : '<span class="mut sm">마테리아 없음</span>';
+  // 두 세트 칸별 나란히 보기: 장비 다름 / 마테리아만 다름 / 같음 · 다른 마테리아만 색 · 칸마다 「B 로 바꾸면」 능력치 차이
+  function diffView(j, A, B, ra, rb) {
+    const ks = cols(j).concat([j.ms]); let nD = 0, nM = 0, nS = 0;
+    const rows = slotsOf(j).map(([sl]) => {
+      const a = A.it[sl], b = B.it[sl], same = sameE(a, b), mo = !same && a && b && a.i === b.i;
+      if (same) nS++; else if (mo) nM++; else nD++;
+      if (same && S.hs) return '';
+      const xa = a && K.I[a.i], xb = b && K.I[b.i], ma = (a && a.m) || [], mb = (b && b.m) || [];
+      const da = same ? ma.map(() => false) : matDiff(ma, mb), db = same ? mb.map(() => false) : matDiff(mb, ma);
+      const sa = ra.sst[sl] || {}, sb = rb.sst[sl] || {};
+      const dd = same ? '' : ks.map(k => { const v = (sb[k] || 0) - (sa[k] || 0); return v ? `<span class="nw"><span class="c-${k}">${SS[k] || SN[k]}</span> <b class="num ${dCls(v, k === j.sp ? null : true)}">${sgn(v)}</b></span>` : ''; }).filter(Boolean).join('<i class="sep">·</i>');
+      const cell = (x, m, df) => `<div class="dce">${x ? `<span class="nm" title="${esc(x.n)}">${esc(shortItem(x))}</span>` : '<span class="nm mut">비어 있음</span>'}${x ? `<div class="mats">${matSlots(x) ? matPills(m, df) : '<span class="mut sm">마테리아 칸 없음</span>'}</div>` : ''}</div>`;
+      return `<div class="drw in${same ? ' same' : mo ? ' mo' : ' diff'}"><div class="dsl"><b class="nw">${SLN[sl]}</b>${same ? pl('같음', 'ok') : mo ? pl('마테리아만 다름', 'gold') : pl('장비 다름', 'warn')}</div>
+        ${cell(xa, ma, da)}${cell(xb, mb, db)}<div class="ddf">${same ? '<span class="mut sm">차이 없음</span>' : dd ? `<span class="k">B 로 바꾸면</span> ${dd}` : '<span class="mut sm">능력치 차이 없음</span>'}</div></div>`;
+    }).join('');
+    const head = `<div class="hrow mt"><h3 class="h3">칸별 나란히 보기</h3>${pl('장비 다름 ' + nD, nD ? 'warn' : '')}${pl('마테리아만 다름 ' + nM, nM ? 'gold' : '')}${pl('같음 ' + nS, 'ok')}<span class="sp"></span><button type="button" class="bt sm" data-a="hs" aria-pressed="${!!S.hs}">${S.hs ? '같은 칸도 보기' : '같은 칸 숨기기'}</button></div>`;
+    return `${head}<div class="dfh"><span></span><span class="k"><span class="dot">A</span> ${esc(A.n || '')}</span><span class="k"><span class="dot cur">B</span> ${esc(B.n || '')}</span><span></span></div><div class="dft">${rows || '<div class="mut">모든 칸이 같습니다.</div>'}</div>`;
+  }
+  // 업그레이드 길: 「이것부터」 1위를 바꾼 뒤 다시 1위를 고르는 차례(탐욕 순서)로 B 까지 · 누적 기대값과 그때 GCD
+  function upPath(A, B0) {
+    const j = job(), B = al(A, B0) || B0, rA = C(A, B); const ck = s => Object.assign(clone(s), { key: A.key, lv: A.lv, sy: A.sy }); let T = ck(A); const out = [];
+    for (let n = 0; n < 12; n++) {
+      const t = todo(T, B, 12), all = t.main.concat(t.spd); if (!all.length) break;
+      const top = all.reduce((p, q) => q.gain > p.gain ? q : p);
+      const N = ck(T);
+      if (top.sl === 'rg') { for (const z of ['r1', 'r2']) { if (B.it[z]) N.it[z] = JSON.parse(JSON.stringify(B.it[z])); else delete N.it[z]; } }
+      else N.it[top.sl] = JSON.parse(JSON.stringify(B.it[top.sl]));
+      const r = C(N, B); out.push({ sl: top.sl, x: top.x, cum: r.score / rA.score - 1, gcd: r.gcd }); T = N;
+    }
+    return out;
+  }
+  function pathView(P) {
+    if (!P.length) return '';
+    const mx = Math.max(0.0001, ...P.map(p => Math.abs(p.cum)));
+    return `<div class="hrow mt"><h3 class="h3">업그레이드 길</h3><span class="mut sm">한 칸씩 이어 바꿀 때 · 바꿀 때마다 그다음 이득이 가장 큰 칸</span></div>
+      <div class="upg in">${P.map((p, i) => `<div class="upr"><span class="dot${i === 0 ? ' cur' : ''}">${i + 1}</span><b class="nw">${SLN2(p.sl)}</b><span class="nm mut sm" title="${esc(p.x ? p.x.n : '')}">${esc(p.x ? shortItem(p.x) : '')}</span><span class="bar"><i style="width:${(Math.abs(p.cum) / mx * 100).toFixed(1)}%"></i></span><b class="num nw ${pctC(p.cum)}">${pctT(p.cum)}</b><span class="num sm nw mut">GCD ${p.gcd.toFixed(2)}</span></div>`).join('')}</div>`;
+  }
+  // 좁은 화면(390px): A | B 두 열 작은 표 (A − B 열)
+  function vsMini(j, ra, rb, ka, kb) {
+    const rows = [['GCD', ra.gcd.toFixed(2), rb.gcd.toFixed(2), sgn(+(ra.gcd - rb.gcd).toFixed(2), 2), dCls(+(ra.gcd - rb.gcd).toFixed(2), false)], ['기대값', fmt(ra.score), fmt(rb.score), pctT(ra.score / rb.score - 1), pctC(ra.score / rb.score - 1)]]
+      .concat(cols(j).map(k => { const v = ra.st[k] - rb.st[k]; return [SS[k], fmt(ra.st[k]), fmt(rb.st[k]), sgn(v), dCls(v, k === j.sp ? null : true)]; }))
+      .concat([['평균 아이템 레벨', String(ra.il || '—'), String(rb.il || '—'), sgn((ra.il || 0) - (rb.il || 0)), 'nt']]);
+    return `<div class="vsm"><div class="vsr"><span class="dot">A</span>${setSel('data-vsa', ka)}</div><div class="vsr"><span class="dot cur">B</span>${setSel('data-vsb', kb)}</div>
+      <table class="mini vtb"><tr><th></th><th class="n">A</th><th class="n">B</th><th class="n">A − B</th></tr>${rows.map(z => `<tr><td class="nw">${z[0]}</td><td class="n"><b>${z[1]}</b></td><td class="n"><b>${z[2]}</b></td><td class="n"><b class="${z[4]}">${z[3]}</b></td></tr>`).join('')}</table></div>`;
+  }
   function step4() {
-    const j = job(), ka = S.va[S.job] || 'my', kb = S.vb[S.job] || bKey();
-    const A = getSet(ka) || getSet('my'), B = getSet(kb) || getSet(bKey()) || getSet('my');
-    const ra = C(A), rb = C(B);
-    const dl = (lab, v, d, good) => `<span class="k">${lab}</span><b class="num ${v === 0 ? '' : (good ? v > 0 : v < 0) ? 'up' : 'dn'}">${sgn(v, d)}</b>`;
-    const mid = `<div class="vm in"><span class="k">A − B</span>${dl('GCD', ra.gcd - rb.gcd, 2, false)}${dl('기대값', (ra.dmg / rb.dmg - 1) * 100, 1, true).replace('</b>', '%</b>')}${cols(j).map(k => dl(SS[k], ra.st[k] - rb.st[k], 0, k === j.sp ? null : true)).join('')}</div>`;
-    const chips = slotsOf(j).map(([sl]) => { const a = A.it[sl], b = B.it[sl], same = sameE(a, b); return `<div class="dc in${same ? '' : ' diff'}"><div class="r1"><b class="nw">${SLN[sl]}</b><span class="sp"></span>${same ? pl('같음', 'ok') : pl('다름', 'warn')}</div><div class="nm sm">A ${esc((a && K.I[a.i] || {}).n || '비어 있음')}</div><div class="nm sm">B ${esc((b && K.I[b.i] || {}).n || '비어 있음')}</div></div>`; }).join('');
+    const j = job(), kb = S.vb[S.job] || bKey();
+    let ka = S.va[S.job] || myKey(); if (ka === 'my') ka = myKey();
+    const A = getSet(ka) || getSet(myKey()), B0 = getSet(kb === 'my' ? myKey() : kb) || getSet(bKey()) || getSet(myKey()), B = al(A, B0);
+    const ra = C(A, B), rb = C(B, A), dgA = +(ra.gcd - rb.gcd).toFixed(2), dv = ra.score / rb.score - 1, cxd = cxKey(ra.cx) !== cxKey(rb.cx);
+    const dl = (lab, v, d, good) => `<span class="k">${lab}</span><b class="num ${dCls(v, good)}">${sgn(v, d)}</b>`;
+    const mid = `<div class="vm in"><span class="k">A − B</span>${cxd ? `<span class="vt">${pl('동기화 조건 다름', 'warn')}</span>` : ''}${dgA ? `<span class="vt">${pl('속도 다름', 'sea')}</span>` : ''}${dl('GCD', dgA, 2, false)}<span class="k">기대값</span><b class="num ${pctC(dv)}">${pctT(dv)}</b>${cols(j).map(k => dl(SS[k], ra.st[k] - rb.st[k], 0, k === j.sp ? null : true)).join('')}</div>`;
     const T = todo(A, B, 8);
-    const td = T.length ? T.map((t, i) => `<div class="td in${i === 0 ? ' top' : ''}"><div class="r1"><span class="dot${i === 0 ? ' cur' : ''}">${i + 1}</span><b class="nw">${SLN[t.sl]}</b><span class="sp"></span><b class="num ${t.gain > 0 ? 'up' : t.gain < 0 ? 'dn' : ''}">${sgn(t.gain * 100, 1)}%</b></div>
-      <div class="nm">${esc(t.x ? t.x.n : '')}</div><div class="r1">${srcPl(t.x)}${t.x ? pl(String(t.x.l)) : ''}${t.dg ? pl('GCD ' + sgn(t.dg, 2), t.dg < 0 ? 'sea' : '') : ''}<span class="sp"></span><button type="button" class="tl" data-src="${t.x ? t.x.i : 0}">어디서 얻나요</button></div></div>`).join('')
-      : `<div class="mut">A 와 B 가 모든 칸이 같습니다. 바꿀 것이 없습니다.</div>`;
+    const td = T.main.length ? T.main.map((t, i) => tdCard(t, i, i === 0)).join('')
+      : `<div class="mut">${T.spd.length ? 'GCD 를 그대로 두고 바꿀 칸은 없습니다. 아래 「속도 계단 맞춤」을 보세요.' : 'A 와 B 가 모든 칸이 같습니다. 바꿀 것이 없습니다.'}</div>`;
+    const sp = T.spd.length ? `<div class="hrow mt"><h3 class="h3">속도 계단 맞춤</h3><span class="mut sm">GCD 가 바뀌는 칸 · 지금 ${T.gA.toFixed(2)} → B ${T.gB.toFixed(2)}</span></div>
+      <p class="mut sm">속도를 바꾸면 손에 익은 사이클이 달라집니다. B 의 GCD 쪽으로 가는 칸을 앞에 두었고, 이득 % 는 속도를 넣은 추정값입니다.</p>
+      <div class="tds">${T.spd.map((t, i) => tdCard(t, i, false)).join('')}</div>` : '';
     return `<section class="stg"><h2 class="h2"><span class="dot cur">4</span>두 세트를 견주어 봅니다</h2>
-      <p class="mut lead2">왼쪽 A 와 오른쪽 B 를 골라 비교합니다. 기대값은 「위력 100 한 방」의 평균 대미지로, 세트끼리 견주는 상대값입니다. 속도는 기대값에 넣지 않고 GCD 로 따로 보여 드립니다.</p>
-      <div class="vs">${vsCol('A', A, ra, setSel('data-vsa', ka))}${mid}${vsCol('B', B, rb, setSel('data-vsb', kb))}</div>
-      <h3 class="h3 mt">부위별 다름</h3><div class="dcs">${chips}</div>
-      <div class="hrow mt"><h3 class="h3">이것부터 바꾸세요</h3><span class="mut sm">A 의 한 칸만 B 로 바꿨을 때</span><span class="sp"></span>${ordSeg()}</div>
+      <p class="mut lead2">A 와 B 를 골라 비교합니다. 내 장비 여러 벌끼리도 견줄 수 있습니다. 기대값은 「위력 100 한 방」의 평균 대미지에 GCD 가 빨라진 만큼을 곱한 추정값입니다. 0.05% 안쪽 차이는 「같음」으로 보여 드립니다.</p>
+      ${cxd ? `<p class="mut sm cxn">${pl('동기화 조건 다름', 'warn')} A 는 ${esc(cxTxt(ra.cx) || '동기화 없음')}, B 는 ${esc(cxTxt(rb.cx) || '동기화 없음')} 조건입니다. 같은 조건끼리 견주어야 차이가 맞습니다.</p>` : (ra.cx && ra.cx.sy ? `<p class="mut sm cxn">${pl(cxTxt(ra.cx) + ' 동기화', 'sea')} 두 세트 모두 이 조건으로 계산했습니다.</p>` : '')}
+      <div class="vs">${vsCol('A', A, ra, setSel('data-vsa', ka))}${mid}${vsCol('B', B, rb, setSel('data-vsb', kb))}</div>${vsMini(j, ra, rb, ka, kb)}
+      ${B0 && B0.key === 'sh' ? `<p class="mut sm cxn">${pl('받은 장비', 'sea')} 공유 주소로 받은 장비입니다. 이 브라우저를 닫으면 사라집니다. <button type="button" class="tl ed" data-a="shkeep"${edit() ? '' : ' disabled'}>내 벌로 저장</button></p>` : ''}
+      ${diffView(j, A, B, ra, rb)}
+      <div class="hrow mt"><h3 class="h3">이것부터 바꾸세요</h3><span class="mut sm">A 의 한 칸만 B 로 바꿨을 때 · GCD 그대로</span><span class="sp"></span>${ordSeg()}</div>
       ${S.ord === 'easy' ? '<p class="mut sm">얻기 쉬운 순: 거래소에서 살 수 있는 제작 장비와 매주 모으는 석판을 앞에, 영식 위층 · 유물 · 절을 뒤에 둔 대략의 순서입니다.</p>' : ''}
-      <div class="tds">${td}</div></section>`;
+      <div class="tds">${td}</div>${sp}${pathView(upPath(A, B0))}</section>`;
   }
 
   /* ---------- 📋 계산표 ---------- */
   function calcView() {
-    const j = job(), my = mySet(), r = C(my), cs = cols(j);
-    const cmp = (S.cmp[S.job] || [bKey()]).filter(k => getSet(k)).slice(0, 3);
-    const first = getSet(cmp[0]) || null, rf = first ? C(first) : null;
+    const j = job(), my = mySet(), cs = cols(j);
+    const cmp = (S.cmp[S.job] || [bKey()]).filter(k => getSet(k) && k !== myKey()).slice(0, 3);
+    const cS = cmp.map(k => al(my, getSet(k))); // 반지 두 칸은 내 장비에 맞춰 짝지은 뒤 비교
+    const first = cS[0] || null, rf = first ? C(first) : null;
+    const r = C(my, first); // 내 장비는 비교 1 의 동기화 조건으로 (절 세트를 비교 1 로 고르면 그 절 조건)
     const jsel = `<select class="isel jsel" data-jobsel aria-label="직업">${ROLE.map(([ro, rn]) => `<optgroup label="${rn}">${D.jobs.j.filter(x => x.r === ro).map(x => `<option value="${x.a}"${x.a === S.job ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('')}</select>`;
-    const chips = sets().map(s => { const ci = cmp.indexOf(s.key); return `<button type="button" class="ck${ci >= 0 ? ' on' : ''}" data-cmp="${s.key}" aria-pressed="${ci >= 0}">${ci >= 0 ? (ci + 1) + ' · ' : ''}${esc(s.n.replace(/\s*\(([^()]*)\)\s*$/, ' · $1'))}</button>`; }).join('');
-    const load = `<select class="isel ed" data-loadleft aria-label="왼쪽에 불러오기"${edit() ? '' : ' disabled'}><option value="">세트 고르기…</option>${sets().map(s => `<option value="${s.key}">${esc(s.n)}</option>`).join('')}</select>`;
+    const gst = grpState(); // 칩은 고른 묶음 것만 + 이미 고른 것 · 내 장비의 다른 벌도 칩으로
+    const others = myList().map((s, i) => 'm' + i).filter(k => k !== myKey() && hasIt(getSet(k))).map(getSet);
+    const pool = others.concat(sets().filter(s => gst.list.some(z => z.key === s.key) || cmp.includes(s.key)));
+    const chip = s => { const ci = cmp.indexOf(s.key); return `<button type="button" class="ck${ci >= 0 ? ' on' : ''}${s.my ? ' myc' : ''}" data-cmp="${s.key}" aria-pressed="${ci >= 0}" title="${esc(s.n)}">${ci >= 0 ? (ci + 1) + ' · ' : ''}${grpOf(s) === 'ult' || grpOf(s) === 'var' ? esc(subN(s)) + ' · ' : ''}${esc(s.n.replace(/\s*\(([^()]*)\)\s*$/, ' · $1'))}</button>`; };
+    // 칩이 많으면(8개 넘음) 고른 것만 칩으로 · 나머지는 고르기 상자 (「모두 보기」로 펼침)
+    const many = pool.length > 8, fold = many && !S.ce;
+    const addSel = fold ? `<select class="isel csel" data-cmpadd aria-label="비교할 세트 더하기"><option value="">세트 더하기… (${pool.length - cmp.length}개)</option>${pool.filter(s => !cmp.includes(s.key)).map(s => `<option value="${s.key}">${esc((s.my ? '내 장비 · ' : '') + s.n)}</option>`).join('')}</select>` : '';
+    const chips = (fold ? pool.filter(s => cmp.includes(s.key)) : pool).map(chip).join('') + addSel
+      + (many ? `<button type="button" class="tl" data-a="ce" aria-expanded="${!fold}">${fold ? '모두 보기 ' + pool.length : '접기'}</button>` : '')
+      + (cmp.length >= 3 ? `<span class="mut sm nw cfull">3개까지 · 더 고르면 1번이 빠집니다</span>` : '');
+    const load = `<select class="isel ed" data-loadleft aria-label="내 장비로 덮어쓰기" title="고른 세트로 내 장비 전체를 덮어씁니다. 알림의 「되돌리기」로 바로 전 장비로 돌아갈 수 있습니다."${edit() ? '' : ' disabled'}><option value="">세트 고르기…</option>${setOpts('', false)}</select>`;
     const rows = slotsOf(j).map(([sl]) => {
       const e = my.it[sl], x = e && K.I[e.i];
-      const tot = {}; if (x) { for (const k of cs) tot[k] = (x.p[k] || 0) + ((e.rs && e.rs[k]) || 0); }
-      // 마테리아로 실제 오른 값까지 더해 보여 줌
-      if (x) { const add = {}; for (const c of e.m || []) { const m = K.M[c]; if (m) add[m.p] = (add[m.p] || 0) + m.v; } for (const k in add) if (k in tot || cs.includes(k)) tot[k] = (tot[k] || 0) + Math.max(0, Math.min(add[k], K.cap(x, k) - ((x.p[k] || 0) + ((e.rs && e.rs[k]) || 0)))); }
-      const dif = cmp.some(k => !sameE(e, (getSet(k) || { it: {} }).it[sl]));
+      // 그 칸의 실제 능력치 (마테리아로 오른 값 · 동기화로 깎인 값까지) = CORE 가 계산한 r.sst
+      const tot = r.sst[sl] || {};
+      const dif = first && !sameE(e, first.it[sl]); // 줄 강조는 비교 1 기준 (「한눈에」의 N칸 다름과 같은 기준) · 비교 2·3 은 칸 안쪽 표시
       const w = r.wslot[sl] || 0;
       return `<tr class="${dif ? 'df' : ''}"><th class="slt" scope="row"><span class="nw">${SLN[sl]}</span></th>
-        <td class="itc"><div class="itw">${ico(x, 'ic sm')}<select class="isel ed" data-sl="${sl}" aria-label="${SLN[sl]} 장비"${edit() ? '' : ' disabled'}>${itemOpts(j, sl, e ? e.i : 0)}</select></div></td>
+        <td class="itc"><div class="itw">${ico(x, 'ic sm')}<select class="isel ed" data-sl="${sl}" aria-label="${SLN[sl]} 장비"${edit() ? '' : ' disabled'}>${itemOpts(j, sl, e ? e.i : 0, r.cx)}</select></div></td>
         <td class="srcc" data-l="얻는 곳">${srcPl(x)}</td>
         ${cs.map(k => `<td class="n st" data-l="${SS[k]}"><span class="c-${k}">${x && tot[k] ? tot[k] : '–'}</span></td>`).join('')}
-        <td class="mc" data-l="마테리아"><div class="mats">${matRow(j, 'my', sl, e, !edit())}${w ? `<span class="waste">${w} 낭비</span>` : ''}</div></td>
-        ${cmp.map((k, ci) => { const s = getSet(k), o = s && s.it[sl], ox = o && K.I[o.i]; return `<td class="cc${sameE(e, o) ? '' : ' x'}" data-l="비교 ${ci + 1}" title="${esc(s ? s.n : '')}"><span class="nm">${ox ? esc(ox.n) : '—'}</span>${o && o.m && o.m.length ? `<span class="mut sm nw">${o.m.map(matTxt).join(' · ')}</span>` : ''}</td>`; }).join('')}</tr>`;
+        <td class="mc" data-l="마테리아"><div class="mats">${matRow(j, 'my', sl, e, !edit(), r)}${w ? `<span class="waste">${w} 낭비</span>` : ''}</div></td>
+        ${cS.map((s, ci) => { const o = s && s.it[sl], ox = o && K.I[o.i]; return `<td class="cc${sameE(e, o) ? '' : ' x'}" data-l="비교 ${ci + 1}" title="${esc(s ? s.n : '')}${ox ? ' — ' + esc(ox.n) : ''}"><span class="nm">${ox ? `<span class="il">${ox.l}</span> ${esc(shortItem(ox))}` : '—'}</span>${o && o.m && o.m.length ? `<span class="mut sm nw">${o.m.map(matTxt).join(' · ')}</span>` : ''}</td>`; }).join('')}</tr>`;
     }).join('');
-    const foot = `<tr class="ft"><th scope="row">합계</th><td class="itc"><div class="itw"><span class="k">음식</span><select class="isel fsel ed" data-food="my"${edit() ? '' : ' disabled'}>${foodOpts(my.f)}</select></div></td>
+    const foot = `<tr class="ft"><th scope="row">합계</th><td class="itc"><div class="itw"><span class="k">음식</span><select class="isel fsel ed" data-food="my"${edit() ? '' : ' disabled'}>${foodOpts(my.f, r.cx)}</select></div></td>
       <td class="srcc" data-l="평균 아이템 레벨"><b class="num">${r.il || '—'}</b></td>
       ${cs.map(k => `<td class="n st" data-l="${SS[k]}"><b class="c-${k}">${r.st[k]}</b></td>`).join('')}<td class="mc" data-l="낭비">${r.waste ? `<span class="waste">${r.waste}점 낭비</span>` : '<span class="mut sm">낭비 없음</span>'}</td>
-      ${cmp.map((k, ci) => { const s = getSet(k), rr = C(s); return `<td class="cc" data-l="비교 ${ci + 1}"><b class="num">GCD ${rr.gcd.toFixed(2)} · ${fmt(rr.dmg)}</b></td>`; }).join('')}</tr>`;
+      ${cS.map((s, ci) => { const rr = C(s), dg = +(rr.gcd - r.gcd).toFixed(2), dv = rr.score / r.score - 1, same = cxKey(rr.cx) === cxKey(r.cx); return `<td class="cc" data-l="비교 ${ci + 1}"><span class="cf"><b class="num nw">GCD ${rr.gcd.toFixed(2)} · ${fmt(rr.score)}</b><span class="cfr">${!same ? pl('조건 다름', 'warn', ` title="${esc(cxTxt(rr.cx) || '동기화 없음')} — 내 장비는 비교 1 조건으로 계산"`) : `${dg ? pl('속도 다름 ' + sgn(dg, 2), 'sea') : ''}<span class="num sm nw ${pctC(dv)}">${pctT(dv)}</span>`}</span></span></td>`; }).join('')}</tr>`;
     const head = `<tr><th>부위</th><th>내 장비 (고르기)</th><th>얻는 곳</th>${cs.map(k => `<th class="n c-${k}">${SS[k]}</th>`).join('')}<th>마테리아</th>${cmp.map((k, ci) => `<th class="cch" title="${esc(getSet(k).n)}">${(n => { const i = n.indexOf(' · '), h = i < 0 ? n : n.slice(0, i), t = i < 0 ? '' : n.slice(i + 3).replace(/\s*\(([^()]*)\)\s*$/, ' · $1'); return `<span class="nm">비교 ${ci + 1} · ${esc(h)}</span>${t ? `<span class="nm mut sm">${esc(t)}</span>` : ''}`; })(getSet(k).n)}</th>`).join('')}</tr>`;
     const nd = rf ? slotsOf(j).filter(([sl]) => !sameE(my.it[sl], first.it[sl])).length : 0;
+    const raceN = S.race ? '' : ' <span class="mut sm nw">종족 보정 제외</span>';
+    const TD = rf ? todo(my, first, 6) : null;
+    const tdMx = TD ? Math.max(0.0001, ...TD.main.concat(TD.spd).map(z => Math.abs(z.gain))) : 1;
+    const tdRow = (t, i, cur) => `<div class="tr2"><span class="dot${cur ? ' cur' : ''}">${i + 1}</span><b class="nw">${SLN2(t.sl)}</b>${srcPl(t.x)}<span class="bar"><i style="width:${(Math.abs(t.gain) / tdMx * 100).toFixed(1)}%"></i></span><b class="num nw ${pctC(t.gain)}">${pctT(t.gain)}</b></div>`;
     const side = `<aside class="side"><section class="card pad"><div class="hrow"><h3 class="h3">한눈에</h3><span class="sp"></span>${rf ? pl(nd ? nd + '칸 다름' : '모두 같음', nd ? 'warn' : 'ok') : ''}</div>
       <table class="mini"><tr><th></th><th class="n">내 장비</th>${rf ? '<th class="n">비교 1</th>' : ''}</tr>
       <tr><td>GCD</td><td class="n"><b>${r.gcd.toFixed(2)}</b></td>${rf ? `<td class="n"><b>${rf.gcd.toFixed(2)}</b></td>` : ''}</tr>
@@ -357,15 +674,21 @@
       <tr><td>직격 확률</td><td class="n"><b>${pct1(r.dhRate)}</b></td>${rf ? `<td class="n"><b>${pct1(rf.dhRate)}</b></td>` : ''}</tr>
       <tr><td>의지력 배율</td><td class="n"><b>×${r.detMult.toFixed(3)}</b></td>${rf ? `<td class="n"><b>×${rf.detMult.toFixed(3)}</b></td>` : ''}</tr>
       ${j.r === 't' ? `<tr><td>불굴 배율</td><td class="n">×${r.tenMult.toFixed(3)}</td>${rf ? `<td class="n">×${rf.tenMult.toFixed(3)}</td>` : ''}</tr>` : ''}
-      <tr><td>${SN[j.ms]}</td><td class="n">${fmt(r.st[j.ms])}</td>${rf ? `<td class="n">${fmt(rf.st[j.ms])}</td>` : ''}</tr>
-      <tr><td>기대값 (위력 100)</td><td class="n"><b>${fmt(r.dmg)}</b></td>${rf ? `<td class="n"><b>${fmt(rf.dmg)}</b></td>` : ''}</tr></table>
+      <tr><td>${SN[j.ms]}${raceN}</td><td class="n">${fmt(r.st[j.ms])}</td>${rf ? `<td class="n">${fmt(rf.st[j.ms])}</td>` : ''}</tr>
+      <tr><td class="mut">한 방 기대값 (위력 100)</td><td class="n">${fmt(r.dmg)}</td>${rf ? `<td class="n">${fmt(rf.dmg)}</td>` : ''}</tr>
+      <tr title="${esc(SCORE_TIP)}"><td>기대값 <span class="mut sm">속도 반영 · 추정</span></td><td class="n"><b>${fmt(r.score)}</b></td>${rf ? `<td class="n"><b>${fmt(rf.score)}</b></td>` : ''}</tr></table>
+      ${rf && Math.abs(rf.gcd - r.gcd) > 0.001 ? `<p class="mut sm tier">${pl('속도 다름', 'sea')} 비교 1 과 GCD 가 ${sgn(+(r.gcd - rf.gcd).toFixed(2), 2)} 다릅니다. 기대값 차이는 추정입니다.</p>` : ''}
       <p class="mut sm tier">GCD 다음 계단까지 ${SN[j.sp]} <b>+${r.next}</b> 필요합니다.</p>
-      ${rf ? `<div class="dbar">${cs.map(k => { const d = r.st[k] - rf.st[k], w = Math.min(100, Math.abs(d) / 8); return `<div class="drow"><span class="k c-${k} nw">${SN[k]}</span><span class="num sm nw">${fmt(r.st[k])} / ${fmt(rf.st[k])}</span><span class="dtr"><i class="${d >= 0 ? 'p' : 'm'}" style="width:${w.toFixed(1)}%"></i></span><b class="num nw ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${sgn(d)}</b></div>`; }).join('')}</div>` : ''}</section>
-      ${rf ? `<section class="card pad"><div class="hrow"><h3 class="h3">이것부터 바꾸세요</h3><span class="sp"></span>${ordSeg()}</div><div class="tl2">${todo(my, first, 6).map((t, i) => { const mx = Math.max(0.0001, ...todo(my, first, 6).map(z => Math.abs(z.gain))); return `<div class="tr2"><span class="dot${i === 0 ? ' cur' : ''}">${i + 1}</span><b class="nw">${SLN[t.sl]}</b>${srcPl(t.x)}<span class="bar"><i style="width:${(Math.abs(t.gain) / mx * 100).toFixed(1)}%"></i></span><b class="num nw ${t.gain > 0 ? 'up' : t.gain < 0 ? 'dn' : ''}">${sgn(t.gain * 100, 1)}%</b></div>`; }).join('') || '<div class="mut sm">비교 1 과 모든 칸이 같습니다.</div>'}</div></section>` : ''}
+      <div class="hrow"><b class="h4">계단 띠</b><span class="mut sm">내 장비 · 다음 계단까지 · 남는 값</span></div>${tierBand(r, j)}
+      ${rf ? `<div class="dbar">${cs.map(k => { const d = r.st[k] - rf.st[k], w = Math.min(100, Math.abs(d) / 8), nt = k === j.sp; return `<div class="drow"><span class="k c-${k} nw">${SN[k]}</span><span class="num sm nw">${fmt(r.st[k])} / ${fmt(rf.st[k])}</span><span class="dtr"><i class="${nt ? 'z' : d >= 0 ? 'p' : 'm'}" style="width:${w.toFixed(1)}%${nt && d < 0 ? ';left:auto;right:0' : ''}"></i></span><b class="num nw ${dCls(d, nt ? null : true)}">${sgn(d)}</b></div>`; }).join('')}</div>
+      <p class="mut sm tier">속도는 많고 적음에 좋고 나쁨이 없어 회색으로 보여 드립니다. GCD 로 판단해 주세요.</p>` : ''}</section>
+      ${rf ? `<section class="card pad"><div class="hrow"><h3 class="h3">이것부터 바꾸세요</h3><span class="sp"></span>${ordSeg()}</div><div class="tl2">${TD.main.map((t, i) => tdRow(t, i, i === 0)).join('') || `<div class="mut sm">${TD.spd.length ? 'GCD 를 그대로 두고 바꿀 칸은 없습니다.' : '비교 1 과 모든 칸이 같습니다.'}</div>`}</div>
+      ${TD.spd.length ? `<div class="hrow mt"><b class="h4">속도 계단 맞춤</b><span class="mut sm">GCD ${TD.gA.toFixed(2)} → ${TD.gB.toFixed(2)}</span></div><div class="tl2">${TD.spd.map((t, i) => tdRow(t, i, false).replace('</b><', `</b>${pl('GCD ' + sgn(t.dg, 2), t.near ? 'sea' : '')}<`)).join('')}</div>` : ''}</section>` : ''}
       <section class="card pad"><div class="hrow"><h3 class="h3">강의 진도표</h3><span class="sp"></span>${pl('읽음 ' + S.read.length + ' / 10강', 'pri')}</div><ol class="lp">${D.lect.map(l => `<li><button type="button" class="lpb" data-lec="${l.n}"><span class="dot${lectDone(l.n) ? ' done' : ''}">${l.n}</span><span class="nm">${esc(l.t)}</span>${lectDone(l.n) ? pl('읽음', 'ok') : ''}</button></li>`).join('')}</ol></section></aside>`;
-    const rsel = `<select class="isel rsel" data-race aria-label="종족 (주능력치 보정)"><option value="0">종족 보정 없음</option>${D.jobs.tr.map(t => `<option value="${t.id}"${S.race === t.id ? ' selected' : ''}>${esc(t.n)}</option>`).join('')}</select>`;
-    return `<div class="card tbx"><div class="tb">${jsel}${rsel}<span class="k">비교할 세트</span><div class="cks">${chips}</div><span class="sp"></span><span class="k nw">왼쪽에 불러오기</span>${load}</div>
-      <div class="main${cmp.length > 1 ? ' wide' : ''}"><div class="tcol"><div class="tw"><table class="gt"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>
+    const rsel = `<select class="isel rsel" data-race aria-label="종족 (주능력치 보정)"><option value="0">종족 고르기 (보정 제외)</option>${D.jobs.tr.map(t => `<option value="${t.id}"${S.race === t.id ? ' selected' : ''}>${esc(t.n)}</option>`).join('')}</select>`;
+    const cxBar = r.cx && r.cx.sy ? `<p class="mut sm cxn">${pl(cxTxt(r.cx) + ' 동기화', 'sea')} 비교 1 이 「${esc(grpLabel(getSet(cmp[0])))}」 세트라, 내 장비도 그 조건으로 계산합니다. 높은 장비는 능력치가 깎이고 마테리아 효과가 없습니다.</p>` : '';
+    return `<div class="card tbx">${myBar()}<div class="tb">${jsel}${rsel}<span class="k">비교할 세트</span>${grpBar(gst, true)}<div class="cks">${chips}</div><span class="sp"></span><span class="k nw">내 장비로 덮어쓰기</span>${load}</div>${cxBar}
+      <div class="main${cmp.length > 1 ? ' wide' : ''}" data-w="${cmp.length > 1 ? 1 : 0}"><div class="tcol"><div class="tw"><table class="gt"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>
       ${edit() ? '' : '<p class="mut sm">보기 권한이라 표를 바꿀 수 없습니다.</p>'}
       <div class="hrow mt"><button type="button" class="bt" data-a="det" aria-expanded="${!!S.det}">${S.det ? '자세히 보기 닫기' : '자세히 보기 · 장비창 모양'}</button></div>
       ${S.det ? detailA(j, my, r, first, rf) : ''}</div>${side}</div></div>`;
@@ -373,12 +696,12 @@
   // 「자세히 보기」 = 장비창 모양 요약 + 능력치 막대
   function detailA(j, my, r, first) {
     const L = slotsOf(j), half = j.oh ? 6 : 5, left = L.slice(0, half + (j.oh ? 0 : 1)), right = L.slice(left.length);
-    const sc = ([sl]) => { const e = my.it[sl], x = e && K.I[e.i], o = first && first.it[sl], diff = first && !sameE(e, o); return `<div class="as in${diff ? ' diff' : ''}">${ico(x)}<div class="ab"><div class="r1"><span class="k">${SLN[sl]}</span>${x ? pl(String(x.l)) : ''}${srcPl(x)}<span class="sp"></span>${diff ? pl('비교 1 과 다름', 'warn') : ''}</div><b class="nm">${x ? esc(x.n) : '비어 있음'}</b><div class="mats">${(e && e.m || []).map(c => pl(matTxt(c), 'mp c-' + (K.M[c] || {}).p)).join('')}${r.wslot[sl] ? `<span class="waste">${r.wslot[sl]} 낭비</span>` : ''}</div>${diff && o ? `<div class="tob nm">→ ${esc((K.I[o.i] || {}).n || '')}</div>` : ''}</div></div>`; };
+    const sc = ([sl]) => { const e = my.it[sl], x = e && K.I[e.i], o = first && first.it[sl], diff = first && !sameE(e, o); return `<div class="as in${diff ? ' diff' : ''}">${ico(x)}<div class="ab"><div class="r1"><span class="k">${SLN[sl]}</span>${x ? pl(String(x.l), 'nb') : ''}${srcPl(x)}<span class="sp"></span>${diff ? pl('비교 1 과 다름', 'warn') : ''}</div><b class="nm">${x ? esc(x.n) : '비어 있음'}</b><div class="mats">${(e && e.m || []).map(c => pl(matTxt(c), 'mp c-' + (K.M[c] || {}).p)).join('')}${r.wslot[sl] ? `<span class="waste">${r.wslot[sl]} 낭비</span>` : ''}</div>${diff && o ? `<div class="tob nm">→ ${esc((K.I[o.i] || {}).n || '')}</div>` : ''}</div></div>`; };
     return `<div class="card dA"><div class="col">${left.map(sc).join('')}</div>
       <div class="hero in"><div class="hrow"><b class="h3">${esc(j.n)}</b><span class="sp"></span>${pl('평균 ' + (r.il || '—'), 'pri')}</div>
-      <div class="g4"><div class="in"><span class="k">GCD</span><b class="big num">${r.gcd.toFixed(2)}</b><span class="mut sm">다음 계단까지 +${r.next}</span></div><div class="in"><span class="k">기대값 (위력 100)</span><b class="big num">${fmt(r.dmg)}</b></div>
+      <div class="g4"><div class="in"><span class="k">GCD</span><b class="big num">${r.gcd.toFixed(2)}</b><span class="mut sm">다음 계단까지 +${r.next}</span></div><div class="in" title="${esc(SCORE_TIP)}"><span class="k">기대값 (속도 반영 · 추정)</span><b class="big num">${fmt(r.score)}</b><span class="mut sm">한 방 ${fmt(r.dmg)}</span></div>
       <div class="in"><span class="k">극대화 확률 · 배율</span><b class="big num">${pct1(r.critRate)}</b><span class="mut sm">×${r.critMult.toFixed(3)}</span></div><div class="in"><span class="k">직격 확률 · 의지력</span><b class="big num">${pct1(r.dhRate)}</b><span class="mut sm">의지 ×${r.detMult.toFixed(3)}</span></div></div>
-      <div class="sbw">${statBars(r.st, j, 3800)}</div><div class="hrow"><span class="k">${SN[j.ms]}</span><b class="num">${fmt(r.st[j.ms])}</b><span class="k">활력</span><b class="num">${fmt(r.st.vit)}</b></div>
+      <div class="sbw">${statBars(r, j)}</div><div class="hrow"><span class="k">${SN[j.ms]}</span><b class="num">${fmt(r.st[j.ms])}</b>${S.race ? '' : '<span class="mut sm nw">종족 보정 제외</span>'}<span class="k">활력</span><b class="num">${fmt(r.st.vit)}</b></div>
       ${r.waste ? `<p class="waste">마테리아 ${r.waste}점이 상한을 넘어 버려지고 있습니다. <button type="button" class="tl" data-lec="4">4강 · 마테리아 기초</button></p>` : ''}</div>
       <div class="col">${right.map(sc).join('')}</div></div>`;
   }
@@ -428,17 +751,21 @@
   const XGK = { crit: 'crt', dhit: 'dh', determination: 'det', skillspeed: 'sks', spellspeed: 'sps', tenacity: 'ten', piety: 'pie' };
   const ETS = { weapon: 'wp', offHand: 'oh', head: 'hd', body: 'bd', hands: 'hn', legs: 'lg', feet: 'ft', ears: 'ea', neck: 'nk', wrists: 'wr', fingerL: 'r1', fingerR: 'r2' };
   function parseBis(j) {
-    const out = []; let miss = 0;
+    const out = []; let miss = 0, d0 = null;
     const mat = id => (K.MI[id] || {}).k;
     const one = (s, name) => { const it = {};
       for (const k in s.items || {}) { const sl = XGS[k], e = s.items[k]; if (!sl || !e) continue; if (!K.I[e.id]) { miss++; continue; }
         const o = { i: e.id, m: (e.materia || []).map(m => mat(m.id)).filter(Boolean) }; if (e.relicStats) { o.rs = {}; for (const q in e.relicStats) if (XGK[q] && e.relicStats[q]) o.rs[XGK[q]] = e.relicStats[q] | 0; } it[sl] = o; }
-      if (Object.keys(it).length) out.push({ n: String(name || s.name || '불러온 세트').slice(0, 40), it, f: K.F[s.food] ? s.food : 0 }); };
+      if (Object.keys(it).length) { const o = { n: String(name || s.name || '불러온 세트').slice(0, 40), it, f: K.F[s.food] ? s.food : 0 };
+        // 레벨 · 아이템 레벨 동기화가 있는 표(절 등)는 그 조건을 같이 담음 (계산식에 있는 레벨만)
+        const lv = +(d0 && d0.level) || 100, sy = +(d0 && d0.ilvlSync) || 0;
+        if (lv !== 100 && K.C.lv && K.C.lv[lv]) o.lv = lv; if (sy && sy < (D.items.maxIl || 9999) && (lv === 100 || o.lv)) o.sy = sy;
+        out.push(o); } };
     if (j && j.kind === 'etro' && j.data) { const s = j.data, it = {}, mm = s.materia || {};
       for (const k in ETS) { const id = s[k]; if (!id) continue; if (!K.I[id]) { miss++; continue; } const sfx = k === 'fingerL' ? 'L' : k === 'fingerR' ? 'R' : ''; const mo = mm[id + sfx] || mm[id] || {}; it[ETS[k]] = { i: id, m: Object.keys(mo).sort().map(q => mat(mo[q])).filter(Boolean) }; const rs = relicRs(id); if (K.I[id].rl && rs) it[ETS[k]].rs = rs; }
       if (Object.keys(it).length) out.push({ n: String(s.name || '불러온 세트').slice(0, 40), it, f: K.F[s.food] ? s.food : 0 });
       return { job: s.jobAbbrev || '', sets: out, miss }; }
-    const d = j && j.data ? j.data : j;
+    const d = j && j.data ? j.data : j; d0 = d;
     if (d && Array.isArray(d.sets)) d.sets.forEach(s => { if (s && !s.isSeparator && s.items) one(s); });
     else if (d && d.items) one(d, d.name);
     return { job: (d && d.job) || '', sets: out, miss };
@@ -446,6 +773,7 @@
   function bisLoad() {
     const inp = root.querySelector('[data-bisu]'), msg = root.querySelector('.jgr .imsg');
     const u = (inp && inp.value || '').trim(); const say = t => { if (msg) msg.textContent = t; };
+    const sm = u.match(/[#?&]gear=([A-Za-z0-9_-]{8,4000})(?:&|#|$)/); if (sm) { if (!openShare(sm[1])) say('공유 주소를 읽지 못했습니다.'); return; } // 이 화면의 공유 주소는 서버 없이 바로 엶
     if (!/^https:\/\/[^\s]{8,400}$/.test(u)) { say('https:// 로 시작하는 공유 주소를 넣어 주세요.'); return; }
     if (can('gear.bis') !== 'w' && AU()) { say('주소로 불러오기는 권한이 있어야 쓸 수 있습니다.'); return; }
     const BASEA = String(window.JAM_AUTH_URL || '');
@@ -461,13 +789,52 @@
     }).catch(() => { busy = false; draw(); const m2 = root.querySelector('.jgr .imsg'); if (m2) m2.textContent = '지금은 불러올 수 없어요. 주소를 확인하시거나, 아래 목록의 세트를 써 주세요.'; });
   }
 
+  /* ---------- 공유 주소 (서버 저장 없음) ---------- */
+  //   ?gear=<base64url( { v:1, j:직업, n:이름, f:음식, it:{ 부위:[장비 번호, 마테리아 코드…] } } )> — 받은 쪽에서 장비 · 마테리아 · 직업을 다시 검사
+  const b64e = t => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b64d = t => decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))));
+  function shareMy() {
+    const s = mySet(), it = {};
+    for (const sl in s.it) { const e = s.it[sl]; if (!e || !K.I[e.i] || !SLN[sl]) continue; it[sl] = [e.i].concat((e.m || []).filter(c => K.M[c]).slice(0, 5)); }
+    if (!Object.keys(it).length) { toast('이 벌이 비어 있습니다. 장비를 넣은 뒤 복사해 주세요.'); return; }
+    const q = new URLSearchParams(location.search); q.delete('gear'); q.set('gear', '');
+    const url = location.origin + location.pathname + '?' + q.toString() + b64e(JSON.stringify({ v: 1, j: S.job, n: s.n, f: s.f || 0, it }));
+    const ok = () => toast('공유 주소를 복사했습니다. 받은 분이 주소를 연 뒤 「직업」을 누르면 B 로 견줄 수 있습니다.');
+    const fb = () => { try { const ta = document.createElement('textarea'); ta.value = url; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const r = document.execCommand('copy'); ta.remove(); if (r) ok(); else toast('복사하지 못했습니다. 브라우저의 복사 권한을 확인해 주세요.'); } catch (e) { toast('복사하지 못했습니다.'); } };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fb); else fb(); } catch (e) { fb(); }
+  }
+  function readShare(code) {
+    let o; try { o = JSON.parse(b64d(String(code).slice(0, 4000))); } catch (e) { return null; }
+    if (!o || o.v !== 1 || !K.J[o.j] || !o.it || typeof o.it !== 'object') return null;
+    const j = K.J[o.j], it = {};
+    for (const sl in o.it) { const v = o.it[sl]; if (!SLN[sl] || !Array.isArray(v)) continue; const x = K.I[v[0]]; if (!x || x.s !== ISL(sl) || !okFor(x, j.a)) continue;
+      const e = { i: x.i, m: v.slice(1, 1 + Math.max(0, matSlots(x))).filter(c => typeof c === 'string' && K.M[c]) }; if (x.rl) { const rs = relicRs(x.i); if (rs) e.rs = rs; } it[sl] = e; }
+    if (!Object.keys(it).length) return null;
+    return { job: o.j, n: '받은 장비 · ' + (cleanN(o.n) || '이름 없음'), it, f: K.F[o.f] ? o.f : 0 };
+  }
+  function openShare(code) {
+    const r = readShare(code); if (!r) { toast('공유 주소를 읽지 못했습니다. 주소 끝까지 복사됐는지 확인해 주세요.'); return false; }
+    shared = r; S.job = r.job; S.tab = 'wiz'; S.step = 4; S.vb[r.job] = 'sh'; S.va[r.job] = myKey(); save(); draw();
+    toast('받은 장비를 B 로 열었습니다. 저장하려면 「내 벌로 저장」을 눌러 주세요.'); return true;
+  }
+  // 주소의 ?gear=… (입구가 화면을 바꿀 때 # 뒤는 지워지고 ? 뒤는 남으므로 ? 를 씀) · 읽은 뒤 주소에서 지움
+  function checkHash() {
+    const q = new URLSearchParams(location.search), v = q.get('gear') || '';
+    const m = v.match(/^[A-Za-z0-9_-]{8,4000}$/) || String(location.hash || '').match(/^#gear=([A-Za-z0-9_-]{8,4000})$/); if (!m) return;
+    q.delete('gear'); const qs = q.toString();
+    try { history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + (/^#gear=/.test(location.hash) ? '' : location.hash)); } catch (e) {}
+    openShare(m[1] || m[0]);
+  }
+
   /* ---------- 입력 ---------- */
   function setItem(sl, id) {
-    const my = mySet(); if (!id) { delete my.it[sl]; return; }
-    const x = K.I[id]; const old = my.it[sl] || {}; const n = matSlots(x);
+    const my = mySet(); if (!id) { delete my.it[sl]; return true; }
+    const x = K.I[id]; if (!x) return false; const old = my.it[sl] || {}; const n = matSlots(x);
+    const os = sl === 'r1' ? 'r2' : sl === 'r2' ? 'r1' : ''; // 유일 반지는 두 칸에 같이 낄 수 없음
+    if (os && x.u && my.it[os] && my.it[os].i === id) { toast('이 반지는 하나만 낄 수 있습니다. 다른 반지 칸에 이미 있습니다.'); return false; }
     const e = { i: id, m: (old.m || []).slice(0, n) };
     if (x.rl) { const rs = relicRs(id); if (rs) e.rs = rs; }
-    my.it[sl] = e;
+    my.it[sl] = e; return true;
   }
   function onClick(ev) {
     const t = ev.target.closest('button,[data-src]'); if (!t || !root.contains(t) || t.disabled) return;
@@ -476,7 +843,17 @@
     if (d.step) { S.step = +d.step; save(); draw(); root.querySelector('.jgr .wz') && host.scrollTo && host.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     if (d.job) { S.job = d.job; S.step = 2; save(); draw(); return; }
     if (d.pick) { S.b[S.job] = d.pick; S.vb[S.job] = d.pick; save(); draw(); return; }
-    if (d.cmp) { const L = (S.cmp[S.job] || [bKey()]).filter(k => getSet(k)); const i = L.indexOf(d.cmp); if (i >= 0) L.splice(i, 1); else { L.push(d.cmp); if (L.length > 3) L.shift(); } S.cmp[S.job] = L; save(); draw(); return; }
+    if (d.sg || d.su) { if (d.sg) S.sg[S.job] = d.sg; else S.su[S.job] = d.su;
+      // 고른 묶음이 지금 목표와 동기화 조건이 다르면 (예: 절 묶음 · 목표는 Lv100 BiS) 목표를 그 묶음에서 가장 센 세트로 바꿈
+      try { const L = grpState().list || [], t = getSet(bKey()), tk = t ? cxKey(C(t).cx) : '';
+        if (L.length && !L.some(x => cxKey(C(x).cx) === tk)) { let bs = null, bv = -1; for (const x of L) { const v = C(x).score; if (v > bv) { bv = v; bs = x; } } if (bs) S.b[S.job] = bs.key; } } catch (er) {}
+      save(); draw(); return; }
+    if (d.cmp) { cmpToggle(d.cmp); return; }
+    if (d.myi != null) { S.mi[S.job] = +d.myi; save(); draw(); return; }
+    if (d.wf != null) { S.wf[S.job] = d.wf; save(); draw(); return; }
+    if (d.a === 'hs') { S.hs = S.hs ? 0 : 1; save(); draw(); return; }
+    if (d.a === 'ce') { S.ce = S.ce ? 0 : 1; save(); draw(); return; }
+    if (d.a === 'share') { shareMy(); return; }
     if (d.ord) { S.ord = d.ord; save(); draw(); return; }
     if (d.src != null && d.src !== '') { dlgId = +d.src; dlg(); return; }
     if (d.lec != null) { lecOpen = +d.lec; S.tab = 'lect'; save(); draw(); if (host && host.scrollTo) host.scrollTo({ top: 0 }); return; }
@@ -485,8 +862,17 @@
     if (d.a === 'read') { const n = +d.n, i = S.read.indexOf(n); if (i >= 0) S.read.splice(i, 1); else S.read.push(n); save(); draw(); return; }
     if (d.a === 'bisload') { bisLoad(); return; }
     if (!edit()) return;
-    if (d.a === 'copyb') { const b = getSet(bKey()); if (b) { S.my[S.job] = clone(b); save(); draw(); toast('BiS 세트를 그대로 넣었습니다. 다른 칸만 고쳐 주세요.'); } return; }
-    if (d.a === 'clear') { S.my[S.job] = { it: {}, f: 0 }; save(); draw(); return; }
+    if (d.a === 'copyb') { const b = getSet(bKey()); if (b) replaceMy(clone(b), 'BiS 세트를 그대로 넣었습니다. 다른 칸만 고쳐 주세요.'); return; }
+    if (d.a === 'clear') { replaceMy({ it: {}, f: 0 }, '내 장비를 모두 비웠습니다.'); return; }
+    if (d.a === 'mynew' || d.a === 'mydup' || d.a === 'mydel') { myAct(d.a); return; }
+    if (d.a === 'shkeep' && shared) { const L = myList(); if (L.length >= MYN) { toast(`내 장비는 직업마다 ${MYN}벌까지입니다. 하나를 지운 뒤 저장해 주세요.`); return; } L.push(Object.assign({ n: cleanN(shared.n.replace(/^받은 장비 · /, '받은 ')) }, clone(shared))); S.mi[S.job] = L.length - 1; S.vb[S.job] = myKey(); save(); draw(); toast('받은 장비를 내 벌로 저장했습니다.'); return; }
+  }
+  // 비교 세트 넣고 빼기 (3개까지 · 넘치면 1번을 빼고 무엇이 빠졌는지 알림)
+  function cmpToggle(k) {
+    const L = (S.cmp[S.job] || [bKey()]).filter(x => getSet(x) && x !== myKey()); const i = L.indexOf(k);
+    let out = null; if (i >= 0) L.splice(i, 1); else { L.push(k); if (L.length > 3) out = L.shift(); }
+    S.cmp[S.job] = L; save(); draw();
+    if (out) { const o = getSet(out), n = getSet(k); toast(`비교는 3개까지라 「${o ? o.n : ''}」 세트를 빼고 「${n ? n.n : ''}」 세트를 넣었습니다.`, () => { S.cmp[S.job] = (S.cmp[S.job] || []).filter(x => x !== k); S.cmp[S.job].unshift(out); }); }
   }
   function onChange(ev) {
     const t = ev.target, d = t.dataset;
@@ -494,15 +880,18 @@
     if (d.vsb != null) { S.vb[S.job] = t.value; save(); draw(); return; }
     if (d.jobsel != null) { S.job = t.value; save(); draw(); return; }
     if (d.race != null) { S.race = +t.value; save(); draw(); return; }
+    if (d.cmpadd != null) { if (t.value) cmpToggle(t.value); return; }
     if (!edit()) return;
-    if (d.sl) { setItem(d.sl, +t.value); save(); draw(); return; }
+    if (d.sl) { if (setItem(d.sl, +t.value)) save(); draw(); return; }
     if (d.mt) { const [sl, p] = d.mt.split(':'); const e = mySet().it[sl]; if (!e) return; const m = (e.m || []).slice(); while (m.length < +p) m.push(''); m[+p] = t.value; while (m.length && !m[m.length - 1]) m.pop(); e.m = m; save(); draw(); return; }
     if (d.food) { mySet().f = +t.value; save(); draw(); return; }
-    if (d.loadleft != null && t.value) { const s = getSet(t.value); if (s) { S.my[S.job] = clone(s); save(); draw(); toast(`「${s.n}」을 내 장비로 불러왔습니다.`); } return; }
+    if (d.myname != null) { const s = mySet(); s.n = cleanN(t.value) || '내 장비 ' + (myIdx() + 1); save(); draw(); return; }
+    if (d.loadleft != null && t.value) { const s = getSet(t.value); if (s) replaceMy(clone(s), `「${s.n}」로 내 장비를 덮어썼습니다.`); return; }
   }
   function onKey(ev) {
     if (ev.key === 'Escape' && dlgId) { dlgId = 0; dlg(); }
     if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('[data-bisu]')) bisLoad();
+    if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('[data-myname]')) ev.target.blur();
   }
   function onBg(ev) { if (ev.target.classList && ev.target.classList.contains('dlg')) { dlgId = 0; dlg(); } }
 
@@ -528,7 +917,7 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr *{box-sizing:border-box}
 .jgr .hd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:16px}
 .jgr h1{margin:0;font:700 clamp(34px,4vw,50px)/1 'Gowun Batang',serif;letter-spacing:-.04em;white-space:nowrap}
-.jgr .hd p{margin:10px 0 0;color:var(--sub);font-size:14px;line-height:1.6}
+.jgr .hd p{margin:10px 0 0;color:var(--sub);font-size:14px;line-height:22px}
 .jgr .card{background:var(--card);border:1px solid var(--bd);border-radius:22px;box-shadow:0 18px 44px -30px #2a2a6a88;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .jgr .in{background:var(--row);border:1px solid var(--line);border-radius:14px}
 .jgr .pad{padding:16px}
@@ -537,7 +926,7 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .nm{display:block;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .jgr .mut{color:var(--sub)}.jgr .sm{font-size:12px}
 .jgr .num{font-variant-numeric:tabular-nums}
-.jgr .up{color:var(--ok)}.jgr .dn{color:var(--warn)}
+.jgr .up{color:var(--ok)}.jgr .dn{color:var(--warn)}.jgr .nt{color:var(--sub)}
 .jgr .sp{flex:1}
 .jgr .mt{margin-top:16px}
 .jgr .k{font-size:11.5px;color:var(--sub);font-weight:650;white-space:nowrap;word-break:keep-all}
@@ -545,12 +934,13 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .h2{display:flex;align-items:center;gap:8px;margin:0;font-size:18px;line-height:26px;font-weight:800;word-break:keep-all}
 .jgr .h3{margin:0;font-size:15px;line-height:22px;font-weight:800;white-space:nowrap;word-break:keep-all}
 .jgr .h4{font-size:14px;font-weight:800;white-space:nowrap}
-.jgr .lead2{margin:6px 0 14px;line-height:1.65;word-break:keep-all}
+.jgr .lead2{margin:6px 0 14px;line-height:23px;word-break:keep-all}
+.jgr .lead2 .tl{vertical-align:top} /* 글줄 안 단추가 줄 높이를 소수점만큼 늘려 아래 알약이 반 픽셀 밀리지 않게 */
 .jgr .hrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
 .jgr .r1{display:flex;align-items:center;gap:6px;min-width:0}
 /* 알약 · 버튼 (가운데 맞춤: height + inline-flex + padding-top) */
 .jgr .pl,.jgr .bt,.jgr .pb,.jgr .seg button,.jgr .dot,.jgr .ico,.jgr .ck,.jgr .tl{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1;white-space:nowrap;word-break:keep-all;flex:none}
-.jgr .pl{height:22px;padding:1.5px 9px 0;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--pill);color:var(--pillt);border:0;font-family:inherit}
+.jgr .pl{height:22px;padding:2px 9px 0;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--pill);color:var(--pillt);border:0;font-family:inherit}
 .jgr .pl.gold{background:var(--goldb);color:var(--gold)}.jgr .pl.sea{background:var(--seab);color:var(--sea2)}.jgr .pl.ok{background:var(--okb);color:var(--okt)}.jgr .pl.warn{background:var(--warnb);color:var(--warn)}.jgr .pl.pri{background:var(--prib);color:var(--pri)}
 .jgr .pl.lk{cursor:pointer}.jgr .pl.lk:hover{filter:brightness(.96);box-shadow:inset 0 0 0 1px currentColor}
 .jgr .pl.mp{height:22px;font-size:11px;padding-top:1px}.jgr .sv .em{font-style:normal;font-size:12px;margin-right:4px;position:relative;top:1px}.jgr .pl.em{color:var(--sub);opacity:.75}
@@ -566,7 +956,7 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .seg button span{font-size:14px;margin-top:-1px}
 .jgr .seg button.on{background:var(--ink);color:#fff;box-shadow:0 8px 18px -10px var(--ink)}
 .jgr .seg.sm{margin:0;box-shadow:none;padding:3px}.jgr .seg.sm button{height:26px;font-size:12px;padding:1px 11px 0}
-.jgr .dot{width:22px;height:22px;padding-top:1.5px;border-radius:50%;font-size:11.5px;font-weight:800;background:var(--pill);color:var(--pillt)}
+.jgr .dot{width:22px;height:22px;padding-top:2px;border-radius:50%;font-size:11.5px;font-weight:800;background:var(--pill);color:var(--pillt)}
 .jgr .dot.done{background:var(--ok);color:#fff}.jgr .dot.cur{background:var(--pri);color:#fff}
 .jgr .ico{width:36px;height:36px;border-radius:10px;padding-top:0;color:#fff;font-weight:800;font-size:14px;background:radial-gradient(circle at 50% 30%,#66b9ff,#0f3784)}
 .jgr .ico.r-t{background:radial-gradient(circle at 50% 30%,#7fb6ff,#1d4fa8)}.jgr .ico.r-h{background:radial-gradient(circle at 50% 30%,#8fe3b0,#17704a)}.jgr .ico.r-m{background:radial-gradient(circle at 50% 30%,#ff9d8a,#a3311f)}.jgr .ico.r-r{background:radial-gradient(circle at 50% 30%,#ffd27a,#a8670b)}.jgr .ico.r-c{background:radial-gradient(circle at 50% 30%,#d3b6ff,#4b2a99)}
@@ -585,8 +975,9 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .sb{display:grid;grid-template-columns:34px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:12.5px}
 .jgr .sb b{text-align:right}
 .jgr .diff{box-shadow:inset 0 0 0 1.5px var(--warn)!important}
-.jgr .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:999px;background:var(--ink);color:#fff;font-weight:650;font-size:13px;transition:.25s;z-index:5;max-width:calc(100% - 32px);text-align:center}
-.jgr .toast.on{opacity:1;transform:translate(-50%,0)}
+.jgr .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:999px;background:var(--ink);color:#fff;font-weight:650;font-size:13px;transition:.25s;z-index:80;width:max-content;max-width:calc(100vw - 32px);text-align:center;word-break:keep-all}
+.jgr .toast.on{opacity:1;transform:translate(-50%,0)}.jgr .toast.act{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px}
+.jgr .toast .ub{all:unset;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:28px;padding:0 12px;line-height:1;border-radius:999px;background:#ffffff26;color:inherit;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap;flex:none}.jgr .toast .ub:hover{background:#ffffff40}
 .jgr .bd.in{animation:jgrIn .4s cubic-bezier(.2,1,.3,1)}
 @keyframes jgrIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* 단계별 */
@@ -605,8 +996,9 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .sc{all:unset;display:flex;flex-direction:column;gap:8px;padding:12px 14px;cursor:pointer;min-width:0;box-sizing:border-box}
 .jgr .sc.on{box-shadow:inset 0 0 0 2px var(--sea)}
 .jgr .sc .r1 b{font-size:14px;font-weight:800;flex:1}.jgr .sc .sub2{margin-top:-4px;font-size:11.5px}
-.jgr .sc .r2{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.jgr .sc .r2 .pr{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}.jgr .sc .r2 b{font-weight:800}
+.jgr .sc .r2{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.jgr .sc .r2 .pr{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;height:22px;line-height:22px}.jgr .sc .r2 b{font-weight:800}
 .jgr .sc .bars{display:flex;flex-direction:column;gap:5px}
+.jgr .sc .r3{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:-2px}.jgr .sc .r3 b{font-weight:800;font-size:13px}.sc .r3 .rv{white-space:nowrap;word-break:keep-all}
 .jgr .imp{margin-top:14px;padding:14px}
 .jgr .ir{display:flex;gap:8px;margin-top:10px}
 .jgr .inp{flex:1;min-width:0;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--row);color:var(--ink);padding:0 12px;font:inherit;font-size:13px}
@@ -623,13 +1015,13 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .vc{padding:14px;min-width:0}.jgr .vc .hrow{flex-wrap:nowrap;margin-bottom:12px}
 .jgr .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.jgr .g2 .k{display:block}
 .jgr .vm{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;gap:8px 12px;padding:12px 10px}
-.jgr .vm>.k:first-child{grid-column:1/-1;text-align:center}
+.jgr .vm>.k:first-child,.jgr .vm .vt{grid-column:1/-1;text-align:center;justify-self:center}
 .jgr .vm b{font-size:16px;font-weight:850;text-align:right;line-height:20px}.jgr .vm .k{line-height:20px}
 .jgr .dcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:8px}
 .jgr .dc{padding:9px 11px;min-width:0}.jgr .dc .r1{margin-bottom:4px}
 .jgr .tds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}
 .jgr .td{padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}.jgr .td.top{box-shadow:inset 0 0 0 1.5px var(--warn)}
-.jgr .td .r1 b.num{font-size:15px;font-weight:850}.jgr .td>.r1:last-child{flex-wrap:wrap;row-gap:6px}
+.jgr .td .r1 b.num{font-size:15px;font-weight:850}.jgr .td>.r1.tg{flex-wrap:wrap;row-gap:6px}
 .jgr .course{margin-top:14px;padding:16px 18px}
 .jgr .lrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px;scrollbar-width:thin}
 .jgr .lc{all:unset;display:flex;flex-direction:column;gap:10px;padding:10px 12px;cursor:pointer;min-width:0;box-sizing:border-box}
@@ -659,6 +1051,7 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .gt .cc{max-width:172px;color:var(--sub)}.jgr .gt .cc .nm,.jgr .gt .cc .mut,.jgr .gt .cch .nm{display:block;max-width:156px;overflow:hidden;text-overflow:ellipsis}.jgr .gt .cc.x{color:var(--ink);font-weight:650}
 .jgr .gt .cch{max-width:172px}
 .jgr .gt tfoot th,.jgr .gt tfoot td{background:var(--th);border-bottom:0;font-weight:800}
+.jgr .gt .cf{display:flex;flex-direction:column;gap:3px;align-items:flex-start}.jgr .gt .cfr{display:flex;align-items:center;gap:5px}
 .jgr .rsel{width:160px;flex:none}.jgr .gt .fsel{min-width:0}
 .jgr .side{display:flex;flex-direction:column;gap:12px;min-width:0}.jgr .main.wide{grid-template-columns:minmax(0,1fr)}.jgr .main.wide .gt .itc .isel{font-size:12.5px}.jgr .main.wide .gt .mats{flex-wrap:wrap;row-gap:4px;max-width:160px}.jgr .main.wide .gt .mc{min-width:146px}.jgr .main.wide .side{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
 .jgr .mini{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
@@ -668,7 +1061,7 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .drow{display:grid;grid-template-columns:62px minmax(0,1fr) 54px 46px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}
 .jgr .drow .num.sm{text-align:right}.jgr .drow b{text-align:right}
 .jgr .dtr{display:block;height:8px;position:relative}
-.jgr .dtr i{position:absolute;top:0;height:8px;border-radius:99px}.jgr .dtr i.p{left:0;background:var(--ok)}.jgr .dtr i.m{right:0;background:var(--warn)}
+.jgr .dtr i{position:absolute;top:0;height:8px;border-radius:99px}.jgr .dtr i.p{left:0;background:var(--ok)}.jgr .dtr i.m{right:0;background:var(--warn)}.jgr .dtr i.z{left:0;background:#a9a4bb}
 .jgr .drow{grid-template-columns:62px 92px minmax(0,1fr) 50px}
 .jgr .tl2{display:flex;flex-direction:column;gap:2px;margin-top:8px}
 .jgr .tr2{display:grid;grid-template-columns:22px auto auto minmax(20px,1fr) minmax(52px,auto);gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
@@ -709,8 +1102,67 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .sub{margin:6px 0 0 14px;padding-left:10px;border-left:2px solid var(--line)}
 .jgr .sub summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--pri);list-style-position:inside}
 .jgr .nx{margin:2px 0 0 32px}
+/* 알약 · 단추 글씨 가운데 맞춤 (CLAUDE.md): 줄 높이 = 높이로 두고 padding-top 으로 조금 내림 · 앞의 line-height:1 을 이기게 선택자를 두 번
+   이 화면 글씨(Pretendard 11.5~13.5px 굵게)는 잉크 측정(배율 80 · 90 · 100 · 125%)으로 0.4px(번호 점 0.25px) 이 한글 · 숫자 모두 위아래 차이가 가장 작았음 (1.5px 은 한글이 1.5px 아래로, 0 은 숫자가 1.5px 위로) */
+.jgr .pl.pl,.jgr .tl.tl{line-height:22px;padding-top:.4px;padding-bottom:0}.jgr .dot.dot{line-height:22px;padding-top:.25px;padding-bottom:0}
+.jgr .bt.bt{line-height:30px;padding-top:.4px;padding-bottom:0}.jgr .pb.pb,.jgr .stp.stp{line-height:32px;padding-top:.4px;padding-bottom:0}
+.jgr .seg.seg button{line-height:34px;padding-top:.4px;padding-bottom:0}.jgr .seg.sm.sm button{line-height:26px;padding-top:.4px}
+.jgr .ck.ck,.jgr .toast .ub.ub{line-height:28px;padding-top:.4px;padding-bottom:0}
+/* 세트 묶음 고르기 (BiS · 진행용 · 절 · 파생 던전) · 절 이름 칩 · 동기화 안내 */
+.jgr .gbar{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px;min-width:0}
+.jgr .tb .gbar{margin:0;flex:1 1 100%}
+.jgr .gseg{flex-wrap:nowrap}
+.jgr .seg button .cn,.jgr .ck .cn{font-size:10.5px;font-weight:700;opacity:.6;margin:0 0 0 5px}
+.jgr .seg.sm.sm button .cn{margin-top:0}
+.jgr .uchips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.jgr .cxn{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;line-height:20px}
+.jgr .stg>.cxn{margin:-4px 0 10px}
+/* 내 장비 벌 줄 · 계단 띠 · 무기 거르개 · 얻는 곳 구성 막대 */
+.jgr .myb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;margin:0 0 12px;min-width:0}
+.jgr .myb .ck .cn{margin-left:5px}
+.jgr .nmw{display:inline-flex;align-items:center;gap:6px;flex:0 1 200px;min-width:0}.jgr .nmi{flex:1 1 150px;width:150px;height:28px;border-radius:999px;font-size:12.5px;font-weight:650;padding:0 12px}
+.jgr .bt.sm{height:28px;font-size:12px;padding:0 11px}.jgr .bt.sm.bt{line-height:28px;padding-top:.4px}
+.jgr .tdt{margin:-4px 0 12px}.jgr .tdt summary{cursor:pointer;font-size:12.5px;font-weight:750;color:var(--pri);line-height:22px}
+.jgr .tbd{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.jgr .trw{display:grid;grid-template-columns:34px minmax(40px,1fr) 66px 58px;gap:8px;align-items:center;font-size:12.5px}
+.jgr .trw .num{text-align:right}
+.jgr .tb2{display:block;height:8px;border-radius:99px;background:#eceaf3;overflow:hidden;position:relative}
+.jgr .tb2 i{display:block;height:100%;border-radius:99px;opacity:.85}
+.jgr .tb2 i.b-crt{background:var(--c-crt)}.jgr .tb2 i.b-dh{background:var(--c-dh)}.jgr .tb2 i.b-det{background:var(--c-det)}.jgr .tb2 i.b-sks,.jgr .tb2 i.b-sps{background:var(--c-sks)}.jgr .tb2 i.b-ten{background:var(--c-ten)}.jgr .tb2 i.b-pie{background:var(--c-pie)}
+.jgr .wfr{display:flex;align-items:center;gap:8px;margin:-4px 0 12px;flex-wrap:wrap}
+.jgr .mix{display:flex;flex-direction:column;gap:4px;min-width:0}
+.jgr .mb{display:flex;gap:2px;height:7px;border-radius:99px;overflow:hidden}
+.jgr .mb i{display:block;height:100%;min-width:4px}
+.jgr .m-sv4{background:#8a5a00}.jgr .m-sv3{background:#b98200}.jgr .m-sv2{background:#dca72e}.jgr .m-sv1{background:#efcd78}
+.jgr .m-tm{background:#2a7fd4}.jgr .m-ta{background:#7db5ea}.jgr .m-cr{background:#16a36a}.jgr .m-rl{background:#6d4fe0}.jgr .m-ul{background:#d63c72}.jgr .m-ex{background:#9a8fc4}.jgr .m-etc{background:#b9b4c8}
+.jgr .ml{overflow:hidden;text-overflow:ellipsis}
+.jgr .sc .r3 .rv .k{font-size:11px}
+/* 칸별 나란히 보기 */
+.jgr .dfh,.jgr .drw{display:grid;grid-template-columns:118px minmax(0,1fr) minmax(0,1fr) minmax(150px,.8fr);gap:10px;align-items:center}
+.jgr .dfh{margin:10px 0 6px;padding:0 12px}.jgr .dfh .k{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.jgr .dft{display:flex;flex-direction:column;gap:6px}
+.jgr .drw{padding:9px 12px}.jgr .drw.same{opacity:.62}.jgr .drw.mo{box-shadow:inset 0 0 0 1.5px #e3b84f}
+.jgr .dsl{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.jgr .dsl b{font-size:13.5px;font-weight:800}
+.jgr .dce{display:flex;flex-direction:column;gap:5px;min-width:0}.jgr .dce .nm{font-size:12.5px;font-weight:650}
+.jgr .ddf{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;font-size:12px;min-width:0}.jgr .ddf .sep{font-style:normal;color:var(--sub)}
+.jgr .pl.mq{background:none;color:var(--sub);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+.jgr .pl.mx{background:var(--row);box-shadow:inset 0 0 0 1.5px currentColor}
+/* 업그레이드 길 */
+.jgr .upg{display:flex;flex-direction:column;margin-top:10px;padding:4px 12px}
+.jgr .upr{display:grid;grid-template-columns:22px 74px minmax(0,150px) minmax(30px,1fr) 64px 70px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}
+.jgr .upr:first-child{border-top:0}.jgr .upr b.num,.jgr .upr .num.sm{text-align:right}
+/* 좁은 화면 A | B 작은 표 */
+.jgr .vsm{display:none}
+.jgr .vsr{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.jgr .vtb td,.jgr .vtb th{padding:5px 6px}.jgr .vtb tr+tr td{border-top:1px solid var(--line)}
+/* 계산표 비교 칩 · 이름 */
+.jgr .csel{width:auto;max-width:240px;height:28px;border-radius:999px;font-size:12.5px}
+.jgr .cfull{align-self:center}
+.jgr .ck.myc:not(.on){box-shadow:inset 0 0 0 1.5px var(--sea)}
+.jgr .gt .cc .il{font-size:11px;color:var(--sub);font-weight:700;margin-right:2px}
 @media (max-width:1180px){.jgr .main{grid-template-columns:minmax(0,1fr)}.jgr .dA{grid-template-columns:minmax(0,1fr)}.jgr .dA .hero{order:-1}}
 /* 표가 칸보다 넓을 때(비교 세트가 많을 때) 스크립트가 붙이는 단계: tight = 칸 좁히기, cards = 줄마다 카드 */
+.jgr .main.tight .gt .mats{flex-wrap:wrap;row-gap:4px;max-width:164px}.jgr .main.tight .gt .msel{max-width:80px;padding:1px 7px 0;font-size:11px}.jgr .main.tight .gt .itc{min-width:240px}
 .jgr .main.tight .gt .cch,.jgr .main.tight .gt .cc{max-width:160px}.jgr .main.tight .gt .cc .nm,.jgr .main.tight .gt .cc .mut,.jgr .main.tight .gt .cch .nm{max-width:146px}.jgr .main.tight .gt th,.jgr .main.tight .gt td{padding:7px 6px}
 ${TCARD('.jgr .main.cards')}
 @media (max-width:860px){
@@ -721,7 +1173,12 @@ ${TCARD('.jgr')}
 @media (max-width:560px){.jgr .wz,.jgr .tbx{padding:12px}.jgr .pad{padding:14px}.jgr .jobs{grid-template-columns:repeat(2,minmax(0,1fr))}.jgr .job{padding:7px 8px 7px 7px;gap:7px}.jgr .job .k{display:none}
 .jgr .steps .ln{display:none}.jgr .steps{gap:4px}.jgr .stp{font-size:12.5px}.jgr .ir{flex-direction:column}.jgr .ir .pb{align-self:flex-start}
 .jgr .scs,.jgr .slg,.jgr .tds,.jgr .lgrid{grid-template-columns:1fr}.jgr .dcs{grid-template-columns:minmax(0,1fr)}.jgr .sc .r1{flex-wrap:wrap;row-gap:6px}.jgr .sc .r1 b{flex:1 0 100%;font-size:13.5px}.jgr .g2{gap:10px}.jgr .big{font-size:19px}
-.jgr .lr{padding:16px}.jgr .drow{grid-template-columns:56px 84px minmax(0,1fr) 46px;gap:6px}}
+.jgr .lr{padding:16px}.jgr .drow{grid-template-columns:56px 84px minmax(0,1fr) 46px;gap:6px}
+.jgr .vs{display:none}.jgr .vsm{display:block}.jgr .vsr .isel{flex:1}
+.jgr .dfh{display:none}.jgr .drw{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.jgr .drw .dsl{grid-column:1/-1;flex-direction:row;align-items:center}.jgr .drw .ddf{grid-column:1/-1}
+.jgr .dce:nth-of-type(2)::before{content:'A';font-size:11px;font-weight:800;color:var(--sub)}.jgr .dce:nth-of-type(3)::before{content:'B';font-size:11px;font-weight:800;color:var(--pri)}
+.jgr .upr{grid-template-columns:22px auto minmax(30px,1fr) 58px;gap:6px}.jgr .upr .nm,.jgr .upr .num.sm{display:none}
+.jgr .nmw{flex:1 1 100%}}
 @media (prefers-color-scheme:dark){
 :root:not([data-theme="light"]) .jgr-host{background:radial-gradient(60% 50% at 0% 0%,#231d3a,transparent 70%),radial-gradient(50% 50% at 100% 10%,#16233a,transparent 70%),#15141b!important}
 :root:not([data-theme="light"]) .jgr{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;--row:#1d1b26;--okb:#173a28;--okt:#6fd3a0;--warn:#f08a5d;--warnb:#3d2419;--seab:#16283d;--sea2:#8cc2f5;--goldb:#3a3016;--gold:#ffd56b;--prib:#2b2450;--pill:#2a2734;--pillt:#c9c5d8;--bd:#34313f;--th:#23212d;--dfb:#2a1f1c;--c-crt:#f0b93a;--c-dh:#f07aa3;--c-det:#a993ff;--c-sks:#6fb3f2;--c-sps:#6fb3f2;--c-ten:#55cf95;--c-pie:#4fd0d0}
@@ -729,22 +1186,24 @@ ${TCARD('.jgr')}
 :root:not([data-theme="light"]) .jgr .seg{background:#1f1d2880}
 :root:not([data-theme="light"]) .jgr .seg button.on,:root:not([data-theme="light"]) .jgr .pb,:root:not([data-theme="light"]) .jgr .ck.on{background:#eceaf3;color:#15141b}
 :root:not([data-theme="light"]) .jgr .toast{background:#eceaf3;color:#15141b}
-:root:not([data-theme="light"]) .jgr .pb{padding-top:0}
-:root:not([data-theme="light"]) .jgr .seg.sm button.on{padding-top:0}
-:root:not([data-theme="light"]) .jgr .bar{background:#2a2734}
+:root:not([data-theme="light"]) .jgr .toast .ub{background:#15141b1f}:root:not([data-theme="light"]) .jgr .toast .ub:hover{background:#15141b33}
+:root:not([data-theme="light"]) .jgr .bar,:root:not([data-theme="light"]) .jgr .tb2{background:#2a2734}
 :root:not([data-theme="light"]) .jgr .tip{color:#f0d79a}
 :root:not([data-theme="light"]) .jgr .tl{color:#b9a9ff}
 :root:not([data-theme="light"]) .jgr .isel{background-color:#1d1b26}
 :root:not([data-theme="light"]) .jgr .dlg{background:#000a}}
 `;
   let cssEl = null;
-  // 계산표가 칸보다 넓으면(가로로 밀리면) 먼저 칸을 좁히고, 그래도 넓으면 줄마다 카드로 보여 줌
+  // 계산표가 칸보다 넓으면(가로로 밀리면) ① 칸 좁히기 + 마테리아 두 줄(tight) → ② 오른쪽 칸을 표 아래로(wide) → ③ 그래도 넓으면 줄마다 카드
   function fit() {
     const m = root && root.querySelector('.jgr .main'); if (!m) return;
-    m.classList.remove('tight', 'cards');
+    const w0 = m.dataset.w === '1';
+    m.classList.remove('tight', 'cards'); m.classList.toggle('wide', w0);
     const tw = m.querySelector('.tw'); if (!tw || getComputedStyle(tw).overflowX === 'visible') return;
-    if (tw.scrollWidth <= tw.clientWidth + 1) return;
-    m.classList.add('tight'); if (tw.scrollWidth <= tw.clientWidth + 1) return;
+    const over = () => tw.scrollWidth > tw.clientWidth + 1;
+    if (!over()) return;
+    m.classList.add('tight'); if (!over()) return;
+    if (!w0) { m.classList.add('wide'); if (!over()) return; }
     m.classList.remove('tight'); m.classList.add('cards');
   }
   let fitT = 0; const onResize = () => { clearTimeout(fitT); fitT = setTimeout(fit, 80); };
@@ -753,11 +1212,14 @@ ${TCARD('.jgr')}
     if (!cssEl) { cssEl = document.createElement('style'); cssEl.id = 'jgr-css'; cssEl.textContent = CSS; document.head.appendChild(cssEl); }
     if (el.classList) el.classList.add('jgr-host');
     el.innerHTML = '<div class="jb-in jgr-root"></div>'; root = el.firstChild;
-    window.addEventListener('resize', onResize);
+    window.addEventListener('resize', onResize); window.addEventListener('hashchange', onHash);
+    if (!tw) { tw = document.createElement('div'); tw.className = 'jgr jgr-tw'; tw.innerHTML = '<div class="toast" role="status"></div>'; tw.addEventListener('click', ev => { if (ev.target.closest('[data-a="undo"]')) doUndo(); }); }
+    if (!tw.isConnected) document.body.appendChild(tw);
     root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('keydown', onKey); root.addEventListener('mousedown', onBg);
     draw();
-    data().then(() => { draw(); pull(); }).catch(e => { root.innerHTML = `<div class="jgr"><div class="card emp">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+    data().then(() => { draw(); pull(); checkHash(); }).catch(e => { root.innerHTML = `<div class="jgr"><div class="card emp">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
-  function unmount() { window.removeEventListener('resize', onResize); clearTimeout(fitT); if (saveT) { clearTimeout(saveT); push(); } clearTimeout(toastT); dlgId = 0; host = null; root = null; }
+  function onHash() { if (K && root) checkHash(); }
+  function unmount() { window.removeEventListener('resize', onResize); window.removeEventListener('hashchange', onHash); clearTimeout(fitT); if (saveT) { clearTimeout(saveT); push(); } clearTimeout(toastT); if (tw) { tw.remove(); const el = tw.querySelector('.toast'); if (el) el.classList.remove('on', 'act'); } undoF = null; dlgId = 0; host = null; root = null; }
   window.JamGear = { mount, unmount, open: mount, hide: unmount, calc: () => K };
 })();
