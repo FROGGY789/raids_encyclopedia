@@ -95,6 +95,7 @@
 .jtm [data-mb]{grid-template-columns:minmax(0,1fr)}.jtm [data-mb]>.map{width:100%;max-width:760px;justify-self:center}
 .jtm .map{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;background:#d9d2bd linear-gradient(110deg,#d9d2bd 30%,#e9e3d0 50%,#d9d2bd 70%) 0 0/250% 100%}
 .jtm .map.ld{animation:jtmSh 1.4s linear infinite}@keyframes jtmSh{to{background-position:-150% 0}}
+.jtm .map .ml{position:absolute;inset:0}
 .jtm .map img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .35s}
 .jtm .map img.ok{opacity:1}
 .jtm .mmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:13px;font-weight:650;color:#6b5a32}
@@ -423,7 +424,7 @@
   function drawGZone(R, zk) {
     const g = W.g[R.id], L = g.n.map((n, i) => [n, i]).filter(([n]) => n[0] === zk), Z = zoneOf(zk), sf = Z[2] || 100, pc = v => ((v - 1) * sf / 100 / 41 * 100).toFixed(2);
     const mb = body.querySelector('[data-gmb]'); if (!mb) return;
-    mb.innerHTML = `<div class="map ld"><img alt="${esc(Z[0])} 지도" src="${MAPURL(Z[1])}">${L.map(([n, i]) => `<button type="button" class="pin gp ${GK(n)}" style="left:${pc(n[3])}%;top:${pc(n[4])}%" data-gpin="${i}" aria-label="${esc(n[1])} ${esc(n[2])} X ${fmtC(n[3])} Y ${fmtC(n[4])}">${GI(n)}</button>`).join('')}<span class="mmsg">지도 불러오는 중…</span></div>
+    mb.innerHTML = `<div class="map ld" data-pz><div class="ml" data-pz-layer><img alt="${esc(Z[0])} 지도" src="${MAPURL(Z[1])}" draggable="false">${L.map(([n, i]) => `<button type="button" class="pin gp ${GK(n)}" style="left:${pc(n[3])}%;top:${pc(n[4])}%" data-gpin="${i}" aria-label="${esc(n[1])} ${esc(n[2])} X ${fmtC(n[3])} Y ${fmtC(n[4])}">${GI(n)}</button>`).join('')}</div><span class="mmsg">지도 불러오는 중…</span></div>
       <div><div class="sps">${L.map(([n, i]) => `<div class="sp gsp" data-grow="${i}" tabindex="0" role="button" aria-label="${esc(n[1])} 지도에서 보기"><span class="n ${GK(n)}">${GI(n)}</span><div class="gtx"><b>${esc(n[1])}</b><small>${GK(n) === 'gsi' ? '작살' : esc(n[2])} · X ${fmtC(n[3])} · Y ${fmtC(n[4])}</small></div></div>`).join('')}</div>
         <ul class="tip"><li>목록을 누르면 지도에서 그 자리가 강조돼요</li><li>지도는 18시간에 한 장만 채집으로 얻을 수 있어요</li></ul></div>`;
     const mp = mb.querySelector('.map'), im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
@@ -431,11 +432,14 @@
     if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { mp.classList.remove('ld'); if (msg) msg.textContent = '지도를 못 불러왔어요'; }; }
   }
   let gsel = -1;
+  // 지도가 확대돼 있으면 고른 자리가 보이게 옮김 (mapzoom.js)
+  const focusPin = p => { const mp = p && p.closest('[data-pz]'); if (mp && window.JamPZ) window.JamPZ.focus(mp, parseFloat(p.style.left), parseFloat(p.style.top)); };
   function gpick(i) {
     const R = curRank(), n = W.g[R.id] && W.g[R.id].n[i]; if (!n) return;
     if (gsel === i) { gsel = -1; body.querySelectorAll('[data-gpin].on,[data-grow].on').forEach(e => e.classList.remove('on')); return; }
     gsel = i;
     body.querySelectorAll('[data-gpin]').forEach(p => p.classList.toggle('on', +p.dataset.gpin === i));
+    focusPin(body.querySelector(`[data-gpin="${i}"]`));
     body.querySelectorAll('[data-grow]').forEach(p => p.classList.toggle('on', +p.dataset.grow === i));
   }
 
@@ -460,7 +464,7 @@
     const z = R.z.find(x => x[0] === zk), Z = zoneOf(zk), sf = Z[2] || 100, pc = v => ((v - 1) * sf / 100 / 41 * 100).toFixed(2);
     const mb = body.querySelector('[data-mb]'); if (!mb || !z) return;
     const isD = () => false;
-    mb.innerHTML = `<div class="map ld"><img alt="${esc(Z[0])} 지도" src="${MAPURL(Z[1])}">${z[1].map(([x, y], i) => `<button type="button" class="pin${isD(i) ? ' dn' : ''}" style="left:${pc(x)}%;top:${pc(y)}%" data-pin="${i}" aria-label="${i + 1}번 자리 X ${fmtC(x)} Y ${fmtC(y)}">${i + 1}</button>`).join('')}<span class="mmsg">지도 불러오는 중…</span></div>
+    mb.innerHTML = `<div class="map ld" data-pz><div class="ml" data-pz-layer><img alt="${esc(Z[0])} 지도" src="${MAPURL(Z[1])}" draggable="false">${z[1].map(([x, y], i) => `<button type="button" class="pin${isD(i) ? ' dn' : ''}" style="left:${pc(x)}%;top:${pc(y)}%" data-pin="${i}" aria-label="${i + 1}번 자리 X ${fmtC(x)} Y ${fmtC(y)}">${i + 1}</button>`).join('')}</div><span class="mmsg">지도 불러오는 중…</span></div>
       <div class="thz"><div class="thh"><b>지도 그림으로 찾기</b><small>해독한 지도에 보이는 그림과 비슷한 칸을 골라 주세요 · 빨간 ✕ 자리가 상자예요</small></div>
         <div class="ths">${z[1].map(([x, y], i) => `<button type="button" class="th${isD(i) ? ' dn' : ''}" data-th="${i}" aria-label="${i + 1}번 자리 그림"><span class="tim" style="background-image:url('${MAPURL(Z[1])}');background-position:${thp(x, sf)} ${thp(y, sf)}"></span><span class="tx" aria-hidden="true"></span><span class="tn">${i + 1}</span></button>`).join('')}</div></div>`;
     const mp = mb.querySelector('.map'), im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
@@ -489,6 +493,7 @@
     if (copyIt && sel === i) { sel = -1; body.querySelectorAll('.pin.on,.sp.on,[data-th].on').forEach(e => e.classList.remove('on')); return; }
     sel = i;
     body.querySelectorAll('.pin').forEach(p => p.classList.toggle('on', +p.dataset.pin === i));
+    focusPin(body.querySelector(`.pin[data-pin="${i}"]`));
     body.querySelectorAll('[data-th]').forEach(p => p.classList.toggle('on', +p.dataset.th === i));
     body.querySelectorAll('.sp').forEach(p => p.classList.toggle('on', +p.dataset.row === i));
   }

@@ -129,6 +129,7 @@
 .jgc .gb.all:not(.on){background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 8px 18px -10px var(--ink)}
 .jgc .tg .sw{align-items:center}
 .jgc .map{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin-top:12px;border-radius:16px;overflow:hidden;background:#d9d2bd linear-gradient(110deg,#d9d2bd 30%,#e9e3d0 50%,#d9d2bd 70%) 0 0/250% 100%}
+.jgc .map .mi{position:absolute;inset:0}
 .jgc .map.ld{animation:jgcSh 1.4s linear infinite}@keyframes jgcSh{to{background-position:-150% 0}}
 .jgc .map img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
 .jgc .map img.ok{opacity:1}
@@ -328,13 +329,15 @@
   function mapHtml(id) {
     const n = D.nodes[id], z = D.zones[n.z] || {}, ae = n.ae != null && z.ae ? z.ae[n.ae] : null;
     const nx = pct(n.x, z), ny = pct(n.y, z), ax = ae ? pct(ae.x, z) : 0, ay = ae ? pct(ae.y, z) : 0;
-    const lbl = (x, y, t, c) => `<text x="${x}" y="${y}" text-anchor="${x > 70 ? 'end' : x < 30 ? 'start' : 'middle'}" fill="${c}">${esc(t)}</text>`;
-    return `<div class="map ld"><img alt="${esc(z.ko)} 지도" src="${esc(MAPU(z.map))}"><svg viewBox="0 0 100 100" aria-hidden="true">
+    // 지도를 키워도 표시 · 이름표는 크기 그대로 (mapzoom.js .pzk)
+    const K = (x, y, t) => `<g transform="translate(${x} ${y})"><g class="pzk">${t}</g></g>`;
+    const lbl = (x, y, t, c) => `<text y="${y}" text-anchor="${x > 70 ? 'end' : x < 30 ? 'start' : 'middle'}" fill="${c}">${esc(t)}</text>`;
+    return `<div class="map ld" data-pz><div class="mi" data-pz-layer><img alt="${esc(z.ko)} 지도" src="${esc(MAPU(z.map))}" draggable="false"><svg viewBox="0 0 100 100" aria-hidden="true">
       ${ae ? `<path d="M${ax} ${ay} L${nx} ${ny}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M${ax} ${ay} L${nx} ${ny}" stroke="#221d3d" stroke-width="1.6" fill="none" stroke-dasharray="1 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
-      <circle class="pu" cx="${nx}" cy="${ny}" r="3" fill="none" stroke="#6d4fe0" stroke-width="2" vector-effect="non-scaling-stroke"/>
-      <circle cx="${nx}" cy="${ny}" r="3" fill="rgba(109,79,224,.3)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${nx}" cy="${ny}" r=".9" fill="#6d4fe0" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
-      ${ae ? `<circle cx="${ax}" cy="${ay}" r="1.8" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${lbl(ax, ay - 3, ae.ko, '#1c4f9c')}` : ''}
-      ${lbl(nx, ny + (ny > 88 ? -4.5 : 7), n.name || '', '#4a34b0')}</svg>
+      ${K(nx, ny, `<circle class="pu" r="3" fill="none" stroke="#6d4fe0" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <circle r="3" fill="rgba(109,79,224,.3)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle r=".9" fill="#6d4fe0" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
+      ${lbl(nx, ny > 88 ? -4.5 : 7, n.name || '', '#4a34b0')}`)}
+      ${ae ? K(ax, ay, `<circle r="1.8" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${lbl(ax, -3, ae.ko, '#1c4f9c')}`) : ''}</svg></div>
       <span class="mmsg">지도 불러오는 중…</span><span class="mlb co">${esc(z.ko)} · X ${fmt(n.x)} Y ${fmt(n.y)}</span></div>`;
   }
   function wireMaps(scope) {
