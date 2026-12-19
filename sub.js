@@ -197,10 +197,12 @@
       rest.forEach((p, i) => { cur.push(p); go(cur, rest.slice(0, i).concat(rest.slice(i + 1))); cur.pop(); }); };
     go([], set); return best;
   }
+  // 해금 탭에서 체크한 지점만 (체크가 하나도 없으면 전부)
+  const isOpen = p => { const o = F.op || []; return !o.length || o.includes(p.id); };
   // 한 해역에서 조합 찾기 (must: 꼭 넣을 지점 id 들)
   function searchMap(mid, sp, rg, rkLim, must) {
     const F2 = D.f; sp = Math.max(1, sp);
-    let cand = D.pts.filter(p => p.m === mid && p.rk <= rkLim).sort((a, b) => b.xp - a.xp);
+    let cand = D.pts.filter(p => p.m === mid && p.rk <= rkLim && isOpen(p)).sort((a, b) => b.xp - a.xp);
     const mustP = must ? cand.filter(p => must.has(p.id)) : [];
     if (must && !mustP.length) return [];
     cand = cand.slice(0, K); mustP.forEach(p => { if (!cand.includes(p)) cand.push(p); });
@@ -234,7 +236,7 @@
   }
   function searchAll(st, must) {
     const sb = SB(), rkLim = Math.min(D.ranks.length, sb.rk + 10), maps = D.maps.map(m => m.id);
-    const k = [sb.rk, st[2], st[3], must ? [...must].join(',') : ''].join('|'), C = must ? icache : cache;
+    const k = [sb.rk, st[2], st[3], must ? [...must].join(',') : '', (F.op || []).join(',')].join('|'), C = must ? icache : cache;
     if (C.k === k) return C.R;
     let R = []; maps.forEach(m => { R = R.concat(searchMap(m, st[2], st[3], rkLim, must)); });
     C.k = k; C.R = R; return R;
@@ -756,7 +758,7 @@
     const pick = [], seenK = new Set(), add = (x, t) => { if (x && !seenK.has(keyOf(x.r))) { seenK.add(keyOf(x.r)); pick.push([x, t]); } };
     const plans = [];
     [...new Set(cur.pts.map(e => PT[e[0]].m))].forEach(m => {
-      const cand = cur.pts.map(e => PT[e[0]]).filter(p => p.m === m && p.rk <= sb.rk).sort((a, b) => (rmap.get(b.id) - rmap.get(a.id)) || a.rk - b.rk).slice(0, 8);
+      const cand = cur.pts.map(e => PT[e[0]]).filter(p => p.m === m && p.rk <= sb.rk && isOpen(p)).sort((a, b) => (rmap.get(b.id) - rmap.get(a.id)) || a.rk - b.rk).slice(0, 8);
       const n = cand.length;
       for (let mask = 1; mask < (1 << n); mask++) {
         const set = cand.filter((_, k) => mask & (1 << k)); if (set.length > 5) continue;
