@@ -1090,8 +1090,37 @@
         S.tries._rk = ids; S.tries.ril = R.length >= 2 ? ri : null; month = month || it.m; if (AU()) AU().setCtx(e0.g || null); } }
     openIn(el, id, month || null, who, mode);
   }
+  // 그 지역 트라이 목록 (담기 폼 · 자동 이어 담기 공용) — 새 판부터
+  function triesOf(L0, zn) { const rows = (L0 || []).filter(r => (r.zone || '기타') === zn); if (!rows.length) return [];
+    const items = pullsOf(rows.slice().sort((a, b2) => b2.start - a.start)).reverse();
+    return items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, extra: r.rows && r.rows.length > 1 ? r.rows.slice(0, -1).map(x => ({ id: x.id, m: x.month })) : undefined, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, zin: zinOf(r) || undefined, pt: r.pt || (r.rows && r.rows.length ? r.rows[r.rows.length - 1].pt : undefined), dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0), deaths: r.deaths })); }
+  /* 자동 이어 담기: 공격대에 한 번 담은 곳(공대+지역)은, 그 뒤로 이어서 한 트라이를 따로 안 담아도 자동으로 들어감
+     · 마지막으로 담긴 판 뒤 4시간 안에 이어진 판만 (사이가 4시간 넘게 비면 거기서 멈춤 → 다음 시작점은 직접 담기)
+     · 같은 멤버 판만 (새 사람이 3명 넘게 섞이면 다른 파티로 보고 안 담음) · 관리자(기록 주인) PC에서만 */
+  const AUTO_GAP = 4 * 3600e3;
+  async function sqAutoFollow(L, L0) {
+    if (!D() || !L0 || !L0.length || !L || !L.length) return false;
+    const have = new Set(); L.forEach(e => (e.ids || []).forEach(x => { if (x) { have.add(x.id); (x.extra || []).forEach(y => have.add(y.id)); } }));
+    const names = x => Array.isArray(x.pt) ? x.pt.map(q => String(Array.isArray(q) ? q[0] : q).trim()).filter(Boolean) : [];
+    const groups = new Map(); L.forEach(e => { if (!e.g || !e.zone) return; const k = e.g + '|' + e.zone; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+    const add = [];
+    groups.forEach((es, k) => { const zone = es[0].zone, g = es[0].g;
+      const inc = es.flatMap(e => e.ids || []).filter(x => x && x.start).sort((a, b) => a.start - b.start); if (!inc.length) return;
+      let last = inc[inc.length - 1]; const T = triesOf(L0, zone).filter(x => x.start && x.start > last.start && !have.has(x.id)).sort((a, b) => a.start - b.start);
+      const part = [];
+      for (const x of T) {
+        if (x.start - (last.start + (last.dur || 0)) > AUTO_GAP) break;
+        const a = names(last), b = names(x); if (a.length && b.length && b.filter(n => !a.includes(n)).length > 2) break;
+        part.push(x); last = x; }
+      if (!part.length) return;
+      const asc = part, neu = asc[asc.length - 1], old = asc[0];
+      add.push({ k: Date.now() + add.length, g, zone, day: old.start ? dayOf(old.start) : '', from: old.n + '트', to: neu.n + '트', ids: asc.slice().reverse(), auto: 1 }); });
+    if (!add.length) return false;
+    await sqSave({ add }); return true;
+  }
   async function mountSquad(el, go, L0) {
-    const L = await sqLoad(); if (!ZIN.size) await fillZin(); (L || []).forEach(e => (e.ids || []).forEach(x => { if (x && !x.zin && ZIN.get(x.id)) x.zin = ZIN.get(x.id); })); if (!el.isConnected) return; // 예전에 담은 트라이도 이 PC 기록에 입장 시각이 있으면 채움 (다시 올리면 공개본에도 반영)
+    let L = await sqLoad(); if (!ZIN.size) await fillZin();
+    if (!mountSquad._af) { mountSquad._af = 1; try { if (await sqAutoFollow(L, L0)) L = await sqLoad(); } catch (e) {} setTimeout(() => { mountSquad._af = 0; }, 60e3); } (L || []).forEach(e => (e.ids || []).forEach(x => { if (x && !x.zin && ZIN.get(x.id)) x.zin = ZIN.get(x.id); })); if (!el.isConnected) return; // 예전에 담은 트라이도 이 PC 기록에 입장 시각이 있으면 채움 (다시 올리면 공개본에도 반영)
     const G = sqGroups || [], adm = !!D(), gName = id => (G.find(g => g.id === id) || {}).name || '';
     let sel = lsGet(SQSEL_KEY, 'all'); if (sel !== 'all' && sel !== 'none' && !G.some(g => g.id === sel)) sel = 'all';
     const hasNone = L.some(e => !e.g || !G.some(g => g.id === e.g));
@@ -1128,7 +1157,7 @@
       const R = (L0 || []).slice(), Z = new Map(); R.forEach(r => { const k = r.zone || '기타'; if (!Z.has(k)) Z.set(k, []); Z.get(k).push(r); });
       const zones = [...Z.entries()].filter(([zn, a]) => { const k = (a.find(x => x.kind && x.kind !== '필드') || {}).kind || zoneKind(zn); return k === '토벌전' || k === '레이드' || k === '연합 레이드'; }).sort((x, y) => Math.max(...y[1].map(r => r.start)) - Math.max(...x[1].map(r => r.start)));
       if (!zones.length) { F.hidden = false; F.innerHTML = '<p class="hint" style="margin:0">담을 토벌전·레이드 ACT 기록이 아직 없음.</p>'; return; }
-      const tries = zn => { const items = pullsOf(Z.get(zn).slice().sort((a, b2) => b2.start - a.start)).reverse(); return items.map((r, i) => ({ id: r.lastId || r.id, m: r.lastM || r.month, extra: r.rows && r.rows.length > 1 ? r.rows.slice(0, -1).map(x => ({ id: x.id, m: x.month })) : undefined, n: items.length - i, kill: r.result === 'kill', pct: r.bossPct, start: r.start, zin: zinOf(r) || undefined, pt: r.pt || (r.rows && r.rows.length ? r.rows[r.rows.length - 1].pt : undefined), dur: r.dur || (r.rows ? r.rows.reduce((a, x) => a + (x.dur || 0), 0) : 0), deaths: r.deaths })); };
+      const tries = zn => triesOf(R, zn);
       const lab = 'display:block;font-size:12px;font-weight:800;color:var(--sub,#6f6c78);margin:0 0 3px', inp = 'width:100%;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line,#dddbe2);border-radius:9px;background:var(--bg,#f6f5f8);color:inherit;box-sizing:border-box';
       F.hidden = false;
       F.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end">
@@ -1137,7 +1166,7 @@
         <label><span style="${lab}">부터</span><select class="f-a" style="${inp}"></select></label>
         <label><span style="${lab}">까지</span><select class="f-b" style="${inp}"></select></label>
         <button type="button" class="f-go" style="border:0;border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;background:#e0a400;color:#fff">담기</button></div>
-        <p class="f-msg hint" style="margin:8px 0 0">같은 날 트라이가 자동으로 골라져 있음. 범위만 고치고 「담기」.</p>`;
+        <p class="f-msg hint" style="margin:8px 0 0">같은 날 트라이가 자동으로 골라져 있음. 범위만 고치고 「담기」. 한 번 담은 곳은 그 뒤로 이어서 한 트라이(4시간 안 · 같은 멤버)가 자동으로 들어가요.</p>`;
       const fz = F.querySelector('.f-z'), fa = F.querySelector('.f-a'), fb = F.querySelector('.f-b'), fg = F.querySelector('.f-g');
       let T = [];
       const fill = () => { T = tries(fz.value); const asc = T.map((x, i) => [x, i]).reverse(), dd = T[0] && T[0].start ? dayOf(T[0].start) : '', same = asc.filter(([x]) => x.start && dayOf(x.start) === dd), a0 = same.length ? same[0][1] : asc[0][1], b0 = same.length ? same[same.length - 1][1] : asc[asc.length - 1][1];
