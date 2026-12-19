@@ -49,7 +49,7 @@
   const nz = s => String(s || '').replace(/\s*\(나\)\s*$/, '').trim().normalize('NFC').toLowerCase();
   const RANK = { h: 0, v: 1, w: 2 }, MAXV = a => a.reduce((m, x) => (RANK[x] > RANK[m] ? x : m), 'h');
   const groupOf = k => k.startsWith('fight.') ? 'review' : k === 'squad.edit' ? 'admin' : k.split('.')[0];
-  const SOFT = ['gath', 'tmap', 'ach', 'book', 'mob', 'sub', 'quest', 'gear']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
+  const SOFT = ['gath', 'tmap', 'ach', 'book', 'mob', 'sub', 'quest', 'gear', 'field']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
   const ALIAS = { logs: 'review.logs', squad: 'review.squad', dash: 'review.dash', board: 'review.board', live: 'review.live', share: 'review.share',
     price: 'market.price', craft: 'market.craft', gather: 'market.gather', exchange: 'market.exchange', track: 'market.track', fav: 'market.favcart', cart: 'market.favcart',
     party: 'fight.basic', coach: 'fight.basic', fb: 'fight.fb', prog: 'fight.prog', tl: 'fight.timeline', rp: 'fight.timeline', tutor: 'fight.tutor' };
@@ -171,6 +171,7 @@
     ['mob.find', '.jmb .seg [data-mt="find"]'], ['mob.zone', '.jmb .seg [data-mt="zone"]'], ['mob.hunt', '.jmb .seg [data-mt="hunt"]'],
     ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
     ['quest', '.jh-card[data-go="quest"],.jnav button[data-go="quest"]'], ['quest.relic', '.jqs [data-qt="relic"]'],
+    ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.dd', '.jfd [data-ft="dd"]'],
     ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.bis', '.jgr .bisurl'],
     ['sub.route', '.jsb .out .rts,.jsb .out .ohd'], ['sub.alarm', '.jsb [data-a="al"]'],
     ['notes.3d', 'button[title*="3D"],button[data-jtip*="3D"]'],
@@ -975,8 +976,11 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     // 도감 체크 (본인 것만 · 권한 gath.sync)
     gathGet: () => api('GET', '/api/gath'), gathSave: d => api('PUT', '/api/gath', d),
     // 퀘스트 진행 (본인 것만 · 권한 quest.sync)
+    mobGet: () => api('GET', '/api/mob'), mobSave: d => api('PUT', '/api/mob', d),
     subGet: () => api('GET', '/api/sub'), subSave: d => api('PUT', '/api/sub', d),
     questGet: () => api('GET', '/api/quest'), questSave: d => api('PUT', '/api/quest', d),
+    // 특수필드 잡은 마물 (본인 것만 · 권한 field.sync)
+    fieldGet: () => api('GET', '/api/field'), fieldSave: d => api('PUT', '/api/field', d),
     // 장비 (본인 것만 · 권한 gear.save)
     gearGet: () => api('GET', '/api/gear'), gearSave: d => api('PUT', '/api/gear', d)
   };
