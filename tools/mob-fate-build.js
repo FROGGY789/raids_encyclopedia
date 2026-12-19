@@ -64,11 +64,15 @@ const clean = s => unmacro(s).replace(/<[^>]*>/g, '').replace(/\s*\n\s*/g, ' ').
 const r1 = v => Math.round(v * 10) / 10;
 const bool = v => v === 'True' || v === '1';
 
+// 이름 넣기 칸(BNpcName 10400 「키」 · 11143 「N-6205」)이 풀리지 않아 앞이 빠진 이름 → 바른 이름 · 일본어 자리 채움 이름(쓰지 않는 돌발)은 뺌
+const NAME_FIX = { 1843: '키의 기억: 통신기 확장', 1844: '키의 기억: N-6205 방어', 1855: '키의 기억: 침략 병기 파괴' };
+const HIDE = new Set([173]);
 const out = {}, skip = { noName: 0, type: 0, event: 0, zone: 0, map: 0, coord: 0 };
 for (const id of Object.keys(POSJ)) {
   const p = POSJ[id] && POSJ[id].position, row = F.m[id];
   if (!p || !row) continue;
-  const ko = clean(row[fc.name]); if (!ko) { skip.noName++; continue; }
+  if (HIDE.has(+id)) { skip.noName++; continue; }
+  const ko = NAME_FIX[id] || clean(row[fc.name]); if (!ko) { skip.noName++; continue; }
   const z = ZM[p.zoneid]; if (!z || !huntZ(z)) { skip.zone++; continue; } // 도시(축제 돌발만 있음) · 던전 등은 뺌
   if (bool(row[fc.moon]) || bool(row[fc.adv])) { skip.event++; continue; }
   const t = TYPE[+row[fc.icon]]; if (!t) { skip.type++; continue; }

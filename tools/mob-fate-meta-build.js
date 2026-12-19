@@ -5,7 +5,8 @@
  *
  * 읽는 것(저장소 안): data/mob/fate/<지역>.json(돌발 이름·지역) · data/ach.json(업적 이름·설명) · data/quest/relic.json(고대무기 단계·재료 이름)
  * 쓰는 것: data/mob/fate-meta.json
- *   { v:1, f:{ "<돌발 번호>": { t:[태그], s:1(별), c:"소환 조건", ch:[연결 순서], a:업적 번호, r:"고대무기 글", n:"짧은 설명·보상", u:1(자료 하나뿐) } } }
+ *   { v:1, f:{ "<돌발 번호>": { t:[태그], s:1(별), c:"소환 조건", ch:[연결 순서], a:업적 번호, r:"고대무기 글", n:"짧은 설명·보상", u:1(자료 하나뿐) } },
+ *     nm:{ 목록에 없는 연결 단계 번호: 이름 }, an:{ 업적 번호: 업적 이름 } }
  *   ch: 돌발 번호를 나오는 순서대로. 한 칸이 [번호, 번호] 묶음이면 같은 단계의 다른 위치이거나 둘 중 하나(갈림)라는 뜻.
  *       돌발 탭 목록에 없는 번호(게임 데이터에는 있지만 위치를 못 찾아 목록에서 빠진 돌발)도 순서를 이어 주려고 넣는다.
  *   태그: 특돌 · 업적 · 연결 · 고대무기 · 보상 · 이벤트 · 퀘스트
@@ -325,7 +326,10 @@ for (const id of Object.keys(OUT).map(Number).sort((a, b) => a - b)) {
   if (e.s) o.s = 1; if (e.c) o.c = e.c; if (e.ch) o.ch = e.ch; if (e.a) o.a = e.a; if (e.r) o.r = e.r; if (e.n) o.n = e.n; if (e.u) o.u = 1;
   f[id] = o;
 }
-fs.writeFileSync(path.join(R, 'data/mob/fate-meta.json'), JSON.stringify({ v: 1, f }));
+// nm: 돌발 탭 목록에 없는 연결 단계 이름(연결 보기에서 씀) · an: 업적 이름
+const nmOut = {}; for (const o of Object.values(f)) for (const id of flat(o.ch || [])) if (!FATE[id]) nmOut[id] = nm(id);
+const anOut = {}; for (const o of Object.values(f)) if (o.a) anOut[o.a] = ACH.get(o.a)[2];
+fs.writeFileSync(path.join(R, 'data/mob/fate-meta.json'), JSON.stringify({ v: 1, f, nm: nmOut, an: anOut }));
 const cnt = {}; for (const o of Object.values(f)) for (const t of o.t) cnt[t] = (cnt[t] || 0) + 1;
 const inList = Object.keys(f).filter(id => FATE[id]).length;
 console.log(`돌발 ${Object.keys(f).length}개(목록에 있는 것 ${inList}) · 별 ${Object.values(f).filter(o => o.s).length} · 업적 ${achN}개`, cnt);

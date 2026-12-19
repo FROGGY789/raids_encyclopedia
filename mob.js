@@ -2,11 +2,12 @@
  *   window.JamMob.mount(el, o) · unmount() — hub.js 가 처음 누를 때 이 파일을 받아 부름 (o: { tab, zone, mob })
  *   탭: 🔍 검색 (검색창만 · 이름 · 초성 · 영어 → 결과 목록 + 지도 / 비우면 안내 한 줄)
  *       🅰️ A·B급 (확장 알약(「전체」 먼저) → 알약에 올리거나 누르면 지역 칩 펼침 → 지역 지도 + A·B·S급 출현 지점 스위치 + A·B급 목록 + A급 공략)
- *       👑 S급 소환 (확장별 · 지역 카드마다 S급 소환 방법 + 다시 나오는 때 막대(처치 뒤 · 점검 뒤) · SS급은 확장마다 한 장 → 「S급 출현 지점 보기」는 검색 탭 지역 화면으로)
- *       ⭐ 돌발 (확장 → 지역 → 지도에 돌발 자리 + 돌발 목록 · 누르면 지도에 표시)
+ *       👑 S급 소환 (확장별 · 지역 카드마다 S급 소환 방법 + 다시 나오는 때 막대(처치 뒤 · 점검 뒤) · SS급은 확장마다 한 장 → 「S급 출현 지점 보기」는 A·B급 탭 지역 지도(S만 켬)로)
+ *       ⭐ 돌발 (확장 → 지역 → 태그 거르기(특돌·업적·연결·고대무기·보상·이벤트·퀘스트) · 지도에 돌발 자리 + 목록 · 누르면 지도 표시 + 펼침(소환 조건 · 연결 순서 · 보상 · 업적 달성 표시))
  *   데이터: data/mob/zones.json · idx.json(목차) · idx-en.json(영어 이름, 뒤에서 받음) · z/<지역>.json(지역을 열 때만)
- *           srank.json(S급 소환 조건 · 대기 시간, S급 소환 탭을 열 때만) · fate/n.json(지역별 돌발 수) · fate/<지역>.json(돌발 탭에서 지역을 열 때만 · tools/mob-fate-build.js)
- *   저장: 없음 (A·B급 체크는 뺌 · mob.sync 칸은 워커에 남아 있지만 이 화면은 안 씀)
+ *           fate-meta.json(돌발 덧붙임 · 돌발 탭에서) · srank.json(S급 소환 조건 · 대기 시간, S급 소환 탭을 열 때만) · fate/n.json(지역별 돌발 수) · fate/<지역>.json(돌발 탭에서 지역을 열 때만 · tools/mob-fate-build.js)
+ *   저장: 돌발 업적 달성 표시만 — 업적 백과와 같은 칸(localStorage jamkeon.ach · jamkeon.ach.t) → 업적 백과를 열면 계정(ach.sync)에도 올라감 · 권한 ach 가 숨김이면 표시 단추 없음
+ *         (A·B급 체크는 뺌 · mob.sync 칸은 워커에 남아 있지만 이 화면은 안 씀)
  *   권한: 묶음 mob · 탭은 예전 칸 이름을 그대로 씀 → 검색 · A·B급 = mob.find · S급 소환 = mob.hunt · 돌발 = mob.zone (PK 표)
  *   확장 고르기는 처음 열 때 신생 · 지도 확대·이동은 mapzoom.js (틀 data-pz="mob:<열쇠>" · 판 data-pz-layer)
  *   알약·칩 묶음은 고른 것의 어두운 바탕이 미끄러져 옮겨 감 (slide · 움직임 줄이기 설정이면 바로)
@@ -36,8 +37,8 @@
   const SRCH = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6d4fe0" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
 
   let host = null, root = null, body = null, tab = 'find', toastT = 0, bodyTab = '', fMode = '', flyT = 0, flyK = null;
-  const st = { q: '', kind: 'all', sel: 0, selZ: 0, lim: 120, zex: null, zid: 0, show: { A: true, B: true, S: false }, focus: 0, pick: 0, sex: -1, fex: -1, fz: 0, fsel: 0, fopen: {} };
-  let ZS = null, ZM = {}, IDX = null, EN = null, ENN = null, FN = null, SR = null;
+  const st = { q: '', kind: 'all', sel: 0, selZ: 0, lim: 120, zex: null, zid: 0, show: { A: true, B: true, S: false }, focus: 0, pick: 0, sex: -1, fex: -1, fz: 0, fsel: 0, ftags: new Set() };
+  let ZS = null, ZM = {}, IDX = null, EN = null, ENN = null, FN = null, SR = null, FM = null;
   const PR = {}, ZF = {}, FF = {};
 
   /* ---------- 알약·칩 묶음: 고른 것의 바탕이 미끄러져 옮겨 감 ---------- */
@@ -272,6 +273,7 @@
 .jmb .fl .fr{grid-template-columns:minmax(0,1fr);padding:10px 12px}
 .jmb .fl .fr>.fno{display:none}
 .jmb .fl .fmt .fno{display:inline-flex!important;width:22px;height:22px;font-size:10.5px;margin:0}
+.jmb .fdt{padding:2px 12px 12px}
 .jmb .fl .nm{font-size:13.5px}
 .jmb .szh .chip{margin-left:0}
 }
@@ -283,11 +285,28 @@
 }
 .jmb .fl .fmt .fno{display:none}
 .jmb .fst{color:#e0a100;margin-right:3px}
-.jmb .fch{font-size:12px;color:var(--sub);line-height:18px;word-break:keep-all}
-.jmb .fcd{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;font-size:12px;font-weight:750;color:var(--pri);cursor:pointer;white-space:nowrap}
-.jmb .fcdt{display:none;font-size:12.5px;line-height:19px;padding:6px 9px;border-radius:9px;background:#f7f5fc;word-break:keep-all}
-.jmb .fr.op .fcdt{display:block}
-@media(prefers-reduced-motion:reduce){.jmb .si>.ind,.jmb .fly,.jmb .seg button{transition:none!important}.jmb .bd.in{animation:none}}
+.jmb .fl .fw+.fw .fr{border-top:1px solid var(--line)}
+.jmb .fl .fw+.fw .fr.sel,.jmb .fl .fw.op .fr{border-top-color:var(--line)}
+.jmb .fdt{display:none;flex-direction:column;gap:9px;padding:2px 14px 14px 54px;background:var(--sel);box-shadow:inset 3px 0 0 var(--pri)}
+.jmb .fw.op .fdt{display:flex}
+.jmb .fdr b{display:block;font-size:11.5px;font-weight:800;color:var(--sub);white-space:nowrap;margin-bottom:3px}
+.jmb .fdr p{margin:0;font-size:12.5px;line-height:19px;word-break:keep-all}
+.jmb .fchn{margin:0;padding-left:20px;font-size:12.5px;line-height:22px;word-break:keep-all}
+.jmb .fchn em{font-style:normal;color:var(--sub);font-size:11.5px;margin:0 6px}
+.jmb .fcl{all:unset;cursor:pointer;color:var(--pri);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.jmb .fcl:focus-visible{outline:2px solid var(--pri)}
+.jmb .fcur{font-weight:800}
+.jmb .fcx{color:var(--sub)}
+.jmb .fac{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jmb .fck{all:unset;display:inline-flex;align-items:center;justify-content:center;height:28px;box-sizing:border-box;padding:.5px 12px 0;line-height:1;border-radius:999px;font-size:12px;font-weight:750;background:#fff;border:1.5px solid #d6d0ea;color:#4b4760;white-space:nowrap;cursor:pointer;flex:none;transition:background .2s,border-color .2s,color .2s}
+.jmb .fck[aria-pressed="true"]{background:var(--okb);border-color:#9fdcbd;color:#0f7a4f}
+.jmb .fck:focus-visible{outline:2px solid var(--pri)}
+.jmb .fan{font-size:12.5px;font-weight:700;word-break:keep-all}
+.jmb .fsv{display:block;margin-top:4px;font-size:11.5px;line-height:17px;color:var(--sub);word-break:keep-all}
+.jmb .ftg{margin:0 0 10px}
+.jmb .ftc{transition:background .25s ease,color .25s ease,border-color .25s ease,transform .25s ease}
+.jmb .ftc.on{transform:translateY(-1px)}
+@media(prefers-reduced-motion:reduce){.jmb .si>.ind,.jmb .fly,.jmb .seg button,.jmb .ftc,.jmb .fck{transition:none!important}.jmb .ftc.on{transform:none}.jmb .bd.in{animation:none}}
 @media(prefers-color-scheme:dark){
 .jmb-host{background:radial-gradient(60% 50% at 0% 0%,#2a2347,transparent 70%),radial-gradient(50% 50% at 100% 10%,#1d2d3f,transparent 70%),#15141b!important}
 .jmb{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;--okb:#173a28;--row:#1d1b26;--sel:#2a2440;--wbar:#2e2b3a}
@@ -304,7 +323,7 @@
 .jmb .ck{border-color:#4a4560}.jmb .ck[aria-pressed="true"]{background:#173a28;border-color:#2c6e4b;color:#7fe0ae}
 .jmb .sv{background:#2a2734;color:#c9c5d8}.jmb .sv.on{background:#173a28;color:#7fe0ae}.jmb .sv.bad{background:#3a1a1a;color:#ff9a8f}
 .jmb .sk div{background:#24212f}
-.jmb .si>.ind{background:#eceaf3}.jmb .si>button.on{color:#15141b}.jmb .fly{background:#1f1d28f7;border-color:#3a3650}.jmb .zx{background:#1d1b26}.jmb .fcdt{background:#24212f}
+.jmb .si>.ind{background:#eceaf3}.jmb .si>button.on{color:#15141b}.jmb .fly{background:#1f1d28f7;border-color:#3a3650}.jmb .zx{background:#1d1b26}.jmb .fck{background:#1d1b26;border-color:#4a4560;color:var(--ink)}.jmb .fck[aria-pressed="true"]{background:#173a28;border-color:#2c6e4b;color:#7fe0ae}.jmb .pill.red{background:#3a1a1a;color:#ff9a8f}
 .jmb .cd .nt{background:#2e2614;border-color:#5a4718;color:#ffd99a}
 .jmb .toast{background:#2a2734f0;border-color:#3a3650}
 .jmb .mlb,.jmb .mnote{background:#1f1d28f2;border-color:#3a3650;color:var(--ink)}
@@ -337,6 +356,7 @@
   }
   const loadFN = () => FN ? Promise.resolve(FN) : Promise.all([loadZones(), getJ('fate/n.json')]).then(([, j]) => (FN = j.n || {}));
   const zoneP = id => ZF[id] ? Promise.resolve(ZF[id]) : getJ('z/' + id + '.json').then(z => (ZF[id] = z));
+  const loadFM = () => FM ? Promise.resolve(FM) : getJ('fate-meta.json').then(j => (FM = { f: j.f || {}, nm: j.nm || {}, an: j.an || {} }), () => (FM = { f: {}, nm: {}, an: {} }));
   const fateP = id => FF[id] ? Promise.resolve(FF[id]) : getJ('fate/' + id + '.json').then(j => (FF[id] = j.f || []));
   const nameOf = id => { const i = IDX && IDX.at[id]; return i != null ? IDX.ko[i] : `#${id}`; };
   const exName = e => (ZS && ZS.EX[e]) || '';
@@ -438,7 +458,8 @@
     if ((b = g('[data-sex]'))) { st.sex = +b.dataset.sex; sView(); return; }
     if ((b = g('[data-sgo]'))) { const zid = +b.dataset.sgo, z = ZM[zid]; if (!z) return; if (!tabOk('ab')) { toast('A·B급 화면을 볼 권한이 없어요'); return; } st.show = { A: false, B: false, S: true }; openZone(zid, 0); return; }
     // 돌발
-    if ((b = g('[data-fcd]'))) { const r = b.closest('.fr'), id = +b.dataset.fcd; st.fopen[id] = !st.fopen[id]; if (r) { r.classList.toggle('op', !!st.fopen[id]); b.setAttribute('aria-expanded', !!st.fopen[id]); } return; }
+    if ((b = g('[data-ftag]'))) { const k = b.dataset.ftag; if (!k) st.ftags.clear(); else if (st.ftags.has(k)) st.ftags.delete(k); else st.ftags.add(k); fList(); return; }
+    if ((b = g('[data-fach]'))) { achToggle(+b.dataset.fach); return; }
     if ((b = g('[data-fex]'))) { st.fex = +b.dataset.fex; st.fz = 0; st.fsel = 0; fView(); return; }
     if ((b = g('[data-fz]'))) { st.fz = +b.dataset.fz; st.fsel = 0; fView(); return; }
     if ((b = g('[data-fsel]'))) { const id = +b.dataset.fsel; st.fsel = st.fsel === id ? 0 : id; fSel(!!b.closest('.map')); return; }
@@ -701,34 +722,78 @@
     if (!zid) { el.innerHTML = '<div class="emp">이 확장에는 돌발 기록이 없어요</div>'; return; }
     const zz = ZM[zid];
     el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(zz.en)} · ${esc(exName(zz.ex))}</small></div><div class="emp">돌발 불러오는 중…</div>`;
-    fateP(zid).then(L => {
+    Promise.all([fateP(zid), loadFM()]).then(([L]) => {
       if (bodyTab !== 'fate' || st.fz !== zid || !el.isConnected) return;
       const used = [...new Set(L.map(f => f[3]))];
-      el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(zz.en)} · ${esc(exName(zz.ex))} · 돌발 ${L.length}개</small></div>
-        <div class="zg fg"><div class="card fl" data-fl>${L.map((f, i) => fRowHTML(f, i + 1)).join('')}</div><div class="zm"><div data-fmap></div><div class="flg">${used.map(t => `<span style="--fc:${FT[t][1]}"><i></i>${FT[t][0]}</span>`).join('')}</div></div></div>`;
-      fMap();
+      el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(zz.en)} · ${esc(exName(zz.ex))} · 돌발 ${L.length}개</small></div><div data-ftg></div>
+        <div class="zg fg"><div class="card fl" data-fl></div><div class="zm"><div data-fmap></div><div class="flg">${used.map(t => `<span style="--fc:${FT[t][1]}"><i></i>${FT[t][0]}</span>`).join('')}</div></div></div>`;
+      fList();
     }, e => { if (st.fz === zid) el.innerHTML = `<div class="emp"><b>돌발 정보를 못 불러왔어요</b>${esc(e.message)}<br><button type="button" data-retry>다시 시도</button></div>`; });
   }
-  // 돌발 한 줄: [번호, 이름, 레벨, 종류, x, y, 설명, {tags 표시 글 [], star 특별 돌발, cond 소환 조건 글, chain 이어지는 돌발 번호 [], ach 업적 번호}?]
+  /* 돌발 덧붙임: data/mob/fate-meta.json (tools/mob-fate-meta-build.js) { f: {번호: {t 태그, s 별, c 소환 조건, ch 연결 순서, a 업적, r 고대무기, n 보상·알림, u 확인 중}}, nm: 목록에 없는 연결 단계 이름, an: 업적 이름 }
+   * 예전 시험용 칸 f[7] {tags, star, cond, chain, ach} 도 같이 받음 */
   const fExt = f => (Array.isArray(f) && f[7] && typeof f[7] === 'object' ? f[7] : {});
+  function fMeta(f) {
+    const e = fExt(f), m = (FM && FM.f[f[0]]) || {};
+    return { t: m.t || (Array.isArray(e.tags) ? e.tags : []), s: !!(m.s || e.star), c: m.c || e.cond || '', ch: m.ch || (Array.isArray(e.chain) && e.chain.length ? e.chain : null), a: m.a || e.ach || 0, r: m.r || '', n: m.n || '', u: !!m.u };
+  }
+  const FTAG = ['특돌', '업적', '연결', '고대무기', '보상', '이벤트', '퀘스트'];
+  const TGC = { '특돌': 'red', '업적': 'org', '연결': 'blue', '고대무기': 'pur', '보상': 'ok' };
+  // 「고대무기 · 조디악 웨폰 아트마 단계 (처녀자리의 아트마)」 → 「고대무기 · 처녀자리의 아트마」
+  const relicTag = r => { const m = /\(([^)]+)\)/.exec(r); return '고대무기 · ' + (m ? m[1].replace(/[「」]/g, '').replace(/ 과제 돌발$/, '') : r.replace(/^고대무기 · /, '')); };
+  const fName = c => { for (const k in FF) { const r = FF[k].find(q => q[0] === c); if (r) return r[1]; } return (FM && FM.nm[c]) || `#${c}`; };
+  // 업적 달성 표시: 업적 백과와 같은 칸(jamkeon.ach · 바꾼 때 jamkeon.ach.t) → 업적 백과를 열면 계정에도 같이 올라감 (권한 ach · 계정은 ach.sync)
+  const ACK = 'jamkeon.ach', ACKT = 'jamkeon.ach.t';
+  const achSet = () => { try { const v = JSON.parse(localStorage.getItem(ACK) || '[]'); return new Set(Array.isArray(v) ? v.map(Number) : []); } catch (e) { return new Set(); } };
+  const achOk = () => !AU() || !J().ready || J().can('ach') !== 'h';
+  const achSv = () => AU() && J().ready && J().user && J().can('ach.sync') === 'w' ? '업적 백과와 같이 저장 · 업적 백과를 열면 계정에도 올라가요' : '💻 이 브라우저에만 저장 (업적 백과와 같이 보여요)';
+  function achToggle(a) {
+    const s = achSet(); if (s.has(a)) s.delete(a); else s.add(a);
+    try { localStorage.setItem(ACK, JSON.stringify([...s])); localStorage.setItem(ACKT, JSON.stringify(Date.now())); } catch (e) { toast('이 브라우저에 저장하지 못했어요'); return; }
+    dispatchEvent(new CustomEvent('jam:ach-done'));
+    achPaint(); toast(s.has(a) ? '업적 달성으로 표시했어요' : '업적 표시를 지웠어요');
+  }
+  function achPaint() { if (!root) return; const s = achSet(); root.querySelectorAll('[data-fach]').forEach(b => { const on = s.has(+b.dataset.fach); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ 달성' : '달성 표시'; }); }
+  function fDetail(f, m) {
+    const id = f[0], L = FF[st.fz] || [], out = [];
+    const it = c => c === id ? `<span class="fcur">${esc(fName(c))}</span>` : L.some(q => q[0] === c) ? `<button type="button" class="fcl" data-fsel="${c}">${esc(fName(c))}</button>` : `<span class="fcx">${esc(fName(c))}</span>`;
+    if (m.c) out.push(`<div class="fdr"><b>소환 조건</b><p>${esc(m.c)}</p></div>`);
+    if (m.ch) out.push(`<div class="fdr"><b>연결 순서</b><ol class="fchn">${m.ch.map(x => `<li>${(Array.isArray(x) ? x : [x]).map(it).join('<em>또는</em>')}</li>`).join('')}</ol></div>`);
+    if (m.n) out.push(`<div class="fdr"><b>보상 · 알림</b><p>${esc(m.n)}</p></div>`);
+    if (m.r) out.push(`<div class="fdr"><b>고대무기</b><p>${esc(m.r.replace(/^고대무기 · /, ''))}</p></div>`);
+    if (m.a) { const an = (FM && FM.an[m.a]) || '돌발 업적', on = achSet().has(m.a); out.push(`<div class="fdr"><b>업적</b>${achOk() ? `<div class="fac"><button type="button" class="fck" data-fach="${m.a}" aria-pressed="${on}">${on ? '✓ 달성' : '달성 표시'}</button><span class="fan">「${esc(an)}」</span></div><small class="fsv">${achSv()}</small>` : `<p>「${esc(an)}」</p>`}</div>`); }
+    if (m.u) out.push('<div class="fdr"><p class="fsv">확인 중 · 자료가 하나뿐이라 게임에서 다를 수 있어요.</p></div>');
+    if (!out.length) out.push('<div class="fdr"><p class="fsv">덧붙일 정보가 아직 없어요.</p></div>');
+    return `<div class="fdt">${out.join('')}</div>`;
+  }
   function fRowHTML(f, n) {
-    const [id, ko, lv, t, x, y, d] = f, T = FT[t] || ['돌발', '#888'], o = fExt(f), L = FF[st.fz] || [];
-    const tags = (Array.isArray(o.tags) ? o.tags : []).map(g => `<span class="pill pur">${esc(g)}</span>`).join('') + (o.ach ? '<span class="pill org">업적</span>' : '');
-    const ch = (Array.isArray(o.chain) ? o.chain : []).map(c => { const m = L.find(q => q[0] === c); return m ? m[1] : ''; }).filter(Boolean);
-    const op = !!st.fopen[id];
-    return `<button type="button" class="fr${st.fsel === id ? ' sel' : ''}${op ? ' op' : ''}" data-fsel="${id}" style="--fc:${T[1]}" aria-pressed="${st.fsel === id}"><span class="fno">${n}</span><span class="fmn"><span class="nm" title="${esc(ko)}">${o.star ? '<span class="fst" aria-label="특별 돌발">★</span>' : ''}${esc(ko)}</span>
-      <span class="fmt"><span class="fno">${n}</span><span class="pill gray">Lv${lv}</span><span class="pill ft">${T[0]}</span>${tags}<span class="fxy">X ${fmtC(x)} · Y ${fmtC(y)}</span></span>${d ? `<span class="fds">${esc(d)}</span>` : ''}${ch.length ? `<span class="fch">이어지는 돌발 · ${esc(ch.join(' → '))}</span>` : ''}${o.cond ? `<span class="fcd" data-fcd="${id}" aria-expanded="${op}">소환 조건 ▾</span><span class="fcdt">${esc(o.cond)}</span>` : ''}</span></button>`;
+    const [id, ko, lv, t, x, y, d] = f, T = FT[t] || ['돌발', '#888'], m = fMeta(f), op = st.fsel === id;
+    const tg = m.t.map(g => g === '고대무기' && m.r ? `<span class="pill pur">${esc(relicTag(m.r))}</span>` : `<span class="pill ${TGC[g] || 'gray'}">${esc(g)}</span>`).join('') + (m.u ? '<span class="vf">확인 중</span>' : '');
+    return `<div class="fw${op ? ' op' : ''}"><button type="button" class="fr${op ? ' sel' : ''}" data-fsel="${id}" style="--fc:${T[1]}" aria-pressed="${op}" aria-expanded="${op}"><span class="fno">${n}</span><span class="fmn"><span class="nm" title="${esc(ko)}">${m.s ? '<span class="fst" aria-label="특별 돌발">★</span>' : ''}${esc(ko)}</span>
+      <span class="fmt"><span class="fno">${n}</span><span class="pill gray">Lv${lv}</span><span class="pill ft">${T[0]}</span>${tg}<span class="fxy">X ${fmtC(x)} · Y ${fmtC(y)}</span></span>${d ? `<span class="fds">${esc(d)}</span>` : ''}</span></button>${fDetail(f, m)}</div>`;
+  }
+  // 태그로 거르기(여럿 고르기 · 하나라도 맞으면 보임) → 목록 + 지도
+  const fShown = () => (FF[st.fz] || []).map((f, i) => [f, i + 1]).filter(([f]) => !st.ftags.size || fMeta(f).t.some(t => st.ftags.has(t)));
+  function fList() {
+    const L = FF[st.fz] || [], tg = body && body.querySelector('[data-ftg]'), fl = body && body.querySelector('[data-fl]'); if (!tg || !fl) return;
+    const cnt = {}; L.forEach(f => fMeta(f).t.forEach(t => { cnt[t] = (cnt[t] || 0) + 1; }));
+    const tags = FTAG.filter(t => cnt[t]);
+    tg.innerHTML = tags.length ? `<div class="chips ftg" role="group" aria-label="돌발 종류로 거르기">${tags.map(t => { const on = st.ftags.has(t); return `<button type="button" class="chip ftc${on ? ' on' : ''}" data-ftag="${t}" aria-pressed="${on}">${t} <b>${cnt[t]}</b></button>`; }).join('')}${st.ftags.size ? '<button type="button" class="chip" data-ftag="">거르기 지우기</button>' : ''}</div>` : '';
+    const S = fShown();
+    if (st.fsel && !S.some(([f]) => f[0] === st.fsel)) st.fsel = 0;
+    fl.innerHTML = S.length ? S.map(([f, n]) => fRowHTML(f, n)).join('') : '<div class="ph">고른 종류의 돌발이 이 지역에는 없어요</div>';
+    fMap();
   }
   function fMap() {
     const el = body && body.querySelector('[data-fmap]'), zid = st.fz, L = FF[zid], z = ZM[zid]; if (!el || !L || !z) return;
-    const sel = L.find(f => f[0] === st.fsel);
-    const marks = L.map((f, i) => ({ x: f[4], y: f[5], n: i + 1, gold: !!fExt(f).star, cols: [(FT[f[3]] || ['', '#888'])[1]], dm: !!(sel && sel !== f), pu: sel === f, big: sel === f, at: ` data-fsel="${f[0]}" data-fx="${f[4]}" data-fy="${f[5]}"` }));
-    if (sel) { const k = marks.findIndex(m => m.big); marks.push(marks.splice(k, 1)[0]); } // 고른 점을 맨 위에
-    el.innerHTML = mapHTML(z, { marks, f: sel ? { x: sel[4], y: sel[5] } : null, lb: sel ? `${fExt(sel).star ? '★ ' : ''}${sel[1]} · X ${fmtC(sel[4])} Y ${fmtC(sel[5])}` : `${z.ko} · 돌발 ${L.length}개` }, 'fz' + zid);
+    const S = fShown(), sel = L.find(f => f[0] === st.fsel);
+    const marks = S.map(([f, n]) => ({ x: f[4], y: f[5], n, gold: fMeta(f).s, cols: [(FT[f[3]] || ['', '#888'])[1]], dm: !!(sel && sel !== f), pu: sel === f, big: sel === f, at: ` data-fsel="${f[0]}" data-fx="${f[4]}" data-fy="${f[5]}"` }));
+    if (sel) { const k = marks.findIndex(m => m.big); if (k >= 0) marks.push(marks.splice(k, 1)[0]); } // 고른 점을 맨 위에
+    el.innerHTML = mapHTML(z, { marks, lb: sel ? `${sel[1]} · X ${fmtC(sel[4])} Y ${fmtC(sel[5])}` : `${z.ko} · 돌발 ${S.length}개` }, 'fz' + zid);
     wireMaps(el);
   }
   function fSel(fromMap) {
-    root.querySelectorAll('.fl .fr').forEach(r => { const on = +r.dataset.fsel === st.fsel; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); });
+    root.querySelectorAll('.fl .fr').forEach(r => { const on = +r.dataset.fsel === st.fsel; r.classList.toggle('sel', on); r.setAttribute('aria-pressed', on); r.setAttribute('aria-expanded', on); r.parentElement.classList.toggle('op', on); });
     fMap();
     if (st.fsel) {
       const r = root.querySelector(`.fl .fr[data-fsel="${st.fsel}"]`), m = root.querySelector('[data-fmap]');
@@ -747,6 +812,8 @@
   }
   function unmount() { clearTimeout(toastT); flyClose(0); }
   addEventListener('jam:auth', () => { if (root && root.isConnected && host && !host.hidden) { bodyTab = ''; draw(false); } });
+  addEventListener('storage', e => { if (e.key === 'jamkeon.ach') achPaint(); });
+  addEventListener('jam:ach-done', () => achPaint());
   let rzT = 0; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(reslide, 150); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(reslide);
   window.JamMob = { mount, unmount };
