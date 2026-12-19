@@ -266,7 +266,7 @@
 .dy .y-awr:last-child{border-bottom:0}
 .dy .y-awn{display:flex;align-items:center;gap:7px;min-width:0}
 .dy .y-awn span{font:700 19px/1.2 ${PEN};overflow-wrap:anywhere}
-.dy .y-awn em{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:20px;padding-top:1px;box-sizing:border-box;border-radius:6px;font-size:11px;font-weight:700;line-height:1;font-style:normal;color:#fff;background:#8a8a8a}
+.dy .y-awn em{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:20px;padding-top:1.5px;box-sizing:border-box;border-radius:6px;font-size:11px;font-weight:700;line-height:20px;font-style:normal;color:#fff;background:#8a8a8a}
 .dy .y-awn em.r-T{background:#3d6fd8}.dy .y-awn em.r-H{background:#2f9a5c}.dy .y-awn em.r-D{background:#c94a4a}
 .dy .y-aws{display:flex;flex-wrap:wrap;gap:8px 16px}
 .dy .y-st{display:flex;align-items:center;gap:8px;transform:rotate(var(--r,0deg))}

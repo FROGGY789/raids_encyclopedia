@@ -82,12 +82,12 @@ html.jh-pad body{padding-top:0}
 .jh-dock .sl .ic{display:block;width:100%;height:100%}
 .jh-dock .sl .ic svg{display:block;width:100%;height:100%}
 .jh-dock .sl .k{position:absolute;right:7px;bottom:5px;font:800 12px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 3px rgba(0,0,0,.6);pointer-events:none}
-.jh-dock .sl .lb{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%) translateY(4px);height:32px;padding:1px 14px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(16,28,48,.82);color:#fff;font:800 15px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;word-break:keep-all;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+.jh-dock .sl .lb{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%) translateY(4px);height:32px;padding:1.5px 14px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(16,28,48,.82);color:#fff;font:800 15px/32px "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;word-break:keep-all;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
 /* 마우스 올린 칸 키우기: 크기 대신 transform 으로 (자리가 안 밀려서 커졌다 줄었다 떨리지 않음) */
 @media(hover:hover) and (min-width:761px){.jh-dock .jh-card.sl:hover{transform:scale(1.38);z-index:2}.jh-dock .sl:has(+ .sl:hover){transform:translateX(-14px) scale(1.17)}.jh-dock .sl:hover + .sl{transform:translateX(14px) scale(1.17)}.jh-dock .sl:has(+ .sl + .sl:hover){transform:translateX(-7px) scale(1.05)}.jh-dock .sl:hover + .sl + .sl{transform:translateX(7px) scale(1.05)}
 .jh-dock .sl .lb{transform-origin:50% 100%}.jh-dock .sl:hover .lb{opacity:1;transform:translateX(-50%) scale(.725)}.jh-dock .sl:focus-visible .lb{opacity:1;transform:translateX(-50%)}}
 .jh-dock .sl:focus-visible{outline:3px solid #ffe7a6;outline-offset:3px}
-.jh-dock .sl .nw{position:absolute;top:-7px;right:-7px;height:17px;padding:1px 6px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:#ff5a5f;color:#fff;font:900 9.5px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:.02em;pointer-events:none;box-shadow:0 2px 6px rgba(120,0,10,.35)}
+.jh-dock .sl .nw{position:absolute;top:-7px;right:-7px;height:17px;padding:1.5px 6px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:#ff5a5f;color:#fff;font:900 9.5px/17px "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:.02em;pointer-events:none;box-shadow:0 2px 6px rgba(120,0,10,.35)}
 .jh-dock .sl .nw{top:-8px;right:-8px}
 @media(max-width:1799px) and (min-width:1640px){.jh-dock{gap:14px;padding:15px 16px}.jh-dock .sl{--z:104px}}
 @media(max-width:1639px) and (min-width:1440px){.jh-dock{gap:12px;padding:14px}.jh-dock .sl{--z:92px}}
@@ -95,7 +95,7 @@ html.jh-pad body{padding-top:0}
 @media(max-width:1299px) and (min-width:1101px){.jh-dock{gap:10px;padding:13px}.jh-dock .sl{--z:70px}}
 @media(max-width:1100px) and (min-width:961px){.jh-dock{gap:9px;padding:12px}.jh-dock .sl{--z:60px}}
 @media(max-width:960px) and (min-width:761px){.jh-dock{gap:7px;padding:11px}.jh-dock .sl{--z:48px}}
-@media(max-width:760px){.jh-dock{display:grid;grid-template-columns:repeat(4,74px);gap:36px 12px;padding:16px 14px 34px}.jh-dock .sl{--z:74px!important}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 5px);transform:translateX(-50%);height:18px;padding:1px 6px 0;background:none;font-size:11.5px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
+@media(max-width:760px){.jh-dock{display:grid;grid-template-columns:repeat(4,74px);gap:36px 12px;padding:16px 14px 34px}.jh-dock .sl{--z:74px!important}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 5px);transform:translateX(-50%);height:18px;padding:1.5px 6px 0;background:none;font-size:11.5px;line-height:18px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
 @media(max-width:380px){.jh-dock{grid-template-columns:repeat(4,56px);gap:34px 12px}.jh-dock .sl{--z:56px!important}.jd-ttl{font-size:30px}}
 @media(hover:none){.jd-sub .kb{display:none}}
 
@@ -105,7 +105,7 @@ html.jh-pad body{padding-top:0}
 .jbell[hidden]{display:none}
 .jbell svg{width:19px;height:19px}
 .jbell.ring svg{animation:jbellR 1s ease-in-out 2}@keyframes jbellR{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}40%{transform:rotate(-14deg)}60%{transform:rotate(9deg)}80%{transform:rotate(-5deg)}}
-.jbell b{position:absolute;top:-4px;right:-4px;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;box-sizing:border-box;padding:1px 5px 0;line-height:1;border-radius:999px;background:#e5484d;color:#fff;font-size:10.5px;font-weight:800;white-space:nowrap;border:2px solid #fff}
+.jbell b{position:absolute;top:-4px;right:-4px;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;line-height:14px;border-radius:999px;background:#e5484d;color:#fff;font-size:10.5px;font-weight:800;white-space:nowrap;border:2px solid #fff}
 .jbell b[hidden]{display:none}
 .jbp{--ink:#221d3d;--sub:#6b6585;--line:#e7e3f3;--pri:#6d4fe0;--ok:#16a36a;--card:#ffffffd8;position:fixed;top:60px;right:14px;z-index:71;width:min(440px,calc(100vw - 28px));max-height:calc(100vh - 80px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:14px 14px 16px;border-radius:22px;background:rgba(248,247,252,.9);border:1px solid #fff;-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 28px 60px -26px rgba(20,30,70,.55);color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:14px;line-height:20px;transform-origin:calc(100% - 20px) -10px;animation:jbpIn .28s cubic-bezier(.2,1,.3,1)}
 .jbp[hidden]{display:none}
@@ -114,7 +114,7 @@ html.jh-pad body{padding-top:0}
 .jbp .jbp-h b{font-size:16px;font-weight:800;white-space:nowrap}
 .jbp .jbp-x{all:unset;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;cursor:pointer;color:var(--sub)}.jbp .jbp-x:hover{background:#0000000d}
 .jbp .card{background:var(--card);border:1px solid #fff;border-radius:16px;box-shadow:0 12px 30px -24px #2a2a6a88}
-.jbp .pl{display:inline-flex;align-items:center;justify-content:center;height:20px;box-sizing:border-box;padding:1.5px 8px 0;line-height:1;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;flex:none;background:#ecebf2;color:var(--sub)}
+.jbp .pl{display:inline-flex;align-items:center;justify-content:center;height:20px;box-sizing:border-box;padding:0 8px;line-height:20px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;flex:none;background:#ecebf2;color:var(--sub)}
 .jbp .lst{padding:2px 12px 6px;background:#ffffffe6}
 .jbp .emp{padding:26px 16px;text-align:center;color:var(--sub);font-size:13px;line-height:21px}
 .jbp .emp b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:2px}
@@ -129,7 +129,7 @@ html.jh-pad body{padding-top:0}
 .jbp .t1{display:flex;align-items:center;gap:6px;min-width:0;font-weight:700;font-size:14.5px}.jbp .t1 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jbp .t2{margin-top:4px;line-height:16px;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jbp .chs{display:flex;gap:2px;padding:3px;border-radius:999px;background:#ece9f4;overflow-x:auto;scrollbar-width:none;min-width:0;width:max-content;max-width:100%}.jbp .chs::-webkit-scrollbar{display:none}
-.jbp .ch{all:unset;display:inline-flex;align-items:center;justify-content:center;height:28px;box-sizing:border-box;padding:1px 10px 0;line-height:1;border-radius:999px;font-size:12.5px;font-weight:650;color:#4b4760;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.jbp .ch{all:unset;display:inline-flex;align-items:center;justify-content:center;height:28px;box-sizing:border-box;padding:.75px 10px 0;line-height:28px;border-radius:999px;font-size:12.5px;font-weight:650;color:#4b4760;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
 .jbp .ch:hover{color:var(--ink)}.jbp .ch.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px -3px #2a2a6a55}.jbp .ch:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 @media(max-width:560px){.jbp{top:58px;right:8px;width:calc(100vw - 16px)}}
 @media(prefers-color-scheme:dark){
@@ -627,7 +627,7 @@ html.jh-pad body{padding-top:0}
 .jgate.bad form{animation:jgShake .4s}.jgate.bad input{box-shadow:inset 0 0 0 2px #e5484d}
 @keyframes jgShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .jgate .jg-in{display:grid;justify-items:center;gap:14px}
-.jgate .jg-guest{width:auto;height:auto;padding:10px 18px;border-radius:999px;font:700 13.5px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;background:rgba(255,255,255,.42);color:#16243f;border:1px solid rgba(255,255,255,.75);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 12px 30px -18px rgba(20,40,80,.5);transition:background .2s,transform .2s}
+.jgate .jg-guest{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:auto;height:35.5px;padding:2px 18px 0;border-radius:999px;font:700 13.5px/33.5px "Pretendard Variable",Pretendard,system-ui,sans-serif;background:rgba(255,255,255,.42);color:#16243f;border:1px solid rgba(255,255,255,.75);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 12px 30px -18px rgba(20,40,80,.5);transition:background .2s,transform .2s}
 .jgate .jg-guest:hover{background:rgba(255,255,255,.7);transform:translateY(-2px)}
 .jgate .jg-msg{margin:0;font:600 13px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;color:#16243f;opacity:.75;text-align:center}
 html.jgated body{overflow:hidden}`;

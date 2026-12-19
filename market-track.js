@@ -139,7 +139,11 @@
   .mkt .sigbox{background:#173826}.mkt .sigbox.ok{background:#3b3214}.mkt .sigbox.wait{background:#3d1d22}.mkt .sigbox p{color:#d6d2e4}.mkt .sigbox b{color:#8fe0b1}.mkt .sigbox.ok b{color:#f2d27a}.mkt .sigbox.wait b{color:#ff9ea2}.mkt .tr2{background:#15141b}
   .mkt .plan li,.mkt .uc,.mkt .mr,.mkt .emp .sg2 button{background:#1f1d28;border-color:#34313f}.mkt .mr.d1{background:#1c1a26}.mkt .tsrv>div.top{background:#173826}
   .mkt .uc.mine{background:#2f2450;color:#cdb8ff;border-color:#4a4378}.mkt .lots i.bait{background:#3d1d22;color:#ff9ea2}.mkt .lots i.hq{background:#3b3214;color:#f2d27a}
-}`;
+}
+/* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
+.mkt .vw.vw b{line-height:18px;padding-top:0;padding-bottom:0}
+.mkt .prod .x2.x2{box-sizing:border-box;width:34px;height:34px;padding-top:1px}
+`;
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
 

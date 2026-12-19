@@ -151,6 +151,8 @@
 .jgc .card{border-color:#2e2b3a}.jgc .chs{background:#2a2734}.jgc .ch{color:#c9c5d8}.jgc .ch.on{background:#3a3650;color:#fff}
 .jgc .pl{background:#2e2b3a}.jgc .mb,.jgc .no{background:#2e2950;color:#cfc6ff}.jgc .gb{background:#15141b;border-color:#34313f;color:var(--ink)}.jgc .gb.on{background:#2e2950;border-color:#4a4378;color:#cfc6ff}.jgc .gb.all:not(.on){background:#eceaf3;border-color:#eceaf3;color:#16151a}.jgc .rk{background:#eceaf3;color:#16151a}
 .jgc .sl{background:#3a2f1a}.jgc .sl.on{background:#173a2b}.jgc .mlb{background:#1f1d28de;color:var(--ink)}}
+/* 알약 글씨 가운데: 줄 높이 = 상자 높이 */
+.jgc .ch.ch.ch{line-height:29px;padding-top:.5px;padding-bottom:0}.jgc .pl.pl.pl{line-height:20px;padding-top:.5px;padding-bottom:0}.jgc .cr .l2 .rd.rd{line-height:22px;padding-top:.5px;padding-bottom:0}.jgc .mb.mb{line-height:33px;padding-top:1px;padding-bottom:0}
 `;
   let stEl = null;
   function addCss() { if (stEl && stEl.isConnected) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }

@@ -525,6 +525,8 @@
 .jgo .intu .sn{background:#3a3058;color:#cdb8ff}
 .jgo .rc b{color:#dfe6f5}.jgo .fl span.nm,.jgo .gp,.jgo .ph,.jgo .rs,.jgo .acd ul{color:#cfcbe0}.jgo .one{background:#1c2636;color:#cfdcf2}.jgo .nt,.jgo .prep{background:#23212c;color:#bdb9cf}.jgo .acd.off{background:#1b1a22}.jgo .em{background:#1c2a3e}
 .jgo .rs,.jgo .fr{border-top-color:#2e2b3a}.jgo .ck .bx{border-color:#4a4660}}
+/* 알약 글씨 가운데: 줄 높이 = 상자 높이 */
+.jgo .pl.pl.pl{line-height:22px;padding-top:.5px;padding-bottom:0}.jgo .ch.ch.ch{line-height:29px;padding-top:.5px;padding-bottom:0}.jgo .dep .cd.cd{line-height:28px;padding-top:.5px;padding-bottom:0}@media(min-width:900px){.jgo .dep .cd.cd{line-height:31px}}.jgo .db.db{line-height:32px;padding-top:.5px;padding-bottom:0}.jgo .zt .pz.pz{line-height:21px}.jgo .ln .tb.tb{line-height:28px}.jgo .keep.keep,.jgo .chg.chg{line-height:22px;padding-top:.5px;padding-bottom:0}.jgo .ln .cnt.cnt{line-height:22px}.jgo .btg.btg .mtm i{line-height:18px;padding-top:1px;padding-bottom:0}.jgo .em.em{line-height:32px}
 `;
   let stEl = null;
   function addCss() { if (stEl && stEl.isConnected) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }

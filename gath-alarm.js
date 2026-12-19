@@ -78,7 +78,7 @@
   const gsTip = () => GS === 'local' ? (gsAU() ? '도감 체크를 계정에 저장할 권한이 없어요' : '로그인하면 폰·PC 어디서든 같은 체크가 보여요') : '폰·PC 어디서든 같은 체크가 보여요';
   function gsHtml() { gsCss(); const T = GST_T[GS]; return `<span class="gsy ${T[0]}" data-gsy data-jtip="${gsTip()}">${T[1]}</span>`; }
   function gsCss() {
-    if (!gsStyle) { gsStyle = document.createElement('style'); gsStyle.textContent = '.gsy{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:0 10px 0.5px;border-radius:999px;font-size:12px;font-weight:800;line-height:1;white-space:nowrap;word-break:keep-all;background:rgba(127,127,140,.14);color:var(--sub,#888)}.gsy.ok{background:rgba(47,182,124,.15);color:#1f9a63}.gsy.wt{background:rgba(80,120,255,.14);color:#4f74e0}.gsy.er{background:rgba(220,70,70,.14);color:#d04848}'; document.head.appendChild(gsStyle); }
+    if (!gsStyle) { gsStyle = document.createElement('style'); gsStyle.textContent = '.gsy{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:0 10px 0.5px;border-radius:999px;font-size:12px;font-weight:800;line-height:1;white-space:nowrap;word-break:keep-all;background:rgba(127,127,140,.14);color:var(--sub,#888)}.gsy.ok{background:rgba(47,182,124,.15);color:#1f9a63}.gsy.wt{background:rgba(80,120,255,.14);color:#4f74e0}.gsy.er{background:rgba(220,70,70,.14);color:#d04848}.gsy.gsy{line-height:24px;padding-top:.5px;padding-bottom:0}'; document.head.appendChild(gsStyle); }
   }
   function gsShow() {
     gsCss(); const T = GST_T[GS], tip = gsTip();

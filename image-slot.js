@@ -360,8 +360,9 @@
     '.ctl:popover-open{position:fixed;inset:auto;transform:translateX(-100%)}' +
     ':host([data-filled][data-editable]:hover) .ctl,:host([data-reframe]) .ctl' +
     '  {opacity:1;pointer-events:auto}' +
-    '.ctl button{appearance:none;border:0;border-radius:6px;padding:5px 10px;cursor:pointer;' +
-    '  background:rgba(0,0,0,.65);color:#fff;font:11px/1 system-ui,-apple-system,sans-serif;' +
+    '.ctl button{appearance:none;border:0;border-radius:6px;display:inline-flex;align-items:center;' +
+    '  justify-content:center;box-sizing:border-box;height:21px;padding:.75px 10px 0;cursor:pointer;' +
+    '  white-space:nowrap;background:rgba(0,0,0,.65);color:#fff;font:11px/21px system-ui,-apple-system,sans-serif;' +
     '  backdrop-filter:blur(6px)}' +
     '.ctl button:hover{background:rgba(0,0,0,.8)}' +
     '.err{position:absolute;left:8px;bottom:8px;right:8px;color:#b3261e;font-size:11px;' +

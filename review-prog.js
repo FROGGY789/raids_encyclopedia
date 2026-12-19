@@ -39,7 +39,7 @@
 .jf .jprg .tw{overflow-x:auto}
 .jf .jprg .wall{display:grid;gap:8px}
 .jf .jprg .whos{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
-.jf .jprg .whos button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 13px;border-radius:999px;background:#f1eff8;color:#4d4766;font-size:12.5px;font-weight:800;line-height:1;cursor:pointer;transition:background .2s,color .2s,transform .15s}
+.jf .jprg .whos button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:.5px 13px 0;border-radius:999px;background:#f1eff8;color:#4d4766;font-size:12.5px;font-weight:800;line-height:30px;cursor:pointer;transition:background .2s,color .2s,transform .15s}
 .jf .jprg .whos button:hover{background:#e6e2f4}
 .jf .jprg .whos button:active{transform:scale(.96)}
 .jf .jprg .whos button.on{background:#221d3d;color:#fff}
@@ -73,7 +73,7 @@
 .jf .jprg .steps small{font-size:11.5px;font-weight:800;color:#6b6480;white-space:nowrap;line-height:1.3;text-align:center}
 @keyframes pgU{from{transform:scaleY(0)}}
 .jf .jprg .ins{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.jf .jprg .ins span{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:800;line-height:1;background:#f3f0ff;color:#4b3bd6}
+.jf .jprg .ins span{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:1.5px 10px 0;border-radius:999px;font-size:12px;font-weight:800;line-height:26px;background:#f3f0ff;color:#4b3bd6}
 .jf .jprg .ins span.g{background:#e6f7ee;color:#14532d}.jf .jprg .ins span.r{background:#fdecef;color:#9b1230}
 .jf .jprg .gsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .jf .jprg .gsum>div{border-radius:16px;padding:10px 14px}.jf .jprg .gsum small{display:block;font-size:12px;font-weight:800}.jf .jprg .gsum b{font-size:22px;font-weight:900}
