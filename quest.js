@@ -1,10 +1,17 @@
 /* 📜 퀘스트 — 입구 「퀘스트」 아이콘 페이지 (S1)
  *   window.JamQuest.mount(el) / unmount() — hub.js 가 처음 누를 때 이 파일을 받아 부름
  *   탭: ⚔️ 고대무기 (지금) · 🤝 우호부족 · 🔓 콘텐츠 해금 · 🛠️ 채집·제작 퀘스트 (준비 중)
- *   고대무기 화면 = 무기 카드(입구) → 단계 길잡이(세로 단계 + 재료 · 얻는 곳 · 교환처) · 「표로 보기」 = 직업 × 단계 표
+ *   고대무기 화면 = 무기 카드(입구) → 보기 탭 3개 (미끄러지는 알약)
+ *     단계별   = 세로 단계 + 재료(체크 = 다 모음) · 얻는 곳 · 교환처 + 좌표 있는 곳은 작은 지도(가까운 에테라이트 → 점선 길)
+ *     표로 보기 = 직업 × 단계 표
+ *     재료별   = 단계마다 그 단계 재료 × 아직 그 단계를 못 마친 직업 수 → 총 개수 · 얻는 곳 · 교환처(지도) · 재화 합계
  *   데이터: data/quest/relic.json (tools/relic-build.js — 한섭 게임 데이터 번호로 이름 맞춤)
+ *           data/quest/places.json (tools/relic/places.py — 지역 → 지도 번호 · 크기 비율 · 에테라이트, 저장소 지도 자료에서)
+ *   지도: 틀 data-pz + 판 data-pz-layer → mapzoom.js 가 확대 · 이동 (열쇠가 같으면 다시 그려도 확대 상태 그대로)
  *   저장: 로그인 + quest.sync 면 계정(/api/quest · 본인 것만), 아니면 이 브라우저(localStorage)
- *   권한: quest(입구) · quest.relic(고대무기 탭) · quest.sync(계정 저장)
+ *     재료 체크: m[재료 번호] = 모은 개수 (체크 = 그 단계 필요 개수 · 해제 = 0 → 예전 숫자 저장과 같은 모양)
+ *     「✓ N단계 마쳤어요」를 누르면 그 단계 재료를 쓴 것으로 보고 모은 개수에서 뺌
+ *   권한: quest(입구) · quest.relic(고대무기 탭) · quest.sync(계정 저장) — 새 저장 기능 없음 (보기 탭 · 지도는 고대무기 권한 안)
  */
 (() => {
   'use strict';
@@ -14,21 +21,30 @@
   const BASE = SRC ? SRC.replace(/[?#].*$/, '').replace(/[^/]*$/, '') : './';
   const KEY = 'jamkeon.quest.v1';
   const ICO = n => { if (!n) return ''; const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
+  const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = n => Math.round(n).toLocaleString('ko-KR');
+  const f1 = v => (+v).toFixed(1);
+  const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const can = k => !AU() || !window.JamAuth.ready || window.JamAuth.can(k) !== 'h';
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('quest.sync') === 'w' && window.JamAuth.questGet;
   const TABS = [['relic', '⚔️', '고대무기'], ['tribe', '🤝', '우호부족'], ['unlock', '🔓', '콘텐츠 해금'], ['dol', '🛠️', '채집·제작 퀘스트']];
+  const VIEWS = [['step', '단계별'], ['grid', '표로 보기'], ['mat', '재료별']];
   const TYPE = { duty: '콘텐츠', fate: '돌발', dungeon: '던전', trial: '토벌전', raid: '레이드', shop: '교환', quest: '퀘스트', gather: '채집', craft: '제작', market: '거래소', drop: '획득', other: '기타' };
   const ROLE = { 나이트: 't', 전사: 't', 암흑기사: 't', 건브레이커: 't', 백마도사: 'h', 학자: 'h', 점성술사: 'h', 현자: 'h' };
-  let D = null, dP = null, host = null, root = null, S = null, saveT = 0, srvT = 0;
+  const CK = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path pathLength="1" d="M3.4 8.4l3 3 6.2-6.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  let D = null, P = null, dP = null, host = null, root = null, S = null, saveT = 0, srvT = 0, ckT = 0;
+  const MAPO = new Set(); // 지금 펼친 지도 (이번 방문 동안만)
+  const LOADED = new Set(); // 한 번 받은 지도 그림 → 다시 그릴 때 깜빡이지 않게
 
   /* ---------- 저장 ---------- */
-  // S = { v:1, tab, ser(시리즈 key), job, view:'step'|'grid', r:{ 'ser|job': 마친 단계 수 }, m:{ 재료 번호: 모은 개수 } }
+  // S = { v:1, tab, ser(시리즈 key), job, view:'step'|'grid'|'mat', r:{ 'ser|job': 마친 단계 수 }, m:{ 재료 번호: 모은 개수 } }
   function load() {
     let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    return Object.assign({ v: 1, tab: 'relic', ser: '', job: '', view: 'step', r: {}, m: {}, open: {} }, j && j.v === 1 ? j : {});
+    const o = Object.assign({ v: 1, tab: 'relic', ser: '', job: '', view: 'step', r: {}, m: {}, open: {} }, j && j.v === 1 ? j : {});
+    if (!VIEWS.some(v => v[0] === o.view)) o.view = 'step';
+    return o;
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
@@ -70,7 +86,10 @@
   /* ---------- 데이터 ---------- */
   function data() {
     if (D) return Promise.resolve(D);
-    return dP || (dP = fetch(BASE + 'data/quest/relic.json?v=' + VER).then(r => { if (!r.ok) throw new Error('고대무기 자료를 못 받았어요'); return r.json(); }).then(j => (D = j)).catch(e => { dP = null; throw e; }));
+    // 지도 자료는 못 받아도 길잡이는 그대로 (지도만 빠짐)
+    const pl = fetch(BASE + 'data/quest/places.json?v=' + VER).then(r => r.ok ? r.json() : null).catch(() => null);
+    return dP || (dP = Promise.all([fetch(BASE + 'data/quest/relic.json?v=' + VER).then(r => { if (!r.ok) throw new Error('고대무기 자료를 못 받았어요'); return r.json(); }), pl])
+      .then(([j, p]) => { P = p && p.Z ? p : null; return (D = j); }).catch(e => { dP = null; throw e; }));
   }
   // 확장팩 고르기: 처음 열면 언제나 신생(첫 시리즈) · 이번 방문 동안만 고른 것을 기억 (저장값 S.ser 는 안 읽음)
   let curSer = '';
@@ -83,24 +102,122 @@
     for (let i = from; i < upto; i++) for (const m of se.stages[i].mats || []) { const o = T.get(m.id) || { m, n: 0 }; o.n += m.n || 0; T.set(m.id, o); }
     return [...T.values()];
   }
+  const shopsOf = m => (m.src || []).filter(s => s.shop);
+  const costTxt = sh => (sh.cost || []).map(c => `${c.ko} ${fmt(c.n)}`).join(' + ');
+  // 교환 값: 첫 교환처와 개수가 같은 곳은 한 묶음 (예: 총사령부 세 곳 → 군표 이름만 다름) · 나머지는 「다른 교환처」
+  function costOf(m) {
+    const sh = shopsOf(m).filter(s => s.shop.cost && s.shop.cost.length); if (!sh.length) return null;
+    const ns = x => x.shop.cost.map(c => c.n).join(',');
+    const k0 = ns(sh[0]), main = sh.filter(s => ns(s) === k0), other = sh.filter(s => ns(s) !== k0);
+    const parts = sh[0].shop.cost.map((c, i) => ({ n: c.n, names: [...new Set(main.map(s => s.shop.cost[i] && s.shop.cost[i].ko).filter(Boolean))] }));
+    return { parts, main, other };
+  }
+  const curName = p => p.names.join(' / ');
+  // 재화 이름 (여럿이면 이름 사이에서만 줄바꿈)
+  const curHtml = k => `<b class="cn">${k.split(' / ').map(x => `<span class="nm">${esc(x)}</span>`).join(' / ')}</b>`;
+
+  /* ---------- 지도 ---------- */
+  const pct = (v, z) => (v - 1) * z.sf / 100 / 41 * 100;
+  const COL = { q: ['#6d4fe0', 'rgba(109,79,224,.3)', '#4a34b0'], s: ['#d9822b', 'rgba(217,130,43,.3)', '#8a4a0c'] };
+  const near = (z, p) => (z.ae || []).reduce((a, e) => { const d = Math.hypot(e[1] - p.x, e[2] - p.y); return !a || d < a[1] ? [e, d] : a; }, null);
+  // place 지역 지도 한 장 + 표시 여러 개 · pins = [{ x, y, label, k:'q'(퀘스트) | 's'(교환) }] · 지도 자료 없는 곳이면 ''
+  function mapFig(place, pins, key) {
+    const z = P && P.Z[place]; if (!z || !pins.length) return '';
+    const K = (x, y, s) => `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)})"><g class="pzk">${s}</g></g>`;
+    // 에테라이트와 표시가 가까우면 이름표를 서로 반대쪽(위 · 아래)으로
+    const aes = new Map(), aeDn = new Set(); pins.forEach(p => { const a = near(z, p); if (a) { p.ae = a[0]; aes.set(a[0][0], a[0]); if (Math.hypot(pct(a[0][1], z) - pct(p.x, z), pct(a[0][2], z) - pct(p.y, z)) < 9) { if (p.y < a[0][2]) { p.up = 1; aeDn.add(a[0][0]); } else p.dn = 1; } } });
+    const routes = pins.filter(p => p.ae).map(p => { const ax = pct(p.ae[1], z), ay = pct(p.ae[2], z), nx = pct(p.x, z), ny = pct(p.y, z);
+      return `<path d="M${ax.toFixed(2)} ${ay.toFixed(2)} L${nx.toFixed(2)} ${ny.toFixed(2)}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M${ax.toFixed(2)} ${ay.toFixed(2)} L${nx.toFixed(2)} ${ny.toFixed(2)}" stroke="#221d3d" stroke-width="1.6" fill="none" stroke-dasharray="1 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; }).join('');
+    const aeG = [...aes.values()].map(a => K(pct(a[1], z), pct(a[2], z), `<circle r="1.7" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/><text class="ae" y="${aeDn.has(a[0]) ? 5.6 : -3.2}" text-anchor="middle" fill="#1c4f9c">${esc(a[0])}</text>`)).join('');
+    const pinG = pins.map((p, i) => { const c = COL[p.k] || COL.s, nx = pct(p.x, z), ny = pct(p.y, z);
+      // 가까운 표시끼리는 이름표를 위 · 아래로 나눔
+      const close = pins.slice(0, i).some(o => Math.hypot(pct(o.x, z) - nx, pct(o.y, z) - ny) < 9);
+      const anc = nx > 68 ? 'end' : nx < 32 ? 'start' : 'middle', up = !p.dn && (p.up || close || ny > 88);
+      return K(nx, ny, `<circle class="pu" r="2.6" fill="none" stroke="${c[0]}" stroke-width="2" vector-effect="non-scaling-stroke"/><circle r="2.6" fill="${c[1]}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle r=".9" fill="${c[0]}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/><text y="${up ? -4.4 : 7.6}" text-anchor="${anc}" fill="${c[2]}">${esc(p.label || '')}</text>`); }).join('');
+    const src = MAPURL(z.map), ok = LOADED.has(src);
+    return `<figure class="qm"><div class="qmap${ok ? '' : ' ld'}" data-pz="quest:${esc(key)}"><div class="qml" data-pz-layer><img alt="${esc(place)} 지도" src="${src}" draggable="false" loading="lazy"${ok ? ' class="ok"' : ''}><svg viewBox="0 0 100 100" aria-hidden="true">${routes}${aeG}${pinG}</svg></div>${ok ? '' : '<span class="mmsg">지도 불러오는 중…</span>'}</div>
+      <figcaption><b class="nm">${esc(place)}</b>${aes.size ? `<span class="nm">🔷 에테라이트</span>${[...aes.values()].map(a => `<span class="nm">${esc(a[0])}</span>`).join('')}` : ''}</figcaption></figure>`;
+  }
+  // 같은 지역끼리 한 장으로
+  function mapsFor(pins, key) {
+    const G = new Map(), seen = new Set();
+    for (const p of pins) { if (!p.place || !p.x) continue; const id = p.place + '|' + p.label + '|' + p.x; if (seen.has(id)) continue; seen.add(id); if (!G.has(p.place)) G.set(p.place, []); G.get(p.place).push(p); }
+    return [...G].map(([pl, ps]) => mapFig(pl, ps, key + ':' + pl)).filter(Boolean);
+  }
+  const hasMap = place => !!(P && P.Z[place]);
+  function wireMaps() {
+    if (!root) return;
+    root.querySelectorAll('.qmap').forEach(mp => {
+      const im = mp.querySelector('img'); if (!im || im.classList.contains('ok')) return;
+      const msg = mp.querySelector('.mmsg');
+      const ok = () => { LOADED.add(im.getAttribute('src')); im.classList.add('ok'); mp.classList.remove('ld'); if (msg) msg.remove(); };
+      if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { mp.classList.remove('ld'); if (msg) msg.textContent = '지도를 못 불러왔어요'; }; }
+    });
+  }
+  // 📍 지도 펼치기 버튼 (재료별 · 다른 교환처) — 누르면 그 자리 아래에 지도
+  const mapBtn = (key, label) => `<button type="button" class="mpb${MAPO.has(key) ? ' on' : ''}" data-mp="${esc(key)}" aria-expanded="${MAPO.has(key)}">${MAPO.has(key) ? '지도 접기' : esc(label || '📍 지도')}</button>`;
 
   /* ---------- 그리기 ---------- */
   function pill(cls, t) { return `<span class="pl ${cls}">${esc(t)}</span>`; }
-  function where(src) {
+  const xy = (x, y) => x ? `<span class="xy">X ${f1(x)} Y ${f1(y)}</span>` : '';
+  function where(src, key) {
     if (!src || !src.length) return '<div class="src none">얻는 곳 자료를 아직 모았어요 — 곧 채워요</div>';
-    return src.map(s => {
-      const sh = s.shop;
-      const xy = (x, y) => x ? `<span class="xy">X ${(+x).toFixed(1)} Y ${(+y).toFixed(1)}</span>` : '';
-      const cost = sh && sh.cost && sh.cost.length ? sh.cost.map(c => `<b class="nm">${esc(c.ko)} ${fmt(c.n)}</b>`).join(' + ') : '';
-      return `<div class="src">${pill('t-' + (s.type || 'other'), TYPE[s.type] || TYPE.other)}<div class="sw"><div class="w1 nm">${esc(s.ko || s.where || '')}${s.where && s.ko ? ` <i>· ${esc(s.where)}</i>` : ''}${xy(s.x, s.y)}</div>${sh ? `<div class="w2">🔁 <b class="nm">${esc(sh.npc || '')}</b> <span class="nm">${esc(sh.place || '')}</span>${xy(sh.x, sh.y)}${cost ? ` · ${cost}` : ''}</div>` : ''}${s.tip ? `<div class="w3">${esc(s.tip)}</div>` : ''}</div></div>`;
+    return src.map((s, i) => {
+      const sh = s.shop, cost = sh && sh.cost && sh.cost.length ? sh.cost.map(c => `<b class="nm">${esc(c.ko)} ${fmt(c.n)}</b>`).join(' + ') : '';
+      const parts = t => String(t || '').split(' · ').map(x => `<span class="nm">${esc(x)}</span>`).join(' · ');
+      const mk = key + ':w' + i, mpl = sh && sh.x && hasMap(sh.place) ? sh.place : !sh && s.x && hasMap(s.where) ? s.where : '';
+      const mp = mpl ? mapBtn(mk) : '';
+      const fig = mpl && MAPO.has(mk) ? `<div class="mpw">${mapFig(mpl, [{ x: sh ? sh.x : s.x, y: sh ? sh.y : s.y, label: sh ? sh.npc : s.ko, k: 's' }], mk)}</div>` : '';
+      return `<div class="src">${pill('t-' + (s.type || 'other'), TYPE[s.type] || TYPE.other)}<div class="sw"><div class="w1"><span>${parts(s.ko || s.where || '')}${s.where && s.ko ? ` <i>· ${parts(s.where)}</i>` : ''}</span>${sh ? '' : xy(s.x, s.y)}${sh ? '' : mp}</div>${sh ? `<div class="w2">🔁 <b class="nm">${esc(sh.npc || '')}</b> <span class="nm">${esc(sh.place || '')}</span>${xy(sh.x, sh.y)}${cost ? `<span>· ${cost}</span>` : ''}${mp}</div>` : ''}${s.tip ? `<div class="w3">${esc(s.tip)}</div>` : ''}${fig}</div></div>`;
     }).join('');
   }
+  // 얻는 곳 한 줄 글 (짧은 것만 — 길면 null)
+  function srcTxt(s) {
+    const w = s.where || '';
+    switch (s.type) {
+      case 'fate': return w ? `${w} 돌발${s.ko ? ` · 「${s.ko}」` : ''}` : s.ko ? `돌발 「${s.ko}」` : null;
+      case 'craft': return s.ko ? `${s.ko} 제작` : null;
+      case 'market': return '거래소';
+      case 'drop': return w || s.ko ? `${w || s.ko} 획득` : null;
+      case 'gather': return s.ko ? `${s.ko} 채집` : null;
+      case 'duty': case 'dungeon': case 'trial': case 'raid': return s.ko || w || null;
+      case 'quest': return s.ko ? `퀘스트 「${s.ko}」${w ? ` · ${w}` : ''}` : null;
+      default: return s.ko || w || null;
+    }
+  }
+  function shortSrc(m) {
+    const L = m.src || []; if (!L.length) return null;
+    const sh = shopsOf(m); let t = null;
+    if (sh.length === L.length) { const sig = new Set(sh.map(s => costTxt(s.shop))); if (sig.size === 1) t = `${[...new Set(sh.map(s => s.shop.npc))].join(' · ')} 교환${[...sig][0] ? ` · ${[...sig][0]}` : ''}`; }
+    else if (!sh.length) { const ps = L.map(srcTxt); if (ps.every(Boolean)) t = [...new Set(ps)].join(' · ');
+      else if (L.length === 1 && L[0].tip && L[0].tip.length <= 120) t = ''; } // 설명 한 줄뿐 → 줄 아래 도움말로
+    return t != null && t.length <= 32 ? t : null;
+  }
   function matRow(m, need, key) {
-    const have = Math.min(need, S.m[m.id] | 0), ok = need > 0 && have >= need;
-    const op = !!S.open[key];
-    return `<div class="mt${ok ? ' ok' : ''}${op ? ' op' : ''}" data-k="${esc(key)}"><button type="button" class="mh" data-mo="${esc(key)}" aria-expanded="${op}">${m.icon ? `<img class="mi" src="${ICO(m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>'}<span class="mn nm">${esc(m.ko)}</span><span class="mq">${need ? `<input type="number" min="0" max="${need}" value="${have}" data-mid="${m.id}" aria-label="${esc(m.ko)} 모은 개수"><small>/ ${fmt(need)}</small>` : ''}</span><span class="ar">${op ? '▴' : '▾'}</span></button>${op ? `<div class="mw">${where(m.src)}</div>` : ''}</div>`;
+    const have = S.m[m.id] | 0, ok = need > 0 && have >= need, sh = shortSrc(m), op = sh == null && !!S.open[key];
+    const ic = m.icon ? `<img class="mi" src="${ICO(m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>';
+    const ck = need ? `<button type="button" class="ck${ok ? ' on' : ''}" role="checkbox" aria-checked="${ok}" data-ck="${m.id}" data-need="${need}" aria-label="${esc(m.ko)} ${fmt(need)}개 다 모음">${CK}</button>` : '<span class="ck0"></span>';
+    const q = need ? `<span class="mq nm">${fmt(need)}개</span>` : '';
+    if (sh != null) return `<div class="mt${ok ? ' ok' : ''}">${ck}<div class="mh">${ic}<span class="mnw"><span class="mn nm">${esc(m.ko)}</span>${sh ? `<span class="ms">${sh.split(' · ').map(x => `<span class="nm">${esc(x)}</span>`).join(' · ')}</span>` : ''}</span>${q}</div></div>`;
+    return `<div class="mt${ok ? ' ok' : ''}${op ? ' op' : ''}">${ck}<button type="button" class="mh" data-mo="${esc(key)}" aria-expanded="${op}">${ic}<span class="mnw"><span class="mn nm">${esc(m.ko)}</span><span class="ms nm">얻는 곳 ${(m.src || []).length}가지</span></span>${q}<span class="ar">${op ? '▴' : '▾'}</span></button>${op ? `<div class="mw">${where(m.src, key)}</div>` : ''}</div>`;
+  }
+  // 한 줄로 보인 재료의 도움말은 아래에 한 번씩만 (같은 말은 하나로)
+  function matNotes(mats) {
+    const T = new Map();
+    for (const m of mats) { if (shortSrc(m) == null) continue; for (const s of m.src || []) if (s.tip) { if (!T.has(s.tip)) T.set(s.tip, []); T.get(s.tip).push(m.ko); } }
+    if (!T.size) return '';
+    const one = T.size === 1;
+    return `<div class="nts">${[...T].map(([t, ns]) => `<div>💡 ${one || ns.length > 2 ? '' : `<b class="nm">${ns.map(esc).join(' · ')}</b> — `}${esc(t)}</div>`).join('')}</div>`;
+  }
+  // 이 단계 지도에 넣을 자리: 퀘스트 주는 사람 + 재료 교환처 (한 줄 재료는 교환처 모두 · 긴 재료는 첫 교환처)
+  function stagePins(st) {
+    const L = [], q = st.quest || {};
+    if (q.x && q.place) L.push({ place: q.place, x: q.x, y: q.y, label: q.npc || q.ko, k: 'q' });
+    for (const m of st.mats || []) { const sh = shopsOf(m).filter(s => s.shop.x); for (const s of shortSrc(m) != null ? sh : sh.slice(0, 1)) L.push({ place: s.shop.place, x: s.shop.x, y: s.shop.y, label: s.shop.npc, k: 's' }); }
+    return L;
   }
   const JAB_K = { 나이트: 'PLD', 전사: 'WAR', 암흑기사: 'DRK', 건브레이커: 'GNB', 백마도사: 'WHM', 학자: 'SCH', 점성술사: 'AST', 현자: 'SGE', 몽크: 'MNK', 용기사: 'DRG', 닌자: 'NIN', 사무라이: 'SAM', 리퍼: 'RPR', 바이퍼: 'VPR', 음유시인: 'BRD', 기공사: 'MCH', 무도가: 'DNC', 흑마도사: 'BLM', 소환사: 'SMN', 적마도사: 'RDM', 픽토맨서: 'PCT' };
+  const jIco = (j, cls) => JAB_K[j] ? `<img class="${cls || ''}" src="./assets/jobs/r/${JAB_K[j]}.png" alt="${esc(j)}" title="${esc(j)}" onerror="this.outerHTML='<i class=&quot;jic ${role(j)}&quot; title=&quot;${esc(j)}&quot;>${esc(jl(j))}</i>'">` : `<i class="jic ${role(j)}" title="${esc(j)}">${esc(jl(j))}</i>`;
   function viewCards(se) {
     return `<div class="cards">${se.jobs.map(j => { const n = done(se, j), T = se.stages.length, p = Math.round(n / T * 100);
       return `<button type="button" class="wc${S.job === j ? ' sel' : ''}" data-job="${esc(j)}" title="${esc(j)}" aria-label="${esc(j)} ${n}/${T}"><span class="ring" style="--p:${p}%"><span>${JAB_K[j] ? `<img src="./assets/jobs/r/${JAB_K[j]}.png" alt="" onerror="this.outerHTML='<i class=&quot;jic ${role(j)}&quot;>${esc(jl(j))}</i>'">` : `<i class="jic ${role(j)}">${esc(jl(j))}</i>`}</span></span><span class="wq${n >= T ? ' dn' : ''}">${n}/${T}</span></button>`; }).join('')}</div>`;
@@ -113,12 +230,17 @@
       const q = st.quest || {};
       const wp = st.weapons && st.weapons[j];
       const head = `<h4><span class="sn nm">${i + 1}단계 · ${esc(st.ko)}</span>${st.il ? pill('p-il', 'IL ' + st.il) : ''}${i < n ? pill('p-ok', '완료') : i === n ? pill('p-now', '지금 할 것') : pill('p-lk', '다음')}</h4>`;
-      const body = i === n || S.open['s' + i] ? `<div class="box">
-        ${q.ko ? `<div class="qq">📜 <b class="nm">${esc(q.ko)}</b>${q.npc ? ` <span class="nm">· ${esc(q.npc)}</span>` : ''}${q.place ? ` <span class="nm">· ${esc(q.place)}</span>` : ''}${q.x ? ` <span class="xy">X ${(+q.x).toFixed(1)} Y ${(+q.y).toFixed(1)}</span>` : ''}</div>` : ''}
+      let body;
+      if (i === n || S.open['s' + i]) {
+        const maps = mapsFor(stagePins(st), se.key + ':' + i);
+        body = `<div class="box${maps.length === 1 ? ' hm' : maps.length ? ' hr' : ''}"><div class="bxt">
+        ${q.ko ? `<div class="qq">📜 <b class="nm">${esc(q.ko)}</b>${q.npc ? ` <span class="nm">· ${esc(q.npc)}</span>` : ''}${q.place ? ` <span class="nm">· ${esc(q.place)}</span>` : ''}${xy(q.x, q.y)}</div>` : ''}
         ${wp ? `<div class="wp">${wp.icon ? `<img class="mi" src="${ICO(wp.icon)}" alt="" loading="lazy">` : ''}<span class="nm">${esc(wp.ko)}</span></div>` : ''}
         ${(st.mats || []).map(m => matRow(m, m.n || 0, i + ':' + m.id)).join('') || '<div class="src none">이 단계는 퀘스트만 하면 돼요</div>'}
+        ${matNotes(st.mats || [])}
         ${st.tip ? `<div class="tip">💡 ${esc(st.tip)}</div>` : ''}
-        <div class="bt">${i === n ? `<button type="button" class="go" data-adv="1">✓ ${i + 1}단계 마쳤어요</button>` : ''}${i < n ? `<button type="button" class="gh" data-back="${i}">이 단계부터 다시</button>` : ''}</div></div>` : `<button type="button" class="more" data-so="${i}">재료 · 얻는 곳 보기</button>`;
+        ${i === n ? `<div class="bt"><button type="button" class="go" data-adv="1">✓ ${i + 1}단계 마쳤어요</button></div>` : ''}</div>${maps.length ? `<div class="bxm">${maps.join('')}</div>` : ''}</div>`;
+      } else body = `<button type="button" class="more" data-so="${i}">재료 · 얻는 곳 보기</button>`;
       return `<div class="sp ${cls}"><span class="dot">${i < n ? '✓' : i + 1}</span>${head}${st.sum ? `<p>${esc(st.sum)}</p>` : ''}${body}</div>`;
     }).join('');
     const left = stageMats(se, T, n);
@@ -139,13 +261,80 @@
       <div class="card need"><h3>진행 중인 직업의 다음 단계 재료</h3>${need.size ? [...need.values()].map(o => `<div class="row">${o.m.icon ? `<img class="mi" src="${ICO(o.m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>'}<span class="nm">${esc(o.m.ko)}</span><b>${fmt(o.n)}개</b></div>`).join('') : '<div class="src none">진행 중인 직업이 없어요 — 표 칸을 눌러 진행을 넣어 보세요</div>'}
       <div class="tip">이 고대무기 가능 직업: ${se.jobs.map(esc).join(' · ')}</div></div></div>`;
   }
+
+  /* ---------- 재료별 ---------- */
+  // 단계마다: 남은 직업 = 그 단계를 아직 못 마친 직업 · 재료 총 = 한 직업당 × 남은 직업 수
+  // 모은 개수(체크)는 같은 재료가 여러 단계에 나오면 앞 단계부터 채움
+  function matPlan(se) {
+    const used = {};
+    return se.stages.map((st, i) => {
+      const left = se.jobs.filter(j => done(se, j) <= i), M = left.length;
+      const mats = (st.mats || []).map(m => {
+        const N = m.n || 0, tot = N * M, own = S.m[m.id] | 0, got = Math.max(0, Math.min(tot, own - (used[m.id] || 0)));
+        used[m.id] = (used[m.id] || 0) + got;
+        return { m, N, M, tot, got, rest: tot - got, cost: costOf(m) };
+      });
+      return { st, i, left, M, mats };
+    });
+  }
+  function viewMat(se) {
+    const plan = matPlan(se), T = se.stages.length;
+    // 전체 합계 (남은 단계 · 못 마친 직업 전부)
+    const cur = new Map(), tot = new Map();
+    let live = 0;
+    for (const p of plan) { if (p.mats.some(x => x.rest > 0)) live++;
+      for (const x of p.mats) { if (x.rest <= 0) continue;
+        const o = tot.get(x.m.id) || { m: x.m, n: 0, st: [] }; o.n += x.rest; o.st.push(p.i + 1); tot.set(x.m.id, o);
+        if (x.cost) for (const c of x.cost.parts) { const k = curName(c); cur.set(k, (cur.get(k) || 0) + c.n * x.rest); } } }
+    const rep = [...tot.values()].some(o => o.st.length > 1);
+    const ico = m => m.icon ? `<img class="mi" src="${ICO(m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>';
+    const top = live >= 2 || rep ? `<div class="card mtot"><h3>남은 단계 전체 합계 <small class="nm">못 마친 직업 모두</small></h3>
+      ${cur.size ? `<div class="cur">${[...cur].map(([k, n]) => `<div class="cu"><span class="cn">${k.split(' / ').map(x => `<span class="nm">${esc(x)}</span>`).join(' / ')}</span><b class="nm">${fmt(n)}</b></div>`).join('')}</div>` : ''}
+      <div class="tl">${[...tot.values()].map(o => `<div class="row">${ico(o.m)}<span class="nm">${esc(o.m.ko)}</span><small class="stg">${o.st.join(' · ')}단계</small><b class="nm">${fmt(o.n)}개</b></div>`).join('') || '<div class="src none">남은 재료가 없어요 🎉</div>'}</div>
+      <div class="lg">재화는 교환으로 얻는 재료만 셈 · 교환처가 여럿이면 첫 교환처 값 · 체크해 둔 재료는 뺌</div></div>` : '';
+    const cards = plan.map(p => {
+      const { st, i, left, M } = p;
+      const h = `<div class="msh"><span class="sn nm">${i + 1}단계 · ${esc(st.ko)}</span>${M ? pill('p-now', `남은 직업 ${M}개`) : pill('p-ok', '모든 직업 완료')}</div>`;
+      if (!M) return `<div class="card mst dn">${h}</div>`;
+      const jobs = `<div class="jl" aria-label="남은 직업">${left.map(j => jIco(j, 'ji')).join('')}</div>`;
+      const tipN = new Map(); for (const x of p.mats) for (const t of new Set((x.m.src || []).filter(s => !s.shop && s.tip).map(s => s.tip))) tipN.set(t, (tipN.get(t) || 0) + 1);
+      const shared = [...tipN].filter(([, n]) => n > 1).map(([t]) => t);
+      const rows = p.mats.map(x => {
+        const { m, N, tot, got, rest, cost } = x, all = rest <= 0;
+        const calc = `<div class="calc"><span class="nm">한 직업당 <b>${fmt(N)}</b>개</span><span class="nm">· 남은 직업 <b>${fmt(M)}</b>개</span><span class="nm">→ 총 <b class="big">${fmt(tot)}</b>개</span>${got ? `<span class="nm gt">· ${fmt(got)}개 모음 → 남은 <b>${fmt(rest)}</b>개</span>` : ''}</div>`;
+        const oth = (m.src || []).filter(s => !s.shop).map(srcTxt).filter(Boolean);
+        const tips = [...new Set((m.src || []).filter(s => !s.shop && s.tip && !shared.includes(s.tip)).map(s => s.tip))];
+        const get = oth.length ? `<div class="get">${pill('p-lk', '얻는 곳')}<span>${[...new Set(oth)].map(t => t.split(' · ').map(x => `<span class="nm">${esc(x)}</span>`).join(' · ')).join(' · ')}</span></div>` : '';
+        const mk = `mm:${se.key}:${i}:${m.id}`;
+        const exPins = cost ? cost.main.filter(s => s.shop.x && hasMap(s.shop.place)).map(s => ({ place: s.shop.place, x: s.shop.x, y: s.shop.y, label: s.shop.npc, k: 's' })) : [];
+        const ex = cost ? `<div class="ex">${pill('t-shop', '교환')}<span class="exl">${cost.main.map(s => `<span class="nm"><b>${esc(s.shop.npc)}</b> · ${esc(s.shop.place || '')}</span>${xy(s.shop.x, s.shop.y)}`).join('<span class="or">또는</span>')}</span>${exPins.length ? mapBtn(mk) : ''}</div>` : '';
+        const cs = cost ? `<div class="cs">${cost.parts.map(c => `<span class="cp">${curHtml(curName(c))}<span class="nm">${fmt(c.n)} × ${fmt(rest)} = <b class="big">${fmt(c.n * rest)}</b></span></span>`).join('')}</div>` : '';
+        const ot = cost && cost.other.length ? `<div class="oth">다른 교환처: ${cost.other.map(s => `<span class="nm">${esc(s.shop.npc)} · ${esc(s.shop.place || '')}</span> <span class="nm">(${esc(costTxt(s.shop))})</span>`).join(', ')}</div>` : '';
+        const fig = MAPO.has(mk) && exPins.length ? `<div class="mpw">${mapsFor(exPins, mk).join('')}</div>` : '';
+        return `<div class="mr${all ? ' all' : ''}">${ico(m)}<div class="mb"><div class="mrh"><span class="mn nm">${esc(m.ko)}</span>${all ? pill('p-ok', '모음') : ''}</div>${calc}${get}${ex}${cs}${ot}${tips.length ? `<div class="mtp">${tips.map(esc).join('<br>')}</div>` : ''}${fig}</div></div>`;
+      }).join('') || '<div class="src none">재료 없이 퀘스트만 하면 돼요</div>';
+      return `<div class="card mst">${h}${jobs}${rows}${shared.length ? `<div class="nts">${shared.map(t => `<div>💡 ${esc(t)}</div>`).join('')}</div>` : ''}</div>`;
+    }).join('');
+    const nAll = plan.filter(p => !p.M).length;
+    return `${top}<div class="mlist">${cards}</div>${nAll === T ? '<div class="card"><div class="src none">모든 직업이 모든 단계를 마쳤어요 🎉</div></div>' : ''}`;
+  }
+
   function viewRelic() {
     if (!D) return '<div class="card"><div class="src none">고대무기 자료 받는 중…</div></div>';
     const se = ser(); curSer = se.key;
     const exp = `<div class="exp">${D.series.map(x => `<button type="button" class="tab${x.key === se.key ? ' on' : ''}" data-ser="${esc(x.key)}">${esc(x.exp)} <small>${x.jobs.length}직업 · ${x.stages.length}단계</small></button>`).join('')}</div>`;
-    const intro = `<div class="card in"><div class="ih"><h2 class="nm">${esc(se.ko)}</h2>${se.patch ? pill('p-lk', se.patch) : ''}${se.kr === false ? pill('p-warn', '한국 서버 아직 없음') : ''}</div>${se.start ? `<p>시작: <b class="nm">${esc(se.start.quest || '')}</b>${se.start.npc ? ` · <span class="nm">${esc(se.start.npc)}</span>` : ''}${se.start.place ? ` · <span class="nm">${esc(se.start.place)}</span>` : ''}${se.start.x ? ` <span class="xy">X ${(+se.start.x).toFixed(1)} Y ${(+se.start.y).toFixed(1)}</span>` : ''}${se.start.req ? ` <i>(조건: ${esc(se.start.req)})</i>` : ''}</p>` : ''}${se.about ? `<p class="ab">${esc(se.about)}</p>` : ''}</div>`;
-    const vw = `<div class="vw"><button type="button" class="tab${S.view !== 'grid' ? ' on' : ''}" data-vw="step">🧭 단계 길잡이</button><button type="button" class="tab${S.view === 'grid' ? ' on' : ''}" data-vw="grid">📋 표로 보기</button></div>`;
-    return exp + intro + (S.view === 'grid' ? vw + viewGrid(se) : viewCards(se) + vw + viewStep(se));
+    const s0 = se.start, smap = s0 && s0.x ? mapsFor([{ place: s0.place, x: s0.x, y: s0.y, label: s0.npc || s0.quest, k: 'q' }], 'start:' + se.key) : [];
+    const intro = `<div class="card in${smap.length ? ' hm' : ''}"><div class="it"><div class="ih"><h2 class="nm">${esc(se.ko)}</h2>${se.patch ? pill('p-lk', se.patch) : ''}${se.kr === false ? pill('p-warn', '한국 서버 아직 없음') : ''}</div>${s0 ? `<p>시작: <b class="nm">${esc(s0.quest || '')}</b>${s0.npc ? ` · <span class="nm">${esc(s0.npc)}</span>` : ''}${s0.place ? ` · <span class="nm">${esc(s0.place)}</span>` : ''}${s0.x ? ` ${xy(s0.x, s0.y)}` : ''}${s0.req ? ` <i>(조건: ${esc(s0.req)})</i>` : ''}</p>` : ''}${se.about ? `<p class="ab">${esc(se.about)}</p>` : ''}</div>${smap.length ? `<div class="im">${smap[0]}</div>` : ''}</div>`;
+    const v = S.view;
+    const vw = `<div class="vw" role="tablist" aria-label="보기">${'<span class="ind" aria-hidden="true"></span>'}${VIEWS.map(([k, t]) => `<button type="button" role="tab" aria-selected="${v === k}" class="${v === k ? 'on' : ''}" data-vw="${k}">${t}</button>`).join('')}</div>`;
+    return exp + intro + vw + (v === 'grid' ? viewGrid(se) : v === 'mat' ? viewMat(se) : viewCards(se) + viewStep(se));
+  }
+  // 보기 탭 알약: 고른 칸으로 미끄러짐 (prev = 다시 그리기 전 자리)
+  function placeInd(prev) {
+    const w = root && root.querySelector('.vw'), ind = w && w.querySelector('.ind'), on = w && w.querySelector('button.on'); if (!on) return;
+    const x = on.offsetLeft, wd = on.offsetWidth;
+    if (prev && !RM() && (prev[0] !== x || prev[1] !== wd)) { ind.style.transition = 'none'; ind.style.transform = `translateX(${prev[0]}px)`; ind.style.width = prev[1] + 'px'; void ind.offsetWidth; ind.style.transition = ''; }
+    ind.style.transform = `translateX(${x}px)`; ind.style.width = wd + 'px'; ind.dataset.x = x;
   }
   function draw() {
     if (!root) return;
@@ -153,34 +342,48 @@
     if (!tabs.some(t => t[0] === S.tab)) S.tab = tabs[0][0];
     const body = S.tab === 'relic' ? viewRelic() : `<div class="card"><div class="src none">${esc(TABS.find(t => t[0] === S.tab)[2])} 정리는 준비 중이에요.</div></div>`;
     const y = window.scrollY, oldNeed = root.querySelector('.g.B .card.need'), oh = oldNeed ? oldNeed.offsetHeight : 0;
+    const oi = root.querySelector('.vw .ind'), prev = oi && oi.dataset.x != null ? [+oi.dataset.x, parseFloat(oi.style.width) || 0] : null;
     root.innerHTML = `<div class="jqs"><div class="hd"><div><h1>📜 퀘스트</h1><p class="lead">고대무기 단계 · 재료를 어디서 얻는지 · 교환처까지 한곳에서 확인해요.</p></div><span class="sv"></span></div>
       <div class="tabs">${tabs.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-qt="${t[0]}">${t[1]} ${esc(t[2])}${t[0] !== 'relic' ? ' <small>준비 중</small>' : ''}</button>`).join('')}</div>${body}</div>`;
-    badge(); window.scrollTo(0, y);
+    badge(); window.scrollTo(0, y); placeInd(prev); wireMaps();
     // 표로 보기: 오른쪽 재료 칸은 늘고 줄 때 부드럽게
     const nn = root.querySelector('.g.B .card.need');
-    if (nn && oh && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const nh = nn.offsetHeight; if (Math.abs(nh - oh) > 2) nn.animate([{ height: oh + 'px', overflow: 'hidden' }, { height: nh + 'px', overflow: 'hidden' }], { duration: 320, easing: 'cubic-bezier(.3,.8,.3,1)' }); }
+    if (nn && oh && !RM()) { const nh = nn.offsetHeight; if (Math.abs(nh - oh) > 2) nn.animate([{ height: oh + 'px', overflow: 'hidden' }, { height: nh + 'px', overflow: 'hidden' }], { duration: 320, easing: 'cubic-bezier(.3,.8,.3,1)' }); }
   }
+  // 다시 그려도 누르던 단추에 초점 그대로
+  // (마우스로 누를 땐 초점 테두리가 안 생기게 — 키보드로 누르던 경우만)
+  let kbd = false;
+  function redrawKeep(sel) { const k = kbd; draw(); if (sel) { const n = root && root.querySelector(sel); if (n) { n.focus({ preventScroll: true }); if (!k) n.blur(); } } }
 
   /* ---------- 동작 ---------- */
   function onClick(e) {
     const b = e.target.closest('button'); if (!b || !root.contains(b)) return;
+    kbd = e.detail === 0; // 키보드(Enter · Space)로 누르면 detail 0
     const se = D && ser();
     if (b.dataset.qt) { S.tab = b.dataset.qt; save(); draw(); return; }
     if (b.dataset.ser) { curSer = S.ser = b.dataset.ser; S.job = ''; S.open = {}; save(); draw(); return; }
-    if (b.dataset.vw) { S.view = b.dataset.vw; save(); draw(); return; }
+    if (b.dataset.vw) { if (S.view === b.dataset.vw) return; S.view = b.dataset.vw; save(); redrawKeep(`[data-vw="${b.dataset.vw}"]`); return; }
     if (b.dataset.job) { S.job = b.dataset.job; S.open = {}; save(); draw(); const d = root.querySelector('.dr'); if (d && d.getBoundingClientRect().top > innerHeight * .6) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (b.dataset.so != null) { S.open['s' + b.dataset.so] = 1; draw(); return; }
-    if (b.dataset.mo) { if (e.target.closest('input')) return; S.open[b.dataset.mo] = S.open[b.dataset.mo] ? 0 : 1; draw(); return; }
-    if (b.dataset.adv && se) { const k = se.key + '|' + S.job; S.r[k] = Math.min(se.stages.length, (S.r[k] || 0) + 1); S.open = {}; save(); draw(); return; }
-    if (b.dataset.back != null && se) { S.r[se.key + '|' + S.job] = +b.dataset.back; save(); draw(); return; }
+    if (b.dataset.mp) { const k = b.dataset.mp; if (MAPO.has(k)) MAPO.delete(k); else MAPO.add(k); redrawKeep(`[data-mp="${window.CSS.escape(k)}"]`); return; }
+    if (b.dataset.ck) { // 체크 = 다 모음 (모은 개수 = 그 단계 필요 개수) · 해제 = 0
+      const id = b.dataset.ck, need = +b.dataset.need || 0, on = !b.classList.contains('on');
+      if (on) S.m[id] = need; else delete S.m[id];
+      save();
+      // 같은 재료 체크를 모두 바로 바꾸고(채움 애니메이션), 합계는 조금 뒤 다시 그림
+      root.querySelectorAll(`[data-ck="${id}"]`).forEach(x => { const ok = on ? (+x.dataset.need || 0) <= need : false; x.classList.toggle('on', ok); x.setAttribute('aria-checked', ok); x.closest('.mt').classList.toggle('ok', ok); });
+      clearTimeout(ckT); ckT = setTimeout(() => { const f = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.ck; redrawKeep(f ? `[data-ck="${f}"]` : ''); }, 260);
+      return;
+    }
+    if (b.dataset.mo) { S.open[b.dataset.mo] = S.open[b.dataset.mo] ? 0 : 1; redrawKeep(`[data-mo="${window.CSS.escape(b.dataset.mo)}"]`); return; }
+    if (b.dataset.adv && se) { // 단계를 마치면 그 단계 재료는 쓴 것으로 (모은 개수에서 뺌)
+      const k = se.key + '|' + S.job, i = S.r[k] || 0, st = se.stages[i];
+      if (st) for (const m of st.mats || []) { const v = (S.m[m.id] | 0) - (m.n || 0); if (v > 0) S.m[m.id] = v; else delete S.m[m.id]; }
+      S.r[k] = Math.min(se.stages.length, i + 1); S.open = {}; save(); draw(); return;
+    }
     if (b.dataset.gj && se) { const k = se.key + '|' + b.dataset.gj, i = +b.dataset.gi; S.r[k] = (S.r[k] || 0) === i + 1 ? i : i + 1; save(); draw(); return; }
   }
-  function onInput(e) {
-    const t = e.target; if (!t.dataset || !t.dataset.mid) return;
-    const v = Math.max(0, Math.min(+t.max || 9999, Math.floor(+t.value || 0)));
-    S.m[t.dataset.mid] = v; save();
-    clearTimeout(onInput.t); onInput.t = setTimeout(() => { const f = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.mid; draw(); if (f) { const n = root.querySelector(`input[data-mid="${f}"]`); if (n) { n.focus(); n.select(); } } }, 700);
-  }
+  const onResize = () => { if (root) placeInd(null); };
 
   /* ---------- CSS ---------- */
   const F = '"Pretendard Variable",Pretendard,system-ui,sans-serif';
@@ -189,17 +392,21 @@
 .jqs{max-width:1300px;margin:0 auto;padding:28px 16px 80px;color:var(--tx);font-family:${F}}
 .jqs .nm{white-space:nowrap;word-break:keep-all}
 .jqs .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.jqs h1{font-size:40px;margin:4px 0 2px;letter-spacing:-.02em}.jqs .g.B{align-items:start}
-.jqs .lead{color:var(--sub);margin:10px 0 18px;font-size:14px;line-height:1.55}
+.jqs h1{font-size:40px;line-height:48px;margin:4px 0 2px;letter-spacing:-.02em}.jqs .g.B{align-items:start}
+.jqs .lead{color:var(--sub);margin:10px 0 18px;font-size:14px;line-height:22px}
 .jqs .sv{height:28px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 12px .5px;border-radius:999px;font:700 12px/1 ${F};background:#efedf3;color:var(--sub);white-space:nowrap;margin-top:14px}
 .jqs .sv.on{background:#e6f6ea;color:#2b7a3b}.jqs .sv.bad{background:#fde8e8;color:#b42318}
-.jqs .tabs,.jqs .exp,.jqs .vw{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.jqs .tabs,.jqs .exp{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .jqs .tab{all:unset;cursor:pointer;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:1.5px 14px 0;border-radius:999px;background:var(--in);border:1px solid var(--ln);font:700 13.5px/1 ${F};white-space:nowrap;box-sizing:border-box;color:var(--tx)}
 .jqs .tab:hover{border-color:#c9c4da}.jqs .tab.on{background:#1d1a2b;color:#fff;border-color:#1d1a2b}
 .jqs .tab small{font-weight:600;opacity:.6;margin-left:6px;font-size:11.5px}
+.jqs .vw{position:relative;display:inline-flex;gap:2px;padding:3px;margin-bottom:14px;border-radius:999px;background:var(--in);border:1px solid var(--ln);box-sizing:border-box;max-width:100%}
+.jqs .vw .ind{position:absolute;left:0;top:3px;height:34px;width:0;border-radius:999px;background:#1d1a2b;box-shadow:0 6px 14px -8px #1d1a2b;transition:transform .25s cubic-bezier(.3,.9,.3,1),width .25s cubic-bezier(.3,.9,.3,1);pointer-events:none}
+.jqs .vw button{all:unset;position:relative;z-index:1;cursor:pointer;height:34px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:1.5px 18px 0;border-radius:999px;font:700 13.5px/1 ${F};white-space:nowrap;word-break:keep-all;color:var(--sub);transition:color .25s}
+.jqs .vw button:hover{color:var(--tx)}.jqs .vw button.on{color:#fff}.jqs .vw button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .jqs .g{display:grid;gap:16px}.jqs .card{background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--in);border-radius:22px;box-shadow:0 10px 30px rgba(40,30,80,.07);padding:18px;min-width:0}
-.jqs .card.in{margin-bottom:14px}.jqs .ih{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.jqs .ih h2{margin:0;font-size:20px}
-.jqs .in p{margin:8px 0 0;font-size:13.5px;color:var(--sub);line-height:1.6}.jqs .in p b{color:var(--tx)}.jqs .in .ab{word-break:keep-all}
+.jqs .card.in{margin-bottom:14px}.jqs .card.in.hm{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:16px;align-items:start}.jqs .ih{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.jqs .ih h2{margin:0;font-size:20px;line-height:28px}
+.jqs .in p{margin:8px 0 0;font-size:13.5px;color:var(--sub);line-height:22px}.jqs .in p .xy{vertical-align:top;margin-top:1px}.jqs .in p b{color:var(--tx)}.jqs .in .ab{word-break:keep-all}
 .jqs .pl{height:22px;display:inline-flex;align-items:center;justify-content:center;padding:1.5px 9px 0;border-radius:999px;font:700 11.5px/1 ${F};white-space:nowrap;box-sizing:border-box;flex:none}
 .jqs .p-ok{background:#e6f6ea;color:#2b7a3b}.jqs .p-now{background:#e7edff;color:#3b5bdb}.jqs .p-lk{background:#efedf3;color:#8a86a0}.jqs .p-gd{background:#fff4d6;color:#9a6c00}.jqs .p-il{background:#f3efe2;color:#7a5a00}.jqs .p-warn{background:#fde8e8;color:#b42318}
 .jqs .t-shop{background:#fff4d6;color:#9a6c00}.jqs .t-duty,.jqs .t-dungeon,.jqs .t-trial,.jqs .t-raid{background:#e7edff;color:#3b5bdb}.jqs .t-fate{background:#ffe9dc;color:#b4501d}.jqs .t-quest{background:#efe6ff;color:#6d3fd0}.jqs .t-gather,.jqs .t-craft{background:#e6f6ea;color:#2b7a3b}.jqs .t-market,.jqs .t-drop,.jqs .t-other{background:#efedf3;color:#6b6781}
@@ -217,62 +424,109 @@
 .jqs .ring span{width:50px;height:50px;border-radius:50%;background:var(--in);display:flex;align-items:center;justify-content:center;font:800 13.5px/1 ${F};padding-top:1px;box-sizing:border-box}
 .jqs .wn{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px}.jqs .wn .jic{width:20px;height:20px;border-radius:6px;font-size:10.5px}
 .jqs .A{grid-template-columns:minmax(0,1fr) 340px}.jqs .B{grid-template-columns:minmax(0,1fr) 320px}
-.jqs .drh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.jqs .drh h3{margin:0;font-size:18px;display:inline-flex;align-items:center;gap:8px}.jqs .meta{color:var(--sub);font-size:13px}
+.jqs .drh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.jqs .drh h3{margin:0;font-size:18px;line-height:26px;display:inline-flex;align-items:center;gap:8px}.jqs .meta{color:var(--sub);font-size:13px;line-height:20px}
 .jqs .seg{display:flex;gap:4px;margin:12px 0 18px}.jqs .seg i{flex:1;height:8px;border-radius:9px;background:#ebe8f2}.jqs .seg i.ok{background:var(--ok)}.jqs .seg i.now{background:var(--ac)}
 .jqs .st{position:relative;padding-left:34px}
 .jqs .sp{position:relative;padding:0 0 18px}.jqs .sp:before{content:"";position:absolute;left:-23px;top:26px;bottom:0;width:2px;background:#e3dff0}.jqs .sp:last-child:before{display:none}
 .jqs .sp .dot{position:absolute;left:-34px;top:0;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:800 11.5px/1 ${F};padding-top:1.5px;box-sizing:border-box;background:#efedf3;color:#8a86a0}
 .jqs .sp.ok .dot{background:var(--ok);color:#fff}.jqs .sp.now .dot{background:var(--ac);color:#fff;box-shadow:0 0 0 5px #dfe6ff}
-.jqs .sp h4{margin:0 0 4px;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:24px}
-.jqs .sp p{margin:0;color:var(--sub);font-size:13px;word-break:keep-all}
-.jqs .box{margin-top:8px;background:var(--in);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;font-size:13px}
+.jqs .sp h4{margin:0 0 4px;font-size:15px;line-height:22px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:24px}
+.jqs .sp p{margin:0;color:var(--sub);font-size:13px;line-height:20px;word-break:keep-all}
+.jqs .box{margin-top:8px;background:var(--in);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;font-size:13px;line-height:20px}
+.jqs .box.hm{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;align-items:start}.jqs .bxt{min-width:0}
+.jqs .bxm{display:flex;flex-direction:column;gap:10px;padding:2px 0}
+.jqs .box.hr .bxm{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,210px));gap:12px;padding:12px 0 2px;margin-top:8px;border-top:1px solid var(--ln)}
+.jqs .qm{margin:0;min-width:0}
+.jqs .qmap{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#d9d2bd linear-gradient(110deg,#d9d2bd 30%,#e9e3d0 50%,#d9d2bd 70%) 0 0/250% 100%}
+.jqs .qmap.ld{animation:jqsSh 1.4s linear infinite}@keyframes jqsSh{to{background-position:-150% 0}}
+.jqs .qml img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.jqs .qml img.ok{opacity:1}
+.jqs .qml svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.jqs .qml text{font-weight:800;font-size:5px;paint-order:stroke;stroke:#fff;stroke-width:1.4px;stroke-linejoin:round;font-family:${F}}.jqs .qml text.ae{font-size:4.3px}
+.jqs .qml .pu{transform-box:fill-box;transform-origin:center;animation:jqsPu 1.8s ease-out infinite}@keyframes jqsPu{from{transform:scale(.6);opacity:.9}to{transform:scale(2.2);opacity:0}}
+.jqs .mmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:650;color:#6b5a32;white-space:nowrap}
+.jqs .qm figcaption{display:flex;flex-wrap:wrap;gap:1px 5px;padding:5px 2px 0;font-size:11.5px;line-height:16px;color:var(--sub)}.jqs .qm figcaption b{color:var(--tx)}
+.jqs .mpb{all:unset;cursor:pointer;height:24px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:1.5px 10px 0;border-radius:999px;font:700 11.5px/1 ${F};white-space:nowrap;background:#fff1e3;color:#a3520f;flex:none}
+.jqs .mpb:hover{background:#ffe6cc}.jqs .mpb.on{background:#efedf3;color:var(--sub)}.jqs .mpb:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.jqs .mpw{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,220px));gap:10px;margin:8px 0 4px}
 .jqs .qq,.jqs .wp{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 0 8px;border-bottom:1px solid var(--ln);margin-bottom:4px}
-.jqs .xy{display:inline-flex;align-items:center;height:20px;padding:1.5px 7px 0;box-sizing:border-box;border-radius:6px;background:#f1eff6;color:var(--sub);font:700 11px/1 ${F};white-space:nowrap}
+.jqs .xy{display:inline-flex;align-items:center;justify-content:center;height:20px;padding:1.5px 7px 0;box-sizing:border-box;border-radius:6px;background:#f1eff6;color:var(--sub);font:700 11px/1 ${F};white-space:nowrap}
 .jqs .mi{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#ffe8a3,#e0a93a);flex:none;object-fit:cover}
 .jqs img.mi{background:none}
-.jqs .mt{border-top:1px solid var(--ln)}.jqs .mt:first-of-type{border-top:0}
-.jqs .mh{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:7px 0}
-.jqs .mn{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.jqs .mq{margin-left:auto;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.jqs .mq input{width:52px;height:28px;box-sizing:border-box;border:1px solid var(--ln);border-radius:8px;padding:0 6px;font:700 13px ${F};text-align:right;background:var(--in);color:var(--tx)}
-.jqs .mq small{color:var(--sub);font-weight:700}
-.jqs .mt.ok .mn{color:var(--ok)}.jqs .mt.ok .mq input{border-color:#9bd3a8}
-.jqs .ar{color:var(--sub);width:14px;text-align:center}
-.jqs .mw{padding:0 0 8px 38px}
+.jqs .mt{display:flex;align-items:center;flex-wrap:wrap;gap:0 10px;border-top:1px solid var(--ln)}.jqs .bxt>.mt:first-of-type,.jqs .qq+.mt,.jqs .wp+.mt{border-top:0}
+.jqs .mh{all:unset;display:flex;align-items:center;gap:10px;flex:1;min-width:0;box-sizing:border-box;padding:7px 0}.jqs button.mh{cursor:pointer}
+.jqs button.mh:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:8px}
+.jqs .mnw{display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 8px;min-width:0;flex:1}
+.jqs .mn{font-weight:700}
+.jqs .ms{font-size:12px;color:var(--sub);font-weight:600}
+.jqs .mq{margin-left:auto;font-weight:800;color:var(--sub);font-size:12.5px;flex:none}
+.jqs .ck{all:unset;cursor:pointer;flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:7px;border:2px solid #cfc9de;background:var(--in);display:inline-flex;align-items:center;justify-content:center;color:#fff;transition:background .2s,border-color .2s,transform .12s}
+.jqs .ck:hover{border-color:#a9a2c2}.jqs .ck:active{transform:scale(.92)}.jqs .ck:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.jqs .ck path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .22s ease .05s}
+.jqs .ck.on{background:#1fae6e;border-color:#1fae6e}.jqs .ck.on path{stroke-dashoffset:0}
+.jqs .ck0{width:22px;flex:none}
+.jqs .mt.ok .mn{color:var(--ok)}
+.jqs .ar{color:var(--sub);width:14px;text-align:center;flex:none}
+.jqs .mw{flex-basis:100%;padding:0 0 8px 70px;min-width:0}
+.jqs .nts{margin-top:6px;font-size:12px;color:#7a5a00;line-height:19px;word-break:keep-all}.jqs .nts>div{padding:2px 0}
 .jqs .src{display:flex;gap:8px;align-items:flex-start;padding:6px 0}.jqs .src .pl{margin-top:1px}
-.jqs .src.none{display:block;color:var(--sub);font-size:13px;padding:8px 0}
-.jqs .sw{min-width:0;font-size:12.5px;line-height:1.55}.jqs .sw i{font-style:normal;color:var(--sub)}
+.jqs .src.none{display:block;color:var(--sub);font-size:13px;line-height:20px;padding:8px 0}
+.jqs .sw{min-width:0;flex:1;font-size:12.5px;line-height:20px}.jqs .sw i{font-style:normal;color:var(--sub)}
 .jqs .w1,.jqs .w2{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.jqs .w2{color:var(--sub)}.jqs .w2 b{color:var(--tx)}.jqs .w3{color:#7a5a00;word-break:keep-all}
-.jqs .tip{word-break:keep-all;margin-top:10px;background:#fff8e6;border-radius:12px;padding:9px 12px;font-size:12.5px;color:#7a5a00;line-height:1.55}
+.jqs .tip{word-break:keep-all;margin-top:10px;background:#fff8e6;border-radius:12px;padding:9px 12px;font-size:12.5px;color:#7a5a00;line-height:20px}
 .jqs .bt{display:flex;gap:8px;flex-wrap:wrap}
-.jqs .go,.jqs .gh,.jqs .more{all:unset;cursor:pointer;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:1.5px 15px 0;box-sizing:border-box;border-radius:999px;font:700 13px/1 ${F};white-space:nowrap;margin-top:10px}
-.jqs .go{background:#1d1a2b;color:#fff}.jqs .gh{background:#efedf3;color:var(--sub)}.jqs .more{height:28px;padding:1.5px 12px 0;font-size:12px;background:#f1eff6;color:var(--sub);margin-top:6px}
-.jqs .sum h3,.jqs .need h3{margin:0 0 8px;font-size:15px}
-.jqs .mat,.jqs .need .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ln);font-size:13.5px}
-.jqs .mat .q,.jqs .need .row b{margin-left:auto;font-weight:800;white-space:nowrap}.jqs .mat .q small{color:var(--sub);font-weight:600}
+.jqs .go,.jqs .more{all:unset;cursor:pointer;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:1.5px 15px 0;box-sizing:border-box;border-radius:999px;font:700 13px/1 ${F};white-space:nowrap;margin-top:10px}
+.jqs .go{background:#1d1a2b;color:#fff}.jqs .more{height:28px;padding:0 12px;font-size:12px;background:#f1eff6;color:var(--sub);margin-top:6px}
+.jqs .sum h3,.jqs .need h3,.jqs .mtot h3{margin:0 0 8px;font-size:15px;line-height:22px}
+.jqs .mat,.jqs .need .row,.jqs .mtot .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ln);font-size:13.5px;line-height:20px}
+.jqs .mat .q,.jqs .need .row b,.jqs .mtot .row b{margin-left:auto;font-weight:800;white-space:nowrap}.jqs .mat .q small{color:var(--sub);font-weight:600}
+.jqs .mtot{margin-bottom:14px}.jqs .mtot h3 small{font-size:12px;color:var(--sub);font-weight:600;margin-left:6px}
+.jqs .cur{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.jqs .cu{display:inline-flex;align-items:center;gap:10px;min-height:36px;box-sizing:border-box;padding:1.5px 14px 0;border-radius:12px;background:#fff4d6;color:#7a5a00;font-size:13px}.jqs .cu b{font-size:15px;color:#5c4300}
+.jqs .tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:20px}
+.jqs .mtot .row small{color:var(--sub);font-size:11.5px;font-weight:600;min-width:0;word-break:keep-all;line-height:15px}
+.jqs .lg{font-size:12px;line-height:18px;color:var(--sub);margin-top:8px;word-break:keep-all}
+.jqs .mlist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));align-items:start}
+.jqs .mst.dn{padding:12px 18px;opacity:.6}
+.jqs .msh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.jqs .msh .sn{font-weight:800;font-size:15px;line-height:24px}
+.jqs .jl{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}.jqs .jl .ji{width:26px;height:26px;display:block}.jqs .jl .jic{width:26px;height:26px}
+.jqs .mr{display:flex;gap:10px;align-items:flex-start;padding:12px 0 10px;border-top:1px solid var(--ln);font-size:13px;line-height:20px}.jqs .jl+.mr{border-top:0}
+.jqs .mr.all{opacity:.55}.jqs .mr .mb{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px;line-height:20px}
+.jqs .mrh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:24px}.jqs .mrh .mn{font-size:14px}
+.jqs .calc{display:flex;flex-wrap:wrap;gap:2px 6px;color:var(--sub)}.jqs .calc b{color:var(--tx)}.jqs .calc .big,.jqs .cs .big{font-size:14.5px;color:var(--ac)}.jqs .calc .gt{color:var(--ok)}.jqs .calc .gt b{color:var(--ok)}
+.jqs .get,.jqs .ex{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;min-height:24px}.jqs .exl{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px}.jqs .or{color:var(--sub);font-size:12px}
+.jqs .cs{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--sub)}.jqs .cs b{color:var(--tx)}.jqs .cp{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
+.jqs .oth{font-size:12px;color:var(--sub);word-break:keep-all;line-height:19px}
+.jqs .mtp{font-size:12px;color:#7a5a00;word-break:keep-all;line-height:19px}
 .jqs .sc{overflow:auto}.jqs table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
 .jqs th,.jqs td{padding:7px 5px;text-align:center;border-bottom:1px solid var(--ln);white-space:nowrap}
 .jqs th{font-size:11.5px;color:var(--sub);font-weight:700}.jqs td:first-child,.jqs th:first-child{text-align:left;position:sticky;left:0;background:var(--in);z-index:1}
 .jqs .job{display:inline-flex;align-items:center;gap:6px}
-.jqs .c{all:unset;cursor:pointer;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font:800 12px/1 ${F};padding-top:1.5px;box-sizing:border-box;background:#f1eff6;color:#b3afc4}
+.jqs .c{all:unset;cursor:pointer;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font:800 12px/1 ${F};padding-top:0;box-sizing:border-box;background:#f1eff6;color:#b3afc4}
 .jqs .c.ok{background:var(--ok);color:#fff}.jqs .c.now{background:var(--ac);color:#fff}.jqs .c:hover{outline:2px solid #c9c4da}
-.jqs .legend{font-size:12.5px;color:var(--sub);margin:10px 0 0;word-break:keep-all}
+.jqs .legend{font-size:12.5px;line-height:20px;color:var(--sub);margin:10px 0 0;word-break:keep-all}
+@media(prefers-reduced-motion:reduce){.jqs .vw .ind,.jqs .vw button,.jqs .ck,.jqs .ck path,.jqs .qml img{transition:none}.jqs .qml .pu,.jqs .qmap.ld{animation:none}}
 @media(max-width:900px){.jqs .A,.jqs .B{grid-template-columns:1fr}.jqs h1{font-size:32px}}
-@media(max-width:520px){.jqs{padding-left:12px;padding-right:12px}.jqs .card{padding:14px}.jqs .cards{grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}.jqs .st{padding-left:28px}.jqs .sp .dot{left:-30px}.jqs .sp:before{left:-19px}.jqs .box{padding:8px 9px}.jqs .mh{gap:7px}.jqs .mi{width:24px;height:24px;border-radius:7px}.jqs .mq input{width:44px;padding:0 4px}.jqs .ar{display:none}.jqs .mw{padding-left:0}}
+@media(max-width:640px){.jqs .box.hm,.jqs .card.in.hm{grid-template-columns:1fr}.jqs .bxm,.jqs .box.hr .bxm{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.jqs .card.in .im{max-width:200px}.jqs .ms{flex-basis:100%}}
+@media(max-width:520px){.jqs{padding-left:12px;padding-right:12px}.jqs .card{padding:14px}.jqs .cards{grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}.jqs .st{padding-left:28px}.jqs .sp .dot{left:-30px}.jqs .sp:before{left:-19px}.jqs .box{padding:8px 9px}.jqs .mt,.jqs .mh{gap:0 7px}.jqs .mi{width:24px;height:24px;border-radius:7px}.jqs .ar{display:none}.jqs .mw{padding-left:0}.jqs .vw{display:flex}.jqs .vw button{flex:1;padding:1.5px 8px 0}.jqs .mpw{grid-template-columns:1fr 1fr}.jqs .tl{grid-template-columns:1fr}}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .jqs-host{--card:rgba(32,30,42,.88);--ln:rgba(255,255,255,.09);--tx:#eceaf3;--sub:#a09cb0;--in:#25232f}
-:root:not([data-theme="light"]) .jqs .tab.on,:root:not([data-theme="light"]) .jqs .go{background:#eceaf3;color:#1d1a2b}
+:root:not([data-theme="light"]) .jqs .tab.on,:root:not([data-theme="light"]) .jqs .go,:root:not([data-theme="light"]) .jqs .vw .ind{background:#eceaf3;color:#1d1a2b}:root:not([data-theme="light"]) .jqs .vw button.on{color:#1d1a2b}
 :root:not([data-theme="light"]) .jqs .xy,:root:not([data-theme="light"]) .jqs .more,:root:not([data-theme="light"]) .jqs .c,:root:not([data-theme="light"]) .jqs .seg i,:root:not([data-theme="light"]) .jqs .sp .dot{background:#34313f}
-:root:not([data-theme="light"]) .jqs .tip{background:#3a3120;color:#f0d79a}:root:not([data-theme="light"]) .jqs .w3{color:#f0d79a}}
+:root:not([data-theme="light"]) .jqs .ck{border-color:#55506a}:root:not([data-theme="light"]) .jqs .ck.on{border-color:#1fae6e}
+:root:not([data-theme="light"]) .jqs .mpb{background:#3d2c1c;color:#f3b77a}:root:not([data-theme="light"]) .jqs .mpb.on{background:#34313f;color:var(--sub)}
+:root:not([data-theme="light"]) .jqs .cu{background:#3a3120;color:#f0d79a}:root:not([data-theme="light"]) .jqs .cu b{color:#ffe6a8}
+:root:not([data-theme="light"]) .jqs .tip{background:#3a3120;color:#f0d79a}:root:not([data-theme="light"]) .jqs .w3,:root:not([data-theme="light"]) .jqs .nts,:root:not([data-theme="light"]) .jqs .mtp{color:#f0d79a}:root:not([data-theme="light"]) .jqs .calc .big,:root:not([data-theme="light"]) .jqs .cs .big{color:#9db4ff}}
 `;
   let css = null;
   function mount(el) {
     host = el; S = load();
     if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); }
     el.innerHTML = '<div class="jb-in jqs-root"></div>'; root = el.firstChild;
-    root.addEventListener('click', onClick); root.addEventListener('input', onInput);
+    root.addEventListener('click', onClick);
+    addEventListener('resize', onResize);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(onResize);
     draw();
     data().then(() => { draw(); pull(); }).catch(e => { root.innerHTML = `<div class="jqs"><div class="card"><div class="src none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
   }
-  function unmount() { if (saveT) { clearTimeout(saveT); push(); } host = null; root = null; }
+  function unmount() { if (saveT) { clearTimeout(saveT); push(); } clearTimeout(ckT); removeEventListener('resize', onResize); host = null; root = null; }
   window.JamQuest = { mount, unmount };
 })();
