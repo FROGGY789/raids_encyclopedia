@@ -42,7 +42,7 @@
   const can = k => !AU() || !window.JamAuth.ready || window.JamAuth.can(k) !== 'h';
   const CAPS = [24, 36, 48];
   const TABS = [['sea', '🗺️', '해역 정보'], ['route', '🧭', '루트'], ['price', '📈', '시세']];
-  const GOALS = [['mo', '💰', '길'], ['lv', '⬆️', '레벨업'], ['it', '🎯', '아이템'], ['un', '🔓', '해금']];
+  const GOALS = [['un', '🔓', '해금'], ['lv', '⬆️', '레벨업'], ['mo', '💰', '길'], ['it', '🎯', '아이템']];
   const SORTS = [['day', '하루 수익'], ['run', '1회 수익'], ['time', '짧은 시간']];
   const SLOT = ['선체', '선미', '선수', '함교'];
   const STAT = ['탐사', '수집', '속도', '항속', '행운'];
