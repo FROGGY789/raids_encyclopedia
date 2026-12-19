@@ -207,15 +207,21 @@
 .jmb .szh small{color:var(--sub);font-size:12.5px;white-space:nowrap}
 .jmb .szh .chip{margin-left:auto}
 .jmb .sa-top{margin:12px 2px 4px;color:var(--sub);font-size:12.5px;line-height:19px;word-break:keep-all}
-.jmb .sa-card{padding:16px 18px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
-.jmb .sa-l{min-width:0}
+.jmb .sa-card{padding:0;display:grid;grid-template-columns:200px minmax(0,1.15fr) minmax(0,1fr);overflow:hidden}
+.jmb .sa-l{min-width:0;padding:16px 18px}
+.jmb .sa-ph{position:relative;margin:0;min-height:236px;overflow:hidden;background:linear-gradient(160deg,#efecf7,#dcd6ec)}
+.jmb .sa-ph svg{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);color:#b4abcc}
+.jmb .sa-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block}
+.jmb .sa-ph::after{content:'';position:absolute;inset:auto 0 0;height:64px;background:linear-gradient(180deg,transparent,#0000004d);pointer-events:none}
+.jmb .sa-zp{position:absolute;left:10px;bottom:10px;z-index:1;display:inline-flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;padding:1.5px 10px 0;line-height:1;border-radius:999px;font-size:11.5px;font-weight:750;color:#fff;background:#16131f66;border:1px solid #ffffff4d;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);white-space:nowrap;word-break:keep-all;max-width:calc(100% - 20px)}
+.jmb .sa-sb{min-width:0;padding:16px 18px}
 .jmb .sa-t{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
 .jmb .sa-t .nm{font-size:16px;font-weight:800;overflow:visible}
 .jmb .sa-card .chips{gap:5px}
 .jmb .sa-how{margin:8px 0 0;font-size:13.5px;line-height:21px;word-break:keep-all}
 .jmb .sa-st{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:21px;color:#3c3757;word-break:keep-all}
 .jmb .sa-card .nt{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff8e8;border:1px solid #f3dfb0;font-size:12.5px;line-height:19px;color:#6b4d00;word-break:keep-all}
-.jmb .sa-r{border-left:1px solid var(--line);padding-left:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.jmb .sa-r{border-left:1px solid var(--line);padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .jmb .sa-r h4{margin:0;font-size:12.5px;font-weight:800;color:var(--sub);white-space:nowrap}
 .jmb .sa-lb{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;margin-bottom:5px}
 .jmb .sa-lb b{font-weight:800;white-space:nowrap}
@@ -232,7 +238,7 @@
 .jmb .sa-leg i{width:12px;height:8px;border-radius:4px;background:var(--wbar)}
 .jmb .sa-leg i.o{background:repeating-linear-gradient(135deg,#6d4fe0 0 3px,#8f78f0 3px 6px)}
 .jmb .sa-hint{margin:0;color:var(--sub);font-size:12.5px;line-height:19px;word-break:keep-all}
-.jmb .sa-ss{display:block}
+.jmb .sa-ss{grid-template-columns:200px minmax(0,1fr)}
 .jmb .sa-ss .sa-hint{margin-top:8px}
 .jmb .sa-flow{display:flex;align-items:stretch;margin:12px 0 4px}
 .jmb .sa-fs{flex:1;min-width:0;padding:10px 12px;border-radius:12px;background:var(--row);border:1px solid var(--line)}
@@ -278,9 +284,18 @@
 .jmb .fl .nm{font-size:13.5px}
 .jmb .szh .chip{margin-left:0}
 }
+@media(max-width:1000px){
+.jmb .sa-card{grid-template-columns:160px minmax(0,1.15fr) minmax(0,1fr)}
+.jmb .sa-ss{grid-template-columns:160px minmax(0,1fr)}
+}
+@media(max-width:760px){
+.jmb .sa-card,.jmb .sa-ss{grid-template-columns:minmax(0,1fr)}
+.jmb .sa-ph{min-height:0;height:160px}
+.jmb .sa-ph img{object-position:50% 30%}
+.jmb .sa-l,.jmb .sa-sb{padding:14px}
+.jmb .sa-r{border-left:0;border-top:1px solid var(--line);padding:12px 14px 14px}
+}
 @media(max-width:720px){
-.jmb .sa-card{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px}
-.jmb .sa-r{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px}
 .jmb .sa-flow{flex-direction:column}
 .jmb .sa-fa{width:auto;height:22px;transform:rotate(90deg)}
 }
@@ -312,6 +327,7 @@
 .jmb-host{background:radial-gradient(60% 50% at 0% 0%,#2a2347,transparent 70%),radial-gradient(50% 50% at 100% 10%,#1d2d3f,transparent 70%),#15141b!important}
 .jmb{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;--okb:#173a28;--row:#1d1b26;--sel:#2a2440;--wbar:#2e2b3a}
 .jmb .pill.red{background:#3a1a1a;color:#ff9a8f}.jmb .sa-st{color:#c9c5d8}.jmb .sa-card .nt{background:#2e2614;border-color:#5a4718;color:#ffd99a}.jmb .sa-fs.last{background:#2a2440;border-color:#3a3650}
+.jmb .sa-ph{background:linear-gradient(160deg,#272434,#1a1823)}.jmb .sa-ph svg{color:#4d4763}
 .jmb .seg{background:#1f1d2880;border-color:#34313f}.jmb .seg button{color:#c9c5d8}.jmb .seg button.on{background:#eceaf3;color:#15141b}
 .jmb .emp,.jmb .glass{border-color:#34313f}.jmb .emp button{background:#eceaf3;color:#15141b}
 .jmb .search{background:#1d1b26;border-color:#3a3650}
@@ -673,17 +689,19 @@
       <div class="sa-tk"><span style="left:0">0시간</span>${one ? tk(a) : tk(a, 'translateX(calc(-100% - 3px))') + tk(b, 'translateX(3px)')}</div></div>`;
   }
   const sLeg = '<div class="sa-leg"><span><i></i>못 나옴</span><span><i class="w"></i>나올 수 있음</span><span><i class="o"></i>조건만 채우면 나옴</span></div>';
+  // 마물 사진 (왼쪽 세로 · 휴대폰은 위 띠) — 사진이 없으면 빈 틀만
+  const sPh = (s, zn) => `<figure class="sa-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 3 3 3-3 5 5"/></svg><img src="./assets/mob/s/${s.i}.jpg" width="400" height="520" loading="lazy" decoding="async" alt="${esc(s.n)}" onerror="this.remove()">${zn ? `<span class="sa-zp">${esc(zn)}</span>` : ''}</figure>`;
   function sCard(s, sc) {
-    const r = s.r;
-    return `<article class="glass sa-card"><div class="sa-l"><div class="sa-t"><span class="rk S">S</span><span class="nm">${esc(s.n)}</span>${sVf(s)}</div>${sPills(s)}${sHow(s)}</div>
+    const r = s.r, zz = ZM[s.z];
+    return `<article class="glass sa-card">${sPh(s, zz && zz.ko)}<div class="sa-l"><div class="sa-t"><span class="rk S">S</span><span class="nm">${esc(s.n)}</span>${sVf(s)}</div>${sPills(s)}${sHow(s)}</div>
       <div class="sa-r"><h4>다시 나오기까지</h4>${r ? sBar('처치한 뒤', r[0], r[1], sc) + sBar('점검 뒤', r[2], r[3], sc) + sLeg : '<p class="sa-hint">대기 시간 자료가 아직 없어요.</p>'}</div></article>`;
   }
   function ssCard(s) {
     const zs = (s.zs || []).map(id => ZM[id]).filter(Boolean);
     const F = [['S급 처치', '이 확장 지역 어디서든 S급이 쓰러집니다'], ['확률', '쓰러질 때마다 정해진 대기 시간 없이 확률로 알림이 나옵니다'], ['시종 4마리', `「${s.sv}」 4마리가 지역 안에 나타납니다`], [s.n, '4마리를 모두 쓰러뜨리면 나타납니다']];
-    return `<article class="glass sa-card sa-ss"><div class="sa-t"><span class="rk SS">SS</span><span class="nm">${esc(s.n)}</span>${sVf(s)}</div>${sPills(s)}
+    return `<article class="glass sa-card sa-ss">${sPh(s, exName(s.x))}<div class="sa-sb"><div class="sa-t"><span class="rk SS">SS</span><span class="nm">${esc(s.n)}</span>${sVf(s)}</div>${sPills(s)}
       <div class="sa-flow">${F.map(([b, t], i) => `${i ? '<span class="sa-fa" aria-hidden="true">→</span>' : ''}<div class="sa-fs${i === 3 ? ' last' : ''}"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('')}</div>
-      ${sHow(s)}${zs.length ? `<div class="sa-zs"><b>나오는 지역</b><div class="chips">${zs.map(z => `<span class="pill gray">${esc(z.ko)}</span>`).join('')}</div></div>` : ''}</article>`;
+      ${sHow(s)}${zs.length ? `<div class="sa-zs"><b>나오는 지역</b><div class="chips">${zs.map(z => `<span class="pill gray">${esc(z.ko)}</span>`).join('')}</div></div>` : ''}</div></article>`;
   }
   const loadSR = () => SR ? Promise.resolve(SR) : getJ('srank.json').then(j => (SR = j.S || []));
   function sView() {
