@@ -251,6 +251,7 @@
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const F = Object.assign({ tab: 'gath', rank: 0, z: {}, gz: {} }, rd(FKEY, {})); if (!F.gz) F.gz = {};
+  F.rank = 0; // 지도 종류: 처음 열면 언제나 신생 첫 지도 · 이번 방문 동안만 고른 것을 기억
   if (!TABS.some(t => t[0] === F.tab)) F.tab = 'gath';
   if (!F.z || typeof F.z !== 'object') F.z = {};
   const saveF = () => wr(FKEY, F);
@@ -265,7 +266,7 @@
   let W = { g: {} };
   function loadX() { return xP || (xP = Promise.all([getJ('extra.json'), getJ('where.json').catch(() => ({ g: {} }))]).then(([j, w]) => { X = j; W = w || { g: {} }; xErr = null; return j; }, e => { xErr = e; xP = null; throw e; })); }
   const rankBy = id => S && S.ranks.find(r => r.id === +id);
-  const curRank = () => rankBy(F.rank) || (S && S.ranks.slice().reverse().find(r => r.x === 5)) || (S && S.ranks[S.ranks.length - 1]);
+  const curRank = () => rankBy(F.rank) || (S && S.ranks.find(r => r.x === 0)) || (S && S.ranks[0]);
   const zoneOf = k => (S && S.zones[k]) || ['', '', 100];
   const nSpots = R => R.z.reduce((a, z) => a + z[1].length, 0);
   const dkey = (R, z, i) => `${R.r}.${z}.${i}`;
@@ -278,8 +279,8 @@
   const subOf = R => `${R.p > 1 ? `최대 ${R.p}명` : '혼자'}${R.pt ? ' · 보물고' : ''} · ${R.z.length}개 지역`;
   const CHK = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const VAULT = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 9.5C4 6.5 7.6 4 12 4s8 2.5 8 5.5V11H4zM4 12h16v6.5c0 .8-.7 1.5-1.5 1.5h-13C4.7 20 4 19.3 4 18.5zm6.5 1.5v2.5h3v-2.5z"/></svg>';
-  // 확장팩별(최신 먼저) 묶음
-  function groups() { const out = []; for (let x = S.exp.length - 1; x >= 0; x--) { const L = S.ranks.filter(r => r.x === x); if (L.length) out.push([x, L]); } return out; }
+  // 확장팩별(신생 먼저) 묶음
+  function groups() { const out = []; for (let x = 0; x < S.exp.length; x++) { /* 신생부터 */ const L = S.ranks.filter(r => r.x === x); if (L.length) out.push([x, L]); } return out; }
   function listHtml(sel) {
     return `<div class="card lst" role="listbox" aria-label="지도 고르기">${groups().map(([x, L]) => `<div class="lx">${esc(S.exp[x])}</div>${L.map(R => `<button type="button" class="gr${R.id === sel ? ' on' : ''}" data-rank="${R.id}" role="option" aria-selected="${R.id === sel}">${img(R.ic)}<span class="gt"><b>${esc(R.ko)}</b><span class="gk"><i class="${R.p > 1 ? 'g8' : 'g1'}">${R.p > 1 ? `${R.p}명` : '혼자'}</i>${R.pt ? '<i class="gp2">보물고</i>' : ''}</span></span><small class="lp${R.u ? ' na' : ''}" data-lp="${R.id}">${R.u ? '거래 불가' : '…'}</small></button>`).join('')}`).join('')}</div>
       <label class="pick"><select data-rsel aria-label="지도 고르기">${groups().map(([x, L]) => `<optgroup label="${esc(S.exp[x])}">${L.map(R => `<option value="${R.id}" data-ko="${esc(R.ko)}"${R.id === sel ? ' selected' : ''}>${esc(R.ko)}${R.u ? ' · 거래 불가' : ''}</option>`).join('')}</optgroup>`).join('')}</select></label>`;

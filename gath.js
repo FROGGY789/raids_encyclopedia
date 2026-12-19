@@ -335,20 +335,12 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const F = Object.assign({ tm: 'time', tcz: [], tab: 'now', job: 'all', exp: [], kind: 'all', q: '', lx: [0], ll: false, lb: false, lc: false, lq: '', nz: '', lnz: '', tnz: '', nvm: 'go', sk: 'next', sd: 1, lj: 'min', lv: 'spot', lbk: 'r', lpg: 1, lgm: 'exp', gx: [0], gc: false, gq: '', gnz: '', gsk: 'lv', gsd: 1 }, rd(FKEY, {}));
   if (!TABS.some(t => t[0] === F.tab)) F.tab = 'now';
-  // 확장팩은 여러 개 고르기 (빈 배열 = 전체) · 예전 저장값(숫자 하나, -1 = 전체)도 그대로 읽음
-  // 도감(gx) · 낚시 도감(lx) 확장팩도 같은 방식 · 예전 값: 숫자 · 글자 숫자('2') · 글자 배열('[1,2]')
-  function expArr(v, d) {
-    let a = v;
-    if (typeof a === 'string') { const t = a.trim(); if (/^-?\d+$/.test(t)) a = +t; else try { a = JSON.parse(t); } catch (e) { a = d; } }
-    if (typeof a === 'number') a = [a];
-    if (!Array.isArray(a)) a = d;
-    a = a.map(Number).filter((x, i, l) => Number.isInteger(x) && x >= 0 && x < EXP.length && l.indexOf(x) === i).sort((x, y) => x - y);
-    return a.length === EXP.length ? [] : a;
-  }
+  // 확장팩은 여러 개 고르기 (빈 배열 = 전체) · 시간제 · 전체 목록(exp) · 도감(gx) · 낚시 도감(lx)
   // 칩 하나 누름: 「전체」(-1) = 비우기 · 나머지는 켜고 끄기 · 다 켜지면 「전체」로
   const togX = (a, v) => { if (v < 0) return []; const r = a.includes(v) ? a.filter(x => x !== v) : a.concat(v).sort((x, y) => x - y); return r.length === EXP.length ? [] : r; };
-  F.exp = expArr(F.exp, []);
-  F.gx = expArr(F.gx, [0]); F.lx = expArr(F.lx, [0]);
+  // 확장팩 고르기는 방문마다 처음 값으로: 도감 · 낚시 도감 = 신생, 시간제 · 전체 목록 거르기 = 전체 (예전 방문에서 고른 황금 등이 남지 않게)
+  // 이번 방문 동안은 고른 것을 기억 · 확장팩에 딸린 지역 거르기(gnz · lnz)도 같이 비움
+  F.exp = []; F.gx = [0]; F.lx = [0]; F.gnz = ''; F.lnz = '';
   // 지역 바로 가기: nz(전체 목록) · lnz(낚시 도감) = '' 전체 | 'z:지역 id' | 'r:큰 지역 이름' · nvm = 'go'(바로 가기) | 'only'(이 지역만 보기)
   // 도감: lj 직업(min 광부 · btn 원예가 · fsh 어부) · lgm 묶기(exp 확장팩별 · zone 지역별) · gx 확장팩(여러 개 · 빈 배열 = 전체) · gc 완료한 것도 보기 · gq 검색 · gnz 지역 · gsk/gsd 정렬
   if (!['min', 'btn', 'fsh'].includes(F.lj)) F.lj = 'min';

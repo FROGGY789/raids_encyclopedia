@@ -18,6 +18,23 @@
   const KEY = 'jamkeon.field.v1';
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // 미끄러지는 알약 — 묶음 안 선택된 칸 아래로 바탕이 미끄러져 감 (움직임 줄이기 설정이면 바로 · 선택 없으면 숨김)
+  const SLM = {};
+  function slide(scope, gs, on) {
+    if (!scope) return;
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scope.querySelectorAll(gs).forEach((g, gi) => {
+      let k = g.querySelector(':scope>.sld'); if (!k) { k = document.createElement('i'); k.className = 'sld'; k.setAttribute('aria-hidden', 'true'); g.prepend(k); }
+      const b = g.querySelector(on), key = gs + (g.getAttribute('aria-label') || gi);
+      if (!b || !b.offsetWidth) { k.style.opacity = '0'; delete SLM[key]; return; }
+      const to = [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight], fr = SLM[key], mv = fr && !rm && fr.join() !== to.join();
+      const put = p => { k.style.transform = `translate(${p[0]}px,${p[1]}px)`; k.style.width = p[2] + 'px'; k.style.height = p[3] + 'px'; };
+      k.style.borderRadius = getComputedStyle(b).borderRadius;
+      k.style.transition = 'none'; put(mv ? fr : to); void k.offsetWidth; k.style.transition = ''; if (mv) put(to);
+      k.style.opacity = '1'; SLM[key] = to;
+      if (mv) { b.classList.remove('sld-go'); void b.offsetWidth; b.classList.add('sld-go'); }
+    });
+  }
   const fmt = n => Math.round(n).toLocaleString('ko-KR');
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const can = k => !AU() || !window.JamAuth.ready || window.JamAuth.can(k) !== 'h';
@@ -334,6 +351,7 @@
     for (const k in open) { const d = root.querySelector(`details.acc[data-acc="${k}"]`); if (d) d.open = open[k]; }
     badge(); if (host) host.scrollTop = y; window.scrollTo(0, wy);
     wireMap(); placePop();
+    slide(root, '.tabs', '.tab.on'); slide(root, '.zbar', '.zt.on'); slide(root, '.bands', '.lvb.on');
   }
   // 1분마다 시계 · 날씨 · 목록 · 지도만 다시 (검색칸 · 펼친 칸은 그대로)
   function tick() {
@@ -427,6 +445,13 @@
 .jfd .bands{display:flex;gap:6px;flex-wrap:wrap}
 .jfd .lvb{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1;height:28px;padding:1.5px 11px 0;border-radius:9px;background:var(--soft);color:var(--tx);font:700 12.5px/1 ${F};white-space:nowrap}
 .jfd .lvb.on{background:var(--ac);color:#fff}
+.jfd .tabs,.jfd .zbar,.jfd .bands{position:relative}
+.jfd .tabs>.tab,.jfd .zbar>.zt,.jfd .bands>.lvb{position:relative;z-index:1}
+.jfd .tabs>.tab.on,.jfd .zbar>.zt.on,.jfd .bands>.lvb.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.jfd .sld{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:transform .25s ease,width .25s ease,height .25s ease,opacity .2s}
+.jfd .sld-go{animation:jfdSlC .25s ease}@keyframes jfdSlC{from{color:var(--sub)}}
+@media(prefers-reduced-motion:reduce){.jfd .sld{transition:none}.jfd .sld-go{animation:none}}
+.jfd .tabs>.sld{background:var(--tx)}.jfd .zbar>.sld{background:var(--in);box-shadow:0 1px 0 var(--ln),0 4px 14px rgba(40,30,80,.08)}.jfd .bands>.sld{background:var(--ac)}
 .jfd .lh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-bottom:8px}.jfd .lh b{font-size:15px;margin-right:2px}
 .jfd .ord{margin-left:auto;display:inline-flex;padding:2px;border-radius:9px;background:var(--soft);gap:2px}
 .jfd .ord button{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:2.5px 8px 0;border-radius:7px;font:700 11.5px/1 ${F};color:var(--sub);white-space:nowrap}

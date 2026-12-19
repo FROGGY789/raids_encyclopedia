@@ -9,6 +9,23 @@
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // 미끄러지는 알약 — 묶음 안 선택된 칸 아래로 바탕이 미끄러져 감 (움직임 줄이기 설정이면 바로 · 선택 없으면 숨김)
+  const SLM = {};
+  function slide(scope, gs, on) {
+    if (!scope) return;
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scope.querySelectorAll(gs).forEach((g, gi) => {
+      let k = g.querySelector(':scope>.sld'); if (!k) { k = document.createElement('i'); k.className = 'sld'; k.setAttribute('aria-hidden', 'true'); g.prepend(k); }
+      const b = g.querySelector(on), key = gs + (g.getAttribute('aria-label') || gi);
+      if (!b || !b.offsetWidth) { k.style.opacity = '0'; delete SLM[key]; return; }
+      const to = [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight], fr = SLM[key], mv = fr && !rm && fr.join() !== to.join();
+      const put = p => { k.style.transform = `translate(${p[0]}px,${p[1]}px)`; k.style.width = p[2] + 'px'; k.style.height = p[3] + 'px'; };
+      k.style.borderRadius = getComputedStyle(b).borderRadius;
+      k.style.transition = 'none'; put(mv ? fr : to); void k.offsetWidth; k.style.transition = ''; if (mv) put(to);
+      k.style.opacity = '1'; SLM[key] = to;
+      if (mv) { b.classList.remove('sld-go'); void b.offsetWidth; b.classList.add('sld-go'); }
+    });
+  }
   const fmtC = v => Number(v).toFixed(1);
   const pct = (v, z) => (v - 1) * (z.sf || 100) / 100 / 41 * 100;
   const TABS = [['sslog', '📘', '탐험수첩'], ['hunt', '⚔️', '토벌수첩']];
@@ -19,6 +36,9 @@
   let HU = null, huP = null, HZ = null, hzP = null, hb = 0, hr = '1', hOpen = -1; const HF = {};
   let hk = (() => { try { return localStorage.getItem('jamkeon.book.hk') === 'gc' ? 'gc' : 'class'; } catch (e) { return 'class'; } })();
   const HKN = { class: ['🗡️', '직업별', '검술사 · 궁술사 등'], gc: ['🎖️', '총사령부', '흑와단 · 쌍사당 · 불멸대'] };
+  // 채우기 색: 직업별 = 민트(기본) · 총사령부 = 그 총사령부 색 (--f1 진한 → --f3 옅은 · --fo 고른 카드 위 옅은 채우기)
+  const GCF = { 1: ['#c0392b', '#e8776b', '#f6c1bb', '#e8776b'], 2: ['#c99a06', '#f0c93f', '#fbe7a1', '#f0c93f'], 3: ['#34343f', '#7a7a8a', '#c9c9d4', '#c9a64a', '#8a8a9e'] }; // 5번째 = 어두운 화면에서 체크 칸 색 (불멸대 진회색이 바탕에 묻혀서)
+  const fillV = x => { const c = x && x[0] === 'gc' && GCF[x[1]]; return c ? `--f1:${c[0]};--f2:${c[1]};--f3:${c[2]};--fo:${c[3]};--fk:${c[4] || c[0]};` : '--f1:initial;--f2:initial;--f3:initial;--fo:initial;--fk:initial;'; };
   let host = null, root = null, body = null, tab = 'sslog', GA = window.JamGathAlarm || null, gaP = null, SS = window.JamGathSS || null, ssP = null, toastT = 0;
 
   function css() {
@@ -36,6 +56,14 @@
 .jbk .seg button.on{background:var(--ink);color:#fff;box-shadow:0 8px 18px -10px var(--ink)}
 .jbk .seg button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jbk .seg button span{font-size:14px;margin-top:-1px}
+.jbk .seg{position:relative}
+.jbk .seg>button{position:relative;z-index:1}
+.jbk .seg>button.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.jbk .sld{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:transform .25s ease,width .25s ease,height .25s ease,opacity .2s}
+.jbk .sld-go{animation:jbkSlC .25s ease}@keyframes jbkSlC{from{color:#4b4760}}
+@media(prefers-reduced-motion:reduce){.jbk .sld{transition:none}.jbk .sld-go{animation:none}}
+.jbk .seg>.sld{background:var(--ink);box-shadow:0 8px 18px -10px var(--ink)}
+@media(prefers-color-scheme:dark){.jbk .seg>.sld{background:#eceaf3}}
 .jbk .bd.in{animation:jbkIn .45s cubic-bezier(.2,1,.3,1)}
 @keyframes jbkIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .jbk .emp{padding:40px 20px;text-align:center;color:var(--sub);border-radius:18px;background:var(--card);border:1px solid #fff}
@@ -71,18 +99,18 @@
 .jbk .rkc b{font-size:14px;font-weight:850;white-space:nowrap}
 .jbk .rkc span{font-size:12.5px;color:var(--sub);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .jbk .rkc i{font-style:normal;font-size:12.5px;font-weight:800;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
-.jbk .rkc.on{background:var(--pri);border-color:var(--pri);color:#fff}.jbk .rkc.on span,.jbk .rkc.on i{color:#ffffffd0}
-.jbk .rkc.done:not(.on){border-color:#bfe8d3}
+.jbk .rkc.on{background:var(--ink);border-color:var(--ink);color:#fff}.jbk .rkc.on span,.jbk .rkc.on i{color:#ffffffd0}
+.jbk .rkc.done:not(.on){border-color:var(--f3,#bfe8d3)}.jbk .rkc.pf.on b,.jbk .rkc.pf.on span,.jbk .rkc.pf.on i{position:relative}
 .jbk .rkc:focus-visible,.jbk .hkc:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jbk .hlv{display:inline-flex;align-items:center;justify-content:center;height:20px;box-sizing:border-box;padding:1.5px 7px 0;line-height:1;border-radius:999px;background:#efeafd;color:#5a40c8;font-size:11.5px;font-weight:800;vertical-align:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:640px){.jbk .hkc{min-width:0;flex:1 1 100%}.jbk .hr{grid-template-columns:26px minmax(0,1fr) auto auto!important}.jbk .hic,.jbk .hn .hlv{display:none}.jbk .hn{overflow:visible;text-overflow:clip}}
-@media(prefers-color-scheme:dark){.jbk .hkc{background:#1f1d28c8}.jbk .hkc.on{background:#eceaf3;color:#15141b;border-color:#eceaf3}.jbk .rkc{background:#1d1b26}.jbk .hlv{background:#2c2548;color:#c4b5ff}}
+@media(prefers-color-scheme:dark){.jbk .hkc{background:#1f1d28c8}.jbk .hkc.on{background:#eceaf3;color:#15141b;border-color:#eceaf3}.jbk .rkc{background:#1d1b26}.jbk .hu .hck.pf::before{background:var(--fk,var(--ok))}.jbk .hu .hck[aria-pressed="true"]{border-color:var(--fk,var(--ok))}.jbk .rkc.on{background:#eceaf3;border-color:#eceaf3;color:#15141b}.jbk .rkc.on span,.jbk .rkc.on i{color:#15141bc0}.jbk .hlv{background:#2c2548;color:#c4b5ff}}
 
 .jbk .chips{display:flex;flex-wrap:wrap;gap:6px}
 .jbk .chip{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;box-sizing:border-box;padding:0 13px 1px;line-height:1;border-radius:999px;font-size:13px;font-weight:650;background:#ffffffb0;border:1px solid var(--line);color:#4b4760;white-space:nowrap;word-break:keep-all;cursor:pointer;flex:none}
 .jbk .chip b{font-weight:800;font-variant-numeric:tabular-nums;opacity:.65}
 .jbk .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.jbk .chip.done{border-color:#bfe8d3}
+.jbk .chip.done{border-color:var(--f3,#bfe8d3)}
 .jbk .chip:focus-visible,.jbk .hr button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jbk .htop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .jbk .hside{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start;margin-top:12px}
@@ -94,7 +122,7 @@
 .jbk .hcard>.hr:first-child{border-top:0}
 .jbk .hr.dn .hn{color:var(--sub)}
 .jbk .hck{all:unset;width:24px;height:24px;box-sizing:border-box;border-radius:7px;border:1.5px solid #cfc8e6;background:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
-.jbk .hck[aria-pressed="true"]{border-color:var(--ok)}
+.jbk .hck[aria-pressed="true"]{border-color:var(--f1,var(--ok))}
 .jbk .hck svg{width:12px;height:12px}
 .jbk .hno{font-size:12.5px;font-weight:750;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
 .jbk .hic{width:34px;height:34px;border-radius:9px;background:#eef0f7 center/cover no-repeat;flex:none}
@@ -121,11 +149,11 @@
 @media(max-width:760px){.jbk{padding:70px 16px 60px}.jbk h1{font-size:38px}}
 @property --p{syntax:'<percentage>';inherits:true;initial-value:0%}
 .jbk .pf{position:relative;isolation:isolate;overflow:hidden;transition:--p 1.1s cubic-bezier(.3,.7,.3,1)}
-.jbk .pf::before{content:'';position:absolute;left:-2px;right:-2px;bottom:0;height:calc(var(--p) * 1.12);z-index:-1;pointer-events:none;background:linear-gradient(0deg,#0ea47a,#5fd9b3 60%,#a7f0d8);opacity:.5;
+.jbk .pf::before{content:'';position:absolute;left:-2px;right:-2px;bottom:0;height:calc(var(--p) * 1.12);z-index:-1;pointer-events:none;background:linear-gradient(0deg,var(--f1,#0ea47a),var(--f2,#5fd9b3) 60%,var(--f3,#a7f0d8));opacity:.5;
  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 5px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 5px/100% 100% no-repeat;animation:jbkwv 2.4s linear infinite}
-.jbk .pf.on::before{opacity:.6}.jbk .pf.full:not(.wv)::before{-webkit-mask:none;mask:none;animation:none;height:100%}.jbk .hkc.pf.on::before{opacity:1;background:linear-gradient(0deg,rgba(45,212,160,.45),rgba(45,212,160,.16))}.jbk .hkc.pf.on .n,.jbk .hkc.pf.on .t b{position:relative}
+.jbk .pf.on::before{opacity:.6}.jbk .pf.full:not(.wv)::before{-webkit-mask:none;mask:none;animation:none;height:100%}.jbk .hkc.pf.on::before,.jbk .chip.pf.on::before,.jbk .rkc.pf.on::before{opacity:1;background:linear-gradient(0deg,color-mix(in srgb,var(--fo,#2dd4a0) 45%,transparent),color-mix(in srgb,var(--fo,#2dd4a0) 16%,transparent))}.jbk .chip.pf.on b{position:relative}.jbk .hkc.pf.on .n,.jbk .hkc.pf.on .t b{position:relative}
 .jbk .pf.wv::before{animation-duration:1s}
-.jbk .hck.pf{transition:--p .35s ease-out}.jbk .hck.pf::before{opacity:1;height:var(--p);background:var(--ok);-webkit-mask:none;mask:none;animation:none}
+.jbk .hck.pf{transition:--p .35s ease-out}.jbk .hck.pf::before{opacity:1;height:var(--p);background:var(--f1,var(--ok));-webkit-mask:none;mask:none;animation:none}
 .jbk .hck.pf svg{position:relative}
 @keyframes jbkwv{to{-webkit-mask-position:36px 0,0 5px;mask-position:36px 0,0 5px}}
 @media(prefers-reduced-motion:reduce){.jbk .pf{transition:none}.jbk .pf::before{animation:none}}
@@ -225,6 +253,7 @@
   function draw(anim) {
     if (!TABS.some(([k]) => k === tab && tabOk(k))) { const f = TABS.find(([k]) => tabOk(k)); tab = f ? f[0] : ''; }
     root.querySelectorAll('[data-bt]').forEach(b => { b.hidden = !tabOk(b.dataset.bt); b.classList.toggle('on', b.dataset.bt === tab); b.setAttribute('aria-selected', b.dataset.bt === tab); });
+    slide(root, '.seg', 'button.on');
     if (!tab) { body.innerHTML = '<div class="emp"><b>볼 수 있는 수첩이 없어요</b>관리자에게 권한을 받아 주세요.</div>'; return; }
     if (tab === 'sslog') {
       if (!SS) { body.innerHTML = '<div class="emp">탐험수첩 불러오는 중…</div>'; loadSS().then(() => draw(anim), e => { body.innerHTML = `<div class="emp"><b>탐험수첩을 못 불러왔어요</b>${esc(e.message)}<br><button type="button" data-bkretry>다시 시도</button></div>`; }); return; }
@@ -273,9 +302,9 @@
   function huDraw() {
     if (hb >= HU.B.length || HU.B[hb][0] !== hk) { hb = HU.B.findIndex(x => x[0] === hk); if (hb < 0) hb = 0; }
     const M = hMap(), b = HU.B[hb], rks = Object.keys(b[4]); if (!rks.includes(hr)) hr = rks[0];
-    const kinds = Object.keys(HKN).map(k => { const I = HU.B.map((x, i) => [x, i]).filter(([x]) => x[0] === k); let d = 0, n = 0; if (k === 'gc') { I.forEach(([, i]) => { const p = bookProg(M, i); if (!n || p[0] / p[1] > d / n) { d = p[0]; n = p[1]; } }); } else I.forEach(([, i]) => { const p = bookProg(M, i); d += p[0]; n += p[1]; });
-      return `<button type="button" class="hkc pf${k === hk ? ' on' : ''}" data-pk="k-${k}" style="--p:${n ? (d / n * 100).toFixed(1) : 0}%" data-hkind="${k}" aria-pressed="${k === hk}"><span class="e" aria-hidden="true">${HKN[k][0]}</span><span class="t"><b>${HKN[k][1]}</b></span><span class="n">${d}/${n}</span></button>`; }).join('');
-    const books = HU.B.map((x, i) => { if (x[0] !== hk) return ''; const [d, n] = bookProg(M, i); return `<button type="button" class="chip pf${i === hb ? ' on' : ''}${d === n ? ' done' : ''}" data-pk="b${i}" style="--p:${n ? (d / n * 100).toFixed(1) : 0}%" data-hb="${i}" aria-pressed="${i === hb}">${esc(x[2])} <b>${d}/${n}</b></button>`; }).join('');
+    const kinds = Object.keys(HKN).map(k => { const I = HU.B.map((x, i) => [x, i]).filter(([x]) => x[0] === k); let d = 0, n = 0, bi = -1; if (k === 'gc') { I.forEach(([, i]) => { const p = bookProg(M, i); if (!n || p[0] / p[1] > d / n) { d = p[0]; n = p[1]; bi = i; } }); } else I.forEach(([, i]) => { const p = bookProg(M, i); d += p[0]; n += p[1]; });
+      return `<button type="button" class="hkc pf${k === hk ? ' on' : ''}" data-pk="k-${k}" style="--p:${n ? (d / n * 100).toFixed(1) : 0}%;${fillV(HU.B[bi])}" data-hkind="${k}" aria-pressed="${k === hk}"><span class="e" aria-hidden="true">${HKN[k][0]}</span><span class="t"><b>${HKN[k][1]}</b></span><span class="n">${d}/${n}</span></button>`; }).join('');
+    const books = HU.B.map((x, i) => { if (x[0] !== hk) return ''; const [d, n] = bookProg(M, i); return `<button type="button" class="chip pf${i === hb ? ' on' : ''}${d === n ? ' done' : ''}" data-pk="b${i}" style="--p:${n ? (d / n * 100).toFixed(1) : 0}%;${fillV(x)}" data-hb="${i}" aria-pressed="${i === hb}">${esc(x[2])} <b>${d}/${n}</b></button>`; }).join('');
     const ranks = rks.map(rk => { const C = cellsOf(b, rk), d = C.filter(c => cellDone(M, hb, c)).length, lv = rankLv(b, rk); return `<button type="button" class="rkc pf${rk === hr ? ' on' : ''}${d === C.length ? ' done' : ''}" data-pk="r${hb}-${rk}" style="--p:${C.length ? (d / C.length * 100).toFixed(1) : 0}%" data-hr="${rk}" aria-pressed="${rk === hr}"><b>${rk}단계</b>${lv ? `<span>${lv}</span>` : ''}<i>${d}/${C.length}</i></button>`; }).join('');
     { const K = []; cellsOf(b, hr).forEach(c => c[1].forEach((t, ti) => K.push([hKey(hb, c[0], ti), Math.min(M[hKey(hb, c[0], ti)] || 0, t[2]) >= t[2]])));
       if (!K.some(x => x[0] === hOpen)) { const u = K.find(x => !x[1]) || K[0]; hOpen = u ? u[0] : -1; } }
@@ -290,7 +319,7 @@
     const next = cellsOf(b, hr).filter(c => !cellDone(M, hb, c)).slice(0, 3);
     const tip = next.length ? `다음에 할 칸: ${next.map(c => `${String(c[0]).padStart(2, '0')} ${c[1].map(t => esc(t[1])).join(' · ')}`).join(' / ')}` : `${esc(b[2])} ${hr}단계를 다 채웠어요!`;
     const prevP = {}; body.querySelectorAll('[data-pk]').forEach(e => { prevP[e.dataset.pk] = e.style.getPropertyValue('--p'); });
-    body.innerHTML = `<div class="hu"><div class="htop"><div class="hks">${kinds}</div>${huSave()}</div>
+    body.innerHTML = `<div class="hu" style="${fillV(b)}"><div class="htop"><div class="hks">${kinds}</div>${huSave()}</div>
       <div class="chips hbk">${books}</div>
       <div class="rks">${ranks}</div>
       <div class="hside"><div class="hcard hlist"><div class="hlh"><button type="button" class="hck pf" data-pk="all${hb}-${hr}" style="--p:${allOn ? 100 : 0}%" data-hall aria-pressed="${allOn}" aria-label="${esc(b[2])} ${hr}단계 전체 체크">${allOn ? CKS : ''}</button><span class="hla">전체 체크</span><b>${esc(b[2])} ${hr}단계</b></div>${rows}</div><aside class="hpane"><div class="hcard hmp"><div class="hmh" data-hmh></div><div class="hmap" data-hmap="${hOpen}"><div class="emp" style="padding:20px">지도 불러오는 중…</div></div></div></aside></div></div>`;

@@ -17,6 +17,23 @@
   const KEY = 'jamkeon.sub.v1';
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // 미끄러지는 알약 — 묶음 안 선택된 칸 아래로 바탕이 미끄러져 감 (움직임 줄이기 설정이면 바로 · 선택 없으면 숨김)
+  const SLM = {};
+  function slide(scope, gs, on) {
+    if (!scope) return;
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scope.querySelectorAll(gs).forEach((g, gi) => {
+      let k = g.querySelector(':scope>.sld'); if (!k) { k = document.createElement('i'); k.className = 'sld'; k.setAttribute('aria-hidden', 'true'); g.prepend(k); }
+      const b = g.querySelector(on), key = gs + (g.getAttribute('aria-label') || gi);
+      if (!b || !b.offsetWidth) { k.style.opacity = '0'; delete SLM[key]; return; }
+      const to = [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight], fr = SLM[key], mv = fr && !rm && fr.join() !== to.join();
+      const put = p => { k.style.transform = `translate(${p[0]}px,${p[1]}px)`; k.style.width = p[2] + 'px'; k.style.height = p[3] + 'px'; };
+      k.style.borderRadius = getComputedStyle(b).borderRadius;
+      k.style.transition = 'none'; put(mv ? fr : to); void k.offsetWidth; k.style.transition = ''; if (mv) put(to);
+      k.style.opacity = '1'; SLM[key] = to;
+      if (mv) { b.classList.remove('sld-go'); void b.offsetWidth; b.classList.add('sld-go'); }
+    });
+  }
   const two = n => String(n).padStart(2, '0');
   const fmt = n => Math.round(n).toLocaleString('ko-KR');
   const AU = () => !!(window.JamAuth && window.JamAuth.on && window.JamAuth.on());
@@ -244,10 +261,18 @@
 .jsb .bt.sm{height:28px;padding:1.5px 11px 0;font-size:12px}
 .jsb .bt:focus-visible,.jsb .seg button:focus-visible,.jsb .st:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jsb .seg{display:inline-flex;flex-wrap:wrap;gap:3px;padding:4px;border-radius:20px;background:#ffffff90;border:1px solid #fff;box-shadow:0 10px 30px -22px #2a2a6a;max-width:100%}
-.jsb .seg button{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:34px;padding:1.5px 15px 0;line-height:1;border-radius:999px;font-size:13.5px;font-weight:650;color:#4b4760;white-space:nowrap;word-break:keep-all;cursor:pointer}
+.jsb .seg button{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:34px;padding:.5px 15px 0;line-height:1;border-radius:999px;font-size:13.5px;font-weight:650;color:#4b4760;white-space:nowrap;word-break:keep-all;cursor:pointer}
 .jsb .seg button.on{background:var(--ink);color:#fff;box-shadow:0 8px 18px -10px var(--ink)}
 .jsb .seg button span{font-size:13px}
-.jsb .seg.sm button{height:28px;padding:1.5px 11px 0;font-size:12px}
+.jsb .seg.sm button{height:28px;padding:.5px 11px 0;font-size:12px}
+.jsb .seg{position:relative}
+.jsb .seg>button{position:relative;z-index:1}
+.jsb .seg>button.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.jsb .sld{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:transform .25s ease,width .25s ease,height .25s ease,opacity .2s}
+.jsb .sld-go{animation:jsbSlC .25s ease}@keyframes jsbSlC{from{color:#4b4760}}
+@media(prefers-reduced-motion:reduce){.jsb .sld{transition:none}.jsb .sld-go{animation:none}}
+.jsb .seg>.sld{background:var(--ink);box-shadow:0 8px 18px -10px var(--ink)}
+@media(prefers-color-scheme:dark){.jsb .seg>.sld{background:#eceaf3}}
 .jsb .card{background:var(--card);border:1px solid #fff;border-radius:22px;box-shadow:0 18px 44px -30px #2a2a6a88;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .jsb .grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
 .jsb .in{padding:18px 18px 20px}
@@ -549,7 +574,7 @@
       <div class="grid">${inputHtml(st)}${outHtml(st)}</div>
       <ul class="note">${['bonus', 'rg', 'unlock'].map(k => `<li>${esc(D.chk[k])}</li>`).join('')}<li>항해 시간은 공개된 계산식으로 구했어요 · 게임 화면이 기준이에요</li></ul>
       <div class="toast" role="status" aria-live="polite"></div>`;
-    if (!anim && html === lastHtml) return; lastHtml = html; root.innerHTML = html;
+    if (!anim && html === lastHtml) return; lastHtml = html; root.innerHTML = html; slide(root, '.seg', 'button.on');
     if (host) host.scrollTop = y;
     if (f) { const e = root.querySelector(`[data-f="${f}"]`); if (e) { try { e.focus({ preventScroll: true }); if (ss && e.setSelectionRange) e.setSelectionRange(ss[0], ss[1]); } catch (x) {} } }
     if (anim) { const bd = root.querySelector('.bd'); if (bd) { bd.classList.remove('in'); void bd.offsetWidth; bd.classList.add('in'); } }
