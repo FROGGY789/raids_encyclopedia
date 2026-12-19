@@ -24,6 +24,7 @@
 .jtm-host{background:radial-gradient(60% 50% at 0% 0%,#fdf1d8,transparent 70%),radial-gradient(50% 50% at 100% 10%,#efe9ff,transparent 70%),radial-gradient(60% 60% at 50% 100%,#eafaf1,transparent 70%),#f7f6fb!important}
 .jtm{--ink:#221d3d;--sub:#6b6585;--line:#e7e3f3;--pri:#6d4fe0;--gold:#a8700c;--red:#e2433a;--ok:#16a36a;--card:#ffffffd0;color:var(--ink);max-width:1240px;margin:0 auto;padding:78px clamp(16px,3vw,40px) 70px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:14px;line-height:20px}
 .jtm *{box-sizing:border-box}
+.jtm.emb{padding:0;max-width:none;margin:0}.jtm.emb>.seg{margin-top:0}.jtm.emb .cr{display:none}
 .jtm [hidden]{display:none!important}
 .jtm button{font-family:inherit}
 .jtm .card{background:var(--card);border:1px solid #fff;border-radius:22px;box-shadow:0 18px 44px -30px #2a2a6a88;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -349,7 +350,7 @@
   /* ---------- 화면 ---------- */
   let host = null, root = null, body = null, sel = -1;
   function shell() {
-    host.innerHTML = `<div class="jtm"><div class="top"><h1>보물지도</h1><p class="lead">손에 든 지도를 고르면 상자가 묻힐 수 있는 자리를 실제 지도에 모두 찍어 드려요</p></div>
+    host.innerHTML = `<div class="jtm${EMB ? ' emb' : ''}">${EMB ? '' : '<div class="top"><h1>보물지도</h1><p class="lead">손에 든 지도를 고르면 상자가 묻힐 수 있는 자리를 실제 지도에 모두 찍어 드려요</p></div>'}
       <nav class="seg" aria-label="보물지도 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${t}</button>`).join('')}</nav>
       <div class="bd"></div>
       <p class="cr">FINAL FANTASY XIV 의 아이템 이름 · 아이콘 · 지도 등 게임 이미지와 데이터의 저작권은 SQUARE ENIX 에 있어요. © SQUARE ENIX CO., LTD. All Rights Reserved.</p>
@@ -623,8 +624,9 @@
   // 권한이 바뀌면(auth.js 가 다시 확인) 숨긴 탭에 있지 않게
   addEventListener('jam:auth', () => { if (root && root.isConnected) setTab(F.tab); });
 
-  function mount(el) {
-    addCss();
+  let EMB = false;
+  function mount(el, opt) {
+    addCss(); const emb = !!(opt && opt.emb); if (emb !== EMB) { EMB = emb; root = null; }
     const ft = fixT(F.tab); if (ft !== F.tab && TABS.some(x => x[0] === ft)) { if (root && root.isConnected && host === el) setTab(ft); else F.tab = ft; }
     if (host !== el || !root || !root.isConnected) { host = el; shell(); }
     draw(false);

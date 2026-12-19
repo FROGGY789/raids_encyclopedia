@@ -1,5 +1,4 @@
-/* 🛒 부대 장사 (함께 팔기) — 잠수함 페이지 위 「🛒 부대 장사」 스위치가 mount (예전 장터 「🏠 우리 부대」 탭)
- * 장터에서는 init 만 불러 시세 검색 「🏠 내가 파는 템」 버튼 · 부대원 판매 배지를 붙임.
+/* 장터 · 🏠 우리 부대 (함께 팔기)
  * 관리자가 묶은 부대원끼리 「누가 무엇을 팔고 있는지」 서로 보여 줌 (겹치는 장사 피하기).
  * - 각자 설정에서 집사 이름 + 서버만 적으면 됨. 매물은 거래소 매물 목록에서 자동으로 찾음.
  * - 찾아보는 템 = 부대원 모두의 ⭐ 즐겨찾기 · 📈 트래킹 · 🛒 장바구니 템 (각자 목록을 계정 서버에 올려 둠).
@@ -217,7 +216,7 @@
     if (!host || !host.isConnected) return;
     const my = ++seq;
     if (!on()) {
-      host.innerHTML = `<div class="mkf"><div class="card"><div class="empty">아직 부대에 들어가 있지 않아요.<br>관리자에게 부대에 넣어 달라고 말해 주세요.</div></div></div>`;
+      host.innerHTML = `<div class="mkf"><div class="card"><div class="empty">아직 부대에 들어가 있지 않아요.<br>관리자에게 「장터 · 우리 부대」에 넣어 달라고 말해 주세요.</div></div></div>`;
       return;
     }
     const F = st.fc, members = F.members || [];

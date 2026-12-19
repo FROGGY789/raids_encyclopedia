@@ -109,7 +109,7 @@
   const isAdmin = () => ready() && !!(st.me.user.owner || can('admin.users') !== 'h');
   const canAdminWrite = () => ready() && !!(st.me.user.owner || can('admin.users') === 'w');
   const myNick = () => (st.me && st.me.user && st.me.user.nick) || '';
-  const RV_ORDER = ['squad', 'logs', 'dash', 'board'], MK_ORDER = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'set'];
+  const RV_ORDER = ['squad', 'logs', 'dash', 'board'], MK_ORDER = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'fc', 'set'];
   // 채집 도우미 탭 → 권한 칸 (지금 · 곧 / 전체 목록 / 즐겨찾기는 한 칸)
   const GT_ORDER = ['now', 'all', 'log', 'fav', 'crystal', 'ocean'], GT_K = { now: 'gath.timed', all: 'gath.timed', fav: 'gath.timed', alarm: 'gath.alarm', log: 'gath.fish', crystal: 'gath.crystal', ocean: 'gath.ocean' };
   // 보물지도 탭 → 권한 칸
@@ -164,7 +164,7 @@
     ['review', '.jh-card[data-go="review"],.jnav button[data-go="review"]'],
     ['market', '.jh-card[data-go="market"],.jnav button[data-go="market"]'],
     ['gath', '.jh-card[data-go="gath"],.jnav button[data-go="gath"]'],
-    ['tmap', '.jh-card[data-go="tmap"],.jnav button[data-go="tmap"]'],
+    ['tmap', '.jh-card[data-go="tmap"],.jnav button[data-go="tmap"],.jgt .seg [data-tab="tmap"]'],
     ['ach', '.jh-card[data-go="ach"],.jnav button[data-go="ach"]'],
     ['book', '.jh-card[data-go="book"],.jnav button[data-go="book"]'], ['book.sslog', '.jbk .seg [data-bt="sslog"]'],
     ['book.hunt', '.jbk .seg [data-bt="hunt"]'],
@@ -175,7 +175,6 @@
     ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.dd', '.jfd [data-ft="dd"]'],
     ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.bis', '.jgr .bisurl'],
     ['sub.route', '.jsb .seg [data-tab="route"]'], ['sub.alarm', '.jsb [data-a="al"]'],
-    ['market.fc', '.jsb .fcsw [data-mode="fc"]'], // 🛒 부대 장사 (예전 장터 「🏠 우리 부대」 탭 → 잠수함 페이지 위 스위치로 옮김)
     ['notes.3d', 'button[title*="3D"],button[data-jtip*="3D"]'],
     ['review.logs', 'dialog.rv .tabs [data-t="logs"]'], ['review.squad', 'dialog.rv .tabs [data-t="squad"]'],
     ['review.dash', 'dialog.rv .tabs [data-t="dash"]'], ['review.board', 'dialog.rv .tabs [data-t="board"]'],
@@ -189,7 +188,7 @@
     ['squad.edit', '.af-re,.af-cmp,.jrp .oldre'], // 판 다시 해석 · FFLogs 숫자 맞춰 보기: 기록을 고쳐 저장하는 주인 도구
     ['market.price', '.jmk .seg [data-tab="price"]'], ['market.craft', '.jmk .seg [data-tab="craft"]'], ['market.gather', '.jmk .seg [data-tab="gather"]'],
     ['market.exchange', '.jmk .seg [data-tab="exchange"]'], ['market.track', '.jmk .seg [data-tab="track"]'],
-    ['market.favcart', '.jmk .seg [data-tab="fav"],.jmk .seg [data-tab="cart"]'], ['market.set', '.jmk .seg [data-tab="set"]'],
+    ['market.favcart', '.jmk .seg [data-tab="fav"],.jmk .seg [data-tab="cart"]'], ['market.set', '.jmk .seg [data-tab="set"]'], ['market.fc', '.jmk .seg [data-tab="fc"]'],
     // 채집 도우미 탭 (.jgt 안만 · 장터 .jmk 탭과 이름이 겹쳐요)
     ['gath.timed', '.jgt .seg [data-tab="now"],.jgt .seg [data-tab="all"],.jgt .seg [data-tab="fav"]'], ['gath.alarm', '.jbell'],
     ['gath.fish', '.jgt .seg [data-tab="log"],.jgo .odx'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'], ['gath.ocean', '.jgt .seg [data-tab="ocean"],.jgt .seg .osub'], ['gath.oach', '.jgt .seg [data-osub="ach"]'],
