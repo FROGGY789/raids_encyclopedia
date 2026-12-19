@@ -49,7 +49,7 @@
   const nz = s => String(s || '').replace(/\s*\(나\)\s*$/, '').trim().normalize('NFC').toLowerCase();
   const RANK = { h: 0, v: 1, w: 2 }, MAXV = a => a.reduce((m, x) => (RANK[x] > RANK[m] ? x : m), 'h');
   const groupOf = k => k.startsWith('fight.') ? 'review' : k === 'squad.edit' ? 'admin' : k.split('.')[0];
-  const SOFT = ['gath', 'tmap', 'ach', 'book', 'mob', 'sub', 'quest']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
+  const SOFT = ['gath', 'tmap', 'ach', 'book', 'mob', 'sub', 'quest', 'gear']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
   const ALIAS = { logs: 'review.logs', squad: 'review.squad', dash: 'review.dash', board: 'review.board', live: 'review.live', share: 'review.share',
     price: 'market.price', craft: 'market.craft', gather: 'market.gather', exchange: 'market.exchange', track: 'market.track', fav: 'market.favcart', cart: 'market.favcart',
     party: 'fight.basic', coach: 'fight.basic', fb: 'fight.fb', prog: 'fight.prog', tl: 'fight.timeline', rp: 'fight.timeline', tutor: 'fight.tutor' };
@@ -65,7 +65,7 @@
     const kids = Object.keys(P).filter(x => groupOf(x) === k);
     if (kids.length) return MAXV(kids.map(x => P[x]));
     // 새로 생긴 묶음(채집 도우미 · 보물지도): 계정 서버가 아직 예전 코드라 칸이 아예 없으면 지금처럼 보이게
-    const g = groupOf(k); if (SOFT.includes(g) && !Object.keys(P).some(x => groupOf(x) === g)) return 'v';
+    const g = groupOf(k); if (SOFT.includes(g) && !Object.keys(P).some(x => groupOf(x) === g)) return k === 'gear.calc' ? 'w' : 'v'; // 장비 계산표는 워커 전에도 편집 가능 (저장은 이 브라우저)
     return 'h';
   }
   /* ---------- 공대 · 점수 보기 ----------
@@ -171,6 +171,7 @@
     ['mob.find', '.jmb .seg [data-mt="find"]'], ['mob.zone', '.jmb .seg [data-mt="zone"]'], ['mob.hunt', '.jmb .seg [data-mt="hunt"]'],
     ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
     ['quest', '.jh-card[data-go="quest"],.jnav button[data-go="quest"]'], ['quest.relic', '.jqs [data-qt="relic"]'],
+    ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.bis', '.jgr .bisurl'],
     ['sub.route', '.jsb .out .rts,.jsb .out .ohd'], ['sub.alarm', '.jsb [data-a="al"]'],
     ['notes.3d', 'button[title*="3D"],button[data-jtip*="3D"]'],
     ['review.logs', 'dialog.rv .tabs [data-t="logs"]'], ['review.squad', 'dialog.rv .tabs [data-t="squad"]'],
@@ -197,6 +198,7 @@
     ['market.set', '.jmk .sets input,.jmk .sets select,.jmk .sets button,.jmk .sets [data-mini] button', 'w'],
     ['market.favcart', '[data-fav]:not(.jgt [data-fav]),[data-favit],[data-favr],[data-favn],[data-favi],[data-favadd],[data-favc],.jmk .addbar button', 'w'],
     ['review.board', '#sim-root .save,#sim-root .saveas,#sim-root .rm', 'w'],
+    ['gear.calc', '.jgr .ed', 'w'],
     ['review.squad', 'dialog.rv .memsv', 'w']
   ];
   const SEL_ALL = RULES.map(r => r[1]).concat('[data-tab="tutor"]', '.adm-fab').join(',');
@@ -973,7 +975,9 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     // 도감 체크 (본인 것만 · 권한 gath.sync)
     gathGet: () => api('GET', '/api/gath'), gathSave: d => api('PUT', '/api/gath', d),
     // 퀘스트 진행 (본인 것만 · 권한 quest.sync)
-    questGet: () => api('GET', '/api/quest'), questSave: d => api('PUT', '/api/quest', d)
+    questGet: () => api('GET', '/api/quest'), questSave: d => api('PUT', '/api/quest', d),
+    // 장비 (본인 것만 · 권한 gear.save)
+    gearGet: () => api('GET', '/api/gear'), gearSave: d => api('PUT', '/api/gear', d)
   };
   function boot() {
     addCss();

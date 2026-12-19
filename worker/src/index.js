@@ -19,7 +19,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -88,6 +88,12 @@ export const PERMS = [
   { k: 'quest', g: 1, t: '퀘스트' },
   { k: 'quest.relic', p: 'quest', t: '고대무기', d: ['v', 'v', 'v'] },
   { k: 'quest.sync', p: 'quest', t: '퀘스트 진행 계정에 저장', d: ['w', 'w', 'w'] },
+  // 장비 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 내 세트는 prefs.gm (본인 것만 · /api/me 에는 안 실음)
+  { k: 'gear', g: 1, t: '장비' },
+  { k: 'gear.calc', p: 'gear', t: '계산표 편집 (내 장비 넣기)', d: ['w', 'w', 'w'] },
+  { k: 'gear.bis', p: 'gear', t: 'BiS 주소로 불러오기', d: ['w', 'w', 'w'] },
+  { k: 'gear.save', p: 'gear', t: '내 장비 계정에 저장', d: ['w', 'w', 'w'] },
+
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
 ];
@@ -175,6 +181,54 @@ function cleanOverrides(m) { const o = {}; if (m && typeof m === 'object') LEAVE
 const matrix = async env => cleanMatrix(await getSetting(env, 'roles2'));
 const scopes = async env => cleanScopes(await getSetting(env, 'scopes2'));
 const parseJ = (s, d) => { try { const v = JSON.parse(s || ''); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } };
+const GEAR_JOBS = ['PLD', 'WAR', 'DRK', 'GNB', 'WHM', 'SCH', 'AST', 'SGE', 'MNK', 'DRG', 'NIN', 'SAM', 'RPR', 'VPR', 'BRD', 'MCH', 'DNC', 'BLM', 'SMN', 'RDM', 'PCT'];
+const GEAR_SLOTS = ['wp', 'oh', 'hd', 'bd', 'hn', 'lg', 'ft', 'ea', 'nk', 'wr', 'r1', 'r2'];
+const GEAR_RS = ['crt', 'dh', 'det', 'sks', 'sps', 'ten', 'pie'];
+const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+// 들어온 세트를 검사하면서 아는 칸만 새로 만듦 (모르는 키는 버림) — 이상하면 null
+function cleanGear(j) {
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+  const my = {};
+  const src = j.my && typeof j.my === 'object' && !Array.isArray(j.my) ? j.my : {};
+  const keys = Object.keys(src); if (keys.length > GEAR_JOBS.length) return null;
+  for (const a of keys) {
+    if (!GEAR_JOBS.includes(a)) return null;
+    const s = src[a]; if (!s || typeof s !== 'object') return null;
+    const it = {}, si = s.it && typeof s.it === 'object' ? s.it : {};
+    for (const sl of Object.keys(si)) {
+      if (!GEAR_SLOTS.includes(sl)) return null;
+      const e = si[sl]; if (!e || !isInt(e.i, 1, 99999999)) return null;
+      const m = Array.isArray(e.m) ? e.m : [];
+      if (m.length > 5 || !m.every(c => typeof c === 'string' && /^(crt|dh|det|sks|sps|ten|pie)(9|1[0-2])$/.test(c))) return null;
+      const o = { i: e.i, m };
+      if (e.rs != null) { if (typeof e.rs !== 'object') return null; o.rs = {}; for (const k of Object.keys(e.rs)) { if (!GEAR_RS.includes(k) || !isInt(e.rs[k], 0, 2000)) return null; o.rs[k] = e.rs[k]; } }
+      it[sl] = o;
+    }
+    if (s.f != null && !isInt(s.f, 0, 99999999)) return null;
+    my[a] = { it, f: s.f || 0 };
+  }
+  const read = Array.isArray(j.read) ? j.read : [];
+  if (read.length > 10 || !read.every(n => isInt(n, 1, 10))) return null;
+  return { my, read: [...new Set(read)] };
+}
+// BiS 주소 → 받아 올 원본 주소 (허용한 곳만). 화면에는 사이트 이름을 쓰지 않음
+function bisTarget(raw) {
+  let u; try { u = new URL(String(raw || '')); } catch (e) { return null; }
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
+  const h = u.hostname.toLowerCase(), uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  // ① 장비 계획 사이트 공유 링크: https://xivgear.app/?page=sl|<uuid>  또는  ?page=bis|<job>|<name>
+  if (h === 'xivgear.app' || h === 'www.xivgear.app') {
+    const pg = decodeURIComponent(u.searchParams.get('page') || ''), p = pg.split('|');
+    if (p[0] === 'sl' && uuid.test(p[1] || '')) return { kind: 'xg', url: 'https://storage.xivgear.app/shortlink/' + p[1].toLowerCase() };
+    if (p[0] === 'bis' && /^[a-z]{3}$/i.test(p[1] || '') && /^[a-z0-9_\-]{1,40}$/i.test(p[2] || '')) return { kind: 'xg', url: `https://staticbis.xivgear.app/${p[1].toLowerCase()}/${p[2]}.json` };
+    return null;
+  }
+  if (h === 'storage.xivgear.app') { const m = u.pathname.match(/^\/shortlink\/([0-9a-f-]{36})$/i); if (m && uuid.test(m[1])) return { kind: 'xg', url: 'https://storage.xivgear.app/shortlink/' + m[1].toLowerCase() }; return null; }
+  if (h === 'staticbis.xivgear.app') { if (/^\/[a-z]{3}\/[a-z0-9_\-]{1,40}\.json$/i.test(u.pathname)) return { kind: 'xg', url: 'https://staticbis.xivgear.app' + u.pathname }; return null; }
+  // ② 세트 공유 사이트: https://etro.gg/gearset/<uuid>
+  if (h === 'etro.gg' || h === 'www.etro.gg') { const m = u.pathname.match(/^\/gearset\/([0-9a-f-]{36})\/?$/i); if (m && uuid.test(m[1])) return { kind: 'etro', url: `https://etro.gg/api/gearsets/${m[1].toLowerCase()}/` }; return null; }
+  return null;
+}
 
 /* 공대 소속 {공대id: 'member'|'lead'} — 모르는 값 · 이상한 id 는 버림 */
 const GID = /^[A-Za-z0-9_-]{1,40}$/;
@@ -448,6 +502,46 @@ const routes = {
     p.qr = j.r; p.qm = j.m || ''; p.qt = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.qt };
+  },
+  /* 장비 (본인 것만 · 권한 gear.save = 쓰기) — my: 직업별 내 세트 · read: 읽은 강 · t: 저장한 때 */
+  'GET /api/gear': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['gear.save'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {});
+    return { my: parseJ(p.gm, {}), read: Array.isArray(p.gr) ? p.gr : [], t: p.gmt || 0 };
+  },
+  'PUT /api/gear': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['gear.save'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const len = +(req.headers.get('content-length') || 0); if (len > 65536) throw new HttpError(413, 'too_big', '장비 기록이 너무 커요');
+    const txt = await req.text(); if (txt.length > 65536) throw new HttpError(413, 'too_big', '장비 기록이 너무 커요');
+    let j; try { j = JSON.parse(txt); } catch (e) { throw new HttpError(400, 'bad_input', '장비 기록 모양이 이상해요'); }
+    const c = cleanGear(j); if (!c) throw new HttpError(400, 'bad_input', '장비 기록 모양이 이상해요');
+    const gm = JSON.stringify(c.my); if (gm.length > 60000) throw new HttpError(413, 'too_big', '장비 기록이 너무 커요');
+    const p = parseJ(u.prefs, {}); p.gm = gm; p.gr = c.read; p.gmt = Date.now();
+    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    return { t: p.gmt };
+  },
+  /* BiS 주소 불러오기 (권한 gear.bis = 쓰기) — 허용한 곳만 · 6시간 캐시 · 512KB 까지 · 사람마다 시간당 30번 */
+  'GET /api/gear/bis': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['gear.bis'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const T = bisTarget(new URL(req.url).searchParams.get('u'));
+    if (!T) throw new HttpError(400, 'bad_input', '불러올 수 없는 주소예요');
+    const rk = 'gb:' + u.id; if (await limited(env, [[rk, 30]])) throw new HttpError(429, 'slow', '잠시 뒤에 다시 해 주세요');
+    await bump(env, rk, 3600);
+    const cache = caches.default, ck = new Request('https://gear-bis.cache/' + encodeURIComponent(T.url));
+    let r = await cache.match(ck);
+    if (!r) {
+      let up; try { up = await fetch(T.url, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' }, redirect: 'error', cf: { cacheTtl: 21600 } }); } catch (e) { throw new HttpError(502, 'upstream', '지금은 불러올 수 없어요'); }
+      if (!up.ok) throw new HttpError(502, 'upstream', '지금은 불러올 수 없어요');
+      const ln = +(up.headers.get('content-length') || 0); if (ln > 524288) throw new HttpError(502, 'too_big', '세트가 너무 커요');
+      const buf = await up.arrayBuffer(); if (buf.byteLength > 524288) throw new HttpError(502, 'too_big', '세트가 너무 커요');
+      let data; try { data = JSON.parse(new TextDecoder().decode(buf)); } catch (e) { throw new HttpError(502, 'upstream', '지금은 불러올 수 없어요'); }
+      r = new Response(JSON.stringify({ kind: T.kind, data }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=21600' } });
+      await cache.put(ck, r.clone());
+    }
+    return await r.json(); // 라우터가 json() 으로 감싸 CORS 머리를 붙임
   },
   /* 내 부대 · 부대원 집사 (같은 부대원만 봄) */
   'GET /api/fc': async (env, req) => {
