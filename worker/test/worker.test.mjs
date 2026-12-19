@@ -248,6 +248,22 @@ let MT = li.j.token;
   const mine = await call('GET', '/api/fc', null, OT);
   ok(mine.s === 200 && mine.j.fc.name === '모그모그 상단' && mine.j.fc.members.some(m => m.me && m.ret[0].n === '로즈마리'), '내 부대 · 부대원 집사 보기');
   if (MT) { const no = await call('PUT', '/api/admin/fcs', { fcs: [] }, MT); ok(no.s === 403, '관리 권한 없으면 부대 못 바꿈'); }
+  // 부대 잠수함 4척 (같은 부대끼리 한 벌)
+  const FL = { subs: [{ n: '첫째\u0007<b>', rk: 85, pt: [1, 2, 3, 4] }, { n: '', rk: 1, pt: [5, 6, 7, 8] }], sel: 1 };
+  const e0 = await call('GET', '/api/fcsub', null, OT);
+  ok(e0.s === 200 && e0.j.fc.name === '모그모그 상단' && e0.j.d === null, '부대 잠수함: 아직 없으면 d 없음');
+  const p1 = await call('PUT', '/api/fcsub', { d: FL }, OT);
+  ok(p1.s === 200 && p1.j.d.subs[0].n === '첫째b' && p1.j.by === '주인장' && p1.j.d.sel === 1, '부대 잠수함 저장: 제어 문자 · 꺾쇠 거름 · 마지막 수정한 사람');
+  const g1 = await call('GET', '/api/fcsub', null, OT);
+  ok(g1.j.d.subs.length === 2 && g1.j.d.subs[1].rk === 1, '부대 잠수함 읽기');
+  for (const [d, m] of [[{ subs: FL.subs, sel: 4 }, '고른 칸 4'], [{ subs: [FL.subs[0], FL.subs[0], FL.subs[0], FL.subs[0], FL.subs[0]], sel: 0 }, '5척'], [{ subs: [{ n: 'a', rk: 1000, pt: [1, 2, 3, 4] }], sel: 0 }, '랭크 1000'], [{ subs: [{ n: 'a', rk: 1, pt: [1, 2, 3] }], sel: 0 }, '부품 3칸'], [{ subs: [{ n: 'a', rk: 1, pt: [1, 2, 3, 4], x: 1 }], sel: 0 }, '모르는 칸'], [{ subs: FL.subs, sel: 0, z: 1 }, '모르는 칸(위)'], [{ subs: [{ n: 'a'.repeat(41), rk: 1, pt: [1, 2, 3, 4] }], sel: 0 }, '긴 이름']]) {
+    const r = await call('PUT', '/api/fcsub', { d }, OT); ok(r.s === 400, '부대 잠수함 거절: ' + m); }
+  ok((await call('PUT', '/api/fcsub', { d: FL, x: 1 }, OT)).s === 400, '부대 잠수함 거절: 몸통에 모르는 칸');
+  if (MT) { const none2 = await call('GET', '/api/fcsub', null, MT); ok(none2.s === 200 ? none2.j.fc === null : none2.s === 403, '부대 밖 · 권한 없음이면 부대 잠수함 없음'); }
+  { const sb = await call('PUT', '/api/sub', { d: { v: 2, rk: 1, xp: 0, cy: 24, dep: 0, goal: 'lv', off: [], f: FL } }, OT);
+    ok(sb.s === 200, '내 계정 잠수함: 4척(f)도 저장');
+    const sb2 = await call('GET', '/api/sub', null, OT); ok(sb2.j.d.f.subs[0].n === '첫째b', '내 계정 잠수함: 4척 읽기 (거른 이름)');
+    ok((await call('PUT', '/api/sub', { d: { v: 2, rk: 1, xp: 0, cy: 24, dep: 0, goal: 'lv', off: [], f: { subs: [], sel: 0 } } }, OT)).s === 400, '내 계정 잠수함: 이상한 4척 거절'); }
   await call('PUT', '/api/admin/fcs', { fcs: [] }, OT); }
 
 // 예전 D1 (squads 칸 없음 · visitor/member/staff) → 옮기기 SQL

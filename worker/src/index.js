@@ -86,6 +86,8 @@ export const PERMS = [
   { k: 'sub.route', p: 'sub', t: '루트 추천', d: ['v', 'v', 'v'] },
   { k: 'sub.alarm', p: 'sub', t: '귀환 알람', d: ['v', 'v', 'v'] },
   { k: 'sub.sync', p: 'sub', t: '계정에 저장', d: ['w', 'w', 'w'] },
+  // 부대 잠수함 4척 (이름 · 랭크 · 부품) — 같은 부대 사람끼리 한 벌을 같이 봄 · 'v' 보기 · 'w' 고치기 (settings 'fcsub:<부대 id>')
+  { k: 'sub.fc', p: 'sub', t: '부대 잠수함 같이 쓰기', d: ['v', 'w', 'w'] },
   // 퀘스트 (2027-01 추가) — 고대무기 진행 · 계정 저장은 quest.sync
   { k: 'quest', g: 1, t: '퀘스트' },
   { k: 'quest.relic', p: 'quest', t: '고대무기', d: ['v', 'v', 'v'] },
@@ -96,7 +98,7 @@ export const PERMS = [
   { k: 'field.dd', p: 'field', t: '딥던전', d: ['v', 'v', 'v'] },
   { k: 'field.sync', p: 'field', t: '계정에 저장', d: ['w', 'w', 'w'] },
   // 장비 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 내 세트는 prefs.gm (본인 것만 · /api/me 에는 안 실음)
-  { k: 'gear', g: 1, t: '장비' },
+  { k: 'gear', g: 1, t: '직업' },
   { k: 'gear.calc', p: 'gear', t: '계산표 편집 (내 장비 넣기)', d: ['w', 'w', 'w'] },
   { k: 'gear.bis', p: 'gear', t: 'BiS 주소로 불러오기', d: ['w', 'w', 'w'] },
   { k: 'gear.save', p: 'gear', t: '내 장비 계정에 저장', d: ['w', 'w', 'w'] },
@@ -286,6 +288,23 @@ function cleanFcs(a) {
   return out;
 }
 const fcsOf = async env => cleanFcs(await getSetting(env, FCS_K));
+/* 잠수함 4척 { subs: [{ n: 이름, rk: 랭크, pt: [부품 4] }], sel: 고른 칸 } — 모양이 조금이라도 다르면 null (모르는 칸 · 큰 값 · 이상한 글자) */
+function cleanFleet(d) {
+  const obj = o => o && typeof o === 'object' && !Array.isArray(o);
+  const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+  if (!obj(d) || Object.keys(d).some(k => k !== 'subs' && k !== 'sel')) return null;
+  if (!Array.isArray(d.subs) || d.subs.length < 1 || d.subs.length > 4 || !int(d.sel, 0, 3)) return null;
+  const subs = [];
+  for (const s of d.subs) {
+    if (!obj(s) || Object.keys(s).some(k => !['n', 'rk', 'pt'].includes(k))) return null;
+    if (typeof s.n !== 'string' || s.n.length > 40) return null;
+    const n = s.n.replace(/[\u0000-\u001f\u007f-\u009f<>]/g, '').trim().slice(0, 20);
+    if (!int(s.rk, 0, 999) || !Array.isArray(s.pt) || s.pt.length !== 4 || !s.pt.every(x => int(x, 0, 1e6))) return null;
+    subs.push({ n, rk: s.rk, pt: s.pt.slice() });
+  }
+  return { subs, sel: d.sel };
+}
+const FCSUB_K = id => 'fcsub:' + id;
 const cleanItems = a => [...new Set((Array.isArray(a) ? a : []).map(x => +x).filter(x => Number.isInteger(x) && x > 0 && x < 1e8))].slice(0, 300);
 function cleanRet(a) {
   const seen = new Set(), out = [];
@@ -521,8 +540,10 @@ const routes = {
     const j = await body(req), d = j && j.d, p = parseJ(u.prefs, {});
     const bad = () => { throw new HttpError(400, 'bad_input', '잠수함 기록 모양이 이상해요'); };
     if (!d || typeof d !== 'object' || Array.isArray(d)) bad();
-    const KEYS = ['v', 'rk', 'xp', 'pt', 'cy', 'goal', 'dep', 'off', 'tgt', 'sel', 'al', 'open'];
+    const KEYS = ['v', 'rk', 'xp', 'pt', 'cy', 'goal', 'dep', 'off', 'tgt', 'sel', 'al', 'open', 'f'];
     if (Object.keys(d).some(k => !KEYS.includes(k))) bad();
+    if (d.f !== undefined && !cleanFleet(d.f)) bad(); // 잠수함 4척 (부대가 없을 때 내 계정에)
+    if (d.f !== undefined) d.f = cleanFleet(d.f);
     const n = (x, mx) => typeof x === 'number' && isFinite(x) && x >= 0 && x <= mx;
     const sh = x => x === null || x === undefined || (typeof x === 'string' && x.length <= 40 && /^[0-9a-zA-Z_.:|-]*$/.test(x));
     if (!n(d.v, 9) || !n(d.rk, 999) || !n(d.xp, 1e9) || !n(d.cy, 999) || !n(d.dep, 4e12)) bad();
@@ -535,6 +556,29 @@ const routes = {
     p.sb = s; p.sbt = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.sbt };
+  },
+  /* 부대 잠수함 4척 (같은 부대 사람끼리 한 벌 · 권한 sub.fc: 보기 v · 고치기 w) — 부대가 없으면 { fc: null } */
+  'GET /api/fcsub': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (!P['sub.fc'] || P['sub.fc'] === 'h') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const F = (await fcsOf(env)).find(f => f.members.includes(u.id));
+    if (!F) return { fc: null };
+    const s = await getSetting(env, FCSUB_K(F.id)) || {};
+    return { fc: { id: F.id, name: F.name, n: F.members.length }, d: cleanFleet(s.d), t: +s.t || 0, by: typeof s.by === 'string' ? s.by : '', w: P['sub.fc'] === 'w' ? 1 : 0 };
+  },
+  'PUT /api/fcsub': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['sub.fc'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const len = +(req.headers.get('content-length') || 0); if (len > 4096) throw new HttpError(413, 'too_big', '잠수함 기록이 너무 커요');
+    const txt = await req.text(); if (txt.length > 4096) throw new HttpError(413, 'too_big', '잠수함 기록이 너무 커요');
+    let j; try { j = JSON.parse(txt); } catch (e) { j = null; }
+    if (!j || typeof j !== 'object' || Array.isArray(j) || Object.keys(j).some(k => k !== 'd')) throw new HttpError(400, 'bad_input', '잠수함 기록 모양이 이상해요');
+    const d = cleanFleet(j.d); if (!d) throw new HttpError(400, 'bad_input', '잠수함 기록 모양이 이상해요');
+    const F = (await fcsOf(env)).find(f => f.members.includes(u.id));
+    if (!F) return { fc: null };
+    const s = { d, t: Date.now(), by: u.nick };
+    await putSetting(env, FCSUB_K(F.id), s);
+    return { fc: { id: F.id, name: F.name, n: F.members.length }, d, t: s.t, by: s.by, w: 1 };
   },
   /* 퀘스트 진행 (본인 것만 · 권한 quest.sync = 쓰기) — r: 고대무기 '시리즈.직업.단계' · m: 모은 재료 '번호:개수' (36진수 쉼표) · t: 저장한 때 */
   'GET /api/quest': async (env, req) => {

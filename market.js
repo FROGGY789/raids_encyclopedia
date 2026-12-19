@@ -19,12 +19,10 @@
     { k: 'track', t: '📈 재료 트래킹', d: '지켜볼 재료의 14일 가격 이력과 🟢 살 때 · 🟡 보통 · 🔴 기다려 신호, 어느 서버에서 몇 개 사면 제일 싼지.' },
     { k: 'cart', t: '🛒 장바구니', d: '만들 걸 담고 횟수를 바꾸면 예상 수익 합계와 서버별 장보기 목록.' },
     { k: 'fav', t: '⭐ 즐겨찾기', d: '즐겨찾은 완성품 · 채집물 · 교환템을 한곳에서 남는 돈 · 시세 변화 · 재료 상태로.' },
-    { k: 'fc', t: '🏠 우리 부대', d: '같은 부대 사람끼리 누가 무엇을 팔고 있는지 · 내 매물이 최저가인지 · 부대원끼리 겹치는지.' },
     { k: 'set', t: '⚙️ 내 설정' }
   ];
-  // 🏠 우리 부대 탭은 부대에 들어간 사람만 (market-fc.js 가 계정 서버에서 확인)
-  let fcOn = false;
-  const tabVis = t => t.k !== 'fc' || fcOn || tab === 'fc';
+  // 🏠 우리 부대(부대 장사) 화면은 잠수함 페이지 「🛒 부대 장사」로 옮겼어요 — 장터에서는 시세 검색 「내가 파는 템」 버튼 · 부대원 배지만 (market-fc.js)
+  const tabVis = () => true;
   const QUAL = ['NQ', 'HQ', '통합'];
   const css = `
 .jb.jmk-host.in{animation-fill-mode:backwards}
@@ -401,17 +399,11 @@
     autoTour();
     fcInit();
   }
-  // 부대 확인되면 탭 버튼만 끼워 넣음 (화면 전체를 다시 그리지 않음 · 검색 중 입력 안 날아가게)
+  // 부대 정보만 받아 둠 (시세 검색 「🏠 내가 파는 템」 버튼 · 부대원 판매 배지용 · 탭은 없음)
   addEventListener('jam:auth', () => { if (host && host.isConnected) fcInit(); }); // 로그인 정보가 늦게 오면 다시 확인
   function fcInit() {
     if (!(window.JamAuth && window.JamAuth.active && window.JamAuth.ready)) return;
-    loadMod('fc').then(M => M.init(API).then(() => {
-      const v = M.on(); if (v === fcOn) return; fcOn = v;
-      const seg = host && host.querySelector('.seg'), set = seg && seg.querySelector('[data-tab="set"]');
-      if (!seg || (v && seg.querySelector('[data-tab="fc"]'))) return;
-      if (v && set) { set.insertAdjacentHTML('beforebegin', `<button type="button" data-tab="fc">${tabLabel(TABS.find(t => t.k === 'fc'))}</button>`); if (window.JamAuth.apply) window.JamAuth.apply(); }
-      else if (!v && tab !== 'fc') { const b = seg.querySelector('[data-tab="fc"]'); if (b) b.remove(); }
-    })).catch(() => {});
+    loadMod('fc').then(M => M.init(API)).catch(() => {});
   }
   /* ---------- ❓ 사용법 둘러보기 (market-tour.js · 누를 때 · 이 브라우저에서 처음 한 번) ---------- */
   const TOURKEY = 'jamkeon.mkt.tourSeen';
