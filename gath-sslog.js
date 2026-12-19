@@ -123,7 +123,9 @@
     G.late.sort((a, b) => (a[1].w ? a[1].w[0] : 9e15) - (b[1].w ? b[1].w[0] : 9e15)); G.any.sort((a, b) => a[0][2] - b[0][2] || a[0][1] - b[0][1]);
     const H = [['now', '🟢 지금 가능', '창이 닫히기 전에'], ['soon', '⏳ 곧 (30분 안)', '미리 근처로'], ['late', '🕰️ 나중', '알람을 걸어 두면 편해요'], ['any', '♾️ 언제든', '시간·날씨 조건 없음']];
     const out = H.map(([k, t, h]) => G[k].length ? `<section class="sgp"><h3>${t} <span class="scn">${G[k].length}</span><span class="shn">${h}</span></h3>${G[k].map(([e, st]) => card(e, st, now, !!seen[e[0]])).join('')}</section>` : '').join('');
-    return out || '<div class="sem">조건에 맞는 곳이 없어요</div>';
+    if (!out) return '<div class="sem">조건에 맞는 곳이 없어요</div>';
+    const all = L.every(e => seen[e[0]]);
+    return `<div class="sall"><button type="button" class="sck${all ? ' son' : ''}" data-ssall aria-pressed="${all}" aria-label="지금 보이는 ${L.length}곳 ${all ? '모두 지우기' : '모두 봤어요'}">${all ? '✓' : ''}</button><span class="sallt" data-ssall>전체 체크</span><span class="sallc">지금 보이는 ${L.length}곳</span></div>` + out;
   }
   function timeline(now) {
     const H = 60 * MIN, B = 12, bw = H / B, cnt = new Array(B).fill(0), seen = seenMap();
@@ -177,7 +179,8 @@
     const t = ev.target;
     const x = t.closest('[data-ssx]'); if (x) { S.exp = +x.dataset.ssx; saveS(); draw(false); return; }
     if (t.closest('[data-ssu]')) { S.und = !S.und; saveS(); draw(false); return; }
-    const ck = t.closest('[data-ssck]'); if (ck) { const id = +ck.dataset.ssck, on = !seenMap()[id]; setSeen(id, on); say(on ? '봤어요로 표시했어요' : '표시를 지웠어요'); const y = host.scrollTop; draw(false); host.scrollTop = y; return; }
+    if (t.closest('[data-ssall]')) { const seen = seenMap(), q = S.q.trim(); const L = D.E.filter(e => (S.exp < 0 || e[2] === S.exp) && (!S.und || !seen[e[0]]) && (!q || (e[3] + ' ' + D.Z[e[4]].ko + ' ' + e[10]).includes(q))); const on = !L.every(e => seen[e[0]]); L.forEach(e => { if (!!seen[e[0]] !== on) setSeen(e[0], on); }); const y = host.scrollTop; draw(false); host.scrollTop = y; return; }
+    const ck = t.closest('[data-ssck]'); if (ck) { const id = +ck.dataset.ssck, on = !seenMap()[id]; setSeen(id, on); const y = host.scrollTop; draw(false); host.scrollTop = y; return; }
     const al = t.closest('[data-ssal]'); if (al) { toggleAlarm(+al.dataset.ssal); const y = host.scrollTop; draw(false); host.scrollTop = y; return; }
     const op = t.closest('[data-ssop]'); if (op) { const id = +op.dataset.ssop; S.open = S.open === id ? 0 : id; drawList(); const c = body.querySelector(`.sc[data-sid="${id}"]`); if (c && S.open && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   }
@@ -208,6 +211,7 @@
 .jss .scn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:20px;min-width:22px;padding:1.5px 7px 0;border-radius:999px;font-size:11.5px;font-weight:800;line-height:1;background:#f1eff8;color:var(--sub)}
 .jss .sc{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;overflow:hidden}.jss .sc.sdn{background:var(--okb)}.jss .sc.sop{box-shadow:0 4px 14px rgba(60,40,140,.12)}
 .jss .srw{display:grid;grid-template-columns:26px 64px minmax(150px,1.2fr) minmax(0,1.5fr) auto 30px;gap:10px;align-items:center;padding:9px 12px}
+.jss .sall{display:flex;align-items:center;gap:10px;padding:4px 14px 10px;white-space:nowrap}.jss .sallt{font-size:13.5px;font-weight:800;cursor:pointer}.jss .sallc{font-size:12px;color:var(--sub)}
 .jss .sck{width:24px;height:24px;border-radius:7px;border:1.5px solid #cfc9e4;background:#fff;color:#fff;font-weight:900;font-size:13px;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;line-height:1}.jss .sck.son{background:var(--ok);border-color:var(--ok)}
 .jss .sno{font-size:11.5px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
 .jss .snm{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}.jss .snm b{font-size:14px;white-space:nowrap;word-break:keep-all}.jss .snm .szn{font-size:12px;color:var(--sub);white-space:nowrap}.jss .snm:hover b{color:var(--pri)}
