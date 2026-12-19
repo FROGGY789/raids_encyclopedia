@@ -239,7 +239,7 @@ html.jh-pad body{padding-top:0}
     ach: badge('a', `<path d="M42 30 L78 30 L78 52 C 78 64, 70 72, 60 72 C 50 72, 42 64, 42 52Z"/><path d="M42 36 L32 36 C 32 48, 36 54, 44 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M78 36 L88 36 C 88 48, 84 54, 76 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><rect x="55" y="71" width="10" height="11"/><rect x="44" y="82" width="32" height="8" rx="2"/><path d="M60 38 l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5-3.4 -6.5 3.4 1.3-7.2 -5.2-5 7.2-1z" fill="#ffd64a"/>`)
   };
   // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S3 = Shift+1~3)
-  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['tmap', '보물지도'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '장비'], ['field', '특수필드']];
+  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['tmap', '보물지도'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드']];
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2'];
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
@@ -250,9 +250,9 @@ html.jh-pad body{padding-top:0}
     { k: 'ach', no: '06', t: '업적', d: '모든 업적을 항목별로. 달성 비율 · 태그 검색 · 어디서 하는지.', to: '#f6f5f8' },
     { k: 'book', no: '07', t: '수첩', d: '탐험수첩 — 언제 어디서 볼 수 있는지, 본 곳 체크와 알람.', to: '#f6f5f8' },
     { k: 'mob', no: '08', t: '마물사전', d: '마물 이름으로 위치 찾기 · 지역별 A·B급 출현 지점 · S급 소환 조건.', to: '#f6f5f8' },
-    { k: 'sub', no: '09', t: '잠수함', d: '랭크 · 부품 · 접속 주기로 레벨업 · 돈벌이 · 아이템 루트 추천과 귀환 알람.', to: '#f6f5f8' },
+    { k: 'sub', no: '09', t: '잠수함', d: '부대 잠수함 4척을 넣으면 해역 정보 · 돈벌이 · 레벨업 · 아이템 루트와 시세. 부대 장사도 여기서.', to: '#f6f5f8' },
     { k: 'quest', no: '10', t: '퀘스트', d: '고대무기 단계 · 재료 얻는 곳 · 교환처. 직업별 진행 체크.', to: '#f6f5f8' },
-    { k: 'gear', no: '11', t: '장비', d: '내 장비와 BiS 비교 · 능력치 계산 · 장비 맞추기 10강.', to: '#f6f5f8' },
+    { k: 'gear', no: '11', t: '직업', d: '내 장비와 BiS 비교 · 능력치 계산 · 장비 맞추기 10강.', to: '#f6f5f8' },
     { k: 'field', no: '12', t: '특수필드', d: '딥던전 · 에우레카 — 지도 · 마물 · 날씨', to: '#f6f5f8' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
@@ -338,7 +338,7 @@ html.jh-pad body{padding-top:0}
   }
   function hideSub() { if (sub) { sub.hidden = true; if (window.JamSub) window.JamSub.unmount(); } }
   // 퀘스트 · 장비 · 특수필드도 처음 누를 때만 받음 (quest.js · gear.js · field.js — mount(el)/unmount() 구조)
-  const XP = { quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '장비' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' } };
+  const XP = { quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '직업' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' } };
   function loadX(k) { const x = XP[k];
     if (window[x.g]) return Promise.resolve(window[x.g]);
     return x.p || (x.p = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './' + x.f + '?v=' + VER; s.onload = () => ok(window[x.g]); s.onerror = () => { x.p = null; no(new Error(x.t + ' 코드를 못 받았어요')); }; document.head.appendChild(s); })); }
@@ -398,7 +398,7 @@ html.jh-pad body{padding-top:0}
     if (k === 'tmap') return '보물지도 상자 위치';
     if (k === 'book') return '탐험수첩';
     if (k === 'mob') return '마물 검색 · S급 소환 · 돌발';
-    if (k === 'sub') return '루트 추천 · 귀환 알람';
+    if (k === 'sub') return '해역 · 루트 · 시세';
     if (k === 'quest') return '고대무기 · 재료 · 교환처';
     if (k === 'gear') return '능력치 계산 · BiS 비교';
     if (k === 'field') return '에우레카 지도 · 마물 · 날씨';

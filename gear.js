@@ -214,7 +214,7 @@
   /* ---------- 큰 틀 ---------- */
   function shell() {
     const tabs = TABS.map(([k, e, t]) => `<button type="button" data-gt="${k}" class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}"><span>${e}</span>${t}</button>`).join('');
-    return `<div class="jgr"><div class="hd"><div><h1>장비</h1><p>내 장비를 BiS(가장 좋은 조합)와 견주어, 무엇부터 바꾸면 좋은지 알려 드립니다.</p></div><div class="hr"><span class="sv pl"><i class="em">💾</i>이 브라우저에만 저장</span></div></div>
+    return `<div class="jgr"><div class="hd"><div><h1>직업</h1><p>내 장비를 BiS(가장 좋은 조합)와 견주어, 무엇부터 바꾸면 좋은지 알려 드립니다.</p></div><div class="hr"><span class="sv pl"><i class="em">💾</i>이 브라우저에만 저장</span></div></div>
       <div class="seg" role="tablist">${tabs}</div><div class="bd"></div><div class="toast" role="status"></div><div class="dlgw"></div></div>`;
   }
   function draw() {

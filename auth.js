@@ -62,6 +62,7 @@
     if (k === 'gath.ocean' && 'gath.crystal' in P) return P['gath.crystal']; // 워커를 다시 올리기 전에는 「크리스탈 루트」 권한을 따라가요
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
+    if (k === 'sub.fc' && !(k in P)) return 'sub.sync' in P ? (P['sub.sync'] === 'h' ? 'h' : 'v') : 'v'; // 워커를 다시 올리기 전: 부대 잠수함은 「보기」로 (계정 서버에 주소가 없으면 화면이 알아서 이 브라우저 저장으로 돌아가요)
     const kids = Object.keys(P).filter(x => groupOf(x) === k);
     if (kids.length) return MAXV(kids.map(x => P[x]));
     // 새로 생긴 묶음(채집 도우미 · 보물지도): 계정 서버가 아직 예전 코드라 칸이 아예 없으면 지금처럼 보이게
@@ -108,7 +109,7 @@
   const isAdmin = () => ready() && !!(st.me.user.owner || can('admin.users') !== 'h');
   const canAdminWrite = () => ready() && !!(st.me.user.owner || can('admin.users') === 'w');
   const myNick = () => (st.me && st.me.user && st.me.user.nick) || '';
-  const RV_ORDER = ['squad', 'logs', 'dash', 'board'], MK_ORDER = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'fc', 'set'];
+  const RV_ORDER = ['squad', 'logs', 'dash', 'board'], MK_ORDER = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'set'];
   // 채집 도우미 탭 → 권한 칸 (지금 · 곧 / 전체 목록 / 즐겨찾기는 한 칸)
   const GT_ORDER = ['now', 'all', 'log', 'fav', 'crystal', 'ocean'], GT_K = { now: 'gath.timed', all: 'gath.timed', fav: 'gath.timed', alarm: 'gath.alarm', log: 'gath.fish', crystal: 'gath.crystal', ocean: 'gath.ocean' };
   // 보물지도 탭 → 권한 칸
@@ -173,7 +174,8 @@
     ['quest', '.jh-card[data-go="quest"],.jnav button[data-go="quest"]'], ['quest.relic', '.jqs [data-qt="relic"]'],
     ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.dd', '.jfd [data-ft="dd"]'],
     ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.bis', '.jgr .bisurl'],
-    ['sub.route', '.jsb .out .rts,.jsb .out .ohd'], ['sub.alarm', '.jsb [data-a="al"]'],
+    ['sub.route', '.jsb .seg [data-tab="route"]'], ['sub.alarm', '.jsb [data-a="al"]'],
+    ['market.fc', '.jsb .fcsw [data-mode="fc"]'], // 🛒 부대 장사 (예전 장터 「🏠 우리 부대」 탭 → 잠수함 페이지 위 스위치로 옮김)
     ['notes.3d', 'button[title*="3D"],button[data-jtip*="3D"]'],
     ['review.logs', 'dialog.rv .tabs [data-t="logs"]'], ['review.squad', 'dialog.rv .tabs [data-t="squad"]'],
     ['review.dash', 'dialog.rv .tabs [data-t="dash"]'], ['review.board', 'dialog.rv .tabs [data-t="board"]'],
@@ -187,7 +189,7 @@
     ['squad.edit', '.af-re,.af-cmp,.jrp .oldre'], // 판 다시 해석 · FFLogs 숫자 맞춰 보기: 기록을 고쳐 저장하는 주인 도구
     ['market.price', '.jmk .seg [data-tab="price"]'], ['market.craft', '.jmk .seg [data-tab="craft"]'], ['market.gather', '.jmk .seg [data-tab="gather"]'],
     ['market.exchange', '.jmk .seg [data-tab="exchange"]'], ['market.track', '.jmk .seg [data-tab="track"]'],
-    ['market.favcart', '.jmk .seg [data-tab="fav"],.jmk .seg [data-tab="cart"]'], ['market.set', '.jmk .seg [data-tab="set"]'], ['market.fc', '.jmk .seg [data-tab="fc"]'],
+    ['market.favcart', '.jmk .seg [data-tab="fav"],.jmk .seg [data-tab="cart"]'], ['market.set', '.jmk .seg [data-tab="set"]'],
     // 채집 도우미 탭 (.jgt 안만 · 장터 .jmk 탭과 이름이 겹쳐요)
     ['gath.timed', '.jgt .seg [data-tab="now"],.jgt .seg [data-tab="all"],.jgt .seg [data-tab="fav"]'], ['gath.alarm', '.jbell'],
     ['gath.fish', '.jgt .seg [data-tab="log"],.jgo .odx'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'], ['gath.ocean', '.jgt .seg [data-tab="ocean"],.jgt .seg .osub'], ['gath.oach', '.jgt .seg [data-osub="ach"]'],
@@ -699,7 +701,8 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       ['ffxiv-datamining', 'https://github.com/xivapi/ffxiv-datamining', '게임 데이터 표 (번호 · 좌표 · 날씨 · 낚시 조건)'],
       ['XIVAPI', 'https://v2.xivapi.com/', '아이콘 · 지도 그림'],
       ['Garland Tools', 'https://garlandtools.org/', '채집 · 낚시 · 정제 데이터'],
-      ['FFXIV Teamcraft', 'https://ffxivteamcraft.com/', '채집 데이터 · 먼바다 낚시 점수 가이드']]],
+      ['FFXIV Teamcraft', 'https://ffxivteamcraft.com/', '채집 데이터 · 먼바다 낚시 점수 가이드'],
+      ['Submarine Tracker · FFXIV Gacha Spreadsheet', 'https://github.com/Infiziert90/FFXIVGachaSpreadsheet', '잠수함 지점별 보상 · 확률']]],
     ['⚔️ 공략 · 기믹', [
       ['Console Games Wiki', 'https://ffxiv.consolegameswiki.com/', '레이드 · 토벌전 · 던전 기믹 · 보물지도 · 탐험수첩 · S급 마물 사진'],
       ['Akurosia FFXIV Guide', 'https://ffxivguide.akurosia.org/', '기술 번호 · 장판 모양 · 시전 시간'],
@@ -977,7 +980,9 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     gathGet: () => api('GET', '/api/gath'), gathSave: d => api('PUT', '/api/gath', d),
     // 퀘스트 진행 (본인 것만 · 권한 quest.sync)
     mobGet: () => api('GET', '/api/mob'), mobSave: d => api('PUT', '/api/mob', d),
+    // 잠수함 (내 것 · 권한 sub.sync) / 부대 잠수함 4척 (같은 부대 한 벌 · 권한 sub.fc)
     subGet: () => api('GET', '/api/sub'), subSave: d => api('PUT', '/api/sub', d),
+    fcsubGet: () => api('GET', '/api/fcsub'), fcsubSave: d => api('PUT', '/api/fcsub', d),
     questGet: () => api('GET', '/api/quest'), questSave: d => api('PUT', '/api/quest', d),
     // 특수필드 잡은 마물 (본인 것만 · 권한 field.sync)
     fieldGet: () => api('GET', '/api/field'), fieldSave: d => api('PUT', '/api/field', d),
