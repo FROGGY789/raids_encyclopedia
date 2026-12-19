@@ -1165,8 +1165,13 @@
       return Object.assign(C, { ids, R, last: ids.length ? ids[0].start || 0 : Math.max(...C.es.map(e => e.k || 0)) }); })
       // 같은 던전이라도 중간에 멤버(사람)가 바뀌면 바뀐 때부터 따로 카드 (이름 모르는 판은 앞 판 멤버로 봄)
       .flatMap(C => { const asc = C.ids.slice().reverse(); if (asc.length < 2) return [C];
-        const sig = x => { const p = x.pt || PTM.get(x.id); return Array.isArray(p) && p.length ? p.map(q => Array.isArray(q) ? q[0] : q).sort().join('|') : ''; };
-        const SG = []; let ck = null; asc.forEach(x => { const k = sig(x) || ck; if (!SG.length || (k && ck && k !== ck)) SG.push([]); SG[SG.length - 1].push(x); if (k) ck = k; });
+        // 새 사람이 들어왔을 때만 나눔 · 몇 명이 빠진 판(중간에 끊긴 판 · 일부만 기록된 판)은 같은 멤버로 봄
+        const who = x => { const p = x.pt || PTM.get(x.id); return Array.isArray(p) ? p.map(q => String(Array.isArray(q) ? q[0] : q).trim()).filter(Boolean) : []; };
+        const SG = []; let seen = null; asc.forEach(x => { const w = who(x);
+          if (!SG.length) { SG.push([]); seen = new Set(w); }
+          else if (w.length && w.filter(n => !seen.has(n)).length && w.length >= seen.size - 1) { SG.push([]); seen = new Set(w); }
+          else w.forEach(n => seen.add(n));
+          SG[SG.length - 1].push(x); });
         if (SG.length < 2) return [C];
         return SG.map((g, i) => { const R = []; let pv = null; g.forEach(x => { if (newReel(pv, x)) R.push([]); const r = R[R.length - 1]; r.push(Object.assign({}, x, { n: r.length + 1 })); pv = x; });
           const ids = R.flat().reverse(), t0 = g[0].start ? new Date(g[0].start) : null;

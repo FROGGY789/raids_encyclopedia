@@ -343,27 +343,186 @@
   /* ---------- 📖 입문 강의 (시안 C 키노트: 장마다 큰 한 줄 + 지역 색 · 클릭/→/스페이스로 넘김) ---------- */
   const EL_C = e => EL[e] || 'var(--a)';
   function lecSlides() {
-    const Y = D.systems || {}, O = Y.overview || {}, E = O.entry || {}, U = O.unlockQuest || {}, EL0 = Y.elementalLevel || {}, CM = Y.common || {}, NM = Y.notoriousMonsters || {}, SH = Y.shared || {}, LG = D.logos || {};
+    const Y = D.systems || {}, O = Y.overview || {}, E = O.entry || {}, U = O.unlockQuest || {}, EL0 = Y.elementalLevel || {}, DP = EL0.deathPenalty || {};
+    const MG = Y.magia || {}, EB = Y.enemyBehavior || {}, ELM = Y.elementals || {}, NM = Y.notoriousMonsters || {}, BN = Y.bunny || {}, SH = Y.shared || {}, LG = D.logos || {};
+    const NPC = Y.npcs || [], FAC = Y.facilities || [], T = (D.tips || []).map(t => t.ko);
     const ZC = ['#34d399', '#7dd3fc', '#fb923c', '#60a5fa'];
-    const pts = (a, cls = '') => `<ol class="pts ${cls}">${(a || []).filter(Boolean).map((t, i) => `<li><span class="pn">${String(i + 1).padStart(2, '0')}</span><span class="pt">${esc(t)}</span></li>`).join('')}</ol>`;
-    const zs = `<div class="zs">${D.zones.map((z, i) => `<div class="z" style="--c:${ZC[i]}"><span class="n">0${i + 1}</span><b class="nw">${esc(z.short || z.ko)}</b><span class="nw">원소 Lv ${z.lv[0]} → ${z.lv[1]}</span></div>`).join('')}</div>`;
+    const ZN = ['아네모스', '파고스', '피로스', '히다토스'];
+    const f1 = n => (+n).toFixed(1);
+    const loc = (z, x, y) => x == null ? '' : `<span class="loc nw">📍 ${esc(z)} ${f1(x)}, ${f1(y)}</span>`;
+    const npc = (role, zone) => NPC.find(n => (n.role || '').includes(role) && (!zone || n.zone === zone)) || {};
+    const npcL = (role, zone) => { const n = npc(role, zone); return n.ko ? `<b class="nw">${esc(n.ko)}</b> ${loc(n.zone, n.x, n.y)}` : ''; };
+    const pts = (a, cls = '') => `<ol class="pts ${cls}">${(a || []).filter(Boolean).map((t, i) => `<li><span class="pn">${String(i + 1).padStart(2, '0')}</span><span class="pt">${t}</span></li>`).join('')}</ol>`;
+    const P = a => pts((a || []).filter(Boolean).map(esc));
+    // 이게 뭐예요 → 왜 중요해요 → 어떻게 해요
+    const wwh = (what, why, how) => `<div class="wwh"><div><i>이게 뭐예요</i><p>${what}</p></div><div><i>왜 중요해요</i><p>${why}</p></div><div><i>어떻게 해요</i><p>${how}</p></div></div>`;
+    // 순서대로 따라 하기
+    const steps = a => `<ol class="stp">${a.filter(Boolean).map((s, i) => `<li><span class="sn">${i + 1}</span><div><b>${s[0]}</b>${s[1] ? `<p>${s[1]}</p>` : ''}${s[2] ? `<div class="sl">${s[2]}</div>` : ''}</div></li>`).join('')}</ol>`;
+    const note = (t, kind = '') => `<div class="nt ${kind}"><span>${t}</span></div>`;
+    const chk = a => `<ul class="chk">${a.map(t => `<li><span class="bx"></span><span>${t}</span></li>`).join('')}</ul>`;
     const stat = (n, u, l) => `<div class="st"><b class="nw">${esc(n)}<small>${esc(u)}</small></b><span class="nw">${esc(l)}</span></div>`;
-    const pairs = `<div class="ps">${(SH.elementChart || []).map(r => `<div class="p"><span class="e nw" style="--c:${EL_C(r.enemy)}">${esc(r.enemy)}</span><span class="v nw"><i>공격</i>${esc(r.attackWith)}</span><span class="v nw"><i>방어</i>${esc(r.defendWith)}</span></div>`).join('')}</div>`;
-    const tips = (D.tips || []).map(t => t.ko);
+    const pairs = `<div class="ps">${(SH.elementChart || []).map(r => `<div class="p"><span class="e nw" style="--c:${EL_C(r.enemy)}">${esc(r.enemy)}</span><span class="v nw"><i>때릴 때</i>${esc(r.attackWith)}</span><span class="v nw"><i>맞을 때</i>${esc(r.defendWith)}</span></div>`).join('')}</div>`;
+    const MZ = O.zones || [];
+    const zs = `<div class="zs">${D.zones.map((z, i) => { const q = i ? ((O.zoneQuests || [])[i - 1] || {}).ko : U.ko; const m = MZ[i] || {};
+      return `<div class="z" style="--c:${ZC[i]}"><span class="n nw">0${i + 1}</span><b class="nw">${ZN[i]}</b><span class="nw">원소 Lv ${z.lv[0]} → ${z.lv[1]}</span><span class="nw">몹 Lv ${esc(m.enemyLv || '')}</span><span class="q">「${esc(q || '')}」</span></div>`; }).join('')}</div>`;
+    const mel = (MG.facility || {}).locations || [], logF = (FAC.find(f => f.en === 'logos manipulator') || {}).locations || [];
+    const locs = a => `<div class="locs">${a.map(l => loc(l.zone, l.x, l.y)).join('')}</div>`;
+    const cmds = `<div class="cmd">${(MG.commands || []).map(c => `<div><code class="nw">${esc(c.cmd)}</code><span>${esc(c.ko)}</span></div>`).join('')}</div>`;
+    const sr = LG.successRate || {};
+    const rates = `<div class="rts">${Object.keys(sr).map(k => `<div class="${sr[k] < 100 ? 'bad' : ''}"><b class="nw">${k}개</b><span class="nw">${sr[k]}%</span></div>`).join('')}</div>`;
     const mounts = (D.rewards || []).filter(r => r.kind === '탈것');
+    const sup = npc('소모품', '아네모스'), eng = npc('마석 칸', '아네모스');
+    const s6 = (MG.slots || []).find(s => s.n === 6) || {}, s7 = (MG.slots || []).find(s => s.n === 7) || {};
+    const drk = LG.drake || [];
     return [
-      { k: '컨셉', a: '#a78bfa', h: '함께 키우는 섬.', s: '레벨 70부터 들어가요.',
-        v: `<p class="lead">${esc(O.ko || '')}</p><div class="info"><div><i>들어가는 곳</i><b class="nw">${esc(E.place || '')} · ${esc(E.npc || '')}</b>${E.x ? `<span class="xy nw">${(+E.x).toFixed(1)}, ${(+E.y).toFixed(1)}</span>` : ''}</div><div><i>처음 여는 퀘스트</i><b class="nw">「${esc(U.ko || '')}」</b><span class="sm">${esc(U.place || '')} · ${esc(U.npc || '')}</span></div><div><i>조건</i><span class="sm">${esc(U.req || '')}</span></div></div>` },
-      { k: '진행 방식', a: ZC[0], h: '섬 네 개.', s: '원소 레벨 1에서 60까지.',
-        v: zs + `<div class="sts">${stat(O.levelSync || 70, '', '레벨 동기화')}${stat(O.instanceCap || 144, '명', '한 인스턴스')}${stat(O.partyMax || 8, '명', '파티')}${stat(O.timeLimitMin || 180, '분', '제한 시간')}</div>` },
-      { k: '원소 레벨', a: ZC[1], h: '강함은 원소 레벨로.', s: '직업 레벨은 오르지 않아요.',
-        v: pts([(EL0.expRules || [])[0], (EL0.expRules || [])[1]]) + `<div class="warn"><i>⚠ 쓰러지면</i><span>${esc(CM.koPenalty || '')}</span></div>` },
-      { k: '원소 상성', a: '#c084fc', h: '때릴 땐 상성,', s: '맞을 땐 같은 원소.', v: pairs + `<p class="sm2">${esc((Y.elements || {}).note || '')}</p>` },
-      { k: '마물 (NM)', a: ZC[2], h: '보상은 마물에서.', s: '부르는 몹을 잡으면 나타나요.', v: pts((NM.rules || []).slice(0, 3)) },
-      { k: '마석판 · 로고스', a: '#f472b6', h: '마석판으로 원소를,', s: '로고스로 액션을.',
-        v: `<div class="two"><div><i class="ct">마석판</i>${pts((CM.magia || []).slice(0, 2))}</div><div><i class="ct">로고스 (피로스부터)</i>${pts((LG.flow || []).slice(0, 2))}</div></div>` },
-      { k: '준비물 · 요령', a: '#facc15', h: '들어가기 전에', s: '이것만 챙기세요.', v: pts(tips.slice(0, 4), 'g2') },
-      { k: '보상', a: ZC[3], h: '목표는 에우레카 웨폰.', s: '탈것도 나와요.',
+      { k: '시작', a: '#a78bfa', h: '에우레카가 뭐예요?', s: '처음부터 끝까지 하나씩 볼게요.',
+        v: wwh(esc(O.ko || ''), '여기서만 얻는 무기(에우레카 웨폰) · 탈것 · 옷이 있고, 혼자보다 여럿이 모여 노는 콘텐츠라 사람 구경도 재미있어요.',
+          '섬에 들어가 몹을 잡아 <b>원소 레벨</b>을 올리고 → 큰 보스(<b>마물</b>)를 같이 잡아 재료를 모으고 → 재료로 무기를 강화해요.')
+          + `<div class="sts">${stat(O.instanceCap || 144, '명', '한 섬에 함께')}${stat(O.partyMax || 8, '명', '파티 최대')}${stat(O.timeLimitMin || 180, '분', '한 번에 머무는 시간')}${stat(4, '개', '섬 수')}</div>` },
+
+      { k: '준비', a: '#facc15', h: '먼저 문부터 열어요.', s: '퀘스트 하나로 시작해요.',
+        v: steps([
+          ['조건 확인', esc(U.req || '')],
+          [`퀘스트 「${esc(U.ko || '')}」 받기`, `${esc(U.place || '')}에 있는 NPC에게 말을 걸어요.`, `<b class="nw">${esc(U.npc || '')}</b> ${loc(U.place, U.x, U.y)}`],
+          ['퀘스트를 따라 쿠가네로', '퀘스트가 안내하는 대로 가면 입장 NPC를 만나요.', `<b class="nw">${esc(E.npc || '')}</b> ${loc(E.place, E.x, E.y)}`],
+          ['다음 섬은 같은 NPC에게서', `파고스 · 피로스 · 히다토스 퀘스트도 모두 ${esc(E.npc || '')}에게 받아요. 앞 섬 이야기를 끝내야 열려요.`],
+        ]) },
+
+      { k: '준비', a: '#facc15', h: '장비는 이렇게.', s: '들어가면 아이템 레벨이 300으로 맞춰져요.',
+        v: wwh(`섬 안에서는 아이템 레벨이 <b>${esc(O.itemLevelSync || 300)}</b>으로 맞춰지고, 레벨도 ${esc(O.levelSync || 70)}으로 맞춰져요.`,
+          '그래서 무조건 높은 장비보다, <b>가진 것 중 가장 좋은 장비 + 마테리아</b>가 더 중요해요.',
+          '가진 장비 중 가장 높은 걸 입고 들어가요. 처음이라면 아래 두 벌 중 하나가 무난해요.')
+          + note(esc(T[0] || '')) + note(esc(T[1] || ''), 'w') },
+
+      { k: '준비', a: '#facc15', h: '가방에 넣어 갈 것.', s: '이것만 챙기면 충분해요.',
+        v: chk([
+          '<b>음식</b> — 음식 효과는 섬 안에서도 그대로 들어요.',
+          '<b>정마제</b> — 원소 경험치 +10%. 일반 경험치 증가 효과는 안 들어요.',
+          `<b>에우레카 포션</b> — 섬 안 캠프에서 사요. ${sup.ko ? `${esc(sup.ko)} ${loc(sup.zone, sup.x, sup.y)}` : ''}`,
+          '<b>수리 도구</b> — 캠프에 수리공도 있어요.',
+          '<b>파티</b> — 친구와 같은 섬에 가려면 미리 파티를 짜서 함께 들어가요.',
+        ]) + note('혼자 오래 다닐 생각이면 포션을 넉넉히 사 두면 훨씬 편해요.') },
+
+      { k: '들어가기', a: '#34d399', h: '입장은 쿠가네에서.', s: '말 한 번이면 들어가요.',
+        v: steps([
+          ['쿠가네의 입장 NPC에게 가요', '', `<b class="nw">${esc(E.npc || '')}</b> ${loc(E.place, E.x, E.y)}`],
+          ['갈 섬을 골라요', '처음엔 아네모스만 열려 있어요.'],
+          ['파티라면 파티장이 말을 걸어요', esc(E.note || '')],
+          ['섬 안 캠프에서 시작해요', '캠프에는 상점 · 수리 · 날씨 예보 · 마석판 기계가 모여 있어요. 여기가 집이에요.'],
+        ]) + note(esc(T[10] || '')) },
+
+      { k: '들어가면', a: '#34d399', h: '안에서는 이게 달라요.', s: '처음 오면 다들 놀라는 것들.',
+        v: P([
+          `레벨은 ${O.levelSync || 70}, 아이템 레벨은 ${O.itemLevelSync || 300}으로 맞춰져요.`,
+          O.echo,
+          O.mounts,
+          O.jobChange,
+          `${O.afkKickMin || 10}분 동안 아무것도 안 하면 경고 뒤 밖으로 나가져요. 한 번에 최대 ${(O.timeLimitMin || 180) / 60}시간 머물 수 있어요.`,
+        ]) },
+
+      { k: '섬 네 개', a: '#7dd3fc', h: '순서대로 열어요.', s: '앞 섬 이야기를 끝내야 다음 섬이 열려요.',
+        v: zs + note('히다토스 안에는 고난도 콘텐츠 「발데시온 무기고」가 있어요. 에우레카의 마지막 목표예요.') },
+
+      { k: '원소 레벨', a: '#7dd3fc', h: '여기선 원소 레벨이 강함이에요.', s: '직업 레벨 대신 이걸 올려요.',
+        v: wwh(esc(EL0.ko || ''), esc(EL0.effect || ''), '몹을 잡으면 원소 경험치가 들어와요. 섬마다 올릴 수 있는 최대 레벨이 정해져 있어서, 다 오르면 다음 섬으로 가요.')
+          + note(esc(EL0.aggro || '')) },
+
+      { k: '원소 레벨', a: '#7dd3fc', h: '경험치 잘 받는 법.', s: '하나씩 보면 어렵지 않아요.',
+        v: P(EL0.expRules) },
+
+      { k: '원소 레벨', a: '#f87171', h: '쓰러지면 조심.', s: '레벨이 떨어질 수도 있어요.',
+        v: steps([
+          [`원소 레벨 ${DP.noLossAtOrBelow || 5}까지`, '쓰러져도 아무것도 잃지 않아요. 마음껏 연습하세요.'],
+          [`원소 레벨 ${(DP.noLossAtOrBelow || 5) + 1}부터`, '쓰러진 뒤 캠프로 돌아가거나 밖으로 나가면 원소 경험치를 잃어요.'],
+          [`원소 레벨 ${DP.canDelevelFrom || 11}부터`, '경험치가 0 아래로 내려가면 레벨이 떨어져요.'],
+          [`${DP.raiseWindowMin || 10}분 안에 부활 받기`, '쓰러지면 바로 캠프로 가지 말고, 외치기로 부활을 부탁해요. 부활 받으면 아무것도 잃지 않아요.'],
+        ]) },
+
+      { k: '원소 상성', a: '#c084fc', h: '적에게도 원소가 있어요.', s: '이름 왼쪽 아이콘을 보세요.',
+        v: wwh(esc((Y.elements || {}).ko || ''), '원소를 맞추면 더 세게 때리거나 덜 아프게 맞아요. 이걸 맞추는 도구가 다음에 나올 <b>마석판</b>이에요.', esc((Y.elements || {}).rule || '')) },
+
+      { k: '원소 상성', a: '#c084fc', h: '때릴 땐 강한 원소,', s: '맞을 땐 같은 원소.',
+        v: pairs + note(esc((Y.elements || {}).note || '')) },
+
+      { k: '마석판', a: '#f472b6', h: '마석판이 뭐예요?', s: '에우레카에서만 쓰는 원소 판이에요.',
+        v: wwh(`${esc(MG.ko || '')} 화면에 6칸짜리 동그란 판으로 보여요.`,
+          `원소를 맞추면 주는 피해가 커지고 받는 피해가 줄어요. 마석을 많이 넣을수록 차이가 커져요.`,
+          `① 마석 칸을 늘리고 → ② 캠프 기계에서 마석을 원소 칸에 넣고 → ③ 싸울 때 판을 돌려 적에게 맞춰요.`)
+          + note(esc(MG.limits || '')) },
+
+      { k: '마석판', a: '#f472b6', h: '① 마석 칸 늘리기.', s: '칸이 많을수록 강해져요.',
+        v: steps([
+          ['1~5번째 칸 — 아네모스 이야기', `${esc(((MG.slots || [])[0] || {}).how || '')} 그래서 처음엔 이야기 퀘스트를 끝까지 하는 게 제일 중요해요.`, npcL('이야기 퀘스트', '아네모스')],
+          ['6번째 칸 — 피로스', esc(s6.how || '')],
+          ['7번째 칸 — 히다토스', esc(s7.how || '')],
+        ]) + note(esc(MG.slotNote || '')) },
+
+      { k: '마석판', a: '#f472b6', h: '② 마석 넣기는 캠프에서.', s: '「마정석 배열기」에 말을 걸어요.',
+        v: steps([
+          ['캠프의 마정석 배열기로 가요', '섬마다 캠프 안에 있어요.', locs(mel)],
+          ['원소 칸에 마석을 넣어요', '처음엔 자주 싸우는 적의 원소에 맞춰 공격 쪽에 몰아 두면 편해요. 한 원소에 최대 5개까지 넣을 수 있어요.'],
+          ['배치는 여기서만 바뀌어요', '밖에서는 마석 위치를 못 바꾸고, 판을 돌리는 것만 돼요. 배열기에 말을 걸면 판 돌리기 횟수도 다 채워져요.'],
+        ]) },
+
+      { k: '마석판', a: '#f472b6', h: '③ 싸울 땐 판을 돌려요.', s: '적을 고르고 한 번 누르면 끝.',
+        v: steps([
+          ['적을 대상으로 잡아요', esc(MG.tip || '')],
+          ['공격 · 방어 중 하나로 맞춰요', '때릴 땐 공격, 아플 땐 방어로 맞추면 돼요. 아래 명령어를 단축키나 매크로에 달아 두면 편해요.'],
+          ['돌릴 때마다 에테르가 줄어요', esc(MG.spin || '')],
+        ]) + cmds },
+
+      { k: '몹', a: '#fb923c', h: '몹은 이렇게 알아채요.', s: '피하는 법을 알면 편해요.',
+        v: P((EB.aggro || []).map(a => `${a.type} — ${a.ko}`).concat([EB.leash, (EB.adaptMutate || {}).ko])) },
+
+      { k: '정령', a: '#34d399', h: '반짝이는 정령을 찾으세요.', s: '공짜 버프예요.',
+        v: wwh(esc(ELM.ko || ''), '경험치와 피해가 함께 오르니 레벨 올릴 때 큰 도움이 돼요.', `가까이 가면 자동으로 받아요. ${esc(ELM.duration || '')}`)
+          + note(esc(ELM.despawn || ''), 'w') },
+
+      { k: '마물', a: '#fb923c', h: '마물(NM)은 큰 보스예요.', s: '보상 대부분이 여기서 나와요.',
+        v: wwh(esc(NM.ko || ''), esc((NM.rules || [])[5] || ''), esc((NM.rules || [])[0] || ''))
+          + note(esc((NM.rules || [])[1] || '')) },
+
+      { k: '마물', a: '#fb923c', h: '마물에 참여하는 법.', s: '외치기를 잘 보면 돼요.',
+        v: steps([
+          ['외치기를 봐요', esc(T[11] || '')],
+          ['시간에 맞춰 이동해요', esc(NM.pullTime || '')],
+          ['레벨을 확인해요', esc((NM.rules || [])[2] || '')],
+          ['한 번이라도 때려요', esc((NM.rules || [])[3] || '')],
+        ]) },
+
+      { k: '행운토끼', a: '#facc15', h: '토끼 따라 보물 찾기.', s: '파고스부터 나와요.',
+        v: wwh(esc(BN.ko || ''), '토끼 상자에서 탈것 · 재료 같은 좋은 물건이 나와요.', '토끼를 따라가며 당근을 써서 땅속 상자를 찾아요.') + pts((BN.rules || []).map(esc)) },
+
+      { k: '로고스', a: '#38bdf8', h: '로고스 액션이 뭐예요?', s: '피로스부터 쓰는 특수 기술이에요.',
+        v: wwh(esc(LG.ko || ''), '부활 · 회복 · 버프 같은 기술을 아무 직업이나 쓸 수 있어서, 혼자 다니거나 파티에 없는 역할을 메울 때 큰 힘이 돼요.',
+          '몹에게서 재료(샤드)를 얻고 → 캠프에서 감정해 「기억」으로 바꾸고 → 기억을 조합해 기술을 만들어요.') },
+
+      { k: '로고스', a: '#38bdf8', h: '로고스 만드는 순서.', s: '피로스 캠프에서 해요.',
+        v: steps([
+          ['샤드 모으기', esc((LG.flow || [])[0] || '')],
+          ['드레이크에게 감정 받기', esc((LG.flow || [])[1] || ''), locs(drk)],
+          ['로고스 융합기에서 조합', esc((LG.flow || [])[2] || ''), locs(logF)],
+          ['임무 액션에 달아서 쓰기', esc((LG.flow || [])[5] || '')],
+        ]) },
+
+      { k: '로고스', a: '#38bdf8', h: '기억은 3개까지 넣으세요.', s: '4개부터는 실패할 수 있어요.',
+        v: rates + P([(LG.flow || [])[4], (LG.flow || [])[6], T[16], T[17], LG.windowExpand]) },
+
+      { k: '첫날', a: '#34d399', h: '첫날 할 일.', s: '이 순서대로만 해 보세요.',
+        v: chk([
+          `「${esc(U.ko || '')}」 받고 쿠가네 ${esc(E.npc || '')}에게 가서 아네모스 입장`,
+          '캠프 상점에서 에우레카 포션 사기',
+          `캠프 마정석 배열기에서 받은 마석 넣기 ${loc('아네모스', (mel[0] || {}).x, (mel[0] || {}).y)}`,
+          '섬 안 에테라이트를 보이는 대로 열기 (한 번 열면 계속 무료)',
+          '내 레벨과 비슷한 몹을 골라 잡으며 원소 레벨 올리기',
+          '외치기에 마물이 뜨면 시간 맞춰 가서 한 대 때리기',
+          '아네모스 이야기 퀘스트를 할 수 있을 때마다 진행 (마석 칸 1~5)',
+        ]) + note(esc(T[6] || '')) },
+
+      { k: '예절', a: '#a78bfa', h: '같이 노는 곳이에요.', s: '이것만 지키면 환영받아요.',
+        v: P([T[13], T[14], T[12], '마물이 뜨면 외치기 시작 시각까지 기다려 주세요. 먼저 때리면 늦게 온 사람이 보상을 못 받을 수 있어요.', T[20]]) },
+
+      { k: '보상', a: '#60a5fa', h: '목표는 에우레카 웨폰.', s: '탈것도 나와요.',
         v: `<div class="ms">${mounts.map(m => `<div class="m"><b class="nw">${esc(m.ko)}</b><span>${esc(m.how)}</span></div>`).join('')}</div><button type="button" class="lgo" data-lecgo="relic">⚔️ 에우레카 웨폰 재료 보기 ›</button>` },
     ];
   }
@@ -436,6 +595,25 @@
 .jlec .lnv{display:flex;justify-content:space-between;align-items:center;gap:10px}.jlec .lhint{color:#5d6280;font-size:12.5px}
 .jlec .lbn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px;line-height:40px;padding:0 18px;border-radius:999px;color:#c9cde0;font-weight:800;font-size:14.5px;white-space:nowrap}.jlec .lbn:hover{background:#ffffff10}.jlec .lbn.p{color:#fff;background:#ffffff14}.jlec .lbn.p:hover{background:#ffffff22}.jlec .lbn:disabled{opacity:.3;cursor:default;background:none}
 .jlec :focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.jlec .in{width:min(1320px,100%);padding:10px clamp(0px,3vw,48px) 24px}
+.jlec .k{font-size:15px;margin-bottom:12px}
+.jlec h2{font-size:clamp(32px,4.2vw,60px);margin-bottom:clamp(20px,3.6vh,38px)}
+.jlec .pts{gap:18px;max-width:1080px}.jlec .pts li{gap:16px}.jlec .pn{font-size:16px;width:26px}.jlec .pts .pt{font-size:clamp(17px,1.55vw,22px);line-height:1.65;color:#e4e7f2;word-break:keep-all}
+.jlec .wwh{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,2.4vw,36px)}.jlec .wwh>div{border-top:3px solid var(--a);padding-top:14px}.jlec .wwh i{display:block;font-style:normal;color:var(--a);font-weight:800;font-size:15px;letter-spacing:.04em;margin-bottom:10px}.jlec .wwh p{margin:0;font-size:clamp(17px,1.5vw,21px);line-height:1.7;color:#e4e7f2;word-break:keep-all}.jlec .wwh b,.jlec .stp b,.jlec .chk b{color:#fff}
+.jlec .stp{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(16px,2.4vh,26px);max-width:1120px}.jlec .stp li{display:flex;gap:18px;align-items:flex-start}
+.jlec .sn{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:38px;height:38px;line-height:38px;padding:1.5px 0 0;border-radius:50%;background:var(--a);color:#08090f;font-weight:900;font-size:18px}
+.jlec .stp li>div{display:flex;flex-direction:column;gap:6px;padding-top:3px}.jlec .stp li>div>b{font-size:clamp(19px,1.7vw,24px);font-weight:800;line-height:1.4;word-break:keep-all}.jlec .stp p{margin:0;font-size:clamp(16px,1.4vw,19.5px);line-height:1.7;color:#c9cde0;word-break:keep-all}
+.jlec .sl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:17px}.jlec .locs{display:flex;flex-wrap:wrap;gap:8px}
+.jlec .loc{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;line-height:30px;padding:0 13px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff1f;font-size:14.5px;font-weight:700;color:#dfe2ef;white-space:nowrap;word-break:keep-all}
+.jlec .nt{margin-top:22px;max-width:1080px;border-left:3px solid var(--a);padding:6px 0 6px 16px}.jlec .nt span{font-size:clamp(15.5px,1.3vw,18px);line-height:1.7;color:#c9cde0;word-break:keep-all}.jlec .nt.w{border-left-color:#f87171}
+.jlec .chk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px;max-width:1120px}.jlec .chk li{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:clamp(17px,1.5vw,21px);line-height:1.6;color:#e4e7f2;word-break:keep-all}.jlec .chk .bx{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--a);box-sizing:border-box}
+.jlec .cmd{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 28px;margin-top:24px}.jlec .cmd>div{display:flex;flex-direction:column;gap:4px}.jlec .cmd code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;color:var(--a);font-weight:700}.jlec .cmd span{font-size:15.5px;color:#c9cde0;line-height:1.55;word-break:keep-all}
+.jlec .rts{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:26px}.jlec .rts>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:86px;padding:12px 10px;border-radius:14px;background:#ffffff0d;border-top:3px solid #34d399}.jlec .rts>div.bad{border-top-color:#f87171}.jlec .rts b{font-size:15px;color:#c9cde0}.jlec .rts span{font-size:26px;font-weight:900}
+.jlec .zs{gap:18px}.jlec .z{gap:6px;padding-top:12px}.jlec .z .n{font-size:14px}.jlec .z b{font-size:clamp(22px,2vw,30px)}.jlec .z>span{font-size:16px;color:#c9cde0}.jlec .z .q{font-size:14.5px;color:#9ca1b8;word-break:keep-all}
+.jlec .ps{gap:18px 28px}.jlec .e{width:68px;height:36px;line-height:36px;font-size:16px}.jlec .v{font-size:18px}.jlec .v i{font-size:14px}
+.jlec .st b{font-size:clamp(30px,3vw,42px)}.jlec .st>span{font-size:15px;color:#9ca1b8}
+.jlec .m b{font-size:20px}.jlec .m span{font-size:15px}
+@media(max-width:760px){.jlec .wwh,.jlec .cmd{grid-template-columns:1fr}.jlec .wwh{gap:20px}.jlec .stp li{gap:12px}.jlec .sn{width:32px;height:32px;line-height:32px;font-size:16px}.jlec .loc{font-size:13px;height:28px;line-height:28px}.jlec .rts>div{min-width:64px}}
 @media(max-width:760px){.jlec{padding:12px 16px 10px}.jlec .lt>b{font-size:12.5px;white-space:nowrap}.jlec .lt{gap:8px}.jlec .seg button{width:12px}.jlec .ls{align-items:flex-start}.jlec .in{padding:10px 0 20px}.jlec .info,.jlec .two,.jlec .pts.g2{grid-template-columns:1fr}.jlec .zs{grid-template-columns:1fr 1fr}.jlec .ps{grid-template-columns:1fr}.jlec .lhint{display:none}.jlec .v{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.jlec,.jlec .ls,.jlec .ls.cur *{animation:none!important;transition:none!important}}`;
   function tabs() { return TABS.filter(t => t[0] === 'bz' || can('field.' + t[0])); }
