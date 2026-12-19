@@ -216,7 +216,7 @@
       ${n.drops && n.drops.length ? `<div class="sec"><div class="st">🎁 보상</div><div class="drops">${n.drops.map(x => `<span class="dr"><span class="nw">${esc(x.ko)}</span>${x.n ? `<em>×${fmt(x.n)}</em>` : ''}</span>`).join('')}</div></div>` : ''}
       ${mechHtml(n)}
       ${tip ? `<div class="tip">💡 ${esc(tip)}</div>` : ''}
-      <button type="button" class="bt${d ? ' gh' : ''}" data-done="${n.fate}">${d ? '✓ 잡았어요 · 다시 누르면 취소' : '잡았어요'}</button></div>`;
+      </div>`;
   }
   // 넓은 화면: 고른 마물 옆에 띄움 (오른쪽에 자리가 없으면 왼쪽) · 좁은 화면: 지도 아래
   function placePop() {
@@ -340,44 +340,50 @@
       <div class="card ba" data-r="ba">${baHtml(z)}</div>`;
   }
 
-  /* ---------- 📖 입문 강의 (전체 화면 슬라이드 · 공대 과외 PPT 처럼 → / 스페이스 / 클릭으로 넘김) ---------- */
+  /* ---------- 📖 입문 강의 (시안 C 키노트: 장마다 큰 한 줄 + 지역 색 · 클릭/→/스페이스로 넘김) ---------- */
+  const EL_C = e => EL[e] || 'var(--a)';
   function lecSlides() {
-    const Y = D.systems || {}, O = Y.overview || {}, E = O.entry || {}, U = O.unlockQuest || {}, EL = Y.elementalLevel || {}, CM = Y.common || {}, NM = Y.notoriousMonsters || {}, SH = Y.shared || {}, MG = Y.magia || {}, LG = D.logos || {};
-    const li = a => `<ul class="lx">${(a || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
-    const zs = D.zones.map((z, i) => `<div class="lz"><span class="n">${i + 1}</span><b class="nw">${esc(z.short || z.ko)}</b><small class="nw">원소 Lv ${z.lv[0]}~${z.lv[1]}</small></div>`).join('');
-    const chart = (SH.elementChart || []).map(r => `<div class="lc"><span class="e nw" style="--c:${EL_C(r.enemy)}">${esc(r.enemy)}</span><span class="ar">공격은</span><span class="e nw" style="--c:${EL_C(r.attackWith)}">${esc(r.attackWith)}</span><span class="ar">방어는</span><span class="e nw" style="--c:${EL_C(r.defendWith)}">${esc(r.defendWith)}</span></div>`).join('');
-    const tips = (D.tips || []).slice(0, 7).map(t => t.ko);
-    const mounts = (D.rewards || []).filter(r => r.kind === '탈것').map(r => `${r.ko} — ${r.how}`);
+    const Y = D.systems || {}, O = Y.overview || {}, E = O.entry || {}, U = O.unlockQuest || {}, EL0 = Y.elementalLevel || {}, CM = Y.common || {}, NM = Y.notoriousMonsters || {}, SH = Y.shared || {}, LG = D.logos || {};
+    const ZC = ['#34d399', '#7dd3fc', '#fb923c', '#60a5fa'];
+    const pts = (a, cls = '') => `<ol class="pts ${cls}">${(a || []).filter(Boolean).map((t, i) => `<li><span class="pn">${String(i + 1).padStart(2, '0')}</span><span class="pt">${esc(t)}</span></li>`).join('')}</ol>`;
+    const zs = `<div class="zs">${D.zones.map((z, i) => `<div class="z" style="--c:${ZC[i]}"><span class="n">0${i + 1}</span><b class="nw">${esc(z.short || z.ko)}</b><span class="nw">원소 Lv ${z.lv[0]} → ${z.lv[1]}</span></div>`).join('')}</div>`;
+    const stat = (n, u, l) => `<div class="st"><b class="nw">${esc(n)}<small>${esc(u)}</small></b><span class="nw">${esc(l)}</span></div>`;
+    const pairs = `<div class="ps">${(SH.elementChart || []).map(r => `<div class="p"><span class="e nw" style="--c:${EL_C(r.enemy)}">${esc(r.enemy)}</span><span class="v nw"><i>공격</i>${esc(r.attackWith)}</span><span class="v nw"><i>방어</i>${esc(r.defendWith)}</span></div>`).join('')}</div>`;
+    const tips = (D.tips || []).map(t => t.ko);
+    const mounts = (D.rewards || []).filter(r => r.kind === '탈것');
     return [
-      { k: '컨셉', h: '에우레카는 어떤 곳인가요?', b: `<p>${esc(O.ko || '')}</p><p>${esc(O.echo || '')}</p>`, s: `<div class="lbx"><div class="lk">들어가는 곳</div><b class="nw">${esc(E.place || '')} · ${esc(E.npc || '')}</b>${E.x ? ` <span class="xy">${(+E.x).toFixed(1)}, ${(+E.y).toFixed(1)}</span>` : ''}<p>${esc(E.note || '')}</p><div class="lk">처음 여는 퀘스트</div><b class="nw">「${esc(U.ko || '')}」</b><p>${esc(U.place || '')} · ${esc(U.npc || '')}${U.req ? ` · ${esc(U.req)}` : ''}</p></div>` },
-      { k: '진행 방식', h: '4개 지역을 차례로 열어요', b: `<p>지역 안에서는 레벨 ${esc(O.levelSync || 70)} · 아이템 레벨 ${esc(O.itemLevelSync || 300)}으로 맞춰지고, 몹을 잡아 <b>원소 레벨</b>을 올리며 다음 지역으로 넘어가요.</p><p>한 인스턴스 최대 ${esc(O.instanceCap || 144)}명 · 파티 ${esc(O.partyMax || 8)}명 · 제한 시간 ${esc(O.timeLimitMin || 180)}분 · ${esc(O.afkKickMin || 10)}분 동안 아무것도 안 하면 내보내져요.</p>`, s: `<div class="lzs">${zs}</div>` },
-      { k: '원소 레벨', h: '원소 레벨이 곧 강함이에요', b: `<p>${esc(EL.ko || '')}</p><p>${esc(EL.effect || '')}</p>`, s: `<div class="lbx"><div class="lk">경험치 받는 법</div>${li((EL.expRules || CM.elementalExp || []).slice(0, 3))}<div class="lk warn">쓰러지면</div><p>${esc(CM.koPenalty || '')}</p></div>` },
-      { k: '원소 상성', h: '적 원소에 맞춰 판을 돌려요', b: `<p>${esc((Y.elements || {}).ko || '')}</p><p>${esc((Y.elements || {}).rule || '')}</p><p class="mut">${esc((Y.elements || {}).note || '')}</p>`, s: `<div class="lcs">${chart}</div>` },
-      { k: '마물(NM)', h: '보상은 대부분 마물에서 나와요', b: `<p>${esc(NM.ko || '')}</p>${li((NM.rules || []).slice(0, 4))}`, s: `<div class="lbx"><div class="lk">보상</div><p>${esc((NM.rules || []).find(t => /^보상/.test(t)) || '')}</p><div class="lk">팁</div><p>특수필드 화면의 지도에서 마물을 누르면 부르는 몹 · 날씨 · 시간 조건과 지금 나올 수 있는지가 보여요.</p></div>` },
-      { k: '마석판 · 로고스', h: '마석판으로 원소를, 로고스로 액션을', b: `<p>${esc(MG.ko || '')}</p>${li((CM.magia || []).slice(0, 3))}`, s: `<div class="lbx"><div class="lk">로고스 액션 (피로스부터)</div><p>${esc(LG.ko || '')}</p>${li((LG.flow || []).slice(0, 3))}</div>` },
-      { k: '준비물 · 요령', h: '들어가기 전에 챙길 것', b: li(tips.slice(0, 4)), s: `<div class="lbx">${li(tips.slice(4, 7))}</div>` },
-      { k: '보상', h: '에우레카 웨폰과 탈것', b: `<p>에우레카에서 얻은 크리스탈로 <b>에우레카 웨폰</b>을 단계별로 강화해요. 단계마다 필요한 재료와 위치는 「퀘스트 › 고대무기 › 에우레카 웨폰」에서 볼 수 있어요.</p>`, s: `<div class="lbx"><div class="lk">탈것</div>${li(mounts)}<button type="button" class="lgo" data-lecgo="relic">⚔️ 고대무기 보러 가기 ›</button></div>` },
+      { k: '컨셉', a: '#a78bfa', h: '함께 키우는 섬.', s: '레벨 70부터 들어가요.',
+        v: `<p class="lead">${esc(O.ko || '')}</p><div class="info"><div><i>들어가는 곳</i><b class="nw">${esc(E.place || '')} · ${esc(E.npc || '')}</b>${E.x ? `<span class="xy nw">${(+E.x).toFixed(1)}, ${(+E.y).toFixed(1)}</span>` : ''}</div><div><i>처음 여는 퀘스트</i><b class="nw">「${esc(U.ko || '')}」</b><span class="sm">${esc(U.place || '')} · ${esc(U.npc || '')}</span></div><div><i>조건</i><span class="sm">${esc(U.req || '')}</span></div></div>` },
+      { k: '진행 방식', a: ZC[0], h: '섬 네 개.', s: '원소 레벨 1에서 60까지.',
+        v: zs + `<div class="sts">${stat(O.levelSync || 70, '', '레벨 동기화')}${stat(O.instanceCap || 144, '명', '한 인스턴스')}${stat(O.partyMax || 8, '명', '파티')}${stat(O.timeLimitMin || 180, '분', '제한 시간')}</div>` },
+      { k: '원소 레벨', a: ZC[1], h: '강함은 원소 레벨로.', s: '직업 레벨은 오르지 않아요.',
+        v: pts([(EL0.expRules || [])[0], (EL0.expRules || [])[1]]) + `<div class="warn"><i>⚠ 쓰러지면</i><span>${esc(CM.koPenalty || '')}</span></div>` },
+      { k: '원소 상성', a: '#c084fc', h: '때릴 땐 상성,', s: '맞을 땐 같은 원소.', v: pairs + `<p class="sm2">${esc((Y.elements || {}).note || '')}</p>` },
+      { k: '마물 (NM)', a: ZC[2], h: '보상은 마물에서.', s: '부르는 몹을 잡으면 나타나요.', v: pts((NM.rules || []).slice(0, 3)) },
+      { k: '마석판 · 로고스', a: '#f472b6', h: '마석판으로 원소를,', s: '로고스로 액션을.',
+        v: `<div class="two"><div><i class="ct">마석판</i>${pts((CM.magia || []).slice(0, 2))}</div><div><i class="ct">로고스 (피로스부터)</i>${pts((LG.flow || []).slice(0, 2))}</div></div>` },
+      { k: '준비물 · 요령', a: '#facc15', h: '들어가기 전에', s: '이것만 챙기세요.', v: pts(tips.slice(0, 4), 'g2') },
+      { k: '보상', a: ZC[3], h: '목표는 에우레카 웨폰.', s: '탈것도 나와요.',
+        v: `<div class="ms">${mounts.map(m => `<div class="m"><b class="nw">${esc(m.ko)}</b><span>${esc(m.how)}</span></div>`).join('')}</div><button type="button" class="lgo" data-lecgo="relic">⚔️ 에우레카 웨폰 재료 보기 ›</button>` },
     ];
   }
-  const EL_C = e => EL[e] || 'var(--ac)';
   function lecture() {
     if (!D || document.querySelector('.jlec')) return;
     const SL = lecSlides(); let cur = 0;
     const ov = document.createElement('div'); ov.className = 'jlec'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '에우레카 입문 강의'); ov.tabIndex = -1;
-    ov.innerHTML = `<style>${LEC_CSS()}</style><div class="lt"><b class="nw">🌀 에우레카 가이드</b><span class="lpg nw"></span><span class="sp"></span><div class="lpr">${SL.map((x, i) => `<i data-go="${i}" title="${esc(x.k)}"></i>`).join('')}</div><button type="button" class="lb lf" title="전체 화면 (F)">⛶</button><button type="button" class="lb lx2" title="닫기 (Esc)">✕</button></div>
-      <div class="lst">${SL.map((x, i) => `<section class="ls" data-i="${i}"><div class="lm"><div class="ln">${String(i + 1).padStart(2, '0')} · ${esc(x.k)}</div><h2>${esc(x.h)}</h2><div class="lbd">${x.b}</div></div><div class="lsd">${x.s}</div></section>`).join('')}</div>
-      <div class="lnv"><button type="button" class="lbn lp">‹ 이전</button><span class="lhint">클릭 · → · 스페이스로 넘겨요</span><button type="button" class="lbn ln2 p">다음 ›</button></div>
-      <div class="lth">${SL.map((x, i) => `<button type="button" class="th" data-go="${i}"><b>${String(i + 1).padStart(2, '0')} ${esc(x.k)}</b><span>${esc(x.h)}</span></button>`).join('')}</div>`;
+    ov.innerHTML = `<style>${LEC_CSS()}</style><div class="glow"></div><div class="wm" aria-hidden="true"></div>
+      <div class="lt"><b class="nw">🌀 에우레카 가이드</b><div class="seg">${SL.map((x, i) => `<button type="button" data-go="${i}" title="${esc(x.k)}" aria-label="${i + 1}장 ${esc(x.k)}"></button>`).join('')}</div><span class="lpg nw"></span><button type="button" class="lb lf" title="전체 화면 (F)">⛶</button><button type="button" class="lb lx2" title="닫기 (Esc)">✕</button></div>
+      <div class="lst">${SL.map((x, i) => `<section class="ls" data-i="${i}" style="--a:${x.a}"><div class="in"><span class="k nw">${esc(x.k)}</span><h2>${esc(x.h)}<br><span>${esc(x.s)}</span></h2><div class="vz">${x.v}</div></div></section>`).join('')}</div>
+      <div class="lnv"><button type="button" class="lbn lp">‹ 이전</button><span class="lhint">클릭 · → · 스페이스로 넘겨요</span><button type="button" class="lbn ln2 p"></button></div>`;
     document.body.appendChild(ov);
     const S2 = [...ov.querySelectorAll('.ls')];
     const go = i => { i = Math.max(0, Math.min(SL.length - 1, i)); cur = i;
-      S2.forEach((s, k) => { s.classList.toggle('cur', k === i); s.classList.toggle('past', k < i); });
-      ov.querySelectorAll('.lpr i').forEach((d, k) => d.classList.toggle('on', k <= i));
-      ov.querySelectorAll('.lth .th').forEach((d, k) => d.classList.toggle('on', k === i));
-      const th = ov.querySelector('.lth .th.on'); if (th) th.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-      ov.querySelector('.lpg').textContent = `${i + 1} / ${SL.length} · ${SL[i].k}`;
+      S2.forEach((s, k) => { s.classList.toggle('cur', k === i); s.classList.toggle('past', k < i); if (k === i) s.scrollTop = 0; });
+      ov.style.setProperty('--a', SL[i].a); const wm = ov.querySelector('.wm'); wm.textContent = String(i + 1).padStart(2, '0'); wm.classList.remove('pop'); void wm.offsetWidth; wm.classList.add('pop');
+      ov.querySelectorAll('.seg button').forEach((d, k) => d.classList.toggle('on', k <= i));
+      ov.querySelector('.lpg').textContent = `${i + 1} / ${SL.length}`;
       ov.querySelector('.lp').disabled = i === 0;
-      const n = ov.querySelector('.ln2'); n.textContent = i === SL.length - 1 ? '마치기 ✓' : `다음 · ${SL[i + 1].k} ›`; };
+      ov.querySelector('.ln2').textContent = i === SL.length - 1 ? '마치기 ✓' : `${SL[i + 1].k} →`; };
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
     const close = () => { document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.add('bye'); setTimeout(() => ov.remove(), 260); };
     const next = () => { if (cur === SL.length - 1) close(); else go(cur + 1); };
@@ -396,34 +402,42 @@
       if (t.closest('.lst') && !t.closest('a,button,input')) next(); });
     go(0); ov.focus(); fs();
   }
-  const LEC_CSS = () => `.jlec{--e-fire:#d9483b;--e-ice:#2f9fd0;--e-wind:#2e9e6a;--e-earth:#a7792b;--e-bolt:#8b55d9;--e-water:#2f6fdb;position:fixed;inset:0;z-index:2147483000;background:#0f1426;color:#fff;display:flex;flex-direction:column;padding:18px 22px 14px;gap:12px;font-family:${F};animation:lecIn .32s ease both}
-.jlec.bye{animation:lecOut .26s ease both}@keyframes lecIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}@keyframes lecOut{to{opacity:0;transform:scale(.985)}}
-.jlec .lt{display:flex;align-items:center;gap:10px}.jlec .lt b{font-size:15px}.jlec .sp{flex:1}
-.jlec .lpg{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;line-height:24px;padding:0 10px;border-radius:999px;background:#ffffff1c;color:#dfe3f5;font-size:12px;font-weight:700}
-.jlec .lpr{display:flex;gap:6px}.jlec .lpr i{width:26px;height:4px;border-radius:4px;background:#ffffff33;cursor:pointer;transition:background .3s}.jlec .lpr i.on{background:#7dd3fc}
-.jlec .lb{all:unset;cursor:pointer;width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:#ffffff14;font-size:15px}.jlec .lb:hover{background:#ffffff26}
-.jlec .lst{position:relative;flex:1;min-height:0;cursor:pointer}
-.jlec .ls{position:absolute;inset:0;display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center;background:linear-gradient(135deg,#1b2444,#29205a);border-radius:20px;padding:clamp(22px,4vw,52px);opacity:0;transform:translateX(40px);transition:opacity .45s ease,transform .45s ease;pointer-events:none;overflow:auto}
-.jlec .ls.past{transform:translateX(-40px)}.jlec .ls.cur{opacity:1;transform:none;pointer-events:auto}
-.jlec .ln{font-size:13px;font-weight:800;color:#7dd3fc;letter-spacing:.1em}
-.jlec h2{font-size:clamp(24px,3.2vw,40px);line-height:1.25;margin:10px 0 16px;word-break:keep-all}
-.jlec .lbd p,.jlec .lbd li{font-size:clamp(14px,1.35vw,18px);line-height:1.75;color:#dfe3f5;margin:0 0 10px;word-break:keep-all}.jlec .lbd .mut{color:#aab2d0}
-.jlec .lx{margin:0;padding-left:20px}.jlec .lx li{margin:0 0 8px;font-size:clamp(13.5px,1.2vw,16.5px);line-height:1.7;color:#dfe3f5;word-break:keep-all}
-.jlec .lsd{min-width:0}.jlec .lbx{background:#ffffff10;border-radius:16px;padding:18px 20px}.jlec .lbx p{font-size:clamp(13.5px,1.2vw,16.5px);color:#dfe3f5;line-height:1.7;margin:4px 0 12px;word-break:keep-all}.jlec .lbx b{font-size:16px}
-.jlec .lk{font-size:12.5px;font-weight:800;color:#7dd3fc;margin:6px 0 4px;letter-spacing:.05em}.jlec .lk.warn{color:#fca5a5}
-.jlec .xy{display:inline-flex;align-items:center;height:22px;line-height:22px;padding:0 8px;border-radius:7px;background:#ffffff1c;font-size:12px;font-weight:700;vertical-align:middle}
-.jlec .lzs{display:flex;flex-direction:column;gap:12px}.jlec .lz{display:flex;align-items:center;gap:12px;background:#ffffff12;border-radius:14px;padding:14px 16px}
-.jlec .lz .n{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;line-height:36px;padding-top:1.5px;box-sizing:border-box;font-weight:900;background:#7dd3fc;color:#0f1426;flex:none}.jlec .lz b{font-size:17px}.jlec .lz small{color:#b9c0dc;font-size:13px;margin-left:auto}
-.jlec .lcs{display:flex;flex-direction:column;gap:8px}.jlec .lc{display:flex;align-items:center;gap:8px;background:#ffffff0e;border-radius:12px;padding:8px 12px}
-.jlec .lc .e{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:52px;height:28px;line-height:28px;padding:1.5px 10px 0;border-radius:999px;background:var(--c);color:#fff;font-size:13px;font-weight:800;text-shadow:0 1px 2px #0006}.jlec .lc .ar{color:#aab2d0;font-size:12.5px;white-space:nowrap}
-.jlec .lgo{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:38px;line-height:38px;padding:0 16px 1.5px;margin-top:8px;border-radius:999px;background:#7dd3fc;color:#0f1426;font-weight:800;font-size:14px;white-space:nowrap}
-.jlec .lnv{display:flex;justify-content:space-between;align-items:center;gap:10px}.jlec .lhint{color:#8a93b8;font-size:12.5px}
-.jlec .lbn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:42px;line-height:42px;padding:0 20px 1.5px;border-radius:999px;background:#ffffff18;font-weight:800;font-size:14.5px;white-space:nowrap}.jlec .lbn.p{background:#7dd3fc;color:#0f1426}.jlec .lbn:disabled{opacity:.35;cursor:default}
-.jlec .lth{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.jlec .lth::-webkit-scrollbar{display:none}
-.jlec .th{all:unset;cursor:pointer;flex:none;width:136px;border-radius:10px;background:#ffffff10;padding:8px 10px;display:flex;flex-direction:column;gap:3px}.jlec .th b{font-size:12px;color:#7dd3fc;white-space:nowrap}.jlec .th span{font-size:11.5px;color:#c9cfe6;line-height:1.35;word-break:keep-all}.jlec .th.on{outline:2px solid #7dd3fc;background:#ffffff1a}
-.jlec :focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
-@media(max-width:760px){.jlec{padding:12px 12px 10px}.jlec .ls{grid-template-columns:1fr;align-content:start;gap:16px}.jlec .lhint{display:none}.jlec .lpr{display:none}.jlec .th{width:110px}}
-@media(prefers-reduced-motion:reduce){.jlec,.jlec .ls{animation:none;transition:none}}`;
+  const LEC_CSS = () => `.jlec{--a:#34d399;--e-fire:#d9483b;--e-ice:#2f9fd0;--e-wind:#2e9e6a;--e-earth:#a7792b;--e-bolt:#8b55d9;--e-water:#2f6fdb;position:fixed;inset:0;z-index:2147483000;background:#08090f;color:#fff;display:flex;flex-direction:column;padding:20px 28px 16px;gap:10px;font-family:${F};animation:lecIn .32s ease both;overflow:hidden}
+.jlec.bye{animation:lecOut .26s ease both}@keyframes lecIn{from{opacity:0}to{opacity:1}}@keyframes lecOut{to{opacity:0}}
+.jlec .glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(55% 70% at 85% 30%,color-mix(in srgb,var(--a) 30%,transparent),transparent 70%);transition:background .6s ease}
+.jlec>*:not(.glow){position:relative}
+.jlec .lt{display:flex;align-items:center;gap:12px;color:#8b90a8}.jlec .lt>b{font-size:13.5px;color:#c9cde0;margin-right:auto}
+.jlec .seg{display:flex;gap:5px}.jlec .seg button{all:unset;cursor:pointer;width:22px;height:4px;border-radius:4px;background:#ffffff24;transition:background .4s}.jlec .seg button.on{background:var(--a)}.jlec .seg button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.jlec .lpg{font-size:12.5px;font-weight:700;color:#8b90a8;min-width:38px;text-align:right}
+.jlec .lb{all:unset;cursor:pointer;width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:#c9cde0;font-size:15px}.jlec .lb:hover{background:#ffffff14}
+.jlec .lst{flex:1;min-height:0;position:relative;cursor:pointer}
+.jlec .ls{position:absolute;inset:0;display:flex;align-items:center;opacity:0;transform:translateX(56px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1);pointer-events:none;overflow:auto;scrollbar-width:none}.jlec .ls::-webkit-scrollbar{display:none}
+.jlec .ls.past{transform:translateX(-56px)}.jlec .ls.cur{opacity:1;transform:none;pointer-events:auto}
+.jlec .wm.pop{animation:wmIn .7s ease both}@keyframes wmIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}.jlec .wm{position:absolute!important;right:-1vw;bottom:-9vh;font-size:clamp(200px,34vw,480px);font-weight:900;line-height:1;letter-spacing:-.06em;color:#ffffff08;pointer-events:none;user-select:none}
+.jlec .in{width:min(1080px,100%);margin:auto;padding:8px clamp(0px,4vw,56px)}
+.jlec .k{display:block;color:var(--a);font-weight:800;font-size:14px;letter-spacing:.1em;margin-bottom:10px}
+.jlec h2{font-size:clamp(30px,4.6vw,62px);line-height:1.12;letter-spacing:-.035em;margin:0 0 clamp(18px,3.4vh,34px);font-weight:900;word-break:keep-all}.jlec h2 span{color:#7d8299}
+.jlec .ls.cur .k,.jlec .ls.cur h2,.jlec .ls.cur .vz{animation:up .6s cubic-bezier(.2,.7,.2,1) both}.jlec .ls.cur h2{animation-delay:.06s}.jlec .ls.cur .vz{animation-delay:.14s}@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.jlec .lead{font-size:clamp(15px,1.4vw,18px);line-height:1.75;color:#c9cde0;margin:0 0 20px;max-width:760px;word-break:keep-all}
+.jlec .info{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.jlec .info>div{border-top:2px solid var(--a);padding-top:10px;display:flex;flex-direction:column;gap:5px}.jlec .info i,.jlec .ct{font-style:normal;color:var(--a);font-size:12.5px;font-weight:800;letter-spacing:.06em}.jlec .info b{font-size:17px}.jlec .sm{color:#9ca1b8;font-size:13.5px;line-height:1.6;word-break:keep-all}
+.jlec .xy{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;align-self:flex-start;height:22px;line-height:22px;padding:0 8px;border-radius:7px;background:#ffffff14;font-size:12px;font-weight:700;color:#c9cde0}
+.jlec .zs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.jlec .z{border-top:3px solid var(--c);padding-top:10px;display:flex;flex-direction:column;gap:3px}.jlec .z .n{color:var(--c);font-weight:900;font-size:13px}.jlec .z b{font-size:clamp(18px,1.8vw,24px)}.jlec .z span:last-child{color:#8b90a8;font-size:13px}
+.jlec .sts{display:flex;gap:clamp(18px,4vw,48px);margin-top:clamp(18px,3.4vh,34px);flex-wrap:wrap}.jlec .st{display:flex;flex-direction:column;gap:2px}.jlec .st b{font-size:clamp(26px,2.6vw,36px);font-weight:900;letter-spacing:-.03em}.jlec .st small{font-size:15px;color:#9ca1b8;margin-left:2px}.jlec .st span{color:#8b90a8;font-size:13px}
+.jlec .pts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;max-width:880px}.jlec .pts li{display:flex;gap:14px;align-items:baseline}.jlec .pn{color:var(--a);font-weight:900;font-size:14px;flex:none;width:22px}.jlec .pt{font-size:clamp(15px,1.4vw,18.5px);line-height:1.65;color:#dfe2ef;word-break:keep-all}
+.jlec .pts.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px 32px;max-width:none}
+.jlec .warn{margin-top:20px;display:flex;flex-direction:column;gap:4px;border-left:3px solid #f87171;padding:4px 0 4px 14px;max-width:880px}.jlec .warn i{font-style:normal;color:#fca5a5;font-weight:800;font-size:13px}.jlec .warn span{color:#c9cde0;font-size:clamp(14px,1.3vw,16.5px);line-height:1.65;word-break:keep-all}
+.jlec .ps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 24px}.jlec .p{display:flex;align-items:center;gap:10px}
+.jlec .e{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:56px;height:30px;line-height:30px;padding:1.5px 0 0;border-radius:999px;background:var(--c);font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 2px #0005;flex:none}
+.jlec .v{font-size:15px;color:#dfe2ef;font-weight:700}.jlec .v i{font-style:normal;color:#7d8299;font-weight:600;font-size:12.5px;margin-right:4px}
+.jlec .sm2{color:#7d8299;font-size:13.5px;margin:20px 0 0;word-break:keep-all}
+.jlec .two{display:grid;grid-template-columns:1fr 1fr;gap:32px}.jlec .two .ct{display:block;margin-bottom:12px}
+.jlec .ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:24px}.jlec .m{border-top:2px solid var(--a);padding-top:8px;display:flex;flex-direction:column;gap:3px}.jlec .m b{font-size:17px}.jlec .m span{color:#9ca1b8;font-size:13px;word-break:keep-all}
+.jlec .lgo{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:42px;line-height:42px;padding:0 20px;border-radius:999px;background:var(--a);color:#08090f;font-weight:800;font-size:14.5px;white-space:nowrap}
+.jlec .lnv{display:flex;justify-content:space-between;align-items:center;gap:10px}.jlec .lhint{color:#5d6280;font-size:12.5px}
+.jlec .lbn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px;line-height:40px;padding:0 18px;border-radius:999px;color:#c9cde0;font-weight:800;font-size:14.5px;white-space:nowrap}.jlec .lbn:hover{background:#ffffff10}.jlec .lbn.p{color:#fff;background:#ffffff14}.jlec .lbn.p:hover{background:#ffffff22}.jlec .lbn:disabled{opacity:.3;cursor:default;background:none}
+.jlec :focus-visible{outline:2px solid var(--a);outline-offset:2px}
+@media(max-width:760px){.jlec{padding:12px 16px 10px}.jlec .lt>b{font-size:12.5px;white-space:nowrap}.jlec .lt{gap:8px}.jlec .seg button{width:12px}.jlec .ls{align-items:flex-start}.jlec .in{padding:10px 0 20px}.jlec .info,.jlec .two,.jlec .pts.g2{grid-template-columns:1fr}.jlec .zs{grid-template-columns:1fr 1fr}.jlec .ps{grid-template-columns:1fr}.jlec .lhint{display:none}.jlec .v{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.jlec,.jlec .ls,.jlec .ls.cur *{animation:none!important;transition:none!important}}`;
   function tabs() { return TABS.filter(t => t[0] === 'bz' || can('field.' + t[0])); }
   function draw() {
     if (!root) return;
@@ -490,7 +504,7 @@
 .jfd .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}
 .jfd h1{font-size:40px;margin:4px 0 2px;letter-spacing:-.02em;font-family:${F};font-weight:800;line-height:1.15}
 .jfd .lead{color:var(--sub);margin:0 0 16px;font-size:14px;max-width:720px}
-.jfd .pl,.jfd .tab,.jfd .zt,.jfd .bt,.jfd .xy,.jfd .lvb,.jfd .ord button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1;white-space:nowrap;word-break:keep-all;flex:none;font-family:${F}}.jfd .pl.pl,.jfd .lvb.lvb,.jfd .lvn.lvn{padding-top:1.5px;padding-bottom:0}.jfd .xy.xy{padding-top:0;padding-bottom:0}.jfd .pl.pl{line-height:22px}.jfd .pl.ck2.ck2{line-height:18px}.jfd .pl.sv.sv{line-height:28px}.jfd .xy.xy{line-height:20px}.jfd .lvb.lvb{line-height:28px}.jfd .lvn.lvn{line-height:22px}
+.jfd .pl,.jfd .tab,.jfd .zt,.jfd .bt,.jfd .xy,.jfd .lvb,.jfd .ord button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1;white-space:nowrap;word-break:keep-all;flex:none;font-family:${F}}.jfd .pl.pl,.jfd .lvb.lvb,.jfd .lvn.lvn{padding-top:1px;padding-bottom:0}.jfd .ord.ord button{height:24px;line-height:24px;padding:1px 8px 0}@media(max-resolution:.85dppx){.jfd .pl.pl,.jfd .lvb.lvb,.jfd .lvn.lvn,.jfd .ord.ord button{padding-top:0}}.jfd .xy.xy{padding-top:0;padding-bottom:0}.jfd .pl.pl{line-height:22px}.jfd .pl.ck2.ck2{line-height:18px}.jfd .pl.sv.sv{line-height:28px}.jfd .xy.xy{line-height:20px}.jfd .lvb.lvb{line-height:28px}.jfd .lvn.lvn{line-height:22px}
 .jfd .pl{height:22px;line-height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--soft);color:var(--sub)}
 .jfd .lecbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#1b2444,#3a2a78);color:#fff}.jfd .lecbar>div{display:flex;flex-direction:column;gap:4px;min-width:0}.jfd .lecbar b{font-size:15px}.jfd .lecbar .sub{font-size:12.5px;color:#c9cfe6}.jfd .lecgo{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:38px;line-height:38px;padding:1.5px 18px 0;border-radius:999px;background:#7dd3fc;color:#0f1426;font-weight:800;font-size:14px;white-space:nowrap;flex:none;transition:transform .15s}.jfd .lecgo:hover{transform:translateY(-1px)}.jfd .lecgo:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .jfd .pl.ok{background:var(--okb);color:var(--okt)}.jfd .pl.wx{background:var(--wb);color:var(--wt)}.jfd .pl.ac{background:var(--acb);color:var(--act)}.jfd .pl.warn{background:var(--warnb);color:var(--warn)}
