@@ -200,21 +200,32 @@ function cleanGear(j) {
   const my = {};
   const src = j.my && typeof j.my === 'object' && !Array.isArray(j.my) ? j.my : {};
   const keys = Object.keys(src); if (keys.length > GEAR_JOBS.length) return null;
-  for (const a of keys) {
-    if (!GEAR_JOBS.includes(a)) return null;
-    const s = src[a]; if (!s || typeof s !== 'object') return null;
-    const it = {}, si = s.it && typeof s.it === 'object' ? s.it : {};
+  // 한 벌 = { n?:이름(12자), it:{ 부위:{ i, m, rs? } }, f } · 직업마다 한 벌(옛 모양) 또는 벌 목록 [한 벌 × 1~3] (새 모양)
+  const oneSet = s => {
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+    const it = {}, si = s.it && typeof s.it === 'object' && !Array.isArray(s.it) ? s.it : {};
     for (const sl of Object.keys(si)) {
       if (!GEAR_SLOTS.includes(sl)) return null;
       const e = si[sl]; if (!e || !isInt(e.i, 1, 99999999)) return null;
       const m = Array.isArray(e.m) ? e.m : [];
-      if (m.length > 5 || !m.every(c => typeof c === 'string' && /^(crt|dh|det|sks|sps|ten|pie)(9|1[0-2])$/.test(c))) return null;
+      if (m.length > 5 || !m.every(c => typeof c === 'string' && /^(crt|dh|det|sks|sps|ten|pie)([1-9]|1[0-2])$/.test(c))) return null;
       const o = { i: e.i, m };
-      if (e.rs != null) { if (typeof e.rs !== 'object') return null; o.rs = {}; for (const k of Object.keys(e.rs)) { if (!GEAR_RS.includes(k) || !isInt(e.rs[k], 0, 2000)) return null; o.rs[k] = e.rs[k]; } }
+      if (e.rs != null) { if (typeof e.rs !== 'object' || Array.isArray(e.rs)) return null; o.rs = {}; for (const k of Object.keys(e.rs)) { if (!GEAR_RS.includes(k) || !isInt(e.rs[k], 0, 2000)) return null; o.rs[k] = e.rs[k]; } }
       it[sl] = o;
     }
     if (s.f != null && !isInt(s.f, 0, 99999999)) return null;
-    my[a] = { it, f: s.f || 0 };
+    const o = { it, f: s.f || 0 };
+    if (s.n != null) { if (typeof s.n !== 'string' || s.n.length > 12 || /[\u0000-\u001f<>]/.test(s.n)) return null; const n = s.n.trim(); if (n) o.n = n; }
+    return o;
+  };
+  for (const a of keys) {
+    if (!GEAR_JOBS.includes(a)) return null;
+    const s = src[a];
+    if (Array.isArray(s)) {
+      if (!s.length || s.length > 3) return null;
+      const L = s.map(oneSet); if (L.some(x => !x)) return null;
+      my[a] = L;
+    } else { const o = oneSet(s); if (!o) return null; my[a] = o; }
   }
   const read = Array.isArray(j.read) ? j.read : [];
   if (read.length > 10 || !read.every(n => isInt(n, 1, 10))) return null;
@@ -615,7 +626,7 @@ const routes = {
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.fet };
   },
-  /* 장비 (본인 것만 · 권한 gear.save = 쓰기) — my: 직업별 내 세트 · read: 읽은 강 · t: 저장한 때 */
+  /* 장비 (본인 것만 · 권한 gear.save = 쓰기) — my: 직업별 내 장비(한 벌 또는 3벌까지 목록) · read: 읽은 강 · t: 저장한 때 */
   'GET /api/gear': async (env, req) => {
     const u = await auth(env, req), P = effective(u, await matrix(env));
     if (P['gear.save'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
