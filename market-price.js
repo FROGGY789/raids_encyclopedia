@@ -123,7 +123,10 @@
   .mkp .links button{background:#2e2950;color:#cfc6ff}.mkp .links button.fav{background:#3b3214;color:#f2d27a;box-shadow:inset 0 0 0 1px #6b5a20}.mkp .links button.trk{color:#16151a}.mkp .links button.trk.on{background:#173826;color:#8fe0b1}
   .mkp .welcome p{color:#c9c5d8}.mkp .hq{background:#3a3020;color:#ffd56b}
   .mkp .sbig button:not(.x),.mkp .btn2{color:#16151a}
-}`;
+}
+/* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
+.mkp .btn2.rf{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:23px;line-height:23px;padding:1.5px 10px 0;font-size:12px;white-space:nowrap;vertical-align:middle}
+`;
 
   let A = null, host = null, st = null;
   let names = null, namesP = null, namesErr = null;
@@ -291,7 +294,7 @@
           ${b ? `<div class="v">${gil(b.min)}<small>길 · ${esc(b.name)}</small></div><div class="d">${cheaper > 0 ? `${esc(h.name)}(기본 서버)보다 ${gil(cheaper)}길 쌈` : h && h === b ? '기본 서버가 제일 싸요' : '지금 매물 중 최저가'}</div>` : '<div class="v" style="font-size:20px;color:#fff">지금 매물 없음</div><div class="d">한국 서버 5곳 모두 올라온 게 없어요</div>'}</div>
         <div class="card"><div class="k">📦 전체 매물</div><div class="v">${gil(R.total)}<small>건</small></div><div class="d">서버 ${R.worlds.length}곳 합계${R.hqCount ? ` · HQ ${R.hqCount}건` : ''}</div></div>
         <div class="card"><div class="k">🧾 최근 판매가</div><div class="v">${R.sold == null ? '-' : gil(R.sold)}${R.sold == null ? '' : '<small>길</small>'}</div><div class="d">${DAYS}일 판매 ${gil(R.sales)}건 중간값 · 하루 ${R.perDay >= 10 ? Math.round(R.perDay) : R.perDay.toFixed(1)}개 팔림</div></div>
-        <div class="card"><div class="k">⏱ 시세 받은 때</div><div class="v" style="font-size:22px">${esc(R.at)}</div><div class="d">실시간 · <button type="button" class="btn2 ghost" data-refresh="1" style="padding:3px 10px;font-size:12px">⟳ 새로</button></div></div>
+        <div class="card"><div class="k">⏱ 시세 받은 때</div><div class="v" style="font-size:22px">${esc(R.at)}</div><div class="d">실시간 · <button type="button" class="btn2 ghost rf" data-refresh="1">⟳ 새로</button></div></div>
       </div>
       <div class="grid">
         <div class="card pane"><div class="sec">💸 제일 싼 매물 5개 <small>서버 상관없이 싼 순 · 판매자 이름은 안 보여줘요</small></div>

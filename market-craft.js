@@ -304,6 +304,12 @@
   .mkx-mode button{background:#1f1d28cc;border-color:#2a2734;color:#e9e6f5}.mkx-mode button small{color:#a9a5b8}.mkc .xchg{background:#241f38}.mkc .xchg .cur{background:#2f2450;color:#cdb8ff}
   .mkc .tgl{color:#cfc6ff;border-color:#4a4378}.mkc .det.card.open,.mkc .det.card{background:#1f1d28}.mkc .spd i{background:#2a2734}
 }
+/* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
+.mkc .tg.tg{line-height:22px;padding-top:0;padding-bottom:0}
+.mkc .gab.gab{line-height:22px;padding-top:0;padding-bottom:0}.mkc .gab.big.big{line-height:33px;padding-top:.5px}
+.mkc .tk.tk{display:inline-flex;align-items:center;justify-content:center;height:24px;line-height:24px;padding-top:0;padding-bottom:0;word-break:keep-all}
+.mkc .tk.big.big{height:34px;line-height:34px}
+.mkc .chip.chip{line-height:36px;padding-top:1.5px;padding-bottom:0}.mkc .chip.sub.sub{line-height:31px}
 `;
   let st = null;
   const DS = {};

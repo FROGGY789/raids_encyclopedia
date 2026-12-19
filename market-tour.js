@@ -131,6 +131,10 @@
 .mt-keys>span:not(.mt-kb){display:block;padding-bottom:1px}
 .mt-keys em{font-style:normal;margin:0 2px;color:#b3aec6}
 .mt-kb{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:19px;min-width:20px;padding:0 5px;line-height:normal;border-bottom-width:1px;box-shadow:0 1px 0 #d6d1e8}
+/* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
+.mt-nav .mt-b.mt-b{line-height:34px;padding-top:1.5px;padding-bottom:0}.mt-nav .mt-b.mt-b span{line-height:inherit;padding-bottom:0}
+.mt-need .nf.nf i{display:inline-flex;align-items:center;box-sizing:border-box;height:20px;line-height:20px;padding:1.5px 8px 0}
+.mt-kb.mt-kb{line-height:19px;padding-top:0;padding-bottom:0}
 `;
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }

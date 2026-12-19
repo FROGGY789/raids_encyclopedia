@@ -109,7 +109,13 @@
   .mfav .exp{background:#1c1a26;border-color:#34313f}.mfav .xm{border-color:#2a2734;color:#c9c5d8}.mfav .xf{color:#c9c5d8}
   .mfav .memo{background:#15141b;border-color:#4a4378}.mfav .fsel,.mfav .fchips button{background:#1f1d28;border-color:#34313f}
   .mfav .gh{color:#c9c5d8}
-}`;
+}
+/* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
+.mfav .fn .tg.tg{line-height:20px;padding-top:.5px}
+.mfav .ib.star.star{padding-top:1px}
+.mfav .bt.bt{height:33px;line-height:33px;padding-top:0;padding-bottom:0}
+.mfav .mats.mats{display:inline-flex;align-items:center;box-sizing:border-box;height:22px;line-height:22px;padding-top:0;padding-bottom:0}
+`;
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
 

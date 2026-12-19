@@ -139,7 +139,11 @@
   .mcart .qin:focus,.mcart .sv-in input{background:#15141b}.mcart .prog{background:#2a2734}
   .mcart .warn{background:#3d1d22;border-color:#6b2f37}.mcart .warn .tk2{background:#2a1418;border-color:#6b2f37;color:#ff9ea2}
   .mcart .fchips button{background:#1f1d28;border-color:#34313f}.mcart .gtag{background:#163631;color:#8fe0d2}
-}`;
+}
+/* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
+.mcart .msw.msw button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:20px;line-height:20px;padding-top:0;padding-bottom:0}
+.mcart .warn .tk2.tk2{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:28px;line-height:28px;padding-top:1.5px;padding-bottom:0;white-space:nowrap}
+`;
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
 

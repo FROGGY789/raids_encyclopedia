@@ -168,7 +168,11 @@
 @media(max-width:760px){.mkf .g2{grid-template-columns:1fr}.mkf .st{grid-template-columns:36px minmax(0,1fr) auto}.mkf .st .ps{grid-column:2/-1;justify-content:flex-start}.mkf .st .ic,.mkf .st .ic img{width:36px;height:36px}}
 @media(prefers-color-scheme:dark){.fsb{background:#262040;border-color:#4a3d8a;color:#cfc3ff}.fsb:hover{background:#2f2850}.fsb.on{background:#7c5cff;color:#fff}.mkf .pill.reg{background:#2c2550;color:#cfc3ff}.fcb.me{background:#2c2550;color:#cfc3ff;box-shadow:inset 0 0 0 1px #4a3d8a}.fcw{background:#262040;color:#cfc3ff}
 .mkf{--fcb:#262040;--line:#34303f;--sub:#a29db0}.mkf .fch{background:var(--fcb)}.mkf .mem span{background:#1d1b24;border-color:#4a3d8a}.mkf .rrow input,.mkf .rrow select{background:#1d1b24}.mkf .rrow button{background:#1d1b24}.mkf .rbar .sv{background:#7c5cff}
-.mkf .sum div{background:#211f29}.mkf .st{border-color:#2b2834}.mkf .st:hover{background:#221f2b}.mkf .st .ic{background:#2a2733}.mkf .pill.lo{background:#173826}.mkf .pill.un{background:#3d1f22}.mkf .pill.dup{background:#3a2e14;color:#e8b64a}}`;
+.mkf .sum div{background:#211f29}.mkf .st{border-color:#2b2834}.mkf .st:hover{background:#221f2b}.mkf .st .ic{background:#2a2733}.mkf .pill.lo{background:#173826}.mkf .pill.un{background:#3d1f22}.mkf .pill.dup{background:#3a2e14;color:#e8b64a}}
+/* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
+.fcb.fcb{line-height:22px;padding-top:0;padding-bottom:0}.fsb.fsb{line-height:30px;padding-top:0;padding-bottom:0}.mkf .mem.mem span{line-height:26px;padding-top:0;padding-bottom:0}
+.mkf .rbar.rbar button{line-height:34px;padding-bottom:0}.mkf .fil.fil button{line-height:30px;padding-top:0;padding-bottom:0}.mkf .pill.pill{line-height:24px;padding-top:0;padding-bottom:0}
+`;
     document.head.appendChild(el);
   }
 

@@ -326,6 +326,8 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 .jgt .toast{background:#2a2734f0;border-color:#3a3650}.jgt .sbar{background:#1f1d28e6}.jgt .tsel{background:#15141b;border-color:#4a4660}.jgt .gi.sel,.jgt .gi.sel:hover{background:#2e295080}.jgt .sbb{background:#eceaf3;color:#16151a}.jgt .sbb.x2{background:#15141b;color:var(--ink);border-color:#34313f}.jgt .ax{background:#1f1d28ee}.jgt .lst{background:#1f1d28ee}.jgt .gi.sel,.jgt .gi.sel:hover{background:#2e295080}.jgt .lha{color:#c9c5d8}.jgt .ckb.on{background:#1fae6e;border-color:#1fae6e;color:#fff}.jgt .nvb,.jgt .nvfx{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .nvf,.jgt .nvzn.on{background:#2e2950;color:#cfc6ff}.jgt .nvzn{color:#c9c5d8}.jgt .nvrn.on{color:#cfc6ff}.jgt .nvrn:hover,.jgt .nvzn:hover,.jgt .nvch:hover{background:#ffffff12}.jgt .nvrn.sel,.jgt .nvzn.sel,.jgt .nvall{background:#eceaf3;color:#16151a}.jgt .dbox.vbox{background:#1f1d28f2}.jgt .mlb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
 .jgt .pl{background:#2e2b3a}.jgt .cp,.jgt .cnt{background:#2e2950;color:#cfc6ff}
 .jgt .zh{background:linear-gradient(90deg,#2e2950,#2a274090 60%,transparent)}.jgt .zh svg{color:#b9adff}}
+/* 알약 글씨 가운데: 줄 높이 = 상자 높이 + 위 0.5px (Pretendard 는 1.5px 이면 1~2px 내려감 · 배율 80·90·100·125% 로 잼) */
+.jgt .ch.ch,.jgt .nav .chs .ch.ch{line-height:28px;padding-top:.5px;padding-bottom:0}.jgt .pl.pl{line-height:20px;padding-top:.5px;padding-bottom:0}.jgt .nx .pl.pl{line-height:24px}
 `;
   let stEl = null;
   function addCss() { if (stEl) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }

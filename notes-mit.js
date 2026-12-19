@@ -271,7 +271,7 @@
   }
 
   const KIND = { big: ['아주 센 전체', '#c0392b'], aoe: ['전체', '#d2752b'], kb: ['넉백+피해', '#7b61ff'], stack: ['쉐어', '#2e86c1'], tb: ['탱버', '#2f6fe4'] };
-  const dot = r => `<span style="display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:${RC[r[0]] || '#888'};color:#fff;font-size:9.5px;font-weight:700;flex:none">${esc(r)}</span>`;
+  const dot = r => `<span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:22px;height:22px;padding-top:0;line-height:22px;border-radius:50%;background:${RC[r[0]] || '#888'};color:#fff;font-size:9.5px;font-weight:700;flex:none;white-space:nowrap">${esc(r)}</span>`;
   const chip = u => u.txt ? `<span style="font-size:12.5px;color:var(--sub,#6f6c78)">${esc(u.txt)}</span>`
     : `<span title="재사용 ${u.cd}초 · ${mmss(u.back)}부터 다시" style="display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 2px;border-radius:999px;background:var(--bg,#f6f5f8);font-size:12.5px;font-weight:600;white-space:nowrap">${dot(u.who)}${esc(u.name)}<small style="font-weight:500;color:var(--sub,#6f6c78)">${u.cd}초</small></span>`;
   const jobsLabel = jobs => jobs && Object.keys(jobs).length ? '고른 직업 기준' : '기본 구성 H1 백마 · H2 현자 · D1·D2 근딜 · D3 유격 · D4 마딜 기준 — 트라이 일지에 직업을 적으면 그 구성으로 다시 짜 줌';
@@ -284,7 +284,7 @@
       const k = KIND[r.kind] || ['', '#888'];
       return `<tr><td style="padding:7px 8px 7px 0;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--sub,#6f6c78);white-space:nowrap;vertical-align:top">약 ${mmss(r.t)}</td>
         <td style="padding:7px 8px;vertical-align:top"><b style="font-size:13.5px">${esc(r.name)}</b><br><span style="display:inline-block;margin-top:2px;font-size:11px;font-weight:700;color:${k[1]}">${k[0]}</span></td>
-        <td style="padding:7px 0;vertical-align:top"><div style="display:flex;flex-wrap:wrap;gap:5px">${r.use.map(chip).join('') || (r.kind === 'big' ? '<span style="font-size:12.5px;font-weight:700;color:#c0392b">돌아온 파티 경감 없음 → 강한 보호막 + 각자 개인 생존기</span>' : '<span style="font-size:12.5px;color:var(--sub,#6f6c78)">힐로 충분</span>')}${r.shield ? '<span style="display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;border:1px dashed var(--line,#dddbe2);font-size:12px">+ 힐러 보호막</span>' : ''}</div></td></tr>`;
+        <td style="padding:7px 0;vertical-align:top"><div style="display:flex;flex-wrap:wrap;gap:5px">${r.use.map(chip).join('') || (r.kind === 'big' ? '<span style="font-size:12.5px;font-weight:700;color:#c0392b">돌아온 파티 경감 없음 → 강한 보호막 + 각자 개인 생존기</span>' : '<span style="font-size:12.5px;color:var(--sub,#6f6c78)">힐로 충분</span>')}${r.shield ? '<span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;line-height:22px;padding:1.5px 9px 0;border-radius:999px;border:1px dashed var(--line,#dddbe2);font-size:12px;white-space:nowrap">+ 힐러 보호막</span>' : ''}</div></td></tr>`;
     }).join('');
     return `<details class="jam-mit" style="margin-top:10px;background:var(--card,#ececef);border-radius:14px;padding:10px 14px">
       <summary style="cursor:pointer;font-size:14px;font-weight:700">🛡 이 페이즈 외생기 타이밍 <span style="font-weight:500;font-size:12px;color:var(--sub,#6f6c78)">· Lv${P.lv} 기준 · ${rows.length}개</span></summary>
@@ -323,16 +323,16 @@
     const P = plan(set, jobs); if (!P) return '';
     const rows = P.rows.filter(r => r.ph === ph && r.ci === +ci); if (!rows.length) return '';
     return `<div style="border-left:4px solid #2f6fe4;background:color-mix(in srgb, #e8f0fd 70%, var(--bg,#f6f5f8));border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5">
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:10.5px;font-weight:800;color:#fff;background:#2f6fe4;border-radius:999px;padding:1px 8px">🛡 외생기</span><b style="font-size:14px;color:#2f6fe4">이 카드에서 경감 쓰는 순간</b><span style="color:var(--sub,#6f6c78);font-size:12px">Lv${P.lv} · ${jobs && Object.keys(jobs).length ? '최근 트라이 직업' : '흔한 구성 가정'}</span></div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;line-height:18px;padding:1.5px 8px 0;font-size:10.5px;font-weight:800;color:#fff;background:#2f6fe4;border-radius:999px;white-space:nowrap;word-break:keep-all">🛡 외생기</span><b style="font-size:14px;color:#2f6fe4">이 카드에서 경감 쓰는 순간</b><span style="color:var(--sub,#6f6c78);font-size:12px">Lv${P.lv} · ${jobs && Object.keys(jobs).length ? '최근 트라이 직업' : '흔한 구성 가정'}</span></div>
       ${rows.map(r => { const k = KIND[r.kind] || ['', '#888']; return `<div style="margin-top:6px"><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--sub,#6f6c78)">약 ${mmss(r.t)}</span> <b>${esc(r.name)}</b> <span style="font-size:11px;font-weight:700;color:${k[1]}">${k[0]}</span>
-        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:3px">${r.use.map(chip).join('') || (r.kind === 'big' ? '<span style="font-size:12.5px;font-weight:700;color:#c0392b">돌아온 파티 경감 없음 → 강한 보호막 + 각자 개인 생존기</span>' : '<span style="font-size:12.5px;color:var(--sub,#6f6c78)">힐로 충분</span>')}${r.shield ? '<span style="display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;border:1px dashed var(--line,#dddbe2);font-size:12px">+ 힐러 보호막</span>' : ''}</div></div>`; }).join('')}</div>`;
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:3px">${r.use.map(chip).join('') || (r.kind === 'big' ? '<span style="font-size:12.5px;font-weight:700;color:#c0392b">돌아온 파티 경감 없음 → 강한 보호막 + 각자 개인 생존기</span>' : '<span style="font-size:12.5px;color:var(--sub,#6f6c78)">힐로 충분</span>')}${r.shield ? '<span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;line-height:22px;padding:1.5px 9px 0;border-radius:999px;border:1px dashed var(--line,#dddbe2);font-size:12px;white-space:nowrap">+ 힐러 보호막</span>' : ''}</div></div>`; }).join('')}</div>`;
   }
   function fxHtml(key, jobs) {
     const L = FX[key] || [], M = cardMit(key, jobs); if (!L.length && !M) return '';
     return `<div class="jam-fx" style="margin-top:12px;display:grid;gap:6px">${M}${L.map(([k, n, who, eff, todo]) => {
       const c = FK[k] || FK.d;
       return `<div style="border-left:4px solid ${c[1]};background:color-mix(in srgb, ${c[2]} 70%, var(--bg,#f6f5f8));border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:10.5px;font-weight:800;color:#fff;background:${c[1]};border-radius:999px;padding:1px 8px">${c[0]}</span><b style="font-size:14px;color:${c[1]}">${esc(n)}</b><span style="color:var(--sub,#6f6c78);font-size:12.5px">→ ${esc(who)}</span></div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;line-height:18px;padding:1.5px 8px 0;font-size:10.5px;font-weight:800;color:#fff;background:${c[1]};border-radius:999px;white-space:nowrap;word-break:keep-all">${c[0]}</span><b style="font-size:14px;color:${c[1]}">${esc(n)}</b><span style="color:var(--sub,#6f6c78);font-size:12.5px">→ ${esc(who)}</span></div>
         <div style="margin-top:2px">${esc(eff)}${todo ? `<br><b>할 일:</b> ${esc(todo)}` : ''}</div></div>`;
     }).join('')}</div>`;
   }

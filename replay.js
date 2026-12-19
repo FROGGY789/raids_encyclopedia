@@ -32,7 +32,7 @@
 .jrp .side .p{display:grid;grid-template-columns:22px minmax(0,1fr) 46px;gap:6px;align-items:center;padding:4px 6px;border-radius:8px}
 .jrp .side .p .st{grid-column:2/4;font-style:normal;font-size:11px;font-weight:700;color:#7b4fd6;line-height:1.3;min-height:0}.jrp .side .p .st:empty{display:none}
 .jrp .side .p.dead{opacity:.45;text-decoration:line-through}
-.jrp .side .p i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-style:normal;font-size:11px;font-weight:800}
+.jrp .side .p i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-style:normal;font-size:11px;font-weight:800;line-height:22px}
 .jrp .side .hp{height:6px;border-radius:3px;background:color-mix(in srgb,var(--line,#dddbe2) 70%,transparent);overflow:hidden}.jrp .side .hp u{display:block;height:100%;background:#2e9e55}
 .jrp .side .ev{font-size:12px;color:var(--sub,#6f6c78);line-height:1.5;max-height:240px;overflow:auto;border-top:1px solid var(--line,#dddbe2);padding-top:6px}
 .jrp .side .ev b{color:var(--ink,#16151a)}

@@ -244,6 +244,8 @@
 .jtm .zc,.jtm .sp,.jtm .cm,.jtm .pnote,.jtm .src{background:#262330;color:var(--ink)}.jtm .zc.on{background:#eceaf3;color:#16151a}
 .jtm .tip{background:#3a2f1a;color:#f3dca6}.jtm .clr,.jtm .more,.jtm .pick select,.jtm .ck i{background-color:#15141b;border-color:#34313f;color:var(--ink)}
 .jtm .toast{background:#2a2734f0;border-color:#3a3650}.jtm .rw,.jtm .ar,.jtm .kr{border-color:#2e2b3a}.jtm .bar{background:#2e2b3a}}
+/* 알약 글씨 가운데: 줄 높이 = 상자 높이 */
+.jtm .pl.pl.pl{line-height:22px;padding-top:.5px;padding-bottom:0}.jtm .gr .gk.gk i{line-height:18px;padding-top:1px;padding-bottom:0}.jtm .bur .bi.bi{line-height:34px;padding-top:1px;padding-bottom:0}
 `;
   let stEl = null;
   function addCss() { if (stEl) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }
