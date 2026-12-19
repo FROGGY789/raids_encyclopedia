@@ -44,16 +44,14 @@
 .jbk .toast.on{opacity:1;transform:translate(-50%,0)}
 .jbk .map{position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;background:#d9d2bd linear-gradient(110deg,#d9d2bd 30%,#e9e3d0 50%,#d9d2bd 70%) 0 0/250% 100%}
 .jbk .map.ld{animation:jbkSh 1.4s linear infinite}
-.jbk .mi{position:absolute;inset:0;transition:transform .45s cubic-bezier(.3,.9,.3,1)}
+.jbk .mi{position:absolute;inset:0}
 .jbk .map img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
 .jbk .map img.ok{opacity:1}
 .jbk .map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.jbk .map text{font-weight:800;font-size:calc(2.9px / var(--z,1));paint-order:stroke;stroke:#fff;stroke-width:calc(.9px / var(--z,1));stroke-linejoin:round;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
+.jbk .map text{font-weight:800;font-size:2.9px;paint-order:stroke;stroke:#fff;stroke-width:.9px;stroke-linejoin:round;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jbk .map .pu{transform-box:fill-box;transform-origin:center;animation:jbkPu 1.8s ease-out infinite}
 .jbk .mmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:13px;font-weight:650;color:#6b5a32}
 .jbk .mlb{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;height:28px;box-sizing:border-box;padding:0 12px;line-height:1;border-radius:999px;background:#ffffffde;font-size:12px;font-weight:700;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.jbk .zb{all:unset;position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;justify-content:center;height:28px;box-sizing:border-box;padding:0 12px;line-height:1;border-radius:999px;background:#ffffffde;border:1px solid #fff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.jbk .zb:focus-visible{outline:2px solid var(--pri)}
 @keyframes jbkSh{to{background-position:-250% 0}}
 @keyframes jbkPu{from{transform:scale(.6);opacity:.9}to{transform:scale(2.2);opacity:0}}
 /* 토벌수첩 */
@@ -95,7 +93,7 @@
 .jbk .hcard>.hr:first-child{border-top:0}
 .jbk .hr.dn .hn{color:var(--sub)}
 .jbk .hck{all:unset;width:24px;height:24px;box-sizing:border-box;border-radius:7px;border:1.5px solid #cfc8e6;background:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
-.jbk .hck[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
+.jbk .hck[aria-pressed="true"]{border-color:var(--ok)}
 .jbk .hck svg{width:12px;height:12px}
 .jbk .hno{font-size:12.5px;font-weight:750;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
 .jbk .hic{width:34px;height:34px;border-radius:9px;background:#eef0f7 center/cover no-repeat;flex:none}
@@ -120,10 +118,18 @@
 @media(max-width:980px){.jbk .hside{grid-template-columns:minmax(0,1fr)}.jbk .hmap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.jbk .hr{grid-template-columns:26px 34px minmax(0,1fr) auto auto}.jbk .hno,.jbk .hz{display:none}.jbk .hzm{display:block}}
 @media(max-width:760px){.jbk{padding:70px 16px 60px}.jbk h1{font-size:38px}}
-.jbk .pf{background-image:linear-gradient(90deg,#bbf7d0 0,#4ade80 var(--p),transparent var(--p))!important;background-repeat:no-repeat}
-.jbk .pf.on{background-image:linear-gradient(90deg,#86efac99 0,#22c55ecc var(--p),transparent var(--p))!important}
-.jbk .hlh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;white-space:nowrap}
-.jbk .hlh b{font-size:14px;font-weight:850}
+@property --p{syntax:'<percentage>';inherits:true;initial-value:0%}
+.jbk .pf{position:relative;isolation:isolate;overflow:hidden;transition:--p 1.1s cubic-bezier(.3,.7,.3,1)}
+.jbk .pf::before{content:'';position:absolute;left:-2px;right:-2px;bottom:0;height:calc(var(--p) * 1.12);z-index:-1;pointer-events:none;background:linear-gradient(0deg,#22c55e,#86efac);opacity:.55;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 6px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 6px/100% 100% no-repeat;animation:jbkwv 2.4s linear infinite}
+.jbk .pf.on::before{opacity:.6}
+.jbk .pf.wv::before{animation-duration:1s}
+.jbk .hck.pf::before{opacity:1;background:linear-gradient(0deg,var(--ok),#4ade80)}
+.jbk .hck.pf svg{position:relative}
+@keyframes jbkwv{to{-webkit-mask-position:36px 0,0 6px;mask-position:36px 0,0 6px}}
+@media(prefers-reduced-motion:reduce){.jbk .pf{transition:none}.jbk .pf::before{animation:none}}
+.jbk .hlh{display:flex;align-items:center;gap:10px;padding:10px 12px;white-space:nowrap}.jbk .hla{font-size:13px;font-weight:800;cursor:pointer}.jbk .hlh>b{margin-left:auto;font-size:13px;color:var(--sub)}
+
 .jbk .hall{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:1.5px 14px 0;line-height:1;border-radius:999px;font-size:12.5px;font-weight:800;background:#ecfdf3;color:#15803d;border:1px solid #bbf7d0;cursor:pointer;white-space:nowrap}
 .jbk .hall.on{background:#fff;color:var(--sub);border-color:var(--line)}
 .jbk .hall:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
@@ -141,9 +147,9 @@
 .jbk .seg{background:#1f1d2880;border-color:#34313f}.jbk .seg button{color:#c9c5d8}.jbk .seg button.on{background:#eceaf3;color:#15141b}
 .jbk .emp{border-color:#34313f}.jbk .emp button{background:#eceaf3;color:#15141b}
 .jbk .toast{background:#2a2734f0;border-color:#3a3650}
-.jbk .mlb,.jbk .zb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
+.jbk .mlb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
 .jbk .chip{background:#1f1d28b0;color:#c9c5d8}.jbk .chip.on{background:#eceaf3;border-color:#eceaf3;color:#15141b}
-.jbk .hcard{background:#1d1b26}.jbk .hr[data-row]:hover{background:#24212f}.jbk .hr.op{background:#2a2540}.jbk .hck{background:#1d1b26;border-color:#4a4560}.jbk .hcn{background:#24212f}.jbk .hz{color:#c9c5d8}
+.jbk .hcard{background:#1d1b26}.jbk .hr[data-row]:hover{background:#24212f}.jbk .hr.op{background:#2a2540}.jbk .hck{background:#1d1b26;border-color:#4a4560}.jbk .hcn{background:#24212f}.jbk .hcn.full{background:#173a28;border-color:#2f6b4a;color:#86efac}.jbk .hz{color:#c9c5d8}
 .jbk .hmb{background:#1b2c48;color:#8fbaff}.jbk .tip{background:#2e2614;border-color:#5a4718;color:#ffd99a}.jbk .bar{background:#2a2734}
 }`;
     document.head.appendChild(st);
@@ -151,28 +157,31 @@
 
   /* ---------- 지도 (채집 도우미 지도와 같은 모양) ---------- */
   function mapBox(z, o) {
-    const C = o.C || ['#6d4fe0', 'rgba(109,79,224,.3)', '#4a34b0'], rr = o.rr || 2.6, ae = o.ae;
+    const C = o.C || ['#6d4fe0', 'rgba(109,79,224,.3)', '#4a34b0'], rr = o.rr || 2.6, ae = o.ae, fr = !!o.fsh;
     const nx = pct(o.x, z), ny = pct(o.y, z), ax = ae ? pct(ae.x, z) : 0, ay = ae ? pct(ae.y, z) : 0;
-    const lbl = (x, y, t, c, anc) => `<text x="${x}" y="${y}" text-anchor="${anc}" fill="${c}">${esc(t)}</text>`;
-    const left = nx > 70 ? 'end' : nx < 30 ? 'start' : 'middle';
-    return `<div class="map ld" style="--z:1"><div class="mi" style="transform-origin:${nx}% ${ny}%"><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}"><svg viewBox="0 0 100 100" aria-hidden="true">
+    // 지도를 키워도 표시 · 이름표는 크기 그대로 (mapzoom.js .pzk) · 낚시터 반지름만 지도와 같이 커짐
+    const K = (x, y, s, raw) => `<g transform="translate(${x} ${y})">${raw ? s : `<g class="pzk">${s}</g>`}</g>`;
+    const lbl = (y, t, c, anc) => `<text y="${y}" text-anchor="${anc}" fill="${c}">${esc(t)}</text>`;
+    const left = nx > 70 ? 'end' : nx < 30 ? 'start' : 'middle', up = ny > 90;
+    const ring = `<circle r="${rr}" fill="${C[1]}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>${fr ? `<circle r="${rr}" fill="none" stroke="${C[0]}" stroke-width="1.2" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}`;
+    return `<div class="map ld" data-pz><div class="mi" data-pz-layer><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}" draggable="false"><svg viewBox="0 0 100 100" aria-hidden="true">
         ${ae ? `<path d="M${ax} ${ay} L${nx} ${ny}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M${ax} ${ay} L${nx} ${ny}" stroke="#221d3d" stroke-width="1.6" fill="none" stroke-dasharray="1 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
-        <circle class="pu" cx="${nx}" cy="${ny}" r="2.6" fill="none" stroke="${C[0]}" stroke-width="2" vector-effect="non-scaling-stroke"/>
-        <circle cx="${nx}" cy="${ny}" r="${rr}" fill="${C[1]}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${nx}" cy="${ny}" r=".75" fill="${C[0]}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
-        ${ae ? `<circle cx="${ax}" cy="${ay}" r="1.5" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${lbl(ax, ay - 2.6, ae.ko, '#1c4f9c', 'middle')}` : ''}
-        ${lbl(nx, ny + (ny > 90 ? -rr - 1.4 : rr + 3.6), o.label || '', C[2], left)}</svg></div>
-        <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · X ${fmtC(o.x)} Y ${fmtC(o.y)}</span><button type="button" class="zb" data-zoom aria-pressed="false">확대</button></div>`;
+        ${fr ? K(nx, ny, ring, true) : ''}${K(nx, ny, `<circle class="pu" r="2.6" fill="none" stroke="${C[0]}" stroke-width="2" vector-effect="non-scaling-stroke"/>${fr ? '' : ring}<circle r=".75" fill="${C[0]}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>`)}
+        ${ae ? K(ax, ay, `<circle r="1.5" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${lbl(-2.6, ae.ko, '#1c4f9c', 'middle')}`) : ''}
+        ${o.label ? K(nx, fr ? ny + (up ? -rr : rr) : ny, lbl(fr ? (up ? -1.4 : 3.6) : (up ? -rr - 1.4 : rr + 3.6), o.label, C[2], left)) : ''}</svg></div>
+        <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · X ${fmtC(o.x)} Y ${fmtC(o.y)}</span></div>`;
   }
   // 한 지역에 여러 자리: 점을 다 찍고, 가장 많이 기록된 곳을 크게
   function mapMulti(z, P, label) {
     const best = P[0], cx = pct(best[1], z), cy = pct(best[2], z);
-    const dots = P.map((m, i) => { const x = pct(m[1], z), y = pct(m[2], z); return i ? `<circle cx="${x}" cy="${y}" r="1.5" fill="rgba(109,79,224,.55)" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>` : ''; }).join('');
+    const K = (x, y, t) => `<g transform="translate(${x} ${y})"><g class="pzk">${t}</g></g>`;
+    const dots = P.map((m, i) => i ? K(pct(m[1], z), pct(m[2], z), '<circle r="1.5" fill="rgba(109,79,224,.55)" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>') : '').join('');
     const anc = cx > 70 ? 'end' : cx < 30 ? 'start' : 'middle';
-    return `<div class="map ld" style="--z:1"><div class="mi" style="transform-origin:${cx}% ${cy}%"><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}"><svg viewBox="0 0 100 100" aria-hidden="true">${dots}
-        <circle class="pu" cx="${cx}" cy="${cy}" r="2.6" fill="none" stroke="#6d4fe0" stroke-width="2" vector-effect="non-scaling-stroke"/>
-        <circle cx="${cx}" cy="${cy}" r="2.4" fill="rgba(109,79,224,.3)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${cx}" cy="${cy}" r=".75" fill="#6d4fe0" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
-        <text x="${cx}" y="${cy + (cy > 90 ? -4 : 6)}" text-anchor="${anc}" fill="#4a34b0">${esc(label)}</text></svg></div>
-        <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · ${P.length}곳</span><button type="button" class="zb" data-zoom aria-pressed="false">확대</button></div>`;
+    return `<div class="map ld" data-pz><div class="mi" data-pz-layer><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}" draggable="false"><svg viewBox="0 0 100 100" aria-hidden="true">${dots}
+        ${K(cx, cy, `<circle class="pu" r="2.6" fill="none" stroke="#6d4fe0" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <circle r="2.4" fill="rgba(109,79,224,.3)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle r=".75" fill="#6d4fe0" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        <text y="${cy > 90 ? -4 : 6}" text-anchor="${anc}" fill="#4a34b0">${esc(label)}</text>`)}</svg></div>
+        <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · ${P.length}곳</span></div>`;
   }
   function wireMap(mp) {
     if (!mp) return; const im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
@@ -207,8 +216,6 @@
       const bt = t.closest('[data-bt]'); if (bt) { if (bt.dataset.bt !== tab) { tab = bt.dataset.bt; draw(true); } return; }
       if (t.closest('[data-bkretry]')) { draw(true); return; }
       if (tab === 'hunt' && huClick(t)) return;
-      const zb = t.closest('[data-zoom]');
-      if (zb) { const mp = zb.closest('.map'), on = zb.getAttribute('aria-pressed') !== 'true', zz = on ? 2.4 : 1; zb.setAttribute('aria-pressed', on); zb.textContent = on ? '전체 지도' : '확대'; mp.style.setProperty('--z', zz); mp.querySelector('.mi').style.transform = on ? `scale(${zz})` : ''; }
     });
   }
   function draw(anim) {
@@ -264,13 +271,13 @@
     const M = hMap(), b = HU.B[hb], rks = Object.keys(b[4]); if (!rks.includes(hr)) hr = rks[0];
     const kinds = Object.keys(HKN).map(k => { const I = HU.B.map((x, i) => [x, i]).filter(([x]) => x[0] === k); let d = 0, n = 0; I.forEach(([, i]) => { const p = bookProg(M, i); d += p[0]; n += p[1]; });
       return `<button type="button" class="hkc${k === hk ? ' on' : ''}" data-hkind="${k}" aria-pressed="${k === hk}"><span class="e" aria-hidden="true">${HKN[k][0]}</span><span class="t"><b>${HKN[k][1]}</b><small>${HKN[k][2]}</small></span><span class="n">${d}/${n}</span></button>`; }).join('');
-    const books = HU.B.map((x, i) => { if (x[0] !== hk) return ''; const [d, n] = bookProg(M, i); return `<button type="button" class="chip pf${i === hb ? ' on' : ''}${d === n ? ' done' : ''}" style="--p:${n ? (d / n * 100).toFixed(1) : 0}%" data-hb="${i}" aria-pressed="${i === hb}">${esc(x[2])} <b>${d}/${n}</b></button>`; }).join('');
-    const ranks = rks.map(rk => { const C = cellsOf(b, rk), d = C.filter(c => cellDone(M, hb, c)).length, lv = rankLv(b, rk); return `<button type="button" class="rkc pf${rk === hr ? ' on' : ''}${d === C.length ? ' done' : ''}" style="--p:${C.length ? (d / C.length * 100).toFixed(1) : 0}%" data-hr="${rk}" aria-pressed="${rk === hr}"><b>${rk}단계</b>${lv ? `<span>${lv}</span>` : ''}<i>${d}/${C.length}</i></button>`; }).join('');
+    const books = HU.B.map((x, i) => { if (x[0] !== hk) return ''; const [d, n] = bookProg(M, i); return `<button type="button" class="chip pf${i === hb ? ' on' : ''}${d === n ? ' done' : ''}" data-pk="b${i}" style="--p:${n ? (d / n * 100).toFixed(1) : 0}%" data-hb="${i}" aria-pressed="${i === hb}">${esc(x[2])} <b>${d}/${n}</b></button>`; }).join('');
+    const ranks = rks.map(rk => { const C = cellsOf(b, rk), d = C.filter(c => cellDone(M, hb, c)).length, lv = rankLv(b, rk); return `<button type="button" class="rkc pf${rk === hr ? ' on' : ''}${d === C.length ? ' done' : ''}" data-pk="r${hb}-${rk}" style="--p:${C.length ? (d / C.length * 100).toFixed(1) : 0}%" data-hr="${rk}" aria-pressed="${rk === hr}"><b>${rk}단계</b>${lv ? `<span>${lv}</span>` : ''}<i>${d}/${C.length}</i></button>`; }).join('');
     { const K = []; cellsOf(b, hr).forEach(c => c[1].forEach((t, ti) => K.push([hKey(hb, c[0], ti), Math.min(M[hKey(hb, c[0], ti)] || 0, t[2]) >= t[2]])));
       if (!K.some(x => x[0] === hOpen)) { const u = K.find(x => !x[1]) || K[0]; hOpen = u ? u[0] : -1; } }
     const rows = cellsOf(b, hr).map(c => c[1].map((t, ti) => {
       const k = hKey(hb, c[0], ti), have = Math.min(M[k] || 0, t[2]), full = have >= t[2];
-      return `<div class="hr${ti ? ' sub' : ''}${full ? ' dn' : ''}${hOpen === k ? ' op' : ''}" data-row="${k}" role="button" tabindex="0" aria-pressed="${hOpen === k}" aria-label="${esc(t[1])} 자리 지도 보기"><button type="button" class="hck" data-hk="${k}" data-need="${t[2]}" aria-pressed="${full}" aria-label="${esc(t[1])} 다 잡음">${full ? CKS : ''}</button>
+      return `<div class="hr${ti ? ' sub' : ''}${full ? ' dn' : ''}${hOpen === k ? ' op' : ''}" data-row="${k}" role="button" tabindex="0" aria-pressed="${hOpen === k}" aria-label="${esc(t[1])} 자리 지도 보기"><button type="button" class="hck pf" data-pk="k${k}" style="--p:${full ? 100 : 0}%" data-hk="${k}" data-need="${t[2]}" aria-pressed="${full}" aria-label="${esc(t[1])} 다 잡음">${full ? CKS : ''}</button>
         <span class="hno">${esc(b[2])} ${String(c[0]).padStart(2, '0')}</span>
         <span class="hnw"><span class="hn">${esc(t[1])}${t[5] ? ` <span class="hlv">Lv${esc(t[5])}</span>` : ''}</span><span class="hzm">${t[5] ? `Lv${esc(t[5])} · ` : ''}${locTxt(t)}</span></span><span class="hcn${full ? ' full' : ''}" aria-label="잡아야 할 마리 수">${t[2]}마리</span>
         <span class="hz">${locTxt(t)}</span></div>`;
@@ -278,10 +285,12 @@
     const allOn = cellsOf(b, hr).every(c => cellDone(M, hb, c));
     const next = cellsOf(b, hr).filter(c => !cellDone(M, hb, c)).slice(0, 3);
     const tip = next.length ? `다음에 할 칸: ${next.map(c => `${String(c[0]).padStart(2, '0')} ${c[1].map(t => esc(t[1])).join(' · ')}`).join(' / ')}` : `${esc(b[2])} ${hr}단계를 다 채웠어요!`;
+    const prevP = {}; body.querySelectorAll('[data-pk]').forEach(e => { prevP[e.dataset.pk] = e.style.getPropertyValue('--p'); });
     body.innerHTML = `<div class="hu"><div class="htop"><div class="hks">${kinds}</div>${huSave()}</div>
       <div class="chips hbk">${books}</div>
       <div class="rks">${ranks}</div>
-      <div class="hside"><div class="hcard hlist"><div class="hlh"><b>${esc(b[2])} ${hr}단계</b><button type="button" class="hall${allOn ? ' on' : ''}" data-hall aria-pressed="${allOn}">${allOn ? '전체 해제' : '전체 체크'}</button></div>${rows}</div><aside class="hpane"><div class="hcard hmp"><div class="hmh" data-hmh></div><div class="hmap" data-hmap="${hOpen}"><div class="emp" style="padding:20px">지도 불러오는 중…</div></div></div></aside></div></div>`;
+      <div class="hside"><div class="hcard hlist"><div class="hlh"><button type="button" class="hck pf" data-pk="all${hb}-${hr}" style="--p:${allOn ? 100 : 0}%" data-hall aria-pressed="${allOn}" aria-label="${esc(b[2])} ${hr}단계 전체 체크">${allOn ? CKS : ''}</button><span class="hla">전체 체크</span><b>${esc(b[2])} ${hr}단계</b></div>${rows}</div><aside class="hpane"><div class="hcard hmp"><div class="hmh" data-hmh></div><div class="hmap" data-hmap="${hOpen}"><div class="emp" style="padding:20px">지도 불러오는 중…</div></div></div></aside></div></div>`;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) body.querySelectorAll('[data-pk]').forEach(e => { const o = prevP[e.dataset.pk], n = e.style.getPropertyValue('--p'); if (o == null || o === n) return; e.style.setProperty('--p', o); e.classList.add('wv'); requestAnimationFrame(() => requestAnimationFrame(() => { e.style.setProperty('--p', n); setTimeout(() => e.classList.remove('wv'), 1400); })); });
     if (hOpen >= 0) huMap(hOpen);
   }
   function huTarget(k) { const bi = k >> 8, cell = (k & 255) >> 2, ti = k & 3, b = HU.B[bi]; if (!b) return null; for (const rk of Object.keys(b[4])) for (const c of b[4][rk]) if (c[0] === cell) return c[1][ti] || null; return null; }
@@ -319,7 +328,7 @@
     if ((b = t.closest('[data-hkind]'))) { hk = b.dataset.hkind; try { localStorage.setItem('jamkeon.book.hk', hk); } catch (e) {} hb = HU.B.findIndex(x => x[0] === hk); hr = '1'; hOpen = -1; huDraw(); return true; }
     if ((b = t.closest('[data-hb]'))) { hb = +b.dataset.hb; hr = '1'; hOpen = -1; huDraw(); return true; }
     if ((b = t.closest('[data-hr]'))) { hr = b.dataset.hr; hOpen = -1; huDraw(); return true; }
-    if (t.closest('[data-hall]')) { const B = HU.B[hb], M = hMap(), C = cellsOf(B, hr), on = C.every(c => cellDone(M, hb, c)); C.forEach(c => c[1].forEach((x, ti) => hSet(hKey(hb, c[0], ti), on ? 0 : x[2]))); huDraw(); return true; }
+    if (t.closest('[data-hall]') || t.closest('.hla')) { const B = HU.B[hb], M = hMap(), C = cellsOf(B, hr), on = C.every(c => cellDone(M, hb, c)); C.forEach(c => c[1].forEach((x, ti) => hSet(hKey(hb, c[0], ti), on ? 0 : x[2]))); huDraw(); return true; }
     if ((b = t.closest('[data-hk]'))) { const k = +b.dataset.hk, need = +b.dataset.need, M = hMap(); hSet(k, (M[k] || 0) >= need ? 0 : need); huDraw(); return true; }
     if ((b = t.closest('[data-hm]'))) { const k = +b.dataset.hm; hOpen = hOpen === k ? -1 : k; huDraw(); return true; }
     if ((b = t.closest('.hr[data-row]')) && !t.closest('button')) { huPick(+b.dataset.row); return true; }
