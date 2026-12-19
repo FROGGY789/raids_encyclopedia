@@ -1590,7 +1590,7 @@
         const tid = e.targetID != null ? e.targetID : e.target && e.target.id; if (!pids.has(tid)) return;
         const g = abOf(e), k = KIND(g); if (!k) return;
         const key = tid + '|' + g, t = e.timestamp - S.t0;
-        if (/^apply/.test(e.type) || /^refresh/.test(e.type)) { if (!open.has(key)) open.set(key, { tid, g, k, n: e.name || abName(S, g), s: t }); }
+        if (/^apply/.test(e.type) || /^refresh/.test(e.type)) { if (!open.has(key)) open.set(key, { tid, g, k, n: e.name || abName(S, g), s: t, src: e.sourceID != null ? e.sourceID : e.source && e.source.id }); }
         else if (/^remove/.test(e.type) && !/stack/.test(e.type)) { const o = open.get(key); if (o) { open.delete(key); (AU.get(tid) || AU.set(tid, []).get(tid)).push(Object.assign(o, { e: t })); } }
       });
       open.forEach(o => (AU.get(o.tid) || AU.set(o.tid, []).get(o.tid)).push(Object.assign(o, { e: S.dur })));
@@ -1735,11 +1735,13 @@
         const tg = [...c.tg], raid = tg.length >= 4;
         const cnt = new Map(); tg.forEach(tid => on(tid, c.t, ['m', 's']).forEach(a => cnt.set(a.n, (cnt.get(a.n) || 0) + 1)));
         const party = [...cnt].filter(([, v]) => raid ? v >= Math.max(2, tg.length / 2) : true).map(([k]) => k);
+        // 그 파티 경감을 누가 깔았나 [이름, 기술] (칭찬스티커 「경감 잘 넣음」)
+        const byM = new Map(); if (raid) tg.forEach(tid => on(tid, c.t, ['m', 's']).forEach(a => { if (party.includes(a.n) && pids.has(a.src)) byM.set(a.src + '|' + a.n, [nm(a.src), a.n]); }));
         const en = enemyOn(c.t), dead = D.filter(x => x.kb && c.ev.includes(x.kb)).map(x => x.name);
         // 탱버: 맞은 탱커에게 경감이 있었나 · 전체 공격: 맞은 사람 절반 이상에게 보호막이 미리 있었나
         const tankMit = raid ? null : tg.filter(tid => roleOf(job.get(tid)) === 'T').map(tid => ({ who: nm(tid), on: on(tid, c.t, ['m']).map(a => a.n) }));
         const shielded = raid ? tg.filter(tid => on(tid, c.t, ['s']).length).length : 0;
-        return { tankMit, shield: raid ? shielded / tg.length : null, t: c.t, n: c.n, g: c.g, raid, hit: tg.length, tot: c.tot, avg: c.tot / tg.length, party, en, dead, note: notes.get(normN(c.n)) || null, who: raid ? '' : tg.map(nm).join(', ') };
+        return { tankMit, shield: raid ? shielded / tg.length : null, t: c.t, n: c.n, g: c.g, raid, hit: tg.length, tot: c.tot, avg: c.tot / tg.length, party, by: [...byM.values()], en, dead, note: notes.get(normN(c.n)) || null, who: raid ? '' : tg.map(nm).join(', ') };
       });
       const mitN = new Map(); AU.forEach(L => L.forEach(a => { if ((a.k === 'm' || a.k === 's') && !mitN.has(a.n)) mitN.set(a.n, { k: a.k, d: [] }); if (mitN.has(a.n) && mitN.get(a.n).d.length < 40) mitN.get(a.n).d.push(a.e - a.s); })); EN.forEach(a => { if (!mitN.has(a.n)) mitN.set(a.n, { k: 'e', d: a.b.map(x => x[1] - x[0]) }); });
       S.dc = { D, wipe, big, CL, mitN, AU, HJ: HJ ? HJ.info : null, spl: SPL.map(q => Object.assign({}, q, { carN: q.car.map(nm), exN: q.ex.map(nm), deadN: q.dead.map(nm) })) };
@@ -2217,13 +2219,21 @@
           ex: sc.ex, mc: sc.mc, mist: A.mist, dps: d ? d.total / (S.dur / 1000) : null, mv, syn: mine.length, synOk: mine.filter(v => v <= 4000).length, synMiss: miss, tb: tb.length, tbOk, rz: (() => { const rp = o.replay && (o.replay.players || []).find(q => String(q.id) === String(PK(p.id))); return rp ? (rp.casts || []).filter(c => /^(레이즈|부활|소생술|버레이즈|어센드|에게이로|raise|resurrection|ascend|egeiro|verraise)$/i.test(String(c[2] || '').trim())).length : 0; })() });
       } catch (e) {}
     }
+    // ACT 기록은 효과를 누가 걸었는지 없음 → 효과가 시작된 때 같은 이름의 기술을 쓴 사람을 시전자로 봄
+    const byOf = b => { if ((b.by && b.by.length) || !b.raid || !o.replay || !b.party || !b.party.length) return b.by || [];
+      const RP = o.replay.players || [], out = new Map();
+      b.party.forEach(bn => { let s0 = null; RP.forEach(q => (q.buffs || []).forEach(a => { if (a.n !== bn) return; (a.b || []).forEach(r => { if (b.t >= r[0] - 250 && b.t <= r[1] + 250 && (s0 == null || r[0] > s0)) s0 = r[0]; }); }));
+        if (s0 == null) return; let who = null, dt = 1e9;
+        RP.forEach(q => (q.casts || []).forEach(c => { const nm = String(c[2] || '').trim(); if (nm !== bn) return; const d = Math.abs(c[0] - s0); if (d <= 2500 && d < dt) { dt = d; who = q.name; } }));
+        if (who) out.set(who + '|' + bn, [who, bn]); });
+      return [...out.values()]; };
     const half = Math.ceil((S.players.length || 8) / 2);
     return { v: 6, al, id: o.code, kill: !!S.fight.kill, pct: S.fight.fightPercentage, dur: S.dur, size: S.players.length,
       deaths: dc ? dc.D.map(x => ({ t: x.d.t, cat: x.cat, sk: x.kb ? abName(S, x.kb.g) : x.d.by, n: x.n, name: x.name, role: role.get(x.id) || 'D' })) : S.deaths.map(d => ({ t: d.t, cat: 'etc', sk: d.by, n: 0, name: d.name, role: role.get(d.id) || 'D' })),
       wipe: dc && dc.wipe ? { t: dc.wipe.t, sk: dc.wipe.first.kb ? abName(S, dc.wipe.first.kb.g) : dc.wipe.first.d.by, cat: dc.wipe.first.cat, chain: dc.wipe.chain.length } : null,
       timeout: !S.fight.kill && S.deaths.length < half,
       pain: [...pain.values()].map(g => ({ n: g.n, hits: g.hits, deaths: g.deaths, casts: g.casts, far: g.far, pack: g.pack, who: g.who, t: g.ts.length ? Math.min(...g.ts) : null })),
-      big: dc ? dc.big.map(b => ({ n: b.n, t: b.t, raid: b.raid, hit: b.hit, party: b.party, en: b.en, shield: b.shield, dead: b.dead.length, tankNoMit: b.tankMit ? b.tankMit.filter(x => !x.on.length).length : 0 })) : [],
+      big: dc ? dc.big.map(b => ({ n: b.n, t: b.t, raid: b.raid, hit: b.hit, party: b.party, by: byOf(b), en: b.en, shield: b.shield, dead: b.dead.length, tankNoMit: b.tankMit ? b.tankMit.filter(x => !x.on.length).length : 0 })) : [],
       burst: { n: W.length, synced: W.filter(w => !w.miss.length && w.u.every(r => r.t - w.u[0].t <= 4000)).length, late: W.reduce((a, w) => a + w.u.filter(r => r.t - w.u[0].t > 4000).length, 0), miss: W.reduce((a, w) => a + w.miss.length, 0) },
       spl: dc && dc.spl ? dc.spl.map(q => ({ n: q.n, t: q.t, c: q.carN, x: q.exN, d: q.deadN })) : [],
       healDeaths: dc ? dc.D.filter(x => x.cat === 'heal').length : 0, live, players, nm: [...nmOf.values()] };

@@ -3,7 +3,7 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 19; // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
+  const FB_KEY = 'jamkeon.fb.d1', DV = 20; // 20: 큰 공격마다 파티 경감을 깐 사람(by) · // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
   let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
   // 판 요약 저장: 브라우저 저장소(localStorage)는 5MB라 13판쯤 담으면 꽉 차서 저장이 조용히 실패 → 들어갈 때마다 다시 계산했음
   //   → IndexedDB(용량 넉넉)에 저장 · 처음 한 번 예전 localStorage 것도 옮겨 담음 · IndexedDB를 못 쓰는 브라우저만 예전 방식
@@ -274,7 +274,7 @@
 
   /* ---------- 모으기 ---------- */
   const PART_PRAISE = { 'GCD 적용': '이동 중에도 글쿨을 안 놓침', '재사용 기술': '쿨 돌아오면 바로바로, 버리는 쿨이 없음', '기믹 처리': '장판을 읽는 눈이 좋음', '생존': '목숨 관리가 안정적', '기믹': '기믹을 실수 없이 처리함', '탱버 생존기': '탱버마다 생존기를 빠짐없이 챙김', '파티 지원': '피해가 몰릴 때 회복이 늦지 않음', '딜사이클': '스킬 순서가 깔끔함', '시너지 맞추기': '버스트 타이밍 감각이 좋음', '오버힐': '힐을 낭비 없이 딱 필요한 만큼', '도트 유지': '도트 관리가 꼼꼼함' };
-  const STAMP = [['참 잘했어요', '🌸', '#ff8a5b', '#e8457c'], ['최고예요', '🏅', '#ffb347', '#e07b12'], ['훌륭해요', '🌟', '#7c6cff', '#4b3bd6'], ['멋져요', '✨', '#3bc9a6', '#1f8a6a'], ['든든해요', '🛡️', '#5f9bff', '#2f6fe4'], ['성장왕', '🚀', '#58d68d', '#1f9d55'], ['수호천사', '👼', '#ffc94d', '#f08a24'], ['기믹 장인', '🧘', '#6cc7ff', '#2a7fd6'], ['쉼 없는 손', '⌨️', '#9b8cff', '#5b45d6'], ['타이밍 장인', '⏱️', '#ffa3c7', '#d6457f'], ['딜 장인', '⚔️', '#ff8f6b', '#d1432a'], ['동선 장인', '🧭', '#5fd4c4', '#178a7c'], ['완성형', '🎯', '#8fd16a', '#3f8f22']];
+  const STAMP = [['참 잘했어요', '🌸', '#ff8a5b', '#e8457c'], ['최고예요', '🏅', '#ffb347', '#e07b12'], ['훌륭해요', '🌟', '#7c6cff', '#4b3bd6'], ['멋져요', '✨', '#3bc9a6', '#1f8a6a'], ['든든해요', '🛡️', '#5f9bff', '#2f6fe4'], ['성장왕', '🚀', '#58d68d', '#1f9d55'], ['수호천사', '👼', '#ffc94d', '#f08a24'], ['기믹 장인', '🧘', '#6cc7ff', '#2a7fd6'], ['쉼 없는 손', '⌨️', '#9b8cff', '#5b45d6'], ['타이밍 장인', '⏱️', '#ffa3c7', '#d6457f'], ['딜 장인', '⚔️', '#ff8f6b', '#d1432a'], ['동선 장인', '🧭', '#5fd4c4', '#178a7c'], ['완성형', '🎯', '#8fd16a', '#3f8f22'], ['경감 장인', '🧱', '#7fb0ff', '#3b5fd6'], ['꿋꿋해요', '🫡', '#c3a6ff', '#7a4fd6']];
   function agg(D, R, api) {
     AL = {}; D.forEach(d => Object.entries((d && d.al) || {}).forEach(([k, v]) => { if (!AL[k]) AL[k] = v; }));
     D = D.slice().sort((a, b) => (a.n || 0) - (b.n || 0));
@@ -301,8 +301,13 @@
     D.forEach(d => (d.pain || []).forEach(p => { if (!p.who || TBN.has(p.n) || /^(이름 없는 기술|unknown)/i.test(p.n || '')) return;
       const g = MG.get(p.n) || MG.set(p.n, { n: p.n, tot: 0, tr: 0, who: {} }).get(p.n); g.tr++; for (const k in p.who) { g.tot += p.who[k]; g.who[k] = 1; } }));
     MG.forEach((g, k) => { if (Object.keys(g.who).length < 2) MG.delete(k); });
+    // 전체 공격마다 파티 경감을 깐 사람 · 기술별로 누가 쓰러졌나 → 「경감 잘 넣음」 · 「이 기술엔 안 쓰러짐」 칭찬
+    const RW = D.map(d => (d.big || []).filter(b => b.raid));
+    const DK = new Map(); D.forEach(d => (d.deaths || []).forEach(x => { if (!x.sk || /^(이름 없는 기술|unknown|공격|attack)/i.test(x.sk)) return; const g = DK.get(x.sk) || DK.set(x.sk, { n: x.sk, tot: 0, who: {} }).get(x.sk); g.tot++; g.who[x.name] = 1; }));
     mem.forEach(m => {
       const C = [];
+      { let tot = 0, mine = 0; const sk = {}; m.rows.forEach(r => (RW[r.i] || []).forEach(b => { tot++; const my = (b.by || []).filter(x => x[0] === m.name); if (my.length) { mine++; my.forEach(x => { sk[x[1]] = (sk[x[1]] || 0) + 1; }); } }));
+        m.pmN = mine; m.pmT = tot; m.pmSk = Object.entries(sk).sort((a, b) => b[1] - a[1]).map(x => x[0]); }
       const add = (w, ic, t, cat, ns) => C.push({ w, ic, t, cat, ns }); // ns: 점수 숫자를 뺀 글 (점수를 못 보는 공대원 화면용)
       if (m.alive === m.tr) add(10, '🪶', `${m.tr}트 내내 한 번도 안 쓰러짐 — 파티가 기댈 수 있는 기둥`, 1);
       else if (m.alive / m.tr >= .6) add(6 + m.alive / m.tr * 2, '🪶', `${m.tr}트 중 ${m.alive}트를 끝까지 버팀`, 1);
@@ -315,7 +320,13 @@
       else if (m.mpt <= .5 && !m.spl) add(9, '🕺', `피할 기믹 피격이 판당 ${r1(m.mpt)}번뿐 — 장판을 읽는 눈이 좋음`, 2);
       else if (m.mpt <= 1 && !m.spl) add(6, '🕺', `피할 기믹 피격 판당 ${r1(m.mpt)}번 — 스텝이 안정적`, 2);
       { let bg = null; MG.forEach(g => { if (g.who[m.name] || !(g.tr >= 2 && g.tot >= 3)) return; if (!bg || g.tot > bg.tot) bg = g; });
-        if (bg) add(bg.tot >= 6 && bg.tr >= 3 ? 9.5 : 7, '🧘', `「${KN(bg.n)}」 — 파티가 ${bg.tot}번 맞는 동안 ${bg.tr}판 내내 한 번도 안 맞음`, 12); }
+        if (bg) add(bg.tot >= 6 && bg.tr >= 3 ? 10.5 : 8.5, '🧘', `「${KN(bg.n)}」 — 파티가 ${bg.tot}번 맞는 동안 ${bg.tr}판 내내 한 번도 안 맞음`, 12); }
+      // 파티 경감: 전체 공격에 내 경감·보호막이 깔려 있던 횟수 + 주로 쓴 기술
+      if (m.pmT >= 3 && m.pmN >= 3 && m.pmN / m.pmT >= .4) { const s2 = m.pmSk.slice(0, 2).map(k => `「${KN(k)}」`).join('·');
+        add(m.pmN / m.pmT >= .7 ? 10.5 : 9, '🧱', `전체 공격 ${m.pmT}번 중 ${m.pmN}번 파티 경감을 깔아 줌 — ${s2}${m.pmN / m.pmT >= .7 ? ' · 경감 타이밍 장인' : ''}`, 13, `전체 공격마다 파티 경감을 깔아 줌 — ${s2}`); }
+      // 파티가 여러 번 쓰러진 기술인데 나는 한 번도 안 쓰러짐
+      { let bk = null; DK.forEach(g => { if (g.who[m.name] || g.tot < 3 || Object.keys(g.who).length < 2) return; if (!bk || g.tot > bk.tot) bk = g; });
+        if (bk) add(bk.tot >= 6 ? 9.5 : 8, '🫡', `「${KN(bk.n)}」 — 파티가 ${bk.tot}번 쓰러진 기술인데 한 번도 안 쓰러짐`, 14); }
       if (m.up >= .9) add(8 + (rUp(m) === 1 ? 1 : 0), '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 기믹 도는 중에도 손이 안 쉼`, 3);
       else if (m.up >= .8) add(7, '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 손이 꾸준히 돌아감`, 3);
       if (m.syn >= 2 && m.synOk / m.syn >= .9) add(8, '⏱️', `시너지 ${m.syn}번을 ${m.synOk === m.syn ? '전부' : m.synOk + '번'} 파티 버스트에 딱 맞춤`, 4);
@@ -349,7 +360,7 @@
       m.stamp = STAMP[top === 12 ? 7 : top === 11 ? 6 : top === 6 ? 5 : top === 5 ? 4 : top === 7 ? 1 : top === 1 ? 0 : top === 2 ? 3 : 2]; m.C = C;
     });
     // 도장 고르기: 각자 「파티 안에서 제일 돋보이는 것」 — 같은 도장이 몰리지 않게 (이미 받은 도장은 점수를 깎음)
-    { const SI = { 12: 7, 11: 6, 6: 5, 5: 4, 7: 1, 1: 0, 2: 3, 3: 8, 4: 9, 9: 10, 10: 11, 8: 12 }, best = {}, cnt = {};
+    { const SI = { 12: 7, 11: 6, 6: 5, 5: 4, 7: 1, 1: 0, 2: 3, 3: 8, 4: 9, 9: 10, 10: 11, 8: 12, 13: 13, 14: 14 }, best = {}, cnt = {};
       mem.forEach(m => { m.cw = {}; m.C.forEach(c => { if (SI[c.cat] == null || c.w < 6 || (c.cat === 11 && m.rz < 4)) return; m.cw[c.cat] = Math.max(m.cw[c.cat] || 0, c.w); }); for (const k in m.cw) best[k] = Math.max(best[k] || 0, m.cw[k]); });
       const top = m => Math.max(0, ...Object.values(m.cw));
       mem.slice().sort((a, b) => top(b) - top(a)).forEach(m => {
