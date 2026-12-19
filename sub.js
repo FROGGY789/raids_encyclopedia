@@ -42,7 +42,7 @@
   const can = k => !AU() || !window.JamAuth.ready || window.JamAuth.can(k) !== 'h';
   const CAPS = [24, 36, 48];
   const TABS = [['sea', '🗺️', '해역 정보'], ['route', '🧭', '루트'], ['price', '📈', '시세']];
-  const GOALS = [['mo', '💰', '길'], ['lv', '⬆️', '레벨업'], ['it', '🎯', '아이템'], ['un', '🔓', '해금']];
+  const GOALS = [['un', '🔓', '해금'], ['lv', '⬆️', '레벨업'], ['mo', '💰', '길'], ['it', '🎯', '아이템']];
   const SORTS = [['day', '하루 수익'], ['run', '1회 수익'], ['time', '짧은 시간']];
   const SLOT = ['선체', '선미', '선수', '함교'];
   const STAT = ['탐사', '수집', '속도', '항속', '행운'];
@@ -450,7 +450,7 @@
 .jsb .rn{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%}
 .jsb .rn .mk{font-size:11.5px;color:var(--sub);font-weight:700;flex:none}
 .jsb .rn b{font-size:14px;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}
-.jsb .ltr{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:var(--sea2);color:#fff;font-size:12px;font-weight:800;line-height:24px;padding-top:0px;padding-bottom:0}
+.jsb .ltr{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:var(--sea2);color:#fff;font-size:12px;font-weight:800;line-height:24px;padding:0 0 0 1px}
 .jsb .brk{display:none}
 /* 나오는 아이템 칩 (아이콘 + 확률) */
 .jsb .dch{display:flex;gap:4px;flex-wrap:wrap;height:26px;overflow:hidden} /* 한 줄에 다 들어가는 칩만 (반쯤 잘린 칩 없게) */
@@ -497,6 +497,15 @@
 .jsb .unc .ck{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;border:1.5px solid #9aa3b8;font-size:12px;font-weight:900;line-height:18px;color:#fff;transition:background .2s,border-color .2s}.jsb .unc.on .ck{background:#1f66b8;border-color:#1f66b8}
 .jsb .unc .ltr{flex:none;width:auto;min-width:24px;padding:0 5px}.jsb .unc{flex-wrap:wrap;row-gap:4px}.jsb .unc .nm{flex:1;min-width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.jsb .unc .rk{flex:none;font-size:11.5px;color:var(--sub,#777);font-variant-numeric:tabular-nums}
 .jsb .unc .muted{white-space:nowrap}.jsb .unact{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.jsb .seav .lead{font-size:14px;margin-bottom:12px}
+.jsb .seav .th{min-height:40px;font-size:13px}
+.jsb .seav .rh{font-size:15px;min-height:54px}
+.jsb .seav .c-n{font-size:15.5px}
+.jsb .seav .ltr{width:30px;height:30px;line-height:30px;font-size:14px}
+.jsb .seav .dch,.jsb .seav .dc{height:30px}.jsb .seav .dc{font-size:13px;line-height:30px;padding:1px 9px 0 2px}.jsb .seav .dc .ii,.jsb .seav .dc img{width:26px;height:26px}
+.jsb .seav .exm{font-size:14px;margin:4px 0 12px}
+.jsb .seav .dl{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}.jsb .seav .dl>div{font-size:14.5px;padding:8px 12px 8px 8px}.jsb .seav .dl .ii{width:34px;height:34px}
+@media(min-width:1101px){.jsb .seav .t-sea .tr{grid-template-columns:44px minmax(170px,1.2fr) 150px 74px 78px 104px 90px minmax(0,2.2fr) 14px}}
 .jsb .t-lv .tr{grid-template-columns:minmax(200px,1.5fr) 150px 92px 96px 70px 128px 14px}
 .jsb .t-it .tr{grid-template-columns:minmax(220px,1.4fr) 150px 72px 108px minmax(0,1.2fr)}
 .jsb .t-pr .tr{grid-template-columns:40px minmax(190px,1.3fr) minmax(330px,2fr) 84px minmax(0,1.1fr)}.jsb .t-pr .c-no{text-align:center;font-weight:800;color:var(--sub)}.jsb .t-pr .c-sv{display:flex;flex-wrap:wrap;gap:5px;min-width:0}.jsb .sp{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:24px;padding:0.5px 9px 0;border-radius:999px;background:#eef0f6;color:#555a75;font-size:12px;font-weight:700;line-height:24px;white-space:nowrap;word-break:keep-all}.jsb .sp i{font-style:normal;font-weight:900;opacity:.6}.jsb .sp b{font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink)}.jsb .sp.t1{background:var(--okb);color:var(--okt)}.jsb .sp.t1 b{color:var(--okt)}.jsb .sp.me{box-shadow:inset 0 0 0 1.5px #7fb2ec}.jsb .svs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 12px}.jsb .svs .sv{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;grid-template-areas:'r n' 'r s';align-items:center;column-gap:10px;row-gap:3px;padding:10px 12px;border-radius:16px;background:#ffffffc0;border:1.5px solid var(--line);transition:border-color .2s,box-shadow .2s,background .2s}.jsb .svs .sv:hover{border-color:#b9c9ee}.jsb .svs .sv.on{border-color:var(--sea);background:#fff;box-shadow:0 6px 18px #2a7fd422}.jsb .svs .sv:focus-visible{outline:2px solid var(--pri);outline-offset:1px}.jsb .svs .rk{grid-area:r;font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding-top:0px;box-sizing:border-box;border-radius:50%;background:#eef0f6;color:#555a75;font-weight:900;font-size:14px;line-height:28px;padding-bottom:0}.jsb .svs .sv:first-child .rk{background:#ffe9a8;color:#8f6500}.jsb .svs b{grid-area:n;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:900;white-space:nowrap}.jsb .svs b+.pl{grid-area:n;justify-self:end}.jsb .svs small{grid-area:s;font-size:12px;color:var(--sub);white-space:nowrap}.jsb .svs small em{font-style:normal;font-weight:800;color:var(--ink)}@media(max-width:860px){.jsb .svs{grid-template-columns:repeat(3,minmax(0,1fr))}.jsb .t-pr .c-no{display:none}}@media(max-width:520px){.jsb .svs{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -661,16 +670,16 @@
     const pts = D.pts.filter(p => p.m === U.sea).sort((a, b) => a.c.length - b.c.length || a.c.localeCompare(b.c)), sb = SB();
     const rows = pts.map(p => {
       const o = evalOrder([p], st[2]), r = { rk: p.rk, rng: o.rng }, dim = p.rk > sb.rk || o.rng > st[3], open = U.open === p.id;
-      const un = p.u && PT[p.u] ? `<span>${esc(PT[p.u].c + ' ' + PT[p.u].ko)} 탐사 뒤 열림 ${chk(D.chk.unlock)}</span>` : '';
+      const un = p.u && PT[p.u] ? `<span>${esc(PT[p.u].c + ' ' + PT[p.u].ko)} 을(를) 돌면 확률로 열림 ${chk(D.chk.unlock)}</span>` : '';
       return `<div class="rw${dim ? ' dim' : ''}${open ? ' open' : ''}" data-row="p${p.id}">
         <div class="tr rh" data-x="p${p.id}" role="button" tabindex="0" aria-expanded="${open}"><span class="c-l"><span class="ltr">${esc(p.c)}</span></span><span class="c-n" title="${esc(p.ko)}">${esc(p.ko)}</span><span class="c-st">${dim ? reachHtml(r, st) : ''}</span><i class="brk"></i>
           <span class="c-r num" data-l="랭크">R${p.rk}</span><span class="c-r num" data-l="항속">${o.rng}</span><span class="c-r num" data-l="시간">${dur(o.sec)}</span><span class="c-r num" data-l="경험치">${fmt(p.xp)}</span><span class="c-w">${dropsCell(p.id, 3)}</span><span class="ar" aria-hidden="true">▶</span></div>
         <div class="ex"><div><div class="exi"><div class="exm"><span>탐사 <b>${p.sm}분</b></span><span>탐사 거리 <b>${p.sd}</b></span><span>등급 <b>${'★'.repeat(p.st || 1)}</b></span>${un}</div>${dropList(p.id)}</div></div></div></div>`;
     }).join('');
     // 「필요 탐사」 숫자는 게임 데이터에 없어서 갈 수 있는지는 랭크 · 항속으로 봐요
-    return `<div class="opt"><div class="seg sm" role="tablist" aria-label="해역">${D.maps.map(m => `<button type="button" role="tab" data-a="sea" data-v="${m.id}" data-f="sea${m.id}" aria-selected="${U.sea === m.id}" class="${U.sea === m.id ? 'on' : ''}">${esc(m.ko)}</button>`).join('')}</div></div>
+    return `<div class="seav"><div class="opt"><div class="seg" role="tablist" aria-label="해역">${D.maps.map(m => `<button type="button" role="tab" data-a="sea" data-v="${m.id}" data-f="sea${m.id}" aria-selected="${U.sea === m.id}" class="${U.sea === m.id ? 'on' : ''}">${esc(m.ko)}</button>`).join('')}</div></div>
       <p class="lead">${sb.rk ? `<b>${F.sel + 1}번 · ${esc(subName(sb))}</b> 기준 · ` : ''}시간 = 이 지점만 다녀올 때 (12시간 고정 포함) · 필요 항속 = 이 지점만 갈 때 · 흐린 줄은 지금 못 가요 · 줄을 누르면 나오는 아이템 전부</p>
-      <div class="tb t-sea"><div class="tr th"><span>칸</span><span>지점</span><span>내 잠수함</span><span class="c-r">필요 랭크</span><span class="c-r">필요 항속</span><span class="c-r">걸리는 시간</span><span class="c-r">경험치</span><span>나오는 아이템 · 확률</span><span></span></div>${rows}</div>`;
+      <div class="tb t-sea"><div class="tr th"><span>칸</span><span>지점</span><span>내 잠수함</span><span class="c-r">필요 랭크</span><span class="c-r">필요 항속</span><span class="c-r">걸리는 시간</span><span class="c-r">경험치</span><span>나오는 아이템 · 확률</span><span></span></div>${rows}</div></div>`;
   }
 
   /* ---------- 🧭 루트 ---------- */
@@ -742,14 +751,29 @@
     if (!cur) return out + `<div class="emp"><b>찾을 아이템을 골라 주세요</b>${hasDr() ? `아이템 ${L.length}가지 · 나오는 지점과 확률을 보여 드려요` : '지점별 확률 자료는 조사 중이에요'}</div>`;
     const tg = new Set(cur.pts.map(p => p[0])), sb = SB();
     out += `<div class="ithd">${img(cur.ic)}<b>${esc(cur.ko)}</b><span class="pl sea">나오는 지점 ${tg.size}곳</span>${cur.chk ? chk(D.chk.items) : ''}${cur.id && itemOf(cur.id) && itemOf(cur.id).mb ? `<button type="button" class="bt gh sm" data-a="mk" data-id="${cur.id}" data-n="${esc(cur.ko)}">📈 장터 시세</button>` : ''}</div>`;
-    // 추천 항로 (예전 itCards: 시간 안 최고 · 가장 빨리 · 목표 지점 많이)
-    const lim = U.cap * 3600, R = searchAll(st, tg), ok = R.filter(r => okR(r, st)), inW = ok.filter(r => r.sec <= lim);
-    const nT = r => r.ids.filter(id => tg.has(id)).length, pick = [], seenK = new Set();
-    const add = (r, t) => { if (r && !seenK.has(keyOf(r))) { seenK.add(keyOf(r)); pick.push([r, t]); } };
-    const best = (L2, f) => L2.reduce((a, r) => (!a || f(r) > f(a) ? r : a), null);
-    add(best(inW, r => nT(r) * 1e12 + r.xp), '목표 지점 많이'); add(best(ok, r => -r.sec), '가장 빨리'); add(best(inW, r => r.xp * 1e3 - r.sec / 3600), `${U.cap}시간 안 경험치 최고`);
-    out += `<div class="opt">${capSeg()}</div><h3>추천 항로 <small>${F.sel + 1}번 기준 · 금색 = 이 아이템이 나오는 지점</small></h3>`;
-    out += pick.length ? `<div class="tb t-mo"><div class="tr th"><span>항로</span><span>내 잠수함</span><span class="brk"></span><span class="c-r">시간</span><span class="c-r">목표 지점</span><span class="c-r">경험치</span><span class="c-r">필요</span><span></span></div>${pick.map(([r, t]) => rrow('i' + keyOf(r), `<span class="c-n">${routeName(r)} <span class="pl ok">${esc(t)}</span></span><span class="c-st">${reachHtml(r, st)}</span><i class="brk"></i><span class="c-r num" data-l="시간">${dur(r.sec)}</span><span class="c-r num" data-l="목표 지점">${nT(r)}곳</span><span class="c-r num" data-l="경험치">${fmt(r.xp)}</span><span class="c-r num" data-l="필요">R${r.rk} · 항속 ${r.rng}</span>`, routeEx(r, tg))).join('')}</div>`
+    // 추천 항로: 이 아이템이 나오는 지점들을 시간 상한 안에서 묶어 한 번에 많이 (해역마다 조합 → 기대 개수 · 하루 기준)
+    const lim = U.cap * 3600, rmap = new Map(cur.pts.map(e => [e[0], e[1] || 0]));
+    const pick = [], seenK = new Set(), add = (x, t) => { if (x && !seenK.has(keyOf(x.r))) { seenK.add(keyOf(x.r)); pick.push([x, t]); } };
+    const plans = [];
+    [...new Set(cur.pts.map(e => PT[e[0]].m))].forEach(m => {
+      const cand = cur.pts.map(e => PT[e[0]]).filter(p => p.m === m && p.rk <= sb.rk).sort((a, b) => (rmap.get(b.id) - rmap.get(a.id)) || a.rk - b.rk).slice(0, 8);
+      const n = cand.length;
+      for (let mask = 1; mask < (1 << n); mask++) {
+        const set = cand.filter((_, k) => mask & (1 << k)); if (set.length > 5) continue;
+        const o = bestOrder(set, st[2]); if (!o || o.rng > st[3]) continue;
+        const ev = set.reduce((a, p) => a + rmap.get(p.id), 0) / 100;
+        plans.push({ ev, day: ev * 86400 / o.sec, r: { m, ids: o.ord.map(p => p.id), sec: o.sec, rng: o.rng, xp: o.xp, rk: o.rk } });
+      }
+    });
+    const inW = plans.filter(x => x.r.sec <= lim), best = (L2, f) => L2.reduce((a, x) => (!a || f(x) > f(a) ? x : a), null);
+    add(best(inW, x => x.ev * 1e6 - x.r.sec / 3600), `${U.cap}시간 안 가장 많이`);
+    add(best(inW, x => x.day * 1e6 - x.r.sec / 3600), '하루 기준 가장 많이');
+    add(best(plans, x => -x.r.sec), '가장 빨리');
+    const evTxt = v => v >= 1 ? `약 ${Math.round(v * 10) / 10}개` : `${Math.round(v * 100)}%`;
+    out += `<div class="opt">${capSeg()}</div><h3>추천 항로 <small>${F.sel + 1}번 기준 · 나오는 지점을 ${U.cap}시간 안에서 묶었어요 · 금색 = 이 아이템이 나오는 지점</small></h3>`;
+    out += pick.length ? `<div class="tb t-mo"><div class="tr th"><span>항로</span><span>내 잠수함</span><span class="brk"></span><span class="c-r">시간</span><span class="c-r">한 번에</span><span class="c-r">하루면</span><span class="c-r">필요</span><span></span></div>${pick.map(([x, t]) => { const r = x.r;
+        return rrow('i' + keyOf(r), `<span class="c-n">${routeName(r)} <span class="pl ok">${esc(t)}</span></span><span class="c-st">${reachHtml(r, st)}</span><i class="brk"></i><span class="c-r num" data-l="시간">${dur(r.sec)}</span><span class="c-r num" data-l="한 번에"><b>${evTxt(x.ev)}</b></span><span class="c-r num" data-l="하루면">${evTxt(x.day)}</span><span class="c-r num" data-l="필요">R${r.rk} · 항속 ${r.rng}</span>`, routeEx(r, tg), !okR(r, st)); }).join('')}</div>
+      <p class="lead" style="margin-top:6px">한 번에 = 한 번 다녀올 때 나올 것으로 기대되는 개수 (지점별 확률을 더한 값) · 하루면 = 24시간 동안 계속 돌 때</p>`
       : `<div class="emp"><b>지금 갈 수 있는 항로가 없어요</b>아래 지점 중 랭크 · 항속이 모자란 곳을 확인해 주세요.</div>`;
     // 나오는 지점
     const prow = cur.pts.map(([pid, r]) => { const p = PT[pid], o = evalOrder([p], st[2]), rr = { rk: p.rk, rng: o.rng }; return { p, r, o, rr, ok: okR(rr, st) }; })
