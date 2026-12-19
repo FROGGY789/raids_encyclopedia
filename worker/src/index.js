@@ -19,7 +19,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -84,6 +84,7 @@ export const PERMS = [
   { k: 'sub', g: 1, t: '잠수함' },
   { k: 'sub.route', p: 'sub', t: '루트 추천', d: ['v', 'v', 'v'] },
   { k: 'sub.alarm', p: 'sub', t: '귀환 알람', d: ['v', 'v', 'v'] },
+  { k: 'sub.sync', p: 'sub', t: '계정에 저장', d: ['w', 'w', 'w'] },
   // 퀘스트 (2027-01 추가) — 고대무기 진행 · 계정 저장은 quest.sync
   { k: 'quest', g: 1, t: '퀘스트' },
   { k: 'quest.relic', p: 'quest', t: '고대무기', d: ['v', 'v', 'v'] },
@@ -484,6 +485,34 @@ const routes = {
     p.ach = j.d; p.achf = j.f || ''; p.acht = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.acht };
+  },
+  /* 잠수함 설정 (본인 것만 · 권한 sub.sync = 쓰기) — d: 랭크·경험치·부품·주기·목적 등 작은 JSON · t: 저장한 때 */
+  'GET /api/sub': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['sub.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {});
+    return { d: p.sb ? parseJ(p.sb, null) : null, t: p.sbt || 0 };
+  },
+  'PUT /api/sub': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['sub.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), d = j && j.d, p = parseJ(u.prefs, {});
+    const bad = () => { throw new HttpError(400, 'bad_input', '잠수함 기록 모양이 이상해요'); };
+    if (!d || typeof d !== 'object' || Array.isArray(d)) bad();
+    const KEYS = ['v', 'rk', 'xp', 'pt', 'cy', 'goal', 'dep', 'off', 'tgt', 'sel', 'al', 'open'];
+    if (Object.keys(d).some(k => !KEYS.includes(k))) bad();
+    const n = (x, mx) => typeof x === 'number' && isFinite(x) && x >= 0 && x <= mx;
+    const sh = x => x === null || x === undefined || (typeof x === 'string' && x.length <= 40 && /^[0-9a-zA-Z_.:|-]*$/.test(x));
+    if (!n(d.v, 9) || !n(d.rk, 999) || !n(d.xp, 1e9) || !n(d.cy, 999) || !n(d.dep, 4e12)) bad();
+    if (!['lv', 'mo', 'it'].includes(d.goal)) bad();
+    if (d.pt !== null && d.pt !== undefined && !(Array.isArray(d.pt) && d.pt.length === 4 && d.pt.every(x => n(x, 1e6)))) bad();
+    if (!Array.isArray(d.off) || d.off.length > 64 || !d.off.every(x => n(x, 1e6))) bad();
+    const smallObj = (o, f) => o === null || o === undefined || (typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length <= 8 && Object.keys(o).every(k => /^[a-z]{1,4}$/.test(k) && f(o[k])));
+    if (!smallObj(d.tgt, x => n(x, 1e7) || sh(x)) || !smallObj(d.sel, x => n(x, 999)) || !smallObj(d.al, x => n(x, 4e12) || sh(x)) || !sh(d.open)) bad();
+    const s = JSON.stringify(d); if (s.length > 3000) throw new HttpError(413, 'too_large', '잠수함 기록이 너무 커요');
+    p.sb = s; p.sbt = Date.now();
+    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    return { t: p.sbt };
   },
   /* 퀘스트 진행 (본인 것만 · 권한 quest.sync = 쓰기) — r: 고대무기 '시리즈.직업.단계' · m: 모은 재료 '번호:개수' (36진수 쉼표) · t: 저장한 때 */
   'GET /api/quest': async (env, req) => {
