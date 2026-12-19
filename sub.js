@@ -271,6 +271,16 @@
 .jsb .prt .sl{width:30px;font-size:12px;color:var(--sub);font-weight:700;white-space:nowrap;flex:none}
 .jsb .prt .pn{flex:1;min-width:0;font-weight:650;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis}
 .jsb .prt .pn small{font-size:11.5px;color:var(--sub);font-weight:600;margin-left:4px}
+.jsb-dd{position:fixed;z-index:9999;overflow:auto;padding:6px;border-radius:16px;background:#ffffffee;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 14px 40px #2a1f5a2e,inset 0 0 0 1px #e7e3f3;font-family:inherit;animation:jsbdd .16s ease-out}
+.jsb-dd button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:1.5px 12px 0;line-height:1;border-radius:10px;font-size:14px;font-weight:650;color:#221d3d;cursor:pointer;white-space:nowrap}
+.jsb-dd button .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.jsb-dd button .t{font-size:12px;font-weight:700;color:#6b6585;font-variant-numeric:tabular-nums}
+.jsb-dd button i{font-style:normal;color:#6d4fe0;font-weight:800}
+.jsb-dd button:hover,.jsb-dd button:focus-visible{background:#f1edff}.jsb-dd button[aria-selected=true]{background:#ece6ff;color:#4b2fc4}
+.jsb-dd button[disabled]{opacity:.42;cursor:default;background:none}
+.jsb-dd.dk{background:#1f1d28ee;box-shadow:0 14px 40px #0008,inset 0 0 0 1px #34313f}.jsb-dd.dk button{color:#eceaf3}.jsb-dd.dk button .t{color:#a09cb0}
+.jsb-dd.dk button:hover,.jsb-dd.dk button:focus-visible{background:#2c2939}.jsb-dd.dk button[aria-selected=true]{background:#2f2750;color:#c9bbff}
+@keyframes jsbdd{from{opacity:0;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.jsb-dd{animation:none}}
 .jsb select.ov{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}
 .jsb .prt:focus-within,.jsb .selb:focus-within{outline:2px solid var(--pri);outline-offset:1px}
 .jsb select.ov option{color:#221d3d;background:#fff}
@@ -353,8 +363,8 @@
 .jsb .note li{margin:2px 0}
 .jsb .toast{position:fixed;left:50%;bottom:26px;z-index:120;transform:translate(-50%,20px);opacity:0;pointer-events:none;display:inline-flex;align-items:center;height:40px;box-sizing:border-box;padding:1.5px 18px 0;line-height:1;border-radius:999px;background:linear-gradient(180deg,#fffffff0,#eaf3ffe0);border:1px solid #fff;box-shadow:0 10px 26px rgba(30,60,140,.2);font-size:13px;font-weight:700;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;transition:opacity .25s,transform .25s}
 .jsb .toast.on{opacity:1;transform:translate(-50%,0)}
-.jsb .bd.in{animation:jsbIn .45s cubic-bezier(.2,1,.3,1)}
-@keyframes jsbIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.jsb .bd.in{animation:jsbIn .3s ease-out}
+@keyframes jsbIn{from{opacity:.35}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.jsb .bd.in{animation:none}}
 @media(max-width:1180px){.jsb .rts{grid-template-columns:repeat(2,minmax(0,1fr))}.jsb .sal{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.jsb .grid{grid-template-columns:minmax(0,1fr)}}
@@ -528,16 +538,18 @@
   }
   let cur = null, curCards = [];
 
+  let lastHtml = '';
   function render(anim) {
     if (!root || !D) return;
     clean();
     const st = stats(S.rk, S.pt), f = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.f : null;
     const ss = f && document.activeElement.selectionStart != null ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
     const y = host ? host.scrollTop : 0;
-    root.innerHTML = `<div class="hd"><div><h1>잠수함</h1><p>랭크 · 부품 · 접속 주기를 넣으면 목적에 맞는 루트를 골라 드려요.</p></div><span class="pl save">${saveWhere()}</span></div>
+    const html = `<div class="hd"><div><h1>잠수함</h1><p>랭크 · 부품 · 접속 주기를 넣으면 목적에 맞는 루트를 골라 드려요.</p></div><span class="pl save">${saveWhere()}</span></div>
       <div class="grid">${inputHtml(st)}${outHtml(st)}</div>
       <ul class="note">${['bonus', 'rg', 'unlock'].map(k => `<li>${esc(D.chk[k])}</li>`).join('')}<li>항해 시간은 공개된 계산식으로 구했어요 · 게임 화면이 기준이에요</li></ul>
       <div class="toast" role="status" aria-live="polite"></div>`;
+    if (!anim && html === lastHtml) return; lastHtml = html; root.innerHTML = html;
     if (host) host.scrollTop = y;
     if (f) { const e = root.querySelector(`[data-f="${f}"]`); if (e) { try { e.focus({ preventScroll: true }); if (ss && e.setSelectionRange) e.setSelectionRange(ss[0], ss[1]); } catch (x) {} } }
     if (anim) { const bd = root.querySelector('.bd'); if (bd) { bd.classList.remove('in'); void bd.offsetWidth; bd.classList.add('in'); } }
@@ -593,13 +605,40 @@
   function onToggle(e) { const d = e.target; if (d.tagName === 'DETAILS' && d.dataset.open) { const k = d.dataset.open; if (d.open) S.open = k; else if (S.open === k) S.open = null; save(); } }
 
   /* ---------- 붙이기 ---------- */
+  /* 고르기 목록: 기본 회색 목록 대신 사이트 모양 목록 */
+  let ddM = null, ddSel = null;
+  function ddClose() { if (ddM) { ddM.remove(); ddM = null; } if (ddSel) { const s = ddSel; ddSel = null; s.focus({ preventScroll: true }); } }
+  function ddOpen(sel) {
+    ddClose(); ddSel = sel;
+    const r = (sel.closest('.prt,.selb') || sel).getBoundingClientRect();
+    const m = document.createElement('div'); m.className = 'jsb-dd'; m.setAttribute('role', 'listbox');
+    if (root && root.closest('[data-theme=dark]') || (matchMedia('(prefers-color-scheme: dark)').matches && !document.documentElement.matches('[data-theme=light]'))) m.classList.add('dk');
+    m.innerHTML = [...sel.options].map(o => { const t = o.textContent, mm = t.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+      return `<button type="button" role="option" data-v="${esc(o.value)}"${o.disabled ? ' disabled' : ''} aria-selected="${o.selected}"><span class="n">${esc(mm ? mm[1] : t)}</span>${mm ? `<span class="t">${esc(mm[2])}</span>` : ''}${o.selected ? '<i aria-hidden="true">✓</i>' : ''}</button>`; }).join('');
+    document.body.appendChild(m); ddM = m;
+    const W = Math.max(r.width, 220), H = m.offsetHeight, below = innerHeight - r.bottom - 8;
+    m.style.width = W + 'px'; m.style.left = Math.min(Math.max(8, r.left), innerWidth - W - 8) + 'px';
+    m.style.top = (below >= Math.min(H, 240) ? r.bottom + 6 : Math.max(8, r.top - 6 - H)) + 'px';
+    m.style.maxHeight = Math.max(160, below >= Math.min(H, 240) ? below - 6 : r.top - 14) + 'px';
+    (m.querySelector('[aria-selected=true]') || m.querySelector('button:not([disabled])'))?.focus({ preventScroll: true });
+    m.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || b.disabled) return; const s = ddSel; s.value = b.dataset.v; ddClose(); s.dispatchEvent(new Event('change', { bubbles: true })); });
+    m.addEventListener('keydown', e => { const it = [...m.querySelectorAll('button:not([disabled])')], i = it.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); (it[i + 1] || it[0]).focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); (it[i - 1] || it[it.length - 1]).focus(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); ddClose(); } });
+  }
+  document.addEventListener('pointerdown', e => { if (ddM && !ddM.contains(e.target)) { const s = ddSel; ddM.remove(); ddM = null; ddSel = null; if (e.target === s) e.preventDefault(); } }, true);
+  addEventListener('resize', () => { if (ddM) { ddM.remove(); ddM = null; ddSel = null; } });
+  addEventListener('scroll', e => { if (ddM && !ddM.contains(e.target)) { ddM.remove(); ddM = null; ddSel = null; } }, true);
+
   function mount(el, o) {
     o = o || {}; css(); host = el;
     if (!S) S = load();
     if (o.goal && GOALS.some(g => g[0] === o.goal)) S.goal = o.goal;
     el.innerHTML = '<div class="jsb"><div class="emp" style="margin-top:20px"><b>잠수함 자료 불러오는 중…</b></div></div>';
     root = el.querySelector('.jsb');
-    root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('input', onInput); root.addEventListener('toggle', onToggle, true);
+    root.addEventListener('click', onClick); root.addEventListener('change', onChange);
+    root.addEventListener('mousedown', e => { const s = e.target.closest('select.ov'); if (s && !s.disabled) { e.preventDefault(); if (ddSel !== s) ddOpen(s); } });
+    root.addEventListener('keydown', e => { const s = e.target.closest && e.target.closest('select.ov'); if (s && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); ddOpen(s); } }); root.addEventListener('input', onInput); root.addEventListener('toggle', onToggle, true);
     data().then(() => { if (root && host === el) { render(true); pull(); clearInterval(tick); tick = setInterval(() => { if (root && !S.dep && !(document.activeElement && root.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) render(false); }, 60000); } })
       .catch(e => { if (root) root.innerHTML = `<div class="emp" style="margin-top:20px"><b>잠수함 자료를 못 받았어요</b>${esc(e.message)} — 새로고침 해 주세요.</div>`; });
   }
