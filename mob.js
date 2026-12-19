@@ -319,7 +319,7 @@
 .jmb .fck:focus-visible{outline:2px solid var(--pri)}
 .jmb .fan{font-size:12.5px;font-weight:700;word-break:keep-all}
 .jmb .fsv{display:block;margin-top:4px;font-size:11.5px;line-height:17px;color:var(--sub);word-break:keep-all}
-.jmb .ftg{margin:0 0 10px}
+.jmb .chip.hz.z0{opacity:.42}.jmb .ftop{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}.jmb .ftop>.seg{flex:0 0 auto}.jmb .ftop .ftg{margin:0 0 0 auto;gap:5px;justify-content:flex-end}.jmb .ftop .chip{height:30px;padding:1.5px 12px 0}.jmb .ftop .chip.fx{width:30px;padding:1.5px 0 0}@media(max-width:1100px){.jmb .ftop .ftg{margin-left:0;justify-content:flex-start}}
 .jmb .ftc{transition:background .25s ease,color .25s ease,border-color .25s ease,transform .25s ease}
 .jmb .ftc.on{transform:translateY(-1px)}
 @media(prefers-reduced-motion:reduce){.jmb .si>.ind,.jmb .fly,.jmb .seg button,.jmb .ftc,.jmb .fck{transition:none!important}.jmb .ftc.on{transform:none}.jmb .bd.in{animation:none}}
@@ -724,7 +724,7 @@
     if (st.fex < 0) st.fex = 0; // 처음엔 신생
     const Z = ZS.Z.filter(z => z.ex === st.fex && FN[z.id]);
     if (!st.fz || !Z.some(z => z.id === st.fz)) st.fz = Z.length ? Z[0].id : 0;
-    body.innerHTML = `<div class="zt">${exSeg(st.fex, 'fex')}<div class="chips" data-fzc>${Z.map(z => `<button type="button" class="chip hz${z.id === st.fz ? ' on' : ''}" data-fz="${z.id}" aria-pressed="${z.id === st.fz}">${esc(z.ko)} <b>${FN[z.id]}</b></button>`).join('')}</div></div><div data-fbd></div>`;
+    body.innerHTML = `<div class="zt"><div class="ftop">${exSeg(st.fex, 'fex')}<div class="chips ftg" role="group" aria-label="돌발 종류로 거르기 (여럿 고르기)" data-ftg>${fTagChips()}</div></div><div class="chips" data-fzc>${Z.map(z => `<button type="button" class="chip hz${z.id === st.fz ? ' on' : ''}" data-fz="${z.id}" aria-pressed="${z.id === st.fz}">${esc(z.ko)} <b>${FN[z.id]}</b></button>`).join('')}</div></div><div data-fbd></div>`;
     slide(body.querySelector('.zt > .seg'), 'fex'); slide(body.querySelector('[data-fzc]'), 'fz');
     const el = body.querySelector('[data-fbd]'), zid = st.fz;
     if (!zid) { el.innerHTML = '<div class="emp">이 확장에는 돌발 기록이 없어요</div>'; return; }
@@ -733,7 +733,7 @@
     Promise.all([fateP(zid), loadFM()]).then(([L]) => {
       if (bodyTab !== 'fate' || st.fz !== zid || !el.isConnected) return;
       const used = [...new Set(L.map(f => f[3]))];
-      el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(exName(zz.ex))} · 돌발 ${L.length}개</small><span class="fevw" data-fev></span></div><div data-ftg></div>
+      el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(exName(zz.ex))} · 돌발 ${L.length}개</small><span class="fevw" data-fev></span></div>
         <div class="zg fg"><div class="card fl" data-fl></div><div class="zm"><div data-fmap></div><div class="flg">${used.map(t => `<span style="--fc:${FT[t][1]}"><i></i>${FT[t][0]}</span>`).join('')}</div></div></div>`;
       fList();
     }, e => { if (st.fz === zid) el.innerHTML = `<div class="emp"><b>돌발 정보를 못 불러왔어요</b>${esc(e.message)}<br><button type="button" data-retry>다시 시도</button></div>`; });
@@ -750,6 +750,8 @@
     [['꼬마 친구', /꼬마 친구/], ['탈것', /탈것/], ['칭호', /칭호/], ['카드', /카드 「/], ['오케스트리온', /오케스트리온/], ['초코보 갑주', /초코보 갑주/]].forEach(([k, re]) => { if (re.test(nt) && !t.includes(k)) t.push(k); });
     return { t, s: !!(m.s || e.star), c: m.c || e.cond || '', ch: m.ch || (Array.isArray(e.chain) && e.chain.length ? e.chain : null), a: m.a || e.ach || 0, r, n: m.n || '', u: !!m.u };
   }
+  const FTOP = [['특돌', '특돌'], ['업적', '업적'], ['칭호', '칭호'], ['탈것', '탈것'], ['꼬마 친구', '꼬친'], ['카드', '카드'], ['연결', '연결'], ['황도십이문서', '황도']];
+  const fTagChips = () => FTOP.map(([k, l]) => { const on = st.ftags.has(k); return `<button type="button" class="chip ftc${on ? ' on' : ''}" data-ftag="${k}" aria-pressed="${on}" title="${esc(k)}">${l}</button>`; }).join('') + (st.ftags.size ? '<button type="button" class="chip fx" data-ftag="" aria-label="거르기 지우기">✕</button>' : '');
   const FTAG = ['특돌', '업적', '칭호', '탈것', '꼬마 친구', '카드', '오케스트리온', '초코보 갑주', '연결', '황도십이문서', '보상', '퀘스트'];
   const TGC = { '특돌': 'red', '업적': 'org', '칭호': 'org', '탈것': 'ok', '꼬마 친구': 'ok', '카드': 'ok', '오케스트리온': 'ok', '초코보 갑주': 'ok', '연결': 'blue', '황도십이문서': 'pur', '보상': 'ok' };
 
@@ -784,18 +786,29 @@
       <span class="fmt"><span class="fno">${n}</span><span class="pill gray">Lv${lv}</span><span class="pill ft">${T[0]}</span>${tg}<span class="fxy">X ${fmtC(x)} · Y ${fmtC(y)}</span></span>${d ? `<span class="fds">${esc(d)}</span>` : ''}</span></button>${fDetail(f, m)}</div>`;
   }
   // 태그로 거르기(여럿 고르기 · 하나라도 맞으면 보임) → 목록 + 지도
-  const fShown = () => (FF[st.fz] || []).map((f, i) => [f, i + 1]).filter(([f]) => { const t = fMeta(f).t; return !(st.fnoev && t.includes('이벤트')) && (!st.ftags.size || t.some(x => st.ftags.has(x))); });
+  const fShown = () => (FF[st.fz] || []).map((f, i) => [f, i + 1]).filter(([f]) => fHit(f));
+  const fHit = f => { const t = fMeta(f).t; return !(st.fnoev && t.includes('이벤트')) && (!st.ftags.size || t.some(x => st.ftags.has(x))); };
+  function fZoneCounts(jump) {
+    const box = body && body.querySelector('[data-fzc]'); if (!box) return;
+    const ids = [...box.querySelectorAll('[data-fz]')].map(b => +b.dataset.fz), ex = st.fex;
+    if (!st.ftags.size) { box.querySelectorAll('[data-fz]').forEach(b => { b.classList.remove('z0'); b.querySelector('b').textContent = FN[b.dataset.fz]; }); slide(box); return; }
+    Promise.all(ids.map(id => fateP(id).catch(() => []))).then(() => {
+      if (bodyTab !== 'fate' || st.fex !== ex || !box.isConnected) return;
+      let first = 0;
+      box.querySelectorAll('[data-fz]').forEach(b => { const n = (FF[b.dataset.fz] || []).filter(fHit).length; b.classList.toggle('z0', !n); b.querySelector('b').textContent = n; if (n && !first) first = +b.dataset.fz; }); slide(box);
+      if (jump && first && !(FF[st.fz] || []).some(fHit) && st.fz !== first) { st.fz = first; st.fsel = 0; fView(); }
+    });
+  }
   function fList() {
     const L = FF[st.fz] || [], tg = body && body.querySelector('[data-ftg]'), fl = body && body.querySelector('[data-fl]'); if (!tg || !fl) return;
     const cnt = {}; let ev = 0; L.forEach(f => { const t = fMeta(f).t; if (t.includes('이벤트')) { ev++; if (st.fnoev) return; } t.forEach(x => { cnt[x] = (cnt[x] || 0) + 1; }); });
-    const tags = FTAG.filter(t => cnt[t]);
     const evSw = ev ? `<button type="button" class="sw fev" role="switch" data-fnoev aria-checked="${st.fnoev}"><i aria-hidden="true"></i><span>이벤트 돌발 빼기</span><b>${ev}</b></button>` : '';
     const fv = body.querySelector('[data-fev]'); if (fv) fv.innerHTML = evSw;
-    tg.innerHTML = (tags.length ? `<div class="chips ftg" role="group" aria-label="돌발 종류로 거르기">${tags.map(t => { const on = st.ftags.has(t); return `<button type="button" class="chip ftc${on ? ' on' : ''}" data-ftag="${t}" aria-pressed="${on}">${t} <b>${cnt[t]}</b></button>`; }).join('')}${st.ftags.size ? '<button type="button" class="chip" data-ftag="">거르기 지우기</button>' : ''}</div>` : '');
+    tg.innerHTML = fTagChips();
     const S = fShown();
     if (st.fsel && !S.some(([f]) => f[0] === st.fsel)) st.fsel = 0;
-    fl.innerHTML = S.length ? S.map(([f, n]) => fRowHTML(f, n)).join('') : '<div class="ph">고른 종류의 돌발이 이 지역에는 없어요</div>';
-    fMap();
+    fl.innerHTML = S.length ? S.map(([f, n]) => fRowHTML(f, n)).join('') : `<div class="ph">${st.ftags.size ? '고른 종류의 돌발이 이 지역에는 없어요 · 다른 지역을 눌러 보세요' : '이 지역에는 돌발이 없어요'}</div>`;
+    fMap(); fZoneCounts(true);
   }
   function fMap() {
     const el = body && body.querySelector('[data-fmap]'), zid = st.fz, L = FF[zid], z = ZM[zid]; if (!el || !L || !z) return;
