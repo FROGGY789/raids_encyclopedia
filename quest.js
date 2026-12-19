@@ -72,7 +72,9 @@
     if (D) return Promise.resolve(D);
     return dP || (dP = fetch(BASE + 'data/quest/relic.json?v=' + VER).then(r => { if (!r.ok) throw new Error('고대무기 자료를 못 받았어요'); return r.json(); }).then(j => (D = j)).catch(e => { dP = null; throw e; }));
   }
-  const ser = () => D.series.find(x => x.key === S.ser) || D.series[D.series.length - 1];
+  // 확장팩 고르기: 처음 열면 언제나 신생(첫 시리즈) · 이번 방문 동안만 고른 것을 기억 (저장값 S.ser 는 안 읽음)
+  let curSer = '';
+  const ser = () => D.series.find(x => x.key === curSer) || D.series[0];
   const done = (se, jb) => S.r[se.key + '|' + jb] || 0;
   const role = j => ROLE[j] || 'd';
   const jl = j => j.slice(0, 1);
@@ -139,7 +141,7 @@
   }
   function viewRelic() {
     if (!D) return '<div class="card"><div class="src none">고대무기 자료 받는 중…</div></div>';
-    const se = ser(); S.ser = se.key;
+    const se = ser(); curSer = se.key;
     const exp = `<div class="exp">${D.series.map(x => `<button type="button" class="tab${x.key === se.key ? ' on' : ''}" data-ser="${esc(x.key)}">${esc(x.exp)} <small>${x.jobs.length}직업 · ${x.stages.length}단계</small></button>`).join('')}</div>`;
     const intro = `<div class="card in"><div class="ih"><h2 class="nm">${esc(se.ko)}</h2>${se.patch ? pill('p-lk', se.patch) : ''}${se.kr === false ? pill('p-warn', '한국 서버 아직 없음') : ''}</div>${se.start ? `<p>시작: <b class="nm">${esc(se.start.quest || '')}</b>${se.start.npc ? ` · <span class="nm">${esc(se.start.npc)}</span>` : ''}${se.start.place ? ` · <span class="nm">${esc(se.start.place)}</span>` : ''}${se.start.x ? ` <span class="xy">X ${(+se.start.x).toFixed(1)} Y ${(+se.start.y).toFixed(1)}</span>` : ''}${se.start.req ? ` <i>(조건: ${esc(se.start.req)})</i>` : ''}</p>` : ''}${se.about ? `<p class="ab">${esc(se.about)}</p>` : ''}</div>`;
     const vw = `<div class="vw"><button type="button" class="tab${S.view !== 'grid' ? ' on' : ''}" data-vw="step">🧭 단계 길잡이</button><button type="button" class="tab${S.view === 'grid' ? ' on' : ''}" data-vw="grid">📋 표로 보기</button></div>`;
@@ -150,10 +152,13 @@
     const tabs = TABS.filter(t => t[0] !== 'relic' || can('quest.relic'));
     if (!tabs.some(t => t[0] === S.tab)) S.tab = tabs[0][0];
     const body = S.tab === 'relic' ? viewRelic() : `<div class="card"><div class="src none">${esc(TABS.find(t => t[0] === S.tab)[2])} 정리는 준비 중이에요.</div></div>`;
-    const y = window.scrollY;
+    const y = window.scrollY, oldNeed = root.querySelector('.g.B .card.need'), oh = oldNeed ? oldNeed.offsetHeight : 0;
     root.innerHTML = `<div class="jqs"><div class="hd"><div><h1>📜 퀘스트</h1><p class="lead">고대무기 단계 · 재료를 어디서 얻는지 · 교환처까지 한곳에서 확인해요.</p></div><span class="sv"></span></div>
       <div class="tabs">${tabs.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-qt="${t[0]}">${t[1]} ${esc(t[2])}${t[0] !== 'relic' ? ' <small>준비 중</small>' : ''}</button>`).join('')}</div>${body}</div>`;
     badge(); window.scrollTo(0, y);
+    // 표로 보기: 오른쪽 재료 칸은 늘고 줄 때 부드럽게
+    const nn = root.querySelector('.g.B .card.need');
+    if (nn && oh && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const nh = nn.offsetHeight; if (Math.abs(nh - oh) > 2) nn.animate([{ height: oh + 'px', overflow: 'hidden' }, { height: nh + 'px', overflow: 'hidden' }], { duration: 320, easing: 'cubic-bezier(.3,.8,.3,1)' }); }
   }
 
   /* ---------- 동작 ---------- */
@@ -161,7 +166,7 @@
     const b = e.target.closest('button'); if (!b || !root.contains(b)) return;
     const se = D && ser();
     if (b.dataset.qt) { S.tab = b.dataset.qt; save(); draw(); return; }
-    if (b.dataset.ser) { S.ser = b.dataset.ser; S.job = ''; S.open = {}; save(); draw(); return; }
+    if (b.dataset.ser) { curSer = S.ser = b.dataset.ser; S.job = ''; S.open = {}; save(); draw(); return; }
     if (b.dataset.vw) { S.view = b.dataset.vw; save(); draw(); return; }
     if (b.dataset.job) { S.job = b.dataset.job; S.open = {}; save(); draw(); const d = root.querySelector('.dr'); if (d && d.getBoundingClientRect().top > innerHeight * .6) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (b.dataset.so != null) { S.open['s' + b.dataset.so] = 1; draw(); return; }
@@ -184,7 +189,8 @@
 .jqs{max-width:1300px;margin:0 auto;padding:28px 16px 80px;color:var(--tx);font-family:${F}}
 .jqs .nm{white-space:nowrap;word-break:keep-all}
 .jqs .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.jqs h1{font-size:40px;margin:4px 0 2px;letter-spacing:-.02em}.jqs .lead{color:var(--sub);margin:10px 0 18px;font-size:14px;line-height:1.55}
+.jqs h1{font-size:40px;margin:4px 0 2px;letter-spacing:-.02em}.jqs .g.B{align-items:start}
+.jqs .lead{color:var(--sub);margin:10px 0 18px;font-size:14px;line-height:1.55}
 .jqs .sv{height:28px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 12px .5px;border-radius:999px;font:700 12px/1 ${F};background:#efedf3;color:var(--sub);white-space:nowrap;margin-top:14px}
 .jqs .sv.on{background:#e6f6ea;color:#2b7a3b}.jqs .sv.bad{background:#fde8e8;color:#b42318}
 .jqs .tabs,.jqs .exp,.jqs .vw{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
