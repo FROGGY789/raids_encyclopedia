@@ -19,7 +19,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -77,9 +77,10 @@ export const PERMS = [
   { k: 'book.hunt', p: 'book', t: '토벌수첩', d: ['v', 'v', 'v'] },
   // 마물사전 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 보기만 (저장하는 것 없음) · 토벌수첩 체크는 book.sync 로 prefs.gh
   { k: 'mob', g: 1, t: '마물사전' },
-  { k: 'mob.find', p: 'mob', t: '마물 찾기', d: ['v', 'v', 'v'] },
-  { k: 'mob.zone', p: 'mob', t: '지역별 · 출현 지점', d: ['v', 'v', 'v'] },
-  { k: 'mob.hunt', p: 'mob', t: '마물 사냥', d: ['v', 'v', 'v'] },
+  { k: 'mob.find', p: 'mob', t: '검색 · 지역 출현 지점', d: ['v', 'v', 'v'] },
+  { k: 'mob.zone', p: 'mob', t: '돌발', d: ['v', 'v', 'v'] },
+  { k: 'mob.hunt', p: 'mob', t: 'S급 소환', d: ['v', 'v', 'v'] },
+  { k: 'mob.sync', p: 'mob', t: 'A·B급 체크 계정에 저장', d: ['w', 'w', 'w'] },
   // 잠수함 (2027-01 추가) — 입력값은 브라우저에만 저장
   { k: 'sub', g: 1, t: '잠수함' },
   { k: 'sub.route', p: 'sub', t: '루트 추천', d: ['v', 'v', 'v'] },
@@ -490,6 +491,22 @@ const routes = {
     p.ach = j.d; p.achf = j.f || ''; p.acht = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.acht };
+  },
+  /* 마물 사냥 A·B급 체크 (본인 것만 · 권한 mob.sync = 쓰기) — h: '마물번호:분' 36진수 쉼표 (분 = 2020년부터 지난 분) · t: 저장한 때 */
+  'GET /api/mob': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['mob.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {});
+    return { h: p.mh || '', t: p.mht || 0 };
+  },
+  'PUT /api/mob': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['mob.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), p = parseJ(u.prefs, {}), h = j && j.h;
+    if (typeof h !== 'string' || h.length > 6000 || !(h === '' || h.split(',').every(x => /^[0-9a-z]{1,6}:[0-9a-z]{1,6}$/.test(x)))) throw new HttpError(400, 'bad_input', '마물 체크 기록 모양이 이상해요');
+    p.mh = h; p.mht = Date.now();
+    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    return { t: p.mht };
   },
   /* 잠수함 설정 (본인 것만 · 권한 sub.sync = 쓰기) — d: 랭크·경험치·부품·주기·목적 등 작은 JSON · t: 저장한 때 */
   'GET /api/sub': async (env, req) => {

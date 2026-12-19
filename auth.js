@@ -976,6 +976,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     // 도감 체크 (본인 것만 · 권한 gath.sync)
     gathGet: () => api('GET', '/api/gath'), gathSave: d => api('PUT', '/api/gath', d),
     // 퀘스트 진행 (본인 것만 · 권한 quest.sync)
+    mobGet: () => api('GET', '/api/mob'), mobSave: d => api('PUT', '/api/mob', d),
     subGet: () => api('GET', '/api/sub'), subSave: d => api('PUT', '/api/sub', d),
     questGet: () => api('GET', '/api/quest'), questSave: d => api('PUT', '/api/quest', d),
     // 특수필드 잡은 마물 (본인 것만 · 권한 field.sync)
