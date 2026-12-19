@@ -760,59 +760,61 @@
     return out;
   }
 
-  /* ---------- 🔓 해금 루트: 가 본 지점 체크 → 다음에 열리는 곳 · 뚫는 항로 ---------- */
-  // p.u = 먼저 다녀와야 이 지점이 열리는 지점 (해역 첫 지점은 앞 해역의 지점) · 없으면 처음부터 열림
+  /* ---------- 🔓 해금 루트: 열린 지점 체크 → 다시 돌 곳 · 그 항로 ---------- */
+  // p.u = 이 지점이 열리려면 먼저 돌아야 하는 지점 · 새 지점은 확률로 열려서, 앞 지점을 여러 번 돌아야 할 수도 있음
+  // 체크 = 게임 항로 목록에 「열려 있는」 지점 (가 봤다고 다음 지점이 열린 게 아님)
   const EXP = () => new Set(F.op || []);
-  const opened = (p, E) => !p.u || E.has(p.u);
   const kids = id => D.pts.filter(p => p.u === id);
   function setExp(id, on) {
     const E = EXP();
-    if (on) { let p = PT[id]; while (p && !E.has(p.id)) { E.add(p.id); p = p.u ? PT[p.u] : null; } } // 앞 지점도 다녀온 것
-    else { const go = x => { E.delete(x); kids(x).forEach(k => { if (E.has(k.id)) go(k.id); }); }; go(id); } // 뒤에 열린 곳도 같이 뺌
+    if (on) { let p = PT[id]; while (p && !E.has(p.id)) { E.add(p.id); p = p.u ? PT[p.u] : null; } } // 열려 있으면 앞 지점도 열린 것
+    else { const go = x => { E.delete(x); kids(x).forEach(k => { if (E.has(k.id)) go(k.id); }); }; go(id); }
     F.op = [...E].sort((a, b) => a - b);
   }
-  const seaOpen = (m, E) => D.pts.some(p => p.m === m && opened(p, E));
-  // 한 해역에서 다음 목표(열렸지만 안 가 본 곳)를 최대한 많이 도는 항로
+  const shut = (id, E) => kids(id).filter(k => !E.has(k.id)); // 이 지점을 돌면 열릴 수 있는 곳
+  const seaOpen = (m, E) => D.pts.some(p => p.m === m && E.has(p.id)) || (m === D.maps[0].id);
   function unRoute(m, st, E) {
-    const sb = SB(), front = D.pts.filter(p => p.m === m && opened(p, E) && !E.has(p.id));
-    const ok = front.filter(p => p.rk <= sb.rk), sc = p => 1 + kids(p.id).length * .2 + (kids(p.id).some(k => k.m !== p.m) ? 3 : 0);
-    const cand = ok.sort((a, b) => sc(b) - sc(a) || a.rk - b.rk).slice(0, 7);
-    let best = null; const n = cand.length;
+    const sb = SB(), front = D.pts.filter(p => p.m === m && E.has(p.id) && shut(p.id, E).length);
+    const sc = p => { const k = shut(p.id, E); return k.length + (k.some(x => x.m !== p.m) ? 3 : 0); };
+    const cand = front.filter(p => p.rk <= sb.rk).sort((a, b) => sc(b) - sc(a) || a.rk - b.rk).slice(0, 7);
+    const L = [], n = cand.length;
     for (let mask = 1; mask < (1 << n); mask++) {
       const set = cand.filter((_, i) => mask & (1 << i)); if (set.length > 5) continue;
       const o = bestOrder(set, st[2]); if (!o || o.rng > st[3]) continue;
-      const v = set.reduce((a, p) => a + sc(p), 0);
-      if (!best || v > best.v + 1e-9 || (Math.abs(v - best.v) < 1e-9 && o.sec < best.r.sec)) best = { v, r: { m, ids: o.ord.map(p => p.id), sec: o.sec, rng: o.rng, xp: o.xp, rk: o.rk } };
+      L.push({ v: set.reduce((a, p) => a + sc(p), 0), r: { m, ids: o.ord.map(p => p.id), sec: o.sec, rng: o.rng, xp: o.xp, rk: o.rk } });
     }
-    return { front, best };
+    L.sort((a, b) => b.v - a.v || a.r.sec - b.r.sec);
+    // 서로 다른 지점을 도는 항로 3개까지 (앞 항로에 다 들어 있는 조합은 뺌)
+    const pick = []; L.forEach(x => { if (pick.length < 3 && !pick.some(y => x.r.ids.every(id => y.r.ids.includes(id)))) pick.push(x); });
+    return { front, best: pick[0] || null, list: pick };
   }
   function unHtml(st) {
     const E = EXP(), sb = SB(), R = ro();
     const seas = D.maps.map(m => { const P = D.pts.filter(p => p.m === m.id); return { m, P, n: P.filter(p => E.has(p.id)).length, open: seaOpen(m.id, E) }; });
-    let sea = U.unSea && seas.find(x => x.m.id === U.unSea && x.open) ? U.unSea : (seas.find(x => x.open && x.n < x.P.length) || seas[0]).m.id;
-    // 추천 항로 (해역마다 하나)
+    const sea = U.unSea && seas.find(x => x.m.id === U.unSea && x.open) ? U.unSea : (seas.slice().reverse().find(x => x.open) || seas[0]).m.id;
     const rows = seas.filter(x => x.open).map(x => Object.assign(unRoute(x.m.id, st, E), { x })).filter(o => o.front.length);
-    const hi = new Set(rows.flatMap(o => o.front.map(p => p.id)));
-    const newSea = r => { const out = []; r.ids.forEach(id => kids(id).forEach(k => { if (k.m !== PT[id].m && !seaOpen(k.m, E)) out.push(mapKo(k.m)); })); return out; };
-    const opens = r => r.ids.reduce((a, id) => a + kids(id).filter(k => !E.has(k.id)).length, 0);
-    const good = rows.filter(o => o.best).sort((a, b) => b.best.v - a.best.v || a.best.r.sec - b.best.r.sec);
+    const tg = new Set(rows.flatMap(o => o.front.map(p => p.id)));
+    const newSea = r => { const out = []; r.ids.forEach(id => shut(id, E).forEach(k => { if (k.m !== PT[id].m) out.push(mapKo(k.m)); })); return out; };
+    const can = r => r.ids.reduce((a, id) => a + shut(id, E).length, 0);
+    const good = rows.filter(o => o.best).flatMap(o => o.list).sort((a, b) => b.v - a.v || a.r.sec - b.r.sec);
     const stuck = rows.filter(o => !o.best).map(o => { const lo = o.front.reduce((a, p) => (!a || p.rk < a.rk ? p : a), null); return { o, lo }; });
     const total = D.pts.length, done = E.size;
-    let out = `<p class="lead">가 본 지점을 체크하면 다음에 열리는 곳과 그곳을 한 번에 뚫는 항로를 알려줘요 · ${F.sel + 1}번 잠수함(R${sb.rk}) 기준 · 체크는 ${SM === 'fc' ? '부대에 같이' : SM === 'user' ? '내 계정에' : '이 브라우저에'} 저장돼요 ${chk(D.chk.unlock)}</p>`;
-    out += `<div class="unp"><div class="unbar"><i style="width:${(done / total * 100).toFixed(1)}%"></i></div><span class="pl sea">가 본 곳 ${done} / ${total}</span></div>`;
-    out += `<h3>다음에 뚫을 항로 <small>금색 = 아직 안 가 본 곳 · 한 번 다녀오면 다음 지점이 열려요</small></h3>`;
-    if (good.length) out += `<div class="tb t-lv t-un"><div class="tr th"><span>항로</span><span>내 잠수함</span><span class="brk"></span><span class="c-r">시간</span><span class="c-r">뚫는 곳</span><span class="c-r">새로 열림</span><span class="c-r">해역</span></div>${good.map(o => { const r = o.best.r, ns = newSea(r);
-        return rrow('u' + keyOf(r), `<span class="c-n">${routeName(r)}</span><span class="c-st">${reachHtml(r, st)}</span><i class="brk"></i><span class="c-r num" data-l="시간">${dur(r.sec)}</span><span class="c-r num" data-l="뚫는 곳">${r.ids.length}곳</span><span class="c-r num" data-l="새로 열림">${opens(r)}곳</span><span class="c-r" data-l="해역">${ns.length ? `<span class="pl gold">🗺️ ${esc(ns[0])}</span>` : `<span class="muted sm">—</span>`}</span>`, routeEx(r, hi), !okR(r, st)); }).join('')}</div>`;
-    else if (!stuck.length) out += `<div class="emp"><b>모든 지점을 다 가 봤어요 🎉</b>이제 「💰 길」이나 「⬆️ 레벨업」 항로를 돌면 돼요.</div>`;
-    if (stuck.length) out += `<div class="unst">${stuck.map(({ o, lo }) => `<div><span class="pl warn">🔒 ${esc(o.x.m.ko)}</span><span>다음 지점 <b>${esc(lo.c)} ${esc(lo.ko)}</b> 은 랭크 <b>R${lo.rk}</b> 부터 갈 수 있어요 · 지금 R${sb.rk}</span></div>`).join('')}</div>`;
-    // 해역별 체크
-    out += `<h3 class="sec">가 본 지점 체크 <small>체크하면 그 앞 지점도 같이 체크돼요</small></h3>`;
-    out += `<div class="seg sm unsea" role="tablist" aria-label="해역">${seas.map(x => `<button type="button" role="tab" data-a="unsea" data-v="${x.m.id}" aria-selected="${x.m.id === sea}" class="${x.m.id === sea ? 'on' : ''}${x.open ? '' : ' ulk'}"${x.open ? '' : ' title="앞 해역 마지막 쪽 지점을 다녀오면 열려요"'}>${x.open ? '' : '🔒 '}${esc(x.m.ko)}<small>${x.n}/${x.P.length}</small></button>`).join('')}</div>`;
+    let out = `<p class="lead">게임 항로 목록에 <b>열려 있는 지점</b>을 체크해 주세요 · 새 지점은 확률로 열려서, 열릴 때까지 앞 지점을 다시 돌아야 할 수 있어요 · ${F.sel + 1}번 잠수함(R${sb.rk}) 기준 · 체크는 ${SM === 'fc' ? '부대에 같이' : SM === 'user' ? '내 계정에' : '이 브라우저에'} 저장돼요 ${chk(D.chk.unlock)}</p>`;
+    out += `<div class="unp"><div class="unbar"><i style="width:${(done / total * 100).toFixed(1)}%"></i></div><span class="pl sea">열린 곳 ${done} / ${total}</span></div>`;
+    out += `<h3>다시 돌 항로 <small>금색 = 돌면 다음 지점이 열릴 수 있는 곳</small></h3>`;
+    if (good.length) out += `<div class="tb t-lv t-un"><div class="tr th"><span>항로</span><span>내 잠수함</span><span class="brk"></span><span class="c-r">시간</span><span class="c-r">다시 도는 곳</span><span class="c-r">열릴 수 있는 곳</span><span class="c-r">해역</span></div>${good.map(o => { const r = o.r, ns = newSea(r);
+        return rrow('u' + keyOf(r), `<span class="c-n">${routeName(r)}</span><span class="c-st">${reachHtml(r, st)}</span><i class="brk"></i><span class="c-r num" data-l="시간">${dur(r.sec)}</span><span class="c-r num" data-l="다시 도는 곳">${r.ids.length}곳</span><span class="c-r num" data-l="열릴 수 있는 곳">${can(r)}곳</span><span class="c-r" data-l="해역">${ns.length ? `<span class="pl gold">🗺️ ${esc(ns[0])}</span>` : `<span class="muted sm">—</span>`}</span>`, routeEx(r, tg), !okR(r, st)); }).join('')}</div>`;
+    else if (!stuck.length) out += `<div class="emp"><b>${done ? '모든 지점이 다 열렸어요 🎉' : '열린 지점을 먼저 체크해 주세요'}</b>${done ? '이제 「💰 길」이나 「⬆️ 레벨업」 항로를 돌면 돼요.' : '게임에서 잠수함 항로를 고를 때 보이는 지점을 아래에서 체크하면 돼요.'}</div>`;
+    if (stuck.length) out += `<div class="unst">${stuck.map(({ o, lo }) => `<div><span class="pl warn">🔒 ${esc(o.x.m.ko)}</span><span>다시 돌 지점 <b>${esc(lo.c)} ${esc(lo.ko)}</b> 은 랭크 <b>R${lo.rk}</b> 부터 갈 수 있어요 · 지금 R${sb.rk}</span></div>`).join('')}</div>`;
+    const inR = new Set(good.flatMap(o => o.r.ids)), far = rows.flatMap(o => o.front).filter(p => !inR.has(p.id) && p.rk <= sb.rk).map(p => ({ p, need: evalOrder([p], st[2]).rng }));
+    if (far.length) out += `<div class="unst"><div><span class="pl warn">항속 부족</span><span>${far.map(x => `<b>${esc(x.p.c)}</b> ${esc(x.p.ko)} (항속 ${x.need})`).join(' · ')} · 지금 ${F.sel + 1}번 항속 <b>${st[3]}</b> — 「⬆️ 레벨업」이나 부품을 바꾸면 갈 수 있어요</span></div></div>`;
+    out += `<h3 class="sec">열린 지점 체크 <small>체크하면 그 앞 지점도 같이 체크돼요</small></h3>`;
+    out += `<div class="seg sm unsea" role="tablist" aria-label="해역">${seas.map(x => `<button type="button" role="tab" data-a="unsea" data-v="${x.m.id}" aria-selected="${x.m.id === sea}" class="${x.m.id === sea ? 'on' : ''}${x.open ? '' : ' ulk'}"${x.open ? '' : ' title="앞 해역 마지막 지점에서 열려요"'}>${x.open ? '' : '🔒 '}${esc(x.m.ko)}<small>${x.n}/${x.P.length}</small></button>`).join('')}</div>`;
     const S = seas.find(x => x.m.id === sea);
-    out += `<div class="ung">${S.P.map(p => { const e = E.has(p.id), op = opened(p, E), pre = p.u && PT[p.u], ks = kids(p.id), ns = ks.filter(k => k.m !== p.m);
-      const why = e ? '<span class="pl ok">가 봄</span>' : op ? (p.rk <= sb.rk ? '<span class="pl gold">다음 목표</span>' : `<span class="pl warn">R${p.rk} 필요</span>`) : `<span class="muted sm">「${esc(pre.c)}」 다녀오면 열림</span>`;
-      return `<button type="button" class="unc${e ? ' on' : ''}${op ? '' : ' ulk'}" data-a="unp" data-v="${p.id}" aria-pressed="${e}"${R ? ' disabled' : ''}><span class="ck" aria-hidden="true">${e ? '✓' : ''}</span><span class="ltr">${esc(p.c)}</span><span class="nm" title="${esc(p.ko)}">${esc(p.ko)}</span><span class="rk">R${p.rk}</span>${why}${ns.length ? `<span class="pl sea">🗺️ ${esc(mapKo(ns[0].m))} 열림</span>` : ''}</button>`; }).join('')}</div>`;
-    if (!R) out += `<div class="unact"><button type="button" class="bt gh sm" data-a="unall" data-v="${sea}">이 해역 전부 가 봄</button><button type="button" class="bt gh sm" data-a="unnone" data-v="${sea}">이 해역 체크 지우기</button></div>`;
+    out += `<div class="ung">${S.P.map(p => { const e = E.has(p.id), pre = p.u && PT[p.u], sh = shut(p.id, E), ns = kids(p.id).filter(k => k.m !== p.m), nxt = !e && (!pre || E.has(pre.id));
+      const why = e ? (sh.length ? `<span class="pl gold">돌면 「${sh.map(k => esc(k.c)).join('·')}」 열림</span>` : '<span class="pl ok">열림</span>') : nxt ? `<span class="pl sea">「${esc(pre ? pre.c : '')}」 돌면 열려요</span>` : `<span class="muted sm">「${esc(pre.c)}」 열린 뒤</span>`;
+      return `<button type="button" class="unc${e ? ' on' : ''}${e || nxt ? '' : ' ulk'}" data-a="unp" data-v="${p.id}" aria-pressed="${e}"${R ? ' disabled' : ''}><span class="ck" aria-hidden="true">${e ? '✓' : ''}</span><span class="ltr">${esc(p.c)}</span><span class="nm" title="${esc(p.ko)}">${esc(p.ko)}</span><span class="rk">R${p.rk}</span>${why}${ns.length ? `<span class="pl sea">🗺️ ${esc(mapKo(ns[0].m))} 열림</span>` : ''}</button>`; }).join('')}</div>`;
+    if (!R) out += `<div class="unact"><button type="button" class="bt gh sm" data-a="unall" data-v="${sea}">이 해역 전부 열림</button><button type="button" class="bt gh sm" data-a="unnone" data-v="${sea}">이 해역 체크 지우기</button></div>`;
     return out;
   }
   function routeHtml(st) {
