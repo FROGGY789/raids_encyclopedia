@@ -98,9 +98,10 @@
     const op = !!S.open[key];
     return `<div class="mt${ok ? ' ok' : ''}${op ? ' op' : ''}" data-k="${esc(key)}"><button type="button" class="mh" data-mo="${esc(key)}" aria-expanded="${op}">${m.icon ? `<img class="mi" src="${ICO(m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>'}<span class="mn nm">${esc(m.ko)}</span><span class="mq">${need ? `<input type="number" min="0" max="${need}" value="${have}" data-mid="${m.id}" aria-label="${esc(m.ko)} 모은 개수"><small>/ ${fmt(need)}</small>` : ''}</span><span class="ar">${op ? '▴' : '▾'}</span></button>${op ? `<div class="mw">${where(m.src)}</div>` : ''}</div>`;
   }
+  const JAB_K = { 나이트: 'PLD', 전사: 'WAR', 암흑기사: 'DRK', 건브레이커: 'GNB', 백마도사: 'WHM', 학자: 'SCH', 점성술사: 'AST', 현자: 'SGE', 몽크: 'MNK', 용기사: 'DRG', 닌자: 'NIN', 사무라이: 'SAM', 리퍼: 'RPR', 바이퍼: 'VPR', 음유시인: 'BRD', 기공사: 'MCH', 무도가: 'DNC', 흑마도사: 'BLM', 소환사: 'SMN', 적마도사: 'RDM', 픽토맨서: 'PCT' };
   function viewCards(se) {
     return `<div class="cards">${se.jobs.map(j => { const n = done(se, j), T = se.stages.length, p = Math.round(n / T * 100);
-      return `<button type="button" class="wc${S.job === j ? ' sel' : ''}" data-job="${esc(j)}"><span class="ring" style="--p:${p}%"><span>${n}/${T}</span></span><span class="wn nm"><i class="jic ${role(j)}">${esc(jl(j))}</i>${esc(j)}</span>${n >= T ? pill('p-gd', '완성') : n ? pill('p-now', '진행 중') : pill('p-lk', '시작 전')}</button>`; }).join('')}</div>`;
+      return `<button type="button" class="wc${S.job === j ? ' sel' : ''}" data-job="${esc(j)}" title="${esc(j)}" aria-label="${esc(j)} ${n}/${T}"><span class="ring" style="--p:${p}%"><span>${JAB_K[j] ? `<img src="./assets/jobs/r/${JAB_K[j]}.png" alt="" onerror="this.outerHTML='<i class=&quot;jic ${role(j)}&quot;>${esc(jl(j))}</i>'">` : `<i class="jic ${role(j)}">${esc(jl(j))}</i>`}</span></span><span class="wq${n >= T ? ' dn' : ''}">${n}/${T}</span></button>`; }).join('')}</div>`;
   }
   function viewStep(se) {
     const j = S.job && se.jobs.includes(S.job) ? S.job : se.jobs[0]; S.job = j;
@@ -201,7 +202,7 @@
 .jqs .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 .jqs .cards{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:5px}
 .jqs .cards .wc{padding:7px 1px 6px;gap:4px;border-radius:12px;min-width:0}.jqs .cards .wc.sel{padding:6px 0 5px}
-.jqs .cards .ring{width:38px;height:38px}.jqs .cards .ring span{width:30px;height:30px;font-size:10.5px}
+.jqs .cards .ring{width:50px;height:50px}.jqs .cards .ring span{width:40px;height:40px}.jqs .cards .ring img{width:30px;height:30px;display:block}.jqs .cards .ring .jic{width:24px;height:24px;font-size:11px}.jqs .cards .wq{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;padding:1px 0 0;font-size:11.5px;font-weight:800;line-height:1;color:var(--sub);white-space:nowrap}.jqs .cards .wq.dn{color:var(--gd)}
 .jqs .cards .wn{font-size:10.5px;gap:3px;white-space:nowrap;word-break:keep-all;flex-direction:column;letter-spacing:-.02em;line-height:1.15}.jqs .cards .wn .jic{width:16px;height:16px;border-radius:5px;font-size:9px}
 .jqs .cards .wc>.pl{transform:scale(.78);margin:-3px -6px -2px}
 .jqs .wc{all:unset;cursor:pointer;box-sizing:border-box;background:var(--in);border:1px solid var(--ln);border-radius:18px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:8px}
