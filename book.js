@@ -90,6 +90,8 @@
 .jbk .hcard{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .jbk .hr{display:grid;grid-template-columns:26px 76px 34px minmax(0,1.1fr) 56px minmax(0,1.3fr) auto;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);min-width:0}
 .jbk .hr.sub{border-top:1px dashed var(--line)}
+.jbk .hr[data-row]{cursor:pointer}.jbk .hr[data-row]:hover{background:#faf8ff}.jbk .hr.op{background:#f4f0ff}
+.jbk .hmz{display:flex;flex-direction:column;gap:8px;min-width:0}
 .jbk .hcard>.hr:first-child{border-top:0}
 .jbk .hr.dn .hn{color:var(--sub)}
 .jbk .hck{all:unset;width:24px;height:24px;box-sizing:border-box;border-radius:7px;border:1.5px solid #cfc8e6;background:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
@@ -102,7 +104,7 @@
 .jbk .hz{font-size:13px;color:#4b4760;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis}
 .jbk .hz small{color:var(--sub);font-size:11.5px}
 .jbk .hzm{display:none;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:16px}
-.jbk .hcn{all:unset;display:inline-flex;align-items:center;justify-content:center;height:28px;min-width:52px;box-sizing:border-box;padding:0 8px .5px;line-height:1;border-radius:8px;border:1px solid var(--line);background:#faf9fd;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+.jbk .hcn{all:unset;display:inline-flex;align-items:center;justify-content:center;height:28px;min-width:52px;box-sizing:border-box;padding:0 8px .5px;line-height:1;border-radius:8px;border:1px solid var(--line);background:#faf9fd;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:default}
 .jbk .hcn.full{background:var(--okb);border-color:#bfe8d3;color:#0f7a4f}
 .jbk .hmb{all:unset;display:inline-flex;align-items:center;justify-content:center;height:26px;box-sizing:border-box;padding:0 10px;line-height:1;border-radius:999px;background:#e6f0ff;color:#1f5fb8;font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer}
 .jbk .hmb[aria-expanded="true"]{background:#1f5fb8;color:#fff}
@@ -126,7 +128,7 @@
 .jbk .toast{background:#2a2734f0;border-color:#3a3650}
 .jbk .mlb,.jbk .zb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
 .jbk .chip{background:#1f1d28b0;color:#c9c5d8}.jbk .chip.on{background:#eceaf3;border-color:#eceaf3;color:#15141b}
-.jbk .hcard{background:#1d1b26}.jbk .hck{background:#1d1b26;border-color:#4a4560}.jbk .hcn{background:#24212f}.jbk .hz{color:#c9c5d8}
+.jbk .hcard{background:#1d1b26}.jbk .hr[data-row]:hover{background:#24212f}.jbk .hr.op{background:#2a2540}.jbk .hck{background:#1d1b26;border-color:#4a4560}.jbk .hcn{background:#24212f}.jbk .hz{color:#c9c5d8}
 .jbk .hmb{background:#1b2c48;color:#8fbaff}.jbk .tip{background:#2e2614;border-color:#5a4718;color:#ffd99a}.jbk .bar{background:#2a2734}
 }`;
     document.head.appendChild(st);
@@ -145,6 +147,17 @@
         ${ae ? `<circle cx="${ax}" cy="${ay}" r="1.5" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${lbl(ax, ay - 2.6, ae.ko, '#1c4f9c', 'middle')}` : ''}
         ${lbl(nx, ny + (ny > 90 ? -rr - 1.4 : rr + 3.6), o.label || '', C[2], left)}</svg></div>
         <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · X ${fmtC(o.x)} Y ${fmtC(o.y)}</span><button type="button" class="zb" data-zoom aria-pressed="false">확대</button></div>`;
+  }
+  // 한 지역에 여러 자리: 점을 다 찍고, 가장 많이 기록된 곳을 크게
+  function mapMulti(z, P, label) {
+    const best = P[0], cx = pct(best[1], z), cy = pct(best[2], z);
+    const dots = P.map((m, i) => { const x = pct(m[1], z), y = pct(m[2], z); return i ? `<circle cx="${x}" cy="${y}" r="1.5" fill="rgba(109,79,224,.55)" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>` : ''; }).join('');
+    const anc = cx > 70 ? 'end' : cx < 30 ? 'start' : 'middle';
+    return `<div class="map ld" style="--z:1"><div class="mi" style="transform-origin:${cx}% ${cy}%"><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}"><svg viewBox="0 0 100 100" aria-hidden="true">${dots}
+        <circle class="pu" cx="${cx}" cy="${cy}" r="2.6" fill="none" stroke="#6d4fe0" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <circle cx="${cx}" cy="${cy}" r="2.4" fill="rgba(109,79,224,.3)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${cx}" cy="${cy}" r=".75" fill="#6d4fe0" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        <text x="${cx}" y="${cy + (cy > 90 ? -4 : 6)}" text-anchor="${anc}" fill="#4a34b0">${esc(label)}</text></svg></div>
+        <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · ${P.length}곳</span><button type="button" class="zb" data-zoom aria-pressed="false">확대</button></div>`;
   }
   function wireMap(mp) {
     if (!mp) return; const im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
@@ -239,9 +252,9 @@
     const ranks = rks.map(rk => { const C = cellsOf(b, rk), d = C.filter(c => cellDone(M, hb, c)).length, lv = rankLv(b, rk); return `<button type="button" class="rkc${rk === hr ? ' on' : ''}${d === C.length ? ' done' : ''}" data-hr="${rk}" aria-pressed="${rk === hr}"><b>${rk}단계</b>${lv ? `<span>${lv}</span>` : ''}<i>${d}/${C.length}</i></button>`; }).join('');
     const rows = cellsOf(b, hr).map(c => c[1].map((t, ti) => {
       const k = hKey(hb, c[0], ti), have = Math.min(M[k] || 0, t[2]), full = have >= t[2];
-      return `<div class="hr${ti ? ' sub' : ''}${full ? ' dn' : ''}"><button type="button" class="hck" data-hk="${k}" data-need="${t[2]}" aria-pressed="${full}" aria-label="${esc(t[1])} 다 잡음">${full ? CKS : ''}</button>
+      return `<div class="hr${ti ? ' sub' : ''}${full ? ' dn' : ''}${hOpen === k ? ' op' : ''}" data-row="${k}"><button type="button" class="hck" data-hk="${k}" data-need="${t[2]}" aria-pressed="${full}" aria-label="${esc(t[1])} 다 잡음">${full ? CKS : ''}</button>
         <span class="hno">${ti ? '' : `${esc(b[2])} ${String(c[0]).padStart(2, '0')}`}</span><span class="hic"${t[3] ? ` style="background-image:url('${ICO(t[3])}')"` : ''}></span>
-        <span class="hnw"><span class="hn">${esc(t[1])}${t[5] ? ` <span class="hlv">Lv${esc(t[5])}</span>` : ''}</span><span class="hzm">${t[5] ? `Lv${esc(t[5])} · ` : ''}${locTxt(t)}</span></span><button type="button" class="hcn${full ? ' full' : ''}" data-hc="${k}" data-need="${t[2]}" aria-label="잡은 마리 수 하나 더하기">${have}/${t[2]}</button>
+        <span class="hnw"><span class="hn">${esc(t[1])}${t[5] ? ` <span class="hlv">Lv${esc(t[5])}</span>` : ''}</span><span class="hzm">${t[5] ? `Lv${esc(t[5])} · ` : ''}${locTxt(t)}</span></span><span class="hcn${full ? ' full' : ''}" aria-label="잡은 마리 수">${have}/${t[2]}</span>
         <span class="hz">${locTxt(t)}</span><button type="button" class="hmb" data-hm="${k}" aria-expanded="${hOpen === k}">지도</button></div>${hOpen === k ? `<div class="hmap" data-hmap="${k}"><div class="emp" style="padding:20px">지도 불러오는 중…</div></div>` : ''}`;
     }).join('')).join('');
     const next = cellsOf(b, hr).filter(c => !cellDone(M, hb, c)).slice(0, 3);
@@ -260,13 +273,19 @@
     if (!L.length) { el.innerHTML = '<div class="tip">어느 지역인지 기록이 없어요.</div>'; return; }
     Promise.all(L.map(l => zfile(l[0]).catch(() => null))).then(Z => {
       if (hOpen !== k || !el.isConnected) return;
-      let best = null;
-      Z.forEach((z, i) => { if (!z) return; (z.m || []).filter(m => m[0] === t[0]).forEach(m => { if (!best || m[4] > best.m[4]) best = { z, m, l: L[i] }; }); });
-      const where = L.map(l => `${esc(HZ[l[0]].ko)}${HU.AR[l[1]] ? ` ${esc(HU.AR[l[1]])}` : ''}`).join(' · ');
-      if (!best) { el.innerHTML = `<div class="tip">${where}<br>정확한 자리 기록은 없어요.</div>`; return; }
-      const others = (best.z.m || []).filter(m => m[0] === t[0] && m !== best.m).slice(0, 4).map(m => `X ${fmtC(m[1])} Y ${fmtC(m[2])}`).join(' · ');
-      el.innerHTML = mapBox(best.z, { x: best.m[1], y: best.m[2], label: t[1] }) + `<div class="tip">${where}<br>가장 많이 기록된 곳: X ${fmtC(best.m[1])} Y ${fmtC(best.m[2])}${best.m[3] ? ` (Lv${esc(best.m[3])})` : ''}${others ? `<br>다른 곳: ${others}` : ''}</div>`;
-      wireMap(el.querySelector('.map'));
+      const seen = {}, parts = [];
+      Z.forEach((z, i) => {
+        const l = L[i], zk = l[0]; if (!z) return;
+        const ar = HU.AR[l[1]], P = (z.m || []).filter(m => m[0] === t[0]).sort((a, b) => (b[4] || 0) - (a[4] || 0));
+        if (seen[zk]) { if (ar && !seen[zk].ar.includes(ar)) seen[zk].ar.push(ar); return; }
+        seen[zk] = { ar: ar ? [ar] : [] }; parts.push({ z, P, zk });
+      });
+      el.innerHTML = parts.map(({ z, P, zk }) => {
+        const ar = seen[zk].ar.join(' · '), lv = P.length ? [...new Set(P.map(m => m[3]).filter(Boolean))].join(', ') : '';
+        const head = `<div class="tip"><b>${esc(HZ[zk].ko)}</b>${ar ? ` · ${esc(ar)}` : ''}${lv ? ` · Lv${esc(lv)}` : ''}<br>${P.length ? `자리 ${P.length}곳 · ${P.slice(0, 5).map(m => `X ${fmtC(m[1])} Y ${fmtC(m[2])}`).join(' · ')}${P.length > 5 ? ' …' : ''}` : '정확한 자리 기록은 아직 없어요'}</div>`;
+        return `<div class="hmz">${P.length ? mapMulti(z, P, t[1]) : ''}${head}</div>`;
+      }).join('') || '<div class="tip">자리 기록이 없어요.</div>';
+      el.querySelectorAll('.map').forEach(wireMap);
     });
   }
   function huClick(t) {
@@ -275,8 +294,8 @@
     if ((b = t.closest('[data-hb]'))) { hb = +b.dataset.hb; hr = '1'; hOpen = -1; huDraw(); return true; }
     if ((b = t.closest('[data-hr]'))) { hr = b.dataset.hr; hOpen = -1; huDraw(); return true; }
     if ((b = t.closest('[data-hk]'))) { const k = +b.dataset.hk, need = +b.dataset.need, M = hMap(); hSet(k, (M[k] || 0) >= need ? 0 : need); huDraw(); return true; }
-    if ((b = t.closest('[data-hc]'))) { const k = +b.dataset.hc, need = +b.dataset.need, M = hMap(), v = M[k] || 0; hSet(k, v >= need ? 0 : v + 1); huDraw(); return true; }
     if ((b = t.closest('[data-hm]'))) { const k = +b.dataset.hm; hOpen = hOpen === k ? -1 : k; huDraw(); return true; }
+    if ((b = t.closest('.hr[data-row]')) && !t.closest('button')) { const k = +b.dataset.row; hOpen = hOpen === k ? -1 : k; huDraw(); return true; }
     return false;
   }
   function mount(el, o) {
