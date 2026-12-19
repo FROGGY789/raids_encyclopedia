@@ -285,7 +285,7 @@
       const L = st.lost && st.lost[j];
       return `<div class="lk ${i < n ? 'ok' : i === n ? 'now' : ''}"><div class="lkn"><span class="bn">${i < n ? '✓' : i + 1}</span><span class="nm">${esc(st.ko)}</span>${st.il ? pill('p-il', 'IL ' + st.il) : ''}</div>
         <div class="lki">${ws.length ? ws.map((w, k) => { const L2 = LK && LK[w.id];
-          return L2 ? `<figure class="wsf${k ? ' sub' : ''}"><span class="wsb"><img class="ws" src="./assets/relic/${w.id}.webp" width="${L2[0]}" height="${L2[1]}" alt="${esc(w.ko)} 착용 모습" loading="lazy"><img class="wsi" src="${ICO(w.icon)}" alt="" loading="lazy"></span><figcaption class="nm" title="${esc(w.ko)}">${esc(w.ko)}</figcaption></figure>`
+          return L2 ? `<figure class="wsf${k ? ' sub' : ''}"><span class="wsb"><img class="ws" src="./assets/relic/${L2[2] || w.id}.webp" width="${L2[0]}" height="${L2[1]}" alt="${esc(w.ko)} 착용 모습" loading="lazy"><img class="wsi" src="${ICO(w.icon)}" alt="" loading="lazy"></span><figcaption class="nm" title="${esc(w.ko)}">${esc(w.ko)}</figcaption></figure>`
             : `<figure><img src="${ICO(w.icon)}" alt="${esc(w.ko)}" loading="lazy"><figcaption class="nm">${esc(w.ko)}</figcaption></figure>`; }).join('') : '<p class="mut">이 직업 무기 자료가 없어요</p>'}</div>
         ${L && L.k === 'rep' ? `<div class="lkr">${pill('p-lk', '모조 있음')}</div>` : L && L.k === 'buy' ? `<div class="lkr">${pill('p-ok', '다시 살 수 있음')}</div>` : ''}</div>`;
     }).join('');
