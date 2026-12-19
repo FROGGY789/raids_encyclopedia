@@ -487,7 +487,7 @@
 .jsb .t-mo .tr{grid-template-columns:minmax(200px,1.5fr) 150px 92px 100px 108px 124px 14px}
 .jsb .t-lv .tr{grid-template-columns:minmax(200px,1.5fr) 150px 92px 96px 70px 128px 14px}
 .jsb .t-it .tr{grid-template-columns:minmax(220px,1.4fr) 150px 72px 108px minmax(0,1.2fr)}
-.jsb .t-pr .tr{grid-template-columns:minmax(200px,1.6fr) 110px 90px 96px minmax(0,1.4fr)}
+.jsb .t-pr .tr{grid-template-columns:40px minmax(190px,1.3fr) minmax(330px,2fr) 84px minmax(0,1.1fr)}.jsb .t-pr .c-no{text-align:center;font-weight:800;color:var(--sub)}.jsb .t-pr .c-sv{display:flex;flex-wrap:wrap;gap:5px;min-width:0}.jsb .sp{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:24px;padding:0 9px 1px;border-radius:999px;background:#eef0f6;color:#555a75;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;word-break:keep-all}.jsb .sp i{font-style:normal;font-weight:900;opacity:.6}.jsb .sp b{font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink)}.jsb .sp.t1{background:var(--okb);color:var(--okt)}.jsb .sp.t1 b{color:var(--okt)}.jsb .sp.me{box-shadow:inset 0 0 0 1.5px #7fb2ec}.jsb .svs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 12px}.jsb .svs .sv{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;grid-template-areas:'r n' 'r s';align-items:center;column-gap:10px;row-gap:3px;padding:10px 12px;border-radius:16px;background:#ffffffc0;border:1.5px solid var(--line);transition:border-color .2s,box-shadow .2s,background .2s}.jsb .svs .sv:hover{border-color:#b9c9ee}.jsb .svs .sv.on{border-color:var(--sea);background:#fff;box-shadow:0 6px 18px #2a7fd422}.jsb .svs .sv:focus-visible{outline:2px solid var(--pri);outline-offset:1px}.jsb .svs .rk{grid-area:r;font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding-top:1.5px;box-sizing:border-box;border-radius:50%;background:#eef0f6;color:#555a75;font-weight:900;font-size:14px;line-height:1}.jsb .svs .sv:first-child .rk{background:#ffe9a8;color:#8f6500}.jsb .svs b{grid-area:n;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:900;white-space:nowrap}.jsb .svs b+.pl{grid-area:n;justify-self:end}.jsb .svs small{grid-area:s;font-size:12px;color:var(--sub);white-space:nowrap}.jsb .svs small em{font-style:normal;font-weight:800;color:var(--ink)}@media(max-width:860px){.jsb .svs{grid-template-columns:repeat(3,minmax(0,1fr))}.jsb .t-pr .c-no{display:none}}@media(max-width:520px){.jsb .svs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .jsb .t-pr .c-n,.jsb .t-it .c-n{display:flex;align-items:center;gap:8px}
 .jsb .t-pr .c-n span,.jsb .t-it .c-n span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .jsb .lk{all:unset;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700}
@@ -792,27 +792,28 @@
   }
   async function srvOf() {
     let meta = null; try { const M = await mk(); meta = await M.loadMeta(); } catch (e) {}
-    const S = (meta && meta.servers) || [], dc = (meta && meta.dc) || '한국', u = AU() && window.JamAuth.user;
-    if (u && u.server) { const s = S.find(x => x.name === u.server); return { q: s ? s.key : u.server, name: u.server, why: '내 계정 서버' }; }
-    let k = 'dc'; try { k = String((JSON.parse(localStorage.getItem('jamkeon.mkt.set') || '{}') || {}).server || 'dc'); } catch (e) {}
-    const s = k !== 'dc' && S.find(x => String(x.key) === k);
-    return s ? { q: s.key, name: s.name, why: '장터 설정' } : { q: dc, name: dc + ' 전체', why: '장터 설정' };
+    const S = ((meta && meta.servers) || []).filter(x => x.key !== 'dc').map(x => x.name), dc = (meta && meta.dc) || '한국', u = AU() && window.JamAuth.user;
+    let me = u && u.server || '';
+    if (!me) { try { const k = String((JSON.parse(localStorage.getItem('jamkeon.mkt.set') || '{}') || {}).server || ''); const x = ((meta && meta.servers) || []).find(y => String(y.key) === k && k !== 'dc'); if (x) me = x.name; } catch (e) {} }
+    return { q: dc, dc, me, list: S.length ? S : ['카벙클', '초코보', '모그리', '톤베리', '펜리르'] };
   }
   const med = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  // 데이터센터 한 번에 물어서 매물을 서버별로 나눔 → 서버마다 최저가 · 싼 순서
   async function fetchPrices(q, ids) {
     const sq = encodeURIComponent(q);
     for (let i = 0; i < ids.length; i += 100) {
       const part = ids.slice(i, i + 100), j = part.join(',');
       const [cur, hist] = await Promise.all([
-        fetch(`${PRICE_API}/${sq}/${j}?listings=1&entries=0`).then(r => r.status === 404 ? {} : r.ok ? r.json() : Promise.reject(new Error('시세 서버 응답 ' + r.status))),
+        fetch(`${PRICE_API}/${sq}/${j}?listings=80&entries=0&fields=itemID,items.listings.pricePerUnit,items.listings.worldName,listings.pricePerUnit,listings.worldName`).then(r => r.status === 404 ? {} : r.ok ? r.json() : Promise.reject(new Error('시세 서버 응답 ' + r.status))),
         fetch(`${PRICE_API}/history/${sq}/${j}?entriesWithin=${9 * 86400}&entriesToReturn=999`).then(r => r.ok ? r.json() : {}).catch(() => ({}))
       ]);
       const it = part.length === 1 ? { [part[0]]: cur } : (cur.items || {}), hi = part.length === 1 ? { [part[0]]: hist } : (hist.items || {}), now = Date.now() / 1000;
       part.forEach(id => {
-        const o = it[id] || {}, L = o.listings || [], E = (hi[id] && hi[id].entries) || [];
-        const min = o.minPrice || (L[0] && L[0].pricePerUnit) || null;
+        const L = (it[id] && it[id].listings) || [], E = (hi[id] && hi[id].entries) || [], by = new Map();
+        L.forEach(l => { if (!l.worldName || !l.pricePerUnit) return; const v = by.get(l.worldName); if (v == null || l.pricePerUnit < v) by.set(l.worldName, l.pricePerUnit); });
+        const ws = [...by].sort((a, b) => a[1] - b[1]);
         const a = med(E.filter(e => e.timestamp >= now - 2 * 86400).map(e => e.pricePerUnit)), b = med(E.filter(e => e.timestamp <= now - 6 * 86400 && e.timestamp >= now - 8 * 86400).map(e => e.pricePerUnit));
-        PRC.set(q + '|' + id, { t: Date.now(), min, chg: a && b ? (a - b) / b * 100 : null });
+        PRC.set(q + '|' + id, { t: Date.now(), ws, chg: a && b ? (a - b) / b * 100 : null });
       });
     }
   }
@@ -823,12 +824,19 @@
     if (hasDr()) return Object.keys(DR.items).filter(id => IT[id]).map(id => { const I = DR.items[id]; return { id: +id, ko: I.ko, ic: I.ic, sell: I.sell || 0, mb: I.mb, from: where(id) }; }).sort((a, b) => (b.mb ? 1 : 0) - (a.mb ? 1 : 0) || b.sell - a.sell || a.ko.localeCompare(b.ko, 'ko'));
     return D.salvage.map(s => ({ id: s[0], ko: s[1], ic: s[3], sell: s[2], mb: 1, from: '<span class="muted">조사 중</span>' }));
   }
-  let prMore = 60; // 시세 표는 60줄씩 (시세도 보이는 줄만 받음)
+  // 얻는 아이템이 나오는 해역 (해역 번호 목록)
+  const seasOf = id => { const L = (IT && IT[id]) || [], o = new Set(); L.forEach(([pid]) => { if (PT[pid]) o.add(PT[pid].m); }); return o; };
+  function priceRows() {
+    let L = priceList();
+    if (U.pc === 'drop' && U.psea && IT) L = L.filter(x => seasOf(x.id).has(U.psea));
+    return L;
+  }
+  let prMore = 60; // 표는 60줄씩 그림 (시세는 고른 목록 전체를 받아 두고 순위를 매김)
   function loadPrices() {
     if (U.tab !== 'price') return;
-    const L = priceList().slice(0, prMore).filter(x => x.mb).map(x => x.id);
+    const L = priceRows().filter(x => x.mb).map(x => x.id);
     (srv ? Promise.resolve(srv) : srvOf().then(s => (srv = s))).then(s => {
-      const k = s.q + '|' + U.pc + '|' + prMore, need = L.filter(id => { const c = PRC.get(s.q + '|' + id); return !c || Date.now() - c.t > PTTL; });
+      const k = s.q + '|' + U.pc + '|' + (U.psea || 0), need = L.filter(id => { const c = PRC.get(s.q + '|' + id); return !c || Date.now() - c.t > PTTL; });
       if (!need.length) { if (prState.k !== k || prState.st !== 'ok') { prState = { k, st: 'ok' }; render(); } return; }
       if (prState.k === k && (prState.st === 'load' || (prState.st === 'err' && Date.now() - prState.at < 60e3))) return; // 실패하면 1분 동안은 다시 안 물음
       prState = { k, st: 'load' }; render();
@@ -836,19 +844,32 @@
     });
   }
   function priceHtml() {
-    const ALL = priceList(), L = ALL.slice(0, prMore), q = srv && srv.q, loading = prState.st === 'load';
+    const q = srv && srv.q, loading = prState.st === 'load', me = srv && srv.me;
     const pr = id => q && PRC.get(q + '|' + id);
-    const rows = L.map(x => {
-      const p = x.mb ? pr(x.id) : null;
-      const min = !x.mb ? '<span class="muted">거래 불가</span>' : p ? (p.min ? `${fmt(p.min)}<small> 길</small>` : '<span class="muted">매물 없음</span>') : loading ? '<span class="muted">…</span>' : '<span class="muted">—</span>';
+    const top = x => { const p = x.mb && pr(x.id); return p && p.ws.length ? p.ws[0][1] : 0; };
+    let ALL = priceRows().map(x => Object.assign({}, x, { p: x.mb ? pr(x.id) : null }));
+    // 서버 순위: 고른 목록에서 「제일 싼 서버」가 된 횟수
+    const cnt = new Map(); (srv ? srv.list : []).forEach(n => cnt.set(n, 0));
+    ALL.forEach(x => { if (x.p && x.p.ws.length) cnt.set(x.p.ws[0][0], (cnt.get(x.p.ws[0][0]) || 0) + 1); });
+    const SR = [...cnt].sort((a, b) => b[1] - a[1]);
+    if (U.psv && !cnt.has(U.psv)) U.psv = '';
+    if (U.psv) ALL = ALL.filter(x => x.p && x.p.ws.length && x.p.ws[0][0] === U.psv);
+    ALL.sort((a, b) => top(b) - top(a) || (b.mb ? 1 : 0) - (a.mb ? 1 : 0) || a.ko.localeCompare(b.ko, 'ko'));
+    const L = ALL.slice(0, prMore);
+    const svStrip = `<div class="svs" role="group" aria-label="서버 순위">${SR.map(([n, c], i) => `<button type="button" class="sv${U.psv === n ? ' on' : ''}" data-a="psv" data-v="${esc(n)}" data-f="psv-${esc(n)}" aria-pressed="${U.psv === n}"><i class="rk">${i + 1}</i><b>${esc(n)}</b>${n === me ? '<span class="pl sea">내 서버</span>' : ''}<small>제일 싼 것 <em>${fmt(c)}</em>개</small></button>`).join('')}</div>`;
+    const chip = ([w, v], k) => `<span class="sp${k === 0 ? ' t1' : ''}${w === me ? ' me' : ''}"><i>${k + 1}</i>${esc(w)}<b>${fmt(v)}</b></span>`;
+    const rows = L.map((x, n) => {
+      const p = x.p;
+      const rank = !x.mb ? '<span class="muted">거래 불가</span>' : p ? (p.ws.length ? p.ws.slice(0, 3).map(chip).join('') : '<span class="muted">매물 없음</span>') : loading ? '<span class="muted">…</span>' : '<span class="muted">—</span>';
       const chg = p && p.chg != null ? `<span class="${p.chg > 0 ? 'up' : 'dn'}">${p.chg > 0 ? '▲' : '▼'} ${Math.abs(Math.round(p.chg))}%</span>` : '<span class="muted">—</span>';
-      return `<div class="rw"><div class="tr rh" style="cursor:default"><span class="c-n">${img(x.ic)}${x.mb ? `<button type="button" class="lk" data-a="mk" data-id="${x.id}" data-n="${esc(x.ko)}" title="${esc(x.ko)} · 장터 시세 보기">${esc(x.ko)}</button>` : `<span title="${esc(x.ko)}">${esc(x.ko)}</span>`}</span><i class="brk"></i>
-        <span class="c-r num" data-l="최저가">${min}</span><span class="c-r num" data-l="1주 전 대비">${chg}</span><span class="c-r num" data-l="상점">${x.sell ? `${fmt(x.sell)}<small> 길</small>` : '<span class="muted">—</span>'}</span><span data-l="나오는 곳" style="overflow:hidden;text-overflow:ellipsis">${x.from}</span></div></div>`;
+      return `<div class="rw"><div class="tr rh" style="cursor:default"><span class="c-no num">${top(x) ? n + 1 : ''}</span><span class="c-n">${img(x.ic)}${x.mb ? `<button type="button" class="lk" data-a="mk" data-id="${x.id}" data-n="${esc(x.ko)}" title="${esc(x.ko)} · 장터 시세 보기">${esc(x.ko)}</button>` : `<span title="${esc(x.ko)}">${esc(x.ko)}</span>`}</span><i class="brk"></i>
+        <span class="c-sv" data-l="서버 순위">${rank}</span><span class="c-r num" data-l="1주 전 대비">${chg}</span><span data-l="나오는 곳" style="overflow:hidden;text-overflow:ellipsis">${x.from}</span></div></div>`;
     }).join('');
-    return `<div class="tbar" style="margin-bottom:12px"><div class="seg sm" role="tablist" aria-label="시세 종류">${[['part', '잠수함 부품'], ['drop', '잠수함으로 얻는 아이템']].map(([k, t]) => `<button type="button" role="tab" data-a="pc" data-v="${k}" data-f="pc-${k}" aria-selected="${U.pc === k}" class="${U.pc === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <span class="pl sea" title="${srv ? esc(srv.why) : ''}">🌐 ${srv ? esc(srv.name) : '서버 확인 중…'}</span></div>
-      <p class="lead">${prState.st === 'err' ? `<span class="up">시세를 못 받았어요 · ${esc(prState.msg || '')}</span> · ` : loading ? '시세 받는 중… · ' : ''}장터 최저가 = 지금 올라온 매물 중 가장 싼 값 · 1주 전 대비 = 최근 이틀 판매가와 1주 전 판매가 비교 · 이름을 누르면 장터 시세 검색으로 가요${U.pc === 'drop' && !hasDr() ? ' · 다른 아이템은 조사 중' : ''}</p>
-      <div class="tb t-pr"><div class="tr th"><span>아이템</span><span class="c-r">장터 최저가</span><span class="c-r">1주 전 대비</span><span class="c-r">상점 판매가</span><span>나오는 곳</span></div>${rows}</div>${ALL.length > L.length ? `<div style="text-align:center;margin-top:12px"><button type="button" class="bt gh" data-a="prmore" data-f="prmore">더 보기 · ${fmt(ALL.length - L.length)}개 남음</button></div>` : ''}`;
+    const seaSeg = U.pc === 'drop' && IT ? `<div class="seg sm" role="tablist" aria-label="해역">${[[0, '모든 해역']].concat(D.maps.map(m => [m.id, m.ko])).map(([k, t]) => `<button type="button" role="tab" data-a="psea" data-v="${k}" data-f="psea-${k}" aria-selected="${(U.psea || 0) === k}" class="${(U.psea || 0) === k ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>` : '';
+    return `<div class="tbar" style="margin-bottom:12px"><div class="seg sm" role="tablist" aria-label="시세 종류">${[['part', '잠수함 부품'], ['drop', '잠수함으로 얻는 아이템']].map(([k, t]) => `<button type="button" role="tab" data-a="pc" data-v="${k}" data-f="pc-${k}" aria-selected="${U.pc === k}" class="${U.pc === k ? 'on' : ''}">${t}</button>`).join('')}</div>${seaSeg}</div>
+      <p class="lead">${prState.st === 'err' ? `<span class="up">시세를 못 받았어요 · ${esc(prState.msg || '')}</span> · ` : loading ? '시세 받는 중… · ' : ''}${esc(srv ? srv.dc : '한국')} 서버 전체 장터 최저가 · 서버를 누르면 그 서버가 제일 싼 것만 · 위에서부터 비싼 순 · 1주 전 대비 = 최근 이틀 판매가와 1주 전 판매가 비교 · 이름을 누르면 장터 시세 검색${U.pc === 'drop' && !hasDr() ? ' · 다른 아이템은 조사 중' : ''}</p>
+      ${svStrip}
+      <div class="tb t-pr"><div class="tr th"><span class="c-no">순위</span><span>아이템</span><span>서버 순위 (최저가)</span><span class="c-r">1주 전 대비</span><span>나오는 곳</span></div>${rows || '<div class="msg">고른 서버가 제일 싼 아이템이 없어요</div>'}</div>${ALL.length > L.length ? `<div style="text-align:center;margin-top:12px"><button type="button" class="bt gh" data-a="prmore" data-f="prmore">더 보기 · ${fmt(ALL.length - L.length)}개 남음</button></div>` : ''}`;
   }
   function openItem(id, n) {
     mk().then(M => { M.go('price', { id: +id, n: n || '' }); if (window.JamHub) window.JamHub.show('market'); }).catch(e => toast(e.message));
@@ -919,7 +940,9 @@
       if (a === 'goal') return setU(() => { U.goal = v; rOpen = null; }, true);
       if (a === 'cap') return setU(() => { U.cap = +v; });
       if (a === 'sort') return setU(() => { U.sort = v; });
-      if (a === 'pc') { prMore = 60; return setU(() => { U.pc = v; }); }
+      if (a === 'pc') { prMore = 60; return setU(() => { U.pc = v; U.psv = ''; }); }
+      if (a === 'psea') { prMore = 60; return setU(() => { U.psea = +v || 0; U.psv = ''; }); }
+      if (a === 'psv') { prMore = 60; return setU(() => { U.psv = U.psv === v ? '' : v; }); }
       if (a === 'prmore') { prMore += 60; return render(true); }
       if (a === 'it') { itQ = ''; return setU(() => { U.it = v; rOpen = null; }); }
       if (a === 'itx') { itQ = ''; return setU(() => { U.it = null; }); }
