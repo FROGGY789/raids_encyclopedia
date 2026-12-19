@@ -25,9 +25,9 @@
 [data-pz].pz-anim>[data-pz-layer]{transition:left .28s cubic-bezier(.3,.9,.3,1),top .28s cubic-bezier(.3,.9,.3,1),width .28s cubic-bezier(.3,.9,.3,1),height .28s cubic-bezier(.3,.9,.3,1)}
 [data-pz] [data-pz-layer] img{-webkit-user-drag:none;user-drag:none}
 [data-pz] .pzk{transform:scale(calc(1 / var(--pz,1)))}
-.pz-rs{all:unset;position:absolute;right:8px;top:8px;z-index:6;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:1.5px 9px 0;line-height:1;border-radius:999px;background:#ffffffe6;color:#2a2734;border:1px solid #fff;box-shadow:0 2px 8px #0003;font:700 11.5px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;white-space:nowrap;word-break:keep-all;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.pz-ct{position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:4px}
-.pz-ct button{all:unset;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;padding:1.5px 10px 0;line-height:1;border-radius:999px;background:#ffffffe6;color:#2a2734;border:1px solid #d9d4e6;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(20,16,40,.12)}
+.pz-rs{all:unset;position:absolute;right:8px;top:40px;z-index:6;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:1.5px 9px 0;line-height:1;border-radius:999px;background:#ffffffe6;color:#2a2734;border:1px solid #fff;box-shadow:0 2px 8px #0003;font:700 11.5px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;white-space:nowrap;word-break:keep-all;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pz-ct{position:absolute;right:8px;top:8px;z-index:6;display:flex;gap:4px}
+.pz-ct button{all:unset;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;padding:1px 10px 0;line-height:1;border-radius:999px;background:#ffffffe6;color:#2a2734;border:1px solid #d9d4e6;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(20,16,40,.12)}
 .pz-ct button:hover{background:#fff}.pz-ct button:disabled{opacity:.45;cursor:default}.pz-ct button:focus-visible{outline:2px solid #6d4fe0;outline-offset:2px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pz-ct button{background:#1f1d28e6;color:#eceaf3;border-color:#3a3650}}
 :root[data-theme="dark"] .pz-ct button{background:#1f1d28e6;color:#eceaf3;border-color:#3a3650}
