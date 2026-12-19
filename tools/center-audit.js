@@ -68,7 +68,7 @@ const MEASURE = async ([b64, boxes, dpr]) => {
   const ctx = await b.newContext({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 2 });
   await ctx.route(u => /workers\.dev/.test(u.hostname), r => r.abort());
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(() => { try { window.JAM_AUTH_URL = ''; sessionStorage.setItem('jamkeon.guest', '1'); localStorage.setItem('jamkeon.motion', 'off'); localStorage.setItem('jamkeon.mkt.tourSeen', '1'); } catch (e) {} });
+  await p.addInitScript(() => { try { window.JAM_AUTH_URL = ''; sessionStorage.setItem('jamkeon.guest', '1'); sessionStorage.setItem('j7', '1'); localStorage.setItem('jamkeon.guest', '1'); document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.jgate{display:none!important}'; document.head.appendChild(s); }); localStorage.setItem('jamkeon.motion', 'off'); localStorage.setItem('jamkeon.mkt.tourSeen', '1'); } catch (e) {} });
   const bad = new Map(); let measured = 0, shotN = 0;
   const audit = async (screen, tab) => {
     await p.evaluate(() => document.fonts && document.fonts.ready); await sleep(500);

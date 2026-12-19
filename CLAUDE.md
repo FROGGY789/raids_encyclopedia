@@ -4,7 +4,9 @@
 - 알약(pill)·버튼·태그를 새로 만들거나 고치면 **배포 전에 반드시 픽셀로 가운데 맞춤을 잰다.**
   - 스크린샷을 찍고 글자 잉크의 위/아래, 왼/오른 여백을 비교한다 (`tools/center-audit.js` 또는 잉크 측정 스크립트).
   - 위·아래 여백 차이는 0.5~1px 이내여야 통과.
-- Pretendard 한글은 `line-height:1` 일 때 글자가 약 1px 위로 뜬다 → `padding-top`(보통 1~2.5px)으로 내려 맞춘다.
+- **줄 높이 = 알약 높이**(`height:22px; line-height:22px`)로 두고 `padding-top:1.5px`(위아래 여백 대신 반만 내림)만 준다. `line-height:1` + `padding-top:2px` 방식은 화면 배율(80%·90%·125%)에서 1~2px 어긋나므로 쓰지 않는다. 숫자만 든 알약(좌표 등)은 `padding-top:0`.
+- 공통 규칙(`font:` 줄임 속성 · `line-height:1`)이 뒤에서 줄 높이를 덮지 않는지 꼭 확인한다(필요하면 `.a.a` 처럼 선택자를 세게).
+- 잴 때는 배율 100%뿐 아니라 **80% · 90% · 125%** 에서도 잰다.
 - 높이는 `height` + `display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box` 로 고정한다.
 
 ## 글자 줄바꿈 금지
