@@ -90,7 +90,7 @@
 .jbk .hcard{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .jbk .hr{display:grid;grid-template-columns:26px 76px 34px minmax(0,1.1fr) 56px minmax(0,1.3fr) auto;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);min-width:0}
 .jbk .hr.sub{border-top:1px dashed var(--line)}
-.jbk .hr[data-row]{cursor:pointer}.jbk .hr[data-row]:hover{background:#faf8ff}.jbk .hr.op{background:#f4f0ff}
+.jbk .hr[data-row]{cursor:pointer}.jbk .hcv{font-size:12px;color:var(--sub);width:18px;text-align:center}.jbk .hr.op .hcv{color:var(--pri)}.jbk .hr[data-row]:hover{background:#faf8ff}.jbk .hr.op{background:#f4f0ff}
 .jbk .hmz{display:flex;flex-direction:column;gap:8px;min-width:0}
 .jbk .hcard>.hr:first-child{border-top:0}
 .jbk .hr.dn .hn{color:var(--sub)}
@@ -120,6 +120,14 @@
 @media(max-width:980px){.jbk .hside{grid-template-columns:minmax(0,1fr)}.jbk .hmap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.jbk .hr{grid-template-columns:26px 34px minmax(0,1fr) auto auto}.jbk .hno,.jbk .hz{display:none}.jbk .hzm{display:block}}
 @media(max-width:760px){.jbk{padding:70px 16px 60px}.jbk h1{font-size:38px}}
+.jbk .hside{grid-template-columns:minmax(0,1fr) minmax(360px,44%)!important}
+.jbk .hpane{position:sticky;top:76px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.jbk .hmp{overflow:hidden}.jbk .hmh{display:flex;align-items:center;gap:8px;padding:12px 14px 4px;white-space:nowrap;word-break:keep-all;min-width:0}
+.jbk .hmh b{font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis}.jbk .hmh small{margin-left:auto;font-size:12px;color:var(--sub)}
+.jbk .hmp .hmap{grid-template-columns:minmax(0,1fr)!important;border-top:0;padding:6px 14px 14px}
+.jbk .hr{grid-template-columns:26px 72px minmax(0,1fr) 46px minmax(0,1fr)!important;cursor:pointer}
+@media(max-width:1280px){.jbk .hr{grid-template-columns:26px minmax(0,1fr) 46px!important}.jbk .hr .hno,.jbk .hr .hz{display:none}.jbk .hr .hzm{display:block!important}}
+@media(max-width:980px){.jbk .hside{display:flex!important;flex-direction:column}.jbk .hpane{display:contents}.jbk .hmp{order:-1;scroll-margin-top:80px}.jbk .hlist{order:0}.jbk .hpane .prog{order:1}}
 @media(prefers-color-scheme:dark){
 .jbk-host{background:radial-gradient(60% 50% at 0% 0%,#2a2347,transparent 70%),radial-gradient(50% 50% at 100% 10%,#1d2d3f,transparent 70%),#15141b!important}
 .jbk{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;--okb:#173a28}
@@ -186,6 +194,7 @@
       <div class="seg" role="tablist" aria-label="수첩">${TABS.map(([k, e, t]) => `<button type="button" role="tab" data-bt="${k}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div></header>
       <div class="bd"></div><div class="toast" role="status" aria-live="polite"></div>`;
     body = root.querySelector('.bd');
+    root.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.hr[data-row]')) { e.preventDefault(); e.target.click(); } });
     root.addEventListener('click', e => {
       const t = e.target;
       const bt = t.closest('[data-bt]'); if (bt) { if (bt.dataset.bt !== tab) { tab = bt.dataset.bt; draw(true); } return; }
@@ -250,12 +259,14 @@
       return `<button type="button" class="hkc${k === hk ? ' on' : ''}" data-hkind="${k}" aria-pressed="${k === hk}"><span class="e" aria-hidden="true">${HKN[k][0]}</span><span class="t"><b>${HKN[k][1]}</b><small>${HKN[k][2]}</small></span><span class="n">${d}/${n}</span></button>`; }).join('');
     const books = HU.B.map((x, i) => { if (x[0] !== hk) return ''; const [d, n] = bookProg(M, i); return `<button type="button" class="chip${i === hb ? ' on' : ''}${d === n ? ' done' : ''}" data-hb="${i}" aria-pressed="${i === hb}">${esc(x[2])} <b>${d}/${n}</b></button>`; }).join('');
     const ranks = rks.map(rk => { const C = cellsOf(b, rk), d = C.filter(c => cellDone(M, hb, c)).length, lv = rankLv(b, rk); return `<button type="button" class="rkc${rk === hr ? ' on' : ''}${d === C.length ? ' done' : ''}" data-hr="${rk}" aria-pressed="${rk === hr}"><b>${rk}단계</b>${lv ? `<span>${lv}</span>` : ''}<i>${d}/${C.length}</i></button>`; }).join('');
+    { const K = []; cellsOf(b, hr).forEach(c => c[1].forEach((t, ti) => K.push([hKey(hb, c[0], ti), Math.min(M[hKey(hb, c[0], ti)] || 0, t[2]) >= t[2]])));
+      if (!K.some(x => x[0] === hOpen)) { const u = K.find(x => !x[1]) || K[0]; hOpen = u ? u[0] : -1; } }
     const rows = cellsOf(b, hr).map(c => c[1].map((t, ti) => {
       const k = hKey(hb, c[0], ti), have = Math.min(M[k] || 0, t[2]), full = have >= t[2];
-      return `<div class="hr${ti ? ' sub' : ''}${full ? ' dn' : ''}${hOpen === k ? ' op' : ''}" data-row="${k}"><button type="button" class="hck" data-hk="${k}" data-need="${t[2]}" aria-pressed="${full}" aria-label="${esc(t[1])} 다 잡음">${full ? CKS : ''}</button>
-        <span class="hno">${ti ? '' : `${esc(b[2])} ${String(c[0]).padStart(2, '0')}`}</span><span class="hic"${t[3] ? ` style="background-image:url('${ICO(t[3])}')"` : ''}></span>
+      return `<div class="hr${ti ? ' sub' : ''}${full ? ' dn' : ''}${hOpen === k ? ' op' : ''}" data-row="${k}" role="button" tabindex="0" aria-pressed="${hOpen === k}" aria-label="${esc(t[1])} 자리 지도 보기"><button type="button" class="hck" data-hk="${k}" data-need="${t[2]}" aria-pressed="${full}" aria-label="${esc(t[1])} 다 잡음">${full ? CKS : ''}</button>
+        <span class="hno">${ti ? '' : `${esc(b[2])} ${String(c[0]).padStart(2, '0')}`}</span>
         <span class="hnw"><span class="hn">${esc(t[1])}${t[5] ? ` <span class="hlv">Lv${esc(t[5])}</span>` : ''}</span><span class="hzm">${t[5] ? `Lv${esc(t[5])} · ` : ''}${locTxt(t)}</span></span><span class="hcn${full ? ' full' : ''}" aria-label="잡은 마리 수">${have}/${t[2]}</span>
-        <span class="hz">${locTxt(t)}</span><button type="button" class="hmb" data-hm="${k}" aria-expanded="${hOpen === k}">지도</button></div>${hOpen === k ? `<div class="hmap" data-hmap="${k}"><div class="emp" style="padding:20px">지도 불러오는 중…</div></div>` : ''}`;
+        <span class="hz">${locTxt(t)}</span></div>`;
     }).join('')).join('');
     const next = cellsOf(b, hr).filter(c => !cellDone(M, hb, c)).slice(0, 3);
     const tip = next.length ? `다음에 할 칸: ${next.map(c => `${String(c[0]).padStart(2, '0')} ${c[1].map(t => esc(t[1])).join(' · ')}`).join(' / ')}` : `${esc(b[2])} ${hr}단계를 다 채웠어요!`;
@@ -263,12 +274,20 @@
     body.innerHTML = `<div class="hu"><div class="htop"><div class="hks">${kinds}</div>${huSave()}</div>
       <div class="chips hbk">${books}</div>
       <div class="rks">${ranks}</div>
-      <div class="hside"><div class="hcard">${rows}</div><aside class="hcard prog"><h3>${HKN[hk][1]} 수첩 ${HU.B.filter(x => x[0] === hk).length}권</h3>${prog}<div class="tip" style="margin-top:12px">${tip}</div></aside></div></div>`;
+      <div class="hside"><div class="hcard hlist">${rows}</div><aside class="hpane"><div class="hcard hmp"><div class="hmh" data-hmh></div><div class="hmap" data-hmap="${hOpen}"><div class="emp" style="padding:20px">지도 불러오는 중…</div></div></div><div class="hcard prog"><h3>${HKN[hk][1]} 수첩 ${HU.B.filter(x => x[0] === hk).length}권</h3>${prog}<div class="tip" style="margin-top:12px">${tip}</div></div></aside></div></div>`;
     if (hOpen >= 0) huMap(hOpen);
   }
   function huTarget(k) { const bi = k >> 8, cell = (k & 255) >> 2, ti = k & 3, b = HU.B[bi]; if (!b) return null; for (const rk of Object.keys(b[4])) for (const c of b[4][rk]) if (c[0] === cell) return c[1][ti] || null; return null; }
+  function huPick(k) {
+    hOpen = k;
+    body.querySelectorAll('.hr[data-row]').forEach(r => { const on = +r.dataset.row === k; r.classList.toggle('op', on); r.setAttribute('aria-pressed', on); });
+    const el = body.querySelector('[data-hmap]'); if (!el) return;
+    el.dataset.hmap = k; el.innerHTML = '<div class="emp" style="padding:20px">지도 불러오는 중…</div>'; huMap(k);
+    if (matchMedia('(max-width:980px)').matches) { const p = body.querySelector('.hmp'); if (p && p.getBoundingClientRect().top < 0) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  }
   function huMap(k) {
     const el = body.querySelector(`[data-hmap="${k}"]`), t = huTarget(k); if (!el || !t) return;
+    const hh = body.querySelector('[data-hmh]'); if (hh) hh.innerHTML = `<b>${esc(t[1])}</b>${t[5] ? `<span class="hlv">Lv${esc(t[5])}</span>` : ''}<small>나오는 곳</small>`;
     const L = (t[4] || []).filter(l => l[0] && HZ[l[0]] && HZ[l[0]].map);
     if (!L.length) { el.innerHTML = '<div class="tip">어느 지역인지 기록이 없어요.</div>'; return; }
     Promise.all(L.map(l => zfile(l[0]).catch(() => null))).then(Z => {
@@ -295,7 +314,7 @@
     if ((b = t.closest('[data-hr]'))) { hr = b.dataset.hr; hOpen = -1; huDraw(); return true; }
     if ((b = t.closest('[data-hk]'))) { const k = +b.dataset.hk, need = +b.dataset.need, M = hMap(); hSet(k, (M[k] || 0) >= need ? 0 : need); huDraw(); return true; }
     if ((b = t.closest('[data-hm]'))) { const k = +b.dataset.hm; hOpen = hOpen === k ? -1 : k; huDraw(); return true; }
-    if ((b = t.closest('.hr[data-row]')) && !t.closest('button')) { const k = +b.dataset.row; hOpen = hOpen === k ? -1 : k; huDraw(); return true; }
+    if ((b = t.closest('.hr[data-row]')) && !t.closest('button')) { huPick(+b.dataset.row); return true; }
     return false;
   }
   function mount(el, o) {
