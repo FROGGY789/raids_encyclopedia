@@ -16,6 +16,8 @@
   const tabOk = k => !AU() || !window.JamAuth.ready || window.JamAuth.can('book.' + k) !== 'h';
   const HKEY = 'jamkeon.book.hunt';
   let HU = null, huP = null, HZ = null, hzP = null, hb = 0, hr = '1', hOpen = -1; const HF = {};
+  let hk = (() => { try { return localStorage.getItem('jamkeon.book.hk') === 'gc' ? 'gc' : 'class'; } catch (e) { return 'class'; } })();
+  const HKN = { class: ['🗡️', '직업별', '검술사 · 궁술사 등'], gc: ['🎖️', '총사령부', '흑와단 · 쌍사당 · 불멸대'] };
   let host = null, root = null, body = null, tab = 'sslog', GA = window.JamGathAlarm || null, gaP = null, SS = window.JamGathSS || null, ssP = null, toastT = 0;
 
   function css() {
@@ -55,8 +57,30 @@
 @keyframes jbkSh{to{background-position:-250% 0}}
 @keyframes jbkPu{from{transform:scale(.6);opacity:.9}to{transform:scale(2.2);opacity:0}}
 /* 토벌수첩 */
+.jbk .hks{display:flex;gap:10px;flex-wrap:wrap}
+.jbk .hkc{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-width:250px;padding:12px 16px;border-radius:16px;background:#ffffffc8;border:1.5px solid var(--line);cursor:pointer;transition:transform .15s,border-color .15s}
+.jbk .hkc:hover{transform:translateY(-1px);border-color:#cfc5f2}
+.jbk .hkc.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.jbk .hkc .e{font-size:24px;line-height:1}
+.jbk .hkc .t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.jbk .hkc .t b{font-size:16px;font-weight:850;white-space:nowrap}
+.jbk .hkc .t small{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jbk .hkc .n{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;opacity:.75;white-space:nowrap}
+.jbk .hbk{margin:12px 0 10px}
+.jbk .rks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.jbk .rkc{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:12px;background:#fff;border:1.5px solid var(--line);cursor:pointer}
+.jbk .rkc b{font-size:14px;font-weight:850;white-space:nowrap}
+.jbk .rkc span{font-size:12.5px;color:var(--sub);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.jbk .rkc i{font-style:normal;font-size:12.5px;font-weight:800;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.jbk .rkc.on{background:var(--pri);border-color:var(--pri);color:#fff}.jbk .rkc.on span,.jbk .rkc.on i{color:#ffffffd0}
+.jbk .rkc.done:not(.on){border-color:#bfe8d3}
+.jbk .rkc:focus-visible,.jbk .hkc:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.jbk .hlv{display:inline-flex;align-items:center;justify-content:center;height:20px;box-sizing:border-box;padding:1.5px 7px 0;line-height:1;border-radius:999px;background:#efeafd;color:#5a40c8;font-size:11.5px;font-weight:800;vertical-align:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:640px){.jbk .hkc{min-width:0;flex:1 1 100%}.jbk .hr{grid-template-columns:26px minmax(0,1fr) auto auto!important}.jbk .hic,.jbk .hn .hlv{display:none}.jbk .hn{overflow:visible;text-overflow:clip}}
+@media(prefers-color-scheme:dark){.jbk .hkc{background:#1f1d28c8}.jbk .hkc.on{background:#eceaf3;color:#15141b;border-color:#eceaf3}.jbk .rkc{background:#1d1b26}.jbk .hlv{background:#2c2548;color:#c4b5ff}}
+
 .jbk .chips{display:flex;flex-wrap:wrap;gap:6px}
-.jbk .chip{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;box-sizing:border-box;padding:1.5px 13px 0;line-height:1;border-radius:999px;font-size:13px;font-weight:650;background:#ffffffb0;border:1px solid var(--line);color:#4b4760;white-space:nowrap;word-break:keep-all;cursor:pointer;flex:none}
+.jbk .chip{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;box-sizing:border-box;padding:0 13px 1px;line-height:1;border-radius:999px;font-size:13px;font-weight:650;background:#ffffffb0;border:1px solid var(--line);color:#4b4760;white-space:nowrap;word-break:keep-all;cursor:pointer;flex:none}
 .jbk .chip b{font-weight:800;font-variant-numeric:tabular-nums;opacity:.65}
 .jbk .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .jbk .chip.done{border-color:#bfe8d3}
@@ -199,24 +223,34 @@
     if (GA && GA.syncHtml) return GA.syncHtml();
     return '<span class="svd">💻 이 브라우저에만 저장</span>';
   }
+  const tLv = t => { const v = t[5]; if (!v) return 0; const n = String(v).split('-').map(Number); return n[n.length - 1]; };
+  // 단계별 레벨 구간: 직업 수첩은 1단계 = Lv1~10 … · 총사령부 수첩은 칸마다 마물 레벨로 계산
+  function rankLv(b, rk) {
+    if (b[0] === 'class') { const r = +rk; return `Lv${(r - 1) * 10 + 1}~${r * 10}`; }
+    const L = cellsOf(b, rk).flatMap(c => c[1].map(tLv)).filter(Boolean).sort((x, y) => x - y);
+    return L.length ? `Lv${L[0]}~${L[L.length - 1]}` : '';
+  }
   function huDraw() {
-    if (hb >= HU.B.length) hb = 0;
+    if (hb >= HU.B.length || HU.B[hb][0] !== hk) { hb = HU.B.findIndex(x => x[0] === hk); if (hb < 0) hb = 0; }
     const M = hMap(), b = HU.B[hb], rks = Object.keys(b[4]); if (!rks.includes(hr)) hr = rks[0];
-    const books = HU.B.map((x, i) => { const [d, n] = bookProg(M, i); return `<button type="button" class="chip${i === hb ? ' on' : ''}${d === n ? ' done' : ''}" data-hb="${i}" aria-pressed="${i === hb}">${esc(x[2])} <b>${d}/${n}</b></button>`; }).join('');
-    const ranks = rks.map(rk => { const C = cellsOf(b, rk), d = C.filter(c => cellDone(M, hb, c)).length; return `<button type="button" class="chip${rk === hr ? ' on' : ''}" data-hr="${rk}" aria-pressed="${rk === hr}">${rk}단계 <b>${d}/${C.length}</b></button>`; }).join('');
+    const kinds = Object.keys(HKN).map(k => { const I = HU.B.map((x, i) => [x, i]).filter(([x]) => x[0] === k); let d = 0, n = 0; I.forEach(([, i]) => { const p = bookProg(M, i); d += p[0]; n += p[1]; });
+      return `<button type="button" class="hkc${k === hk ? ' on' : ''}" data-hkind="${k}" aria-pressed="${k === hk}"><span class="e" aria-hidden="true">${HKN[k][0]}</span><span class="t"><b>${HKN[k][1]}</b><small>${HKN[k][2]}</small></span><span class="n">${d}/${n}</span></button>`; }).join('');
+    const books = HU.B.map((x, i) => { if (x[0] !== hk) return ''; const [d, n] = bookProg(M, i); return `<button type="button" class="chip${i === hb ? ' on' : ''}${d === n ? ' done' : ''}" data-hb="${i}" aria-pressed="${i === hb}">${esc(x[2])} <b>${d}/${n}</b></button>`; }).join('');
+    const ranks = rks.map(rk => { const C = cellsOf(b, rk), d = C.filter(c => cellDone(M, hb, c)).length, lv = rankLv(b, rk); return `<button type="button" class="rkc${rk === hr ? ' on' : ''}${d === C.length ? ' done' : ''}" data-hr="${rk}" aria-pressed="${rk === hr}"><b>${rk}단계</b>${lv ? `<span>${lv}</span>` : ''}<i>${d}/${C.length}</i></button>`; }).join('');
     const rows = cellsOf(b, hr).map(c => c[1].map((t, ti) => {
       const k = hKey(hb, c[0], ti), have = Math.min(M[k] || 0, t[2]), full = have >= t[2];
       return `<div class="hr${ti ? ' sub' : ''}${full ? ' dn' : ''}"><button type="button" class="hck" data-hk="${k}" data-need="${t[2]}" aria-pressed="${full}" aria-label="${esc(t[1])} 다 잡음">${full ? CKS : ''}</button>
         <span class="hno">${ti ? '' : `${esc(b[2])} ${String(c[0]).padStart(2, '0')}`}</span><span class="hic"${t[3] ? ` style="background-image:url('${ICO(t[3])}')"` : ''}></span>
-        <span class="hnw"><span class="hn">${esc(t[1])}</span><span class="hzm">${locTxt(t)}</span></span><button type="button" class="hcn${full ? ' full' : ''}" data-hc="${k}" data-need="${t[2]}" aria-label="잡은 마리 수 하나 더하기">${have}/${t[2]}</button>
+        <span class="hnw"><span class="hn">${esc(t[1])}${t[5] ? ` <span class="hlv">Lv${esc(t[5])}</span>` : ''}</span><span class="hzm">${t[5] ? `Lv${esc(t[5])} · ` : ''}${locTxt(t)}</span></span><button type="button" class="hcn${full ? ' full' : ''}" data-hc="${k}" data-need="${t[2]}" aria-label="잡은 마리 수 하나 더하기">${have}/${t[2]}</button>
         <span class="hz">${locTxt(t)}</span><button type="button" class="hmb" data-hm="${k}" aria-expanded="${hOpen === k}">지도</button></div>${hOpen === k ? `<div class="hmap" data-hmap="${k}"><div class="emp" style="padding:20px">지도 불러오는 중…</div></div>` : ''}`;
     }).join('')).join('');
     const next = cellsOf(b, hr).filter(c => !cellDone(M, hb, c)).slice(0, 3);
     const tip = next.length ? `다음에 할 칸: ${next.map(c => `${String(c[0]).padStart(2, '0')} ${c[1].map(t => esc(t[1])).join(' · ')}`).join(' / ')}` : `${esc(b[2])} ${hr}단계를 다 채웠어요!`;
-    const prog = HU.B.map((x, i) => { const [d, n] = bookProg(M, i); return `<button type="button" class="p" data-hb="${i}"><span>${esc(x[2])}</span><span class="bar"><i style="width:${n ? d / n * 100 : 0}%"></i></span><span>${d}/${n}</span></button>`; }).join('');
-    body.innerHTML = `<div class="hu"><div class="htop"><div class="chips">${books}</div>${huSave()}</div>
-      <div class="chips">${ranks}</div>
-      <div class="hside"><div class="hcard">${rows}</div><aside class="hcard prog"><h3>토벌수첩 ${HU.B.length}권</h3>${prog}<div class="tip" style="margin-top:12px">${tip}</div></aside></div></div>`;
+    const prog = HU.B.map((x, i) => { if (x[0] !== hk) return ''; const [d, n] = bookProg(M, i); return `<button type="button" class="p" data-hb="${i}"><span>${esc(x[2])}</span><span class="bar"><i style="width:${n ? d / n * 100 : 0}%"></i></span><span>${d}/${n}</span></button>`; }).join('');
+    body.innerHTML = `<div class="hu"><div class="htop"><div class="hks">${kinds}</div>${huSave()}</div>
+      <div class="chips hbk">${books}</div>
+      <div class="rks">${ranks}</div>
+      <div class="hside"><div class="hcard">${rows}</div><aside class="hcard prog"><h3>${HKN[hk][1]} 수첩 ${HU.B.filter(x => x[0] === hk).length}권</h3>${prog}<div class="tip" style="margin-top:12px">${tip}</div></aside></div></div>`;
     if (hOpen >= 0) huMap(hOpen);
   }
   function huTarget(k) { const bi = k >> 8, cell = (k & 255) >> 2, ti = k & 3, b = HU.B[bi]; if (!b) return null; for (const rk of Object.keys(b[4])) for (const c of b[4][rk]) if (c[0] === cell) return c[1][ti] || null; return null; }
@@ -237,6 +271,7 @@
   }
   function huClick(t) {
     let b;
+    if ((b = t.closest('[data-hkind]'))) { hk = b.dataset.hkind; try { localStorage.setItem('jamkeon.book.hk', hk); } catch (e) {} hb = HU.B.findIndex(x => x[0] === hk); hr = '1'; hOpen = -1; huDraw(); return true; }
     if ((b = t.closest('[data-hb]'))) { hb = +b.dataset.hb; hr = '1'; hOpen = -1; huDraw(); return true; }
     if ((b = t.closest('[data-hr]'))) { hr = b.dataset.hr; hOpen = -1; huDraw(); return true; }
     if ((b = t.closest('[data-hk]'))) { const k = +b.dataset.hk, need = +b.dataset.need, M = hMap(); hSet(k, (M[k] || 0) >= need ? 0 : need); huDraw(); return true; }
