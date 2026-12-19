@@ -125,8 +125,8 @@
 .jbk .hmp{overflow:hidden}.jbk .hmh{display:flex;align-items:center;gap:8px;padding:12px 14px 4px;white-space:nowrap;word-break:keep-all;min-width:0}
 .jbk .hmh b{font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis}.jbk .hmh small{margin-left:auto;font-size:12px;color:var(--sub)}
 .jbk .hmp .hmap{grid-template-columns:minmax(0,1fr)!important;border-top:0;padding:6px 14px 14px}
-.jbk .hr{grid-template-columns:26px 72px minmax(0,1fr) 46px minmax(0,1fr)!important;cursor:pointer}
-@media(max-width:1280px){.jbk .hr{grid-template-columns:26px minmax(0,1fr) 46px!important}.jbk .hr .hno,.jbk .hr .hz{display:none}.jbk .hr .hzm{display:block!important}}
+.jbk .hr{grid-template-columns:26px 72px minmax(0,1fr) 62px minmax(0,1fr)!important;cursor:pointer}
+@media(max-width:1280px){.jbk .hr{grid-template-columns:26px minmax(0,1fr) 62px!important}.jbk .hr .hno,.jbk .hr .hz{display:none}.jbk .hr .hzm{display:block!important}}
 @media(max-width:980px){.jbk .hside{display:flex!important;flex-direction:column}.jbk .hpane{display:contents}.jbk .hmp{order:-1;scroll-margin-top:80px}.jbk .hlist{order:0}.jbk .hpane .prog{order:1}}
 @media(prefers-color-scheme:dark){
 .jbk-host{background:radial-gradient(60% 50% at 0% 0%,#2a2347,transparent 70%),radial-gradient(50% 50% at 100% 10%,#1d2d3f,transparent 70%),#15141b!important}
@@ -264,8 +264,8 @@
     const rows = cellsOf(b, hr).map(c => c[1].map((t, ti) => {
       const k = hKey(hb, c[0], ti), have = Math.min(M[k] || 0, t[2]), full = have >= t[2];
       return `<div class="hr${ti ? ' sub' : ''}${full ? ' dn' : ''}${hOpen === k ? ' op' : ''}" data-row="${k}" role="button" tabindex="0" aria-pressed="${hOpen === k}" aria-label="${esc(t[1])} 자리 지도 보기"><button type="button" class="hck" data-hk="${k}" data-need="${t[2]}" aria-pressed="${full}" aria-label="${esc(t[1])} 다 잡음">${full ? CKS : ''}</button>
-        <span class="hno">${ti ? '' : `${esc(b[2])} ${String(c[0]).padStart(2, '0')}`}</span>
-        <span class="hnw"><span class="hn">${esc(t[1])}${t[5] ? ` <span class="hlv">Lv${esc(t[5])}</span>` : ''}</span><span class="hzm">${t[5] ? `Lv${esc(t[5])} · ` : ''}${locTxt(t)}</span></span><span class="hcn${full ? ' full' : ''}" aria-label="잡은 마리 수">${have}/${t[2]}</span>
+        <span class="hno">${esc(b[2])} ${String(c[0]).padStart(2, '0')}</span>
+        <span class="hnw"><span class="hn">${esc(t[1])}${t[5] ? ` <span class="hlv">Lv${esc(t[5])}</span>` : ''}</span><span class="hzm">${t[5] ? `Lv${esc(t[5])} · ` : ''}${locTxt(t)}</span></span><span class="hcn${full ? ' full' : ''}" aria-label="잡아야 할 마리 수">${t[2]}마리</span>
         <span class="hz">${locTxt(t)}</span></div>`;
     }).join('')).join('');
     const next = cellsOf(b, hr).filter(c => !cellDone(M, hb, c)).slice(0, 3);
