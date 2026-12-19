@@ -38,7 +38,7 @@
 
   let host = null, root = null, body = null, tab = 'find', toastT = 0, bodyTab = '', fMode = '', flyT = 0, flyK = null;
   const st = { q: '', kind: 'all', sel: 0, selZ: 0, lim: 120, zex: null, zid: 0, show: { A: true, B: true, S: false }, focus: 0, pick: 0, sex: -1, fex: -1, fz: 0, fsel: 0, ftags: new Set(), fnoev: true };
-  let ZS = null, ZM = {}, IDX = null, FN = null, SR = null, FM = null;
+  let ZS = null, ZM = {}, IDX = null, FN = null, SR = null, FM = null, DR = null;
   const PR = {}, ZF = {}, FF = {};
 
   /* ---------- 알약·칩 묶음: 고른 것의 바탕이 미끄러져 옮겨 감 ---------- */
@@ -123,6 +123,12 @@
 .jmb .info .sub{margin-top:6px;font-size:12.5px;color:var(--sub);line-height:20px}
 .jmb .co{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
 .jmb .co span{white-space:nowrap}
+.jmb .drp{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)}
+.jmb .drp h6{margin:0 0 6px;font-size:12px;line-height:18px;font-weight:800;color:var(--sub);white-space:nowrap}
+.jmb .drp ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
+.jmb .drp li.di{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:26px;line-height:24px;box-sizing:border-box;padding:0 10px;max-width:100%;border-radius:999px;background:var(--sel);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;word-break:keep-all}
+.jmb .drp li.di.hr{padding:0 3px 0 10px}.jmb .drp li.di>span:first-child{display:block;height:24px;line-height:24px}
+.jmb .drp .pill.dr.dr{height:20px;line-height:20px;padding:2px 7px 0;font-size:11px;font-variant-numeric:tabular-nums}
 /* 지도 */
 .jmb .map{position:relative;aspect-ratio:1;width:100%;border-radius:16px;overflow:hidden;background:#d9d2bd linear-gradient(110deg,#d9d2bd 30%,#e9e3d0 50%,#d9d2bd 70%) 0 0/250% 100%}
 .jmb .map.ld{animation:jmbSh 1.4s linear infinite}
@@ -369,6 +375,19 @@
   const loadFN = () => FN ? Promise.resolve(FN) : Promise.all([loadZones(), getJ('fate/n.json')]).then(([, j]) => (FN = j.n || {}));
   const zoneP = id => ZF[id] ? Promise.resolve(ZF[id]) : getJ('z/' + id + '.json').then(z => (ZF[id] = z));
   const loadFM = () => FM ? Promise.resolve(FM) : getJ('fate-meta.json').then(j => (FM = { f: j.f || {}, nm: j.nm || {}, an: j.an || {} }), () => (FM = { f: {}, nm: {}, an: {} }));
+  // 드랍템: 처음 정보 카드를 열 때 한 번만 받음 (못 받으면 칸을 숨긴 채로 둠 · 다음에 다시 시도)
+  const loadDR = () => DR ? Promise.resolve(DR) : getJ('drop.json').then(j => (DR = j || {}));
+  const dropBox = id => `<div class="drp" data-drop="${id}" hidden></div>`;
+  const pctTxt = r => (r >= 10 ? Math.round(r) : +(+r).toFixed(r >= 1 ? 1 : 2)) + '%';
+  function fillDrops(sc) {
+    if (!sc || !sc.querySelector('[data-drop]')) return;
+    loadDR().then(D => sc.querySelectorAll('[data-drop]').forEach(el => {
+      const L = (D[el.dataset.drop] || []).map((d, i) => [d, i]).sort((a, b) => (b[0][2] != null) - (a[0][2] != null) || (b[0][2] || 0) - (a[0][2] || 0) || a[1] - b[1]).map(x => x[0]);
+      if (!L.length) { el.hidden = true; el.innerHTML = ''; return; }
+      el.innerHTML = `<h6>드랍템</h6><ul>${L.map(([, n, r]) => `<li class="di${r != null ? ' hr' : ''}"><span>${esc(n)}</span>${r != null ? `<span class="pill ok dr">${pctTxt(r)}</span>` : ''}</li>`).join('')}</ul>`;
+      el.hidden = false;
+    }), () => {});
+  }
   const fateP = id => FF[id] ? Promise.resolve(FF[id]) : getJ('fate/' + id + '.json').then(j => (FF[id] = j.f || []));
   const nameOf = id => { const i = IDX && IDX.at[id]; return i != null ? IDX.ko[i] : `#${id}`; };
   const exName = e => (ZS && ZS.EX[e]) || '';
@@ -561,7 +580,7 @@
     const chips = zs.length > 1 ? `<div class="chips">${zs.map(z => `<button type="button" class="chip${z === zid ? ' on' : ''}" data-selz="${z}" aria-pressed="${z === zid}">${esc(ZM[z] ? ZM[z].ko : z)}</button>`).join('')}</div>` : '';
     const lv = lvI(i);
     const head = `<div class="t"><span class="nm">${esc(IDX.ko[i])}</span>${lv ? `<span class="pill gray">Lv${lv}</span>` : ''}${tagsHTML(i).replace(' xs', '')}</div>`;
-    if (!zid) { el.innerHTML = `<div class="card info">${head}<div class="sub">어느 지역에서 나오는지 기록이 없어요.</div></div>`; return; }
+    if (!zid) { el.innerHTML = `<div class="card info">${head}<div class="sub">어느 지역에서 나오는지 기록이 없어요.</div>${dropBox(id)}</div>`; fillDrops(el); return; }
     el.innerHTML = `${chips}<div class="map ld"><span class="mmsg">지도 불러오는 중…</span></div><div class="card info">${head}</div>`;
     slide(el.querySelector(':scope > .chips'), 'selz');
     if (scroll && matchMedia('(max-width:900px)').matches) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -574,9 +593,9 @@
       const mapEl = el.querySelector('.map');
       mapEl.outerHTML = mapHTML(z, { pins, marks: mk, f, note, lb: `${z.ko}${pins[0] ? ` · X ${fmtC(pins[0].x)} Y ${fmtC(pins[0].y)}` : ''}` }, 'f');
       const info = el.querySelector('.info');
-      info.insertAdjacentHTML('beforeend', `${co ? `<div class="co">${co}${pins.length > 6 ? `<span style="color:var(--sub)">외 ${pins.length - 6}곳</span>` : ''}</div>` : ''}${pins.some(p => p.m[5]) ? '<div class="sub">돌발 임무 때만 나오는 자리가 섞여 있어요.</div>' : ''}${huntZ(ZM[zid] || {}) && tabOk('ab') ? `<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-tozone="${zid}" data-mobid="${id}">🗺️ ${esc(z.ko)} A·B급 지도</button></div>` : ''}`);
-      wireMaps(el);
-    }, e => { const m = el.querySelector('.map'); if (m) m.outerHTML = `<div class="emp"><b>지역 정보를 못 불러왔어요</b>${esc(e.message)}</div>`; });
+      info.insertAdjacentHTML('beforeend', `${co ? `<div class="co">${co}${pins.length > 6 ? `<span style="color:var(--sub)">외 ${pins.length - 6}곳</span>` : ''}</div>` : ''}${pins.some(p => p.m[5]) ? '<div class="sub">돌발 임무 때만 나오는 자리가 섞여 있어요.</div>' : ''}${huntZ(ZM[zid] || {}) && tabOk('ab') ? `<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-tozone="${zid}" data-mobid="${id}">🗺️ ${esc(z.ko)} A·B급 지도</button></div>` : ''}${dropBox(id)}`);
+      wireMaps(el); fillDrops(el);
+    }, e => { const m = el.querySelector('.map'); if (m) m.outerHTML = `<div class="emp"><b>지역 정보를 못 불러왔어요</b>${esc(e.message)}</div>`; const inf = el.querySelector('.info'); if (inf) { inf.insertAdjacentHTML('beforeend', dropBox(id)); fillDrops(el); } });
   }
 
   /* ---------- 🅰️ A·B급 (확장 → 지역 펼침 → 지도 · A·B급 목록 · A급 공략) ---------- */
@@ -645,11 +664,12 @@
       out.push(`<div class="mkg">${RN[k]}</div>`);
       L.forEach(id => {
         const ns = ptsOfMob(z, id);
-        out.push(`<div class="mkr" data-row="${id}"><button type="button" class="lgm${st.focus === id ? ' on' : ''}" data-focus="${id}" data-r="${k}" aria-pressed="${st.focus === id}"><span class="rk ${k}">${k}</span><span class="nm">${esc(nameOf(id))}</span><small>${k === 'B' && ssMin(id) ? 'SS 소환용' : ns.length ? `점 ${ns.length}곳` : ''}</small>${st.focus === id && ns.length ? `<span class="ns">출현 지점 ${ns.join(' · ')}</span>` : ''}${k === 'A' && z.a && z.a[id] ? `<span class="agh" aria-hidden="true">${st.focus === id ? '공략 접기 ▴' : '공략 ▾'}</span>` : ''}</button>${k === 'A' && st.focus === id ? aGuide(z, id) : ''}</div>`);
+        out.push(`<div class="mkr" data-row="${id}"><button type="button" class="lgm${st.focus === id ? ' on' : ''}" data-focus="${id}" data-r="${k}" aria-pressed="${st.focus === id}"><span class="rk ${k}">${k}</span><span class="nm">${esc(nameOf(id))}</span><small>${k === 'B' && ssMin(id) ? 'SS 소환용' : ns.length ? `점 ${ns.length}곳` : ''}</small>${st.focus === id && ns.length ? `<span class="ns">출현 지점 ${ns.join(' · ')}</span>` : ''}${k === 'A' && z.a && z.a[id] ? `<span class="agh" aria-hidden="true">${st.focus === id ? '공략 접기 ▴' : '공략 ▾'}</span>` : ''}</button>${k === 'A' && st.focus === id ? aGuide(z, id) : ''}${st.focus === id ? dropBox(id) : ''}</div>`);
       });
     });
     el.innerHTML = `<div class="mkh"><b>${esc(ZM[z.id] ? ZM[z.id].ko : '')} A·B급</b></div>
       ${out.join('') || '<div class="ph">이 지역엔 A·B급 마물이 없어요</div>'}<div class="lgh">이름을 누르면 그 마물이 나오는 점만 진하게 보여요 · 같은 번호는 같은 자리</div>`;
+    fillDrops(el);
   }
   function zoneMap() {
     const el = body && body.querySelector('[data-zr]'), z = ZF[st.zid]; if (!el || !z) return;
@@ -660,8 +680,8 @@
     const note = st.pick && !pins.length ? `${nameOf(st.pick)} · 정확한 자리 기록은 없어요` : any && !mk.length ? '스위치를 켜면 출현 지점이 보여요' : '';
     const sws = any ? `<div class="sws">${['A', 'B', 'S'].filter(R => has[R]).map(R => `<button type="button" class="sw" role="switch" data-sw="${R}" aria-checked="${!!st.show[R]}"><i aria-hidden="true"></i><span>${RN[R]} 출현 지점</span><b>${spawnPts(z).filter(p => p.r[R]).length}</b></button>`).join('')}</div>` : '';
     el.innerHTML = `${sws}${mapHTML(z, { marks: mk, pins, f, note, lb: pins[0] ? `${nameOf(st.pick)} · X ${fmtC(pins[0].x)} Y ${fmtC(pins[0].y)}` : z.ko }, 'z' + z.id)}
-      ${pi != null ? `<div class="card info"><div class="t"><span class="nm">${esc(IDX.ko[pi])}</span>${tagsHTML(pi).replace(' xs', '')}</div>${pins.length ? `<div class="co">${pins.slice(0, 6).map(p => `<span>X ${fmtC(p.x)} Y ${fmtC(p.y)}</span>`).join('')}</div>` : ''}</div>` : ''}`;
-    wireMaps(el);
+      ${pi != null ? `<div class="card info"><div class="t"><span class="nm">${esc(IDX.ko[pi])}</span>${tagsHTML(pi).replace(' xs', '')}</div>${pins.length ? `<div class="co">${pins.slice(0, 6).map(p => `<span>X ${fmtC(p.x)} Y ${fmtC(p.y)}</span>`).join('')}</div>` : ''}${dropBox(st.pick)}</div>` : ''}`;
+    wireMaps(el); fillDrops(el);
   }
   // A급을 누르면 그 줄 바로 아래에 공략
   function aGuide(z, id) {
