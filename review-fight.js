@@ -1736,7 +1736,7 @@
         const cnt = new Map(); tg.forEach(tid => on(tid, c.t, ['m', 's']).forEach(a => cnt.set(a.n, (cnt.get(a.n) || 0) + 1)));
         const party = [...cnt].filter(([, v]) => raid ? v >= Math.max(2, tg.length / 2) : true).map(([k]) => k);
         // 그 파티 경감을 누가 깔았나 [이름, 기술] (칭찬스티커 「경감 잘 넣음」)
-        const byM = new Map(); if (raid) tg.forEach(tid => on(tid, c.t, ['m', 's']).forEach(a => { if (party.includes(a.n) && pids.has(a.src)) byM.set(a.src + '|' + a.n, [nm(a.src), a.n]); }));
+        const byM = new Map(); if (raid) tg.forEach(tid => on(tid, c.t, ['m', 's']).forEach(a => { if (party.includes(a.n) && pids.has(a.src)) byM.set(a.src + '|' + a.n, [nm(a.src), a.n, 's' + a.g]); }));
         const en = enemyOn(c.t), dead = D.filter(x => x.kb && c.ev.includes(x.kb)).map(x => x.name);
         // 탱버: 맞은 탱커에게 경감이 있었나 · 전체 공격: 맞은 사람 절반 이상에게 보호막이 미리 있었나
         const tankMit = raid ? null : tg.filter(tid => roleOf(job.get(tid)) === 'T').map(tid => ({ who: nm(tid), on: on(tid, c.t, ['m']).map(a => a.n) }));
@@ -2223,9 +2223,9 @@
     const byOf = b => { if ((b.by && b.by.length) || !b.raid || !o.replay || !b.party || !b.party.length) return b.by || [];
       const RP = o.replay.players || [], out = new Map();
       b.party.forEach(bn => { let s0 = null; RP.forEach(q => (q.buffs || []).forEach(a => { if (a.n !== bn) return; (a.b || []).forEach(r => { if (b.t >= r[0] - 250 && b.t <= r[1] + 250 && (s0 == null || r[0] > s0)) s0 = r[0]; }); }));
-        if (s0 == null) return; let who = null, dt = 1e9;
-        RP.forEach(q => (q.casts || []).forEach(c => { const nm = String(c[2] || '').trim(); if (nm !== bn) return; const d = Math.abs(c[0] - s0); if (d <= 2500 && d < dt) { dt = d; who = q.name; } }));
-        if (who) out.set(who + '|' + bn, [who, bn]); });
+        if (s0 == null) return; let who = null, dt = 1e9, gid = '';
+        RP.forEach(q => (q.casts || []).forEach(c => { const nm = String(c[2] || '').trim(); if (nm !== bn) return; const d = Math.abs(c[0] - s0); if (d <= 2500 && d < dt) { dt = d; who = q.name; gid = 'a' + c[1]; } }));
+        if (who) out.set(who + '|' + bn, [who, bn, gid]); });
       return [...out.values()]; };
     const half = Math.ceil((S.players.length || 8) / 2);
     return { v: 6, al, id: o.code, kill: !!S.fight.kill, pct: S.fight.fightPercentage, dur: S.dur, size: S.players.length,

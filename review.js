@@ -478,7 +478,7 @@ dialog.rv.rvc .lv-sum>.sq-head{display:none}
 .rv .cmp table.hm td.sp{background:none;width:96px;padding:0}.rv .cmp table.hm td.sp svg{display:block;margin:0 auto}
 .rv .cmp table.hm td.dl{background:none;font-size:12px;color:#6f6c78}.rv .cmp table.hm td.dl.up{color:#2e9e55}.rv .cmp table.hm td.dl.down{color:#d6113f}
 .rv .cmp .jchip{display:inline-flex;align-items:center;justify-content:center;height:18px;padding:1px 6px 0;border-radius:5px;color:#fff;font-size:10.5px;font-weight:800;margin-right:6px;line-height:18px;vertical-align:middle}
-.rv .cmp .scl{display:flex;align-items:center;gap:6px;font-size:11px;color:#6f6c78;font-weight:700;margin-top:10px}.rv .cmp .scl i{display:inline-block;width:120px;height:8px;border-radius:99px;background:linear-gradient(90deg,hsl(350 75% 70%),hsl(50 80% 66%),hsl(140 60% 58%))}
+.rv .cmp .scl{display:flex;align-items:center;gap:6px;font-size:11px;color:#6f6c78;font-weight:700;margin-top:10px}.rv .cmp .scl i{display:inline-block;width:120px;height:8px;border-radius:99px;background:linear-gradient(90deg,hsl(0 75% 66%),hsl(28 85% 62%),hsl(48 85% 60%),hsl(80 65% 56%),hsl(135 55% 52%),hsl(210 70% 60%))}
 @media(max-width:760px){.rv .cmp .hero{grid-template-columns:1fr;padding:18px 16px}.rv .cmp .kp{grid-template-columns:repeat(2,minmax(0,1fr))}.rv .cmp .hero .ctt{font-size:23px}.rv .cmp .flow3{grid-template-columns:1fr}.rv .cmp table.hm .sp{display:none}.rv .cmp .tcol em small{display:none}.rv .cmp .tl,.rv .cmp .pt{padding:16px 14px 12px}}
 .rv .lq{min-width:180px;padding:7px 12px!important;border-radius:999px!important}
 .rv .lfoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
@@ -1346,7 +1346,10 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     const first = done[0], last = done[done.length - 1];
     const ch = list.map(p => { const a = get(first, p.name), b = get(last, p.name); return a && b ? { n: p.name, d: b.score - a.score } : null; }).filter(Boolean).sort((a, b) => b.d - a.d);
     // 칸 색: 50점 이하 빨강 → 75점 노랑 → 100점 초록 (글씨는 같은 색의 진한 톤)
-    const col = v => { const q = Math.max(0, Math.min(1, (v - 50) / 50)), h = Math.round((350 + q * 150) % 360); return `background:hsl(${h} 75% ${(90 - q * 8).toFixed(1)}%);color:hsl(${h} 70% 28%)`; };
+    // 점수 색: 빨강 → 주황 → 노랑 → 연두 → 초록 → 파랑 (낮은 점수부터)
+    const CST = [[55, 0], [65, 28], [72, 48], [80, 80], [90, 135], [100, 210]];
+    const col = v => { let h = CST[0][1]; if (v >= 100) h = 210; else for (let i = 1; i < CST.length; i++) if (v < CST[i][0]) { const [a0, h0] = CST[i - 1], [a1, h1] = CST[i]; h = v <= a0 ? h0 : h0 + (h1 - h0) * (v - a0) / (a1 - a0); break; }
+      h = Math.round(h); const L = h > 160 ? 88 : h > 100 ? 86 : 89; return `background:hsl(${h} 72% ${L}%);color:hsl(${h} 75% ${h > 40 && h < 100 ? 24 : 30}%)`; };
     const M = PTM[ptM] || PTM.score, mv = p => p ? M.v(p) : null;
     const arrow = (v, pv) => v != null && pv != null && v !== pv ? `<em class="${(v > pv) === M.hi ? 'up' : 'down'}">${v > pv ? '▲' : '▼'}</em>` : '';
     const spark = a => { const v = a.filter(x => x != null); if (v.length < 2) return ''; const w = 90, h = 26, mn = Math.min(...v), mx = Math.max(...v);
