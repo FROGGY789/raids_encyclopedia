@@ -720,6 +720,7 @@
 `;
   let css = null;
   function mount(el) {
+    try { const g = sessionStorage.getItem('jamkeon.quest.go'); if (g) { sessionStorage.removeItem('jamkeon.quest.go'); curSer = g; } } catch (e) {}
     host = el; S = load();
     if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); }
     el.innerHTML = '<div class="jb-in jqs-root"></div>'; root = el.firstChild;
