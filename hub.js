@@ -464,6 +464,13 @@ html.jh-pad body{padding-top:0}
       <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
     hub.querySelectorAll('.jh-card').forEach(c => { c.addEventListener('click', () => go(c.dataset.go, c)); });
+    relabel(); new MutationObserver(relabel).observe(hub.querySelector('.jh-dock'), { subtree: true, attributes: true, attributeFilter: ['style', 'hidden'] });
+  }
+  // 권한 때문에 숨은 칸은 빠지고 남은 칸끼리 1 2 3 … 로 단축키를 다시 매김
+  function relabel() {
+    const all = [...hub.querySelectorAll('.jh-dock .jh-card.sl')], vis = all.filter(c => !c.hidden && c.style.display !== 'none');
+    all.forEach(c => { if (!vis.includes(c) && c.dataset.key) c.dataset.key = ''; });
+    vis.forEach((c, i) => { const k = KEYS[i] || ''; if (c.dataset.key === k) return; c.dataset.key = k; const b = c.querySelector('.k'); if (b) b.textContent = k; const nm = c.querySelector('.lb'); c.setAttribute('aria-label', `${nm ? nm.textContent : ''}${k ? ` (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})` : ''}`); });
   }
   // 바로가기 카드: 다음 먼바다 배(한국 홀수 정각 승선 · 15분 뒤 출항) · 에오르제아 시간 · 업적 진행
   const hmK = t => new Date(t).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
