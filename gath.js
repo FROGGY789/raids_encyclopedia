@@ -273,16 +273,14 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 .jgt .x:hover{background:#fff;transform:scale(1.06)}.jgt .x:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jgt .map{position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;background:#d9d2bd linear-gradient(110deg,#d9d2bd 30%,#e9e3d0 50%,#d9d2bd 70%) 0 0/250% 100%}
 .jgt .map.ld{animation:jgtSh 1.4s linear infinite}@keyframes jgtSh{to{background-position:-150% 0}}
-.jgt .mi{position:absolute;inset:0;transition:transform .45s cubic-bezier(.3,.9,.3,1)}
+.jgt .mi{position:absolute;inset:0}
 .jgt .map img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
 .jgt .map img.ok{opacity:1}
 .jgt .map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.jgt .map text{font-weight:800;font-size:calc(2.9px / var(--z,1));paint-order:stroke;stroke:#fff;stroke-width:calc(.9px / var(--z,1));stroke-linejoin:round;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
+.jgt .map text{font-weight:800;font-size:2.9px;paint-order:stroke;stroke:#fff;stroke-width:.9px;stroke-linejoin:round;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jgt .map .pu{transform-box:fill-box;transform-origin:center;animation:jgtPu 1.8s ease-out infinite}@keyframes jgtPu{from{transform:scale(.6);opacity:.9}to{transform:scale(2.2);opacity:0}}
 .jgt .mmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:13px;font-weight:650;color:#6b5a32}
 .jgt .mlb{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;height:28px;padding:0 12px .5px;line-height:1;border-radius:999px;background:#ffffffde;font-size:12px;font-weight:700;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.jgt .zb{all:unset;position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 12px 1px;line-height:1;border-radius:999px;background:#ffffffde;border:1px solid #fff;font-size:12px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.jgt .zb:focus-visible{outline:2px solid var(--pri)}
 .jgt .dh{display:flex;align-items:center;gap:14px;padding-right:40px}
 .jgt .dh .ic{width:56px;height:56px;border-radius:12px}
 .jgt .dh .t1{font-size:19px;line-height:26px;flex-wrap:wrap;row-gap:6px}
@@ -325,7 +323,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 .jgt .pl.regular{background:#2e3240;color:#c3c9d8}.jgt .pl.hidden{background:#46213a;color:#ff9cc5}.jgt .tm.al{color:#a09cb0}
 .jgt .q,.jgt .star,.jgt .more,.jgt .fav2,.jgt .x{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .bell.on,.jgt .fav2.ga.on{background:#2e2950;border-color:#4a4378;color:#cfc6ff}
 .jgt .gi:hover{background:#ffffff0d}.jgt .t3{color:#c9c5d8}.jgt .dbox{background:#1f1d28f2}.jgt .its li{background:#262330}
-.jgt .toast{background:#2a2734f0;border-color:#3a3650}.jgt .sbar{background:#1f1d28e6}.jgt .tsel{background:#15141b;border-color:#4a4660}.jgt .gi.sel,.jgt .gi.sel:hover{background:#2e295080}.jgt .sbb{background:#eceaf3;color:#16151a}.jgt .sbb.x2{background:#15141b;color:var(--ink);border-color:#34313f}.jgt .ax{background:#1f1d28ee}.jgt .lst{background:#1f1d28ee}.jgt .gi.sel,.jgt .gi.sel:hover{background:#2e295080}.jgt .lha{color:#c9c5d8}.jgt .ckb.on{background:#1fae6e;border-color:#1fae6e;color:#fff}.jgt .nvb,.jgt .nvfx{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .nvf,.jgt .nvzn.on{background:#2e2950;color:#cfc6ff}.jgt .nvzn{color:#c9c5d8}.jgt .nvrn.on{color:#cfc6ff}.jgt .nvrn:hover,.jgt .nvzn:hover,.jgt .nvch:hover{background:#ffffff12}.jgt .nvrn.sel,.jgt .nvzn.sel,.jgt .nvall{background:#eceaf3;color:#16151a}.jgt .dbox.vbox{background:#1f1d28f2}.jgt .mlb,.jgt .zb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
+.jgt .toast{background:#2a2734f0;border-color:#3a3650}.jgt .sbar{background:#1f1d28e6}.jgt .tsel{background:#15141b;border-color:#4a4660}.jgt .gi.sel,.jgt .gi.sel:hover{background:#2e295080}.jgt .sbb{background:#eceaf3;color:#16151a}.jgt .sbb.x2{background:#15141b;color:var(--ink);border-color:#34313f}.jgt .ax{background:#1f1d28ee}.jgt .lst{background:#1f1d28ee}.jgt .gi.sel,.jgt .gi.sel:hover{background:#2e295080}.jgt .lha{color:#c9c5d8}.jgt .ckb.on{background:#1fae6e;border-color:#1fae6e;color:#fff}.jgt .nvb,.jgt .nvfx{background:#15141b;border-color:#34313f;color:var(--ink)}.jgt .nvf,.jgt .nvzn.on{background:#2e2950;color:#cfc6ff}.jgt .nvzn{color:#c9c5d8}.jgt .nvrn.on{color:#cfc6ff}.jgt .nvrn:hover,.jgt .nvzn:hover,.jgt .nvch:hover{background:#ffffff12}.jgt .nvrn.sel,.jgt .nvzn.sel,.jgt .nvall{background:#eceaf3;color:#16151a}.jgt .dbox.vbox{background:#1f1d28f2}.jgt .mlb{background:#1f1d28de;border-color:#3a3650;color:var(--ink)}
 .jgt .pl{background:#2e2b3a}.jgt .cp,.jgt .cnt{background:#2e2950;color:#cfc6ff}
 .jgt .zh{background:linear-gradient(90deg,#2e2950,#2a274090 60%,transparent)}.jgt .zh svg{color:#b9adff}}
 `;
@@ -922,17 +920,19 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   const pct = (v, z) => (v - 1) * (z.sf || 100) / 100 / 41 * 100;
   // 실제 지도 + 표시 (상세 창 · 미끼 상인 지도 창이 같이 씀) · o = { x, y, ae, rr, C:[색, 채움, 글자색], fsh, label }
   function mapBox(z, o) {
-    const C = o.C || ['#6d4fe0', 'rgba(109,79,224,.3)', '#4a34b0'], rr = o.rr || 2.6, ae = o.ae;
+    const C = o.C || ['#6d4fe0', 'rgba(109,79,224,.3)', '#4a34b0'], rr = o.rr || 2.6, ae = o.ae, fr = !!o.fsh;
     const nx = pct(o.x, z), ny = pct(o.y, z), ax = ae ? pct(ae.x, z) : 0, ay = ae ? pct(ae.y, z) : 0;
-    const lbl = (x, y, t, c, anc) => `<text x="${x}" y="${y}" text-anchor="${anc}" fill="${c}">${esc(t)}</text>`;
-    const left = nx > 70 ? 'end' : nx < 30 ? 'start' : 'middle';
-    return `<div class="map ld" style="--z:1"><div class="mi" style="transform-origin:${nx}% ${ny}%"><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}"><svg viewBox="0 0 100 100" aria-hidden="true">
+    // 지도를 키워도 표시 · 이름표는 크기 그대로 (mapzoom.js .pzk) · 낚시터 반지름만 지도와 같이 커짐
+    const K = (x, y, s, raw) => `<g transform="translate(${x} ${y})">${raw ? s : `<g class="pzk">${s}</g>`}</g>`;
+    const lbl = (y, t, c, anc) => `<text y="${y}" text-anchor="${anc}" fill="${c}">${esc(t)}</text>`;
+    const left = nx > 70 ? 'end' : nx < 30 ? 'start' : 'middle', up = ny > 90;
+    const ring = `<circle r="${rr}" fill="${C[1]}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>${fr ? `<circle r="${rr}" fill="none" stroke="${C[0]}" stroke-width="1.2" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}`;
+    return `<div class="map ld" data-pz><div class="mi" data-pz-layer><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}" draggable="false"><svg viewBox="0 0 100 100" aria-hidden="true">
         ${ae ? `<path d="M${ax} ${ay} L${nx} ${ny}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M${ax} ${ay} L${nx} ${ny}" stroke="#221d3d" stroke-width="1.6" fill="none" stroke-dasharray="1 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
-        <circle class="pu" cx="${nx}" cy="${ny}" r="2.6" fill="none" stroke="${C[0]}" stroke-width="2" vector-effect="non-scaling-stroke"/>
-        <circle cx="${nx}" cy="${ny}" r="${rr}" fill="${C[1]}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>${o.fsh ? `<circle cx="${nx}" cy="${ny}" r="${rr}" fill="none" stroke="${C[0]}" stroke-width="1.2" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<circle cx="${nx}" cy="${ny}" r=".75" fill="${C[0]}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
-        ${ae ? `<circle cx="${ax}" cy="${ay}" r="1.5" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${lbl(ax, ay - 2.6, ae.ko, '#1c4f9c', 'middle')}` : ''}
-        ${lbl(nx, ny + (ny > 90 ? -rr - 1.4 : rr + 3.6), o.label || '', C[2], left)}</svg></div>
-        <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · X ${fmtC(o.x)} Y ${fmtC(o.y)}</span><button type="button" class="zb" data-zoom aria-pressed="false">확대</button></div>`;
+        ${fr ? K(nx, ny, ring, true) : ''}${K(nx, ny, `<circle class="pu" r="2.6" fill="none" stroke="${C[0]}" stroke-width="2" vector-effect="non-scaling-stroke"/>${fr ? '' : ring}<circle r=".75" fill="${C[0]}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>`)}
+        ${ae ? K(ax, ay, `<circle r="1.5" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${lbl(-2.6, ae.ko, '#1c4f9c', 'middle')}`) : ''}
+        ${o.label ? K(nx, fr ? ny + (up ? -rr : rr) : ny, lbl(fr ? (up ? -1.4 : 3.6) : (up ? -rr - 1.4 : rr + 3.6), o.label, C[2], left)) : ''}</svg></div>
+        <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · X ${fmtC(o.x)} Y ${fmtC(o.y)}</span></div>`;
   }
   function wireMap(mp) {
     if (!mp) return; const im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
@@ -1122,8 +1122,6 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       if (t.closest('[data-vclose]') || t.classList.contains('vdlg')) { closeVmap(); return; }
       if (t.closest('[data-x]') || t.classList.contains('dlg')) { closeDlg(); return; }
       if (t.closest('[data-copy]')) { const z = ZO(dlgN.z); copy(`${z.ko} ( ${fmtC(dlgN.x)} , ${fmtC(dlgN.y)} )`); return; }
-      const zb = t.closest('[data-zoom]');
-      if (zb) { const mp = zb.closest('.map'), on = zb.getAttribute('aria-pressed') !== 'true', zz = on ? 2.4 : 1; zb.setAttribute('aria-pressed', on); zb.textContent = on ? '전체 지도' : '확대'; mp.style.setProperty('--z', zz); mp.querySelector('.mi').style.transform = on ? `scale(${zz})` : ''; return; }
       const sk = t.closest('[data-sk]'); if (sk) { const k = sk.dataset.sk, a = lgView() ? ['gsk', 'gsd'] : ['sk', 'sd']; if (F[a[0]] === k) F[a[1]] = -(F[a[1]] || 1); else { F[a[0]] = k; F[a[1]] = 1; } saveF(); const y = host.scrollTop; if (!resort(Date.now())) draw(false); host.scrollTop = y; const nb = body.querySelector(`[data-sk="${k}"]`); if (nb) try { nb.focus({ preventScroll: true }); } catch (er) {} return; }
       const rw = t.closest('.gi'); if (rw) openDlg(rw.dataset.id, rw);
     });

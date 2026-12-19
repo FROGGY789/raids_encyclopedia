@@ -120,7 +120,7 @@
   const at = (z, x, y) => `left:${pct(x, z).toFixed(3)}%;top:${pct(y, z).toFixed(3)}%`;
   function mapHtml(z, now) {
     const L = S.L, band = S.band >= 0 && z.bands[S.band], sel = z.nms.find(n => n.fate === S.sel);
-    let h = `<div class="map"><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.img)}" draggable="false"><svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">`;
+    let h = `<div class="map" data-pz="fd:${esc(z.ko)}"><div class="ml" data-pz-layer><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.img)}" draggable="false"><svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">`;
     if (sel && sel.trig && sel.trig.x && sel.x) h += `<line x1="${pct(sel.trig.x, z)}" y1="${pct(sel.trig.y, z)}" x2="${pct(sel.x, z)}" y2="${pct(sel.y, z)}" stroke="#fff" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linecap="round"/><line x1="${pct(sel.trig.x, z)}" y1="${pct(sel.trig.y, z)}" x2="${pct(sel.x, z)}" y2="${pct(sel.y, z)}" stroke="#221d3d" stroke-width="1.6" stroke-dasharray="1 5" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`;
     h += '</svg>';
     if (L.ar) h += z.areas.map(a => `<span class="mk ar" style="${at(z, a.x, a.y)}">${esc(a.ko)}</span>`).join('');
@@ -129,7 +129,7 @@
     if (L.ae) h += (z.aetherytes || []).map(a => `<span class="mk ae" style="${at(z, a.x, a.y)}" aria-label="에테라이트 ${esc(a.ko)}"></span>`).join('');
     if (L.nm || sel) h += z.nms.filter(n => n.x && (L.nm || n === sel)).map(n => { const s = stat(z, n, now), dim = band && (n.lv0 < band[0] || n.lv0 > band[1]);
       return `<button type="button" class="mk nm${s.live ? ' live' : ''}${n === sel ? ' sel' : ''}${dim ? ' dim' : ''}${S.done[n.fate] ? ' dn' : ''}" data-sel="${n.fate}" style="${at(z, n.x, n.y)};background:${EL[n.els[0]] || '#777'}" aria-label="${esc(n.ko)} Lv ${n.lv0}">${n.lv0}</button>`; }).join('');
-    return h + '<span class="mmsg">지도 불러오는 중…</span></div>';
+    return h + '</div><span class="mmsg">지도 불러오는 중…</span></div>';
   }
   // 지역 이름표가 표시 · 다른 이름표와 겹치지 않게 자리를 옮김 (자리가 없으면 숨김)
   function fixLabels() {
@@ -149,6 +149,7 @@
   }
   function wireMap() {
     const mp = root && root.querySelector('.jfd .map'); if (!mp) return;
+    if (window.JamPZ) window.JamPZ.restore(mp); // 다시 그려도 확대 상태 그대로
     const im = mp.querySelector('img'), msg = mp.querySelector('.mmsg');
     const ok = () => { mp.classList.add('ok'); if (msg) msg.remove(); fixLabels(); placePop(); };
     if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { if (msg) msg.textContent = '지도를 못 불러왔어요'; }; }
@@ -206,7 +207,8 @@
     if (getComputedStyle(p).position !== 'absolute') { p.style.left = p.style.top = ''; return; }
     const z = zone(), n = z.nms.find(x => x.fate === S.sel); if (!n || !n.x) { p.style.left = '14px'; p.style.top = '14px'; return; }
     const W = mb.clientWidth, Hh = mb.clientHeight, pw = p.offsetWidth, ph = p.offsetHeight;
-    const mx = pct(n.x, z) / 100 * W, my = pct(n.y, z) / 100 * W;
+    const mp = mb.querySelector('.map'), q = mp && window.JamPZ ? window.JamPZ.get(mp) : { k: 1, ox: 0, oy: 0 }; // 지도 확대 · 이동 (mapzoom.js)
+    const mx = (pct(n.x, z) / 100 * q.k - q.ox) * W, my = (pct(n.y, z) / 100 * q.k - q.oy) * W;
     let L = mx + 26; if (L + pw > W - 10) L = mx - 26 - pw; L = Math.max(10, Math.min(W - pw - 10, L));
     const T = Math.max(10, Math.min(Hh - ph - 10, my - 40));
     p.style.left = (L + mb.offsetLeft) + 'px'; p.style.top = (T + mb.offsetTop) + 'px';
@@ -444,6 +446,7 @@
 .jfd .mbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.jfd .pl.wt2{background:var(--in);color:var(--tx);box-shadow:inset 0 0 0 1px var(--ln)}
 .jfd .mbox{position:relative;max-width:min(100%,calc(100vh - 150px));min-width:min(100%,560px);margin:0 auto}
 .jfd .map{position:relative;width:100%;aspect-ratio:1/1;border-radius:16px;overflow:hidden;background:#cfc6b0;user-select:none}
+.jfd .map .ml{position:absolute;inset:0}
 .jfd .map img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}.jfd .map.ok img{opacity:1}
 .jfd .map .ln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .jfd .mmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#5a5040;font-weight:700;font-size:13px}
@@ -535,6 +538,7 @@
     if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); }
     el.innerHTML = '<div class="jb-in jfd-root"></div>'; root = el.firstChild;
     root.addEventListener('click', onClick); root.addEventListener('input', onInput);
+    root.addEventListener('jampz', onResize); // 지도 확대 · 이동 뒤 이름표 · 창 자리 다시
     addEventListener('resize', onResize);
     draw();
     data().then(() => { draw(); pull(); }).catch(e => { if (root) root.innerHTML = `<div class="jfd"><div class="card"><div class="none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
