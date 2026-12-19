@@ -1,10 +1,10 @@
 /* 🐾 마물사전 — 입구 「마물」 아이콘 페이지
  *   window.JamMob.mount(el, o) · unmount() — hub.js 가 처음 누를 때 이 파일을 받아 부름 (o: { tab, zone, mob })
- *   탭: 🔍 검색 (검색창만 · 이름 · 초성 · 영어 → 결과 목록 + 지도 / 비우면 안내 한 줄)
+ *   탭: 🔍 검색 (검색창만 · 이름 · 초성 · A/B/S → 결과 목록 + 지도 / 비우면 안내 한 줄)
  *       🅰️ A·B급 (확장 알약(「전체」 먼저) → 알약에 올리거나 누르면 지역 칩 펼침 → 지역 지도 + A·B·S급 출현 지점 스위치 + A·B급 목록 + A급 공략)
  *       👑 S급 소환 (확장별 · 지역 카드마다 S급 소환 방법 + 다시 나오는 때 막대(처치 뒤 · 점검 뒤) · SS급은 확장마다 한 장 → 「S급 출현 지점 보기」는 A·B급 탭 지역 지도(S만 켬)로)
  *       ⭐ 돌발 (확장 → 지역 → 태그 거르기(특돌·업적·연결·고대무기·보상·이벤트·퀘스트) · 지도에 돌발 자리 + 목록 · 누르면 지도 표시 + 펼침(소환 조건 · 연결 순서 · 보상 · 업적 달성 표시))
- *   데이터: data/mob/zones.json · idx.json(목차) · idx-en.json(영어 이름, 뒤에서 받음) · z/<지역>.json(지역을 열 때만)
+ *   데이터: data/mob/zones.json · idx.json(목차) · z/<지역>.json(지역을 열 때만)
  *           fate-meta.json(돌발 덧붙임 · 돌발 탭에서) · srank.json(S급 소환 조건 · 대기 시간, S급 소환 탭을 열 때만) · fate/n.json(지역별 돌발 수) · fate/<지역>.json(돌발 탭에서 지역을 열 때만 · tools/mob-fate-build.js)
  *   저장: 돌발 업적 달성 표시만 — 업적 백과와 같은 칸(localStorage jamkeon.ach · jamkeon.ach.t) → 업적 백과를 열면 계정(ach.sync)에도 올라감 · 권한 ach 가 숨김이면 표시 단추 없음
  *         (A·B급 체크는 뺌 · mob.sync 칸은 워커에 남아 있지만 이 화면은 안 씀)
@@ -38,7 +38,7 @@
 
   let host = null, root = null, body = null, tab = 'find', toastT = 0, bodyTab = '', fMode = '', flyT = 0, flyK = null;
   const st = { q: '', kind: 'all', sel: 0, selZ: 0, lim: 120, zex: null, zid: 0, show: { A: true, B: true, S: false }, focus: 0, pick: 0, sex: -1, fex: -1, fz: 0, fsel: 0, ftags: new Set() };
-  let ZS = null, ZM = {}, IDX = null, EN = null, ENN = null, FN = null, SR = null, FM = null;
+  let ZS = null, ZM = {}, IDX = null, FN = null, SR = null, FM = null;
   const PR = {}, ZF = {}, FF = {};
 
   /* ---------- 알약·칩 묶음: 고른 것의 바탕이 미끄러져 옮겨 감 ---------- */
@@ -100,7 +100,7 @@
 .jmb .rk{display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;box-sizing:border-box;padding-top:.5px;line-height:1;border-radius:7px;font-size:12px;font-weight:850;color:#fff;flex:none}
 .jmb .rk.S{background:${RC.S}}.jmb .rk.A{background:${RC.A}}.jmb .rk.B{background:${RC.B}}.jmb .rk.SS{width:32px;background:linear-gradient(135deg,#6d4fe0,#c2399b)}
 .jmb .card{background:var(--row);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.jmb .rows .r{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.3fr) 62px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer;min-width:0}
+.jmb .rows .r{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.3fr) 76px minmax(0,1fr) 78px;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer;min-width:0}
 .jmb .rows .r:first-child{border-top:0}
 .jmb .rows .r:hover{background:#faf8ff}
 .jmb .rows .r.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--pri)}
@@ -181,11 +181,11 @@
 .jmb .mkg{font-size:12px;font-weight:750;color:var(--sub);padding:10px 4px 2px;white-space:nowrap}
 .jmb .mkr{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px;padding:5px 0;border-top:1px dashed var(--line)}
 .jmb .mkg+.mkr{border-top:0}
-.jmb .lgm{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;cursor:pointer;min-width:0}
+.jmb .lgm{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;cursor:pointer;min-width:0}
 .jmb .lgm.on{background:var(--sel)}
 .jmb .lgm .nm{font-size:13.5px}
 .jmb .lgm small{font-size:11.5px;color:var(--sub);white-space:nowrap}
-.jmb .lgm .ns{grid-column:2/4;font-size:12px;color:#4b4760;font-variant-numeric:tabular-nums;line-height:18px;word-break:keep-all}
+.jmb .lgm .ns{grid-row:2;grid-column:2/-1;font-size:12px;color:#4b4760;font-variant-numeric:tabular-nums;line-height:18px;word-break:keep-all}
 .jmb .lgh{font-size:12px;color:var(--sub);padding:8px 4px 2px;line-height:18px}
 .jmb .sec{margin:22px 0 10px;font:700 21px/1.3 'Gowun Batang',serif;white-space:nowrap}
 .jmb .cds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -196,6 +196,7 @@
 .jmb .cd ol,.jmb .cd ul{margin:4px 0 8px;padding-left:20px;font-size:13px;line-height:21px;color:#3c3757}
 .jmb .cd .chips{gap:5px;margin-top:6px}
 .jmb .cd .nt{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff8e8;border:1px solid #f3dfb0;font-size:12.5px;line-height:19px;color:#6b4d00}
+.jmb .agd{margin:2px 0 6px;padding:10px 12px;border-radius:12px;background:var(--row);border:1px solid var(--line);animation:jmbAg .22s ease}.jmb .agd ul{margin:0 0 6px;padding-left:18px;font-size:13px;line-height:20px;color:#3c3757}.jmb .agh{grid-row:1;grid-column:4;font-size:11.5px;font-weight:700;color:var(--pri);white-space:nowrap}@keyframes jmbAg{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.jmb .agd{animation:none}}
 .jmb .sk{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .jmb .sk div{font-size:13px;line-height:20px;padding:7px 10px;border-radius:10px;background:#f7f5fc}
 .jmb .sk b{font-weight:800;margin-right:6px;white-space:nowrap}
@@ -318,7 +319,7 @@
 .jmb .pill{background:#2a2734;color:#c9c5d8}.jmb .pill.blue{background:#1b2c48;color:#8fbaff}.jmb .pill.ok{color:#6fd6a3}.jmb .pill.org{background:#3a2a14;color:#ffb860}.jmb .pill.pur{background:#2a2148;color:#b9a6ff}.jmb .pill.ft{color:#fff;background:var(--fc)}
 .jmb .vf{background:#3a2e10;color:#ffd27a;border-color:#5a4718}
 .jmb .rows .r:hover,.jmb .fl .fr:hover{background:#24212f}
-.jmb .zn,.jmb .lv,.jmb .lgm .ns,.jmb .cd ol,.jmb .cd ul,.jmb .fxy{color:#c9c5d8}
+.jmb .zn,.jmb .lv,.jmb .lgm .ns,.jmb .cd ol,.jmb .cd ul,.jmb .fxy,.jmb .agd ul{color:#c9c5d8}
 .jmb .more,.jmb .sw,.jmb .clr,.jmb .ck{background:#1d1b26;color:var(--ink)}.jmb .sw i{background:#3a3650}.jmb .sw b{background:#2a2734;color:#c9c5d8}
 .jmb .ck{border-color:#4a4560}.jmb .ck[aria-pressed="true"]{background:#173a28;border-color:#2c6e4b;color:#7fe0ae}
 .jmb .sv{background:#2a2734;color:#c9c5d8}.jmb .sv.on{background:#173a28;color:#7fe0ae}.jmb .sv.bad{background:#3a1a1a;color:#ff9a8f}
@@ -346,13 +347,8 @@
       let acc = 0; for (let i = 0; i < n; i++) { acc += ij.i[i]; id[i] = acc; at[acc] = i; }
       const kn = ks.map(norm);
       IDX = { n, id, at, ko: ks, kn, ch: kn.map(cho), lv: ls, z: zs.map(s => s ? s.split('.').map(x => ij.ZI[parseInt(x, 36)]) : []), f: ij.f };
-      setTimeout(loadEN, 400);
       return IDX;
     });
-  }
-  function loadEN() {
-    if (EN) return Promise.resolve(EN);
-    return getJ('idx-en.json').then(j => { if (!EN) { EN = j.e.split('|'); ENN = EN.map(norm); if (root && root.isConnected && tab === 'find' && fMode === 'res') findList(); } return EN; }).catch(() => null);
   }
   const loadFN = () => FN ? Promise.resolve(FN) : Promise.all([loadZones(), getJ('fate/n.json')]).then(([, j]) => (FN = j.n || {}));
   const zoneP = id => ZF[id] ? Promise.resolve(ZF[id]) : getJ('z/' + id + '.json').then(z => (ZF[id] = z));
@@ -490,7 +486,7 @@
   function findView() {
     if (bodyTab !== 'find') {
       bodyTab = 'find'; fMode = '';
-      body.innerHTML = `<div class="fd"><label class="search">${SRCH}<input type="search" data-q enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="마물 이름 · 초성(ㄱㄷㄱㅁ) · 영어" aria-label="마물 이름 찾기"><button type="button" class="x" data-qx aria-label="지우기" hidden>✕</button></label><div data-fb></div></div>`;
+      body.innerHTML = `<div class="fd"><label class="search">${SRCH}<input type="search" data-q enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="마물 이름 · 초성(ㄱㄷㄱㅁ) · A / B / S" aria-label="마물 이름 찾기"><button type="button" class="x" data-qx aria-label="지우기" hidden>✕</button></label><div data-fb></div></div>`;
       body.querySelector('[data-q]').value = st.q;
     }
     findBody();
@@ -503,19 +499,18 @@
     if (norm(st.q)) {
       if (fMode !== 'res') { fMode = 'res'; fb.innerHTML = `<div class="flt"><div class="chips" data-kinds></div></div><div class="two"><div class="resw"><div class="rhd" data-rhd></div><div class="card rows" data-res></div><div data-morew></div></div><aside class="pnl" data-pnl></aside></div>`; findPanel(); }
       findList();
-    } else if (fMode !== 'hint') { fMode = 'hint'; fb.innerHTML = `<p class="fhint">마물 이름 일부 · 초성 · 영어 이름을 넣으면 나오는 곳과 지도가 보입니다. 지역별 A·B급은 🅰️ A·B급 탭에서 보세요.</p>`; }
+    } else if (fMode !== 'hint') { fMode = 'hint'; fb.innerHTML = `<p class="fhint">마물 이름 일부 · 초성을 넣거나, A · B · S 를 넣으면 그 등급 마물만 모아서 나오는 곳과 지도가 보입니다. 지역별 A·B급은 🅰️ A·B급 탭에서 보세요.</p>`; }
   }
   function findList() {
     if (!body || bodyTab !== 'find' || fMode !== 'res' || !IDX) return;
-    const q = norm(st.q), qc = /^[ㄱ-ㅎ]+$/.test(q), lat = /[a-z]/.test(q);
-    if (lat && !EN) loadEN();
+    const q = norm(st.q), qc = /^[ㄱ-ㅎ]+$/.test(q), rq = (q.match(/^([abs])급?$/i) || [])[1];
+    const RF = rq ? { s: 16, a: 8, b: 4 }[rq.toLowerCase()] : 0;
     const hit = [], cnt = { all: 0, hunt: 0, fate: 0 };
     for (let i = 0; i < IDX.n; i++) {
       let sc = 3;
-      const kn = IDX.kn[i]; let p = qc ? IDX.ch[i].indexOf(q) : kn.indexOf(q);
-      if (p < 0 && lat && ENN) { p = ENN[i].indexOf(q); if (p >= 0) sc = ENN[i] === q ? 0 : p === 0 ? 1 : 2; }
-      else if (p >= 0) sc = kn === q ? 0 : p === 0 ? 1 : 2;
-      if (p < 0) continue;
+      const kn = IDX.kn[i], fr = IDX.f[i] & 28, rk = fr & 16 ? 16 : fr & 8 ? 8 : fr & 4 ? 4 : 0;
+      if (RF) { if (rk !== RF) continue; sc = 1; }
+      else { const p = qc ? IDX.ch[i].indexOf(q) : kn.indexOf(q); if (p < 0) continue; sc = kn === q ? 0 : p === 0 ? 1 : 2; }
       const f = IDX.f[i]; cnt.all++; if (f & 28) cnt.hunt++; if (f & 1) cnt.fate++;
       if (st.kind === 'hunt' && !(f & 28)) continue; if (st.kind === 'fate' && !(f & 1)) continue;
       hit.push([sc, IDX.ko[i].length, i]);
@@ -524,7 +519,7 @@
     const kinds = body.querySelector('[data-kinds]');
     kinds.innerHTML = KINDS.map(([k, t]) => `<button type="button" class="chip${st.kind === k ? ' on' : ''}" data-kind="${k}" aria-pressed="${st.kind === k}">${t} <b>${cnt[k].toLocaleString()}</b></button>`).join('');
     slide(kinds, 'kind');
-    body.querySelector('[data-rhd]').innerHTML = `<span>「${esc(st.q.trim())}」 ${hit.length.toLocaleString()}마리</span><span>${qc ? '초성으로 찾는 중' : lat && !EN ? '영어 이름 받는 중…' : ''}</span>`;
+    body.querySelector('[data-rhd]').innerHTML = `<span>「${esc(st.q.trim())}」 ${hit.length.toLocaleString()}마리</span><span>${RF ? `${rq.toUpperCase()}급 마물만` : qc ? '초성으로 찾는 중' : ''}</span>`;
     const res = body.querySelector('[data-res]'), show = hit.slice(0, st.lim);
     res.innerHTML = show.length ? show.map(([, , i]) => rowHTML(i)).join('') : `<div class="ph">찾는 마물이 없어요<br>띄어쓰기 없이 이름 일부만 넣어 보세요</div>`;
     body.querySelector('[data-morew]').innerHTML = hit.length > st.lim ? `<button type="button" class="more" data-more>더 보기 (${(hit.length - st.lim).toLocaleString()}마리 남음)</button>` : '';
@@ -538,7 +533,7 @@
   }
   function rowHTML(i) {
     const id = IDX.id[i], lv = lvI(i);
-    return `<button type="button" class="r${st.sel === id ? ' sel' : ''}" data-mob="${i}"><span class="nmw"><span class="nm">${esc(IDX.ko[i])}</span>${EN && EN[i] ? `<span class="en">${esc(EN[i])}</span>` : ''}<span class="mz">${zonesTxt(i)}${lv ? ` · Lv${lv}` : ''}</span></span>
+    return `<button type="button" class="r${st.sel === id ? ' sel' : ''}" data-mob="${i}"><span class="nmw"><span class="nm">${esc(IDX.ko[i])}</span><span class="mz">${zonesTxt(i)}${lv ? ` · Lv${lv}` : ''}</span></span>
       <span class="lv">${lv ? 'Lv' + lv : ''}</span><span class="zn zcol">${zonesTxt(i)}</span><span class="tags">${tagsHTML(i)}</span></button>`;
   }
   function findPanel(scroll) {
@@ -548,7 +543,7 @@
     const id = st.sel, zs = IDX.z[i], zid = st.selZ || zs[0];
     const chips = zs.length > 1 ? `<div class="chips">${zs.map(z => `<button type="button" class="chip${z === zid ? ' on' : ''}" data-selz="${z}" aria-pressed="${z === zid}">${esc(ZM[z] ? ZM[z].ko : z)}</button>`).join('')}</div>` : '';
     const lv = lvI(i);
-    const head = `<div class="t"><span class="nm">${esc(IDX.ko[i])}</span>${lv ? `<span class="pill gray">Lv${lv}</span>` : ''}${tagsHTML(i).replace(' xs', '')}</div>${EN && EN[i] ? `<div class="en" style="margin-top:4px">${esc(EN[i])}</div>` : ''}`;
+    const head = `<div class="t"><span class="nm">${esc(IDX.ko[i])}</span>${lv ? `<span class="pill gray">Lv${lv}</span>` : ''}${tagsHTML(i).replace(' xs', '')}</div>`;
     if (!zid) { el.innerHTML = `<div class="card info">${head}<div class="sub">어느 지역에서 나오는지 기록이 없어요.</div></div>`; return; }
     el.innerHTML = `${chips}<div class="map ld"><span class="mmsg">지도 불러오는 중…</span></div><div class="card info">${head}</div>`;
     slide(el.querySelector(':scope > .chips'), 'selz');
@@ -584,7 +579,7 @@
     sg.querySelectorAll('[data-abx]').forEach(b => { const on = +b.dataset.abx === st.zex; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     slide(sg, 'abx');
     const z = ZM[st.zid];
-    pz.innerHTML = z ? `<span>${esc(SHORT[z.ex] || exName(z.ex))} · ${esc(z.ko)}</span><button type="button" class="zx" data-zx aria-label="고른 지역 지우기">✕</button>` : '<span class="pkh">확장 알약에 올리거나 눌러 지역을 고르세요</span>';
+    pz.innerHTML = z ? '' : '<span class="pkh">확장 알약에 올리거나 눌러 지역을 고르세요</span>';
     if (flyK != null) flyFill(flyK);
   }
   const flyZones = k => ZS.Z.filter(z => (k < 0 || z.ex === k) && huntZ(z));
@@ -613,14 +608,13 @@
     const el = body.querySelector('[data-zbody]'), zid = st.zid; if (!el) return;
     if (!zid) { el.innerHTML = '<div class="emp">위 확장 알약에 마우스를 올리거나 눌러 지역을 골라 주세요.</div>'; return; }
     const zz = ZM[zid];
-    el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(zz.en)} · ${esc(exName(zz.ex))}</small></div><div class="emp">${esc(zz.ko)} 불러오는 중…</div>`;
+    el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(exName(zz.ex))}</small></div><div class="emp">${esc(zz.ko)} 불러오는 중…</div>`;
     zoneP(zid).then(z => {
       if (st.zid !== zid || !el.isConnected) return;
       if (st.pick) { const R = rankOf(z, st.pick); if (R) { st.focus = st.pick; st.show[R] = true; st.pick = 0; } }
-      const hasS = Object.keys(z.s || {}).length || ((z.r && z.r.S) || []).length;
-      el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(zz.en)} · ${esc(exName(zz.ex))}</small></div>
+      el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(exName(zz.ex))}</small></div>
         <div class="zg"><div class="zl"><div class="card mks" data-mks></div></div><div class="zm" data-zr></div></div>
-        ${aCardsHTML(z)}${hasS && tabOk('s') ? `<div class="chips" style="margin-top:14px"><button type="button" class="chip" data-tos="${zz.ex}">👑 ${esc(exName(zz.ex))} S급 소환 조건 보기</button></div>` : ''}`;
+`;
       zoneMarks(); zoneMap();
     }, e => { if (st.zid === zid) el.innerHTML = `<div class="emp"><b>지역 정보를 못 불러왔어요</b>${esc(e.message)}<br><button type="button" data-retry>다시 시도</button></div>`; });
   }
@@ -634,7 +628,7 @@
       out.push(`<div class="mkg">${RN[k]}</div>`);
       L.forEach(id => {
         const ns = ptsOfMob(z, id);
-        out.push(`<div class="mkr" data-row="${id}"><button type="button" class="lgm${st.focus === id ? ' on' : ''}" data-focus="${id}" data-r="${k}" aria-pressed="${st.focus === id}"><span class="rk ${k}">${k}</span><span class="nm">${esc(nameOf(id))}</span><small>${k === 'B' && ssMin(id) ? 'SS 소환용' : ns.length ? `점 ${ns.length}곳` : ''}</small>${st.focus === id && ns.length ? `<span class="ns">출현 지점 ${ns.join(' · ')}</span>` : ''}</button></div>`);
+        out.push(`<div class="mkr" data-row="${id}"><button type="button" class="lgm${st.focus === id ? ' on' : ''}" data-focus="${id}" data-r="${k}" aria-pressed="${st.focus === id}"><span class="rk ${k}">${k}</span><span class="nm">${esc(nameOf(id))}</span><small>${k === 'B' && ssMin(id) ? 'SS 소환용' : ns.length ? `점 ${ns.length}곳` : ''}</small>${st.focus === id && ns.length ? `<span class="ns">출현 지점 ${ns.join(' · ')}</span>` : ''}${k === 'A' && z.a && z.a[id] ? `<span class="agh" aria-hidden="true">${st.focus === id ? '공략 접기 ▴' : '공략 ▾'}</span>` : ''}</button>${k === 'A' && st.focus === id ? aGuide(z, id) : ''}</div>`);
       });
     });
     el.innerHTML = `<div class="mkh"><b>${esc(ZM[z.id] ? ZM[z.id].ko : '')} A·B급</b></div>
@@ -652,15 +646,10 @@
       ${pi != null ? `<div class="card info"><div class="t"><span class="nm">${esc(IDX.ko[pi])}</span>${tagsHTML(pi).replace(' xs', '')}</div>${pins.length ? `<div class="co">${pins.slice(0, 6).map(p => `<span>X ${fmtC(p.x)} Y ${fmtC(p.y)}</span>`).join('')}</div>` : ''}</div>` : ''}`;
     wireMaps(el);
   }
-  function aCardsHTML(z) {
-    const A = Object.keys(z.a || {}).map(Number);
-    const aCards = A.map(id => {
-      const a = z.a[id];
-      return `<article class="cd"><h3><span class="rk A">A</span><span class="nm">${esc(nameOf(id))}</span></h3>
-        ${(a.tips || []).length ? `<ul>${a.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-        ${(a.skills || []).length ? `<div class="sk">${a.skills.map(k => `<div><b>${esc(k.ko)}</b>${esc(k.how)}</div>`).join('')}</div>` : ''}</article>`;
-    }).join('');
-    return aCards ? `<h3 class="sec">⚔️ A급 공략</h3><div class="cds">${aCards}</div>` : '';
+  // A급을 누르면 그 줄 바로 아래에 공략
+  function aGuide(z, id) {
+    const a = z.a && z.a[id]; if (!a) return '';
+    return `<div class="agd">${(a.tips || []).length ? `<ul>${a.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${(a.skills || []).length ? `<div class="sk">${a.skills.map(k => `<div><b>${esc(k.ko)}</b>${esc(k.how)}</div>`).join('')}</div>` : ''}</div>`;
   }
 
   /* ---------- 👑 S급 소환 ---------- */
@@ -674,8 +663,8 @@
     if (s.mo) p.push(`<span class="pill blue">${esc(s.mo)}</span>`);
     return p.length ? `<div class="chips">${p.join('')}</div>` : '';
   };
-  const sVf = s => s.vn != null ? '<span class="vf">확인 필요</span>' : '';
-  const sHow = s => `<p class="sa-how">${esc(s.h)}</p>${(s.st || []).length ? `<ol class="sa-st">${s.st.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${s.vn ? `<div class="nt">확인 필요 · ${esc(s.vn)}</div>` : ''}`;
+  const sVf = () => '';
+  const sHow = s => `<p class="sa-how">${esc(s.h)}</p>${(s.st || []).length ? `<ol class="sa-st">${s.st.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}`;
   function sBar(lb, a, b, sc) {
     const one = a === b, L = a / sc * 100, R = b / sc * 100, tk = (v, tf) => `<span style="left:${v / sc * 100}%${tf ? ';transform:' + tf : ''}">${v}</span>`;
     return `<div class="sa-tl"><div class="sa-lb"><b>${lb}</b><span>${one ? `약 ${a}시간부터` : `${a}~${b}시간`}</span></div>
@@ -686,14 +675,14 @@
   function sCard(s, sc) {
     const r = s.r;
     return `<article class="glass sa-card"><div class="sa-l"><div class="sa-t"><span class="rk S">S</span><span class="nm">${esc(s.n)}</span>${sVf(s)}</div>${sPills(s)}${sHow(s)}</div>
-      <div class="sa-r"><h4>다시 나오기까지</h4>${r ? sBar('처치한 뒤', r[0], r[1], sc) + sBar('점검 뒤', r[2], r[3], sc) + sLeg : '<p class="sa-hint">대기 시간 자료가 아직 없어요.</p>'}${s.rn ? `<p class="sa-hint">${esc(s.rn)}</p>` : ''}</div></article>`;
+      <div class="sa-r"><h4>다시 나오기까지</h4>${r ? sBar('처치한 뒤', r[0], r[1], sc) + sBar('점검 뒤', r[2], r[3], sc) + sLeg : '<p class="sa-hint">대기 시간 자료가 아직 없어요.</p>'}</div></article>`;
   }
   function ssCard(s) {
     const zs = (s.zs || []).map(id => ZM[id]).filter(Boolean);
     const F = [['S급 처치', '이 확장 지역 어디서든 S급이 쓰러집니다'], ['확률', '쓰러질 때마다 정해진 대기 시간 없이 확률로 알림이 나옵니다'], ['시종 4마리', `「${s.sv}」 4마리가 지역 안에 나타납니다`], [s.n, '4마리를 모두 쓰러뜨리면 나타납니다']];
     return `<article class="glass sa-card sa-ss"><div class="sa-t"><span class="rk SS">SS</span><span class="nm">${esc(s.n)}</span>${sVf(s)}</div>${sPills(s)}
       <div class="sa-flow">${F.map(([b, t], i) => `${i ? '<span class="sa-fa" aria-hidden="true">→</span>' : ''}<div class="sa-fs${i === 3 ? ' last' : ''}"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('')}</div>
-      ${sHow(s)}${zs.length ? `<div class="sa-zs"><b>나오는 지역</b><div class="chips">${zs.map(z => `<span class="pill gray">${esc(z.ko)}</span>`).join('')}</div></div>` : ''}${s.rn ? `<p class="sa-hint">${esc(s.rn)}</p>` : ''}</article>`;
+      ${sHow(s)}${zs.length ? `<div class="sa-zs"><b>나오는 지역</b><div class="chips">${zs.map(z => `<span class="pill gray">${esc(z.ko)}</span>`).join('')}</div></div>` : ''}</article>`;
   }
   const loadSR = () => SR ? Promise.resolve(SR) : getJ('srank.json').then(j => (SR = j.S || []));
   function sView() {
@@ -705,7 +694,7 @@
     const sc = Math.ceil(Math.max(1, ...S.map(s => s.r ? s.r[1] : 0)) * 1.12 / 10) * 10;
     body.innerHTML = `${exSeg(ex, 'sex')}<p class="sa-top">막대는 S급이 다시 나올 수 있는 때입니다. 「점검 뒤」는 점검 뒤로 한 번도 나오지 않았을 때 서버가 다시 켜진 시각부터 셉니다. 때가 되어도 소환 조건을 채워야 나타납니다.</p>
       ${S.length || SS.length ? '' : '<div class="emp" style="margin-top:14px">이 확장에는 S급 소환 조건 자료가 없어요</div>'}
-      ${S.map(s => { const zz = ZM[s.z]; return `<section class="sz"><div class="szh"><h2>${esc(zz.ko)}</h2><small>${esc(zz.en)}</small>${go && (zz.S || []).length ? `<button type="button" class="chip" data-sgo="${zz.id}">📍 S급 출현 지점 보기</button>` : ''}</div>${sCard(s, sc)}</section>`; }).join('')}
+      ${S.map(s => { const zz = ZM[s.z]; return `<section class="sz"><div class="szh"><h2>${esc(zz.ko)}</h2><small>${esc(exName(zz.ex))}</small>${go && (zz.S || []).length ? `<button type="button" class="chip" data-sgo="${zz.id}">📍 S급 출현 지점 보기</button>` : ''}</div>${sCard(s, sc)}</section>`; }).join('')}
       ${SS.map(s => `<section class="sz"><div class="szh"><h2>${esc(exName(ex))} SS급</h2><small>이 확장 지역 전부</small></div>${ssCard(s)}</section>`).join('')}`;
     slide(body.querySelector(':scope > .seg'), 'sex');
   }
@@ -721,11 +710,11 @@
     const el = body.querySelector('[data-fbd]'), zid = st.fz;
     if (!zid) { el.innerHTML = '<div class="emp">이 확장에는 돌발 기록이 없어요</div>'; return; }
     const zz = ZM[zid];
-    el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(zz.en)} · ${esc(exName(zz.ex))}</small></div><div class="emp">돌발 불러오는 중…</div>`;
+    el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(exName(zz.ex))}</small></div><div class="emp">돌발 불러오는 중…</div>`;
     Promise.all([fateP(zid), loadFM()]).then(([L]) => {
       if (bodyTab !== 'fate' || st.fz !== zid || !el.isConnected) return;
       const used = [...new Set(L.map(f => f[3]))];
-      el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(zz.en)} · ${esc(exName(zz.ex))} · 돌발 ${L.length}개</small></div><div data-ftg></div>
+      el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(exName(zz.ex))} · 돌발 ${L.length}개</small></div><div data-ftg></div>
         <div class="zg fg"><div class="card fl" data-fl></div><div class="zm"><div data-fmap></div><div class="flg">${used.map(t => `<span style="--fc:${FT[t][1]}"><i></i>${FT[t][0]}</span>`).join('')}</div></div></div>`;
       fList();
     }, e => { if (st.fz === zid) el.innerHTML = `<div class="emp"><b>돌발 정보를 못 불러왔어요</b>${esc(e.message)}<br><button type="button" data-retry>다시 시도</button></div>`; });
