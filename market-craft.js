@@ -139,7 +139,7 @@
 .mkc .xchg .ar{color:#8d89a0;font-weight:500}.mkc .xchg .cur{background:#efe6ff;color:#5b34b0;border-radius:9px;padding:4px 9px}
 .mkc .pill small.dup{display:none}
 .mkc .why{grid-column:3/-1;font-size:12px;font-weight:500;color:#8f5200;background:var(--warnbg);border-radius:9px;padding:5px 9px;margin-top:-2px}
-.mkc .more{display:block;width:100%;margin-top:6px;text-align:center}
+.mkc .btn2.more{display:flex;justify-content:center;width:100%;margin-top:6px;height:38px;line-height:38px;padding:1px 16px 0;box-sizing:border-box;white-space:nowrap}@media(max-resolution:.85dppx){.mkc .btn2.more{padding-top:0}}
 .mkc .empty{padding:36px 18px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7}
 .mkc .loading{padding:46px 18px;text-align:center;color:var(--sub);font-size:14px;font-weight:500}
 .mkc .spin{display:inline-block;width:18px;height:18px;border:3px solid #ddd8f0;border-top-color:#4b3bd6;border-radius:50%;animation:mkcS .8s linear infinite;vertical-align:-4px;margin-right:8px}
