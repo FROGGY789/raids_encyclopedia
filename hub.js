@@ -397,7 +397,7 @@ html.jh-pad body{padding-top:0}
     if (k === 'market') return '시세 · 제작 수익';
     if (k === 'tmap') return '보물지도 상자 위치';
     if (k === 'book') return '탐험수첩';
-    if (k === 'mob') return '마물 찾기 · 마물 사냥';
+    if (k === 'mob') return '마물 검색 · S급 소환 · 돌발';
     if (k === 'sub') return '루트 추천 · 귀환 알람';
     if (k === 'quest') return '고대무기 · 재료 · 교환처';
     if (k === 'gear') return '능력치 계산 · BiS 비교';

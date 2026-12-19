@@ -26,7 +26,7 @@
   const sync = () => !!(AU() && J().ready && J().user && J().can('mob.sync') === 'w' && J().mobGet && J().mobSave);
   const RC = { S: '#6d4fe0', A: '#2f7fe4', B: '#1f9d68' }, RN = { S: 'S급', A: 'A급', B: 'B급' };
   const FT = { b: ['전투', '#d9503b'], n: ['보스', '#b5307f'], g: ['수집', '#1f9d68'], d: ['방어', '#2f7fe4'], e: ['호위', '#d97f0e'], c: ['추격', '#6d4fe0'] };
-  const KINDS = [['all', '전체'], ['hunt', '마물 사냥'], ['fate', '돌발']];
+  const KINDS = [['all', '전체'], ['hunt', 'A·B·S급'], ['fate', '돌발']];
   const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   const norm = s => String(s || '').toLowerCase().replace(/[\s·'’\-]/g, '');
   const cho = s => { let o = ''; for (const ch of s) { const c = ch.charCodeAt(0); o += c >= 0xAC00 && c <= 0xD7A3 ? CHO[Math.floor((c - 0xAC00) / 588)] : ch; } return o; };
@@ -546,8 +546,8 @@
         out.push(`<div class="mkr${ck && H.h[id] ? ' done' : ''}" data-row="${id}"><button type="button" class="lgm${st.focus === id ? ' on' : ''}" data-focus="${id}" data-r="${k}" aria-pressed="${st.focus === id}"><span class="rk ${ss ? 'SS' : k}">${ss ? 'SS' : k}</span><span class="nm">${esc(nameOf(id))}</span><small>${ss ? '나타나는 자리 따로' : k === 'B' && ssMin(id) ? 'SS 소환용' : ns.length ? `점 ${ns.length}곳` : ''}</small>${st.focus === id && ns.length && !ss ? `<span class="ns">출현 지점 ${ns.join(' · ')}</span>` : ''}</button>${ck ? `<button type="button" class="ck" data-chk="${id}" aria-pressed="${!!H.h[id]}" aria-label="${esc(nameOf(id))} 잡음 체크">${ckTxt(id)}</button>` : ''}</div>`);
       });
     });
-    el.innerHTML = `<div class="mkh"><b>마물 사냥 체크</b><span class="r2"><span class="sv"></span><button type="button" class="clr" data-clr="${z.id}"${nCk ? '' : ' disabled'}>체크 모두 지우기</button></span></div>
-      ${out.join('') || '<div class="ph">이 지역엔 마물 사냥 대상이 없어요</div>'}<div class="lgh">이름을 누르면 그 마물이 나오는 점만 진하게 보여요 · 같은 번호는 같은 자리</div>`;
+    el.innerHTML = `<div class="mkh"><b>A·B급 체크</b><span class="r2"><span class="sv"></span><button type="button" class="clr" data-clr="${z.id}"${nCk ? '' : ' disabled'}>체크 모두 지우기</button></span></div>
+      ${out.join('') || '<div class="ph">이 지역엔 A·B급 마물이 없어요</div>'}<div class="lgh">이름을 누르면 그 마물이 나오는 점만 진하게 보여요 · 같은 번호는 같은 자리</div>`;
     badge();
   }
   function refreshChecks() {

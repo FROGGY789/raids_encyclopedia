@@ -168,7 +168,7 @@
     ['book', '.jh-card[data-go="book"],.jnav button[data-go="book"]'], ['book.sslog', '.jbk .seg [data-bt="sslog"]'],
     ['book.hunt', '.jbk .seg [data-bt="hunt"]'],
     ['mob', '.jh-card[data-go="mob"],.jnav button[data-go="mob"]'],
-    ['mob.find', '.jmb .seg [data-mt="find"]'], ['mob.zone', '.jmb .seg [data-mt="zone"]'], ['mob.hunt', '.jmb .seg [data-mt="hunt"]'],
+    ['mob.find', '.jmb .seg [data-mt="find"]'], ['mob.zone', '.jmb .seg [data-mt="fate"]'], ['mob.hunt', '.jmb .seg [data-mt="s"]'],
     ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
     ['quest', '.jh-card[data-go="quest"],.jnav button[data-go="quest"]'], ['quest.relic', '.jqs [data-qt="relic"]'],
     ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.dd', '.jfd [data-ft="dd"]'],
