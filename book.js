@@ -124,7 +124,7 @@
  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 6px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 6px/100% 100% no-repeat;animation:jbkwv 2.4s linear infinite}
 .jbk .pf.on::before{opacity:.6}
 .jbk .pf.wv::before{animation-duration:1s}
-.jbk .hck.pf::before{opacity:1;background:linear-gradient(0deg,var(--ok),#4ade80)}
+.jbk .hck.pf{transition:--p .35s ease-out}.jbk .hck.pf::before{opacity:1;height:var(--p);background:var(--ok);-webkit-mask:none;mask:none;animation:none}
 .jbk .hck.pf svg{position:relative}
 @keyframes jbkwv{to{-webkit-mask-position:36px 0,0 6px;mask-position:36px 0,0 6px}}
 @media(prefers-reduced-motion:reduce){.jbk .pf{transition:none}.jbk .pf::before{animation:none}}
@@ -269,8 +269,8 @@
   function huDraw() {
     if (hb >= HU.B.length || HU.B[hb][0] !== hk) { hb = HU.B.findIndex(x => x[0] === hk); if (hb < 0) hb = 0; }
     const M = hMap(), b = HU.B[hb], rks = Object.keys(b[4]); if (!rks.includes(hr)) hr = rks[0];
-    const kinds = Object.keys(HKN).map(k => { const I = HU.B.map((x, i) => [x, i]).filter(([x]) => x[0] === k); let d = 0, n = 0; I.forEach(([, i]) => { const p = bookProg(M, i); d += p[0]; n += p[1]; });
-      return `<button type="button" class="hkc${k === hk ? ' on' : ''}" data-hkind="${k}" aria-pressed="${k === hk}"><span class="e" aria-hidden="true">${HKN[k][0]}</span><span class="t"><b>${HKN[k][1]}</b><small>${HKN[k][2]}</small></span><span class="n">${d}/${n}</span></button>`; }).join('');
+    const kinds = Object.keys(HKN).map(k => { const I = HU.B.map((x, i) => [x, i]).filter(([x]) => x[0] === k); let d = 0, n = 0; if (k === 'gc') { I.forEach(([, i]) => { const p = bookProg(M, i); if (!n || p[0] / p[1] > d / n) { d = p[0]; n = p[1]; } }); } else I.forEach(([, i]) => { const p = bookProg(M, i); d += p[0]; n += p[1]; });
+      return `<button type="button" class="hkc pf${k === hk ? ' on' : ''}" data-pk="k-${k}" style="--p:${n ? (d / n * 100).toFixed(1) : 0}%" data-hkind="${k}" aria-pressed="${k === hk}"><span class="e" aria-hidden="true">${HKN[k][0]}</span><span class="t"><b>${HKN[k][1]}</b></span><span class="n">${d}/${n}</span></button>`; }).join('');
     const books = HU.B.map((x, i) => { if (x[0] !== hk) return ''; const [d, n] = bookProg(M, i); return `<button type="button" class="chip pf${i === hb ? ' on' : ''}${d === n ? ' done' : ''}" data-pk="b${i}" style="--p:${n ? (d / n * 100).toFixed(1) : 0}%" data-hb="${i}" aria-pressed="${i === hb}">${esc(x[2])} <b>${d}/${n}</b></button>`; }).join('');
     const ranks = rks.map(rk => { const C = cellsOf(b, rk), d = C.filter(c => cellDone(M, hb, c)).length, lv = rankLv(b, rk); return `<button type="button" class="rkc pf${rk === hr ? ' on' : ''}${d === C.length ? ' done' : ''}" data-pk="r${hb}-${rk}" style="--p:${C.length ? (d / C.length * 100).toFixed(1) : 0}%" data-hr="${rk}" aria-pressed="${rk === hr}"><b>${rk}단계</b>${lv ? `<span>${lv}</span>` : ''}<i>${d}/${C.length}</i></button>`; }).join('');
     { const K = []; cellsOf(b, hr).forEach(c => c[1].forEach((t, ti) => K.push([hKey(hb, c[0], ti), Math.min(M[hKey(hb, c[0], ti)] || 0, t[2]) >= t[2]])));
