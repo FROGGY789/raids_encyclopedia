@@ -975,6 +975,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     // 도감 체크 (본인 것만 · 권한 gath.sync)
     gathGet: () => api('GET', '/api/gath'), gathSave: d => api('PUT', '/api/gath', d),
     // 퀘스트 진행 (본인 것만 · 권한 quest.sync)
+    subGet: () => api('GET', '/api/sub'), subSave: d => api('PUT', '/api/sub', d),
     questGet: () => api('GET', '/api/quest'), questSave: d => api('PUT', '/api/quest', d),
     // 장비 (본인 것만 · 권한 gear.save)
     gearGet: () => api('GET', '/api/gear'), gearSave: d => api('PUT', '/api/gear', d)

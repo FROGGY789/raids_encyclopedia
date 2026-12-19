@@ -37,9 +37,23 @@
     let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
     return Object.assign(DEF(), j && j.v === 1 && typeof j === 'object' ? j : {});
   }
-  // 저장은 이 함수 하나만 씀 — 나중에 계정 저장(권한 sub.sync)을 붙이면 여기서 서버로도 보냄
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-  const saveWhere = () => '이 브라우저에만 저장';
+  // 저장은 이 함수 하나만 씀 — 로그인 + 권한 sub.sync(쓰기)면 계정(/api/sub · 본인 것만)에도 보냄
+  const sync = () => AU() && window.JamAuth.ready && !!window.JamAuth.user && window.JamAuth.can('sub.sync') === 'w' && !!window.JamAuth.subSave;
+  let pushT = 0, pulled = false, saveErr = '';
+  const toSrv = () => { const o = {}; ['v', 'rk', 'xp', 'pt', 'cy', 'goal', 'dep', 'off', 'tgt', 'sel', 'al', 'open'].forEach(k => { if (S[k] !== undefined) o[k] = S[k]; }); return o; };
+  function push() { if (!sync()) return; window.JamAuth.subSave({ d: toSrv() }).then(() => { saveErr = ''; badge(); }).catch(() => { saveErr = '저장 실패 — 이 브라우저에는 남아 있어요'; badge(); }); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (sync() && pulled) { clearTimeout(pushT); pushT = setTimeout(push, 1200); } }
+  function pull() {
+    if (!sync()) { pulled = true; badge(); return; }
+    window.JamAuth.subGet().then(o => {
+      pulled = true;
+      if (o && o.d && typeof o.d === 'object') { S = Object.assign(DEF(), S, o.d); if (D) clean(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (root && D) render(true); }
+      else push(); // 계정에 아직 없으면 지금 이 브라우저 것을 올림
+      badge();
+    }).catch(() => { pulled = true; badge(); });
+  }
+  const saveWhere = () => saveErr || (sync() ? '☁️ 계정에 저장' : (AU() && window.JamAuth.user ? '💾 이 브라우저에만 저장 (권한 없음)' : '💾 이 브라우저에만 저장'));
+  function badge() { const b = root && root.querySelector('.pl.save'); if (b) b.textContent = saveWhere(); }
   function clean() {
     const mx = D.ranks.length, d = DEF();
     S.rk = Math.min(mx, Math.max(1, Math.round(+S.rk) || 1));
@@ -586,7 +600,7 @@
     el.innerHTML = '<div class="jsb"><div class="emp" style="margin-top:20px"><b>잠수함 자료 불러오는 중…</b></div></div>';
     root = el.querySelector('.jsb');
     root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('input', onInput); root.addEventListener('toggle', onToggle, true);
-    data().then(() => { if (root && host === el) { render(true); clearInterval(tick); tick = setInterval(() => { if (root && !S.dep && !(document.activeElement && root.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) render(false); }, 60000); } })
+    data().then(() => { if (root && host === el) { render(true); pull(); clearInterval(tick); tick = setInterval(() => { if (root && !S.dep && !(document.activeElement && root.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) render(false); }, 60000); } })
       .catch(e => { if (root) root.innerHTML = `<div class="emp" style="margin-top:20px"><b>잠수함 자료를 못 받았어요</b>${esc(e.message)} — 새로고침 해 주세요.</div>`; });
   }
   function unmount() { clearInterval(tick); clearTimeout(inT); if (root) { root.removeEventListener('click', onClick); root.removeEventListener('change', onChange); root.removeEventListener('input', onInput); root.removeEventListener('toggle', onToggle, true); } root = null; host = null; }

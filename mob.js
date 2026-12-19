@@ -25,7 +25,7 @@
   const STAR = '<path d="M12 3.5l2.5 5.3 5.8.8-4.2 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.2-4 5.8-.8z"/>';
 
   let host = null, root = null, body = null, tab = 'find', toastT = 0, bodyTab = '';
-  const st = { q: '', ex: -1, kind: 'all', sel: 0, selZ: 0, lim: 120, zex: -1, zid: 0, other: false, show: { A: true, B: true, S: false }, focus: 0, pick: 0, hex: -1, zoom: {} };
+  const st = { q: '', ex: -1, kind: 'all', sel: 0, selZ: 0, lim: 120, zex: -1, zid: 0, other: false, show: { A: true, B: true, S: false }, focus: 0, pick: 0, hex: -1, zoom: {}, zq: '' };
   let ZS = null, ZM = {}, IDX = null, EN = null, ENN = null, NOTE = {};
   const PR = {}, ZF = {};
 
@@ -54,6 +54,8 @@
 .jmb .search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:14px;background:#fff;border:1.5px solid #d9d2f3;box-shadow:0 8px 24px -18px #6d4fe0;min-width:0;cursor:text}
 .jmb .search:focus-within{border-color:var(--pri)}
 .jmb .search svg{flex:none}
+.jmb .search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.jmb .search.zs{margin-bottom:10px}.jmb .zh2{padding:10px 14px!important;font-size:13px;color:var(--sub,#6b6480);text-align:left!important}
 .jmb .search input{all:unset;flex:1;min-width:0;font-size:16px;font-weight:650;color:var(--ink);height:100%}
 .jmb .search input::placeholder{color:#9b96ad;font-weight:500}
 .jmb .search .x{all:unset;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;cursor:pointer;color:var(--sub);font-size:16px;flex:none}
@@ -296,7 +298,7 @@
       <div class="bd"></div><div class="toast" role="status" aria-live="polite"></div>`;
     body = root.querySelector('.bd'); bodyTab = '';
     root.addEventListener('click', onClick);
-    root.addEventListener('input', e => { if (e.target.matches('[data-q]')) { st.q = e.target.value; st.lim = 120; clearTimeout(root._qt); root._qt = setTimeout(findList, 90); } });
+    root.addEventListener('input', e => { if (e.target.matches('[data-zq]')) { st.zq = e.target.value; clearTimeout(root._zt); root._zt = setTimeout(zoneList, 90); return; } if (e.target.matches('[data-q]')) { st.q = e.target.value; st.lim = 120; clearTimeout(root._qt); root._qt = setTimeout(findList, 90); } });
   }
   function onClick(e) {
     const t = e.target, g = s => t.closest(s);
@@ -314,8 +316,9 @@
     if ((b = g('[data-tozone]'))) { openZone(+b.dataset.tozone, +b.dataset.mobid || 0); return; }
     // 지역별
     if ((b = g('[data-zex]'))) { st.zex = +b.dataset.zex; st.other = false; const f = ZS.Z.find(z => z.ex === st.zex && huntZ(z)); st.zid = f ? f.id : 0; st.focus = 0; st.pick = 0; zoneView(); return; }
+    if (g('[data-zqx]')) { const q = root.querySelector('[data-zq]'); st.zq = ''; if (q) { q.value = ''; q.focus(); } zoneList(); return; }
     if (g('[data-other]')) { st.other = !st.other; zoneTop(); return; }
-    if ((b = g('[data-zid]'))) { st.zid = +b.dataset.zid; st.focus = 0; st.pick = 0; zoneView(); return; }
+    if ((b = g('[data-zid]'))) { st.zid = +b.dataset.zid; st.zq = ''; st.focus = 0; st.pick = 0; zoneView(); return; }
     if ((b = g('[data-sw]'))) { const R = b.dataset.sw; st.show[R] = !st.show[R]; zoneMap(); return; }
     if ((b = g('[data-focus]'))) { const id = +b.dataset.focus, R = b.dataset.r; st.focus = st.focus === id ? 0 : id; if (st.focus && R) st.show[R] = true; zoneMap(); return; }
     if ((b = g('[data-pick]'))) { const id = +b.dataset.pick; st.pick = st.pick === id ? 0 : id; const z = ZF[st.zid], R = z && rankOf(z, id); if (R && st.pick) { st.focus = id; st.show[R] = true; } root.querySelectorAll('.zl .r').forEach(x => x.classList.toggle('sel', +x.dataset.pick === st.pick)); zoneMap(); if (st.pick && matchMedia('(max-width:900px)').matches) { const m = root.querySelector('.zr'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
@@ -326,7 +329,7 @@
   function openZone(zid, mobId) {
     if (!tabOk('zone')) { toast('지역별 화면을 볼 권한이 없어요'); return; }
     const z = ZM[zid]; if (!z) return;
-    tab = 'zone'; st.zex = z.ex; st.zid = zid; st.other = !huntZ(z); st.focus = 0; st.pick = mobId || 0;
+    tab = 'zone'; st.zex = z.ex; st.zid = zid; st.other = !huntZ(z); st.focus = 0; st.pick = mobId || 0; st.zq = mobId ? (IDX.at[mobId] != null ? IDX.ko[IDX.at[mobId]] : '') : '';
     draw(true); try { root.scrollIntoView({ block: 'start' }); window.scrollTo({ top: 0 }); } catch (e) {}
   }
   function draw(anim) {
@@ -446,9 +449,26 @@
       if (st.zid !== zid || !el.isConnected) return;
       const L = mobsOf(z);
       el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(zz.en)} · ${esc(exName(zz.ex))} · 마물 ${L.length}종</small></div>
-        <div class="zg"><div class="zl"><div class="card rows">${L.map(x => zRowHTML(z, x)).join('') || '<div class="ph">기록된 마물이 없어요</div>'}</div></div><div class="zr"><div class="zm" data-zr></div>${cardsHTML(z, zz)}</div></div>`;
-      zoneMap();
+        <div class="zg"><div class="zl"><label class="search zs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6d4fe0" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-zq enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="마물 이름 찾기 (초성도 돼요)" aria-label="마물 이름 찾기"><button type="button" class="x" data-zqx aria-label="지우기" hidden>✕</button></label><div class="card rows" data-zlist></div></div><div class="zr"><div class="zm" data-zr></div>${cardsHTML(z, zz)}</div></div>`;
+      const qi = el.querySelector('[data-zq]'); if (qi) qi.value = st.zq; zL = L; zZ = z; zoneList(); zoneMap();
     }, e => { if (st.zid === zid) el.innerHTML = `<div class="emp"><b>지역 정보를 못 불러왔어요</b>${esc(e.message)}<br><button type="button" data-retry>다시 시도</button></div>`; });
+  }
+  let zL = [], zZ = null;
+  // 지역 목록: 검색어가 없으면 S·A·B 만, 있으면 이 지역에서 먼저 찾고 다른 지역 것도 아래에
+  function zoneList() {
+    const el = body && body.querySelector('[data-zlist]'); if (!el || !zZ) return;
+    const q = norm(st.zq), qc = /^[ㄱ-ㅎ]+$/.test(q), qx = body.querySelector('[data-zqx]'); if (qx) qx.hidden = !st.zq;
+    const hitI = i => { if (i == null) return false; const kn = IDX.kn[i]; return (qc ? IDX.ch[i] : kn).indexOf(q) >= 0 || (ENN && ENN[i] && ENN[i].indexOf(q) >= 0); };
+    if (!q) {
+      const R = zL.filter(x => x.R), n = zL.length - R.length;
+      el.innerHTML = (R.map(x => zRowHTML(zZ, x)).join('') || '<div class="ph">이 지역엔 마물 사냥 대상이 없어요</div>') + (n ? `<div class="ph zh2">이 지역 마물 ${n}종 더 — 위에서 이름으로 찾아 보세요</div>` : '');
+      return;
+    }
+    if (/[a-z]/.test(q) && !EN) loadEN();
+    const inZ = zL.filter(x => hitI(IDX.at[x.id])), seen = new Set(inZ.map(x => x.id)), out = [];
+    for (let i = 0; i < IDX.n && out.length < 30; i++) if (!seen.has(IDX.id[i]) && hitI(i) && IDX.z[i].length) out.push(i);
+    el.innerHTML = (inZ.map(x => zRowHTML(zZ, x)).join('') || `<div class="ph">이 지역에는 「${esc(st.zq.trim())}」 마물이 없어요</div>`)
+      + (out.length ? `<div class="ph zh2">다른 지역</div>` + out.map(i => `<button type="button" class="r" data-tozone="${IDX.z[i][0]}" data-mobid="${IDX.id[i]}">${icon(i)}<span class="nmw"><span class="nm">${esc(IDX.ko[i])}</span><span class="mz">${zonesTxt(i)}</span></span><span class="lv">${lvI(i) ? 'Lv' + lvI(i) : ''}</span><span class="tags">${tagsHTML(i, IDX.id[i])}</span></button>`).join('') : '');
   }
   function mobsOf(z) {
     const M = {};
