@@ -299,11 +299,12 @@ function cleanFcs(a) {
   return out;
 }
 const fcsOf = async env => cleanFcs(await getSetting(env, FCS_K));
-/* 잠수함 4척 { subs: [{ n: 이름, rk: 랭크, pt: [부품 4] }], sel: 고른 칸 } — 모양이 조금이라도 다르면 null (모르는 칸 · 큰 값 · 이상한 글자) */
+/* 잠수함 4척 { subs: [{ n: 이름, rk: 랭크, pt: [부품 4] }], sel: 고른 칸, op: [가 본 지점] } — 모양이 조금이라도 다르면 null (모르는 칸 · 큰 값 · 이상한 글자) */
 function cleanFleet(d) {
   const obj = o => o && typeof o === 'object' && !Array.isArray(o);
   const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
-  if (!obj(d) || Object.keys(d).some(k => k !== 'subs' && k !== 'sel')) return null;
+  if (!obj(d) || Object.keys(d).some(k => !['subs', 'sel', 'op'].includes(k))) return null;
+  if (d.op !== undefined && (!Array.isArray(d.op) || d.op.length > 300 || !d.op.every(x => int(x, 1, 99999)))) return null; // 가 본 지점 (해금 루트)
   if (!Array.isArray(d.subs) || d.subs.length < 1 || d.subs.length > 4 || !int(d.sel, 0, 3)) return null;
   const subs = [];
   for (const s of d.subs) {
@@ -313,7 +314,9 @@ function cleanFleet(d) {
     if (!int(s.rk, 0, 999) || !Array.isArray(s.pt) || s.pt.length !== 4 || !s.pt.every(x => int(x, 0, 1e6))) return null;
     subs.push({ n, rk: s.rk, pt: s.pt.slice() });
   }
-  return { subs, sel: d.sel };
+  const o = { subs, sel: d.sel };
+  if (d.op && d.op.length) o.op = [...new Set(d.op)].sort((a, b) => a - b);
+  return o;
 }
 const FCSUB_K = id => 'fcsub:' + id;
 const cleanItems = a => [...new Set((Array.isArray(a) ? a : []).map(x => +x).filter(x => Number.isInteger(x) && x > 0 && x < 1e8))].slice(0, 300);

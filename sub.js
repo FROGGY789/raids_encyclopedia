@@ -42,7 +42,7 @@
   const can = k => !AU() || !window.JamAuth.ready || window.JamAuth.can(k) !== 'h';
   const CAPS = [24, 36, 48];
   const TABS = [['sea', '🗺️', '해역 정보'], ['route', '🧭', '루트'], ['price', '📈', '시세']];
-  const GOALS = [['mo', '💰', '길'], ['lv', '⬆️', '레벨업'], ['it', '🎯', '아이템']];
+  const GOALS = [['mo', '💰', '길'], ['lv', '⬆️', '레벨업'], ['it', '🎯', '아이템'], ['un', '🔓', '해금']];
   const SORTS = [['day', '하루 수익'], ['run', '1회 수익'], ['time', '짧은 시간']];
   const SLOT = ['선체', '선미', '선수', '함교'];
   const STAT = ['탐사', '수집', '속도', '항속', '행운'];
@@ -56,17 +56,18 @@
   let cache = { k: '', R: null }, icache = { k: '', R: null }, combos = null;
 
   /* ---------- 화면 설정 (이 브라우저에만) ---------- */
-  const UDEF = () => ({ v: 1, mode: 'sub', tab: 'sea', sea: 1, open: null, goal: 'mo', cap: 24, sort: 'day', lvFrom: null, lvTo: null, it: null, pc: 'part', prep: null });
+  const UDEF = () => ({ v: 1, mode: 'sub', tab: 'sea', sea: 1, open: null, goal: 'mo', cap: 24, sort: 'day', lvFrom: null, lvTo: null, it: null, pc: 'part', prep: null, unSea: null });
   let U = (() => { let j = null; try { j = JSON.parse(localStorage.getItem(UKEY) || 'null'); } catch (e) {} return Object.assign(UDEF(), j && j.v === 1 ? j : {}); })();
   const saveU = () => { try { localStorage.setItem(UKEY, JSON.stringify(U)); } catch (e) {} };
 
   /* ---------- 잠수함 4척 (저장은 여기 한 곳) ---------- */
+  let opNo = false; // 계정 서버가 아직 「가 본 지점」 칸을 모르면 빼고 보냄
   let F = null, SM = 'local', fcInfo = null, fcKnown = false, fcW = false, fcBy = '', saveErr = '', pulled = false, subNoF = false, pushT = 0, editI = -1;
   const blank = () => ({ n: '', rk: 1, pt: null });
   function loadFleet() {
     let j = null; try { j = JSON.parse(localStorage.getItem(FKEY) || 'null'); } catch (e) {}
     if (j && Array.isArray(j.subs)) return j;
-    const f = { subs: [blank(), blank(), blank(), blank()], sel: 0 };
+    const f = { subs: [blank(), blank(), blank(), blank()], sel: 0, op: [] };
     try { const o = JSON.parse(localStorage.getItem(OLD) || 'null'); if (o && o.v === 1) { f.subs[0].rk = +o.rk || 1; f.subs[0].pt = o.pt; } } catch (e) {} // 예전 한 척 → 1번 칸
     return f;
   }
@@ -79,22 +80,24 @@
       const pt = Array.isArray(s.pt) && s.pt.length === 4 && s.pt.every((id, k) => PART[id] && PART[id].sl === k) ? s.pt.map(Number) : preset(rk);
       return { n: cleanName(s.n), rk, pt };
     });
-    return { subs, sel: [0, 1, 2, 3].includes(+f.sel) ? +f.sel : 0 };
+    const op = Array.isArray(f.op) ? [...new Set(f.op.map(Number).filter(id => PT[id]))].sort((a, b) => a - b) : [];
+    return { subs, sel: [0, 1, 2, 3].includes(+f.sel) ? +f.sel : 0, op };
   }
   const SB = () => F.subs[F.sel];
-  const toSrv = () => ({ subs: F.subs.map(s => ({ n: s.n, rk: s.rk, pt: s.pt.slice() })), sel: F.sel });
+  const toSrv = all => { const o = { subs: F.subs.map(s => ({ n: s.n, rk: s.rk, pt: s.pt.slice() })), sel: F.sel }; if ((all || !opNo) && F.op && F.op.length) o.op = F.op.slice(); return o; };
   const ro = () => SM === 'fc' && !fcW; // 부대 잠수함 보기만
-  function saveLocal() { try { localStorage.setItem(FKEY, JSON.stringify(toSrv())); } catch (e) {} }
+  function saveLocal() { try { localStorage.setItem(FKEY, JSON.stringify(toSrv(true))); } catch (e) {} }
   function push() {
     const J = window.JamAuth;
     if (SM === 'fc') {
       if (!fcW || !J.fcsubSave) return;
       J.fcsubSave({ d: toSrv() }).then(r => { saveErr = ''; if (r && r.by) fcBy = r.by; badge(); })
-        .catch(e => { saveErr = e && e.status === 403 ? '보기만 가능 · 고친 건 저장 안 돼요' : '저장 실패 · 다시 고치면 또 보내요'; if (e && e.status === 403) fcW = false; badge(); });
+        .catch(e => { if (e && e.status === 400 && !opNo && F.op && F.op.length) { opNo = true; push(); return; } saveErr = e && e.status === 403 ? '보기만 가능 · 고친 건 저장 안 돼요' : '저장 실패 · 다시 고치면 또 보내요'; if (e && e.status === 403) fcW = false; badge(); });
     } else if (SM === 'user') {
       const s0 = F.subs[0], d = { v: 2, rk: s0.rk, xp: 0, pt: s0.pt.slice(), cy: 24, dep: 0, goal: 'lv', off: [] };
       if (!subNoF) d.f = toSrv();
       J.subSave({ d }).then(() => { saveErr = ''; badge(); }).catch(e => {
+        if (e && e.status === 400 && !opNo && F.op && F.op.length) { opNo = true; push(); return; } // 서버가 「가 본 지점」을 아직 모름
         if (e && e.status === 400 && !subNoF) { subNoF = true; push(); return; } // 계정 서버가 아직 예전 코드면 1번 칸만
         saveErr = '저장 실패 · 이 브라우저에는 남아 있어요'; badge();
       });
@@ -305,11 +308,11 @@
   const STAR = ['', '#8fb3d9', '#6fa0d8', '#4f86d0', '#3b66c4', '#7a4fd6'];
   function chart(r, hi) {
     const st = startOf(r.m), path = [st].concat(r.ids.map(id => PT[id]));
-    const xs = path.map(p => p.x), ys = path.map(p => p.y);
-    let x0 = Math.min(...xs) - 120, x1 = Math.max(...xs) + 120, y0 = Math.min(...ys) - 120, y1 = Math.max(...ys) + 120, w = x1 - x0, h = y1 - y0;
+    const box = D.pts.filter(p => p.m === r.m).concat([st]), xs = box.map(p => p.x), ys = box.map(p => p.y); // 해역 전체 기준 (항로마다 그림이 안 움직이게)
+    let x0 = Math.min(...xs) - 70, x1 = Math.max(...xs) + 70, y0 = Math.min(...ys) - 70, y1 = Math.max(...ys) + 70, w = x1 - x0, h = y1 - y0;
     if (w / h < 1.6) { const nw = h * 1.6; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / 1.6; y0 -= (nh - h) / 2; h = nh; }
-    const R = Math.max(12, w / 34), fs = R * 1.45;
-    let s = `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`;
+    const R = Math.max(10, w / 44), fs = R * 1.4;
+    let s = `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">`;
     D.pts.filter(p => p.m === r.m).forEach(p => { s += `<circle cx="${p.x}" cy="${p.y}" r="${R * .5}" fill="#fff" stroke="${STAR[p.st] || STAR[1]}" stroke-width="${R * .28}" opacity=".8"/>`; });
     s += `<polyline points="${path.map(p => p.x + ',' + p.y).join(' ')}" fill="none" stroke="#1a5fb0" stroke-width="${R * .42}" stroke-linecap="round" stroke-linejoin="round"/>`;
     const last = path[path.length - 1];
@@ -485,6 +488,15 @@
 /* 표 모양 */
 .jsb .t-sea .tr{grid-template-columns:40px minmax(150px,1.2fr) 150px 62px 66px 92px 78px minmax(0,2.2fr) 14px}
 .jsb .t-mo .tr{grid-template-columns:minmax(200px,1.5fr) 150px 92px 100px 108px 124px 14px}
+.jsb .unp{display:flex;align-items:center;gap:10px;margin:2px 0 14px}.jsb .unbar{flex:1;height:8px;border-radius:99px;background:#e6ebf4;overflow:hidden}.jsb .unbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#5aa7f0,#1f66b8);transition:width .5s ease}
+.jsb .unst{display:flex;flex-direction:column;gap:6px;margin:8px 0}.jsb .unst>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.jsb .unsea{flex-wrap:wrap;margin:0 0 10px}.jsb .unsea button small{margin-left:5px;opacity:.7;font-weight:700}.jsb .unsea button.ulk{opacity:.55}
+.jsb .ung{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
+.jsb .unc{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border:1px solid var(--line,#e3e6ef);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer;transition:background .2s,border-color .2s}
+.jsb .unc:hover:not(:disabled){border-color:#9cc6f2}.jsb .unc.on{background:rgba(31,102,184,.07);border-color:rgba(31,102,184,.35)}.jsb .unc.ulk{opacity:.62}.jsb .unc:disabled{cursor:default}
+.jsb .unc .ck{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;border:1.5px solid #9aa3b8;font-size:12px;font-weight:900;line-height:18px;color:#fff;transition:background .2s,border-color .2s}.jsb .unc.on .ck{background:#1f66b8;border-color:#1f66b8}
+.jsb .unc .ltr{flex:none;width:auto;min-width:24px;padding:0 5px}.jsb .unc{flex-wrap:wrap;row-gap:4px}.jsb .unc .nm{flex:1;min-width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.jsb .unc .rk{flex:none;font-size:11.5px;color:var(--sub,#777);font-variant-numeric:tabular-nums}
+.jsb .unc .muted{white-space:nowrap}.jsb .unact{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .jsb .t-lv .tr{grid-template-columns:minmax(200px,1.5fr) 150px 92px 96px 70px 128px 14px}
 .jsb .t-it .tr{grid-template-columns:minmax(220px,1.4fr) 150px 72px 108px minmax(0,1.2fr)}
 .jsb .t-pr .tr{grid-template-columns:40px minmax(190px,1.3fr) minmax(330px,2fr) 84px minmax(0,1.1fr)}.jsb .t-pr .c-no{text-align:center;font-weight:800;color:var(--sub)}.jsb .t-pr .c-sv{display:flex;flex-wrap:wrap;gap:5px;min-width:0}.jsb .sp{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:24px;padding:0.5px 9px 0;border-radius:999px;background:#eef0f6;color:#555a75;font-size:12px;font-weight:700;line-height:24px;white-space:nowrap;word-break:keep-all}.jsb .sp i{font-style:normal;font-weight:900;opacity:.6}.jsb .sp b{font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink)}.jsb .sp.t1{background:var(--okb);color:var(--okt)}.jsb .sp.t1 b{color:var(--okt)}.jsb .sp.me{box-shadow:inset 0 0 0 1.5px #7fb2ec}.jsb .svs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 12px}.jsb .svs .sv{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;grid-template-areas:'r n' 'r s';align-items:center;column-gap:10px;row-gap:3px;padding:10px 12px;border-radius:16px;background:#ffffffc0;border:1.5px solid var(--line);transition:border-color .2s,box-shadow .2s,background .2s}.jsb .svs .sv:hover{border-color:#b9c9ee}.jsb .svs .sv.on{border-color:var(--sea);background:#fff;box-shadow:0 6px 18px #2a7fd422}.jsb .svs .sv:focus-visible{outline:2px solid var(--pri);outline-offset:1px}.jsb .svs .rk{grid-area:r;font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding-top:0px;box-sizing:border-box;border-radius:50%;background:#eef0f6;color:#555a75;font-weight:900;font-size:14px;line-height:28px;padding-bottom:0}.jsb .svs .sv:first-child .rk{background:#ffe9a8;color:#8f6500}.jsb .svs b{grid-area:n;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:900;white-space:nowrap}.jsb .svs b+.pl{grid-area:n;justify-self:end}.jsb .svs small{grid-area:s;font-size:12px;color:var(--sub);white-space:nowrap}.jsb .svs small em{font-style:normal;font-weight:800;color:var(--ink)}@media(max-width:860px){.jsb .svs{grid-template-columns:repeat(3,minmax(0,1fr))}.jsb .t-pr .c-no{display:none}}@media(max-width:520px){.jsb .svs{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -594,6 +606,7 @@
 .jsb-host{background:radial-gradient(60% 50% at 0% 0%,#2a2347,transparent 70%),radial-gradient(50% 50% at 100% 10%,#1d2d3f,transparent 70%),#15141b!important}
 .jsb{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;--fld:#262331;--soft:#2c2939;--okb:#173a28;--okt:#6fd3a0;--warnb:#3d2419;--warn:#f08a5d;--gold:#3a3018;--goldt:#f0c95a;--hov:#2a2736}
 .jsb .gl,.jsb .sc{border-color:#34313f}
+.jsb .unbar{background:#2c2939}.jsb .unc.on{background:rgba(140,194,255,.1);border-color:rgba(140,194,255,.35)}.jsb .unc.on .ck{background:#4d8fd6;border-color:#4d8fd6}
 .jsb .seg{background:#1f1d2880;border-color:#34313f}.jsb .seg button{color:#c9c5d8}.jsb .seg button.on{color:#15141b}
 .jsb .sld{background:#eceaf3;box-shadow:none}
 .jsb .bt{background:#eceaf3;color:#15141b}.jsb .bt.gh{background:var(--fld);color:var(--ink)}
@@ -746,9 +759,65 @@
         <span class="c-r num" data-l="확률"><b>${rate(x.r)}</b></span><span class="c-r num">${once(x.r) ? `약 ${once(x.r)}번에 하나` : '—'}</span><span class="c-w"><div class="dch">${dropsOf(x.p.id).filter(e => e[0] !== cur.id).slice(0, 5).map(e => dchip(e)).join('') || '<span class="muted sm">—</span>'}</div></span></div></div>`).join('')}</div>`;
     return out;
   }
+
+  /* ---------- 🔓 해금 루트: 가 본 지점 체크 → 다음에 열리는 곳 · 뚫는 항로 ---------- */
+  // p.u = 먼저 다녀와야 이 지점이 열리는 지점 (해역 첫 지점은 앞 해역의 지점) · 없으면 처음부터 열림
+  const EXP = () => new Set(F.op || []);
+  const opened = (p, E) => !p.u || E.has(p.u);
+  const kids = id => D.pts.filter(p => p.u === id);
+  function setExp(id, on) {
+    const E = EXP();
+    if (on) { let p = PT[id]; while (p && !E.has(p.id)) { E.add(p.id); p = p.u ? PT[p.u] : null; } } // 앞 지점도 다녀온 것
+    else { const go = x => { E.delete(x); kids(x).forEach(k => { if (E.has(k.id)) go(k.id); }); }; go(id); } // 뒤에 열린 곳도 같이 뺌
+    F.op = [...E].sort((a, b) => a - b);
+  }
+  const seaOpen = (m, E) => D.pts.some(p => p.m === m && opened(p, E));
+  // 한 해역에서 다음 목표(열렸지만 안 가 본 곳)를 최대한 많이 도는 항로
+  function unRoute(m, st, E) {
+    const sb = SB(), front = D.pts.filter(p => p.m === m && opened(p, E) && !E.has(p.id));
+    const ok = front.filter(p => p.rk <= sb.rk), sc = p => 1 + kids(p.id).length * .2 + (kids(p.id).some(k => k.m !== p.m) ? 3 : 0);
+    const cand = ok.sort((a, b) => sc(b) - sc(a) || a.rk - b.rk).slice(0, 7);
+    let best = null; const n = cand.length;
+    for (let mask = 1; mask < (1 << n); mask++) {
+      const set = cand.filter((_, i) => mask & (1 << i)); if (set.length > 5) continue;
+      const o = bestOrder(set, st[2]); if (!o || o.rng > st[3]) continue;
+      const v = set.reduce((a, p) => a + sc(p), 0);
+      if (!best || v > best.v + 1e-9 || (Math.abs(v - best.v) < 1e-9 && o.sec < best.r.sec)) best = { v, r: { m, ids: o.ord.map(p => p.id), sec: o.sec, rng: o.rng, xp: o.xp, rk: o.rk } };
+    }
+    return { front, best };
+  }
+  function unHtml(st) {
+    const E = EXP(), sb = SB(), R = ro();
+    const seas = D.maps.map(m => { const P = D.pts.filter(p => p.m === m.id); return { m, P, n: P.filter(p => E.has(p.id)).length, open: seaOpen(m.id, E) }; });
+    let sea = U.unSea && seas.find(x => x.m.id === U.unSea && x.open) ? U.unSea : (seas.find(x => x.open && x.n < x.P.length) || seas[0]).m.id;
+    // 추천 항로 (해역마다 하나)
+    const rows = seas.filter(x => x.open).map(x => Object.assign(unRoute(x.m.id, st, E), { x })).filter(o => o.front.length);
+    const hi = new Set(rows.flatMap(o => o.front.map(p => p.id)));
+    const newSea = r => { const out = []; r.ids.forEach(id => kids(id).forEach(k => { if (k.m !== PT[id].m && !seaOpen(k.m, E)) out.push(mapKo(k.m)); })); return out; };
+    const opens = r => r.ids.reduce((a, id) => a + kids(id).filter(k => !E.has(k.id)).length, 0);
+    const good = rows.filter(o => o.best).sort((a, b) => b.best.v - a.best.v || a.best.r.sec - b.best.r.sec);
+    const stuck = rows.filter(o => !o.best).map(o => { const lo = o.front.reduce((a, p) => (!a || p.rk < a.rk ? p : a), null); return { o, lo }; });
+    const total = D.pts.length, done = E.size;
+    let out = `<p class="lead">가 본 지점을 체크하면 다음에 열리는 곳과 그곳을 한 번에 뚫는 항로를 알려줘요 · ${F.sel + 1}번 잠수함(R${sb.rk}) 기준 · 체크는 ${SM === 'fc' ? '부대에 같이' : SM === 'user' ? '내 계정에' : '이 브라우저에'} 저장돼요 ${chk(D.chk.unlock)}</p>`;
+    out += `<div class="unp"><div class="unbar"><i style="width:${(done / total * 100).toFixed(1)}%"></i></div><span class="pl sea">가 본 곳 ${done} / ${total}</span></div>`;
+    out += `<h3>다음에 뚫을 항로 <small>금색 = 아직 안 가 본 곳 · 한 번 다녀오면 다음 지점이 열려요</small></h3>`;
+    if (good.length) out += `<div class="tb t-lv t-un"><div class="tr th"><span>항로</span><span>내 잠수함</span><span class="brk"></span><span class="c-r">시간</span><span class="c-r">뚫는 곳</span><span class="c-r">새로 열림</span><span class="c-r">해역</span></div>${good.map(o => { const r = o.best.r, ns = newSea(r);
+        return rrow('u' + keyOf(r), `<span class="c-n">${routeName(r)}</span><span class="c-st">${reachHtml(r, st)}</span><i class="brk"></i><span class="c-r num" data-l="시간">${dur(r.sec)}</span><span class="c-r num" data-l="뚫는 곳">${r.ids.length}곳</span><span class="c-r num" data-l="새로 열림">${opens(r)}곳</span><span class="c-r" data-l="해역">${ns.length ? `<span class="pl gold">🗺️ ${esc(ns[0])}</span>` : `<span class="muted sm">—</span>`}</span>`, routeEx(r, hi), !okR(r, st)); }).join('')}</div>`;
+    else if (!stuck.length) out += `<div class="emp"><b>모든 지점을 다 가 봤어요 🎉</b>이제 「💰 길」이나 「⬆️ 레벨업」 항로를 돌면 돼요.</div>`;
+    if (stuck.length) out += `<div class="unst">${stuck.map(({ o, lo }) => `<div><span class="pl warn">🔒 ${esc(o.x.m.ko)}</span><span>다음 지점 <b>${esc(lo.c)} ${esc(lo.ko)}</b> 은 랭크 <b>R${lo.rk}</b> 부터 갈 수 있어요 · 지금 R${sb.rk}</span></div>`).join('')}</div>`;
+    // 해역별 체크
+    out += `<h3 class="sec">가 본 지점 체크 <small>체크하면 그 앞 지점도 같이 체크돼요</small></h3>`;
+    out += `<div class="seg sm unsea" role="tablist" aria-label="해역">${seas.map(x => `<button type="button" role="tab" data-a="unsea" data-v="${x.m.id}" aria-selected="${x.m.id === sea}" class="${x.m.id === sea ? 'on' : ''}${x.open ? '' : ' ulk'}"${x.open ? '' : ' title="앞 해역 마지막 쪽 지점을 다녀오면 열려요"'}>${x.open ? '' : '🔒 '}${esc(x.m.ko)}<small>${x.n}/${x.P.length}</small></button>`).join('')}</div>`;
+    const S = seas.find(x => x.m.id === sea);
+    out += `<div class="ung">${S.P.map(p => { const e = E.has(p.id), op = opened(p, E), pre = p.u && PT[p.u], ks = kids(p.id), ns = ks.filter(k => k.m !== p.m);
+      const why = e ? '<span class="pl ok">가 봄</span>' : op ? (p.rk <= sb.rk ? '<span class="pl gold">다음 목표</span>' : `<span class="pl warn">R${p.rk} 필요</span>`) : `<span class="muted sm">「${esc(pre.c)}」 다녀오면 열림</span>`;
+      return `<button type="button" class="unc${e ? ' on' : ''}${op ? '' : ' ulk'}" data-a="unp" data-v="${p.id}" aria-pressed="${e}"${R ? ' disabled' : ''}><span class="ck" aria-hidden="true">${e ? '✓' : ''}</span><span class="ltr">${esc(p.c)}</span><span class="nm" title="${esc(p.ko)}">${esc(p.ko)}</span><span class="rk">R${p.rk}</span>${why}${ns.length ? `<span class="pl sea">🗺️ ${esc(mapKo(ns[0].m))} 열림</span>` : ''}</button>`; }).join('')}</div>`;
+    if (!R) out += `<div class="unact"><button type="button" class="bt gh sm" data-a="unall" data-v="${sea}">이 해역 전부 가 봄</button><button type="button" class="bt gh sm" data-a="unnone" data-v="${sea}">이 해역 체크 지우기</button></div>`;
+    return out;
+  }
   function routeHtml(st) {
     if (!can('sub.route')) return `<div class="emp"><b>루트를 볼 권한이 없어요</b>관리자에게 「잠수함 · 루트 추천」 권한을 받아 주세요.</div>`;
-    const body = U.goal === 'lv' ? lvHtml(st) : U.goal === 'it' ? itHtml(st) : moHtml(st);
+    const body = U.goal === 'lv' ? lvHtml(st) : U.goal === 'it' ? itHtml(st) : U.goal === 'un' ? unHtml(st) : moHtml(st);
     return `<div class="opt"><div class="seg" role="tablist" aria-label="목적">${GOALS.map(g => `<button type="button" role="tab" data-a="goal" data-v="${g[0]}" data-f="goal-${g[0]}" aria-selected="${U.goal === g[0]}" class="${U.goal === g[0] ? 'on' : ''}"><span aria-hidden="true">${g[1]}</span>${g[2]}</button>`).join('')}</div></div>${body}`;
   }
   // 준비물 (예전 그대로 · 고른 잠수함 기준)
@@ -938,6 +1007,9 @@
       if (a === 'ed') { if (ro()) return; editI = i; render(); const n = root.querySelector(`[data-nm="${i}"]`); if (n) { n.focus(); n.select(); } return; }
       if (a === 'sea') return setU(() => { U.sea = +v; U.open = null; });
       if (a === 'goal') return setU(() => { U.goal = v; rOpen = null; }, true);
+      if (a === 'unsea') return setU(() => { U.unSea = +v; });
+      if (a === 'unp') { if (ro()) return; const id = +v; return setF(() => setExp(id, !EXP().has(id))); }
+      if (a === 'unall' || a === 'unnone') { if (ro()) return; const m = +v; return setF(() => { D.pts.filter(p => p.m === m).forEach(p => { if (a === 'unall') setExp(p.id, true); else if (EXP().has(p.id)) setExp(p.id, false); }); }); }
       if (a === 'cap') return setU(() => { U.cap = +v; });
       if (a === 'sort') return setU(() => { U.sort = v; });
       if (a === 'pc') { prMore = 60; return setU(() => { U.pc = v; U.psv = ''; }); }
