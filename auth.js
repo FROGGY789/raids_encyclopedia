@@ -701,7 +701,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       ['Garland Tools', 'https://garlandtools.org/', '채집 · 낚시 · 정제 데이터'],
       ['FFXIV Teamcraft', 'https://ffxivteamcraft.com/', '채집 데이터 · 먼바다 낚시 점수 가이드']]],
     ['⚔️ 공략 · 기믹', [
-      ['Console Games Wiki', 'https://ffxiv.consolegameswiki.com/', '레이드 · 토벌전 · 던전 기믹 · 보물지도 · 탐험수첩'],
+      ['Console Games Wiki', 'https://ffxiv.consolegameswiki.com/', '레이드 · 토벌전 · 던전 기믹 · 보물지도 · 탐험수첩 · S급 마물 사진'],
       ['Akurosia FFXIV Guide', 'https://ffxivguide.akurosia.org/', '기술 번호 · 장판 모양 · 시전 시간'],
       ['Gamer Escape', 'https://ffxiv.gamerescape.com/', '기믹 · 탐험수첩'],
       ['Final Fantasy Wiki', 'https://finalfantasy.fandom.com/', '보스 · 기술 설명'],
