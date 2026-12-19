@@ -121,12 +121,12 @@
 @property --p{syntax:'<percentage>';inherits:true;initial-value:0%}
 .jbk .pf{position:relative;isolation:isolate;overflow:hidden;transition:--p 1.1s cubic-bezier(.3,.7,.3,1)}
 .jbk .pf::before{content:'';position:absolute;left:-2px;right:-2px;bottom:0;height:calc(var(--p) * 1.12);z-index:-1;pointer-events:none;background:linear-gradient(0deg,#22c55e,#86efac);opacity:.55;
- -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 6px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 6px/100% 100% no-repeat;animation:jbkwv 2.4s linear infinite}
-.jbk .pf.on::before{opacity:.6}
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 5px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 5px/100% 100% no-repeat;animation:jbkwv 2.4s linear infinite}
+.jbk .pf.on::before{opacity:.6}.jbk .hkc.pf.on::before{opacity:1;background:linear-gradient(0deg,rgba(74,222,128,.42),rgba(74,222,128,.16))}.jbk .hkc.pf.on .n,.jbk .hkc.pf.on .t b{position:relative}
 .jbk .pf.wv::before{animation-duration:1s}
 .jbk .hck.pf{transition:--p .35s ease-out}.jbk .hck.pf::before{opacity:1;height:var(--p);background:var(--ok);-webkit-mask:none;mask:none;animation:none}
 .jbk .hck.pf svg{position:relative}
-@keyframes jbkwv{to{-webkit-mask-position:36px 0,0 6px;mask-position:36px 0,0 6px}}
+@keyframes jbkwv{to{-webkit-mask-position:36px 0,0 5px;mask-position:36px 0,0 5px}}
 @media(prefers-reduced-motion:reduce){.jbk .pf{transition:none}.jbk .pf::before{animation:none}}
 .jbk .hlh{display:flex;align-items:center;gap:10px;padding:10px 12px;white-space:nowrap}.jbk .hla{font-size:13px;font-weight:800;cursor:pointer}.jbk .hlh>b{margin-left:auto;font-size:13px;color:var(--sub)}
 

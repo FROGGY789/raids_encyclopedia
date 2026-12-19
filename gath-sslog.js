@@ -142,15 +142,18 @@
     return `<div class="sbx"><h4>확장팩별 진행</h4>${pr}</div>${G ? `<div class="sbx"><h4>내 탐험수첩 알람</h4>${al || '<p class="smt">카드의 🔔 를 누르면 다음에 볼 수 있을 때 알려 드려요.</p>'}</div>` : ''}
       <div class="sbx shl"><h4>알아 두면 좋아요</h4><p class="smt">시간·날씨 조건은 신생 탐험수첩에만 있어요(홍련 2곳은 시간만). 창천부터는 언제든 볼 수 있어요. 자리에 서서 정해진 감정표현을 하면 기록돼요.</p></div>`;
   }
+  const XCOL = { '-1': '#8b5cf6', '0': '#3b82f6', '1': '#0ea5e9', '2': '#ef4444', '3': '#a855f7', '4': '#10b981', '5': '#f59e0b' };
   function draw(anim) {
     if (!body) return;
     if (!D) { body.innerHTML = dErr ? `<div class="sem"><b>탐험수첩을 못 불러왔어요</b> ${esc(dErr.message)}</div>` : '<div class="sem">탐험수첩 불러오는 중…</div>'; return; }
     const now = Date.now(), seen = seenMap(), tot = D.E.filter(e => seen[e[0]]).length, G = GA();
-    const chips = [['-1', '전체'], ...EXP.map((t, i) => [String(i), t])].map(([k, t]) => `<button type="button" class="sfp${String(S.exp) === k ? ' son' : ''}" data-ssx="${k}">${t}<span class="sn">${k === '-1' ? D.E.length : D.E.filter(e => e[2] === +k).length}</span></button>`).join('');
+    const chips = [['-1', '전체'], ...EXP.map((t, i) => [String(i), t])].map(([k, t]) => { const L = k === '-1' ? D.E : D.E.filter(e => e[2] === +k), pc = L.length ? (L.filter(e => seen[e[0]]).length / L.length * 100).toFixed(1) : 0; return `<button type="button" class="sfp pf${String(S.exp) === k ? ' son' : ''}" data-pk="x${k}" style="--p:${pc}%;--c:${XCOL[k] || XCOL['-1']}" data-ssx="${k}">${t}<span class="sn">${k === '-1' ? D.E.length : D.E.filter(e => e[2] === +k).length}</span></button>`; }).join('');
+    const prevP = {}; body.querySelectorAll('[data-pk]').forEach(e => { prevP[e.dataset.pk] = e.style.getPropertyValue('--p'); });
     body.innerHTML = `<div class="shd"><h2>📘 탐험수첩 <small>${tot}/${D.E.length} 봤어요</small></h2><span class="ssp"></span>${G && G.syncHtml ? G.syncHtml() : ''}</div>
       <div class="sfl">${chips}<button type="button" class="sfp${S.und ? ' son' : ''}" data-ssu aria-pressed="${S.und}">안 본 곳만</button><input type="search" class="sq" data-ssq placeholder="이름 · 지역 · 감정표현" value="${esc(S.q)}"></div>
       <div class="sgr"><div class="smn">${timeline(now)}<div data-sslist>${list(now)}</div></div><aside class="ssd">${side(now)}</aside></div>`;
     if (S.open && C.wireMap) C.wireMap(body.querySelector('.sc.sop .map'));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) body.querySelectorAll('[data-pk]').forEach(e => { const o = prevP[e.dataset.pk], n = e.style.getPropertyValue('--p'); if (o == null || o === n) return; e.style.setProperty('--p', o); e.classList.add('wv'); requestAnimationFrame(() => requestAnimationFrame(() => { e.style.setProperty('--p', n); setTimeout(() => e.classList.remove('wv'), 1400); })); });
   }
   function drawList() { const el = body && body.querySelector('[data-sslist]'); if (!el) return draw(false); el.innerHTML = list(Date.now()); if (S.open && C.wireMap) C.wireMap(body.querySelector('.sc.sop .map')); }
   let lastMin = 0;
@@ -185,6 +188,13 @@
 .jss{--ok:#16a36a;--okb:#effaf4;--pri:#6d4fe0;--ac2:#efedff;--line:#e7e3f3}
 .jss .shd{display:flex;align-items:center;gap:10px;margin:2px 0 10px}.jss .shd h2{margin:0;font-size:19px;white-space:nowrap}.jss .shd h2 small{font-size:13px;color:var(--sub);font-weight:700;margin-left:6px}.jss .shd .ssp{flex:1}
 .jss .sfl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
+@property --p{syntax:'<percentage>';inherits:true;initial-value:0%}
+.jss .sfp.pf{position:relative;isolation:isolate;overflow:hidden;transition:--p 1.1s cubic-bezier(.3,.7,.3,1)}
+.jss .sfp.pf::before{content:'';position:absolute;left:-2px;right:-2px;bottom:0;height:calc(var(--p) * 1.12);z-index:-1;pointer-events:none;background:linear-gradient(0deg,var(--c),color-mix(in srgb,var(--c) 45%,#fff));opacity:.5;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 5px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 5px/100% 100% no-repeat;animation:jsswv 2.4s linear infinite}
+.jss .sfp.pf.wv::before{animation-duration:1s}
+@keyframes jsswv{to{-webkit-mask-position:36px 0,0 5px;mask-position:36px 0,0 5px}}
+@media(prefers-reduced-motion:reduce){.jss .sfp.pf{transition:none}.jss .sfp.pf::before{animation:none}}
 .jss .sfp{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;height:32px;padding:1px 13px 0;line-height:1;border-radius:999px;border:1px solid var(--line);background:#fff;color:inherit;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
 .jss .sfp.son{background:var(--ac2);border-color:#d6cffc;color:var(--pri)}.jss .sfp .sn{font-size:11px;color:var(--sub);font-weight:700}.jss .sfp.son .sn{color:var(--pri)}
 .jss .sq{height:32px;border-radius:999px;border:1px solid var(--line);padding:0 14px;font:inherit;font-size:13px;min-width:180px;flex:1;max-width:280px;background:#fff;color:inherit}
