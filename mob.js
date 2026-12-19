@@ -37,7 +37,7 @@
   const SRCH = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6d4fe0" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
 
   let host = null, root = null, body = null, tab = 'find', toastT = 0, bodyTab = '', fMode = '', flyT = 0, flyK = null;
-  const st = { q: '', kind: 'all', sel: 0, selZ: 0, lim: 120, zex: null, zid: 0, show: { A: true, B: true, S: false }, focus: 0, pick: 0, sex: -1, fex: -1, fz: 0, fsel: 0, ftags: new Set() };
+  const st = { q: '', kind: 'all', sel: 0, selZ: 0, lim: 120, zex: null, zid: 0, show: { A: true, B: true, S: false }, focus: 0, pick: 0, sex: -1, fex: -1, fz: 0, fsel: 0, ftags: new Set(), fnoev: true };
   let ZS = null, ZM = {}, IDX = null, FN = null, SR = null, FM = null;
   const PR = {}, ZF = {}, FF = {};
 
@@ -274,7 +274,7 @@
 .jmb .fl .fr{grid-template-columns:minmax(0,1fr);padding:10px 12px}
 .jmb .fl .fr>.fno{display:none}
 .jmb .fl .fmt .fno{display:inline-flex!important;width:22px;height:22px;font-size:10.5px;margin:0}
-.jmb .fdt{padding:2px 12px 12px}
+.jmb .fdi,.jmb .fw.op .fdi{padding-left:12px;padding-right:12px}
 .jmb .fl .nm{font-size:13.5px}
 .jmb .szh .chip{margin-left:0}
 }
@@ -288,8 +288,8 @@
 .jmb .fst{color:#e0a100;margin-right:3px}
 .jmb .fl .fw+.fw .fr{border-top:1px solid var(--line)}
 .jmb .fl .fw+.fw .fr.sel,.jmb .fl .fw.op .fr{border-top-color:var(--line)}
-.jmb .fdt{display:none;flex-direction:column;gap:9px;padding:2px 14px 14px 54px;background:var(--sel);box-shadow:inset 3px 0 0 var(--pri)}
-.jmb .fw.op .fdt{display:flex}
+.jmb .fdt{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .28s ease,opacity .22s ease;background:var(--sel);box-shadow:inset 3px 0 0 var(--pri)}.jmb .fdi{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:9px;padding:0 14px 0 54px;transition:padding .28s ease}.jmb .fw.op .fdi{padding:2px 14px 14px 54px}@media(prefers-reduced-motion:reduce){.jmb .fdt,.jmb .fdi{transition:none}}
+.jmb .fw.op .fdt{grid-template-rows:1fr;opacity:1}
 .jmb .fdr b{display:block;font-size:11.5px;font-weight:800;color:var(--sub);white-space:nowrap;margin-bottom:3px}
 .jmb .fdr p{margin:0;font-size:12.5px;line-height:19px;word-break:keep-all}
 .jmb .fchn{margin:0;padding-left:20px;font-size:12.5px;line-height:22px;word-break:keep-all}
@@ -454,6 +454,7 @@
     if ((b = g('[data-sex]'))) { st.sex = +b.dataset.sex; sView(); return; }
     if ((b = g('[data-sgo]'))) { const zid = +b.dataset.sgo, z = ZM[zid]; if (!z) return; if (!tabOk('ab')) { toast('A·B급 화면을 볼 권한이 없어요'); return; } st.show = { A: false, B: false, S: true }; openZone(zid, 0); return; }
     // 돌발
+    if ((b = g('[data-fnoev]'))) { st.fnoev = !st.fnoev; fList(); return; }
     if ((b = g('[data-ftag]'))) { const k = b.dataset.ftag; if (!k) st.ftags.clear(); else if (st.ftags.has(k)) st.ftags.delete(k); else st.ftags.add(k); fList(); return; }
     if ((b = g('[data-fach]'))) { achToggle(+b.dataset.fach); return; }
     if ((b = g('[data-fex]'))) { st.fex = +b.dataset.fex; st.fz = 0; st.fsel = 0; fView(); return; }
@@ -724,12 +725,16 @@
   const fExt = f => (Array.isArray(f) && f[7] && typeof f[7] === 'object' ? f[7] : {});
   function fMeta(f) {
     const e = fExt(f), m = (FM && FM.f[f[0]]) || {};
-    return { t: m.t || (Array.isArray(e.tags) ? e.tags : []), s: !!(m.s || e.star), c: m.c || e.cond || '', ch: m.ch || (Array.isArray(e.chain) && e.chain.length ? e.chain : null), a: m.a || e.ach || 0, r: m.r || '', n: m.n || '', u: !!m.u };
+    const t0 = m.t || (Array.isArray(e.tags) ? e.tags : []), nt = m.n || '';
+    // 고대무기는 황도십이문서(아니무스) 과제 돌발만 남김 · 아트마 등 다른 단계 태그는 뺌
+    const bk = /황도 12문서: [^」]+/.exec(m.r || ''), r = bk ? bk[0].replace('황도 12문서', '황도십이문서') : '';
+    const t = t0.filter(x => x !== '고대무기'); if (bk) t.push('황도십이문서');
+    [['꼬마 친구', /꼬마 친구/], ['탈것', /탈것/], ['칭호', /칭호/], ['카드', /카드 「/], ['오케스트리온', /오케스트리온/], ['초코보 갑주', /초코보 갑주/]].forEach(([k, re]) => { if (re.test(nt) && !t.includes(k)) t.push(k); });
+    return { t, s: !!(m.s || e.star), c: m.c || e.cond || '', ch: m.ch || (Array.isArray(e.chain) && e.chain.length ? e.chain : null), a: m.a || e.ach || 0, r, n: m.n || '', u: !!m.u };
   }
-  const FTAG = ['특돌', '업적', '연결', '고대무기', '보상', '이벤트', '퀘스트'];
-  const TGC = { '특돌': 'red', '업적': 'org', '연결': 'blue', '고대무기': 'pur', '보상': 'ok' };
-  // 「고대무기 · 조디악 웨폰 아트마 단계 (처녀자리의 아트마)」 → 「고대무기 · 처녀자리의 아트마」
-  const relicTag = r => { const m = /\(([^)]+)\)/.exec(r); return '고대무기 · ' + (m ? m[1].replace(/[「」]/g, '').replace(/ 과제 돌발$/, '') : r.replace(/^고대무기 · /, '')); };
+  const FTAG = ['특돌', '업적', '칭호', '탈것', '꼬마 친구', '카드', '오케스트리온', '초코보 갑주', '연결', '황도십이문서', '보상', '퀘스트'];
+  const TGC = { '특돌': 'red', '업적': 'org', '칭호': 'org', '탈것': 'ok', '꼬마 친구': 'ok', '카드': 'ok', '오케스트리온': 'ok', '초코보 갑주': 'ok', '연결': 'blue', '황도십이문서': 'pur', '보상': 'ok' };
+
   const fName = c => { for (const k in FF) { const r = FF[k].find(q => q[0] === c); if (r) return r[1]; } return (FM && FM.nm[c]) || `#${c}`; };
   // 업적 달성 표시: 업적 백과와 같은 칸(jamkeon.ach · 바꾼 때 jamkeon.ach.t) → 업적 백과를 열면 계정에도 같이 올라감 (권한 ach · 계정은 ach.sync)
   const ACK = 'jamkeon.ach', ACKT = 'jamkeon.ach.t';
@@ -749,25 +754,25 @@
     if (m.c) out.push(`<div class="fdr"><b>소환 조건</b><p>${esc(m.c)}</p></div>`);
     if (m.ch) out.push(`<div class="fdr"><b>연결 순서</b><ol class="fchn">${m.ch.map(x => `<li>${(Array.isArray(x) ? x : [x]).map(it).join('<em>또는</em>')}</li>`).join('')}</ol></div>`);
     if (m.n) out.push(`<div class="fdr"><b>보상 · 알림</b><p>${esc(m.n)}</p></div>`);
-    if (m.r) out.push(`<div class="fdr"><b>고대무기</b><p>${esc(m.r.replace(/^고대무기 · /, ''))}</p></div>`);
+    if (m.r) out.push(`<div class="fdr"><b>고대무기</b><p>조디악 웨폰 「${esc(m.r)}」 과제 돌발</p></div>`);
     if (m.a) { const an = (FM && FM.an[m.a]) || '돌발 업적', on = achSet().has(m.a); out.push(`<div class="fdr"><b>업적</b>${achOk() ? `<div class="fac"><button type="button" class="fck" data-fach="${m.a}" aria-pressed="${on}">${on ? '✓ 달성' : '달성 표시'}</button><span class="fan">「${esc(an)}」</span></div><small class="fsv">${achSv()}</small>` : `<p>「${esc(an)}」</p>`}</div>`); }
-    if (m.u) out.push('<div class="fdr"><p class="fsv">확인 중 · 자료가 하나뿐이라 게임에서 다를 수 있어요.</p></div>');
-    if (!out.length) out.push('<div class="fdr"><p class="fsv">덧붙일 정보가 아직 없어요.</p></div>');
-    return `<div class="fdt">${out.join('')}</div>`;
+    if (!out.length) return '';
+    return `<div class="fdt"><div class="fdi">${out.join('')}</div></div>`;
   }
   function fRowHTML(f, n) {
     const [id, ko, lv, t, x, y, d] = f, T = FT[t] || ['돌발', '#888'], m = fMeta(f), op = st.fsel === id;
-    const tg = m.t.map(g => g === '고대무기' && m.r ? `<span class="pill pur">${esc(relicTag(m.r))}</span>` : `<span class="pill ${TGC[g] || 'gray'}">${esc(g)}</span>`).join('') + (m.u ? '<span class="vf">확인 중</span>' : '');
+    const tg = m.t.map(g => `<span class="pill ${TGC[g] || 'gray'}">${esc(g)}</span>`).join('') + (m.u ? '<span class="vf">확인 중</span>' : '');
     return `<div class="fw${op ? ' op' : ''}"><button type="button" class="fr${op ? ' sel' : ''}" data-fsel="${id}" style="--fc:${T[1]}" aria-pressed="${op}" aria-expanded="${op}"><span class="fno">${n}</span><span class="fmn"><span class="nm" title="${esc(ko)}">${m.s ? '<span class="fst" aria-label="특별 돌발">★</span>' : ''}${esc(ko)}</span>
       <span class="fmt"><span class="fno">${n}</span><span class="pill gray">Lv${lv}</span><span class="pill ft">${T[0]}</span>${tg}<span class="fxy">X ${fmtC(x)} · Y ${fmtC(y)}</span></span>${d ? `<span class="fds">${esc(d)}</span>` : ''}</span></button>${fDetail(f, m)}</div>`;
   }
   // 태그로 거르기(여럿 고르기 · 하나라도 맞으면 보임) → 목록 + 지도
-  const fShown = () => (FF[st.fz] || []).map((f, i) => [f, i + 1]).filter(([f]) => !st.ftags.size || fMeta(f).t.some(t => st.ftags.has(t)));
+  const fShown = () => (FF[st.fz] || []).map((f, i) => [f, i + 1]).filter(([f]) => { const t = fMeta(f).t; return !(st.fnoev && t.includes('이벤트')) && (!st.ftags.size || t.some(x => st.ftags.has(x))); });
   function fList() {
     const L = FF[st.fz] || [], tg = body && body.querySelector('[data-ftg]'), fl = body && body.querySelector('[data-fl]'); if (!tg || !fl) return;
-    const cnt = {}; L.forEach(f => fMeta(f).t.forEach(t => { cnt[t] = (cnt[t] || 0) + 1; }));
+    const cnt = {}; let ev = 0; L.forEach(f => { const t = fMeta(f).t; if (t.includes('이벤트')) { ev++; if (st.fnoev) return; } t.forEach(x => { cnt[x] = (cnt[x] || 0) + 1; }); });
     const tags = FTAG.filter(t => cnt[t]);
-    tg.innerHTML = tags.length ? `<div class="chips ftg" role="group" aria-label="돌발 종류로 거르기">${tags.map(t => { const on = st.ftags.has(t); return `<button type="button" class="chip ftc${on ? ' on' : ''}" data-ftag="${t}" aria-pressed="${on}">${t} <b>${cnt[t]}</b></button>`; }).join('')}${st.ftags.size ? '<button type="button" class="chip" data-ftag="">거르기 지우기</button>' : ''}</div>` : '';
+    const evSw = ev ? `<button type="button" class="sw fev" role="switch" data-fnoev aria-checked="${st.fnoev}"><i aria-hidden="true"></i><span>이벤트 돌발 빼기</span><b>${ev}</b></button>` : '';
+    tg.innerHTML = (evSw ? `<div class="sws" style="margin:0 0 8px">${evSw}</div>` : '') + (tags.length ? `<div class="chips ftg" role="group" aria-label="돌발 종류로 거르기">${tags.map(t => { const on = st.ftags.has(t); return `<button type="button" class="chip ftc${on ? ' on' : ''}" data-ftag="${t}" aria-pressed="${on}">${t} <b>${cnt[t]}</b></button>`; }).join('')}${st.ftags.size ? '<button type="button" class="chip" data-ftag="">거르기 지우기</button>' : ''}</div>` : '');
     const S = fShown();
     if (st.fsel && !S.some(([f]) => f[0] === st.fsel)) st.fsel = 0;
     fl.innerHTML = S.length ? S.map(([f, n]) => fRowHTML(f, n)).join('') : '<div class="ph">고른 종류의 돌발이 이 지역에는 없어요</div>';
