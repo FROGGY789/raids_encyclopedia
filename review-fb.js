@@ -3,7 +3,7 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 20; // 20: 큰 공격마다 파티 경감을 깐 사람(by) · // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
+  const FB_KEY = 'jamkeon.fb.d1', DV = 21; // 20: 큰 공격마다 파티 경감을 깐 사람(by) · // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
   let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
   // 판 요약 저장: 브라우저 저장소(localStorage)는 5MB라 13판쯤 담으면 꽉 차서 저장이 조용히 실패 → 들어갈 때마다 다시 계산했음
   //   → IndexedDB(용량 넉넉)에 저장 · 처음 한 번 예전 localStorage 것도 옮겨 담음 · IndexedDB를 못 쓰는 브라우저만 예전 방식
@@ -52,9 +52,10 @@
 .jf .fbtrend b{font-size:14px}.jf .fbtrend ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.7}
 .jf .fbprog{font-weight:800;color:#6b6480}
 .jf .stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
-.jf .stc{position:relative;border-radius:26px;background:#fff;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88;overflow:hidden;display:flex;flex-direction:column}
+.jf .stc{position:relative;border-radius:26px;background:#fff;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88;overflow:visible;display:flex;flex-direction:column}
+.stc:hover,.stc:focus-within{z-index:5}
 .jf .stc .sth{position:relative;display:flex;align-items:center;gap:14px;padding:18px 18px 16px 20px;border-bottom:1px solid #00000008}
-.jf .stc .sth::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,var(--c1),var(--c2));opacity:.16;pointer-events:none}
+.jf .stc .sth::before{content:"";position:absolute;inset:0;border-radius:25px 25px 0 0;background:linear-gradient(120deg,var(--c1),var(--c2));opacity:.16;pointer-events:none}
 .jf .stc .stn{position:relative;flex:1;min-width:0}
 .jf .stc .st{position:relative;flex:none;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:900;font-size:11.5px;line-height:1.15;color:#fff;background:radial-gradient(circle at 35% 30%,#ffffff55,transparent 45%),linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 10px 22px -10px var(--c2),inset 0 0 0 4px #ffffff55;transform:rotate(-10deg)}
 .jf .stc .st span{font-size:22px;display:block;line-height:1;margin-bottom:2px}
@@ -306,7 +307,8 @@
     const DK = new Map(); D.forEach(d => (d.deaths || []).forEach(x => { if (!x.sk || /^(이름 없는 기술|unknown|공격|attack)/i.test(x.sk)) return; const g = DK.get(x.sk) || DK.set(x.sk, { n: x.sk, tot: 0, who: {} }).get(x.sk); g.tot++; g.who[x.name] = 1; }));
     mem.forEach(m => {
       const C = [];
-      { let tot = 0, mine = 0; const sk = {}; m.rows.forEach(r => (RW[r.i] || []).forEach(b => { tot++; const my = (b.by || []).filter(x => x[0] === m.name); if (my.length) { mine++; my.forEach(x => { sk[x[1]] = (sk[x[1]] || 0) + 1; }); } }));
+      { let tot = 0, mine = 0; const sk = {}, gid = {}; m.rows.forEach(r => (RW[r.i] || []).forEach(b => { tot++; const my = (b.by || []).filter(x => x[0] === m.name); if (my.length) { mine++; my.forEach(x => { sk[x[1]] = (sk[x[1]] || 0) + 1; if (x[2] && !gid[x[1]]) gid[x[1]] = x[2]; }); } }));
+        m.skG = gid;
         m.pmN = mine; m.pmT = tot; m.pmSk = Object.entries(sk).sort((a, b) => b[1] - a[1]).map(x => x[0]); }
       const add = (w, ic, t, cat, ns) => C.push({ w, ic, t, cat, ns }); // ns: 점수 숫자를 뺀 글 (점수를 못 보는 공대원 화면용)
       if (m.alive === m.tr) add(10, '🪶', `${m.tr}트 내내 한 번도 안 쓰러짐 — 파티가 기댈 수 있는 기둥`, 1);
@@ -515,12 +517,27 @@
   const seeSc = name => !(window.JamAuth && window.JamAuth.active) || window.JamAuth.seeScore(name);
   const praiseOf = m => seeSc(m.name) ? (m.praise || []) : (m.praise || []).map(c => Object.assign({}, c, { t: c.ns || c.t }));
   const memMeta = m => `${m.tr}트 함께${seeSc(m.name) ? ` · 평균 ${Math.round(m.avg)}점` : ''}`;
-  function stickers(A, api) {
+  // 칭찬 속 「기술 이름」: 보스 기술 = 공략 카드 설명 · 내 기술(경감) = 게임 설명문 → 밑줄 + 말풍선
+  const descTx = v => String(v || '').replace(/<[^>]+>/g, ' ').replace(/F201F[0-9A-F](?:F201F[0-9A-F])?/g, '').replace(/0101(?=[을를이가와과의에은는로,.\s:)]|$)/g, '').replace(/\d{6,}(?=\s?(?:초|%|m|분))/g, m => m.slice(-2)).replace(/\s+/g, ' ').trim();
+  function skDesc(n, gid) {
+    if (gid) { if (!window.JAM_DESC_A && !document.querySelector('script[data-kodesc]')) { const sc = document.createElement('script'); sc.src = './ko-desc.js?v=20261207a'; sc.dataset.kodesc = '1'; sc.onload = () => { document.querySelectorAll('[data-skg]').forEach(x => { const t = skDesc(x.dataset.skn, x.dataset.skg); if (t) { x.setAttribute('data-tip', t); x.classList.add('fbtip'); } }); }; document.head.appendChild(sc); }
+      const D = gid[0] === 's' ? window.JAM_DESC_S : window.JAM_DESC_A, v = D && D[gid.slice(1)];
+      if (v) { let t = descTx(v).split(/(?<=[.。])\s/).slice(0, 2).join(' '); return t.length > 110 ? t.slice(0, 110) + '…' : t; } return ''; }
+    return '';
+  }
+  function tipAll(t, zone, m) {
+    return t.replace(/「([^」<]+)」/g, (all, n) => { const ci = cardInfo(zone, n), gid = m && m.skG && m.skG[n];
+      if (ci && ci.tip) return `「<span class="fbtip" tabindex="0" data-tip="${esc(ci.tip)}">${n}</span>」`;
+      const md = ((window.JAM_MECH_DB || {})[zone] || {})[n]; if (md && md[2]) { const t = String(md[2]).split(/(?<=[.다요음함])\s/)[0]; return `「<span class="fbtip" tabindex="0" data-tip="${esc(t.length > 110 ? t.slice(0, 110) + '…' : t)}">${n}</span>」`; }
+      if (gid) { const d = skDesc(n, gid); return `「<span class="${d ? 'fbtip' : ''}" tabindex="0" data-skn="${esc(n)}" data-skg="${gid}"${d ? ` data-tip="${esc(d)}"` : ''}>${n}</span>」`; }
+      return all; });
+  }
+  function stickers(A, api, zone) {
     if (!A.mem.length) return '<p class="empty">함께한 멤버 기록이 부족해요.</p>';
     return `<div class="stk">${A.mem.map(m => { const st = m.stamp, PR = praiseOf(m), p0 = PR[0];
       return `<div class="stc" style="--c1:${st[2]};--c2:${st[3]}"><div class="sth"><div class="stn"><h4>${api.jobTag(m.jc)}${esc(m.name)}</h4><div class="meta">${memMeta(m)}</div></div><div class="st"><div><span>${st[1]}</span>${st[0]}</div></div></div>
-        <div class="stb">${awH(A, m.name)}${p0 ? `<p class="hl"><i>${p0.ic}</i><span>${hd(p0.t)}</span></p>` : ''}
-        <ul>${PR.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div></div>`; }).join('')}</div>`;
+        <div class="stb">${awH(A, m.name)}${p0 ? `<p class="hl"><i>${p0.ic}</i><span>${tipAll(hd(p0.t), zone, m)}</span></p>` : ''}
+        <ul>${PR.slice(1).map(c => `<li><i>${c.ic}</i><span>${tipAll(hi(c.t), zone, m)}</span></li>`).join('')}</ul></div></div>`; }).join('')}</div>`;
   }
   /* ---------- 그 장면 리플레이: 문제 기믹이 나온 트라이를 그 몇 초 전부터 자동 재생 ---------- */
   const rpBtn = (x, big) => x.rp ? `<button type="button" class="fbrpb${big ? ' big' : ''}" data-fr="${esc(x.rp.id)}" data-ft="${x.rp.t}" data-ab="${esc(x.nl || '')}">▶ ${x.rp.n ? x.rp.n + '트 ' : ''}${mmT(x.rp.t)} 장면 보기</button>` : '';
@@ -674,7 +691,7 @@
     if (!S.fb || !S.fb.done) { load(S, api); return `<section><h3>🏫 파티 피드백</h3><p class="fbprog">릴 트라이 불러오는 중…</p><p class="meta">같은 날 연달아 한 트라이를 전부 모아서 분석해요. 트라이당 몇 초.</p></section>`; }
     const A = S.fb.A;
     if (!A.N) return '<section><h3>🏫 파티 피드백</h3><p class="err">트라이 기록을 못 읽었어요.</p></section>';
-    return headHtml(S, api, A) + (S.tab === 'fbn' ? notes(S, A, api) : `<section><h3>🌟 칭찬스티커 · 🏆 어워드 <small>멤버마다 이 릴에서 제일 빛났던 점 + 받은 상</small></h3>${stickers(A, api)}</section>`);
+    return headHtml(S, api, A) + (S.tab === 'fbn' ? notes(S, A, api) : `<section><h3>🌟 칭찬스티커 · 🏆 어워드 <small>멤버마다 이 릴에서 제일 빛났던 점 + 받은 상</small></h3>${stickers(A, api, api.zoneOf(S))}</section>`);
   }
   function bind(S, api) { if (S.el) { inBind(S.el, S, api); g3dBind(S.el, api.zoneOf(S)); } }
 
@@ -691,7 +708,7 @@
     const MS = A.mem.slice(); for (let i = MS.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [MS[i], MS[j]] = [MS[j], MS[i]]; }
     MS.forEach(m => { const st = m.stamp, PR = praiseOf(m), p0 = PR[0];
       out.push(`<div class="kk">칭찬스티커 · ${m.tr}트 함께</div><h2><span class="nmw"><span class="job jbh" data-j="${esc(m.job)}" data-bg="${api.ROLE_C[m.role] || '#888'}">？</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></span></h2>
-        <div class="stkl"><div>${awH(A, m.name, 1)}${p0 ? `<div class="hlp"><i>${p0.ic}</i><span>${hd(p0.t)}</span></div>` : ''}<ul>${PR.slice(1).map(c => `<li><i>${c.ic}</i><span>${hi(c.t)}</span></li>`).join('')}</ul></div>
+        <div class="stkl"><div>${awH(A, m.name, 1)}${p0 ? `<div class="hlp"><i>${p0.ic}</i><span>${tipAll(hd(p0.t), api.zoneOf(S), m)}</span></div>` : ''}<ul>${PR.slice(1).map(c => `<li><i>${c.ic}</i><span>${tipAll(hi(c.t), api.zoneOf(S), m)}</span></li>`).join('')}</ul></div>
         <div class="bigst hide" style="--c1:${st[2]};--c2:${st[3]}"><div><span>${st[1]}</span>${st[0]}</div></div></div>`); });
     out.push(`<div class="kk" style="margin-top:auto">PART 2</div><h1 style="margin-bottom:auto">📝 오답노트<div class="sub">파티 전체가 같이 고칠 것 · 클리어에 가장 방해되는 것부터</div></h1>`);
     const ZN = api.zoneOf(S);
