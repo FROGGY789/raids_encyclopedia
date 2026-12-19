@@ -40,10 +40,10 @@ const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의
       Dp.er.forEach(r => { const sh = P.fanW(r[1], r[0], P.shapeOf(r[1], helper(r[2]), !!r[6], r[8])); if (!sh || sh.k === 'none') return;
         // 다시보기 atSpots 와 같은 규칙
         const T = r.T && r.T.length ? r.T : r[6] ? [r[6]] : [];
-        if (sh.k !== 'tgt' && !sh.at) { shapes.push({ t: r[0], n: r[1], sh, x: r[3], y: r[4], h: r[5] }); return; }
-        const out = []; T.forEach(id => { const q = pAt(id, r[0]); if (!q) return; if (sh.at && !P.farHit(r[1], sh.r) && Math.hypot(q[1] - r[3], q[2] - r[4]) <= sh.r) { if (!out.some(o => o.c)) out.push({ x: r[3], y: r[4], c: 1 }); return; }
+        if (sh.k !== 'tgt' && !sh.at) { shapes.push({ t: r[0], n: r[1], sh, x: r[3], y: r[4], h: r[5], hid: r._dbH }); return; }
+        const out = []; T.forEach(id => { const q = pAt(id, r[0]); if (!q) return; if (sh.at && !sh.atOnly && !P.farHit(r[1], sh.r) && Math.hypot(q[1] - r[3], q[2] - r[4]) <= sh.r) { if (!out.some(o => o.c)) out.push({ x: r[3], y: r[4], c: 1 }); return; }
           if (out.some(o => Math.hypot(o.x - q[1], o.y - q[2]) < (sh.r || 2) * 0.8)) return; out.push({ x: q[1], y: q[2] }); });
-        if (!out.length) out.push({ x: r[3], y: r[4] });
+        if (!out.length && !sh.atOnly) out.push({ x: r[3], y: r[4] });
         out.forEach(o => shapes.push({ t: r[0], n: r[1], sh, x: o.x, y: o.y, h: r[5] })); });
       const inside = (S, px, py, pad) => { const dx = px - S.x, dy = py - S.y, sh = S.sh, fx = Math.sin(S.h), fy = Math.cos(S.h);
         const along = dx * fx + dy * fy, side = -dx * fy + dy * fx, d = Math.hypot(dx, dy);
@@ -73,7 +73,7 @@ const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의
       shapes.forEach(S => { if (S.sh.one) return; const g = S.n + '@' + Math.round(S.t / 1600); if (seenG.has(g)) return; seenG.add(g);
         const grp = shapes.filter(T => T.n === S.n && Math.abs(T.t - S.t) <= 1600), hitIds = new Set(raw.filter(r => r[1] === S.n && Math.abs(r[0] - S.t) <= 2500).map(r => String(r[6])));
         // 차례로 터지는 장판(바위 폭탄 등)은 각 장판이 터지는 그 순간의 자리로 따진다
-        PLid.forEach(id => { if (hitIds.has(id) || deadAt(id, S.t)) return;
+        PLid.forEach(id => { if (hitIds.has(id) || deadAt(id, S.t) || grp.some(T => T.hid === id)) return; // 디버프 받은 본인은 자기 몸 장판에 안 맞음
           if (grp.some(T => { const q = pNear(id, T.t); return q && q[4] !== 0 && inside(T, q[1], q[2], -0.5); })) { const x = rec(S.n); x.falseIn++; if (x.ex.length < 3) x.ex.push(['falseIn', S.t]); } }); });
       return o;
     }, s);

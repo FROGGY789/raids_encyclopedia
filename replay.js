@@ -242,6 +242,11 @@
     try { if (window.JamActFight && window.JamActFight.clean) window.JamActFight.clean(sum); } catch (e) { } // 요정·힐러 기술은 사망 원인·피격에서 뺌
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
     if (!PL.length) return null;
+    // 모양표에 dbf 가 있는 기술(열풍처럼 디버프 받은 사람 몸에서 터지는 것): 도우미 위치가 늦게 찍히므로 그 시각 디버프 가진 사람 자리로 옮김
+    try { const RZ = window.JAM_RSHAPE && sum.zone && window.JAM_RSHAPE[sum.zone.name];
+      if (RZ) { const holder = (dn, t, x, y) => { let best = null, bd = 1e9; for (const p of PL) for (const d of (p.dbf || [])) if (d.n === dn && (d.b || []).some(q => q[0] - 500 <= t && t <= q[1] + 1500)) { const q = at(pos[p.id], t), dd = q && x != null ? Math.hypot(q[1] - x, q[2] - y) : 0; if (dd < bd) { bd = dd; best = p; } } return best; }; // 둘이 같이 받았으면 도우미 자리에서 가까운 사람
+        (sum.er || []).forEach(r => { const sh = RZ[r[1]]; if (!sh || !sh.dbf || r._db) return; const h = holder(sh.dbf, r[0], r[3], r[4]); if (!h) return; const q = at(pos[h.id], r[0]); if (q) { r[3] = q[1]; r[4] = q[2]; r._db = 1; r._dbH = String(h.id); } });
+        (sum.ec || []).forEach(c => { const sh = RZ[c[1]]; if (!sh || !sh.dbf || c._db) return; const h = holder(sh.dbf, c[0] + (c[3] || 0), c[4], c[5]); if (!h) return; c[7] = c[7] || h.id; c._db = 1; }); } } catch (e) {}
     // 바위폭탄처럼 아무도 안 때린 쫄은 적 목록에 빠져 있음 → 폭발·착지 기술을 쓴 대상이면 폭탄으로 채워 넣음
     const en0 = (sum.enemies || []).slice(), have = new Set(en0.map(e => String(e.id))), bombNm = (en0.find(e => /폭탄|bomb/i.test(e.name || '')) || {}).name || '폭탄';
     if (en0.some(e => /폭탄|bomb/i.test(e.name || ''))) [...(sum.ec || []), ...(sum.er || [])].forEach(c => { const id = String(c[2]); if (!have.has(id) && pos[id] && /폭발|충격|burst|impact/i.test(c[1] || '')) { have.add(id); en0.push({ id, name: bombNm, boss: false, max: 0 }); } });
@@ -279,7 +284,7 @@
     const notPet = c => !(PET.test(String(c[1] || '').trim()) && !enIds.has(String(c[2])));
     let ecS = (sum.ec || []).filter(notPet), erS = (sum.er || []).filter(notPet);
     buildHitR(erS, sum.pos || {});
-    { const lk = {}, out = []; erS.forEach(r => { const k = r[2] + '|' + (r[8] || r[1]), o = lk[k]; if (o && r[0] - o[0] < 1500) { if (r[6] && !o.T.includes(r[6])) o.T.push(r[6]); return; } const c = r.slice(); c.T = r[6] ? [r[6]] : []; lk[k] = c; out.push(c); }); out._syn = erS._syn; erS = out; } // 해석기 12-10·2 부터 er 은 대상마다 한 줄 — 화면은 시전자·기술당 1.5초에 한 번 (맞은 사람 목록은 T 에)
+    { const lk = {}, out = []; erS.forEach(r => { const k = r[2] + '|' + (r[8] || r[1]), o = lk[k]; if (o && r[0] - o[0] < 1500) { if (r[6] && !o.T.includes(r[6])) o.T.push(r[6]); return; } const c = r.slice(); c.T = r[6] ? [r[6]] : []; if (r._dbH) c._dbH = r._dbH; lk[k] = c; out.push(c); }); out._syn = erS._syn; erS = out; } // 해석기 12-10·2 부터 er 은 대상마다 한 줄 — 화면은 시전자·기술당 1.5초에 한 번 (맞은 사람 목록은 T 에)
     buildFanW(ecS);
     if (!erS.length) {
       const abn = sum.ab || {}, bid = boss && boss.id, rr = [], begins = (sum.bossCasts || []).filter(c => c[2] === 'begin');
@@ -682,9 +687,9 @@
     function atSpots(sh, r) {
       const T = r.T && r.T.length ? r.T : r[6] ? [r[6]] : [];
       if (sh.k !== 'tgt' && !sh.at) return [[r[3], r[4], r[6]]];
-      const out = []; T.forEach(id => { const p = posAt2(id, r[0]); if (!p) return; if (sh.at && !farHit(r[1], sh.r) && Math.hypot(p[0] - r[3], p[1] - r[4]) <= sh.r) { if (!out.some(o => o[2] === '~')) out.push([r[3], r[4], '~']); return; }
+      const out = []; T.forEach(id => { const p = posAt2(id, r[0]); if (!p) return; if (sh.at && !sh.atOnly && !farHit(r[1], sh.r) && Math.hypot(p[0] - r[3], p[1] - r[4]) <= sh.r) { if (!out.some(o => o[2] === '~')) out.push([r[3], r[4], '~']); return; }
         if (out.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < (sh.r || 2) * 0.8)) return; out.push([p[0], p[1], id]); });
-      return out.length ? out : [[r[3], r[4], r[6]]]; }
+      return out.length ? out : sh.atOnly ? [] : [[r[3], r[4], r[6]]]; } // atOnly: 도우미 자리가 기록에 없는 장판(0,0) → 맞은 사람이 없으면 그리지 않음
     function drawReal() {
       const bars = new Map(), labeled = new Set();
       // 지금 시전 중인 것 중 가장 먼저 터지는 묶음만 진하게, 나중 것은 점선 테두리만 (무엇을 먼저 피할지 한눈에)
@@ -692,7 +697,7 @@
       for (let i = 0; i < D.ec.length; i++) {
         const c = D.ec[i]; if (c[0] > t) break; const end = c[0] + (c[3] || 0); if (t > end || !c[3]) continue;
         const u = (t - c[0]) / c[3], tg = c[7] ? posAt2(c[7], t) : null, me = c[9] ? null : posAt2(c[2], t), sh = fanW(c[1], c[0] + (c[3] || 0), shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]));
-        const cx0 = me || [c[4], c[5]], [x, y] = tg && (sh.k === 'tgt' || (sh.at && Math.hypot(tg[0] - cx0[0], tg[1] - cx0[1]) > sh.r)) ? tg : cx0, hd = c[9] ? c[6] : me ? me[2] : c[6];
+        const cx0 = me || [c[4], c[5]], [x, y] = tg && (sh.k === 'tgt' || sh.dbf || (sh.at && Math.hypot(tg[0] - cx0[0], tg[1] - cx0[1]) > sh.r)) ? tg : cx0, hd = c[9] ? c[6] : me ? me[2] : c[6];
         if (zonesOn && sh.k !== 'none' && !((sh.k === 'c' || sh.k === 'donut') && isHelper(c[2]) && parked(D.ec, i, 0, 4, 5, 9))) {
           const lk = c[1] + '@' + Math.round(c[0] / 400), first = !labeled.has(lk); labeled.add(lk);
           const isBombCaster = D.EN.some(e => e.id === c[2] && /폭탄|bomb/i.test(e.name || '')); fillZone(sh, x, y, sh.k === 'tgt' ? 0 : hd, sh.k === 'tgt' ? 'tgt' : 'cast', u, isBombCaster ? '' : first ? `${LB(c[1])} ${((end - t) / 1000).toFixed(1)}` : '', end - firstEnd > 400, { n: c[1], end, tg: c[7], later: end - firstEnd > 400 });
