@@ -22,11 +22,11 @@
   const KIND = { climb: '오르기', jump: '점프', fly: '비행', hidden: '숨은 길', quest: '퀘스트', swim: '물속' };
   const WXI = { 1: '☀️', 2: '🌤️', 3: '☁️', 4: '🌫️', 5: '💨', 6: '🌪️', 7: '🌧️', 8: '⛈️', 9: '⚡', 10: '🌩️', 11: '🔥', 14: '⛈️', 15: '❄️', 16: '🌨️', 17: '🌌' };
   let host = null, root = null, body = null, C = {}, D = null, dP = null, dErr = null, tick = 0;
-  let S = { exp: -1, und: false, q: '', open: 0 };
+  let S = { exp: 0, und: false, q: '', open: 0 }; // exp: 처음 열면 언제나 신생(0) · 이번 방문 동안만 기억 (저장 안 함)
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  function readS() { const o = rd(KEY, {}); S.exp = typeof o.exp === 'number' ? o.exp : -1; S.und = !!o.und; }
-  const saveS = () => wr(KEY, { exp: S.exp, und: S.und });
+  function readS() { const o = rd(KEY, {}); S.und = !!o.und; }
+  const saveS = () => wr(KEY, { und: S.und });
   const GA = () => C.ga && C.ga();
   const seenMap = () => { const G = GA(); return G && G.ssMap ? G.ssMap() : rd(LSS, {}); };
   function setSeen(id, on) { const G = GA(); if (G && G.ssSet) return G.ssSet(id, on); const m = rd(LSS, {}); if (on) m[id] = Date.now(); else delete m[id]; wr(LSS, m); return on; }
@@ -153,6 +153,7 @@
       <div class="sfl">${chips}<button type="button" class="sfp${S.und ? ' son' : ''}" data-ssu aria-pressed="${S.und}">안 본 곳만</button><input type="search" class="sq" data-ssq placeholder="이름 · 지역 · 감정표현" value="${esc(S.q)}"></div>
       <div class="sgr"><div class="smn">${timeline(now)}<div data-sslist>${list(now)}</div></div><aside class="ssd">${side(now)}</aside></div>`;
     if (S.open && C.wireMap) C.wireMap(body.querySelector('.sc.sop .map'));
+    body.querySelectorAll('.pf').forEach(e => e.classList.toggle('full', parseFloat(e.style.getPropertyValue('--p')) >= 100));
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) body.querySelectorAll('[data-pk]').forEach(e => { const o = prevP[e.dataset.pk], n = e.style.getPropertyValue('--p'); if (o == null || o === n) return; e.style.setProperty('--p', o); e.classList.add('wv'); requestAnimationFrame(() => requestAnimationFrame(() => { e.style.setProperty('--p', n); setTimeout(() => e.classList.remove('wv'), 1400); })); });
   }
   function drawList() { const el = body && body.querySelector('[data-sslist]'); if (!el) return draw(false); el.innerHTML = list(Date.now()); if (S.open && C.wireMap) C.wireMap(body.querySelector('.sc.sop .map')); }
@@ -192,7 +193,7 @@
 .jss .sfp.pf{position:relative;isolation:isolate;overflow:hidden;transition:--p 1.1s cubic-bezier(.3,.7,.3,1)}
 .jss .sfp.pf::before{content:'';position:absolute;left:-2px;right:-2px;bottom:0;height:calc(var(--p) * 1.12);z-index:-1;pointer-events:none;background:linear-gradient(0deg,var(--c),color-mix(in srgb,var(--c) 45%,#fff));opacity:.5;
  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 5px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 5px/100% 100% no-repeat;animation:jsswv 2.4s linear infinite}
-.jss .sfp.pf.wv::before{animation-duration:1s}
+.jss .sfp.pf.wv::before{animation-duration:1s}.jss .sfp.pf.full:not(.wv)::before{-webkit-mask:none;mask:none;animation:none;height:100%}
 @keyframes jsswv{to{-webkit-mask-position:36px 0,0 5px;mask-position:36px 0,0 5px}}
 @media(prefers-reduced-motion:reduce){.jss .sfp.pf{transition:none}.jss .sfp.pf::before{animation:none}}
 .jss .sfp{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;height:32px;padding:1px 13px 0;line-height:1;border-radius:999px;border:1px solid var(--line);background:#fff;color:inherit;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}

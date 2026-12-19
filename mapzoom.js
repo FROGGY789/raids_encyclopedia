@@ -26,6 +26,11 @@
 [data-pz] [data-pz-layer] img{-webkit-user-drag:none;user-drag:none}
 [data-pz] .pzk{transform:scale(calc(1 / var(--pz,1)))}
 .pz-rs{all:unset;position:absolute;right:8px;top:8px;z-index:6;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:1.5px 9px 0;line-height:1;border-radius:999px;background:#ffffffe6;color:#2a2734;border:1px solid #fff;box-shadow:0 2px 8px #0003;font:700 11.5px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;white-space:nowrap;word-break:keep-all;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pz-ct{position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:4px}
+.pz-ct button{all:unset;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;padding:1.5px 10px 0;line-height:1;border-radius:999px;background:#ffffffe6;color:#2a2734;border:1px solid #d9d4e6;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(20,16,40,.12)}
+.pz-ct button:hover{background:#fff}.pz-ct button:disabled{opacity:.45;cursor:default}.pz-ct button:focus-visible{outline:2px solid #6d4fe0;outline-offset:2px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pz-ct button{background:#1f1d28e6;color:#eceaf3;border-color:#3a3650}}
+:root[data-theme="dark"] .pz-ct button{background:#1f1d28e6;color:#eceaf3;border-color:#3a3650}
 .pz-rs:focus-visible{outline:2px solid #6d4fe0;outline-offset:2px}.pz-rs[hidden]{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pz-rs{background:#1f1d28e6;color:#eceaf3;border-color:#3a3650}}
 :root[data-theme="dark"] .pz-rs{background:#1f1d28e6;color:#eceaf3;border-color:#3a3650}`;
@@ -46,6 +51,7 @@
     let b = f.querySelector(':scope>.pz-rs');
     if (k > 1 && !b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pz-rs'; b.textContent = '전체'; b.setAttribute('aria-label', '지도 처음 크기로'); f.appendChild(b); }
     if (b) b.hidden = k <= 1;
+    const ct = f.querySelector(':scope>.pz-ct'); if (ct) { ct.children[0].disabled = k >= MAX; ct.children[1].disabled = k <= 1; }
     const key = f.getAttribute('data-pz'); if (key) { if (k > 1) SAVE.set(key, { k, ox, oy }); else SAVE.delete(key); }
     f.dispatchEvent(new CustomEvent('jampz', { bubbles: true, detail: { k, ox, oy } }));
   }
@@ -67,15 +73,31 @@
     if (d > 0 && s.k <= 1) return; // 더 줄일 게 없으면 페이지가 내려가게
     e.preventDefault();
     const [cx, cy] = rel(f, e.clientX, e.clientY);
-    zoomAt(f, s.k * Math.exp(-clamp(d, -300, 300) * (e.ctrlKey ? 0.01 : 0.0022)), cx, cy);
+    smoothZoom(f, Math.exp(-clamp(d, -300, 300) * (e.ctrlKey ? 0.01 : 0.0022)), cx, cy);
   }, { passive: false });
+  // 휠: 목표 배율만 정하고, 커서 아래 점을 붙잡은 채 매 프레임 부드럽게 따라감
+  const RMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  function smoothZoom(f, mul, cx, cy) {
+    const s = st(f), T = f._pzT, base = T ? T.k : s.k, k2 = clamp(base * mul, MIN, MAX);
+    if (RMQ.matches) { zoomAt(f, k2, cx, cy); return; }
+    f._pzT = { k: k2 < 1.01 ? 1 : k2, u: (cx + s.ox) / s.k, v: (cy + s.oy) / s.k, cx, cy };
+    if (!f._pzR) f._pzR = requestAnimationFrame(() => step(f));
+  }
+  function step(f) {
+    f._pzR = 0; const T = f._pzT; if (!T) return;
+    const s = st(f), lk = Math.log(s.k), lt = Math.log(T.k), nk = Math.abs(lt - lk) < 0.004 ? T.k : Math.exp(lk + (lt - lk) * 0.22);
+    apply(f, nk, T.u * nk - T.cx, T.v * nk - T.cy);
+    if (nk === T.k) { f._pzT = null; return; }
+    f._pzR = requestAnimationFrame(() => step(f));
+  }
+  const stopSmooth = f => { if (f && f._pzT) { f._pzT = null; cancelAnimationFrame(f._pzR); f._pzR = 0; } };
 
   /* 마우스 · 펜 끌기 */
   let drag = null, eatClick = false;
   document.addEventListener('pointerdown', e => {
     if (e.pointerType === 'touch' || e.button !== 0) return;
-    const f = frameOf(e.target); if (!f || e.target.closest('.pz-rs')) return;
-    const s = st(f); drag = { f, x: e.clientX, y: e.clientY, ox: s.ox, oy: s.oy, moved: false, id: e.pointerId };
+    const f = frameOf(e.target); if (!f || e.target.closest('.pz-rs,.pz-ct')) return;
+    stopSmooth(f); const s = st(f); drag = { f, x: e.clientX, y: e.clientY, ox: s.ox, oy: s.oy, moved: false, id: e.pointerId };
   });
   window.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -90,7 +112,8 @@
   // 끌고 난 뒤 놓을 때 표시가 눌리지 않게
   document.addEventListener('click', e => {
     if (eatClick && frameOf(e.target)) { e.preventDefault(); e.stopPropagation(); eatClick = false; return; }
-    const b = e.target.closest && e.target.closest('.pz-rs'); if (b) { e.preventDefault(); e.stopPropagation(); const f = b.parentNode; apply(f, 1, 0, 0, true); }
+    const zb = e.target.closest && e.target.closest('.pz-ct button'); if (zb) { e.preventDefault(); e.stopPropagation(); const f = zb.parentNode.parentNode; smoothZoom(f, zb.dataset.z === 'in' ? 1.6 : 1 / 1.6, .5, .5); return; }
+    const b = e.target.closest && e.target.closest('.pz-rs'); if (b) { e.preventDefault(); e.stopPropagation(); const f = b.parentNode; stopSmooth(f); apply(f, 1, 0, 0, true); }
   }, true);
   document.addEventListener('dragstart', e => { if (frameOf(e.target)) e.preventDefault(); });
 
@@ -98,7 +121,7 @@
   document.addEventListener('dblclick', e => {
     const f = frameOf(e.target); if (!f || live(e.target)) return;
     e.preventDefault();
-    const s = st(f);
+    stopSmooth(f); const s = st(f);
     if (s.k > 1) apply(f, 1, 0, 0, true); else { const [cx, cy] = rel(f, e.clientX, e.clientY); zoomAt(f, 2.5, cx, cy, true); }
   });
 
@@ -107,7 +130,7 @@
   const pts = e => [...e.touches].map(t => [t.clientX, t.clientY]);
   document.addEventListener('touchstart', e => {
     const f = frameOf(e.target); if (!f) { T = null; return; }
-    const s = st(f), P = pts(e);
+    stopSmooth(f); const s = st(f), P = pts(e);
     if (P.length >= 2) {
       e.preventDefault();
       const [a, b] = P, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, r = f.getBoundingClientRect();
@@ -153,10 +176,16 @@
     const L = scope.matches && scope.matches('[data-pz]') ? [scope] : scope.querySelectorAll('[data-pz]');
     L.forEach(f => { const v = SAVE.get(f.getAttribute('data-pz')), s = f._pz; if (v && (!s || s.k !== v.k || s.ox !== v.ox || s.oy !== v.oy)) apply(f, v.k, v.ox, v.oy); });
   }
+  // 모든 지도에 「확대 · 축소」 버튼
+  function ctl(scope) {
+    if (!scope || !scope.querySelectorAll) return;
+    const L = scope.matches && scope.matches('[data-pz]') ? [scope] : scope.querySelectorAll('[data-pz]');
+    L.forEach(f => { if (!layerOf(f) || f.querySelector(':scope>.pz-ct')) return; const c = document.createElement('div'); c.className = 'pz-ct'; c.innerHTML = '<button type="button" data-z="in" aria-label="지도 확대">확대</button><button type="button" data-z="out" aria-label="지도 축소">축소</button>'; f.appendChild(c); const k = st(f).k; c.children[0].disabled = k >= MAX; c.children[1].disabled = k <= 1; });
+  }
   new MutationObserver(ms => {
-    if (!SAVE.size) return;
-    for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) restore(n);
+    for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && !(n.classList && (n.classList.contains('pz-ct') || n.classList.contains('pz-rs')))) { ctl(n); if (SAVE.size) restore(n); }
   }).observe(document.documentElement, { childList: true, subtree: true });
+  ctl(document.body);
 
   window.JamPZ = {
     get: f => Object.assign({}, st(f)),

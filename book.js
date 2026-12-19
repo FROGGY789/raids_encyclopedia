@@ -15,6 +15,7 @@
   const AU = () => !!(window.JamAuth && window.JamAuth.on && window.JamAuth.on());
   const tabOk = k => !AU() || !window.JamAuth.ready || window.JamAuth.can('book.' + k) !== 'h';
   const HKEY = 'jamkeon.book.hunt';
+  let AEM = null, aeP = null; const aeLoad = () => aeP || (aeP = getJ('ae.json').then(j => { AEM = j; }, () => { AEM = {}; }));
   let HU = null, huP = null, HZ = null, hzP = null, hb = 0, hr = '1', hOpen = -1; const HF = {};
   let hk = (() => { try { return localStorage.getItem('jamkeon.book.hk') === 'gc' ? 'gc' : 'class'; } catch (e) { return 'class'; } })();
   const HKN = { class: ['🗡️', '직업별', '검술사 · 궁술사 등'], gc: ['🎖️', '총사령부', '흑와단 · 쌍사당 · 불멸대'] };
@@ -120,9 +121,9 @@
 @media(max-width:760px){.jbk{padding:70px 16px 60px}.jbk h1{font-size:38px}}
 @property --p{syntax:'<percentage>';inherits:true;initial-value:0%}
 .jbk .pf{position:relative;isolation:isolate;overflow:hidden;transition:--p 1.1s cubic-bezier(.3,.7,.3,1)}
-.jbk .pf::before{content:'';position:absolute;left:-2px;right:-2px;bottom:0;height:calc(var(--p) * 1.12);z-index:-1;pointer-events:none;background:linear-gradient(0deg,#22c55e,#86efac);opacity:.55;
+.jbk .pf::before{content:'';position:absolute;left:-2px;right:-2px;bottom:0;height:calc(var(--p) * 1.12);z-index:-1;pointer-events:none;background:linear-gradient(0deg,#0ea47a,#5fd9b3 60%,#a7f0d8);opacity:.5;
  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 5px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q10 0 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") 0 0/36px 7px repeat-x,linear-gradient(#000 0 0) 0 5px/100% 100% no-repeat;animation:jbkwv 2.4s linear infinite}
-.jbk .pf.on::before{opacity:.6}.jbk .hkc.pf.on::before{opacity:1;background:linear-gradient(0deg,rgba(74,222,128,.42),rgba(74,222,128,.16))}.jbk .hkc.pf.on .n,.jbk .hkc.pf.on .t b{position:relative}
+.jbk .pf.on::before{opacity:.6}.jbk .pf.full:not(.wv)::before{-webkit-mask:none;mask:none;animation:none;height:100%}.jbk .hkc.pf.on::before{opacity:1;background:linear-gradient(0deg,rgba(45,212,160,.45),rgba(45,212,160,.16))}.jbk .hkc.pf.on .n,.jbk .hkc.pf.on .t b{position:relative}
 .jbk .pf.wv::before{animation-duration:1s}
 .jbk .hck.pf{transition:--p .35s ease-out}.jbk .hck.pf::before{opacity:1;height:var(--p);background:var(--ok);-webkit-mask:none;mask:none;animation:none}
 .jbk .hck.pf svg{position:relative}
@@ -172,15 +173,18 @@
         <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · X ${fmtC(o.x)} Y ${fmtC(o.y)}</span></div>`;
   }
   // 한 지역에 여러 자리: 점을 다 찍고, 가장 많이 기록된 곳을 크게
+  const nearAe = (z, x, y) => { const L = AEM && AEM[z.map]; if (!L || !L.length) return null; let b = null, bd = Infinity; L.forEach(a => { const d = Math.hypot(a[1] - x, a[2] - y); if (d < bd) { bd = d; b = a; } }); return b; };
   function mapMulti(z, P, label) {
-    const best = P[0], cx = pct(best[1], z), cy = pct(best[2], z);
+    const best = P[0], cx = pct(best[1], z), cy = pct(best[2], z), ae = nearAe(z, best[1], best[2]), ax = ae ? pct(ae[1], z) : 0, ay = ae ? pct(ae[2], z) : 0;
     const K = (x, y, t) => `<g transform="translate(${x} ${y})"><g class="pzk">${t}</g></g>`;
+    const route = ae ? `<path d="M${ax} ${ay} L${cx} ${cy}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M${ax} ${ay} L${cx} ${cy}" stroke="#221d3d" stroke-width="1.6" fill="none" stroke-dasharray="1 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : '';
+    const aeDot = ae ? K(ax, ay, `<circle r="1.5" fill="#2f7fe4" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/><text y="-2.6" text-anchor="middle" fill="#1c4f9c">${esc(ae[0])}</text>`) : '';
     const dots = P.map((m, i) => i ? K(pct(m[1], z), pct(m[2], z), '<circle r="1.5" fill="rgba(109,79,224,.55)" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>') : '').join('');
     const anc = cx > 70 ? 'end' : cx < 30 ? 'start' : 'middle';
-    return `<div class="map ld" data-pz><div class="mi" data-pz-layer><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}" draggable="false"><svg viewBox="0 0 100 100" aria-hidden="true">${dots}
+    return `<div class="map ld" data-pz><div class="mi" data-pz-layer><img alt="${esc(z.ko)} 지도" src="${MAPURL(z.map)}" draggable="false"><svg viewBox="0 0 100 100" aria-hidden="true">${route}${dots}
         ${K(cx, cy, `<circle class="pu" r="2.6" fill="none" stroke="#6d4fe0" stroke-width="2" vector-effect="non-scaling-stroke"/>
         <circle r="2.4" fill="rgba(109,79,224,.3)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle r=".75" fill="#6d4fe0" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
-        <text y="${cy > 90 ? -4 : 6}" text-anchor="${anc}" fill="#4a34b0">${esc(label)}</text>`)}</svg></div>
+        <text y="${cy > 90 ? -4 : 6}" text-anchor="${anc}" fill="#4a34b0">${esc(label)}</text>`)}${aeDot}</svg></div>
         <span class="mmsg">지도 불러오는 중…</span><span class="mlb">${esc(z.ko)} · ${P.length}곳</span></div>`;
   }
   function wireMap(mp) {
@@ -290,6 +294,7 @@
       <div class="chips hbk">${books}</div>
       <div class="rks">${ranks}</div>
       <div class="hside"><div class="hcard hlist"><div class="hlh"><button type="button" class="hck pf" data-pk="all${hb}-${hr}" style="--p:${allOn ? 100 : 0}%" data-hall aria-pressed="${allOn}" aria-label="${esc(b[2])} ${hr}단계 전체 체크">${allOn ? CKS : ''}</button><span class="hla">전체 체크</span><b>${esc(b[2])} ${hr}단계</b></div>${rows}</div><aside class="hpane"><div class="hcard hmp"><div class="hmh" data-hmh></div><div class="hmap" data-hmap="${hOpen}"><div class="emp" style="padding:20px">지도 불러오는 중…</div></div></div></aside></div></div>`;
+    body.querySelectorAll('.pf').forEach(e => e.classList.toggle('full', parseFloat(e.style.getPropertyValue('--p')) >= 100));
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) body.querySelectorAll('[data-pk]').forEach(e => { const o = prevP[e.dataset.pk], n = e.style.getPropertyValue('--p'); if (o == null || o === n) return; e.style.setProperty('--p', o); e.classList.add('wv'); requestAnimationFrame(() => requestAnimationFrame(() => { e.style.setProperty('--p', n); setTimeout(() => e.classList.remove('wv'), 1400); })); });
     if (hOpen >= 0) huMap(hOpen);
   }
@@ -306,7 +311,7 @@
     const hh = body.querySelector('[data-hmh]'); if (hh) hh.innerHTML = `<b>${esc(t[1])}</b>${t[5] ? `<span class="hlv">Lv${esc(t[5])}</span>` : ''}<small>나오는 곳</small>`;
     const L = (t[4] || []).filter(l => l[0] && HZ[l[0]] && HZ[l[0]].map);
     if (!L.length) { el.innerHTML = '<div class="tip">어느 지역인지 기록이 없어요.</div>'; return; }
-    Promise.all(L.map(l => zfile(l[0]).catch(() => null))).then(Z => {
+    Promise.all([...L.map(l => zfile(l[0]).catch(() => null)), aeLoad()]).then(Z => { Z.pop();
       if (hOpen !== k || !el.isConnected) return;
       const seen = {}, parts = [];
       Z.forEach((z, i) => {
@@ -320,7 +325,8 @@
       el.innerHTML = parts.filter(p => p.P.length || !p.dg || !pinned.has(p.dg)).map(({ z, P, zk, dg }) => {
         const ar = seen[zk].ar.join(' · '), lv = P.length ? [...new Set(P.map(m => m[3]).filter(Boolean))].join(', ') : '';
         if (!P.length && dg) return `<div class="hmz"><div class="tip">던전 「<b>${esc(HZ[dg].ko)}</b>」 안에서만 나와요${t[5] ? ` · Lv${esc(t[5])}` : ''}</div></div>`;
-        const head = `<div class="tip"><b>${esc(HZ[zk].ko)}</b>${ar ? ` · ${esc(ar)}` : ''}${lv ? ` · Lv${esc(lv)}` : ''}<br>${P.length ? `자리 ${P.length}곳 · ${P.slice(0, 5).map(m => `X ${fmtC(m[1])} Y ${fmtC(m[2])}`).join(' · ')}${P.length > 5 ? ' …' : ''}` : '정확한 자리 기록은 아직 없어요'}</div>`;
+        const ae0 = P.length ? nearAe(z, P[0][1], P[0][2]) : null;
+        const head = `<div class="tip">${ae0 ? `<span class="hae">🔷 「${esc(ae0[0])}」 텔레포 → X ${fmtC(P[0][1])} Y ${fmtC(P[0][2])}</span><br>` : ''}<b>${esc(HZ[zk].ko)}</b>${ar ? ` · ${esc(ar)}` : ''}${lv ? ` · Lv${esc(lv)}` : ''}<br>${P.length ? `자리 ${P.length}곳 · ${P.slice(0, 5).map(m => `X ${fmtC(m[1])} Y ${fmtC(m[2])}`).join(' · ')}${P.length > 5 ? ' …' : ''}` : '정확한 자리 기록은 아직 없어요'}</div>`;
         return `<div class="hmz">${P.length ? mapMulti(z, P, t[1]) : ''}${head}</div>`;
       }).join('') || '<div class="tip">자리 기록이 없어요.</div>';
       el.querySelectorAll('.map').forEach(wireMap);
