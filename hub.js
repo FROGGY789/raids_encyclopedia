@@ -239,14 +239,13 @@ html.jh-pad body{padding-top:0}
     ach: badge('a', `<path d="M42 30 L78 30 L78 52 C 78 64, 70 72, 60 72 C 50 72, 42 64, 42 52Z"/><path d="M42 36 L32 36 C 32 48, 36 54, 44 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M78 36 L88 36 C 88 48, 84 54, 76 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><rect x="55" y="71" width="10" height="11"/><rect x="44" y="82" width="32" height="8" rx="2"/><path d="M60 38 l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5-3.4 -6.5 3.4 1.3-7.2 -5.2-5 7.2-1z" fill="#ffd64a"/>`)
   };
   // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S3 = Shift+1~3)
-  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['tmap', '보물지도'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드']];
+  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드']];
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2'];
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '공격대', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
     { k: 'market', no: '03', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' },
     { k: 'gath', no: '04', t: '채집 도우미', d: '시간제 채집물이 언제 어디서 뜨는지. 실제 지도와 즐겨찾기.', to: '#f6f5f8' },
-    { k: 'tmap', no: '05', t: '보물지도', d: '지도 등급별 상자 위치를 실제 지도로. 보상 시세와 업적까지.', to: '#f6f5f8' },
     { k: 'ach', no: '06', t: '업적', d: '모든 업적을 항목별로. 달성 비율 · 태그 검색 · 어디서 하는지.', to: '#f6f5f8' },
     { k: 'book', no: '07', t: '수첩', d: '탐험수첩 — 언제 어디서 볼 수 있는지, 본 곳 체크와 알람.', to: '#f6f5f8' },
     { k: 'mob', no: '08', t: '마물사전', d: '마물 이름으로 위치 찾기 · 지역별 A·B급 출현 지점 · S급 소환 조건.', to: '#f6f5f8' },
@@ -557,6 +556,7 @@ html.jh-pad body{padding-top:0}
   /* ---------- 페이지 이동 ---------- */
   function show(k, push, keep) {
     if (k === 'board') { if (locked()) { if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; } show('review', push, keep); if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('board'); return; }
+    if (k === 'tmap') { if (tmapOff()) return; gTab = 'tmap'; if (cur === 'gath' && window.JamGath && gath) { window.JamGath.mount(gath, { tab: 'tmap' }); gTab = null; return; } k = 'gath'; } // 보물지도는 채집 도우미 탭으로 옮김 (예전 링크도 그리로)
     if (k === cur) return;
     if (k === 'gath' && gathOff()) return; // 계정 모드에서 채집 도우미를 숨긴 사람
     if (k === 'tmap' && tmapOff()) return;

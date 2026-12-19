@@ -1,7 +1,7 @@
 /* 🚢 잠수함 — 입구 「잠수함」 아이콘 페이지
  *   window.JamSub.mount(el, o) / unmount() — hub.js 가 처음 누를 때 이 파일을 받아 부름
  *   데이터: data/sub.json (tools/sub-build.js) · data/sub-drops.json (지점별 나오는 아이템 · 확률 — 없으면 「조사 중」)
- *   위: 🏠 부대 띠 + 스위치 「🚢 잠수함 | 🛒 부대 장사」(부대 장사 = market-fc.js 화면 · 권한 market.fc) + 저장 상태
+ *   위: 🏠 부대 띠 + 저장 상태 (부대 장사는 장터 「🏠 우리 부대」 탭)
  *   잠수함 4척 카드(이름 · 랭크 · 부품 4칸 · 능력치) — 누르면 아래 탭의 「○번 기준」
  *   탭: 🗺️ 해역 정보 · 🧭 루트(💰 길 · ⬆️ 레벨업 · 🎯 아이템) · 📈 시세
  *   계산(브라우저): 항해 초 = 고정 12시간 + Σ구간 floor(거리×3990÷(속도×100)×60) + Σ지점 floor(탐사분×7000÷(속도×100)×60)
@@ -612,7 +612,7 @@
   function bandHtml() {
     const fcOk = can('market.fc');
     return `<section class="gl band" aria-label="부대"><span class="fcn">${fcText()}</span>
-      <div class="bsw"><div class="seg sm fcsw" role="tablist" aria-label="잠수함 · 부대 장사">${[['sub', '🚢', '잠수함'], ['fc', '🛒', '부대 장사']].map(([k, e, t]) => `<button type="button" role="tab" data-a="mode" data-mode="${k}" data-f="mode-${k}" aria-selected="${U.mode === k}" class="${U.mode === k ? 'on' : ''}"${k === 'fc' && !fcOk ? ' hidden' : ''}><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div>${saveHtml()}</div></section>`;
+      <div class="bsw">${saveHtml()}</div></section>`;
   }
   function subCard(s, i) {
     const st = stats(s.rk, s.pt), b = RK(s.rk), cost = s.pt.reduce((a, id) => a + PART[id].cost, 0), on = i === F.sel, R = ro(), mx = D.ranks.length;
@@ -867,7 +867,7 @@
   let lastHtml = '';
   function render(anim) {
     if (!root || !D) return;
-    if (U.mode === 'fc' && !can('market.fc')) U.mode = 'sub';
+    U.mode = 'sub'; // 부대 장사는 장터 「🏠 우리 부대」 탭에서 (잠수함 페이지에는 없음)
     if (U.tab === 'route' && !can('sub.route')) U.tab = 'sea';
     const f = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.f : null;
     const ss = f && document.activeElement.selectionStart != null ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
