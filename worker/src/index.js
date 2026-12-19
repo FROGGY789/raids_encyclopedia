@@ -19,7 +19,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -89,6 +89,11 @@ export const PERMS = [
   { k: 'quest', g: 1, t: '퀘스트' },
   { k: 'quest.relic', p: 'quest', t: '고대무기', d: ['v', 'v', 'v'] },
   { k: 'quest.sync', p: 'quest', t: '퀘스트 진행 계정에 저장', d: ['w', 'w', 'w'] },
+  // 특수필드 (2027-01 추가) — 딥던전 · 에우레카 · 잡은 마물 계정 저장은 field.sync
+  { k: 'field', g: 1, t: '특수필드' },
+  { k: 'field.eureka', p: 'field', t: '에우레카', d: ['v', 'v', 'v'] },
+  { k: 'field.dd', p: 'field', t: '딥던전', d: ['v', 'v', 'v'] },
+  { k: 'field.sync', p: 'field', t: '계정에 저장', d: ['w', 'w', 'w'] },
   // 장비 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 내 세트는 prefs.gm (본인 것만 · /api/me 에는 안 실음)
   { k: 'gear', g: 1, t: '장비' },
   { k: 'gear.calc', p: 'gear', t: '계산표 편집 (내 장비 넣기)', d: ['w', 'w', 'w'] },
@@ -531,6 +536,23 @@ const routes = {
     p.qr = j.r; p.qm = j.m || ''; p.qt = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.qt };
+  },
+  /* 특수필드 (본인 것만 · 권한 field.sync = 쓰기) — e: 잡은 에우레카 마물 돌발 번호 (36진수 쉼표) · t: 저장한 때 */
+  'GET /api/field': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['field.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {});
+    return { e: p.fe || '', t: p.fet || 0 };
+  },
+  'PUT /api/field': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['field.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), p = parseJ(u.prefs, {});
+    const e = j && j.e;
+    if (typeof e !== 'string' || e.length > 4000 || !/^([0-9a-z]{1,6}(,[0-9a-z]{1,6})*)?$/.test(e)) throw new HttpError(400, 'bad_input', '특수필드 기록 모양이 이상해요');
+    p.fe = e; p.fet = Date.now();
+    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    return { t: p.fet };
   },
   /* 장비 (본인 것만 · 권한 gear.save = 쓰기) — my: 직업별 내 세트 · read: 읽은 강 · t: 저장한 때 */
   'GET /api/gear': async (env, req) => {

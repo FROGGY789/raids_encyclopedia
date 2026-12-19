@@ -89,11 +89,12 @@ html.jh-pad body{padding-top:0}
 .jh-dock .sl:focus-visible{outline:3px solid #ffe7a6;outline-offset:3px}
 .jh-dock .sl .nw{position:absolute;top:-7px;right:-7px;height:17px;padding:1px 6px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:#ff5a5f;color:#fff;font:900 9.5px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:.02em;pointer-events:none;box-shadow:0 2px 6px rgba(120,0,10,.35)}
 .jh-dock .sl .nw{top:-8px;right:-8px}
-@media(max-width:1639px) and (min-width:1440px){.jh-dock{gap:12px;padding:14px}.jh-dock .sl{--z:100px}}
-@media(max-width:1439px) and (min-width:1300px){.jh-dock{gap:12px;padding:14px}.jh-dock .sl{--z:92px}}
-@media(max-width:1299px) and (min-width:1101px){.jh-dock{gap:10px;padding:13px}.jh-dock .sl{--z:74px}}
-@media(max-width:1100px) and (min-width:961px){.jh-dock{gap:10px;padding:12px}.jh-dock .sl{--z:60px}}
-@media(max-width:960px) and (min-width:761px){.jh-dock{gap:8px;padding:12px}.jh-dock .sl{--z:50px}}
+@media(max-width:1799px) and (min-width:1640px){.jh-dock{gap:14px;padding:15px 16px}.jh-dock .sl{--z:104px}}
+@media(max-width:1639px) and (min-width:1440px){.jh-dock{gap:12px;padding:14px}.jh-dock .sl{--z:92px}}
+@media(max-width:1439px) and (min-width:1300px){.jh-dock{gap:11px;padding:14px}.jh-dock .sl{--z:84px}}
+@media(max-width:1299px) and (min-width:1101px){.jh-dock{gap:10px;padding:13px}.jh-dock .sl{--z:70px}}
+@media(max-width:1100px) and (min-width:961px){.jh-dock{gap:9px;padding:12px}.jh-dock .sl{--z:60px}}
+@media(max-width:960px) and (min-width:761px){.jh-dock{gap:7px;padding:11px}.jh-dock .sl{--z:48px}}
 @media(max-width:760px){.jh-dock{display:grid;grid-template-columns:repeat(4,74px);gap:36px 12px;padding:16px 14px 34px}.jh-dock .sl{--z:74px!important}.jh-dock .sl .lb{opacity:1;bottom:auto;top:calc(100% + 5px);transform:translateX(-50%);height:18px;padding:1px 6px 0;background:none;font-size:11.5px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.jd-sc{gap:10px}.jd-c{width:calc(50% - 5px);padding:11px 12px 12px}.jd-c .v{font-size:19px}.jd-sub{white-space:normal}}
 @media(max-width:380px){.jh-dock{grid-template-columns:repeat(4,56px);gap:34px 12px}.jh-dock .sl{--z:56px!important}.jd-ttl{font-size:30px}}
 @media(hover:none){.jd-sub .kb{display:none}}
@@ -155,7 +156,7 @@ html.jh-pad body{padding-top:0}
   /* ---------- 카드 그림 (선 그림) ---------- */
   /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
   // 문양은 그림 범위(getBBox) 한가운데가 파란 네모 한가운데(60,60)에 오도록 옮겨 둠
-  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0], p: [0, 0], s: [-2.5, .5], q: [1, 0], e: [-1, 1] };
+  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0], p: [0, 0], s: [-2.5, .5], q: [1, 0], e: [-1, 1], f: [-2, 3] };
   function badge(id, glyph) {
     const [dx, dy] = MID[id] || [0, 0];
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
@@ -225,15 +226,21 @@ html.jh-pad body{padding-top:0}
     gear: badge('e', `<path d="M48 30 L72 30 C 78 30, 82 34, 82 40 L82 58 C 82 72, 72 82, 60 88 C 48 82, 38 72, 38 58 L38 40 C 38 34, 42 30, 48 30Z"/>
       <path d="M60 36 V82" stroke="#2a5fae" stroke-width="3" opacity=".35"/><path d="M44 52 H76" stroke="#2a5fae" stroke-width="3" opacity=".35"/>
       <path d="M90 52 V26 M83 33 L90 26 L97 33" fill="none" stroke="#ffd56b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`),
+    // 특수필드: 빙글 도는 고리(궤도) 안의 보랏빛 크리스탈 + 노란 반짝임
+    field: badge('f', `<path d="M89.5 52.4 A31 11 -18 0 0 30.5 71.6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".5"/>
+      <path d="M60 28 L73 57 L60 90 L47 57Z" fill="#ece4ff"/><path d="M60 28 L64.5 57 L60 90 L73 57Z" fill="#b59cff"/><path d="M47 57 H73" stroke="#6d4fe0" stroke-width="1.6" opacity=".45"/>
+      <path d="M89.5 52.4 A31 11 -18 0 1 30.5 71.6" stroke="#2a3f8f" stroke-width="7.5" fill="none" stroke-linecap="round" opacity=".55"/><path d="M89.5 52.4 A31 11 -18 0 1 30.5 71.6" stroke="#fff" stroke-width="4.2" fill="none" stroke-linecap="round"/>
+      <circle cx="38.5" cy="73.6" r="4" fill="#ffd56b"/>
+      <path d="M88 24 l2.2 6 6 2.2 -6 2.2 -2.2 6 -2.2 -6 -6 -2.2 6 -2.2Z" fill="#ffd56b"/><path d="M31 34 l1.3 3.5 3.5 1.3 -3.5 1.3 -1.3 3.5 -1.3 -3.5 -3.5 -1.3 3.5 -1.3Z" fill="#ffd56b" opacity=".9"/>`),
     mob: badge('p', `<g transform="translate(60 60) scale(.9) translate(-60 -56.8)"><path d="M60 60 C 72 60, 84 70, 84 80 C 84 89, 75 92, 68 90 C 64 89, 62 88, 60 88 C 58 88, 56 89, 52 90 C 45 92, 36 89, 36 80 C 36 70, 48 60, 60 60Z"/>
       <ellipse cx="37" cy="56" rx="7" ry="9" transform="rotate(-22 37 56)"/><ellipse cx="50.5" cy="44" rx="7.5" ry="9.5" transform="rotate(-8 50.5 44)"/><ellipse cx="69.5" cy="44" rx="7.5" ry="9.5" transform="rotate(8 69.5 44)"/><ellipse cx="83" cy="56" rx="7" ry="9" transform="rotate(22 83 56)"/>
       <path d="M60 66 C 67 66, 74 71, 75 77" stroke="#2a6fd0" stroke-width="3" fill="none" stroke-linecap="round" opacity=".35"/>
       <g fill="#ffd56b"><path d="M29.5 49 Q27 41 31 36 Q32 43 35.5 47Z"/><path d="M45.5 36 Q45 27 50 23 Q50 30 52.5 35Z"/><path d="M74.5 36 Q75 27 70 23 Q70 30 67.5 35Z"/><path d="M90.5 49 Q93 41 89 36 Q88 43 84.5 47Z"/></g></g>`),
     ach: badge('a', `<path d="M42 30 L78 30 L78 52 C 78 64, 70 72, 60 72 C 50 72, 42 64, 42 52Z"/><path d="M42 36 L32 36 C 32 48, 36 54, 44 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M78 36 L88 36 C 88 48, 84 54, 76 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><rect x="55" y="71" width="10" height="11"/><rect x="44" y="82" width="32" height="8" rx="2"/><path d="M60 38 l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5-3.4 -6.5 3.4 1.3-7.2 -5.2-5 7.2-1z" fill="#ffd64a"/>`)
   };
-  // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1, S2 = Shift+1, Shift+2)
-  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['board', '전략게시판'], ['market', '장터'], ['gath', '채집 도우미'], ['tmap', '보물지도'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '장비']];
-  const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2'];
+  // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S3 = Shift+1~3)
+  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['board', '전략게시판'], ['market', '장터'], ['gath', '채집 도우미'], ['tmap', '보물지도'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '장비'], ['field', '특수필드']];
+  const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2', 'S3'];
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '공격대', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
@@ -245,7 +252,8 @@ html.jh-pad body{padding-top:0}
     { k: 'mob', no: '08', t: '마물사전', d: '마물 이름으로 위치 찾기 · 지역별 A·B급 출현 지점 · S급 소환 조건.', to: '#f6f5f8' },
     { k: 'sub', no: '09', t: '잠수함', d: '랭크 · 부품 · 접속 주기로 레벨업 · 돈벌이 · 아이템 루트 추천과 귀환 알람.', to: '#f6f5f8' },
     { k: 'quest', no: '10', t: '퀘스트', d: '고대무기 단계 · 재료 얻는 곳 · 교환처. 직업별 진행 체크.', to: '#f6f5f8' },
-    { k: 'gear', no: '11', t: '장비', d: '내 장비와 BiS 비교 · 능력치 계산 · 장비 맞추기 10강.', to: '#f6f5f8' }
+    { k: 'gear', no: '11', t: '장비', d: '내 장비와 BiS 비교 · 능력치 계산 · 장비 맞추기 10강.', to: '#f6f5f8' },
+    { k: 'field', no: '12', t: '특수필드', d: '딥던전 · 에우레카 — 지도 · 마물 · 날씨', to: '#f6f5f8' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
@@ -329,8 +337,8 @@ html.jh-pad body{padding-top:0}
     loadSub().then(B => { if (cur === 'sub' && B) B.mount(sub); }).catch(e => { sub.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
   function hideSub() { if (sub) { sub.hidden = true; if (window.JamSub) window.JamSub.unmount(); } }
-  // 퀘스트 · 장비도 처음 누를 때만 받음 (quest.js · gear.js — mount(el)/unmount() 구조)
-  const XP = { quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '장비' } };
+  // 퀘스트 · 장비 · 특수필드도 처음 누를 때만 받음 (quest.js · gear.js · field.js — mount(el)/unmount() 구조)
+  const XP = { quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '장비' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' } };
   function loadX(k) { const x = XP[k];
     if (window[x.g]) return Promise.resolve(window[x.g]);
     return x.p || (x.p = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './' + x.f + '?v=' + VER; s.onload = () => ok(window[x.g]); s.onerror = () => { x.p = null; no(new Error(x.t + ' 코드를 못 받았어요')); }; document.head.appendChild(s); })); }
@@ -393,6 +401,7 @@ html.jh-pad body{padding-top:0}
     if (k === 'sub') return '루트 추천 · 귀환 알람';
     if (k === 'quest') return '고대무기 · 재료 · 교환처';
     if (k === 'gear') return '능력치 계산 · BiS 비교';
+    if (k === 'field') return '에우레카 지도 · 마물 · 날씨';
     if (k === 'gath') { const n = window.JamGath && window.JamGath.upCount && window.JamGath.upCount(); return n ? `지금 뜨는 채집물 ${n}개` : '시간제 채집물'; }
     return '';
   }
@@ -450,7 +459,7 @@ html.jh-pad body{padding-top:0}
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연한 파판 백과사전 입구');
     const slots = KEYS.map((k, i) => { const d = DOCK[i];
       if (!d) return `<div class="sl em" aria-hidden="true"><b class="k">${k}</b></div>`;
-      return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k === 'S1' ? 'Shift+1' : k === 'S2' ? 'Shift+2' : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'quest' || d[0] === 'gear' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
+      return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'quest' || d[0] === 'gear' || d[0] === 'field' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in jd">
       <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
@@ -473,12 +482,12 @@ html.jh-pad body{padding-top:0}
     let SS = null; try { SS = JSON.parse(localStorage.getItem('jamkeon.gath.ss') || 'null'); } catch (e) {}
     const sn = SS ? Object.keys(SS).length : 0; set('book', sn ? `탐험수첩 ${sn}곳 봤어요` : '탐험수첩', sn ? '지금 볼 수 있는 곳 확인' : '언제 · 어디서 · 감정표현');
   }
-  // 숫자 키(1~0) · Shift+1/2 로 단축바 열기 (입구에서만)
+  // 숫자 키(1~0) · Shift+1/2/3 으로 단축바 열기 (입구에서만)
   addEventListener('keydown', e => {
     if (cur !== 'hub' || !hub || hub.hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     const m = /^Digit(\d)$/.exec(e.code || ''); if (!m) return;
-    const k = e.shiftKey ? (m[1] === '1' ? 'S1' : m[1] === '2' ? 'S2' : '') : m[1]; if (!k) return;
+    const k = e.shiftKey ? (/^[123]$/.test(m[1]) ? 'S' + m[1] : '') : m[1]; if (!k) return;
     const el = hub.querySelector(`.sl[data-key="${k}"]`); if (!el || el.hidden || getComputedStyle(el).display === 'none') return;
     e.preventDefault(); go(el.dataset.go, el);
   });
@@ -557,7 +566,7 @@ html.jh-pad body{padding-top:0}
       if (gath) gath.hidden = true;
       if (tmap) tmap.hidden = true;
       if (ach) ach.hidden = true;
-      hideBook(); hideMob(); hideSub(); hideX('quest'); hideX('gear');
+      hideBook(); hideMob(); hideSub(); hideX('quest'); hideX('gear'); hideX('field');
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden';
       setTimeout(() => hub.classList.remove('in'), 700); refreshMeta(); setTimeout(bellPlace, 30);
     } else {
