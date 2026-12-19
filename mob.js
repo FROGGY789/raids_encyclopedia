@@ -145,7 +145,7 @@
 .jmb .sw{all:unset;display:inline-flex;align-items:center;gap:8px;height:36px;box-sizing:border-box;padding:0 12px 0 6px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:750;cursor:pointer;white-space:nowrap;word-break:keep-all;flex:none}
 .jmb .sw i{position:relative;width:38px;height:22px;border-radius:999px;background:#d9d5e6;flex:none;transition:background .2s}
 .jmb .sw i::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
-.jmb .sw[aria-checked="true"] i::after{transform:translateX(16px)}
+.jmb .sw[aria-checked="true"] i::after{transform:translateX(16px)}.jmb .sw i,.jmb .sw i::after{transition:background .25s ease,transform .28s cubic-bezier(.3,1.4,.5,1)}.jmb .sw.fev[aria-checked="true"] i{background:var(--pri)}.jmb .sw.fev[aria-checked="true"] b{background:color-mix(in srgb,var(--pri) 16%,transparent);color:var(--pri)}.jmb .fevw{align-self:center;display:inline-flex}.jmb .fevw:empty{display:none}
 .jmb .sw[data-sw="A"][aria-checked="true"] i{background:${RC.A}}.jmb .sw[data-sw="B"][aria-checked="true"] i{background:${RC.B}}.jmb .sw[data-sw="S"][aria-checked="true"] i{background:${RC.S}}
 .jmb .sw span{display:inline-flex;align-items:center;height:22px;padding-top:1.5px;line-height:1}
 .jmb .sw b{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;box-sizing:border-box;padding:1.5px 6px 0;line-height:1;border-radius:999px;background:#f0eef7;color:#4b4760;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -715,7 +715,7 @@
     Promise.all([fateP(zid), loadFM()]).then(([L]) => {
       if (bodyTab !== 'fate' || st.fz !== zid || !el.isConnected) return;
       const used = [...new Set(L.map(f => f[3]))];
-      el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(exName(zz.ex))} · 돌발 ${L.length}개</small></div><div data-ftg></div>
+      el.innerHTML = `<div class="zh"><h2>${esc(zz.ko)}</h2><small>${esc(exName(zz.ex))} · 돌발 ${L.length}개</small><span class="fevw" data-fev></span></div><div data-ftg></div>
         <div class="zg fg"><div class="card fl" data-fl></div><div class="zm"><div data-fmap></div><div class="flg">${used.map(t => `<span style="--fc:${FT[t][1]}"><i></i>${FT[t][0]}</span>`).join('')}</div></div></div>`;
       fList();
     }, e => { if (st.fz === zid) el.innerHTML = `<div class="emp"><b>돌발 정보를 못 불러왔어요</b>${esc(e.message)}<br><button type="button" data-retry>다시 시도</button></div>`; });
@@ -772,7 +772,8 @@
     const cnt = {}; let ev = 0; L.forEach(f => { const t = fMeta(f).t; if (t.includes('이벤트')) { ev++; if (st.fnoev) return; } t.forEach(x => { cnt[x] = (cnt[x] || 0) + 1; }); });
     const tags = FTAG.filter(t => cnt[t]);
     const evSw = ev ? `<button type="button" class="sw fev" role="switch" data-fnoev aria-checked="${st.fnoev}"><i aria-hidden="true"></i><span>이벤트 돌발 빼기</span><b>${ev}</b></button>` : '';
-    tg.innerHTML = (evSw ? `<div class="sws" style="margin:0 0 8px">${evSw}</div>` : '') + (tags.length ? `<div class="chips ftg" role="group" aria-label="돌발 종류로 거르기">${tags.map(t => { const on = st.ftags.has(t); return `<button type="button" class="chip ftc${on ? ' on' : ''}" data-ftag="${t}" aria-pressed="${on}">${t} <b>${cnt[t]}</b></button>`; }).join('')}${st.ftags.size ? '<button type="button" class="chip" data-ftag="">거르기 지우기</button>' : ''}</div>` : '');
+    const fv = body.querySelector('[data-fev]'); if (fv) fv.innerHTML = evSw;
+    tg.innerHTML = (tags.length ? `<div class="chips ftg" role="group" aria-label="돌발 종류로 거르기">${tags.map(t => { const on = st.ftags.has(t); return `<button type="button" class="chip ftc${on ? ' on' : ''}" data-ftag="${t}" aria-pressed="${on}">${t} <b>${cnt[t]}</b></button>`; }).join('')}${st.ftags.size ? '<button type="button" class="chip" data-ftag="">거르기 지우기</button>' : ''}</div>` : '');
     const S = fShown();
     if (st.fsel && !S.some(([f]) => f[0] === st.fsel)) st.fsel = 0;
     fl.innerHTML = S.length ? S.map(([f, n]) => fRowHTML(f, n)).join('') : '<div class="ph">고른 종류의 돌발이 이 지역에는 없어요</div>';
