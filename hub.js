@@ -156,7 +156,7 @@ html.jh-pad body{padding-top:0}
   /* ---------- 카드 그림 (선 그림) ---------- */
   /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
   // 문양은 그림 범위(getBBox) 한가운데가 파란 네모 한가운데(60,60)에 오도록 옮겨 둠
-  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0], p: [0, 0], s: [-2.5, .5], q: [1, 0], e: [-1, 1], f: [-2, 3] };
+  const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0], p: [0, 0], s: [-2.5, .5], q: [1, 0], e: [-1, 1], f: [-2, 3], h: [0, 2] };
   function badge(id, glyph) {
     const [dx, dy] = MID[id] || [0, 0];
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
@@ -232,6 +232,10 @@ html.jh-pad body{padding-top:0}
       <path d="M89.5 52.4 A31 11 -18 0 1 30.5 71.6" stroke="#2a3f8f" stroke-width="7.5" fill="none" stroke-linecap="round" opacity=".55"/><path d="M89.5 52.4 A31 11 -18 0 1 30.5 71.6" stroke="#fff" stroke-width="4.2" fill="none" stroke-linecap="round"/>
       <circle cx="38.5" cy="73.6" r="4" fill="#ffd56b"/>
       <path d="M88 24 l2.2 6 6 2.2 -6 2.2 -2.2 6 -2.2 -6 -6 -2.2 6 -2.2Z" fill="#ffd56b"/><path d="M31 34 l1.3 3.5 3.5 1.3 -3.5 1.3 -1.3 3.5 -1.3 -3.5 -3.5 -1.3 3.5 -1.3Z" fill="#ffd56b" opacity=".9"/>`),
+    // 숙제: 클립보드 + 위 집게 + 노란 체크 + 줄
+    hw: badge('h', `<rect x="33" y="32" width="54" height="60" rx="7"/><path d="M48 32 V28 C 48 25, 50 24, 52 24 H68 C 70 24, 72 25, 72 28 V32 C 72 35, 70 37, 67 37 H53 C 50 37, 48 35, 48 32Z" fill="#2a5fae" opacity=".7"/>
+      <path d="M43 60 L52 69 L69 50" fill="none" stroke="#e2a312" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 60 L52 69 L69 50" fill="none" stroke="#ffd56b" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M43 80 H77" stroke="#2a5fae" stroke-width="3.6" stroke-linecap="round" opacity=".5"/>`),
     mob: badge('p', `<g transform="translate(60 60) scale(.9) translate(-60 -56.8)"><path d="M60 60 C 72 60, 84 70, 84 80 C 84 89, 75 92, 68 90 C 64 89, 62 88, 60 88 C 58 88, 56 89, 52 90 C 45 92, 36 89, 36 80 C 36 70, 48 60, 60 60Z"/>
       <ellipse cx="37" cy="56" rx="7" ry="9" transform="rotate(-22 37 56)"/><ellipse cx="50.5" cy="44" rx="7.5" ry="9.5" transform="rotate(-8 50.5 44)"/><ellipse cx="69.5" cy="44" rx="7.5" ry="9.5" transform="rotate(8 69.5 44)"/><ellipse cx="83" cy="56" rx="7" ry="9" transform="rotate(22 83 56)"/>
       <path d="M60 66 C 67 66, 74 71, 75 77" stroke="#2a6fd0" stroke-width="3" fill="none" stroke-linecap="round" opacity=".35"/>
@@ -239,7 +243,7 @@ html.jh-pad body{padding-top:0}
     ach: badge('a', `<path d="M42 30 L78 30 L78 52 C 78 64, 70 72, 60 72 C 50 72, 42 64, 42 52Z"/><path d="M42 36 L32 36 C 32 48, 36 54, 44 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M78 36 L88 36 C 88 48, 84 54, 76 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><rect x="55" y="71" width="10" height="11"/><rect x="44" y="82" width="32" height="8" rx="2"/><path d="M60 38 l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5-3.4 -6.5 3.4 1.3-7.2 -5.2-5 7.2-1z" fill="#ffd64a"/>`)
   };
   // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S3 = Shift+1~3)
-  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드']];
+  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제']];
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2'];
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
@@ -252,7 +256,8 @@ html.jh-pad body{padding-top:0}
     { k: 'sub', no: '09', t: '잠수함', d: '부대 잠수함 4척을 넣으면 해역 정보 · 돈벌이 · 레벨업 · 아이템 루트와 시세. 부대 장사도 여기서.', to: '#f6f5f8' },
     { k: 'quest', no: '10', t: '퀘스트', d: '고대무기 단계 · 재료 얻는 곳 · 교환처. 직업별 진행 체크.', to: '#f6f5f8' },
     { k: 'gear', no: '11', t: '직업', d: '내 장비와 BiS 비교 · 능력치 계산 · 장비 맞추기 10강.', to: '#f6f5f8' },
-    { k: 'field', no: '12', t: '특수필드', d: '딥던전 · 에우레카 — 지도 · 마물 · 날씨', to: '#f6f5f8' }
+    { k: 'field', no: '12', t: '특수필드', d: '딥던전 · 에우레카 — 지도 · 마물 · 날씨', to: '#f6f5f8' },
+    { k: 'hw', no: '13', t: '숙제', d: '내 일일·주간 숙제만 골라 체크 · 초기화까지 남은 시간.', to: '#f6f5f8' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
@@ -337,7 +342,7 @@ html.jh-pad body{padding-top:0}
   }
   function hideSub() { if (sub) { sub.hidden = true; if (window.JamSub) window.JamSub.unmount(); } }
   // 퀘스트 · 장비 · 특수필드도 처음 누를 때만 받음 (quest.js · gear.js · field.js — mount(el)/unmount() 구조)
-  const XP = { quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '직업' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' } };
+  const XP = { quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '직업' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' }, hw: { f: 'hw.js', g: 'JamHw', c: 'jhw-host', t: '숙제' } };
   function loadX(k) { const x = XP[k];
     if (window[x.g]) return Promise.resolve(window[x.g]);
     return x.p || (x.p = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './' + x.f + '?v=' + VER; s.onload = () => ok(window[x.g]); s.onerror = () => { x.p = null; no(new Error(x.t + ' 코드를 못 받았어요')); }; document.head.appendChild(s); })); }
@@ -401,6 +406,7 @@ html.jh-pad body{padding-top:0}
     if (k === 'quest') return '고대무기 · 재료 · 교환처';
     if (k === 'gear') return '능력치 계산 · BiS 비교';
     if (k === 'field') return '에우레카 지도 · 마물 · 날씨';
+    if (k === 'hw') { const n = window.JamHw && window.JamHw.left && window.JamHw.left(); return n ? `남은 숙제 ${n}개` : '일일 · 주간 숙제'; }
     if (k === 'gath') { const n = window.JamGath && window.JamGath.upCount && window.JamGath.upCount(); return n ? `지금 뜨는 채집물 ${n}개` : '시간제 채집물'; }
     return '';
   }
@@ -458,7 +464,7 @@ html.jh-pad body{padding-top:0}
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연한 파판 백과사전 입구');
     const slots = KEYS.map((k, i) => { const d = DOCK[i];
       if (!d) return `<div class="sl em" aria-hidden="true"><b class="k">${k}</b></div>`;
-      return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'quest' || d[0] === 'gear' || d[0] === 'field' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
+      return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'hw' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in jd">
       <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
@@ -573,7 +579,7 @@ html.jh-pad body{padding-top:0}
       if (gath) gath.hidden = true;
       if (tmap) tmap.hidden = true;
       if (ach) ach.hidden = true;
-      hideBook(); hideMob(); hideSub(); hideX('quest'); hideX('gear'); hideX('field');
+      hideBook(); hideMob(); hideSub(); for (const x in XP) hideX(x);
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden';
       setTimeout(() => hub.classList.remove('in'), 700); refreshMeta(); setTimeout(bellPlace, 30);
     } else {
