@@ -19,7 +19,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; delete o.hc; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -534,7 +534,7 @@ const routes = {
     const u = await auth(env, req), P = effective(u, await matrix(env));
     if (P['hw.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
-    return { p: p.hp == null ? null : p.hp, d: p.hd || '', t: p.ht || 0 };
+    return { p: p.hp == null ? null : p.hp, d: p.hd || '', c: Array.isArray(p.hc) ? p.hc : [], t: p.ht || 0 };
   },
   'PUT /api/hw': async (env, req) => {
     const u = await auth(env, req), P = effective(u, await matrix(env));
@@ -542,8 +542,10 @@ const routes = {
     const j = await body(req), p = parseJ(u.prefs, {});
     const pOk = typeof j.p === 'string' && j.p.length <= 3000 && (j.p === '' || j.p.split(',').every(t => /^[a-z0-9_]{1,24}$/.test(t)));
     const dOk = typeof j.d === 'string' && j.d.length <= 6000 && (j.d === '' || j.d.split(',').every(t => /^[a-z0-9_]{1,24}:[0-9a-z]{1,6}:[0-9a-z]{1,2}$/.test(t)));
-    if (!pOk || !dOk) throw new HttpError(400, 'bad_input', '숙제 기록 모양이 이상해요');
-    p.hp = j.p; p.hd = j.d; p.ht = Date.now();
+    // c: 내가 넣은 숙제 [[id, 종류(d 일일 · w 주간 · t 타이머), 이름]] · 없으면 예전 것 그대로
+    const cOk = j.c === undefined || (Array.isArray(j.c) && j.c.length <= 40 && j.c.every(x => Array.isArray(x) && x.length === 3 && typeof x[0] === 'string' && /^u_[a-z0-9]{1,10}$/.test(x[0]) && ['d', 'w', 't'].includes(x[1]) && typeof x[2] === 'string' && x[2].trim().length >= 1 && x[2].length <= 30 && !/[<>]/.test(x[2])));
+    if (!pOk || !dOk || !cOk) throw new HttpError(400, 'bad_input', '숙제 기록 모양이 이상해요');
+    p.hp = j.p; p.hd = j.d; if (j.c !== undefined) p.hc = j.c.map(x => [x[0], x[1], x[2].trim()]); p.ht = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.ht };
   },

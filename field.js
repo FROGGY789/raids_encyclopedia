@@ -334,7 +334,7 @@
   function eureka(now) {
     if (!D) return '<div class="card"><div class="none">에우레카 자료 받는 중…</div></div>';
     const z = zone();
-    return `<div class="lecbar"><div><b class="nw">🌀 에우레카가 처음이라면</b><span class="sub">8장 · 약 5분 · 넘기면서 보는 입문 강의</span></div><button type="button" class="lecgo" data-lec>📖 강의 시작</button></div>
+    return `<div class="lecbar"><div><b class="nw">🌀 에우레카가 처음이라면</b><span class="sub">11강 43장 · 그림과 함께 하나씩 · 넘기면서 보는 입문 강의</span></div><button type="button" class="lecgo" data-lec>📖 강의 시작</button></div>
       <div class="zbar" role="tablist">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${i === (S.z | 0)}" class="zt${i === (S.z | 0) ? ' on' : ''}" data-z="${i}"><span class="nw">${esc(x.short)}</span><i>Lv ${x.lv[0]}–${x.lv[1]}</i></button>`).join('')}</div>
       <div class="card now" data-r="strip">${strip(z, now)}</div>
       <div class="grid"><div class="card side">${sideHtml(z, now)}</div><div class="card mapc" data-r="map">${mapCard(z, now)}</div></div>
@@ -342,209 +342,85 @@
       <div class="card ba" data-r="ba">${baHtml(z)}</div>`;
   }
 
-  /* ---------- 📖 입문 강의 (시안 C 키노트: 장마다 큰 한 줄 + 지역 색 · 클릭/→/스페이스로 넘김) ---------- */
+  /* ---------- 📖 입문 강의 (시안 PPT-A: 왼쪽 그림 + 오른쪽 번호 단계 + 「한 줄 정리」 · 클릭/→/스페이스로 넘김) ----------
+   *   장면 글 · 그림 목록: data/field/eureka-lec.json (사실은 eureka.json 과 같은 내용을 쉬운 말로) · 그림: assets/lec/eureka/
+   *   그림 종류: img(사진) · map(지도 + 핀, 좌표 → 위치는 위 지도 공식과 같음) · icons(게임 아이콘) · wheel(원소 판) · quad(섬 넷) */
   const EL_C = e => EL[e] || 'var(--a)';
-  function lecSlides() {
-    const Y = D.systems || {}, O = Y.overview || {}, E = O.entry || {}, U = O.unlockQuest || {}, EL0 = Y.elementalLevel || {}, DP = EL0.deathPenalty || {};
-    const MG = Y.magia || {}, EB = Y.enemyBehavior || {}, ELM = Y.elementals || {}, NM = Y.notoriousMonsters || {}, BN = Y.bunny || {}, SH = Y.shared || {}, LG = D.logos || {};
-    const NPC = Y.npcs || [], FAC = Y.facilities || [], T = (D.tips || []).map(t => t.ko);
-    const ZC = ['#34d399', '#7dd3fc', '#fb923c', '#60a5fa'];
-    const ZN = ['아네모스', '파고스', '피로스', '히다토스'];
-    const f1 = n => (+n).toFixed(1);
-    const loc = (z, x, y) => x == null ? '' : `<span class="loc nw">📍 ${esc(z)} ${f1(x)}, ${f1(y)}</span>`;
-    const npc = (role, zone) => NPC.find(n => (n.role || '').includes(role) && (!zone || n.zone === zone)) || {};
-    const npcL = (role, zone) => { const n = npc(role, zone); return n.ko ? `<b class="nw">${esc(n.ko)}</b> ${loc(n.zone, n.x, n.y)}` : ''; };
-    const pts = (a, cls = '') => `<ol class="pts ${cls}">${(a || []).filter(Boolean).map((t, i) => `<li><span class="pn">${String(i + 1).padStart(2, '0')}</span><span class="pt">${t}</span></li>`).join('')}</ol>`;
-    const P = a => pts((a || []).filter(Boolean).map(esc));
-    // 이게 뭐예요 → 왜 중요해요 → 어떻게 해요
-    const wwh = (what, why, how) => `<div class="wwh"><div><i>이게 뭐예요</i><p>${what}</p></div><div><i>왜 중요해요</i><p>${why}</p></div><div><i>어떻게 해요</i><p>${how}</p></div></div>`;
-    // 순서대로 따라 하기
-    const steps = a => `<ol class="stp">${a.filter(Boolean).map((s, i) => `<li><span class="sn">${i + 1}</span><div><b>${s[0]}</b>${s[1] ? `<p>${s[1]}</p>` : ''}${s[2] ? `<div class="sl">${s[2]}</div>` : ''}</div></li>`).join('')}</ol>`;
-    const note = (t, kind = '') => `<div class="nt ${kind}"><span>${t}</span></div>`;
-    const chk = a => `<ul class="chk">${a.map(t => `<li><span class="bx"></span><span>${t}</span></li>`).join('')}</ul>`;
-    const stat = (n, u, l) => `<div class="st"><b class="nw">${esc(n)}<small>${esc(u)}</small></b><span class="nw">${esc(l)}</span></div>`;
-    const pairs = `<div class="ps">${(SH.elementChart || []).map(r => `<div class="p"><span class="e nw" style="--c:${EL_C(r.enemy)}">${esc(r.enemy)}</span><span class="v nw"><i>때릴 때</i>${esc(r.attackWith)}</span><span class="v nw"><i>맞을 때</i>${esc(r.defendWith)}</span></div>`).join('')}</div>`;
-    const MZ = O.zones || [];
-    const zs = `<div class="zs">${D.zones.map((z, i) => { const q = i ? ((O.zoneQuests || [])[i - 1] || {}).ko : U.ko; const m = MZ[i] || {};
-      return `<div class="z" style="--c:${ZC[i]}"><span class="n nw">0${i + 1}</span><b class="nw">${ZN[i]}</b><span class="nw">원소 Lv ${z.lv[0]} → ${z.lv[1]}</span><span class="nw">몹 Lv ${esc(m.enemyLv || '')}</span><span class="q">「${esc(q || '')}」</span></div>`; }).join('')}</div>`;
-    const mel = (MG.facility || {}).locations || [], logF = (FAC.find(f => f.en === 'logos manipulator') || {}).locations || [];
-    const locs = a => `<div class="locs">${a.map(l => loc(l.zone, l.x, l.y)).join('')}</div>`;
-    const cmds = `<div class="cmd">${(MG.commands || []).map(c => `<div><code class="nw">${esc(c.cmd)}</code><span>${esc(c.ko)}</span></div>`).join('')}</div>`;
-    const sr = LG.successRate || {};
-    const rates = `<div class="rts">${Object.keys(sr).map(k => `<div class="${sr[k] < 100 ? 'bad' : ''}"><b class="nw">${k}개</b><span class="nw">${sr[k]}%</span></div>`).join('')}</div>`;
-    const mounts = (D.rewards || []).filter(r => r.kind === '탈것');
-    const sup = npc('소모품', '아네모스'), eng = npc('마석 칸', '아네모스');
-    const s6 = (MG.slots || []).find(s => s.n === 6) || {}, s7 = (MG.slots || []).find(s => s.n === 7) || {};
-    const drk = LG.drake || [];
-    return [
-      { k: '시작', a: '#a78bfa', h: '에우레카가 뭐예요?', s: '처음부터 끝까지 하나씩 볼게요.',
-        v: wwh(esc(O.ko || ''), '여기서만 얻는 무기(에우레카 웨폰) · 탈것 · 옷이 있고, 혼자보다 여럿이 모여 노는 콘텐츠라 사람 구경도 재미있어요.',
-          '섬에 들어가 몹을 잡아 <b>원소 레벨</b>을 올리고 → 큰 보스(<b>마물</b>)를 같이 잡아 재료를 모으고 → 재료로 무기를 강화해요.')
-          + `<div class="sts">${stat(O.instanceCap || 144, '명', '한 섬에 함께')}${stat(O.partyMax || 8, '명', '파티 최대')}${stat(O.timeLimitMin || 180, '분', '한 번에 머무는 시간')}${stat(4, '개', '섬 수')}</div>` },
-
-      { k: '준비', a: '#facc15', h: '먼저 문부터 열어요.', s: '퀘스트 하나로 시작해요.',
-        v: steps([
-          ['조건 확인', esc(U.req || '')],
-          [`퀘스트 「${esc(U.ko || '')}」 받기`, `${esc(U.place || '')}에 있는 NPC에게 말을 걸어요.`, `<b class="nw">${esc(U.npc || '')}</b> ${loc(U.place, U.x, U.y)}`],
-          ['퀘스트를 따라 쿠가네로', '퀘스트가 안내하는 대로 가면 입장 NPC를 만나요.', `<b class="nw">${esc(E.npc || '')}</b> ${loc(E.place, E.x, E.y)}`],
-          ['다음 섬은 같은 NPC에게서', `파고스 · 피로스 · 히다토스 퀘스트도 모두 ${esc(E.npc || '')}에게 받아요. 앞 섬 이야기를 끝내야 열려요.`],
-        ]) },
-
-      { k: '준비', a: '#facc15', h: '장비는 이렇게.', s: '들어가면 아이템 레벨이 300으로 맞춰져요.',
-        v: wwh(`섬 안에서는 아이템 레벨이 <b>${esc(O.itemLevelSync || 300)}</b>으로 맞춰지고, 레벨도 ${esc(O.levelSync || 70)}으로 맞춰져요.`,
-          '그래서 무조건 높은 장비보다, <b>가진 것 중 가장 좋은 장비 + 마테리아</b>가 더 중요해요.',
-          '가진 장비 중 가장 높은 걸 입고 들어가요. 처음이라면 아래 두 벌 중 하나가 무난해요.')
-          + note(esc(T[0] || '')) + note(esc(T[1] || ''), 'w') },
-
-      { k: '준비', a: '#facc15', h: '가방에 넣어 갈 것.', s: '이것만 챙기면 충분해요.',
-        v: chk([
-          '<b>음식</b> — 음식 효과는 섬 안에서도 그대로 들어요.',
-          '<b>정마제</b> — 원소 경험치 +10%. 일반 경험치 증가 효과는 안 들어요.',
-          `<b>에우레카 포션</b> — 섬 안 캠프에서 사요. ${sup.ko ? `${esc(sup.ko)} ${loc(sup.zone, sup.x, sup.y)}` : ''}`,
-          '<b>수리 도구</b> — 캠프에 수리공도 있어요.',
-          '<b>파티</b> — 친구와 같은 섬에 가려면 미리 파티를 짜서 함께 들어가요.',
-        ]) + note('혼자 오래 다닐 생각이면 포션을 넉넉히 사 두면 훨씬 편해요.') },
-
-      { k: '들어가기', a: '#34d399', h: '입장은 쿠가네에서.', s: '말 한 번이면 들어가요.',
-        v: steps([
-          ['쿠가네의 입장 NPC에게 가요', '', `<b class="nw">${esc(E.npc || '')}</b> ${loc(E.place, E.x, E.y)}`],
-          ['갈 섬을 골라요', '처음엔 아네모스만 열려 있어요.'],
-          ['파티라면 파티장이 말을 걸어요', esc(E.note || '')],
-          ['섬 안 캠프에서 시작해요', '캠프에는 상점 · 수리 · 날씨 예보 · 마석판 기계가 모여 있어요. 여기가 집이에요.'],
-        ]) + note(esc(T[10] || '')) },
-
-      { k: '들어가면', a: '#34d399', h: '안에서는 이게 달라요.', s: '처음 오면 다들 놀라는 것들.',
-        v: P([
-          `레벨은 ${O.levelSync || 70}, 아이템 레벨은 ${O.itemLevelSync || 300}으로 맞춰져요.`,
-          O.echo,
-          O.mounts,
-          O.jobChange,
-          `${O.afkKickMin || 10}분 동안 아무것도 안 하면 경고 뒤 밖으로 나가져요. 한 번에 최대 ${(O.timeLimitMin || 180) / 60}시간 머물 수 있어요.`,
-        ]) },
-
-      { k: '섬 네 개', a: '#7dd3fc', h: '순서대로 열어요.', s: '앞 섬 이야기를 끝내야 다음 섬이 열려요.',
-        v: zs + note('히다토스 안에는 고난도 콘텐츠 「발데시온 무기고」가 있어요. 에우레카의 마지막 목표예요.') },
-
-      { k: '원소 레벨', a: '#7dd3fc', h: '여기선 원소 레벨이 강함이에요.', s: '직업 레벨 대신 이걸 올려요.',
-        v: wwh(esc(EL0.ko || ''), esc(EL0.effect || ''), '몹을 잡으면 원소 경험치가 들어와요. 섬마다 올릴 수 있는 최대 레벨이 정해져 있어서, 다 오르면 다음 섬으로 가요.')
-          + note(esc(EL0.aggro || '')) },
-
-      { k: '원소 레벨', a: '#7dd3fc', h: '경험치 잘 받는 법.', s: '하나씩 보면 어렵지 않아요.',
-        v: P(EL0.expRules) },
-
-      { k: '원소 레벨', a: '#f87171', h: '쓰러지면 조심.', s: '레벨이 떨어질 수도 있어요.',
-        v: steps([
-          [`원소 레벨 ${DP.noLossAtOrBelow || 5}까지`, '쓰러져도 아무것도 잃지 않아요. 마음껏 연습하세요.'],
-          [`원소 레벨 ${(DP.noLossAtOrBelow || 5) + 1}부터`, '쓰러진 뒤 캠프로 돌아가거나 밖으로 나가면 원소 경험치를 잃어요.'],
-          [`원소 레벨 ${DP.canDelevelFrom || 11}부터`, '경험치가 0 아래로 내려가면 레벨이 떨어져요.'],
-          [`${DP.raiseWindowMin || 10}분 안에 부활 받기`, '쓰러지면 바로 캠프로 가지 말고, 외치기로 부활을 부탁해요. 부활 받으면 아무것도 잃지 않아요.'],
-        ]) },
-
-      { k: '원소 상성', a: '#c084fc', h: '적에게도 원소가 있어요.', s: '이름 왼쪽 아이콘을 보세요.',
-        v: wwh(esc((Y.elements || {}).ko || ''), '원소를 맞추면 더 세게 때리거나 덜 아프게 맞아요. 이걸 맞추는 도구가 다음에 나올 <b>마석판</b>이에요.', esc((Y.elements || {}).rule || '')) },
-
-      { k: '원소 상성', a: '#c084fc', h: '때릴 땐 강한 원소,', s: '맞을 땐 같은 원소.',
-        v: pairs + note(esc((Y.elements || {}).note || '')) },
-
-      { k: '마석판', a: '#f472b6', h: '마석판이 뭐예요?', s: '에우레카에서만 쓰는 원소 판이에요.',
-        v: wwh(`${esc(MG.ko || '')} 화면에 6칸짜리 동그란 판으로 보여요.`,
-          `원소를 맞추면 주는 피해가 커지고 받는 피해가 줄어요. 마석을 많이 넣을수록 차이가 커져요.`,
-          `① 마석 칸을 늘리고 → ② 캠프 기계에서 마석을 원소 칸에 넣고 → ③ 싸울 때 판을 돌려 적에게 맞춰요.`)
-          + note(esc(MG.limits || '')) },
-
-      { k: '마석판', a: '#f472b6', h: '① 마석 칸 늘리기.', s: '칸이 많을수록 강해져요.',
-        v: steps([
-          ['1~5번째 칸 — 아네모스 이야기', `${esc(((MG.slots || [])[0] || {}).how || '')} 그래서 처음엔 이야기 퀘스트를 끝까지 하는 게 제일 중요해요.`, npcL('이야기 퀘스트', '아네모스')],
-          ['6번째 칸 — 피로스', esc(s6.how || '')],
-          ['7번째 칸 — 히다토스', esc(s7.how || '')],
-        ]) + note(esc(MG.slotNote || '')) },
-
-      { k: '마석판', a: '#f472b6', h: '② 마석 넣기는 캠프에서.', s: '「마정석 배열기」에 말을 걸어요.',
-        v: steps([
-          ['캠프의 마정석 배열기로 가요', '섬마다 캠프 안에 있어요.', locs(mel)],
-          ['원소 칸에 마석을 넣어요', '처음엔 자주 싸우는 적의 원소에 맞춰 공격 쪽에 몰아 두면 편해요. 한 원소에 최대 5개까지 넣을 수 있어요.'],
-          ['배치는 여기서만 바뀌어요', '밖에서는 마석 위치를 못 바꾸고, 판을 돌리는 것만 돼요. 배열기에 말을 걸면 판 돌리기 횟수도 다 채워져요.'],
-        ]) },
-
-      { k: '마석판', a: '#f472b6', h: '③ 싸울 땐 판을 돌려요.', s: '적을 고르고 한 번 누르면 끝.',
-        v: steps([
-          ['적을 대상으로 잡아요', esc(MG.tip || '')],
-          ['공격 · 방어 중 하나로 맞춰요', '때릴 땐 공격, 아플 땐 방어로 맞추면 돼요. 아래 명령어를 단축키나 매크로에 달아 두면 편해요.'],
-          ['돌릴 때마다 에테르가 줄어요', esc(MG.spin || '')],
-        ]) + cmds },
-
-      { k: '몹', a: '#fb923c', h: '몹은 이렇게 알아채요.', s: '피하는 법을 알면 편해요.',
-        v: P((EB.aggro || []).map(a => `${a.type} — ${a.ko}`).concat([EB.leash, (EB.adaptMutate || {}).ko])) },
-
-      { k: '정령', a: '#34d399', h: '반짝이는 정령을 찾으세요.', s: '공짜 버프예요.',
-        v: wwh(esc(ELM.ko || ''), '경험치와 피해가 함께 오르니 레벨 올릴 때 큰 도움이 돼요.', `가까이 가면 자동으로 받아요. ${esc(ELM.duration || '')}`)
-          + note(esc(ELM.despawn || ''), 'w') },
-
-      { k: '마물', a: '#fb923c', h: '마물(NM)은 큰 보스예요.', s: '보상 대부분이 여기서 나와요.',
-        v: wwh(esc(NM.ko || ''), esc((NM.rules || [])[5] || ''), esc((NM.rules || [])[0] || ''))
-          + note(esc((NM.rules || [])[1] || '')) },
-
-      { k: '마물', a: '#fb923c', h: '마물에 참여하는 법.', s: '외치기를 잘 보면 돼요.',
-        v: steps([
-          ['외치기를 봐요', esc(T[11] || '')],
-          ['시간에 맞춰 이동해요', esc(NM.pullTime || '')],
-          ['레벨을 확인해요', esc((NM.rules || [])[2] || '')],
-          ['한 번이라도 때려요', esc((NM.rules || [])[3] || '')],
-        ]) },
-
-      { k: '행운토끼', a: '#facc15', h: '토끼 따라 보물 찾기.', s: '파고스부터 나와요.',
-        v: wwh(esc(BN.ko || ''), '토끼 상자에서 탈것 · 재료 같은 좋은 물건이 나와요.', '토끼를 따라가며 당근을 써서 땅속 상자를 찾아요.') + pts((BN.rules || []).map(esc)) },
-
-      { k: '로고스', a: '#38bdf8', h: '로고스 액션이 뭐예요?', s: '피로스부터 쓰는 특수 기술이에요.',
-        v: wwh(esc(LG.ko || ''), '부활 · 회복 · 버프 같은 기술을 아무 직업이나 쓸 수 있어서, 혼자 다니거나 파티에 없는 역할을 메울 때 큰 힘이 돼요.',
-          '몹에게서 재료(샤드)를 얻고 → 캠프에서 감정해 「기억」으로 바꾸고 → 기억을 조합해 기술을 만들어요.') },
-
-      { k: '로고스', a: '#38bdf8', h: '로고스 만드는 순서.', s: '피로스 캠프에서 해요.',
-        v: steps([
-          ['샤드 모으기', esc((LG.flow || [])[0] || '')],
-          ['드레이크에게 감정 받기', esc((LG.flow || [])[1] || ''), locs(drk)],
-          ['로고스 융합기에서 조합', esc((LG.flow || [])[2] || ''), locs(logF)],
-          ['임무 액션에 달아서 쓰기', esc((LG.flow || [])[5] || '')],
-        ]) },
-
-      { k: '로고스', a: '#38bdf8', h: '기억은 3개까지 넣으세요.', s: '4개부터는 실패할 수 있어요.',
-        v: rates + P([(LG.flow || [])[4], (LG.flow || [])[6], T[16], T[17], LG.windowExpand]) },
-
-      { k: '첫날', a: '#34d399', h: '첫날 할 일.', s: '이 순서대로만 해 보세요.',
-        v: chk([
-          `「${esc(U.ko || '')}」 받고 쿠가네 ${esc(E.npc || '')}에게 가서 아네모스 입장`,
-          '캠프 상점에서 에우레카 포션 사기',
-          `캠프 마정석 배열기에서 받은 마석 넣기 ${loc('아네모스', (mel[0] || {}).x, (mel[0] || {}).y)}`,
-          '섬 안 에테라이트를 보이는 대로 열기 (한 번 열면 계속 무료)',
-          '내 레벨과 비슷한 몹을 골라 잡으며 원소 레벨 올리기',
-          '외치기에 마물이 뜨면 시간 맞춰 가서 한 대 때리기',
-          '아네모스 이야기 퀘스트를 할 수 있을 때마다 진행 (마석 칸 1~5)',
-        ]) + note(esc(T[6] || '')) },
-
-      { k: '예절', a: '#a78bfa', h: '같이 노는 곳이에요.', s: '이것만 지키면 환영받아요.',
-        v: P([T[13], T[14], T[12], '마물이 뜨면 외치기 시작 시각까지 기다려 주세요. 먼저 때리면 늦게 온 사람이 보상을 못 받을 수 있어요.', T[20]]) },
-
-      { k: '보상', a: '#60a5fa', h: '목표는 에우레카 웨폰.', s: '탈것도 나와요.',
-        v: `<div class="ms">${mounts.map(m => `<div class="m"><b class="nw">${esc(m.ko)}</b><span>${esc(m.how)}</span></div>`).join('')}</div><button type="button" class="lgo" data-lecgo="relic">⚔️ 에우레카 웨폰 재료 보기 ›</button>` },
-    ];
+  const LIMG = BASE + 'assets/lec/eureka/';
+  let LD = null, lP = null;
+  function lecData() {
+    if (LD) return Promise.resolve(LD);
+    return lP || (lP = fetch(BASE + 'data/field/eureka-lec.json?v=' + VER).then(r => { if (!r.ok) throw new Error('강의 자료를 못 받았어요'); return r.json(); }).then(j => (LD = j)).catch(e => { lP = null; throw e; }));
+  }
+  // 원소 판 순서 (시계 방향, 맨 위부터) — 어떤 원소는 시계 방향 두 칸 앞 원소에 강함
+  const WHEEL = [['번개', 'bolt'], ['불', 'fire'], ['물', 'water'], ['얼음', 'ice'], ['땅', 'earth'], ['바람', 'wind']];
+  function lecSlides(L) {
+    const SH = (D.systems || {}).shared || {}, MG = (D.systems || {}).magia || {}, LG = D.logos || {};
+    const im = (src, alt, cls = '') => `<img class="${cls}" src="${esc(LIMG + src)}" alt="${esc(alt || '')}" decoding="async" draggable="false">`;
+    const cap = t => t ? `<span class="cap nw">${esc(t)}</span>` : '';
+    const art = a => {
+      if (!a) return '';
+      if (a.type === 'img') return `<div class="ai ${a.fit === 'contain' ? 'ct' : ''}">${a.fit === 'contain' ? im(a.src, '', 'bg') : ''}${im(a.src, a.cap)}</div>${cap(a.cap)}`;
+      if (a.type === 'map') {
+        const c = (L.crops || {})[a.crop] || { sf: 100, x0: 0, y0: 0, s: 1 };
+        const pos = v => (v - 1) * c.sf / 100 / 41;
+        const pin = p => { const l = (pos(p[0]) - c.x0) / c.s * 100, t = (pos(p[1]) - c.y0) / c.s * 100;
+          return `<span class="pin ${p[3] === 'l' ? 'l' : 'r'}${p[4] === 'nm' ? ' nm' : ''}" style="left:${l.toFixed(2)}%;top:${t.toFixed(2)}%"><i></i><b class="nw">${esc(p[2])}</b></span>`; };
+        return `<div class="mp"><div class="mb">${im(a.src, a.cap)}${(a.pins || []).map(pin).join('')}</div></div>${cap(a.cap)}`;
+      }
+      if (a.type === 'icons') return `<div class="ig n${a.items.length}${a.big ? ' big' : ''}">${a.items.map(x => `<figure>${im(x[0], x[1])}<figcaption><b class="nw">${esc(x[1])}</b>${x[2] ? `<small class="nw">${esc(x[2])}</small>` : ''}</figcaption></figure>`).join('')}</div>${cap(a.cap)}`;
+      if (a.type === 'wheel') return `<div class="mp"><div class="wh"><div class="wr"></div>${WHEEL.map((w, i) => { const g = (i * 60 - 90) * Math.PI / 180;
+        return `<span class="we" style="left:${(50 + 38 * Math.cos(g)).toFixed(2)}%;top:${(50 + 38 * Math.sin(g)).toFixed(2)}%">${im('ic/el-' + w[1] + '.webp', w[0])}<b class="nw" style="--c:${EL_C(w[0])}">${esc(w[0])}</b></span>`; }).join('')}<span class="wc nw">↻ 시계 방향</span></div></div>${cap(a.cap)}`;
+      if (a.type === 'quad') return `<div class="qd">${a.items.map(x => `<figure>${im(x[0], x[1])}<figcaption><b class="nw">${esc(x[1])}</b><small class="nw">${esc(x[2])}</small></figcaption></figure>`).join('')}</div>${cap(a.cap)}`;
+      return '';
+    };
+    const chip = (t, c) => `<span class="ec nw" style="--c:${c}">${esc(t)}</span>`;
+    const extra = x => {
+      if (!x) return '';
+      if (x.els) return `<div class="xr">${WHEEL.map(w => chip(w[0], EL_C(w[0]))).join('')}</div>`;
+      if (x.pairs) return `<div class="xp">${(SH.elementChart || []).map(r => `<div>${chip(r.enemy, EL_C(r.enemy))}<span class="nw">⚔️ <b>${esc(r.attackWith)}</b></span><span class="nw">🛡️ <b>${esc(r.defendWith)}</b></span></div>`).join('')}</div>`;
+      if (x.cmds) return `<div class="xc">${(MG.commands || []).map(c => `<div><code class="nw">${esc(c.cmd.replace(/\s.*$/, ''))}</code><span>${esc(c.ko)}</span></div>`).join('')}</div>`;
+      if (x.rates) { const sr = LG.successRate || {}; return `<div class="xt">${Object.keys(sr).map(k => `<div class="${sr[k] < 100 ? 'bad' : ''}"><small class="nw">기억 ${esc(k)}개</small><b class="nw">${esc(sr[k])}%</b></div>`).join('')}</div>`; }
+      if (x.chests) return `<div class="xh">${[['chest-b.webp', '동색'], ['chest-s.webp', '은색'], ['chest-g.webp', '금색']].map(c => `<span class="nw">${im(c[0], c[1] + ' 상자')}${esc(c[1])}</span>`).join('')}</div>`;
+      if (x.go) return `<button type="button" class="lgo" data-lecgo="${esc(x.go)}">⚔️ 에우레카 무기 재료 자세히 보기 ›</button>`;
+      return '';
+    };
+    const cnt = {}, seen = {};
+    L.s.forEach(s => { cnt[s.ch] = (cnt[s.ch] || 0) + 1; });
+    return L.s.map(s => {
+      const C = L.ch[s.ch] || {}, n = (seen[s.ch] = (seen[s.ch] || 0) + 1);
+      const body = s.chk
+        ? `<ul class="ck">${s.chk.map(t => `<li><span class="bx" aria-hidden="true"></span><span>${esc(t)}</span></li>`).join('')}</ul>`
+        : `<ol class="pp">${(s.p || []).map((p, i) => `<li><span class="pn">${i + 1}</span><span class="pe" aria-hidden="true">${p[0]}</span><span class="pt"><b class="nw">${esc(p[1])}</b> ${esc(p[2])}</span></li>`).join('')}</ol>`;
+      return { ch: s.ch, k: s.k, a: C.a || '#a78bfa',
+        html: `<div class="art art-${esc(s.art && s.art.type)}">${art(s.art)}</div>
+          <div class="tx"><span class="kk nw">${s.ch + 1}강 · ${n}/${cnt[s.ch]} ${esc(s.k)}</span><h2>${esc(s.t)}</h2>${body}${extra(s.x)}${s.sum ? `<div class="sum"><span class="nw">👉 한 줄 정리</span><p>${esc(s.sum)}</p></div>` : ''}</div>` };
+    });
   }
   function lecture() {
     if (!D || document.querySelector('.jlec')) return;
-    const SL = lecSlides(); let cur = 0;
+    lecData().then(L => openLec(L)).catch(e => { if (root) { const b = root.querySelector('[data-lec]'); if (b) { b.textContent = '강의 자료를 못 받았어요 — 다시 누르기'; } } console.warn(e); });
+  }
+  function openLec(L) {
+    if (!D || document.querySelector('.jlec')) return;
+    const SL = lecSlides(L); let cur = 0;
+    const CH = L.ch.map((c, i) => ({ n: c.n, a: c.a, first: SL.findIndex(s => s.ch === i), len: SL.filter(s => s.ch === i).length })).filter(c => c.len);
     const ov = document.createElement('div'); ov.className = 'jlec'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '에우레카 입문 강의'); ov.tabIndex = -1;
-    ov.innerHTML = `<style>${LEC_CSS()}</style><div class="glow"></div><div class="wm" aria-hidden="true"></div>
-      <div class="lt"><b class="nw">🌀 에우레카 가이드</b><div class="seg">${SL.map((x, i) => `<button type="button" data-go="${i}" title="${esc(x.k)}" aria-label="${i + 1}장 ${esc(x.k)}"></button>`).join('')}</div><span class="lpg nw"></span><button type="button" class="lb lf" title="전체 화면 (F)">⛶</button><button type="button" class="lb lx2" title="닫기 (Esc)">✕</button></div>
-      <div class="lst">${SL.map((x, i) => `<section class="ls" data-i="${i}" style="--a:${x.a}"><div class="in"><span class="k nw">${esc(x.k)}</span><h2>${esc(x.h)}<br><span>${esc(x.s)}</span></h2><div class="vz">${x.v}</div></div></section>`).join('')}</div>
-      <div class="lnv"><button type="button" class="lbn lp">‹ 이전</button><span class="lhint">클릭 · → · 스페이스로 넘겨요</span><button type="button" class="lbn ln2 p"></button></div>`;
+    ov.innerHTML = `<style>${LEC_CSS()}</style>
+      <div class="lt"><b class="nw">🌀 에우레카 가이드</b><span class="lch nw"></span><span class="lpg nw"></span><button type="button" class="lb lf" title="전체 화면 (F)" aria-label="전체 화면">⛶</button><button type="button" class="lb lx2" title="닫기 (Esc)" aria-label="닫기">✕</button></div>
+      <div class="lst">${SL.map((x, i) => `<section class="ls" data-i="${i}" style="--a:${x.a}" aria-hidden="true">${x.html}</section>`).join('')}</div>
+      <div class="lnv"><button type="button" class="lbn lp">‹ 이전</button><div class="seg" role="group" aria-label="강 고르기">${CH.map((c, i) => `<button type="button" data-go="${c.first}" style="flex-grow:${c.len};--a:${c.a}" title="${i + 1}강 ${esc(c.n)}" aria-label="${i + 1}강 ${esc(c.n)}"><i></i></button>`).join('')}</div><button type="button" class="lbn ln2 p"></button></div>`;
     document.body.appendChild(ov);
-    const S2 = [...ov.querySelectorAll('.ls')];
+    const S2 = [...ov.querySelectorAll('.ls')], SG = [...ov.querySelectorAll('.seg button')];
     const go = i => { i = Math.max(0, Math.min(SL.length - 1, i)); cur = i;
-      S2.forEach((s, k) => { s.classList.toggle('cur', k === i); s.classList.toggle('past', k < i); if (k === i) s.scrollTop = 0; });
-      ov.style.setProperty('--a', SL[i].a); const wm = ov.querySelector('.wm'); wm.textContent = String(i + 1).padStart(2, '0'); wm.classList.remove('pop'); void wm.offsetWidth; wm.classList.add('pop');
-      ov.querySelectorAll('.seg button').forEach((d, k) => d.classList.toggle('on', k <= i));
+      S2.forEach((s, k) => { s.classList.toggle('cur', k === i); s.classList.toggle('past', k < i); s.setAttribute('aria-hidden', k === i ? 'false' : 'true'); if (k === i) { s.scrollTop = 0; const t = s.querySelector('.tx'); if (t) t.scrollTop = 0; } });
+      ov.style.setProperty('--a', SL[i].a);
+      CH.forEach((c, k) => { const f = i < c.first ? 0 : i >= c.first + c.len ? 1 : (i - c.first + 1) / c.len; SG[k].querySelector('i').style.width = (f * 100) + '%'; SG[k].classList.toggle('on', f > 0); });
+      const c = L.ch[SL[i].ch] || {};
+      ov.querySelector('.lch').textContent = `${SL[i].ch + 1}강 ${c.n || ''}`;
       ov.querySelector('.lpg').textContent = `${i + 1} / ${SL.length}`;
       ov.querySelector('.lp').disabled = i === 0;
-      ov.querySelector('.ln2').textContent = i === SL.length - 1 ? '마치기 ✓' : `${SL[i + 1].k} →`; };
+      ov.querySelector('.ln2').textContent = i === SL.length - 1 ? '마치기 ✓' : '다음 →'; };
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
     const close = () => { document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.add('bye'); setTimeout(() => ov.remove(), 260); };
     const next = () => { if (cur === SL.length - 1) close(); else go(cur + 1); };
@@ -563,61 +439,84 @@
       if (t.closest('.lst') && !t.closest('a,button,input')) next(); });
     go(0); ov.focus(); fs();
   }
-  const LEC_CSS = () => `.jlec{--a:#34d399;--e-fire:#d9483b;--e-ice:#2f9fd0;--e-wind:#2e9e6a;--e-earth:#a7792b;--e-bolt:#8b55d9;--e-water:#2f6fdb;position:fixed;inset:0;z-index:2147483000;background:#08090f;color:#fff;display:flex;flex-direction:column;padding:20px 28px 16px;gap:10px;font-family:${F};animation:lecIn .32s ease both;overflow:hidden}
+  const LEC_CSS = () => `.jlec{--a:#a78bfa;--e-fire:#d9483b;--e-ice:#2f9fd0;--e-wind:#2e9e6a;--e-earth:#a7792b;--e-bolt:#8b55d9;--e-water:#2f6fdb;position:fixed;inset:0;z-index:2147483000;background:#07080e;color:#fff;display:flex;flex-direction:column;padding:8px 12px 8px;gap:8px;font-family:${F};animation:lecIn .32s ease both;overflow:hidden;-webkit-font-smoothing:antialiased}
 .jlec.bye{animation:lecOut .26s ease both}@keyframes lecIn{from{opacity:0}to{opacity:1}}@keyframes lecOut{to{opacity:0}}
-.jlec .glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(55% 70% at 85% 30%,color-mix(in srgb,var(--a) 30%,transparent),transparent 70%);transition:background .6s ease}
-.jlec>*:not(.glow){position:relative}
-.jlec .lt{display:flex;align-items:center;gap:12px;color:#8b90a8}.jlec .lt>b{font-size:13.5px;color:#c9cde0;margin-right:auto}
-.jlec .seg{display:flex;gap:5px}.jlec .seg button{all:unset;cursor:pointer;width:22px;height:4px;border-radius:4px;background:#ffffff24;transition:background .4s}.jlec .seg button.on{background:var(--a)}.jlec .seg button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.jlec .lpg{font-size:12.5px;font-weight:700;color:#8b90a8;min-width:38px;text-align:right}
-.jlec .lb{all:unset;cursor:pointer;width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:#c9cde0;font-size:15px}.jlec .lb:hover{background:#ffffff14}
+.jlec .lt{display:flex;align-items:center;gap:10px;color:#8b90a8;min-height:34px;padding:0 4px}.jlec .lt>b{font-size:14px;color:#dfe2ef}
+.jlec .lch{font-size:13px;font-weight:800;color:var(--a);margin-right:auto;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.jlec .lpg{font-size:13px;font-weight:800;color:#c9cde0;font-variant-numeric:tabular-nums}
+.jlec .lb{all:unset;cursor:pointer;width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;color:#c9cde0;font-size:15px;flex:none}.jlec .lb:hover{background:#ffffff14}
 .jlec .lst{flex:1;min-height:0;position:relative;cursor:pointer}
-.jlec .ls{position:absolute;inset:0;display:flex;align-items:center;opacity:0;transform:translateX(56px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1);pointer-events:none;overflow:auto;scrollbar-width:none}.jlec .ls::-webkit-scrollbar{display:none}
-.jlec .ls.past{transform:translateX(-56px)}.jlec .ls.cur{opacity:1;transform:none;pointer-events:auto}
-.jlec .wm.pop{animation:wmIn .7s ease both}@keyframes wmIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}.jlec .wm{position:absolute!important;right:-1vw;bottom:-9vh;font-size:clamp(200px,34vw,480px);font-weight:900;line-height:1;letter-spacing:-.06em;color:#ffffff08;pointer-events:none;user-select:none}
-.jlec .in{width:min(1080px,100%);margin:auto;padding:8px clamp(0px,4vw,56px)}
-.jlec .k{display:block;color:var(--a);font-weight:800;font-size:14px;letter-spacing:.1em;margin-bottom:10px}
-.jlec h2{font-size:clamp(30px,4.6vw,62px);line-height:1.12;letter-spacing:-.035em;margin:0 0 clamp(18px,3.4vh,34px);font-weight:900;word-break:keep-all}.jlec h2 span{color:#7d8299}
-.jlec .ls.cur .k,.jlec .ls.cur h2,.jlec .ls.cur .vz{animation:up .6s cubic-bezier(.2,.7,.2,1) both}.jlec .ls.cur h2{animation-delay:.06s}.jlec .ls.cur .vz{animation-delay:.14s}@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.jlec .lead{font-size:clamp(15px,1.4vw,18px);line-height:1.75;color:#c9cde0;margin:0 0 20px;max-width:760px;word-break:keep-all}
-.jlec .info{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.jlec .info>div{border-top:2px solid var(--a);padding-top:10px;display:flex;flex-direction:column;gap:5px}.jlec .info i,.jlec .ct{font-style:normal;color:var(--a);font-size:12.5px;font-weight:800;letter-spacing:.06em}.jlec .info b{font-size:17px}.jlec .sm{color:#9ca1b8;font-size:13.5px;line-height:1.6;word-break:keep-all}
-.jlec .xy{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;align-self:flex-start;height:22px;line-height:22px;padding:0 8px;border-radius:7px;background:#ffffff14;font-size:12px;font-weight:700;color:#c9cde0}
-.jlec .zs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.jlec .z{border-top:3px solid var(--c);padding-top:10px;display:flex;flex-direction:column;gap:3px}.jlec .z .n{color:var(--c);font-weight:900;font-size:13px}.jlec .z b{font-size:clamp(18px,1.8vw,24px)}.jlec .z span:last-child{color:#8b90a8;font-size:13px}
-.jlec .sts{display:flex;gap:clamp(18px,4vw,48px);margin-top:clamp(18px,3.4vh,34px);flex-wrap:wrap}.jlec .st{display:flex;flex-direction:column;gap:2px}.jlec .st b{font-size:clamp(26px,2.6vw,36px);font-weight:900;letter-spacing:-.03em}.jlec .st small{font-size:15px;color:#9ca1b8;margin-left:2px}.jlec .st span{color:#8b90a8;font-size:13px}
-.jlec .pts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;max-width:880px}.jlec .pts li{display:flex;gap:14px;align-items:baseline}.jlec .pn{color:var(--a);font-weight:900;font-size:14px;flex:none;width:22px}.jlec .pt{font-size:clamp(15px,1.4vw,18.5px);line-height:1.65;color:#dfe2ef;word-break:keep-all}
-.jlec .pts.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px 32px;max-width:none}
-.jlec .warn{margin-top:20px;display:flex;flex-direction:column;gap:4px;border-left:3px solid #f87171;padding:4px 0 4px 14px;max-width:880px}.jlec .warn i{font-style:normal;color:#fca5a5;font-weight:800;font-size:13px}.jlec .warn span{color:#c9cde0;font-size:clamp(14px,1.3vw,16.5px);line-height:1.65;word-break:keep-all}
-.jlec .ps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 24px}.jlec .p{display:flex;align-items:center;gap:10px}
-.jlec .e{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:56px;height:30px;line-height:30px;padding:1.5px 0 0;border-radius:999px;background:var(--c);font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 2px #0005;flex:none}
-.jlec .v{font-size:15px;color:#dfe2ef;font-weight:700}.jlec .v i{font-style:normal;color:#7d8299;font-weight:600;font-size:12.5px;margin-right:4px}
-.jlec .sm2{color:#7d8299;font-size:13.5px;margin:20px 0 0;word-break:keep-all}
-.jlec .two{display:grid;grid-template-columns:1fr 1fr;gap:32px}.jlec .two .ct{display:block;margin-bottom:12px}
-.jlec .ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:24px}.jlec .m{border-top:2px solid var(--a);padding-top:8px;display:flex;flex-direction:column;gap:3px}.jlec .m b{font-size:17px}.jlec .m span{color:#9ca1b8;font-size:13px;word-break:keep-all}
-.jlec .lgo{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:42px;line-height:42px;padding:0 20px;border-radius:999px;background:var(--a);color:#08090f;font-weight:800;font-size:14.5px;white-space:nowrap}
-.jlec .lnv{display:flex;justify-content:space-between;align-items:center;gap:10px}.jlec .lhint{color:#5d6280;font-size:12.5px}
-.jlec .lbn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px;line-height:40px;padding:0 18px;border-radius:999px;color:#c9cde0;font-weight:800;font-size:14.5px;white-space:nowrap}.jlec .lbn:hover{background:#ffffff10}.jlec .lbn.p{color:#fff;background:#ffffff14}.jlec .lbn.p:hover{background:#ffffff22}.jlec .lbn:disabled{opacity:.3;cursor:default;background:none}
+.jlec .ls{position:absolute;inset:0;display:grid;grid-template-columns:42% minmax(0,1fr);border-radius:18px;overflow:hidden;background:#13121d;box-shadow:0 0 0 1px #ffffff12 inset;opacity:0;transform:translateX(40px);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.jlec .ls.past{transform:translateX(-40px)}.jlec .ls.cur{opacity:1;transform:none;pointer-events:auto}
+/* 왼쪽 그림 */
+.jlec .art{position:relative;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;background:radial-gradient(120% 90% at 30% 20%,color-mix(in srgb,var(--a) 30%,#1c1a2e),#100f19 75%)}
+.jlec .art img{display:block;user-select:none;-webkit-user-drag:none}
+.jlec .art-img{padding:0}
+.jlec .ai{position:absolute;inset:0}.jlec .ai img{width:100%;height:100%;object-fit:cover}
+.jlec .ai.ct img{object-fit:contain;padding:22px 22px 58px;box-sizing:border-box;position:relative}.jlec .ai.ct img.bg{position:absolute;inset:0;object-fit:cover;padding:0;filter:blur(28px) brightness(.45) saturate(1.3);transform:scale(1.2)}
+.jlec .cap{position:absolute;left:14px;bottom:14px;max-width:calc(100% - 28px);display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:32px;line-height:32px;padding:0 14px 0;border-radius:999px;background:#07080ecc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid #ffffff1f;font-size:15px;font-weight:700;color:#f1f2f8;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.jlec .art-map,.jlec .art-icons,.jlec .art-wheel,.jlec .art-quad{padding:18px 18px 58px}
+.jlec .mp{width:100%;height:100%;display:flex;align-items:center;justify-content:center;min-height:0;container-type:size}
+.jlec .mb{position:relative;width:min(100cqw,100cqh);height:min(100cqw,100cqh);border-radius:14px;flex:none}.jlec .mb>img{width:100%;height:100%;object-fit:cover;border-radius:14px;box-shadow:0 10px 30px #0007}
+.jlec .pin{position:absolute;width:0;height:0;z-index:1}.jlec .pin i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--a);border:3px solid #fff;box-sizing:border-box;box-shadow:0 0 0 4px color-mix(in srgb,var(--a) 40%,transparent),0 2px 6px #0008;animation:pinP 1.8s ease-in-out infinite}
+.jlec .pin.nm i{background:#f87171;box-shadow:0 0 0 4px #f8717166,0 2px 6px #0008}
+@keyframes pinP{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--a) 0%,transparent),0 2px 6px #0008}}
+.jlec .pin b{position:absolute;top:-13px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;line-height:26px;padding:0 10px 1px;border-radius:8px;background:#0b0c14e6;border:1px solid #ffffff2e;font-size:13.5px;font-weight:800;color:#fff;white-space:nowrap;word-break:keep-all}
+.jlec .pin.r b{left:14px}.jlec .pin.l b{right:14px}
+.jlec .ig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%;max-width:min(720px,100%)}
+.jlec .ig.n3,.jlec .ig.n5,.jlec .ig.n6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.jlec .ig figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px 12px;border-radius:16px;background:#ffffff0d;border:1px solid #ffffff14;min-width:0}
+.jlec .ig img{width:clamp(60px,6.4vw,120px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 4px 10px #0008)}
+.jlec .ig.big img{width:clamp(88px,9vw,156px)}.jlec .ig figure{padding:20px 10px 16px}
+.jlec .ig figcaption{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;max-width:100%}.jlec .ig figcaption b{font-size:clamp(13px,1.15vw,20px);color:#f1f2f8;overflow:hidden;text-overflow:ellipsis;max-width:100%}.jlec .ig figcaption small{font-size:clamp(12.5px,.9vw,16px);color:#a7acc4;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.jlec .wh{position:relative;width:min(100cqw,100cqh);height:min(100cqw,100cqh);flex:none}
+.jlec .wr{position:absolute;inset:12%;border-radius:50%;border:3px dashed #ffffff30}
+.jlec .we{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px}.jlec .we img{width:clamp(48px,6vw,88px);height:auto;filter:drop-shadow(0 3px 8px #000a)}
+.jlec .we b{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;line-height:24px;padding:0 10px 0;border-radius:999px;background:var(--c);font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 2px #0006}
+.jlec .wc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(14px,1.3vw,18px);font-weight:800;color:#c9cde0}
+.jlec .qd{display:grid;grid-template-columns:1fr;gap:10px;width:100%;max-width:560px}
+.jlec .qd figure{margin:0;position:relative;border-radius:12px;overflow:hidden;aspect-ratio:376/120;box-shadow:0 4px 14px #0007}.jlec .qd img{width:100%;height:100%;object-fit:cover}
+.jlec .qd figcaption{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px;background:linear-gradient(90deg,#000a,#0000 70%)}.jlec .qd b{font-size:clamp(16px,1.5vw,22px);text-shadow:0 2px 6px #000}.jlec .qd small{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;line-height:26px;padding:0 10px 0;border-radius:999px;background:#07080ecc;font-size:13px;font-weight:800}
+/* 오른쪽 글 */
+.jlec .tx{display:flex;flex-direction:column;gap:clamp(8px,1.4vh,14px);padding:clamp(16px,2.6vh,30px) clamp(18px,2.2vw,36px) clamp(14px,2.2vh,26px);min-width:0;min-height:0;overflow:auto;scrollbar-width:none}.jlec .tx::-webkit-scrollbar{display:none}
+.jlec .kk{color:var(--a);font-weight:800;font-size:clamp(13px,1.1vw,19px);letter-spacing:.02em}
+.jlec h2{margin:0 0 clamp(2px,.6vh,8px);font-size:clamp(26px,3.3vw,58px);line-height:1.22;letter-spacing:-.03em;font-weight:900;word-break:keep-all;text-wrap:balance}
+.jlec .pp,.jlec .ck{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(7px,1.1vh,12px);flex:1 1 auto}
+.jlec .pp li,.jlec .ck li{flex:1 1 auto;max-height:150px}.jlec .pp li{display:flex;align-items:center;gap:14px;padding:clamp(10px,1.5vh,16px) clamp(12px,1.2vw,18px);border-radius:14px;background:#ffffff0b;border:1px solid #ffffff10}
+.jlec .pn{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:clamp(28px,2.1vw,36px);height:clamp(28px,2.1vw,36px);line-height:clamp(28px,2.1vw,36px);padding:0;border-radius:50%;background:var(--a);color:#0b0c14;font-weight:900;font-size:clamp(15px,1.1vw,19px)}
+.jlec .pe{flex:none;font-size:clamp(20px,1.9vw,32px);line-height:1.3;width:1.3em;text-align:center}
+.jlec .pt{font-size:clamp(16px,1.5vw,26px);line-height:1.6;color:#dfe2ef;word-break:keep-all;min-width:0}.jlec .pt b{color:#fff;font-weight:800;margin-right:4px}
+.jlec .ck li{display:flex;align-items:center;gap:12px;padding:clamp(7px,1vh,11px) 14px;border-radius:12px;background:#ffffff0b;font-size:clamp(15px,1.35vw,21px);line-height:1.5;color:#e4e7f2;word-break:keep-all}.jlec .ck .bx{flex:none;width:22px;height:22px;border-radius:6px;border:2.5px solid var(--a);box-sizing:border-box}
+.jlec .sum{margin-top:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:clamp(10px,1.5vh,15px) 16px;border-radius:14px;background:#fde68a;color:#3b2f00}
+.jlec .sum>span{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;line-height:26px;padding:0 10px 1px;border-radius:999px;background:#3b2f0014;font-size:13.5px;font-weight:900;flex:none}
+.jlec .sum p{margin:0;font-size:clamp(16px,1.5vw,25px);font-weight:800;line-height:1.5;word-break:keep-all;flex:1;min-width:200px}
+.jlec .ec{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;line-height:26px;padding:0 0 0;min-width:52px;border-radius:999px;background:var(--c);font-size:13.5px;font-weight:800;color:#fff;text-shadow:0 1px 2px #0006;flex:none}
+.jlec .xr{display:flex;flex-wrap:wrap;gap:8px}
+.jlec .xp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.jlec .xp>div{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#ffffff0b;font-size:clamp(13.5px,1.1vw,16px);color:#c9cde0;flex-wrap:wrap}.jlec .xp b{color:#fff}
+.jlec .xc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}.jlec .xc>div{display:flex;flex-direction:column;gap:1px;min-width:0}.jlec .xc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(13px,1vw,15px);color:var(--a);font-weight:700}.jlec .xc span{font-size:clamp(12.5px,.95vw,14.5px);color:#a7acc4;line-height:1.45;word-break:keep-all}
+.jlec .xt{display:flex;gap:8px;flex-wrap:wrap}.jlec .xt>div{flex:1;min-width:70px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:12px;background:#ffffff0b;border-top:3px solid #34d399}.jlec .xt>div.bad{border-top-color:#f87171}.jlec .xt small{font-size:12.5px;color:#a7acc4}.jlec .xt b{font-size:clamp(17px,1.5vw,22px);font-weight:900}
+.jlec .xh{display:flex;gap:14px;flex-wrap:wrap}.jlec .xh span{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:#dfe2ef}.jlec .xh img{width:48px;height:auto;image-rendering:auto}
+.jlec .lgo{all:unset;cursor:pointer;align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px;line-height:40px;padding:0 18px 0;border-radius:999px;background:var(--a);color:#0b0c14;font-weight:800;font-size:14.5px;white-space:nowrap}
+/* 아래 넘기기 + 진행 막대 (강마다 한 칸) */
+.jlec .lnv{display:flex;align-items:center;gap:12px;min-height:40px}
+.jlec .seg{flex:1;display:flex;gap:4px;min-width:0}.jlec .seg button{all:unset;cursor:pointer;position:relative;height:16px;flex-basis:0;min-width:6px;display:flex;align-items:center}.jlec .seg button::before{content:"";position:absolute;left:0;right:0;top:6px;height:4px;border-radius:4px;background:#ffffff1f}
+.jlec .seg i{position:relative;display:block;height:4px;border-radius:4px;background:var(--a);width:0;transition:width .35s ease}.jlec .seg button:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:4px}
+.jlec .lbn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px;line-height:40px;padding:0 18px 0;border-radius:999px;color:#c9cde0;font-weight:800;font-size:14.5px;white-space:nowrap;flex:none}.jlec .lbn:hover{background:#ffffff10}.jlec .lbn.p{color:#0b0c14;background:var(--a)}.jlec .lbn.p:hover{filter:brightness(1.08)}.jlec .lbn:disabled{opacity:.3;cursor:default;background:none}
 .jlec :focus-visible{outline:2px solid var(--a);outline-offset:2px}
-.jlec .in{width:min(1320px,100%);padding:10px clamp(0px,3vw,48px) 24px}
-.jlec .k{font-size:15px;margin-bottom:12px}
-.jlec h2{font-size:clamp(32px,4.2vw,60px);margin-bottom:clamp(20px,3.6vh,38px)}
-.jlec .pts{gap:18px;max-width:1080px}.jlec .pts li{gap:16px}.jlec .pn{font-size:16px;width:26px}.jlec .pts .pt{font-size:clamp(17px,1.55vw,22px);line-height:1.65;color:#e4e7f2;word-break:keep-all}
-.jlec .wwh{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,2.4vw,36px)}.jlec .wwh>div{border-top:3px solid var(--a);padding-top:14px}.jlec .wwh i{display:block;font-style:normal;color:var(--a);font-weight:800;font-size:15px;letter-spacing:.04em;margin-bottom:10px}.jlec .wwh p{margin:0;font-size:clamp(17px,1.5vw,21px);line-height:1.7;color:#e4e7f2;word-break:keep-all}.jlec .wwh b,.jlec .stp b,.jlec .chk b{color:#fff}
-.jlec .stp{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(16px,2.4vh,26px);max-width:1120px}.jlec .stp li{display:flex;gap:18px;align-items:flex-start}
-.jlec .sn{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:38px;height:38px;line-height:38px;padding:1.5px 0 0;border-radius:50%;background:var(--a);color:#08090f;font-weight:900;font-size:18px}
-.jlec .stp li>div{display:flex;flex-direction:column;gap:6px;padding-top:3px}.jlec .stp li>div>b{font-size:clamp(19px,1.7vw,24px);font-weight:800;line-height:1.4;word-break:keep-all}.jlec .stp p{margin:0;font-size:clamp(16px,1.4vw,19.5px);line-height:1.7;color:#c9cde0;word-break:keep-all}
-.jlec .sl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:17px}.jlec .locs{display:flex;flex-wrap:wrap;gap:8px}
-.jlec .loc{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;line-height:30px;padding:0 13px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff1f;font-size:14.5px;font-weight:700;color:#dfe2ef;white-space:nowrap;word-break:keep-all}
-.jlec .nt{margin-top:22px;max-width:1080px;border-left:3px solid var(--a);padding:6px 0 6px 16px}.jlec .nt span{font-size:clamp(15.5px,1.3vw,18px);line-height:1.7;color:#c9cde0;word-break:keep-all}.jlec .nt.w{border-left-color:#f87171}
-.jlec .chk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px;max-width:1120px}.jlec .chk li{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:clamp(17px,1.5vw,21px);line-height:1.6;color:#e4e7f2;word-break:keep-all}.jlec .chk .bx{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--a);box-sizing:border-box}
-.jlec .cmd{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 28px;margin-top:24px}.jlec .cmd>div{display:flex;flex-direction:column;gap:4px}.jlec .cmd code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;color:var(--a);font-weight:700}.jlec .cmd span{font-size:15.5px;color:#c9cde0;line-height:1.55;word-break:keep-all}
-.jlec .rts{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:26px}.jlec .rts>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:86px;padding:12px 10px;border-radius:14px;background:#ffffff0d;border-top:3px solid #34d399}.jlec .rts>div.bad{border-top-color:#f87171}.jlec .rts b{font-size:15px;color:#c9cde0}.jlec .rts span{font-size:26px;font-weight:900}
-.jlec .zs{gap:18px}.jlec .z{gap:6px;padding-top:12px}.jlec .z .n{font-size:14px}.jlec .z b{font-size:clamp(22px,2vw,30px)}.jlec .z>span{font-size:16px;color:#c9cde0}.jlec .z .q{font-size:14.5px;color:#9ca1b8;word-break:keep-all}
-.jlec .ps{gap:18px 28px}.jlec .e{width:68px;height:36px;line-height:36px;font-size:16px}.jlec .v{font-size:18px}.jlec .v i{font-size:14px}
-.jlec .st b{font-size:clamp(30px,3vw,42px)}.jlec .st>span{font-size:15px;color:#9ca1b8}
-.jlec .m b{font-size:20px}.jlec .m span{font-size:15px}
-@media(max-width:760px){.jlec .wwh,.jlec .cmd{grid-template-columns:1fr}.jlec .wwh{gap:20px}.jlec .stp li{gap:12px}.jlec .sn{width:32px;height:32px;line-height:32px;font-size:16px}.jlec .loc{font-size:13px;height:28px;line-height:28px}.jlec .rts>div{min-width:64px}}
-@media(max-width:760px){.jlec{padding:12px 16px 10px}.jlec .lt>b{font-size:12.5px;white-space:nowrap}.jlec .lt{gap:8px}.jlec .seg button{width:12px}.jlec .ls{align-items:flex-start}.jlec .in{padding:10px 0 20px}.jlec .info,.jlec .two,.jlec .pts.g2{grid-template-columns:1fr}.jlec .zs{grid-template-columns:1fr 1fr}.jlec .ps{grid-template-columns:1fr}.jlec .lhint{display:none}.jlec .v{font-size:14px}}
-@media(prefers-reduced-motion:reduce){.jlec,.jlec .ls,.jlec .ls.cur *{animation:none!important;transition:none!important}}`;
+.jlec .ls.cur .tx>*{animation:up .5s cubic-bezier(.2,.7,.2,1) both}.jlec .ls.cur .tx>*:nth-child(2){animation-delay:.04s}.jlec .ls.cur .tx>*:nth-child(3){animation-delay:.08s}.jlec .ls.cur .tx>*:nth-child(n+4){animation-delay:.12s}@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(max-height:720px) and (min-width:761px){.jlec .pp li{padding:8px 12px}.jlec .pt{font-size:15px;line-height:1.5}.jlec h2{font-size:clamp(22px,2.4vw,34px)}}
+@media(max-width:760px){.jlec{padding:6px 8px 6px;gap:6px}.jlec .lt{gap:6px}.jlec .lt>b{font-size:13px}.jlec .lch{font-size:12px}
+.jlec .ls{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);overflow:auto;scrollbar-width:none;border-radius:14px}.jlec .ls::-webkit-scrollbar{display:none}
+.jlec .art{height:36vh;min-height:220px;padding:12px}.jlec .art-img{padding:0}.jlec .art-map,.jlec .art-icons,.jlec .art-wheel,.jlec .art-quad{padding:10px 10px 50px}
+.jlec .cap{left:10px;bottom:10px;max-width:calc(100% - 20px);font-size:12.5px;height:28px;line-height:28px}
+.jlec .ig{gap:8px}.jlec .ig figure{padding:8px 4px}.jlec .ig img{width:44px}.jlec .ig.big img{width:64px}.jlec .ig figcaption b{font-size:12.5px}.jlec .ig figcaption small{font-size:11.5px}
+.jlec .art-map{height:auto;aspect-ratio:1/1.1;max-height:none}.jlec .qd{gap:6px;grid-template-columns:1fr 1fr}.jlec .qd figure{aspect-ratio:376/150}.jlec .qd figcaption{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px}.jlec .qd figcaption{padding:0 10px}.jlec .qd b{font-size:15px}.jlec .qd small{font-size:12px;height:24px;line-height:24px}
+.jlec .pin b{font-size:11px;height:20px;line-height:20px;padding:0 6px 1px;top:-10px;border-radius:6px}.jlec .pin.r b{left:10px}.jlec .pin.l b{right:10px}.jlec .pin i{width:14px;height:14px;left:-7px;top:-7px;border-width:2.5px}
+.jlec .tx{overflow:visible;padding:14px 14px 16px;gap:10px}.jlec h2{font-size:23px}.jlec .kk{font-size:12.5px}
+.jlec .pp li{gap:9px;padding:10px 11px}.jlec .pn{width:24px;height:24px;line-height:24px;font-size:13px}.jlec .pe{font-size:18px}.jlec .pt{font-size:15px;line-height:1.55}
+.jlec .xp{grid-template-columns:repeat(2,minmax(0,1fr))}.jlec .xc{grid-template-columns:1fr}.jlec .sum p{min-width:0;font-size:15px}
+.jlec .lnv{gap:6px}.jlec .lbn{padding:0 12px 0;font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){.jlec,.jlec .ls,.jlec .ls.cur *,.jlec .pin i{animation:none!important;transition:none!important}}`;
   function tabs() { return TABS.filter(t => t[0] === 'bz' || can('field.' + t[0])); }
   function draw() {
     if (!root) return;
