@@ -165,7 +165,7 @@
   const vis = k => can(k) !== 'h';
   const edit = () => can('gear.calc') === 'w';
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('gear.save') === 'w';
-  const TABS = [['wiz', '🧭', '단계별'], ['calc', '📋', '계산표'], ['lect', '📚', '강의']];
+  const TABS = [['guide', '🎓', '직업 가이드'], ['wiz', '🧭', '단계별'], ['calc', '📋', '계산표'], ['lect', '📚', '강의']];
   const SL = [['wp', '무기'], ['oh', '방패'], ['hd', '머리'], ['bd', '몸통'], ['hn', '손'], ['lg', '다리'], ['ft', '발'], ['ea', '귀걸이'], ['nk', '목걸이'], ['wr', '팔찌'], ['r1', '반지 1'], ['r2', '반지 2']];
   const SLN = Object.fromEntries(SL);
   const ISL = s => (s === 'r1' || s === 'r2') ? 'rg' : s;
@@ -286,6 +286,15 @@
   const shortItem = x => { if (!x) return ''; if (x.s === 'wp' || x.s === 'oh') return x.n; const w = x.n.split(' '); return w.length >= 3 && ROLEW.includes(w[w.length - 2]) ? w.slice(0, -2).join(' ') : x.n; };
   const sameE = (a, b) => K.sameE(a, b);
   const al = (A, B) => K.alignRings(A, B); // 반지 두 칸은 한 묶음으로 맞춘 뒤 비교
+  // 절 세트의 「동기화 장비」 칸(set.ax): 원본이 「이 보조 능력치 둘을 가진 지금 장비면 아무거나」로 둔 칸 — 같은 능력치의 실제 장비 하나로 채움
+  //   반지는 두 칸을 맞바꿔 비교할 수 있어서(alignRings) 원본 세트의 그 칸 장비 번호로 찾음
+  const axHas = (s, sl) => {
+    if (!s || !s.ax || !s.it || !s.it[sl]) return false;
+    if (!/^r[12]$/.test(sl)) return s.ax.includes(sl);
+    const o = (D.bis.s[S.job] || []).find(z => z.id === s.id) || s;
+    return s.ax.some(k => /^r[12]$/.test(k) && o.it[k] && o.it[k].i === s.it[sl].i);
+  };
+  const AXT = '같은 능력치면 아무 장비';
   const shortN = s => s ? s.n : '';
   // 알림. undo 를 주면 알림 안에 「되돌리기」 단추 (6초)
   //   알림은 body 바로 아래 따로 둠 (페이지 틀의 흐림 효과 안에서는 position:fixed 가 화면이 아니라 틀에 붙어 화면 밖으로 나감)
@@ -393,12 +402,23 @@
     if (!root.querySelector('.jgr')) root.innerHTML = shell();
     const bd = root.querySelector('.jgr .bd');
     root.querySelectorAll('.jgr .seg [data-gt]').forEach(b => { const on = b.dataset.gt === S.tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    if (S.tab === 'guide') { guideView(bd); return; }
+    if (window.JamJob) try { window.JamJob.unmount(); } catch (e) {}
     if (!D) { bd.innerHTML = '<div class="card emp">장비 자료를 불러오는 중입니다…</div>'; return; }
     if (S.tab === 'calc' && !vis('gear.calc')) S.tab = 'wiz';
     if (S.tab !== 'lect' && !job()) { S.tab = 'wiz'; S.step = 1; }
     bd.innerHTML = S.tab === 'calc' ? calcView() : S.tab === 'lect' ? lectView() : wizView();
     fit(); badge();
     if (window.JamAuth && window.JamAuth.apply) try { window.JamAuth.apply(root); } catch (e) {}
+  }
+
+  /* ---------- 🎓 직업 가이드 (job.js · 처음 누를 때만 받음) ---------- */
+  let jobP = null;
+  function guideView(bd) {
+    if (window.JamJob) { window.JamJob.mount(bd); return; }
+    bd.innerHTML = '<div class="card emp">직업 가이드를 불러오는 중입니다…</div>';
+    jobP = jobP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = './job.js?v=20270105o'; s.onload = ok; s.onerror = () => { jobP = null; no(); }; document.head.appendChild(s); });
+    jobP.then(() => { if (S.tab === 'guide' && root) guideView(root.querySelector('.jgr .bd')); }).catch(() => { bd.innerHTML = '<div class="card emp">불러오지 못했어요. 탭을 다시 눌러 주세요.</div>'; });
   }
 
   /* ---------- 🧭 단계별 ---------- */
@@ -435,7 +455,20 @@
     const gi = st.u ? gInfo(st.g, st.u) : null;
     const note = gi ? `<p class="mut sm cxn">${pl(gi.sy ? cxTxt(gi) + ' 동기화' : '동기화 없음', 'sea')} ${gi.sy ? '이보다 높은 장비는 능력치가 깎이고, 깎인 장비의 마테리아는 효과가 없습니다. 내 장비도 같은 조건으로 계산합니다.' : '지금 장비가 그대로 들어가는 곳이라, 이 곳에 맞춘 GCD · 조합만 따로 모았습니다.'}</p>`
       : st.g === 'prog' ? '<p class="mut sm cxn">BiS 로 가는 길목의 세트입니다. 제작 장비 · 석판 몇 주차처럼 지금 모을 수 있는 만큼으로 맞춘 조합입니다.</p>' : '';
-    return `<div class="gbar">${top}${sub}${noNote ? '' : note}</div>`;
+    // 절: 「동기화 장비」 칸 안내 · 이 직업에 아직 세트가 없는 절 (동기화 없는 절은 BiS 묶음을 그대로 씀)
+    let note2 = '';
+    if (st.g === 'ult' && !noNote) {
+      if (st.list.some(s => s.ax)) note2 += `<p class="mut sm cxn">${pl('동기화 장비', 'sea')} 이 표시가 붙은 칸은 동기화되면 값이 같아지므로, 같은 보조 능력치 두 개를 가진 장비면 무엇이든 됩니다. 예시로 하나를 넣어 두었습니다.</p>`;
+      const miss = ((D.bis.g && D.bis.g.ult) || []).filter(x => !st.subs.includes(x.k));
+      if (miss.length) {
+        const free = miss.filter(x => !x.sy && (x.lv || 100) === 100), rest = miss.filter(x => !free.includes(x));
+        // 받침 있으면 「은」, 없으면 「는」
+        const eun = t => { const c = t.charCodeAt(t.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '은' : '는'; };
+        if (rest.length) note2 += `<p class="mut sm cxn">이 직업은 아직 세트가 없는 절: ${rest.map(x => `<span class="nw">${esc(x.n)}</span>`).join(' · ')}</p>`;
+        if (free.length) note2 += `<p class="mut sm cxn"><span class="nw">${free.map(x => esc(x.n)).join(' · ')}${eun(free[free.length - 1].n)}</span> 동기화가 없어 「BiS」 묶음 세트를 그대로 쓰면 됩니다.</p>`;
+      }
+    }
+    return `<div class="gbar">${top}${sub}${noNote ? '' : note}${note2}</div>`;
   }
   // 세트 카드: 기대값(속도 반영 · 추정) + 목표 세트 대비 % · GCD 가 다르면 「속도 다름」 태그와 GCD 차이
   //   동기화 조건이 다른 세트끼리는 % 를 보여 주지 않음 (같은 조건이 아니라 견줄 수 없음)
@@ -443,10 +476,10 @@
   const WK = [['rl', '유물'], ['sv', '영식'], ['ul', '절'], ['ex', '극']];
   const wKind = s => { const x = s.it && s.it.wp && K.I[s.it.wp.i]; const k = x && x.src; return WK.some(w => w[0] === k) ? k : 'etc'; };
   // 얻는 곳 구성: 영식(층별) · 석판 · 보강 · 제작 · 유물 · 절 · 극 · 그 밖 — 막대 색과 짧은 글
-  const MIXK = [['sv4', '영식 4층'], ['sv3', '영식 3층'], ['sv2', '영식 2층'], ['sv1', '영식 1층'], ['tm', '석판'], ['ta', '보강'], ['cr', '제작'], ['rl', '유물'], ['ul', '절'], ['ex', '극'], ['etc', '그 밖']];
+  const MIXK = [['sv4', '영식 4층'], ['sv3', '영식 3층'], ['sv2', '영식 2층'], ['sv1', '영식 1층'], ['tm', '석판'], ['ta', '보강'], ['cr', '제작'], ['rl', '유물'], ['ul', '절'], ['ex', '극'], ['ax', '동기화 장비'], ['etc', '그 밖']];
   function srcMix(s) {
     const c = {};
-    for (const sl in s.it || {}) { const x = K.I[s.it[sl].i]; if (!x) continue; const k = x.src === 'sv' ? 'sv' + Math.min(4, Math.max(1, x.f || 4)) : x.src === 'ca' ? 'cr' : ['tm', 'ta', 'cr', 'rl', 'ul', 'ex'].includes(x.src) ? x.src : 'etc'; c[k] = (c[k] || 0) + 1; }
+    for (const sl in s.it || {}) { const x = K.I[s.it[sl].i]; if (!x) continue; const k = axHas(s, sl) ? 'ax' : x.src === 'sv' ? 'sv' + Math.min(4, Math.max(1, x.f || 4)) : x.src === 'ca' ? 'cr' : ['tm', 'ta', 'cr', 'rl', 'ul', 'ex'].includes(x.src) ? x.src : 'etc'; c[k] = (c[k] || 0) + 1; }
     const L = MIXK.filter(([k]) => c[k]).map(([k, t]) => [k, t, c[k]]);
     const sv = L.filter(z => /^sv/.test(z[0])).reduce((a, z) => a + z[2], 0);
     const short = (sv ? ['영식 ' + sv] : []).concat(L.filter(z => !/^sv/.test(z[0])).map(z => z[1] + ' ' + z[2]));
@@ -653,7 +686,7 @@
         <td class="srcc" data-l="얻는 곳">${srcPl(x)}</td>
         ${cs.map(k => `<td class="n st" data-l="${SS[k]}"><span class="c-${k}">${x && tot[k] ? tot[k] : '–'}</span></td>`).join('')}
         <td class="mc" data-l="마테리아"><div class="mats">${matRow(j, 'my', sl, e, !edit(), r)}${w ? `<span class="waste">${w} 낭비</span>` : ''}</div></td>
-        ${cS.map((s, ci) => { const o = s && s.it[sl], ox = o && K.I[o.i]; return `<td class="cc${sameE(e, o) ? '' : ' x'}" data-l="비교 ${ci + 1}" title="${esc(s ? s.n : '')}${ox ? ' — ' + esc(ox.n) : ''}"><span class="nm">${ox ? `<span class="il">${ox.l}</span> ${esc(shortItem(ox))}` : '—'}</span>${o && o.m && o.m.length ? `<span class="mut sm nw">${o.m.map(matTxt).join(' · ')}</span>` : ''}</td>`; }).join('')}</tr>`;
+        ${cS.map((s, ci) => { const o = s && s.it[sl], ox = o && K.I[o.i]; return `<td class="cc${sameE(e, o) ? '' : ' x'}" data-l="비교 ${ci + 1}" title="${esc(s ? s.n : '')}${ox ? ' — ' + esc(ox.n) : ''}"><span class="nm">${ox ? `<span class="il">${ox.l}</span> ${esc(shortItem(ox))}` : '—'}</span>${o && o.m && o.m.length ? `<span class="mut sm nw">${o.m.map(matTxt).join(' · ')}</span>` : ''}${axHas(s, sl) ? `<span class="mut sm nw" title="동기화되면 같은 보조 능력치 장비는 모두 같은 값이 됩니다">${AXT}</span>` : ''}</td>`; }).join('')}</tr>`;
     }).join('');
     const foot = `<tr class="ft"><th scope="row">합계</th><td class="itc"><div class="itw"><span class="k">음식</span><select class="isel fsel ed" data-food="my"${edit() ? '' : ' disabled'}>${foodOpts(my.f, r.cx)}</select></div></td>
       <td class="srcc" data-l="평균 아이템 레벨"><b class="num">${r.il || '—'}</b></td>
@@ -707,17 +740,183 @@
   }
 
   /* ---------- 📚 강의 ---------- */
+  // 강의 목록 · 「강의 시작」 → 전체 화면 슬라이드(lecDeck) · 데이터: data/gear/lectures.json [{ n, t, sum, a:강 색, slides:[{ k, h, s, v:[블록] }], quiz:[{ q, o:[보기], a:정답 번호, e:설명 }] }]
   function lectView() {
-    const L = D.lect, n = lecOpen, l = L.find(x => x.n === n);
-    const list = `<div class="lgrid">${L.map(x => `<button type="button" class="lcard in${lectDone(x.n) ? ' done' : ''}${x.n === n ? ' on' : ''}" data-lec="${x.n}"><span class="r1"><span class="dot${lectDone(x.n) ? ' done' : ''}">${x.n}</span><span class="sp"></span>${lectDone(x.n) ? pl('읽음', 'ok') : ''}</span><b>${esc(x.t)}</b><span class="mut sm">${esc(x.sum)}</span></button>`).join('')}</div>`;
-    if (!l) return `<div class="card pad"><div class="hrow"><h2 class="h2">장비 맞추기 10강</h2><span class="sp"></span>${pl(S.read.length + ' / 10강 읽음', 'pri')}</div><p class="mut lead2">장비를 하나도 모르셔도 괜찮습니다. 1강부터 차례로 읽으시면 계산표를 스스로 읽을 수 있게 됩니다.</p>${list}</div>`;
-    const blk = b => `<div class="lb">${b.h ? `<h3 class="h3">${esc(b.h)}</h3>` : ''}${b.p ? `<p>${esc(b.p)}</p>` : ''}${b.list ? `<ul>${b.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${b.ex ? `<div class="ex">${b.ex.map(t => `<div class="num">${esc(t)}</div>`).join('')}</div>` : ''}${b.tip ? `<div class="tip">💡 ${esc(b.tip)}</div>` : ''}</div>`;
-    return `<div class="card pad lr"><div class="hrow"><button type="button" class="bt" data-lec="0">← 강의 목록</button><span class="sp"></span>${pl(n + ' / 10강', 'pri')}</div>
-      <h2 class="h2 lt"><span class="dot cur">${n}</span>${esc(l.t)}</h2><p class="mut lead2">${esc(l.sum)}</p>${l.body.map(blk).join('')}
-      <div class="wnav">${n > 1 ? `<button type="button" class="bt" data-lec="${n - 1}">← ${n - 1}강</button>` : ''}<span class="sp"></span>
-      <button type="button" class="${lectDone(n) ? 'bt' : 'pb'}" data-a="read" data-n="${n}">${lectDone(n) ? '읽음 표시 지우기' : '다 읽었어요'}</button>
-      ${n < 10 ? `<button type="button" class="pb" data-lec="${n + 1}">${n + 1}강 →</button>` : `<button type="button" class="pb" data-gt="wiz">계산기로 가기 →</button>`}</div></div>`;
+    const L = D.lect, done = L.filter(x => lectDone(x.n)).length, nx = (L.find(x => !lectDone(x.n)) || L[0]).n;
+    const list = `<div class="lgrid">${L.map(x => `<button type="button" class="lcard in${lectDone(x.n) ? ' done' : ''}" data-lec="${x.n}"><span class="r1"><span class="dot${lectDone(x.n) ? ' done' : ''}">${x.n}</span>${pl(`${(x.slides || []).length}장 · 퀴즈 ${(x.quiz || []).length}문제`, '')}<span class="sp"></span>${lectDone(x.n) ? pl('읽음', 'ok') : ''}</span><b>${esc(x.t)}</b><span class="mut sm">${esc(x.sum)}</span><span class="lgo2 nw">▶ 강의 시작</span></button>`).join('')}</div>`;
+    return `<div class="card pad"><div class="hrow"><h2 class="h2">장비 맞추기 10강</h2>${pl(done + ' / ' + L.length + '강 마침', 'pri')}<span class="sp"></span><button type="button" class="pb" data-lec="${nx}">▶ ${nx}강 ${done && done < L.length ? '이어서 ' : ''}시작</button></div>
+      <p class="mut lead2">장비를 하나도 모르셔도 괜찮습니다. 강의를 누르면 전체 화면 슬라이드가 열리고, 클릭 · → · 스페이스(휴대폰은 옆으로 밀기)로 넘깁니다. 강의 끝의 퀴즈까지 풀면 「읽음」으로 표시됩니다.</p>${list}</div>`;
   }
+
+  /* 강의 슬라이드 — 특수필드 입문 강의(키노트 모양)와 같은 조작: 클릭 · → · 스페이스 · 밀기로 넘김 · ← 이전 · Esc 닫기 · F 전체 화면 · 퀴즈는 1~4 키 */
+  let lecEl = null;
+  const LMD = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/「[^」]{1,26}」/g, m => `<span class="nw">${m}</span>`);
+  const LSEG = t => esc(t).split(' · ').map(s => `<span class="nw">${s}</span>`).join(' · ');
+  function lecBlk(b) {
+    const M = LMD;
+    if (b.p) return `<p class="lead">${M(b.p)}</p>`;
+    if (b.pts) return `<ol class="pts">${b.pts.map((t, i) => `<li><span class="pn">${String(i + 1).padStart(2, '0')}</span><span class="pt">${M(t)}</span></li>`).join('')}</ol>`;
+    if (b.wwh) return `<div class="wwh">${['이게 무엇인가요', '왜 중요한가요', '어떻게 하나요'].map((h, i) => `<div><i class="nw">${h}</i><p>${M(b.wwh[i])}</p></div>`).join('')}</div>`;
+    if (b.stats) return `<div class="sts">${b.stats.map(s => `<div class="st"><b class="nw">${esc(s[0])}<small>${esc(s[1])}</small></b><span>${M(s[2])}</span></div>`).join('')}</div>`;
+    if (b.tbl) { const t = b.tbl; return `<div class="tw"><table class="tb"><thead><tr>${t.h.map(h => `<th class="nw">${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.r.map((r, i) => `<tr${i === t.hl ? ' class="hl"' : ''}>${r.map(c => `<td>${LSEG(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+    if (b.cards) return `<div class="cds c${b.cards.length}">${b.cards.map(c => `<div class="cd"><b class="nw">${esc(c[0])}</b><p>${M(c[1])}</p></div>`).join('')}</div>`;
+    if (b.steps) return `<ol class="stp">${b.steps.map((s, i) => `<li><span class="sn">${i + 1}</span><div><b>${M(s[0])}</b>${s[1] ? `<p>${M(s[1])}</p>` : ''}</div></li>`).join('')}</ol>`;
+    if (b.note || b.warn) return `<div class="nt${b.warn ? ' w' : ''}"><span>${M(b.note || b.warn)}</span></div>`;
+    if (b.ex) return `<div class="exs">${b.ex.map(t => `<div>${M(t)}</div>`).join('')}</div>`;
+    if (b.bars) return `<div class="brs">${b.bars.map(r => `<div class="br"><span class="bk nw">${esc(r[0])}</span><span class="btk"><i style="width:${Math.max(1, Math.min(100, r[1] / r[2] * 100)).toFixed(1)}%"></i></span><b class="nw">${esc(r[3])}</b></div>`).join('')}</div>`;
+    if (b.stair) { const g = b.stair.map(s => parseFloat(s[1])), lo = Math.min(...g), hi = Math.max(...g);
+      return `<div class="sta">${b.stair.map((s, i) => `<div class="sc2"><b class="nw">${esc(s[1])}</b><span class="col"><i style="height:${(14 + (hi - g[i]) / ((hi - lo) || 1) * 86).toFixed(0)}%"></i></span><span class="nw">${esc(s[0])}</span></div>`).join('')}</div>`; }
+    if (b.chk) return `<ul class="chk">${b.chk.map(t => `<li><span class="bx"></span><span>${M(t)}</span></li>`).join('')}</ul>`;
+    return '';
+  }
+  function lecDeck(n) {
+    const l = D && D.lect.find(x => x.n === n); if (!l) return;
+    const Q = l.quiz || [], ans = [];
+    const SL = [{ t: 'c', k: `${l.n}강`, h: l.t, s: l.sum,
+      v: `<div class="sts">${[[(l.slides || []).length, '장', '설명'], [Q.length, '문제', '마지막 퀴즈'], [Math.max(3, Math.round(((l.slides || []).length + Q.length) * 0.6)), '분', '걸리는 시간 (대략)']].map(s => `<div class="st"><b class="nw">${s[0]}<small>${s[1]}</small></b><span class="nw">${s[2]}</span></div>`).join('')}</div>
+        <div class="toc">${(l.slides || []).map((x, i) => `<button type="button" class="tc nw" data-go="${i + 1}">${esc(x.k)}</button>`).join('')}<button type="button" class="tc q nw" data-go="${(l.slides || []).length + 1}">퀴즈</button></div>` }];
+    (l.slides || []).forEach(x => SL.push({ t: 's', k: x.k, h: x.h, s: x.s, v: (x.v || []).map(lecBlk).join('') }));
+    Q.forEach((q, i) => SL.push({ t: 'q', qi: i, k: `퀴즈 ${i + 1} / ${Q.length}`, h: q.q, s: '',
+      v: `<div class="qos" role="group" aria-label="보기">${q.o.map((o, k) => `<button type="button" class="qo" data-qo="${k}"><span class="qn">${k + 1}</span><span class="qt">${LMD(o)}</span></button>`).join('')}</div><div class="qf" aria-live="polite"></div>` }));
+    SL.push({ t: 'r', k: '결과', h: '', s: '', v: '' });
+    let cur = 0;
+    const nL = D.lect.find(x => x.n === n + 1);
+    if (!lecEl) {
+      const ov = document.createElement('div'); ov.className = 'jgl'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.tabIndex = -1;
+      lecEl = ov; ov._back = document.activeElement;
+      document.body.appendChild(ov);
+      document.addEventListener('keydown', lecKey, true);
+      ov.addEventListener('click', e => ov._click && ov._click(e));
+      let tx = 0, ty = 0, tt = 0;
+      ov.addEventListener('touchstart', e => { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; tt = Date.now(); }, { passive: true });
+      ov.addEventListener('touchend', e => { const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+        if (!e.target.closest('.lst') || e.target.closest('.tw') || Date.now() - tt > 800 || Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        ov._swiped = Date.now(); if (dx < 0) ov._next && ov._next(); else ov._prev && ov._prev(); }, { passive: true });
+      try { if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); } catch (e) {}
+    }
+    const ov = lecEl;
+    ov.style.setProperty('--a', l.a || '#a78bfa'); ov.setAttribute('aria-label', `${l.n}강 ${l.t}`);
+    ov.innerHTML = `<style>${LEC_CSS()}</style><div class="glow"></div><div class="wm" aria-hidden="true"></div>
+      <div class="lt"><b class="nw lti">📚 ${l.n}강<span class="lt2"> · ${esc(l.t)}</span></b><div class="seg">${SL.map((x, i) => `<button type="button" data-go="${i}" class="${x.t === 'q' ? 'q' : ''}" title="${esc(x.k)}" aria-label="${i + 1}장 ${esc(x.k)}"></button>`).join('')}</div><span class="lpg nw"></span><button type="button" class="lb lf" title="전체 화면 (F)" aria-label="전체 화면">⛶</button><button type="button" class="lb lx2" title="닫기 (Esc)" aria-label="닫기">✕</button></div>
+      <div class="lst">${SL.map((x, i) => `<section class="ls ${x.t}" data-i="${i}" aria-hidden="true"><div class="in"><span class="k nw">${esc(x.k)}</span><h2${x.t === 'q' ? ' class="qh"' : ''}>${esc(x.h)}${x.s ? `<br><span>${esc(x.s)}</span>` : ''}</h2><div class="vz">${x.v}</div></div></section>`).join('')}</div>
+      <div class="lnv"><button type="button" class="lbn lp">‹ 이전</button><span class="lhint nw">클릭 · → · 스페이스로 넘깁니다</span><button type="button" class="lbn ln2 p"></button></div>`;
+    const S2 = [...ov.querySelectorAll('.ls')];
+    const score = () => Q.reduce((s, q, i) => s + (ans[i] === q.a ? 1 : 0), 0);
+    const fillR = () => { const sc = score(), sec = S2[S2.length - 1].querySelector('.in');
+      sec.innerHTML = `<span class="k nw">결과</span><h2>${Q.length}문제 가운데 ${sc}문제를 맞혔습니다.<br><span>${sc === Q.length ? '모두 맞혔습니다. 다음 강의로 넘어가셔도 좋습니다.' : sc >= Q.length - 1 ? '거의 다 맞혔습니다. 틀린 문제의 설명만 한 번 더 읽어 보세요.' : '괜찮습니다. 틀린 문제의 설명을 읽고 다시 풀어 보세요.'}</span></h2>
+        <div class="vz"><ul class="rv">${Q.map((q, i) => { const ok = ans[i] === q.a; return `<li class="${ok ? 'ok' : 'bad'}"><span class="rm nw">${ok ? '맞음' : ans[i] == null ? '건너뜀' : '틀림'}</span><div><b>${esc(q.q)}</b>${ok ? '' : `<p>정답: ${LMD(q.o[q.a])} — ${LMD(q.e)}</p>`}</div></li>`; }).join('')}</ul>
+        <div class="rbt"><button type="button" class="lgo" data-lr="next">${nL ? `▶ ${nL.n}강 시작` : '계산기로 가기'}</button><button type="button" class="lgo g" data-lr="again">퀴즈 다시 풀기</button><button type="button" class="lgo g" data-lr="list">강의 목록</button></div>
+        <p class="sm2">${lectDone(n) ? '이 강의는 「읽음」으로 표시했습니다.' : ''}</p></div>`; };
+    const lbl = i => i === SL.length - 1 ? '마치기 ✓' : SL[i].t === 'q' && ans[SL[i].qi] == null ? '넘기기 →' : `${SL[i + 1].k} →`;
+    const go = i => { i = Math.max(0, Math.min(SL.length - 1, i)); cur = i;
+      if (SL[i].t === 'r') { if (!lectDone(n)) { S.read.push(n); save(); try { draw(); } catch (e) {} } fillR(); }
+      S2.forEach((s, k) => { s.classList.toggle('cur', k === i); s.classList.toggle('past', k < i); s.setAttribute('aria-hidden', k === i ? 'false' : 'true'); s.inert = k !== i; if (k === i) s.scrollTop = 0; });
+      const wm = ov.querySelector('.wm'); wm.textContent = String(i + 1).padStart(2, '0'); wm.classList.remove('pop'); void wm.offsetWidth; wm.classList.add('pop');
+      ov.querySelectorAll('.seg button').forEach((d, k) => d.classList.toggle('on', k <= i));
+      ov.querySelector('.lpg').textContent = `${i + 1} / ${SL.length}`;
+      ov.querySelector('.lp').disabled = i === 0;
+      ov.querySelector('.ln2').textContent = lbl(i); };
+    const pick = (qi, k) => { if (ans[qi] != null) return; const q = Q[qi]; ans[qi] = k;
+      const sec = S2.find(s => +s.dataset.i === SL.findIndex(x => x.qi === qi && x.t === 'q')); if (!sec) return;
+      sec.querySelectorAll('.qo').forEach((b, j) => { b.disabled = true; b.classList.toggle('ok', j === q.a); b.classList.toggle('bad', j === k && k !== q.a); b.classList.toggle('dim', j !== q.a && j !== k); });
+      sec.querySelector('.qf').innerHTML = `<b class="nw ${k === q.a ? 'ok' : 'bad'}">${k === q.a ? '✓ 정답입니다' : `✗ 아쉽습니다 · 정답은 ${q.a + 1}번`}</b><span>${LMD(q.e)}</span>`;
+      ov.querySelector('.ln2').textContent = lbl(cur); };
+    ov._go = go; ov._prev = () => go(cur - 1);
+    ov._next = () => { if (cur === SL.length - 1) lecClose(); else go(cur + 1); };
+    ov._pick = k => { const x = SL[cur]; if (x.t === 'q' && k < Q[x.qi].o.length) pick(x.qi, k); };
+    ov._click = e => { const t = e.target;
+      if (t.closest('.lx2')) return lecClose(); if (t.closest('.lf')) return lecFs();
+      if (t.closest('.lp')) return go(cur - 1); if (t.closest('.ln2')) return ov._next();
+      const g = t.closest('[data-go]'); if (g) return go(+g.dataset.go);
+      const o = t.closest('[data-qo]'); if (o) { const x = SL[cur]; if (x.t === 'q') pick(x.qi, +o.dataset.qo); return; }
+      const r = t.closest('[data-lr]');
+      if (r) { const a = r.dataset.lr;
+        if (a === 'again') { ans.length = 0; S2.forEach(s => { if (!s.classList.contains('q')) return; s.querySelectorAll('.qo').forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad', 'dim'); }); s.querySelector('.qf').innerHTML = ''; }); return go(SL.findIndex(x => x.t === 'q')); }
+        if (a === 'next' && nL) return lecDeck(nL.n);
+        if (a === 'next') { lecClose(); S.tab = 'wiz'; save(); draw(); return; }
+        return lecClose(); }
+      if (ov._swiped && Date.now() - ov._swiped < 400) return;
+      const x = SL[cur]; if (x.t === 'r' || (x.t === 'q' && ans[x.qi] == null)) return; // 퀴즈는 답을 고른 뒤에만 화면 클릭으로 넘김
+      if (t.closest('.lst') && !t.closest('a,button,input,.tw')) ov._next(); };
+    go(0); ov.focus({ preventScroll: true });
+  }
+  function lecKey(e) {
+    const ov = lecEl; if (!ov || !ov.isConnected) return; const k = e.key;
+    if (k === 'Escape') { if (document.fullscreenElement) return; e.preventDefault(); lecClose(); }
+    else if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { if (k === ' ' && e.target.closest && e.target.closest('button') && e.target !== ov) return; e.preventDefault(); e.stopPropagation(); ov._next(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); e.stopPropagation(); ov._prev(); }
+    else if (k === 'Home') { e.preventDefault(); ov._go(0); } else if (k === 'End') { e.preventDefault(); ov._go(1e3); }
+    else if (k === 'f' || k === 'F') { e.preventDefault(); lecFs(); }
+    else if (/^[1-9]$/.test(k)) { e.preventDefault(); ov._pick(+k - 1); }
+  }
+  function lecFs() { const ov = lecEl; if (!ov) return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); }
+  function lecClose(now) {
+    const ov = lecEl; if (!ov) return; lecEl = null;
+    document.removeEventListener('keydown', lecKey, true);
+    if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {});
+    const back = ov._back;
+    if (now) ov.remove(); else { ov.classList.add('bye'); setTimeout(() => ov.remove(), 260); }
+    if (back && back.isConnected && back.focus) try { back.focus({ preventScroll: true }); } catch (e) {}
+  }
+  const LEC_CSS = () => `.jgl{--a:#a78bfa;position:fixed;inset:0;z-index:2147483000;background:#08090f;color:#fff;display:flex;flex-direction:column;padding:20px 28px 16px;gap:10px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:16px;line-height:1.5;animation:glIn .32s ease both;overflow:hidden;overscroll-behavior:contain;-webkit-font-smoothing:antialiased}
+.jgl.bye{animation:glOut .26s ease both}@keyframes glIn{from{opacity:0}to{opacity:1}}@keyframes glOut{to{opacity:0}}
+.jgl *{box-sizing:border-box}.jgl .nw{white-space:nowrap;word-break:keep-all}.jgl b{font-weight:800}
+.jgl .glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(55% 70% at 85% 30%,color-mix(in srgb,var(--a) 28%,transparent),transparent 70%)}
+.jgl>*:not(.glow){position:relative}
+.jgl :focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.jgl .lt{display:flex;align-items:center;gap:12px;color:#8b90a8;min-width:0}.jgl .lt>b{font-size:13.5px;color:#c9cde0;margin-right:auto;min-width:0;overflow:hidden}
+.jgl .seg{display:flex;gap:5px}.jgl .seg button{all:unset;cursor:pointer;width:22px;height:4px;border-radius:4px;background:#ffffff24;transition:background .4s}.jgl .seg button.q{background:#ffffff14;width:14px}.jgl .seg button.on{background:var(--a)}.jgl .seg button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.jgl .lpg{font-size:12.5px;font-weight:700;color:#8b90a8;min-width:44px;text-align:right}
+.jgl .lb{all:unset;cursor:pointer;width:34px;height:34px;line-height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;color:#c9cde0;font-size:15px;flex:none}.jgl .lb:hover{background:#ffffff14}
+.jgl .lst{flex:1;min-height:0;position:relative;cursor:pointer}
+.jgl .ls{position:absolute;inset:0;display:flex;align-items:center;opacity:0;transform:translateX(56px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1);pointer-events:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff22 transparent}
+.jgl .ls.past{transform:translateX(-56px)}.jgl .ls.cur{opacity:1;transform:none;pointer-events:auto}.jgl .ls.q,.jgl .ls.r{cursor:default}
+.jgl .wm{position:absolute!important;right:-1vw;bottom:-9vh;font-size:clamp(200px,34vw,480px);font-weight:900;line-height:1;letter-spacing:-.06em;color:#ffffff08;pointer-events:none;user-select:none}.jgl .wm.pop{animation:glWm .7s ease both}@keyframes glWm{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+.jgl .in{width:min(1240px,100%);margin:auto;padding:10px clamp(0px,3vw,48px) 24px}
+.jgl .k{display:block;color:var(--a);font-weight:800;font-size:15px;letter-spacing:.08em;margin-bottom:12px}
+.jgl h2{font-size:clamp(30px,3.9vw,56px);line-height:1.15;letter-spacing:-.035em;margin:0 0 clamp(18px,3.2vh,34px);font-weight:900;word-break:keep-all}.jgl h2 span{color:#8a8fa6;font-size:.52em;letter-spacing:-.02em;font-weight:800;display:inline-block;margin-top:10px}
+.jgl h2.qh{font-size:clamp(24px,2.9vw,40px);line-height:1.3}
+.jgl .ls.cur .k,.jgl .ls.cur h2,.jgl .ls.cur .vz{animation:glUp .6s cubic-bezier(.2,.7,.2,1) both}.jgl .ls.cur h2{animation-delay:.06s}.jgl .ls.cur .vz{animation-delay:.14s}@keyframes glUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.jgl .vz{display:flex;flex-direction:column;gap:clamp(16px,2.6vh,26px)}
+.jgl .lead{font-size:clamp(17px,1.5vw,21px);line-height:1.7;color:#c9cde0;margin:0;max-width:980px;word-break:keep-all}
+.jgl .vz b,.jgl .wwh b{color:#fff}
+.jgl .pts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px;max-width:1080px}.jgl .pts li{display:flex;gap:16px;align-items:baseline}.jgl .pn{color:var(--a);font-weight:900;font-size:16px;flex:none;width:26px}.jgl .pt{font-size:clamp(17px,1.5vw,21px);line-height:1.65;color:#e4e7f2;word-break:keep-all}
+.jgl .wwh{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,2.4vw,36px)}.jgl .wwh>div{border-top:3px solid var(--a);padding-top:14px}.jgl .wwh i{display:block;font-style:normal;color:var(--a);font-weight:800;font-size:15px;letter-spacing:.04em;margin-bottom:10px}.jgl .wwh p{margin:0;font-size:clamp(17px,1.45vw,20.5px);line-height:1.7;color:#e4e7f2;word-break:keep-all}
+.jgl .sts{display:flex;gap:clamp(18px,4vw,56px);flex-wrap:wrap}.jgl .st{display:flex;flex-direction:column;gap:4px;min-width:0}.jgl .st b{font-size:clamp(34px,3.6vw,52px);font-weight:900;letter-spacing:-.03em;line-height:1.1;color:#fff}.jgl .st small{font-size:.4em;color:#9ca1b8;margin-left:3px;font-weight:800;letter-spacing:0}.jgl .st>span{font-size:15px;color:#9ca1b8;word-break:keep-all}
+.jgl .tw{max-width:100%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#ffffff22 transparent}
+.jgl .tb{border-collapse:collapse;font-size:clamp(15px,1.3vw,18px);min-width:min(100%,560px)}.jgl .tb th{text-align:left;color:var(--a);font-size:.82em;font-weight:800;letter-spacing:.04em;padding:0 22px 10px 0;border-bottom:2px solid color-mix(in srgb,var(--a) 50%,transparent)}
+.jgl .tb td{padding:11px 22px 11px 0;border-bottom:1px solid #ffffff14;color:#e4e7f2;line-height:1.5;word-break:keep-all;vertical-align:top}.jgl .tb td:first-child{color:#fff;font-weight:800}.jgl .tb tr.hl td{background:color-mix(in srgb,var(--a) 14%,transparent)}.jgl .tb tr.hl td:first-child{box-shadow:inset 3px 0 0 var(--a);padding-left:12px}
+.jgl .cds{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:clamp(16px,2vw,28px)}.jgl .cd{border-top:3px solid var(--a);padding-top:12px;display:flex;flex-direction:column;gap:8px}.jgl .cd b{font-size:clamp(19px,1.7vw,24px)}.jgl .cd p{margin:0;font-size:clamp(16px,1.35vw,19px);line-height:1.65;color:#c9cde0;word-break:keep-all}
+.jgl .stp{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(14px,2.2vh,24px);max-width:1120px}.jgl .stp li{display:flex;gap:18px;align-items:flex-start}
+.jgl .sn{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:38px;height:38px;line-height:38px;padding:1.5px 0 0;border-radius:50%;background:var(--a);color:#08090f;font-weight:900;font-size:18px}
+.jgl .stp li>div{display:flex;flex-direction:column;gap:5px;padding-top:4px}.jgl .stp li>div>b{font-size:clamp(19px,1.65vw,23px);line-height:1.4;word-break:keep-all}.jgl .stp p{margin:0;font-size:clamp(16px,1.35vw,19px);line-height:1.65;color:#c9cde0;word-break:keep-all}
+.jgl .nt{max-width:1080px;border-left:3px solid var(--a);padding:6px 0 6px 16px}.jgl .nt span{font-size:clamp(15.5px,1.3vw,18px);line-height:1.7;color:#c9cde0;word-break:keep-all}.jgl .nt.w{border-left-color:#f87171}
+.jgl .exs{display:flex;flex-direction:column;gap:6px;padding:16px 20px;border-radius:14px;background:#ffffff0b;max-width:1080px}.jgl .exs div{font-size:clamp(16px,1.4vw,20px);line-height:1.6;color:#e4e7f2;font-variant-numeric:tabular-nums;word-break:keep-all}.jgl .exs div:first-child{font-weight:800;color:#fff}
+.jgl .brs{display:flex;flex-direction:column;gap:14px;max-width:980px}.jgl .br{display:grid;grid-template-columns:70px 1fr 170px;gap:16px;align-items:center}.jgl .bk{font-size:17px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.jgl .btk{height:16px;border-radius:8px;background:#ffffff12;overflow:hidden}.jgl .btk i{display:block;height:100%;border-radius:8px;background:var(--a)}.jgl .br>b{font-size:17px;color:#e4e7f2;font-variant-numeric:tabular-nums}
+.jgl .sta{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;align-items:end;max-width:1000px}.jgl .sc2{display:flex;flex-direction:column;align-items:center;gap:6px}.jgl .sc2 b{font-size:clamp(14px,1.3vw,18px);font-variant-numeric:tabular-nums}.jgl .sc2 .col{width:100%;height:clamp(90px,16vh,170px);display:flex;align-items:flex-end}.jgl .sc2 i{display:block;width:100%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--a),color-mix(in srgb,var(--a) 40%,transparent))}.jgl .sc2>span:last-child{font-size:13px;color:#9ca1b8;font-variant-numeric:tabular-nums}
+.jgl .chk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;max-width:1120px}.jgl .chk li{display:flex;gap:14px;align-items:baseline;font-size:clamp(17px,1.45vw,20.5px);line-height:1.6;color:#e4e7f2;word-break:keep-all}.jgl .chk .bx{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid var(--a);position:relative;top:3px}
+.jgl .toc{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;max-width:1080px}
+.jgl .tc,.jgl .rm,.jgl .qn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;white-space:nowrap;word-break:keep-all}
+.jgl .tc{all:unset;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;cursor:pointer;height:32px;line-height:32px;padding:0 14px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff1f;font-size:14.5px;font-weight:700;color:#dfe2ef;white-space:nowrap}.jgl .tc:hover{background:#ffffff22}.jgl .tc.q{border-color:var(--a);color:var(--a)}
+.jgl .qos{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:1080px}
+.jgl .qo{all:unset;cursor:pointer;display:flex;align-items:center;gap:14px;box-sizing:border-box;min-height:64px;padding:12px 18px;border-radius:16px;background:#ffffff0d;border:1.5px solid #ffffff1c;transition:background .2s,border-color .2s,opacity .2s}.jgl .qo:hover:not(:disabled){background:#ffffff18;border-color:var(--a)}.jgl .qo:disabled{cursor:default}
+.jgl .qn{width:30px;height:30px;line-height:30px;padding:0;border-radius:50%;background:#ffffff18;color:#fff;font-weight:900;font-size:15px}
+.jgl .qt{font-size:clamp(16px,1.4vw,19.5px);line-height:1.5;color:#e4e7f2;word-break:keep-all;font-weight:600}
+.jgl .qo.ok{border-color:#34d399;background:#34d39922}.jgl .qo.ok .qn{background:#34d399;color:#08090f}.jgl .qo.bad{border-color:#f87171;background:#f8717122}.jgl .qo.bad .qn{background:#f87171;color:#08090f}.jgl .qo.dim{opacity:.45}
+.jgl .qf{display:flex;flex-direction:column;gap:6px;max-width:1080px;min-height:56px}.jgl .qf b{font-size:clamp(18px,1.6vw,22px)}.jgl .qf b.ok{color:#34d399}.jgl .qf b.bad{color:#fca5a5}.jgl .qf span{font-size:clamp(16px,1.35vw,19px);line-height:1.65;color:#c9cde0;word-break:keep-all}
+.jgl .rv{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;max-width:1080px}.jgl .rv li{display:flex;gap:14px;align-items:flex-start}.jgl .rv li>div{display:flex;flex-direction:column;gap:4px;min-width:0}.jgl .rv b{font-size:clamp(16px,1.4vw,19px);line-height:1.5;word-break:keep-all}.jgl .rv p{margin:0;font-size:15px;line-height:1.6;color:#9ca1b8;word-break:keep-all}
+.jgl .rm{height:26px;line-height:26px;padding:.8px 10px 0;border-radius:999px;font-size:13px;font-weight:800;margin-top:1px}.jgl .rv .ok .rm{background:#34d39926;color:#6ee7b7}.jgl .rv .bad .rm{background:#f8717126;color:#fca5a5}
+.jgl .rbt{display:flex;flex-wrap:wrap;gap:10px}
+.jgl .lgo{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:44px;line-height:44px;padding:1.5px 22px 0;border-radius:999px;background:var(--a);color:#08090f;font-weight:800;font-size:15px;white-space:nowrap}.jgl .lgo.g{background:#ffffff14;color:#e4e7f2}.jgl .lgo:hover{filter:brightness(1.08)}.jgl .lgo.g:hover{background:#ffffff22}
+.jgl .sm2{color:#7d8299;font-size:14px;margin:0;word-break:keep-all}
+.jgl .lnv{display:flex;justify-content:space-between;align-items:center;gap:10px}.jgl .lhint{color:#5d6280;font-size:12.5px}
+.jgl .lbn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px;line-height:40px;padding:0 18px;border-radius:999px;color:#c9cde0;font-weight:800;font-size:14.5px;white-space:nowrap;word-break:keep-all}.jgl .lbn:hover{background:#ffffff10}.jgl .lbn.p{color:#fff;background:#ffffff14}.jgl .lbn.p:hover{background:#ffffff22}.jgl .lbn:disabled{opacity:.3;cursor:default;background:none}
+@media(max-width:900px){.jgl .wwh{grid-template-columns:1fr;gap:18px}.jgl .qos{grid-template-columns:1fr}}
+@media(max-width:760px){.jgl{padding:12px 16px 10px;gap:8px}.jgl .lt{flex-wrap:wrap;gap:8px 10px}.jgl .lt2{display:none}.jgl .seg{order:9;flex:1 0 100%;gap:3px}.jgl .seg button,.jgl .seg button.q{flex:1;width:auto}.jgl .ls{align-items:flex-start}.jgl .in{padding:6px 0 20px}.jgl h2{font-size:28px}.jgl h2.qh{font-size:22px}.jgl .k{font-size:13.5px;margin-bottom:8px}
+.jgl .lhint{display:none}.jgl .sts{gap:14px 26px}.jgl .st b{font-size:32px}.jgl .br{grid-template-columns:52px 1fr;gap:6px 10px}.jgl .br>b{grid-column:2;font-size:15px}.jgl .bk{font-size:15px}.jgl .sta{grid-template-columns:repeat(5,1fr);row-gap:14px}.jgl .sc2 .col{height:64px}
+.jgl .stp li{gap:12px}.jgl .sn{width:32px;height:32px;line-height:32px;font-size:16px}.jgl .tb{font-size:13.5px;min-width:0}.jgl .tb td{padding:8px 10px 8px 0}.jgl .tb th{padding-right:10px}.jgl .tb tr.hl td:first-child{padding-left:8px}.jgl .qo{min-height:54px;padding:10px 14px}.jgl .wm{display:none}
+.jgl .ls.r h2{font-size:24px;margin-bottom:14px}.jgl .rv{gap:9px}.jgl .rv li{gap:10px}.jgl .rv b{font-size:15px}.jgl .rv p{font-size:13.5px}.jgl .lgo{height:40px;line-height:40px;padding:1.5px 16px 0;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.jgl,.jgl .ls,.jgl .ls.cur *,.jgl .wm.pop{animation:none!important;transition:none!important}}`;
 
   /* ---------- 얻는 곳 · 교환처 ---------- */
   function npcTxt(p) { return [p.n, p.t].filter(Boolean).map(esc).join(' · ') + (p.z ? ` <span class="mut">· ${esc(p.z)}${p.x != null ? ` (${Number(p.x).toFixed(1)}, ${Number(p.y).toFixed(1)})` : ''}</span>` : ' <span class="mut">· 위치 자료 없음</span>'); }
@@ -856,7 +1055,7 @@
     if (d.a === 'share') { shareMy(); return; }
     if (d.ord) { S.ord = d.ord; save(); draw(); return; }
     if (d.src != null && d.src !== '') { dlgId = +d.src; dlg(); return; }
-    if (d.lec != null) { lecOpen = +d.lec; S.tab = 'lect'; save(); draw(); if (host && host.scrollTo) host.scrollTo({ top: 0 }); return; }
+    if (d.lec != null) { if (+d.lec) lecDeck(+d.lec); else { S.tab = 'lect'; save(); draw(); } return; }
     if (d.a === 'x') { dlgId = 0; dlg(); return; }
     if (d.a === 'det') { S.det = S.det ? 0 : 1; save(); draw(); return; }
     if (d.a === 'read') { const n = +d.n, i = S.read.indexOf(n); if (i >= 0) S.read.splice(i, 1); else S.read.push(n); save(); draw(); return; }
@@ -917,6 +1116,7 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr *{box-sizing:border-box}
 .jgr .hd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:16px}
 .jgr h1{margin:0;font:700 clamp(34px,4vw,50px)/1 'Gowun Batang',serif;letter-spacing:-.04em;white-space:nowrap}
+.jgr h1{line-height:round(up,1em,1px)} /* 제목 높이를 정수 px 로 — 4vw 소수 높이가 아래 카드 알약을 반 픽셀 밀어 125% 배율에서 글씨가 어긋나던 것 */
 .jgr .hd p{margin:10px 0 0;color:var(--sub);font-size:14px;line-height:22px}
 .jgr .card{background:var(--card);border:1px solid var(--bd);border-radius:22px;box-shadow:0 18px 44px -30px #2a2a6a88;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .jgr .in{background:var(--row);border:1px solid var(--line);border-radius:14px}
@@ -1081,6 +1281,7 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .lcard{all:unset;display:flex;flex-direction:column;gap:8px;padding:14px;cursor:pointer;min-width:0;box-sizing:border-box}
 .jgr .lc.in,.jgr .job.in,.jgr .sc.in,.jgr .lcard.in{background:var(--row);border:1px solid var(--line);border-radius:14px}
 .jgr .lcard b{font-size:15px;word-break:keep-all}.jgr .lcard.done{opacity:.85}
+.jgr .lcard .lgo2{margin-top:auto;font-size:12.5px;font-weight:750;color:var(--pri)}.jgr .lcard:hover{box-shadow:inset 0 0 0 1.5px var(--pri)}
 .jgr .lr{max-width:860px;padding:20px 22px}
 .jgr .lt{margin-top:14px;font-size:21px;line-height:30px}
 .jgr .lb{margin-top:18px}.jgr .lb p{margin:6px 0 0;line-height:1.75;word-break:keep-all}
@@ -1134,7 +1335,7 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .mb{display:flex;gap:2px;height:7px;border-radius:99px;overflow:hidden}
 .jgr .mb i{display:block;height:100%;min-width:4px}
 .jgr .m-sv4{background:#8a5a00}.jgr .m-sv3{background:#b98200}.jgr .m-sv2{background:#dca72e}.jgr .m-sv1{background:#efcd78}
-.jgr .m-tm{background:#2a7fd4}.jgr .m-ta{background:#7db5ea}.jgr .m-cr{background:#16a36a}.jgr .m-rl{background:#6d4fe0}.jgr .m-ul{background:#d63c72}.jgr .m-ex{background:#9a8fc4}.jgr .m-etc{background:#b9b4c8}
+.jgr .m-tm{background:#2a7fd4}.jgr .m-ta{background:#7db5ea}.jgr .m-cr{background:#16a36a}.jgr .m-rl{background:#6d4fe0}.jgr .m-ul{background:#d63c72}.jgr .m-ex{background:#9a8fc4}.jgr .m-etc{background:#b9b4c8}.jgr .m-ax{background:repeating-linear-gradient(135deg,#8fa3b8 0 3px,#c3cfdb 3px 6px)}
 .jgr .ml{overflow:hidden;text-overflow:ellipsis}
 .jgr .sc .r3 .rv .k{font-size:11px}
 /* 칸별 나란히 보기 */
@@ -1220,6 +1421,6 @@ ${TCARD('.jgr')}
     data().then(() => { draw(); pull(); checkHash(); }).catch(e => { root.innerHTML = `<div class="jgr"><div class="card emp">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
   function onHash() { if (K && root) checkHash(); }
-  function unmount() { window.removeEventListener('resize', onResize); window.removeEventListener('hashchange', onHash); clearTimeout(fitT); if (saveT) { clearTimeout(saveT); push(); } clearTimeout(toastT); if (tw) { tw.remove(); const el = tw.querySelector('.toast'); if (el) el.classList.remove('on', 'act'); } undoF = null; dlgId = 0; host = null; root = null; }
+  function unmount() { window.removeEventListener('resize', onResize); window.removeEventListener('hashchange', onHash); clearTimeout(fitT); if (saveT) { clearTimeout(saveT); push(); } clearTimeout(toastT); if (tw) { tw.remove(); const el = tw.querySelector('.toast'); if (el) el.classList.remove('on', 'act'); } undoF = null; dlgId = 0; lecClose(1); host = null; root = null; }
   window.JamGear = { mount, unmount, open: mount, hide: unmount, calc: () => K };
 })();

@@ -10,6 +10,7 @@
 //   [획득처.json] = { 아이템 번호: "SavageRaid" | "Tome" | ... } (공개 장비 계산기 자료에서 줄인 것, 없어도 됨)
 // 출력: data/gear/items.json · materia.json · food.json · jobs.json · bis.json  (GEAR_OUT 으로 다른 폴더에 쓸 수 있음)
 //
+// 절 세트의 가상 아이템(원본 customItems 「동기화 장비 (극대+의지)」)은 같은 부위 · 보조 능력치 · 동기화 뒤 값이 똑같은 실제 장비로 바꾸고 set.ax 에 칸을 적음 (화면: 「같은 능력치면 아무 장비」)
 // 원칙: 게임 데이터에 없는 값은 만들지 않는다. 획득처 분류(src)는 바깥 자료, 교환(x)은 게임 데이터 SpecialShop 에서 읽은 것.
 // 내려받은 파일은 데이터로만 읽음 (안의 글은 실행하지 않음).
 'use strict';
@@ -136,6 +137,27 @@ for (const [id, x] of it) {
   if (!inTier && !bisIds.has(id)) continue;
   if (!jobsOf(N(x.ClassJobCategory)).length) continue;
   pick.push(id);
+}
+// 절 세트의 가상 아이템(「동기화 장비 (극대+의지)」)을 실제 장비로 바꿀 후보: 같은 부위 · 같은 보조 능력치 둘 · 그 직업이 낄 수 있는 레벨 100 장비
+//   이번 단계 장비만으로는 반지 두 칸(유일 반지)이나 일부 조합이 모자라서, 이전 단계 레벨 100 장비도 몇 개 담음 (높은 것부터 4개)
+const CSLOT = { Weapon2H: 13, Weapon1H: 1, OffHand: 2, Head: 3, Body: 4, Hand: 5, Legs: 7, Feet: 8, Ears: 9, Neck: 10, Wrist: 11, Ring: 12 };
+const CSUB = { crit: 27, dhit: 22, determination: 44, skillspeed: 45, spellspeed: 46, tenacity: 19, piety: 6 };
+{
+  const have = new Set(pick), want = new Map();
+  for (const b of bisRaw) for (const c of (b.data.customItems || [])) {
+    const subs = Object.entries(c.stats || {}).filter(([k, v]) => CSUB[k] && v).map(([k]) => CSUB[k]).sort((a, z) => a - z).join(',');
+    if (subs && CSLOT[c.slot]) want.set(b.job + '|' + CSLOT[c.slot] + '|' + subs + '|' + (CSLOT[c.slot] === 13 || CSLOT[c.slot] === 1 ? Math.round((c.stats.weaponDelay || 0) * 1000) : 0), 1);
+  }
+  const cand = new Map();
+  for (const [id, x] of it) {
+    const slot = N(x.EquipSlotCategory); if (x.IsPvP === 'True' || x.LevelEquip !== '100' || N(x.LevelItem) < 690) continue;
+    if (!Object.values(CSLOT).includes(slot)) continue;
+    const subs = []; for (let j = 0; j < 6; j++) { const p = N(x[`BaseParam[${j}]`]); if (SUBS.includes(p) && N(x[`BaseParamValue[${j}]`])) subs.push(p); }
+    if (subs.length !== 2) continue;
+    const sk = subs.sort((a, z) => a - z).join(','), dl = slot === 13 || slot === 1 ? N(x.Delayms) : 0;
+    for (const a of jobsOf(N(x.ClassJobCategory))) { const k = a + '|' + slot + '|' + sk + '|' + dl; if (want.has(k)) { if (!cand.has(k)) cand.set(k, []); cand.get(k).push([id, N(x.LevelItem)]); } }
+  }
+  for (const [, l] of cand) { l.sort((a, z) => z[1] - a[1] || a[0] - z[0]); for (const [id] of l.slice(0, 4)) if (!have.has(id)) { have.add(id); pick.push(id); } }
 }
 
 /* ---------- 교환 (게임 데이터 SpecialShop) ---------- */
@@ -378,6 +400,29 @@ const setStats = (job, set) => {
   set.st = { crt: r.raw.crt, dh: r.raw.dh, det: r.raw.det, sks: r.raw.sks, sps: r.raw.sps, ten: r.raw.ten, pie: r.raw.pie };
   return r;
 };
+// 가상 아이템 → 실제 장비 (위 설명). 고르는 순서: 이번 단계 → 석판 → 제작 → 보강 석판 → 보강 제작 → 영식 → 그 밖 · 같은 곳이면 낮은 아이템 레벨
+const CK = { strength: 'str', dexterity: 'dex', vitality: 'vit', intelligence: 'int', mind: 'mnd', crit: 'crt', dhit: 'dh', determination: 'det', skillspeed: 'sks', spellspeed: 'sps', tenacity: 'ten', piety: 'pie' };
+const AXORD = { tm: 0, cr: 1, ta: 2, ca: 3, sv: 4 };
+function realFor(job, c, sl, lv, sy, used) {
+  const want = sl === 'r1' || sl === 'r2' ? 'rg' : sl;
+  const cp = {}; for (const [k, v] of Object.entries(c.stats || {})) if (CK[k] && v) cp[CK[k]] = v;
+  const subs = Object.keys(cp).filter(k => CORE.SUBK.includes(k)).sort().join(',');
+  if (!subs) return null;
+  const cx = { lv, sy };
+  const L = items.filter(x => x.s === want && !x.e && !used[x.i] && (jc[x.c] || []).includes(job.a) && !x.rl &&
+    Object.keys(x.p).filter(k => CORE.SUBK.includes(k) && x.p[k]).sort().join(',') === subs &&
+    (want !== 'wp' || (Math.abs(x.dl / 1000 - (c.stats.weaponDelay || 0)) < 0.005 && !!x.h2 === (c.slot === 'Weapon2H'))));
+  L.sort((a, b) => (b.l >= MIN_IL) - (a.l >= MIN_IL) || (AXORD[a.src] ?? 9) - (AXORD[b.src] ?? 9) || a.l - b.l || a.i - b.i); // 이번 단계 장비 먼저
+  for (const x of L) {
+    const real = K.slotStats(x, {}, cx), fake = K.slotStats(Object.assign({}, x, { p: cp, wd: x.wd ? [c.stats.wdPhys || 0, c.stats.wdMag || 0] : null }), {}, cx);
+    if (!real.sync || !fake.sync) continue;
+    const ks = new Set([...Object.keys(real.base), ...Object.keys(fake.base)]);
+    let ok = true; for (const k of ks) if ((real.base[k] || 0) !== (fake.base[k] || 0)) { ok = false; break; }
+    if (ok && x.wd && (real.wd[0] !== fake.wd[0] || real.wd[1] !== fake.wd[1])) ok = false;
+    if (ok) return x;
+  }
+  return null;
+}
 for (const b of bisRaw) {
   const job = jobs.find(j => j.a === b.job); if (!job) { problems.push('직업 없음 ' + b.job); continue; }
   const kind = b.kind || 'bis';
@@ -395,11 +440,25 @@ for (const b of bisRaw) {
   sets.forEach((s, si) => {
     if (s.isSeparator || !s.items) return;
     if (b.skip && b.skip.includes(String(s.name || '').trim())) return;
-    const slots = {}; let bad = 0;
-    // 원본이 만든 가상 아이템(사용자 정의 · 게임에 없는 번호)을 쓴 세트는 통째로 뺌 — 지어낸 장비를 싣지 않음
-    if (Object.values(s.items).some(e => e && e.id >= 1e10)) { problems.push(`${b.job} ${b.file}#${si}: 가상 아이템을 써서 뺌`); return; }
+    const slots = {}; let bad = 0; const ax = [];
+    // 원본의 가상 아이템(「동기화 장비 (극대+의지)」처럼 게임에 없는 번호): 동기화 콘텐츠에서 「이 보조 능력치 둘을 가진 지금 장비면 아무거나」라는 뜻.
+    //   → 같은 부위 · 같은 보조 능력치 둘 · (무기는 같은 공격 간격) 을 가진 실제 레벨 100 장비로 바꾸고, 동기화 뒤 능력치가 원본 값과 같은지 CORE 로 확인.
+    //   같지 않으면 세트를 통째로 뺌 (지어낸 장비를 싣지 않음). 바꾼 칸은 set.ax 에 적어 화면에서 「같은 능력치면 아무 장비」로 알림.
+    const virt = Object.entries(s.items).filter(([, e]) => e && e.id >= 1e10);
+    if (virt.length) {
+      if (!sy || kind !== 'ult') { problems.push(`${b.job} ${b.file}#${si}: 동기화 없는 세트의 가상 아이템 → 뺌`); return; }
+      const cust = new Map((b.data.customItems || []).map(c => [c.fakeId, c]));
+      const used = {};
+      let fail = '';
+      for (const [k, e] of virt) {
+        const c = cust.get(e.id), sl = BSLOT[k]; if (!c || !sl) { fail = '가상 아이템 정보 없음'; break; }
+        const r = realFor(job, c, sl, lv, sy, used); if (!r) { fail = `${c.name} 에 맞는 실제 장비 없음`; break; }
+        slots[sl] = { i: r.i }; ax.push(sl); if (r.u) used[r.i] = 1;
+      }
+      if (fail) { problems.push(`${b.job} ${b.file}#${si}: ${fail} → 뺌`); return; }
+    }
     for (const [k, e] of Object.entries(s.items)) {
-      if (!e || !e.id || !BSLOT[k]) continue;
+      if (!e || !e.id || !BSLOT[k] || e.id >= 1e10) continue;
       if (!itemById.has(e.id)) { bad++; problems.push(`${b.job} ${b.file}#${si}: 아이템 ${e.id} 없음(한국어 데이터에 없거나 범위 밖)`); continue; }
       const o = { i: e.id };
       const ms = (e.materia || []).map(m => matCode.get(m.id)).filter(Boolean);
@@ -417,6 +476,7 @@ for (const b of bisRaw) {
     if (kind !== 'bis') set.k = kind;
     if (b.ult) set.u = b.ult; if (b.var) set.u = b.var;
     if (lv !== 100) set.lv = lv; if (sy) set.sy = sy;
+    if (ax.length) set.ax = ax;
     setStats(job, set);
     set._wl = w && WLABEL[w.src];
     set._name = s.name;
@@ -485,6 +545,7 @@ for (const [a, list] of Object.entries(bis)) {
     const crN = arm.filter(([, e]) => /^(cr|ca)$/.test((itemById.get(e.i) || {}).src || '')).length;
     if (!s.k && arm.length && crN * 2 >= arm.length) { s.k = 'prog'; s._cr = 1; }
     const kw = kwOf(s._name); if (s.cx) kw.unshift('무기만 바꿈 · 계산');
+    if (s.ax && s.ax.length >= 9) kw.unshift('동기화 장비'); // 거의 모든 칸이 「같은 능력치면 아무 장비」인 세트
     s._kw = kw.join(' · ');
   }
   list.sort((x, y) => KRANK[x.k || 'bis'] - KRANK[y.k || 'bis'] || subRank(x) - subRank(y) || (WRANK[x.w] ?? 3) - (WRANK[y.w] ?? 3) || y.g - x.g || String(x.w).localeCompare(String(y.w)) || (x.cx || 0) - (y.cx || 0) || x.src - y.src || x.si - y.si);
@@ -503,7 +564,7 @@ for (const [a, list] of Object.entries(bis)) {
     const dup = {}; for (const s of G) if (cnt[s.n] > 1) (dup[s.n] = dup[s.n] || []).push(s);
     for (const gs of Object.values(dup)) {
       const base = baseOf(gs[0]), kw = gs[0]._kw;
-      const lab = s => { const o = {}; for (const [k, e] of Object.entries(s.it)) { const kk = k === 'r1' || k === 'r2' ? 'rg' : k; const src = (itemById.get(e.i) || {}).src || '?'; (o[kk] = o[kk] || []).push(SRCKO[src] || '기타'); } for (const k in o) o[k] = o[k].sort().join('+'); return o; };
+      const lab = s => { const o = {}; for (const [k, e] of Object.entries(s.it)) { const kk = k === 'r1' || k === 'r2' ? 'rg' : k; const src = (itemById.get(e.i) || {}).src || '?'; (o[kk] = o[kk] || []).push(s.ax && s.ax.includes(k) ? '동기화' : (SRCKO[src] || '기타')); } /* 가상 아이템을 바꾼 칸은 출처가 뜻이 없어 「동기화」 */ for (const k in o) o[k] = o[k].sort().join('+'); return o; };
       const L = gs.map(lab); const diffSlots = Object.keys(SLOTKO).filter(k => new Set(L.map(l => l[k] || '')).size > 1);
       gs.forEach((s, i) => {
         let suf = diffSlots.slice(0, 2).map(k => `${SLOTKO[k]} ${L[i][k] || '없음'}`).join(', ');
