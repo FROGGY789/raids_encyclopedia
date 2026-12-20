@@ -12,7 +12,7 @@
   const KEY = 'jamkeon.hw', EP = Date.UTC(2020, 0, 1), KST = 9 * 3600e3;
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('hw.sync') === 'w';
-  let host = null, root = null, cssEl = null, D = null, dLoad = null, S = null, tab = 'mine', pick = null, tick = 0, saveT = 0, open = null;
+  let host = null, root = null, cssEl = null, D = null, dLoad = null, S = null, tab = 'mine', pick = null, pk = 'd', tick = 0, saveT = 0, open = null;
 
   /* ---------- 저장 ---------- */
   function load() { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') return { p: Array.isArray(o.p) ? o.p : null, d: o.d && typeof o.d === 'object' ? o.d : {} }; } catch (e) {} return { p: null, d: {} }; }
@@ -94,16 +94,30 @@
       return `<section class="card grp ${R.k === 'w' ? 'wk' : 'dl'}"><div class="gh"><span class="pl tg">${R.k === 'w' ? '주간' : '일일'}</span><b>${esc(R.t)}</b><small>${hhmm(R)}</small><span class="cd" data-rk="${esc(rk)}">${left(nextReset(rk, now) - now)}</span></div>
         <div class="gp"><i style="width:${L.length ? dn / L.length * 100 : 0}%"></i></div>${L.map(row).join('')}</section>`; }).join('')}</div>`;
   }
+  // 분류 색 (퀘스트판 카드 띠 · 넣은 카드 테두리 · 버튼)
+  const CC = { rl: '#6366f1', qs: '#f59e0b', gs: '#ec4899', hu: '#ef4444', wk: '#10b981', rd: '#8b5cf6' };
+  function pcard(t, on) {
+    const c = D.C.find(x => x[0] === t.c) || ['', '', ''], R = D.R[t.r];
+    const rw = (t.g || '').split(/\s*·\s*/).filter(Boolean);
+    return `<div class="cc${on ? ' on' : ''}" style="--c:${CC[t.c] || '#6366f1'}">
+      <div class="top"><span>${esc(c[2])} ${esc(c[1])}</span><span class="pl ${R.k === 'w' ? 'wkp' : 'dlp'}">${R.k === 'w' ? '주간' : '일일'}</span></div>
+      <div class="mid">${t.ic ? `<img src="${ICO(t.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="noi">📋</span>'}<div><b>${esc(t.n)}</b><small>${where(t)}</small></div></div>
+      <div class="tg2">${t.cnt > 1 ? `<span class="pl n">${R.k === 'w' ? '주' : '하루'} ${t.cnt}번</span>` : ''}${t.def ? '<span class="pl rc">추천</span>' : ''}${t.lv ? `<span class="lv">🔓 ${esc(t.lv)}</span>` : ''}</div>
+      ${rw.length ? `<div class="rw"><em>보상</em>${rw.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+      ${t.tip ? `<p class="tip">💡 ${esc(t.tip)}</p>` : ''}
+      <button type="button" class="put" data-pk="${esc(t.id)}" aria-pressed="${on}">${on ? '✓ 내 숙제에 넣음' : '+ 내 숙제에 넣기'}</button></div>`;
+  }
   function pickView() {
-    const sel = new Set(pick);
-    const cats = D.C.filter(c => D.T.some(t => t.c === c[0]));
-    return `<div class="card pk"><div class="pkh"><div><b>내 숙제 고르기</b><p>매일·매주 할 것만 체크해 주세요. 언제든 다시 바꿀 수 있어요.</p></div>
-      <div class="pkb"><button type="button" class="bt" data-pa="def">추천만</button><button type="button" class="bt" data-pa="all">전부</button><button type="button" class="bt" data-pa="none">모두 빼기</button></div></div>
-      ${['d', 'w'].map(k => { const L = D.T.filter(t => D.R[t.r] && D.R[t.r].k === k); if (!L.length) return '';
-        return `<h3>${k === 'd' ? '📅 일일 숙제' : '🗓️ 주간 숙제'} <small>${L.filter(t => sel.has(t.id)).length}/${L.length}</small></h3>
-        ${cats.map(c => { const C = L.filter(t => t.c === c[0]); if (!C.length) return '';
-          return `<div class="cat"><div class="ch">${esc(c[2] || '')} ${esc(c[1])}</div><div class="pg">${C.map(t => `<label class="${sel.has(t.id) ? 'on' : ''}"><input type="checkbox" data-pk="${esc(t.id)}" ${sel.has(t.id) ? 'checked' : ''}><i></i>${t.ic ? `<img src="${ICO(t.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(t.n)}</span>${t.cnt > 1 ? `<small>${t.cnt}번</small>` : ''}</label>`).join('')}</div></div>`; }).join('')}`; }).join('')}
-      <div class="pkf"><span>${sel.size}개 골랐어요</span><button type="button" class="bt pri" data-pa="ok">다 골랐어요</button></div></div>`;
+    const sel = new Set(pick), L = D.T.filter(t => D.R[t.r] && D.R[t.r].k === pk);
+    const nD = D.T.filter(t => D.R[t.r] && D.R[t.r].k === 'd'), nW = D.T.filter(t => D.R[t.r] && D.R[t.r].k === 'w');
+    const cnt = A => A.filter(t => sel.has(t.id)).length;
+    const cats = D.C.filter(c => L.some(t => t.c === c[0]));
+    return `<div class="pk"><div class="pkh"><div><b>내 숙제 고르기</b><p>카드마다 하는 곳 · 보상 · 요령이 있어요. 매일·매주 할 것만 「내 숙제에 넣기」를 눌러 주세요.</p></div>
+      <div class="pkb"><button type="button" class="bt" data-pa="def">추천만</button><button type="button" class="bt" data-pa="all">이 탭 전부</button><button type="button" class="bt" data-pa="none">이 탭 모두 빼기</button></div></div>
+      <div class="seg sub" role="tablist" aria-label="일일 · 주간"><button type="button" data-pt="d" class="${pk === 'd' ? 'on' : ''}" role="tab" aria-selected="${pk === 'd'}"><span>📅</span>일일 숙제 <i class="pl c">${cnt(nD)}/${nD.length}</i></button><button type="button" data-pt="w" class="${pk === 'w' ? 'on' : ''}" role="tab" aria-selected="${pk === 'w'}"><span>🗓️</span>주간 숙제 <i class="pl c">${cnt(nW)}/${nW.length}</i></button></div>
+      ${cats.map(c => { const C = L.filter(t => t.c === c[0]);
+        return `<div class="cat"><div class="ch">${esc(c[2] || '')} ${esc(c[1])} <small>${cnt(C)}/${C.length}</small></div><div class="gc">${C.map(t => pcard(t, sel.has(t.id))).join('')}</div></div>`; }).join('')}
+      <div class="pkf"><span>일일 ${cnt(nD)}개 · 주간 ${cnt(nW)}개 골랐어요</span><button type="button" class="bt pri" data-pa="ok">다 골랐어요</button></div></div>`;
   }
   function draw() {
     if (!root) return;
@@ -122,22 +136,26 @@
   /* ---------- 누르기 ---------- */
   function onClick(ev) {
     const b = ev.target.closest('button'); if (!b || !root.contains(b)) return;
-    if (b.dataset.tab) { tab = b.dataset.tab; pick = null; open = null; draw(); return; }
+    if (b.dataset.tab) { tab = b.dataset.tab; pick = null; open = null; pk = 'd'; draw(); return; }
     if (b.dataset.ck) { const t = D.T.find(x => x.id === b.dataset.ck); if (!t) return; const n = doneN(t), c = t.cnt || 1;
       if (n >= c) delete S.d[t.id]; else S.d[t.id] = [Math.floor((Date.now() - EP) / 60e3), n + 1];
       save(); draw(); return; }
     if (b.dataset.rs) { delete S.d[b.dataset.rs]; save(); draw(); return; }
     if (b.dataset.op) { open = open === b.dataset.op ? null : b.dataset.op; root.querySelectorAll('.it').forEach(e => { const on = e.dataset.id === open; e.classList.toggle('op', on); const nm = e.querySelector('.nm'); if (nm) nm.setAttribute('aria-expanded', on); }); return; }
-    if (b.dataset.pa) { const a = b.dataset.pa;
-      if (a === 'def') pick = D.T.filter(t => t.def).map(t => t.id); else if (a === 'all') pick = D.T.map(t => t.id); else if (a === 'none') pick = [];
+    if (b.dataset.pt) { pk = b.dataset.pt; draw(); return; }
+    if (b.dataset.pk) { const id = b.dataset.pk, on = !pick.includes(id); pick = pick.filter(x => x !== id); if (on) pick.push(id);
+      const card = b.closest('.cc'); card.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ 내 숙제에 넣음' : '+ 내 숙제에 넣기'; counts(); return; }
+    if (b.dataset.pa) { const a = b.dataset.pa, inTab = t => D.R[t.r] && D.R[t.r].k === pk;
+      if (a === 'def') pick = D.T.filter(t => t.def).map(t => t.id); else if (a === 'all') pick = [...new Set(pick.concat(D.T.filter(inTab).map(t => t.id)))]; else if (a === 'none') pick = pick.filter(id => { const t = D.T.find(x => x.id === id); return t && !inTab(t); });
       else if (a === 'ok') { S.p = D.T.filter(t => pick.includes(t.id)).map(t => t.id); pick = null; tab = 'mine'; save(); }
       draw(); }
   }
-  function onChange(ev) {
-    const c = ev.target.closest('input[data-pk]'); if (!c) return;
-    const id = c.dataset.pk; pick = pick.filter(x => x !== id); if (c.checked) pick.push(id);
-    c.closest('label').classList.toggle('on', c.checked);
-    const f = root.querySelector('.pkf span'); if (f) f.textContent = `${pick.length}개 골랐어요`;
+  function counts() {
+    const sel = new Set(pick), c = k => { const A = D.T.filter(t => D.R[t.r] && D.R[t.r].k === k); return [A.filter(t => sel.has(t.id)).length, A.length]; };
+    const d = c('d'), w = c('w'), tb = root.querySelectorAll('.seg.sub .c');
+    if (tb[0]) tb[0].textContent = d[0] + '/' + d[1]; if (tb[1]) tb[1].textContent = w[0] + '/' + w[1];
+    root.querySelectorAll('.pk .cat').forEach(ct => { const n = ct.querySelectorAll('.cc').length, on = ct.querySelectorAll('.cc.on').length, sm = ct.querySelector('.ch small'); if (sm) sm.textContent = on + '/' + n; });
+    const f = root.querySelector('.pkf span'); if (f) f.textContent = `일일 ${d[0]}개 · 주간 ${w[0]}개 골랐어요`;
   }
 
   function data() { return dLoad || (dLoad = fetch('./data/hw/tasks.json?v=' + VER).then(r => { if (!r.ok) throw new Error('숙제 목록을 못 받았어요'); return r.json(); }).then(j => { D = j; return j; }).catch(e => { dLoad = null; throw e; })); }
@@ -188,25 +206,33 @@
 .jhw .op .mo{grid-template-rows:1fr}
 .jhw .mo p{margin:4px 0;font-size:13px;line-height:19px;color:#4b4760}.jhw .mo p b{display:inline-block;min-width:38px;color:var(--ink);margin-right:6px}
 .jhw .lnk{all:unset;color:var(--pri);font-weight:700;cursor:pointer;font-size:12.5px}
-.jhw .pk{padding:16px 18px}
-.jhw .pkh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.jhw .pkh b{font-size:17px}.jhw .pkh p{margin:4px 0 0;color:var(--sub)}
+.jhw .pk{padding:4px 0}
+.jhw .pkh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}.jhw .pkh b{font-size:19px}.jhw .pkh p{margin:5px 0 0;color:var(--sub)}
 .jhw .pkb{display:flex;gap:6px;flex-wrap:wrap}
-.jhw .pk h3{margin:18px 0 8px;font-size:16px}.jhw .pk h3 small{color:var(--sub);font-weight:600;font-size:13px;margin-left:4px}
-.jhw .cat{margin:0 0 10px}.jhw .ch{font-size:12.5px;font-weight:800;color:var(--sub);margin:0 0 6px}
-.jhw .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
-.jhw .pg label{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:7px 9px;cursor:pointer;white-space:nowrap;word-break:keep-all;min-width:0;transition:border-color .2s,background .2s}
-.jhw .pg label.on{border-color:#f59e0b;background:#fffbeb}
-.jhw .pg input{position:absolute;opacity:0;pointer-events:none}
-.jhw .pg label i{width:16px;height:16px;border-radius:4px;border:2px solid #cbc6d8;box-sizing:border-box;flex:none;position:relative;transition:background .2s,border-color .2s}
-.jhw .pg label.on i{background:#f59e0b;border-color:#f59e0b}
-.jhw .pg label.on i::after{content:"";position:absolute;left:3.5px;top:.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.jhw .pg label:has(input:focus-visible){outline:2px solid var(--pri);outline-offset:1px}
-.jhw .pg img{width:22px;height:22px;object-fit:contain;flex:none}
-.jhw .pg span{overflow:hidden;text-overflow:ellipsis}.jhw .pg small{margin-left:auto;color:var(--sub);font-size:11.5px}
+.jhw .seg.sub{margin-bottom:10px}.jhw .seg.sub button{height:40px;line-height:40px;font-size:14.5px;padding:1px 18px 0}
+.jhw .seg.sub .c{font-style:normal;background:#0000000f;color:inherit;height:22px!important;padding:0 8px!important;font-variant-numeric:tabular-nums}
+.jhw .seg.sub button.on .c{background:#ffffff2e}
+.jhw .cat{margin:14px 0 4px}.jhw .ch{font-size:15px;font-weight:800;margin:0 0 8px;white-space:nowrap}.jhw .ch small{color:var(--sub);font-weight:600;font-size:13px;margin-left:4px}
+.jhw .gc{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;align-items:stretch}
+.jhw .cc{background:#fff;border-radius:16px;overflow:hidden;border:2px solid #ebe8f3;display:flex;flex-direction:column;transition:border-color .25s,box-shadow .25s,transform .25s}
+.jhw .cc:hover{transform:translateY(-2px)}
+.jhw .cc.on{border-color:var(--c);box-shadow:0 12px 26px -18px var(--c)}
+.jhw .cc .top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:color-mix(in srgb,var(--c) 13%,#fff);font-size:12.5px;font-weight:800;color:color-mix(in srgb,var(--c) 70%,#000);white-space:nowrap}
+.jhw .dlp{background:var(--dlb);color:var(--dl)}.jhw .wkp{background:var(--wkb);color:var(--wk)}
+.jhw .cc .mid{display:flex;gap:12px;align-items:center;padding:14px 12px 8px;min-width:0}
+.jhw .cc .mid img,.jhw .cc .noi{width:56px;height:56px;flex:none;object-fit:contain}.jhw .cc .noi{display:flex;align-items:center;justify-content:center;font-size:30px;background:#f6f4fb;border-radius:12px}
+.jhw .cc .mid>div{min-width:0}.jhw .cc .mid b{font-size:16.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:22px}
+.jhw .cc .mid small{font-size:12.5px;color:var(--sub);display:block;margin-top:3px;line-height:17px}
+.jhw .cc .tg2{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:0 12px 8px}
+.jhw .n{background:#f0eef6;color:var(--sub)}.jhw .rc{background:#dcfce7;color:#15803d}.jhw .cc .lv{font-size:12px;color:var(--sub)}
+.jhw .cc .rw{display:flex;flex-wrap:wrap;gap:4px;padding:0 12px 8px;align-items:center}.jhw .cc .rw em{font-style:normal;font-size:12px;font-weight:800;color:var(--sub);margin-right:2px}
+.jhw .cc .rw span{background:#f6f4fb;border-radius:8px;height:24px;line-height:24px;padding:1.5px 8px 0;box-sizing:border-box;display:inline-flex;align-items:center;font-size:12.5px;font-weight:650;white-space:nowrap}
+.jhw .cc .tip{font-size:13px;color:#4b4760;padding:0 12px 10px;margin:0;line-height:19px}
+.jhw .cc .put{all:unset;box-sizing:border-box;margin:auto 12px 12px;height:38px;line-height:32px;padding-top:1.5px;border-radius:11px;border:1.5px dashed #cfc9de;background:#fff;font-weight:800;font-size:13.5px;color:var(--sub);text-align:center;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+.jhw .cc.on .put{border:1.5px solid var(--c);background:var(--c);color:#fff}
 .jhw .pkf{position:sticky;bottom:12px;display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px;padding:10px 12px;border-radius:14px;background:#ffffffe8;border:1px solid var(--line);box-shadow:0 10px 30px -20px #2a2a6a}
 .jhw .pkf span{font-weight:700;color:var(--sub);white-space:nowrap}
-@media(max-width:760px){.jhw{padding:70px 16px 60px}.jhw h1{font-size:38px}.jhw .grid{grid-template-columns:1fr}.jhw .gh small{display:none}.jhw .pg{grid-template-columns:1fr 1fr}}
-@media(max-width:420px){.jhw .pg{grid-template-columns:1fr}}
+@media(max-width:760px){.jhw{padding:70px 16px 60px}.jhw h1{font-size:38px}.jhw .grid{grid-template-columns:1fr}.jhw .gh small{display:none}.jhw .gc{grid-template-columns:1fr}.jhw .seg.sub button{padding:1px 11px 0;font-size:13.5px;gap:4px}}
 @media(prefers-reduced-motion:reduce){.jhw *{transition:none!important}}
 @media(prefers-color-scheme:dark){
 .jhw-host{background:radial-gradient(60% 50% at 0% 0%,#3a2a12,transparent 70%),radial-gradient(50% 50% at 100% 10%,#1d2d3f,transparent 70%),#15141b!important}
@@ -217,7 +243,7 @@
 .jhw .gp{background:#2c2a36}.jhw .ck i{border-color:#5a566a}.jhw .d .nm b{color:#77738a}
 .jhw .cn{background:#2a2734}.jhw .mo p{color:#c9c5d8}
 .jhw .bt{background:#2a2734;border-color:#3a3650;color:var(--ink)}.jhw .bt.pri{background:#eceaf3;color:#15141b}
-.jhw .pg label{background:#1f1d28;border-color:#34313f}.jhw .pg label.on{background:#3a2e12;border-color:#f59e0b}
+.jhw .cc{background:#1f1d28;border-color:#34313f}.jhw .cc .top{background:color-mix(in srgb,var(--c) 22%,#1f1d28);color:color-mix(in srgb,var(--c) 55%,#fff)}.jhw .cc .rw span,.jhw .cc .noi{background:#2a2734}.jhw .cc .tip{color:#c9c5d8}.jhw .cc .put{background:#1f1d28;border-color:#4a4660}.jhw .n{background:#2a2734}.jhw .rc{background:#173a28;color:#4ade80}.jhw .seg.sub .c{background:#ffffff1a}
 .jhw .pkf{background:#1f1d28f0}
 }`;
 
@@ -225,7 +251,7 @@
     host = el; S = load(); tab = S.p == null ? 'pick' : 'mine'; pick = null; open = null;
     if (!cssEl) { cssEl = document.createElement('style'); cssEl.id = 'jhw-css'; cssEl.textContent = CSS; document.head.appendChild(cssEl); }
     el.innerHTML = '<div class="jb-in jhw-root"></div>'; root = el.firstChild;
-    root.addEventListener('click', onClick); root.addEventListener('change', onChange);
+    root.addEventListener('click', onClick);
     draw();
     data().then(() => { draw(); pull(); }).catch(e => { root.innerHTML = `<div class="jhw"><div class="card emp">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
     clearInterval(tick); tick = setInterval(tickCd, 1000);
