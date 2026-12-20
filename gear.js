@@ -165,7 +165,7 @@
   const vis = k => can(k) !== 'h';
   const edit = () => can('gear.calc') === 'w';
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('gear.save') === 'w';
-  const TABS = [['wiz', '🧭', '단계별'], ['calc', '📋', '계산표'], ['lect', '📚', '강의']];
+  const TABS = [['guide', '🎓', '직업 가이드'], ['wiz', '🧭', '단계별'], ['calc', '📋', '계산표'], ['lect', '📚', '강의']];
   const SL = [['wp', '무기'], ['oh', '방패'], ['hd', '머리'], ['bd', '몸통'], ['hn', '손'], ['lg', '다리'], ['ft', '발'], ['ea', '귀걸이'], ['nk', '목걸이'], ['wr', '팔찌'], ['r1', '반지 1'], ['r2', '반지 2']];
   const SLN = Object.fromEntries(SL);
   const ISL = s => (s === 'r1' || s === 'r2') ? 'rg' : s;
@@ -393,12 +393,23 @@
     if (!root.querySelector('.jgr')) root.innerHTML = shell();
     const bd = root.querySelector('.jgr .bd');
     root.querySelectorAll('.jgr .seg [data-gt]').forEach(b => { const on = b.dataset.gt === S.tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    if (S.tab === 'guide') { guideView(bd); return; }
+    if (window.JamJob) try { window.JamJob.unmount(); } catch (e) {}
     if (!D) { bd.innerHTML = '<div class="card emp">장비 자료를 불러오는 중입니다…</div>'; return; }
     if (S.tab === 'calc' && !vis('gear.calc')) S.tab = 'wiz';
     if (S.tab !== 'lect' && !job()) { S.tab = 'wiz'; S.step = 1; }
     bd.innerHTML = S.tab === 'calc' ? calcView() : S.tab === 'lect' ? lectView() : wizView();
     fit(); badge();
     if (window.JamAuth && window.JamAuth.apply) try { window.JamAuth.apply(root); } catch (e) {}
+  }
+
+  /* ---------- 🎓 직업 가이드 (job.js · 처음 누를 때만 받음) ---------- */
+  let jobP = null;
+  function guideView(bd) {
+    if (window.JamJob) { window.JamJob.mount(bd); return; }
+    bd.innerHTML = '<div class="card emp">직업 가이드를 불러오는 중입니다…</div>';
+    jobP = jobP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = './job.js?v=20270105o'; s.onload = ok; s.onerror = () => { jobP = null; no(); }; document.head.appendChild(s); });
+    jobP.then(() => { if (S.tab === 'guide' && root) guideView(root.querySelector('.jgr .bd')); }).catch(() => { bd.innerHTML = '<div class="card emp">불러오지 못했어요. 탭을 다시 눌러 주세요.</div>'; });
   }
 
   /* ---------- 🧭 단계별 ---------- */
