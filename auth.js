@@ -323,7 +323,7 @@ html.jauth-gated body{overflow:hidden}
 .ja-card h2{margin:2px 0 4px;font-size:21px;font-weight:800;letter-spacing:-.03em;text-align:center}
 .ja-kick{text-align:center;font-size:12.5px;font-weight:600;color:var(--sub)}
 .ja-note{margin:0 0 6px;color:var(--sub);font-size:12.5px;line-height:1.6;text-align:center}
-.ja-card label.ja-l{display:block;font-size:12px;font-weight:600;color:var(--sub);margin:12px 0 5px}
+.ja-card label.ja-l{display:block;font-size:12px;font-weight:600;color:var(--sub);margin:12px 0 5px}.ja-nh{margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--sub);word-break:keep-all}.ja-nh b{color:#d9480f;font-weight:700}
 .ja-card input,.ja-card select,dialog.jauth-d select{width:100%;height:40px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:14.5px;color:var(--ink);background:#fff;outline:0;transition:border-color .15s,box-shadow .15s}
 .ja-card input:focus,.ja-card select:focus{border-color:#b9a9f5;box-shadow:0 0 0 3px rgba(109,79,224,.14)}
 .ja-card select,dialog.jauth-d select{appearance:none;-webkit-appearance:none;padding-right:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b6585' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") right 11px center/10px no-repeat;cursor:pointer}
@@ -573,7 +573,8 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
   function showSignup() {
     const g = gateOpen(`<form class="ja-card" autocomplete="on" novalidate>
       <div class="ja-kick">에오르제아의 수호자들 모여라</div><h2>가입 신청</h2><p class="ja-note">주인이 수락해야 들어올 수 있어요.</p>
-      <label class="ja-l" for="ja-snick">닉네임 (게임 캐릭터 이름)</label><input id="ja-snick" name="nick" autocomplete="username" maxlength="20" value="${esc(st.nick || '')}">
+      <label class="ja-l" for="ja-snick">닉네임 (게임 캐릭터 이름)</label><input id="ja-snick" name="nick" autocomplete="username" maxlength="20" placeholder="게임 캐릭터 이름 그대로" aria-describedby="ja-snick-h" value="${esc(st.nick || '')}">
+      <p class="ja-nh" id="ja-snick-h">⚠️ 파판 캐릭터 이름과 <b>글자 하나까지 똑같이</b> 써 주세요. 공대 전투 기록에서 이 이름으로 「내 기록 · 내 점수」를 찾아요.</p>
       <label class="ja-l" for="ja-ssrv">서버</label>${srvSel(st.server || '초코보').replace('<select', '<select id="ja-ssrv"')}
       <label class="ja-l" for="ja-spw">비밀번호 <span style="font-weight:500">(8자 이상)</span></label><input id="ja-spw" name="pw" type="password" autocomplete="new-password" maxlength="72">
       <label class="ja-l" for="ja-spw2">비밀번호 확인</label><input id="ja-spw2" name="pw2" type="password" autocomplete="new-password" maxlength="72">
