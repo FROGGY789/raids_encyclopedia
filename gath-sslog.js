@@ -144,7 +144,7 @@
     return `<div class="sbx"><h4>확장팩별 진행</h4>${pr}</div>${G ? `<div class="sbx"><h4>내 탐험수첩 알람</h4>${al || '<p class="smt">카드의 🔔 를 누르면 다음에 볼 수 있을 때 알려 드려요.</p>'}</div>` : ''}
       <div class="sbx shl"><h4>알아 두면 좋아요</h4><p class="smt">시간·날씨 조건은 신생 탐험수첩에만 있어요(홍련 2곳은 시간만). 창천부터는 언제든 볼 수 있어요. 자리에 서서 정해진 감정표현을 하면 기록돼요.</p></div>`;
   }
-  const XCOL = { '-1': '#8b5cf6', '0': '#3b82f6', '1': '#0ea5e9', '2': '#ef4444', '3': '#a855f7', '4': '#10b981', '5': '#f59e0b' };
+  const XCOL = { '-1': '#b8a6f4', '0': '#9fc4f6', '1': '#93d7ee', '2': '#f4a6ab', '3': '#d2aef1', '4': '#93dcc2', '5': '#f5cf88' }; // 파스텔
   function draw(anim) {
     if (!body) return;
     if (!D) { body.innerHTML = dErr ? `<div class="sem"><b>탐험수첩을 못 불러왔어요</b> ${esc(dErr.message)}</div>` : '<div class="sem">탐험수첩 불러오는 중…</div>'; return; }
