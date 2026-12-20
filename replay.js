@@ -508,8 +508,11 @@
     //  · 그 자리에서 2초 안에 골렘이 생기면 = 골렘이 나오는 초록 운석 → 골렘이 나오면 사라짐
     // 메라시디아의 유령: 쓰러진 자리에 흰 장판(밟으면 「구속 가속」이 풀림) → 쓰러진 순간부터, 그 장판 위에서 구속 가속이 풀린 마지막 순간까지
     const pud = (() => { const o = []; EN.filter(e => /메라시디아의 유령|ghost of meracydia/i.test(e.name || '')).forEach(e => { const P = pos[e.id] || [], q = P.find(z => z[4] === 0); if (!q) return;
-        const t0 = q[0] * 1000; let t1 = 0; PL.forEach(p => (p.dbf || []).forEach(d => { if (!/구속 가속|accelerat/i.test(d.n || '')) return; (d.b || []).forEach(b => { const e2 = b[1]; if (e2 < t0 || e2 > t0 + 30000) return; const pp = (pos[p.id] || []).reduce((a, z) => Math.abs(z[0] * 1000 - e2) < Math.abs((a ? a[0] : -1e9) * 1000 - e2) ? z : a, null); if (pp && Math.hypot(pp[1] - q[1], pp[2] - q[2]) < 4) t1 = Math.max(t1, e2); }); }));
-        o.push({ x: q[1], y: q[2], t0, t1: (t1 || t0 + 15000) + 1200 }); }); return o; })();
+        // 실제 게임: 쓰러진 자리 둘레에 작은 흰 원 셋(세모꼴) · 하나 밟으면 그 원은 사라짐
+        const t0 = q[0] * 1000, S3 = [0, 1, 2].map(k => { const a = k * Math.PI * 2 / 3; return { x: q[1] + Math.sin(a) * 2.6, y: q[2] - Math.cos(a) * 2.6, t1: 0 }; }); let tEnd = 0;
+        const uses = []; PL.forEach(p => (p.dbf || []).forEach(d => { if (!/구속 가속|accelerat/i.test(d.n || '')) return; (d.b || []).forEach(b => { const e2 = b[1]; if (e2 < t0 || e2 > t0 + 30000) return; const pp = (pos[p.id] || []).reduce((a, z) => Math.abs(z[0] * 1000 - e2) < Math.abs((a ? a[0] : -1e9) * 1000 - e2) ? z : a, null); if (pp && Math.hypot(pp[1] - q[1], pp[2] - q[2]) < 5) uses.push([e2, pp[1], pp[2]]); }); }));
+        uses.sort((a, b) => a[0] - b[0]).forEach(([e2, x, y]) => { const c = S3.filter(z => !z.t1).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (c) { c.t1 = e2 + 300; c.x = x; c.y = y; } tEnd = Math.max(tEnd, e2); });
+        const tL = (tEnd || t0 + 15000) + 1200; S3.forEach(z => o.push({ x: z.x, y: z.y, r: 1.3, t0, t1: z.t1 || tL })); }); return o; })();
     const frag = (() => { const o = []; if (!/침공편\s*\(4\)|second coil.*turn 4/i.test(String((sum.zone && sum.zone.name) || ''))) return o;
       const G = EN.filter(e => /골렘|golem/i.test(e.name || ''));
       erS.forEach(r => { if (r[1] !== '운석 낙하' || r[3] == null) return; if (o.some(f => Math.abs(f.t0 - r[0]) < 1500 && Math.hypot(f.x - r[3], f.y - r[4]) < 1.5)) return;
@@ -866,8 +869,8 @@
       // 하늘에서 떨어지는 공격: 맞기 1.1초 전부터 위에서 떨어지는 모습(그림자가 점점 커짐) — 시전바 없는 운석 낙하·유성 폭풍·강하도 포함
       SC.fall = []; SC.imp = []; SC.pil = []; SC.beam = [];
       // 바닥에 남은 별조각: 골렘이 먹을 때까지 그 자리에 돌로 남음 (2초 동안 서서히 나타남 · 먹히기 직전 깜빡임)
-      SC.pud = (D.pud || []).filter(f => t >= f.t0 && t < f.t1).map(f => ({ x: f.x, y: f.y, a: Math.min(1, (t - f.t0) / 500) * Math.min(1, (f.t1 - t) / 1200) }));
-      SC.pud.forEach(f => { const [sx, sy] = toS(f.x, f.y), rr = 3 * KK(); ctx.save(); ctx.globalAlpha = f.a; const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rr); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.75, 'rgba(235,240,255,.55)'); g.addColorStop(1, 'rgba(220,230,255,.15)');
+      SC.pud = (D.pud || []).filter(f => t >= f.t0 && t < f.t1).map(f => ({ x: f.x, y: f.y, r: f.r || 3, a: Math.min(1, (t - f.t0) / 500) * Math.min(1, (f.t1 - t) / 300) }));
+      SC.pud.forEach(f => { const [sx, sy] = toS(f.x, f.y), rr = f.r * KK(); ctx.save(); ctx.globalAlpha = f.a; const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rr); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.75, 'rgba(235,240,255,.55)'); g.addColorStop(1, 'rgba(220,230,255,.15)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, rr, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); });
       SC.frag = (D.frag || []).filter(f => t >= f.t0 && t < f.t1).map(f => { let x = f.x, y = f.y, sc = 1, end = !f.eat && f.t1 - t < 1200 && f.t1 < D.dur - 100;
         // 먹히는 중: 0.9초 동안 골렘 쪽으로 빨려 들어가며 작아짐

@@ -479,7 +479,7 @@
         for (let i = L.length; i < FRG.length; i++) FRG[i].visible = FRG[i].glow.visible = false; }
       // 메라시디아의 유령이 남긴 흰 장판
       { const L = S.pud || []; L.forEach((f, i) => { let m = PUD[i]; if (!m) { m = new T.Mesh(new T.CircleGeometry(3, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false })); scene.add(m); PUD[i] = m; }
-          m.visible = true; m.position.copy(P3(f.x, f.y, 0.06)); m.material.opacity = 0.6 * f.a; });
+          m.visible = true; m.position.copy(P3(f.x, f.y, 0.06)); m.scale.setScalar((f.r || 3) / 3); m.material.opacity = 0.75 * f.a; });
         for (let i = L.length; i < PUD.length; i++) PUD[i].visible = false; }
       // 정답 자리: 초록 점선 고리 + 내 자리에서 바닥을 따라가는 화살표 (2D와 같은 뜻)
       { const q = S.ans; if (!AN.ring) { const gm = new T.MeshBasicMaterial({ color: 0x2e9e55, transparent: true, opacity: 0.95, depthWrite: false });
