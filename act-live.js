@@ -637,12 +637,14 @@
     const O = sortieOf(T.list, id);
     // 같은 일차 안에서 멤버가 바뀌었으면: 지금 보는 트라이와 멤버가 같은 판만 (연달아 이어진 묶음) 모아서 피드백
     let L = O.list, mem = '';
-    const ptKey = x => { const p = x && (x.pt || (x.rows && x.rows[0] && x.rows[0].pt) || PTM.get(x.id) || (curSum && curSum.id === x.id ? ptOf(curSum) : null)); return Array.isArray(p) && p.length ? p.map(q => Array.isArray(q) ? q[0] : q).sort().join('|') : ''; };
-    const cur = L.find(x => x.id === id), ck = ptKey(cur);
-    if (ck && L.some(x => { const k = ptKey(x); return k && k !== ck; })) {
+    // 멤버 비교는 이름 묶음으로: 몇 명이 빠진 판(중간에 끊긴 판 · 일부만 기록된 판)은 같은 멤버로 봄 · 모르는 새 사람이 있을 때만 바뀐 것
+    const ptSet = x => { const p = x && (x.pt || (x.rows && x.rows[0] && x.rows[0].pt) || PTM.get(x.id) || (curSum && curSum.id === x.id ? ptOf(curSum) : null)); return Array.isArray(p) && p.length ? new Set(p.map(q => String(Array.isArray(q) ? q[0] : q).trim()).filter(Boolean)) : null; };
+    const sameMem = (a, b) => !a || !b || [...a].every(n => b.has(n)) || [...b].every(n => a.has(n));
+    const cur = L.find(x => x.id === id), ck = ptSet(cur);
+    if (ck && L.some(x => !sameMem(ptSet(x), ck))) {
       const i = L.indexOf(cur); let a = i, z = i;
-      while (a > 0 && ptKey(L[a - 1]) === ck) a--;
-      while (z < L.length - 1 && ptKey(L[z + 1]) === ck) z++;
+      while (a > 0 && sameMem(ptSet(L[a - 1]), ck)) a--;
+      while (z < L.length - 1 && sameMem(ptSet(L[z + 1]), ck)) z++;
       L = L.slice(a, z + 1).map((x, j) => Object.assign({}, x, { n: j + 1 }));
       mem = a > 0 ? ' · 멤버 바뀐 뒤' : ' · 멤버 바뀌기 전';
     }
