@@ -62,6 +62,7 @@
     if (k === 'gath.ocean' && 'gath.crystal' in P) return P['gath.crystal']; // 워커를 다시 올리기 전에는 「크리스탈 루트」 권한을 따라가요
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
+    if (k === 'hw.fc' && !(k in P)) return 'hw.view' in P && P['hw.view'] === 'h' ? 'h' : 'v'; // 워커를 다시 올리기 전: 패션체크 탭은 숙제 보기를 따라가요 (정답 넣기 hw.fcedit 는 칸이 없으면 숨김)
     if (k === 'sub.fc' && !(k in P)) return 'sub.sync' in P ? (P['sub.sync'] === 'h' ? 'h' : 'v') : 'v'; // 워커를 다시 올리기 전: 부대 잠수함은 「보기」로 (계정 서버에 주소가 없으면 화면이 알아서 이 브라우저 저장으로 돌아가요)
     const kids = Object.keys(P).filter(x => groupOf(x) === k);
     if (kids.length) return MAXV(kids.map(x => P[x]));
@@ -172,7 +173,7 @@
     ['mob.find', '.jmb .seg [data-mt="find"],.jmb .seg [data-mt="ab"]'], ['mob.zone', '.jmb .seg [data-mt="fate"]'], ['mob.hunt', '.jmb .seg [data-mt="s"]'],
     ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
     ['quest', '.jh-card[data-go="quest"],.jnav button[data-go="quest"]'], ['quest.relic', '.jqs [data-qt="relic"]'],
-    ['hw', '.jh-card[data-go="hw"],.jnav button[data-go="hw"]'],
+    ['hw', '.jh-card[data-go="hw"],.jnav button[data-go="hw"]'], ['hw.fc', '.jhw .seg [data-tab="fc"]'], ['hw.fcedit', '.jhw .fced'],
     ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.dd', '.jfd [data-ft="dd"]'],
     ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.bis', '.jgr .bisurl'],
     ['sub.route', '.jsb .seg [data-tab="route"]'], ['sub.alarm', '.jsb [data-a="al"]'],

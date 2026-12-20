@@ -15,7 +15,9 @@
   let host = null, root = null, cssEl = null, D = null, dLoad = null, S = null, tab = 'mine', pick = null, pk = 'd', addK = 'd', ask = null, tick = 0, saveT = 0, open = null, dirty = false;
 
   /* ---------- 저장 ---------- */
-  function load() { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') return { p: Array.isArray(o.p) ? o.p : null, d: o.d && typeof o.d === 'object' ? o.d : {}, c: cOk(o.c) }; } catch (e) {} return { p: null, d: {}, c: [] }; }
+  function load() { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') return { p: Array.isArray(o.p) ? o.p : null, d: o.d && typeof o.d === 'object' ? o.d : {}, c: cOk(o.c), o: oOk(o.o) }; } catch (e) {} return { p: null, d: {}, c: [], o: [] }; }
+  // 패션체크 「가짐」: 아이템 번호(숫자) 목록 — 서버에는 'id,id,…' (400개까지 · 숫자만)
+  const oOk = a => Array.isArray(a) ? [...new Set(a.map(Number).filter(n => Number.isInteger(n) && n > 0 && n < 1e7))].slice(0, 400) : [];
   // 내가 넣은 숙제: [id, 종류(d 일일 · w 주간 · t 타이머), 이름] — 서버도 같은 모양만 받음
   const cOk = c => Array.isArray(c) ? c.filter(x => Array.isArray(x) && /^u_[a-z0-9]{1,10}$/.test(x[0]) && ['d', 'w', 't'].includes(x[1]) && typeof x[2] === 'string' && x[2].trim() && x[2].length <= 30 && !/[<>]/.test(x[2])).slice(0, 40) : [];
   const UHRS = [1, 2, 4, 8, 12, 18, 24, 48];
@@ -27,7 +29,7 @@
     return fetch(String(window.JAM_AUTH_URL || '') + path, { method, headers: Object.assign({}, data ? { 'Content-Type': 'application/json' } : {}, t ? { Authorization: 'Bearer ' + t } : {}), body: data ? JSON.stringify(data) : undefined, cache: 'no-store' })
       .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok) { const e = new Error((j && j.message) || '서버 응답 ' + r.status); e.status = r.status; throw e; } return j; }));
   }
-  const enc = () => ({ p: (S.p || []).join(','), d: Object.keys(S.d).filter(id => /^[a-z0-9_]{1,24}$/.test(id) && valid(id)).map(id => `${id}:${S.d[id][0].toString(36)}:${Math.min(1295, S.d[id][1] || 1).toString(36)}`).join(','), c: S.c });
+  const enc = () => ({ p: (S.p || []).join(','), d: Object.keys(S.d).filter(id => /^[a-z0-9_]{1,24}$/.test(id) && valid(id)).map(id => `${id}:${S.d[id][0].toString(36)}:${Math.min(1295, S.d[id][1] || 1).toString(36)}`).join(','), c: S.c, o: oOk(S.o).join(',') });
   function save() { keep(); badge(); if (!sync()) return; dirty = true; clearTimeout(saveT); saveT = setTimeout(() => { saveT = 0; call('PUT', '/api/hw', enc()).then(() => { dirty = false; badge(); }).catch(() => badge('저장 실패 — 이 브라우저에는 남아 있어요')); }, 700); }
   function pull() {
     if (!sync()) { badge(); return; }
@@ -37,8 +39,11 @@
       if (dirty || saveT) { save(); return; }
       if (typeof o.p === 'string') S.p = o.p ? o.p.split(',') : [];
       if (Array.isArray(o.c)) S.c = cOk(o.c);
+      // 「가짐」: 서버가 비어 있고 이 브라우저에 체크가 있으면(처음 로그인) 내 것을 올림
+      let upO = false;
+      if (typeof o.o === 'string') { const a = oOk(o.o ? o.o.split(',') : []); if (!a.length && S.o.length) upO = true; else S.o = a; }
       if (typeof o.d === 'string') { const d = {}; for (const t of o.d ? o.d.split(',') : []) { const [id, m, n] = t.split(':'); d[id] = [parseInt(m, 36), parseInt(n, 36)]; } S.d = d; }
-      keep(); draw(); badge();
+      keep(); draw(); badge(); if (upO) save();
     }).catch(() => badge());
   }
   function badge(err) {
@@ -87,7 +92,7 @@
     const dd = dl.filter(isDone).length, wd = wk.filter(isDone).length, p = dl.length ? dd / dl.length : 0;
     return `<div class="hd"><div><h1>숙제</h1><p>내가 할 일일·주간 숙제만 골라 두고 체크해요. 초기화 시각이 지나면 체크가 저절로 풀려요.</p></div><span class="sv pl"></span></div>
       ${S.p && S.p.length ? `<div class="sum">${ring(p)}<div class="st"><b>오늘 숙제 ${dl.length}개 중 ${dd}개</b><span>이번 주 ${wk.length}개 중 ${wd}개</span></div></div>` : ''}
-      <div class="seg" role="tablist" aria-label="숙제 보기"><button type="button" data-tab="mine" class="${tab === 'mine' ? 'on' : ''}" role="tab" aria-selected="${tab === 'mine'}"><span>✅</span>내 숙제</button><button type="button" data-tab="pick" class="${tab === 'pick' ? 'on' : ''}" role="tab" aria-selected="${tab === 'pick'}"><span>📝</span>숙제 고르기</button></div>`;
+      <div class="seg" role="tablist" aria-label="숙제 보기"><button type="button" data-tab="mine" class="${tab === 'mine' ? 'on' : ''}" role="tab" aria-selected="${tab === 'mine'}"><span>✅</span>내 숙제</button><button type="button" data-tab="pick" class="${tab === 'pick' ? 'on' : ''}" role="tab" aria-selected="${tab === 'pick'}"><span>📝</span>숙제 고르기</button>${fcOk() ? `<button type="button" data-tab="fc" class="${tab === 'fc' ? 'on' : ''}" role="tab" aria-selected="${tab === 'fc'}"><span>👗</span>패션체크</button>` : ''}</div>`;
   }
   function row(t) {
     const n = doneN(t), c = t.cnt || 1, dn = n >= c, op = open === t.id;
@@ -143,14 +148,16 @@
     if (!root) return;
     if (!D) { root.innerHTML = '<div class="jhw"><div class="card emp">숙제 목록 받는 중…</div></div>'; return; }
     mergeC();
-    if (S.p == null) tab = 'pick';
+    if (tab === 'fc' && !fcOk()) tab = 'mine';
+    if (S.p == null && tab === 'mine') tab = 'pick';
     if (tab === 'pick' && !pick) pick = S.p == null ? D.T.filter(t => t.def).map(t => t.id) : S.p.slice();
-    root.innerHTML = `<div class="jhw">${head()}${tab === 'pick' ? pickView() : mineView()}</div>`;
+    root.innerHTML = `<div class="jhw">${head()}${tab === 'fc' ? fcView() : tab === 'pick' ? pickView() : mineView()}</div>`;
     badge();
   }
   function tickCd() {
     if (!root || !D) return; const now = Date.now(); let reset = false;
     root.querySelectorAll('.cd[data-rk]').forEach(e => { const ms = nextReset(e.dataset.rk, now) - now; if (ms <= 1000) reset = true; e.textContent = left(ms); });
+    root.querySelectorAll('.cd[data-fc]').forEach(e => { const j = fcJudge(now); e.textContent = left(j.at - now); if (j.at - now <= 1000) reset = true; });
     root.querySelectorAll('.tl[data-tl]').forEach(e => { const t = D.T.find(x => x.id === e.dataset.tl), ms = t ? tLeft(t, now) : 0; if (ms <= 0) reset = true; else e.textContent = `⏳ ${left(ms)} 뒤 다시`; });
     if (reset) setTimeout(draw, 1500);
   }
@@ -159,6 +166,7 @@
   function onClick(ev) {
     const b = ev.target.closest('button'); if (!b || !root.contains(b)) return;
     if (b.dataset.tab) { tab = b.dataset.tab; pick = null; open = null; pk = 'd'; draw(); return; }
+    if (tab === 'fc' && fcClick(b)) return;
     if (b.dataset.hr) { const t = D.T.find(x => x.id === ask); if (t) { const h = Math.max(1, Math.min(1295, Math.round(+b.dataset.hr || +(root.querySelector('.ask input') || {}).value || 0))); if (h) { S.d[t.id] = [Math.floor((Date.now() - EP) / 60e3), h]; save(); } } ask = null; draw(); return; }
     if (b.dataset.ask0) { ask = null; draw(); return; }
     if (b.dataset.ck) { const t = D.T.find(x => x.id === b.dataset.ck); if (!t) return; const n = doneN(t), c = t.cnt || 1;
@@ -210,6 +218,226 @@
     const f = root.querySelector('.pkf span'); if (f) f.textContent = `일일 ${d[0]}개 · 주간 ${w[0]}개 골랐어요`;
   }
 
+  /* ---------- 👗 패션체크 ----------
+   *   이번 주 정답: GET FCAPI → { w: { th, at, s: [{ sl, k, e: [쉬운 템], h: [100점 템], n: { 템: 메모 } }] } } (누구나) · PUT { w } (hw.fcedit = w)
+   *   게임 데이터: data/hw/fc-meta.json (테마 th · 키워드 kw · 제작 직업 cj · 상인 np) · fc-items-<부위>.json (c: 교환 재화 · i: [번호, 이름, 아이콘, 장비 레벨, 얻는 곳])
+   *     얻는 곳: ['g', 값, 상인] 상점 · ['c', 직업, 레벨] 제작 · ['x', 재화, 개수, 상인] 교환 · 'm' 장터 가능 · 'u' 거래 불가
+   *   가짐 체크: S.o (아이템 번호) — 숙제 기록과 같이 저장 */
+  const FCAPI = '/api/fashion';
+  const SL = { head: ['🎩', '머리'], body: ['👕', '몸통'], hands: ['🧤', '손'], legs: ['👖', '다리'], feet: ['👢', '발'], ears: ['💎', '귀걸이'], neck: ['📿', '목걸이'], wrist: ['🔗', '팔찌'], ring: ['💍', '반지'] };
+  const SLK = Object.keys(SL);
+  const KN = { shop: ['🏪', '상점'], craft: ['🔨', '제작'], exch: ['🔁', '교환'], loot: ['⚔️', '루팅'], ev: ['🎉', '이벤트'], mb: ['📈', '장터'], etc: ['❔', '기타'] };
+  const COLS = [['shop', '🏪 상점에서 사기'], ['craft', '🔨 만들기'], ['exch', '🔁 교환'], ['loot', '⚔️ 루팅'], ['mb', '📈 장터·기타']];
+  const F = { st: 0, meta: null, mLoad: null, wk: null, wLoad: null, it: {}, list: {}, cu: {}, sLoad: {}, view: 'b', more: {}, cAll: false, ed: null };
+  try { if (localStorage.getItem(KEY + '.fcv') === 'c') F.view = 'c'; } catch (e) {}
+  const authOn = () => AU() && window.JamAuth.ready && typeof window.JamAuth.can === 'function';
+  const fcOk = () => !(authOn() && window.JamAuth.can('hw.fc') === 'h');
+  const fcEdit = () => authOn() && !!window.JamAuth.user && window.JamAuth.can('hw.fcedit') === 'w';
+  const won = n => Number(n || 0).toLocaleString('ko-KR');
+  const nq = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+  const getJ = u => fetch(u).then(r => { if (!r.ok) throw new Error('응답 ' + r.status); return r.json(); });
+  function fcMeta() { return F.mLoad || (F.mLoad = getJ('./data/hw/fc-meta.json?v=' + VER).then(j => { F.meta = j; F.thM = new Map(j.th); F.kwM = new Map(j.kw); return j; }).catch(e => { F.mLoad = null; throw e; })); }
+  function fcSlot(sl) {
+    if (!SL[sl]) return Promise.resolve();
+    return F.sLoad[sl] || (F.sLoad[sl] = getJ(`./data/hw/fc-items-${sl}.json?v=${VER}`).then(j => { Object.assign(F.cu, j.c || {}); F.list[sl] = j.i || []; for (const x of F.list[sl]) F.it[x[0]] = x; }).catch(e => { delete F.sLoad[sl]; throw e; }));
+  }
+  // 서버가 준 정답 모양 확인 (이상한 칸은 버림)
+  function wOk(w) {
+    if (!w || typeof w !== 'object' || !Number.isInteger(w.th) || !Array.isArray(w.s)) return null;
+    const ids = a => Array.isArray(a) ? a.filter(x => Number.isInteger(x) && x > 0 && x < 1e7).slice(0, 8) : [];
+    const s = w.s.slice(0, 6).filter(x => x && SL[x.sl] && Number.isInteger(x.k)).map(x => {
+      const n = {}; if (x.n && typeof x.n === 'object') for (const k of Object.keys(x.n)) if (/^\d{1,7}$/.test(k) && typeof x.n[k] === 'string') n[k] = x.n[k].replace(/[<>]/g, '').slice(0, 60);
+      return { sl: x.sl, k: x.k, e: ids(x.e), h: ids(x.h), n };
+    });
+    return s.length ? { th: w.th, at: +w.at || 0, s } : null;
+  }
+  function fcWeek() { return F.wLoad || (F.wLoad = call('GET', FCAPI).then(j => wOk(j && j.w)).catch(() => null).then(w => { F.wk = w; return w; })); }
+  function fcLoad() {
+    F.st = 1;
+    return Promise.all([fcMeta().catch(() => null), fcWeek()])
+      .then(() => F.wk ? Promise.all(F.wk.s.map(s => fcSlot(s.sl).catch(() => null))) : null)
+      .then(() => { F.st = 2; if (tab === 'fc') draw(); });
+  }
+  // 채점: 금요일 오후 5시 ~ 화요일 오후 5시 (주간 초기화) · 한국 시간
+  function lastAt(dow, h, now) { const k = new Date(now + KST); let t = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), h) - KST; t -= ((new Date(t + KST).getUTCDay() - dow + 7) % 7) * 864e5; if (t > now) t -= 7 * 864e5; return t; }
+  function fcJudge(now) { const fri = lastAt(5, 17, now), tue = lastAt(2, 17, now); return fri > tue ? { on: true, at: tue + 7 * 864e5 } : { on: false, at: fri + 7 * 864e5 }; }
+  const thName = id => (F.thM && F.thM.get(id)) || `테마 ${id}`;
+  const kwName = id => (F.kwM && F.kwM.get(id)) || `키워드 ${id}`;
+  const own = id => S.o.includes(id);
+  const wS = () => F.wk.s.slice().sort((a, b) => SLK.indexOf(a.sl) - SLK.indexOf(b.sl));
+  function npcT(i) { const n = F.meta && i >= 0 && F.meta.np[i]; return n ? `${n[1]} · ${n[0]} X ${n[2]} Y ${n[3]}` : ''; }
+  // 얻는 법 하나 고르기: 상점 → 제작 → 교환 → (메모 = 루팅 · 이벤트) → 장터 → 기타
+  function srcOf(id, note) {
+    const it = F.it[id], L = it ? it[4] : [], g = L.find(x => x[0] === 'g'), c = L.find(x => x[0] === 'c'), x = L.find(x => x[0] === 'x'), m = L.includes('m'), nt = note ? String(note) : '';
+    let k, t = '', gil = 0;
+    if (g) { k = 'shop'; gil = g[1] || 0; t = [npcT(g[2]), gil ? won(gil) + '길' : ''].filter(Boolean).join(' · ') || '길 상점'; }
+    else if (c) { k = 'craft'; t = `${(F.meta && F.meta.cj[c[1]]) || '제작'} Lv${c[2]}`; }
+    else if (x) { const cu = F.cu[x[1]]; k = 'exch'; t = [`${cu ? cu[0] : '교환 재화'} ×${won(x[2])}`, npcT(x[3])].filter(Boolean).join(' · '); }
+    else if (nt) k = /이벤트|축제|기간 한정|시즌/.test(nt) ? 'ev' : 'loot';
+    else if (m) { k = 'mb'; t = '장터에서 살 수 있어요'; }
+    else { k = 'etc'; t = '얻는 곳 정보가 없어요'; }
+    if (nt) t = t ? `${t} · ${nt}` : nt;
+    if (m && k !== 'mb') t += ' · 장터에서도 팔아요';
+    return { k, t, gil };
+  }
+  const icoH = it => it && it[2] ? `<img class="ic" src="${ICO(it[2])}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="ic"></span>';
+  const itName = id => (F.it[id] && F.it[id][1]) || `아이템 ${id}`;
+  const ckH = (id, nm, o) => `<button type="button" class="ck" data-own="${id}" aria-pressed="${o}" aria-label="${esc(nm)} ${o ? '가짐 취소' : '가짐'}"><i></i></button>`;
+  // 아직 준비 안 된 부위: 그 부위 템을 하나도 안 가졌으면 첫 템(쉬운 템 우선)을 살 것으로 셈
+  function fcTot() {
+    const L = wS(), cnt = {}; let miss = 0, gil = 0;
+    for (const s of L) { if (s.e.concat(s.h).some(own)) continue; const id = s.e[0] || s.h[0]; if (!id) continue; const r = srcOf(id, s.n[id]); miss++; cnt[r.k] = (cnt[r.k] || 0) + 1; if (r.k === 'shop') gil += r.gil; }
+    return { miss, gil, cnt, n: L.length };
+  }
+  function totHtml() {
+    const T = fcTot(), parts = Object.keys(KN).filter(k => T.cnt[k]).map(k => `${KN[k][1]} ${T.cnt[k]}`).join(' · ');
+    if (!T.miss) return `<span class="ftl"><b>🎉 ${T.n}부위 모두 준비됐어요</b><span>장미 가면에게 보여 주러 가요</span></span>`;
+    return `<span class="ftl"><b>아직 없는 템 ${T.miss}개</b>${T.gil ? `<span title="상점 값만 더했어요">장보기 예상 약 ${won(T.gil)}길</span>` : ''}</span>${parts ? `<span class="pl fsum">${parts}</span>` : ''}`;
+  }
+  function frow(s, id) {
+    const it = F.it[id], r = srcOf(id, s.n[id]), o = own(id), nm = itName(id);
+    return `<div class="fir${o ? ' d' : ''}" data-oid="${id}">${icoH(it)}<b class="fin">${esc(nm)}</b><span class="fpk"><span class="pl k-${r.k}">${KN[r.k][1]}</span></span><span class="fwh" title="${esc(r.t)}">${esc(r.t)}</span>${ckH(id, nm, o)}</div>`;
+  }
+  function fslot(s) {
+    const mo = !!F.more[s.sl], noE = !s.e.length;
+    return `<div class="fsl"><span class="fsn">${SL[s.sl][0]} ${SL[s.sl][1]}</span><b class="fkw">${esc(kwName(s.k))}</b><div class="fis">
+      ${s.e.map(id => frow(s, id)).join('')}
+      ${s.h.length ? (noE ? `<div class="ftr">100점 템</div>${s.h.map(id => frow(s, id)).join('')}`
+        : `<button type="button" class="fmo" data-more="${s.sl}" aria-expanded="${mo}">${mo ? '100점 템 접기' : `+ 더 보기 · 100점 템 ${s.h.length}개`}</button>${mo ? `<div class="ftr">100점 템</div>${s.h.map(id => frow(s, id)).join('')}` : ''}`) : ''}
+      ${noE && !s.h.length ? '<p class="fno">아직 템이 없어요</p>' : ''}</div></div>`;
+  }
+  function fcB() {
+    return `<div class="card fcb"><div class="fbh"><span>부위</span><span>키워드</span><div class="fih"><span></span><span>추천 템</span><span>얻는 법</span><span>어디서</span><span>가짐</span></div></div>
+      ${wS().map(fslot).join('')}<div class="ftot">${totHtml()}</div></div>`;
+  }
+  function fcC() {
+    const G = { shop: [], craft: [], exch: [], loot: [], mb: [] };
+    for (const s of wS()) {
+      const ids = s.e.concat(F.cAll || !s.e.length ? s.h : []);
+      for (const id of ids) {
+        const r = srcOf(id, s.n[id]), o = own(id), nm = itName(id), hi = !s.e.includes(id), col = G[r.k] ? r.k : 'mb';
+        G[col].push(`<div class="fcard${o ? ' d' : ''}" data-oid="${id}">${icoH(F.it[id])}<b class="fin">${esc(nm)}</b><span class="fps"><span class="pl fsp">${SL[s.sl][1]}</span>${hi ? '<span class="pl f100">100점</span>' : ''}${col === 'mb' ? `<span class="pl k-${r.k}">${KN[r.k][1]}</span>` : ''}</span>${ckH(id, nm, o)}<small class="fwc">${esc(r.t)}</small></div>`);
+      }
+    }
+    const hasH = F.wk.s.some(s => s.e.length && s.h.length);
+    return `${hasH ? `<div class="fcopt"><button type="button" class="bt${F.cAll ? ' on' : ''}" data-call="1" aria-pressed="${F.cAll}">${F.cAll ? '100점 템도 보는 중' : '+ 100점 템도 같이 보기'}</button></div>` : ''}
+      <div class="fcc">${COLS.filter(([k]) => G[k].length).map(([k, t]) => `<section class="fcol c-${k}"><h4><span>${t}</span><span class="pl fcn2">${G[k].length}개</span></h4>${G[k].join('')}</section>`).join('')}</div>
+      <div class="card ftot fct2">${totHtml()}</div>`;
+  }
+  function fcView() {
+    if (F.st === 0) fcLoad();
+    if (F.st < 2) return '<div class="card emp">패션체크 정답 받는 중…</div>';
+    if (F.ed) return fcEditor();
+    const edB = fcEdit() ? '<button type="button" class="bt fced" data-fed="1">✏️ 이번 주 정답 넣기</button>' : '';
+    const fl = D.T.find(t => t.id === 'fashion'), loc = (fl && where(fl)) || '📍 골드 소서 · 장미 가면';
+    if (!F.wk || !F.meta) return `<div class="card emp fem"><span class="fe0" aria-hidden="true">👗</span><b>이번 주 패션체크 정답이 아직 안 올라왔어요</b><p>매주 금요일 오후 5시에 새 테마가 나와요</p><p class="floc">${loc}</p>${edB}</div>`;
+    const now = Date.now(), j = fcJudge(now), cur = F.wk.at >= lastAt(2, 17, now);
+    return `<div class="card fch"><span class="fce" aria-hidden="true">👗</span><div class="fcn"><div class="fcr"><b class="fth">「${esc(thName(F.wk.th))}」</b><span class="pl ${cur ? 'fwk' : 'fold'}">${cur ? '이번 주' : '지난 주 정답'}</span></div><small>${loc}</small><small>🗓️ 금요일 오후 5시 ~ 화요일 오후 5시 채점</small></div>
+      <div class="fcd"><b class="cd" data-fc="1">${left(j.at - now)}</b><span>${j.on ? '채점 끝까지' : '채점 시작까지'}</span></div></div>
+      <div class="fbar"><div class="seg fv" role="tablist" aria-label="패션체크 보기"><button type="button" data-fv="b" class="${F.view === 'b' ? 'on' : ''}" role="tab" aria-selected="${F.view === 'b'}"><span>📋</span>착장표</button><button type="button" data-fv="c" class="${F.view === 'c' ? 'on' : ''}" role="tab" aria-selected="${F.view === 'c'}"><span>🛍️</span>얻는 곳별로 보기</button></div>
+      <span class="fhint">80점 맞추기 · 100점은 부위마다 「더 보기」</span>${edB}</div>
+      ${F.view === 'c' ? fcC() : fcB()}`;
+  }
+
+  /* 관리자: 이번 주 정답 넣기 */
+  function edOpen() {
+    const w = F.wk;
+    F.ed = { th: w ? w.th : null, s: w ? w.s.map(s => ({ sl: s.sl, k: s.k, e: s.e.slice(), h: s.h.slice(), n: Object.assign({}, s.n) })) : [{ sl: 'head', k: null, e: [], h: [], n: {} }], msg: '' };
+    Promise.all([fcMeta()].concat(F.ed.s.map(s => fcSlot(s.sl)))).then(() => draw(), () => draw());
+    draw();
+  }
+  function edSlot(s, i) {
+    const lst = (L, t) => `<div class="fet"><span class="fel">${t}</span>${L.length ? L.map(id => `<div class="fec">${icoH(F.it[id])}<b>${esc(itName(id))}</b><input type="text" maxlength="60" data-note="${i}:${id}" value="${esc(s.n[id] || '')}" placeholder="메모 (예: 던전 이름 · 2넴 상자)" aria-label="${esc(itName(id))} 메모"><button type="button" class="fx" data-rmit="${i}:${id}" aria-label="${esc(itName(id))} 빼기">✕</button></div>`).join('') : '<span class="fmu">위에서 템을 찾아 넣어 주세요</span>'}</div>`;
+    return `<div class="fes"><div class="fer"><select data-sl="${i}" aria-label="부위">${SLK.map(k => `<option value="${k}"${k === s.sl ? ' selected' : ''}>${SL[k][0]} ${SL[k][1]}</option>`).join('')}</select>
+      <div class="fdd"><input type="search" data-q="kw" data-i="${i}" placeholder="키워드 찾기" aria-label="키워드 찾기" autocomplete="off"><div class="dd"></div></div>
+      ${s.k != null ? `<span class="pl fsel">${esc(kwName(s.k))}</span>` : '<span class="fmu">키워드를 골라 주세요</span>'}<button type="button" class="lnk frm" data-rmsl="${i}">부위 빼기</button></div>
+      <div class="fdd wide"><input type="search" data-q="it" data-i="${i}" placeholder="${SL[s.sl][1]} 템 이름으로 찾기" aria-label="${SL[s.sl][1]} 템 찾기" autocomplete="off"><div class="dd"></div></div>
+      ${lst(s.e, '쉬운 템 (80점)')}${lst(s.h, '100점 템')}</div>`;
+  }
+  function fcEditor() {
+    const E = F.ed;
+    if (!F.meta) return '<div class="card emp">테마 목록 받는 중…</div>';
+    return `<div class="card fed"><div class="feh"><b>✏️ 이번 주 정답 넣기</b><small>쉬운 템(80점)을 먼저 넣고, 100점 템은 따로 넣어 주세요. 부위는 6개, 목록마다 템은 8개까지예요.</small></div>
+      <div class="fer"><span class="fel">테마</span><div class="fdd"><input type="search" data-q="th" placeholder="테마 이름으로 찾기" aria-label="테마 찾기" autocomplete="off"><div class="dd"></div></div>${E.th != null ? `<b class="fsel2">「${esc(thName(E.th))}」</b>` : '<span class="fmu">아직 안 골랐어요</span>'}</div>
+      ${E.s.map(edSlot).join('')}
+      ${E.s.length < 6 ? '<button type="button" class="bt" data-addsl="1">+ 부위 더하기</button>' : ''}
+      <div class="fft"><span class="fmsg">${esc(E.msg || '')}</span><button type="button" class="bt" data-edx="1">취소</button><button type="button" class="bt pri" data-edsave="1">저장</button></div></div>`;
+  }
+  function edMsg(m) { if (!F.ed) return; F.ed.msg = m; const e = root.querySelector('.fed .fmsg'); if (e) e.textContent = m; }
+  function edSave() {
+    const E = F.ed;
+    if (E.th == null) return edMsg('테마를 골라 주세요');
+    if (!E.s.length) return edMsg('부위를 하나 이상 넣어 주세요');
+    const bad = E.s.find(s => s.k == null || !(s.e.length + s.h.length));
+    if (bad) return edMsg(`${SL[bad.sl][1]}: 키워드와 템을 넣어 주세요`);
+    const w = { th: E.th, at: Date.now(), s: E.s.map(s => { const n = {}; for (const id of s.e.concat(s.h)) { const v = String(s.n[id] || '').replace(/[<>]/g, '').trim().slice(0, 60); if (v) n[id] = v; } return { sl: s.sl, k: s.k, e: s.e.slice(0, 8), h: s.h.slice(0, 8), n }; }) };
+    edMsg('저장하는 중…');
+    call('PUT', FCAPI, { w }).then(j => { F.wk = wOk(j && j.w) || wOk(w); F.ed = null; F.wLoad = Promise.resolve(F.wk); return Promise.all(F.wk.s.map(s => fcSlot(s.sl).catch(() => null))); })
+      .then(() => draw()).catch(e => edMsg(e.status === 403 ? '권한이 없어요' : '저장하지 못했어요 — ' + e.message));
+  }
+  // 고른 뒤에도 찾던 글자 · 결과를 그대로 (템 여러 개를 이어서 넣기 좋게)
+  function redrawKeep(q) {
+    const el = q && root.querySelector(q), v = el ? el.value : '';
+    draw();
+    const n = q && root.querySelector(q); if (n && v) { n.value = v; n.focus(); fcInput({ target: n }); }
+  }
+  function fcClick(b) {
+    const d = b.dataset;
+    if (d.own) { ownT(+d.own); return true; }
+    if (d.more) { F.more[d.more] = !F.more[d.more]; draw(); return true; }
+    if (d.fv) { F.view = d.fv === 'c' ? 'c' : 'b'; try { localStorage.setItem(KEY + '.fcv', F.view); } catch (e) {} draw(); return true; }
+    if (d.call) { F.cAll = !F.cAll; draw(); return true; }
+    if (d.fed) { if (fcEdit()) edOpen(); return true; }
+    const E = F.ed; if (!E) return false;
+    if (d.pth) { E.th = +d.pth; E.msg = ''; draw(); return true; }
+    if (d.pkw) { const [i, k] = d.pkw.split(':').map(Number); if (E.s[i]) E.s[i].k = k; draw(); return true; }
+    if (d.padd) {
+      const [i, l, id] = d.padd.split(':'), s = E.s[+i], n = +id;
+      if (s && (l === 'e' || l === 'h')) { s.e = s.e.filter(x => x !== n); s.h = s.h.filter(x => x !== n); if (s[l].length < 8) { s[l].push(n); E.msg = ''; } else E.msg = '한 목록에 8개까지 넣을 수 있어요'; }
+      redrawKeep(`.fed input[data-q="it"][data-i="${+i}"]`); return true;
+    }
+    if (d.rmit) { const [i, id] = d.rmit.split(':').map(Number), s = E.s[i]; if (s) { s.e = s.e.filter(x => x !== id); s.h = s.h.filter(x => x !== id); delete s.n[id]; } draw(); return true; }
+    if (d.rmsl) { E.s.splice(+d.rmsl, 1); draw(); return true; }
+    if (d.addsl) { if (E.s.length < 6) { const used = E.s.map(s => s.sl), sl = SLK.find(k => !used.includes(k)) || 'head'; E.s.push({ sl, k: null, e: [], h: [], n: {} }); fcSlot(sl).then(() => draw(), () => draw()); } draw(); return true; }
+    if (d.edx) { F.ed = null; draw(); return true; }
+    if (d.edsave) { edSave(); return true; }
+    return false;
+  }
+  function ownT(id) {
+    if (!Number.isInteger(id) || id <= 0) return;
+    const on = !own(id); S.o = on ? oOk(S.o.concat(id).slice(-400)) : S.o.filter(x => x !== id);
+    save();
+    root.querySelectorAll(`[data-oid="${id}"]`).forEach(e => { e.classList.toggle('d', on); const c = e.querySelector('.ck'); if (c) { c.setAttribute('aria-pressed', on); c.setAttribute('aria-label', `${itName(id)} ${on ? '가짐 취소' : '가짐'}`); } });
+    root.querySelectorAll('.ftot').forEach(t => { t.innerHTML = totHtml(); });
+  }
+  function fcInput(ev) {
+    const t = ev.target; if (!t || !t.dataset || !F.ed) return;
+    if (t.dataset.note) { if (ev.type !== 'input') return; const [i, id] = t.dataset.note.split(':'), s = F.ed.s[+i]; if (s) { const v = t.value.replace(/[<>]/g, '').slice(0, 60); if (v.trim()) s.n[id] = v; else delete s.n[id]; } return; }
+    const q = t.dataset.q; if (!q || !F.meta) return;
+    const dd = t.parentElement.querySelector('.dd'), w = nq(t.value), i = +t.dataset.i || 0;
+    if (!dd) return;
+    if (!w) { dd.innerHTML = ''; return; }
+    const rank = (a, b) => (nq(a[1]).startsWith(w) ? 0 : 1) - (nq(b[1]).startsWith(w) ? 0 : 1) || a[1].length - b[1].length;
+    if (q === 'th' || q === 'kw') {
+      const seen = new Set(), L = (q === 'th' ? F.meta.th : F.meta.kw).filter(x => nq(x[1]).includes(w) && !seen.has(x[1]) && seen.add(x[1])).sort(rank).slice(0, 30); // 같은 이름 테마(다시 나온 주)는 하나만
+      dd.innerHTML = L.map(x => `<button type="button" class="dro" data-p${q}="${q === 'kw' ? i + ':' : ''}${x[0]}">${esc(x[1])}</button>`).join('') || '<p class="drn">찾는 이름이 없어요</p>';
+      return;
+    }
+    const s = F.ed.s[i]; if (!s) return;
+    const L = F.list[s.sl];
+    if (!L) { dd.innerHTML = '<p class="drn">템 목록 받는 중…</p>'; fcSlot(s.sl).then(() => fcInput({ target: t, type: 'input' }), () => {}); return; }
+    const R = L.filter(x => nq(x[1]).includes(w)).sort(rank).slice(0, 40);
+    dd.innerHTML = R.map(x => { const inE = s.e.includes(x[0]), inH = s.h.includes(x[0]);
+      return `<div class="dri">${icoH(x)}<b>${esc(x[1])}</b><small>Lv${x[3]}</small><button type="button" class="fad${inE ? ' on' : ''}" data-padd="${i}:e:${x[0]}">${inE ? '쉬운 넣음' : '+ 쉬운'}</button><button type="button" class="fad${inH ? ' on' : ''}" data-padd="${i}:h:${x[0]}">${inH ? '100점 넣음' : '+ 100점'}</button></div>`; }).join('') || '<p class="drn">찾는 템이 없어요</p>';
+  }
+  function fcChange(ev) {
+    const t = ev.target; if (!F.ed || !t.dataset || t.dataset.sl == null) return;
+    const s = F.ed.s[+t.dataset.sl], v = t.value; if (!s || !SL[v] || s.sl === v) return;
+    s.sl = v; s.e = []; s.h = []; s.n = {};
+    fcSlot(v).then(() => draw(), () => draw()); draw();
+  }
+  function fcClose(ev) { if (!F.ed || (ev.target.closest && ev.target.closest('.fdd'))) return; root.querySelectorAll('.fed .dd').forEach(d => { d.innerHTML = ''; }); }
+
   function data() { return dLoad || (dLoad = fetch('./data/hw/tasks.json?v=' + VER).then(r => { if (!r.ok) throw new Error('숙제 목록을 못 받았어요'); return r.json(); }).then(j => { D = j; return j; }).catch(e => { dLoad = null; throw e; })); }
 
   const CSS = `
@@ -228,6 +456,7 @@
 .jhw .st{display:flex;flex-direction:column;gap:2px;white-space:nowrap}.jhw .st b{font-size:17px}.jhw .st span{color:var(--sub);font-size:13px}
 .jhw .seg{display:flex;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;gap:3px;padding:4px;border-radius:999px;background:#ffffff80;border:1px solid #fff;box-shadow:0 10px 30px -22px #2a2a6a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);margin-bottom:16px}
 .jhw .seg button{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;box-sizing:border-box;padding:1px 16px 0;line-height:34px;border-radius:999px;font-size:13.5px;font-weight:650;color:#4b4760;cursor:pointer;white-space:nowrap;transition:background .25s,color .25s}
+.jhw .seg button>span{position:relative;top:-1px}
 .jhw .seg button.on{background:var(--ink);color:#fff;box-shadow:0 8px 18px -10px var(--ink)}
 .jhw .seg button:focus-visible,.jhw button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jhw .card{background:var(--card);border:1px solid #fff;border-radius:18px;box-shadow:0 14px 40px -30px #2a2a6a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -301,6 +530,82 @@
 .jhw .cc .del{all:unset;align-self:center;margin:-4px 0 10px;font-size:12.5px;font-weight:700;color:var(--sub);cursor:pointer}.jhw .cc .del:hover{color:#ef4444}
 .jhw .pkf{position:sticky;bottom:12px;display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px;padding:10px 12px;border-radius:14px;background:#ffffffe8;border:1px solid var(--line);box-shadow:0 10px 30px -20px #2a2a6a}
 .jhw .pkf span{font-weight:700;color:var(--sub);white-space:nowrap}
+/* 👗 패션체크 */
+/* 알약 글씨: 줄 높이 = 높이는 그대로, 잉크를 재 보니 1.5px 내림은 0.75px 아래로 치우쳐(위 6.5 · 아래 5) 0.5px 로 맞춤 — 80·90·100·125% 에서 잼 */
+.jhw.jhw .pl:is(.k-shop,.k-craft,.k-exch,.k-loot,.k-ev,.k-mb,.k-etc,.fwk,.fold,.fsum,.fsp,.f100,.fcn2,.fsel){padding-top:.5px}
+.jhw.jhw .fced{padding-top:.75px}.jhw.jhw .fed .bt,.jhw.jhw .fcopt .bt{padding-top:1px}
+.jhw .k-shop{background:#e0f2fe;color:#0369a1}.jhw .k-craft{background:#fef3c7;color:#b45309}.jhw .k-exch{background:#ede9fe;color:#6d28d9}.jhw .k-loot{background:#fee2e2;color:#b91c1c}.jhw .k-ev{background:#fce7f3;color:#be185d}.jhw .k-mb{background:#dcfce7;color:#15803d}.jhw .k-etc{background:#f0eef6;color:var(--sub)}
+.jhw .fwk{background:#f3e8ff;color:#7e22ce}.jhw .fold{background:#ffedd5;color:#c2410c}.jhw .fsum{background:#f3e8ff;color:#7e22ce}.jhw .fsp{background:#f0eef6;color:#4b4760}.jhw .f100{background:#fef3c7;color:#b45309}.jhw .fcn2{background:#ffffffb8;color:var(--sub)}
+.jhw .fch{display:flex;align-items:center;gap:14px;padding:16px 20px;margin-bottom:12px;background:linear-gradient(120deg,#fff1cfe0,#fde2efe0)}
+.jhw .fce{font-size:38px;line-height:1;flex:none}
+.jhw .fcn{min-width:0;flex:1}.jhw .fcr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jhw .fth{font-size:24px;line-height:30px;font-weight:800;letter-spacing:-.02em;word-break:keep-all}
+.jhw .fcn small{display:block;color:#6b5a3d;font-size:12.5px;line-height:18px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jhw .fcd{margin-left:auto;text-align:right;flex:none;white-space:nowrap}.jhw .fcd b{display:block;font-size:20px;line-height:26px;font-weight:800;font-variant-numeric:tabular-nums;color:#9d174d}.jhw .fcd span{font-size:12px;font-weight:700;color:#6b5a3d}
+.jhw .fbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}.jhw .seg.fv{margin:0}
+.jhw .fhint{color:var(--sub);font-size:12.5px;white-space:nowrap;margin-left:auto}.jhw .fced{height:34px}
+.jhw .fem .fe0{display:block;font-size:40px;line-height:1;margin-bottom:10px}.jhw .fem .floc{font-size:12.5px;margin:-6px 0 14px}.jhw .fem .floc:last-child{margin-bottom:0}
+.jhw .fcb{padding:8px 14px 14px}
+.jhw .fbh,.jhw .fsl{display:grid;grid-template-columns:96px 128px minmax(0,1fr);gap:0 12px;align-items:start}
+.jhw .fbh{font-size:12px;font-weight:700;color:#9a96aa;padding:8px 6px;white-space:nowrap}
+.jhw .fih,.jhw .fir{display:grid;grid-template-columns:36px minmax(0,1fr) 64px minmax(0,1.2fr) 32px;gap:10px;align-items:center}
+.jhw .fih span:last-child{text-align:center}
+.jhw .fsl{padding:6px 6px;border-top:1px solid var(--line)}
+.jhw .fsn,.jhw .fkw{display:flex;align-items:center;min-height:48px;white-space:nowrap;word-break:keep-all}.jhw .fsn{color:#4b4760;font-weight:650}.jhw .fkw{font-weight:800;font-size:15px}
+.jhw .fir{min-height:48px;padding:2px 0}.jhw .fir+.fir{border-top:1px dashed var(--line)}
+.jhw .fir .ic{width:36px;height:36px;border-radius:8px}
+.jhw .fin{font-size:14.5px;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis;transition:color .3s}
+.jhw .fpk{display:flex}.jhw .fwh{color:#4b4760;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jhw .fir .ck,.jhw .fcard .ck{justify-self:center}
+.jhw .d .fin{color:#9a96aa}.jhw .fir.d .ic,.jhw .fcard.d .ic{opacity:.6}
+.jhw .fmo{all:unset;display:inline-flex;align-items:center;box-sizing:border-box;height:30px;line-height:30px;padding:.75px 10px 0;margin:2px 0 4px 36px;border-radius:9px;font-size:12.5px;font-weight:800;color:var(--pri);cursor:pointer;white-space:nowrap}.jhw .fmo:hover{background:#fff4e0}
+.jhw .ftr{font-size:11.5px;font-weight:800;color:#9a96aa;margin:4px 0 0 46px;white-space:nowrap}
+.jhw .fno{margin:0;min-height:48px;display:flex;align-items:center;color:var(--sub);font-size:13px}
+.jhw .ftot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--row)}
+.jhw .ftl{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}.jhw .ftl b,.jhw .ftl span{white-space:nowrap}.jhw .ftl span{color:var(--sub);font-weight:700}
+.jhw .fct2{margin-top:12px;background:var(--card)}
+.jhw .fcopt{margin:0 0 10px}.jhw .fcopt .bt.on{background:var(--okb);border-color:var(--ok);color:var(--ok)}
+.jhw .fcc{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;align-items:start}
+.jhw .fcol{border-radius:16px;padding:12px;border:1px solid #ffffffb0;--t:#f0eef6}
+.jhw .c-shop{background:#eef8ff}.jhw .c-craft{background:#fff8e6}.jhw .c-exch{background:#f4f1ff}.jhw .c-loot{background:#fff1f1}.jhw .c-mb{background:#eefbf2}
+.jhw .fcol h4{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 4px;font-size:15px;white-space:nowrap}
+.jhw .fcard{display:grid;grid-template-columns:30px minmax(0,1fr) 32px;grid-template-areas:"ic nm nm" "ic ps ck" "wh wh wh";gap:3px 8px;align-items:center;background:#fff;border:1px solid #f0eef6;border-radius:12px;padding:9px 8px 9px 10px;margin-top:8px}
+.jhw .fcard .ic{grid-area:ic;width:30px;height:30px;border-radius:7px}.jhw .fcard .fin{grid-area:nm;font-size:13.5px}.jhw .fcard .fps{grid-area:ps;display:flex;gap:4px;flex-wrap:wrap}.jhw .fcard .ck{grid-area:ck}
+.jhw .fcard .fwc{grid-area:wh;color:var(--sub);font-size:12.5px;line-height:18px;word-break:keep-all;margin-top:2px}
+.jhw .fed{padding:16px 18px}
+.jhw .feh b{font-size:18px}.jhw .feh small{display:block;color:var(--sub);font-size:12.5px;margin-top:4px}
+.jhw .fer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
+.jhw .fel{font-size:12.5px;font-weight:800;color:var(--sub);white-space:nowrap}
+.jhw .fdd{position:relative}.jhw .fdd.wide{margin:6px 0}
+.jhw .fed input,.jhw .fed select{height:36px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:14px;background:#fff;color:var(--ink);outline:none}
+.jhw .fed input:focus,.jhw .fed select:focus{border-color:var(--pri)}
+.jhw .fdd input{width:230px}.jhw .fdd.wide input{width:100%}
+.jhw .dd{position:absolute;left:0;top:calc(100% + 4px);z-index:30;min-width:100%;max-width:min(560px,90vw);max-height:320px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -20px #2a2a6a;display:none;padding:4px}
+.jhw .dd:not(:empty){display:block}
+.jhw .dro{all:unset;display:block;box-sizing:border-box;width:100%;padding:7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}.jhw .dro:hover,.jhw .dro:focus-visible{background:var(--row)}
+.jhw .drn{margin:0;padding:8px 10px;color:var(--sub);font-size:13px}
+.jhw .dri{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:4px 6px;border-radius:8px}.jhw .dri:hover{background:var(--row)}
+.jhw .dri .ic,.jhw .fec .ic{width:28px;height:28px;border-radius:6px}.jhw .dri b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}.jhw .dri small{color:var(--sub);font-size:12px;white-space:nowrap}
+.jhw .fad{all:unset;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:28px;line-height:28px;padding:.5px 9px 0;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}.jhw .fad:hover{border-color:var(--pri)}.jhw .fad.on{background:var(--okb);border-color:var(--ok);color:var(--ok)}
+.jhw .fsel{background:var(--wkb);color:var(--wk)}.jhw .fsel2{font-size:16px;white-space:nowrap}.jhw .fmu{color:var(--sub);font-size:12.5px;white-space:nowrap}.jhw .frm{margin-left:auto}
+.jhw .fes{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+.jhw .fet{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.jhw .fec{display:grid;grid-template-columns:28px max-content minmax(140px,1fr) 30px;gap:8px;align-items:center}.jhw .fec b{white-space:nowrap;font-size:13.5px}.jhw .fec input{height:32px;width:100%;font-size:13px}
+.jhw .fx{all:unset;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;color:var(--sub);cursor:pointer}.jhw .fx:hover{background:#fee2e2;color:#b91c1c}
+.jhw .fft{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}.jhw .fmsg{margin-right:auto;color:#c2410c;font-weight:700;font-size:13px}
+@media(max-width:760px){
+.jhw .fch{flex-wrap:wrap;padding:14px 16px;gap:10px 12px}.jhw .fce{font-size:30px}.jhw .fth{font-size:20px;line-height:26px}.jhw .fcd{margin-left:0;text-align:left;width:100%;display:flex;align-items:baseline;gap:8px}.jhw .fcd b{font-size:17px}
+.jhw .fhint{display:none}.jhw .fbar{gap:8px}.jhw .fced{margin-left:auto}
+.jhw .fcb{padding:6px 10px 10px}.jhw .fbh{display:none}
+.jhw .fsl{grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:8px 2px}.jhw .fsn,.jhw .fkw{min-height:28px}.jhw .fis{grid-column:1/-1}
+.jhw .fir{grid-template-columns:36px auto minmax(0,1fr) 32px;grid-template-areas:"ic nm nm nm" "ic pk wh ck";gap:2px 8px;padding:6px 0}.jhw .fir .fin{font-size:14px}
+.jhw .fir .ic{grid-area:ic}.jhw .fir .fin{grid-area:nm}.jhw .fir .fpk{grid-area:pk}.jhw .fir .fwh{grid-area:wh;font-size:12.5px;line-height:17px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;padding-top:2px}.jhw .fir .fpk{align-self:start}.jhw .fir .ck{grid-area:ck}
+.jhw .fmo{margin-left:44px}.jhw .ftr{margin-left:44px}
+.jhw .fcc{grid-template-columns:1fr}
+.jhw .fdd input{width:100%}.jhw .fer .fdd{flex:1 1 200px}
+.jhw .fec{grid-template-columns:28px minmax(0,1fr) 30px;grid-template-areas:"ic nm x" "no no no"}.jhw .fec .ic{grid-area:ic}.jhw .fec b{grid-area:nm;overflow:hidden;text-overflow:ellipsis}.jhw .fec input{grid-area:no}.jhw .fec .fx{grid-area:x}
+.jhw .dri{grid-template-columns:28px minmax(0,1fr) auto auto;grid-template-areas:"ic nm nm nm" "ic lv e h"}.jhw .dri .ic{grid-area:ic}.jhw .dri b{grid-area:nm}.jhw .dri small{grid-area:lv}
+}
 @media(max-width:760px){.jhw{padding:70px 16px 60px}.jhw h1{font-size:38px}.jhw .grid{grid-template-columns:1fr}.jhw .gh small{display:none}.jhw .gc{grid-template-columns:1fr}.jhw .seg.sub button{padding:1px 11px 0;font-size:13.5px;gap:4px}}
 @media(prefers-reduced-motion:reduce){.jhw *{transition:none!important}}
 @media(prefers-color-scheme:dark){
@@ -316,6 +621,13 @@
 .jhw .pkf{background:#1f1d28f0}
 .jhw .af input,.jhw .ak button{background:#1f1d28;border-color:#3a3650;color:var(--ink)}.jhw .cc.add{border-color:color-mix(in srgb,var(--c) 40%,#1f1d28)}
 .jhw .ask{background:#2e2614;border-color:#5a4a1e}.jhw .hb,.jhw .ask input{background:#1f1d28;border-color:#5a4a1e;color:var(--ink)}.jhw .hb.ok{background:#eceaf3;color:#15141b}
+.jhw .k-shop{background:#0c3a52;color:#7dd3fc}.jhw .k-craft{background:#3a2e12;color:#fcd34d}.jhw .k-exch{background:#2e2452;color:#c4b5fd}.jhw .k-loot{background:#45191b;color:#fca5a5}.jhw .k-ev{background:#4a1a35;color:#f9a8d4}.jhw .k-mb{background:#173a28;color:#86efac}.jhw .k-etc{background:#2a2734}
+.jhw .fwk,.jhw .fsum{background:#3b2056;color:#e9d5ff}.jhw .fold{background:#43260f;color:#fdba74}.jhw .fsp{background:#2a2734;color:#c9c5d8}.jhw .f100{background:#3a2e12;color:#fcd34d}.jhw .fcn2{background:#00000033}
+.jhw .fch{background:linear-gradient(120deg,#3a2c12e0,#3d1a2ee0)}.jhw .fcn small,.jhw .fcd span{color:#d6c7a8}.jhw .fcd b{color:#f9a8d4}
+.jhw .fsn,.jhw .fwh{color:#c9c5d8}.jhw .fmo:hover{background:#2e2614}.jhw .d .fin{color:#77738a}
+.jhw .fcol{border-color:#34313f}.jhw .c-shop{background:#13232f}.jhw .c-craft{background:#272112}.jhw .c-exch{background:#1e1a30}.jhw .c-loot{background:#2a1618}.jhw .c-mb{background:#142519}
+.jhw .fcard{background:#1f1d28;border-color:#34313f}
+.jhw .fed input,.jhw .fed select,.jhw .dd,.jhw .fad{background:#1f1d28;border-color:#3a3650;color:var(--ink)}.jhw .fx:hover{background:#45191b;color:#fca5a5}
 }`;
 
   function mount(el) {
@@ -323,8 +635,12 @@
     if (!cssEl) { cssEl = document.createElement('style'); cssEl.id = 'jhw-css'; cssEl.textContent = CSS; document.head.appendChild(cssEl); }
     el.innerHTML = '<div class="jb-in jhw-root"></div>'; root = el.firstChild;
     root.addEventListener('click', onClick);
-    root.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('.cc.add input')) { ev.preventDefault(); const b = root.querySelector('[data-add]'); if (b) addTask(b.dataset.add); } });
-    root.addEventListener('input', ev => { if (ev.target.matches('.cc.add input')) ev.target.classList.remove('er'); });
+    root.addEventListener('click', fcClose);
+    F.st = 0; F.wLoad = null; F.ed = null; // 들어올 때마다 이번 주 정답을 새로 받음
+    root.addEventListener('keydown', ev => { if (ev.key === 'Escape' && F.ed) root.querySelectorAll('.fed .dd').forEach(d => { d.innerHTML = ''; }); if (ev.key === 'Enter' && ev.target.matches('.fed input[type="search"]')) { ev.preventDefault(); const f = ev.target.parentElement.querySelector('.dd button'); if (f) f.click(); return; } if (ev.key === 'Enter' && ev.target.matches('.cc.add input')) { ev.preventDefault(); const b = root.querySelector('[data-add]'); if (b) addTask(b.dataset.add); } });
+    root.addEventListener('input', ev => { if (ev.target.matches('.cc.add input')) ev.target.classList.remove('er'); fcInput(ev); });
+    root.addEventListener('change', fcChange);
+    root.addEventListener('focusin', fcInput);
     draw();
     data().then(() => { draw(); pull(); }).catch(e => { root.innerHTML = `<div class="jhw"><div class="card emp">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
     clearInterval(tick); tick = setInterval(tickCd, 1000);
