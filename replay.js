@@ -864,7 +864,7 @@
         atSpots(sh, r).forEach(([x, y, tid], j) => fillZone(sh, x, y, r[5], 'hit', 1, age < 500 && !j ? LB(r[1]) : '', false, { n: r[1], at: r[0], tg: tid, syn: D.syn })); ctx.globalAlpha = 1;
       }
       // 하늘에서 떨어지는 공격: 맞기 1.1초 전부터 위에서 떨어지는 모습(그림자가 점점 커짐) — 시전바 없는 운석 낙하·유성 폭풍·강하도 포함
-      SC.fall = []; SC.imp = []; SC.pil = [];
+      SC.fall = []; SC.imp = []; SC.pil = []; SC.beam = [];
       // 바닥에 남은 별조각: 골렘이 먹을 때까지 그 자리에 돌로 남음 (2초 동안 서서히 나타남 · 먹히기 직전 깜빡임)
       SC.pud = (D.pud || []).filter(f => t >= f.t0 && t < f.t1).map(f => ({ x: f.x, y: f.y, a: Math.min(1, (t - f.t0) / 500) * Math.min(1, (f.t1 - t) / 1200) }));
       SC.pud.forEach(f => { const [sx, sy] = toS(f.x, f.y), rr = 3 * KK(); ctx.save(); ctx.globalAlpha = f.a; const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rr); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.75, 'rgba(235,240,255,.55)'); g.addColorStop(1, 'rgba(220,230,255,.15)');
@@ -921,6 +921,29 @@
           const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, r0 * 2.2); gr.addColorStop(0, 'rgba(232,226,255,.95)'); gr.addColorStop(.45, 'rgba(154,124,255,.7)'); gr.addColorStop(1, 'rgba(154,124,255,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, r0 * 2.2, 0, 7); ctx.fill();
           ctx.fillStyle = '#f2eeff'; ctx.strokeStyle = '#7a5cf0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, r0, 0, 7); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#4a37c0'; ctx.font = `900 ${11 * U()}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('기둥', sx, sy - r0 - 6 * U()); ctx.restore(); });
+        // 빔 쉐어(침공편 4 「열전자 광선」): 징 받은 사람 머리 위로 하늘에서 빛줄기가 내려와(1.6초) 꽝 → 둘레 안 사람이 나눠 맞음 · 3D도 같은 목록(SC.beam)
+        const BEAMN = /열전자 광선|thermionic beam/i;
+        if (!D._tb) { D._tb = []; const seenB = new Set();
+          for (const r of D.er) { if (!BEAMN.test(r[1]) || seenB.has(r[0]) || D._tb.some(b => Math.abs(b.t - r[0]) < 400)) continue; seenB.add(r[0]);
+            const hits = [...new Set(D.er.filter(q => Math.abs(q[0] - r[0]) < 400 && BEAMN.test(q[1])).flatMap(q => q.T && q.T.length ? q.T : [q[6]]).filter(Boolean))], M0 = (D.mk || []).filter(k => k[0] <= r[0] && r[0] - k[0] < 9000);
+            const m = M0.filter(k => hits.includes(k[1])).sort((a, b) => b[0] - a[0])[0] || M0.sort((a, b) => b[0] - a[0])[0];
+            const sh = shapeOf(r[1], false, true); D._tb.push({ t: r[0], tg: m ? m[1] : hits[0], n: hits.length, r: sh && sh.r ? sh.r : 6 }); } }
+        (D._tb || []).forEach(b => { if (t < b.t - 1600 || t > b.t + 900) return; const p = posAt2(b.tg, Math.min(t, b.t)); if (!p) return;
+          const pre = t < b.t, u = pre ? 1 - (b.t - t) / 1600 : 1, age = pre ? 0 : t - b.t; SC.beam.push({ x: p[0], y: p[1], r: b.r, u, age, pre, n: b.n });
+          const [sx, sy] = toS(p[0], p[1]), k = KK(), R = b.r * k; ctx.save();
+          if (pre) { // 내려오는 빛줄기 + 나눠 맞는 둘레(점점 진해짐)
+            ctx.globalAlpha = .25 + .45 * u; ctx.strokeStyle = '#7fe3ff'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.lineDashOffset = -t / 40; ctx.beginPath(); ctx.arc(sx, sy, R, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+            ctx.globalAlpha = .12 + .2 * u; ctx.fillStyle = '#7fe3ff'; ctx.beginPath(); ctx.arc(sx, sy, R, 0, 7); ctx.fill();
+            const top = sy - 170 * U(), bot = sy - 170 * U() * (1 - u), w = (2 + 5 * u) * U(); const gr = ctx.createLinearGradient(sx, top, sx, bot); gr.addColorStop(0, 'rgba(127,227,255,0)'); gr.addColorStop(1, 'rgba(225,250,255,.95)');
+            ctx.globalAlpha = 1; ctx.strokeStyle = gr; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, top); ctx.lineTo(sx, bot); ctx.stroke();
+            ctx.fillStyle = '#0a6a8a'; ctx.font = `900 ${11 * U()}px ${FONT}`; ctx.textAlign = 'center'; ctx.globalAlpha = .9; ctx.fillText('빔 쉐어', sx, sy + R + 13 * U());
+          } else { // 꽝: 굵은 빛기둥 + 섬광 + 퍼지는 고리 · 몇 명이 나눠 맞았는지
+            const w = age / 900; ctx.globalAlpha = 1 - w; const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, R); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.5, 'rgba(127,227,255,.7)'); gr.addColorStop(1, 'rgba(127,227,255,.1)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, R, 0, 7); ctx.fill();
+            if (age < 450) { ctx.globalAlpha = 1 - age / 450; ctx.fillStyle = 'rgba(235,252,255,.95)'; ctx.fillRect(sx - R * .35, sy - 200 * U(), R * .7, 200 * U()); }
+            ctx.globalAlpha = 1 - w; ctx.strokeStyle = '#bff3ff'; ctx.lineWidth = 3 * U(); ctx.beginPath(); ctx.arc(sx, sy, R * (1 + w * .6), 0, 7); ctx.stroke();
+            if (age < 800) { ctx.globalAlpha = 1; ctx.font = `900 ${13 * U()}px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; const tx = b.n >= 2 ? `${b.n}명이 나눠 맞음` : '혼자 맞음!'; ctx.strokeText(tx, sx, sy - R - 8 * U()); ctx.fillStyle = b.n >= 2 ? '#0a6a8a' : '#d0283a'; ctx.fillText(tx, sx, sy - R - 8 * U()); }
+            if (age < 260) SHK = Math.max(SHK, (260 - age) / 260 * 3 * U()); }
+          ctx.restore(); });
         for (const c of D.ec) { if (c[0] > t) break; const end = c[0] + (c[3] || 0), rem = end - t; if (!c[3] || rem <= 0 || rem > 1100 || !fallIn(c[1])) continue; const P0 = spot(c[1], shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]), c[4], c[5], c[7], end, c[2]); if (P0) addF(c[1], P0, rem); }
         // 돌진(고속 돌진 · 진홍 회오리 · 분신 돌진 …): 시전이 끝나는 순간(아무도 안 맞아도) 또는 맞는 순간, 시전자 잔상이 줄을 따라 내달리고 뒤로 빛줄기 — 3D도 같은 목록(SC.rush)을 씀
         { const M = window.JAM_MECH, seenR = [], isC = n => !!(M && M.fallKind && M.fallKind(CURZ, n) === 'charge');

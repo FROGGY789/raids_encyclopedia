@@ -310,6 +310,7 @@
           b.mat = bm; g.bird = add(b); }
         g.all = [g.rock, g.trail, g.dot, g.flash, g.wave, g.crater, g.bird, ...g.deb];
         Object.defineProperty(g, 'visible', { set(v) { if (!v) { g.all.forEach(m => { m.visible = false; }); if (g.el && g.elOn) { g.el.hide(); g.elOn = 0; } } }, get() { return true; } }); }
+      if (g._bm) { g._bm = 0; g.dot.material.color.set(0x000000); g.flash.material.color.set(0xffb070); g.wave.material.color.set(0xffd7a8); } // 빔 쉐어가 바꾼 색 되돌림
       g.all.forEach(m => { m.visible = false; }); if (g.el && g.elOn) { g.el.hide(); g.elOn = 0; } return g; }
     function update(S) {
       last = S; lblList = []; shake = 0; if (S.vr) fitT = Math.min(R, S.vr);
@@ -363,6 +364,16 @@
         (S.pil || []).forEach(z => { if (fi >= FXN) return; const f = fxObj(fi++); f.rock.visible = true; f.trail.visible = false; f.rock.material.color.set(0xe8e2ff); f.rock.material.emissive.set(0x9a7cff); f.rock.material.emissiveIntensity = 1.0;
           f.rock.material.transparent = true; f.rock.material.opacity = z.fade; f.rock.position.copy(P3(z.x, z.y, 9)); f.rock.scale.set(1.1, 9, 1.1); f.rock.rotation.set(0, 0, 0);
           f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.07)); f.dot.scale.setScalar(3); f.dot.material.opacity = 0.45 * z.fade; });
+        // 빔 쉐어(열전자 광선): 하늘에서 가는 빛줄기가 내려와 머리에 닿고 → 꽝 하고 굵은 빛기둥 + 둘레 섬광 + 고리
+        (S.beam || []).forEach(z => { if (fi >= FXN) return; const f = fxObj(fi++), H = 26; f._bm = 1;
+          f.flash.visible = true; f.flash.material.color.set(0xbff3ff); f.flash.position.copy(P3(z.x, z.y, 0));
+          f.dot.visible = true; f.dot.position.copy(P3(z.x, z.y, 0.08)); f.dot.material.color.set(0x7fe3ff); f.dot.scale.setScalar(z.r);
+          if (z.pre) { const w = 0.12 + 0.35 * z.u, h = H * (0.35 + 0.65 * z.u); f.flash.position.copy(P3(z.x, z.y, H - h)); f.flash.scale.set(w, h, w); f.flash.material.opacity = 0.35 + 0.5 * z.u; f.dot.material.opacity = 0.1 + 0.25 * z.u;
+            label('bm' + fi, P3(z.x + z.r * 0.9, z.y, 3), 'zl', '<span style="display:inline-block;padding:2px 9px;border-radius:999px;background:#0a6a8a;color:#fff">빔 쉐어</span>'); }
+          else { const a = z.age, w = a / 900; f.flash.scale.set(z.r * 0.45 * (1 - w * 0.5), H, z.r * 0.45 * (1 - w * 0.5)); f.flash.material.opacity = a < 500 ? 0.95 * (1 - a / 500) + 0.1 : 0.1 * (1 - w); f.dot.material.opacity = 0.55 * (1 - w);
+            if (w < 1) { f.wave.visible = true; f.wave.material.color.set(0xbff3ff); f.wave.position.copy(P3(z.x, z.y, 0.1)); f.wave.rotation.x = 0; f.wave.scale.setScalar(z.r * (1 + w * 0.7)); f.wave.material.opacity = 1 - w; }
+            if (a < 900) label('bm' + fi, P3(z.x + z.r * 0.9, z.y, 3), 'zl', `<span style="display:inline-block;font-size:14px;padding:2px 10px;border-radius:999px;background:${z.n >= 2 ? '#0a6a8a' : '#d0283a'};color:#fff">${z.n >= 2 ? z.n + '명이 나눠 맞음' : '혼자 맞음!'}</span>`);
+            if (a < 260) shake = Math.max(shake, 0.35 * (1 - a / 260)); } });
         // 날아와서 머리를 치고 가는 공격(침공편 4 「유성 폭풍」 = 분신 새): 바깥에서 낮게 날아와 머리를 툭 → 반대쪽으로 날아감
         const bird = (f, z, u) => { const dx = z.x - cx, dy = z.y - cy, L = Math.hypot(dx, dy), ux = L > 1 ? dx / L : 0.6, uy = L > 1 ? dy / L : -0.8, D0 = 20;
           const x = z.x + ux * D0 * u, y = z.y + uy * D0 * u, h = 2.3 + Math.abs(u) * Math.abs(u) * 7; f.bird.visible = true; f.bird.mat.color.set(0x8a5cf0); f.bird.mat.emissive.set(0x5a2fd0); f.bird.position.copy(P3(x, y, h)); f.bird.scale.setScalar(1.35);
