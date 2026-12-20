@@ -125,10 +125,14 @@
 .jmb .co span{white-space:nowrap}
 .jmb .drp{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)}
 .jmb .drp h6{margin:0 0 6px;font-size:12px;line-height:18px;font-weight:800;color:var(--sub);white-space:nowrap}
-.jmb .drp ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
-.jmb .drp li.di{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:26px;line-height:24px;box-sizing:border-box;padding:0 10px;max-width:100%;border-radius:999px;background:var(--sel);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;word-break:keep-all}
-.jmb .drp li.di.hr{padding:0 3px 0 10px}.jmb .drp li.di>span:first-child{display:block;height:24px;line-height:24px}
-.jmb .drp .pill.dr.dr{height:20px;line-height:20px;padding:2px 7px 0;font-size:11px;font-variant-numeric:tabular-nums}
+.jmb .drp ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.jmb .drp h6 small{font-weight:700;margin-left:4px}
+.jmb .drp li.di{display:flex;align-items:center;gap:10px;min-height:48px;box-sizing:border-box;padding:6px 10px 6px 6px;border-radius:12px;background:var(--sel);border:1px solid var(--line);font-size:14px;font-weight:700;color:var(--ink)}
+.jmb .drp .dic{width:36px;height:36px;border-radius:8px;flex:none;background:var(--line);overflow:hidden}.jmb .drp .dic img{width:36px;height:36px;display:block}
+.jmb .drp .dnm{flex:1;min-width:0;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis}
+.jmb .drp .pill.dr.dr{flex:none;height:22px;line-height:22px;padding:1.5px 8px 0;font-size:11px;font-variant-numeric:tabular-nums}
+.jmb .drp .pill.dr:not(.ok){background:transparent;color:var(--sub);border:1px dashed var(--line)}
+.jmb .pill.dt{max-width:150px;overflow:hidden;text-overflow:ellipsis}
 /* 지도 */
 .jmb .map{position:relative;aspect-ratio:1;width:100%;border-radius:16px;overflow:hidden;background:#d9d2bd linear-gradient(110deg,#d9d2bd 30%,#e9e3d0 50%,#d9d2bd 70%) 0 0/250% 100%}
 .jmb .map.ld{animation:jmbSh 1.4s linear infinite}
@@ -376,7 +380,12 @@
   const zoneP = id => ZF[id] ? Promise.resolve(ZF[id]) : getJ('z/' + id + '.json').then(z => (ZF[id] = z));
   const loadFM = () => FM ? Promise.resolve(FM) : getJ('fate-meta.json').then(j => (FM = { f: j.f || {}, nm: j.nm || {}, an: j.an || {} }), () => (FM = { f: {}, nm: {}, an: {} }));
   // 드랍템: 처음 정보 카드를 열 때 한 번만 받음 (못 받으면 칸을 숨긴 채로 둠 · 다음에 다시 시도)
+  const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
+  let dHit = new Map();
   const loadDR = () => DR ? Promise.resolve(DR) : getJ('drop.json').then(j => (DR = j || {}));
+  // 드랍템 → 그 템을 떨어뜨리는 마물 (검색용 · 처음 찾을 때 한 번 만듦)
+  let DRI = null;
+  const dropIndex = () => { if (DRI || !DR || !IDX) return DRI; const at = new Map(); IDX.id.forEach((id, i) => at.set(String(id), i)); DRI = []; Object.entries(DR).forEach(([mid, L]) => { const i = at.get(mid); if (i == null) return; L.forEach(e => DRI.push([norm(e[1]), e[1], i, e[3]])); }); return DRI; };
   const dropBox = id => `<div class="drp" data-drop="${id}" hidden></div>`;
   const pctTxt = r => (r >= 10 ? Math.round(r) : +(+r).toFixed(r >= 1 ? 1 : 2)) + '%';
   function fillDrops(sc) {
@@ -384,7 +393,7 @@
     loadDR().then(D => sc.querySelectorAll('[data-drop]').forEach(el => {
       const L = (D[el.dataset.drop] || []).map((d, i) => [d, i]).sort((a, b) => (b[0][2] != null) - (a[0][2] != null) || (b[0][2] || 0) - (a[0][2] || 0) || a[1] - b[1]).map(x => x[0]);
       if (!L.length) { el.hidden = true; el.innerHTML = ''; return; }
-      el.innerHTML = `<h6>드랍템</h6><ul>${L.map(([, n, r]) => `<li class="di${r != null ? ' hr' : ''}"><span>${esc(n)}</span>${r != null ? `<span class="pill ok dr">${pctTxt(r)}</span>` : ''}</li>`).join('')}</ul>`;
+      el.innerHTML = `<h6>드랍템 <small>${L.length}개${L.some(x => x[2] != null) ? '' : ' · 확률은 게임에서 공개하지 않아요'}</small></h6><ul>${L.map(([, n, r, ic]) => `<li class="di"><span class="dic">${ic ? `<img src="${ICO(ic)}" alt="" width="36" height="36" loading="lazy">` : ''}</span><span class="dnm">${esc(n)}</span>${r != null ? `<span class="pill dr ok">${pctTxt(r)}</span>` : ''}</li>`).join('')}</ul>`;
       el.hidden = false;
     }), () => {});
   }
@@ -535,13 +544,13 @@
     if (norm(st.q)) {
       if (fMode !== 'res') { fMode = 'res'; fb.innerHTML = `<div class="flt"><div class="chips" data-kinds></div></div><div class="two"><div class="resw"><div class="rhd" data-rhd></div><div class="card rows" data-res></div><div data-morew></div></div><aside class="pnl" data-pnl></aside></div>`; findPanel(); }
       findList();
-    } else if (fMode !== 'hint') { fMode = 'hint'; fb.innerHTML = `<p class="fhint">마물 이름 일부 · 초성을 넣거나, A · B · S 를 넣으면 그 등급 마물만 모아서 나오는 곳과 지도가 보입니다. 지역별 A·B급은 🅰️ A·B급 탭에서 보세요.</p>`; }
+    } else if (fMode !== 'hint') { fMode = 'hint'; fb.innerHTML = `<p class="fhint">마물 이름 일부 · 초성 · 드랍템 이름을 넣거나, A · B · S 를 넣으면 그 등급 마물만 모아서 나오는 곳과 지도가 보입니다. 지역별 A·B급은 🅰️ A·B급 탭에서 보세요.</p>`; }
   }
   function findList() {
     if (!body || bodyTab !== 'find' || fMode !== 'res' || !IDX) return;
     const q = norm(st.q), qc = /^[ㄱ-ㅎ]+$/.test(q), rq = (q.match(/^([abs])급?$/i) || [])[1];
     const RF = rq ? { s: 16, a: 8, b: 4 }[rq.toLowerCase()] : 0;
-    const hit = [], cnt = { all: 0, hunt: 0, fate: 0 };
+    const hit = [], cnt = { all: 0, hunt: 0, fate: 0 }, seen = new Set(); dHit = new Map();
     for (let i = 0; i < IDX.n; i++) {
       let sc = 3;
       const kn = IDX.kn[i], fr = IDX.f[i] & 28, rk = fr & 16 ? 16 : fr & 8 ? 8 : fr & 4 ? 4 : 0;
@@ -549,13 +558,19 @@
       else { const p = qc ? IDX.ch[i].indexOf(q) : kn.indexOf(q); if (p < 0) continue; sc = kn === q ? 0 : p === 0 ? 1 : 2; }
       const f = IDX.f[i]; cnt.all++; if (f & 28) cnt.hunt++; if (f & 1) cnt.fate++;
       if (st.kind === 'hunt' && !(f & 28)) continue; if (st.kind === 'fate' && !(f & 1)) continue;
-      hit.push([sc, IDX.ko[i].length, i]);
+      hit.push([sc, IDX.ko[i].length, i]); seen.add(i);
     }
+    // 드랍템 이름으로도 찾기: 그 템을 떨어뜨리는 마물을 뒤에 붙임
+    const DX = !RF && !qc && q.length >= 2 && dropIndex();
+    if (DX) for (const [kn, nm, i] of DX) { if (seen.has(i) || kn.indexOf(q) < 0) continue; const f = IDX.f[i];
+      if (st.kind === 'hunt' && !(f & 28)) continue; if (st.kind === 'fate' && !(f & 1)) continue;
+      seen.add(i); dHit.set(i, nm); cnt.all++; if (f & 28) cnt.hunt++; if (f & 1) cnt.fate++; hit.push([kn === q ? 3 : 4, IDX.ko[i].length, i]); }
+    if (!DR && !RF && !qc && q.length >= 2) loadDR().then(() => { if (norm(st.q) === q) findList(); }, () => {});
     hit.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
     const kinds = body.querySelector('[data-kinds]');
     kinds.innerHTML = KINDS.map(([k, t]) => `<button type="button" class="chip${st.kind === k ? ' on' : ''}" data-kind="${k}" aria-pressed="${st.kind === k}">${t} <b>${cnt[k].toLocaleString()}</b></button>`).join('');
     slide(kinds, 'kind');
-    body.querySelector('[data-rhd]').innerHTML = `<span>「${esc(st.q.trim())}」 ${hit.length.toLocaleString()}마리</span><span>${RF ? `${rq.toUpperCase()}급 마물만` : qc ? '초성으로 찾는 중' : ''}</span>`;
+    body.querySelector('[data-rhd]').innerHTML = `<span>「${esc(st.q.trim())}」 ${hit.length.toLocaleString()}마리</span><span>${RF ? `${rq.toUpperCase()}급 마물만` : qc ? '초성으로 찾는 중' : dHit.size ? `🎁 드랍템으로 찾은 마물 ${dHit.size}` : ''}</span>`;
     const res = body.querySelector('[data-res]'), show = hit.slice(0, st.lim);
     res.innerHTML = show.length ? show.map(([, , i]) => rowHTML(i)).join('') : `<div class="ph">찾는 마물이 없어요<br>띄어쓰기 없이 이름 일부만 넣어 보세요</div>`;
     body.querySelector('[data-morew]').innerHTML = hit.length > st.lim ? `<button type="button" class="more" data-more>더 보기 (${(hit.length - st.lim).toLocaleString()}마리 남음)</button>` : '';
@@ -570,7 +585,7 @@
   function rowHTML(i) {
     const id = IDX.id[i], lv = lvI(i);
     return `<button type="button" class="r${st.sel === id ? ' sel' : ''}" data-mob="${i}"><span class="nmw"><span class="nm">${esc(IDX.ko[i])}</span><span class="mz">${zonesTxt(i)}${lv ? ` · Lv${lv}` : ''}</span></span>
-      <span class="lv">${lv ? 'Lv' + lv : ''}</span><span class="zn zcol">${zonesTxt(i)}</span><span class="tags">${tagsHTML(i)}</span></button>`;
+      <span class="lv">${lv ? 'Lv' + lv : ''}</span><span class="zn zcol">${zonesTxt(i)}</span><span class="tags">${dHit.has(i) ? `<span class="pill org xs dt" title="${esc(dHit.get(i))} 드랍">🎁 ${esc(dHit.get(i))}</span>` : ''}${tagsHTML(i)}</span></button>`;
   }
   function findPanel(scroll) {
     const el = body && body.querySelector('[data-pnl]'); if (!el) return;
