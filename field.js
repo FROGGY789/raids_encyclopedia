@@ -533,12 +533,36 @@
     slide(root, '.tabs', '.tab.on'); slide(root, '.zbar', '.zt.on'); slide(root, '.bands', '.lvb.on');
   }
   // 1분마다 시계 · 날씨 · 목록 · 지도만 다시 (검색칸 · 펼친 칸은 그대로)
+  // 바뀐 곳만 고침 (지도 그림을 다시 받지 않아 깜빡이지 않음 · 확대 상태 · 스크롤 그대로)
+  //   style 은 건드리지 않음 (확대 · 이름표 · 말풍선 위치를 스크립트가 잡음) · 확대 버튼(pz-*)은 남김
+  const PZK = /^pz-/;
+  function morph(a, b, top) {
+    if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    if (!top) {
+      for (const at of [...a.attributes]) if (at.name !== 'style' && at.name !== 'class' && !b.hasAttribute(at.name)) a.removeAttribute(at.name);
+      for (const at of [...b.attributes]) {
+        if (at.name === 'style') { if (!a.hasAttribute('style')) a.setAttribute('style', at.value); continue; }
+        if (at.name === 'class') { const keep = [...a.classList].filter(c => PZK.test(c) || c === 'ok'); const v = [...new Set(at.value.split(/\s+/).filter(Boolean).concat(keep))].join(' '); if (a.getAttribute('class') !== v) a.setAttribute('class', v); continue; }
+        if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+      }
+    }
+    const A = [...a.childNodes].filter(n => !(n.nodeType === 1 && [...n.classList].some(c => PZK.test(c))) && n.nodeType !== 8), B = [...b.childNodes].filter(n => n.nodeType !== 8);
+    for (let i = 0; i < B.length; i++) {
+      const x = A[i], y = B[i];
+      if (!x) { a.appendChild(y.cloneNode(true)); continue; }
+      if (x.nodeType !== y.nodeType || (x.nodeType === 1 && (x.tagName !== y.tagName || (x.tagName === 'IMG' && x.getAttribute('src') !== y.getAttribute('src'))))) { a.replaceChild(y.cloneNode(true), x); continue; }
+      if (x.nodeType === 1 && x.outerHTML === y.outerHTML) continue;
+      morph(x, y);
+    }
+    for (let i = B.length; i < A.length; i++) A[i].remove();
+  }
+  function patch(el, html) { const t = document.createElement(el.tagName); t.innerHTML = html; morph(el, t, true); }
   function tick() {
     if (!root || !D || S.tab !== 'eureka') return;
     const z = zone(), now = Date.now();
-    const st = root.querySelector('[data-r="strip"]'); if (st) st.innerHTML = strip(z, now);
-    const ls = root.querySelector('[data-r="list"]'); if (ls) ls.innerHTML = listHtml(z, now);
-    const mp = root.querySelector('[data-r="map"]'); if (mp) { const p = mp.querySelector('.pop'), sc = p ? p.scrollTop : 0; mp.innerHTML = mapCard(z, now); const p2 = mp.querySelector('.pop'); if (p2) p2.scrollTop = sc; wireMap(); placePop(); }
+    const st = root.querySelector('[data-r="strip"]'); if (st) patch(st, strip(z, now));
+    const ls = root.querySelector('[data-r="list"]'); if (ls) patch(ls, listHtml(z, now));
+    const mp = root.querySelector('[data-r="map"]'); if (mp) { const p = mp.querySelector('.pop'), sc = p ? p.scrollTop : 0; patch(mp, mapCard(z, now)); const p2 = mp.querySelector('.pop'); if (p2) p2.scrollTop = sc; wireMap(); placePop(); }
   }
   function redrawPart() { // 목록 · 지도만 (검색 입력 중)
     const z = zone(), now = Date.now();
