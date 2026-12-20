@@ -434,7 +434,7 @@
   }
   function step1() {
     return `<section class="stg"><h2 class="h2"><span class="dot cur">1</span>직업을 골라 주세요</h2><p class="mut lead2">직업마다 쓰는 주능력치와 속도 종류가 다릅니다. 고른 직업의 장비만 보여 드립니다.</p>
-      ${ROLE.map(([r, rn]) => `<div class="rl"><span class="k">${rn}</span><div class="jobs">${D.jobs.j.filter(x => x.r === r).map(x => `<button type="button" class="job in${S.job === x.a ? ' on' : ''}" data-job="${x.a}"><span class="ico r-${x.r}">${esc(x.n[0])}</span><span class="nw jn">${esc(x.n)}</span><span class="k">${SN[x.ms]}</span></button>`).join('')}</div></div>`).join('')}</section>`;
+      ${ROLE.map(([r, rn]) => `<div class="rl"><span class="k">${rn}</span><div class="jobs">${D.jobs.j.filter(x => x.r === r).map(x => `<button type="button" class="job in${S.job === x.a ? ' on' : ''}" data-job="${x.a}"><span class="ico r-${x.r} im"><img src="./assets/jobs/r/${x.a}.png" alt="" width="36" height="36" loading="lazy"></span><span class="nw jn">${esc(x.n)}</span><span class="k">${SN[x.ms]}</span></button>`).join('')}</div></div>`).join('')}</section>`;
   }
   // 묶음 고르기: 지금 고른 묶음(S.sg) · 절 / 파생 던전이면 그 안의 콘텐츠(S.su) — 처음에는 목표 세트가 든 묶음
   function grpState() {
@@ -1159,7 +1159,7 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .dot{width:22px;height:22px;padding-top:2px;border-radius:50%;font-size:11.5px;font-weight:800;background:var(--pill);color:var(--pillt)}
 .jgr .dot.done{background:var(--ok);color:#fff}.jgr .dot.cur{background:var(--pri);color:#fff}
 .jgr .ico{width:36px;height:36px;border-radius:10px;padding-top:0;color:#fff;font-weight:800;font-size:14px;background:radial-gradient(circle at 50% 30%,#66b9ff,#0f3784)}
-.jgr .ico.r-t{background:radial-gradient(circle at 50% 30%,#7fb6ff,#1d4fa8)}.jgr .ico.r-h{background:radial-gradient(circle at 50% 30%,#8fe3b0,#17704a)}.jgr .ico.r-m{background:radial-gradient(circle at 50% 30%,#ff9d8a,#a3311f)}.jgr .ico.r-r{background:radial-gradient(circle at 50% 30%,#ffd27a,#a8670b)}.jgr .ico.r-c{background:radial-gradient(circle at 50% 30%,#d3b6ff,#4b2a99)}
+.jgr .ico.r-t{background:radial-gradient(circle at 50% 30%,#7fb6ff,#1d4fa8)}.jgr .ico.r-h{background:radial-gradient(circle at 50% 30%,#8fe3b0,#17704a)}.jgr .ico.r-m{background:radial-gradient(circle at 50% 30%,#ff9d8a,#a3311f)}.jgr .ico.r-r{background:radial-gradient(circle at 50% 30%,#ffd27a,#a8670b)}.jgr .ico.r-c{background:radial-gradient(circle at 50% 30%,#d3b6ff,#4b2a99)}.jgr .ico.im{background:none;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}.jgr .ico.im img{width:36px;height:36px;object-fit:contain;display:block}
 .jgr img.ic,.jgr .ic.no{width:36px;height:36px;border-radius:9px;flex:none;object-fit:cover;background:var(--pill)}
 .jgr .ic.sm{width:28px;height:28px;border-radius:7px}.jgr .ic.xs2{width:24px;height:24px;border-radius:6px}
 .jgr .c-crt{color:var(--c-crt)}.jgr .c-dh{color:var(--c-dh)}.jgr .c-det{color:var(--c-det)}.jgr .c-sks,.jgr .c-sps{color:var(--c-sks)}.jgr .c-ten{color:var(--c-ten)}.jgr .c-pie{color:var(--c-pie)}
