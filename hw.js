@@ -228,7 +228,7 @@
   const SLK = Object.keys(SL);
   const KN = { shop: ['🏪', '상점'], craft: ['🔨', '제작'], exch: ['🔁', '교환'], loot: ['⚔️', '루팅'], ev: ['🎉', '이벤트'], mb: ['📈', '장터'], etc: ['❔', '기타'] };
   const COLS = [['shop', '🏪 상점에서 사기'], ['craft', '🔨 만들기'], ['exch', '🔁 교환'], ['loot', '⚔️ 루팅'], ['mb', '📈 장터·기타']];
-  const F = { st: 0, meta: null, mLoad: null, wk: null, wLoad: null, it: {}, list: {}, cu: {}, sLoad: {}, view: 'b', more: {}, cAll: false, ed: null };
+  const F = { st: 0, meta: null, mLoad: null, wk: null, wLoad: null, it: {}, list: {}, cu: {}, sLoad: {}, view: 'b', more: {}, cAll: false, ed: null, hist: null, hLoad: null, hAll: false, hOpen: false };
   try { if (localStorage.getItem(KEY + '.fcv') === 'c') F.view = 'c'; } catch (e) {}
   const authOn = () => AU() && window.JamAuth.ready && typeof window.JamAuth.can === 'function';
   const fcOk = () => !(authOn() && window.JamAuth.can('hw.fc') === 'h');
@@ -252,9 +252,28 @@
     return s.length ? { th: w.th, at: +w.at || 0, s } : null;
   }
   function fcWeek() { return F.wLoad || (F.wLoad = call('GET', FCAPI).then(j => wOk(j && j.w)).catch(() => null).then(w => { F.wk = w; return w; })); }
+  /* 지난 주 기록: data/hw/fc-hist.json — { upd, wk: [[테마 번호(같은 이름이 여럿이면 배열) | null, 테마 이름, 날짜, [[부위, 키워드], …]]] (최근 주가 앞),
+   *   kw: { 키워드: { 부위: [템 번호 — 자주 나온 순] } } } · 패션체크 탭을 열 때만 받음 · 못 받으면 없는 것처럼 */
+  function fcHist() {
+    return F.hLoad || (F.hLoad = getJ('./data/hw/fc-hist.json?v=' + VER).then(j => {
+      if (!j || !Array.isArray(j.wk) || !j.kw || typeof j.kw !== 'object') return null;
+      const wk = j.wk.filter(w => Array.isArray(w) && typeof w[1] === 'string' && Array.isArray(w[3])).map(w => ({ th: Array.isArray(w[0]) ? w[0].filter(Number.isInteger) : Number.isInteger(w[0]) ? [w[0]] : [], nm: w[1], d: typeof w[2] === 'string' ? w[2] : '', s: w[3].filter(x => Array.isArray(x) && SL[x[0]] && Number.isInteger(x[1])) }));
+      F.hist = { upd: j.upd || '', wk, kw: j.kw }; return F.hist;
+    }).catch(() => null));
+  }
+  // 그 키워드 · 부위로 예전에 나온 템 (자주 나온 순)
+  const hItems = (k, sl) => { const o = F.hist && F.hist.kw[k], a = o && o[sl]; return Array.isArray(a) ? a.filter(x => Number.isInteger(x) && x > 0) : []; };
+  // 그 테마가 나온 가장 최근 주 (부위가 적힌 주만) — 같은 이름 테마(다시 나온 주)는 번호가 달라 이름으로도 찾음
+  function hWeek(th) {
+    if (!F.hist || th == null) return null;
+    const nm = nq(thName(th));
+    return F.hist.wk.find(w => w.s.length && (w.th.includes(th) || nq(w.nm) === nm)) || null;
+  }
+  // 정답에 부위 · 키워드만 있고 템이 없으면 지난 기록 템으로 채워 보여 줌 (hx 표시)
+  function hx(s) { if (s.e.length || s.h.length) return s; const L = hItems(s.k, s.sl).filter(id => !F.list[s.sl] || F.it[id]).slice(0, 8); return L.length ? Object.assign({}, s, { e: L, hx: true }) : s; }
   function fcLoad() {
     F.st = 1;
-    return Promise.all([fcMeta().catch(() => null), fcWeek()])
+    return Promise.all([fcMeta().catch(() => null), fcWeek(), fcHist()])
       .then(() => F.wk ? Promise.all(F.wk.s.map(s => fcSlot(s.sl).catch(() => null))) : null)
       .then(() => { F.st = 2; if (tab === 'fc') draw(); });
   }
@@ -264,7 +283,7 @@
   const thName = id => (F.thM && F.thM.get(id)) || `테마 ${id}`;
   const kwName = id => (F.kwM && F.kwM.get(id)) || `키워드 ${id}`;
   const own = id => S.o.includes(id);
-  const wS = () => F.wk.s.slice().sort((a, b) => SLK.indexOf(a.sl) - SLK.indexOf(b.sl));
+  const wS = () => F.wk.s.map(hx).sort((a, b) => SLK.indexOf(a.sl) - SLK.indexOf(b.sl));
   function npcT(i) { const n = F.meta && i >= 0 && F.meta.np[i]; return n ? `${n[1]} · ${n[0]} X ${n[2]} Y ${n[3]}` : ''; }
   // 얻는 법 하나 고르기: 상점 → 제작 → 교환 → (메모 = 루팅 · 이벤트) → 장터 → 기타
   function srcOf(id, note) {
@@ -301,6 +320,7 @@
   function fslot(s) {
     const mo = !!F.more[s.sl], noE = !s.e.length;
     return `<div class="fsl"><span class="fsn">${SL[s.sl][0]} ${SL[s.sl][1]}</span><b class="fkw">${esc(kwName(s.k))}</b><div class="fis">
+      ${s.hx ? `<div class="fhr"><span class="pl fhp">지난 기록</span><span>예전에 이 키워드로 나온 템이에요</span></div>` : ''}
       ${s.e.map(id => frow(s, id)).join('')}
       ${s.h.length ? (noE ? `<div class="ftr">100점 템</div>${s.h.map(id => frow(s, id)).join('')}`
         : `<button type="button" class="fmo" data-more="${s.sl}" aria-expanded="${mo}">${mo ? '100점 템 접기' : `+ 더 보기 · 100점 템 ${s.h.length}개`}</button>${mo ? `<div class="ftr">100점 템</div>${s.h.map(id => frow(s, id)).join('')}` : ''}`) : ''}
@@ -316,7 +336,7 @@
       const ids = s.e.concat(F.cAll || !s.e.length ? s.h : []);
       for (const id of ids) {
         const r = srcOf(id, s.n[id]), o = own(id), nm = itName(id), hi = !s.e.includes(id), col = G[r.k] ? r.k : 'mb';
-        G[col].push(`<div class="fcard${o ? ' d' : ''}" data-oid="${id}">${icoH(F.it[id])}<b class="fin">${esc(nm)}</b><span class="fps"><span class="pl fsp">${SL[s.sl][1]}</span>${hi ? '<span class="pl f100">100점</span>' : ''}${col === 'mb' ? `<span class="pl k-${r.k}">${KN[r.k][1]}</span>` : ''}</span>${ckH(id, nm, o)}<small class="fwc">${esc(r.t)}</small></div>`);
+        G[col].push(`<div class="fcard${o ? ' d' : ''}" data-oid="${id}">${icoH(F.it[id])}<b class="fin">${esc(nm)}</b><span class="fps"><span class="pl fsp">${SL[s.sl][1]}</span>${hi ? '<span class="pl f100">100점</span>' : ''}${s.hx ? '<span class="pl fhp">지난 기록</span>' : ''}${col === 'mb' ? `<span class="pl k-${r.k}">${KN[r.k][1]}</span>` : ''}</span>${ckH(id, nm, o)}<small class="fwc">${esc(r.t)}</small></div>`);
       }
     }
     const hasH = F.wk.s.some(s => s.e.length && s.h.length);
@@ -330,13 +350,22 @@
     if (F.ed) return fcEditor();
     const edB = fcEdit() ? '<button type="button" class="bt fced" data-fed="1">✏️ 이번 주 정답 넣기</button>' : '';
     const fl = D.T.find(t => t.id === 'fashion'), loc = (fl && where(fl)) || '📍 골드 소서 · 장미 가면';
-    if (!F.wk || !F.meta) return `<div class="card emp fem"><span class="fe0" aria-hidden="true">👗</span><b>이번 주 패션체크 정답이 아직 안 올라왔어요</b><p>매주 금요일 오후 5시에 새 테마가 나와요</p><p class="floc">${loc}</p>${edB}</div>`;
+    if (!F.wk || !F.meta) return `<div class="card emp fem"><span class="fe0" aria-hidden="true">👗</span><b>이번 주 패션체크 정답이 아직 안 올라왔어요</b><p>매주 금요일 오후 5시에 새 테마가 나와요</p><p class="floc">${loc}</p>${edB}</div>${histH()}`;
     const now = Date.now(), j = fcJudge(now), cur = F.wk.at >= lastAt(2, 17, now);
     return `<div class="card fch"><span class="fce" aria-hidden="true">👗</span><div class="fcn"><div class="fcr"><b class="fth">「${esc(thName(F.wk.th))}」</b><span class="pl ${cur ? 'fwk' : 'fold'}">${cur ? '이번 주' : '지난 주 정답'}</span></div><small>${loc}</small><small>🗓️ 금요일 오후 5시 ~ 화요일 오후 5시 채점</small></div>
       <div class="fcd"><b class="cd" data-fc="1">${left(j.at - now)}</b><span>${j.on ? '채점 끝까지' : '채점 시작까지'}</span></div></div>
       <div class="fbar"><div class="seg fv" role="tablist" aria-label="패션체크 보기"><button type="button" data-fv="b" class="${F.view === 'b' ? 'on' : ''}" role="tab" aria-selected="${F.view === 'b'}"><span>📋</span>착장표</button><button type="button" data-fv="c" class="${F.view === 'c' ? 'on' : ''}" role="tab" aria-selected="${F.view === 'c'}"><span>🛍️</span>얻는 곳별로 보기</button></div>
       <span class="fhint">80점 맞추기 · 100점은 부위마다 「더 보기」</span>${edB}</div>
-      ${F.view === 'c' ? fcC() : fcB()}`;
+      ${F.view === 'c' ? fcC() : fcB()}${histH()}`;
+  }
+  // 📚 지난 주들 (접힘) — 테마 · 날짜 · 부위별 키워드
+  function histH() {
+    const H = F.hist; if (!H || !F.meta) return '';
+    const L = H.wk.filter(w => w.s.length), N = 20, show = F.hAll ? L : L.slice(0, N);
+    if (!L.length) return '';
+    const row = w => `<div class="fhw"><span class="fhd">${esc(w.d.replace(/-/g, '.'))}</span><b class="fhn">「${esc(w.th.length ? thName(w.th[0]) : w.nm)}」</b><span class="fhks">${w.s.map(([sl, k]) => `<span class="pl fhk">${SL[sl][1]} · ${esc(kwName(k))}</span>`).join('')}</span></div>`;
+    return `<details class="card fhs"${F.hOpen ? ' open' : ''}><summary><span class="fhsT">📚 지난 주들</span><span class="pl fcn2">${L.length}주</span><span class="fhsU">${H.upd ? esc(H.upd.replace(/-/g, '.')) + '까지' : ''}</span></summary>
+      <div class="fhl">${show.map(row).join('')}</div>${L.length > N ? `<button type="button" class="fmo fhm" data-hall="1">${F.hAll ? '접기' : `+ ${L.length - N}주 더 보기`}</button>` : ''}</details>`;
   }
 
   /* 관리자: 이번 주 정답 넣기 */
@@ -346,19 +375,34 @@
     Promise.all([fcMeta()].concat(F.ed.s.map(s => fcSlot(s.sl)))).then(() => draw(), () => draw());
     draw();
   }
+  // 아직 아무것도 안 넣은 편집 화면인지 (그럴 때만 테마를 고르면 바로 채움 — 넣던 것은 덮지 않음)
+  const edBlank = E => E.s.every(s => s.k == null && !s.e.length && !s.h.length);
+  // 지난 기록으로 부위 · 키워드 · 쉬운 템(키워드별로 자주 나온 템 8개까지) 채우기
+  function edFill() {
+    const E = F.ed, w = E && hWeek(E.th); if (!w) { draw(); return; }
+    E.s = w.s.slice(0, 6).map(([sl, k]) => ({ sl, k, e: [], h: [], n: {} }));
+    E.hf = w.d; E.msg = '';
+    const put = () => { for (const s of E.s) if (!s.e.length) s.e = hItems(s.k, s.sl).filter(id => !F.list[s.sl] || F.it[id]).slice(0, 8); };
+    put(); draw();
+    Promise.all(E.s.map(s => fcSlot(s.sl).catch(() => null))).then(() => { if (F.ed === E) { put(); draw(); } });
+  }
   function edSlot(s, i) {
+    const hN = s.k != null && s.e.length < 8 ? Math.min(8 - s.e.length, hItems(s.k, s.sl).filter(id => !s.e.includes(id) && !s.h.includes(id) && (!F.list[s.sl] || F.it[id])).length) : 0;
     const lst = (L, t) => `<div class="fet"><span class="fel">${t}</span>${L.length ? L.map(id => `<div class="fec">${icoH(F.it[id])}<b>${esc(itName(id))}</b><input type="text" maxlength="60" data-note="${i}:${id}" value="${esc(s.n[id] || '')}" placeholder="메모 (예: 던전 이름 · 2넴 상자)" aria-label="${esc(itName(id))} 메모"><button type="button" class="fx" data-rmit="${i}:${id}" aria-label="${esc(itName(id))} 빼기">✕</button></div>`).join('') : '<span class="fmu">위에서 템을 찾아 넣어 주세요</span>'}</div>`;
     return `<div class="fes"><div class="fer"><select data-sl="${i}" aria-label="부위">${SLK.map(k => `<option value="${k}"${k === s.sl ? ' selected' : ''}>${SL[k][0]} ${SL[k][1]}</option>`).join('')}</select>
       <div class="fdd"><input type="search" data-q="kw" data-i="${i}" placeholder="키워드 찾기" aria-label="키워드 찾기" autocomplete="off"><div class="dd"></div></div>
       ${s.k != null ? `<span class="pl fsel">${esc(kwName(s.k))}</span>` : '<span class="fmu">키워드를 골라 주세요</span>'}<button type="button" class="lnk frm" data-rmsl="${i}">부위 빼기</button></div>
+      ${hN ? `<div class="fhq"><button type="button" class="bt fhb" data-hadd="${i}">📚 이 키워드로 알려진 템 ${hN}개 넣기</button></div>` : ''}
       <div class="fdd wide"><input type="search" data-q="it" data-i="${i}" placeholder="${SL[s.sl][1]} 템 이름으로 찾기" aria-label="${SL[s.sl][1]} 템 찾기" autocomplete="off"><div class="dd"></div></div>
       ${lst(s.e, '쉬운 템 (80점)')}${lst(s.h, '100점 템')}</div>`;
   }
   function fcEditor() {
     const E = F.ed;
     if (!F.meta) return '<div class="card emp">테마 목록 받는 중…</div>';
+    const hw = E.th != null ? hWeek(E.th) : null;
     return `<div class="card fed"><div class="feh"><b>✏️ 이번 주 정답 넣기</b><small>쉬운 템(80점)을 먼저 넣고, 100점 템은 따로 넣어 주세요. 부위는 6개, 목록마다 템은 8개까지예요.</small></div>
-      <div class="fer"><span class="fel">테마</span><div class="fdd"><input type="search" data-q="th" placeholder="테마 이름으로 찾기" aria-label="테마 찾기" autocomplete="off"><div class="dd"></div></div>${E.th != null ? `<b class="fsel2">「${esc(thName(E.th))}」</b>` : '<span class="fmu">아직 안 골랐어요</span>'}</div>
+      <div class="fer"><span class="fel">테마</span><div class="fdd"><input type="search" data-q="th" placeholder="테마 이름으로 찾기" aria-label="테마 찾기" autocomplete="off"><div class="dd"></div></div>${E.th != null ? `<b class="fsel2">「${esc(thName(E.th))}」</b>` : '<span class="fmu">아직 안 골랐어요</span>'}${hw ? `<button type="button" class="bt fhb" data-hfill="1">📚 지난 기록으로 채우기</button>` : ''}</div>
+      ${E.hf ? `<p class="fhi"><span class="pl fhp">지난 기록</span><span>${esc(E.hf.replace(/-/g, '.'))}에 나온 부위 · 키워드와 자주 나온 템으로 채웠어요. 확인하고 고쳐 주세요.</span></p>` : hw ? `<p class="fhi"><span>${esc(hw.d.replace(/-/g, '.'))}에 같은 테마가 나왔어요 · 부위 ${hw.s.length}개</span></p>` : ''}
       ${E.s.map(edSlot).join('')}
       ${E.s.length < 6 ? '<button type="button" class="bt" data-addsl="1">+ 부위 더하기</button>' : ''}
       <div class="fft"><span class="fmsg">${esc(E.msg || '')}</span><button type="button" class="bt" data-edx="1">취소</button><button type="button" class="bt pri" data-edsave="1">저장</button></div></div>`;
@@ -368,7 +412,7 @@
     const E = F.ed;
     if (E.th == null) return edMsg('테마를 골라 주세요');
     if (!E.s.length) return edMsg('부위를 하나 이상 넣어 주세요');
-    const bad = E.s.find(s => s.k == null || !(s.e.length + s.h.length));
+    const bad = E.s.find(s => s.k == null || !(s.e.length + s.h.length || hItems(s.k, s.sl).length)); // 템이 없어도 지난 기록 템이 있으면 그것을 보여 줌
     if (bad) return edMsg(`${SL[bad.sl][1]}: 키워드와 템을 넣어 주세요`);
     const w = { th: E.th, at: Date.now(), s: E.s.map(s => { const n = {}; for (const id of s.e.concat(s.h)) { const v = String(s.n[id] || '').replace(/[<>]/g, '').trim().slice(0, 60); if (v) n[id] = v; } return { sl: s.sl, k: s.k, e: s.e.slice(0, 8), h: s.h.slice(0, 8), n }; }) };
     edMsg('저장하는 중…');
@@ -389,8 +433,11 @@
     if (d.call) { F.cAll = !F.cAll; draw(); return true; }
     if (d.fed) { if (fcEdit()) edOpen(); return true; }
     const E = F.ed; if (!E) return false;
-    if (d.pth) { E.th = +d.pth; E.msg = ''; draw(); return true; }
+    if (d.hall) { F.hAll = !F.hAll; F.hOpen = true; draw(); return true; }
+    if (d.pth) { E.th = +d.pth; E.msg = ''; E.hf = ''; if (edBlank(E)) edFill(); else draw(); return true; }
+    if (d.hfill) { edFill(); return true; }
     if (d.pkw) { const [i, k] = d.pkw.split(':').map(Number); if (E.s[i]) E.s[i].k = k; draw(); return true; }
+    if (d.hadd) { const s = E.s[+d.hadd]; if (s) { const L = hItems(s.k, s.sl).filter(id => !s.e.includes(id) && !s.h.includes(id)); for (const id of L) { if (s.e.length >= 8) break; s.e.push(id); } } draw(); return true; }
     if (d.padd) {
       const [i, l, id] = d.padd.split(':'), s = E.s[+i], n = +id;
       if (s && (l === 'e' || l === 'h')) { s.e = s.e.filter(x => x !== n); s.h = s.h.filter(x => x !== n); if (s[l].length < 8) { s[l].push(n); E.msg = ''; } else E.msg = '한 목록에 8개까지 넣을 수 있어요'; }
@@ -533,6 +580,8 @@
 /* 👗 패션체크 */
 /* 알약 글씨: 줄 높이 = 높이는 그대로, 잉크를 재 보니 1.5px 내림은 0.75px 아래로 치우쳐(위 6.5 · 아래 5) 0.5px 로 맞춤 — 80·90·100·125% 에서 잼 */
 .jhw.jhw .pl:is(.k-shop,.k-craft,.k-exch,.k-loot,.k-ev,.k-mb,.k-etc,.fwk,.fold,.fsum,.fsp,.f100,.fcn2,.fsel){padding-top:.5px}
+/* 지난 기록 알약(.fhp · .fhk): .5px 은 90% 에서 2~3px 위로 치우쳐 1px 로 — 80·90·100·125% 에서 기기 화소 1칸 안 */
+.jhw.jhw .pl:is(.fhp,.fhk){padding-top:1px}
 .jhw.jhw .fced{padding-top:.75px}.jhw.jhw .fed .bt,.jhw.jhw .fcopt .bt{padding-top:1px}
 .jhw .k-shop{background:#e0f2fe;color:#0369a1}.jhw .k-craft{background:#fef3c7;color:#b45309}.jhw .k-exch{background:#ede9fe;color:#6d28d9}.jhw .k-loot{background:#fee2e2;color:#b91c1c}.jhw .k-ev{background:#fce7f3;color:#be185d}.jhw .k-mb{background:#dcfce7;color:#15803d}.jhw .k-etc{background:#f0eef6;color:var(--sub)}
 .jhw .fwk{background:#f3e8ff;color:#7e22ce}.jhw .fold{background:#ffedd5;color:#c2410c}.jhw .fsum{background:#f3e8ff;color:#7e22ce}.jhw .fsp{background:#f0eef6;color:#4b4760}.jhw .f100{background:#fef3c7;color:#b45309}.jhw .fcn2{background:#ffffffb8;color:var(--sub)}
@@ -593,6 +642,24 @@
 .jhw .fec{display:grid;grid-template-columns:28px max-content minmax(140px,1fr) 30px;gap:8px;align-items:center}.jhw .fec b{white-space:nowrap;font-size:13.5px}.jhw .fec input{height:32px;width:100%;font-size:13px}
 .jhw .fx{all:unset;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;color:var(--sub);cursor:pointer}.jhw .fx:hover{background:#fee2e2;color:#b91c1c}
 .jhw .fft{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}.jhw .fmsg{margin-right:auto;color:#c2410c;font-weight:700;font-size:13px}
+.jhw .fhp{background:#ccfbf1;color:#0f766e}.jhw .fhk{background:#f0eef6;color:#4b4760}
+.jhw .fhr{display:flex;align-items:center;gap:8px;min-height:30px;margin:2px 0 2px 46px;color:var(--sub);font-size:12.5px;white-space:nowrap}
+.jhw .fhi{display:flex;align-items:center;gap:8px;margin:0 0 6px;color:var(--sub);font-size:12.5px;line-height:18px}.jhw .fhi>span:not(.pl){word-break:keep-all}
+.jhw .fhq{margin:2px 0 0}
+.jhw .fhs{margin-top:12px;padding:4px 16px}
+.jhw .fhs summary{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;list-style:none;white-space:nowrap}.jhw .fhs summary::-webkit-details-marker{display:none}
+.jhw .fhs summary::after{content:'';width:8px;height:8px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);margin-left:auto;transition:transform .2s}.jhw .fhs[open] summary::after{transform:rotate(225deg) translateY(-1px)}
+.jhw .fhsT{font-weight:800;font-size:15px}.jhw .fhsU{color:var(--sub);font-size:12.5px}
+.jhw .fhl{border-top:1px solid var(--line);padding:4px 0 8px}
+.jhw .fhw{display:grid;grid-template-columns:84px minmax(0,220px) minmax(0,1fr);gap:4px 12px;align-items:center;padding:7px 2px}.jhw .fhw+.fhw{border-top:1px dashed var(--line)}
+.jhw .fhd{color:var(--sub);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jhw .fhn{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jhw .fhks{display:flex;flex-wrap:wrap;gap:4px}
+.jhw .fhm{margin:0 0 8px}
+@media(max-width:760px){
+.jhw .fhr{margin-left:44px}.jhw .fhs{padding:2px 12px}
+.jhw .fhw{grid-template-columns:auto minmax(0,1fr)}.jhw .fhks{grid-column:1/-1}
+}
 @media(max-width:760px){
 .jhw .fch{flex-wrap:wrap;padding:14px 16px;gap:10px 12px}.jhw .fce{font-size:30px}.jhw .fth{font-size:20px;line-height:26px}.jhw .fcd{margin-left:0;text-align:left;width:100%;display:flex;align-items:baseline;gap:8px}.jhw .fcd b{font-size:17px}
 .jhw .fhint{display:none}.jhw .fbar{gap:8px}.jhw .fced{margin-left:auto}
@@ -627,6 +694,7 @@
 .jhw .fsn,.jhw .fwh{color:#c9c5d8}.jhw .fmo:hover{background:#2e2614}.jhw .d .fin{color:#77738a}
 .jhw .fcol{border-color:#34313f}.jhw .c-shop{background:#13232f}.jhw .c-craft{background:#272112}.jhw .c-exch{background:#1e1a30}.jhw .c-loot{background:#2a1618}.jhw .c-mb{background:#142519}
 .jhw .fcard{background:#1f1d28;border-color:#34313f}
+.jhw .fhp{background:#113a36;color:#5eead4}.jhw .fhk{background:#2a2734;color:#c9c5d8}
 .jhw .fed input,.jhw .fed select,.jhw .dd,.jhw .fad{background:#1f1d28;border-color:#3a3650;color:var(--ink)}.jhw .fx:hover{background:#45191b;color:#fca5a5}
 }`;
 
@@ -641,6 +709,7 @@
     root.addEventListener('input', ev => { if (ev.target.matches('.cc.add input')) ev.target.classList.remove('er'); fcInput(ev); });
     root.addEventListener('change', fcChange);
     root.addEventListener('focusin', fcInput);
+    root.addEventListener('toggle', ev => { if (ev.target.matches && ev.target.matches('.fhs')) F.hOpen = ev.target.open; }, true);
     draw();
     data().then(() => { draw(); pull(); }).catch(e => { root.innerHTML = `<div class="jhw"><div class="card emp">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
     clearInterval(tick); tick = setInterval(tickCd, 1000);
