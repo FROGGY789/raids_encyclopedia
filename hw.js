@@ -12,7 +12,7 @@
   const KEY = 'jamkeon.hw', EP = Date.UTC(2020, 0, 1), KST = 9 * 3600e3;
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('hw.sync') === 'w';
-  let host = null, root = null, cssEl = null, D = null, dLoad = null, S = null, tab = 'mine', pick = null, pk = 'd', addK = 'd', ask = null, tick = 0, saveT = 0, open = null;
+  let host = null, root = null, cssEl = null, D = null, dLoad = null, S = null, tab = 'mine', pick = null, pk = 'd', addK = 'd', ask = null, tick = 0, saveT = 0, open = null, dirty = false;
 
   /* ---------- 저장 ---------- */
   function load() { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') return { p: Array.isArray(o.p) ? o.p : null, d: o.d && typeof o.d === 'object' ? o.d : {}, c: cOk(o.c) }; } catch (e) {} return { p: null, d: {}, c: [] }; }
@@ -28,11 +28,13 @@
       .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok) { const e = new Error((j && j.message) || '서버 응답 ' + r.status); e.status = r.status; throw e; } return j; }));
   }
   const enc = () => ({ p: (S.p || []).join(','), d: Object.keys(S.d).filter(id => /^[a-z0-9_]{1,24}$/.test(id) && valid(id)).map(id => `${id}:${S.d[id][0].toString(36)}:${Math.min(1295, S.d[id][1] || 1).toString(36)}`).join(','), c: S.c });
-  function save() { keep(); badge(); if (!sync()) return; clearTimeout(saveT); saveT = setTimeout(() => { saveT = 0; call('PUT', '/api/hw', enc()).then(() => badge()).catch(() => badge('저장 실패 — 이 브라우저에는 남아 있어요')); }, 700); }
+  function save() { keep(); badge(); if (!sync()) return; dirty = true; clearTimeout(saveT); saveT = setTimeout(() => { saveT = 0; call('PUT', '/api/hw', enc()).then(() => { dirty = false; badge(); }).catch(() => badge('저장 실패 — 이 브라우저에는 남아 있어요')); }, 700); }
   function pull() {
     if (!sync()) { badge(); return; }
     call('GET', '/api/hw').then(o => {
       if (!o) return;
+      // 아직 서버에 못 올린 체크가 있으면 서버 것으로 덮지 않고 내 것을 다시 올림
+      if (dirty || saveT) { save(); return; }
       if (typeof o.p === 'string') S.p = o.p ? o.p.split(',') : [];
       if (Array.isArray(o.c)) S.c = cOk(o.c);
       if (typeof o.d === 'string') { const d = {}; for (const t of o.d ? o.d.split(',') : []) { const [id, m, n] = t.split(':'); d[id] = [parseInt(m, 36), parseInt(n, 36)]; } S.d = d; }
@@ -78,7 +80,7 @@
     if (!t.w) return '';
     return `📍 ${esc(t.w.z || '')}${t.w.npc ? ' · ' + esc(t.w.npc) : ''}${t.w.x != null ? ` <span class="xy">X ${t.w.x} Y ${t.w.y}</span>` : ''}`;
   }
-  function ring(p) { return `<span class="ring" style="--p:${(p * 100).toFixed(1)}%"><b>${Math.round(p * 100)}%</b></span>`; }
+  function ring(p) { return `<span class="ring" style="--hwp:${(p * 100).toFixed(1)}%"><b>${Math.round(p * 100)}%</b></span>`; }
   function head() {
     const M = mine(), now = Date.now();
     const dl = M.filter(t => D.R[t.r] && KD(t) === 'd'), wk = M.filter(t => D.R[t.r] && D.R[t.r].k === 'w');
@@ -90,10 +92,10 @@
   function row(t) {
     const n = doneN(t), c = t.cnt || 1, dn = n >= c, op = open === t.id;
     return `<div class="it${dn ? ' d' : ''}${op ? ' op' : ''}" data-id="${esc(t.id)}">
-      <button type="button" class="ck" data-ck="${esc(t.id)}" aria-pressed="${dn}" aria-label="${esc(t.n)} ${dn ? '완료 취소' : c > 1 ? '한 번 더' : '완료'}"><i></i></button>
+      <button type="button" class="ck" data-ck="${esc(t.id)}" aria-pressed="${dn}" aria-label="${esc(t.n)} ${dn ? '완료 취소' : '완료'}"><i></i></button>
       ${t.ic ? `<img class="ic" src="${ICO(t.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ic${t.u ? ' ui' : ''}">${t.u ? '⭐' : ''}</span>`}
       <button type="button" class="nm" data-op="${esc(t.id)}" aria-expanded="${op}"><b>${esc(t.n)}</b><small>${tLeft(t, Date.now()) > 0 ? `<span class="tl" data-tl="${esc(t.id)}">⏳ ${left(tLeft(t, Date.now()))} 뒤 다시</span>` : (t.u ? '⭐ 내가 넣은 숙제' : where(t) || esc(t.g || ''))}</small></button>
-      ${c > 1 ? `<span class="pl cn${dn ? ' ok' : ''}">${n}/${c}</span>` : ''}
+      ${c > 1 ? `<button type="button" class="pl cn${dn ? ' ok' : ''}" data-inc="${esc(t.id)}" aria-label="${esc(t.n)} ${n}/${c}번 · 한 번 더">${n}/${c}</button>` : ''}
       <div class="mo"><div>${t.lv ? `<p><b>조건</b>${esc(t.lv)}</p>` : ''}${t.g ? `<p><b>보상</b>${esc(t.g)}</p>` : ''}${t.tip ? `<p><b>요령</b>${esc(t.tip)}</p>` : ''}${c > 1 && n ? `<p><button type="button" class="lnk" data-rs="${esc(t.id)}">체크 지우기</button></p>` : ''}</div></div>
       ${ask === t.id ? `<div class="ask"><b>몇 시간 뒤에 끝나요?</b><div>${t.hrs.map(h => `<button type="button" class="hb" data-hr="${h}">${h >= 24 && h % 24 === 0 ? h / 24 + '일' : h + '시간'}</button>`).join('')}<label><input type="number" min="1" max="999" inputmode="numeric" placeholder="직접" aria-label="직접 넣기 (시간)">시간</label><button type="button" class="hb ok" data-hr="0">확인</button><button type="button" class="lnk" data-ask0="1">취소</button></div></div>` : ''}</div>`;
   }
@@ -161,8 +163,11 @@
     if (b.dataset.ask0) { ask = null; draw(); return; }
     if (b.dataset.ck) { const t = D.T.find(x => x.id === b.dataset.ck); if (!t) return; const n = doneN(t), c = t.cnt || 1;
       if (t.hrs && !n) { ask = ask === t.id ? null : t.id; draw(); return; }
-      if (n >= c) delete S.d[t.id]; else S.d[t.id] = [Math.floor((Date.now() - EP) / 60e3), n + 1];
-      save(); draw(); return; }
+      if (n >= c) delete S.d[t.id]; else S.d[t.id] = [Math.floor((Date.now() - EP) / 60e3), c];
+      save(); soft(t); return; }
+    if (b.dataset.inc) { const t = D.T.find(x => x.id === b.dataset.inc); if (!t) return; const n = doneN(t), c = t.cnt || 1;
+      if (n >= c) delete S.d[t.id]; else S.d[t.id] = [valid(t.id) ? S.d[t.id][0] : Math.floor((Date.now() - EP) / 60e3), n + 1];
+      save(); soft(t); return; }
     if (b.dataset.rs) { delete S.d[b.dataset.rs]; save(); draw(); return; }
     if (b.dataset.op) { open = open === b.dataset.op ? null : b.dataset.op; root.querySelectorAll('.it').forEach(e => { const on = e.dataset.id === open; e.classList.toggle('op', on); const nm = e.querySelector('.nm'); if (nm) nm.setAttribute('aria-expanded', on); }); return; }
     if (b.dataset.pt) { pk = b.dataset.pt; draw(); return; }
@@ -175,6 +180,19 @@
       if (a === 'def') pick = D.T.filter(t => t.def).map(t => t.id); else if (a === 'all') pick = [...new Set(pick.concat(D.T.filter(inTab).map(t => t.id)))]; else if (a === 'none') pick = pick.filter(id => { const t = D.T.find(x => x.id === id); return t && !inTab(t); });
       else if (a === 'ok') { S.p = D.T.filter(t => pick.includes(t.id)).map(t => t.id); pick = null; tab = 'mine'; save(); }
       draw(); }
+  }
+  // 체크만 바뀐 경우: 화면을 다시 그리지 않고 고칠 곳만 바꿈 (취소선·퍼센트 원이 부드럽게 움직이게)
+  function soft(t) {
+    const el = root.querySelector(`.it[data-id="${t.id}"]`);
+    if (!el || D.R[t.r].k === 't' || ask) { draw(); return; }
+    const n = doneN(t), c = t.cnt || 1, dn = n >= c;
+    el.classList.toggle('d', dn);
+    const ck = el.querySelector('.ck'); ck.setAttribute('aria-pressed', dn); ck.setAttribute('aria-label', `${t.n} ${dn ? '완료 취소' : '완료'}`);
+    const cn = el.querySelector('.cn'); if (cn) { cn.textContent = `${n}/${c}`; cn.classList.toggle('ok', dn); cn.setAttribute('aria-label', `${t.n} ${n}/${c}번 · 한 번 더`); }
+    const g = el.closest('.grp'); if (g) { const L = [...g.querySelectorAll('.it')].map(e => D.T.find(x => x.id === e.dataset.id)).filter(Boolean); const k = L.filter(isDone).length, bar = g.querySelector('.gp i'); if (bar) bar.style.width = (L.length ? k / L.length * 100 : 0) + '%'; }
+    const M = mine(), dl = M.filter(x => D.R[x.r] && KD(x) === 'd'), wk = M.filter(x => D.R[x.r] && D.R[x.r].k === 'w'), dd = dl.filter(isDone).length, wd = wk.filter(isDone).length, p = dl.length ? dd / dl.length : 0;
+    const rg = root.querySelector('.ring'); if (rg) { rg.style.setProperty('--hwp', (p * 100).toFixed(1) + '%'); rg.querySelector('b').textContent = Math.round(p * 100) + '%'; }
+    const st = root.querySelector('.sum .st'); if (st) { st.querySelector('b').textContent = `오늘 숙제 ${dl.length}개 중 ${dd}개`; st.querySelector('span').textContent = `이번 주 ${wk.length}개 중 ${wd}개`; }
   }
   function addTask(k) {
     const i = root.querySelector('.cc.add input'), n = ((i && i.value) || '').replace(/[<>]/g, '').trim().slice(0, 30);
@@ -204,7 +222,8 @@
 .jhw .sv{background:#ffffffb0;border:1px solid var(--line);color:var(--sub);height:26px!important;line-height:26px!important;padding:1.5px 12px 0!important;border-radius:13px!important}
 .jhw .sv.ok{color:var(--ok)}.jhw .sv.warn{color:#c2410c}
 .jhw .sum{display:flex;align-items:center;gap:14px;margin:0 0 14px}
-.jhw .ring{--p:0%;width:62px;height:62px;border-radius:50%;background:conic-gradient(var(--pri) var(--p),#e9e6f1 0);display:inline-flex;align-items:center;justify-content:center;flex:none;transition:--p .6s}
+@property --hwp{syntax:'<percentage>';inherits:false;initial-value:0%}
+.jhw .ring{width:62px;height:62px;border-radius:50%;background:conic-gradient(var(--pri) var(--hwp),#e9e6f1 0);display:inline-flex;align-items:center;justify-content:center;flex:none;transition:--hwp .8s cubic-bezier(.3,.7,.2,1)}
 .jhw .ring b{width:48px;height:48px;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-variant-numeric:tabular-nums}
 .jhw .st{display:flex;flex-direction:column;gap:2px;white-space:nowrap}.jhw .st b{font-size:17px}.jhw .st span{color:var(--sub);font-size:13px}
 .jhw .seg{display:flex;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;gap:3px;padding:4px;border-radius:999px;background:#ffffff80;border:1px solid #fff;box-shadow:0 10px 30px -22px #2a2a6a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);margin-bottom:16px}
@@ -225,17 +244,18 @@
 .jhw .gp{height:4px;border-radius:2px;background:#ece9f4;margin:0 4px 6px;overflow:hidden}.jhw .gp i{display:block;height:100%;border-radius:2px;background:var(--ok);transition:width .5s cubic-bezier(.3,.7,.2,1)}
 .jhw .it{display:grid;grid-template-columns:32px 30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 4px;border-top:1px solid var(--line)}
 .jhw .ck{all:unset;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%}
-.jhw .ck i{width:20px;height:20px;border-radius:50%;border:2px solid #c9c4d8;box-sizing:border-box;position:relative;transition:background .25s,border-color .25s}
+.jhw .ck i{width:20px;height:20px;border-radius:50%;border:2px solid #c9c4d8;box-sizing:border-box;position:relative;transition:background .25s,border-color .25s,transform .25s}
+.jhw .d .ck i{animation:hwpop .35s ease}@keyframes hwpop{50%{transform:scale(1.2)}}
 .jhw .d .ck i{background:var(--ok);border-color:var(--ok)}
-.jhw .d .ck i::after{content:"";position:absolute;left:5px;top:2px;width:5px;height:9px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}
+.jhw .ck i::after{content:"";position:absolute;left:5px;top:2px;width:5px;height:9px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(45deg) scale(0);transition:transform .25s .05s}.jhw .d .ck i::after{transform:rotate(45deg) scale(1)}
 .jhw .ic{width:30px;height:30px;border-radius:7px;object-fit:contain;display:block}
 .jhw .nm{all:unset;display:flex;flex-direction:column;gap:1px;min-width:0;cursor:pointer}
-.jhw .nm b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jhw .nm b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:flex-start;max-width:100%;background:linear-gradient(#b8b4c6,#b8b4c6) 0 56%/0% 1.6px no-repeat;transition:background-size .45s cubic-bezier(.4,0,.2,1),color .35s}
 .jhw .nm small{color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jhw .ic.ui{display:inline-flex;align-items:center;justify-content:center;font-size:17px;background:#e0f2fe}
 .jhw .xy{font-variant-numeric:tabular-nums}
-.jhw .d .nm b{color:#9a96aa;text-decoration:line-through;text-decoration-color:#b8b4c6}
-.jhw .cn{background:#f0eef6;color:var(--sub);padding-top:0!important;font-variant-numeric:tabular-nums}.jhw .cn.ok{background:var(--okb);color:var(--ok)}
+.jhw .d .nm b{color:#9a96aa;background-size:100% 1.6px}
+.jhw.jhw .cn{border:0;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:0 10px;border-radius:11px;font-size:12px;font-weight:700;white-space:nowrap;background:#f0eef6;color:var(--sub);font-variant-numeric:tabular-nums;cursor:pointer;transition:background .2s}.jhw .cn:hover{background:#e4e0ef}.jhw .cn.ok{background:var(--okb);color:var(--ok)}
 .jhw .mo{grid-column:3/-1;display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
 .jhw .mo>div{overflow:hidden;min-height:0}
 .jhw .op .mo{grid-template-rows:1fr}
@@ -288,8 +308,8 @@
 .jhw{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;--row:#1d1b26;--okb:#173a28;--ok:#4ade80;--dl:#fbbf24;--dlb:#3a2e12;--wk:#a5b4fc;--wkb:#24264a}
 .jhw .seg{background:#1f1d2880;border-color:#34313f}.jhw .seg button{color:#c9c5d8}.jhw .seg button.on{background:#eceaf3;color:#15141b}
 .jhw .card{border-color:#34313f}.jhw .sv{background:#1f1d28b0}
-.jhw .ring{background:conic-gradient(var(--pri) var(--p),#34313f 0)}.jhw .ring b{background:#1f1d28}
-.jhw .gp{background:#2c2a36}.jhw .ck i{border-color:#5a566a}.jhw .d .nm b{color:#77738a}
+.jhw .ring{background:conic-gradient(var(--pri) var(--hwp),#34313f 0)}.jhw .ring b{background:#1f1d28}
+.jhw .gp{background:#2c2a36}.jhw .ck i{border-color:#5a566a}.jhw .d .nm b{color:#77738a}.jhw .nm b{background-image:linear-gradient(#77738a,#77738a)}
 .jhw .cn{background:#2a2734}.jhw .mo p{color:#c9c5d8}
 .jhw .bt{background:#2a2734;border-color:#3a3650;color:var(--ink)}.jhw .bt.pri{background:#eceaf3;color:#15141b}
 .jhw .cc{background:#1f1d28;border-color:#34313f}.jhw .cc .top{background:color-mix(in srgb,var(--c) 22%,#1f1d28);color:color-mix(in srgb,var(--c) 55%,#fff)}.jhw .cc .rw span,.jhw .cc .noi{background:#2a2734}.jhw .cc .tip{color:#c9c5d8}.jhw .cc .put{background:#1f1d28;border-color:#4a4660}.jhw .n{background:#2a2734}.jhw .rc{background:#173a28;color:#4ade80}.jhw .seg.sub .c{background:#ffffff1a}
