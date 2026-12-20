@@ -19,7 +19,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; delete o.hc; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; delete o.hc; delete o.ho; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -106,6 +106,8 @@ export const PERMS = [
   { k: 'hw', g: 1, t: '숙제' },
   { k: 'hw.view', p: 'hw', t: '숙제 보기 (이 브라우저에 체크)', d: ['v', 'v', 'v'] },
   { k: 'hw.sync', p: 'hw', t: '고른 숙제 · 체크 계정에 저장', d: ['w', 'w', 'w'] },
+  { k: 'hw.fc', p: 'hw', t: '패션체크 탭 보기', d: ['v', 'v', 'v'] },
+  { k: 'hw.fcedit', p: 'hw', t: '이번 주 패션체크 정답 넣기', d: ['h', 'h', 'h'] },
 
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
@@ -534,7 +536,7 @@ const routes = {
     const u = await auth(env, req), P = effective(u, await matrix(env));
     if (P['hw.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
-    return { p: p.hp == null ? null : p.hp, d: p.hd || '', c: Array.isArray(p.hc) ? p.hc : [], t: p.ht || 0 };
+    return { p: p.hp == null ? null : p.hp, d: p.hd || '', c: Array.isArray(p.hc) ? p.hc : [], o: p.ho || '', t: p.ht || 0 };
   },
   'PUT /api/hw': async (env, req) => {
     const u = await auth(env, req), P = effective(u, await matrix(env));
@@ -544,10 +546,29 @@ const routes = {
     const dOk = typeof j.d === 'string' && j.d.length <= 6000 && (j.d === '' || j.d.split(',').every(t => /^[a-z0-9_]{1,24}:[0-9a-z]{1,6}:[0-9a-z]{1,2}$/.test(t)));
     // c: 내가 넣은 숙제 [[id, 종류(d 일일 · w 주간 · t 타이머), 이름]] · 없으면 예전 것 그대로
     const cOk = j.c === undefined || (Array.isArray(j.c) && j.c.length <= 40 && j.c.every(x => Array.isArray(x) && x.length === 3 && typeof x[0] === 'string' && /^u_[a-z0-9]{1,10}$/.test(x[0]) && ['d', 'w', 't'].includes(x[1]) && typeof x[2] === 'string' && x[2].trim().length >= 1 && x[2].length <= 30 && !/[<>]/.test(x[2])));
-    if (!pOk || !dOk || !cOk) throw new HttpError(400, 'bad_input', '숙제 기록 모양이 이상해요');
-    p.hp = j.p; p.hd = j.d; if (j.c !== undefined) p.hc = j.c.map(x => [x[0], x[1], x[2].trim()]); p.ht = Date.now();
+    // o: 패션체크 「가짐」 체크한 아이템 번호 쉼표 (없으면 예전 것 그대로)
+    const oOk = j.o === undefined || (typeof j.o === 'string' && j.o.length <= 3200 && (j.o === '' || (j.o.split(',').length <= 400 && j.o.split(',').every(t => /^[0-9]{1,7}$/.test(t)))));
+    if (!pOk || !dOk || !cOk || !oOk) throw new HttpError(400, 'bad_input', '숙제 기록 모양이 이상해요');
+    p.hp = j.p; p.hd = j.d; if (j.c !== undefined) p.hc = j.c.map(x => [x[0], x[1], x[2].trim()]); if (j.o !== undefined) p.ho = j.o; p.ht = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.ht };
+  },
+  /* 이번 주 패션체크 정답 (모두 읽기 · 권한 hw.fcedit = 쓰기) — settings 'fc'
+   *   w: { th: 테마 번호, at: 저장한 때, s: [{ sl: 부위, k: 키워드 번호, e: [쉬운 템 번호], h: [100점 템 번호], n: { 템 번호: 메모 } }] } */
+  'GET /api/fashion': async (env) => ({ w: (await getSetting(env, 'fashion')) || null }),
+  'PUT /api/fashion': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['hw.fcedit'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), w = j && j.w;
+    const SL = ['head', 'body', 'hands', 'legs', 'feet', 'ears', 'neck', 'wrist', 'ring'];
+    const ids = a => Array.isArray(a) && a.length <= 8 && a.every(x => Number.isInteger(x) && x > 0 && x < 1e7);
+    const ok = w === null || (w && typeof w === 'object' && Number.isInteger(w.th) && w.th >= 0 && w.th < 100000 && Array.isArray(w.s) && w.s.length <= 6 &&
+      w.s.every(x => x && SL.includes(x.sl) && Number.isInteger(x.k) && x.k >= 0 && x.k < 100000 && ids(x.e || []) && ids(x.h || []) &&
+        (x.n === undefined || (x.n && typeof x.n === 'object' && Object.keys(x.n).length <= 16 && Object.entries(x.n).every(([k, v]) => /^[0-9]{1,7}$/.test(k) && typeof v === 'string' && v.length <= 60 && !/[<>]/.test(v))))));
+    if (!ok) throw new HttpError(400, 'bad_input', '패션체크 정답 모양이 이상해요');
+    const v = w === null ? null : { th: w.th, at: Date.now(), s: w.s.map(x => ({ sl: x.sl, k: x.k, e: x.e || [], h: x.h || [], n: x.n || {} })) };
+    await putSetting(env, 'fashion', v);
+    return { w: v };
   },
   /* 마물 사냥 A·B급 체크 (본인 것만 · 권한 mob.sync = 쓰기) — h: '마물번호:분' 36진수 쉼표 (분 = 2020년부터 지난 분) · t: 저장한 때 */
   'GET /api/mob': async (env, req) => {
