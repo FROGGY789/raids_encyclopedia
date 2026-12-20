@@ -238,7 +238,23 @@
   // 대상 자리 원인데 시전자 가까이 선 사람도 있을 때: 그 기술이 이 전투에서 시전자와 먼 사람을 맞힌 적이 많으면 늘 대상 자리
   const farHit = (n, r) => { const A = HITD[n]; if (!A || !A.length) return false; return A.filter(d => d > r + 1).length >= A.length * 0.3; };
   const shapeOf = (n, helper, hasTgt, id) => { const RS = window.JAM_RSHAPE, CK = curKey(), RT = RS && ((CURZ && RS[CURZ] && RS[CURZ][n] && RS[CURZ]) || (CK && RS[CK] && RS[CK][n] && RS[CK]) || (RS['*'] && RS['*'][n] && RS['*'])); if (RT) { let v = RT[n]; if (v.byId) { const hx = id == null ? '' : (typeof id === 'number' ? id.toString(16) : String(id)).toUpperCase(); v = v.byId[hx] || v.byId['*'] || { k: 'none' }; } return v.k === 'tgt' && !hasTgt ? { k: 'none' } : v; } if (cardDonut(n)) { const g0 = id != null && GEO[typeof id === 'number' ? id : parseInt(id, 16)], er = g0 && g0[1] > 0 && g0[1] < 40 ? g0[1] : 20; return { k: 'donut', ri: Math.max(4, Math.round(er * 0.3)), ro: er + 1 }; } const g = geoShape(id); if (g) { if (g.k === 'tgt' && !hasTgt) return { k: 'none' }; const cr = HITR[n]; if (cr && g.self && cr > g.r && cr < g.r + 9) return { k: 'c', r: Math.round(cr * 10) / 10, self: 1 }; return g; } for (const [re, v] of SHAPE) if (re.test(n)) return v; return hasTgt ? { k: 'tgt', r: 4 } : helper ? { k: 'c', r: 6 } : { k: 'none' }; };
-  function prep(sum) {
+  // 공략 카드에 적힌 판 모양: 이 전투에서 쓴 보스 기술의 카드들 중 많은 쪽 → 없으면 그 공략 묶음 전체에서 많은 쪽 (원 = 기본)
+  const ARC = new Map();
+  function arenaOf(zone, names) {
+    const L = window.JamNoteLink, N = window.JamNotes; if (!zone || !L || !N || !N.forRaid) return null;
+    const nm = [...new Set((names || []).filter(Boolean).map(String))], key = zone + '|' + nm.join('|');
+    if (ARC.has(key)) return ARC.get(key);
+    let out = null;
+    try { const r = L.raidOf(zone), set = r && N.forRaid(r);
+      if (set) { const arOf = c => (c && Array.isArray(c.d) ? (c.d.find(o => o && o.arena === 'rect') || 'c') : null), sig = a => (a === 'c' ? 'c' : a.w + 'x' + a.h);
+        const tally = list => { const m = new Map(); let n = 0; list.forEach(a => { if (!a) return; n++; const s = sig(a), o = m.get(s); if (o) o.n++; else m.set(s, { a, n: 1 }); }); return n ? [...m.values()].sort((x, y) => y.n - x.n)[0].a : null; };
+        const seen = new Set(), hit = []; nm.forEach(n => { const f = L.cardOf(r, n); if (f && f.card && !seen.has(f.card)) { seen.add(f.card); hit.push(arOf(f.card)); } });
+        let a = hit.filter(Boolean).length >= 2 ? tally(hit) : null;
+        if (!a) a = tally((set.PH || []).flatMap(ph => (ph.cards || []).map(arOf)));
+        if (a && a !== 'c' && a.w > 0 && a.h > 0) out = a; } } catch (e) { out = null; }
+    ARC.set(key, out); return out;
+  }
+  function prep(sum, zone0) {
     try { if (window.JamActFight && window.JamActFight.clean) window.JamActFight.clean(sum); } catch (e) { } // 요정·힐러 기술은 사망 원인·피격에서 뺌
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
     if (!PL.length) return null;
@@ -262,7 +278,19 @@
     { const C = [[0, 0], [100, 100]].map(q => [q, Math.hypot(q[0] - cx, q[1] - cy)]).sort((a, b) => a[1] - b[1])[0]; if (C[1] < 15) { cx = C[0][0]; cy = C[0][1]; } }
     const dists = PL.flatMap(p => pos[p.id].map(q => Math.hypot(q[1] - cx, q[2] - cy))).sort((a, b) => a - b);
     const eR = (sum.ec || []).filter(c => c[9]).map(c => Math.hypot(c[4] - cx, c[5] - cy)).sort((a, b) => a - b), eMax = eR.length ? eR[Math.floor(eR.length * 0.98)] : 0;
-    const R = Math.max(18, Math.min(50, Math.max((dists[Math.floor(dists.length * 0.98)] || 20) * 1.08, (dists[Math.floor(dists.length * 0.995)] || 0) + 1.5, eMax + 3))); // 탱커가 판 끝에 서 있어도 안 잘리게
+    let R = Math.max(18, Math.min(50, Math.max((dists[Math.floor(dists.length * 0.98)] || 20) * 1.08, (dists[Math.floor(dists.length * 0.995)] || 0) + 1.5, eMax + 3))); // 탱커가 판 끝에 서 있어도 안 잘리게
+    // 네모난 판(공략 카드 arena:'rect' — 극 리바이어선 갑판 · 네모 방 · 긴 복도): 모양·가로세로 비율은 카드에서, 크기(게임 m)는 이 전투에서 파티가 다닌 범위로
+    let ar = null;
+    { const A = arenaOf(zone0 != null ? zone0 : ((sum.zone && sum.zone.name) || CURZ), (sum.bossCasts || []).map(c => c[1]).concat((sum.ec || []).map(c => c[1])));
+      if (A && all.length > 20) {
+        const pc = (f, p) => { const v = all.map(f).sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.max(0, Math.floor(v.length * p)))]; };
+        const x0 = pc(q => q[1], 0.01), x1 = pc(q => q[1], 0.99), y0 = pc(q => q[2], 0.01), y1 = pc(q => q[2], 0.99);
+        let rx = (x0 + x1) / 2, ry = (y0 + y1) / 2; const C = [[0, 0], [100, 100]].find(q => Math.hypot(q[0] - rx, q[1] - ry) < 4); if (C) { rx = C[0]; ry = C[1]; } // 네모 판은 한쪽 끝까지 쓰는 일이 많아 가까울 때만 정가운데로
+        let hw = Math.max(x1 - rx, rx - x0) + 1.5, hh = Math.max(y1 - ry, ry - y0) + 1.5;
+        hw = Math.max(10, Math.min(50, hw)); hh = Math.max(10, Math.min(50, hh));
+        const a = A.w / A.h, k = (hw / hh) / a; if ((k > 0.92 && k < 1.087) || k < 0.75 || k > 1.33) { if (k < 1) hw = hh * a; else hh = hw / a; } // 많이 다르면(사람이 적거나 짧은 판이라 판을 다 안 씀) 카드 비율로 넓힘 // 카드 비율과 거의 같을 때만 맞춤(넓히기만) — 카드는 도식이라 실제 판 비율과 조금 다름(리바이어선 갑판 64:96 ↔ 실제 약 28:39)
+        cx = rx; cy = ry; R = Math.min(Math.hypot(hw, hh), Math.max(hw, hh, 100 * Math.max(hw / A.w, hh / A.h))); // R: 노트 좌표(반지름 100)·화면 맞춤용
+        ar = { k: 'rect', hw, hh, cw: A.w, ch: A.h, hall: !!A.hall }; } }
     // 역할 칸: T1 T2 H1 H2 D1~D4 (직업 순서대로)
     const used = { T: 0, H: 0, D: 0 }, SL = { T: ['T1', 'T2'], H: ['H1', 'H2'], D: ['D1', 'D2', 'D3', 'D4'] };
     // 공대에서 정한 자리표가 있으면 그대로 (공격대 머리 「⇄ 자리 정하기」) · 없는 사람은 남은 칸을 직업 순서대로
@@ -383,7 +411,7 @@
       const ev = {}; (sum.ec || []).concat(sum.er || []).forEach(c => { const id = String(c[2]); if (!ids.has(id)) return; const m = M.find(x => x[0].test(c[1] || '')); if (m) (ev[id] = ev[id] || []).push([c[0], m[1]]); });
       const o = {}; Object.keys(ev).forEach(id => { const L = ev[id].sort((a, b) => a[0] - b[0]), seg = [[-1e12, L[0][1]]]; for (let i = 1; i < L.length; i++) if (L[i][1] !== L[i - 1][1]) seg.push([(L[i - 1][0] + L[i][0]) / 2, L[i][1]]); o[id] = seg; });
       return Object.keys(o).length ? o : null; })();
-    return { pud, gcl, gc, agg, aggX, agMainNm, land, pos, PL, EN, boss, cx, cy, R, frag, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: (sum.mk || []).map(q => { const id = String(q[1]), T0 = q[0]; let hit = null; // 징의 뜻 = 그 사람에게 몇 초 안에 날아오는 기술
+    return { pud, gcl, gc, agg, aggX, agMainNm, land, pos, PL, EN, boss, cx, cy, R, ar, frag, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: (sum.mk || []).map(q => { const id = String(q[1]), T0 = q[0]; let hit = null; // 징의 뜻 = 그 사람에게 몇 초 안에 날아오는 기술
       for (const c of ecS) { if (c[0] < T0 - 500) continue; if (c[0] > T0 + 9000) break; if (String(c[7] || '') === id && c[3]) { hit = { t: c[0] + c[3], n: c[1] }; break; } }
       const mkSet = new Set((sum.mk || []).filter(o => Math.abs(o[0] - T0) < 1500).map(o => String(o[1])));
       // 징 안 받은 사람도 같이 맞은 기술(전체 공격·장판)은 징의 뜻이 아님
@@ -448,7 +476,7 @@
     opt = opt || {};
     if (!cssOn) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); cssOn = true; }
     CURZ = opt.zone || (sum.zone && sum.zone.name) || ''; DON.clear();
-    const D = prep(sum);
+    const D = prep(sum, CURZ);
     if (!D) { el.innerHTML = '<p class="empty">이 기록에는 위치 정보가 없어서 리플레이를 못 함. 위치 기록을 시작한 뒤(ACT 실시간) 한 전투부터 볼 수 있음.</p>'; return () => {}; }
     // 사망 원인(분석 결과가 있으면)
     const CZ = opt.causes || [];
@@ -531,7 +559,7 @@
       if (!window.JamReplay3D) { alert('3D 보기를 불러오지 못함. 새로고침(Ctrl+F5) 후 다시 해 주세요.'); return; }
       const d = document.createElement('div'); d.className = 'v3d'; el.querySelector('.stage').appendChild(d);
       b3.setAttribute('aria-pressed', 'true'); s2.setAttribute('aria-pressed', 'false');
-      window.JamReplay3D.mount(d, { R: D.R, cx: D.cx, cy: D.cy, light, boss: String((D.boss && D.boss.name) || ''), zone: String(opt.zone || ''), tip: hover3, players: D.PL.map(p => ({ id: String(p.id), name: String(p.name || '').replace(/'$/, ''), role: p._role, slot: p._slot || '', me: !!p.me })) }).then(h => { if (!d.isConnected) { h.dispose(); return; } v3 = h; draw(true); }).catch(e => { d.innerHTML = '<p style="color:#fff;padding:20px">3D 불러오기 실패: ' + esc(e.message || e) + '</p>'; });
+      window.JamReplay3D.mount(d, { R: D.R, ar: D.ar, cx: D.cx, cy: D.cy, light, boss: String((D.boss && D.boss.name) || ''), zone: String(opt.zone || ''), tip: hover3, players: D.PL.map(p => ({ id: String(p.id), name: String(p.name || '').replace(/'$/, ''), role: p._role, slot: p._slot || '', me: !!p.me })) }).then(h => { if (!d.isConnected) { h.dispose(); return; } v3 = h; draw(true); }).catch(e => { d.innerHTML = '<p style="color:#fff;padding:20px">3D 불러오기 실패: ' + esc(e.message || e) + '</p>'; });
     });
     const isFs = () => jrp.classList.contains('fsm');
     // 전체보기: 왼쪽은 판만 크게, 나머지(보스 체력·조작·시간바·사망 바로 가기)는 오른쪽 목록 쪽으로 옮김
@@ -809,10 +837,17 @@
       const th = TH(); ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, w);
       const [ox, oy] = toS(D.cx, D.cy), rr = D.R * KK(), rc = Math.min(rr, w / 2 / 1.08);
       const gr = ctx.createRadialGradient(ox, oy, rr * .1, ox, oy, rr); gr.addColorStop(0, th.a0); gr.addColorStop(1, th.a1);
+      if (D.ar) { // 네모난 판: 같은 색·테두리, 격자는 25/50/75% 네모 + 십자, 방위는 네모 가장자리 안쪽
+        const k0 = KK(), hx = D.ar.hw * k0, hy = D.ar.hh * k0, cxs = Math.min(hx, w / 2 / 1.04), cys = Math.min(hy, w / 2 / 1.04);
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.rect(ox - hx, oy - hy, hx * 2, hy * 2); ctx.fill();
+        ctx.strokeStyle = th.ring; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.strokeStyle = th.grid; ctx.lineWidth = 1; ctx.beginPath(); [0.25, 0.5, 0.75].forEach(f => ctx.rect(ox - hx * f, oy - hy * f, hx * f * 2, hy * f * 2)); ctx.moveTo(ox - hx, oy); ctx.lineTo(ox + hx, oy); ctx.moveTo(ox, oy - hy); ctx.lineTo(ox, oy + hy); ctx.stroke();
+        [['북', 0, -1], ['동', 1, 0], ['남', 0, 1], ['서', -1, 0]].forEach(([s, dx, dy]) => outlined(s, ox + dx * (cxs - 16 * uu), oy + dy * (cys - 16 * uu) + 5 * uu, 14 * uu, s === '북' ? (light ? '#b07800' : '#ffd23f') : th.cmp, 800, light ? 'rgba(255,255,255,.95)' : null));
+      } else {
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(ox, oy, rr, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = th.ring; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.strokeStyle = th.grid; ctx.lineWidth = 1; ctx.beginPath(); [0.25, 0.5, 0.75].forEach(f => { ctx.moveTo(ox + rr * f, oy); ctx.arc(ox, oy, rr * f, 0, Math.PI * 2); }); ctx.moveTo(ox - rr, oy); ctx.lineTo(ox + rr, oy); ctx.moveTo(ox, oy - rr); ctx.lineTo(ox, oy + rr); ctx.stroke();
-      [['북', 0, -1], ['동', 1, 0], ['남', 0, 1], ['서', -1, 0]].forEach(([s, dx, dy]) => outlined(s, ox + dx * (rc - 16 * uu), oy + dy * (rc - 16 * uu) + 5 * uu, 14 * uu, s === '북' ? (light ? '#b07800' : '#ffd23f') : th.cmp, 800, light ? 'rgba(255,255,255,.95)' : null));
+      [['북', 0, -1], ['동', 1, 0], ['남', 0, 1], ['서', -1, 0]].forEach(([s, dx, dy]) => outlined(s, ox + dx * (rc - 16 * uu), oy + dy * (rc - 16 * uu) + 5 * uu, 14 * uu, s === '북' ? (light ? '#b07800' : '#ffd23f') : th.cmp, 800, light ? 'rgba(255,255,255,.95)' : null)); }
       // 대지 붕괴: 무너진 가장자리(낭떠러지) · 무너지는 순간 조각이 떨어짐 · 시전 중엔 범위 예고
       { const k = KK(); let rNow = D.R; SC.gc = null;
         D.gc.forEach(g => { if (t >= g.t) rNow = g.r; });
@@ -1169,5 +1204,5 @@
       s2.addEventListener('click', show); setTimeout(() => { if (el.isConnected && !v3) b3.click(); let k = 0; const w = setInterval(() => { if (++k > 40 || !el.isConnected || el.querySelector('.v3d canvas')) { clearInterval(w); setTimeout(show, 150); } }, 100); }, 0); }
     return () => { cancelAnimationFrame(raf); ro.disconnect(); if (v3) { v3.dispose(); v3 = null; } off(); };
   }
-  window.JamReplay = { mount, prep, ghost: ghostOf, _probe: { farHit: (n, r) => farHit(n, r), shapeOf, fanW, at, geoLoad, geoHas: x => (typeof x === 'number' ? x : parseInt(x, 16)) in GEO, zone: z => { CURZ = z || ''; DON.clear(); } } }; // _probe: 로컬 다시보기 채점 도구(tools/replay-audit.js)용
+  window.JamReplay = { mount, prep, ghost: ghostOf, _probe: { arena: arenaOf, farHit: (n, r) => farHit(n, r), shapeOf, fanW, at, geoLoad, geoHas: x => (typeof x === 'number' ? x : parseInt(x, 16)) in GEO, zone: z => { CURZ = z || ''; DON.clear(); } } }; // _probe: 로컬 다시보기 채점 도구(tools/replay-audit.js)용
 })();

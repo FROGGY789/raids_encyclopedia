@@ -51,7 +51,7 @@
   async function mount(el, o) {
     const { T, OC } = await load();
     if (!cssOn) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); cssOn = true; }
-    const R = o.R, cx = o.cx, cy = o.cy, P3 = (x, y, h) => new T.Vector3(x - cx, h || 0, y - cy);
+    const R = o.R, AR = o.ar && o.ar.k === 'rect' ? o.ar : null, HW = AR ? AR.hw : R, HH = AR ? AR.hh : R, cx = o.cx, cy = o.cy, P3 = (x, y, h) => new T.Vector3(x - cx, h || 0, y - cy);
     const root = document.createElement('div'); root.className = 'r3'; el.appendChild(root);
     const renderer = new T.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
@@ -66,7 +66,7 @@
     // 시점: 판 전체(+방위 글자)가 화면 비율에 맞게 꼭 들어오도록 거리를 계산
     let curView = 'free', moved = false, fitR = R, fitT = R;
     const view = v => { curView = v; moved = false; ctl.target.set(0, 0, 0);
-      const asp = Math.max(0.3, cam.aspect || 1), half = Math.tan(cam.fov * Math.PI / 360), need = (fitR + 3) / half / Math.min(1, asp);
+      const asp = Math.max(0.3, cam.aspect || 1), half = Math.tan(cam.fov * Math.PI / 360), need = AR ? Math.max((HH * fitR / R + 3) / half, (HW * fitR / R + 3) / half / asp) : (fitR + 3) / half / Math.min(1, asp);
       const dir = v === 'top' ? [0, 1, 0.0001] : v === 'low' ? [0, 0.28, 1] : [0, 0.78, 0.82], L = Math.hypot(...dir), k = v === 'top' ? need : need * (v === 'low' ? 0.95 : 1.05);
       cam.position.set(dir[0] / L * k, dir[1] / L * k, dir[2] / L * k); cam.lookAt(0, 0, 0); };
     ctl.addEventListener('start', () => { moved = true; });
@@ -83,12 +83,18 @@
       const g = x.createRadialGradient(m, m, 0, m, m, m); g.addColorStop(0, mix(lt ? .9 : .78, lt ? 0xffffff : 0x26232e)); g.addColorStop(.6, mix(lt ? .84 : .74, lt ? 0xf6f3ee : 0x221f2a)); g.addColorStop(1, mix(lt ? .7 : .66, lt ? 0xebe5dc : 0x1b1922)); x.fillStyle = g; x.fillRect(0, 0, N, N);
       const tx = new T.CanvasTexture(c); if (T.SRGBColorSpace) tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; return tx; };
     const floorSide = new T.MeshStandardMaterial({ roughness: 0.9 }), floorTop = new T.MeshStandardMaterial({ roughness: 0.92 });
-    const floor = new T.Mesh(new T.CylinderGeometry(R, R * 0.97, 7, 128, 1), [floorSide, floorTop, floorSide]);
+    // 네모난 판(공략 카드 arena:'rect'): 같은 재질의 네모 석판 + 네모 테두리·빛 + 네모 격자
+    const rectSh = (w, h) => { const s = new T.Shape(); s.moveTo(-w, -h); s.lineTo(w, -h); s.lineTo(w, h); s.lineTo(-w, h); s.closePath(); return s; };
+    const floor = AR ? new T.Mesh(new T.BoxGeometry(HW * 2, 7, HH * 2), [floorSide, floorSide, floorTop, floorSide, floorSide, floorSide]) : new T.Mesh(new T.CylinderGeometry(R, R * 0.97, 7, 128, 1), [floorSide, floorTop, floorSide]);
     floor.position.y = -3.5; floor.receiveShadow = true; scene.add(floor);
-    const rim = new T.Mesh(new T.TorusGeometry(R, 0.32, 10, 160).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.55 })); rim.position.y = 0.02; scene.add(rim);
-    const glow = new T.Mesh(new T.RingGeometry(R + 0.3, R + 2.6, 128).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.22 })); glow.position.y = -0.05; scene.add(glow);
-    { const pts = []; [0.25, 0.5, 0.75].forEach(f => { for (let i = 0; i < 96; i++) { const a1 = i / 96 * Math.PI * 2, a2 = (i + 1) / 96 * Math.PI * 2; pts.push(new T.Vector3(Math.cos(a1) * R * f, 0.012, Math.sin(a1) * R * f), new T.Vector3(Math.cos(a2) * R * f, 0.012, Math.sin(a2) * R * f)); } });
-      pts.push(new T.Vector3(-R, 0.012, 0), new T.Vector3(R, 0.012, 0), new T.Vector3(0, 0.012, -R), new T.Vector3(0, 0.012, R));
+    const rimMat = new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.55 });
+    const rim = AR ? (() => { const g = new T.Group(), t = 0.64; [[0, -HH, HW * 2 + t, t], [0, HH, HW * 2 + t, t], [-HW, 0, t, HH * 2 + t], [HW, 0, t, HH * 2 + t]].forEach(([x, z, w, d]) => { const m = new T.Mesh(new T.BoxGeometry(w, t, d), rimMat); m.position.set(x, 0, z); g.add(m); }); g.material = rimMat; return g; })() : new T.Mesh(new T.TorusGeometry(R, 0.32, 10, 160).rotateX(Math.PI / 2), rimMat); rim.position.y = 0.02; scene.add(rim);
+    const glowG = AR ? (() => { const s = rectSh(HW + 2.6, HH + 2.6); s.holes.push(rectSh(HW + 0.3, HH + 0.3)); return new T.ShapeGeometry(s).rotateX(Math.PI / 2); })() : new T.RingGeometry(R + 0.3, R + 2.6, 128).rotateX(-Math.PI / 2);
+    const glow = new T.Mesh(glowG, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.22, side: AR ? T.DoubleSide : T.FrontSide })); glow.position.y = -0.05; scene.add(glow);
+    { const pts = [], V = (x, z) => new T.Vector3(x, 0.012, z);
+      if (AR) [0.25, 0.5, 0.75].forEach(f => { const a = HW * f, b = HH * f; pts.push(V(-a, -b), V(a, -b), V(a, -b), V(a, b), V(a, b), V(-a, b), V(-a, b), V(-a, -b)); });
+      else [0.25, 0.5, 0.75].forEach(f => { for (let i = 0; i < 96; i++) { const a1 = i / 96 * Math.PI * 2, a2 = (i + 1) / 96 * Math.PI * 2; pts.push(new T.Vector3(Math.cos(a1) * R * f, 0.012, Math.sin(a1) * R * f), new T.Vector3(Math.cos(a2) * R * f, 0.012, Math.sin(a2) * R * f)); } });
+      pts.push(new T.Vector3(-HW, 0.012, 0), new T.Vector3(HW, 0.012, 0), new T.Vector3(0, 0.012, -HH), new T.Vector3(0, 0.012, HH));
       var gridL = new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ transparent: true })); scene.add(gridL); }
     // 배경·판 색: 2D 와 같은 테마(하얀 배경 / 어두운 배경)
     let lightOn = !!o.light, RW = 1, RH = 1;
@@ -100,7 +106,7 @@
     // 글자(화면에 띄우는 이름표): 매 화면마다 3D 위치를 화면 좌표로 바꿔서 옮김
     const LBL = new Map(); let lblList = [];
     const label = (key, pos, cls, html, g) => lblList.push({ key, pos, cls, html, g });
-    const fixedLbl = [['북', 0, -1, '#ffd23f'], ['동', 1, 0, '#e6e2f5'], ['남', 0, 1, '#e6e2f5'], ['서', -1, 0, '#e6e2f5']].map(([s, dx, dz, c]) => ({ key: 'cp' + s, pos: new T.Vector3(dx * (R + 1.8), 0.1, dz * (R + 1.8)), cls: 'cp', html: `<span style="color:${c}">${s}</span>` }));
+    const fixedLbl = [['북', 0, -1, '#ffd23f'], ['동', 1, 0, '#e6e2f5'], ['남', 0, 1, '#e6e2f5'], ['서', -1, 0, '#e6e2f5']].map(([s, dx, dz, c]) => ({ key: 'cp' + s, pos: new T.Vector3(dx * (HW + 1.8), 0.1, dz * (HH + 1.8)), cls: 'cp', html: `<span style="color:${c}">${s}</span>` }));
     theme(lightOn);
     const v = new T.Vector3();
     // 이름판 겹침 풀기: 화면에서 아래(가까운) 사람부터 자리를 잡고, 겹치면 위로 한 칸씩 올림
@@ -123,7 +129,7 @@
       m2.set(mx / r.width * 2 - 1, -(my / r.height) * 2 + 1); rc3.setFromCamera(m2, cam);
       const objs = []; PL.forEach(g => { if (g.visible) objs.push(g); }); EN.forEach(g => { if (g.visible) objs.push(g); });
       let pick = null; const hit = rc3.intersectObjects(objs, true).find(h => h.object.visible && !(h.object.isSprite)); if (hit) { let q = hit.object; while (q && !q.userData.pick) q = q.parent; pick = q && q.userData.pick; }
-      let gx = null, gy = null; if (rc3.ray.intersectPlane(gPlane, gHit) && Math.hypot(gHit.x, gHit.z) <= R + 1) { gx = gHit.x + cx; gy = gHit.z + cy; }
+      let gx = null, gy = null; if (rc3.ray.intersectPlane(gPlane, gHit) && (AR ? Math.abs(gHit.x) <= HW + 1 && Math.abs(gHit.z) <= HH + 1 : Math.hypot(gHit.x, gHit.z) <= R + 1)) { gx = gHit.x + cx; gy = gHit.z + cy; }
       o.tip(gx, gy, pick, mx, my, r.width, r.height); });
     renderer.domElement.addEventListener('mouseleave', () => { if (o.tip) o.tip(null, null, null, 0, 0, 1, 1); });
     function placeLabels() {
