@@ -735,11 +735,11 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   const LOCKCAM = false;     // 시점 고정: 회전·이동 막음 (확대/축소는 됨)
   const dirty = () => JSON.stringify(EDITS) !== JSON.stringify(SAVED);
 
-  function go(delta, autoplay) {
+  function go(delta, autoplay, atEnd) {
     const list = allCards(CUR), i = list.indexOf(CUR);
     if (i < 0 || !list[i + delta]) return false;
     if (autoplay && CONT && CONT_PHASE) { const m = metaOf(list[i + delta]); if (!m || m.ph.id !== CONT_PHASE) return false; }
-    open(list[i + delta], { autoplay, keepCam: true, oneStep: !!OPTS.oneStepNext });
+    open(list[i + delta], { autoplay, keepCam: true, oneStep: !!OPTS.oneStepNext, atEnd: !!atEnd });
     return true;
   }
 
@@ -791,7 +791,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     loadEl.style.display = 'none';
     teardown();
     bar.innerHTML = '';
-    R = build(L, items, pal, { meta, autoplay: !!opts.autoplay });
+    R = build(L, items, pal, { meta, autoplay: !!opts.autoplay, atEnd: !!opts.atEnd });
   }
   // 문장에서 가리키는 필드 마커(A~D, 1~4) 뽑기: "바닥징 A", "A = 서쪽", "숫자징 1·2", "B(동)". 1명·공격1·D3·A조 같은 건 제외
   let GLOW = new Set();
@@ -856,7 +856,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   }
 
   /* ---------- 장면 만들기 ---------- */
-  function build({ T, OrbitControls }, items, pal, { meta, autoplay }) {
+  function build({ T, OrbitControls }, items, pal, { meta, autoplay, atEnd }) {
     GLOW = new Set();
     const W = () => stage.clientWidth || 800, H = () => stage.clientHeight || 600;
     if (!RENDERER) {
@@ -3569,7 +3569,8 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 
     /* --- 처음 상태 --- */
     applyFocus();
-    if (autoplay) { playing = false; startStep(0); renderStep(0, 0); } // 첫 장면만 보여주고 멈춤 (▶ · → 로 다음 장면) // oneStep: 키보드로 넘어온 경우 첫 단계(말이 이어서 걸어옴)만 재생하고 멈춤
+    if (atEnd && LAST > 0) { cur = LAST; renderStep(LAST, 1); progEl.style.width = '100%'; syncUI(); } // 키보드 ← 로 앞 기믹에 돌아오면 그 기믹의 마지막 장면부터
+    else if (autoplay) { playing = false; startStep(0); renderStep(0, 0); } // 첫 장면만 보여주고 멈춤 (▶ · → 로 다음 장면) // oneStep: 키보드로 넘어온 경우 첫 단계(말이 이어서 걸어옴)만 재생하고 멈춤
     else { renderStep(0, 1); progEl.style.width = (1 / STEPS.length * 100) + '%'; syncUI(); }
     renderCast(0, 0, false);
     showSel();
@@ -3893,7 +3894,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
           const ok = go(1, true); OPTS.oneStepNext = false; if (!ok) CARRY = null;
         } else {
           if (cur > 0) { if (anim && !anim.rev) renderStep(cur, 1); pickLine = -1; anim = { i: cur, s: performance.now(), el: 0, rev: true }; cur -= 1; renderCast(0, 0, false); syncUI(); return; }
-          go(-1, false);
+          go(-1, false, true);
         }
       },
       syncLines,
