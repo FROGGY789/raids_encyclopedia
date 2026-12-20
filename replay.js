@@ -162,7 +162,7 @@
 .jrp.fsm .ctl{position:absolute;z-index:8;left:20px;right:20px;bottom:16px;margin:0!important;border-radius:18px;transition:opacity .3s}
 .jrp.ctlh:not(.fsm)>div{position:relative;overflow:hidden;border-radius:18px}
 .jrp.ctlh:not(.fsm) .ctl{position:absolute;z-index:8;left:12px;right:12px;bottom:10px;margin:0!important;border-radius:16px;transform:translateY(calc(100% + 14px));opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
-.jrp.ctlh.ctlon:not(.fsm) .ctl{transform:none;opacity:1}
+.jrp.ctlh.ctlon:not(.fsm) .ctl{transform:none;opacity:1}.jrp.ctlh:not(.fsm) .ctl{background:rgba(22,20,30,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px -18px rgba(0,0,0,.7);color:#f3f1fa;--ln2:rgba(255,255,255,.14);--sub:#b9b4cc;--ink:#f3f1fa}.jrp.ctlh:not(.fsm) .ctl .pp{background:#f3f1fa;color:#16151a}.jrp.lt.ctlh:not(.fsm) .ctl .pp{background:#16151a;color:#fff}.jrp.lt.ctlh:not(.fsm) .ctl{background:rgba(255,255,255,.9);border-color:rgba(0,0,0,.08);color:#16151a;--ln2:#e4e1ea;--sub:#6f6c78;--ink:#16151a}
 .jrp.ctlh.fsm .ctl{transform:translateY(calc(100% + 24px));opacity:0!important;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}.jrp.ctlh.fsm.ctlon .ctl{transform:none;opacity:1!important} /* 전체 화면도: 마우스를 아래로 가져갈 때만 재생바가 스르륵 올라옴 */
 .jrp.ctlh .dban{transition:bottom .35s cubic-bezier(.2,.8,.2,1),opacity .2s}.jrp.ctlh.ctlon:not(.fsm) .dban{bottom:calc(var(--ctlh,110px) + 20px)}
 .jrp.ctlh:not(.fsm)>div::after{content:"";position:absolute;z-index:7;left:50%;bottom:7px;width:46px;height:4px;border-radius:2px;background:rgba(255,255,255,.45);box-shadow:0 0 0 1px rgba(0,0,0,.12);transform:translateX(-50%);pointer-events:none;transition:opacity .25s}
@@ -459,7 +459,7 @@
     // 타임라인: 보스 기술을 종류별 줄로 (막대 길이 = 시전 시간)
     const TLC = (() => { const out = []; if (D.ec.length) { for (const c of D.ec) { const o = out.find(x => x.n === c[1] && c[0] - x.s < 1500); if (o) continue; out.push({ n: c[1], s: c[0], d: c[3] || 1200 }); } } else D.casts.forEach(c => out.push({ n: c.n, s: c.t, d: c.e ? Math.max(600, c.e - c.t) : 1200 })); return out; })();
     const TLN = (() => { const cnt = new Map(); TLC.forEach(c => cnt.set(c.n, (cnt.get(c.n) || 0) + 1)); let ns = [...cnt.keys()]; if (ns.length > 7) { const keep = new Set([...cnt].sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0])); TLC.forEach(c => { if (!keep.has(c.n)) c.g = '기타'; }); ns = ns.filter(n => keep.has(n)).concat(['기타']); } return ns; })();
-    let tlOpen = (() => { try { return localStorage.getItem('jamkeon.rp.tl') === '1'; } catch (e) { return false; } })(); // 보스 기술 줄: 기본 접힘
+    let tlOpen = false; // 보스 기술 줄: 열 때마다 접힌 채로 시작 (펼치기를 눌러야 보임)
     const TLCOL = ['#ff8a3d', '#e5484d', '#f5b041', '#9b8cff', '#ff5fa2', '#3fb8e8', '#5cc98a', '#a3a0b5'];
     const pct = v => (v / D.dur * 100).toFixed(3) + '%';
     const dGroups = []; D.deaths.forEach(d => { const g = dGroups.find(g2 => Math.abs(g2.t - d.t) < 2500); if (g) g.a.push(d); else dGroups.push({ t: d.t, a: [d] }); });
