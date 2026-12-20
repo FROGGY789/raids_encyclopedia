@@ -19,7 +19,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -102,6 +102,10 @@ export const PERMS = [
   { k: 'gear.calc', p: 'gear', t: '계산표 편집 (내 장비 넣기)', d: ['w', 'w', 'w'] },
   { k: 'gear.bis', p: 'gear', t: 'BiS 주소로 불러오기', d: ['w', 'w', 'w'] },
   { k: 'gear.save', p: 'gear', t: '내 장비 계정에 저장', d: ['w', 'w', 'w'] },
+  // 숙제 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 고른 숙제·체크는 prefs.hp · prefs.hd (본인 것만 · /api/me 에는 안 실음)
+  { k: 'hw', g: 1, t: '숙제' },
+  { k: 'hw.view', p: 'hw', t: '숙제 보기 (이 브라우저에 체크)', d: ['v', 'v', 'v'] },
+  { k: 'hw.sync', p: 'hw', t: '고른 숙제 · 체크 계정에 저장', d: ['w', 'w', 'w'] },
 
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
@@ -524,6 +528,24 @@ const routes = {
     p.ach = j.d; p.achf = j.f || ''; p.acht = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.acht };
+  },
+  /* 숙제 (본인 것만 · 권한 hw.sync = 쓰기) — p: 고른 숙제 id 쉼표 · d: 'id:분:횟수' 쉼표 (분 = 2020년부터 지난 분, 36진수 · 횟수 36진수) · t: 저장한 때 */
+  'GET /api/hw': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['hw.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {});
+    return { p: p.hp == null ? null : p.hp, d: p.hd || '', t: p.ht || 0 };
+  },
+  'PUT /api/hw': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env));
+    if (P['hw.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), p = parseJ(u.prefs, {});
+    const pOk = typeof j.p === 'string' && j.p.length <= 3000 && (j.p === '' || j.p.split(',').every(t => /^[a-z0-9_]{1,24}$/.test(t)));
+    const dOk = typeof j.d === 'string' && j.d.length <= 6000 && (j.d === '' || j.d.split(',').every(t => /^[a-z0-9_]{1,24}:[0-9a-z]{1,6}:[0-9a-z]{1,2}$/.test(t)));
+    if (!pOk || !dOk) throw new HttpError(400, 'bad_input', '숙제 기록 모양이 이상해요');
+    p.hp = j.p; p.hd = j.d; p.ht = Date.now();
+    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    return { t: p.ht };
   },
   /* 마물 사냥 A·B급 체크 (본인 것만 · 권한 mob.sync = 쓰기) — h: '마물번호:분' 36진수 쉼표 (분 = 2020년부터 지난 분) · t: 저장한 때 */
   'GET /api/mob': async (env, req) => {
