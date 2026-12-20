@@ -42,15 +42,19 @@
 
   /* ---------- 초기화 시각 (한국 시간) ---------- */
   // 지금 기준 마지막 초기화 시각(ms) · 다음 초기화 시각(ms)
+  // 타이머형(k:'t' · 집사 수행 임무 · 지도 채집): 체크한 때부터 hr 시간 동안만 완료로 침
+  const KD = t => D.R[t.r].k === 'w' ? 'w' : 'd';
   function lastReset(rk, now) {
     const R = D.R[rk]; if (!R) return 0;
+    if (R.k === 't') return now - R.hr * 3600e3;
     const k = new Date(now + KST); // 한국 시간을 UTC 칸에 넣어 계산
     let t = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), R.h, R.m || 0) - KST;
     if (R.k === 'w') { const dow = new Date(t + KST).getUTCDay(); t -= ((dow - R.dow + 7) % 7) * 864e5; if (t > now) t -= 7 * 864e5; }
     else if (t > now) t -= 864e5;
     return t;
   }
-  const nextReset = (rk, now) => lastReset(rk, now) + (D.R[rk] && D.R[rk].k === 'w' ? 7 : 1) * 864e5;
+  const nextReset = (rk, now) => { const R = D.R[rk]; if (R && R.k === 't') { const ts = D.T.filter(t => t.r === rk && valid(t.id)).map(t => EP + S.d[t.id][0] * 60e3 + R.hr * 3600e3); return ts.length ? Math.min(...ts) : now + R.hr * 3600e3; } return lastReset(rk, now) + (R && R.k === 'w' ? 7 : 1) * 864e5; };
+  const tLeft = (t, now) => { const R = D.R[t.r]; return R && R.k === 't' && valid(t.id) ? EP + S.d[t.id][0] * 60e3 + R.hr * 3600e3 - now : 0; };
   const valid = id => { const t = D && D.T.find(x => x.id === id), v = S.d[id]; return !!(t && v && EP + v[0] * 60e3 >= lastReset(t.r, Date.now())); };
   const doneN = t => valid(t.id) ? S.d[t.id][1] || 1 : 0;
   const isDone = t => doneN(t) >= (t.cnt || 1);
@@ -58,7 +62,7 @@
     const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
     if (d) return `${d}일 ${h}시간`; if (h) return `${h}시간 ${m}분`; return `${m}분 ${String(x).padStart(2, '0')}초`;
   }
-  const hhmm = R => `${R.k === 'w' ? '일월화수목금토'[R.dow] + '요일 ' : '매일 '}${R.h < 12 ? '오전' : '오후'} ${R.h % 12 || 12}시${R.m ? ' ' + R.m + '분' : ''}`;
+  const hhmm = R => R.k === 't' ? `한 뒤 ${R.hr}시간마다` : `${R.k === 'w' ? '일월화수목금토'[R.dow] + '요일 ' : '매일 '}${R.h < 12 ? '오전' : '오후'} ${R.h % 12 || 12}시${R.m ? ' ' + R.m + '분' : ''}`;
 
   /* ---------- 그리기 ---------- */
   const mine = () => D.T.filter(t => S.p && S.p.includes(t.id));
@@ -70,7 +74,7 @@
   function ring(p) { return `<span class="ring" style="--p:${(p * 100).toFixed(1)}%"><b>${Math.round(p * 100)}%</b></span>`; }
   function head() {
     const M = mine(), now = Date.now();
-    const dl = M.filter(t => D.R[t.r] && D.R[t.r].k === 'd'), wk = M.filter(t => D.R[t.r] && D.R[t.r].k === 'w');
+    const dl = M.filter(t => D.R[t.r] && KD(t) === 'd'), wk = M.filter(t => D.R[t.r] && D.R[t.r].k === 'w');
     const dd = dl.filter(isDone).length, wd = wk.filter(isDone).length, p = dl.length ? dd / dl.length : 0;
     return `<div class="hd"><div><h1>숙제</h1><p>내가 할 일일·주간 숙제만 골라 두고 체크해요. 초기화 시각이 지나면 체크가 저절로 풀려요.</p></div><span class="sv pl"></span></div>
       ${S.p && S.p.length ? `<div class="sum">${ring(p)}<div class="st"><b>오늘 숙제 ${dl.length}개 중 ${dd}개</b><span>이번 주 ${wk.length}개 중 ${wd}개</span></div></div>` : ''}
@@ -81,7 +85,7 @@
     return `<div class="it${dn ? ' d' : ''}${op ? ' op' : ''}" data-id="${esc(t.id)}">
       <button type="button" class="ck" data-ck="${esc(t.id)}" aria-pressed="${dn}" aria-label="${esc(t.n)} ${dn ? '완료 취소' : c > 1 ? '한 번 더' : '완료'}"><i></i></button>
       ${t.ic ? `<img class="ic" src="${ICO(t.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="ic"></span>'}
-      <button type="button" class="nm" data-op="${esc(t.id)}" aria-expanded="${op}"><b>${esc(t.n)}</b><small>${where(t) || esc(t.g || '')}</small></button>
+      <button type="button" class="nm" data-op="${esc(t.id)}" aria-expanded="${op}"><b>${esc(t.n)}</b><small>${tLeft(t, Date.now()) > 0 ? `<span class="tl" data-tl="${esc(t.id)}">⏳ ${left(tLeft(t, Date.now()))} 뒤 다시</span>` : where(t) || esc(t.g || '')}</small></button>
       ${c > 1 ? `<span class="pl cn${dn ? ' ok' : ''}">${n}/${c}</span>` : ''}
       <div class="mo"><div>${t.lv ? `<p><b>조건</b>${esc(t.lv)}</p>` : ''}${t.g ? `<p><b>보상</b>${esc(t.g)}</p>` : ''}${t.tip ? `<p><b>요령</b>${esc(t.tip)}</p>` : ''}${c > 1 && n ? `<p><button type="button" class="lnk" data-rs="${esc(t.id)}">체크 지우기</button></p>` : ''}</div></div></div>`;
   }
@@ -91,7 +95,7 @@
     const G = {}; for (const t of M) (G[t.r] = G[t.r] || []).push(t);
     const ks = Object.keys(G).sort((a, b) => nextReset(a, now) - nextReset(b, now));
     return `<div class="grid">${ks.map(rk => { const R = D.R[rk], L = G[rk], dn = L.filter(isDone).length;
-      return `<section class="card grp ${R.k === 'w' ? 'wk' : 'dl'}"><div class="gh"><span class="pl tg">${R.k === 'w' ? '주간' : '일일'}</span><b>${esc(R.t)}</b><small>${hhmm(R)}</small><span class="cd" data-rk="${esc(rk)}">${left(nextReset(rk, now) - now)}</span></div>
+      return `<section class="card grp ${R.k === 'w' ? 'wk' : 'dl'}"><div class="gh"><span class="pl tg">${R.k === 'w' ? '주간' : '일일'}</span><b>${esc(R.t)}</b><small>${hhmm(R)}</small>${R.k === 't' ? `<span class="cd tm">${L.length - dn ? `지금 ${L.length - dn}개 할 수 있어요` : `${left(nextReset(rk, now) - now)} 뒤`}</span>` : `<span class="cd" data-rk="${esc(rk)}">${left(nextReset(rk, now) - now)}</span>`}</div>
         <div class="gp"><i style="width:${L.length ? dn / L.length * 100 : 0}%"></i></div>${L.map(row).join('')}</section>`; }).join('')}</div>`;
   }
   // 분류 색 (퀘스트판 카드 띠 · 넣은 카드 테두리 · 버튼)
@@ -108,8 +112,8 @@
       <button type="button" class="put" data-pk="${esc(t.id)}" aria-pressed="${on}">${on ? '✓ 내 숙제에 넣음' : '+ 내 숙제에 넣기'}</button></div>`;
   }
   function pickView() {
-    const sel = new Set(pick), L = D.T.filter(t => D.R[t.r] && D.R[t.r].k === pk);
-    const nD = D.T.filter(t => D.R[t.r] && D.R[t.r].k === 'd'), nW = D.T.filter(t => D.R[t.r] && D.R[t.r].k === 'w');
+    const sel = new Set(pick), L = D.T.filter(t => D.R[t.r] && KD(t) === pk);
+    const nD = D.T.filter(t => D.R[t.r] && KD(t) === 'd'), nW = D.T.filter(t => D.R[t.r] && D.R[t.r].k === 'w');
     const cnt = A => A.filter(t => sel.has(t.id)).length;
     const cats = D.C.filter(c => L.some(t => t.c === c[0]));
     return `<div class="pk"><div class="pkh"><div><b>내 숙제 고르기</b><p>카드마다 하는 곳 · 보상 · 요령이 있어요. 매일·매주 할 것만 「내 숙제에 넣기」를 눌러 주세요.</p></div>
@@ -130,6 +134,7 @@
   function tickCd() {
     if (!root || !D) return; const now = Date.now(); let reset = false;
     root.querySelectorAll('.cd[data-rk]').forEach(e => { const ms = nextReset(e.dataset.rk, now) - now; if (ms <= 1000) reset = true; e.textContent = left(ms); });
+    root.querySelectorAll('.tl[data-tl]').forEach(e => { const t = D.T.find(x => x.id === e.dataset.tl), ms = t ? tLeft(t, now) : 0; if (ms <= 0) reset = true; else e.textContent = `⏳ ${left(ms)} 뒤 다시`; });
     if (reset) setTimeout(draw, 1500);
   }
 
@@ -145,13 +150,13 @@
     if (b.dataset.pt) { pk = b.dataset.pt; draw(); return; }
     if (b.dataset.pk) { const id = b.dataset.pk, on = !pick.includes(id); pick = pick.filter(x => x !== id); if (on) pick.push(id);
       const card = b.closest('.cc'); card.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ 내 숙제에 넣음' : '+ 내 숙제에 넣기'; counts(); return; }
-    if (b.dataset.pa) { const a = b.dataset.pa, inTab = t => D.R[t.r] && D.R[t.r].k === pk;
+    if (b.dataset.pa) { const a = b.dataset.pa, inTab = t => D.R[t.r] && KD(t) === pk;
       if (a === 'def') pick = D.T.filter(t => t.def).map(t => t.id); else if (a === 'all') pick = [...new Set(pick.concat(D.T.filter(inTab).map(t => t.id)))]; else if (a === 'none') pick = pick.filter(id => { const t = D.T.find(x => x.id === id); return t && !inTab(t); });
       else if (a === 'ok') { S.p = D.T.filter(t => pick.includes(t.id)).map(t => t.id); pick = null; tab = 'mine'; save(); }
       draw(); }
   }
   function counts() {
-    const sel = new Set(pick), c = k => { const A = D.T.filter(t => D.R[t.r] && D.R[t.r].k === k); return [A.filter(t => sel.has(t.id)).length, A.length]; };
+    const sel = new Set(pick), c = k => { const A = D.T.filter(t => D.R[t.r] && KD(t) === k); return [A.filter(t => sel.has(t.id)).length, A.length]; };
     const d = c('d'), w = c('w'), tb = root.querySelectorAll('.seg.sub .c');
     if (tb[0]) tb[0].textContent = d[0] + '/' + d[1]; if (tb[1]) tb[1].textContent = w[0] + '/' + w[1];
     root.querySelectorAll('.pk .cat').forEach(ct => { const n = ct.querySelectorAll('.cc').length, on = ct.querySelectorAll('.cc.on').length, sm = ct.querySelector('.ch small'); if (sm) sm.textContent = on + '/' + n; });
@@ -185,7 +190,7 @@
 .jhw .grp{padding:12px 12px 6px}
 .jhw .gh{display:flex;align-items:center;gap:8px;padding:2px 4px 8px;white-space:nowrap;min-width:0}
 .jhw .gh b{font-size:15px}.jhw .gh small{color:var(--sub);font-size:12px;overflow:hidden;text-overflow:ellipsis}
-.jhw .gh .cd{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.jhw .gh .cd{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}.jhw .gh .cd.tm{font-size:12.5px}.jhw .tl{color:var(--dl);font-weight:700;font-variant-numeric:tabular-nums}
 .jhw .dl .tg{background:var(--dlb);color:var(--dl)}.jhw .dl .cd{color:var(--dl)}
 .jhw .wk .tg{background:var(--wkb);color:var(--wk)}.jhw .wk .cd{color:var(--wk)}
 .jhw .gp{height:4px;border-radius:2px;background:#ece9f4;margin:0 4px 6px;overflow:hidden}.jhw .gp i{display:block;height:100%;border-radius:2px;background:var(--ok);transition:width .5s cubic-bezier(.3,.7,.2,1)}
