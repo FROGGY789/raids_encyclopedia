@@ -684,7 +684,7 @@
       ${BN.length >= 2 ? `<div class="tr-boss" style="display:flex;flex-wrap:wrap;gap:4px;margin:0 2px 6px">${['', ...BN].map(b => `<button type="button" data-bs="${esc(b)}" style="border:1px solid ${b === bsel ? '#221d3d' : 'var(--line,#dddbe2)'};background:${b === bsel ? '#221d3d' : 'transparent'};color:${b === bsel ? '#fff' : 'inherit'};border-radius:999px;padding:3px 9px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b ? esc(b) : '모든 보스'}</button>`).join('')}</div>` : ''}
       ${window.JamReview && window.JamReview.compareAct && (!BN.length || bsel) && LIST.length >= 2 ? `<button type="button" class="tr-cmp" style="display:block;width:100%;margin:0 0 6px;border:0;border-radius:9px;padding:7px 8px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#2a6fd0;color:#fff;text-align:center">📊 ${bsel ? '이 보스 ' + LIST.length + '번 비교' : '트라이 비교'}</button>` : ''}
       ${LIST.map((x, k) => { const ri = RG.findIndex(g => g.includes(x)), pr = k ? RG.findIndex(g => g.includes(LIST[k - 1])) : -2, g = RG[ri];
-        return (ri >= 0 && ri !== pr ? `<div class="tr-rh" style="display:flex;align-items:center;gap:7px;margin:${k ? 12 : 2}px 0 5px;padding:6px 9px;border-radius:9px;background:#221d3d;font-size:12.5px;line-height:1;font-weight:900;color:#fff">🗓 ${ri + 1}릴<span style="font-weight:600;font-size:11px;color:#ffffffb3">${new Date(g[0].start).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short' })} · ${g.length}트</span></div>` : '') + `<button type="button" data-id="${esc(x.id)}" data-m="${esc(x.m)}" style="display:flex;gap:6px;align-items:center;width:100%;text-align:left;border:0;border-radius:9px;padding:5px 6px;margin:1px 0;font:inherit;font-size:12.5px;cursor:pointer;background:${hpBg(x)};${x.id === id ? 'outline:2px solid #2a6fd0;' : ''}color:var(--ink,#16151a)"><span style="min-width:30px;font-weight:800;${x.lab ? 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' : 'font-variant-numeric:tabular-nums'}">${x.lab ? esc(x.lab) : `<small style="font-size:10.5px;font-weight:700;color:var(--sub,#6f6c78)">#</small>${x.n}`}</span>${pct(x)}<span style="margin-left:auto;color:var(--sub,#6f6c78);font-size:11px">${x.dur ? mmss(x.dur) : ''}</span></button>`; }).join('')}
+        return (ri >= 0 && ri !== pr ? `<div class="tr-rh" style="display:flex;align-items:center;gap:7px;margin:${k ? 12 : 2}px 0 5px;padding:6px 9px;border-radius:9px;background:#221d3d;font-size:12.5px;line-height:1;font-weight:900;color:#fff">🗓 ${ri + 1}릴<span style="font-weight:600;font-size:11px;color:#ffffffb3">${new Date(g[0].start).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short' })} · ${g.length}트</span>${T.sq && D() ? `<button type="button" class="tr-rx" data-rx="${ri}" title="이 릴의 판을 공격대 기록에서 빼요 (조풀 등)" style="margin-left:auto;border:0;border-radius:999px;height:20px;line-height:20px;padding:1px 8px 0;font:inherit;font-size:11px;font-weight:800;cursor:pointer;background:#ffffff26;color:#fff;white-space:nowrap;display:inline-flex;align-items:center;box-sizing:border-box">빼기</button>` : ''}</div>` : '') + `<button type="button" data-id="${esc(x.id)}" data-m="${esc(x.m)}" style="display:flex;gap:6px;align-items:center;width:100%;text-align:left;border:0;border-radius:9px;padding:5px 6px;margin:1px 0;font:inherit;font-size:12.5px;cursor:pointer;background:${hpBg(x)};${x.id === id ? 'outline:2px solid #2a6fd0;' : ''}color:var(--ink,#16151a)"><span style="min-width:30px;font-weight:800;${x.lab ? 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' : 'font-variant-numeric:tabular-nums'}">${x.lab ? esc(x.lab) : `<small style="font-size:10.5px;font-weight:700;color:var(--sub,#6f6c78)">#</small>${x.n}`}</span>${pct(x)}<span style="margin-left:auto;color:var(--sub,#6f6c78);font-size:11px">${x.dur ? mmss(x.dur) : ''}</span></button>`; }).join('')}
       ${T.sq ? `<div style="border-top:1px solid var(--line,#dddbe2);margin-top:8px;padding:8px 4px 2px;display:grid;gap:3px;justify-items:start"><span style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#221d3d;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800">⭐ ${esc(T.sqGn || T.sqName || '공격대 기록')}</span>${T.sqDay ? `<span style="white-space:nowrap;font-size:11px;font-weight:700;color:var(--sub,#6f6c78);padding-left:2px">${esc(T.sqDay)} · ${esc(T.sqRange || '')}</span>` : ''}</div>` : ''}</div>
       <button type="button" class="tr-t" style="pointer-events:auto;border:1px solid var(--line,#dddbe2);border-left:0;background:var(--card,#fff);border-radius:0 10px 10px 0;padding:10px 5px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;writing-mode:vertical-rl;box-shadow:0 6px 18px -10px rgba(0,0,0,.35)">${open ? '◀ 접기' : '트라이 ▶'}</button>`;
     let isOpen = open;
@@ -693,6 +693,12 @@
     { const cb = w.querySelector('.tr-cmp'); if (cb) cb.addEventListener('click', () => { let CL = LIST; if (!T.list.some(x => x.lab)) { const ids = new Set(sortieOf(T.list, id).list.map(x => x.id)); CL = T.list.filter(x => ids.has(x.id)); } const P = CL.slice().sort((a, b) => a.start - b.start).map(x => ({ id: x.id, month: x.m, start: x.start, dur: x.dur, result: x.kill ? 'kill' : 'wipe', bossPct: x.pct, deaths: x.deaths })); w.remove(); if (window.JamReview.isOpen && !window.JamReview.isOpen()) window.JamReview.open('logs'); window.JamReview.compareAct(bsel ? `${T.zone} · ${bsel}` : T.zone, P, id ? { id, month: (T.list.find(x => x.id === id) || {}).m, who, all: 1 } : undefined); }); } // 보던 판에서 누르는 「트라이 비교」와 같은 화면(위 메뉴 포함)
     w.querySelectorAll('.tr-p button[data-id]').forEach(b => b.addEventListener('click', () => { if (b.dataset.id === id) return; lsSet(TR_KEY, false); /* 하나 고르면 칸은 접힘 */ backTo = back; openFight(b.dataset.id, b.dataset.m, who); }));
     w.querySelectorAll('.tr-boss [data-bs]').forEach(b => b.addEventListener('click', () => { T.bsel = b.dataset.bs; w.remove(); backTo = back; drawTries(id, who, 1); }));
+    w.querySelectorAll('.tr-rx').forEach(b => b.addEventListener('click', async ev => { ev.stopPropagation(); const g = RG[+b.dataset.rx]; if (!g || !g.length) return;
+      if (!confirm(`${+b.dataset.rx + 1}릴 (${g.length}트)을 공격대 기록에서 뺄까요?\n조풀처럼 공략 기록이 아닌 판에 써요. 자동 담기에서도 다시 안 담겨요.`)) return;
+      b.disabled = true; b.textContent = '빼는 중';
+      const gone = new Set(g.map(x => x.id)); await sqSave({ xid: [...gone] });
+      T.list = T.list.filter(x => !gone.has(x.id)); T.ril = null; w.remove(); backTo = back;
+      if (gone.has(id) && T.list.length) { const nx = T.list.slice().sort((a, c) => (c.start || 0) - (a.start || 0))[0]; openFight(nx.id, nx.m, who); } else if (T.list.length) drawTries(id, who, 1); }));
     w.querySelectorAll('.tr-ril [data-r]').forEach(b => b.addEventListener('click', () => { T.ril = +b.dataset.r; w.remove(); backTo = back; drawTries(id, who, 1); }));
     host.appendChild(w); place(false);
     const cur = w.querySelector('.tr-p button[style*="outline"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
@@ -788,8 +794,8 @@
   }
   // 이 파티 이름들과 가장 많이 겹치는 공대의 자리표 (3명 이상 겹칠 때만)
   function slotMap(names) { let best = null, bn = 2; (sqGroups || lsGet(SQG_KEY, []) || []).forEach(g => { if (!g || !g.sl) return; const n = (names || []).filter(x => g.sl[x]).length; if (n > bn) { bn = n; best = g.sl; } }); return best; }
-  function sqXGet() { if (!sqX) { const o = lsGet(SQX_KEY, null); sqX = { ck: (o && o.ck && typeof o.ck === 'object') ? o.ck : {}, mem: o && Array.isArray(o.mem) ? o.mem : null }; } return sqX; }
-  function sqXSet(j) { if (!j) return; sqX = { ck: (j.ck && typeof j.ck === 'object') ? j.ck : {}, mem: Array.isArray(j.mem) ? j.mem : null }; lsSet(SQX_KEY, sqX); }
+  function sqXGet() { if (!sqX) { const o = lsGet(SQX_KEY, null); sqX = { ck: (o && o.ck && typeof o.ck === 'object') ? o.ck : {}, mem: o && Array.isArray(o.mem) ? o.mem : null, xid: o && Array.isArray(o.xid) ? o.xid : [] }; } return sqX; }
+  function sqXSet(j) { if (!j) return; sqX = { ck: (j.ck && typeof j.ck === 'object') ? j.ck : {}, mem: Array.isArray(j.mem) ? j.mem : null, xid: Array.isArray(j.xid) ? j.xid : [] }; lsSet(SQX_KEY, sqX); }
   // 묶음 하나의 전투 id 들 — 여러 페이즈 판이면 앞 페이즈(extra: [{ id, m }])까지
   const sqIdsOf = e => ((e && e.ids) || []).flatMap(x => (x && x.id ? [x].concat(x.extra || []) : [])).filter(x => x && x.id);
   const mergeById = (a, b) => { const M = new Map(); (a || []).concat(b || []).forEach(x => { if (x && x.id) M.set(x.id, Object.assign({}, M.get(x.id), x)); }); return [...M.values()]; };
@@ -799,10 +805,12 @@
   function sqApply(base, ops) {
     let list = ((base && base.list) || []).map(e => Object.assign({}, e)), groups = ((base && base.groups) || []).map(g => Object.assign({}, g));
     const ck = Object.assign({}, (base && base.ck) || {}); let mem = base && Array.isArray(base.mem) ? base.mem.slice() : null;
+    const xid = new Set(((base && base.xid) || []).map(String)); // 공격대에서 뺀 판 (조풀 등) · 자동 담기에서도 다시 안 담음
     (ops || []).forEach(op => {
       // 숙제 체크: 칸마다 통째로 바꿈 (빈 칸은 지움) · 명단: 통째로 바꿈
       Object.entries(op.ck || {}).forEach(([k, v]) => { if (Array.isArray(v) && v.length) ck[k] = v.map(String).slice(0, 20); else delete ck[k]; });
       if (Array.isArray(op.mem)) mem = op.mem.map(String).slice(0, 40);
+      (op.xid || []).forEach(id => { if (typeof id === 'string' && /^act-\d{10,16}$/.test(id)) xid.add(id); });
       if (op.del && op.del.length) { const ks = new Set(op.del); list = list.filter(e => !ks.has(e.k)); }
       (op.add || []).forEach(a0 => {
         const a = Object.assign({}, a0); delete a.pend;
@@ -814,7 +822,8 @@
       if (op.delG && op.delG.length) { const gs = new Set(op.delG); groups = groups.filter(g => !gs.has(g.id)); list = list.map(e => (gs.has(e.g) ? Object.assign({}, e, { g: '' }) : e)); }
       (op.groups || []).forEach(g => { const i = groups.findIndex(x => x.id === g.id); if (i < 0) groups.push(Object.assign({}, g)); else groups[i] = Object.assign({}, groups[i], g); });
     });
-    return Object.assign({ v: 2, list, groups, ck }, mem ? { mem } : {});
+    if (xid.size) list = list.map(e => { const ids = (e.ids || []).filter(x => x && !xid.has(x.id)); return ids.length === (e.ids || []).length ? e : Object.assign({}, e, { ids }); }).filter(e => (e.ids || []).length);
+    return Object.assign({ v: 2, list, groups, ck }, mem ? { mem } : {}, xid.size ? { xid: [...xid].slice(-2000) } : {});
   }
   const sqPend = () => { const q = lsGet(SQP_KEY, []); return Array.isArray(q) ? q : []; };
   // 화면에 쓸 목록: 저장소 목록 + 아직 저장 못 한 명령 (그 묶음엔 pend 표시)
@@ -1122,7 +1131,7 @@
   const AUTO_GAP = 4 * 3600e3;
   async function sqAutoFollow(L, L0) {
     if (!D() || !L0 || !L0.length || !L || !L.length) return false;
-    const have = new Set(); L.forEach(e => (e.ids || []).forEach(x => { if (x) { have.add(x.id); (x.extra || []).forEach(y => have.add(y.id)); } }));
+    const have = new Set((sqXGet().xid || []).map(String)); L.forEach(e => (e.ids || []).forEach(x => { if (x) { have.add(x.id); (x.extra || []).forEach(y => have.add(y.id)); } }));
     const names = x => Array.isArray(x.pt) ? x.pt.map(q => String(Array.isArray(q) ? q[0] : q).trim()).filter(Boolean) : [];
     const groups = new Map(); L.forEach(e => { if (!e.g || !e.zone) return; const k = e.g + '|' + e.zone; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
     const add = [];
