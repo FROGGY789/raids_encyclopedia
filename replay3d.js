@@ -65,10 +65,11 @@
     const ctl = new OC(cam, renderer.domElement); ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minDistance = 6; ctl.maxDistance = R * 6;
     // 시점: 판 전체(+방위 글자)가 화면 비율에 맞게 꼭 들어오도록 거리를 계산
     let curView = 'free', moved = false, fitR = R, fitT = R;
-    const view = v => { curView = v; moved = false; ctl.target.set(0, 0, 0);
-      const asp = Math.max(0.3, cam.aspect || 1), half = Math.tan(cam.fov * Math.PI / 360), need = AR ? Math.max((HH * fitR / R + 3) / half, (HW * fitR / R + 3) / half / asp) : (fitR + 3) / half / Math.min(1, asp);
+    const FT = o.arT && o.arT.segs && o.arT.segs.length ? o.arT : null, vC = new T.Vector3(); let vHW = HW, vHH = HH; // 바뀌는 판: 지금 판 가운데 · 크기 (update 에서 바꿈)
+    const view = v => { curView = v; moved = false; ctl.target.copy(vC);
+      const asp = Math.max(0.3, cam.aspect || 1), half = Math.tan(cam.fov * Math.PI / 360), need = FT ? Math.max((vHH + 3) / half, (vHW + 3) / half / asp) : AR ? Math.max((HH * fitR / R + 3) / half, (HW * fitR / R + 3) / half / asp) : (fitR + 3) / half / Math.min(1, asp);
       const dir = v === 'top' ? [0, 1, 0.0001] : v === 'low' ? [0, 0.28, 1] : [0, 0.78, 0.82], L = Math.hypot(...dir), k = v === 'top' ? need : need * (v === 'low' ? 0.95 : 1.05);
-      cam.position.set(dir[0] / L * k, dir[1] / L * k, dir[2] / L * k); cam.lookAt(0, 0, 0); };
+      cam.position.set(vC.x + dir[0] / L * k, dir[1] / L * k, vC.z + dir[2] / L * k); cam.lookAt(vC); };
     ctl.addEventListener('start', () => { moved = true; });
     // 빛
     scene.add(new T.HemisphereLight(0xffffff, 0x3a3550, 1.15));
@@ -96,11 +97,32 @@
       else [0.25, 0.5, 0.75].forEach(f => { for (let i = 0; i < 96; i++) { const a1 = i / 96 * Math.PI * 2, a2 = (i + 1) / 96 * Math.PI * 2; pts.push(new T.Vector3(Math.cos(a1) * R * f, 0.012, Math.sin(a1) * R * f), new T.Vector3(Math.cos(a2) * R * f, 0.012, Math.sin(a2) * R * f)); } });
       pts.push(new T.Vector3(-HW, 0.012, 0), new T.Vector3(HW, 0.012, 0), new T.Vector3(0, 0.012, -HH), new T.Vector3(0, 0.012, HH));
       var gridL = new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ transparent: true })); scene.add(gridL); }
+    // 바뀌는 판(극 신룡 등): 판마다 제자리(게임 좌표)에 따로 만들고, 지금 판만 보임 · 칸(바둑판)은 칸마다 따로(금 · 떨어짐)
+    const tileEdgeM = new T.LineBasicMaterial({ transparent: true }), crackM = new T.MeshBasicMaterial({ transparent: true, depthWrite: false }), bridgeM = new T.MeshStandardMaterial({ roughness: 0.8, transparent: true });
+    const FLG = FT ? FT.segs.map(s => { const g = new T.Group(); g.position.set(s.cx - cx, 0, s.cy - cy); g.visible = false; scene.add(g); const u = { tiles: [] };
+      if (!s.ar) { const m = new T.Mesh(new T.CylinderGeometry(s.R, s.R * 0.97, 7, 128, 1), [floorSide, floorTop, floorSide]); m.position.y = -3.5; m.receiveShadow = true; const rm = new T.Mesh(new T.TorusGeometry(s.R, 0.32, 10, 160).rotateX(Math.PI / 2), rimMat); rm.position.y = 0.02; g.add(m, rm); }
+      else if (s.n > 1) { const N = s.n, sx = s.hw * 2 / N, sz = s.hh * 2 / N, gp = Math.min(sx, sz) * 0.035, w = sx - gp * 2, d = sz - gp * 2;
+        if (!crackM.map) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; x.strokeStyle = '#fff'; x.lineWidth = 5; x.lineJoin = 'round'; x.beginPath();
+          for (let b = 0; b < 6; b++) { const an = b / 6 * Math.PI * 2 + rn() * 0.7; let px = 128, py = 128; x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += Math.cos(an + (rn() - 0.5) * 1.1) * 24; py += Math.sin(an + (rn() - 0.5) * 1.1) * 24; x.lineTo(Math.max(4, Math.min(252, px)), Math.max(4, Math.min(252, py))); } } x.stroke(); crackM.map = new T.CanvasTexture(c); }
+        for (let i = 0; i < N * N; i++) { const tg = new T.Group(); tg.position.set(-s.hw + sx * (i % N + 0.5), 0, -s.hh + sz * (Math.floor(i / N) + 0.5));
+          const m = new T.Mesh(new T.BoxGeometry(w, 7, d), [floorSide, floorSide, floorTop, floorSide, floorSide, floorSide]); m.position.y = -3.5; m.receiveShadow = true;
+          const e = new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2)), tileEdgeM); e.position.y = 0.03;
+          const ck = new T.Mesh(new T.PlaneGeometry(w * 0.9, d * 0.9).rotateX(-Math.PI / 2), crackM); ck.position.y = 0.025; ck.rotation.y = i * 1.7; ck.visible = false;
+          tg.add(m, e, ck); g.add(tg); u.tiles.push({ g: tg, ck }); } }
+      else { const m = new T.Mesh(new T.BoxGeometry(s.hw * 2, 7, s.hh * 2), [floorSide, floorSide, floorTop, floorSide, floorSide, floorSide]); m.position.y = -3.5; m.receiveShadow = true; g.add(m); const t0 = 0.64;
+        [[0, -s.hh, s.hw * 2 + t0, t0], [0, s.hh, s.hw * 2 + t0, t0], [-s.hw, 0, t0, s.hh * 2 + t0], [s.hw, 0, t0, s.hh * 2 + t0]].forEach(([x, z, w, d]) => { const r0 = new T.Mesh(new T.BoxGeometry(w, t0, d), rimMat); r0.position.set(x, 0.02, z); g.add(r0); });
+        const pts = [], V = (x, z) => new T.Vector3(x, 0.012, z); [0.25, 0.5, 0.75].forEach(f => { const a = s.hw * f, b = s.hh * f; pts.push(V(-a, -b), V(a, -b), V(a, -b), V(a, b), V(a, b), V(-a, b), V(-a, b), V(-a, -b)); }); pts.push(V(-s.hw, 0), V(s.hw, 0), V(0, -s.hh), V(0, s.hh));
+        g.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), gridL.material));
+        const gs = rectSh(s.hw + 2.6, s.hh + 2.6); gs.holes.push(rectSh(s.hw + 0.3, s.hh + 0.3)); const gl = new T.Mesh(new T.ShapeGeometry(gs).rotateX(Math.PI / 2), glow.material); gl.position.y = -0.05; g.add(gl); }
+      g.userData = u; return g; }) : null;
+    const BRG = FT ? FT.segs.map((s, k) => { if (!s.br || !k) return null; const a = FT.segs[k - 1], dx = s.cx - a.cx, dz = s.cy - a.cy, L = Math.hypot(dx, dz); const m = new T.Mesh(new T.BoxGeometry(L, 1.2, s.br.w), bridgeM); m.position.set((a.cx + s.cx) / 2 - cx, -0.62, (a.cy + s.cy) / 2 - cy); m.rotation.y = -Math.atan2(dz, dx); m.receiveShadow = true; m.visible = false; scene.add(m); return m; }) : null;
+    if (FT) { floor.visible = rim.visible = glow.visible = gridL.visible = false; glow.material.side = T.DoubleSide; scene.add(sun.target); }
     // 배경·판 색: 2D 와 같은 테마(하얀 배경 / 어두운 배경)
     let lightOn = !!o.light, RW = 1, RH = 1;
     const theme = lt => { lightOn = lt; scene.background = new T.Color(lt ? 0xf4f3f8 : 0x17161f); if (floorTop.map) floorTop.map.dispose(); floorTop.map = floorTex(lt); floorTop.needsUpdate = true; floorSide.color.copy(bossCol).lerp(new T.Color(lt ? 0x6a6050 : 0x0c0b10), lt ? .45 : .62);
       rim.material.color.copy(bossCol).lerp(new T.Color(lt ? 0x3a3020 : 0xffffff), lt ? .2 : .15); rim.material.emissive = bossCol.clone().multiplyScalar(lt ? 0 : 0.25); glow.material.color.copy(bossCol); glow.material.opacity = lt ? 0.16 : 0.28;
       gridL.material.color.set(lt ? 0x5a4a38 : 0xd2cdeb); gridL.material.opacity = lt ? 0.12 : 0.1; root.classList.toggle('lt', lt);
+      tileEdgeM.color.copy(rim.material.color); tileEdgeM.opacity = lt ? 0.75 : 0.6; crackM.color.set(lt ? 0x46341f : 0x050408); crackM.opacity = lt ? 0.8 : 0.85; bridgeM.color.copy(bossCol).lerp(new T.Color(lt ? 0xffffff : 0x26232e), lt ? .55 : .6);
       fixedLbl.forEach(L => { L.html = `<span style="color:${L.key === 'cp북' ? (lt ? '#b07800' : '#ffd23f') : lt ? '#4a4660' : '#e6e2f5'}">${L.key.slice(2)}</span>`; }); };
 
     // 글자(화면에 띄우는 이름표): 매 화면마다 3D 위치를 화면 좌표로 바꿔서 옮김
@@ -291,6 +313,15 @@
       g.all.forEach(m => { m.visible = false; }); if (g.el && g.elOn) { g.el.hide(); g.elOn = 0; } return g; }
     function update(S) {
       last = S; lblList = []; shake = 0; if (S.vr) fitT = Math.min(R, S.vr);
+      if (FT && S.fl) { const F = S.fl; FLG.forEach(g => { g.visible = false; }); BRG.forEach(m => { if (m) m.visible = false; });
+        F.vis.forEach(V => { const g = FLG[V.i]; if (!g) return; g.visible = true; g.position.y = V.y; const sc = 0.92 + 0.08 * V.a; g.scale.set(sc, 1, sc);
+          if (V.st) g.userData.tiles.forEach((tl, k) => { const st = V.st[k], fq = V.fall[k]; tl.ck.visible = st >= 1;
+            if (st === 2 && fq == null) { tl.g.visible = false; return; } tl.g.visible = true; tl.g.position.y = fq != null ? -fq * fq * 16 : 0; tl.g.rotation.set(fq != null ? fq * 0.5 * (k % 2 ? 1 : -1) : 0, 0, fq != null ? fq * 0.3 : 0); if (fq != null && fq < 0.5) shake = Math.max(shake, 0.1); if (fq != null && fq < 0.8) { const wp = new T.Vector3(); tl.g.getWorldPosition(wp); label('flf' + V.i + '_' + k, new T.Vector3(wp.x, 2.2, wp.z), 'zl', '칸 부서짐!'); } }); });
+        if (F.br && BRG[F.br.k]) { const m = BRG[F.br.k]; m.visible = true; bridgeM.opacity = F.br.al; if (F.br.n) label('flbr', P3((F.br.a[0] + F.br.b[0]) / 2, (F.br.a[1] + F.br.b[1]) / 2, 1.2), 'zl', esc(F.br.n)); }
+        const nx = F.v.cx - cx, nz = F.v.cy - cy, ch = Math.abs(nx - vC.x) + Math.abs(nz - vC.z) + Math.abs(F.v.hw - vHW) + Math.abs(F.v.hh - vHH) > 0.05;
+        vC.set(nx, 0, nz); vHW = F.v.hw; vHH = F.v.hh;
+        if (ch) { fixedLbl.forEach(L => { const dx = L.key === 'cp동' ? 1 : L.key === 'cp서' ? -1 : 0, dz = L.key === 'cp남' ? 1 : L.key === 'cp북' ? -1 : 0; L.pos.set(nx + dx * (vHW + 1.8), 0.1, nz + dz * (vHH + 1.8)); });
+          sun.position.set(nx + R * 0.6, R * 2, nz + R * 0.9); sun.target.position.copy(vC); sun.target.updateMatrixWorld(); if (!moved && !fol) view(curView); } }
       // 대지 붕괴: 낭떠러지(판 가장자리 없어짐) · 무너질 때 조각이 떨어짐 · 시전 중 범위
       { const G = S.gc; if (!GC.abyss) { GC.abyss = new T.Mesh(new T.RingGeometry(0.98, 1.08, 128).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x07060b })); GC.abyss.position.y = 0.035; scene.add(GC.abyss);
           GC.edge = new T.Mesh(new T.RingGeometry(0.985, 1, 128).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x6b4a2e })); GC.edge.position.y = 0.04; scene.add(GC.edge);

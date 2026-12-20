@@ -254,6 +254,130 @@
         if (a && a !== 'c' && a.w > 0 && a.h > 0) out = a; } } catch (e) { out = null; }
     ARC.set(key, out); return out;
   }
+  // ── 싸우는 중에 바뀌는 판 (극 신룡: 3×3 바둑판 → 전환 발판 → 2페이즈 발판) ──
+  //  replay-shapes.js JAM_RFLOOR 에 적은 레이드 중 공략 카드의 판(arena · tiles)이 페이즈마다 다르거나 칸이 있는 곳만. 나머지는 null → 예전 그대로(판 하나)
+  //  · 페이즈: 기록의 보스 시전 이름을 공략 페이즈(PH)의 카드 글에 맞춰 차례로 (앞 페이즈로는 돌아가지 않음)
+  //  · 판 가운데 · 크기: 그 시간대에 파티가 다닌 범위 (게임 좌표에서 판이 다른 자리면 화면도 따라감)
+  //  · 칸 부서짐: replay-shapes.js JAM_RFLOOR 규칙 (기술 이름 → 칸)
+  const FL_ABN = s => String(s == null ? '' : s).replace(/<[^>]+>/g, '').replace(/\s+/g, '').replace(/[「」'"]/g, '');
+  const FLC = new Map();
+  function floorPlan(zone) {
+    if (FLC.has(zone)) return FLC.get(zone);
+    let out = null;
+    try { const L = window.JamNoteLink, N = window.JamNotes, r = L && N && N.forRaid && L.raidOf(zone), set = r && N.forRaid(r);
+      const RF = window.JAM_RFLOOR || {}, rule = set && (RF[zone] || RF[set.key]); // 바닥 규칙(replay-shapes.js)에 적은 레이드만 — 안 적은 곳은 예전 그대로
+      if (rule && (set.PH || []).length) {
+        const arOf = c => (c && Array.isArray(c.d) && c.d.find(o => o && o.arena)) || null;
+        const sig = a => !a || a.arena !== 'rect' ? 'c' : a.w + 'x' + a.h + (a.tiles > 1 ? '/t' + a.tiles : '') + (a.hall ? '/h' : '');
+        const ph = set.PH.map(p => { const m = new Map(); (p.cards || []).forEach(c => { const a = arOf(c), s = sig(a), o = m.get(s); if (o) o.n++; else m.set(s, { a, s, n: 1 }); });
+          const b = [...m.values()].sort((x, y) => y.n - x.n)[0] || { a: null, s: 'c' };
+          const w = FL_ABN((p.cards || []).map(c => { const sq = c.seq || ((c.d || []).find(o => o && o.seq) || {}).seq || []; return [c.h, c.cast].concat(c.steps || [], sq.map(q => q && q.cast)).join(' '); }).join(' '));
+          return { a: b.a && b.a.arena === 'rect' ? b.a : null, s: b.s, w }; });
+        if (ph.some(p => p.a && p.a.tiles > 1) || new Set(ph.map(p => p.s)).size > 1) out = { ph, rule };
+      } } catch (e) { out = null; }
+    FLC.set(zone, out); return out;
+  }
+  const inSh = (sh, x0, y0, hd, px, py) => { const dx = px - x0, dy = py - y0, fx = Math.sin(hd || 0), fy = Math.cos(hd || 0), f = dx * fx + dy * fy, sd = -dx * fy + dy * fx, d = Math.hypot(dx, dy);
+    if (sh.k === 'c') return d <= sh.r; if (sh.k === 'donut') return d <= sh.ro && d >= sh.ri;
+    if (sh.k === 'line') return f >= 0 && f <= sh.l && Math.abs(sd) <= sh.w / 2; if (sh.k === 'line2') return Math.abs(f) <= sh.l && Math.abs(sd) <= sh.w / 2;
+    if (sh.k === 'cross') return (Math.abs(f) <= sh.l && Math.abs(sd) <= sh.w / 2) || (Math.abs(sd) <= sh.l && Math.abs(f) <= sh.w / 2);
+    if (sh.k === 'cone') return d <= sh.r && Math.acos(Math.max(-1, Math.min(1, f / (d || 1)))) <= (sh.deg || 90) * Math.PI / 360; return false; };
+  function floorTL(zone, sum, PL, pos, ecS, erS) {
+    const P = floorPlan(zone); if (!P) return null;
+    const dur = sum.dur || 0, PH = P.ph, RU = P.rule;
+    // 기술 이름 → 그 이름이 나오는 페이즈들
+    const NM = new Map(), phOf = n => { if (NM.has(n)) return NM.get(n); const a = FL_ABN(n), v = a.length < 2 || /^(공격|attack)$/i.test(a) ? [] : PH.map((p, i) => p.w.includes(a) ? i : -1).filter(i => i >= 0); NM.set(n, v); return v; };
+    const ev = []; (sum.bossCasts || []).forEach(c => { if (c[2] === 'begin') ev.push([c[0], c[1]]); }); ecS.forEach(c => ev.push([c[0], c[1]])); erS.forEach(r => ev.push([r[0], r[1]]));
+    ev.sort((a, b) => a[0] - b[0]);
+    const evM = ev.map(e => [e[0], phOf(e[1])]).filter(e => e[1].length);
+    // 차례대로: 지금 페이즈 이름이 아닌 기술이 나오고, 다음 기술도 지금 페이즈가 아니면 넘어감 (한 번 섞여 나온 이름으로는 안 넘어감)
+    const marks = []; let p = -1, lastOld = 0;
+    for (let i = 0; i < evM.length; i++) { const [t, S] = evM[i];
+      if (p < 0) { p = S[0]; marks.push({ t: 0, p }); lastOld = t; continue; }
+      if (S.includes(p)) { lastOld = t; continue; }
+      const nx = S.filter(k => k > p); if (!nx.length) continue;
+      const disc = evM.slice(i + 1, i + 12).find(e => e[1].includes(p) !== e[1].some(k => k > p)); // 두 페이즈를 가르는 다음 기술
+      if (disc && disc[1].includes(p)) continue;
+      const q = nx[0]; marks.push({ t, p: q, tP: lastOld }); p = q; lastOld = t; }
+    if (!marks.length) marks.push({ t: 0, p: 0 });
+    // 파티 가운데(살아 있는 사람 평균) — 판이 바뀌는 순간 찾기 · 다리 구간
+    const NS = Math.ceil(dur / 1000) + 2, CX = new Float64Array(NS), CY = new Float64Array(NS), CN = new Uint16Array(NS); // 초마다 한 번 (기록을 한 번만 훑음)
+    PL.forEach(pl => { let last = -1; (pos[pl.id] || []).forEach(q => { const k = Math.round(q[0]); if (k < 0 || k >= NS || k === last || (q[4] != null && q[4] <= 0)) return; last = k; CX[k] += q[1]; CY[k] += q[2]; CN[k]++; }); });
+    const cen = t => { let k = Math.round(t / 1000); if (k < 0 || k >= NS) return null; if (!CN[k]) { if (k > 0 && CN[k - 1]) k--; else if (k + 1 < NS && CN[k + 1]) k++; else return null; } return [CX[k] / CN[k], CY[k] / CN[k]]; };
+    // 파티가 다 같이 빨리 움직이는 때(초당 3m 넘게 · 판을 건너는 중) = 판 크기 잴 때 뺌
+    const SPD = []; for (let t = 0; t <= dur; t += 1000) { const a = cen(t - 1000), b = cen(t + 1000); SPD.push(a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) / 2 : 0); }
+    const spd = t => SPD[Math.max(0, Math.min(SPD.length - 1, Math.round(t / 1000)))] || 0;
+    const segs = []; marks.forEach((m, k) => { let t0 = m.t;
+      if (k > 0 && m.tP != null && m.t > m.tP) { let best = -1, bt = (m.tP + m.t) / 2; for (let t = m.tP; t <= m.t; t += 1000) { const a = cen(t - 3000), b = cen(t + 3000); if (!a || !b) continue; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d > best) { best = d; bt = t; } } t0 = best > 8 ? bt : (m.tP + m.t) / 2; }
+      const A = PH[m.p].a; segs.push({ t0, p: m.p, s: PH[m.p].s, A }); });
+    segs.forEach((s, k) => { s.t1 = k + 1 < segs.length ? segs[k + 1].t0 : dur; });
+    // 판마다 가운데 · 크기 (그 시간대 위치 기록 · 바뀌는 순간 앞뒤 2초는 뺌)
+    const fit = s => { const pts = []; PL.forEach(pl => (pos[pl.id] || []).forEach(q => { const tt = q[0] * 1000; if (tt >= s.t0 + 2000 && tt <= s.t1 - 2000 && (q[4] == null || q[4] > 0) && spd(tt) <= 3) pts.push(q); }));
+      if (pts.length < 20) return false;
+      if (s.A) { const f = fitRect(pts, s.A); Object.assign(s, { cx: f.cx, cy: f.cy, hw: f.hw, hh: f.hh, R: f.R, ar: { k: 'rect', hw: f.hw, hh: f.hh, cw: s.A.w, ch: s.A.h, hall: !!s.A.hall }, n: s.A.tiles > 1 ? s.A.tiles : 0 }); return true; }
+      const qs = (f) => { const v = pts.map(f).sort((a, b) => a - b); return (v[Math.floor(v.length * 0.02)] + v[Math.floor(v.length * 0.98)]) / 2; };
+      let cx = qs(q => q[1]), cy = qs(q => q[2]); const C = [[0, 0], [100, 100]].find(q => Math.hypot(q[0] - cx, q[1] - cy) < 15); if (C) { cx = C[0]; cy = C[1]; }
+      const ds = pts.map(q => Math.hypot(q[1] - cx, q[2] - cy)).sort((a, b) => a - b), R = Math.max(18, Math.min(50, (ds[Math.floor(ds.length * 0.98)] || 20) * 1.08));
+      Object.assign(s, { cx, cy, hw: R, hh: R, R, ar: null, n: 0 }); return true; };
+    for (let k = 0; k < segs.length; k++) if (!fit(segs[k])) { if (k > 0) { const pv = segs[k - 1]; pv.t1 = segs[k].t1; segs.splice(k, 1); k--; } }
+    if (!segs.length || segs[0].cx == null) return null;
+    // 같은 판 · 같은 자리면 하나로 · 다른 판인데 자리가 같으면 가운데를 맞춤(흔들림 없이)
+    for (let k = 1; k < segs.length; k++) { const a = segs[k - 1], b = segs[k], d = Math.hypot(a.cx - b.cx, a.cy - b.cy);
+      if (d < 6 && a.s === b.s) { a.t1 = b.t1; a.hw = Math.max(a.hw, b.hw); a.hh = Math.max(a.hh, b.hh); a.R = Math.max(a.R, b.R); if (a.ar) { a.ar.hw = a.hw; a.ar.hh = a.hh; } segs.splice(k, 1); k--; }
+      else if (d < 6) { b.cx = a.cx; b.cy = a.cy; } }
+    if (segs.length === 1 && !segs[0].n) return null;
+    segs[0].t0 = 0;
+    // 칸 부서짐: 칸 번호 = 행 × N + 열 (열 0 = 서 · 행 0 = 북)
+    const BR = RU.brk || {};
+    segs.forEach(s => { s.ch = []; if (!s.n) return; const N = s.n, sx = s.hw * 2 / N, sy = s.hh * 2 / N, st = new Array(N * N).fill(0);
+      const tc = i => [s.cx - s.hw + sx * (i % N + 0.5), s.cy - s.hh + sy * (Math.floor(i / N) + 0.5)];
+      const hits = []; Object.keys(BR).forEach(n => { const rl = BR[n]; let L = erS.filter(r => r[1] === n).map(r => [r[0], r[3], r[4], r[5], r[8]]);
+        if (!L.length) L = ecS.filter(c => c[1] === n).map(c => [c[0] + (c[3] || 0), c[4], c[5], c[6], c[8]]);
+        if (!L.length) L = (sum.bossCasts || []).filter(c => c[1] === n && c[2] !== 'begin').map(c => [c[0]]);
+        L.sort((a, b) => a[0] - b[0]).forEach(h => { if (h[0] < s.t0 || h[0] > s.t1) return; const o = hits.find(z => z.n === n && h[0] - z.t < 1500); if (o) { if (h[1] != null) o.L.push(h); return; } hits.push({ n, t: h[0], rl, L: h[1] != null ? [h] : [] }); }); });
+      hits.sort((a, b) => a.t - b.t).forEach(H => { const set = new Set(), rl = H.rl;
+        if (rl.tiles) rl.tiles.forEach(([c, r]) => { if (c >= 0 && c < N && r >= 0 && r < N) set.add(r * N + c); });
+        else if (rl.step) H.L.forEach(h => { const sh = shapeOf(H.n, true, false, h[4]); let any = false;
+          // 장판에 칸 가운데가 들어가면 그 칸 (폭은 칸 4분의 1만큼 줄여서 셈 — 가장자리에 걸친 칸은 빼려고)
+          if (sh && sh.k !== 'none' && sh.k !== 'tgt') { const k2 = Math.min(sx, sy) / 4, sh2 = sh.w ? Object.assign({}, sh, { w: Math.max(1, sh.w - k2 * 2) }) : sh; for (let i = 0; i < N * N; i++) { const [px, py] = tc(i); if (inSh(sh2, h[1], h[2], h[3], px, py)) { set.add(i); any = true; } } }
+          if (!any) { const c = Math.floor((h[1] - (s.cx - s.hw)) / sx), r = Math.floor((h[2] - (s.cy - s.hh)) / sy); if (c >= 0 && c < N && r >= 0 && r < N) set.add(r * N + c); } });
+        set.forEach(i => { const to = rl.tiles ? (rl.to != null ? rl.to : 2) : Math.min(2, st[i] + (rl.step || 1)); if (to > st[i]) { st[i] = to; s.ch.push({ t: H.t, i, to }); } }); }); });
+    // 판 가운데가 멀리 떨어져 있으면: 파티가 옛 판을 떠난 때 ~ 새 판에 닿은 때 = 건너는 길(다리) · 새 판은 닿은 때부터
+    for (let k = 1; k < segs.length; k++) { const a = segs[k - 1], b = segs[k]; if (Math.hypot(a.cx - b.cx, a.cy - b.cy) < Math.max(6, Math.min(a.hw, a.hh))) continue;
+      // 걸어서 건넌 구간: 바뀌는 순간 앞뒤로 파티가 계속 움직인 때 (순간이동 · 날아감은 다리 없음: 4초 안 · 초당 10m 넘음)
+      let tO = b.t0, tI = b.t0; while (tO - 1000 > a.t0 && b.t0 - tO < 40000 && spd(tO - 1000) > 2) tO -= 1000; while (tI + 1000 < b.t1 && tI - b.t0 < 40000 && spd(tI + 1000) > 2) tI += 1000;
+      const ca = cen(tO), cb = cen(tI), dd = ca && cb ? Math.hypot(ca[0] - cb[0], ca[1] - cb[1]) : 0;
+      if (tI - tO >= 4000 && dd / ((tI - tO) / 1000) < 10) { b.br = { t0: tO, t1: tI, w: Math.max(3, Math.min(a.hw, a.hh, b.hw, b.hh) * 0.3), n: RU.bridge || '' }; a.t1 = b.t0 = tI; } }
+    return { segs: segs.map(s => ({ t0: s.t0, t1: s.t1, cx: s.cx, cy: s.cy, hw: s.hw, hh: s.hh, R: s.R, ar: s.ar, n: s.n, ch: s.ch, br: s.br || null, p: s.p })) };
+  }
+  // 지금(t) 판: 보는 가운데 · 보이는 판들(나타남 · 사라짐) · 칸 상태 · 다리
+  function floorAt(F, t) {
+    const S = F.segs; let i = 0; while (i + 1 < S.length && t >= S[i + 1].t0) i++;
+    const cur = S[i], prv = S[i - 1], nxt = S[i + 1], ss = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+    const mix = (a, b, u) => { const L = (x, y) => x + (y - x) * u, hw = L(a.hw, b.hw), hh = L(a.hh, b.hh), sh = u < 0.5 ? a : b; return { cx: L(a.cx, b.cx), cy: L(a.cy, b.cy), hw, hh, R: L(a.R, b.R), ar: sh.ar ? Object.assign({}, sh.ar, { hw, hh }) : null }; };
+    const SW = 1200; let v = { cx: cur.cx, cy: cur.cy, hw: cur.hw, hh: cur.hh, R: cur.R, ar: cur.ar };
+    if (nxt && nxt.br && t >= nxt.br.t0) v = mix(cur, nxt, ss((t - nxt.br.t0) / Math.max(1, nxt.br.t1 - nxt.br.t0)));
+    else if (prv && !cur.br && t - cur.t0 < SW) v = mix(prv, cur, ss((t - cur.t0) / SW));
+    const tiles = s => { if (!s.n) return null; const st = new Array(s.n * s.n).fill(0), fall = {}; s.ch.forEach(c => { if (c.t <= t) { st[c.i] = c.to; if (c.to === 2 && t - c.t < SW) fall[c.i] = (t - c.t) / SW; } }); return { st, fall }; };
+    const vis = [], add = (k, a) => { const s = S[k]; vis.push(Object.assign({ i: k, s, a, y: -(1 - a) * 12 }, tiles(s) || {})); };
+    add(i, prv && t - cur.t0 < SW ? ss((t - cur.t0) / SW) : 1);
+    if (prv && t - cur.t0 < SW) add(i - 1, 1 - ss((t - cur.t0) / SW));
+    if (nxt && nxt.br && t >= nxt.br.t0 - 800) add(i + 1, ss((t - nxt.br.t0 + 800) / 800));
+    let br = null; const bz = (a, b, B, al) => ({ a: [a.cx, a.cy], b: [b.cx, b.cy], w: B.w, n: B.n, al, k: S.indexOf(b) });
+    if (nxt && nxt.br && t >= nxt.br.t0 - 800) br = bz(cur, nxt, nxt.br, ss((t - nxt.br.t0 + 800) / 800));
+    else if (prv && cur.br && t - cur.t0 < SW) br = bz(prv, cur, cur.br, 1 - ss((t - cur.t0) / SW));
+    return { v, vis, br, i };
+  }
+  // 네모 판 크기: 모양·가로세로 비율은 카드(A)에서, 크기(게임 m)는 파티가 다닌 범위(all = 위치 기록)로 → { cx, cy, hw, hh, R }
+  function fitRect(all, A) {
+    const XS = Float64Array.from(all, q => q[1]).sort(), YS = Float64Array.from(all, q => q[2]).sort(), pc = (v, p) => v[Math.min(v.length - 1, Math.max(0, Math.floor(v.length * p)))];
+    const x0 = pc(XS, 0.01), x1 = pc(XS, 0.99), y0 = pc(YS, 0.01), y1 = pc(YS, 0.99);
+    let rx = (x0 + x1) / 2, ry = (y0 + y1) / 2; const C = [[0, 0], [100, 100]].find(q => Math.hypot(q[0] - rx, q[1] - ry) < 4); if (C) { rx = C[0]; ry = C[1]; } // 네모 판은 한쪽 끝까지 쓰는 일이 많아 가까울 때만 정가운데로
+    let hw = Math.max(x1 - rx, rx - x0) + 1.5, hh = Math.max(y1 - ry, ry - y0) + 1.5;
+    hw = Math.max(10, Math.min(50, hw)); hh = Math.max(10, Math.min(50, hh));
+    const a = A.w / A.h, k = (hw / hh) / a; if ((k > 0.92 && k < 1.087) || k < 0.75 || k > 1.33) { if (k < 1) hw = hh * a; else hh = hw / a; } // 많이 다르면(사람이 적거나 짧은 판이라 판을 다 안 씀) 카드 비율로 넓힘 // 카드 비율과 거의 같을 때만 맞춤(넓히기만) — 카드는 도식이라 실제 판 비율과 조금 다름(리바이어선 갑판 64:96 ↔ 실제 약 28:39)
+    return { cx: rx, cy: ry, hw, hh, R: Math.min(Math.hypot(hw, hh), Math.max(hw, hh, 100 * Math.max(hw / A.w, hh / A.h))) }; // R: 노트 좌표(반지름 100)·화면 맞춤용
+  }
   function prep(sum, zone0) {
     try { if (window.JamActFight && window.JamActFight.clean) window.JamActFight.clean(sum); } catch (e) { } // 요정·힐러 기술은 사망 원인·피격에서 뺌
     const pos = sum.pos || {}, PL = (sum.players || []).filter(p => pos[p.id] && pos[p.id].length);
@@ -282,15 +406,8 @@
     // 네모난 판(공략 카드 arena:'rect' — 극 리바이어선 갑판 · 네모 방 · 긴 복도): 모양·가로세로 비율은 카드에서, 크기(게임 m)는 이 전투에서 파티가 다닌 범위로
     let ar = null;
     { const A = arenaOf(zone0 != null ? zone0 : ((sum.zone && sum.zone.name) || CURZ), (sum.bossCasts || []).map(c => c[1]).concat((sum.ec || []).map(c => c[1])));
-      if (A && all.length > 20) {
-        const pc = (f, p) => { const v = all.map(f).sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.max(0, Math.floor(v.length * p)))]; };
-        const x0 = pc(q => q[1], 0.01), x1 = pc(q => q[1], 0.99), y0 = pc(q => q[2], 0.01), y1 = pc(q => q[2], 0.99);
-        let rx = (x0 + x1) / 2, ry = (y0 + y1) / 2; const C = [[0, 0], [100, 100]].find(q => Math.hypot(q[0] - rx, q[1] - ry) < 4); if (C) { rx = C[0]; ry = C[1]; } // 네모 판은 한쪽 끝까지 쓰는 일이 많아 가까울 때만 정가운데로
-        let hw = Math.max(x1 - rx, rx - x0) + 1.5, hh = Math.max(y1 - ry, ry - y0) + 1.5;
-        hw = Math.max(10, Math.min(50, hw)); hh = Math.max(10, Math.min(50, hh));
-        const a = A.w / A.h, k = (hw / hh) / a; if ((k > 0.92 && k < 1.087) || k < 0.75 || k > 1.33) { if (k < 1) hw = hh * a; else hh = hw / a; } // 많이 다르면(사람이 적거나 짧은 판이라 판을 다 안 씀) 카드 비율로 넓힘 // 카드 비율과 거의 같을 때만 맞춤(넓히기만) — 카드는 도식이라 실제 판 비율과 조금 다름(리바이어선 갑판 64:96 ↔ 실제 약 28:39)
-        cx = rx; cy = ry; R = Math.min(Math.hypot(hw, hh), Math.max(hw, hh, 100 * Math.max(hw / A.w, hh / A.h))); // R: 노트 좌표(반지름 100)·화면 맞춤용
-        ar = { k: 'rect', hw, hh, cw: A.w, ch: A.h, hall: !!A.hall }; } }
+      if (A && all.length > 20) { const f = fitRect(all, A); cx = f.cx; cy = f.cy; R = f.R;
+        ar = { k: 'rect', hw: f.hw, hh: f.hh, cw: A.w, ch: A.h, hall: !!A.hall }; } }
     // 역할 칸: T1 T2 H1 H2 D1~D4 (직업 순서대로)
     const used = { T: 0, H: 0, D: 0 }, SL = { T: ['T1', 'T2'], H: ['H1', 'H2'], D: ['D1', 'D2', 'D3', 'D4'] };
     // 공대에서 정한 자리표가 있으면 그대로 (공격대 머리 「⇄ 자리 정하기」) · 없는 사람은 남은 칸을 직업 순서대로
@@ -411,7 +528,10 @@
       const ev = {}; (sum.ec || []).concat(sum.er || []).forEach(c => { const id = String(c[2]); if (!ids.has(id)) return; const m = M.find(x => x[0].test(c[1] || '')); if (m) (ev[id] = ev[id] || []).push([c[0], m[1]]); });
       const o = {}; Object.keys(ev).forEach(id => { const L = ev[id].sort((a, b) => a[0] - b[0]), seg = [[-1e12, L[0][1]]]; for (let i = 1; i < L.length; i++) if (L[i][1] !== L[i - 1][1]) seg.push([(L[i - 1][0] + L[i][0]) / 2, L[i][1]]); o[id] = seg; });
       return Object.keys(o).length ? o : null; })();
-    return { pud, gcl, gc, agg, aggX, agMainNm, land, pos, PL, EN, boss, cx, cy, R, ar, frag, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: (sum.mk || []).map(q => { const id = String(q[1]), T0 = q[0]; let hit = null; // 징의 뜻 = 그 사람에게 몇 초 안에 날아오는 기술
+    // 싸우는 중에 바뀌는 판(극 신룡 등): 시간대별 판 목록 — 없으면 null(판 하나, 예전 그대로)
+    let arT = null; try { arT = floorTL(zone0 != null ? zone0 : ((sum.zone && sum.zone.name) || CURZ), sum, PL, pos, ecS, erS); } catch (e) { arT = null; }
+    if (arT) { const s0 = arT.segs[0]; cx = s0.cx; cy = s0.cy; R = s0.R; ar = s0.ar; }
+    return { pud, gcl, gc, agg, aggX, agMainNm, land, pos, PL, EN, boss, cx, cy, R, ar, arT, frag, deaths, casts, dur: sum.dur, ab: sum.ab || {}, tu: sum.tu || [], syn: !!erS._syn, until: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { u[c[2]] = Math.max(u[c[2]] || 0, c[0] + (c[3] || 0) + 300); }); erS.forEach(r => { u[r[2]] = Math.max(u[r[2]] || 0, r[0] + 300); }); return u; })(), boom: (() => { const u = {}; if (erS._syn) return u; ecS.forEach(c => { if (/폭발|burst|bomb/i.test(c[1])) u[c[2]] = Math.min(u[c[2]] || 1e12, c[0] + (c[3] || 0)); }); erS.forEach(r => { if (/폭발|burst|bomb/i.test(r[1])) u[r[2]] = Math.min(u[r[2]] || 1e12, r[0]); }); return u; })(), ec: ecS, er: erS, wm: sum.wm || [], te: sum.te || [], mk: (sum.mk || []).map(q => { const id = String(q[1]), T0 = q[0]; let hit = null; // 징의 뜻 = 그 사람에게 몇 초 안에 날아오는 기술
       for (const c of ecS) { if (c[0] < T0 - 500) continue; if (c[0] > T0 + 9000) break; if (String(c[7] || '') === id && c[3]) { hit = { t: c[0] + c[3], n: c[1] }; break; } }
       const mkSet = new Set((sum.mk || []).filter(o => Math.abs(o[0] - T0) < 1500).map(o => String(o[1])));
       // 징 안 받은 사람도 같이 맞은 기술(전체 공격·장판)은 징의 뜻이 아님
@@ -559,7 +679,7 @@
       if (!window.JamReplay3D) { alert('3D 보기를 불러오지 못함. 새로고침(Ctrl+F5) 후 다시 해 주세요.'); return; }
       const d = document.createElement('div'); d.className = 'v3d'; el.querySelector('.stage').appendChild(d);
       b3.setAttribute('aria-pressed', 'true'); s2.setAttribute('aria-pressed', 'false');
-      window.JamReplay3D.mount(d, { R: D.R, ar: D.ar, cx: D.cx, cy: D.cy, light, boss: String((D.boss && D.boss.name) || ''), zone: String(opt.zone || ''), tip: hover3, players: D.PL.map(p => ({ id: String(p.id), name: String(p.name || '').replace(/'$/, ''), role: p._role, slot: p._slot || '', me: !!p.me })) }).then(h => { if (!d.isConnected) { h.dispose(); return; } v3 = h; draw(true); }).catch(e => { d.innerHTML = '<p style="color:#fff;padding:20px">3D 불러오기 실패: ' + esc(e.message || e) + '</p>'; });
+      window.JamReplay3D.mount(d, { R: D.R, ar: D.ar, arT: D.arT, cx: D.cx, cy: D.cy, light, boss: String((D.boss && D.boss.name) || ''), zone: String(opt.zone || ''), tip: hover3, players: D.PL.map(p => ({ id: String(p.id), name: String(p.name || '').replace(/'$/, ''), role: p._role, slot: p._slot || '', me: !!p.me })) }).then(h => { if (!d.isConnected) { h.dispose(); return; } v3 = h; draw(true); }).catch(e => { d.innerHTML = '<p style="color:#fff;padding:20px">3D 불러오기 실패: ' + esc(e.message || e) + '</p>'; });
     });
     const isFs = () => jrp.classList.contains('fsm');
     // 전체보기: 왼쪽은 판만 크게, 나머지(보스 체력·조작·시간바·사망 바로 가기)는 오른쪽 목록 쪽으로 옮김
@@ -831,13 +951,39 @@
     function draw(force) {
       ctx = v3 ? NUL : ctx0;
       const w = cw; if (!w) return; const uu = U(); HOV.length = 0;
+      const FL = D.arT ? floorAt(D.arT, t) : null; if (FL) { D.cx = FL.v.cx; D.cy = FL.v.cy; D.R = FL.v.R; D.ar = FL.v.ar; } // 바뀌는 판: 지금 판 가운데로 화면을 옮김
       { let rS = D.R; D.gc.forEach(g => { if (t >= g.t + 1600) rS = g.r; }); const vT = Math.min(D.R, rS < D.R - .5 ? rS + 2.5 : D.R); if (!VR || force || !play) VR = vT; else VR += (vT - VR) * 0.06; } SC = { z: [], en: [], pl: [], wm: [], te: [], t, nm: namesOn, vr: VR }; SHK = 0;
+      SC.fl = FL;
       ctx.clearRect(0, 0, w, w);
       // 판: 어두운 바닥 + 방위
       const th = TH(); ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, w);
       const [ox, oy] = toS(D.cx, D.cy), rr = D.R * KK(), rc = Math.min(rr, w / 2 / 1.08);
       const gr = ctx.createRadialGradient(ox, oy, rr * .1, ox, oy, rr); gr.addColorStop(0, th.a0); gr.addColorStop(1, th.a1);
-      if (D.ar) { // 네모난 판: 같은 색·테두리, 격자는 25/50/75% 네모 + 십자, 방위는 네모 가장자리 안쪽
+      if (FL) { // 바뀌는 판: 판마다 제자리에 · 칸(바둑판) · 금 · 부서지는 칸 · 판 사이 다리
+        const k0 = KK(), crack = (x0, y0, cw2, ch2, i) => { let sd = i * 977 + 13; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; ctx.save(); ctx.strokeStyle = light ? 'rgba(70,52,34,.8)' : 'rgba(5,4,8,.85)'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath();
+          const mx = x0 + cw2 * (0.4 + rn() * 0.2), my = y0 + ch2 * (0.4 + rn() * 0.2); for (let b = 0; b < 5; b++) { const an = b / 5 * Math.PI * 2 + rn() * 0.8; let x = mx, y = my; ctx.moveTo(x, y); for (let sg = 0; sg < 4; sg++) { x += Math.cos(an + (rn() - 0.5) * 1.1) * cw2 * 0.13; y += Math.sin(an + (rn() - 0.5) * 1.1) * ch2 * 0.13; x = Math.max(x0 + 1, Math.min(x0 + cw2 - 1, x)); y = Math.max(y0 + 1, Math.min(y0 + ch2 - 1, y)); ctx.lineTo(x, y); } } ctx.stroke(); ctx.restore(); };
+        if (FL.br) { const B = FL.br, [ax, ay] = toS(B.a[0], B.a[1]), [bx, by] = toS(B.b[0], B.b[1]), L = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / L, ny = (bx - ax) / L, hw2 = B.w * k0 / 2;
+          ctx.save(); ctx.globalAlpha = B.al; ctx.fillStyle = th.a1; ctx.beginPath(); ctx.moveTo(ax + nx * hw2, ay + ny * hw2); ctx.lineTo(bx + nx * hw2, by + ny * hw2); ctx.lineTo(bx - nx * hw2, by - ny * hw2); ctx.lineTo(ax - nx * hw2, ay - ny * hw2); ctx.closePath(); ctx.fill(); ctx.strokeStyle = th.ring; ctx.lineWidth = 1.5; ctx.setLineDash([7, 5]); ctx.stroke(); ctx.restore(); }
+        let fallAt = null;
+        FL.vis.slice().reverse().forEach(V => { const s = V.s, [ox, oy] = toS(s.cx, s.cy), sc = 0.9 + 0.1 * V.a, hx = s.hw * k0, hy = s.hh * k0;
+          ctx.save(); ctx.globalAlpha = V.a; ctx.translate(ox, oy); ctx.scale(sc, sc);
+          const g = ctx.createRadialGradient(0, 0, Math.max(hx, hy) * .1, 0, 0, Math.max(hx, hy) * 1.15); g.addColorStop(0, th.a0); g.addColorStop(1, th.a1);
+          if (!s.ar) { const r0 = s.R * k0; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = th.ring; ctx.lineWidth = 2.5; ctx.stroke();
+            ctx.strokeStyle = th.grid; ctx.lineWidth = 1; ctx.beginPath(); [0.25, 0.5, 0.75].forEach(f => { ctx.moveTo(r0 * f, 0); ctx.arc(0, 0, r0 * f, 0, Math.PI * 2); }); ctx.moveTo(-r0, 0); ctx.lineTo(r0, 0); ctx.moveTo(0, -r0); ctx.lineTo(0, r0); ctx.stroke(); }
+          else if (!s.n) { ctx.fillStyle = g; ctx.beginPath(); ctx.rect(-hx, -hy, hx * 2, hy * 2); ctx.fill(); ctx.strokeStyle = th.ring; ctx.lineWidth = 2.5; ctx.stroke();
+            ctx.strokeStyle = th.grid; ctx.lineWidth = 1; ctx.beginPath(); [0.25, 0.5, 0.75].forEach(f => ctx.rect(-hx * f, -hy * f, hx * f * 2, hy * f * 2)); ctx.moveTo(-hx, 0); ctx.lineTo(hx, 0); ctx.moveTo(0, -hy); ctx.lineTo(0, hy); ctx.stroke(); }
+          else { const N = s.n, tx = hx * 2 / N, ty = hy * 2 / N, gp = Math.min(tx, ty) * 0.035;
+            for (let i = 0; i < N * N; i++) { const x0 = -hx + tx * (i % N) + gp, y0 = -hy + ty * Math.floor(i / N) + gp, tw = tx - gp * 2, tth = ty - gp * 2, st = V.st[i], fq = V.fall[i];
+              if (st === 2 && fq == null) { ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = th.grid; ctx.lineWidth = 1.2; ctx.strokeRect(x0, y0, tw, tth); ctx.restore(); continue; } // 부서진 칸: 빈자리(낭떠러지)
+              ctx.save(); if (fq != null) { const pcx = x0 + tw / 2, pcy = y0 + tth / 2, s2 = 1 - fq * 0.45; ctx.globalAlpha *= 1 - fq; ctx.translate(pcx + (fq < 0.15 ? (Math.random() - .5) * 3 : 0), pcy + fq * 10 * uu); ctx.rotate(fq * 0.25 * (i % 2 ? 1 : -1)); ctx.scale(s2, s2); ctx.translate(-pcx, -pcy); if (!fallAt) fallAt = [ox + (x0 + tw / 2) * sc, oy + y0 * sc]; }
+              ctx.fillStyle = g; ctx.fillRect(x0, y0, tw, tth); ctx.strokeStyle = th.ring; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, tw, tth);
+              if (st >= 1) crack(x0, y0, tw, tth, i); ctx.restore(); } }
+          ctx.restore(); });
+        if (FL.br && FL.br.n) { const B = FL.br, [ax, ay] = toS(B.a[0], B.a[1]), [bx, by] = toS(B.b[0], B.b[1]); ctx.save(); ctx.globalAlpha = B.al; outlined(B.n, (ax + bx) / 2, (ay + by) / 2 + 5 * uu, 12 * uu, th.cmp, 800, light ? 'rgba(255,255,255,.95)' : null); ctx.restore(); }
+        if (fallAt) outlined('칸 부서짐!', fallAt[0], fallAt[1] - 6 * uu, 14 * uu, '#ffb36b');
+        const vx = Math.min(FL.v.hw * k0, w / 2 / 1.04), vy = Math.min(FL.v.hh * k0, w / 2 / 1.04);
+        [['북', 0, -1], ['동', 1, 0], ['남', 0, 1], ['서', -1, 0]].forEach(([s2, dx, dy]) => outlined(s2, ox + dx * (vx - 16 * uu), oy + dy * (vy - 16 * uu) + 5 * uu, 14 * uu, s2 === '북' ? (light ? '#b07800' : '#ffd23f') : th.cmp, 800, light ? 'rgba(255,255,255,.95)' : null));
+      } else if (D.ar) { // 네모난 판: 같은 색·테두리, 격자는 25/50/75% 네모 + 십자, 방위는 네모 가장자리 안쪽
         const k0 = KK(), hx = D.ar.hw * k0, hy = D.ar.hh * k0, cxs = Math.min(hx, w / 2 / 1.04), cys = Math.min(hy, w / 2 / 1.04);
         ctx.fillStyle = gr; ctx.beginPath(); ctx.rect(ox - hx, oy - hy, hx * 2, hy * 2); ctx.fill();
         ctx.strokeStyle = th.ring; ctx.lineWidth = 2.5; ctx.stroke();
