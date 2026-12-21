@@ -65,6 +65,7 @@ a{color:var(--acc)}
       <a href="./stats.html"><b>📊 방문 통계</b><span>방문 수 · 저장소 조회</span></a>
       <a href="./"><b>🗂️ 카드 관리</b><span>메인 화면 오른쪽 아래 「카드 관리」</span></a>
       <a href="./overlay.html"><b>🎮 ACT 오버레이</b><span>전투 자동 기록 화면</span></a>
+      <a href="#" id="ovurl"><b>🔗 오버레이 연결 주소 복사</b><span>ACT 오버레이 URL 칸에 붙여 넣으면 입력 없이 로그인 · 남에게 보내지 말 것</span></a>
     </div>
   </section>
 
@@ -83,6 +84,11 @@ a{color:var(--acc)}
   let token = ''; try { token = localStorage.getItem('jamkeon.adminToken') || ''; } catch (e) {}
   if (!token) { $('#needLogin').hidden = false; return; }
   $('#tools').hidden = false; $('#log').hidden = false;
+  // 🔗 오버레이 연결 주소: ACT 오버레이 창은 키보드 입력이 안 되는 경우가 많아서, 주소에 열쇠를 담아 입력 없이 로그인
+  $('#ovurl').addEventListener('click', async e => { e.preventDefault();
+    const u = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'overlay.html#adm=' + encodeURIComponent(token);
+    try { await navigator.clipboard.writeText(u); (window.JamAdmin && window.JamAdmin.toast || alert)('복사됨 · ACT ▸ OverlayPlugin ▸ 회초리 오버레이 URL 칸에 붙여 넣고 새로고침 (남에게 보내지 말 것)', 6000); }
+    catch (x) { window.prompt('이 주소를 복사해서 ACT 오버레이 URL 칸에 넣어 주세요 (남에게 보내지 말 것)', u); } });
   const TC = { '새 기능': '--t-new', '개선': '--t-up', '고침': '--t-fix', '공략': '--t-gd', '디자인': '--t-ds' };
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
   let L = [], f = '';

@@ -103,6 +103,7 @@ html.jh-pad body{padding-top:0}
 .jbell{position:fixed;top:14px;right:14px;z-index:70;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;box-sizing:border-box;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.62);color:#2b2550;cursor:pointer;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:0 8px 22px -12px rgba(20,30,70,.45);transition:right .25s,transform .15s,background .2s}
 .jbell:hover{background:rgba(255,255,255,.85)}.jbell:active{transform:scale(.94)}.jbell:focus-visible{outline:2px solid #6d4fe0;outline-offset:2px}
 .jbell[hidden]{display:none}
+.jbell.jpip.on{background:#6d4fe0;border-color:#6d4fe0;color:#fff}
 .jbell svg{width:19px;height:19px}
 .jbell.ring svg{animation:jbellR 1s ease-in-out 2}@keyframes jbellR{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}40%{transform:rotate(-14deg)}60%{transform:rotate(9deg)}80%{transform:rotate(-5deg)}}
 .jbell b{position:absolute;top:-4px;right:-4px;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;line-height:14px;border-radius:999px;background:#e5484d;color:#fff;font-size:10.5px;font-weight:800;white-space:nowrap;border:2px solid #fff}
@@ -355,7 +356,7 @@ html.jh-pad body{padding-top:0}
   /* ---------- 🔔 공용 알람: 오른쪽 위 늘 떠 있는 버튼 → 알람 창 (채집 · 먼바다 · 탐험수첩을 한 목록으로) ---------- */
   const BELLSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>';
   let bellEl = null, bpEl = null, bpT = 0, pipEl = null;
-  const PIPSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="11.5" y="11" width="8" height="6.4" rx="1.4" fill="currentColor"/><path d="M5.6 8.6l1.3 1.3 2.4-2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const PIPSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4" width="15" height="17.5" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="8.5" y="2.4" width="7" height="3.6" rx="1.2" fill="currentColor"/><path d="M8.2 12.6l2.4 2.4 5-5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const bellN = () => { if (window.JamGathAlarm) return window.JamGathAlarm.count(); try { const a = JSON.parse(localStorage.getItem('jamkeon.gath.alarm') || 'null'); return a && a.list ? a.list.length : 0; } catch (e) { return 0; } };
   function bellCount() { if (!bellEl) return; const n = bellN(), b = bellEl.querySelector('b'); b.textContent = n > 99 ? '99+' : n; b.hidden = !n; bellEl.setAttribute('aria-label', n ? `내 알람 ${n}개` : '내 알람'); }
   // 입구에서는 계정 버튼 왼쪽에 붙음
@@ -380,9 +381,12 @@ html.jh-pad body{padding-top:0}
     bellEl.addEventListener('click', e => { e.stopPropagation(); if (bpEl && !bpEl.hidden) bellClose(); else bellOpen(); });
     document.body.appendChild(bellEl);
     // 📌 숙제 작은 창 (PiP): 알람 왼쪽 · 다른 창·게임 위에 떠 있음
-    pipEl = document.createElement('button'); pipEl.type = 'button'; pipEl.className = 'jbell jpip'; pipEl.dataset.jtip = '숙제 작은 창으로 띄우기'; pipEl.setAttribute('aria-label', '숙제 작은 창으로 띄우기'); pipEl.innerHTML = PIPSVG;
-    pipEl.addEventListener('click', e => { e.stopPropagation(); if (xOff('hw')) return; loadX('hw').then(M => M && M.pip && M.pip()).catch(err => { if (window.JamUI && window.JamUI.toast) window.JamUI.toast(err.message); }); });
+    pipEl = document.createElement('button'); pipEl.type = 'button'; pipEl.className = 'jbell jpip'; pipEl.dataset.jtip = '내 숙제 켜기 · 끄기'; pipEl.setAttribute('aria-label', '내 숙제 패널 켜기'); pipEl.setAttribute('aria-pressed', 'false'); pipEl.innerHTML = PIPSVG;
+    pipEl.addEventListener('click', e => { e.stopPropagation(); if (xOff('hw')) return; loadX('hw').then(M => M && M.panel && M.panel()).catch(err => { if (window.JamUI && window.JamUI.toast) window.JamUI.toast(err.message); }); });
     document.body.appendChild(pipEl);
+    addEventListener('jam:hw-panel', e => { pipEl.classList.toggle('on', !!e.detail); pipEl.setAttribute('aria-pressed', String(!!e.detail)); pipEl.setAttribute('aria-label', e.detail ? '내 숙제 패널 끄기' : '내 숙제 패널 켜기'); });
+    // 지난번에 켜 두었으면 다시 켬 (이 브라우저에만 기억)
+    try { if (localStorage.getItem('jamkeon.hw.panel') === '1') setTimeout(() => { if (!xOff('hw')) loadX('hw').then(M => M && M.panel && M.panel(true)).catch(() => {}); }, 800); } catch (e) {}
     document.addEventListener('pointerdown', e => { if (bpEl && !bpEl.hidden && !bpEl.contains(e.target) && !bellEl.contains(e.target) && !(e.target.closest && e.target.closest('.jga-t, .gatoast, [class*="toast"]'))) bellClose(); }, true);
     addEventListener('keydown', e => { if (e.key === 'Escape' && bpEl && !bpEl.hidden) bellClose(); });
     addEventListener('jam:gath-alarm', () => { const o = +(bellEl.querySelector('b').textContent || 0); bellCount(); if (bellN() > o) { bellEl.classList.remove('ring'); void bellEl.offsetWidth; bellEl.classList.add('ring'); } if (bpEl && !bpEl.hidden) bpDraw(); });
