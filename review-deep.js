@@ -4,6 +4,8 @@
  *   레이드를 늘릴 때는 deep-data.js 에 존 하나만 더 적으면 됨. 화면에는 이름을 쓰지 않음(롤만). */
 (() => {
   const VER = 1, LS = 'jamkeon.deep.v' + VER;
+  // 판마다 계산 방식(타임라인 · 채점)을 바꾸면 올림 → 브라우저에 저장된 예전 계산을 버리고 다시 셈
+  const CALC_V = 3;
   const MEM = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })();
   const save = () => { try { const ks = Object.keys(MEM); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete MEM[k]); localStorage.setItem(LS, JSON.stringify(MEM)); } catch (e) {} };
   const ROLE = j => /^(PLD|WAR|DRK|GNB|GLA|MRD)$/.test(j) ? '탱' : /^(WHM|SCH|AST|SGE|CNJ)$/.test(j) ? '힐' : /^(MNK|DRG|NIN|SAM|RPR|VPR|PGL|LNC|ROG)$/.test(j) ? '근딜' : j ? '원딜' : '?';
@@ -114,7 +116,7 @@
     const all = P.R.flatMap((g, ri) => g.list.map((x, k) => Object.assign({}, x, { ri, day: g.day, no: k + 1 })));
     st = { all, k: 0, n: all.length, res: {}, done: 0 }; STATE.set(key, st);
     if (!window.JamLive || !window.JamLive.getSum) { st.done = 1; st.err = 1; return st; }
-    const Q = all.slice(), mk = x => `${x.id}|${C.v}`;
+    const Q = all.slice(), mk = x => `${x.id}|${C.v}|${CALC_V}`;
     const work = async () => { for (;;) { const x = Q.shift(); if (!x) return;
       if (MEM[mk(x)]) { st.res[x.id] = MEM[mk(x)]; st.k++; continue; }
       try { const sum = await window.JamLive.getSum(x.id, x.m); if (sum) { const r = one(sum, C); st.res[x.id] = r; MEM[mk(x)] = r; } } catch (e) { console.warn('[deep]', x.id, e && e.message); }
