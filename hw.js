@@ -744,7 +744,7 @@
 .d .nm b{background-size:100% 1.5px;color:#9a96aa}.nm small{display:block;font-size:11px;color:#8a86a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:22px;line-height:22px;padding:0 8px;box-sizing:border-box;border-radius:999px;background:#efeaff;color:#6d4fd6;font-size:11.5px;font-weight:800;white-space:nowrap}
 .ask{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;padding:2px 0 4px 36px}.hb{all:unset;cursor:pointer;height:22px;line-height:22px;padding:0 8px;border-radius:999px;background:#fff;border:1px solid #ddd8ea;font-size:11.5px;font-weight:700;white-space:nowrap}
-.emp{padding:28px 16px;text-align:center;color:#77738a}`;
+.emp{padding:28px 16px;text-align:center;color:#77738a}.x{display:none}`;
   function pipHtml() {
     if (!D || !S) return '<div class="emp">숙제 불러오는 중…</div>';
     const M = mine(), now = Date.now();
@@ -755,10 +755,11 @@
     const it = t => { const n = doneN(t), c = t.cnt || 1, d = n >= c, tl = tLeft(t, now);
       return `<div class="it${d ? ' d' : ''}"><button type="button" class="ck" data-ck="${esc(t.id)}" aria-pressed="${d}" aria-label="${esc(t.n)} ${d ? '완료 취소' : '완료'}"><i></i></button>${t.ic ? `<img class="ic" src="${ICO(t.ic)}" alt="" onerror="this.style.visibility='hidden'">` : '<span class="ic"></span>'}<div class="nm"><b>${esc(t.n)}</b>${tl > 0 ? `<small>⏳ ${left(tl)} 뒤 다시</small>` : ''}</div>${c > 1 ? `<button type="button" class="cn" data-inc="${esc(t.id)}">${n}/${c}</button>` : '<span></span>'}
         ${pAsk === t.id ? `<div class="ask">${t.hrs.map(h => `<button type="button" class="hb" data-hr="${h}">${h >= 24 && h % 24 === 0 ? h / 24 + '일' : h + '시간'}</button>`).join('')}</div>` : ''}</div>`; };
-    return `<div class="top"><b>✅ 내 숙제</b><span class="n">${dn} / ${M.length} 완료</span></div><div class="bar"><i style="width:${(dn / M.length * 100).toFixed(1)}%"></i></div>
+    return `<div class="top"><b>✅ 내 숙제</b><span class="n">${dn} / ${M.length} 완료</span><button type="button" class="x" aria-label="숙제 패널 닫기">✕</button></div><div class="bar"><i style="width:${(dn / M.length * 100).toFixed(1)}%"></i></div>
       ${ks.map(k => { const R = D.R[k]; return `<div class="g"><h3><span>${esc(R.t || hhmm(R))}</span><span>${R.k === 't' ? '' : '초기화까지 ' + left(nextReset(k, now) - now)}</span></h3>${G[k].map(it).join('')}</div>`; }).join('')}`;
   }
   function pipDraw() {
+    if (PN && PN.isConnected) { const sh = PN.shadowRoot, b = sh && sh.getElementById('pb'); if (b) { const sc = sh.querySelector('.wrap'), sy = sc ? sc.scrollTop : 0; b.innerHTML = pipHtml(); if (sc) sc.scrollTop = sy; } }
     if (!PW || PW.closed) return;
     const doc = PW.document, b = doc.getElementById('pb'); if (!b) return;
     const sy = doc.scrollingElement ? doc.scrollingElement.scrollTop : 0, f = doc.activeElement && doc.activeElement.dataset ? (doc.activeElement.dataset.ck || doc.activeElement.dataset.inc) : null;
@@ -777,6 +778,39 @@
     if (b.dataset.inc) { const t = D.T.find(x => x.id === b.dataset.inc); if (!t) return; const n = doneN(t), c = t.cnt || 1;
       if (n >= c) delete S.d[t.id]; else S.d[t.id] = [valid(t.id) ? S.d[t.id][0] : now, n + 1];
       save(); if (root) draw(); return; }
+  }
+  // 📌 사이트 안 작은 숙제 패널 (오른쪽 위 아이콘으로 켜고 끔 · 켜 둔 상태는 이 브라우저에 기억)
+  let PN = null, pnT = 0;
+  const PNKEY = 'jamkeon.hw.panel';
+  const PNCSS = PCSS.replace('html,body{', ':host{all:initial;') .replace(/@media \(prefers-color-scheme:dark\)\{html,body\{/, '@media (prefers-color-scheme:dark){.wrap{')
+    + `.wrap{position:fixed;top:60px;right:14px;z-index:69;width:320px;max-width:calc(100vw - 28px);max-height:min(70vh,560px);overflow:auto;border-radius:16px;background:#f7f6fb;color:#1c1a24;box-shadow:0 12px 40px #0003,0 0 0 1px #0000000f;font:13px/1.45 "Pretendard","Noto Sans KR",system-ui,sans-serif;transform-origin:top right;animation:pin .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes pin{from{opacity:0;transform:scale(.94) translateY(-6px)}}
+.top{border-radius:16px 16px 0 0}.x{all:unset;cursor:pointer;margin-left:6px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#77738a;font-size:13px}.x:hover{background:#0000000d}
+.go{all:unset;cursor:pointer;display:block;margin:4px 12px 12px;text-align:center;height:30px;line-height:30px;border-radius:10px;background:#efeaff;color:#6d4fd6;font-weight:800;font-size:12.5px}
+@media (prefers-color-scheme:dark){.wrap{background:#17151f;color:#eceaf3;box-shadow:0 12px 40px #0008,0 0 0 1px #ffffff14}.go{background:#2a2540;color:#c4b5fd}}
+@media (prefers-reduced-motion:reduce){.wrap{animation:none}}`;
+  function panelOn() { return !!(PN && PN.isConnected); }
+  async function panel(force) {
+    const want = force == null ? !panelOn() : !!force;
+    try { localStorage.setItem(PNKEY, want ? '1' : ''); } catch (e) {}
+    if (!want) { if (PN) PN.remove(); PN = null; clearInterval(pnT); dispatchEvent(new CustomEvent('jam:hw-panel', { detail: false })); return false; }
+    if (panelOn()) return true;
+    if (!S) S = load();
+    PN = document.createElement('div'); PN.className = 'jhw-panel';
+    const sh = PN.attachShadow({ mode: 'open' });
+    sh.innerHTML = `<style>${PNCSS}</style><div class="wrap" role="dialog" aria-label="내 숙제"><div id="pb"><div class="emp">숙제 불러오는 중…</div></div><button type="button" class="go" data-go>숙제 페이지 열기</button></div>`;
+    sh.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('x')) { panel(false); return; }
+      if (b.dataset.go) { const c = document.querySelector('.jh-card[data-go="hw"],.jnav button[data-go="hw"]'); if (c) c.click(); return; }
+      pipClick(e);
+    });
+    document.body.appendChild(PN);
+    dispatchEvent(new CustomEvent('jam:hw-panel', { detail: true }));
+    clearInterval(pnT); pnT = setInterval(() => { if (!panelOn()) return clearInterval(pnT); pipDraw(); }, 15000);
+    try { await data(); } catch (e) { const b = sh.getElementById('pb'); if (b) b.innerHTML = `<div class="emp">${esc(e.message)}</div>`; return true; }
+    pipDraw(); pull();
+    return true;
   }
   async function pip() {
     if (PW && !PW.closed) { try { PW.focus(); } catch (e) {} return; }
@@ -819,5 +853,5 @@
   }
   function onAuth() { if (root) pull(); }
   function unmount() { clearInterval(tick); tick = 0; removeEventListener('jam:auth', onAuth); if (saveT) { clearTimeout(saveT); saveT = 0; if (sync()) call('PUT', '/api/hw', enc()).catch(() => {}); } }
-  window.JamHw = { mount, unmount, open: mount, hide: unmount, pip, left: () => { if (!D || !S || !S.p) return 0; return mine().filter(t => !isDone(t)).length; } };
+  window.JamHw = { mount, unmount, open: mount, hide: unmount, pip, panel, panelOn, left: () => { if (!D || !S || !S.p) return 0; return mine().filter(t => !isDone(t)).length; } };
 })();
