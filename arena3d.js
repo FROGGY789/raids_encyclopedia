@@ -2928,7 +2928,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       }
       exiting = null; playing = false;
       if (cur > 0) { if (anim && !anim.rev) renderStep(cur, 1); pickLine = -1; anim = { i: cur, s: performance.now(), el: 0, rev: true }; cur -= 1; renderCast(0, 0, false); syncUI(); return; }
-      go(-1, false);
+      go(-1, false, true);
     }
     const playBtn = btn('▶ 재생', null, togglePlay, 'play');
     gp.appendChild(playBtn);
