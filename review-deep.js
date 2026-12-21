@@ -435,7 +435,7 @@
 .jf .jdp.v1 .tl h3 small{font-size:14px;color:#667085;font-weight:600}
 .jf .jdp.v1 .tl h3 .g{color:#16a34a}.jf .jdp.v1 .tl h3 .r{color:#dc2626}
 .jf .jdp.v1 .tl .sel{font-size:13px;font-weight:800;color:#475467;white-space:nowrap}
-.jf .jdp.v1 .tl .sel select{margin-left:6px;height:34px;border-radius:999px;border:1px solid #e3e7ee;background:#fff;padding:0 12px;font:inherit;font-weight:700;color:#1d2433}
+.jf .jdp .dd{position:relative;display:flex;align-items:center;gap:8px;flex:none}.jf .jdp .ddk{font-size:12.5px;font-weight:700;color:#7a8194;white-space:nowrap}.jf .jdp .ddb{display:inline-flex;align-items:center;gap:10px;height:36px;box-sizing:border-box;padding:0 14px 0 16px;border-radius:999px;border:1px solid #e3e7ee;background:#fff;font:inherit;font-size:13px;font-weight:800;color:#1d2433;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px -4px rgba(29,36,51,.18);transition:border-color .15s,box-shadow .15s}.jf .jdp .ddb:hover,.jf .jdp .dd.open .ddb{border-color:#b9adff;box-shadow:0 0 0 3px rgba(124,92,255,.14)}.jf .jdp .ddb svg{color:#7c5cff;transition:transform .2s}.jf .jdp .dd.open .ddb svg{transform:rotate(180deg)}.jf .jdp .ddl{position:absolute;right:0;top:44px;z-index:30;width:260px;max-height:340px;overflow:auto;padding:6px;border-radius:16px;background:#fff;border:1px solid #e6e8ef;box-shadow:0 18px 40px -14px rgba(29,36,51,.35);opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top right;pointer-events:none;transition:opacity .16s,transform .16s}.jf .jdp .dd.open .ddl{opacity:1;transform:none;pointer-events:auto}.jf .jdp .ddg{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 4px;font-size:11.5px;font-weight:800;color:#7a8194;white-space:nowrap}.jf .jdp .ddg small{font-size:11px;font-weight:700;color:#a3a9b8}.jf .jdp .ddo{display:grid;grid-template-columns:40px 1fr 50px 14px;align-items:center;gap:8px;width:100%;height:34px;box-sizing:border-box;padding:0 10px;border:0;border-radius:10px;background:none;font:inherit;font-size:13px;color:#1d2433;cursor:pointer;white-space:nowrap;text-align:left}.jf .jdp .ddo:hover{background:#f4f2ff}.jf .jdp .ddo.on{background:#7c5cff;color:#fff}.jf .jdp .ddo b{font-weight:800}.jf .jdp .ddo .pc{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}.jf .jdp .ddo i{height:6px;border-radius:99px;background:#eceef4;overflow:hidden}.jf .jdp .ddo i em{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8f7bff,#5ad1a0)}.jf .jdp .ddo.on i{background:rgba(255,255,255,.3)}.jf .jdp .ddo.on i em{background:#fff}.jf .jdp .ddo .bs{color:#f5a524;font-size:12px}.jf .jdp .ddo.on .bs{color:#ffe08a}@media(max-width:860px){.jf .jdp .ddl{right:auto;left:0;transform-origin:top left}.jf .jdp .ddk{display:none}}.jf .jdp.v1 .tl .sel select{margin-left:6px;height:34px;border-radius:999px;border:1px solid #e3e7ee;background:#fff;padding:0 12px;font:inherit;font-weight:700;color:#1d2433}
 .jf .jdp.v1 .tls{position:relative;height:156px;margin:18px 22px 0}
 .jf .jdp.v1 .tls .rail{position:absolute;left:0;right:0;top:75px;height:6px;border-radius:3px;background:#eef0f4;overflow:hidden}
 .jf .jdp.v1 .tls .rail i{position:absolute;top:0;bottom:0;opacity:.85}
@@ -542,6 +542,14 @@
   // ---------- 우리 플레이 타임라인 (기믹 성적표 C + 누르면 칸별 줄 A) ----------
   function tlPick(M, S) { const L = M.R.filter(t => t.tl); if (!L.length) return null; const k = S._dTry; const far = L.filter(t => t.tl.end >= (M.C.win[1] - M.C.win[0]) * .6); return L.find(t => t.id === k) || far[far.length - 1] || L[L.length - 1]; }
   const tlName = t => `${esc(t.day || '')} ${t.no || ''}트`;
+  const pctS = t => t.pct != null ? Math.round(t.pct * 10) / 10 + '%' : '?';
+  // 판 고르기: 날짜별로 묶은 목록 (보스 남은 % 막대 · 가장 멀리 간 판 ★)
+  function ddHtml(L, T) {
+    const best = L.reduce((a, t) => (t.pct != null && (a == null || t.pct < a.pct)) ? t : a, null);
+    const days = []; L.slice().reverse().forEach(t => { const d = t.day || ''; let g = days.find(x => x[0] === d); if (!g) days.push(g = [d, []]); g[1].push(t); });
+    const opt = t => `<button type="button" role="option" class="ddo${t === T ? ' on' : ''}" data-dtry="${esc(t.id)}" aria-selected="${t === T}"><b>${t.no || ''}트</b><i aria-hidden="true" title="깎은 만큼"><em style="width:${t.pct != null ? Math.max(3, Math.min(100, 100 - t.pct)) : 0}%"></em></i><span class="pc">${pctS(t)}</span>${t === best ? '<span class="bs" title="가장 멀리 간 판">★</span>' : '<span class="bs"></span>'}</button>`;
+    return `<div class="dd"><span class="ddk">판 고르기</span><button type="button" class="ddb" aria-haspopup="listbox" aria-expanded="false"><span class="ddv">${tlName(T)} · ${pctS(T)}</span><svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ddl" role="listbox" aria-label="판 고르기">${days.map(([d, ts]) => `<div class="ddg">${esc(d)}<small>${ts.length}판</small></div>${ts.map(opt).join('')}`).join('')}</div></div>`;
+  }
   function tlHtml(S, M) {
     const C = M.C, L = M.R.filter(t => t.tl); if (!L.length) return '';
     const T = tlPick(M, S), E = T.tl.ev, x = t => ((t - C.win[0]) / (C.win[1] - C.win[0]) * 100).toFixed(2);
@@ -557,7 +565,7 @@
     const mat = `<div class="mx" style="grid-template-columns:auto repeat(${lastN.length},34px)"><span></span>${lastN.map(t => `<span class="th${t === T ? ' on' : ''}"><small>${esc(t.day || '')}</small>${t.no || ''}트</span>`).join('')}${rows.map(r => `<span class="rn">${ic[r] || ''} ${esc(r)}</span>${lastN.map(t => { const es = t.tl.ev.filter(e => base(e[1]) === r); const st = !es.length || es.every(e => e[3] === 'na') ? 'na' : es.some(e => e[3] === 'bad') ? 'bad' : 'ok'; return `<i class="${st}${t === T ? ' on' : ''}" title="${tlName(t)} · ${esc(r)} · ${st === 'ok' ? '성공' : st === 'bad' ? '실패' : '거기까지 못 감'}"></i>`; }).join('')}`).join('')}</div>`;
     const lanes = S._dEv != null && E[S._dEv] ? laneHtml(C, T, E[S._dEv]) : '';
     return `<div class="tlh"><div><div class="k">우리 플레이 타임라인</div><h3>${tlName(T)} <small>보스 ${T.pct != null ? Math.round(T.pct * 10) / 10 + '%' : '?'} · 기믹 ${E.filter(e => e[3] !== 'na').length}개 중 <b class="g">${ok}개 성공</b> · <b class="r">${bad}개 실패</b></small></h3></div>
-      <label class="sel">판 고르기 <select data-dtry>${L.map(t => `<option value="${esc(t.id)}"${t === T ? ' selected' : ''}>${tlName(t)} · ${t.pct != null ? Math.round(t.pct * 10) / 10 + '%' : '?'}</option>`).join('')}</select></label></div>
+      ${ddHtml(L, T)}</div>
       <div class="tlsw"><div class="tls"><div class="rail">${chs}</div>${end}${icons}</div></div>
       <p class="hint">아이콘을 누르면 그때 누가 어디서 무엇을 들고 있었는지 칸별 줄이 펼쳐져요 · 초록 = 성공 · 빨강 = 실패 · 회색 = 거기까지 못 감</p>
       <div class="lanes${lanes ? ' open' : ''}"><div>${lanes}</div></div>
@@ -721,9 +729,14 @@
   function bindTl(S) {
     const box = S.el.querySelector('.jdp [data-dtl]'); if (!box || box._b) return; box._b = 1;
     const redo = () => { const st = load(S, S._api), M = model(S, st); box.innerHTML = tlHtml(S, M); };
+    const ddClose = () => { const d = box.querySelector('.dd.open'); if (d) { d.classList.remove('open'); d.querySelector('.ddb').setAttribute('aria-expanded', 'false'); } };
+    document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.jdp .dd')) ddClose(); });
+    box.addEventListener('keydown', e => { if (e.key === 'Escape') ddClose(); });
+    box.addEventListener('click', e => {
+      const bb = e.target.closest('.ddb'); if (bb) { const d = bb.parentNode, on = !d.classList.contains('open'); d.classList.toggle('open', on); bb.setAttribute('aria-expanded', String(on)); if (on) { const c = d.querySelector('.ddo.on'); if (c) c.scrollIntoView({ block: 'nearest' }); } return; }
+      const o = e.target.closest('[data-dtry]'); if (o) { S._dTry = o.dataset.dtry; S._dEv = null; redo(); return; } });
     box.addEventListener('click', e => { const b = e.target.closest('[data-dev]'); if (!b) return; const i = +b.dataset.dev; S._dEv = i < 0 || S._dEv === i ? null : i; redo();
       const ln = box.querySelector('.lanes'); if (ln && S._dEv != null) ln.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
-    box.addEventListener('change', e => { if (e.target.matches('[data-dtry]')) { S._dTry = e.target.value; S._dEv = null; redo(); } });
   }
   function bind(S) {
     try { bindTl(S); } catch (e) { console.warn('[deep tl]', e); }
