@@ -903,11 +903,14 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
     const old = document.querySelector('.jdprint'); if (old) old.remove();
     const box = document.createElement('div'); box.className = 'jdprint';
     box.innerHTML = cover + now + tt + mech + pats + brief;
-    document.body.appendChild(box);
-    const html = document.documentElement, done = () => { html.classList.remove('jprinting'); box.remove(); window.removeEventListener('afterprint', done); };
-    html.classList.add('jprinting'); window.addEventListener('afterprint', done);
-    const t0 = document.title; document.title = `택틱 제안서 - ${zone}`;
-    setTimeout(() => { try { window.print(); } finally { document.title = t0; setTimeout(() => { if (html.classList.contains('jprinting')) done(); }, 1500); } }, 300);
+    // 원래 페이지는 건드리지 않음: 숨은 iframe 에 스타일과 제안서만 옮겨 그 창에서 인쇄 (예전엔 본문에 붙였다 떼며 화면이 흔들림)
+    const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(fr);
+    const fd = fr.contentDocument, css = [...document.querySelectorAll('style,link[rel="stylesheet"]')].map(n => n.outerHTML).join('');
+    fd.open(); fd.write(`<!doctype html><html class="jprinting"><head><meta charset="utf-8"><title>택틱 제안서 - ${esc(zone)}</title>${css}</head><body></body></html>`); fd.close();
+    fd.body.appendChild(fd.importNode(box, true));
+    const go = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } finally { setTimeout(() => fr.remove(), 60000); } };
+    const fonts = fd.fonts && fd.fonts.ready ? fd.fonts.ready : Promise.resolve(); fonts.then(() => setTimeout(go, 350), () => setTimeout(go, 350));
     return box;
   }
 

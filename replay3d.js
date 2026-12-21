@@ -290,6 +290,7 @@
         const st = new T.Mesh(new T.PlaneGeometry(1, 1).translate(0, -0.5, 0).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }));
         g.visible = st.visible = false; scene.add(g, st); R = { g, st, mats, anim: md && md.anims.length ? t => md.anims.forEach(f => f(t)) : null }; }
       RUSH.set(key, R); return R; }
+    let RWM = null;
     function fxObj(i) { let g = FX[i];
       if (!g) { g = new T.Group(); scene.add(g); FX[i] = g;
         const add = (m, ro) => { m.renderOrder = ro || 5; m.visible = false; scene.add(m); return m; };
@@ -415,6 +416,19 @@
                 const d0 = r * 0.25 + sp * tt; m.position.copy(P3(z.x + Math.sin(ang) * d0, z.y + Math.cos(ang) * d0, Math.max(0.1, y))); m.rotation.set(tt * 9 + i, tt * 7, i); m.scale.setScalar(Math.max(0.25, Math.min(0.8, r * 0.07))); m.material.color.set(fall && window.JAM_MECH && JAM_MECH.fallLook ? (L2 => L2.k === 'rock' ? 0x7a5a42 : L2.k === 'fire' ? 0xffa040 : L2.body)(JAM_MECH.fallLook(o.zone || '', z.n)) : fire ? 0xffa040 : window.JamEL && JamEL.EL(z.n) === 'ice' ? 0xcff2ff : 0x7a5a42); });
               if (a < 380 && !/천지\s?붕괴|heavensfall/i.test(z.n)) shake = Math.max(shake, 0.45 * (1 - a / 380) * Math.min(1, r / 6)); else if (a < 160) shake = Math.max(shake, 0.1); } } }); // 천지붕괴 기둥은 짧게 한 번만 쿵 (덜덜 떨면 기둥이 흔들려 보임)
         for (let i = fi; i < FX.length; i++) FX[i].visible = false; }
+      // 전체 공격: 시전 중 판 테두리가 붉게 차오르고, 맞는 순간 판 전체가 번쩍 + 가운데서 고리가 퍼짐 (replay.js SC.rw · SC.rwc)
+      { if (!RWM) { const tintG = AR ? new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2) : new T.CircleGeometry(1, 72).rotateX(-Math.PI / 2);
+          RWM = { tint: new T.Mesh(tintG, new T.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0, depthWrite: false })),
+            ring: new T.Mesh(new T.RingGeometry(0.9, 1, 96).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffe2c2, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })),
+            edge: AR ? new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), new T.LineBasicMaterial({ color: 0xff603f, transparent: true, opacity: 0, depthWrite: false })) : new T.Mesh(new T.RingGeometry(0.93, 1, 96).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff603f, transparent: true, opacity: 0, depthWrite: false })) };
+          [RWM.tint, RWM.ring, RWM.edge].forEach((m, i) => { m.renderOrder = 5 + i; scene.add(m); }); }
+        const hw = vHW || HW, hh = vHH || HH, big = Math.max(hw, hh), e = (S.rw || [])[(S.rw || []).length - 1], c = S.rwc;
+        [RWM.tint, RWM.ring, RWM.edge].forEach(m => { m.position.set(vC.x, 0.13, vC.z); m.visible = false; });
+        if (c) { const u = c.u, pu = 0.6 + 0.4 * Math.sin(performance.now() / 110); RWM.edge.visible = true; RWM.edge.scale.set(hw, 1, AR ? hh : hw); RWM.edge.material.opacity = (0.2 + 0.6 * u) * pu; }
+        if (e) { const a = e.age / 1100, w = Math.min(1, e.age / 650); RWM.tint.visible = true; RWM.tint.scale.set(hw, 1, AR ? hh : hw); RWM.tint.material.opacity = 0.38 * (1 - a) * (1 - a);
+          RWM.ring.visible = w < 1; RWM.ring.scale.setScalar(Math.max(0.3, big * (0.08 + 1.3 * w))); RWM.ring.material.opacity = 0.9 * (1 - w);
+          if (e.age < 950) label('rw', P3(vC.x + cx, vC.z + cy - Math.min(hh, big) * 0.55, 1.5), 'zl', esc('전체 공격 · ' + (window.JamNoteLink && JamNoteLink.label ? JamNoteLink.label(e.n) : e.n)));
+          if (e.age < 200) shake = Math.max(shake, 0.3 * (1 - e.age / 200)); } }
       // 적
       const enSeen = new Set(), jailed = new Set();
       let bossLbl = false; (S.en || []).forEach(e => { enSeen.add(e.id); const g = enemyMesh(e); g.visible = true; g.position.copy(P3(e.x, e.y, 0)); if (e.h != null && (e.k === 'boss' || e.k === 'add')) g.rotation.y = e.h;
