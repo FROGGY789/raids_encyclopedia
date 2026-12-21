@@ -9,6 +9,8 @@
  *   반지 두 칸은 묶음으로 비교(alignRings) · 유일 반지는 두 칸에 같이 못 낌 · 내 장비 덮어쓰기는 알림의 「되돌리기」로 한 벌 되돌림
  *   세트 묶음: BiS · 진행용(진행용 · 1주차) · 절(절마다) · 파생 던전 — 절 · 파생 던전 세트는 레벨 · 아이템 레벨 동기화로 계산(set.lv · set.sy)
  *     내 장비는 목표(비교 대상) 세트의 동기화 조건으로 같이 계산 · 세트 키는 원본 번호(s.id)로 고정
+ *     절 칩은 7개 모두 늘 보임: 세트 없는 동기화 절은 「세트 없음」 안내 · 동기화 없는 절은 BiS 묶음 세트를 보여 줌(st.alt)
+ *     set.cx === 2: 같은 방어구 직업(set.dj)의 원본 절 세트에서 무기만 바꾼 계산 세트 (tools/gear-build.js)
  *   내 장비 여러 벌: 직업마다 3벌까지(S.my[직업] = [{ n, it, f }] · 지금 고른 벌 S.mi) — 키 'm0'~'m2' 로 A/B · 비교 칩에 들어감
  *     옛 저장 모양(S.my[직업] = { it, f })은 읽을 때 한 벌짜리 목록으로 바꿈 · 서버(/api/gear)도 두 모양을 다 받음
  *   공유 주소: 내 장비 한 벌을 주소 뒤(?gear=…)에 담아 보냄 — 서버에 저장하지 않음 · 받은 사람은 「직업」을 열면 B 로 비교
@@ -246,6 +248,7 @@
     }).catch(e => { dP = null; throw e; }));
   }
   const job = () => K.J[S.job] || null;
+  const jobName = a => (K.J[a] && K.J[a].n) || a;
   const cols = j => ['crt', 'dh', 'det', j.sp].concat(j.r === 't' ? ['ten'] : j.r === 'h' ? ['pie'] : []);
   const okFor = (x, a) => { const l = D.items.jc[x.c]; return !!(l && l.includes(a)); };
   const slotsOf = j => SL.filter(([s]) => s !== 'oh' || j.oh);
@@ -439,34 +442,37 @@
   // 묶음 고르기: 지금 고른 묶음(S.sg) · 절 / 파생 던전이면 그 안의 콘텐츠(S.su) — 처음에는 목표 세트가 든 묶음
   function grpState() {
     const L = sets(), has = {}; for (const s of L) { const g = grpOf(s); (has[g] = has[g] || []).push(s); }
+    // 절 묶음은 세트가 없어도 늘 보임 — 절마다 고를 수 있게 (세트 없는 절은 안내 · 동기화 없는 절은 BiS 묶음 세트를 보여 줌)
+    if (!has.ult && D.bis.g && D.bis.g.ult && D.bis.g.ult.length && L.length) has.ult = [];
     const t = getSet(bKey());
     let g = S.sg[S.job]; if (!has[g]) { g = t ? grpOf(t) : 'bis'; if (!has[g]) g = Object.keys(has)[0] || 'bis'; }
-    let u = null, subs = [];
+    let u = null, subs = [], list, alt = '';
     if (g === 'ult' || g === 'var') {
-      subs = ((D.bis.g && D.bis.g[g]) || []).map(x => x.k).filter(k => has[g].some(s => s.u === k));
-      u = S.su[S.job]; if (!subs.includes(u)) u = t && grpOf(t) === g && subs.includes(t.u) ? t.u : subs[0];
+      subs = ((D.bis.g && D.bis.g[g]) || []).map(x => x.k).filter(k => g === 'ult' || has[g].some(s => s.u === k));
+      const withSet = subs.filter(k => has[g].some(s => s.u === k));
+      u = S.su[S.job]; if (!subs.includes(u)) u = t && grpOf(t) === g && subs.includes(t.u) ? t.u : (withSet[0] || subs[0]);
     }
-    return { g, u, has, subs, list: (has[g] || []).filter(s => !u || s.u === u) };
+    list = (has[g] || []).filter(s => !u || s.u === u);
+    if (g === 'ult' && !list.length) { const gi = gInfo('ult', u); if (gi && !gi.sy && (gi.lv || 100) === 100) { list = has.bis || []; alt = 'free'; } else alt = 'none'; }
+    return { g, u, has, subs, list, alt };
   }
   function grpBar(st, noNote) {
     const order = ['bis', 'prog', 'ult', 'var', 'imp'].filter(g => st.has[g]);
     const top = `<div class="seg sm gseg" role="group" aria-label="세트 묶음">${order.map(g => `<button type="button" data-sg="${g}" class="${st.g === g ? 'on' : ''}" aria-pressed="${st.g === g}">${GRPN[g]}<span class="cn">${st.has[g].length}</span></button>`).join('')}</div>`;
-    const sub = st.subs.length ? `<div class="uchips" role="group" aria-label="${st.g === 'ult' ? '절' : '파생 던전'} 고르기">${st.subs.map(k => { const gi = gInfo(st.g, k), n = st.has[st.g].filter(s => s.u === k).length; return `<button type="button" class="ck${st.u === k ? ' on' : ''}" data-su="${k}" aria-pressed="${st.u === k}"><span class="nw">${esc(gi.n)}</span><span class="cn">${n}</span></button>`; }).join('')}</div>` : '';
+    const sub = st.subs.length ? `<div class="uchips" role="group" aria-label="${st.g === 'ult' ? '절' : '파생 던전'} 고르기">${st.subs.map(k => { const gi = gInfo(st.g, k), n = st.has[st.g].filter(s => s.u === k).length; return `<button type="button" class="ck${st.u === k ? ' on' : ''}${n ? '' : ' z'}" data-su="${k}" aria-pressed="${st.u === k}"${n ? '' : ` title="${gi.sy ? '이 직업 세트 없음' : '동기화 없음 · BiS 세트 그대로'}"`}><span class="nw">${esc(gi.n)}</span><span class="cn">${n}</span></button>`; }).join('')}</div>` : '';
     const gi = st.u ? gInfo(st.g, st.u) : null;
-    const note = gi ? `<p class="mut sm cxn">${pl(gi.sy ? cxTxt(gi) + ' 동기화' : '동기화 없음', 'sea')} ${gi.sy ? '이보다 높은 장비는 능력치가 깎이고, 깎인 장비의 마테리아는 효과가 없습니다. 내 장비도 같은 조건으로 계산합니다.' : '지금 장비가 그대로 들어가는 곳이라, 이 곳에 맞춘 GCD · 조합만 따로 모았습니다.'}</p>`
+    const note = gi ? `<p class="mut sm cxn">${pl(gi.sy ? cxTxt(gi) + ' 동기화' : '동기화 없음', 'sea')} ${gi.sy ? '이보다 높은 장비는 능력치가 깎이고, 깎인 장비의 마테리아는 효과가 없습니다. 내 장비도 같은 조건으로 계산합니다.' : (st.alt === 'free' ? '' : '지금 장비가 그대로 들어가는 곳이라, 이 곳에 맞춘 GCD · 조합만 따로 모았습니다.')}</p>`
       : st.g === 'prog' ? '<p class="mut sm cxn">BiS 로 가는 길목의 세트입니다. 제작 장비 · 석판 몇 주차처럼 지금 모을 수 있는 만큼으로 맞춘 조합입니다.</p>' : '';
     // 절: 「동기화 장비」 칸 안내 · 이 직업에 아직 세트가 없는 절 (동기화 없는 절은 BiS 묶음을 그대로 씀)
     let note2 = '';
     if (st.g === 'ult' && !noNote) {
       if (st.list.some(s => s.ax)) note2 += `<p class="mut sm cxn">${pl('동기화 장비', 'sea')} 이 표시가 붙은 칸은 동기화되면 값이 같아지므로, 같은 보조 능력치 두 개를 가진 장비면 무엇이든 됩니다. 예시로 하나를 넣어 두었습니다.</p>`;
-      const miss = ((D.bis.g && D.bis.g.ult) || []).filter(x => !st.subs.includes(x.k));
-      if (miss.length) {
-        const free = miss.filter(x => !x.sy && (x.lv || 100) === 100), rest = miss.filter(x => !free.includes(x));
-        // 받침 있으면 「은」, 없으면 「는」
-        const eun = t => { const c = t.charCodeAt(t.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '은' : '는'; };
-        if (rest.length) note2 += `<p class="mut sm cxn">이 직업은 아직 세트가 없는 절: ${rest.map(x => `<span class="nw">${esc(x.n)}</span>`).join(' · ')}</p>`;
-        if (free.length) note2 += `<p class="mut sm cxn"><span class="nw">${free.map(x => esc(x.n)).join(' · ')}${eun(free[free.length - 1].n)}</span> 동기화가 없어 「BiS」 묶음 세트를 그대로 쓰면 됩니다.</p>`;
-      }
+      // 받침 있으면 「은」, 없으면 「는」
+      const eun = t => { const c = t.charCodeAt(t.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '은' : '는'; };
+      const lent = st.list.filter(s => s.cx === 2);
+      if (lent.length) note2 += `<p class="mut sm cxn">${pl('무기 바꿈', 'sea')} <span>이 직업 원본 세트가 없어, 같은 방어구를 쓰는 <span class="nw">${[...new Set(lent.map(s => jobName(s.dj)))].map(esc).join(' · ')}</span> 원본 절 세트에서 방어구 · 마테리아 · 음식은 그대로 두고 무기만 이 직업 것으로 바꿔 계산한 참고 세트입니다.</span></p>`;
+      if (gi && st.alt === 'free') note2 += `<p class="mut sm cxn"><span><span class="nw">${esc(gi.n)}${eun(gi.n)}</span> 동기화가 없어 지금 BiS 세트를 그대로 씁니다. 아래는 「BiS」 묶음 세트입니다.</span></p>`;
+      if (gi && st.alt === 'none') note2 += `<p class="mut sm cxn">${pl('세트 없음', 'warn')} <span>이 직업의 <span class="nw">${esc(gi.n)}</span> 세트는 아직 공개된 것이 없고, 같은 방어구를 쓰는 직업에도 없어 비워 두었습니다. 아이템 레벨 ${gi.sy} 보다 높은 장비는 모두 ${gi.sy} 로 깎이니, 같은 보조 능력치끼리는 무엇을 껴도 값이 같습니다.</span></p>`;
     }
     return `<div class="gbar">${top}${sub}${noNote ? '' : note}${note2}</div>`;
   }
@@ -1450,6 +1456,7 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .seg button .cn,.jgr .ck .cn{font-size:10.5px;font-weight:700;opacity:.6;margin:0 0 0 5px}
 .jgr .seg.sm.sm button .cn{margin-top:0}
 .jgr .uchips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.jgr .uchips .ck.z:not(.on){opacity:.62;box-shadow:inset 0 0 0 1px var(--line)}
 .jgr .cxn{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;line-height:20px}
 .jgr .stg>.cxn{margin:-4px 0 10px}
 /* 내 장비 벌 줄 · 계단 띠 · 무기 거르개 · 얻는 곳 구성 막대 */

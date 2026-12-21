@@ -519,6 +519,67 @@ for (const job of jobs) {
   }
 }
 
+/* ---------- 같은 방어구를 쓰는 직업의 절 세트에서 무기만 바꾼 세트 (계산으로 만든 세트) ----------
+   동기화 절에서 이 직업 원본 세트가 없을 때: 같은 역할 · 같은 주능력치이고 방어구 · 장신구를 그대로 낄 수 있는 직업(같은 장비 분류)의
+   원본 절 세트를 가져와 방어구 · 장신구 · 마테리아 · 음식은 그대로 두고, 무기만 이 직업 무기로 바꿈.
+   무기: 동기화로 깎이는 무기(마테리아 효과 없음) 또는 동기화 레벨 이하 무기(원본 무기와 같은 등급 마테리아를 무기 칸 수만큼, 계산으로 고름).
+   원본 세트 GCD 와 같은(없으면 가장 가까운) GCD 중 기대값이 가장 큰 무기 · GCD 마다 하나씩 최대 4세트. 방패가 필요한 직업 · 방패 든 원본은 하지 않음.
+   동기화 없는 절은 BiS 묶음을 그대로 쓰면 되므로 만들지 않음 (화면 안내). 원본이 생기면 자동으로 만들지 않음. */
+let lent = 0; const lentMiss = [];
+const jobKo = Object.fromEntries(jobs.map(j => [j.a, j.n]));
+for (const gi of gInfo.ult) {
+  if (!gi.sy) continue;
+  for (const job of jobs) {
+    const list = bis[job.a] = bis[job.a] || [];
+    if (list.some(s => s.k === 'ult' && s.u === gi.k) || job.oh) continue;
+    const cx = { lv: gi.lv, sy: gi.sy };
+    // 같은 값이면 앞의 것: 이번 단계 → 석판 → 제작 → 보강 석판 → 보강 제작 → 영식 → 그 밖 · 같은 곳이면 낮은 아이템 레벨 (가상 아이템 바꾸기와 같은 순서)
+    const wps = items.filter(x => x.s === 'wp' && x.h2 && !x.rl && (jc[x.c] || []).includes(job.a))
+      .sort((a, b) => (b.l >= MIN_IL) - (a.l >= MIN_IL) || (AXORD[a.src] ?? 9) - (AXORD[b.src] ?? 9) || a.l - b.l || a.i - b.i);
+    const out = [];
+    for (const [da, dl] of Object.entries(bis)) {
+      const dj = jobs.find(j => j.a === da);
+      if (da === job.a || !dj || dj.r !== job.r || dj.ms !== job.ms) continue;
+      for (const s0 of dl) {
+        if (s0.k !== 'ult' || s0.u !== gi.k || s0.cx || s0.it.oh) continue;
+        if (!Object.entries(s0.it).every(([sl, e]) => sl === 'wp' || ((jc[(itemById.get(e.i) || {}).c] || []).includes(job.a)))) continue;
+        const grade = ((s0.it.wp.m || [])[0] || '').replace(/^\D+/, '');
+        const tries = [];
+        for (const x of wps) {
+          if (K.isSynced(x, cx)) { tries.push({ i: x.i }); continue; }
+          if (!grade || !x.ms) { tries.push({ i: x.i }); continue; }
+          const codes = COLS(job).map(k => k + grade).filter(c => K.M[c]);
+          for (const m of combosOf(codes, x.ms)) tries.push({ i: x.i, m });
+        }
+        const rs = [];
+        for (const wpE of tries) {
+          const set = JSON.parse(JSON.stringify({ it: s0.it, f: s0.f, lv: s0.lv, sy: s0.sy }));
+          set.it.wp = wpE; const r = K.calc(job, set, {});
+          rs.push({ wpE, g: r.gcd, sc: r.score });
+        }
+        if (!rs.length) continue;
+        const dg = Math.min(...rs.map(r => Math.abs(r.g - s0.g)));
+        const pick1 = rs.filter(r => Math.abs(Math.abs(r.g - s0.g) - dg) < 1e-9).sort((a, b) => b.sc - a.sc)[0]; // 정렬은 안정 정렬 → 같은 값이면 위 순서
+        const set = JSON.parse(JSON.stringify(s0)); set.it.wp = pick1.wpE;
+        const wx = itemById.get(pick1.wpE.i);
+        set.id = 'l.' + da.toLowerCase() + '.' + s0.id; set.sp = job.sp; set.w = wx.src || null; set.cx = 2; set.dj = da;
+        // 깎이는 무기는 같은 보조 능력치면 어느 것이든 값이 같음 → 「동기화 장비」 칸으로 표시
+        const ax = (set.ax || []).filter(k => k !== 'wp'); if (K.isSynced(wx, cx)) ax.unshift('wp');
+        if (ax.length) set.ax = ax; else delete set.ax;
+        set._wl = WLABEL[wx.src]; set._name = '';
+        const r = setStats(job, set);
+        out.push({ set, sc: r.score, key: JSON.stringify(set.it) + '|' + set.f });
+      }
+    }
+    if (!out.length) { lentMiss.push(`${job.a} ${gi.k}`); continue; }
+    const seen = new Set(), byG = new Map();
+    for (const o of out.sort((a, b) => b.sc - a.sc)) { if (seen.has(o.key)) continue; seen.add(o.key); if (!byG.has(o.set.g)) byG.set(o.set.g, o); }
+    const keep = [...byG.values()].sort((a, b) => b.sc - a.sc).slice(0, 4);
+    for (const o of keep) { list.push(o.set); lent++; }
+  }
+}
+if (lentMiss.length) problems.push('같은 장비 직업에도 원본이 없어 못 만든 절 세트: ' + lentMiss.join(', '));
+
 /* ---------- 세트 이름 · 묶음 · 순서 ----------
    묶음: 지금 BiS → 진행용(제작 장비가 많은 BiS 원본 세트 포함) → 1주차 → 절(새 절부터) → 파생 던전 → 초승달 섬
    이름: 「2.50 속도 BiS · 유물 무기」 · 「2.50 진행용」 · 절 · 파생 던전 · 초승달 섬은 「2.50 속도 · 절 무기」(묶음 이름이 콘텐츠 이름)
@@ -544,7 +605,7 @@ for (const [a, list] of Object.entries(bis)) {
     const arm = Object.entries(s.it).filter(([k]) => k !== 'wp' && k !== 'oh');
     const crN = arm.filter(([, e]) => /^(cr|ca)$/.test((itemById.get(e.i) || {}).src || '')).length;
     if (!s.k && arm.length && crN * 2 >= arm.length) { s.k = 'prog'; s._cr = 1; }
-    const kw = kwOf(s._name); if (s.cx) kw.unshift('무기만 바꿈 · 계산');
+    const kw = kwOf(s._name); if (s.cx === 2) kw.unshift(`${jobKo[s.dj] || s.dj} 세트 · 무기 바꿈`); else if (s.cx) kw.unshift('무기만 바꿈 · 계산');
     if (s.ax && s.ax.length >= 9) kw.unshift('동기화 장비'); // 거의 모든 칸이 「같은 능력치면 아무 장비」인 세트
     s._kw = kw.join(' · ');
   }
@@ -602,7 +663,7 @@ const sizes = {
   'bis.json': write('bis.json', { v: ver, dt: dts[dts.length - 1] || ver, g: gInfo, s: bis, src: sources.map(x => ({ job: x.job, k: x.k, ts: x.ts })) }),
 };
 console.log('아이템', items.length, '(한국어 이름 없어 뺀 것', noKo.length, ')', '교환처', shopTbl.length, '재료', Object.keys(cur).length);
-console.log('동기화 표', Object.keys(sc).join(','), '계산으로 만든 세트', made);
+console.log('동기화 표', Object.keys(sc).join(','), '계산으로 만든 세트', made, '같은 장비 직업 절 세트', lent);
 console.log('마테리아', materia.length, '음식', food.length, '직업', jobs.length, '세트', Object.values(bis).reduce((a, l) => a + l.length, 0), '직업(세트 있음)', Object.keys(bis).length);
 console.log('크기', sizes);
 if (problems.length) { console.log('확인할 것', problems.length); for (const p of problems) console.log(' -', p); }
