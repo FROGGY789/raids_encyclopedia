@@ -31,9 +31,17 @@
   const ALIAS = { '대폭발': '바위폭탄', '충격': '바위폭탄' };
   function cardOf(raidId, ab) {
     if (ALIAS[String(ab || '').trim()]) { const x = cardOf0(raidId, ab); return x || cardOf0(raidId, ALIAS[String(ab).trim()]); }
-    const x = cardOf0(raidId, ab), s = String(ab || '');
+    const x = chipCard(raidId, ab) || cardOf0(raidId, ab), s = String(ab || '');
     // 「정신 장악: 전」처럼 방향 · 종류가 붙은 이름은 앞부분(「정신 장악」)으로도 찾음
     return x || (/[:：]/.test(s) ? cardOf0(raidId, s.split(/[:：]/)[0]) : null);
+  }
+  // 줄 머리 [기술 이름] 이 정확히 같은 카드 우선 (제목에 이름이 들어간 카드가 그 줄도 가지면 그 카드 그대로) — 「폭발」이 「자가폭발」 제목으로 새지 않게
+  function chipCard(raidId, ab) {
+    const set = raidId && window.JamNotes && window.JamNotes.forRaid(raidId), nm = String(ab || '').trim(); if (!set || nm.length < 2) return null;
+    const has = c => (c.steps || []).some(l => txt(l).trim().startsWith('[' + nm + ']'));
+    const base = cardOf0(raidId, ab); if (base && has(base.card)) return base;
+    let hit = null; (set.PH || []).some(ph => (ph.cards || []).some((c, ci) => has(c) && (hit = { set, ph, ci, card: c, title: txt(c.h).replace(/\s+/g, ' ').trim() })));
+    return hit;
   }
   function cardOf0(raidId, ab) {
     const set = raidId && window.JamNotes && window.JamNotes.forRaid(raidId); const a = abN(ab);
