@@ -737,10 +737,10 @@
 .ck{all:unset;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%}
 .ck:focus-visible{outline:2px solid #6d4fd6}
 .ck i{width:19px;height:19px;border-radius:50%;border:2px solid #c9c4d8;position:relative;transition:background .25s,border-color .25s}
-.ck i::after{content:"";position:absolute;left:4.5px;top:1.5px;width:5px;height:9px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(45deg) scale(0);transition:transform .25s .05s}
-.d .ck i{background:#22a06b;border-color:#22a06b}.d .ck i::after{transform:rotate(45deg) scale(1)}
+.ck i::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:9px;border:solid #fff;border-width:0 2.4px 2.4px 0;box-sizing:content-box;transform:translate(-55%,-70%) rotate(45deg) scale(0);transition:transform .25s .05s}
+.d .ck i{background:#22a06b;border-color:#22a06b}.d .ck i::after{transform:translate(-55%,-70%) rotate(45deg) scale(1)}
 .ic{width:24px;height:24px;border-radius:5px;object-fit:cover}
-.nm{min-width:0}.nm b{display:inline-block;max-width:100%;vertical-align:top;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(currentColor,currentColor) 0 55%/0 1.5px no-repeat;transition:background-size .35s,color .35s}
+.nm{min-width:0}.nm b{display:inline-block;max-width:100%;vertical-align:top;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(currentColor,currentColor) 0 55%/0 1.5px no-repeat;transition:background-size .45s cubic-bezier(.4,0,.2,1),color .35s}
 .d .nm b{background-size:100% 1.5px;color:#9a96aa}.nm small{display:block;font-size:11px;color:#8a86a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:22px;line-height:22px;padding:0 8px;box-sizing:border-box;border-radius:999px;background:#efeaff;color:#6d4fd6;font-size:11.5px;font-weight:800;white-space:nowrap}
 .ask{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;padding:2px 0 4px 36px}.hb{all:unset;cursor:pointer;height:22px;line-height:22px;padding:0 8px;border-radius:999px;background:#fff;border:1px solid #ddd8ea;font-size:11.5px;font-weight:700;white-space:nowrap}
@@ -758,12 +758,28 @@
     return `<div class="top"><b>✅ 내 숙제</b><span class="n">${dn} / ${M.length} 완료</span><button type="button" class="x" aria-label="숙제 패널 닫기">✕</button></div><div class="bar"><i style="width:${(dn / M.length * 100).toFixed(1)}%"></i></div>
       ${ks.map(k => { const R = D.R[k]; return `<div class="g"><h3><span>${esc(R.t || hhmm(R))}</span><span>${R.k === 't' ? '' : '초기화까지 ' + left(nextReset(k, now) - now)}</span></h3>${G[k].map(it).join('')}</div>`; }).join('')}`;
   }
+  // 같은 줄 구성이면 바뀐 칸만 고침 → 체크·취소선·막대가 애니메이션으로 부드럽게 바뀜
+  function pipPatch(b, html) {
+    const t = b.ownerDocument.createElement('div'); t.innerHTML = html;
+    const key = r => [...r.querySelectorAll('.it,.ask,.g h3 span:first-child')].map(e => e.className === 'ask' ? 'ask' : (e.querySelector('[data-ck]') || e).getAttribute('data-ck') || e.textContent).join('|');
+    if (!b.querySelector('.it') || key(t) !== key(b)) { b.innerHTML = html; return; }
+    const A = b.querySelectorAll('.it'), B = t.querySelectorAll('.it');
+    A.forEach((a, i) => { const n = B[i]; if (a.className !== n.className) a.className = n.className;
+      const ac = a.querySelector('.ck'), nc = n.querySelector('.ck'); ['aria-pressed', 'aria-label'].forEach(k => { if (ac.getAttribute(k) !== nc.getAttribute(k)) ac.setAttribute(k, nc.getAttribute(k)); });
+      const am = a.querySelector('.nm'), nm = n.querySelector('.nm');
+      if (am.querySelector('b').textContent !== nm.querySelector('b').textContent) am.innerHTML = nm.innerHTML;
+      else { const as = am.querySelector('small'), ns = nm.querySelector('small'); if ((as && as.outerHTML) !== (ns && ns.outerHTML)) { if (as) as.remove(); if (ns) am.appendChild(ns.cloneNode(true)); } }
+      const ax = a.lastElementChild, nx = n.lastElementChild; if (!ax.isEqualNode(nx) && !ax.classList.contains('nm')) ax.replaceWith(nx.cloneNode(true)); });
+    const sync = sel => { const x = b.querySelectorAll(sel), y = t.querySelectorAll(sel); x.forEach((e, i) => { if (y[i] && e.textContent !== y[i].textContent) e.textContent = y[i].textContent; }); };
+    sync('.top .n'); sync('.g h3 span');
+    const bi = b.querySelector('.bar i'), ti = t.querySelector('.bar i'); if (bi && ti) bi.style.width = ti.style.width;
+  }
   function pipDraw() {
-    if (PN && PN.isConnected) { const sh = PN.shadowRoot, b = sh && sh.getElementById('pb'); if (b) { const sc = sh.querySelector('.wrap'), sy = sc ? sc.scrollTop : 0; b.innerHTML = pipHtml(); if (sc) sc.scrollTop = sy; } }
+    if (PN && PN.isConnected) { const sh = PN.shadowRoot, b = sh && sh.getElementById('pb'); if (b) { const sc = sh.querySelector('.wrap'), sy = sc ? sc.scrollTop : 0; pipPatch(b, pipHtml()); if (sc) sc.scrollTop = sy; } }
     if (!PW || PW.closed) return;
     const doc = PW.document, b = doc.getElementById('pb'); if (!b) return;
     const sy = doc.scrollingElement ? doc.scrollingElement.scrollTop : 0, f = doc.activeElement && doc.activeElement.dataset ? (doc.activeElement.dataset.ck || doc.activeElement.dataset.inc) : null;
-    b.innerHTML = pipHtml();
+    pipPatch(b, pipHtml());
     if (doc.scrollingElement) doc.scrollingElement.scrollTop = sy;
     if (f) { const e = b.querySelector(`[data-ck="${f}"],[data-inc="${f}"]`); if (e) e.focus(); }
   }
