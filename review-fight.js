@@ -177,7 +177,7 @@
 .jf .hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.jf .hero .chips span{background:#fff;border-radius:999px;padding:calc(7px + .14em) 12px;line-height:normal;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px -8px #7a3a5a66}
 .jf section.whip{background:#fff6f6d8!important;border:1px solid #ffd9dd!important}
 .jf .chip{border-radius:999px}
-.jf .jmode{position:relative;display:inline-flex;gap:4px;margin:14px 0 4px;flex-wrap:wrap;padding:5px;border-radius:24px;background:#ffffff59;border:1px solid #ffffffc0;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 40px -28px #2a2a6a88,inset 0 1px 0 #fff}
+.jf .jmode{position:relative;display:inline-flex;gap:4px;margin:16px 0 18px;flex-wrap:wrap;padding:5px;border-radius:24px;background:#ffffff59;border:1px solid #ffffffc0;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 40px -28px #2a2a6a88,inset 0 1px 0 #fff}
 .jf .jmode button{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:11px 18px!important;border-radius:19px!important;font-size:15px!important;font-weight:900!important;background:transparent!important;color:#6b6480!important;border:0!important;transition:color .35s ease}
 .jf .jmode button:hover{color:#221d3d!important}
 .jf .jpick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 0 0}
