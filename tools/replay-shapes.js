@@ -10,6 +10,9 @@
 try { const vm = require('vm'), ctx = { window: {} }; vm.runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'replay-shapes.js'), 'utf8'), ctx); if (!ctx.window.JAM_RSHAPE) throw new Error('JAM_RSHAPE 없음'); } catch (e) { console.error('replay-shapes.js 가 깨짐: ' + e.message); process.exit(3); }
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const OKS = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data/replay-shape-ok.json'), 'utf8')); } catch (e) { return {}; } })();
+// 공략 키별 「그 전투의 기술 번호」 (tools/data/replay-shape-ids.json) — 있으면 그 번호만 비교 (이름이 같은 다른 전투 번호로 「맞음」이 되지 않게)
+const IDS = (() => { try { const J = JSON.parse(fs.readFileSync(path.join(__dirname, 'data/replay-shape-ids.json'), 'utf8')), o = {}; Object.keys(J).forEach(k => { if (k === '_' || !Array.isArray(J[k])) return; o[k] = J[k].map(x => String(x).split('-').map(h => parseInt(h, 16))).map(([a, b]) => [a, b == null ? a : b]); }); return o; } catch (e) { return {}; } })();
+const inIds = (key, id) => !IDS[key] || IDS[key].some(([a, b]) => id >= a && id <= b);
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
 (async () => {
   const filt = (process.argv[2] || 'all').split(',').filter(Boolean), OUTF = process.argv[3] || '';
@@ -44,11 +47,11 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
   await pg.evaluate(ids => new Promise(res => { const P = window.JamReplay._probe; ids = ids.filter(x => !P.geoHas(x)); if (!ids.length) return res(); let d = false; P.geoLoad(ids, () => { d = true; res(); }); setTimeout(() => { if (!d) res(); }, 30000); }), [...ids]);
   const rows = [];
   for (const s of card) {
-    const res = await pg.evaluate(([s, GEOs]) => { const P = window.JamReplay._probe; P.zone(s.raid || '');
+    const res = await pg.evaluate(([s, GEOs]) => { const P = window.JamReplay._probe, M = window.JAM_MECH, RS = window.JAM_RSHAPE || {}; P.zone(Object.keys(RS).find(k => k !== s.key && M && M.setKeyOf && M.setKeyOf(k) === s.key) || s.raid || ''); // 모양표가 지역 이름(… 토벌전)으로 적혀 있으면 그 이름으로 (실제 다시보기와 같게)
       return s.skills.map(m => { const cand = (GEOs[m.n] || []).filter(g => g[1] > 1 || g[6]); // CastType 2 이상(범위) 또는 예고 장판이 있는 것만
         const rep = {}; cand.forEach(g => { const sh = P.shapeOf(m.n, true, true, g[0]); const k = !sh ? 'null' : sh.k === 'tgt' ? 'c' : sh.k === 'line2' || sh.k === 'cross' ? 'line' : sh.k; if (k === 'tri') { rep.cone = (rep.cone || 0) + 1; rep.line = (rep.line || 0) + 1; return; } rep[k] = (rep[k] || 0) + 1; if (sh && sh.k === 'cone') rep['cone' + (sh.deg || 90)] = 1; });
         if (!cand.length) { const sh = P.shapeOf(m.n, true, true, null); const k = !sh ? 'null' : sh.k === 'tgt' ? 'c' : sh.k; rep[k + '(이름표)'] = 1; }
-        return Object.assign({}, m, { rep, nCand: cand.length }); }); }, [s, Object.fromEntries(s.skills.map(m => [m.n, GEO[m.n] || []]))]);
+        return Object.assign({}, m, { rep, nCand: cand.length }); }); }, [s, Object.fromEntries(s.skills.map(m => [m.n, (GEO[m.n] || []).filter(g => inIds(s.key, g[0]))]))]);
     res.forEach(m => { const ck = Object.keys(m.card).filter(k => !/^cone\d/.test(k)), rk = Object.keys(m.rep).map(k => k.replace('(이름표)', '')).filter(k => !/^cone\d/.test(k));
       let st = 'ok';
       if (!ck.length) st = 'card-none'; // 카드에 그 장면 장판이 없음(전체 공격 · 징 · 넉백 등) — 참고만
