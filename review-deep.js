@@ -74,6 +74,16 @@
       const miss = P.filter(p => SM[String(p.id)] && !dead(p, hit) && has(p, '얼음발톱', hit - 300) && !(p.dbf || []).some(b => b.n === '얼음발톱' && (b.b || []).some(x => Math.abs(x[1] - hit) < 1500))).map(p => SM[String(p.id)] + ' 🧊 남음');
       const fd = dsAll.filter(d => Math.abs(d.rt - t) < 1.5 && /화염/.test(d.by)).map(d => d.s + ' 💀');
       ev.push(['🔥', '화염구 ' + fk, t, miss.length || fd.length ? 'bad' : 'ok', fd.concat(miss)]); });
+    // 얼음구: 맞은 기록을 2초 넘게 떨어진 묶음으로 나눠 하나씩 (얼음구로 쓰러졌으면 실패)
+    const ib = (sum.er || []).filter(r => r[1] === '얼음구' && r[0] >= T0 + C.win[0] * 1000 && r[0] <= T0 + C.win[1] * 1000).sort((x, y) => x[0] - y[0]);
+    let ik = 0, prv = -1e9, cur = null;
+    ib.forEach(r => { const t = rel(r[0]), who = SM[String(r[6])];
+      if (r[0] - prv > 2000) { ik++; cur = ['🧊', '얼음구 ' + ik, t, 'ok', []]; ev.push(cur); }
+      prv = r[0];
+      const fd = dsAll.filter(d => Math.abs(d.rt - t) < 1.5 && /얼음구/.test(d.by) && (!who || d.s === who)).map(d => d.s + ' 💀');
+      if (fd.length) { cur[3] = 'bad'; fd.forEach(x => { if (!cur[4].includes(x)) cur[4].push(x); }); }
+      else if (who && !cur[4].includes(who + ' 🧊 받음')) cur[4].push(who + ' 🧊 받음'); });
+    if (ik) { const i0 = ev.findIndex(e => e[1] === '얼음구'); if (i0 >= 0) ev.splice(i0, 1); }
     ev.sort((x, y) => x[2] - y[2]);
     const ln = {};
     P.forEach(p => { const k = SM[String(p.id)]; if (!k) return;
@@ -449,7 +459,7 @@
 .jf .jdp.v1 .ti.bad .o{background:#fef2f2;border-color:#ef4444}
 .jf .jdp.v1 .ti.na .o{background:#f2f4f7;border-color:#d0d5dd;filter:grayscale(1);opacity:.6}
 .jf .jdp.v1 .ti:hover .o{transform:scale(1.08)}
-.jf .jdp.v1 .ti.on .o{box-shadow:0 0 0 4px #7c5cff55}
+.jf .jdp.v1 .fl li.ok small{color:#0369a1}.jf .jdp.v1 .ti.ice{top:68px;z-index:2}.jf .jdp.v1 .ti.ice::after{display:none}.jf .jdp.v1 .ti.ice .o{width:20px;height:20px;font-size:10.5px;font-weight:900;color:#0369a1;background:#e0f2fe;border:2px solid #38bdf8;box-shadow:0 0 0 2px #fff}.jf .jdp.v1 .ti.ice.bad .o{color:#b91c1c;background:#fee2e2;border-color:#ef4444}.jf .jdp.v1 .tls .ilg{position:absolute;right:0;top:86px;font-size:11px;font-weight:700;color:#98a2b3;white-space:nowrap}.jf .jdp.v1 .ti.on .o{box-shadow:0 0 0 4px #7c5cff55}
 .jf .jdp.v1 .ti .n{font-size:11.5px;font-weight:800;white-space:nowrap;color:#166534}
 .jf .jdp.v1 .ti.bad .n{color:#b91c1c}.jf .jdp.v1 .ti.na .n{color:#98a2b3}
 .jf .jdp.v1 .tl .hint{margin:8px 0 0;font-size:12.5px;color:#98a2b3;word-break:keep-all}
@@ -555,7 +565,10 @@
     const T = tlPick(M, S), E = T.tl.ev, x = t => ((t - C.win[0]) / (C.win[1] - C.win[0]) * 100).toFixed(2);
     const ok = E.filter(e => e[3] === 'ok').length, bad = E.filter(e => e[3] === 'bad').length;
     const chs = (C.chapters || []).map(c => `<i style="left:${x(Math.max(C.win[0], c[1]))}%;width:${(x(Math.min(C.win[1], c[2])) - x(Math.max(C.win[0], c[1]))).toFixed(2)}%;background:${c[3]}"></i>`).join('');
-    const icons = E.map((e, i) => `<button type="button" class="ti ${e[3]}${i % 2 ? ' dn' : ''}${S._dEv === i ? ' on' : ''}" data-dev="${i}" style="left:${x(e[2])}%" title="${esc(sec(e[2]))} · ${esc(e[1])}${e[4].length ? ' · ' + esc(e[4].join(', ')) : ''}"><span class="o">${e[0]}</span><span class="n">${esc(e[1])}</span></button>`).join('');
+    let alt = 0;
+    const icons = E.map((e, i) => { const ice = /^얼음구 \d/.test(e[1]), tt = `${esc(sec(e[2]))} · ${esc(e[1])}${e[4].length ? ' · ' + esc(e[4].join(', ')) : ''}`;
+      if (ice) return `<button type="button" class="ti ice ${e[3]}${S._dEv === i ? ' on' : ''}" data-dev="${i}" style="left:${x(e[2])}%" title="${tt}" aria-label="${tt}"><span class="o">${esc(e[1].split(' ')[1])}</span></button>`;
+      return `<button type="button" class="ti ${e[3]}${alt++ % 2 ? ' dn' : ''}${S._dEv === i ? ' on' : ''}" data-dev="${i}" style="left:${x(e[2])}%" title="${tt}"><span class="o">${e[0]}</span><span class="n">${esc(e[1])}</span></button>`; }).join('');
     const end = T.tl.end < C.win[1] - 1 ? `<i class="end" style="left:${x(T.tl.end)}%" title="여기서 전멸"></i>` : '';
     const flow = E.filter(e => e[3] !== 'na').map(e => `<li class="${e[3]}"><span class="t">${esc(sec(e[2]))}</span><span class="m">${e[3] === 'ok' ? '✅' : '❌'}</span><div><b>${e[0]} ${esc(e[1])}</b>${e[4].length ? `<small>${esc(e[4].join(' · '))}</small>` : ''}</div></li>`).join('');
     // 판마다 기믹 성공 표: 같은 이름(화염구 1~4 → 화염구, 인두질 1·2 → 인두질)은 한 줄로
