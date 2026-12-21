@@ -40,7 +40,7 @@ const SCOPE = /극|진 |귀신|투신|선왕|스사노오|바하무트|차원의
       Dp.er.forEach(r => { const sh = P.fanW(r[1], r[0], P.shapeOf(r[1], helper(r[2]), !!r[6], r[8])); if (!sh || sh.k === 'none') return;
         // 다시보기 atSpots 와 같은 규칙
         const T = r.T && r.T.length ? r.T : r[6] ? [r[6]] : [];
-        if (sh.k !== 'tgt' && !sh.at) { shapes.push({ t: r[0], n: r[1], sh, x: r[3], y: r[4], h: r[5], hid: r._dbH }); return; }
+        if (sh.k !== 'tgt' && !sh.at) { shapes.push({ t: r[0], n: r[1], sh, x: r[3], y: r[4], h: sh.aim ? P.aimH(Dp, r[1], r[0], r[3], r[4], r[5]) : r[5], hid: r._dbH }); return; }
         const out = []; T.forEach(id => { const q = pAt(id, r[0]); if (!q) return; if (sh.at && !sh.atOnly && !P.farHit(r[1], sh.r) && Math.hypot(q[1] - r[3], q[2] - r[4]) <= sh.r) { if (!out.some(o => o.c)) out.push({ x: r[3], y: r[4], c: 1 }); return; }
           if (out.some(o => Math.hypot(o.x - q[1], o.y - q[2]) < (sh.r || 2) * 0.8)) return; out.push({ x: q[1], y: q[2] }); });
         if (!out.length && !sh.atOnly) out.push({ x: r[3], y: r[4] });
