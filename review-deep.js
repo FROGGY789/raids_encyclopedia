@@ -608,6 +608,63 @@
 .jf .jdp .ipl .tm{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:760px){.jf .jdp .ipl .pl3{grid-template-columns:1fr}.jf .jdp .ipl .v3{height:62vw}}
 @media (max-width:760px){.jdpp .sl.cmpS .cmp{grid-template-columns:1fr}.jdpp .sl.cmpS .arw{display:none}.jdpp .top .ts{display:none}.jdpp .sl.cvS h1.cvh{font-size:calc(12*var(--u))}}
+/* 택틱 제안서 (인쇄 → PDF) */
+.jf .jdp .hbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.jdprint{display:none}
+@media print{
+@page{size:A4 landscape;margin:11mm 12mm}
+html.jprinting,html.jprinting body{background:#fff!important;height:auto!important;overflow:visible!important}
+html.jprinting body>*:not(.jdprint){display:none!important}
+html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard","Noto Sans KR",system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.jdprint .pg{break-after:page;page-break-after:always;position:relative}
+.jdprint .pg:last-child{break-after:auto;page-break-after:auto}
+.jdprint .k{font-size:11px;font-weight:800;letter-spacing:.06em;color:#6d4fd6;margin-bottom:4px}
+.jdprint h1{font-size:32px;line-height:1.25;margin:6px 0 10px;font-weight:900;word-break:keep-all}
+.jdprint h2{font-size:21px;margin:0 0 10px;font-weight:900;word-break:keep-all}
+.jdprint h2 small{font-size:12px;color:#777;font-weight:600;margin-left:6px}
+.jdprint h3{font-size:14px;margin:16px 0 6px;font-weight:900}
+.jdprint h4{font-size:13px;margin:10px 0 4px;font-weight:900;color:#3b2e5a;border-left:3px solid #6d4fd6;padding-left:7px}
+.jdprint p{margin:0 0 6px}
+.jdprint .lead{font-size:14px;color:#444;max-width:780px}
+.jdprint .nums{display:flex;gap:28px;margin:14px 0 6px;border-top:2px solid #111;padding-top:10px}
+.jdprint .nums b{display:block;font-size:24px;font-weight:900;white-space:nowrap}.jdprint .nums b em{font-size:14px;color:#888;font-style:normal}
+.jdprint .nums span{font-size:11px;color:#666;white-space:nowrap}
+.jdprint .toc{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}
+.jdprint .toc li{display:flex;gap:10px;align-items:baseline;border-bottom:1px solid #e6e2f0;padding:5px 0}
+.jdprint .toc b{color:#6d4fd6;font-size:15px}.jdprint .toc span{flex:1;font-weight:700}.jdprint .toc em{font-style:normal;color:#888;font-size:11px;white-space:nowrap}
+.jdprint .meta{position:absolute;bottom:0;left:0;font-size:10px;color:#999}
+.jdprint .cv{min-height:170mm}
+.jdprint .hd{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid #111;padding-bottom:6px;margin-bottom:8px}
+.jdprint .hd .no{font-size:26px;font-weight:900;color:#6d4fd6}.jdprint .hd h2{flex:1;margin:0}.jdprint .hd .ts{font-size:11px;color:#777;white-space:nowrap}
+.jdprint .two{display:grid;grid-template-columns:1fr 128mm;gap:14px;align-items:start}
+.jdprint .figs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jdprint .figs .pf:only-child{grid-column:1/-1;max-width:80mm;justify-self:center}
+.jdprint .pf{margin:0;border:1px solid #e3dfea;border-radius:8px;padding:4px 4px 6px;break-inside:avoid}
+.jdprint .pf svg{display:block;width:100%;height:auto}
+.jdprint .pf figcaption{font-size:10.5px;text-align:center;color:#555;white-space:nowrap}
+.jdprint .pf .x{color:#b91c1c}.jdprint .pf .o{color:#15803d}
+.jdprint ul{margin:0 0 4px;padding-left:18px}.jdprint li{margin:1px 0}
+.jdprint .sg li::marker{content:"○  ";color:#15803d;font-weight:900}
+.jdprint .wn li::marker{content:"!  ";color:#c2410c;font-weight:900}
+.jdprint .wn li b{color:#6d4fd6;margin-right:4px;white-space:nowrap}
+.jdprint table{border-collapse:collapse;width:100%;font-size:10.5px;margin:6px 0}.jdprint .ft{break-inside:avoid}.jdprint tr{break-inside:avoid}
+.jdprint th,.jdprint td{border:1px solid #ddd8e8;padding:3px 6px;text-align:left;vertical-align:top}
+.jdprint th{background:#f3f0fa;white-space:nowrap}
+.jdprint .rt th small{display:block;font-weight:500;color:#777;white-space:normal;max-width:34mm}
+.jdprint .ft td.in{color:#15803d;font-weight:900}.jdprint .ft td.out{color:#c2410c;font-weight:900}
+.jdprint .cz div{display:grid;grid-template-columns:44mm 1fr 40mm;gap:8px;align-items:center;margin:4px 0}
+.jdprint .cz span{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jdprint .cz i{display:block;height:10px;border-radius:5px;background:#d24545}.jdprint .cz em{font-style:normal;font-size:11px;color:#666;white-space:nowrap}
+.jdprint .kg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.jdprint .kg div{border:1px solid #e3dfea;border-radius:8px;padding:8px}.jdprint .kg i{font-style:normal;font-size:18px}.jdprint .kg b{display:block;margin:2px 0}.jdprint .kg small{color:#666;font-size:11px}
+.jdprint .pats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.jdprint .pats>div{border:1px solid #e3dfea;border-radius:8px;padding:8px;break-inside:avoid}
+.jdprint .pats svg{width:100%;height:auto}.jdprint .pats dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:11px;margin:4px 0 0}.jdprint .pats dt{font-weight:800}
+.jdprint .pats .bd{animation:none!important;opacity:1!important}
+.jdprint .bl{font-size:14px;line-height:1.8;padding-left:22px}
+.jdprint .jf .jdp .tl .lanes,.jdprint .jf .jdp .tl .dd,.jdprint .jf .jdp .tl .tlb .fl,.jdprint .jf .jdp .tl .hint{display:none!important}
+.jdprint .jf .jdp .tl{break-inside:auto;box-shadow:none!important;zoom:.74}.jdprint .jf .jdp .tl .tlb{display:block!important}.jdprint .jf .jdp .tl .mxw,.jdprint .jf .jdp .tl .tlsw{overflow:visible!important}.jdprint .rtw{break-inside:avoid}
+.jdprint .jf .jdp .tl *{animation:none!important;transition:none!important}
+}
 @media (prefers-reduced-motion:reduce){.jdpp .sl,.jdpp .bars i,.jf .jdp .ar .bd{transition:none;animation:none}}
 `;
     document.head.appendChild(st);
@@ -686,7 +743,7 @@
     const hero = `<section class="hero"><div class="ht"><div class="k">🔬 심화 피드백 · ${esc(S.opt.pick.zone)} · ${esc(C.title)}</div>
       <h2>${esc(C.head || C.title)}</h2><div class="sub">${esc(C.headSub || C.wall)}</div>${wait ? `<div class="jdp-prog prog">트라이 기록 읽는 중 ${st.k} / ${st.n}…</div>` : ''}</div>
       <div class="tiles">${tile(`${M.R.length}<em>/${M.T.length}</em>`, '벽까지 간 판')}${icePct != null ? tile(icePct + '%', '얼음 교대 성공', icePct < 70 ? 'bad' : '') : ''}${M.best != null ? tile(Math.round(M.best * 10) / 10 + '%', '최고 기록') : ''}</div>
-      <button type="button" class="pptb" data-dpp="1">🎞 한눈에 보기</button></section>`;
+      <div class="hbtn"><button type="button" class="pptb" data-dpp="1">🎞 한눈에 보기</button><button type="button" class="pptb pdfb" data-dpdf="1">📄 택틱 제안서 PDF</button></div></section>`;
     const keys = `<section><h3>딱 네 가지 <small>이것만 지키면 벽을 넘음</small></h3><div class="keys">${C.keys.map(k => `<div><i>${k.ic}</i><b>${esc(k.h)}</b><small>${esc(k.s)}</small></div>`).join('')}</div></section>`;
     const SS = steps(C), pat = S._dPat || M.patTop;
     const ops = `<section class="ops"><div class="oh"><div><div class="k">작전판</div><h3>${esc(C.title)} · 초 단위로 어디에 서나</h3></div>
@@ -736,6 +793,74 @@
     S.el.querySelectorAll('.jdp [data-dpat]').forEach(b => b.addEventListener('click', () => { S._dPat = +b.dataset.dpat; S.el.querySelectorAll('.jdp [data-dpat]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       B.tr = track(C, C.pats.find(p => p.n === S._dPat)); const k = SS.findIndex(s => s.t >= 64); if (k >= 0) { cards[k].scrollIntoView({ behavior: 'smooth', block: 'center' }); act(k); } draw(); }));
     const pb = S.el.querySelector('.jdp [data-dplay]'); if (pb) pb.addEventListener('click', () => { const i = B.i, a = SS[i].t, b = SS[i + 1] ? SS[i + 1].t : C.win[1]; B.tc = a; B.go(b, 1); });
+  }
+
+
+  /* ---------- 📄 택틱 제안서 (인쇄 → PDF 로 저장) ----------
+   * 문제 기믹마다 개요 · 제안 · 주의사항 + 우리 장면 / 이상적인 움직임 그림(위에서 본 2D) + 우리 플레이 타임라인 */
+  function topSvg(C, SC, cap) {
+    const R = C.arena || 20, f = v => (+v).toFixed(2), col = { T: '#3d8fe0', H: '#1f9d55', D: '#d24545' }, WC = { A: '#e5484d', B: '#d4a20a', C: '#2f80ed', D: '#8e4ec6', 1: '#e5484d', 2: '#d4a20a', 3: '#2f80ed', 4: '#8e4ec6' };
+    const zs = (SC.z || []).map(z => { const fill = z.kind === 'hit' ? '#ef4444' : '#f97316', a = .26;
+      if (z.sh.k === 'c') return `<circle cx="${f(z.x)}" cy="${f(z.y)}" r="${z.sh.r}" fill="${fill}" fill-opacity="${a}" stroke="${fill}" stroke-width=".25"/>`;
+      if (z.sh.k === 'donut') return `<path fill-rule="evenodd" d="M${f(z.x - z.sh.ro)} ${f(z.y)}a${z.sh.ro} ${z.sh.ro} 0 1 0 ${2 * z.sh.ro} 0a${z.sh.ro} ${z.sh.ro} 0 1 0 ${-2 * z.sh.ro} 0zM${f(z.x - z.sh.ri)} ${f(z.y)}a${z.sh.ri} ${z.sh.ri} 0 1 0 ${2 * z.sh.ri} 0a${z.sh.ri} ${z.sh.ri} 0 1 0 ${-2 * z.sh.ri} 0z" fill="${fill}" fill-opacity="${a}"/>`;
+      if (z.sh.k === 'line') { const h = z.h || 0, dx = Math.sin(h), dy = Math.cos(h), nx = dy, ny = -dx, w = z.sh.w / 2, l = z.sh.l;
+        const pt = [[z.x + nx * w, z.y + ny * w], [z.x + nx * w + dx * l, z.y + ny * w + dy * l], [z.x - nx * w + dx * l, z.y - ny * w + dy * l], [z.x - nx * w, z.y - ny * w]];
+        return `<polygon points="${pt.map(q => f(q[0]) + ',' + f(q[1])).join(' ')}" fill="${fill}" fill-opacity="${a}" stroke="${fill}" stroke-width=".25"/>`; }
+      return ''; }).join('');
+    const wm = (SC.wm || []).map(w => { const k = 'ABCD1234'[w.i] || '', c = WC[k] || '#888';
+      return /[A-D]/.test(k) ? `<circle cx="${f(w.x)}" cy="${f(w.y)}" r="1.5" fill="#fff" stroke="${c}" stroke-width=".45"/><text x="${f(w.x)}" y="${f(w.y + .7)}" font-size="1.9" text-anchor="middle" font-weight="900" fill="${c}">${k}</text>`
+        : `<rect x="${f(w.x - 1.3)}" y="${f(w.y - 1.3)}" width="2.6" height="2.6" rx=".4" fill="#fff" stroke="${c}" stroke-width=".45"/><text x="${f(w.x)}" y="${f(w.y + .7)}" font-size="1.9" text-anchor="middle" font-weight="900" fill="${c}">${k}</text>`; }).join('');
+    const en = (SC.en || []).map(e => e.k === 'boss' ? `<circle cx="${f(e.x)}" cy="${f(e.y)}" r="2.6" fill="#2a2440" stroke="#fff" stroke-width=".35"/><path d="M${f(e.x)} ${f(e.y - 3.6)}l-1 1.4h2z" fill="#2a2440"/>`
+      : `<g><circle cx="${f(e.x)}" cy="${f(e.y)}" r="2.1" fill="#7c3aed" fill-opacity=".85"/><text x="${f(e.x)}" y="${f(e.y + .7)}" font-size="1.8" text-anchor="middle" font-weight="900" fill="#fff">용</text></g>`).join('');
+    const te = (SC.te || []).map(q => `<line x1="${f(q.a[0])}" y1="${f(q.a[1])}" x2="${f(q.b[0])}" y2="${f(q.b[1])}" stroke="#f97316" stroke-width=".45" stroke-dasharray="1 .6"/>`).join('');
+    const ico = n => /얼음/.test(n) ? '🧊' : /불|화염/.test(n) ? '🔥' : /번개/.test(n) ? '⚡' : '';
+    const pls = (SC.pl || []).map(p => { const c = p.dd ? '#9ca3af' : col[p.role] || '#888', mk = (SC.mk || []).find(m => m.id === p.id), ic = (p.db || []).map(d => ico(d.n)).filter(Boolean).join('');
+      return `<g>${mk ? `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="2.3" fill="none" stroke="${mk.c}" stroke-width=".55"/>` : ''}<circle cx="${f(p.x)}" cy="${f(p.y)}" r="1.35" fill="${c}" stroke="${p.hit ? '#dc2626' : '#fff'}" stroke-width="${p.hit ? .6 : .3}"/>${p.dd ? `<text x="${f(p.x)}" y="${f(p.y + .55)}" font-size="1.5" text-anchor="middle">✕</text>` : ''}<text x="${f(p.x)}" y="${f(+p.y - 1.85)}" font-size="1.55" text-anchor="middle" font-weight="900" fill="#111" stroke="#fff" stroke-width=".35" paint-order="stroke">${esc(p.slot)}${ic ? ' ' + ic : ''}</text></g>`; }).join('');
+    return `<figure class="pf"><svg viewBox="-31 -31 62 62"><circle r="${R + 1.6}" fill="#e7e3d8"/><circle r="${R}" fill="#f8f6f0" stroke="#cfc8b8" stroke-width=".4"/><circle r="${(R * .5).toFixed(1)}" fill="none" stroke="#e2ddd0" stroke-width=".25"/><line x1="0" y1="${-R}" x2="0" y2="${R}" stroke="#e2ddd0" stroke-width=".2"/><line x1="${-R}" y1="0" x2="${R}" y2="0" stroke="#e2ddd0" stroke-width=".2"/>
+      <text y="${-R - 2.4}" font-size="2" text-anchor="middle" font-weight="900" fill="#666">북</text>${zs}${wm}${te}${en}${pls}</svg>${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
+  }
+  function proposal(S, api) {
+    addCss();
+    const st = load(S, api), M = model(S, st), C = M.C, SS = steps(C), zone = S.opt.pick.zone;
+    const KW = { ice: [10, 56], lit: [17, 48] }, KT = { ice: 30.1, lit: 23, beam: 50, claw: 57, cau: 73.5 };
+    const lab = k => (SLOTS(C).find(x => x[0] === k) || [0, k])[1];
+    const TRp = p => track(C, (C.pats || []).find(q => q.n === p) || (C.pats || []).find(q => q.n === M.patTop) || (C.pats || [])[0] || {});
+    const today = new Date(), ds = `${today.getFullYear()}. ${today.getMonth() + 1}. ${today.getDate()}.`;
+    const keys = Object.keys(C.cmp || {});
+    const toc = keys.map((k, i) => { const pk = M.picks.find(q => q.k === k); return `<li><b>${String(i + 1).padStart(2, '0')}</b><span>${esc(C.cmp[k].h)}</span><em>${pk ? `우리 판 ${pk.n}번` : '—'}</em></li>`; }).join('');
+    const cover = `<section class="pg cv"><div class="k">택틱 제안서 · ${esc(zone)}</div><h1>${esc(C.head || C.title)}.</h1><p class="lead">${esc(C.headSub || C.wall)}</p>
+      <div class="nums"><div><b>${M.R.length}<em>/${M.T.length}</em></b><span>벽까지 간 판</span></div><div><b>${M.best != null ? Math.round(M.best * 10) / 10 + '%' : '–'}</b><span>최고 (보스 남은 HP)</span></div><div><b>${esc(C.title)}</b><span>막히는 구간</span></div></div>
+      <h3>문제 기믹</h3><ol class="toc">${toc}</ol><p class="meta">${ds} · 우리 트라이 기록으로 다시 셈 · 이름 대신 칸(MT · OT · H1 · H2 · D1~D4)으로 표기</p></section>`;
+    const tl = M.R.some(t => t.tl) ? `<section class="pg"><div class="k">우리 플레이 타임라인</div><h2>판 하나를 ${esc(C.title)} 선 위에</h2><div class="jf"><div class="jdp v1"><section class="tl">${tlHtml(S, M)}</section></div></div></section>` : '';
+    const causes = M.causes.length ? `<section class="pg"><div class="k">우리 기록 ${M.R.length}판</div><h2>벽에서 무엇에 쓰러졌나</h2><div class="cz">${M.causes.slice(0, 8).map(g => { const ts = g.L.map(d => d.rt).sort((a, b) => a - b); return `<div><span>${esc(g.k)}</span><i style="width:${(g.L.length / M.causes[0].L.length * 100).toFixed(1)}%"></i><em>${g.L.length}명 · ${esc(sec(ts[0]))}~${esc(sec(ts[ts.length - 1]))}</em></div>`; }).join('')}</div>
+      <h3>딱 네 가지</h3><div class="kg">${C.keys.map(k => `<div><i>${k.ic}</i><b>${esc(k.h)}</b><small>${esc(k.s)}</small></div>`).join('')}</div></section>` : '';
+    const sec1 = keys.map((k, i) => { const X = C.cmp[k], pk = M.picks.find(q => q.k === k), w = X.win || KW[k] || [C.win[0], C.win[1]];
+      const inW = SS.filter(q => q.t >= w[0] - .01 && q.t <= w[1] + .01);
+      const tips = inW.filter(q => q.tip).map(q => `<li><b>${esc(sec(q.t))}</b> ${esc(q.tip)}</li>`).join('');
+      const roleRows = inW.filter(q => (q.do || []).some(Boolean)).map(q => `<tr><th>${esc(sec(q.t))}<small>${esc(q.w)}</small></th>${C.roles.map((r, j) => `<td>${esc((q.do || [])[j] || '')}</td>`).join('')}</tr>`).join('');
+      const t1 = pk ? Math.max(w[0], pk.sn.rt - .2) : (KT[k] || w[1]);
+      const ide = topSvg(C, idealScene(C, TRp(pk && pk.sn.pat), t1, null), `<b class="o">○ 이렇게</b> ${esc(sec(t1))} 이상적인 자리`);
+      const act = pk ? topSvg(C, snapScene(C, pk.sn), `<b class="x">✕ 우리</b> ${esc(pk.t.day || '')} ${pk.t.no || ''}트 · ${esc(sec(pk.sn.rt))}`) : '';
+      const bad = pk ? pk.sn.pl.filter(q => q[7]).map(q => lab(q[0])).join(' · ') : '';
+      const fireT = k === 'ice' && C.fireIn ? `<table class="ft"><tr><th>화염구</th><th>시각</th><th>방식</th><th>누가 맞나</th></tr>${C.fireIn.map((v, j) => `<tr><td>${j + 1}번</td><td>+${[18, 30.1, 42.1, 54.2][j]}초</td><td class="${v ? 'in' : 'out'}">${v ? 'In' : 'Out'}</td><td>${v ? '화염뿔 없는 사람 전원 (얼음 가진 사람 꼭)' : '줄 대상 혼자 · 나머지는 떨어져 있기'}</td></tr>`).join('')}</table>` : '';
+      return `<section class="pg mech"><div class="hd"><span class="no">${String(i + 1).padStart(2, '0')}</span><h2>${esc(X.h)}</h2><span class="ts">${esc(sec(w[0]))} ~ ${esc(sec(w[1]))}</span></div>
+        <div class="two"><div class="txt">
+          <h4>개요</h4><p>${esc(X.why)}.${pk ? ` 우리 기록에서 이걸로 막힌 판 <b>${pk.n}번</b>${bad ? ` · 예시 판에서 걸린 칸: ${esc(bad)}` : ''}.` : ' 우리 기록에서는 아직 이걸로 막힌 판이 없음.'}</p>
+          <h4>제안</h4><ul class="sg">${X.good.map(g => `<li>${esc(g)}</li>`).join('')}</ul>${fireT}
+          <h4>주의사항</h4><ul class="wn">${tips || '<li>위 순서를 지키면 따로 주의할 점 없음</li>'}</ul>
+        </div><div class="figs">${act}${ide}</div></div>
+        ${roleRows ? `<div class="rtw"><h4>롤별 할 일 (시각 순)</h4><table class="rt"><tr><th></th>${C.roles.map(r => `<th>${esc(r[0])}</th>`).join('')}</tr>${roleRows}</table></div>` : ''}</section>`; }).join('');
+    const pats = C.pats ? `<section class="pg"><div class="k">인두질 · 유성 폭풍</div><h2>무늬별 자리 <small>${esc(C.patNote || '')}</small></h2><div class="pats">${C.pats.map(p => `<div><h4>${esc(p.name)} <small>우리 판 ${M.pat[p.n] || 0}번</small></h4>${arena(C, p)}<dl><dt>초록1</dt><dd>${esc(p.g1t)}</dd><dt>초록2</dt><dd>${esc(p.g2t)}</dd><dt>무리</dt><dd>${esc(p.grpt)}</dd><dt>보라 4명</dt><dd>${esc(p.purt)}</dd></dl></div>`).join('')}</div></section>` : '';
+    const brief = `<section class="pg"><div class="k">다음 트라이 전에</div><h2>공대장 브리핑</h2><ol class="bl">${C.brief.map(b => `<li>${esc(b)}</li>`).join('')}</ol></section>`;
+    const old = document.querySelector('.jdprint'); if (old) old.remove();
+    const box = document.createElement('div'); box.className = 'jdprint';
+    box.innerHTML = cover + tl + causes + sec1 + pats + brief;
+    document.body.appendChild(box);
+    const html = document.documentElement, done = () => { html.classList.remove('jprinting'); box.remove(); window.removeEventListener('afterprint', done); };
+    html.classList.add('jprinting'); window.addEventListener('afterprint', done);
+    const t0 = document.title; document.title = `택틱 제안서 - ${zone}`;
+    setTimeout(() => { try { window.print(); } finally { document.title = t0; setTimeout(() => { if (html.classList.contains('jprinting')) done(); }, 1500); } }, 300);
+    return box;
   }
 
   /* ---------- 한눈에 보기 ---------- */
@@ -852,6 +977,7 @@
   function bind(S) {
     try { bindTl(S); } catch (e) { console.warn('[deep tl]', e); }
     S.el.querySelectorAll('.jdp [data-dpp]').forEach(b => b.addEventListener('click', () => ppt(S, S._api)));
+    S.el.querySelectorAll('.jdp [data-dpdf]').forEach(b => b.addEventListener('click', () => proposal(S, S._api)));
     try { board(S); } catch (e) { console.warn('[deep board]', e); }
     try { finPlayer(S); } catch (e) { console.warn('[deep fin]', e); }
   }
@@ -864,5 +990,5 @@
     io.observe(box);
     S._dF = () => { dead = 1; io.disconnect(); cancelAnimationFrame(raf); if (h) try { h.dispose(); } catch (e) {} };
   }
-  window.JamDeep = { has: z => !!cfgOf(z), view, bind, ppt, _one: one, _scene: idealScene, _track: track };
+  window.JamDeep = { has: z => !!cfgOf(z), view, bind, ppt, proposal, _one: one, _scene: idealScene, _track: track };
 })();
