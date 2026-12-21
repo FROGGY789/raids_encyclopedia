@@ -354,11 +354,12 @@ html.jh-pad body{padding-top:0}
   const xOff = k => AU() && !(window.JamAuth.ready && window.JamAuth.can(k) !== 'h');
   /* ---------- 🔔 공용 알람: 오른쪽 위 늘 떠 있는 버튼 → 알람 창 (채집 · 먼바다 · 탐험수첩을 한 목록으로) ---------- */
   const BELLSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>';
-  let bellEl = null, bpEl = null, bpT = 0;
+  let bellEl = null, bpEl = null, bpT = 0, pipEl = null;
+  const PIPSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="11.5" y="11" width="8" height="6.4" rx="1.4" fill="currentColor"/><path d="M5.6 8.6l1.3 1.3 2.4-2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const bellN = () => { if (window.JamGathAlarm) return window.JamGathAlarm.count(); try { const a = JSON.parse(localStorage.getItem('jamkeon.gath.alarm') || 'null'); return a && a.list ? a.list.length : 0; } catch (e) { return 0; } };
   function bellCount() { if (!bellEl) return; const n = bellN(), b = bellEl.querySelector('b'); b.textContent = n > 99 ? '99+' : n; b.hidden = !n; bellEl.setAttribute('aria-label', n ? `내 알람 ${n}개` : '내 알람'); }
   // 입구에서는 계정 버튼 왼쪽에 붙음
-  function bellPlace() { if (!bellEl) return; const me = hub && !hub.hidden ? hub.querySelector('.ja-me') : null; const r = me && me.offsetWidth ? 14 + me.offsetWidth + 8 : 14; bellEl.style.right = r + 'px'; if (bpEl) bpEl.style.right = (innerWidth <= 560 ? 8 : 14) + 'px'; }
+  function bellPlace() { if (!bellEl) return; const me = hub && !hub.hidden ? hub.querySelector('.ja-me') : null; const r = me && me.offsetWidth ? 14 + me.offsetWidth + 8 : 14; bellEl.style.right = r + 'px'; if (pipEl) { pipEl.style.right = (r + 46) + 'px'; pipEl.hidden = xOff('hw'); } if (bpEl) bpEl.style.right = (innerWidth <= 560 ? 8 : 14) + 'px'; }
   function bpDraw() { const G = window.JamGathAlarm, bd = bpEl && bpEl.querySelector('.jbp-b'); if (!bd) return; if (G) G.render(bd, G.tabHtml()); }
   function bellOpen() {
     if (!bpEl) {
@@ -378,6 +379,10 @@ html.jh-pad body{padding-top:0}
     bellEl.innerHTML = BELLSVG + '<b hidden></b>';
     bellEl.addEventListener('click', e => { e.stopPropagation(); if (bpEl && !bpEl.hidden) bellClose(); else bellOpen(); });
     document.body.appendChild(bellEl);
+    // 📌 숙제 작은 창 (PiP): 알람 왼쪽 · 다른 창·게임 위에 떠 있음
+    pipEl = document.createElement('button'); pipEl.type = 'button'; pipEl.className = 'jbell jpip'; pipEl.dataset.jtip = '숙제 작은 창으로 띄우기'; pipEl.setAttribute('aria-label', '숙제 작은 창으로 띄우기'); pipEl.innerHTML = PIPSVG;
+    pipEl.addEventListener('click', e => { e.stopPropagation(); if (xOff('hw')) return; loadX('hw').then(M => M && M.pip && M.pip()).catch(err => { if (window.JamUI && window.JamUI.toast) window.JamUI.toast(err.message); }); });
+    document.body.appendChild(pipEl);
     document.addEventListener('pointerdown', e => { if (bpEl && !bpEl.hidden && !bpEl.contains(e.target) && !bellEl.contains(e.target) && !(e.target.closest && e.target.closest('.jga-t, .gatoast, [class*="toast"]'))) bellClose(); }, true);
     addEventListener('keydown', e => { if (e.key === 'Escape' && bpEl && !bpEl.hidden) bellClose(); });
     addEventListener('jam:gath-alarm', () => { const o = +(bellEl.querySelector('b').textContent || 0); bellCount(); if (bellN() > o) { bellEl.classList.remove('ring'); void bellEl.offsetWidth; bellEl.classList.add('ring'); } if (bpEl && !bpEl.hidden) bpDraw(); });
