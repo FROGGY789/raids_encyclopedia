@@ -639,6 +639,32 @@
 .jdpp .m3 p,.jdpp .m3 li{font-size:calc(1.6*var(--u));line-height:1.55;word-break:keep-all}
 .jdpp .m3 ul{margin:0;padding-left:calc(2*var(--u))}.jdpp .m3 li{margin:0 0 calc(.5*var(--u))}.jdpp .m3 li b{color:#6d4fd6;margin-right:calc(.4*var(--u));white-space:nowrap}
 @media (max-width:760px){.jdpp .m3{grid-template-columns:1fr}}
+/* 개요 · 제안 · 주의사항 세 칸 */
+.jdpp .mb3{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:calc(1.6*var(--u));margin-top:calc(1.6*var(--u));align-items:stretch}
+.jdpp .mb3 .b{background:#fff;border-radius:calc(1.4*var(--u));overflow:hidden;box-shadow:0 4px 18px #0000001a;display:flex;flex-direction:column}
+.jdpp .mb3 h4{margin:0;display:flex;align-items:center;gap:calc(.8*var(--u));padding:calc(1.1*var(--u)) calc(1.8*var(--u));font-size:calc(2.2*var(--u));font-weight:900;color:#fff;white-space:nowrap}
+.jdpp .mb3 h4 i,.jdprint .mb3 h4 i{font-style:normal}.jdpp .mb3 h4 small{margin-left:auto;font-size:calc(1.3*var(--u));font-weight:700;opacity:.88}
+.jdpp .mb3 .ov h4,.jdprint .mb3 .ov h4{background:#6d4fd6}.jdpp .mb3 .sg h4,.jdprint .mb3 .sg h4{background:#15803d}.jdpp .mb3 .wn h4,.jdprint .mb3 .wn h4{background:#c2410c}
+.jdpp .mb3 ul,.jdpp .mb3 ol{margin:0;padding:calc(1.4*var(--u)) calc(1.8*var(--u)) calc(.6*var(--u)) calc(3.6*var(--u))}
+.jdpp .mb3 li{font-size:calc(1.65*var(--u));line-height:1.6;word-break:keep-all;margin:0 0 calc(.7*var(--u))}
+.jdpp .mb3 .ovl,.jdprint .mb3 .ovl{list-style:none;padding-left:calc(1.8*var(--u))}.jdpp .mb3 .ovl li.sub{padding-left:calc(1.2*var(--u))}
+.jdpp .mb3 .ovl li.so{background:#f1ecff;border-radius:calc(.8*var(--u));padding:calc(.8*var(--u)) calc(1.1*var(--u));font-weight:800;color:#3b2e5a}
+.jdpp .mb3 .st{margin:auto calc(1.8*var(--u)) calc(1.4*var(--u));padding:calc(.7*var(--u)) calc(1.1*var(--u));border-radius:calc(.8*var(--u));background:#fdf2f2;color:#b42318;font-weight:800;font-size:calc(1.4*var(--u))}
+.jdpp .mb3 .sg li::marker,.jdprint .mb3 .sg li::marker{font-weight:900;color:#15803d}
+.jdpp .mb3 .wn,.jdprint .mb3 .wn{background:#fff8f1}.jdpp .mb3 .wn li::marker,.jdprint .mb3 .wn li::marker{color:#c2410c}
+@media (max-width:760px){.jdpp .mb3{grid-template-columns:1fr}}
+@media print{
+.jdprint .mb3{display:grid;grid-template-columns:1fr;gap:7px}
+.jdprint .mb3 .b{border:1px solid #e6e2f0;border-radius:9px;overflow:hidden;break-inside:avoid}
+.jdprint .mb3 h4{margin:0;border:0;display:flex;align-items:center;gap:6px;padding:4px 10px;font-size:13px;color:#fff;white-space:nowrap}
+.jdprint .mb3 h4 small{margin-left:auto;font-size:10px;font-weight:700;opacity:.9}
+.jdprint .mb3 ul,.jdprint .mb3 ol{margin:0;padding:6px 10px 2px 24px}
+.jdprint .mb3 li{font-size:11.5px;line-height:1.55;margin:0 0 3px;word-break:keep-all}
+.jdprint .mb3 .ovl li.sub{padding-left:8px}.jdprint .mb3 .ovl li.so{background:#f1ecff;border-radius:6px;padding:3px 7px;font-weight:800;color:#3b2e5a}
+.jdprint .mb3 .st{margin:2px 10px 7px;padding:3px 7px;border-radius:6px;background:#fdf2f2;color:#b42318;font-weight:800;font-size:10.5px}
+.jdprint .mb3 .ft{margin:4px 10px 8px;width:calc(100% - 20px)}
+.jdprint .mb3 .b.sg{padding-left:0}.jdprint .mb3 .sg ol li::marker{content:counter(list-item) ". ";color:#15803d;font-weight:900}.jdprint .mb3 .wn ul{list-style:disc}.jdprint .mb3 ul.ovl{padding:6px 12px 2px 12px}
+}
 /* 택틱 제안서 (인쇄 → PDF) */
 .jf .jdp .hbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .jdprint{display:none}
@@ -859,7 +885,15 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
     const bad = pk ? pk.sn.pl.filter(q => q[7]).map(q => lab(q[0])) : [];
     const over = `${X.why}.` + (pk ? ` 우리 기록에서 이걸로 막힌 판 ${pk.n}번${bad.length ? ` (예시 판에서 걸린 칸: ${bad.join(' · ')})` : ''}.` : ' 우리 기록에서는 아직 이걸로 막힌 판이 없어요.');
     const warn = SS.filter(q => q.tip).map(q => [q.t, q.tip]);
-    return { X, pk, w, SS, over, sug: X.good.slice(), warn };
+    const stat = pk ? `우리 기록: 이걸로 막힌 판 ${pk.n}번${bad.length ? ` · 예시 판에서 걸린 칸 ${bad.join(' · ')}` : ''}` : '우리 기록: 아직 이걸로 막힌 판 없음';
+    return { X, pk, w, SS, over, stat, ov: X.ov || [over], sug: X.good.slice(), warn, warn2: X.warn2 || warn.map(q => q[1]) };
+  }
+  // 개요 · 제안 · 주의사항 세 칸 (한눈에 보기 · 제안서 PDF 같이 씀)
+  function mbox(I, extra) {
+    const li = x => { const t = String(x); return t.startsWith('👉') ? `<li class="sub">${esc(t)}</li>` : t.startsWith('그래서') ? `<li class="so">${esc(t)}</li>` : `<li>${esc(t)}</li>`; };
+    return `<div class="mb3"><section class="b ov"><h4><i>📖</i>개요<small>이 기믹은?</small></h4><ul class="ovl">${I.ov.map(li).join('')}</ul><p class="st">📊 ${esc(I.stat)}</p></section>
+      <section class="b sg"><h4><i>✅</i>제안<small>이렇게 해요</small></h4><ol>${I.sug.map(g => `<li>${esc(g)}</li>`).join('')}</ol>${extra || ''}</section>
+      <section class="b wn"><h4><i>⚠️</i>주의사항<small>여기서 자주 틀려요</small></h4><ul>${(I.warn2.length ? I.warn2 : ['순서만 지키면 따로 주의할 점 없어요']).map(g => `<li>${esc(g)}</li>`).join('')}</ul></section></div>`;
   }
   function proposal(S, api) {
     addCss();
@@ -893,9 +927,7 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
       const rr = x.SS.filter(q => (q.do || []).some(Boolean)).map(q => `<tr><td class="n">${esc(sec(q.t))}</td><td>${esc(q.w)}</td>${C.roles.map((r, j) => `<td>${esc((q.do || [])[j] || '')}</td>`).join('')}</tr>`).join('');
       return `<section class="pg mech"><div class="k">${3 + i} · 문제 기믹 ${nn(i)}</div><h2>${esc(x.X.h)} <small>${esc(sec(x.w[0]))} ~ ${esc(sec(x.w[1]))}</small></h2>
         <div class="two"><div>
-          <h4>개요</h4><p>${esc(x.over)}</p>
-          <h4>제안</h4><ol class="sg">${x.sug.map(g => `<li>${esc(g)}</li>`).join('')}</ol>${fireT}
-          <h4>주의사항</h4><ul class="wn">${x.warn.length ? x.warn.map(([t, w]) => `<li><b>${esc(sec(t))}</b> ${esc(w)}</li>`).join('') : '<li>순서만 지키면 따로 주의할 점 없음</li>'}</ul>
+          ${mbox(x, fireT)}
         </div><div class="figs">${act}${ide}</div></div>
         ${rr ? `<div class="rtw"><h4>롤별 할 일</h4><table class="t1 rt"><tr><th>시각</th><th>기믹</th>${C.roles.map(r => `<th>${esc(r[0])}</th>`).join('')}</tr>${rr}</table></div>` : ''}${foot()}</section>`; }).join('');
     const pats = C.pats ? `<section class="pg"><div class="k">${3 + I.length} · 인두질</div><h2>무늬별 자리</h2><p>${esc(C.patNote || '')}</p><div class="pats">${C.pats.map(p => `<div><h4>${esc(p.name)} <small>우리 판 ${M.pat[p.n] || 0}번</small></h4>${arena(C, p)}<table class="t1"><tr><th>초록1</th><td>${esc(p.g1t)}</td></tr><tr><th>초록2</th><td>${esc(p.g2t)}</td></tr><tr><th>무리</th><td>${esc(p.grpt)}</td></tr><tr><th>보라 4명</th><td>${esc(p.purt)}</td></tr></table></div>`).join('')}</div>${foot()}</section>` : '';
@@ -925,7 +957,7 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
       L.push({ cls: 'mxS', h: `<div class="top"><span class="no">문제 기믹</span><h2>우리를 막는 <u>${mks.length}가지</u></h2><span class="ts">${esc(C.title)}</span></div><ol class="mlist">${mks.map((k, i) => { const I = mechInfo(C, M, k); return `<li><b>${String(i + 1).padStart(2, '0')}</b><span>${esc(I.X.h)}</span><em>${esc(sec(I.w[0]))} ~ ${esc(sec(I.w[1]))}${I.pk ? ` · 막힌 판 ${I.pk.n}` : ''}</em></li>`; }).join('')}</ol>` });
       mks.forEach((k, i) => { const I = mechInfo(C, M, k);
         L.push({ cls: 'mxS', h: `<div class="top"><span class="no">${String(i + 1).padStart(2, '0')}</span><h2>${esc(I.X.h)}</h2><span class="ts">${esc(sec(I.w[0]))} ~ ${esc(sec(I.w[1]))}</span></div>
-          <div class="m3"><div class="c ov"><h4>개요</h4><p>${esc(I.over)}</p></div><div class="c sg"><h4>제안</h4><ul>${I.sug.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div><div class="c wn"><h4>주의사항</h4><ul>${I.warn.length ? I.warn.map(([t, x]) => `<li><b>${esc(sec(t))}</b> ${esc(x)}</li>`).join('') : '<li>순서만 지키면 따로 주의할 점 없음</li>'}</ul></div></div>` }); });
+          ${mbox(I)}` }); });
     }
     L.push({ h: `<div class="kk">한 줄씩</div><h2>딱 네 가지</h2><div class="kg">${C.keys.map(k => `<div class="gl"><i>${k.ic}</i><b>${esc(k.h)}</b><small>${esc(k.s)}</small></div>`).join('')}</div>` });
     // 우리 플레이 타임라인
