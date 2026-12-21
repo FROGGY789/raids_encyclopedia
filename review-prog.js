@@ -17,6 +17,9 @@
     if (cssOn) return; cssOn = true;
     const st = document.createElement('style'); st.textContent = `
 .jf .jprg{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.jf .pgsub{display:inline-flex;gap:4px;padding:4px;margin:0 0 14px;border-radius:999px;background:#ffffffcc;border:1px solid #fff;box-shadow:0 10px 24px -18px #2a2a6a88}
+.jf .pgsub button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:36px;line-height:36px;padding:0 18px;border-radius:999px;border:0;background:transparent;font:inherit;font-size:14px;font-weight:800;color:#5b5670;cursor:pointer;white-space:nowrap;transition:background .25s,color .25s}
+.jf .pgsub button[aria-pressed="true"]{background:#221d3d;color:#fff}
 .jf .jprg>section{border-radius:26px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88;padding:20px 22px;min-width:0}
 .jf .jprg h3{display:block!important;margin:0 0 10px;font-size:18px;font-weight:900;letter-spacing:-.02em}.jf .jprg h3 small{font-size:12.5px;font-weight:600;color:#6f6c78;margin-left:6px;letter-spacing:0}
 .jf .jprg .pgprog{font-size:13px;font-weight:800;color:#6b6480}
@@ -121,8 +124,14 @@
 
   /* ---------- 화면 ---------- */
   const pctTxt = v => v == null ? '-' : v === 0 ? '클리어' : r1(v) + '%';
+  // 📈 성장 흐름 | 🔬 심화 피드백 (그 던전 심화 피드백 데이터가 있을 때만)
+  const subBar = S => window.JamDeep && window.JamDeep.has(S.opt.pick.zone) ? `<div class="pgsub" role="group" aria-label="발전노트 보기"><button type="button" data-pgsub="grow" aria-pressed="${S._pgSub !== 'deep'}">📈 성장 흐름</button><button type="button" data-pgsub="deep" aria-pressed="${S._pgSub === 'deep'}">🔬 심화 피드백</button></div>` : '';
   function view(S, api) {
     addCss(); CACHE.cur = S; S._api = api;
+    if (S._pgSub === 'deep' && window.JamDeep && window.JamDeep.has(S.opt.pick.zone)) return subBar(S) + window.JamDeep.view(S, api);
+    return subBar(S) + view0(S, api);
+  }
+  function view0(S, api) {
     const { esc, mmss } = api, P = S.opt.pick, st = load(S, api), { T, RL, DL } = model(S, st), wait = !st.done;
     const prog = wait ? `<span class="pgprog">트라이 분석 중 ${st.S2.fb ? st.S2.fb.k : 0} / ${st.n}…</span>` : '';
     const L1 = RL[0], LN = RL[RL.length - 1], LP = RL.length >= 2 ? RL[RL.length - 2] : null, kill = T.find(t => t.kill);
@@ -237,6 +246,8 @@
     return `<div class="jprg">${hero}${ladder}${cmp}${graph}${focus}${table}<div class="two">${wallS}${msS}</div>${mechS}${mineS}</div>`;
   }
   function bind(S) {
+    S.el.querySelectorAll('.pgsub [data-pgsub]').forEach(b => b.addEventListener('click', () => { const v = b.dataset.pgsub; if ((S._pgSub === 'deep') === (v === 'deep')) return; S._pgSub = v; if (S._api) S._api.render(S); }));
+    if (S._pgSub === 'deep' && window.JamDeep) { window.JamDeep.bind(S); return; }
     const P = S.opt.pick, st = CACHE.get(keyOf(P)); if (!st) return;
     const go = i => { const t = st.all[+i]; if (t) P.go(t.id, t.m, 'party'); };
     S.el.querySelectorAll('.jprg [data-pgo]').forEach(b => b.addEventListener('click', () => go(b.dataset.pgo)));
