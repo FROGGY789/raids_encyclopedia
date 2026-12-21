@@ -485,7 +485,7 @@
 .jf .jdp.v1 .fl li.ok b{color:#344054;font-weight:700}
 .jf .jdp.v1 .mxw{overflow-x:auto}
 .jf .jdp.v1 .mx{display:grid;gap:5px 4px;align-items:center;justify-items:center;width:max-content}
-.jf .jdp.v1 .mx .th{font-size:12px;font-weight:800;color:#98a2b3;line-height:1.15;text-align:center;white-space:nowrap}.jf .jdp.v1 .mx .th small{display:block;font-size:10px;font-weight:700}.jf .jdp.v1 .mx .th.on{color:#7c5cff}
+.jf .jdp.v1 .mx .th{font-size:12px;font-weight:800;color:#98a2b3;line-height:1.15;text-align:center;white-space:nowrap}.jf .jdp.v1 .mx .th small{display:block;height:13px;font-size:10.5px;font-weight:700;overflow:visible}.jf .jdp.v1 .mx .th.nd{box-shadow:inset 1px 0 0 #e3e7ee}.jf .jdp.v1 .mx .th.on{color:#7c5cff}
 .jf .jdp.v1 .mx .rn{justify-self:start;font-size:13px;font-weight:800;white-space:nowrap;padding-right:10px;color:#344054}
 .jf .jdp.v1 .mx i{display:block;width:22px;height:22px;border-radius:6px;background:#22c55e}
 .jf .jdp.v1 .mx i.bad{background:#ef4444}.jf .jdp.v1 .mx i.na{background:#e4e7ec}
@@ -518,7 +518,7 @@
 .jdpp .pn.bad{box-shadow:inset 0 5px 0 #ef4444,0 12px 30px -22px #1d243366}.jdpp .pn.good{box-shadow:inset 0 5px 0 #16a34a,0 12px 30px -22px #1d243366}
 .jdpp .pn.bad .lb{color:#dc2626}.jdpp .pn.good .lb{color:#16a34a}
 .jdpp .pn ul{color:#344054}
-@media (prefers-reduced-motion:reduce){.jdpp .sl,.jdpp .bars i,.jf .jdp .ar .bd{transition:none;animation:none}}
+.jdpp .sl.cmpS{position:fixed;inset:0 0 54px 0;padding:18px 22px 6px}.jdpp .sl.cmpS .hd{display:flex;align-items:baseline;gap:calc(1.4*var(--u));min-width:0}.jdpp .sl.cmpS .hd h2{margin:0;font-size:clamp(18px,calc(2.1*var(--u)),34px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.jdpp .sl.cmpS .hd .kk{flex:none;font-size:calc(1.1*var(--u));letter-spacing:.04em;white-space:nowrap}.jdpp .sl.cmpS .sub2{margin:calc(.3*var(--u)) 0 calc(.8*var(--u));font-size:calc(1.15*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jdpp .sl.cmpS .cmp{flex:1;min-height:0;width:100%;gap:calc(1*var(--u))}.jdpp .sl.cmpS .pn{padding:calc(.7*var(--u));gap:calc(.5*var(--u));height:100%;box-sizing:border-box}.jdpp .sl.cmpS .pn .lb{font-size:calc(1.3*var(--u))}.jdpp .sl.cmpS .pn .v3{flex:1;min-height:0;width:100%;border-radius:calc(1*var(--u))}.jdpp .sl.cmpS .pn ul{font-size:clamp(12px,calc(1.15*var(--u)),18px);line-height:1.5;height:calc(4.6*var(--u));min-height:52px;overflow:auto;flex:none}@media (prefers-reduced-motion:reduce){.jdpp .sl,.jdpp .bars i,.jf .jdp .ar .bd{transition:none;animation:none}}
 `;
     document.head.appendChild(st);
   }
@@ -562,7 +562,7 @@
     const base = n => n.replace(/\s*\d+$/, ''), rows = [...new Set(L.flatMap(t => t.tl.ev.map(e => base(e[1]))))];
     const ic = {}; L.forEach(t => t.tl.ev.forEach(e => { ic[base(e[1])] = e[0]; }));
     const lastN = L.slice(-8);
-    const mat = `<div class="mx" style="grid-template-columns:auto repeat(${lastN.length},34px)"><span></span>${lastN.map(t => `<span class="th${t === T ? ' on' : ''}"><small>${esc(t.day || '')}</small>${t.no || ''}트</span>`).join('')}${rows.map(r => `<span class="rn">${ic[r] || ''} ${esc(r)}</span>${lastN.map(t => { const es = t.tl.ev.filter(e => base(e[1]) === r); const st = !es.length || es.every(e => e[3] === 'na') ? 'na' : es.some(e => e[3] === 'bad') ? 'bad' : 'ok'; return `<i class="${st}${t === T ? ' on' : ''}" title="${tlName(t)} · ${esc(r)} · ${st === 'ok' ? '성공' : st === 'bad' ? '실패' : '거기까지 못 감'}"></i>`; }).join('')}`).join('')}</div>`;
+    const mat = `<div class="mx" style="grid-template-columns:auto repeat(${lastN.length},40px)"><span></span>${lastN.map((t, i) => { const d = String(t.day || '').replace(/\s*\(.*\)\s*/, ''), pd = i ? String(lastN[i - 1].day || '').replace(/\s*\(.*\)\s*/, '') : null; return `<span class="th${t === T ? ' on' : ''}${d !== pd ? ' nd' : ''}"><small>${d !== pd ? esc(d) : ''}</small>${t.no || ''}트</span>`; }).join('')}${rows.map(r => `<span class="rn">${ic[r] || ''} ${esc(r)}</span>${lastN.map(t => { const es = t.tl.ev.filter(e => base(e[1]) === r); const st = !es.length || es.every(e => e[3] === 'na') ? 'na' : es.some(e => e[3] === 'bad') ? 'bad' : 'ok'; return `<i class="${st}${t === T ? ' on' : ''}" title="${tlName(t)} · ${esc(r)} · ${st === 'ok' ? '성공' : st === 'bad' ? '실패' : '거기까지 못 감'}"></i>`; }).join('')}`).join('')}</div>`;
     const lanes = S._dEv != null && E[S._dEv] ? laneHtml(C, T, E[S._dEv]) : '';
     return `<div class="tlh"><div><div class="k">우리 플레이 타임라인</div><h3>${tlName(T)} <small>보스 ${T.pct != null ? Math.round(T.pct * 10) / 10 + '%' : '?'} · 기믹 ${E.filter(e => e[3] !== 'na').length}개 중 <b class="g">${ok}개 성공</b> · <b class="r">${bad}개 실패</b></small></h3></div>
       ${ddHtml(L, T)}</div>
@@ -659,7 +659,7 @@
     M.picks.forEach(pk => { const X = C.cmp[pk.k], sn = pk.sn, bad = sn.pl.filter(q => q[7]);
       const lab = k => (SLOTS(C).find(s => s[0] === k) || [0, k])[1];
       const why = bad.map(q => { if (pk.k === 'ice') { const f = sn.z[0]; const d = f ? Math.hypot(q[2] - f.x, q[3] - f.y) : null; return `<li><b>🧊 ${esc(lab(q[0]))}</b> — 화염구에서 ${d != null ? Math.round(d) + 'm' : '멀리'} (원 반지름 4m)</li>`; } return `<li><b>💀 ${esc(lab(q[0]))}</b> — 여기서 쓰러짐</li>`; }).join('');
-      L.push({ cmp: pk, h: `<div class="kk">우리 판 ${pk.n}개에서 나온 장면 · ${esc(pk.t.day || '')} ${pk.t.no || ''}트 · ${esc(sec(sn.rt))}</div><h2>${esc(X.h)}</h2><div class="sub2">${esc(X.why)}</div>
+      L.push({ cmp: pk, cls: 'cmpS', h: `<div class="hd"><h2>${esc(X.h)}</h2><span class="kk">${esc(pk.t.day || '')} ${pk.t.no || ''}트 · ${esc(sec(sn.rt))} · 우리 판 ${pk.n}개</span></div><div class="sub2">${esc(X.why)}</div>
         <div class="cmp"><div class="pn bad"><div class="lb">😵 우리 실제</div><div class="v3" data-v="act"></div><ul>${why || '<li>이 순간 자리</li>'}</ul></div>
         <div class="pn good"><div class="lb">✅ 이상적인 움직임 <small>${esc(sec(X.win ? X.win[0] : Math.max(C.win[0], sn.rt - 4)))} → ${esc(sec(X.win ? X.win[1] : sn.rt))} 반복</small></div><div class="v3" data-v="ide"></div><ul>${X.good.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div></div>` }); });
     if (!M.picks.length) L.push({ h: `<div class="kk">우리 실제 vs 이상</div><h2>${st0(M)}</h2>` });
@@ -675,7 +675,7 @@
     const st = load(S, api), M = model(S, st), C = M.C, L = slides(S, M), SS = steps(C);
     const host = (S.el && S.el.closest('dialog')) || document.body;
     const ov = document.createElement('div'); ov.className = 'jdpp'; ov.tabIndex = -1;
-    ov.innerHTML = `<div class="stage">${L.map(o => `<div class="sl">${o.h}</div>`).join('')}</div><div class="bar"><button type="button" class="x" aria-label="닫기" title="닫기 (Esc)">✕</button><div class="dots">${L.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div><button type="button" class="fs" title="전체 화면 (F)">⛶ 전체 화면</button><span class="pg"></span></div>`;
+    ov.innerHTML = `<div class="stage">${L.map(o => `<div class="sl ${o.cls || ''}">${o.h}</div>`).join('')}</div><div class="bar"><button type="button" class="x" aria-label="닫기" title="닫기 (Esc)">✕</button><div class="dots">${L.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div><button type="button" class="fs" title="전체 화면 (F)">⛶ 전체 화면</button><span class="pg"></span></div>`;
     host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on')); ov.focus();
     let cur = -1, live = []; const N = L.length, sl = ov.querySelectorAll('.sl');
     const kill = () => { live.forEach(f => { try { f(); } catch (e) {} }); live = []; };
