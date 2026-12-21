@@ -7,7 +7,7 @@
   'use strict';
   const RX = [
     ['thunder', /뇌신|번개|벼락|낙뢰|천둥|전격|뇌전|뇌격|썬더|thunder|bolt|lightning|electr|shock|judgment/i],
-    ['fire', /진홍|염옥|홍염|화염|불기둥|불꽃|불길|업화|작열|소각|분화|용암|화산|플레어|열풍|지옥|불|fire|flame|flare|plume|erupt|burn|hellfire|blaze|incinerat|magma|lava|inferno|crimson|vulcan/i],
+    ['fire', /뜨거운 바람|진홍|염옥|홍염|화염|불기둥|불꽃|불길|업화|작열|소각|분화|용암|화산|플레어|열풍|지옥|불|fire|flame|flare|plume|erupt|burn|hellfire|blaze|incinerat|magma|lava|inferno|crimson|vulcan/i],
     ['ice', /우박|얼어|얼음|빙결|빙하|냉기|서리|눈보라|블리자|다이아몬드|아이시클|고드름|ice|frost|blizzard|glaci|diamond|icicle|freez|hail/i],
     ['water', /침몰의 폭풍|공포의 폭풍|강우|물장구|해일|파도|조수|간헐|소용돌이|물기둥|물보라|수류|물|water|tidal|wave|geyser|flood|aqua|tsunami|whirlpool|riptide/i],
     ['wind', /바람|회오리|돌풍|폭풍|태풍|선풍|깃털|에어로|wind|cyclone|gust|aero|tornado|feather|gale|twister|squall/i],
