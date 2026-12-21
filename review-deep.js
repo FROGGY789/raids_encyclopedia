@@ -45,7 +45,9 @@
     const has = (p, n, t) => (p.dbf || []).some(b => b.n === n && (b.b || []).some(q => q[0] <= t && t <= q[1]));
     const dead = (p, t) => (sum.deaths || []).some(x => String(x.id) === String(p.id) && x.t < t);
     // 화염구: 그때 얼음발톱이 있는데 같이 안 맞은 사람
-    (sum.te || []).forEach(q => { if (seen.has('ice') || q[3] !== '0005' || q[0] < T0 + 8000 || q[0] > T0 + 60000) return;
+    let fn = 0;
+    (sum.te || []).forEach(q => { if (seen.has('ice') || q[3] !== '0005' || q[0] < T0 + 8000 || q[0] > T0 + 60000) return; fn++;
+      if (C.fireIn && !C.fireIn[fn - 1]) return; // Out 불은 얼음 가진 사람이 안 맞는 게 정석
       const hit = q[0] + 5100, miss = P.filter(p => !dead(p, hit) && has(p, '얼음발톱', hit - 300) && !(p.dbf || []).some(b => b.n === '얼음발톱' && (b.b || []).some(x => Math.abs(x[1] - hit) < 1500))).map(p => String(p.id));
       if (!miss.length) return; const tp = posAt((sum.pos || {})[String(q[2])], hit / 1000);
       seen.add('ice'); out.push(snap(sum, T0, SM, hit - 250, miss, tp ? [{ n: '화염구', sh: { k: 'c', r: 4 }, x: r1(tp[1]), y: r1(tp[2]), kind: 'hit', label: '화염구' }] : [], 'ice')); });
@@ -71,9 +73,12 @@
     (sum.te || []).filter(q => q[3] === '0005' && q[0] >= T0 && q[0] <= T0 + 60000).forEach(q => {
       const hit = q[0] + 5100, t = rel(hit); fk++;
       if (hit > (sum.dur || 0)) { ev.push(['🔥', '화염구 ' + fk, t, 'na', []]); return; }
-      const miss = P.filter(p => SM[String(p.id)] && !dead(p, hit) && has(p, '얼음발톱', hit - 300) && !(p.dbf || []).some(b => b.n === '얼음발톱' && (b.b || []).some(x => Math.abs(x[1] - hit) < 1500))).map(p => SM[String(p.id)] + ' 🧊 남음');
+      const isIn = !C.fireIn || C.fireIn[fk - 1], tg = SM[String(q[2])];
+      const iceN = P.filter(p => SM[String(p.id)] && !dead(p, hit) && has(p, '얼음발톱', hit - 300)).length;
+      const miss = isIn ? P.filter(p => SM[String(p.id)] && !dead(p, hit) && has(p, '얼음발톱', hit - 300) && !(p.dbf || []).some(b => b.n === '얼음발톱' && (b.b || []).some(x => Math.abs(x[1] - hit) < 1500))).map(p => SM[String(p.id)] + ' 🧊 남음') : [];
       const fd = dsAll.filter(d => Math.abs(d.rt - t) < 1.5 && /화염/.test(d.by)).map(d => d.s + ' 💀');
-      ev.push(['🔥', '화염구 ' + fk, t, miss.length || fd.length ? 'bad' : 'ok', fd.concat(miss)]); });
+      const bad = miss.length || fd.length, tag = C.fireIn ? (isIn ? 'In' : 'Out') : '';
+      ev.push(['🔥', '화염구 ' + fk, t, bad ? 'bad' : 'ok', bad ? (tag ? [tag].concat(fd, miss) : fd.concat(miss)) : (tag ? [isIn ? `In · 얼음 ${iceN}명 같이 맞아 지움` : `Out · ${tg ? tg + ' ' : '줄 대상 '}혼자`] : [])]); });
     // 얼음구: 맞은 기록을 2초 넘게 떨어진 묶음으로 나눠 하나씩 (얼음구로 쓰러졌으면 실패)
     const ib = (sum.er || []).filter(r => r[1] === '얼음구' && r[0] >= T0 + C.win[0] * 1000 && r[0] <= T0 + C.win[1] * 1000).sort((x, y) => x[0] - y[0]);
     let ik = 0, prv = -1e9, cur = null;
@@ -696,8 +701,8 @@
     const axis = []; for (let t = 0; t <= C.win[1]; t += 10) axis.push(`<span style="left:${x(t)}%">${t ? '+' + t + '초' : '가호'}</span>`);
     const strip = `<section><h3>벽에서 언제 · 무엇에 쓰러졌나 <small>점 하나 = 한 명 · 가로 = 「${esc(C.anchor)}」 시전부터 지난 초 · 우리 기록 ${M.R.length}판</small></h3>
       ${M.D.length ? `<div class="strip">${zones}${dots}<div class="ax">${axis.join('')}</div></div><div class="cz">${hot.map(g => { const ts = g.L.map(d => d.rt).sort((a, b) => a - b); return `<span><i style="background:${cc(g.k)}"></i>${esc(g.k)} ${g.L.length}<small>+${Math.round(ts[0])}~${Math.round(ts[ts.length - 1])}초</small></span>`; }).join('')}</div>` : `<p class="emp">${wait ? '기록 읽는 중…' : '벽 구간까지 간 판이 아직 없어.'}</p>`}</section>`;
-    const ice = M.ice.need ? `<section><h3>화염구 점검 <small>불이 터질 때 얼음발톱을 가진 사람 중 같이 맞은 비율</small></h3><div class="ck"><div class="rg">${Math.round(M.ice.took / M.ice.need * 100)}%<small>${M.ice.took} / ${M.ice.need}명</small></div>
-      <p>얼음발톱은 약 25초 · 얼음구는 같은 사람에게 24.8초마다 옴 → <b>얼음을 받은 뒤 다음 불 한 번</b>을 꼭 맞아야 지워짐. 지금은 얼음 가진 사람 대부분이 불을 비켜 서 있어서 두 번째 얼음구(+34.8초~)에 차례로 쓰러짐. 목표 = 100%.</p></div></section>` : '';
+    const ice = M.ice.need ? `<section><h3>화염구 점검 <small>${C.fireIn ? 'In 불(2 · 4번)이 터질 때' : '불이 터질 때'} 얼음발톱을 가진 사람 중 같이 맞은 비율</small></h3><div class="ck"><div class="rg">${Math.round(M.ice.took / M.ice.need * 100)}%<small>${M.ice.took} / ${M.ice.need}명</small></div>
+      <p>${C.fireIn ? '불은 <b>Out · In · Out · In</b> (+18 · +30 · +42 · +54초, 판마다 ±0.3초로 고정). 얼음구는 같은 사람에게 24.8초마다 돌아오니까 <b>얼음을 받은 사람은 2번 불(+30초) · 4번 불(+54초)</b>에 꼭 같이 들어가면 시간이 충분해. 1 · 3번 불은 줄 대상 혼자. 누가 쓰러지면 얼음 순서가 3.1초씩 당겨지니 3번 불부터는 아이콘 규칙(얼음 = 같이 · 불 = 빠짐). 목표 = 100%.' : '얼음발톱은 약 25초 · 얼음구는 같은 사람에게 24.8초마다 옴 → <b>얼음을 받은 뒤 다음 불 한 번</b>을 꼭 맞아야 지워짐. 목표 = 100%.'}</p></div></section>` : '';
     const pats = C.pats ? `<section><h3>인두질 무늬별 자리 <small>${esc(C.patNote)}</small></h3><div class="pats">${C.pats.map(p => `<div class="pat"><h4>${esc(p.name)}<small>우리 판 ${M.pat[p.n] || 0}번</small></h4>${arena(C, p)}
       <dl><dt>초록1</dt><dd>${esc(p.g1t)}</dd><dt>초록2</dt><dd>${esc(p.g2t)}</dd><dt>무리</dt><dd>${esc(p.grpt)}</dd><dt>보라 4명</dt><dd>${esc(p.purt)}</dd></dl></div>`).join('')}</div></section>` : '';
     const brief = `<section class="fin"><div class="k">결론</div><h3>그래서 이렇게 — 이상적인 움직임 · ${esc(C.title)} 전체 <small>▶ 누르고 롤을 골라 따라 보기</small></h3><div data-dfin>${playHtml(C, M)}</div>

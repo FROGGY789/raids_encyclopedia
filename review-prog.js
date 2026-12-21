@@ -128,8 +128,8 @@
   const subBar = S => window.JamDeep && window.JamDeep.has(S.opt.pick.zone) ? `<div class="pgsub" role="group" aria-label="발전노트 보기"><button type="button" data-pgsub="grow" aria-pressed="${S._pgSub !== 'deep'}">📈 성장 흐름</button><button type="button" data-pgsub="deep" aria-pressed="${S._pgSub === 'deep'}">🔬 심화 피드백</button></div>` : '';
   function view(S, api) {
     addCss(); CACHE.cur = S; S._api = api;
-    if (S._pgSub === 'deep' && window.JamDeep && window.JamDeep.has(S.opt.pick.zone)) return subBar(S) + window.JamDeep.view(S, api);
-    return subBar(S) + view0(S, api);
+    if (S._pgSub === 'deep' && window.JamDeep && window.JamDeep.has(S.opt.pick.zone)) return window.JamDeep.view(S, api);
+    return view0(S, api);
   }
   function view0(S, api) {
     const { esc, mmss } = api, P = S.opt.pick, st = load(S, api), { T, RL, DL } = model(S, st), wait = !st.done;
@@ -255,5 +255,5 @@
     // 점이 차례로 톡톡 찍힘 (처음 그릴 때만)
     if (!still() && !st.shown) { st.shown = 1; S.el.querySelectorAll('.jprg .gr .dot').forEach((c, i) => c.animate && c.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: Math.min(900, i * 18), easing: 'cubic-bezier(.22,.8,.3,1)', fill: 'backwards' })); }
   }
-  window.JamProg = { view, bind, loadFor: (S, api) => (S.opt && S.opt.pick ? load(S, api) : null) };
+  window.JamProg = { view, bind, subBar, loadFor: (S, api) => (S.opt && S.opt.pick ? load(S, api) : null) };
 })();
