@@ -730,7 +730,7 @@
     const nameOfId = id => { const p = D.PL.find(q => String(q.id) === String(id)); return p ? p.name : ''; };
     const cardTxt = n => { const L2 = window.JamNoteLink; if (!L2) return null; const r = L2.raidOf(opt.zone), f = r && L2.cardOf(r, n); if (!f) return null; const tx = h0 => { const d0 = document.createElement('div'); d0.innerHTML = h0 || ''; return d0.textContent; }, ST = (f.card.steps || []).map(tx), nm = String(n || '').trim();
       // 카드 하나에 기술이 여럿 묶이면 그 기술 이름이 나오는 줄을 보여 줌 ([이름] 머리말 > 이름이 들어간 줄 > 첫 줄)
-      const pick = ST.find(x => x.includes('[' + nm + ']')) || ST.find(x => nm && x.includes(nm)) || ST[0] || ''; const one = pick.replace(/^\s*\[[^\]]+\]\s*/, '').split(/(?<=[.!?。])\s|:\s/)[0].trim(); return { t: f.title, s: one.length > 70 ? one.slice(0, 68) + '…' : one }; };
+      const pick = ST.find(x => x.includes('[' + nm + ']')) || ST.find(x => nm && x.includes(nm)) || ((f.card.more || []).find(m => m[0] === nm) || [])[1] || ST[0] || ''; const one = String(pick).replace(/<[^>]+>/g, '').replace(/^\s*\[[^\]]+\]\s*/, '').split(/(?<=[.!?。])\s(?![^(]*\))|:\s(?![^(]*\))/)[0].trim(); return { t: f.title, s: one.length > 70 ? one.slice(0, 68) + '…' : one }; };
     const inShape = (h, gx, gy) => { const sh = h.sh, dx = gx - h.x, dy = gy - h.y, fx = Math.sin(h.h || 0), fy = Math.cos(h.h || 0), f = dx * fx + dy * fy, sd = -dx * fy + dy * fx, d = Math.hypot(dx, dy);
       if (sh.k === 'c' || sh.k === 'tgt') return d <= sh.r; if (sh.k === 'donut') return d <= sh.ro && d >= sh.ri;
       if (sh.k === 'line') return f >= 0 && f <= sh.l && Math.abs(sd) <= sh.w / 2; if (sh.k === 'line2') return Math.abs(f) <= sh.l && Math.abs(sd) <= sh.w / 2;
