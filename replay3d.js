@@ -446,7 +446,7 @@
         u.body.rotation.x = p.dd ? Math.PI / 2 : 0; u.body.position.y = p.dd ? 0.45 : 0.85; u.nose.visible = !p.dd;
         u.mat.color.set(p.dd ? 0x6d6a78 : u.col); u.mat.emissive.set(p.hit && !p.dd ? 0xff2030 : 0x000000); u.mat.emissiveIntensity = p.hit ? 0.9 : 0;
         const mkd = mk.has(p.id) && !p.dd; u.base.material.color.set(mkd ? mkC.get(p.id) : p.fo ? 0x8ab4ff : p.dd ? 0x6d6a78 : u.col); u.base.scale.setScalar(mkd ? 1.7 + 0.15 * Math.sin(performance.now() / 140) : p.fo ? 1.6 : 1);
-        u.cage.visible = p.jl;
+        u.cage.visible = !!p.jl;
         // 영혼: 죽으면 몸에서 빠져나가 위로 둥실, 부활하면 위에서 내려와 몸으로 쏙
         { const sd = p.sd, sr = p.sr, on = (sd != null && sd < 2200) || (sr != null && sr < 1300);
           if (on && !u.soul) { const sg = new T.Group(), sm = new T.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, depthWrite: false }); const hd = new T.Mesh(new T.SphereGeometry(0.38, 16, 12), sm); hd.position.y = 0.45; const tl = new T.Mesh(new T.ConeGeometry(0.38, 0.9, 16, 1, true).rotateX(Math.PI), sm); sg.add(hd, tl);
