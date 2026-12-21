@@ -53,6 +53,7 @@
 .jrp .bh{position:relative;display:flex;align-items:center;gap:10px;background:#1c1a24;color:#fff;border-radius:12px;padding:8px 14px 12px;font-weight:800;font-size:15px}
 .jrp .bh .bp{margin-left:auto;font-variant-numeric:tabular-nums;font-size:16px}.jrp .bh .bg{color:#ffcf99;font-size:12.5px}
 .jrp .bh[hidden]{display:none}
+.jrp .mbh{display:none}.jrp.mini .mbh:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:4px;position:absolute;top:48px;right:10px;z-index:7;width:178px;box-sizing:border-box;padding:6px 10px 7px;border-radius:10px;background:rgba(18,16,26,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font-size:11px;font-weight:800;line-height:14px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}.jrp.mini .mbh b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:keep-all}.jrp.mini .mbh em{font-style:normal;font-variant-numeric:tabular-nums;color:#ffd1d1}.jrp.mini .mbh i{grid-column:1/-1;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}.jrp.mini .mbh u{display:block;height:100%;background:#e5484d;transition:width .15s}
 .jrp .bh i{position:absolute;left:10px;right:10px;bottom:5px;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.jrp .bh i u{display:block;height:100%;background:#e5484d;transition:width .15s}
 .jrp .cb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-height:38px}
 .jrp .cb div{position:relative;background:#2a2433;color:#fff;border-radius:10px;padding:6px 10px 9px;font-size:13px;font-weight:800;display:flex;gap:6px;overflow:hidden;white-space:nowrap}
@@ -630,7 +631,7 @@
     const TLCOL = ['#ff8a3d', '#e5484d', '#f5b041', '#9b8cff', '#ff5fa2', '#3fb8e8', '#5cc98a', '#a3a0b5'];
     const pct = v => (v / D.dur * 100).toFixed(3) + '%';
     const dGroups = []; D.deaths.forEach(d => { const g = dGroups.find(g2 => Math.abs(g2.t - d.t) < 2500); if (g) g.a.push(d); else dGroups.push({ t: d.t, a: [d] }); });
-    el.innerHTML = `<div class="jrp${light ? ' lt' : ''}"><div><div class="stage"><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div><canvas class="ink"></canvas>
+    el.innerHTML = `<div class="jrp${light ? ' lt' : ''}"><div><div class="stage"><div class="mbh" hidden><b></b><em></em><i><u></u></i></div><canvas></canvas><div class="cast" style="opacity:0"></div><div class="dban" style="opacity:0"></div><div class="tip" hidden></div><canvas class="ink"></canvas>
         <div class="stl"><div class="seg"><button type="button" class="s2d" aria-pressed="true">2D</button><button type="button" class="b3d" aria-pressed="false" title="같은 전투를 3D로 (마우스로 돌리기·휠로 확대)">3D</button></div><button type="button" class="ib fsb" title="전체보기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button><button type="button" class="ib opb" title="보기 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
           <div class="opt" hidden><h5>보기 설정</h5><label><span>바닥 기믹</span><input type="checkbox" class="zn" checked></label><label><span>이름</span><input type="checkbox" class="nm" checked></label><label><span>누른 기술</span><input type="checkbox" class="cs"></label><label><span>하얀 배경</span><input type="checkbox" class="lg"${light ? ' checked' : ''}></label><h5>자동 멈춤 <small class="oph">스페이스로 이어서 재생</small></h5><label><span>사망 때 잠깐</span><input type="checkbox" class="sd" checked></label><label><span>보스 기술마다</span><input type="checkbox" class="sk"></label><label><span>기믹 실수마다</span><input type="checkbox" class="mxs"${stopAtMist ? ' checked' : ''}></label></div></div></div>
       <div class="ctl"><div class="pc"><div class="pr1"><button type="button" class="pp" title="재생/멈춤 (스페이스 · 꾹 누르면 2배)">▶</button><span class="tm"></span></div><div class="sps">${[0.5, 1, 2, 4, 8].map(v => `<button type="button" class="sp" data-v="${v}" aria-pressed="${v === speed}">${v}×</button>`).join('')}</div><div class="kh">스페이스 = 재생 · 꾹 = 2배</div></div>
@@ -657,7 +658,7 @@
       bft.hidden = false; const r = ic.getBoundingClientRect(), jr = el.querySelector('.jrp').getBoundingClientRect(); const w = bft.offsetWidth; bft.style.left = Math.max(4, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; bft.style.top = (r.bottom + 6) + 'px'; });
     el.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('[data-st],[data-ac]')) bft.hidden = true; });
     const ppB = el.querySelector('.pp'), tipEl = el.querySelector('.tip'), jrp = el.querySelector('.jrp');
-    const bhEl = el.querySelector('.bh'), bnEl = el.querySelector('.bn'), bgEl = el.querySelector('.bg'), bpEl = el.querySelector('.bp'), buEl = el.querySelector('.bh u'), cbEl = el.querySelector('.cb');
+    const mbhEl = el.querySelector('.mbh'), bhEl = el.querySelector('.bh'), bnEl = el.querySelector('.bn'), bgEl = el.querySelector('.bg'), bpEl = el.querySelector('.bp'), buEl = el.querySelector('.bh u'), cbEl = el.querySelector('.cb');
     let cbKey = null;
     let SHK = 0, castsNow = [], bossXY = null, jailNow = new Map(), SC = { z: [], en: [], pl: [], wm: [], te: [], rush: [] }, v3 = null;
     const setCasts = B => { castsNow = (B || []).filter(c => !/^unknown_/.test(c.n || '')); };
@@ -1104,6 +1105,8 @@
       } else if (gnEl.textContent) gnEl.textContent = '';
       if (D.real) drawReal(); if (!D.ec.length) setCasts(c && (c.e ? t <= c.e : t - c.t < 4000) ? [{ n: c.n, s: c.t, e: c.e, cnt: 1 }] : []); // 예전 기록: 시전 시작~맞은 시각으로 시전바
       bossXY = null; jailNow = new Map();
+    const setHp = (nm, hp, gone) => { bhEl.hidden = false; if (bnEl.textContent !== nm) bnEl.textContent = nm; const gt = gone ? '사라짐(점프 중)' : ''; if (bgEl.textContent !== gt) bgEl.textContent = gt; const ht = fmtHp(hp); if (bpEl.textContent !== ht) { bpEl.textContent = ht; buEl.style.width = hp + '%'; }
+            if (mbhEl && opt.mini) { mbhEl.hidden = false; const mb = mbhEl.firstChild, me = mb.nextSibling, mu = mbhEl.querySelector('u'); if (mb.textContent !== nm) mb.textContent = nm; if (me.textContent !== ht) { me.textContent = ht; mu.style.width = hp + '%'; } } };
       // 적
       const dead0 = new Set(D.deaths.filter(d => d.t <= t && t < d.rv).map(d => d.id));
       D.EN.forEach(e => { const P = D.pos[e.id], big = e === D.boss, isG = isGaolE(e), isB = /폭탄|bomb/i.test(e.name || '');
@@ -1114,7 +1117,7 @@
         if (isB && D.land[e.id] && t < D.land[e.id] - 150) return; // 떨어지기 전(공중)에는 안 보임
         // 잠수·사라짐: 평소엔 촘촘히 찍히던 위치 기록이 4.5초 넘게 끊긴 구간 = 몸이 안 보이는 때(리바 잠수 등) → 머리·꼬리 모두 숨김
         if (!isG && !isB && P.length > 8) { const GP = e._gp || (e._gp = (() => { const dt = []; for (let i = 1; i < P.length; i++) dt.push(P[i][0] - P[i - 1][0]); const md = dt.slice().sort((m, n) => m - n)[dt.length >> 1]; if (!(md <= 1)) return []; const o = []; for (let i = 1; i < P.length; i++) if (P[i][0] - P[i - 1][0] > 4.5) o.push([P[i - 1][0] * 1000 + 600, P[i][0] * 1000 - 300]); return o; })());
-          if (GP.some(g => t > g[0] && t < g[1])) return; }
+          if (GP.some(g => t > g[0] && t < g[1])) { if (big) { const hp = hpStep(P, t); if (hp != null) setHp(String(e.name || ''), hp, true); } return; } }
         let a = at(P, t); if (a[4] === 0 && !isG) return;
         // 보스 도약: 짧은 순간에 멀리 옮겨 간 구간 = 실제로는 뛰어올라 날아가 꿍 내려찍음 → 제자리에서 버티다 마지막 0.9초에 포물선으로 날아감
         let lp = null;
@@ -1139,7 +1142,7 @@
         const nm = String(e.name || ''), gaol = isG, gdr = isGdr(e), bomb = /폭탄|bomb/i.test(nm);
         if (big) {
           const hp = hpStep(P, t);
-          if (hp != null) { bhEl.hidden = false; if (bnEl.textContent !== nm) bnEl.textContent = nm; const gt = gone ? '사라짐(점프 중)' : ''; if (bgEl.textContent !== gt) bgEl.textContent = gt; const ht = fmtHp(hp); if (bpEl.textContent !== ht) { bpEl.textContent = ht; buEl.style.width = hp + '%'; } }
+          if (hp != null) setHp(nm, hp, gone);
           const R = 26 * uu; bossXY = [x, y, R];
           // 점프: 사라질 때 위로 뛰어오르며 커지고 흐려짐 → 사라진 동안은 바닥에 그림자 점선 → 돌아올 때 위에서 쿵 떨어지며 충격파
           if (gone) { const q = Math.min(1, evA / 550);
