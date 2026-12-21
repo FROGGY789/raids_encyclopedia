@@ -176,7 +176,7 @@
 .jf .jdp{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .jf .jdp>section{border-radius:26px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88;padding:20px 22px;min-width:0}
 .jf .jdp h3{display:block!important;margin:0 0 12px;font-size:18px;font-weight:900;letter-spacing:-.02em}.jf .jdp h3 small{font-size:12.5px;font-weight:600;color:#6f6c78;margin-left:6px;letter-spacing:0}
-.jf .jdp .hero{background:linear-gradient(120deg,#1f1a3a,#3a2a5a);color:#fff;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center}
+.jf .jdp>section.hero{background:linear-gradient(120deg,#1f1a3a,#3a2a5a);color:#fff;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center}
 .jf .jdp .hero .k{font-size:12px;font-weight:800;letter-spacing:.14em;opacity:.7}
 .jf .jdp .hero .big{font-size:25px;font-weight:900;letter-spacing:-.03em;line-height:1.3;margin-top:2px}
 .jf .jdp .hero .sub{font-size:14px;font-weight:600;opacity:.82;margin-top:6px;line-height:1.6;word-break:keep-all}
