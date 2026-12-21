@@ -390,6 +390,11 @@
     // 바위폭탄처럼 아무도 안 때린 쫄은 적 목록에 빠져 있음 → 폭발·착지 기술을 쓴 대상이면 폭탄으로 채워 넣음
     const en0 = (sum.enemies || []).slice(), have = new Set(en0.map(e => String(e.id))), bombNm = (en0.find(e => /폭탄|bomb/i.test(e.name || '')) || {}).name || '폭탄';
     if (en0.some(e => /폭탄|bomb/i.test(e.name || ''))) [...(sum.ec || []), ...(sum.er || [])].forEach(c => { const id = String(c[2]); if (!have.has(id) && pos[id] && /폭발|충격|burst|impact/i.test(c[1] || '')) { have.add(id); en0.push({ id, name: bombNm, boss: false, max: 0 }); } });
+    // 침공편 4 벽 밖 용: 적 목록·위치 기록에서 빠진 판이 있음(로그 도구가 못 잡음) → 화염구·얼음구·번개 사슬을 쓴 자리(벽 밖)로 용을 채움
+    { const DRN = { '화염구': '화염뿔', '얼음구': '얼음발톱', '번개 사슬': '번개날개', 'Fireball': 'Firehorn', 'Iceball': 'Iceclaw', 'Chain Lightning': 'Thunderwing' }, add = new Map();
+      [...(sum.er || []), ...(sum.ec || []).map(c => [c[0], c[1], c[2], c[4], c[5], c[6]])].forEach(r => { const nm = DRN[r[1]], id = String(r[2]); if (!nm || have.has(id) || !(Math.hypot(+r[3] || 0, +r[4] || 0) > 20)) return;
+        if (!add.has(id)) add.set(id, { e: { id, name: nm, boss: false, max: 0, dmg: 0, _syn: 1 }, P: [] }); add.get(id).P.push([r[0] / 1000, +r[3], +r[4], Math.atan2(-(+r[3]), -(+r[4])), 100]); });
+      add.forEach(({ e, P }, id) => { if (!(pos[id] && pos[id].length)) { P.sort((a, b) => a[0] - b[0]); pos[id] = P; } have.add(id); en0.push(e); }); }
     const EN = en0.filter(e => pos[e.id] && pos[e.id].length);
     const boss = EN.find(e => e.boss) || EN.sort((a, b) => (b.max || 0) - (a.max || 0))[0];
     // 판 가운데: 보스가 서 있던 자리(중앙값) 또는 파티 평균
@@ -666,6 +671,8 @@
     const isGdr = e => /감옥|牢獄|gaol/i.test(e.name || '') && gSpan(e) > 1.5;
     // 때릴 수 없지만 판 밖에서 기믹을 쓰는 이름 있는 개체(침공편 4 바깥 용 셋 등)는 몸을 그림
     const SHOWN = /^(화염뿔|얼음발톱|번개날개|firehorn|iceclaw|thunderwing)$/i, isShown = e => SHOWN.test(String(e.name || '').trim());
+    // 벽 밖 용(화염뿔·얼음발톱·번개날개)은 기술 쓸 때만 위치가 찍혀 20초 넘게 비기도 함 → 다음 같은 용이 새로 나올 때(자리 바뀜)까지, 없으면 전투 끝까지 그 자리에
+    const shownEnd = e => e._se || (e._se = (() => { const P = D.pos[e.id], t0 = P[P.length - 1][0]; let nx = Infinity; D.EN.forEach(o => { if (o === e || String(o.name || '').trim() !== String(e.name || '').trim()) return; const Q = D.pos[o.id]; if (Q && Q.length && Q[0][0] > P[0][0] + 1 && Q[0][0] < nx) nx = Q[0][0]; }); return (nx < Infinity ? Math.max(t0, nx - 0.5) : Math.max(t0 + 1.5, (D.dur || 0) / 1000)) * 1000; })());
     const isGaolE = e => /감옥|牢獄|gaol/i.test(e.name || '') && !isGdr(e);
     const TH = () => light ? { bg: '#f4f3f8', a0: '#ffffff', a1: '#e8e6ef', ring: 'rgba(60,55,85,.6)', grid: 'rgba(60,55,85,.13)', cmp: 'rgba(60,55,85,.85)' } : { bg: '#17161f', a0: '#3a3848', a1: '#2a2936', ring: 'rgba(210,205,235,.55)', grid: 'rgba(210,205,235,.13)', cmp: 'rgba(230,226,245,.75)' };
     el.querySelector('.lg').addEventListener('change', e => { light = e.target.checked; jrp.classList.toggle('lt', light); if (v3 && v3.setTheme) v3.setTheme(light); try { localStorage.setItem('jamkeon.rp.light', light ? '1' : '0'); } catch (e2) { } draw(true); });
@@ -1076,7 +1083,7 @@
         // 기술만 쓰는 안 보이는 보조 개체(아무도 못 때림 · 보통 보스와 이름이 같음)는 몸을 안 그림. 그 개체가 쓴 장판은 따로 그려짐
         if (!big && !isG && !isB && !isGdr(e) && !isShown(e) && !(e.dmg > 0) && (e.dmg === 0 || (D.boss && e.name === D.boss.name))) return;
         if (isG && !e._gi) e._gi = gaolInfo(e);
-        if (!big && (t < (isG ? e._gi.t0 : (P[0][0] - 0.5) * 1000) || t > (isG ? e._gi.t1 : isB ? D.until[e.id] || (P[P.length - 1][0] * 1000 + 10000) : Math.max(D.until[e.id] || 0, P[P.length - 1][0] * 1000 + 1500)))) return; // 쫄은 생긴 뒤 터지거나(폭발 시각) 죽을 때까지 그 자리에
+        if (!big && (t < (isG ? e._gi.t0 : (P[0][0] - 0.5) * 1000) || t > (isG ? e._gi.t1 : isB ? D.until[e.id] || (P[P.length - 1][0] * 1000 + 10000) : isShown(e) ? shownEnd(e) : Math.max(D.until[e.id] || 0, P[P.length - 1][0] * 1000 + 1500)))) return; // 쫄은 생긴 뒤 터지거나(폭발 시각) 죽을 때까지 그 자리에
         if (isB && D.land[e.id] && t < D.land[e.id] - 150) return; // 떨어지기 전(공중)에는 안 보임
         let a = at(P, t); if (a[4] === 0 && !isG) return;
         // 보스 도약: 짧은 순간에 멀리 옮겨 간 구간 = 실제로는 뛰어올라 날아가 꿍 내려찍음 → 제자리에서 버티다 마지막 0.9초에 포물선으로 날아감
