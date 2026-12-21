@@ -16,16 +16,17 @@
   function addCss() {
     if (cssOn) return; cssOn = true;
     const st = document.createElement('style'); st.textContent = `
-.jf .jprg{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.jf .jprg{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(max-width:600px){.jf .jprg{gap:16px}.jf .jprg>section{padding:18px 16px}}
 .jf .pgsub{display:inline-flex;gap:4px;padding:4px;margin:0 0 14px;border-radius:999px;background:#ffffffcc;border:1px solid #fff;box-shadow:0 10px 24px -18px #2a2a6a88}
 .jf .pgsub button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:36px;line-height:36px;padding:0 18px;border-radius:999px;border:0;background:transparent;font:inherit;font-size:14px;font-weight:800;color:#5b5670;cursor:pointer;white-space:nowrap;transition:background .25s,color .25s}
 .jf .pgsub button[aria-pressed="true"]{background:#221d3d;color:#fff}
-.jf .jprg>section{border-radius:26px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88;padding:20px 22px;min-width:0}
+.jf .jprg>section{border-radius:26px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 18px 40px -28px #2a2a6a88;padding:26px 30px;min-width:0}
 .jf .jprg h3{display:block!important;margin:0 0 10px;font-size:18px;font-weight:900;letter-spacing:-.02em}.jf .jprg h3 small{font-size:12.5px;font-weight:600;color:#6f6c78;margin-left:6px;letter-spacing:0}
 .jf .jprg .pgprog{font-size:13px;font-weight:800;color:#6b6480}
 .jf .jprg .hero{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;background:linear-gradient(120deg,#f3f0ff,#fff4ec)}
 .jf .jprg .hero .big{font-size:26px;font-weight:900;letter-spacing:-.03em;line-height:1.3}.jf .jprg .hero .big b{color:#4b3bd6}.jf .jprg .hero .big b.k{color:#1f9d55}
-.jf .jprg .hero .sub{font-size:14px;font-weight:700;color:#5b5670;margin-top:4px}
+.jf .jprg .hero .sub{font-size:14px;font-weight:700;color:#5b5670;margin-top:10px;line-height:1.6}
 .jf .jprg .cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .jf .jprg .cmp>div{border-radius:16px;background:#f8f7fc;padding:10px 14px}
 .jf .jprg .cmp small{display:block;font-size:11.5px;font-weight:800;color:#8a8f9c}
