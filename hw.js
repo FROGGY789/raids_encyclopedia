@@ -251,7 +251,19 @@
     });
     return s.length ? { th: w.th, at: +w.at || 0, s } : null;
   }
-  function fcWeek() { return F.wLoad || (F.wLoad = call('GET', FCAPI).then(j => wOk(j && j.w)).catch(() => null).then(w => { F.wk = w; return w; })); }
+  function fcWeek() { return F.wLoad || (F.wLoad = call('GET', FCAPI).then(j => wOk(j && j.w)).catch(() => null).then(w => { F.sv = w; return w; })); }
+  /* 이번 주 테마 번호: 한국 서버도 글로벌과 같은 주에 같은 테마 (테마 번호 = 글로벌 주 번호 + 9 · 2018~2026 기록으로 확인)
+   *   화요일 오후 5시(주간 초기화)에 바뀜 — 2026-12-15(화) 17:00 부터 473 「광대 임금님」(글로벌 464주) */
+  const FC0 = { th: 473, at: Date.UTC(2026, 11, 15, 8) }, WK = 6048e5;
+  const fcRow = now => FC0.th + Math.floor((now - FC0.at) / WK);
+  // 보여 줄 주: 이번 주에 넣은 서버 정답 → 기록(fc-hist)에 있는 이번 주 테마 → (지난) 서버 정답
+  function fcPick(now) {
+    const row = fcRow(now), sv = F.sv; F.pRow = row;
+    if (sv && sv.at >= lastAt(2, 17, now)) return (F.wk = sv);
+    const w = F.hist && F.hist.wk.find(x => x.s.length && x.th.includes(row));
+    if (w) return (F.wk = { th: row, at: FC0.at + (row - FC0.th) * WK, auto: true, s: w.s.slice(0, 6).map(([sl, k]) => ({ sl, k, e: [], h: [], n: {} })) });
+    return (F.wk = sv);
+  }
   /* 지난 주 기록: data/hw/fc-hist.json — { upd, wk: [[테마 번호(같은 이름이 여럿이면 배열) | null, 테마 이름, 날짜, [[부위, 키워드], …]]] (최근 주가 앞),
    *   kw: { 키워드: { 부위: [템 번호 — 자주 나온 순] } } } · 패션체크 탭을 열 때만 받음 · 못 받으면 없는 것처럼 */
   function fcHist() {
@@ -269,12 +281,23 @@
     const nm = nq(thName(th));
     return F.hist.wk.find(w => w.s.length && (w.th.includes(th) || nq(w.nm) === nm)) || null;
   }
-  // 정답에 부위 · 키워드만 있고 템이 없으면 지난 기록 템으로 채워 보여 줌 (hx 표시)
-  function hx(s) { if (s.e.length || s.h.length) return s; const L = hItems(s.k, s.sl).filter(id => !F.list[s.sl] || F.it[id]).slice(0, 8); return L.length ? Object.assign({}, s, { e: L, hx: true }) : s; }
+  // 정답에 부위 · 키워드만 있고 템이 없으면 지난 기록 템으로 채워 보여 줌 (hx 표시) — 구하기 쉬운 템(상점 → 제작 → 교환 → 장터) 먼저
+  //   기록에서 채운 이번 주(auto)는 앞 8개 = 추천, 나머지 = 「더 보기」
+  const EZ = { shop: 0, craft: 1, exch: 2, mb: 3, ev: 4, loot: 4, etc: 5 };
+  function easy(L) { return L.map((id, i) => ({ id, i, r: srcOf(id) })).sort((a, b) => EZ[a.r.k] - EZ[b.r.k] || (a.r.k === 'shop' ? a.r.gil - b.r.gil : 0) || a.i - b.i).map(x => x.id); }
+  function hx(s) {
+    if (s.e.length || s.h.length) return s;
+    let L = hItems(s.k, s.sl).filter(id => !F.list[s.sl] || F.it[id]);
+    if (!L.length) return s;
+    if (F.list[s.sl]) L = easy(L);
+    const au = !!(F.wk && F.wk.auto);
+    return Object.assign({}, s, { e: L.slice(0, 8), h: au ? L.slice(8, 40) : [], hx: !au, ax: au });
+  }
+  const fcSlots = () => F.wk ? Promise.all(F.wk.s.map(s => fcSlot(s.sl).catch(() => null))) : Promise.resolve();
   function fcLoad() {
     F.st = 1;
     return Promise.all([fcMeta().catch(() => null), fcWeek(), fcHist()])
-      .then(() => F.wk ? Promise.all(F.wk.s.map(s => fcSlot(s.sl).catch(() => null))) : null)
+      .then(() => { fcPick(Date.now()); return fcSlots(); })
       .then(() => { F.st = 2; if (tab === 'fc') draw(); });
   }
   // 채점: 금요일 오후 5시 ~ 화요일 오후 5시 (주간 초기화) · 한국 시간
@@ -323,7 +346,7 @@
       ${s.hx ? `<div class="fhr"><span class="pl fhp">지난 기록</span><span>예전에 이 키워드로 나온 템이에요</span></div>` : ''}
       ${s.e.map(id => frow(s, id)).join('')}
       ${s.h.length ? (noE ? `<div class="ftr">100점 템</div>${s.h.map(id => frow(s, id)).join('')}`
-        : `<button type="button" class="fmo" data-more="${s.sl}" aria-expanded="${mo}">${mo ? '100점 템 접기' : `+ 더 보기 · 100점 템 ${s.h.length}개`}</button>${mo ? `<div class="ftr">100점 템</div>${s.h.map(id => frow(s, id)).join('')}` : ''}`) : ''}
+        : `<button type="button" class="fmo" data-more="${s.sl}" aria-expanded="${mo}">${mo ? (s.ax ? '접기' : '100점 템 접기') : `+ 더 보기 · ${s.ax ? '다른' : '100점'} 템 ${s.h.length}개`}</button>${mo ? `<div class="ftr">${s.ax ? '이 키워드로 점수를 받는 다른 템' : '100점 템'}</div>${s.h.map(id => frow(s, id)).join('')}` : ''}`) : ''}
       ${noE && !s.h.length ? '<p class="fno">아직 템이 없어요</p>' : ''}</div></div>`;
   }
   function fcB() {
@@ -348,14 +371,17 @@
     if (F.st === 0) fcLoad();
     if (F.st < 2) return '<div class="card emp">패션체크 정답 받는 중…</div>';
     if (F.ed) return fcEditor();
+    // 화요일 오후 5시가 지나 테마가 바뀌었으면 다시 고름 (켜 둔 채로 넘어가도)
+    if (F.pRow !== fcRow(Date.now())) { fcPick(Date.now()); if (F.wk && F.wk.s.some(s => !F.list[s.sl])) fcSlots().then(() => { if (tab === 'fc') draw(); }); }
     const edB = fcEdit() ? '<button type="button" class="bt fced" data-fed="1">✏️ 이번 주 정답 넣기</button>' : '';
     const fl = D.T.find(t => t.id === 'fashion'), loc = (fl && where(fl)) || '📍 골드 소서 · 장미 가면';
-    if (!F.wk || !F.meta) return `<div class="card emp fem"><span class="fe0" aria-hidden="true">👗</span><b>이번 주 패션체크 정답이 아직 안 올라왔어요</b><p>매주 금요일 오후 5시에 새 테마가 나와요</p><p class="floc">${loc}</p>${edB}</div>${histH()}`;
+    const rn = F.thM && F.thM.get(F.pRow);
+    if (!F.wk || !F.meta) return `<div class="card emp fem"><span class="fe0" aria-hidden="true">👗</span><b>${rn ? `이번 주 테마 「${esc(rn)}」` : '이번 주 패션체크'}</b><p>부위 · 키워드 정답이 아직 안 올라왔어요</p><p>화요일 오후 5시에 테마가 바뀌고, 금요일 오후 5시부터 채점해요</p><p class="floc">${loc}</p>${edB}</div>${histH()}`;
     const now = Date.now(), j = fcJudge(now), cur = F.wk.at >= lastAt(2, 17, now);
-    return `<div class="card fch"><span class="fce" aria-hidden="true">👗</span><div class="fcn"><div class="fcr"><b class="fth">「${esc(thName(F.wk.th))}」</b><span class="pl ${cur ? 'fwk' : 'fold'}">${cur ? '이번 주' : '지난 주 정답'}</span></div><small>${loc}</small><small>🗓️ 금요일 오후 5시 ~ 화요일 오후 5시 채점</small></div>
+    return `<div class="card fch"><span class="fce" aria-hidden="true">👗</span><div class="fcn"><div class="fcr"><b class="fth">「${esc(thName(F.wk.th))}」</b><span class="pl ${cur ? 'fwk' : 'fold'}">${cur ? '이번 주' : '지난 주 정답'}</span></div><small>${loc}</small><small>🗓️ 금요일 오후 5시 ~ 화요일 오후 5시 채점</small>${F.wk.auto ? '<small>📚 기록된 정답 · 구하기 쉬운 템부터</small>' : ''}</div>
       <div class="fcd"><b class="cd" data-fc="1">${left(j.at - now)}</b><span>${j.on ? '채점 끝까지' : '채점 시작까지'}</span></div></div>
       <div class="fbar"><div class="seg fv" role="tablist" aria-label="패션체크 보기"><button type="button" data-fv="b" class="${F.view === 'b' ? 'on' : ''}" role="tab" aria-selected="${F.view === 'b'}"><span>📋</span>착장표</button><button type="button" data-fv="c" class="${F.view === 'c' ? 'on' : ''}" role="tab" aria-selected="${F.view === 'c'}"><span>🛍️</span>얻는 곳별로 보기</button></div>
-      <span class="fhint">80점 맞추기 · 100점은 부위마다 「더 보기」</span>${edB}</div>
+      <span class="fhint">${F.wk.auto ? '부위마다 「더 보기」로 다른 템도 볼 수 있어요' : '80점 맞추기 · 100점은 부위마다 「더 보기」'}</span>${edB}</div>
       ${F.view === 'c' ? fcC() : fcB()}${histH()}`;
   }
   // 📚 지난 주들 (접힘) — 테마 · 날짜 · 부위별 키워드
@@ -416,7 +442,7 @@
     if (bad) return edMsg(`${SL[bad.sl][1]}: 키워드와 템을 넣어 주세요`);
     const w = { th: E.th, at: Date.now(), s: E.s.map(s => { const n = {}; for (const id of s.e.concat(s.h)) { const v = String(s.n[id] || '').replace(/[<>]/g, '').trim().slice(0, 60); if (v) n[id] = v; } return { sl: s.sl, k: s.k, e: s.e.slice(0, 8), h: s.h.slice(0, 8), n }; }) };
     edMsg('저장하는 중…');
-    call('PUT', FCAPI, { w }).then(j => { F.wk = wOk(j && j.w) || wOk(w); F.ed = null; F.wLoad = Promise.resolve(F.wk); return Promise.all(F.wk.s.map(s => fcSlot(s.sl).catch(() => null))); })
+    call('PUT', FCAPI, { w }).then(j => { F.wk = F.sv = wOk(j && j.w) || wOk(w); F.ed = null; F.wLoad = Promise.resolve(F.wk); return Promise.all(F.wk.s.map(s => fcSlot(s.sl).catch(() => null))); })
       .then(() => draw()).catch(e => edMsg(e.status === 403 ? '권한이 없어요' : '저장하지 못했어요 — ' + e.message));
   }
   // 고른 뒤에도 찾던 글자 · 결과를 그대로 (템 여러 개를 이어서 넣기 좋게)
@@ -432,8 +458,8 @@
     if (d.fv) { F.view = d.fv === 'c' ? 'c' : 'b'; try { localStorage.setItem(KEY + '.fcv', F.view); } catch (e) {} draw(); return true; }
     if (d.call) { F.cAll = !F.cAll; draw(); return true; }
     if (d.fed) { if (fcEdit()) edOpen(); return true; }
+    if (d.hall) { F.hAll = !F.hAll; F.hOpen = true; draw(); return true; } // 지난 주들 「더 보기」 (편집 화면 밖에서 눌림)
     const E = F.ed; if (!E) return false;
-    if (d.hall) { F.hAll = !F.hAll; F.hOpen = true; draw(); return true; }
     if (d.pth) { E.th = +d.pth; E.msg = ''; E.hf = ''; if (edBlank(E)) edFill(); else draw(); return true; }
     if (d.hfill) { edFill(); return true; }
     if (d.pkw) { const [i, k] = d.pkw.split(':').map(Number); if (E.s[i]) E.s[i].k = k; draw(); return true; }
