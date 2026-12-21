@@ -239,7 +239,7 @@
 .jf .jdp .strip .ax span{position:absolute;transform:translateX(-50%);font-size:11px;font-weight:700;color:#8a8f9c;white-space:nowrap}
 .jf .jdp .strip .hz{position:absolute;top:0;bottom:0;border-radius:10px;background:#e5484d14;border:1px dashed #e5484d55}
 .jf .jdp .strip .hz b{position:absolute;top:4px;left:6px;font-size:11px;font-weight:900;color:#c0304d;white-space:nowrap}
-.jf .jdp .strip .dt{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px #0003}
+.jf .jdp .strip .sdot{position:absolute;width:11px;height:11px;padding:0;margin:-5.5px 0 0 -5.5px;box-sizing:border-box;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px #0003}
 .jf .jdp .cz{display:flex;flex-wrap:wrap;gap:8px}
 .jf .jdp .cz span{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 9px;border-radius:999px;background:#f3f1f8;font-size:13px;font-weight:800;white-space:nowrap;box-sizing:border-box}
 .jf .jdp .cz i{width:11px;height:11px;border-radius:50%;flex:none}
@@ -608,6 +608,37 @@
 .jf .jdp .ipl .tm{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:760px){.jf .jdp .ipl .pl3{grid-template-columns:1fr}.jf .jdp .ipl .v3{height:62vw}}
 @media (max-width:760px){.jdpp .sl.cmpS .cmp{grid-template-columns:1fr}.jdpp .sl.cmpS .arw{display:none}.jdpp .top .ts{display:none}.jdpp .sl.cvS h1.cvh{font-size:calc(12*var(--u))}}
+@media print{
+.jdprint .pg{min-height:180mm;padding-bottom:10mm;box-sizing:border-box}
+.jdprint .ft2{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;font-size:9.5px;color:#999;border-top:1px solid #e6e2f0;padding-top:3px}
+.jdprint h1{font-size:30px}
+.jdprint h2 small{font-size:12px}
+.jdprint .lead{font-size:14.5px;line-height:1.7;margin:4px 0 14px}
+.jdprint .kv{width:auto;min-width:60%;font-size:12px}.jdprint .kv th{width:26mm}
+.jdprint .toc{grid-template-columns:1fr;max-width:150mm}
+.jdprint .t1{font-size:11.5px}.jdprint .t1 td.n{white-space:nowrap;font-weight:800;color:#3b2e5a}
+.jdprint .tt tr.hot td{background:#fdf2f2}.jdprint .tt{font-size:10px;line-height:1.35}.jdprint .tt td,.jdprint .tt th{padding:2px 5px}.jdprint .rt td,.jdprint .rt th{padding:2px 4px}.jdprint .mech .figs{grid-template-columns:1fr 1fr}.jdprint .mech .two{grid-template-columns:1fr 108mm}
+.jdprint .tt td:nth-child(2){width:38%}
+.jdprint .k4{padding-left:20px;font-size:13px}.jdprint .k4 li{margin:0 0 6px}.jdprint .k4 b{display:block}.jdprint .k4 span{color:#555}
+.jdprint .mech .two{grid-template-columns:1fr 118mm}
+.jdprint .mech p{font-size:12.5px;line-height:1.65}
+.jdprint .sg{padding-left:20px}.jdprint .sg li::marker{content:counter(list-item) ". ";color:#15803d;font-weight:900}
+.jdprint .sg li,.jdprint .wn li{font-size:12.5px;line-height:1.6}
+.jdprint .rt td{font-size:10.5px}
+.jdprint .pats .t1{font-size:10.5px;margin-top:4px}.jdprint .pats .t1 th{width:16mm}
+}
+/* 한눈에 보기: 문제 기믹 설명 장 */
+.jdpp .sl.mxS{overflow:auto}
+.jdpp .mlist{list-style:none;margin:calc(2*var(--u)) 0 0;padding:0;display:grid;gap:calc(1.1*var(--u))}
+.jdpp .mlist li{display:flex;align-items:baseline;gap:calc(1.6*var(--u));padding:calc(1.2*var(--u)) calc(1.8*var(--u));background:#fff;border-radius:calc(1.2*var(--u));box-shadow:0 2px 10px #0000000f}
+.jdpp .mlist b{font-size:calc(2.6*var(--u));color:#6d4fd6;font-weight:900}.jdpp .mlist span{flex:1;font-size:calc(2.1*var(--u));font-weight:800;word-break:keep-all}.jdpp .mlist em{font-style:normal;font-size:calc(1.5*var(--u));color:#777;white-space:nowrap}
+.jdpp .m3{display:grid;grid-template-columns:1fr 1.15fr 1.15fr;gap:calc(1.6*var(--u));margin-top:calc(1.8*var(--u))}
+.jdpp .m3 .c{background:#fff;border-radius:calc(1.2*var(--u));padding:calc(1.6*var(--u)) calc(1.8*var(--u));box-shadow:0 2px 10px #0000000f;border-top:calc(.5*var(--u)) solid #6d4fd6}
+.jdpp .m3 .sg{border-top-color:#15803d}.jdpp .m3 .wn{border-top-color:#c2410c}
+.jdpp .m3 h4{margin:0 0 calc(.8*var(--u));font-size:calc(1.9*var(--u));font-weight:900}
+.jdpp .m3 p,.jdpp .m3 li{font-size:calc(1.6*var(--u));line-height:1.55;word-break:keep-all}
+.jdpp .m3 ul{margin:0;padding-left:calc(2*var(--u))}.jdpp .m3 li{margin:0 0 calc(.5*var(--u))}.jdpp .m3 li b{color:#6d4fd6;margin-right:calc(.4*var(--u));white-space:nowrap}
+@media (max-width:760px){.jdpp .m3{grid-template-columns:1fr}}
 /* 택틱 제안서 (인쇄 → PDF) */
 .jf .jdp .hbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .jdprint{display:none}
@@ -756,7 +787,7 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
     const tls = M.R.some(t => t.tl) ? `<section class="tl" data-dtl>${tlHtml(S, M)}</section>` : (wait ? '' : '');
     const x = t => ((t - C.win[0]) / (C.win[1] - C.win[0]) * 100).toFixed(2);
     const zones = SS.filter(s => s.hot).map(s => { const a = Math.max(C.win[0], s.t - 4), b = Math.min(C.win[1], s.t + 9); return `<div class="hz" style="left:${x(a)}%;width:${(x(b) - x(a)).toFixed(2)}%"><b>${esc(s.w.split(' ')[0])}</b></div>`; }).join('');
-    const lanes = {}; const dots = M.D.map(d => { const k = Math.round(d.rt); lanes[k] = (lanes[k] || 0) + 1; return `<i class="dt" title="${esc(sec(d.rt))} · ${esc(d.by)} · ${esc(d.ro)}" style="left:${x(d.rt)}%;top:${Math.min(92, 22 + (lanes[k] - 1) * 12)}%;background:${cc(d.by)}"></i>`; }).join('');
+    const lanes = {}; const dots = M.D.map(d => { const k = Math.round(d.rt); lanes[k] = (lanes[k] || 0) + 1; return `<i class="sdot" title="${esc(sec(d.rt))} · ${esc(d.by)} · ${esc(d.ro)}" style="left:${x(d.rt)}%;top:${Math.min(92, 22 + (lanes[k] - 1) * 12)}%;background:${cc(d.by)}"></i>`; }).join('');
     const axis = []; for (let t = 0; t <= C.win[1]; t += 10) axis.push(`<span style="left:${x(t)}%">${t ? '+' + t + '초' : '가호'}</span>`);
     const strip = `<section><h3>벽에서 언제 · 무엇에 쓰러졌나 <small>점 하나 = 한 명 · 가로 = 「${esc(C.anchor)}」 시전부터 지난 초 · 우리 기록 ${M.R.length}판</small></h3>
       ${M.D.length ? `<div class="strip">${zones}${dots}<div class="ax">${axis.join('')}</div></div><div class="cz">${hot.map(g => { const ts = g.L.map(d => d.rt).sort((a, b) => a - b); return `<span><i style="background:${cc(g.k)}"></i>${esc(g.k)} ${g.L.length}<small>+${Math.round(ts[0])}~${Math.round(ts[ts.length - 1])}초</small></span>`; }).join('')}</div>` : `<p class="emp">${wait ? '기록 읽는 중…' : '벽 구간까지 간 판이 아직 없어.'}</p>`}</section>`;
@@ -819,42 +850,59 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
     return `<figure class="pf"><svg viewBox="-31 -31 62 62"><circle r="${R + 1.6}" fill="#e7e3d8"/><circle r="${R}" fill="#f8f6f0" stroke="#cfc8b8" stroke-width=".4"/><circle r="${(R * .5).toFixed(1)}" fill="none" stroke="#e2ddd0" stroke-width=".25"/><line x1="0" y1="${-R}" x2="0" y2="${R}" stroke="#e2ddd0" stroke-width=".2"/><line x1="${-R}" y1="0" x2="${R}" y2="0" stroke="#e2ddd0" stroke-width=".2"/>
       <text y="${-R - 2.4}" font-size="2" text-anchor="middle" font-weight="900" fill="#666">북</text>${zs}${wm}${te}${en}${pls}</svg>${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
   }
+  // 문제 기믹 하나의 개요 · 제안 · 주의사항 (PPT 앞 설명 장 · 제안서 PDF 같이 씀)
+  const MECH_W = { ice: [10, 56], lit: [17, 48] };
+  function mechInfo(C, M, k) {
+    const X = C.cmp[k], pk = M.picks.find(q => q.k === k), w = X.win || MECH_W[k] || [C.win[0], C.win[1]];
+    const SS = steps(C).filter(q => q.t >= w[0] - .01 && q.t <= w[1] + .01);
+    const lab = id => (SLOTS(C).find(x => x[0] === id) || [0, id])[1];
+    const bad = pk ? pk.sn.pl.filter(q => q[7]).map(q => lab(q[0])) : [];
+    const over = `${X.why}.` + (pk ? ` 우리 기록에서 이걸로 막힌 판 ${pk.n}번${bad.length ? ` (예시 판에서 걸린 칸: ${bad.join(' · ')})` : ''}.` : ' 우리 기록에서는 아직 이걸로 막힌 판이 없어요.');
+    const warn = SS.filter(q => q.tip).map(q => [q.t, q.tip]);
+    return { X, pk, w, SS, over, sug: X.good.slice(), warn };
+  }
   function proposal(S, api) {
     addCss();
-    const st = load(S, api), M = model(S, st), C = M.C, SS = steps(C), zone = S.opt.pick.zone;
-    const KW = { ice: [10, 56], lit: [17, 48] }, KT = { ice: 30.1, lit: 23, beam: 50, claw: 57, cau: 73.5 };
-    const lab = k => (SLOTS(C).find(x => x[0] === k) || [0, k])[1];
+    const st = load(S, api), M = model(S, st), C = M.C, zone = S.opt.pick.zone;
+    const KT = { ice: 30.1, lit: 23, beam: 50, claw: 57, cau: 73.5 };
     const TRp = p => track(C, (C.pats || []).find(q => q.n === p) || (C.pats || []).find(q => q.n === M.patTop) || (C.pats || [])[0] || {});
     const today = new Date(), ds = `${today.getFullYear()}. ${today.getMonth() + 1}. ${today.getDate()}.`;
-    const keys = Object.keys(C.cmp || {});
-    const toc = keys.map((k, i) => { const pk = M.picks.find(q => q.k === k); return `<li><b>${String(i + 1).padStart(2, '0')}</b><span>${esc(C.cmp[k].h)}</span><em>${pk ? `우리 판 ${pk.n}번` : '—'}</em></li>`; }).join('');
-    const cover = `<section class="pg cv"><div class="k">택틱 제안서 · ${esc(zone)}</div><h1>${esc(C.head || C.title)}.</h1><p class="lead">${esc(C.headSub || C.wall)}</p>
-      <div class="nums"><div><b>${M.R.length}<em>/${M.T.length}</em></b><span>벽까지 간 판</span></div><div><b>${M.best != null ? Math.round(M.best * 10) / 10 + '%' : '–'}</b><span>최고 (보스 남은 HP)</span></div><div><b>${esc(C.title)}</b><span>막히는 구간</span></div></div>
-      <h3>문제 기믹</h3><ol class="toc">${toc}</ol><p class="meta">${ds} · 우리 트라이 기록으로 다시 셈 · 이름 대신 칸(MT · OT · H1 · H2 · D1~D4)으로 표기</p></section>`;
-    const tl = M.R.some(t => t.tl) ? `<section class="pg"><div class="k">우리 플레이 타임라인</div><h2>판 하나를 ${esc(C.title)} 선 위에</h2><div class="jf"><div class="jdp v1"><section class="tl">${tlHtml(S, M)}</section></div></div></section>` : '';
-    const causes = M.causes.length ? `<section class="pg"><div class="k">우리 기록 ${M.R.length}판</div><h2>벽에서 무엇에 쓰러졌나</h2><div class="cz">${M.causes.slice(0, 8).map(g => { const ts = g.L.map(d => d.rt).sort((a, b) => a - b); return `<div><span>${esc(g.k)}</span><i style="width:${(g.L.length / M.causes[0].L.length * 100).toFixed(1)}%"></i><em>${g.L.length}명 · ${esc(sec(ts[0]))}~${esc(sec(ts[ts.length - 1]))}</em></div>`; }).join('')}</div>
-      <h3>딱 네 가지</h3><div class="kg">${C.keys.map(k => `<div><i>${k.ic}</i><b>${esc(k.h)}</b><small>${esc(k.s)}</small></div>`).join('')}</div></section>` : '';
-    const sec1 = keys.map((k, i) => { const X = C.cmp[k], pk = M.picks.find(q => q.k === k), w = X.win || KW[k] || [C.win[0], C.win[1]];
-      const inW = SS.filter(q => q.t >= w[0] - .01 && q.t <= w[1] + .01);
-      const tips = inW.filter(q => q.tip).map(q => `<li><b>${esc(sec(q.t))}</b> ${esc(q.tip)}</li>`).join('');
-      const roleRows = inW.filter(q => (q.do || []).some(Boolean)).map(q => `<tr><th>${esc(sec(q.t))}<small>${esc(q.w)}</small></th>${C.roles.map((r, j) => `<td>${esc((q.do || [])[j] || '')}</td>`).join('')}</tr>`).join('');
-      const t1 = pk ? Math.max(w[0], pk.sn.rt - .2) : (KT[k] || w[1]);
-      const ide = topSvg(C, idealScene(C, TRp(pk && pk.sn.pat), t1, null), `<b class="o">○ 이렇게</b> ${esc(sec(t1))} 이상적인 자리`);
-      const act = pk ? topSvg(C, snapScene(C, pk.sn), `<b class="x">✕ 우리</b> ${esc(pk.t.day || '')} ${pk.t.no || ''}트 · ${esc(sec(pk.sn.rt))}`) : '';
-      const bad = pk ? pk.sn.pl.filter(q => q[7]).map(q => lab(q[0])).join(' · ') : '';
-      const fireT = k === 'ice' && C.fireIn ? `<table class="ft"><tr><th>화염구</th><th>시각</th><th>방식</th><th>누가 맞나</th></tr>${C.fireIn.map((v, j) => `<tr><td>${j + 1}번</td><td>+${[18, 30.1, 42.1, 54.2][j]}초</td><td class="${v ? 'in' : 'out'}">${v ? 'In' : 'Out'}</td><td>${v ? '화염뿔 없는 사람 전원 (얼음 가진 사람 꼭)' : '줄 대상 혼자 · 나머지는 떨어져 있기'}</td></tr>`).join('')}</table>` : '';
-      return `<section class="pg mech"><div class="hd"><span class="no">${String(i + 1).padStart(2, '0')}</span><h2>${esc(X.h)}</h2><span class="ts">${esc(sec(w[0]))} ~ ${esc(sec(w[1]))}</span></div>
-        <div class="two"><div class="txt">
-          <h4>개요</h4><p>${esc(X.why)}.${pk ? ` 우리 기록에서 이걸로 막힌 판 <b>${pk.n}번</b>${bad ? ` · 예시 판에서 걸린 칸: ${esc(bad)}` : ''}.` : ' 우리 기록에서는 아직 이걸로 막힌 판이 없음.'}</p>
-          <h4>제안</h4><ul class="sg">${X.good.map(g => `<li>${esc(g)}</li>`).join('')}</ul>${fireT}
-          <h4>주의사항</h4><ul class="wn">${tips || '<li>위 순서를 지키면 따로 주의할 점 없음</li>'}</ul>
+    const keys = Object.keys(C.cmp || {}), I = keys.map(k => Object.assign({ k }, mechInfo(C, M, k)));
+    const nn = i => String(i + 1).padStart(2, '0');
+    let pg = 0; const foot = () => `<div class="ft2"><span>${esc(zone)} · ${esc(C.title)} 택틱 제안서</span><span>${++pg}</span></div>`;
+    // 1. 표지 + 요약
+    const cover = `<section class="pg cv"><div class="k">택틱 제안서</div><h1>${esc(zone)}<br>${esc(C.title)}</h1>
+      <p class="lead"><b>${esc(C.head || '')}.</b> ${esc(C.headSub || '')}</p>
+      <table class="kv"><tr><th>우리 기록</th><td>${M.T.length}판 중 ${M.R.length}판이 ${esc(C.title)}까지 감</td></tr><tr><th>최고 기록</th><td>보스 남은 HP ${M.best != null ? Math.round(M.best * 10) / 10 + '%' : '–'}</td></tr><tr><th>작성</th><td>${ds} · 우리 트라이 기록으로 다시 계산 · 사람은 칸 이름(MT · OT · H1 · H2 · D1~D4)으로 표기</td></tr></table>
+      <h3>목차</h3><ol class="toc"><li><b>1</b><span>현황 · 무엇에 쓰러졌나</span></li><li><b>2</b><span>${esc(C.title)} 시간표</span></li>${I.map((x, i) => `<li><b>${3 + i}</b><span>${esc(x.X.h)}</span><em>${x.pk ? `막힌 판 ${x.pk.n}` : ''}</em></li>`).join('')}${C.pats ? `<li><b>${3 + I.length}</b><span>인두질 무늬별 자리</span></li>` : ''}<li><b>${3 + I.length + (C.pats ? 1 : 0)}</b><span>트라이 전 브리핑</span></li></ol>${foot()}</section>`;
+    // 2. 현황
+    const cz = M.causes.slice(0, 8).map(g => { const ts = g.L.map(d => d.rt).sort((a, b) => a - b); return `<tr><td>${esc(g.k)}</td><td class="n">${g.L.length}명</td><td>${esc(sec(ts[0]))} ~ ${esc(sec(ts[ts.length - 1]))}</td></tr>`; }).join('');
+    const now = `<section class="pg"><div class="k">1 · 현황</div><h2>${esc(C.title)}에서 무엇에 쓰러졌나</h2>
+      <p>우리 기록 ${M.R.length}판에서 ${esc(C.anchor)} 시전 뒤 쓰러진 사람을 원인별로 셌어요. 시각은 「${esc(C.anchor)}」 시전부터 지난 초.</p>
+      ${cz ? `<table class="t1"><tr><th>원인</th><th>쓰러진 사람</th><th>시간대</th></tr>${cz}</table>` : '<p>아직 벽까지 간 판이 없어요.</p>'}
+      <h3>그래서 핵심은 네 가지</h3><ol class="k4">${C.keys.map(k => `<li><b>${k.ic} ${esc(k.h)}</b><span>${esc(k.s)}</span></li>`).join('')}</ol>${foot()}</section>`;
+    // 3. 시간표
+    const tt = `<section class="pg"><div class="k">2 · 시간표</div><h2>${esc(C.title)} 흐름과 전원이 할 일</h2>
+      <table class="t1 tt"><tr><th>시각</th><th>무엇이 오나</th><th>전원이 할 일</th></tr>${steps(C).map(q => `<tr${q.hot ? ' class="hot"' : ''}><td class="n">${esc(sec(q.t))}</td><td>${esc(q.w)}</td><td>${esc(q.all || '')}</td></tr>`).join('')}</table>${foot()}</section>`;
+    // 4. 문제 기믹
+    const mech = I.map((x, i) => { const k = x.k, pk = x.pk;
+      const t1 = pk ? Math.max(x.w[0], pk.sn.rt - .2) : (KT[k] || x.w[1]);
+      const ide = topSvg(C, idealScene(C, TRp(pk && pk.sn.pat), t1, null), `<b class="o">○ 이렇게</b> ${esc(sec(t1))}의 이상적인 자리`);
+      const act = pk ? topSvg(C, snapScene(C, pk.sn), `<b class="x">✕ 우리</b> ${esc(pk.t.day || '')} ${pk.t.no || ''}트 ${esc(sec(pk.sn.rt))}`) : '';
+      const fireT = k === 'ice' && C.fireIn ? `<table class="t1 ft"><tr><th>화염구</th><th>시각</th><th>방식</th><th>누가 맞나</th></tr>${C.fireIn.map((v, j) => `<tr><td>${j + 1}번</td><td class="n">+${[18, 30.1, 42.1, 54.2][j]}초</td><td class="${v ? 'in' : 'out'}">${v ? 'In' : 'Out'}</td><td>${v ? '화염뿔 없는 사람 전원 (얼음 가진 사람은 꼭)' : '줄 대상 혼자 · 나머지는 떨어져 있기'}</td></tr>`).join('')}</table>` : '';
+      const rr = x.SS.filter(q => (q.do || []).some(Boolean)).map(q => `<tr><td class="n">${esc(sec(q.t))}</td><td>${esc(q.w)}</td>${C.roles.map((r, j) => `<td>${esc((q.do || [])[j] || '')}</td>`).join('')}</tr>`).join('');
+      return `<section class="pg mech"><div class="k">${3 + i} · 문제 기믹 ${nn(i)}</div><h2>${esc(x.X.h)} <small>${esc(sec(x.w[0]))} ~ ${esc(sec(x.w[1]))}</small></h2>
+        <div class="two"><div>
+          <h4>개요</h4><p>${esc(x.over)}</p>
+          <h4>제안</h4><ol class="sg">${x.sug.map(g => `<li>${esc(g)}</li>`).join('')}</ol>${fireT}
+          <h4>주의사항</h4><ul class="wn">${x.warn.length ? x.warn.map(([t, w]) => `<li><b>${esc(sec(t))}</b> ${esc(w)}</li>`).join('') : '<li>순서만 지키면 따로 주의할 점 없음</li>'}</ul>
         </div><div class="figs">${act}${ide}</div></div>
-        ${roleRows ? `<div class="rtw"><h4>롤별 할 일 (시각 순)</h4><table class="rt"><tr><th></th>${C.roles.map(r => `<th>${esc(r[0])}</th>`).join('')}</tr>${roleRows}</table></div>` : ''}</section>`; }).join('');
-    const pats = C.pats ? `<section class="pg"><div class="k">인두질 · 유성 폭풍</div><h2>무늬별 자리 <small>${esc(C.patNote || '')}</small></h2><div class="pats">${C.pats.map(p => `<div><h4>${esc(p.name)} <small>우리 판 ${M.pat[p.n] || 0}번</small></h4>${arena(C, p)}<dl><dt>초록1</dt><dd>${esc(p.g1t)}</dd><dt>초록2</dt><dd>${esc(p.g2t)}</dd><dt>무리</dt><dd>${esc(p.grpt)}</dd><dt>보라 4명</dt><dd>${esc(p.purt)}</dd></dl></div>`).join('')}</div></section>` : '';
-    const brief = `<section class="pg"><div class="k">다음 트라이 전에</div><h2>공대장 브리핑</h2><ol class="bl">${C.brief.map(b => `<li>${esc(b)}</li>`).join('')}</ol></section>`;
+        ${rr ? `<div class="rtw"><h4>롤별 할 일</h4><table class="t1 rt"><tr><th>시각</th><th>기믹</th>${C.roles.map(r => `<th>${esc(r[0])}</th>`).join('')}</tr>${rr}</table></div>` : ''}${foot()}</section>`; }).join('');
+    const pats = C.pats ? `<section class="pg"><div class="k">${3 + I.length} · 인두질</div><h2>무늬별 자리</h2><p>${esc(C.patNote || '')}</p><div class="pats">${C.pats.map(p => `<div><h4>${esc(p.name)} <small>우리 판 ${M.pat[p.n] || 0}번</small></h4>${arena(C, p)}<table class="t1"><tr><th>초록1</th><td>${esc(p.g1t)}</td></tr><tr><th>초록2</th><td>${esc(p.g2t)}</td></tr><tr><th>무리</th><td>${esc(p.grpt)}</td></tr><tr><th>보라 4명</th><td>${esc(p.purt)}</td></tr></table></div>`).join('')}</div>${foot()}</section>` : '';
+    const brief = `<section class="pg"><div class="k">${3 + I.length + (C.pats ? 1 : 0)} · 브리핑</div><h2>다음 트라이 전에 공대장이 말할 것</h2><ol class="bl">${C.brief.map(b => `<li>${esc(b)}</li>`).join('')}</ol>${foot()}</section>`;
     const old = document.querySelector('.jdprint'); if (old) old.remove();
     const box = document.createElement('div'); box.className = 'jdprint';
-    box.innerHTML = cover + tl + causes + sec1 + pats + brief;
+    box.innerHTML = cover + now + tt + mech + pats + brief;
     document.body.appendChild(box);
     const html = document.documentElement, done = () => { html.classList.remove('jprinting'); box.remove(); window.removeEventListener('afterprint', done); };
     html.classList.add('jprinting'); window.addEventListener('afterprint', done);
@@ -869,6 +917,13 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
     L.push({ cls: 'cvS', h: `<div class="kk">🔬 심화 피드백 · ${esc(S.opt.pick.zone)} · ${esc(C.title)}</div><h1 class="cvh">${esc(C.head || '벽').replace(/\s*(세|두|네) 군데$/, m => '<br>' + m.trim())}.</h1><div class="sub">${esc(C.headSub || C.wall)}</div>
       <div class="bt"><div><b>${M.R.length}<em>/${M.T.length}</em></b><span>벽까지 간 판</span></div><div><b>${M.best != null ? Math.round(M.best * 10) / 10 + '%' : '–'}</b><span>최고 (보스 남은 HP)</span></div><div><b>${M.t0m ? mmss(M.t0m) : '–'}</b><span>가호가 오는 때</span></div></div>
       <div class="hint2">→ 키 · 스페이스로 넘김</div>` });
+    const mks = Object.keys(C.cmp || {});
+    if (mks.length) {
+      L.push({ cls: 'mxS', h: `<div class="top"><span class="no">문제 기믹</span><h2>우리를 막는 <u>${mks.length}가지</u></h2><span class="ts">${esc(C.title)}</span></div><ol class="mlist">${mks.map((k, i) => { const I = mechInfo(C, M, k); return `<li><b>${String(i + 1).padStart(2, '0')}</b><span>${esc(I.X.h)}</span><em>${esc(sec(I.w[0]))} ~ ${esc(sec(I.w[1]))}${I.pk ? ` · 막힌 판 ${I.pk.n}` : ''}</em></li>`; }).join('')}</ol>` });
+      mks.forEach((k, i) => { const I = mechInfo(C, M, k);
+        L.push({ cls: 'mxS', h: `<div class="top"><span class="no">${String(i + 1).padStart(2, '0')}</span><h2>${esc(I.X.h)}</h2><span class="ts">${esc(sec(I.w[0]))} ~ ${esc(sec(I.w[1]))}</span></div>
+          <div class="m3"><div class="c ov"><h4>개요</h4><p>${esc(I.over)}</p></div><div class="c sg"><h4>제안</h4><ul>${I.sug.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div><div class="c wn"><h4>주의사항</h4><ul>${I.warn.length ? I.warn.map(([t, x]) => `<li><b>${esc(sec(t))}</b> ${esc(x)}</li>`).join('') : '<li>순서만 지키면 따로 주의할 점 없음</li>'}</ul></div></div>` }); });
+    }
     L.push({ h: `<div class="kk">한 줄씩</div><h2>딱 네 가지</h2><div class="kg">${C.keys.map(k => `<div class="gl"><i>${k.ic}</i><b>${esc(k.h)}</b><small>${esc(k.s)}</small></div>`).join('')}</div>` });
     // 우리 플레이 타임라인
     if (M.R.some(t => t.tl)) L.push({ tl: 1, cls: 'tlS', h: `<div class="top"><span class="no">우리 플레이</span><h2>판 하나를 <u>85초 선 위에</u></h2><span class="ts">아이콘을 누르면 칸별 줄이 펼쳐짐</span></div><div class="jf tlw"><div class="jdp v1"><section class="tl" data-dtl>${tlHtml(S, M)}</section></div></div>` });
