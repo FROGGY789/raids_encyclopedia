@@ -103,6 +103,7 @@ html.jh-pad body{padding-top:0}
 .jbell{position:fixed;top:14px;right:14px;z-index:70;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;box-sizing:border-box;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.62);color:#2b2550;cursor:pointer;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:0 8px 22px -12px rgba(20,30,70,.45);transition:right .25s,transform .15s,background .2s}
 .jbell:hover{background:rgba(255,255,255,.85)}.jbell:active{transform:scale(.94)}.jbell:focus-visible{outline:2px solid #6d4fe0;outline-offset:2px}
 .jbell[hidden]{display:none}
+html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147483100}
 .jbell.jpip.on{background:#6d4fe0;border-color:#6d4fe0;color:#fff}
 .jbell svg{width:19px;height:19px}
 .jbell.ring svg{animation:jbellR 1s ease-in-out 2}@keyframes jbellR{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}40%{transform:rotate(-14deg)}60%{transform:rotate(9deg)}80%{transform:rotate(-5deg)}}
@@ -384,6 +385,13 @@ html.jh-pad body{padding-top:0}
     pipEl = document.createElement('button'); pipEl.type = 'button'; pipEl.className = 'jbell jpip'; pipEl.dataset.jtip = '내 숙제 켜기 · 끄기'; pipEl.setAttribute('aria-label', '내 숙제 패널 켜기'); pipEl.setAttribute('aria-pressed', 'false'); pipEl.innerHTML = PIPSVG;
     pipEl.addEventListener('click', e => { e.stopPropagation(); if (xOff('hw')) return; loadX('hw').then(M => M && M.panel && M.panel()).catch(err => { if (window.JamUI && window.JamUI.toast) window.JamUI.toast(err.message); }); });
     document.body.appendChild(pipEl);
+    // 공격대 화면처럼 <dialog> 모달이 열리면 브라우저가 그 창만 맨 위 층으로 올림 → 알람 · 숙제 버튼과 창을 그 모달 안으로 옮겨서 어느 화면에서든 보이게 함
+    const liftTop = () => { const ds = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch (e) { return false; } }); const host = ds[ds.length - 1] || document.body;
+      [bellEl, pipEl, bpEl, document.querySelector('.jhw-panel')].forEach(x => { if (x && x.parentNode !== host) host.appendChild(x); });
+      document.documentElement.classList.toggle('jtop-lift', host !== document.body); };
+    let liftQ = 0; const liftSoon = () => { if (liftQ) return; liftQ = requestAnimationFrame(() => { liftQ = 0; liftTop(); }); };
+    new MutationObserver(liftSoon).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'], childList: true });
+    addEventListener('jam:hw-panel', liftSoon);
     addEventListener('jam:hw-panel', e => { pipEl.classList.toggle('on', !!e.detail); pipEl.setAttribute('aria-pressed', String(!!e.detail)); pipEl.setAttribute('aria-label', e.detail ? '내 숙제 패널 끄기' : '내 숙제 패널 켜기'); });
     // 지난번에 켜 두었으면 다시 켬 (이 브라우저에만 기억)
     try { if (localStorage.getItem('jamkeon.hw.panel') === '1') setTimeout(() => { if (!xOff('hw')) loadX('hw').then(M => M && M.panel && M.panel(true)).catch(() => {}); }, 800); } catch (e) {}
