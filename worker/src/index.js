@@ -56,6 +56,7 @@ export const PERMS = [
   { k: 'gath.alarm', p: 'gath', t: '내 알람', d: ['v', 'v', 'v'] },
   { k: 'gath.fish', p: 'gath', t: '도감 (낚시 · 광부 · 원예)', d: ['v', 'v', 'v'] },
   { k: 'gath.crystal', p: 'gath', t: '크리스탈 루트', d: ['v', 'v', 'v'] },
+  { k: 'gath.dmc', p: 'gath', t: '암흑물질', d: ['v', 'v', 'v'] },
   { k: 'gath.ocean', p: 'gath', t: '먼바다 낚시', d: ['v', 'v', 'v'] },
   { k: 'gath.oach', p: 'gath', t: '먼바다 업적 가이드', d: ['v', 'v', 'v'] },
   { k: 'gath.sync', p: 'gath', t: '도감 체크 계정에 저장 (낚시 · 광부 · 원예)', d: ['w', 'w', 'w'] },
