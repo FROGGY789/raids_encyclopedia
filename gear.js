@@ -1,6 +1,10 @@
 /* 🛡️ 장비 — 입구 「장비」 아이콘 페이지 (S2)
  *   window.JamGear.mount(el) / unmount() — hub.js 가 처음 누를 때 이 파일을 받아 부름 (quest.js 와 같은 구조 · open/hide 도 같은 뜻)
- *   탭: 🧭 단계별(입구: ① 직업 → ② BiS 세트 → ③ 내 장비 → ④ 비교 · 이것부터 · 강의 코스) · 📋 계산표(부위 × 능력치 표 · 비교 열 · 「자세히 보기」 장비창) · 📚 강의(10강)
+ *   탭: 🎓 직업 가이드(job.js) · 👑 BiS(① 콘텐츠: 현재 레이드 · 진행용 · 절 7개 · 파생 던전 → ② 직업 → ③ 세트 → 장비창 모양 자세히)
+ *       · 📋 계산표(기본 = 게임 장비창 모양: 왼쪽 무기·머리·몸통·손·다리·발 / 가운데 능력치 / 오른쪽 방패·귀걸이·목걸이·팔찌·반지 · 「표로 보기」 = 부위 × 능력치 표 · 비교 열)
+ *       · ⚖️ 비교(거울 장비창: A 와 B 를 마주 놓고 칸마다 「이 칸만 바꾸면 몇 %」 · 능력치 줄다리기 막대 · 이것부터 · 업그레이드 길)
+ *       · 📚 강의(12강 = 기초반 1~4 · 중급반 5~8 · 고급반 9~12) — 옛 「단계별」 탭은 BiS · 계산표 · 비교 세 탭으로 나눔 (저장된 S.tab='wiz' 는 단계에 맞는 탭으로 옮김)
+ *   직업 아이콘 순서: 방어 → 근거리 → 원거리 → 마법 → 회복
  *   데이터: data/gear/items.json · bis.json · jobs.json · materia.json · food.json · lectures.json (tools/gear-build.js — 수치는 게임 데이터, 이름은 한섭 번호로 맞춤)
  *   계산: 레벨 100 식 (MAIN 440 · SUB 420 · DIV 2780) — 아래 CORE (node 로 불러 검증할 수 있게 module.exports 도 함)
  *   저장: 로그인 + gear.save 면 계정(/api/gear · 본인 것만), 아니면 이 브라우저(localStorage 'jamkeon.gear')
@@ -167,13 +171,14 @@
   const vis = k => can(k) !== 'h';
   const edit = () => can('gear.calc') === 'w';
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('gear.save') === 'w';
-  const TABS = [['guide', '🎓', '직업 가이드'], ['wiz', '🧭', '단계별'], ['calc', '📋', '계산표'], ['lect', '📚', '강의']];
+  const TABS = [['guide', '🎓', '직업 가이드'], ['bis', '👑', 'BiS'], ['calc', '📋', '계산표'], ['cmp', '⚖️', '비교'], ['lect', '📚', '강의']];
   const SL = [['wp', '무기'], ['oh', '방패'], ['hd', '머리'], ['bd', '몸통'], ['hn', '손'], ['lg', '다리'], ['ft', '발'], ['ea', '귀걸이'], ['nk', '목걸이'], ['wr', '팔찌'], ['r1', '반지 1'], ['r2', '반지 2']];
   const SLN = Object.fromEntries(SL);
   const ISL = s => (s === 'r1' || s === 'r2') ? 'rg' : s;
   const SN = { crt: '극대화', dh: '직격', det: '의지력', sks: '기술 속도', sps: '마법 속도', ten: '불굴', pie: '신앙', str: '힘', dex: '민첩성', vit: '활력', int: '지능', mnd: '정신력' };
   const SS = { crt: '극대', dh: '직격', det: '의지', sks: '속도', sps: '속도', ten: '불굴', pie: '신앙' };
-  const ROLE = [['t', '방어 역할(탱커)'], ['h', '회복 역할(힐러)'], ['m', '근거리 공격'], ['r', '원거리 물리 공격'], ['c', '마법 공격']];
+  const ROLE = [['t', '방어 역할(탱커)'], ['m', '근거리 공격'], ['r', '원거리 물리 공격'], ['c', '마법 공격'], ['h', '회복 역할(힐러)']]; // 아이콘 순서: 방어 → 근거리 → 원거리 → 마법 → 회복
+  const RSN = { t: '방어', m: '근거리', r: '원거리', c: '마법', h: '회복' };
   const SRCN = { sv: '영식', tm: '석판 교환', ta: '석판 보강', cr: '제작', ca: '제작 보강', ex: '극 토벌전', ul: '절', rl: '유물 무기', al: '연합 레이드', fd: '특수 필드', nr: '일반 레이드', dg: '던전', dd: '딥던전', vd: '파생 던전' };
   const SRCC = { sv: 'gold', ul: 'gold', ex: 'pri', al: 'pri', fd: 'pri', rl: 'pri', vd: 'pri', tm: 'sea', ta: 'sea', nr: 'sea', cr: 'ok', ca: 'ok', dg: '', dd: '' };
   // 「얻기 쉬운 순」 대략 순서: 거래소에서 살 수 있는 제작 → 매주 모으는 석판 → 일반 레이드 → 보강 → 토벌전 · 필드 → 영식(층이 낮을수록) → 유물 → 절
@@ -183,12 +188,16 @@
   let D = null, dP = null, K = null, host = null, root = null, S = null, saveT = 0, toastT = 0, dlgId = 0, lecOpen = 0, busy = false;
 
   /* ---------- 저장 ---------- */
-  // S = { v:1, tab, step, job, b:{직업:세트 키}, cmp:{직업:[키]}, my:{직업:[{n,it,f}]}, mi:{직업:지금 벌}, imp:{직업:[세트]}, read:[강 번호], ord:'eff'|'easy', det:0|1, race:종족 번호,
+  // S = { v:1, tab:'guide'|'bis'|'calc'|'cmp'|'lect', bu:BiS 탭 콘텐츠('bis'|'prog'|'u:절 키'|'v:파생 키'|'imp'), bv:{직업:BiS 탭에서 펼친 세트}, cv:'arm'(장비창)|'tbl'(표), step(옛 단계), job, b:{직업:세트 키}, cmp:{직업:[키]}, my:{직업:[{n,it,f}]}, mi:{직업:지금 벌}, imp:{직업:[세트]}, read:[강 번호], ord:'eff'|'easy', det:0|1, race:종족 번호,
   //       va:{직업:키}, vb:{직업:키}, sg:{직업:묶음}, su:{직업:절 · 파생 던전 키}, wf:{직업:무기 거르개}, hs:같은 칸 숨기기, ce:비교 칩 모두 보기 }
   function load() {
     let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    const o = Object.assign({ v: 1, tab: 'wiz', step: 1, job: '', b: {}, cmp: {}, my: {}, mi: {}, imp: {}, read: [], ord: 'eff', det: 0, race: 0, va: {}, vb: {}, sg: {}, su: {}, wf: {}, hs: 1, ce: 0 }, j && j.v === 1 ? j : {});
-    for (const k of ['sg', 'su', 'mi', 'wf', 'my']) if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {};
+    const o = Object.assign({ v: 1, tab: 'bis', step: 1, job: '', b: {}, cmp: {}, my: {}, mi: {}, imp: {}, read: [], ord: 'eff', det: 0, race: 0, va: {}, vb: {}, sg: {}, su: {}, wf: {}, hs: 1, ce: 0, bu: 'bis', bv: {}, cv: 'arm' }, j && j.v === 1 ? j : {});
+    for (const k of ['sg', 'su', 'mi', 'wf', 'my', 'bv']) if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {};
+    // 옛 「단계별」 탭: 단계 2 → BiS · 3 → 계산표 · 4 → 비교
+    if (o.tab === 'wiz') o.tab = o.step === 3 ? 'calc' : o.step === 4 ? 'cmp' : 'bis';
+    if (!TABS.some(t => t[0] === o.tab)) o.tab = 'bis';
+    if (typeof o.bu !== 'string') o.bu = 'bis'; if (o.cv !== 'tbl') o.cv = 'arm';
     for (const a in o.my) o.my[a] = normMy(o.my[a]);
     return o;
   }
@@ -298,7 +307,6 @@
     return s.ax.some(k => /^r[12]$/.test(k) && o.it[k] && o.it[k].i === s.it[sl].i);
   };
   const AXT = '같은 능력치면 아무 장비';
-  const shortN = s => s ? s.n : '';
   // 알림. undo 를 주면 알림 안에 「되돌리기」 단추 (6초)
   //   알림은 body 바로 아래 따로 둠 (페이지 틀의 흐림 효과 안에서는 position:fixed 가 화면이 아니라 틀에 붙어 화면 밖으로 나감)
   let undoF = null, tw = null, shared = null;
@@ -373,12 +381,6 @@
   // 막대 길이: 레벨마다 기본값 · 폭이 다르므로 레벨 상수로 줄임 (레벨 100 = 400 ~ 3800)
   const statBars = (r, j) => { const L = K.LC(r.lv), lo = L.SUB - 20, mx = L.SUB + 3380 * L.DIV / 2780; return cols(j).map(k => `<div class="sb"><span class="k c-${k}">${SS[k]}</span><span class="bar"><i class="b-${k}" style="width:${Math.max(2, Math.min(100, (r.st[k] - lo) / (mx - lo) * 100)).toFixed(1)}%"></i></span><b class="num">${r.st[k]}</b></div>`).join(''); };
   const lectDone = n => S.read.includes(n);
-  function courseRow(title) {
-    const L = D.lect; const done = L.filter(l => lectDone(l.n)).length; const nx = (L.find(l => !lectDone(l.n)) || L[L.length - 1]).n;
-    return `<section class="card course"><div class="hrow"><h3 class="h3">${esc(title || '장비 맞추기 첫걸음')}</h3>${pl(done + ' / ' + L.length + '강', 'pri')}<span class="sp"></span><button type="button" class="pb" data-lec="${nx}">${nx}강 이어 보기</button></div>
-      <div class="lrow">${L.map(l => `<button type="button" class="lc in${lectDone(l.n) ? ' done' : ''}${l.n === nx ? ' cur' : ''}" data-lec="${l.n}"><span class="r1"><span class="dot${lectDone(l.n) ? ' done' : l.n === nx ? ' cur' : ''}">${l.n}</span><span class="sp"></span>${lectDone(l.n) ? pl('읽음', 'ok') : l.n === nx ? pl('다음', 'pri') : ''}</span><b class="nm2">${esc(l.t)}</b></button>`).join('')}</div></section>`;
-  }
-
   // 내 장비 벌 고르기 줄: 벌 칩(누르면 그 벌을 고침) · 새 벌 · 복제 · 이름 · 지우기 · 공유 주소
   function myBar() {
     const L = myList(), i = myIdx(), ed = edit() ? '' : ' disabled';
@@ -397,48 +399,52 @@
   /* ---------- 큰 틀 ---------- */
   function shell() {
     const tabs = TABS.map(([k, e, t]) => `<button type="button" data-gt="${k}" class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}"><span>${e}</span>${t}</button>`).join('');
-    return `<div class="jgr"><div class="hd"><div><h1>직업</h1><p>내 장비를 BiS(가장 좋은 조합)와 견주어, 무엇부터 바꾸면 좋은지 알려 드립니다.</p></div><div class="hr"><span class="sv pl"><i class="em">💾</i>이 브라우저에만 저장</span></div></div>
+    return `<div class="jgr"><div class="hd"><div><h1>직업</h1><p>직업 가이드 · 절마다 BiS · 내 장비 계산 · 두 세트 비교 · 장비 강의를 한곳에서 보실 수 있습니다.</p></div><div class="hr"><span class="sv pl"><i class="em">💾</i>이 브라우저에만 저장</span></div></div>
       <div class="seg" role="tablist">${tabs}</div><div class="bd"></div><div class="dlgw"></div></div>`;
   }
   function draw() {
     if (!root) return;
     if (!root.querySelector('.jgr')) root.innerHTML = shell();
     const bd = root.querySelector('.jgr .bd');
+    if (S.tab === 'calc' && D && !vis('gear.calc')) S.tab = 'bis';
     root.querySelectorAll('.jgr .seg [data-gt]').forEach(b => { const on = b.dataset.gt === S.tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     if (S.tab === 'guide') { guideView(bd); return; }
     if (window.JamJob) try { window.JamJob.unmount(); } catch (e) {}
     if (!D) { bd.innerHTML = '<div class="card emp">장비 자료를 불러오는 중입니다…</div>'; return; }
-    if (S.tab === 'calc' && !vis('gear.calc')) S.tab = 'wiz';
-    if (S.tab !== 'lect' && !job()) { S.tab = 'wiz'; S.step = 1; }
-    bd.innerHTML = S.tab === 'calc' ? calcView() : S.tab === 'lect' ? lectView() : wizView();
+    bd.innerHTML = S.tab === 'lect' ? lectView() : S.tab === 'bis' ? bisView() : !job() ? needJob() : S.tab === 'calc' ? calcView() : cmpView();
     fit(); badge();
     if (window.JamAuth && window.JamAuth.apply) try { window.JamAuth.apply(root); } catch (e) {}
   }
 
   /* ---------- 🎓 직업 가이드 (job.js · 처음 누를 때만 받음) ---------- */
+  //   고른 직업은 장비 탭과 같이 씀 (가이드에서 바꾸면 BiS · 계산표 · 비교도 그 직업)
   let jobP = null;
+  const jobOpt = () => ({ job: S && S.job, onJob: a => { if (S && K && K.J[a] && S.job !== a) { S.job = a; save(); } } });
   function guideView(bd) {
-    if (window.JamJob) { window.JamJob.mount(bd); return; }
+    if (window.JamJob) { window.JamJob.mount(bd, jobOpt()); return; }
     bd.innerHTML = '<div class="card emp">직업 가이드를 불러오는 중입니다…</div>';
-    jobP = jobP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = './job.js?v=20270108a'; s.onload = ok; s.onerror = () => { jobP = null; no(); }; document.head.appendChild(s); });
+    jobP = jobP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = './job.js?v=20270122a'; s.onload = ok; s.onerror = () => { jobP = null; no(); }; document.head.appendChild(s); });
     jobP.then(() => { if (S.tab === 'guide' && root) guideView(root.querySelector('.jgr .bd')); }).catch(() => { bd.innerHTML = '<div class="card emp">불러오지 못했어요. 탭을 다시 눌러 주세요.</div>'; });
   }
 
-  /* ---------- 🧭 단계별 ---------- */
-  const STEPS = ['직업 고르기', 'BiS 세트 고르기', '내 장비 넣기', '비교 · 다음 할 일'];
-  function wizView() {
-    const j = job(); const st = j ? S.step : 1;
-    const nav = STEPS.map((t, i) => { const n = i + 1, dis = n > 1 && !j; return `${i ? '<i class="ln"></i>' : ''}<button type="button" class="stp${n === st ? ' on' : ''}${n < st ? ' done' : ''}" data-step="${n}"${dis ? ' disabled' : ''}><span class="dot${n < st ? ' done' : n === st ? ' cur' : ''}">${n}</span><span class="nw">${t}</span></button>`; }).join('');
-    let body = '';
-    if (st === 1) body = step1(); else if (st === 2) body = step2(); else if (st === 3) body = step3(); else body = step4();
-    const prev = st > 1 ? `<button type="button" class="bt" data-step="${st - 1}">← 이전 단계</button>` : '';
-    const next = st < 4 && j ? `<button type="button" class="pb" data-step="${st + 1}">다음: ${STEPS[st]} →</button>` : '';
-    return `<div class="card wz"><div class="steps">${nav}</div>${body}<div class="wnav">${prev}<span class="sp"></span>${next}</div></div>${courseRow()}`;
+  /* ---------- 직업 고르기 ---------- */
+  // 큰 카드(처음 · 직업을 안 골랐을 때) — 방어 → 근거리 → 원거리 → 마법 → 회복
+  function jobPick() {
+    return ROLE.map(([r, rn]) => `<div class="rl"><span class="k">${rn}</span><div class="jobs">${D.jobs.j.filter(x => x.r === r).map(x => `<button type="button" class="job in${S.job === x.a ? ' on' : ''}" data-job="${x.a}"><span class="ico r-${x.r} im"><img src="./assets/jobs/r/${x.a}.png" alt="" width="36" height="36" loading="lazy"></span><span class="nw jn">${esc(x.n)}</span><span class="k">${SN[x.ms]}</span></button>`).join('')}</div></div>`).join('');
   }
-  function step1() {
-    return `<section class="stg"><h2 class="h2"><span class="dot cur">1</span>직업을 골라 주세요</h2><p class="mut lead2">직업마다 쓰는 주능력치와 속도 종류가 다릅니다. 고른 직업의 장비만 보여 드립니다.</p>
-      ${ROLE.map(([r, rn]) => `<div class="rl"><span class="k">${rn}</span><div class="jobs">${D.jobs.j.filter(x => x.r === r).map(x => `<button type="button" class="job in${S.job === x.a ? ' on' : ''}" data-job="${x.a}"><span class="ico r-${x.r} im"><img src="./assets/jobs/r/${x.a}.png" alt="" width="36" height="36" loading="lazy"></span><span class="nw jn">${esc(x.n)}</span><span class="k">${SN[x.ms]}</span></button>`).join('')}</div></div>`).join('')}</section>`;
+  function needJob() {
+    return `<section class="card pad"><h2 class="h2">먼저 직업을 골라 주세요</h2><p class="mut lead2">직업마다 쓰는 주능력치와 속도 종류가 다릅니다. 고른 직업의 장비만 보여 드립니다.</p>${jobPick()}</section>`;
   }
+  // 작은 아이콘 줄 (BiS · 계산표 · 비교 맨 위) — cnt 를 주면 직업마다 세트 수 (0 = 흐리게 · -2 = 동기화 없는 절이라 BiS 그대로)
+  function jobBar(cnt) {
+    const j = job();
+    return `<div class="jbar" role="group" aria-label="직업 고르기">${ROLE.map(([r]) => `<div class="jgp"><span class="k">${RSN[r]}</span><div class="jrow">${D.jobs.j.filter(x => x.r === r).map(x => {
+      const n = cnt ? (cnt[x.a] | 0) : -1, on = S.job === x.a;
+      const tt = esc(x.n) + (n > 0 ? ` · 세트 ${n}개` : n === 0 ? ' · 세트 없음' : n === -2 ? ' · 동기화 없음 · BiS 그대로' : '');
+      return `<button type="button" class="jb${on ? ' on' : ''}${n === 0 ? ' z' : ''}" data-job="${x.a}" aria-pressed="${on}" aria-label="${tt}" title="${tt}"><img src="./assets/jobs/r/${x.a}.png" alt="" width="30" height="30" loading="lazy">${n > 0 ? `<i class="jc">${n > 99 ? 99 : n}</i>` : ''}</button>`; }).join('')}</div></div>`).join('')}
+      ${j ? `<span class="jnm"><b class="nw">${esc(j.n)}</b><span class="k">${SN[j.ms]} · ${SN[j.sp]}</span></span>` : ''}</div>`;
+  }
+  const jobCard = () => `<div class="card jbw">${jobBar()}</div>`;
   // 묶음 고르기: 지금 고른 묶음(S.sg) · 절 / 파생 던전이면 그 안의 콘텐츠(S.su) — 처음에는 목표 세트가 든 묶음
   function grpState() {
     const L = sets(), has = {}; for (const s of L) { const g = grpOf(s); (has[g] = has[g] || []).push(s); }
@@ -492,61 +498,112 @@
     return `<span class="mix" title="${esc(L.map(z => z[1] + ' ' + z[2]).join(' · '))}"><span class="mb">${L.map(z => `<i class="m-${z[0]}" style="flex:${z[2]}"></i>`).join('')}</span><span class="mut sm nw ml">${esc(short.join(' · '))}</span></span>`;
   }
   // best = 같은 동기화 조건 안에서 가장 센 기대값 · rM = 내 장비(이 세트 조건으로) 계산값
-  function setCard(s, on, j, rB, best, rM) {
+  // on = BiS 탭에서 펼친 세트 · isT = 목표 세트
+  function setCard(s, on, j, rB, best, rM, isT) {
     const r = C(s);
     const nm = s.n.match(/^(.*?)\s*\(([^()]*)\)\s*$/) || [0, s.n, ''];
     const same = rB && cxKey(r.cx) === cxKey(rB.cx);
     const dg = rB ? +(r.gcd - rB.gcd).toFixed(2) : 0, dv = rB ? r.score / rB.score - 1 : 0;
-    const rel = rB && !on ? (same ? `<span class="r3">${dg ? pl('속도 다름 · GCD ' + sgn(dg, 2), 'sea') : ''}<span class="rv"><span class="k">목표 대비</span> <b class="num ${pctC(dv)}">${pctT(dv)}</b></span></span>` : `<span class="r3"><span class="mut sm">목표와 동기화 조건이 달라 견주지 않습니다</span></span>`) : '';
+    const rel = rB && !isT ? (same ? `<span class="r3">${dg ? pl('속도 다름 · GCD ' + sgn(dg, 2), 'sea') : ''}<span class="rv"><span class="k">목표 대비</span> <b class="num ${pctC(dv)}">${pctT(dv)}</b></span></span>` : `<span class="r3"><span class="mut sm">목표와 동기화 조건이 달라 견주지 않습니다</span></span>`) : '';
     const sy = r.cx && r.cx.sy ? pl('동기화 ' + r.cx.sy, 'sea', ` title="${esc(cxTxt(r.cx))} 동기화"`) : '';
     const bs = best && best[cxKey(r.cx)], db = bs ? r.score / bs - 1 : 0;
     const r4 = `<span class="r3">${bs ? (Math.abs(db) < SAMEP ? pl('가장 셈', 'gold') : `<span class="rv"><span class="k">가장 센 세트 대비</span> <b class="num dn">${pctT(db)}</b></span>`) : ''}${rM ? `<span class="rv"><span class="k">내 장비보다</span> <b class="num ${pctC(r.score / rM.score - 1)}">${pctT(r.score / rM.score - 1)}</b></span>` : ''}</span>`;
-    return `<button type="button" class="sc in${on ? ' on' : ''}" data-pick="${s.key}" title="${esc(s.n)}"><span class="r1"><b class="nm">${esc(nm[1])}</b>${s.k === 'prog' || s.k === 'w1' ? pl(s.k === 'w1' ? '1주차' : '진행용', '') : ''}${sy}${s.imp ? pl('불러옴', 'sea') : ''}${on ? pl('목표', 'pri') : ''}</span>${nm[2] ? `<span class="nm mut sm sub2">${esc(nm[2])}</span>` : ''}
+    return `<button type="button" class="sc in${on ? ' on' : ''}" data-bview="${esc(s.key)}" aria-pressed="${!!on}" title="${esc(s.n)}"><span class="r1"><b class="nm">${esc(nm[1])}</b>${s.k === 'prog' || s.k === 'w1' ? pl(s.k === 'w1' ? '1주차' : '진행용', '') : ''}${sy}${s.imp ? pl('불러옴', 'sea') : ''}${isT ? pl('목표', 'pri') : ''}</span>${nm[2] ? `<span class="nm mut sm sub2">${esc(nm[2])}</span>` : ''}
       <span class="r2"><span class="pr"><span class="k">GCD</span><b class="num">${r.gcd.toFixed(2)}</b></span><span class="pr" title="${esc(SCORE_TIP)}"><span class="k">기대값</span><b class="num">${fmt(r.score)}</b></span><span class="pr"><span class="k">평균 아이템 레벨</span><b class="num">${r.il}</b></span></span>${(rel + r4).replace('</span></span><span class="r3">', '</span>')}
-      ${srcMix(s)}<span class="bars">${statBars(r, j)}</span></button>`;
+      ${srcMix(s)}</button>`;
   }
-  function step2() {
-    const j = job(), bk = bKey();
-    const st = grpState(), L0 = st.list, tB = getSet(bk), rB = tB ? C(tB) : null;
-    // 무기 거르개: 이 묶음에 무기 종류가 둘 이상일 때만
+  /* ---------- 👑 BiS (① 콘텐츠 → ② 직업 → ③ 세트) ---------- */
+  //   콘텐츠 키(S.bu): 'bis' 현재 레이드 BiS · 'prog' 진행용 · 'u:절 키' · 'v:파생 던전 키' · 'imp' 불러온 세트 — 직업을 바꿔도 콘텐츠는 그대로
+  function BUL() {
+    const g = D.bis.g || {}, L = [{ k: 'bis', n: '현재 레이드 BiS', d: 'Lv.100 · 동기화 없음', t: 'cur' }, { k: 'prog', n: '진행용 · 1주차', d: '제작 · 석판 몇 주차', t: 'cur' }];
+    for (const x of g.ult || []) L.push({ k: 'u:' + x.k, n: x.n, d: x.sy ? `Lv.${x.lv} · 아이템 레벨 ${x.sy}` : '동기화 없음', t: 'ult', gi: x });
+    for (const x of g.var || []) L.push({ k: 'v:' + x.k, n: x.n, d: `Lv.${x.lv} · 아이템 레벨 ${x.sy}`, t: 'var', gi: x });
+    if (job() && (S.imp[S.job] || []).length) L.push({ k: 'imp', n: '불러온 세트', d: '공유 주소로 더한 세트', t: 'imp' });
+    return L;
+  }
+  const inBu = (s, bu) => bu === 'imp' ? !!s.imp : s.imp ? false : bu === 'bis' ? grpOf(s) === 'bis' : bu === 'prog' ? grpOf(s) === 'prog'
+    : bu.slice(0, 2) === 'u:' ? s.k === 'ult' && s.u === bu.slice(2) : bu.slice(0, 2) === 'v:' ? s.k === 'var' && s.u === bu.slice(2) : false;
+  const isFree = bu => { if (String(bu).slice(0, 2) !== 'u:') return false; const g = gInfo('ult', bu.slice(2)); return !!g && !g.sy && (g.lv || 100) === 100; };
+  // 직업마다 세트 수 (원본 + 계산) · 동기화 없는 절에 따로 세트가 없으면 -2 (BiS 그대로)
+  const buCnt = (a, bu) => { const n = (D.bis.s[a] || []).filter(s => inBu(s, bu)).length; return n || !isFree(bu) ? n : -2; };
+  function buList(bu) {
+    let L = sets().filter(s => inBu(s, bu)), alt = '';
+    if (!L.length && isFree(bu)) { L = sets().filter(s => inBu(s, 'bis')); alt = 'free'; } else if (!L.length) alt = 'none';
+    return { L, alt };
+  }
+  // 받침 있으면 「은」, 없으면 「는」
+  const jong = t => { const c = String(t).charCodeAt(String(t).length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 > 0; };
+  const eun = t => jong(t) ? '은' : '는', eul = t => jong(t) ? '을' : '를';
+  function buNotes(b, L, alt) {
+    const gi = b.gi; let h = '';
+    if (gi) h += `<p class="mut sm cxn">${pl(gi.sy ? cxTxt(gi) + ' 동기화' : '동기화 없음', 'sea')} <span>${gi.sy ? '이보다 높은 장비는 능력치가 깎이고, 깎인 장비의 마테리아는 효과가 없습니다. 내 장비도 같은 조건으로 계산합니다.' : alt === 'free' ? '' : '지금 장비가 그대로 들어가는 곳이라, 이곳에 맞춘 GCD · 조합만 따로 모았습니다.'}</span></p>`;
+    else if (b.k === 'prog') h += '<p class="mut sm cxn">BiS 로 가는 길목의 세트입니다. 제작 장비 · 석판 몇 주차처럼 지금 모을 수 있는 만큼으로 맞춘 조합입니다.</p>';
+    if (L.some(s => s.ax)) h += `<p class="mut sm cxn">${pl('동기화 장비', 'sea')} <span>이 표시가 붙은 칸은 동기화되면 값이 같아지므로, 같은 보조 능력치 두 개를 가진 장비면 무엇이든 됩니다. 예시로 하나를 넣어 두었습니다.</span></p>`;
+    const lent = L.filter(s => s.cx === 2);
+    if (lent.length) h += `<p class="mut sm cxn">${pl('무기 바꿈', 'sea')} <span>이 직업 원본 세트가 없어, 같은 방어구를 쓰는 <span class="nw">${[...new Set(lent.map(s => jobName(s.dj)))].map(esc).join(' · ')}</span> 원본 절 세트에서 방어구 · 마테리아 · 음식은 그대로 두고 무기만 이 직업 것으로 바꿔 계산한 참고 세트입니다.</span></p>`;
+    if (gi && alt === 'free') h += `<p class="mut sm cxn"><span><span class="nw">${esc(gi.n)}${eun(gi.n)}</span> 동기화가 없어 지금 BiS 세트를 그대로 씁니다. 아래는 「현재 레이드 BiS」 세트입니다.</span></p>`;
+    if (alt === 'none') h += gi ? `<p class="mut sm cxn">${pl('세트 없음', 'warn')} <span>이 직업의 <span class="nw">${esc(gi.n)}</span> 세트는 아직 공개된 것이 없고, 같은 방어구를 쓰는 직업에도 없어 비워 두었습니다.${gi.sy ? ` 아이템 레벨 ${gi.sy} 보다 높은 장비는 모두 ${gi.sy} 로 깎이니, 같은 보조 능력치끼리는 무엇을 껴도 값이 같습니다.` : ''}</span></p>`
+      : `<p class="mut sm cxn">${pl('세트 없음', 'warn')} <span>이 직업은 이 묶음의 세트가 없습니다.</span></p>`;
+    return h;
+  }
+  function bisView() {
+    const BL = BUL(); if (!BL.some(b => b.k === S.bu)) S.bu = 'bis';
+    const bu = S.bu, cur = BL.find(b => b.k === bu), NJ = D.jobs.j.length;
+    const cnt = {}; for (const x of D.jobs.j) cnt[x.a] = bu === 'imp' ? (x.a === S.job ? (S.imp[S.job] || []).length : 0) : buCnt(x.a, bu);
+    const grpH = { cur: '레이드', ult: '절', var: '파생 던전', imp: '불러옴' };
+    const chip = b => { const c = b.t === 'imp' ? -1 : D.jobs.j.filter(x => buCnt(x.a, b.k) !== 0).length, on = b.k === bu;
+      return `<button type="button" class="ub2 t-${b.t}${on ? ' on' : ''}" data-bu="${b.k}" aria-pressed="${on}" title="${esc(b.n)} · ${esc(b.d)}"><b class="nw">${esc(b.n)}</b><span class="mut sm nw">${esc(b.d)}</span>${c >= 0 ? pl(isFree(b.k) ? 'BiS 그대로' : c + ' / ' + NJ + ' 직업', c < NJ && !isFree(b.k) ? 'warn' : '') : ''}</button>`; };
+    const groups = ['cur', 'ult', 'var', 'imp'].map(t => { const xs = BL.filter(b => b.t === t); return xs.length ? `<div class="ugp g-${t}"><span class="k">${grpH[t]}</span><div class="ugr">${xs.map(chip).join('')}</div></div>` : ''; }).join('');
+    const top = `<section class="card pad bsel"><div class="hrow"><h2 class="h2">BiS 세트</h2><span class="mut sm nw">① 콘텐츠 → ② 직업 → ③ 세트</span><span class="sp"></span><span class="mut sm nw">자료 기준일 ${esc(D.bis.dt || D.bis.v || '')}</span></div>
+      <div class="ugs">${groups}</div><div class="jbw2">${jobBar(cnt)}</div></section>`;
+    const j = job();
+    if (!j) return top + `<section class="card pad"><h3 class="h3">② 직업을 골라 주세요</h3><p class="mut lead2">위 아이콘 줄에서 직업을 누르면 그 직업의 「${esc(cur.n)}」 세트가 나옵니다. 아이콘의 숫자는 세트 수이고, 흐린 직업은 아직 세트가 없습니다.</p>${jobPick()}</section>`;
+    const { L: L0, alt } = buList(bu);
     const kinds = WK.filter(([k]) => L0.some(s => wKind(s) === k)); let wf = S.wf[S.job] || '';
     if (wf && !L0.some(s => wKind(s) === wf)) wf = '';
     const L = wf ? L0.filter(s => wKind(s) === wf) : L0;
     const wfBar = kinds.length > 1 ? `<div class="wfr"><span class="k">무기</span><div class="seg sm" role="group" aria-label="무기 종류">${[['', '모두']].concat(kinds).map(([k, t]) => `<button type="button" data-wf="${k}" class="${wf === k ? 'on' : ''}" aria-pressed="${wf === k}">${t}${k ? `<span class="cn">${L0.filter(s => wKind(s) === k).length}</span>` : ''}</button>`).join('')}</div></div>` : '';
+    const bk = bKey(), tB = getSet(bk), rB = tB ? C(tB) : null;
     const best = {}; for (const s of L) { const r = C(s), ck = cxKey(r.cx); if (!best[ck] || r.score > best[ck]) best[ck] = r.score; }
     const my = mySet(), myOn = hasIt(my);
-    const tIn = tB && L.some(s => s.key === tB.key);
-    const imp = vis('gear.bis') ? `<div class="imp in bisurl"><div class="hrow"><b class="h4">BiS 주소 붙여 넣기</b><span class="mut sm">공개 장비 계획 사이트에서 「공유」로 받은 주소를 넣으면 이 목록에 더해 드립니다.</span></div>
+    let vk = S.bv[S.job]; if (!L.some(s => s.key === vk)) vk = (L.find(s => s.key === bk) || L[0] || {}).key;
+    const V = vk ? getSet(vk) : null;
+    const imp = vis('gear.bis') ? `<div class="imp in bisurl"><div class="hrow"><b class="h4">BiS 주소 붙여 넣기</b><span class="mut sm">공개 장비 계획 사이트에서 「공유」로 받은 주소를 넣으면 「불러온 세트」에 더해 드립니다.</span></div>
       <div class="ir"><input type="url" class="inp" data-bisu placeholder="https://… 공유 주소" autocomplete="off" spellcheck="false"><button type="button" class="pb" data-a="bisload"${busy ? ' disabled' : ''}>${busy ? '불러오는 중…' : '불러오기'}</button></div><div class="imsg mut sm" aria-live="polite"></div></div>` : '';
-    return `<section class="stg"><h2 class="h2"><span class="dot cur">2</span>목표로 삼을 BiS 세트를 골라 주세요</h2>
-      <p class="mut lead2">BiS 는 지금 얻을 수 있는 장비 가운데 가장 강한 조합입니다. 이름 앞 숫자는 GCD(글로벌 재사용 시간)입니다. 처음이라면 맨 앞 세트를 고르셔도 됩니다. 기대값은 속도까지 넣은 추정값이라, 0.5% 안쪽 차이는 손에 맞는 GCD 로 고르셔도 됩니다. 절마다 쓰는 세트는 「절」 묶음에서 고르세요. <button type="button" class="tl" data-lec="7">7강 · BiS 읽는 법</button></p>
-      ${grpBar(st)}${wfBar}${tB && !tIn ? `<p class="mut sm cxn">지금 목표: <b>${esc(tB.n)}</b> <span class="nw">(${esc(grpLabel(tB))})</span></p>` : ''}
-      <div class="scs">${L.map(s => setCard(s, s.key === bk, j, rB, L.length > 1 ? best : null, myOn ? C(my, s) : null)).join('')}</div>
-      ${myOn ? '' : '<p class="mut sm cxn">단계 3 에서 내 장비를 넣으면 카드마다 「내 장비보다 몇 %」가 나옵니다.</p>'}
-      <p class="mut sm cxn">자료 기준일 ${esc(D.bis.dt || D.bis.v || '')} · 「무기만 바꿈 · 계산」은 원본에 아직 없는 무기 조합을 방어구 · 마테리아는 그대로 두고 계산으로 만든 세트입니다.</p>${imp}</section>`;
+    const list = `<section class="card pad"><div class="hrow"><h3 class="h3">③ ${esc(j.n)} · ${esc(cur.n)}</h3>${pl(L.length + '세트', 'pri')}<span class="sp"></span>${wfBar}</div>${buNotes(cur, L, alt)}
+      ${L.length ? `<p class="mut sm cxn">이름 앞 숫자는 GCD 입니다. 카드를 누르면 아래에 장비창 모양으로 펼쳐집니다. 기대값은 속도까지 넣은 추정값이라 0.5% 안쪽 차이는 손에 맞는 GCD 로 고르셔도 됩니다. <button type="button" class="tl" data-lec="10">10강 · BiS 읽는 법</button></p>` : ''}
+      ${L.length ? `<div class="scs">${L.map(s => setCard(s, s.key === vk, j, rB, L.length > 1 ? best : null, myOn ? C(my, s) : null, s.key === bk)).join('')}</div>` : ''}
+      ${myOn || !L.length ? '' : '<p class="mut sm cxn">계산표에 내 장비를 넣으면 카드마다 「내 장비보다 몇 %」가 나옵니다.</p>'}</section>`;
+    return top + list + (V ? bisDetail(j, V) : '') + (imp ? `<section class="card pad">${imp}</section>` : '');
   }
-  function slotCard(j, sl, e, bE, r) {
-    const x = e && K.I[e.i], diff = !sameE(e, bE);
-    const w = r.wslot[sl] || 0;
-    return `<div class="slc in${diff ? ' diff' : ''}"><div class="r1">${ico(x)}<b class="nw">${SLN[sl]}</b>${x ? pl(String(x.l), 'nb') : ''}<span class="sp"></span>${srcPl(x)}</div>
-      <select class="isel ed" data-sl="${sl}" aria-label="${SLN[sl]} 장비"${edit() ? '' : ' disabled'}>${itemOpts(j, sl, e ? e.i : 0, r.cx)}</select>
-      <div class="mats">${matRow(j, 'my', sl, e, !edit(), r)}${w ? `<span class="waste">${w} 낭비</span>` : ''}</div>
-      ${bE && diff ? `<div class="tob nm">→ BiS: ${esc((K.I[bE.i] || {}).n || '')}</div>` : ''}</div>`;
+  // 펼친 세트: 장비창 모양(읽기 전용) + 목표로 · 계산표에 넣기 · 비교하기
+  function bisDetail(j, s) {
+    const r = C(s), isT = s.key === bKey(), my = mySet(), rM = hasIt(my) ? C(my, s) : null;
+    const rsTxt = e => Object.keys(e.rs || {}).map(k => pl(SS[k] + ' +' + e.rs[k], 'mp c-' + k)).join('');
+    const cell = (sl, rt) => { const e = s.it[sl], x = e && K.I[e.i];
+      const ms = !x ? '' : e.rs ? rsTxt(e) : matSlots(x) ? ((e.m || []).length ? e.m.map(c => pl(matTxt(c), 'mp c-' + ((K.M[c] || {}).p || ''))).join('') : '<span class="mut sm">마테리아 없음</span>') : '<span class="mut sm">마테리아 칸 없음</span>';
+      return `<div class="asl in ro${rt ? ' rt' : ''}"><div class="ah">${ico(x)}<div class="at"><span class="k">${SLN[sl]}</span><b class="nm" title="${esc(x ? x.n : '')}">${x ? esc(x.n) : '비어 있음'}</b></div></div>
+        ${x ? `<div class="ab2">${pl(String(x.l), 'nb')}${srcPl(x)}${axHas(s, sl) ? pl('동기화 장비', 'sea', ` title="${esc(AXT)}"`) : ''}</div><div class="mats">${ms}</div>` : ''}</div>`; };
+    const f = K.F[s.f];
+    const extra = `<div class="hrow ms2"><span class="k">음식</span><span class="nw">${f ? esc(f.n) : '없음'}</span></div>
+      ${rM ? `<div class="tgs"><span class="k">내 장비보다</span><b class="num ${pctC(r.score / rM.score - 1)}">${pctT(r.score / rM.score - 1)}</b></div>` : ''}`;
+    const ed = edit() ? '' : ' disabled';
+    return `<section class="card pad bdet"><div class="hrow"><h3 class="h3 nm" title="${esc(s.n)}">${esc(s.n)}</h3>${isT ? pl('목표', 'pri') : ''}<span class="sp"></span>
+      <button type="button" class="bt sm" data-a="tgt" data-k="${esc(s.key)}"${isT ? ' disabled' : ''}>목표로 삼기</button><button type="button" class="bt sm ed" data-a="tocalc" data-k="${esc(s.key)}"${ed} title="내 장비(지금 고른 벌)를 이 세트로 덮어씁니다. 알림에서 되돌릴 수 있습니다.">계산표에 넣기</button><button type="button" class="pb" data-a="tocmp" data-k="${esc(s.key)}">내 장비와 비교 →</button></div>
+      ${armGrid(j, cell, heroStats(j, r, esc(j.n), extra))}</section>`;
   }
-  function step3() {
-    const j = job(), my = mySet(), b0 = getSet(bKey()), b = b0 && al(my, b0), r = C(my, b0);
-    return `<section class="stg"><div class="hrow"><h2 class="h2"><span class="dot cur">3</span>지금 끼고 있는 장비를 넣어 주세요</h2><span class="sp"></span>
-      <button type="button" class="bt ed" data-a="copyb"${edit() ? '' : ' disabled'} title="지금 내 장비를 목표 BiS 로 덮어씁니다 (알림에서 되돌릴 수 있음)">BiS 와 같게 시작</button><button type="button" class="bt ed" data-a="clear"${edit() ? '' : ' disabled'} title="알림에서 되돌릴 수 있습니다">모두 비우기</button></div>
-      <p class="mut lead2">부위마다 장비를 고르고, 박혀 있는 마테리아를 넣어 주세요. 「BiS 와 같게 시작」을 누른 뒤 다른 칸만 고치면 빠릅니다. 빨간 테두리는 BiS 와 다른 칸입니다. 「지금 장비」와 「이번 주 산 뒤」처럼 3벌까지 따로 넣어 두고 단계 4 에서 견줄 수 있습니다.</p>
-      ${myBar()}
-      ${r.cx && r.cx.sy ? `<p class="mut sm cxn">${pl(cxTxt(r.cx) + ' 동기화', 'sea')} 목표가 「${esc(grpLabel(b0))}」 세트라 내 장비도 그 조건으로 계산합니다.</p>` : ''}
-      <div class="sum">${sumLine(r)}</div>
-      <details class="tdt"><summary>보조 능력치 계단 보기 <span class="mut sm">다음 계단까지 · 남는 값</span></summary>${tierBand(r, j)}<p class="mut sm">남는 값은 지금 계단을 넘고 남은 점수라, 그만큼 다른 능력치로 옮겨도 이 능력치 효과는 그대로입니다.</p></details>
-      <div class="slg">${slotsOf(j).map(([sl]) => slotCard(j, sl, my.it[sl], b && b.it[sl], r)).join('')}</div>
-      <div class="fr"><span class="k">음식</span><select class="isel fsel ed" data-food="my"${edit() ? '' : ' disabled'}>${foodOpts(my.f, r.cx)}</select></div></section>`;
+  /* ---------- 장비창 틀 (게임 캐릭터 창과 같은 자리) ---------- */
+  const ARM_L = ['wp', 'hd', 'bd', 'hn', 'lg', 'ft'], ARM_R = ['oh', 'ea', 'nk', 'wr', 'r1', 'r2'];
+  const ohNone = () => `<div class="asl in none rt"><div class="ah"><span class="ic no"></span><div class="at"><span class="k">방패</span><span class="mut sm nw">두손 무기라 비는 칸</span></div></div></div>`;
+  function armGrid(j, cell, hero) {
+    return `<div class="arm"><div class="acol">${ARM_L.map(sl => cell(sl, 0)).join('')}</div>${hero}<div class="acol r">${ARM_R.map(sl => sl === 'oh' && !j.oh ? ohNone() : cell(sl, 1)).join('')}</div></div>`;
   }
-  function sumLine(r) {
-    return `<span class="k">GCD</span><b class="num">${r.gcd.toFixed(2)}</b><span class="k">극대화</span><b class="num">${pct1(r.critRate)}</b><span class="k">직격</span><b class="num">${pct1(r.dhRate)}</b><span class="k">의지력</span><b class="num">×${r.detMult.toFixed(3)}</b><span class="k" title="${esc(SCORE_TIP)}">기대값 (추정)</span><b class="num">${fmt(r.score)}</b>${r.waste ? pl(r.waste + '점 낭비', 'warn') : ''}`;
+  // 가운데 능력치 칸
+  function heroStats(j, r, title, extra) {
+    return `<div class="ahero in"><div class="hrow"><b class="h3">${title}</b><span class="sp"></span>${pl('평균 ' + (r.il || '—'), 'pri')}${r.cx && r.cx.sy ? pl('동기화 ' + r.cx.sy, 'sea', ` title="${esc(cxTxt(r.cx))} 동기화"`) : ''}</div>
+      <div class="g4"><div class="in"><span class="k">GCD</span><b class="big num">${r.gcd.toFixed(2)}</b><span class="mut sm nw">다음 계단까지 +${r.next}</span></div><div class="in" title="${esc(SCORE_TIP)}"><span class="k">기대값 · 추정</span><b class="big num">${fmt(r.score)}</b><span class="mut sm nw">한 방 ${fmt(r.dmg)}</span></div>
+      <div class="in"><span class="k">극대화</span><b class="big num">${pct1(r.critRate)}</b><span class="mut sm nw">배율 ×${r.critMult.toFixed(3)}</span></div><div class="in"><span class="k">직격 · 의지력</span><b class="big num">${pct1(r.dhRate)}</b><span class="mut sm nw">의지 ×${r.detMult.toFixed(3)}${j.r === 't' ? ' · 불굴 ×' + r.tenMult.toFixed(3) : ''}</span></div></div>
+      <div class="sbw">${statBars(r, j)}</div><div class="hrow ms2"><span class="k">${SN[j.ms]}</span><b class="num">${fmt(r.st[j.ms])}</b><span class="k">활력</span><b class="num">${fmt(r.st.vit)}</b>${S.race ? '' : '<span class="mut sm nw">종족 보정 제외</span>'}</div>${extra || ''}</div>`;
   }
   function foodOpts(cur, cx) { return `<option value="0">음식 없음</option>` + D.food.f.filter(f => f.i === cur || f.l >= 740 || (cx && cx.sy)).sort((a, b) => b.l - a.l).map(f => `<option value="${f.i}"${cur === f.i ? ' selected' : ''}>${f.l} · ${esc(f.n)} (${f.e.map(e => SS[e[0]] || SN[e[0]]).join('·')})</option>`).join(''); }
   // 세트 고르기 상자: 묶음(BiS · 진행용 · 절 이름 · 파생 던전 이름)마다 optgroup
@@ -577,15 +634,9 @@
   }
   const SLN2 = sl => sl === 'rg' ? '반지 두 칸' : SLN[sl];
   function ordSeg() { return `<div class="seg sm">${[['eff', '효율 순'], ['easy', '얻기 쉬운 순']].map(([k, t]) => `<button type="button" data-ord="${k}" class="${S.ord === k ? 'on' : ''}">${t}</button>`).join('')}</div>`; }
-  function vsCol(tag, s, r, sel) {
-    return `<div class="vc in"><div class="hrow"><span class="dot ${tag === 'A' ? '' : 'cur'}">${tag}</span>${sel}</div>
-      <div class="g2"><div><span class="k">GCD</span><b class="big num">${r.gcd.toFixed(2)}</b></div><div title="${esc(SCORE_TIP)}"><span class="k">기대값 (속도 반영 · 추정)</span><b class="big num">${fmt(r.score)}</b></div>
-      <div><span class="k">극대화</span><b class="num">${pct1(r.critRate)}</b> <span class="mut sm num">${r.st.crt}</span></div><div><span class="k">직격</span><b class="num">${pct1(r.dhRate)}</b> <span class="mut sm num">${r.st.dh}</span></div>
-      <div><span class="k">의지력</span><b class="num">×${r.detMult.toFixed(3)}</b> <span class="mut sm num">${r.st.det}</span></div><div><span class="k">평균 아이템 레벨</span><b class="num">${r.il || '—'}</b></div></div></div>`;
-  }
   // 차이 숫자 색: good=true(클수록 좋음) · false(작을수록 좋음 = GCD) · null(좋고 나쁨이 정해지지 않음 = 속도 → 회색)
   const dCls = (v, good) => v === 0 || good == null ? 'nt' : (good ? v > 0 : v < 0) ? 'up' : 'dn';
-  // 「이것부터 바꾸세요」 카드 (단계 4)
+  // 「이것부터 바꾸세요」 카드 (비교 탭)
   function tdCard(t, i, top) {
     return `<div class="td in${top ? ' top' : ''}"><div class="r1"><span class="dot${top ? ' cur' : ''}">${i + 1}</span><b class="nw">${SLN2(t.sl)}</b><span class="sp"></span><b class="num nw ${pctC(t.gain)}">${pctT(t.gain)}</b></div>
       <div class="nm">${esc(t.x ? t.x.n : '')}</div><div class="r1 tg">${srcPl(t.x)}${t.x ? pl(String(t.x.l), 'nb') : ''}${t.dg ? pl('GCD ' + sgn(t.dg, 2), t.near ? 'sea' : '') : ''}${t.near ? pl('B 의 GCD 쪽', 'sea') : ''}</div></div>`;
@@ -593,24 +644,6 @@
   // 마테리아 두 줄 견주기: 서로 짝이 없는 알만 true (같은 알은 흐리게, 다른 알만 색)
   function matDiff(ma, mb) { const cnt = {}; for (const c of mb) cnt[c] = (cnt[c] || 0) + 1; return ma.map(c => { if (cnt[c]) { cnt[c]--; return false; } return true; }); }
   const matPills = (m, df) => m.length ? m.map((c, k) => pl(matTxt(c), 'mp ' + (df[k] ? 'mx c-' + ((K.M[c] || {}).p || '') : 'mq'))).join('') : '<span class="mut sm">마테리아 없음</span>';
-  // 두 세트 칸별 나란히 보기: 장비 다름 / 마테리아만 다름 / 같음 · 다른 마테리아만 색 · 칸마다 「B 로 바꾸면」 능력치 차이
-  function diffView(j, A, B, ra, rb) {
-    const ks = cols(j).concat([j.ms]); let nD = 0, nM = 0, nS = 0;
-    const rows = slotsOf(j).map(([sl]) => {
-      const a = A.it[sl], b = B.it[sl], same = sameE(a, b), mo = !same && a && b && a.i === b.i;
-      if (same) nS++; else if (mo) nM++; else nD++;
-      if (same && S.hs) return '';
-      const xa = a && K.I[a.i], xb = b && K.I[b.i], ma = (a && a.m) || [], mb = (b && b.m) || [];
-      const da = same ? ma.map(() => false) : matDiff(ma, mb), db = same ? mb.map(() => false) : matDiff(mb, ma);
-      const sa = ra.sst[sl] || {}, sb = rb.sst[sl] || {};
-      const dd = same ? '' : ks.map(k => { const v = (sb[k] || 0) - (sa[k] || 0); return v ? `<span class="nw"><span class="c-${k}">${SS[k] || SN[k]}</span> <b class="num ${dCls(v, k === j.sp ? null : true)}">${sgn(v)}</b></span>` : ''; }).filter(Boolean).join('<i class="sep">·</i>');
-      const cell = (x, m, df) => `<div class="dce">${x ? `<span class="nm" title="${esc(x.n)}">${esc(shortItem(x))}</span>` : '<span class="nm mut">비어 있음</span>'}${x ? `<div class="mats">${matSlots(x) ? matPills(m, df) : '<span class="mut sm">마테리아 칸 없음</span>'}</div>` : ''}</div>`;
-      return `<div class="drw in${same ? ' same' : mo ? ' mo' : ' diff'}"><div class="dsl"><b class="nw">${SLN[sl]}</b>${same ? pl('같음', 'ok') : mo ? pl('마테리아만 다름', 'gold') : pl('장비 다름', 'warn')}</div>
-        ${cell(xa, ma, da)}${cell(xb, mb, db)}<div class="ddf">${same ? '<span class="mut sm">차이 없음</span>' : dd ? `<span class="k">B 로 바꾸면</span> ${dd}` : '<span class="mut sm">능력치 차이 없음</span>'}</div></div>`;
-    }).join('');
-    const head = `<div class="hrow mt"><h3 class="h3">칸별 나란히 보기</h3>${pl('장비 다름 ' + nD, nD ? 'warn' : '')}${pl('마테리아만 다름 ' + nM, nM ? 'gold' : '')}${pl('같음 ' + nS, 'ok')}<span class="sp"></span><button type="button" class="bt sm" data-a="hs" aria-pressed="${!!S.hs}">${S.hs ? '같은 칸도 보기' : '같은 칸 숨기기'}</button></div>`;
-    return `${head}<div class="dfh"><span></span><span class="k"><span class="dot">A</span> ${esc(A.n || '')}</span><span class="k"><span class="dot cur">B</span> ${esc(B.n || '')}</span><span></span></div><div class="dft">${rows || '<div class="mut">모든 칸이 같습니다.</div>'}</div>`;
-  }
   // 업그레이드 길: 「이것부터」 1위를 바꾼 뒤 다시 1위를 고르는 차례(탐욕 순서)로 B 까지 · 누적 기대값과 그때 GCD
   function upPath(A, B0) {
     const j = job(), B = al(A, B0) || B0, rA = C(A, B); const ck = s => Object.assign(clone(s), { key: A.key, lv: A.lv, sy: A.sy }); let T = ck(A); const out = [];
@@ -630,46 +663,114 @@
     return `<div class="hrow mt"><h3 class="h3">업그레이드 길</h3><span class="mut sm">한 칸씩 이어 바꿀 때 · 바꿀 때마다 그다음 이득이 가장 큰 칸</span></div>
       <div class="upg in">${P.map((p, i) => `<div class="upr"><span class="dot${i === 0 ? ' cur' : ''}">${i + 1}</span><b class="nw">${SLN2(p.sl)}</b><span class="nm mut sm" title="${esc(p.x ? p.x.n : '')}">${esc(p.x ? shortItem(p.x) : '')}</span><span class="bar"><i style="width:${(Math.abs(p.cum) / mx * 100).toFixed(1)}%"></i></span><b class="num nw ${pctC(p.cum)}">${pctT(p.cum)}</b><span class="num sm nw mut">GCD ${p.gcd.toFixed(2)}</span></div>`).join('')}</div>`;
   }
-  // 좁은 화면(390px): A | B 두 열 작은 표 (A − B 열)
-  function vsMini(j, ra, rb, ka, kb) {
-    const rows = [['GCD', ra.gcd.toFixed(2), rb.gcd.toFixed(2), sgn(+(ra.gcd - rb.gcd).toFixed(2), 2), dCls(+(ra.gcd - rb.gcd).toFixed(2), false)], ['기대값', fmt(ra.score), fmt(rb.score), pctT(ra.score / rb.score - 1), pctC(ra.score / rb.score - 1)]]
-      .concat(cols(j).map(k => { const v = ra.st[k] - rb.st[k]; return [SS[k], fmt(ra.st[k]), fmt(rb.st[k]), sgn(v), dCls(v, k === j.sp ? null : true)]; }))
-      .concat([['평균 아이템 레벨', String(ra.il || '—'), String(rb.il || '—'), sgn((ra.il || 0) - (rb.il || 0)), 'nt']]);
-    return `<div class="vsm"><div class="vsr"><span class="dot">A</span>${setSel('data-vsa', ka)}</div><div class="vsr"><span class="dot cur">B</span>${setSel('data-vsb', kb)}</div>
-      <table class="mini vtb"><tr><th></th><th class="n">A</th><th class="n">B</th><th class="n">A − B</th></tr>${rows.map(z => `<tr><td class="nw">${z[0]}</td><td class="n"><b>${z[1]}</b></td><td class="n"><b>${z[2]}</b></td><td class="n"><b class="${z[4]}">${z[3]}</b></td></tr>`).join('')}</table></div>`;
-  }
-  function step4() {
-    const j = job(), kb = S.vb[S.job] || bKey();
+  /* ---------- ⚖️ 비교 (거울 장비창) ---------- */
+  //   A 와 B 를 장비창처럼 마주 놓음 · 가운데 등뼈 = 부위 · 칸 상태 · 「이 칸만 B 로 바꾸면 몇 %」(todo 와 같은 계산)
+  //   A 가 내 장비 벌이면 칸마다 「A 에 껴 보기」 (알림에서 되돌리기) · 위에는 결론 띠와 능력치 줄다리기 막대
+  function cmpKeys() {
     let ka = S.va[S.job] || myKey(); if (ka === 'my') ka = myKey();
-    const A = getSet(ka) || getSet(myKey()), B0 = getSet(kb === 'my' ? myKey() : kb) || getSet(bKey()) || getSet(myKey()), B = al(A, B0);
-    const ra = C(A, B), rb = C(B, A), dgA = +(ra.gcd - rb.gcd).toFixed(2), dv = ra.score / rb.score - 1, cxd = cxKey(ra.cx) !== cxKey(rb.cx);
-    const dl = (lab, v, d, good) => `<span class="k">${lab}</span><b class="num ${dCls(v, good)}">${sgn(v, d)}</b>`;
-    const mid = `<div class="vm in"><span class="k">A − B</span>${cxd ? `<span class="vt">${pl('동기화 조건 다름', 'warn')}</span>` : ''}${dgA ? `<span class="vt">${pl('속도 다름', 'sea')}</span>` : ''}${dl('GCD', dgA, 2, false)}<span class="k">기대값</span><b class="num ${pctC(dv)}">${pctT(dv)}</b>${cols(j).map(k => dl(SS[k], ra.st[k] - rb.st[k], 0, k === j.sp ? null : true)).join('')}</div>`;
-    const T = todo(A, B, 8);
-    const td = T.main.length ? T.main.map((t, i) => tdCard(t, i, i === 0)).join('')
-      : `<div class="mut">${T.spd.length ? 'GCD 를 그대로 두고 바꿀 칸은 없습니다. 아래 「속도 계단 맞춤」을 보세요.' : 'A 와 B 가 모든 칸이 같습니다. 바꿀 것이 없습니다.'}</div>`;
-    const sp = T.spd.length ? `<div class="hrow mt"><h3 class="h3">속도 계단 맞춤</h3><span class="mut sm">GCD 가 바뀌는 칸 · 지금 ${T.gA.toFixed(2)} → B ${T.gB.toFixed(2)}</span></div>
-      <p class="mut sm">속도를 바꾸면 손에 익은 사이클이 달라집니다. B 의 GCD 쪽으로 가는 칸을 앞에 두었고, 이득 % 는 속도를 넣은 추정값입니다.</p>
-      <div class="tds">${T.spd.map((t, i) => tdCard(t, i, false)).join('')}</div>` : '';
-    return `<section class="stg"><h2 class="h2"><span class="dot cur">4</span>두 세트를 견주어 봅니다</h2>
-      <p class="mut lead2">A 와 B 를 골라 비교합니다. 내 장비 여러 벌끼리도 견줄 수 있습니다. 기대값은 「위력 100 한 방」의 평균 대미지에 GCD 가 빨라진 만큼을 곱한 추정값입니다. 0.05% 안쪽 차이는 「같음」으로 보여 드립니다.</p>
+    const kb0 = S.vb[S.job] || bKey();
+    const A = getSet(ka) || getSet(myKey()), B0 = getSet(kb0 === 'my' ? myKey() : kb0) || getSet(bKey()) || getSet(myKey());
+    return { ka: A.key, kb: B0.key, A, B0 };
+  }
+  function cmpView() {
+    const j = job(), { ka, kb, A, B0 } = cmpKeys(), B = al(A, B0);
+    const ra = C(A, B), rb = C(B, A), dg = +(rb.gcd - ra.gcd).toFixed(2), dv = rb.score / ra.score - 1, cxd = cxKey(ra.cx) !== cxKey(rb.cx);
+    const aOn = hasIt(A), bOn = hasIt(B);
+    const T = todo(A, B, 99), G = {}; for (const t of T.main.concat(T.spd)) { if (t.sl === 'rg') { G.r1 = t; G.r2 = t; } else G[t.sl] = t; }
+    const canTry = /^m\d$/.test(ka) && edit();
+    let nD = 0, nM = 0, nS = 0;
+    const st = {}; for (const [sl] of slotsOf(j)) { const a = A.it[sl], b = B.it[sl], same = sameE(a, b), mo = !same && a && b && a.i === b.i; st[sl] = same ? 's' : mo ? 'm' : 'd'; if (same) nS++; else if (mo) nM++; else nD++; }
+    // 결론 띠
+    const vtxt = !aOn || !bOn ? `<b class="vbig">—</b><span>${!aOn ? 'A 가 비어 있습니다. 계산표에서 장비를 넣거나 A 를 다른 세트로 골라 주세요.' : 'B 가 비어 있습니다.'}</span>`
+      : Math.abs(dv) < SAMEP ? `<b class="vbig">같음</b><span>두 세트의 기대값이 같습니다.</span>`
+      : `<span class="vk">B 가 A 보다</span><b class="vbig num ${pctC(dv)}">${pctT(dv)}</b><span>${dv > 0 ? '셉니다' : '약합니다'} <span class="mut">(기대값 · 속도 반영 추정)</span></span>`;
+    const verdict = `<div class="vd"><div class="vl">${vtxt}</div><div class="vr">${pl('GCD ' + ra.gcd.toFixed(2) + ' → ' + rb.gcd.toFixed(2), dg ? 'sea' : '')}${pl('장비 다름 ' + nD, nD ? 'warn' : '')}${pl('마테리아만 ' + nM, nM ? 'gold' : '')}${pl('같음 ' + nS, 'ok')}${cxd ? pl('동기화 조건 다름', 'warn') : ''}</div></div>`;
+    // 능력치 줄다리기: B − A · 왼쪽(빨강) = A 쪽이 많음 · 오른쪽(초록) = B 쪽이 많음 · 속도는 회색 (좋고 나쁨 없음)
+    const ks = cols(j).concat([j.ms]), dd = ks.map(k => rb.st[k] - ra.st[k]), mx = Math.max(1, ...dd.map(Math.abs));
+    const tug = `<div class="tug" role="table" aria-label="능력치 차이 (B − A)"><div class="tgh" role="row"><span></span><span class="k">A 가 많음</span><span class="k r">B 가 많음</span><span class="k r">B − A</span></div>${ks.map((k, i) => { const v = dd[i], w = (Math.abs(v) / mx * 100).toFixed(1), nt = k === j.sp, c = nt ? 'z' : v > 0 ? 'p' : 'm';
+      return `<div class="tgr" role="row"><span class="k c-${k} nw">${SN[k]}</span><span class="tl3">${v < 0 ? `<i class="${c}" style="width:${w}%"></i>` : ''}</span><span class="tr3">${v > 0 ? `<i class="${c}" style="width:${w}%"></i>` : ''}</span><b class="num nw ${dCls(v, nt ? null : true)}">${sgn(v)}</b></div>`; }).join('')}</div>`;
+    const top = `<section class="card pad"><div class="hrow"><h2 class="h2">두 세트 비교</h2><span class="mut sm">장비창처럼 마주 놓고 칸마다 차이를 봅니다</span></div>
+      <div class="cpk"><div class="cpa"><span class="dot">A</span>${setSel('data-vsa', ka)}</div><button type="button" class="bt sm" data-a="swap" title="A 와 B 를 맞바꿉니다" aria-label="A 와 B 맞바꾸기">⇄ 맞바꾸기</button><div class="cpa"><span class="dot cur">B</span>${setSel('data-vsb', kb)}</div></div>
       ${cxd ? `<p class="mut sm cxn">${pl('동기화 조건 다름', 'warn')} A 는 ${esc(cxTxt(ra.cx) || '동기화 없음')}, B 는 ${esc(cxTxt(rb.cx) || '동기화 없음')} 조건입니다. 같은 조건끼리 견주어야 차이가 맞습니다.</p>` : (ra.cx && ra.cx.sy ? `<p class="mut sm cxn">${pl(cxTxt(ra.cx) + ' 동기화', 'sea')} 두 세트 모두 이 조건으로 계산했습니다.</p>` : '')}
-      <div class="vs">${vsCol('A', A, ra, setSel('data-vsa', ka))}${mid}${vsCol('B', B, rb, setSel('data-vsb', kb))}</div>${vsMini(j, ra, rb, ka, kb)}
       ${B0 && B0.key === 'sh' ? `<p class="mut sm cxn">${pl('받은 장비', 'sea')} 공유 주소로 받은 장비입니다. 이 브라우저를 닫으면 사라집니다. <button type="button" class="tl ed" data-a="shkeep"${edit() ? '' : ' disabled'}>내 벌로 저장</button></p>` : ''}
-      ${diffView(j, A, B, ra, rb)}
-      <div class="hrow mt"><h3 class="h3">이것부터 바꾸세요</h3><span class="mut sm">A 의 한 칸만 B 로 바꿨을 때 · GCD 그대로</span><span class="sp"></span>${ordSeg()}</div>
+      ${verdict}<div class="vg"><div class="vnum">${[['GCD', ra.gcd.toFixed(2), rb.gcd.toFixed(2)], ['기대값', fmt(ra.score), fmt(rb.score)], ['극대화', pct1(ra.critRate), pct1(rb.critRate)], ['직격', pct1(ra.dhRate), pct1(rb.dhRate)], ['평균 아이템 레벨', String(ra.il || '—'), String(rb.il || '—')]].map(z => `<div class="vn"><span class="k">${z[0]}</span><span class="num nw"><b>${z[1]}</b> <span class="mut">→</span> <b>${z[2]}</b></span></div>`).join('')}</div>${tug}</div></section>`;
+    // 거울 장비창
+    const side = (e, x, df, cls) => `<div class="mc2 in ${cls}">${ico(x, 'ic sm')}<div class="mt2"><span class="nm" title="${esc(x ? x.n : '')}">${x ? esc(x.n) : '<span class="mut">비어 있음</span>'}</span>${x ? `<span class="mats">${pl(String(x.l), 'nb')}${e.rs ? Object.keys(e.rs).map(k => pl(SS[k] + ' +' + e.rs[k], 'mp mq')).join('') : matSlots(x) ? matPills((e && e.m) || [], df) : ''}</span>` : ''}</div></div>`;
+    const rows = slotsOf(j).map(([sl]) => {
+      const a = A.it[sl], b = B.it[sl], s0 = st[sl]; if (s0 === 's' && S.hs) return '';
+      const xa = a && K.I[a.i], xb = b && K.I[b.i], ma = (a && a.m) || [], mb = (b && b.m) || [];
+      const da = s0 === 's' ? ma.map(() => false) : matDiff(ma, mb), db = s0 === 's' ? mb.map(() => false) : matDiff(mb, ma);
+      const g = G[sl], tk = g && g.sl === 'rg' ? 'rg' : sl;
+      const spine = `<div class="spn"><b class="nw">${SLN[sl]}</b>${s0 === 's' ? pl('같음', 'ok') : s0 === 'm' ? pl('마테리아만', 'gold') : pl('장비 다름', 'warn')}${g && aOn ? `<b class="num nw sg ${pctC(g.gain)}" title="A 의 이 칸만 B 것으로 바꾸면 (GCD ${sgn(g.dg, 2)})">${pctT(g.gain)}</b>` : ''}${canTry && s0 !== 's' && b ? `<button type="button" class="tl ed" data-try="${tk}" title="A 의 이 칸만 B 것으로 바꿉니다 (알림에서 되돌리기)">A 에 껴 보기</button>` : ''}</div>`;
+      return `<div class="mrw s-${s0}">${side(a, xa, da, 'a')}${spine}${side(b, xb, db, 'b')}</div>`;
+    }).join('');
+    const mir = `<section class="card pad"><div class="hrow"><h3 class="h3">거울 장비창</h3><span class="mut sm">가운데 % = 그 칸 하나만 B 로 바꿀 때</span><span class="sp"></span><button type="button" class="bt sm" data-a="hs" aria-pressed="${!!S.hs}">${S.hs ? '같은 칸도 보기' : '같은 칸 숨기기'}</button></div>
+      <div class="mrh"><span class="k nm"><span class="dot">A</span> ${esc(A.n || '')}</span><span class="k c">부위</span><span class="k nm r">${esc(B.n || '')} <span class="dot cur">B</span></span></div>
+      <div class="mir">${rows || '<div class="mut">모든 칸이 같습니다.</div>'}</div></section>`;
+    // 이것부터 · 속도 계단 · 업그레이드 길 (예전 4단계 그대로)
+    const T8 = todo(A, B, 8);
+    const td = T8.main.length ? T8.main.map((t, i) => tdCard(t, i, i === 0)).join('') : `<div class="mut" style="grid-column:1/-1">${T8.spd.length ? 'GCD 를 그대로 두고 바꿀 칸은 없습니다. 아래 「속도 계단 맞춤」을 보세요.' : 'A 와 B 가 모든 칸이 같습니다. 바꿀 것이 없습니다.'}</div>`;
+    const sp = T8.spd.length ? `<div class="hrow mt"><h3 class="h3">속도 계단 맞춤</h3><span class="mut sm">GCD 가 바뀌는 칸 · 지금 ${T8.gA.toFixed(2)} → B ${T8.gB.toFixed(2)}</span></div>
+      <p class="mut sm">속도를 바꾸면 손에 익은 사이클이 달라집니다. B 의 GCD 쪽으로 가는 칸을 앞에 두었고, 이득 % 는 속도를 넣은 추정값입니다.</p><div class="tds">${T8.spd.map((t, i) => tdCard(t, i, false)).join('')}</div>` : '';
+    const nxt = `<section class="card pad"><div class="hrow"><h3 class="h3">이것부터 바꾸세요</h3><span class="mut sm">A 의 한 칸만 B 로 바꿨을 때 · GCD 그대로</span><span class="sp"></span>${ordSeg()}</div>
       ${S.ord === 'easy' ? '<p class="mut sm">얻기 쉬운 순: 거래소에서 살 수 있는 제작 장비와 매주 모으는 석판을 앞에, 영식 위층 · 유물 · 절을 뒤에 둔 대략의 순서입니다.</p>' : ''}
       <div class="tds">${td}</div>${sp}${pathView(upPath(A, B0))}</section>`;
+    return jobCard() + top + mir + nxt;
+  }
+  // 「A 에 껴 보기」: A(내 장비 벌)의 그 칸만 B 것으로 · 유일 반지가 겹치면 두 칸을 같이
+  function tryOn(sl) {
+    const { ka, kb } = cmpKeys(); if (!/^m\d$/.test(ka)) return;
+    const a = S.job, i = +ka.slice(1), L = myList(), s = L[i]; if (!s) return;
+    const B = al(s, getSet(kb)); if (!B) return;
+    const old = JSON.parse(JSON.stringify(s.it)); let zs = sl === 'rg' ? ['r1', 'r2'] : [sl];
+    if (zs.length === 1 && /^r[12]$/.test(sl)) { const os = sl === 'r1' ? 'r2' : 'r1', b = B.it[sl], x = b && K.I[b.i]; if (x && x.u && s.it[os] && s.it[os].i === b.i) zs = ['r1', 'r2']; }
+    for (const z of zs) { if (B.it[z]) s.it[z] = JSON.parse(JSON.stringify(B.it[z])); else delete s.it[z]; }
+    save(); draw(); const nm = zs.length > 1 ? '반지 두 칸' : SLN[sl];
+    toast(`A(${s.n})의 ${nm}${eul(nm)} B 것으로 바꿨습니다.`, () => { const M = S.my[a]; if (Array.isArray(M) && M[i]) M[i].it = old; S.job = a; });
   }
 
   /* ---------- 📋 계산표 ---------- */
+  //   기본 = 장비창 모양(armView) · 「표로 보기」 = 부위 × 능력치 표(tblView, 비교 열 3개까지)
   function calcView() {
+    const ed = edit() ? '' : ' disabled';
+    const rsel = `<select class="isel rsel" data-race aria-label="종족 (주능력치 보정)"><option value="0">종족 고르기 (보정 제외)</option>${D.jobs.tr.map(t => `<option value="${t.id}"${S.race === t.id ? ' selected' : ''}>${esc(t.n)}</option>`).join('')}</select>`;
+    const load = `<select class="isel ed lsel" data-loadleft aria-label="세트로 덮어쓰기" title="고른 세트로 내 장비 전체를 덮어씁니다. 알림의 「되돌리기」로 바로 전 장비로 돌아갈 수 있습니다."${ed}><option value="">세트로 덮어쓰기…</option>${setOpts('', false)}</select>`;
+    const vw = `<div class="seg sm" role="group" aria-label="보기 방식">${[['arm', '장비창'], ['tbl', '표로 보기']].map(([k, t]) => `<button type="button" data-cv="${k}" class="${S.cv === k ? 'on' : ''}" aria-pressed="${S.cv === k}">${t}</button>`).join('')}</div>`;
+    const bar = `<div class="tb">${rsel}<button type="button" class="bt sm ed" data-a="copyb"${ed} title="지금 내 장비를 목표 세트로 덮어씁니다 (알림에서 되돌릴 수 있음)">목표와 같게 시작</button><button type="button" class="bt sm ed" data-a="clear"${ed} title="알림에서 되돌릴 수 있습니다">모두 비우기</button>${load}<span class="sp"></span>${vw}</div>`;
+    return jobCard() + `<div class="card tbx">${myBar()}${bar}${S.cv === 'tbl' ? tblView() : armView()}${edit() ? '' : '<p class="mut sm">보기 권한이라 표를 바꿀 수 없습니다.</p>'}</div>`;
+  }
+  function armView() {
+    const j = job(), my = mySet(), t0 = getSet(bKey()), ref = t0 ? al(my, t0) : null, r = C(my, t0), rt = t0 ? C(t0) : null, on = hasIt(my);
+    const cell = (sl, rgt) => { const e = my.it[sl], x = e && K.I[e.i], o = ref && ref.it[sl], diff = !!(ref && on && !sameE(e, o)), w = r.wslot[sl] || 0, ox = o && K.I[o.i];
+      return `<div class="asl in${diff ? ' diff' : ''}${rgt ? ' rt' : ''}"><div class="ah">${ico(x)}<div class="at"><span class="k">${SLN[sl]}</span>${x ? `<span class="ab2">${pl(String(x.l), 'nb')}${srcPl(x)}</span>` : '<span class="mut sm nw">비어 있음</span>'}</div></div>
+        <select class="isel ed" data-sl="${sl}" aria-label="${SLN[sl]} 장비"${edit() ? '' : ' disabled'}>${itemOpts(j, sl, e ? e.i : 0, r.cx)}</select>
+        ${x && (matSlots(x) || x.rl || w) ? `<div class="mats">${matRow(j, 'my', sl, e, !edit(), r)}${w ? `<span class="waste">${w} 낭비</span>` : ''}</div>` : ''}
+        ${diff ? `<div class="tob nm" title="${esc(ox ? ox.n : '')}">→ 목표: ${ox ? esc(shortItem(ox)) : '비어 있음'}</div>` : ''}</div>`; };
+    const nd = ref ? slotsOf(j).filter(([sl]) => !sameE(my.it[sl], ref.it[sl])).length : 0;
+    const dv = rt && on ? r.score / rt.score - 1 : 0, dg = rt && on ? +(r.gcd - rt.gcd).toFixed(2) : 0;
+    const extra = `<div class="fr2"><span class="k">음식</span><select class="isel fsel ed" data-food="my" aria-label="음식"${edit() ? '' : ' disabled'}>${foodOpts(my.f, r.cx)}</select></div>
+      <div class="fr2"><span class="k">목표</span><select class="isel" data-tgt aria-label="목표 세트" title="${esc(t0 ? t0.n : '')}">${setOpts(bKey(), false)}</select></div>
+      ${rt ? `<div class="tgs">${on ? `<span class="k">목표 대비</span><b class="num ${pctC(dv)}">${pctT(dv)}</b>${dg ? pl('GCD ' + sgn(dg, 2), 'sea') : ''}${pl(nd ? nd + '칸 다름' : '모두 같음', nd ? 'warn' : 'ok')}` : '<span class="mut sm">장비를 넣으면 목표와 견줍니다. 「목표와 같게 시작」을 누른 뒤 다른 칸만 고치면 빠릅니다.</span>'}</div>` : ''}
+      ${r.waste ? `<p class="waste">마테리아 ${r.waste}점이 상한을 넘어 버려지고 있습니다. <button type="button" class="tl" data-lec="7">7강 · 마테리아 기초</button></p>` : ''}
+      <details class="tdt"><summary>보조 능력치 계단 보기 <span class="mut sm">다음 계단까지 · 남는 값</span></summary>${tierBand(r, j)}<p class="mut sm">남는 값은 지금 계단을 넘고 남은 점수라, 그만큼 다른 능력치로 옮겨도 이 능력치 효과는 그대로입니다.</p></details>`;
+    const cxBar = r.cx && r.cx.sy ? `<p class="mut sm cxn">${pl(cxTxt(r.cx) + ' 동기화', 'sea')} 목표가 「${esc(grpLabel(t0))}」 세트라 내 장비도 그 조건으로 계산합니다. 높은 장비는 능력치가 깎이고 마테리아 효과가 없습니다.</p>` : '';
+    let todoH = '';
+    if (rt && on) {
+      const TD = todo(my, t0, 6), all = TD.main.concat(TD.spd), mx = Math.max(0.0001, ...all.map(z => Math.abs(z.gain)));
+      const row = (t, i, cur) => `<div class="tr2"><span class="dot${cur ? ' cur' : ''}">${i + 1}</span><b class="nw">${SLN2(t.sl)}</b>${srcPl(t.x)}<span class="bar"><i style="width:${(Math.abs(t.gain) / mx * 100).toFixed(1)}%"></i></span><b class="num nw ${pctC(t.gain)}">${pctT(t.gain)}</b></div>`;
+      todoH = `<section class="in tdo"><div class="hrow"><h3 class="h3">목표까지 이것부터</h3><span class="mut sm">한 칸만 목표 것으로 바꿀 때 · GCD 그대로</span><span class="sp"></span>${ordSeg()}<button type="button" class="tl" data-gt="cmp">비교 탭에서 자세히 →</button></div>
+        <div class="tdg"><div class="tl2">${TD.main.map((t, i) => row(t, i, i === 0)).join('') || `<div class="mut sm">${TD.spd.length ? 'GCD 를 그대로 두고 바꿀 칸은 없습니다.' : '목표와 모든 칸이 같습니다.'}</div>`}</div>
+        ${TD.spd.length ? `<div class="tl2"><div class="hrow"><b class="h4">속도 계단 맞춤</b><span class="mut sm">GCD ${TD.gA.toFixed(2)} → ${TD.gB.toFixed(2)}</span></div>${TD.spd.map((t, i) => row(t, i, false).replace('</b><', `</b>${pl('GCD ' + sgn(t.dg, 2), t.near ? 'sea' : '')}<`)).join('')}</div>` : ''}</div></section>`;
+    }
+    return `${cxBar}${armGrid(j, cell, heroStats(j, r, esc(j.n) + ' · ' + esc(mySet().n), extra))}${todoH}`;
+  }
+  // 표로 보기 (부위 × 능력치 · 비교 열 3개까지 · 오른쪽 한눈에 · 이것부터)
+  function tblView() {
     const j = job(), my = mySet(), cs = cols(j);
     const cmp = (S.cmp[S.job] || [bKey()]).filter(k => getSet(k) && k !== myKey()).slice(0, 3);
     const cS = cmp.map(k => al(my, getSet(k))); // 반지 두 칸은 내 장비에 맞춰 짝지은 뒤 비교
     const first = cS[0] || null, rf = first ? C(first) : null;
     const r = C(my, first); // 내 장비는 비교 1 의 동기화 조건으로 (절 세트를 비교 1 로 고르면 그 절 조건)
-    const jsel = `<select class="isel jsel" data-jobsel aria-label="직업">${ROLE.map(([ro, rn]) => `<optgroup label="${rn}">${D.jobs.j.filter(x => x.r === ro).map(x => `<option value="${x.a}"${x.a === S.job ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('')}</select>`;
     const gst = grpState(); // 칩은 고른 묶음 것만 + 이미 고른 것 · 내 장비의 다른 벌도 칩으로
     const others = myList().map((s, i) => 'm' + i).filter(k => k !== myKey() && hasIt(getSet(k))).map(getSet);
     const pool = others.concat(sets().filter(s => gst.list.some(z => z.key === s.key) || cmp.includes(s.key)));
@@ -680,7 +781,6 @@
     const chips = (fold ? pool.filter(s => cmp.includes(s.key)) : pool).map(chip).join('') + addSel
       + (many ? `<button type="button" class="tl" data-a="ce" aria-expanded="${!fold}">${fold ? '모두 보기 ' + pool.length : '접기'}</button>` : '')
       + (cmp.length >= 3 ? `<span class="mut sm nw cfull">3개까지 · 더 고르면 1번이 빠집니다</span>` : '');
-    const load = `<select class="isel ed" data-loadleft aria-label="내 장비로 덮어쓰기" title="고른 세트로 내 장비 전체를 덮어씁니다. 알림의 「되돌리기」로 바로 전 장비로 돌아갈 수 있습니다."${edit() ? '' : ' disabled'}><option value="">세트 고르기…</option>${setOpts('', false)}</select>`;
     const rows = slotsOf(j).map(([sl]) => {
       const e = my.it[sl], x = e && K.I[e.i];
       // 그 칸의 실제 능력치 (마테리아로 오른 값 · 동기화로 깎인 값까지) = CORE 가 계산한 r.sst
@@ -722,38 +822,33 @@
       ${rf ? `<div class="dbar">${cs.map(k => { const d = r.st[k] - rf.st[k], w = Math.min(100, Math.abs(d) / 8), nt = k === j.sp; return `<div class="drow"><span class="k c-${k} nw">${SN[k]}</span><span class="num sm nw">${fmt(r.st[k])} / ${fmt(rf.st[k])}</span><span class="dtr"><i class="${nt ? 'z' : d >= 0 ? 'p' : 'm'}" style="width:${w.toFixed(1)}%${nt && d < 0 ? ';left:auto;right:0' : ''}"></i></span><b class="num nw ${dCls(d, nt ? null : true)}">${sgn(d)}</b></div>`; }).join('')}</div>
       <p class="mut sm tier">속도는 많고 적음에 좋고 나쁨이 없어 회색으로 보여 드립니다. GCD 로 판단해 주세요.</p>` : ''}</section>
       ${rf ? `<section class="card pad"><div class="hrow"><h3 class="h3">이것부터 바꾸세요</h3><span class="sp"></span>${ordSeg()}</div><div class="tl2">${TD.main.map((t, i) => tdRow(t, i, i === 0)).join('') || `<div class="mut sm">${TD.spd.length ? 'GCD 를 그대로 두고 바꿀 칸은 없습니다.' : '비교 1 과 모든 칸이 같습니다.'}</div>`}</div>
-      ${TD.spd.length ? `<div class="hrow mt"><b class="h4">속도 계단 맞춤</b><span class="mut sm">GCD ${TD.gA.toFixed(2)} → ${TD.gB.toFixed(2)}</span></div><div class="tl2">${TD.spd.map((t, i) => tdRow(t, i, false).replace('</b><', `</b>${pl('GCD ' + sgn(t.dg, 2), t.near ? 'sea' : '')}<`)).join('')}</div>` : ''}</section>` : ''}
-      <section class="card pad"><div class="hrow"><h3 class="h3">강의 진도표</h3><span class="sp"></span>${pl('읽음 ' + S.read.length + ' / 10강', 'pri')}</div><ol class="lp">${D.lect.map(l => `<li><button type="button" class="lpb" data-lec="${l.n}"><span class="dot${lectDone(l.n) ? ' done' : ''}">${l.n}</span><span class="nm">${esc(l.t)}</span>${lectDone(l.n) ? pl('읽음', 'ok') : ''}</button></li>`).join('')}</ol></section></aside>`;
-    const rsel = `<select class="isel rsel" data-race aria-label="종족 (주능력치 보정)"><option value="0">종족 고르기 (보정 제외)</option>${D.jobs.tr.map(t => `<option value="${t.id}"${S.race === t.id ? ' selected' : ''}>${esc(t.n)}</option>`).join('')}</select>`;
+      ${TD.spd.length ? `<div class="hrow mt"><b class="h4">속도 계단 맞춤</b><span class="mut sm">GCD ${TD.gA.toFixed(2)} → ${TD.gB.toFixed(2)}</span></div><div class="tl2">${TD.spd.map((t, i) => tdRow(t, i, false).replace('</b><', `</b>${pl('GCD ' + sgn(t.dg, 2), t.near ? 'sea' : '')}<`)).join('')}</div>` : ''}</section>` : ''}</aside>`;
     const cxBar = r.cx && r.cx.sy ? `<p class="mut sm cxn">${pl(cxTxt(r.cx) + ' 동기화', 'sea')} 비교 1 이 「${esc(grpLabel(getSet(cmp[0])))}」 세트라, 내 장비도 그 조건으로 계산합니다. 높은 장비는 능력치가 깎이고 마테리아 효과가 없습니다.</p>` : '';
-    return `<div class="card tbx">${myBar()}<div class="tb">${jsel}${rsel}<span class="k">비교할 세트</span>${grpBar(gst, true)}<div class="cks">${chips}</div><span class="sp"></span><span class="k nw">내 장비로 덮어쓰기</span>${load}</div>${cxBar}
+    return `<div class="tb"><span class="k">비교할 세트</span>${grpBar(gst, true)}<div class="cks">${chips}</div></div>${cxBar}
       <div class="main${cmp.length > 1 ? ' wide' : ''}" data-w="${cmp.length > 1 ? 1 : 0}"><div class="tcol"><div class="tw"><table class="gt"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>
-      ${edit() ? '' : '<p class="mut sm">보기 권한이라 표를 바꿀 수 없습니다.</p>'}
-      <div class="hrow mt"><button type="button" class="bt" data-a="det" aria-expanded="${!!S.det}">${S.det ? '자세히 보기 닫기' : '자세히 보기 · 장비창 모양'}</button></div>
-      ${S.det ? detailA(j, my, r, first, rf) : ''}</div>${side}</div></div>`;
+</div>${side}</div>`;
   }
-  // 「자세히 보기」 = 장비창 모양 요약 + 능력치 막대
-  function detailA(j, my, r, first) {
-    const L = slotsOf(j), half = j.oh ? 6 : 5, left = L.slice(0, half + (j.oh ? 0 : 1)), right = L.slice(left.length);
-    const sc = ([sl]) => { const e = my.it[sl], x = e && K.I[e.i], o = first && first.it[sl], diff = first && !sameE(e, o); return `<div class="as in${diff ? ' diff' : ''}">${ico(x)}<div class="ab"><div class="r1"><span class="k">${SLN[sl]}</span>${x ? pl(String(x.l), 'nb') : ''}${srcPl(x)}<span class="sp"></span>${diff ? pl('비교 1 과 다름', 'warn') : ''}</div><b class="nm">${x ? esc(x.n) : '비어 있음'}</b><div class="mats">${(e && e.m || []).map(c => pl(matTxt(c), 'mp c-' + (K.M[c] || {}).p)).join('')}${r.wslot[sl] ? `<span class="waste">${r.wslot[sl]} 낭비</span>` : ''}</div>${diff && o ? `<div class="tob nm">→ ${esc((K.I[o.i] || {}).n || '')}</div>` : ''}</div></div>`; };
-    return `<div class="card dA"><div class="col">${left.map(sc).join('')}</div>
-      <div class="hero in"><div class="hrow"><b class="h3">${esc(j.n)}</b><span class="sp"></span>${pl('평균 ' + (r.il || '—'), 'pri')}</div>
-      <div class="g4"><div class="in"><span class="k">GCD</span><b class="big num">${r.gcd.toFixed(2)}</b><span class="mut sm">다음 계단까지 +${r.next}</span></div><div class="in" title="${esc(SCORE_TIP)}"><span class="k">기대값 (속도 반영 · 추정)</span><b class="big num">${fmt(r.score)}</b><span class="mut sm">한 방 ${fmt(r.dmg)}</span></div>
-      <div class="in"><span class="k">극대화 확률 · 배율</span><b class="big num">${pct1(r.critRate)}</b><span class="mut sm">×${r.critMult.toFixed(3)}</span></div><div class="in"><span class="k">직격 확률 · 의지력</span><b class="big num">${pct1(r.dhRate)}</b><span class="mut sm">의지 ×${r.detMult.toFixed(3)}</span></div></div>
-      <div class="sbw">${statBars(r, j)}</div><div class="hrow"><span class="k">${SN[j.ms]}</span><b class="num">${fmt(r.st[j.ms])}</b>${S.race ? '' : '<span class="mut sm nw">종족 보정 제외</span>'}<span class="k">활력</span><b class="num">${fmt(r.st.vit)}</b></div>
-      ${r.waste ? `<p class="waste">마테리아 ${r.waste}점이 상한을 넘어 버려지고 있습니다. <button type="button" class="tl" data-lec="4">4강 · 마테리아 기초</button></p>` : ''}</div>
-      <div class="col">${right.map(sc).join('')}</div></div>`;
-  }
-
   /* ---------- 📚 강의 ---------- */
   // 강의 목록 · 「강의 시작」 → 전체 화면 슬라이드(lecDeck) · 데이터: data/gear/lectures.json
   //   [{ n, t, a:강 색, sum, cover:그림, slides:[{ k:짧은 이름, h:제목, p:그림, c:그림 설명, pts:[[이모지, 낱말, 한 줄]], sum:한 줄 정리 }], quiz:[{ q, o:[보기], a:정답 번호, e:설명 }] }]
   //   그림(p.t): item 장비 카드 · vs 두 장비 · icons 아이콘 모음 · gear 장비 창 · big 큰 숫자 · bars 막대 · stair 계단 · flow 흐름 · tbl 표 · cap 상한 막대 · slots 마테리아 칸 · mul 곱하기 · time GCD 시간줄 · jobs 직업 · ladder 레벨 사다리 · img 화면 사진
+  //   반 나누기(내용 난이도): 기초반 1~4 장비 · 아이템 레벨 · 주능력치 · 무기 / 중급반 5~8 보조능력치 · GCD 계단 · 마테리아 · 금단 / 고급반 9~12 얻는 곳 · BiS · 요리 · 계산기
+  const LVL = [
+    { n: '기초반', t: '장비 첫걸음', d: '장비 칸 · 아이템 레벨 · 주능력치 · 무기 — 장비를 처음 맞추는 분께', c: 'ok', e: '🌱', L: [1, 2, 3, 4] },
+    { n: '중급반', t: '능력치와 마테리아', d: '보조능력치 · GCD 와 속도 계단 · 마테리아 · 금단 장착 — 숫자를 읽고 고르는 법', c: 'sea', e: '⚙️', L: [5, 6, 7, 8] },
+    { n: '고급반', t: 'BiS 완성하기', d: '얻는 곳 · BiS 읽는 법 · 요리와 약 · 계산기로 비교 — 레이드 준비 마무리', c: 'gold', e: '👑', L: [9, 10, 11, 12] }];
+  const lvOf = n => LVL.find(v => v.L.includes(n)) || null;
   function lectView() {
     const L = D.lect, done = L.filter(x => lectDone(x.n)).length, nx = (L.find(x => !lectDone(x.n)) || L[0]).n;
-    const list = `<div class="lgrid">${L.map(x => `<button type="button" class="lcard in${lectDone(x.n) ? ' done' : ''}" data-lec="${x.n}"><span class="r1"><span class="dot${lectDone(x.n) ? ' done' : ''}">${x.n}</span>${pl(`${(x.slides || []).length}장 · 퀴즈 ${(x.quiz || []).length}문제`, '')}<span class="sp"></span>${lectDone(x.n) ? pl('읽음', 'ok') : ''}</span><b>${esc(x.t)}</b><span class="mut sm">${esc(x.sum)}</span><span class="lgo2 nw">▶ 강의 시작</span></button>`).join('')}</div>`;
-    return `<div class="card pad"><div class="hrow"><h2 class="h2">장비 맞추기 ${L.length}강</h2>${pl(done + ' / ' + L.length + '강 마침', 'pri')}<span class="sp"></span><button type="button" class="pb" data-lec="${nx}">▶ ${nx}강 ${done && done < L.length ? '이어서 ' : ''}시작</button></div>
-      <p class="mut lead2">장비를 하나도 모르셔도 괜찮습니다. 장비 선생님이 한 장에 한 가지씩, 그림과 함께 차근차근 말로 알려 드립니다. 강의를 누르면 전체 화면 슬라이드가 열리고, 클릭 · → · 스페이스(휴대폰은 옆으로 밀기)로 넘깁니다. 강의 끝의 퀴즈까지 풀면 「읽음」으로 표시됩니다.</p>${list}</div>`;
+    const card = x => `<button type="button" class="lcard in${lectDone(x.n) ? ' done' : ''}" data-lec="${x.n}"><span class="r1"><span class="dot${lectDone(x.n) ? ' done' : ''}">${x.n}</span>${pl(`${(x.slides || []).length}장 · 퀴즈 ${(x.quiz || []).length}문제`, '')}<span class="sp"></span>${lectDone(x.n) ? pl('읽음', 'ok') : x.n === nx ? pl('다음', 'pri') : ''}</span><b>${esc(x.t)}</b><span class="mut sm">${esc(x.sum)}</span><span class="lgo2 nw">▶ 강의 시작</span></button>`;
+    const rest = L.filter(x => !lvOf(x.n));
+    const G = LVL.map(v => Object.assign({}, v, { xs: v.L.map(n => L.find(x => x.n === n)).filter(Boolean) })).filter(v => v.xs.length).concat(rest.length ? [{ n: '더 보기', t: '그 밖의 강의', d: '', c: '', e: '📎', xs: rest }] : []);
+    const prog = v => { const dn = v.xs.filter(x => lectDone(x.n)).length; return { dn, nx2: v.xs.find(x => !lectDone(x.n)) || v.xs[0] }; };
+    const map = `<div class="lmap">${G.map((v, i) => { const { dn } = prog(v); return `${i ? '<i class="la" aria-hidden="true">→</i>' : ''}<button type="button" class="lstep in lv-${v.c}" data-lvj="${i}"><span class="le" aria-hidden="true">${v.e}</span><span class="lt2"><b class="nw">${esc(v.n)}</b><span class="mut sm nw">${esc(v.t)}</span></span><span class="lpg" aria-hidden="true"><i style="width:${(dn / v.xs.length * 100).toFixed(0)}%"></i></span>${pl(dn + ' / ' + v.xs.length, dn === v.xs.length ? 'ok' : '')}</button>`; }).join('')}</div>`;
+    const secs = G.map((v, i) => { const { dn, nx2 } = prog(v);
+      return `<section class="lvs lv-${v.c}" data-lv="${i}"><div class="hrow lvh">${pl(v.n, v.c)}<h3 class="h3">${esc(v.t)}</h3><span class="mut sm nw">${v.xs[0].n}~${v.xs[v.xs.length - 1].n}강</span><span class="sp"></span><button type="button" class="bt sm" data-lec="${nx2.n}">${dn === v.xs.length ? '처음부터 다시' : dn ? nx2.n + '강 이어 보기' : '이 반 시작'}</button></div>${v.d ? `<p class="mut sm lvd">${esc(v.d)}</p>` : ''}<div class="lgrid">${v.xs.map(card).join('')}</div></section>`; }).join('');
+    return `<div class="card pad"><div class="hrow"><h2 class="h2">장비 강의 ${L.length}강</h2>${pl(done + ' / ' + L.length + '강 마침', 'pri')}<span class="sp"></span><button type="button" class="pb" data-lec="${nx}">▶ ${nx}강 ${done && done < L.length ? '이어서 ' : ''}시작</button></div>
+      <p class="mut lead2">기초반 → 중급반 → 고급반 차례로 들으시면 됩니다. 장비를 하나도 모르셔도 괜찮습니다. 강의를 누르면 전체 화면 슬라이드가 열리고, 클릭 · → · 스페이스(휴대폰은 옆으로 밀기)로 넘깁니다. 강의 끝의 퀴즈까지 풀면 「읽음」으로 표시됩니다.</p>${map}${secs}</div>`;
   }
 
   /* 강의 슬라이드 — 왼쪽 그림 + 오른쪽 번호 단계 · 조작: 클릭 · → · 스페이스 · 밀기로 넘김 · ← 이전 · Esc 닫기 · F 전체 화면 · 퀴즈는 1~4 키 */
@@ -822,7 +917,7 @@
   function lecDeck(n) {
     const l = D && D.lect.find(x => x.n === n); if (!l) return;
     const Q = l.quiz || [], ans = [], NS = (l.slides || []).length;
-    const SL = [{ t: 'c', k: `${l.n}강`, art: lecPic(l.cover), cap: `${l.n}강에서 배우는 것`, body: `<span class="k nw">${l.n}강 · 시작</span><h2>${esc(l.t)}</h2><p class="lead">${LMD(l.sum)}</p>
+    const SL = [{ t: 'c', k: `${l.n}강`, art: lecPic(l.cover), cap: `${l.n}강에서 배우는 것`, body: `<span class="k nw">${lvOf(l.n) ? lvOf(l.n).n + ' · ' : ''}${l.n}강 · 시작</span><h2>${esc(l.t)}</h2><p class="lead">${LMD(l.sum)}</p>
       <div class="cst">${[[NS, '장', '그림 설명'], [Q.length, '문제', '마지막 퀴즈'], [Math.max(3, Math.round((NS + Q.length) * 0.5)), '분', '걸리는 시간 (대략)']].map(s => `<div><b class="nw">${s[0]}<small>${s[1]}</small></b><span class="nw">${s[2]}</span></div>`).join('')}</div>
       <span class="tch nw">오늘 배울 것 · 누르면 바로 가요</span><div class="toc">${(l.slides || []).map((x, i) => `<button type="button" class="tc" data-go="${i + 1}"><span class="tn">${i + 1}</span><b class="nw">${esc(x.k)}</b></button>`).join('')}<button type="button" class="tc q" data-go="${NS + 1}"><span class="tn">?</span><b class="nw">퀴즈 ${Q.length}문제</b></button></div>` }];
     // 시안 B: 왼쪽 그림(칠판) · 오른쪽 선생님 말풍선이 하나씩 나옴
@@ -894,7 +989,7 @@
       if (r) { const a = r.dataset.lr;
         if (a === 'again') { ans.length = 0; S2.forEach(s => { if (!s.classList.contains('q')) return; s.querySelectorAll('.qo').forEach(b => { b.disabled = false; b.classList.remove('ok', 'bad', 'dim'); }); s.querySelector('.qf').innerHTML = ''; s.querySelector('.qe').textContent = '🤔'; }); return go(SL.findIndex(x => x.t === 'q')); }
         if (a === 'next' && nL) return lecDeck(nL.n);
-        if (a === 'next') { lecClose(); S.tab = 'wiz'; save(); draw(); return; }
+        if (a === 'next') { lecClose(); S.tab = 'calc'; save(); draw(); return; }
         return lecClose(); }
       if (ov._swiped && Date.now() - ov._swiped < 400) return;
       const x = SL[cur]; if (x.t === 'r' || (x.t === 'q' && ans[x.qi] == null)) return; // 퀴즈는 답을 고른 뒤에만 화면 클릭으로 넘김
@@ -1182,7 +1277,7 @@
   }
   function openShare(code) {
     const r = readShare(code); if (!r) { toast('공유 주소를 읽지 못했습니다. 주소 끝까지 복사됐는지 확인해 주세요.'); return false; }
-    shared = r; S.job = r.job; S.tab = 'wiz'; S.step = 4; S.vb[r.job] = 'sh'; S.va[r.job] = myKey(); save(); draw();
+    shared = r; S.job = r.job; S.tab = 'cmp'; S.vb[r.job] = 'sh'; S.va[r.job] = myKey(); save(); draw();
     toast('받은 장비를 B 로 열었습니다. 저장하려면 「내 벌로 저장」을 눌러 주세요.'); return true;
   }
   // 주소의 ?gear=… (입구가 화면을 바꿀 때 # 뒤는 지워지고 ? 뒤는 남으므로 ? 를 씀) · 읽은 뒤 주소에서 지움
@@ -1207,10 +1302,15 @@
   function onClick(ev) {
     const t = ev.target.closest('button,[data-src]'); if (!t || !root.contains(t) || t.disabled) return;
     const d = t.dataset;
-    if (d.gt) { S.tab = d.gt; if (d.gt === 'lect') lecOpen = 0; save(); draw(); return; }
-    if (d.step) { S.step = +d.step; save(); draw(); root.querySelector('.jgr .wz') && host.scrollTo && host.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    if (d.job) { S.job = d.job; S.step = 2; save(); draw(); return; }
-    if (d.pick) { S.b[S.job] = d.pick; S.vb[S.job] = d.pick; save(); draw(); return; }
+    if (d.gt) { S.tab = d.gt; if (d.gt === 'lect') lecOpen = 0; save(); draw(); if (t.closest('.bd') && root.scrollIntoView) root.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (d.job) { S.job = d.job; save(); draw(); return; }
+    if (d.bu) { S.bu = d.bu; save(); draw(); return; }
+    if (d.bview) { S.bv[S.job] = d.bview; save(); draw(); const el = root.querySelector('.jgr .bdet'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+    if (d.a === 'tgt' && d.k && getSet(d.k)) { S.b[S.job] = d.k; S.vb[S.job] = d.k; save(); draw(); toast(`「${getSet(d.k).n}」 세트를 목표로 삼았습니다. 계산표 · 비교가 이 세트와 견줍니다.`); return; }
+    if (d.a === 'tocmp' && d.k && getSet(d.k)) { S.va[S.job] = myKey(); S.vb[S.job] = d.k; S.tab = 'cmp'; save(); draw(); return; }
+    if (d.cv) { S.cv = d.cv === 'tbl' ? 'tbl' : 'arm'; save(); draw(); return; }
+    if (d.a === 'swap') { const { ka, kb } = cmpKeys(); S.va[S.job] = kb; S.vb[S.job] = ka; save(); draw(); return; }
+    if (d.lvj != null) { const el = root.querySelector(`.jgr .lvs[data-lv="${+d.lvj}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (d.sg || d.su) { if (d.sg) S.sg[S.job] = d.sg; else S.su[S.job] = d.su;
       // 고른 묶음이 지금 목표와 동기화 조건이 다르면 (예: 절 묶음 · 목표는 Lv100 BiS) 목표를 그 묶음에서 가장 센 세트로 바꿈
       try { const L = grpState().list || [], t = getSet(bKey()), tk = t ? cxKey(C(t).cx) : '';
@@ -1226,10 +1326,11 @@
     if (d.src != null && d.src !== '') { dlgId = +d.src; dlg(); return; }
     if (d.lec != null) { if (+d.lec) lecDeck(+d.lec); else { S.tab = 'lect'; save(); draw(); } return; }
     if (d.a === 'x') { dlgId = 0; dlg(); return; }
-    if (d.a === 'det') { S.det = S.det ? 0 : 1; save(); draw(); return; }
     if (d.a === 'read') { const n = +d.n, i = S.read.indexOf(n); if (i >= 0) S.read.splice(i, 1); else S.read.push(n); save(); draw(); return; }
     if (d.a === 'bisload') { bisLoad(); return; }
     if (!edit()) return;
+    if (d.a === 'tocalc' && d.k) { const b = getSet(d.k); if (b) { S.tab = 'calc'; S.b[S.job] = d.k; replaceMy(clone(b), `「${b.n}」 세트를 내 장비(${mySet().n})에 넣고 목표로 삼았습니다.`); } return; }
+    if (d.try) { tryOn(d.try); return; }
     if (d.a === 'copyb') { const b = getSet(bKey()); if (b) replaceMy(clone(b), 'BiS 세트를 그대로 넣었습니다. 다른 칸만 고쳐 주세요.'); return; }
     if (d.a === 'clear') { replaceMy({ it: {}, f: 0 }, '내 장비를 모두 비웠습니다.'); return; }
     if (d.a === 'mynew' || d.a === 'mydup' || d.a === 'mydel') { myAct(d.a); return; }
@@ -1247,6 +1348,7 @@
     if (d.vsa != null) { S.va[S.job] = t.value; save(); draw(); return; }
     if (d.vsb != null) { S.vb[S.job] = t.value; save(); draw(); return; }
     if (d.jobsel != null) { S.job = t.value; save(); draw(); return; }
+    if (d.tgt != null) { if (getSet(t.value)) { S.b[S.job] = t.value; S.vb[S.job] = t.value; save(); draw(); } return; }
     if (d.race != null) { S.race = +t.value; save(); draw(); return; }
     if (d.cmpadd != null) { if (t.value) cmpToggle(t.value); return; }
     if (!edit()) return;
@@ -1349,13 +1451,6 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .toast .ub{all:unset;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:28px;padding:0 12px;line-height:1;border-radius:999px;background:#ffffff26;color:inherit;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap;flex:none}.jgr .toast .ub:hover{background:#ffffff40}
 .jgr .bd.in{animation:jgrIn .4s cubic-bezier(.2,1,.3,1)}
 @keyframes jgrIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-/* 단계별 */
-.jgr .wz{padding:18px}
-.jgr .steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:16px}
-.jgr .stp{all:unset;display:inline-flex;align-items:center;gap:7px;height:32px;box-sizing:border-box;padding:1px 10px 0 5px;border-radius:999px;font-size:13.5px;font-weight:700;cursor:pointer;line-height:1}
-.jgr .stp.on{background:var(--prib)}.jgr .stp:disabled{opacity:.45}
-.jgr .steps .ln{display:block;width:22px;height:1.5px;background:var(--line)}
-.jgr .stg{padding:2px 0 4px}
 .jgr .rl{margin-bottom:12px}.jgr .rl>.k{display:block;margin-bottom:6px}
 .jgr .jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px}
 .jgr .job{all:unset;display:flex;align-items:center;gap:9px;padding:8px 12px 8px 8px;cursor:pointer;min-width:0;box-sizing:border-box}
@@ -1372,35 +1467,15 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .ir{display:flex;gap:8px;margin-top:10px}
 .jgr .inp{flex:1;min-width:0;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--row);color:var(--ink);padding:0 12px;font:inherit;font-size:13px}
 .jgr .imsg{margin-top:8px;min-height:18px}
-.jgr .sum{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 8px;padding:10px 14px;margin-bottom:12px;border-radius:14px;background:var(--pill)}
-.jgr .sum b{font-size:16px;font-weight:850;margin-right:8px}
-.jgr .slg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
-.jgr .slc{padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
-.jgr .slc .r1 b{font-size:14px;font-weight:800}
 .jgr .tob{font-size:11.5px;color:var(--warn);font-weight:650}
-.jgr .fr{display:flex;align-items:center;gap:10px;margin-top:12px;max-width:520px}
-.jgr .wnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}
-.jgr .vs{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);gap:12px}
-.jgr .vc{padding:14px;min-width:0}.jgr .vc .hrow{flex-wrap:nowrap;margin-bottom:12px}
 .jgr .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.jgr .g2 .k{display:block}
-.jgr .vm{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;gap:8px 12px;padding:12px 10px}
-.jgr .vm>.k:first-child,.jgr .vm .vt{grid-column:1/-1;text-align:center;justify-self:center}
-.jgr .vm b{font-size:16px;font-weight:850;text-align:right;line-height:20px}.jgr .vm .k{line-height:20px}
-.jgr .dcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:8px}
-.jgr .dc{padding:9px 11px;min-width:0}.jgr .dc .r1{margin-bottom:4px}
 .jgr .tds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}
 .jgr .td{padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}.jgr .td.top{box-shadow:inset 0 0 0 1.5px var(--warn)}
 .jgr .td .r1 b.num{font-size:15px;font-weight:850}.jgr .td>.r1.tg{flex-wrap:wrap;row-gap:6px}
-.jgr .course{margin-top:14px;padding:16px 18px}
-.jgr .lrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px;scrollbar-width:thin}
-.jgr .lc{all:unset;display:flex;flex-direction:column;gap:10px;padding:10px 12px;cursor:pointer;min-width:0;box-sizing:border-box}
-.jgr .lc.cur{box-shadow:inset 0 0 0 2px var(--pri)}
-.jgr .lc .nm2{font-size:13px;font-weight:750;white-space:nowrap;word-break:keep-all}
 /* 계산표 */
 .jgr .tbx{padding:16px}
 .jgr .tb{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:12px}
-.jgr .jsel{width:150px;flex:none}
-.jgr .tb>select[data-loadleft]{width:220px;flex:none}
+.jgr .lsel{width:200px;flex:none}
 .jgr .cks{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
 .jgr .ck{all:unset;display:inline-flex;align-items:center;box-sizing:border-box;height:28px;padding:1.5px 11px 0;line-height:1;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--pillt);cursor:pointer;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line);background:var(--row)}
 .jgr .ck.on{background:var(--ink);color:#fff;box-shadow:none}
@@ -1433,22 +1508,14 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .dtr i{position:absolute;top:0;height:8px;border-radius:99px}.jgr .dtr i.p{left:0;background:var(--ok)}.jgr .dtr i.m{right:0;background:var(--warn)}.jgr .dtr i.z{left:0;background:#a9a4bb}
 .jgr .drow{grid-template-columns:62px 92px minmax(0,1fr) 50px}
 .jgr .tl2{display:flex;flex-direction:column;gap:2px;margin-top:8px}
-.jgr .tr2{display:grid;grid-template-columns:22px auto auto minmax(20px,1fr) minmax(52px,auto);gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.jgr .tr2{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);min-width:0}.jgr .tr2>*{flex:none}.jgr .tr2>.bar{flex:1 1 20px;min-width:20px}.jgr .tr2>b.num{min-width:52px}
 .jgr .tr2:first-child{border-top:0}.jgr .tr2 b.num{text-align:right}
-.jgr .lp{list-style:none;margin:8px 0 0;padding:0}
-.jgr .lpb{all:unset;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;box-sizing:border-box;padding:6px 4px;border-radius:10px;cursor:pointer;font-size:13px}
-.jgr .lpb:hover{background:var(--pill)}
-.jgr .dA{display:grid;grid-template-columns:minmax(0,1fr) 340px minmax(0,1fr);gap:12px;margin-top:12px;padding:14px}
-.jgr .dA .col{display:flex;flex-direction:column;gap:8px;min-width:0}
-.jgr .as{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;padding:9px 10px;min-width:0}
-.jgr .ab{display:flex;flex-direction:column;gap:5px;min-width:0}.jgr .ab>.r1,.jgr .ab>.mats{flex-wrap:wrap;row-gap:5px}.jgr .ab b.nm{font-size:13px}
-.jgr .hero{padding:14px;display:flex;flex-direction:column;gap:12px}
 .jgr .g4{display:grid;grid-template-columns:1fr 1fr;gap:8px}.jgr .g4 .in{padding:10px 12px;display:flex;flex-direction:column}
 .jgr .sbw{display:flex;flex-direction:column;gap:7px}
 /* 강의 */
 .jgr .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .jgr .lcard{all:unset;display:flex;flex-direction:column;gap:8px;padding:14px;cursor:pointer;min-width:0;box-sizing:border-box}
-.jgr .lc.in,.jgr .job.in,.jgr .sc.in,.jgr .lcard.in{background:var(--row);border:1px solid var(--line);border-radius:14px}
+.jgr .job.in,.jgr .sc.in,.jgr .lcard.in{background:var(--row);border:1px solid var(--line);border-radius:14px}
 .jgr .lcard b{font-size:15px;word-break:keep-all}.jgr .lcard.done{opacity:.85}
 .jgr .lcard .lgo2{margin-top:auto;font-size:12.5px;font-weight:750;color:var(--pri)}.jgr .lcard:hover{box-shadow:inset 0 0 0 1.5px var(--pri)}
 .jgr .lr{max-width:860px;padding:20px 22px}
@@ -1474,8 +1541,8 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .nx{margin:2px 0 0 32px}
 /* 알약 · 단추 글씨 가운데 맞춤 (CLAUDE.md): 줄 높이 = 높이로 두고 padding-top 으로 조금 내림 · 앞의 line-height:1 을 이기게 선택자를 두 번
    이 화면 글씨(Pretendard 11.5~13.5px 굵게)는 잉크 측정(배율 80 · 90 · 100 · 125%)으로 0.4px(번호 점 0.25px) 이 한글 · 숫자 모두 위아래 차이가 가장 작았음 (1.5px 은 한글이 1.5px 아래로, 0 은 숫자가 1.5px 위로) */
-.jgr .pl.pl,.jgr .tl.tl{line-height:22px;padding-top:.4px;padding-bottom:0}.jgr .dot.dot{line-height:22px;padding-top:.25px;padding-bottom:0}
-.jgr .bt.bt{line-height:30px;padding-top:.4px;padding-bottom:0}.jgr .pb.pb,.jgr .stp.stp{line-height:32px;padding-top:.4px;padding-bottom:0}
+.jgr .pl.pl,.jgr .tl.tl{line-height:22px;padding-top:.4px;padding-bottom:0}.jgr .pl.mp.mp{padding-top:2.4px}.jgr .dot.dot{line-height:22px;padding-top:.25px;padding-bottom:0}
+.jgr .bt.bt{line-height:30px;padding-top:.4px;padding-bottom:0}.jgr .pb.pb{line-height:32px;padding-top:.4px;padding-bottom:0}
 .jgr .seg.seg button{line-height:34px;padding-top:.4px;padding-bottom:0}.jgr .seg.sm.sm button{line-height:26px;padding-top:.4px}
 .jgr .ck.ck,.jgr .toast .ub.ub{line-height:28px;padding-top:.4px;padding-bottom:0}
 /* 세트 묶음 고르기 (BiS · 진행용 · 절 · 파생 던전) · 절 이름 칩 · 동기화 안내 */
@@ -1487,7 +1554,6 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .uchips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
 .jgr .uchips .ck.z:not(.on){opacity:.62;box-shadow:inset 0 0 0 1px var(--line)}
 .jgr .cxn{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;line-height:20px}
-.jgr .stg>.cxn{margin:-4px 0 10px}
 /* 내 장비 벌 줄 · 계단 띠 · 무기 거르개 · 얻는 곳 구성 막대 */
 .jgr .myb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;margin:0 0 12px;min-width:0}
 .jgr .myb .ck .cn{margin-left:5px}
@@ -1508,46 +1574,122 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr .m-tm{background:#2a7fd4}.jgr .m-ta{background:#7db5ea}.jgr .m-cr{background:#16a36a}.jgr .m-rl{background:#6d4fe0}.jgr .m-ul{background:#d63c72}.jgr .m-ex{background:#9a8fc4}.jgr .m-etc{background:#b9b4c8}.jgr .m-ax{background:repeating-linear-gradient(135deg,#8fa3b8 0 3px,#c3cfdb 3px 6px)}
 .jgr .ml{overflow:hidden;text-overflow:ellipsis}
 .jgr .sc .r3 .rv .k{font-size:11px}
-/* 칸별 나란히 보기 */
-.jgr .dfh,.jgr .drw{display:grid;grid-template-columns:118px minmax(0,1fr) minmax(0,1fr) minmax(150px,.8fr);gap:10px;align-items:center}
-.jgr .dfh{margin:10px 0 6px;padding:0 12px}.jgr .dfh .k{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.jgr .dft{display:flex;flex-direction:column;gap:6px}
-.jgr .drw{padding:9px 12px}.jgr .drw.same{opacity:.62}.jgr .drw.mo{box-shadow:inset 0 0 0 1.5px #e3b84f}
-.jgr .dsl{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.jgr .dsl b{font-size:13.5px;font-weight:800}
-.jgr .dce{display:flex;flex-direction:column;gap:5px;min-width:0}.jgr .dce .nm{font-size:12.5px;font-weight:650}
-.jgr .ddf{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;font-size:12px;min-width:0}.jgr .ddf .sep{font-style:normal;color:var(--sub)}
 .jgr .pl.mq{background:none;color:var(--sub);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
 .jgr .pl.mx{background:var(--row);box-shadow:inset 0 0 0 1.5px currentColor}
 /* 업그레이드 길 */
 .jgr .upg{display:flex;flex-direction:column;margin-top:10px;padding:4px 12px}
 .jgr .upr{display:grid;grid-template-columns:22px 74px minmax(0,150px) minmax(30px,1fr) 64px 70px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}
 .jgr .upr:first-child{border-top:0}.jgr .upr b.num,.jgr .upr .num.sm{text-align:right}
-/* 좁은 화면 A | B 작은 표 */
-.jgr .vsm{display:none}
-.jgr .vsr{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.jgr .vtb td,.jgr .vtb th{padding:5px 6px}.jgr .vtb tr+tr td{border-top:1px solid var(--line)}
 /* 계산표 비교 칩 · 이름 */
 .jgr .csel{width:auto;max-width:240px;height:28px;border-radius:999px;font-size:12.5px}
 .jgr .cfull{align-self:center}
 .jgr .ck.myc:not(.on){box-shadow:inset 0 0 0 1.5px var(--sea)}
 .jgr .gt .cc .il{font-size:11px;color:var(--sub);font-weight:700;margin-right:2px}
-@media (max-width:1180px){.jgr .main{grid-template-columns:minmax(0,1fr)}.jgr .dA{grid-template-columns:minmax(0,1fr)}.jgr .dA .hero{order:-1}}
+/* ===== 새 구조: 탭 사이 간격 · 직업 아이콘 줄 ===== */
+.jgr .bd>*+*{margin-top:12px}
+.jgr .jbw{padding:10px 14px}
+.jgr .jbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-width:0}
+.jgr .jgp{display:flex;align-items:center;gap:6px;flex:none}
+.jgr .jgp>.k{font-size:11px}
+.jgr .jrow{display:flex;gap:4px}
+.jgr .jb{all:unset;position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:38px;height:38px;border-radius:50%;cursor:pointer;background:var(--row);box-shadow:inset 0 0 0 1px var(--line);flex:none}
+.jgr .jb img{width:30px;height:30px;display:block}
+.jgr .jb:hover{box-shadow:inset 0 0 0 1.5px #cfc6f0}
+.jgr .jb.on{background:var(--prib);box-shadow:0 0 0 2.5px var(--pri)}
+.jgr .jb.z img{opacity:.35;filter:grayscale(1)}
+.jgr .jb .jc{position:absolute;top:-5px;right:-6px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:18px;height:18px;line-height:18px;padding:.4px 4px 0;border-radius:999px;background:var(--ink);color:#fff;font-size:10px;font-weight:800;font-style:normal;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--row)}
+.jgr .jb.on .jc{background:var(--pri)}
+.jgr .jnm{display:inline-flex;flex-direction:column;align-items:flex-end;margin-left:auto;line-height:18px}.jgr .jnm b{font-size:15px;font-weight:850}
+/* BiS: 콘텐츠 고르기 */
+.jgr .ugs{display:flex;flex-direction:column;gap:10px;margin:12px 0 14px}
+.jgr .ugp{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:start}
+.jgr .ugp>.k{padding-top:11px}
+.jgr .ugr{display:grid;grid-template-columns:repeat(auto-fill,minmax(204px,1fr));gap:8px}
+.jgr .g-var .ugr{grid-template-columns:repeat(auto-fill,minmax(262px,1fr))}
+.jgr .ub2{all:unset;display:flex;flex-direction:column;gap:2px;padding:9px 12px 10px;border-radius:14px;background:var(--row);border:1px solid var(--line);cursor:pointer;min-width:0;box-sizing:border-box}
+.jgr .ub2 b{font-size:13.5px;font-weight:800;line-height:20px}
+.jgr .ub2 .pl{align-self:flex-start;margin-top:5px}
+.jgr .ub2:hover{border-color:#cfc6f0}
+.jgr .ub2.on{border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri);background:var(--prib)}
+.jgr .ub2.t-ult b::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-dh);margin-right:6px;vertical-align:1px}
+.jgr .jbw2{padding-top:12px;border-top:1px solid var(--line)}
+.jgr .bdet>.hrow{margin-bottom:10px;flex-wrap:nowrap}.jgr .bdet>.hrow .h3{min-width:0;flex:0 1 auto}
+/* 장비창 틀 (왼쪽 무기 · 머리 · 몸통 · 손 · 다리 · 발 / 가운데 능력치 / 오른쪽 방패 · 귀걸이 · 목걸이 · 팔찌 · 반지 둘) */
+.jgr .arm{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,340px) minmax(0,1fr);gap:10px;align-items:start}
+.jgr .acol{display:grid;grid-auto-rows:minmax(0,1fr);gap:8px;min-width:0}
+.jgr .asl{display:flex;flex-direction:column;gap:7px;padding:9px 10px;min-width:0}
+.jgr .ah{display:flex;align-items:center;gap:9px;min-width:0}
+.jgr .at{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.jgr .at>.k{line-height:16px}.jgr .at b.nm{font-size:13px;font-weight:750;line-height:18px}
+.jgr .ab2{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.jgr .asl .tob{line-height:16px}
+.jgr .rt .ah{flex-direction:row-reverse;text-align:right}.jgr .rt .at{align-items:flex-end}.jgr .rt .ab2,.jgr .rt>.mats{justify-content:flex-end}.jgr .rt .tob{text-align:right}
+.jgr .asl.none{opacity:.62;border-style:dashed;background:transparent}
+.jgr .ahero{padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0;background:linear-gradient(180deg,var(--row) 30%,var(--prib))}
+.jgr .ahero .g4 .in{padding:9px 11px;display:flex;flex-direction:column;min-width:0}
+.jgr .ms2{gap:4px 8px}.jgr .ms2 b{margin-right:6px}
+.jgr .fr2{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center}
+.jgr .tgs{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.jgr .tgs b{font-size:17px;font-weight:850;margin-right:4px}
+.jgr .ahero .tdt{margin:0}.jgr .ahero p.waste{margin:0}
+.jgr .tdo{margin-top:12px;padding:12px 14px}
+.jgr .tdg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:4px 28px}
+.jgr .tbx>.tb{margin-top:2px}
+/* 비교: 고르기 · 결론 띠 · 줄다리기 · 거울 장비창 */
+.jgr .cpk{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:12px 0 10px}
+.jgr .cpa{display:flex;align-items:center;gap:8px;min-width:0}.jgr .cpa .isel{flex:1}
+.jgr .vd{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;padding:14px 18px;border-radius:16px;background:var(--ink);color:#fff;margin-top:6px}
+.jgr .vd .vl{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;min-width:0;word-break:keep-all}.jgr .vd .vk{font-weight:700;white-space:nowrap}
+.jgr .vd .vbig{font-size:30px;line-height:34px;font-weight:900;letter-spacing:-.5px;white-space:nowrap}
+.jgr .vd .vbig.up{color:#7ee2a8}.jgr .vd .vbig.dn{color:#ffab8a}.jgr .vd .mut{color:#c9c5e8}
+.jgr .vd .vr{display:flex;gap:6px;flex-wrap:wrap}
+.jgr .vg{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:22px;margin-top:14px;align-items:start}
+.jgr .vnum{display:flex;flex-direction:column}.jgr .vn{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid var(--line);font-size:13px}.jgr .vn:last-child{border-bottom:0}
+.jgr .tug{display:flex;flex-direction:column;gap:7px}
+.jgr .tgh,.jgr .tgr{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr) 60px;gap:0 2px;align-items:center;font-size:12.5px}
+.jgr .tgh .r,.jgr .tgr b{text-align:right}.jgr .tgh>span:nth-child(2){text-align:left}
+.jgr .tl3,.jgr .tr3{display:flex;height:10px;background:#eceaf3;overflow:hidden}.jgr .tl3{justify-content:flex-end;border-radius:99px 0 0 99px}.jgr .tr3{border-radius:0 99px 99px 0;box-shadow:inset 1px 0 0 var(--sub)}
+.jgr .tug i{display:block;height:100%}.jgr .tug i.p{background:var(--ok)}.jgr .tug i.m{background:var(--warn)}.jgr .tug i.z{background:#a9a4bb}
+.jgr .mrh,.jgr .mrw{display:grid;grid-template-columns:minmax(0,1fr) 136px minmax(0,1fr);gap:8px;align-items:stretch}
+.jgr .mrh{margin:12px 0 6px;padding:0 4px}.jgr .mrh .k{display:flex;align-items:center;gap:6px;min-width:0}.jgr .mrh .c{justify-content:center}.jgr .mrh .r{justify-content:flex-end}
+.jgr .mir{display:flex;flex-direction:column;gap:6px}
+.jgr .mc2{display:flex;align-items:center;gap:9px;padding:8px 10px;min-width:0}
+.jgr .mc2.b{flex-direction:row-reverse;text-align:right}.jgr .mc2.b .mats{justify-content:flex-end}
+.jgr .mt2{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.jgr .mt2 .nm{font-size:12.5px;font-weight:700;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:keep-all}
+.jgr .spn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;min-width:0}.jgr .spn>b.nw{font-size:13px;font-weight:800}.jgr .spn .sg{font-size:14px;font-weight:850}
+.jgr .mrw.s-s{opacity:.55}.jgr .mrw.s-d .mc2.b{box-shadow:inset 0 0 0 1.5px var(--warn)}.jgr .mrw.s-m .mc2.b{box-shadow:inset 0 0 0 1.5px #e3b84f}
+/* 강의: 반 지도 · 반 묶음 */
+.jgr .lmap{display:flex;align-items:center;gap:8px;margin:2px 0 4px;flex-wrap:wrap}
+.jgr .lstep{all:unset;display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;flex:1 1 230px;min-width:0;box-sizing:border-box}
+.jgr .lstep:hover{border-color:#cfc6f0}.jgr .lstep .le{font-size:20px;line-height:1}
+.jgr .lt2{display:flex;flex-direction:column;min-width:0;flex:1}.jgr .lt2 b{font-size:14px}
+.jgr .lpg{display:block;width:56px;height:6px;border-radius:99px;background:#eceaf3;overflow:hidden;flex:none}.jgr .lpg i{display:block;height:100%;border-radius:99px;background:var(--ok)}
+.jgr .la{font-style:normal;color:var(--sub);font-weight:800}
+.jgr .lvs{padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--th);margin-top:12px}
+.jgr .lvs.lv-ok{background:linear-gradient(180deg,var(--okb),var(--th) 140px)}.jgr .lvs.lv-sea{background:linear-gradient(180deg,var(--seab),var(--th) 140px)}.jgr .lvs.lv-gold{background:linear-gradient(180deg,var(--goldb),var(--th) 140px)}
+.jgr .lvh .h3{font-size:16px}.jgr .lvd{margin:4px 0 12px;line-height:20px;word-break:keep-all}
+@media (max-width:1180px){.jgr .main{grid-template-columns:minmax(0,1fr)}
+.jgr .arm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.jgr .arm>.ahero{grid-column:1/-1;order:-1}.jgr .vg{grid-template-columns:minmax(0,1fr)}}
 /* 표가 칸보다 넓을 때(비교 세트가 많을 때) 스크립트가 붙이는 단계: tight = 칸 좁히기, cards = 줄마다 카드 */
 .jgr .main.tight .gt .mats{flex-wrap:wrap;row-gap:4px;max-width:164px}.jgr .main.tight .gt .msel{max-width:80px;padding:1px 7px 0;font-size:11px}.jgr .main.tight .gt .itc{min-width:240px}
 .jgr .main.tight .gt .cch,.jgr .main.tight .gt .cc{max-width:160px}.jgr .main.tight .gt .cc .nm,.jgr .main.tight .gt .cc .mut,.jgr .main.tight .gt .cch .nm{max-width:146px}.jgr .main.tight .gt th,.jgr .main.tight .gt td{padding:7px 6px}
 ${TCARD('.jgr .main.cards')}
 @media (max-width:860px){
-.jgr .vs{grid-template-columns:1fr}.jgr .vm{grid-template-columns:repeat(4,auto);justify-content:start}.jgr .vm b{font-size:14px;text-align:left}
 ${TCARD('.jgr')}
-.jgr .jsel,.jgr .rsel,.jgr .tb>select[data-loadleft]{width:100%}
+.jgr .rsel,.jgr .lsel{width:100%}
 }
-@media (max-width:560px){.jgr .wz,.jgr .tbx{padding:12px}.jgr .pad{padding:14px}.jgr .jobs{grid-template-columns:repeat(2,minmax(0,1fr))}.jgr .job{padding:7px 8px 7px 7px;gap:7px}.jgr .job .k{display:none}
-.jgr .steps .ln{display:none}.jgr .steps{gap:4px}.jgr .stp{font-size:12.5px}.jgr .ir{flex-direction:column}.jgr .ir .pb{align-self:flex-start}
-.jgr .scs,.jgr .slg,.jgr .tds,.jgr .lgrid{grid-template-columns:1fr}.jgr .dcs{grid-template-columns:minmax(0,1fr)}.jgr .sc .r1{flex-wrap:wrap;row-gap:6px}.jgr .sc .r1 b{flex:1 0 100%;font-size:13.5px}.jgr .g2{gap:10px}.jgr .big{font-size:19px}
+@media (max-width:720px){.jgr .arm{grid-template-columns:minmax(0,1fr)}.jgr .rt .ah{flex-direction:row;text-align:left}.jgr .rt .at{align-items:flex-start}.jgr .rt .ab2,.jgr .rt>.mats{justify-content:flex-start}.jgr .rt .tob{text-align:left}
+.jgr .cpk{grid-template-columns:minmax(0,1fr)}.jgr .cpk>.bt{justify-self:start}
+.jgr .mrh{display:none}.jgr .mrw{grid-template-columns:minmax(0,1fr);gap:4px}.jgr .mrw+.mrw{margin-top:6px}.jgr .mrw .spn{grid-column:1/-1;grid-row:1;flex-direction:row;justify-content:flex-start;gap:6px;padding:2px 2px 0}
+.jgr .mc2.b{flex-direction:row;text-align:left}.jgr .mc2.b .mats{justify-content:flex-start}.jgr .mc2{padding:7px 8px;gap:7px;align-items:center}
+.jgr .mc2.a::before{content:'A';font-size:11px;font-weight:800;color:var(--sub);flex:none}.jgr .mc2.b::before{content:'B';font-size:11px;font-weight:800;color:var(--pri);flex:none}
+.jgr .jnm{margin-left:0;align-items:flex-start;flex-basis:100%}.jgr .ugp{grid-template-columns:minmax(0,1fr);gap:4px}.jgr .ugp>.k{padding-top:0}
+.jgr .lsel{width:100%}.jgr .tgh,.jgr .tgr{grid-template-columns:58px minmax(0,1fr) minmax(0,1fr) 50px}
+.jgr .arm .asl.none{display:none}.jgr .bdet>.hrow{flex-wrap:wrap}.jgr .bdet>.hrow .h3{flex:1 1 100%}
+.jgr .ugr,.jgr .g-var .ugr{grid-template-columns:minmax(0,1fr)}.jgr .ub2{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:7px 10px 8px}.jgr .ub2 b{grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jgr .ub2 .pl{grid-column:2;grid-row:1/3;margin-top:0;align-self:center}.jgr .ub2>.mut{grid-column:1}}
+@media (max-width:560px){.jgr .tbx{padding:12px}.jgr .pad{padding:14px}.jgr .jobs{grid-template-columns:repeat(2,minmax(0,1fr))}.jgr .job{padding:7px 8px 7px 7px;gap:7px}.jgr .job .k{display:none}
+.jgr .ir{flex-direction:column}.jgr .ir .pb{align-self:flex-start}
+.jgr .scs,.jgr .tds,.jgr .lgrid{grid-template-columns:1fr}.jgr .sc .r1{flex-wrap:wrap;row-gap:6px}.jgr .sc .r1 b{flex:1 0 100%;font-size:13.5px}.jgr .g2{gap:10px}.jgr .big{font-size:19px}
 .jgr .lr{padding:16px}.jgr .drow{grid-template-columns:56px 84px minmax(0,1fr) 46px;gap:6px}
-.jgr .vs{display:none}.jgr .vsm{display:block}.jgr .vsr .isel{flex:1}
-.jgr .dfh{display:none}.jgr .drw{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.jgr .drw .dsl{grid-column:1/-1;flex-direction:row;align-items:center}.jgr .drw .ddf{grid-column:1/-1}
-.jgr .dce:nth-of-type(2)::before{content:'A';font-size:11px;font-weight:800;color:var(--sub)}.jgr .dce:nth-of-type(3)::before{content:'B';font-size:11px;font-weight:800;color:var(--pri)}
 .jgr .upr{grid-template-columns:22px auto minmax(30px,1fr) 58px;gap:6px}.jgr .upr .nm,.jgr .upr .num.sm{display:none}
 .jgr .nmw{flex:1 1 100%}}
 @media (prefers-color-scheme:dark){

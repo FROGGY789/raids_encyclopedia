@@ -1,20 +1,21 @@
 /* job.js — 직업 > 🎓 직업 가이드 (시안 A 딜사이클 타임라인 + 시안 C 원그래프·스킬 카드)
- *   JamJob.mount(el) / JamJob.unmount() — gear.js 의 「직업 가이드」 탭 안에서 처음 누를 때만 받음
+ *   JamJob.mount(el, { job, onJob }) / JamJob.unmount() — gear.js 의 「직업 가이드」 탭 안에서 처음 누를 때만 받음
+ *     job = 장비 탭에서 고른 직업(있으면 그 직업으로 엶) · onJob(직업) = 가이드에서 직업을 바꾸면 장비 탭에도 알려 줌 (BiS · 계산표 · 비교가 같은 직업)
  *   데이터: data/job/skills.json (한섭 게임 데이터 · tools/job-build.py) · data/job/guide.json (직업 이해 · 딜사이클 글)
  *   고른 직업 · 탭은 이 브라우저에만 기억 (읽기 전용 화면이라 계정 저장 없음)
  */
 (function () {
   'use strict';
-  const V = '20270108a';
+  const V = '20270122a';
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const JOBS = [
     ['t', '방어', [['PLD', '나이트'], ['WAR', '전사'], ['DRK', '암흑기사'], ['GNB', '건브레이커']]],
-    ['h', '회복', [['WHM', '백마도사'], ['SCH', '학자'], ['AST', '점성술사'], ['SGE', '현자']]],
     ['m', '근거리', [['MNK', '몽크'], ['DRG', '용기사'], ['NIN', '닌자'], ['SAM', '사무라이'], ['RPR', '리퍼'], ['VPR', '바이퍼']]],
     ['r', '원거리', [['BRD', '음유시인'], ['MCH', '기공사'], ['DNC', '무도가']]],
-    ['c', '마법', [['BLM', '흑마도사'], ['SMN', '소환사'], ['RDM', '적마도사'], ['PCT', '픽토맨서']]]
-  ];
+    ['c', '마법', [['BLM', '흑마도사'], ['SMN', '소환사'], ['RDM', '적마도사'], ['PCT', '픽토맨서']]],
+    ['h', '회복', [['WHM', '백마도사'], ['SCH', '학자'], ['AST', '점성술사'], ['SGE', '현자']]]
+  ]; // 아이콘 순서: 방어 → 근거리 → 원거리 → 마법 → 회복
   const JN = {}; const JR = {}; JOBS.forEach(([r, , L]) => L.forEach(([a, n]) => { JN[a] = n; JR[a] = r; }));
   const TABS = [['about', '직업 이해'], ['cycle', '딜사이클'], ['skill', '스킬 설명'], ['miss', '자주 하는 실수']];
   const LVS = ['100', '90', '80', '70', '60', '50'];
@@ -23,7 +24,7 @@
   const starN = (g, k) => { const v = g.stars[k] || 0; return k === 'easy' ? (v ? 6 - v : 0) : v; };
   const RING = ['#5b6cf0', '#9a6bf0', '#2fae7a', '#e3a21a', '#e0607e', '#2a9fd4', '#8a8698'];
   const LS = 'jamkeon.job';
-  let host = null, root = null, SK = null, GD = null, dP = null, S = { j: 'WHM', tab: 'about', lv: '100', sl: '전체', open: {} };
+  let host = null, root = null, SK = null, GD = null, dP = null, onJob = null, S = { j: 'WHM', tab: 'about', lv: '100', sl: '전체', open: {} };
   try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || '{}'), { open: {} }); } catch (e) {}
   if (!JN[S.j]) S.j = 'WHM';
   const keep = () => { try { localStorage.setItem(LS, JSON.stringify({ j: S.j, tab: S.tab, lv: S.lv, sl: S.sl })); } catch (e) {} };
@@ -139,7 +140,7 @@
   }
   function onClick(e) {
     const b = e.target.closest('button'); if (!b || !root || !root.contains(b)) return;
-    if (b.dataset.jj) { S.j = b.dataset.jj; S.open = {}; keep(); draw(); return; }
+    if (b.dataset.jj) { S.j = b.dataset.jj; S.open = {}; keep(); draw(); if (onJob) try { onJob(S.j); } catch (er) {} return; }
     if (b.dataset.jt) { S.tab = b.dataset.jt; keep(); draw(); return; }
     if (b.dataset.jl) { S.lv = b.dataset.jl; keep(); draw(); return; }
     if (b.dataset.js) { S.sl = b.dataset.js; keep(); draw(); return; }
@@ -148,7 +149,9 @@
       S.open[id] = op; w.classList.toggle('op', op); b.setAttribute('aria-expanded', op);
     }
   }
-  function mount(el) {
+  function mount(el, o) {
+    o = o || {}; onJob = typeof o.onJob === 'function' ? o.onJob : null;
+    if (o.job && JN[o.job] && o.job !== S.j) { S.j = o.job; S.open = {}; keep(); }
     // 직업 페이지(.jgr)의 같은 이름 class 와 섞이지 않게 그림자 영역 안에 그림
     host = el; host.innerHTML = '<div class="jjb-host"></div>';
     const sh = host.firstChild.attachShadow({ mode: 'open' });
@@ -156,7 +159,7 @@
     root = sh.lastChild; root.addEventListener('click', onClick);
     draw(); data().then(draw);
   }
-  function unmount() { if (root) root.removeEventListener('click', onClick); if (host) host.innerHTML = ''; host = root = null; }
+  function unmount() { if (root) root.removeEventListener('click', onClick); if (host) host.innerHTML = ''; host = root = onJob = null; }
 
   const P = 'height:22px;line-height:22px;padding:1.5px 10px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;white-space:nowrap;font-size:12px;font-weight:750';
   const CSS = `
