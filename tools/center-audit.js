@@ -7,7 +7,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf(k); return i >= 0 ? argv.splice(i, 2)[1] : null; };
-const PX = +(opt('--px') || 1.5), OUT = opt('--out'), BASE = 'http://127.0.0.1:8765/';
+const PX = +(opt('--px') || 1.5), OUT = opt('--out'), ZOOM = +(opt('--zoom') || 0), BASE = 'http://127.0.0.1:8765/'; // --zoom 0.8 = 브라우저 배율 80% (화면 점 1개 = 1.25px 이라 그만큼 오차)
 const WANT = argv.length ? argv : ['hub', 'notes', 'market', 'gath', 'tmap', 'auth'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
@@ -65,7 +65,7 @@ const MEASURE = async ([b64, boxes, dpr]) => {
 
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 2 });
+  const ctx = await b.newContext(ZOOM ? { viewport: { width: Math.round(1300 / ZOOM), height: Math.round(900 / ZOOM) }, deviceScaleFactor: ZOOM } : { viewport: { width: 1300, height: 900 }, deviceScaleFactor: 2 });
   await ctx.route(u => /workers\.dev/.test(u.hostname), r => r.abort());
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => { try { window.JAM_AUTH_URL = ''; sessionStorage.setItem('jamkeon.guest', '1'); sessionStorage.setItem('j7', '1'); localStorage.setItem('jamkeon.guest', '1'); document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.jgate{display:none!important}'; document.head.appendChild(s); }); localStorage.setItem('jamkeon.motion', 'off'); localStorage.setItem('jamkeon.mkt.tourSeen', '1'); } catch (e) {} });
