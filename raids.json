@@ -300,6 +300,42 @@
   "img": "assets/raids/shbhad.webp"
  },
  {
+  "id": "shbrub",
+  "kind": "ex",
+  "code": "EX",
+  "name": "극 루비 웨폰",
+  "en": "Cinder Drift (Extreme)",
+  "exp": "shb",
+  "ph": "극 루비 웨폰 사진",
+  "n": 2,
+  "no": "171",
+  "img": "assets/raids/shbrub.webp"
+ },
+ {
+  "id": "shbvar",
+  "kind": "ex",
+  "code": "EX",
+  "name": "극 보즈야 추억전",
+  "en": "Memoria Misera (Extreme)",
+  "exp": "shb",
+  "ph": "극 보즈야 추억전 사진",
+  "n": 2,
+  "no": "172",
+  "img": "assets/raids/shbvar.webp"
+ },
+ {
+  "id": "shbwol",
+  "kind": "ex",
+  "code": "EX",
+  "name": "극 빛의 전사",
+  "en": "The Seat of Sacrifice (Extreme)",
+  "exp": "shb",
+  "ph": "극 빛의 전사 사진",
+  "n": 2,
+  "no": "173",
+  "img": "assets/raids/shbwol.webp"
+ },
+ {
   "id": "ucb",
   "kind": "ult",
   "no": "23",
