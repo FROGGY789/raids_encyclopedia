@@ -1268,7 +1268,7 @@
     const vv = c => (c.v && c.v.get && (c.v.get(id) || c.v.get(String(id)))) || null, out = [];
     (dc.CL || []).filter(c => (c.tg.has(id) || (c.v && c.v.has && c.v.has(id))) && c.t < cut && !MAUTO.test(String(c.n || '').trim())).forEach(c => {
       const v = vv(c); if (v ? v.v !== 'miss' : !(c.tg.size <= 2 && !FORCED.test(c.n) && !tankOnly(c))) return;
-      out.push({ k: 'hit', t: c.t, n: c.n, g: c.g, amt: ((c.ev || []).find(h => h.tid === id) || {}).amt || 0, with: c.tg.size, why: (v && v.why) || '', nk: (v && v.k) || '', chk: (v && v.chk) || '' });
+      out.push({ k: 'hit', sure: v ? 1 : 0, t: c.t, n: c.n, g: c.g, amt: ((c.ev || []).find(h => h.tid === id) || {}).amt || 0, with: c.tg.size, why: (v && v.why) || '', nk: (v && v.k) || '', chk: (v && v.chk) || '' });
     });
     (dc.spl || []).forEach(q => { if (q.t >= cut) return; if (q.ex.includes(id)) out.push({ k: 'spl', t: q.t, n: q.n, car: q.carN }); else if (q.car.includes(id)) out.push({ k: 'carry', t: q.t, n: q.n, ex: q.exN }); });
     // 받는 피해 증가: 정석(공략대로 맞아서 붙은 것 · a.std)이거나 실수 피격과 같은 사건(a.dup)이면 따로 안 셈
@@ -2082,7 +2082,7 @@
     const dc = S.dc && !S.dc.err ? S.dc : null, ev = [], cut = S.wipeT != null ? S.wipeT : Infinity;
     const push = (pts, t, n, lab, why, k) => ev.push({ pts, t, n, lab, why: why || '', k: k || '' });
     if (A.mech) A.mech.forEach(m => {
-      if (m.k === 'hit') push(-15, m.t, m.n, '실수 피격', m.why || '피할 수 있던 공격에 맞음', 'hit');
+      if (m.k === 'hit') { push(-15, m.t, m.n, '실수 피격', m.why || '피할 수 있던 공격에 맞음', 'hit'); if (!m.sure) ev[ev.length - 1].guess = 1; } // guess: 기술 성격표에 없어 「혼자 맞음」으로 추정한 것
       else if (m.k === 'spl') { if (m.vmiss) push(-15, m.t, m.n, '실수 피격', m.why || `대상자(${(m.car || []).join('·')}) 곁에 있다가 같이 맞음`, 'hit');
         else push(0, m.t, m.n, '대상자 쪽 실수', `대상자(${(m.car || []).join('·')})의 장판에 휘말림 — 대상자가 무리에서 빠져야 하는 기믹이라 감점 없음`, 'blame'); }
       else if (m.k === 'carry') { // 내게 찍힌 공격에 다른 사람이 휘말림: 기술 성격표가 그 사람들을 「각자 실수」로 봤으면 그쪽 몫
@@ -2108,7 +2108,7 @@
     (A.tail || []).forEach(d => push(0, d.t, d.by, '전멸 뒤 사망', '전멸이 시작된 뒤 쓰러져 점수에 반영하지 않음', 'tail'));
     // 같은 순간 같은 공격의 감점 없는 항목은 하나만
     const seen = new Set(), out = ev.filter(e => { if (e.pts) return true; const k = e.lab + '|' + e.n + '|' + Math.round((e.t || 0) / 1500); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => (a.t || 0) - (b.t || 0));
-    return { v: Math.max(0, 100 + out.reduce((a, e) => a + e.pts, 0)), ev: out, n: out.filter(e => e.pts < 0).length };
+    return { v: Math.max(0, 100 + out.reduce((a, e) => a + e.pts, 0)), ev: out, n: out.filter(e => e.pts < 0).length, ns: out.filter(e => e.pts < 0 && !e.guess).length };
   }
   /* 점수 = 실행 60% + 기믹 40% · 진도(보스 남은 HP)는 파티 공동이라 따로 보여 주기만
    *  실행(역할별 비중 · 없는 항목은 빼고 비중 다시 맞춤): 탱커 GCD 적용 35 · 재사용 기술 25 · 탱버 생존기 25 · 딜사이클 15
@@ -2223,7 +2223,7 @@
         const tb = dc ? dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === p.name)) : [], tbOk = tb.filter(b => b.tankMit.some(x => x.who === p.name && x.on.length)).length;
         let tu = null; try { if (window.JamTutor && window.JamTutor.brief && dc) { S.target = p.id; S.P = P; S.A = A; S.SC = sc; tu = window.JamTutor.brief(S, tuApi); } } catch (e) { console.warn('[digest] tutor', p.name, e && e.message); }
         players.push({ tu, name: p.name, job: jobKo(p.job), jc: p.job, role: roleOf(p.job), score: sc.total, grade: sc.grade, parts: (sc.parts || []).map(x => ({ k: x.k, v: x.v })), up: A.abc.up, deaths: A.deaths.length, tail: A.tail.length,
-          ex: sc.ex, mc: sc.mc, mist: A.mist, dps: d ? d.total / (S.dur / 1000) : null, mv, syn: mine.length, synOk: mine.filter(v => v <= 4000).length, synLead: mine.filter(v => v === 0).length, synMiss: miss, tb: tb.length, tbOk, rz: (() => { const rp = o.replay && (o.replay.players || []).find(q => String(q.id) === String(PK(p.id))); return rp ? (rp.casts || []).filter(c => /^(레이즈|부활|소생술|버레이즈|어센드|에게이로|raise|resurrection|ascend|egeiro|verraise)$/i.test(String(c[2] || '').trim())).length : 0; })() });
+          ex: sc.ex, mc: sc.mc, mist: A.mist, mistS: A.mc ? A.mc.ns : null, dps: d ? d.total / (S.dur / 1000) : null, mv, syn: mine.length, synOk: mine.filter(v => v <= 4000).length, synLead: mine.filter(v => v === 0).length, synMiss: miss, tb: tb.length, tbOk, rz: (() => { const rp = o.replay && (o.replay.players || []).find(q => String(q.id) === String(PK(p.id))); return rp ? (rp.casts || []).filter(c => /^(레이즈|부활|소생술|버레이즈|어센드|에게이로|raise|resurrection|ascend|egeiro|verraise)$/i.test(String(c[2] || '').trim())).length : 0; })() });
       } catch (e) {}
     }
     // ACT 기록은 효과를 누가 걸었는지 없음 → 효과가 시작된 때 같은 이름의 기술을 쓴 사람을 시전자로 봄
