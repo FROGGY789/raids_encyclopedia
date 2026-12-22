@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  const V = '20270105o';
+  const V = '20270108a';
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const JOBS = [
@@ -66,7 +66,7 @@
       `<button type="button" class="jb r-${r}${S.j === a ? ' on' : ''}" data-jj="${a}" aria-pressed="${S.j === a}" aria-label="${n}" title="${n}"><img src="./assets/jobs/r/${a}.png" alt="" width="34" height="34"></button>`).join('')}</div></div>`).join('')}</div>`;
   }
   function hero(g, M) {
-    const st = g && g.stars ? STAR.map(([k, t]) => `<span class="pill s-${k}">${t} ${'★'.repeat(g.stars[k] || 0)}<i>${'★'.repeat(3 - (g.stars[k] || 0))}</i></span>`).join('') : '';
+    const st = g && g.stars ? STAR.map(([k, t]) => `<span class="pill s-${k}">${t} ${'★'.repeat(g.stars[k] || 0)}<i>${'★'.repeat(Math.max(0, 5 - (g.stars[k] || 0)))}</i></span>`).join('') : '';
     return `<section class="card hero"><div class="hl">${ringHtml(ringData(g, M))}</div>
       <div class="hr"><div class="ht"><img src="./assets/jobs/r/${S.j}.png" alt="" width="44" height="44"><h2 class="nw">${JN[S.j]}</h2><span class="pill rl r-${JR[S.j]}">${JOBS.find(x => x[0] === JR[S.j])[1]}</span></div>
       <p class="one">${g ? tipify(g.one || '', M) : '직업 설명을 준비하고 있어요. 아래 스킬 설명은 지금 볼 수 있어요.'}</p><div class="st">${st}</div></div></section>`;
@@ -75,13 +75,27 @@
 
   function aboutV(g, M) {
     if (!g) return `<section class="card pad"><p class="mut">이 직업의 설명은 곧 채워집니다.</p></section>`;
+    const steps = (g.loop && g.loop.steps) || [];
     const ga = (g.gauge || []).map(x => `<div class="gc"><h4 class="nw">${esc(x.n)}</h4><p>${tipify(x.d, M)}</p></div>`).join('');
-    return `<section class="card pad"><h3>이 직업은</h3>${(g.about || []).map(p => `<p class="pp">${tipify(p, M)}</p>`).join('')}</section>
-      ${ga ? `<section class="card pad"><h3>게이지 · 자원</h3><div class="gg">${ga}</div></section>` : ''}`;
+    const sk = (g.skills || []).map(x => { const a = M[x.n]; return `<div class="kc">${icon(a, 'ic')}<div><b class="nw">${esc(x.n)}</b><p>${tipify(x.why || '', M)}</p>${x.when ? `<span class="wh">🕒 ${tipify(x.when, M)}</span>` : ''}</div></div>`; }).join('');
+    return `<div class="sum1">
+      ${steps.length ? `<section class="card pad wide"><h3>🔁 기본 반복 · 이것만 해도 기본은 해요</h3><ol class="stp">${steps.map(x => `<li><span>${tipify(String(x).replace(/^\s*\d+\s*단계\s*[:：]\s*/, '').replace(/^\s*\d+[.)]\s*/, ''), M)}</span></li>`).join('')}</ol></section>` : ''}
+      <section class="card pad"><h3>🧭 이 직업은</h3>${(g.about || []).map(p => `<p class="pp">${tipify(p, M)}</p>`).join('')}</section>
+      ${g.two_min ? `<section class="card pad"><h3>⏱️ 2분마다</h3><p class="pp">${tipify(g.two_min, M)}</p></section>` : ''}
+      ${ga ? `<section class="card pad wide"><h3>📊 게이지 · 자원</h3><div class="gg">${ga}</div></section>` : ''}
+      ${sk ? `<section class="card pad wide"><h3>🎯 꼭 알아야 할 기술 <small class="mut">${(g.skills || []).length}개 · 무엇 · 언제</small></h3><div class="kg">${sk}</div></section>` : ''}
+      ${(g.mistakes || []).length ? `<section class="card pad wide"><h3>⚠️ 흔한 실수</h3><ul class="ms">${g.mistakes.slice(0, 3).map(x => `<li>${tipify(x, M)}</li>`).join('')}</ul>${g.mistakes.length > 3 ? '<p class="mut sm">나머지는 「자주 하는 실수」 탭에 있어요.</p>' : ''}</section>` : ''}
+    </div>`;
+  }
+  // 2분 강화 구간: 재사용 60초 이상 + 「증가」 하는 능력 기술이 처음 나온 칸부터 GCD 8칸(약 20초)
+  function burstAt(seq, M) {
+    const i = seq.findIndex(([, os]) => (os || []).some(o => { const a = M[o]; return a && a.r >= 60 && /증가/.test(a.d || ''); }));
+    return i < 0 ? null : [i, Math.min(seq.length - 1, i + 7)];
   }
   function lane(seq, M) {
     if (!seq || !seq.length) return '';
-    const cols = seq.map(([x, os], i) => `<div class="col"><span class="no">${i + 1}</span>${icon(M[x], 'ic g')}<span class="cap nw">${esc(x)}</span><div class="og">${(os || []).map(o => icon(M[o], 'ic o')).join('')}</div></div>`).join('');
+    const B = burstAt(seq, M);
+    const cols = seq.map(([x, os], i) => `<div class="col${B && i >= B[0] && i <= B[1] ? ' bu' + (i === B[0] ? ' b0' : '') + (i === B[1] ? ' b1' : '') : ''}"><span class="no">${B && i === B[0] ? '<em class="nw">강화 구간</em>' : i + 1}</span>${icon(M[x], 'ic g')}<span class="cap nw">${esc(x)}</span><div class="og">${(os || []).map(o => icon(M[o], 'ic o')).join('')}</div></div>`).join('');
     return `<div class="tl"><div class="lb"><b class="nw">GCD</b><b class="nw o">능력 기술</b></div><div class="tls">${cols}</div></div>`;
   }
   function cycleV(g, M) {
@@ -92,7 +106,7 @@
       return `${lvp}<section class="card pad"><h3>레벨 ${S.lv} 에서 (레벨 싱크 콘텐츠)</h3>${L.length ? `<ol class="pr">${L.map(x => `<li>${tipify(x, M)}</li>`).join('')}</ol>` : '<p class="mut">이 레벨의 요령은 아직 없어요.</p>'}</section>`;
     }
     const op = g.opener || {};
-    return `${lvp}<section class="card pad"><h3>시작 순서 (오프너)</h3>${(op.pre || []).length ? `<ul class="pre">${op.pre.map(x => `<li>${tipify(x, M)}</li>`).join('')}</ul>` : ''}${lane(op.seq, M)}<p class="mut sm">아이콘에 마우스를 올리면 이름이 보여요. 위 줄은 GCD, 아래 줄은 그 뒤에 끼워 넣는 능력 기술이에요.</p></section>
+    return `${lvp}<section class="card pad"><h3>시작 순서 (오프너)</h3>${(op.pre || []).length ? `<ul class="pre">${op.pre.map(x => `<li>${tipify(x, M)}</li>`).join('')}</ul>` : ''}${lane(op.seq, M)}<div class="lgd"><span><i class="g"></i>네모 = 2.5초마다 누르는 기본 기술(GCD)</span><span><i class="o"></i>작은 네모 = 그 사이에 끼워 넣는 능력 기술</span><span><i class="b"></i>점선 = 강화가 켜진 시간, 센 기술을 여기에 몰아요</span></div></section>
       ${(g.prio || []).length ? `<section class="card pad"><h3>평소 우선순위 (위에서부터)</h3><ol class="pr">${g.prio.map(x => `<li>${tipify(x, M)}</li>`).join('')}</ol></section>` : ''}
       ${g.loop && g.loop.seq && g.loop.seq.length ? `<section class="card pad"><h3>${g.loop.len >= 120 ? '2분' : '1분'} 한 바퀴</h3>${lane(g.loop.seq, M)}</section>` : ''}
       ${(g.move || []).length ? `<section class="card pad"><h3>🏃 움직일 때</h3><ul class="pre">${g.move.map(x => `<li>${tipify(x, M)}</li>`).join('')}</ul></section>` : ''}`;
@@ -118,7 +132,7 @@
     const g = G(S.j), M = byName(S.j);
     const body = S.tab === 'about' ? aboutV(g, M) : S.tab === 'cycle' ? cycleV(g, M) : S.tab === 'skill' ? skillV() : missV(g, M);
     const y = window.scrollY;
-    root.innerHTML = `<div class="tmp"><span class="pill tg">임시</span><span>직업 설명 · 딜사이클은 조사한 직업부터 채우는 중이에요. 스킬 설명은 21개 직업 모두 볼 수 있어요.</span></div>` + picker() + hero(g, M) + tabs() + `<div class="body">${body}</div>`;
+    root.innerHTML = picker() + hero(g, M) + tabs() + `<div class="body">${body}</div>`;
     window.scrollTo(0, y);
   }
   function onClick(e) {
@@ -210,7 +224,20 @@
 @media(prefers-color-scheme:dark){.jjb .k-g{background:#232c4d;color:#9db0ff}.jjb .k-o{background:#3a3016;color:#ffd56b}.jjb .k-t{background:#173a28;color:#6fd3a0}}
 .jjb .skd{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}.jjb .sk2.op .skd{grid-template-rows:1fr}
 .jjb .skd>div{overflow:hidden}.jjb .skd p{margin:0;padding:0 14px 12px 62px;font-size:13px;line-height:1.7;color:var(--pillt)}
-@media(max-width:760px){.jjb .hero{grid-template-columns:1fr;gap:14px}.jjb .ringw{justify-content:center}.jjb .ring{width:140px;height:140px}.jjb .ring>div{width:92px;height:92px}.jjb .pad{padding:16px}.jjb .skd p{padding-left:14px}.jjb .sk .tip{max-width:240px}}
+.jjb .sum1{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.jjb .sum1 .wide{grid-column:1/-1}
+.jjb .stp{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:st}
+.jjb .stp li{display:flex;gap:12px;align-items:flex-start;background:var(--th);border-radius:14px;padding:10px 14px;font-size:14.5px;line-height:1.7;counter-increment:st}
+.jjb .stp li::before{content:counter(st);flex:none;width:26px;height:26px;margin-top:1px;border-radius:50%;background:var(--pri);color:#fff;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.jjb .kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.jjb .kc{display:flex;gap:10px;background:var(--th);border-radius:14px;padding:12px}.jjb .kc b{font-size:14px}.jjb .kc p{margin:3px 0 6px;font-size:13px;line-height:1.6}
+.jjb .kc .wh{display:block;font-size:12.5px;line-height:1.55;background:#efeaff;color:#4a33b8;border-radius:10px;padding:6px 9px}
+@media(prefers-color-scheme:dark){.jjb .kc .wh{background:#2b2550;color:#c9bcff}}
+.jjb .col.bu{background:#ffb84d22;border-top:2px dashed #e39a1f;border-bottom:2px dashed #e39a1f;padding:2px 0;margin:-4px -4px;padding-left:4px;padding-right:4px}
+.jjb .col.b0{border-left:2px dashed #e39a1f;border-radius:12px 0 0 12px}.jjb .col.b1{border-right:2px dashed #e39a1f;border-radius:0 12px 12px 0}
+.jjb .col .no em{font-style:normal;font-size:10.5px;font-weight:800;color:#b36f00}
+.jjb .lgd{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:12.5px;color:var(--sub)}.jjb .lgd span{display:inline-flex;align-items:center;gap:6px}
+.jjb .lgd i{width:14px;height:14px;border-radius:4px;background:#5b6cf0}.jjb .lgd i.o{width:11px;height:11px;background:#9a6bf0}.jjb .lgd i.b{background:#ffb84d33;border:1.5px dashed #e39a1f}
+@media(max-width:760px){.jjb .sum1{grid-template-columns:1fr}.jjb .hero{grid-template-columns:1fr;gap:14px}.jjb .ringw{justify-content:center}.jjb .ring{width:140px;height:140px}.jjb .ring>div{width:92px;height:92px}.jjb .pad{padding:16px}.jjb .skd p{padding-left:14px}.jjb .sk .tip{max-width:240px}}
 @media(prefers-reduced-motion:reduce){.jjb *{transition:none!important}}`;
   window.JamJob = { mount, unmount };
 })();
