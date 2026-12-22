@@ -45,7 +45,7 @@
   const SOON = 2 * 3600e3; // 「곧」 = 현실 2시간 안
 
   const css = `
-.jb.jgt-host.in{animation-fill-mode:backwards}
+.jb.jgt-host.in,.jb.jgt-host.in>*{animation-fill-mode:backwards}
 .jgt-host{background:radial-gradient(60% 50% at 0% 0%,#efe9ff,transparent 70%),radial-gradient(50% 50% at 100% 10%,#e6f3ff,transparent 70%),radial-gradient(60% 60% at 50% 100%,#eafaf1,transparent 70%),#f7f6fb!important}
 .jgt{--ink:#221d3d;--sub:#6b6585;--line:#e7e3f3;--pri:#6d4fe0;--ok:#16a36a;--warn:#c27c00;--min:#a8641c;--btn:#23874a;--card:#ffffffd0;color:var(--ink);max-width:1480px;margin:0 auto;padding:78px clamp(16px,3vw,40px) 70px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:14px;line-height:20px}
 .jgt *{box-sizing:border-box}

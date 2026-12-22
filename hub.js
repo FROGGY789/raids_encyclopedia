@@ -142,7 +142,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
 }
 /* ---- 전략게시판 ---- */
 .jb{position:fixed;inset:0;z-index:55;overflow:auto;background:var(--bg,#f6f5f8);color:var(--ink,#16151a);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
-.jb.in>*{animation:jbIn .55s cubic-bezier(.2,.8,.2,1) both}@keyframes jbIn{from{opacity:0;transform:translateY(18px)}}
+.jb.in>*{animation:jbIn .55s cubic-bezier(.2,.8,.2,1) backwards}@keyframes jbIn{from{opacity:0;transform:translateY(18px)}}
 .jb-in{max-width:1500px;margin:0 auto;padding:78px clamp(16px,4vw,48px) 60px}
 .jb h1{margin:0;font:700 clamp(34px,4vw,54px)/1 'Gowun Batang',serif;letter-spacing:-.04em}
 .jb .lead{margin:10px 0 0;color:var(--sub,#6f6c78);font-size:14px;max-width:640px;line-height:1.6}
