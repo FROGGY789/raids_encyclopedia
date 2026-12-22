@@ -834,6 +834,7 @@
     if (xid.size) list = list.map(e => { const ids = (e.ids || []).filter(x => x && !xid.has(x.id)); return ids.length === (e.ids || []).length ? e : Object.assign({}, e, { ids }); }).filter(e => (e.ids || []).length);
     return Object.assign({ v: 2, list, groups, ck }, mem ? { mem } : {}, xid.size ? { xid: [...xid].slice(-2000) } : {});
   }
+  const SQST = { read: '', save: '', ok: 0 }; // 관리자 화면 상태 줄: 저장소 읽기/저장 실패 이유 · 마지막 저장
   const sqPend = () => { const q = lsGet(SQP_KEY, []); return Array.isArray(q) ? q.filter(o => o && typeof o === 'object' && !Array.isArray(o)) : []; };
   // 화면에 쓸 목록: 저장소 목록 + 아직 저장 못 한 명령 (그 묶음엔 pend 표시)
   function sqSetView(base) {
@@ -847,7 +848,7 @@
     if (sqList && !fresh && Date.now() - sqAt < SQ_TTL) return sqList;
     let L = null; const d = D();
     let G = null;
-    if (d) { try { const j = await d.getJson('squad.json'); sqSetView(j); sqAt = Date.now(); if (sqPend().length) sqFlush(); return sqList; } catch (e) { L = null; } }
+    if (d) { try { const j = await d.getJson('squad.json'); SQST.read = ''; sqSetView(j); sqAt = Date.now(); if (sqPend().length) sqFlush(); return sqList; } catch (e) { SQST.read = String(e && e.message || e); L = null; } }
     else if (AU()) { // 계정 모드: 내 공대 목록만 (못 읽으면 빈 목록 · 이 PC에 남은 예전 사본은 안 씀)
       let j = null; try { j = await sq2Read(); } catch (e) { j = null; }
       if (!j && AU().legacyKey() && window.JamVisitor && window.JamVisitor.has()) { try { j = await window.JamVisitor.readEnc('squad-list.enc'); } catch (e) { j = null; } } // 주인 · 옮기기 전
@@ -885,8 +886,9 @@
     sqBusy = (sqBusy || Promise.resolve()).then(async () => {
       const ops = sqPend(); if (!ops.length) return true;
       let merged = null;
-      try { await d.put('squad.json', null, '공격대 기록', cur => { merged = sqApply(cur, ops); return JSON.stringify(merged); }); }
-      catch (e) { try { window.JamAdmin.toast('공격대 저장 실패: ' + (e && e.message || e) + ' · 5분 뒤 다시 저장해 볼게요', 9000); } catch (e2) {} return false; }
+      try { await Promise.race([d.put('squad.json', null, '공격대 기록', cur => { merged = sqApply(cur, ops); return JSON.stringify(merged); }),
+        new Promise((_, no) => setTimeout(() => no(new Error('저장소 응답 없음 (45초)')), 45000))]); SQST.save = ''; SQST.ok = Date.now(); }
+      catch (e) { SQST.save = String(e && e.message || e); try { window.JamAdmin.toast('공격대 저장 실패: ' + (e && e.message || e) + ' · 5분 뒤 다시 저장해 볼게요', 9000); } catch (e2) {} return false; }
       const sent = new Set(ops.map(o => o.q)); lsSet(SQP_KEY, sqPend().filter(o => !sent.has(o.q))); // 그사이 새로 쌓인 명령만 남김
       sqSetView(merged); sqAt = Date.now();
       sqPublish(merged);
@@ -1278,12 +1280,16 @@
       
       { const t = c.querySelector('.sqn-dt'), l = c.querySelector('.sqn-dl'); if (t) t.addEventListener('click', () => { const o = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', o); l.hidden = !o; }); }
       c.querySelectorAll('.sqn-day').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); const g = DG[+b.dataset.di]; if (g && g.length) openC(C, null, g[g.length - 1]); }));
-      { const d = c.querySelector('.sq-del'); if (d) { d.addEventListener('mouseenter', () => d.style.opacity = '1'); d.addEventListener('mouseleave', () => d.style.opacity = '.55'); d.addEventListener('click', async ev => { ev.stopPropagation(); if (!await JamUI.confirm(`${gn ? gn + ' · ' : ''}${C.zone}\n${C.split ? `멤버가 바뀌어 나뉜 카드 ${C.split}장이 한 묶음이라 다 같이 빠져요.\n` : ''}이 던전 기록(${R.length}릴 · ${ids.length}트)을 공격대에서 뺄까?\nACT 기록 자체는 그대로 남아.`, { ok: '빼기' })) return; sqSave({ del: C.es.map(e => e.k) }).then(redraw); }); } }
+      { const d = c.querySelector('.sq-del'); if (d) { d.addEventListener('mouseenter', () => d.style.opacity = '1'); d.addEventListener('mouseleave', () => d.style.opacity = '.55'); d.addEventListener('click', async ev => { ev.stopPropagation(); if (!await JamUI.confirm(`${gn ? gn + ' · ' : ''}${C.zone}\n${C.split ? `멤버가 바뀌어 나뉜 카드 ${C.split}장이 한 묶음이라 다 같이 빠져요.\n` : ''}이 던전 기록(${R.length}릴 · ${ids.length}트)을 공격대에서 뺄까?\nACT 기록 자체는 그대로 남아.`, { ok: '빼기' })) return; const pr = sqSave({ del: C.es.map(e => e.k) }); redraw(); pr.then(redraw); }); } }
       grid.appendChild(c);
       // 파티 피드백 미리 계산 (안 눌러도 뒤에서 하나씩) · 카드 아래 작은 표시
       if (window.JamFB && window.JamFB.warm && ids.length) { const st = document.createElement('span'); st.className = 'sq-fb'; (c.querySelector('.sqf') || c).appendChild(st);
         window.JamFB.warm(ids, (k, n) => { st.textContent = k >= n ? '✔ 파티 피드백 준비됨' : `피드백 계산 중 ${k}/${n}`; st.title = k >= n ? '파티 피드백 준비됨' : '파티 피드백 미리 계산 중'; st.classList.toggle('ok', k >= n); }); }
     });
+    if (adm) { const n = sqPend().length, bad = SQST.read || SQST.save; if (bad || n) { const st = document.createElement('div'); st.className = 'sq-st';
+      st.style.cssText = 'margin:0 0 10px;padding:8px 12px;border-radius:10px;font:600 12.5px/1.5 inherit;background:' + (bad ? '#fde8ea;color:#b4232f' : '#eef2ff;color:#3b4bb8');
+      st.textContent = (SQST.read ? '공격대 기록을 못 읽음: ' + SQST.read + ' · ' : '') + (SQST.save ? '저장 실패: ' + SQST.save + ' · ' : '') + (n ? '저장 기다리는 변경 ' + n + '개' : '') + (bad ? ' (관리자 토큰·권한 확인)' : ' · 저장 중…');
+      box.prepend(st); } }
     el.innerHTML = ''; el.appendChild(box);
   }
   async function mountSummary(el, go, opt) {
