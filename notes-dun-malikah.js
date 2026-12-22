@@ -82,6 +82,8 @@
   const WR = 24;
   const FOOT = (xy, sp = 1) => ({ T1: [xy[0] - 8 * sp, xy[1] - 10 * sp], D1: [xy[0] + 10 * sp, xy[1] - 8 * sp], H1: [xy[0] - 10 * sp, xy[1] + 8 * sp], D2: [xy[0] + 8 * sp, xy[1] + 10 * sp] });
   const NX = [[0, -50], [50, 0], [0, 50], [-50, 0]];
+  // 말뚝 발밑에서는 남쪽 반원에 서서, 말뚝 위에 뜨는 이름표를 가리지 않게 함
+  const FOOTS = xy => ({ T1: [xy[0] - 18, xy[1] + 12], H1: [xy[0] - 6, xy[1] + 19], D2: [xy[0] + 6, xy[1] + 19], D1: [xy[0] + 18, xy[1] + 12] });
   const NLU = (i, o = {}) => B(NM(NL, i), NX[i], BC[NL], Object.assign({ r: 6, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
   const NOUT = { T1: [-30, -30], D1: [30, -30], H1: [-30, 30], D2: [30, 30] };
 
@@ -345,10 +347,10 @@
               { s: '보스 발밑', cast: '파괴의 바퀴', by: SG, mv: FOOT(C0, 1.25), mk: RN, mkc: CUT },
               { s: '원 밖 터짐', mk: [] },
               { s: '집행', cast: '집행', by: SG, mk: [NL], mkc: LIGHT },
-              { s: '북쪽 말뚝', cast: '파괴의 바퀴', by: NL, mv: FOOT(NX[0]), mk: [NL], mkc: LIGHT },
-              { s: '동쪽 말뚝', mv: FOOT(NX[1]), mk: [NM(NL, 1)], mkc: LIGHT },
-              { s: '남쪽 말뚝', mv: FOOT(NX[2]), mk: [NM(NL, 2)], mkc: LIGHT },
-              { s: '서쪽 말뚝', mv: FOOT(NX[3]), mk: [NM(NL, 3)], mkc: LIGHT },
+              { s: '북쪽 말뚝', cast: '파괴의 바퀴', by: NL, mv: FOOTS(NX[0]), mk: [NL], mkc: LIGHT },
+              { s: '동쪽 말뚝', mv: FOOTS(NX[1]), mk: [] }, // 이름표가 뜬 말뚝: 머리 위 징이 이름표와 같은 높이라 이 장면만 징을 빼고 일행은 남쪽 반원에 섬
+              { s: '남쪽 말뚝', mv: FOOTS(NX[2]), mk: [NM(NL, 2)], mkc: LIGHT },
+              { s: '서쪽 말뚝', mv: FOOTS(NX[3]), mk: [NM(NL, 3)], mkc: LIGHT },
               { s: '보스 발밑', cast: '파괴의 바퀴', by: SG, mv: FOOT(C0, 1.25), mk: [SG], mkc: LIGHT, tg: { T1: SG, D1: SG, D2: SG } }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7, 8],
