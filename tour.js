@@ -12,7 +12,8 @@
   const KEY = 'jamkeon.tour';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const rd = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
-  const wr = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+  let SIM = null; // 관리자 「처음 안내 체험」 중이면 원래 기록을 여기 맡겨 두고 아무것도 저장 안 함
+  const wr = v => { if (SIM) return; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
   // 할 일 (페이지 키 · 제목 · 설명) — 권한 없어서 아이콘이 숨겨진 페이지는 빠짐
   const TODO = [
     ['notes', '공략일지에서 공략 하나 보기', '3D 장면으로 기믹 순서를 봐요'],
@@ -83,6 +84,8 @@
 .jtr-hint{animation-name:jtrHint}@keyframes jtrHint{from{opacity:0;transform:translate(-50%,-6px)}}
 @keyframes jtrPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,207,74,.55)}50%{box-shadow:0 0 0 7px rgba(255,207,74,0)}}
 @media (prefers-color-scheme:dark){.jtr{background:rgba(30,28,40,.95);color:#eceaf4}.jtr .sub,.jtr .tx small{color:#a9a6b8}.jtr .it{background:#2a2836}.jtr .x{background:#3a3848;color:#ddd}.jtr .bar{background:#3a3848}.jtr .it.ok .tx b{color:#7f7c90}.jtr .it.ok .go{background:#3a3848;color:#a9a6b8}.jtr .done{background:#1f3a2d;color:#8fe0b6}.jtr-tip{background:rgba(36,34,48,.88);border-color:rgba(255,255,255,.12);color:#eceaf4}.jtr-tip p{color:#c9c6d6}}
+.jtr-sim{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:72;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;background:#2b2550;color:#fff;font-weight:700;font-size:13.5px;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.jtr-sim button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:1.5px 10px 0;border-radius:11px;border:0;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;background:#ffcf4a;color:#2b2550;cursor:pointer}
 @media (max-width:560px){.jtr-tab{top:auto;bottom:140px}.jtr{max-height:calc(100vh - 120px)}.jtr-hint{top:60px;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box}}
 @media (prefers-reduced-motion:reduce){.jtr,.jtr .bar i,.jtr .tx b{transition:none}.jtr-dot,.jtr-lab,.jtr-tip,.jtr-hint{animation:none}}`;
     document.head.appendChild(st);
@@ -169,8 +172,16 @@
     if (!onHub && help) toggleHelp(false);
     if (was !== onHub) { drawDr(); vis(); }
   }
+  // 🧪 관리자 「처음 안내 체험」: 처음 온 사람처럼 체크리스트를 다시 띄움 · 끝내면 원래 기록으로 돌아감
+  let simBar = null;
+  function sim(on) {
+    if (on === false) { if (!SIM) return; S = SIM; SIM = null; if (simBar) { simBar.remove(); simBar = null; } toggleHelp(false); drawDr(); vis(); return; }
+    if (!dr) return; if (!SIM) SIM = S; S = {};
+    if (!simBar) { simBar = document.createElement('div'); simBar.className = 'jtr-sim'; simBar.innerHTML = '<span>🧪 처음 안내 체험 중 · 진행은 저장되지 않아요</span><button type="button">체험 끝내기</button>'; simBar.querySelector('button').addEventListener('click', () => sim(false)); document.body.appendChild(simBar); }
+    toggleHelp(false); if (A && A.home) A.home(); drawDr(); vis();
+  }
   window.JamTour = {
     init(api) { A = api; if (!dr) build(); },
-    seen, place, help: toggleHelp,
+    seen, place, help: toggleHelp, sim,
   };
 })();
