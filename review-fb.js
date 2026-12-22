@@ -3,7 +3,7 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 26; // 24: 외생기(ext · extTb · tbAll) · // 23: 확실한 기믹 실수만 센 수(mistS) · // 22: 시너지 창을 직접 연 횟수(synLead) · // 20: 큰 공격마다 파티 경감을 깐 사람(by) · // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
+  const FB_KEY = 'jamkeon.fb.d1', DV = 27; // 24: 외생기(ext · extTb · tbAll) · // 23: 확실한 기믹 실수만 센 수(mistS) · // 22: 시너지 창을 직접 연 횟수(synLead) · // 20: 큰 공격마다 파티 경감을 깐 사람(by) · // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
   let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
   // 판 요약 저장: 브라우저 저장소(localStorage)는 5MB라 13판쯤 담으면 꽉 차서 저장이 조용히 실패 → 들어갈 때마다 다시 계산했음
   //   → IndexedDB(용량 넉넉)에 저장 · 처음 한 번 예전 localStorage 것도 옮겨 담음 · IndexedDB를 못 쓰는 브라우저만 예전 방식
@@ -101,7 +101,7 @@
 .pdm .pdb{width:100%;border-radius:14px 14px 0 0;position:relative;background:linear-gradient(180deg,var(--c1),var(--c2));display:flex;flex-direction:column;align-items:center;padding:8px 10px 0;transform-origin:bottom}
 .pdm .pd-g .pdb{height:200px}.pdm .pd-s .pdb{height:155px}.pdm .pd-b .pdb{height:125px}
 .pdm .pdn{font-size:48px;font-weight:900;opacity:.32;line-height:1}
-.pdm .pdr{position:absolute;top:10px;bottom:10px;left:9px;right:9px;display:flex;flex-direction:column;justify-content:space-evenly;gap:5px}
+.pdm .pdr{display:none!important}.pdm .pdb{overflow:hidden;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -14px 24px -12px rgba(0,0,0,.25)}.pdm .pdb::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.08) 38%,transparent 60%);pointer-events:none}.pdm .pdb::after{content:'';position:absolute;top:-20%;bottom:-20%;left:-60%;width:38%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.08) 30%,rgba(255,255,255,.55) 50%,rgba(255,255,255,.08) 70%,transparent);transform:skewX(-18deg);animation:pdShine 3.2s ease-in-out infinite;pointer-events:none}.pdm .pd-s .pdb::after{animation-delay:.4s}.pdm .pd-b .pdb::after{animation-delay:.8s}.pdm .pd-w .pdb::after{animation-delay:1.2s}.pdm .pd-hid .pdb::after{display:none}@keyframes pdShine{0%{left:-60%}55%,100%{left:130%}}@media (prefers-reduced-motion:reduce){.pdm .pdb::after{animation:none;display:none}}.pdm .pdr{position:absolute;top:10px;bottom:10px;left:9px;right:9px;display:flex;flex-direction:column;justify-content:space-evenly;gap:5px}
 .pdm .pdr div{white-space:nowrap;background:rgba(15,10,40,.55);border-radius:9px;padding:5px 8px;font-size:12.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis}.pdm .pdr i{font-style:normal;margin-right:5px}
 
 .pdm .pdx{position:absolute;right:16px;top:16px;width:220px;background:linear-gradient(135deg,var(--c1),var(--c2));border-radius:16px;padding:12px 13px;box-shadow:0 10px 30px rgba(232,69,124,.4);display:flex;flex-direction:column;align-items:flex-start;gap:5px}
@@ -393,7 +393,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
   const PART_PRAISE = { 'GCD 적용': '이동 중에도 글쿨을 안 놓침', '재사용 기술': '쿨 돌아오면 바로바로, 버리는 쿨이 없음', '기믹 처리': '장판을 읽는 눈이 좋음', '생존': '목숨 관리가 안정적', '기믹': '기믹을 실수 없이 처리함', '탱버 생존기': '탱버마다 생존기를 빠짐없이 챙김', '파티 지원': '피해가 몰릴 때 회복이 늦지 않음', '딜사이클': '스킬 순서가 깔끔함', '시너지 맞추기': '버스트 타이밍 감각이 좋음', '오버힐': '힐을 낭비 없이 딱 필요한 만큼', '도트 유지': '도트 관리가 꼼꼼함' };
   const STAMP = [['참 잘했어요', '🌸', '#ff8a5b', '#e8457c'], ['최고예요', '🏅', '#ffb347', '#e07b12'], ['훌륭해요', '🌟', '#7c6cff', '#4b3bd6'], ['멋져요', '✨', '#3bc9a6', '#1f8a6a'], ['든든해요', '🛡️', '#5f9bff', '#2f6fe4'], ['성장왕', '🚀', '#58d68d', '#1f9d55'], ['수호천사', '👼', '#ffc94d', '#f08a24'], ['기믹 장인', '🧘', '#6cc7ff', '#2a7fd6'], ['쉼 없는 손', '⌨️', '#9b8cff', '#5b45d6'], ['타이밍 장인', '⏱️', '#ffa3c7', '#d6457f'], ['딜 장인', '⚔️', '#ff8f6b', '#d1432a'], ['동선 장인', '🧭', '#5fd4c4', '#178a7c'], ['완성형', '🎯', '#8fd16a', '#3f8f22'], ['경감 장인', '🧱', '#7fb0ff', '#3b5fd6'], ['꿋꿋해요', '🫡', '#c3a6ff', '#7a4fd6']];
   /* 🏅 종합 메달 (금·은·동) + 🌿 감초상 (특별 부문)
-   * 다섯 과목을 실제 숫자 기준 0~1(절대평가)로 바꿔 더함: 기믹 30 · 생존 25 · GCD 20 · 팀 기여 15 · 성장 10
+   * 다섯 과목을 실제 숫자 기준 0~1(절대평가)로 바꿔 더함: 가동(생존×GCD) 40 · 기믹 30 · 팀 기여 20 · 성장 10
    * 손(GCD) · 팀 기여(경감·부활·시너지·탱버)는 역할마다 하는 일이 달라 같은 역할끼리만 비교 · 기믹 · 생존 · 성장은 모두 함께
    * 참여 3트 이상 · 릴 절반 이상만 · 한 사람 상 하나 · 감초상 = 메달 못 받은 사람 중, 점수엔 잘 안 드러나도 클리어의 버팀목이 된 사람
    *   벽 기믹 35 (이 릴에서 파티를 제일 많이 무너뜨린 기술 3개 — 남들이 쓰러질 때 안 쓰러진 판 수)
@@ -418,15 +418,17 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     const PA = { mist: av(E.map(m => m.mist || 0)), own: av(E.map(m => m.ownD || 0)), up: {}, upAll: (L => L.length ? av(L) : null)(E.filter(m => m.up != null).map(m => m.up)) }; ['T', 'H', 'D'].forEach(r => { const L = E.filter(m => m.role === r && m.up != null); if (L.length >= 2) PA.up[r] = av(L.map(m => m.up)); });
     const pG = pr(E, m => -((m.mpm || 0) + (m.spl ? m.spl / m.aliveMin : 0))), pL = pr(E, m => -m.ownD / m.tr), pW = pr(E, m => m.grow), pH = pr(E, m => m.up == null ? 0 : m.up), pT = soft(m => m.teamV, mu => Math.max(.15, mu / 2));
     // 절대평가 (파티 순위 아님): 실제 숫자를 0~1로 · 팀 기여는 그 직업이 그 레벨에서 쓸 수 있던 팀 경감기 기준, 쓸 기술이 없으면 빼고 나머지로 나눔
-    const cl = v => Math.max(0, Math.min(1, v)), WT = { gim: .3, live: .25, hand: .2, team: .15, grow: .1 };
+    const cl = v => Math.max(0, Math.min(1, v)), WT = { act: .4, gim: .3, team: .2, grow: .1 };
     const GAV = E.length ? E.reduce((a, m) => a + (m.grow || 0), 0) / E.length : 0; // 성장: 파티 평균 변화량보다 얼마나 더 올랐나(덜 떨어졌나)
     E.forEach(m => { const x = (m.mpm || 0) + (m.spl ? m.spl / m.aliveMin : 0), late = m.g3 ? m.g3[1] : 0;
-      m.dim = { gim: m.avoid != null ? m.avoid : cl(1 - x), live: cl(1 - m.ownD / m.tr), hand: m.up == null ? .5 : cl((m.up - .5) / .45),
+      m.alive = m.durMin ? cl(m.aliveMin / m.durMin) : 1; m.act = m.alive * (m.up != null ? m.up : .75);
+      m.dim = { act: m.act, gim: m.avoid != null ? m.avoid : cl(1 - x),
         team: m.tmC ? cl(.7 * m.tmU / m.tmC + .3 * (m.role === 'H' ? Math.min(1, m.rz / Math.max(1, m.tr * .5)) : m.role === 'T' && m.tb ? m.tbOk / m.tb : m.tmU / m.tmC)) : null,
         grow: cl(.6 + ((m.grow || 0) - GAV) / 20) };
       let a = 0, w = 0; for (const k in WT) if (m.dim[k] != null) { a += WT[k] * m.dim[k]; w += WT[k]; } m.comp = w ? a / w : 0; });
     const TX = {
       gim: m => m.avoid != null ? { ic: '🕺', p: `기믹 ${Math.round(m.avoid * 100)}% 피함`, t: `${m.tr}판 동안 맞을 수 있던 기믹 ${m.mexp}번 중 ${m.mexp - Math.min(m.mist, m.mexp)}번을 피함 (${Math.round(m.avoid * 100)}%)` } : ({ ic: '🕺', p: m.mist === 0 ? '기믹 피격 0번' : `기믹 피격 ${m.mist}번`, t: m.mist === 0 ? `${m.tr}판 동안 피해야 할 기믹을 단 한 번도 안 맞음` : `${m.tr}판 동안 피해야 할 기믹 ${m.mist}번 — 파티 평균 ${PA.mist.toFixed(1)}번보다 ${Math.max(0, PA.mist - m.mist).toFixed(1)}번 적게 맞음` }),
+      act: m => ({ ic: '⚙️', p: `가동 ${Math.round(m.act * 100)}%`, t: `살아 있던 시간 ${Math.round(m.alive * 100)}% × GCD ${m.up != null ? (m.up * 100).toFixed(1) + '%' : '—'} — 전투 시간 중 ${Math.round(m.act * 100)}% 동안 쉬지 않고 일함` }),
       live: m => ({ ic: '🪶', p: `${m.tr - m.ownD}/${m.tr}트 끝까지 버팀`, t: m.ownD === 0 ? `${m.tr}트 내내 한 번도 먼저 쓰러지지 않음 (파티 평균은 ${PA.own.toFixed(1)}번)` : `${m.tr}트 중 ${m.tr - m.ownD}트는 끝까지 버팀 — 먼저 쓰러진 건 ${m.ownD}번 (파티 평균 ${PA.own.toFixed(1)}번)` }),
       hand: m => { if (m.up == null) return { ic: '⌨️', p: 'GCD 꾸준', t: 'GCD를 꾸준히 굴림' }; const mu = PA.upAll, d = mu != null ? (m.up - mu) * 100 : 0;
         return { ic: '⌨️', p: `GCD ${(m.up * 100).toFixed(1)}%${mu != null && d >= .1 ? ` (+${d.toFixed(1)}%p)` : ''}`, t: `GCD 적용 ${(m.up * 100).toFixed(1)}% — ${mu != null && Math.abs(d) >= .1 ? `파티 평균 ${(mu * 100).toFixed(1)}%보다 ${d >= 0 ? '+' : ''}${d.toFixed(1)}%p` : '기믹 사이에도 손이 안 쉼'}` }; },
@@ -439,7 +441,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
       if (L.length < 3) Object.entries(m.dim).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]).forEach(([k]) => { if (L.length >= 3 || L.some(w => w.ic === TX[k](m).ic)) return; const w = TX[k](m); if (w && w.p !== '파티 받쳐 줌') L.push(w); });
       return L; };
     // 과목별 순위: 기믹·생존·GCD·성장은 파티 전체, 팀 기여만 같은 역할 안에서
-    ['gim', 'live', 'grow', 'hand', 'team'].forEach(k => { const role = k === 'team'; E.forEach(m => { const L = E.filter(x => !role || x.role === m.role); m.rk = m.rk || {}; m.rk[k] = [1 + L.filter(x => x.dim[k] > m.dim[k] + 1e-9).length, L.length, role]; }); });
+    ['act', 'gim', 'grow', 'team'].forEach(k => { const role = k === 'team'; E.forEach(m => { const L = E.filter(x => !role || x.role === m.role); m.rk = m.rk || {}; m.rk[k] = [1 + L.filter(x => x.dim[k] > m.dim[k] + 1e-9).length, L.length, role]; }); });
     const S = E.slice().sort((a, b) => b.comp - a.comp || b.avg - a.avg); S.forEach((m, i) => { m.crk = i + 1; }); E.N = E.length;
     const out = ['g', 's', 'b'].map((k, i) => S[i] && { k, m: S[i], why: why(S[i]).length ? why(S[i]) : [TX.live(S[i])] }).filter(Boolean);
     const got = new Set(out.map(o => o.m.name));
@@ -531,10 +533,10 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
       // 자기에게 찍힌 장판을 파티 쪽에 떨어뜨린(스플뎀) 판이 있으면 '기믹 잘 피함' 칭찬은 안 줌
       m.spl = 0; D.forEach(d => (d.spl || []).forEach(q => { if ((q.c || []).includes(m.name)) m.spl++; }));
       // 공정한 생존·기믹: 전멸이 시작된 뒤(파티 절반이 쓰러진 뒤) 쓰러진 건 내 탓으로 안 침 · 실수는 살아 있던 시간으로 나눔
-      m.ownD = 0; m.aliveMin = 0; m.mist = 0; m.mexp = 0; m.rows.forEach(x => { const d = D[x.i]; if (!d) return; const my = (d.deaths || []).filter(q => q.name === m.name).sort((a, b) => a.t - b.t);
+      m.ownD = 0; m.aliveMin = 0; m.durMin = 0; m.mist = 0; m.mexp = 0; m.rows.forEach(x => { const d = D[x.i]; if (!d) return; const my = (d.deaths || []).filter(q => q.name === m.name).sort((a, b) => a.t - b.t);
         { const dt = my.length ? my[0].t : Infinity; (d.mc || []).forEach(([n, ts]) => { if (AVN.has(n)) m.mexp += ts.filter(t => t < dt).length; }); }
         const cut = d.wipe && d.wipe.t != null ? d.wipe.t : Infinity; if (my.length && my[0].t < cut) m.ownD++;
-        m.aliveMin += Math.max(.5, (my.length ? my[0].t : (d.dur || 0)) / 60000); m.mist += x.mistS != null ? x.mistS : (x.mist || 0); }); // 무조건 맞는 공격(대상 지정 · 탱버 · 전체기 · 정석 디버프)과 추정 피격은 뺀 「확실한 실수」만
+        m.aliveMin += Math.max(.5, (my.length ? my[0].t : (d.dur || 0)) / 60000); m.durMin += Math.max(.5, (d.dur || 0) / 60000); m.mist += x.mistS != null ? x.mistS : (x.mist || 0); }); // 무조건 맞는 공격(대상 지정 · 탱버 · 전체기 · 정석 디버프)과 추정 피격은 뺀 「확실한 실수」만
       m.mpm = m.aliveMin ? m.mist / m.aliveMin : 0; m.avoid = m.mexp >= 5 ? Math.max(0, Math.min(1, 1 - m.mist / m.mexp)) : null;
       if (m.spl) { /* 칭찬 생략 */ }
       else if (m.mpt === 0) add(10, '🕺', '피해야 할 기믹은 단 한 번도 안 맞음 — 스텝이 교과서', 2);
@@ -755,10 +757,11 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
   }
   const mvTx = (m, w) => seeSc(m.name) ? w.t : (w.ns || w.t);
   // 과목 막대 (시상 상세): 순위 막대 + 실제 숫자
-  const DIMS = [['gim', '🕺', '기믹'], ['live', '🪶', '생존'], ['hand', '⌨️', 'GCD'], ['team', '🧱', '팀 기여'], ['grow', '🚀', '성장']];
+  const DIMS = [['act', '⚙️', '가동'], ['gim', '🕺', '기믹'], ['team', '🧱', '팀 기여'], ['grow', '🚀', '성장']];
   const RN = { T: '탱', H: '힐', D: '딜' };
   function dimVal(m, k) {
     if (k === 'gim') return m.avoid != null ? `${Math.round(m.avoid * 100)}% 피함` : m.mist === 0 ? '피격 0번' : `피격 ${m.mist}번`;
+    if (k === 'act') return `가동 ${Math.round(m.act * 100)}%`;
     if (k === 'live') return `먼저 쓰러짐 ${m.ownD}/${m.tr}`;
     if (k === 'hand') return m.up != null ? `GCD ${(m.up * 100).toFixed(1)}%` : '—';
     if (k === 'team') { const L = [m.tmC ? `팀 경감 ${m.tmU}/${m.tmC}` : '', m.role === 'H' && m.rz ? `부활 ${m.rz}` : '', m.role === 'T' && m.tb ? `탱버 ${m.tbOk}/${m.tb}` : '', m.role !== 'D' && m.ext ? `외생기 ${m.ext}${m.tbAll ? ` (탱버 전 ${m.extTb}/${m.tbAll})` : ''}` : ''].filter(Boolean); return L.join(' · ') || '—'; }
@@ -793,7 +796,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
       ${dimBars(m)}<div class="mvdl"><b>이래서 받았어요</b><ul>${mvPraise(m, o, zone).map(x => `<li><i>${x.ic}</i><span>${x.h}</span></li>`).join('')}</ul></div></div>`; }
   function medalsH(A, api, zone) {
     const L = A.medal || []; if (!L.length) return '';
-    return `<section><h3>🏅 오늘의 MVP <small>기믹 30 · 생존 25 · GCD 20 · 팀 기여 15 · 성장 10 · 🌿 감초상: 벽 기믹 30 · 끝까지 버팀 20 · 위기 구조 20 · 포지션 15 · 진도 판 10 · 기본기 5</small></h3>${podium(L, api)}
+    return `<section><h3>🏅 오늘의 MVP <small>가동(생존×GCD) 40 · 기믹 30 · 팀 기여 20 · 성장 10 · 🌿 감초상: 벽 기믹 30 · 끝까지 버팀 20 · 위기 구조 20 · 포지션 15 · 진도 판 10 · 기본기 5</small></h3>${podium(L, api)}
       <div class="mvds">${['g', 's', 'b', 'w'].map(k => L.find(o => o.k === k)).filter(Boolean).map(o => mvDetail(o, api, zone)).join('')}</div></section>`;
   }
   function stickers(A, api, zone) {
@@ -974,7 +977,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     // MVP 시상: 빈 시상대 → (드럼롤 · 이름 공개 → 해설 → 그 자리가 채워진 시상대) × 감초상 → 동 → 은 → 금
     const ML = A.medal || [];
     if (ML.length) {
-      out.push(`<div class="kk">🏆 MVP 시상대</div><h2 style="margin-bottom:0">오늘의 시상대<div class="sub">기믹 30 · 생존 25 · GCD 20 · 팀 기여 15 · 성장 10<br>🌿 감초상 · 벽 기믹 30 · 끝까지 버팀 20 · 위기 구조 20 · 포지션 15 · 진도 판 10 · 기본기 5</div></h2>${podium(ML, api, 1, new Set())}`);
+      out.push(`<div class="kk">🏆 MVP 시상대</div><h2 style="margin-bottom:0">오늘의 시상대<div class="sub">가동(생존×GCD) 40 · 기믹 30 · 팀 기여 20 · 성장 10<br>🌿 감초상 · 벽 기믹 30 · 끝까지 버팀 20 · 위기 구조 20 · 포지션 15 · 진도 판 10 · 기본기 5</div></h2>${podium(ML, api, 1, new Set())}`);
       const shown = new Set();
       ['w', 'b', 's', 'g'].map(k => ML.find(o => o.k === k)).filter(Boolean).forEach(o => { const M = MEDAL[o.k], m = o.m;
         out.push(`<i class="fx-curt" hidden></i><div class="kk">🏅 MVP 시상 · ${M[1]}</div><div class="rvl" style="--c1:${M[2]};--c2:${M[3]}"><div class="rvm"><span>${M[0]}</span></div><div class="rvt">${o.k === 'w' ? '✨ 특별 부문 · 감초상' : `오늘의 ${M[1]}`}</div><div class="rvd">두구두구두구…</div><div class="nmw"><span class="job jbh" data-j="${esc(m.job)}" data-bg="${api.ROLE_C[m.role] || '#888'}">？</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></div></div>`);
