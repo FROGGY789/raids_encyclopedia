@@ -420,7 +420,7 @@
   function guideView(bd) {
     if (window.JamJob) { window.JamJob.mount(bd); return; }
     bd.innerHTML = '<div class="card emp">직업 가이드를 불러오는 중입니다…</div>';
-    jobP = jobP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = './job.js?v=20270105o'; s.onload = ok; s.onerror = () => { jobP = null; no(); }; document.head.appendChild(s); });
+    jobP = jobP || new Promise((ok, no) => { const s = document.createElement('script'); s.src = './job.js?v=20270108a'; s.onload = ok; s.onerror = () => { jobP = null; no(); }; document.head.appendChild(s); });
     jobP.then(() => { if (S.tab === 'guide' && root) guideView(root.querySelector('.jgr .bd')); }).catch(() => { bd.innerHTML = '<div class="card emp">불러오지 못했어요. 탭을 다시 눌러 주세요.</div>'; });
   }
 
@@ -752,8 +752,8 @@
   function lectView() {
     const L = D.lect, done = L.filter(x => lectDone(x.n)).length, nx = (L.find(x => !lectDone(x.n)) || L[0]).n;
     const list = `<div class="lgrid">${L.map(x => `<button type="button" class="lcard in${lectDone(x.n) ? ' done' : ''}" data-lec="${x.n}"><span class="r1"><span class="dot${lectDone(x.n) ? ' done' : ''}">${x.n}</span>${pl(`${(x.slides || []).length}장 · 퀴즈 ${(x.quiz || []).length}문제`, '')}<span class="sp"></span>${lectDone(x.n) ? pl('읽음', 'ok') : ''}</span><b>${esc(x.t)}</b><span class="mut sm">${esc(x.sum)}</span><span class="lgo2 nw">▶ 강의 시작</span></button>`).join('')}</div>`;
-    return `<div class="card pad"><div class="hrow"><h2 class="h2">장비 맞추기 10강</h2>${pl(done + ' / ' + L.length + '강 마침', 'pri')}<span class="sp"></span><button type="button" class="pb" data-lec="${nx}">▶ ${nx}강 ${done && done < L.length ? '이어서 ' : ''}시작</button></div>
-      <p class="mut lead2">장비를 하나도 모르셔도 괜찮습니다. 한 장에 한 가지씩, 그림과 함께 차근차근 알려 드립니다. 강의를 누르면 전체 화면 슬라이드가 열리고, 클릭 · → · 스페이스(휴대폰은 옆으로 밀기)로 넘깁니다. 강의 끝의 퀴즈까지 풀면 「읽음」으로 표시됩니다.</p>${list}</div>`;
+    return `<div class="card pad"><div class="hrow"><h2 class="h2">장비 맞추기 ${L.length}강</h2>${pl(done + ' / ' + L.length + '강 마침', 'pri')}<span class="sp"></span><button type="button" class="pb" data-lec="${nx}">▶ ${nx}강 ${done && done < L.length ? '이어서 ' : ''}시작</button></div>
+      <p class="mut lead2">장비를 하나도 모르셔도 괜찮습니다. 장비 선생님이 한 장에 한 가지씩, 그림과 함께 차근차근 말로 알려 드립니다. 강의를 누르면 전체 화면 슬라이드가 열리고, 클릭 · → · 스페이스(휴대폰은 옆으로 밀기)로 넘깁니다. 강의 끝의 퀴즈까지 풀면 「읽음」으로 표시됩니다.</p>${list}</div>`;
   }
 
   /* 강의 슬라이드 — 왼쪽 그림 + 오른쪽 번호 단계 · 조작: 클릭 · → · 스페이스 · 밀기로 넘김 · ← 이전 · Esc 닫기 · F 전체 화면 · 퀴즈는 1~4 키 */
@@ -825,9 +825,19 @@
     const SL = [{ t: 'c', k: `${l.n}강`, art: lecPic(l.cover), cap: `${l.n}강에서 배우는 것`, body: `<span class="k nw">${l.n}강 · 시작</span><h2>${esc(l.t)}</h2><p class="lead">${LMD(l.sum)}</p>
       <div class="cst">${[[NS, '장', '그림 설명'], [Q.length, '문제', '마지막 퀴즈'], [Math.max(3, Math.round((NS + Q.length) * 0.5)), '분', '걸리는 시간 (대략)']].map(s => `<div><b class="nw">${s[0]}<small>${s[1]}</small></b><span class="nw">${s[2]}</span></div>`).join('')}</div>
       <span class="tch nw">오늘 배울 것 · 누르면 바로 가요</span><div class="toc">${(l.slides || []).map((x, i) => `<button type="button" class="tc" data-go="${i + 1}"><span class="tn">${i + 1}</span><b class="nw">${esc(x.k)}</b></button>`).join('')}<button type="button" class="tc q" data-go="${NS + 1}"><span class="tn">?</span><b class="nw">퀴즈 ${Q.length}문제</b></button></div>` }];
-    (l.slides || []).forEach((x, i) => SL.push({ t: 's', k: x.k, art: lecPic(x.p), cap: x.c, body: `<span class="k nw">${l.n}강 · ${i + 1}/${NS} ${esc(x.k)}</span><h2>${LMD(x.h)}</h2>${lecPts(x.pts)}${x.sum ? `<div class="sum"><span class="nw">👉 한 줄 정리</span><b>${LMD(x.sum)}</b></div>` : ''}<div class="pg"><i style="width:${((i + 1) / NS * 100).toFixed(1)}%"></i></div>` }));
+    // 시안 B: 왼쪽 그림(칠판) · 오른쪽 선생님 말풍선이 하나씩 나옴
+    const TCH = '<span class="av" aria-hidden="true">🐱</span>';
+    const bub = (d, cls, inner) => `<div class="bb ${cls}" style="--d:${d}">${cls.includes('me') ? '' : TCH}<div class="bu">${inner}</div></div>`;
+    const ptsB = pts => (pts || []).length ? (Array.isArray(pts[0]) ? lecPts(pts) : `<ul class="bl">${pts.map(t => `<li>${LMD(t)}</li>`).join('')}</ul>`) : '';
+    (l.slides || []).forEach((x, i) => { let d = 0;
+      const chat = [bub(d++, 't', `<b class="bh">${LMD(x.h)}</b>${x.say ? `<p>${LMD(x.say)}</p>` : ''}`)];
+      if ((x.pts || []).length) chat.push(bub(d++, 't c', ptsB(x.pts)));
+      if (x.ex) chat.push(bub(d++, 't ex', `<span class="bt nw">🍎 예를 들면</span><p>${LMD(x.ex)}</p>`));
+      if (x.tip) chat.push(bub(d++, 't tip', `<span class="bt nw">💡 꿀팁</span><p>${LMD(x.tip)}</p>`));
+      if (x.sum) chat.push(bub(d++, 't sum2', `<span class="bt nw">👉 한 줄 정리</span><p><b>${LMD(x.sum)}</b></p>`));
+      SL.push({ t: 's', k: x.k, art: lecPic(x.p), cap: x.c, body: `<span class="k nw">${l.n}강 · ${i + 1}/${NS} ${esc(x.k)}</span><div class="chat">${chat.join('')}</div><div class="pg"><i style="width:${((i + 1) / NS * 100).toFixed(1)}%"></i></div>` }); });
     Q.forEach((q, i) => SL.push({ t: 'q', qi: i, k: `퀴즈 ${i + 1} / ${Q.length}`, art: `<div class="qart"><b class="nw">Q${i + 1}</b><span class="qe" aria-hidden="true">🤔</span><span class="nw">퀴즈 ${i + 1} / ${Q.length}</span></div>`, cap: '정답을 눌러 보세요 (키보드 1~4)',
-      body: `<span class="k nw">${l.n}강 · 퀴즈 ${i + 1} / ${Q.length}</span><h2 class="qh">${LMD(q.q)}</h2><div class="qos" role="group" aria-label="보기">${q.o.map((o, k) => `<button type="button" class="qo" data-qo="${k}"><span class="qn">${k + 1}</span><span class="qt">${LMD(o)}</span></button>`).join('')}</div><div class="qf" aria-live="polite"></div>` }));
+      body: `<span class="k nw">${l.n}강 · 퀴즈 ${i + 1} / ${Q.length}</span><div class="chat">${bub(0, 't', `<span class="bt nw">🤔 문제!</span><b class="bh qh">${LMD(q.q)}</b>`)}</div><div class="qos" role="group" aria-label="보기">${q.o.map((o, k) => `<button type="button" class="qo" data-qo="${k}"><span class="qn">${k + 1}</span><span class="qt">${LMD(o)}</span></button>`).join('')}</div><div class="qf" aria-live="polite"></div>` }));
     SL.push({ t: 'r', k: '결과', art: '', cap: '', body: '' });
     let cur = 0;
     const nL = D.lect.find(x => x.n === n + 1);
@@ -869,7 +879,7 @@
     const pick = (qi, k) => { if (ans[qi] != null) return; const q = Q[qi]; ans[qi] = k;
       const sec = S2.find(s => +s.dataset.i === SL.findIndex(x => x.qi === qi && x.t === 'q')); if (!sec) return;
       sec.querySelectorAll('.qo').forEach((b, j) => { b.disabled = true; b.classList.toggle('ok', j === q.a); b.classList.toggle('bad', j === k && k !== q.a); b.classList.toggle('dim', j !== q.a && j !== k); });
-      sec.querySelector('.qf').innerHTML = `<b class="nw ${k === q.a ? 'ok' : 'bad'}">${k === q.a ? '✓ 정답이에요' : `✗ 아쉬워요 · 정답은 ${q.a + 1}번`}</b><span>${LMD(q.e)}</span>`;
+      sec.querySelector('.qf').innerHTML = `${bub(0, 'me', LMD(q.o[k]))}${bub(1, 't ' + (k === q.a ? 'okb' : 'badb'), `<b class="nw">${k === q.a ? '딩동댕! 🎉 정답이에요' : `아쉬워요 · 정답은 ${q.a + 1}번이에요`}</b><p>${LMD(q.e)}</p>`)}`;
       sec.querySelector('.qe').textContent = k === q.a ? '😄' : '🧐';
       ov.querySelector('.ln2').textContent = lbl(cur); };
     ov._go = go; ov._prev = () => go(cur - 1);
@@ -1056,7 +1066,26 @@
 .jgl .pts li{padding:9px 11px;gap:9px;max-height:none}.jgl .toc{grid-template-columns:1fr}.jgl .tn{width:24px;height:24px;line-height:24px;font-size:13px;padding-top:1.5px}.jgl .tc b{font-size:14.5px}.jgl .pn{width:24px;height:24px;line-height:24px;font-size:13px}.jgl .pe{font-size:20px}.jgl .pts li b{font-size:15.5px}.jgl .pts li>div>span{font-size:14px}
 .jgl .sum{margin-top:4px}.jgl .sum>span{font-size:12.5px}.jgl .sum b{font-size:16px}.jgl .qt{font-size:15px}.jgl .qo{min-height:48px}.jgl .qf span{font-size:14px}.jgl .qf b{font-size:16px}
 .jgl .cst b{font-size:30px}.jgl .lhint{display:none}.jgl .lgo{height:40px;line-height:40px;padding:0 16px;font-size:14px}.jgl .rv b{font-size:14.5px}.jgl .rv p{font-size:13px}.jgl .qart b{font-size:calc(var(--u)*12)}.jgl .qart .qe{font-size:calc(var(--u)*8)}}
-@media(prefers-reduced-motion:reduce){.jgl,.jgl .ls,.jgl .ls.cur *{animation:none!important;transition:none!important}}`;
+@media(prefers-reduced-motion:reduce){.jgl,.jgl .ls,.jgl .ls.cur *{animation:none!important;transition:none!important}}
+.jgl .chat{display:flex;flex-direction:column;gap:calc(1.4cqh);margin:1.2cqh 0 1cqh}
+.jgl .bb{display:flex;gap:1.2cqh;align-items:flex-end;opacity:0;transform:translateY(1.4cqh)}
+.jgl .ls.cur .bb{animation:bbIn .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d) * .42s + .15s)}
+@keyframes bbIn{to{opacity:1;transform:none}}
+.jgl .bb .av{flex:none;width:5.4cqh;height:5.4cqh;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:3.2cqh;line-height:1}
+.jgl .bb+.bb.t .av{visibility:hidden}
+.jgl .bu{background:#ffffff;color:#1d2030;border-radius:2.4cqh 2.4cqh 2.4cqh .7cqh;padding:1.6cqh 2.2cqh;font-size:2.55cqh;line-height:1.55;max-width:100%}
+.jgl .bu p{margin:.4cqh 0 0}.jgl .bu .bh{display:block;font-size:3.3cqh;line-height:1.35;letter-spacing:-.02em}
+.jgl .bu .bt.bt{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;line-height:24px;padding:1.5px 10px 0;border-radius:99px;background:#f1edff;color:#5b3fd1;font-size:13px;font-weight:800;margin-bottom:.4cqh}
+.jgl .bb.ex .bu{background:#fff8e6}.jgl .bb.ex .bt{background:#ffe9b8;color:#8a5a00}
+.jgl .bb.tip .bu{background:#eafaf2}.jgl .bb.tip .bt{background:#c9f0dc;color:#11704a}
+.jgl .bb.sum2 .bu{background:#f1edff}
+.jgl .bu .bl{margin:0;padding-left:2.6cqh}.jgl .bu .bl li{margin:.3cqh 0}
+.jgl .bu .pts{margin:0}
+.jgl .bb.me{justify-content:flex-end}.jgl .bb.me .bu{background:var(--a);color:#fff;border-radius:2.4cqh 2.4cqh .7cqh 2.4cqh;font-weight:700}
+.jgl .bb.okb .bu{background:#e6f8ee}.jgl .bb.badb .bu{background:#fff0f0}
+.jgl .qf{display:flex;flex-direction:column;gap:1.2cqh;margin-top:1.4cqh}.jgl .qf .bb{animation:bbIn .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d) * .5s)}
+.jgl .ls .qf{background:none;border:0;padding:0;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.jgl .bb{opacity:1;transform:none;animation:none!important}}`;
 
   /* ---------- 얻는 곳 · 교환처 ---------- */
   function npcTxt(p) { return [p.n, p.t].filter(Boolean).map(esc).join(' · ') + (p.z ? ` <span class="mut">· ${esc(p.z)}${p.x != null ? ` (${Number(p.x).toFixed(1)}, ${Number(p.y).toFixed(1)})` : ''}</span>` : ' <span class="mut">· 위치 자료 없음</span>'); }
