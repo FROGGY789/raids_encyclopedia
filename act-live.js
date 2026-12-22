@@ -367,6 +367,8 @@
     await data.put(`fights/${sum.month}/${sum.id}.json`, JSON.stringify(sum), '전투 기록: ' + sum.title);
     const row = rowOf(sum);
     await idxUpdate(data, list => [row].concat(list.filter(x => x.id !== sum.id)).sort((a, b) => b.start - a.start), '전투 목록 갱신');
+    // 저장하자마자 공격대 자동 이어 담기 (ACT 오버레이에서도 · 사이트를 안 열어도 바로 카드에 들어감)
+    try { const j = await data.getJson('index.json'); const L0 = noField((j && j.list) || []); listCache = null; const L = (await sqLoad(true)) || []; await sqAutoFollow(L, L0); } catch (e) {}
   }
 
   /* ---------- 연결 ---------- */
@@ -1089,7 +1091,7 @@
   async function poll() {
     if (document.hidden || !D() || pollBusy) return; pollBusy = true;
     try { const j = await D().getJson('index.json'), top = j && j.list && j.list[0] && j.list[0].id;
-      const changed = !!(lastTop && top && top !== lastTop), first = !lastTop; lastTop = top || lastTop;
+      const changed = !!(lastTop && top && top !== lastTop), first = !poll._did; poll._did = 1; lastTop = top || lastTop;
       if (changed || first) { listCache = null; const L0 = await list(), L = (await sqLoad(true)) || []; if (await sqAutoFollow(L, L0)) changed || refreshViews(); }
       if (changed && (MOUNTS.some(m => m[0].isConnected) || (host && host.isConnected))) refreshViews(); } catch (e) {}
     pollBusy = false;
