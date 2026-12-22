@@ -180,7 +180,7 @@
    * 화면은 안 기다림. 진행 상황은 .dy-aws 에 */
   const sigOf = z => z.ids.map(x => x.id).join(',');
   let awRun = null; const awSt = { k: null, a: 0, b: 0 };
-  function needAw(AU) { const out = []; AU.forEach((Z, k) => { const E = book.days[k] || {}; Z.filter(z => z.n >= 2).forEach(z => { const o = (E.aw || []).find(a => a.z === z.z); if (!o || o.s !== sigOf(z)) out.push([k, z]); }); }); return out.sort((a, b) => b[0].localeCompare(a[0])); }
+  function needAw(AU) { const out = []; AU.forEach((Z, k) => { const E = book.days[k] || {}; Z.filter(z => z.n >= 2).forEach(z => { const o = (E.aw || []).find(a => a.z === z.z); if (!o || o.s !== sigOf(z) || o.v !== 2) out.push([k, z]); }); }); return out.sort((a, b) => b[0].localeCompare(a[0])); }
   function fillAw(el) {
     if (!adm() || awRun || !window.JamFB || !window.JamFB.awardsFor || (!AU() && (!V() || !V().has()))) return;
     const todo = needAw(autoOf()); if (!todo.length) return;
@@ -192,7 +192,7 @@
         awSt.k = k; awSt.a = 0; awSt.b = z.n; stat();
         const L = await window.JamFB.awardsFor(z.ids, (a, b) => { awSt.a = a; awSt.b = b; stat(); });
         const E = book.days[k] || (book.days[k] = { txt: '', ph: [], aw: [], at: Date.now() });
-        E.aw = (E.aw || []).filter(a => a.z !== z.z).concat(L.length ? [{ z: z.z, s: sigOf(z), L }] : [{ z: z.z, s: sigOf(z), L: [] }]); ch++;
+        E.aw = (E.aw || []).filter(a => a.z !== z.z).concat([{ z: z.z, s: sigOf(z), L, v: 2 }]); ch++; // v2: 🏅 메달(금·은·동·각성상)도 같이
         if (cur === k || cur == null) redrawIf(el, k);
       }
       awSt.k = null; stat();
@@ -224,6 +224,15 @@
   }
   const CSS = `
 .dy{--pa:#fffdf5;--pa2:#fbf6e6;--ink:#2f2b3a;--ink2:#7b7488;--rule:#dfe7f3;--mar:#f3b4b4;--tape:rgba(246,206,120,.62);max-width:1100px;color:var(--ink)}
+.dy .y-md{background:var(--paper,#fffdf6);border:1px solid var(--rule,#e8e2cf);border-radius:16px;padding:12px 16px;margin:0 0 18px;box-shadow:0 8px 20px -16px #0004}
+.dy .y-md h4{margin:0 0 8px;font-size:15px;font-weight:900}.dy .y-md h4 small{font-weight:600;opacity:.65;font-size:12px;margin-left:6px}
+.dy .y-mdl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px}
+.dy .y-mdr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--rule,#e8e2cf)}
+.dy .y-mdr.top .y-mdn{font-weight:900}
+.dy .y-mdn{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis}
+.dy .y-mdn em{font-style:normal;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:20px;line-height:20px;padding:1.5px 6px 0;border-radius:99px;font-size:11px;font-weight:800;color:#fff;background:#888}
+.dy .y-mdn em.r-T{background:#3d8fe0}.dy .y-mdn em.r-H{background:#1f9d55}.dy .y-mdn em.r-D{background:#d24545}
+.dy .y-mdc{display:flex;gap:8px;flex:none}.dy .y-mdc b{display:inline-flex;align-items:center;gap:2px;font-size:14px}.dy .y-mdc b i{font-style:normal;font-weight:900;font-size:13px;min-width:1ch}.dy .y-mdc b.z{opacity:.28}
 .dy .dyh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:2px 0 16px}
 .dy .dyh h3{margin:0;font:700 30px/1.1 ${PEN};letter-spacing:-.01em}.dy .dyh small{color:var(--ink2);font-size:13px}
 .dy .dyb{border:1.5px solid var(--line,#dddbe2);background:var(--card,#fff);color:inherit;border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
@@ -336,6 +345,11 @@ ${Object.entries(TC).map(([k, c]) => `.dy .c-${k}{color:${c}}`).join('')}${Objec
     const box = document.createElement('div'); box.className = 'dy';
     const gn = (sq.G.find(g => g.id === curG) || {}).name || '';
     let h = `<div class="dyh"><h3>📔 ${esc(gn)} 공대 일지</h3><small>하루 한 장 · 간 곳 · 트라이 · 시간 · 진도 · 상은 자동</small><span class="dy-aws" hidden></span>${adm() ? '<span style="flex:1"></span><button type="button" class="dyb dy-new">＋ 다른 날 일기</button>' : ''}</div>`;
+    { // 🏅 메달 누적: 날마다 저장된 상 중 메달만 모아 사람별로
+      const T = new Map(); Object.values(book.days || {}).forEach(E => (E.aw || []).forEach(a => (a.L || []).forEach(x => { if (!x.md) return; const q = T.get(x.n) || T.set(x.n, { n: x.n, role: x.role || '', g: 0, s: 0, b: 0, w: 0 }).get(x.n); q[x.md]++; if (!q.role && x.role) q.role = x.role; })));
+      const L = [...T.values()].sort((a, b) => b.g - a.g || b.s - a.s || b.b - a.b || b.w - a.w || a.n.localeCompare(b.n));
+      if (L.length) h += `<section class="y-md"><h4>🏅 메달 누적 <small>그날 파티 피드백의 금 · 은 · 동 · 각성상</small></h4><div class="y-mdl">${L.map((q, i) => `<div class="y-mdr${i === 0 ? ' top' : ''}"><span class="y-mdn">${i === 0 ? '👑 ' : ''}${q.role ? `<em class="r-${q.role}">${q.role}</em>` : ''}${esc(q.n)}</span><span class="y-mdc">${[['g', '🥇'], ['s', '🥈'], ['b', '🥉'], ['w', '🔥']].map(([k, ic]) => `<b class="${q[k] ? '' : 'z'}">${ic}<i>${q[k]}</i></b>`).join('')}</span></div>`).join('')}</div></section>`;
+    }
     if (!keys.length) h += `<p class="hint">아직 일지가 없어요.${adm() ? ' 「전투 기록」에 트라이를 담으면 그날 일지가 자동으로 생기고, 눌러서 일기를 쓰면 돼.' : ''}</p>`;
     let mo = '';
     keys.forEach(k => {
