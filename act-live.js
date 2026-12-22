@@ -1149,6 +1149,7 @@
      · 같은 멤버 판만 (새 사람이 3명 넘게 섞이면 다른 파티로 보고 안 담음) · 관리자(기록 주인) PC에서만 */
   const AUTO_GAP = 4 * 3600e3;
   async function sqAutoFollow(L, L0) {
+    SQST.af = { t: Date.now(), why: !D() ? '관리자 아님' : !L0 || !L0.length ? '전투 목록 비어 있음' : !L || !L.length ? '공격대 목록 비어 있음' : '', g: [] };
     if (!D() || !L0 || !L0.length || !L || !L.length) return false;
     const have = new Set((sqXGet().xid || []).map(String)); L.forEach(e => (e.ids || []).forEach(x => { if (x) { have.add(x.id); (x.extra || []).forEach(y => have.add(y.id)); } }));
     const names = x => Array.isArray(x.pt) ? x.pt.map(q => String(Array.isArray(q) ? q[0] : q).trim()).filter(Boolean) : [];
@@ -1157,11 +1158,12 @@
     groups.forEach((es, k) => { const zone = es[0].zone, g = es[0].g;
       const inc = es.flatMap(e => e.ids || []).filter(x => x && x.start).sort((a, b) => a.start - b.start); if (!inc.length) return;
       let last = inc[inc.length - 1]; const T = triesOf(L0, zone).filter(x => x.start && x.start > last.start && !have.has(x.id)).sort((a, b) => a.start - b.start);
-      const part = [];
+      const part = []; let stop = '';
       for (const x of T) {
-        if (x.start - (last.start + (last.dur || 0)) > AUTO_GAP) break;
-        const a = names(last), b = names(x); if (a.length && b.length && b.filter(n => !a.includes(n)).length > 2) break;
+        if (x.start - (last.start + (last.dur || 0)) > AUTO_GAP) { stop = '4시간 넘게 쉼'; break; }
+        const a = names(last), b = names(x); if (a.length && b.length && b.filter(n => !a.includes(n)).length > 2) { stop = '멤버 3명 넘게 바뀜'; break; }
         part.push(x); last = x; }
+      if (T.length) SQST.af.g.push(zone + ' 새 판 ' + T.length + '개 중 ' + part.length + '개 담음' + (stop ? ' (' + stop + ')' : ''));
       if (!part.length) return;
       const asc = part, neu = asc[asc.length - 1], old = asc[0];
       add.push({ k: Date.now() + add.length, g, zone, day: old.start ? dayOf(old.start) : '', from: old.n + '트', to: neu.n + '트', ids: asc.slice().reverse(), auto: 1 }); });
@@ -1286,7 +1288,11 @@
       if (window.JamFB && window.JamFB.warm && ids.length) { const st = document.createElement('span'); st.className = 'sq-fb'; (c.querySelector('.sqf') || c).appendChild(st);
         window.JamFB.warm(ids, (k, n) => { st.textContent = k >= n ? '✔ 파티 피드백 준비됨' : `피드백 계산 중 ${k}/${n}`; st.title = k >= n ? '파티 피드백 준비됨' : '파티 피드백 미리 계산 중'; st.classList.toggle('ok', k >= n); }); }
     });
-    if (adm) { const n = sqPend().length, bad = SQST.read || SQST.save; if (bad || n) { const st = document.createElement('div'); st.className = 'sq-st';
+    if (adm) { const n = sqPend().length, bad = SQST.read || SQST.save; const af = SQST.af, at = af ? new Date(af.t).toTimeString().slice(0, 5) : '';
+      { const d2 = document.createElement('div'); d2.className = 'sq-af'; d2.style.cssText = 'margin:0 0 8px;font:500 12px/1.5 inherit;color:var(--muted,#8a8794)';
+        d2.textContent = '자동 담기 확인: ' + (af ? at + ' · ' + (af.why || (af.g.length ? af.g.join(' · ') : '새로 담을 판 없음')) : '아직 안 함') + ' · 저장소 ' + (SQST.read ? '못 읽음' : '읽음') + (SQST.ok ? ' · 마지막 저장 ' + new Date(SQST.ok).toTimeString().slice(0, 5) : '');
+        box.prepend(d2); }
+      if (bad || n) { const st = document.createElement('div'); st.className = 'sq-st';
       st.style.cssText = 'margin:0 0 10px;padding:8px 12px;border-radius:10px;font:600 12.5px/1.5 inherit;background:' + (bad ? '#fde8ea;color:#b4232f' : '#eef2ff;color:#3b4bb8');
       st.textContent = (SQST.read ? '공격대 기록을 못 읽음: ' + SQST.read + ' · ' : '') + (SQST.save ? '저장 실패: ' + SQST.save + ' · ' : '') + (n ? '저장 기다리는 변경 ' + n + '개' : '') + (bad ? ' (관리자 토큰·권한 확인)' : ' · 저장 중…');
       box.prepend(st); } }
