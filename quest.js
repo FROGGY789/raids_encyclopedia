@@ -4,6 +4,7 @@
  *   절 무기 화면 = 절 고르기 알약(나온 순서) → 소개(확장팩 · 패치 · 동기화 레벨 · 얻는 방법 · 교환 NPC) → 직업 아이콘 줄 → 직업마다 무기 카드(착용 모습)
  *     데이터: data/quest/ult.json (tools/ult-build.js — 한섭 게임 데이터 번호로 이름 맞춤) · 사진 assets/ult/<번호>.webp · 탭을 처음 열 때만 받음
  *     권한: quest.ult (보기 전용 · 저장 없음)
+ *   👕 잡룩 = quest-jobgear.js (직업 전용 방어구 · 확장팩별) · 권한 quest.jobgear
  *   고대무기 화면 = 무기 카드(입구) → 보기 탭 3개 (미끄러지는 알약)
  *     단계별   = 한 단계씩 큰 카드 · ‹ › / 단계 번호 / ←→ 키 / 휴대폰 밀기로 넘김 (지금 할 단계부터)
  *                재료(체크 = 다 모음) · 얻는 곳 · 교환처 + 좌표 있는 곳은 지도(가까운 에테라이트 → 점선 길)
@@ -34,9 +35,9 @@
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const can = k => !AU() || !window.JamAuth.ready || window.JamAuth.can(k) !== 'h';
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('quest.sync') === 'w' && window.JamAuth.questGet;
-  const TABS = [['relic', '⚔️', '고대무기'], ['ult', '🗡️', '절 무기'], ['bq', '<img class="qbi" src="./assets/icons/bq-quest.png" alt="" aria-hidden="true">', '중요 퀘스트'], ['unlock', '🔓', '콘텐츠 해금'], ['tribe', '🤝', '우호부족'], ['dol', '🛠️', '채집·제작 퀘스트']];
+  const TABS = [['relic', '⚔️', '고대무기'], ['ult', '🗡️', '절 무기'], ['jobgear', '👕', '잡룩'], ['bq', '<img class="qbi" src="./assets/icons/bq-quest.png" alt="" aria-hidden="true">', '중요 퀘스트'], ['unlock', '🔓', '콘텐츠 해금'], ['tribe', '🤝', '우호부족'], ['dol', '🛠️', '채집·제작 퀘스트']];
   // 따로 만든 탭 (처음 누를 때만 받음): 키 → [파일, 전역 이름] · 권한은 quest.<키>
-  const XM = { bq: ['bluequest.js', 'JamBlueQuest'], unlock: ['unlock.js', 'JamUnlock'], tribe: ['tribe.js', 'JamTribe'] };
+  const XM = { bq: ['bluequest.js', 'JamBlueQuest'], unlock: ['unlock.js', 'JamUnlock'], tribe: ['tribe.js', 'JamTribe'], jobgear: ['quest-jobgear.js', 'JamJobGear'] };
   let xHost = null, xCur = '';
   const xLoad = {};
   function xUnmount() { if (!xCur) return; const M = window[XM[xCur][1]]; try { if (M && M.unmount) M.unmount(); } catch (e) {} xCur = ''; if (xHost) xHost.innerHTML = ''; }
@@ -47,7 +48,7 @@
     xUnmount(); xCur = k; xHost.innerHTML = '<div class="card"><div class="src none">불러오는 중…</div></div>';
     const f = XM[k][0];
     (xLoad[f] = xLoad[f] || new Promise((ok, no) => { if (window[XM[k][1]]) return ok(); const sc = document.createElement('script'); sc.src = BASE + f + '?v=' + VER; sc.onload = ok; sc.onerror = () => { delete xLoad[f]; no(new Error('파일을 못 받았어요')); }; document.head.appendChild(sc); }))
-      .then(() => { if (xCur !== k) return; const M = window[XM[k][1]]; xHost.innerHTML = ''; if (M) M.mount(xHost, { toast: m => window.JamUI && window.JamUI.toast && window.JamUI.toast(m) }); })
+      .then(() => { if (xCur !== k) return; const M = window[XM[k][1]]; xHost.innerHTML = ''; if (M) M.mount(xHost, { toast: m => window.JamUI && window.JamUI.toast && window.JamUI.toast(m), ord: ROLE_ORD }); })
       .catch(e => { if (xCur === k) xHost.innerHTML = `<div class="card"><div class="src none">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
   const VIEWS = [['step', '단계별'], ['grid', '표로 보기'], ['mat', '재료별'], ['look', '착용 모습']];
