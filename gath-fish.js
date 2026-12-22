@@ -26,16 +26,17 @@
   const GA = () => window.JamGathAlarm;
 
   /* ---------- 데이터 ---------- */
-  let D = null, dP = null, E = [], ALL = [], BY = new Map(), FB = new Map();
+  let D = null, dP = null, E = [], ALL = [], BY = new Map(), FB = new Map(), IJ = null; // IJ = 어부의 직감 요령 (data/gather/fishintu.json)
   const ZN = z => (D && D.zones[z]) || {};
-  const IT = id => (D && D.items[id]) || [null, null, 0];
+  const IT = id => (D && D.items[id]) || (IJ && IJ.items && IJ.items[id] && [IJ.items[id][0], null, IJ.items[id][1]]) || [null, null, 0];
   const itKo = id => { const f = FB.get(+id); if (f) return f.ko || f.en; const x = IT(id); return x[0] || x[1] || ''; };
   const itIc = id => { const f = FB.get(+id); return f ? f.ic : IT(id)[2]; };
   const W = id => (D && D.w[id]) || [null, '', 0];
   const wKo = id => W(id)[0] || W(id)[1];
   function load() {
     return dP || (dP = Promise.all([fetch('./data/gather/fish.json?v=' + VER).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-      fetch('./data/gather/ocean.json?v=' + VER).then(r => r.ok ? r.json() : null).catch(() => null)]).then(([j, o]) => { D = j; OD = o; prep(); return j; }).catch(e => { dP = null; throw e; }));
+      fetch('./data/gather/ocean.json?v=' + VER).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('./data/gather/fishintu.json?v=' + VER).then(r => r.ok ? r.json() : null).catch(() => null)]).then(([j, o, ij]) => { D = j; OD = o; IJ = ij; prep(); return j; }).catch(e => { dP = null; throw e; }));
   }
   // 미끼별 입질 비율 (낚시꾼들이 남긴 기록) — 상세 창을 처음 열 때만 받음
   let BT = null, btP = null;
@@ -62,7 +63,7 @@
     const mine = comp.find(c => c.id === f.id);
     const others = comp.filter(c => c.id !== f.id);
     const st = [];
-    if (s.pr) st.push(`${s.pr.map(([id, n]) => `<span class="fz-sc">${img(itIc(id), 's')}${esc(itKo(id))}</span> <b>${n}마리</b>`).join(' · ')} 먼저 낚기 → <b>예감</b>이 뜨면 시작`);
+    if (s.pr) st.push(`${s.pr.map(([id, n]) => `<span class="fz-sc">${img(itIc(id), 's')}${esc(itKo(id))}</span> <b>${n}마리</b>`).join(' · ')} 먼저 낚기 → <b>직감</b>이 뜨면 시작`);
     if (ch.length) st.push(ch.length > 1 ? `${ch.map((id, i) => `<span class="fz-sc">${img(itIc(id), 's')}${esc(itKo(id))}</span>`).join('<span class="fz-ar">→</span>')} <span class="fz-mu">마지막 물고기로 생미끼</span>` : `<span class="fz-sc">${img(itIc(ch[0]), 's')}${esc(itKo(ch[0]))}</span> 끼우고 던지기`);
     // 생미끼 물고기 낚는 요령: 체인 중간 물고기마다 (이 낚시터 · 앞 미끼 기준)
     for (let i = 1; i < ch.length; i++) {
@@ -104,7 +105,7 @@
         st.push(`<span class="fz-sc">${img(top.c.g.ic, 's')}${esc(top.c.g.ko || top.c.g.en)}</span>${/[가-힣]$/.test(top.c.g.ko || '') && ((top.c.g.ko.charCodeAt(top.c.g.ko.length - 1) - 0xac00) % 28) ? '을' : '를'} 낚으면 <span class="fz-sl">교방</span> <span class="fz-mu">— ${a}~${b}초에 제일 많이 겹치는 경쟁종</span>`);
       }
     }
-    const pre = s.pr ? '예감 띄우고 → ' : ch.length > 1 ? '생미끼로 ' : '';
+    const pre = s.pr ? '직감 띄우고 → ' : ch.length > 1 ? '생미끼로 ' : '';
     const hero = a != null ? `${pre}<span class="fz-sec">${a}~${b}초</span> 사이의 ${tg ? T(tg) : '입질'}만 챈다` : `${pre}${T(tg)}만 챈다`;
     // 같은 미끼로 함께 무는 물고기 그래프 (목표 물고기 · 미끼 · 단계 제목)
     const mkTL = (tid, bt0, tq, A, B, head) => {
@@ -138,6 +139,82 @@
     return `<section class="fz-st" aria-label="이렇게 노리세요"><h3>🎯 이렇게 노리세요</h3><div class="fz-hero"><small>한 줄 요약</small><div>${hero}</div></div><ol class="fz-sts">${st.map(x => `<li><span>${x}</span></li>`).join('')}</ol>${tl}</section>`;
   }
   const limS = s => !!(s.t || (s.w && s.w.length) || (s.pw && s.pw.length));
+
+  /* ---------- ⚡ 직감 요령 (data/gather/fishintu.json · tools/fish-intuition-build.js) ---------- */
+  // 직감 시간: 현실 초 → 「5분 50초」 / 에오르제아 시간(현실 175초 = ET 1시간)
+  const durTxt = sec => { const m = Math.floor(sec / 60), r = sec % 60; return (m ? m + '분' : '') + (r ? (m ? ' ' : '') + r + '초' : ''); };
+  const etTxt = sec => { const em = sec * 60 / 175, r = Math.round(em), h = Math.floor(r / 60), mm = r % 60; return (Math.abs(em - r) > 0.05 ? '약 ' : '') + (h ? h + '시간' : '') + (mm ? (h ? ' ' : '') + mm + '분' : ''); };
+  const ijOf = f => IJ && IJ.f && IJ.f[f.id] || null;
+  const subset = (a, b) => !!(a && a.length && b && b.length && a.every(x => b.includes(x)));
+  function intuHtml(e) {
+    const f = e.f, ij = ijOf(f); if (!ij) return '';
+    const ev = +e.sp_id === +ij.s ? e : atSpot(e, ij.s), s = ev.s, now = Date.now();
+    const fn = f.ko || f.en, T = n => `<span class="fz-ip t${n}" data-jtip="${TUG[n][1]}">${TUG[n][0]}</span>`;
+    const P = ij.pr.slice().sort((x, y) => (ij.pr.some(q => q !== y && (q.b || []).includes(y.id)) ? 1 : 0) - (ij.pr.some(q => q !== x && (q.b || []).includes(x.id)) ? 1 : 0)), est = ij.est, cond = P.filter(p => p.t || p.w || p.pw);
+    // 먼저 잡을 물고기도 목표와 같은 날씨에만 물면 창이 열린 뒤에야 채울 수 있음
+    const inWin = P.some(p => subset(p.w, s.w));
+    const wl = ev.lim ? wins(ev, now, 2) : [], nw = wl.find(([a, b]) => b > now) || null, open = nw && nw[0] <= now;
+    const winMin = nw ? Math.round((nw[1] - nw[0]) / 60e3) : null;
+    // 한 줄 요약
+    let small, big, pill = '';
+    if (!est) { small = '도착 어림'; big = '<b>어림을 낼 기록이 모자라요</b>'; }
+    else if (!ev.lim) { small = '창이 따로 없어요 · 언제든 채우면 돼요'; big = `<b>직감까지 입질만 약 <em>${est.lead}분</em></b>`; }
+    else if (inWin) { small = `먼저 잡을 물고기도 ${s.pw && s.pw.length ? '창과 같은 날씨' : '같은 날씨'}에만 물어요`; big = `<b><em>창이 열리면</em> 바로 시작</b>`; }
+    else { small = '창 열리기 최소'; big = `<b><em>${est.lead}분 전</em> 도착</b>`; }
+    if (nw && est && ev.lim) {
+      if (open) pill = `<span class="fz-iq g">지금 열려 있어요 · ${hm(nw[1])}까지</span>`;
+      else if (inWin) pill = `<span class="fz-iq">다음 창 ${hm(nw[0])}</span>`;
+      else { const by = nw[0] - est.lead * 60e3; pill = `<span class="fz-iq">${by > now ? hm(by) + '까지' : '지금 바로'}</span>`; small += ` · 다음 창 ${hm(nw[0])}`; }
+    }
+    const subl = est && ev.lim && inWin ? `<div class="fz-ihs">직감까지 입질만 약 ${est.lead}분${winMin ? ` · 다음 창은 약 ${winMin}분 열려요` : ''}</div>` : '';
+    // 단계: 먼저 잡을 물고기
+    const bChip = (id, i) => `<span class="fz-b">${img(itIc(id), 's')}<span>${esc(itKo(id))}</span></span>`;
+    const steps = P.map((p, i) => {
+      const ch = p.b || [];
+      const row = [ch.length ? ch.map(bChip).join('<span class="fz-ar">→</span>') + (ch.length > 1 ? '<span class="fz-ip n">생미끼</span>' : '') : '<span class="fz-na">미끼 정보 없음</span>'];
+      if (p.how === 'r') row.push('<span class="fz-ip n" data-jtip="낚시꾼들이 남긴 기록에서 이 물고기가 가장 잘 낚인 미끼예요">기록 기준</span>');
+      if (p.tg) row.push(T(p.tg));
+      if (p.hs) row.push(`<span class="fz-ip v">${HS[p.hs]}</span>`);
+      if (p.bt) row.push(`<span class="fz-ibt">${p.bt[0]}~${p.bt[1]}초</span>`);
+      if (p.lu) row.push(`<span class="fz-ip y">${LURE[p.lu]}</span>`);
+      if (p.coll) row.push('<span class="fz-ip g">소장품</span>');
+      const cd = p.t || p.w || p.pw ? `<div class="fz-icd">${esc(condShort(p))}에만 낚여요</div>` : '';
+      return `<li><span class="fz-ino">${i + 1}</span><div><div class="fz-itt">${img(itIc(p.id), 's')}<b>${esc(itKo(p.id))}</b><em>${p.n}마리</em></div><div class="fz-irw">${row.join('')}</div>${cd}</div></li>`;
+    });
+    const tch = ij.bait ? [ij.bait] : bestChain(s) || [];
+    const lastB = P.length && P[P.length - 1].b ? P[P.length - 1].b : null;
+    let zl;
+    if (ij.mo) zl = `마지막 ${esc(jo(itKo(ij.mo), '은', '는'))} 바로 생미끼로 써서 ${esc(jo(fn, '을', '를'))} 노려요`;
+    else if (tch.length && !(lastB && lastB.join() === tch.join())) zl = `직감이 뜨면 ${tch.length > 1 ? tch.map(id => esc(itKo(id))).join(' → ') + ' 생미끼로' : esc(joRo(itKo(tch[0])))} ${esc(jo(fn, '을', '를'))} 노려요`;
+    else if (tch.length) zl = `미끼를 그대로 두고 ${esc(jo(fn, '을', '를'))} 노려요`;
+    else zl = `직감이 뜨면 ${esc(jo(fn, '을', '를'))} 노려요`;
+    steps.push(`<li class="zap"><span class="fz-ino">⚡</span><div><div class="fz-itt"><b>어부의 직감 ${durTxt(ij.d)}</b><small>에오르제아 ${etTxt(ij.d)}</small></div>${ij.alt ? `<div class="fz-icd">자료에 따라 ${durTxt(ij.alt)}로 적힌 곳도 있어요 · 짧은 쪽 기준</div>` : ''}<div class="fz-isb">${zl}</div></div></li>`);
+    // 요령 · 유지 · 주의
+    const how = [], keep = [], warn = [];
+    if (ij.tool) how.push(`${esc(jo(itKo(ij.tool), '이', '가'))} 있어야 낚을 수 있어요.`);
+    (ij.tips || []).forEach(([k, t]) => (k === 'keep' ? keep : k === 'warn' ? warn : how).push(esc(t)));
+    const tot = P.reduce((t, p) => t + p.n, 0);
+    if (ev.lim && !inWin) keep.push(tot > 1 ? `잡은 마릿수는 같은 낚시터에 있으면 그대로 남아요. 직감은 ${durTxt(ij.d)}뿐이니 마지막 1마리는 창이 열린 뒤에 낚으세요 — 창이 열리기 전에 마지막 물고기가 물면 낚아채지 않고 흘려보내면 돼요.` : `1마리만 낚으면 바로 직감이 켜져요. 직감은 ${durTxt(ij.d)}뿐이니 창이 열린 뒤에 낚으세요.`);
+    const co = P.filter(p => p.coll && !(ij.tips || []).some(([k]) => k === 'keep'));
+    if (co.length) keep.push(`${co.slice(0, -1).map(p => esc(itKo(p.id)) + ' · ').join('')}${esc(jo(itKo(co[co.length - 1].id), '은', '는'))} 소장품이에요. 「소장품 채집」을 켜고 낚은 뒤 소장품 창을 닫지 않고 두면, 창을 닫을 때 직감 진행이 올라가요.`);
+    keep.push('직감 중에 먼저 잡을 물고기를 또 낚으면 직감 시간이 처음으로 돌아갈 때가 있어요 (어부 레벨 50 특성 · 확률).');
+    keep.push('직감이 끝나는 순간에 이미 던져 둔 줄은 터주가 물 수 있어요. 이때 루어를 쓰면 그 기회가 사라져요.');
+    warn.push('다른 낚시터에 던지거나, 지역을 떠나거나, 임무에 들어가거나, 에테라이트에서 인스턴스를 직접 바꾸면 쌓은 마릿수가 사라져요. 잠깐 그만두기 · 로그아웃 · 직업 바꾸기는 괜찮아요.');
+    warn.push('직감이 켜져 있는 동안에는 다음 직감을 쌓을 수 없어요.');
+    if (cond.length) warn.push(`${cond.slice(0, -1).map(p => esc(itKo(p.id)) + ' · ').join('')}${esc(jo(itKo(cond[cond.length - 1].id), '은', '는'))} 정해진 시간·날씨에만 낚여요(위 단계에 적어 둠). 그때 미리 잡아 두면 마릿수는 남아요.`);
+    if (inWin && est && winMin && est.w80 / 60 > winMin * 0.6) warn.push(`다음 창은 약 ${winMin}분이라 조건을 다 채우기 빠듯할 수 있어요.`);
+    if (est && est.lead >= 30) warn.push('한 낚시터에서 50분 넘게 낚으면 물고기가 경계해서 자리를 옮겨야 해요. 그만두고 몇 걸음 떨어졌다가 다시 던지면 풀리고, 직감은 남지만 「교환 방생」 효과는 사라져요.');
+    const lst = (t, a, ic) => a.length ? `<div class="fz-isc"><b>${t}</b><ul>${a.map(x => `<li><i aria-hidden="true">${ic}</i><span>${x}</span></li>`).join('')}</ul></div>` : '';
+    const src = [];
+    if (est) src.push(`도착 어림은 미끼 기록 비율로 던지기를 흉내 내어 입질을 기다린 시간만 더한 값이에요(10번 중 8번은 이 안에 · 던지기 약 ${est.c50}~${est.c80}번). 낚아 올리는 동작 시간은 근거 자료가 없어 빠져 있어서 실제로는 더 걸려요.${P.some(p => p.lu) ? ' 루어를 쓰는 시간도 빠져 있어요.' : ''}${cond.length ? ' 조건 있는 물고기도 시간·날씨 상관없는 평균 비율로 셌어요.' : ''}`);
+    else src.push('먼저 잡을 물고기의 미끼 기록이 모자라서 도착 어림은 넣지 않았어요.');
+    src.push(ij.k >= 2 ? '직감 시간은 공개 자료 두 곳이 같은 값이에요.' : '직감 시간은 공개 자료 한 곳 기준이에요.');
+    return `<section class="fz-ij" aria-label="직감 요령"><h3>⚡ 직감 요령</h3>
+      <div class="fz-ihr"><div><small>${small}</small>${big}</div>${pill}</div>${subl}
+      <ol class="fz-isp">${steps.join('')}</ol>
+      ${lst('요령', how, '🎣')}${lst('직감 유지', keep, '🔁')}${lst('주의', warn, '⚠️')}
+      <div class="fz-src">${src.join(' ')}</div></section>`;
+  }
   function prep() {
     // 「22:30」처럼 글자로 들어온 시간 → 22.5 (안 바꾸면 NaN시로 보이고 시간 계산도 틀림)
     D.fish.forEach(f => (f.s || []).forEach(x => { if (x.t) x.t = x.t.map(v => typeof v === 'string' ? (([h, m]) => +h + (+m || 0) / 60)(v.split(':')) : v); }));
@@ -427,6 +504,7 @@
     const same = (sp.f || []).filter(id => id !== f.id).map(id => FB.get(id)).filter(Boolean);
     return `<div class="dh">${img(f.ic)}<div class="nm"><div class="t1"><b>${esc(f.ko || f.en)}</b><span class="pl fsh">어부</span>${bigP(f)}${e.lim ? '<span class="pl legendary">시간 · 날씨</span>' : ''}</div><div class="t2">Lv ${f.lv} · ${EXP[f.exp] || ''}${f.p ? ' · 패치 ' + f.p : ''}</div></div></div>
       <section class="fz-how" aria-label="낚는 법"><h3>🎣 낚는 법</h3>${how.map(r => `<div class="fz-hr"><span class="fz-hl">${r[0]}</span><div class="fz-hv">${r[1]}</div></div>`).join('')}</section>
+      ${intuHtml(e)}
       ${BT ? stratHtml(f, s) : (loadBT().then(() => fillStrat()), `<div data-fst="${f.id}:${s.s}"></div>`)}
       <div class="fz-side"><h3 class="fz-more">자세한 정보</h3>
       ${info}
@@ -641,6 +719,43 @@
 @media(prefers-color-scheme:dark){.jgt .fz-now{background:#16281c;border-color:#24442e}.jgt .fz-now.w{background:#2a2312;border-color:#4a3c1a}.jgt .fz-nw small{color:#9cc9ad}.jgt .fz-tile{background:#1f1d28;border-color:#34313f}.jgt .fz-mini>div{background:#262330}.jgt .fz-xv{color:#c9c5d8}.jgt .fz-btv{color:#f3c77a}.fz-btm{background:#3a2c14;color:#f3c77a}.fz-btr{color:#f3c77a}.jgt .fz-c{background:#1f1d28b8}.jgt .fz-c:hover{background:#262330}.jgt .fz-ck{background:#15141b;border-color:#4a4660}.jgt .fz-mx,.jgt .fz-guide{background:#262330}.jgt .fz-mx.on{background:#2e2b3a;border-color:#3a4f78}.jgt .fz-c .fz-line,.jgt .fz-cd,.jgt .fz-guide{color:#c9c5d8}.jgt .pl.fsh{background:#1d2d3f;color:#9cc8f5}.jgt .pl.big{background:#3a1d26;color:#ff9db1}.jgt .pl.oc{background:#18304f;color:#9cc5ff}.jgt .pl.king{background:linear-gradient(135deg,#5b2ea3,#a03aa6);color:#ffe08a}.jgt .fz-hs{background:#2e2950;color:#cfc6ff}.jgt .fz-cr{color:#b9adff}.jgt .fz-pin{background:#2e2950;color:#cfc6ff}.jgt .fz-how{background:linear-gradient(180deg,#1d2a3fd9,#262240cc);border-color:#2e2b3a}.jgt .fz-how h3{color:#9cc8f5}.jgt .fz-hr,.jgt .fz-buy+.fz-buy{border-color:#34313f}.jgt .fz-hl{color:#a09cb0}.jgt .fz-v{background:#15141bb0}.jgt .fz-kv dd{color:#c9c5d8}.jgt .fz-tgb{background:#173a2b;color:#6fdca6}.jgt .fz-tgb.t2{background:#3a2f1a;color:#f5c97a}.jgt .fz-tgb.t3{background:#3a1d26;color:#ff9db1}.jgt .fz-hsb{background:#2e2950;color:#cfc6ff}.jgt .fz-pr2{background:#3a2f1a;color:#f5c97a}}
 /* 알약 글씨 가운데: 줄 높이 = 상자 높이 */
 .jgt span.fz-tg.fz-tg,.jgt span.fz-hs.fz-hs{line-height:20px;padding-top:.5px;padding-bottom:0}.jgt .fzb span.fz-tg.fz-tg,.jgt .fzb span.fz-hs.fz-hs{line-height:22px;padding-top:.5px;padding-bottom:0}
+/* ⚡ 직감 요령 — 알약은 줄 높이 = 높이, 위 여백 0 (Pretendard 12~13px 에서 잉크로 잼: 위 1.5px 를 주면 1.5~2px 아래로 처져서 0 으로 둠 · 80/90/100/125% 모두 화면 점 1개 안) */
+.jgt .fz-ij{margin:14px 0 0;padding:14px 16px 12px;border-radius:18px;background:#fff;border:1px solid #f1e4c8;box-shadow:0 10px 26px -22px #6a4a1a}
+.jgt .fz-ij h3{margin:0 0 10px;font-size:14px;line-height:20px;font-weight:800;color:#8a5200}
+.jgt .fz-ihr{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;background:linear-gradient(135deg,#fff7e6,#fff1f5);border:1px solid #f6dfb2;border-radius:14px;padding:10px 14px 11px}
+.jgt .fz-ihr>div{min-width:0;flex:1 1 200px}
+.jgt .fz-ihr small{display:block;font-size:11.5px;line-height:16px;font-weight:750;color:#a3732a;margin-bottom:2px;word-break:keep-all}
+.jgt .fz-ihr b{display:block;font-size:19px;line-height:27px;font-weight:900;letter-spacing:-.02em;word-break:keep-all}
+.jgt .fz-ihr b em{font-style:normal;color:#c2610c}
+.jgt .fz-ihs{margin:6px 2px 0;font-size:12.5px;line-height:18px;color:#7a6a4a;font-weight:650}
+.jgt .fz-ij .fz-iq{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;line-height:26px;padding:0 12px;border-radius:999px;background:#ffe7b8;color:#8a5200;font-size:12.5px;font-weight:800;white-space:nowrap;word-break:keep-all;flex:none}
+.jgt .fz-ij .fz-iq.g{background:#dcf5e8;color:#127a4e}
+.jgt .fz-isp{list-style:none;margin:12px 0 0;padding:0;display:grid}
+.jgt .fz-isp>li{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:0 0 12px}
+.jgt .fz-isp>li:not(:last-child)::before{content:"";position:absolute;left:13px;top:30px;bottom:2px;width:2px;border-radius:2px;background:linear-gradient(#f1d9a8,#d9cff8)}
+.jgt .fz-ij .fz-ino{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:28px;height:28px;line-height:28px;padding:0;border-radius:50%;background:#fff3dc;color:#a35f00;font-size:13px;font-weight:900;box-shadow:inset 0 0 0 1.5px #f1cf8c}
+.jgt .fz-isp>li.zap .fz-ino{background:#5b3fd0;color:#fff;box-shadow:none;font-size:14px}
+.jgt .fz-isp>li>div{min-width:0}
+.jgt .fz-itt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;min-height:28px}
+.jgt .fz-itt b{font-size:13.5px;font-weight:800;white-space:nowrap;word-break:keep-all}
+.jgt .fz-itt em{font-style:normal;font-weight:900;color:#c2610c;white-space:nowrap}
+.jgt .fz-itt small{font-size:12px;color:var(--sub);white-space:nowrap}
+.jgt .fz-irw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:3px;font-size:12.5px}
+.jgt .fz-irw .fz-b>span{font-weight:700}
+.jgt .fz-ij .fz-ip{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:750;white-space:nowrap;word-break:keep-all;flex:none;background:#f1f0f6;color:#6b6585}
+.jgt .fz-ij .fz-ip.t1,.jgt .fz-ij .fz-ip.t2,.jgt .fz-ij .fz-ip.t3{min-width:26px;padding:0 7px;font-weight:900;letter-spacing:.5px}
+.jgt .fz-ij .fz-ip.t1{background:#e6f7ef;color:#138a5a}.jgt .fz-ij .fz-ip.t2{background:#fff1d6;color:#a35f00}.jgt .fz-ij .fz-ip.t3{background:#fde7ec;color:#c4123b}
+.jgt .fz-ij .fz-ip.v{background:#efeaff;color:#5b3fd0}.jgt .fz-ij .fz-ip.y{background:#fff1d6;color:#a35f00}.jgt .fz-ij .fz-ip.g{background:#e6f7ef;color:#138a5a}
+.jgt .fz-ij .fz-ibt{font-size:12px;font-weight:700;color:#a35f00;white-space:nowrap}
+.jgt .fz-icd{margin-top:4px;font-size:12px;line-height:18px;color:#b0521a;font-weight:650;word-break:keep-all}
+.jgt .fz-isb{margin-top:2px;font-size:12.5px;line-height:19px;color:#5f5a78;word-break:keep-all}
+.jgt .fz-isc{margin-top:8px;padding-top:9px;border-top:1px solid #f0edf6}
+.jgt .fz-isc>b{display:block;font-size:12px;line-height:16px;color:#8b86a3;margin-bottom:5px}
+.jgt .fz-isc ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.jgt .fz-isc li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;font-size:12.5px;line-height:19px;word-break:keep-all}
+.jgt .fz-isc li i{font-style:normal;font-size:12px}
+@media(max-width:560px){.jgt .fz-ij{padding:12px 12px 10px}.jgt .fz-ihr b{font-size:17px}}
+@media(prefers-color-scheme:dark){.jgt .fz-ij{background:#1f1d28;border-color:#3a3020}.jgt .fz-ij h3{color:#f5c97a}.jgt .fz-ihr{background:linear-gradient(135deg,#2e2614,#2c1e26);border-color:#4a3c1a}.jgt .fz-ihr small{color:#e0b46a}.jgt .fz-ihr b em,.jgt .fz-itt em{color:#ffb36b}.jgt .fz-ihs,.jgt .fz-isb{color:#c9c5d8}.jgt .fz-ij .fz-iq{background:#4a3a18;color:#ffd58a}.jgt .fz-ij .fz-iq.g{background:#173a2b;color:#6fdca6}.jgt .fz-ij .fz-ino{background:#3a2f1a;color:#f5c97a;box-shadow:inset 0 0 0 1.5px #6a5428}.jgt .fz-ij .fz-ip{background:#2c2938;color:#c9c5d8}.jgt .fz-ij .fz-ip.t1,.jgt .fz-ij .fz-ip.g{background:#173a2b;color:#6fdca6}.jgt .fz-ij .fz-ip.t2,.jgt .fz-ij .fz-ip.y{background:#3a2f1a;color:#f5c97a}.jgt .fz-ij .fz-ip.t3{background:#3a1d26;color:#ff9db1}.jgt .fz-ij .fz-ip.v{background:#2e2950;color:#cfc6ff}.jgt .fz-ij .fz-ibt{color:#f5c97a}.jgt .fz-icd{color:#ffb38a}.jgt .fz-isc{border-color:#34313f}}
 `;
   let stEl = null;
   function addCss() { if (stEl) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }
