@@ -336,6 +336,30 @@
   "img": "assets/raids/shbwol.webp"
  },
  {
+  "id": "shbeme",
+  "kind": "ex",
+  "code": "EX",
+  "name": "극 에메랄드 웨폰",
+  "en": "Castrum Marinum (Extreme)",
+  "exp": "shb",
+  "ph": "극 에메랄드 웨폰 사진",
+  "n": 2,
+  "no": "179",
+  "img": "assets/raids/shbeme.webp"
+ },
+ {
+  "id": "shbdia",
+  "kind": "ex",
+  "code": "EX",
+  "name": "극 다이아몬드 웨폰",
+  "en": "The Cloud Deck (Extreme)",
+  "exp": "shb",
+  "ph": "극 다이아몬드 웨폰 사진",
+  "n": 2,
+  "no": "180",
+  "img": "assets/raids/shbdia.webp"
+ },
+ {
   "id": "ucb",
   "kind": "ult",
   "no": "23",
