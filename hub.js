@@ -388,7 +388,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     document.body.appendChild(pipEl);
     // 공격대 화면처럼 <dialog> 모달이 열리면 브라우저가 그 창만 맨 위 층으로 올림 → 알람 · 숙제 버튼과 창을 그 모달 안으로 옮겨서 어느 화면에서든 보이게 함
     const liftTop = () => { const ds = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch (e) { return false; } }); const host = ds[ds.length - 1] || document.body;
-      [bellEl, pipEl, bpEl, document.querySelector('.jhw-panel')].forEach(x => { if (x && x.parentNode !== host) host.appendChild(x); });
+      [bellEl, pipEl, bpEl, document.querySelector('.jhw-panel'), ...document.querySelectorAll('.jtr,.jtr-tab,.jtr-toast,.jtr-sim')].forEach(x => { if (x && x.parentNode !== host) host.appendChild(x); });
       document.documentElement.classList.toggle('jtop-lift', host !== document.body); };
     let liftQ = 0; const liftSoon = () => { if (liftQ) return; liftQ = requestAnimationFrame(() => { liftQ = 0; liftTop(); }); };
     new MutationObserver(liftSoon).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'], childList: true });
@@ -609,7 +609,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden'; bellPlace();
       setTimeout(() => hub.classList.remove('in'), 700); refreshMeta(); setTimeout(bellPlace, 30);
     } else {
-      if (!keep) { hub.classList.add('out'); setTimeout(() => { if (cur !== 'hub') hub.hidden = true; bellPlace(); }, 650); }
+      if (!keep) { hub.classList.add('out'); setTimeout(() => { if (cur !== 'hub') hub.hidden = true; bellPlace(); }, 650); } else bellPlace();
       bellClose();
       document.documentElement.style.overflow = '';
       if (k === 'market') openMarket(); else if (market) market.hidden = true;
