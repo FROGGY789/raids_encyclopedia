@@ -5,16 +5,24 @@
 // 출력: data/coll/mount.json · minion.json · orch.json (목록) + *-lore.json (자세한 설명, 카드를 펼 때만 받음)
 //
 // 목록 파일 모양: { v, n: 만든 날, C: {화폐 아이템 id: [이름, 아이콘]}, J: [제작 종류 이름...], G?: [분류 이름...], E: [...] }
-//   E 한 줄 = [id, 이름, 아이콘, 짧은 설명, 해금 아이템 [id, 이름, 아이콘] | 0, 얻는 법 [...], 덤]
+//   E 한 줄 = [id, 이름, 아이콘, 짧은 설명, 해금 아이템 [id, 이름, 아이콘] | 0, 얻는 법 [...], 덤, 이벤트]
 //   얻는 법 한 칸 = ['g', 길] · ['s', 화폐 id, 개수] · ['r', 제작 종류 번호, 레벨]
 //   덤: 탈것 = 함께 타는 인원(0 이면 혼자) · 오케스트리온 = [분류 번호, 게임 속 얻는 곳 글] · 꼬마 친구 = 0
+//   E[7] 기간 한정 이벤트 = 0 | [이름, 근거 글자들]  (근거: q = 이벤트 퀘스트 보상 · s = 이벤트 교환 상점 · o = 악보 분류/안내 글)
+//     · q: Quest 의 JournalGenre 가 JournalCategory 97 「기간 한정 이벤트」인 퀘스트의 보상(Item{Reward} · OptionalItem{Reward})에 해금 아이템이 있음.
+//          이름 = 그 JournalGenre 이름(수호천절 · 별빛축제 · 신생제 …).
+//     · s: SpecialShop 이름에 「이벤트」가 든 상점(기간 한정 이벤트 보상 교환 등)에서 받는 해금 아이템.
+//     · o: 오케스트리온 분류(OrchestrionCategory)가 「기간 한정」이거나 게임 속 안내 글에 「기간 한정 이벤트」가 있음.
+//     · 넣지 않은 것: 「유료 구매 또는 이벤트로 획득」(유료와 섞여 구분 불가) · 희소 석판(방랑 모그리) 교환품 — 데이터에 이벤트라고 이어지는 칸이 없음.
+//     · 주의: 한섭 Quest.csv 는 칸 이름 줄과 값이 128칸쯤 밀려 있어, 아는 퀘스트로 밀린 칸 수를 찾아 맞춘다(아래 must).
 // 「얻는 법」은 게임 데이터로 이어지는 것만 넣는다 (해금 아이템 → 길 상점 / 교환 상점 / 제작법). 없으면 비워 둠.
+// 손으로 고친 데이터 없음 — data/coll 은 이 도구만 다시 돌리면 똑같이 나온다.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), https = require('https');
 
 const KO = 'https://raw.githubusercontent.com/Ra-Workspace/ffxiv-datamining-ko/master/csv/';
 const SHEETS = ['Mount', 'MountTransient', 'Companion', 'CompanionTransient', 'Orchestrion', 'OrchestrionUiparam', 'OrchestrionCategory',
-  'Item', 'ItemAction', 'GilShopItem', 'SpecialShop', 'TomestonesItem', 'Recipe', 'RecipeLevelTable', 'CraftType'];
+  'Item', 'ItemAction', 'GilShopItem', 'SpecialShop', 'TomestonesItem', 'Recipe', 'RecipeLevelTable', 'CraftType', 'Quest', 'JournalGenre'];
 const DIR = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'coll-csv-'));
 const OUT = path.join(__dirname, '..', 'data', 'coll');
 
@@ -62,7 +70,7 @@ const clean = s => String(s || '').replace(/\r/g, '').trim();
   const Item = sheet('Item'), IA = sheet('ItemAction'), Mount = sheet('Mount'), MT = sheet('MountTransient'),
     Comp = sheet('Companion'), CT = sheet('CompanionTransient'), Orch = sheet('Orchestrion'), OU = sheet('OrchestrionUiparam'),
     OC = sheet('OrchestrionCategory'), GSI = sheet('GilShopItem'), SS = sheet('SpecialShop'), TI = sheet('TomestonesItem'),
-    Rec = sheet('Recipe'), RLT = sheet('RecipeLevelTable'), CR = sheet('CraftType');
+    Rec = sheet('Recipe'), RLT = sheet('RecipeLevelTable'), CR = sheet('CraftType'), Q = sheet('Quest'), JG = sheet('JournalGenre');
 
   const iName = Item.col('Name'), iIcon = Item.col('Icon'), iAct = Item.col('ItemAction'), iAdd = Item.col('AdditionalData'), iPrice = Item.col('Price{Mid}');
   must(Item.by['1'][iName] === '길' && Item.by['28'][iName] === '알라그 석판: 시학', 'Item 이름 칸');
@@ -115,6 +123,30 @@ const clean = s => String(s || '').replace(/\r/g, '').trim();
       (shopOf[it] = shopOf[it] || []).push(cs);
     }
   }
+  // ── 기간 한정 이벤트: 해금 아이템 id → [이름, 근거]
+  const isUnl = new Set(); Object.values(UNL).forEach(o => Object.values(o).forEach(L => L.forEach(i => isUnl.add(i))));
+  const EVI = {}, GEN = '기간 한정 이벤트';
+  const evAdd = (it, name, why) => { const o = EVI[it] || (EVI[it] = [GEN, '']); if (name && o[0] === GEN) o[0] = name; if (!o[1].includes(why)) o[1] += why; };
+  { // 퀘스트 보상 — 밀린 칸 수 S 찾기: 보상 칸에 해금 아이템이 가장 많이 걸리는 S
+    const jgName = JG.col('Name'), jgCat = JG.col('JournalCategory'), qName = Q.col('Name');
+    const rw = [...[0, 1, 2, 3, 4, 5, 6].map(i => Q.col(`Item{Reward}[${i}]`)), ...[0, 1, 2, 3, 4].map(i => Q.col(`OptionalItem{Reward}[${i}]`))];
+    const qG = Q.col('JournalGenre');
+    let S = 0, best = -1;
+    for (let s = 0; s <= 256; s++) { let n = 0; for (const r of Q.rows) if (isUnl.has(r[rw[0] + s])) n++; if (n > best) { best = n; S = s; } }
+    const anchor = Q.rows.find(r => r[qName] === '삼림도시의 수호천절과 변신');
+    must(anchor && JG.by[anchor[qG + S]] && JG.by[anchor[qG + S]][jgName] === '수호천절', 'Quest 밀린 칸 수(JournalGenre) S=' + S);
+    const pump = Q.rows.find(r => rw.some(c => r[c + S] && Item.by[r[c + S]] && Item.by[r[c + S]][iName] === '걸어다니는 호박'));
+    must(pump && JG.by[pump[qG + S]][jgName] === '수호천절', 'Quest 보상 칸(걸어다니는 호박 = 수호천절)');
+    const evG = {}; JG.rows.forEach(r => { if (r[jgCat] === '97' && clean(r[jgName])) evG[r[0]] = clean(r[jgName]); });
+    must(Object.values(evG).includes('별빛축제'), 'JournalCategory 97 = 기간 한정 이벤트');
+    for (const r of Q.rows) { const g = evG[r[qG + S]]; if (!g) continue; for (const c of rw) { const it = r[c + S]; if (isUnl.has(it)) evAdd(it, g === '기간 한정 퀘스트' || g === '기타 기간 한정 이벤트' ? '' : g, 'q'); } }
+  }
+  for (const r of SS.rows) { // 이름에 「이벤트」가 든 교환 상점
+    if (!/이벤트/.test(r[sName]) || /테스트/.test(r[sName])) continue;
+    for (let i = 0; i < 60; i++) { const it = r[sRecv + i]; if (isUnl.has(it)) evAdd(it, '', 's'); }
+  }
+  const evOf = (items) => { let o = 0; for (const it of items || []) { const x = EVI[it]; if (!x) continue; if (!o) o = [x[0], x[1]]; else { if (o[0] === GEN) o[0] = x[0]; for (const w of x[1]) if (!o[1].includes(w)) o[1] += w; } } return o; };
+
   // ── 제작법: Recipe 의 Item{Result} · 제작 종류 · 레벨(RecipeLevelTable.ClassJobLevel)
   const rRes = Rec.col('Item{Result}'), rCt = Rec.col('CraftType'), rLv = Rec.col('RecipeLevelTable'), lvCol = RLT.col('ClassJobLevel');
   const recOf = {};
@@ -150,22 +182,22 @@ const clean = s => String(s || '').replace(/\r/g, '').trim();
     for (const r of Mount.rows) {
       if (!clean(r[mName]) || r[mOrder] === '-1' || r[mIcon] === '0') continue;
       const id = r[0], t = MT.by[id] || [], it = UNL.m[id];
-      E.push([+id, clean(r[mName]), +r[mIcon], shortDesc(t[mtD]), unlockOf(it), howTo(it || []), +r[mSeat] || 0]);
+      E.push([+id, clean(r[mName]), +r[mIcon], shortDesc(t[mtD]), unlockOf(it), howTo(it || []), +r[mSeat] || 0, evOf(it)]);
       if (clean(t[mtL]) || clean(t[mtT])) L[id] = [clean(t[mtL]), clean(t[mtT])];
     }
     const C1 = {}; E.forEach(e => e[5].forEach(h => { if (h[0] === 's') for (let i = 1; i < h.length; i += 2) C1[h[i]] = C[h[i]]; }));
-    stat.mount = { n: E.length, unlock: E.filter(e => e[4]).length, how: E.filter(e => e[5].length).length, bytes: write('mount.json', { v: 1, n: day, C: C1, J, E }), lore: write('mount-lore.json', L) };
+    stat.mount = { n: E.length, unlock: E.filter(e => e[4]).length, how: E.filter(e => e[5].length).length, ev: E.filter(e => e[7]).length, bytes: write('mount.json', { v: 1, n: day, C: C1, J, E }), lore: write('mount-lore.json', L) };
   }
   // 꼬마 친구 — 이름 있는 것
   { const E = [], L = {};
     for (const r of Comp.rows) {
       if (!clean(r[cName]) || r[cIcon] === '0') continue;
       const id = r[0], t = CT.by[id] || [], it = UNL.c[id];
-      E.push([+id, clean(r[cName]), +r[cIcon], shortDesc(t[ctD]), unlockOf(it), howTo(it || []), 0]);
+      E.push([+id, clean(r[cName]), +r[cIcon], shortDesc(t[ctD]), unlockOf(it), howTo(it || []), 0, evOf(it)]);
       if (clean(t[ctL]) || clean(t[ctT])) L[id] = [clean(t[ctL]), clean(t[ctT])];
     }
     const C1 = {}; E.forEach(e => e[5].forEach(h => { if (h[0] === 's') for (let i = 1; i < h.length; i += 2) C1[h[i]] = C[h[i]]; }));
-    stat.minion = { n: E.length, unlock: E.filter(e => e[4]).length, how: E.filter(e => e[5].length).length, bytes: write('minion.json', { v: 1, n: day, C: C1, J, E }), lore: write('minion-lore.json', L) };
+    stat.minion = { n: E.length, unlock: E.filter(e => e[4]).length, how: E.filter(e => e[5].length).length, ev: E.filter(e => e[7]).length, bytes: write('minion.json', { v: 1, n: day, C: C1, J, E }), lore: write('minion-lore.json', L) };
   }
   // 오케스트리온 — 이름 있고 분류(OrchestrionUiparam)가 있는 것 · 분류 이름은 OrchestrionCategory (Order 순)
   { const E = [];
@@ -175,10 +207,12 @@ const clean = s => String(s || '').replace(/\r/g, '').trim();
       if (!clean(r[oName])) continue;
       const u = OU.by[r[0]], cat = u ? u[ouCat] : '0'; if (!(cat in gIdx)) continue;
       const id = r[0], it = UNL.o[id], un = unlockOf(it);
-      E.push([+id, clean(r[oName]), un ? un[2] : 0, '', un, howTo(it || []), [gIdx[cat], clean(r[oDesc]).replace(/\n/g, ' · ')]]);
+      const ds = clean(r[oDesc]).replace(/\n/g, ' · ');
+      let ev = evOf(it); if (G[gIdx[cat]] === '기간 한정' || /기간 한정 이벤트/.test(ds)) { ev = ev || [GEN, '']; if (!ev[1].includes('o')) ev[1] += 'o'; }
+      E.push([+id, clean(r[oName]), un ? un[2] : 0, '', un, howTo(it || []), [gIdx[cat], ds], ev]);
     }
     const C1 = {}; E.forEach(e => e[5].forEach(h => { if (h[0] === 's') for (let i = 1; i < h.length; i += 2) C1[h[i]] = C[h[i]]; }));
-    stat.orch = { n: E.length, unlock: E.filter(e => e[4]).length, how: E.filter(e => e[5].length).length, desc: E.filter(e => e[6][1]).length, bytes: write('orch.json', { v: 1, n: day, C: C1, J, G, E }) };
+    stat.orch = { n: E.length, unlock: E.filter(e => e[4]).length, how: E.filter(e => e[5].length).length, desc: E.filter(e => e[6][1]).length, ev: E.filter(e => e[7]).length, bytes: write('orch.json', { v: 1, n: day, C: C1, J, G, E }) };
   }
   console.log(JSON.stringify(stat, null, 1));
   console.log('CSV 폴더', DIR);

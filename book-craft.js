@@ -15,6 +15,7 @@
  *   같은 구간에서 만드는 결과물이 다른 레시피의 재료이면 그걸로 먼저 채움
  *   구매 = 상점(GilShopItem) · 가격 = Item.Price{Mid} / 채집 = GatheringItem (광부·원예가 · 채집 레벨) / 낚시 = FishParameter · 작살 / 나머지는 「그 외」
  * 체크: localStorage 'jamkeon.book.craft' 에만 (계정 저장 · 권한은 나중에 붙임)
+ *   체크하면 그 줄만 바꿔(다시 그리지 않음) 이름에 취소선이 왼쪽→오른쪽으로 그어짐 · 「안 한 것/한 것」 보기는 선이 다 그어진 뒤 목록을 다시 그림
  */
 (function () {
   'use strict';
@@ -29,7 +30,8 @@
 
   let host = null, root = null, body = null, C = {}, io = null;
   let IDX = null, IT = null; const RJ = {}; const P = {};
-  let err = null;
+  let err = null, ckT = 0;
+  const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 저장: done = {레시피: 직업 0~7} · j 직업 · b 구간 · f 보기 · buy 중간 재료 사기
   let S = { j: 0, b: 0, f: 'all', buy: false, q: '', tab: 'list', done: {} };
   function readS() { const o = rd(KEY, {}); S.j = o.j >= 0 && o.j < 8 ? o.j : 0; S.b = o.b >= 0 ? o.b : 0; S.f = ['all', 'todo', 'done'].includes(o.f) ? o.f : 'all'; S.buy = !!o.buy; S.done = o.done && typeof o.done === 'object' ? o.done : {}; }
@@ -187,6 +189,34 @@
   function refresh() { // 체크 뒤: 스크롤 지키며 다시 그림
     const y = host ? host.scrollTop : 0, wy = scrollY; draw(); if (host) host.scrollTop = y; if (scrollY !== wy) scrollTo(0, wy);
   }
+  // 바뀐 칸만 고치기 (속성 · 안쪽 글) — 진행 막대(--p)가 새로 그려지지 않고 이어서 차오르게
+  function patch(el, html) {
+    if (!el) return; const t = document.createElement('div'); t.innerHTML = html;
+    const a = el.children, b = t.children; if (a.length !== b.length) { el.innerHTML = html; return; }
+    for (let i = 0; i < b.length; i++) {
+      const x = a[i], y = b[i]; if (x.outerHTML === y.outerHTML) continue;
+      if (x.tagName !== y.tagName) { el.innerHTML = html; return; }
+      [...x.attributes].forEach(at => { if (!y.hasAttribute(at.name)) x.removeAttribute(at.name); });
+      [...y.attributes].forEach(at => { if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value); });
+      if (x.innerHTML !== y.innerHTML) x.innerHTML = y.innerHTML;
+    }
+  }
+  function afterCheck() { // 체크 뒤: 줄 · 개수 · 칩 · 재료만 그 자리에서 고침 (취소선 애니메이션이 보이게)
+    if (!body || !IDX || !RJ[S.j]) return refresh();
+    body.querySelectorAll('.rw[data-rid]').forEach(w => {
+      const d = isDone(+w.dataset.rid); if (w.classList.contains('dn') === d) return;
+      w.classList.toggle('dn', d); const b = w.querySelector('[data-ck]'), n = w.querySelector('.nm b');
+      if (b) { b.classList.toggle('on', d); b.setAttribute('aria-pressed', d); b.setAttribute('aria-label', `${n ? n.title : ''} ${d ? '체크 지우기' : '만들었어요'}`); }
+    });
+    const tot = IDX.N[S.j].reduce((a, b) => a + b, 0), dn = Object.values(S.done).filter(v => v === S.j).length;
+    const sm = body.querySelector('.hd h2 small'); if (sm) sm.textContent = `${jobName(S.j)} ${dn}/${tot}`;
+    patch(body.querySelector('.jobs'), chipsJob()); patch(body.querySelector('.bands'), chipsBand());
+    const all = curL.length && curL.every(r => isDone(r[0])), ab = body.querySelector('button[data-all]');
+    if (ab) { ab.classList.toggle('on', !!all); ab.setAttribute('aria-pressed', !!all); ab.setAttribute('aria-label', `지금 보이는 ${curL.length}개 ${all ? '체크 모두 지우기' : '모두 체크'}`); }
+    const mc = body.querySelector('[data-tab="mat"] .cn'); if (mc) mc.textContent = (RJ[S.j] || []).filter(r => r[1] === S.b && !isDone(r[0])).length;
+    const sd = body.querySelector('[data-side]'); if (sd) { const y = sd.scrollTop; sd.innerHTML = side(); sd.scrollTop = y; }
+    if (S.f !== 'all') { clearTimeout(ckT); ckT = setTimeout(() => { if (body) refresh(); }, RM() ? 0 : 450); } // 「안 한 것/한 것」: 선이 다 그어진 뒤 빼기
+  }
   function pickJob(j) {
     S.j = j; S.q = ''; saveS();
     if (RJ[j]) { S.b = Math.min(S.b, IDX.B.length - 1); draw(); return; }
@@ -198,8 +228,8 @@
     const b = t.closest('[data-b]'); if (b) { S.b = +b.dataset.b; S.q = ''; saveS(); draw(); return; }
     const f = t.closest('[data-f]'); if (f) { S.f = f.dataset.f; saveS(); refresh(); return; }
     const tb = t.closest('[data-tab]'); if (tb) { S.tab = tb.dataset.tab; refresh(); return; }
-    const ck = t.closest('[data-ck]'); if (ck) { const id = +ck.dataset.ck; if (isDone(id)) delete S.done[id]; else S.done[id] = S.j; saveS(); refresh(); return; }
-    if (t.closest('[data-all]')) { const L = rowsOf(); if (!L.length) return; const on = !L.every(r => isDone(r[0])); L.forEach(r => { if (on) S.done[r[0]] = S.j; else delete S.done[r[0]]; }); saveS(); refresh(); return; }
+    const ck = t.closest('[data-ck]'); if (ck) { const id = +ck.dataset.ck; if (isDone(id)) delete S.done[id]; else S.done[id] = S.j; saveS(); afterCheck(); return; }
+    if (t.closest('[data-all]')) { const L = curL; if (!L.length) return; const on = !L.every(r => isDone(r[0])); L.forEach(r => { if (on) S.done[r[0]] = S.j; else delete S.done[r[0]]; }); saveS(); afterCheck(); return; }
   }
   function onInput(ev) {
     if (ev.type === 'input' && ev.target.matches('[data-q]')) { S.q = ev.target.value; redrawList(); }
@@ -230,11 +260,11 @@
 .jbc .lh{display:flex;align-items:center;gap:10px;padding:2px 12px 8px;white-space:nowrap}.jbc .lt{font-size:13.5px;font-weight:800;cursor:pointer}.jbc .lc{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis}
 .jbc .ls{display:grid;gap:5px}
 .jbc .rw{display:grid;grid-template-columns:26px 34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;content-visibility:auto;contain-intrinsic-size:auto 52px}
-.jbc .rw.dn{background:var(--okb)}.jbc .rw.dn .nm b{color:var(--sub)}
+.jbc .rw.dn{background:var(--okb)}.jbc .rw.dn .nm b{color:var(--sub);background-size:100% 1.5px}
 .jbc .ck{width:24px;height:24px;border-radius:7px;border:1.5px solid #cfc9e4;background:var(--card);color:#fff;font-weight:900;font-size:13px;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;line-height:24px;flex:none;position:relative}.jbc .ck.on{background:var(--ok);border-color:var(--ok)}.jbc .ck.on::after{content:'';position:absolute;left:50%;top:50%;width:5px;height:10px;margin:-6.5px 0 0 -3px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);box-sizing:content-box}.jbc .ck:disabled{opacity:.4;cursor:default}
 .jbc .ic{width:34px;height:34px;border-radius:7px;display:block;background:var(--soft)}
 .jbc .ib{display:block;background:var(--soft)}
-.jbc .nm{display:flex;flex-direction:column;gap:3px;min-width:0}.jbc .nm b{font-size:14px;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis}
+.jbc .nm{display:flex;flex-direction:column;gap:3px;min-width:0}.jbc .nm b{font-size:14px;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis;align-self:flex-start;max-width:100%;background:linear-gradient(currentColor,currentColor) no-repeat left 0 top 56%/0% 1.5px;transition:background-size .35s ease,color .35s ease} /* 취소선: 체크하면 왼쪽→오른쪽으로 그어짐 */
 .jbc .igs{display:flex;gap:6px;flex-wrap:nowrap;overflow:hidden;min-width:0}
 .jbc .ii{display:inline-flex;align-items:center;gap:2px;font-size:11px;color:var(--sub);white-space:nowrap;flex:none}.jbc .ii em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}.jbc .iic{width:18px;height:18px;border-radius:4px;display:block}.jbc .ii.cr{opacity:.75}
 .jbc .lvw{display:flex;align-items:center;gap:4px;white-space:nowrap}
@@ -279,7 +309,7 @@
 /* 알약 글씨 가운데: 줄 높이 = 상자 높이 (공통 규칙이 덮지 않게 선택자를 세게)
    위 여백은 Pretendard 로 80·90·100·125% 에서 잉크를 재서 맞춤: 글자 알약 0 · 숫자 알약 1px · 칩 1px (위아래 차이 1.2px 안) */
 .jbc .pl.pl{line-height:22px}.jbc .pl.cnt.cnt{line-height:20px}.jbc .cp.cp{line-height:30px}.jbc .cp.sm.sm{line-height:28px}.jbc .cp .cn.cn{line-height:18px}
-@media(prefers-reduced-motion:reduce){.jbc .cp::before,.jbc .tgl .sw,.jbc .tgl .sw::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.jbc .cp::before,.jbc .tgl .sw,.jbc .tgl .sw::after,.jbc .nm b{transition:none}}
 `; document.head.appendChild(css);
   }
   // 아이콘을 못 받으면 한 번만 다시 (아이콘 서버가 잠깐 막을 때)
@@ -296,6 +326,6 @@
     draw();
     need(S.j).then(draw);
   }
-  function unmount() { if (io) { io.disconnect(); io = null; } if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); root.removeEventListener('change', onInput); root.removeEventListener('error', onImgErr, true); } root = body = null; }
+  function unmount() { clearTimeout(ckT); if (io) { io.disconnect(); io = null; } if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); root.removeEventListener('change', onInput); root.removeEventListener('error', onImgErr, true); } root = body = null; }
   window.JamBookCraft = { mount, unmount, _calc: list => calc(list), _state: () => S, _data: () => ({ IDX, IT, RJ }) };
 })();
