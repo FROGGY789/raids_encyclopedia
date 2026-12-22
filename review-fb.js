@@ -303,15 +303,18 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     if (E.length < 3) return [];
     const pr = (L, f) => { const v = L.map(f); return m => { const x = f(m), n = L.length; if (n < 2) return .5; let lo = 0, eq = 0; v.forEach(y => { if (y < x) lo++; else if (y === x) eq++; }); return (lo + (eq - 1) / 2) / (n - 1); }; };
     E.forEach(m => { const r = m.rows, k = Math.max(1, Math.floor(r.length / 3)); m.g3 = [Math.round(av(r.slice(0, k).map(x => x.score))), Math.round(av(r.slice(-k).map(x => x.score)))]; m.grow = m.g3[1] - m.g3[0];
-      m.teamV = (m.pmT ? m.pmN / m.pmT : 0) + Math.min(1, m.rz / m.tr) * .5 + (m.synF > 0 ? m.synFOk / m.synF * .5 : m.synLead ? .4 : 0) + (m.tb ? m.tbOk / m.tb : 0); });
+      // 팀 기여는 그 역할이면 누구나 가진 기술만: 파티 경감(모두) · 부활(힐러만 — 적마·소환은 직업 차이라 뺌) · 탱버 생존기(탱커만). 시너지는 직업마다 달라서 뺌
+      m.teamV = (m.pmT ? m.pmN / m.pmT : 0) + (m.role === 'H' ? Math.min(1, m.rz / m.tr) * .5 : 0) + (m.role === 'T' && m.tb ? m.tbOk / m.tb : 0); });
     const byRole = f => { const P = {}; ['T', 'H', 'D'].forEach(r => { const L = E.filter(m => m.role === r); if (L.length) P[r] = pr(L, f); }); return m => P[m.role] ? P[m.role](m) : .5; };
-    const pG = pr(E, m => -((m.mpt || 0) + (m.spl ? m.spl / m.tr : 0))), pL = pr(E, m => m.alive / m.tr), pW = pr(E, m => m.grow), pH = byRole(m => m.up == null ? 0 : m.up), pT = byRole(m => m.teamV);
+    // 같은 역할이 2명뿐이면 순위가 0 아니면 1로 갈려서, 역할 평균과의 차이로 부드럽게 (GCD 12%p 차이 = 끝에서 끝)
+    const soft = (f, sc) => { const mu = {}; ['T', 'H', 'D'].forEach(r => { const L = E.filter(m => m.role === r).map(f); if (L.length) mu[r] = av(L); }); return m => Math.max(0, Math.min(1, .5 + (f(m) - (mu[m.role] != null ? mu[m.role] : f(m))) / (2 * sc(mu[m.role] || 0)))); };
+    const pG = pr(E, m => -((m.mpm || 0) + (m.spl ? m.spl / m.aliveMin : 0))), pL = pr(E, m => -m.ownD / m.tr), pW = pr(E, m => m.grow), pH = soft(m => m.up == null ? 0 : m.up, () => .06), pT = soft(m => m.teamV, mu => Math.max(.15, mu / 2));
     E.forEach(m => { m.dim = { gim: pG(m), live: pL(m), hand: pH(m), team: pT(m), grow: pW(m) }; m.comp = .3 * m.dim.gim + .25 * m.dim.live + .2 * m.dim.hand + .15 * m.dim.team + .1 * m.dim.grow; });
     const TX = {
-      gim: m => ({ ic: '🕺', t: m.mpt === 0 ? '피해야 할 기믹을 한 번도 안 맞음' : `피해야 할 기믹 피격 판당 ${r1(m.mpt)}번` }),
-      live: m => ({ ic: '🪶', t: `${m.tr}트 중 ${m.alive}트를 끝까지 버팀` }),
-      hand: m => { const tx = m.dim && m.dim.hand >= 1 ? '같은 역할 중 손이 제일 꾸준함' : '손이 꾸준히 돌아감'; return { ic: '⌨️', t: m.up != null ? `GCD 적용 ${(m.up * 100).toFixed(1)}% — ${tx}` : tx }; },
-      team: m => { const L = [m.pmT && m.pmN ? `파티 경감 ${m.pmN}/${m.pmT}번` : '', m.rz ? `부활 ${m.rz}번` : '', m.tb ? `탱버 생존기 ${m.tbOk}/${m.tb}번` : '', m.synLead >= m.syn / 2 && m.synLead ? `시너지 창 ${m.synLead}번 직접 엶` : m.synF ? `시너지 ${m.synFOk}/${m.synF}번 맞춤` : ''].filter(Boolean).slice(0, 2); return { ic: '🧱', t: L.length ? L.join(' · ') + ' — 파티를 받쳐 줌' : '파티를 뒤에서 받쳐 줌' }; },
+      gim: m => ({ ic: '🕺', t: m.mist === 0 ? '피해야 할 기믹을 한 번도 안 맞음' : `기믹 피격 1분당 ${m.mpm.toFixed(2)}번 (살아 있던 시간 기준)` }),
+      live: m => ({ ic: '🪶', t: m.ownD === 0 ? `${m.tr}트 동안 먼저 쓰러진 적 없음` : `${m.tr}트 중 먼저 쓰러진 건 ${m.ownD}번뿐` }),
+      hand: m => { const tx = m.dim && m.dim.hand >= .75 ? '같은 역할 평균보다 손이 확실히 꾸준함' : '손이 꾸준히 돌아감'; return { ic: '⌨️', t: m.up != null ? `GCD 적용 ${(m.up * 100).toFixed(1)}% — ${tx}` : tx }; },
+      team: m => { const L = [m.pmT && m.pmN ? `파티 경감 ${m.pmN}/${m.pmT}번` : '', m.role === 'H' && m.rz ? `부활 ${m.rz}번` : '', m.role === 'T' && m.tb ? `탱버 생존기 ${m.tbOk}/${m.tb}번` : ''].filter(Boolean).slice(0, 2); return { ic: '🧱', t: L.length ? L.join(' · ') + ' — 파티를 받쳐 줌' : '파티를 뒤에서 받쳐 줌' }; },
       grow: m => ({ ic: '🚀', t: `릴 앞쪽 ${m.g3[0]}점 → 뒤쪽 ${m.g3[1]}점`, ns: '릴 뒤로 갈수록 눈에 띄게 좋아짐' }) };
     const why = m => Object.entries(m.dim).sort((a, b) => b[1] - a[1]).filter(x => x[1] >= .5).slice(0, 2).map(x => TX[x[0]](m));
     const S = E.slice().sort((a, b) => b.comp - a.comp || b.avg - a.avg);
@@ -363,6 +366,11 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
       if (m.rz >= 1) { const pt = r1(m.rz / m.tr); add(m.rz >= 8 ? 13 : m.rz >= 4 ? 11 : 8, '🪽', m.rz >= 8 ? `부활 ${m.rz}번 — 공대의 수호천사 👼 쓰러진 사람 전부 주워 담음` : m.rz >= 4 ? `부활 ${m.rz}번 — 손이 몇 개야 🙌 누운 사람 하나도 안 버림` : `부활 ${m.rz}번 — 위기 때마다 바로 일으켜 세움 🙏`, 11); }
       // 자기에게 찍힌 장판을 파티 쪽에 떨어뜨린(스플뎀) 판이 있으면 '기믹 잘 피함' 칭찬은 안 줌
       m.spl = 0; D.forEach(d => (d.spl || []).forEach(q => { if ((q.c || []).includes(m.name)) m.spl++; }));
+      // 공정한 생존·기믹: 전멸이 시작된 뒤(파티 절반이 쓰러진 뒤) 쓰러진 건 내 탓으로 안 침 · 실수는 살아 있던 시간으로 나눔
+      m.ownD = 0; m.aliveMin = 0; m.mist = 0; m.rows.forEach(x => { const d = D[x.i]; if (!d) return; const my = (d.deaths || []).filter(q => q.name === m.name).sort((a, b) => a.t - b.t);
+        const cut = d.wipe && d.wipe.t != null ? d.wipe.t : Infinity; if (my.length && my[0].t < cut) m.ownD++;
+        m.aliveMin += Math.max(.5, (my.length ? my[0].t : (d.dur || 0)) / 60000); m.mist += x.mist || 0; });
+      m.mpm = m.aliveMin ? m.mist / m.aliveMin : 0;
       if (m.spl) { /* 칭찬 생략 */ }
       else if (m.mpt === 0) add(10, '🕺', '피해야 할 기믹은 단 한 번도 안 맞음 — 스텝이 교과서', 2);
       else if (m.mpt <= .5 && !m.spl) add(9, '🕺', `피할 기믹 피격이 판당 ${r1(m.mpt)}번뿐 — 장판을 읽는 눈이 좋음`, 2);
