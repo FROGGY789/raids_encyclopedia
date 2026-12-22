@@ -18,7 +18,9 @@
   const JN = {}; const JR = {}; JOBS.forEach(([r, , L]) => L.forEach(([a, n]) => { JN[a] = n; JR[a] = r; }));
   const TABS = [['about', '직업 이해'], ['cycle', '딜사이클'], ['skill', '스킬 설명'], ['miss', '자주 하는 실수']];
   const LVS = ['100', '90', '80', '70', '60', '50'];
-  const STAR = [['easy', '쉬움'], ['move', '이동'], ['burst', '폭딜'], ['util', '보조']];
+  const STAR = [['easy', '난이도'], ['move', '이동'], ['burst', '폭딜'], ['util', '보조']];
+  // 난이도: 데이터는 「쉬움」 별(많을수록 쉬움) → 화면은 많을수록 어려움으로 뒤집어 보여 줌
+  const starN = (g, k) => { const v = g.stars[k] || 0; return k === 'easy' ? (v ? 6 - v : 0) : v; };
   const RING = ['#5b6cf0', '#9a6bf0', '#2fae7a', '#e3a21a', '#e0607e', '#2a9fd4', '#8a8698'];
   const LS = 'jamkeon.job';
   let host = null, root = null, SK = null, GD = null, dP = null, S = { j: 'WHM', tab: 'about', lv: '100', sl: '전체', open: {} };
@@ -66,7 +68,7 @@
       `<button type="button" class="jb r-${r}${S.j === a ? ' on' : ''}" data-jj="${a}" aria-pressed="${S.j === a}" aria-label="${n}" title="${n}"><img src="./assets/jobs/r/${a}.png" alt="" width="34" height="34"></button>`).join('')}</div></div>`).join('')}</div>`;
   }
   function hero(g, M) {
-    const st = g && g.stars ? STAR.map(([k, t]) => `<span class="pill s-${k}">${t} ${'★'.repeat(g.stars[k] || 0)}<i>${'★'.repeat(Math.max(0, 5 - (g.stars[k] || 0)))}</i></span>`).join('') : '';
+    const st = g && g.stars ? STAR.map(([k, t]) => `<span class="pill s-${k}">${t} ${'★'.repeat(starN(g, k))}<i>${'★'.repeat(Math.max(0, 5 - starN(g, k)))}</i></span>`).join('') : '';
     return `<section class="card hero"><div class="hl">${ringHtml(ringData(g, M))}</div>
       <div class="hr"><div class="ht"><img src="./assets/jobs/r/${S.j}.png" alt="" width="44" height="44"><h2 class="nw">${JN[S.j]}</h2><span class="pill rl r-${JR[S.j]}">${JOBS.find(x => x[0] === JR[S.j])[1]}</span></div>
       <p class="one">${g ? tipify(g.one || '', M) : '직업 설명을 준비하고 있어요. 아래 스킬 설명은 지금 볼 수 있어요.'}</p><div class="st">${st}</div></div></section>`;
