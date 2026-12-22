@@ -520,7 +520,7 @@
 .jhw h1{margin:0;font:700 50px/1 'Gowun Batang',serif;letter-spacing:-.04em;white-space:nowrap}
 .jhw .hd p{margin:10px 0 0;color:var(--sub);font-size:14px}
 .jhw.jhw .pl{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:1.5px 10px 0;border-radius:11px;font-size:12px;font-weight:700;white-space:nowrap;word-break:keep-all;flex:none}
-.jhw .sv{background:#ffffffb0;border:1px solid var(--line);color:var(--sub);height:26px!important;line-height:26px!important;padding:1.5px 12px 0!important;border-radius:13px!important}
+.jhw .sv{background:#ffffffb0;border:1px solid var(--line);color:var(--sub);height:26px!important;line-height:24px!important;padding:0 12px!important;border-radius:13px!important}
 .jhw .sv.ok{color:var(--ok)}.jhw .sv.warn{color:#c2410c}
 .jhw .sum{display:flex;align-items:center;gap:14px;margin:0 0 14px}
 @property --hwp{syntax:'<percentage>';inherits:false;initial-value:0%}
@@ -572,7 +572,7 @@
 .jhw .pkh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}.jhw .pkh b{font-size:19px}.jhw .pkh p{margin:5px 0 0;color:var(--sub)}
 .jhw .pkb{display:flex;gap:6px;flex-wrap:wrap}
 .jhw .seg.sub{margin-bottom:10px}.jhw .seg.sub button{height:40px;line-height:40px;font-size:14.5px;padding:1px 18px 0}
-.jhw .seg.sub .c{font-style:normal;background:#0000000f;color:inherit;height:22px!important;padding:0 8px!important;font-variant-numeric:tabular-nums}
+.jhw .seg.sub .c{font-style:normal;background:#0000000f;color:inherit;height:22px!important;padding:0 8px 1px!important;font-variant-numeric:tabular-nums}
 .jhw .seg.sub button.on .c{background:#ffffff2e}
 .jhw .cat{margin:14px 0 4px}.jhw .ch{font-size:15px;font-weight:800;margin:0 0 8px;white-space:nowrap}.jhw .ch small{color:var(--sub);font-weight:600;font-size:13px;margin-left:4px}
 .jhw .gc{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;align-items:stretch}
@@ -608,6 +608,7 @@
 .jhw.jhw .pl:is(.k-shop,.k-craft,.k-exch,.k-loot,.k-ev,.k-mb,.k-etc,.fwk,.fold,.fsum,.fsp,.f100,.fcn2,.fsel){padding-top:.5px}
 /* 지난 기록 알약(.fhp · .fhk): .5px 은 90% 에서 2~3px 위로 치우쳐 1px 로 — 80·90·100·125% 에서 기기 화소 1칸 안 */
 .jhw.jhw .pl:is(.fhp,.fhk){padding-top:1px}
+.jhw.jhw .pl:is(.dlp,.wkp,.rc,.n){padding-top:.5px} /* 80·90·100·125% 잉크 측정 (12-22) */
 .jhw.jhw .fced{padding-top:.75px}.jhw.jhw .fed .bt,.jhw.jhw .fcopt .bt{padding-top:1px}
 .jhw .k-shop{background:#e0f2fe;color:#0369a1}.jhw .k-craft{background:#fef3c7;color:#b45309}.jhw .k-exch{background:#ede9fe;color:#6d28d9}.jhw .k-loot{background:#fee2e2;color:#b91c1c}.jhw .k-ev{background:#fce7f3;color:#be185d}.jhw .k-mb{background:#dcfce7;color:#15803d}.jhw .k-etc{background:#f0eef6;color:var(--sub)}
 .jhw .fwk{background:#f3e8ff;color:#7e22ce}.jhw .fold{background:#ffedd5;color:#c2410c}.jhw .fsum{background:#f3e8ff;color:#7e22ce}.jhw .fsp{background:#f0eef6;color:#4b4760}.jhw .f100{background:#fef3c7;color:#b45309}.jhw .fcn2{background:#ffffffb8;color:var(--sub)}
