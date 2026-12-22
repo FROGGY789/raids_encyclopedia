@@ -814,7 +814,8 @@
     let list = ((base && base.list) || []).map(e => Object.assign({}, e)), groups = ((base && base.groups) || []).map(g => Object.assign({}, g));
     const ck = Object.assign({}, (base && base.ck) || {}); let mem = base && Array.isArray(base.mem) ? base.mem.slice() : null;
     const xid = new Set(((base && base.xid) || []).map(String)); // 공격대에서 뺀 판 (조풀 등) · 자동 담기에서도 다시 안 담음
-    (ops || []).forEach(op => {
+    (ops || []).forEach(op => { try { // 망가진 명령 하나가 나머지 저장·화면을 다 막지 않게 하나씩 (실패한 건 건너뜀)
+      if (!op || typeof op !== 'object') return;
       // 숙제 체크: 칸마다 통째로 바꿈 (빈 칸은 지움) · 명단: 통째로 바꿈
       Object.entries(op.ck || {}).forEach(([k, v]) => { if (Array.isArray(v) && v.length) ck[k] = v.map(String).slice(0, 20); else delete ck[k]; });
       if (Array.isArray(op.mem)) mem = op.mem.map(String).slice(0, 40);
@@ -829,14 +830,14 @@
       });
       if (op.delG && op.delG.length) { const gs = new Set(op.delG); groups = groups.filter(g => !gs.has(g.id)); list = list.map(e => (gs.has(e.g) ? Object.assign({}, e, { g: '' }) : e)); }
       (op.groups || []).forEach(g => { const i = groups.findIndex(x => x.id === g.id); if (i < 0) groups.push(Object.assign({}, g)); else groups[i] = Object.assign({}, groups[i], g); });
-    });
+    } catch (e) { console.warn('공격대 명령 건너뜀', e); } });
     if (xid.size) list = list.map(e => { const ids = (e.ids || []).filter(x => x && !xid.has(x.id)); return ids.length === (e.ids || []).length ? e : Object.assign({}, e, { ids }); }).filter(e => (e.ids || []).length);
     return Object.assign({ v: 2, list, groups, ck }, mem ? { mem } : {}, xid.size ? { xid: [...xid].slice(-2000) } : {});
   }
-  const sqPend = () => { const q = lsGet(SQP_KEY, []); return Array.isArray(q) ? q : []; };
+  const sqPend = () => { const q = lsGet(SQP_KEY, []); return Array.isArray(q) ? q.filter(o => o && typeof o === 'object' && !Array.isArray(o)) : []; };
   // 화면에 쓸 목록: 저장소 목록 + 아직 저장 못 한 명령 (그 묶음엔 pend 표시)
   function sqSetView(base) {
-    const ops = sqPend(), v = sqApply(base, ops), pk = new Set(ops.flatMap(op => (op.add || []).map(a => a.k)));
+    const ops = sqPend(), v = sqApply(base, ops), pk = new Set(ops.flatMap(op => (Array.isArray(op.add) ? op.add : []).map(a => a && a.k)));
     v.list.forEach(e => { if (pk.has(e.k)) e.pend = 1; });
     sqList = v.list; sqGroups = v.groups; lsSet(SQ_KEY, v.list); lsSet(SQG_KEY, v.groups); sqXSet(v);
     if (AU() && AU().isOwner()) AU().syncGroups(v.groups.filter(g => GID_OK(g.id))).catch(() => {}); // 계정 서버 공대 목록 맞추기 (관리 › 사람별에 보임)
@@ -885,7 +886,7 @@
       const ops = sqPend(); if (!ops.length) return true;
       let merged = null;
       try { await d.put('squad.json', null, '공격대 기록', cur => { merged = sqApply(cur, ops); return JSON.stringify(merged); }); }
-      catch (e) { return false; }
+      catch (e) { try { window.JamAdmin.toast('공격대 저장 실패: ' + (e && e.message || e) + ' · 5분 뒤 다시 저장해 볼게요', 9000); } catch (e2) {} return false; }
       const sent = new Set(ops.map(o => o.q)); lsSet(SQP_KEY, sqPend().filter(o => !sent.has(o.q))); // 그사이 새로 쌓인 명령만 남김
       sqSetView(merged); sqAt = Date.now();
       sqPublish(merged);
@@ -1511,7 +1512,7 @@
     if (pruneBusyUI()) { clearTimeout(pruneT); pruneT = setTimeout(() => { pruneOld(force).catch(() => {}); }, 10 * 60000); return 0; }
     if (sqPend().length) await sqFlush(); // 저장 못 한 공격대 묶음부터 다시 저장해 봄
     const local = new Set(); (lsGet(SQ_KEY, []) || []).forEach(e => sqIdsOf(e).forEach(x => local.add(x.id)));
-    sqPend().forEach(op => (op.add || []).forEach(e => sqIdsOf(e).forEach(x => local.add(x.id))));
+    sqPend().forEach(op => (Array.isArray(op.add) ? op.add : []).forEach(e => sqIdsOf(e).forEach(x => local.add(x.id))));
     let n = 0;
     await data.bulk(async ({ get }) => {
       const sj = await get('squad.json'); if (!sj || !Array.isArray(sj.list)) return null; // 공격대 목록을 확실히 못 읽으면 아무것도 안 지움
