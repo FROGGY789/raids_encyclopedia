@@ -75,6 +75,9 @@
     for (const id in S.m) { const n = S.m[id] | 0; if (n > 0 && +id > 0 && +id < 36 ** 5) m.push((+id).toString(36) + ':' + Math.min(36 ** 3 - 1, n).toString(36)); }
     return { r: r.join(','), m: m.join(',') };
   }
+  // 화면에 보이는 직업 순서: 탱커 → 근딜 → 원딜 → 캐스터 → 힐러 (저장 번호는 데이터 순서 그대로)
+  const ROLE_ORD = ['나이트', '전사', '암흑기사', '건브레이커', '몽크', '용기사', '닌자', '사무라이', '리퍼', '바이퍼', '음유시인', '기공사', '무도가', '흑마도사', '소환사', '적마도사', '픽토맨서', '백마도사', '학자', '점성술사', '현자'];
+  const ordJ = a => a.slice().sort((x, y) => (ROLE_ORD.indexOf(x) + 99) % 99 - (ROLE_ORD.indexOf(y) + 99) % 99);
   function dec(o) {
     const r = {}, m = {};
     for (const t of String(o.r || '').split(',').filter(Boolean)) { const [a, b, c] = t.split('.').map(x => parseInt(x, 36)); const se = D.series[a]; if (se && se.jobs[b]) r[se.key + '|' + se.jobs[b]] = c; }
@@ -240,7 +243,7 @@
   // 직업 고르기 카드: 진행 고리는 역할 색(탱커 파랑 · 힐러 초록 · 딜러 빨강) · 다시 그릴 때 전 값에서 부드럽게 참
   const RINGP = {}; // 'ser|job' → 직전에 그린 % (이번 방문 동안만)
   function viewCards(se) {
-    return `<div class="cards">${se.jobs.map(j => { const n = done(se, j), T = se.stages.length, p = Math.round(n / T * 100), k = se.key + '|' + j, p0 = RINGP[k] != null ? RINGP[k] : p; RINGP[k] = p;
+    return `<div class="cards">${ordJ(se.jobs).map(j => { const n = done(se, j), T = se.stages.length, p = Math.round(n / T * 100), k = se.key + '|' + j, p0 = RINGP[k] != null ? RINGP[k] : p; RINGP[k] = p;
       return `<button type="button" class="wc${S.job === j ? ' sel' : ''}" data-job="${esc(j)}" title="${esc(j)}" aria-label="${esc(j)} ${n}/${T}"><span class="ring r-${role(j)}" style="--p:${p0}%" data-p="${p}"><span>${JAB_K[j] ? `<img src="./assets/jobs/r/${JAB_K[j]}.png" alt="" onerror="this.outerHTML='<i class=&quot;jic ${role(j)}&quot;>${esc(jl(j))}</i>'">` : `<i class="jic ${role(j)}">${esc(jl(j))}</i>`}</span></span><span class="wq r-${role(j)}${n >= T ? ' dn' : n ? ' on' : ''}">${n}/${T}</span></button>`; }).join('')}</div>`;
   }
   function ringGo() {
@@ -293,9 +296,9 @@
   /* ---------- 무기 외형 미리보기: 고른 직업의 단계별 무기 아이콘 ---------- */
   let LK = null; // 착용 모습 사진 { 아이템 번호: [폭, 높이] } (assets/relic/번호.webp)
   function viewLook(se) {
-    const j = S.job && se.jobs.includes(S.job) ? S.job : se.jobs[0]; S.job = j;
+    const j = S.job && se.jobs.includes(S.job) ? S.job : ordJ(se.jobs)[0]; S.job = j;
     const n = done(se, j);
-    const pick = `<div class="lkj" role="group" aria-label="직업">${se.jobs.map(x => `<button type="button" class="lj${x === j ? ' on' : ''}" data-job="${esc(x)}" aria-pressed="${x === j}" aria-label="${esc(x)}" title="${esc(x)}">${jIco(x, 'lji')}</button>`).join('')}</div>`;
+    const pick = `<div class="lkj" role="group" aria-label="직업">${ordJ(se.jobs).map(x => `<button type="button" class="lj${x === j ? ' on' : ''}" data-job="${esc(x)}" aria-pressed="${x === j}" aria-label="${esc(x)}" title="${esc(x)}">${jIco(x, 'lji')}</button>`).join('')}</div>`;
     const cards = se.stages.map((st, i) => {
       const keys = Object.keys(st.weapons || {}).filter(k => k === j || k === j + ' 방패');
       const ws = keys.map(k => st.weapons[k]).filter(Boolean);
@@ -309,7 +312,7 @@
     return `<div class="card look">${pick}<div class="lkg">${cards}</div><p class="mut lkm">무기를 든 착용 모습이에요 (사진이 없는 무기는 아이콘) · 「모조 있음」은 겉모습이 같은 모조 무기를 살 수 있다는 뜻이에요</p></div>`;
   }
   function viewStep(se) {
-    const j = S.job && se.jobs.includes(S.job) ? S.job : se.jobs[0]; S.job = j;
+    const j = S.job && se.jobs.includes(S.job) ? S.job : ordJ(se.jobs)[0]; S.job = j;
     const n = done(se, j), T = se.stages.length, cur = stageIdx(se, j);
     const dots = se.stages.map((st, i) => `<button type="button" class="cd ${i < n ? 'ok' : i === n ? 'now' : 'lk'}${i === cur ? ' on' : ''}" data-cg="${i}" aria-label="${i + 1}단계 · ${esc(st.ko)}${i < n ? ' (완료)' : i === n ? ' (지금 할 것)' : ''}"${i === cur ? ' aria-current="step"' : ''}>${i < n ? CK : i + 1}</button>`).join('');
     const arr = (d, cls) => `<button type="button" class="cav ${cls}" data-cv="${d}" aria-label="${d < 0 ? '이전' : '다음'} 단계"${(d < 0 ? cur <= 0 : cur >= T - 1) ? ' disabled' : ''}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="${d < 0 ? 'M12.5 4.5 7 10l5.5 5.5' : 'M7.5 4.5 13 10l-5.5 5.5'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
@@ -417,14 +420,14 @@
   function viewGrid(se) {
     const T = se.stages.length;
     const head = `<tr><th>직업</th>${se.stages.map((st, i) => `<th title="${esc(st.ko)}">${i + 1}</th>`).join('')}<th>진행</th></tr>`;
-    const rows = se.jobs.map(j => { const n = done(se, j);
+    const rows = ordJ(se.jobs).map(j => { const n = done(se, j);
       return `<tr><td><span class="job"><i class="jic ${role(j)}">${esc(jl(j))}</i><span class="nm">${esc(j)}</span></span></td>${se.stages.map((st, i) => `<td><button type="button" class="c ${i < n ? 'ok' : i === n ? 'now' : ''}" data-gj="${esc(j)}" data-gi="${i}" title="${esc(st.ko)}" aria-label="${esc(j)} ${i + 1}단계">${i < n ? '✓' : i + 1}</button></td>`).join('')}<td>${n >= T ? pill('p-gd', '완성') : n ? pill('p-now', `${n}/${T}`) : pill('p-lk', '시작 전')}</td></tr>`; }).join('');
     // 진행 중인 직업들의 다음 단계 재료
     const need = new Map();
     for (const j of se.jobs) { const n = done(se, j); if (n <= 0 || n >= T) continue; for (const m of se.stages[n].mats || []) { const o = need.get(m.id) || { m, n: 0, js: [] }; o.n += m.n || 0; o.js.push(j); need.set(m.id, o); } }
     return `<div class="g B"><div class="card mx"><div class="sc"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div><div class="legend"><span>칸을 누르면 그 단계까지 마친 것으로 바뀌어요 · 같은 칸을 다시 누르면 하나 전으로</span></div></div>
       <div class="card need"><h3>진행 중인 직업의 다음 단계 재료</h3>${need.size ? [...need.values()].map(o => `<div class="row">${o.m.icon ? `<img class="mi" src="${ICO(o.m.icon)}" alt="" loading="lazy">` : '<span class="mi"></span>'}<span class="mnn"><span class="nm">${esc(o.m.ko)}</span>${mbTag(o.m.id)}</span><b>${fmt(o.n)}개</b></div>`).join('') : '<div class="src none">진행 중인 직업이 없어요 — 표 칸을 눌러 진행을 넣어 보세요</div>'}
-      <div class="tip">이 고대무기 가능 직업: ${se.jobs.map(esc).join(' · ')}</div></div></div>`;
+      <div class="tip">이 고대무기 가능 직업: ${ordJ(se.jobs).map(esc).join(' · ')}</div></div></div>`;
   }
 
   /* ---------- 재료별 ---------- */
@@ -433,7 +436,7 @@
   function matPlan(se) {
     const used = {};
     return se.stages.map((st, i) => {
-      const left = se.jobs.filter(j => done(se, j) <= i), M = left.length;
+      const left = ordJ(se.jobs).filter(j => done(se, j) <= i), M = left.length;
       const mats = (st.mats || []).map(m => {
         const N = m.n || 0, tot = N * M, own = S.m[m.id] | 0, got = Math.max(0, Math.min(tot, own - (used[m.id] || 0)));
         used[m.id] = (used[m.id] || 0) + got;
