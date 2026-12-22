@@ -835,7 +835,10 @@
     return Object.assign({ v: 2, list, groups, ck }, mem ? { mem } : {}, xid.size ? { xid: [...xid].slice(-2000) } : {});
   }
   const SQST = { read: '', save: '', ok: 0 }; // 관리자 화면 상태 줄: 저장소 읽기/저장 실패 이유 · 마지막 저장
-  const sqPend = () => { const q = lsGet(SQP_KEY, []); return Array.isArray(q) ? q.filter(o => o && typeof o === 'object' && !Array.isArray(o)) : []; };
+  // 저장 기다리는 명령: 브라우저 저장 공간이 꽉 차서 못 써도 메모리에 들고 있다가 저장 (예전엔 꽉 차면 조용히 사라져 빼기·자동 담기가 안 됐음)
+  let SQP_MEM = null;
+  const sqPendSet = v => { SQP_MEM = v; try { localStorage.setItem(SQP_KEY, JSON.stringify(v)); SQST.full = 0; } catch (e) { SQST.full = 1; } };
+  const sqPend = () => { const q = SQP_MEM || lsGet(SQP_KEY, []); return Array.isArray(q) ? q.filter(o => o && typeof o === 'object' && !Array.isArray(o)) : []; };
   // 화면에 쓸 목록: 저장소 목록 + 아직 저장 못 한 명령 (그 묶음엔 pend 표시)
   function sqSetView(base) {
     const ops = sqPend(), v = sqApply(base, ops), pk = new Set(ops.flatMap(op => (Array.isArray(op.add) ? op.add : []).map(a => a && a.k)));
@@ -864,7 +867,7 @@
     op = Object.assign({ q: Date.now().toString(36) + Math.random().toString(36).slice(2, 7) }, op);
     const d = D();
     if (!d) { const v = sqApply({ list: sqList || lsGet(SQ_KEY, []), groups: sqGroups || lsGet(SQG_KEY, []) }, [op]); sqList = v.list; sqGroups = v.groups; lsSet(SQ_KEY, v.list); lsSet(SQG_KEY, v.groups); return true; } // 관리자 아님: 이 PC에만 (예전과 같음)
-    lsSet(SQP_KEY, sqPend().concat([op]));
+    sqPendSet(sqPend().concat([op]));
     sqSetView(Object.assign({ list: (sqList || lsGet(SQ_KEY, [])).filter(e => !e.pend), groups: sqGroups || lsGet(SQG_KEY, []) }, sqXGet())); // 화면엔 바로 반영
     return op.later ? Promise.resolve(true) : sqFlush();
   }
@@ -889,7 +892,7 @@
       try { await Promise.race([d.put('squad.json', null, '공격대 기록', cur => { merged = sqApply(cur, ops); return JSON.stringify(merged); }),
         new Promise((_, no) => setTimeout(() => no(new Error('저장소 응답 없음 (45초)')), 45000))]); SQST.save = ''; SQST.ok = Date.now(); }
       catch (e) { SQST.save = String(e && e.message || e); try { window.JamAdmin.toast('공격대 저장 실패: ' + (e && e.message || e) + ' · 5분 뒤 다시 저장해 볼게요', 9000); } catch (e2) {} return false; }
-      const sent = new Set(ops.map(o => o.q)); lsSet(SQP_KEY, sqPend().filter(o => !sent.has(o.q))); // 그사이 새로 쌓인 명령만 남김
+      const sent = new Set(ops.map(o => o.q)); sqPendSet(sqPend().filter(o => !sent.has(o.q))); // 그사이 새로 쌓인 명령만 남김
       sqSetView(merged); sqAt = Date.now();
       sqPublish(merged);
       return true;
@@ -1290,7 +1293,7 @@
     });
     if (adm) { const n = sqPend().length, bad = SQST.read || SQST.save; const af = SQST.af, at = af ? new Date(af.t).toTimeString().slice(0, 5) : '';
       { const d2 = document.createElement('div'); d2.className = 'sq-af'; d2.style.cssText = 'margin:0 0 8px;font:500 12px/1.5 inherit;color:var(--muted,#8a8794)';
-        d2.textContent = '자동 담기 확인: ' + (af ? at + ' · ' + (af.why || (af.g.length ? af.g.join(' · ') : '새로 담을 판 없음')) : '아직 안 함') + ' · 저장소 ' + (SQST.read ? '못 읽음' : '읽음') + (SQST.ok ? ' · 마지막 저장 ' + new Date(SQST.ok).toTimeString().slice(0, 5) : '');
+        d2.textContent = '자동 담기 확인: ' + (af ? at + ' · ' + (af.why || (af.g.length ? af.g.join(' · ') : '새로 담을 판 없음')) : '아직 안 함') + ' · 저장소 ' + (SQST.read ? '못 읽음' : '읽음') + (SQST.full ? ' · 브라우저 저장 공간 꽉 참' : '') + (SQST.ok ? ' · 마지막 저장 ' + new Date(SQST.ok).toTimeString().slice(0, 5) : '');
         box.prepend(d2); }
       if (bad || n) { const st = document.createElement('div'); st.className = 'sq-st';
       st.style.cssText = 'margin:0 0 10px;padding:8px 12px;border-radius:10px;font:600 12.5px/1.5 inherit;background:' + (bad ? '#fde8ea;color:#b4232f' : '#eef2ff;color:#3b4bb8');

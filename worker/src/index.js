@@ -94,6 +94,7 @@ export const PERMS = [
   // 퀘스트 (2027-01 추가) — 고대무기 진행 · 계정 저장은 quest.sync
   { k: 'quest', g: 1, t: '퀘스트' },
   { k: 'quest.relic', p: 'quest', t: '고대무기', d: ['v', 'v', 'v'] },
+  { k: 'quest.ult', p: 'quest', t: '절 무기', d: ['v', 'v', 'v'] },
   { k: 'quest.bq', p: 'quest', t: '중요 퀘스트', d: ['v', 'v', 'v'] },
   { k: 'quest.unlock', p: 'quest', t: '콘텐츠 해금', d: ['v', 'v', 'v'] },
   { k: 'quest.tribe', p: 'quest', t: '우호부족', d: ['v', 'v', 'v'] },
