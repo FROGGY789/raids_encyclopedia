@@ -110,7 +110,7 @@
 .jbk .rkc span{font-size:12.5px;color:var(--sub);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .jbk .rkc i{font-style:normal;font-size:12.5px;font-weight:800;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
 .jbk .rkc.on{background:var(--ink);border-color:var(--ink);color:#fff}.jbk .rkc.on span,.jbk .rkc.on i{color:#ffffffd0}
-.jbk .rkc.done:not(.on){border-color:var(--f3,#d3f5e9)}.jbk .rkc.pf.on b,.jbk .rkc.pf.on span,.jbk .rkc.pf.on i{position:relative}
+.jbk .rkc.done:not(.on){border-color:var(--f3,#d3f5e9)}.jbk .rkc.pf.on b,.jbk .rkc.pf.on span,.jbk .rkc.pf.on i{position:relative}.jbk .rkc.pf.on span,.jbk .rkc.pf.on i{color:var(--sub)}
 .jbk .rkc:focus-visible,.jbk .hkc:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jbk .hlv{display:inline-flex;align-items:center;justify-content:center;height:20px;box-sizing:border-box;padding:0px 7px 0;line-height:20px;border-radius:999px;background:#efeafd;color:#5a40c8;font-size:11.5px;font-weight:800;vertical-align:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:640px){.jbk .hkc{min-width:0;flex:1 1 100%}.jbk .hr{grid-template-columns:26px minmax(0,1fr) auto auto!important}.jbk .hic,.jbk .hn .hlv{display:none}.jbk .hn{overflow:visible;text-overflow:clip}}

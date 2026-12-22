@@ -31,7 +31,7 @@
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const can = k => !AU() || !window.JamAuth.ready || window.JamAuth.can(k) !== 'h';
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('quest.sync') === 'w' && window.JamAuth.questGet;
-  const TABS = [['relic', '⚔️', '고대무기'], ['bq', '➕', '중요 퀘스트'], ['unlock', '🔓', '콘텐츠 해금'], ['tribe', '🤝', '우호부족'], ['dol', '🛠️', '채집·제작 퀘스트']];
+  const TABS = [['relic', '⚔️', '고대무기'], ['bq', '<img class="qbi" src="./assets/icons/bq-quest.png" alt="" aria-hidden="true">', '중요 퀘스트'], ['unlock', '🔓', '콘텐츠 해금'], ['tribe', '🤝', '우호부족'], ['dol', '🛠️', '채집·제작 퀘스트']];
   // 따로 만든 탭 (처음 누를 때만 받음): 키 → [파일, 전역 이름] · 권한은 quest.<키>
   const XM = { bq: ['bluequest.js', 'JamBlueQuest'], unlock: ['unlock.js', 'JamUnlock'], tribe: ['tribe.js', 'JamTribe'] };
   let xHost = null, xCur = '';
@@ -563,6 +563,7 @@
   /* ---------- CSS ---------- */
   const F = '"Pretendard Variable",Pretendard,system-ui,sans-serif';
   const CSS = `
+.jqs .tab .qbi{width:18px;height:18px;vertical-align:-4px;margin-right:1px}
 .jqs-host{--bg:#f4f2f8;--card:rgba(255,255,255,.86);--ln:rgba(40,30,80,.09);--tx:#1d1a2b;--sub:#6b6781;--ac:#3b5bdb;--gd:#c99a2e;--ok:#2f9e44;--in:#fff}
 .jqs{max-width:1300px;margin:0 auto;padding:28px 16px 80px;color:var(--tx);font-family:${F}}
 .jqs .nm{white-space:nowrap;word-break:keep-all}
