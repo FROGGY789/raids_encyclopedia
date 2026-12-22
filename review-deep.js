@@ -706,6 +706,39 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
 .jdprint .wn li b{color:#6d4fd6;margin-right:4px;white-space:nowrap}
 .jdprint table{border-collapse:collapse;width:100%;font-size:10.5px;margin:6px 0}.jdprint .ft{break-inside:avoid}.jdprint tr{break-inside:avoid}
 .jdprint th,.jdprint td{border:1px solid #ddd8e8;padding:3px 6px;text-align:left;vertical-align:top}
+.jdprint .k{color:#e8571c}.jdprint h4{border-left-color:#ff6b2c}.jdprint .toc b{color:#ff6b2c}
+.jdprint .cvb{height:186mm;display:grid;grid-template-rows:1fr 58mm;border-radius:6px;overflow:hidden;break-inside:avoid}
+.jdprint .cvb .top{background:#ff6b2c;position:relative;padding:14mm 16mm;color:#fff}
+.jdprint .cvb .num{position:absolute;right:10mm;top:-6mm;font-size:84mm;font-weight:900;line-height:1;color:#ffffff38;letter-spacing:-4mm}
+.jdprint .cvb .k2{font-weight:900;font-size:12px;letter-spacing:.25em}
+.jdprint .cvb h1{position:absolute;left:16mm;bottom:12mm;margin:0;font-size:40px;line-height:1.12;font-weight:900;letter-spacing:-1px;color:#fff}
+.jdprint .cvb .bot{position:relative;padding:8mm 16mm;background:#fff}
+.jdprint .st3{display:grid;grid-template-columns:repeat(3,1fr);gap:10mm;max-width:150mm}
+.jdprint .st3 div{border-top:4px solid #1c1f3a;padding-top:6px}.jdprint .st3 b{display:block;font-size:28px;font-weight:900;color:#1c1f3a;white-space:nowrap}.jdprint .st3 span{font-size:11px;color:#556;white-space:nowrap}
+.jdprint .ics{position:absolute;right:16mm;top:9mm;display:flex;gap:8px}.jdprint .ics i{width:12mm;height:12mm;border-radius:50%;background:#f3f4f8;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px}
+.jdprint .cft{position:absolute;left:16mm;right:16mm;bottom:6mm;display:flex;justify-content:space-between;gap:10mm;font-size:10.5px;color:#778}
+.jdprint .tocp h2.big{font-size:30px;margin:4px 0 12px}
+.jdprint .tc2{display:grid;grid-template-columns:1fr 1fr;gap:14mm}
+.jdprint .tc2 .grp{font-size:11px;font-weight:900;letter-spacing:.2em;color:#889;margin:4px 0 4px}
+.jdprint .tc2 ol{list-style:none;margin:0;padding:0}
+.jdprint .tc2 li{display:grid;grid-template-columns:14mm 1fr auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e6e7ee}
+.jdprint .tc2 li b{font-size:22px;font-weight:900;color:#c9ccd8}.jdprint .tc2 li.hot b{color:#ff6b2c}.jdprint .tc2 li span{font-size:14px;font-weight:700}.jdprint .tc2 li em{font-style:normal;font-size:11px;color:#889;white-space:nowrap}
+.jdprint .hd2{display:flex;align-items:center;gap:12px;border-bottom:2px solid #1c1f3a;padding-bottom:7px;margin-bottom:10px}
+.jdprint .hd2 .no{font-size:30px;font-weight:900;color:#ff6b2c;line-height:1}.jdprint .hd2 .k{margin:0}.jdprint .hd2 h2{margin:0;font-size:21px}.jdprint .hd2 .ic{font-style:normal;margin-right:6px}
+.jdprint .tg{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:1.5px 10px 0;border-radius:99px;font-size:11.5px;font-weight:900;white-space:nowrap;margin-bottom:6px}
+.jdprint .ex2{display:grid;grid-template-columns:1fr 118mm;gap:12mm;align-items:start}
+.jdprint .what{background:#f5f6fa;border-radius:10px;padding:10px 14px;margin-bottom:10px}.jdprint .what .tg{background:#1c1f3a;color:#fff}.jdprint .what p{font-size:17px;margin:2px 0}
+.jdprint .pt{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:7px}
+.jdprint .pt li{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;font-size:16px;line-height:1.6}
+.jdprint .pt li b{width:24px;height:24px;border-radius:50%;background:#ff6b2c;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:24px;padding-top:1px;box-sizing:border-box}
+.jdprint .so{background:#fff3ec;border:2px solid #ff6b2c;border-radius:10px;padding:9px 14px}.jdprint .so .tg{background:#ff6b2c;color:#fff}.jdprint .so p{font-size:17.5px;font-weight:800;margin:0}
+.jdprint .stt{font-size:11px;color:#667;margin-top:8px}
+.jdprint .figs1 .pf{max-width:118mm}.jdprint .why{font-size:12px;color:#b91c1c;font-weight:700;margin-top:6px}
+.jdprint .noact{border:1px dashed #ccd;border-radius:10px;padding:20mm 8mm;text-align:center;color:#889}
+.jdprint .bx{border-radius:10px;padding:9px 13px;margin-bottom:9px}.jdprint .bx ol,.jdprint .bx ul{font-size:13px}
+.jdprint .bx.sg{background:#effaf3;border:1.5px solid #9fdcb5}.jdprint .bx.sg .tg{background:#15803d;color:#fff}
+.jdprint .bx.wn{background:#fff7ed;border:1.5px solid #fdba74}.jdprint .bx.wn .tg{background:#c2410c;color:#fff}
+.jdprint .mech .figs{grid-template-columns:1fr}.jdprint .mech .figs .pf{max-width:118mm;justify-self:center}
 .jdprint th{background:#f3f0fa;white-space:nowrap}
 .jdprint .rt th small{display:block;font-weight:500;color:#777;white-space:normal;max-width:34mm}
 .jdprint .ft td.in{color:#15803d;font-weight:900}.jdprint .ft td.out{color:#c2410c;font-weight:900}
@@ -904,37 +937,59 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
     const keys = Object.keys(C.cmp || {}), I = keys.map(k => Object.assign({ k }, mechInfo(C, M, k)));
     const nn = i => String(i + 1).padStart(2, '0');
     let pg = 0; const foot = () => `<div class="ft2"><span>${esc(zone)} · ${esc(C.title)} 택틱 제안서</span><span>${++pg}</span></div>`;
-    // 1. 표지 + 요약
-    const cover = `<section class="pg cv"><div class="k">택틱 제안서</div><h1>${esc(zone)}<br>${esc(C.title)}</h1>
-      <p class="lead"><b>${esc(C.head || '')}.</b> ${esc(C.headSub || '')}</p>
-      <table class="kv"><tr><th>우리 기록</th><td>${M.T.length}판 중 ${M.R.length}판이 ${esc(C.title)}까지 감</td></tr><tr><th>최고 기록</th><td>보스 남은 HP ${M.best != null ? Math.round(M.best * 10) / 10 + '%' : '–'}</td></tr><tr><th>작성</th><td>${ds} · 우리 트라이 기록으로 다시 계산 · 사람은 칸 이름(MT · OT · H1 · H2 · D1~D4)으로 표기</td></tr></table>
-      <h3>목차</h3><ol class="toc"><li><b>1</b><span>현황 · 무엇에 쓰러졌나</span></li><li><b>2</b><span>${esc(C.title)} 시간표</span></li>${I.map((x, i) => `<li><b>${3 + i}</b><span>${esc(x.X.h)}</span><em>${x.pk ? `막힌 판 ${x.pk.n}` : ''}</em></li>`).join('')}${C.pats ? `<li><b>${3 + I.length}</b><span>인두질 무늬별 자리</span></li>` : ''}<li><b>${3 + I.length + (C.pats ? 1 : 0)}</b><span>트라이 전 브리핑</span></li></ol>${foot()}</section>`;
-    // 2. 현황
+    // 표지 (시안 B: 주황 색면 + 큰 층 번호) · 목차 · 1부 무엇이 문제인가 · 2부 이렇게 깨요
+    const IC = { ice: '🧊', lit: '⚡', beam: '🔴', claw: '🛡️', cau: '🟢' }, icOf = k => IC[k] || '⚠️';
+    const fl = (String(zone).match(/\((\d+)\)|(\d+)\s*층/) || []), flN = fl[1] || fl[2];
+    const bigN = flN ? String(flN).padStart(2, '0') : String(I.length).padStart(2, '0');
+    const nP1 = 1 + I.length, sec2 = n => String(n).padStart(2, '0');
+    const cover = `<section class="pg cvb"><div class="top"><div class="num">${esc(bigN)}</div><div class="k2">TACTIC PROPOSAL · 택틱 제안서</div>
+        <h1>${esc(zone)}<br>${esc(C.title)}<br>택틱 제안서</h1></div>
+      <div class="bot"><div class="st3"><div><b>${M.T.length}</b><span>우리 기록 (판)</span></div><div><b>${M.best != null ? Math.round(M.best * 10) / 10 + '%' : '–'}</b><span>최고 기록 (보스 남은 HP)</span></div><div><b>${I.length}</b><span>문제 기믹</span></div></div>
+        <div class="ics">${I.map(x => `<i>${icOf(x.k)}</i>`).join('')}</div>
+        <div class="cft"><span>${esc(C.head || '')}</span><span>${ds} · 사람은 칸 이름(MT · OT · H1 · H2 · D1~D4)으로 표기</span></div></div></section>`;
+    const tocLi = (n, t, e, hot) => `<li${hot ? ' class="hot"' : ''}><b>${sec2(n)}</b><span>${t}</span><em>${e || ''}</em></li>`;
+    let n2 = 0;
+    const toc = `<section class="pg tocp"><div class="k">CONTENTS</div><h2 class="big">목차</h2><div class="tc2">
+      <div><div class="grp">1부 · 무엇이 문제인가</div><ol>${tocLi(++n2, '📊 현황 · 무엇에 쓰러졌나', `${M.R.length}판 분석`)}${I.map(x => tocLi(++n2, `${icOf(x.k)} ${esc(x.X.h.split(' — ')[0])}`, x.pk ? `막힌 판 ${x.pk.n}` : '', x.pk)).join('')}</ol></div>
+      <div><div class="grp">2부 · 이렇게 깨요</div><ol>${I.map(x => tocLi(++n2, `${icOf(x.k)} ${esc(x.X.h.split(' — ')[0])} 파훼법`, '그림 · 롤별 할 일')).join('')}${tocLi(++n2, '⏱️ 전체 시간표', '전원이 할 일')}${C.pats ? tocLi(++n2, '🟢 인두질 무늬별 자리', `${C.pats.length}가지`) : ''}${tocLi(++n2, '📣 공대장 브리핑', '한 장 요약')}</ol></div></div>${foot()}</section>`;
+    let sn = 0;
+    const hd = (part, title, ic, sub) => `<div class="hd2"><span class="no">${sec2(++sn)}</span><div><div class="k">${part}</div><h2>${ic ? `<i class="ic">${ic}</i>` : ''}${title}${sub ? ` <small>${sub}</small>` : ''}</h2></div></div>`;
+    // 1부: 현황
     const cz = M.causes.slice(0, 8).map(g => { const ts = g.L.map(d => d.rt).sort((a, b) => a - b); return `<tr><td>${esc(g.k)}</td><td class="n">${g.L.length}명</td><td>${esc(sec(ts[0]))} ~ ${esc(sec(ts[ts.length - 1]))}</td></tr>`; }).join('');
-    const now = `<section class="pg"><div class="k">1 · 현황</div><h2>${esc(C.title)}에서 무엇에 쓰러졌나</h2>
-      <p>우리 기록 ${M.R.length}판에서 ${esc(C.anchor)} 시전 뒤 쓰러진 사람을 원인별로 셌어요. 시각은 「${esc(C.anchor)}」 시전부터 지난 초.</p>
+    const now = `<section class="pg">${hd('1부 · 무엇이 문제인가', `${esc(C.title)}에서 무엇에 쓰러졌나`, '📊')}
+      <p class="lead">우리 기록 ${M.R.length}판에서 「${esc(C.anchor)}」 시전 뒤 쓰러진 사람을 원인별로 셌어요. 시각은 「${esc(C.anchor)}」 시전부터 지난 초예요.</p>
       ${cz ? `<table class="t1"><tr><th>원인</th><th>쓰러진 사람</th><th>시간대</th></tr>${cz}</table>` : '<p>아직 벽까지 간 판이 없어요.</p>'}
-      <h3>그래서 핵심은 네 가지</h3><ol class="k4">${C.keys.map(k => `<li><b>${k.ic} ${esc(k.h)}</b><span>${esc(k.s)}</span></li>`).join('')}</ol>${foot()}</section>`;
-    // 3. 시간표
-    const tt = `<section class="pg"><div class="k">2 · 시간표</div><h2>${esc(C.title)} 흐름과 전원이 할 일</h2>
-      <table class="t1 tt"><tr><th>시각</th><th>무엇이 오나</th><th>전원이 할 일</th></tr>${steps(C).map(q => `<tr${q.hot ? ' class="hot"' : ''}><td class="n">${esc(sec(q.t))}</td><td>${esc(q.w)}</td><td>${esc(q.all || '')}</td></tr>`).join('')}</table>${foot()}</section>`;
-    // 4. 문제 기믹
-    const mech = I.map((x, i) => { const k = x.k, pk = x.pk;
+      <h3>그래서 핵심은 ${C.keys.length}가지</h3><ol class="k4">${C.keys.map(k => `<li><b>${k.ic} ${esc(k.h)}</b><span>${esc(k.s)}</span></li>`).join('')}</ol>${foot()}</section>`;
+    // 1부: 기믹마다 아주 쉽게 (개요만 · 우리 장면 그림)
+    const exp = I.map(x => { const pk = x.pk, nm = esc(x.X.h.split(' — ')[0]);
+      const steps2 = x.ov.map(t => String(t)), base = steps2.filter(t => !t.startsWith('👉') && !t.startsWith('그래서')), pts = steps2.filter(t => t.startsWith('👉')).map(t => t.replace(/^👉\s*/, '')), so = steps2.filter(t => t.startsWith('그래서'));
+      const act = pk ? topSvg(C, snapScene(C, pk.sn), `<b class="x">✕ 우리</b> ${esc(pk.t.day || '')} ${pk.t.no || ''}트 ${esc(sec(pk.sn.rt))}`) : '';
+      return `<section class="pg ex1">${hd('1부 · 무엇이 문제인가', nm, icOf(x.k), `${esc(sec(x.w[0]))} ~ ${esc(sec(x.w[1]))}`)}
+        <div class="ex2"><div>
+          <div class="what"><span class="tg">📖 이 기믹은?</span>${base.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+          ${pts.length ? `<ol class="pt">${pts.map((t, j) => `<li><b>${j + 1}</b><span>${esc(t)}</span></li>`).join('')}</ol>` : ''}
+          ${so.map(t => `<div class="so"><span class="tg">💡 그래서</span><p>${esc(t.replace(/^그래서\s*/, ''))}</p></div>`).join('')}
+          <p class="stt">📊 ${esc(x.stat)}</p>
+        </div><div class="figs1">${act || `<div class="noact">우리 기록에서는 아직 이 기믹으로 막힌 판이 없어요.</div>`}<p class="why">❌ 우리가 막힌 까닭 · ${esc(x.X.h.split(' — ')[1] || x.X.why || '')}</p></div></div>${foot()}</section>`; }).join('');
+    // 2부: 기믹마다 파훼법 (제안 · 주의사항 · 이상적인 자리 · 롤별 할 일)
+    const mech = I.map((x, i) => { const k = x.k, pk = x.pk, nm = esc(x.X.h.split(' — ')[0]);
       const t1 = pk ? Math.max(x.w[0], pk.sn.rt - .2) : (KT[k] || x.w[1]);
       const ide = topSvg(C, idealScene(C, TRp(pk && pk.sn.pat), t1, null), `<b class="o">○ 이렇게</b> ${esc(sec(t1))}의 이상적인 자리`);
-      const act = pk ? topSvg(C, snapScene(C, pk.sn), `<b class="x">✕ 우리</b> ${esc(pk.t.day || '')} ${pk.t.no || ''}트 ${esc(sec(pk.sn.rt))}`) : '';
-      const fireT = k === 'ice' && C.fireIn ? `<table class="t1 ft"><tr><th>화염구</th><th>시각</th><th>방식</th><th>누가 맞나</th></tr>${C.fireIn.map((v, j) => `<tr><td>${j + 1}번</td><td class="n">+${[18, 30.1, 42.1, 54.2][j]}초</td><td class="${v ? 'in' : 'out'}">${v ? 'In' : 'Out'}</td><td>${v ? '화염뿔 없는 사람 전원 (얼음 가진 사람은 꼭)' : '줄 대상 혼자 · 나머지는 떨어져 있기'}</td></tr>`).join('')}</table>` : '';
+      const fireT = k === 'ice' && C.fireIn ? `<table class="t1 ft"><tr><th>화염구</th><th>시각</th><th>방식</th><th>누가 맞나</th></tr>${C.fireIn.map((v, j) => `<tr><td>${j + 1}번</td><td class="n">+${[18, 30.1, 42.1, 54.2][j]}초</td><td class="${v ? 'in' : 'out'}">${v ? 'In' : 'Out'}</td><td>${v ? '화염뿔 없는 사람 전원 (얼음 가진 사람은 꼭)' : '줄 대상 혼자 · 다른 사람은 떨어지기'}</td></tr>`).join('')}</table>` : '';
       const rr = x.SS.filter(q => (q.do || []).some(Boolean)).map(q => `<tr><td class="n">${esc(sec(q.t))}</td><td>${esc(q.w)}</td>${C.roles.map((r, j) => `<td>${esc((q.do || [])[j] || '')}</td>`).join('')}</tr>`).join('');
-      return `<section class="pg mech"><div class="k">${3 + i} · 문제 기믹 ${nn(i)}</div><h2>${esc(x.X.h)} <small>${esc(sec(x.w[0]))} ~ ${esc(sec(x.w[1]))}</small></h2>
+      return `<section class="pg mech">${hd('2부 · 이렇게 깨요', `${nm} 파훼법`, icOf(k), `${esc(sec(x.w[0]))} ~ ${esc(sec(x.w[1]))}`)}
         <div class="two"><div>
-          ${mbox(x, fireT)}
-        </div><div class="figs">${act}${ide}</div></div>
+          <div class="bx sg"><span class="tg">✅ 제안 · 이렇게 해요</span><ol>${x.sug.map(g => `<li>${esc(g)}</li>`).join('')}</ol>${fireT}</div>
+          <div class="bx wn"><span class="tg">⚠️ 주의사항 · 여기서 자주 틀려요</span><ul>${(x.warn2.length ? x.warn2 : ['순서만 지키면 따로 주의할 점 없어요']).map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>
+        </div><div class="figs">${ide}</div></div>
         ${rr ? `<div class="rtw"><h4>롤별 할 일</h4><table class="t1 rt"><tr><th>시각</th><th>기믹</th>${C.roles.map(r => `<th>${esc(r[0])}</th>`).join('')}</tr>${rr}</table></div>` : ''}${foot()}</section>`; }).join('');
-    const pats = C.pats ? `<section class="pg"><div class="k">${3 + I.length} · 인두질</div><h2>무늬별 자리</h2><p>${esc(C.patNote || '')}</p><div class="pats">${C.pats.map(p => `<div><h4>${esc(p.name)} <small>우리 판 ${M.pat[p.n] || 0}번</small></h4>${arena(C, p)}<table class="t1"><tr><th>초록1</th><td>${esc(p.g1t)}</td></tr><tr><th>초록2</th><td>${esc(p.g2t)}</td></tr><tr><th>무리</th><td>${esc(p.grpt)}</td></tr><tr><th>보라 4명</th><td>${esc(p.purt)}</td></tr></table></div>`).join('')}</div>${foot()}</section>` : '';
-    const brief = `<section class="pg"><div class="k">${3 + I.length + (C.pats ? 1 : 0)} · 브리핑</div><h2>다음 트라이 전에 공대장이 말할 것</h2><ol class="bl">${C.brief.map(b => `<li>${esc(b)}</li>`).join('')}</ol>${foot()}</section>`;
+    const tt = `<section class="pg">${hd('2부 · 이렇게 깨요', `${esc(C.title)} 전체 시간표`, '⏱️')}
+      <table class="t1 tt"><tr><th>시각</th><th>무엇이 오나</th><th>전원이 할 일</th></tr>${steps(C).map(q => `<tr${q.hot ? ' class="hot"' : ''}><td class="n">${esc(sec(q.t))}</td><td>${esc(q.w)}</td><td>${esc(q.all || '')}</td></tr>`).join('')}</table>${foot()}</section>`;
+    const pats = C.pats ? `<section class="pg">${hd('2부 · 이렇게 깨요', '인두질 무늬별 자리', '🟢')}<p>${esc(C.patNote || '')}</p><div class="pats">${C.pats.map(p => `<div><h4>${esc(p.name)} <small>우리 판 ${M.pat[p.n] || 0}번</small></h4>${arena(C, p)}<table class="t1"><tr><th>초록1</th><td>${esc(p.g1t)}</td></tr><tr><th>초록2</th><td>${esc(p.g2t)}</td></tr><tr><th>무리</th><td>${esc(p.grpt)}</td></tr><tr><th>보라 4명</th><td>${esc(p.purt)}</td></tr></table></div>`).join('')}</div>${foot()}</section>` : '';
+    const brief = `<section class="pg">${hd('2부 · 이렇게 깨요', '다음 트라이 전에 공대장이 말할 것', '📣')}<ol class="bl">${C.brief.map(b => `<li>${esc(b)}</li>`).join('')}</ol>${foot()}</section>`;
     const old = document.querySelector('.jdprint'); if (old) old.remove();
     const box = document.createElement('div'); box.className = 'jdprint';
-    box.innerHTML = cover + now + tt + mech + pats + brief;
+    box.innerHTML = cover + toc + now + exp + mech + tt + pats + brief;
     // 원래 페이지는 건드리지 않음: 숨은 iframe 에 스타일과 제안서만 옮겨 그 창에서 인쇄 (예전엔 본문에 붙였다 떼며 화면이 흔들림)
     const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
     document.body.appendChild(fr);
