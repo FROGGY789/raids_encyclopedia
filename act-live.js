@@ -1083,10 +1083,18 @@
   }
   // 다른 곳(ACT 오버레이)에서 저장한 것도 보이게: 탭으로 돌아오면 · 1분마다 새로 확인
   let lastTop = null;
+  // 관리자(기록 주인) PC: 사이트가 어느 화면에 있든, 새 판이 들어오면(또는 처음 열 때) 공격대 자동 이어 담기를 바로 돌림
+  //   (예전엔 공격대 화면을 열 때만 돌아서, 다른 화면에 있다가 끝낸 막트가 안 담기는 일이 있었음)
+  let pollBusy = false;
   async function poll() {
-    if (document.hidden || !D() || (!MOUNTS.some(m => m[0].isConnected) && !(host && host.isConnected))) return;
-    try { const j = await D().getJson('index.json'), top = j && j.list && j.list[0] && j.list[0].id; if (lastTop && top && top !== lastTop) refreshViews(); lastTop = top || lastTop; } catch (e) {}
+    if (document.hidden || !D() || pollBusy) return; pollBusy = true;
+    try { const j = await D().getJson('index.json'), top = j && j.list && j.list[0] && j.list[0].id;
+      const changed = !!(lastTop && top && top !== lastTop), first = !lastTop; lastTop = top || lastTop;
+      if (changed || first) { listCache = null; const L0 = await list(), L = (await sqLoad(true)) || []; if (await sqAutoFollow(L, L0)) changed || refreshViews(); }
+      if (changed && (MOUNTS.some(m => m[0].isConnected) || (host && host.isConnected))) refreshViews(); } catch (e) {}
+    pollBusy = false;
   }
+  setTimeout(poll, 8000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   setInterval(poll, 60000);
   // 공격대 탭: 공대(이름은 내가 만듦)별로 담아 둔 묶음(몇월 며칠 · 어디 · 몇트~몇트)을 카드로. 누르면 그 묶음의 가장 최근 트라이로 → 서랍엔 그 묶음만
