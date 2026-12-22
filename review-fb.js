@@ -3,7 +3,7 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 21; // 20: 큰 공격마다 파티 경감을 깐 사람(by) · // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
+  const FB_KEY = 'jamkeon.fb.d1', DV = 22; // 22: 시너지 창을 직접 연 횟수(synLead) · // 20: 큰 공격마다 파티 경감을 깐 사람(by) · // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
   let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
   // 판 요약 저장: 브라우저 저장소(localStorage)는 5MB라 13판쯤 담으면 꽉 차서 저장이 조용히 실패 → 들어갈 때마다 다시 계산했음
   //   → IndexedDB(용량 넉넉)에 저장 · 처음 한 번 예전 localStorage 것도 옮겨 담음 · IndexedDB를 못 쓰는 브라우저만 예전 방식
@@ -303,7 +303,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     if (E.length < 3) return [];
     const pr = (L, f) => { const v = L.map(f); return m => { const x = f(m), n = L.length; if (n < 2) return .5; let lo = 0, eq = 0; v.forEach(y => { if (y < x) lo++; else if (y === x) eq++; }); return (lo + (eq - 1) / 2) / (n - 1); }; };
     E.forEach(m => { const r = m.rows, k = Math.max(1, Math.floor(r.length / 3)); m.g3 = [Math.round(av(r.slice(0, k).map(x => x.score))), Math.round(av(r.slice(-k).map(x => x.score)))]; m.grow = m.g3[1] - m.g3[0];
-      m.teamV = (m.pmT ? m.pmN / m.pmT : 0) + Math.min(1, m.rz / m.tr) * .5 + (m.syn ? m.synOk / m.syn * .5 : 0) + (m.tb ? m.tbOk / m.tb : 0); });
+      m.teamV = (m.pmT ? m.pmN / m.pmT : 0) + Math.min(1, m.rz / m.tr) * .5 + (m.synF > 0 ? m.synFOk / m.synF * .5 : m.synLead ? .4 : 0) + (m.tb ? m.tbOk / m.tb : 0); });
     const byRole = f => { const P = {}; ['T', 'H', 'D'].forEach(r => { const L = E.filter(m => m.role === r); if (L.length) P[r] = pr(L, f); }); return m => P[m.role] ? P[m.role](m) : .5; };
     const pG = pr(E, m => -((m.mpt || 0) + (m.spl ? m.spl / m.tr : 0))), pL = pr(E, m => m.alive / m.tr), pW = pr(E, m => m.grow), pH = byRole(m => m.up == null ? 0 : m.up), pT = byRole(m => m.teamV);
     E.forEach(m => { m.dim = { gim: pG(m), live: pL(m), hand: pH(m), team: pT(m), grow: pW(m) }; m.comp = .3 * m.dim.gim + .25 * m.dim.live + .2 * m.dim.hand + .15 * m.dim.team + .1 * m.dim.grow; });
@@ -311,7 +311,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
       gim: m => ({ ic: '🕺', t: m.mpt === 0 ? '피해야 할 기믹을 한 번도 안 맞음' : `피해야 할 기믹 피격 판당 ${r1(m.mpt)}번` }),
       live: m => ({ ic: '🪶', t: `${m.tr}트 중 ${m.alive}트를 끝까지 버팀` }),
       hand: m => { const tx = m.dim && m.dim.hand >= 1 ? '같은 역할 중 손이 제일 꾸준함' : '손이 꾸준히 돌아감'; return { ic: '⌨️', t: m.up != null ? `GCD 적용 ${(m.up * 100).toFixed(1)}% — ${tx}` : tx }; },
-      team: m => { const L = [m.pmT && m.pmN ? `파티 경감 ${m.pmN}/${m.pmT}번` : '', m.rz ? `부활 ${m.rz}번` : '', m.tb ? `탱버 생존기 ${m.tbOk}/${m.tb}번` : '', m.syn ? `시너지 ${m.synOk}/${m.syn}번 맞춤` : ''].filter(Boolean).slice(0, 2); return { ic: '🧱', t: L.length ? L.join(' · ') + ' — 파티를 받쳐 줌' : '파티를 뒤에서 받쳐 줌' }; },
+      team: m => { const L = [m.pmT && m.pmN ? `파티 경감 ${m.pmN}/${m.pmT}번` : '', m.rz ? `부활 ${m.rz}번` : '', m.tb ? `탱버 생존기 ${m.tbOk}/${m.tb}번` : '', m.synLead >= m.syn / 2 && m.synLead ? `시너지 창 ${m.synLead}번 직접 엶` : m.synF ? `시너지 ${m.synFOk}/${m.synF}번 맞춤` : ''].filter(Boolean).slice(0, 2); return { ic: '🧱', t: L.length ? L.join(' · ') + ' — 파티를 받쳐 줌' : '파티를 뒤에서 받쳐 줌' }; },
       grow: m => ({ ic: '🚀', t: `릴 앞쪽 ${m.g3[0]}점 → 뒤쪽 ${m.g3[1]}점`, ns: '릴 뒤로 갈수록 눈에 띄게 좋아짐' }) };
     const why = m => Object.entries(m.dim).sort((a, b) => b[1] - a[1]).filter(x => x[1] >= .5).slice(0, 2).map(x => TX[x[0]](m));
     const S = E.slice().sort((a, b) => b.comp - a.comp || b.avg - a.avg);
@@ -336,7 +336,8 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     mem.forEach(m => { const r = m.rows; m.tr = r.length; m.avg = av(r.map(x => x.score)); m.first = r[0].score; m.last = r[r.length - 1].score; m.bestR = r.slice().sort((a, b) => b.score - a.score)[0];
       m.dead = r.reduce((a, x) => a + x.deaths, 0); m.alive = r.filter(x => !x.deaths).length; m.mpt = av(r.map(x => x.mist)); m.up = av(r.filter(x => x.up != null).map(x => x.up));
       m.rz = r.reduce((a, x) => a + (x.rz || 0), 0);
-      m.syn = r.reduce((a, x) => a + (x.syn || 0), 0); m.synOk = r.reduce((a, x) => a + (x.synOk || 0), 0); m.tb = r.reduce((a, x) => a + (x.tb || 0), 0); m.tbOk = r.reduce((a, x) => a + (x.tbOk || 0), 0);
+      m.syn = r.reduce((a, x) => a + (x.syn || 0), 0); m.synOk = r.reduce((a, x) => a + (x.synOk || 0), 0); m.synLead = r.reduce((a, x) => a + (x.synLead || 0), 0); // 창을 연 사람은 「맞춤」이 아니라 「열어 줌」
+      m.synF = m.syn - m.synLead; m.synFOk = m.synOk - m.synLead; m.tb = r.reduce((a, x) => a + (x.tb || 0), 0); m.tbOk = r.reduce((a, x) => a + (x.tbOk || 0), 0);
       const mv = r.map(x => x.mv).filter(v => v != null); m.mv = mv.length ? av(mv) : null; const dp = r.map(x => x.dps).filter(v => v != null); m.dps = dp.length ? av(dp) : null;
       const pa = {}; r.forEach(x => (x.parts || []).forEach(p => (pa[p.k] = pa[p.k] || []).push(p.v))); m.parts = Object.entries(pa).map(([k, v]) => ({ k, v: Math.round(av(v)) })).sort((a, b) => b.v - a.v); });
     const rank = (f, asc) => { const L = mem.filter(m => f(m) != null).slice().sort((a, b) => asc ? f(a) - f(b) : f(b) - f(a)); return m => L.indexOf(m) + 1; };
@@ -376,7 +377,8 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
         if (bk) add(bk.tot >= 6 ? 9.5 : 8, '🫡', `「${KN(bk.n)}」 — 파티가 ${bk.tot}번 쓰러진 기술인데 한 번도 안 쓰러짐`, 14); }
       if (m.up >= .9) add(8 + (rUp(m) === 1 ? 1 : 0), '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 기믹 도는 중에도 손이 안 쉼`, 3);
       else if (m.up >= .8) add(7, '⌨️', `GCD 적용 ${(m.up * 100).toFixed(1)}% — 손이 꾸준히 돌아감`, 3);
-      if (m.syn >= 2 && m.synOk / m.syn >= .9) add(8, '⏱️', `시너지 ${m.syn}번을 ${m.synOk === m.syn ? '전부' : m.synOk + '번'} 파티 버스트에 딱 맞춤`, 4);
+      if (m.synLead >= 2 && m.synLead >= m.syn / 2) add(8, '⏱️', `시너지 창 ${m.synLead}번을 직접 열어 파티 버스트를 시작함`, 4);
+      else if (m.synF >= 2 && m.synFOk / m.synF >= .9) add(8, '⏱️', `시너지 ${m.synF}번을 ${m.synFOk === m.synF ? '전부' : m.synFOk + '번'} 파티 버스트에 딱 맞춤`, 4);
       if (m.role === 'T' && m.tb >= 1 && m.tbOk / m.tb >= .8) add(9, '🛡️', `탱버 ${m.tb}번 중 ${m.tbOk}번을 생존기 켜고 받음 — 힐러가 편했던 이유`, 5);
       if (m.tr >= 3 && m.last - m.first >= 5) add(8 + Math.min(3, (m.last - m.first) / 6), '🚀', m.last >= 80 ? `첫 트 ${m.first}점 → 마지막 ${m.last}점, 릴 안에서 +${m.last - m.first}점 성장` : '첫 트보다 마지막 트가 훨씬 좋아짐 — 릴 안에서 쑥쑥 성장', 6, '첫 트보다 마지막 트가 훨씬 좋아짐 — 릴 안에서 쑥쑥 성장');
       if (m.avg >= 85) add(9, '👑', `평균 ${Math.round(m.avg)}점 — 트라이마다 안정적으로 잘함`, 7, '트라이마다 안정적으로 잘함');
@@ -393,7 +395,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
         if (m.up != null && m.up >= .6) F.push(['⌨️', `GCD 적용 ${pct(m.up)} — 기믹 사이사이 손을 놓지 않음`, 3]);
         if (P[1] && P[1].v >= 55) F.push(['✅', P[1].v >= 80 ? `「${P[1].k}」 ${P[1].v}점 — 이 부분은 믿고 맡겨도 됨` : `「${P[1].k}」 — 이 부분은 믿고 맡겨도 됨`, 21, `「${P[1].k}」 — 이 부분은 믿고 맡겨도 됨`]);
         if (P[2] && P[2].v >= 55) F.push(['🧩', P[2].v >= 80 ? `「${P[2].k}」 ${P[2].v}점 — 기본은 확실히 챙김` : `「${P[2].k}」 — 기본은 확실히 챙김`, 22, `「${P[2].k}」 — 기본은 확실히 챙김`]);
-        if (m.syn >= 1) F.push(['⏱️', `시너지 ${m.syn}번 — 버스트 타이밍 챙겨서 파티 딜에 보탬`, 4]);
+        if (m.syn >= 1) F.push(['⏱️', m.synLead >= m.syn / 2 ? `시너지 창 ${m.synLead}번 직접 열어 줌 — 파티 버스트의 시작` : `시너지 ${m.syn}번 — 버스트 타이밍 챙겨서 파티 딜에 보탬`, 4]);
         if (m.role === 'T' && m.tb >= 1) F.push(['🛡️', `탱버 ${m.tb}번 정면으로 받아냄 — 앞에서 버텨 준 몫`, 5]);
         if (m.dps != null) F.push(['⚔️', `평균 DPS ${Math.round(m.dps).toLocaleString()} — 매 트라이 딜 기여 꾸준`, 9]);
         if (m.alive >= 1 && m.alive < m.tr) F.push(['🪶', `${m.alive}트는 끝까지 살아남아 진도에 기여`, 1]);
