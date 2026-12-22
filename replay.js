@@ -188,9 +188,14 @@
     [/에어로가|aerial blast|대기 폭발|영원한 낙원|열풍|헬파이어|hellfire|다이아몬드 더스트|diamond dust|대해일|tidal wave|심판의 번개|judgment bolt|궁극|ultima$/i, { k: 'none' }],
   ];
   // 대상 쪽으로 쏘는 기술(모양표 aim:1): 같은 기술의 첫 피해 대상 쪽을 바라봄 (기록의 시전자 방향은 탱커를 보고 있을 때가 많음)
-  function aimH(D, n, tt, x, y, fb) { const ER = D && D.er; if (!ER) return fb; let best = null;
-    for (const r of ER) { if (r[0] < tt - 700) continue; if (r[0] > tt + 700) break; if (r[1] === n && r[6] && (!best || r[0] < best[0])) best = r; }
-    if (!best) return fb; const P = D.pos && D.pos[best[6]]; if (!P || !P.length) return fb; const q = at(P, best[0]); if (!q) return fb; const dx = q[1] - x, dy = q[2] - y; return Math.hypot(dx, dy) < 0.3 ? fb : Math.atan2(dx, dy); }
+  // 대상 쪽으로 쏘는 기술: 그 한 번에 맞은 사람 모두의 평균 방향 (첫 대상만 보면 옆 사람 쪽으로 틀어짐)
+  function aimH(D, n, tt, x, y, fb) { const ER = D && D.er; if (!ER) return fb; let t0 = null; const seen = new Set();
+    for (const r of ER) { if (r[0] < tt - 700) continue; if (r[0] > tt + 700) break; if (r[1] === n && r[6] && (t0 == null || r[0] < t0)) t0 = r[0]; }
+    if (t0 == null) return fb; let sx = 0, sy = 0;
+    for (const r of ER) { if (r[0] < t0 - 50) continue; if (r[0] > t0 + 300) break; if (r[1] !== n || !r[6] || seen.has(r[6])) continue;
+      if (r[3] != null && Math.hypot(r[3] - x, r[4] - y) > 3) continue; seen.add(r[6]);
+      const P = D.pos && D.pos[r[6]]; if (!P || !P.length) continue; const q = at(P, r[0]); if (!q) continue; const dx = q[1] - x, dy = q[2] - y, d = Math.hypot(dx, dy); if (d < 0.3) continue; sx += dx / d; sy += dy / d; }
+    return Math.hypot(sx, sy) < 0.05 ? fb : Math.atan2(sx, sy); }
   const LB = n => window.JamNoteLink && window.JamNoteLink.label ? window.JamNoteLink.label(n) : n;
   /* 게임 데이터(Action 시트)의 장판 모양·크기: CastType · EffectRange · XAxisModifier · Omen(부채꼴 각도)
    * 기술 번호마다 한 번 받아서 이 브라우저에 저장. 못 받으면 위 이름 표로 */
