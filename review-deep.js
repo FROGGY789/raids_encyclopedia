@@ -627,6 +627,38 @@
 .jdprint .rt td{font-size:10.5px}
 .jdprint .pats .t1{font-size:10.5px;margin-top:4px}.jdprint .pats .t1 th{width:16mm}
 }
+/* 한눈에 보기: 기믹 설명을 한 장에 한 가지씩 */
+.jdpp .sl.exS{justify-content:flex-start}
+.jdpp .stag{display:inline-flex;align-items:center;justify-content:center;height:calc(3.4*var(--u));line-height:calc(3.4*var(--u));padding:0 calc(1.3*var(--u));border-radius:calc(1.7*var(--u));font-size:calc(1.6*var(--u));font-weight:900;color:#fff;vertical-align:middle;margin-left:calc(.6*var(--u));white-space:nowrap;box-sizing:border-box;padding-top:1.5px}
+.jdpp .stag.ov{background:#6d4fd6}.jdpp .stag.sg{background:#15803d}.jdpp .stag.wn{background:#c2410c}
+.jdpp .xlead{font-size:calc(2.5*var(--u));line-height:1.55;font-weight:700;word-break:keep-all;margin:calc(2.4*var(--u)) 0 calc(1.6*var(--u));max-width:92%}
+.jdpp .xpts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:calc(1.6*var(--u));margin:calc(1*var(--u)) 0}
+.jdpp .xp{background:#fff;border-radius:calc(1.6*var(--u));padding:calc(2*var(--u)) calc(2.2*var(--u));box-shadow:0 10px 28px -20px #1d243366;border-top:calc(.6*var(--u)) solid #6d4fd6;display:flex;flex-direction:column;gap:calc(1*var(--u))}
+.jdpp .xp b{width:calc(4.4*var(--u));height:calc(4.4*var(--u));border-radius:50%;background:#f1ecff;color:#6d4fd6;display:flex;align-items:center;justify-content:center;font-size:calc(2.3*var(--u));font-weight:900}
+.jdpp .xp span{font-size:calc(2.2*var(--u));line-height:1.55;font-weight:700;word-break:keep-all}
+.jdpp .xso{margin-top:calc(1.8*var(--u));background:#f1ecff;border-radius:calc(1.4*var(--u));padding:calc(1.5*var(--u)) calc(2*var(--u));font-size:calc(2.3*var(--u));font-weight:900;color:#3b2e5a;word-break:keep-all;line-height:1.5}
+.jdpp .xst{margin-top:auto;align-self:flex-start;background:#fdf2f2;color:#b42318;border-radius:calc(1*var(--u));padding:calc(.9*var(--u)) calc(1.4*var(--u));font-size:calc(1.6*var(--u));font-weight:800}
+.jdpp .xstep,.jdpp .xwarn{list-style:none;margin:calc(2.6*var(--u)) 0 0;padding:0;display:grid;gap:calc(1.6*var(--u))}
+.jdpp .xstep li{display:flex;align-items:center;gap:calc(2*var(--u));background:#fff;border-radius:calc(1.6*var(--u));padding:calc(1.9*var(--u)) calc(2.4*var(--u));box-shadow:0 10px 28px -20px #1d243366;border-left:calc(.7*var(--u)) solid #15803d}
+.jdpp .xstep b{flex:none;width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background:#15803d;color:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(2.6*var(--u));font-weight:900}
+.jdpp .xstep span,.jdpp .xwarn span{font-size:calc(2.35*var(--u));line-height:1.5;font-weight:700;word-break:keep-all}
+.jdpp .xwarn li{display:flex;align-items:center;gap:calc(1.8*var(--u));background:#fff8f1;border:1px solid #fed7aa;border-radius:calc(1.6*var(--u));padding:calc(1.9*var(--u)) calc(2.4*var(--u))}
+.jdpp .xwarn i{font-style:normal;font-size:calc(3*var(--u))}
+.jdpp .xstep li,.jdpp .xwarn li,.jdpp .xp{opacity:0;transform:translateY(calc(1.4*var(--u)));transition:opacity .45s ease,transform .45s ease}
+.jdpp .sl.cur .xstep li,.jdpp .sl.cur .xwarn li,.jdpp .sl.cur .xp{opacity:1;transform:none}
+.jdpp .sl.cur li:nth-child(2),.jdpp .sl.cur .xp:nth-child(2){transition-delay:.12s}.jdpp .sl.cur li:nth-child(3),.jdpp .sl.cur .xp:nth-child(3){transition-delay:.24s}
+@media (max-width:760px){.jdpp .xpts{grid-template-columns:1fr}}
+/* 왼쪽 가장자리에 마우스 → 목차 */
+.jdpp .tz{position:absolute;left:0;top:0;bottom:0;width:18px;z-index:30}
+.jdpp .toc{position:absolute;left:0;top:0;bottom:0;width:300px;z-index:31;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);box-shadow:12px 0 40px -18px #1d243366;transform:translateX(-102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow:auto;padding:18px 12px 24px}
+.jdpp .toc.on{transform:none}
+.jdpp .toc .tch{font-size:16px;font-weight:900;margin:0 6px 10px}
+.jdpp .toc .tcg{font-size:12px;font-weight:800;color:#7c5cff;margin:12px 8px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jdpp .toc ol{list-style:none;margin:0;padding:0}
+.jdpp .toc button{width:100%;display:flex;align-items:center;gap:8px;border:0;background:none;border-radius:9px;padding:6px 8px;font:inherit;font-size:13px;color:#1d2433;text-align:left;cursor:pointer}
+.jdpp .toc button:hover{background:#f1ecff}.jdpp .toc button.on{background:#6d4fd6;color:#fff}
+.jdpp .toc button em{flex:none;font-style:normal;font-size:11px;font-weight:800;width:22px;text-align:right;opacity:.6}
+.jdpp .toc button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:keep-all}
 /* 한눈에 보기: 문제 기믹 설명 장 */
 .jdpp .sl.mxS{overflow:auto}
 .jdpp .mlist{list-style:none;margin:calc(2*var(--u)) 0 0;padding:0;display:grid;gap:calc(1.1*var(--u))}
@@ -1004,35 +1036,48 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
   /* ---------- 한눈에 보기 ---------- */
   function slides(S, M) {
     const C = M.C, SS = steps(C), L = [];
-    L.push({ cls: 'cvS', h: `<div class="kk">🔬 심화 피드백 · ${esc(S.opt.pick.zone)} · ${esc(C.title)}</div><h1 class="cvh">${esc(C.head || '벽').replace(/\s*(세|두|네) 군데$/, m => '<br>' + m.trim())}.</h1><div class="sub">${esc(C.headSub || C.wall)}</div>
+    L.push({ cls: 'cvS', t: '표지', g: '시작', h: `<div class="kk">🔬 심화 피드백 · ${esc(S.opt.pick.zone)} · ${esc(C.title)}</div><h1 class="cvh">${esc(C.head || '벽').replace(/\s*(세|두|네) 군데$/, m => '<br>' + m.trim())}.</h1><div class="sub">${esc(C.headSub || C.wall)}</div>
       <div class="bt"><div><b>${M.R.length}<em>/${M.T.length}</em></b><span>벽까지 간 판</span></div><div><b>${M.best != null ? Math.round(M.best * 10) / 10 + '%' : '–'}</b><span>최고 (보스 남은 HP)</span></div><div><b>${M.t0m ? mmss(M.t0m) : '–'}</b><span>가호가 오는 때</span></div></div>
       <div class="hint2">→ 키 · 스페이스로 넘김</div>` });
     const mks = Object.keys(C.cmp || {});
     if (mks.length) {
-      L.push({ cls: 'mxS', h: `<div class="top"><span class="no">문제 기믹</span><h2>우리를 막는 <u>${mks.length}가지</u></h2><span class="ts">${esc(C.title)}</span></div><ol class="mlist">${mks.map((k, i) => { const I = mechInfo(C, M, k); return `<li><b>${String(i + 1).padStart(2, '0')}</b><span>${esc(I.X.h)}</span><em>${esc(sec(I.w[0]))} ~ ${esc(sec(I.w[1]))}${I.pk ? ` · 막힌 판 ${I.pk.n}` : ''}</em></li>`; }).join('')}</ol>` });
-      mks.forEach((k, i) => { const I = mechInfo(C, M, k);
-        L.push({ cls: 'mxS', h: `<div class="top"><span class="no">${String(i + 1).padStart(2, '0')}</span><h2>${esc(I.X.h)}</h2><span class="ts">${esc(sec(I.w[0]))} ~ ${esc(sec(I.w[1]))}</span></div>
-          ${mbox(I)}` }); });
+      L.push({ cls: 'mxS', t: `문제 기믹 ${mks.length}가지`, g: '시작', h: `<div class="top"><span class="no">문제 기믹</span><h2>우리를 막는 <u>${mks.length}가지</u></h2><span class="ts">${esc(C.title)}</span></div><ol class="mlist">${mks.map((k, i) => { const I = mechInfo(C, M, k); return `<li><b>${String(i + 1).padStart(2, '0')}</b><span>${esc(I.X.h)}</span><em>${esc(sec(I.w[0]))} ~ ${esc(sec(I.w[1]))}${I.pk ? ` · 막힌 판 ${I.pk.n}` : ''}</em></li>`; }).join('')}</ol>` });
+      // 기믹마다: 📖 이 기믹은? → ✅ 이렇게 해요 → ⚠️ 주의사항 (한 장에 한 가지 · 점은 3개까지, 넘치면 다음 장)
+      const ch = (A2, n) => { const R = []; for (let j = 0; j < A2.length; j += n) R.push(A2.slice(j, j + n)); return R.length ? R : [[]]; };
+      mks.forEach((k, i) => { const I = mechInfo(C, M, k), no = String(i + 1).padStart(2, '0'), nm = String(I.X.h).split(' — ')[0];
+        const top = (tag, cls, pg) => `<div class="top"><span class="no">${no}</span><h2>${esc(nm)} <span class="stag ${cls}">${tag}</span></h2><span class="ts">${esc(sec(I.w[0]))} ~ ${esc(sec(I.w[1]))}${pg || ''}</span></div>`;
+        const ovL = I.ov.map(String), lead = ovL.filter(t => !t.startsWith('👉') && !t.startsWith('그래서')), pts = ovL.filter(t => t.startsWith('👉')).map(t => t.replace(/^👉\s*/, '')), so = ovL.filter(t => t.startsWith('그래서'));
+        const PG = ch(pts, 3);
+        PG.forEach((pp, j) => L.push({ cls: 'exS', t: `${nm} · 이 기믹은?`, g: `${no} ${nm}`, h: `${top('📖 이 기믹은?', 'ov', PG.length > 1 ? ` · ${j + 1}/${PG.length}` : '')}
+          ${j === 0 ? `<p class="xlead">${lead.map(esc).join(' ')}</p>` : ''}${pp.length ? `<div class="xpts">${pp.map((t, q) => `<div class="xp"><b>${j * 3 + q + 1}</b><span>${esc(t)}</span></div>`).join('')}</div>` : ''}
+          ${j === PG.length - 1 && so.length ? `<div class="xso">💡 ${so.map(esc).join(' ')}</div>` : ''}${j === 0 ? `<div class="xst">📊 ${esc(I.stat)}</div>` : ''}` }));
+        const SG = ch(I.sug, 3);
+        SG.forEach((pp, j) => L.push({ cls: 'exS', t: `${nm} · 이렇게 해요`, g: `${no} ${nm}`, h: `${top('✅ 이렇게 해요', 'sg', SG.length > 1 ? ` · ${j + 1}/${SG.length}` : '')}
+          <ol class="xstep">${pp.map((t, q) => `<li><b>${j * 3 + q + 1}</b><span>${esc(t)}</span></li>`).join('')}</ol>` }));
+        const W2 = I.warn2.length ? I.warn2 : ['순서만 지키면 따로 주의할 점 없어요'], WG = ch(W2, 3);
+        WG.forEach((pp, j) => L.push({ cls: 'exS', t: `${nm} · 주의사항`, g: `${no} ${nm}`, h: `${top('⚠️ 주의사항', 'wn', WG.length > 1 ? ` · ${j + 1}/${WG.length}` : '')}
+          <ul class="xwarn">${pp.map(t => `<li><i>⚠️</i><span>${esc(t)}</span></li>`).join('')}</ul>` }));
+      });
     }
-    L.push({ h: `<div class="kk">한 줄씩</div><h2>딱 네 가지</h2><div class="kg">${C.keys.map(k => `<div class="gl"><i>${k.ic}</i><b>${esc(k.h)}</b><small>${esc(k.s)}</small></div>`).join('')}</div>` });
+    L.push({ t: '한 줄씩 · 딱 네 가지', g: '정리', h: `<div class="kk">한 줄씩</div><h2>딱 네 가지</h2><div class="kg">${C.keys.map(k => `<div class="gl"><i>${k.ic}</i><b>${esc(k.h)}</b><small>${esc(k.s)}</small></div>`).join('')}</div>` });
     // 우리 플레이 타임라인
-    if (M.R.some(t => t.tl)) L.push({ tl: 1, cls: 'tlS', h: `<div class="top"><span class="no">우리 플레이</span><h2>판 하나를 <u>85초 선 위에</u></h2><span class="ts">아이콘을 누르면 칸별 줄이 펼쳐짐</span></div><div class="jf tlw"><div class="jdp v1"><section class="tl" data-dtl>${tlHtml(S, M)}</section></div></div>` });
+    if (M.R.some(t => t.tl)) L.push({ tl: 1, cls: 'tlS', t: '우리 플레이 타임라인', g: '정리', h: `<div class="top"><span class="no">우리 플레이</span><h2>판 하나를 <u>85초 선 위에</u></h2><span class="ts">아이콘을 누르면 칸별 줄이 펼쳐짐</span></div><div class="jf tlw"><div class="jdp v1"><section class="tl" data-dtl>${tlHtml(S, M)}</section></div></div>` });
     // 이상적인 움직임 재생
-    L.push({ play: 1, h: `<div class="top"><span class="no">이상적인 움직임</span><h2>${esc(C.title)} — <u>롤을 눌러 따라 보기</u></h2><span class="ts">스페이스 = 재생/멈춤</span></div>${playHtml(C, M)}` });
+    L.push({ play: 1, t: '이상적인 움직임 (재생)', g: '정리', h: `<div class="top"><span class="no">이상적인 움직임</span><h2>${esc(C.title)} — <u>롤을 눌러 따라 보기</u></h2><span class="ts">스페이스 = 재생/멈춤</span></div>${playHtml(C, M)}` });
     // 우리 실제 vs 이상 (실수 종류마다 최근 판 하나)
     M.picks.forEach(pk => { const X = C.cmp[pk.k], sn = pk.sn, bad = sn.pl.filter(q => q[7]);
       const lab = k => (SLOTS(C).find(s => s[0] === k) || [0, k])[1];
       const why = bad.map(q => { if (pk.k === 'ice') { const f = sn.z[0]; const d = f ? Math.hypot(q[2] - f.x, q[3] - f.y) : null; return `<li><b>🧊 ${esc(lab(q[0]))}</b> — 화염구에서 ${d != null ? Math.round(d) + 'm' : '멀리'} (원 반지름 4m)</li>`; } return `<li><b>💀 ${esc(lab(q[0]))}</b> — 여기서 쓰러짐</li>`; }).join('');
       const no = String(M.picks.indexOf(pk) + 1).padStart(2, '0');
-      L.push({ cmp: pk, cls: 'cmpS', h: `<div class="top"><span class="no">${no}</span><h2><u>${esc(X.good[0] || X.h)}</u></h2><span class="ts">${esc(pk.t.day || '')} ${pk.t.no || ''}트 · ${esc(sec(sn.rt))}</span></div><div class="sub2">${esc(X.h)} · ${esc(X.why)}</div>
+      L.push({ cmp: pk, cls: 'cmpS', t: `우리 vs 이상 · ${X.h.split(' — ')[0]}`, g: '우리 실제 vs 이상', h: `<div class="top"><span class="no">${no}</span><h2><u>${esc(X.good[0] || X.h)}</u></h2><span class="ts">${esc(pk.t.day || '')} ${pk.t.no || ''}트 · ${esc(sec(sn.rt))}</span></div><div class="sub2">${esc(X.h)} · ${esc(X.why)}</div>
         <div class="cmp"><div class="pn bad"><span class="lb x">✕ 우리</span><div class="v3" data-v="act"></div><ul>${why || '<li>이 순간 자리</li>'}</ul></div><div class="arw" aria-hidden="true">→</div>
         <div class="pn good"><span class="lb o">○ 이렇게 <small>${esc(sec(X.win ? X.win[0] : Math.max(C.win[0], sn.rt - 4)))} → ${esc(sec(X.win ? X.win[1] : sn.rt))} 반복</small></span><div class="v3" data-v="ide"></div><ul>${X.good.slice(1).map(g => `<li>${esc(g)}</li>`).join('') || `<li>${esc(X.good[0] || '')}</li>`}</ul></div></div>
         <div class="bt sm"><div><b>${pk.n}판</b><span>이걸로 막힌 판</span></div><div><b>${esc(sec(sn.rt))}</b><span>터진 시각</span></div><div><b>${bad.length}명</b><span>${pk.k === 'ice' ? '얼음이 남은 사람' : '쓰러진 사람'}</span></div></div>` }); });
-    if (!M.picks.length) L.push({ h: `<div class="kk">우리 실제 vs 이상</div><h2>${st0(M)}</h2>` });
+    if (!M.picks.length) L.push({ t: '우리 실제 vs 이상', g: '우리 실제 vs 이상', h: `<div class="kk">우리 실제 vs 이상</div><h2>${st0(M)}</h2>` });
     if (M.causes.length) { const mx = M.causes[0].L.length;
-      L.push({ h: `<div class="kk">우리 기록 ${M.R.length}판</div><h2>벽에서 무엇에 쓰러졌나</h2><div class="bars">${M.causes.slice(0, 7).map((g, i) => { const ts = g.L.map(d => d.rt).sort((a, b) => a - b); return `<div><span>${esc(g.k)}</span><i style="width:${(g.L.length / mx * 100).toFixed(1)}%;animation-delay:${i * 90}ms"></i><small>${g.L.length}명 · +${Math.round(ts[0])}~${Math.round(ts[ts.length - 1])}초</small></div>`; }).join('')}</div>` }); }
-    (C.pats || []).forEach(p => L.push({ h: `<div class="kk">인두질 · 우리 판 ${M.pat[p.n] || 0}번</div><h2>${esc(p.name)} — 용 ${p.dr.map(h => h % 1 ? Math.floor(h) + '시 반' : (h || 12) + '시').join(' · ')}</h2><div class="pg2">${arena(C, p, 1)}<dl><dt>먼저 두 마리</dt><dd>${p.first.map(h => h % 1 ? Math.floor(h) + '시 반' : (h || 12) + '시').join(' · ')} → 초록1</dd><dt>초록1</dt><dd>${esc(p.g1t)}</dd><dt>초록2</dt><dd>${esc(p.g2t)}</dd><dt>무리</dt><dd>${esc(p.grpt)}</dd><dt>보라 4명</dt><dd>${esc(p.purt)}</dd></dl></div>` }));
-    L.push({ h: `<div class="kk">다음 트라이 전에</div><h2>공대장 브리핑</h2><ol class="bl">${C.brief.map(b => `<li>${esc(b)}</li>`).join('')}</ol>` });
+      L.push({ t: '벽에서 무엇에 쓰러졌나', g: '우리 기록', h: `<div class="kk">우리 기록 ${M.R.length}판</div><h2>벽에서 무엇에 쓰러졌나</h2><div class="bars">${M.causes.slice(0, 7).map((g, i) => { const ts = g.L.map(d => d.rt).sort((a, b) => a - b); return `<div><span>${esc(g.k)}</span><i style="width:${(g.L.length / mx * 100).toFixed(1)}%;animation-delay:${i * 90}ms"></i><small>${g.L.length}명 · +${Math.round(ts[0])}~${Math.round(ts[ts.length - 1])}초</small></div>`; }).join('')}</div>` }); }
+    (C.pats || []).forEach(p => L.push({ t: `인두질 · ${p.name}`, g: '인두질 무늬', h: `<div class="kk">인두질 · 우리 판 ${M.pat[p.n] || 0}번</div><h2>${esc(p.name)} — 용 ${p.dr.map(h => h % 1 ? Math.floor(h) + '시 반' : (h || 12) + '시').join(' · ')}</h2><div class="pg2">${arena(C, p, 1)}<dl><dt>먼저 두 마리</dt><dd>${p.first.map(h => h % 1 ? Math.floor(h) + '시 반' : (h || 12) + '시').join(' · ')} → 초록1</dd><dt>초록1</dt><dd>${esc(p.g1t)}</dd><dt>초록2</dt><dd>${esc(p.g2t)}</dd><dt>무리</dt><dd>${esc(p.grpt)}</dd><dt>보라 4명</dt><dd>${esc(p.purt)}</dd></dl></div>` }));
+    L.push({ t: '공대장 브리핑', g: '마무리', h: `<div class="kk">다음 트라이 전에</div><h2>공대장 브리핑</h2><ol class="bl">${C.brief.map(b => `<li>${esc(b)}</li>`).join('')}</ol>` });
     return L;
   }
   function playHtml(C, M) {
@@ -1074,8 +1119,12 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
     const st = load(S, api), M = model(S, st), C = M.C, L = slides(S, M), SS = steps(C);
     const host = (S.el && S.el.closest('dialog')) || document.body;
     const ov = document.createElement('div'); ov.className = 'jdpp'; ov.tabIndex = -1;
-    ov.innerHTML = `<div class="stage">${L.map(o => `<div class="sl ${o.cls || ''}">${o.h}</div>`).join('')}</div><div class="bar"><button type="button" class="x" aria-label="닫기" title="닫기 (Esc)">✕</button><div class="dots">${L.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div><button type="button" class="fs" title="전체 화면 (F)">⛶ 전체 화면</button><span class="pg"></span></div>`;
+    ov.innerHTML = `<div class="stage">${L.map(o => `<div class="sl ${o.cls || ''}">${o.h}</div>`).join('')}</div><div class="bar"><button type="button" class="x" aria-label="닫기" title="닫기 (Esc)">✕</button><div class="dots">${L.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div><button type="button" class="fs" title="전체 화면 (F)">⛶ 전체 화면</button><span class="pg"></span></div>
+      <div class="tz" aria-hidden="true"></div><nav class="toc" aria-label="슬라이드 목차"><div class="tch">📑 목차</div>${(() => { let g0 = null, h = ''; L.forEach((o, k) => { const g = o.g || ''; if (g !== g0) { h += `${g0 !== null ? '</ol>' : ''}<div class="tcg">${esc(g)}</div><ol>`; g0 = g; } h += `<li><button type="button" data-tk="${k}"><em>${k + 1}</em><span>${esc(o.t || '')}</span></button></li>`; }); return h + '</ol>'; })()}</nav>`;
     host.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on')); ov.focus();
+    const toc = ov.querySelector('.toc'); let tocT = 0; const tocOn = on => { clearTimeout(tocT); if (on) toc.classList.add('on'); else tocT = setTimeout(() => toc.classList.remove('on'), 220); };
+    ov.querySelector('.tz').addEventListener('mouseenter', () => tocOn(1)); toc.addEventListener('mouseenter', () => tocOn(1)); toc.addEventListener('mouseleave', () => tocOn(0));
+    toc.addEventListener('click', e => { const b = e.target.closest('[data-tk]'); if (!b) return; e.stopPropagation(); go(+b.dataset.tk); toc.classList.remove('on'); });
     let cur = -1, live = []; const N = L.length, sl = ov.querySelectorAll('.sl');
     const kill = () => { live.forEach(f => { try { f(); } catch (e) {} }); live = []; };
     const mountAll = i => { const o = L[i], el = sl[i];
@@ -1088,7 +1137,7 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
           run(() => { const u = ((performance.now() - t0) / 1000) % (b - a + 1.5), t = Math.min(b, a + u); return idealScene(C, TR, t, null); }, 1); }
         else if (v.dataset.v === 'play') player(el, v, run); }); };
     const player = (el, v, run) => { const P = idealPlayer(el, C, M, run); el._tog = P.tog; live.push(P.stop); };
-    const go = i => { const n = Math.max(0, Math.min(N - 1, i)); if (n === cur) return; kill(); cur = n; sl.forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; mountAll(cur); };
+    const go = i => { const n = Math.max(0, Math.min(N - 1, i)); if (n === cur) return; kill(); cur = n; sl.forEach((s, k) => { s.classList.toggle('cur', k === cur); s.classList.toggle('past', k < cur); }); ov.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === cur)); ov.querySelector('.pg').textContent = `${cur + 1} / ${N}`; ov.querySelectorAll('.toc [data-tk]').forEach(b => { const on = +b.dataset.tk === cur; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); mountAll(cur); };
     const close = () => { kill(); document.removeEventListener('keydown', key, true); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.classList.remove('on'); setTimeout(() => ov.remove(), 320); };
     const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); };
     const key = e => { if (!ov.isConnected) return; const k = e.key, tg = e.target;
@@ -1098,7 +1147,8 @@ html.jprinting .jdprint{display:block;color:#151320;font:13px/1.55 "Pretendard",
       else if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); e.stopPropagation(); go(cur + 1); }
       else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); e.stopPropagation(); go(cur - 1); }
       else if (k === 'Home') { e.preventDefault(); go(0); } else if (k === 'End') { e.preventDefault(); go(N - 1); }
-      else if (k === 'f' || k === 'F') { e.preventDefault(); fs(); } };
+      else if (k === 'f' || k === 'F') { e.preventDefault(); fs(); }
+      else if (k === 't' || k === 'T') { e.preventDefault(); toc.classList.toggle('on'); } };
     document.addEventListener('keydown', key, true);
     if (host.tagName === 'DIALOG') host.addEventListener('cancel', e => { if (ov.isConnected) e.preventDefault(); }, { once: true });
     ov.querySelector('.x').addEventListener('click', close); ov.querySelector('.fs').addEventListener('click', fs);
