@@ -271,7 +271,9 @@
   "en": "The Dancing Plague (Extreme)",
   "exp": "shb",
   "ph": "극 티타니아 사진",
-  "n": 2
+  "n": 2,
+  "no": "164",
+  "img": "assets/raids/shbtit.webp"
  },
  {
   "id": "shbinn",
@@ -281,7 +283,9 @@
   "en": "The Crown of the Immaculate (Extreme)",
   "exp": "shb",
   "ph": "극 이노센스 사진",
-  "n": 2
+  "n": 2,
+  "no": "165",
+  "img": "assets/raids/shbinn.webp"
  },
  {
   "id": "shbhad",
@@ -291,7 +295,9 @@
   "en": "The Minstrel's Ballad: Hades's Elegy",
   "exp": "shb",
   "ph": "극 하데스 사진",
-  "n": 2
+  "n": 2,
+  "no": "166",
+  "img": "assets/raids/shbhad.webp"
  },
  {
   "id": "ucb",
