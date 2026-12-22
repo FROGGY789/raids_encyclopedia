@@ -677,7 +677,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
       addCss();
       const w = document.createElement('div'); w.className = 'ja-me jauth-d';
       w.innerHTML = `<button type="button" aria-haspopup="true" aria-expanded="false" title="내 계정"><i aria-hidden="true">${esc((u.nick || '?').slice(0, 1))}</i><span>${esc(u.nick)}</span></button>
-        <div class="ja-menu" hidden><p>${esc(u.nick)} @ ${esc(u.server)} · ${esc(roleLabel(u))}</p>${isAdmin() ? '<button type="button" data-a="admin">계정 · 권한 관리</button>' + (window.JamAdmin && window.JamAdmin.on ? '<button type="button" data-a="apage">관리자 페이지</button><button type="button" data-a="stats">방문 통계</button><button type="button" data-a="cr">📚 참고 자료</button><button type="button" data-a="aoff">관리자 모드 끄기</button>' : '<button type="button" data-a="aon">관리자 모드 켜기</button>') + '<i class="ja-msep" aria-hidden="true"></i>' : ''}<button type="button" data-a="pw">비밀번호 바꾸기</button><button type="button" data-a="out">로그아웃</button></div>`;
+        <div class="ja-menu" hidden><p>${esc(u.nick)} @ ${esc(u.server)} · ${esc(roleLabel(u))}</p>${isAdmin() ? '<button type="button" data-a="admin">계정 · 권한 관리</button>' + (window.JamAdmin && window.JamAdmin.on ? '<button type="button" data-a="apage">관리자 페이지</button><button type="button" data-a="stats">방문 통계</button><button type="button" data-a="cr">📚 참고 자료</button><button type="button" data-a="tour">🧪 처음 안내 체험</button><button type="button" data-a="aoff">관리자 모드 끄기</button>' : '<button type="button" data-a="aon">관리자 모드 켜기</button>') + '<i class="ja-msep" aria-hidden="true"></i>' : ''}<button type="button" data-a="pw">비밀번호 바꾸기</button><button type="button" data-a="out">로그아웃</button></div>`;
       const b = w.querySelector('button'), m = w.querySelector('.ja-menu');
       b.addEventListener('click', e => { e.stopPropagation(); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); });
       document.addEventListener('click', e => { if (!w.contains(e.target)) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
@@ -761,6 +761,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     if (a === 'out') { if (await ask('로그아웃할까요?\n이 브라우저에 저장된 공격대 열쇠도 지워요.', '로그아웃')) logout(); }
     else if (a === 'pw') changePw();
     else if (a === 'cr') { if (isAdmin() && window.JamAdmin && window.JamAdmin.on) openCredits(); } // 관리자 모드에서만
+    else if (a === 'tour') { if (isAdmin() && window.JamAdmin && window.JamAdmin.on && window.JamTour && window.JamTour.sim) window.JamTour.sim(true); } // 관리자 모드에서만 · 처음 온 사람 화면 다시 보기
     else if (a === 'admin') openAdmin();
     else if (a === 'apage') location.href = './admin.html';
     else if (a === 'stats') location.href = './stats.html';

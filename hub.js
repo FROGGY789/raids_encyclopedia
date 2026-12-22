@@ -713,7 +713,7 @@ html.jgated body{overflow:hidden}`;
   function boot() {
     addCss(); buildHub(); buildNav(); buildBell(); document.documentElement.classList.add('jh-on');
     // 🧭 처음 안내 · ❓ 안내 모드 (tour.js · 누구나 · 이 브라우저에만 저장)
-    { const s = document.createElement('script'); s.src = './tour.js?v=' + VER; s.onload = () => { if (!window.JamTour) return; window.JamTour.init({ go: k => { const c = hub && hub.querySelector(`.jh-card[data-go="${k}"]`); go(k, c && !hub.hidden ? c : null); }, card: k => { const c = hub && hub.querySelector(`.jh-card[data-go="${k}"]`); return c && !c.hidden && c.offsetWidth ? c : null; } }); bellPlace(); }; document.head.appendChild(s); }
+    { const s = document.createElement('script'); s.src = './tour.js?v=' + VER; s.onload = () => { if (!window.JamTour) return; window.JamTour.init({ home: () => { if (cur !== 'hub') show('hub'); }, go: k => { const c = hub && hub.querySelector(`.jh-card[data-go="${k}"]`); go(k, c && !hub.hidden ? c : null); }, card: k => { const c = hub && hub.querySelector(`.jh-card[data-go="${k}"]`); return c && !c.hidden && c.offsetWidth ? c : null; } }); bellPlace(); }; document.head.appendChild(s); }
     gate();
     try { const a = JSON.parse(localStorage.getItem('jamkeon.gath.alarm') || 'null'); if (a && a.list && a.list.length) loadGathAlarm().catch(() => {}); } catch (e) {}
     try { history.replaceState({ jh: 'hub' }, '', location.pathname + location.search + (location.hash && location.hash !== '#회초리' ? location.hash : '')); } catch (e) {}
