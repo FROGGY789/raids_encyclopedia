@@ -30,6 +30,7 @@
  *   data/craft/items.json   { v, I:{아이템: [이름, 아이콘, 가격(살 수 있으면, 아니면 0), 채집(16 광부 · 17 원예가 · 0), 채집 레벨, 채집 별, 낚시 레벨(+1000 = 작살), 크리스탈 1]},
  *                             S:{만들 수 있는 재료: [직업 0~7, 레벨, 별, 개수, 재료, 개수, …]} }
  *   data/craft/r-<0..7>.json { v, R:[[레시피, 구간, 결과 아이템, 레벨, 별, 개수, 재료, 개수, …]] }
+ *   data/craft/where.json   지도 길안내용 채집 위치 (아래 buildWhere 설명 · --where 로 이것만 다시 만듦)
  */
 'use strict';
 const fs = require('fs');
@@ -45,7 +46,53 @@ const OUT = path.join(__dirname, '..', 'data', 'craft');
 const argv = process.argv.slice(2);
 const cache = argv.find(a => !a.startsWith('--'));
 const offline = argv.includes('--offline');
-if (!cache) { console.error('사용법: node tools/craft-build.js <캐시 폴더> [--offline]'); process.exit(1); }
+
+/* ---------- where.json: 재료를 어디서 모으는지 (지도 길안내용) ----------
+ * 채집 도우미 데이터(data/gather/log.json · nodes.json · fish.json)와 items.json 에서 제작수첩 재료만 골라 작게 만듭니다.
+ *   node tools/craft-build.js --where     ← CSV 없이 이것만 다시 만듦 (전체 빌드 끝에도 같이 만듦)
+ * 결과: { v, Z:{지역: [이름, 지도 id, 배율, [[에테라이트, x, y]…]]},
+ *         W:{아이템: [종류(n 일반 · h 숨은 품목 · u 미지 · l 전설 · e 환상), [[지역, x, y, 레벨, 채집터 id]…]]},   ← 최대 4곳, 레벨 낮은 순(log.json 순서)
+ *         T:{채집터 id: [[출현 ET 시…], 유지 ET 분]},   ← 시간제(u·l·e) 채집터만 (nodes.json 그대로)
+ *         F:{아이템: [[지역, x, y, 레벨, 낚시터 이름, 미끼 이름, ET 시작, ET 끝, 날씨 조건 1]…]} }   ← 최대 3곳
+ */
+function buildWhere() {
+  const G = path.join(__dirname, '..', 'data', 'gather');
+  const rj = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+  const CI = rj(path.join(OUT, 'items.json')).I, LG = rj(path.join(G, 'log.json')), ND = rj(path.join(G, 'nodes.json')), FI = rj(path.join(G, 'fish.json'));
+  const want = id => { const r = CI[id]; return r && !r[7] && (r[3] || r[6]); }; // 크리스탈은 뺌 (어디서나 나와서)
+  const Z = {}, W = {}, T = {}, F = {};
+  const zone = zid => {
+    if (Z[zid]) return;
+    const z = LG.zones[zid] || ND.zones[zid] || FI.zones[zid]; if (!z) return;
+    const ae = (z.ae || (ND.zones[zid] || {}).ae || (FI.zones[zid] || {}).ae || []).map(a => [a.ko, a.x, a.y]);
+    Z[zid] = [z.ko, z.map, z.sf || 100, ae];
+  };
+  const TN = new Map(ND.nodes.map(n => [n.id, n]));
+  let nW = 0, nT = 0, nF = 0;
+  LG.items.forEach(x => {
+    const id = x[1]; if (!want(id)) return;
+    const w = W[id] || (W[id] = [x[6], []]);
+    x[9].forEach(nid => {
+      const n = LG.nodes[nid]; if (!n || w[1].length >= 4 || w[1].some(p => p[4] === +nid)) return;
+      zone(n[0]); w[1].push([n[0], n[1], n[2], n[3], +nid]);
+      const t = TN.get(+nid); if (t && t.t && t.t.length) T[nid] = [t.t.slice(), t.up];
+    });
+  });
+  const bait = id => (FI.items[id] || [])[0] || ((FI.fish.find(f => f.id === id) || {}).ko) || '';
+  FI.fish.forEach(f => {
+    if (!want(f.id)) return;
+    const L = [];
+    f.s.slice(0, 3).forEach(s => { const sp = FI.spots[s.s]; if (!sp) return; zone(sp.z); const b = s.b && s.b[0] && s.b[0][0]; L.push([sp.z, sp.x, sp.y, sp.lv || 0, sp.ko, b ? bait(b) : '', s.t ? s.t[0] : -1, s.t ? s.t[1] : -1, s.w ? 1 : 0]); });
+    if (L.length) F[f.id] = L;
+  });
+  Object.values(W).forEach(w => { if (w[1].length) nW++; }); nT = Object.keys(T).length; nF = Object.keys(F).length;
+  for (const k of Object.keys(W)) if (!W[k][1].length) delete W[k];
+  fs.writeFileSync(path.join(OUT, 'where.json'), JSON.stringify({ v: 1, Z, W, T, F }));
+  console.log('where.json 채집', nW, '· 시간제 채집터', nT, '· 낚시', nF, '· 지역', Object.keys(Z).length, '· 크기', fs.statSync(path.join(OUT, 'where.json')).size);
+}
+if (argv.includes('--where')) { buildWhere(); process.exit(0); }
+
+if (!cache) { console.error('사용법: node tools/craft-build.js <캐시 폴더> [--offline] · 길안내 데이터만: node tools/craft-build.js --where'); process.exit(1); }
 fs.mkdirSync(cache, { recursive: true });
 
 function get(sheet) {
@@ -187,6 +234,7 @@ let lastBand = 0; N.forEach(a => a.forEach((n, d) => { if (n && d > lastBand) la
 const B = BANDS.slice(0, lastBand + 1).map(s => s.replace('-', '~'));
 fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ v: V, J: JOBS.map(j => [j[0], j[1]]), B, N: N.map(a => a.slice(0, lastBand + 1)) }));
 fs.writeFileSync(path.join(OUT, 'items.json'), JSON.stringify({ v: V, I, S }));
+buildWhere();
 
 const sz = f => fs.statSync(path.join(OUT, f)).size;
 console.log('수첩 레시피', logRecipes.length, '· 직업별', JOBS.map((j, ct) => j[1] + ' ' + logRecipes.filter(x => x.ct === ct).length).join(', '));
