@@ -227,7 +227,7 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jcol{--line:#3a3550;--card:#24212f;--soft:#2d2a3a;--ac2:#2c2750;--acb:#4a3f8a;--pri:#b9a8ff;--okb:#1d3329;--cs:var(--sub,#a9a4b8);color:var(--ink,#ece9f5)}:root:not([data-theme=light]) .jcol .cpl.cgl{background:#3a2f17;color:#f0c46a}:root:not([data-theme=light]) .jcol .cpl.csp{background:#1f2a44;color:#9cbcff}:root:not([data-theme=light]) .jcol .cpl.crc{background:#1b3328;color:#8fdcb2}:root:not([data-theme=light]) .jcol .cpl.cno{background:transparent}:root:not([data-theme=light]) .jcol .cck{border-color:#4d4766}}
 :root[data-theme=dark] .jcol{--line:#3a3550;--card:#24212f;--soft:#2d2a3a;--ac2:#2c2750;--acb:#4a3f8a;--pri:#b9a8ff;--okb:#1d3329;--cs:var(--sub,#a9a4b8);color:var(--ink,#ece9f5)}:root[data-theme=dark] .jcol .cpl.cgl{background:#3a2f17;color:#f0c46a}:root[data-theme=dark] .jcol .cpl.csp{background:#1f2a44;color:#9cbcff}:root[data-theme=dark] .jcol .cpl.crc{background:#1b3328;color:#8fdcb2}:root[data-theme=dark] .jcol .cpl.cno{background:transparent}:root[data-theme=dark] .jcol .cck{border-color:#4d4766}
 /* 알약 글씨 가운데: 줄 높이 = 상자 높이 + 위 1.5px (숫자만 든 알약은 0) — 공통 규칙이 덮지 않게 선택자를 세게 */
-.jcol .cpl.cpl,.jcol .cnt.cnt{height:22px;line-height:22px;padding-top:1.5px;padding-bottom:0}.jcol .ctn.ctn{height:22px;line-height:22px;padding-top:0;padding-bottom:0}
+.jcol .cpl.cpl,.jcol .cnt.cnt{height:22px;line-height:22px;padding-top:.5px;padding-bottom:0}.jcol .cfp.cfp{padding-top:.5px;padding-bottom:0} /* 80·90·100·125% 잉크 측정 */.jcol .ctn.ctn{height:22px;line-height:22px;padding-top:0;padding-bottom:0}
 `; document.head.appendChild(css);
   }
 

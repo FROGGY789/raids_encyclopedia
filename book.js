@@ -28,7 +28,17 @@
   }
   const fmtC = v => Number(v).toFixed(1);
   const pct = (v, z) => (v - 1) * (z.sf || 100) / 100 / 41 * 100;
-  const TABS = [['sslog', '📘', '탐험수첩'], ['hunt', '⚔️', '토벌수첩']];
+  const TABS = [['sslog', '📘', '탐험수첩'], ['hunt', '⚔️', '토벌수첩'], ['craft', '🔨', '제작수첩'], ['coll', '🏆', '수집 도감']];
+  // 따로 만든 탭 (처음 누를 때만 받음): 키 → [파일, 전역 이름] · 권한은 book.<키>
+  const XM = { craft: ['book-craft.js', 'JamBookCraft'], coll: ['book-coll.js', 'JamBookColl'] };
+  const xLoad = {}; let xCur = '';
+  function xUnmount() { if (!xCur) return; const M = window[XM[xCur][1]]; try { if (M && M.unmount) M.unmount(); } catch (e) {} xCur = ''; }
+  function xMount(k) {
+    xCur = k; body.innerHTML = '<div class="emp">불러오는 중…</div>'; const f = XM[k][0];
+    (xLoad[f] = xLoad[f] || new Promise((ok, no) => { if (window[XM[k][1]]) return ok(); const sc = document.createElement('script'); sc.src = './' + f + '?v=' + VER; sc.onload = ok; sc.onerror = () => { delete xLoad[f]; no(new Error('파일을 못 받았어요')); }; document.head.appendChild(sc); }))
+      .then(() => { if (xCur !== k || tab !== k) return; const M = window[XM[k][1]]; body.innerHTML = ''; if (M) M.mount(body, { toast }); })
+      .catch(e => { if (xCur === k) body.innerHTML = `<div class="emp"><b>못 불러왔어요</b>${esc(e.message)}<br><button type="button" data-bkretry>다시 시도</button></div>`; });
+  }
   const AU = () => !!(window.JamAuth && window.JamAuth.on && window.JamAuth.on());
   const tabOk = k => !AU() || !window.JamAuth.ready || window.JamAuth.can('book.' + k) !== 'h';
   const HKEY = 'jamkeon.book.hunt';
@@ -238,7 +248,7 @@
   function shell() {
     root = document.createElement('div'); root.className = 'jbk';
     host.innerHTML = ''; host.appendChild(root);
-    root.innerHTML = `<header class="hd"><div><h1>📒 수첩</h1><p>탐험수첩 · 토벌수첩 · 어디서 하는지 · 체크 · 알람</p></div>
+    root.innerHTML = `<header class="hd"><div><h1>📒 수첩</h1><p>탐험수첩 · 토벌수첩 · 제작수첩 · 수집 도감 · 체크 · 알람</p></div>
       <div class="seg" role="tablist" aria-label="수첩">${TABS.map(([k, e, t]) => `<button type="button" role="tab" data-bt="${k}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div></header>
       <div class="bd"></div><div class="toast" role="status" aria-live="polite"></div>`;
     body = root.querySelector('.bd');
@@ -255,6 +265,8 @@
     root.querySelectorAll('[data-bt]').forEach(b => { b.hidden = !tabOk(b.dataset.bt); b.classList.toggle('on', b.dataset.bt === tab); b.setAttribute('aria-selected', b.dataset.bt === tab); });
     slide(root, '.seg', 'button.on');
     if (!tab) { body.innerHTML = '<div class="emp"><b>볼 수 있는 수첩이 없어요</b>관리자에게 권한을 받아 주세요.</div>'; return; }
+    if (tab !== xCur) xUnmount();
+    if (XM[tab]) { if (SS && SS.unmount) SS.unmount(); xMount(tab); if (anim) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); } return; }
     if (tab === 'sslog') {
       if (!SS) { body.innerHTML = '<div class="emp">탐험수첩 불러오는 중…</div>'; loadSS().then(() => draw(anim), e => { body.innerHTML = `<div class="emp"><b>탐험수첩을 못 불러왔어요</b>${esc(e.message)}<br><button type="button" data-bkretry>다시 시도</button></div>`; }); return; }
       SS.mount(body, { ICO, ga: () => GA, toast, mapBox, wireMap, esc, VER });
@@ -378,7 +390,7 @@
     draw(true);
     if (!GA) loadGA().then(() => { if (root && root.isConnected && (tab === 'sslog' || tab === 'hunt')) draw(false); }, () => {});
   }
-  function unmount() { if (SS && SS.unmount) SS.unmount(); }
+  function unmount() { if (SS && SS.unmount) SS.unmount(); xUnmount(); }
   addEventListener('jam:auth', () => { if (root && root.isConnected && host && !host.hidden) draw(false); });
   addEventListener('jam:hunt-sync', () => { if (root && root.isConnected && host && !host.hidden && tab === 'hunt' && HU) huDraw(); });
   window.JamBook = { mount, unmount };

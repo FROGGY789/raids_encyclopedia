@@ -31,7 +31,22 @@
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const can = k => !AU() || !window.JamAuth.ready || window.JamAuth.can(k) !== 'h';
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('quest.sync') === 'w' && window.JamAuth.questGet;
-  const TABS = [['relic', '⚔️', '고대무기'], ['tribe', '🤝', '우호부족'], ['unlock', '🔓', '콘텐츠 해금'], ['dol', '🛠️', '채집·제작 퀘스트']];
+  const TABS = [['relic', '⚔️', '고대무기'], ['bq', '➕', '중요 퀘스트'], ['unlock', '🔓', '콘텐츠 해금'], ['tribe', '🤝', '우호부족'], ['dol', '🛠️', '채집·제작 퀘스트']];
+  // 따로 만든 탭 (처음 누를 때만 받음): 키 → [파일, 전역 이름] · 권한은 quest.<키>
+  const XM = { bq: ['bluequest.js', 'JamBlueQuest'], unlock: ['unlock.js', 'JamUnlock'], tribe: ['tribe.js', 'JamTribe'] };
+  let xHost = null, xCur = '';
+  const xLoad = {};
+  function xUnmount() { if (!xCur) return; const M = window[XM[xCur][1]]; try { if (M && M.unmount) M.unmount(); } catch (e) {} xCur = ''; if (xHost) xHost.innerHTML = ''; }
+  function xMount(k) {
+    const ph = root && root.querySelector('.xph'); if (!ph) return;
+    if (!xHost) { xHost = document.createElement('div'); xHost.className = 'xhost'; }
+    ph.replaceWith(xHost); if (xCur === k) return;
+    xUnmount(); xCur = k; xHost.innerHTML = '<div class="card"><div class="src none">불러오는 중…</div></div>';
+    const f = XM[k][0];
+    (xLoad[f] = xLoad[f] || new Promise((ok, no) => { if (window[XM[k][1]]) return ok(); const sc = document.createElement('script'); sc.src = BASE + f + '?v=' + VER; sc.onload = ok; sc.onerror = () => { delete xLoad[f]; no(new Error('파일을 못 받았어요')); }; document.head.appendChild(sc); }))
+      .then(() => { if (xCur !== k) return; const M = window[XM[k][1]]; xHost.innerHTML = ''; if (M) M.mount(xHost, { toast: m => window.JamUI && window.JamUI.toast && window.JamUI.toast(m) }); })
+      .catch(e => { if (xCur === k) xHost.innerHTML = `<div class="card"><div class="src none">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+  }
   const VIEWS = [['step', '단계별'], ['grid', '표로 보기'], ['mat', '재료별'], ['look', '착용 모습']];
   const TYPE = { duty: '콘텐츠', fate: '돌발', dungeon: '던전', trial: '토벌전', raid: '레이드', shop: '교환', quest: '퀘스트', gather: '채집', craft: '제작', market: '거래소', drop: '획득', other: '기타' };
   const ROLE = { 나이트: 't', 전사: 't', 암흑기사: 't', 건브레이커: 't', 백마도사: 'h', 학자: 'h', 점성술사: 'h', 현자: 'h' };
@@ -488,13 +503,16 @@
   }
   function draw() {
     if (!root) return;
-    const tabs = TABS.filter(t => t[0] !== 'relic' || can('quest.relic'));
+    const tabs = TABS.filter(t => can('quest.' + t[0]));
+    if (!tabs.length) { root.innerHTML = '<div class="jqs"><div class="card"><div class="src none">볼 수 있는 퀘스트 정리가 없어요. 관리자에게 권한을 받아 주세요.</div></div></div>'; return; }
     if (!tabs.some(t => t[0] === S.tab)) S.tab = tabs[0][0];
-    const body = S.tab === 'relic' ? viewRelic() : `<div class="card"><div class="src none">${esc(TABS.find(t => t[0] === S.tab)[2])} 정리는 준비 중이에요.</div></div>`;
+    if (!XM[S.tab]) xUnmount();
+    const body = S.tab === 'relic' ? viewRelic() : XM[S.tab] ? '<div class="xph"></div>' : `<div class="card"><div class="src none">${esc(TABS.find(t => t[0] === S.tab)[2])} 정리는 준비 중이에요.</div></div>`;
     const y = window.scrollY, oldNeed = root.querySelector('.g.B .card.need'), oh = oldNeed ? oldNeed.offsetHeight : 0;
     const oi = root.querySelector('.vw .ind'), prev = oi && oi.dataset.x != null ? [+oi.dataset.x, parseFloat(oi.style.width) || 0] : null;
-    root.innerHTML = `<div class="jqs"><div class="hd"><div><h1>📜 퀘스트</h1><p class="lead">고대무기 단계 · 재료를 어디서 얻는지 · 교환처까지 한곳에서 확인해요.</p></div><span class="sv"></span></div>
-      <div class="tabs">${tabs.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-qt="${t[0]}">${t[1]} ${esc(t[2])}${t[0] !== 'relic' ? ' <small>준비 중</small>' : ''}</button>`).join('')}</div>${body}</div>`;
+    root.innerHTML = `<div class="jqs"><div class="hd"><div><h1>📜 퀘스트</h1><p class="lead">고대무기 · 중요 퀘스트 · 콘텐츠 해금 · 우호부족을 한곳에서 확인해요.</p></div><span class="sv"></span></div>
+      <div class="tabs">${tabs.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-qt="${t[0]}">${t[1]} ${esc(t[2])}${t[0] !== 'relic' && !XM[t[0]] ? ' <small>준비 중</small>' : ''}</button>`).join('')}</div>${body}</div>`;
+    if (XM[S.tab]) xMount(S.tab);
     carWire(); badge(); window.scrollTo(0, y); placeInd(prev); wireMaps(); ringGo();
     // 표로 보기: 오른쪽 재료 칸은 늘고 줄 때 부드럽게
     const nn = root.querySelector('.g.B .card.need');
@@ -739,6 +757,6 @@
     draw();
     data().then(() => { draw(); pull(); }).catch(e => { root.innerHTML = `<div class="jqs"><div class="card"><div class="src none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
   }
-  function unmount() { if (saveT) { clearTimeout(saveT); push(); } clearTimeout(ckT); removeEventListener('resize', onResize); removeEventListener('keydown', onKey); if (carRO) { carRO.disconnect(); carRO = null; } shown = null; host = null; root = null; }
+  function unmount() { xUnmount(); if (saveT) { clearTimeout(saveT); push(); } clearTimeout(ckT); removeEventListener('resize', onResize); removeEventListener('keydown', onKey); if (carRO) { carRO.disconnect(); carRO = null; } shown = null; host = null; root = null; }
   window.JamQuest = { mount, unmount };
 })();

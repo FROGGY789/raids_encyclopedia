@@ -19,6 +19,7 @@
 /* ---- 바다 ---- */
 /* ---- 글자 ---- */
 .jh-bg{position:fixed;inset:0;overflow:hidden;background:#2b2a17}
+.jh-clk{position:absolute;top:60px;right:clamp(14px,2.2vw,26px);z-index:3;display:flex;align-items:center;gap:5px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;pointer-events:none;user-select:none;white-space:nowrap}.jh-clk .t{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:15px;line-height:15px;padding:0 3px 1px;border-radius:3px;border:1px solid #d8c08a;background:linear-gradient(#6b5530,#2e2414);color:#fff4d2;font-size:9.5px;font-weight:800;letter-spacing:.02em;box-shadow:0 1px 2px rgba(0,0,0,.5)}.jh-clk .t+b{margin-right:6px}.jh-clk b:last-child{margin-right:0}.jh-clk b{font-size:15px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.01em;text-shadow:0 0 2px #2a1d08,0 0 2px #2a1d08,1px 1px 0 #2a1d08,-1px -1px 0 #2a1d08,1px -1px 0 #2a1d08,-1px 1px 0 #2a1d08}@media (max-width:560px){.jh-clk{top:58px}.jh-clk b{font-size:13.5px}}
 .jh-bg i{position:absolute;inset:-40px;background:url('./assets/fc-house-blur.jpg?v=2') center 50%/cover no-repeat;transform:scale(1.04);animation:jhBg 28s ease-in-out infinite alternate}
 @keyframes jhBg{to{transform:scale(1.1) translate(-1.2%,-.8%)}}
 .jh-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.12),rgba(255,255,255,0) 55%,rgba(6,30,52,.12) 100%)}
@@ -477,14 +478,22 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     document.addEventListener('pointerout', e => { if (cur && (!e.relatedTarget || !cur.contains(e.relatedTarget))) { cur = null; bub(null); } }, true);
     ['pointerdown', 'scroll', 'keydown'].forEach(k => addEventListener(k, () => { if (cur) { cur = null; bub(null); } }, true));
   })();
+  // 게임 화면 오른쪽 위처럼: ET(에오르제아 시간 = 실제 시간 × 3600/175) · LT(내 시간)
+  function clkTick() {
+    const c = hub && !hub.hidden && hub.querySelector('.jh-clk'); if (!c) return;
+    const now = Date.now(), et = Math.floor(now * 3600 / 175 / 60000), d = new Date(now);
+    const e = Math.floor(et / 60) % 24 + ':' + String(et % 60).padStart(2, '0'), l = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+    const a = c.querySelector('.et'), b = c.querySelector('.lt'); if (a.textContent !== e) a.textContent = e; if (b.textContent !== l) b.textContent = l;
+  }
   function buildHub() {
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연한 파판 백과사전 입구');
     const slots = KEYS.map((k, i) => { const d = DOCK[i];
       if (!d) return `<div class="sl em" aria-hidden="true"><b class="k">${k}</b></div>`;
       return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'hw' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
-    hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-in jd">
+    hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-clk" role="timer" aria-label="에오르제아 시간 · 내 시간"><span class="t">ET</span><b class="et">0:00</b><span class="t">LT</span><b class="lt">0:00</b></div><div class="jh-in jd">
       <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
+    clkTick(); setInterval(clkTick, 1000);
     hub.querySelectorAll('.jh-card').forEach(c => { c.addEventListener('click', () => go(c.dataset.go, c)); });
     relabel(); new MutationObserver(relabel).observe(hub.querySelector('.jh-dock'), { subtree: true, attributes: true, attributeFilter: ['style', 'hidden'] });
   }

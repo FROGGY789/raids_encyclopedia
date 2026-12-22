@@ -63,6 +63,8 @@
     if (k === 'gath.dmc' && 'gath.crystal' in P) return P['gath.crystal']; // 워커를 다시 올리기 전에는 「크리스탈 루트」 권한을 따라가요
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
+    if ((k === 'book.craft' || k === 'book.coll') && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전: 제작수첩 · 수집 도감은 탐험수첩 권한을 따라가요
+    if (['quest.bq', 'quest.unlock', 'quest.tribe', 'quest.dol'].includes(k) && 'quest.relic' in P) return P['quest.relic']; // 워커를 다시 올리기 전: 새 퀘스트 탭은 고대무기 권한을 따라가요
     if (k === 'hw.fc' && !(k in P)) return 'hw.view' in P && P['hw.view'] === 'h' ? 'h' : 'v'; // 워커를 다시 올리기 전: 패션체크 탭은 숙제 보기를 따라가요 (정답 넣기 hw.fcedit 는 칸이 없으면 숨김)
     if (k === 'sub.fc' && !(k in P)) return 'sub.sync' in P ? (P['sub.sync'] === 'h' ? 'h' : 'v') : 'v'; // 워커를 다시 올리기 전: 부대 잠수함은 「보기」로 (계정 서버에 주소가 없으면 화면이 알아서 이 브라우저 저장으로 돌아가요)
     const kids = Object.keys(P).filter(x => groupOf(x) === k);

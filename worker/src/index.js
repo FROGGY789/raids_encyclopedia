@@ -76,6 +76,8 @@ export const PERMS = [
   { k: 'book.sslog', p: 'book', t: '탐험수첩', d: ['v', 'v', 'v'] },
   { k: 'book.sync', p: 'book', t: '수첩 체크 계정에 저장', d: ['w', 'w', 'w'] },
   { k: 'book.hunt', p: 'book', t: '토벌수첩', d: ['v', 'v', 'v'] },
+  { k: 'book.craft', p: 'book', t: '제작수첩', d: ['v', 'v', 'v'] },
+  { k: 'book.coll', p: 'book', t: '수집 도감', d: ['v', 'v', 'v'] },
   // 마물사전 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 보기만 (저장하는 것 없음) · 토벌수첩 체크는 book.sync 로 prefs.gh
   { k: 'mob', g: 1, t: '마물사전' },
   { k: 'mob.find', p: 'mob', t: '검색 · 지역 출현 지점', d: ['v', 'v', 'v'] },
@@ -92,6 +94,10 @@ export const PERMS = [
   // 퀘스트 (2027-01 추가) — 고대무기 진행 · 계정 저장은 quest.sync
   { k: 'quest', g: 1, t: '퀘스트' },
   { k: 'quest.relic', p: 'quest', t: '고대무기', d: ['v', 'v', 'v'] },
+  { k: 'quest.bq', p: 'quest', t: '중요 퀘스트', d: ['v', 'v', 'v'] },
+  { k: 'quest.unlock', p: 'quest', t: '콘텐츠 해금', d: ['v', 'v', 'v'] },
+  { k: 'quest.tribe', p: 'quest', t: '우호부족', d: ['v', 'v', 'v'] },
+  { k: 'quest.dol', p: 'quest', t: '채집·제작 퀘스트 (준비 중)', d: ['v', 'v', 'v'] },
   { k: 'quest.sync', p: 'quest', t: '퀘스트 진행 계정에 저장', d: ['w', 'w', 'w'] },
   // 특수필드 (2027-01 추가) — 딥던전 · 에우레카 · 잡은 마물 계정 저장은 field.sync
   { k: 'field', g: 1, t: '특수필드' },

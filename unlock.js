@@ -199,7 +199,7 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jul{--u-sub:var(--sub,#a09cb0);--u-line:#3a3550;--u-card:#24212f;--u-soft:#2e2a3d;--u-pri:#b3a3ff;--u-ac:#2c2750;--u-okb:#1d3329}:root:not([data-theme=light]) .jul .upl.ui{background:#3a2c17;color:#f0b46a}:root:not([data-theme=light]) .jul .uck{border-color:#4a4466}:root:not([data-theme=light]) .jul .ufp.uon{border-color:#4b4380}}
 :root[data-theme=dark] .jul{--u-sub:var(--sub,#a09cb0);--u-line:#3a3550;--u-card:#24212f;--u-soft:#2e2a3d;--u-pri:#b3a3ff;--u-ac:#2c2750;--u-okb:#1d3329}:root[data-theme=dark] .jul .upl.ui{background:#3a2c17;color:#f0b46a}:root[data-theme=dark] .jul .uck{border-color:#4a4466}:root[data-theme=dark] .jul .ufp.uon{border-color:#4b4380}
 /* 알약 글씨 가운데: 줄 높이 = 상자 높이 + 위 1.5px · 숫자만 든 알약(개수 · Lv · IL)은 0 (공통 규칙이 덮지 않게 선택자를 세게) */
-.jul .upl.upl,.jul .utg.utg,.jul .ulc.ulc{line-height:22px;padding-top:1.5px;padding-bottom:0}.jul .ucnt.ucnt,.jul .upl.un.un,.jul .upl.ui.ui{line-height:22px;padding-top:0;padding-bottom:0}.jul .ufp.ufp{line-height:30px;padding-top:1.5px;padding-bottom:0}
+.jul .upl.upl,.jul .utg.utg,.jul .ulc.ulc{line-height:22px;padding-top:1.5px;padding-bottom:0}.jul .ulc.ulc{padding-top:.5px} /* 80·90·100·125% 잉크 측정 */.jul .ucnt.ucnt,.jul .upl.un.un,.jul .upl.ui.ui{line-height:22px;padding-top:0;padding-bottom:0}.jul .ufp.ufp{line-height:30px;padding-top:1.5px;padding-bottom:0}
 `; document.head.appendChild(css);
   }
 
