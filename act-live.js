@@ -895,7 +895,7 @@
       const ops = sqPend(); if (!ops.length) return true;
       let merged = null;
       try { await Promise.race([d.put('squad.json', null, '공격대 기록', cur => { merged = sqApply(cur, ops); return JSON.stringify(merged); }),
-        new Promise((_, no) => setTimeout(() => no(new Error('저장소 응답 없음 (45초)')), 45000))]); SQST.save = ''; SQST.ok = Date.now(); }
+        new Promise((_, no) => setTimeout(() => no(new Error('저장소 응답 없음 (45초)')), 45000))]); if (!merged) throw new Error('저장이 안 됨'); SQST.save = ''; SQST.ok = Date.now(); }
       catch (e) { SQST.save = String(e && e.message || e); try { window.JamAdmin.toast('공격대 저장 실패: ' + (e && e.message || e) + ' · 5분 뒤 다시 저장해 볼게요', 9000); } catch (e2) {} return false; }
       const sent = new Set(ops.map(o => o.q)); sqPendSet(sqPend().filter(o => !sent.has(o.q))); // 그사이 새로 쌓인 명령만 남김
       sqSetView(merged); sqAt = Date.now();
@@ -1297,9 +1297,9 @@
         window.JamFB.warm(ids, (k, n) => { st.textContent = k >= n ? '✔ 파티 피드백 준비됨' : `피드백 계산 중 ${k}/${n}`; st.title = k >= n ? '파티 피드백 준비됨' : '파티 피드백 미리 계산 중'; st.classList.toggle('ok', k >= n); }); }
     });
     if (adm) { const n = sqPend().length, bad = SQST.read || SQST.save; const af = SQST.af, at = af ? new Date(af.t).toTimeString().slice(0, 5) : '';
-      { const d2 = document.createElement('div'); d2.className = 'sq-af'; d2.style.cssText = 'margin:0 0 8px;font:500 12px/1.5 inherit;color:var(--muted,#8a8794)';
+      { const d2 = document.createElement('div'); d2.className = 'sq-af'; d2.style.cssText = 'margin:18px 0 0;text-align:right;font:500 10.5px/1.4 inherit;color:var(--muted,#8a8794);opacity:.55';
         d2.textContent = '자동 담기 확인: ' + (af ? at + ' · ' + (af.why || (af.g.length ? af.g.join(' · ') : '새로 담을 판 없음')) : '아직 안 함') + ' · 저장소 ' + (SQST.read ? '못 읽음' : '읽음') + (SQST.full ? ' · 브라우저 저장 공간 꽉 참' : '') + (SQST.freed ? ' · 임시 보관 ' + Math.round(SQST.freed / 1024) + 'KB 비움' : '') + (SQST.top ? ' · 큰 칸: ' + SQST.top : '') + (SQST.ok ? ' · 마지막 저장 ' + new Date(SQST.ok).toTimeString().slice(0, 5) : '');
-        box.prepend(d2); }
+        box.appendChild(d2); }
       if (bad || n) { const st = document.createElement('div'); st.className = 'sq-st';
       st.style.cssText = 'margin:0 0 10px;padding:8px 12px;border-radius:10px;font:600 12.5px/1.5 inherit;background:' + (bad ? '#fde8ea;color:#b4232f' : '#eef2ff;color:#3b4bb8');
       st.textContent = (SQST.read ? '공격대 기록을 못 읽음: ' + SQST.read + ' · ' : '') + (SQST.save ? '저장 실패: ' + SQST.save + ' · ' : '') + (n ? '저장 기다리는 변경 ' + n + '개' : '') + (bad ? ' (관리자 토큰·권한 확인)' : ' · 저장 중…');

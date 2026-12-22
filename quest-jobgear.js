@@ -49,7 +49,7 @@
     const cond = [x.uq ? `퀘스트 「${x.uq}」 완료 후 열려요` : '', x.iq ? `퀘스트 「${x.iq}」 필요` : '', x.ach ? `업적 「${x.ach}」 필요` : ''].filter(Boolean);
     const shop = x.shop ? `「${x.shop}」` : '';
     switch (x.k) {
-      case 'quest': return { t: 'quest', h: `「${x.q}」에서 받아요` };
+      case 'quest': return { t: 'quest', h: `「${x.q}」` };
       case 'free': return { t: 'free', h: shop || '무료', s: cond.join(' · ') };
       case 'gil': return { t: 'gil', h: `${fmt(x.g)}길`, s: shop };
       case 'shop': {
