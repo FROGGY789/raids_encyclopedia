@@ -2057,5 +2057,53 @@
   "ph": "말리카 큰우물 사진",
   "n": 3,
   "img": "assets/raids/dun-malikah.webp"
+ },
+ {
+  "id": "dun-gulg",
+  "kind": "dun",
+  "no": "167",
+  "code": "DG",
+  "name": "굴그 화산",
+  "en": "Mt. Gulg",
+  "exp": "shb",
+  "ph": "굴그 화산 사진",
+  "n": 3,
+  "img": "assets/raids/dun-gulg.webp"
+ },
+ {
+  "id": "dun-amaurot",
+  "kind": "dun",
+  "no": "168",
+  "code": "DG",
+  "name": "아모로트",
+  "en": "Amaurot",
+  "exp": "shb",
+  "ph": "아모로트 사진",
+  "n": 3,
+  "img": "assets/raids/dun-amaurot.webp"
+ },
+ {
+  "id": "dun-twinning",
+  "kind": "dun",
+  "no": "169",
+  "code": "DG",
+  "name": "쌍둥이 시르쿠스",
+  "en": "The Twinning",
+  "exp": "shb",
+  "ph": "쌍둥이 시르쿠스 사진",
+  "n": 3,
+  "img": "assets/raids/dun-twinning.webp"
+ },
+ {
+  "id": "dun-anyder",
+  "kind": "dun",
+  "no": "170",
+  "code": "DG",
+  "name": "애나이더 아카데미아",
+  "en": "Akadaemia Anyder",
+  "exp": "shb",
+  "ph": "애나이더 아카데미아 사진",
+  "n": 3,
+  "img": "assets/raids/dun-anyder.webp"
  }
 ]
