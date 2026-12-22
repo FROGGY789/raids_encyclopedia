@@ -837,7 +837,12 @@
   const SQST = { read: '', save: '', ok: 0 }; // 관리자 화면 상태 줄: 저장소 읽기/저장 실패 이유 · 마지막 저장
   // 저장 기다리는 명령: 브라우저 저장 공간이 꽉 차서 못 써도 메모리에 들고 있다가 저장 (예전엔 꽉 차면 조용히 사라져 빼기·자동 담기가 안 됐음)
   let SQP_MEM = null;
-  const sqPendSet = v => { SQP_MEM = v; try { localStorage.setItem(SQP_KEY, JSON.stringify(v)); SQST.full = 0; } catch (e) { SQST.full = 1; } };
+  // 꽉 찼으면: 다시 계산하면 되는 임시 보관(트라이 비교 점수 · 예전 버전 캐시 · 지형 캐시)부터 지우고 다시 씀 — 체크·설정·기록 같은 내 자료는 안 건드림
+  const LS_CACHE = [/^jamkeon\.act\.cmp\d*$/, /^jamkeon\.act\.scores$/, /^jamkeon\.review\.scores[1-3]?$/, /^jamkeon\.fb\.d1$/, /^jamkeon\.actGeo\.v\d+$/, /^jamkeon\.mechStat\.v\d+$/, /^jamkeon\.unkAb$/];
+  function lsFree() { let n = 0; try { Object.keys(localStorage).forEach(k => { if (LS_CACHE.some(rx => rx.test(k))) { n += (localStorage.getItem(k) || '').length; localStorage.removeItem(k); } }); } catch (e) {} return n; }
+  function lsTop() { try { return Object.keys(localStorage).map(k => [k, (localStorage.getItem(k) || '').length]).sort((x, y) => y[1] - x[1]).slice(0, 4).map(x => x[0].replace(/^jamkeon\./, '') + ' ' + Math.round(x[1] / 1024) + 'KB').join(' · '); } catch (e) { return ''; } }
+  const sqPendSet = v => { SQP_MEM = v; const w = () => localStorage.setItem(SQP_KEY, JSON.stringify(v));
+    try { w(); SQST.full = 0; } catch (e) { SQST.top = lsTop(); SQST.freed = lsFree(); try { w(); SQST.full = 0; } catch (e2) { SQST.full = 1; } } };
   const sqPend = () => { const q = SQP_MEM || lsGet(SQP_KEY, []); return Array.isArray(q) ? q.filter(o => o && typeof o === 'object' && !Array.isArray(o)) : []; };
   // 화면에 쓸 목록: 저장소 목록 + 아직 저장 못 한 명령 (그 묶음엔 pend 표시)
   function sqSetView(base) {
@@ -1293,7 +1298,7 @@
     });
     if (adm) { const n = sqPend().length, bad = SQST.read || SQST.save; const af = SQST.af, at = af ? new Date(af.t).toTimeString().slice(0, 5) : '';
       { const d2 = document.createElement('div'); d2.className = 'sq-af'; d2.style.cssText = 'margin:0 0 8px;font:500 12px/1.5 inherit;color:var(--muted,#8a8794)';
-        d2.textContent = '자동 담기 확인: ' + (af ? at + ' · ' + (af.why || (af.g.length ? af.g.join(' · ') : '새로 담을 판 없음')) : '아직 안 함') + ' · 저장소 ' + (SQST.read ? '못 읽음' : '읽음') + (SQST.full ? ' · 브라우저 저장 공간 꽉 참' : '') + (SQST.ok ? ' · 마지막 저장 ' + new Date(SQST.ok).toTimeString().slice(0, 5) : '');
+        d2.textContent = '자동 담기 확인: ' + (af ? at + ' · ' + (af.why || (af.g.length ? af.g.join(' · ') : '새로 담을 판 없음')) : '아직 안 함') + ' · 저장소 ' + (SQST.read ? '못 읽음' : '읽음') + (SQST.full ? ' · 브라우저 저장 공간 꽉 참' : '') + (SQST.freed ? ' · 임시 보관 ' + Math.round(SQST.freed / 1024) + 'KB 비움' : '') + (SQST.top ? ' · 큰 칸: ' + SQST.top : '') + (SQST.ok ? ' · 마지막 저장 ' + new Date(SQST.ok).toTimeString().slice(0, 5) : '');
         box.prepend(d2); }
       if (bad || n) { const st = document.createElement('div'); st.className = 'sq-st';
       st.style.cssText = 'margin:0 0 10px;padding:8px 12px;border-radius:10px;font:600 12.5px/1.5 inherit;background:' + (bad ? '#fde8ea;color:#b4232f' : '#eef2ff;color:#3b4bb8');
