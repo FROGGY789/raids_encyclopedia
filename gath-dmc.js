@@ -111,6 +111,32 @@
 .jgd .skt td.ef{color:#4b4760;min-width:200px;width:62%}
 .jgd .skt tr.up td.dnm::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#8b5cf6;margin:0 8px 2px 0}
 .jgd .skt tr.ot td.dnm::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.6px #a09cb0;margin:0 8px 2px 0}
+.jgd .fx{padding:0;margin-bottom:14px;overflow:hidden}
+.jgd .fx>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;user-select:none}
+.jgd .fx>summary::-webkit-details-marker{display:none}
+.jgd .fx .fxt{font-size:16px;font-weight:850;white-space:nowrap}
+.jgd .fx>summary small{font-size:12px;color:var(--sub);font-weight:650;white-space:nowrap}
+.jgd .fx>summary .cv{margin-left:auto;width:9px;height:9px;border-right:2px solid #8a85a3;border-bottom:2px solid #8a85a3;transform:rotate(45deg);transition:transform .25s ease;margin-right:4px}
+.jgd .fx[open]>summary .cv{transform:rotate(-135deg)}
+.jgd .skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;padding:2px 16px 14px}
+.jgd .sk{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:14px;background:#f6f4fb;border:1px solid #ece8f6}
+.jgd .sk.up{background:#f1ecff;border-color:#ddd2fb}
+.jgd .sk .si{width:44px;height:44px;flex:none;border-radius:10px;box-shadow:0 2px 6px rgba(40,30,90,.18)}
+.jgd .skb{min-width:0}
+.jgd .skn{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.jgd .skn b{font-size:16px;font-weight:850;white-space:nowrap;word-break:keep-all;margin-right:2px}
+.jgd .skp{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:.5px 8px 0;border-radius:999px;background:#fff;color:#5d5a78;font-size:11.5px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+.jgd .skp.gp{color:#2f6fb8}
+.jgd .skb p{margin:5px 0 0;font-size:14px;line-height:21px;color:#3f3b55}
+.jgd .fx h6{margin:0;padding:4px 16px 0;font-size:15px;font-weight:850}
+.jgd .fx .ru{border:0;box-shadow:none;background:none;padding:4px 18px 12px}
+.jgd .ru li b{color:var(--ink);font-weight:800;background:linear-gradient(transparent 62%,#ffe58a 62%)}
+.jgd .rth{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:18px 0 8px}
+.jgd .rth h5{margin:0}
+.jgd .rts .dch.dch{height:32px;line-height:30px;padding:0 14px 2px;font-size:13.5px;font-weight:800}
+.jgd .rtn{margin-left:5px;font-size:11.5px;color:var(--sub);font-weight:700}
+.jgd .dno{padding:18px;color:var(--sub);text-align:center;list-style:none}
+@media (max-width:560px){.jgd .skg{grid-template-columns:1fr}}
 .jgd .ru{list-style:none;margin:0;padding:6px 18px;display:grid}
 .jgd .ru li{position:relative;padding:9px 0 9px 18px;font-size:13px;line-height:21px;color:#4b4760}
 .jgd .ru li+li{border-top:1px solid #efedf6}
@@ -141,8 +167,8 @@
   function addCss() { if (stEl && stEl.isConnected) return; stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl); }
 
   /* ---------- 저장 (이 브라우저에만 · 고른 직업) ---------- */
-  const S = { job: 'min' };
-  function readS() { try { const v = JSON.parse(localStorage.getItem(KEY)) || {}; S.job = v.job === 'btn' ? 'btn' : 'min'; } catch (e) { S.job = 'min'; } }
+  const S = { job: 'min', rt: 30, fo: 1 };
+  function readS() { try { const v = JSON.parse(localStorage.getItem(KEY)) || {}; S.job = v.job === 'btn' ? 'btn' : 'min'; S.rt = v.rt === 60 ? 60 : 30; S.fo = v.fo === 0 ? 0 : 1; } catch (e) { S.job = 'min'; } }
   function wr() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   /* ---------- 데이터 ---------- */
@@ -189,6 +215,7 @@
     host.innerHTML = `<div class="jgd"><div class="bd" aria-live="polite"></div></div>`;
     root = host.firstChild; body = root.querySelector('.bd');
     root.addEventListener('click', onClick);
+    root.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('[data-fx]')) { S.fo = e.target.open ? 1 : 0; wr(); } }, true);
   }
 
   function ansHtml() {
@@ -234,29 +261,31 @@
       if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { mp.classList.remove('ld'); if (msg) msg.textContent = '지도를 못 불러왔어요'; }; }
     });
   }
-  function skHtml() {
-    const up = s => /개수/.test(s.ko) || /획득 수/.test(s.ko);
-    return `<h5>쓰는 기술<small>${JOB[S.job]} 이름으로 보여 드려요</small></h5><div class="card skt"><table><thead><tr><th>기술</th><th style="text-align:right">레벨</th><th style="text-align:right">채집력</th><th>하는 일</th></tr></thead><tbody>
-      ${D.skills.map(s => `<tr class="${up(s) ? 'up' : 'ot'}"><td class="dnm">${esc(s[S.job])}</td><td class="n" data-l="Lv ">${esc(s.lv)}</td><td class="n" data-l="채집력 ">${esc(s.gp)}</td><td class="ef">${esc(s.ko)}</td></tr>`).join('')}</tbody></table></div>`;
-  }
-  function ruHtml() {
+  const bb = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  // 맨 위 접는 칸: 쓰는 기술(아이콘 · 크게) + 꿀팁
+  function topHtml() {
+    const up = x => /개수/.test(x.ko) || /획득 수/.test(x.ko);
     const R = D.rules.filter(r => r.k !== 'yield'), T = D.tips || [];
-    return `<h5>알아 두면 좋은 것</h5><ul class="card ru">${R.map(r => `<li>${esc(r.ko)}</li>`).join('')}${T.map(t => `<li class="tp">${esc(t.ko)}</li>`).join('')}</ul>`;
+    return `<details class="card fx" data-fx${S.fo ? ' open' : ''}><summary><span class="fxt">🛠 쓰는 기술 · 💡 꿀팁</span><small>${JOB[S.job]} 이름으로 보여 드려요</small><i class="cv" aria-hidden="true"></i></summary>
+      <div class="skg">${D.skills.map(x => `<div class="sk${up(x) ? ' up' : ''}">${x.ic ? img(x.ic[S.job], 'si') : ''}<div class="skb"><div class="skn"><b>${esc(x[S.job])}</b><span class="skp">Lv ${esc(x.lv)}</span><span class="skp gp">채집력 ${esc(x.gp)}</span></div><p>${esc(x.ko)}</p></div></div>`).join('')}</div>
+      <h6>💡 꿀팁</h6><ul class="ru">${T.map(t => `<li class="tp">${bb(t.ko)}</li>`).join('')}${R.map(r => `<li>${bb(r.ko)}</li>`).join('')}</ul></details>`;
   }
   function draw(anim) {
     if (!root) return;
     if (dErr) { body.innerHTML = `<div class="card demp"><b>암흑물질 데이터를 못 불러왔어요</b>${esc(dErr.message)}<br>새로고침 해 주세요</div>`; return; }
     if (!D) { body.innerHTML = '<div class="card demp">암흑물질 데이터 받는 중…</div>'; return; }
     const now = Date.now(), t = it(D.item.id);
-    cur = stops(now);
+    const all = stops(now), cut = m => all.filter(x => x.a <= now + m * 60000);
+    cur = cut(S.rt); const n30 = cut(30).length, n60 = cut(60).length;
     const up3 = realUp(180), up2 = realUp(120);
     body.innerHTML = `<div class="card tg">${img(t.icon)}<div><h3>${esc(t.ko)}</h3><p>레벨 50 미지 채집터의 숨은 칸에서만 나와요 · 거래 게시판에서 살 수도 있어요</p></div></div>
+      ${topHtml()}
       ${ansHtml()}
       <div class="card cf"><div class="dfg"><span>직업</span><div class="dchs" role="group">${Object.entries(JOB).map(([k, v]) => `<button type="button" class="dch${S.job === k ? ' on' : ''}" data-job="${k}" aria-pressed="${S.job === k}">${v}</button>`).join('')}</div></div><span class="mu">게임이 정한 순서는 없어요 · 나타나는 시각 순서로 이었어요</span></div>
-      <h5>도는 순서<small>지금부터 에오르제아 하루 (현실 약 70분)</small></h5>
-      <ol class="card cl">${cur.map(x => rowHtml(x, now)).join('')}</ol>
+      <div class="rth"><h5>도는 순서<small>지금 시각부터 · 나타나는 시각 순서</small></h5><div class="dchs rts" role="group" aria-label="루트 길이">${[[30, n30], [60, n60]].map(([m, k]) => `<button type="button" class="dch${S.rt === m ? ' on' : ''}" data-rt="${m}" aria-pressed="${S.rt === m}">${m}분 루트 <span class="rtn">${k}곳</span></button>`).join('')}</div></div>
+      <ol class="card cl">${cur.length ? cur.map(x => rowHtml(x, now)).join('') : `<li class="dno">${S.rt}분 안에 나타나는 곳이 없어요 · 60분 루트를 눌러 보세요</li>`}</ol>
       <p class="nt">한 곳은 나타난 뒤 에오르제아 3시간(현실 ${up3}) 동안 남아 있어요 · 고지 드라바니아 초코보 숲만 2시간(현실 ${up2})이에요 · 줄을 누르면 지도가 펼쳐져요</p>
-      ${skHtml()}${ruHtml()}`;
+      `;
     wireMaps(body);
     if (anim && !RM()) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
   }
@@ -268,6 +297,7 @@
   }
   function onClick(e) {
     const t = e.target;
+    const rb = t.closest('[data-rt]'); if (rb) { const m = +rb.dataset.rt; if (S.rt !== m) { S.rt = m; wr(); OPEN.clear(); const y = host.scrollTop; draw(false); host.scrollTop = y; } return; }
     const jb = t.closest('[data-job]');
     if (jb) { if (S.job !== jb.dataset.job) { S.job = jb.dataset.job; wr(); OPEN.clear(); draw(true); const f = body.querySelector(`[data-job="${S.job}"]`); if (f) f.focus({ preventScroll: true }); } return; }
     const dt = t.closest('[data-det]');
