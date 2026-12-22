@@ -3,7 +3,7 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 24; // 24: 외생기(ext · extTb · tbAll) · // 23: 확실한 기믹 실수만 센 수(mistS) · // 22: 시너지 창을 직접 연 횟수(synLead) · // 20: 큰 공격마다 파티 경감을 깐 사람(by) · // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
+  const FB_KEY = 'jamkeon.fb.d1', DV = 25; // 24: 외생기(ext · extTb · tbAll) · // 23: 확실한 기믹 실수만 센 수(mistS) · // 22: 시너지 창을 직접 연 횟수(synLead) · // 20: 큰 공격마다 파티 경감을 깐 사람(by) · // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
   let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
   // 판 요약 저장: 브라우저 저장소(localStorage)는 5MB라 13판쯤 담으면 꽉 차서 저장이 조용히 실패 → 들어갈 때마다 다시 계산했음
   //   → IndexedDB(용량 넉넉)에 저장 · 처음 한 번 예전 localStorage 것도 옮겨 담음 · IndexedDB를 못 쓰는 브라우저만 예전 방식
@@ -126,7 +126,7 @@
 .mvd{border-radius:20px;background:#fff;box-shadow:0 18px 40px -28px #2a2a5a66;padding:16px 18px;border-top:6px solid var(--c1);display:flex;flex-direction:column;gap:12px;min-width:0}
 .mvd .mvdh{display:flex;align-items:center;gap:12px;min-width:0}.mvd .mvdk{font-size:13px;font-weight:800;color:var(--c2)}
 .mvd h4{margin:2px 0 0;display:flex;align-items:center;gap:6px;font-size:19px;font-weight:900;min-width:0}
-.mvb{display:grid;gap:7px}.mbr{display:grid;grid-template-columns:78px minmax(40px,1fr) auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;font-size:13px;font-weight:700}
+.mvb{display:grid;gap:7px}.fbj{width:1.05em;height:1.05em;border-radius:50%;object-fit:cover;display:inline-block;vertical-align:-.16em;margin-right:.32em;box-shadow:0 0 0 2px var(--rc,#888)}.mvb{display:grid;grid-template-columns:max-content minmax(60px,1fr) max-content;column-gap:10px}.mbr{display:grid;grid-column:1/-1;grid-template-columns:subgrid;grid-template-rows:auto auto;column-gap:10px;align-items:center;font-size:13px;font-weight:700}
 .mbr u{display:block;height:9px;border-radius:5px;background:#0000000f;overflow:hidden}.mbr u i{display:block;height:100%;width:var(--w);border-radius:5px;background:linear-gradient(90deg,var(--c2),var(--c1))}
 .mbr em{font-style:normal;font-size:12px;color:#666}.mbr.na em,.mbr.na span{opacity:.55}.mbr.hi em{color:var(--c2);font-weight:900}
 .mbr small{grid-column:2/4;font-size:11.5px;font-weight:500;color:#888;margin-top:1px}
@@ -136,7 +136,7 @@
 .fbppt .mvd{flex:1;background:rgba(255,255,255,.07);box-shadow:none;color:#fff;border-radius:calc(1.6*var(--u));padding:calc(1.8*var(--u)) calc(2.2*var(--u));display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:auto 1fr;gap:calc(1.4*var(--u)) calc(2.6*var(--u));margin-top:calc(.8*var(--u))}
 .fbppt .mvd .mvdh{grid-column:1/-1}.fbppt .mvd h4{font-size:calc(3.2*var(--u))}.fbppt .mvd .mvdk{font-size:calc(1.7*var(--u));color:var(--c1)}
 .fbppt .pdc.sm{width:calc(7*var(--u));height:calc(7*var(--u))}.fbppt .pdc.sm span{font-size:calc(3.8*var(--u))}
-.fbppt .mvb{gap:calc(1.1*var(--u));align-content:center}.fbppt .mbr{grid-template-columns:calc(11*var(--u)) 1fr auto;font-size:calc(1.7*var(--u))}.fbppt .mbr u{height:calc(1.1*var(--u));background:rgba(255,255,255,.12)}
+.fbppt .mvb{gap:calc(1.1*var(--u));align-content:center}.fbppt .mbr{grid-template-columns:subgrid;font-size:calc(1.7*var(--u))}.fbppt .mbr u{height:calc(1.1*var(--u));background:rgba(255,255,255,.12)}
 .fbppt .mbr em{font-size:calc(1.5*var(--u));color:rgba(255,255,255,.7)}.fbppt .mbr.hi em{color:var(--c1)}.fbppt .mbr small{font-size:calc(1.35*var(--u));color:rgba(255,255,255,.55)}
 .fbppt .mvd .mvdl{align-self:center}.fbppt .mvd .mvdl b{font-size:calc(2*var(--u))}.fbppt .mvd li{font-size:calc(1.75*var(--u));grid-template-columns:calc(2.6*var(--u)) 1fr;gap:calc(.6*var(--u))}.fbppt .mvd ul{gap:calc(.9*var(--u))}
 .fbppt .pdm .pdw b{font-size:calc(2.6*var(--u))}.fbppt .pdm .pd-g .pdw b{font-size:calc(3.2*var(--u))}.fbppt .pdm .pdr div{font-size:calc(1.3*var(--u))}.fbppt .pdm .pdr3{padding-right:calc(27*var(--u))}.fbppt .pdm .pdx{width:calc(23*var(--u))}
@@ -393,7 +393,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
   const PART_PRAISE = { 'GCD 적용': '이동 중에도 글쿨을 안 놓침', '재사용 기술': '쿨 돌아오면 바로바로, 버리는 쿨이 없음', '기믹 처리': '장판을 읽는 눈이 좋음', '생존': '목숨 관리가 안정적', '기믹': '기믹을 실수 없이 처리함', '탱버 생존기': '탱버마다 생존기를 빠짐없이 챙김', '파티 지원': '피해가 몰릴 때 회복이 늦지 않음', '딜사이클': '스킬 순서가 깔끔함', '시너지 맞추기': '버스트 타이밍 감각이 좋음', '오버힐': '힐을 낭비 없이 딱 필요한 만큼', '도트 유지': '도트 관리가 꼼꼼함' };
   const STAMP = [['참 잘했어요', '🌸', '#ff8a5b', '#e8457c'], ['최고예요', '🏅', '#ffb347', '#e07b12'], ['훌륭해요', '🌟', '#7c6cff', '#4b3bd6'], ['멋져요', '✨', '#3bc9a6', '#1f8a6a'], ['든든해요', '🛡️', '#5f9bff', '#2f6fe4'], ['성장왕', '🚀', '#58d68d', '#1f9d55'], ['수호천사', '👼', '#ffc94d', '#f08a24'], ['기믹 장인', '🧘', '#6cc7ff', '#2a7fd6'], ['쉼 없는 손', '⌨️', '#9b8cff', '#5b45d6'], ['타이밍 장인', '⏱️', '#ffa3c7', '#d6457f'], ['딜 장인', '⚔️', '#ff8f6b', '#d1432a'], ['동선 장인', '🧭', '#5fd4c4', '#178a7c'], ['완성형', '🎯', '#8fd16a', '#3f8f22'], ['경감 장인', '🧱', '#7fb0ff', '#3b5fd6'], ['꿋꿋해요', '🫡', '#c3a6ff', '#7a4fd6']];
   /* 🏅 종합 메달 (금·은·동) + 🌿 감초상 (특별 부문)
-   * 다섯 과목을 0~1 순위로 바꿔 더함: 기믹 30 · 생존 25 · GCD 20 · 팀 기여 15 · 성장 10
+   * 다섯 과목을 실제 숫자 기준 0~1(절대평가)로 바꿔 더함: 기믹 30 · 생존 25 · GCD 20 · 팀 기여 15 · 성장 10
    * 손(GCD) · 팀 기여(경감·부활·시너지·탱버)는 역할마다 하는 일이 달라 같은 역할끼리만 비교 · 기믹 · 생존 · 성장은 모두 함께
    * 참여 3트 이상 · 릴 절반 이상만 · 한 사람 상 하나 · 감초상 = 메달 못 받은 사람 중, 점수엔 잘 안 드러나도 클리어의 버팀목이 된 사람
    *   벽 기믹 35 (이 릴에서 파티를 제일 많이 무너뜨린 기술 3개 — 남들이 쓰러질 때 안 쓰러진 판 수)
@@ -417,15 +417,21 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     const soft = (f, sc) => { const mu = {}; ['T', 'H', 'D'].forEach(r => { const L = E.filter(m => m.role === r).map(f); if (L.length) mu[r] = av(L); }); return m => Math.max(0, Math.min(1, .5 + (f(m) - (mu[m.role] != null ? mu[m.role] : f(m))) / (2 * sc(mu[m.role] || 0)))); };
     const PA = { mist: av(E.map(m => m.mist || 0)), own: av(E.map(m => m.ownD || 0)), up: {}, upAll: (L => L.length ? av(L) : null)(E.filter(m => m.up != null).map(m => m.up)) }; ['T', 'H', 'D'].forEach(r => { const L = E.filter(m => m.role === r && m.up != null); if (L.length >= 2) PA.up[r] = av(L.map(m => m.up)); });
     const pG = pr(E, m => -((m.mpm || 0) + (m.spl ? m.spl / m.aliveMin : 0))), pL = pr(E, m => -m.ownD / m.tr), pW = pr(E, m => m.grow), pH = pr(E, m => m.up == null ? 0 : m.up), pT = soft(m => m.teamV, mu => Math.max(.15, mu / 2));
-    E.forEach(m => { m.dim = { gim: pG(m), live: pL(m), hand: pH(m), team: pT(m), grow: pW(m) }; m.comp = .3 * m.dim.gim + .25 * m.dim.live + .2 * m.dim.hand + .15 * m.dim.team + .1 * m.dim.grow; });
+    // 절대평가 (파티 순위 아님): 실제 숫자를 0~1로 · 팀 기여는 그 직업이 그 레벨에서 쓸 수 있던 팀 경감기 기준, 쓸 기술이 없으면 빼고 나머지로 나눔
+    const cl = v => Math.max(0, Math.min(1, v)), WT = { gim: .3, live: .25, hand: .2, team: .15, grow: .1 };
+    E.forEach(m => { const x = (m.mpm || 0) + (m.spl ? m.spl / m.aliveMin : 0), late = m.g3 ? m.g3[1] : 0;
+      m.dim = { gim: cl(1 - x), live: cl(1 - m.ownD / m.tr), hand: m.up == null ? .5 : cl((m.up - .5) / .45),
+        team: m.tmC ? cl(.7 * m.tmU / m.tmC + .3 * (m.role === 'H' ? Math.min(1, m.rz / Math.max(1, m.tr * .5)) : m.role === 'T' && m.tb ? m.tbOk / m.tb : m.tmU / m.tmC)) : null,
+        grow: cl(.5 * cl((late - 50) / 45) + .5 * cl(.5 + (m.grow || 0) / 20)) };
+      let a = 0, w = 0; for (const k in WT) if (m.dim[k] != null) { a += WT[k] * m.dim[k]; w += WT[k]; } m.comp = w ? a / w : 0; });
     const TX = {
       gim: m => ({ ic: '🕺', p: m.mist === 0 ? '기믹 피격 0번' : `기믹 피격 ${m.mist}번`, t: m.mist === 0 ? `${m.tr}판 동안 피해야 할 기믹을 단 한 번도 안 맞음` : `${m.tr}판 동안 피해야 할 기믹 ${m.mist}번 — 파티 평균 ${PA.mist.toFixed(1)}번보다 ${Math.max(0, PA.mist - m.mist).toFixed(1)}번 적게 맞음` }),
       live: m => ({ ic: '🪶', p: `${m.tr - m.ownD}/${m.tr}트 끝까지 버팀`, t: m.ownD === 0 ? `${m.tr}트 내내 한 번도 먼저 쓰러지지 않음 (파티 평균은 ${PA.own.toFixed(1)}번)` : `${m.tr}트 중 ${m.tr - m.ownD}트는 끝까지 버팀 — 먼저 쓰러진 건 ${m.ownD}번 (파티 평균 ${PA.own.toFixed(1)}번)` }),
       hand: m => { if (m.up == null) return { ic: '⌨️', p: 'GCD 꾸준', t: 'GCD를 꾸준히 굴림' }; const mu = PA.upAll, d = mu != null ? (m.up - mu) * 100 : 0;
         return { ic: '⌨️', p: `GCD ${(m.up * 100).toFixed(1)}%${mu != null && d >= .1 ? ` (+${d.toFixed(1)}%p)` : ''}`, t: `GCD 적용 ${(m.up * 100).toFixed(1)}% — ${mu != null && Math.abs(d) >= .1 ? `파티 평균 ${(mu * 100).toFixed(1)}%보다 ${d >= 0 ? '+' : ''}${d.toFixed(1)}%p` : '기믹 사이에도 손이 안 쉼'}` }; },
-      team: m => { const L = [m.pmT && m.pmN ? `전체 공격 ${m.pmT}번 중 ${m.pmN}번 파티 경감${m.pmSk && m.pmSk[0] ? `(「${m.pmSk[0]}」${m.pmSk[1] ? `·「${m.pmSk[1]}」` : ''})` : ''}` : '', m.role === 'H' && m.rz ? `쓰러진 사람 ${m.rz}번 일으킴` : '', m.role === 'T' && m.tb ? `탱버 ${m.tb}번 중 ${m.tbOk}번 생존기 켜고 받음` : '', m.role !== 'D' && m.tbAll && m.extTb ? `탱버 ${m.tbAll}번 중 ${m.extTb}번 미리 외생기${m.extSk[0] ? `(「${m.extSk[0]}」)` : ''}` : '', m.role !== 'D' && m.ext ? `외생기 ${m.ext}번 · 1분당 ${m.extPM.toFixed(1)}번` : ''].filter(Boolean).slice(0, 2); return { ic: '🧱', p: [m.pmT && m.pmN ? `경감 ${m.pmN}/${m.pmT}` : '', m.role === 'H' && m.rz ? `부활 ${m.rz}` : '', m.role === 'T' && m.tb ? `탱버 ${m.tbOk}/${m.tb}` : '', m.role !== 'D' && m.ext ? `외생기 ${m.ext}` : ''].filter(Boolean).slice(0, 2).join(' · ') || '파티 받쳐 줌', t: L.length ? L.join(' · ') : '파티를 뒤에서 받쳐 줌' }; },
+      team: m => { const L = [m.tmC ? `쓸 수 있던 팀 경감 ${m.tmC}번 중 ${m.tmU}번 사용${m.tmSk[0] ? `(「${m.tmSk[0]}」${m.tmSk[1] ? `·「${m.tmSk[1]}」` : ''})` : ''}` : '', m.pmT && m.pmN ? `전체 공격 ${m.pmT}번 중 ${m.pmN}번 파티 경감${m.pmSk && m.pmSk[0] ? `(「${m.pmSk[0]}」${m.pmSk[1] ? `·「${m.pmSk[1]}」` : ''})` : ''}` : '', m.role === 'H' && m.rz ? `쓰러진 사람 ${m.rz}번 일으킴` : '', m.role === 'T' && m.tb ? `탱버 ${m.tb}번 중 ${m.tbOk}번 생존기 켜고 받음` : '', m.role !== 'D' && m.tbAll && m.extTb ? `탱버 ${m.tbAll}번 중 ${m.extTb}번 미리 외생기${m.extSk[0] ? `(「${m.extSk[0]}」)` : ''}` : '', m.role !== 'D' && m.ext ? `외생기 ${m.ext}번 · 1분당 ${m.extPM.toFixed(1)}번` : ''].filter(Boolean).slice(0, 2); return { ic: '🧱', p: [m.pmT && m.pmN ? `경감 ${m.pmN}/${m.pmT}` : '', m.role === 'H' && m.rz ? `부활 ${m.rz}` : '', m.role === 'T' && m.tb ? `탱버 ${m.tbOk}/${m.tb}` : '', m.role !== 'D' && m.ext ? `외생기 ${m.ext}` : ''].filter(Boolean).slice(0, 2).join(' · ') || '파티 받쳐 줌', t: L.length ? L.join(' · ') : '파티를 뒤에서 받쳐 줌' }; },
       grow: m => { const b = m.bestR || {}; return { ic: '🚀', p: `${m.g3[0]} → ${m.g3[1]}점`, pn: '뒤로 갈수록 좋아짐', t: `릴 앞쪽 평균 ${m.g3[0]}점 → 뒤쪽 ${m.g3[1]}점 (${m.grow >= 0 ? '+' : ''}${m.grow}점)${b.n ? ` · 최고는 ${b.n}트 ${b.score}점` : ''}`, ns: '릴 뒤로 갈수록 눈에 띄게 좋아짐' }; } };
-    const why = m => { const L = Object.entries(m.dim).sort((a, b) => b[1] - a[1]).filter(x => x[1] >= .5).slice(0, 2).map(x => TX[x[0]](m));
+    const why = m => { const L = Object.entries(m.dim).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]).filter(x => x[1] >= .5).slice(0, 2).map(x => TX[x[0]](m));
       // 구체적인 장면 한 줄 더 (기술 이름 · 횟수)
       const c = (m.C || []).find(c => c.cat === 12 || c.cat === 14 || c.cat === 13); if (c) { const t = c.t.replace(/<[^>]+>/g, ''), q = (t.match(/「[^」]+」/) || [''])[0]; L.push({ ic: c.ic, t, ns: c.ns ? c.ns.replace(/<[^>]+>/g, '') : null, p: q ? (c.cat === 12 ? `${q} 무피격` : c.cat === 14 ? `${q} 안 쓰러짐` : null) : null }); }
       return L; };
@@ -484,6 +490,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     mem.forEach(m => { const r = m.rows; m.tr = r.length; m.avg = av(r.map(x => x.score)); m.first = r[0].score; m.last = r[r.length - 1].score; m.bestR = r.slice().sort((a, b) => b.score - a.score)[0];
       m.dead = r.reduce((a, x) => a + x.deaths, 0); m.alive = r.filter(x => !x.deaths).length; m.mpt = av(r.map(x => x.mist)); m.up = av(r.filter(x => x.up != null).map(x => x.up));
       m.rz = r.reduce((a, x) => a + (x.rz || 0), 0);
+      m.tmU = r.reduce((a, x) => a + (x.tmU || 0), 0); m.tmC = r.reduce((a, x) => a + (x.tmC || 0), 0); { const sk = {}; r.forEach(x => (x.tmSk || []).forEach(k => { sk[k] = (sk[k] || 0) + 1; })); m.tmSk = Object.entries(sk).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 2); }
       m.ext = r.reduce((a, x) => a + (x.ext || 0), 0); m.tbAll = r.reduce((a, x) => a + (x.tbAll || 0), 0); m.extTb = r.reduce((a, x) => a + (x.extTb || 0), 0);
       { const sk = {}; r.forEach(x => (x.extSk || []).forEach(k => { sk[k] = (sk[k] || 0) + 1; })); m.extSk = Object.entries(sk).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 2); }
       m.syn = r.reduce((a, x) => a + (x.syn || 0), 0); m.synOk = r.reduce((a, x) => a + (x.synOk || 0), 0); m.synLead = r.reduce((a, x) => a + (x.synLead || 0), 0); // 창을 연 사람은 「맞춤」이 아니라 「열어 줌」
@@ -743,18 +750,18 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     if (k === 'gim') return m.mist === 0 ? '피격 0번' : `1분당 ${m.mpm.toFixed(2)}번`;
     if (k === 'live') return `먼저 쓰러짐 ${m.ownD}/${m.tr}`;
     if (k === 'hand') return m.up != null ? `GCD ${(m.up * 100).toFixed(1)}%` : '—';
-    if (k === 'team') { const L = [m.pmT && m.pmN ? `경감 ${m.pmN}/${m.pmT}` : '', m.role === 'H' && m.rz ? `부활 ${m.rz}` : '', m.role === 'T' && m.tb ? `탱버 ${m.tbOk}/${m.tb}` : '', m.role !== 'D' && m.ext ? `외생기 ${m.ext}${m.tbAll ? ` (탱버 전 ${m.extTb}/${m.tbAll})` : ''}` : ''].filter(Boolean); return L.join(' · ') || '—'; }
+    if (k === 'team') { const L = [m.tmC ? `팀 경감 ${m.tmU}/${m.tmC}` : '', m.role === 'H' && m.rz ? `부활 ${m.rz}` : '', m.role === 'T' && m.tb ? `탱버 ${m.tbOk}/${m.tb}` : '', m.role !== 'D' && m.ext ? `외생기 ${m.ext}${m.tbAll ? ` (탱버 전 ${m.extTb}/${m.tbAll})` : ''}` : ''].filter(Boolean); return L.join(' · ') || '—'; }
     if (k === 'grow') return seeSc(m.name) ? `${m.g3[0]} → ${m.g3[1]}점` : (m.grow > 0 ? '뒤로 갈수록 좋아짐' : '꾸준함');
     return '';
   }
   const dimRk = (m, k) => { const r = m.rk && m.rk[k]; if (!r) return '';
     if (r[2] && r[1] < 3) { const v = m.dim[k]; return r[1] < 2 ? `${RN[m.role]} 혼자` : v >= .58 ? `${RN[m.role]} 평균보다 높음` : v <= .42 ? `${RN[m.role]} 평균보다 낮음` : `${RN[m.role]} 평균과 비슷`; }
     return (r[2] ? RN[m.role] + ' ' : '') + `${r[1]}명 중 ${r[0]}등`; };
-  const dimNA = (m, k) => k === 'team' && m.role === 'D' && !m.teamV;
-  const dimBars = m => `<div class="mvb">${DIMS.map(([k, ic, nm]) => dimNA(m, k) ? `<div class="mbr na"><span class="nw">${ic} ${nm}</span><u><i style="--w:0%"></i></u><em class="nw">딜러는 안 봐요</em></div>` : `<div class="mbr${m.dim[k] >= .75 ? ' hi' : ''}"><span class="nw">${ic} ${nm}</span><u><i style="--w:${Math.round(Math.max(.04, m.dim[k]) * 100)}%"></i></u><em class="nw">${esc(dimVal(m, k))}</em></div>`).join('')}</div>`;
+  const dimNA = (m, k) => m.dim[k] == null;
+  const dimBars = m => `<div class="mvb">${DIMS.map(([k, ic, nm]) => dimNA(m, k) ? `<div class="mbr na"><span class="nw">${ic} ${nm}</span><u><i style="--w:0%"></i></u><em class="nw">쓸 팀 경감기 없음</em></div>` : `<div class="mbr${m.dim[k] >= .75 ? ' hi' : ''}"><span class="nw">${ic} ${nm}</span><u><i style="--w:${Math.round(Math.max(.04, m.dim[k]) * 100)}%"></i></u><em class="nw">${esc(dimVal(m, k))}</em></div>`).join('')}</div>`;
   // 사람별 칭찬 상세: MVP 근거 + 칭찬스티커 문장
   const mvPraise = (m, o, zone) => { const seen = new Set(), key = t => { const x = String(t).replace(/<[^>]+>/g, ''), q = x.match(/「[^」]+」/); return q ? q[0] : x.replace(/[^가-힣0-9]/g, '').slice(0, 8); };
-    const L = []; o.why.forEach(w => { const t = mvTx(m, w), k = key(t); if (seen.has(k)) return; seen.add(k); L.push({ ic: w.ic, h: esc(t) }); });
+    const L = []; o.why.forEach(w => { const t = mvTx(m, w), k = key(t); if (seen.has(k)) return; seen.add(k); L.push({ ic: w.ic, h: tipAll(hi(t), zone, m) }); });
     praiseOf(m).slice(0, 5).forEach(c => { const k = key(c.t); if (seen.has(k) || /끝까지/.test(c.t) && L.some(x => /끝까지/.test(x.h)) || /피해야 할 기믹/.test(c.t) && L.some(x => /피해야 할 기믹/.test(x.h))) return; seen.add(k); L.push({ ic: c.ic, h: tipAll(hi(c.t), zone, m) }); });
     return L.slice(0, 4); };
   function podium(L, api, ppt, show, nk) { // show: 공개된 상(없으면 전부) · nk: 방금 공개된 상(그 자리만 튀어 오름)
@@ -762,25 +769,25 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     const sh = t => String(t).replace(/\s*\(살아 있던 시간 기준\)/, '');
     const pt = (m, w) => w.p ? (seeSc(m.name) || !w.pn ? w.p : w.pn) : sh(mvTx(m, w));
     const pod = k => { const o = by(k); if (!o) return `<div class="pdp pd-${k} pd-empty"></div>`; const M = MEDAL[k], m = o.m;
-      if (!on(k)) return `<div class="pdp pd-${k} pd-hid" style="--c1:${M[2]};--c2:${M[3]}"><div class="pdw"><div class="pdc"><span>？</span></div><b class="nw">${M[1]}</b></div><div class="pdb"><div class="pdn">${k === 'w' ? '🌿' : k === 'g' ? 1 : k === 's' ? 2 : 3}</div></div></div>`;
-      return `<div class="pdp pd-${k}${nk === k ? ' pd-new' : ''}" style="--c1:${M[2]};--c2:${M[3]}"><div class="pdw"><div class="pdc"><span>${M[0]}</span></div>${api.jobTag(m.jc)}<b class="nw">${esc(m.name)}</b></div>
-        <div class="pdb"><div class="pdn">${k === 'w' ? '🌿' : k === 'g' ? 1 : k === 's' ? 2 : 3}</div><div class="pdr">${o.why.slice(0, k === 'w' ? 2 : ppt ? 3 : 2).map(w => `<div class="nw"><i>${w.ic}</i>${esc(pt(m, w))}</div>`).join('')}</div></div></div>`; };
+      if (!on(k)) return `<div class="pdp pd-${k} pd-hid" style="--c1:${M[2]};--c2:${M[3]}"><div class="pdw"><div class="pdc"><span>？</span></div><b class="nw">${M[1]}</b></div><div class="pdb"></div></div>`;
+      return `<div class="pdp pd-${k}${nk === k ? ' pd-new' : ''}" style="--c1:${M[2]};--c2:${M[3]}"><div class="pdw"><div class="pdc"><span>${M[0]}</span></div><b class="nw">${(api.jobIc ? api.jobIc(m.jc).replace('class="jic"', 'class="fbj"') : api.jobTag(m.jc))}${esc(m.name)}</b></div>
+        <div class="pdb"><div class="pdr">${o.why.slice(0, k === 'w' ? 2 : ppt ? 3 : 2).map(w => `<div class="nw"><i>${w.ic}</i>${esc(pt(m, w))}</div>`).join('')}</div></div></div>`; };
     const hw = !!by('w');
     return `<div class="pdm${ppt ? ' pp' : ''}${hw ? ' hw' : ''}${show ? (show.size ? ' step' : ' first') : ''}"><i class="pds a"></i><i class="pds b"></i><i class="pds c"></i><div class="pdr3">${pod('s')}${pod('g')}${pod('b')}</div>
       ${hw ? `<div class="pdsx"><div class="pdsh nw">✨ 특별 부문</div>${pod('w')}</div>` : ''}</div>`;
   }
   function mvDetail(o, api, zone) { const M = MEDAL[o.k], m = o.m;
-    return `<div class="mvd" style="--c1:${M[2]};--c2:${M[3]}"><div class="mvdh"><div class="pdc sm"><span>${M[0]}</span></div><div><div class="mvdk">${M[1]}</div><h4>${api.jobTag(m.jc)}<span class="nw">${esc(m.name)}</span></h4></div></div>
+    return `<div class="mvd" style="--c1:${M[2]};--c2:${M[3]}"><div class="mvdh"><div class="pdc sm"><span>${M[0]}</span></div><div><div class="mvdk">${M[1]}</div><h4><span class="nw">${(api.jobIc ? api.jobIc(m.jc).replace('class="jic"', 'class="fbj"') : api.jobTag(m.jc))}${esc(m.name)}</span></h4></div></div>
       ${dimBars(m)}<div class="mvdl"><b>이래서 받았어요</b><ul>${mvPraise(m, o, zone).map(x => `<li><i>${x.ic}</i><span>${x.h}</span></li>`).join('')}</ul></div></div>`; }
   function medalsH(A, api, zone) {
     const L = A.medal || []; if (!L.length) return '';
-    return `<section><h3>🏅 오늘의 MVP <small>기믹 30 · 생존 25 · GCD 20 · 팀 기여 15 · 성장 10</small></h3>${podium(L, api)}
+    return `<section><h3>🏅 오늘의 MVP <small>기믹 30 · 생존 25 · GCD 20 · 팀 기여 15 · 성장 10 · 🌿 감초상: 벽 기믹 35 · 끝까지 버팀 25 · 위기 구조 20 · 진도 판 15 · 기본기 5</small></h3>${podium(L, api)}
       <div class="mvds">${['g', 's', 'b', 'w'].map(k => L.find(o => o.k === k)).filter(Boolean).map(o => mvDetail(o, api, zone)).join('')}</div></section>`;
   }
   function stickers(A, api, zone) {
     if (!A.mem.length) return '<p class="empty">함께한 멤버 기록이 부족해요.</p>';
     return `<div class="stk">${A.mem.map(m => { const st = m.stamp, PR = praiseOf(m), p0 = PR[0];
-      return `<div class="stc" style="--c1:${st[2]};--c2:${st[3]}"><div class="sth"><div class="stn"><h4>${api.jobTag(m.jc)}${esc(m.name)}</h4><div class="meta">${memMeta(m)}</div></div><div class="st"><div><span>${st[1]}</span>${st[0]}</div></div></div>
+      return `<div class="stc" style="--c1:${st[2]};--c2:${st[3]}"><div class="sth"><div class="stn"><h4><span class="nw">${(api.jobIc ? api.jobIc(m.jc).replace('class="jic"', 'class="fbj"') : api.jobTag(m.jc))}${esc(m.name)}</span></h4><div class="meta">${memMeta(m)}</div></div><div class="st"><div><span>${st[1]}</span>${st[0]}</div></div></div>
         <div class="stb">${awH(A, m.name)}${p0 ? `<p class="hl"><i>${p0.ic}</i><span>${tipAll(hd(p0.t), zone, m)}</span></p>` : ''}
         <ul>${PR.slice(1).map(c => `<li><i>${c.ic}</i><span>${tipAll(hi(c.t), zone, m)}</span></li>`).join('')}</ul></div></div>`; }).join('')}</div>`;
   }
@@ -951,11 +958,11 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     out.push(`<i class="fx-curt" hidden></i><div class="kk" style="margin-top:auto">PART 1</div><h1 style="margin-bottom:auto">🌟 칭찬스티커 · 🏅 MVP 시상<div class="sub">모두의 칭찬스티커를 한 장에 보고, 오늘의 MVP를 뽑아요</div></h1>`);
     // 칭찬스티커: 한 장에 모두 (사람마다 도장 + 제일 빛난 한 줄)
     out.push(`<div class="kk">칭찬스티커 · ${A.mem.length}명</div><h2>🌟 오늘의 칭찬스티커</h2><div class="stb2">${A.mem.map(m => { const st = m.stamp, p0 = praiseOf(m)[0];
-      return `<div class="sbc" style="--c1:${st[2]};--c2:${st[3]}"><div class="sbs"><span>${st[1]}</span><em class="nw">${esc(st[0])}</em></div><div class="sbd"><div class="sbn">${api.jobTag ? api.jobTag(m.jc) : ''}<b class="nw">${esc(m.name)}</b></div>${p0 ? `<p>${tipAll(hi(p0.t), api.zoneOf(S), m)}</p>` : ''}</div></div>`; }).join('')}</div>`);
+      return `<div class="sbc" style="--c1:${st[2]};--c2:${st[3]}"><div class="sbs"><span>${st[1]}</span><em class="nw">${esc(st[0])}</em></div><div class="sbd"><div class="sbn"><b class="nw">${(api.jobIc ? api.jobIc(m.jc).replace('class="jic"', 'class="fbj"') : api.jobTag(m.jc))}${esc(m.name)}</b></div>${p0 ? `<p>${tipAll(hi(p0.t), api.zoneOf(S), m)}</p>` : ''}</div></div>`; }).join('')}</div>`);
     // MVP 시상: 빈 시상대 → (드럼롤 · 이름 공개 → 해설 → 그 자리가 채워진 시상대) × 감초상 → 동 → 은 → 금
     const ML = A.medal || [];
     if (ML.length) {
-      out.push(`<div class="kk">🏆 MVP 시상대</div><h2 style="margin-bottom:0">오늘의 시상대<div class="sub">기믹 30 · 생존 25 · GCD 20 · 팀 기여 15 · 성장 10</div></h2>${podium(ML, api, 1, new Set())}`);
+      out.push(`<div class="kk">🏆 MVP 시상대</div><h2 style="margin-bottom:0">오늘의 시상대<div class="sub">기믹 30 · 생존 25 · GCD 20 · 팀 기여 15 · 성장 10<br>🌿 감초상 · 벽 기믹 35 · 끝까지 버팀 25 · 위기 구조 20 · 진도 판 15 · 기본기 5</div></h2>${podium(ML, api, 1, new Set())}`);
       const shown = new Set();
       ['w', 'b', 's', 'g'].map(k => ML.find(o => o.k === k)).filter(Boolean).forEach(o => { const M = MEDAL[o.k], m = o.m;
         out.push(`<i class="fx-curt" hidden></i><div class="kk">🏅 MVP 시상 · ${M[1]}</div><div class="rvl" style="--c1:${M[2]};--c2:${M[3]}"><div class="rvm"><span>${M[0]}</span></div><div class="rvt">${o.k === 'w' ? '✨ 특별 부문 · 감초상' : `오늘의 ${M[1]}`}</div><div class="rvd">두구두구두구…</div><div class="nmw"><span class="job jbh" data-j="${esc(m.job)}" data-bg="${api.ROLE_C[m.role] || '#888'}">？</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></div></div>`);

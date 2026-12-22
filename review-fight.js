@@ -1606,6 +1606,16 @@
       // 외생기: 남에게 걸어 준 단일 경감·보호막 (같은 기술이 1초 안에 3명 이상에게 걸리면 파티 경감이라 뺌)
       const ALL = [...AU.values()].flat(), isExt = a => (a.k === 'm' || a.k === 's') && a.src != null && a.src !== a.tid && pids.has(a.src) && ALL.filter(b => b.g === a.g && b.src === a.src && Math.abs(b.s - a.s) <= 1000).length < 3;
       const EXT = new Map(); ALL.forEach(a => { if (isExt(a)) { const q = EXT.get(a.src) || EXT.set(a.src, { n: 0, sk: {} }).get(a.src); q.n++; q.sk[a.n] = (q.sk[a.n] || 0) + 1; } });
+      // 팀 기여: 직업마다 이 레벨에서 쓸 수 있던 팀 경감기를 쓸 수 있던 횟수 중 몇 번 썼나 (+ 기록에서 남에게 걸린 게 보인 기술)
+      const TMU = new Map(); try {
+        const rp = S.opt.replay || {}, n2a = rp._num2act || {}, raw = id => (rp.players || []).find(q => String(q.id) === String(n2a[id] != null ? n2a[id] : id)), RC = window.JAM_RECAST || {}, LVc = lvOf(S) || 100;
+        const seen = new Map(); ALL.forEach(a => { if ((a.k === 'm' || a.k === 's') && a.src != null && a.src !== a.tid && pids.has(a.src)) { const L = seen.get(a.src) || seen.set(a.src, new Set()).get(a.src); L.add(a.n); } });
+        S.players.forEach(p => { const q = raw(p.id); if (!q) return; const r = roleOf(p.job), base = [...(TEAM_MIT[p.job] || []), ...(r === 'T' ? TEAM_ROLE.T : MELEE.test(p.job) ? TEAM_ROLE.M : CASTER.test(p.job) ? TEAM_ROLE.C : [])].filter(x => x[2] <= LVc);
+          const ids = new Map(base.map(x => [+x[0], x[1]])), C = (q.casts || []).filter(c => c[3] !== 'b'), mine = seen.get(p.id) || new Set();
+          C.forEach(c => { if (!ids.has(+c[1]) && mine.has(c[2]) && RC[c[1]]) ids.set(+c[1], RC[c[1]][0]); });
+          if (!ids.size) return; const d0 = S.deaths.filter(d => d.id === p.id).map(d => d.t)[0], end = Math.max(1, d0 != null ? d0 : S.dur);
+          let use = 0, can = 0; const sk = {}; ids.forEach((rc, id) => { const n = C.filter(c => +c[1] === id && c[0] <= end); const poss = 1 + Math.floor(end / 1000 / rc); use += Math.min(n.length, poss); can += poss; if (n.length) sk[n[0][2]] = n.length; });
+          TMU.set(p.id, { use, can, sk: Object.entries(sk).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 2) }); }); } catch (e) { console.warn('[digest] team mit', e && e.message); }
       const enemyOn = t => EN.filter(a => a.b.some(x => t >= x[0] - 250 && t <= x[1] + 250)).map(a => a.n);
       // 같은 공격 묶음: 이름이 같고 1.2초 안
       const CL = []; H.forEach(h => { const n = abName(S, h.g); let c = CL.length ? CL.slice(-6).reverse().find(x => x.n === n && h.t - x.t <= 1200) : null; if (!c) { c = { t: h.t, n, g: h.g, tg: new Set(), tot: 0, max: 0, ev: [] }; CL.push(c); } c.tg.add(h.tid); c.tot += h.amt; c.max = Math.max(c.max, h.amt); c.ev.push(h); });
@@ -1755,7 +1765,7 @@
         return { tankMit, ext, shield: raid ? shielded / tg.length : null, t: c.t, n: c.n, g: c.g, raid, hit: tg.length, tot: c.tot, avg: c.tot / tg.length, party, by: [...byM.values()], en, dead, note: notes.get(normN(c.n)) || null, who: raid ? '' : tg.map(nm).join(', ') };
       });
       const mitN = new Map(); AU.forEach(L => L.forEach(a => { if ((a.k === 'm' || a.k === 's') && !mitN.has(a.n)) mitN.set(a.n, { k: a.k, d: [] }); if (mitN.has(a.n) && mitN.get(a.n).d.length < 40) mitN.get(a.n).d.push(a.e - a.s); })); EN.forEach(a => { if (!mitN.has(a.n)) mitN.set(a.n, { k: 'e', d: a.b.map(x => x[1] - x[0]) }); });
-      S.dc = { D, wipe, big, CL, mitN, AU, EXT: [...EXT].map(([id, q]) => ({ name: nm(id), n: q.n, sk: Object.entries(q.sk).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 2) })), HJ: HJ ? HJ.info : null, spl: SPL.map(q => Object.assign({}, q, { carN: q.car.map(nm), exN: q.ex.map(nm), deadN: q.dead.map(nm) })) };
+      S.dc = { D, wipe, big, CL, mitN, AU, TMU: [...TMU].map(([id, q]) => ({ name: nm(id), ...q })), EXT: [...EXT].map(([id, q]) => ({ name: nm(id), n: q.n, sk: Object.entries(q.sk).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 2) })), HJ: HJ ? HJ.info : null, spl: SPL.map(q => Object.assign({}, q, { carN: q.car.map(nm), exN: q.ex.map(nm), deadN: q.dead.map(nm) })) };
     } catch (e) { S.dc = { err: e.message }; }
     S.dcBusy = 0;
   }
@@ -1772,6 +1782,10 @@
     Scholar: [[16537, 60], [16538, 120], [16542, 60], [16543, 60], [16545, 120], [25867, 60], [25868, 120]],
     Astrologian: [[3614, 40], [16553, 60], [16556, 30], [16557, 60], [7439, 60], [25873, 60], [25874, 180], [3613, 60], [16559, 120]],
     Sage: [[24288, 60], [24302, 60], [24305, 120], [24311, 120], [24310, 120], [24309, 90], [24300, 90], [24317, 60]] };
+  // 팀 기여 절대평가: 직업마다 쓸 수 있는 팀 경감기 [기술 번호, 쿨타임 초, 배우는 레벨] (한섭 게임 데이터 Action·Status 에서 고름) + 역할 공용
+  const TEAM_MIT = {"Machinist":[[2887,120,62],[16889,120,56]],"Paladin":[[3540,90,56]],"Astrologian":[[3613,60,58],[16556,30,74],[25873,60,86]],"Warrior":[[7388,90,68],[16464,25,76],[25752,30,86]],"Bard":[[7405,120,62]],"WhiteMage":[[7432,30,66],[7433,60,70],[25861,60,86]],"Dancer":[[16012,120,56]],"Gunbreaker":[[16160,90,64],[16161,25,68],[25758,25,82]],"DarkKnight":[[16471,90,66],[25754,60,82]],"Sage":[[24298,30,50],[24303,45,62],[24305,120,70],[24310,120,76],[24311,120,80]],"Monk":[[25762,30,35]],"RedMage":[[25857,120,86]],"Scholar":[[25867,60,86]]};
+  const TEAM_ROLE = { T: [[7535, 60, 22]], M: [[7549, 90, 22]], C: [[7560, 90, 8]] }; // 앙갚음 · 견제 · 정신 교란
+  const MELEE = /Monk|Dragoon|Ninja|Samurai|Reaper|Viper/, CASTER = /BlackMage|Summoner|RedMage|Pictomancer/;
   const HOG_UP = { 24288: 24302 }; // 퓌시스 → 퓌시스 II
   // 아직 아무도 안 써서 로그에 이름이 없는 기술용 (로그 이름이 있으면 그것 먼저)
   const HOG_KO = { 140: '거룩한 축복', 3570: '신의 이름', 3571: '심판', 7432: '신성한 축복', 7433: '대사면', 3569: '성소', 16536: '절제', 25861: '물의 장막', 25862: '예배종', 166: '에테르 순환', 16537: '빛의 속삭임', 16538: '요정의 광휘',
@@ -2227,7 +2241,7 @@
         const tb = dc ? dc.big.filter(b => b.tankMit && b.tankMit.some(x => x.who === p.name)) : [], tbOk = tb.filter(b => b.tankMit.some(x => x.who === p.name && x.on.length)).length;
         let tu = null; try { if (window.JamTutor && window.JamTutor.brief && dc) { S.target = p.id; S.P = P; S.A = A; S.SC = sc; tu = window.JamTutor.brief(S, tuApi); } } catch (e) { console.warn('[digest] tutor', p.name, e && e.message); }
         players.push({ tu, name: p.name, job: jobKo(p.job), jc: p.job, role: roleOf(p.job), score: sc.total, grade: sc.grade, parts: (sc.parts || []).map(x => ({ k: x.k, v: x.v })), up: A.abc.up, deaths: A.deaths.length, tail: A.tail.length,
-          ex: sc.ex, mc: sc.mc, mist: A.mist, mistS: A.mc ? A.mc.ns : null, dps: d ? d.total / (S.dur / 1000) : null, mv, syn: mine.length, synOk: mine.filter(v => v <= 4000).length, synLead: mine.filter(v => v === 0).length, synMiss: miss, tb: tb.length, ...(() => { const B2 = dc ? dc.big.filter(b => !b.raid && b.ext) : [], E2 = dc && dc.EXT ? dc.EXT.find(x => x.name === p.name) : null; return { tbAll: B2.length, extTb: B2.filter(b => b.ext.includes(p.name)).length, ext: E2 ? E2.n : 0, extSk: E2 ? E2.sk : [] }; })(), tbOk, rz: (() => { const rp = o.replay && (o.replay.players || []).find(q => String(q.id) === String(PK(p.id))); return rp ? (rp.casts || []).filter(c => /^(레이즈|부활|소생술|버레이즈|어센드|에게이로|raise|resurrection|ascend|egeiro|verraise)$/i.test(String(c[2] || '').trim())).length : 0; })() });
+          ex: sc.ex, mc: sc.mc, mist: A.mist, mistS: A.mc ? A.mc.ns : null, dps: d ? d.total / (S.dur / 1000) : null, mv, syn: mine.length, synOk: mine.filter(v => v <= 4000).length, synLead: mine.filter(v => v === 0).length, synMiss: miss, tb: tb.length, ...(() => { const B2 = dc ? dc.big.filter(b => !b.raid && b.ext) : [], E2 = dc && dc.EXT ? dc.EXT.find(x => x.name === p.name) : null; const T2 = dc && dc.TMU ? dc.TMU.find(x => x.name === p.name) : null; return { tmU: T2 ? T2.use : 0, tmC: T2 ? T2.can : 0, tmSk: T2 ? T2.sk : [], tbAll: B2.length, extTb: B2.filter(b => b.ext.includes(p.name)).length, ext: E2 ? E2.n : 0, extSk: E2 ? E2.sk : [] }; })(), tbOk, rz: (() => { const rp = o.replay && (o.replay.players || []).find(q => String(q.id) === String(PK(p.id))); return rp ? (rp.casts || []).filter(c => /^(레이즈|부활|소생술|버레이즈|어센드|에게이로|raise|resurrection|ascend|egeiro|verraise)$/i.test(String(c[2] || '').trim())).length : 0; })() });
       } catch (e) {}
     }
     // ACT 기록은 효과를 누가 걸었는지 없음 → 효과가 시작된 때 같은 이름의 기술을 쓴 사람을 시전자로 봄
@@ -2251,7 +2265,7 @@
   }
   // 파티 피드백 화면에 넘겨 주는 도구들
   const tuApi = { mechEvents, deathSplit, esc, mmss, num, pct, jobTag, roleOf, jobKo, ROLE_C, JO, zoneOf: S => zoneOf(S), nl: (S, n) => nl(S, n), render: S => render(S), swap: S => swap(S), abName: (S, g) => abName(S, g), icon: (S, g) => icon(S, g), loadDC: S => loadDC(S), tname, tjob, lvOf: S => lvOf(S), bursts: S => bursts(S), CAT, FORCED, VULN, BURST, HEALER, RBUF, gdSet: S => gdSet(S) };
-  const fbApi = { mechEvents, deathSplit, esc, mmss, num, pct, jobTag, roleOf, jobKo, ROLE_C, digest, zoneOf: S => zoneOf(S), nl: (S, n) => nl(S, n), render: S => render(S), swap: S => swap(S), JO };
+  const fbApi = { mechEvents, deathSplit, esc, mmss, num, pct, jobTag, jobIc, roleOf, jobKo, ROLE_C, digest, zoneOf: S => zoneOf(S), nl: (S, n) => nl(S, n), render: S => render(S), swap: S => swap(S), JO };
   async function analyzeOnly(opt) {
     const S = { opt, code: opt.code, fid: opt.fid, pc: new Map(), diag: {} };
     await loadBase(S); await loadTime(S, false);
