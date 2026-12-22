@@ -170,10 +170,13 @@
       return out.sort((a, b) => a.timestamp - b.timestamp);
     }
     // 걸린 효과 구간 → 얻음·잃음 이벤트 (경감·보호막·실수 디버프)
+    // 기록에는 버프를 누가 걸었는지가 없어서: 버프가 붙기 직전(1.5초 안)에 같은 이름의 기술을 쓴 사람이 한 명뿐이면 그 사람으로 봄 (외생기 집계용)
+    let CB = null; const castBy = () => { if (CB) return CB; CB = new Map(); PL.forEach(q => (q.casts || []).forEach(c => { if (c[3] === 'b') return; const L = CB.get(c[2]) || CB.set(c[2], []).get(c[2]); L.push([c[0], q.id]); })); return CB; };
+    const srcOf = (n, t) => { const L = castBy().get(n); if (!L) return undefined; const W = [...new Set(L.filter(x => x[0] >= t - 1500 && x[0] <= t + 300).map(x => x[1]))]; return W.length === 1 ? pid.get(W[0]) : undefined; };
     function auraEvents(debuff) {
       const out = [];
       PL.forEach(p => ((debuff ? p.dbf : p.buffs) || []).forEach(a => (a.b || []).forEach(r => {
-        out.push({ type: debuff ? 'applydebuff' : 'applybuff', timestamp: r[0], targetID: pid.get(p.id), abilityGameID: 1000000 + (a.id || 0), name: a.n });
+        out.push({ type: debuff ? 'applydebuff' : 'applybuff', timestamp: r[0], targetID: pid.get(p.id), abilityGameID: 1000000 + (a.id || 0), name: a.n, sourceID: debuff ? undefined : srcOf(a.n, r[0]) });
         out.push({ type: debuff ? 'removedebuff' : 'removebuff', timestamp: r[1], targetID: pid.get(p.id), abilityGameID: 1000000 + (a.id || 0), name: a.n });
       })));
       return out.sort((a, b) => a.timestamp - b.timestamp);
