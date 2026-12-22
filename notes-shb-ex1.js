@@ -46,6 +46,26 @@
   const SPREAD8 = Object.fromEntries(R8.map((r, i) => [r, P(i * 45, 64)]));
   const CORNER8 = { T1: [0, -86], T2: [0, 86], H1: [-84, -60], H2: [84, 60], D1: [86, 0], D2: [-86, 0], D3: [60, -84], D4: [-60, 84] };
 
+  // 경기장 밖으로 넘치는 장판 자르기: 부채꼴 · 띠 · 도넛은 clip:1 · 크게 넘치는 원은 안쪽 0.5 도넛(clip:1)으로 바꿔 가장자리에서 자름
+  //   (사람을 따라다니는 원은 그 장면의 사람 자리에서 잘라 냄 · 도는 띠 · 움직이는 원 · 겨누는 띠는 그대로)
+  const CUT = (PH, rect) => {
+    const pt = v => !v ? null : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? pt(v[v.length - 1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
+    const over = (p, r) => rect ? Math.max(Math.abs(p[0]) + r - rect[0], Math.abs(p[1]) + r - rect[1]) : Math.hypot(p[0], p[1]) + r - 100;
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [];
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
+      (c.seq || []).forEach((f, j) => { Object.entries(f.mv || {}).forEach(([r, v]) => { const q = v !== 'home' && pt(v); if (q) cur[r] = q; });
+        [].concat(f.kb || []).forEach(K => { if (!K || !Array.isArray(K.from)) return; const s = K.from, dd = K.d != null ? +K.d : 20;
+          (K.who ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q) return; const L = Math.hypot(q[0] - s[0], q[1] - s[1]) || 1, n = [q[0] + (q[0] - s[0]) / L * dd, q[1] + (q[1] - s[1]) / L * dd], m = Math.hypot(n[0], n[1]);
+            cur[r] = !rect && m > 95 ? [n[0] * 95 / m, n[1] * 95 / m] : n; }); });
+        AT[j + 1] = Object.assign({}, cur); });
+      d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on];
+        if (o.z === 'cone' || o.z === 'band') { if (!o.on) o.clip = 1; return; }
+        if (o.z === 'donut') { if (o.on && !who) return; if (who) o.xy = who; o.clip = 1; return; }
+        if (o.z !== 'c') return; const p = who || o.xy || (o.at ? P(o.at[0], o.at[1]) : null); if (!p || over(p, o.r) <= 3) return;
+        const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.at; d[i] = n; }); }));
+    return PH; };
+
   H.add({
     key: 'titx', raid: '티타니아', en: ['the dancing plague (extreme)'], names: ['극 티타니아', '극 티타니아 토벌전'], lv: 80,
     BC: { [TI]: TC, [MUS]: '#c0a040', [PUCK]: '#7fb0e0', [PEA]: '#80c080', [WOOD]: '#5a8a3a' },
@@ -53,7 +73,7 @@
       lines: ['**환상의 룬** = 날개 펼침이면 원(멀리) · 지팡이가 돌면 도넛(발밑)', '**물의 룬** = 탑 8개 다 밟기 → **불꽃 망치** = 웅덩이에서 힐러 쉐어', '**나무딸기 사슬** = 지원 · 딜러가 반대로 달려 끊기 · **번개의 룬** = 줄을 돌려 받기', '쫄: **겨자씨 → 요정의 권속 → 콩나무** · 셋을 떨어뜨림 · !!게이지 다 차면 전멸!!'],
       wipe: '쫄 페이즈 게이지 · 마지막 빛나는 안식(전멸기)', text: '1페이즈: 빛나는 안식(전체) · 환상의 룬(원/도넛) · 물의 룬(탑 8개) · 불의 룬(불꽃 망치 = 힐러 쉐어 둘) · 마법의 룬(부채꼴 탱버) · 나무딸기 사슬(가시덩굴 끊기) · 한여름 밤의 꿈(숲 · 난간 사라짐). 2페이즈: 번개의 룬(줄 돌리기 · 10m 원) · 요정광(탱커 쉐어 부채꼴 ×3) · 뿌리의 룬(가시 직선) · 얼음의 룬(원 9개 차례로) · 융기(산개). 3페이즈: 겨자씨 · 요정의 권속 · 콩나무 → 삼색제비꽃으로 커져서 다시. 4페이즈: 앞 기술 섞어서 → 빛나는 안식 전멸기.',
       flow: [['1페이즈', '탑 8개 · 웅덩이 쉐어', '사슬은 반대로', TC], ['2페이즈', '줄 돌리기', '얼음 = 마지막 원 → 가운데', '#7fb0e0'], ['쫄', '겨자씨 먼저', '셋을 떨어뜨림', '#c0a040'], ['4페이즈', '앞 기술 섞임', '마지막 원 · 도넛', '#e0b040']] },
-    PH: chain([
+    PH: CUT(chain([
       /* ---------------- 준비 ---------------- */
       { id: 'tna0', name: '준비 · 추천 징 · 탑 자리', color: '#b8a070',
         wake: '들어가기 전에: 물의 룬 탑 자리(시계 자리)와 가벼운 파티 둘(H1 쪽 · H2 쪽)을 정해 둠. 징 A 북 · B 동 · C 남 · D 서(예시).',
@@ -331,7 +351,7 @@
             sw: { 6: '마지막 환상의 룬 둘은 원 · 도넛 순서가 정해져 있지 않음. 티타니아 날개(원)와 지팡이(도넛)를 보고 그때그때 움직임.' },
             kp: ['얼음 · 사슬 = 2페이즈와 같이', '마지막 원 · 도넛 → 전멸기'] }
         ] }
-    ]),
+    ]), [100, 100]),
     GL: [
       ['환상의 룬', '어떻게?', '날개를 펼치면 원 = 멀리 · 지팡이가 돌면 도넛 = 발밑.'],
       ['물의 룬', '어디?', '탑 8개를 한 명씩 다 밟음(빈 탑은 쫄).'],
