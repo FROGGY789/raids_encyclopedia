@@ -803,8 +803,8 @@
     + `.wrap{position:fixed;top:60px;right:14px;z-index:69;width:320px;max-width:calc(100vw - 28px);max-height:min(70vh,560px);overflow:auto;border-radius:16px;background:#f7f6fb;color:#1c1a24;box-shadow:0 12px 40px #0003,0 0 0 1px #0000000f;font:13px/1.45 "Pretendard","Noto Sans KR",system-ui,sans-serif;transform-origin:top right;animation:pin .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes pin{from{opacity:0;transform:scale(.94) translateY(-6px)}}
 .top{border-radius:16px 16px 0 0}.x{all:unset;cursor:pointer;margin-left:6px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#77738a;font-size:13px}.x:hover{background:#0000000d}
-.go{all:unset;cursor:pointer;display:block;margin:4px 12px 12px;text-align:center;height:30px;line-height:30px;border-radius:10px;background:#efeaff;color:#6d4fd6;font-weight:800;font-size:12.5px}
-@media (prefers-color-scheme:dark){.wrap{background:#17151f;color:#eceaf3;box-shadow:0 12px 40px #0008,0 0 0 1px #ffffff14}.go{background:#2a2540;color:#c4b5fd}}
+.go{all:unset;cursor:pointer;position:sticky;bottom:0;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;box-sizing:border-box;height:38px;margin-top:6px;border-top:1px solid #0000000f;background:#f7f6fb;color:#7c6ad8;font-weight:700;font-size:12.5px;line-height:38px;white-space:nowrap;transition:background .15s,color .15s}.go svg{transition:transform .15s}.go:hover{background:#efeaff;color:#5b3fd0}.go:hover svg{transform:translateX(2px)}.go:focus-visible{outline:2px solid #7c6ad8;outline-offset:-2px}
+@media (prefers-color-scheme:dark){.wrap{background:#17151f;color:#eceaf3;box-shadow:0 12px 40px #0008,0 0 0 1px #ffffff14}.go{background:#17151f;border-top-color:#ffffff14;color:#c4b5fd}.go:hover{background:#2a2540;color:#ddd3ff}}
 @media (prefers-reduced-motion:reduce){.wrap{animation:none}}`;
   function panelOn() { return !!(PN && PN.isConnected); }
   async function panel(force) {
@@ -815,11 +815,11 @@
     if (!S) S = load();
     PN = document.createElement('div'); PN.className = 'jhw-panel';
     const sh = PN.attachShadow({ mode: 'open' });
-    sh.innerHTML = `<style>${PNCSS}</style><div class="wrap" role="dialog" aria-label="내 숙제"><div id="pb"><div class="emp">숙제 불러오는 중…</div></div><button type="button" class="go" data-go>숙제 페이지 열기</button></div>`;
+    sh.innerHTML = `<style>${PNCSS}</style><div class="wrap" role="dialog" aria-label="내 숙제"><div id="pb"><div class="emp">숙제 불러오는 중…</div></div><button type="button" class="go" data-go><span>숙제 페이지 열기</span><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
     sh.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.classList.contains('x')) { panel(false); return; }
-      if (b.dataset.go) { const c = document.querySelector('.jh-card[data-go="hw"],.jnav button[data-go="hw"]'); if (c) c.click(); return; }
+      if (b.hasAttribute('data-go')) { panel(false); if (window.JamHub && window.JamHub.go) window.JamHub.go('hw'); else { const c = document.querySelector('.jh-card[data-go="hw"],.jnav button[data-go="hw"]'); if (c) c.click(); } return; }
       pipClick(e);
     });
     document.body.appendChild(PN);
