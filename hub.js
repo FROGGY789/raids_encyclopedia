@@ -361,7 +361,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   const bellN = () => { if (window.JamGathAlarm) return window.JamGathAlarm.count(); try { const a = JSON.parse(localStorage.getItem('jamkeon.gath.alarm') || 'null'); return a && a.list ? a.list.length : 0; } catch (e) { return 0; } };
   function bellCount() { if (!bellEl) return; const n = bellN(), b = bellEl.querySelector('b'); b.textContent = n > 99 ? '99+' : n; b.hidden = !n; bellEl.setAttribute('aria-label', n ? `내 알람 ${n}개` : '내 알람'); }
   // 입구에서는 계정 버튼 왼쪽에 붙음
-  function bellPlace() { if (!bellEl) return; const me = hub && !hub.hidden ? hub.querySelector('.ja-me') : null; const r = me && me.offsetWidth ? 14 + me.offsetWidth + 8 : 14; bellEl.style.right = r + 'px'; if (pipEl) { pipEl.style.right = (r + 46) + 'px'; pipEl.hidden = xOff('hw'); } if (bpEl) bpEl.style.right = (innerWidth <= 560 ? 8 : 14) + 'px'; }
+  function bellPlace() { if (!bellEl) return; const me = hub && !hub.hidden ? hub.querySelector('.ja-me') : null; const r = me && me.offsetWidth ? 14 + me.offsetWidth + 8 : 14; bellEl.style.right = r + 'px'; if (pipEl) { pipEl.style.right = (r + 46) + 'px'; pipEl.hidden = xOff('hw'); } if (window.JamTour) window.JamTour.place(r + (pipEl && !pipEl.hidden ? 92 : 46), cur === 'hub' && hub && !hub.hidden); if (bpEl) bpEl.style.right = (innerWidth <= 560 ? 8 : 14) + 'px'; }
   function bpDraw() { const G = window.JamGathAlarm, bd = bpEl && bpEl.querySelector('.jbp-b'); if (!bd) return; if (G) G.render(bd, G.tabHtml()); }
   function bellOpen() {
     if (!bpEl) {
@@ -379,7 +379,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     if (bellEl) return;
     bellEl = document.createElement('button'); bellEl.type = 'button'; bellEl.className = 'jbell'; bellEl.setAttribute('aria-haspopup', 'dialog'); bellEl.setAttribute('aria-expanded', 'false'); bellEl.dataset.jtip = '내 알람';
     bellEl.innerHTML = BELLSVG + '<b hidden></b>';
-    bellEl.addEventListener('click', e => { e.stopPropagation(); if (bpEl && !bpEl.hidden) bellClose(); else bellOpen(); });
+    bellEl.addEventListener('click', e => { e.stopPropagation(); if (window.JamTour) window.JamTour.seen('bell'); if (bpEl && !bpEl.hidden) bellClose(); else bellOpen(); });
     document.body.appendChild(bellEl);
     // 📌 숙제 작은 창 (PiP): 알람 왼쪽 · 다른 창·게임 위에 떠 있음
     pipEl = document.createElement('button'); pipEl.type = 'button'; pipEl.className = 'jbell jpip'; pipEl.dataset.jtip = '내 숙제 켜기 · 끄기'; pipEl.setAttribute('aria-label', '내 숙제 패널 켜기'); pipEl.setAttribute('aria-pressed', 'false'); pipEl.innerHTML = PIPSVG;
@@ -588,7 +588,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     if (k === 'mob' && mobOff()) return;
     if (k === 'sub' && subOff()) return;
     if (XP[k] && xOff(k)) return;
-    const prev = cur; cur = k;
+    const prev = cur; cur = k; if (window.JamTour) window.JamTour.seen(k);
     if (push !== false) try { history.pushState({ jh: k }, '', location.pathname + location.search); } catch (e) {}
     if (k === 'hub') {
       if (window.JamReview && window.JamReview.isOpen()) window.JamReview.close(true);
@@ -597,7 +597,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       if (tmap) tmap.hidden = true;
       if (ach) ach.hidden = true;
       hideBook(); hideMob(); hideSub(); for (const x in XP) hideX(x);
-      hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden';
+      hub.hidden = false; hub.classList.remove('out'); hub.classList.add('in'); document.documentElement.style.overflow = 'hidden'; bellPlace();
       setTimeout(() => hub.classList.remove('in'), 700); refreshMeta(); setTimeout(bellPlace, 30);
     } else {
       if (!keep) { hub.classList.add('out'); setTimeout(() => { if (cur !== 'hub') hub.hidden = true; bellPlace(); }, 650); }
@@ -712,6 +712,8 @@ html.jgated body{overflow:hidden}`;
 
   function boot() {
     addCss(); buildHub(); buildNav(); buildBell(); document.documentElement.classList.add('jh-on');
+    // 🧭 처음 안내 · ❓ 안내 모드 (tour.js · 누구나 · 이 브라우저에만 저장)
+    { const s = document.createElement('script'); s.src = './tour.js?v=' + VER; s.onload = () => { if (!window.JamTour) return; window.JamTour.init({ go: k => { const c = hub && hub.querySelector(`.jh-card[data-go="${k}"]`); go(k, c && !hub.hidden ? c : null); }, card: k => { const c = hub && hub.querySelector(`.jh-card[data-go="${k}"]`); return c && !c.hidden && c.offsetWidth ? c : null; } }); bellPlace(); }; document.head.appendChild(s); }
     gate();
     try { const a = JSON.parse(localStorage.getItem('jamkeon.gath.alarm') || 'null'); if (a && a.list && a.list.length) loadGathAlarm().catch(() => {}); } catch (e) {}
     try { history.replaceState({ jh: 'hub' }, '', location.pathname + location.search + (location.hash && location.hash !== '#회초리' ? location.hash : '')); } catch (e) {}
