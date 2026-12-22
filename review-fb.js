@@ -3,7 +3,7 @@
  *   📝 오답노트: 파티 전체의 문제만 (개인 지적 없음) — 반복되는 기믹 피격과 그때의 자리, 경감·외생기 배분, 시너지, 회복, 딜
  *   🎞 종합 피드백: 위 내용을 발표용 슬라이드로 (←/→ · 전체 화면) */
 (() => {
-  const FB_KEY = 'jamkeon.fb.d1', DV = 22; // 22: 시너지 창을 직접 연 횟수(synLead) · // 20: 큰 공격마다 파티 경감을 깐 사람(by) · // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
+  const FB_KEY = 'jamkeon.fb.d1', DV = 23; // 23: 확실한 기믹 실수만 센 수(mistS) · // 22: 시너지 창을 직접 연 횟수(synLead) · // 20: 큰 공격마다 파티 경감을 깐 사람(by) · // 16: 새 점수 체계(실행 60% + 기믹 40%, 힐러 파티 지원) // 15: 점수 한 길로 통일(전멸 연쇄·기믹 사건 수·분석 순서 영향 없앰) // 14: 부활 같은 긴 시전을 GCD 사용으로 셈 // 7: 기술 성격표 판정(mech-rules.js)으로 바뀜 → 예전 판 요약 다시 계산
   let AL = {}; // 공략 카드에 없는 공격 이름 → 같은 시간대 카드 공격 이름 (digest.al 모음)
   // 판 요약 저장: 브라우저 저장소(localStorage)는 5MB라 13판쯤 담으면 꽉 차서 저장이 조용히 실패 → 들어갈 때마다 다시 계산했음
   //   → IndexedDB(용량 넉넉)에 저장 · 처음 한 번 예전 localStorage 것도 옮겨 담음 · IndexedDB를 못 쓰는 브라우저만 예전 방식
@@ -51,6 +51,71 @@
 .jf .fbtrend>div{border-radius:18px;padding:12px 16px}.jf .fbtrend .g{background:#e6f7ee;color:#14532d}.jf .fbtrend .b{background:#fdecef;color:#5b1220}
 .jf .fbtrend b{font-size:14px}.jf .fbtrend ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.7}
 .jf .fbprog{font-weight:800;color:#6b6480}
+/* 🏆 시상대 (시안 A) */
+.jf .pdm,.fbppt .pdm{position:relative;border-radius:22px;overflow:hidden;color:#fff;background:radial-gradient(120% 90% at 50% 0%,#3b2a7a 0%,#15122e 55%,#0b0a1a 100%);height:430px;margin:8px 0 14px}
+.fbppt .pdm{flex:1;height:auto;min-height:0;margin:calc(1*var(--u)) 0 0}
+.pdm .pds{position:absolute;top:-8%;width:30%;height:100%;background:linear-gradient(180deg,rgba(255,240,180,.32),rgba(255,240,180,0));clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);filter:blur(6px);opacity:0}
+.pdm .pds.a{left:35%}.pdm .pds.b{left:8%;opacity:0}.pdm .pds.c{left:62%}
+.pdm .pdr3{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-end;gap:12px;padding:0 3%}
+.pdm .pdp{flex:0 1 28%;max-width:300px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.pdm .pdw{display:flex;flex-direction:column;align-items:center;gap:5px;margin-bottom:10px;min-width:0;max-width:100%}
+.pdm .pdw b{font-size:20px;font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis}.pdm .pd-g .pdw b{font-size:25px}
+.pdc{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#fff,var(--c1) 48%,var(--c2));box-shadow:0 0 0 5px rgba(255,255,255,.16),0 10px 26px rgba(0,0,0,.4)}
+.pdc span{font-size:38px;line-height:1}.pdm .pd-g .pdc{width:94px;height:94px;box-shadow:0 0 0 6px rgba(255,220,120,.35),0 0 50px 8px rgba(255,200,60,.5)}.pdm .pd-g .pdc span{font-size:50px}
+.pdc.sm{width:58px;height:58px;flex:none}.pdc.sm span{font-size:30px}
+.pdm .pdb{width:100%;border-radius:14px 14px 0 0;position:relative;background:linear-gradient(180deg,var(--c1),var(--c2));display:flex;flex-direction:column;align-items:center;padding:8px 10px 0;transform-origin:bottom}
+.pdm .pd-g .pdb{height:200px}.pdm .pd-s .pdb{height:155px}.pdm .pd-b .pdb{height:125px}
+.pdm .pdn{font-size:48px;font-weight:900;opacity:.32;line-height:1}
+.pdm .pdr{position:absolute;top:58px;left:9px;right:9px;display:flex;flex-direction:column;gap:5px}
+.pdm .pdr div{white-space:nowrap;background:rgba(15,10,40,.55);border-radius:9px;padding:5px 8px;font-size:12.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis}.pdm .pdr i{font-style:normal;margin-right:5px}
+.pdm .pd-b .pdr div:nth-child(n+2){display:none}
+.pdm .pdx{position:absolute;right:16px;top:16px;width:220px;background:linear-gradient(135deg,var(--c1),var(--c2));border-radius:16px;padding:12px 13px;box-shadow:0 10px 30px rgba(232,69,124,.4);display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.pdm .pdx h5{margin:0;font-size:14px;font-weight:900}.pdm .pdx b{font-size:18px;font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pdm .pdx p{margin:0;font-size:12.5px;line-height:1.4;background:rgba(0,0,0,.18);border-radius:8px;padding:5px 8px;width:100%}.pdm .pdx p i{font-style:normal;margin-right:4px}
+.pdm .pd-empty{visibility:hidden}
+/* 올라오는 연출: 은 → 동 → 금, 메달 튀어 오르며 회전 */
+.pdm .pdb{animation:pdUp .7s cubic-bezier(.2,1.3,.4,1) both}.pdm .pdw{animation:pdPop .7s cubic-bezier(.2,1.6,.4,1) both}.pdm .pdc{animation:pdSpin 1.1s ease-out both}
+.pdm .pd-s .pdb{animation-delay:.15s}.pdm .pd-s .pdw,.pdm .pd-s .pdc{animation-delay:.55s}
+.pdm .pd-b .pdb{animation-delay:.5s}.pdm .pd-b .pdw,.pdm .pd-b .pdc{animation-delay:.9s}
+.pdm .pd-g .pdb{animation-delay:1s}.pdm .pd-g .pdw,.pdm .pd-g .pdc{animation-delay:1.5s}
+.pdm .pds{animation:pdLight 1s ease 1.4s both}.pdm .pds.a{animation-delay:1.5s}.pdm .pdx{animation:pdPop .6s cubic-bezier(.2,1.6,.4,1) 2.1s both}
+.fbppt .pdm:not(.go) .pdb,.fbppt .pdm:not(.go) .pdw,.fbppt .pdm:not(.go) .pdx{animation:none;opacity:0}
+@keyframes pdUp{from{transform:scaleY(0)}to{transform:none}}
+@keyframes pdPop{0%{opacity:0;transform:translateY(40px) scale(.6)}100%{opacity:1;transform:none}}
+@keyframes pdSpin{0%{transform:rotateY(0)}100%{transform:rotateY(720deg)}}
+@keyframes pdLight{from{opacity:0}to{opacity:1}}
+.pdm .pds.b,.pdm .pds.c{animation-name:pdLight2}@keyframes pdLight2{from{opacity:0}to{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.pdm *{animation:none!important;opacity:1!important}}
+/* 사람별 칭찬 상세 */
+.jf .mvds{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin-bottom:8px}
+.mvd{border-radius:20px;background:#fff;box-shadow:0 18px 40px -28px #2a2a5a66;padding:16px 18px;border-top:6px solid var(--c1);display:flex;flex-direction:column;gap:12px;min-width:0}
+.mvd .mvdh{display:flex;align-items:center;gap:12px;min-width:0}.mvd .mvdk{font-size:13px;font-weight:800;color:var(--c2)}
+.mvd h4{margin:2px 0 0;display:flex;align-items:center;gap:6px;font-size:19px;font-weight:900;min-width:0}
+.mvb{display:grid;gap:7px}.mbr{display:grid;grid-template-columns:78px minmax(40px,1fr) auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;font-size:13px;font-weight:700}
+.mbr u{display:block;height:9px;border-radius:5px;background:#0000000f;overflow:hidden}.mbr u i{display:block;height:100%;width:var(--w);border-radius:5px;background:linear-gradient(90deg,var(--c2),var(--c1))}
+.mbr em{font-style:normal;font-size:12px;color:#666}.mbr.na em,.mbr.na span{opacity:.55}.mbr.hi em{color:var(--c2);font-weight:900}
+.mbr small{grid-column:2/4;font-size:11.5px;font-weight:500;color:#888;margin-top:1px}
+.mvb.go .mbr u i{animation:mbGrow .9s cubic-bezier(.2,.9,.3,1) both}.mvb.go .mbr:nth-child(2) u i{animation-delay:.1s}.mvb.go .mbr:nth-child(3) u i{animation-delay:.2s}.mvb.go .mbr:nth-child(4) u i{animation-delay:.3s}.mvb.go .mbr:nth-child(5) u i{animation-delay:.4s}
+@keyframes mbGrow{from{width:0}to{width:var(--w)}}
+.mvd .mvdl b{font-size:14px;font-weight:900}.mvd ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.mvd li{display:grid;grid-template-columns:20px 1fr;gap:6px;font-size:13.5px;line-height:1.5;word-break:keep-all}.mvd li i{font-style:normal}
+.fbppt .mvd{flex:1;background:rgba(255,255,255,.07);box-shadow:none;color:#fff;border-radius:calc(1.6*var(--u));padding:calc(1.8*var(--u)) calc(2.2*var(--u));display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:auto 1fr;gap:calc(1.4*var(--u)) calc(2.6*var(--u));margin-top:calc(.8*var(--u))}
+.fbppt .mvd .mvdh{grid-column:1/-1}.fbppt .mvd h4{font-size:calc(3.2*var(--u))}.fbppt .mvd .mvdk{font-size:calc(1.7*var(--u));color:var(--c1)}
+.fbppt .pdc.sm{width:calc(7*var(--u));height:calc(7*var(--u))}.fbppt .pdc.sm span{font-size:calc(3.8*var(--u))}
+.fbppt .mvb{gap:calc(1.1*var(--u));align-content:center}.fbppt .mbr{grid-template-columns:calc(11*var(--u)) 1fr auto;font-size:calc(1.7*var(--u))}.fbppt .mbr u{height:calc(1.1*var(--u));background:rgba(255,255,255,.12)}
+.fbppt .mbr em{font-size:calc(1.5*var(--u));color:rgba(255,255,255,.7)}.fbppt .mbr.hi em{color:var(--c1)}.fbppt .mbr small{font-size:calc(1.35*var(--u));color:rgba(255,255,255,.55)}
+.fbppt .mvd .mvdl{align-self:center}.fbppt .mvd .mvdl b{font-size:calc(2*var(--u))}.fbppt .mvd li{font-size:calc(1.75*var(--u));grid-template-columns:calc(2.6*var(--u)) 1fr;gap:calc(.6*var(--u))}.fbppt .mvd ul{gap:calc(.9*var(--u))}
+.fbppt .pdm .pdw b{font-size:calc(2.6*var(--u))}.fbppt .pdm .pd-g .pdw b{font-size:calc(3.2*var(--u))}.fbppt .pdm .pdr div{font-size:calc(1.3*var(--u))}.fbppt .pdm .pdr3{padding-right:calc(27*var(--u))}.fbppt .pdm .pdx{width:calc(23*var(--u))}
+.fbppt .pdm .pd-g .pdb{height:calc(20*var(--u))}.fbppt .pdm .pd-s .pdb{height:calc(15.5*var(--u))}.fbppt .pdm .pd-b .pdb{height:calc(12*var(--u))}.fbppt .pdm .pdr3{padding:0 calc(30*var(--u)) 0 calc(2*var(--u))}.fbppt .pdm .pdp{flex:1 1 0;max-width:none}.fbppt .pdm .pdx{top:auto;bottom:calc(3*var(--u));right:calc(2*var(--u))}.fbppt .pdc{width:calc(8*var(--u));height:calc(8*var(--u))}.fbppt .pdc span{font-size:calc(4.2*var(--u))}.fbppt .pdm .pd-g .pdc{width:calc(10.5*var(--u));height:calc(10.5*var(--u))}.fbppt .pdm .pd-g .pdc span{font-size:calc(5.6*var(--u))}.fbppt .pdm .pdn{font-size:calc(5.5*var(--u))}.fbppt .pdm .pdr{top:calc(6*var(--u))}
+.fbppt .pdm .pdx{width:calc(26*var(--u))}.fbppt .pdm .pdx p{font-size:calc(1.4*var(--u))}
+@media (max-width:760px){.jf .pdm{height:400px}.pdm .pdr div{font-size:11px}.pdm .pdx{position:static;width:auto;margin:10px}.pdm .pdr3{gap:6px}.jf .pdm .pdw b{font-size:15px}}
+@media (max-aspect-ratio:1/1){.fbppt .mvd{grid-template-columns:1fr}}
+.pdm .pd-hid .pdc{background:radial-gradient(circle at 35% 30%,#6b6488,#3b355a);box-shadow:0 0 0 5px rgba(255,255,255,.08)}.pdm .pd-hid .pdc span{font-size:30px;color:#cfc8ff;font-weight:900}.pdm .pd-hid .pdw b{font-size:15px;opacity:.55}.pdm .pd-hid .pdb{filter:saturate(.35) brightness(.7)}
+.fbppt .pdm.step .pdp:not(.pd-new) *,.fbppt .pdm.step .pdx:not(.pd-new),.fbppt .pdm.step .pds{animation:none!important;opacity:1}
+.fbppt .pdm.step .pds.b,.fbppt .pdm.step .pds.c{opacity:.5}.fbppt .pdm.first .pds{animation:none;opacity:.25}
+.fbppt .pdm.step:not(.go) .pd-new *,.fbppt .pdm.step:not(.go) .pdx.pd-new{opacity:0}
+.fbppt .pdm.step.go .pd-new .pdw,.fbppt .pdm.step.go .pd-new .pdc,.fbppt .pdm.step.go .pdx.pd-new{animation-delay:.15s}.fbppt .pdm.step.go .pd-new .pdb{animation:pdGlow 1.2s ease .1s both}
+@keyframes pdGlow{0%{filter:brightness(1)}35%{filter:brightness(1.7)}100%{filter:brightness(1)}}
+.fbppt .pdm .pd-hid .pdc span{font-size:calc(3.6*var(--u))}.fbppt .pdm .pd-hid .pdw b{font-size:calc(1.8*var(--u))}
 .jf .mvp{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .jf .mv{position:relative;border-radius:22px;background:#fff;box-shadow:0 18px 40px -28px #2a2a5a66;overflow:hidden;padding:0 0 12px}
 .jf .mv .mvm{display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff}
@@ -317,7 +382,9 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
       team: m => { const L = [m.pmT && m.pmN ? `파티 경감 ${m.pmN}/${m.pmT}번` : '', m.role === 'H' && m.rz ? `부활 ${m.rz}번` : '', m.role === 'T' && m.tb ? `탱버 생존기 ${m.tbOk}/${m.tb}번` : ''].filter(Boolean).slice(0, 2); return { ic: '🧱', t: L.length ? L.join(' · ') + ' — 파티를 받쳐 줌' : '파티를 뒤에서 받쳐 줌' }; },
       grow: m => ({ ic: '🚀', t: `릴 앞쪽 ${m.g3[0]}점 → 뒤쪽 ${m.g3[1]}점`, ns: '릴 뒤로 갈수록 눈에 띄게 좋아짐' }) };
     const why = m => Object.entries(m.dim).sort((a, b) => b[1] - a[1]).filter(x => x[1] >= .5).slice(0, 2).map(x => TX[x[0]](m));
-    const S = E.slice().sort((a, b) => b.comp - a.comp || b.avg - a.avg);
+    // 과목별 순위: 기믹·생존·성장은 파티 전체, 손·팀 기여는 같은 역할 안에서
+    ['gim', 'live', 'grow', 'hand', 'team'].forEach(k => { const role = k === 'hand' || k === 'team'; E.forEach(m => { const L = E.filter(x => !role || x.role === m.role); m.rk = m.rk || {}; m.rk[k] = [1 + L.filter(x => x.dim[k] > m.dim[k] + 1e-9).length, L.length, role]; }); });
+    const S = E.slice().sort((a, b) => b.comp - a.comp || b.avg - a.avg); S.forEach((m, i) => { m.crk = i + 1; }); E.N = E.length;
     const out = ['g', 's', 'b'].map((k, i) => S[i] && { k, m: S[i], why: why(S[i]).length ? why(S[i]) : [TX.live(S[i])] }).filter(Boolean);
     const got = new Set(out.map(o => o.m.name));
     const w = E.filter(m => !got.has(m.name) && m.tr >= 4 && m.grow >= 5).sort((a, b) => b.grow - a.grow)[0];
@@ -369,7 +436,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
       // 공정한 생존·기믹: 전멸이 시작된 뒤(파티 절반이 쓰러진 뒤) 쓰러진 건 내 탓으로 안 침 · 실수는 살아 있던 시간으로 나눔
       m.ownD = 0; m.aliveMin = 0; m.mist = 0; m.rows.forEach(x => { const d = D[x.i]; if (!d) return; const my = (d.deaths || []).filter(q => q.name === m.name).sort((a, b) => a.t - b.t);
         const cut = d.wipe && d.wipe.t != null ? d.wipe.t : Infinity; if (my.length && my[0].t < cut) m.ownD++;
-        m.aliveMin += Math.max(.5, (my.length ? my[0].t : (d.dur || 0)) / 60000); m.mist += x.mist || 0; });
+        m.aliveMin += Math.max(.5, (my.length ? my[0].t : (d.dur || 0)) / 60000); m.mist += x.mistS != null ? x.mistS : (x.mist || 0); }); // 무조건 맞는 공격(대상 지정 · 탱버 · 전체기 · 정석 디버프)과 추정 피격은 뺀 「확실한 실수」만
       m.mpm = m.aliveMin ? m.mist / m.aliveMin : 0;
       if (m.spl) { /* 칭찬 생략 */ }
       else if (m.mpt === 0) add(10, '🕺', '피해야 할 기믹은 단 한 번도 안 맞음 — 스텝이 교과서', 2);
@@ -589,10 +656,41 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
       return all; });
   }
   const mvTx = (m, w) => seeSc(m.name) ? w.t : (w.ns || w.t);
-  function medalsH(A, api) {
+  // 과목 막대 (시상 상세): 순위 막대 + 실제 숫자
+  const DIMS = [['gim', '🕺', '기믹'], ['live', '🪶', '생존'], ['hand', '⌨️', '손'], ['team', '🧱', '팀 기여'], ['grow', '🚀', '성장']];
+  const RN = { T: '탱', H: '힐', D: '딜' };
+  function dimVal(m, k) {
+    if (k === 'gim') return m.mist === 0 ? '피격 0번' : `1분당 ${m.mpm.toFixed(2)}번`;
+    if (k === 'live') return `먼저 쓰러짐 ${m.ownD}/${m.tr}`;
+    if (k === 'hand') return m.up != null ? `GCD ${(m.up * 100).toFixed(1)}%` : '—';
+    if (k === 'team') { const L = [m.pmT && m.pmN ? `경감 ${m.pmN}/${m.pmT}` : '', m.role === 'H' && m.rz ? `부활 ${m.rz}` : '', m.role === 'T' && m.tb ? `탱버 ${m.tbOk}/${m.tb}` : ''].filter(Boolean); return L.join(' · ') || '—'; }
+    if (k === 'grow') return seeSc(m.name) ? `${m.g3[0]} → ${m.g3[1]}점` : (m.grow > 0 ? '뒤로 갈수록 좋아짐' : '꾸준함');
+    return '';
+  }
+  const dimRk = (m, k) => { const r = m.rk && m.rk[k]; if (!r) return ''; return (r[2] ? RN[m.role] + ' ' : '') + `${r[1]}명 중 ${r[0]}등`; };
+  const dimNA = (m, k) => k === 'team' && m.role === 'D' && !m.teamV;
+  const dimBars = m => `<div class="mvb">${DIMS.map(([k, ic, nm]) => dimNA(m, k) ? `<div class="mbr na"><span class="nw">${ic} ${nm}</span><u><i style="--w:0%"></i></u><em class="nw">해당 없음</em><small class="nw">딜러는 직업마다 기술이 달라서 안 봐요</small></div>` : `<div class="mbr${m.dim[k] >= .75 ? ' hi' : ''}"><span class="nw">${ic} ${nm}</span><u><i style="--w:${Math.round(Math.max(.04, m.dim[k]) * 100)}%"></i></u><em class="nw">${esc(dimRk(m, k))}</em><small class="nw">${esc(dimVal(m, k))}</small></div>`).join('')}</div>`;
+  // 사람별 칭찬 상세: MVP 근거 + 칭찬스티커 문장
+  const mvPraise = (m, o, zone) => { const seen = new Set(); const L = o.why.map(w => ({ ic: w.ic, h: esc(mvTx(m, w)) }));
+    praiseOf(m).slice(0, 5).forEach(c => { const k = c.t.replace(/<[^>]+>/g, '').slice(0, 14); if (seen.has(k)) return; seen.add(k); L.push({ ic: c.ic, h: tipAll(hi(c.t), zone, m) }); });
+    return L.slice(0, 6); };
+  function podium(L, api, ppt, show, nk) { // show: 공개된 상(없으면 전부) · nk: 방금 공개된 상(그 자리만 튀어 오름)
+    const on = k => !show || show.has(k), by = k => L.find(o => o.k === k), W = on('w') ? by('w') : null;
+    const sh = t => String(t).replace(/\s*\(살아 있던 시간 기준\)/, '');
+    const pod = k => { const o = by(k); if (!o) return `<div class="pdp pd-${k} pd-empty"></div>`; const M = MEDAL[k], m = o.m;
+      if (!on(k)) return `<div class="pdp pd-${k} pd-hid" style="--c1:${M[2]};--c2:${M[3]}"><div class="pdw"><div class="pdc"><span>？</span></div><b class="nw">${M[1]}</b></div><div class="pdb"><div class="pdn">${k === 'g' ? 1 : k === 's' ? 2 : 3}</div></div></div>`;
+      return `<div class="pdp pd-${k}${nk === k ? ' pd-new' : ''}" style="--c1:${M[2]};--c2:${M[3]}"><div class="pdw"><div class="pdc"><span>${M[0]}</span></div>${api.jobTag(m.jc)}<b class="nw">${esc(m.name)}</b></div>
+        <div class="pdb"><div class="pdn">${k === 'g' ? 1 : k === 's' ? 2 : 3}</div><div class="pdr">${o.why.slice(0, ppt ? 3 : 2).map(w => `<div class="nw"><i>${w.ic}</i>${esc(sh(mvTx(m, w)))}</div>`).join('')}</div></div></div>`; };
+    return `<div class="pdm${ppt ? ' pp' : ''}${show ? (show.size ? ' step' : ' first') : ''}"><i class="pds a"></i><i class="pds b"></i><i class="pds c"></i><div class="pdr3">${pod('s')}${pod('g')}${pod('b')}</div>
+      ${W ? `<div class="pdx${nk === 'w' ? ' pd-new' : ''}" style="--c1:${MEDAL.w[2]};--c2:${MEDAL.w[3]}"><h5>${MEDAL.w[0]} ${MEDAL.w[1]}</h5>${api.jobTag(W.m.jc)}<b class="nw">${esc(W.m.name)}</b>${W.why.slice(0, 2).map(w => `<p><i>${w.ic}</i>${esc(sh(mvTx(W.m, w)))}</p>`).join('')}</div>` : ''}</div>`;
+  }
+  function mvDetail(o, api, zone) { const M = MEDAL[o.k], m = o.m;
+    return `<div class="mvd" style="--c1:${M[2]};--c2:${M[3]}"><div class="mvdh"><div class="pdc sm"><span>${M[0]}</span></div><div><div class="mvdk">${M[1]}${m.crk ? ` · 종합 ${m.crk}위` : ''}</div><h4>${api.jobTag(m.jc)}<span class="nw">${esc(m.name)}</span></h4></div></div>
+      ${dimBars(m)}<div class="mvdl"><b>이래서 받았어요</b><ul>${mvPraise(m, o, zone).map(x => `<li><i>${x.ic}</i><span>${x.h}</span></li>`).join('')}</ul></div></div>`; }
+  function medalsH(A, api, zone) {
     const L = A.medal || []; if (!L.length) return '';
-    return `<section><h3>🏅 오늘의 MVP <small>기믹 30 · 생존 25 · 손 20 · 팀 기여 15 · 성장 10 — 손 · 팀 기여는 같은 역할끼리 비교</small></h3><div class="mvp">${['g', 's', 'b', 'w'].map(k => L.find(o => o.k === k)).filter(Boolean).map(o => { const M = MEDAL[o.k], m = o.m;
-      return `<div class="mv mv-${o.k}" style="--c1:${M[2]};--c2:${M[3]}"><div class="mvm"><i>${M[0]}</i><b class="nw">${M[1]}</b></div><h4>${api.jobTag(m.jc)}<span class="nw">${esc(m.name)}</span></h4><ul>${o.why.map(w => `<li><i>${w.ic}</i><span>${esc(mvTx(m, w))}</span></li>`).join('')}</ul></div>`; }).join('')}</div></section>`;
+    return `<section><h3>🏅 오늘의 MVP <small>기믹 30 · 생존 25 · 손 20 · 팀 기여 15 · 성장 10 — 손 · 팀 기여는 같은 역할끼리 비교</small></h3>${podium(L, api)}
+      <div class="mvds">${['g', 's', 'b', 'w'].map(k => L.find(o => o.k === k)).filter(Boolean).map(o => mvDetail(o, api, zone)).join('')}</div></section>`;
   }
   function stickers(A, api, zone) {
     if (!A.mem.length) return '<p class="empty">함께한 멤버 기록이 부족해요.</p>';
@@ -753,7 +851,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     if (!S.fb || !S.fb.done) { load(S, api); return `<section><h3>🏫 파티 피드백</h3><p class="fbprog">릴 트라이 불러오는 중…</p><p class="meta">같은 날 연달아 한 트라이를 전부 모아서 분석해요. 트라이당 몇 초.</p></section>`; }
     const A = S.fb.A;
     if (!A.N) return '<section><h3>🏫 파티 피드백</h3><p class="err">트라이 기록을 못 읽었어요.</p></section>';
-    return headHtml(S, api, A) + (S.tab === 'fbn' ? notes(S, A, api) : medalsH(A, api) + `<section><h3>🌟 칭찬스티커 · 🏆 어워드 <small>멤버마다 이 릴에서 제일 빛났던 점 + 받은 상</small></h3>${stickers(A, api, api.zoneOf(S))}</section>`);
+    return headHtml(S, api, A) + (S.tab === 'fbn' ? notes(S, A, api) : medalsH(A, api, api.zoneOf(S)) + `<section><h3>🌟 칭찬스티커 · 🏆 어워드 <small>멤버마다 이 릴에서 제일 빛났던 점 + 받은 상</small></h3>${stickers(A, api, api.zoneOf(S))}</section>`);
   }
   function bind(S, api) { if (S.el) { inBind(S.el, S, api); g3dBind(S.el, api.zoneOf(S)); } }
 
@@ -769,13 +867,19 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     // 칭찬스티커: 한 장에 모두 (사람마다 도장 + 제일 빛난 한 줄)
     out.push(`<div class="kk">칭찬스티커 · ${A.mem.length}명</div><h2>🌟 오늘의 칭찬스티커</h2><div class="stg">${A.mem.map(m => { const st = m.stamp, p0 = praiseOf(m)[0];
       return `<div class="glass sgc" style="--c1:${st[2]};--c2:${st[3]}"><div class="sgh"><span class="sgs">${st[1]}</span><div class="sgn">${api.jobTag ? `<span class="sgj">${api.jobTag(m.jc)}</span>` : ''}<b>${esc(m.name)}</b><small>${esc(st[1] ? st[0] : '')}</small></div></div>${p0 ? `<p><i>${p0.ic}</i> ${tipAll(hi(p0.t), api.zoneOf(S), m)}</p>` : ''}</div>`; }).join('')}</div>`);
-    // MVP 시상: 각성상 → 동 → 은 → 금 (이름은 클릭해서 공개)
+    // MVP 시상: 빈 시상대 → (드럼롤 · 이름 공개 → 해설 → 그 자리가 채워진 시상대) × 각성상 → 동 → 은 → 금
     const ML = A.medal || [];
-    if (ML.length) out.push(`<div class="kk" style="margin-top:auto">MVP</div><h1 style="margin-bottom:auto">🏅 오늘의 MVP 시상<div class="sub">기믹 · 생존 · 손 · 팀 기여 · 성장을 모두 합쳐서 · 손과 팀 기여는 같은 역할끼리 비교</div></h1>`);
-    ['w', 'b', 's', 'g'].map(k => ML.find(o => o.k === k)).filter(Boolean).forEach(o => { const M = MEDAL[o.k], m = o.m;
-      out.push(`<div class="kk">🏅 MVP 시상 · ${M[1]}</div><h2><span class="nmw"><span class="job jbh" data-j="${esc(m.job)}" data-bg="${api.ROLE_C[m.role] || '#888'}">？</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></span></h2>
+    if (ML.length) {
+      out.push(`<div class="kk">🏆 MVP 시상대</div><h2 style="margin-bottom:0">오늘의 시상대<div class="sub">기믹 · 생존 · 손 · 팀 기여 · 성장을 모두 합쳐서 · 손과 팀 기여는 같은 역할끼리 비교</div></h2>${podium(ML, api, 1, new Set())}`);
+      const shown = new Set();
+      ['w', 'b', 's', 'g'].map(k => ML.find(o => o.k === k)).filter(Boolean).forEach(o => { const M = MEDAL[o.k], m = o.m;
+        out.push(`<i class="fx-curt" hidden></i><div class="kk">🏅 MVP 시상 · ${M[1]}</div><h2><span class="nmw"><span class="job jbh" data-j="${esc(m.job)}" data-bg="${api.ROLE_C[m.role] || '#888'}">？</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></span></h2>
         <div class="stkl"><div><div class="mvh"><i>${M[0]}</i>${o.k === 'w' ? '오늘 제일 크게 각성한 사람' : `오늘의 ${M[1]}`}</div><ul>${o.why.map(w => `<li><i>${w.ic}</i><span>${esc(mvTx(m, w))}</span></li>`).join('')}</ul></div>
-        <div class="bigst hide" style="--c1:${M[2]};--c2:${M[3]}"><div><span>${M[0]}</span>${M[1]}</div></div></div>`); });
+        <div class="bigst hide" style="--c1:${M[2]};--c2:${M[3]}"><div><span>${M[0]}</span>${M[1]}</div></div></div>`);
+        out.push(`<div class="kk">🌟 ${M[1]} · 이래서 받았어요</div>${mvDetail(o, api, api.zoneOf(S))}`);
+        shown.add(o.k);
+        out.push(`<div class="kk">🏆 MVP 시상대 · ${M[1]} 자리</div><h2 style="margin-bottom:0">오늘의 시상대</h2>${podium(ML, api, 1, new Set(shown), o.k)}`); });
+    }
     out.push(`<div class="kk" style="margin-top:auto">PART 2</div><h1 style="margin-bottom:auto">📝 오답노트<div class="sub">파티 전체가 같이 고칠 것 · 클리어에 가장 방해되는 것부터</div></h1>`);
     const ZN = api.zoneOf(S);
     A.notes.slice(0, 7).forEach((x, i) => { const sc = SEVC(i), ci = x.nl ? cardInfo(ZN, x.nl) : null;
@@ -890,6 +994,8 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     let fxPrev = -1, fxT = [];
     const curt = ov.querySelector('.curt'), spot = ov.querySelector('.spot'); let stopC = null;
     const fx = sl => { if (!sl || fxPrev === cur) return; const fwd = cur > fxPrev; fxPrev = cur; fxT.forEach(clearTimeout); fxT = []; spot.classList.toggle('on', !!sl.querySelector('.nmh'));
+      const pdm = sl.querySelector('.pdm'); if (pdm) { pdm.classList.remove('go'); void pdm.offsetWidth; pdm.classList.add('go'); if (fwd && pdm.querySelector('.pd-new')) fxT.push(setTimeout(() => { SFX.fanfare(); confetti(ov, pdm.querySelector('.pd-g.pd-new') ? 200 : 110); }, 700)); }
+      sl.querySelectorAll('.mvb').forEach(b => { b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); });
       if (stopC) { stopC(); stopC = null; }
       if (sl.querySelector('.fx-curt') && fwd) { const HOLD = 1300, OPEN = 2600; stopC = curtain(curt, HOLD, OPEN); SFX.roll(1.2);
         fxT.push(setTimeout(() => SFX.swish(2.6), HOLD - 50), setTimeout(() => { SFX.fanfare(); confetti(ov, 130); }, HOLD + 1500)); } };
