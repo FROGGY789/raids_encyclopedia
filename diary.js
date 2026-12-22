@@ -192,7 +192,7 @@
         awSt.k = k; awSt.a = 0; awSt.b = z.n; stat();
         const L = await window.JamFB.awardsFor(z.ids, (a, b) => { awSt.a = a; awSt.b = b; stat(); });
         const E = book.days[k] || (book.days[k] = { txt: '', ph: [], aw: [], at: Date.now() });
-        E.aw = (E.aw || []).filter(a => a.z !== z.z).concat([{ z: z.z, s: sigOf(z), L, v: 2 }]); ch++; // v2: 🏅 메달(금·은·동·각성상)도 같이
+        E.aw = (E.aw || []).filter(a => a.z !== z.z).concat([{ z: z.z, s: sigOf(z), L, v: 2 }]); ch++; // v2: 🏅 메달(금·은·동·감초상)도 같이
         if (cur === k || cur == null) redrawIf(el, k);
       }
       awSt.k = null; stat();
@@ -348,7 +348,7 @@ ${Object.entries(TC).map(([k, c]) => `.dy .c-${k}{color:${c}}`).join('')}${Objec
     { // 🏅 메달 누적: 날마다 저장된 상 중 메달만 모아 사람별로
       const T = new Map(); Object.values(book.days || {}).forEach(E => (E.aw || []).forEach(a => (a.L || []).forEach(x => { if (!x.md) return; const q = T.get(x.n) || T.set(x.n, { n: x.n, role: x.role || '', g: 0, s: 0, b: 0, w: 0 }).get(x.n); q[x.md]++; if (!q.role && x.role) q.role = x.role; })));
       const L = [...T.values()].sort((a, b) => b.g - a.g || b.s - a.s || b.b - a.b || b.w - a.w || a.n.localeCompare(b.n));
-      if (L.length) h += `<section class="y-md"><h4>🏅 메달 누적 <small>그날 파티 피드백의 금 · 은 · 동 · 각성상</small></h4><div class="y-mdl">${L.map((q, i) => `<div class="y-mdr${i === 0 ? ' top' : ''}"><span class="y-mdn">${i === 0 ? '👑 ' : ''}${q.role ? `<em class="r-${q.role}">${q.role}</em>` : ''}${esc(q.n)}</span><span class="y-mdc">${[['g', '🥇'], ['s', '🥈'], ['b', '🥉'], ['w', '🔥']].map(([k, ic]) => `<b class="${q[k] ? '' : 'z'}">${ic}<i>${q[k]}</i></b>`).join('')}</span></div>`).join('')}</div></section>`;
+      if (L.length) h += `<section class="y-md"><h4>🏅 메달 누적 <small>그날 파티 피드백의 금 · 은 · 동 · 감초상</small></h4><div class="y-mdl">${L.map((q, i) => `<div class="y-mdr${i === 0 ? ' top' : ''}"><span class="y-mdn">${i === 0 ? '👑 ' : ''}${q.role ? `<em class="r-${q.role}">${q.role}</em>` : ''}${esc(q.n)}</span><span class="y-mdc">${[['g', '🥇'], ['s', '🥈'], ['b', '🥉'], ['w', '🔥']].map(([k, ic]) => `<b class="${q[k] ? '' : 'z'}">${ic}<i>${q[k]}</i></b>`).join('')}</span></div>`).join('')}</div></section>`;
     }
     if (!keys.length) h += `<p class="hint">아직 일지가 없어요.${adm() ? ' 「전투 기록」에 트라이를 담으면 그날 일지가 자동으로 생기고, 눌러서 일기를 쓰면 돼.' : ''}</p>`;
     let mo = '';
