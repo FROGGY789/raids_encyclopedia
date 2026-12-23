@@ -1,0 +1,1838 @@
+[
+{
+"id": "rmwx4oe7v",
+"kind": "ex",
+"name": "극 가루다",
+"en": "The Howling Eye (Extreme)",
+"cfc": 65,
+"ic": 20010,
+"g": "The Howling Eye (Extreme)"
+},
+{
+"id": "rmwx4od9t",
+"kind": "ex",
+"name": "극 이프리트",
+"en": "The Bowl of Embers (Extreme)",
+"cfc": 63,
+"ic": 20008,
+"g": "The Bowl of Embers (Extreme)"
+},
+{
+"id": "rmwx4odr3",
+"kind": "ex",
+"name": "극 타이탄",
+"en": "The Navel (Extreme)",
+"cfc": 64,
+"ic": 20009,
+"g": "The Navel (Extreme)"
+},
+{
+"id": "rmwygec0v",
+"kind": "ex",
+"name": "극 리바이어선",
+"en": "The Whorleater (Extreme)",
+"cfc": 73,
+"ic": 20018,
+"g": "The Whorleater (Extreme)"
+},
+{
+"id": "rmwygxqk3",
+"kind": "ex",
+"name": "극 라무",
+"en": "The Striking Tree (Extreme)",
+"cfc": 78,
+"ic": 20023,
+"g": "The Striking Tree (Extreme)"
+},
+{
+"id": "rmwyd487n",
+"kind": "ex",
+"name": "극 모그루 모그 12세",
+"en": "Thornmarch (Extreme)",
+"cfc": 67,
+"ic": 20012,
+"g": "Thornmarch (Extreme)"
+},
+{
+"id": "rmwygxqk4",
+"kind": "ex",
+"name": "극 시바",
+"en": "The Akh Afah Amphitheatre (Extreme)",
+"cfc": 80,
+"ic": 20025,
+"g": "The Akh Afah Amphitheatre (Extreme)"
+},
+{
+"id": "rmwygxqk5",
+"kind": "ex",
+"name": "극 비스마르크",
+"en": "The Limitless Blue (Extreme)",
+"cfc": 89,
+"ic": 20034,
+"g": "The Limitless Blue (Extreme)"
+},
+{
+"id": "rmwygxqk6",
+"kind": "ex",
+"name": "극 라바나",
+"en": "Thok ast Thok (Extreme)",
+"cfc": 87,
+"ic": 20032,
+"g": "Thok ast Thok (Extreme)"
+},
+{
+"id": "rmwygxqk7",
+"kind": "ex",
+"name": "극 나이츠 오브 라운드",
+"en": "The Minstrel's Ballad: Thordan's Reign",
+"cfc": 91,
+"ic": 20036,
+"g": "The Minstrel's Ballad: Thordan's Reign"
+},
+{
+"id": "rmwygxqk8",
+"kind": "ex",
+"name": "극 세피로트",
+"en": "Containment Bay S1T7 (Extreme)",
+"cfc": 135,
+"ic": 20038,
+"g": "Containment Bay S1T7 (Extreme)"
+},
+{
+"id": "rmwygxqk9",
+"kind": "ex",
+"name": "극 니드호그",
+"en": "The Minstrel's Ballad: Nidhogg's Rage",
+"cfc": 170,
+"ic": 20040,
+"g": "The Minstrel's Ballad: Nidhogg's Rage"
+},
+{
+"id": "rmwygxqka",
+"kind": "ex",
+"name": "극 소피아",
+"en": "Containment Bay P1T6 (Extreme)",
+"cfc": 184,
+"ic": 20042,
+"g": "Containment Bay P1T6 (Extreme)"
+},
+{
+"id": "rmwygxqkb",
+"kind": "ex",
+"name": "극 주르반",
+"en": "Containment Bay Z1T9 (Extreme)",
+"cfc": 224,
+"ic": 20044,
+"g": "Containment Bay Z1T9 (Extreme)"
+},
+{
+"id": "sbsus",
+"kind": "ex",
+"name": "극 스사노오",
+"en": "The Pool of Tribute (Extreme)",
+"cfc": 244,
+"ic": 20047,
+"g": "The Pool of Tribute (Extreme)"
+},
+{
+"id": "sblak",
+"kind": "ex",
+"name": "극 락슈미",
+"en": "Emanation (Extreme)",
+"cfc": 264,
+"ic": 20049,
+"g": "Emanation (Extreme)"
+},
+{
+"id": "sbshi",
+"kind": "ex",
+"name": "극 신룡",
+"en": "The Minstrel's Ballad: Shinryu's Domain",
+"cfc": 278,
+"ic": 20050,
+"g": "The Minstrel's Ballad: Shinryu's Domain"
+},
+{
+"id": "sbbya",
+"kind": "ex",
+"name": "극 백호",
+"en": "The Jade Stoa (Extreme)",
+"cfc": 291,
+"ic": 20052,
+"g": "The Jade Stoa (Extreme)"
+},
+{
+"id": "ucob",
+"kind": "ex",
+"name": "극 리오레우스",
+"en": "The Great Hunt (Extreme)",
+"cfc": 475,
+"ic": 20054,
+"g": "The Great Hunt (Extreme)"
+},
+{
+"id": "sbtsu",
+"kind": "ex",
+"name": "극 츠쿠요미",
+"en": "The Minstrel's Ballad: Tsukuyomi's Pain",
+"cfc": 538,
+"ic": 20056,
+"g": "The Minstrel's Ballad: Tsukuyomi's Pain"
+},
+{
+"id": "sbsuz",
+"kind": "ex",
+"name": "극 주작",
+"en": "Hells' Kier (Extreme)",
+"cfc": 597,
+"ic": 20058,
+"g": "Hells' Kier (Extreme)"
+},
+{
+"id": "sbsei",
+"kind": "ex",
+"name": "극 청룡",
+"en": "The Wreath of Snakes (Extreme)",
+"cfc": 638,
+"ic": 20061,
+"g": "The Wreath of Snakes (Extreme)"
+},
+{
+"id": "shbtit",
+"kind": "ex",
+"name": "극 티타니아",
+"en": "The Dancing Plague (Extreme)",
+"cfc": 658,
+"ic": 20063,
+"g": "The Dancing Plague (Extreme)"
+},
+{
+"id": "shbinn",
+"kind": "ex",
+"name": "극 이노센스",
+"en": "The Crown of the Immaculate (Extreme)",
+"cfc": 667,
+"ic": 20065,
+"g": "The Crown of the Immaculate (Extreme)"
+},
+{
+"id": "shbhad",
+"kind": "ex",
+"name": "극 하데스",
+"en": "The Minstrel's Ballad: Hades's Elegy",
+"cfc": 693,
+"ic": 20067,
+"g": "The Minstrel's Ballad: Hades's Elegy"
+},
+{
+"id": "shbrub",
+"kind": "ex",
+"name": "극 루비 웨폰",
+"en": "Cinder Drift (Extreme)",
+"cfc": 718,
+"ic": 20069,
+"g": "Cinder Drift (Extreme)"
+},
+{
+"id": "shbvar",
+"kind": "ex",
+"name": "극 보즈야 추억전",
+"en": "Memoria Misera (Extreme)",
+"cfc": 725,
+"ic": 20070,
+"g": "Memoria Misera (Extreme)"
+},
+{
+"id": "shbwol",
+"kind": "ex",
+"name": "극 빛의 전사",
+"en": "The Seat of Sacrifice (Extreme)",
+"cfc": 739,
+"ic": 20072,
+"g": "The Seat of Sacrifice (Extreme)"
+},
+{
+"id": "shbeme",
+"kind": "ex",
+"name": "극 에메랄드 웨폰",
+"en": "Castrum Marinum (Extreme)",
+"cfc": 763,
+"ic": 20074,
+"g": "Castrum Marinum (Extreme)"
+},
+{
+"id": "shbdia",
+"kind": "ex",
+"name": "극 다이아몬드 웨폰",
+"en": "The Cloud Deck (Extreme)",
+"cfc": 782,
+"ic": 20076,
+"g": "The Cloud Deck (Extreme)"
+},
+{
+"id": "ucb",
+"kind": "ult",
+"name": "절 바하무트",
+"en": "The Unending Coil of Bahamut (Ultimate)",
+"cfc": 280,
+"ic": 30057,
+"g": "The Unending Coil of Bahamut (Ultimate)"
+},
+{
+"id": "dlt1",
+"kind": "raid",
+"name": "차원의 틈 오메가: 델타편 1",
+"en": "Deltascape V1.0",
+"cfc": 252,
+"ic": 30049,
+"g": "Deltascape V1.0"
+},
+{
+"id": "dlt2",
+"kind": "raid",
+"name": "차원의 틈 오메가: 델타편 2",
+"en": "Deltascape V2.0",
+"cfc": 253,
+"ic": 30050,
+"g": "Deltascape V2.0"
+},
+{
+"id": "dlt3",
+"kind": "raid",
+"name": "차원의 틈 오메가: 델타편 3",
+"en": "Deltascape V3.0",
+"cfc": 254,
+"ic": 30051,
+"g": "Deltascape V3.0"
+},
+{
+"id": "dlt4",
+"kind": "raid",
+"name": "차원의 틈 오메가: 델타편 4",
+"en": "Deltascape V4.0",
+"cfc": 255,
+"ic": 30052,
+"g": "Deltascape V4.0"
+},
+{
+"id": "sgm1",
+"kind": "raid",
+"name": "차원의 틈 오메가: 시그마편 1",
+"en": "Sigmascape V1.0",
+"cfc": 286,
+"ic": 30059,
+"g": "Sigmascape V1.0"
+},
+{
+"id": "sgm2",
+"kind": "raid",
+"name": "차원의 틈 오메가: 시그마편 2",
+"en": "Sigmascape V2.0",
+"cfc": 287,
+"ic": 30060,
+"g": "Sigmascape V2.0"
+},
+{
+"id": "sgm3",
+"kind": "raid",
+"name": "차원의 틈 오메가: 시그마편 3",
+"en": "Sigmascape V3.0",
+"cfc": 288,
+"ic": 30061,
+"g": "Sigmascape V3.0"
+},
+{
+"id": "sgm4",
+"kind": "raid",
+"name": "차원의 틈 오메가: 시그마편 4",
+"en": "Sigmascape V4.0",
+"cfc": 289,
+"ic": 30062,
+"g": "Sigmascape V4.0"
+},
+{
+"id": "alp1",
+"kind": "raid",
+"name": "차원의 틈 오메가: 알파편 1",
+"en": "Alphascape V1.0",
+"cfc": 587,
+"ic": 30069,
+"g": "Alphascape V1.0"
+},
+{
+"id": "alp2",
+"kind": "raid",
+"name": "차원의 틈 오메가: 알파편 2",
+"en": "Alphascape V2.0",
+"cfc": 588,
+"ic": 30070,
+"g": "Alphascape V2.0"
+},
+{
+"id": "alp3",
+"kind": "raid",
+"name": "차원의 틈 오메가: 알파편 3",
+"en": "Alphascape V3.0",
+"cfc": 589,
+"ic": 30071,
+"g": "Alphascape V3.0"
+},
+{
+"id": "alp4",
+"kind": "raid",
+"name": "차원의 틈 오메가: 알파편 4",
+"en": "Alphascape V4.0",
+"cfc": 590,
+"ic": 30072,
+"g": "Alphascape V4.0"
+},
+{
+"id": "dlts1",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 델타편 1",
+"en": "Deltascape V1.0 (Savage)",
+"cfc": 256,
+"ic": 30053,
+"g": "Deltascape V1.0 (Savage)"
+},
+{
+"id": "dlts2",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 델타편 2",
+"en": "Deltascape V2.0 (Savage)",
+"cfc": 257,
+"ic": 30054,
+"g": "Deltascape V2.0 (Savage)"
+},
+{
+"id": "dlts3",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 델타편 3",
+"en": "Deltascape V3.0 (Savage)",
+"cfc": 258,
+"ic": 30055,
+"g": "Deltascape V3.0 (Savage)"
+},
+{
+"id": "dlts4",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 델타편 4",
+"en": "Deltascape V4.0 (Savage)",
+"cfc": 259,
+"ic": 30056,
+"g": "Deltascape V4.0 (Savage)"
+},
+{
+"id": "sgms1",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 시그마편 1",
+"en": "Sigmascape V1.0 (Savage)",
+"cfc": 292,
+"ic": 30063,
+"g": "Sigmascape V1.0 (Savage)"
+},
+{
+"id": "sgms2",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 시그마편 2",
+"en": "Sigmascape V2.0 (Savage)",
+"cfc": 293,
+"ic": 30064,
+"g": "Sigmascape V2.0 (Savage)"
+},
+{
+"id": "sgms3",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 시그마편 3",
+"en": "Sigmascape V3.0 (Savage)",
+"cfc": 294,
+"ic": 30065,
+"g": "Sigmascape V3.0 (Savage)"
+},
+{
+"id": "sgms4",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 시그마편 4",
+"en": "Sigmascape V4.0 (Savage)",
+"cfc": 295,
+"ic": 30066,
+"g": "Sigmascape V4.0 (Savage)"
+},
+{
+"id": "alps1",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 알파편 1",
+"en": "Alphascape V1.0 (Savage)",
+"cfc": 591,
+"ic": 30073,
+"g": "Alphascape V1.0 (Savage)"
+},
+{
+"id": "alps2",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 알파편 2",
+"en": "Alphascape V2.0 (Savage)",
+"cfc": 592,
+"ic": 30074,
+"g": "Alphascape V2.0 (Savage)"
+},
+{
+"id": "alps3",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 알파편 3",
+"en": "Alphascape V3.0 (Savage)",
+"cfc": 593,
+"ic": 30075,
+"g": "Alphascape V3.0 (Savage)"
+},
+{
+"id": "alps4",
+"kind": "raid",
+"name": "차원의 틈 오메가(영웅): 알파편 4",
+"en": "Alphascape V4.0 (Savage)",
+"cfc": 594,
+"ic": 30076,
+"g": "Alphascape V4.0 (Savage)"
+},
+{
+"id": "bcob1",
+"kind": "raid",
+"name": "대미궁 바하무트: 해후편 1",
+"en": "The Binding Coil of Bahamut - Turn 1",
+"cfc": 93,
+"ic": 30002,
+"g": "The Binding Coil of Bahamut - Turn 1"
+},
+{
+"id": "bcob2",
+"kind": "raid",
+"name": "대미궁 바하무트: 해후편 2",
+"en": "The Binding Coil of Bahamut - Turn 2",
+"cfc": 94,
+"ic": 30003,
+"g": "The Binding Coil of Bahamut - Turn 2"
+},
+{
+"id": "bcob3",
+"kind": "raid",
+"name": "대미궁 바하무트: 해후편 3",
+"en": "The Binding Coil of Bahamut - Turn 3",
+"cfc": 95,
+"ic": 30004,
+"g": "The Binding Coil of Bahamut - Turn 3"
+},
+{
+"id": "bcob4",
+"kind": "raid",
+"name": "대미궁 바하무트: 해후편 4",
+"en": "The Binding Coil of Bahamut - Turn 4",
+"cfc": 96,
+"ic": 30005,
+"g": "The Binding Coil of Bahamut - Turn 4"
+},
+{
+"id": "bcob5",
+"kind": "raid",
+"name": "대미궁 바하무트: 해후편 5",
+"en": "The Binding Coil of Bahamut - Turn 5",
+"cfc": 97,
+"ic": 30006,
+"g": "The Binding Coil of Bahamut - Turn 5"
+},
+{
+"id": "scob1",
+"kind": "raid",
+"name": "대미궁 바하무트: 침공편 1",
+"en": "The Second Coil of Bahamut - Turn 1",
+"cfc": 98,
+"ic": 30007,
+"g": "The Second Coil of Bahamut - Turn 1"
+},
+{
+"id": "scob2",
+"kind": "raid",
+"name": "대미궁 바하무트: 침공편 2",
+"en": "The Second Coil of Bahamut - Turn 2",
+"cfc": 99,
+"ic": 30008,
+"g": "The Second Coil of Bahamut - Turn 2"
+},
+{
+"id": "scob3",
+"kind": "raid",
+"name": "대미궁 바하무트: 침공편 3",
+"en": "The Second Coil of Bahamut - Turn 3",
+"cfc": 100,
+"ic": 30009,
+"g": "The Second Coil of Bahamut - Turn 3"
+},
+{
+"id": "scob4",
+"kind": "raid",
+"name": "대미궁 바하무트: 침공편 4",
+"en": "The Second Coil of Bahamut - Turn 4",
+"cfc": 101,
+"ic": 30010,
+"g": "The Second Coil of Bahamut - Turn 4"
+},
+{
+"id": "fcob1",
+"kind": "raid",
+"name": "대미궁 바하무트: 진성편 1",
+"en": "The Final Coil of Bahamut - Turn 1",
+"cfc": 107,
+"ic": 30016,
+"g": "The Final Coil of Bahamut - Turn 1"
+},
+{
+"id": "fcob2",
+"kind": "raid",
+"name": "대미궁 바하무트: 진성편 2",
+"en": "The Final Coil of Bahamut - Turn 2",
+"cfc": 108,
+"ic": 30017,
+"g": "The Final Coil of Bahamut - Turn 2"
+},
+{
+"id": "fcob3",
+"kind": "raid",
+"name": "대미궁 바하무트: 진성편 3",
+"en": "The Final Coil of Bahamut - Turn 3",
+"cfc": 109,
+"ic": 30018,
+"g": "The Final Coil of Bahamut - Turn 3"
+},
+{
+"id": "fcob4",
+"kind": "raid",
+"name": "대미궁 바하무트: 진성편 4",
+"en": "The Final Coil of Bahamut - Turn 4",
+"cfc": 110,
+"ic": 30019,
+"g": "The Final Coil of Bahamut - Turn 4"
+},
+{
+"id": "scobs1",
+"kind": "raid",
+"name": "대미궁 바하무트: 침공편(영웅) 1",
+"en": "The Second Coil of Bahamut (Savage) - Turn 1",
+"cfc": 103,
+"ic": 30012,
+"g": "The Second Coil of Bahamut (Savage) - Turn 1"
+},
+{
+"id": "scobs2",
+"kind": "raid",
+"name": "대미궁 바하무트: 침공편(영웅) 2",
+"en": "The Second Coil of Bahamut (Savage) - Turn 2",
+"cfc": 104,
+"ic": 30013,
+"g": "The Second Coil of Bahamut (Savage) - Turn 2"
+},
+{
+"id": "scobs3",
+"kind": "raid",
+"name": "대미궁 바하무트: 침공편(영웅) 3",
+"en": "The Second Coil of Bahamut (Savage) - Turn 3",
+"cfc": 105,
+"ic": 30014,
+"g": "The Second Coil of Bahamut (Savage) - Turn 3"
+},
+{
+"id": "scobs4",
+"kind": "raid",
+"name": "대미궁 바하무트: 침공편(영웅) 4",
+"en": "The Second Coil of Bahamut (Savage) - Turn 4",
+"cfc": 106,
+"ic": 30015,
+"g": "The Second Coil of Bahamut (Savage) - Turn 4"
+},
+{
+"id": "arrct1",
+"kind": "ally",
+"name": "크리스탈 타워: 고대인의 미궁",
+"en": "Labyrinth of the Ancients",
+"cfc": 92,
+"ic": 30001,
+"g": "The Labyrinth of the Ancients"
+},
+{
+"id": "arrct2",
+"kind": "ally",
+"name": "크리스탈 타워: 시르쿠스 탑",
+"en": "Syrcus Tower",
+"cfc": 102,
+"ic": 30011,
+"g": "Syrcus Tower"
+},
+{
+"id": "arrct3",
+"kind": "ally",
+"name": "크리스탈 타워: 어둠의 세계",
+"en": "The World of Darkness",
+"cfc": 111,
+"ic": 30020,
+"g": "The World of Darkness"
+},
+{
+"id": "gord1",
+"kind": "raid",
+"name": "기공성 알렉산더: 기동편 1",
+"en": "Alexander - The Fist of the Father",
+"cfc": 112,
+"ic": 30021,
+"g": "Alexander - The Fist of the Father"
+},
+{
+"id": "gord2",
+"kind": "raid",
+"name": "기공성 알렉산더: 기동편 2",
+"en": "Alexander - The Cuff of the Father",
+"cfc": 113,
+"ic": 30022,
+"g": "Alexander - The Cuff of the Father"
+},
+{
+"id": "gord3",
+"kind": "raid",
+"name": "기공성 알렉산더: 기동편 3",
+"en": "Alexander - The Arm of the Father",
+"cfc": 114,
+"ic": 30023,
+"g": "Alexander - The Arm of the Father"
+},
+{
+"id": "gord4",
+"kind": "raid",
+"name": "기공성 알렉산더: 기동편 4",
+"en": "Alexander - The Burden of the Father",
+"cfc": 115,
+"ic": 30024,
+"g": "Alexander - The Burden of the Father"
+},
+{
+"id": "mida1",
+"kind": "raid",
+"name": "기공성 알렉산더: 율동편 1",
+"en": "Alexander - The Fist of the Son",
+"cfc": 136,
+"ic": 30030,
+"g": "Alexander - The Fist of the Son"
+},
+{
+"id": "mida2",
+"kind": "raid",
+"name": "기공성 알렉산더: 율동편 2",
+"en": "Alexander - The Cuff of the Son",
+"cfc": 137,
+"ic": 30031,
+"g": "Alexander - The Cuff of the Son"
+},
+{
+"id": "mida3",
+"kind": "raid",
+"name": "기공성 알렉산더: 율동편 3",
+"en": "Alexander - The Arm of the Son",
+"cfc": 138,
+"ic": 30032,
+"g": "Alexander - The Arm of the Son"
+},
+{
+"id": "mida4",
+"kind": "raid",
+"name": "기공성 알렉산더: 율동편 4",
+"en": "Alexander - The Burden of the Son",
+"cfc": 139,
+"ic": 30033,
+"g": "Alexander - The Burden of the Son"
+},
+{
+"id": "crea1",
+"kind": "raid",
+"name": "기공성 알렉산더: 천동편 1",
+"en": "Alexander - The Eyes of the Creator",
+"cfc": 186,
+"ic": 30039,
+"g": "Alexander - The Eyes of the Creator"
+},
+{
+"id": "crea2",
+"kind": "raid",
+"name": "기공성 알렉산더: 천동편 2",
+"en": "Alexander - The Breath of the Creator",
+"cfc": 187,
+"ic": 30040,
+"g": "Alexander - The Breath of the Creator"
+},
+{
+"id": "crea3",
+"kind": "raid",
+"name": "기공성 알렉산더: 천동편 3",
+"en": "Alexander - The Heart of the Creator",
+"cfc": 188,
+"ic": 30041,
+"g": "Alexander - The Heart of the Creator"
+},
+{
+"id": "crea4",
+"kind": "raid",
+"name": "기공성 알렉산더: 천동편 4",
+"en": "Alexander - The Soul of the Creator",
+"cfc": 189,
+"ic": 30042,
+"g": "Alexander - The Soul of the Creator"
+},
+{
+"id": "gords1",
+"kind": "raid",
+"name": "기공성 알렉산더: 기동편(영웅) 1",
+"en": "Alexander - The Fist of the Father (Savage)",
+"cfc": 116,
+"ic": 30025,
+"g": "Alexander - The Fist of the Father (Savage)"
+},
+{
+"id": "gords2",
+"kind": "raid",
+"name": "기공성 알렉산더: 기동편(영웅) 2",
+"en": "Alexander - The Cuff of the Father (Savage)",
+"cfc": 117,
+"ic": 30026,
+"g": "Alexander - The Cuff of the Father (Savage)"
+},
+{
+"id": "gords3",
+"kind": "raid",
+"name": "기공성 알렉산더: 기동편(영웅) 3",
+"en": "Alexander - The Arm of the Father (Savage)",
+"cfc": 118,
+"ic": 30027,
+"g": "Alexander - The Arm of the Father (Savage)"
+},
+{
+"id": "gords4",
+"kind": "raid",
+"name": "기공성 알렉산더: 기동편(영웅) 4",
+"en": "Alexander - The Burden of the Father (Savage)",
+"cfc": 119,
+"ic": 30028,
+"g": "Alexander - The Burden of the Father (Savage)"
+},
+{
+"id": "midas1",
+"kind": "raid",
+"name": "기공성 알렉산더: 율동편(영웅) 1",
+"en": "Alexander - The Fist of the Son (Savage)",
+"cfc": 147,
+"ic": 30034,
+"g": "Alexander - The Fist of the Son (Savage)"
+},
+{
+"id": "midas2",
+"kind": "raid",
+"name": "기공성 알렉산더: 율동편(영웅) 2",
+"en": "Alexander - The Cuff of the Son (Savage)",
+"cfc": 148,
+"ic": 30035,
+"g": "Alexander - The Cuff of the Son (Savage)"
+},
+{
+"id": "midas3",
+"kind": "raid",
+"name": "기공성 알렉산더: 율동편(영웅) 3",
+"en": "Alexander - The Arm of the Son (Savage)",
+"cfc": 149,
+"ic": 30036,
+"g": "Alexander - The Arm of the Son (Savage)"
+},
+{
+"id": "midas4",
+"kind": "raid",
+"name": "기공성 알렉산더: 율동편(영웅) 4",
+"en": "Alexander - The Burden of the Son (Savage)",
+"cfc": 150,
+"ic": 30037,
+"g": "Alexander - The Burden of the Son (Savage)"
+},
+{
+"id": "creas1",
+"kind": "raid",
+"name": "기공성 알렉산더: 천동편(영웅) 1",
+"en": "Alexander - The Eyes of the Creator (Savage)",
+"cfc": 190,
+"ic": 30043,
+"g": "Alexander - The Eyes of the Creator (Savage)"
+},
+{
+"id": "creas2",
+"kind": "raid",
+"name": "기공성 알렉산더: 천동편(영웅) 2",
+"en": "Alexander - The Breath of the Creator (Savage)",
+"cfc": 191,
+"ic": 30044,
+"g": "Alexander - The Breath of the Creator (Savage)"
+},
+{
+"id": "creas3",
+"kind": "raid",
+"name": "기공성 알렉산더: 천동편(영웅) 3",
+"en": "Alexander - The Heart of the Creator (Savage)",
+"cfc": 192,
+"ic": 30045,
+"g": "Alexander - The Heart of the Creator (Savage)"
+},
+{
+"id": "creas4",
+"kind": "raid",
+"name": "기공성 알렉산더: 천동편(영웅) 4",
+"en": "Alexander - The Soul of the Creator (Savage)",
+"cfc": 193,
+"ic": 30046,
+"g": "Alexander - The Soul of the Creator (Savage)"
+},
+{
+"id": "hwmh1",
+"kind": "ally",
+"name": "보이드의 방주",
+"en": "The Void Ark",
+"cfc": 120,
+"ic": 30029,
+"g": "The Void Ark"
+},
+{
+"id": "hwmh2",
+"kind": "ally",
+"name": "금기도시 마하",
+"en": "The Weeping City of Mhach",
+"cfc": 168,
+"ic": 30038,
+"g": "The Weeping City of Mhach"
+},
+{
+"id": "hwmh3",
+"kind": "ally",
+"name": "둔 스카",
+"en": "Dun Scaith",
+"cfc": 220,
+"ic": 30047,
+"g": "Dun Scaith"
+},
+{
+"id": "dun-sastasha",
+"kind": "dun",
+"name": "사스타샤 침식 동굴",
+"en": "Sastasha",
+"cfc": 4,
+"ic": 4,
+"g": "Sastasha"
+},
+{
+"id": "dun-tamtara",
+"kind": "dun",
+"name": "탐타라 묘소",
+"en": "The Tam-Tara Deepcroft",
+"cfc": 2,
+"ic": 2,
+"g": "The Tam-Tara Deepcroft"
+},
+{
+"id": "dun-copperbell",
+"kind": "dun",
+"name": "구리종 광산",
+"en": "Copperbell Mines",
+"cfc": 3,
+"ic": 3,
+"g": "Copperbell Mines"
+},
+{
+"id": "dun-halatali",
+"kind": "dun",
+"name": "할라탈리 수련장",
+"en": "Halatali",
+"cfc": 7,
+"ic": 7,
+"g": "Halatali"
+},
+{
+"id": "dun-totorak",
+"kind": "dun",
+"name": "토토라크 감옥",
+"en": "The Thousand Maws of Toto-Rak",
+"cfc": 1,
+"ic": 1,
+"g": "The Thousand Maws of Toto-Rak"
+},
+{
+"id": "dun-haukke",
+"kind": "dun",
+"name": "하우케타 별궁",
+"en": "Haukke Manor",
+"cfc": 6,
+"ic": 6,
+"g": "Haukke Manor"
+},
+{
+"id": "dun-brayflox",
+"kind": "dun",
+"name": "브레이플록스의 야영지",
+"en": "Brayflox's Longstop",
+"cfc": 8,
+"ic": 8,
+"g": "Brayflox's Longstop"
+},
+{
+"id": "dun-qarn",
+"kind": "dun",
+"name": "카른의 무너진 사원",
+"en": "The Sunken Temple of Qarn",
+"cfc": 9,
+"ic": 9,
+"g": "The Sunken Temple of Qarn"
+},
+{
+"id": "dun-cutterscry",
+"kind": "dun",
+"name": "나무꾼의 비명",
+"en": "Cutter's Cry",
+"cfc": 12,
+"ic": 12,
+"g": "Cutter's Cry"
+},
+{
+"id": "dun-stonevigil",
+"kind": "dun",
+"name": "돌방패 경계초소",
+"en": "The Stone Vigil",
+"cfc": 11,
+"ic": 11,
+"g": "The Stone Vigil"
+},
+{
+"id": "dun-dzemael",
+"kind": "dun",
+"name": "제멜 요새",
+"en": "Dzemael Darkhold",
+"cfc": 13,
+"ic": 13,
+"g": "Dzemael Darkhold"
+},
+{
+"id": "dun-aurumvale",
+"kind": "dun",
+"name": "금빛 골짜기",
+"en": "The Aurum Vale",
+"cfc": 5,
+"ic": 5,
+"g": "The Aurum Vale"
+},
+{
+"id": "dun-wanderers",
+"kind": "dun",
+"name": "방랑자의 궁전",
+"en": "The Wanderer's Palace",
+"cfc": 10,
+"ic": 10,
+"g": "The Wanderer's Palace"
+},
+{
+"id": "dun-amdapor",
+"kind": "dun",
+"name": "옛 암다포르 성",
+"en": "Amdapor Keep",
+"cfc": 14,
+"ic": 14,
+"g": "Amdapor Keep"
+},
+{
+"id": "dun-castrum",
+"kind": "dun",
+"name": "카스트룸 메리디아눔",
+"en": "Castrum Meridianum",
+"cfc": 15,
+"ic": 15,
+"g": "Castrum Meridianum"
+},
+{
+"id": "dun-praetorium",
+"kind": "dun",
+"name": "마도성 프라이토리움",
+"en": "The Praetorium",
+"cfc": 16,
+"ic": 86,
+"g": "The Praetorium"
+},
+{
+"id": "dun-pharos",
+"kind": "dun",
+"name": "시리우스 대등대",
+"en": "Pharos Sirius",
+"cfc": 17,
+"ic": 17,
+"g": "Pharos Sirius"
+},
+{
+"id": "dun-lostcity",
+"kind": "dun",
+"name": "옛 암다포르 시가지",
+"en": "The Lost City of Amdapor",
+"cfc": 22,
+"ic": 22,
+"g": "The Lost City of Amdapor"
+},
+{
+"id": "dun-hullbreaker",
+"kind": "dun",
+"name": "난파선의 섬",
+"en": "Hullbreaker Isle",
+"cfc": 23,
+"ic": 23,
+"g": "Hullbreaker Isle"
+},
+{
+"id": "dun-snowcloak",
+"kind": "dun",
+"name": "얼음외투 대빙벽",
+"en": "Snowcloak",
+"cfc": 27,
+"ic": 27,
+"g": "Snowcloak"
+},
+{
+"id": "dun-keeper",
+"kind": "dun",
+"name": "묵약의 탑",
+"en": "The Keeper of the Lake",
+"cfc": 32,
+"ic": 32,
+"g": "The Keeper of the Lake"
+},
+{
+"id": "dun-copperbell-hard",
+"kind": "dun",
+"name": "구리종 광산(어려움)",
+"en": "Copperbell Mines (Hard)",
+"cfc": 18,
+"ic": 18,
+"g": "Copperbell Mines (Hard)"
+},
+{
+"id": "dun-haukke-hard",
+"kind": "dun",
+"name": "하우케타 별궁(어려움)",
+"en": "Haukke Manor (Hard)",
+"cfc": 19,
+"ic": 19,
+"g": "Haukke Manor (Hard)"
+},
+{
+"id": "dun-tamtara-hard",
+"kind": "dun",
+"name": "탐타라 묘소(어려움)",
+"en": "The Tam-Tara Deepcroft (Hard)",
+"cfc": 24,
+"ic": 24,
+"g": "The Tam-Tara Deepcroft (Hard)"
+},
+{
+"id": "dun-halatali-hard",
+"kind": "dun",
+"name": "할라탈리 수련장(어려움)",
+"en": "Halatali (Hard)",
+"cfc": 21,
+"ic": 21,
+"g": "Halatali (Hard)"
+},
+{
+"id": "dun-brayflox-hard",
+"kind": "dun",
+"name": "브레이플록스의 야영지(어려움)",
+"en": "Brayflox's Longstop (Hard)",
+"cfc": 20,
+"ic": 20,
+"g": "Brayflox's Longstop (Hard)"
+},
+{
+"id": "dun-stonevigil-hard",
+"kind": "dun",
+"name": "돌방패 경계초소(어려움)",
+"en": "The Stone Vigil (Hard)",
+"cfc": 25,
+"ic": 25,
+"g": "The Stone Vigil (Hard)"
+},
+{
+"id": "dun-qarn-hard",
+"kind": "dun",
+"name": "카른의 무너진 사원(어려움)",
+"en": "The Sunken Temple of Qarn (Hard)",
+"cfc": 26,
+"ic": 26,
+"g": "The Sunken Temple of Qarn (Hard)"
+},
+{
+"id": "dun-sastasha-hard",
+"kind": "dun",
+"name": "사스타샤 침식 동굴(어려움)",
+"en": "Sastasha (Hard)",
+"cfc": 28,
+"ic": 28,
+"g": "Sastasha (Hard)"
+},
+{
+"id": "dun-amdapor-hard",
+"kind": "dun",
+"name": "옛 암다포르 성(어려움)",
+"en": "Amdapor Keep (Hard)",
+"cfc": 29,
+"ic": 29,
+"g": "Amdapor Keep (Hard)"
+},
+{
+"id": "dun-wanderers-hard",
+"kind": "dun",
+"name": "방랑자의 궁전(어려움)",
+"en": "The Wanderer's Palace (Hard)",
+"cfc": 30,
+"ic": 30,
+"g": "The Wanderer's Palace (Hard)"
+},
+{
+"id": "dun-duskvigil",
+"kind": "dun",
+"name": "어스름 요새",
+"en": "The Dusk Vigil",
+"cfc": 36,
+"ic": 36,
+"g": "The Dusk Vigil"
+},
+{
+"id": "dun-sohmal",
+"kind": "dun",
+"name": "솜 알",
+"en": "Sohm Al",
+"cfc": 37,
+"ic": 37,
+"g": "Sohm Al"
+},
+{
+"id": "dun-aery",
+"kind": "dun",
+"name": "용의 둥지",
+"en": "The Aery",
+"cfc": 39,
+"ic": 39,
+"g": "The Aery"
+},
+{
+"id": "dun-vault",
+"kind": "dun",
+"name": "이슈가르드 교황청",
+"en": "The Vault",
+"cfc": 34,
+"ic": 34,
+"g": "The Vault"
+},
+{
+"id": "dun-gubal",
+"kind": "dun",
+"name": "구브라 환상도서관",
+"en": "The Great Gubal Library",
+"cfc": 31,
+"ic": 31,
+"g": "The Great Gubal Library"
+},
+{
+"id": "dun-arf",
+"kind": "dun",
+"name": "마과학 연구소",
+"en": "The Aetherochemical Research Facility",
+"cfc": 38,
+"ic": 38,
+"g": "The Aetherochemical Research Facility"
+},
+{
+"id": "dun-antitower",
+"kind": "dun",
+"name": "거꾸로 선 탑",
+"en": "The Antitower",
+"cfc": 141,
+"ic": 43,
+"g": "The Antitower"
+},
+{
+"id": "dun-sohrkhai",
+"kind": "dun",
+"name": "소르 카이",
+"en": "Sohr Khai",
+"cfc": 171,
+"ic": 44,
+"g": "Sohr Khai"
+},
+{
+"id": "dun-xelphatol",
+"kind": "dun",
+"name": "젤파톨",
+"en": "Xelphatol",
+"cfc": 182,
+"ic": 46,
+"g": "Xelphatol"
+},
+{
+"id": "dun-baelsar",
+"kind": "dun",
+"name": "바일사르 장성",
+"en": "Baelsar's Wall",
+"cfc": 219,
+"ic": 48,
+"g": "Baelsar's Wall"
+},
+{
+"id": "dun-neverreap",
+"kind": "dun",
+"name": "거두지 않는 섬",
+"en": "Neverreap",
+"cfc": 33,
+"ic": 33,
+"g": "Neverreap"
+},
+{
+"id": "dun-fractal",
+"kind": "dun",
+"name": "무한연속 박물함",
+"en": "The Fractal Continuum",
+"cfc": 35,
+"ic": 35,
+"g": "The Fractal Continuum"
+},
+{
+"id": "dun-mocianne",
+"kind": "dun",
+"name": "성 모샨 식물원",
+"en": "Saint Mocianne's Arboretum",
+"cfc": 41,
+"ic": 41,
+"g": "Saint Mocianne's Arboretum"
+},
+{
+"id": "dun-pharos-hard",
+"kind": "dun",
+"name": "시리우스 대등대(어려움)",
+"en": "Pharos Sirius (Hard)",
+"cfc": 40,
+"ic": 40,
+"g": "Pharos Sirius (Hard)"
+},
+{
+"id": "dun-lostcity-hard",
+"kind": "dun",
+"name": "옛 암다포르 시가지(어려움)",
+"en": "The Lost City of Amdapor (Hard)",
+"cfc": 140,
+"ic": 42,
+"g": "The Lost City of Amdapor (Hard)"
+},
+{
+"id": "dun-hullbreaker-hard",
+"kind": "dun",
+"name": "난파선의 섬(어려움)",
+"en": "Hullbreaker Isle (Hard)",
+"cfc": 172,
+"ic": 45,
+"g": "Hullbreaker Isle (Hard)"
+},
+{
+"id": "dun-gubal-hard",
+"kind": "dun",
+"name": "구브라 환상도서관(어려움)",
+"en": "The Great Gubal Library (Hard)",
+"cfc": 196,
+"ic": 47,
+"g": "The Great Gubal Library (Hard)"
+},
+{
+"id": "dun-sohmal-hard",
+"kind": "dun",
+"name": "솜 알(어려움)",
+"en": "Sohm Al (Hard)",
+"cfc": 221,
+"ic": 49,
+"g": "Sohm Al (Hard)"
+},
+{
+"id": "dun-sirensong",
+"kind": "dun",
+"name": "세이렌 해",
+"en": "The Sirensong Sea",
+"cfc": 238,
+"ic": 52,
+"g": "The Sirensong Sea"
+},
+{
+"id": "dun-shisui",
+"kind": "dun",
+"name": "시스이 궁",
+"en": "Shisui of the Violet Tides",
+"cfc": 235,
+"ic": 50,
+"g": "Shisui of the Violet Tides"
+},
+{
+"id": "dun-bardam",
+"kind": "dun",
+"name": "바르담 패도",
+"en": "Bardam's Mettle",
+"cfc": 240,
+"ic": 53,
+"g": "Bardam's Mettle"
+},
+{
+"id": "dun-doma",
+"kind": "dun",
+"name": "도마 성",
+"en": "Doma Castle",
+"cfc": 241,
+"ic": 54,
+"g": "Doma Castle"
+},
+{
+"id": "dun-abania",
+"kind": "dun",
+"name": "카스트룸 아바니아",
+"en": "Castrum Abania",
+"cfc": 242,
+"ic": 55,
+"g": "Castrum Abania"
+},
+{
+"id": "dun-alamhigo",
+"kind": "dun",
+"name": "알라미고",
+"en": "Ala Mhigo",
+"cfc": 247,
+"ic": 56,
+"g": "Ala Mhigo"
+},
+{
+"id": "dun-kugane",
+"kind": "dun",
+"name": "쿠가네 성",
+"en": "Kugane Castle",
+"cfc": 262,
+"ic": 57,
+"g": "Kugane Castle"
+},
+{
+"id": "dun-fist",
+"kind": "dun",
+"name": "성도산 사원",
+"en": "The Temple of the Fist",
+"cfc": 236,
+"ic": 51,
+"g": "The Temple of the Fist"
+},
+{
+"id": "dun-skalla",
+"kind": "dun",
+"name": "스칼라 유적",
+"en": "The Drowned City of Skalla",
+"cfc": 279,
+"ic": 58,
+"g": "The Drowned City of Skalla"
+},
+{
+"id": "dun-hellslid",
+"kind": "dun",
+"name": "지옥뚜껑",
+"en": "Hells' Lid",
+"cfc": 284,
+"ic": 59,
+"g": "Hells' Lid"
+},
+{
+"id": "dun-fractal-hard",
+"kind": "dun",
+"name": "무한연속 박물함(어려움)",
+"en": "The Fractal Continuum (Hard)",
+"cfc": 285,
+"ic": 60,
+"g": "The Fractal Continuum (Hard)"
+},
+{
+"id": "dun-swallow",
+"kind": "dun",
+"name": "강엔 종묘",
+"en": "The Swallow's Compass",
+"cfc": 536,
+"ic": 61,
+"g": "The Swallow's Compass"
+},
+{
+"id": "dun-burn",
+"kind": "dun",
+"name": "영구 초토지대",
+"en": "The Burn",
+"cfc": 585,
+"ic": 63,
+"g": "The Burn"
+},
+{
+"id": "dun-mocianne-hard",
+"kind": "dun",
+"name": "성 모샨 식물원(어려움)",
+"en": "Saint Mocianne's Arboretum (Hard)",
+"cfc": 584,
+"ic": 62,
+"g": "Saint Mocianne's Arboretum (Hard)"
+},
+{
+"id": "dun-ghimlyt",
+"kind": "dun",
+"name": "김리트 황야",
+"en": "The Ghimlyt Dark",
+"cfc": 611,
+"ic": 64,
+"g": "The Ghimlyt Dark"
+},
+{
+"id": "dun-holminster",
+"kind": "dun",
+"name": "홀민스터",
+"en": "Holminster Switch",
+"cfc": 676,
+"ic": 72,
+"g": "Holminster Switch"
+},
+{
+"id": "dun-dohnmheg",
+"kind": "dun",
+"name": "도느 메그",
+"en": "Dohn Mheg",
+"cfc": 649,
+"ic": 65,
+"g": "Dohn Mheg"
+},
+{
+"id": "dun-qitana",
+"kind": "dun",
+"name": "키타나 신굴",
+"en": "The Qitana Ravel",
+"cfc": 651,
+"ic": 66,
+"g": "The Qitana Ravel"
+},
+{
+"id": "dun-malikah",
+"kind": "dun",
+"name": "말리카 큰우물",
+"en": "Malikah's Well",
+"cfc": 656,
+"ic": 69,
+"g": "Malikah's Well"
+},
+{
+"id": "dun-gulg",
+"kind": "dun",
+"name": "굴그 화산",
+"en": "Mt. Gulg",
+"cfc": 659,
+"ic": 70,
+"g": "Mt. Gulg"
+},
+{
+"id": "dun-amaurot",
+"kind": "dun",
+"name": "아모로트",
+"en": "Amaurot",
+"cfc": 652,
+"ic": 67,
+"g": "Amaurot"
+},
+{
+"id": "dun-twinning",
+"kind": "dun",
+"name": "쌍둥이 시르쿠스",
+"en": "The Twinning",
+"cfc": 655,
+"ic": 68,
+"g": "The Twinning"
+},
+{
+"id": "dun-anyder",
+"kind": "dun",
+"name": "애나이더 아카데미아",
+"en": "Akadaemia Anyder",
+"cfc": 661,
+"ic": 71,
+"g": "Akadaemia Anyder"
+},
+{
+"id": "dun-cosmos",
+"kind": "dun",
+"name": "그랑 코스모스",
+"en": "The Grand Cosmos",
+"cfc": 692,
+"ic": 73,
+"g": "The Grand Cosmos"
+},
+{
+"id": "dun-anamnesis",
+"kind": "dun",
+"name": "애니드라스 아남네시스",
+"en": "Anamnesis Anyder",
+"cfc": 714,
+"ic": 74,
+"g": "Anamnesis Anyder"
+},
+{
+"id": "dun-gauntlet",
+"kind": "dun",
+"name": "노르브란트",
+"en": "The Heroes' Gauntlet",
+"cfc": 737,
+"ic": 75,
+"g": "The Heroes' Gauntlet"
+},
+{
+"id": "dun-matoya",
+"kind": "dun",
+"name": "마토야의 공방",
+"en": "Matoya's Relict",
+"cfc": 746,
+"ic": 76,
+"g": "Matoya's Relict"
+},
+{
+"id": "dun-paglthan",
+"kind": "dun",
+"name": "파글단",
+"en": "Paglth'an",
+"cfc": 777,
+"ic": 77,
+"g": "Paglth'an"
+},
+{
+"id": "edn1",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 각성편 1",
+"en": "Eden's Gate: Resurrection",
+"cfc": 653,
+"ic": 30078,
+"g": "Eden's Gate: Resurrection"
+},
+{
+"id": "edns1",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 각성편(영웅) 1",
+"en": "Eden's Gate: Resurrection (Savage)",
+"cfc": 654,
+"ic": 30079,
+"g": "Eden's Gate: Resurrection (Savage)"
+},
+{
+"id": "edn2",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 각성편 2",
+"en": "Eden's Gate: Descent",
+"cfc": 684,
+"ic": 30082,
+"g": "Eden's Gate: Descent"
+},
+{
+"id": "edns2",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 각성편(영웅) 2",
+"en": "Eden's Gate: Descent (Savage)",
+"cfc": 685,
+"ic": 30083,
+"g": "Eden's Gate: Descent (Savage)"
+},
+{
+"id": "edn3",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 각성편 3",
+"en": "Eden's Gate: Inundation",
+"cfc": 682,
+"ic": 30080,
+"g": "Eden's Gate: Inundation"
+},
+{
+"id": "edns3",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 각성편(영웅) 3",
+"en": "Eden's Gate: Inundation (Savage)",
+"cfc": 683,
+"ic": 30081,
+"g": "Eden's Gate: Inundation (Savage)"
+},
+{
+"id": "edn4",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 각성편 4",
+"en": "Eden's Gate: Sepulture",
+"cfc": 689,
+"ic": 30084,
+"g": "Eden's Gate: Sepulture"
+},
+{
+"id": "edns4",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 각성편(영웅) 4",
+"en": "Eden's Gate: Sepulture (Savage)",
+"cfc": 690,
+"ic": 30085,
+"g": "Eden's Gate: Sepulture (Savage)"
+},
+{
+"id": "edn5",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 공명편 1",
+"en": "Eden's Verse: Fulmination",
+"cfc": 715,
+"ic": 30088,
+"g": "Eden's Verse: Fulmination"
+},
+{
+"id": "edns5",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 공명편(영웅) 1",
+"en": "Eden's Verse: Fulmination (Savage)",
+"cfc": 716,
+"ic": 30089,
+"g": "Eden's Verse: Fulmination (Savage)"
+},
+{
+"id": "edn6",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 공명편 2",
+"en": "Eden's Verse: Furor",
+"cfc": 719,
+"ic": 30090,
+"g": "Eden's Verse: Furor"
+},
+{
+"id": "edns6",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 공명편(영웅) 2",
+"en": "Eden's Verse: Furor (Savage)",
+"cfc": 720,
+"ic": 30091,
+"g": "Eden's Verse: Furor (Savage)"
+},
+{
+"id": "edn7",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 공명편 3",
+"en": "Eden's Verse: Iconoclasm",
+"cfc": 726,
+"ic": 30092,
+"g": "Eden's Verse: Iconoclasm"
+},
+{
+"id": "edns7",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 공명편(영웅) 3",
+"en": "Eden's Verse: Iconoclasm (Savage)",
+"cfc": 727,
+"ic": 30093,
+"g": "Eden's Verse: Iconoclasm (Savage)"
+},
+{
+"id": "edn8",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 공명편 4",
+"en": "Eden's Verse: Refulgence",
+"cfc": 728,
+"ic": 30094,
+"g": "Eden's Verse: Refulgence"
+},
+{
+"id": "edns8",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 공명편(영웅) 4",
+"en": "Eden's Verse: Refulgence (Savage)",
+"cfc": 729,
+"ic": 30095,
+"g": "Eden's Verse: Refulgence (Savage)"
+},
+{
+"id": "edn9",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 재생편 1",
+"en": "Eden's Promise: Umbra",
+"cfc": 749,
+"ic": 30097,
+"g": "Eden's Promise: Umbra"
+},
+{
+"id": "edns9",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 재생편(영웅) 1",
+"en": "Eden's Promise: Umbra (Savage)",
+"cfc": 750,
+"ic": 30098,
+"g": "Eden's Promise: Umbra (Savage)"
+},
+{
+"id": "edn10",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 재생편 2",
+"en": "Eden's Promise: Litany",
+"cfc": 747,
+"ic": 30099,
+"g": "Eden's Promise: Litany"
+},
+{
+"id": "edns10",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 재생편(영웅) 2",
+"en": "Eden's Promise: Litany (Savage)",
+"cfc": 748,
+"ic": 30100,
+"g": "Eden's Promise: Litany (Savage)"
+},
+{
+"id": "edn11",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 재생편 3",
+"en": "Eden's Promise: Anamorphosis",
+"cfc": 751,
+"ic": 30101,
+"g": "Eden's Promise: Anamorphosis"
+},
+{
+"id": "edns11",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 재생편(영웅) 3",
+"en": "Eden's Promise: Anamorphosis (Savage)",
+"cfc": 752,
+"ic": 30102,
+"g": "Eden's Promise: Anamorphosis (Savage)"
+},
+{
+"id": "edn12",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 재생편 4",
+"en": "Eden's Promise: Eternity",
+"cfc": 758,
+"ic": 30103,
+"g": "Eden's Promise: Eternity"
+},
+{
+"id": "edns12",
+"kind": "raid",
+"name": "희망의 낙원 에덴: 재생편(영웅) 4",
+"en": "Eden's Promise: Eternity (Savage)",
+"cfc": 759,
+"ic": 30104,
+"g": "Eden's Promise: Eternity (Savage)"
+},
+{
+"id": "uwu",
+"kind": "ult",
+"name": "절 알테마",
+"en": "The Weapon's Refrain (Ultimate)",
+"cfc": 539,
+"ic": 30067,
+"g": null
+}
+]
