@@ -2598,5 +2598,17 @@
   "ph": "극 조디아크 사진",
   "n": 5,
   "img": "assets/raids/ewex1.webp"
+ },
+ {
+  "id": "ewex2",
+  "kind": "ex",
+  "no": "213",
+  "code": "EX",
+  "name": "극 하이델린",
+  "en": "The Minstrel's Ballad: Hydaelyn's Call",
+  "exp": "ew",
+  "ph": "극 하이델린 사진",
+  "n": 6,
+  "img": "assets/raids/ewex2.webp"
  }
 ]
