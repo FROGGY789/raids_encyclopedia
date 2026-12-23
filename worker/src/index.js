@@ -368,20 +368,23 @@ async function bump(env, k, win) {
 const clearHits = (env, k) => env.DB.prepare('DELETE FROM attempts WHERE k = ?').bind(k).run();
 
 /* ---------- 연말 앨범 ----------
- * settings 한 줄씩: 'alb:ix' 연도 목록 · 'alb:<연도>:ev|st|sv|pb|rp' 칸마다 한 덩어리 · 'alb:p:<번호>' 사진 한 장(base64)
+ * settings 한 줄씩: 'alb:ix' 연도 목록 · 'alb:<연도>:ev|st|sv|pb|rp|mb' 칸마다 한 덩어리 · 'alb:p:<번호>' 사진 한 장(base64)
  * 전화번호처럼 보이는 글은 어디에도 안 받음 (있으면 통째로 거절) */
 const ALB_TAGS = ['행사', '첫 클리어', '새 식구', '잠수함', '집 단장', '기타'];
-const ALB_MAX = { st: 4000, sv: 400000, pb: 60000, rp: 600000, ev: 200000 };
+const ALB_MAX = { st: 4000, sv: 400000, pb: 60000, rp: 600000, ev: 300000, mb: 2000 };
 const PHONE = /(?:\+?82[-.\s]?|0)1[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/;
 const albY = y => { const n = +y; if (!Number.isInteger(n) || n < 2013 || n > 2100) throw new HttpError(400, 'bad_input', '연도가 이상해요'); return n; };
 const albPid = x => typeof x === 'string' && /^[0-9a-f]{20}$/.test(x);
 const albBad = m => { throw new HttpError(400, 'bad_input', m || '앨범 내용 모양이 이상해요'); };
 const albS = (x, n, ml) => { if (typeof x !== 'string') return ''; const t = x.replace(ml ? /[\u0000-\u0009\u000b-\u001f<>]/g : /[\u0000-\u001f<>]/g, ' ').trim(); if (PHONE.test(t)) throw new HttpError(400, 'phone', '전화번호가 들어 있어요. 빼고 다시 넣어 주세요'); return t.slice(0, n); };
+// 멤버 이름표: 띄어쓰기 없는 이름 30명까지 (이름은 여기 코드에 안 적고 DB 에만)
+const albMb = a => [...new Set(albA(a, 30).map(x => albS(x, 16).replace(/\s+/g, '')).filter(Boolean))];
 const albA = (a, n) => { if (!Array.isArray(a) || a.length > n) albBad(); return a; };
 function albClean(k, v) {
   const o = x => { if (!x || typeof x !== 'object' || Array.isArray(x)) albBad(); return x; };
   if (k === 'st') return albA(v, 4).map(x => { o(x); return { t: albS(x.t, 14), n: albS(String(x.n == null ? '' : x.n), 8), u: albS(x.u, 4), d: albS(x.d, 40) }; });
   if (k === 'pb') return albA(v, 300).map(x => { o(x); if (!albPid(x.p)) albBad(); return { p: x.p, c: albS(x.c, 40) }; });
+  if (k === 'mb') return albMb(v);
   if (k === 'rp') return albA(v, 100).map(x => { o(x); return { to: albS(x.to, 20), m: albA(x.m, 120).map(t => albS(t, 1500, true)).filter(Boolean) }; }).filter(x => x.to && x.m.length);
   if (k === 'sv') { o(v); return {
     n: Number.isInteger(v.n) && v.n >= 0 && v.n < 1000 ? v.n : 0,
@@ -394,7 +397,7 @@ function albEv(e, nick) {
   if (typeof e.d !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(e.d) || isNaN(Date.parse(e.d))) albBad('날짜를 골라 주세요');
   const t = albS(e.t, 24); if (!t) albBad('제목을 적어 주세요');
   const p = albA(e.p || [], 3); if (!p.every(albPid)) albBad('사진이 이상해요');
-  return { id: albPid(e.id) ? e.id : '', d: e.d, t, x: albS(e.x, 60), k: ALB_TAGS.includes(e.k) ? e.k : '기타', n: albS(e.n, 12), p: [...new Set(p)], by: nick };
+  return { id: albPid(e.id) ? e.id : '', d: e.d, t, x: albS(e.x, 60), k: ALB_TAGS.includes(e.k) ? e.k : '기타', n: albS(e.n, 12), p: [...new Set(p)], s: e.s ? 1 : 0, m: albMb(e.m || []), by: nick }; // s = 소소한 일상 · m = 함께한 멤버
 }
 // 숨긴 문항(h)은 넣는 사람에게만 보냄
 const albShow = (v, all) => !v || all ? v : { n: v.n, aw: (v.aw || []).filter(x => !x.h), lk: (v.lk || []).filter(x => !x.h) };
@@ -642,15 +645,15 @@ const routes = {
   'GET /api/album': async (env, req, url) => {
     const { P } = await albAuth(env, req, 'album.view'), y = albY(url.searchParams.get('y')), ix = await getSetting(env, 'alb:ix');
     const see = k => P['album.' + k] !== 'h' || P['album.edit'] === 'w';
-    return { y, years: Array.isArray(ix) ? ix : [], ev: await albGet(env, y, 'ev') || [], st: await albGet(env, y, 'st') || [], pb: await albGet(env, y, 'pb') || [],
+    return { y, years: Array.isArray(ix) ? ix : [], ev: await albGet(env, y, 'ev') || [], st: await albGet(env, y, 'st') || [], pb: await albGet(env, y, 'pb') || [], mb: await albGet(env, y, 'mb') || await getSetting(env, 'alb:mb') || [],
       sv: see('sv') ? albShow(await albGet(env, y, 'sv'), P['album.edit'] === 'w') : null, rp: see('rp') ? await albGet(env, y, 'rp') : null,
       can: { ev: P['album.ev'] === 'w' ? 1 : 0, edit: P['album.edit'] === 'w' ? 1 : 0, sv: see('sv') ? 1 : 0, rp: see('rp') ? 1 : 0 } };
   },
   'PUT /api/album': async (env, req) => {
     await albAuth(env, req, 'album.edit', 'w');
-    const j = await body(req), y = albY(j.y); if (!['st', 'sv', 'pb', 'rp'].includes(j.k)) albBad();
+    const j = await body(req), y = albY(j.y); if (!['st', 'sv', 'pb', 'rp', 'mb'].includes(j.k)) albBad();
     const v = albClean(j.k, j.v), old = j.k === 'pb' ? (await albGet(env, y, 'pb') || []).map(x => x.p) : [];
-    await albPut(env, y, j.k, v);
+    await albPut(env, y, j.k, v); if (j.k === 'mb') await putSetting(env, 'alb:mb', v); // 다음 해는 이 명단으로 시작
     if (j.k === 'pb') { const now2 = new Set(v.map(x => x.p)); await albSweep(env, old.filter(x => !now2.has(x)), y); }
     return { v };
   },
@@ -660,7 +663,7 @@ const routes = {
     const from = j.y === undefined ? y : albY(j.y); let gone = [];
     if (e.id) { const L0 = await albGet(env, from, 'ev') || [], o = L0.find(x => x.id === e.id); if (!o) throw new HttpError(404, 'gone', '이미 지워진 행사예요'); e.by = o.by || u.nick; gone = (o.p || []).filter(x => !e.p.includes(x)); if (from !== y) await albPut(env, from, 'ev', L0.filter(x => x.id !== e.id)); }
     else e.id = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(16).padStart(2, '0')).join('');
-    const L = (await albGet(env, y, 'ev') || []).filter(x => x.id !== e.id); if (L.length >= 200) throw new HttpError(413, 'too_big', '한 해에 200개까지 적을 수 있어요');
+    const L = (await albGet(env, y, 'ev') || []).filter(x => x.id !== e.id); if (L.length >= 400) throw new HttpError(413, 'too_big', '한 해에 400개까지 적을 수 있어요');
     L.push(e); L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); await albPut(env, y, 'ev', L);
     if (gone.length) await albSweep(env, gone, from);
     return { y, e, ev: L };

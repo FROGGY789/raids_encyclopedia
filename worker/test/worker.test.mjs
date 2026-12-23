@@ -282,6 +282,10 @@ let MT = li.j.token;
   ok((await call('PUT', '/api/album', { y: 2026, k: 'rp', v: [{ to: '귤', m: ['전화 01012345678'] }] }, OT)).j.error === 'phone', '앨범: 전화번호 든 쪽지 거절');
   ok((await call('PUT', '/api/album', { y: 2026, k: 'rp', v: [{ to: '귤', m: ['고마워\n또 봐'] }] }, OT)).j.v[0].m[0] === '고마워\n또 봐', '앨범: 롤링페이퍼 저장');
   ok((await call('PUT', '/api/album', { y: 2026, k: 'xx', v: [] }, OT)).s === 400, '앨범: 모르는 칸 거절');
+  { const m = await call('PUT', '/api/album', { y: 2026, k: 'mb', v: ['귤', ' 호빵 ', '귤', "솔방울'"] }, OT); ok(m.s === 200 && m.j.v.join() === "귤,호빵,솔방울'", '앨범: 멤버 명단 저장 (겹친 이름 뺌)');
+    ok((await call('GET', '/api/album?y=2026', null, OT)).j.mb.length === 3 && (await call('GET', '/api/album?y=2027', null, OT)).j.mb.length === 3, '앨범: 다음 해는 같은 명단으로 시작');
+    ok((await call('PUT', '/api/album', { y: 2026, k: 'mb', v: Array(31).fill('a') }, OT)).s === 400 && (await call('PUT', '/api/album', { y: 2026, k: 'mb', v: ['01012345678'] }, OT)).s === 400, '앨범: 이상한 명단 거절');
+    const s = await call('POST', '/api/album/ev', { e: { d: '2026-02-02', t: '낮잠', s: 1, m: ['귤', '귤', '호빵'] } }, OT); ok(s.j.e.s === 1 && s.j.e.m.join() === '귤,호빵', '앨범: 소소한 일상 · 멤버 태그'); ok((await call('POST', '/api/album/ev', { e: { d: '2026-02-02', t: 'a', m: 'x' } }, OT)).s === 400, '앨범: 이상한 태그 거절'); await call('POST', '/api/album/evdel', { y: 2026, id: s.j.e.id }, OT); }
   ok((await call('GET', '/api/album?y=2026')).s === 401, '앨범: 로그인 안 하면 못 봄');
   { const c = await call('POST', '/api/signup', { nick: '앨범시험', server: '모그리', password: 'albumpass1' }), id = (await call('GET', '/api/admin/pending', null, OT)).j; const u = Object.values(id).find(Array.isArray).find(x => x.nick === '앨범시험'); await call('POST', '/api/admin/approve', { id: u.id, squads: { gA: 'lead' } }, OT);
     const T = (await call('POST', '/api/login', { nick: '앨범시험', server: '모그리', password: 'albumpass1' })).j.token, me = (await call('GET', '/api/me', null, T)).j;
