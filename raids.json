@@ -2586,5 +2586,31 @@
   "ph": "절 알렉산더 사진",
   "n": 7,
   "img": "assets/raids/tea.webp"
+ },
+ {
+  "id": "pdn3",
+  "kind": "raid",
+  "no": "223",
+  "code": "P3",
+  "name": "마의 전당 판데모니움: 변옥편 3",
+  "tag": "페넥스",
+  "en": "Asphodelos: The Third Circle",
+  "exp": "ew",
+  "ph": "변옥편 3 사진",
+  "n": 3,
+  "img": "assets/raids/pdn3.webp"
+ },
+ {
+  "id": "pdns3",
+  "kind": "raid",
+  "no": "224",
+  "code": "P3S",
+  "name": "마의 전당 판데모니움: 변옥편(영웅) 3",
+  "tag": "페넥스",
+  "en": "Asphodelos: The Third Circle (Savage)",
+  "exp": "ew",
+  "ph": "변옥편 영웅 3 사진",
+  "n": 4,
+  "img": "assets/raids/pdns3.webp"
  }
 ]

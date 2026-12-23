@@ -2026,4 +2026,52 @@
     if (/^에너지(탄| 폭탄)$/.test(n)) { const c = 0xff4aa8, R = Math.max(r, 7) * 0.9, a = add(new T.SphereGeometry(R, 16, 12), new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.7, roughness: 0.2, transparent: true, opacity: 0.85 }), 0, R + 2, 0), h = K.noSh(add(new T.SphereGeometry(R * 1.35, 14, 10), glowM(0xff8ad0, 0.25), 0, R + 2, 0)); anims.push(t => { h.scale.setScalar(1 + 0.1 * Math.sin(t * 5 + ph)); void a; }); return { top: R * 2 + 4 }; }
     return 0;
   });
+
+  // ═════════ 효월 레이드 판데모니움 변옥편 3 · 4 (페넥스 · 양염조 · 화령조 · 염령조 · 헤스페로스 …)
+  window.JamMD.raid(function pdn34(K, n) {
+    const { T, add, S, glowM, eyeM, lit, anims, ph, r } = K, k = r / 8;
+    const V = (x, y, z, q = 1) => [x * k * q, y * k * q, z * k * q];
+    const mem = c => S(c, { side: T.DoubleSide, flatShading: false, roughness: 0.6 }), smooth = (c, ro) => S(c, { flatShading: false, roughness: ro == null ? 0.6 : ro });
+    // 깃 날개: 검은 뼈대 + 붉은 깃(끝이 뾰족한 삼각 깃이 부채꼴로)
+    const featherWing = (par, sx, x, y, z, L, up, fm, bm, q, n0) => { const w = grp(K, sx * x * k * q, y * k * q, z * k * q, par), tip = [sx * L * k * q, L * up * k * q, -L * 0.28 * k * q], mid = [sx * L * 0.52 * k * q, (L * up * 0.8 + 1.2) * k * q, -L * 0.06 * k * q];
+      cyl(K, 0.62 * k * q, 0.45 * k * q, [0, 0, 0], mid, bm, w); cone(K, 0.45 * k * q, mid, tip, bm, w); cone(K, 0.22 * k * q, mid, [mid[0] - sx * 0.4 * k * q, mid[1] + 2 * k * q, mid[2] + 0.4 * k * q], bm, w);
+      for (let i = 0; i < n0; i++) { const u = (i + 0.6) / n0, a = u < 0.52 ? [mid[0] * u / 0.52, mid[1] * u / 0.52, mid[2] * u / 0.52] : [mid[0] + (tip[0] - mid[0]) * (u - 0.52) / 0.48, mid[1] + (tip[1] - mid[1]) * (u - 0.52) / 0.48, mid[2] + (tip[2] - mid[2]) * (u - 0.52) / 0.48];
+        const len = (L * 0.5 + L * 0.28 * Math.sin(u * 3)) * k * q, dx = sx * (0.12 + u * 0.72), dy = -(0.92 - u * 0.5), dl = Math.hypot(dx, dy); const b = [a[0] + dx / dl * len, a[1] + dy / dl * len, a[2] - len * 0.18];
+        const f = stick(K, new T.ConeGeometry(L * 0.075 * k * q, D(a, b), 4), fm, a, b, w); f.scale.z = 0.25; f.castShadow = i % 2 === 0; }
+      return w; };
+    const fireM = (c, o) => { const m = glowM(c, o); m.blending = T.NormalBlending; return m; }; // 밝은 바닥에서도 보이게(더하기 섞기 안 씀)
+    const flameOrb = (c, c2, R, y) => { const o = K.noSh(add(new T.SphereGeometry(R, 16, 12), lit(c, 0.95), 0, y, 0)), h = K.noSh(add(new T.SphereGeometry(R * 1.45, 16, 12), fireM(c2, 0.3), 0, y, 0)), t = K.noSh(add(new T.ConeGeometry(R * 0.75, R * 2, 9), fireM(c2, 0.7), 0, y + R * 1.3, 0)); anims.push(x => { const q = 1 + 0.12 * Math.sin(x * 7 + ph * 9); h.scale.setScalar(q); t.scale.set(1, q, 1); void o; }); return { top: y + R * 2.4 }; };
+    const flames = (c, c2, R, H, m) => { const L = []; for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2, d = i ? R * 0.55 : 0, h = H * (i ? 0.62 + 0.12 * (i % 3) : 1); L.push(K.noSh(add(new T.ConeGeometry(R * (i ? 0.42 : 0.62), h, 9), fireM(i % 2 ? c2 : c, 0.78), Math.cos(a) * d, h / 2, Math.sin(a) * d))); } anims.push(t => L.forEach((f, i) => { const q = 1 + 0.18 * Math.sin(t * 8 + i * 1.9 + ph); f.scale.set(1, q, 1); f.position.y = f.geometry.parameters.height * q / 2; })); };
+
+    // ── 변옥편 3: 페넥스 — 검은 몸 · 붉은 깃 날개 넷 · 머리 셋 · 긴 꼬리
+    if (/^페넥스$/.test(n)) { const q = 1.75, bk = smooth(0x2a2024, 0.55), rd = mem(0xe02a22), dk = mem(0xa01418), gl = lit(0xff5a30, 0.9), b = grp(K, 0, 0, 0);
+      const bd = add(new T.SphereGeometry(2.6 * k * q, 18, 12), bk, 0, 8.2 * k * q, 0, b); bd.scale.set(0.95, 1.05, 1.45); K.noSh(add(new T.SphereGeometry(0.8 * k * q, 12, 9), gl, 0, 7.6 * k * q, 3.4 * k * q, b));
+      const hs = []; [[0, 0], [-1, 0.9], [1, 0.9]].forEach(([sx, o]) => { const h = grp(K, sx * 0.9 * k * q, 9.4 * k * q, 2 * k * q, b), e = [sx * 2.1, 3 - o, 4.4 - o * 0.5].map(v => v * k * q); K.chain([[0, 0, 0], [e[0] * 0.5, e[1] * 0.75, e[2] * 0.45], e], 1.05 * k * q, 0.75 * k * q, bk, h);
+        const sk = add(new T.SphereGeometry(0.95 * k * q, 12, 9), bk, e[0], e[1], e[2] + 0.3 * k * q, h); sk.scale.set(0.8, 0.8, 1.2); cone(K, 0.5 * k * q, [e[0], e[1] - 0.05 * k * q, e[2] + 1 * k * q], [e[0], e[1] - 0.7 * k * q, e[2] + 3 * k * q], bk, h);
+        [-1, 1].forEach(s2 => K.noSh(add(new T.SphereGeometry(0.2 * k * q, 6, 5), eyeM(0xff4030), e[0] + s2 * 0.55 * k * q, e[1] + 0.25 * k * q, e[2] + 0.95 * k * q, h)));
+        for (let i = 0; i < 4; i++) cone(K, 0.24 * k * q, [e[0] * (0.4 + i * 0.17), e[1] * (0.55 + i * 0.14) + 0.6 * k * q, e[2] * (0.3 + i * 0.18)], [e[0] * (0.4 + i * 0.17), e[1] * (0.55 + i * 0.14) + 2 * k * q, e[2] * (0.3 + i * 0.18) - 1.4 * k * q], i % 2 ? bk : rd, h);
+        for (let i = 0; i < 3; i++) { const f = add(new T.ConeGeometry(0.5 * k * q, 1.9 * k * q, 5), rd, e[0] * (0.45 + i * 0.2), e[1] * (0.6 + i * 0.12) - 1.2 * k * q, e[2] * (0.35 + i * 0.2), h); f.rotation.x = Math.PI; } hs.push([h, sx]); });
+      const ws = []; [-1, 1].forEach(sx => { ws.push([featherWing(b, sx, 1.7, 9.6, -0.2, 9.6, 0.52, rd, bk, q, 11), sx, 0]); ws.push([featherWing(b, sx, 1.8, 8.2, -1.6, 7.6, 0.14, dk, bk, q, 9), sx, 1]); });
+      [-1, 1].forEach(sx => { const hp = V(sx * 1.4, 6.6, -0.6, q), kn = V(sx * 1.9, 4, 0.8, q), ft = V(sx * 1.8, 0.7, 0.4, q); cyl(K, 0.9 * k * q, 0.5 * k * q, hp, kn, bk, b); cyl(K, 0.5 * k * q, 0.35 * k * q, kn, ft, bk, b); [-0.5, 0, 0.5].forEach(d => cone(K, 0.2 * k * q, [ft[0], ft[1], ft[2]], [ft[0] + d * 1.4 * k * q, 0.1 * k * q, ft[2] + 1.8 * k * q], bk, b)); });
+      const tl = [-1, 0, 1].map(i => { const t = grp(K, 0, 7.6 * k * q, -3 * k * q, b); K.chain([[0, 0, 0], [i * 1.2 * k * q, -2.4 * k * q, -4 * k * q], [i * 2.6 * k * q, -3.6 * k * q, -8.6 * k * q]], 0.55 * k * q, 0.18 * k * q, bk, t); const f = add(new T.ConeGeometry(0.8 * k * q, 3 * k * q, 5), rd, i * 2.9 * k * q, -3.8 * k * q, -9.8 * k * q, t); f.rotation.x = -1.45; f.scale.z = 0.35; return t; });
+      anims.push(t => { b.position.y = Math.sin(t * 1.4 + ph) * 0.35 * k; ws.forEach(([w, sx, i]) => { w.rotation.z = sx * (0.16 * Math.sin(t * 2 + ph + i * 0.7)); }); hs.forEach(([h, sx], i) => { h.rotation.y = 0.14 * Math.sin(t * 0.9 + i * 1.7 + ph); void sx; }); tl.forEach((x, i) => { x.rotation.y = 0.12 * Math.sin(t * 1.1 + i); }); });
+      K.beast(); return { top: 17.5 * k * q, ls: 6 }; }
+    // 양염조 — 불타는 새 / 염령조 — 보랏빛 그림자 새
+    if (/^(양염조|염령조)$/.test(n)) { const sh = /염령조/.test(n), q = sh ? 2.6 : 1.65, bm = sh ? K.ghostM(0x7a4ae0) : smooth(0x6a1a10), fm = sh ? K.ghostM(0x9a6aff) : mem(0xff7a20), b = grp(K, 0, 6 * k * q, 0);
+      const bd = add(new T.SphereGeometry(1.9 * k * q, 14, 10), bm, 0, 0, 0, b); bd.scale.set(0.85, 0.95, 1.5); K.chain([V(0, 0.8, 2, q), V(0, 2, 3, q), V(0, 2.8, 4, q)], 0.8 * k * q, 0.6 * k * q, bm, b); add(new T.SphereGeometry(0.85 * k * q, 12, 9), bm, 0, 3 * k * q, 4.3 * k * q, b); cone(K, 0.36 * k * q, V(0, 2.9, 5, q), V(0, 2.4, 6.7, q), smooth(sh ? 0xd0b0ff : 0xffc040), b);
+      [-1, 1].forEach(sx => { K.noSh(add(new T.SphereGeometry(0.2 * k * q, 6, 5), eyeM(sh ? 0xffffff : 0xffe060), sx * 0.5 * k * q, 3.3 * k * q, 4.8 * k * q, b)); const w = featherWing(b, sx, 1.1, 0.8, 0.2, 7, 0.45, fm, bm, q, 7); anims.push(t => { w.rotation.z = sx * 0.34 * Math.sin(t * 4 + ph); }); });
+      for (let i = 0; i < 3; i++) { const f = stick(K, new T.ConeGeometry(0.55 * k * q, 6 * k * q, 5), fm, V((i - 1) * 0.4, 0, -2, q), V((i - 1) * 2, -1.4, -7.6, q), b); f.scale.z = 0.35; }
+      const fl = K.noSh(add(new T.SphereGeometry(4 * k * q, 12, 9), fireM(sh ? 0x6a3aff : 0xff7a20, 0.12), 0, 0.4 * k * q, 0, b)); anims.push(t => { b.position.y = (6 + 0.5 * Math.sin(t * 2.2 + ph)) * k * q; fl.scale.setScalar(1 + 0.08 * Math.sin(t * 5)); }); K.beast(); return { top: 12.6 * k * q, ls: 4.6 }; }
+    // 화령조 — 검은 구슬 몸 · 앞의 외눈 · 붉은 깃 다발 (보는 방향 = 눈)
+    if (/^화령조$/.test(n)) { const q = 2.3, bk = smooth(0x241a20, 0.4), b = grp(K, 0, 7 * k * q, 0); const bd = add(new T.SphereGeometry(2.9 * k * q, 20, 14), bk, 0, 0, 0, b); bd.scale.set(1, 1.1, 1);
+      const ey = K.noSh(add(new T.SphereGeometry(1.5 * k * q, 16, 12), lit(0xffb040, 1), 0, 0.2 * k * q, 1.9 * k * q, b)); add(new T.SphereGeometry(0.62 * k * q, 10, 8), eyeM(0x3a0808), 0, 0.2 * k * q, 3.1 * k * q, b); const L = [];
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, f = stick(K, new T.ConeGeometry(0.5 * k * q, 4.6 * k * q, 5), mem(i % 2 ? 0xff6a2a : 0xd02a20), [Math.cos(a) * 1.3 * k * q, -2 * k * q, Math.sin(a) * 1.3 * k * q], [Math.cos(a) * 1.9 * k * q, -6 * k * q, Math.sin(a) * 1.9 * k * q], b); L.push(f); }
+      [-1, 0, 1].forEach(i => cone(K, 0.4 * k * q, [i * 1 * k * q, 2.4 * k * q, 0], [i * 2 * k * q, 5.2 * k * q, -1.6 * k * q], mem(0xd02a20), b)); anims.push(t => { b.position.y = (7 + 0.4 * Math.sin(t * 2 + ph)) * k * q; ey.scale.setScalar(1 + 0.06 * Math.sin(t * 4)); }); return { top: 13 * k * q, ls: 4.6 }; }
+    if (/^어둠의 불꽃$/.test(n)) { flames(0x7a4aff, 0x3a1a8a, 4 * k * 2, 12 * k * 2, 6); K.noSh(add(new T.SphereGeometry(2.2 * k * 2, 14, 10), lit(0x2a1050, 0.8), 0, 3 * k * 2, 0)); return { top: 14 * k * 2, ls: 4.6 }; }
+    if (/^영검의 불꽃$/.test(n)) { flames(0xffb040, 0xff6a1a, 4 * k * 3.2, 9 * k * 3.2, 7); return { top: 10 * k * 3.2, ls: 4.6 }; }
+    if (/^어둠불꽃 회오리$/.test(n)) { const c = new T.Color(K.col == null ? 0xff6a3a : K.col).getHex(), H = 30, seg = []; for (let i = 0; i < 7; i++) { const u = i / 6, o = K.noSh(add(new T.TorusGeometry((1.4 + u * 5.4) * k, (0.55 + u * 0.35) * k, 7, 26), fireM(i % 2 ? 0xffb050 : 0xff5a20, 0.7), 0, (1.5 + u * H * 0.8) * 1, 0)); o.rotation.x = Math.PI / 2; seg.push(o); }
+      const co = K.noSh(add(new T.CylinderGeometry(6.4 * k, 1.2 * k, H * 0.86, 18, 1, true), K.ghostM(0x6a2a20), 0, H * 0.43, 0)); anims.push(t => { seg.forEach((o, i) => { o.position.x = Math.sin(t * 3 + i * 0.9) * 0.6 * k; o.position.z = Math.cos(t * 3 + i * 0.9) * 0.6 * k; o.rotation.z = t * 4; }); co.rotation.y = t * 3; void c; }); return { top: H, ls: 4.6 }; }
+    if (/^(작은|큰) 불꽃$/.test(n)) return flameOrb(0xff7a20, 0xffb050, r * (/큰/.test(n) ? 1.35 : 1.1), 14 + r);
+    return 0;
+  });
 })();
