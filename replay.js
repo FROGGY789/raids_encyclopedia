@@ -444,7 +444,10 @@
     const notPet = c => !(PET.test(String(c[1] || '').trim()) && !enIds.has(String(c[2])));
     let ecS = (sum.ec || []).filter(notPet), erS = (sum.er || []).filter(notPet);
     buildHitR(erS, sum.pos || {});
-    { const lk = {}, out = []; erS.forEach(r => { const k = r[2] + '|' + (r[8] || r[1]), o = lk[k]; if (o && r[0] - o[0] < 1500) { if (r[6] && !o.T.includes(r[6])) o.T.push(r[6]); return; } const c = r.slice(); c.T = r[6] ? [r[6]] : []; if (r._dbH) c._dbH = r._dbH; lk[k] = c; out.push(c); }); out._syn = erS._syn; erS = out; } // 해석기 12-10·2 부터 er 은 대상마다 한 줄 — 화면은 시전자·기술당 1.5초에 한 번 (맞은 사람 목록은 T 에)
+    // ct: 징이 붙은 한 사람 자리에 터지는 원 (예: 극 라무 번개 폭풍) → 같은 시전자의 시전 대상을 찾아 둠 · 맞은 사람마다 원을 그리면 옆 사람 자리까지 장판이 됨
+    const RZc = window.JAM_RSHAPE && sum.zone && window.JAM_RSHAPE[sum.zone.name], ecBy = {}, hasCt = v => !!v && (!!v.ct || (!!v.byId && Object.values(v.byId).some(x => x && x.ct))); if (RZc && Object.values(RZc).some(hasCt)) ecS.forEach(c => { if (c[7] && hasCt(RZc[c[1]])) (ecBy[c[2]] || (ecBy[c[2]] = [])).push(c); });
+    const ctOf = r => { const L = ecBy[r[2]]; if (!L) return ''; let b = null, bd = 1500; for (const c of L) { if (c[1] !== r[1]) continue; const dd = Math.abs(c[0] + (c[3] || 0) - r[0]); if (dd < bd) { bd = dd; b = c; } } return b ? String(b[7]) : ''; };
+    { const lk = {}, out = []; erS.forEach(r => { const k = r[2] + '|' + (r[8] || r[1]), o = lk[k]; if (o && r[0] - o[0] < 1500) { if (r[6] && !o.T.includes(r[6])) o.T.push(r[6]); return; } const c = r.slice(); c.T = r[6] ? [r[6]] : []; if (r._dbH) c._dbH = r._dbH; { const ct = ctOf(r); if (ct) c.ct = ct; } lk[k] = c; out.push(c); }); out._syn = erS._syn; erS = out; } // 해석기 12-10·2 부터 er 은 대상마다 한 줄 — 화면은 시전자·기술당 1.5초에 한 번 (맞은 사람 목록은 T 에)
     buildFanW(ecS);
     if (!erS.length) {
       const abn = sum.ab || {}, bid = boss && boss.id, rr = [], begins = (sum.bossCasts || []).filter(c => c[2] === 'begin');
@@ -870,6 +873,7 @@
     function atSpots(sh, r) {
       const T = r.T && r.T.length ? r.T : r[6] ? [r[6]] : [];
       if (sh.k !== 'tgt' && !sh.at) return [[r[3], r[4], r[6]]];
+      if (sh.ct && r.ct) { const p = posAt2(r.ct, r[0]); if (p) return [[p[0], p[1], r.ct]]; }
       const out = []; T.forEach(id => { const p = posAt2(id, r[0]); if (!p) return; if (sh.at && !sh.atOnly && !farHit(r[1], sh.r) && Math.hypot(p[0] - r[3], p[1] - r[4]) <= sh.r) { if (!out.some(o => o[2] === '~')) out.push([r[3], r[4], '~']); return; }
         if (out.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < (sh.r || 2) * 0.8)) return; out.push([p[0], p[1], id]); });
       return out.length ? out : sh.atOnly ? [] : [[r[3], r[4], r[6]]]; } // atOnly: 도우미 자리가 기록에 없는 장판(0,0) → 맞은 사람이 없으면 그리지 않음
@@ -880,8 +884,8 @@
       for (let i = 0; i < D.ec.length; i++) {
         const c = D.ec[i]; if (c[0] > t) break; const end = c[0] + (c[3] || 0); if (t > end || !c[3]) continue;
         const u = (t - c[0]) / c[3], tg = c[7] ? posAt2(c[7], t) : null, me = c[9] ? null : posAt2(c[2], t), sh = fanW(c[1], c[0] + (c[3] || 0), shapeOf(c[1], isHelper(c[2]), !!c[7], c[8]));
-        const cx0 = me || [c[4], c[5]], [x, y] = tg && (sh.k === 'tgt' || sh.dbf || (sh.at && Math.hypot(tg[0] - cx0[0], tg[1] - cx0[1]) > sh.r)) ? tg : cx0, hd0 = c[9] ? c[6] : me ? me[2] : c[6], hd = sh.aim && tg && Math.hypot(tg[0] - x, tg[1] - y) > 0.3 ? Math.atan2(tg[0] - x, tg[1] - y) : sh.aim ? aimH(D, c[1], end, x, y, hd0) : hd0;
-        if (zonesOn && sh.k !== 'none' && !((sh.k === 'c' || sh.k === 'donut') && isHelper(c[2]) && parked(D.ec, i, 0, 4, 5, 9))) {
+        const cx0 = me || [c[4], c[5]], [x, y] = tg && (sh.k === 'tgt' || sh.dbf || sh.ct || (sh.at && Math.hypot(tg[0] - cx0[0], tg[1] - cx0[1]) > sh.r)) ? tg : cx0, hd0 = c[9] ? c[6] : me ? me[2] : c[6], hd = sh.aim && tg && Math.hypot(tg[0] - x, tg[1] - y) > 0.3 ? Math.atan2(tg[0] - x, tg[1] - y) : sh.aim ? aimH(D, c[1], end, x, y, hd0) : hd0;
+        if (zonesOn && sh.k !== 'none' && !((sh.k === 'c' || sh.k === 'donut') && isHelper(c[2]) && !(sh.ct && tg) && parked(D.ec, i, 0, 4, 5, 9))) {
           const lk = c[1] + '@' + Math.round(c[0] / 400), first = !labeled.has(lk); labeled.add(lk);
           const isBombCaster = D.EN.some(e => e.id === c[2] && /폭탄|bomb/i.test(e.name || '')); fillZone(sh, x, y, sh.k === 'tgt' ? 0 : hd, sh.k === 'tgt' ? 'tgt' : 'cast', u, isBombCaster ? '' : first ? `${LB(c[1])} ${((end - t) / 1000).toFixed(1)}` : '', end - firstEnd > 400, { n: c[1], end, tg: c[7], later: end - firstEnd > 400 });
         }
@@ -894,7 +898,7 @@
         if (D.land[r[2]] === r[0] && /^충격$|^impact$/i.test(r[1])) { // 폭탄 떨어짐: 피해 거의 없음 → 큰 장판 대신 작은 착지 표시만
           const [sx, sy] = toS(r[3], r[4]), k = KK(); ctx.globalAlpha = 1 - age / 900; ctx.strokeStyle = '#ffcf99'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, (1.2 + age / 900 * 1.8) * k, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; continue; }
         const sh = fanW(r[1], r[0], shapeOf(r[1], isHelper(r[2]), !!r[6], r[8])); if (sh.k === 'none') continue;
-        if ((sh.k === 'c' || sh.k === 'donut') && isHelper(r[2]) && parked(D.er, i, 0, 3, 4, 7)) continue;
+        if ((sh.k === 'c' || sh.k === 'donut') && isHelper(r[2]) && !(sh.ct && r.ct) && parked(D.er, i, 0, 3, 4, 7)) continue; // ct: 도우미는 한자리에 서 있어도 터지는 자리(시전 대상)를 앎
         ctx.globalAlpha = 1 - age / 900;
         atSpots(sh, r).forEach(([x, y, tid], j) => fillZone(sh, x, y, sh.aim ? aimH(D, r[1], r[0], x, y, r[5]) : r[5], 'hit', 1, age < 500 && !j ? LB(r[1]) : '', false, { n: r[1], at: r[0], tg: tid, syn: D.syn })); ctx.globalAlpha = 1;
       }
