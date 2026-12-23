@@ -295,6 +295,9 @@ let MT = li.j.token;
     await call('PUT', '/api/admin/overrides', { id: u.id, overrides: { 'album.view': 'v' } }, OT); const g = await call('GET', '/api/album?y=2026', null, T);
     ok(g.s === 200 && g.j.ev.length === 1 && g.j.sv === null && g.j.rp === null && !g.j.can.edit && !g.j.can.ev, '앨범: 보기만 풀면 연표만 · 앙케이트와 쪽지는 안 보냄');
     ok((await call('PUT', '/api/album', { y: 2026, k: 'st', v: [] }, T)).s === 403, '앨범: 보통 사람은 못 고침'); }
+  { // 거의 같은 때 저장해도 서로 안 덮음 (읽기가 다 끝난 뒤에 쓰기가 몰리게)
+    const [h, m, q] = await Promise.all([call('PUT', '/api/hw', { p: 'rl_ex', d: 'rl_ex:1z:1', c: [], o: '' }, OT), call('PUT', '/api/mob', { h: 'a:1' }, OT), call('PUT', '/api/ach', { d: '', f: '' }, OT)]);
+    const g = (await call('GET', '/api/hw', null, OT)).j, k = (await call('GET', '/api/mob', null, OT)).j; ok(h.s === 200 && m.s === 200 && q.s === 200 && g.p === 'rl_ex' && g.d === 'rl_ex:1z:1' && k.h === 'a:1', '내 기록: 숙제 · 마물 · 업적을 같은 때 저장해도 다 남음'); await call('PUT', '/api/mob', { h: '' }, OT); ok((await call('GET', '/api/hw', null, OT)).j.p === 'rl_ex' && (await call('GET', '/api/mob', null, OT)).j.h === '', '내 기록: 한 칸을 비워도 다른 칸은 그대로'); }
   await call('POST', '/api/album/evdel', { y: 2026, id: e1.j.e.id }, OT); ok((await call('GET', '/api/album/photo?id=' + ph.j.id, null, OT)).s === 404, '앨범: 행사를 지우면 안 쓰는 사진도 지움'); }
 
 // 예전 D1 (squads 칸 없음 · visitor/member/staff) → 옮기기 SQL

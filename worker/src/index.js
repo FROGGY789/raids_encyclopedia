@@ -211,6 +211,16 @@ function cleanOverrides(m) { const o = {}; if (m && typeof m === 'object') LEAVE
 // 설정 이름에 2 를 붙임: 예전(방문자 · 공대원 · 운영진) 표는 새 역할과 맞지 않아 쓰지 않아요
 const matrix = async env => cleanMatrix(await getSetting(env, 'roles2'));
 const scopes = async env => cleanScopes(await getSetting(env, 'scopes2'));
+// 내 기록(prefs)은 한 덩어리라서 바뀐 칸만 고침: 숙제와 업적처럼 거의 같은 때 저장돼도 서로 덮지 않게
+async function putPrefs(env, u, p) {
+  const o = parseJ(u.prefs, {}), set = [], del = [], K = k => '$."' + k.replace(/["\\]/g, '') + '"';
+  for (const k of Object.keys(p)) { const v = JSON.stringify(p[k]); if (v !== undefined && v !== JSON.stringify(o[k])) set.push(K(k), v); }
+  for (const k of Object.keys(o)) if (p[k] === undefined) del.push(K(k));
+  if (!set.length && !del.length) return;
+  if (set.length > 24 || del.length > 24) { await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run(); return; } // 함수 하나에 넣을 수 있는 개수(32) 안쪽
+  let q = "CASE WHEN json_valid(prefs) THEN prefs ELSE '{}' END"; if (del.length) q = `json_remove(${q}${', ?'.repeat(del.length)})`; if (set.length) q = `json_set(${q}${', ?, json(?)'.repeat(set.length / 2)})`;
+  await env.DB.prepare(`UPDATE users SET prefs = ${q} WHERE id = ?`).bind(...del, ...set, u.id).run();
+}
 const parseJ = (s, d) => { try { const v = JSON.parse(s || ''); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } };
 const GEAR_JOBS = ['PLD', 'WAR', 'DRK', 'GNB', 'WHM', 'SCH', 'AST', 'SGE', 'MNK', 'DRG', 'NIN', 'SAM', 'RPR', 'VPR', 'BRD', 'MCH', 'DNC', 'BLM', 'SMN', 'RDM', 'PCT'];
 const GEAR_SLOTS = ['wp', 'oh', 'hd', 'bd', 'hn', 'lg', 'ft', 'ea', 'nk', 'wr', 'r1', 'r2'];
@@ -563,7 +573,7 @@ const routes = {
       p.levels = lv;
     }
     if (j.asked) p.asked = true;
-    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    await putPrefs(env, u, p);
     return { prefs: slimPrefs(p) };
   },
   /* 업적 체크 (본인 것만 · 권한 ach.sync = 쓰기) — d: 한 업적 번호(36진수, 쉼표) · f: 별표 · t: 저장한 때 */
@@ -590,7 +600,7 @@ const routes = {
     const hOk = x => x === undefined || (typeof x === 'string' && x.length <= 12000 && (x === '' || x.split(',').every(t => /^[0-9a-z]{1,3}:[0-9a-z]{1,2}$/.test(t) && parseInt(t.split(':')[0], 36) < 4096 && parseInt(t.split(':')[1], 36) >= 1 && parseInt(t.split(':')[1], 36) <= 99)));
     if (!hOk(j.h)) throw new HttpError(400, 'bad_input', '토벌수첩 기록 모양이 이상해요');
     if (G) { p.gc = j.c || ''; p.gl = j.l || ''; } if (B && j.s !== undefined) p.gs = j.s; if (B && j.h !== undefined) p.gh = j.h; p.gt = Date.now();
-    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    await putPrefs(env, u, p);
     return { t: p.gt };
   },
   'PUT /api/ach': async (env, req) => {
@@ -599,7 +609,7 @@ const routes = {
     const j = await body(req), p = parseJ(u.prefs, {}), ok = (x, n) => typeof x === 'string' && x.length <= n && /^[0-9a-z,]*$/.test(x);
     if (!ok(j.d, 40000) || !ok(j.f || '', 8000)) throw new HttpError(400, 'bad_input', '업적 기록 모양이 이상해요');
     p.ach = j.d; p.achf = j.f || ''; p.acht = Date.now();
-    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    await putPrefs(env, u, p);
     return { t: p.acht };
   },
   /* 숙제 (본인 것만 · 권한 hw.sync = 쓰기) — p: 고른 숙제 id 쉼표 · d: 'id:분:횟수' 쉼표 (분 = 2020년부터 지난 분, 36진수 · 횟수 36진수) · t: 저장한 때 */
@@ -623,7 +633,7 @@ const routes = {
     const oOk = j.o === undefined || (typeof j.o === 'string' && j.o.length <= 3200 && (j.o === '' || (j.o.split(',').length <= 400 && j.o.split(',').every(t => /^[0-9]{1,7}$/.test(t)))));
     if (!pOk || !dOk || !cOk || !oOk) throw new HttpError(400, 'bad_input', '숙제 기록 모양이 이상해요');
     p.hp = j.p; p.hd = j.d; if (j.c !== undefined) p.hc = j.c.map(x => { const r = [x[0], x[1], x[2].trim()]; if (x[3] || x[4]) r.push(x[3] || ''); if (x[4]) r.push(x[4]); return r; }); if (j.o !== undefined) p.ho = j.o; p.ht = Date.now();
-    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    await putPrefs(env, u, p);
     return { t: p.ht };
   },
   /* 이번 주 패션체크 정답 (모두 읽기 · 권한 hw.fcedit = 쓰기) — settings 'fc'
@@ -706,7 +716,7 @@ const routes = {
     const j = await body(req), p = parseJ(u.prefs, {}), h = j && j.h;
     if (typeof h !== 'string' || h.length > 6000 || !(h === '' || h.split(',').every(x => /^[0-9a-z]{1,6}:[0-9a-z]{1,6}$/.test(x)))) throw new HttpError(400, 'bad_input', '마물 체크 기록 모양이 이상해요');
     p.mh = h; p.mht = Date.now();
-    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    await putPrefs(env, u, p);
     return { t: p.mht };
   },
   /* 잠수함 설정 (본인 것만 · 권한 sub.sync = 쓰기) — d: 랭크·경험치·부품·주기·목적 등 작은 JSON · t: 저장한 때 */
@@ -736,7 +746,7 @@ const routes = {
     if (!smallObj(d.tgt, x => n(x, 1e7) || sh(x)) || !smallObj(d.sel, x => n(x, 999)) || !smallObj(d.al, x => n(x, 4e12) || sh(x)) || !sh(d.open)) bad();
     const s = JSON.stringify(d); if (s.length > 3000) throw new HttpError(413, 'too_large', '잠수함 기록이 너무 커요');
     p.sb = s; p.sbt = Date.now();
-    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    await putPrefs(env, u, p);
     return { t: p.sbt };
   },
   /* 부대 잠수함 4척 (같은 부대 사람끼리 한 벌 · 권한 sub.fc: 보기 v · 고치기 w) — 부대가 없으면 { fc: null } */
@@ -777,7 +787,7 @@ const routes = {
     if (!okL(j.r, 4000, /^[0-9a-z]{1,2}\.[0-9a-z]{1,2}\.[0-9a-z]{1,2}$/)) throw new HttpError(400, 'bad_input', '고대무기 기록 모양이 이상해요');
     if (!okL(j.m || '', 6000, /^[0-9a-z]{1,5}:[0-9a-z]{1,3}$/)) throw new HttpError(400, 'bad_input', '재료 기록 모양이 이상해요');
     p.qr = j.r; p.qm = j.m || ''; p.qt = Date.now();
-    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    await putPrefs(env, u, p);
     return { t: p.qt };
   },
   /* 특수필드 (본인 것만 · 권한 field.sync = 쓰기) — e: 잡은 에우레카 마물 돌발 번호 (36진수 쉼표) · t: 저장한 때 */
@@ -794,7 +804,7 @@ const routes = {
     const e = j && j.e;
     if (typeof e !== 'string' || e.length > 4000 || !/^([0-9a-z]{1,6}(,[0-9a-z]{1,6})*)?$/.test(e)) throw new HttpError(400, 'bad_input', '특수필드 기록 모양이 이상해요');
     p.fe = e; p.fet = Date.now();
-    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    await putPrefs(env, u, p);
     return { t: p.fet };
   },
   /* 장비 (본인 것만 · 권한 gear.save = 쓰기) — my: 직업별 내 장비(한 벌 또는 3벌까지 목록) · read: 읽은 강 · t: 저장한 때 */
@@ -813,7 +823,7 @@ const routes = {
     const c = cleanGear(j); if (!c) throw new HttpError(400, 'bad_input', '장비 기록 모양이 이상해요');
     const gm = JSON.stringify(c.my); if (gm.length > 60000) throw new HttpError(413, 'too_big', '장비 기록이 너무 커요');
     const p = parseJ(u.prefs, {}); p.gm = gm; p.gr = c.read; p.gmt = Date.now();
-    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    await putPrefs(env, u, p);
     return { t: p.gmt };
   },
   /* BiS 주소 불러오기 (권한 gear.bis = 쓰기) — 허용한 곳만 · 6시간 캐시 · 512KB 까지 · 사람마다 시간당 30번 */
@@ -858,7 +868,7 @@ const routes = {
     if (j.ret !== undefined) p.ret = cleanRet(j.ret);
     if (j.items !== undefined) p.fi = cleanItems(j.items);
     if (j.sell !== undefined) p.fs = cleanItems(j.sell); // 🏠 내가 파는 템 (부대원에게 공유)
-    await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
+    await putPrefs(env, u, p);
     return { ret: cleanRet(p.ret), items: cleanItems(p.fi), sell: cleanItems(p.fs) };
   },
   /* ----- 관리 ----- */
