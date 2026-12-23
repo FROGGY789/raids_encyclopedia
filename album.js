@@ -50,7 +50,8 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 .a-ph::before{left:-5px;top:-5px;clip-path:polygon(0 0,100% 0,0 100%)}.a-ph::after{right:-5px;bottom:-5px;clip-path:polygon(100% 0,100% 100%,0 100%)}
 .a-ph>u::before{right:-5px;top:-5px;clip-path:polygon(0 0,100% 0,100% 100%)}.a-ph>u::after{left:-5px;bottom:-5px;clip-path:polygon(0 0,100% 100%,0 100%)}
 .a-ph .im{width:100%;height:100%;overflow:hidden}
-.a-ph .dt{position:absolute;right:20px;bottom:15px;font-family:var(--cam);font-size:15px;line-height:1.2;color:#ff9d3c;text-shadow:0 0 2px rgba(60,20,0,.9),0 0 6px rgba(255,120,20,.7);letter-spacing:1px;white-space:pre}
+.dt b{font-weight:inherit}.a-po .dt{right:11px!important;bottom:8px!important}.a-po .im{position:relative;container-type:inline-size}@container (max-width:150px){.dt b{display:none}}.a-pt{display:grid;gap:7px;margin-top:10px}.a-pt>span{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:700}.a-pt>span em{font-style:normal;font-weight:500;color:#8a8576}.a-pt:empty{display:none}.a-pt .r{display:grid;grid-template-columns:44px 142px 130px minmax(0,1fr);gap:8px;align-items:center}.a-pt .r img{width:44px;height:34px;border-radius:3px}.a-pt .r input{width:100%;min-width:0;padding:0 8px}.a-pt .r small{font-size:12px;color:#8a8576;line-height:1.3}@media(max-width:760px){.a-pt .r{grid-template-columns:44px minmax(0,1.25fr) minmax(0,1fr)}.a-pt .r small{grid-column:2/4}.a-pt .r small:empty{display:none}.a-pt .r input::-webkit-calendar-picker-indicator{margin-left:0;width:14px;padding:0}.a-pt .r input{padding:0 7px;font-size:13.5px}}
+.a-ph .dt,.a-po .dt{position:absolute;right:20px;bottom:15px;font-family:var(--cam);font-weight:700;font-size:15px;line-height:1.2;color:#ffa948;text-shadow:0 0 2px rgba(50,16,0,1),0 0 3px rgba(50,16,0,.9),0 0 8px rgba(255,120,20,.65);letter-spacing:1px;white-space:pre}
 
 /* 첫 장 */
 .a-hero{padding:118px 0 60px}
@@ -205,6 +206,24 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   function loadPic(id) { if (!PH.has(id)) PH.set(id, call('GET', '/api/album/photo?id=' + id).then(r => `data:image/${r.d[0] === 'U' ? 'webp' : 'jpeg'};base64,${r.d}`).catch(e => { PH.delete(id); throw e; })); return PH.get(id); }
   function watchPics(el) { el.querySelectorAll('img[data-ph]:not([src])').forEach(im => io ? io.observe(im) : fillPic(im)); }
   function fillPic(im) { loadPic(im.dataset.ph).then(u => { im.src = u; im.classList.add('on'); }).catch(() => { im.alt = '사진을 못 받았어요'; }); }
+  /* 사진 찍은 때: 줄이기 전 원본에서 읽음 (줄이면 속성이 사라짐). 속성(EXIF) → 게임 스크린샷 파일 이름 순서 · 카톡 파일 이름은 받은 때라서 안 씀 */
+  const okT = (y, m, d, h, i) => +y >= 2010 && +y < 2100 && +m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 && +h < 24 && +i < 60 ? `${y}-${m}-${d} ${h}:${i}` : '';
+  function exifT(v, o) { // TIFF 머리(o)부터: 찍은 때(9003) → 디지털로 만든 때(9004) → 저장한 때(0132)
+    const le = v.getUint16(o) === 0x4949, u2 = p => v.getUint16(p, le), u4 = p => v.getUint32(p, le), T = {}; if (u2(o + 2) !== 42) return '';
+    const dir = (p, k) => { const n = u2(p); for (let i = 0; i < n && i < 200; i++) { const q = p + 2 + i * 12, t = u2(q); if (t === 0x8769 && !k) dir(o + u4(q + 8), 1); if (t === 0x9003 || t === 0x9004 || t === 0x132) { let c = ''; const a = o + u4(q + 8); for (let j = 0; j < 19; j++) c += String.fromCharCode(v.getUint8(a + j)); T[t] = c; } } };
+    try { dir(o + u4(o + 4), 0); } catch (e) {} // 잘린 파일이면 읽은 데까지만
+    for (const t of [0x9003, 0x9004, 0x132]) { const m = /^(\d{4})\D(\d\d)\D(\d\d)\D(\d\d)\D(\d\d)/.exec(T[t] || ''), r = m && okT(...m.slice(1)); if (r) return r; } return ''; }
+  async function shotAt(f) {
+    try { const v = new DataView(await f.arrayBuffer()), n = v.byteLength, tag = p => String.fromCharCode(v.getUint8(p), v.getUint8(p + 1), v.getUint8(p + 2), v.getUint8(p + 3)); let t = '';
+      if (v.getUint16(0) === 0xffd8) { for (let p = 2; p + 10 < n && v.getUint8(p) === 0xff && v.getUint8(p + 1) !== 0xda; p += 2 + v.getUint16(p + 2)) if (v.getUint8(p + 1) === 0xe1 && tag(p + 4) === 'Exif' && (t = exifT(v, p + 10))) break; }
+      else if (v.getUint32(0) === 0x89504e47) { for (let p = 8; p + 12 < n; p += 12 + v.getUint32(p)) if (tag(p + 4) === 'eXIf' && (t = exifT(v, p + 8))) break; }
+      else if (tag(0) === 'RIFF' && tag(8) === 'WEBP') { for (let p = 12; p + 8 < n;) { const z = v.getUint32(p + 4, true); if (tag(p) === 'EXIF' && (t = exifT(v, tag(p + 8) === 'Exif' ? p + 14 : p + 8))) break; p += 8 + z + z % 2; } }
+      if (t) return { t, w: '사진에서 읽었어요' };
+    } catch (e) {}
+    if (/kakao/i.test(f.name)) return { t: '', w: '카톡 사진은 찍은 날짜가 지워져 있어요' };
+    let m = /(?:^|\D)(\d{4})[-._]?(\d\d)[-._]?(\d\d)[-_ .T]+(\d\d)[-.:_]?(\d\d)[-.:_]?\d\d(?=\D|$|\d{3}\b)/.exec(f.name), t = m ? okT(...m.slice(1)) : ''; if (!t && (m = /(?:^|\D)(\d\d)(\d\d)(20\d\d)_(\d\d)(\d\d)\d\d/.exec(f.name))) t = okT(m[3], m[2], m[1], m[4], m[5]); // 게임 스크린샷: 일월년_시분초
+    return { t, w: t ? '파일 이름에서 읽었어요' : '날짜 정보가 없는 사진이에요' };
+  }
   async function shrink(file) { // 긴 쪽 1600px · 850KB 안쪽으로 줄여서 보냄
     let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { throw new Error('이 파일은 사진으로 열 수 없어요'); }
     for (const [mx, q] of [[1600, .84], [1600, .7], [1280, .7], [1000, .62]]) {
@@ -215,7 +234,8 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
     }
     throw new Error('사진이 너무 커요');
   }
-  async function upload(file) { const u = await shrink(file), r = await call('POST', '/api/album/photo', { d: u.slice(u.indexOf(',') + 1) }); PH.set(r.id, Promise.resolve(u)); return r.id; }
+  const SHOT = new Map(); // 방금 올린 사진의 찍은 때 { t, w: 어디서 읽었는지 }
+  async function upload(file) { const u = await shrink(file), r = await call('POST', '/api/album/photo', { d: u.slice(u.indexOf(',') + 1) }); PH.set(r.id, Promise.resolve(u)); SHOT.set(r.id, await shotAt(file)); return r.id; }
 
   /* ---------- 숫자 네 장: 적어 둔 것이 없으면 연표에서 셈 ---------- */
   function stats() {
@@ -226,7 +246,7 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   // 사진 = 행사 사진 + 예전 「사진」 칸에 넣어 둔 것(pb)
   // 첫 장 사진(cov)은 주인이 고름: pb 칸에 「@1 설명」(큰 사진) · 「@2 설명」(작은 사진)으로 저장 · 표시 없는 것은 예전 「사진」 칸
   const covOf = x => { const m = /^@([12]) ?/.exec(x.c || ''); return m ? +m[1] : 0; }, oldPb = () => S.D.pb.filter(x => !covOf(x));
-  const cov = n => { if (!S.D) return null; if (S.demo) { const L = book(); return L[L.length - n] || null; } const x = S.D.pb.find(q => covOf(q) === n); return x ? { p: x.p, c: x.c.replace(/^@[12] ?/, '') } : null; };
+  const cov = n => { if (!S.D) return null; if (S.demo) { const L = book(); return L[L.length - n] || null; } const x = S.D.pb.find(q => covOf(q) === n); return x ? { p: x.p, c: x.c.replace(/^@[12] ?/, ''), t: x.t || (S.D.ev.find(e => e.pt && e.pt[x.p]) || { pt: {} }).pt[x.p] || '' } : null; };
   const book = (EV = S.D.ev) => { const L = [], has = new Set(), put = (p, c, own) => { if (!has.has(p)) { has.add(p); L.push({ p, c, own }); } }, ev = new Set(S.D.ev.flatMap(e => e.p || []));
     S.D.pb.forEach(x => { if (!ev.has(x.p)) put(x.p, x.c.replace(/^@[12] ?/, ''), covOf(x) ? 0 : 1); }); EV.forEach(e => (e.p || []).forEach(p => put(p, `${+e.d.slice(5, 7)}월 ${+e.d.slice(8)}일 · ${e.t}`))); return L; };
   /* 올해 돌아보기에서 고른 것만: 소소한 일상(s) 빼기 · 멤버(m) 한 명 */
@@ -248,7 +268,7 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   // 표 세기: 바를 정(正) 한 획씩
   const TLY = [['M3 4.2 C11 3.4,20 4.4,27.6 3.2', 'M15.4 4 C15.8 12,14.6 20,15.2 26.6', 'M16 14.8 C20 14.4,23 15.2,26.2 14.2', 'M6.6 13.6 C6.2 18,6.8 22,6.2 26.4', 'M.8 27.4 C9 26.4,20 28,29.4 26.8'], ['M2.6 3.2 C10 4.6,19 3,27 4', 'M14.6 3.6 C15.2 11,15 19,14.6 27', 'M15.4 14 C19 15,23 14,26.6 14.8', 'M6 13.8 C6.8 18,5.8 22,6.8 26.8', 'M1 26.8 C10 28,19 26.4,29 27.6']];
   const tally = (n, w = 27, k = 0) => { let s = '', left = Math.min(n, 40); while (left > 0) { const q = Math.min(5, left); s += `<svg viewBox="0 0 30 30" aria-hidden="true">${TLY[(k + left) % 2].slice(0, q).map(d => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>`).join('')}</svg>`; left -= q; } return `<span class="a-t" style="--w:${w}px" role="img" aria-label="${n}표">${s}</span>`; };
-  const stamp = d => { const [y, m, z] = d.split('-').map(Number); return `<span class="dt">'${pad2(y % 100)} ${String(m).padStart(2, ' ')} ${String(z).padStart(2, ' ')}</span>`; };
+  const stamp = d => { const [y, m, z] = d.slice(0, 10).split('-').map(Number); return `<span class="dt">'${pad2(y % 100)} ${String(m).padStart(2, ' ')} ${String(z).padStart(2, ' ')}${d[10] === ' ' ? `<b> ${d.slice(11, 16)}</b>` : ''}</span>`; };
   const md = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
   const phH = (p, alt, o = {}) => `<div class="a-ph"${p.startsWith('x:') ? '' : ` data-lb="${esc(p)}" role="button" tabindex="0" aria-label="${esc(alt || '사진')} 크게 보기"`} style="${o.w ? `width:${o.w};` : ''}${o.r ? `aspect-ratio:${o.r};` : ''}${o.h ? `height:${o.h};` : ''}--r:${o.t || 0}deg"><u></u><div class="im">${pic(p, alt)}</div>${o.d ? stamp(o.d) : ''}</div>`;
   const headH = (t, note, btn = '') => `<div class="a-hd"><h2>${under(t)}</h2>${note ? `<p>${note}</p>` : ''}${btn ? `<span class="rt">${btn}</span>` : ''}</div>`;
@@ -258,7 +278,7 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   const locked = '<p class="a-ldg">여기는 아직 풀로 붙어 있어요. 운영진에게 열어 달라고 말씀해 주세요.</p>';
 
   // 첫 장 사진 자리: 고른 사진 · 없으면 빈 자리(고칠 수 있는 사람에게는 고르기 버튼)
-  const covH = (n, x, o) => (x ? phH(x.p, x.c, o) : `<div class="a-ph no" style="aspect-ratio:${o.r};--r:${o.t || 0}deg"><u></u>${can('edit') ? `<button type="button" class="im" data-cv="${n}">${PLUS}<span>${n === 1 ? '첫 장 사진 고르기' : '작은 사진 고르기'}</span></button>` : '<div class="im"></div>'}</div>`) + (x && can('edit') ? `<button type="button" class="a-cb" data-cv="${n}">사진 바꾸기</button>` : '');
+  const covH = (n, x, o) => (x ? phH(x.p, x.c, { ...o, d: x.t }) : `<div class="a-ph no" style="aspect-ratio:${o.r};--r:${o.t || 0}deg"><u></u>${can('edit') ? `<button type="button" class="im" data-cv="${n}">${PLUS}<span>${n === 1 ? '첫 장 사진 고르기' : '작은 사진 고르기'}</span></button>` : '<div class="im"></div>'}</div>`) + (x && can('edit') ? `<button type="button" class="a-cb" data-cv="${n}">사진 바꾸기</button>` : '');
   function heroH() {
     const a = cov(1), b = cov(2), E = (S.D && S.D.ev) || [], now = +kst().slice(0, 4);
     const Y = [...new Set([now, ...((S.D && S.D.years) || []), S.y])].sort((x, y) => y - x), ko = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
@@ -275,7 +295,7 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   const NOTE = ['#efe3b4', '#d9e4dc', '#ecd3cb'], TILT = [-1, .8, -.4, 1.2, -.8, .5], DROP = [0, 16, 6, 22];
   function evH(e, i, st) {
     const p = e.p || [];
-    return `<div class="a-fr${p.length ? '' : ' me'}" data-id="${esc(e.id)}" style="${st};--r:${TILT[i % 6]}deg;--c:${NOTE[i % 3]}"><u class="tp"></u>${can('ev') ? `<button type="button" class="a-more" data-ev="${esc(e.id)}" aria-label="고치기 · 지우기"><i></i><i></i><i></i></button>` : ''}<div class="a-po">${p.length ? `<div class="pi">${p.map(q => `<div class="im" data-lb="${esc(q)}" role="button" tabindex="0" aria-label="${esc(e.t)} 크게 보기">${pic(q, e.t)}</div>`).join('')}</div>` : ''}<h4><b>${md(e.d)}</b>${esc(e.t)}${e.n ? `<span class="st">${ring(esc(e.n), '#c04a3d', 2)}</span>` : ''}</h4>${e.x ? `<p class="nt">${esc(e.x)}</p>` : ''}${whoH(e.m)}</div></div>`;
+    return `<div class="a-fr${p.length ? '' : ' me'}" data-id="${esc(e.id)}" style="${st};--r:${TILT[i % 6]}deg;--c:${NOTE[i % 3]}"><u class="tp"></u>${can('ev') ? `<button type="button" class="a-more" data-ev="${esc(e.id)}" aria-label="고치기 · 지우기"><i></i><i></i><i></i></button>` : ''}<div class="a-po">${p.length ? `<div class="pi">${p.map(q => `<div class="im" data-lb="${esc(q)}" role="button" tabindex="0" aria-label="${esc(e.t)} 크게 보기">${pic(q, e.t)}${e.pt && e.pt[q] ? stamp(e.pt[q]) : ''}</div>`).join('')}</div>` : ''}<h4><b>${md(e.d)}</b>${esc(e.t)}${e.n ? `<span class="st">${ring(esc(e.n), '#c04a3d', 2)}</span>` : ''}</h4>${e.x ? `<p class="nt">${esc(e.x)}</p>` : ''}${whoH(e.m)}</div></div>`;
   }
   // 보기 고르기: 소소한 일상도 ↔ 굵직한 일만 · 멤버별
   function pickH() {
@@ -390,22 +410,25 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   const err = (d, m) => { const e = d.querySelector('.er'); if (e) { e.textContent = m || ''; e.hidden = !m; } };
   const busy = (b, on, t) => { b.disabled = on; if (t) b.textContent = t; };
 
+  // 찍은 때 줄: 사진 · 날짜 · 시각 (비우면 도장이 안 찍힘)
+  const ptRows = (P, PT, PW) => P.length ? `<span>찍은 때 <em>사진 오른쪽 아래에 주황색으로 찍혀요</em></span>${P.map(p => `<div class="r" data-pt="${esc(p)}">${pic(p)}<input type="date" value="${(PT[p] || '').slice(0, 10)}" min="2010-01-01" max="2099-12-31" aria-label="찍은 날짜"><input type="time" value="${(PT[p] || '').slice(11)}" aria-label="찍은 시각"><small>${PW[p] || ''}</small></div>`).join('')}` : '';
+  const ptIn = (t, PT) => { const r = t.closest('[data-pt]'); if (!r) return; const [d, h] = r.querySelectorAll('input'); PT[r.dataset.pt] = d.value ? d.value + (h.value ? ' ' + h.value : '') : ''; };
   function evDlg(e0) {
-    const e = e0 || { d: S.y === +kst().slice(0, 4) ? kst() : `${S.y}-12-24`, t: '', x: '', k: '행사', n: '', p: [] }; let P = [...(e.p || [])], K = e.k, up = 0, SM = e.s ? 1 : 0, M = new Set(e.m || []), edM = false; const T = tagOk();
+    const e = e0 || { d: S.y === +kst().slice(0, 4) ? kst() : `${S.y}-12-24`, t: '', x: '', k: '행사', n: '', p: [] }; let P = [...(e.p || [])], K = e.k, up = 0, SM = e.s ? 1 : 0, M = new Set(e.m || []), edM = false; const T = tagOk(), PT = { ...(e.pt || {}) }, PW = {};
     const d = openDlg(`<div class="a-dlg" role="dialog" aria-modal="true" aria-label="행사 적기">${dHead(e0 ? '적어 둔 행사 고치기' : '행사 적기')}
       <div class="wg"><label class="wf"><span>날짜</span><input type="date" name="d" value="${esc(e.d)}" min="2013-08-27" max="2100-12-31"></label><label class="wf"><span>제목<em data-c="t"></em></span><input name="t" maxlength="24" value="${esc(e.t)}" placeholder="예: 벚꽃 소풍"></label></div>
       <label class="wf"><span>한 줄 내용<em data-c="x"></em></span><input name="x" maxlength="60" value="${esc(e.x)}" placeholder="어떤 날이었는지 한 줄로 적어 주세요"></label>
       <div class="wf"><span>종류</span><div class="wt">${Object.keys(TAGS).map(t => `<button type="button" class="a-tg" data-k="${t}" aria-pressed="${t === K}">${t}</button>`).join('')}</div></div>
       ${T ? `<div class="wf"><button type="button" class="a-ckb" role="checkbox" data-sm aria-checked="${!!SM}"><i></i><b>소소한 일상이에요</b><em>「굵직굵직한 일만 볼래요」에서는 안 보여요</em></button></div><div class="wf"><span>함께한 멤버 <em>안 골라도 돼요</em></span><div class="a-mt"></div></div>` : can('edit') ? '<p class="hp">소소한 일상 표시와 멤버 태그는 계정 서버(워커)를 새로 올리면 켜져요.</p>' : ''}
       <label class="wf"><span>도장 <em>안 적어도 돼요</em></span><input name="n" maxlength="12" value="${esc(e.n || '')}" placeholder="예: 3 → 4척 · 47번째 도전"></label>
-      <div class="wf"><span>사진 붙이기<em class="pc"></em></span><div class="wd"></div></div>
+      <div class="wf"><span>사진 붙이기<em class="pc"></em></span><div class="wd"></div><div class="a-pt"></div></div>
       <p class="er" hidden></p><div class="wb"><small>저장하면 날짜 순서에 맞춰 붙어요</small><button type="button" class="a-ab" data-x>취소</button><button type="button" class="a-ab pri" data-save>저장</button></div></div>`);
     const zone = d.querySelector('.wd'), cnt = () => ['t', 'x'].forEach(k => { d.querySelector(`[data-c="${k}"]`).textContent = `${d.querySelector(`[name="${k}"]`).value.length} / ${k === 't' ? 24 : 60}`; });
-    const dp = () => { d.querySelector('.pc').textContent = `${P.length} / 3장`; zone.innerHTML = P.map(p => `<div class="th">${pic(p)}<button type="button" data-rm="${esc(p)}" aria-label="사진 빼기">×</button></div>`).join('') + (P.length < 3 ? `<label class="dz"><input type="file" accept="image/*" multiple hidden>${up ? '사진을 붙이는 중이에요…' : '끌어다 놓거나 눌러서 고르세요'}</label>` : ''); zone.querySelectorAll('img[data-ph]').forEach(fillPic); };
-    const add = async fs => { err(d); for (const f of [...fs].filter(f => /^image\//.test(f.type))) { if (P.length >= 3) break; up++; dp(); try { P.push(await upload(f)); } catch (x) { err(d, x.message); } up--; dp(); } };
+    const dp = () => { d.querySelector('.pc').textContent = `${P.length} / 3장`; zone.innerHTML = P.map(p => `<div class="th">${pic(p)}<button type="button" data-rm="${esc(p)}" aria-label="사진 빼기">×</button></div>`).join('') + (P.length < 3 ? `<label class="dz"><input type="file" accept="image/*" multiple hidden>${up ? '사진을 붙이는 중이에요…' : '끌어다 놓거나 눌러서 고르세요'}</label>` : ''); if (T) d.querySelector('.a-pt').innerHTML = ptRows(P, PT, PW); d.querySelectorAll('.wd img[data-ph],.a-pt img[data-ph]').forEach(fillPic); };
+    const add = async fs => { err(d); for (const f of [...fs].filter(f => /^image\//.test(f.type))) { if (P.length >= 3) break; up++; dp(); try { const id = await upload(f), s = SHOT.get(id); P.push(id); PT[id] = s.t; PW[id] = s.w; } catch (x) { err(d, x.message); } up--; dp(); } };
     const mt = () => { const z = d.querySelector('.a-mt'); if (!z) return; const L = [...new Set([...S.D.mb, ...M])];
       z.innerHTML = edM || (!L.length && can('edit')) ? `<div class="me"><input name="mb" maxlength="400" value="${esc(S.D.mb.join(' '))}" placeholder="이름을 띄어쓰기로 나눠 적어 주세요" aria-label="멤버 이름들"><button type="button" class="a-ab pri" data-mbs>명단 저장</button></div>` : L.length ? `<button type="button" class="a-tg" data-all aria-pressed="${L.every(n => M.has(n))}">모두</button>${L.map(n => `<button type="button" class="a-tg" data-mt="${esc(n)}" aria-pressed="${M.has(n)}">${esc(n)}</button>`).join('')}${can('edit') ? '<button type="button" class="lk" data-mbe>명단 고치기</button>' : ''}` : '<em>아직 멤버 명단이 없어요</em>'; };
-    cnt(); dp(); mt(); d.addEventListener('input', ev => { if (ev.target.name) cnt(); }); d.addEventListener('change', ev => { if (ev.target.type === 'file') add(ev.target.files); });
+    cnt(); dp(); mt(); d.addEventListener('input', ev => { if (ev.target.name) cnt(); ptIn(ev.target, PT); }); d.addEventListener('change', ev => { if (ev.target.type === 'file') add(ev.target.files); });
     d.addEventListener('dragover', ev => { ev.preventDefault(); zone.classList.add('ov'); }); d.addEventListener('dragleave', () => zone.classList.remove('ov')); d.addEventListener('drop', ev => { ev.preventDefault(); zone.classList.remove('ov'); add(ev.dataTransfer.files); });
     d.addEventListener('paste', ev => { if (ev.clipboardData.files.length) { ev.preventDefault(); add(ev.clipboardData.files); } });
     d.addEventListener('click', async ev => {
@@ -416,7 +439,7 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
       if (t.dataset.mt) { const n = t.dataset.mt; if (!M.delete(n)) M.add(n); mt(); } if ('all' in t.dataset) { const L = [...new Set([...S.D.mb, ...M])], on = L.every(n => M.has(n)); M = new Set(on ? [] : L); mt(); } if ('mbe' in t.dataset) { edM = true; mt(); d.querySelector('[name="mb"]').focus(); }
       if ('mbs' in t.dataset) { const L = [...new Set(d.querySelector('[name="mb"]').value.split(/[\s,·]+/).filter(Boolean))]; if (L.length > 30) return err(d, '멤버는 30명까지 적을 수 있어요'); busy(t, true, '저장 중'); try { S.D.mb = (await call('PUT', '/api/album', { y: S.y, k: 'mb', v: L })).v; edM = false; err(d); mt(); } catch (x) { busy(t, false, '명단 저장'); err(d, x.message); } return; }
       if ('save' in t.dataset) { const g = k => d.querySelector(`[name="${k}"]`).value.trim(); if (up) return err(d, '사진이 다 올라간 뒤에 저장해 주세요'); if (!g('d')) return err(d, '날짜를 골라 주세요'); if (!g('t')) return err(d, '제목을 적어 주세요'); busy(t, true, '저장 중');
-        try { const r = await call('POST', '/api/album/ev', { y: S.y, e: { id: e.id || '', d: g('d'), t: g('t'), x: g('x'), n: g('n'), k: K, p: P, ...(T ? { s: SM, m: [...M] } : {}) } }); closeDlg(); if (r.y !== S.y) return load(r.y); S.D.ev = r.ev; if (!evs().some(x => x.id === r.e.id)) { S.big = false; S.mem = ''; } draw(true); const el = [...root.querySelectorAll('.a-fr')].find(x => x.dataset.id === r.e.id); if (el) { el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); el.classList.add('new'); } }
+        try { const r = await call('POST', '/api/album/ev', { y: S.y, e: { id: e.id || '', d: g('d'), t: g('t'), x: g('x'), n: g('n'), k: K, p: P, ...(T ? { s: SM, m: [...M], pt: PT } : {}) } }); closeDlg(); if (r.y !== S.y) return load(r.y); S.D.ev = r.ev; if (!evs().some(x => x.id === r.e.id)) { S.big = false; S.mem = ''; } draw(true); const el = [...root.querySelectorAll('.a-fr')].find(x => x.dataset.id === r.e.id); if (el) { el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); el.classList.add('new'); } }
         catch (x) { busy(t, false, '저장'); err(d, x.message); } }
     });
     if (matchMedia('(hover:hover)').matches) d.querySelector('[name="t"]').focus();
@@ -499,20 +522,21 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
   }
   /* 첫 장 사진 고르기: 새로 올리거나, 올해 돌아보기에 붙인 사진에서 고름 */
   function covDlg(n) {
-    const x0 = cov(n), E = []; S.D.ev.forEach(e => (e.p || []).forEach(p => { if (!E.some(q => q.p === p)) E.push({ p, t: e.t }); })); let P = x0 ? x0.p : '', mine = x0 && !E.some(q => q.p === x0.p) ? x0.p : '', up = 0;
+    const x0 = cov(n), E = []; S.D.ev.forEach(e => (e.p || []).forEach(p => { if (!E.some(q => q.p === p)) E.push({ p, t: e.t }); })); let P = x0 ? x0.p : '', mine = x0 && !E.some(q => q.p === x0.p) ? x0.p : '', up = 0; const T = tagOk(), PT = x0 ? { [x0.p]: x0.t } : {}, PW = {}, evT = p => (S.D.ev.find(e => e.pt && e.pt[p]) || { pt: {} }).pt[p] || '';
     const d = openDlg(`<div class="a-dlg" role="dialog" aria-modal="true" aria-label="첫 장 사진 고르기">${dHead(n === 1 ? '첫 장 큰 사진 고르기' : '첫 장 작은 사진 고르기')}
-      <div class="wf"><span>새 사진 올리기</span><div class="wd"></div></div>${E.length ? '<div class="wf"><span>올해 돌아보기에 붙인 사진에서 고르기</span><div class="a-pk"></div></div>' : ''}
+      <div class="wf"><span>새 사진 올리기</span><div class="wd"></div></div>${E.length ? '<div class="wf"><span>올해 돌아보기에 붙인 사진에서 고르기</span><div class="a-pk"></div></div>' : ''}<div class="wf"><div class="a-pt"></div></div>
       <label class="wf"><span>사진 아래 한 줄 <em>안 적어도 돼요</em></span><input name="c" maxlength="36" value="${esc(x0 ? x0.c : '')}" placeholder="비워 두면 사진만 붙어요"></label>
       <p class="er" hidden></p><div class="wb">${x0 ? '<button type="button" class="a-ab" data-off>사진 빼기</button>' : '<small></small>'}<button type="button" class="a-ab" data-x>취소</button><button type="button" class="a-ab pri" data-save>저장</button></div></div>`);
     const zone = d.querySelector('.wd'), pk = d.querySelector('.a-pk');
-    const dp = () => { zone.innerHTML = (mine ? `<button type="button" class="th" data-pk="${esc(mine)}" aria-pressed="${P === mine}" aria-label="올린 사진">${pic(mine)}</button>` : '') + `<label class="dz"><input type="file" accept="image/*" hidden>${up ? '사진을 붙이는 중이에요…' : '끌어다 놓거나 눌러서 고르세요'}</label>`; zone.querySelectorAll('img[data-ph]').forEach(fillPic); if (pk) pk.querySelectorAll('[data-pk]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pk === P)); };
+    const dp = () => { zone.innerHTML = (mine ? `<button type="button" class="th" data-pk="${esc(mine)}" aria-pressed="${P === mine}" aria-label="올린 사진">${pic(mine)}</button>` : '') + `<label class="dz"><input type="file" accept="image/*" hidden>${up ? '사진을 붙이는 중이에요…' : '끌어다 놓거나 눌러서 고르세요'}</label>`; zone.querySelectorAll('img[data-ph]').forEach(fillPic); if (pk) pk.querySelectorAll('[data-pk]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pk === P)); if (T) { if (P && PT[P] === undefined) PT[P] = evT(P); const z = d.querySelector('.a-pt'); z.innerHTML = ptRows(P ? [P] : [], PT, PW); z.querySelectorAll('img[data-ph]').forEach(fillPic); } };
     if (pk) { pk.innerHTML = E.map(q => `<button type="button" class="th" data-pk="${esc(q.p)}" aria-pressed="false" aria-label="${esc(q.t)}">${pic(q.p, q.t)}</button>`).join(''); pk.querySelectorAll('img[data-ph]').forEach(fillPic); } dp();
-    const add = async fs => { const f = [...fs].find(q => /^image\//.test(q.type)); if (!f || up) return; err(d); up = 1; dp(); try { P = mine = await upload(f); } catch (x) { err(d, x.message); } up = 0; dp(); };
+    const add = async fs => { const f = [...fs].find(q => /^image\//.test(q.type)); if (!f || up) return; err(d); up = 1; dp(); try { P = mine = await upload(f); const s = SHOT.get(P); PT[P] = s.t; PW[P] = s.w; } catch (x) { err(d, x.message); } up = 0; dp(); };
     const put = async (b, x) => { busy(b, true); try { await save('pb', [...S.D.pb.filter(q => covOf(q) !== n), ...(x ? [x] : [])]); closeDlg(); } catch (e) { busy(b, false); err(d, e.message); } };
+    d.addEventListener('input', ev => ptIn(ev.target, PT));
     d.addEventListener('change', ev => { if (ev.target.type === 'file') add(ev.target.files); }); d.addEventListener('dragover', ev => { ev.preventDefault(); zone.classList.add('ov'); }); d.addEventListener('dragleave', () => zone.classList.remove('ov')); d.addEventListener('drop', ev => { ev.preventDefault(); zone.classList.remove('ov'); add(ev.dataTransfer.files); });
     d.addEventListener('paste', ev => { if (ev.clipboardData.files.length) { ev.preventDefault(); add(ev.clipboardData.files); } });
     d.addEventListener('click', ev => { const t = ev.target.closest('button'); if (!t) return; if (t.dataset.pk) { P = t.dataset.pk; dp(); } if ('off' in t.dataset) put(t, null);
-      if ('save' in t.dataset) { if (up) return err(d, '사진이 다 올라간 뒤에 저장해 주세요'); if (!P) return err(d, '사진을 골라 주세요'); put(t, { p: P, c: `@${n} ${d.querySelector('[name="c"]').value.trim()}`.trim() }); } });
+      if ('save' in t.dataset) { if (up) return err(d, '사진이 다 올라간 뒤에 저장해 주세요'); if (!P) return err(d, '사진을 골라 주세요'); put(t, { p: P, c: `@${n} ${d.querySelector('[name="c"]').value.trim()}`.trim(), t: PT[P] || '' }); } });
   }
 
   /* ---------- 왼쪽 목차 ---------- */
