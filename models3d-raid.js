@@ -2244,4 +2244,102 @@
       const hl = K.noSh(add(new T.CircleGeometry(3.6 * kk, 24), fireM(c, 0.34), 0, 0.5, 0)); hl.rotation.x = -Math.PI / 2; const hh = K.noSh(add(new T.SphereGeometry(1 * kk, 10, 8), fireM(c, 0.6), 0.3 * kk, 12.6 * kk, 0)); anims.push(t => { hh.scale.setScalar(1 + 0.25 * Math.sin(t * 4 + ph)); }); return { top: 13.5 * kk, ls: 4.2 }; }
     return 0;
   });
+
+  // ───────── 마의 전당 판데모니움: 변옥편 1 (에리크토니오스 · 결정 탑 · 감옥 바닥)
+  // 모양(form): 에리크토니오스:오른낫+왼철퇴·빛 처럼 이어 적음 = 손에 든 무기(낫 · 철퇴 · 고리) · 떠도는 구슬(불 · 빛) · 손높 / 손낮(침식 집행)
+  window.JamMD.raid(function pdnA(K, n) {
+    if (!/^(에리크토니오스|결정 탑|감옥 바닥)(:|$)/.test(n)) return 0;
+    const { T, add, S, glowM, lit, eyeM, anims, ph, r } = K, f = (n.split(':')[1] || '');
+    if (/^결정 탑/.test(n)) { // 아래 → 위 차례로 쌓인 결정: 빨(불) · 파(얼음) · 보(파멸) · x(이미 터진 자리)
+      const CC = { 빨: 0xff6a3a, 파: 0x4ab8ff, 보: 0xa050e0 }, q = Math.max(6, r); add(new T.CylinderGeometry(q * 0.95, q * 1.1, 1.4, 6), S(0x3a3644, { metalness: 0.4 }), 0, 0.7, 0);
+      [...(f || '빨보빨')].forEach((c, i) => { const y = 6 + i * 10.5; if (!CC[c]) return; const m = new T.MeshStandardMaterial({ color: CC[c], emissive: CC[c], emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.1 });
+        const g = c === '파' ? new T.BoxGeometry(q * 1.2, q * 1.2, q * 1.2) : c === '빨' ? new T.OctahedronGeometry(q * 0.95) : new T.CylinderGeometry(q * 0.72, q * 0.72, q * 1.3, 8), o = add(g, m, 0, y, 0);
+        anims.push(t => { o.rotation.y = t * 0.5 + i; o.position.y = y + Math.sin(t * 1.6 + i + ph) * 0.4; }); });
+      return { top: 4 + 10.5 * (f || '빨보빨').length, ls: 5 }; }
+    if (/^감옥 바닥/.test(n)) { // 8조각 × 안 · 밖(경계 60 · 바깥 100). 북쪽 = −z, 시계 방향 각도
+      const IN = { 불: [22.5, 112.5, 202.5, 292.5], 빛: [67.5, 157.5, 247.5, 337.5] }, OUT = { 불: IN.빛, 빛: IN.불 }, LX = { 불: 0xe8703a, 빛: 0xf6f4d8 }, seg = 10;
+      const sect = (a, r0, r1, m, y, h) => { const P = (ang, R) => { const q = ang * Math.PI / 180; return [Math.sin(q) * R, -Math.cos(q) * R]; }, v = [], ix = [];
+        for (let i = 0; i <= seg; i++) { const g = a - 21.9 + 43.8 * i / seg, p = P(g, r0), u = P(g, r1); v.push(p[0], y, p[1], u[0], y, u[1]); if (i < seg) { const b = i * 2; ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
+        const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(new Float32Array(v), 3)); G.setIndex(ix); G.computeVertexNormals(); const o = K.noSh(add(G, m, 0, 0, 0)); o.renderOrder = 1;
+        if (h) { const w = [], wi = [], pts = []; for (let i = 0; i <= seg; i++) pts.push(P(a - 21.9 + 43.8 * i / seg, r0)); for (let i = seg; i >= 0; i--) pts.push(P(a - 21.9 + 43.8 * i / seg, r1)); pts.push(pts[0]);
+          pts.forEach(p => w.push(p[0], y, p[1], p[0], y + h, p[1])); for (let i = 0; i < pts.length - 1; i++) { const b = i * 2; wi.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+          const W = new T.BufferGeometry(); W.setAttribute('position', new T.BufferAttribute(new Float32Array(w), 3)); W.setIndex(wi); const wo = K.noSh(add(W, new T.MeshBasicMaterial({ color: h > 6 ? 0xc8281e : 0xcd7d14, transparent: true, opacity: 0.32, side: T.DoubleSide, depthWrite: false }), 0, 0, 0)); wo.renderOrder = 3; }
+        return o; };
+      const boom = /불/.test(f) ? '불' : /빛/.test(f) ? '빛' : '', pre = /예고/.test(f), flash = [];
+      ['불', '빛'].forEach(k => [[IN[k], 4, 59.4], [OUT[k], 60.6, 99.4]].forEach(([as, r0, r1]) => as.forEach(a => { sect(a, r0, r1, new T.MeshBasicMaterial({ color: LX[k], transparent: true, opacity: k === '불' ? (boom === '빛' && !pre ? 0.18 : 0.42) : 0.75, side: T.DoubleSide, depthWrite: false }), 0.14);
+        if (boom === k) flash.push(sect(a, r0, r1, new T.MeshBasicMaterial({ color: pre ? 0xf0a028 : 0xe24034, transparent: true, opacity: pre ? 0.38 : 0.72, side: T.DoubleSide, depthWrite: false }), 0.2, pre ? 4 : 10)); })));
+      if (pre) anims.push(t => flash.forEach(o => { o.material.opacity = 0.3 + 0.14 * Math.sin(t * 5); }));
+      return { top: 1, ls: 0.01 }; }
+
+    // 에리크토니오스: 금빛 부채 투구 · 사슬 갑옷 팔뚝 · 앞자락 · 등에서 뻗는 사슬 여섯
+    const k = r / 13 * 1.6, V = (x, y, z) => [x * k, y * k, z * k], dk = S(0x2c2c3c, { roughness: 0.5, metalness: 0.35 }), gd = S(0xc09a38, { metalness: 0.75, roughness: 0.32 }), mail = S(0x8e8e9c, { metalness: 0.6, roughness: 0.5 }), cl = S(0x9a8030, { metalness: 0.35, roughness: 0.6, side: T.DoubleSide }), rd = lit(0xc0203a, 0.6), ir = S(0x6e7288, { metalness: 0.7, roughness: 0.35 });
+    const ball = (R, m, x, y, z, par) => add(new T.SphereGeometry(R * k, 16, 12), m, x * k, y * k, z * k, par), hi = /손높/.test(f), lo = /손낮/.test(f), up = grp(K, 0, 0, 0);
+    [-1, 1].forEach(sx => { cyl(K, 1.35 * k, 1.05 * k, V(sx * 1.4, 9.2, 0), V(sx * 2.1, 5, 0.9), dk); cyl(K, 1.05 * k, 0.7 * k, V(sx * 2.1, 5, 0.9), V(sx * 2.4, 1, -0.2), ir); ball(0.95, gd, sx * 2.1, 5, 1.3); const ft = ball(1, dk, sx * 2.4, 0.6, 0.6); ft.scale.set(0.9, 0.6, 1.8); });
+    const sk = add(new T.BoxGeometry(3.4 * k, 9.2 * k, 0.35 * k), cl, 0, 4.9 * k, 2.1 * k); sk.rotation.x = -0.14; const sb = add(new T.BoxGeometry(4.2 * k, 8 * k, 0.3 * k), cl, 0, 5.4 * k, -2 * k); sb.rotation.x = 0.16; // 앞 · 뒤 자락
+    for (let i = 0; i < 4; i++) { const d = add(new T.TorusGeometry(0.9 * k, 0.16 * k, 4, 4), gd, 0, (2.2 + i * 1.9) * k, (2.72 - i * 0.24) * k); d.castShadow = false; }
+    add(new T.CylinderGeometry(2.3 * k, 2.1 * k, 1.1 * k, 14), gd, 0, 9.6 * k, 0);
+    cyl(K, 1.9 * k, 2.9 * k, V(0, 9.8, 0), V(0, 15.2, 0), dk, up); [[0, 13.6], [0, 11.8]].forEach(([x, y], i) => [-1, 1].forEach(sx => { const p = ball(1 - i * 0.2, i ? dk : gd, x + sx * (1.1 - i * 0.3), y, 1.9 - i * 0.2, up); p.scale.z = 0.5; }));
+    ball(0.7, rd, 0, 13.2, 2.55, up);
+    const hd = grp(K, 0, 17 * k, 0.8 * k, up); add(new T.SphereGeometry(1.5 * k, 16, 12), dk, 0, 0, 0, hd); add(new T.ConeGeometry(1.1 * k, 2.6 * k, 7), gd, 0, -1.5 * k, 1 * k, hd).rotation.x = Math.PI - 0.25; // 수염 장식
+    add(new T.CylinderGeometry(1.2 * k, 1.65 * k, 1.4 * k, 10), gd, 0, 1.4 * k, 0, hd); add(new T.SphereGeometry(0.55 * k, 12, 9), rd, 0, 1.7 * k, 1.3 * k, hd); cone(K, 0.5 * k, V(0, 2, 0), V(0, 4, -0.3), gd, hd);
+    [-1, 1].forEach(sx => { K.noSh(add(new T.SphereGeometry(0.28 * k, 8, 6), eyeM(0xffb050), sx * 0.6 * k, 0.15 * k, 1.35 * k, hd));
+      for (let i = 0; i < 5; i++) K.chain([V(sx * 1.1, 1 - i * 0.5, -0.1), V(sx * (2.9 - i * 0.15), 1.4 - i * 0.7, 0), V(sx * (4.1 - i * 0.25), 3.6 - i * 1, 0)], 0.5 * k, 0.28 * k, gd, hd); // 부채꼴 투구 날개
+      const pd = add(new T.SphereGeometry(2 * k, 16, 12), gd, sx * 3.5 * k, 15 * k, 0, up); pd.scale.set(1, 0.95, 1.05); add(new T.CylinderGeometry(0.8 * k, 1 * k, 1.8 * k, 10), dk, sx * 3.7 * k, 16.9 * k, -0.3 * k, up); add(new T.TorusGeometry(0.85 * k, 0.2 * k, 6, 16), rd, sx * 3.7 * k, 17.7 * k, -0.3 * k, up).rotation.x = Math.PI / 2;
+      const el = hi ? V(sx * 5.4, 17, 0.8) : V(sx * 5, 11.6, 0.4), hn = hi ? V(sx * 4.6, 22, 1.6) : lo ? V(sx * 4.4, 5.4, 3.4) : V(sx * 5.6, 8.6, 2.6); cyl(K, 1.2 * k, 1.1 * k, V(sx * 3.6, 14.6, 0), el, dk, up); cyl(K, 1.55 * k, 1.35 * k, el, hn, mail, up);
+      const cf = add(new T.TorusGeometry(1.35 * k, 0.35 * k, 6, 18), gd, hn[0], hn[1], hn[2], up); cf.rotation.set(1.2, 0, 0); const pm = add(new T.SphereGeometry(1.05 * k, 10, 8), dk, hn[0], hn[1] + (hi ? 1.1 : -0.9) * k, hn[2] + 0.5 * k, up); void pm;
+      [-0.7, 0, 0.7].forEach(d => cone(K, 0.24 * k, [hn[0] + d * k, hn[1] + (hi ? 1.6 : -1.4) * k, hn[2] + 1.1 * k], [hn[0] + d * 1.3 * k, hn[1] + (hi ? 3.2 : -3) * k, hn[2] + 1.8 * k], gd, up));
+      if (hi || lo) K.noSh(add(new T.SphereGeometry(1.9 * k, 14, 10), glowM(0xc080ff, 0.45), hn[0], hn[1] + (hi ? 1.6 : -1.4) * k, hn[2] + 0.8 * k, up)); });
+    // 사슬: 고리 링크가 이어진 줄
+    const links = (pts, par, s = 1) => { const cv = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0] * k, p[1] * k, p[2] * k))), L = cv.getLength(), m = Math.max(5, Math.round(L / (1.15 * k * s))); for (let i = 0; i <= m; i++) { const u = i / m, p = cv.getPoint(u), t = cv.getTangent(u), o = add(new T.TorusGeometry(0.42 * k * s, 0.15 * k * s, 4, 8), ir, p.x, p.y, p.z, par); o.scale.y = 1.5; o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), t); if (i % 2) o.rotateY(Math.PI / 2); o.castShadow = false; } return cv.getPoint(1); };
+    const has = sx => new RegExp((sx < 0 ? '오른' : '왼') + '(낫|철퇴|고리)').exec(f); // 앞 = +z → 오른손 = −x
+    [[1, 5, 21, 7, 25], [1, 7.6, 17, 11, 21], [1, 7, 10, 10.6, 6]].forEach(([, x1, y1, x2, y2], i) => [-1, 1].forEach(sx => { if (i === 2 && has(sx)) return; const g = grp(K, 0, 0, 0, up), e = links([[sx * 2, 14, -2], [sx * x1, y1, -4], [sx * x2, y2, -3 + i]], g); const c = add(new T.TorusGeometry(0.8 * k, 0.35 * k, 6, 14), dk, e.x, e.y, e.z, g); c.rotation.y = 0.6; anims.push(t => { g.rotation.z = sx * 0.05 * Math.sin(t * 1.1 + i * 1.7 + ph); g.rotation.y = 0.05 * Math.sin(t * 0.8 + i + ph); }); }));
+    // 손에 든 무기: 낫(갈고리) · 철퇴 · 고리
+    [-1, 1].forEach(sx => { const h = has(sx); if (!h) return; const g = grp(K, sx * 10.5 * k, 11 * k, 2 * k, up), st = S(0x565a70, { metalness: 0.8, roughness: 0.25, side: T.DoubleSide }), gl = h[1] === '낫' ? 0xb070ff : h[1] === '철퇴' ? 0xff5a6a : 0x60e0ff;
+      links([[-sx * 5, -2.4, 0.4], [-sx * 2.6, -3.4, 0], [0, -0.4, 0]], g, 0.9);
+      if (h[1] === '낫') { const s = new T.Shape(); s.moveTo(-0.8, 6); s.quadraticCurveTo(6.6, 6.4, 6.6, -2.6); s.quadraticCurveTo(4.4, 3.4, -0.8, 3.6); s.lineTo(-0.8, 6); const G = new T.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: true, bevelSize: 0.18, bevelThickness: 0.18, bevelSegments: 1 }); G.scale(k * sx, k, k); const b = add(G, st, 0, -2 * k, -0.3 * k, g); b.material.side = T.DoubleSide; cyl(K, 0.5 * k, 0.4 * k, V(0, -4, 0), V(0, 4.4, 0), dk, g); add(new T.SphereGeometry(0.9 * k, 10, 8), lit(gl, 0.8), 0, 2.8 * k, 0, g); }
+      else if (h[1] === '철퇴') { add(new T.SphereGeometry(3.1 * k, 18, 14), st, 0, 0, 0, g); for (let i = 0; i < 14; i++) { const y = 1 - (i + 0.5) / 7, q = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4, u = [Math.cos(a) * q, y, Math.sin(a) * q]; cone(K, 0.7 * k, u.map(v => v * 2.8 * k), u.map(v => v * 4.7 * k), gd, g); } }
+      else { const a = add(new T.TorusGeometry(3.5 * k, 0.75 * k, 8, 30), st, 0, 0, 0, g); void a; for (let i = 0; i < 8; i++) { const q = i / 8 * Math.PI * 2; cone(K, 0.55 * k, [Math.cos(q) * 3.9 * k, Math.sin(q) * 3.9 * k, 0], [Math.cos(q + 0.3) * 5.6 * k, Math.sin(q + 0.3) * 5.6 * k, 0], gd, g); } }
+      const hl = K.noSh(add(new T.SphereGeometry(5.6 * k, 18, 12), glowM(gl, 0.13), 0, 0, 0, g)); anims.push(t => { hl.scale.setScalar(1 + 0.08 * Math.sin(t * 3 + ph)); if (h[1] === '고리') g.rotation.z = t * 1.5; else g.position.y = (11 + 0.5 * Math.sin(t * 1.6 + ph)) * k; }); });
+    // 떠도는 구슬: 불 · 빛 (폭쇄가 터뜨릴 칸의 색)
+    const orb = /불/.test(f) ? 0xff6a2a : /빛/.test(f) ? 0xfffce0 : 0; if (orb) { const og = grp(K, 0, 13 * k, 0); for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.5; K.noSh(add(new T.SphereGeometry(1.5 * k, 14, 10), lit(orb, 1), Math.cos(a) * 9 * k, (i % 2 ? 1.4 : -1.4) * k, Math.sin(a) * 9 * k, og)); K.noSh(add(new T.SphereGeometry(2.6 * k, 14, 10), glowM(orb, 0.35), Math.cos(a) * 9 * k, (i % 2 ? 1.4 : -1.4) * k, Math.sin(a) * 9 * k, og)); } anims.push(t => { og.rotation.y = t * 0.8; }); }
+    anims.push(t => { hd.rotation.y = 0.12 * Math.sin(t * 0.7 + ph); up.position.y = Math.sin(t * 1.3 + ph) * 0.18 * k; }); K.beast();
+    return { top: (hi ? 25 : 22.5) * k, ls: 6 };
+  });
+
+  // ───────── 마의 전당 판데모니움: 변옥편 2 (히포캄포스 · 떨어져 나온 머리 · 하수구 바닥 · 방향 고리)
+  window.JamMD.raid(function pdnB(K, n) {
+    if (!/^(히포캄포스|하수구 바닥|방향 고리)(의 머리)?(:|$)/.test(n)) return 0;
+    const { T, add, S, glowM, eyeM, anims, ph, r } = K, f = (n.split(':')[1] || '');
+    if (/^하수구 바닥/.test(n)) { // 35m × 45m 방 · 발판 넷(가운데 ±47.5 · 한 변 45) + 발판 사이 수문 격자. 모양 '침수' = 발판 밖이 물 · '침수·북동' = 그 발판도 물에 잠김
+      const W = 87.5, HH = 112.5, c = 47.5, h = 22.5, PL = { 북서: [-c, -c], 북동: [c, -c], 남동: [c, c], 남서: [-c, c] }, GR = [[0, -c, 50, 20], [0, c, 50, 20], [-c, 0, 20, 50], [c, 0, 20, 50]];
+      const wet = /침수/.test(f), bad = Object.keys(PL).find(k => f.includes(k)), flat = (w, d, m, x, y, z) => { const o = K.noSh(add(new T.PlaneGeometry(w, d), m, x, y, z)); o.rotation.x = -Math.PI / 2; o.receiveShadow = true; return o; };
+      const st = S(0xb8b4a6, { roughness: 0.9 }), gr = S(0x8a8478, { roughness: 0.7 }), ln = new T.MeshBasicMaterial({ color: 0x5a564c });
+      Object.entries(PL).forEach(([k, [x, z]]) => { if (k === bad) return; flat(45, 45, st, x, 0.16, z); [[0, -h], [0, h]].forEach(([a, b]) => flat(45, 1, ln, x + a, 0.2, z + b)); [[-h, 0], [h, 0]].forEach(([a, b]) => flat(1, 45, ln, x + a, 0.2, z + b)); });
+      GR.forEach(([x, z, w, d]) => { flat(w, d, gr, x, 0.15, z); const lo = w > d; for (let i = 0; i < 9; i++) { const u = -22 + i * 5.5; lo ? flat(0.8, d, ln, x + u, 0.19, z) : flat(w, 0.8, ln, x, 0.19, z + u); } });
+      if (wet) { const wm = new T.MeshBasicMaterial({ color: 0x2f7fb8, transparent: true, opacity: 0.62, depthWrite: false, side: T.DoubleSide }), sh = new T.Shape(); sh.moveTo(-W, -HH); sh.lineTo(W, -HH); sh.lineTo(W, HH); sh.lineTo(-W, HH); sh.lineTo(-W, -HH);
+        const hole = (x, z, w, d) => { const p = new T.Path(), y = -z; p.moveTo(x - w / 2, y - d / 2); p.lineTo(x - w / 2, y + d / 2); p.lineTo(x + w / 2, y + d / 2); p.lineTo(x + w / 2, y - d / 2); p.lineTo(x - w / 2, y - d / 2); sh.holes.push(p); };
+        Object.entries(PL).forEach(([k, [x, z]]) => { if (k !== bad) hole(x, z, 45, 45); }); GR.forEach(([x, z, w, d]) => hole(x, z, w > d ? w - 0.2 : w, w > d ? d : d - 0.2));
+        const o = K.noSh(add(new T.ShapeGeometry(sh), wm, 0, 0.21, 0)); o.rotation.x = -Math.PI / 2; anims.push(t => { wm.opacity = 0.58 + 0.07 * Math.sin(t * 1.5); });
+        for (let i = 0; i < 14; i++) { const x = -78 + (i * 53) % 156, z = -102 + (i * 71) % 204, q = K.noSh(add(new T.RingGeometry(2.4, 3, 24), glowM(0xc8ecff, 0.5), x, 0.24, z)); if (Math.abs(Math.abs(x) - c) < 26 && Math.abs(Math.abs(z) - c) < 26) q.visible = false; q.rotation.x = -Math.PI / 2; anims.push(t => { const u = (t * 0.4 + i * 0.17) % 1; q.scale.setScalar(0.5 + u * 1.6); q.material.opacity = 0.5 * (1 - u); }); }
+        if (bad) { const [x, z] = PL[bad], g = flat(44, 44, new T.MeshBasicMaterial({ color: 0x58d8ff, transparent: true, opacity: 0.55, depthWrite: false, side: T.DoubleSide }), x, 0.23, z); anims.push(t => { g.material.opacity = 0.42 + 0.16 * Math.sin(t * 3); }); for (let i = 0; i < 3; i++) { const q = K.noSh(add(new T.TorusGeometry(6 + i * 5, 0.5, 6, 30), glowM(0xc8f4ff, 0.7), x, 1.2, z)); q.rotation.x = Math.PI / 2; anims.push(t => { q.rotation.z = t * (1 - i * 0.25); q.position.y = 1 + Math.sin(t * 2 + i) * 0.6; }); } } }
+      return { top: 1, ls: 0.01 }; }
+    if (/^방향 고리/.test(n)) { // 보스 둘레 고리: 빨강 = 머리가 향한 쪽(화살 하나) · 노랑 = 몸통(양쪽 화살). 예: '머리북·몸통세로'
+      const D = { 북: 0, 동: 90, 남: 180, 서: 270 }, hd = D[(/머리(.)/.exec(f) || [])[1]], bd = /세로/.test(f) ? [0, 180] : /가로/.test(f) ? [90, 270] : [], mk = (R, t, c, as) => { const m = new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9 }), g = grp(K, 0, 1.2, 0); const o = K.noSh(add(new T.TorusGeometry(R, t, 8, 60), m, 0, 0, 0, g)); o.rotation.x = Math.PI / 2; as.forEach(a => { const q = a * Math.PI / 180, x = Math.sin(q), z = -Math.cos(q), e = K.noSh(add(new T.ConeGeometry(t * 4.6, t * 8, 4), m, x * (R + t * 5), 0, z * (R + t * 5), g)); e.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(x, 0, z)); }); anims.push(t2 => { m.opacity = 0.75 + 0.2 * Math.sin(t2 * 4); }); };
+      if (hd != null) mk(19.5, 0.9, 0xd8302a, [hd]); if (bd.length) mk(23.5, 0.9, 0xe8b820, bd); return { top: 4, ls: 0.01 }; }
+    // 히포캄포스: 용 머리 · 갈기 · 물갈퀴 날개 · 말 몸통 · 붉은 갈고리 꼬리 ('몸통' = 머리가 떨어진 모습, '히포캄포스의 머리' = 떨어져 나온 머리)
+    const hOnly = /의 머리/.test(n), k = r / 14 * (hOnly ? 2 : 1.45), V = (x, y, z) => [x * k, y * k, z * k], bl = S(0x2c4a92, { roughness: 0.5, metalness: 0.15 }), dk = S(0x182448, { roughness: 0.55 }), rd = S(0xb2382e, { roughness: 0.5 }), mn = S(0x7486a8, { roughness: 0.75 }), hf = S(0x10182c, { roughness: 0.4 });
+    const head = (g, x, y, z) => { const h = grp(K, x * k, y * k, z * k, g), ty = /머리왼/.test(f) ? 1.35 : /머리오/.test(f) ? -1.35 : 0; h.rotation.y = ty; const sk = add(new T.SphereGeometry(1.9 * k, 16, 12), bl, 0, 0, 0, h); sk.scale.set(0.85, 0.9, 1.3); const sn = add(new T.CylinderGeometry(0.75 * k, 1.35 * k, 4.4 * k, 9), bl, 0, 0.05 * k, 3.2 * k, h); sn.rotation.x = Math.PI / 2; const jw = grp(K, 0, -0.9 * k, 0.9 * k, h), jb = add(new T.CylinderGeometry(0.4 * k, 0.85 * k, 4 * k, 8), rd, 0, -0.4 * k, 1.9 * k, jw); jb.rotation.x = Math.PI / 2;
+      [-1, 1].forEach(sx => { cone(K, 0.45 * k, V(sx * 1, 1.2, -0.4), V(sx * 1.7, 3.6, -1.6), dk, h); K.noSh(add(new T.SphereGeometry(0.34 * k, 10, 8), eyeM(0xffb040), sx * 1.2 * k, 0.55 * k, 1.3 * k, h)); for (let i = 0; i < 4; i++) cone(K, 0.14 * k, V(sx * 0.6, -0.6, 2.4 + i * 0.75), V(sx * 0.6, -1.3, 2.5 + i * 0.75), S(0xf0ece0), h); cone(K, 0.4 * k, V(sx * 1.2, -0.6, 0), V(sx * 2.6, -1.2, -2), rd, h); });
+      for (let i = 0; i < 7; i++) [-1, 1].forEach(sx => K.chain([V(sx * 0.5, 1.5 - i * 0.1, -0.4 - i * 0.7), V(sx * (1.8 + (i % 3) * 0.5), 0.6 - i * 0.3, -1.8 - i * 0.8), V(sx * (2.3 + (i % 2)), -2.4 - i * 0.35, -3 - i * 0.8)], 0.75 * k, 0.24 * k, mn, h)); // 갈기
+      anims.push(t => { h.rotation.y = ty + 0.1 * Math.sin(t * 0.7 + ph); jw.rotation.x = 0.1 + 0.16 * Math.max(0, Math.sin(t * 1.1 + ph)); }); return h; };
+    if (hOnly) { const g = grp(K, 0, 0, 0), h = head(g, 0, 7, 0); K.chain([V(0, 7, -1), V(0, 7.6, -4), V(0, 6.4, -7)], 2.1 * k, 0.7 * k, bl, g); void h; const w = K.noSh(add(new T.SphereGeometry(4.6 * k, 16, 12), glowM(0x4ab0ff, 0.12), 0, 6.6 * k, -1 * k, g)); anims.push(t => { g.position.y = 0.5 * k * Math.sin(t * 1.8 + ph); void w; }); K.beast(); return { top: 13 * k, ls: 6 }; }
+    const b = grp(K, 0, 0, 0), t1 = add(new T.SphereGeometry(4 * k, 18, 14), bl, 0, 9.4 * k, 2 * k, b); t1.scale.set(0.95, 1, 1.15); const t2 = add(new T.SphereGeometry(3.8 * k, 18, 14), bl, 0, 9 * k, -4 * k, b); t2.scale.set(0.95, 0.95, 1.3); const bel = add(new T.SphereGeometry(3 * k, 14, 10), rd, 0, 7.4 * k, -0.6 * k, b); bel.scale.set(0.8, 0.7, 1.9);
+    [[4.2, 1], [-5.8, 1.1]].forEach(([z, s]) => [-1, 1].forEach(sx => { const kn = V(sx * 2.9, 4.8, z + (z > 0 ? 1.1 : -1.2)), an = V(sx * 2.8, 1.8, z + 0.2); cyl(K, 1.6 * s * k, 0.95 * k, V(sx * 2.4, 9, z), kn, bl, b); cyl(K, 0.95 * k, 0.65 * k, kn, an, dk, b); add(new T.CylinderGeometry(0.75 * k, 1.15 * k, 1.8 * k, 9), hf, an[0], 0.9 * k, an[2] + 0.2 * k, b); cone(K, 0.45 * k, kn, [kn[0] + sx * 1.6 * k, kn[1] + 0.8 * k, kn[2] - 1.8 * k], rd, b); }));
+    if (!/몸통/.test(f)) { K.chain([V(0, 11.4, 4.6), V(0, 14.4, 7), V(0, 16, 9)], 2.6 * k, 1.8 * k, bl, b); head(b, 0, 16.4, 9.8); for (let i = 0; i < 6; i++) [-1, 1].forEach(sx => K.chain([V(sx * 0.6, 15.6 - i * 0.8, 7.6 - i * 0.9), V(sx * 2.7, 13.6 - i * 0.7, 6.4 - i * 0.8), V(sx * (3.4 + (i % 2) * 0.6), 10 - i * 0.4, 5.6 - i * 0.7)], 0.85 * k, 0.28 * k, mn, b)); }
+    else { const nk = K.noSh(add(new T.SphereGeometry(2.3 * k, 14, 10), glowM(0x4ab0ff, 0.6), 0, 12.6 * k, 5.4 * k, b)); anims.push(t => { nk.scale.setScalar(1 + 0.12 * Math.sin(t * 4)); }); }
+    const wm = S(0xa03a34, { side: T.DoubleSide, roughness: 0.6 }); [-1, 1].forEach(sx => { K.wing(sx, sx * 2.6 * k, 12.4 * k, 1 * k, 12.5 * k, wm, bl, 1.5, b); [0, 1, 2].forEach(i => cone(K, 0.5 * k, V(sx * (2.8 + i * 0.4), 12 - i * 0.7, 0 - i * 1.4), V(sx * (8.6 - i * 1.6), 17.6 - i * 2.2, -4.4 - i * 1.4), dk, b)); });
+    for (let i = 0; i < 6; i++) cone(K, 0.5 * k, V(0, 12.6 - i * 0.1, 0.4 - i * 1.6), V(0, 15 - i * 0.25, -1 - i * 1.7), i % 2 ? rd : dk, b);
+    const tg = grp(K, 0, 9.6 * k, -8 * k, b); K.chain([[0, 0, 0], V(0, -0.6, -3.6), V(0.8, 1, -7.4), V(1.4, 5, -9.6), V(1.2, 9, -9)], 1.9 * k, 0.6 * k, bl, tg); for (let i = 0; i < 6; i++) cone(K, 0.38 * k, V(1.2 - i * 0.05, 8.6 + i * 0.35, -9.2 + i * 0.9), V(1 - i * 0.05, 11.6 + i * 0.2, -8.8 + i * 1), rd, tg); K.chain([V(1.2, 8.6, -9.4), V(1.1, 9.6, -7), V(1, 9.8, -4)], 0.7 * k, 0.25 * k, rd, tg); anims.push(t => { tg.rotation.y = 0.2 * Math.sin(t * 0.9 + ph); b.position.y = Math.sin(t * 1.4 + ph) * 0.2 * k; });
+    K.beast(); return { top: (/몸통/.test(f) ? 19 : 22) * k, ls: 6 };
+  });
 })();
