@@ -78,6 +78,7 @@ export const PERMS = [
   { k: 'book.hunt', p: 'book', t: '토벌수첩', d: ['v', 'v', 'v'] },
   { k: 'book.craft', p: 'book', t: '제작수첩', d: ['v', 'v', 'v'] },
   { k: 'book.coll', p: 'book', t: '수집 도감', d: ['v', 'v', 'v'] },
+  { k: 'book.card', p: 'book', t: '카드첩', d: ['v', 'v', 'v'] },
   // 마물사전 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 보기만 (저장하는 것 없음) · 토벌수첩 체크는 book.sync 로 prefs.gh
   { k: 'mob', g: 1, t: '마물사전' },
   { k: 'mob.find', p: 'mob', t: '검색 · 지역 출현 지점', d: ['v', 'v', 'v'] },
