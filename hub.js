@@ -362,7 +362,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   const bellN = () => { if (window.JamGathAlarm) return window.JamGathAlarm.count(); try { const a = JSON.parse(localStorage.getItem('jamkeon.gath.alarm') || 'null'); return a && a.list ? a.list.length : 0; } catch (e) { return 0; } };
   function bellCount() { if (!bellEl) return; const n = bellN(), b = bellEl.querySelector('b'); b.textContent = n > 99 ? '99+' : n; b.hidden = !n; bellEl.setAttribute('aria-label', n ? `내 알람 ${n}개` : '내 알람'); }
   // 입구에서는 계정 버튼 왼쪽에 붙음
-  function bellPlace() { if (!bellEl) return; const me = hub && !hub.hidden ? hub.querySelector('.ja-me') : null; const r = me && me.offsetWidth ? 14 + me.offsetWidth + 8 : 14; bellEl.style.right = r + 'px'; if (pipEl) { pipEl.style.right = (r + 46) + 'px'; pipEl.hidden = xOff('hw'); } if (window.JamTour) window.JamTour.place(r + (pipEl && !pipEl.hidden ? 92 : 46), cur === 'hub' && hub && !hub.hidden); if (bpEl) bpEl.style.right = (innerWidth <= 560 ? 8 : 14) + 'px'; }
+  function bellPlace() { if (!bellEl) return; const me = hub && !hub.hidden ? hub.querySelector('.ja-me') : null; const r = me && me.offsetWidth ? 14 + me.offsetWidth + 8 : 14; bellEl.style.right = r + 'px'; if (pipEl) { pipEl.style.right = (r + 46) + 'px'; pipEl.hidden = xOff('hw'); } if (window.JamTour) window.JamTour.place(r + (pipEl && !pipEl.hidden ? 92 : 46), cur === 'hub' && hub && !hub.hidden, !pipEl || pipEl.hidden); if (bpEl) bpEl.style.right = (innerWidth <= 560 ? 8 : 14) + 'px'; }
   function bpDraw() { const G = window.JamGathAlarm, bd = bpEl && bpEl.querySelector('.jbp-b'); if (!bd) return; if (G) G.render(bd, G.tabHtml()); }
   function bellOpen() {
     if (!bpEl) {
@@ -388,7 +388,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     document.body.appendChild(pipEl);
     // 공격대 화면처럼 <dialog> 모달이 열리면 브라우저가 그 창만 맨 위 층으로 올림 → 알람 · 숙제 버튼과 창을 그 모달 안으로 옮겨서 어느 화면에서든 보이게 함
     const liftTop = () => { const ds = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch (e) { return false; } }); const host = ds[ds.length - 1] || document.body;
-      [bellEl, pipEl, bpEl, document.querySelector('.jhw-panel'), ...document.querySelectorAll('.jtr,.jtr-tab,.jtr-toast,.jtr-sim')].forEach(x => { if (x && x.parentNode !== host) host.appendChild(x); });
+      [bellEl, pipEl, bpEl, document.querySelector('.jhw-panel'), ...document.querySelectorAll('.jtr,.jtr-tab,.jtr-toast,.jtr-sim,.jtr-q')].forEach(x => { if (x && x.parentNode !== host) host.appendChild(x); });
       document.documentElement.classList.toggle('jtop-lift', host !== document.body); };
     let liftQ = 0; const liftSoon = () => { if (liftQ) return; liftQ = requestAnimationFrame(() => { liftQ = 0; liftTop(); }); };
     new MutationObserver(liftSoon).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'], childList: true });

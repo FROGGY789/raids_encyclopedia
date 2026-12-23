@@ -4,7 +4,10 @@
  *   처음 창: 🧭 장터 처음이에요? → 길 3개(짧은 둘러보기) · ▶ 10단계 전체 · 이 탭만 보기 · 다음에 할게요
  *   한 단계: 그 탭으로 실제로 넘어가서 짚는 곳만 밝게(흰 테두리 + 보라 빛) + 유리 말풍선 (몸통 + 꼬리 = 한 줄 패스)
  *   폰(≤600px): 말풍선이 아래에 붙음(꼬리 없음) · 짚는 곳은 화면 위쪽으로 올림
- * 어두운 막은 말풍선 밖 클릭을 전부 막음 (눌러도 아무 일 없음) · ✕ · Esc · 「다음에 할게요」로 언제든 끝.
+ * 어두운 막은 말풍선 밖 클릭을 전부 막음 (눌러도 아무 일 없음) · ✕ · Esc · SKIP 으로 언제든 끝.
+ *
+ * 다른 게시판 둘러보기도 이 말풍선을 그대로 씀: JamMarketTour.page(cfg, mode) — tour.js 가 tour-pages.js 의 단계를 넘김
+ *   cfg = { name, e, intro, steps: [{ lb, sel: [선택자…], h, p, ex, tab }], fb, mount(), host(), list(), done() }
  */
 (function () {
   'use strict';
@@ -135,6 +138,9 @@
 .mt-nav .mt-b.mt-b{line-height:34px;padding-top:1.5px;padding-bottom:0}.mt-nav .mt-b.mt-b span{line-height:inherit;padding-bottom:0}
 .mt-need .nf.nf i{display:inline-flex;align-items:center;box-sizing:border-box;height:20px;line-height:20px;padding:1.5px 8px 0}
 .mt-kb.mt-kb{line-height:19px;padding-top:0;padding-bottom:0}
+/* SKIP: 영어 대문자라 글자가 가운데로 오게 위 여백 없이 (배율 80·90·100·125% 에서 잼) */
+.mt-act .mt-b.mt-skip.mt-skip{padding-top:.4px}.mt-nav .mt-b.mt-sk.mt-sk{padding:.25px 10px 0;font-size:11.5px;letter-spacing:.06em;color:#6b6683;background:none;box-shadow:0 0 0 1px #dcd7ee}.mt-nav .mt-b.mt-sk:hover{color:#2b2742;background:#ffffffb3;box-shadow:0 0 0 1px #b9b0ea}
+@media(prefers-color-scheme:dark){.mt-nav .mt-b.mt-sk.mt-sk{color:#b9b4cc;background:none;box-shadow:0 0 0 1px #3a3650}}
 `;
   let st = null;
   function addCss() { if (st) return; st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
@@ -167,7 +173,7 @@
     if (el.closest('.mkc .det') && matchMedia('(max-width:960px)').matches && !el.closest('.det.open')) return false;
     return true;
   };
-  const q = s => typeof s === 'function' ? s() : document.querySelector('.jmk ' + s);
+  const q = s => typeof s === 'function' ? s() : PG ? (PG.mount && PG.mount() !== document.body ? PG.mount() : document).querySelector(s) : document.querySelector('.jmk ' + s);
   const secHas = (root, word) => () => { const r = document.querySelector('.jmk ' + root); if (!r) return null; return [...r.querySelectorAll('.sec')].find(x => x.textContent.indexOf(word) >= 0) || null; };
   const isEmpty = s => () => !!document.querySelector('.jmk ' + s);
   const S = {
@@ -202,9 +208,11 @@
   const MINI = { price: ['price', 'price2'], craft: ['craftHero', 'craft', 'craftTools'], gather: ['gather', 'gather2'], exchange: ['exchange', 'exchange2'], track: ['track', 'track2', 'track3'], cart: ['cart2', 'cart'], fav: ['fav', 'fav2'], set: ['set', 'set2', 'set3'] };
 
   /* ---------- 상태 ---------- */
+  let PG = null, PGS = {}; // 다른 게시판 둘러보기 중이면 그 설정 · 단계
+  const SD = k => (PG ? PGS : S)[k];
   let A = null, ov = null, blk = null, ring = null, box = null, list = null, idx = 0, kind = '', prevFocus = null, tick = 0, mo = null;
   let cur = null; // { el, rank, t0, scrolled, last }
-  const host = () => (A && A.host && A.host()) || document.querySelector('.jmk-host');
+  const host = () => PG ? (PG.host && PG.host()) || null : (A && A.host && A.host()) || document.querySelector('.jmk-host');
   const curTab = () => (A && A.tab && A.tab()) || ((document.querySelector('.jmk .seg .on') || {}).dataset || {}).tab || 'craft';
 
   function build() {
@@ -216,11 +224,11 @@
     // 어두운 곳 클릭: 아무 일 없음 (밑에 있는 탭 · 버튼이 안 눌리게)
     ['click', 'mousedown', 'pointerdown', 'touchstart', 'wheel'].forEach(k => blk.addEventListener(k, e => { if (k !== 'wheel' && k !== 'touchstart') e.preventDefault(); e.stopPropagation(); if (k === 'click' && STEPK()) next(); }, { passive: k === 'wheel' || k === 'touchstart' }));
     ov.addEventListener('click', onClick);
-    document.body.appendChild(ov);
+    (PG && PG.mount && PG.mount() || document.body).appendChild(ov); // 맨 위 층 창(공격대) 안에서는 그 창 안에 넣어야 보임
     document.addEventListener('keydown', onKey, true);
     addEventListener('resize', place); addEventListener('scroll', place, true);
     const h = host();
-    if (h && 'MutationObserver' in window) { mo = new MutationObserver(() => { if (h.hidden || !h.isConnected) close(); }); mo.observe(h, { attributes: true, attributeFilter: ['hidden'] }); }
+    if (h && 'MutationObserver' in window) { mo = new MutationObserver(() => { if (h.hidden || !h.isConnected || (h.tagName === 'DIALOG' && !h.open)) close(); }); mo.observe(h, { attributes: true, attributeFilter: ['hidden', 'open'] }); }
     prevFocus = document.activeElement;
   }
   function close() {
@@ -229,6 +237,7 @@
     removeEventListener('resize', place); removeEventListener('scroll', place, true);
     if (mo) { mo.disconnect(); mo = null; }
     if (ov) { ov.remove(); ov = null; }
+    if (PG) { const d = PG.done; PG = null; PGS = {}; if (d) try { d(); } catch (e) {} }
     const f = prevFocus; prevFocus = null;
     if (f && f.isConnected && f.focus) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
@@ -250,7 +259,14 @@
     modal(`<div class="big" aria-hidden="true">🧭</div><h2 id="mtTitle">장터에는 처음이시죠?</h2>
       <p>탭 8개가 각각 뭘 하는지 <b>30초면 끝나요</b>.<br>화면을 실제로 넘기면서 짚어 줄게요.</p>
       <div class="mt-needs" role="list">${routes}</div>
-      <div class="mt-act"><button type="button" class="mt-b pr" data-mt="full">▶ 둘러보기 시작 (30초)</button><button type="button" class="mt-b" data-mt="tab">이 탭만 보기${tn ? ' · ' + tn : ''}</button><button type="button" class="mt-b mt-skip" data-mt="close">다음에 할게요</button></div>`, 'mt-wel');
+      <div class="mt-act"><button type="button" class="mt-b pr" data-mt="full">▶ 둘러보기 시작 (30초)</button><button type="button" class="mt-b" data-mt="tab">이 탭만 보기${tn ? ' · ' + tn : ''}</button><button type="button" class="mt-b mt-skip" data-mt="close">SKIP</button></div>`, 'mt-wel');
+  }
+  // 다른 게시판의 처음 창
+  function pwelcome() {
+    kind = 'welcome';
+    modal(`<div class="big" aria-hidden="true">${PG.e || '🧭'}</div><h2 id="mtTitle">${PG.name}에는 처음이시죠?</h2>
+      <p>${PG.intro || ''}<br>화면을 실제로 짚어 가며 알려 드릴게요.</p>
+      <div class="mt-act"><button type="button" class="mt-b pr" data-mt="pfull">▶ 둘러보기 시작 (${Object.keys(PGS).length}단계)</button>${PG.list ? '<button type="button" class="mt-b" data-mt="plist">📋 처음 안내 목록</button>' : ''}<button type="button" class="mt-b mt-skip" data-mt="close">SKIP</button></div>`, 'mt-wel');
   }
   function ending() {
     kind = 'end';
@@ -267,20 +283,20 @@
   function expand(keys) { const out = []; let t = null;
     keys.filter(x => S[x]).forEach(x => { const tb = S[x].tab; if (tb && tb !== t) { const ik = 'tab@' + tb; if (!S[ik]) S[ik] = { tab: null, lb: TABN[tb], sel: ['.seg [data-tab="' + tb + '"]'], h: '이제 ' + TABN[tb] + ' 탭을 볼게요', p: (TABP[tb] || '') + ' 이 탭을 누르면 열려요.' }; out.push(ik); } if (tb) t = tb; out.push(x); });
     return out; }
-  function start(keys, k) { list = (k === 'mini' ? keys : expand(keys)).filter(x => S[x]); kind = k; idx = 0; if (!list.length) return close(); build(); show(); }
+  function start(keys, k) { list = (k === 'mini' ? keys : expand(keys)).filter(x => SD(x)); kind = k; idx = 0; if (!list.length) return close(); build(); show(); }
   function go(t) { if (!t || !A || !A.go) return; if (curTab() !== t) A.go(t); }
   function show() {
-    const s = S[list[idx]]; if (!s) return;
-    go(s.tab);
+    const s = SD(list[idx]); if (!s) return;
+    if (PG) { if (s.tab) { const t = q(s.tab); if (t && !t.classList.contains('on') && t.getAttribute('aria-selected') !== 'true') try { t.click(); } catch (e) {} } } else go(s.tab);
     blk.classList.remove('full');
     const n = list.length, last = idx === n - 1, lastTxt = kind === 'mini' ? '끝 ✓' : '';
     const ex = typeof s.ex === 'function' ? s.ex() : s.ex;
-    const tn = s.lb || (s.tab ? TABN[s.tab] : '🕒 시세 시각');
+    const tn = s.lb || (PG ? PG.name : s.tab ? TABN[s.tab] : '🕒 시세 시각');
     box.innerHTML = `<div class="mt-bub${RM() ? '' : ' in'}" role="dialog" aria-modal="true" aria-labelledby="mtH" aria-describedby="mtP" tabindex="-1">
       <svg aria-hidden="true"><defs><linearGradient id="mtG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mt-g1,#fff)" stop-opacity=".9"/><stop offset="1" stop-color="var(--mt-g2,#f3f0ff)" stop-opacity=".78"/></linearGradient><filter id="mtS" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#05031a" flood-opacity=".38"/></filter></defs><path class="sh" fill="url(#mtG)" stroke="#fff" stroke-opacity=".95" stroke-width="1.4" filter="url(#mtS)"/></svg>
       <div class="mt-glass"></div>
       <div class="mt-in">${X}<div class="mt-no">${idx + 1} / ${n} · ${tn}</div><h3 class="mt-h" id="mtH">${s.h}</h3><p class="mt-p" id="mtP">${s.p}</p>${ex ? `<div class="mt-ex">${ex}</div>` : ''}
-      <div class="mt-nav"><div class="mt-dots" aria-hidden="true">${list.map((_, i) => `<i class="${i === idx ? 'on' : i < idx ? 'done' : ''}"></i>`).join('')}</div><button type="button" class="mt-b" data-mt="prev"${idx ? '' : ' disabled'} aria-label="이전 단계">${CHV(1)}<span>이전</span></button><button type="button" class="mt-b pr" data-mt="next">${last && lastTxt ? `<span>${lastTxt}</span>` : `<span>다음</span>${CHV(0)}`}</button></div>
+      <div class="mt-nav"><div class="mt-dots" aria-hidden="true">${list.map((_, i) => `<i class="${i === idx ? 'on' : i < idx ? 'done' : ''}"></i>`).join('')}</div><button type="button" class="mt-b mt-sk" data-mt="close" aria-label="둘러보기 건너뛰기"><span>SKIP</span></button><button type="button" class="mt-b" data-mt="prev"${idx ? '' : ' disabled'} aria-label="이전 단계">${CHV(1)}<span>이전</span></button><button type="button" class="mt-b pr" data-mt="next">${last && lastTxt ? `<span>${lastTxt}</span>` : `<span>다음</span>${CHV(0)}`}</button></div>
       <div class="mt-keys"><span>아무 데나 누르거나</span>${kb(CHV(1))}${kb(CHV(0))}<span>로 넘기기</span><em aria-hidden="true">·</em>${kb('Esc')}<span>그만 보기</span></div></div></div>`;
     const dark = matchMedia('(prefers-color-scheme: dark)').matches, bub = box.firstChild;
     if (dark) { bub.style.setProperty('--mt-g1', '#2a2734'); bub.style.setProperty('--mt-g2', '#1f1d28'); bub.querySelector('path').setAttribute('stroke', '#4a4560'); }
@@ -292,7 +308,7 @@
   // 짚을 곳 찾기: 앞에 적은 것일수록 우선 · 없으면 뒤의 것부터 잡았다가 6초 안에 앞의 게 나오면 바꿈 · 끝내 없으면 탭 버튼
   function resolve() {
     if (!cur || !list) return;
-    const s = S[list[idx]], age = Date.now() - cur.t0, curOk = !!cur.el && visible(cur.el);
+    const s = SD(list[idx]), age = Date.now() - cur.t0, curOk = !!cur.el && visible(cur.el);
     if (typeof s.ex === 'function') { // 비었는지에 따라 예시 글이 바뀜 (탭이 늦게 그려져도 맞게)
       const inn = box.querySelector('.mt-bub .mt-in'), v = s.ex() || '', ex = inn && inn.querySelector('.mt-ex');
       if (inn && (ex ? ex.innerHTML : '') !== v) { if (ex && v) ex.innerHTML = v; else if (ex) ex.remove(); else if (v) inn.querySelector('.mt-p').insertAdjacentHTML('afterend', `<div class="mt-ex">${v}</div>`); cur.last = ''; }
@@ -306,7 +322,7 @@
       }
     } else if (!curOk) {
       // 기다리는 동안 · 끝내 못 찾으면 그 탭 버튼(시세 시각은 탭 줄)을 짚음
-      const tb = document.querySelector(s.tab ? `.jmk .seg [data-tab="${s.tab}"]` : '.jmk .top .upd') || document.querySelector('.jmk .seg');
+      const tb = PG ? (PG.fb ? q(PG.fb) : null) : document.querySelector(s.tab ? `.jmk .seg [data-tab="${s.tab}"]` : '.jmk .top .upd') || document.querySelector('.jmk .seg');
       if (tb && tb !== cur.el) { cur.el = tb; cur.rank = 98; cur.scrolled = false; }
     }
     if (cur.el && !cur.scrolled) scrollTo(cur.el);
@@ -314,7 +330,9 @@
   function scrollTo(el) {
     cur.scrolled = true;
     const seg = el.closest('.seg'); if (seg) { const l = el.offsetLeft - (seg.clientWidth - el.offsetWidth) / 2; seg.scrollTo({ left: Math.max(0, l), behavior: RM() ? 'auto' : 'smooth' }); }
-    const sc = el.closest('.jb') || document.scrollingElement; if (!sc) return;
+    let sc = el.closest('.jb');
+    if (!sc && PG) { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 4) { sc = p; break; } } }
+    sc = sc || document.scrollingElement; if (!sc) return;
     const r = el.getBoundingClientRect(), vh = innerHeight, top0 = 74;
     let want;
     if (PHONE()) {
@@ -395,6 +413,8 @@
     else if (a === 'next') next();
     else if (a === 'prev') prev();
     else if (a === 'full') start(FULL, 'full');
+    else if (a === 'pfull') start(Object.keys(PGS), 'mini');
+    else if (a === 'plist') { const f = PG && PG.list; close(); if (f) f(); }
     else if (a === 'route') { const R = ROUTES[b.dataset.r]; if (R) start(R.steps, 'route'); }
     else if (a === 'tab') startTab();
     else if (a === 'goto') { const t = b.dataset.t; close(); go(t); }
@@ -421,10 +441,18 @@
   window.JamMarketTour = {
     // mode: 'welcome' (처음 창) · 'tab' (지금 탭만) · 'full'
     open(api, mode, t) {
+      if (ov) close(); PG = null; PGS = {};
       A = api || A;
       if (mode === 'tab') startTab(t);
       else if (mode === 'full') start(FULL, 'full');
       else welcome();
+    },
+    // 다른 게시판 둘러보기 · mode: 'welcome' (처음 창) · 'full' (바로 1단계부터)
+    page(cfg, mode) {
+      if (ov) close();
+      PG = cfg; PGS = {}; (cfg.steps || []).forEach((x, i) => { PGS['p' + i] = Object.assign({ tab: null }, x); });
+      if (!Object.keys(PGS).length) { PG = null; return; }
+      if (mode === 'full') start(Object.keys(PGS), 'mini'); else pwelcome();
     },
     close, isOpen: () => !!ov
   };
