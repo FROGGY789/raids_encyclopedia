@@ -207,7 +207,7 @@
       RC.push(['부활 타이밍', rs.length ? `부활 ${rs.length}번 · 쓰러진 뒤 평균 ${sec(pd.reduce((a, v) => a + v, 0) / Math.max(1, pd.length))} 만에 시전` : S.deaths.some(d => d.id !== id) ? '이 판에서 부활 안 씀' : '쓰러진 사람 없음', rs.length && pd.length ? Math.max(0, Math.min(1, 1 - (pd.reduce((a, v) => a + v, 0) / pd.length - 6000) / 20000)) : null]);
     } else {
       const al = A.align, bw = R.rot.burst; RC.push(['버스트를 파티 시너지에', al.length ? `2분 버스트 ${al.filter(a => a.ok).length} / ${al.length}번 시너지와 겹침` : bw.length ? `시너지 구간 ${bw.length}번 중 큰 기술 다 넣은 구간 ${bw.filter(b => !b.miss.length).length}번` : '맞출 시너지 없음(레벨·파티 구성)', al.length ? al.filter(a => a.ok).length / al.length : bw.length ? bw.filter(b => !b.miss.length).length / bw.length : null]);
-      if (MELEE.test(job)) { const P = A.posi, rw = P && P.rows || [];
+      if (MELEE.test(job)) { const P = A.posi && !A.posi.none ? A.posi : null, rw = P && P.rows || [];
         // 측면·후방 따로: 방향별 성공 수 · 진북 덕 · 가장 많이 놓친 기술과 그때 서 있던 곳
         const dir = d => { const L = rw.filter(r => r.need === d); return L.length ? `${d === 'r' ? '후방' : '측면'} ${L.filter(r => r.ok).length}/${L.length}` : ''; };
         const tn = rw.filter(r => r.tnOn).length, SN = { r: '후방', f: '측면', front: '정면' };
@@ -233,7 +233,7 @@
     if (R.rot.intr.length >= 3) add({ key: 'int', cat: 'rot', score: 3 * R.rot.intr.length, t: R.rot.intr[0].t, title: `시전 ${R.rot.intr.length}번 끊김`, what: R.rot.intr.slice(0, 4).map(x => `${U.mmss(x.t)} 「${nm(x.g)}」 시전하다 끊김 (약 ${sec(x.lost)} 손해)`), how: ['장판이 깔릴 걸 알면 시전 기술 대신 즉시 시전 기술로', '움직이기 직전엔 시전 시작하지 않기'] });
     (R.rot.cdl || []).filter(c => c.lost >= 1 && (c.burst || c.lost >= 2)).forEach(c => add({ key: 'cd:' + c.g, cat: 'rot', score: 9 * c.lost + (c.burst ? 6 : 0) + Math.min(10, c.idle / 15000), t: c.worst ? c.worst[0] : c.times[0] || 0, title: `「${nm(c.g)}」 쿨 놀림 → ${c.lost}번 덜 씀`, what: [`쓸 수 있던 ${c.max}번 중 ${c.uses}번 (쿨 ${c.cd}초)`, `쿨이 돌아왔는데 안 누른 시간 총 ${sec(c.idle)}`, c.worst ? `제일 오래 놀린 때: ${U.mmss(c.worst[0])}~${U.mmss(c.worst[1])} (${sec(c.worst[1] - c.worst[0])})` : null].filter(Boolean), how: [c.burst ? '2분(시너지) 기술이면 시너지 켜질 때 바로 — 쿨 돌아왔는데 시너지가 멀면(20초 넘게) 그냥 먼저 쓰기' : '쿨 돌아오면 바로 누르기 — 아껴 두면 한 판에 쓸 횟수가 줄어듦', '쿨 확인이 어려우면 핫바 해당 칸 크기를 키우거나 쿨 끝 알림(소리) 켜기'], ref: { k: 'cd', c } }));
     if (role === 'H' && A.heal && A.heal.over > 0.4) add({ key: 'oh', cat: 'rot', score: (A.heal.over - 0.3) * 90, t: 0, title: `오버힐 ${U.pct(A.heal.over, 0)}`, what: A.heal.rows.filter(r => r.total + r.over > 0).sort((a, b) => b.over - a.over).slice(0, 3).map(r => `「${r.name}」 오버힐 ${U.pct(r.over / (r.total + r.over), 0)}`), how: ['HP가 70% 넘으면 GCD 힐 대신 공격 마법', '큰 공격 직후에 능력 힐 → 모자라면 그때 GCD 힐'] });
-    if (A.posi && A.posi.bad.length >= 3) add({ key: 'posi', cat: 'rot', score: 4 * A.posi.bad.length, t: A.posi.bad[0].a.t, title: `방향 기술 ${A.posi.bad.length}번 실패`, what: A.posi.bad.slice(0, 3).map(r => `${U.mmss(r.a.t)} 「${nm(r.a.g)}」 — ${r.need === 'r' ? '후방' : '측면'} 기술을 ${r.side === 'r' ? '후방' : r.side === 'f' ? '측면' : '정면'}에서`), how: ['방향 기술 한 GCD 전에 미리 자리 잡기', '기믹 때문에 못 가면 진북'], ref: { k: 'posi', P: A.posi } });
+    if (A.posi && A.posi.bad && A.posi.bad.length >= 3) add({ key: 'posi', cat: 'rot', score: 4 * A.posi.bad.length, t: A.posi.bad[0].a.t, title: `방향 기술 ${A.posi.bad.length}번 실패`, what: A.posi.bad.slice(0, 3).map(r => `${U.mmss(r.a.t)} 「${nm(r.a.g)}」 — ${r.need === 'r' ? '후방' : '측면'} 기술을 ${r.side === 'r' ? '후방' : r.side === 'f' ? '측면' : '정면'}에서`), how: ['방향 기술 한 GCD 전에 미리 자리 잡기', '기믹 때문에 못 가면 진북'], ref: { k: 'posi', P: A.posi } });
     H.sort((a, b) => b.score - a.score);
     const seen = new Set(); R.top = H.filter(h => { if (seen.has(h.key)) return false; seen.add(h.key); return true; }).slice(0, 3);
 
@@ -241,7 +241,7 @@
     const part = k => { const p = S.SC && S.SC.parts.find(x => x.k === k); return p ? p.v : null; };
     const avg = a => { const v = a.filter(x => x != null); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null; };
     const mcv = S.SC && S.SC.mc != null ? S.SC.mc : null, earlyD = R.live.filter(l => l.early).length; // 새 점수(21-C): 기믹 = 사건별 감점, 생존 항목은 없어져서 사망 수로
-    R.grade = { mech: mcv != null ? mcv : Math.max(0, 100 - 20 * (R.mech.filter(m => m.k !== 'carry').length)), mit: R.mit.score, rot: avg([part('GCD 적용'), part('딜사이클'), part('재사용 기술'), part('시너지 맞추기')]), live: part('생존') != null ? part('생존') : earlyD ? Math.max(0, 100 - 35 * earlyD) : 100 };
+    R.grade = { mech: mcv != null ? mcv : Math.max(0, 100 - 20 * (R.mech.filter(m => m.k !== 'carry').length)), mit: R.mit.score, rot: avg([part('GCD 적용'), part('딜사이클'), part('재사용 기술'), part('시너지 맞추기'), part('측후방')]), live: part('생존') != null ? part('생존') : earlyD ? Math.max(0, 100 - 35 * earlyD) : 100 };
     return R;
   }
 
@@ -1289,7 +1289,7 @@
         cbx: (X.combo || []).slice(0, 10).map(c => ({ t: c.t, g: nm(c.g), miss: (c.missing || []).map(nm), inter: (c.inter || []).map(q => nm(q.g)) })),
         gx: (X.gaps || []).map(g => ({ t: g.t, d: g.d, during: g.during || [] })),
         ix: (X.intr || []).map(x => ({ t: x.t, g: nm(x.g) })), clip: (X.clip || []).length },
-      x: { up: A.abc ? A.abc.up : null, posi: A.posi ? { n: A.posi.n, bad: A.posi.bad.length } : null, al: (A.align || []).length ? { n: A.align.length, ok: A.align.filter(a => a.ok).length } : null, oh: A.heal ? A.heal.over : null },
+      x: { up: A.abc ? A.abc.up : null, posi: A.posi && !A.posi.none ? { n: A.posi.n, bad: A.posi.bad.length } : null, al: (A.align || []).length ? { n: A.align.length, ok: A.align.filter(a => a.ok).length } : null, oh: A.heal ? A.heal.over : null },
       rc: (R.roleck || []).map(r => [r[0], r[2]]) };
   }
   window.JamTutor = { view, bind, _build: S => build(S), brief, opener: (...a) => opener(...a), open: (S, api) => { if (api) U = api; return ppt(S); }, css: ensureCss, skx: (S, h, api, o) => { if (api) U = api; return skx(S, h, o); }, remind: n => remind(n), show: (S, D, api) => { if (api) U = api; return ppt(S, null, D); }, jst: (a, b, c) => jst(a, b, c), how: (S, n, api) => { if (api) U = api; try { return howCard(S, n); } catch (e) { return []; } } };

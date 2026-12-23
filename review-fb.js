@@ -390,7 +390,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
   }
 
   /* ---------- 모으기 ---------- */
-  const PART_PRAISE = { 'GCD 적용': '이동 중에도 글쿨을 안 놓침', '재사용 기술': '쿨 돌아오면 바로바로, 버리는 쿨이 없음', '기믹 처리': '장판을 읽는 눈이 좋음', '생존': '목숨 관리가 안정적', '기믹': '기믹을 실수 없이 처리함', '탱버 생존기': '탱버마다 생존기를 빠짐없이 챙김', '파티 지원': '피해가 몰릴 때 회복이 늦지 않음', '딜사이클': '스킬 순서가 깔끔함', '시너지 맞추기': '버스트 타이밍 감각이 좋음', '오버힐': '힐을 낭비 없이 딱 필요한 만큼', '도트 유지': '도트 관리가 꼼꼼함' };
+  const PART_PRAISE = { 'GCD 적용': '이동 중에도 글쿨을 안 놓침', '재사용 기술': '쿨 돌아오면 바로바로, 버리는 쿨이 없음', '기믹 처리': '장판을 읽는 눈이 좋음', '생존': '목숨 관리가 안정적', '기믹': '기믹을 실수 없이 처리함', '탱버 생존기': '탱버마다 생존기를 빠짐없이 챙김', '파티 지원': '피해가 몰릴 때 회복이 늦지 않음', '딜사이클': '스킬 순서가 깔끔함', '시너지 맞추기': '버스트 타이밍 감각이 좋음', '측후방': '옆과 뒤를 부지런히 맞춤', '오버힐': '힐을 낭비 없이 딱 필요한 만큼', '도트 유지': '도트 관리가 꼼꼼함' };
   const STAMP = [['참 잘했어요', '🌸', '#ff8a5b', '#e8457c'], ['최고예요', '🏅', '#ffb347', '#e07b12'], ['훌륭해요', '🌟', '#7c6cff', '#4b3bd6'], ['멋져요', '✨', '#3bc9a6', '#1f8a6a'], ['든든해요', '🛡️', '#5f9bff', '#2f6fe4'], ['성장왕', '🚀', '#58d68d', '#1f9d55'], ['수호천사', '👼', '#ffc94d', '#f08a24'], ['기믹 장인', '🧘', '#6cc7ff', '#2a7fd6'], ['쉼 없는 손', '⌨️', '#9b8cff', '#5b45d6'], ['타이밍 장인', '⏱️', '#ffa3c7', '#d6457f'], ['딜 장인', '⚔️', '#ff8f6b', '#d1432a'], ['동선 장인', '🧭', '#5fd4c4', '#178a7c'], ['완성형', '🎯', '#8fd16a', '#3f8f22'], ['경감 장인', '🧱', '#7fb0ff', '#3b5fd6'], ['꿋꿋해요', '🫡', '#c3a6ff', '#7a4fd6']];
   /* 🏅 종합 메달 (금·은·동)
    * 실제 숫자 기준 0~1(절대평가)로 바꿔 더함: 가동(생존×GCD) 40 · 기믹 30 · 팀 기여 20 · 성장 10
@@ -415,14 +415,14 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     const cl = v => Math.max(0, Math.min(1, v)), WT = { act: .4, gim: .3, team: .2, grow: .1 };
     const GAV = E.length ? E.reduce((a, m) => a + (m.grow || 0), 0) / E.length : 0; // 성장: 파티 평균 변화량보다 얼마나 더 올랐나(덜 떨어졌나)
     E.forEach(m => { const x = (m.mpm || 0) + (m.spl ? m.spl / m.aliveMin : 0), late = m.g3 ? m.g3[1] : 0;
-      m.alive = m.durMin ? cl(m.aliveMin / m.durMin) : 1; m.act = m.alive * (m.up != null ? m.up : .75);
+      m.alive = m.durMin ? cl(m.aliveMin / m.durMin) : 1; m.act = m.alive * (m.up != null ? m.up : .75) * (m.psv != null ? .9 + .1 * Math.min(1, m.psv / .9) : 1); // 근딜: 측후방 90% 이상이면 그대로, 못 맞춘 만큼만 조금 줄어듦 (측후방이 없는 직업과 공평하게)
       m.dim = { act: m.act, gim: m.avoid != null ? m.avoid : cl(1 - x),
         team: m.tmC ? cl(.7 * m.tmU / m.tmC + .3 * (m.role === 'H' ? Math.min(1, m.rz / Math.max(1, m.tr * .5)) : m.role === 'T' && m.tb ? m.tbOk / m.tb : m.tmU / m.tmC)) : null,
         grow: cl(.6 + ((m.grow || 0) - GAV) / 20) };
       let a = 0, w = 0; for (const k in WT) if (m.dim[k] != null) { a += WT[k] * m.dim[k]; w += WT[k]; } m.comp = w ? a / w : 0; });
     const TX = {
       gim: m => m.avoid != null ? { ic: '🕺', p: `기믹 ${Math.round(m.avoid * 100)}% 피함`, t: `${m.tr}판 동안 맞을 수 있던 기믹 ${m.mexp}번 중 ${m.mexp - Math.min(m.mist, m.mexp)}번을 피함 (${Math.round(m.avoid * 100)}%)` } : ({ ic: '🕺', p: m.mist === 0 ? '기믹 피격 0번' : `기믹 피격 ${m.mist}번`, t: m.mist === 0 ? `${m.tr}판 동안 피해야 할 기믹을 단 한 번도 안 맞음` : `${m.tr}판 동안 피해야 할 기믹 ${m.mist}번 — 파티 평균 ${PA.mist.toFixed(1)}번보다 ${Math.max(0, PA.mist - m.mist).toFixed(1)}번 적게 맞음` }),
-      act: m => ({ ic: '⚙️', p: `가동 ${Math.round(m.act * 100)}%`, t: `살아 있던 시간 ${Math.round(m.alive * 100)}% × GCD ${m.up != null ? (m.up * 100).toFixed(1) + '%' : '—'} — 전투 시간 중 ${Math.round(m.act * 100)}% 동안 쉬지 않고 일함` }),
+      act: m => ({ ic: '⚙️', p: `가동 ${Math.round(m.act * 100)}%`, t: `살아 있던 시간 ${Math.round(m.alive * 100)}% × GCD ${m.up != null ? (m.up * 100).toFixed(1) + '%' : '—'}${m.psv != null ? ` · 측후방 ${Math.round(m.psv * 100)}%` : ''} — 전투 시간 중 ${Math.round(m.act * 100)}% 동안 쉬지 않고 일함` }),
       live: m => ({ ic: '🪶', p: `${m.tr - m.ownD}/${m.tr}트 끝까지 버팀`, t: m.ownD === 0 ? `${m.tr}트 내내 한 번도 먼저 쓰러지지 않음 (파티 평균은 ${PA.own.toFixed(1)}번)` : `${m.tr}트 중 ${m.tr - m.ownD}트는 끝까지 버팀 — 먼저 쓰러진 건 ${m.ownD}번 (파티 평균 ${PA.own.toFixed(1)}번)` }),
       hand: m => { if (m.up == null) return { ic: '⌨️', p: 'GCD 꾸준', t: 'GCD를 꾸준히 굴림' }; const mu = PA.upAll, d = mu != null ? (m.up - mu) * 100 : 0;
         return { ic: '⌨️', p: `GCD ${(m.up * 100).toFixed(1)}%${mu != null && d >= .1 ? ` (+${d.toFixed(1)}%p)` : ''}`, t: `GCD 적용 ${(m.up * 100).toFixed(1)}% — ${mu != null && Math.abs(d) >= .1 ? `파티 평균 ${(mu * 100).toFixed(1)}%보다 ${d >= 0 ? '+' : ''}${d.toFixed(1)}%p` : '기믹 사이에도 손이 안 쉼'}` }; },
@@ -455,7 +455,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     const mem = [...M.values()].filter(m => m.rows.length >= Math.max(1, Math.ceil(N / 2)));
     mem.forEach(m => { const r = m.rows; m.tr = r.length; m.avg = av(r.map(x => x.score)); m.first = r[0].score; m.last = r[r.length - 1].score; m.bestR = r.slice().sort((a, b) => b.score - a.score)[0];
       m.dead = r.reduce((a, x) => a + x.deaths, 0); m.alive = r.filter(x => !x.deaths).length; m.mpt = av(r.map(x => x.mist)); m.up = av(r.filter(x => x.up != null).map(x => x.up));
-      m.rz = r.reduce((a, x) => a + (x.rz || 0), 0);
+      m.rz = r.reduce((a, x) => a + (x.rz || 0), 0); { const L = r.filter(x => x.psv != null); m.psv = L.length ? av(L.map(x => x.psv)) : null; }
       m.tmU = r.reduce((a, x) => a + (x.tmU || 0), 0); m.tmC = r.reduce((a, x) => a + (x.tmC || 0), 0); { const sk = {}; r.forEach(x => (x.tmSk || []).forEach(k => { sk[k] = (sk[k] || 0) + 1; })); m.tmSk = Object.entries(sk).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 2); }
       m.ext = r.reduce((a, x) => a + (x.ext || 0), 0); m.tbAll = r.reduce((a, x) => a + (x.tbAll || 0), 0); m.extTb = r.reduce((a, x) => a + (x.extTb || 0), 0);
       { const sk = {}; r.forEach(x => (x.extSk || []).forEach(k => { sk[k] = (sk[k] || 0) + 1; })); m.extSk = Object.entries(sk).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 2); }
@@ -752,7 +752,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
       ${dimBars(m)}<div class="mvdl"><b>이래서 받았어요</b><ul>${mvPraise(m, o, zone).map(x => `<li><i>${x.ic}</i><span>${x.h}</span></li>`).join('')}</ul></div></div>`; }
   function medalsH(A, api, zone) {
     const L = A.medal || []; if (!L.length) return '';
-    return `<section><h3>🏅 오늘의 MVP</h3><p class="mvfun">🏅 금·은·동 — 끝까지 살아서 손을 안 쉬고, 장판은 요리조리 피하고, 팀 경감까지 챙긴 사람</p><div class="mvsp"><div class="mvsp-in">${podium(L, api)}<p class="mvfine">※ 금·은·동: 가동(생존×GCD) 40 · 기믹 회피 30 · 팀 기여 20 · 성장 10</p>
+    return `<section><h3>🏅 오늘의 MVP</h3><p class="mvfun">🏅 금·은·동 — 끝까지 살아서 손을 안 쉬고, 장판은 요리조리 피하고, 팀 경감까지 챙긴 사람</p><div class="mvsp"><div class="mvsp-in">${podium(L, api)}<p class="mvfine">※ 금·은·동: 가동(생존×GCD · 근딜은 측후방도) 40 · 기믹 회피 30 · 팀 기여 20 · 성장 10</p>
       <div class="mvds">${['g', 's', 'b', 'w'].map(k => L.find(o => o.k === k)).filter(Boolean).map(o => mvDetail(o, api, zone)).join('')}</div></div><button type="button" class="mvsp-b" onclick="this.parentNode.classList.add('open')"><b>🥁 눌러서 결과 보기</b><small>발표 전에 스포 안 되게 가려 뒀어요</small></button></div></section>`;
   }
   function stickers(A, api, zone) {
@@ -933,7 +933,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
     // MVP 시상: 빈 시상대 → (드럼롤 · 이름 공개 → 해설 → 그 자리가 채워진 시상대) × 동 → 은 → 금
     const ML = A.medal || [];
     if (ML.length) {
-      out.push(`<div class="kk">🏆 MVP 시상대</div><h2 style="margin-bottom:0">오늘의 시상대<div class="sub">🏅 금·은·동 — 끝까지 살아서 손을 안 쉬고, 장판은 요리조리 피하고, 팀 경감까지 챙긴 사람</div></h2>${podium(ML, api, 1, new Set())}<div class="mvfine">※ 금·은·동: 가동(생존×GCD) 40 · 기믹 회피 30 · 팀 기여 20 · 성장 10</div>`);
+      out.push(`<div class="kk">🏆 MVP 시상대</div><h2 style="margin-bottom:0">오늘의 시상대<div class="sub">🏅 금·은·동 — 끝까지 살아서 손을 안 쉬고, 장판은 요리조리 피하고, 팀 경감까지 챙긴 사람</div></h2>${podium(ML, api, 1, new Set())}<div class="mvfine">※ 금·은·동: 가동(생존×GCD · 근딜은 측후방도) 40 · 기믹 회피 30 · 팀 기여 20 · 성장 10</div>`);
       const shown = new Set();
       ['w', 'b', 's', 'g'].map(k => ML.find(o => o.k === k)).filter(Boolean).forEach(o => { const M = MEDAL[o.k], m = o.m;
         out.push(`<i class="fx-curt" hidden></i><div class="kk">🏅 MVP 시상 · ${M[1]}</div><div class="rvl" style="--c1:${M[2]};--c2:${M[3]}"><div class="rvm"><span>${M[0]}</span></div><div class="rvt">${o.k === 'w' ? '✨ 특별 부문 · 감초상' : `오늘의 ${M[1]}`}</div><div class="rvd">두구두구두구…</div><div class="nmw"><span class="job jbh" data-j="${esc(m.job)}" data-bg="${api.ROLE_C[m.role] || '#888'}">？</span><span class="nmh" data-n="${esc(m.name)}" title="클릭하면 공개">？？？<small>클릭!</small></span></div></div>`);

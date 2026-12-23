@@ -1444,7 +1444,7 @@ dialog.rv::backdrop{background:rgba(20,18,26,.35);-webkit-backdrop-filter:blur(6
     return { C, L };
   }
   /* ---------- 공대 비교 · 주간 리포트 ---------- */
-  const PART_TIP = { 'GCD 적용': '이동 중에도 쓸 수 있는 기술로 GCD 이어 가기', '재사용 기술': '쿨이 돌아오면 바로 누르기', '기믹 처리': '혼자 맞는 공격 피하기', '기믹': '피할 수 있는 공격과 기믹 실수 줄이기 — 점수 해설에서 시각 확인', '탱버 생존기': '탱버 직전에 생존기 켜기', '파티 지원': '피해가 몰릴 때 공격 GCD보다 회복 능력·GCD 힐 먼저', '생존': '죽지 않기 — 사망·전멸 탭에서 원인 확인', '딜사이클': '분석 탭의 직업 체크리스트 확인', '시너지 맞추기': '2분 버스트를 파티 시너지에 맞추기', '오버힐': '능력 힐·보호막 먼저, GCD 힐 줄이기', '도트 유지': '도트 끊기지 않게' };
+  const PART_TIP = { 'GCD 적용': '이동 중에도 쓸 수 있는 기술로 GCD 이어 가기', '재사용 기술': '쿨이 돌아오면 바로 누르기', '기믹 처리': '혼자 맞는 공격 피하기', '기믹': '피할 수 있는 공격과 기믹 실수 줄이기 — 점수 해설에서 시각 확인', '탱버 생존기': '탱버 직전에 생존기 켜기', '파티 지원': '피해가 몰릴 때 공격 GCD보다 회복 능력·GCD 힐 먼저', '생존': '죽지 않기 — 사망·전멸 탭에서 원인 확인', '딜사이클': '분석 탭의 직업 체크리스트 확인', '시너지 맞추기': '2분 버스트를 파티 시너지에 맞추기', '오버힐': '능력 힐·보호막 먼저, GCD 힐 줄이기', '도트 유지': '도트 끊기지 않게', '측후방': '다음 방향으로 먼저 움직이고, 못 돌면 진북' };
   function teamStats(R) {
     const M = new Map(), names = ['나', ...(window.JamLive ? window.JamLive.members() : [])];
     R.L.forEach(r => { const c = R.C[r.id]; if (!c || !c.party) return; c.party.forEach(q => { const key = q.me ? '나' : q.name; if (!names.includes(key) || !visQ(r.id, q)) return; const m = M.get(key) || M.set(key, { name: key, real: q.name, rows: [] }).get(key); m.rows.push({ at: c.at, score: q.score, deaths: q.deaths, mist: q.mist, parts: q.parts || [], job: q.job, boss: c.boss, dur: c.dur }); }); });
