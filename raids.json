@@ -2598,5 +2598,17 @@
   "ph": "왕도 라바나스터 사진",
   "n": 6,
   "img": "assets/raids/sbiv1.webp"
+ },
+ {
+  "id": "sbiv2",
+  "kind": "ally",
+  "no": "210",
+  "code": "IV2",
+  "name": "대등대 리도르아나",
+  "en": "The Ridorana Lighthouse",
+  "exp": "sb",
+  "ph": "대등대 리도르아나 사진",
+  "n": 5,
+  "img": "assets/raids/sbiv2.webp"
  }
 ]
