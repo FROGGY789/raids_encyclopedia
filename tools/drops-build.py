@@ -14,6 +14,7 @@
     - 상자 내용 · 클리어 보상 · 석판 개수는 공식 문서 그대로. 이름 · 아이콘 · 염색 칸 · 아이템 레벨은 한섭 게임 데이터 번호.
       한섭 이름이 없는 템은 빼고 개수를 알린다. 보스 이름은 한섭 BNpcName (영어 이름 하나에 한섭 이름이 여럿이면 BOSS 표 = 우리 공략 카드 이름).
     - 재료 · 우상 → 장비는 한섭 교환 상점(SpecialShop) 줄에 그 재료가 값으로 적힌 것만. 궤짝 → 장비는 번호로 이어진 것만.
+    - 변형 · 파생 던전은 공식 데이터베이스에 임무 문서가 없어 공개 자료 두 곳을 맞춰 tools/data/drops/extra.json 에 번호로 적어 둔다 (official 을 다시 돌려도 안 지워짐).
     - 확률은 숫자가 없다. 공식 문서에 「일정 확률」이라고 적힌 템만 표시한다.
 
   <공략 id>.json
@@ -38,7 +39,7 @@ BOSS = {('rmwyd487n', 'Good King Moggle Mog XII'): 2752, ('bcob4', 'Clockwork Dr
         ('gord2', 'Boomtype Magitek Gobwalker G-VII'): 3758, ('gords2', 'Boomtype Magitek Gobwalker G-VII'): 3758,
         ('dun-sastasha', 'Captain Madison'): 1382, ('dun-sastasha-hard', 'Captain Madison'): 3015, ('dun-haukke', 'Manor Claviger'): 423,
         ('dun-hullbreaker', 'Tentacle'): 2906, ('dun-sastasha-hard', 'Tentacle'): 2906, ('dun-sohmal', 'Raskovnik'): 3791,
-        ('dun-arf', 'Lahabrea'): 2143, ('dun-baelsar', 'The Griffin'): 5564, ('dun-mocianne', 'Queen Hawk'): 4656}
+        ('dun-arf', 'Lahabrea'): 2143, ('dun-baelsar', 'The Griffin'): 5564, ('dun-mocianne', 'Queen Hawk'): 4656, ('dun-babil', 'Anima'): 10285}
 
 
 def names(p, col):
@@ -57,7 +58,7 @@ if MODE == 'official':
     for i, n in names(ENI, 'Name').items(): byI[nm(n).lower()].append(i)
     for i, n in names(ENB, 'Singular').items(): byB[nm(n).lower()].append(i)
     ilv = {int(r[0]): r for r in []}
-    old = jload(os.path.join(TD, 'duty_items.json'))
+    old = jload(os.path.join(TD, 'duty_items.json')); EXTRAD = jload(os.path.join(TD, 'extra.json'))
     PAT = [('head', r'<h3 class="db-view__data__title(?:--(\w+))?">\s*([^<]*)</h3>'), ('boss', r'<strong>([^<]+)</strong>\s*</a>\s*</li>'),
            ('boss', r'<li class="[^"]*">\s*(?:<img[^>]*>)?\s*<strong>([^<]+)</strong>'),
            ('tok', r'token--name">([^<]*)</div>\s*<div class="db-view__data__reward__token--value">([^<]*)<'),
@@ -66,6 +67,7 @@ if MODE == 'official':
            ('it', r'treasure_items__box--text">\s*<a href="/lodestone/playguide/db/item/[0-9a-f]+/"[^>]*>(.*?)</a>(.*?)</div>')]
     out, noKo, noId, stat = {}, collections.Counter(), collections.Counter(), collections.Counter()
     for m in DUTY:
+        if m['id'] in EXTRAD: continue
         f = next((p for p in (f"{d}/{m['id']}.html" for d in DIRS) if os.path.exists(p)), None)
         if not f: print('문서 없음', m['id'], m['name']); continue
         t = open(f, encoding='utf8').read(); a = t.find('db-view__data__title--reward">'); b = re.search(r'<h4[^>]*>\s*Information\s*</h4>', t)
@@ -125,6 +127,7 @@ sys.argv = _a
 ITEM, IH, iname, num, sheet, clean = (F[k] for k in ('ITEM', 'IH', 'iname', 'num', 'sheet', 'clean'))
 TRADE, SHOPNPC, NPCN, NPOS, XZONE, PLACE, MAP, nrank, LOOT, MOBN = (F[k] for k in ('TRADE', 'SHOPNPC', 'NPCN', 'NPOS', 'XZONE', 'PLACE', 'MAP', 'nrank', 'LOOT', 'MOBN'))
 OFF = jload(os.path.join(TD, 'official.json'))
+OFF.update(jload(os.path.join(TD, 'extra.json')))  # 공식 문서에 임무 문서가 없는 변형 · 파생 던전 (모양은 official.json 과 같음 + n 상자 이름 · q {번호: 개수})
 PP = os.path.join(TD, 'photos.json'); PHO = jload(PP) if os.path.exists(PP) else {'it': {}, 'set': {}}
 
 SLOTN = ['', '무기', '머리', '몸통', '손', '다리', '발', '귀걸이', '목걸이', '팔찌', '반지']
@@ -182,6 +185,10 @@ for i in ITEM:
         L = [x for w in (q[1], q[2]) for x in BYN.get(w, []) if slot(x) == 1] if q else []
         if len(L) != 2: L = []
     if L: OPEN[i] = L; BYNAME[i] = len(L)
+# 공개 표에 직업 몇 개가 빠진 무기 궤짝 → 이름 · 아이템 레벨이 같은 무기로 채움 (나이트는 「나이트 장비」 묶음으로 나옴)
+for w, lv in (('공허의 제물', 655), ('승천', 665)):
+    i, k = BYN[f'{w} 무기 궤짝[아이템 레벨 {lv}]'][0], BYN[f'{w} 나이트 장비[아이템 레벨 {lv}]'][0]
+    OPEN[i] = list(dict.fromkeys(OPEN[i] + [k] + [x for x in ITEM if slot(x) == 1 and col(x, 'Level{Item}') == lv and iname(x).startswith(w + ' ') and jobs(x) and x not in OPEN[k]]))
 SKIPUI = {44, 45, 46, 47, 48, 58, 59, 60}  # 약 · 요리 · 재료 · 마테리아 · 크리스탈: 값으로 쓰이더라도 드랍템 교환으로 보지 않음
 
 
@@ -275,12 +282,14 @@ for m in DUTY:
         tome = sum(n for i, n in s['tok'] if i == 28)
         stat['시학 아닌 석판(뺌)'] += sum(1 for i, n in s['tok'] if i != 28)
         if s['k'] == 'b':
-            name = ' · '.join(dict.fromkeys(clean(MOBN[b]) for b in s['boss'] if b in MOBN)) or '보스'
+            name = s.get('n') or ' · '.join(dict.fromkeys(clean(MOBN[b]) for b in s['boss'] if b in MOBN)) or '보스'
             for j, b in enumerate(s['box'] or [[]]):
                 o = {'n': name, 'k': 'b'}
                 if len(s['box']) > 1: o['c'] = j + 1
                 if not j and tome: o['t'] = tome
-                o['it'] = add(dict.fromkeys(b)); box.append(o)
+                o['it'] = add(dict.fromkeys(b))
+                if s.get('q'): o['q'] = s['q']
+                box.append(o)
             if s['rw']:
                 o = {'n': name, 'k': 'r', 'it': add(dict.fromkeys(i for i, _, _ in s['rw']))}
                 if any(f for *_, f in s['rw']): o['fx'] = [i for i, _, f in s['rw'] if f]
