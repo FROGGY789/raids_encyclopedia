@@ -2598,5 +2598,17 @@
   "ph": "조트 탑 사진",
   "n": 3,
   "img": "assets/raids/dun-zot.webp"
+ },
+ {
+  "id": "dun-babil",
+  "kind": "dun",
+  "no": "249",
+  "code": "DG",
+  "name": "바브일 탑",
+  "en": "The Tower of Babil",
+  "exp": "ew",
+  "ph": "바브일 탑 사진",
+  "n": 3,
+  "img": "assets/raids/dun-babil.webp"
  }
 ]
