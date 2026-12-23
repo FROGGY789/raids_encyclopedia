@@ -379,11 +379,13 @@ const albBad = m => { throw new HttpError(400, 'bad_input', m || '앨범 내용 
 const albS = (x, n, ml) => { if (typeof x !== 'string') return ''; const t = x.replace(ml ? /[\u0000-\u0009\u000b-\u001f<>]/g : /[\u0000-\u001f<>]/g, ' ').trim(); if (PHONE.test(t)) throw new HttpError(400, 'phone', '전화번호가 들어 있어요. 빼고 다시 넣어 주세요'); return t.slice(0, n); };
 // 멤버 이름표: 띄어쓰기 없는 이름 30명까지 (이름은 여기 코드에 안 적고 DB 에만)
 const albMb = a => [...new Set(albA(a, 30).map(x => albS(x, 16).replace(/\s+/g, '')).filter(Boolean))];
+// 사진 찍은 때: '2026-03-01' 또는 '2026-03-01 21:07' (아니면 빈 글)
+const albT = t => typeof t === 'string' && /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])( ([01]\d|2[0-3]):[0-5]\d)?$/.test(t) ? t : '';
 const albA = (a, n) => { if (!Array.isArray(a) || a.length > n) albBad(); return a; };
 function albClean(k, v) {
   const o = x => { if (!x || typeof x !== 'object' || Array.isArray(x)) albBad(); return x; };
   if (k === 'st') return albA(v, 4).map(x => { o(x); return { t: albS(x.t, 14), n: albS(String(x.n == null ? '' : x.n), 8), u: albS(x.u, 4), d: albS(x.d, 40) }; });
-  if (k === 'pb') return albA(v, 300).map(x => { o(x); if (!albPid(x.p)) albBad(); return { p: x.p, c: albS(x.c, 40) }; });
+  if (k === 'pb') return albA(v, 300).map(x => { o(x); if (!albPid(x.p)) albBad(); return { p: x.p, c: albS(x.c, 40), t: albT(x.t) }; });
   if (k === 'mb') return albMb(v);
   if (k === 'rp') return albA(v, 100).map(x => { o(x); return { to: albS(x.to, 20), m: albA(x.m, 120).map(t => albS(t, 1500, true)).filter(Boolean) }; }).filter(x => x.to && x.m.length);
   if (k === 'sv') { o(v); return {
@@ -397,7 +399,7 @@ function albEv(e, nick) {
   if (typeof e.d !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(e.d) || isNaN(Date.parse(e.d))) albBad('날짜를 골라 주세요');
   const t = albS(e.t, 24); if (!t) albBad('제목을 적어 주세요');
   const p = albA(e.p || [], 3); if (!p.every(albPid)) albBad('사진이 이상해요');
-  return { id: albPid(e.id) ? e.id : '', d: e.d, t, x: albS(e.x, 60), k: ALB_TAGS.includes(e.k) ? e.k : '기타', n: albS(e.n, 12), p: [...new Set(p)], s: e.s ? 1 : 0, m: albMb(e.m || []), by: nick }; // s = 소소한 일상 · m = 함께한 멤버
+  return { id: albPid(e.id) ? e.id : '', d: e.d, t, x: albS(e.x, 60), k: ALB_TAGS.includes(e.k) ? e.k : '기타', n: albS(e.n, 12), p: [...new Set(p)], pt: Object.fromEntries([...new Set(p)].map(x => [x, albT(e.pt && e.pt[x])]).filter(x => x[1])), s: e.s ? 1 : 0, m: albMb(e.m || []), by: nick }; // s = 소소한 일상 · m = 함께한 멤버
 }
 // 숨긴 문항(h)은 넣는 사람에게만 보냄
 const albShow = (v, all) => !v || all ? v : { n: v.n, aw: (v.aw || []).filter(x => !x.h), lk: (v.lk || []).filter(x => !x.h) };
