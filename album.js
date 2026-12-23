@@ -606,7 +606,7 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
   const ANC = '[data-id],[data-aw],[data-lk],section[id]', aKey = e => e.dataset.id ? 'e-' + e.dataset.id : e.dataset.aw ? 'a-' + e.dataset.aw : e.dataset.lk ? 'k-' + e.dataset.lk : 's-' + e.id.slice(4);
   const aEl = k => { const v = k.slice(2), q = { e: `[data-id="${window.CSS.escape(v)}"]`, a: `[data-aw="${v}"]`, k: `[data-lk="${v}"]` }[k[0]]; const e = root && (q ? root.querySelector(q) : root.querySelector('#jal-' + window.CSS.escape(v))); return e && k[0] === 's' ? e.querySelector('.a-in') || e : e; };
   function together(el) {
-    if (!window.JamLive) return () => {};
+    if (!window.JamRT) return () => {};
     const box = document.createElement('div'); box.className = 'a-cur'; box.setAttribute('aria-hidden', 'true'); el.appendChild(box);
     const C = new Map(); let who = new Map(), me = 0, raf = 0, last = null, sent = 0, tm = 0, re = 0, note = 0, shown = false;
     const people = () => who.size - (who.has(me) ? 1 : 0), ok = () => lw && host && S && S.D && !S.demo && people() > 0 && !document.hidden;
@@ -633,7 +633,7 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
     function cur(j) {
       const w = who.get(j.c); if (!w || S.demo) return; let o = C.get(j.c); const kind = j.p && !(o && !o.p) ? 1 : 0;
       if (o && o.p !== kind) { drop(j.c); o = null; }
-      if (!o) { const e = document.createElement('div'); e.className = kind ? 'tp' : 'mo'; e.style.setProperty('--c', window.JamLive.color(w.i)); e.innerHTML = kind ? '<i></i><b></b>' : '<svg viewBox="0 0 18 20"><path d="M2 1.6v14.2l3.9-3.6 2.7 6 2.9-1.3-2.7-5.9 5.4-.4z"/></svg><b></b>'; e.lastChild.textContent = w.n; box.appendChild(e); o = { el: e, p: kind }; C.set(j.c, o); }
+      if (!o) { const e = document.createElement('div'); e.className = kind ? 'tp' : 'mo'; e.style.setProperty('--c', window.JamRT.color(w.i)); e.innerHTML = kind ? '<i></i><b></b>' : '<svg viewBox="0 0 18 20"><path d="M2 1.6v14.2l3.9-3.6 2.7 6 2.9-1.3-2.7-5.9 5.4-.4z"/></svg><b></b>'; e.lastChild.textContent = w.n; box.appendChild(e); o = { el: e, p: kind }; C.set(j.c, o); }
       Object.assign(o, { s: j.s, x: j.x, y: j.y, t: Date.now() }); if (kind) { o.fx = null; const q = o.el.firstChild; q.style.animation = 'none'; void q.offsetWidth; q.style.animation = ''; }
       else if (j.p) { o.el.classList.remove('hit'); void o.el.offsetWidth; o.el.classList.add('hit'); } if (!raf) raf = requestAnimationFrame(step);
     }
@@ -641,7 +641,7 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
       const y = S.y, my = S; try { const r = await call('GET', '/api/album?y=' + y); if (my !== S || S.y !== y || !S.D) return; if (S.demo) { S.keepD = Object.assign(blank(), r); return; } S.D = Object.assign(blank(), r); const R = root.querySelector('.a-rail'), sl = R ? R.scrollLeft : 0; draw(true); const R2 = root.querySelector('.a-rail'); if (R2) R2.scrollLeft = sl; } catch (e) { return; }
       const q = box.querySelector('.nt') || box.appendChild(Object.assign(document.createElement('div'), { className: 'nt' })); q.textContent = `${n}님이 방금 앨범을 고쳤어요`; clearTimeout(note); note = setTimeout(() => q.remove(), 4000);
     }
-    lw = window.JamLive.open('/album', {
+    lw = window.JamRT.open('/album', {
       on(j) {
         if (!host) return;
         if (j.t === 'all' || j.t === 'who') { if (j.t === 'all') me = j.me; who = new Map(j.who.map(x => [x.c, x])); for (const c of [...C.keys()]) if (!who.has(c)) drop(c); }

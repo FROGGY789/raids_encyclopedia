@@ -1,5 +1,5 @@
 /* 실시간 연결 (서버: live/ · Cloudflare Durable Objects)
- *  window.JamLive.open('/make', { on(메시지), up(), down(이어져 있었나) }) → { send(값), close() } — 끊기면 알아서 다시 이음
+ *  window.JamRT.open('/make', { on(메시지), up(), down(이어져 있었나) }) → { send(값), close() } — 끊기면 알아서 다시 이음
  *  + 접속 중인 사람: 누구나 조용히 /lobby 에 붙고(별명 · 보고 있는 화면 이름만), 명단은 주인 화면 왼쪽 아래 「지금 N명」 에만 뜸
  *  서버 주소를 비우면 전부 꺼짐 */
 (function () {
@@ -32,7 +32,7 @@
   const NM = { hub: '입구', notes: '공략일지', review: '공격대', board: '공격대', market: '장터', gath: '채집 도우미', tmap: '보물지도', ach: '업적', book: '수첩', mob: '마물', sub: '잠수함', quest: '퀘스트', gear: '직업', field: '특수필드', hw: '숙제', album: '연말 앨범' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const COL = ['#6d4fe0', '#c8466f', '#14806a', '#a8620c', '#2b6cb8', '#a344b8', '#4f7a1c', '#b8481f', '#0f7f96', '#7a5a45'];
-  window.JamLive = { open, color: i => COL[i % COL.length] };
+  window.JamRT = { open, color: i => COL[i % COL.length] };
   let lob = null, page = 'hub', key = null, okd = false, fails = 0, who = [], skew = 0, box = null, on = false, tm = 0;
   const A = () => window.JamAuth, owner = () => !!(A() && A().active && A().isOwner && A().isOwner());
   // 화면 이름 · 고른 탭 (예: 잠수함 · 시세)
