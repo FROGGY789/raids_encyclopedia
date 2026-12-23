@@ -21,6 +21,11 @@
   const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .85 0 0 0 0 .9 0 0 0 0 .9 0 0 0 .55 -.24'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23n)' opacity='.36'/%3E%3C/svg%3E\")";
   // 상자 자체에 거는 규칙 (.jal 을 앞에 안 붙임)
   const OWN = `
+.jal .a-cur{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;font:600 14px/22px "Pretendard Variable",Pretendard,system-ui,sans-serif}.jal .a-cur>div{position:absolute;left:0;top:0;white-space:nowrap}
+.jal .a-cur svg{display:block;width:20px;height:22px;filter:drop-shadow(0 1px 3px #0007)}.jal .a-cur svg path{fill:var(--c);stroke:#fff;stroke-width:1.6;stroke-linejoin:round}.jal .a-cur b{position:absolute;left:16px;top:18px;box-sizing:border-box;height:24px;line-height:24px;padding:1.5px 9px 0;border-radius:4px 12px 12px 12px;background:var(--c);color:#fff;font-weight:600;font-size:13px}
+.jal .a-cur .lf b{left:auto;right:4px;border-radius:12px 4px 12px 12px}.jal .a-cur .mo{transition:opacity .5s}.jal .a-cur .zz{opacity:.4}.jal .a-cur .hit svg{animation:a-hit .35s}.jal .a-cur .tp i{position:absolute;left:-22px;top:-22px;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:3px solid var(--c);background:#ffffff55;animation:a-tap 1.8s forwards}.jal .a-cur .tp b{left:-14px;top:26px;border-radius:12px}
+.jal .a-cur .nt{left:50%;top:74px;transform:translateX(-50%);box-sizing:border-box;height:40px;line-height:40px;padding:1.5px 18px 0;border-radius:999px;background:#fffdf6;color:#3a2f28;font-size:15px;box-shadow:0 6px 24px #0006}
+@keyframes a-hit{40%{transform:scale(.78)}}@keyframes a-tap{0%{transform:scale(.4);opacity:1}25%{transform:scale(1);opacity:1}70%{opacity:1}100%{transform:scale(1.1);opacity:0}}
 .jb.jal{background:#26363f;overflow-x:hidden}
 .jal{--hand:"Gaegu","Pretendard Variable",Pretendard,sans-serif;--pen:"Nanum Pen Script","Gaegu",cursive;--mel:"Hi Melody","Gaegu",cursive;--poor:"Poor Story","Gaegu",cursive;--gam:"Gamja Flower","Gaegu",cursive;--dig:"Cabin Sketch","Gaegu",cursive;--cam:"Nanum Gothic Coding",ui-monospace,Menlo,Consolas,monospace;--sans:"Pretendard Variable",Pretendard,system-ui,sans-serif;--wh:#e8eae5;--dim:#aab7ba;--red:#ee7a6c;--sky:#a9cde2;--yel:#e9d48a;--ink:#2a2c2b;--paper:#ece8dc;--sub:#6b6a62;color:var(--wh);font-family:var(--hand);font-size:21px;line-height:1.35;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
 .jal *{box-sizing:border-box}.jal.a-hit,.jal.a-hit *{cursor:pointer}
@@ -196,7 +201,7 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   const br = s => esc(s).replace(/\n/g, '<br>');
   const pad2 = n => String(n).padStart(2, '0');
   const AU = () => !!window.JamAuth;
-  const call = (m, p, d) => AU() && window.JamAuth.album ? window.JamAuth.album(m, p.slice(10), d) : Promise.reject(Object.assign(new Error('로그인이 필요해요'), { status: 401 }));
+  const call = (m, p, d) => AU() && window.JamAuth.album ? window.JamAuth.album(m, p.slice(10), d).then(r => { if (m !== 'GET' && !p.includes('/photo') && lw && S) lw.send({ t: 'new', y: (r && r.y) || S.y }); return r; }) : Promise.reject(Object.assign(new Error('로그인이 필요해요'), { status: 401 }));
   const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const PHONE = /(?:\+?82[-.\s]?|0)1[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/;
@@ -595,6 +600,57 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
   }
   const onKey = ev => { if (/^Arrow(Left|Right)$/.test(ev.key) && ev.target.matches('.a-lv .tk')) { ev.preventDefault(); if ((ev.key === 'ArrowRight') !== S.big) ev.target.click(); return; } if (/^Arrow(Left|Right)$/.test(ev.key) && ev.target.matches('.a-rail')) { ev.preventDefault(); return lkGo((S.lk || 0) + (ev.key === 'ArrowRight' ? 1 : -1)); } if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role="button"][data-lb],[role="button"][data-aw]')) { ev.preventDefault(); ev.target.click(); } };
   const onScroll = () => { if (!navRaf) navRaf = requestAnimationFrame(() => { navRaf = 0; spy(); }); };
+  /* ---------- 같이 보기 (실시간 서버 live/ 의 앨범 방) : 남이 붙인 새 글이 바로 뜨고, 서로의 커서가 보임 ----------
+     커서 자리는 화면 좌표가 아니라 「어느 사진 · 쪽지 · 쪽 위의 몇 %」 로 보내서, 폰과 PC 배치가 달라도 같은 것을 가리킴 */
+  let lw = null, wake = null;
+  const ANC = '[data-id],[data-aw],[data-lk],section[id]', aKey = e => e.dataset.id ? 'e-' + e.dataset.id : e.dataset.aw ? 'a-' + e.dataset.aw : e.dataset.lk ? 'k-' + e.dataset.lk : 's-' + e.id.slice(4);
+  const aEl = k => { const v = k.slice(2), q = { e: `[data-id="${window.CSS.escape(v)}"]`, a: `[data-aw="${v}"]`, k: `[data-lk="${v}"]` }[k[0]]; const e = root && (q ? root.querySelector(q) : root.querySelector('#jal-' + window.CSS.escape(v))); return e && k[0] === 's' ? e.querySelector('.a-in') || e : e; };
+  function together(el) {
+    if (!window.JamLive) return () => {};
+    const box = document.createElement('div'); box.className = 'a-cur'; box.setAttribute('aria-hidden', 'true'); el.appendChild(box);
+    const C = new Map(); let who = new Map(), me = 0, raf = 0, last = null, sent = 0, tm = 0, re = 0, note = 0, shown = false;
+    const people = () => who.size - (who.has(me) ? 1 : 0), ok = () => lw && host && S && S.D && !S.demo && people() > 0 && !document.hidden;
+    const drop = c => { const o = C.get(c); if (o) { o.el.remove(); C.delete(c); } };
+    function put(p) { // 마지막 자리를 보냄 (움직일 때 1초에 8번까지)
+      clearTimeout(tm); if (!last || !ok()) return; const w = 125 - (Date.now() - sent); if (!p && w > 0) { tm = setTimeout(put, w); return; }
+      const t = document.elementFromPoint(last[0], last[1]), a = t && root.contains(t) && t.closest(ANC); if (!a) { if (shown) lw.send({ t: 'off' }); shown = false; return; }
+      const k = aKey(a), r = (k[0] === 's' ? a.querySelector('.a-in') || a : a).getBoundingClientRect(), f = (v, o, n) => Math.round(Math.max(0, Math.min(1, ((v - o) / n + .5) / 2)) * 10000); if (!r.width || !r.height || !/^[a-z0-9-]{1,40}$/.test(k)) return;
+      sent = Date.now(); shown = true; lw.send({ t: 'c', s: k, x: f(last[0], r.left, r.width), y: f(last[1], r.top, r.height), p: p ? 1 : 0 });
+    }
+    const off = () => { clearTimeout(tm); last = null; if (shown && lw) lw.send({ t: 'off' }); shown = false; };
+    const mv = ev => { if (ev.pointerType === 'touch') return; last = [ev.clientX, ev.clientY]; put(); }, sc = () => { if (last) put(); };
+    const tap = ev => { const h = ev.pointerType === 'touch'; if (!h && ev.pointerType !== 'mouse') return; const keep = last; last = [ev.clientX, ev.clientY]; put(1); if (h) last = keep; };
+    function step() {
+      raf = 0; const now = Date.now(), W = innerWidth, H = innerHeight;
+      for (const [c, o] of C) {
+        const age = now - o.t; if (age > (o.p ? 1800 : 60000)) { drop(c); continue; }
+        const a = aEl(o.s), r = a && a.getBoundingClientRect(); if (!r) { o.el.hidden = true; continue; }
+        const x = r.left + (o.x / 5000 - .5) * r.width, y = r.top + (o.y / 5000 - .5) * r.height; if (o.fx == null || Math.abs(x - o.fx) + Math.abs(y - o.fy) > 900) { o.fx = x; o.fy = y; } else { o.fx += (x - o.fx) * .3; o.fy += (y - o.fy) * .3; }
+        o.el.hidden = x < -20 || y < -20 || x > W || y > H; o.el.style.transform = `translate(${o.fx.toFixed(1)}px,${o.fy.toFixed(1)}px)`; o.el.classList.toggle('zz', !o.p && age > 12000); o.el.classList.toggle('lf', o.fx > W - 120);
+      }
+      if (C.size) raf = requestAnimationFrame(step);
+    }
+    function cur(j) {
+      const w = who.get(j.c); if (!w || S.demo) return; let o = C.get(j.c); const kind = j.p && !(o && !o.p) ? 1 : 0;
+      if (o && o.p !== kind) { drop(j.c); o = null; }
+      if (!o) { const e = document.createElement('div'); e.className = kind ? 'tp' : 'mo'; e.style.setProperty('--c', window.JamLive.color(w.i)); e.innerHTML = kind ? '<i></i><b></b>' : '<svg viewBox="0 0 18 20"><path d="M2 1.6v14.2l3.9-3.6 2.7 6 2.9-1.3-2.7-5.9 5.4-.4z"/></svg><b></b>'; e.lastChild.textContent = w.n; box.appendChild(e); o = { el: e, p: kind }; C.set(j.c, o); }
+      Object.assign(o, { s: j.s, x: j.x, y: j.y, t: Date.now() }); if (kind) { o.fx = null; const q = o.el.firstChild; q.style.animation = 'none'; void q.offsetWidth; q.style.animation = ''; }
+      else if (j.p) { o.el.classList.remove('hit'); void o.el.offsetWidth; o.el.classList.add('hit'); } if (!raf) raf = requestAnimationFrame(step);
+    }
+    async function fresh2(n) { // 남이 저장함 → 보던 자리 그대로 새 글만
+      const y = S.y, my = S; try { const r = await call('GET', '/api/album?y=' + y); if (my !== S || S.y !== y || !S.D) return; if (S.demo) { S.keepD = Object.assign(blank(), r); return; } S.D = Object.assign(blank(), r); const R = root.querySelector('.a-rail'), sl = R ? R.scrollLeft : 0; draw(true); const R2 = root.querySelector('.a-rail'); if (R2) R2.scrollLeft = sl; } catch (e) { return; }
+      const q = box.querySelector('.nt') || box.appendChild(Object.assign(document.createElement('div'), { className: 'nt' })); q.textContent = `${n}님이 방금 앨범을 고쳤어요`; clearTimeout(note); note = setTimeout(() => q.remove(), 4000);
+    }
+    lw = window.JamLive.open('/album', {
+      on(j) {
+        if (!host) return;
+        if (j.t === 'all' || j.t === 'who') { if (j.t === 'all') me = j.me; who = new Map(j.who.map(x => [x.c, x])); for (const c of [...C.keys()]) if (!who.has(c)) drop(c); }
+        else if (j.t === 'c') cur(j); else if (j.t === 'off') drop(j.c); else if (j.t === 'new' && S && j.y === S.y) { clearTimeout(re); re = setTimeout(() => fresh2(j.n), 150 + Math.random() * 350); }
+      }, down() { who = new Map(); for (const c of [...C.keys()]) drop(c); }
+    });
+    const vis = () => { if (document.hidden) off(); }; el.addEventListener('pointermove', mv, { passive: true }); el.addEventListener('pointerleave', off); el.addEventListener('scroll', sc, { passive: true }); el.addEventListener('click', tap, true); document.addEventListener('visibilitychange', vis);
+    return () => { cancelAnimationFrame(raf); clearTimeout(tm); clearTimeout(re); clearTimeout(note); if (lw) lw.close(); lw = null; el.removeEventListener('pointermove', mv); el.removeEventListener('pointerleave', off); el.removeEventListener('scroll', sc); el.removeEventListener('click', tap, true); document.removeEventListener('visibilitychange', vis); box.remove(); };
+  }
   const onAuth = () => { if (S && !S.demo && (S.err || !S.D)) load(S.y, true); };
 
   function mount(el) {
@@ -604,10 +660,10 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
     el.innerHTML = `<div class="a-root"></div>${navH()}<canvas class="a-snow" aria-hidden="true"></canvas>`; root = el.firstChild;
     io = 'IntersectionObserver' in window ? new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fillPic(e.target); } }), { root: el, rootMargin: '500px' }) : null;
     el.addEventListener('click', onClick); el.addEventListener('keydown', onKey); el.addEventListener('scroll', onScroll, { passive: true }); addEventListener('jam:auth', onAuth);
-    stopSnow = snow(el.querySelector('.a-snow')); load(S.y, true);
+    stopSnow = snow(el.querySelector('.a-snow')); load(S.y, true); wake = together(el);
     const h0 = el, go = () => { if (host === h0 && !stopSnd && window.JamCarol) stopSnd = window.JamCarol.mount(el); }; // 캐롤 (album-snd.js)
     if (window.JamCarol) go(); else { const q = document.createElement('script'); q.src = './album-snd.js?v=' + VER; q.onload = go; document.head.appendChild(q); }
   }
-  function unmount() { if (!host) return; closeDlg(); if (stopSnow) stopSnow(); stopSnow = null; if (stopSnd) stopSnd(); stopSnd = null; if (io) io.disconnect(); io = null; host.removeEventListener('click', onClick); host.removeEventListener('keydown', onKey); host.removeEventListener('scroll', onScroll); removeEventListener('jam:auth', onAuth); host.innerHTML = ''; host = root = null; S = null; }
+  function unmount() { if (!host) return; closeDlg(); if (wake) wake(); wake = null; if (stopSnow) stopSnow(); stopSnow = null; if (stopSnd) stopSnd(); stopSnd = null; if (io) io.disconnect(); io = null; host.removeEventListener('click', onClick); host.removeEventListener('keydown', onKey); host.removeEventListener('scroll', onScroll); removeEventListener('jam:auth', onAuth); host.innerHTML = ''; host = root = null; S = null; }
   window.JamAlbum = { mount, unmount, _read: readSheet };
 })();

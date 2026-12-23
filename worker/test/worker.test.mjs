@@ -248,6 +248,9 @@ let MT = li.j.token;
   const mine = await call('GET', '/api/fc', null, OT);
   ok(mine.s === 200 && mine.j.fc.name === '모그모그 상단' && mine.j.fc.members.some(m => m.me && m.ret[0].n === '로즈마리'), '내 부대 · 부대원 집사 보기');
   if (MT) { const no = await call('PUT', '/api/admin/fcs', { fcs: [] }, MT); ok(no.s === 403, '관리 권한 없으면 부대 못 바꿈'); }
+  // 실시간 서버가 물어보는 곳
+  { const l = await call('GET', '/api/live', null, OT); ok(l.s === 200 && l.j.u.nick === '주인장' && l.j.u.owner === 1 && l.j.make === 'w' && l.j.alb === 'w' && l.j.fc.name === '모그모그 상단' && l.j.fc.m.length === 2 && !JSON.stringify(l.j).includes('server'), '실시간: 나 · 우리 부대 · 부대원 별명만');
+    ok((await call('GET', '/api/live')).s === 401, '실시간: 로그인 필요'); if (MT) { const m = await call('GET', '/api/live', null, MT); ok(m.s === 200 && m.j.u.owner === 0 && m.j.alb === 'h' && ['v', 'w'].includes(m.j.make), '실시간: 앨범은 숨김이 기본'); } }
   // 부대 잠수함 4척 (같은 부대끼리 한 벌)
   const FL = { subs: [{ n: '첫째\u0007<b>', rk: 85, pt: [1, 2, 3, 4] }, { n: '', rk: 1, pt: [5, 6, 7, 8] }], sel: 1 };
   const e0 = await call('GET', '/api/fcsub', null, OT);

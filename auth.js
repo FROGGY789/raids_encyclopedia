@@ -69,6 +69,7 @@
     if ((k === 'book.craft' || k === 'book.coll') && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전: 제작수첩 · 수집 도감은 탐험수첩 권한을 따라가요
     if (['quest.ult', 'quest.jobgear', 'quest.bq', 'quest.unlock', 'quest.tribe', 'quest.dol'].includes(k) && 'quest.relic' in P) return P['quest.relic']; // 워커를 다시 올리기 전: 새 퀘스트 탭은 고대무기 권한을 따라가요
     if (k === 'hw.fc' && !(k in P)) return 'hw.view' in P && P['hw.view'] === 'h' ? 'h' : 'v'; // 워커를 다시 올리기 전: 패션체크 탭은 숙제 보기를 따라가요 (정답 넣기 hw.fcedit 는 칸이 없으면 숨김)
+    if (k === 'sub.make') return P['sub.route'] === 'h' ? 'h' : 'w'; // 워커를 다시 올리기 전: 잠수함 제작은 이 브라우저에만 저장
     if (k === 'sub.fc' && !(k in P)) return 'sub.sync' in P ? (P['sub.sync'] === 'h' ? 'h' : 'v') : 'v'; // 워커를 다시 올리기 전: 부대 잠수함은 「보기」로 (계정 서버에 주소가 없으면 화면이 알아서 이 브라우저 저장으로 돌아가요)
     if (groupOf(k) === 'album' && !Object.keys(P).some(x => groupOf(x) === 'album')) return st.me.user.owner ? 'w' : 'h'; // 연말 앨범: 공개 전까지 주인만 (워커를 올리기 전에도 · 기본값도 전부 숨김)
     const kids = Object.keys(P).filter(x => groupOf(x) === k);
@@ -184,7 +185,7 @@
     ['album', '.jh-card[data-go="album"],.jnav button[data-go="album"]'], // 앨범 안쪽(앙케이트 · 롤링페이퍼 · 적기)은 서버가 준 can 값으로 album.js 가 가림
     ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.dd', '.jfd [data-ft="dd"]'],
     ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.bis', '.jgr .bisurl'],
-    ['sub.route', '.jsb .seg [data-tab="route"]'], ['sub.alarm', '.jsb [data-a="al"]'],
+    ['sub.route', '.jsb .seg [data-tab="route"]'], ['sub.make', '.jsb .seg [data-tab="make"]'], ['sub.alarm', '.jsb [data-a="al"]'],
     ['notes.3d', 'button[title*="3D"],button[data-jtip*="3D"]'],
     ['review.logs', 'dialog.rv .tabs [data-t="logs"]'], ['review.squad', 'dialog.rv .tabs [data-t="squad"]'],
     ['review.dash', 'dialog.rv .tabs [data-t="dash"]'], ['review.board', 'dialog.rv .tabs [data-t="board"]'],
@@ -995,6 +996,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     mobGet: () => api('GET', '/api/mob'), mobSave: d => api('PUT', '/api/mob', d),
     // 잠수함 (내 것 · 권한 sub.sync) / 부대 잠수함 4척 (같은 부대 한 벌 · 권한 sub.fc)
     subGet: () => api('GET', '/api/sub'), subSave: d => api('PUT', '/api/sub', d),
+    liveMe: () => api('GET', '/api/live'), // 실시간 서버에 붙기 전: 나 · 우리 부대 · 권한
     fcsubGet: () => api('GET', '/api/fcsub'), fcsubSave: d => api('PUT', '/api/fcsub', d),
     questGet: () => api('GET', '/api/quest'), questSave: d => api('PUT', '/api/quest', d),
     // 특수필드 잡은 마물 (본인 것만 · 권한 field.sync)

@@ -1,0 +1,11 @@
+{
+  // 실시간 서버 (잠수함 제작 표 · 접속 중인 사람 · 연말 앨범) — 올리는 법은 live/README.md
+  "name": "jamkeon-live",
+  "main": "src/index.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "Board" }, { "name": "LOBBY", "class_name": "Lobby" }, { "name": "ALBUM", "class_name": "Album" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board", "Lobby", "Album"] }],
+  // 계정 서버: 로그인 표 · 부대 · 권한을 여기서 물어봄 (비밀값을 따로 넣지 않아요)
+  "services": [{ "binding": "AUTH", "service": "jamkeon-auth" }]
+}

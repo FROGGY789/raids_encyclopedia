@@ -94,6 +94,8 @@ export const PERMS = [
   { k: 'sub.sync', p: 'sub', t: '계정에 저장', d: ['w', 'w', 'w'] },
   // 부대 잠수함 4척 (이름 · 랭크 · 부품) — 같은 부대 사람끼리 한 벌을 같이 봄 · 'v' 보기 · 'w' 고치기 (settings 'fcsub:<부대 id>')
   { k: 'sub.fc', p: 'sub', t: '부대 잠수함 같이 쓰기', d: ['v', 'w', 'w'] },
+  // 잠수함 제작 표 (부대원끼리 실시간으로 같이 씀 · 표는 실시간 서버 live/ 에 있고 여기서는 누구인지만 알려 줌) — 'v' 보기 · 'w' 맡기 · 고치기
+  { k: 'sub.make', p: 'sub', t: '잠수함 제작 표 같이 쓰기 (부대원끼리)', d: ['w', 'w', 'w'] },
   // 퀘스트 (2027-01 추가) — 고대무기 진행 · 계정 저장은 quest.sync
   { k: 'quest', g: 1, t: '퀘스트' },
   { k: 'quest.relic', p: 'quest', t: '고대무기', d: ['v', 'v', 'v'] },
@@ -774,6 +776,14 @@ const routes = {
     const s = { d, t: Date.now(), by: u.nick };
     await putSetting(env, FCSUB_K(F.id), s);
     return { fc: { id: F.id, name: F.name, n: F.members.length }, d, t: s.t, by: s.by, w: 1 };
+  },
+  /* 실시간 서버(live/)와 화면이 물어보는 곳: 나는 누구 · 우리 부대 · 제작 표 권한 (부대원 별명은 같은 부대이고 권한이 있을 때만) */
+  'GET /api/live': async (env, req) => {
+    const u = await auth(env, req), P = effective(u, await matrix(env)), mk = P['sub.make'] || 'h', alb = P['album.ev'] === 'w' || P['album.edit'] === 'w' ? 'w' : P['album.view'] !== 'h' ? 'v' : 'h', me = { id: u.id, nick: u.nick, owner: u.is_owner ? 1 : 0 };
+    const F = mk === 'h' ? null : (await fcsOf(env)).find(f => f.members.includes(u.id));
+    if (!F) return { u: me, make: mk, alb, fc: null };
+    const L = F.members.length ? (await env.DB.prepare(`SELECT id, nick FROM users WHERE id IN (${F.members.map(() => '?').join(',')})`).bind(...F.members).all()).results : [];
+    return { u: me, make: mk, alb, fc: { id: F.id, name: F.name, m: L.map(x => x.nick) } };
   },
   /* 퀘스트 진행 (본인 것만 · 권한 quest.sync = 쓰기) — r: 고대무기 '시리즈.직업.단계' · m: 모은 재료 '번호:개수' (36진수 쉼표) · t: 저장한 때 */
   'GET /api/quest': async (env, req) => {
