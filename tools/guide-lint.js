@@ -39,6 +39,7 @@ raw.forEach(def => {
   const PH = def.PH || [];
   if (!PH.length) { add('E', def.key, '페이즈가 하나도 없음'); return; }
   // 세트 단위
+  if (def.ov && !(def.ov.flow && def.ov.flow.length)) add('E', def.key, '요약의 단계 칸(ov.flow)이 비어 있음');
   const first = PH[0] && PH[0].cards && PH[0].cards[0];
   if (first && PH.length > 1 && !/준비|추천 징|징/.test(tx(first.h))) add('S', def.key + '/' + PH[0].id + ':0', `첫 카드가 「준비 · 추천 징」이 아님 (「${tx(first.h)}」)`);
   if (!def.SRC || !Object.keys(def.SRC || {}).length) add('W', def.key, '출처 목록(SRC)이 비어 있음');
