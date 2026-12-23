@@ -1870,5 +1870,500 @@
 "cfc": 694,
 "ic": 30086,
 "g": "The Epic of Alexander (Ultimate)"
+},
+{
+"id": "sbiv1",
+"kind": "ally",
+"name": "왕도 라바나스터",
+"en": "The Royal City of Rabanastre",
+"cfc": 281,
+"ic": 30058,
+"g": "The Royal City of Rabanastre"
+},
+{
+"id": "sbiv2",
+"kind": "ally",
+"name": "대등대 리도르아나",
+"en": "The Ridorana Lighthouse",
+"cfc": 550,
+"ic": 30068,
+"g": "The Ridorana Lighthouse"
+},
+{
+"id": "sbiv3",
+"kind": "ally",
+"name": "오본느 수도원",
+"en": "The Orbonne Monastery",
+"cfc": 636,
+"ic": 30077,
+"g": "The Orbonne Monastery"
+},
+{
+"id": "ewex1",
+"kind": "ex",
+"name": "극 조디아크",
+"en": "The Minstrel's Ballad: Zodiark's Fall",
+"cfc": 803,
+"ic": 20081,
+"g": "The Minstrel's Ballad: Zodiark's Fall"
+},
+{
+"id": "ewex2",
+"kind": "ex",
+"name": "극 하이델린",
+"en": "The Minstrel's Ballad: Hydaelyn's Call",
+"cfc": 791,
+"ic": 20078,
+"g": "The Minstrel's Ballad: Hydaelyn's Call"
+},
+{
+"id": "ewex3",
+"kind": "ex",
+"name": "종극의 결전",
+"en": "The Minstrel's Ballad: Endsinger's Aria",
+"cfc": 846,
+"ic": 20083,
+"g": "The Minstrel's Ballad: Endsinger's Aria"
+},
+{
+"id": "ewex4",
+"kind": "ex",
+"name": "극 바르바리차",
+"en": "Storm's Crown (Extreme)",
+"cfc": 871,
+"ic": 20085,
+"g": "Storm's Crown (Extreme)"
+},
+{
+"id": "ewex5",
+"kind": "ex",
+"name": "극 루비칸테",
+"en": "Mount Ordeals (Extreme)",
+"cfc": 924,
+"ic": 20087,
+"g": "Mount Ordeals (Extreme)"
+},
+{
+"id": "ewex6",
+"kind": "ex",
+"name": "극 골베자",
+"en": "The Voidcast Dais (Extreme)",
+"cfc": 950,
+"ic": 20090,
+"g": "The Voidcast Dais (Extreme)"
+},
+{
+"id": "ewex7",
+"kind": "ex",
+"name": "극 제로무스",
+"en": "The Abyssal Fracture (Extreme)",
+"cfc": 965,
+"ic": 20092,
+"g": "The Abyssal Fracture (Extreme)"
+},
+{
+"id": "pdn1",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 변옥편 1",
+"en": "Asphodelos: The First Circle",
+"cfc": 808,
+"ic": 30111,
+"g": "Asphodelos: The First Circle"
+},
+{
+"id": "pdns1",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 변옥편(영웅) 1",
+"en": "Asphodelos: The First Circle (Savage)",
+"cfc": 809,
+"ic": 30112,
+"g": "Asphodelos: The First Circle (Savage)"
+},
+{
+"id": "pdn2",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 변옥편 2",
+"en": "Asphodelos: The Second Circle",
+"cfc": 810,
+"ic": 30113,
+"g": "Asphodelos: The Second Circle"
+},
+{
+"id": "pdns2",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 변옥편(영웅) 2",
+"en": "Asphodelos: The Second Circle (Savage)",
+"cfc": 811,
+"ic": 30114,
+"g": "Asphodelos: The Second Circle (Savage)"
+},
+{
+"id": "pdn3",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 변옥편 3",
+"en": "Asphodelos: The Third Circle",
+"cfc": 806,
+"ic": 30109,
+"g": "Asphodelos: The Third Circle"
+},
+{
+"id": "pdns3",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 변옥편(영웅) 3",
+"en": "Asphodelos: The Third Circle (Savage)",
+"cfc": 807,
+"ic": 30110,
+"g": "Asphodelos: The Third Circle (Savage)"
+},
+{
+"id": "pdn4",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 변옥편 4",
+"en": "Asphodelos: The Fourth Circle",
+"cfc": 800,
+"ic": 30107,
+"g": "Asphodelos: The Fourth Circle"
+},
+{
+"id": "pdns4",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 변옥편(영웅) 4",
+"en": "Asphodelos: The Fourth Circle (Savage)",
+"cfc": 801,
+"ic": 30108,
+"g": "Asphodelos: The Fourth Circle (Savage)"
+},
+{
+"id": "pdn5",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 연옥편 1",
+"en": "Abyssos: The Fifth Circle",
+"cfc": 872,
+"ic": 30116,
+"g": "Abyssos: The Fifth Circle"
+},
+{
+"id": "pdns5",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 연옥편(영웅) 1",
+"en": "Abyssos: The Fifth Circle (Savage)",
+"cfc": 873,
+"ic": 30117,
+"g": "Abyssos: The Fifth Circle (Savage)"
+},
+{
+"id": "pdn6",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 연옥편 2",
+"en": "Abyssos: The Sixth Circle",
+"cfc": 880,
+"ic": 30120,
+"g": "Abyssos: The Sixth Circle"
+},
+{
+"id": "pdns6",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 연옥편(영웅) 2",
+"en": "Abyssos: The Sixth Circle (Savage)",
+"cfc": 881,
+"ic": 30121,
+"g": "Abyssos: The Sixth Circle (Savage)"
+},
+{
+"id": "pdn7",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 연옥편 3",
+"en": "Abyssos: The Seventh Circle",
+"cfc": 876,
+"ic": 30118,
+"g": "Abyssos: The Seventh Circle"
+},
+{
+"id": "pdns7",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 연옥편(영웅) 3",
+"en": "Abyssos: The Seventh Circle (Savage)",
+"cfc": 877,
+"ic": 30119,
+"g": "Abyssos: The Seventh Circle (Savage)"
+},
+{
+"id": "pdn8",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 연옥편 4",
+"en": "Abyssos: The Eighth Circle",
+"cfc": 883,
+"ic": 30122,
+"g": "Abyssos: The Eighth Circle"
+},
+{
+"id": "pdns8",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 연옥편(영웅) 4",
+"en": "Abyssos: The Eighth Circle (Savage)",
+"cfc": 884,
+"ic": 30123,
+"g": "Abyssos: The Eighth Circle (Savage)"
+},
+{
+"id": "pdn9",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 천옥편 1",
+"en": "Anabaseios: The Ninth Circle",
+"cfc": 936,
+"ic": 30126,
+"g": "Anabaseios: The Ninth Circle"
+},
+{
+"id": "pdns9",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 천옥편(영웅) 1",
+"en": "Anabaseios: The Ninth Circle (Savage)",
+"cfc": 937,
+"ic": 30127,
+"g": "Anabaseios: The Ninth Circle (Savage)"
+},
+{
+"id": "pdn10",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 천옥편 2",
+"en": "Anabaseios: The Tenth Circle",
+"cfc": 938,
+"ic": 30128,
+"g": "Anabaseios: The Tenth Circle"
+},
+{
+"id": "pdns10",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 천옥편(영웅) 2",
+"en": "Anabaseios: The Tenth Circle (Savage)",
+"cfc": 939,
+"ic": 30129,
+"g": "Anabaseios: The Tenth Circle (Savage)"
+},
+{
+"id": "pdn11",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 천옥편 3",
+"en": "Anabaseios: The Eleventh Circle",
+"cfc": 940,
+"ic": 30130,
+"g": "Anabaseios: The Eleventh Circle"
+},
+{
+"id": "pdns11",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 천옥편(영웅) 3",
+"en": "Anabaseios: The Eleventh Circle (Savage)",
+"cfc": 941,
+"ic": 30131,
+"g": "Anabaseios: The Eleventh Circle (Savage)"
+},
+{
+"id": "pdn12",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 천옥편 4",
+"en": "Anabaseios: The Twelfth Circle",
+"cfc": 942,
+"ic": 30132,
+"g": "Anabaseios: The Twelfth Circle"
+},
+{
+"id": "pdns12",
+"kind": "raid",
+"name": "마의 전당 판데모니움: 천옥편(영웅) 4",
+"en": "Anabaseios: The Twelfth Circle (Savage)",
+"cfc": 943,
+"ic": 30133,
+"g": "Anabaseios: The Twelfth Circle (Savage)"
+},
+{
+"id": "ewmy1",
+"kind": "ally",
+"name": "찬란한 신역 아글라이아",
+"en": "Aglaia",
+"cfc": 866,
+"ic": 30115,
+"g": "Aglaia"
+},
+{
+"id": "ewmy2",
+"kind": "ally",
+"name": "환희의 신역 에우프로시네",
+"en": "Euphrosyne",
+"cfc": 911,
+"ic": 30125,
+"g": "Euphrosyne"
+},
+{
+"id": "ewmy3",
+"kind": "ally",
+"name": "번영의 신역 탈레이아",
+"en": "Thaleia",
+"cfc": 962,
+"ic": 30134,
+"g": "Thaleia"
+},
+{
+"id": "dsr",
+"kind": "ult",
+"name": "절 용시전쟁",
+"en": "Dragonsong's Reprise (Ultimate)",
+"cfc": 788,
+"ic": 30106,
+"g": "Dragonsong's Reprise (Ultimate)"
+},
+{
+"id": "top",
+"kind": "ult",
+"name": "절 오메가 검증전",
+"en": "The Omega Protocol (Ultimate)",
+"cfc": 908,
+"ic": 30124,
+"g": "The Omega Protocol (Ultimate)"
+},
+{
+"id": "dun-zot",
+"kind": "dun",
+"name": "조트 탑",
+"en": "The Tower of Zot",
+"cfc": 783,
+"ic": 78,
+"g": "The Tower of Zot"
+},
+{
+"id": "dun-babil",
+"kind": "dun",
+"name": "바브일 탑",
+"en": "The Tower of Babil",
+"cfc": 785,
+"ic": 80,
+"g": "The Tower of Babil"
+},
+{
+"id": "dun-vanaspati",
+"kind": "dun",
+"name": "바나스파티",
+"en": "Vanaspati",
+"cfc": 789,
+"ic": 83,
+"g": "Vanaspati"
+},
+{
+"id": "dun-ktisis",
+"kind": "dun",
+"name": "휘페르보레아 조물원",
+"en": "Ktisis Hyperboreia",
+"cfc": 787,
+"ic": 82,
+"g": "Ktisis Hyperboreia"
+},
+{
+"id": "dun-aitiascope",
+"kind": "dun",
+"name": "아이티온 별현미경",
+"en": "The Aitiascope",
+"cfc": 786,
+"ic": 81,
+"g": "The Aitiascope"
+},
+{
+"id": "dun-deadends",
+"kind": "dun",
+"name": "잔해별",
+"en": "The Dead Ends",
+"cfc": 792,
+"ic": 84,
+"g": "The Dead Ends"
+},
+{
+"id": "dun-smileton",
+"kind": "dun",
+"name": "스마일턴",
+"en": "Smileton",
+"cfc": 794,
+"ic": 85,
+"g": "Smileton"
+},
+{
+"id": "dun-stigma",
+"kind": "dun",
+"name": "스티그마-4",
+"en": "The Stigma Dreamscape",
+"cfc": 784,
+"ic": 79,
+"g": "The Stigma Dreamscape"
+},
+{
+"id": "dun-alzadaal",
+"kind": "dun",
+"name": "알자달 해저 유적",
+"en": "Alzadaal's Legacy",
+"cfc": 844,
+"ic": 87,
+"g": "Alzadaal's Legacy"
+},
+{
+"id": "dun-troia",
+"kind": "dun",
+"name": "트로이아 궁정",
+"en": "The Fell Court of Troia",
+"cfc": 869,
+"ic": 88,
+"g": "The Fell Court of Troia"
+},
+{
+"id": "dun-lapis",
+"kind": "dun",
+"name": "라피스 마날리스",
+"en": "Lapis Manalis",
+"cfc": 896,
+"ic": 89,
+"g": "Lapis Manalis"
+},
+{
+"id": "dun-aetherfont",
+"kind": "dun",
+"name": "함 섬",
+"en": "The Aetherfont",
+"cfc": 822,
+"ic": 90,
+"g": "The Aetherfont"
+},
+{
+"id": "dun-lunar",
+"kind": "dun",
+"name": "달의 지하계곡",
+"en": "The Lunar Subterrane",
+"cfc": 823,
+"ic": 91,
+"g": "The Lunar Subterrane"
+},
+{
+"id": "dun-sildihn",
+"kind": "dun",
+"name": "실디하 지하수도",
+"en": "The Sil'dihn Subterrane",
+"cfc": 868,
+"ic": 36001,
+"g": "The Sil'dihn Subterrane"
+},
+{
+"id": "dun-rokkon",
+"kind": "dun",
+"name": "육근산",
+"en": "Mount Rokkon",
+"cfc": 945,
+"ic": 36002,
+"g": "Mount Rokkon"
+},
+{
+"id": "dun-aloalo",
+"kind": "dun",
+"name": "알로알로 섬",
+"en": "Aloalo Island",
+"cfc": 961,
+"ic": 36003,
+"g": "Aloalo Island"
 }
 ]
