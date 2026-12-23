@@ -135,6 +135,14 @@ for (const r of ults) {
   };
   // 이 절의 무기: 무기 아이템 레벨 = 그 절 동기화 아이템 레벨 · 우상(무기가 아닌 아이템) 1개로 받음 · 우상으로 받는 것은 모두 무기
   const toks = [...byCost.keys()].filter(t => { if (isWeapon(t)) return false; const L = byCost.get(t); return L.length && L.every(x => x.n === 1 && isWeapon(x.it)) && L.some(x => num(g('Item', x.it, 'Level{Item}')) === o.il && o.il > 0); });
+  // 동기화 아이템 레벨이 0으로 들어 있는 절(예: 절 요성난무)은 상점 이름 「보상 장비 거래(요성난무)」로 그 절의 우상을 찾는다
+  if (!toks.length && !o.il) {
+    const short = o.ko.replace(/^절\s*/, '');
+    for (const [t, L] of byCost) {
+      if (isWeapon(t) || !L.length || !L.every(x => x.n === 1 && isWeapon(x.it))) continue;
+      if (short && L.every(x => String(g('SpecialShop', x.shop, 'Name') || '').includes('(' + short + ')'))) toks.push(t);
+    }
+  }
   if (toks.length > 1) console.warn('우상이 여럿이에요', o.ko, toks);
   const tok = toks[0];
   if (tok) {
