@@ -1836,6 +1836,33 @@
 "g": null
 },
 {
+"id": "shbnr1",
+"kind": "ally",
+"name": "복제된 공장 폐허",
+"en": "The Copied Factory",
+"cfc": 700,
+"ic": 30087,
+"g": "The Copied Factory"
+},
+{
+"id": "shbnr2",
+"kind": "ally",
+"name": "인형들의 군사 기지",
+"en": "The Puppets' Bunker",
+"cfc": 736,
+"ic": 30096,
+"g": "The Puppets' Bunker"
+},
+{
+"id": "shbnr3",
+"kind": "ally",
+"name": "희망의 포대: '탑'",
+"en": "The Tower at Paradigm's Breach",
+"cfc": 779,
+"ic": 30105,
+"g": "The Tower at Paradigm's Breach"
+},
+{
 "id": "tea",
 "kind": "ult",
 "name": "절 알렉산더",
