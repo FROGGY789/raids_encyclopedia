@@ -41,7 +41,7 @@
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const can = k => !AU() || !window.JamAuth.ready || window.JamAuth.can(k) !== 'h';
   const CAPS = [24, 36, 48];
-  const TABS = [['sea', '🗺️', '해역 정보'], ['route', '🧭', '루트'], ['price', '📈', '시세']];
+  const TABS = [['sea', '🗺️', '해역 정보'], ['route', '🧭', '루트'], ['price', '📈', '시세'], ['make', '🛠️', '잠수함 제작']];
   const GOALS = [['un', '🔓', '해금'], ['lv', '⬆️', '레벨업'], ['mo', '💰', '길'], ['it', '🎯', '아이템']];
   const SORTS = [['day', '하루 수익'], ['run', '1회 수익'], ['time', '짧은 시간']];
   const SLOT = ['선체', '선미', '선수', '함교'];
@@ -610,7 +610,7 @@
 .jsb .band .pl.save{align-self:flex-start}
 .jsb .seg button{padding:1.5px 12px 0;font-size:13px}
 .jsb .tbar>.seg{width:100%;justify-content:space-between}
-.jsb .tbar>.seg button{flex:1}
+.jsb .tbar>.seg button{flex:1 1 auto;padding-left:6px;padding-right:6px}.jsb .tbar>.seg button>span{display:none}
 .jsb .dl{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-color-scheme:dark){
@@ -986,7 +986,7 @@
   function render(anim) {
     if (!root || !D) return;
     U.mode = 'sub'; // 부대 장사는 장터 「🏠 우리 부대」 탭에서 (잠수함 페이지에는 없음)
-    if (U.tab === 'route' && !can('sub.route')) U.tab = 'sea';
+    if ((U.tab === 'route' && !can('sub.route')) || (U.tab === 'make' && !can('sub.make'))) U.tab = 'sea';
     const f = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.f : null;
     const ss = f && document.activeElement.selectionStart != null ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
     const y = host ? host.scrollTop : 0, sy = scrollY;
@@ -994,22 +994,40 @@
     if (U.mode === 'fc') main = '<div class="mkhost"></div>';
     else {
       const sb = SB(), st = stats(sb.rk, sb.pt);
-      const body = U.tab === 'route' ? routeHtml(st) : U.tab === 'price' ? priceHtml() : seaHtml(st);
-      main = `<div class="fleet" role="group" aria-label="잠수함 4척">${F.subs.map(subCard).join('')}</div>
+      const body = U.tab === 'route' ? routeHtml(st) : U.tab === 'price' ? priceHtml() : U.tab === 'make' ? '<div class="mkh"></div>' : seaHtml(st);
+      const mk = U.tab === 'make'; // 제작 탭: 잠수함 4척 기준이 아니라서 카드를 접음
+      main = `${mk ? '' : `<div class="fleet" role="group" aria-label="잠수함 4척">${F.subs.map(subCard).join('')}</div>`}
         <div class="tbar"><div class="seg" role="tablist" aria-label="잠수함 탭">${TABS.map(t => `<button type="button" role="tab" data-a="tab" data-tab="${t[0]}" data-f="tab-${t[0]}" aria-selected="${U.tab === t[0]}" class="${U.tab === t[0] ? 'on' : ''}"><span aria-hidden="true">${t[1]}</span>${t[2]}</button>`).join('')}</div>
-        <span class="pl pri nw">🚢 ${F.sel + 1}번 · ${esc(subName(sb))} 기준 · R${sb.rk}</span></div>
+        ${mk ? '' : `<span class="pl pri nw">🚢 ${F.sel + 1}번 · ${esc(subName(sb))} 기준 · R${sb.rk}</span>`}</div>
         <section class="gl bd" data-tab="${U.tab}">${body}</section>
         `;
     }
-    const html = `<div class="hd"><div><h1>잠수함</h1><p>부대 잠수함 4척을 넣으면 해역 정보 · 루트 · 시세를 그 잠수함 기준으로 보여 드려요.</p></div></div>${bandHtml()}${main}<div class="toast" role="status" aria-live="polite"></div>`;
+    const html = `<div class="hd"><div><h1>잠수함</h1><p>${U.tab === 'make' ? '만들 부품을 정하고, 재료를 부대원끼리 나눠 맡아요.' : '부대 잠수함 4척을 넣으면 해역 정보 · 루트 · 시세를 그 잠수함 기준으로 보여 드려요.'}</p></div></div>${U.tab === 'make' ? '' : bandHtml()}${main}<div class="toast" role="status" aria-live="polite"></div>`;
     if (!anim && html === lastHtml) return; lastHtml = html; root.innerHTML = html;
     slide(root, '.seg', 'button.on');
     if (host) host.scrollTop = y; if (scrollY !== sy) scrollTo(0, sy);
+    if (U.tab === 'make') mountMake(root.querySelector('.mkh')); else if (window.JamSubMake) window.JamSubMake.unmount();
     if (U.mode === 'fc') mountFc(root.querySelector('.mkhost'));
     if (f) { const e = root.querySelector(`[data-f="${f}"]`); if (e) { try { e.focus({ preventScroll: true }); if (ss && e.setSelectionRange) e.setSelectionRange(ss[0], ss[1]); } catch (x) {} } }
     if (anim) { const bd = root.querySelector('.bd'); if (bd) { bd.classList.remove('in'); void bd.offsetWidth; bd.classList.add('in'); } }
     if (U.mode === 'sub' && U.tab === 'price') loadPrices();
   }
+  /* 잠수함 제작 (sub-make.js · 탭을 처음 열 때 받음) */
+  let smP = null;
+  const GAL = () => window.JamGathAlarm || null;
+  function mountMake(el) {
+    if (!el) return;
+    if (window.JamSubMake) return window.JamSubMake.mount(el, MAPI);
+    el.innerHTML = '<p class="msg">잠수함 제작 화면을 받는 중이에요</p>';
+    (smP || (smP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './sub-make.js?v=' + VER; s.onload = ok; s.onerror = () => { smP = null; no(new Error('새로고침해 주세요')); }; document.head.appendChild(s); })))
+      .then(() => { const e = root && root.querySelector('.mkh'); if (e && U.tab === 'make') window.JamSubMake.mount(e, MAPI); }, e => { if (el.isConnected) el.innerHTML = `<p class="msg">잠수함 제작 화면을 못 받았어요 · ${esc(e.message)}</p>`; });
+  }
+  const MAPI = {
+    icon: i => ICO(i), toast: t => toast(t),
+    // 재료마다 제일 싼 서버와 값
+    price: async ids => { if (!srv) srv = await srvOf(); const need = ids.filter(i => { const p = PRC.get(srv.q + '|' + i); return !p || Date.now() - p.t > PTTL; }); if (need.length) await fetchPrices(srv.q, need); const m = new Map(); ids.forEach(i => { const p = PRC.get(srv.q + '|' + i); if (p && p.ws.length) m.set(i, p.ws[0]); }); return m; },
+    alarm: { load: () => GAL() ? Promise.resolve() : window.JamHub && window.JamHub.gathAlarm ? window.JamHub.gathAlarm() : Promise.reject(new Error('알람 없음')), has: id => !!(GAL() && GAL().get(id)), toggle: ({ n, Z }) => MAPI.alarm.load().then(() => GAL().toggle(n, Z)) }
+  };
   function toast(t) { const el = root && root.querySelector('.toast'); if (!el) return; el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
   const setF = (fn, anim) => { if (ro()) { toast('보기만 가능해요 · 부대 잠수함을 고칠 권한이 없어요'); return; } fn(); saveFleet(); render(anim); };
   const setU = (fn, anim) => { fn(); saveU(); render(anim); };
@@ -1023,7 +1041,8 @@
     if (x[0] === 'p' && /^p\d+$/.test(x)) { U.open = on ? +x.slice(1) : null; saveU(); } else rOpen = on ? x : null;
     lastHtml = ''; // 다음 그리기에서 펼친 상태를 다시 반영
   }
-  function onClick(e) {
+  const inMake = e => !!(e.target.closest && e.target.closest('.mkh')); // 잠수함 제작 표 안은 sub-make.js 가 따로 처리
+  function onClick(e) { if (inMake(e)) return;
     const t = e.target;
     const b = t.closest('[data-a]');
     if (b && root.contains(b)) {
@@ -1056,7 +1075,7 @@
       F.sel = i; if (!ro()) saveFleet(); render(true);
     }
   }
-  function onChange(e) {
+  function onChange(e) { if (inMake(e)) return;
     const t = e.target, f = t.dataset && t.dataset.f; if (!f) return;
     if (t.dataset.pt != null) return setF(() => { F.subs[+t.dataset.i].pt[+t.dataset.pt] = +t.value; });
     if (t.dataset.rk != null || t.dataset.lv) { clearTimeout(inT); apply(t); }
@@ -1066,7 +1085,7 @@
     if (t.dataset.lv) return setU(() => { U[t.dataset.lv] = Math.min(D.ranks.length, n); });
     setF(() => { const s = F.subs[+t.dataset.rk]; s.rk = Math.min(D.ranks.length, n); });
   }
-  function onInput(e) {
+  function onInput(e) { if (inMake(e)) return;
     const t = e.target;
     if (t.dataset && t.dataset.itq) { itQ = t.value; const s = root.querySelector('.sug'); if (s) s.innerHTML = sugHtml(itFind(itQ)); const x = root.querySelector('.srch .x'); if (x) x.hidden = !itQ && !U.it; return; }
     if (t.dataset && (t.dataset.rk != null || t.dataset.lv)) { clearTimeout(inT); inT = setTimeout(() => { if (t.value !== '') apply(t); }, 600); }
@@ -1076,7 +1095,7 @@
     if (keep && !ro()) { const n = cleanName(inp.value); if (n !== F.subs[i].n) { F.subs[i].n = n; saveFleet(); } }
     render();
   }
-  function onKey(e) {
+  function onKey(e) { if (inMake(e)) return;
     const t = e.target;
     if (t.dataset && t.dataset.nm != null) { if (e.key === 'Enter') { e.preventDefault(); commitName(t, true); } else if (e.key === 'Escape') { e.preventDefault(); commitName(t, false); } return; }
     if (t.dataset && t.dataset.itq) {
@@ -1089,7 +1108,7 @@
     if ((e.key === 'Enter' || e.key === ' ') && t.matches && (t.matches('[data-x]') || t.matches('[data-pick]'))) { e.preventDefault(); if (t.matches('[data-x]')) toggleRow(t.dataset.x); else t.click(); return; }
     const s = t.closest && t.closest('select.ov'); if (s && !s.disabled && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); ddOpen(s); }
   }
-  function onFocusOut(e) { const t = e.target; if (t.dataset && t.dataset.nm != null) { const i = +t.dataset.nm; setTimeout(() => { if (editI === i && root) commitName(t, true); }, 0); }
+  function onFocusOut(e) { if (inMake(e)) return; const t = e.target; if (t.dataset && t.dataset.nm != null) { const i = +t.dataset.nm; setTimeout(() => { if (editI === i && root) commitName(t, true); }, 0); }
     if (t.dataset && t.dataset.itq) setTimeout(() => { const s = root && root.querySelector('.sug'); if (s && !s.contains(document.activeElement)) s.innerHTML = ''; }, 150); }
   function onToggle(e) { const d = e.target; if (d.tagName !== 'DETAILS') return; if (d.dataset.pw) { U.prep = d.open ? '*' : null; saveU(); } else if (d.dataset.open) { U.prep = d.open ? d.dataset.open : '*'; saveU(); } lastHtml = ''; }
 
@@ -1119,7 +1138,7 @@
   addEventListener('scroll', e => { if (ddM && !ddM.contains(e.target)) { ddM.remove(); ddM = null; ddSel = null; } }, true);
 
   /* ---------- 붙이기 ---------- */
-  function onDown(e) { const s = e.target.closest('select.ov'); if (s && !s.disabled) { e.preventDefault(); if (ddSel !== s) ddOpen(s); } }
+  function onDown(e) { if (inMake(e)) return; const s = e.target.closest('select.ov'); if (s && !s.disabled) { e.preventDefault(); if (ddSel !== s) ddOpen(s); } }
   function mount(el, o) {
     o = o || {}; css(); host = el; lastHtml = '';
     if (o.goal && GOALS.some(g => g[0] === o.goal)) { U.tab = 'route'; U.goal = o.goal; }
@@ -1135,6 +1154,7 @@
     }).catch(e => { if (root) root.innerHTML = `<div class="emp" style="margin-top:20px"><b>잠수함 자료를 못 받았어요</b>${esc(e.message)} — 새로고침 해 주세요.</div>`; });
   }
   function unmount() {
+    if (window.JamSubMake) window.JamSubMake.unmount();
     clearTimeout(inT);
     if (root) { root.removeEventListener('click', onClick); root.removeEventListener('change', onChange); root.removeEventListener('input', onInput); root.removeEventListener('keydown', onKey); root.removeEventListener('mousedown', onDown); root.removeEventListener('focusout', onFocusOut); root.removeEventListener('toggle', onToggle, true); }
     root = null; host = null;
