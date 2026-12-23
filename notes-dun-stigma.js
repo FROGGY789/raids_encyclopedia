@@ -224,7 +224,7 @@
             cap: '델타 침략자의 전자기포 = 앞 직선(15m · 폭 4m) → 몹이 여럿이면 직선도 여럿 → T1은 몹을 한 방향으로 모으고 모두 옆에서 공격',
             d: [FIELD(), B(DI, [-26, -38], BC[DI], { r: 11, gq: 4, out: 'fade' }), B(LI, [0, -56], BC[LI], { r: 11, gq: 4, out: 'fade' }), B(NM(DI, 1), [26, -38], BC[DI], { r: 11, gq: 4, out: 'fade' }),
               ...[-26, 26].flatMap(x => WB((s, k, g) => BD([x, -38], [x, 37], 20, s, k, g, { c: RED }), 2, 3))],
-            start: ENTRY,
+            start: ENTRY, walkIn: false,
             steps: [
               `[가는 길] ${DI} 둘 · ${LI}: T1이 모두 붙잡고 함께 공격합니다.`,
               '[전자기포] 침략자 둘 앞으로 직선 예고: 앞에 있던 T1 · D1 · D2는 옆으로 비킵니다.',
