@@ -88,21 +88,22 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 .a-mm button{height:32px;line-height:32px;padding:.5px 14px 0;border-radius:7px;font-size:13px;font-weight:700;white-space:nowrap}.a-mm button:hover{background:#eeece4}.a-mm .del{color:#c0342b}
 .a-emp{margin:10px 0 20px;max-width:520px}.a-emp .a-ph{width:100%;aspect-ratio:3/2}
 /* 앙케이트 */
-.a-q{position:relative;cursor:pointer;margin-bottom:40px}.a-q:last-child{margin-bottom:0}
-.a-q>p:first-child{font-size:25px}
-.a-q .w{font-family:var(--pen);font-size:62px;line-height:1.12;overflow-wrap:anywhere}.a-q.z .w{font-size:80px;line-height:1.05}.a-q .w .a-rg{padding:0 4px;margin:0 16px 0 12px}
-.a-q .cm{margin-top:4px;font-size:25px;line-height:1.35;overflow-wrap:anywhere}.a-q .cm.f3{font-size:21px;line-height:1.5}.a-q .cm.f1{font-size:28px;line-height:1.25}.a-q .cm.f4{font-size:27px}
-.a-q .ru{margin-top:7px;color:var(--dim);font-size:21px}.a-q:hover .mo{color:var(--yel)}.a-q .mo{white-space:nowrap}
-.a-q.k{margin-bottom:26px}.a-q.k .w{font-family:var(--mel);font-size:41px;line-height:1.3}.a-q.k .cm{font-size:22px;color:var(--dim)}.a-q.k .cm.f1{font-size:26px}.a-q.k .cm.f3{font-size:20px}
-.a-q.hid,.a-nq.hid{opacity:.45}
+.a-q{position:relative;cursor:pointer;margin-bottom:46px}.a-q:last-child{margin-bottom:0}
+.a-q>p:first-child{font-size:30px;line-height:1.3;font-weight:700;color:#fff;overflow-wrap:anywhere}
+.a-wn{position:relative;display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 16px;max-width:100%;margin-top:18px;padding:12px 30px 8px 26px;background:var(--pp);color:#22252a;font-family:var(--pen);font-size:66px;line-height:1.1;transform:rotate(var(--r));box-shadow:0 1px 1px rgba(0,0,0,.6),0 5px 12px rgba(0,0,0,.35);transition:transform .2s}.a-q:hover .a-wn{transform:rotate(0)}
+.a-wn::before{content:"";position:absolute;right:-24px;top:-5px;width:56px;height:20px;background:rgba(214,205,170,.62);transform:rotate(34deg)}
+.a-wn b{font-weight:400;-webkit-text-stroke:.9px #22252a;overflow-wrap:anywhere}.a-wn u{text-decoration:none;opacity:.5}.a-wn.m{font-size:52px}.a-wn.s{font-size:42px}.a-wn .a-t{color:#b8483c;margin-left:8px}
+.a-q .cm{margin-top:16px;font-size:27px;line-height:1.4;color:#d5dad5;overflow-wrap:anywhere}
+.a-q .ru{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:5px;color:var(--dim);font-size:22px}.a-q .mo{white-space:nowrap;border-bottom:1.5px solid rgba(154,163,163,.5)}.a-q:hover .mo{color:var(--yel);border-color:currentColor}
+.a-q.hid,.a-lp.hid{opacity:.45}
 .a-eye{display:inline-flex;align-items:center;justify-content:center;height:24px;line-height:24px;margin-left:12px;padding:0 11px;border-radius:12px;background:rgba(232,234,229,.16);color:var(--wh);font-family:var(--sans);font-size:11.5px;font-weight:700;white-space:nowrap;vertical-align:4px}
 .a-eye.off{background:#b8483c;color:#fff}
 /* 줄 있는 종이 */
-.a-lp{position:relative;padding:32px 34px 40px;margin-bottom:44px;color:#2b3133;background:repeating-linear-gradient(transparent 0 35px,rgba(60,100,130,.28) 35px 36px) 0 26px,#dfe3df;box-shadow:0 2px 8px rgba(0,0,0,.4);transform:rotate(var(--r,.5deg))}
-.a-lp h4{font-size:26px;line-height:36px;font-weight:700}.a-lp p{line-height:36px;font-size:25px;color:var(--c);overflow-wrap:anywhere}.a-lp p.f1{font-size:29px}.a-lp p.f3{font-size:22px}.a-lp p.f4{font-size:27px}
-.a-lp p{position:relative;padding-left:22px}.a-lp p::before{content:"";position:absolute;left:0;top:18px;width:12px;height:2px;background:currentColor;opacity:.4}
-.a-nq+.a-nq{margin-top:36px}.a-lp .a-eye{background:rgba(42,44,43,.12);color:var(--ink)}.a-lp .a-eye.off{background:#b8483c;color:#fff}
-.a-mr{line-height:36px;height:36px;font-size:22px;color:#6b7274;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}.a-mr:hover{color:#22508a}
+.a-lp{position:relative;padding:40px 44px 26px;margin-bottom:40px;background:var(--pp);color:#23292b;box-shadow:0 2px 8px rgba(0,0,0,.4);transform:rotate(var(--r))}.a-lp::before{content:"";position:absolute;left:50%;top:-13px;width:118px;height:27px;margin-left:-59px;background:rgba(214,205,170,.68);transform:rotate(-1.5deg)}
+.a-lp h4{font-size:35px;line-height:1.3;font-weight:700;padding-bottom:12px;border-bottom:3px solid #23292b;margin-bottom:4px;overflow-wrap:anywhere}
+.a-lp p{font-size:29px;line-height:1.45;font-weight:700;color:#2c3336;padding:13px 2px;overflow-wrap:anywhere}.a-lp p+p{border-top:2px dotted rgba(42,44,43,.26)}
+.a-r2{padding-top:34px}.a-lp .a-eye{background:rgba(42,44,43,.12);color:var(--ink)}.a-lp .a-eye.off{background:#b8483c;color:#fff}
+.a-mr{display:block;height:44px;line-height:44px;margin-top:4px;font-size:24px;color:#6b6a62;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}.a-mr:hover{color:#22508a}
 /* 사진 */
 .a-alb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(90px,10vw,170px)}.a-alb.nx{animation:jalNx .35s ease}.a-alb.pv{animation:jalPv .35s ease}
 .a-lf{position:relative;height:clamp(600px,54vw,800px)}
@@ -128,11 +129,11 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 .a-nav .hd{position:absolute;right:0;top:50%;width:28px;height:66px;margin-top:-33px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1.15;text-align:center}
 .a-nav .ls{display:flex;flex-direction:column;align-items:flex-start}.a-nav .ls button{height:36px;line-height:36px;font-size:21px;white-space:nowrap}.a-nav .ls .sub{height:30px;line-height:30px;padding-left:18px;font-size:18px;color:var(--sub)}
 .a-nav .ls button:hover{color:#b8483c}.a-nav .ls button.on{font-weight:700;color:#b8483c}
-@media(max-width:1000px){.a-in{width:calc(100% - 84px)}.a-sp::before{display:none}.a-2p,.a-hg{grid-template-columns:minmax(0,1fr);gap:56px 0}.a-hg{gap:34px 0}.a-sm0{margin:34px 0 0}.a-lf{height:620px}.a-alb{gap:0 50px}}
+@media(max-width:1000px){.a-hr:empty{display:none}.a-r2{padding-top:0}.a-in{width:calc(100% - 84px)}.a-sp::before{display:none}.a-2p,.a-hg{grid-template-columns:minmax(0,1fr);gap:56px 0}.a-hg{gap:34px 0}.a-sm0{margin:34px 0 0}.a-lf{height:620px}.a-alb{gap:0 50px}}
 @media(max-width:760px){.a-in{width:calc(100% - 52px)}.a-sp{padding:54px 0 60px}.a-hero{padding:104px 0 46px}.a-cp{font-size:23px;margin-top:14px}.a-yr{font-size:36vw}.a-nm0{font-size:33px;margin-top:18px}.a-ld0{font-size:23px}.a-toc{gap:8px 28px;margin-top:36px;font-size:24px}.a-toc small{font-size:18px}
 .a-hd{margin-bottom:34px;gap:6px 18px}.a-hd h2{font-size:38px}.a-hd .rt{margin-left:0;flex-basis:100%;margin-top:10px}.a-gr{padding:18px 20px}.a-gr td{font-size:21px}.a-gr td+td{padding-left:16px}.a-gr b{font-size:29px}.a-gr td:nth-child(3){display:none}
 .a-fr h4{font-size:24px}.a-fr .nt{margin-left:24px;font-size:23px}.a-fr .ps{flex-wrap:wrap}.a-fr .ps .a-ph,.a-fr .col{max-width:100%}.a-fr .col{grid-auto-flow:column}
-.a-q .w{font-size:50px}.a-q.z .w{font-size:60px}.a-q.k .w{font-size:35px}.a-t{gap:6px;margin-left:12px}.a-t svg{width:calc(var(--w,27px)*.82);height:calc(var(--w,27px)*.82)}.a-lp{padding:30px 22px 36px}
+.a-q>p:first-child{font-size:27px}.a-wn{font-size:52px;padding:11px 24px 6px 20px}.a-wn.m{font-size:42px}.a-wn.s{font-size:36px}.a-q .cm{font-size:25px}.a-lp h4{font-size:30px}.a-lp p{font-size:26px}.a-t{gap:6px;margin-left:12px}.a-t svg{width:calc(var(--w,27px)*.82);height:calc(var(--w,27px)*.82)}.a-lp{padding:34px 24px 20px}
 .a-alb{grid-template-columns:minmax(0,1fr)}.a-lf{height:330px}.a-lf+.a-lf{margin-top:26px}.a-mnt figcaption,.a-mnt figcaption.f1,.a-mnt figcaption.f2{font-size:20px}
 .a-to{gap:8px 24px;font-size:25px;margin-top:0}.a-sheet{padding:40px 26px}.a-sheet .cs3{display:flex;flex-direction:column;gap:30px;min-height:0}.a-sheet .cl{display:contents}.a-to1{order:-1;font-size:min(var(--z,84px),17vw)}.a-bar .a-eb{margin-left:0}}
 /* 창 */
@@ -265,24 +266,25 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   /* 앙케이트 */
   const eye = (a, i, h) => can('edit') ? `<button type="button" class="a-eye${h ? ' off' : ''}" data-hide="${a}.${i}">${h ? '숨김' : '보임'}</button>` : '';
   const fits = (L, a, b) => L.filter(c => c.length <= b).sort((x, y) => Math.abs(x.length - a) - Math.abs(y.length - a))[0]; // 한 줄에 어울리는 길이의 이유
-  function qH(a, i, big, j) {
-    const w = a.r[0]; if (!w) return ''; const top = a.r.filter(e => e.v === w.v), nm = top.map(e => esc(e.w)).join(' · '), rest = a.r.filter(e => e.v !== w.v).slice(0, big ? 3 : 2), all = a.r.reduce((n, e) => n + e.c.length, 0), cs = top.flatMap(e => e.c), c1 = fits(cs, big ? 26 : 16, big ? 70 : 34), c2 = big && j % 2 === 0 ? fits(cs.filter(c => c !== c1), 14, 40) : '';
-    const F = big ? ['f2 c-y', 'f3', 'f2', 'f1', 'f4 c-y'] : ['f3', 'f1', 'f3', 'f2'], z = nm.length > 12 ? ' style="font-size:.72em"' : '';
-    return `<div class="a-q ${big ? (j ? '' : 'z') : 'k'}${a.h ? ' hid' : ''}" data-aw="${i}" role="button" tabindex="0" aria-label="${esc(a.q)} 자세히"><p>${esc(a.q)}${eye('aw', i, a.h)}</p><p class="w"><span${z}>${big && j === 1 && nm.length < 9 ? ring(nm) : nm}</span>${tally(w.v, big ? (j ? 27 : 30) : 20, i)}</p>${c1 ? `<p class="cm ${F[j % F.length]}">${esc(c1.replace(/\n/g, ' '))}</p>` : ''}${c2 ? `<p class="cm f4 c-y" style="margin-left:${60 + hash(c2) % 90}px">${esc(c2.replace(/\n/g, ' '))}</p>` : ''}<p class="ru">${rest.map(e => `${esc(e.w)} ${e.v}표`).join(', ')}${all > (c1 ? 1 : 0) + (c2 ? 1 : 0) ? `${rest.length ? ' &nbsp; ' : ''}<span class="mo">이유 ${all}개 보기</span>` : ''}</p></div>`;
+  const TAG = ['#f0ecdf', '#e9e3cc', '#e4e9e6', '#f0ecdf', '#eadfd6', '#e9e3cc'], TR = [-1.2, .8, -.5, 1.1, -.9, .6]; // 수상자 이름표 종이색 · 기울기
+  const qt = (q, e) => { const k = q.lastIndexOf(' ') + 1; return `${esc(q.slice(0, k))}<span style="white-space:nowrap">${esc(q.slice(k))}${e}</span>`; }; // 「보임」이 혼자 다음 줄로 안 가게
+  function qH(a, i) {
+    const w = a.r[0]; if (!w) return ''; const top = a.r.filter(e => e.v === w.v), rest = a.r.filter(e => e.v !== w.v).slice(0, 3), all = a.r.reduce((n, e) => n + e.c.length, 0), c = fits(top.flatMap(e => e.c), 26, 70), len = top.reduce((n, e) => n + e.w.length + 1, 0);
+    return `<div class="a-q${a.h ? ' hid' : ''}" data-aw="${i}" role="button" tabindex="0" aria-label="${esc(a.q)} 자세히"><p>${qt(a.q, eye('aw', i, a.h))}</p><div class="a-wn${len > 22 ? ' s' : len > 11 ? ' m' : ''}" style="--pp:${TAG[i % 6]};--r:${TR[i % 6]}deg">${top.map(e => `<b>${esc(e.w)}</b>`).join('<u>·</u>')}${tally(w.v, 30, i)}</div>${c ? `<p class="cm">${esc(c.replace(/\n/g, ' '))}</p>` : ''}<p class="ru">${rest.length ? `<span>${rest.map(e => `${esc(e.w)} ${e.v}표`).join(', ')}</span>` : ''}${all > (c ? 1 : 0) ? `<span class="mo">이유 ${all}개 보기</span>` : ''}</p></div>`;
   }
-  const PEN = ['#22508a', '#2b3133', '#a33b32', '#1d5a4a', '#5b3a86'];
+  const SHT = ['#ece8dc', '#e3e8e4', '#efe6d2', '#e6e4ec'], SR = [-.5, .7, .4, -.6, .5]; // 돌아보기: 질문마다 종이 한 장
   function lkH(q, i) {
     const all = S.more['lk' + i], L = all ? q.a : q.a.slice(0, 6);
-    return `<div class="a-nq${q.h ? ' hid' : ''}"><h4>${esc(q.q)}${eye('lk', i, q.h)}</h4>${L.map((x, j) => `<p class="f${[1, 0, 2, 4, 3][(hash(x) + j) % 5]}" style="--c:${PEN[(hash(x) + i) % 5]}">${br(x)}</p>`).join('')}${q.a.length > 6 ? `<button type="button" class="a-mr" data-more="lk${i}">${all ? '접기' : `${q.a.length - 6}개 더 있음`}</button>` : ''}</div>`;
+    return `<div class="a-lp${q.h ? ' hid' : ''}" style="--pp:${SHT[i % 4]};--r:${SR[i % 5]}deg"><h4>${qt(q.q, eye('lk', i, q.h))}</h4>${L.map(x => `<p>${br(x)}</p>`).join('')}${q.a.length > 6 ? `<button type="button" class="a-mr" data-more="lk${i}">${all ? '접기' : `${q.a.length - 6}개 더 있음`}</button>` : ''}</div>`;
   }
   function s2H() {
     const V = S.D.sv, no = S.D.can && S.D.can.sv === 0, aw = (V && V.aw) || [], lk = (V && V.lk) || [], btn = edBtn('sv', '결과 붙여넣기');
     if (no) return spread('s2', headH('앙케이트') + locked);
     if (!aw.length && !lk.length) return spread('s2', `${headH('앙케이트', '', btn)}<p class="f2" style="font-size:27px">아직 안 걷었음.</p>`);
-    const m = Math.min(5, Math.ceil(aw.length * .42)); let h = '';
-    if (aw.length) h += spread('s2', `<div class="a-2p"><div>${headH('앙케이트', `${V.n ? `${hn(V.n)} 명이 냄. ` : ''}누가 뽑았는지는 안 알려줌`)}${aw.slice(0, m).map((a, i) => qH(a, i, 1, i)).join('')}</div><div>${btn ? `<div class="a-hd" style="margin-bottom:26px"><span class="rt">${btn}</span></div>` : ''}${aw.slice(m).map((a, i) => qH(a, i + m, 0, i)).join('')}</div></div>`);
+    const m = Math.ceil(aw.length / 2); let h = '';
+    if (aw.length) h += spread('s2', `<div class="a-2p"><div>${headH('앙케이트', `${V.n ? `${hn(V.n)} 명이 냄. ` : ''}누가 뽑았는지는 안 알려줌`)}${aw.slice(0, m).map((a, i) => qH(a, i)).join('')}</div><div><div class="a-hd a-hr">${btn ? `<span class="rt">${btn}</span>` : ''}</div>${aw.slice(m).map((a, i) => qH(a, i + m)).join('')}</div></div>`);
     if (lk.length) { const wt = q => 2.4 + (S.more['lk' + lk.indexOf(q)] ? q.a : q.a.slice(0, 6)).reduce((n, x) => n + x.split('\n').reduce((m, y) => m + 1 + Math.floor(y.length / 34), 0), 0), T = lk.reduce((n, q) => n + wt(q), 0), A = [], B = []; let s = 0; lk.forEach((q, i) => { (s < T * .46 ? A : B).push(lkH(q, i)); s += wt(q); });
-      h += spread(aw.length ? 's2b' : 's2', `<div class="a-2p"><div>${headH('올해 돌아보기', '이름은 안 적기로 함', aw.length ? '' : btn)}<div class="a-lp" style="--r:-.4deg">${A.join('')}</div></div><div>${B.length ? `<div class="a-lp" style="--r:.6deg;margin-top:34px">${B.join('')}</div>` : ''}</div></div>`); }
+      h += spread(aw.length ? 's2b' : 's2', `<div class="a-2p"><div>${headH('올해 돌아보기', '이름은 안 적기로 함', aw.length ? '' : btn)}${A.join('')}</div><div class="a-r2">${B.join('')}</div></div>`); }
     return h;
   }
 
