@@ -2329,5 +2329,57 @@
   "n": 4,
   "img": "assets/raids/edn4.webp",
   "no": "188"
+ },
+ {
+  "id": "edn5",
+  "kind": "raid",
+  "code": "E5",
+  "name": "희망의 낙원 에덴: 공명편 1",
+  "tag": "라무",
+  "en": "Eden's Verse: Fulmination",
+  "exp": "shb",
+  "ph": "희망의 낙원 에덴: 공명편 1 사진",
+  "n": 3,
+  "img": "assets/raids/edn5.webp",
+  "no": "189"
+ },
+ {
+  "id": "edns5",
+  "kind": "raid",
+  "code": "E5S",
+  "name": "희망의 낙원 에덴: 공명편(영웅) 1",
+  "tag": "라무",
+  "en": "Eden's Verse: Fulmination (Savage)",
+  "exp": "shb",
+  "ph": "희망의 낙원 에덴: 공명편(영웅) 1 사진",
+  "n": 4,
+  "img": "assets/raids/edns5.webp",
+  "no": "190"
+ },
+ {
+  "id": "edn6",
+  "kind": "raid",
+  "code": "E6",
+  "name": "희망의 낙원 에덴: 공명편 2",
+  "tag": "가루다 · 이프리트",
+  "en": "Eden's Verse: Furor",
+  "exp": "shb",
+  "ph": "희망의 낙원 에덴: 공명편 2 사진",
+  "n": 4,
+  "img": "assets/raids/edn6.webp",
+  "no": "191"
+ },
+ {
+  "id": "edns6",
+  "kind": "raid",
+  "code": "E6S",
+  "name": "희망의 낙원 에덴: 공명편(영웅) 2",
+  "tag": "가루다 · 이프리트",
+  "en": "Eden's Verse: Furor (Savage)",
+  "exp": "shb",
+  "ph": "희망의 낙원 에덴: 공명편(영웅) 2 사진",
+  "n": 4,
+  "img": "assets/raids/edns6.webp",
+  "no": "192"
  }
 ]
