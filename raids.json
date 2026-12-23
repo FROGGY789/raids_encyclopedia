@@ -2610,5 +2610,17 @@
   "ph": "라피스 마날리스 사진",
   "n": 3,
   "img": "assets/raids/dun-lapis.webp"
+ },
+ {
+  "id": "dun-aetherfont",
+  "kind": "dun",
+  "no": "259",
+  "code": "DG",
+  "name": "함 섬",
+  "en": "the Aetherfont",
+  "exp": "ew",
+  "ph": "함 섬 사진",
+  "n": 3,
+  "img": "assets/raids/dun-aetherfont.webp"
  }
 ]
