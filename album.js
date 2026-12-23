@@ -176,7 +176,7 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const PHONE = /(?:\+?82[-.\s]?|0)1[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/;
   const TAGS = { '행사': 'ev', '첫 클리어': 'clr', '새 식구': 'mem', '잠수함': 'sub', '집 단장': 'home', '기타': 'etc' };
-  let host = null, root = null, cssEl = null, S = null, io = null, stopSnow = null, navRaf = 0;
+  let stopSnd = null, host = null, root = null, cssEl = null, S = null, io = null, stopSnow = null, navRaf = 0;
   const PH = new Map(); // 사진 번호 → 주소 (이 화면에서만)
   const fresh = () => ({ y: +kst().slice(0, 4), D: null, err: null, demo: false, who: 0, sp: 0, more: {} });
   const can = k => !!(S && S.D && S.D.can && S.D.can[k]) && !S.demo;
@@ -443,14 +443,14 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 
   /* ---------- 눈: 화면 전체에 내리고, 누르면 퐁 ---------- */
   function snow(cv) {
-    const g = cv.getContext('2d'), slow = calm(), R = (a, b) => a + (b - a) * Math.random(); let W = 0, H = 0, F = [], P = [], raf = 0, last = 0, sc = host.scrollTop, dpr = 1, spr = [];
+    const g = cv.getContext('2d'), slow = calm(), R = (a, b) => a + (b - a) * Math.random(); let W = 0, H = 0, F = [], P = [], raf = 0, last = 0, sc = host.scrollTop, dpr = 1, spr = [], fa = 1; // fa: 글이 있는 쪽에서는 더 옅게
     const SK = ['M24 5 L24.4 43 M7.6 14.4 L40.6 33.4 M40.4 14.2 L7.8 33.8 M24 12 L19.4 7.4 M24.2 12 L29 7.6 M24.2 36 L19.2 40.6 M24.4 36 L29.2 40.8 M13.6 17.8 L7.2 19 M13.4 17.6 L12.8 11 M34.6 30 L41 28.6 M34.8 30.2 L35.6 36.8 M34.4 17.6 L35.2 11 M34.6 17.8 L41 19.2 M13.6 30.2 L7 28.8 M13.4 30.4 L13 37', 'M24 7 L23.6 41 M8.8 15.8 L39.4 32.6 M39.6 15.4 L9 32.4', 'M24 6 L24 42 M6.4 24.4 L41.8 23.6 M11.6 11.8 L36.6 36.4 M36.4 11.6 L11.4 36.6'];
     const mkSpr = () => { spr = SK.map((d, k) => { const c = document.createElement('canvas'), z = 48 * dpr; c.width = c.height = z; const x = c.getContext('2d'); x.scale(dpr, dpr); x.lineCap = 'round'; x.strokeStyle = '#eef1ec'; x.lineWidth = 2; x.stroke(new Path2D(d)); x.globalCompositeOperation = 'destination-out'; x.lineWidth = .8; for (let i = 0; i < 26; i++) { x.globalAlpha = R(.25, .7); const a = R(2, 46), b = R(2, 46); x.beginPath(); x.moveTo(a, b); x.lineTo(a + R(2, 7), b - R(1, 5)); x.stroke(); } return c; }); }; // 연필이 종이 결에 걸린 자국
-    const born = (f, top) => { const t = Math.random(); f.k = t < .34 ? 2 : t < .92 ? 1 : 0; f.r = f.k === 2 ? R(8, 15) : f.k === 1 ? R(2, 4.8) : R(9, 15); f.z = f.k === 2 ? R(.8, 1.15) : f.k === 1 ? R(.45, 1) : R(1.2, 1.5); f.x = R(-20, W + 20); f.y = top ? R(-60, -15) : R(-20, H); f.vy = R(26, 52) * f.z * (slow ? .3 : 1); f.sw = R(8, 26); f.sp = R(.35, .9); f.ph = R(0, 7); f.a = R(0, 7); f.va = R(-.7, .7); f.o = f.k === 0 ? R(.06, .13) : R(.5, .85); f.s = (Math.random() * 3) | 0; return f; };
-    const size = () => { dpr = Math.min(1.5, devicePixelRatio || 1); W = host.clientWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; mkSpr(); const n = Math.round(Math.min(130, Math.max(36, W * H / 13500)) * (slow ? .5 : 1)); while (F.length < n) F.push(born({}, false)); F.length = n; };
+    const born = (f, top) => { const t = Math.random(); f.k = t < .28 ? 2 : t < .95 ? 1 : 0; f.r = f.k === 2 ? R(7, 12) : f.k === 1 ? R(1.5, 3.5) : R(8, 13); f.z = f.k === 2 ? R(.8, 1.15) : f.k === 1 ? R(.45, 1) : R(1.2, 1.5); f.x = R(-20, W + 20); f.y = top ? R(-60, -15) : R(-20, H); f.vy = R(20, 40) * f.z * (slow ? .3 : 1); f.sw = R(8, 26); f.sp = R(.35, .9); f.ph = R(0, 7); f.a = R(0, 7); f.va = R(-.7, .7); f.o = f.k === 0 ? R(.06, .13) : R(.5, .85); f.s = (Math.random() * 3) | 0; return f; };
+    const size = () => { dpr = Math.min(1.5, devicePixelRatio || 1); W = host.clientWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; mkSpr(); const n = Math.round(Math.min(62, Math.max(18, W * H / 28000)) * (slow ? .5 : 1)); while (F.length < n) F.push(born({}, false)); F.length = n; };
     const xy = f => f.x + Math.sin(f.ph) * f.sw;
-    function step(t) { raf = requestAnimationFrame(step); const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; const s1 = host.scrollTop, ds = (s1 - sc) * .35; sc = s1; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-      for (const f of F) { f.y += f.vy * dt - ds * f.z; f.ph += f.sp * dt; f.a += f.va * dt; if (f.y > H + 24) born(f, true); else if (f.y < -90) { f.y = H + 10; f.x = R(0, W); } const x = xy(f); g.globalAlpha = f.o;
+    function step(t) { raf = requestAnimationFrame(step); const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; const s1 = host.scrollTop, ds = (s1 - sc) * .35; sc = s1; fa += ((s1 < H * .55 ? 1 : .5) - fa) * Math.min(1, dt * 3); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      for (const f of F) { f.y += f.vy * dt - ds * f.z; f.ph += f.sp * dt; f.a += f.va * dt; if (f.y > H + 24) born(f, true); else if (f.y < -90) { f.y = H + 10; f.x = R(0, W); } const x = xy(f); g.globalAlpha = f.o * fa;
         if (f.k === 2) { g.save(); g.translate(x, f.y); g.rotate(f.a); const q = f.r * 1.26; g.drawImage(spr[f.s], -q, -q, q * 2, q * 2); g.restore(); }
         else if (f.k === 1) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, f.y, f.r, 0, 7); g.fill(); }
         else { const h = g.createRadialGradient(x, f.y, 0, x, f.y, f.r); h.addColorStop(0, 'rgba(255,255,255,1)'); h.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = h; g.beginPath(); g.arc(x, f.y, f.r, 0, 7); g.fill(); } }
@@ -496,7 +496,9 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
     io = 'IntersectionObserver' in window ? new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fillPic(e.target); } }), { root: el, rootMargin: '500px' }) : null;
     el.addEventListener('click', onClick); el.addEventListener('keydown', onKey); el.addEventListener('scroll', onScroll, { passive: true }); addEventListener('jam:auth', onAuth);
     stopSnow = snow(el.querySelector('.a-snow')); load(S.y, true);
+    const h0 = el, go = () => { if (host === h0 && !stopSnd && window.JamCarol) stopSnd = window.JamCarol.mount(el); }; // 캐롤 (album-snd.js)
+    if (window.JamCarol) go(); else { const q = document.createElement('script'); q.src = './album-snd.js?v=' + VER; q.onload = go; document.head.appendChild(q); }
   }
-  function unmount() { if (!host) return; closeDlg(); if (stopSnow) stopSnow(); stopSnow = null; if (io) io.disconnect(); io = null; host.removeEventListener('click', onClick); host.removeEventListener('keydown', onKey); host.removeEventListener('scroll', onScroll); removeEventListener('jam:auth', onAuth); host.innerHTML = ''; host = root = null; S = null; }
+  function unmount() { if (!host) return; closeDlg(); if (stopSnow) stopSnow(); stopSnow = null; if (stopSnd) stopSnd(); stopSnd = null; if (io) io.disconnect(); io = null; host.removeEventListener('click', onClick); host.removeEventListener('keydown', onKey); host.removeEventListener('scroll', onScroll); removeEventListener('jam:auth', onAuth); host.innerHTML = ''; host = root = null; S = null; }
   window.JamAlbum = { mount, unmount, _read: readSheet };
 })();
