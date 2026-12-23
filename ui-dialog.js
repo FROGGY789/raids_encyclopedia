@@ -3,6 +3,23 @@
  *   JamUI.confirm(글, {ok, cancel, danger}) → Promise<true|false>
  *   JamUI.prompt(글, 기본값, {ok, placeholder}) → Promise<문자열|null>
  * window.alert 는 이 창으로 바꿔 둠 (기다리지 않음). confirm·prompt 는 await JamUI.… 로 씀 */
+/* 브라우저 저장 공간이 꽉 차서 체크 · 설정을 못 적을 때: 다시 계산하면 되는 임시 보관을 큰 것부터 하나씩 비우고 다시 적음 (맨 먼저 받는 파일이라 여기 둠)
+ *   내가 적은 것(체크 · 설정 · 기록)은 안 지움 · 임시 보관끼리는 서로 밀어내지 않음 · 목록은 act-live.js 의 LS_CACHE 와 같게 */
+(function () {
+  try {
+    const raw = Storage.prototype.setItem; if (raw.jam) return;
+    const CACHE = [/^jamkeon\.act\.cmp\d*$/, /^jamkeon\.act\.scores$/, /^jamkeon\.review\.scores[1-3]?$/, /^jamkeon\.fb\.d1$/, /^jamkeon\.actGeo\.v\d+$/, /^jamkeon\.mechStat\.v\d+$/, /^jamkeon\.unkAb$/], isC = k => CACHE.some(r => r.test(k));
+    const set = function (k, v) {
+      try { return raw.call(this, k, v); } catch (e) {
+        if (this !== window.localStorage || isC(String(k))) throw e;
+        const L = Object.keys(this).filter(isC).sort((x, y) => (this.getItem(y) || '').length - (this.getItem(x) || '').length);
+        for (const c of L) { this.removeItem(c); try { return raw.call(this, k, v); } catch (e2) {} }
+        throw e;
+      }
+    };
+    set.jam = 1; Storage.prototype.setItem = set;
+  } catch (e) {}
+})();
 (function () {
   if (window.JamUI) return;
   const css = `

@@ -8,7 +8,7 @@
  *   api.go(k)     — 그 페이지로 이동 (권한 검사는 hub.js 가 함)
  *   api.card(k)   — 입구 단축바의 그 아이콘 (숨겨졌으면 null)
  * hub.js 가 알려 줌: JamTour.seen(k) (페이지를 열 때 · 알람 열 때 'bell') · JamTour.place(right, onHub)
- * 저장: 이 브라우저에만 (localStorage 'jamkeon.tour' = { d: {할 일: 1}, p: {둘러보기 창을 본 게시판: 1}, x: 그만 보기(SKIP), c: 접음 })
+ * 저장: 이 브라우저에만 (공간이 꽉 찼으면 ui-dialog.js 가 임시 보관을 비우고 다시 적음 · localStorage 'jamkeon.tour' = { d: {할 일: 1}, p: {둘러보기 창을 본 게시판: 1}, x: 그만 보기(SKIP), c: 접음 })
  * 권한: 누구나 (안내만 보여 주고 아무것도 바꾸지 않음 · 각 페이지 권한은 api.card 가 숨김으로 따름)
  */
 (function () {
@@ -16,9 +16,14 @@
   const KEY = 'jamkeon.tour';
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const rd = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
+  const ls = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
+  // 저장 공간이 끝내 모자라면 체크만 쿠키에 (예: jamtour=market.gath) — 새로고침해도 체크가 안 풀리게
+  const ck = () => { try { const m = document.cookie.match(/(?:^|; )jamtour=([a-z.]*)/); return m ? m[1].split('.').filter(Boolean) : []; } catch (e) { return []; } };
+  const setCk = (v, age) => { try { document.cookie = `jamtour=${v}; path=${location.pathname.replace(/[^/]*$/, '')}; max-age=${age}; SameSite=Lax`; } catch (e) {} };
+  const rd = () => { const v = ls(), c = ck(); if (c.length) { v.d = v.d || {}; c.forEach(k => { v.d[k] = 1; }); } return v; };
   let SIM = null; // 관리자 「처음 안내 체험」 중이면 원래 기록을 여기 맡겨 두고 아무것도 저장 안 함
-  const wr = v => { if (SIM) return; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+  const wr = v => { if (SIM) return; const o = ls().d; if (o) v.d = Object.assign({}, o, v.d); // 다른 창에서 한 체크도 안 지움
+    try { localStorage.setItem(KEY, JSON.stringify(v)); if (ck().length) setCk('', 0); } catch (e) { setCk(Object.keys(v.d || {}).join('.'), 63072000); } };
   // 할 일 (페이지 키 · 제목 · 설명) — 권한 없어서 아이콘이 숨겨진 페이지는 빠짐
   const TODO = [
     ['notes', '공략일지에서 공략 하나 보기', '3D 장면으로 기믹 순서를 봐요'],
