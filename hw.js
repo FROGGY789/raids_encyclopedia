@@ -845,12 +845,13 @@
 .jhw .pkf span{font-weight:500;color:var(--sub);white-space:nowrap}
 /* 👗 패션체크 */
 /* 알약 글씨: 줄 높이 = 높이는 그대로, 잉크를 재 보니 1.5px 내림은 0.75px 아래로 치우쳐(위 6.5 · 아래 5) 0.5px 로 맞춤 — 80·90·100·125% 에서 잼 */
-.jhw.jhw .pl:is(.fwk,.fold,.fsum,.fsp,.f100,.fcn2,.fsel){padding-top:.5px}
+.jhw.jhw .pl:is(.fwk,.fold,.fsum,.fsp,.f100){padding-top:1px}.jhw.jhw .pl:is(.fcn2,.fsel){padding-top:.5px}
 /* 지난 기록 알약(.fhp · .fhk): .5px 은 90% 에서 2~3px 위로 치우쳐 1px 로 — 80·90·100·125% 에서 기기 화소 1칸 안 */
 .jhw.jhw .pl:is(.fhp,.fhk){padding-top:1px}
 /* 얻는 법 꼬리표(.k-…): .5px 은 90% 에서 2칸 위로 치우친 것이 3개 → 1px 로 (80·90·100·125% 에서 24개씩 재서 기기 화소 1칸 안 · 12-23) */
-.jhw.jhw .pl:is(.k-shop,.k-craft,.k-exch,.k-loot,.k-q,.k-pay,.k-ev,.k-mb,.k-etc){padding-top:1px}
-.jhw.jhw .pl:is(.dlp,.wkp,.rc,.n){padding-top:.5px} /* 80·90·100·125% 잉크 측정 (12-22) */
+.jhw.jhw .pl:is(.k-shop,.k-craft,.k-exch,.k-loot,.k-q,.k-pay,.k-ev,.k-mb,.k-etc){padding-top:.5px}
+.jhw.jhw .pl:is(.dlp,.wkp,.rc,.n){padding-top:.5px}
+.jhw.jhw .cc .put,.jhw.jhw .cc .put.mk{display:flex;align-items:center;justify-content:center;line-height:36px;padding-top:0}.jhw.jhw .ak button{line-height:28px;padding-top:0}.jhw.jhw .fmo{padding-top:1px}.jhw.jhw .bt{line-height:32px;padding-top:0}.jhw.jhw .icb b{padding-top:0;line-height:42px;margin-top:-1px} /* 80·90·100·125% 잉크 측정 (12-24) */
 .jhw.jhw .fced{padding-top:.75px}.jhw.jhw .fed .bt,.jhw.jhw .fcopt .bt{padding-top:1px}
 .jhw .k-shop{background:#e0f2fe;color:#0369a1}.jhw .k-craft{background:#fef3c7;color:#b45309}.jhw .k-exch{background:#ede9fe;color:#6d28d9}.jhw .k-loot{background:#fee2e2;color:#b91c1c}.jhw .k-ev{background:#fce7f3;color:#be185d}.jhw .k-q{background:#ccfbf1;color:#0f766e}.jhw .k-pay{background:#ffedd5;color:#c2410c}.jhw .k-mb{background:#dcfce7;color:#15803d}.jhw .k-etc{background:#f0eef6;color:var(--sub)}
 .jhw .fwk{background:#f3e8ff;color:#7e22ce}.jhw .fold{background:#ffedd5;color:#c2410c}.jhw .fsum{background:#f3e8ff;color:#7e22ce}.jhw .fsp{background:#f0eef6;color:#4b4760}.jhw .f100{background:#fef3c7;color:#b45309}.jhw .fcn2{background:#ffffffb8;color:var(--sub)}
