@@ -265,6 +265,7 @@ html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--accent,#a597e3
 
 /* 랜딩: 확장팩 세로 스크롤 · 왼쪽 점 이동 · 이어지는 빨랫줄 */
 html{scroll-behavior:smooth}
+.rc-nm{font-size:clamp(18px,1.6vw,23px);white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis}
 .exp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 0;padding:6px;border-radius:999px;width:max-content;max-width:100%;box-sizing:border-box;background:color-mix(in srgb,var(--card,#fff) 70%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 14px 34px -26px rgba(0,0,0,.35),inset 0 0 0 1px color-mix(in srgb,var(--line,#dddbe2) 70%,transparent)}
 .exp-tabs button{all:unset;cursor:pointer;display:flex;align-items:baseline;gap:7px;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:700;color:var(--ink,#16151a);transition:background .25s,color .25s,transform .15s}
 .exp-tabs button b{font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--sub,#6f6c78)}
@@ -396,7 +397,7 @@ html.jh-on.jh-hubview .nav-hov{display:none}
                       <div style="height:{{ c.imgH }}px;margin-top:12px;border-radius:14px;overflow:hidden">
                         <image-slot id="raid-{{ c.id }}" src="{{ c.img }}" shape="rounded" radius="14" placeholder="{{ c.ph }}"></image-slot>
                       </div>
-                      <div style="margin-top:12px;font-size:clamp(18px,1.6vw,23px);font-weight:600;letter-spacing:-.03em;line-height:1.2">{{ c.name }}<span style="color:#d24545;font-weight:inherit;white-space:nowrap">{{ c.suffix }}</span><span title="{{ c.diffTip }}" class="jk-star" style="margin-left:6px;font-size:.6em;font-weight:700;vertical-align:.12em">{{ c.diff }}<span class="jk-star-on" style="width:{{ c.diffPct }}%">{{ c.diff }}</span></span></div>
+                      <div class="rc-nm" style="margin-top:12px;font-weight:600;letter-spacing:-.03em;line-height:1.2">{{ c.name }}<span style="color:#d24545;font-weight:inherit;white-space:nowrap">{{ c.suffix }}</span><span title="{{ c.diffTip }}" class="jk-star" style="margin-left:6px;font-size:.6em;font-weight:700;vertical-align:.12em">{{ c.diff }}<span class="jk-star-on" style="width:{{ c.diffPct }}%">{{ c.diff }}</span></span></div>
                       <div style="font-size:12px;color:var(--sub,#6f6c78);margin-top:2px">{{ c.en }}</div>
                       <div style="flex:1"></div>
                       <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line,#dddbe2);padding-top:10px">
@@ -799,6 +800,25 @@ return {ovNew:true,ovOld:false,ovPills:this.htmlEl('ovp:'+view,pills),ovA:this.h
   document.addEventListener('click',e=>{const h=document.querySelector('.nav-hov');if(!h)return;
     if(e.target.closest('.nav-sel')){h.classList.toggle('open');return;}
     if(!e.target.closest('.nav-hov'))h.classList.remove('open'); else if(e.target.closest('.exp-tabs button'))setTimeout(()=>{h.classList.remove('open');h.blur&&document.activeElement&&document.activeElement.blur()},250);});
+})();
+</script>
+<script>
+/* 레이드 카드 제목: 언제나 한 줄. 긴 이름은 그 카드만 글자를 줄여서 맞춤 (가장 작게 11px) */
+(function(){
+  const MIN=11; let q=0;
+  function fit(){ q=0;
+    const L=[...document.querySelectorAll('.exp-sec .rc-nm')].filter(e=>e.clientWidth>0); if(!L.length) return;
+    const todo=L.filter(e=>{const k=e.textContent+'|'+e.clientWidth+'|'+innerWidth;return !e._fit||e._fit.k!==k||e._fit.f!==e.style.fontSize;});
+    if(!todo.length) return;
+    todo.forEach(e=>{e.style.fontSize='';});
+    const m=todo.map(e=>[e,parseFloat(getComputedStyle(e).fontSize),e.clientWidth,e.scrollWidth]);
+    const sh=m.filter(x=>x[3]>x[2]); sh.forEach(x=>{x[1]=Math.max(MIN,Math.floor(x[1]*x[2]/(x[3]+1)*10)/10);x[0].style.fontSize=x[1]+'px';});
+    for(let i=0;i<8;i++){ const still=sh.filter(x=>x[1]>MIN&&x[0].scrollWidth>x[0].clientWidth); if(!still.length) break; still.forEach(x=>{x[1]=Math.max(MIN,Math.round((x[1]-.3)*10)/10);x[0].style.fontSize=x[1]+'px';}); }
+    m.forEach(([e,f,cw])=>{ e._fit={k:e.textContent+'|'+cw+'|'+innerWidth,f:e.style.fontSize}; });
+  }
+  const kick=()=>{ if(!q) q=requestAnimationFrame(fit); };
+  new MutationObserver(ms=>{ for(const m of ms){ const t=m.target; if(t.nodeType===1&&(t.closest('.exp-sec')||[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches('.exp-sec,.rc-nm')||n.querySelector('.rc-nm'))))){ kick(); return; } } }).observe(document.body,{childList:true,subtree:true});
+  addEventListener('resize',kick); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(kick); kick();
 })();
 </script>
 </body>
