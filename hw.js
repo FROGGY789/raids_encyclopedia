@@ -14,8 +14,8 @@
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('hw.sync') === 'w';
   let host = null, root = null, cssEl = null, D = null, dLoad = null, S = null, tab = 'mine', pick = null, pk = 'd', addK = 'd', ask = null, tick = 0, saveT = 0, open = null, dirty = false;
-  // 직접 넣기 칸: addP 주기(null = 보고 있는 탭 따라 · d · w · o) · addI 아이콘 · addDu 1회용 마감(시간 · 0 = 없음) · edI 아이콘 바꾸는 숙제 · finOpen 「끝낸 1회용」 펼침
-  let addP = null, addI = '', addDu = 0, edI = null, finOpen = false, oldSrv = false, probed = false;
+  // 직접 넣기 칸: addP 주기(null = 보고 있는 탭 따라 · d · w · o) · addI 아이콘 · addDu 1회용 마감(시간 · 0 = 없음) · finOpen 「끝낸 1회용」 펼침
+  let addP = null, addI = '', addDu = 0, finOpen = false, oldSrv = false, probed = false;
 
   /* ---------- 저장 ---------- */
   function load() { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') return Object.assign({ p: Array.isArray(o.p) ? o.p : null, d: o.d && typeof o.d === 'object' ? o.d : {}, c: cOk(o.c), o: oOk(o.o) }, o.lg ? { lg: 1 } : {}); } catch (e) {} return { p: null, d: {}, c: [], o: [] }; }
@@ -152,6 +152,29 @@
   const usvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI[k][2]}</svg>`;
   // 고른 아이콘 칸 (cls: 크기를 정하는 클래스) · 안 골랐으면 '' → 부르는 쪽이 예전 그림을 그림
   const uicS = (t, cls) => t.ui && UI[t.ui] ? `<span class="${cls} uic" style="--u:${UI[t.ui][1]}">${usvg(t.ui)}</span>` : '';
+  // 아이콘 고르기: 카드에는 지금 고른 것 하나만 · 누르면 작은 창 (맨 위 층이라 공격대 창에서도 안 가림)
+  const icBtn = cur => `<button type="button" class="icb" data-ico aria-haspopup="dialog"><span class="${cur ? 'uic' : 'no'}"${cur ? ` style="--u:${UI[cur][1]}"` : ''}>${cur ? usvg(cur) : '📋'}</span><b>${cur ? UI[cur][0] : '아이콘 고르기'}</b><i></i></button>`;
+  let icEl = null;
+  function icClose(back) { if (!icEl) return; const e = icEl; icEl = null; removeEventListener('resize', icPos); removeEventListener('scroll', icPos, true); document.removeEventListener('pointerdown', icOut, true); e.remove(); if (back && back.isConnected) back.focus(); }
+  const icOut = e => { if (icEl && !icEl.contains(e.target) && !e.target.closest('[data-ico],[data-ei]')) icClose(); };
+  function icPos() { // 버튼 바로 아래(자리가 없으면 위) · 화면을 굴리면 따라감
+    if (!icEl) return; if (!icEl._b.isConnected) return icClose();
+    const e = icEl, r = e._b.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight, up = r.bottom + 8 + h > innerHeight - 8 && r.top - 8 - h > 8; if (r.bottom < 0 || r.top > innerHeight) return icClose();
+    e.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px'; e.style.top = (up ? r.top - 8 - h : Math.max(8, Math.min(r.bottom + 8, innerHeight - h - 8))) + 'px';
+  }
+  function icOpen(btn, cur, pickIt) {
+    if (icEl) { const same = icEl._b === btn; icClose(); if (same) return; }
+    const e = icEl = document.createElement('div'); e.className = 'jhw icp'; e._b = btn; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', '아이콘 고르기');
+    e.innerHTML = `<div class="ih"><b>아이콘 고르기</b>${cur ? '<button type="button" data-si="">아이콘 빼기</button>' : ''}</div>${igrid(cur, 'data-si')}`;
+    document.body.appendChild(e); if (e.showPopover) { e.setAttribute('popover', 'manual'); e.showPopover(); }
+    icPos();
+    e.addEventListener('click', ev => { const b = ev.target.closest('[data-si]'); if (b) { icClose(btn); pickIt(b.dataset.si); } });
+    e.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); icClose(btn); } else igKey(ev); });
+    addEventListener('resize', icPos); addEventListener('scroll', icPos, true); document.addEventListener('pointerdown', icOut, true);
+    (e.querySelector('.ig .on') || e.querySelector('.ig button')).focus({ preventScroll: true });
+  }
+  // 아이콘 격자: 화살표로 옮겨 다님 (Enter · 스페이스로 고름)
+  function igKey(ev) { const g = ev.target.closest && ev.target.closest('.ig'); if (g && /^Arrow/.test(ev.key)) { const B = [...g.querySelectorAll('button')], i = B.indexOf(ev.target), n = getComputedStyle(g).gridTemplateColumns.split(' ').length || 6, j = i + ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n })[ev.key]; if (i >= 0 && B[j]) { ev.preventDefault(); B[j].focus(); } } }
   const igrid = (cur, attr) => `<div class="ig" role="group" aria-label="아이콘 고르기">${UKEYS.map(k => `<button type="button" class="${cur === k ? 'on' : ''}" ${attr}="${k}" aria-pressed="${cur === k}" aria-label="${UI[k][0]}" title="${UI[k][0]}"><span class="uic" style="--u:${UI[k][1]}">${usvg(k)}</span></button>`).join('')}</div>`;
   function where(t) {
     if (t.menu) return `📋 ${esc(t.menu)}`;
@@ -194,12 +217,11 @@
     const rw = (t.g || '').split(/\s*·\s*/).filter(Boolean), ui = t.u && t.ui && UI[t.ui];
     return `<div class="cc${on ? ' on' : ''}" style="--c:${CC[t.c] || '#6366f1'}">
       <div class="top"><span>${esc(c[2])} ${esc(c[1])}</span><span class="pl ${R.k === 'w' ? 'wkp' : R.k === 'o' ? 'onp' : 'dlp'}">${R.k === 'w' ? '주간' : R.k === 'o' ? '1회용' : '일일'}</span></div>
-      <div class="mid">${t.ic ? `<img src="${ICO(t.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : t.u ? `<button type="button" class="noi${ui ? ' uic' : ''}" data-ei="${esc(t.id)}" aria-expanded="${edI === t.id}" aria-label="${esc(t.n)} 아이콘 바꾸기" title="아이콘 바꾸기"${ui ? ` style="--u:${ui[1]}"` : ''}>${ui ? usvg(t.ui) : '📋'}</button>` : '<span class="noi">📋</span>'}<div><b>${esc(t.n)}</b><small>${t.u ? `⭐ 내가 넣은 숙제 · ${t.u === 't' ? '끝나는 시간을 골라요' : hhmm(R)}${t.du ? (EP + t.du * 60e3 > Date.now() ? ` · <span class="nw">마감까지 ${left(EP + t.du * 60e3 - Date.now())}</span>` : ' · <span class="ov nw">마감 지남</span>') : ''}` : where(t)}</small></div></div>
-      ${t.u && edI === t.id ? `<div class="ie">${igrid(t.ui || '', 'data-si')}</div>` : ''}
+      <div class="mid">${t.ic ? `<img src="${ICO(t.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : t.u ? `<button type="button" class="noi${ui ? ' uic' : ''}" data-ei="${esc(t.id)}" aria-haspopup="dialog" aria-label="${esc(t.n)} 아이콘 바꾸기" title="아이콘 바꾸기"${ui ? ` style="--u:${ui[1]}"` : ''}>${ui ? usvg(t.ui) : '📋'}</button>` : '<span class="noi">📋</span>'}<div><b>${esc(t.n)}</b><small>${t.u ? `⭐ 내가 넣은 숙제 · ${t.u === 't' ? '끝나는 시간을 골라요' : hhmm(R)}${t.du ? (EP + t.du * 60e3 > Date.now() ? ` · <span class="nw">마감까지 ${left(EP + t.du * 60e3 - Date.now())}</span>` : ' · <span class="ov nw">마감 지남</span>') : ''}` : where(t)}</small></div></div>
       <div class="tg2">${t.cnt > 1 ? `<span class="pl n">${R.k === 'w' ? '주' : '하루'} ${t.cnt}번</span>` : ''}${t.def ? '<span class="pl rc">추천</span>' : ''}${t.lv ? `<span class="lv">🔓 ${esc(t.lv)}</span>` : ''}</div>
       ${rw.length ? `<div class="rw"><em>보상</em>${rw.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
       ${t.tip ? `<p class="tip">💡 ${esc(t.tip)}</p>` : ''}
-      <button type="button" class="put" data-pk="${esc(t.id)}" aria-pressed="${on}">${on ? '✓ 내 숙제에 넣음' : '+ 내 숙제에 넣기'}</button>${t.u ? `<div class="cb"><button type="button" class="del" data-ei="${esc(t.id)}" aria-expanded="${edI === t.id}">${edI === t.id ? '아이콘 닫기' : '아이콘 바꾸기'}</button><button type="button" class="del rm" data-del="${esc(t.id)}">지우기</button></div>` : ''}</div>`;
+      <button type="button" class="put" data-pk="${esc(t.id)}" aria-pressed="${on}">${on ? '✓ 내 숙제에 넣음' : '+ 내 숙제에 넣기'}</button>${t.u ? `<div class="cb"><button type="button" class="del" data-ei="${esc(t.id)}" aria-haspopup="dialog">아이콘 바꾸기</button><button type="button" class="del rm" data-del="${esc(t.id)}">지우기</button></div>` : ''}</div>`;
   }
   function pickView() {
     const sel = new Set(pick), L = D.T.filter(t => D.R[t.r] && KD(t) === pk && !oneFin(t));
@@ -213,7 +235,7 @@
       <div class="af"><input type="text" class="nmi" maxlength="30" placeholder="${ap === 'w' ? '예: 친구들이랑 영식 돌기' : ap === 'o' ? '예: 맹우 퀘스트 끝내고 물건 사기' : '예: 부대 상자 정리'}" aria-label="숙제 이름">
       <div class="ak" role="radiogroup" aria-label="주기">${rb('data-ap', 'd', ap === 'd', '일일')}${rb('data-ap', 'w', ap === 'w', '주간')}${rb('data-ap', 'o', ap === 'o', '1회용 · 한 번만')}</div>
       ${ap === 'w' ? '<p class="ak">매주 화요일 오후 5시에 체크가 풀려요.</p>' : ap === 'o' ? `<p class="ak">체크하면 끝나요. 초기화되지 않아요.</p><div class="ak" role="radiogroup" aria-label="마감">${[[0, '마감 없음'], [24, '1일'], [72, '3일'], [168, '7일']].map(([h, t]) => rb('data-adu', h, addDu === h, t)).join('')}<label><input type="number" class="duh" min="1" max="9999" inputmode="numeric" placeholder="직접" aria-label="마감까지 몇 시간 (직접 넣기)"${addDu > 0 && ![24, 72, 168].includes(addDu) ? ` value="${addDu}"` : ''}>시간 뒤</label></div>` : `<div class="ak" role="radiogroup" aria-label="언제 풀릴지">${rb('data-ak', 'd', kk === 'd', '매일 0시에 풀림')}${rb('data-ak', 't', kk === 't', '끝나는 시간 고르기')}</div>`}
-      <div class="il"><b>아이콘</b><small>고르지 않아도 돼요</small></div>${igrid(addI, 'data-ai')}
+      ${icBtn(addI)}
       ${S.c.length >= 40 ? '<p class="ak">40개까지 넣을 수 있어요.</p>' : ''}</div>
       <button type="button" class="put mk" data-add="${kk}"${S.c.length >= 40 ? ' disabled' : ''}>+ 만들어서 넣기</button></div>`;
     // 끝낸 1회용: 접어 두고, 다시 넣거나 지울 수 있게
@@ -255,7 +277,7 @@
   /* ---------- 누르기 ---------- */
   function onClick(ev) {
     const b = ev.target.closest('button'); if (!b || !root.contains(b)) return;
-    if (b.dataset.tab) { tab = b.dataset.tab; pick = null; open = null; pk = 'd'; addP = null; edI = null; draw(); return; }
+    if (b.dataset.tab) { tab = b.dataset.tab; pick = null; open = null; pk = 'd'; addP = null; draw(); return; }
     if (tab === 'fc' && fcClick(b)) return;
     if (b.dataset.hr) { const t = D.T.find(x => x.id === ask); if (t) { const h = Math.max(1, Math.min(1295, Math.round(+b.dataset.hr || +(root.querySelector('.ask input') || {}).value || 0))); if (h) { S.d[t.id] = [Math.floor((Date.now() - EP) / 60e3), h]; save(); } } ask = null; draw(); return; }
     if (b.dataset.ask0) { ask = null; draw(); return; }
@@ -268,23 +290,22 @@
       save(); soft(t); return; }
     if (b.dataset.rs) { delete S.d[b.dataset.rs]; save(); draw(); return; }
     if (b.dataset.op) { open = open === b.dataset.op ? null : b.dataset.op; root.querySelectorAll('.it').forEach(e => { const on = e.dataset.id === open; e.classList.toggle('op', on); const nm = e.querySelector('.nm'); if (nm) nm.setAttribute('aria-expanded', on); }); return; }
-    if (b.dataset.pt) { pk = b.dataset.pt; addP = null; edI = null; draw(); return; }
+    if (b.dataset.pt) { pk = b.dataset.pt; addP = null; draw(); return; }
     if (b.dataset.ak) { addK = b.dataset.ak; redrawAdd('nmi'); return; }
     if (b.dataset.ap) { addP = b.dataset.ap; redrawAdd('nmi'); return; }
     if (b.dataset.adu != null) { addDu = +b.dataset.adu || 0; redrawAdd('nmi'); return; }
     // 아이콘 고르기 — 직접 넣기 칸: 화면을 다시 그리지 않고 고른 표시만 · 다시 누르면 고르기 취소
-    if (b.dataset.ai) { addI = addI === b.dataset.ai ? '' : b.dataset.ai; b.parentElement.querySelectorAll('button').forEach(e => { const on = e.dataset.ai === addI; e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); }); return; }
+    if ('ico' in b.dataset) { icOpen(b, addI, k => { addI = k; const n = root.querySelector('[data-ico]'); if (n) { n.outerHTML = icBtn(k); root.querySelector('[data-ico]').focus({ preventScroll: true }); } }); return; }
     // 이미 넣은 숙제: 카드의 아이콘(또는 「아이콘 바꾸기」)을 누르면 고르는 칸이 열림
-    if (b.dataset.ei) { edI = edI === b.dataset.ei ? null : b.dataset.ei; draw(); const f = edI && root.querySelector('.ie button.on, .ie button'); if (f) f.focus(); return; }
-    if (b.dataset.si) { const k = b.dataset.si; S.c = S.c.map(x => x[0] === edI ? cFix([x[0], x[1], x[2], x[3] === k ? '' : k, x[4]]) : x); save(); draw(); const f = root.querySelector(`.ie [data-si="${k}"]`); if (f) f.focus(); return; }
+    if (b.dataset.ei) { const id = b.dataset.ei, x = S.c.find(x => x[0] === id); if (x) icOpen(b, x[3] && UI[x[3]] ? x[3] : '', k => { S.c = S.c.map(x => x[0] === id ? cFix([x[0], x[1], x[2], k, x[4]]) : x); save(); draw(); const f = [...root.querySelectorAll('.del[data-ei]')].find(e => e.dataset.ei === id); if (f) f.focus({ preventScroll: true }); }); return; }
     if (b.dataset.redo) { const id = b.dataset.redo; delete S.d[id]; if (S.p && !S.p.includes(id)) S.p.push(id); if (pick && !pick.includes(id)) pick.push(id); save(); draw(); return; }
     if (b.dataset.add) { addTask(b.dataset.add); return; }
-    if (b.dataset.del) { const id = b.dataset.del; if (edI === id) edI = null; S.c = S.c.filter(x => x[0] !== id); delete S.d[id]; if (S.p) S.p = S.p.filter(x => x !== id); if (pick) pick = pick.filter(x => x !== id); save(); draw(); return; }
+    if (b.dataset.del) { const id = b.dataset.del; S.c = S.c.filter(x => x[0] !== id); delete S.d[id]; if (S.p) S.p = S.p.filter(x => x !== id); if (pick) pick = pick.filter(x => x !== id); save(); draw(); return; }
     if (b.dataset.pk) { const id = b.dataset.pk, on = !pick.includes(id); pick = pick.filter(x => x !== id); if (on) pick.push(id);
       const card = b.closest('.cc'); card.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ 내 숙제에 넣음' : '+ 내 숙제에 넣기'; counts(); return; }
     if (b.dataset.pa) { const a = b.dataset.pa, inTab = t => D.R[t.r] && KD(t) === pk && !oneFin(t);
       if (a === 'def') pick = D.T.filter(t => t.def).map(t => t.id); else if (a === 'all') pick = [...new Set(pick.concat(D.T.filter(inTab).map(t => t.id)))]; else if (a === 'none') pick = pick.filter(id => { const t = D.T.find(x => x.id === id); return t && !inTab(t); });
-      else if (a === 'ok') { S.p = D.T.filter(t => pick.includes(t.id)).map(t => t.id); pick = null; tab = 'mine'; addP = null; edI = null; save(); }
+      else if (a === 'ok') { S.p = D.T.filter(t => pick.includes(t.id)).map(t => t.id); pick = null; tab = 'mine'; addP = null; save(); }
       draw(); }
   }
   // 체크만 바뀐 경우: 화면을 다시 그리지 않고 고칠 곳만 바꿈 (취소선·퍼센트 원이 부드럽게 움직이게)
@@ -774,8 +795,10 @@
 .jhw .cc button.noi{all:unset;box-sizing:border-box;width:56px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;background:#f6f4fb;border-radius:12px;cursor:pointer;position:relative;transition:transform .2s}
 .jhw .cc button.noi.uic{background:var(--u);color:#fff}.jhw .cc button.noi:hover{transform:scale(1.05)}
 .jhw .cc button.noi::after{content:"";position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b6585' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12l.6-2.6L10.2 3.8l2 2L6.6 11.4z'/%3E%3C/svg%3E") center/14px no-repeat;box-shadow:0 0 0 1px var(--line)}
-.jhw .ie{padding:0 12px 10px}
-.jhw .il{display:flex;align-items:baseline;gap:6px;margin-top:2px;white-space:nowrap}.jhw .il b{font-size:12.5px;font-weight:600}.jhw .il small{font-size:12px;color:var(--sub)}
+.jhw .icb{all:unset;box-sizing:border-box;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 5px;border:1px solid var(--line,#e6e2ef);border-radius:12px;cursor:pointer;white-space:nowrap;word-break:keep-all;transition:border-color .15s}.jhw .icb:hover{border-color:#0ea5e9}.jhw .icb:focus-visible{outline:2px solid #0ea5e9;outline-offset:2px}
+.jhw .icb span{width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:17px;line-height:1}.jhw .icb .no{background:rgba(120,110,150,.12)}.jhw .icb b{font-size:13px;line-height:40px;padding-top:1.6px;font-weight:600}.jhw .icb i{width:7px;height:7px;margin:-4px 2px 0 2px;border:solid var(--sub);border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+.jhw.icp{position:fixed;inset:auto;margin:0;z-index:2147483000;display:block;width:300px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:12px;border:1px solid rgba(40,30,80,.1);border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 18px 44px -12px rgba(30,20,70,.4);overflow:visible}
+.jhw.icp .ih{display:flex;align-items:center;justify-content:space-between;height:28px;margin:0 2px 6px;white-space:nowrap}.jhw.icp .ih b{font-size:14px;font-weight:700}.jhw.icp .ih button{all:unset;cursor:pointer;font-size:12.5px;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
 .jhw .ig{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:324px}
 .jhw .ig button{all:unset;box-sizing:border-box;aspect-ratio:1;padding:2px;border-radius:11px;border:2px solid transparent;display:flex;cursor:pointer;transition:border-color .15s,transform .15s}
 .jhw .ig button .uic{width:100%;height:100%;border-radius:8px}
@@ -898,6 +921,7 @@
 @media(prefers-color-scheme:dark){
 .jhw-host{background:radial-gradient(60% 50% at 0% 0%,#3a2a12,transparent 70%),radial-gradient(50% 50% at 100% 10%,#1d2d3f,transparent 70%),#15141b!important}
 .jhw{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8;--row:#1d1b26;--okb:#173a28;--ok:#4ade80;--dl:#fbbf24;--dlb:#3a2e12;--wk:#a5b4fc;--wkb:#24264a;--on:#5eead4;--onb:#12393a}
+.jhw.icp{background:#1f1d28;border-color:#34313f}
 .jhw .seg{background:#1f1d2880;border-color:#34313f}.jhw .seg button{color:#c9c5d8}.jhw .seg button.on{background:#eceaf3;color:#15141b}
 .jhw .card{border-color:#34313f}.jhw .sv{background:#1f1d28b0}
 .jhw .ring{background:conic-gradient(var(--pri) var(--hwp),#34313f 0)}.jhw .ring b{background:#1f1d28}
@@ -1053,15 +1077,13 @@
   }
 
   function mount(el) {
-    host = el; S = load(); tab = S.p == null ? 'pick' : 'mine'; pick = null; open = null; addP = null; edI = null;
+    host = el; S = load(); tab = S.p == null ? 'pick' : 'mine'; pick = null; open = null; addP = null;
     if (!cssEl) { cssEl = document.createElement('style'); cssEl.id = 'jhw-css'; cssEl.textContent = CSS; document.head.appendChild(cssEl); }
     el.innerHTML = '<div class="jb-in jhw-root"></div>'; root = el.firstChild;
     root.addEventListener('click', onClick);
     root.addEventListener('click', fcClose);
     F.st = 0; F.wLoad = null; F.ed = null; // 들어올 때마다 이번 주 정답을 새로 받음
-    root.addEventListener('keydown', ev => { if (ev.key === 'Escape' && F.ed) root.querySelectorAll('.fed .dd').forEach(d => { d.innerHTML = ''; }); if (ev.key === 'Enter' && ev.target.matches('.fed input[type="search"]')) { ev.preventDefault(); const f = ev.target.parentElement.querySelector('.dd button'); if (f) f.click(); return; } if (ev.key === 'Enter' && ev.target.matches('.cc.add input')) { ev.preventDefault(); const b = root.querySelector('[data-add]'); if (b) addTask(b.dataset.add); }
-      // 아이콘 격자: 화살표로 옮겨 다님 (Enter · 스페이스로 고름)
-      const g = ev.target.closest && ev.target.closest('.ig'); if (g && /^Arrow/.test(ev.key)) { const B = [...g.querySelectorAll('button')], i = B.indexOf(ev.target), n = getComputedStyle(g).gridTemplateColumns.split(' ').length || 6, j = i + ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n })[ev.key]; if (i >= 0 && B[j]) { ev.preventDefault(); B[j].focus(); } } });
+    root.addEventListener('keydown', ev => { if (ev.key === 'Escape' && F.ed) root.querySelectorAll('.fed .dd').forEach(d => { d.innerHTML = ''; }); if (ev.key === 'Enter' && ev.target.matches('.fed input[type="search"]')) { ev.preventDefault(); const f = ev.target.parentElement.querySelector('.dd button'); if (f) f.click(); return; } if (ev.key === 'Enter' && ev.target.matches('.cc.add input')) { ev.preventDefault(); const b = root.querySelector('[data-add]'); if (b) addTask(b.dataset.add); } });
     root.addEventListener('input', ev => { if (ev.target.matches('.cc.add input')) ev.target.classList.remove('er');
       // 마감 시간을 직접 적으면 고른 단추는 풀림
       if (ev.target.matches('.cc.add .duh')) { addDu = Math.max(0, Math.min(9999, Math.round(+ev.target.value || 0))); ev.target.closest('.ak').querySelectorAll('button').forEach(e => { const on = +e.dataset.adu === addDu; e.classList.toggle('on', on); e.setAttribute('aria-checked', on); }); }
