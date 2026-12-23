@@ -163,6 +163,13 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 .pg{margin-top:12px;font-size:15px;font-weight:700}
 .a-lb{max-width:min(1200px,92vw);display:flex;flex-direction:column;align-items:center;gap:12px}
 .a-lb .a-im{width:auto;height:auto;max-width:100%;max-height:78vh;object-fit:contain;border:10px solid #f4f4f0;background:#f4f4f0;filter:none}
+.a-fl{position:relative;display:grid;place-items:center;max-width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}.a-fl>.a-im{grid-area:1/1}.a-fl.un>.a-im{filter:brightness(calc(1 - var(--dk,0)))}.a-fl .a-im.ud{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.a-tn{position:absolute;left:50%;top:50%;perspective:3400px;z-index:2;pointer-events:none}.a-tn .in{position:absolute;inset:0;transform-style:preserve-3d}.a-tn .pg{position:absolute;left:0;top:0;height:100%;transform-origin:0 50%;background-color:#f4f4f0;background-repeat:no-repeat}.a-tn .pg.bk{background-image:none!important;background-color:#e9e7de}.a-tn .pg b{position:absolute;inset:0;background:#0b0d0e;opacity:0}
+.a-lb figcaption.go{animation:aCap .7s ease both}@keyframes aCap{from{opacity:0}}
+.a-cv{position:relative}.a-ph.no .im{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;background:rgba(255,255,255,.025);border:1.5px dashed rgba(232,234,228,.2);color:var(--dim);font-family:var(--mel);font-size:24px}.a-ph.no{background:none;box-shadow:none}.a-ph.no button.im{border-color:rgba(232,234,228,.45);cursor:pointer}.a-ph.no button.im:hover{color:var(--yel);border-color:var(--yel)}.a-ph.no .im span{white-space:nowrap}.a-ph.no svg{width:22px;height:22px}
+.a-cb{position:absolute;top:22px;right:22px;z-index:3;box-sizing:border-box;height:32px;line-height:32px;padding:0 13px;border-radius:16px;background:rgba(14,17,18,.72);color:#fff;font:700 13.5px/32px var(--sans);white-space:nowrap;opacity:0;transition:opacity .2s}.a-cv:hover .a-cb,.a-cb:focus-visible{opacity:1}@media(hover:none){.a-cb{opacity:1}}
+.a-pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:236px;overflow:auto;padding:3px}.a-pk .th,.wd .th[data-pk]{position:relative;aspect-ratio:4/3;width:auto;height:auto;min-width:92px;padding:0;border-radius:6px;overflow:hidden;cursor:pointer;outline:2px solid transparent;outline-offset:1px}.a-pk .th img,.wd .th[data-pk] img{width:100%;height:100%;object-fit:cover}.a-pk .th[aria-pressed="true"],.wd .th[data-pk][aria-pressed="true"]{outline-color:#c04a3d}
+.a-hd p small{font-size:.74em;margin-left:14px;white-space:nowrap;opacity:.9}
 .a-lb figcaption{display:flex;gap:8px;align-items:center;font-family:var(--hand);font-size:27px;color:#fff}.a-lb input{width:300px}
 .nv{position:fixed;top:50%;width:46px;height:46px;margin-top:-23px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:26px;line-height:42px;text-align:center}.nv:hover{background:rgba(255,255,255,.3)}.nv.l{left:18px}.nv.r{right:18px}.nv.x{top:44px;right:18px;line-height:44px}
 @media(max-width:560px){.wg{grid-template-columns:1fr;gap:0}.a-srw{grid-template-columns:1fr 1fr}.wb small{display:none}.wb{justify-content:flex-end}}
@@ -209,7 +216,11 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
     return A.map((a, i) => { const s = S.D.st[i]; return s && s.n !== '' ? { t: s.t || a.t, n: s.n, u: s.u || a.u, d: s.d || '' } : a; });
   }
   // 사진 = 행사 사진 + 예전 「사진」 칸에 넣어 둔 것(pb)
-  const book = () => { const L = S.D.pb.map(x => ({ p: x.p, c: x.c, own: 1 })), has = new Set(L.map(x => x.p)); S.D.ev.forEach(e => (e.p || []).forEach(p => { if (!has.has(p)) { has.add(p); L.push({ p, c: `${+e.d.slice(5, 7)}월 ${+e.d.slice(8)}일 · ${e.t}` }); } })); return L; };
+  // 첫 장 사진(cov)은 주인이 고름: pb 칸에 「@1 설명」(큰 사진) · 「@2 설명」(작은 사진)으로 저장 · 표시 없는 것은 예전 「사진」 칸
+  const covOf = x => { const m = /^@([12]) ?/.exec(x.c || ''); return m ? +m[1] : 0; }, oldPb = () => S.D.pb.filter(x => !covOf(x));
+  const cov = n => { if (!S.D) return null; if (S.demo) { const L = book(); return L[L.length - n] || null; } const x = S.D.pb.find(q => covOf(q) === n); return x ? { p: x.p, c: x.c.replace(/^@[12] ?/, '') } : null; };
+  const book = () => { const L = [], has = new Set(), put = (p, c, own) => { if (!has.has(p)) { has.add(p); L.push({ p, c, own }); } }, ev = new Set(S.D.ev.flatMap(e => e.p || []));
+    S.D.pb.forEach(x => { if (!ev.has(x.p)) put(x.p, x.c.replace(/^@[12] ?/, ''), covOf(x) ? 0 : 1); }); S.D.ev.forEach(e => (e.p || []).forEach(p => put(p, `${+e.d.slice(5, 7)}월 ${+e.d.slice(8)}일 · ${e.t}`))); return L; };
 
   /* ---------- 화면: 검은 속지 사진첩 (펼친 두 쪽씩) ---------- */
   const SECS = [['s0', '첫 장', 0], ['s1', '올해 돌아보기', 0], ['s2', '앙케이트', 0], ['s2b', '한마디 모음', 1], ['s4', '롤링페이퍼', 0]];
@@ -234,15 +245,17 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   const spread = (id, h, cls = '') => `<section class="a-sp ${cls}"${id ? ` id="jal-${id}"` : ''}><div class="a-in">${h}</div></section>`;
   const locked = '<p class="a-ldg">여기는 아직 풀로 붙어 있어요. 운영진에게 열어 달라고 말씀해 주세요.</p>';
 
+  // 첫 장 사진 자리: 고른 사진 · 없으면 빈 자리(고칠 수 있는 사람에게는 고르기 버튼)
+  const covH = (n, x, o) => (x ? phH(x.p, x.c, o) : `<div class="a-ph no" style="aspect-ratio:${o.r};--r:${o.t || 0}deg"><u></u>${can('edit') ? `<button type="button" class="im" data-cv="${n}">${PLUS}<span>${n === 1 ? '첫 장 사진 고르기' : '작은 사진 고르기'}</span></button>` : '<div class="im"></div>'}</div>`) + (x && can('edit') ? `<button type="button" class="a-cb" data-cv="${n}">사진 바꾸기</button>` : '');
   function heroH() {
-    const L = S.D ? book() : [], a = L[L.length - 1], b = L.length > 1 ? L[L.length - 2] : null, E = (S.D && S.D.ev) || [], now = +kst().slice(0, 4);
+    const a = cov(1), b = cov(2), E = (S.D && S.D.ev) || [], now = +kst().slice(0, 4);
     const Y = [...new Set([now, ...((S.D && S.D.years) || []), S.y])].sort((x, y) => y - x), ko = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
     const sv = S.D && S.D.sv, qn = sv ? (sv.aw || []).length : 0, mn = S.D && S.D.rp ? S.D.rp.reduce((x, r) => x + r.m.length, 0) : 0;
     const toc = [['s1', '올해 돌아보기', E.length ? `${E.length}개` : ''], ['s2', '앙케이트', qn ? `${qn}문항` : ''], ['s4', '롤링페이퍼', mn ? `쪽지 ${mn}장` : '']];
-    return spread('s0', `<div class="a-hg"><div>${a ? phH(a.p, a.c, { r: '812/530' }) : phH('x:newyear', '게임 풍경', { r: '812/530' })}<p class="a-cp">${a ? esc(a.c) : '우리 사진 생기면 바꿔 붙일 것'}</p></div>
+    return spread('s0', `<div class="a-hg"><div class="a-cv">${covH(1, a, { r: '812/530' })}${a && a.c ? `<p class="a-cp">${esc(a.c)}</p>` : ''}</div>
       <div><p class="a-yr">${S.y}</p><h1 class="a-nm0">우연 사진첩</h1><p class="a-ld0">${E.length > 1 ? `${ko(E[0].d)}부터 ${ko(E[E.length - 1].d)}까지.` : '있었던 일, 뽑은 사람, 못 한 말.'}</p>
       ${Y.length > 1 ? `<div class="a-ys">${Y.map(y => `<button type="button" data-y="${y}" aria-pressed="${y === S.y}">${y === S.y ? ring(String(y)) : y}</button>`).join('')}</div>` : ''}
-      ${b ? `<div class="a-sm0">${phH(b.p, b.c, { r: '330/236', t: 1.6 })}<p>${esc(b.c)}</p></div>` : ''}</div></div>
+      ${b || can('edit') ? `<div class="a-sm0 a-cv">${covH(2, b, { r: '330/236', t: 1.6 })}${b && b.c ? `<p>${esc(b.c)}</p>` : ''}</div>` : ''}</div></div>
       <div class="a-toc">${toc.map((t, i) => `<button type="button" data-sec="${t[0]}"><em>${i + 1}</em>${t[1]}${t[2] ? `<small>${t[2]}</small>` : ''}</button>`).join('')}</div>${barH()}`, 'a-hero');
   }
 
@@ -255,11 +268,11 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   function s1H() {
     const E = S.D.ev, few = E.length < 4, st = stats(), any = st.some(s => +s.n || (s.n && isNaN(+s.n)));
     const slip = any ? `<div class="a-gr"><table>${st.filter(s => String(s.n) !== '0').map(s => `<tr><td>${esc(s.t)}${s.d && !/연표|콘텐츠$|분들$/.test(s.d) ? `<i class="gd">${esc(s.d)}</i>` : ''}</td><td><b>${esc(s.n)}</b><span>${esc(s.u)}</span></td></tr>`).join('')}</table></div>` : '';
-    const btn = (can('edit') && S.D.pb.length && !S.demo ? `<button type="button" class="a-eb" data-a="pb">사진 칸에 있던 ${S.D.pb.length}장</button>` : '') + edBtn('st', '숫자 적기') + (can('ev') ? ebtn('ev', '행사 적기') : '');
+    const btn = (can('edit') && oldPb().length && !S.demo ? `<button type="button" class="a-eb" data-a="pb">사진 칸에 있던 ${oldPb().length}장</button>` : '') + edBtn('st', '숫자 적기') + (can('ev') ? ebtn('ev', '행사 적기') : '');
     // [너비 비율, 그리기]: 한 줄에 4.5 만큼씩 담고 줄마다 폭을 꽉 채움
     const I = [...(slip ? [[.78, () => `<div class="a-sl"><u class="tp"></u>${slip}</div>`]] : []), ...E.map((e, i) => { const n = (e.p || []).length; return [n ? [0, 1.1, 1.55, 2][Math.min(n, 3)] * (i % 4 ? 1 : 1.18) : .8, f => evH(e, i, f)]; }), ...(can('ev') ? [[.8, f => `<div class="a-fr nx" style="${f}"><button type="button" class="a-po" data-a="ev"><span class="pi">${PLUS}</span><h4>${E.length ? '다음 사진 붙일 자리' : '첫 사진 붙일 자리'}</h4></button></div>`]] : [])];
     const R = [[]]; let w = 0; I.forEach(q => { if (w + q[0] > 4.5 && R[R.length - 1].length > 1) { R.push([]); w = 0; } w += q[0]; R[R.length - 1].push(q); });
-    return spread('s1', `${headH('올해 돌아보기', '기억나는 것만. 빠진 건 알려 주기', btn)}${E.length || can('ev') ? '' : '<p style="font-size:27px;margin-bottom:30px">아직 한 줄도 안 썼어요.</p>'}<div class="a-wl">${R.map((r, k) => { const t = r.reduce((a, q) => a + q[0], 0); return `<div class="rw" style="--h:${few ? 390 : [300, 330, 285][k % 3]}px">${r.map((q, j) => q[1](`flex:${t < 3.2 ? `0 1 ${q[0] * (few ? 30 : 25)}%` : `${q[0]} 1 0`};margin-top:${DROP[(j + k) % 4]}px`)).join('')}</div>`; }).join('')}</div>`, 'ng');
+    return spread('s1', `${headH('올해 돌아보기', '기억나는 것만. 빠진 건 알려 주기 <small>사진은 꼭 그 날짜에 찍은 것은 아님!</small>', btn)}${E.length || can('ev') ? '' : '<p style="font-size:27px;margin-bottom:30px">아직 한 줄도 안 썼어요.</p>'}<div class="a-wl">${R.map((r, k) => { const t = r.reduce((a, q) => a + q[0], 0); return `<div class="rw" style="--h:${few ? 390 : [300, 330, 285][k % 3]}px">${r.map((q, j) => q[1](`flex:${t < 3.2 ? `0 1 ${q[0] * (few ? 30 : 25)}%` : `${q[0]} 1 0`};margin-top:${DROP[(j + k) % 4]}px`)).join('')}</div>`; }).join('')}</div>`, 'ng');
   }
 
   /* 앙케이트 */
@@ -420,14 +433,57 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
     const a = S.D.sv.aw[i], d = openDlg(`<div class="a-dlg" role="dialog" aria-modal="true" aria-label="${esc(a.q)}">${dHead(esc(a.q))}${a.r.map((e, k) => `<div class="rk"><span class="a-pill">${1 + a.r.findIndex(x => x.v === e.v)}위</span><b>${esc(e.w)}</b><em>${e.v}표</em></div>${e.c.length ? `<div class="cs">${e.c.map((c, j) => `<p>${br(c)}${can('edit') ? `<button type="button" data-cx="${k}.${j}" aria-label="이 코멘트 빼기">×</button>` : ''}</p>`).join('')}</div>` : ''}`).join('')}</div>`);
     d.addEventListener('click', async ev => { const b = ev.target.closest('[data-cx]'); if (!b) return; if (!await window.JamUI.confirm('이 코멘트를 뺄까요?', { ok: '빼기', danger: true })) return; const [k, j] = b.dataset.cx.split('.').map(Number), v = JSON.parse(JSON.stringify(S.D.sv)); v.aw[i].r[k].c.splice(j, 1); try { await save('sv', v); awDlg(i); } catch (e) { window.JamUI.alert(e.message); } });
   }
+  const picUrl = p => /^(art|x):/.test(p) ? Promise.resolve(`./assets/raids/${ART[p.split(':')[1]]}.webp`) : loadPic(p);
+  /* 종이 한 장이 말려 넘어가는 움직임: 사진을 세로로 잘게 나눠 이어 붙이고 조각마다 조금씩 더 꺾음
+   * back = false: 보던 사진이 왼쪽으로 넘어감 · true: 앞 사진이 왼쪽에서 넘어와 덮음 */
+  function turnPage(box, src, w, h, back, done) {
+    const N = 24, sw = w / N, wrap = document.createElement('div'), P = []; wrap.className = 'a-tn'; wrap.style.cssText = `width:${w}px;height:${h}px;margin:${-h / 2}px 0 0 ${-w / 2}px`; wrap.innerHTML = '<div class="in"></div>';
+    for (let k = 0; k < N; k++) { const e = document.createElement('div'); e.className = 'pg'; e.style.cssText = `width:${sw + (k < N - 1 ? 1 : 0)}px;background-size:${w - 20}px ${h - 20}px;background-position:${10 - k * sw}px 10px`; e.style.backgroundImage = `url("${src}")`; e.innerHTML = '<b></b>'; wrap.firstChild.appendChild(e); P.push([e, e.firstChild]); }
+    let raf = 0, t0 = 0, over = false; const D = 950;
+    const at = q => { const t = back ? 1 - q : q, e = t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t), base = -180 * e, bend = -74 * Math.sin(2 * Math.PI * t) / (N - 1); let a = base;
+let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Math.PI / 180, bk = Math.cos(r) < 0; el.style.transform = `translate3d(${x.toFixed(2)}px,0,${z.toFixed(2)}px) rotateY(${a.toFixed(3)}deg)`; el.classList.toggle('bk', bk); b.style.opacity = ((bk ? .1 : 0) + .4 * Math.abs(Math.sin(r))).toFixed(3); x += sw * Math.cos(r); z -= sw * Math.sin(r); });
+      wrap.style.opacity = t > .74 ? Math.max(0, (1 - t) / .26).toFixed(3) : 1; return t; };
+    const end = () => { if (over) return; over = true; cancelAnimationFrame(raf); wrap.remove(); done(); };
+    const step = n => { t0 = t0 || n; const q = Math.min(1, (n - t0) / D), t = at(q); box.style.setProperty('--dk', (.5 * (1 - Math.min(1, t * 1.25))).toFixed(3)); if (q < 1 && wrap.isConnected) raf = requestAnimationFrame(step); else end(); };
+    at(0); box.appendChild(wrap); raf = requestAnimationFrame(step); return end;
+  }
   function lightbox(id) {
-    const L = book(); let i = L.findIndex(x => x.p === id); if (i < 0) return;
-    const d = openDlg('', 'lb'), dr = () => { const x = L[i], ed = x.own && can('edit'); d.innerHTML = `<figure class="a-lb">${pic(x.p, x.c)}<figcaption>${ed ? `<input maxlength="40" value="${esc(x.c)}" placeholder="사진에 한 줄 적기" aria-label="사진 설명"><button type="button" class="a-ab pri" data-cs>저장</button><button type="button" class="a-ab" data-pr>빼기</button>` : `<span>${esc(x.c)}</span>`}</figcaption></figure>${L.length > 1 ? '<button type="button" class="nv l" data-n="-1" aria-label="앞 사진">‹</button><button type="button" class="nv r" data-n="1" aria-label="다음 사진">›</button>' : ''}<button type="button" class="nv x" data-x aria-label="닫기">×</button>`; d.querySelectorAll('img[data-ph]').forEach(fillPic); };
-    dr(); const mv = n => { i = (i + n + L.length) % L.length; dr(); };
+    const L = book(); let i = L.findIndex(x => x.p === id), fin = null, tick = 0; if (i < 0) return;
+    const d = openDlg(`<figure class="a-lb"><div class="a-fl"></div><figcaption></figcaption></figure>${L.length > 1 ? '<button type="button" class="nv l" data-n="-1" aria-label="앞 사진">‹</button><button type="button" class="nv r" data-n="1" aria-label="다음 사진">›</button>' : ''}<button type="button" class="nv x" data-x aria-label="닫기">×</button>`, 'lb'), box = d.querySelector('.a-fl'), cap = d.querySelector('figcaption');
+    const near = () => [1, -1].forEach(n => picUrl(L[(i + n + L.length) % L.length].p).catch(() => {}));
+    const words = () => { const x = L[i], ed = x.own && can('edit'); cap.innerHTML = ed ? `<input maxlength="40" value="${esc(x.c)}" placeholder="사진에 한 줄 적기" aria-label="사진 설명"><button type="button" class="a-ab pri" data-cs>저장</button><button type="button" class="a-ab" data-pr>빼기</button>` : `<span>${esc(x.c)}</span>`; cap.classList.remove('go'); void cap.offsetWidth; cap.classList.add('go'); };
+    const img = async p => { const m = new Image(); m.className = 'a-im on'; m.alt = L[i].c; m.draggable = false; try { m.src = await picUrl(p); await m.decode(); } catch (e) { m.alt = '사진을 못 받았어요'; } return m; };
+    const show = async n => { // n: 0 처음 · 1 다음 · -1 앞
+      const my = ++tick, m = await img(L[i].p); if (my !== tick || !d.isConnected) return; if (fin) fin();
+      const old = box.querySelector('.a-im'); if (!n || !old || calm() || !old.offsetWidth) { box.replaceChildren(m); words(); return near(); }
+      const src = old.src, w = old.offsetWidth, h = old.offsetHeight; words(); box.replaceChildren(m); const nw = m.offsetWidth, nh = m.offsetHeight;
+      if (n > 0) { box.classList.add('un'); fin = turnPage(box, src, w, h, false, () => { fin = null; box.classList.remove('un'); }); }
+      else { m.style.visibility = 'hidden'; old.classList.add('ud'); box.classList.add('un'); box.prepend(old); fin = turnPage(box, m.src, nw, nh, true, () => { fin = null; old.remove(); old.classList.remove('ud'); m.style.visibility = ''; box.classList.remove('un'); }); }
+      near(); };
+    const mv = n => { if (L.length < 2) return; i = (i + n + L.length) % L.length; show(n); };
+    show(0);
     d.addEventListener('click', async ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.n) mv(+b.dataset.n);
       try { if ('cs' in b.dataset) { const c = d.querySelector('input').value.trim(); await save('pb', S.D.pb.map(x => x.p === L[i].p ? { p: x.p, c } : x)); closeDlg(); }
         if ('pr' in b.dataset && await window.JamUI.confirm('이 사진을 뺄까요?', { ok: '빼기', danger: true })) { await save('pb', S.D.pb.filter(x => x.p !== L[i].p)); closeDlg(); } } catch (e) { window.JamUI.alert(e.message); } });
+    let sx = null; box.addEventListener('pointerdown', ev => { sx = ev.clientX; }); d.addEventListener('pointerup', ev => { if (sx == null) return; const m = ev.clientX - sx; sx = null; if (Math.abs(m) > 45) mv(m < 0 ? 1 : -1); }); // 밀어서 넘기기
     d.tabIndex = -1; d.focus(); d.addEventListener('keydown', ev => { if (ev.target.tagName === 'INPUT') return; if (ev.key === 'ArrowLeft') mv(-1); if (ev.key === 'ArrowRight') mv(1); });
+  }
+  /* 첫 장 사진 고르기: 새로 올리거나, 올해 돌아보기에 붙인 사진에서 고름 */
+  function covDlg(n) {
+    const x0 = cov(n), E = []; S.D.ev.forEach(e => (e.p || []).forEach(p => { if (!E.some(q => q.p === p)) E.push({ p, t: e.t }); })); let P = x0 ? x0.p : '', mine = x0 && !E.some(q => q.p === x0.p) ? x0.p : '', up = 0;
+    const d = openDlg(`<div class="a-dlg" role="dialog" aria-modal="true" aria-label="첫 장 사진 고르기">${dHead(n === 1 ? '첫 장 큰 사진 고르기' : '첫 장 작은 사진 고르기')}
+      <div class="wf"><span>새 사진 올리기</span><div class="wd"></div></div>${E.length ? '<div class="wf"><span>올해 돌아보기에 붙인 사진에서 고르기</span><div class="a-pk"></div></div>' : ''}
+      <label class="wf"><span>사진 아래 한 줄 <em>안 적어도 돼요</em></span><input name="c" maxlength="36" value="${esc(x0 ? x0.c : '')}" placeholder="비워 두면 사진만 붙어요"></label>
+      <p class="er" hidden></p><div class="wb">${x0 ? '<button type="button" class="a-ab" data-off>사진 빼기</button>' : '<small></small>'}<button type="button" class="a-ab" data-x>취소</button><button type="button" class="a-ab pri" data-save>저장</button></div></div>`);
+    const zone = d.querySelector('.wd'), pk = d.querySelector('.a-pk');
+    const dp = () => { zone.innerHTML = (mine ? `<button type="button" class="th" data-pk="${esc(mine)}" aria-pressed="${P === mine}" aria-label="올린 사진">${pic(mine)}</button>` : '') + `<label class="dz"><input type="file" accept="image/*" hidden>${up ? '사진을 붙이는 중이에요…' : '끌어다 놓거나 눌러서 고르세요'}</label>`; zone.querySelectorAll('img[data-ph]').forEach(fillPic); if (pk) pk.querySelectorAll('[data-pk]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pk === P)); };
+    if (pk) { pk.innerHTML = E.map(q => `<button type="button" class="th" data-pk="${esc(q.p)}" aria-pressed="false" aria-label="${esc(q.t)}">${pic(q.p, q.t)}</button>`).join(''); pk.querySelectorAll('img[data-ph]').forEach(fillPic); } dp();
+    const add = async fs => { const f = [...fs].find(q => /^image\//.test(q.type)); if (!f || up) return; err(d); up = 1; dp(); try { P = mine = await upload(f); } catch (x) { err(d, x.message); } up = 0; dp(); };
+    const put = async (b, x) => { busy(b, true); try { await save('pb', [...S.D.pb.filter(q => covOf(q) !== n), ...(x ? [x] : [])]); closeDlg(); } catch (e) { busy(b, false); err(d, e.message); } };
+    d.addEventListener('change', ev => { if (ev.target.type === 'file') add(ev.target.files); }); d.addEventListener('dragover', ev => { ev.preventDefault(); zone.classList.add('ov'); }); d.addEventListener('dragleave', () => zone.classList.remove('ov')); d.addEventListener('drop', ev => { ev.preventDefault(); zone.classList.remove('ov'); add(ev.dataTransfer.files); });
+    d.addEventListener('paste', ev => { if (ev.clipboardData.files.length) { ev.preventDefault(); add(ev.clipboardData.files); } });
+    d.addEventListener('click', ev => { const t = ev.target.closest('button'); if (!t) return; if (t.dataset.pk) { P = t.dataset.pk; dp(); } if ('off' in t.dataset) put(t, null);
+      if ('save' in t.dataset) { if (up) return err(d, '사진이 다 올라간 뒤에 저장해 주세요'); if (!P) return err(d, '사진을 골라 주세요'); put(t, { p: P, c: `@${n} ${d.querySelector('[name="c"]').value.trim()}`.trim() }); } });
   }
 
   /* ---------- 왼쪽 목차 ---------- */
@@ -467,16 +523,16 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 
   /* ---------- 누르기 ---------- */
   function onClick(ev) {
-    const t = ev.target.closest('[data-hide],[data-ev],[data-a],[data-y],[data-sec],[data-who],[data-lk],[data-lb],[data-aw],.a-nav .hd'); const mm = root.querySelector('.a-mm'); if (mm && !ev.target.closest('.a-more')) mm.remove(); if (!t) return; const d = t.dataset;
+    const t = ev.target.closest('[data-hide],[data-ev],[data-a],[data-y],[data-sec],[data-who],[data-lk],[data-cv],[data-lb],[data-aw],.a-nav .hd'); const mm = root.querySelector('.a-mm'); if (mm && !ev.target.closest('.a-more')) mm.remove(); if (!t) return; const d = t.dataset;
     if (t.classList.contains('hd')) return t.closest('.a-nav').classList.toggle('open');
     if (d.sec) { const n = host.querySelector('.a-nav'); n.classList.remove('open'); return goSec(d.sec); }
     if (d.hide) { const [k, i] = d.hide.split('.'), v = JSON.parse(JSON.stringify(S.D.sv)); v[k][i].h = v[k][i].h ? 0 : 1; t.disabled = true; return save('sv', v).catch(e => window.JamUI.alert(e.message)); }
     if (d.ev) return evMenu(t);
     if (d.y) return +d.y === S.y && !S.err ? null : load(+d.y);
-    if (d.lb) return lightbox(d.lb); if (d.aw) return awDlg(+d.aw);
+    if (d.cv) return covDlg(+d.cv); if (d.lb) return lightbox(d.lb); if (d.aw) return awDlg(+d.aw);
     if (d.who) { S.who = +d.who; root.querySelector('#jal-rp').innerHTML = sheetH(); return; }
     if (d.lk) return +d.lk === S.lk ? null : lkGo(+d.lk);
-    if (d.a === 'ev') evDlg(); if (d.a === 'st') stDlg(); if (d.a === 'sv') pasteDlg(false); if (d.a === 'rp') pasteDlg(true); if (d.a === 'pb') lightbox(S.D.pb[0].p); if (d.a === 'retry') load(S.y); if (d.a === 'demo') demo(); if (d.a === 'undemo') { S.demo = false; S.D = S.keepD; S.who = 0; draw(true); }
+    if (d.a === 'ev') evDlg(); if (d.a === 'st') stDlg(); if (d.a === 'sv') pasteDlg(false); if (d.a === 'rp') pasteDlg(true); if (d.a === 'pb') lightbox(oldPb()[0].p); if (d.a === 'retry') load(S.y); if (d.a === 'demo') demo(); if (d.a === 'undemo') { S.demo = false; S.D = S.keepD; S.who = 0; draw(true); }
   }
   const onKey = ev => { if (/^Arrow(Left|Right)$/.test(ev.key) && ev.target.matches('.a-rail')) { ev.preventDefault(); return lkGo((S.lk || 0) + (ev.key === 'ArrowRight' ? 1 : -1)); } if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role="button"][data-lb],[role="button"][data-aw]')) { ev.preventDefault(); ev.target.click(); } };
   const onScroll = () => { if (!navRaf) navRaf = requestAnimationFrame(() => { navRaf = 0; spy(); }); };
