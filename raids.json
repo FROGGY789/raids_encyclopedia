@@ -2537,5 +2537,18 @@
   "n": 4,
   "img": "assets/raids/edn12.webp",
   "no": "204"
+ },
+ {
+  "id": "tea",
+  "kind": "ult",
+  "no": "208",
+  "code": "TEA",
+  "name": "절 알렉산더",
+  "tag": "토벌전",
+  "en": "The Epic of Alexander (Ultimate)",
+  "exp": "shb",
+  "ph": "절 알렉산더 사진",
+  "n": 7,
+  "img": "assets/raids/tea.webp"
  }
 ]
