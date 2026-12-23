@@ -2610,5 +2610,17 @@
   "ph": "극 루비칸테 사진",
   "n": 5,
   "img": "assets/raids/ewex5.webp"
+ },
+ {
+  "id": "ewex6",
+  "kind": "ex",
+  "no": "217",
+  "code": "EX",
+  "name": "극 골베자",
+  "en": "The Voidcast Dais (Extreme)",
+  "exp": "ew",
+  "ph": "극 골베자 사진",
+  "n": 6,
+  "img": "assets/raids/ewex6.webp"
  }
 ]
