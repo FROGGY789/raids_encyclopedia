@@ -2586,5 +2586,17 @@
   "ph": "절 알렉산더 사진",
   "n": 7,
   "img": "assets/raids/tea.webp"
+ },
+ {
+  "id": "dun-troia",
+  "kind": "dun",
+  "no": "257",
+  "code": "DG",
+  "name": "트로이아 궁정",
+  "en": "The Fell Court of Troia",
+  "exp": "ew",
+  "ph": "트로이아 궁정 사진",
+  "n": 3,
+  "img": "assets/raids/dun-troia.webp"
  }
 ]
