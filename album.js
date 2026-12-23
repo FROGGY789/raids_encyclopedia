@@ -72,12 +72,12 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 .a-hd .rt{margin-left:auto;display:flex;gap:12px;align-self:center}
 /* 숫자 쪽지 (모눈종이) */
 .a-gr{position:relative;display:inline-block;max-width:100%;margin:0 0 46px;padding:22px 30px 20px 26px;color:#2b3133;background:linear-gradient(rgba(60,100,130,.2) 1px,transparent 1px) 0 0/100% 18px,linear-gradient(90deg,rgba(60,100,130,.2) 1px,transparent 1px) 0 0/18px 100%,#e4e7e0;box-shadow:0 2px 8px rgba(0,0,0,.4);transform:rotate(-.7deg)}
-.a-gr table{border-collapse:collapse}.a-gr td{padding:4px 0;white-space:nowrap;vertical-align:baseline;font-size:25px}.a-gr td+td{padding-left:26px}.a-gr b{font-weight:700;font-size:36px;color:#22508a}.a-gr b+span{margin-left:4px}.a-gr .f1{font-size:26px;color:#a33b32;white-space:normal}
+.a-gr table{border-collapse:collapse}.a-gr td{padding:4px 0;white-space:nowrap;vertical-align:baseline;font-size:25px}.a-gr td+td{padding-left:26px}.a-gr b{font-weight:700;font-size:36px;color:#22508a}.a-gr b+span{margin-left:4px}.a-gr .gd{font-size:24px;color:#a33b32;white-space:normal}
 /* 연표 */
 .a-pg{display:flex;flex-direction:column;gap:44px}
 .a-fr{position:relative}.a-fr.new{animation:jalNew .6s ease}
 .a-fr h4{font-size:28px;line-height:1.35;padding-right:36px}.a-fr h4 b{color:var(--sky);font-weight:400;margin-right:14px;white-space:nowrap}
-.a-fr .nt{margin:5px 0 0 52px;color:var(--yel);font-size:27px;line-height:1.3}.a-fr .nt.f2{font-size:25px;color:var(--wh)}.a-fr .nt.f3{font-size:21px;line-height:1.55;color:var(--wh)}
+.a-fr .nt{margin:5px 0 0 52px;color:var(--yel);font-size:27px;line-height:1.3}
 .a-fr .st{margin-left:30px;color:var(--red);white-space:nowrap}
 .a-fr .ps{display:flex;gap:18px;align-items:flex-start;margin-top:20px}.a-fr .ps .a-ph{flex:none}.a-fr .col{display:grid;gap:20px;flex:none}
 .a-fr.rt .ps{justify-content:flex-end}
@@ -247,17 +247,17 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   /* 연표: 왼쪽 쪽부터 채우고, 두 쪽이 차면 다음 장 */
   const SIZ = [['72%', '3/2', 0], ['100%', '5/3', 0], ['56%', '4/5', -.8], ['86%', '8/5', 0], ['48%', '3/4', 1.1], ['78%', '8/5', -.6]];
   function evH(e, i, k) {
-    const p = e.p || [], z = SIZ[k % 6], f = [1, 0, 3, 2][i % 4], two = p.length > 1;
+    const p = e.p || [], z = SIZ[k % 6], two = p.length > 1;
     const ps = p.length ? `<div class="ps">${phH(p[0], e.t, { w: two ? '62%' : z[0], r: two ? '4/3' : z[1], t: two ? 0 : z[2], d: e.d })}${two ? `<div class="col" style="width:32%">${p.slice(1).map((q, j) => phH(q, e.t, { r: '4/3', t: j ? -1 : 1.2 })).join('')}</div>` : ''}</div>` : '';
-    return `<div class="a-fr${!two && k % 3 === 2 ? ' rt' : ''}">${can('ev') ? `<button type="button" class="a-more" data-ev="${esc(e.id)}" aria-label="고치기 · 지우기"><i></i><i></i><i></i></button>` : ''}<h4><b>${md(e.d)}</b>${esc(e.t)}${e.n ? `<span class="st">${ring(esc(e.n))}</span>` : ''}</h4>${e.x ? `<p class="nt f${f}">${esc(e.x)}</p>` : ''}${ps}</div>`;
+    return `<div class="a-fr${!two && k % 3 === 2 ? ' rt' : ''}">${can('ev') ? `<button type="button" class="a-more" data-ev="${esc(e.id)}" aria-label="고치기 · 지우기"><i></i><i></i><i></i></button>` : ''}<h4><b>${md(e.d)}</b>${esc(e.t)}${e.n ? `<span class="st">${ring(esc(e.n))}</span>` : ''}</h4>${e.x ? `<p class="nt">${esc(e.x)}</p>` : ''}${ps}</div>`;
   }
   function s1H() {
     const E = S.D.ev, P = [[]]; let w = 2.4, k = 0; // 쪽마다 담을 만큼
     E.forEach((e, i) => { const n = (e.p || []).length, c = n ? (n > 1 ? 4 : 5.2) : 1.5; if (w + c > 13 && P[P.length - 1].length) { P.push([]); w = 0; } w += c; P[P.length - 1].push(evH(e, i, n ? k++ : 0)); });
     if (P.length === 1 && P[0].length > 3) { const m = Math.ceil(P[0].length / 2); P.push(P[0].splice(m)); }
-    const st = stats(), any = st.some(s => +s.n || (s.n && isNaN(+s.n))), slip = any ? `<div class="a-gr"><table>${st.filter(s => String(s.n) !== '0').map(s => `<tr><td>${esc(s.t)}</td><td><b>${esc(s.n)}</b><span>${esc(s.u)}</span></td><td class="f1">${s.d && !/연표|콘텐츠$|분들$/.test(s.d) ? esc(s.d) : ''}</td></tr>`).join('')}</table></div>` : '';
+    const st = stats(), any = st.some(s => +s.n || (s.n && isNaN(+s.n))), slip = any ? `<div class="a-gr"><table>${st.filter(s => String(s.n) !== '0').map(s => `<tr><td>${esc(s.t)}</td><td><b>${esc(s.n)}</b><span>${esc(s.u)}</span></td><td class="gd">${s.d && !/연표|콘텐츠$|분들$/.test(s.d) ? esc(s.d) : ''}</td></tr>`).join('')}</table></div>` : '';
     const btn = (can('edit') && S.D.pb.length && !S.demo ? `<button type="button" class="a-eb" data-a="pb">사진 칸에 있던 ${S.D.pb.length}장</button>` : '') + edBtn('st', '숫자 적기') + (can('ev') ? ebtn('ev', '행사 적기') : ''), end = can('ev') ? '<p class="a-fend"><button type="button" data-a="ev">다음 일은 여기에 쓰기</button></p>' : '';
-    if (!E.length) return spread('s1', `<div class="a-2p"><div>${headH('올해 돌아보기', '기억나는 것만')}${slip}<p class="f2" style="font-size:27px;line-height:1.55">${can('ev') ? '아직 한 줄도 안 썼음.<br>「행사 적기」부터.' : '아직 한 줄도 안 썼어요.'}</p>${btn ? `<div class="a-hd" style="margin:26px 0 0"><span class="rt" style="margin-left:0">${btn}</span></div>` : ''}</div><div class="a-emp">${noPh('첫 사진 붙일 자리', { r: '3/2' })}</div></div>`);
+    if (!E.length) return spread('s1', `<div class="a-2p"><div>${headH('올해 돌아보기', '기억나는 것만')}${slip}<p style="font-size:27px;line-height:1.55">${can('ev') ? '아직 한 줄도 안 썼음.<br>「행사 적기」부터.' : '아직 한 줄도 안 썼어요.'}</p>${btn ? `<div class="a-hd" style="margin:26px 0 0"><span class="rt" style="margin-left:0">${btn}</span></div>` : ''}</div><div class="a-emp">${noPh('첫 사진 붙일 자리', { r: '3/2' })}</div></div>`);
     P[P.length - 1].push(end); let h = '';
     for (let i = 0; i < P.length; i += 2) h += spread(i ? '' : 's1', `${i ? '' : headH('올해 돌아보기', '기억나는 것만. 빠진 건 알려 주기', btn)}<div class="a-2p"><div class="a-pg">${i ? '' : slip}${P[i].join('')}</div><div class="a-pg">${(P[i + 1] || []).join('')}</div></div>`);
     return h;
