@@ -2598,5 +2598,17 @@
   "ph": "극 바르바리차 사진",
   "n": 5,
   "img": "assets/raids/ewex4.webp"
+ },
+ {
+  "id": "ewex5",
+  "kind": "ex",
+  "no": "216",
+  "code": "EX",
+  "name": "극 루비칸테",
+  "en": "Mount Ordeals (Extreme)",
+  "exp": "ew",
+  "ph": "극 루비칸테 사진",
+  "n": 5,
+  "img": "assets/raids/ewex5.webp"
  }
 ]
