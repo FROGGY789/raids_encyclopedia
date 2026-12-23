@@ -610,12 +610,14 @@ const routes = {
     const j = await body(req), p = parseJ(u.prefs, {});
     const pOk = typeof j.p === 'string' && j.p.length <= 3000 && (j.p === '' || j.p.split(',').every(t => /^[a-z0-9_]{1,24}$/.test(t)));
     const dOk = typeof j.d === 'string' && j.d.length <= 6000 && (j.d === '' || j.d.split(',').every(t => /^[a-z0-9_]{1,24}:[0-9a-z]{1,6}:[0-9a-z]{1,2}$/.test(t)));
-    // c: 내가 넣은 숙제 [[id, 종류(d 일일 · w 주간 · t 타이머), 이름]] · 없으면 예전 것 그대로
-    const cOk = j.c === undefined || (Array.isArray(j.c) && j.c.length <= 40 && j.c.every(x => Array.isArray(x) && x.length === 3 && typeof x[0] === 'string' && /^u_[a-z0-9]{1,10}$/.test(x[0]) && ['d', 'w', 't'].includes(x[1]) && typeof x[2] === 'string' && x[2].trim().length >= 1 && x[2].length <= 30 && !/[<>]/.test(x[2])));
+    // c: 내가 넣은 숙제 [[id, 종류(d 일일 · w 주간 · t 타이머 · o 1회용), 이름, 아이콘 키?, 마감?]] · 없으면 예전 것 그대로
+    //   아이콘 키: 짧은 영숫자만(12자까지 · 빈 글자 = 안 고름) · 마감: 2020년부터 지난 분(정수)
+    const cOk = j.c === undefined || (Array.isArray(j.c) && j.c.length <= 40 && j.c.every(x => Array.isArray(x) && x.length >= 3 && x.length <= 5 && typeof x[0] === 'string' && /^u_[a-z0-9]{1,10}$/.test(x[0]) && ['d', 'w', 't', 'o'].includes(x[1]) && typeof x[2] === 'string' && x[2].trim().length >= 1 && x[2].length <= 30 && !/[<>]/.test(x[2])
+      && (x[3] === undefined || (typeof x[3] === 'string' && /^[a-z0-9]{0,12}$/.test(x[3]))) && (x[4] === undefined || (Number.isInteger(x[4]) && x[4] > 0 && x[4] < 1e8))));
     // o: 패션체크 「가짐」 체크한 아이템 번호 쉼표 (없으면 예전 것 그대로)
     const oOk = j.o === undefined || (typeof j.o === 'string' && j.o.length <= 3200 && (j.o === '' || (j.o.split(',').length <= 400 && j.o.split(',').every(t => /^[0-9]{1,7}$/.test(t)))));
     if (!pOk || !dOk || !cOk || !oOk) throw new HttpError(400, 'bad_input', '숙제 기록 모양이 이상해요');
-    p.hp = j.p; p.hd = j.d; if (j.c !== undefined) p.hc = j.c.map(x => [x[0], x[1], x[2].trim()]); if (j.o !== undefined) p.ho = j.o; p.ht = Date.now();
+    p.hp = j.p; p.hd = j.d; if (j.c !== undefined) p.hc = j.c.map(x => { const r = [x[0], x[1], x[2].trim()]; if (x[3] || x[4]) r.push(x[3] || ''); if (x[4]) r.push(x[4]); return r; }); if (j.o !== undefined) p.ho = j.o; p.ht = Date.now();
     await env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), u.id).run();
     return { t: p.ht };
   },
