@@ -1834,5 +1834,14 @@
 "cfc": 539,
 "ic": 30067,
 "g": null
+},
+{
+"id": "tea",
+"kind": "ult",
+"name": "절 알렉산더",
+"en": "The Epic of Alexander (Ultimate)",
+"cfc": 694,
+"ic": 30086,
+"g": "The Epic of Alexander (Ultimate)"
 }
 ]
