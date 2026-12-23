@@ -2586,5 +2586,17 @@
   "ph": "절 알렉산더 사진",
   "n": 7,
   "img": "assets/raids/tea.webp"
+ },
+ {
+  "id": "sbiv1",
+  "kind": "ally",
+  "no": "209",
+  "code": "IV1",
+  "name": "왕도 라바나스터",
+  "en": "The Royal City of Rabanastre",
+  "exp": "sb",
+  "ph": "왕도 라바나스터 사진",
+  "n": 6,
+  "img": "assets/raids/sbiv1.webp"
  }
 ]
