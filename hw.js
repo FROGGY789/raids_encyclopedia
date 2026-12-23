@@ -220,14 +220,19 @@
 
   /* ---------- 👗 패션체크 ----------
    *   이번 주 정답: GET FCAPI → { w: { th, at, s: [{ sl, k, e: [쉬운 템], h: [100점 템], n: { 템: 메모 } }] } } (누구나) · PUT { w } (hw.fcedit = w)
-   *   게임 데이터: data/hw/fc-meta.json (테마 th · 키워드 kw · 제작 직업 cj · 상인 np) · fc-items-<부위>.json (c: 교환 재화 · i: [번호, 이름, 아이콘, 장비 레벨, 얻는 곳])
-   *     얻는 곳: ['g', 값, 상인] 상점 · ['c', 직업, 레벨] 제작 · ['x', 재화, 개수, 상인] 교환 · 'm' 장터 가능 · 'u' 거래 불가
+   *   게임 데이터: data/hw/fc-meta.json (테마 th · 키워드 kw · 제작 직업 cj · 상인 np · 임무 ic · 퀘스트 qu · 업적 ac …) · fc-items-<부위>.json (c: 재화 · 상자 · i: [번호, 이름, 아이콘, 장비 레벨, 얻는 곳])
+   *     얻는 곳 모양은 tools/fc-items-build.py 맨 위 (g 상점 · c 제작 · x 교환 · d 임무 · q 퀘스트 · a 업적 · k 상자 … · 'm' 장터 가능 · 'u' 거래 불가)
    *   가짐 체크: S.o (아이템 번호) — 숙제 기록과 같이 저장 */
   const FCAPI = '/api/fashion';
   const SL = { head: ['🎩', '머리'], body: ['👕', '몸통'], hands: ['🧤', '손'], legs: ['👖', '다리'], feet: ['👢', '발'], ears: ['💎', '귀걸이'], neck: ['📿', '목걸이'], wrist: ['🔗', '팔찌'], ring: ['💍', '반지'] };
   const SLK = Object.keys(SL);
-  const KN = { shop: ['🏪', '상점'], craft: ['🔨', '제작'], exch: ['🔁', '교환'], loot: ['⚔️', '루팅'], ev: ['🎉', '이벤트'], mb: ['📈', '장터'], etc: ['❔', '기타'] };
-  const COLS = [['shop', '🏪 상점에서 사기'], ['craft', '🔨 만들기'], ['exch', '🔁 교환'], ['loot', '⚔️ 루팅'], ['mb', '📈 장터·기타']];
+  // 꼬리표: [그림, 글, 색 묶음(k-… · 「얻는 곳별로 보기」 칸)]
+  const KN = { shop: ['🏪', '상점', 'shop'], craft: ['🔨', '제작', 'craft'], exch: ['🔁', '교환', 'exch'], dun: ['🚪', '던전', 'loot'], tri: ['⚔️', '토벌전', 'loot'], raid: ['🐉', '레이드', 'loot'], duty: ['⚔️', '임무', 'loot'],
+    loot: ['⚔️', '루팅', 'loot'], mob: ['👾', '몬스터', 'loot'], fate: ['💥', '돌발', 'loot'], tmap: ['🗺️', '지도', 'loot'], box: ['🎁', '상자', 'loot'], pvp: ['🛡️', 'PvP', 'loot'],
+    quest: ['📜', '퀘스트', 'q'], ach: ['🏅', '업적', 'q'], ret: ['🔔', '집사', 'q'], voy: ['⚓', '탐사', 'q'], desy: ['🧪', '분해', 'craft'],
+    ev: ['🎉', '이벤트', 'ev'], perk: ['🎀', '특전', 'ev'], pay: ['💳', '유료', 'pay'], mb: ['📈', '장터', 'mb'], gone: ['🚫', '단종', 'etc'], etc: ['❔', '확인 중', 'etc'] };
+  const fam = k => (KN[k] || KN.etc)[2];
+  const COLS = [['shop', '🏪 상점에서 사기'], ['craft', '🔨 만들기'], ['exch', '🔁 교환'], ['loot', '⚔️ 임무·루팅'], ['mb', '📈 장터·그 밖']];
   const F = { st: 0, meta: null, mLoad: null, wk: null, wLoad: null, it: {}, list: {}, cu: {}, sLoad: {}, view: 'b', more: {}, cAll: false, ed: null, hist: null, hLoad: null, hAll: false, hOpen: false };
   try { if (localStorage.getItem(KEY + '.fcv') === 'c') F.view = 'c'; } catch (e) {}
   const authOn = () => AU() && window.JamAuth.ready && typeof window.JamAuth.can === 'function';
@@ -283,8 +288,8 @@
   }
   // 정답에 부위 · 키워드만 있고 템이 없으면 지난 기록 템으로 채워 보여 줌 (hx 표시) — 구하기 쉬운 템(상점 → 제작 → 교환 → 장터) 먼저
   //   기록에서 채운 이번 주(auto)는 앞 8개 = 추천, 나머지 = 「더 보기」
-  const EZ = { shop: 0, craft: 1, exch: 2, mb: 3, ev: 4, loot: 4, etc: 5 };
-  function easy(L) { return L.map((id, i) => ({ id, i, r: srcOf(id) })).sort((a, b) => EZ[a.r.k] - EZ[b.r.k] || (a.r.k === 'shop' ? a.r.gil - b.r.gil : 0) || a.i - b.i).map(x => x.id); }
+  const EZ = { shop: 0, craft: 1, exch: 2, mb: 3, loot: 4, q: 4, ev: 5, pay: 5, etc: 6 };
+  function easy(L) { return L.map((id, i) => ({ id, i, r: srcOf(id) })).sort((a, b) => EZ[fam(a.r.k)] - EZ[fam(b.r.k)] || (a.r.k === 'gone') - (b.r.k === 'gone') || (a.r.k === 'shop' ? a.r.gil - b.r.gil : 0) || a.i - b.i).map(x => x.id); }
   function hx(s) {
     if (s.e.length || s.h.length) return s;
     let L = hItems(s.k, s.sl).filter(id => !F.list[s.sl] || F.it[id]);
@@ -307,20 +312,73 @@
   const kwName = id => (F.kwM && F.kwM.get(id)) || `키워드 ${id}`;
   const own = id => S.o.includes(id);
   const wS = () => F.wk.s.map(hx).sort((a, b) => SLK.indexOf(a.sl) - SLK.indexOf(b.sl));
-  function npcT(i) { const n = F.meta && i >= 0 && F.meta.np[i]; return n ? `${n[1]} · ${n[0]} X ${n[2]} Y ${n[3]}` : ''; }
-  // 얻는 법 하나 고르기: 상점 → 제작 → 교환 → (메모 = 루팅 · 이벤트) → 장터 → 기타
+  // 「지역 · NPC X 12.3 Y 4.5 외 2곳」 — 자리를 모르는 NPC 는 이름만 · 시즌 이벤트 때만 나오는 NPC 는 표시
+  function npcT(i, more) {
+    const n = F.meta && i >= 0 && F.meta.np[i]; if (!n) return '';
+    return (n[2] ? `${n[1]} · ${n[0]} X ${n[2]} Y ${n[3]}` : n[1] ? `${n[1]} · ${n[0]}` : n[0]) + (more > 0 ? ` 외 ${more}곳` : '') + (n[4] ? ' (시즌 이벤트 때만)' : '');
+  }
+  // 조사 고르기 (받침 있으면 a · 없으면 b) — 숫자로 끝나면 읽는 소리로 (0 영 · 1 일 · 3 삼 · 6 육 · 7 칠 · 8 팔 = 받침)
+  const josa = (w, a, b) => { const ch = String(w).replace(/[^가-힣0-9A-Za-z]+$/, '').slice(-1), c = ch.charCodeAt(0); return c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? a : b) : '013678'.includes(ch) ? a : b; };
+  const mt = (k, i) => (F.meta && F.meta[k] && F.meta[k][i]) || null;
+  // 임무 이름들: 「이름 · 이름 외 2곳」
+  //   앞부분이 같은 이름(레이드 층)은 한 번만: 「차원의 틈 오메가: 델타편 1 · 2 · 3 · 4」
+  function dutyT(a, tot) {
+    let L = (a || []).map(i => mt('ic', i)).filter(Boolean).map(x => x[0]); if (!L.length) return '';
+    if (L.length > 1) { let n = 0; while (n < L[0].length && L.every(x => x[n] === L[0][n])) n++; n = L[0].lastIndexOf(' ', n - 1) + 1; if (n >= 4 && L.every(x => x.length > n)) L = [L[0]].concat(L.slice(1).map(x => x.slice(n))); }
+    return L.join(' · ') + (tot > L.length ? ` 외 ${tot - L.length}곳` : '');
+  }
+  const cuN = id => (F.cu[id] && F.cu[id][0]) || '교환 재화';
+  const OTH = { vet: ['perk', '이용 기간 보상이에요 (글로벌 서버 기준)'], nov: ['quest', '초보자의 집 훈련을 마치면 받아요'], unrel: ['etc', '게임에 들어왔지만 아직 풀리지 않았어요'], ce: ['perk', '소장판 특전이에요 (글로벌 서버 기준)'],
+    pre: ['perk', '예약 구매 특전이에요 (글로벌 서버 기준)'], raf: ['perk', '친구 초대 보상이에요'], con: ['perk', '공식 대회 · 행사 상품이에요'], cact: ['perk', '점보 선인장 복권 1등 상품이에요'], mtt: ['ev', '모그모그★컬렉션 때 교환해요'],
+    gone: ['gone', '지금은 얻을 수 없어요'], old: ['gone', '옛 버전(1.0) 장비라 지금은 얻을 수 없어요'], none: ['gone', '게임에 풀리지 않은 템이에요'] };
+  const DK = ['dun', 'tri', 'raid', 'duty', 'duty'];
+  // 얻는 법 한 가지 → { k: 꼬리표, t: 글, gil } (모르는 모양이면 null)
+  function way(x) {
+    if (x === '$') return { k: 'pay', t: '유료 상점(글로벌 모그 스테이션) 판매 템이에요' };
+    if (x === 'z') return { k: 'gone', t: '지금은 얻을 수 없어요' };
+    if (!Array.isArray(x)) return null;
+    const q = (k, i) => { const n = mt(k, i); return n ? (Array.isArray(n) ? n : [n]) : null; };
+    switch (x[0]) {
+      case 'g': return { k: 'shop', gil: x[1] || 0, t: [npcT(x[2], x[3]), x[1] ? won(x[1]) + '길' : ''].filter(Boolean).join(' · ') || '길 상점' };
+      case 'c': return { k: 'craft', t: `${(F.meta && F.meta.cj[x[1]]) || '제작'} Lv${x[2]}` };
+      case 'x': {
+        const cost = [[x[1], x[2]]]; for (let i = 5; i + 1 < x.length; i += 2) cost.push([x[i], x[i + 1]]);
+        const free = !x[2], cu = F.cu[x[1]], from = !free && cu && cu[2] ? dutyT(cu[2], 0) : '';
+        return { k: 'exch', t: [free ? '그냥 받아요' : cost.map(([c, n]) => `${cuN(c)} ×${won(n)}`).join(' + '), npcT(x[3], x[4]) || '교환하는 곳 확인 중', from ? `「${cu[0]}」${josa(cu[0], '은', '는')} ${from}에서 나와요` : ''].filter(Boolean).join(' · ') };
+      }
+      case 'd': { const f = mt('ic', (x[1] || [])[0]); return f ? { k: DK[f[1]] || 'duty', t: dutyT(x[1], x[2] || 0) } : null; }
+      case 'q': case 'e': { const n = q('qu', x[1]); return n ? { k: x[0] === 'e' ? 'ev' : 'quest', t: [`${x[0] === 'e' ? '시즌 이벤트 ' : ''}퀘스트 「${n[0]}」 보상`, npcT(x[2])].filter(Boolean).join(' · ') } : null; }
+      case 'a': { const n = q('ac', x[1]); return n ? { k: 'ach', t: `업적 「${n[0]}」 보상` } : null; }
+      case 'b': { const n = q('mo', x[1]); return n ? { k: 'mob', t: [`「${n[0]}」${josa(n[0], '을', '를')} 잡으면 나와요`, n[1], x[2] > 1 ? `외 ${x[2] - 1}종` : ''].filter(Boolean).join(' · ') } : null; }
+      case 'f': { const n = q('fa', x[1]); return n ? { k: 'fate', t: [`돌발 임무 「${n[0]}」`, n[1], x[2] > 1 ? `외 ${x[2] - 1}곳` : ''].filter(Boolean).join(' · ') } : null; }
+      case 'v': { const n = q('ve', x[1]); return n ? { k: 'ret', t: `집사에게 맡기면 가져와요 · ${n[0]}${x[2] > 1 ? ` 외 ${x[2] - 1}종` : ''}` } : null; }
+      case 'y': { const n = q('vo', x[2]); return n ? { k: 'voy', t: `${x[1] === 1 ? '잠수함' : '비공정'} 탐사 · ${n[0]}${x[3] > 1 ? ` 외 ${x[3] - 1}곳` : ''}` } : null; }
+      case 't': return { k: 'tmap', t: `보물지도 「${cuN(x[1])}」${x[2] > 1 ? ` 외 ${x[2] - 1}종` : ''}` };
+      case 'k': { const w = x[2] ? way(x[2]) : null, bx = `「${cuN(x[1])}」${josa(cuN(x[1]), '을', '를')} 열면 나와요`; return w ? { k: w.k, t: `${bx} · ${w.t}` } : { k: 'box', t: bx }; }
+      case 'r': return { k: 'desy', t: `「${cuN(x[1])}」${josa(cuN(x[1]), '을', '를')} 분해하면 나와요` };
+      case 'p': return { k: 'pvp', t: `PvP 시리즈 ${x[1]} · 레벨 ${x[2]} 보상` };
+      case 'o': { const o = OTH[x[1]]; return o ? { k: o[0], t: o[1] } : null; }
+    }
+    return null;
+  }
+  // 얻는 법 고르기: 상점 → 제작 → 교환 → 임무 → 퀘스트 → 업적 → … (자료에 적힌 순서) → 메모(루팅 · 이벤트) → 장터 → 확인 중
+  //   교환하는 곳을 모르는 교환 · 지금은 못 얻는 것은 맨 뒤 · all = 아는 방법 전부 (마우스를 대면 보임)
+  const WO = 'gcxdqakfbtvypre$oz';
   function srcOf(id, note) {
-    const it = F.it[id], L = it ? it[4] : [], g = L.find(x => x[0] === 'g'), c = L.find(x => x[0] === 'c'), x = L.find(x => x[0] === 'x'), m = L.includes('m'), nt = note ? String(note) : '';
-    let k, t = '', gil = 0;
-    if (g) { k = 'shop'; gil = g[1] || 0; t = [npcT(g[2]), gil ? won(gil) + '길' : ''].filter(Boolean).join(' · ') || '길 상점'; }
-    else if (c) { k = 'craft'; t = `${(F.meta && F.meta.cj[c[1]]) || '제작'} Lv${c[2]}`; }
-    else if (x) { const cu = F.cu[x[1]]; k = 'exch'; t = [`${cu ? cu[0] : '교환 재화'} ×${won(x[2])}`, npcT(x[3])].filter(Boolean).join(' · '); }
+    const it = F.it[id], L = it ? it[4] : [], m = L.includes('m'), nt = note ? String(note) : '';
+    const ws = L.filter(x => x !== 'm' && x !== 'u').map(x => ({ x, w: way(x) })).filter(o => o.w)
+      .sort((a, b) => (a.w.k === 'gone') - (b.w.k === 'gone') || (a.x[0] === 'x' && a.x[3] < 0) - (b.x[0] === 'x' && b.x[3] < 0) || WO.indexOf(a.x[0]) - WO.indexOf(b.x[0])).map(o => o.w);
+    let w = ws[0], k, t = '';
+    const strong = w && (w.k === 'shop' || w.k === 'craft' || w.k === 'exch');
+    if (w && (strong || !nt || fam(w.k) === 'loot' || fam(w.k) === 'q')) { k = w.k; t = w.t; }
     else if (nt) k = /이벤트|축제|기간 한정|시즌/.test(nt) ? 'ev' : 'loot';
+    else if (w && !m) { k = w.k; t = w.t; }
     else if (m) { k = 'mb'; t = '장터에서 살 수 있어요'; }
-    else { k = 'etc'; t = '얻는 곳 정보가 없어요'; }
+    else { k = 'etc'; t = '얻는 곳 확인 중이에요'; }
     if (nt) t = t ? `${t} · ${nt}` : nt;
     if (m && k !== 'mb') t += ' · 장터에서도 팔아요';
-    return { k, t, gil };
+    const all = [t].concat(ws.filter(o => o.t !== (w && k === w.k ? w.t : '')).map(o => `${KN[o.k][1]}: ${o.t}`));
+    return { k, t, gil: (k === 'shop' && w && w.gil) || 0, all: all.join('\n') };
   }
   const icoH = it => it && it[2] ? `<img class="ic" src="${ICO(it[2])}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="ic"></span>';
   const itName = id => (F.it[id] && F.it[id][1]) || `아이템 ${id}`;
@@ -338,7 +396,7 @@
   }
   function frow(s, id) {
     const it = F.it[id], r = srcOf(id, s.n[id]), o = own(id), nm = itName(id);
-    return `<div class="fir${o ? ' d' : ''}" data-oid="${id}">${icoH(it)}<b class="fin">${esc(nm)}</b><span class="fpk"><span class="pl k-${r.k}">${KN[r.k][1]}</span></span><span class="fwh" title="${esc(r.t)}">${esc(r.t)}</span>${ckH(id, nm, o)}</div>`;
+    return `<div class="fir${o ? ' d' : ''}" data-oid="${id}">${icoH(it)}<b class="fin">${esc(nm)}</b><span class="fpk"><span class="pl k-${fam(r.k)}">${KN[r.k][1]}</span></span><span class="fwh" title="${esc(r.all)}">${esc(r.t)}</span>${ckH(id, nm, o)}</div>`;
   }
   function fslot(s) {
     const mo = !!F.more[s.sl], noE = !s.e.length;
@@ -358,8 +416,8 @@
     for (const s of wS()) {
       const ids = s.e.concat(F.cAll || !s.e.length ? s.h : []);
       for (const id of ids) {
-        const r = srcOf(id, s.n[id]), o = own(id), nm = itName(id), hi = !s.e.includes(id), col = G[r.k] ? r.k : 'mb';
-        G[col].push(`<div class="fcard${o ? ' d' : ''}" data-oid="${id}">${icoH(F.it[id])}<b class="fin">${esc(nm)}</b><span class="fps"><span class="pl fsp">${SL[s.sl][1]}</span>${hi ? '<span class="pl f100">100점</span>' : ''}${s.hx ? '<span class="pl fhp">지난 기록</span>' : ''}${col === 'mb' ? `<span class="pl k-${r.k}">${KN[r.k][1]}</span>` : ''}</span>${ckH(id, nm, o)}<small class="fwc">${esc(r.t)}</small></div>`);
+        const r = srcOf(id, s.n[id]), o = own(id), nm = itName(id), hi = !s.e.includes(id), col = G[fam(r.k)] ? fam(r.k) : 'mb';
+        G[col].push(`<div class="fcard${o ? ' d' : ''}" data-oid="${id}">${icoH(F.it[id])}<b class="fin">${esc(nm)}</b><span class="fps"><span class="pl fsp">${SL[s.sl][1]}</span>${hi ? '<span class="pl f100">100점</span>' : ''}${s.hx ? '<span class="pl fhp">지난 기록</span>' : ''}${col === 'mb' || col === 'loot' ? `<span class="pl k-${fam(r.k)}">${KN[r.k][1]}</span>` : ''}</span>${ckH(id, nm, o)}<small class="fwc" title="${esc(r.all)}">${esc(r.t)}</small></div>`);
       }
     }
     const hasH = F.wk.s.some(s => s.e.length && s.h.length);
@@ -605,12 +663,14 @@
 .jhw .pkf span{font-weight:700;color:var(--sub);white-space:nowrap}
 /* 👗 패션체크 */
 /* 알약 글씨: 줄 높이 = 높이는 그대로, 잉크를 재 보니 1.5px 내림은 0.75px 아래로 치우쳐(위 6.5 · 아래 5) 0.5px 로 맞춤 — 80·90·100·125% 에서 잼 */
-.jhw.jhw .pl:is(.k-shop,.k-craft,.k-exch,.k-loot,.k-ev,.k-mb,.k-etc,.fwk,.fold,.fsum,.fsp,.f100,.fcn2,.fsel){padding-top:.5px}
+.jhw.jhw .pl:is(.fwk,.fold,.fsum,.fsp,.f100,.fcn2,.fsel){padding-top:.5px}
 /* 지난 기록 알약(.fhp · .fhk): .5px 은 90% 에서 2~3px 위로 치우쳐 1px 로 — 80·90·100·125% 에서 기기 화소 1칸 안 */
 .jhw.jhw .pl:is(.fhp,.fhk){padding-top:1px}
+/* 얻는 법 꼬리표(.k-…): .5px 은 90% 에서 2칸 위로 치우친 것이 3개 → 1px 로 (80·90·100·125% 에서 24개씩 재서 기기 화소 1칸 안 · 12-23) */
+.jhw.jhw .pl:is(.k-shop,.k-craft,.k-exch,.k-loot,.k-q,.k-pay,.k-ev,.k-mb,.k-etc){padding-top:1px}
 .jhw.jhw .pl:is(.dlp,.wkp,.rc,.n){padding-top:.5px} /* 80·90·100·125% 잉크 측정 (12-22) */
 .jhw.jhw .fced{padding-top:.75px}.jhw.jhw .fed .bt,.jhw.jhw .fcopt .bt{padding-top:1px}
-.jhw .k-shop{background:#e0f2fe;color:#0369a1}.jhw .k-craft{background:#fef3c7;color:#b45309}.jhw .k-exch{background:#ede9fe;color:#6d28d9}.jhw .k-loot{background:#fee2e2;color:#b91c1c}.jhw .k-ev{background:#fce7f3;color:#be185d}.jhw .k-mb{background:#dcfce7;color:#15803d}.jhw .k-etc{background:#f0eef6;color:var(--sub)}
+.jhw .k-shop{background:#e0f2fe;color:#0369a1}.jhw .k-craft{background:#fef3c7;color:#b45309}.jhw .k-exch{background:#ede9fe;color:#6d28d9}.jhw .k-loot{background:#fee2e2;color:#b91c1c}.jhw .k-ev{background:#fce7f3;color:#be185d}.jhw .k-q{background:#ccfbf1;color:#0f766e}.jhw .k-pay{background:#ffedd5;color:#c2410c}.jhw .k-mb{background:#dcfce7;color:#15803d}.jhw .k-etc{background:#f0eef6;color:var(--sub)}
 .jhw .fwk{background:#f3e8ff;color:#7e22ce}.jhw .fold{background:#ffedd5;color:#c2410c}.jhw .fsum{background:#f3e8ff;color:#7e22ce}.jhw .fsp{background:#f0eef6;color:#4b4760}.jhw .f100{background:#fef3c7;color:#b45309}.jhw .fcn2{background:#ffffffb8;color:var(--sub)}
 .jhw .fch{display:flex;align-items:center;gap:14px;padding:16px 20px;margin-bottom:12px;background:linear-gradient(120deg,#fff1cfe0,#fde2efe0)}
 .jhw .fce{font-size:38px;line-height:1;flex:none}
@@ -624,14 +684,15 @@
 .jhw .fcb{padding:8px 14px 14px}
 .jhw .fbh,.jhw .fsl{display:grid;grid-template-columns:96px 128px minmax(0,1fr);gap:0 12px;align-items:start}
 .jhw .fbh{font-size:12px;font-weight:700;color:#9a96aa;padding:8px 6px;white-space:nowrap}
-.jhw .fih,.jhw .fir{display:grid;grid-template-columns:36px minmax(0,1fr) 64px minmax(0,1.2fr) 32px;gap:10px;align-items:center}
+.jhw .fih,.jhw .fir{display:grid;grid-template-columns:36px minmax(0,.8fr) 64px minmax(0,1.4fr) 32px;gap:10px;align-items:center}
 .jhw .fih span:last-child{text-align:center}
 .jhw .fsl{padding:6px 6px;border-top:1px solid var(--line)}
 .jhw .fsn,.jhw .fkw{display:flex;align-items:center;min-height:48px;white-space:nowrap;word-break:keep-all}.jhw .fsn{color:#4b4760;font-weight:650}.jhw .fkw{font-weight:800;font-size:15px}
 .jhw .fir{min-height:48px;padding:2px 0}.jhw .fir+.fir{border-top:1px dashed var(--line)}
 .jhw .fir .ic{width:36px;height:36px;border-radius:8px}
 .jhw .fin{font-size:14.5px;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis;transition:color .3s}
-.jhw .fpk{display:flex}.jhw .fwh{color:#4b4760;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 어디서: 두 줄까지 보이고 넘치면 줄임표 (마우스를 대면 아는 방법 전부) */
+.jhw .fpk{display:flex}.jhw .fwh{color:#4b4760;font-size:13px;line-height:18px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
 .jhw .fir .ck,.jhw .fcard .ck{justify-self:center}
 .jhw .d .fin{color:#9a96aa}.jhw .fir.d .ic,.jhw .fcard.d .ic{opacity:.6}
 .jhw .fmo{all:unset;display:inline-flex;align-items:center;box-sizing:border-box;height:30px;line-height:30px;padding:.75px 10px 0;margin:2px 0 4px 36px;border-radius:9px;font-size:12.5px;font-weight:800;color:var(--pri);cursor:pointer;white-space:nowrap}.jhw .fmo:hover{background:#fff4e0}
@@ -693,7 +754,7 @@
 .jhw .fcb{padding:6px 10px 10px}.jhw .fbh{display:none}
 .jhw .fsl{grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:8px 2px}.jhw .fsn,.jhw .fkw{min-height:28px}.jhw .fis{grid-column:1/-1}
 .jhw .fir{grid-template-columns:36px auto minmax(0,1fr) 32px;grid-template-areas:"ic nm nm nm" "ic pk wh ck";gap:2px 8px;padding:6px 0}.jhw .fir .fin{font-size:14px}
-.jhw .fir .ic{grid-area:ic}.jhw .fir .fin{grid-area:nm}.jhw .fir .fpk{grid-area:pk}.jhw .fir .fwh{grid-area:wh;font-size:12.5px;line-height:17px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;padding-top:2px}.jhw .fir .fpk{align-self:start}.jhw .fir .ck{grid-area:ck}
+.jhw .fir .ic{grid-area:ic}.jhw .fir .fin{grid-area:nm}.jhw .fir .fpk{grid-area:pk}.jhw .fir .fwh{grid-area:wh;display:block;-webkit-line-clamp:unset;font-size:12.5px;line-height:17px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;padding-top:2px}.jhw .fir .fpk{align-self:start}.jhw .fir .ck{grid-area:ck}
 .jhw .fmo{margin-left:44px}.jhw .ftr{margin-left:44px}
 .jhw .fcc{grid-template-columns:1fr}
 .jhw .fdd input{width:100%}.jhw .fer .fdd{flex:1 1 200px}
@@ -715,7 +776,7 @@
 .jhw .pkf{background:#1f1d28f0}
 .jhw .af input,.jhw .ak button{background:#1f1d28;border-color:#3a3650;color:var(--ink)}.jhw .cc.add{border-color:color-mix(in srgb,var(--c) 40%,#1f1d28)}
 .jhw .ask{background:#2e2614;border-color:#5a4a1e}.jhw .hb,.jhw .ask input{background:#1f1d28;border-color:#5a4a1e;color:var(--ink)}.jhw .hb.ok{background:#eceaf3;color:#15141b}
-.jhw .k-shop{background:#0c3a52;color:#7dd3fc}.jhw .k-craft{background:#3a2e12;color:#fcd34d}.jhw .k-exch{background:#2e2452;color:#c4b5fd}.jhw .k-loot{background:#45191b;color:#fca5a5}.jhw .k-ev{background:#4a1a35;color:#f9a8d4}.jhw .k-mb{background:#173a28;color:#86efac}.jhw .k-etc{background:#2a2734}
+.jhw .k-shop{background:#0c3a52;color:#7dd3fc}.jhw .k-craft{background:#3a2e12;color:#fcd34d}.jhw .k-exch{background:#2e2452;color:#c4b5fd}.jhw .k-loot{background:#45191b;color:#fca5a5}.jhw .k-ev{background:#4a1a35;color:#f9a8d4}.jhw .k-q{background:#12393a;color:#5eead4}.jhw .k-pay{background:#43230f;color:#fdba74}.jhw .k-mb{background:#173a28;color:#86efac}.jhw .k-etc{background:#2a2734}
 .jhw .fwk,.jhw .fsum{background:#3b2056;color:#e9d5ff}.jhw .fold{background:#43260f;color:#fdba74}.jhw .fsp{background:#2a2734;color:#c9c5d8}.jhw .f100{background:#3a2e12;color:#fcd34d}.jhw .fcn2{background:#00000033}
 .jhw .fch{background:linear-gradient(120deg,#3a2c12e0,#3d1a2ee0)}.jhw .fcn small,.jhw .fcd span{color:#d6c7a8}.jhw .fcd b{color:#f9a8d4}
 .jhw .fsn,.jhw .fwh{color:#c9c5d8}.jhw .fmo:hover{background:#2e2614}.jhw .d .fin{color:#77738a}
