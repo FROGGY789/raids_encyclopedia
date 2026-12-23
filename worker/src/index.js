@@ -119,11 +119,11 @@ export const PERMS = [
   { k: 'hw.fcedit', p: 'hw', t: '이번 주 패션체크 정답 넣기', d: ['h', 'h', 'h'] },
   // 연말 앨범 (2026-12 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 내용은 settings 'alb:…' 에 (DB 바꿀 것 없음)
   { k: 'album', g: 1, t: '연말 앨범' }, // 기본은 전부 숨김 — 주인이 공개할 때 권한 표에서 풂
-  { k: 'album.view', p: 'album', t: '앨범 보기 (숫자 · 연표 · 포토북)', d: ['h', 'h', 'h'] },
+  { k: 'album.view', p: 'album', t: '앨범 보기 (숫자 · 올해 돌아보기)', d: ['h', 'h', 'h'] },
   { k: 'album.sv', p: 'album', t: '앙케이트 결과 보기', d: ['h', 'h', 'h'] },
   { k: 'album.rp', p: 'album', t: '롤링페이퍼 보기', d: ['h', 'h', 'h'] },
   { k: 'album.ev', p: 'album', t: '연표에 행사 적기 · 사진 붙이기', d: ['h', 'h', 'h'] },
-  { k: 'album.edit', p: 'album', t: '숫자 · 앙케이트 · 포토북 · 롤링페이퍼 넣기', d: ['h', 'h', 'h'] },
+  { k: 'album.edit', p: 'album', t: '숫자 · 앙케이트 · 롤링페이퍼 넣기', d: ['h', 'h', 'h'] },
 
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
