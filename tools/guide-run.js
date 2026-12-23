@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
   for (const [pid, ci, h] of list) {
     errs = [];
     await p.evaluate(([key, pid, ci]) => { document.querySelectorAll('.a3d-x,.a3d-close').forEach(x => x.click()); const set = window.JamNotes.bySet(key); const ph = set.PH.find(x => x.id === pid); window.JamNoteLink.open3d({ set, ph, ci: +ci, card: ph.cards[+ci], title: 't' }); }, [key, pid, ci]);
-    await p.waitForTimeout(1800);
+    await p.waitForTimeout(1500); await p.waitForFunction(() => [...document.querySelectorAll('.a3d-bar .a3d-grp:first-child button')].some(x => /^\d/.test(x.textContent.trim())), null, { timeout: 45000 }).catch(() => {}); await p.waitForTimeout(300); // 기계가 바쁘면 첫 화면이 늦게 떠서 단추가 나올 때까지 기다림
     const n = await p.evaluate(() => [...document.querySelectorAll('.a3d-bar .a3d-grp:first-child button')].filter(x => /^\d/.test(x.textContent.trim())).length);
     for (let i = 0; i < n; i++) { await p.evaluate(i => { const bs = [...document.querySelectorAll('.a3d-bar .a3d-grp:first-child button')].filter(x => /^\d/.test(x.textContent.trim())); if (bs[i]) bs[i].click(); }, i); await p.waitForTimeout(450); }
     const u = [...new Set(errs)];
