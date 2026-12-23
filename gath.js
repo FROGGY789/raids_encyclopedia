@@ -37,7 +37,7 @@
     if (F.tab !== 'ocean') { setTab('ocean'); return; }
     if (GO && GO.setSub) GO.setSub(k);
   }
-  const TABS = [['now', '시간제'], ['all', '전체 목록'], ['log', '도감'], ['fav', '즐겨찾기'], ['crystal', '크리스탈 루트'], ['dmc', '암흑물질'], ['ocean', '먼바다 낚시'], ['tmap', '보물지도'], ['wx', '날씨']];
+  const TABS = [['now', '시간제'], ['all', '전체 목록'], ['log', '도감'], ['fav', '즐겨찾기'], ['crystal', '크리스탈 루트'], ['dmc', '암흑물질'], ['ocean', '먼바다 낚시'], ['intu', '직감 낚시'], ['tmap', '보물지도'], ['wx', '날씨']];
   const FID = 1000000;
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
@@ -408,7 +408,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   }
 
   /* ---------- 거르기 ---------- */
-  const noFlt = () => F.tab === 'fav' || F.tab === 'alarm' || F.tab === 'log' || F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'tmap' || F.tab === 'wx';
+  const noFlt = () => F.tab === 'fav' || F.tab === 'alarm' || F.tab === 'log' || F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'intu' || F.tab === 'tmap' || F.tab === 'wx';
   // 계정 모드: 숨긴 탭이면 볼 수 있는 첫 탭으로 (auth.js · 장터 market.js 와 같은 방식)
   const fixT = t => window.JamAuth && window.JamAuth.active && window.JamAuth.fixTab ? window.JamAuth.fixTab('gath', t) : t;
   // 채집터 + (받아 둔 경우) 시간 · 날씨 제한 물고기
@@ -696,7 +696,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const fxE = () => `<div class="chs" role="group" aria-label="확장팩 · 여러 개 고를 수 있어요">${[[-1, '전체']].concat(EXP.map((t, i) => [i, t])).map(([v, t]) => { const on = v < 0 ? !F.exp.length : F.exp.includes(v); return `<button type="button" class="ch${on ? ' on' : ''}" data-f="exp" data-v="${v}" aria-pressed="${on}">${t}</button>`; }).join('')}</div>`;
     host.innerHTML = `<div class="jgt"><div class="top"><div><h1>채집 도우미</h1><p class="lead">시간제 채집물이 언제 어디서 뜨는지 · 광부 · 원예가 · 어부</p></div>
       <div class="card clk"><div class="et" data-et>--:--</div><small>에오르제아 시간<br>현실 <b data-rt>--:--</b> · 1시간 = 현실 2분 55초</small></div></div>
-      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">📖</span>' : k === 'crystal' ? '<span class="te" aria-hidden="true">💎</span>' : k === 'dmc' ? '<span class="te" aria-hidden="true">🌑</span>' : k === 'ocean' ? '<span class="te" aria-hidden="true">🚢</span>' : k === 'tmap' ? '<span class="te" aria-hidden="true">🗺️</span>' : k === 'wx' ? '<span class="te" aria-hidden="true">🌦️</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}${osubHtml()}</nav>
+      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">📖</span>' : k === 'crystal' ? '<span class="te" aria-hidden="true">💎</span>' : k === 'dmc' ? '<span class="te" aria-hidden="true">🌑</span>' : k === 'ocean' ? '<span class="te" aria-hidden="true">🚢</span>' : k === 'intu' ? '<span class="te" aria-hidden="true">⚡</span>' : k === 'tmap' ? '<span class="te" aria-hidden="true">🗺️</span>' : k === 'wx' ? '<span class="te" aria-hidden="true">🌦️</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}${osubHtml()}</nav>
       <div class="card flt"${noFlt() ? ' hidden' : ''}>
         <div class="fg"><span>직업</span>${fx('job', [['min', '광부'], ['btn', '원예가'], ['fsh', '어부'], ['all', '전체']])}</div>
         <div class="fg"><span>확장팩</span>${fxE()}</div>
@@ -743,6 +743,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (F.tab === 'crystal') { drawCry(anim); sig = ''; upd(now); return; }
     if (F.tab === 'dmc') { drawDmc(anim); sig = ''; upd(now); return; }
     if (F.tab === 'ocean') { drawOce(anim); sig = ''; upd(now); return; }
+    if (F.tab === 'intu') { drawIntu(anim); sig = ''; upd(now); return; }
     if (F.tab === 'tmap') { drawTm(anim); sig = ''; return; }
     if (F.tab === 'wx') { drawWx(anim); sig = ''; upd(now); return; }
     if (F.tab === 'alarm') { body.innerHTML = GA ? GA.tabHtml() : gaErr ? '<div class="card emp"><b>알람 코드를 못 불러왔어요</b>새로고침 해 주세요</div>' : '<div class="card emp">알람 불러오는 중…</div>'; if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); } sig = ''; upd(now); return; }
@@ -871,7 +872,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const e = root.querySelector('[data-et]'); if (e) e.textContent = etStr(now);
     const r = root.querySelector('[data-rt]'); if (r) r.textContent = hm(now);
     root.style.setProperty('--now', ((now / EM) % 1440 / 14.4).toFixed(2) + '%');
-    if (F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'tmap' || F.tab === 'wx') { updDlg(now); return; } // 크리스탈 루트 · 암흑물질 · 먼바다 낚시는 자기 시계로 고침
+    if (F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'intu' || F.tab === 'tmap' || F.tab === 'wx') { updDlg(now); return; } // 크리스탈 루트 · 암흑물질 · 먼바다 낚시는 자기 시계로 고침
     if (!D && F.tab !== 'log') return;
     let s = '';
     body.querySelectorAll('[data-id]').forEach(el => {
@@ -901,6 +902,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (F.tab === 'dmc' && GD) GD.unmount();
     if (F.tab === 'ocean' && GO) GO.unmount();
     if (F.tab === 'wx' && GW) GW.unmount();
+    if (F.tab === 'intu' && GI) GI.unmount();
     F.tab = k; saveF();
     root.querySelectorAll('.seg [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     const ow = root.querySelector('.seg .osub'); if (ow) { const was = !ow.hidden; ow.hidden = k !== 'ocean'; if (!ow.hidden && !was && !RM) { ow.classList.remove('in'); void ow.offsetWidth; ow.classList.add('in'); } }
@@ -939,8 +941,8 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const ok = () => { im.classList.add('ok'); mp.classList.remove('ld'); if (msg) msg.remove(); };
     if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { mp.classList.remove('ld'); if (msg) msg.textContent = '지도를 못 불러왔어요'; }; }
   }
-  function openDlg(id, from) {
-    const n = byId(id); if (!n) return;
+  function openDlg(id, from, sp) {
+    let n = byId(id); if (!n) return; if (sp != null && n.fish && GF) n = GF.atSpot(n, sp) || n; // sp = 이 낚시터 기준으로 열기 (직감 낚시)
     if (n.log && n.tn) return openDlg(n.tn, from); // 시간제 도감 품목 = 그 채집터 상세
     dlgN = n; dlgFrom = from || document.activeElement;
     const z = ZO(n.z), dl = root.querySelector('.dlg'), now = Date.now(), m = n._m, fsh = !!n.fish;
@@ -1068,6 +1070,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       const sb = t.closest('[data-sel],[data-selall]'); if (sb) { e.stopPropagation(); selClick(sb, e.shiftKey); return; }
       const gb = t.closest('[data-gabell]'); if (gb) { e.stopPropagation(); if (gb.hasAttribute('data-gaall')) bellAll(gb.dataset.gaall); else setBell(gb.dataset.gabell); return; }
       if (t.closest('[data-gaocean]')) { setTab('ocean'); return; } // 내 알람: 먼바다 낚시 출항 알람
+      const gi = t.closest('[data-gaintu]'); if (gi) { closeDlg(); show({ tab: 'intu', fish: +gi.dataset.gaintu }); return; } // 직감 낚시: 낚시 상세 단추 · 내 알람
       const go = t.closest('[data-gaopen]'); if (go) { if (D) openDlg(go.dataset.gaopen, go); return; }
       if (t.closest('[data-ga]')) return; // 알람 설정 조각은 gath-alarm.js 가 처리
       const ldn = t.closest('[data-ldn]'); if (ldn) { e.stopPropagation(); if (GL) { const id = +ldn.dataset.ldn, on = !GL.isDone(id); GL.setDone(id, on); toast(on ? '채집함으로 표시했어요' : '채집함 표시를 지웠어요'); } return; }
@@ -1084,6 +1087,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       const fo = t.closest('[data-fopen]'); if (fo) { if (GF && GF.ready()) openDlg(GF.FID + +fo.dataset.fopen, fo); return; }
       if (t.closest('[data-gcretry]')) { gcErr = null; draw(); return; }
       if (t.closest('[data-goretry]')) { goErr = null; draw(); return; }
+      if (t.closest('[data-giretry]')) { giErr = null; if (!GA) gaErr = null; draw(); return; }
       if (t.closest('[data-gdretry]')) { gdErr = null; draw(); return; }
       if (t.closest('[data-gwretry]')) { gwErr = null; draw(); return; }
       if (t.closest('[data-tmretry]')) { tmErr = null; draw(); return; }
@@ -1215,6 +1219,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (GD && GD.syncAlarm) GD.syncAlarm(); // 암흑물질 버튼은 gath-dmc.js 가 맞춤
     if (GO && GO.syncAlarm) GO.syncAlarm(); // 먼바다 낚시 출항 알람 버튼은 gath-ocean.js 가 맞춤
     if (GW) GW.syncAlarm(); // 날씨 알람 버튼은 gath-wx.js 가 맞춤
+    if (GI) GI.syncAlarm(); // 직감 낚시 도착 알람 단추는 gath-intu.js 가 맞춤
     selBar();
     root.querySelectorAll('[data-gabell]').forEach(b => {
       if (b.closest('.jgc,.jgd,.jgo,.sbar')) return;
@@ -1230,6 +1235,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   // 다른 화면(말풍선 「지도 보기」 · 장터)에서 열어 달라고 한 것
   function show(o) {
     if (!o || !root) return;
+    if (o.fish) { giSel = +o.fish; if (GI && F.tab === 'intu') GI.pick(giSel); }
     if (o.tab) setTab(o.tab);
     if (o.id) { if (canOpen(o.id)) openDlg(o.id); else pendId = o.id; }
   }
@@ -1248,7 +1254,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (bulkCk || !root || !root.isConnected || !GF) return;
     root.querySelectorAll('.dlg [data-fck]').forEach(b => { const on = !!GF.isCaught(b.dataset.fck); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const sp = b.querySelector('span'); if (sp) sp.textContent = on ? '잡았어요' : '잡았으면 체크'; });
     if (ckInPlace()) return;
-    if (F.tab !== 'alarm' && F.tab !== 'ocean') { const y = host.scrollTop; draw(false); host.scrollTop = y; } // 먼바다는 도감 띠만 제자리에서 고침 (gath-ocean.js syncDex)
+    if (F.tab !== 'alarm' && F.tab !== 'ocean' && F.tab !== 'intu') { const y = host.scrollTop; draw(false); host.scrollTop = y; } // 먼바다는 도감 띠만 제자리에서 고침 (gath-ocean.js syncDex)
   });
   // 낚시 도감(줄이 수천 개)은 다시 그리지 않고 바뀐 줄만 고침 · 지금 보기에 안 맞는 줄은 뺌 · 진행 막대만 새로
   function ckInPlace() {
@@ -1382,6 +1388,27 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (!anim && goK === k && el && el.classList.contains('jgo')) return;
     goK = k;
     GO.mount(body, { ICO, ga: () => GA, toast });
+    if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
+  }
+
+  /* ---------- ⚡ 직감 낚시 (gath-intu.js · intuplan.json) ---------- */
+  let GI = window.JamGathIntu || null, giErr = null, giP = null, giSel = 0; // giSel: 처음 고를 물고기 (알람 · 낚시 상세에서 왔을 때)
+  function loadGI() {
+    if (GI = window.JamGathIntu || GI) return Promise.resolve(GI);
+    return giP || (giP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath-intu.js?v=' + VER; s.onload = () => window.JamGathIntu ? ok(window.JamGathIntu) : no(new Error('직감 낚시 코드를 못 받았어요')); s.onerror = () => no(new Error('직감 낚시 코드를 못 받았어요')); document.head.appendChild(s); })
+      .then(g => { GI = g; giErr = null; return g; }, e => { giErr = e; giP = null; throw e; }));
+  }
+  function drawIntu(anim) {
+    if (window.JamAuth && window.JamAuth.active && window.JamAuth.can('gath.intu') === 'h') { body.innerHTML = '<div class="card emp"><b>직감 낚시를 볼 권한이 없어요</b></div>'; return; }
+    if (!GI || !GA) {
+      const er = giErr || (!GA && gaErr);
+      body.innerHTML = er ? `<div class="card emp"><b>직감 낚시를 못 불러왔어요</b>${esc(er.message)}<br><button type="button" class="more" data-giretry>다시 시도</button></div>` : '<div class="card emp">직감 낚시 불러오는 중…</div>';
+      if (!er) Promise.all([loadGI(), loadGA()]).then(() => { if (F.tab === 'intu') draw(true); }, () => { if (F.tab === 'intu') draw(false); });
+      return;
+    }
+    const el = body.firstElementChild;
+    if (!anim && el && el.classList.contains('jgi')) { if (giSel) { GI.pick(giSel); giSel = 0; } return; }
+    GI.mount(body, { toast, sel: giSel, openFish: (id, from, sp) => loadGF().then(() => openDlg(FID + id, from, sp), () => toast('낚시 데이터를 못 불러왔어요')) }); giSel = 0;
     if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
   }
 

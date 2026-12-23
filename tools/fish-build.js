@@ -271,6 +271,7 @@ const TUG = { Light: 1, Medium: 2, Heavy: 3 };
 const HS = { 'Powerful Hookset': 1, 'Precision Hookset': 2 };
 const baitIds = new Set(), spotKeys = new Map();
 const fish = [];
+const NOWX = new Set([8763, 24992]); // 쿠노 · 스테타칸투스: 원본은 먼저 잡을 물고기의 날씨가 목표에도 붙어 있음 (공개 자료 세 곳이 같음 · 2026-12-23)
 let curFish = 0;
 for (const [id, sl] of [...fishSpots].sort((a, b) => a[0] - b[0])) {
   curFish = id;
@@ -314,6 +315,7 @@ for (const [id, sl] of [...fishSpots].sort((a, b) => a[0] - b[0])) {
     if (f.s.length > 1 && tr.location && String(tr.location).toLowerCase() !== String(sp.en).toLowerCase()) continue;
     supplement(o, tr, sp.z, f);
   }
+  if (NOWX.has(+id)) for (const o of f.s) delete o.w; // 날씨는 먼저 잡을 물고기 조건 (목표는 날씨를 안 봄)
   fish.push(f);
 }
 

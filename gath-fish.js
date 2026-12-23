@@ -146,39 +146,49 @@
   const etTxt = sec => { const em = sec * 60 / 175, r = Math.round(em), h = Math.floor(r / 60), mm = r % 60; return (Math.abs(em - r) > 0.05 ? '약 ' : '') + (h ? h + '시간' : '') + (mm ? (h ? ' ' : '') + mm + '분' : ''); };
   const ijOf = f => IJ && IJ.f && IJ.f[f.id] || null;
   const subset = (a, b) => !!(a && a.length && b && b.length && a.every(x => b.includes(x)));
+  // 도착 계산은 「직감 낚시」 탭과 같은 것(gath-intu.js)을 씀 — 직감 물고기 상세를 처음 열 때만 받음
+  let igP = null, igBad = false;
+  function loadIG() {
+    return igP || (igP = Promise.all([window.JamGathIntu || new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath-intu.js?v=' + VER; s.onload = ok; s.onerror = () => no(new Error('직감 낚시 코드를 못 받았어요')); document.head.appendChild(s); }), GA() || (window.JamHub && window.JamHub.gathAlarm ? window.JamHub.gathAlarm() : null)])
+      .then(() => window.JamGathIntu.load()).then(() => { igBad = false; }, () => { igBad = true; igP = null; }));
+  }
+  const fillIG = () => document.querySelectorAll('[data-fij]').forEach(el => { const [id, sp] = el.dataset.fij.split(':'), e = BY.get(+id); if (e) el.outerHTML = intuHtml(atSpot(e, sp)); });
   function intuHtml(e) {
     const f = e.f, ij = ijOf(f); if (!ij) return '';
+    const IG = window.JamGathIntu, rd = !!(IG && IG.ready() && IG.has(f.id));
+    if (!rd && !igBad) { loadIG().then(fillIG); return `<section class="fz-ij" data-fij="${e.id}:${e.sp_id}" aria-label="직감 요령"><h3>⚡ 직감 요령</h3><div class="fz-ihs">도착 시각을 계산하는 중…</div></section>`; }
     const ev = +e.sp_id === +ij.s ? e : atSpot(e, ij.s), s = ev.s, now = Date.now();
-    const fn = f.ko || f.en, T = n => `<span class="fz-ip t${n}" data-jtip="${TUG[n][1]}">${TUG[n][0]}</span>`;
+    const fn = f.ko || f.en, TG = n => `<span class="fz-ip t${n}" data-jtip="${TUG[n][1]}">${TUG[n][0]}</span>`;
     const P = ij.pr.slice().sort((x, y) => (ij.pr.some(q => q !== y && (q.b || []).includes(y.id)) ? 1 : 0) - (ij.pr.some(q => q !== x && (q.b || []).includes(x.id)) ? 1 : 0)), est = ij.est, cond = P.filter(p => p.t || p.w || p.pw);
-    // 먼저 잡을 물고기도 목표와 같은 날씨에만 물면 창이 열린 뒤에야 채울 수 있음
-    const inWin = P.some(p => subset(p.w, s.w));
-    const wl = ev.lim ? wins(ev, now, 2) : [], nw = wl.find(([a, b]) => b > now) || null, open = nw && nw[0] <= now;
-    const winMin = nw ? Math.round((nw[1] - nw[0]) / 60e3) : null;
+    const o = rd ? IG.opp(f.id, now) : null, T = t => IG.dhm(t, now), lim = !!(o && !o.any), mk = id => lim && o.marks.find(m => m.id === id) || null;
+    // 먼저 잡을 물고기가 모두 창이 열린 뒤에야 물면 미리 채울 수 없음
+    const inWin = lim && P.every(p => { const m = mk(p.id); return m && m.a >= o.S; }), winMin = lim ? Math.round((o.E - o.S) / 60e3) : null;
     // 한 줄 요약
-    let small, big, pill = '';
-    if (!est) { small = '도착 어림'; big = '<b>어림을 낼 기록이 모자라요</b>'; }
-    else if (!ev.lim) { small = '창이 따로 없어요 · 언제든 채우면 돼요'; big = `<b>직감까지 입질만 약 <em>${est.lead}분</em></b>`; }
-    else if (inWin) { small = `먼저 잡을 물고기도 ${s.pw && s.pw.length ? '창과 같은 날씨' : '같은 날씨'}에만 물어요`; big = `<b><em>창이 열리면</em> 바로 시작</b>`; }
-    else { small = '창 열리기 최소'; big = `<b><em>${est.lead}분 전</em> 도착</b>`; }
-    if (nw && est && ev.lim) {
-      if (open) pill = `<span class="fz-iq g">지금 열려 있어요 · ${hm(nw[1])}까지</span>`;
-      else if (inWin) pill = `<span class="fz-iq">다음 창 ${hm(nw[0])}</span>`;
-      else { const by = nw[0] - est.lead * 60e3; pill = `<span class="fz-iq">${by > now ? hm(by) + '까지' : '지금 바로'}</span>`; small += ` · 다음 창 ${hm(nw[0])}`; }
+    let small, big, pill = '', subl = '';
+    if (!o) { small = '도착 시각'; big = `<b>${rd ? '90일 안에 창이 없어요' : '도착 계산을 못 불러왔어요'}</b>`; }
+    else if (o.any) { small = '창이 따로 없어요 · 언제든 채우면 돼요'; big = est ? `<b>직감까지 입질만 약 <em>${est.lead}분</em></b>` : '<b>채우는 시간은 확인 안 됨</b>'; }
+    else {
+      const st = IG.stOf(o, now);
+      small = `다음 창 ${T(o.S)} ~ ${hm(o.E)} · 약 ${winMin}분`;
+      big = `<b>늦어도 <em>${T(o.arrive)}</em>까지 도착</b>`;
+      if (st === 'open') pill = `<span class="fz-iq g">지금 열려 있어요 · ${hm(o.E)}까지</span>`;
+      else if (st === 'go') pill = '<span class="fz-iq">지금 출발</span>';
+      else if (o.safe && o.safe > now) pill = `<span class="fz-iq">넉넉히 ${T(o.safe)}</span>`;
+      subl = [o.tight ? '먼저 잡을 물고기를 채우기에 빠듯해요.' : o.unk ? '채우는 시간 기록이 모자라요. 더 일찍 가면 좋아요.' : '', '이동 시간은 들어 있지 않아요.'].filter(Boolean).join(' ');
+      subl = `<div class="fz-ihs">${subl}</div>`;
     }
-    const subl = est && ev.lim && inWin ? `<div class="fz-ihs">직감까지 입질만 약 ${est.lead}분${winMin ? ` · 다음 창은 약 ${winMin}분 열려요` : ''}</div>` : '';
     // 단계: 먼저 잡을 물고기
     const bChip = (id, i) => `<span class="fz-b">${img(itIc(id), 's')}<span>${esc(itKo(id))}</span></span>`;
     const steps = P.map((p, i) => {
       const ch = p.b || [];
       const row = [ch.length ? ch.map(bChip).join('<span class="fz-ar">→</span>') + (ch.length > 1 ? '<span class="fz-ip n">생미끼</span>' : '') : '<span class="fz-na">미끼 정보 없음</span>'];
       if (p.how === 'r') row.push('<span class="fz-ip n" data-jtip="낚시꾼들이 남긴 기록에서 이 물고기가 가장 잘 낚인 미끼예요">기록 기준</span>');
-      if (p.tg) row.push(T(p.tg));
+      if (p.tg) row.push(TG(p.tg));
       if (p.hs) row.push(`<span class="fz-ip v">${HS[p.hs]}</span>`);
       if (p.bt) row.push(`<span class="fz-ibt">${p.bt[0]}~${p.bt[1]}초</span>`);
       if (p.lu) row.push(`<span class="fz-ip y">${LURE[p.lu]}</span>`);
       if (p.coll) row.push('<span class="fz-ip g">소장품</span>');
-      const cd = p.t || p.w || p.pw ? `<div class="fz-icd">${esc(condShort(p))}에만 낚여요</div>` : '';
+      const cd = p.t || p.w || p.pw ? `<div class="fz-icd">${esc(condShort(p))}에만 낚여요${mk(p.id) ? ` · <b>${T(mk(p.id).a)} ~ ${hm(mk(p.id).b)}</b>` : ''}</div>` : '';
       return `<li><span class="fz-ino">${i + 1}</span><div><div class="fz-itt">${img(itIc(p.id), 's')}<b>${esc(itKo(p.id))}</b><em>${p.n}마리</em></div><div class="fz-irw">${row.join('')}</div>${cd}</div></li>`;
     });
     const tch = ij.bait ? [ij.bait] : bestChain(s) || [];
@@ -194,7 +204,9 @@
     if (ij.tool) how.push(`${esc(jo(itKo(ij.tool), '이', '가'))} 있어야 낚을 수 있어요.`);
     (ij.tips || []).forEach(([k, t]) => (k === 'keep' ? keep : k === 'warn' ? warn : how).push(esc(t)));
     const tot = P.reduce((t, p) => t + p.n, 0);
-    if (ev.lim && !inWin) keep.push(tot > 1 ? `잡은 마릿수는 같은 낚시터에 있으면 그대로 남아요. 직감은 ${durTxt(ij.d)}뿐이니 마지막 1마리는 창이 열린 뒤에 낚으세요 — 창이 열리기 전에 마지막 물고기가 물면 낚아채지 않고 흘려보내면 돼요.` : `1마리만 낚으면 바로 직감이 켜져요. 직감은 ${durTxt(ij.d)}뿐이니 창이 열린 뒤에 낚으세요.`);
+    const tm = lim && o.trig ? mk(o.trig) : null, tn = o && o.trig ? itKo(o.trig) : '', dt = durTxt(ij.d);
+    if (tm && !o.hold && tm.b <= o.S) keep.push(`${esc(jo(tn, '은', '는'))} 창이 열리기 직전까지만 물어요. 직감 ${dt}이 창까지 이어지게, 마지막 1마리는 그 시간 끝쪽에 낚으세요.`);
+    else if (lim && !inWin && !o.hold && !(tm && P.find(p => p.id === o.trig).coll)) keep.push(tot > 1 ? `잡은 마릿수는 같은 낚시터에 있으면 그대로 남아요. 직감은 ${dt}뿐이니 마지막 1마리는 창이 열린 뒤에 낚으세요 — 창이 열리기 전에 마지막 물고기가 물면 낚아채지 않고 흘려보내면 돼요.` : `1마리만 낚으면 바로 직감이 켜져요. 직감은 ${dt}뿐이니 창이 열린 뒤에 낚으세요.`);
     const co = P.filter(p => p.coll && !(ij.tips || []).some(([k]) => k === 'keep'));
     if (co.length) keep.push(`${co.slice(0, -1).map(p => esc(itKo(p.id)) + ' · ').join('')}${esc(jo(itKo(co[co.length - 1].id), '은', '는'))} 소장품이에요. 「소장품 채집」을 켜고 낚은 뒤 소장품 창을 닫지 않고 두면, 창을 닫을 때 직감 진행이 올라가요.`);
     keep.push('직감 중에 먼저 잡을 물고기를 또 낚으면 직감 시간이 처음으로 돌아갈 때가 있어요 (어부 레벨 50 특성 · 확률).');
@@ -202,14 +214,14 @@
     warn.push('다른 낚시터에 던지거나, 지역을 떠나거나, 임무에 들어가거나, 에테라이트에서 인스턴스를 직접 바꾸면 쌓은 마릿수가 사라져요. 잠깐 그만두기 · 로그아웃 · 직업 바꾸기는 괜찮아요.');
     warn.push('직감이 켜져 있는 동안에는 다음 직감을 쌓을 수 없어요.');
     if (cond.length) warn.push(`${cond.slice(0, -1).map(p => esc(itKo(p.id)) + ' · ').join('')}${esc(jo(itKo(cond[cond.length - 1].id), '은', '는'))} 정해진 시간·날씨에만 낚여요(위 단계에 적어 둠). 그때 미리 잡아 두면 마릿수는 남아요.`);
-    if (inWin && est && winMin && est.w80 / 60 > winMin * 0.6) warn.push(`다음 창은 약 ${winMin}분이라 조건을 다 채우기 빠듯할 수 있어요.`);
+    if (inWin && !o.tight && est && est.w80 / 60 > winMin * 0.6) warn.push(`다음 창은 약 ${winMin}분이라 조건을 다 채우기 빠듯할 수 있어요.`);
     if (est && est.lead >= 30) warn.push('한 낚시터에서 50분 넘게 낚으면 물고기가 경계해서 자리를 옮겨야 해요. 그만두고 몇 걸음 떨어졌다가 다시 던지면 풀리고, 직감은 남지만 「교환 방생」 효과는 사라져요.');
     const lst = (t, a, ic) => a.length ? `<div class="fz-isc"><b>${t}</b><ul>${a.map(x => `<li><i aria-hidden="true">${ic}</i><span>${x}</span></li>`).join('')}</ul></div>` : '';
     const src = [];
     if (est) src.push(`도착 어림은 미끼 기록 비율로 던지기를 흉내 내어 입질을 기다린 시간만 더한 값이에요(10번 중 8번은 이 안에 · 던지기 약 ${est.c50}~${est.c80}번). 낚아 올리는 동작 시간은 근거 자료가 없어 빠져 있어서 실제로는 더 걸려요.${P.some(p => p.lu) ? ' 루어를 쓰는 시간도 빠져 있어요.' : ''}${cond.length ? ' 조건 있는 물고기도 시간·날씨 상관없는 평균 비율로 셌어요.' : ''}`);
-    else src.push('먼저 잡을 물고기의 미끼 기록이 모자라서 도착 어림은 넣지 않았어요.');
+    else src.push('먼저 잡을 물고기의 미끼 기록이 모자라서 채우는 시간 어림은 넣지 않았어요.');
     src.push(ij.k >= 2 ? '직감 시간은 공개 자료 두 곳이 같은 값이에요.' : '직감 시간은 공개 자료 한 곳 기준이에요.');
-    return `<section class="fz-ij" aria-label="직감 요령"><h3>⚡ 직감 요령</h3>
+    return `<section class="fz-ij" aria-label="직감 요령"><h3>⚡ 직감 요령<button type="button" class="fz-igo" data-gaintu="${f.id}">직감 낚시 화면으로</button></h3>
       <div class="fz-ihr"><div><small>${small}</small>${big}</div>${pill}</div>${subl}
       <ol class="fz-isp">${steps.join('')}</ol>
       ${lst('요령', how, '🎣')}${lst('직감 유지', keep, '🔁')}${lst('주의', warn, '⚠️')}
@@ -721,7 +733,8 @@
 .jgt span.fz-tg.fz-tg,.jgt span.fz-hs.fz-hs{line-height:20px;padding-top:.5px;padding-bottom:0}.jgt .fzb span.fz-tg.fz-tg,.jgt .fzb span.fz-hs.fz-hs{line-height:22px;padding-top:.5px;padding-bottom:0}
 /* ⚡ 직감 요령 — 알약은 줄 높이 = 높이, 위 여백 0 (Pretendard 12~13px 에서 잉크로 잼: 위 1.5px 를 주면 1.5~2px 아래로 처져서 0 으로 둠 · 80/90/100/125% 모두 화면 점 1개 안) */
 .jgt .fz-ij{margin:14px 0 0;padding:14px 16px 12px;border-radius:18px;background:#fff;border:1px solid #f1e4c8;box-shadow:0 10px 26px -22px #6a4a1a}
-.jgt .fz-ij h3{margin:0 0 10px;font-size:14px;line-height:20px;font-weight:800;color:#8a5200}
+.jgt .fz-ij h3{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font-size:14px;line-height:20px;font-weight:800;color:#8a5200;white-space:nowrap}
+.jgt .fz-igo{all:unset;box-sizing:border-box;height:30px;line-height:30px;padding:0 13px;border-radius:999px;background:#5b3fd0;color:#fff;font-size:12.5px;font-weight:750;white-space:nowrap;cursor:pointer}.jgt .fz-igo:hover{background:#4a31b4}.jgt .fz-igo:focus-visible{outline:2px solid #8b74f0;outline-offset:2px}
 .jgt .fz-ihr{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;background:linear-gradient(135deg,#fff7e6,#fff1f5);border:1px solid #f6dfb2;border-radius:14px;padding:10px 14px 11px}
 .jgt .fz-ihr>div{min-width:0;flex:1 1 200px}
 .jgt .fz-ihr small{display:block;font-size:11.5px;line-height:16px;font-weight:750;color:#a3732a;margin-bottom:2px;word-break:keep-all}
