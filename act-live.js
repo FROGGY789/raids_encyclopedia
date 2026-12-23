@@ -64,6 +64,8 @@
   }
   // 회복 기록 [ms, 기술, 대상, 실제 회복, 넘친 양] — 힐러 회복 판정(죽기 전 8초)용, 사람당 3000줄까지
   const hlPush = (p, rt, g, tgt, eff, over) => { const hl = p.hl || (p.hl = []); if (hl.length >= 3000) return null; const h = [Math.round(rt), +g, tgt, eff, over]; hl.push(h); return h; };
+  // 측후방이 있는 근딜 기술 → 그 한 방에 추가 위력이 몇 % 붙었는지 저장 (피해 플래그 맨 윗자리 = 콤보 · 측후방 추가분 / 전체 · 성공 여부가 이 값으로 정확히 갈림)
+  const POSG = new Set([56, 66, 36947, 88, 25772, 3554, 3556, 2255, 3563, 7481, 7482, 24382, 24383, 36970, 36971, 34610, 34611, 34612, 34613, 34621, 34622]);
   const pOf = (F, id) => {
     let p = F.P.get(id); if (p) return p;
     const a = S.actors.get(id) || {};
@@ -255,10 +257,10 @@
       if (er.length < 6000 && !(lk[k] != null && rt - lk[k] < 1500)) { lk[k] = rt; let gx = +L[40], gy = +L[41], gh = +L[43] || 0, gd = 0; const ec = F.ec || []; for (let i = ec.length - 1; i >= 0 && i >= ec.length - 80; i--) { const c = ec[i]; if (rt - c[0] > 15000) break; if (c[2] === src && c[8] === L[4]) { if (c[9]) { gx = c[4]; gy = c[5]; gh = c[6]; gd = 1; } break; } } er.push([rt, abil, src, Math.round(gx * 10) / 10, Math.round(gy * 10) / 10, Math.round(gh * 100) / 100, isPlayer(tgt) ? tgt : '', gd, L[4]]); }
     }
     // 효과 8쌍(플래그, 값) 중 피해·회복 찾기
-    let dmg = 0, heal = 0, crit = 0, dh = 0; S._ls = 0;
+    let dmg = 0, heal = 0, crit = 0, dh = 0, bp = -1; S._ls = 0;
     for (let k = 8; k < 24; k += 2) {
       const f = L[k]; if (!f) continue; const fv = parseInt(f, 16), kind = fv & 0xff;
-      if (kind === 3 || kind === 5 || kind === 6) { dmg += dmgOf(L[k + 1]); if (fv & 0x2000) crit = 1; if (fv & 0x4000) dh = 1; }
+      if (kind === 3 || kind === 5 || kind === 6) { dmg += dmgOf(L[k + 1]); if (kind === 3 && bp < 0) bp = fv >>> 24; if (fv & 0x2000) crit = 1; if (fv & 0x4000) dh = 1; }
       else if (kind === 4) { heal += dmgOf(L[k + 1]); if (fv & 0x100) S._ls = 1; }
     }
     const g = parseInt(L[4], 16) || 0, rt = t - F.start; if (abil) F.ab[g] = abil;
@@ -271,6 +273,7 @@
         const key = L[4] + '@' + Math.floor(t / 100);
         if (g !== 7 && g !== 8 && p._lk !== key) { p.casts.push([rt, g, abil, isEnemy(tgt) ? 'e' : '']); p._lk = key; }
       }
+      if (bp >= 0 && src === sid && isEnemy(tgt) && POSG.has(g)) (p.ps || (p.ps = [])).push([rt, g, bp]);
       if (isEnemy(tgt)) {
         if (dmg) dmg = capHit(F, tgt, dmg, +L[24], t); // 쫄 잡을 때 넘친 피해(오버킬)는 뺌 (FFLogs 와 같게)
         p.dmg += dmg;
@@ -326,7 +329,7 @@
   // 저장 안 한 전투 기록 (실시간 탭에 이유 표시)
   function skip(F, why) { if (S.batch) return; S.skips = [{ t: F.start, zone: F.zone && F.zone.name, why }].concat(S.skips || []).slice(0, 8); }
   // 해석기 버전 — 고칠 때마다 올림. 화면 · 저장 파일에 남아서 어느 해석기로 저장됐는지 알 수 있음
-  const PARSER_V = '12-10·2'; // 12-10·2: 다시보기 적 기술 기록(er)을 대상마다 남김(여러 명 피격 판정용) · 12-10:  전멸 신호가 온 판은 보스가 쓰러져 있어도 전멸로
+  const PARSER_V = '12-23'; // 12-23: 근딜 측후방 기술마다 추가 위력 % 저장(ps) · 12-10·2: 다시보기 적 기술 기록(er)을 대상마다 남김(여러 명 피격 판정용) · 12-10:  전멸 신호가 온 판은 보스가 쓰러져 있어도 전멸로
   function summarize(F, players, dur) {
     const boss = [...F.enemies.values()].sort((a, b) => (b.max - a.max) || (b.dmg - a.dmg))[0] || {};
     const bossPct = boss.max ? Math.round(boss.hp / boss.max * 1000) / 10 : null;
@@ -341,7 +344,7 @@
       const aur = en => [...F.au.values()].filter(x => x.tgt === p.id && x.en === en && x.b.length).map(x => ({ n: x.name, id: x.id, c: x.n || x.b.length, b: x.b }));
       const gr = []; for (let i = 0; i < Math.ceil(dur / 1000); i++) gr.push(p.g[i] || 0);
       return { id: p.id, name: p.name, job: p.job || a.job || '', me: p.id === S.meId || p.name === S.me, dps: Math.round(p.dmg / (dur / 1000)), dmg: p.dmg, heal: p.heal, deaths: p.deaths, casts: p.casts, taken, debuffs: p.debuffs,
-        dab: p.dab, hab: p.hab, buffs: aur(false), dbf: aur(true), g: gr, th: p.th, hl: (p.hl || []).map(h => [h[0], h[1], h[2], Math.round(h[3]), Math.round(h[4])]), maxHp: a.maxHp || 0 };
+        dab: p.dab, hab: p.hab, buffs: aur(false), dbf: aur(true), g: gr, th: p.th, hl: (p.hl || []).map(h => [h[0], h[1], h[2], Math.round(h[3]), Math.round(h[4])]), maxHp: a.maxHp || 0, ...(p.ps ? { ps: p.ps } : {}) };
     }).sort((a, b) => ({ T: 0, H: 1, D: 2 })[ROLE(a.job)] - ({ T: 0, H: 1, D: 2 })[ROLE(b.job)]);
     const d = new Date(F.start), id = 'act-' + F.start;
     // 적에게 걸린 디버프(파티가 건 것): 이름별로 구간 합치기
