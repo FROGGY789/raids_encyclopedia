@@ -7,13 +7,18 @@
 //   X: 확장팩 이름[] (ExVersion) · T: {콘텐츠 종류 번호: 이름} · P: 장소 이름[] · N: NPC 이름[]
 //   D: [CFC 번호, 이름, 묶음, 종류, 레벨, 템렙, 해금 퀘스트, 아이콘, 확장팩, 정렬]
 //      묶음 0 던전 · 1 토벌전 · 2 레이드 · 3 연합 레이드 · 4 절 · 5 그 외
-//   Q: {퀘스트 번호: [이름, 레벨, 확장팩, NPC 칸(-1 없음), 장소 칸(-1 없음), x, y, [앞 퀘스트...], 지역 칸(-1)]}
-//      x/y 는 게임 안 지도 좌표(소수 1자리, 없으면 0) · 앞 퀘스트는 해금 퀘스트에서 몇 단계까지만 담습니다(DEPTH).
+//   Q: {퀘스트 번호: [이름, 레벨, 확장팩, NPC 칸(-1 없음), 장소 칸(-1 없음), x, y, [앞 퀘스트...], 지역 칸(-1), 메인 퀘스트(1/0), 깊이, (2 = 앞 퀘스트 중 하나만 하면 됨)]}
+//      x/y 는 게임 안 지도 좌표(소수 1자리, 없으면 0)
+//      앞 퀘스트는 해금 퀘스트에서 DEPTH 단계까지 + 메인 퀘스트를 만날 때까지(부가 퀘스트 줄기는 끝까지) 담습니다.
+//      깊이 = 전체 퀘스트 표에서 앞 퀘스트를 따라 맨 처음까지 거슬러 간 가장 긴 길이 (노선도에서 역 순서를 정할 때 씀)
+//   U: {해금 퀘스트: [바로 앞 해금 퀘스트...]} — 전체 퀘스트 표를 거슬러 올라가 처음 만나는 「다른 임무의 해금 퀘스트」
+//      (「하나만 하면 됨」 갈래는 모든 갈래에 공통으로 있는 것만 · 퀘스트가 요구하는 임무의 해금 퀘스트도 넣음)
+//   R: {퀘스트: [CFC 번호...]} — 그 퀘스트를 받으려면 먼저 깨야 하는 임무 (Quest 표의 InstanceContent 칸)
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), https = require('https');
 
 const KO = 'https://raw.githubusercontent.com/Ra-Workspace/ffxiv-datamining-ko/master/csv/';
-const SHEETS = ['ContentFinderCondition', 'ContentType', 'ContentMemberType', 'Quest', 'ENpcResident', 'Level', 'Map', 'TerritoryType', 'PlaceName', 'ExVersion'];
+const SHEETS = ['ContentFinderCondition', 'ContentType', 'ContentMemberType', 'Quest', 'ENpcResident', 'Level', 'Map', 'TerritoryType', 'PlaceName', 'ExVersion', 'JournalGenre', 'JournalCategory', 'JournalSection'];
 const DEPTH = 6; // 해금 퀘스트 앞으로 몇 단계까지 보여 줄지
 const DIR = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'unlock-csv-'));
 fs.mkdirSync(DIR, { recursive: true });
@@ -53,7 +58,8 @@ const must = (cond, msg) => { if (!cond) throw new Error('칸 확인 실패: ' +
     if (!fs.existsSync(dst)) { process.stdout.write('받는 중 ' + s + '\n'); await get(KO + s + '.csv', dst); }
   }
   const CFC = sheet('ContentFinderCondition'), CT = sheet('ContentType'), CMT = sheet('ContentMemberType'), QS = sheet('Quest'),
-    NPC = sheet('ENpcResident'), LV = sheet('Level'), MAP = sheet('Map'), TT = sheet('TerritoryType'), PN = sheet('PlaceName'), EX = sheet('ExVersion');
+    NPC = sheet('ENpcResident'), LV = sheet('Level'), MAP = sheet('Map'), TT = sheet('TerritoryType'), PN = sheet('PlaceName'), EX = sheet('ExVersion'),
+    JG = sheet('JournalGenre'), JC = sheet('JournalCategory'), JS = sheet('JournalSection');
 
   /* ---- 칸 고정 + 확인 ---- */
   // ContentFinderCondition: 형식 줄 기준 (이름 줄과 맞음을 알려진 행으로 확인)
@@ -62,7 +68,7 @@ const must = (cond, msg) => { if (!cond) throw new Error('칸 확인 실패: ' +
   const c4 = CFC.rows.get(4); must(c4 && c4[F.name] === '사스타샤 침식 동굴' && c4[F.lvl] === '15' && c4[F.ct] === '2', 'CFC 4 사스타샤');
   const c30 = CFC.rows.get(30); must(c30 && c30[F.lvl] === '50' && c30[F.ilvl] === '90', 'CFC 30 레벨·템렙');
   // Quest: 이름 줄이 17칸부터 2~3칸 밀려 있음 → 형식 줄 + 알려진 행으로 고정
-  const Qc = { name: 1, exp: 3, lvl: 5, prev: [10, 12, 13], issuer: 40, loc: 41, icUnlock: 1637, place: 1642, instr: 51, arg: 101, n: 50 };
+  const Qc = { name: 1, exp: 3, lvl: 5, join: 9, prev: [10, 12, 13], ic: [24, 25, 26], issuer: 40, loc: 41, icUnlock: 1637, place: 1642, genre: 1643, instr: 51, arg: 101, n: 50 };
   must(QS.types[Qc.exp] === 'ExVersion' && QS.types[10] === 'Quest' && QS.types[12] === 'Quest' && QS.types[13] === 'Quest' && QS.types[Qc.loc] === 'Level' && QS.types[Qc.instr] === 'str' && QS.types[Qc.instr + Qc.n - 1] === 'str' && QS.types[Qc.arg] === 'uint32', 'Quest 형식');
   const q1 = QS.rows.get(65621); must(q1 && q1[Qc.issuer] === '1001140' && q1[Qc.loc] === '1985113' && q1[12] === '65575' && q1[Qc.lvl] === '1', 'Quest 65621');
   const q2 = QS.rows.get(66211); must(q2 && q2[10] === '66209' && q2[12] === '66210', 'Quest 66211 앞 퀘스트');
@@ -72,6 +78,12 @@ const must = (cond, msg) => { if (!cond) throw new Error('칸 확인 실패: ' +
   const ttEx = TT.types.indexOf('ExVersion'); must(ttEx > 0 && TT.types[6] === 'PlaceName', 'TerritoryType 형식');
   must(EX.rows.get(0)[1] === '신생 에오르제아', 'ExVersion');
   must(NPC.rows.get(1001353)[1] === '모모디', 'ENpcResident');
+  // 퀘스트 분류(메인 퀘스트인지) · 앞 퀘스트 묶는 법(1 전부 · 2 하나만) · 먼저 깨야 하는 임무: 형식 줄이 밀려 있어 알려진 행으로 확인
+  must(JG.types[2] === 'JournalCategory' && JC.types[4] === 'JournalSection' && /^주요 퀘스트/.test(JS.rows.get(0)[1]) && /^주요 퀘스트/.test(JS.rows.get(1)[1]) && !/^주요 퀘스트/.test(JS.rows.get(2)[1]), 'JournalGenre · JournalCategory · JournalSection 형식');
+  must(q3[Qc.genre] === '3' && JG.rows.get(3)[4] === '창천의 이슈가르드' && JC.rows.get(+JG.rows.get(3)[2])[4] === '0', 'Quest 67205 분류(메인 퀘스트)');
+  must(q2[Qc.genre] === '0' && q2[Qc.join] === '2' && q3[Qc.join] === '1', 'Quest 66211 · 67205 분류 · 앞 퀘스트 묶는 법');
+  const q5 = QS.rows.get(66655); must(q5 && q5[Qc.join] === '1' && q5[10] === '66590' && q5[12] === '66241', 'Quest 66655 앞 퀘스트 둘 다 필요');
+  const q4 = QS.rows.get(66693); must(QS.types[Qc.ic[0]] === 'InstanceContent' && q4 && q4[Qc.ic[0]] === '20004' && q4[Qc.name] === '진정한 바람신 가루다', 'Quest 66693 먼저 깨야 하는 임무');
 
   const placeName = id => { const r = PN.rows.get(+id); return r && r[1] ? r[1] : ''; };
   const P = [], Pi = new Map(), N = [], Ni = new Map();
@@ -102,11 +114,13 @@ const must = (cond, msg) => { if (!cond) throw new Error('칸 확인 실패: ' +
     while (st.length) { const r = qn(st.pop()); if (!r) continue; for (const p of prevOf(r)) if (!out.has(p)) { out.add(p); st.push(p); } }
     return out;
   }
-  // 여러 퀘스트가 같은 임무를 가리키면: 다른 후보의 뒤에 오는 것은 빼고, 남은 것 중 레벨 낮고 번호 작은 것
+  // 메인 퀘스트인지: 퀘스트 분류(JournalGenre) → 묶음(JournalCategory) → 「주요 퀘스트」 구역(JournalSection 0 · 1)
+  const isMsq = id => { const r = qn(id), g = r && JG.rows.get(+r[Qc.genre]), c = g && JC.rows.get(+g[2]); return !!c && (+c[4] === 0 || +c[4] === 1); };
+  // 여러 퀘스트가 같은 임무를 가리키면: 다른 후보의 뒤에 오는 것은 빼고, 남은 것 중 메인 퀘스트 먼저(이야기에서 그 임무로 들여보내는 퀘스트) → 레벨 낮고 번호 작은 것
   function pick(set) {
     const L = [...set].filter(qn); if (!L.length) return 0;
     const keep = L.filter(a => !L.some(b => b !== a && ancestors(a).has(b)));
-    (keep.length ? keep : L).sort((a, b) => (+qn(a)[Qc.lvl]) - (+qn(b)[Qc.lvl]) || a - b);
+    (keep.length ? keep : L).sort((a, b) => (isMsq(b) ? 1 : 0) - (isMsq(a) ? 1 : 0) || (+qn(a)[Qc.lvl]) - (+qn(b)[Qc.lvl]) || a - b);
     return (keep.length ? keep : L)[0];
   }
 
@@ -163,11 +177,59 @@ const must = (cond, msg) => { if (!cond) throw new Error('칸 확인 실패: ' +
       lvl = nx;
     }
   }
+  // 거꾸로 길찾기용: 해금 퀘스트에서 메인 퀘스트를 만날 때까지 앞 퀘스트를 전부 담음 (메인 퀘스트는 그 한 줄로 접으므로 더 올라가지 않음)
+  for (const q of usedQ) {
+    const st = [q], seen = new Set();
+    while (st.length) { const id = st.pop(); if (seen.has(id)) continue; seen.add(id); addQ(id); if (!isMsq(id)) st.push(...prevOf(qn(id))); }
+  }
+  // 깊이: 전체 퀘스트 표에서 가장 긴 앞 퀘스트 줄 (되돌이 없이 차례로)
+  const depM = new Map();
+  function depth(id) {
+    if (depM.has(id)) return depM.get(id);
+    const st = [[id, 0]]; depM.set(id, -1);
+    while (st.length) {
+      const top = st[st.length - 1], ps = prevOf(qn(top[0]));
+      if (top[1] < ps.length) { const p = ps[top[1]++]; if (!depM.has(p)) { depM.set(p, -1); st.push([p, 0]); } }
+      else { let d = 0; for (const p of ps) d = Math.max(d, Math.max(0, depM.get(p)) + 1); depM.set(top[0], d); st.pop(); }
+    }
+    return depM.get(id);
+  }
+  // 먼저 깨야 하는 임무 (InstanceContent 번호 → 이 표에 담긴 CFC 번호)
+  const ic2cfc = new Map(); for (const d of D) { const r = CFC.rows.get(d[0]); if (+r[F.link] === 1 && !ic2cfc.has(+r[F.content])) ic2cfc.set(+r[F.content], d[0]); }
+  const cfcQ = new Map(D.map(d => [d[0], d[6]]));
+  const reqOf = id => Qc.ic.map(c => ic2cfc.get(+qn(id)[c])).filter(Boolean);
+  const R = {};
+  for (const id of Object.keys(Q)) { const L = reqOf(+id); if (L.length) R[id] = L; Q[id].push(isMsq(+id) ? 1 : 0, depth(+id)); if (Q[id][7].length > 1 && +qn(id)[Qc.join] === 2) Q[id].push(2); }
+  // 바로 앞 해금 퀘스트: 꼭 거쳐야 하는 해금 퀘스트 모음(가까운 것만 남김)
+  const reqM = new Map(); // 퀘스트 → 꼭 거쳐야 하는 해금 퀘스트 전부 (자기는 뺌)
+  function reqSet(id0) {
+    if (reqM.has(id0)) return reqM.get(id0);
+    const st = [[id0, 0]]; reqM.set(id0, null);
+    while (st.length) {
+      const top = st[st.length - 1], id = top[0];
+      const deps = prevOf(qn(id)).concat(reqOf(id).map(c => cfcQ.get(c)).filter(x => x && x !== id));
+      if (top[1] < deps.length) { const p = deps[top[1]++]; if (!reqM.has(p)) { reqM.set(p, null); st.push([p, 0]); } continue;}
+      const own = p => { const s = new Set(reqM.get(p) || []); if (usedQ.has(p)) s.add(p); return s; };
+      const ps = prevOf(qn(id)), any = ps.length > 1 && +qn(id)[Qc.join] === 2;
+      let out = new Set();
+      if (any) { out = own(ps[0]); for (const p of ps.slice(1)) { const o = own(p); for (const x of [...out]) if (!o.has(x)) out.delete(x); } }
+      else for (const p of ps) for (const x of own(p)) out.add(x);
+      for (const c of reqOf(id)) { const w = cfcQ.get(c); if (w && w !== id) for (const x of own(w)) out.add(x); }
+      out.delete(id); reqM.set(id, out); st.pop();
+    }
+    return reqM.get(id0);
+  }
+  const U = {};
+  for (const q of usedQ) {
+    const all = [...reqSet(q)];
+    const near = all.filter(a => !all.some(b => b !== a && reqSet(b).has(a)));
+    if (near.length) U[q] = near.sort((a, b) => depth(a) - depth(b) || a - b);
+  }
   // 표에 안 담긴 앞 퀘스트 번호는 그대로 두되(더 있음 표시용) 이름은 없음
 
   const X = [...EX.rows.values()].sort((a, b) => a[0] - b[0]).map(r => r[1]);
   D.sort((a, b) => a[8] - b[8] || a[2] - b[2] || a[4] - b[4] || a[9] - b[9] || a[0] - b[0]);
-  const out = { v: 1, X, T, P, N, D, Q };
+  const out = { v: 2, X, T, P, N, D, Q, U, R };
   const dst = path.join(__dirname, '..', 'data', 'unlock', 'unlock.json');
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.writeFileSync(dst, JSON.stringify(out));
@@ -177,6 +239,7 @@ const must = (cond, msg) => { if (!cond) throw new Error('칸 확인 실패: ' +
     duties: D.length, groups: { 던전: g[0], 토벌전: g[1], 레이드: g[2], 연합: g[3], 절: g[4], 그외: g[5] },
     withUnlockQuest: withQ, viaField, viaUnlock, viaScript, quests: qs.length,
     unlockWithNpc: un.filter(q => q[3] >= 0).length, unlockWithPlace: un.filter(q => q[4] >= 0).length, unlockQuests: un.length,
+    mainQuests: qs.filter(q => q[9]).length, withPrevUnlock: Object.keys(U).length, needClear: Object.keys(R).length,
     bytes: fs.statSync(dst).size
   }));
 })().catch(e => { console.error(e); process.exit(1); });
