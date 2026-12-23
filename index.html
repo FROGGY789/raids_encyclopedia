@@ -331,6 +331,14 @@ html.jh-on.jh-hubview .nav-hov{display:none}
 .jk-back:hover{background:rgba(255,255,255,.85);color:var(--accent,#6b5bd6);transform:translateY(-1px);box-shadow:0 8px 20px -8px rgba(75,59,214,.45),inset 0 1px 0 #fff}
 .jk-back:hover svg{transform:translateX(-2px)}
 .jk-back:focus-visible{outline:2px solid var(--accent,#6b5bd6);outline-offset:2px}
+/* 폰: 공략 화면 왼쪽 카드 줄을 위쪽 가로 줄로 → 본문이 화면 폭을 다 씀 (PC 는 그대로) */
+@media(max-width:760px){.jk-dt{display:block!important}
+.jk-ds{position:static!important;height:auto!important;overflow:visible!important;border-right:0!important;border-bottom:1px solid var(--line,#dddbe2);padding:64px 0 12px!important}
+.jk-dr{margin-top:10px!important;padding:0!important}.jk-dl,.jk-dp{display:none}
+.jk-dc{flex-direction:row!important;gap:8px!important;overflow-x:auto;padding:3px 18px;scrollbar-width:none}.jk-dc::-webkit-scrollbar{display:none}
+.jk-dm{flex:0 0 118px;min-width:0;transform:none!important;animation:none!important}.jk-dm>div:last-child{padding:5px!important;border-radius:11px!important}.jk-dm>div:last-child>div:first-child{height:46px!important;border-radius:7px!important}
+.jk-dm>div:last-child>div:last-child{display:block!important;margin:5px 2px 1px!important}.jk-dm>div:last-child>div:last-child>span:first-child{display:block;font-size:11.5px!important;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jk-dm .jk-star,.jk-dm>div:last-child>div:last-child>span:last-child:not(:first-child){display:none}
+.jk-dt>main{padding-top:22px!important}}
 .jk-ovp{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .jk-ovp span{display:inline-flex;align-items:center;height:26px;padding:1px 10px 0;box-sizing:border-box;border-radius:999px;font-size:12px;font-weight:700;line-height:1;background:#fff;color:#4a4655;white-space:nowrap}
 .jk-ovp span.w{background:#fde8e8;color:#c0392b}
@@ -444,15 +452,15 @@ html.jh-on.jh-hubview .nav-hov{display:none}
 </sc-if>
 
 <sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
-<div style="display:flex;align-items:flex-start;min-height:100vh" data-screen-label="Detail">
-  <aside style="flex:0 0 228px;position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line,#dddbe2);padding:22px 0 48px">
+<div class="jk-dt" style="display:flex;align-items:flex-start;min-height:100vh" data-screen-label="Detail">
+  <aside class="jk-ds" style="flex:0 0 228px;position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line,#dddbe2);padding:22px 0 48px">
     <button class="jk-back" onClick="{{ goHome }}" title="목록으로"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>목록으로</span></button>
-    <div style="position:relative;margin-top:22px;padding:0 30px">
-      <div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--sub,#6f6c78);opacity:.4"></div>
-      <div style="display:flex;flex-direction:column;gap:26px;position:relative">
+    <div class="jk-dr" style="position:relative;margin-top:22px;padding:0 30px">
+      <div class="jk-dl" style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--sub,#6f6c78);opacity:.4"></div>
+      <div class="jk-dc" style="display:flex;flex-direction:column;gap:26px;position:relative">
         <sc-for list="{{ minis }}" as="m" hint-placeholder-count="6">
-          <div style="{{ m.wrapStyle }}">
-            <div style="width:18px;height:12px;margin:0 auto -5px;border-radius:5px 5px 3px 3px;background:var(--rim,#b5b0c2);position:relative;z-index:2"></div>
+          <div class="jk-dm" data-on="{{ m.cur }}" style="{{ m.wrapStyle }}">
+            <div class="jk-dp" style="width:18px;height:12px;margin:0 auto -5px;border-radius:5px 5px 3px 3px;background:var(--rim,#b5b0c2);position:relative;z-index:2"></div>
             <div onClick="{{ m.go }}" style="{{ m.cardStyle }}">
               <div style="height:92px;border-radius:9px;overflow:hidden;pointer-events:none">
                 <image-slot id="raid-{{ m.id }}" src="{{ m.img }}" shape="rounded" radius="9" placeholder="{{ m.ph }}"></image-slot>
@@ -498,6 +506,7 @@ html.jh-on.jh-hubview .nav-hov{display:none}
           </article>
         </sc-if>
 
+        <sc-if value="{{ showDrop }}" hint-placeholder-val="{{ false }}">{{ dropEl }}</sc-if>
         <sc-for list="{{ feed }}" as="it" hint-placeholder-count="3">
           <div>
             <sc-if value="{{ it.isPhase }}">
@@ -696,7 +705,11 @@ class Component extends DCLogic {
     Object.entries(t).forEach(([k,v])=>s.setProperty('--'+k,v));
     s.setProperty('--bad','rgba(226,64,52,.30)');s.setProperty('--badS','rgba(200,40,30,.8)');s.setProperty('--safe','rgba(40,170,90,.25)');s.setProperty('--safeS','rgba(30,140,70,.9)');s.setProperty('--buf','rgba(60,170,220,.25)');s.setProperty('--bufS','rgba(40,130,190,.9)')}
   save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-  open(id){this.setState({view:id,flip:null,filter:'all',tab:'gimmick'});window.JAM_VIEW=id;setTimeout(()=>{try{dispatchEvent(new CustomEvent('jam:view',{detail:{id}}))}catch(e){}},0)}
+  open(id){this.setState({view:id,flip:null,filter:'all',tab:'gimmick'});window.JAM_VIEW=id;setTimeout(()=>{try{dispatchEvent(new CustomEvent('jam:view',{detail:{id}}))}catch(e){}if(innerWidth<=760){const m=document.querySelector('.jk-dm[data-on="1"]');if(m)m.parentElement.scrollLeft=m.offsetLeft-m.parentElement.offsetLeft-18}},0)}
+  // 드랍템(페이즈 알약 맨 끝): 자료가 있는 공략 목록은 공략을 처음 열 때, drops.js 는 알약을 처음 누를 때만 받음
+  dropHas(id){if(!this._dropP)this._dropP=fetch('./data/drops/index.json?v=20270110e').then(r=>r.ok?r.json():[]).then(l=>{this._drops=new Set(l);this.forceUpdate()}).catch(()=>{this._dropP=null});return !!(this._drops&&this._drops.has(id))}
+  dropJs(){return this._dropJs||(this._dropJs=new Promise((ok,no)=>{const s=document.createElement('script');s.src='./drops.js?v=20270110e';s.onload=()=>ok(window.JamDrops);s.onerror=()=>{this._dropJs=null;s.remove();no()};document.head.appendChild(s)}))}
+  dropEl(id){this._dropE=this._dropE||{};return this._dropE[id]||(this._dropE[id]=React.createElement('div',{key:'drop:'+id,style:{minWidth:0},ref:el=>{if(el){this._dropH=el;this.dropJs().then(J=>{if(this._dropH===el)J.mount(el,id)}).catch(()=>{el.textContent='드랍템을 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요.'})}else{this._dropH=null;if(window.JamDrops)window.JamDrops.unmount()}}}))}
   htmlEl(k,h){this._html=this._html||{};const c=this._html[k];if(c&&c.h===h)return c.el;const el=React.createElement('div',{dangerouslySetInnerHTML:{__html:h}});this._html[k]={h,el};return el}
   svgFor(k,d){this._svg=this._svg||{};if(!this._svg[k]&&window.UWU){const s=window.UWU.draw(d).replace('<svg ','<svg style="width:100%;height:auto;display:block;color:var(--ink)" ');this._svg[k]=React.createElement('div',{dangerouslySetInnerHTML:{__html:s}})}return this._svg[k]}
   toggle(key,k){this.setState(s=>{const v={...s[key],[k]:!s[key][k]};if(key==='learned')this.save('jml-learned-v1',v);return {[key]:v}})}
@@ -754,7 +767,7 @@ class Component extends DCLogic {
 
     const raid=RAIDS.find(r=>r.id===view),U=window.JamNotes&&window.JamNotes.forRaid(view),isU=!!U;
     const MV=(()=>{const e=this.expOf(raid||{})||'etc';const v=RAIDS.filter(r=>(this.expOf(r)||'etc')===e);return v.length?v:RAIDS})();
-    const minis=MV.map((r,i)=>{const a=r.id===view;return {...r,suffix:suffixOf(r),...diffOf(r),go:()=>{if(!a)this.open(r.id)},
+    const minis=MV.map((r,i)=>{const a=r.id===view;return {...r,cur:a?'1':'',suffix:suffixOf(r),...diffOf(r),go:()=>{if(!a)this.open(r.id)},
       wrapStyle:{transformOrigin:'50% 0',transform:`rotate(${a?0:(i%2?1.8:-1.8)}deg)`,transition:'transform .5s',animation:`dropIn .65s cubic-bezier(.2,.8,.2,1) ${i*80}ms both`},
       cardStyle:{background:'var(--card)',borderRadius:14,padding:8,cursor:a?'default':'pointer',transition:'box-shadow .3s',boxShadow:a?'0 0 0 2px var(--accent), 0 16px 30px -20px rgba(0,0,0,.45)':'0 12px 28px -22px rgba(0,0,0,.4)'}}});
     const feed=[];let total=0,learnedN=0;
@@ -774,11 +787,11 @@ class Component extends DCLogic {
           learnBtnStyle:{border:'none',padding:'8px 12px',borderRadius:10,fontSize:13,fontWeight:600,cursor:'pointer',color:'var(--ink)',background:lr?'color-mix(in srgb, var(--accent) 30%, transparent)':'transparent'},
           toggleLearned:()=>this.toggle('learned',k),hasRoles:!!R,rolesWrap:{display:'grid',gridTemplateRows:op&&R?'1fr':'0fr',opacity:op?1:0,transition:'grid-template-rows .45s cubic-bezier(.2,.8,.2,1), opacity .35s'},rolesLabel:op?'역할별 할 일 접기':'T1~D4 역할별 할 일',toggleRoles:()=>this.toggle('open',k),
           roles:(R||[]).map((x,i)=>({n:U.RN[i],why:ph.id+':'+ci+'|'+U.RN[i],segs:segs(x[0]),hasWarn:!!x[1],warn:x[1]?dec(x[1].replace(/<[^>]+>/g,'')):'',dotStyle:{width:26,height:26,borderRadius:'50%',background:U.RC[U.RN[i][0]],color:'#fff',fontSize:10.5,fontWeight:700,display:'grid',placeItems:'center'}}))})})});
-    const chipStyle=a=>({border:'1px solid '+(a?'var(--ink)':'var(--line)'),background:a?'var(--ink)':'transparent',color:a?'var(--bg)':'var(--ink)',borderRadius:999,padding:'7px 14px',fontSize:13,fontWeight:600,cursor:'pointer'});
-    const chips=isU?[{id:'all',label:'전체'},...U.PH.map(p=>({id:p.id,label:p.name}))].map(c=>({...c,style:chipStyle(filter===c.id),pick:()=>this.setState({filter:c.id})})):[];
+    const chipStyle=a=>({border:'1px solid '+(a?'var(--ink)':'var(--line)'),background:a?'var(--ink)':'transparent',color:a?'var(--bg)':'var(--ink)',borderRadius:999,padding:'6.7px 14px 7.3px',fontSize:13,fontWeight:600,cursor:'pointer'});
+    const hasDrop=isU&&this.dropHas(view),chips=isU?[{id:'all',label:'전체'},...U.PH.map(p=>({id:p.id,label:p.name})),...(hasDrop?[{id:'drop',label:'드랍템'}]:[])].map(c=>({...c,style:chipStyle(filter===c.id),pick:()=>this.setState({filter:c.id})})):[];
     const tabS=a=>({border:'none',borderRadius:999,padding:'9px 18px',fontSize:13.5,fontWeight:600,cursor:'pointer',background:a?'var(--ink)':'transparent',color:a?'var(--bg)':'var(--ink)',transition:'background .25s, color .25s'});
     return {...base,raid:{...raid,suffix:suffixOf(raid),...diffOf(raid),tag:tagOf(raid),hasTag:!!tagOf(raid),kindLabel:raid.kind==='raid'&&/savage/i.test(raid.en||'')?'Savage':({ult:'Ultimate',ex:'Extreme',raid:'Raid',ally:'Alliance',dun:'Dungeon',etc:'Duty'})[raid.kind||'ult']||'Ultimate'},minis,feed,chips,hasNotes:isU,isEmpty:!isU,tabGimmick:this.state.tab!=='sim',tabSim:this.state.tab==='sim',
-      toGimmick:()=>this.setState({tab:'gimmick'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='sim'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',...(()=>{const e=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),A=[],V=[];if(!A.length&&!V.length)return {hasKit:false,kit:null}; /* 출처 목록은 화면에 안 보임(데이터만 보관) */
+      toGimmick:()=>this.setState({tab:'gimmick'}),toSim:()=>this.setState({tab:'sim'}),tabGStyle:tabS(this.state.tab!=='sim'),tabSStyle:tabS(this.state.tab==='sim'),showOverview:isU&&filter==='all',showDrop:hasDrop&&filter==='drop',dropEl:hasDrop&&filter==='drop'?this.dropEl(view):null,...(()=>{const e=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),A=[],V=[];if(!A.length&&!V.length)return {hasKit:false,kit:null}; /* 출처 목록은 화면에 안 보임(데이터만 보관) */
         const a=l=>l.map(x=>`<a href="${e(x[1])}" target="_blank" rel="noopener" style="color:var(--accent,#6b5bd6);white-space:nowrap">${e(x[0])}</a>${x[2]?` <small style="color:var(--sub,#6f6c78)">${e(x[2])}</small>`:''}`).join(' · ');
         const h=`<details style="margin-top:14px;font-size:13px;line-height:1.8"><summary style="cursor:pointer;color:var(--sub,#6f6c78)">📚 이 공략을 만들 때 대조한 자료 ${A.length}곳${V.length?` · 🎬 영상 ${V.length}개`:''}</summary>${A.length?`<div><b>자료</b> ${a(A)}</div>`:''}${V.length?`<div><b>영상 공략</b> ${a(V)}</div>`:''}${U.audit?`<div style="color:#2e9e55;font-size:12px">✔ ${e(U.audit)}</div>`:''}</details>`;
         return {hasKit:true,kit:this.htmlEl('src:'+view,h)}})(),
