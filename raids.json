@@ -2586,5 +2586,17 @@
   "ph": "절 알렉산더 사진",
   "n": 7,
   "img": "assets/raids/tea.webp"
+ },
+ {
+  "id": "ewex4",
+  "kind": "ex",
+  "no": "215",
+  "code": "EX",
+  "name": "극 바르바리차",
+  "en": "Storm's Crown (Extreme)",
+  "exp": "ew",
+  "ph": "극 바르바리차 사진",
+  "n": 5,
+  "img": "assets/raids/ewex4.webp"
  }
 ]
