@@ -728,7 +728,7 @@
   const sPh = (s, zn) => `<figure class="sa-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 3 3 3-3 5 5"/></svg><img src="./assets/mob/s/${s.i}.jpg" width="400" height="520" loading="lazy" decoding="async" alt="${esc(s.n)}" onerror="this.remove()">${zn ? `<span class="sa-zp">${esc(zn)}</span>` : ''}</figure>`;
   function sCard(s, sc) {
     const r = s.r, zz = ZM[s.z];
-    return `<article class="glass sa-card">${sPh(s, zz && zz.ko)}<div class="sa-l"><div class="sa-t"><span class="rk S">S</span><span class="nm">${esc(s.n)}</span>${sVf(s)}</div>${sPills(s)}${sHow(s)}</div>
+    return `<article class="glass sa-card">${sPh(s, zz && zz.ko)}<div class="sa-l"><div class="sa-t"><span class="rk S">S</span><span class="nm">${esc(s.n)}</span>${sVf(s)}</div>${sPills(s)}${s.w ? `<button type="button" class="wxgo" data-wxgo="s:${s.i}">다음 날씨 보기</button>` : ''}${sHow(s)}</div>
       <div class="sa-r"><h4>다시 나오기까지</h4>${r ? sBar('처치한 뒤', r[0], r[1], sc) + sBar('점검 뒤', r[2], r[3], sc) + sLeg : '<p class="sa-hint">대기 시간 자료가 아직 없어요.</p>'}</div></article>`;
   }
   function ssCard(s) {

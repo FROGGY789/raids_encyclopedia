@@ -37,7 +37,7 @@
     if (F.tab !== 'ocean') { setTab('ocean'); return; }
     if (GO && GO.setSub) GO.setSub(k);
   }
-  const TABS = [['now', '시간제'], ['all', '전체 목록'], ['log', '도감'], ['fav', '즐겨찾기'], ['crystal', '크리스탈 루트'], ['dmc', '암흑물질'], ['ocean', '먼바다 낚시'], ['tmap', '보물지도']];
+  const TABS = [['now', '시간제'], ['all', '전체 목록'], ['log', '도감'], ['fav', '즐겨찾기'], ['crystal', '크리스탈 루트'], ['dmc', '암흑물질'], ['ocean', '먼바다 낚시'], ['tmap', '보물지도'], ['wx', '날씨']];
   const FID = 1000000;
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
@@ -408,7 +408,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   }
 
   /* ---------- 거르기 ---------- */
-  const noFlt = () => F.tab === 'fav' || F.tab === 'alarm' || F.tab === 'log' || F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'tmap';
+  const noFlt = () => F.tab === 'fav' || F.tab === 'alarm' || F.tab === 'log' || F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'tmap' || F.tab === 'wx';
   // 계정 모드: 숨긴 탭이면 볼 수 있는 첫 탭으로 (auth.js · 장터 market.js 와 같은 방식)
   const fixT = t => window.JamAuth && window.JamAuth.active && window.JamAuth.fixTab ? window.JamAuth.fixTab('gath', t) : t;
   // 채집터 + (받아 둔 경우) 시간 · 날씨 제한 물고기
@@ -696,7 +696,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const fxE = () => `<div class="chs" role="group" aria-label="확장팩 · 여러 개 고를 수 있어요">${[[-1, '전체']].concat(EXP.map((t, i) => [i, t])).map(([v, t]) => { const on = v < 0 ? !F.exp.length : F.exp.includes(v); return `<button type="button" class="ch${on ? ' on' : ''}" data-f="exp" data-v="${v}" aria-pressed="${on}">${t}</button>`; }).join('')}</div>`;
     host.innerHTML = `<div class="jgt"><div class="top"><div><h1>채집 도우미</h1><p class="lead">시간제 채집물이 언제 어디서 뜨는지 · 광부 · 원예가 · 어부</p></div>
       <div class="card clk"><div class="et" data-et>--:--</div><small>에오르제아 시간<br>현실 <b data-rt>--:--</b> · 1시간 = 현실 2분 55초</small></div></div>
-      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">📖</span>' : k === 'crystal' ? '<span class="te" aria-hidden="true">💎</span>' : k === 'dmc' ? '<span class="te" aria-hidden="true">🌑</span>' : k === 'ocean' ? '<span class="te" aria-hidden="true">🚢</span>' : k === 'tmap' ? '<span class="te" aria-hidden="true">🗺️</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}${osubHtml()}</nav>
+      <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">📖</span>' : k === 'crystal' ? '<span class="te" aria-hidden="true">💎</span>' : k === 'dmc' ? '<span class="te" aria-hidden="true">🌑</span>' : k === 'ocean' ? '<span class="te" aria-hidden="true">🚢</span>' : k === 'tmap' ? '<span class="te" aria-hidden="true">🗺️</span>' : k === 'wx' ? '<span class="te" aria-hidden="true">🌦️</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}${osubHtml()}</nav>
       <div class="card flt"${noFlt() ? ' hidden' : ''}>
         <div class="fg"><span>직업</span>${fx('job', [['min', '광부'], ['btn', '원예가'], ['fsh', '어부'], ['all', '전체']])}</div>
         <div class="fg"><span>확장팩</span>${fxE()}</div>
@@ -744,6 +744,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (F.tab === 'dmc') { drawDmc(anim); sig = ''; upd(now); return; }
     if (F.tab === 'ocean') { drawOce(anim); sig = ''; upd(now); return; }
     if (F.tab === 'tmap') { drawTm(anim); sig = ''; return; }
+    if (F.tab === 'wx') { drawWx(anim); sig = ''; upd(now); return; }
     if (F.tab === 'alarm') { body.innerHTML = GA ? GA.tabHtml() : gaErr ? '<div class="card emp"><b>알람 코드를 못 불러왔어요</b>새로고침 해 주세요</div>' : '<div class="card emp">알람 불러오는 중…</div>'; if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); } sig = ''; upd(now); return; }
     if (lgView()) {
       if (GL && GL.ready()) body.innerHTML = navWrap('gnz', logGHtml(now), lastGZ);
@@ -870,7 +871,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const e = root.querySelector('[data-et]'); if (e) e.textContent = etStr(now);
     const r = root.querySelector('[data-rt]'); if (r) r.textContent = hm(now);
     root.style.setProperty('--now', ((now / EM) % 1440 / 14.4).toFixed(2) + '%');
-    if (F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'tmap') { updDlg(now); return; } // 크리스탈 루트 · 암흑물질 · 먼바다 낚시는 자기 시계로 고침
+    if (F.tab === 'crystal' || F.tab === 'dmc' || F.tab === 'ocean' || F.tab === 'tmap' || F.tab === 'wx') { updDlg(now); return; } // 크리스탈 루트 · 암흑물질 · 먼바다 낚시는 자기 시계로 고침
     if (!D && F.tab !== 'log') return;
     let s = '';
     body.querySelectorAll('[data-id]').forEach(el => {
@@ -899,6 +900,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (F.tab === 'crystal' && GC) GC.unmount();
     if (F.tab === 'dmc' && GD) GD.unmount();
     if (F.tab === 'ocean' && GO) GO.unmount();
+    if (F.tab === 'wx' && GW) GW.unmount();
     F.tab = k; saveF();
     root.querySelectorAll('.seg [data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     const ow = root.querySelector('.seg .osub'); if (ow) { const was = !ow.hidden; ow.hidden = k !== 'ocean'; if (!ow.hidden && !was && !RM) { ow.classList.remove('in'); void ow.offsetWidth; ow.classList.add('in'); } }
@@ -1083,6 +1085,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
       if (t.closest('[data-gcretry]')) { gcErr = null; draw(); return; }
       if (t.closest('[data-goretry]')) { goErr = null; draw(); return; }
       if (t.closest('[data-gdretry]')) { gdErr = null; draw(); return; }
+      if (t.closest('[data-gwretry]')) { gwErr = null; draw(); return; }
       if (t.closest('[data-tmretry]')) { tmErr = null; draw(); return; }
       if (t.closest('[data-gfretry]')) { gfErr = null; draw(); loadGF().then(() => draw(true), () => draw()); return; }
       const fb = t.closest('[data-f]');
@@ -1211,6 +1214,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (GC && GC.syncAlarm) GC.syncAlarm(); // 크리스탈 루트 버튼은 gath-crystal.js 가 맞춤
     if (GD && GD.syncAlarm) GD.syncAlarm(); // 암흑물질 버튼은 gath-dmc.js 가 맞춤
     if (GO && GO.syncAlarm) GO.syncAlarm(); // 먼바다 낚시 출항 알람 버튼은 gath-ocean.js 가 맞춤
+    if (GW) GW.syncAlarm(); // 날씨 알람 버튼은 gath-wx.js 가 맞춤
     selBar();
     root.querySelectorAll('[data-gabell]').forEach(b => {
       if (b.closest('.jgc,.jgd,.jgo,.sbar')) return;
@@ -1343,6 +1347,31 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     TM.mount(body, { emb: 1 });
     if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
   }
+  /* ---------- 🌦️ 날씨 (gath-wx.js · weather.json) ---------- */
+  let GW = window.JamGathWx || null, gwErr = null, gwP = null, gwK = '';
+  function loadGW() {
+    if (GW) return Promise.resolve(GW);
+    return gwP || (gwP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './gath-wx.js?v=' + VER; s.onload = () => window.JamGathWx ? ok(window.JamGathWx) : no(new Error('날씨 코드를 못 받았어요')); s.onerror = () => no(new Error('날씨 코드를 못 받았어요')); document.head.appendChild(s); })
+      .then(g => { GW = g; gwErr = null; return g; }, e => { gwErr = e; gwP = null; throw e; }));
+  }
+  // 이미 붙어 있으면 그대로 둠 (고른 조건 유지) · 알람 엔진(날씨 계산)이 막 왔으면 다시 붙임
+  function drawWx(anim) {
+    if (window.JamAuth && window.JamAuth.ready && window.JamAuth.can('gath.wx') === 'h') { body.innerHTML = '<div class="card emp"><b>날씨를 볼 권한이 없어요</b></div>'; return; }
+    if (!GW) {
+      body.innerHTML = gwErr ? `<div class="card emp"><b>날씨를 못 불러왔어요</b>${esc(gwErr.message)}<br><button type="button" class="more" data-gwretry>다시 시도</button></div>` : '<div class="card emp">날씨 불러오는 중…</div>';
+      if (!gwErr) loadGW().then(() => { if (F.tab === 'wx') draw(true); }, () => { if (F.tab === 'wx') draw(false); });
+      return;
+    }
+    const k = GA ? 'a' : 'n', el = body.firstElementChild;
+    if (!anim && gwK === k && el && el.classList.contains('jgw')) return;
+    gwK = k;
+    GW.mount(body, { ICO, ga: () => GA, mapUrl: MAPURL, toast });
+    const sg = root.querySelector('.seg'), so = sg && sg.querySelector('.on'); if (so && sg.scrollWidth > sg.clientWidth) sg.scrollLeft = so.offsetLeft; // 다른 화면에서 바로 열면 맨 끝 탭이 가려지지 않게
+    if (anim && !RM) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
+  }
+  addEventListener('jam:wxq', () => closeDlg()); // 물고기 상세에서 「날씨」로 넘어가면 상세 창을 닫음
+  // 물고기 날씨 자료를 고쳤을 때: 이미 걸어 둔 알람도 새 조건으로
+  const fixFish = () => { if (GA && GF && GF.ready()) GA.refreshFish(id => { const e = GF.byId(id); return e && e.gaSnap ? e.gaSnap() : null; }); };
   function drawOce(anim) {
     if (!GO) {
       body.innerHTML = goErr ? `<div class="card emp"><b>먼바다 낚시를 못 불러왔어요</b>${esc(goErr.message)}<br><button type="button" class="more" data-goretry>다시 시도</button></div>` : '<div class="card emp">먼바다 낚시 불러오는 중…</div>';
@@ -1368,9 +1397,9 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (host !== el || !root || !root.isConnected) { host = el; shell(); }
     draw(false); loop();
     if (GA) takePend();
-    else loadGA().then(() => { const c = root.querySelector('[data-ac]'); if (c) { c.textContent = acN(); c.hidden = !acN(); } if (F.tab === 'crystal') gcK = ''; if (F.tab === 'dmc') gdK = ''; if (F.tab === 'ocean') goK = ''; draw(false); takePend(); }, () => { if (F.tab === 'alarm') draw(false); });
+    else loadGA().then(() => { const c = root.querySelector('[data-ac]'); if (c) { c.textContent = acN(); c.hidden = !acN(); } if (F.tab === 'crystal') gcK = ''; if (F.tab === 'dmc') gdK = ''; if (F.tab === 'ocean') goK = ''; fixFish(); draw(false); takePend(); }, () => { if (F.tab === 'alarm') draw(false); });
     if (!D) load().then(() => { draw(true); if (GA) GA.setData(D); openPend(); }, () => draw());
-    if (!(GF && GF.ready())) loadGF().then(() => { draw(false); openPend(); }, () => { if (F.tab === 'log') draw(false); });
+    if (!(GF && GF.ready())) loadGF().then(() => { fixFish(); draw(false); openPend(); }, () => { if (F.tab === 'log') draw(false); });
   }
   window.JamGath = { mount, upCount, load, show, mounted: () => !!(root && root.isConnected) };
 })();
