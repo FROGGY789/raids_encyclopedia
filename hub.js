@@ -56,22 +56,22 @@
 .jnav .ci{display:block;width:28px;height:28px;flex:none}.jnav .ci svg,.jnav .ic svg{display:block;width:100%;height:100%;overflow:visible}
 .jnav .cn{display:inline-flex;align-items:center;height:38px;box-sizing:border-box;padding-top:1.5px;line-height:38px;font-size:13px;font-weight:700;white-space:nowrap;word-break:keep-all}
 .jnav .cv{width:11px;height:11px;flex:none;opacity:.55;transition:transform .2s}
-.jnav .row{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:6px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s,visibility 0s .14s}
+.jnav.jnav .row{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-wrap:nowrap;width:max-content;margin:0;gap:6px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s,visibility 0s .14s}
 .jnav.jnav .t{position:relative;display:block;flex:none;width:36px;height:36px}
 .jnav .ic{position:relative;display:block;width:36px;height:36px;transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s;filter:drop-shadow(0 3px 5px rgba(3,20,48,.28))}
 .jnav .t[aria-current="page"] .ic::before{content:'';position:absolute;inset:-4px;border-radius:12px;background:#0f2a47;z-index:-1}
 .jnav .nm{position:absolute;left:50%;top:calc(100% + 13px);transform:translate(-50%,-4px);height:22px;line-height:22px;box-sizing:border-box;padding:0 9px;border-radius:999px;background:#0f2a47;color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap;word-break:keep-all;opacity:0;pointer-events:none;transition:opacity .12s,transform .16s}
 .jnav.open{width:var(--w1);height:48px;top:8px}.jnav.open .cur{opacity:0;pointer-events:none;transition-delay:0s}
-.jnav.open .row{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s .12s}
+.jnav.jnav.open .row{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s .12s}
 .jnav:not(.gd) .t:hover,.jnav:not(.gd) .t:focus-visible{z-index:3}
 .jnav:not(.gd) .t:hover .ic,.jnav:not(.gd) .t:focus-visible .ic{transform:scale(1.16);filter:drop-shadow(0 4px 8px rgba(3,20,48,.35)) drop-shadow(0 0 8px rgba(109,79,224,.55))}
 .jnav:not(.gd) .t:hover .nm,.jnav:not(.gd) .t:focus-visible .nm{opacity:1;transform:translate(-50%,0)}
 .jnav.gd,.jnav.gd.open{width:var(--w0);height:40px;top:12px}.jnav.gd.open .cur{opacity:1;pointer-events:auto}.jnav.gd.open .cv{transform:rotate(180deg)}
-.jnav.gd .row{top:48px;transform:translateX(-50%);width:366px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 0;box-sizing:border-box;padding:16px 8px 12px;border-radius:22px;background:#fdfdff;border:1px solid #fff;box-shadow:0 22px 40px -18px rgba(10,40,70,.5)}
+.jnav.jnav.gd .row{top:48px;transform:translateX(-50%);width:366px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 0;box-sizing:border-box;padding:16px 8px 12px;border-radius:22px;background:#fdfdff;border:1px solid #fff;box-shadow:0 22px 40px -18px rgba(10,40,70,.5)}
 .jnav.jnav.gd .t{width:auto;height:auto;display:flex;flex-direction:column;align-items:center;gap:7px;z-index:0}.jnav.gd .ic{width:44px;height:44px}
 .jnav.gd .nm{position:static;transform:none;opacity:1;height:18px;line-height:18px;padding:0 4px;background:none;color:inherit;font-size:11.5px}
-@media(max-width:560px){.jnav,.jnav.open{left:12px;transform:none}.jnav.gd .row{left:0;transform:none;width:min(366px,calc(100vw - 24px))}}
-@media(prefers-color-scheme:dark){.jnav{background:rgba(30,34,44,.72);border-color:rgba(255,255,255,.14);box-shadow:0 14px 30px -18px #000;color:#e8ecf3}.jnav .t[aria-current="page"] .ic::before{background:#e8ecf3}.jnav.gd .row{background:#1e222c;border-color:rgba(255,255,255,.14)}}
+@media(max-width:560px){.jnav,.jnav.open{left:12px;transform:none}.jnav.jnav.gd .row{left:0;transform:none;width:min(366px,calc(100vw - 24px))}}
+@media(prefers-color-scheme:dark){.jnav{background:rgba(30,34,44,.72);border-color:rgba(255,255,255,.14);box-shadow:0 14px 30px -18px #000;color:#e8ecf3}.jnav .t[aria-current="page"] .ic::before{background:#e8ecf3}.jnav.jnav.gd .row{background:#1e222c;border-color:rgba(255,255,255,.14)}}
 @media(prefers-reduced-motion:reduce){.jnav,.jnav *{transition:none!important}}
 html.jh-pad body{padding-top:0}
 /* ---- 입구: 유리 단축바(독) ---- */
