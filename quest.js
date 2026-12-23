@@ -1,6 +1,6 @@
 /* 📜 퀘스트 — 입구 「퀘스트」 아이콘 페이지 (S1)
  *   window.JamQuest.mount(el) / unmount() — hub.js 가 처음 누를 때 이 파일을 받아 부름
- *   탭: ⚔️ 고대무기 (지금) · 🗡️ 절 무기 · 🤝 우호부족 · 🔓 콘텐츠 해금 · 🛠️ 채집·제작 퀘스트 (준비 중)
+ *   탭: ⚔️ 고대무기 (지금) · 🗡️ 절 무기 · 🤝 우호부족 · 🔓 콘텐츠 해금 · 🛠️ 채집·제작 퀘스트 = quest-dol.js
  *   절 무기 화면 = 절 고르기 알약(나온 순서) → 소개(확장팩 · 패치 · 동기화 레벨 · 얻는 방법 · 교환 NPC) → 직업 아이콘 줄 → 직업마다 무기 카드(착용 모습)
  *     데이터: data/quest/ult.json (tools/ult-build.js — 한섭 게임 데이터 번호로 이름 맞춤) · 사진 assets/ult/<번호>.webp · 탭을 처음 열 때만 받음
  *     권한: quest.ult (보기 전용 · 저장 없음)
@@ -37,7 +37,7 @@
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('quest.sync') === 'w' && window.JamAuth.questGet;
   const TABS = [['relic', '⚔️', '고대무기'], ['ult', '🗡️', '절 무기'], ['jobgear', '👕', '잡룩'], ['bq', '<img class="qbi" src="./assets/icons/bq-quest.png" alt="" aria-hidden="true">', '중요 퀘스트'], ['unlock', '🔓', '콘텐츠 해금'], ['tribe', '🤝', '우호부족'], ['dol', '🛠️', '채집·제작 퀘스트']];
   // 따로 만든 탭 (처음 누를 때만 받음): 키 → [파일, 전역 이름] · 권한은 quest.<키>
-  const XM = { bq: ['bluequest.js', 'JamBlueQuest'], unlock: ['unlock.js', 'JamUnlock'], tribe: ['tribe.js', 'JamTribe'], jobgear: ['quest-jobgear.js', 'JamJobGear'] };
+  const XM = { dol: ['quest-dol.js', 'JamQuestDol'], bq: ['bluequest.js', 'JamBlueQuest'], unlock: ['unlock.js', 'JamUnlock'], tribe: ['tribe.js', 'JamTribe'], jobgear: ['quest-jobgear.js', 'JamJobGear'] };
   let xHost = null, xCur = '';
   const xLoad = {};
   function xUnmount() { if (!xCur) return; const M = window[XM[xCur][1]]; try { if (M && M.unmount) M.unmount(); } catch (e) {} xCur = ''; if (xHost) xHost.innerHTML = ''; }

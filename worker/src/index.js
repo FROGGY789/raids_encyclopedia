@@ -99,7 +99,7 @@ export const PERMS = [
   { k: 'quest.bq', p: 'quest', t: '중요 퀘스트', d: ['v', 'v', 'v'] },
   { k: 'quest.unlock', p: 'quest', t: '콘텐츠 해금', d: ['v', 'v', 'v'] },
   { k: 'quest.tribe', p: 'quest', t: '우호부족', d: ['v', 'v', 'v'] },
-  { k: 'quest.dol', p: 'quest', t: '채집·제작 퀘스트 (준비 중)', d: ['v', 'v', 'v'] },
+  { k: 'quest.dol', p: 'quest', t: '채집·제작 퀘스트', d: ['v', 'v', 'v'] },
   { k: 'quest.sync', p: 'quest', t: '퀘스트 진행 계정에 저장', d: ['w', 'w', 'w'] },
   // 특수필드 (2027-01 추가) — 딥던전 · 에우레카 · 잡은 마물 계정 저장은 field.sync
   { k: 'field', g: 1, t: '특수필드' },
