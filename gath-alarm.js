@@ -10,6 +10,8 @@
  *   → 지역 날씨 표까지 알람에 같이 넣어 두므로 fish.json 없이도 어느 화면에서든 다음 기회를 계산해 울림.
  * 🚢 먼바다 낚시 출항 알람(7단계 · gath-ocean.js): id = 3000000 + 2시간 칸 번호, n = { r:{s:승선 시작(현실 ms), d:승선 창 길이(ms)}, nm, ic, z:'출항지', cd:'항로', k:'ocean' }
  *   → 한 번만 쓰는 현실 시각 창. 창이 끝나면 목록에서 저절로 빠짐. 기본 「5분 전」은 알람마다의 설정(o.lead)으로 넣음.
+ * 🌦️ 날씨 알람(gath-wx.js): id = 7000000 + 조건 글에서 만든 번호(0~999999 · 겹치면 다음 번호), n = { q:'조건 열쇠'(날씨 탭을 그 조건으로 다시 엶), f:{t, w, pw, wr, hold:이어져야 하는 현실 분, d:며칠 앞까지}, nm, ic, z, x·y(없을 수 있음), cd, k:'wx' }
+ *   hold = 「w 날씨가 그만큼 이어진 뒤부터 끝날 때까지」 (갈록 = 비 없는 날씨 200분 · 레드로네트 = 비 30분).
  * 날씨 공식(wxVal): 현실 시각 → 0~99 값 → 지역 날씨 표에서 첫 번째로 「값 < 누적 확률」인 날씨. 날씨는 에오르제아 8시간(현실 23분 20초)마다 바뀜.
  *   검증: npm eorzea-weather 3.2.0 과 7개 지역 × 2000칸 비교해 모두 같음 (data/gather/README.md).
  */
@@ -23,7 +25,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const two = n => String(n).padStart(2, '0');
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
-  const KIND = { unspoiled: '미지', legendary: '전설', ephemeral: '환상', fish: '어부', big: '터주', king: '터주왕', ocean: '먼바다', sslog: '탐험수첩', sub: '잠수함' };
+  const KIND = { unspoiled: '미지', legendary: '전설', ephemeral: '환상', fish: '어부', big: '터주', king: '터주왕', ocean: '먼바다', sslog: '탐험수첩', sub: '잠수함', wx: '날씨' };
   const LEADS = [[0, '뜰 때'], [1, '1분 전'], [2, '2분 전'], [3, '3분 전'], [5, '5분 전']];
   const HOW = [['snd', '소리', '고른 소리로 알려요'], ['toast', '화면 말풍선', '오른쪽 위에 띄워요'], ['noti', '브라우저 알림', '다른 창을 보고 있어도 알려요'], ['blink', '탭 제목 깜빡이기', '다른 탭에 있을 때 제목으로 알려요']];
   const SNDS = [['dd', '딩동'], ['bell', '종소리'], ['beep', '삐삐'], ['drop', '방울']];
@@ -43,7 +45,8 @@
     return { v: 1, set, list };
   }
   let S = read();
-  function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  let full = false; // 저장 공간이 꽉 참 → 알람은 이 창에서 계속 돌고, 한 번만 알려 줌
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); full = false; } catch (e) { if (!full) { full = true; setTimeout(() => notice('저장 공간이 꽉 차서 알람을 저장하지 못했어요 · 이 창을 닫으면 사라져요'), 60); } } }
   function emit() { try { dispatchEvent(new CustomEvent('jam:gath-alarm')); } catch (e) {} }
   function changed() { persist(); emit(); run(); }
   // 다른 탭에서 바꾸면 이 탭도 따라감
@@ -141,33 +144,38 @@
   // 물고기 f 가 낚이는 창 [시작, 끝] k개 (끝나지 않은 것부터). 날씨 조건이 드물면 현실 30일 앞까지만 찾음.
   const fwCache = new Map();
   function fishWins(f, now, k, days) {
-    const key = JSON.stringify([f.t, f.w, f.pw, f.wr]), c = fwCache.get(key);
-    if (c && c.from <= now) { const l = c.list.filter(w => w[1] > now); if (l.length >= k || c.full) return l.slice(0, k); }
-    const out = [], H = now + (days || 30) * 864e5, hasW = f.w && f.w.length, hasP = f.pw && f.pw.length;
+    const D0 = days || f.d || 30, key = JSON.stringify([f.t, f.w, f.pw, f.wr, f.hold]), c = fwCache.get(key);
+    if (c && c.from <= now) { const l = c.list.filter(w => w[1] > now); if (l.length >= k || (c.full && c.days >= D0 && now - c.from < 864e5)) return l.slice(0, k); }
+    const r = calcWins(f, now, k, D0);
+    fwCache.set(key, { from: now, list: r.list, full: r.full, days: D0 });
+    if (fwCache.size > 400) fwCache.delete(fwCache.keys().next().value);
+    return r.list.slice(0, k);
+  }
+  // 기억하지 않고 바로 계산 (날씨 탭이 한꺼번에 수백 개를 볼 때도 씀)
+  function calcWins(f, now, k, days) {
+    const out = [], H = now + days * 864e5, hasW = f.w && f.w.length, hasP = f.pw && f.pw.length, hold = (f.hold || 0) * MIN;
+    const ok = P => (!hasW || f.w.includes(wxAt(f.wr, P))) && (!hasP || f.pw.includes(wxAt(f.wr, P - WP)));
     // 몇 칸 앞에서부터 훑어야 이미 시작된 창의 시작 시각이 늘 같게 나옴 (알람은 시작 시각으로 한 번만 울림)
     let cur = null, P = Math.floor(now / WP) * WP - 12 * WP;
-    const push = w => { if (w[1] > now) out.push(w); };
+    if (!f.t) for (let i = 0; i < 600 && ok(P); i++) P -= WP; // 12칸보다 오래 이어지는 날씨도 진짜 시작부터
+    const push = w => { const s = w[0] + hold; if (w[1] > now && w[1] > s) out.push([s, w[1]]); };
     for (; P < H && out.length < Math.max(k, 4); P += WP) {
-      if (hasW && !f.w.includes(wxAt(f.wr, P))) continue;
-      if (hasP && !f.pw.includes(wxAt(f.wr, P - WP))) continue;
+      if (!ok(P)) continue;
       for (const [a, b] of f.t ? timeSegs(f.t, P, P + WP) : [[P, P + WP]]) {
         if (cur && a - cur[1] < 1000) cur[1] = b; else { if (cur) push(cur); cur = [a, b]; }
       }
     }
     // 마지막 창은 다음 칸까지 이어질 수 있음 → 이어 붙여 봄
     if (cur && out.length < Math.max(k, 4)) {
-      for (let Q = P; Q < P + 6 * WP; Q += WP) {
-        if (hasW && !f.w.includes(wxAt(f.wr, Q))) break;
-        if (hasP && !f.pw.includes(wxAt(f.wr, Q - WP))) break;
+      for (let Q = P; Q < P + (f.t ? 6 : 600) * WP; Q += WP) {
+        if (!ok(Q)) break;
         const sg = f.t ? timeSegs(f.t, Q, Q + WP) : [[Q, Q + WP]];
         if (!sg.length || sg[0][0] - cur[1] >= 1000) break;
         cur[1] = sg[0][1];
       }
       push(cur);
     }
-    fwCache.set(key, { from: now, list: out.slice(), full: P >= H });
-    if (fwCache.size > 400) fwCache.delete(fwCache.keys().next().value);
-    return out.slice(0, k);
+    return { list: out, full: P >= H };
   }
 
   /* ---------- 채집터 시각 ---------- */
@@ -202,10 +210,14 @@
     let a = get(n.id);
     if (a) { if (!a.on) { a.on = true; markUp(a); } }
     else { a = { id: n.id, on: true, o: n.gaOpt ? n.gaOpt() : null, last: 0, n: n.gaSnap ? n.gaSnap() : snap(n, Z, pick) }; markUp(a); S.list.push(a); }
+    if (a.n.f && a.n.k !== 'wx') S.list.filter(x => x.n.k === 'wx' && x.n.nm === a.n.nm && sameF(x.n.f, a.n.f)).forEach(x => remove(x.id, true)); // 날씨 탭에서 건 같은 물고기 알람과 두 번 울리지 않게
     ctx();
     if (!quiet) changed();
     return a;
   }
+  const sameF = (a, b) => { const g = f => JSON.stringify([f.t || null, f.w || [], f.pw || [], f.hold || 0, f.wr]); return g(a) === g(b); };
+  // 물고기 자료가 바뀌었으면(조건을 고침) 걸어 둔 알람의 조건도 맞춤 · fn(id) → 새 스냅샷 (gath-fish.js)
+  function refreshFish(fn) { let ch = false; S.list.forEach(a => { if (!a.n.f || a.n.k === 'wx') return; const n = fn(a.id); if (n && !sameF(n.f, a.n.f)) { a.n = n; a.last = 0; markUp(a); ch = true; } }); if (ch) changed(); }
   function addMany(ns, pick) { ns.forEach(n => add(n, null, pick, true)); changed(); }
   function remove(id, quiet) { const i = S.list.findIndex(a => a.id === +id); if (i >= 0) S.list.splice(i, 1); edOpen.delete(+id); dropToast(+id); if (!quiet) changed(); }
   function toggle(n, Z) { if (has(n.id)) { remove(n.id); return false; } add(n, Z); return true; }
@@ -281,17 +293,17 @@
   function addCss() { if (stEl) return; stEl = document.createElement('style'); stEl.textContent = css + tabCss; document.head.appendChild(stEl); }
   const XSV = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   let stk = null; const toasts = [];
-  const stTxt = (s, e, now, fish) => fish === 'sub' ? (now < s ? `${dur(s - now)} 뒤 귀환 · ${hm(s)}` : '귀환했어요 · 새 항해를 보내 주세요') : fish === 'ocean' ? (now < s ? `${dur(s - now)} 뒤 승선 시작 · ${hm(s)}` : `지금 탈 수 있어요 · ${dur(e - now)} 남음`) : fish ? (now < s ? `${dur(s - now)} 뒤 낚을 수 있어요 · ${hm(s)}` : `지금 낚을 수 있어요 · ${dur(e - now)} 남음`) : now < s ? `${dur(s - now)} 뒤 떠요 · ${hm(s)}` : `지금 떠 있어요 · ${dur(e - now)} 남음`;
+  const stTxt = (s, e, now, fish) => fish === 'sub' ? (now < s ? `${dur(s - now)} 뒤 귀환 · ${hm(s)}` : '귀환했어요 · 새 항해를 보내 주세요') : fish === 'wx' ? (now < s ? `${dur(s - now)} 뒤 시작해요 · ${hm(s)}` : `지금이에요 · ${dur(e - now)} 남음`) : fish === 'ocean' ? (now < s ? `${dur(s - now)} 뒤 승선 시작 · ${hm(s)}` : `지금 탈 수 있어요 · ${dur(e - now)} 남음`) : fish ? (now < s ? `${dur(s - now)} 뒤 낚을 수 있어요 · ${hm(s)}` : `지금 낚을 수 있어요 · ${dur(e - now)} 남음`) : now < s ? `${dur(s - now)} 뒤 떠요 · ${hm(s)}` : `지금 떠 있어요 · ${dur(e - now)} 남음`;
   function showToast(a, s, e, now, test) {
     addCss();
     if (!stk || !stk.isConnected) { stk = document.createElement('div'); stk.className = 'jga-stk'; stk.setAttribute('aria-live', 'assertive'); document.body.appendChild(stk); }
     const old = toasts.find(t => t.id === a.id && t.s === s); if (old) closeToast(old, true);
     const n = a.n, el = document.createElement('div'); el.className = 'jga-t'; el.setAttribute('role', 'alert');
     el.innerHTML = `<button type="button" class="jga-x" data-t="x" aria-label="알림 닫기">${XSV}</button>
-      <div class="jga-h"><img class="jga-ic" src="${ICO(n.ic)}" alt="" onerror="this.style.visibility='hidden'"><div><div class="jga-n"><b>${esc(n.nm)}</b>${KIND[n.k] ? `<span class="jga-k ${n.k}">${KIND[n.k]}</span>` : ''}</div><small>${esc(n.z)}${n.r ? '' : ` · X ${fmtC(n.x)} Y ${fmtC(n.y)}`}${n.cd ? ' · ' + esc(n.cd) : ''}${test ? ' · 테스트' : ''}</small></div></div>
+      <div class="jga-h"><img class="jga-ic" src="${ICO(n.ic)}" alt="" onerror="this.style.visibility='hidden'"><div><div class="jga-n"><b>${esc(n.nm)}</b>${KIND[n.k] ? `<span class="jga-k ${n.k}">${KIND[n.k]}</span>` : ''}</div><small>${esc(n.z)}${n.r || n.x == null ? '' : ` · X ${fmtC(n.x)} Y ${fmtC(n.y)}`}${n.cd ? ' · ' + esc(n.cd) : ''}${test ? ' · 테스트' : ''}</small></div></div>
       <div class="jga-s" data-s></div>
-      <div class="jga-b"><button type="button" data-t="snz">5분 미루기</button><button type="button" data-t="done">${n.r ? '확인' : n.f ? '잡았어요' : '캤어요'}</button>${hid(n.k === 'sub' ? 'sub' : n.r ? 'gath.ocean' : n.f ? 'gath.fish' : 'gath.timed') ? '' : `<button type="button" class="pri" data-t="map">${n.k === 'sub' ? '잠수함 보기' : n.r ? '배 보기' : '지도 보기'}</button>`}</div>`;
-    const t = { id: a.id, s, e, el, test: !!test, fish: n.k === 'sslog' ? 'sslog' : n.k === 'sub' ? 'sub' : n.r ? 'ocean' : !!n.f };
+      <div class="jga-b"><button type="button" data-t="snz">5분 미루기</button><button type="button" data-t="done">${n.r || n.k === 'wx' ? '확인' : n.f ? '잡았어요' : '캤어요'}</button>${hid(n.k === 'sub' ? 'sub' : n.k === 'wx' ? 'gath.wx' : n.r ? 'gath.ocean' : n.f ? 'gath.fish' : 'gath.timed') ? '' : `<button type="button" class="pri" data-t="map">${n.k === 'sub' ? '잠수함 보기' : n.k === 'wx' ? '날씨 보기' : n.r ? '배 보기' : '지도 보기'}</button>`}</div>`;
+    const t = { id: a.id, s, e, el, test: !!test, fish: n.k === 'sslog' ? 'sslog' : n.k === 'sub' ? 'sub' : n.k === 'wx' ? 'wx' : n.r ? 'ocean' : !!n.f };
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-t]'); if (b) toastAct(t, b.dataset.t); });
     stk.prepend(el); toasts.unshift(t);
     while (toasts.length > 4) closeToast(toasts[toasts.length - 1], true);
@@ -311,9 +323,9 @@
   function toastAct(t, k) {
     const a = get(t.id);
     if (k === 'snz') { if (a && !t.test) { a.snz = { s: t.s, e: t.e, t: Date.now() + SNZ }; changed(); } closeToast(t); notice(`5분 뒤 ${hm(Date.now() + SNZ)}에 다시 알려 드려요`); return; }
-    if (k === 'done' && t.fish) { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.snz = null; caught(t.id - FID, true); changed(); } closeToast(t); notice(t.test ? '테스트 알람이라 도감은 그대로예요' : '도감에 잡았다고 표시했어요'); return; }
+    if (k === 'done' && t.fish === true) { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.snz = null; caught(t.id - FID, true); changed(); } closeToast(t); notice(t.test ? '테스트 알람이라 도감은 그대로예요' : '도감에 잡았다고 표시했어요'); return; }
     if (k === 'done') { if (a && !t.test) { a.last = Math.max(a.last || 0, t.s); a.snz = null; changed(); } closeToast(t); notice(t.fish === 'ocean' || t.fish === 'sslog' || t.fish === 'sub' ? '이 알람은 껐어요' : '이번 알람은 껐어요 · 다음에 뜰 때 또 알려요'); return; }
-    if (k === 'map') { closeToast(t); if (t.fish === 'sub') { if (window.JamHub) window.JamHub.go('sub'); return; } go(t.fish === 'sslog' ? { tab: 'sslog' } : t.fish === 'ocean' ? { tab: 'ocean' } : { id: t.id }); return; }
+    if (k === 'map') { closeToast(t); if (t.fish === 'sub') { if (window.JamHub) window.JamHub.go('sub'); return; } go(t.fish === 'sslog' ? { tab: 'sslog' } : t.fish === 'ocean' ? { tab: 'ocean' } : t.fish === 'wx' ? { tab: 'wx', wx: a && a.n.q } : { id: t.id }); return; }
     closeToast(t);
   }
   let ntEl = null, ntT = 0;
@@ -332,7 +344,7 @@
   function blinkOn(a, s, e, now) {
     const away = document.hidden || !document.hasFocus();
     if (!blink) blink = { ids: new Set(), orig: document.title, ph: 0 };
-    blink.ids.add(a.id); blink.msg = `🔔 ${a.n.nm} · ${now < s ? dur(s - now) + ' 뒤' : a.n.r ? '지금 탈 수 있어요' : a.n.f ? '지금 낚을 수 있어요' : '지금 떠 있어요'}`; blink.until = away ? 0 : now + 6000;
+    blink.ids.add(a.id); blink.msg = `🔔 ${a.n.nm} · ${now < s ? dur(s - now) + ' 뒤' : a.n.r ? '지금 탈 수 있어요' : a.n.k === 'wx' ? '지금이에요' : a.n.f ? '지금 낚을 수 있어요' : '지금 떠 있어요'}`; blink.until = away ? 0 : now + 6000;
   }
   function blinkOff(id) { if (!blink) return; if (id != null) blink.ids.delete(id); if (id == null || !blink.ids.size) { document.title = blink.orig; blink = null; } }
   function updBlink(now) {
@@ -349,8 +361,8 @@
   function noti(a, s, e, now) {
     if (!NOTI() || Notification.permission !== 'granted') return;
     try {
-      const n = new Notification(`🔔 ${a.n.nm}`, { body: `${stTxt(s, e, now, a.n.r ? 'ocean' : !!a.n.f)}\n${a.n.z}${a.n.r ? ' · ' + (a.n.cd || '') : ` · X ${fmtC(a.n.x)} Y ${fmtC(a.n.y)}`}`, icon: ICO(a.n.ic), tag: 'jga-' + a.id });
-      n.onclick = () => { try { window.focus(); } catch (x) {} go(a.n.k === 'sslog' ? { tab: 'sslog' } : a.n.r ? { tab: 'ocean' } : { id: a.id }); n.close(); };
+      const n = new Notification(`🔔 ${a.n.nm}`, { body: `${stTxt(s, e, now, a.n.r ? 'ocean' : a.n.k === 'wx' ? 'wx' : !!a.n.f)}\n${a.n.z}${a.n.r || a.n.x == null ? ' · ' + (a.n.cd || '') : ` · X ${fmtC(a.n.x)} Y ${fmtC(a.n.y)}`}`, icon: ICO(a.n.ic), tag: 'jga-' + a.id });
+      n.onclick = () => { try { window.focus(); } catch (x) {} go(a.n.k === 'sslog' ? { tab: 'sslog' } : a.n.r ? { tab: 'ocean' } : a.n.k === 'wx' ? { tab: 'wx', wx: a.n.q } : { id: a.id }); n.close(); };
     } catch (x) {} // 안드로이드 크롬 등은 이 방식이 막혀 있음 → 조용히 넘어감
   }
   function askNoti(done) {
@@ -374,10 +386,10 @@
   const hid = k => { try { const A = window.JamAuth; return !!(A && A.active && A.ready && A.can && A.can(k) === 'h'); } catch (e) { return false; } };
   const muted = () => { try { const A = window.JamAuth; return !!(A && A.active && A.ready && A.can && A.can('gath.alarm') === 'h'); } catch (e) { return false; } };
   function tick() {
-    const now = Date.now(), mu = muted(); let dirty = false, snd = null;
+    const now = Date.now(), mu0 = muted(), hx = hid('gath.wx'); let dirty = false, snd = null;
     for (const a of S.list) {
       if (!a.on) continue;
-      const o = eff(a);
+      const o = eff(a), mu = mu0 || (hx && a.n.k === 'wx');
       if (a.snz) {
         if (a.snz.e <= now) { a.snz = null; dirty = true; }
         else if (now >= a.snz.t) { const z = a.snz; a.snz = null; dirty = true; if (!dndOn(now) && !mu) { fire(a, z.s, z.e, now, o); if (o.how.snd && !snd) snd = o.snd; } continue; }
@@ -416,10 +428,12 @@
   let pend = null;
   function go(o) {
     const H0 = window.JamHub; if (o && o.tab === 'sslog') { if (H0 && H0.go) H0.go('book'); return; } // 탐험수첩 알람 → 수첩 페이지
+    if (o && o.wx) window.JamWxQ = o.wx; // 날씨 탭이 열리면 이 조건으로 (gath-wx.js 가 꺼내 감)
     pend = o || {};
     const G = window.JamGath, H = window.JamHub;
     if (H && H.go) H.go('gath');
     if (G && G.show && G.mounted && G.mounted()) { const p = pend; pend = null; G.show(p); }
+    if (o && o.wx) try { dispatchEvent(new CustomEvent('jam:wxq')); } catch (e) {}
   }
   const take = () => { const p = pend; pend = null; return p; };
 
@@ -490,7 +504,7 @@
     const inh = !g && !a.o, o = g ? S.set : eff(a);
     const chips = (k, list, cur) => `<div class="chs" role="group">${list.map(([v, t]) => { const on = String(cur) === String(v); return `<button type="button" class="ch${on ? ' on' : ''}" data-ga="${k}" data-v="${v}" aria-pressed="${on}" data-fk="${cx}-${k}-${v}">${t}</button>`; }).join('')}</div>`;
     let h = `<div class="gao" data-gactx="${cx}">`;
-    if (!g) h += `<div class="gar"><span><b>기본 알람 따르기</b><small>${inh ? esc(`${leadTxt(S.set.lead)} · ${howTxt(S.set)} · ${repTxt(S.set)}`) : '이 채집터만 따로 정해요'}</small></span>${sw(inh, cx + '-inh', 'data-ga="inh"', '기본 알람 따르기')}</div>`;
+    if (!g) h += `<div class="gar"><span><b>기본 알람 따르기</b><small>${inh ? esc(`${leadTxt(S.set.lead)} · ${howTxt(S.set)} · ${repTxt(S.set)}`) : '이 알람만 따로 정해요'}</small></span>${sw(inh, cx + '-inh', 'data-ga="inh"', '기본 알람 따르기')}</div>`;
     if (inh) return h + '</div>';
     const nb = NOTI() ? Notification.permission : 'none';
     h += `<div class="gaf"><b>언제 알릴까요</b>${chips('lead', LEADS, o.lead)}</div>
@@ -513,7 +527,7 @@
     if (!a.on) return ['꺼짐', '켜면 다시 알려요'];
     const o = eff(a);
     if (capHit(a, o)) return ['오늘은 끝', `오늘 ${o.cap}번 다 울렸어요`];
-    const ss = a.n.k === 'sslog', W = ss ? ['볼 수 있어요', '시작'] : a.n.k === 'sub' ? ['귀환했어요', '귀환'] : a.n.r ? ['탈 수 있어요', '승선'] : ['떠 있어요', '뜸'];
+    const ss = a.n.k === 'sslog', W = ss ? ['볼 수 있어요', '시작'] : a.n.k === 'sub' ? ['귀환했어요', '귀환'] : a.n.k === 'wx' ? ['지금이에요', '시작'] : a.n.r ? ['탈 수 있어요', '승선'] : ['떠 있어요', '뜸'];
     const x = next(a, now); if (!x) return a.n.r ? ['울렸어요', `${W[1]} ${hm(a.n.r.s)}`] : ['—', ''];
     if (x.f <= now) return [now < x.s ? `${hm(x.s)} ${W[1]}` : W[0], now < x.s ? `${dur(x.s - now)} 뒤` : `${dur(x.e - now)} 남음`];
     return [hm(x.f), `${dur(x.f - now)} 뒤${x.snz ? ' · 미룸' : ''}`];
@@ -526,7 +540,7 @@
   function itemHtml(a, now) {
     const n = a.n, [b, s] = nxTxt(a, now), op = edOpen.has(a.id);
     return `<div class="gai${a.on ? '' : ' off'}" data-gactx="${a.id}">
-      <div class="gai-r"><button type="button" class="gai-m" ${n.k === 'sslog' ? 'data-gass="1"' : n.k === 'sub' ? 'data-gasub="1"' : n.r ? 'data-gaocean="1"' : `data-gaopen="${a.id}"`} data-fk="${a.id}-open" data-jtip="${n.k === 'sslog' ? '수첩에서 보기' : n.k === 'sub' ? '잠수함 보기' : n.r ? '먼바다 낚시 보기' : '지도 보기'}">${n.ic ? `<img class="ic" src="${ICO(n.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ic ice" aria-hidden="true">${n.k === 'sslog' ? '📘' : '🔔'}</span>`}<span class="nm"><span class="t1"><b>${esc(n.nm)}</b>${KIND[n.k] ? `<span class="pl ${n.k}">${KIND[n.k]}</span>` : ''}</span><span class="t2" style="display:block">${n.k === 'sslog' && n.r ? `${esc(n.z)} · X ${fmtC(n.x)} Y ${fmtC(n.y)} · ${hm(n.r.s)}부터 볼 수 있어요` : n.r ? `${esc(n.z)} · ${esc(n.cd || '')} · 승선 ${hm(n.r.s)}` : `${esc(n.z)} · X ${fmtC(n.x)} Y ${fmtC(n.y)} · ${n.f ? esc(n.cd || '') : '에오르제아 ' + n.t.map(h => h + '시').join(' · ')}`}</span></span></button>
+      <div class="gai-r"><button type="button" class="gai-m" ${n.k === 'sslog' ? 'data-gass="1"' : n.k === 'sub' ? 'data-gasub="1"' : n.k === 'wx' ? `data-gawx="${esc(n.q)}"` : n.r ? 'data-gaocean="1"' : `data-gaopen="${a.id}"`} data-fk="${a.id}-open" data-jtip="${n.k === 'sslog' ? '수첩에서 보기' : n.k === 'sub' ? '잠수함 보기' : n.k === 'wx' ? '날씨 보기' : n.r ? '먼바다 낚시 보기' : '지도 보기'}">${n.ic ? `<img class="ic" src="${ICO(n.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ic ice" aria-hidden="true">${n.k === 'sslog' ? '📘' : '🔔'}</span>`}<span class="nm"><span class="t1"><b>${esc(n.nm)}</b>${KIND[n.k] ? `<span class="pl ${n.k}">${KIND[n.k]}</span>` : ''}</span><span class="t2" style="display:block">${n.k === 'sslog' && n.r ? `${esc(n.z)} · X ${fmtC(n.x)} Y ${fmtC(n.y)} · ${hm(n.r.s)}부터 볼 수 있어요` : n.r ? `${esc(n.z)} · ${esc(n.cd || '')} · 승선 ${hm(n.r.s)}` : `${esc(n.z)}${n.x == null ? '' : ` · X ${fmtC(n.x)} Y ${fmtC(n.y)}`} · ${n.f ? esc(n.cd || '') : '에오르제아 ' + n.t.map(h => h + '시').join(' · ')}`}</span></span></button>
         <div class="gai-n" data-ganx="${a.id}"><b>${b}</b><small>${s}</small></div>
         <div class="gai-a">${sw(a.on, a.id + '-on', 'data-ga="on"', `${n.nm} 알람 켜기`)}<button type="button" class="gib" data-ga="edit" aria-expanded="${op}" data-fk="${a.id}-edit">설정</button><button type="button" class="gib del" data-ga="del" aria-label="${esc(n.nm)} 알람 지우기" data-jtip="알람 지우기" data-fk="${a.id}-del">${TRASH}</button></div></div>
       ${op ? `<div class="gai-e">${edHtml(a.id)}</div>` : ''}</div>`;
@@ -559,7 +573,7 @@
   }
   document.addEventListener('click', e => {
     const pm = e.target.closest && e.target.closest('.jbp .gai-m');
-    if (pm) { const H = window.JamHub; if (H && H.bellClose) H.bellClose(); if (pm.dataset.gass) { if (H) H.go('book'); } else if (pm.dataset.gasub) { if (H) H.go('sub'); } else if (pm.dataset.gaocean) go({ tab: 'ocean' }); else if (pm.dataset.gaopen) go({ id: +pm.dataset.gaopen }); return; } // 🔔 공용 알람 창에서 누름
+    if (pm) { const H = window.JamHub; if (H && H.bellClose) H.bellClose(); if (pm.dataset.gass) { if (H) H.go('book'); } else if (pm.dataset.gasub) { if (H) H.go('sub'); } else if (pm.dataset.gawx) go({ tab: 'wx', wx: pm.dataset.gawx }); else if (pm.dataset.gaocean) go({ tab: 'ocean' }); else if (pm.dataset.gaopen) go({ id: +pm.dataset.gaopen }); return; } // 🔔 공용 알람 창에서 누름
     const b = e.target.closest && e.target.closest('[data-ga]'); if (!b || b.tagName === 'INPUT') return;
     const k = b.dataset.ga, wrap = b.closest('[data-gactx]'), cx = wrap ? wrap.dataset.gactx : 'g', v = b.dataset.v;
     if (k === 'test') { ctx(); test(); return; }
@@ -593,7 +607,7 @@
   // 토벌수첩 체크 (수첩 페이지 · 권한 book.sync 면 계정에 · 아니면 이 브라우저에만)
   const huntMap = () => lsJ(HKEY, {});
   function huntSet(k, n) { const m = huntMap(); n = Math.max(0, Math.min(99, n | 0)); if (n) m[k] = n; else delete m[k]; lsW(HKEY, m); gsTouched(); return n; }
-  window.JamGathAlarm = { FID, caught, caughtMap, ssMap, ssSet, huntMap, huntSet, syncTouched: gsTouched, syncShow: gsShow, syncPull: gsPull, syncHtml: gsHtml, wxAt, wxVal, fishWins, WP, has, get, list: () => S.list, count: () => S.list.length, add, addMany, remove, toggle, setOn, next, data, setData, index, notice, go, take, tabHtml, slotHtml, render, test, css: addCss, BELL, tick };
+  window.JamGathAlarm = { FID, caught, caughtMap, ssMap, ssSet, huntMap, huntSet, syncTouched: gsTouched, syncShow: gsShow, syncPull: gsPull, syncHtml: gsHtml, wxAt, wxVal, fishWins, calcWins, sameF, refreshFish, leadOf: id => { const a = get(id); return a ? eff(a).lead : S.set.lead; }, stored: () => !full, WP, has, get, list: () => S.list, count: () => S.list.length, add, addMany, remove, toggle, setOn, next, data, setData, index, notice, go, take, tabHtml, slotHtml, render, test, css: addCss, BELL, tick };
   addCss();
   run();
 })();

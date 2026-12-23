@@ -180,11 +180,11 @@
   /* ---------- 그리기 ---------- */
   const pill = (cls, t) => `<span class="pl ${cls}">${esc(t)}</span>`;
   function strip(z, now) {
-    const s = Math.floor(now / P) * P, nt = isNight(now);
+    const s = Math.floor(now / P) * P, nt = isNight(now), sn = z.nms.find(n => n.fate === S.sel); // 고른 마물이 있으면 그 마물 조건으로 날씨 탭을 엶
     let cells = '';
     for (let i = 0; i < 8; i++) { const m = s + i * P, w = wAt(z, m); cells += `<div class="wc${i === 0 ? ' cur' : ''}"><b class="nw">${WX[w] ? WX[w] + ' ' : ''}${esc(w)}</b><small class="nw">${i === 0 ? '지금' : hm(m)}</small></div>`; }
     return `<div class="clk"><div class="cl"><b>${String(etH(now)).padStart(2, '0')}:${String(etM(now)).padStart(2, '0')}</b><span class="nw">에오르제아 시간</span></div>${nt ? pill('warn', '🌙 밤') : pill('wx', '☀️ 낮')}</div>
-      <div class="wbox"><div class="wt"><b class="nw">${esc(z.short)} 날씨</b><span class="nw">한 칸 = 실제 23분 20초 · 밤 = 에오르제아 19시~6시</span></div><div class="wl">${cells}</div></div>`;
+      <div class="wbox"><div class="wt"><b class="nw">${esc(z.short)} 날씨</b><span class="nw">한 칸 = 실제 23분 20초 · 밤 = 에오르제아 19시~6시</span>${z.territory ? `<button type="button" class="wxgo" data-wxgo="${sn && sn.w.length ? `nm:${sn.fate}:${z.territory}` : `z:${z.territory}`}">더 멀리 보기</button>` : ''}</div><div class="wl">${cells}</div></div>`;
   }
   function sorted(z, now) {
     const L = z.nms.map(n => ({ n, s: stat(z, n, now) }));

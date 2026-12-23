@@ -163,6 +163,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
 .jb-pick select{font:inherit;font-size:15px;font-weight:700;color:var(--ink,#16151a);padding:10px 40px 10px 14px;border-radius:12px;border:1px solid var(--line,#dddbe2);background:var(--card,#fff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23555' stroke-width='1.8' fill='none'/%3E%3C/svg%3E") right 14px center/12px no-repeat;appearance:none;-webkit-appearance:none;min-width:240px;cursor:pointer}
 .jbx .jb-head{margin:2px 0 16px}
 .jb-main h2{margin:0 0 12px;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.wxgo{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;width:fit-content;align-self:center;height:24px;margin:0;padding:0 11px;border:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 26%,transparent);border-radius:12px;background:none;color:inherit;font-family:inherit;font-size:12px;font-weight:650;line-height:24px;letter-spacing:0;white-space:nowrap;cursor:pointer}.fz-tile .wxgo,.sa-l>.wxgo{margin-top:7px}.wxgo:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
 .jb-empty{padding:60px 20px;text-align:center;color:var(--sub,#6f6c78);border:1.5px dashed var(--line,#dddbe2);border-radius:18px}
 `;
   let st = null;
@@ -778,5 +779,7 @@ html.jgated body{overflow:hidden}`;
     let n = 0; const iv = setInterval(() => { refreshMeta(); fabs(); if (++n > 20) clearInterval(iv); }, 500);
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
+  // 「날씨 보기」 버튼 (낚시 상세 · 탐험수첩 · S급 · 특수필드): data-wxgo = 조건 열쇠 → 채집 도우미 날씨 탭을 그 조건으로 (gath-wx.js)
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wxgo]'); if (!b) return; e.stopPropagation(); window.JamWxQ = b.dataset.wxgo; window.JamHub.open('gath', { tab: 'wx' }); dispatchEvent(new CustomEvent('jam:wxq')); }, true);
   window.JamHub = { go: k => go(k), show, open: (k, o) => { if (k === 'gath' && o && o.tab) { gTab = o.tab; if (cur === 'gath' && window.JamGath && gath) { window.JamGath.mount(gath, { tab: gTab }); gTab = null; return; } } if (k === 'mob' && o) { if (cur === 'mob' && window.JamMob && mob) { window.JamMob.mount(mob, o); return; } mbOpt = o; } show(k); }, renderBoard: (el, pick) => buildBoard(pick, el), bellClose, bellOpen, gathAlarm: loadGathAlarm };
 })();

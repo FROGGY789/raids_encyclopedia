@@ -61,6 +61,7 @@
     if (k === 'tmap.gath' && 'tmap.spot' in P) return P['tmap.spot']; // 워커를 다시 올리기 전에는 「상자 위치 찾기」 권한을 따라가요
     if (k === 'gath.ocean' && 'gath.crystal' in P) return P['gath.crystal']; // 워커를 다시 올리기 전에는 「크리스탈 루트」 권한을 따라가요
     if (k === 'gath.dmc' && 'gath.crystal' in P) return P['gath.crystal']; // 워커를 다시 올리기 전에는 「크리스탈 루트」 권한을 따라가요
+    if (k === 'gath.wx' && 'gath.timed' in P) return P['gath.timed']; // 워커를 다시 올리기 전에는 「시간제 채집」 권한을 따라가요
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
     if ((k === 'book.craft' || k === 'book.coll') && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전: 제작수첩 · 수집 도감은 탐험수첩 권한을 따라가요
@@ -116,7 +117,7 @@
   const myNick = () => (st.me && st.me.user && st.me.user.nick) || '';
   const RV_ORDER = ['squad', 'logs', 'dash', 'board'], MK_ORDER = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'fc', 'set'];
   // 채집 도우미 탭 → 권한 칸 (지금 · 곧 / 전체 목록 / 즐겨찾기는 한 칸)
-  const GT_ORDER = ['now', 'all', 'log', 'fav', 'crystal', 'dmc', 'ocean'], GT_K = { now: 'gath.timed', all: 'gath.timed', fav: 'gath.timed', alarm: 'gath.alarm', log: 'gath.fish', crystal: 'gath.crystal', dmc: 'gath.dmc', ocean: 'gath.ocean' };
+  const GT_ORDER = ['now', 'all', 'log', 'fav', 'crystal', 'dmc', 'ocean', 'wx'], GT_K = { now: 'gath.timed', all: 'gath.timed', fav: 'gath.timed', alarm: 'gath.alarm', log: 'gath.fish', crystal: 'gath.crystal', dmc: 'gath.dmc', ocean: 'gath.ocean', wx: 'gath.wx' };
   // 보물지도 탭 → 권한 칸
   const TM_ORDER = ['gath', 'spot', 'kind', 'reward', 'ach'];
   // 숨긴 탭으로 들어가려 하면 볼 수 있는 첫 탭으로
@@ -202,7 +203,7 @@
     // 보물지도 탭 (.jtm 안만)
     ['tmap.gath', '.jtm .seg [data-tab="gath"]'], ['tmap.spot', '.jtm .seg [data-tab="spot"]'], ['tmap.kind', '.jtm .seg [data-tab="kind"]'], ['tmap.reward', '.jtm .seg [data-tab="reward"]'], ['tmap.ach', '.jtm .seg [data-tab="ach"]'],
     // 알람 숨김: 채집 도우미 🔔 · 상세 창 「알람 받기」 · 알람 설정 조각 · 장터 채집 탭 「⏰ 알람」
-    ['gath.alarm', '[data-gabell],[data-gaslot],[data-galarm]'],
+    ['gath.alarm', '[data-gabell],[data-gaslot],[data-galarm],[data-wxal]'], ['gath.wx', '.jgt .seg [data-tab="wx"],[data-wxgo]'],
     // 보기(v)면 막는 쓰기 버튼
     ['market.set', '.jmk .sets input,.jmk .sets select,.jmk .sets button,.jmk .sets [data-mini] button', 'w'],
     ['market.favcart', '[data-fav]:not(.jgt [data-fav]),[data-favit],[data-favr],[data-favn],[data-favi],[data-favadd],[data-favc],.jmk .addbar button', 'w'],

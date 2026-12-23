@@ -496,7 +496,7 @@
     const info = `${e.lim ? `<div class="fz-now" data-fnow><span class="dt" aria-hidden="true"></span><div class="fz-nw"><b data-fnb></b><small data-fns></small><div class="fz-nb"><i data-fnbar></i></div></div></div><div class="fz-nx"><small>다음</small><span class="nx" data-nx></span></div>` : ''}
       <div class="fz-tiles">
         ${tile('📍', '어디서', `<div class="fz-tv">${esc(sp.ko || sp.en)}</div><div class="fz-ts">${esc(z.ko || z.en)}${z.region ? ' · ' + esc(z.region.ko || z.region.en) : ''}</div><button type="button" class="cp fz-cp" data-copy data-jtip="좌표 복사">X ${sp.x.toFixed(1)} · Y ${sp.y.toFixed(1)}</button><div class="fz-ts">${e.ae ? `가까운 에테라이트 · ${esc(e.ae.ko || e.ae.en)}` : '가까운 에테라이트 없음'}</div>`)}
-        ${tile('🌙', '언제', `<div class="fz-cl fz-when">${condHtml(s)}</div>${wn && (s.w || s.pw) ? `<div class="fz-ts">지금 날씨</div><div class="fz-cl" data-wx>${wxNowHtml(wn)}</div>` : !(s.w || s.pw) ? '<div class="fz-ts">날씨 조건 없음</div>' : ''}`)}
+        ${tile('🌙', '언제', `<div class="fz-cl fz-when">${condHtml(s)}</div>${wn && (s.w || s.pw) ? `<div class="fz-ts">지금 날씨</div><div class="fz-cl" data-wx>${wxNowHtml(wn)}</div><button type="button" class="wxgo" data-wxgo="fish:${f.id}:p${sp.z}">다음 날씨 보기</button>` : !(s.w || s.pw) ? '<div class="fz-ts">날씨 조건 없음</div>' : ''}`)}
         ${btBig ? tile('⏱', '입질 시간', btBig, true) : ''}
         ${xt.map(([ic, t, v]) => tile(ic, t, `<div class="fz-xv">${v}</div>`, true)).join('')}
       </div>
