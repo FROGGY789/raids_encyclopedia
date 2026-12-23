@@ -1,6 +1,6 @@
 /* 잠수함 → 🛠️ 잠수함 제작: 부대원이 같이 쓰는 재료 표 (sub.js 가 탭을 처음 열 때 받음 · mount(el, api) / unmount())
  *  부품 × 개수 → 필요한 재료 · 담당자(1차 · 2차 …) · 금고에 넣은 개수 · 아래 이름 탭 = 그 사람이 할 일(캐기 · 구하기 · 만드는 순서)
- *  저장: 실시간 서버(live/ · window.JamLive)의 부대 방 한 벌. 로그인 · 부대 · 서버가 없으면 이 브라우저에만 (화면에 까닭을 적음)
+ *  저장: 실시간 서버(live/ · window.JamRT)의 부대 방 한 벌. 로그인 · 부대 · 서버가 없으면 이 브라우저에만 (화면에 까닭을 적음)
  *  자료: data/sub-make.json (tools/sub-make-build.py) */
 (function () {
   'use strict';
@@ -102,14 +102,14 @@ function smOp(S, op) {
     if (sock) { sock.close(); sock = null; }
     if (!AU || !AU.active || !AU.user) return local('로그인하면 부대원이랑 같이 써요');
     con.nick = AU.user.nick || '';
-    if (!window.JamLive || !AU.liveMe) return local('실시간 연결 준비 중이에요');
+    if (!window.JamRT || !AU.liveMe) return local('실시간 연결 준비 중이에요');
     draw();
     AU.liveMe().then(m => {
       if (my !== ses) return; con.nick = m.u.nick;
       if (m.make === 'h') return local('같이 쓰는 표를 볼 권한이 없어요');
       if (!m.fc) return local('부대에 들어가면 부대원이랑 같이 써요');
       con.fc = m.fc; let fail = 0;
-      sock = window.JamLive.open('/make', {
+      sock = window.JamRT.open('/make', {
         on(j) {
           if (my !== ses) return;
           if (j.t === 'all') { fail = 0; con.st = 'on'; S = Object.assign(smNew(), j.s); con.who = j.who; con.bak = j.bak; if (j.me) { con.me = j.me; con.w = j.w; } if (j.by) A.toast(`${j.by}님이 되돌렸어요`); draw(); prices(); }
