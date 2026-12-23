@@ -266,6 +266,32 @@ let MT = li.j.token;
     ok((await call('PUT', '/api/sub', { d: { v: 2, rk: 1, xp: 0, cy: 24, dep: 0, goal: 'lv', off: [], f: { subs: [], sel: 0 } } }, OT)).s === 400, '내 계정 잠수함: 이상한 4척 거절'); }
   await call('PUT', '/api/admin/fcs', { fcs: [] }, OT); }
 
+// 연말 앨범
+{ const g0 = await call('GET', '/api/album?y=2026', null, OT); ok(g0.s === 200 && g0.j.ev.length === 0 && g0.j.sv === null && g0.j.can.edit === 1, '앨범: 처음엔 비어 있음');
+  const PH = 'UklGR' + 'A'.repeat(200);
+  const ph = await call('POST', '/api/album/photo', { d: PH }, OT); ok(ph.s === 200 && /^[0-9a-f]{20}$/.test(ph.j.id), '앨범: 사진 올리기');
+  ok((await call('GET', '/api/album/photo?id=' + ph.j.id, null, OT)).j.d === PH, '앨범: 사진 읽기');
+  for (const [d, m] of [['aGVsbG8=', '다른 파일'], ['UklGR<script>', '이상한 글자'], [5, '숫자']]) ok((await call('POST', '/api/album/photo', { d }, OT)).s === 400, '앨범 사진 거절: ' + m);
+  const e1 = await call('POST', '/api/album/ev', { e: { d: '2026-03-09', t: '3호 <b>진수', x: '한 줄', k: '잠수함', n: '2 → 3척', p: [ph.j.id] } }, OT);
+  ok(e1.s === 200 && e1.j.y === 2026 && e1.j.e.t === '3호  b 진수' && e1.j.e.by === '주인장', '앨범: 행사 적기 · 꺾쇠 거름');
+  const e2 = await call('POST', '/api/album/ev', { e: { d: '2026-01-03', t: '새해' } }, OT); ok(e2.j.ev.map(x => x.d).join() === '2026-01-03,2026-03-09' && e2.j.e.k === '기타', '앨범: 날짜 순으로');
+  for (const [e, m] of [[{ d: '2026-13-01', t: 'a' }, '없는 달'], [{ d: '2026-01-01', t: '' }, '제목 없음'], [{ d: '1999-01-01', t: 'a' }, '너무 옛날'], [{ d: '2026-01-01', t: 'a', p: ['x'] }, '이상한 사진'], [{ d: '2026-01-01', t: '연락 010-1234-5678' }, '전화번호']]) ok((await call('POST', '/api/album/ev', { e }, OT)).s === 400, '앨범 행사 거절: ' + m);
+  const mv = await call('POST', '/api/album/ev', { y: 2026, e: { id: e2.j.e.id, d: '2025-01-03', t: '작년 새해' } }, OT); ok(mv.j.y === 2025 && (await call('GET', '/api/album?y=2026', null, OT)).j.ev.length === 1, '앨범: 해를 바꾸면 그 해로 옮김');
+  ok((await call('GET', '/api/album?y=2026', null, OT)).j.years.join() === '2026,2025', '앨범: 연도 목록');
+  const sv = await call('PUT', '/api/album', { y: 2026, k: 'sv', v: { n: 9, aw: [{ q: '웃긴 사람', r: [{ w: '귤', v: 5, c: ['하하'] }] }], lk: [{ q: '한마디', a: ['수고'] }] } }, OT); ok(sv.s === 200 && sv.j.v.aw[0].r[0].v === 5, '앨범: 앙케이트 저장');
+  ok((await call('PUT', '/api/album', { y: 2026, k: 'rp', v: [{ to: '귤', m: ['전화 01012345678'] }] }, OT)).j.error === 'phone', '앨범: 전화번호 든 쪽지 거절');
+  ok((await call('PUT', '/api/album', { y: 2026, k: 'rp', v: [{ to: '귤', m: ['고마워\n또 봐'] }] }, OT)).j.v[0].m[0] === '고마워\n또 봐', '앨범: 롤링페이퍼 저장');
+  ok((await call('PUT', '/api/album', { y: 2026, k: 'xx', v: [] }, OT)).s === 400, '앨범: 모르는 칸 거절');
+  ok((await call('GET', '/api/album?y=2026')).s === 401, '앨범: 로그인 안 하면 못 봄');
+  { const c = await call('POST', '/api/signup', { nick: '앨범시험', server: '모그리', password: 'albumpass1' }), id = (await call('GET', '/api/admin/pending', null, OT)).j; const u = Object.values(id).find(Array.isArray).find(x => x.nick === '앨범시험'); await call('POST', '/api/admin/approve', { id: u.id, squads: { gA: 'lead' } }, OT);
+    const T = (await call('POST', '/api/login', { nick: '앨범시험', server: '모그리', password: 'albumpass1' })).j.token, me = (await call('GET', '/api/me', null, T)).j;
+    ok(Object.entries(me.perms).filter(([k]) => k.startsWith('album.')).every(([, v]) => v === 'h'), '앨범: 기본은 공대장에게도 전부 숨김');
+    ok((await call('GET', '/api/album?y=2026', null, T)).s === 403 && (await call('POST', '/api/album/ev', { e: { d: '2026-01-01', t: 'a' } }, T)).s === 403 && (await call('GET', '/api/album/photo?id=' + ph.j.id, null, T)).s === 403, '앨범: 공개 전에는 서버도 거절');
+    await call('PUT', '/api/admin/overrides', { id: u.id, overrides: { 'album.view': 'v' } }, OT); const g = await call('GET', '/api/album?y=2026', null, T);
+    ok(g.s === 200 && g.j.ev.length === 1 && g.j.sv === null && g.j.rp === null && !g.j.can.edit && !g.j.can.ev, '앨범: 보기만 풀면 연표만 · 앙케이트와 쪽지는 안 보냄');
+    ok((await call('PUT', '/api/album', { y: 2026, k: 'st', v: [] }, T)).s === 403, '앨범: 보통 사람은 못 고침'); }
+  await call('POST', '/api/album/evdel', { y: 2026, id: e1.j.e.id }, OT); ok((await call('GET', '/api/album/photo?id=' + ph.j.id, null, OT)).s === 404, '앨범: 행사를 지우면 안 쓰는 사진도 지움'); }
+
 // 예전 D1 (squads 칸 없음 · visitor/member/staff) → 옮기기 SQL
 { const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(':memory:');

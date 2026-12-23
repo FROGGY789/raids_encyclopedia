@@ -117,6 +117,13 @@ export const PERMS = [
   { k: 'hw.sync', p: 'hw', t: '고른 숙제 · 체크 계정에 저장', d: ['w', 'w', 'w'] },
   { k: 'hw.fc', p: 'hw', t: '패션체크 탭 보기', d: ['v', 'v', 'v'] },
   { k: 'hw.fcedit', p: 'hw', t: '이번 주 패션체크 정답 넣기', d: ['h', 'h', 'h'] },
+  // 연말 앨범 (2026-12 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 내용은 settings 'alb:…' 에 (DB 바꿀 것 없음)
+  { k: 'album', g: 1, t: '연말 앨범' }, // 기본은 전부 숨김 — 주인이 공개할 때 권한 표에서 풂
+  { k: 'album.view', p: 'album', t: '앨범 보기 (숫자 · 연표 · 포토북)', d: ['h', 'h', 'h'] },
+  { k: 'album.sv', p: 'album', t: '앙케이트 결과 보기', d: ['h', 'h', 'h'] },
+  { k: 'album.rp', p: 'album', t: '롤링페이퍼 보기', d: ['h', 'h', 'h'] },
+  { k: 'album.ev', p: 'album', t: '연표에 행사 적기 · 사진 붙이기', d: ['h', 'h', 'h'] },
+  { k: 'album.edit', p: 'album', t: '숫자 · 앙케이트 · 포토북 · 롤링페이퍼 넣기', d: ['h', 'h', 'h'] },
 
   { k: 'admin', g: 1, t: '관리' },
   { k: 'admin.users', p: 'admin', t: '가입 수락 · 권한 표', d: ['h', 'h', 'h'] }
@@ -360,6 +367,56 @@ async function bump(env, k, win) {
 }
 const clearHits = (env, k) => env.DB.prepare('DELETE FROM attempts WHERE k = ?').bind(k).run();
 
+/* ---------- 연말 앨범 ----------
+ * settings 한 줄씩: 'alb:ix' 연도 목록 · 'alb:<연도>:ev|st|sv|pb|rp' 칸마다 한 덩어리 · 'alb:p:<번호>' 사진 한 장(base64)
+ * 전화번호처럼 보이는 글은 어디에도 안 받음 (있으면 통째로 거절) */
+const ALB_TAGS = ['행사', '첫 클리어', '새 식구', '잠수함', '집 단장', '기타'];
+const ALB_MAX = { st: 4000, sv: 400000, pb: 60000, rp: 600000, ev: 200000 };
+const PHONE = /(?:\+?82[-.\s]?|0)1[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/;
+const albY = y => { const n = +y; if (!Number.isInteger(n) || n < 2013 || n > 2100) throw new HttpError(400, 'bad_input', '연도가 이상해요'); return n; };
+const albPid = x => typeof x === 'string' && /^[0-9a-f]{20}$/.test(x);
+const albBad = m => { throw new HttpError(400, 'bad_input', m || '앨범 내용 모양이 이상해요'); };
+const albS = (x, n, ml) => { if (typeof x !== 'string') return ''; const t = x.replace(ml ? /[\u0000-\u0009\u000b-\u001f<>]/g : /[\u0000-\u001f<>]/g, ' ').trim(); if (PHONE.test(t)) throw new HttpError(400, 'phone', '전화번호가 들어 있어요. 빼고 다시 넣어 주세요'); return t.slice(0, n); };
+const albA = (a, n) => { if (!Array.isArray(a) || a.length > n) albBad(); return a; };
+function albClean(k, v) {
+  const o = x => { if (!x || typeof x !== 'object' || Array.isArray(x)) albBad(); return x; };
+  if (k === 'st') return albA(v, 4).map(x => { o(x); return { t: albS(x.t, 14), n: albS(String(x.n == null ? '' : x.n), 8), u: albS(x.u, 4), d: albS(x.d, 40) }; });
+  if (k === 'pb') return albA(v, 300).map(x => { o(x); if (!albPid(x.p)) albBad(); return { p: x.p, c: albS(x.c, 40) }; });
+  if (k === 'rp') return albA(v, 100).map(x => { o(x); return { to: albS(x.to, 20), m: albA(x.m, 120).map(t => albS(t, 1500, true)).filter(Boolean) }; }).filter(x => x.to && x.m.length);
+  if (k === 'sv') { o(v); return {
+    n: Number.isInteger(v.n) && v.n >= 0 && v.n < 1000 ? v.n : 0,
+    aw: albA(v.aw || [], 60).map(x => { o(x); return { q: albS(x.q, 80), h: x.h ? 1 : 0, r: albA(x.r || [], 5).map(e => { o(e); return { w: albS(e.w, 24), v: Number.isInteger(e.v) ? Math.max(0, Math.min(999, e.v)) : 0, c: albA(e.c || [], 60).map(t => albS(t, 400, true)).filter(Boolean) }; }).filter(e => e.w) }; }).filter(x => x.q),
+    lk: albA(v.lk || [], 40).map(x => { o(x); return { q: albS(x.q, 120), h: x.h ? 1 : 0, a: albA(x.a || [], 120).map(t => albS(t, 1500, true)).filter(Boolean) }; }).filter(x => x.q) }; }
+  return albBad();
+}
+function albEv(e, nick) {
+  if (!e || typeof e !== 'object' || Array.isArray(e)) albBad();
+  if (typeof e.d !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(e.d) || isNaN(Date.parse(e.d))) albBad('날짜를 골라 주세요');
+  const t = albS(e.t, 24); if (!t) albBad('제목을 적어 주세요');
+  const p = albA(e.p || [], 3); if (!p.every(albPid)) albBad('사진이 이상해요');
+  return { id: albPid(e.id) ? e.id : '', d: e.d, t, x: albS(e.x, 60), k: ALB_TAGS.includes(e.k) ? e.k : '기타', n: albS(e.n, 12), p: [...new Set(p)], by: nick };
+}
+// 숨긴 문항(h)은 넣는 사람에게만 보냄
+const albShow = (v, all) => !v || all ? v : { n: v.n, aw: (v.aw || []).filter(x => !x.h), lk: (v.lk || []).filter(x => !x.h) };
+const albGet = async (env, y, k) => await getSetting(env, `alb:${y}:${k}`);
+async function albPut(env, y, k, v) {
+  if (JSON.stringify(v).length > ALB_MAX[k]) throw new HttpError(413, 'too_big', '내용이 너무 많아요');
+  await putSetting(env, `alb:${y}:${k}`, v);
+  const ix = await getSetting(env, 'alb:ix'), L = Array.isArray(ix) ? ix : [];
+  if (!L.includes(y)) await putSetting(env, 'alb:ix', [...L, y].sort((a, b) => b - a));
+}
+// 이 해 어디에도 안 쓰는 사진은 지움 (행사를 지우거나 사진을 뺐을 때)
+async function albSweep(env, ids, y) {
+  if (!ids.length) return;
+  const ev = await albGet(env, y, 'ev') || [], pb = await albGet(env, y, 'pb') || [], used = new Set([...ev.flatMap(e => e.p || []), ...pb.map(x => x.p)]);
+  for (const id of ids) if (albPid(id) && !used.has(id)) await env.DB.prepare('DELETE FROM settings WHERE k = ?').bind('alb:p:' + id).run();
+}
+async function albAuth(env, req, k, need) {
+  const u = await auth(env, req), P = effective(u, await matrix(env));
+  if (k ? (need === 'w' ? P[k] !== 'w' : P[k] === 'h') : (P['album.ev'] !== 'w' && P['album.edit'] !== 'w')) throw new HttpError(403, 'forbidden', '권한이 없어요');
+  return { u, P };
+}
+
 /* ---------- 사람 ---------- */
 const nickKey = (nick, server) => String(nick).normalize('NFC').toLowerCase() + '@' + server;
 function cleanNick(n) {
@@ -578,6 +635,56 @@ const routes = {
     const v = w === null ? null : { th: w.th, at: Date.now(), s: w.s.map(x => ({ sl: x.sl, k: x.k, e: x.e || [], h: x.h || [], n: x.n || {} })) };
     await putSetting(env, 'fashion', v);
     return { w: v };
+  },
+  /* 연말 앨범 — 한 해를 한 번에 읽기 (못 보는 칸은 서버에서 뺌) · 사진은 번호만 (한 장씩 따로 받음) */
+  'GET /api/album': async (env, req, url) => {
+    const { P } = await albAuth(env, req, 'album.view'), y = albY(url.searchParams.get('y')), ix = await getSetting(env, 'alb:ix');
+    const see = k => P['album.' + k] !== 'h' || P['album.edit'] === 'w';
+    return { y, years: Array.isArray(ix) ? ix : [], ev: await albGet(env, y, 'ev') || [], st: await albGet(env, y, 'st') || [], pb: await albGet(env, y, 'pb') || [],
+      sv: see('sv') ? albShow(await albGet(env, y, 'sv'), P['album.edit'] === 'w') : null, rp: see('rp') ? await albGet(env, y, 'rp') : null,
+      can: { ev: P['album.ev'] === 'w' ? 1 : 0, edit: P['album.edit'] === 'w' ? 1 : 0, sv: see('sv') ? 1 : 0, rp: see('rp') ? 1 : 0 } };
+  },
+  'PUT /api/album': async (env, req) => {
+    await albAuth(env, req, 'album.edit', 'w');
+    const j = await body(req), y = albY(j.y); if (!['st', 'sv', 'pb', 'rp'].includes(j.k)) albBad();
+    const v = albClean(j.k, j.v), old = j.k === 'pb' ? (await albGet(env, y, 'pb') || []).map(x => x.p) : [];
+    await albPut(env, y, j.k, v);
+    if (j.k === 'pb') { const now2 = new Set(v.map(x => x.p)); await albSweep(env, old.filter(x => !now2.has(x)), y); }
+    return { v };
+  },
+  // 행사 한 줄 넣기 · 고치기 (id 가 있으면 고치기 · 해가 바뀌면 그 해로 옮김)
+  'POST /api/album/ev': async (env, req) => {
+    const { u } = await albAuth(env, req, 'album.ev', 'w'), j = await body(req), e = albEv(j.e, u.nick), y = +e.d.slice(0, 4); albY(y);
+    const from = j.y === undefined ? y : albY(j.y); let gone = [];
+    if (e.id) { const L0 = await albGet(env, from, 'ev') || [], o = L0.find(x => x.id === e.id); if (!o) throw new HttpError(404, 'gone', '이미 지워진 행사예요'); e.by = o.by || u.nick; gone = (o.p || []).filter(x => !e.p.includes(x)); if (from !== y) await albPut(env, from, 'ev', L0.filter(x => x.id !== e.id)); }
+    else e.id = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(16).padStart(2, '0')).join('');
+    const L = (await albGet(env, y, 'ev') || []).filter(x => x.id !== e.id); if (L.length >= 200) throw new HttpError(413, 'too_big', '한 해에 200개까지 적을 수 있어요');
+    L.push(e); L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); await albPut(env, y, 'ev', L);
+    if (gone.length) await albSweep(env, gone, from);
+    return { y, e, ev: L };
+  },
+  'POST /api/album/evdel': async (env, req) => {
+    await albAuth(env, req, 'album.ev', 'w'); const j = await body(req), y = albY(j.y), L = await albGet(env, y, 'ev') || [], o = L.find(x => x.id === j.id);
+    if (!o) throw new HttpError(404, 'gone', '이미 지워진 행사예요');
+    const N = L.filter(x => x.id !== o.id); await albPut(env, y, 'ev', N); await albSweep(env, o.p || [], y);
+    return { ev: N };
+  },
+  // 사진 한 장 (브라우저가 줄여서 보냄 · webp/jpg · 900KB 까지 · 시간당 200장)
+  'POST /api/album/photo': async (env, req) => {
+    const { u } = await albAuth(env, req);
+    const len = +(req.headers.get('content-length') || 0); if (len > 1300000) throw new HttpError(413, 'too_big', '사진이 너무 커요');
+    const j = await body(req), d = j.d;
+    if (typeof d !== 'string' || d.length > 1230000 || !(/^UklGR[A-Za-z0-9+/]+={0,2}$/.test(d) || /^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(d))) throw new HttpError(400, 'bad_input', '사진 파일이 아니에요');
+    const rk = 'albp:' + u.id; if (await limited(env, [[rk, 200]])) throw new HttpError(429, 'slow', '사진을 너무 많이 올렸어요. 잠시 뒤에 다시 해 주세요');
+    await bump(env, rk, 3600);
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(16).padStart(2, '0')).join('');
+    await putSetting(env, 'alb:p:' + id, { d, by: u.id });
+    return { id };
+  },
+  'GET /api/album/photo': async (env, req, url) => {
+    await albAuth(env, req, 'album.view'); const id = url.searchParams.get('id'); if (!albPid(id)) albBad();
+    const r = await getSetting(env, 'alb:p:' + id); if (!r) throw new HttpError(404, 'gone', '없는 사진이에요');
+    return { d: r.d };
   },
   /* 마물 사냥 A·B급 체크 (본인 것만 · 권한 mob.sync = 쓰기) — h: '마물번호:분' 36진수 쉼표 (분 = 2020년부터 지난 분) · t: 저장한 때 */
   'GET /api/mob': async (env, req) => {

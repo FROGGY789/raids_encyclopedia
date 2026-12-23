@@ -67,6 +67,7 @@
     if (['quest.ult', 'quest.jobgear', 'quest.bq', 'quest.unlock', 'quest.tribe', 'quest.dol'].includes(k) && 'quest.relic' in P) return P['quest.relic']; // 워커를 다시 올리기 전: 새 퀘스트 탭은 고대무기 권한을 따라가요
     if (k === 'hw.fc' && !(k in P)) return 'hw.view' in P && P['hw.view'] === 'h' ? 'h' : 'v'; // 워커를 다시 올리기 전: 패션체크 탭은 숙제 보기를 따라가요 (정답 넣기 hw.fcedit 는 칸이 없으면 숨김)
     if (k === 'sub.fc' && !(k in P)) return 'sub.sync' in P ? (P['sub.sync'] === 'h' ? 'h' : 'v') : 'v'; // 워커를 다시 올리기 전: 부대 잠수함은 「보기」로 (계정 서버에 주소가 없으면 화면이 알아서 이 브라우저 저장으로 돌아가요)
+    if (groupOf(k) === 'album' && !Object.keys(P).some(x => groupOf(x) === 'album')) return st.me.user.owner ? 'w' : 'h'; // 연말 앨범: 공개 전까지 주인만 (워커를 올리기 전에도 · 기본값도 전부 숨김)
     const kids = Object.keys(P).filter(x => groupOf(x) === k);
     if (kids.length) return MAXV(kids.map(x => P[x]));
     // 새로 생긴 묶음(채집 도우미 · 보물지도): 계정 서버가 아직 예전 코드라 칸이 아예 없으면 지금처럼 보이게
@@ -177,6 +178,7 @@
     ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
     ['quest', '.jh-card[data-go="quest"],.jnav button[data-go="quest"]'], ['quest.relic', '.jqs [data-qt="relic"]'], ['quest.ult', '.jqs [data-qt="ult"]'], ['quest.jobgear', '.jqs [data-qt="jobgear"]'],
     ['hw', '.jh-card[data-go="hw"],.jnav button[data-go="hw"],.jpip'], ['hw.fc', '.jhw .seg [data-tab="fc"]'], ['hw.fcedit', '.jhw .fced'],
+    ['album', '.jh-card[data-go="album"],.jnav button[data-go="album"]'], // 앨범 안쪽(앙케이트 · 롤링페이퍼 · 적기)은 서버가 준 can 값으로 album.js 가 가림
     ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.dd', '.jfd [data-ft="dd"]'],
     ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.bis', '.jgr .bisurl'],
     ['sub.route', '.jsb .seg [data-tab="route"]'], ['sub.alarm', '.jsb [data-a="al"]'],
@@ -977,6 +979,8 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     seeScore, seeAll, myName, isMe, isOwner, roleIn, noSquad, squads: () => Object.assign({}, mySquads()),
     groups: () => ((ready() && st.me.groups) || []).slice(), setCtx: g => { ctxG = g || null; }, ctx: () => ctxG,
     squadKeys, legacyKey, syncGroups, seedOk: () => !!(ready() && st.me.seed_ok),
+    // 연말 앨범 (못 보는 칸은 서버가 안 보냄 · 권한 album.*)
+    album: (m, p, d) => api(m, '/api/album' + p, d),
     // 장터 「우리 부대」
     fcGet: () => api('GET', '/api/fc'), fcSave: d => api('PUT', '/api/fc/me', d),
     // 업적 체크 (본인 것만 · 권한 ach.sync)
