@@ -13,12 +13,12 @@
   const KEY = 'jamkeon.hw', EP = Date.UTC(2020, 0, 1), KST = 9 * 3600e3;
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
   const sync = () => AU() && window.JamAuth.ready && window.JamAuth.user && window.JamAuth.can('hw.sync') === 'w';
-  let host = null, root = null, cssEl = null, D = null, dLoad = null, S = null, tab = 'mine', pick = null, pk = 'd', addK = 'd', ask = null, tick = 0, saveT = 0, open = null, dirty = false;
+  let host = null, root = null, cssEl = null, D = null, dLoad = null, S = null, tab = 'mine', pick = null, pk = 'd', addK = 'd', ask = null, tick = 0, saveT = 0, open = null;
   // 직접 넣기 칸: addP 주기(null = 보고 있는 탭 따라 · d · w · o) · addI 아이콘 · addDu 1회용 마감(시간 · 0 = 없음) · finOpen 「끝낸 1회용」 펼침
   let addP = null, addI = '', addDu = 0, finOpen = false, oldSrv = false, probed = false;
 
   /* ---------- 저장 ---------- */
-  function load() { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') return Object.assign({ p: Array.isArray(o.p) ? o.p : null, d: o.d && typeof o.d === 'object' ? o.d : {}, c: cOk(o.c), o: oOk(o.o) }, o.lg ? { lg: 1 } : {}); } catch (e) {} return { p: null, d: {}, c: [], o: [] }; }
+  function load() { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') return Object.assign({ p: Array.isArray(o.p) ? o.p : null, d: o.d && typeof o.d === 'object' ? o.d : {}, c: cOk(o.c), o: oOk(o.o) }, o.lg ? { lg: 1 } : {}, o.q && typeof o.q === 'object' ? { q: o.q } : {}); } catch (e) {} return { p: null, d: {}, c: [], o: [] }; }
   // 패션체크 「가짐」: 아이템 번호(숫자) 목록 — 서버에는 'id,id,…' (400개까지 · 숫자만)
   const oOk = a => Array.isArray(a) ? [...new Set(a.map(Number).filter(n => Number.isInteger(n) && n > 0 && n < 1e7))].slice(0, 400) : [];
   // 내가 넣은 숙제: [id, 종류(d 일일 · w 주간 · t 타이머 · o 1회용), 이름, 아이콘 키?, 마감?] — 서버도 같은 모양만 받음
@@ -39,30 +39,57 @@
   // old = 예전 워커(아이콘 · 1회용을 모름)가 받는 모양: 1회용은 빼고 3칸만
   const enc = old => ({ p: (S.p || []).join(','), d: Object.keys(S.d).filter(id => /^[a-z0-9_]{1,24}$/.test(id) && valid(id)).map(id => `${id}:${S.d[id][0].toString(36)}:${Math.min(1295, S.d[id][1] || 1).toString(36)}`).join(','), c: old ? S.c.filter(x => x[1] !== 'o').map(x => x.slice(0, 3)) : S.c, o: oOk(S.o).join(',') });
   // 새 모양을 서버가 못 받으면(400 · 워커를 다시 올리기 전) 예전 모양으로 다시 올리고, 아이콘 · 1회용은 이 브라우저가 지킴(S.lg)
-  function push() {
-    return call('PUT', '/api/hw', enc(oldSrv)).catch(e => { if (e.status !== 400 || oldSrv || !S.c.some(x => x.length > 3 || x[1] === 'o')) throw e; oldSrv = true; S.lg = 1; keep(); return call('PUT', '/api/hw', enc(true)); })
-      .then(r => { if (!oldSrv && S.lg) { delete S.lg; keep(); } return r; });
+  /* 아직 계정에 못 올린 것(S.q)을 항목마다 적어 둠 — 새로고침 · 저장 실패 · 창 두 개 · 다른 기기에서도 체크가 안 풀리게
+   *   q: { w: 누구, p · d · c · o: { 항목: 1 } } · 올릴 때는 먼저 서버 것을 받아 내가 바꾼 항목만 얹어서 올림 */
+  const PARTS = ['p', 'd', 'c', 'o'], who = () => { const u = AU() && window.JamAuth.user; return u ? String(u.id || u.nick || '') : ''; };
+  const maps = (x = S) => ({ p: new Map((x.p || []).map(id => [id, '1'])), d: new Map(Object.entries(x.d).map(([k, v]) => [k, v.join(':')])), c: new Map(x.c.map(c => [c[0], JSON.stringify(c)])), o: new Map(x.o.map(id => [String(id), '1'])) });
+  const hasQ = () => !!(S && S.q && PARTS.some(k => S.q[k] && Object.keys(S.q[k]).length));
+  let last = null, seenAt = 0, ver = 0, busy = null, waitN = 0;
+  function mark() { // 마지막으로 본 상태와 달라진 항목을 적음
+    const now = maps(), old = last || now; last = now; if (!tok()) return; ver++;
+    const q = S.q || (S.q = {}); if (!q.w) q.w = who();
+    for (const k of PARTS) for (const id of new Set([...now[k].keys(), ...old[k].keys()])) if (now[k].get(id) !== old[k].get(id)) (q[k] = q[k] || {})[id] = 1;
   }
-  function save() { keep(); badge(); pipDraw(); if (!sync()) return; dirty = true; clearTimeout(saveT); saveT = setTimeout(() => { saveT = 0; push().then(() => { dirty = false; badge(); }).catch(() => badge('저장 실패 — 이 브라우저에는 남아 있어요')); }, 700); }
+  function take(o) { // 서버 것을 바탕으로, 내가 바꾼 항목만 내 것으로
+    if (S.q && S.q.w && who() && S.q.w !== who()) delete S.q; // 다른 계정에서 바꾼 것은 안 올림
+    const q = S.q || {}, my = { p: S.p, d: S.d, c: S.c, o: S.o }; let probe = false, upO = false;
+    if (typeof o.p === 'string') S.p = o.p ? o.p.split(',') : S.p == null ? null : [];
+    if (Array.isArray(o.c)) { const sv = cOk(o.c);
+      // 예전 워커로 확인된 동안: 서버가 버린 아이콘 · 마감 · 1회용은 이 브라우저 것을 그대로 둠 (한 번 열 때마다 새 모양으로 다시 올려 봄)
+      if (S.lg) { const m = new Map(S.c.map(x => [x[0], x])); S.c = cOk(sv.map(x => { const l = m.get(x[0]); return x.length === 3 && l && l.length > 3 && l[1] === x[1] ? cFix([x[0], x[1], x[2], l[3], l[4]]) : x; }).concat(S.c.filter(x => x[1] === 'o' && !sv.some(y => y[0] === x[0])))); probe = !probed && S.c.some(x => x.length > 3 || x[1] === 'o'); probed = true; }
+      else S.c = sv; }
+    // 「가짐」: 서버가 비어 있고 이 브라우저에 체크가 있으면(처음 로그인) 내 것을 올림
+    if (typeof o.o === 'string') { const a = oOk(o.o ? o.o.split(',') : []); if (!a.length && S.o.length) upO = !q.o; else S.o = a; }
+    if (typeof o.d === 'string') { const d = {}; for (const t of o.d ? o.d.split(',') : []) { const [id, m, n] = t.split(':'); d[id] = [parseInt(m, 36), parseInt(n, 36)]; } S.d = d; }
+    for (const id in q.d || {}) { if (my.d[id]) S.d[id] = my.d[id]; else delete S.d[id]; }
+    if (q.p && my.p) { const on = new Set(my.p); S.p = (S.p || []).filter(id => !q.p[id] || on.has(id)); for (const id of my.p) if (q.p[id] && !S.p.includes(id)) S.p.push(id); }
+    if (q.c) { const m = new Map(my.c.map(x => [x[0], x])); S.c = S.c.filter(x => !q.c[x[0]] || m.has(x[0])).map(x => q.c[x[0]] ? m.get(x[0]) : x); for (const x of my.c) if (q.c[x[0]] && !S.c.some(y => y[0] === x[0])) S.c.push(x); S.c = S.c.slice(0, 40); }
+    if (q.o) { const on = new Set(my.o); S.o = oOk(S.o.filter(id => !q.o[id] || on.has(id)).concat(my.o.filter(id => q.o[id]))); }
+    last = maps(); seenAt = Date.now(); keep(); return probe || upO;
+  }
+  const put = () => call('PUT', '/api/hw', enc(oldSrv)).catch(e => { if (e.status !== 400 || oldSrv || !S.c.some(x => x.length > 3 || x[1] === 'o')) throw e; oldSrv = true; S.lg = 1; keep(); return call('PUT', '/api/hw', enc(true)); })
+    .then(r => { if (!oldSrv && S.lg) { delete S.lg; keep(); } return r; });
+  function push() { // 한 번에 하나씩 · 받기 → 얹기 → 올리기
+    if (busy) return busy;
+    const at = {}; return busy = call('GET', '/api/hw').then(o => { const b = JSON.stringify([S.p, S.d, S.c, S.o]); take(o || {}); if (JSON.stringify([S.p, S.d, S.c, S.o]) !== b) redraw(); at.v = ver; return put(); })
+      .then(() => { if (ver === at.v) { delete S.q; keep(); } waitN = 0; busy = null; if (hasQ()) later(300); badge(); }, e => { busy = null; throw e; });
+  }
+  // 적고 있던 이름 · 마감은 그대로 두고 다시 그림
+  const redraw = () => { if (root && root.querySelector('.cc.add .nmi')) redrawAdd(''); else draw(); badge(); };
+  function later(ms) { clearTimeout(saveT); saveT = setTimeout(() => { saveT = 0; if (!sync() || !hasQ()) return;
+    push().catch(e => { const no = [400, 401, 403].includes(e.status); badge(`저장 실패 (${e.status === 401 ? '로그인이 풀렸어요' : e.status ? e.message : '인터넷 연결'})${no ? '' : ' · 곧 다시 올려요'}`); if (!no) later(Math.min(120, 8 * 2 ** waitN++) * 1000); }); }, ms); }
+  function save() { mark(); keep(); badge(); pipDraw(); if (sync()) later(700); }
   function pull() {
-    if (!sync()) { badge(); return; }
-    call('GET', '/api/hw').then(o => {
-      if (!o) return;
-      // 아직 서버에 못 올린 체크가 있으면 서버 것으로 덮지 않고 내 것을 다시 올림
-      if (dirty || saveT) { save(); return; }
-      if (typeof o.p === 'string') S.p = o.p ? o.p.split(',') : [];
-      let probe = false;
-      if (Array.isArray(o.c)) { const sv = cOk(o.c);
-        // 예전 워커로 확인된 동안: 서버가 버린 아이콘 · 마감 · 1회용은 이 브라우저 것을 그대로 둠 (한 번 열 때마다 새 모양으로 다시 올려 봄)
-        if (S.lg) { const m = new Map(S.c.map(x => [x[0], x])); S.c = cOk(sv.map(x => { const l = m.get(x[0]); return x.length === 3 && l && l.length > 3 && l[1] === x[1] ? cFix([x[0], x[1], x[2], l[3], l[4]]) : x; }).concat(S.c.filter(x => x[1] === 'o' && !sv.some(y => y[0] === x[0])))); probe = !probed && S.c.some(x => x.length > 3 || x[1] === 'o'); probed = true; }
-        else S.c = sv; }
-      // 「가짐」: 서버가 비어 있고 이 브라우저에 체크가 있으면(처음 로그인) 내 것을 올림
-      let upO = false;
-      if (typeof o.o === 'string') { const a = oOk(o.o ? o.o.split(',') : []); if (!a.length && S.o.length) upO = true; else S.o = a; }
-      if (typeof o.d === 'string') { const d = {}; for (const t of o.d ? o.d.split(',') : []) { const [id, m, n] = t.split(':'); d[id] = [parseInt(m, 36), parseInt(n, 36)]; } S.d = d; }
-      keep(); draw(); badge(); if (upO || probe) save();
-    }).catch(() => badge());
+    if (!S) return; if (!sync()) { badge(); return; }
+    if (hasQ()) { later(0); return; }
+    call('GET', '/api/hw').then(o => { if (!o) return; const v = ver, up = take(o); redraw(); if (up) { mark(); (S.q = S.q || { w: who() }).o = Object.assign({}, (S.q || {}).o, Object.fromEntries(S.o.map(id => [id, 1]))); if (S.c.length) S.q.c = Object.fromEntries(S.c.map(x => [x[0], 1])); keep(); later(v === ver ? 0 : 700); } }).catch(() => badge());
   }
+  // 창을 닫거나 새로고침할 때: 못 올린 것이 있으면 닫히는 동안 바로 올림 (못 올려도 다음에 열 때 이어서 올림)
+  addEventListener('pagehide', () => { if (!S || !sync() || !hasQ() || busy || Date.now() - seenAt > 6e5) return; try { fetch(String(window.JAM_AUTH_URL || '') + '/api/hw', { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok() }, body: JSON.stringify(enc(oldSrv)) }).catch(() => {}); } catch (e) {} });
+  addEventListener('online', () => { waitN = 0; if (S && hasQ()) later(0); });
+  // 다른 창에서 체크하면 이 창도 바로 따라감
+  addEventListener('storage', e => { if (e.key !== KEY || !S || !e.newValue) return; S = load(); last = maps(); redraw(); });
+  addEventListener('jam:auth', () => { if (S && D && (root || panelOn() || (PW && !PW.closed))) pull(); });
   function badge(err) {
     const b = root && root.querySelector('.jhw .sv'); if (!b) return;
     if (err) { b.className = 'sv pl warn'; b.textContent = err; return; }
@@ -1037,7 +1064,7 @@
     try { localStorage.setItem(PNKEY, want ? '1' : ''); } catch (e) {}
     if (!want) { if (PN) PN.remove(); PN = null; clearInterval(pnT); dispatchEvent(new CustomEvent('jam:hw-panel', { detail: false })); return false; }
     if (panelOn()) return true;
-    if (!S) S = load();
+    if (!S) { S = load(); last = maps(); }
     PN = document.createElement('div'); PN.className = 'jhw-panel';
     const sh = PN.attachShadow({ mode: 'open' });
     sh.innerHTML = `<style>${PNCSS}</style><div class="wrap" role="dialog" aria-label="내 숙제"><div id="pb"><div class="emp">숙제 불러오는 중…</div></div><button type="button" class="go" data-go><span>숙제 페이지 열기</span><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
@@ -1056,7 +1083,7 @@
   }
   async function pip() {
     if (PW && !PW.closed) { try { PW.focus(); } catch (e) {} return; }
-    if (!S) S = load();
+    if (!S) { S = load(); last = maps(); }
     let w = null;
     const W = 340, H = 520;
     try {
@@ -1077,7 +1104,7 @@
   }
 
   function mount(el) {
-    host = el; S = load(); tab = S.p == null ? 'pick' : 'mine'; pick = null; open = null; addP = null;
+    host = el; S = load(); last = maps(); tab = S.p == null ? 'pick' : 'mine'; pick = null; open = null; addP = null;
     if (!cssEl) { cssEl = document.createElement('style'); cssEl.id = 'jhw-css'; cssEl.textContent = CSS; document.head.appendChild(cssEl); }
     el.innerHTML = '<div class="jb-in jhw-root"></div>'; root = el.firstChild;
     root.addEventListener('click', onClick);
@@ -1094,9 +1121,7 @@
     draw();
     data().then(() => { draw(); pull(); }).catch(e => { root.innerHTML = `<div class="jhw"><div class="card emp">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
     clearInterval(tick); tick = setInterval(tickCd, 1000);
-    addEventListener('jam:auth', onAuth);
   }
-  function onAuth() { if (root) pull(); }
-  function unmount() { clearInterval(tick); tick = 0; removeEventListener('jam:auth', onAuth); if (saveT) { clearTimeout(saveT); saveT = 0; if (sync()) push().catch(() => {}); } }
+  function unmount() { clearInterval(tick); tick = 0; }
   window.JamHw = { mount, unmount, open: mount, hide: unmount, pip, panel, panelOn, left: () => { if (!D || !S || !S.p) return 0; mergeC(); return mine().filter(t => !isDone(t)).length; } };
 })();
