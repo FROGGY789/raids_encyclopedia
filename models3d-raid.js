@@ -888,7 +888,7 @@
     if (/견갑부/.test(n)) { const k = r / 6, m = iron(0xe8ecf4), b = grp(K, 0, 5 * k, 0); add(new T.SphereGeometry(2.4 * k, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0, 0, b).scale.set(1.2, 0.8, 1); K.noSh(add(new T.BoxGeometry(3 * k, 0.3 * k, 0.3 * k), glowM(0x4ab0ff, 0.95), 0, 0.4 * k, 2 * k, b));
       K.noSh(add(new T.ConeGeometry(0.8 * k, 2.4 * k, 8, 1, true), glowM(0x6ad0ff, 0.5), 0, -1.4 * k, 0, b)).rotation.x = Math.PI; anims.push(t => { b.position.y = 5 * k + Math.sin(t * 2 + ph) * 0.5 * k; }); return { top: 8 * k }; }
     // 천동편 4 — 알렉산더 프라임 (흰 금 갑옷 · 왕관 후광 · 망토) · 아리다이오스 · 거대 알렉산더
-    if (/알렉산더 프라임|alexander prime/i.test(n)) { const k = B * 1.6, w = iron(0xf0ece0, { roughness: 0.25 }), gd = iron(0xd8b048, { roughness: 0.2 }), gl = glowM(0xffe8a0, 0.9), H = humanoid(K, { k, m: gd, sk: w, tr: gd, chest: w, arm: w, pad: 1.6 }), h = H.head;
+    if (/알렉산더 프라임|완전체 알렉산더|alexander prime|perfect alexander/i.test(n)) { const k = B * 1.6, w = iron(0xf0ece0, { roughness: 0.25 }), gd = iron(0xd8b048, { roughness: 0.2 }), gl = glowM(0xffe8a0, 0.9), H = humanoid(K, { k, m: gd, sk: w, tr: gd, chest: w, arm: w, pad: 1.6 }), h = H.head;
       add(new T.CylinderGeometry(1.4 * k, 1.6 * k, 2.4 * k, 10), w, h[0], h[1], h[2]); K.noSh(add(new T.BoxGeometry(1.8 * k, 0.3 * k, 0.3 * k), glowM(0x6ad0ff, 0.95), h[0], h[1] + 0.1 * k, h[2] + 1.4 * k));
       for (let i = 0; i < 7; i++) cone(K, 0.25 * k, [(i - 3) * 0.45 * k, h[1] + 1.1 * k, h[2]], [(i - 3) * 0.7 * k, h[1] + (2.8 - Math.abs(i - 3) * 0.3) * k, h[2] - 0.4 * k], gd);
       const hl = ring(K, 3.6 * k, 0.25 * k, gl, h[0], h[1] + 1 * k, h[2] - 2 * k, null, 0); const hl2 = ring(K, 5.2 * k, 0.12 * k, gl, h[0], h[1] + 1 * k, h[2] - 2.2 * k, null, 0);
@@ -1758,6 +1758,8 @@
     [/^(빛바랜 크리스탈)$/, 'crystal', 0xe8eef4, 1.8, { ground: 1, cluster: 1 }],
     [/^(성석 덩어리)$/, 'crystal', 0x6ad0ff, 2.4, { ground: 1, cluster: 1 }],
     [/^(보이드의 결정)$/, 'crystal', 0x4a2a7a, 1.4],
+    [/^(얼음 감옥)$/, 'crystal', 0xbfe6ff, 2.4, { ground: 1, cluster: 1 }],
+    [/^(플라스마 구체)$/, 'orb', 0x7ad0ff, 1.8, { ring: 1 }],
     [/^(마수정)$/, 'gem', 0xb06aff, 0.8],
     [/^(큰 마수정)$/, 'gem', 0xb06aff, 1.6],
     [/^(바람의 보주)$/, 'gem', 0x6aff9a, 0.9],
@@ -1914,6 +1916,7 @@
     [/^(나무)$/, 'tree', 0x3a7a3a, 1.4],
     [/^(보이드 정령)$/, 'orb', 0x4a2a8a, 0.9, { flame: 1, dark: 1 }],
     [/^(그림자 죄수)$/, 'doll', 0x1a1a22, 1, { eye: 0xb06aff }],
+    [/^(내 분신)$/, 'doll', 0xc8d4ff, 3, { eye: 0x7a9aff }],
     [/^(그림자 다하카)$/, 'doll', 0x4a2a7a, 2, { eye: 0xff4ad0 }],
     [/^(도미니온)$/, 'doll', 0xd8c8a0, 2],
     [/^(타락의 증거)$/, 'crystal', 0x6a3a8a, 2.4],
