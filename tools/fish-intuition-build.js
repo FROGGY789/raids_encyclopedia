@@ -111,6 +111,7 @@ for (const [fidS, src] of Object.entries(SRC.fish)) {
     else if (ps.b && ps.b.length) { row.b = ps.b.slice().sort((x, y) => x.length - y.length)[0]; row.how = 'd'; }
     if (ps.tg) row.tg = ps.tg; if (ps.hs) row.hs = ps.hs; if (ps.bt) row.bt = ps.bt;
     if (ps.t) row.t = ps.t; if (ps.w && ps.w.length) row.w = ps.w; if (ps.pw && ps.pw.length) row.pw = ps.pw; if (ps.lu) row.lu = ps.lu;
+    const fx = (SRC.pfix || {})[pid]; if (fx) for (const k in fx) if (row[k] == null) { row[k] = fx[k]; if (k === 'b') row.how = 'd'; } // 비어 있던 입질 · 미끼 채우기
     if (COLL.has(pid)) row.coll = 1;
     P.push(row);
   }

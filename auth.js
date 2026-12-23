@@ -61,6 +61,7 @@
     if (k === 'tmap.gath' && 'tmap.spot' in P) return P['tmap.spot']; // 워커를 다시 올리기 전에는 「상자 위치 찾기」 권한을 따라가요
     if (k === 'gath.ocean' && 'gath.crystal' in P) return P['gath.crystal']; // 워커를 다시 올리기 전에는 「크리스탈 루트」 권한을 따라가요
     if (k === 'gath.dmc' && 'gath.crystal' in P) return P['gath.crystal']; // 워커를 다시 올리기 전에는 「크리스탈 루트」 권한을 따라가요
+    if (k === 'gath.intu' && 'gath.fish' in P) return P['gath.fish']; // 워커를 다시 올리기 전에는 「도감 (낚시)」 권한을 따라가요
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
     if ((k === 'book.craft' || k === 'book.coll') && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전: 제작수첩 · 수집 도감은 탐험수첩 권한을 따라가요
@@ -116,7 +117,7 @@
   const myNick = () => (st.me && st.me.user && st.me.user.nick) || '';
   const RV_ORDER = ['squad', 'logs', 'dash', 'board'], MK_ORDER = ['price', 'craft', 'gather', 'exchange', 'track', 'cart', 'fav', 'fc', 'set'];
   // 채집 도우미 탭 → 권한 칸 (지금 · 곧 / 전체 목록 / 즐겨찾기는 한 칸)
-  const GT_ORDER = ['now', 'all', 'log', 'fav', 'crystal', 'dmc', 'ocean'], GT_K = { now: 'gath.timed', all: 'gath.timed', fav: 'gath.timed', alarm: 'gath.alarm', log: 'gath.fish', crystal: 'gath.crystal', dmc: 'gath.dmc', ocean: 'gath.ocean' };
+  const GT_ORDER = ['now', 'all', 'log', 'fav', 'crystal', 'dmc', 'ocean', 'intu'], GT_K = { now: 'gath.timed', all: 'gath.timed', fav: 'gath.timed', alarm: 'gath.alarm', log: 'gath.fish', crystal: 'gath.crystal', dmc: 'gath.dmc', ocean: 'gath.ocean', intu: 'gath.intu' };
   // 보물지도 탭 → 권한 칸
   const TM_ORDER = ['gath', 'spot', 'kind', 'reward', 'ach'];
   // 숨긴 탭으로 들어가려 하면 볼 수 있는 첫 탭으로
@@ -199,6 +200,7 @@
     // 채집 도우미 탭 (.jgt 안만 · 장터 .jmk 탭과 이름이 겹쳐요)
     ['gath.timed', '.jgt .seg [data-tab="now"],.jgt .seg [data-tab="all"],.jgt .seg [data-tab="fav"]'], ['gath.alarm', '.jbell'],
     ['gath.fish', '.jgt .seg [data-tab="log"],.jgo .odx'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'], ['gath.dmc', '.jgt .seg [data-tab="dmc"]'], ['gath.ocean', '.jgt .seg [data-tab="ocean"],.jgt .seg .osub'], ['gath.oach', '.jgt .seg [data-osub="ach"]'],
+    ['gath.intu', '.jgt .seg [data-tab="intu"],.jgt .fz-igo,.jgi-flo'],
     // 보물지도 탭 (.jtm 안만)
     ['tmap.gath', '.jtm .seg [data-tab="gath"]'], ['tmap.spot', '.jtm .seg [data-tab="spot"]'], ['tmap.kind', '.jtm .seg [data-tab="kind"]'], ['tmap.reward', '.jtm .seg [data-tab="reward"]'], ['tmap.ach', '.jtm .seg [data-tab="ach"]'],
     // 알람 숨김: 채집 도우미 🔔 · 상세 창 「알람 받기」 · 알람 설정 조각 · 장터 채집 탭 「⏰ 알람」
