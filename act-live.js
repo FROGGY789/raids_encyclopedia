@@ -273,7 +273,7 @@
         const key = L[4] + '@' + Math.floor(t / 100);
         if (g !== 7 && g !== 8 && p._lk !== key) { p.casts.push([rt, g, abil, isEnemy(tgt) ? 'e' : '']); p._lk = key; }
       }
-      if (bp >= 0 && src === sid && isEnemy(tgt) && POSG.has(g)) (p.ps || (p.ps = [])).push([rt, g, bp]);
+      if (bp >= 0 && src === sid && isEnemy(tgt) && POSG.has(g)) (p.ps || (p.ps = [])).push([rt, g, bp, tgt]);
       if (isEnemy(tgt)) {
         if (dmg) dmg = capHit(F, tgt, dmg, +L[24], t); // 쫄 잡을 때 넘친 피해(오버킬)는 뺌 (FFLogs 와 같게)
         p.dmg += dmg;
