@@ -3,7 +3,8 @@
  * 데이터: data/craft/ (tools/craft-build.js 가 한국 서버 게임 데이터로 만듦)
  *   index.json  { J:[[직업 id, 이름]×8], B:[구간 이름], N:[직업][구간] = 레시피 수 }
  *   items.json  { I:{아이템: [이름, 아이콘, 상점 가격, 채집(16 광부 · 17 원예가 · 1 직업 모름), 채집 레벨, 별, 낚시 레벨(1000+ = 작살), 크리스탈]},
- *                 S:{만들 수 있는 재료: [직업 0~7, 레벨, 별, 개수, 재료, 개수, …]} }
+ *                 S:{만들 수 있는 재료: [직업 0~7, 레벨, 별, 개수, 재료, 개수, …]},
+ *                 V:{N:[NPC 이름], Z:[지역 이름], P:[[N 번호, Z 번호, x, y]], I:{상점 재료: [더 있는 곳 수, P 번호 ×1~3(편한 곳부터)]}} }  ← 상점 위치
  *   r-<0..7>.json { R:[[레시피, 구간, 결과 아이템, 레벨, 별, 개수, 재료, 개수, …]] }  ← 직업을 고를 때 받음
  *   where.json  { Z:지역, W:채집 위치, T:시간제 채집터 출현 시각, F:낚시터 }  ← 첫 화면을 그린 뒤 받음 (지도 길안내용, craft-build.js --where)
  *
@@ -14,6 +15,8 @@
  * 화면 (넓으면 3단): 레시피(체크) │ 가져올 재료(시간제 알약 · 장터 평균가 · 🔔) │ 🗺️ 지도 길안내(지도 카드)
  *   재료는 중간 재료(아무 제작 직업이나 만드는 것)를 끝까지 풀어서 셈 · 「살 수 있는 중간 재료는 사기」를 켜면 상점에서 사는 것으로 셈
  *   같은 구간에서 만드는 결과물이 다른 레시피의 재료이면 그걸로 먼저 채움
+ *   상점 위치: 「상점에서 사기」 재료 줄 아래 「📍 NPC · 지역 (X Y)」 + 「외 n곳」(올리는 동안 나머지가 아래에 보임 · 누르면 펼쳐 둠 — 펼친 것은 저장하지 않음)
+ *     길안내 「상점에서 살 것」은 같은 상인(NPC · 지역)이 파는 재료끼리 묶음 — 남은 재료를 가장 많이 파는 곳부터 고름 · 위치를 모르는 재료는 지금처럼 이름만
  *   구매 = 상점(GilShopItem) · 가격 = Item.Price{Mid} / 채집 = GatheringItem (광부·원예가 · 채집 레벨) / 낚시 = FishParameter · 작살 / 나머지는 「그 외」
  * 체크: localStorage 'jamkeon.book.craft' 에만 (계정 저장 · 권한은 나중에 붙임)
  *   체크하면 그 줄만 바꿔(다시 그리지 않음) 이름에 취소선이 왼쪽→오른쪽으로 그어짐 · 「안 한 것/한 것」 보기는 선이 다 그어진 뒤 목록을 다시 그림
@@ -67,6 +70,38 @@
   }
   const it = id => (IT && IT.I[id]) || ['?', 0];
   const img = (id, cls) => { const r = it(id); return r[1] ? `<img class="${cls}" src="${ICO(r[1])}" alt="" loading="lazy" decoding="async">` : `<span class="${cls} ib"></span>`; };
+
+  /* ---------- 상점 위치 (items.json 의 V) ---------- */
+  const VO = new Set(); // 「외 n곳」을 펼쳐 둔 재료 (저장하지 않음)
+  const vOf = id => { const r = IT && IT.V && IT.V.I[id]; return r && r.length > 1 ? r : null; }; // [더 있는 곳 수, P 번호…]
+  const vP = pi => { const V = IT.V, p = V.P[pi] || []; return { n: V.N[p[0]] || '', z: V.Z[p[1]] || '', x: p[2], y: p[3], has: p.length > 3 }; };
+  const vXY = p => p.has ? `(X ${p.x.toFixed(1)} Y ${p.y.toFixed(1)})` : '';
+  const vTxt = pi => { const p = vP(pi); return `${p.n} · ${p.z}${p.has ? ' ' + vXY(p) : ''}`; };
+  const vHtml = pi => { const p = vP(pi); return `<span class="vn">${esc(p.n)}</span><span class="vz">· ${esc(p.z)}${p.has ? ` <span class="tn">${vXY(p)}</span>` : ''}</span>`; };
+  // 재료 줄 아래: 가장 편한 곳 + 「외 n곳」(나머지는 올리는 동안 아래로 보이고, 누르면 펼쳐 둠 — 긴 글이라 말풍선(title)은 쓰지 않음)
+  function vendHtml(id) {
+    const v = vOf(id); if (!v) return '';
+    const more = v[0], ps = v.slice(1), n = ps.length - 1 + more, open = VO.has(id);
+    return `<div class="vd"><span class="vi" aria-hidden="true">📍</span>${vHtml(ps[0])}${n ? `<button type="button" class="pl vm" data-vm="${id}" aria-expanded="${open}" aria-label="다른 파는 곳 ${n}곳 ${open ? '접기' : '보기'}">외 ${n}곳</button>
+      <div class="vls"${open ? '' : ' hidden'}>${ps.slice(1).map(pi => `<div class="vr">${vHtml(pi)}</div>`).join('')}${more ? `<div class="vr">이 밖에 ${more}곳에서도 팔아요.</div>` : ''}</div>` : ''}</div>`;
+  }
+  // 상점 재료를 파는 곳끼리 묶기: 남은 재료를 가장 많이 파는 곳부터 (같으면 재료마다 더 앞 순서 = 더 편한 곳) · no = 위치를 모르는 재료
+  function shopGroups(buy) {
+    const left = new Map(), no = [], G = [];
+    buy.forEach(o => { const v = vOf(o.id); if (v) left.set(o.id, { o, ps: v.slice(1) }); else no.push(o); });
+    while (left.size) {
+      const sc = new Map(); // P 번호 → [가짓수, 순서 합]
+      left.forEach(e => e.ps.forEach((pi, k) => { const c = sc.get(pi) || [0, 0]; c[0]++; c[1] += k; sc.set(pi, c); }));
+      let b = -1, bs = null;
+      sc.forEach((c, pi) => { if (!bs || c[0] > bs[0] || (c[0] === bs[0] && (c[1] < bs[1] || (c[1] === bs[1] && pi < b)))) { b = pi; bs = c; } });
+      const L = []; [...left].forEach(([id, e]) => { if (e.ps.includes(b)) { L.push(e.o); left.delete(id); } });
+      G.push({ pi: b, L, gil: L.reduce((a, o) => a + o.r[2] * o.q, 0) });
+    }
+    // 같은 지역은 붙여서 (먼저 나온 지역 순)
+    const zo = new Map(); G.forEach(g => { const z = vP(g.pi).z; if (!zo.has(z)) zo.set(z, zo.size); });
+    G.sort((a, b) => zo.get(vP(a.pi).z) - zo.get(vP(b.pi).z));
+    return { G, no };
+  }
 
   /* ---------- 에오르제아 시각 ---------- */
   const etMin = t => t / EM;
@@ -343,10 +378,11 @@
   }
   function matRow(o, now) {
     const off = !!S.skip[o.id], r = o.r;
+    const vd = !o.loc && r[2] > 0 && !r[7] ? vendHtml(o.id) : ''; // 상점에서 사는 재료: 파는 곳 줄
     const pick = o.rt ? `<button type="button" class="ck pk${off ? '' : ' on'}" data-pick="${o.id}" aria-pressed="${!off}" aria-label="${esc(r[0])} 길안내에 ${off ? '넣기' : '빼기'}" title="${off ? '길안내에서 뺐어요 · 누르면 다시 넣어요' : '길안내에 들어가요 · 이미 가지고 있으면 빼 주세요'}"></button>` : '<span class="ck0"></span>';
-    return `<div class="mr${o.rt ? ' go' : ''}${off ? ' off' : ''}${o.tm ? ' tm' : ''}${HL === o.id ? ' hl' : ''}" data-mid="${o.id}">${pick}${img(o.id, 'mic')}
-      <div class="mti"><div class="l1"><span class="mn" title="${esc(r[0])}">${esc(r[0])}</span><span class="mq">×${num(o.q)}</span></div><div class="l2">${whereTxt(o, now)}</div></div>
-      <div class="tgs">${tagsOf(o)}</div><div class="pr" data-pr="${o.id}" title="최근 거래 최대 20건의 개당 평균이에요 (거래 기록이 없으면 지금 올라온 매물 평균)">${priceCell(o)}</div><div class="al">${bellHtml(o)}</div></div>`;
+    return `<div class="mr${o.rt ? ' go' : ''}${off ? ' off' : ''}${o.tm ? ' tm' : ''}${vd ? ' hv' : ''}${HL === o.id ? ' hl' : ''}" data-mid="${o.id}">${pick}${img(o.id, 'mic')}
+      <div class="mti"><div class="l1"><span class="mn" title="${esc(r[0])}">${esc(r[0])}</span><span class="mq">×${num(o.q)}</span></div>${vd ? '' : `<div class="l2">${whereTxt(o, now)}</div>`}</div>
+      <div class="tgs">${tagsOf(o)}</div><div class="pr" data-pr="${o.id}" title="최근 거래 최대 20건의 개당 평균이에요 (거래 기록이 없으면 지금 올라온 매물 평균)">${priceCell(o)}</div><div class="al">${bellHtml(o)}</div>${vd}</div>`;
   }
   let SEC = {};
   const secList = k => SEC[k];
@@ -443,7 +479,10 @@
     if (!WH) { RSIG = ''; return h + `<div class="em sm">${whErr ? '채집 위치를 못 불러왔어요' : '길안내 불러오는 중…'}</div>`; }
     const R = route(now); RSIG = rsig(R) + '#' + Math.floor(etMin(now) / 60);
     const buy = MD.c.G.buy, tmn = R.legs.reduce((a, l) => a + l.stops.filter(s => s.tm).length, 0);
-    const shop = buy.length ? `<div class="shopbox"><div class="sbh">🛒 상점에서 살 것 <span class="pl nmb cnt">${buy.length}</span><span class="sp"></span><b>${num(MD.c.gil)}길</b></div><div class="chips">${buy.map(o => `<span class="mc">${img(o.id, 'iic')}<span class="mcn">${esc(o.r[0])}</span><em>×${num(o.q)}</em></span>`).join('')}</div></div>` : '';
+    const sg = shopGroups(buy), chip = o => `<span class="mc">${img(o.id, 'iic')}<span class="mcn">${esc(o.r[0])}</span><em>×${num(o.q)}</em></span>`;
+    const shop = buy.length ? `<div class="shopbox"><div class="sbh">🛒 상점에서 살 것 <span class="pl nmb cnt">${buy.length}</span><span class="sp"></span><b>${num(MD.c.gil)}길</b></div>${sg.G.length ? `${sg.G.some(g => g.L.length > 1) ? '<p class="smt sn">같은 상인이 파는 재료끼리 묶었어요. 한 곳에서 한 번에 사시면 돼요.</p>' : ''}
+      ${sg.G.map(g => `<div class="sg"><div class="sgh">${vHtml(g.pi)}<span class="pl nmb cnt">${g.L.length}</span><b class="sgg">${num(g.gil)}길</b></div><div class="chips">${g.L.map(chip).join('')}</div></div>`).join('')}
+      ${sg.no.length ? `<div class="sg"><div class="sgh"><span class="vz">파는 곳 정보가 아직 없는 재료예요</span><span class="pl nmb cnt">${sg.no.length}</span></div><div class="chips">${sg.no.map(chip).join('')}</div></div>` : ''}` : `<div class="chips">${buy.map(chip).join('')}</div>`}</div>` : '';
     const nol = R.nol.length ? `<p class="smt sn nol">지도에 없는 재료: ${R.nol.map(o => esc(o.r[0])).join(' · ')} (위치 정보가 아직 없어요)</p>` : '';
     if (!R.legs.length) return h + `<p class="smt">${MD.mats.some(o => o.rt) ? '길안내에 넣은 채집 재료가 없어요. 재료 줄의 체크를 켜 주세요.' : '이 구간 재료는 채집하지 않아도 돼요.'}</p>` + nol + shop;
     return h + `<div class="rsub">${tmn ? `<span class="pl time">⏰ 시간제 ${tmn}곳</span>` : ''}<span class="pl gray">지도 ${new Set(R.legs.map(l => l.z)).size}장 · 순간이동 ${R.legs.length}번</span><span class="pl gray">들를 곳 ${R.legs.reduce((a, l) => a + l.stops.length, 0)}곳</span></div>
@@ -455,8 +494,10 @@
   function copyRoute() {
     const now = Date.now(), R = route(now); if (!R.legs.length) return;
     const t = R.legs.map((l, i) => `${i + 1}. ${l.zn}${l.a ? ` (🌐 ${l.a.n})` : ''}${l.tm ? ` · ${etWin(l)}` : ' · 언제든'}\n` + l.stops.map((s, j) => `   ${j + 1}) ${s.o.r[0]} ×${s.o.q} · X${s.x.toFixed(1)} Y${s.y.toFixed(1)}${s.tm ? ' · ' + etWin(s.w) : ''}`).join('\n')).join('\n');
+    const sg = MD && MD.c ? shopGroups(MD.c.G.buy).G : [];
+    const st = sg.length ? '\n🛒 상점에서 살 것\n' + sg.map(g => `   ${vTxt(g.pi)}: ${g.L.map(o => `${o.r[0]} ×${o.q}`).join(', ')}`).join('\n') : '';
     const ok = () => toast('길안내를 복사했어요'), no = () => toast('복사하지 못했어요');
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, no); else no();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t + st).then(ok, no); else no();
   }
 
   function chipsJob() {
@@ -600,6 +641,7 @@
     const bl = t.closest('[data-bell]'); if (bl) { bell(bl); return; }
     if (t.closest('[data-bellall]')) { bellAll(); return; }
     if (t.closest('[data-copy]')) { copyRoute(); return; }
+    const vm = t.closest('[data-vm]'); if (vm) { const id = +vm.dataset.vm, on = !VO.has(id); if (on) VO.add(id); else VO.delete(id); vm.setAttribute('aria-expanded', on); vm.setAttribute('aria-label', (vm.getAttribute('aria-label') || '').replace(/(보기|접기)$/, on ? '접기' : '보기')); const l = vm.parentNode.querySelector('.vls'); if (l) l.hidden = !on; return; }
     const hl = t.closest('[data-hl]'); if (hl) { setHL(+hl.dataset.hl, 'route'); return; }
     const mr = t.closest('.mr.go[data-mid]'); if (mr && !t.closest('button,a,input,label')) { setHL(+mr.dataset.mid, 'side'); return; }
   }
@@ -674,6 +716,12 @@
 .jbc .mti{min-width:0}.jbc .mti .l1{display:flex;align-items:baseline;gap:6px;min-width:0}.jbc .mn{font-size:13px;font-weight:700;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis}.jbc .mq{font-size:13px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
 .jbc .mti .l2{font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jbc .tn{font-variant-numeric:tabular-nums}
 .jbc .tgs{display:flex;gap:4px;justify-content:flex-end}
+/* 상점 위치 줄: 📍 NPC · 지역 (X Y) [외 n곳] — 이름 · 지역은 덩어리째 한 줄, 좁으면 덩어리 사이에서만 넘어감 */
+.jbc .mr .vd{grid-column:3/-1;margin-top:2px}
+.jbc .vd,.jbc .sgh{display:flex;flex-wrap:wrap;align-items:center;gap:0 5px;min-width:0;font-size:11.5px;line-height:20px;color:var(--sub)}
+.jbc .vn{font-weight:700;color:var(--ink);white-space:nowrap;word-break:keep-all}.jbc .vz{white-space:nowrap;word-break:keep-all}.jbc .vi{font-size:11px;flex:none;margin-right:-2px}
+.jbc .pl.vm{height:20px;font-size:11px;padding:0 7px;border:0;margin:0;font-family:inherit;background:var(--ac2);color:var(--pri);cursor:pointer}.jbc .pl.vm.vm.vm[aria-expanded=true]{background:var(--pri);color:#fff}
+.jbc .vls{flex-basis:100%;padding-bottom:2px}.jbc .vls[hidden]{display:none}@media(hover:hover){.jbc .pl.vm:hover~.vls[hidden]{display:block}}.jbc .vr{display:flex;flex-wrap:wrap;gap:0 5px;line-height:18px}
 .jbc .pr{display:flex;flex-direction:column;align-items:flex-end;line-height:16px;min-width:0}.jbc .pr .pu{font-size:11px;color:var(--mute);white-space:nowrap}.jbc .pr .pu.na{font-size:11px}.jbc .pr .pt{font-size:13px;font-weight:800;color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
 .jbc .al{display:flex;justify-content:flex-end}
 .jbc .bl{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:#b4aecb;cursor:pointer;flex:none}
@@ -728,6 +776,8 @@
 .jbc .si{min-width:0}.jbc .si .l1{display:flex;gap:5px;align-items:baseline;min-width:0;white-space:nowrap}.jbc .si b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis}.jbc .si .q{font-size:12.5px;font-weight:800;color:var(--pri);flex:none;font-variant-numeric:tabular-nums}.jbc .si .l2{display:block;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jbc .shopbox{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.jbc .sbh{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;white-space:nowrap}.jbc .sbh .sp{flex:1}.jbc .sbh b{color:var(--gold)}
 .jbc .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.jbc .mc{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px 0 5px;border-radius:9px;background:var(--soft);font-size:12px;white-space:nowrap;max-width:100%}.jbc .mc .mcn{overflow:hidden;text-overflow:ellipsis}.jbc .mc em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
+.jbc .sg{margin-top:7px;padding:7px 9px 9px;border-radius:12px;background:var(--soft)}.jbc .sg .chips{margin-top:4px}.jbc .sg .mc{background:var(--card)}.jbc .sg .pl.cnt{background:var(--card)}
+.jbc .sgh .vn{font-size:12.5px}.jbc .sgh .sgg{margin-left:auto;font-size:12px;color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
 .jbc .nol{margin-top:10px}
 .jbc .rfoot{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.jbc .rfoot .cp{flex:1}
 @media(max-width:1300px){.jbc .gr{grid-template-columns:280px minmax(0,1fr)}.jbc .sd,.jbc .rt{position:static;max-height:none;overflow:visible}.jbc .rt{grid-column:1/-1}.jbc .lgs{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr))}.jbc .strip{max-width:640px}}
@@ -735,12 +785,12 @@
  .jbc .rowc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin-left:-2px;padding-left:2px}.jbc .rowc::-webkit-scrollbar{display:none}.jbc .qi{max-width:none}
  .jbc .sum{gap:8px 16px;padding:10px 14px}.jbc .sum .vl{display:none}.jbc .sum .k b{font-size:16px;line-height:22px}.jbc .sum .kr{align-items:flex-start;width:100%}.jbc .sum .sp{display:none}
  .jbc .rt{padding:12px}.jbc .mids{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){.jbc .mr{grid-template-columns:20px 24px minmax(0,1fr) auto 26px;grid-template-areas:"c i m p b" "c i t t t";row-gap:4px}.jbc .mr>.ck,.jbc .mr>.ck0{grid-area:c}.jbc .mr>.mic{grid-area:i}.jbc .mr .mti{grid-area:m}.jbc .mr .pr{grid-area:p}.jbc .mr .al{grid-area:b}.jbc .mr .tgs{grid-area:t;justify-content:flex-start;flex-wrap:wrap}
+@media(max-width:560px){.jbc .mr{grid-template-columns:20px 24px minmax(0,1fr) auto 26px;grid-template-areas:"c i m p b" "c i t t t";row-gap:4px}.jbc .mr.hv{grid-template-areas:"c i m p b" "c i t t t" "c i v v v"}.jbc .mr .vd{grid-area:v;margin-top:0}.jbc .mr.hv>.mic,.jbc .mr.hv>.ck,.jbc .mr.hv>.ck0{align-self:start}.jbc .mr>.ck,.jbc .mr>.ck0{grid-area:c}.jbc .mr>.mic{grid-area:i}.jbc .mr .mti{grid-area:m}.jbc .mr .pr{grid-area:p}.jbc .mr .al{grid-area:b}.jbc .mr .tgs{grid-area:t;justify-content:flex-start;flex-wrap:wrap}
  .jbc .ocs{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.jbc .rw{grid-template-columns:24px 30px minmax(0,1fr);gap:4px 8px;padding:7px 10px}.jbc .lvw{grid-column:3;grid-row:2}.jbc .lv{min-width:0;text-align:left}.jbc .rw .igs{display:none}.jbc .rw .ck{grid-row:1/3}.jbc .rw .ic{grid-row:1/3}.jbc .rw .nm{grid-column:3;grid-row:1}}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jbc{--ink:#eceaf3;--sub:#a09cb0;--mute:#857f99;--line:#3a3550;--ac2:#2c2750;--okb:#1d3329;--card:#24212f;--soft:#2e2a3c;--timeb:#3d1f2c;--gold:#f0c46a}
  :root:not([data-theme=light]) .jbc .sum{background:#2a2645}:root:not([data-theme=light]) .jbc .cp.on{border-color:#4b4380;color:#c9bcff}:root:not([data-theme=light]) .jbc .cp .cn{background:#ffffff14}
- :root:not([data-theme=light]) .jbc .lv{color:#c9bcff}:root:not([data-theme=light]) .jbc .pl.bd,:root:not([data-theme=light]) .jbc .pl.tm,:root:not([data-theme=light]) .jbc .pl.pri{color:#c9bcff}
+ :root:not([data-theme=light]) .jbc .lv{color:#c9bcff}:root:not([data-theme=light]) .jbc .pl.bd,:root:not([data-theme=light]) .jbc .pl.tm,:root:not([data-theme=light]) .jbc .pl.pri,:root:not([data-theme=light]) .jbc .pl.vm{color:#c9bcff}
  :root:not([data-theme=light]) .jbc .pl.yd,:root:not([data-theme=light]) .jbc .pl.tb{background:#3a2f17;color:#f0c46a}:root:not([data-theme=light]) .jbc .pl.tb2{background:#2f2a20;color:#cfb27a}:root:not([data-theme=light]) .jbc .sh .gil b{color:#f0c46a}
  :root:not([data-theme=light]) .jbc .pl.g16{background:#3b2618;color:#f2b07a}:root:not([data-theme=light]) .jbc .pl.g17{background:#1b3322;color:#86d79b}:root:not([data-theme=light]) .jbc .pl.g1{background:#2a301d;color:#c3d18c}
  :root:not([data-theme=light]) .jbc .pl.tf{background:#182c3d;color:#8cc4f0}:root:not([data-theme=light]) .jbc .pl.te{background:#2e2a3c}:root:not([data-theme=light]) .jbc .pl.tt,:root:not([data-theme=light]) .jbc .pl.time{color:#f59ac0}:root:not([data-theme=light]) .jbc .pl.ta,:root:not([data-theme=light]) .jbc .pl.ok{background:#1d3329;color:#86d7a9}
@@ -749,7 +799,7 @@
  :root:not([data-theme=light]) .jbc .lg.free{background:linear-gradient(180deg,#1d3329,var(--card) 70px);border-color:#2f5544}:root:not([data-theme=light]) .jbc .st2{border-color:#4a4560}:root:not([data-theme=light]) .jbc .nowl,:root:not([data-theme=light]) .jbc .nowl::before{background:#eceaf3;color:#16151a}}
 :root[data-theme=dark] .jbc{--ink:#eceaf3;--sub:#a09cb0;--mute:#857f99;--line:#3a3550;--ac2:#2c2750;--okb:#1d3329;--card:#24212f;--soft:#2e2a3c;--timeb:#3d1f2c;--gold:#f0c46a}
 :root[data-theme=dark] .jbc .sum{background:#2a2645}:root[data-theme=dark] .jbc .cp.on{border-color:#4b4380;color:#c9bcff}:root[data-theme=dark] .jbc .cp .cn{background:#ffffff14}
-:root[data-theme=dark] .jbc .lv{color:#c9bcff}:root[data-theme=dark] .jbc .pl.bd,:root[data-theme=dark] .jbc .pl.tm,:root[data-theme=dark] .jbc .pl.pri{color:#c9bcff}
+:root[data-theme=dark] .jbc .lv{color:#c9bcff}:root[data-theme=dark] .jbc .pl.bd,:root[data-theme=dark] .jbc .pl.tm,:root[data-theme=dark] .jbc .pl.pri,:root[data-theme=dark] .jbc .pl.vm{color:#c9bcff}
 :root[data-theme=dark] .jbc .pl.yd,:root[data-theme=dark] .jbc .pl.tb{background:#3a2f17;color:#f0c46a}:root[data-theme=dark] .jbc .pl.tb2{background:#2f2a20;color:#cfb27a}:root[data-theme=dark] .jbc .sh .gil b{color:#f0c46a}
 :root[data-theme=dark] .jbc .pl.g16{background:#3b2618;color:#f2b07a}:root[data-theme=dark] .jbc .pl.g17{background:#1b3322;color:#86d79b}:root[data-theme=dark] .jbc .pl.g1{background:#2a301d;color:#c3d18c}
 :root[data-theme=dark] .jbc .pl.tf{background:#182c3d;color:#8cc4f0}:root[data-theme=dark] .jbc .pl.te{background:#2e2a3c}:root[data-theme=dark] .jbc .pl.tt,:root[data-theme=dark] .jbc .pl.time{color:#f59ac0}:root[data-theme=dark] .jbc .pl.ta,:root[data-theme=dark] .jbc .pl.ok{background:#1d3329;color:#86d7a9}
@@ -758,7 +808,7 @@
 :root[data-theme=dark] .jbc .lg.free{background:linear-gradient(180deg,#1d3329,var(--card) 70px);border-color:#2f5544}:root[data-theme=dark] .jbc .st2{border-color:#4a4560}:root[data-theme=dark] .jbc .nowl,:root[data-theme=dark] .jbc .nowl::before{background:#eceaf3;color:#16151a}
 /* 알약 글씨 가운데: 줄 높이 = 상자 높이 (공통 규칙이 덮지 않게 선택자를 세게)
    위 여백은 Pretendard 로 80·90·100·125% 에서 잉크를 재서 맞춤: 글자 알약 0 · 숫자 알약 1px · 칩 1px (위아래 차이 1.2px 안) */
-.jbc .pl.pl{line-height:22px}.jbc .pl.cnt.cnt{line-height:20px}.jbc .cp.cp{line-height:30px}.jbc .cp.sm.sm{line-height:28px}.jbc .cp .cn.cn{line-height:18px}.jbc .loc.loc,.jbc .mz.mz{line-height:22px}.jbc .aen.aen{line-height:18px;padding-top:1px}.jbc .smk.w{padding-top:1px;height:19px} /* 지도 위 에테라이트 이름 · 「지금」 알약: 잰 결과 위 1px */
+.jbc .pl.pl{line-height:22px}.jbc .pl.cnt.cnt,.jbc .pl.vm.vm{line-height:20px}.jbc .pl.vm.vm{padding-top:1.5px} /* 「외 n곳」(11px · 높이 20px): 0 이면 글자가 1px 위(위 4 · 아래 6) → 1.5px 로 반만 내림 (100% 위 5 · 아래 5) */.jbc .cp.cp{line-height:30px}.jbc .cp.sm.sm{line-height:28px}.jbc .cp .cn.cn{line-height:18px}.jbc .loc.loc,.jbc .mz.mz{line-height:22px}.jbc .aen.aen{line-height:18px;padding-top:1px}.jbc .smk.w{padding-top:1px;height:19px} /* 지도 위 에테라이트 이름 · 「지금」 알약: 잰 결과 위 1px */
 @media(prefers-reduced-motion:reduce){.jbc .cp::before,.jbc .tgl .sw,.jbc .tgl .sw::after,.jbc .nm b{transition:none}}
 `; document.head.appendChild(css);
   }

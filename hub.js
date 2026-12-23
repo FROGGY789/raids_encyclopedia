@@ -160,23 +160,30 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   /* 파판 메인 메뉴 아이콘 느낌: 금테 둥근 사각 + 파란 바탕 + 흰 문양 */
   // 문양은 그림 범위(getBBox) 한가운데가 파란 네모 한가운데(60,60)에 오도록 옮겨 둠
   const MID = { n: [0, -2], r: [-1.5, -2.1], b: [0, -2], m: [0, -3], g: [0, -.75], t: [0, 0], a: [0, -1], k: [1.5, 0], p: [0, 0], s: [-2.5, .5], q: [1, 0], e: [-1, 1], f: [-2, 3], h: [0, 2] };
-  function badge(id, glyph) {
+  function badge(id, glyph, o = {}) { const bg = o.bg || ['#66b9ff', '#2a6fd0', '#0f3784', '#0a2461'];
     const [dx, dy] = MID[id] || [0, 0];
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
       <linearGradient id="gr${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4c8"/><stop offset=".28" stop-color="#e2bb63"/><stop offset=".55" stop-color="#8f6524"/><stop offset=".8" stop-color="#d9b25c"/><stop offset="1" stop-color="#6f4a17"/></linearGradient>
-      <radialGradient id="bg${id}" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#66b9ff"/><stop offset=".45" stop-color="#2a6fd0"/><stop offset=".85" stop-color="#0f3784"/><stop offset="1" stop-color="#0a2461"/></radialGradient>
+      <radialGradient id="bg${id}" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="${bg[0]}"/><stop offset=".45" stop-color="${bg[1]}"/><stop offset=".85" stop-color="${bg[2]}"/><stop offset="1" stop-color="${bg[3]}"/></radialGradient>
       <linearGradient id="gl${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <linearGradient id="gy${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6e7ff"/></linearGradient>
-      <filter id="sh${id}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.2" stdDeviation="1.6" flood-color="#061a44" flood-opacity=".75"/></filter></defs>
+      <filter id="sh${id}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.2" stdDeviation="1.6" flood-color="${o.shadow || '#061a44'}" flood-opacity=".75"/></filter></defs>
       <rect x="3" y="3" width="114" height="114" rx="30" fill="#2b1d08"/>
       <rect x="5" y="5" width="110" height="110" rx="28" fill="url(#gr${id})"/>
       <rect x="11" y="11" width="98" height="98" rx="23" fill="#1b1206" opacity=".55"/>
       <rect x="12.5" y="12.5" width="95" height="95" rx="21.5" fill="url(#bg${id})"/>
       <path d="M14 40 Q60 22 106 40 L106 34 Q106 14 86 14 L34 14 Q14 14 14 34Z" fill="url(#gl${id})"/>
-      <rect x="12.5" y="12.5" width="95" height="95" rx="21.5" fill="none" stroke="#9fd2ff" stroke-opacity=".45" stroke-width="1"/>
+      <rect x="12.5" y="12.5" width="95" height="95" rx="21.5" fill="none" stroke="${o.rim || '#9fd2ff'}" stroke-opacity=".45" stroke-width="1"/>
       <g filter="url(#sh${id})" fill="url(#gy${id})" stroke="none"><g transform="translate(${dx} ${dy})">${glyph}</g></g></svg>`;
   }
   const ART = {
+    // 연말 앨범: 초록 유리 바탕 · 눈 쌓인 트리 · 색 전구 · 선물
+    album: badge('al', `<linearGradient id="gtal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe6b4"/><stop offset="1" stop-color="#2f9a6b"/></linearGradient><rect x="55.5" y="85" width="9" height="9" rx="1.5" fill="#b98a5a"/>
+ <g fill="url(#gtal)"><path d="M60 51 L86 85 Q60 92 34 85Z"/><path d="M60 38 L79.5 65 Q60 71 40.5 65Z"/><path d="M60 26 L73.5 46 Q60 51 46.5 46Z"/></g>
+ <g fill="#fff"><path d="M60 26 L66 35 Q63 33.5 60 36 Q57 33.5 54 35Z"/><path d="M46.5 46 Q53 49.5 60 46.5 Q67 49.5 73.5 46 L71 42.5 Q65 45 60 42.5 Q55 45 49 42.5Z"/><path d="M40.5 65 Q50 69.5 60 66 Q70 69.5 79.5 65 L76.5 61 Q68 64.5 60 61.5 Q52 64.5 43.5 61Z"/><path d="M34 85 Q47 90.5 60 86.5 Q73 90.5 86 85 L82.5 80.5 Q71 85 60 81.5 Q49 85 37.5 80.5Z"/></g>
+ <circle cx="55" cy="54" r="3" fill="#ff6b6b"/><circle cx="66" cy="57" r="3" fill="#ffd56b"/><circle cx="50" cy="74" r="3.2" fill="#ffd56b"/><circle cx="62" cy="76" r="3.2" fill="#7fd0ff"/><circle cx="72" cy="73" r="3.2" fill="#ff6b6b"/>
+ <rect x="76" y="82" width="14" height="12" rx="2" fill="#ff6b6b"/><path d="M83 82 V94 M76 87 H90" stroke="#ffd56b" stroke-width="2.4"/><path d="M83 82 q-5 -6 -7 -2 q1 3 7 2 q6 1 7 -2 q-2 -4 -7 2Z" fill="#ffd56b"/>
+ <path d="M60.0 14.0L62.4 19.7L68.6 20.2L63.9 24.3L65.3 30.3L60.0 27.1L54.7 30.3L56.1 24.3L51.4 20.2L57.6 19.7Z" fill="#ffd56b"/>`, { bg: ['#7ee0a6', '#2f9a6b', '#0f5c40', '#083a29'], rim: '#b8f5d2', shadow: '#04281b' }),
     // 공략일지: 펼친 책 + 가운데 책갈피
     notes: badge('n', `<path d="M60 44 C 50 37, 38 35, 27 36 L27 82 C 38 81, 50 83, 60 90Z"/><path d="M60 44 C 70 37, 82 35, 93 36 L93 82 C 82 81, 70 83, 60 90Z" opacity=".92"/>
       <path d="M32 46 C 40 45.5, 47 47, 54 50 M32 54 C 40 53.5, 47 55, 54 58 M32 62 C 40 61.5, 47 63, 54 66 M66 50 C 73 47, 80 45.5, 88 46 M66 58 C 73 55, 80 53.5, 88 54 M66 66 C 73 63, 80 61.5, 88 62" stroke="#2a6fd0" stroke-width="2" fill="none" stroke-linecap="round" opacity=".55"/>
@@ -246,8 +253,8 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     ach: badge('a', `<path d="M42 30 L78 30 L78 52 C 78 64, 70 72, 60 72 C 50 72, 42 64, 42 52Z"/><path d="M42 36 L32 36 C 32 48, 36 54, 44 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M78 36 L88 36 C 88 48, 84 54, 76 56" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><rect x="55" y="71" width="10" height="11"/><rect x="44" y="82" width="32" height="8" rx="2"/><path d="M60 38 l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5-3.4 -6.5 3.4 1.3-7.2 -5.2-5 7.2-1z" fill="#ffd64a"/>`)
   };
   // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S3 = Shift+1~3)
-  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제']];
-  const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2'];
+  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제'], ['album', '연말 앨범']];
+  const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2', 'S3'];
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '공격대', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
@@ -260,7 +267,8 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     { k: 'quest', no: '10', t: '퀘스트', d: '고대무기 단계 · 재료 얻는 곳 · 교환처. 직업별 진행 체크.', to: '#f6f5f8' },
     { k: 'gear', no: '11', t: '직업', d: '내 장비와 BiS 비교 · 능력치 계산 · 장비 맞추기 12강.', to: '#f6f5f8' },
     { k: 'field', no: '12', t: '특수필드', d: '딥던전 · 에우레카 — 지도 · 마물 · 날씨', to: '#f6f5f8' },
-    { k: 'hw', no: '13', t: '숙제', d: '내 일일·주간 숙제만 골라 체크 · 초기화까지 남은 시간.', to: '#f6f5f8' }
+    { k: 'hw', no: '13', t: '숙제', d: '내 일일·주간 숙제만 골라 체크 · 초기화까지 남은 시간.', to: '#f6f5f8' },
+    { k: 'album', no: '14', t: '연말 앨범', d: '해마다 한 권. 부대 연표 · 앙케이트 · 포토북 · 롤링페이퍼.', to: '#101d3d' }
   ];
   // 장터 코드는 처음 누를 때만 받음 (입구·공략 화면은 그대로 가볍게)
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
@@ -345,7 +353,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   }
   function hideSub() { if (sub) { sub.hidden = true; if (window.JamSub) window.JamSub.unmount(); } }
   // 퀘스트 · 장비 · 특수필드도 처음 누를 때만 받음 (quest.js · gear.js · field.js — mount(el)/unmount() 구조)
-  const XP = { quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '직업' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' }, hw: { f: 'hw.js', g: 'JamHw', c: 'jhw-host', t: '숙제' } };
+  const XP = { quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '직업' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' }, hw: { f: 'hw.js', g: 'JamHw', c: 'jhw-host', t: '숙제' }, album: { f: 'album.js', g: 'JamAlbum', c: 'jal', t: '연말 앨범' } };
   function loadX(k) { const x = XP[k];
     if (window[x.g]) return Promise.resolve(window[x.g]);
     return x.p || (x.p = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './' + x.f + '?v=' + VER; s.onload = () => ok(window[x.g]); s.onerror = () => { x.p = null; no(new Error(x.t + ' 코드를 못 받았어요')); }; document.head.appendChild(s); })); }
@@ -485,11 +493,13 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     const e = Math.floor(et / 60) % 24 + ':' + String(et % 60).padStart(2, '0'), l = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
     const a = c.querySelector('.et'), b = c.querySelector('.lt'); if (a.textContent !== e) a.textContent = e; if (b.textContent !== l) b.textContent = l;
   }
+  // 아직 공개 전인 칸(연말 앨범): 권한이 확인된 뒤에만 auth.js 가 보이게 함 (로그인 전 · 확인 전에는 숨김)
+  const shut = k => k === 'album' && AU() ? ' data-jauth-h="1" style="display:none!important"' : '';
   function buildHub() {
     hub = document.createElement('div'); hub.className = 'jh'; hub.setAttribute('role', 'dialog'); hub.setAttribute('aria-label', '우연한 파판 백과사전 입구');
     const slots = KEYS.map((k, i) => { const d = DOCK[i];
       if (!d) return `<div class="sl em" aria-hidden="true"><b class="k">${k}</b></div>`;
-      return `<button type="button" class="jh-card sl" data-go="${d[0]}" data-key="${k}" aria-label="${d[1]} (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'hw' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
+      return `<button type="button" class="jh-card sl" data-go="${d[0]}"${shut(d[0])} data-key="${k}" aria-label="${d[1]} (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'album' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-clk" role="timer" aria-label="에오르제아 시간 · 내 시간"><span class="t">ET</span><b class="et">0:00</b><span class="t">LT</span><b class="lt">0:00</b></div><div class="jh-in jd">
       <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
@@ -541,7 +551,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   /* ---------- 위쪽 메뉴 ---------- */
   function buildNav() {
     nav = document.createElement('nav'); nav.className = 'jnav'; nav.setAttribute('aria-label', '사이트 메뉴'); nav.hidden = true;
-    nav.innerHTML = `<div class="blobs" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i></div><button type="button" class="home" data-go="hub" aria-label="처음으로">⌂</button>${PAGES.map(p => `<button type="button" data-go="${p.k}">${p.t}</button>`).join('')}
+    nav.innerHTML = `<div class="blobs" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i></div><button type="button" class="home" data-go="hub" aria-label="처음으로">⌂</button>${PAGES.map(p => `<button type="button" data-go="${p.k}"${shut(p.k)}>${p.t}</button>`).join('')}
       <svg width="0" height="0" style="position:absolute"><filter id="jgoo"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></svg>`;
     document.body.appendChild(nav);
     nav.querySelectorAll('button').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
