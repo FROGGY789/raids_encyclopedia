@@ -2588,6 +2588,54 @@
   "img": "assets/raids/tea.webp"
  },
  {
+  "id": "ewex4",
+  "kind": "ex",
+  "no": "215",
+  "code": "EX",
+  "name": "극 바르바리차",
+  "en": "Storm's Crown (Extreme)",
+  "exp": "ew",
+  "ph": "극 바르바리차 사진",
+  "n": 5,
+  "img": "assets/raids/ewex4.webp"
+ },
+ {
+  "id": "ewex5",
+  "kind": "ex",
+  "no": "216",
+  "code": "EX",
+  "name": "극 루비칸테",
+  "en": "Mount Ordeals (Extreme)",
+  "exp": "ew",
+  "ph": "극 루비칸테 사진",
+  "n": 5,
+  "img": "assets/raids/ewex5.webp"
+ },
+ {
+  "id": "ewex6",
+  "kind": "ex",
+  "no": "217",
+  "code": "EX",
+  "name": "극 골베자",
+  "en": "The Voidcast Dais (Extreme)",
+  "exp": "ew",
+  "ph": "극 골베자 사진",
+  "n": 6,
+  "img": "assets/raids/ewex6.webp"
+ },
+ {
+  "id": "ewex7",
+  "kind": "ex",
+  "no": "218",
+  "code": "EX",
+  "name": "극 제로무스",
+  "en": "The Abyssal Fracture (Extreme)",
+  "exp": "ew",
+  "ph": "극 제로무스 사진",
+  "n": 5,
+  "img": "assets/raids/ewex7.webp"
+ },
+ {
   "id": "pdn1",
   "kind": "raid",
   "code": "P1",
