@@ -47,20 +47,32 @@
 @media(max-width:560px){.jh-cards{gap:22px 26px;max-width:340px}.jh-card{width:min(36vw,150px)}}
 /* 카드 → 화면 전체 */
 /* ---- 위쪽 메뉴 (리퀴드 글래스) ---- */
-.jnav{position:fixed;z-index:70;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px;
-  background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.8);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 14px 30px -18px rgba(10,40,70,.45),inset 0 1px 0 rgba(255,255,255,.9);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
-.jnav .blobs{position:absolute;inset:5px;pointer-events:none;filter:url(#jgoo)}
-.jnav .blob{position:absolute;top:0;bottom:0;border-radius:999px;background:#0b2740;transition:left .45s cubic-bezier(.6,0,.2,1),width .45s cubic-bezier(.6,0,.2,1)}
-.jnav .blob.b2{transition-duration:.7s,.7s;transition-timing-function:cubic-bezier(.3,1.4,.4,1)}
-.jnav.jnav button{all:unset;position:relative;z-index:1;cursor:pointer;padding:8px 15px;border-radius:999px;font-size:13px;font-weight:700;color:#0b2740;white-space:nowrap;transition:color .3s}
-.jnav.jnav button[aria-current="page"]{color:#fff}
-.jnav.jnav button:focus-visible{outline:2px solid #2a7fd4;outline-offset:2px}
-.jnav .home{padding:8px 11px}
-@media(max-width:560px){.jnav.jnav button{padding:8px 10px;font-size:12px}}
-/* 메뉴가 화면보다 길면(폰 · 9칸): 🔔 왼쪽까지만 · 옆으로 밀어서 봄 */
-.jnav.jsc{left:8px;right:60px;transform:none;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.jnav.jsc::-webkit-scrollbar{display:none}
-@media(max-width:400px){.jnav.jnav button{padding:8px 8px;font-size:11.5px}.jnav .home{padding:8px 9px}}
-@media(prefers-color-scheme:dark){.jnav{background:rgba(30,34,44,.6);border-color:rgba(255,255,255,.14)}.jnav.jnav button{color:#e8ecf3}.jnav .blob{background:#e8ecf3}.jnav.jnav button[aria-current="page"]{color:#10151f}}
+/* 접힌 알약(지금 게시판) → 마우스 · 키보드 · 톡 누르면 아이콘 줄이 펼쳐짐. 자리가 모자라면(gd) 아래로 격자 */
+.jnav{--w0:120px;--w1:598px;position:fixed;z-index:70;left:50%;top:12px;transform:translateX(-50%);box-sizing:border-box;width:var(--w0);height:40px;border-radius:999px;
+  background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 14px 30px -18px rgba(10,40,70,.45),inset 0 1px 0 rgba(255,255,255,.9);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;color:#0f2a47;transition:width .34s cubic-bezier(.3,1.2,.4,1),height .22s,top .22s}
+.jnav.jnav button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.jnav.jnav button:focus-visible{outline:2px solid #6d4fe0;outline-offset:3px;border-radius:12px}
+.jnav.jnav .cur{position:absolute;left:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 13px 0 6px;transition:opacity .16s .12s}
+.jnav .ci{display:block;width:28px;height:28px;flex:none}.jnav .ci svg,.jnav .ic svg{display:block;width:100%;height:100%;overflow:visible}
+.jnav .cn{display:inline-flex;align-items:center;height:38px;box-sizing:border-box;padding-top:1.5px;line-height:38px;font-size:13px;font-weight:700;white-space:nowrap;word-break:keep-all}
+.jnav .cv{width:11px;height:11px;flex:none;opacity:.55;transition:transform .2s}
+.jnav .row{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:6px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s,visibility 0s .14s}
+.jnav.jnav .t{position:relative;display:block;flex:none;width:36px;height:36px}
+.jnav .ic{position:relative;display:block;width:36px;height:36px;transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s;filter:drop-shadow(0 3px 5px rgba(3,20,48,.28))}
+.jnav .t[aria-current="page"] .ic::before{content:'';position:absolute;inset:-4px;border-radius:12px;background:#0f2a47;z-index:-1}
+.jnav .nm{position:absolute;left:50%;top:calc(100% + 13px);transform:translate(-50%,-4px);height:22px;line-height:22px;box-sizing:border-box;padding:0 9px;border-radius:999px;background:#0f2a47;color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap;word-break:keep-all;opacity:0;pointer-events:none;transition:opacity .12s,transform .16s}
+.jnav.open{width:var(--w1);height:48px;top:8px}.jnav.open .cur{opacity:0;pointer-events:none;transition-delay:0s}
+.jnav.open .row{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s .12s}
+.jnav:not(.gd) .t:hover,.jnav:not(.gd) .t:focus-visible{z-index:3}
+.jnav:not(.gd) .t:hover .ic,.jnav:not(.gd) .t:focus-visible .ic{transform:scale(1.16);filter:drop-shadow(0 4px 8px rgba(3,20,48,.35)) drop-shadow(0 0 8px rgba(109,79,224,.55))}
+.jnav:not(.gd) .t:hover .nm,.jnav:not(.gd) .t:focus-visible .nm{opacity:1;transform:translate(-50%,0)}
+.jnav.gd,.jnav.gd.open{width:var(--w0);height:40px;top:12px}.jnav.gd.open .cur{opacity:1;pointer-events:auto}.jnav.gd.open .cv{transform:rotate(180deg)}
+.jnav.gd .row{top:48px;transform:translateX(-50%);width:366px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 0;box-sizing:border-box;padding:16px 8px 12px;border-radius:22px;background:#fdfdff;border:1px solid #fff;box-shadow:0 22px 40px -18px rgba(10,40,70,.5)}
+.jnav.jnav.gd .t{width:auto;height:auto;display:flex;flex-direction:column;align-items:center;gap:7px;z-index:0}.jnav.gd .ic{width:44px;height:44px}
+.jnav.gd .nm{position:static;transform:none;opacity:1;height:18px;line-height:18px;padding:0 4px;background:none;color:inherit;font-size:11.5px}
+@media(max-width:560px){.jnav,.jnav.open{left:12px;transform:none}.jnav.gd .row{left:0;transform:none;width:min(366px,calc(100vw - 24px))}}
+@media(prefers-color-scheme:dark){.jnav{background:rgba(30,34,44,.72);border-color:rgba(255,255,255,.14);box-shadow:0 14px 30px -18px #000;color:#e8ecf3}.jnav .t[aria-current="page"] .ic::before{background:#e8ecf3}.jnav.gd .row{background:#1e222c;border-color:rgba(255,255,255,.14)}}
+@media(prefers-reduced-motion:reduce){.jnav,.jnav *{transition:none!important}}
 html.jh-pad body{padding-top:0}
 /* ---- 입구: 유리 단축바(독) ---- */
 .jh-in.jd{display:flex;flex-direction:column;align-items:stretch;place-items:initial;padding:clamp(28px,6vh,72px) 24px 34px;gap:26px}
@@ -549,29 +561,48 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   function refreshMeta() { if (!hub) return; hub.querySelectorAll('.jh-card').forEach(c => { const m = c.querySelector('.m'); if (m) m.textContent = metaOf(c.dataset.go); }); }
 
   /* ---------- 위쪽 메뉴 ---------- */
+  const HOMEIC = '<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="6" y="6" width="108" height="108" rx="28" fill="#0f2a47"/><path d="M60 30 L92 58 H83 V88 H68 V68 H52 V88 H37 V58 H28Z" fill="#fff"/></svg>';
+  // 입구 아이콘을 한 번 더 쓸 때: 안쪽 그림 번호(id)가 겹치지 않게 뒤에 글자를 붙임
+  const navIc = (k, x) => String(ART[k] || HOMEIC).replace(/\bid="([\w-]+)"/g, `id="$1${x}"`).replace(/url\(#([\w-]+)\)/g, `url(#$1${x})`).replace(/href="#([\w-]+)"/g, `href="#$1${x}"`);
+  const PNAME = k => { const p = PAGES.find(x => x.k === k); return p ? p.t : '처음으로'; };
+  let navT = 0;
   function buildNav() {
     nav = document.createElement('nav'); nav.className = 'jnav'; nav.setAttribute('aria-label', '사이트 메뉴'); nav.hidden = true;
-    nav.innerHTML = `<div class="blobs" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i></div><button type="button" class="home" data-go="hub" aria-label="처음으로">⌂</button>${PAGES.map(p => `<button type="button" data-go="${p.k}"${shut(p.k)}>${p.t}</button>`).join('')}
-      <svg width="0" height="0" style="position:absolute"><filter id="jgoo"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></svg>`;
+    const tile = (k, t, x) => `<button type="button" class="t" data-go="${k}" aria-label="${t}"${x}><span class="ic">${navIc(k, '_n')}</span><span class="nm" aria-hidden="true">${t}</span></button>`;
+    nav.innerHTML = `<button type="button" class="cur" aria-expanded="false" aria-controls="jnav-row"><span class="ci" aria-hidden="true"></span><span class="cn"></span><svg class="cv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="row" id="jnav-row">${tile('hub', '처음으로', '')}${PAGES.map(p => tile(p.k, p.t, shut(p.k))).join('')}</div>`;
     document.body.appendChild(nav);
-    nav.querySelectorAll('button').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+    const cb = nav.querySelector('.cur');
+    nav.querySelectorAll('.t').forEach(b => b.addEventListener('click', () => { navOpen(false); b.blur(); go(b.dataset.go); }));
+    // 마우스: 올리면 펼침 · 벗어나면 잠깐 뒤 접힘 / 손가락 · 키보드: 누르면 펼침
+    nav.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; clearTimeout(navT); navOpen(true); });
+    nav.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; clearTimeout(navT); navT = setTimeout(() => navOpen(false), 260); });
+    let pt = ''; cb.addEventListener('pointerdown', e => { pt = e.pointerType; });
+    cb.addEventListener('click', () => { const m = pt === 'mouse'; pt = ''; if (m) return navOpen(true); const on = !nav.classList.contains('open'); navOpen(on); if (on && !nav.classList.contains('gd')) { const c = nav.querySelector('.t[aria-current="page"]'); if (c) setTimeout(() => c.focus(), 30); } });
+    nav.addEventListener('focusout', e => { if (!nav.contains(e.relatedTarget) && !nav.matches(':hover')) navOpen(false); });
+    nav.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { e.stopPropagation(); e.preventDefault(); navOpen(false); cb.focus(); } });
+    document.addEventListener('pointerdown', e => { if (nav.classList.contains('open') && !nav.contains(e.target)) navOpen(false); }, true);
+    addEventListener('resize', navFit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(navFit);
   }
-  // 강조 알약: 버튼의 실제 자리(테두리 빼고)에 맞추고, 글꼴이 늦게 와서 버튼 폭이 바뀌면 다시 맞춤
-  let navAct = null;
-  // 메뉴가 🔔 자리까지 넘치면 왼쪽 정렬 + 옆으로 밀기 (jsc)
-  function navFit() { if (!nav) return; nav.classList.remove('jsc'); const r = nav.getBoundingClientRect(); if (r.left < 8 || r.right > innerWidth - 60) nav.classList.add('jsc'); }
-  function navBlob() { const act = navAct; if (!nav || !act || nav.hidden) return; nav.querySelectorAll('.blob').forEach(bl => { bl.style.left = (act.offsetLeft - 5) + 'px'; bl.style.width = act.offsetWidth + 'px'; });
-    navFit(); const bs = nav.querySelector('.blobs'); if (bs) bs.style.width = nav.classList.contains('jsc') ? (nav.scrollWidth - 10) + 'px' : '';
-    if (nav.classList.contains('jsc') && (act.offsetLeft < nav.scrollLeft || act.offsetLeft + act.offsetWidth > nav.scrollLeft + nav.clientWidth)) nav.scrollLeft = act.offsetLeft - (nav.clientWidth - act.offsetWidth) / 2; }
+  // 폭 맞추기: 접힌 폭 = 지금 게시판 이름 · 펼친 폭 = 보이는 아이콘 수(권한으로 숨은 칸 빼고)
+  function navFit() {
+    if (!nav || nav.hidden) return;
+    const n = [...nav.querySelectorAll('.t')].filter(b => getComputedStyle(b).display !== 'none').length, w1 = n * 42 - 6 + 28;
+    nav.classList.toggle('gd', innerWidth < w1 + 330); // 오른쪽 위 🔔 · 숙제 · ❓ 와 안 겹치게
+    nav.style.setProperty('--w0', (nav.querySelector('.cur').offsetWidth + 2) + 'px'); nav.style.setProperty('--w1', w1 + 'px');
+  }
+  function navOpen(on) {
+    if (!nav) return; if (on) navFit();
+    nav.classList.toggle('open', !!on); nav.querySelector('.cur').setAttribute('aria-expanded', !!on);
+  }
   function navMark(k) {
     if (!nav) return;
-    nav.hidden = k === 'hub';
-    let act = null; nav.querySelectorAll('button').forEach(b => { const on = b.dataset.go === k; b.setAttribute('aria-current', on ? 'page' : 'false'); if (on) act = b; });
-    if (!act) return;
-    navAct = act; requestAnimationFrame(navBlob);
-    if (!nav._rz) { nav._rz = 1; addEventListener('resize', () => navBlob()); }
-    if (!nav._ro && window.ResizeObserver) { nav._ro = new ResizeObserver(() => navBlob()); nav.querySelectorAll('button').forEach(b => nav._ro.observe(b)); }
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => navBlob());
+    nav.hidden = k === 'hub'; clearTimeout(navT); navOpen(false);
+    nav.querySelectorAll('.t').forEach(b => b.setAttribute('aria-current', b.dataset.go === k ? 'page' : 'false'));
+    if (k === 'hub') return;
+    const c = nav.querySelector('.cur'); c.querySelector('.ci').innerHTML = navIc(k, '_c'); c.querySelector('.cn').textContent = PNAME(k); c.setAttribute('aria-label', `지금 ${PNAME(k)} · 다른 게시판 고르기`);
+    navFit(); requestAnimationFrame(navFit);
   }
 
   /* ---------- 전략게시판 ---------- */

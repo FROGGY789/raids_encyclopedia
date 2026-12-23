@@ -152,8 +152,8 @@ dialog.rv.pg{animation:rvPg .5s cubic-bezier(.2,.8,.2,1) both}@keyframes rvPg{fr
 dialog.rv.pg .rv-hd{padding-top:64px}
 .rv-hd{transition:margin-top .38s cubic-bezier(.2,.8,.2,1),opacity .28s}
 dialog.rv.hdh .rv-hd{margin-top:calc(-1 * var(--hdH,130px));opacity:0;pointer-events:none}
-dialog.rv .jnav{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .28s}
-dialog.rv.hdh .jnav{transform:translate(-50%,-150%);opacity:0;pointer-events:none}
+dialog.rv .jnav{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .28s,width .34s cubic-bezier(.3,1.2,.4,1),height .22s,top .22s}
+dialog.rv.hdh .jnav:not(.open){transform:translate(-50%,-150%);opacity:0;pointer-events:none}
 html.jh-on .rv-fab{display:none}
 .rv-in{display:grid;grid-template-rows:auto 1fr;height:100%}
 .rv-hd{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,3vw,40px);border-bottom:1px solid var(--line,#dddbe2)}

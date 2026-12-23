@@ -788,7 +788,7 @@ return {ovNew:true,ovOld:false,ovPills:this.htmlEl('ovp:'+view,pills),ovA:this.h
 }
 </script>
 <script>
-/* 확장팩·분류 알약을 위쪽 메뉴 「공략일지」 버튼 바로 밑에 붙임. 다른 화면(입구·회초리·게시판)에선 숨김. 터치는 눌러서 열고 닫기 */
+/* 확장팩·분류 알약을 위쪽 메뉴(접힌 알약) 바로 밑에 붙임. 다른 화면(입구·회초리·게시판)에선 숨김. 터치는 눌러서 열고 닫기 */
 (function(){
   let last='';
   function place(){
@@ -796,7 +796,7 @@ return {ovNew:true,ovOld:false,ovPills:this.htmlEl('ovp:'+view,pills),ovA:this.h
     const nav=document.querySelector('.jnav'), b=nav&&nav.querySelector('button[data-go="notes"]');
     const show=!nav||(!nav.hidden&&b&&b.getAttribute('aria-current')==='page');
     h.style.visibility=show?'':'hidden';
-    if(b&&show){const r=b.getBoundingClientRect(),nr=nav.getBoundingClientRect(),k=Math.round(r.left+r.width/2)+'|'+Math.round(nr.bottom);
+    if(b&&show&&!nav.classList.contains('open')){const r=nav.getBoundingClientRect(),nr=r,k=Math.round(r.left+r.width/2)+'|'+Math.round(nr.bottom);
       if(k!==last){last=k;h.style.setProperty('--selx',(r.left+r.width/2)+'px');h.style.top=(nr.bottom+6)+'px';}}
     else if(!nav&&last!=='-'){last='-';h.style.top='14px';}
   }
