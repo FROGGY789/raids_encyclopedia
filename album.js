@@ -186,7 +186,7 @@ button.a-spine:hover{transform:translateY(-8px)}
 .a-mnt::after{content:"";position:absolute;right:-5px;bottom:27px;width:26px;height:26px;background:#d9a441;z-index:2;clip-path:polygon(100% 0,100% 100%,0 100%)}
 .a-wp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--pen);font-size:28px;color:#8ba9d0;white-space:nowrap}
 .a-anav{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:12px;color:#fff;font-size:13px;font-weight:700}.a-anav span{white-space:nowrap}
-.a-ab{display:inline-flex;align-items:center;justify-content:center;height:36px;line-height:36px;padding:1px 16px 0;border-radius:18px;font-size:13.5px;font-weight:800;white-space:nowrap;background:#e3ecf7;color:#22365c}.a-ab.pri{background:#c8453a;color:#fff}.a-ab:disabled{opacity:.4;cursor:default}
+.a-ab{display:inline-flex;align-items:center;justify-content:center;height:36px;line-height:36px;padding:1px 16px 0;border-radius:18px;font-size:13.5px;font-weight:800;white-space:nowrap;background:#e3ecf7;color:#22365c}.a-file.a-file{cursor:pointer;margin-right:auto}.a-ab.pri{background:#c8453a;color:#fff}.a-ab:disabled{opacity:.4;cursor:default}
 .a-anav .a-ab{height:32px;line-height:32px;background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 /* ④ 롤링페이퍼 */
 .a-to{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}
@@ -429,6 +429,8 @@ function photo(kind) {
   }
   function demo() { const go = () => { S.demo = true; S.keepD = S.D; S.D = JSON.parse(JSON.stringify(window.JAM_ALBUM_DEMO)); S.who = 0; S.sp = 0; draw(true); };
     if (window.JAM_ALBUM_DEMO) return go(); const s = document.createElement('script'); s.src = './album-demo.js?v=' + VER; s.onload = go; s.onerror = () => window.JamUI && window.JamUI.alert('예시를 못 받았어요'); document.head.appendChild(s); }
+  // 6위 밖까지 받는 워커가 아직 안 올라가 있으면 5위까지만 넣는다
+  async function saveSv(v) { try { await save('sv', v); } catch (e) { if (e.status !== 400 || !v.aw.some(x => x.r.length > 5)) throw e; await save('sv', { ...v, aw: v.aw.map(x => ({ ...x, r: x.r.slice(0, 5) })) }); } }
   async function save(k, v) { const r = await call('PUT', '/api/album', { y: S.y, k, v }); S.D[k] = r.v; draw(true); }
 
   /* ---------- 창 ---------- */
@@ -487,18 +489,23 @@ function photo(kind) {
     if (at('받는 사람') >= 0 && at('메시지') >= 0) { const M = new Map(); B.forEach(r => { const to = g(r, at('받는 사람')), m = g(r, at('메시지')); if (!to || !m || !ok(m)) return; if (!M.has(to)) M.set(to, []); M.get(to).push(m); }); return { k: 'rp', drop, who, v: [...M].map(([to, m]) => ({ to, m })).sort((a, b) => a.to.localeCompare(b.to, 'ko')) }; }
     const Q = new Map(), add = (r, f) => { const q = g(r, at('질문')); if (!q) return; const no = +g(r, at('번호')) || 999; if (!Q.has(q)) Q.set(q, { q, no, x: f() }); return Q.get(q).x; };
     if (at('선택') >= 0) { B.forEach(r => { const w = g(r, at('선택')); if (!w) return; const m = add(r, () => new Map()); if (!m) return; if (!m.has(w)) m.set(w, { w, v: 0, c: [] }); const e = m.get(w); e.v++; const c = at('코멘트') < 0 ? '' : g(r, at('코멘트')); if (c && ok(c)) e.c.push(c); });
-      return { k: 'aw', drop, who, v: [...Q.values()].sort((a, b) => a.no - b.no).map(x => ({ q: x.q, r: [...x.x.values()].sort((a, b) => b.v - a.v).slice(0, 5) })) }; }
+      return { k: 'aw', drop, who, v: [...Q.values()].sort((a, b) => a.no - b.no).map(x => ({ q: x.q, r: [...x.x.values()].sort((a, b) => b.v - a.v).slice(0, 12) })) }; }
     if (at('답변') >= 0) { B.forEach(r => { const a = g(r, at('답변')); if (!a || !ok(a)) return; const L = add(r, () => []); if (L) L.push(a); }); return { k: 'lk', drop, who, v: [...Q.values()].sort((a, b) => a.no - b.no).map(x => ({ q: x.q, a: x.x })) }; }
     throw new Error('「선택」이나 「답변」 칸을 못 찾았어요.');
   }
   function pasteDlg(rp) {
     const d = openDlg(`<div class="a-dlg" role="dialog" aria-modal="true" aria-label="시트 붙여넣기">${dHead(rp ? '롤링페이퍼 붙여넣기' : '앙케이트 붙여넣기')}<ol class="stp">${rp ? '<li>시트에서 <b>롤링페이퍼</b> 탭을 열어요.</li>' : '<li>시트에서 <b>사랑의작대기</b> 탭을 열어요. (올해돌아보기 탭은 그다음에 한 번 더)</li>'}<li><b>Ctrl+A</b> 로 전부 고르고 <b>Ctrl+C</b> 로 복사해요.</li><li>아래 칸을 누르고 <b>Ctrl+V</b> 로 붙여넣어요. 저절로 집계돼요.</li></ol>
       <textarea class="ta" rows="4" placeholder="여기에 붙여넣기" aria-label="시트 내용"></textarea><div class="pv" hidden></div><p class="hp">나중에 답변이 더 들어오면 다시 붙여넣으면 돼요. 새로 붙인 것으로 바뀌어요.<br>저장하면 <b>앨범을 볼 수 있는 계정 모두</b>에게 보여요. 관리 화면의 권한 표에서 좁힐 수 있어요.</p>
-      <p class="er" hidden></p><div class="wb"><small></small><button type="button" class="a-ab" data-x>취소</button><button type="button" class="a-ab pri" data-save disabled>저장</button></div></div>`);
+      <p class="er" hidden></p><div class="wb"><label class="a-ab a-file">파일로 한 번에 넣기<input type="file" accept=".json,application/json" hidden></label><button type="button" class="a-ab" data-x>취소</button><button type="button" class="a-ab pri" data-save disabled>저장</button></div></div>`);
+    d.querySelector('.a-file input').addEventListener('change', async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; err(d);
+      try { let j; try { j = JSON.parse(await f.text()); } catch (e) { j = null; } if (!j || j.album !== 1 || !(j.sv || j.rp)) throw new Error('앨범용 파일이 아니에요.'); if (j.y !== S.y) throw new Error(`${j.y}년 파일이에요. ${j.y}년 앨범을 열고 넣어 주세요.`);
+        const has = S.D.sv && ((S.D.sv.aw || []).length || (S.D.sv.lk || []).length) || (S.D.rp || []).length, n = (j.rp || []).reduce((a, x) => a + x.m.length, 0);
+        if (!await window.JamUI.confirm(`앙케이트 ${((j.sv || {}).aw || []).length}문항, 돌아보기 ${((j.sv || {}).lk || []).length}문항, 쪽지 ${n}장을 넣을까요?${has ? '\n지금 들어 있는 앙케이트와 쪽지는 새 것으로 바뀌어요.' : ''}`, { ok: '넣기' })) return;
+        if (j.sv) await saveSv(j.sv); if (j.rp) await save('rp', j.rp); closeDlg(); } catch (e) { err(d, e.message); } });
     const ta = d.querySelector('.ta'), pv = d.querySelector('.pv'), b = d.querySelector('[data-save]'); let X = null; ta.focus();
     ta.addEventListener('input', () => { X = null; b.disabled = true; pv.hidden = true; err(d); if (!ta.value.trim()) return; try { X = readSheet(ta.value); if (rp !== (X.k === 'rp')) { const m = rp ? '이건 앙케이트 시트예요. 롤링페이퍼 탭을 복사해 주세요.' : '이건 롤링페이퍼 시트예요. 앙케이트 탭을 복사해 주세요.'; X = null; throw new Error(m); } if (!X.v.length) { X = null; throw new Error('읽을 내용이 없어요.'); }
       pv.hidden = false; pv.innerHTML = `<b>${X.k === 'rp' ? `롤링페이퍼 · 받는 분 ${X.v.length}명 · 쪽지 ${X.v.reduce((a, x) => a + x.m.length, 0)}장` : X.k === 'aw' ? `사랑의 작대기 · ${X.v.length}문항` : `올해 돌아보기 · ${X.v.length}문항`}${X.who ? ` · ${X.who}명 참여` : ''}</b>${X.drop ? `<span>전화번호처럼 보이는 글 ${X.drop}개는 뺐어요</span>` : ''}`; b.disabled = false; } catch (e) { err(d, e.message); } });
-    b.addEventListener('click', async () => { busy(b, true, '저장 중'); try { if (X.k === 'rp') await save('rp', X.v); else { const o = S.D.sv || {}, hid = new Set([...(o.aw || []), ...(o.lk || [])].filter(x => x.h).map(x => x.q)); X.v.forEach(x => { if (hid.has(x.q)) x.h = 1; }); await save('sv', { n: Math.max(X.who, 0) || o.n || 0, aw: X.k === 'aw' ? X.v : o.aw || [], lk: X.k === 'lk' ? X.v : o.lk || [] }); } closeDlg(); } catch (e) { busy(b, false, '저장'); err(d, e.message); } });
+    b.addEventListener('click', async () => { busy(b, true, '저장 중'); try { if (X.k === 'rp') await save('rp', X.v); else { const o = S.D.sv || {}, hid = new Set([...(o.aw || []), ...(o.lk || [])].filter(x => x.h).map(x => x.q)); X.v.forEach(x => { if (hid.has(x.q)) x.h = 1; }); await saveSv({ n: Math.max(X.who, 0) || o.n || 0, aw: X.k === 'aw' ? X.v : o.aw || [], lk: X.k === 'lk' ? X.v : o.lk || [] }); } closeDlg(); } catch (e) { busy(b, false, '저장'); err(d, e.message); } });
   }
   function awDlg(i) {
     const a = S.D.sv.aw[i], d = openDlg(`<div class="a-dlg" role="dialog" aria-modal="true" aria-label="${esc(a.q)}">${dHead(esc(a.q))}${a.r.map((e, k) => `<div class="rk"><span class="a-pill">${1 + a.r.findIndex(x => x.v === e.v)}위</span><b>${esc(e.w)}</b><em>${e.v}표</em></div>${e.c.length ? `<div class="cs">${e.c.map((c, j) => `<p>${br(c)}${can('edit') ? `<button type="button" data-cx="${k}.${j}" aria-label="이 코멘트 빼기">×</button>` : ''}</p>`).join('')}</div>` : ''}`).join('')}</div>`);

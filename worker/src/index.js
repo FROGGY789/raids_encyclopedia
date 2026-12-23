@@ -385,7 +385,7 @@ function albClean(k, v) {
   if (k === 'rp') return albA(v, 100).map(x => { o(x); return { to: albS(x.to, 20), m: albA(x.m, 120).map(t => albS(t, 1500, true)).filter(Boolean) }; }).filter(x => x.to && x.m.length);
   if (k === 'sv') { o(v); return {
     n: Number.isInteger(v.n) && v.n >= 0 && v.n < 1000 ? v.n : 0,
-    aw: albA(v.aw || [], 60).map(x => { o(x); return { q: albS(x.q, 80), h: x.h ? 1 : 0, r: albA(x.r || [], 5).map(e => { o(e); return { w: albS(e.w, 24), v: Number.isInteger(e.v) ? Math.max(0, Math.min(999, e.v)) : 0, c: albA(e.c || [], 60).map(t => albS(t, 400, true)).filter(Boolean) }; }).filter(e => e.w) }; }).filter(x => x.q),
+    aw: albA(v.aw || [], 60).map(x => { o(x); return { q: albS(x.q, 80), h: x.h ? 1 : 0, r: albA(x.r || [], 12).map(e => { o(e); return { w: albS(e.w, 24), v: Number.isInteger(e.v) ? Math.max(0, Math.min(999, e.v)) : 0, c: albA(e.c || [], 60).map(t => albS(t, 400, true)).filter(Boolean) }; }).filter(e => e.w) }; }).filter(x => x.q),
     lk: albA(v.lk || [], 40).map(x => { o(x); return { q: albS(x.q, 120), h: x.h ? 1 : 0, a: albA(x.a || [], 120).map(t => albS(t, 1500, true)).filter(Boolean) }; }).filter(x => x.q) }; }
   return albBad();
 }
