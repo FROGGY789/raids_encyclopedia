@@ -158,7 +158,9 @@ const zoneOf = zid => zones[zid] || (zones[zid] = buildZone(zid));
 
 // ---------- 날씨 ----------
 // garland skywatcher.weatherIndex 는 영어 이름 배열(같은 이름이 여러 id 에 있음) → 지역의 날씨 표 안에서 이름으로 id 를 찾습니다.
-const W = sky.weatherIndex, WR = sky.weatherRateIndex;
+// 단, weatherIndex 는 뒤쪽 번호가 하나씩 밀려 있음(148 이 Moon Dust 가 아니라 Astromagnetic Storms) → 이름은 게임 데이터 Weather 시트를 먼저 씀.
+//   (예전에 이것 때문에 달모래먼지 · 자기 폭풍 조건 물고기 8마리의 날씨가 통째로 빠졌음)
+const WR = sky.weatherRateIndex, W = sky.weatherIndex.map((nm, id) => { const r = en.Weather.map.get(String(id)); return (r && r[en.Weather.col.Name]) || nm; });
 const wTable = {}; // rateId → [[weatherId, 누적 확률 상한]]
 const wUsed = new Set();
 function rateTable(rid) {

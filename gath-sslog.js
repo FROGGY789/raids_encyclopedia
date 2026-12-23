@@ -110,7 +110,7 @@
       <div class="srw"><button type="button" class="sck${seen ? ' son' : ''}" data-ssck="${e[0]}" aria-pressed="${seen}" aria-label="${esc(e[3])} ${seen ? '본 표시 지우기' : '봤어요'}">${seen ? '✓' : ''}</button>
       <span class="sno">${EXP[e[2]]} ${e[1]}</span>
       <button type="button" class="snm" data-ssop="${e[0]}" aria-expanded="${on}"><b>${esc(e[3])}</b><span class="szn">${esc(z.ko)} · ${e[5].toFixed(1)}, ${e[6].toFixed(1)}</span></button>
-      <span class="scw">${condHtml(e, now)}<span class="stg semo">/${esc(e[10])}</span>${e[12] ? (/\?$/.test(e[13]) ? '<span class="stg stp2 lo" data-jtip="한 곳에서만 확인한 요령">💡 참고</span>' : '<span class="stg stp2">💡 요령</span>') : ''}</span>
+      <span class="scw">${condHtml(e, now)}<span class="stg semo">/${esc(e[10])}</span>${e[12] ? (/\?$/.test(e[13]) ? '<span class="stg stp2 lo" data-jtip="한 곳에서만 확인한 요령">💡 참고</span>' : '<span class="stg stp2">💡 요령</span>') : ''}${e[9].length ? `<button type="button" class="wxgo" data-wxgo="ss:${e[0]}">날씨 보기</button>` : ''}</span>
       ${cdHtml(st, now)}${bell(e)}</div>
       ${on ? detail(e) : ''}</article>`;
   }
