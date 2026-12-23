@@ -10,6 +10,8 @@
  * 원본: Ra-Workspace/ffxiv-datamining-ko (csv) — 한국 서버 시트만 씁니다 (영문 시트 필요 없음)
  *   Recipe · RecipeLevelTable · RecipeNotebookList · NotebookDivision · Item · GilShopItem
  *   GatheringItem · GatheringItemLevelConvertTable · GatheringPointBase · FishParameter · SpearfishingItem · ClassJob
+ *   상점 위치용: GilShop · TopicSelect · PreHandler · CustomTalk · ENpcBase · ENpcResident · Level · Map · TerritoryType · PlaceName · Aetheryte
+ *     (+ Level 표에 자리가 없는 상인만 게임 지도 자료에서 지역 번호 · 좌표 — <캐시 폴더>/npc/ 에 받아 둠 · 아래 buildVendors 설명)
  *
  * 제작수첩 구간 = RecipeNotebookList 의 행 (제작 종류 × 40 + 구간 번호, 구간 이름은 NotebookDivision 0~39: "1-5" …)
  *   비전서 · 단골 거래 · 우호부족 등 특수 수첩(행 1000+)은 넣지 않습니다.
@@ -28,7 +30,8 @@
  * 결과:
  *   data/craft/index.json   { v, J:[[직업 id, 이름]×8], B:[구간 이름×20], N:[[직업마다 구간별 레시피 수]] }
  *   data/craft/items.json   { v, I:{아이템: [이름, 아이콘, 가격(살 수 있으면, 아니면 0), 채집(16 광부 · 17 원예가 · 0), 채집 레벨, 채집 별, 낚시 레벨(+1000 = 작살), 크리스탈 1]},
- *                             S:{만들 수 있는 재료: [직업 0~7, 레벨, 별, 개수, 재료, 개수, …]} }
+ *                             S:{만들 수 있는 재료: [직업 0~7, 레벨, 별, 개수, 재료, 개수, …]},
+ *                             V:{상점 위치 — N:[NPC 이름], Z:[지역 이름], P:[[N 번호, Z 번호, x, y]], I:{상점 재료: [더 있는 곳 수, P 번호 ×1~3]}} }
  *   data/craft/r-<0..7>.json { v, R:[[레시피, 구간, 결과 아이템, 레벨, 별, 개수, 재료, 개수, …]] }
  *   data/craft/where.json   지도 길안내용 채집 위치 (아래 buildWhere 설명 · --where 로 이것만 다시 만듦)
  */
@@ -95,13 +98,22 @@ if (argv.includes('--where')) { buildWhere(); process.exit(0); }
 if (!cache) { console.error('사용법: node tools/craft-build.js <캐시 폴더> [--offline] · 길안내 데이터만: node tools/craft-build.js --where'); process.exit(1); }
 fs.mkdirSync(cache, { recursive: true });
 
-function get(sheet) {
+function raw(sheet) {
   const f = path.join(cache, sheet + '.csv');
   if (!fs.existsSync(f) || fs.statSync(f).size < 100) {
     if (offline) throw new Error('없음: ' + f);
     execFileSync('curl', ['-sSfL', '-A', UA, '-o', f, `${KO}/${sheet}.csv`], { stdio: 'inherit' });
   }
-  return parse(fs.readFileSync(f, 'utf8')).slice(3); // key · 이름 · 형식 줄 건너뜀
+  return parse(fs.readFileSync(f, 'utf8'));
+}
+const get = sheet => raw(sheet).slice(3); // key · 이름 · 형식 줄 건너뜀
+// 칸 이름으로 읽기 (상점 위치용 · ult-build.js 와 같은 방식): { idx:{칸 이름: 번호}, rows:Map(키 → 행) }
+function getH(sheet) {
+  const r = raw(sheet), idx = {};
+  (r[1] || []).forEach((x, i) => { if (x && !(x in idx)) idx[x] = i; });
+  const rows = new Map();
+  for (const row of r.slice(3)) if (row.length > 1) rows.set(row[0], row);
+  return { h: r[1] || [], idx, rows };
 }
 function parse(t) {
   if (t.charCodeAt(0) === 0xfeff) t = t.slice(1);
@@ -204,6 +216,176 @@ while (stack.length) {
 }
 function isCrystal(it) { const r = IT.get(String(it)); return !!r && r[16] === '59'; }
 
+/* ---------- 상점 위치: 상점에서 살 수 있는 재료를 파는 NPC · 지역 · 좌표 (items.json 의 V) ----------
+ * 가게 → NPC: GilShopItem(가게.순번 → 아이템) 의 가게를 여는 NPC — ENpcBase.ENpcData 에 가게가 바로 있거나
+ *   TopicSelect · PreHandler · CustomTalk(Script{Arg}) 를 거쳐 감 (ult-build.js shopNpcs 와 같은 방식)
+ * NPC 자리: ① Level 표 (X · Z → 지도 좌표, ult-build.js mapc 와 같은 식 · 지역 = Map.PlaceName)
+ *           ② Level 표에 없으면 게임 지도 자료(fish-build.js 의 미끼 상인과 같은 출처 · <캐시>/npc/ 에 받아 둠)의 지역 번호 · 좌표
+ *           ③ 지역만 알면 지역까지만 · 아무것도 없으면 그 NPC 는 뺌 (지어내지 않음)
+ *   이름은 전부 한국 서버 시트에서 번호로 (ENpcResident.Singular · PlaceName.Name) — 받은 자료에서는 숫자(지역 번호 · 좌표)만 읽음
+ *   지도 자료의 지역 번호가 지역이 아니라 작은 구역 이름이면(예: 관청 구역) Map.PlaceName{Sub} 로 그 구역이 든 지도를 찾아 지역 이름을 씀
+ * 갈 수 있는 곳만: TerritoryType.TerritoryIntendedUse 0 도시 · 1 필드 · 13 주택가 · 14 아파트 로비 · 21 창천 거리 · 23 골드 소서 · 60 우주 탐사
+ *   (행사 지역 · 임무 안은 뺌) · 계절 행사 때만 서는 상인(ENpcResident.Title 「기간 한정 상인」)도 뺌
+ *   개인 주택에 두는 상인 · 하인은 자리가 없어서 빠짐
+ * 고르는 순서 (편한 곳부터): 조건(퀘스트 · 업적) 없는 가게 → 3대 도시 → 다른 도시 → 주택가 → 필드 → 그 밖
+ *   → 재료를 많이 파는 상인(한 번에 사기 좋게) → 에테라이트(도시 내 에테라이트 포함)에서 가까운 곳
+ *   같은 지역에서는 한 곳만 남기고, 아이템마다 3곳까지만 싣고 나머지는 수만 적음
+ * 결과: { N:[NPC 이름…], Z:[지역 이름…], P:[[N 번호, Z 번호, x, y]…] (좌표 모르면 [N 번호, Z 번호]),
+ *         I:{아이템: [더 있는 곳 수, P 번호 ×1~3]} }
+ */
+const GT = 'https://garlandtools.org/db/doc';
+const CITY3 = new Set([128, 129, 130, 131, 132, 133]); // 림사 로민사 상 · 하층 갑판, 울다하 날 · 달 회랑, 그리다니아 신 · 구시가지
+const USE_TIER = { 0: 1, 21: 1, 13: 2, 1: 3, 14: 4, 23: 4, 60: 4 };
+function buildVendors(ids) {
+  const num = v => +(v || 0) || 0;
+  const want = new Set(ids);
+  // 1) 아이템 → 가게 (조건이 붙은 줄은 req 1)
+  const gs = getH('GilShop');
+  must(gs.idx.Quest != null && gs.rows.has('262151'), 'GilShop (Quest 칸)');
+  const shopsOf = new Map(); // 아이템 → Map(가게 → req)
+  for (const r of get('GilShopItem')) {
+    const it = +r[1]; if (!want.has(it)) continue;
+    const sid = r[0].split('.')[0], srow = gs.rows.get(sid);
+    const req = (+r[5] > 0 || +r[6] > 0 || +r[7] > 0 || (srow && num(srow[gs.idx.Quest]) > 0)) ? 1 : 0;
+    const m = shopsOf.get(it) || shopsOf.set(it, new Map()).get(it);
+    m.set(sid, m.has(sid) ? Math.min(m.get(sid), req) : req);
+  }
+  // 2) 가게를 여는 것(TopicSelect · PreHandler · CustomTalk) → 가게 번호들
+  const reach = new Map();
+  const add = (h, s) => { (reach.get(h) || reach.set(h, new Set()).get(h)).add(s); };
+  for (const id of gs.rows.keys()) add(id, id);
+  const ph = getH('PreHandler'), ts = getH('TopicSelect');
+  must(ph.idx.Target != null && ts.idx['Shop[0]'] != null, 'PreHandler.Target · TopicSelect.Shop[0]');
+  for (let pass = 0; pass < 3; pass++) { // TopicSelect → PreHandler → 가게 처럼 겹친 것까지
+    for (const [id, row] of ph.rows) { const t = reach.get(row[ph.idx.Target]); if (t) t.forEach(s => add(id, s)); }
+    for (const [id, row] of ts.rows) for (let k = 0; k < 10; k++) { const t = reach.get(row[ts.idx[`Shop[${k}]`]]); if (t) t.forEach(s => add(id, s)); }
+  }
+  const ct = getH('CustomTalk'), ac = ct.h.map((x, i) => x.startsWith('Script{Arg}') ? i : -1).filter(i => i >= 0);
+  must(ac.length > 0, 'CustomTalk Script{Arg}');
+  for (const [id, row] of ct.rows) for (const i of ac) { const t = row[i] !== id && reach.get(row[i]); if (t) t.forEach(s => add(id, s)); }
+  const eb = getH('ENpcBase'), dc = Array.from({ length: 32 }, (_, k) => eb.idx[`ENpcData[${k}]`]).filter(x => x != null);
+  must(dc.length === 32, 'ENpcBase ENpcData[0..31]');
+  const npcOfShop = new Map(); // 가게 → NPC 번호들
+  for (const [id, row] of eb.rows) for (const i of dc) { const t = row[i] !== '0' && reach.get(row[i]); if (t) t.forEach(s => { (npcOfShop.get(s) || npcOfShop.set(s, new Set()).get(s)).add(id); }); }
+
+  // 3) NPC 자리
+  const er = getH('ENpcResident'), pn = getH('PlaceName'), mp = getH('Map'), tt = getH('TerritoryType'), lv = getH('Level'), ae = getH('Aetheryte');
+  must(pn.rows.get('52')[pn.idx.Name] === '그리다니아 신시가지' && mp.rows.get('2')[mp.idx.SizeFactor] === '200' && mp.rows.get('2')[mp.idx.PlaceName] === '52', 'Map 2 · PlaceName 52 (그리다니아 신시가지)');
+  must(tt.rows.get('132')[tt.idx.PlaceName] === '52' && tt.rows.get('132')[tt.idx.Map] === '2' && tt.rows.get('132')[tt.idx.TerritoryIntendedUse] === '0', 'TerritoryType 132');
+  must(['X', 'Z', 'Object', 'Map', 'Territory'].every(k => lv.idx[k] != null) && ae.idx['Level[0]'] != null, 'Level · Aetheryte 칸');
+  must(mp.idx['PlaceName{Sub}'] != null && mp.idx.TerritoryType != null && mp.rows.get('2')[mp.idx.TerritoryType] === '132', 'Map.PlaceName{Sub} · TerritoryType');
+  must(er.idx.Singular != null && er.idx.Title != null && er.rows.get('1001204')[er.idx.Singular] === '엔게란드', 'ENpcResident 1001204 (엔게란드)');
+  const mapc = (v, sf, off) => { const c = sf / 100; return Math.round(((41 / c) * (((v + off) * c + 1024) / 2048) + 1) * 10) / 10; };
+  const mapXY = (row) => { // Level 행 → [x, y] (지도 좌표)
+    const m = mp.rows.get(row[lv.idx.Map]), sf = m ? num(m[mp.idx.SizeFactor]) : 0; if (!sf) return null;
+    return [mapc(+row[lv.idx.X], sf, num(m[mp.idx['Offset{X}']])), mapc(+row[lv.idx.Z], sf, num(m[mp.idx['Offset{Y}']]))];
+  };
+  const tierOf = terr => { const r = tt.rows.get(String(terr)); if (!r) return null; if (CITY3.has(+terr)) return 0; const t = USE_TIER[r[tt.idx.TerritoryIntendedUse]]; return t == null ? null : t; };
+  const LV = new Map();
+  for (const row of lv.rows.values()) { const o = row[lv.idx.Object]; if (+o >= 1000000 && +o < 1100000) (LV.get(o) || LV.set(o, []).get(o)).push(row); }
+  // 에테라이트(도시 내 에테라이트 포함) 자리: 지도 번호 → [[x, y]…]
+  const AE = new Map();
+  for (const row of ae.rows.values()) {
+    const l = lv.rows.get(row[ae.idx['Level[0]']]); if (!l) continue;
+    const xy = mapXY(l); if (xy) (AE.get(l[lv.idx.Map]) || AE.set(l[lv.idx.Map], []).get(l[lv.idx.Map])).push(xy);
+  }
+  const aeDist = (map, x, y) => { let d = 99; (AE.get(String(map)) || []).forEach(a => { d = Math.min(d, Math.hypot(a[0] - x, a[1] - y)); }); return Math.round(d * 10) / 10; };
+  // 지역 이름 번호 → 갈 수 있는 지역(가장 편한 것) [tier, 지도 번호] · 갈 수 없는 지역뿐이면 false · 지역이 아니면(작은 구역 이름) undefined
+  const terrOfPlace = new Map();
+  for (const [id, row] of tt.rows) {
+    const p = row[tt.idx.PlaceName]; if (!(+p > 0)) continue;
+    const t = tierOf(id), o = terrOfPlace.get(p);
+    if (t == null) { if (o === undefined) terrOfPlace.set(p, false); continue; }
+    if (!o || t < o[0]) terrOfPlace.set(p, [t, row[tt.idx.Map]]);
+  }
+  // 작은 구역 이름 번호 → 그 구역이 든 지도 [tier, 지도 번호, 지역 이름 번호]
+  const subOfPlace = new Map();
+  for (const [id, row] of mp.rows) {
+    const sub = row[mp.idx['PlaceName{Sub}']], t = tierOf(row[mp.idx.TerritoryType]); if (!(+sub > 0) || t == null || !(+row[mp.idx.PlaceName] > 0)) continue;
+    const o = subOfPlace.get(sub); if (!o || t < o[0]) subOfPlace.set(sub, [t, id, +row[mp.idx.PlaceName]]);
+  }
+  // 받아 둔 지도 자료 (Level 표에 없는 NPC 만)
+  const ndir = path.join(cache, 'npc');
+  const fetchJ = (name, url) => {
+    const f = path.join(ndir, name);
+    if (!fs.existsSync(f) || fs.statSync(f).size < 2) {
+      if (offline) return null;
+      fs.mkdirSync(ndir, { recursive: true });
+      try { execFileSync('curl', ['-sS', '--fail', '--retry', '2', '-A', UA, '-o', f + '.part', url], { stdio: ['ignore', 'ignore', 'inherit'] }); fs.renameSync(f + '.part', f); } catch (e) { return null; }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150);
+    }
+    try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; }
+  };
+  let BR = null;
+  const stat = { level: 0, doc: 0, zoneOnly: 0, none: 0 };
+  const AT = new Map();
+  function at(nid) { // → { z:PlaceName 번호, x, y, tier, dist } | null
+    if (AT.has(nid)) return AT.get(nid);
+    let best = null;
+    for (const row of LV.get(nid) || []) {
+      const t = tierOf(row[lv.idx.Territory]), xy = mapXY(row); if (t == null || !xy) continue;
+      const m = mp.rows.get(row[lv.idx.Map]), z = +m[mp.idx.PlaceName] || +tt.rows.get(row[lv.idx.Territory])[tt.idx.PlaceName];
+      if (!(z > 0) || !pn.rows.get(String(z)) || !pn.rows.get(String(z))[pn.idx.Name]) continue;
+      if (!best || t < best.tier) best = { z, x: xy[0], y: xy[1], tier: t, dist: aeDist(row[lv.idx.Map], xy[0], xy[1]), src: 'level' };
+    }
+    if (!best) {
+      if (!BR) { const b = fetchJ('browse.json', GT + '/browse/en/2/npc.json'); BR = new Map(((b && Array.isArray(b.browse)) ? b.browse : []).map(x => [String(x.i), x])); if (!BR.size) console.warn('지도 자료 목록을 못 받았어요 — Level 표에 있는 NPC 만 씁니다'); }
+      const b = BR.get(nid), bz = b && Number.isInteger(b.l) && b.l > 0 ? b.l : 0;
+      if (bz) {
+        const d = fetchJ(nid + '.json', `${GT}/npc/en/2/${nid}.json`), n = d && d.npc && +d.npc.id === +nid ? d.npc : null;
+        let z = n && Number.isInteger(n.zoneid) && n.zoneid > 0 ? n.zoneid : bz;
+        const c = n && Array.isArray(n.coords) && n.coords.length === 2 ? n.coords.map(Number) : null;
+        const ok = c && c.every(v => Number.isFinite(v) && v > 0 && v < 45);
+        let tp = terrOfPlace.get(String(z));
+        if (tp === undefined && subOfPlace.has(String(z))) { tp = subOfPlace.get(String(z)); z = tp[2]; } // 작은 구역 → 그 구역이 든 지역
+        const name = (pn.rows.get(String(z)) || [])[pn.idx.Name];
+        if (name && tp !== false) {
+          best = { z, tier: tp ? tp[0] : 5, dist: 99, src: ok ? 'doc' : 'zoneOnly' };
+          if (ok) { best.x = Math.round(c[0] * 10) / 10; best.y = Math.round(c[1] * 10) / 10; if (tp) best.dist = aeDist(tp[1], best.x, best.y); }
+        }
+      }
+    }
+    stat[best ? best.src : 'none']++;
+    AT.set(nid, best); return best;
+  }
+
+  // 4) 아이템마다 파는 곳 모으기 (곳 = NPC 이름 · 지역 · 좌표가 같으면 하나)
+  const PL = new Map(); // 열쇠 → { name, z, x, y, tier, dist, items:Set }
+  const per = new Map(); // 아이템 → Map(열쇠 → req)
+  for (const it of ids) {
+    const m = new Map();
+    for (const [sid, req] of shopsOf.get(it) || []) for (const nid of npcOfShop.get(sid) || []) {
+      const name = (er.rows.get(nid) || [])[er.idx.Singular]; if (!name) continue;
+      if (((er.rows.get(nid) || [])[er.idx.Title] || '').includes('기간 한정')) continue; // 계절 행사 때만 서는 상인
+      const a = at(nid); if (!a) continue;
+      const k = [name, a.z, a.x == null ? '' : a.x, a.y == null ? '' : a.y].join('|');
+      if (!PL.has(k)) PL.set(k, { k, name, z: a.z, x: a.x, y: a.y, tier: a.tier, dist: a.dist, items: new Set() });
+      PL.get(k).items.add(it);
+      m.set(k, m.has(k) ? Math.min(m.get(k), req) : req);
+    }
+    per.set(it, m);
+  }
+  // 5) 편한 순서로 줄 세워 3곳까지
+  const N = [], Z = [], P = [], I = {}, nIdx = new Map(), zIdx = new Map(), pIdx = new Map();
+  const ix = (arr, map, v) => { if (!map.has(v)) { map.set(v, arr.length); arr.push(v); } return map.get(v); };
+  let nAt = 0, nXY = 0; const noPlace = [];
+  for (const it of ids) {
+    const L = [...per.get(it)].map(([k, req]) => ({ p: PL.get(k), req }));
+    L.sort((a, b) => a.req - b.req || a.p.tier - b.p.tier || b.p.items.size - a.p.items.size || a.p.dist - b.p.dist || (a.p.x == null) - (b.p.x == null) || (a.p.k < b.p.k ? -1 : 1));
+    const seenZ = new Set(), U = [];
+    for (const e of L) { if (seenZ.has(e.p.z)) continue; seenZ.add(e.p.z); U.push(e.p); }
+    if (!U.length) { noPlace.push(it); continue; }
+    nAt++; if (U[0].x != null) nXY++;
+    I[it] = [Math.max(0, U.length - 3), ...U.slice(0, 3).map(p => ix(P, pIdx, p.k))];
+  }
+  // 표: P 의 열쇠를 [N 번호, Z 번호, x, y] 로
+  const Pout = P.map(k => { const p = PL.get(k), r = [ix(N, nIdx, p.name), ix(Z, zIdx, pn.rows.get(String(p.z))[pn.idx.Name])]; if (p.x != null) r.push(p.x, p.y); return r; });
+  console.log('상점 위치: 살 수 있는 재료', ids.length, '· 위치 붙음', nAt, '(좌표까지', nXY + ')', '· 못 붙음', noPlace.length, '· 곳', Pout.length, '· NPC 이름', N.length, '· 지역', Z.length,
+    '· NPC 자리 출처', JSON.stringify(stat));
+  if (noPlace.length) console.log('  위치 못 붙은 재료:', noPlace.map(it => `${IT.get(String(it))[10]}(${it})`).join(' · '));
+  return { N, Z, P: Pout, I };
+}
+
 // ---------- 쓰기 ----------
 fs.mkdirSync(OUT, { recursive: true });
 const I = {};
@@ -233,7 +415,9 @@ for (let ct = 0; ct < 8; ct++) {
 let lastBand = 0; N.forEach(a => a.forEach((n, d) => { if (n && d > lastBand) lastBand = d; }));
 const B = BANDS.slice(0, lastBand + 1).map(s => s.replace('-', '~'));
 fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ v: V, J: JOBS.map(j => [j[0], j[1]]), B, N: N.map(a => a.slice(0, lastBand + 1)) }));
-fs.writeFileSync(path.join(OUT, 'items.json'), JSON.stringify({ v: V, I, S }));
+// 상점 위치는 재료(레시피에 들어가는 것)로 쓰이고 상점 가격이 있는 것만 (완성품 장비는 뺌 · 크리스탈은 가격이 없음)
+const VD = buildVendors([...seen].filter(it => I[it] && I[it][2] && !I[it][7]).sort((a, b) => a - b));
+fs.writeFileSync(path.join(OUT, 'items.json'), JSON.stringify({ v: V, I, S, V: VD }));
 buildWhere();
 
 const sz = f => fs.statSync(path.join(OUT, f)).size;
