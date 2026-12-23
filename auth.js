@@ -65,6 +65,7 @@
     if (k === 'gath.intu' && 'gath.fish' in P) return P['gath.fish']; // 워커를 다시 올리기 전에는 「도감 (낚시)」 권한을 따라가요
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
+    if (k === 'book.card') return can('book.coll'); // 워커를 다시 올리기 전에는 「수집 도감」 권한을 따라가요
     if ((k === 'book.craft' || k === 'book.coll') && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전: 제작수첩 · 수집 도감은 탐험수첩 권한을 따라가요
     if (['quest.ult', 'quest.jobgear', 'quest.bq', 'quest.unlock', 'quest.tribe', 'quest.dol'].includes(k) && 'quest.relic' in P) return P['quest.relic']; // 워커를 다시 올리기 전: 새 퀘스트 탭은 고대무기 권한을 따라가요
     if (k === 'hw.fc' && !(k in P)) return 'hw.view' in P && P['hw.view'] === 'h' ? 'h' : 'v'; // 워커를 다시 올리기 전: 패션체크 탭은 숙제 보기를 따라가요 (정답 넣기 hw.fcedit 는 칸이 없으면 숨김)
@@ -174,7 +175,7 @@
     ['tmap', '.jh-card[data-go="tmap"],.jnav button[data-go="tmap"],.jgt .seg [data-tab="tmap"]'],
     ['ach', '.jh-card[data-go="ach"],.jnav button[data-go="ach"]'],
     ['book', '.jh-card[data-go="book"],.jnav button[data-go="book"]'], ['book.sslog', '.jbk .seg [data-bt="sslog"]'],
-    ['book.hunt', '.jbk .seg [data-bt="hunt"]'],
+    ['book.hunt', '.jbk .seg [data-bt="hunt"]'], ['book.card', '.jbk .seg [data-bt="card"]'],
     ['mob', '.jh-card[data-go="mob"],.jnav button[data-go="mob"]'],
     ['mob.find', '.jmb .seg [data-mt="find"],.jmb .seg [data-mt="ab"]'], ['mob.zone', '.jmb .seg [data-mt="fate"]'], ['mob.hunt', '.jmb .seg [data-mt="s"]'],
     ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
