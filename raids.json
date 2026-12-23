@@ -2622,5 +2622,17 @@
   "ph": "극 골베자 사진",
   "n": 6,
   "img": "assets/raids/ewex6.webp"
+ },
+ {
+  "id": "ewex7",
+  "kind": "ex",
+  "no": "218",
+  "code": "EX",
+  "name": "극 제로무스",
+  "en": "The Abyssal Fracture (Extreme)",
+  "exp": "ew",
+  "ph": "극 제로무스 사진",
+  "n": 5,
+  "img": "assets/raids/ewex7.webp"
  }
 ]
