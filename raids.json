@@ -2539,6 +2539,42 @@
   "no": "204"
  },
  {
+  "id": "shbnr1",
+  "kind": "ally",
+  "no": "205",
+  "code": "NR1",
+  "name": "복제된 공장 폐허",
+  "en": "The Copied Factory",
+  "exp": "shb",
+  "ph": "복제된 공장 폐허 사진",
+  "n": 6,
+  "img": "assets/raids/shbnr1.webp"
+ },
+ {
+  "id": "shbnr2",
+  "kind": "ally",
+  "no": "206",
+  "code": "NR2",
+  "name": "인형들의 군사 기지",
+  "en": "The Puppets' Bunker",
+  "exp": "shb",
+  "ph": "인형들의 군사 기지 사진",
+  "n": 5,
+  "img": "assets/raids/shbnr2.webp"
+ },
+ {
+  "id": "shbnr3",
+  "kind": "ally",
+  "no": "207",
+  "code": "NR3",
+  "name": "희망의 포대: '탑'",
+  "en": "The Tower at Paradigm's Breach",
+  "exp": "shb",
+  "ph": "희망의 포대: '탑' 사진",
+  "n": 7,
+  "img": "assets/raids/shbnr3.webp"
+ },
+ {
   "id": "tea",
   "kind": "ult",
   "no": "208",
