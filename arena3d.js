@@ -462,7 +462,7 @@ dialog.a3d::backdrop{background:rgba(10,12,20,.55)}
 .a3d-cap{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:10px;align-items:center;pointer-events:none}
 .a3d-cap>div{background:color-mix(in srgb,var(--a3d-bg) 88%,transparent);border:1px solid var(--a3d-line);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.45;max-width:560px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
 .a3d-cap b{display:inline-block;margin-right:8px;font-weight:800}.a3d-cap .a3d-nxt{display:block;margin-top:6px;font-size:11.5px;font-weight:700;color:#7b4fd0;opacity:.85}
-.a3d-cap .tgt{display:block;margin-top:4px;font-size:12px;font-weight:800;color:#e23b5a}.a3d-cap .mit{display:block;margin-top:3px;font-size:12px;font-weight:800;color:#2f6fe4}
+.a3d-cap .tgt{display:block;margin-top:4px;font-size:12px;font-weight:800;color:#e23b5a}.a3d-cap .mit{display:block;margin-top:3px;max-width:218px;font-size:12px;font-weight:800;color:#2f6fe4}.a3d-cap .mit span{white-space:nowrap}
 .a3d-cap>div:has(.kp){max-width:min(400px,calc(50% - 190px))}
 @media(max-width:900px){.a3d-cap>div:has(.kp){max-width:none}}
 .a3d-cap .kp{margin-top:8px;padding-top:7px;border-top:1px dashed var(--a3d-line);font-size:13px;line-height:1.5}
@@ -3080,7 +3080,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (CONT) { const h = document.createElement('span'); h.className = 'a3d-nxt'; h.textContent = '← → 키로 장면 넘기기'; box.appendChild(h); }
       { const tg = tgAt(cur);
         if (tg) { const t = document.createElement('span'); t.className = 'tgt'; t.textContent = '딜 대상: ' + (typeof tg === 'string' ? tg : [...new Set(Object.values(tg))].map(v => String(v).replace(/#\d+$/, '')).join(' · ')); box.appendChild(t); } }
-      if (stp.mit && stp.mit.length) { const t = document.createElement('span'); t.className = 'mit'; t.textContent = '🛡 외생기: ' + stp.mit.map(m => m.who + ' ' + m.name).join(' · '); box.appendChild(t); }
+      if (stp.mit && stp.mit.length) { const t = document.createElement('span'); t.className = 'mit'; t.append('🛡 외생기: '); stp.mit.forEach((m, i) => { const s = document.createElement('span'); s.textContent = m.who + ' ' + m.name + (i < stp.mit.length - 1 ? ' ·' : ''); t.append(s, ' '); }); box.appendChild(t); } // 이름은 안 쪼개고 좁게 접음(보스 안 가리게)
       // KEY POINT: 이 기믹의 핵심 패턴(첫 줄)과 처리(둘째 줄)
       const kp = meta && window.JamNotes && window.JamNotes.keyPoint && window.JamNotes.keyPoint(meta.key);
       if (kp) { const k = document.createElement('div'); k.className = 'kp'; const em = document.createElement('em'); em.textContent = 'KEY POINT'; k.appendChild(em); kp.forEach(t => { const p = document.createElement('p'); p.textContent = t; k.appendChild(p); }); box.appendChild(k); }
