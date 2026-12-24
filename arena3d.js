@@ -105,6 +105,8 @@
     return parseRGBA(getComputedStyle(probe).color);
   }
   function parseRGBA(s) {
+    const hx = String(s).trim().match(/^#([0-9a-f]{6}|[0-9a-f]{3})$/i); // '#3d8fe0' 같은 색도 바로 읽음 (전에는 숫자만 골라 읽어 징 빛 기둥이 검게 나옴)
+    if (hx) { const h = hx[1].length === 3 ? hx[1].replace(/./g, '$&$&') : hx[1], v = i => parseInt(h.slice(i, i + 2), 16); s = `rgb(${v(0)},${v(2)},${v(4)})`; }
     const n = String(s).match(/[\d.]+/g) || [128, 128, 128];
     const r = +n[0], g = +n[1], b = +n[2], a = n[3] == null ? 1 : +n[3];
     return { r, g, b, a, hex: '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join(''), css: `rgba(${r},${g},${b},${a})` };

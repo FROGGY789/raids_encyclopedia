@@ -263,6 +263,7 @@
   function draw(anim) {
     if (!TABS.some(([k]) => k === tab && tabOk(k))) { const f = TABS.find(([k]) => tabOk(k)); tab = f ? f[0] : ''; }
     root.querySelectorAll('[data-bt]').forEach(b => { b.hidden = !tabOk(b.dataset.bt); b.classList.toggle('on', b.dataset.bt === tab); b.setAttribute('aria-selected', b.dataset.bt === tab); });
+    { const on = root.querySelector('.seg [data-bt].on'), sg = on && on.closest('.seg'); if (sg && sg.scrollWidth > sg.clientWidth) sg.scrollLeft = on.offsetLeft - (sg.clientWidth - on.offsetWidth) / 2; } // 폰: 고른 탭이 보이게
     slide(root, '.seg', 'button.on');
     if (!tab) { body.innerHTML = '<div class="emp"><b>볼 수 있는 수첩이 없어요</b>관리자에게 권한을 받아 주세요.</div>'; return; }
     if (tab !== xCur) xUnmount();
