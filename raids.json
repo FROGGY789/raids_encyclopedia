@@ -2610,5 +2610,17 @@
   "ph": "대등대 리도르아나 사진",
   "n": 5,
   "img": "assets/raids/sbiv2.webp"
+ },
+ {
+  "id": "sbiv3",
+  "kind": "ally",
+  "no": "211",
+  "code": "IV3",
+  "name": "오본느 수도원",
+  "en": "The Orbonne Monastery",
+  "exp": "sb",
+  "ph": "오본느 수도원 사진",
+  "n": 7,
+  "img": "assets/raids/sbiv3.webp"
  }
 ]
