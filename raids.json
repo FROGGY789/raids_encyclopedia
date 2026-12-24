@@ -2788,6 +2788,66 @@
   "img": "assets/raids/dun-ktisis.webp"
  },
  {
+  "id": "dun-aitiascope",
+  "kind": "dun",
+  "no": "252",
+  "code": "DG",
+  "name": "아이티온 별현미경",
+  "en": "The Aitiascope",
+  "exp": "ew",
+  "ph": "아이티온 별현미경 사진",
+  "n": 3,
+  "img": "assets/raids/dun-aitiascope.webp"
+ },
+ {
+  "id": "dun-deadends",
+  "kind": "dun",
+  "no": "253",
+  "code": "DG",
+  "name": "잔해별",
+  "en": "The Dead Ends",
+  "exp": "ew",
+  "ph": "잔해별 사진",
+  "n": 3,
+  "img": "assets/raids/dun-deadends.webp"
+ },
+ {
+  "id": "dun-smileton",
+  "kind": "dun",
+  "no": "254",
+  "code": "DG",
+  "name": "스마일턴",
+  "en": "Smileton",
+  "exp": "ew",
+  "ph": "스마일턴 사진",
+  "n": 3,
+  "img": "assets/raids/dun-smileton.webp"
+ },
+ {
+  "id": "dun-stigma",
+  "kind": "dun",
+  "no": "255",
+  "code": "DG",
+  "name": "스티그마-4",
+  "en": "The Stigma Dreamscape",
+  "exp": "ew",
+  "ph": "스티그마-4 사진",
+  "n": 3,
+  "img": "assets/raids/dun-stigma.webp"
+ },
+ {
+  "id": "dun-alzadaal",
+  "kind": "dun",
+  "no": "256",
+  "code": "DG",
+  "name": "알자달 해저 유적",
+  "en": "Alzadaal's Legacy",
+  "exp": "ew",
+  "ph": "알자달 해저 유적 사진",
+  "n": 3,
+  "img": "assets/raids/dun-alzadaal.webp"
+ },
+ {
   "id": "dun-troia",
   "kind": "dun",
   "no": "257",
