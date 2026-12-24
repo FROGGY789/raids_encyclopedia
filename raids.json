@@ -2624,6 +2624,42 @@
   "img": "assets/raids/sbiv3.webp"
  },
  {
+  "id": "ewex1",
+  "kind": "ex",
+  "no": "212",
+  "code": "EX",
+  "name": "극 조디아크",
+  "en": "The Minstrel's Ballad: Zodiark's Fall",
+  "exp": "ew",
+  "ph": "극 조디아크 사진",
+  "n": 5,
+  "img": "assets/raids/ewex1.webp"
+ },
+ {
+  "id": "ewex2",
+  "kind": "ex",
+  "no": "213",
+  "code": "EX",
+  "name": "극 하이델린",
+  "en": "The Minstrel's Ballad: Hydaelyn's Call",
+  "exp": "ew",
+  "ph": "극 하이델린 사진",
+  "n": 6,
+  "img": "assets/raids/ewex2.webp"
+ },
+ {
+  "id": "ewex3",
+  "kind": "ex",
+  "no": "214",
+  "code": "EX",
+  "name": "종극의 결전",
+  "en": "The Minstrel's Ballad: Endsinger's Aria",
+  "exp": "ew",
+  "ph": "종극의 결전 사진",
+  "n": 7,
+  "img": "assets/raids/ewex3.webp"
+ },
+ {
   "id": "ewex4",
   "kind": "ex",
   "no": "215",
