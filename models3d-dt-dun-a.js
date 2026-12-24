@@ -279,7 +279,7 @@
     return 0;
   });
   // 가짜: 비쳐 보이고 깜빡임
-  function faint(K) { const L = []; K.g.traverse(o => { if (o.material && !L.includes(o.material)) { o.material.transparent = true; o.material.depthWrite = false; L.push(o.material); o.castShadow = false; } }); K.anims.push(t => { const v = 0.3 + 0.12 * Math.sin(t * 9 + K.ph) * Math.sin(t * 3.1); L.forEach(m => { m.opacity = v; }); }); }
+  function faint(K) { const L = []; K.g.traverse(o => { if (o.material && !L.includes(o.material)) { const m = o.material; m.transparent = true; if (m.color) m.color.lerp(new K.T.Color(0x70c0ff), 0.75); if (m.emissive) { m.emissive.setHex(0x2080d0); m.emissiveIntensity = 0.55; } L.push(m); o.castShadow = false; } }); K.anims.push(t => { const v = 0.42 + 0.16 * Math.sin(t * 9 + K.ph) * Math.sin(t * 3.1); L.forEach(m => { m.opacity = v; }); }); }
   function grpAt(Q, x, y, z, par) { return Q.grp(x, y, z, par); }
   // 잔더의 총검: 흰 몸체 + 주황 날
   function blade(K, Q, h) { const { box, V } = Q; box(0.8, 1.3, 3.4, K.S(0xc8c0d0, { metalness: 0.4 }), 0, 0, 0.6, h); box(0.6, 1.5, 8, K.S(0x5a5468, { metalness: 0.5 }), 0, 0, 6, h); K.noSh(box(0.3, 2, 8.2, neon(K.T, 0xff8030, 0.7), 0, 0, 6.2, h)); Q.cone(0.8, V(0, 0, 10), V(0, 0, 12.4), neon(K.T, 0xff8030, 0.7), h); }
