@@ -3718,6 +3718,18 @@
   "img": "assets/raids/dtva3.webp"
  },
  {
+  "id": "dtcod",
+  "kind": "ally",
+  "no": "299",
+  "code": "CH1",
+  "name": "멸 어둠의 구름 격투전",
+  "en": "The Cloud of Darkness (Chaotic)",
+  "exp": "dt",
+  "ph": "멸 어둠의 구름 사진",
+  "n": 7,
+  "img": "assets/raids/dtcod.webp"
+ },
+ {
   "id": "fru",
   "kind": "ult",
   "no": "300",
@@ -3896,5 +3908,17 @@
   "ph": "클리테우스 마도 공장 사진",
   "n": 3,
   "img": "assets/raids/dun-clyteum.webp"
+ },
+ {
+  "id": "dun-merchant",
+  "kind": "dun",
+  "no": "315",
+  "code": "DG",
+  "name": "상인 이야기",
+  "en": "The Merchant's Tale",
+  "exp": "dt",
+  "ph": "상인 이야기 사진",
+  "n": 3,
+  "img": "assets/raids/dun-merchant.webp"
  }
 ]
