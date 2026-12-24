@@ -441,7 +441,7 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-fci{flex:none;font-size:17px;line-height:1}
 .ja-fcin{flex:1 1 auto;min-width:0;max-width:280px;height:36px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:#fff;outline:0}
 .ja-fcin:focus{border-color:#a897ff;box-shadow:0 0 0 3px rgba(124,92,255,.15)}
-.ja-no{color:#b8b2cc;font-weight:700}.ja-fcn,.ja-fca2{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:1.5px 10px 0;border-radius:999px;background:#fff;border:1px solid #ddd5ff;color:#5b3fd9;font-size:12px;font-weight:800;line-height:22px;white-space:nowrap}
+.ja-no{color:#b8b2cc;font-weight:700}.ja-fcn,.ja-fca2{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:25px;padding:1.5px 10px 0;border-radius:999px;background:#fff;border:1px solid #ddd5ff;color:#5b3fd9;font-size:12px;font-weight:800;line-height:23px;white-space:nowrap}
 .ja-fcd{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;padding:1.5px 12px 0;border-radius:999px;border:0;background:none;color:#a39cb8;font:inherit;font-size:12.5px;font-weight:700;line-height:30px;cursor:pointer;white-space:nowrap}
 .ja-fcd:hover{background:#fde7e7;color:#d93d42}
 .ja-fca{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:44px;padding:1.5px 14px 0;border-radius:14px;border:1.5px dashed #c9bfff;background:none;color:#5b3fd9;font:inherit;font-size:13.5px;font-weight:800;line-height:41px;cursor:pointer;white-space:nowrap}
