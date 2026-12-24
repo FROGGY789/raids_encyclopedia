@@ -80,7 +80,7 @@
       [[[8, 3, 8.6, -14], 3.4, gn, 0.1, 0], [[6.4, 1, 5.4, -11], 2.6, gd, -0.25, -1.6], [[4.6, 5.4, 9.6, 5.6], 2, gn, 0.2, -0.8]].forEach(([p, w, m, ry, z]) => { const o = blade(p, w, m); o.position.set(7.4 * k, 7.6 * k, z * k); o.rotation.y = -ry; wg.add(o); }); for (let i = 0; i < 4; i++) cone(0.5, V(9.6 + i * 1.3, 9.6 - i * 0.9, 0.4), V(10.6 + i * 1.7, 12 - i * 1.1, 0), gl, wg);
       const au = K.noSh(add(new T.RingGeometry(5.6 * k, 7.4 * k, 32), glowM(0xb05ad8, 0.35), 0, 0.5 * k, 0)); au.rotation.x = -Math.PI / 2;
       anims.push(t => { const s = Math.sin(t * 1.3 + ph); b.position.y = (6 + 0.7 * s) * k; sn.rotation.y = 0.12 * Math.sin(t * 0.9 + ph); sn.rotation.z = 0.06 * Math.sin(t * 1.2); sj.rotation.x = 0.16 + 0.12 * Math.sin(t * 1.6 + ph); wg.rotation.z = 0.07 * Math.sin(t * 1.1 + ph); hd.rotation.y = 0.12 * Math.sin(t * 0.7); au.material.opacity = 0.28 + 0.12 * Math.sin(t * 2.2); });
-      return { top: 32 * k, ls: 6 }; }
+      K.beast(); return { top: 32 * k, ls: 6 }; }
 
     /* ── 바닥 표식: 어두운 판 위에 빛나는 무늬 (십자 · 엑스 · 꽉 찬 네모) */
     if (/표식$/.test(n)) { k = r / 13; const c = n[0] === '엑' ? 0xff5ad0 : n[0] === '꽉' ? 0xff5a4a : 0x9a6aff, b = grp(K, 0, 0, 0), L = 17 * k, pl = add(new T.BoxGeometry(L * 1.12, 0.7 * k, L * 1.12), S(0x2a1a44, { roughness: 0.6 }), 0, 0.6 * k, 0, b); pl.castShadow = false; const m = S(c, { emissive: c, emissiveIntensity: 0.85, roughness: 0.4 }), g = grp(K, 0, 1.4 * k, 0, b);
