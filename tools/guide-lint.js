@@ -26,7 +26,7 @@ for (const f of files) {
 // ── 규칙 ──
 const ROLES = new Set(['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4', 'MT', 'ST']);
 const BANNED_SRC = /(인벤|나무위키|game8|레딧|reddit|유튜브|youtube|콘솔게임즈|consolegames|위키에서|\((?:위키|인벤|영상)\))/i;
-const SLANG = /(허벌|빅엿|날먹|호구|존나|졸라|ㅈㄴ|씹|개꿀|꿀잼|노잼|ㅋㅋ|ㅎㅎ|ㅠㅠ)/;
+const SLANG = /(허벌|빅엿|날먹|호구|존나|졸라|ㅈㄴ|(?<!짓)씹|개꿀|꿀잼|노잼|ㅋㅋ|ㅎㅎ|ㅠㅠ)/;
 const tx = h => String(h == null ? '' : h).replace(/<[^>]+>/g, '');
 const base = n => String(n).replace(/#\d+$/, '').trim();
 
