@@ -2610,5 +2610,17 @@
   "ph": "극 하이델린 사진",
   "n": 6,
   "img": "assets/raids/ewex2.webp"
+ },
+ {
+  "id": "ewex3",
+  "kind": "ex",
+  "no": "214",
+  "code": "EX",
+  "name": "종극의 결전",
+  "en": "The Minstrel's Ballad: Endsinger's Aria",
+  "exp": "ew",
+  "ph": "종극의 결전 사진",
+  "n": 7,
+  "img": "assets/raids/ewex3.webp"
  }
 ]
