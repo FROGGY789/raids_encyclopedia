@@ -95,5 +95,6 @@
 "dtex4": ["A820", "A827", "A838", "A83C", "A89E-A8E9", "A9B8-A9BB", "AA14-AA19"],
 "dtex5": ["AB6F-ABB8", "AEF8-AEF9", "AF03-AF0C", "AF0F-AF10", "AF4E", "B015-B02F", "B031-B035", "B092"],
 "dtex6": ["AE06-AE2F", "AE30-AE45", "AF12-AF13", "B06F-B070", "B07F-B081"],
-"dtex7": ["B25F-B293", "B9A7"]
+"dtex7": ["B25F-B293", "B9A7"],
+"dtex8": ["C307-C382", "C0D9", "C63F-C641", "C66F", "BD5B"]
 }

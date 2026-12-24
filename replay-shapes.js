@@ -667,3 +667,17 @@ Object.assign(window.JAM_RSHAPE, {
   };
   ['극 글라시아 라볼라스 토벌전', 'dtex7'].forEach(z => { window.JAM_RSHAPE[z] = T; });
 })();
+/* 황금 극 에누오 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(고리 안쪽 반지름 · 부채꼴 각도 어림값) + 공략 카드로 맞춤
+ *  준비 시전(무의 비대 C337 · C338, 확산 파동 C370 등)은 모양 없음, 실제 판정 번호에만 모양 · 급류는 휘어진 띠라 다시보기 모양에 없음 → 비워 둠 */
+(() => {
+  const NO = { k: 'none' }, at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), dn = (ri, ro) => ({ k: 'donut', ri, ro }), by = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const all = (ids, v) => Object.fromEntries(ids.split(' ').map(i => [i, v]));
+  const T = {
+    '무의 비대': by({ 'C339': self(40), 'C33A': dn(40, 60), 'C33B': self(12), 'C33C': dn(6, 40) }), '회귀의 파동': by({ 'C33F': line(6, 40) }), '회귀의 대파동': by({ 'C340': line(6, 40) }),
+    '집적 파동': by(all('C341 C342 C343', line(16, 80))), '추적 파동': by(all('C349 BD5B', at(6))), '무의 소용돌이': by({ 'C351': self(7) }), '혼돈의 격류': by({ 'C355': cone(40, 45) }),
+    '폭발': by({ 'C356': self(5) }), '강폭발': by({ 'C357': self(6) }), '공허한 대충격': by({ 'C0D9': self(8) }), '공허한 충격': by({ 'C35D': at(6) }), '무의 파동': by({ 'C361': line(4, 100) }), '고압 파동': by({ 'C365': line(8, 100) }),
+    '확산 파동': by({ 'C372': cone(60, 60, { aim: 1 }) }), '집속 파동': by({ 'C373': cone(60, 100, { aim: 1 }) }), '무의 맴돌이': by({ 'C376': cone(60, 60, { aim: 1 }) }), '용융': by(all('C379 C37A', at(5))), '섀도우 홀리': by({ 'C37E': at(6) }), '0차원': by({ 'C380': line(8, 60) }),
+    '알마게스트': NO, '무의 활성': NO, '무의 추적': NO, '급류': NO, '대폭발': NO, '무의 영역': NO, '흡혈의 손길': NO, '악마의 눈동자': NO, '질병의 저주': NO, '자폭': NO, '빛이 없는 세계': NO, '극한 동결': NO, '메테오 레인': NO,
+  };
+  ['극 에누오 토벌전', 'dtex8'].forEach(z => { window.JAM_RSHAPE[z] = T; });
+})();
