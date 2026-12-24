@@ -3682,6 +3682,42 @@
   "img": "assets/raids/arhs4.webp"
  },
  {
+  "id": "dtva1",
+  "kind": "ally",
+  "no": "296",
+  "code": "VA1",
+  "name": "쥬노: 첫 번째 반향세계",
+  "en": "Jeuno: The First Walk",
+  "exp": "dt",
+  "ph": "쥬노: 첫 번째 반향세계 사진",
+  "n": 6,
+  "img": "assets/raids/dtva1.webp"
+ },
+ {
+  "id": "dtva2",
+  "kind": "ally",
+  "no": "297",
+  "code": "VA2",
+  "name": "산도리아: 두 번째 반향세계",
+  "en": "San d'Oria: The Second Walk",
+  "exp": "dt",
+  "ph": "산도리아: 두 번째 반향세계 사진",
+  "n": 5,
+  "img": "assets/raids/dtva2.webp"
+ },
+ {
+  "id": "dtva3",
+  "kind": "ally",
+  "no": "298",
+  "code": "VA3",
+  "name": "윈더스: 세 번째 반향세계",
+  "en": "Windurst: The Third Walk",
+  "exp": "dt",
+  "ph": "윈더스: 세 번째 반향세계 사진",
+  "n": 7,
+  "img": "assets/raids/dtva3.webp"
+ },
+ {
   "id": "dun-ihuykatumu",
   "kind": "dun",
   "no": "302",
