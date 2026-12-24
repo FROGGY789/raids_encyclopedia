@@ -3578,6 +3578,58 @@
   "img": "assets/raids/arcs4.webp"
  },
  {
+  "id": "arh3",
+  "kind": "raid",
+  "no": "292",
+  "code": "M11",
+  "name": "아르카디아 선수권: 헤비급 3",
+  "tag": "더 타이런트",
+  "en": "AAC Heavyweight M3",
+  "exp": "dt",
+  "ph": "헤비급 3 사진",
+  "n": 5,
+  "img": "assets/raids/arh3.webp"
+ },
+ {
+  "id": "arhs3",
+  "kind": "raid",
+  "no": "293",
+  "code": "M11S",
+  "name": "아르카디아 선수권: 헤비급(영웅) 3",
+  "tag": "더 타이런트",
+  "en": "AAC Heavyweight M3 (Savage)",
+  "exp": "dt",
+  "ph": "헤비급 영웅 3 사진",
+  "n": 6,
+  "img": "assets/raids/arhs3.webp"
+ },
+ {
+  "id": "arh4",
+  "kind": "raid",
+  "no": "294",
+  "code": "M12",
+  "name": "아르카디아 선수권: 헤비급 4",
+  "tag": "린드블룸",
+  "en": "AAC Heavyweight M4",
+  "exp": "dt",
+  "ph": "헤비급 4 사진",
+  "n": 4,
+  "img": "assets/raids/arh4.webp"
+ },
+ {
+  "id": "arhs4",
+  "kind": "raid",
+  "no": "295",
+  "code": "M12S",
+  "name": "아르카디아 선수권: 헤비급(영웅) 4",
+  "tag": "린드블룸",
+  "en": "AAC Heavyweight M4 (Savage)",
+  "exp": "dt",
+  "ph": "헤비급 영웅 4 사진",
+  "n": 9,
+  "img": "assets/raids/arhs4.webp"
+ },
+ {
   "id": "dun-ihuykatumu",
   "kind": "dun",
   "no": "302",
