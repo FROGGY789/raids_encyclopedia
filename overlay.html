@@ -9,11 +9,11 @@
 // 오버레이 창에는 키보드가 안 들어가는 경우가 많음 → 관리자 페이지 「오버레이 연결 주소」(#adm=…)로 열면 입력 없이 로그인
 (function () { var m = location.hash.match(/[#&]adm=([^&]+)/); if (!m) return; try { localStorage.setItem('jamkeon.adminToken', decodeURIComponent(m[1])); } catch (e) {} try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} })();</script>
 <script src="https://ngld.github.io/OverlayPlugin/assets/shared/common.min.js"></script>
-<script src="./admin.js?v=20270112e"></script>
-<script src="./act-zones.js?v=20270112e"></script>
-<script src="./notes-link.js?v=20270112e"></script>
-<script src="./ab-en.js?v=20270112e"></script>
-<script src="./act-live.js?v=20270112e"></script>
+<script src="./admin.js?v=20270112f"></script>
+<script src="./act-zones.js?v=20270112f"></script>
+<script src="./notes-link.js?v=20270112f"></script>
+<script src="./ab-en.js?v=20270112f"></script>
+<script src="./act-live.js?v=20270112f"></script>
 <style>
 :root{color-scheme:light}
 html,body{margin:0;background:transparent;font:13px/1.45 "Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif;color:#1b1420}

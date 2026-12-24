@@ -394,7 +394,7 @@ Object.assign(window.JAM_RSHAPE, {
 })();
 /* 황금 레이드 「아르카디아 선수권: 라이트헤비급 1」 일반 · 영웅 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(각도 180 · 45 · 넉백) + 공략 카드로 맞춤 */
 (() => {
-  const NO = { k: 'none' }, cone = (r, deg) => ({ k: 'cone', r, deg }), at = r => ({ k: 'c', r, at: 1 }), ids = (a, v) => Object.fromEntries(a.map(i => [i, v]));
+  const NO = { k: 'none' }, cone = (r, deg) => ({ k: 'cone', r, deg }), at = r => ({ k: 'c', r, at: 1 }), sq = w => ({ k: 'line2', w, l: w / 2 }), ids = (a, v) => Object.fromEntries(a.map(i => [i, v]));
   // 이름만 같은 준비 시전(장판 없음) = NO · 실제 판정 번호만 모양을 줌
   window.JAM_RSHAPE['아르카디아 선수권: 라이트헤비급 1'] = {
     '2연속 손톱': { byId: Object.assign(ids(['930A', '930B', '930D', '930E'], cone(60, 180)), { '*': NO }) },
@@ -421,7 +421,7 @@ Object.assign(window.JAM_RSHAPE, {
 })();
 /* 황금 레이드 「아르카디아 선수권: 라이트헤비급 2」 일반 · 영웅 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(도넛 안쪽 7m · 부채꼴 각도) + 공략 카드로 맞춤 */
 (() => {
-  const NO = { k: 'none' }, cone = (r, deg) => ({ k: 'cone', r, deg }), dn = { k: 'donut', ri: 7, ro: 30 }, self = r => ({ k: 'c', r, self: 1 }), at = r => ({ k: 'c', r, at: 1 }), line = (w, l) => ({ k: 'line', w, l }), ids = (a, v) => Object.fromEntries(a.map(i => [i, v]));
+  const NO = { k: 'none' }, cone = (r, deg) => ({ k: 'cone', r, deg }), dn = { k: 'donut', ri: 7, ro: 30 }, self = r => ({ k: 'c', r, self: 1 }), at = r => ({ k: 'c', r, at: 1 }), line = (w, l) => ({ k: 'line', w, l }), sq = w => ({ k: 'line2', w, l: w / 2 }), ids = (a, v) => Object.fromEntries(a.map(i => [i, v]));
   // 이름만 같은 준비 시전(장판 없음) = NO · 실제 판정 번호만 모양을 줌
   window.JAM_RSHAPE['아르카디아 선수권: 라이트헤비급 2'] = {
     '허니 폭발': { byId: Object.assign(ids(['9B39', '9B3B'], line(14, 60)), { '*': NO }) },
@@ -455,6 +455,87 @@ Object.assign(window.JAM_RSHAPE, {
     '구애': { byId: { '9B7E': self(10), '*': NO } },
     '폭발': { byId: { '91B6': self(14), '*': NO } },
     '사랑의 연격: 외측': NO, '사랑의 연격: 내측': NO, '페로몬 경보': NO, '러브 미 텐더': NO, '흑심': NO, '심쿵사': NO, '허니 B. 라이브: 개막': NO, '허니 B. 라이브: 절정': NO, '허니 B. 라이브: 앙코르': NO, // 준비 시전 · 전체 피해
+  };
+})();
+/* 황금 레이드 「아르카디아 선수권: 라이트헤비급 3」 일반 · 영웅 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(부채꼴 각도 · 도넛 안쪽) + 공략 카드로 맞춤 */
+(() => {
+  const NO = { k: 'none' }, cone = (r, deg) => ({ k: 'cone', r, deg }), dn = (ri, ro) => ({ k: 'donut', ri, ro }), self = r => ({ k: 'c', r, self: 1 }), at = r => ({ k: 'c', r, at: 1 }), line = (w, l) => ({ k: 'line', w, l }), sq = w => ({ k: 'line2', w, l: w / 2 }), ids = (a, v) => Object.fromEntries(a.map(i => [i, v]));
+  // 이름만 같은 준비 시전(장판 없음) = NO · 실제 판정 번호만 모양을 줌
+  window.JAM_RSHAPE['아르카디아 선수권: 라이트헤비급 3'] = {
+    '비열한 주먹질': at(6), '비열한 화염': { byId: { '9429': at(6), '*': NO } },
+    '비열한 후려갈기기': { byId: Object.assign(ids(['9AD6', '9AD7'], line(34, 50)), { '*': NO }) },
+    '연속 후려갈기기': { byId: Object.assign(ids(['9AE4', '9AE5'], line(34, 70)), ids(['9AE6', '9AE7'], line(34, 50)), { '*': NO }) },
+    '녹색 안개': cone(40, 270),
+    '폭발': self(4), '자폭': self(8),
+    '회전 불 뿜기': { byId: Object.assign(ids(['9B58', '9B59'], cone(40, 60)), { '*': NO }) },
+    '회전 지옥불 뿜기': { byId: Object.assign(ids(['9B5A', '9B5B'], cone(40, 60)), { '*': NO }) },
+    '봄 세례': { byId: { '93CD': at(8), '93CE': dn(8, 16), '93CF': dn(16, 24), '968D': at(6), '*': NO } },
+    '봄버리안 봄': NO, '불붙은 봄': NO, // 탑 · 폭탄을 부르는 준비 시전
+  };
+  window.JAM_RSHAPE['아르카디아 선수권: 라이트헤비급(영웅) 3'] = {
+    '비열한 주먹질': at(6),
+    '8갈래 양팔 후려갈기기': { byId: { '93E8': self(10), '93E9': dn(10, 60), '*': NO } },
+    '4갈래 양팔 후려갈기기': { byId: { '93EA': self(10), '93EB': dn(10, 60), '*': NO } },
+    '불타는 후려갈기기': { byId: { '93DC': cone(40, 45), '93DD': cone(40, 20), '*': NO } },
+    '강타 폭발': at(5),
+    '봄버리안 봄': NO, '불붙은 봄': NO, '0식 불붙은 봄': NO, '불붙은 봄 부착': NO, // 탑 · 폭탄 · 몸에 붙는 심지를 부르는 준비 시전
+    '폭발': { byId: { '9404': at(6), '9405': at(6), '*': self(4) } }, // 9404 · 9405 = 몸에 붙은 심지 · 나머지 = 탑
+    '자폭': self(8),
+    '녹색 안개': cone(40, 270),
+    '연속 후려갈기기': { byId: Object.assign(ids(['9B34', '9B35', '9BED', '9BEE', '9AF0', '9AF1'], line(34, 70)), ids(['9B36', '9B37', '9BEF', '9BF0', '9AF2', '9AF3'], line(34, 50)), { '*': NO }) },
+    '체인 데스매치': NO, '태그매치': NO, '도화선 지옥': NO, '봄버리안 파이어': NO, '마력 폭발': NO, '8폭발 봄버리안 스페셜': NO, '4폭발 봄버리안 스페셜': NO,
+    '봄버리안 스페셜': { byId: { '9410': self(10), '9411': dn(6, 40), '9413': self(8), '*': NO } }, // 나머지 번호 = 전체 피해 · 9414 = 전체 넉백
+    '봄버리안 폭발': at(5),
+    '회전 지옥불 뿜기': cone(40, 60),
+    '봄 세례': { byId: Object.assign(ids(['9416', '9419'], at(8)), ids(['9417', '941A'], dn(8, 16)), ids(['9418', '941B'], dn(16, 24)), { '*': NO }) },
+    '궁극의 봄버리안 스페셜': { byId: { '9431': self(10), '9432': dn(6, 40), '*': NO } },
+  };
+})();
+/* 황금 레이드 「아르카디아 선수권: 라이트헤비급 4」 일반 · 영웅 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(부채꼴 각도 · 도넛 안쪽 · 네모 크기) + 공략 카드로 맞춤 */
+(() => {
+  const NO = { k: 'none' }, cone = (r, deg) => ({ k: 'cone', r, deg }), dn = (ri, ro) => ({ k: 'donut', ri, ro }), self = r => ({ k: 'c', r, self: 1 }), at = r => ({ k: 'c', r, at: 1 }), line = (w, l) => ({ k: 'line', w, l }), sq = w => ({ k: 'line2', w, l: w / 2 }), ids = (a, v) => Object.fromEntries(a.map(i => [i, v]));
+  // 이름만 같은 준비 시전(장판 없음) = NO · 실제 판정 번호만 모양을 줌
+  window.JAM_RSHAPE['아르카디아 선수권: 라이트헤비급 4'] = {
+    '측면 번갯불': cone(60, 180), '위키드 졸트': line(5, 60), '검은 안식일': NO,
+    '대포 집중 연사': { byId: Object.assign(ids(['8D36', '8D37'], line(30, 40)), { '*': NO }) },
+    '3연속 대포': NO, '4연속 대포': NO, '5연속 대포': NO,
+    '위키드 대포': line(10, 40),
+    '번개 공격': at(5), '번개 폭풍': { byId: { '92C5': at(5), '*': NO } },
+    '위키드 볼트': { byId: { '92C3': at(5), '*': NO } },
+    '마녀의 비행': { byId: { '92B8': line(5, 40), '*': NO } }, '폭발': line(16, 40),
+    '마녀사냥': { byId: { '92B6': at(6), '*': NO } },
+    '도약 영혼 내리찍기': { byId: { '92C1': at(6), '*': NO } },
+    '위키드 거포': { byId: { '92B3': line(10, 40), '*': NO } },
+  };
+  window.JAM_RSHAPE['아르카디아 선수권: 라이트헤비급(영웅) 4'] = {
+    '마녀의 비행': { byId: Object.assign(ids(['95E8', '95E9'], line(5, 40)), { '*': NO }) }, '일렉트로레이': line(5, 40),
+    '폭발': { byId: { '95EA': line(16, 40), '9600': line(12, 60) } },
+    '마녀사냥: 뇌격': { byId: { '95E6': at(6), '*': NO } }, '갈래 번개': at(5),
+    '마녀사냥': { byId: Object.assign(ids(['95DF', '95E4'], at(6)), { '*': NO }) },
+    '마녀사냥: 내외측': NO, '마녀사냥: 외내측': NO,
+    '원형 번개': { byId: { '4D11': self(10), '*': NO } },
+    '고리형 번개': { byId: { '4D12': dn(10, 60), '9627': dn(5, 15), '*': NO } },
+    '일렉트로프 전개': NO, '환상 교향곡': NO, '일렉트로프 이식': NO, '이온 클러스터': NO,
+    '번갯불 광선': { byId: Object.assign(ids(['95C7', '9785', '9786'], line(5, 60)), { '*': NO }) },
+    '번갯불': sq(10), '번갯불 2': { byId: { '95CA': sq(30), '95CB': sq(24) } }, '번갯불 3': sq(40),
+    '번개 감옥': { byId: { '95CF': sq(8), '*': NO } },
+    '측면 번갯불': cone(60, 180), '네 개의 별': at(6), '여덟 개의 별': at(6),
+    '위키드 졸트': line(5, 60), '위키드 볼트': at(5),
+    '대포 집중 연사': { byId: { '8E2F': line(30, 40), '*': NO } },
+    '전자류': NO, '양전자류': { byId: { '95D8': line(10, 40), '*': line(12, 40) } }, '음전자류': { byId: { '95D9': line(10, 40), '*': line(12, 40) } },
+    '원형 뇌류': self(2), '고리형 뇌류': dn(10, 25), '도뢰류': cone(50, 25),
+    '번개 필드': cone(30, 30), '국지 번개': at(6), '번개 전류': line(10, 40),
+    '위키드 불꽃': { byId: { '95F8': at(10), '*': NO } }, '꼬리검': at(6),
+    '위키드 스페셜': { byId: { '9611': line(20, 40), '9613': line(15, 40), '*': NO } },
+    '겨자 폭탄': { byId: Object.assign(ids(['961F', '9621'], at(6)), { '*': NO }) }, '불꽃 점화': at(6),
+    '속성 변환': NO, '꼬리 찌르기': NO, '화염 꼬리': at(18),
+    '위키드 파이어': { byId: { '9631': at(10), '*': NO } },
+    '검은 안식일: 일몰': NO, '검은 안식일: 심야': NO, '검은 안식일: 일출': NO, '집중 블래스터': NO, '산재 블래스터': NO,
+    '위키드 대포': line(10, 40), '위키드 번갯불': at(5), '위키드 플레어': at(5),
+    '화염 베기': { byId: { '9615': line(20, 40), '*': NO } },
+    '검의 비': { byId: { '9617': self(3), '*': NO } },
+    '번개 사슬': { byId: Object.assign(ids(['961A', '961B', '961C', '961D'], self(7)), { '*': NO }) },
+    '도약 영혼 내리찍기': at(3), '참격': cone(40, 60),
   };
 })();
 /* 황금 극 발리가르만다 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(각도 · 안쪽 반지름) + 공략 카드로 맞춤 */
@@ -515,4 +596,59 @@ Object.assign(window.JAM_RSHAPE, {
     '전쟁 시행': NO, '가상 공간 전환': NO, '세계 차단': NO, '왕국령': NO, '바람법': NO, '대지법': NO, '얼음법': NO, '압제의 사슬': NO, '중력 제국': NO, '영원한 권력': NO, '다잉 메모리': NO, '절대 보호': NO,
   };
   ['극 이터널 퀸 토벌전', 'dtex3'].forEach(z => { window.JAM_RSHAPE[z] = T; });
+})();
+/* 황금 극 젤레니아 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(각도 · 안쪽 반지름) + 공략 카드로 맞춤
+ *  클라임 크로스 · 왕국 선더라 · 홀리 해저드처럼 시전과 판정 번호가 다른 기술은 실제 판정 번호에만 모양 */
+(() => {
+  const NO = { k: 'none' }, at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), dn = (ri, ro) => ({ k: 'donut', ri, ro }), by = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const T = {
+    '스펙터 브레이크': by({ 'A8A0': cone(48, 45, { aim: 1 }) }), '쇼크': by({ 'A8A3': at(4), 'A8A4': at(4), 'A8A5': at(4), 'A8A6': at(4), 'A8A7': at(4), 'A8A8': at(4), 'A8AA': dn(1, 6), 'A8AB': dn(1, 6) }),
+    '폭발': by({ 'A8DA': at(3), 'A83C': at(3) }), // A8C1 = 빨간 칸 전체가 탑(칸 모양)
+    '클라임 크로스': by({ 'A8AF': cone(24, 45, { aim: 1 }) }), '스톡 브레이크': by({ 'A8D6': at(6), 'A8D7': at(6), 'A8D8': at(6), 'A8D9': at(6) }),
+    '돌격': by({ 'A8B3': line(33, 74), 'A8B4': line(33, 74) }), '성전 영역': self(2),
+    '왕국 선더라': by({ 'A8BE': cone(24, 45), 'A8BF': cone(24, 45), 'A838': cone(24, 45) }), '왕국 선더가': by({ 'A8E3': at(4), 'A8E4': at(4), 'A8E6': at(4) }),
+    '뇌명검': by({ 'A9B8': cone(24, 60), 'A9B9': cone(24, 60), 'A8D0': cone(24, 60) }), '왕국 선더쟈': by({ 'A9BA': self(8), 'A9BB': dn(8, 24) }),
+    '왕국 배니시라': by({ 'A8D2': at(4) }), '왕국 배니시가': by({ 'A8E9': at(4) }), '파워 브레이크': by({ 'A8B0': line(64, 24), 'A8B1': line(64, 24) }),
+    '클라임 해저드': by({ 'A8CA': line(8, 40) }), '홀리 해저드': by({ 'A8E2': cone(24, 120) }),
+    '왕국 홀리': NO, '대폭발': NO, '성스러운 수호벽': NO, '죽음의 장미': NO, '마법진 전개': NO, '마법진 전개: 2식': NO, '마법진 전개: 3식': NO, '마법진 전개: 4식': NO, '마법진 전개: 5식': NO, '마법진 전개: 6식': NO, '마법진 전개: 0식': NO,
+    '환영 생성': NO, '활성 문양': NO, '매직 브레이크': NO, '장미 가시': NO, '종막의 장미': NO, '마법 구체 생성': NO, '장밋빛 숙청': NO,
+  };
+  ['극 젤레니아 토벌전', 'dtex4'].forEach(z => { window.JAM_RSHAPE[z] = T; });
+})();
+/* 황금 극 수호룡 알슈베르도 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(반쪽 폭 · 고리 안쪽 반지름) + 공략 카드로 맞춤
+ *  「용의 섬광」은 이름 하나에 모양이 열 가지라 번호마다 따로 · 시전만 하는 번호에는 모양 없음 */
+(() => {
+  const NO = { k: 'none' }, at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), dn = (ri, ro) => ({ k: 'donut', ri, ro }), by = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const all = (ids, v) => Object.fromEntries(ids.split(' ').map(i => [i, v]));
+  const T = {
+    '사슬날 매질': by(all('AB71 AB72 AB77 AB78 B015 B016 B017 B018 B01B B01C B01E B01F B023 B024 B026 B027', line(4, 40))),
+    '용의 섬광': by(Object.assign(all('AB73 AB74 AB79 AB7A B01D B020 B025 B028', line(28, 80)), all('AB80 AB81 B02E B02F', line(18, 40)), { 'AB87': self(8), 'AB88': dn(8, 14), 'AB89': dn(14, 20), 'AB8A': dn(20, 26) }, all('AB94 AF07 AF09 ABA6', self(6)), all('AB95 AF08 AF0A AB9D', self(12)), all('ABA4 ABA5', line(40, 8)), { 'ABA8': line(8, 40) }, all('ABA9 ABAA', line(4, 40)))),
+    '사슬날 비상 돌진: 수호룡 공명': by(all('AB7C B02B', line(8, 40))), '사슬날 비상 돌진: 용의 섬광': by(all('AB7F B02D', line(8, 40))),
+    '수호룡 공명': by(Object.assign(all('AB7D B02C', line(16, 40)), { 'AB90': self(2), 'AB91': self(4), 'AB93': self(6) })),
+    '백광': by({ 'AB82': at(6) }), '용빛': by({ 'AB83': at(6) }), '돌진': by({ 'AB85': line(12, 34, { aim: 1 }), 'AB86': line(12, 34, { aim: 1 }) }), // 길이 = 도착점까지(카드 예시 거리)
+    '회전 사슬날: 용의 섬광': by(all('AB8C AB8E B033 B034', cone(40, 180))), '용빛 발산': by({ 'AB9C': at(6) }),
+    '꼬리 내려치기': by(all('AF03 AF04 AF05 AF06', line(6, 60))), '사슬날 내리찍기': by(all('AF0B AF0C AF0F AF10', at(6))),
+    '파상 용섬': by(all('AB96 AB97 ABB0 ABB1', self(6))), '사슬날 약동': by(Object.assign(all('ABB4 ABB7', at(6)), all('ABB5 ABB8', cone(60, 180)))),
+    '용섬포': by(all('ABA1 ABA2', line(6, 60))),
+    '포효': NO, '지맥 공명': NO, '수호룡 대공명': NO, '수호룡 난격': NO, '쇄곡용섬': NO, '강화 쇄곡용섬': NO,
+  };
+  ['극 수호룡 알슈베르도 수렵전', 'dtex5'].forEach(z => { window.JAM_RSHAPE[z] = T; });
+})();
+/* 황금 극 영원한 어둠 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(고리 안쪽 반지름 · 부채꼴 각도) + 공략 카드로 맞춤
+ *  준비 시전(검은 죽음의 팔 AE09 · AE0A, 푸른 이중 · 사중 파동 등)은 모양 없음, 실제 판정 번호에만 모양 */
+(() => {
+  const NO = { k: 'none' }, at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), dn = (ri, ro) => ({ k: 'donut', ri, ro }), by = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const all = (ids, v) => Object.fromEntries(ids.split(' ').map(i => [i, v]));
+  const T = {
+    '죽음에 대한 공포': by(all('AE07 AE21', self(3))), '짓누르기': by(all('AE08 AE17 AE23 AE28 AE2B AE2E', line(6, 24))),
+    '검은 죽음의 팔': by({ 'AE43': line(12, 30), 'AE44': line(12, 100) }), '어두운 기류': by({ 'AE0B': line(24, 100) }), '메멘토 모리': by(all('AE15 AE16', line(12, 100))),
+    '충격파': by({ 'AE0F': cone(100, 30, { aim: 1 }), 'AE10': cone(100, 20, { aim: 1 }) }), '푸른 충격': by({ 'AE31': cone(100, 100, { aim: 1 }) }),
+    '푸른 파동': by({ 'AE40': line(12, 100), 'B081': line(12, 100), 'B07F': self(20), 'B080': dn(16, 60) }),
+    '그랜드크로스': by({ 'AE1B': at(3), 'AE1C': at(3), 'AE19': line(4, 100), 'AE1A': line(10, 100) }), '방전': by({ 'AE1D': self(3) }), '공황의 흔적': by({ 'AF13': self(3) }),
+    '찍어누르기': by({ 'AE22': line(6, 40) }), '찢어버리기': by({ 'AE2C': line(6, 24) }), '들러붙기': by({ 'AE2D': line(6, 24) }),
+    '잡아끌기': by(all('AE2F AF12', line(10, 36))), '인도의 날개': by({ 'AE36': at(3) }), '푸른 고리 파동': by({ 'AE38': dn(3, 50) }), '어둠의 일격': by({ 'AE3A': at(10) }),
+    '푸른 영혼': NO, '연속 푸른 영혼': NO, '영혼 순환': NO, '푸른 이중 파동': NO, '푸른 사중 파동': NO, '푸른 파동식: 이중': NO, '푸른 파동식: 사중': NO,
+    '대방전': NO, '중성자 고리': NO, '영원한 어둠': NO, '죽음의 범람': NO, '퍼뜨리기': NO, '집단 공황': NO, '거대한 어둠의 팔': NO,
+  };
+  ['극 영원한 어둠 토벌전', 'dtex6'].forEach(z => { window.JAM_RSHAPE[z] = T; });
 })();
