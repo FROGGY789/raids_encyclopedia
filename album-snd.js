@@ -61,20 +61,19 @@
 .jal .a-snd{position:fixed;right:18px;bottom:var(--sb,18px);z-index:60;display:flex;align-items:center;gap:12px;height:44px;box-sizing:border-box;padding:0 16px 0 8px;background:#ece8dc;color:#2a2c2b;box-shadow:0 2px 9px rgba(0,0,0,.5);transform:rotate(-.6deg);font-family:"Pretendard Variable",Pretendard,sans-serif;font-size:13px;line-height:44px;white-space:nowrap;user-select:none}
 .jal .a-snd button{display:inline-flex;align-items:center;justify-content:center;height:30px;border:0;background:none;color:inherit;cursor:pointer;padding:0;font:inherit;line-height:30px}
 .jal .a-snd .pl{width:30px}.jal .a-snd .pl svg{width:21px;height:21px}.jal .a-snd button:hover{color:#22508a}.jal .a-snd button:focus-visible,.jal .a-snd input:focus-visible{outline:2px dashed #22508a;outline-offset:2px}
-.jal .a-snd .nm{font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;transform:translateY(.6px)}.jal .a-snd.off .nm{color:#7b7a71}
 .jal .a-snd input{-webkit-appearance:none;appearance:none;width:92px;height:22px;margin:0;background:linear-gradient(#a33b32,#a33b32) 0 50%/var(--p,40%) 3px no-repeat,linear-gradient(#b9b5a7,#b9b5a7) 0 50%/100% 2px no-repeat;cursor:pointer}
 .jal .a-snd input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#a33b32;border:0}.jal .a-snd input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#a33b32;border:0}
-@media(max-width:760px){.jal .a-snd{right:12px;padding-right:12px}.jal .a-snd .nm,.jal .a-snd .nx{display:none}.jal .a-snd input{width:78px}}`;
+@media(max-width:760px){.jal .a-snd{right:12px;padding-right:12px}.jal .a-snd .nx{display:none}.jal .a-snd input{width:78px}}`;
   const ICON = off => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.6l4.9 4V5.5l-4.9 4z"/>${off ? '<path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>' : '<path d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.6a7.6 7.6 0 0 1 0 10.8"/>'}</svg>`;
   function mount(host) {
     if (!document.getElementById('jal-snd-css')) { const c = document.createElement('style'); c.id = 'jal-snd-css'; c.textContent = CSS; document.head.appendChild(c); }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return () => {};
     let P = read(), ac = null, vol = null, hit = null, S = null, at = 0, i = 0, si = 0, tm = 0, dead = false;
-    const el = document.createElement('div'); el.className = 'a-snd'; el.innerHTML = '<button type="button" class="pl"></button><input type="range" min="0" max="100" step="1" aria-label="캐롤 소리 크기"><span class="nm"></span><button type="button" class="nx" aria-label="다음 곡" title="다음 곡"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5 5l10 7-10 7zM17 5h2.6v14H17z"/></svg></button>'; host.appendChild(el);
+    const el = document.createElement('div'); el.className = 'a-snd'; el.innerHTML = '<button type="button" class="pl"></button><input type="range" min="0" max="100" step="1" aria-label="캐롤 소리 크기"><button type="button" class="nx" aria-label="다음 곡" title="다음 곡"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5 5l10 7-10 7zM17 5h2.6v14H17z"/></svg></button>'; host.appendChild(el);
     if ([...document.querySelectorAll('.adm-fab:not(.adm-stats)')].some(x => x.offsetWidth)) el.style.setProperty('--sb', '60px'); // 관리자 단추 위로
-    const pl = el.querySelector('.pl'), rg = el.querySelector('input'), nm = el.querySelector('.nm');
+    const pl = el.querySelector('.pl'), rg = el.querySelector('input');
     const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
-    const paint = () => { const m = P.off || !P.v; el.classList.toggle('off', m); pl.innerHTML = ICON(m); pl.setAttribute('aria-label', m ? '캐롤 켜기' : '캐롤 끄기'); rg.value = Math.round(P.v * 100); rg.style.setProperty('--p', P.v * 100 + '%'); nm.textContent = m ? '캐롤 꺼짐' : SONGS[si].t; };
+    const paint = () => { const m = P.off || !P.v; el.classList.toggle('off', m); pl.innerHTML = ICON(m); pl.setAttribute('aria-label', m ? '캐롤 켜기' : '캐롤 끄기'); rg.value = Math.round(P.v * 100); rg.style.setProperty('--p', P.v * 100 + '%'); };
     const level = (sec = .12) => { if (!vol) return; const t = ac.currentTime; vol.gain.cancelScheduledValues(t); vol.gain.setTargetAtTime(P.off ? 0 : P.v * P.v * 1.5, t, sec); };
     const tick = () => { if (!S || ac.state !== 'running') return; while (i < S.E.length && at + S.E[i][0] < ac.currentTime + .35) { const e = S.E[i++], t = at + e[0]; if (t > ac.currentTime - .03) hit(Math.max(t, ac.currentTime), e); } if (ac.currentTime > at + S.len) song((si + 1) % SONGS.length); };
     const song = k => { si = k; S = score(SONGS[k]); i = 0; at = ac.currentTime + .25; paint(); };
