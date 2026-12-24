@@ -3324,5 +3324,31 @@
   "ph": "라이트헤비급 영웅 2 사진",
   "n": 7,
   "img": "assets/raids/arls2.webp"
+ },
+ {
+  "id": "arl3",
+  "kind": "raid",
+  "no": "276",
+  "code": "M3",
+  "name": "아르카디아 선수권: 라이트헤비급 3",
+  "tag": "브루트 봄버",
+  "en": "AAC Light-heavyweight M3",
+  "exp": "dt",
+  "ph": "라이트헤비급 3 사진",
+  "n": 3,
+  "img": "assets/raids/arl3.webp"
+ },
+ {
+  "id": "arls3",
+  "kind": "raid",
+  "no": "277",
+  "code": "M3S",
+  "name": "아르카디아 선수권: 라이트헤비급(영웅) 3",
+  "tag": "브루트 봄버",
+  "en": "AAC Light-heavyweight M3 (Savage)",
+  "exp": "dt",
+  "ph": "라이트헤비급 영웅 3 사진",
+  "n": 7,
+  "img": "assets/raids/arls3.webp"
  }
 ]
