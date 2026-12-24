@@ -3272,5 +3272,31 @@
   "ph": "알로알로 섬 사진",
   "n": 3,
   "img": "assets/raids/dun-aloalo.webp"
+ },
+ {
+  "id": "arl1",
+  "kind": "raid",
+  "no": "272",
+  "code": "M1",
+  "name": "아르카디아 선수권: 라이트헤비급 1",
+  "tag": "블랙 캣",
+  "en": "AAC Light-heavyweight M1",
+  "exp": "dt",
+  "ph": "라이트헤비급 1 사진",
+  "n": 4,
+  "img": "assets/raids/arl1.webp"
+ },
+ {
+  "id": "arls1",
+  "kind": "raid",
+  "no": "273",
+  "code": "M1S",
+  "name": "아르카디아 선수권: 라이트헤비급(영웅) 1",
+  "tag": "블랙 캣",
+  "en": "AAC Light-heavyweight M1 (Savage)",
+  "exp": "dt",
+  "ph": "라이트헤비급 영웅 1 사진",
+  "n": 5,
+  "img": "assets/raids/arls1.webp"
  }
 ]
