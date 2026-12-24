@@ -652,3 +652,18 @@ Object.assign(window.JAM_RSHAPE, {
   };
   ['극 영원한 어둠 토벌전', 'dtex6'].forEach(z => { window.JAM_RSHAPE[z] = T; });
 })();
+/* 황금 극 글라시아 라볼라스 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 공략 카드로 맞춤
+ *  준비 시전(성능 강화 · 강화 폭주열차 등)은 모양 없음, 실제 판정 번호에만 모양 */
+(() => {
+  const NO = { k: 'none' }, at = r => ({ k: 'c', r, at: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), by = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const all = (ids, v) => Object.fromEntries(ids.split(' ').map(i => [i, v]));
+  const T = {
+    '섬전': by({ 'B262': at(4) }), '낙하': by({ 'B265': at(8) }), '플라스마 광선': by({ 'B267': line(5, 30), 'B268': line(5, 30), 'B269': line(5, 20), 'B26A': line(5, 10) }),
+    '폭뢰': by({ 'B26B': at(5) }), '집중 폭뢰': by({ 'B26C': at(5) }), '강화 안개 배출': by({ 'B26F': line(20, 10) }),
+    '일렉트로레이': by(Object.assign(all('B271 B272', line(5, 25)), { 'B273': line(5, 20), 'B274': line(5, 15), 'B275': line(5, 10), 'B276': line(5, 5) })),
+    '번개 숨결': by({ 'B279': line(70, 70) }), '전조등': by({ 'B27C': line(70, 70) }), '에테르 광선': by({ 'B27D': cone(50, 45, { aim: 1 }) }), '에테르 총탄': by({ 'B281': at(6) }), '에테르 포탄': by({ 'B282': at(6) }),
+    '탈선 난동': by(all('B287 B288 B289 B28A B28B', at(5))), '번개 비': by({ 'B291': at(16) }), '겹번개': by({ 'B292': at(13) }), '번개 작렬': by({ 'B293': at(5) }),
+    '성능 강화': NO, '강화 폭주열차': NO, '강화 안개 흡입': NO, '무한 폭주열차': NO, '추종기 출격': NO, '끝없는 폭주': NO, '충격파': NO, '에테르 범람': NO, '에테르 쇄도': NO, '염동': NO, '마법진 전개': NO, '대폭발': NO, '탈선': NO,
+  };
+  ['극 글라시아 라볼라스 토벌전', 'dtex7'].forEach(z => { window.JAM_RSHAPE[z] = T; });
+})();
