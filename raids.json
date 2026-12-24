@@ -3744,5 +3744,17 @@
   "ph": "쥬노: 첫 번째 반향세계 사진",
   "n": 6,
   "img": "assets/raids/dtva1.webp"
+ },
+ {
+  "id": "dtva2",
+  "kind": "ally",
+  "no": "297",
+  "code": "VA2",
+  "name": "산도리아: 두 번째 반향세계",
+  "en": "San d'Oria: The Second Walk",
+  "exp": "dt",
+  "ph": "산도리아: 두 번째 반향세계 사진",
+  "n": 5,
+  "img": "assets/raids/dtva2.webp"
  }
 ]
