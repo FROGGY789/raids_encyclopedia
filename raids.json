@@ -3298,5 +3298,31 @@
   "ph": "라이트헤비급 영웅 1 사진",
   "n": 5,
   "img": "assets/raids/arls1.webp"
+ },
+ {
+  "id": "arl2",
+  "kind": "raid",
+  "no": "274",
+  "code": "M2",
+  "name": "아르카디아 선수권: 라이트헤비급 2",
+  "tag": "허니 B. 러블리",
+  "en": "AAC Light-heavyweight M2",
+  "exp": "dt",
+  "ph": "라이트헤비급 2 사진",
+  "n": 5,
+  "img": "assets/raids/arl2.webp"
+ },
+ {
+  "id": "arls2",
+  "kind": "raid",
+  "no": "275",
+  "code": "M2S",
+  "name": "아르카디아 선수권: 라이트헤비급(영웅) 2",
+  "tag": "허니 B. 러블리",
+  "en": "AAC Light-heavyweight M2 (Savage)",
+  "exp": "dt",
+  "ph": "라이트헤비급 영웅 2 사진",
+  "n": 7,
+  "img": "assets/raids/arls2.webp"
  }
 ]
