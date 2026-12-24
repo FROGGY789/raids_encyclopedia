@@ -80,7 +80,7 @@
         cone(1.75, V((kx + fx) / 2, h + 1.2, (kz + fz) / 2), V(fx, 0, fz), st, b); ball(1.9, st, kx, h + 7.6, kz, b, [1.15, 0.8, 1.05]);
         if (i === 1 || i === 2) tower(kx, h + 7.4, kz, 4.6, 3, [[sx * 1, 1.2, 2.6]], b, -sx * 0.08); }); });
       // 얼굴
-      const hd = grp(K, 0, 12.6 * k, 6.4 * k, b); hd.rotation.y = f === '서' ? -1 : f === '동' ? 1 : 0; hd.rotation.x = 0.12;
+      const hd = grp(K, 0, 12.6 * k, 6.4 * k, b); hd.rotation.y = f === '서' ? -0.95 : f === '동' ? 0.95 : 0; b.rotation.y = f === '서' ? -0.28 : f === '동' ? 0.28 : 0; hd.rotation.x = 0.12;
       ball(2.7, wh, 0, 0, 0, hd, [0.82, 1.28, 0.86]); const hf = add(new T.SphereGeometry(2.76 * k, 18, 14, -Math.PI / 2, Math.PI, 0, Math.PI * 0.62), gd, 0, 0, 0, hd); hf.scale.set(0.82, 1.28, 0.86); hf.rotation.y = Math.PI / 2; ball(2.4, dk, -0.9, 1.6, -0.5, hd, [0.7, 0.95, 0.8]);
       ball(0.42, eyeM(0x2a2434), -0.85, 0.25, 2.05, hd, [1.2, 0.8, 0.5]); K.noSh(ball(0.5, eyeM(0xff2a2a), 0.9, 0.25, 2.05, hd, [1.1, 0.9, 0.6])); cone(0.32, V(0, 0.5, 2.1), V(0, -1, 2.9), wh, hd); const mo = ball(0.8, dk, 0, -1.75, 1.72, hd, [1, 0.16, 0.4]); void mo; cone(0.75, V(0, -3, 1), V(0, -5.2, 1.3), gd, hd);
       const cl = add(new T.TorusGeometry(4.9 * k, 0.85 * k, 8, 30, Math.PI * 1.55), gd, 0, 12.4 * k, 5 * k, b); cl.rotation.z = Math.PI * 1.5 - Math.PI * 0.775; cl.scale.set(1, 1.12, 1.5); for (let i = 0; i < 9; i++) { const a = Math.PI * (1.12 + i * 0.095); cone(0.42, V(Math.cos(a) * 4.8, 12.4 + Math.sin(a) * 5.4, 5.6), V(Math.cos(a) * 3.3, 12.4 + Math.sin(a) * 3.9, 6.2), gd, b); } // 말굽 깃 · 이빨
