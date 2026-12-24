@@ -3310,6 +3310,42 @@
   "img": "assets/raids/dtex3.webp"
  },
  {
+  "id": "dtex4",
+  "kind": "ex",
+  "no": "267",
+  "code": "EX4",
+  "name": "극 젤레니아",
+  "en": "Recollection (Extreme)",
+  "exp": "dt",
+  "ph": "극 젤레니아 사진",
+  "n": 8,
+  "img": "assets/raids/dtex4.webp"
+ },
+ {
+  "id": "dtex5",
+  "kind": "ex",
+  "no": "268",
+  "code": "EX5",
+  "name": "극 수호룡 알슈베르도",
+  "en": "The Windward Wilds (Extreme)",
+  "exp": "dt",
+  "ph": "극 수호룡 알슈베르도 사진",
+  "n": 8,
+  "img": "assets/raids/dtex5.webp"
+ },
+ {
+  "id": "dtex6",
+  "kind": "ex",
+  "no": "269",
+  "code": "EX6",
+  "name": "극 영원한 어둠",
+  "en": "The Minstrel's Ballad: Necron's Embrace",
+  "exp": "dt",
+  "ph": "극 영원한 어둠 사진",
+  "n": 8,
+  "img": "assets/raids/dtex6.webp"
+ },
+ {
   "id": "arl1",
   "kind": "raid",
   "no": "272",
