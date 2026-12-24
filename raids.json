@@ -3836,5 +3836,17 @@
   "ph": "클리테우스 마도 공장 사진",
   "n": 3,
   "img": "assets/raids/dun-clyteum.webp"
+ },
+ {
+  "id": "fru",
+  "kind": "ult",
+  "no": "300",
+  "code": "FRU",
+  "name": "절 또 하나의 미래",
+  "en": "Futures Rewritten (Ultimate)",
+  "exp": "dt",
+  "ph": "절 또 하나의 미래 사진",
+  "n": 9,
+  "img": "assets/raids/fru.webp"
  }
 ]
