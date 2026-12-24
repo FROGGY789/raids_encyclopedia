@@ -136,7 +136,7 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 .a-to1{align-self:center;padding:10px 0;text-align:center;font-family:var(--hand);font-weight:700;font-size:var(--z,84px);line-height:1.12;white-space:nowrap;--hc:#1f3f5e}
 .a-to1 b{font-weight:700;color:transparent;-webkit-text-stroke:2px var(--hc);background:${HAT('1f3f5e')} 0 0/64px 46px;-webkit-background-clip:text;background-clip:text}
 .a-to1 .a-rg{color:var(--hc);padding:4px 16px}
-.a-end{padding:60px 0 110px;text-align:center;background:${BULBS} 0 -2px repeat-x,radial-gradient(90% 420px at 50% 0,rgba(255,205,130,.17),transparent 75%),#26363f ${GRAIN}}.a-end p{font-family:var(--pen);font-size:36px}
+.a-end{padding:60px 0 110px;text-align:center;background:${BULBS} 0 -2px repeat-x,radial-gradient(90% 420px at 50% 0,rgba(255,205,130,.17),transparent 75%),#26363f ${GRAIN}}.a-end p{margin:0;font-family:var(--pen);font-size:36px;line-height:1.4}.a-end span{display:inline-block;white-space:nowrap}
 .a-ldg{padding:40px 0 20px;font-family:var(--mel);font-size:28px;color:var(--dim)}
 .a-bar{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:44px;padding:16px 22px;background:var(--paper);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.4);transform:rotate(-.25deg);font-size:21px}
 .a-bar b{font-weight:700}.a-bar span{color:var(--sub)}.a-bar .a-eb{margin-left:auto;background:#2a2c2b;color:#f2f0e8;box-shadow:none;transform:none}.a-bar .a-eb:hover{background:#000}
@@ -416,7 +416,7 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
   function draw(keep) {
     if (S.D) S.D.ev.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); // 뒤죽박죽 적어도 날짜순
     if (!root) return; const top = host.scrollTop;
-    root.innerHTML = heroH() + (S.D ? s1H() + s2H() + s4H() : '') + '<footer class="a-end"><p>남은 장은 내년에.</p></footer>';
+    root.innerHTML = heroH() + (S.D ? s1H() + s2H() + s4H() : '') + '<footer class="a-end"><p><span>&lt;&lt;우연&gt;&gt; 부대원들</span> <span>한해 너무 고생 많았어요!</span></p><p><span>모두들 고맙고 사랑합니데이S2</span></p></footer>';
     watchPics(root); if (keep) host.scrollTop = top; spy();
   }
 
