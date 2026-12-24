@@ -171,7 +171,7 @@ let MT = li.j.token;
 
 // 역할 기본값
 { const g = await call('GET', '/api/admin/roles', null, OT);
-  ok(g.s === 200 && g.j.perms.length === PERMS.length && g.j.roles.join() === 'guard,sqm,sql' && g.j.matrix.guard['notes.view'] === 'v' && g.j.matrix.guard['review.squad'] === 'h' && g.j.groups.length === 2, '권한 표 읽기 (수호자 · 공대원 · 공대장 · 공대 목록)');
+  ok(g.s === 200 && g.j.perms.length === PERMS.length && g.j.roles.join() === 'guard,sqm,sql,fcm' && g.j.matrix.guard['notes.view'] === 'v' && g.j.matrix.guard['review.squad'] === 'h' && g.j.groups.length === 2, '권한 표 읽기 (수호자 · 공대원 · 공대장 · 공대 목록)');
   g.j.matrix.sqm['review.dash'] = 'h';
   const p = await call('PUT', '/api/admin/roles', { matrix: g.j.matrix, scopes: { sqm: { tutor: 'all' }, guard: { score: 'all' } } }, OT);
   ok(p.j.matrix.sqm['review.dash'] === 'h' && p.j.scopes.sqm.tutor === 'all' && p.j.scopes.sqm.score === 'mine' && !p.j.scopes.guard, '권한 표 · 기록 범위 저장 (수호자 기록 범위는 없음)');
@@ -293,11 +293,21 @@ let MT = li.j.token;
   ok((await call('GET', '/api/album?y=2026')).s === 401, '앨범: 로그인 안 하면 못 봄');
   { const c = await call('POST', '/api/signup', { nick: '앨범시험', server: '모그리', password: 'albumpass1' }), id = (await call('GET', '/api/admin/pending', null, OT)).j; const u = Object.values(id).find(Array.isArray).find(x => x.nick === '앨범시험'); await call('POST', '/api/admin/approve', { id: u.id, squads: { gA: 'lead' } }, OT);
     const T = (await call('POST', '/api/login', { nick: '앨범시험', server: '모그리', password: 'albumpass1' })).j.token, me = (await call('GET', '/api/me', null, T)).j;
-    ok(Object.entries(me.perms).filter(([k]) => k.startsWith('album.')).every(([, v]) => v === 'h'), '앨범: 기본은 공대장에게도 전부 숨김');
+    ok(Object.entries(me.perms).filter(([k]) => k.startsWith('album.')).every(([, v]) => v === 'h'), '앨범: 우연 부대원이 아니면 공대장에게도 전부 숨김');
     ok((await call('GET', '/api/album?y=2026', null, T)).s === 403 && (await call('POST', '/api/album/ev', { e: { d: '2026-01-01', t: 'a' } }, T)).s === 403 && (await call('GET', '/api/album/photo?id=' + ph.j.id, null, T)).s === 403, '앨범: 공개 전에는 서버도 거절');
-    await call('PUT', '/api/admin/overrides', { id: u.id, overrides: { 'album.view': 'v' } }, OT); const g = await call('GET', '/api/album?y=2026', null, T);
+    // 우연 부대원만: 사람별 칸 · 수호자 열을 풀어도 부대원이 아니면 못 봄
+    await call('PUT', '/api/admin/overrides', { id: u.id, overrides: { 'album.view': 'w', 'album.edit': 'w' } }, OT); const rm = (await call('GET', '/api/admin/roles', null, OT)).j.matrix; rm.guard['album.view'] = 'w'; rm.fcm['notes.view'] = 'w';
+    const pr = await call('PUT', '/api/admin/roles', { matrix: rm }, OT); ok(pr.j.matrix.guard['album.view'] === 'h' && pr.j.matrix.fcm['notes.view'] === 'h' && pr.j.matrix.fcm['album.view'] === 'v', '앨범: 부대원 열만 쓰고 다른 열은 안 먹음');
+    ok((await call('GET', '/api/album?y=2026', null, T)).s === 403 && (await call('PUT', '/api/album', { y: 2026, k: 'st', v: [] }, T)).s === 403 && (await call('GET', '/api/live', null, T)).j.alb === 'h', '앨범: 사람별로 풀어도 부대원이 아니면 거절 (실시간도)');
+    const fcSet = (name, m) => call('PUT', '/api/admin/fcs', { fcs: [{ id: 'fcA', name, members: m }, { id: 'fcB', name: '다른 부대', members: m.length ? [] : [u.id] }] }, OT);
+    await fcSet('우연', []); ok((await call('GET', '/api/album?y=2026', null, T)).s === 403 && (await call('GET', '/api/admin/user?id=' + u.id, null, OT)).j.fc === false, '앨범: 다른 부대 사람도 못 봄');
+    await call('PUT', '/api/admin/overrides', { id: u.id, overrides: {} }, OT); await fcSet('≪우연≫', [u.id]);
+    { const a = await call('GET', '/api/album?y=2026', null, T); ok(a.s === 200 && a.j.sv && a.j.rp && !a.j.can.edit && !a.j.can.ev && (await call('GET', '/api/live', null, T)).j.alb === 'v' && (await call('GET', '/api/album/photo?id=' + ph.j.id, null, T)).s === 200, '앨범: 우연 부대원이면 전부 보기 · 고치기는 안 됨'); }
+    await call('PUT', '/api/admin/overrides', { id: u.id, overrides: { 'album.sv': 'h', 'album.rp': 'h' } }, OT); const g = await call('GET', '/api/album?y=2026', null, T);
     ok(g.s === 200 && g.j.ev.length === 1 && g.j.sv === null && g.j.rp === null && !g.j.can.edit && !g.j.can.ev, '앨범: 보기만 풀면 연표만 · 앙케이트와 쪽지는 안 보냄');
-    ok((await call('PUT', '/api/album', { y: 2026, k: 'st', v: [] }, T)).s === 403, '앨범: 보통 사람은 못 고침'); }
+    ok((await call('PUT', '/api/album', { y: 2026, k: 'st', v: [] }, T)).s === 403, '앨범: 보통 사람은 못 고침');
+    await call('PUT', '/api/admin/overrides', { id: u.id, overrides: { 'album.ev': 'w' } }, OT); ok((await call('GET', '/api/album?y=2026', null, T)).j.can.ev === 1, '앨범: 부대원 한 명에게만 적기를 풀 수 있음');
+    await fcSet('우연', []); ok((await call('GET', '/api/album?y=2026', null, T)).s === 403, '앨범: 부대에서 빼면 바로 못 봄'); await call('PUT', '/api/admin/fcs', { fcs: [] }, OT); }
   { // 거의 같은 때 저장해도 서로 안 덮음 (읽기가 다 끝난 뒤에 쓰기가 몰리게)
     const [h, m, q] = await Promise.all([call('PUT', '/api/hw', { p: 'rl_ex', d: 'rl_ex:1z:1', c: [], o: '' }, OT), call('PUT', '/api/mob', { h: 'a:1' }, OT), call('PUT', '/api/ach', { d: '', f: '' }, OT)]);
     const g = (await call('GET', '/api/hw', null, OT)).j, k = (await call('GET', '/api/mob', null, OT)).j; ok(h.s === 200 && m.s === 200 && q.s === 200 && g.p === 'rl_ex' && g.d === 'rl_ex:1z:1' && k.h === 'a:1', '내 기록: 숙제 · 마물 · 업적을 같은 때 저장해도 다 남음'); await call('PUT', '/api/mob', { h: '' }, OT); ok((await call('GET', '/api/hw', null, OT)).j.p === 'rl_ex' && (await call('GET', '/api/mob', null, OT)).j.h === '', '내 기록: 한 칸을 비워도 다른 칸은 그대로'); }

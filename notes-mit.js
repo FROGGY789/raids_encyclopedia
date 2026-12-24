@@ -283,7 +283,7 @@
     const body = rows.map(r => {
       const k = KIND[r.kind] || ['', '#888'];
       return `<tr><td style="padding:7px 8px 7px 0;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--sub,#6f6c78);white-space:nowrap;vertical-align:top">약 ${mmss(r.t)}</td>
-        <td style="padding:7px 8px;vertical-align:top"><b style="font-size:13.5px">${esc(r.name)}</b><br><span style="display:inline-block;margin-top:2px;font-size:11px;font-weight:700;color:${k[1]}">${k[0]}</span></td>
+        <td style="padding:7px 8px;vertical-align:top;white-space:nowrap;word-break:keep-all"><b style="font-size:13.5px">${esc(r.name)}</b><br><span style="display:inline-block;margin-top:2px;font-size:11px;font-weight:700;color:${k[1]}">${k[0]}</span></td>
         <td style="padding:7px 0;vertical-align:top"><div style="display:flex;flex-wrap:wrap;gap:5px">${r.use.map(chip).join('') || (r.kind === 'big' ? '<span style="font-size:12.5px;font-weight:700;color:#c0392b">돌아온 파티 경감 없음 → 강한 보호막 + 각자 개인 생존기</span>' : '<span style="font-size:12.5px;color:var(--sub,#6f6c78)">힐로 충분</span>')}${r.shield ? '<span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;line-height:22px;padding:1.5px 9px 0;border-radius:999px;border:1px dashed var(--line,#dddbe2);font-size:12px;white-space:nowrap">+ 힐러 보호막</span>' : ''}</div></td></tr>`;
     }).join('');
     return `<details class="jam-mit" style="margin-top:10px;background:var(--card,#ececef);border-radius:14px;padding:10px 14px">

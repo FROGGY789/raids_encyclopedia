@@ -189,6 +189,11 @@ for i in ITEM:
 for w, lv in (('공허의 제물', 655), ('승천', 665)):
     i, k = BYN[f'{w} 무기 궤짝[아이템 레벨 {lv}]'][0], BYN[f'{w} 나이트 장비[아이템 레벨 {lv}]'][0]
     OPEN[i] = list(dict.fromkeys(OPEN[i] + [k] + [x for x in ITEM if slot(x) == 1 and col(x, 'Level{Item}') == lv and iname(x).startswith(w + ' ') and jobs(x) and x not in OPEN[k]]))
+# 옛 무기 궤짝에 나중에 생긴 직업의 무기 채움 — 궤짝 설명글이 「사용 시점의 직업에 맞는 무기 입수」 · 같은 무기가 보스 상자(공식 문서)에도 있는 것만
+for w, lv in (('신룡', 335), ('다이아몬드', 375), ('오메가', 405), ('에덴의 아침', 535)):
+    i = BYN[f'{w} 무기 궤짝[아이템 레벨 {lv}]'][0]
+    in2 = {x for t in OPEN[i] + BYN.get(f'{w} 나이트 장비[아이템 레벨 {lv}]', []) for x in [t] + list(OPEN.get(t, []))}
+    OPEN[i] = list(OPEN[i]) + [x for x in ITEM if slot(x) == 1 and col(x, 'Level{Item}') == lv and iname(x).startswith(w + ' ') and jobs(x) and x not in in2]
 SKIPUI = {44, 45, 46, 47, 48, 58, 59, 60}  # 약 · 요리 · 재료 · 마테리아 · 크리스탈: 값으로 쓰이더라도 드랍템 교환으로 보지 않음
 
 

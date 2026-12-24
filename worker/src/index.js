@@ -13,6 +13,11 @@
 
 export const ROLES = ['guard', 'sqm', 'sql'];
 export const ROLE_KO = { guard: '수호자', sqm: '공대원', sql: '공대장' };
+/* 우리 부대만 보는 묶음(연말 앨범): 권한 표의 「우연 부대원」 열만 씀. 부대원이 아니면 다른 열 · 사람별 칸이 어떻든 늘 숨김 (주인은 늘 쓰기)
+ * 부대원 = 관리 › 부대 에서 이름에 「우연」이 든 부대에 넣은 사람 */
+export const FC_ROLE = 'fcm', FC_NAME = '우연', FC_ONLY = ['album'];
+const COLS = [...ROLES, FC_ROLE], COL_KO = { ...ROLE_KO, fcm: '우연 부대원' }; // 권한 표의 열
+const fcOnly = k => FC_ONLY.includes(String(k).split('.')[0]);
 export const SQ_ROLES = ['sqm', 'sql'];          // 기록 범위는 공대 역할에만
 const SQ_OF = { member: 'sqm', lead: 'sql' };   // users.squads 값 → 권한 표 열
 export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜리르'];
@@ -123,10 +128,10 @@ export const PERMS = [
   { k: 'hw.fc', p: 'hw', t: '패션체크 탭 보기', d: ['v', 'v', 'v'] },
   { k: 'hw.fcedit', p: 'hw', t: '이번 주 패션체크 정답 넣기', d: ['h', 'h', 'h'] },
   // 연말 앨범 (2026-12 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 내용은 settings 'alb:…' 에 (DB 바꿀 것 없음)
-  { k: 'album', g: 1, t: '연말 앨범' }, // 기본은 전부 숨김 — 주인이 공개할 때 권한 표에서 풂
-  { k: 'album.view', p: 'album', t: '앨범 보기 (숫자 · 올해 돌아보기)', d: ['h', 'h', 'h'] },
-  { k: 'album.sv', p: 'album', t: '앙케이트 결과 보기', d: ['h', 'h', 'h'] },
-  { k: 'album.rp', p: 'album', t: '롤링페이퍼 보기', d: ['h', 'h', 'h'] },
+  { k: 'album', g: 1, t: '연말 앨범' }, // 우연 부대원만 (FC_ONLY) — d 의 네 번째가 부대원 기본값
+  { k: 'album.view', p: 'album', t: '앨범 보기 (숫자 · 올해 돌아보기)', d: ['h', 'h', 'h', 'v'] },
+  { k: 'album.sv', p: 'album', t: '앙케이트 결과 보기', d: ['h', 'h', 'h', 'v'] },
+  { k: 'album.rp', p: 'album', t: '롤링페이퍼 보기', d: ['h', 'h', 'h', 'v'] },
   { k: 'album.ev', p: 'album', t: '연표에 행사 적기 · 사진 붙이기', d: ['h', 'h', 'h'] },
   { k: 'album.edit', p: 'album', t: '숫자 · 앙케이트 · 롤링페이퍼 넣기', d: ['h', 'h', 'h'] },
 
@@ -200,11 +205,11 @@ async function readToken(env, t) {
 /* ---------- 설정 (역할 기본값 · 기록 범위) ---------- */
 async function getSetting(env, k) { const r = await env.DB.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first(); if (!r) return null; try { return JSON.parse(r.v); } catch (e) { return null; } }
 async function putSetting(env, k, v) { await env.DB.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify(v)).run(); }
-export function defaultMatrix() { const o = {}; ROLES.forEach((r, i) => { o[r] = {}; PERMS.forEach(p => { if (!p.g) o[r][p.k] = p.d[i]; }); }); return o; }
+export function defaultMatrix() { const o = {}; COLS.forEach((r, i) => { o[r] = {}; PERMS.forEach(p => { if (!p.g) o[r][p.k] = p.d[i] || 'h'; }); }); return o; }
 export function defaultScopes() { const o = {}; SQ_ROLES.forEach((r, i) => { o[r] = {}; SCOPES.forEach(s => { o[r][s.k] = s.d[i]; }); }); return o; }
 function cleanMatrix(m) {
   const d = defaultMatrix(), o = {};
-  ROLES.forEach(r => { o[r] = {}; LEAVES.forEach(k => { const v = m && m[r] && m[r][k]; o[r][k] = LV.includes(v) ? v : d[r][k]; }); });
+  COLS.forEach(r => { o[r] = {}; LEAVES.forEach(k => { const v = m && m[r] && m[r][k]; o[r][k] = fcOnly(k) !== (r === FC_ROLE) ? 'h' : LV.includes(v) ? v : d[r][k]; }); });
   return o;
 }
 function cleanScopes(m) {
@@ -293,20 +298,22 @@ export function cleanSquads(m) { const o = {}; if (m && typeof m === 'object' &&
 const squadsOf = u => cleanSquads(parseJ(u.squads, {}));
 const RANK = { h: 0, v: 1, w: 2 };
 // 역할 기본값: 수호자 열 + (공대원인 공대가 있으면) 공대원 열 + (공대장인 공대가 있으면) 공대장 열 중 가장 넓은 값
-export function baseOf(u, M) {
+export function baseOf(u, M, fc) {
   const cols = [M.guard], sq = Object.values(squadsOf(u));
+  if (fc === true) cols.push(M[FC_ROLE]);
   if (sq.includes('member')) cols.push(M.sqm);
   if (sq.includes('lead')) cols.push(M.sql);
   const o = {}; LEAVES.forEach(k => { o[k] = cols.reduce((m, c) => (RANK[c[k]] > RANK[m] ? c[k] : m), 'h'); });
   return o;
 }
-export function effective(u, M) {
+export function effective(u, M, fc) {
   const o = {};
   if (u.is_owner) { LEAVES.forEach(k => { o[k] = 'w'; }); return o; }
-  const base = baseOf(u, M), ov = cleanOverrides(parseJ(u.overrides, {}));
-  LEAVES.forEach(k => { o[k] = ov[k] || base[k]; });
+  const base = baseOf(u, M, fc), ov = cleanOverrides(parseJ(u.overrides, {}));
+  LEAVES.forEach(k => { o[k] = fc !== true && fcOnly(k) ? 'h' : ov[k] || base[k]; });
   return o;
 }
+const permsOf = async (env, u) => { const [M, fc] = await Promise.all([matrix(env), inFc(env, u)]); return effective(u, M, fc); };
 
 /* ---------- 공대 열쇠 ---------- */
 // 공대마다 다른 AES-256 열쇠 = HMAC-SHA256(SQUAD_SEED, 'jamkeon-squad-v1:' + 공대id). SQUAD_SEED 는 아무에게도 내려가지 않는 비밀값
@@ -336,6 +343,9 @@ function cleanFcs(a) {
   return out;
 }
 const fcsOf = async env => cleanFcs(await getSetting(env, FCS_K));
+// 우리 부대: 이름이 딱 「우연」인 부대 → 없으면 「우연」이 든 첫 부대
+export const homeFc = F => F.find(f => f.name.replace(/[^0-9a-z가-힣]/gi, '') === FC_NAME) || F.find(f => f.name.includes(FC_NAME)) || null;
+const inFc = async (env, u) => { if (u.is_owner) return true; const f = homeFc(await fcsOf(env)); return !!f && f.members.includes(u.id); };
 /* 잠수함 4척 { subs: [{ n: 이름, rk: 랭크, pt: [부품 4] }], sel: 고른 칸, op: [가 본 지점] } — 모양이 조금이라도 다르면 null (모르는 칸 · 큰 값 · 이상한 글자) */
 function cleanFleet(d) {
   const obj = o => o && typeof o === 'object' && !Array.isArray(o);
@@ -432,7 +442,7 @@ async function albSweep(env, ids, y) {
   for (const id of ids) if (albPid(id) && !used.has(id)) await env.DB.prepare('DELETE FROM settings WHERE k = ?').bind('alb:p:' + id).run();
 }
 async function albAuth(env, req, k, need) {
-  const u = await auth(env, req), P = effective(u, await matrix(env));
+  const u = await auth(env, req), P = await permsOf(env, u);
   if (k ? (need === 'w' ? P[k] !== 'w' : P[k] === 'h') : (P['album.ev'] !== 'w' && P['album.edit'] !== 'w')) throw new HttpError(403, 'forbidden', '권한이 없어요');
   return { u, P };
 }
@@ -473,7 +483,7 @@ async function auth(env, req, allowPending) {
   return u;
 }
 async function adminOf(env, req, write) {
-  const u = await auth(env, req), P = effective(u, await matrix(env));
+  const u = await auth(env, req), P = await permsOf(env, u);
   if (!u.is_owner && (P['admin.users'] === 'h' || (write && P['admin.users'] !== 'w'))) throw new HttpError(403, 'forbidden', '권한이 없어요');
   return u;
 }
@@ -544,7 +554,7 @@ const routes = {
   'GET /api/me': async (env, req) => {
     const u = await auth(env, req, true);
     if (u.status === 'pending') return { status: 'pending', user: pub(u) };
-    const P = effective(u, await matrix(env)), SC = await scopes(env), G = await groupsOf(env), sq = squadsOf(u);
+    const P = await permsOf(env, u), SC = await scopes(env), G = await groupsOf(env), sq = squadsOf(u);
     const squad = P['review.squad'] !== 'h';
     const out = { status: 'active', user: pub(u), perms: P, scopes: SC, squads: u.is_owner ? {} : sq, squad, prefs: slimPrefs(parseJ(u.prefs, {})), seed_ok: seedOk(env) };
     if (u.is_owner) {
@@ -583,20 +593,20 @@ const routes = {
   },
   /* 업적 체크 (본인 것만 · 권한 ach.sync = 쓰기) — d: 한 업적 번호(36진수, 쉼표) · f: 별표 · t: 저장한 때 */
   'GET /api/ach': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['ach.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
     return { d: p.ach || '', f: p.achf || '', t: p.acht || 0 };
   },
   /* 도감 체크 (본인 것만 · 권한 gath.sync = 쓰기) — c: 잡은 물고기 · l: 채집함(광부·원예) 줄 · s: 탐험수첩 본 곳 · 36진수 쉼표 · h: 토벌수첩 (book.sync) · t: 저장한 때 */
   'GET /api/gath': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env)), G = P['gath.sync'] === 'w', B = P['book.sync'] === 'w';
+    const u = await auth(env, req), P = await permsOf(env, u), G = P['gath.sync'] === 'w', B = P['book.sync'] === 'w';
     if (!G && !B) throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
     return { c: G ? p.gc || '' : undefined, l: G ? p.gl || '' : undefined, s: B ? p.gs || '' : undefined, h: B ? p.gh || '' : undefined, t: p.gt || 0 };
   },
   'PUT /api/gath': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     const G = P['gath.sync'] === 'w', B = P['book.sync'] === 'w';
     if (!G && !B) throw new HttpError(403, 'forbidden', '권한이 없어요');
     const j = await body(req), p = parseJ(u.prefs, {}), ok = (x, n) => typeof x === 'string' && x.length <= n && /^[0-9a-z,]*$/.test(x);
@@ -609,7 +619,7 @@ const routes = {
     return { t: p.gt };
   },
   'PUT /api/ach': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['ach.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const j = await body(req), p = parseJ(u.prefs, {}), ok = (x, n) => typeof x === 'string' && x.length <= n && /^[0-9a-z,]*$/.test(x);
     if (!ok(j.d, 40000) || !ok(j.f || '', 8000)) throw new HttpError(400, 'bad_input', '업적 기록 모양이 이상해요');
@@ -619,13 +629,13 @@ const routes = {
   },
   /* 숙제 (본인 것만 · 권한 hw.sync = 쓰기) — p: 고른 숙제 id 쉼표 · d: 'id:분:횟수' 쉼표 (분 = 2020년부터 지난 분, 36진수 · 횟수 36진수) · t: 저장한 때 */
   'GET /api/hw': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['hw.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
     return { p: p.hp == null ? null : p.hp, d: p.hd || '', c: Array.isArray(p.hc) ? p.hc : [], o: p.ho || '', t: p.ht || 0 };
   },
   'PUT /api/hw': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['hw.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const j = await body(req), p = parseJ(u.prefs, {});
     const pOk = typeof j.p === 'string' && j.p.length <= 3000 && (j.p === '' || j.p.split(',').every(t => /^[a-z0-9_]{1,24}$/.test(t)));
@@ -645,7 +655,7 @@ const routes = {
    *   w: { th: 테마 번호, at: 저장한 때, s: [{ sl: 부위, k: 키워드 번호, e: [쉬운 템 번호], h: [100점 템 번호], n: { 템 번호: 메모 } }] } */
   'GET /api/fashion': async (env) => ({ w: (await getSetting(env, 'fashion')) || null }),
   'PUT /api/fashion': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['hw.fcedit'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const j = await body(req), w = j && j.w;
     const SL = ['head', 'body', 'hands', 'legs', 'feet', 'ears', 'neck', 'wrist', 'ring'];
@@ -710,13 +720,13 @@ const routes = {
   },
   /* 마물 사냥 A·B급 체크 (본인 것만 · 권한 mob.sync = 쓰기) — h: '마물번호:분' 36진수 쉼표 (분 = 2020년부터 지난 분) · t: 저장한 때 */
   'GET /api/mob': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['mob.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
     return { h: p.mh || '', t: p.mht || 0 };
   },
   'PUT /api/mob': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['mob.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const j = await body(req), p = parseJ(u.prefs, {}), h = j && j.h;
     if (typeof h !== 'string' || h.length > 6000 || !(h === '' || h.split(',').every(x => /^[0-9a-z]{1,6}:[0-9a-z]{1,6}$/.test(x)))) throw new HttpError(400, 'bad_input', '마물 체크 기록 모양이 이상해요');
@@ -726,13 +736,13 @@ const routes = {
   },
   /* 잠수함 설정 (본인 것만 · 권한 sub.sync = 쓰기) — d: 랭크·경험치·부품·주기·목적 등 작은 JSON · t: 저장한 때 */
   'GET /api/sub': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['sub.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
     return { d: p.sb ? parseJ(p.sb, null) : null, t: p.sbt || 0 };
   },
   'PUT /api/sub': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['sub.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const j = await body(req), d = j && j.d, p = parseJ(u.prefs, {});
     const bad = () => { throw new HttpError(400, 'bad_input', '잠수함 기록 모양이 이상해요'); };
@@ -756,7 +766,7 @@ const routes = {
   },
   /* 부대 잠수함 4척 (같은 부대 사람끼리 한 벌 · 권한 sub.fc: 보기 v · 고치기 w) — 부대가 없으면 { fc: null } */
   'GET /api/fcsub': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (!P['sub.fc'] || P['sub.fc'] === 'h') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const F = (await fcsOf(env)).find(f => f.members.includes(u.id));
     if (!F) return { fc: null };
@@ -764,7 +774,7 @@ const routes = {
     return { fc: { id: F.id, name: F.name, n: F.members.length }, d: cleanFleet(s.d), t: +s.t || 0, by: typeof s.by === 'string' ? s.by : '', w: P['sub.fc'] === 'w' ? 1 : 0 };
   },
   'PUT /api/fcsub': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['sub.fc'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const len = +(req.headers.get('content-length') || 0); if (len > 4096) throw new HttpError(413, 'too_big', '잠수함 기록이 너무 커요');
     const txt = await req.text(); if (txt.length > 4096) throw new HttpError(413, 'too_big', '잠수함 기록이 너무 커요');
@@ -779,7 +789,7 @@ const routes = {
   },
   /* 실시간 서버(live/)와 화면이 물어보는 곳: 나는 누구 · 우리 부대 · 제작 표 권한 (부대원 별명은 같은 부대이고 권한이 있을 때만) */
   'GET /api/live': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env)), mk = P['sub.make'] || 'h', alb = P['album.ev'] === 'w' || P['album.edit'] === 'w' ? 'w' : P['album.view'] !== 'h' ? 'v' : 'h', me = { id: u.id, nick: u.nick, owner: u.is_owner ? 1 : 0 };
+    const u = await auth(env, req), P = await permsOf(env, u), mk = P['sub.make'] || 'h', alb = P['album.ev'] === 'w' || P['album.edit'] === 'w' ? 'w' : P['album.view'] !== 'h' ? 'v' : 'h', me = { id: u.id, nick: u.nick, owner: u.is_owner ? 1 : 0 };
     const F = mk === 'h' ? null : (await fcsOf(env)).find(f => f.members.includes(u.id));
     if (!F) return { u: me, make: mk, alb, fc: null };
     const L = F.members.length ? (await env.DB.prepare(`SELECT id, nick FROM users WHERE id IN (${F.members.map(() => '?').join(',')})`).bind(...F.members).all()).results : [];
@@ -787,13 +797,13 @@ const routes = {
   },
   /* 퀘스트 진행 (본인 것만 · 권한 quest.sync = 쓰기) — r: 고대무기 '시리즈.직업.단계' · m: 모은 재료 '번호:개수' (36진수 쉼표) · t: 저장한 때 */
   'GET /api/quest': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['quest.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
     return { r: p.qr || '', m: p.qm || '', t: p.qt || 0 };
   },
   'PUT /api/quest': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['quest.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const j = await body(req), p = parseJ(u.prefs, {});
     const okL = (x, n, re) => typeof x === 'string' && x.length <= n && (x === '' || x.split(',').every(t => re.test(t)));
@@ -805,13 +815,13 @@ const routes = {
   },
   /* 특수필드 (본인 것만 · 권한 field.sync = 쓰기) — e: 잡은 에우레카 마물 돌발 번호 (36진수 쉼표) · t: 저장한 때 */
   'GET /api/field': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['field.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
     return { e: p.fe || '', t: p.fet || 0 };
   },
   'PUT /api/field': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['field.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const j = await body(req), p = parseJ(u.prefs, {});
     const e = j && j.e;
@@ -822,13 +832,13 @@ const routes = {
   },
   /* 장비 (본인 것만 · 권한 gear.save = 쓰기) — my: 직업별 내 장비(한 벌 또는 3벌까지 목록) · read: 읽은 강 · t: 저장한 때 */
   'GET /api/gear': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['gear.save'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const p = parseJ(u.prefs, {});
     return { my: parseJ(p.gm, {}), read: Array.isArray(p.gr) ? p.gr : [], t: p.gmt || 0 };
   },
   'PUT /api/gear': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['gear.save'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const len = +(req.headers.get('content-length') || 0); if (len > 65536) throw new HttpError(413, 'too_big', '장비 기록이 너무 커요');
     const txt = await req.text(); if (txt.length > 65536) throw new HttpError(413, 'too_big', '장비 기록이 너무 커요');
@@ -841,7 +851,7 @@ const routes = {
   },
   /* BiS 주소 불러오기 (권한 gear.bis = 쓰기) — 허용한 곳만 · 6시간 캐시 · 512KB 까지 · 사람마다 시간당 30번 */
   'GET /api/gear/bis': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['gear.bis'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const T = bisTarget(new URL(req.url).searchParams.get('u'));
     if (!T) throw new HttpError(400, 'bad_input', '불러올 수 없는 주소예요');
@@ -862,7 +872,7 @@ const routes = {
   },
   /* 내 부대 · 부대원 집사 (같은 부대원만 봄) */
   'GET /api/fc': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['market.fc'] === 'h') return { fc: null, off: true };
     const F = (await fcsOf(env)).find(f => f.members.includes(u.id));
     const myRet = cleanRet(parseJ(u.prefs, {}).ret), myItems = cleanItems(parseJ(u.prefs, {}).fi), mySell = cleanItems(parseJ(u.prefs, {}).fs);
@@ -875,7 +885,7 @@ const routes = {
   },
   // 내 집사(ret) · 부대 매장에서 확인할 내 목록 템 번호(items: 즐겨찾기 · 트래킹 · 장바구니) — 보낸 것만 바꿈
   'PUT /api/fc/me': async (env, req) => {
-    const u = await auth(env, req), P = effective(u, await matrix(env));
+    const u = await auth(env, req), P = await permsOf(env, u);
     if (P['market.fc'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
     const j = await body(req), p = parseJ(u.prefs, {});
     if (j.ret !== undefined) p.ret = cleanRet(j.ret);
@@ -917,12 +927,12 @@ const routes = {
   'GET /api/admin/user': async (env, req, url) => {
     await adminOf(env, req);
     const u = await userById(env, +url.searchParams.get('id')); if (!u) throw new HttpError(404, 'nouser', '그런 사람이 없어요');
-    const M = await matrix(env);
-    return { user: pub(u), overrides: cleanOverrides(parseJ(u.overrides, {})), perms: effective(u, M), base: baseOf(u, M) };
+    const M = await matrix(env), fc = await inFc(env, u);
+    return { user: pub(u), overrides: cleanOverrides(parseJ(u.overrides, {})), perms: effective(u, M, fc), base: baseOf(u, M, fc), fc };
   },
   'GET /api/admin/roles': async (env, req) => {
     await adminOf(env, req);
-    return { roles: ROLES, role_ko: ROLE_KO, scope_roles: SQ_ROLES, perms: PERMS, scope_defs: SCOPES, matrix: await matrix(env), scopes: await scopes(env), defaults: defaultMatrix(), default_scopes: defaultScopes(), groups: await groupsOf(env) };
+    return { roles: COLS, role_ko: COL_KO, fc_role: FC_ROLE, fc_only: FC_ONLY, scope_roles: SQ_ROLES, perms: PERMS, scope_defs: SCOPES, matrix: await matrix(env), scopes: await scopes(env), defaults: defaultMatrix(), default_scopes: defaultScopes(), groups: await groupsOf(env) };
   },
   'PUT /api/admin/roles': async (env, req) => {
     await adminOf(env, req, true); const j = await body(req);
@@ -933,7 +943,7 @@ const routes = {
   'PUT /api/admin/overrides': async (env, req) => {
     const me = await adminOf(env, req, true), j = await body(req), u = await userById(env, +j.id);
     guard(me, u);
-    const ov = cleanOverrides(j.overrides), base = baseOf(u, await matrix(env));
+    const ov = cleanOverrides(j.overrides), base = baseOf(u, await matrix(env), await inFc(env, u));
     Object.keys(ov).forEach(k => { if (ov[k] === base[k]) delete ov[k]; }); // 역할 기본값과 같으면 따로 안 둠
     await env.DB.prepare('UPDATE users SET overrides = ? WHERE id = ?').bind(JSON.stringify(ov), u.id).run();
     return { overrides: ov };
