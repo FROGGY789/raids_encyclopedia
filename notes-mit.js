@@ -419,13 +419,14 @@
   function mitSteps(key, seq, jobs) {
     const [ph, ci] = key.split(':'), set = setOfPhase(ph); if (!set || !seq || !seq.length) return {};
     const P = plan(set, jobs); if (!P) return {};
-    const out = {}, words = n => String(n).replace(/\(.*?\)/g, ' ').split(/[\s·+→,]+/).filter(w => w.length >= 2);
+    const out = {}, t0 = {}, words = n => String(n).replace(/\(.*?\)/g, ' ').split(/[\s·+→,]+/).filter(w => w.length >= 2);
     P.rows.filter(r => r.ph === ph && r.ci === +ci).forEach(r => {
       const cc = (() => { const J = window.JamNotes; const S = J && [J.bySet && J.bySet('uwu')].concat(J.sets || []).find(x => x && x.PH.some(p => p.id === ph)); const P = S && S.PH.find(p => p.id === ph); return P && P.cards[+ci]; })();
       let at = r.sq && cc && cc._seqRemap ? cc._seqRemap[r.sq] : r.sq;
       if (!at) { const ws = words(r.name); let best = 0, bi = 0;
         seq.forEach((f, i) => { const txt = (f.cast || '') + ' ' + (f.s || ''); const sc = ws.filter(w => txt.includes(w)).length * 2 + (f.cast ? 1 : 0); if (sc > best) { best = sc; bi = i + 1; } });
         at = bi || 1; }
+      if (t0[at] == null) t0[at] = r.t; if (r.t > t0[at] + 12) return; // 같은 장면에 몇 분 뒤의 같은 기술까지 쌓이지 않게: 처음 것(12초 안)만 3D 에 · 나머지는 표에
       r.use.filter(u => !u.txt).forEach(u => (out[at] = out[at] || []).push({ who: u.who, k: u.k, name: u.name, at: r.name }));
     });
     return out;
