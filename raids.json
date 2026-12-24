@@ -3732,5 +3732,17 @@
   "ph": "클리테우스 마도 공장 사진",
   "n": 3,
   "img": "assets/raids/dun-clyteum.webp"
+ },
+ {
+  "id": "dtva1",
+  "kind": "ally",
+  "no": "296",
+  "code": "VA1",
+  "name": "쥬노: 첫 번째 반향세계",
+  "en": "Jeuno: The First Walk",
+  "exp": "dt",
+  "ph": "쥬노: 첫 번째 반향세계 사진",
+  "n": 6,
+  "img": "assets/raids/dtva1.webp"
  }
 ]
