@@ -419,6 +419,8 @@ function albClean(k, v) {
     lk: albA(v.lk || [], 40).map(x => { o(x); return { q: albS(x.q, 120), h: x.h ? 1 : 0, a: albA(x.a || [], 120).map(t => albS(t, 1500, true)).filter(Boolean) }; }).filter(x => x.q) }; }
   return albBad();
 }
+// 사진 카드 크기 [너비, 사진 높이] — 벽 너비를 1000 으로 봤을 때
+const albZ = z => Array.isArray(z) && z.length === 2 && z.every(Number.isInteger) && z[0] >= 140 && z[0] <= 1000 && z[1] >= 90 && z[1] <= 800 ? z : null;
 function albEv(e, nick) {
   if (!e || typeof e !== 'object' || Array.isArray(e)) albBad();
   if (typeof e.d !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(e.d) || isNaN(Date.parse(e.d))) albBad('날짜를 골라 주세요');
@@ -673,7 +675,7 @@ const routes = {
     const { P } = await albAuth(env, req, 'album.view'), y = albY(url.searchParams.get('y')), ix = await getSetting(env, 'alb:ix');
     const see = k => P['album.' + k] !== 'h' || P['album.edit'] === 'w';
     return { y, years: Array.isArray(ix) ? ix : [], ev: await albGet(env, y, 'ev') || [], st: await albGet(env, y, 'st') || [], pb: await albGet(env, y, 'pb') || [], mb: await albGet(env, y, 'mb') || await getSetting(env, 'alb:mb') || [],
-      sv: see('sv') ? albShow(await albGet(env, y, 'sv'), P['album.edit'] === 'w') : null, rp: see('rp') ? await albGet(env, y, 'rp') : null,
+      sv: see('sv') ? albShow(await albGet(env, y, 'sv'), P['album.edit'] === 'w') : null, rp: see('rp') ? await albGet(env, y, 'rp') : null, zo: 1, // zo = 사진 크기 저장할 수 있음
       can: { ev: P['album.ev'] === 'w' ? 1 : 0, edit: P['album.edit'] === 'w' ? 1 : 0, sv: see('sv') ? 1 : 0, rp: see('rp') ? 1 : 0 } };
   },
   'PUT /api/album': async (env, req) => {
@@ -688,12 +690,19 @@ const routes = {
   'POST /api/album/ev': async (env, req) => {
     const { u } = await albAuth(env, req, 'album.ev', 'w'), j = await body(req), e = albEv(j.e, u.nick), y = +e.d.slice(0, 4); albY(y);
     const from = j.y === undefined ? y : albY(j.y); let gone = [];
-    if (e.id) { const L0 = await albGet(env, from, 'ev') || [], o = L0.find(x => x.id === e.id); if (!o) throw new HttpError(404, 'gone', '이미 지워진 행사예요'); e.by = o.by || u.nick; gone = (o.p || []).filter(x => !e.p.includes(x)); if (from !== y) await albPut(env, from, 'ev', L0.filter(x => x.id !== e.id)); }
+    if (e.id) { const L0 = await albGet(env, from, 'ev') || [], o = L0.find(x => x.id === e.id); if (!o) throw new HttpError(404, 'gone', '이미 지워진 행사예요'); e.by = o.by || u.nick; if (albZ(o.z)) e.z = o.z; gone = (o.p || []).filter(x => !e.p.includes(x)); if (from !== y) await albPut(env, from, 'ev', L0.filter(x => x.id !== e.id)); }
     else e.id = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(16).padStart(2, '0')).join('');
     const L = (await albGet(env, y, 'ev') || []).filter(x => x.id !== e.id); if (L.length >= 400) throw new HttpError(413, 'too_big', '한 해에 400개까지 적을 수 있어요');
     L.push(e); L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); await albPut(env, y, 'ev', L);
     if (gone.length) await albSweep(env, gone, from);
     return { y, e, ev: L };
+  },
+  // 사진 카드 크기만 바꾸기 (z 가 null 이면 원래 크기로)
+  'POST /api/album/evz': async (env, req) => {
+    await albAuth(env, req, 'album.ev', 'w'); const j = await body(req), y = albY(j.y), z = j.z === null ? null : albZ(j.z); if (j.z !== null && !z) albBad('크기가 이상해요');
+    const L = await albGet(env, y, 'ev') || [], o = L.find(x => x.id === j.id); if (!o) throw new HttpError(404, 'gone', '이미 지워진 행사예요');
+    if (z) o.z = z; else delete o.z; await albPut(env, y, 'ev', L);
+    return { y, ev: L };
   },
   'POST /api/album/evdel': async (env, req) => {
     await albAuth(env, req, 'album.ev', 'w'); const j = await body(req), y = albY(j.y), L = await albGet(env, y, 'ev') || [], o = L.find(x => x.id === j.id);

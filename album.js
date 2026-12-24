@@ -97,6 +97,8 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 .a-fr .st{display:inline-block;margin:6px 16px 4px 24px;line-height:1.15;color:#c04a3d;white-space:nowrap}
 .a-fr.me .a-po{padding:28px 22px 22px;background:var(--c)}.a-fr.me h4{padding-right:30px}.a-fr.me h4 b{display:block}.a-fr.me .nt{color:#45453a}
 .a-fr.nx .a-po{background:none;box-shadow:inset 0 0 0 2px rgba(232,234,229,.2);color:var(--dim);text-align:center;cursor:pointer}.a-fr.nx .pi{height:calc(var(--h)*.72);align-items:center;justify-content:center;background:rgba(232,234,229,.05)}.a-fr.nx .pi svg{width:44px;height:44px}.a-fr.nx h4{font-size:23px;font-weight:400;padding:0}.a-fr.nx:hover .a-po{color:var(--yel);box-shadow:inset 0 0 0 2px rgba(233,212,138,.5)}
+.a-wl{container-type:inline-size}.a-fr.z .pi{height:calc(var(--zh)*1cqw)}
+.a-rz{position:absolute;z-index:6;right:0;bottom:0;width:34px;height:34px;padding:0;cursor:nwse-resize;touch-action:none;opacity:.42;transition:opacity .2s}.a-rz::before{content:"";position:absolute;right:7px;bottom:7px;width:14px;height:14px;background:linear-gradient(135deg,transparent 46%,#4a5254 46%,#4a5254 54%,transparent 54%,transparent 71%,#4a5254 71%,#4a5254 79%,transparent 79%)}.a-fr:hover .a-rz,.a-rz:focus-visible{opacity:1}.a-fr.rz{z-index:8}.a-fr.rz .a-po{transform:none;transition:none}.a-fr.rz .im{pointer-events:none}.a-wl .rw:has(.rz){flex-wrap:wrap}.a-wl.rzing{user-select:none;cursor:nwse-resize}
 .a-more{position:absolute;z-index:7;top:20px;right:20px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:3px;background:rgba(12,15,16,.62)}.a-more:hover{background:#0c0f10}.a-fr.me .a-more{top:14px;right:12px}
 .a-more i{width:3.5px;height:3.5px;border-radius:50%;background:var(--wh)}
 .a-mm{position:absolute;z-index:9;right:20px;top:56px;padding:5px;border-radius:10px;background:#fff;color:var(--ink);box-shadow:0 14px 30px rgba(0,0,0,.5);display:flex;flex-direction:column;font-family:var(--sans)}
@@ -145,7 +147,7 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 @media(max-width:1000px){.a-hr:empty{display:none}.a-in{width:calc(100% - 84px)}.a-sp::before{display:none}.a-2p,.a-hg{grid-template-columns:minmax(0,1fr);gap:56px 0}.a-hg{gap:34px 0}.a-sm0{margin:34px 0 0}}
 @media(max-width:760px){.a-in{width:calc(100% - 52px)}.a-sp{padding:62px 0 74px}.a-hero{padding:104px 0 46px}.a-cp{font-size:23px;margin-top:14px}.a-yr{font-size:36vw}.a-nm0{font-size:33px;margin-top:18px}.a-ld0{font-size:23px}.a-toc{gap:8px 28px;margin-top:36px;font-size:24px}.a-toc small{font-size:18px}
 .a-hd{margin-bottom:34px;gap:6px 18px}.a-hd h2{font-size:38px}.a-hd .rt{margin-left:0;flex-basis:100%;margin-top:10px}.a-gr{padding:18px 20px}.a-gr td{font-size:21px}.a-gr td+td{padding-left:16px}.a-gr b{font-size:29px}.a-gr td:nth-child(3){display:none}
-.a-wl{gap:30px}.a-wl .rw{flex-direction:column;align-items:center;gap:30px}.a-wl .a-fr{flex:none!important;width:100%;margin-top:0!important}.a-wl .a-fr.me,.a-wl .a-fr.nx{width:80%}.a-po .pi{height:auto;aspect-ratio:4/3}.a-fr.nx .pi{height:150px;aspect-ratio:auto}.a-fr h4{font-size:24px}.a-fr .nt{font-size:22px}
+.a-wl{gap:30px}.a-wl .rw{flex-direction:column;align-items:center;gap:30px}.a-wl .a-fr{flex:none!important;width:100%;margin-top:0!important}.a-wl .a-fr.me,.a-wl .a-fr.nx{width:80%}.a-po .pi,.a-fr.z .pi{height:auto;aspect-ratio:4/3}.a-fr.z .pi{aspect-ratio:var(--za)}.a-rz{display:none}.a-fr.nx .pi{height:150px;aspect-ratio:auto}.a-fr h4{font-size:24px}.a-fr .nt{font-size:22px}
 .a-q>p:first-child{font-size:27px}.a-wn{font-size:52px;padding:11px 24px 6px 20px}.a-wn.m{font-size:42px}.a-wn.s{font-size:36px}.a-q .cm{font-size:25px}.a-lp h4{font-size:30px}.a-lp p{font-size:26px}.a-t{gap:6px;margin-left:12px}.a-t svg{width:calc(var(--w,27px)*.82);height:calc(var(--w,27px)*.82)}.a-lps{width:auto;margin:0 20px;padding-top:20px;gap:44px}.a-lps .a-lp{padding:34px 24px 20px}.a-lk2{grid-template-columns:minmax(0,1fr)}.lg .a-lk2{columns:1}.a-lk2>div+div{border-top:2px dotted rgba(42,44,43,.26)}
 
 .a-to{gap:8px 24px;font-size:25px;margin-top:0}.a-sheet{padding:40px 26px}.a-sheet .cs3{display:flex;flex-direction:column;gap:30px;min-height:0}.a-sheet .cl{display:contents}.a-to1{order:-1;font-size:min(var(--z,84px),17vw)}.a-bar .a-eb{margin-left:0}}
@@ -308,9 +310,11 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 
   /* 올해 돌아보기: 폴라로이드를 벽에 줄지어 붙임 (날짜순 · 사진 없는 행사는 메모지) */
   const NOTE = ['#efe3b4', '#d9e4dc', '#ecd3cb'], TILT = [-1, .8, -.4, 1.2, -.8, .5], DROP = [0, 16, 6, 22];
+  // 사진 카드 크기: z = [너비, 사진 높이] (벽 너비를 1000 으로 봤을 때) · 새 워커(S.D.zo)일 때만 바꿀 수 있음
+  const zOf = e => (e.p || []).length && Array.isArray(e.z) && e.z.length === 2 ? e.z : null, zoOk = () => can('ev') && !!S.D.zo;
   function evH(e, i, st) {
     const p = e.p || [];
-    return `<div class="a-fr${p.length ? '' : ' me'}" data-id="${esc(e.id)}" style="${st};--r:${TILT[i % 6]}deg;--c:${NOTE[i % 3]}"><u class="tp"></u>${can('ev') ? `<button type="button" class="a-more" data-ev="${esc(e.id)}" aria-label="고치기 · 지우기"><i></i><i></i><i></i></button>` : ''}<div class="a-po">${p.length ? `<div class="pi">${p.map(q => `<div class="im" data-lb="${esc(q)}" role="button" tabindex="0" aria-label="${esc(e.t)} 크게 보기">${pic(q, e.t)}${e.pt && e.pt[q] ? stamp(e.pt[q]) : ''}</div>`).join('')}</div>` : ''}<h4><b>${md(e.d)}</b>${esc(e.t)}${e.n ? `<span class="st">${ring(esc(e.n), '#c04a3d', 2)}</span>` : ''}</h4>${e.x ? `<p class="nt">${esc(e.x)}</p>` : ''}${whoH(e.m)}</div></div>`;
+    return `<div class="a-fr${p.length ? '' : ' me'}${zOf(e) ? ' z' : ''}" data-id="${esc(e.id)}" style="${st}${zOf(e) ? `;--zh:${e.z[1] / 10};--za:${Math.max(.75, Math.min(2.2, e.z[0] / e.z[1])).toFixed(2)}` : ''};--r:${TILT[i % 6]}deg;--c:${NOTE[i % 3]}"><u class="tp"></u>${can('ev') ? `<button type="button" class="a-more" data-ev="${esc(e.id)}" aria-label="고치기 · 지우기"><i></i><i></i><i></i></button>` : ''}<div class="a-po">${p.length ? `<div class="pi">${p.map(q => `<div class="im" data-lb="${esc(q)}" role="button" tabindex="0" aria-label="${esc(e.t)} 크게 보기">${pic(q, e.t)}${e.pt && e.pt[q] ? stamp(e.pt[q]) : ''}</div>`).join('')}</div>` : ''}<h4><b>${md(e.d)}</b>${esc(e.t)}${e.n ? `<span class="st">${ring(esc(e.n), '#c04a3d', 2)}</span>` : ''}</h4>${e.x ? `<p class="nt">${esc(e.x)}</p>` : ''}${whoH(e.m)}${p.length && zoOk() ? '<button type="button" class="a-rz" aria-label="끌어서 크기 바꾸기" title="끌어서 크기 바꾸기"></button>' : ''}</div></div>`;
   }
   // 보기 고르기: 소소한 일상도 ↔ 굵직한 일만 · 멤버별
   function pickH() {
@@ -328,8 +332,8 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
     const E = evs(), few = E.length < 4, st = stats(), any = st.some(s => +s.n || (s.n && isNaN(+s.n)));
     const slip = any && !S.mem ? `<div class="a-gr"><table>${st.filter(s => String(s.n) !== '0').map(s => `<tr><td>${esc(s.t)}${s.d && !/연표|콘텐츠$|분들$/.test(s.d) ? `<i class="gd">${esc(s.d)}</i>` : ''}</td><td><b>${esc(s.n)}</b><span>${esc(s.u)}</span></td></tr>`).join('')}</table></div>` : '';
     // [너비 비율, 그리기]: 한 줄에 4.5 만큼씩 담고 줄마다 폭을 꽉 채움
-    const I = [...(slip ? [[.78, () => `<div class="a-sl"><u class="tp"></u>${slip}</div>`]] : []), ...E.map((e, i) => { const n = (e.p || []).length; return [n ? [0, 1.1, 1.55, 2][Math.min(n, 3)] * (e.s ? .86 : i % 4 ? 1 : 1.18) : .8, f => evH(e, i, f)]; }), ...(can('ev') ? [[.8, f => `<div class="a-fr nx" style="${f}"><button type="button" class="a-po" data-a="ev"><span class="pi">${PLUS}</span><h4>${E.length ? '다음 사진 붙일 자리' : '첫 사진 붙일 자리'}</h4></button></div>`]] : [])];
-    const R = [[]]; let w = 0; I.forEach(q => { if (w + q[0] > 4.5 && R[R.length - 1].length > 1) { R.push([]); w = 0; } w += q[0]; R[R.length - 1].push(q); });
+    const I = [...(slip ? [[.78, () => `<div class="a-sl"><u class="tp"></u>${slip}</div>`]] : []), ...E.map((e, i) => { const n = (e.p || []).length, z = zOf(e); if (z) return [z[0] / 1000 * 4.5, f => evH(e, i, `flex:0 1 ${z[0] / 10}%;` + f.slice(f.indexOf('margin'))), 1]; return [n ? [0, 1.1, 1.55, 2][Math.min(n, 3)] * (e.s ? .86 : i % 4 ? 1 : 1.18) : .8, f => evH(e, i, f)]; }), ...(can('ev') ? [[.8, f => `<div class="a-fr nx" style="${f}"><button type="button" class="a-po" data-a="ev"><span class="pi">${PLUS}</span><h4>${E.length ? '다음 사진 붙일 자리' : '첫 사진 붙일 자리'}</h4></button></div>`]] : [])];
+    const R = [[]]; let w = 0; I.forEach(q => { const r = R[R.length - 1]; if (w + q[0] > 4.53 && r.length > (q[2] || r.some(x => x[2]) ? 0 : 1)) { R.push([]); w = 0; } w += q[0]; R[R.length - 1].push(q); });
     if (!E.length && S.D.ev.length) return `<p class="a-nil">${S.mem ? `${esc(S.mem)} 태그가 붙은 사진이 아직 없어요.` : '굵직한 일이 아직 없어요.'}</p>`;
     return `${R.map((r, k) => { const t = r.reduce((a, q) => a + q[0], 0); return `<div class="rw" style="--h:${few ? 390 : [300, 330, 285][k % 3]}px">${r.map((q, j) => q[1](`flex:${t < 3.2 ? `0 1 ${q[0] * (few ? 30 : 25)}%` : `${q[0]} 1 0`};margin-top:${DROP[(j + k) % 4]}px`)).join('')}</div>`; }).join('')}`;
   }
@@ -482,10 +486,26 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
     });
     if (matchMedia('(hover:hover)').matches) d.querySelector('[name="t"]').focus();
   }
+  /* 모서리를 끌어 크기 바꾸기 — 끄는 동안은 그 줄만 바뀌고, 놓으면 줄을 다시 맞춘 뒤 저장 */
+  async function zSave(id, z) {
+    const at = () => { const x = [...root.querySelectorAll('.a-fr')].find(q => q.dataset.id === id); return x ? x.getBoundingClientRect().top : null; };
+    const put = v => { const e = S.D && S.D.ev.find(x => x.id === id); if (!e) return; const a = at(); if (v) e.z = v; else delete e.z; const w = root.querySelector('.a-wl'); w.innerHTML = wallH(); w.classList.remove('sw'); watchPics(w); const b = at(); if (a !== null && b !== null) host.scrollTop += b - a; };
+    const old = (S.D.ev.find(x => x.id === id) || {}).z, y = S.y; put(z);
+    try { const r = await call('POST', '/api/album/evz', { y, id, z }); if (S && S.D && S.y === y) S.D.ev = r.ev; } catch (x) { if (S && S.D && S.y === y) put(old); window.JamUI.alert(x.message || '크기를 저장하지 못했어요'); }
+  }
+  function zDrag(ev) {
+    const h = ev.target.closest && ev.target.closest('.a-rz'); if (!h || ev.button) return; ev.preventDefault(); ev.stopPropagation();
+    const c = h.closest('.a-fr'), wl = c.closest('.a-wl'), pi = c.querySelector('.pi'), W = wl.getBoundingClientRect().width; c.classList.add('rz', 'z'); wl.classList.add('rzing');
+    const k = W / wl.offsetWidth, w0 = c.offsetWidth * k, h0 = pi.offsetHeight * k, x0 = ev.clientX, y0 = ev.clientY; let z = null, after = false;
+    for (const q of c.parentElement.children) { if (q === c) { after = true; continue; } q.style.flex = after ? '1 1 160px' : `0 0 ${q.offsetWidth - .5}px`; }
+    const go = e => { const a = Math.round(Math.max(140, Math.min(1000, (w0 + e.clientX - x0) / W * 1000))), b = Math.round(Math.max(90, Math.min(800, (h0 + e.clientY - y0) / W * 1000))); if (!z && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) < 4) return; z = [a, b]; c.style.flex = `0 0 ${a / 10}%`; c.style.setProperty('--zh', b / 10); };
+    const end = e => { h.removeEventListener('pointermove', go); h.removeEventListener('pointerup', end); h.removeEventListener('pointercancel', end); wl.classList.remove('rzing'); c.classList.remove('rz'); if (!root || !S.D) return; if (z && e.type === 'pointerup') zSave(c.dataset.id, z); else { wl.innerHTML = wallH(); watchPics(wl); } };
+    try { h.setPointerCapture(ev.pointerId); } catch (x) {} h.addEventListener('pointermove', go); h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+  }
   function evMenu(btn) {
     const e = S.D.ev.find(x => x.id === btn.dataset.ev), old = root.querySelector('.a-mm'); if (old) { old.remove(); if (old.dataset.id === e.id) return; }
-    const m = document.createElement('div'); m.className = 'a-mm'; m.dataset.id = e.id; m.innerHTML = '<button type="button" data-ed>고치기</button><button type="button" class="del" data-del>지우기</button>'; btn.after(m);
-    m.addEventListener('click', async ev => { ev.stopPropagation(); m.remove(); if ('ed' in ev.target.dataset) return evDlg(e); if ('del' in ev.target.dataset) { if (!await window.JamUI.confirm(`「${e.t}」을 연표에서 지울까요?\n붙인 사진도 같이 지워져요.`, { ok: '지우기', danger: true })) return; try { S.D.ev = (await call('POST', '/api/album/evdel', { y: S.y, id: e.id })).ev; draw(true); } catch (x) { window.JamUI.alert(x.message); } } });
+    const m = document.createElement('div'); m.className = 'a-mm'; m.dataset.id = e.id; m.innerHTML = '<button type="button" data-ed>고치기</button>' + (zOf(e) && zoOk() ? '<button type="button" data-zr>원래 크기로</button>' : '') + '<button type="button" class="del" data-del>지우기</button>'; btn.after(m);
+    m.addEventListener('click', async ev => { ev.stopPropagation(); m.remove(); if ('ed' in ev.target.dataset) return evDlg(e); if ('zr' in ev.target.dataset) return zSave(e.id, null); if ('del' in ev.target.dataset) { if (!await window.JamUI.confirm(`「${e.t}」을 연표에서 지울까요?\n붙인 사진도 같이 지워져요.`, { ok: '지우기', danger: true })) return; try { S.D.ev = (await call('POST', '/api/album/evdel', { y: S.y, id: e.id })).ev; draw(true); } catch (x) { window.JamUI.alert(x.message); } } });
   }
   function stDlg() {
     const A = stats(), O = S.D.st, d = openDlg(`<div class="a-dlg" role="dialog" aria-modal="true" aria-label="숫자 적기">${dHead('숫자 네 장 적기')}<p class="hp">숫자 칸을 비우면 연표에서 자동으로 세요.</p>${A.map((a, i) => { const s = O[i] || {}; return `<div class="a-srw" data-i="${i}"><input name="t" maxlength="14" value="${esc(s.t || a.t)}" aria-label="이름"><input name="n" maxlength="8" value="${esc(s.n || '')}" placeholder="자동" aria-label="숫자"><input name="u" maxlength="4" value="${esc(s.u || a.u)}" aria-label="단위"><input name="d" maxlength="40" value="${esc(s.d || '')}" placeholder="한 줄 설명" aria-label="설명"></div>`; }).join('')}<p class="er" hidden></p><div class="wb"><small></small><button type="button" class="a-ab" data-x>취소</button><button type="button" class="a-ab pri" data-save>저장</button></div></div>`);
@@ -696,11 +716,11 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
       cssEl = document.createElement('style'); cssEl.id = 'jal-css'; cssEl.textContent = KF + CSS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[{}])\s*([^{}@]+?)\s*\{/g, (m, a, s) => a + s.split(',').map(x => '.jal ' + x.trim()).join(',') + '{') + OWN; document.head.appendChild(cssEl); }
     el.innerHTML = `<div class="a-root"></div>${navH()}<canvas class="a-snow" aria-hidden="true"></canvas>`; root = el.firstChild;
     io = 'IntersectionObserver' in window ? new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fillPic(e.target); } }), { root: el, rootMargin: '500px' }) : null;
-    el.addEventListener('click', onClick); el.addEventListener('keydown', onKey); el.addEventListener('scroll', onScroll, { passive: true }); addEventListener('jam:auth', onAuth);
+    el.addEventListener('click', onClick); el.addEventListener('pointerdown', zDrag); el.addEventListener('keydown', onKey); el.addEventListener('scroll', onScroll, { passive: true }); addEventListener('jam:auth', onAuth);
     stopSnow = snow(el.querySelector('.a-snow')); load(S.y, true).then(() => { if (host === h0 && S && S.D) askFs(); }); wake = together(el);
     const h0 = el, go = () => { if (host === h0 && !stopSnd && window.JamCarol) stopSnd = window.JamCarol.mount(el); }; // 캐롤 (album-snd.js)
     if (window.JamCarol) go(); else { const q = document.createElement('script'); q.src = './album-snd.js?v=' + VER; q.onload = go; document.head.appendChild(q); }
   }
-  function unmount() { if (!host) return; closeDlg(); fsOut(); if (wake) wake(); wake = null; if (stopSnow) stopSnow(); stopSnow = null; if (stopSnd) stopSnd(); stopSnd = null; if (io) io.disconnect(); io = null; host.removeEventListener('click', onClick); host.removeEventListener('keydown', onKey); host.removeEventListener('scroll', onScroll); removeEventListener('jam:auth', onAuth); host.innerHTML = ''; host = root = null; S = null; }
+  function unmount() { if (!host) return; closeDlg(); fsOut(); if (wake) wake(); wake = null; if (stopSnow) stopSnow(); stopSnow = null; if (stopSnd) stopSnd(); stopSnd = null; if (io) io.disconnect(); io = null; host.removeEventListener('click', onClick); host.removeEventListener('pointerdown', zDrag); host.removeEventListener('keydown', onKey); host.removeEventListener('scroll', onScroll); removeEventListener('jam:auth', onAuth); host.innerHTML = ''; host = root = null; S = null; }
   window.JamAlbum = { mount, unmount, _read: readSheet };
 })();
