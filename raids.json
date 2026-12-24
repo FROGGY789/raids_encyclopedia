@@ -3520,5 +3520,31 @@
   "ph": "유웨야와타 사진",
   "n": 3,
   "img": "assets/raids/dun-yuweyawata.webp"
+ },
+ {
+  "id": "arc1",
+  "kind": "raid",
+  "no": "280",
+  "code": "M5",
+  "name": "아르카디아 선수권: 크루저급 1",
+  "tag": "댄싱 그린",
+  "en": "AAC Cruiserweight M1",
+  "exp": "dt",
+  "ph": "크루저급 1 사진",
+  "n": 4,
+  "img": "assets/raids/arc1.webp"
+ },
+ {
+  "id": "arcs1",
+  "kind": "raid",
+  "no": "281",
+  "code": "M5S",
+  "name": "아르카디아 선수권: 크루저급(영웅) 1",
+  "tag": "댄싱 그린",
+  "en": "AAC Cruiserweight M1 (Savage)",
+  "exp": "dt",
+  "ph": "크루저급 영웅 1 사진",
+  "n": 8,
+  "img": "assets/raids/arcs1.webp"
  }
 ]

@@ -597,3 +597,30 @@ Object.assign(window.JAM_RSHAPE, {
   };
   ['극 이터널 퀸 토벌전', 'dtex3'].forEach(z => { window.JAM_RSHAPE[z] = T; });
 })();
+/* 황금 아르카디아 선수권 크루저급 1 (일반 · 영웅) — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(부채꼴 각도 · 안쪽 반지름) + 공략 카드로 맞춤
+ *  댄싱 필드 · 박자 타기는 바닥 칸(지형)으로 터지는 공격 → 번호에 모양이 없어 장판 없음. 「댄싱 그린」이 준비 시전만 하는 번호는 장판 없음 */
+(() => {
+  const NO = { k: 'none' }, dn = (ri, ro) => ({ k: 'donut', ri, ro }), at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), by = o => ({ byId: Object.assign({ '*': NO }, o) }), all = (s, v) => Object.fromEntries(s.split(' ').map(i => [i, v]));
+  const N = {
+    '신나게 춤추자': cone(50, 180), '숨은 명곡': by({ 'A6C7': cone(60, 45, { aim: 1 }) }),
+    '두 번 흔들고 포즈': by(Object.assign(all('A4D5 A4D6 A6CB A6CC A6CD A6CE A6CF A6D0', line(40, 20)), all('A6D1 A6D2', line(50, 25)))),
+    '네 번 흔들고 포즈': by(Object.assign(all('A4D9 A4DA A6DC A6DD A6DE A6DF A6E0 A6E1', line(40, 20)), all('A6E2 A6E3 A6E4 A6E5', line(50, 25)))),
+    '1비트': by({ 'A6FF': at(6) }), '8비트': by({ 'A703': at(5) }), '레츠 댄스!': by({ '9BDC': line(90, 25) }), '달볕 걸음': line(15, 40),
+    '댄싱 필드': NO, '박자 타기': NO, '디스코 지옥': NO, '야유 폭탄': NO, '이 순간을 즐기자': NO, '댄서 집합': NO, '아르카디아의 밤의 열기': NO, '레츠 포즈!': NO, '컴 온! 개구리 댄서': NO,
+  };
+  const S = {
+    '신나게 춤추자': cone(50, 180), '숨은 명곡': by({ 'A722': cone(60, 45, { aim: 1 }) }),
+    '두 번 흔들고 포즈 후 신청곡': by(Object.assign(all('A728 A729 A72A A72B A72C A72D A4DB A4DC', line(40, 20)), all('A72E A72F', line(50, 25)))),
+    '세 번 흔들고 포즈 후 신청곡': by(Object.assign(all('A4DD A4DE A730 A731 A732 A733 A734 A735', line(40, 20)), all('A736 A737 A738', line(50, 25)))),
+    '네 번 흔들고 포즈 후 신청곡': by(Object.assign(all('A4DF A4E0 A739 A73A A73B A73C A73D A73E', line(40, 20)), all('A73F A740 A741 A742', line(50, 25)))),
+    '신청곡 A': by({ 'A783': cone(60, 45, { aim: 1 }) }), '신청곡 B': by({ 'A784': line(8, 50, { aim: 1 }) }),
+    '안에서 밖으로': by({ '93C2': self(7), '93C3': dn(5, 40) }), '밖에서 안으로': by({ '93C4': dn(5, 40), '93C5': self(7) }),
+    '겟 다운!': by({ '9BE4': self(7), 'A762': self(7), 'A763': dn(5, 40), 'A764': cone(40, 45, { aim: 1 }), 'A765': cone(40, 45) }),
+    '레츠 댄스!': by({ '9BDD': line(50, 25) }), '레츠 댄스, 댄스, 댄스!': by({ 'A395': line(50, 25) }),
+    '무음 폭발': at(2), '4비트': by({ 'A75C': at(4) }), '8비트': by({ 'A75E': at(5) }), '달볕 걸음': line(15, 40), '백업 댄스': by({ 'A778': cone(60, 45, { aim: 1 }) }),
+    '신청곡 A 예약': NO, '신청곡 B 예약': NO, '댄싱 필드': NO, '박자 타기': NO, '디스코 지옥': NO, '야유 폭탄': NO, '이 순간을 즐기자': NO, '댄서 집합': NO, '아르카디아의 밤의 열기': NO, '밤의 열기 앙코르': NO,
+    '레츠 포즈!': NO, '컴 온! 개구리 댄서': NO, '음향 폭발': NO, '음향 대폭발': NO, '최종 집합': NO, '광적인 밤의 열기': NO,
+  };
+  ['아르카디아 선수권: 크루저급 1', 'arc1'].forEach(z => { window.JAM_RSHAPE[z] = N; });
+  ['아르카디아 선수권: 크루저급(영웅) 1', 'arcs1'].forEach(z => { window.JAM_RSHAPE[z] = S; });
+})();
