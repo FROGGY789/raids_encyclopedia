@@ -239,35 +239,38 @@
     const D = EV[set]; if (!D) return null;
     const lv = D.lv, T = toolsOf(jobs, lv), party = T.ok.filter(x => x.s[5] === 'party'), self = T.ok.filter(x => x.s[5] === 'self'),
       heal1 = T.ok.filter(x => x.s[5] === 'heal1'), healA = T.ok.filter(x => x.s[5] === 'healA');
+    // 페이즈(보스)마다 시각을 0:00부터 다시 적은 공략: 이어 붙인 시각 G 로 재사용을 계산 (연합 레이드는 보스 사이에 전부 돌아옴)
+    const ally = /^(ct|mh|sbiv|shbnr|ewmy)\d$/.test(set), G = []; let base = 0;
+    D.ev.forEach((e, i) => { const q = D.ev[i - 1]; if (q && q[0] !== e[0] && e[1] < q[1]) base += q[1] + (ally ? 1000 : 0); G.push(base + e[1]); });
     const last = new Map(), id = x => x.k + '@' + x.who;
     const ready = (x, t) => !last.has(id(x)) || last.get(id(x)) + x.s[2] <= t;
-    const nextBig = (t, cd) => D.ev.some(e => e[3] === 'big' && e[1] > t && e[1] < t + cd);
-    const rows = D.ev.map(e => {
-      const [ph, t, name, kind, tank, ci, sq] = e, use = [];
+    const nextBig = (t, cd) => D.ev.some((e, i) => e[3] === 'big' && G[i] > t && G[i] < t + cd);
+    const rows = D.ev.map((e, ei) => {
+      const [ph, t, name, kind, tank, ci, sq, when] = e, g = G[ei], use = [];
       if (kind === 'tb') {
         const who = String(tank || 'T1').split('·');
         who.forEach(w => {
-          const mine = self.filter(x => x.who === w && ready(x, t)).sort((a, b) => b.s[2] - a.s[2]);
-          if (mine[0]) { use.push(mine[0]); last.set(id(mine[0]), t); }
+          const mine = self.filter(x => x.who === w && ready(x, g)).sort((a, b) => b.s[2] - a.s[2]);
+          if (mine[0]) { use.push(mine[0]); last.set(id(mine[0]), g); }
           // 다른 탱커의 앙갚음도 탱버에 도움
         });
         if (!jobs || !who.some(w => jobs[w])) use.push({ txt: '(직업별) 큰 생존기' });
         // 힐러: 탱커에게 거는 한 명용 힐업·보호막 (힐러마다 쿨이 돌아온 것 중 긴 쿨 우선, 둘 중 하나만)
-        const h = heal1.filter(x => ready(x, t)).sort((a, b) => ((a.s[7] === 'last') - (b.s[7] === 'last')) || (b.s[2] - a.s[2]))[0];
-        if (h) { use.push(h); last.set(id(h), t); }
+        const h = heal1.filter(x => ready(x, g)).sort((a, b) => ((a.s[7] === 'last') - (b.s[7] === 'last')) || (b.s[2] - a.s[2]))[0];
+        if (h) { use.push(h); last.set(id(h), g); }
       } else {
         const want = kind === 'big' ? 4 : kind === 'kb' ? 1 : kind === 'stack' ? 2 : 1;
-        let pool = party.filter(x => ready(x, t));
+        let pool = party.filter(x => ready(x, g));
         if (kind === 'big') pool.sort((a, b) => b.s[2] - a.s[2]);
-        else { pool = pool.filter(x => x.s[2] <= 60 || !nextBig(t, x.s[2])); pool.sort((a, b) => a.s[2] - b.s[2]); }
+        else { pool = pool.filter(x => x.s[2] <= 60 || !nextBig(g, x.s[2])); pool.sort((a, b) => a.s[2] - b.s[2]); }
         const seen = new Set();
-        for (const x of pool) { if (use.length >= want) break; if (seen.has(x.k)) continue; seen.add(x.k); use.push(x); last.set(id(x), t); }
+        for (const x of pool) { if (use.length >= want) break; if (seen.has(x.k)) continue; seen.add(x.k); use.push(x); last.set(id(x), g); }
         // 힐러 힐업: 센 공격이면 힐러마다 하나씩, 보통 전체 공격·쉐어·넉백이면 한 명만
         const hw = kind === 'big' ? 2 : 1, used = new Set();
-        healA.filter(x => ready(x, t) && (kind === 'big' || x.s[2] <= 60 || !nextBig(t, x.s[2]))).sort((a, b) => ((a.s[7] === 'gcd') - (b.s[7] === 'gcd')) || (kind === 'big' ? b.s[2] - a.s[2] : a.s[2] - b.s[2]))
-          .forEach(x => { if (used.size >= hw || used.has(x.who)) return; used.add(x.who); use.push(x); last.set(id(x), t); });
+        healA.filter(x => ready(x, g) && (kind === 'big' || x.s[2] <= 60 || !nextBig(g, x.s[2]))).sort((a, b) => ((a.s[7] === 'gcd') - (b.s[7] === 'gcd')) || (kind === 'big' ? b.s[2] - a.s[2] : a.s[2] - b.s[2]))
+          .forEach(x => { if (used.size >= hw || used.has(x.who)) return; used.add(x.who); use.push(x); last.set(id(x), g); });
       }
-      return { ph, ci, sq, t, name, kind, use: use.map(x => x.txt ? x : { ph, who: x.who, k: x.s[6] || x.k, name: x.s[0], cd: x.s[2], back: t + x.s[2], heal: /^heal/.test(x.s[5]) }), shield: kind === 'big' || kind === 'kb' || kind === 'stack' };
+      return { ph, ci, sq, t, when, name, kind, use: use.map(x => x.txt ? x : { ph, when, who: x.who, k: x.s[6] || x.k, name: x.s[0], cd: x.s[2], back: t + x.s[2], heal: /^heal/.test(x.s[5]) }), shield: kind === 'big' || kind === 'kb' || kind === 'stack' };
     });
     return { lv, rows, kit: T };
   }
@@ -275,7 +278,7 @@
   const KIND = { big: ['아주 센 전체', '#c0392b'], aoe: ['전체', '#d2752b'], kb: ['넉백+피해', '#7b61ff'], stack: ['쉐어', '#2e86c1'], tb: ['탱버', '#2f6fe4'] };
   const dot = r => `<span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:22px;height:22px;padding-top:0;line-height:22px;border-radius:50%;background:${RC[r[0]] || '#888'};color:#fff;font-size:9.5px;font-weight:700;flex:none;white-space:nowrap">${esc(r)}</span>`;
   const chip = u => u.txt ? `<span style="font-size:12.5px;color:var(--sub,#6f6c78)">${esc(u.txt)}</span>`
-    : `<span title="재사용 ${u.cd}초 · ${tAt(u.ph, u.back)}부터 다시" style="display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 2px;border-radius:999px;background:var(--bg,#f6f5f8);font-size:12.5px;font-weight:600;white-space:nowrap">${dot(u.who)}${esc(u.name)}<small style="font-weight:500;color:var(--sub,#6f6c78)">${u.cd}초</small></span>`;
+    : `<span title="재사용 ${u.cd}초${u.when ? '' : ` · ${tAt(u.ph, u.back)}부터 다시`}" style="display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 2px;border-radius:999px;background:var(--bg,#f6f5f8);font-size:12.5px;font-weight:600;white-space:nowrap">${dot(u.who)}${esc(u.name)}<small style="font-weight:500;color:var(--sub,#6f6c78)">${u.cd}초</small></span>`;
   const jobsLabel = jobs => jobs && Object.keys(jobs).length ? '고른 직업 기준' : '기본 구성 H1 백마 · H2 현자 · D1·D2 근딜 · D3 유격 · D4 마딜 기준 — 트라이 일지에 직업을 적으면 그 구성으로 다시 짜 줌';
 
   function phaseHtml(phId, jobs) {
@@ -284,7 +287,7 @@
     const rows = P.rows.filter(r => r.ph === phId); if (!rows.length) return '';
     const body = rows.map(r => {
       const k = KIND[r.kind] || ['', '#888'];
-      return `<tr><td style="padding:7px 8px 7px 0;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--sub,#6f6c78);white-space:nowrap;vertical-align:top">약 ${tAt(phId, r.t)}</td>
+      return `<tr><td style="padding:7px 8px 7px 0;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--sub,#6f6c78);white-space:nowrap;vertical-align:top">${r.when ? esc(r.when) : '약 ' + tAt(phId, r.t)}</td>
         <td style="padding:7px 8px;vertical-align:top;white-space:nowrap;word-break:keep-all"><b style="font-size:13.5px">${esc(r.name)}</b><br><span style="display:inline-block;margin-top:2px;font-size:11px;font-weight:700;color:${k[1]}">${k[0]}</span></td>
         <td style="padding:7px 0;vertical-align:top"><div style="display:flex;flex-wrap:wrap;gap:5px">${r.use.map(chip).join('') || (r.kind === 'big' ? '<span style="font-size:12.5px;font-weight:700;color:#c0392b">돌아온 파티 경감 없음 → 강한 보호막 + 각자 개인 생존기</span>' : '<span style="font-size:12.5px;color:var(--sub,#6f6c78)">힐로 충분</span>')}${r.shield ? '<span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;line-height:22px;padding:1.5px 9px 0;border-radius:999px;border:1px dashed var(--line,#dddbe2);font-size:12px;white-space:nowrap">+ 힐러 보호막</span>' : ''}</div></td></tr>`;
     }).join('');
@@ -326,7 +329,7 @@
     const rows = P.rows.filter(r => r.ph === ph && r.ci === +ci); if (!rows.length) return '';
     return `<div style="border-left:4px solid #2f6fe4;background:color-mix(in srgb, #e8f0fd 70%, var(--bg,#f6f5f8));border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;line-height:18px;padding:1.5px 8px 0;font-size:10.5px;font-weight:800;color:#fff;background:#2f6fe4;border-radius:999px;white-space:nowrap;word-break:keep-all">🛡 외생기</span><b style="font-size:14px;color:#2f6fe4">이 카드에서 경감 쓰는 순간</b><span style="color:var(--sub,#6f6c78);font-size:12px">Lv${P.lv} · ${jobs && Object.keys(jobs).length ? '최근 트라이 직업' : '흔한 구성 가정'}</span></div>
-      ${rows.map(r => { const k = KIND[r.kind] || ['', '#888']; return `<div style="margin-top:6px"><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--sub,#6f6c78)">약 ${tAt(ph, r.t)}</span> <b>${esc(r.name)}</b> <span style="font-size:11px;font-weight:700;color:${k[1]}">${k[0]}</span>
+      ${rows.map(r => { const k = KIND[r.kind] || ['', '#888']; return `<div style="margin-top:6px"><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--sub,#6f6c78)">${r.when ? esc(r.when) : '약 ' + tAt(ph, r.t)}</span> <b>${esc(r.name)}</b> <span style="font-size:11px;font-weight:700;color:${k[1]}">${k[0]}</span>
         <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:3px">${r.use.map(chip).join('') || (r.kind === 'big' ? '<span style="font-size:12.5px;font-weight:700;color:#c0392b">돌아온 파티 경감 없음 → 강한 보호막 + 각자 개인 생존기</span>' : '<span style="font-size:12.5px;color:var(--sub,#6f6c78)">힐로 충분</span>')}${r.shield ? '<span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;line-height:22px;padding:1.5px 9px 0;border-radius:999px;border:1px dashed var(--line,#dddbe2);font-size:12px;white-space:nowrap">+ 힐러 보호막</span>' : ''}</div></div>`; }).join('')}</div>`;
   }
   function fxHtml(key, jobs) {
