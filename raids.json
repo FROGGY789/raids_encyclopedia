@@ -2861,6 +2861,19 @@
   "img": "assets/raids/dsr.webp"
  },
  {
+  "id": "top",
+  "kind": "ult",
+  "no": "247",
+  "code": "TOP",
+  "name": "절 오메가",
+  "tag": "검증전",
+  "en": "The Omega Protocol (Ultimate)",
+  "exp": "ew",
+  "ph": "절 오메가 사진",
+  "n": 8,
+  "img": "assets/raids/top.webp"
+ },
+ {
   "id": "dun-zot",
   "kind": "dun",
   "no": "248",
