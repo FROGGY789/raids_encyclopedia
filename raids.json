@@ -3546,5 +3546,31 @@
   "ph": "크루저급 영웅 1 사진",
   "n": 8,
   "img": "assets/raids/arcs1.webp"
+ },
+ {
+  "id": "arc2",
+  "kind": "raid",
+  "no": "282",
+  "code": "M6",
+  "name": "아르카디아 선수권: 크루저급 2",
+  "tag": "슈거 라이엇",
+  "en": "AAC Cruiserweight M2",
+  "exp": "dt",
+  "ph": "크루저급 2 사진",
+  "n": 4,
+  "img": "assets/raids/arc2.webp"
+ },
+ {
+  "id": "arcs2",
+  "kind": "raid",
+  "no": "283",
+  "code": "M6S",
+  "name": "아르카디아 선수권: 크루저급(영웅) 2",
+  "tag": "슈거 라이엇",
+  "en": "AAC Cruiserweight M2 (Savage)",
+  "exp": "dt",
+  "ph": "크루저급 영웅 2 사진",
+  "n": 8,
+  "img": "assets/raids/arcs2.webp"
  }
 ]

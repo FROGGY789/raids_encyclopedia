@@ -1,6 +1,6 @@
 /* models3d-dt-ar56.js — 아르카디아 선수권: 크루저급 1 · 2 모형
  *   댄싱 그린(형태 오른 · 왼 · 앞 · 뒤 · 포즈) · 개구리 댄서(형태 오른 · 왼 · 앞 · 뒤) · 집중 조명
- *   그림 바닥(형태 낙서 · 사막 · 강 · 흙탕 · 용암) · 유사 · 슈거 라이엇(형태 파근 · 난근 · 낙서) · 그래피티 봄 · 날개 봄 · 과녁 · 슈거 화살 · 슈거 몰볼 · 슈거 서큐버스 · 슈거 푸딩 · 냥아치 · 선인장
+ *   그림 바닥(형태 낙서 · 사막 · 강 · 흙탕 · 용암 · 감전1 · 감전2) · 유사 · 슈거 라이엇(형태 파근 · 난근 · 낙서) · 그래피티 봄 · 날개 봄 · 과녁 · 슈거 화살 · 슈거 몰볼 · 슈거 서큐버스 · 슈거 푸딩 · 냥아치 · 선인장
  *   적란운 · 다람쥐 · 양 · 재버워크 · 둥글날개 는 다른 공략에도 같은 이름이 있어 md:'그림' 을 준 것만 붙음
  * models3d-raid.js 와 같은 방법: JamMD.raid(f) · f(K, 이름) → { top, ls } 또는 0 · 이름이 똑같을 때만 붙음(형태는 이름:형태)
  * 크기 기준 = 공략 3D(폰 키 ≈ 27), 앞 = +z · 오른손 = -x */
@@ -15,14 +15,17 @@
   /* 크루저급 2 바닥 그림: 1m = 5 · 네모 한 변 200 → 그림 1000칸. 강 · 다리 모양은 전투 정의의 좌표 그대로 */
   const RIV = [[[3, -101], [-3, -81], [-8, -60], [23, -56], [24, -61], [29, -81], [37, -101]], [[-11, -35], [-14, -24], [-19, -15], [-27, -7], [-36, -2], [-25, 27], [-14, 24], [-3, 24], [7, 27], [17, 32], [36, 8], [28, 0], [22, -9], [20, -20], [20, -31]], [[-60, 8], [-80, 18], [-101, 32], [-101, 75], [-92, 65], [-81, 56], [-72, 49], [-60, 42], [-48, 36]], [[37, 48], [50, 57], [66, 66], [81, 72], [97, 77], [101, 78], [101, 46], [89, 42], [77, 37], [66, 30], [55, 23]]];
   const BRG = [[[-8, -60], [23, -56], [20, -31], [-11, -35]], [[-60, 8], [-36, -2], [-25, 27], [-48, 36]], [[55, 23], [37, 48], [17, 32], [36, 8]]];
+  // 땅 셋: 북서 · 남 · 북동 — 백뢰를 맞으면 땅 전체에 전기가 흐름(형태 감전1 = 북서 + 남 · 감전2 = 남 + 북동)
+  const LAND = { nw: [[-101, -101], [3, -101], [-3, -81], [-8, -60], [-11, -35], [-14, -24], [-19, -15], [-27, -7], [-36, -2], [-60, 8], [-80, 18], [-101, 32]], s: [[-101, 75], [-92, 65], [-81, 56], [-72, 49], [-60, 42], [-48, 36], [-25, 27], [-14, 24], [-3, 24], [7, 27], [17, 32], [37, 48], [50, 57], [66, 66], [81, 72], [101, 78], [101, 101], [-101, 101]], ne: [[37, -101], [29, -81], [24, -61], [23, -56], [20, -31], [20, -20], [22, -9], [28, 0], [36, 8], [55, 23], [66, 30], [77, 37], [89, 42], [101, 46], [101, -101]] };
   const CV = {};
   const floorTex = (T, kind) => { let c = CV[kind]; if (!c) { c = CV[kind] = document.createElement('canvas'); c.width = c.height = 1000; const x = c.getContext('2d'); let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, U = v => (v + 100) * 5;
       const blob = (n, cols, r0, r1, a) => { for (let i = 0; i < n; i++) { x.globalAlpha = a; x.fillStyle = cols[i % cols.length]; x.beginPath(); x.ellipse(R() * 1000, R() * 1000, r0 + R() * r1, (r0 + R() * r1) * 0.6, R() * 3, 0, 7); x.fill(); } x.globalAlpha = 1; };
       const poly = (P, col) => { x.fillStyle = col; x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](U(p[0]), U(p[1]))); x.closePath(); x.fill(); };
       const fillAll = col => { x.fillStyle = col; x.fillRect(0, 0, 1000, 1000); };
       if (kind === '사막') { fillAll('#e6c489'); for (let i = 0; i < 46; i++) { x.strokeStyle = i % 2 ? '#d5ae6e' : '#f0d6a2'; x.lineWidth = 5 + R() * 6; x.globalAlpha = 0.6; x.beginPath(); const y = i * 23; x.moveTo(-10, y + 40); for (let q = 0; q <= 10; q++) x.lineTo(q * 105, y + 40 + Math.sin(q * 0.9 + i * 0.5) * 16 - q * 9); x.stroke(); } x.globalAlpha = 1; }
-      else if (kind === '강' || kind === '흙탕') { fillAll('#7fb35c'); blob(240, ['#6ca04c', '#93c46c', '#5f9444'], 8, 26, 0.45); const w = kind === '강' ? '#4fa8d8' : '#7a5a38'; RIV.forEach(p => poly(p, w)); BRG.forEach(p => poly(p, w)); x.save(); x.beginPath(); RIV.concat(BRG).forEach(P => P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](U(p[0]), U(p[1])))); x.clip(); blob(90, kind === '강' ? ['#8fd4f0', '#3a90c4'] : ['#94714a', '#5e4428'], 10, 40, 0.35); x.restore();
-        BRG.forEach(P => { poly(P, '#9a6b3e'); x.strokeStyle = '#6a4522'; x.lineWidth = 5; for (let i = 0; i <= 6; i++) { const f = i / 6; const a = [P[0][0] + (P[3][0] - P[0][0]) * f, P[0][1] + (P[3][1] - P[0][1]) * f], b = [P[1][0] + (P[2][0] - P[1][0]) * f, P[1][1] + (P[2][1] - P[1][1]) * f]; x.beginPath(); x.moveTo(U(a[0]), U(a[1])); x.lineTo(U(b[0]), U(b[1])); x.stroke(); } }); }
+      else if (kind === '강' || kind === '흙탕' || kind === '감전1' || kind === '감전2') { fillAll('#7fb35c'); blob(240, ['#6ca04c', '#93c46c', '#5f9444'], 8, 26, 0.45); const w = kind === '강' ? '#4fa8d8' : '#7a5a38'; RIV.forEach(p => poly(p, w)); BRG.forEach(p => poly(p, w)); x.save(); x.beginPath(); RIV.concat(BRG).forEach(P => P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](U(p[0]), U(p[1])))); x.clip(); blob(90, kind === '강' ? ['#8fd4f0', '#3a90c4'] : ['#94714a', '#5e4428'], 10, 40, 0.35); x.restore();
+        BRG.forEach(P => { poly(P, '#9a6b3e'); x.strokeStyle = '#6a4522'; x.lineWidth = 5; for (let i = 0; i <= 6; i++) { const f = i / 6; const a = [P[0][0] + (P[3][0] - P[0][0]) * f, P[0][1] + (P[3][1] - P[0][1]) * f], b = [P[1][0] + (P[2][0] - P[1][0]) * f, P[1][1] + (P[2][1] - P[1][1]) * f]; x.beginPath(); x.moveTo(U(a[0]), U(a[1])); x.lineTo(U(b[0]), U(b[1])); x.stroke(); } });
+        if (kind[0] === '감') (kind === '감전1' ? ['nw', 's'] : ['s', 'ne']).forEach(k => { x.save(); x.beginPath(); LAND[k].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](U(p[0]), U(p[1]))); x.clip(); x.globalAlpha = 0.5; fillAll('#a070f0'); x.globalAlpha = 0.9; x.lineWidth = 4; for (let i = 0; i < 46; i++) { x.strokeStyle = i % 2 ? '#fff6b0' : '#e8d8ff'; let u = R() * 1000, v = R() * 1000; x.beginPath(); x.moveTo(u, v); for (let q = 0; q < 6; q++) { u += R() * 70 - 35; v += 14 + R() * 26; x.lineTo(u, v); } x.stroke(); } x.restore(); }); }
       else if (kind === '용암') { fillAll('#8d8a92'); blob(220, ['#7b7880', '#9d9aa3', '#85828b'], 10, 30, 0.4); RIV.concat(BRG).forEach(p => poly(p, '#ff7a22')); x.save(); x.beginPath(); RIV.concat(BRG).forEach(P => P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](U(p[0]), U(p[1])))); x.clip(); blob(120, ['#ffd050', '#e8481a', '#ffa030'], 8, 34, 0.55); x.restore(); }
       else { fillAll('#dcd8e2'); blob(150, ['#f0a8d0', '#a8e8d0', '#f0d8a0', '#b8c0f0'], 14, 50, 0.32); }
       // 테두리: 물감 자국 + 빛나는 선(닿으면 쓰러지는 자리)
@@ -101,7 +104,7 @@
       cyl(3.6, 2.6, V(0, Y, 0), V(0, Y + 5, 0), mt, g, 16); K.noSh(ball(2.6, eyeM(0xfff6c8), 0, Y + 0.4, 0, g, [1, 0.4, 1])); anims.push(t => { ds.material.opacity = 0.36 + 0.1 * Math.sin(t * 4 + ph); });
       return { top: (Y + 6) * k, ls: 3 }; }
 
-    /* ── 그림 바닥(크루저급 2): 이름 '그림 바닥' + 형태 낙서 · 사막 · 강 · 흙탕 · 용암. 크기는 r 과 상관없이 40m 네모 그대로 */
+    /* ── 그림 바닥(크루저급 2): 이름 '그림 바닥' + 형태 낙서 · 사막 · 강 · 흙탕 · 용암 · 감전1 · 감전2. 크기는 r 과 상관없이 40m 네모 그대로 */
     if (nm === '그림 바닥') { const m = new T.MeshStandardMaterial({ map: floorTex(T, fm || '낙서'), roughness: 0.95 }), o = K.noSh(add(new T.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), m, 0, 0.22, 0)); o.receiveShadow = true; return { top: 0.5, ls: 0.1 }; }
     /* ── 유사: 반지름 23m 모래 소용돌이 (형태 가운데 · 북 · 남 · 서 · 동 = 무대 밖으로 나간 쪽은 잘림) */
     if (nm === '유사') { const cx = fm === '동' ? 100 : fm === '서' ? -100 : 0, cy = fm === '남' ? 100 : fm === '북' ? -100 : 0, cl = v => Math.max(-99.5, Math.min(99.5, v)), g = grp(K, 0, 0, 0);
@@ -113,7 +116,7 @@
       return { top: 2, ls: 3 }; }
 
     /* ── 슈거 라이엇: 하늘빛 피부의 작은 화가 · 검은 후드 겉옷(분홍 안감) · 후드 위 노랑 · 보라 방울 · 긴 두 갈래 머리 · 양손 물감총
-     *    형태 파근 = 든 총 파랑(가까운 사람) · 내린 총 주황(먼 사람) / 난근 = 반대 · 낙서 = 두 총으로 그림 그리기 */
+     *    형태 두발 · 네발 = 색칠탄 발 수 · 파근 = 든 총 파랑(가까운 사람) · 내린 총 주황(먼 사람) / 난근 = 반대 · 낙서 = 두 총으로 그림 그리기 */
     if (nm === '슈거 라이엇') { k = r / 8 * 1.75;
       const sk = soft(0x6ccbd8), bk = soft(0x26242c, { roughness: 0.75 }), bg = soft(0x3a3742), pk = soft(0xe83fa8, { emissive: 0x701048, emissiveIntensity: 0.35 }), ye = soft(0xf0c838), pu = soft(0xa050d0), wh = soft(0xf4f4f8), gy = soft(0x9a98a4, { metalness: 0.4, roughness: 0.4 }), dk = soft(0x141218);
       const BLU = 0x30a0ff, ORG = 0xff8a28, up = grp(K, 0, 0, 0);
@@ -130,9 +133,11 @@
       const gun = (par, h, dir, c) => { const g = grp(K, h[0] * k, h[1] * k, h[2] * k, par), e = dir.map(q => q * 2.7), pm = c ? soft(c, { emissive: c, emissiveIntensity: 0.45 }) : pu; cyl(0.42, 0.36, V(0, 0, 0), V(...e), pm, g, 9); cyl(0.55, 0.55, V(...dir.map(q => q * 0.2)), V(...dir.map(q => q * 1.5)), gy, g, 9); ball(0.68, c ? pm : gy, dir[0] * 0.7, dir[1] * 0.7 + 0.75, dir[2] * 0.7 - 0.2, g); if (c) { const q = K.noSh(ball(0.85, gl(c, 0.8), e[0] * 1.2, e[1] * 1.2, e[2] * 1.2, g)); anims.push(t => q.scale.setScalar(0.85 + 0.25 * Math.sin(t * 7 + ph))); } };
       const arm = (sx, el, h, dir, c) => { const a = grp(K, sx * 1.9 * k, 9.0 * k, 0, up); cyl(0.85, 0.75, V(0, 0, 0), V(...el), bk, a, 11); ball(0.78, bk, ...el, a); cyl(0.78, 0.6, V(...el), V(...el.map((q, i) => q + (h[i] - q) * 0.5)), bk, a, 11); cyl(0.4, 0.36, V(...el.map((q, i) => q + (h[i] - q) * 0.45)), V(...h), sk, a, 9); ball(0.45, sk, ...h, a); gun(a, h, dir, c); return a; };
       if (fm === '낙서') { const a = arm(-1, [-1.2, 0.8, 0.9], [-1.6, 2.6, 1.8], [-0.25, 0.75, 0.6], ORG), b = arm(1, [1.2, 0.8, 0.9], [1.6, 2.6, 1.8], [0.25, 0.75, 0.6], BLU); anims.push(t => { a.rotation.y = 0.3 * Math.sin(t * 5); b.rotation.y = -0.3 * Math.sin(t * 5 + 1); }); }
+      else if (fm === '두발' || fm === '네발') { arm(-1, [-1.4, 0.2, 0.4], [-1.7, 2.3, 0.9], [-0.1, 1, 0.1], ORG); arm(1, [1.4, 0.2, 0.4], [1.7, 2.3, 0.9], [0.1, 1, 0.1], BLU); const n = fm === '두발' ? 2 : 4; // 하늘로 쏜 물감 = 두 발(넷씩) · 네 발(둘씩)
+        for (let i = 0; i < n; i++) { const c = i % 2 ? BLU : ORG, q = grp(K, (i - (n - 1) / 2) * 3.6 * k, 18.6 * k, 0, up); K.noSh(ball(1.25, eyeM(c), 0, 0, 0, q)); K.noSh(cone(0.75, V(0, -0.5, 0), V(0, -3.6, 0), gl(c, 0.6), q, 9)); anims.push(t => { q.position.y = (18.6 + 0.6 * Math.sin(t * 5 + i)) * k; }); } }
       else { const c = fm === '파근' ? [BLU, ORG] : fm === '난근' ? [ORG, BLU] : [0, 0]; arm(-1, [-1.4, 0.2, 0.4], [-1.7, 2.3, 0.9], [-0.1, 1, 0.1], c[0]); arm(1, [1.4, -0.9, 0.3], [1.7, -2.3, 1.4], [0.15, -0.35, 0.92], c[1]); }
       anims.push(t => { up.position.y = 0.12 * k * Math.sin(t * 2.6 + ph); hd.rotation.z = 0.07 * Math.sin(t * 1.9 + ph); });
-      K.beast(); return { top: 17 * k, ls: 4.4 }; }
+      K.beast(); return { top: (/발$/.test(fm || '') ? 21.5 : 17) * k, ls: 4.4 }; }
 
     /* ── 그래피티 봄 · 날개 봄: 물감이 흘러내리는 검은 폭탄 (날개 봄은 흰 날개 · 앞 = 날아가는 쪽) */
     if (nm === '그래피티 봄' || nm === '날개 봄') { k = r / 7; const wg = nm === '날개 봄', bk = soft(0x20222c, { roughness: 0.3, metalness: 0.3 }), oc = wg ? 0xc060ff : 0x40d0a0, ol = soft(oc, { emissive: oc, emissiveIntensity: 0.5 }), g = grp(K, 0, 0, 0);
