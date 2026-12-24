@@ -3350,5 +3350,31 @@
   "ph": "라이트헤비급 영웅 3 사진",
   "n": 7,
   "img": "assets/raids/arls3.webp"
+ },
+ {
+  "id": "arl4",
+  "kind": "raid",
+  "no": "278",
+  "code": "M4",
+  "name": "아르카디아 선수권: 라이트헤비급 4",
+  "tag": "위키드 선더",
+  "en": "AAC Light-heavyweight M4",
+  "exp": "dt",
+  "ph": "라이트헤비급 4 사진",
+  "n": 4,
+  "img": "assets/raids/arl4.webp"
+ },
+ {
+  "id": "arls4",
+  "kind": "raid",
+  "no": "279",
+  "code": "M4S",
+  "name": "아르카디아 선수권: 라이트헤비급(영웅) 4",
+  "tag": "위키드 선더",
+  "en": "AAC Light-heavyweight M4 (Savage)",
+  "exp": "dt",
+  "ph": "라이트헤비급 영웅 4 사진",
+  "n": 7,
+  "img": "assets/raids/arls4.webp"
  }
 ]
