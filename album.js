@@ -165,6 +165,7 @@ h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
 .a-dlg .er{margin-top:12px;padding:9px 12px;border-radius:7px;background:#f6dcd6;color:#a02c22;font-size:13px;font-weight:700}
 .a-ab{display:inline-flex;align-items:center;justify-content:center;height:36px;line-height:36px;padding:1px 16px 0;border-radius:18px;font-family:var(--sans);font-size:13.5px;font-weight:700;white-space:nowrap;background:#e2ddcf;color:var(--ink)}.a-file.a-file{cursor:pointer;margin-right:auto}.a-ab.pri{background:#b8483c;color:#fff}.a-ab:disabled{opacity:.4;cursor:default}
 .wb{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px dashed #cfc9b9}.wb small{margin-right:auto;font-size:12px;color:var(--sub)}
+.a-fsq{text-align:center;padding:28px 24px 22px}.a-fsq>b{display:block;font-family:var(--hand);font-weight:700;font-size:28px;line-height:1.3;white-space:nowrap;word-break:keep-all}.a-fsq .wb{justify-content:center;border-top:0;padding-top:4px}
 .hp{margin-top:10px;font-size:13px;line-height:1.6;color:var(--sub)}.stp{margin:14px 0 12px;padding-left:20px;font-size:14px;line-height:1.8}.pv{margin-top:10px;padding:11px 13px;border-radius:7px;background:#e3ebdf;font-size:13.5px}.pv span{display:block;margin-top:3px;color:#a02c22}
 .a-srw{display:grid;grid-template-columns:1.2fr .7fr .5fr 2fr;gap:8px;margin-top:10px}
 .a-pill{display:inline-flex;align-items:center;justify-content:center;height:21px;line-height:21px;padding:.5px 8px 0;border-radius:10.5px;font-size:11px;font-weight:800;white-space:nowrap;color:#fff;background:#6a5a34;flex:none}
@@ -676,6 +677,17 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
     const vis = () => { if (document.hidden) off(); }; el.addEventListener('pointermove', mv, { passive: true }); el.addEventListener('pointerleave', off); el.addEventListener('scroll', sc, { passive: true }); el.addEventListener('click', tap, true); document.addEventListener('visibilitychange', vis);
     return () => { cancelAnimationFrame(raf); clearTimeout(tm); clearTimeout(re); clearTimeout(note); if (lw) lw.close(); lw = null; el.removeEventListener('pointermove', mv); el.removeEventListener('pointerleave', off); el.removeEventListener('scroll', sc); el.removeEventListener('click', tap, true); document.removeEventListener('visibilitychange', vis); box.remove(); };
   }
+  /* 들어오면: 전체화면으로 볼지 한 번 물음 (거절하면 이 탭에서는 다시 안 물음 · 앨범을 나가면 전체화면도 풀림) */
+  const FSK = 'jamkeon.albfs', DE = document.documentElement, fsEl = () => document.fullscreenElement || document.webkitFullscreenElement; let fsOn = false;
+  const fsNo = v => { try { if (v === undefined) return sessionStorage.getItem(FSK) === '1'; sessionStorage.setItem(FSK, v ? '1' : '0'); } catch (e) {} return false; };
+  function askFs() {
+    const rq = DE.requestFullscreen || DE.webkitRequestFullscreen; if (!rq || fsEl() || fsNo() || dlg) return;
+    const touch = matchMedia('(pointer:coarse)').matches; fsNo(true); // 바깥을 누르거나 Esc 로 닫아도 거절로 침
+    const d = openDlg(`<div class="a-dlg sm a-fsq" role="dialog" aria-modal="true" aria-label="전체화면으로 감상하실래요?"><b>전체화면으로 감상하실래요?</b><p class="hp">${touch ? '화면을 위에서 아래로 쓸면' : 'Esc 키를 누르면'} 언제든 돌아와요.</p><div class="wb"><button type="button" class="a-ab" data-x>괜찮아요</button><button type="button" class="a-ab pri" data-fs>전체화면으로 보기</button></div></div>`);
+    const y = d.querySelector('[data-fs]'); y.focus({ preventScroll: true });
+    y.addEventListener('click', () => { fsNo(false); closeDlg(); try { const r = rq.call(DE); fsOn = true; if (r && r.catch) r.catch(() => { fsOn = false; }); } catch (e) { fsOn = false; } });
+  }
+  function fsOut() { if (fsOn && fsEl() === DE) { try { const r = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} } fsOn = false; }
   const onAuth = () => { if (S && !S.demo && (S.err || !S.D)) load(S.y, true); };
 
   function mount(el) {
@@ -685,10 +697,10 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
     el.innerHTML = `<div class="a-root"></div>${navH()}<canvas class="a-snow" aria-hidden="true"></canvas>`; root = el.firstChild;
     io = 'IntersectionObserver' in window ? new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fillPic(e.target); } }), { root: el, rootMargin: '500px' }) : null;
     el.addEventListener('click', onClick); el.addEventListener('keydown', onKey); el.addEventListener('scroll', onScroll, { passive: true }); addEventListener('jam:auth', onAuth);
-    stopSnow = snow(el.querySelector('.a-snow')); load(S.y, true); wake = together(el);
+    stopSnow = snow(el.querySelector('.a-snow')); load(S.y, true).then(() => { if (host === h0 && S && S.D) askFs(); }); wake = together(el);
     const h0 = el, go = () => { if (host === h0 && !stopSnd && window.JamCarol) stopSnd = window.JamCarol.mount(el); }; // 캐롤 (album-snd.js)
     if (window.JamCarol) go(); else { const q = document.createElement('script'); q.src = './album-snd.js?v=' + VER; q.onload = go; document.head.appendChild(q); }
   }
-  function unmount() { if (!host) return; closeDlg(); if (wake) wake(); wake = null; if (stopSnow) stopSnow(); stopSnow = null; if (stopSnd) stopSnd(); stopSnd = null; if (io) io.disconnect(); io = null; host.removeEventListener('click', onClick); host.removeEventListener('keydown', onKey); host.removeEventListener('scroll', onScroll); removeEventListener('jam:auth', onAuth); host.innerHTML = ''; host = root = null; S = null; }
+  function unmount() { if (!host) return; closeDlg(); fsOut(); if (wake) wake(); wake = null; if (stopSnow) stopSnow(); stopSnow = null; if (stopSnd) stopSnd(); stopSnd = null; if (io) io.disconnect(); io = null; host.removeEventListener('click', onClick); host.removeEventListener('keydown', onKey); host.removeEventListener('scroll', onScroll); removeEventListener('jam:auth', onAuth); host.innerHTML = ''; host = root = null; S = null; }
   window.JamAlbum = { mount, unmount, _read: readSheet };
 })();

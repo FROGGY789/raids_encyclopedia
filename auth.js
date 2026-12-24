@@ -441,7 +441,7 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-fci{flex:none;font-size:17px;line-height:1}
 .ja-fcin{flex:1 1 auto;min-width:0;max-width:280px;height:36px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:#fff;outline:0}
 .ja-fcin:focus{border-color:#a897ff;box-shadow:0 0 0 3px rgba(124,92,255,.15)}
-.ja-fcn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:1.5px 10px 0;border-radius:999px;background:#fff;border:1px solid #ddd5ff;color:#5b3fd9;font-size:12px;font-weight:800;line-height:22px;white-space:nowrap}
+.ja-no{color:#b8b2cc;font-weight:700}.ja-fcn,.ja-fca2{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;padding:1.5px 10px 0;border-radius:999px;background:#fff;border:1px solid #ddd5ff;color:#5b3fd9;font-size:12px;font-weight:800;line-height:22px;white-space:nowrap}
 .ja-fcd{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;padding:1.5px 12px 0;border-radius:999px;border:0;background:none;color:#a39cb8;font:inherit;font-size:12.5px;font-weight:700;line-height:30px;cursor:pointer;white-space:nowrap}
 .ja-fcd:hover{background:#fde7e7;color:#d93d42}
 .ja-fca{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:44px;padding:1.5px 14px 0;border-radius:14px;border:1.5px dashed #c9bfff;background:none;color:#5b3fd9;font:inherit;font-size:13.5px;font-weight:800;line-height:41px;cursor:pointer;white-space:nowrap}
@@ -836,15 +836,17 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
   }
   const cellVal = (k, desc, get) => { const ks = [k].concat(desc(k)).filter(x => get(x) != null); const vs = [...new Set(ks.map(get))]; return vs.length === 1 ? vs[0] : 'mix'; };
   /* 3. 권한 표 (역할 기본값) */
+  // 우리 부대만 보는 묶음(연말 앨범): 서버가 fc_only 로 알려 줌 → 그 줄은 「우연 부대원」 열만 · 다른 줄은 그 열을 비움
+  const fcRow = (R, p) => (R.fc_only || []).includes(p.g ? p.k : p.p);
   async function aMx() {
     const R = await loadRoles(true), T = treeOf(R.perms), W = canAdminWrite();
     let M = JSON.parse(JSON.stringify(R.matrix));
     const draw = () => {
       const dirty = R.roles.reduce((n, r) => n + Object.keys(M[r]).filter(k => M[r][k] !== R.matrix[r][k]).length, 0);
-      A.body.innerHTML = `<section class="ja-sec"><h3>권한 표 · 역할 기본값</h3><p class="ja-sub">모두 수호자 열을 받고, 공대원 · 공대장인 공대가 하나라도 있으면 그 열이 더해져요(가장 넓은 값). 큰 메뉴를 바꾸면 아래 탭이 같이 바뀌고, 탭 하나만 다르게 둘 수도 있어요. 사람마다 따로 바꾸는 건 「사람별」에서 해요. 공격대에 전투 담기는 주인만 할 수 있어요.</p>
+      A.body.innerHTML = `<section class="ja-sec"><h3>권한 표 · 역할 기본값</h3><p class="ja-sub">모두 수호자 열을 받고, 공대원 · 공대장인 공대가 하나라도 있으면 그 열이 더해져요(가장 넓은 값). 큰 메뉴를 바꾸면 아래 탭이 같이 바뀌고, 탭 하나만 다르게 둘 수도 있어요. 사람마다 따로 바꾸는 건 「사람별」에서 해요.${R.fc_role ? ' <b>연말 앨범은 우연 부대원만</b> 볼 수 있고, 부대원은 「부대」 탭에서 넣어요.' : ''} 공격대에 전투 담기는 주인만 할 수 있어요.</p>
         <div class="ja-legend"><span><i style="background:#ece9f5"></i>숨김 — 메뉴 자체가 안 보여요</span><span><i style="background:#dff4ea"></i>보기</span><span><i style="background:#e5ddff"></i>쓰기 — 글쓰기·담기·수정</span><span><i style="border:1px dashed #b8b2cc"></i>섞임 (아래 탭이 서로 달라요)</span></div>
         <div class="ja-scroll"><table class="ja-t ja-mx"><thead><tr><th>메뉴 · 탭</th>${R.roles.map(r => `<th class="c">${esc(R.role_ko[r])}</th>`).join('')}</tr></thead><tbody>
-        ${R.perms.map(p => { const dp = T.depth(p); return `<tr class="${p.g ? 'g' : ''}"><td class="n${dp}">${esc(p.t)}</td>${R.roles.map(r => `<td class="c">${tri(cellVal(p.k, T.desc, x => M[r][x]), `data-k="${p.k}" data-r="${r}"`, '', !W)}</td>`).join('')}</tr>`; }).join('')}
+        ${R.perms.map(p => { const dp = T.depth(p); return `<tr class="${p.g ? 'g' : ''}"><td class="n${dp}">${esc(p.t)}</td>${R.roles.map(r => `<td class="c">${R.fc_role && fcRow(R, p) !== (r === R.fc_role) ? '<span class="ja-no" title="이 칸은 쓰지 않아요">–</span>' : tri(cellVal(p.k, T.desc, x => M[r][x]), `data-k="${p.k}" data-r="${r}"`, '', !W)}</td>`).join('')}</tr>`; }).join('')}
         </tbody></table></div>
         <div class="ja-bar"><button type="button" class="ja-btn pri" data-save${dirty && W ? '' : ' disabled'}>저장</button><button type="button" class="ja-btn" data-def${W ? '' : ' disabled'}>처음 기본값으로</button><span class="st">${!W ? '보기 권한이라 바꿀 수 없어요' : dirty ? `저장 안 한 칸 ${dirty}개` : '저장된 그대로예요'}</span></div></section>`;
       A.body.querySelectorAll('.ja-tri button').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k, r = b.dataset.r; [k].concat(T.desc(k)).forEach(x => { if (x in M[r]) M[r][x] = b.dataset.v; }); const y = A.body.scrollTop; draw(); A.body.scrollTop = y; }));
@@ -872,6 +874,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     const u = r.user, T = treeOf(R.perms), base = r.base || {}, W = canAdminWrite() && !(u.owner && !meOwner()), self = u.id === st.me.user.id, G = R.groups || [];
     let ov = Object.assign({}, r.overrides);
     let RN = []; try { RN = ((window.JamLive && window.JamLive.members && window.JamLive.members()) || []).filter(n => typeof n === 'string' && n).slice(0, 80); } catch (e) { RN = []; } // 고르기 쉽게: 이 브라우저가 아는 공대원 이름
+    const out = p => !u.owner && r.fc === false && fcRow(R, p); // 우연 부대원이 아니면 앨범 줄은 늘 숨김
     const val = k => u.owner ? 'w' : (ov[k] || base[k]);
     const draw = (tmp) => {
       box.innerHTML = `<div class="ja-user"><span class="ja-av" aria-hidden="true">${esc(u.nick.slice(0, 1))}</span><div><b>${esc(u.nick)}</b> @ ${esc(u.server)} ${roleChip(u)}${u.status === 'suspended' ? ' <span class="ja-chip r">정지</span>' : ''}<div class="ja-sub" style="margin:3px 0 0">마지막 접속 ${u.last_login ? fmtD(u.last_login) : '아직 없어요'} · 가입 ${fmtD(u.created_at)}${u.memo ? ' · ' + esc(u.memo) : ''}</div></div></div>
@@ -882,6 +885,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
         <p class="ja-sub">주황 테두리 = 역할 기본값과 다르게 바꾼 칸 · 누르면 바로 저장돼요</p>`}
         <div class="ja-scroll"><table class="ja-t ja-mx"><thead><tr><th>탭</th><th class="c">이 사람</th><th class="c">역할 기본</th></tr></thead><tbody>
         ${R.perms.map(p => { const dp = T.depth(p), v = cellVal(p.k, T.desc, val), bv = cellVal(p.k, T.desc, x => base[x]); const diff = !u.owner && [p.k].concat(T.desc(p.k)).some(x => ov[x] && ov[x] !== base[x]);
+          if (out(p)) return `<tr class="${p.g ? 'g' : ''}"><td class="n${dp}">${esc(p.t)}</td><td class="c">${tri('h', `data-k="${p.k}"`, '', true)}</td><td class="c ja-sub ja-nw" style="margin:0">우연 부대원만</td></tr>`;
           return `<tr class="${p.g ? 'g' : ''}"><td class="n${dp}">${esc(p.t)}</td><td class="c">${tri(v, `data-k="${p.k}"`, diff ? 'ovr' : '', !W || u.owner)}</td><td class="c ja-sub" style="margin:0">${bv === 'mix' ? '섞임' : { h: '숨김', v: '보기', w: '쓰기' }[bv] || '-'}</td></tr>`; }).join('')}
         </tbody></table></div>
         ${u.owner ? '' : `<div class="ja-bar"><button type="button" class="ja-btn sm" data-reset${W && Object.keys(ov).length ? '' : ' disabled'}>역할 기본값으로 되돌리기</button><button type="button" class="ja-btn sm no" data-susp${W && !self ? '' : ' disabled'}>${u.status === 'suspended' ? '정지 풀기' : '계정 정지'}</button><button type="button" class="ja-btn sm" data-pw${W && !self ? '' : ' disabled'}>비밀번호 초기화</button><button type="button" class="ja-btn sm no ja-del" data-del${W && !self ? '' : ' disabled'}>계정 완전 삭제</button></div>`}
@@ -930,9 +934,10 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     const [X, U] = await Promise.all([api('GET', '/api/admin/fcs'), api('GET', '/api/admin/users')]);
     const F = JSON.parse(JSON.stringify(X.fcs || [])), users = (U.users || []).filter(u => u.status === 'active');
     const fcOf = id => { const f = F.find(x => x.members.includes(id)); return f ? f.id : ''; };
+    const home = () => F.find(f => f.name.replace(/[^0-9a-z가-힣]/gi, '') === '우연') || F.find(f => f.name.includes('우연')) || null; // 서버(homeFc)와 같은 규칙
     const draw = () => {
-      A.body.innerHTML = `<section class="ja-sec"><h3>장터 · 우리 부대</h3><p class="ja-sub">같은 부대로 묶인 사람끼리 장터에서 「누가 무엇을 팔고 있는지」 서로 보여요. 각자 설정에서 집사 이름만 적으면 매물은 자동으로 찾아요.</p>
-        <div class="ja-fcs">${F.map((f, i) => `<div class="ja-fcr"><span class="ja-fci" aria-hidden="true">🏠</span><input type="text" class="ja-fcin" data-fn="${i}" maxlength="24" autocomplete="off" spellcheck="false" aria-label="부대 이름" value="${esc(f.name)}"${W ? '' : ' disabled'}><span class="ja-fcn">${f.members.length}명</span>${W ? `<button type="button" class="ja-fcd" data-fd="${i}" aria-label="${esc(f.name)} 부대 지우기">지우기</button>` : ''}</div>`).join('') || '<div class="ja-empty">아직 부대가 없어요</div>'}
+      A.body.innerHTML = `<section class="ja-sec"><h3>우리 부대</h3><p class="ja-sub">같은 부대로 묶인 사람끼리 장터에서 「누가 무엇을 팔고 있는지」 서로 보여요. 각자 설정에서 집사 이름만 적으면 매물은 자동으로 찾아요.<br><b>연말 앨범</b>은 이름에 「우연」이 든 부대의 부대원만 볼 수 있어요.${home() ? '' : ' 지금은 그런 부대가 없어서 주인만 보여요.'}</p>
+        <div class="ja-fcs">${F.map((f, i) => `<div class="ja-fcr"><span class="ja-fci" aria-hidden="true">🏠</span><input type="text" class="ja-fcin" data-fn="${i}" maxlength="24" autocomplete="off" spellcheck="false" aria-label="부대 이름" value="${esc(f.name)}"${W ? '' : ' disabled'}>${home() === f ? '<span class="ja-fca2">🎄 연말 앨범</span>' : ''}<span class="ja-fcn">${f.members.length}명</span>${W ? `<button type="button" class="ja-fcd" data-fd="${i}" aria-label="${esc(f.name)} 부대 지우기">지우기</button>` : ''}</div>`).join('') || '<div class="ja-empty">아직 부대가 없어요</div>'}
         ${W ? '<button type="button" class="ja-fca" data-fa>+ 부대 만들기</button>' : ''}</div></section>
         <section class="ja-sec"><h3>부대원</h3><div class="ja-scroll"><table class="ja-t"><thead><tr><th>닉네임</th><th>서버</th><th>부대</th></tr></thead><tbody>
         ${users.map(u => `<tr><td><b class="ja-nw">${esc(u.nick)}</b></td><td class="ja-nw">${esc(u.server || '')}</td><td><select data-fu="${u.id}" aria-label="${esc(u.nick)} 부대" style="width:160px"${W && F.length ? '' : ' disabled'}><option value="">없음</option>${F.map(f => `<option value="${esc(f.id)}"${fcOf(u.id) === f.id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select></td></tr>`).join('')}
