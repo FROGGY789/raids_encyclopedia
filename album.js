@@ -655,6 +655,12 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
       if ('save' in t.dataset) { if (up) return err(d, '사진이 다 올라간 뒤에 저장해 주세요'); if (!P) return err(d, '사진을 골라 주세요'); put(t, { p: P, c: `@${n} ${d.querySelector('[name="c"]').value.trim()}`.trim(), t: PT[P] || '' }); } });
   }
 
+  /* QR 로 들어왔을 때: 그 자리로 바로 · 위쪽 사진과 글꼴이 늦게 떠서 밀리면 다시 맞춤 (보는 사람이 움직이면 그만) */
+  function jump(k) {
+    const h = host, EV = ['wheel', 'touchmove', 'keydown', 'pointerdown']; let live = true; const stop = e => { if (e && e.target.closest && e.target.closest('.a-dlg')) return; live = false; EV.forEach(n => h.removeEventListener(n, stop)); };
+    const at = () => { const el = live && host === h && root.querySelector('#jal-' + k); if (el) h.scrollTop += el.getBoundingClientRect().top - h.getBoundingClientRect().top + 6; };
+    EV.forEach(n => h.addEventListener(n, stop, { passive: true })); at(); [150, 500, 1100, 2000, 3500].forEach(t => setTimeout(at, t)); setTimeout(stop, 3600);
+  }
   /* ---------- 왼쪽 목차 ---------- */
   const navH = () => `<nav class="a-nav" aria-label="앨범 목차"><div class="pn"><button type="button" class="hd" aria-label="목차 열기">목<br>차</button><div class="ls">${SECS.map(s => `<button type="button" class="${s[2] ? 'sub' : ''}" data-sec="${s[0]}">${s[1]}</button>`).join('')}</div></div></nav>`;
   function goSec(k) { const el = root.querySelector('#jal-' + k) || root.querySelector('#jal-' + k.slice(0, 2)); if (!el) return; host.scrollTo({ top: k === 's0' ? 0 : host.scrollTop + el.getBoundingClientRect().top - host.getBoundingClientRect().top + 6, behavior: calm() ? 'auto' : 'smooth' }); }
@@ -776,7 +782,7 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
     el.innerHTML = `<div class="a-root"></div>${navH()}<canvas class="a-snow" aria-hidden="true"></canvas>`; root = el.firstChild;
     io = 'IntersectionObserver' in window ? new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fillPic(e.target); } }), { root: el, rootMargin: '500px' }) : null;
     el.addEventListener('click', onClick); el.addEventListener('pointerdown', zDrag); el.addEventListener('keydown', onKey); el.addEventListener('scroll', onScroll, { passive: true }); addEventListener('jam:auth', onAuth);
-    stopSnow = snow(el.querySelector('.a-snow')); load(S.y, true).then(() => { if (host === h0 && S && S.D) askFs(); }); wake = together(el);
+    stopSnow = snow(el.querySelector('.a-snow')); const want = window.JamAlbumGo; window.JamAlbumGo = null; load(S.y, true).then(() => { if (host !== h0 || !S || !S.D) return; if (want) jump(want); askFs(); }); wake = together(el);
     const h0 = el, go = () => { if (host === h0 && !stopSnd && window.JamCarol) stopSnd = window.JamCarol.mount(el); }; // 캐롤 (album-snd.js)
     if (window.JamCarol) go(); else { const q = document.createElement('script'); q.src = './album-snd.js?v=' + VER; q.onload = go; document.head.appendChild(q); }
   }
