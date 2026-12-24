@@ -3360,5 +3360,17 @@
   "ph": "라이트헤비급 영웅 2 사진",
   "n": 7,
   "img": "assets/raids/arls2.webp"
+ },
+ {
+  "id": "dtex4",
+  "kind": "ex",
+  "no": "267",
+  "code": "EX4",
+  "name": "극 젤레니아",
+  "en": "Recollection (Extreme)",
+  "exp": "dt",
+  "ph": "극 젤레니아 사진",
+  "n": 8,
+  "img": "assets/raids/dtex4.webp"
  }
 ]

@@ -516,3 +516,21 @@ Object.assign(window.JAM_RSHAPE, {
   };
   ['극 이터널 퀸 토벌전', 'dtex3'].forEach(z => { window.JAM_RSHAPE[z] = T; });
 })();
+/* 황금 극 젤레니아 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(각도 · 안쪽 반지름) + 공략 카드로 맞춤
+ *  클라임 크로스 · 왕국 선더라 · 홀리 해저드처럼 시전과 판정 번호가 다른 기술은 실제 판정 번호에만 모양 */
+(() => {
+  const NO = { k: 'none' }, at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), dn = (ri, ro) => ({ k: 'donut', ri, ro }), by = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const T = {
+    '스펙터 브레이크': by({ 'A8A0': cone(48, 45, { aim: 1 }) }), '쇼크': by({ 'A8A3': at(4), 'A8A4': at(4), 'A8A5': at(4), 'A8A6': at(4), 'A8A7': at(4), 'A8A8': at(4), 'A8AA': dn(1, 6), 'A8AB': dn(1, 6) }),
+    '폭발': by({ 'A8DA': at(3), 'A83C': at(3) }), // A8C1 = 빨간 칸 전체가 탑(칸 모양)
+    '클라임 크로스': by({ 'A8AF': cone(24, 45, { aim: 1 }) }), '스톡 브레이크': by({ 'A8D6': at(6), 'A8D7': at(6), 'A8D8': at(6), 'A8D9': at(6) }),
+    '돌격': by({ 'A8B3': line(33, 74), 'A8B4': line(33, 74) }), '성전 영역': self(2),
+    '왕국 선더라': by({ 'A8BE': cone(24, 45), 'A8BF': cone(24, 45), 'A838': cone(24, 45) }), '왕국 선더가': by({ 'A8E3': at(4), 'A8E4': at(4), 'A8E6': at(4) }),
+    '뇌명검': by({ 'A9B8': cone(24, 60), 'A9B9': cone(24, 60), 'A8D0': cone(24, 60) }), '왕국 선더쟈': by({ 'A9BA': self(8), 'A9BB': dn(8, 24) }),
+    '왕국 배니시라': by({ 'A8D2': at(4) }), '왕국 배니시가': by({ 'A8E9': at(4) }), '파워 브레이크': by({ 'A8B0': line(64, 24), 'A8B1': line(64, 24) }),
+    '클라임 해저드': by({ 'A8CA': line(8, 40) }), '홀리 해저드': by({ 'A8E2': cone(24, 120) }),
+    '왕국 홀리': NO, '대폭발': NO, '성스러운 수호벽': NO, '죽음의 장미': NO, '마법진 전개': NO, '마법진 전개: 2식': NO, '마법진 전개: 3식': NO, '마법진 전개: 4식': NO, '마법진 전개: 5식': NO, '마법진 전개: 6식': NO, '마법진 전개: 0식': NO,
+    '환영 생성': NO, '활성 문양': NO, '매직 브레이크': NO, '장미 가시': NO, '종막의 장미': NO, '마법 구체 생성': NO, '장밋빛 숙청': NO,
+  };
+  ['극 젤레니아 토벌전', 'dtex4'].forEach(z => { window.JAM_RSHAPE[z] = T; });
+})();
