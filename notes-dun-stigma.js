@@ -391,7 +391,7 @@
 
           { h: '전자기 방사 = 보스 모양을 보기 · 이중 나선 모양 = 큰 원 → 구석으로 · 도넛 모양 = 도넛 → 보스 곁으로 · 원자 파동 = 전체', cast: '전자기 방사',
             cap: '보스가 이중 나선 모양으로 바뀜 = 보스 둘레 큰 원(반지름 16m) → 방 구석으로 · 도넛 모양으로 바뀜 = 보스 곁(10m)만 비고 바깥 전부 → 보스 곁으로 · 둘 다 시전 10초라 여유로움 · 원자 파동 = 파티 전체 피해 + 고통',
-            d: [SQ, B(NM(S4, 3), C0, CORE, { r: 12, gq: 0, out: 'swap' }), CO(HELIX, { gq: 3, sq: 1, out: 'swap' }), ...EDGE(), ...WB((s, k, g) => ZC(C0, 80, s, k, g, { c: RED }), 1, 2), B(NM(S4, 1), C0, RING, { r: 12, sq: 3, gq: 5, out: 'swap' }), ...WB((s, k, g) => DN(C0, 50, 150, s, k, g, { c: RED }), 3, 4), B(NM(S4, 2), C0, CORE, { r: 12, sq: 5 })],
+            d: [SQ, B(NM(S4, 3), C0, CORE, { r: 12, gq: 1, out: 'swap' }), CO(HELIX, { gq: 3, sq: 1, out: 'swap' }), ...EDGE(), ...WB((s, k, g) => ZC(C0, 80, s, k, g, { c: RED }), 1, 2), B(NM(S4, 1), C0, RING, { r: 12, sq: 3, gq: 5, out: 'swap' }), ...WB((s, k, g) => DN(C0, 50, 150, s, k, g, { c: RED }), 3, 4), B(NM(S4, 2), C0, CORE, { r: 12, sq: 5 })],
             start: HOME3,
             steps: [
               '[전자기 방사] 보스가 이중 나선 모양 · 둘레 큰 원 예고: 모두 보스에게서 먼 구석으로 갑니다.',
