@@ -8,7 +8,7 @@
   const D = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 0.001;
   function stick(K, geo, m, a, b, par) { const T = K.T, A = new T.Vector3(...a), B = new T.Vector3(...b), me = new T.Mesh(geo, m); me.position.copy(A).add(B).multiplyScalar(0.5); me.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); me.castShadow = true; (par || K.g).add(me); return me; }
   const grp = (K, x, y, z, par) => { const q = new K.T.Group(); q.position.set(x || 0, y || 0, z || 0); (par || K.g).add(q); return q; };
-  const NAMES = /^(오메가:최종|오메가\(1단계\)|오메가\(3단계\)|오메가 M:(검|방패|금빛)|오메가 F:(지팡이|칼날|금빛)|후면 유닛|로켓 주먹:(노랑|파랑)|(왼팔|오른팔) 유닛:(주황|파랑)|알파 오메가|세계의 메테오|세계의 혜성)$/;
+  const NAMES = /^(오메가:최종|오메가\(1단계\)|오메가\(3단계\)|오메가 M:(검|방패|금빛)|오메가 F:(지팡이|칼날|금빛)|후면 유닛|로켓 주먹:(노랑|파랑)|(왼팔|오른팔) 유닛:(주황|파랑|기본)|알파 오메가|세계의 메테오|세계의 혜성)$/;
 
   window.JamMD.raid(function ewTop(K, n) {
     if (!NAMES.test(n)) return 0;
@@ -69,9 +69,9 @@
     if (/^로켓 주먹:/.test(n)) { k = Math.max(r, 5) / 6 * 1.25; const c = /노랑/.test(n) ? 0xf4c020 : 0x2a78f0, m = S(c, { metalness: 0.3, roughness: 0.35, emissive: c, emissiveIntensity: 0.4 }), d = iron(0x2e3036), y0 = 36 * 1, b = grp(K, 0, y0, 0); b.rotation.x = Math.PI / 2; box(3.4, 3.2, 3.4, m, 0, 0, 0, b); for (let i = 0; i < 4; i++) box(0.68, 0.9, 1.3, d, (i - 1.5) * 0.84, 0.9, 1.9, b); box(0.9, 0.9, 2, m, -2, -0.4, 0.8, b); cyl(1.3, 1.1, V(0, 0, -1.6), V(0, 0, -4), d, b);
       const f = K.noSh(stick(K, new T.ConeGeometry(1 * k, 3 * k, 10, 1, true), glowM(0xffa040, 0.7), V(0, 0, -4), V(0, 0, -7), b)); anims.push(t => { f.scale.y = 0.7 + 0.4 * Math.abs(Math.sin(t * 13)); b.position.y = y0 + Math.sin(t * 2 + ph) * 1.2; }); return { top: y0 + 9 * k, ls: 4 }; }
 
-    /* ── 팔 유닛(주황 = 시계 방향 · 파랑 = 반시계 방향): 떠 있는 큰 팔 + 바닥 회전 화살표 */
-    if (/팔 유닛:/.test(n)) { k = Math.max(r, 7) / 7; const cw = /주황/.test(n), c = cw ? 0xff8a2a : 0x3aa8ff, m = iron(0xd4d8e0), d = iron(0x2c3040), gl = glowM(c, 0.95), b = grp(K, 0, 9 * k, 0); ball(2.4, m, 0, 3, -1, b, [1.2, 1, 1]); cone(0.9, V(0, 4.6, -1), V(0, 9, -3), iron(0xc8a048), b); cyl(1.5, 1.2, V(0, 2, -0.6), V(0, -2.4, 1.4), d, b); cyl(1.9, 1.5, V(0, -2.2, 1.4), V(0, -4, 6), m, b); ball(1.6, d, 0, -4.2, 6.6, b); [-1, 0, 1].forEach(x => cone(0.4, V(x, -4.4, 7.4), V(x * 1.4, -5.6, 9.4), m, b)); K.noSh(ball(0.8, gl, 0, -4.2, 8, b));
-      const q = grp(K, 0, 0.9, 0); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, o = K.noSh(add(new T.ConeGeometry(1.5 * k, 3.4 * k, 3), gl, Math.sin(a) * 6.4 * k, 0, Math.cos(a) * 6.4 * k, q)); o.rotation.set(Math.PI / 2, 0, (cw ? -a - Math.PI / 2 : -a + Math.PI / 2) + (cw ? 0 : 0)); o.scale.z = 0.3; }
+    /* ── 팔 유닛(주황 = 시계 방향 · 파랑 = 반시계 방향 · 기본 = 화살표 없음): 떠 있는 큰 팔 + 바닥 회전 화살표 */
+    if (/팔 유닛:/.test(n)) { k = Math.max(r, 7) / 7; const cw = /주황/.test(n), pl = /기본/.test(n), c = pl ? 0xff5a4a : cw ? 0xff8a2a : 0x3aa8ff, m = iron(0xd4d8e0), d = iron(0x2c3040), gl = glowM(c, 0.95), b = grp(K, 0, 9 * k, 0); ball(2.4, m, 0, 3, -1, b, [1.2, 1, 1]); cone(0.9, V(0, 4.6, -1), V(0, 9, -3), iron(0xc8a048), b); cyl(1.5, 1.2, V(0, 2, -0.6), V(0, -2.4, 1.4), d, b); cyl(1.9, 1.5, V(0, -2.2, 1.4), V(0, -4, 6), m, b); ball(1.6, d, 0, -4.2, 6.6, b); [-1, 0, 1].forEach(x => cone(0.4, V(x, -4.4, 7.4), V(x * 1.4, -5.6, 9.4), m, b)); K.noSh(ball(0.8, gl, 0, -4.2, 8, b));
+      const q = grp(K, 0, 0.9, 0); for (let i = 0; i < 6 && !pl; i++) { const a = i * Math.PI / 3, o = K.noSh(add(new T.ConeGeometry(1.5 * k, 3.4 * k, 3), gl, Math.sin(a) * 6.4 * k, 0, Math.cos(a) * 6.4 * k, q)); o.rotation.set(Math.PI / 2, 0, (cw ? -a - Math.PI / 2 : -a + Math.PI / 2) + (cw ? 0 : 0)); o.scale.z = 0.3; }
       anims.push(t => { q.rotation.y = (cw ? -1 : 1) * t * 1.1; b.position.y = (9 + Math.sin(t * 2 + ph) * 0.5) * k; }); return { top: 19 * k, ls: 5 }; }
 
     /* ── 알파 오메가: 흰 갑옷 · 노란 깃 날개와 꼬리 · 새 볏 투구 · 큰 창 */
