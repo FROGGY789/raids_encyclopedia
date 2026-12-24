@@ -3274,6 +3274,42 @@
   "img": "assets/raids/dun-aloalo.webp"
  },
  {
+  "id": "dtex1",
+  "kind": "ex",
+  "no": "264",
+  "code": "EX1",
+  "name": "극 발리가르만다",
+  "en": "Worqor Lar Dor (Extreme)",
+  "exp": "dt",
+  "ph": "극 발리가르만다 사진",
+  "n": 6,
+  "img": "assets/raids/dtex1.webp"
+ },
+ {
+  "id": "dtex2",
+  "kind": "ex",
+  "no": "265",
+  "code": "EX2",
+  "name": "극 조라쟈",
+  "en": "Everkeep (Extreme)",
+  "exp": "dt",
+  "ph": "극 조라쟈 사진",
+  "n": 7,
+  "img": "assets/raids/dtex2.webp"
+ },
+ {
+  "id": "dtex3",
+  "kind": "ex",
+  "no": "266",
+  "code": "EX3",
+  "name": "극 이터널 퀸",
+  "en": "The Minstrel's Ballad: Sphene's Burden",
+  "exp": "dt",
+  "ph": "극 이터널 퀸 사진",
+  "n": 7,
+  "img": "assets/raids/dtex3.webp"
+ },
+ {
   "id": "arl1",
   "kind": "raid",
   "no": "272",
