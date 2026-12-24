@@ -191,11 +191,13 @@
 .jmb .mkg{font-size:12px;font-weight:750;color:var(--sub);padding:10px 4px 2px;white-space:nowrap}
 .jmb .mkr{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px;padding:5px 0;border-top:1px dashed var(--line)}
 .jmb .mkg+.mkr{border-top:0}
-.jmb .lgm{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;cursor:pointer;min-width:0}
+.jmb .lgm{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;cursor:pointer;min-width:0}
 .jmb .lgm.on{background:var(--sel)}
-.jmb .lgm .nm{font-size:13.5px}
-.jmb .lgm small{font-size:11.5px;color:var(--sub);white-space:nowrap}
-.jmb .lgm .ns{grid-row:2;grid-column:2/-1;font-size:12px;color:#4b4760;font-variant-numeric:tabular-nums;line-height:18px;word-break:keep-all}
+.jmb .rpt{grid-row:1;grid-column:2;width:56px;height:42px;border-radius:8px;overflow:hidden;background:var(--row)}.jmb .rpt img{display:block;width:100%;height:100%;object-fit:cover}
+.jmb .rpb{margin:2px 0 2px 6px;justify-self:start;max-width:100%;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--row);line-height:0;animation:jmbAg .22s ease}.jmb .rpb.fnd{display:inline-block;margin:8px 0 4px}.jmb .rpb img{display:block;max-width:100%;max-height:300px;width:auto;height:auto}@media(prefers-reduced-motion:reduce){.jmb .rpb{animation:none}}
+.jmb .lgm .nm{font-size:13.5px;grid-row:1;grid-column:3}
+.jmb .lgm small{grid-row:1;grid-column:4;font-size:11.5px;color:var(--sub);white-space:nowrap}
+.jmb .lgm .ns{grid-row:2;grid-column:3/-1;font-size:12px;color:#4b4760;font-variant-numeric:tabular-nums;line-height:18px;word-break:keep-all}
 .jmb .lgh{font-size:12px;color:var(--sub);padding:8px 4px 2px;line-height:18px}
 .jmb .sec{margin:22px 0 10px;font:700 21px/1.3 'Gowun Batang',serif;white-space:nowrap}
 .jmb .cds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -206,7 +208,7 @@
 .jmb .cd ol,.jmb .cd ul{margin:4px 0 8px;padding-left:20px;font-size:13px;line-height:21px;color:#3c3757}
 .jmb .cd .chips{gap:5px;margin-top:6px}
 .jmb .cd .nt{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff8e8;border:1px solid #f3dfb0;font-size:12.5px;line-height:19px;color:#6b4d00}
-.jmb .agd{margin:2px 0 6px;padding:10px 12px;border-radius:12px;background:var(--row);border:1px solid var(--line);animation:jmbAg .22s ease}.jmb .agd ul{margin:0 0 6px;padding-left:18px;font-size:13px;line-height:20px;color:#3c3757}.jmb .agh{grid-row:1;grid-column:4;font-size:11.5px;font-weight:700;color:var(--pri);white-space:nowrap}@keyframes jmbAg{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.jmb .agd{animation:none}}
+.jmb .agd{margin:2px 0 6px;padding:10px 12px;border-radius:12px;background:var(--row);border:1px solid var(--line);animation:jmbAg .22s ease}.jmb .agd ul{margin:0 0 6px;padding-left:18px;font-size:13px;line-height:20px;color:#3c3757}.jmb .agh{grid-row:1;grid-column:5;font-size:11.5px;font-weight:700;color:var(--pri);white-space:nowrap}@keyframes jmbAg{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.jmb .agd{animation:none}}
 .jmb .sk{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .jmb .sk div{font-size:13px;line-height:20px;padding:7px 10px;border-radius:10px;background:#f7f5fc}
 .jmb .sk b{font-weight:800;margin-right:6px;white-space:nowrap}
@@ -398,6 +400,8 @@
     }), () => {});
   }
   const fateP = id => FF[id] ? Promise.resolve(FF[id]) : getJ('fate/' + id + '.json').then(j => (FF[id] = j.f || []));
+  // A·B급 생김새 사진 (tools/mob-rank-photos.py · 못 받으면 칸째 사라짐)
+  const rkPic = (id, big) => `<${big ? 'div' : 'span'} class="${big ? 'rpb' : 'rpt'}"><img src="./assets/mob/h/${id}${big ? '' : 't'}.webp?v=1" alt="${big ? esc(nameOf(id)) + ' 생김새' : ''}" ${big ? '' : 'width="56" height="42" loading="lazy" '}decoding="async" onerror="this.parentNode.remove()"></${big ? 'div' : 'span'}>`;
   const nameOf = id => { const i = IDX && IDX.at[id]; return i != null ? IDX.ko[i] : `#${id}`; };
   const exName = e => (ZS && ZS.EX[e]) || '';
   const rankOf = (z, id) => z.r ? (['S', 'A', 'B'].find(R => (z.r[R] || []).includes(id)) || '') : '';
@@ -608,7 +612,7 @@
       const mapEl = el.querySelector('.map');
       mapEl.outerHTML = mapHTML(z, { pins, marks: mk, f, note, lb: `${z.ko}${pins[0] ? ` · X ${fmtC(pins[0].x)} Y ${fmtC(pins[0].y)}` : ''}` }, 'f');
       const info = el.querySelector('.info');
-      info.insertAdjacentHTML('beforeend', `${co ? `<div class="co">${co}${pins.length > 6 ? `<span style="color:var(--sub)">외 ${pins.length - 6}곳</span>` : ''}</div>` : ''}${pins.some(p => p.m[5]) ? '<div class="sub">돌발 임무 때만 나오는 자리가 섞여 있어요.</div>' : ''}${huntZ(ZM[zid] || {}) && tabOk('ab') ? `<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-tozone="${zid}" data-mobid="${id}">🗺️ ${esc(z.ko)} A·B급 지도</button></div>` : ''}${dropBox(id)}`);
+      info.insertAdjacentHTML('beforeend', `${R === 'A' || R === 'B' ? rkPic(id, 1).replace('"rpb"', '"rpb fnd"') : ''}${co ? `<div class="co">${co}${pins.length > 6 ? `<span style="color:var(--sub)">외 ${pins.length - 6}곳</span>` : ''}</div>` : ''}${pins.some(p => p.m[5]) ? '<div class="sub">돌발 임무 때만 나오는 자리가 섞여 있어요.</div>' : ''}${huntZ(ZM[zid] || {}) && tabOk('ab') ? `<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-tozone="${zid}" data-mobid="${id}">🗺️ ${esc(z.ko)} A·B급 지도</button></div>` : ''}${dropBox(id)}`);
       wireMaps(el); fillDrops(el);
     }, e => { const m = el.querySelector('.map'); if (m) m.outerHTML = `<div class="emp"><b>지역 정보를 못 불러왔어요</b>${esc(e.message)}</div>`; const inf = el.querySelector('.info'); if (inf) { inf.insertAdjacentHTML('beforeend', dropBox(id)); fillDrops(el); } });
   }
@@ -679,7 +683,7 @@
       out.push(`<div class="mkg">${RN[k]}</div>`);
       L.forEach(id => {
         const ns = ptsOfMob(z, id);
-        out.push(`<div class="mkr" data-row="${id}"><button type="button" class="lgm${st.focus === id ? ' on' : ''}" data-focus="${id}" data-r="${k}" aria-pressed="${st.focus === id}"><span class="rk ${k}">${k}</span><span class="nm">${esc(nameOf(id))}</span><small>${k === 'B' && ssMin(id) ? 'SS 소환용' : ns.length ? `점 ${ns.length}곳` : ''}</small>${st.focus === id && ns.length ? `<span class="ns">출현 지점 ${ns.join(' · ')}</span>` : ''}${k === 'A' && z.a && z.a[id] ? `<span class="agh" aria-hidden="true">${st.focus === id ? '공략 접기 ▴' : '공략 ▾'}</span>` : ''}</button>${k === 'A' && st.focus === id ? aGuide(z, id) : ''}${st.focus === id ? dropBox(id) : ''}</div>`);
+        out.push(`<div class="mkr" data-row="${id}"><button type="button" class="lgm${st.focus === id ? ' on' : ''}" data-focus="${id}" data-r="${k}" aria-pressed="${st.focus === id}"><span class="rk ${k}">${k}</span>${rkPic(id)}<span class="nm">${esc(nameOf(id))}</span><small>${k === 'B' && ssMin(id) ? 'SS 소환용' : ns.length ? `점 ${ns.length}곳` : ''}</small>${st.focus === id && ns.length ? `<span class="ns">출현 지점 ${ns.join(' · ')}</span>` : ''}${k === 'A' && z.a && z.a[id] ? `<span class="agh" aria-hidden="true">${st.focus === id ? '공략 접기 ▴' : '공략 ▾'}</span>` : ''}</button>${st.focus === id ? rkPic(id, 1) : ''}${k === 'A' && st.focus === id ? aGuide(z, id) : ''}${st.focus === id ? dropBox(id) : ''}</div>`);
       });
     });
     el.innerHTML = `<div class="mkh"><b>${esc(ZM[z.id] ? ZM[z.id].ko : '')} A·B급</b></div>
