@@ -2812,6 +2812,42 @@
   "img": "assets/raids/pdns4.webp"
  },
  {
+  "id": "ewmy1",
+  "kind": "ally",
+  "no": "243",
+  "code": "MY1",
+  "name": "찬란한 신역 아글라이아",
+  "en": "Aglaia",
+  "exp": "ew",
+  "ph": "찬란한 신역 아글라이아 사진",
+  "n": 6,
+  "img": "assets/raids/ewmy1.webp"
+ },
+ {
+  "id": "ewmy2",
+  "kind": "ally",
+  "no": "244",
+  "code": "MY2",
+  "name": "환희의 신역 에우프로시네",
+  "en": "Euphrosyne",
+  "exp": "ew",
+  "ph": "환희의 신역 에우프로시네 사진",
+  "n": 6,
+  "img": "assets/raids/ewmy2.webp"
+ },
+ {
+  "id": "ewmy3",
+  "kind": "ally",
+  "no": "245",
+  "code": "MY3",
+  "name": "번영의 신역 탈레이아",
+  "en": "Thaleia",
+  "exp": "ew",
+  "ph": "번영의 신역 탈레이아 사진",
+  "n": 6,
+  "img": "assets/raids/ewmy3.webp"
+ },
+ {
   "id": "dun-zot",
   "kind": "dun",
   "no": "248",
