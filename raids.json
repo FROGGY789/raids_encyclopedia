@@ -2834,5 +2834,57 @@
   "ph": "달의 지하계곡 사진",
   "n": 3,
   "img": "assets/raids/dun-lunar.webp"
+ },
+ {
+  "id": "pdn7",
+  "kind": "raid",
+  "no": "231",
+  "code": "P7",
+  "name": "마의 전당 판데모니움: 연옥편 3",
+  "tag": "아그디스티스",
+  "en": "Abyssos: The Seventh Circle",
+  "exp": "ew",
+  "ph": "연옥편 3 사진",
+  "n": 3,
+  "img": "assets/raids/pdn7.webp"
+ },
+ {
+  "id": "pdns7",
+  "kind": "raid",
+  "no": "232",
+  "code": "P7S",
+  "name": "마의 전당 판데모니움: 연옥편(영웅) 3",
+  "tag": "아그디스티스",
+  "en": "Abyssos: The Seventh Circle (Savage)",
+  "exp": "ew",
+  "ph": "연옥편 영웅 3 사진",
+  "n": 5,
+  "img": "assets/raids/pdns7.webp"
+ },
+ {
+  "id": "pdn8",
+  "kind": "raid",
+  "no": "233",
+  "code": "P8",
+  "name": "마의 전당 판데모니움: 연옥편 4",
+  "tag": "헤파이스토스",
+  "en": "Abyssos: The Eighth Circle",
+  "exp": "ew",
+  "ph": "연옥편 4 사진",
+  "n": 3,
+  "img": "assets/raids/pdn8.webp"
+ },
+ {
+  "id": "pdns8",
+  "kind": "raid",
+  "no": "234",
+  "code": "P8S",
+  "name": "마의 전당 판데모니움: 연옥편(영웅) 4",
+  "tag": "헤파이스토스",
+  "en": "Abyssos: The Eighth Circle (Savage)",
+  "exp": "ew",
+  "ph": "연옥편 영웅 4 사진",
+  "n": 8,
+  "img": "assets/raids/pdns8.webp"
  }
 ]
