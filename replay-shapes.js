@@ -731,3 +731,29 @@ Object.assign(window.JAM_RSHAPE, {
   ['아르카디아 선수권: 크루저급 2', 'arc2'].forEach(z => { window.JAM_RSHAPE[z] = N; });
   ['아르카디아 선수권: 크루저급(영웅) 2', 'arcs2'].forEach(z => { window.JAM_RSHAPE[z] = S; });
 })();
+/* 황금 아르카디아 선수권 헤비급 1 (일반 · 영웅) — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(부채꼴 각도 · 안쪽 반지름) + 공략 카드로 맞춤
+ *  「뱀프 파탈」이 준비 시전만 하는 번호는 장판 없음 → 실제 판정 번호에만 모양. 확산 · 집중 음파의 각도는 번호에 없어 한국 시트 그림에서 잰 값 */
+(() => {
+  const NO = { k: 'none' }, at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), dn = (ri, ro) => ({ k: 'donut', ri, ro }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), by = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const all = (ids, v) => Object.fromEntries(ids.split(' ').map(i => [i, v]));
+  const N = {
+    '반달차기': by(Object.assign(all('B352 B353 B356 B357', cone(60, 180)), all('B354 B355 B358 B359', cone(64, 180)))),
+    '요염한 짓밟기': by({ 'B34B': self(10) }), '공진파': by({ 'B34D': self(8) }), '과격성': by({ 'B35B': at(6), 'B35C': at(15) }),
+    '전진': by({ 'B335': line(20, 10) }), '톱날 돌출': by({ 'B336': line(5, 32), 'B337': line(5, 22), 'B338': line(5, 12) }), '쓰라린 저음': by({ 'B363': at(5) }), '따가운 고음': by({ 'B365': at(5) }),
+    '분쇄 파동': by({ 'B346': at(5) }), '에테르 해방': by({ 'B348': at(6), 'B349': { k: 'cross', w: 6, l: 40 } }), '잔혹한 비': by({ 'B360': at(6) }),
+    '유린': by({ 'B339': line(5, 10), 'B33A': line(5, 5) }), '낙하': by({ 'B33B': self(3) }),
+    '뇌쇄적인 목소리': NO, '가학적인 웃음': NO, '생명력 갈취': NO, '파멸적 최후': NO, '채워지지 않는 갈증': NO, '대충격': NO, '가시 발사': NO,
+  };
+  const S = {
+    '반달차기': by(Object.assign(all('B377 B378 B37B B37C', cone(60, 180)), all('B379 B37A B37D B37E', cone(64, 180)))),
+    '요염한 짓밟기': by({ 'B374': self(10) }), '공진파': by({ 'B375': self(8), 'B376': at(8) }), '과격성': by({ 'B37F': at(6), 'B380': at(15) }),
+    '전진': by({ 'B367': line(20, 10) }), '톱날 돌출': by({ 'B368': line(5, 32), 'B369': line(5, 22), 'B36A': line(5, 12) }),
+    '분쇄 파동': by({ 'B373': at(5) }), '에테르 해방': by({ 'B391': cone(40, 45), 'B392': at(6), 'B393': { k: 'cross', w: 10, l: 40 } }), '잔혹한 비': by({ 'B383': at(6) }),
+    '유린': by({ 'B36B': line(5, 10), 'B36C': line(5, 5) }), '낙하': by({ 'B38B': self(3) }), '감전': by({ 'B709': self(3) }), '피의 결박': by({ 'B396': self(4), 'B3A1': self(6) }),
+    '확산 음파': by({ 'B883': cone(40, 100, { aim: 1 }), 'B39E': cone(40, 45, { aim: 1 }) }), '집중 음파': by({ 'B39F': cone(40, 100, { aim: 1 }) }),
+    '붉은 생채기': by({ 'B3A5': cone(40, 30), 'B3A7': cone(40, 30) }), '파괴 선율': by({ 'B3A8': self(7), 'B3AA': self(7) }), '파괴 박자': by({ 'B3A9': dn(4, 15), 'B3AB': dn(4, 15) }),
+    '뇌쇄적인 목소리': NO, '가학적인 웃음': NO, '생명력 갈취': NO, '파멸적 최후': NO, '채워지지 않는 갈증': NO, '가시 발사': NO, '헬 인 어 셀': NO, '핏빛 채찍질': NO, '마지막 채찍질': NO, '대폭발': NO, '박쥐 데스매치': NO, '폭발': NO,
+  };
+  ['아르카디아 선수권: 헤비급 1', 'arh1'].forEach(z => { window.JAM_RSHAPE[z] = N; });
+  ['아르카디아 선수권: 헤비급(영웅) 1', 'arhs1'].forEach(z => { window.JAM_RSHAPE[z] = S; });
+})();
