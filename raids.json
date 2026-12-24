@@ -3730,6 +3730,18 @@
   "img": "assets/raids/fru.webp"
  },
  {
+  "id": "ysn",
+  "kind": "ult",
+  "no": "301",
+  "code": "DMU",
+  "name": "절 요성난무",
+  "en": "Dancing Mad (Ultimate)",
+  "exp": "dt",
+  "ph": "절 요성난무 사진",
+  "n": 5,
+  "img": "assets/raids/ysn.webp"
+ },
+ {
   "id": "dun-ihuykatumu",
   "kind": "dun",
   "no": "302",
