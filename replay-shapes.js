@@ -553,3 +553,21 @@ Object.assign(window.JAM_RSHAPE, {
   };
   ['극 수호룡 알슈베르도 수렵전', 'dtex5'].forEach(z => { window.JAM_RSHAPE[z] = T; });
 })();
+/* 황금 극 영원한 어둠 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(고리 안쪽 반지름 · 부채꼴 각도) + 공략 카드로 맞춤
+ *  준비 시전(검은 죽음의 팔 AE09 · AE0A, 푸른 이중 · 사중 파동 등)은 모양 없음, 실제 판정 번호에만 모양 */
+(() => {
+  const NO = { k: 'none' }, at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), dn = (ri, ro) => ({ k: 'donut', ri, ro }), by = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const all = (ids, v) => Object.fromEntries(ids.split(' ').map(i => [i, v]));
+  const T = {
+    '죽음에 대한 공포': by(all('AE07 AE21', self(3))), '짓누르기': by(all('AE08 AE17 AE23 AE28 AE2B AE2E', line(6, 24))),
+    '검은 죽음의 팔': by({ 'AE43': line(12, 30), 'AE44': line(12, 100) }), '어두운 기류': by({ 'AE0B': line(24, 100) }), '메멘토 모리': by(all('AE15 AE16', line(12, 100))),
+    '충격파': by({ 'AE0F': cone(100, 30, { aim: 1 }), 'AE10': cone(100, 20, { aim: 1 }) }), '푸른 충격': by({ 'AE31': cone(100, 100, { aim: 1 }) }),
+    '푸른 파동': by({ 'AE40': line(12, 100), 'B081': line(12, 100), 'B07F': self(20), 'B080': dn(16, 60) }),
+    '그랜드크로스': by({ 'AE1B': at(3), 'AE1C': at(3), 'AE19': line(4, 100), 'AE1A': line(10, 100) }), '방전': by({ 'AE1D': self(3) }), '공황의 흔적': by({ 'AF13': self(3) }),
+    '찍어누르기': by({ 'AE22': line(6, 40) }), '찢어버리기': by({ 'AE2C': line(6, 24) }), '들러붙기': by({ 'AE2D': line(6, 24) }),
+    '잡아끌기': by(all('AE2F AF12', line(10, 36))), '인도의 날개': by({ 'AE36': at(3) }), '푸른 고리 파동': by({ 'AE38': dn(3, 50) }), '어둠의 일격': by({ 'AE3A': at(10) }),
+    '푸른 영혼': NO, '연속 푸른 영혼': NO, '영혼 순환': NO, '푸른 이중 파동': NO, '푸른 사중 파동': NO, '푸른 파동식: 이중': NO, '푸른 파동식: 사중': NO,
+    '대방전': NO, '중성자 고리': NO, '영원한 어둠': NO, '죽음의 범람': NO, '퍼뜨리기': NO, '집단 공황': NO, '거대한 어둠의 팔': NO,
+  };
+  ['극 영원한 어둠 토벌전', 'dtex6'].forEach(z => { window.JAM_RSHAPE[z] = T; });
+})();

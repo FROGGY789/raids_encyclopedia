@@ -161,6 +161,6 @@
     // 두 손
     const hs = f ? two(s => { const bk = (f === '흑동') === (s > 0), m = bk ? soft(0x14101e, { emissive: 0x2a0850, emissiveIntensity: 0.6 }) : soft(0xf4f4ff, { emissive: 0xa0b0ff, emissiveIntensity: 0.5 }), t = bk ? lit(0x9040e0, 0.9) : lit(0xffffff, 0.95), g = grp(K, s * 34 * k, 12 * k, 8 * k, b); hand(kt, m, t, 1.75, 0.35, g); ball(8.5, gl(bk ? 0x7030c0 : 0xffffff, 0.2), 0, 7, 0, g); return g; }) : [];
     anims.push(t => { b.position.y = 0.6 * k * Math.sin(t * 1.1 + ph); halo.rotation.z = t * 0.25; big.rotation.z = -t * 0.12; px.forEach((o, i) => { o.visible = Math.sin(t * 5 + i * 1.9) > -0.6; }); hs.forEach((h, i) => { h.position.y = (12 + Math.sin(t * 1.6 + i)) * k; }); });
-    return { top: 52 * k, ls: 8 };
+    return { top: 44 * k, ls: 8 };
   });
 })();

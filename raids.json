@@ -3384,5 +3384,17 @@
   "ph": "극 수호룡 알슈베르도 사진",
   "n": 8,
   "img": "assets/raids/dtex5.webp"
+ },
+ {
+  "id": "dtex6",
+  "kind": "ex",
+  "no": "269",
+  "code": "EX6",
+  "name": "극 영원한 어둠",
+  "en": "The Minstrel's Ballad: Necron's Embrace",
+  "exp": "dt",
+  "ph": "극 영원한 어둠 사진",
+  "n": 8,
+  "img": "assets/raids/dtex6.webp"
  }
 ]
