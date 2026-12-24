@@ -179,6 +179,20 @@ window.JAM_RSHAPE = {
     '염옥파': {k: "cone", r: 60, deg: 180}, // 72B8 · 72BA CastType 13 · 60m
     '진동파': {k: "cone", r: 60, deg: 30}, // 7120 CastType 13 · 60m
   },
+  'ewmy2': {
+    '여름의 바늘잎': {k: "donut", ri: 12, ro: 40}, // 7C0F CastType 10 · 40m · 공개 장판 자료 안쪽 12m
+    '외곽 얼음눈': {k: "donut", ri: 5, ro: 15}, // 7D3D 예고 gl_sircle_1505
+    '사연속 빙창: 외곽': {k: "donut", ri: 10, ro: 30}, // 7D4F
+    '사연속 빙창: 오른쪽': {k: "cone", r: 30, deg: 180}, // 7D50 CastType 13 · 30m
+    '사연속 빙창: 왼쪽': {k: "cone", r: 30, deg: 180}, // 7D51
+    '천 갈래 찌르기': {k: "cone", r: 30, deg: 180}, // 7D57 예고 gl_fan180 · 7D58 은 이어지는 일격
+    '할로네의 의지': { byId: { '7D5E': {k: "donut", ri: 24, ro: 30}, '7D5F': {k: "donut", ri: 18, ro: 24}, '7D60': {k: "donut", ri: 12, ro: 18}, '7D61': {k: "donut", ri: 6, ro: 12}, '7D62': {k: "c", r: 6, at: 1}, '*': {k: "none"} } }, // 예고 don_3024
+    '할로네의 방패': {k: "none"}, // 7D70~7D76 연속 전체 피해
+    '자애로운 달': {k: "none"}, // 7BB8 · 7BB9 달이 나타나는 준비 동작
+    '환한 달밤': {k: "none"}, // 7BBB 달이 차오르는 준비 동작
+    '월면 결빙': {k: "cone", r: 60, deg: 180}, // 7BCD · 7BCE · 7BD1 · 7BD2 · 7BDD · 7BDE · 7BEA · 7BEB CastType 13 · 60m
+    '시린 달무리': {k: "donut", ri: 10, ro: 60}, // 7BC7 · 7BDF · 7BEC CastType 10 · 60m · 공개 장판 자료 안쪽 10m
+  },
 };
 /* 레이드별 다시보기 「바닥 규칙」 — 판이 싸우는 중에 바뀌는 곳만 (replay.js floorTL)
  *  여기에 적은 레이드만 시간에 따라 판이 바뀜(안 적은 곳은 판 하나 그대로). 판 모양 · 칸 수(tiles) · 페이즈는 공략 카드(arena · tiles · PH)에서 읽음.

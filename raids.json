@@ -2646,5 +2646,17 @@
   "ph": "찬란한 신역 아글라이아 사진",
   "n": 6,
   "img": "assets/raids/ewmy1.webp"
+ },
+ {
+  "id": "ewmy2",
+  "kind": "ally",
+  "no": "244",
+  "code": "MY2",
+  "name": "환희의 신역 에우프로시네",
+  "en": "Euphrosyne",
+  "exp": "ew",
+  "ph": "환희의 신역 에우프로시네 사진",
+  "n": 6,
+  "img": "assets/raids/ewmy2.webp"
  }
 ]
