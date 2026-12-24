@@ -144,7 +144,7 @@
 
   /* ═══════════ 하늘심연 세노테 ═══════════ */
   window.JamMD.raid(function dtSky(K, n) {
-    if (!/^(둥글날개|물거품|중무장 병기|푸른 거울|노란 구슬|망치머리 거병|돌덩이|세노테 (화살도롱뇽|촉수괴물|유령|그림자요괴|코브라|살아있는 바위|거미|요카후이 상자))$/.test(n)) return 0;
+    if (!/^(둥글날개|중무장 병기|푸른 거울|노란 구슬|망치머리 거병|돌덩이|세노테 (화살도롱뇽|촉수괴물|유령|그림자요괴|코브라|살아있는 바위|거미|요카후이 상자))$/.test(n)) return 0;
     const { T, add, S, glowM, eyeM, anims, ph, r } = K; let Q = kit(K, Math.min(r, 26) / 14 * 1.4);
 
     /* ── 둥글날개: 납작한 분홍보라 가오리 · 끝이 들린 큰 날개 · 짧은 머리지느러미 · 긴 꼬리 */
@@ -152,7 +152,6 @@
       const ws = two(sx => { const a = grp(sx * 4.4, 0, 0, b); ball(4.6, m, sx * 2.6, 0.5, -0.4, a, [1.25, 0.24, 1]); const a2 = grp(sx * 7, 1, -0.8, a); ball(3.4, m, sx * 1.8, 0.7, -0.4, a2, [1.35, 0.2, 0.8]); const e = cone(1.7, V(sx * 4, 1.2, -0.6), V(sx * 9.6, 3.6, -2.4), lt, a2); e.scale.z = 0.5; return [a, a2]; });
       two(sx => { cone(0.9, V(sx * 1.8, -0.2, 5), V(sx * 1.4, -1.4, 7.6), m, b); K.noSh(ball(0.42, eyeM(0x181018), sx * 3.2, 0.5, 4.6, b)); }); K.chain([V(0, 0.2, -5), V(0, 0.8, -10), V(0, 0.2, -15)], 0.8 * Q.k, 0.16 * Q.k, m, b);
       anims.push(t => { b.position.y = (8 + 0.6 * Math.sin(t * 1.3 + ph)) * Q.k; ws.forEach(([a, a2], i) => { const s = i ? 1 : -1; a.rotation.z = s * 0.2 * Math.sin(t * 1.5 + ph); a2.rotation.z = s * 0.26 * Math.sin(t * 1.5 + ph - 0.7); }); }); K.beast(); return { top: 14 * Q.k, ls: 7 }; }
-    if (n === '물거품') { const o = K.noSh(add(new T.SphereGeometry(r, 20, 14), new T.MeshStandardMaterial({ color: 0x9adcff, emissive: 0x2a88c8, emissiveIntensity: 0.25, transparent: true, opacity: 0.5, roughness: 0.05 }), 0, r + 2, 0)), h = K.noSh(add(new T.SphereGeometry(r * 0.24, 8, 6), glowM(0xffffff, 0.8), -r * 0.4, r * 1.5 + 2, r * 0.6)); anims.push(t => { const y = Math.sin(t * 1.8 + ph); o.position.y = r + 2 + y; h.position.y = r * 1.5 + 2 + y; }); return { top: r * 2 + 6, ls: 4 }; }
 
     /* ── 중무장 병기: 돌 갑옷 인형 · 청동 투구와 보랏빛 눈구멍 · 두 팔 끝 둥근 포 */
     if (n === '중무장 병기') { const { ball, cone, cyl, V, two, soft, grp, tor, box } = Q, st = S(0xb0a888, { roughness: 0.8 }), dk = S(0x6a6450), br = S(0x9a6a3a, { metalness: 0.4, roughness: 0.4 }), gr = S(0x6a7a5a), gl = new T.MeshStandardMaterial({ color: 0xff80e0, emissive: 0xe040c0, emissiveIntensity: 0.9 }), b = grp(0, 0, 0);
@@ -180,4 +179,110 @@
     if (n === '세노테 요카후이 상자') { const st = S(0x9a9078, { roughness: 0.9 }), gl = new T.MeshStandardMaterial({ color: 0x80e0ff, emissive: 0x30a0e0, emissiveIntensity: 0.7 }), b = grp(0, 2.4, 0); box(6.4, 6, 6.4, st, 0, 3.4, 0, b); box(7, 1.2, 7, S(0x7a7058), 0, 6.8, 0, b); K.noSh(box(3, 2.4, 0.3, gl, 0, 3.4, 3.3, b)); two(sx => box(1, 6.4, 7, S(0x7a7058), sx * 3.2, 3.4, 0, b)); anims.push(t => { b.position.y = (2.4 + 0.5 * Math.sin(t * 1.6 + ph)) * kk; gl.emissiveIntensity = 0.6 + 0.3 * Math.sin(t * 2 + ph); }); K.beast(); return { top: 12 * kk, ls: 4 }; }
     return 0;
   });
+
+  // 네온: 스스로 빛나는 재질
+  const neon = (T, c, i) => new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i || 0.8 });
+  // 사람 모양 기계병: m 갑옷 · d 속 · e 빛 · 오른손(ar[1])과 왼손(ar[0])
+  function trooper(K, Q, m, d, e) {
+    const { ball, cyl, V, two, grp, box } = Q, b = grp(0, 0, 0);
+    two(sx => { cyl(1.1, 0.95, V(sx * 1.2, 6.6, 0), V(sx * 1.6, 3.6, 0.2), d, b); cyl(1.05, 1.35, V(sx * 1.6, 3.8, 0.2), V(sx * 1.7, 0.8, 0), m, b); box(1.7, 0.8, 3, d, sx * 1.7, 0.4, 0.5, b); });
+    cyl(1.7, 2.5, V(0, 6.4, 0), V(0, 11, 0), m, b).scale.z = 0.72; box(2, 1.4, 0.6, d, 0, 9.6, 1.7, b);
+    const hd = grp(0, 12.8, 0.2, b); ball(1.5, m, 0, 0, 0, hd, [0.92, 1.1, 1]); K.noSh(box(1.7, 0.6, 0.4, e, 0, 0.1, 1.35, hd));
+    const ar = two(sx => { const a = grp(sx * 2.8, 10.6, 0, b); ball(1.3, d, 0, 0, 0, a); cyl(0.85, 0.75, V(0, 0, 0), V(sx * 0.9, -2.9, 0.6), d, a); cyl(0.95, 0.8, V(sx * 0.9, -2.9, 0.6), V(sx * 0.7, -4.8, 2.4), m, a); return a; });
+    K.anims.push(t => { hd.rotation.y = 0.2 * Math.sin(t * 0.8 + K.ph); b.scale.y = 1 + 0.012 * Math.sin(t * 1.8 + K.ph); });
+    return { b, hd, ar };
+  }
+
+  /* ═══════════ 뱅가드 · 오리제닉스 ═══════════ */
+  window.JamMD.raid(function dtVang(K, n) {
+    if (!/^(뱅가드 (지휘관 R8|보초병 (R8|R7|G7|S7)|렙토키온|포탑|비행체)|프로텍터|레이저 포탑|폭격 포탑|(변신한 )?뱀영혼 잔더|헤르페카리스|디시버|실험체 앰브로즈|뇌창|흔들리는 우리|흐릿한 (보초병|포탑)|벽 포탑|오리제닉스 (보초병 (G9|G10|S9|S10)|포탑|비행체|아이클롭스|아이보그|카토블렙스|기계거북))$/.test(n)) return 0;
+    const { T, add, S, glowM, eyeM, anims, ph, r } = K; let Q;
+    const wh = S(0xc8c8d0, { metalness: 0.35, roughness: 0.45 }), dk = S(0x2a2a34, { metalness: 0.5, roughness: 0.4 }), pk = neon(T, 0xd040ff), pr = neon(T, 0x8a40ff);
+
+    /* ── 바이크를 탄 기계병: 넓은 두 바퀴 · 보라 불빛 · 흰 갑옷 기수 */
+    if (/(지휘관|보초병) R\d$/.test(n)) { const boss = /^뱅가드 지휘관/.test(n); Q = kit(K, Math.max(r, 6) / 14 * 1.35); const { ball, cyl, cone, V, two, grp, box, tor } = Q, bd = S(boss ? 0xa81c24 : 0x4a4a5a, { metalness: 0.5, roughness: 0.35 }), b = grp(0, 0, 0);
+      const wl = [5.4, -5].map(z => { const w = grp(0, 3, z, b); two(sx => { const o = tor(2.4, 0.85, dk, sx * 0.95, 0, 0, w, 0); o.rotation.y = Math.PI / 2; const q = K.noSh(tor(1.7, 0.18, pr, sx * 1.6, 0, 0, w, 0)); q.rotation.y = Math.PI / 2; }); return w; });
+      box(2.6, 2.4, 9, dk, 0, 4.2, 0, b); box(3.2, 2.4, 5, bd, 0, 6.2, 1.8, b); cone(1.9, V(0, 6, 3.6), V(0, 5.4, 8), bd, b); K.noSh(box(1.8, 0.5, 0.4, neon(T, 0xff3040), 0, 7.6, 4.2, b)); two(sx => { cyl(0.35, 0.35, V(0, 8, 3.4), V(sx * 2.8, 8.6, 2.8), dk, b); K.noSh(box(0.2, 0.5, 7, pr, sx * 1.5, 4.8, 0, b)); });
+      const rd = grp(0, 7, -1.6, b); cyl(1.6, 2.1, V(0, 0, 0), V(0, 4.4, 1), wh, rd).scale.z = 0.75; const hd = grp(0, 6.2, 1.4, rd); ball(1.45, wh, 0, 0, 0, hd, [0.95, 1.1, 1]); K.noSh(box(1.6, 0.8, 0.4, pk, 0, 0.1, 1.25, hd));
+      two(sx => { ball(1.1, dk, sx * 2.3, 4, 1, rd); cyl(0.7, 0.6, V(sx * 2.3, 4, 1), V(sx * 2.7, 1.8, 4.4), wh, rd); cyl(1, 0.8, V(sx * 1.3, 0, 0), V(sx * 2.5, -1.6, 2.6), wh, rd); cyl(0.8, 0.7, V(sx * 2.5, -1.6, 2.6), V(sx * 2.3, -5.4, 0.6), wh, rd); });
+      if (boss) { const bl = grp(2.6, 5.4, -1, b); K.noSh(box(8, 0.35, 1.6, neon(T, 0xb070ff, 1), 4.6, 0, 0, bl)); }
+      anims.push(t => { b.position.y = 0.12 * Math.sin(t * 9 + ph) * Q.k; b.rotation.z = 0.03 * Math.sin(t * 1.4 + ph); wl.forEach(w => { w.rotation.x = t * 3; }); hd.rotation.y = 0.2 * Math.sin(t + ph); });
+      return { top: 16 * Q.k, ls: boss ? 7 : 4 }; }
+
+    /* ── 걷는 보초병: G = 총 · S = 칼 */
+    if (/보초병 [GS]\d+$|^흐릿한 보초병$/.test(n)) { Q = kit(K, Math.max(r, 7) / 14 * 1.8); const org = /^(오리|흐릿)/.test(n), m = org ? S(0x8a8a9a, { metalness: 0.4, roughness: 0.4 }) : wh, e = org ? neon(T, 0x50a0ff) : pk, q = trooper(K, Q, m, dk, e), h = grpAt(Q, 0.7, -4.8, 2.6, q.ar[1]);
+      if (!/S\d+$/.test(n)) { Q.box(0.9, 1.4, 5, dk, 0, 0.2, 1.6, h); Q.cyl(0.4, 0.4, Q.V(0, 0.4, 4), Q.V(0, 0.4, 7), m, h); K.noSh(Q.box(0.3, 0.4, 3, e, 0.5, 0.4, 1.8, h)); } else { Q.cyl(0.35, 0.35, Q.V(0, 0, -0.8), Q.V(0, 0, 1), dk, h); K.noSh(Q.box(0.35, 1.3, 7.5, e, 0, 0, 4.8, h)); }
+      if (/^흐릿/.test(n)) faint(K); return { top: 15 * Q.k, ls: 4 }; }
+
+    /* ── 렙토키온: 개 모양 기계 */
+    if (n === '뱅가드 렙토키온') { Q = kit(K, Math.max(r, 7) / 14 * 1.7); const q = quad(K, Q, { m: 0x8a8a9a, d: 0x3a3a46, L: 5, H: 4.6, W: 2, head: 1.7, snout: 2.2, ears: 1, tail: 5, eye: 0xff40ff }); K.noSh(Q.box(0.6, 0.4, 6, pr, 0, 8.2, 0, q.b)); return { top: (q.top + 3) * Q.k, ls: 4 }; }
+
+    /* ── 벽에서 튀어나온 네모 포탑 · 흔들리는 우리 */
+    if (n === '벽 포탑' || n === '흐릿한 포탑') { const R = Math.max(r, 7), f = n !== '벽 포탑'; add(new T.BoxGeometry(R * 1.8, R * 1.5, R * 1.8), dk, 0, R * 0.75, 0); add(new T.BoxGeometry(R * 1.95, R * 0.25, R * 1.95), S(0x7a7a8a, { metalness: 0.4 }), 0, R * 1.5, 0); [-1, 1].forEach(s => [-1, 1].forEach(u => { K.noSh(add(new T.SphereGeometry(R * 0.26, 14, 10), neon(T, f ? 0x60b0ff : 0xff5040), s * R * 0.92, R * 0.75, u * R * 0.45)); })); if (f) faint(K); return { top: R * 2, ls: 4 }; }
+    if (n === '흔들리는 우리') { const R = Math.max(r, 7), b = new T.Group(), bar = S(0x6a7a94, { metalness: 0.5, roughness: 0.4 }); K.g.add(b); [0.12, 2].forEach(y => add(new T.BoxGeometry(R * 1.8, R * 0.24, R * 1.8), bar, 0, y * R, 0, b)); for (let i = 0; i < 4; i++) [-1, 1].forEach(s => { add(new T.CylinderGeometry(R * 0.07, R * 0.07, R * 1.9, 8), bar, (i - 1.5) * R * 0.5, R * 1.05, s * R * 0.8, b); add(new T.CylinderGeometry(R * 0.07, R * 0.07, R * 1.9, 8), bar, s * R * 0.8, R * 1.05, (i - 1.5) * R * 0.5, b); }); K.noSh(add(new T.SphereGeometry(R * 0.5, 16, 12), neon(T, 0xd040ff, 0.6), 0, R, 0, b)); anims.push(t => { b.rotation.z = 0.06 * Math.sin(t * 17 + ph); b.position.x = 0.3 * Math.sin(t * 21 + ph); }); return { top: R * 2.4, ls: 4 }; }
+
+    /* ── 포탑: 받침 위에서 도는 포신 */
+    if (/포탑$/.test(n)) { Q = kit(K, Math.max(r, 6) / 14 * 1.8); const { ball, cyl, V, two, grp, box } = Q, e = n === '폭격 포탑' ? neon(T, 0xffa030) : pk, b = grp(0, 0, 0); cyl(4, 3, V(0, 0, 0), V(0, 1.6, 0), dk, b); cyl(1.6, 1.4, V(0, 1.6, 0), V(0, 5, 0), S(0x5a5a6a, { metalness: 0.4 }), b);
+      const h = grp(0, 6.6, 0, b); ball(2.8, wh, 0, 0, 0, h, [1, 0.85, 1.1]); if (n === '폭격 포탑') two(sx => { cyl(1.3, 1.6, V(sx * 1.7, 0.6, 1), V(sx * 1.9, 3.6, 5), dk, h); K.noSh(ball(1.1, e, sx * 1.9, 3.6, 5, h)); }); else { cyl(1.1, 0.8, V(0, 0, 2), V(0, 0, 8), dk, h); K.noSh(ball(0.9, e, 0, 0, 8, h)); } two(sx => K.noSh(box(0.3, 0.6, 3, e, sx * 2.7, 0.3, 0, h)));
+      anims.push(t => { h.position.y = (6.6 + 0.12 * Math.sin(t * 2 + ph)) * Q.k; }); return { top: 11 * Q.k, ls: 4 }; }
+
+    /* ── 비행체: 떠 있는 몸 + 집게 다리 넷 */
+    if (/비행체$/.test(n)) { Q = kit(K, Math.max(r, 6) / 14 * 1.8); const { ball, cyl, cone, V, grp, tor } = Q, b = grp(0, 8, 0); ball(3, dk, 0, 0, 0, b, [1.2, 0.6, 1.2]); K.noSh(ball(1.5, /^오리/.test(n) ? neon(T, 0x50a0ff) : pk, 0, -0.6, 1.8, b)); K.noSh(tor(3.6, 0.3, pr, 0, 0.3, 0, b));
+      const lg = [45, 135, 225, 315].map(d => { const a = d * Math.PI / 180, x = Math.sin(a), z = Math.cos(a), g = grp(x * 2.8, 0, z * 2.8, b); cyl(0.7, 0.55, V(0, 0, 0), V(x * 2.8, 0.8, z * 2.8), wh, g); cone(0.6, V(x * 2.8, 0.9, z * 2.8), V(x * 3.2, -4.6, z * 3.2), wh, g); return g; });
+      anims.push(t => { b.position.y = (8 + 0.6 * Math.sin(t * 2 + ph)) * Q.k; lg.forEach((g, i) => { g.rotation.y = 0.1 * Math.sin(t * 2.4 + i); }); }); return { top: 12 * Q.k, ls: 4 }; }
+
+    /* ── 프로텍터: 보라 네온 · 등 뒤로 휜 큰 뿔 둘 · 어깨 포신 넷 · 둥근 발 */
+    if (n === '프로텍터') { Q = kit(K, Math.min(r, 24) / 14 * 1.45); const { ball, cyl, cone, V, two, grp, box, tor } = Q, m = S(0x5a4a6a, { metalness: 0.5, roughness: 0.35 }), lt = S(0xa898b8, { metalness: 0.4, roughness: 0.35 }), b = grp(0, 0.8, 0);
+      two(sx => { ball(2.5, m, sx * 3, 2.6, 0, b, [1, 0.8, 1.1]); K.noSh(tor(1.5, 0.25, pk, sx * 3, 3, 2.2, b, 0)); [0, 1, 2].forEach(i => cone(0.5, V(sx * (2 + i), 1.4, 1), V(sx * (1.6 + i * 1.3), -0.6, 1.8), lt, b)); cyl(1, 1.3, V(sx * 3, 4, 0), V(sx * 1.6, 7.6, 0), m, b); K.noSh(ball(0.8, pk, sx * 2.8, 6.6, 1.2, b)); });
+      cone(2.4, V(0, 10, 0), V(0, 3.4, 0.6), lt, b); cyl(1.6, 2.6, V(0, 8, 0), V(0, 13, 0), m, b); cone(1.4, V(0, 12.4, 0.8), V(0, 16.4, 1.6), lt, b); K.noSh(box(0.9, 0.5, 0.3, pk, 0, 13.6, 2, b));
+      const arm = two(sx => { const a = grp(sx * 3.4, 12.6, 0, b); [0, 1].forEach(i => { cyl(1.25, 1.35, V(sx * i * 2.6, 2.4, 0), V(sx * (0.4 + i * 2.8), -3.6, 1), lt, a); K.noSh(box(0.3, 4.6, 0.3, pk, sx * (0.2 + i * 2.7), -0.6, 1.8, a)); }); const h = tor(4.4, 0.55, lt, sx * 3.8, 3.4, -1.4, a, 0); h.scale.set(0.72, 1.15, 1); const gl = K.noSh(tor(4.1, 0.2, pk, sx * 3.8, 3.4, -1.1, a, 0)); gl.scale.set(0.72, 1.15, 1); return a; });
+      anims.push(t => { b.position.y = (0.8 + 0.35 * Math.sin(t * 1.4 + ph)) * Q.k; arm.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.05 * Math.sin(t * 1.4 + ph); }); }); return { top: 22 * Q.k, ls: 7 }; }
+
+    /* ── 뱀영혼 잔더: 주황 모히칸 · 흰 갑옷 · 큰 총검 */
+    if (n === '뱀영혼 잔더') { Q = kit(K, Math.min(r, 20) / 14 * 1.7); const { ball, box, cone, V, grp } = Q, q = trooper(K, Q, wh, dk, neon(T, 0xff7a30, 0.3)); ball(1.35, S(0xc88a70), 0, -0.1, 0.5, q.hd, [0.9, 1, 0.8]); for (let i = 0; i < 4; i++) cone(0.5, V(0, 1 - i * 0.2, 0.7 - i * 0.7), V(0, 2.8 - i * 0.3, 0.4 - i * 0.9), S(0xf08a40), q.hd);
+      const h = grp(0.7, -4.8, 2.6, q.ar[1]); blade(K, Q, h); return { top: 17 * Q.k, ls: 7 }; }
+    if (n === '변신한 뱀영혼 잔더') { Q = kit(K, Math.min(r, 24) / 14 * 1.45); const { ball, cone, cyl, V, two, grp, soft } = Q, m = soft(0x8a84b0, { roughness: 0.45 }), d = soft(0x3a3450, { roughness: 0.5 }), sp = soft(0xc050e0), b = grp(0, 0, 0);
+      K.chain([V(3, 0.9, -8), V(-3.4, 1.1, -6.4), V(-4.4, 1.5, -2), V(0, 2, 0.6), V(1, 5, 0), V(0, 9, -0.6), V(0, 13, 0)], 2.1 * Q.k, 2 * Q.k, m, b); cone(1.4, V(3, 0.9, -8), V(8, 0.6, -8.6), m, b); for (let i = 0; i < 5; i++) two(sx => cone(0.5, V(sx * 1.8, 4.6 + i * 1.6, -0.6), V(sx * 4, 5.8 + i * 1.6, -1.8), sp, b));
+      const up = grp(0, 13, 0, b); cyl(1.9, 2.8, V(0, -0.4, 0), V(0, 4.6, 0), d, up).scale.z = 0.75; two(sx => ball(1.6, wh, sx * 3, 4.4, 0, up)); const hd = grp(0, 6.6, 0.3, up); ball(1.6, d, 0, 0, 0, hd, [0.9, 1.15, 1]); two(sx => K.noSh(ball(0.25, pk, sx * 0.6, 0.2, 1.4, hd))); cone(1.1, V(0, 0.8, -0.3), V(0, 4.6, -1.4), S(0xd8d0e8), hd);
+      const ar = two(sx => { const a = grp(sx * 3.2, 4.2, 0, up); cyl(0.95, 0.8, V(0, 0, 0), V(sx * 1.4, -3, 0.6), d, a); cyl(0.85, 0.7, V(sx * 1.4, -3, 0.6), V(sx * 1.6, -4.6, 2.6), m, a); return a; }), h = grp(1.6, -4.6, 2.8, ar[1]); blade(K, Q, h);
+      anims.push(t => { up.rotation.y = 0.12 * Math.sin(t * 1.1 + ph); up.position.x = 0.4 * Math.sin(t * 1.1 + ph) * Q.k; ar[1].rotation.x = 0.1 * Math.sin(t * 1.3 + ph); }); return { top: 25 * Q.k, ls: 7 }; }
+
+    /* ── 헤르페카리스: 갈색 벌레 · 큰 턱 · 가시 돋친 거대한 두 집게 */
+    if (n === '헤르페카리스') { Q = kit(K, Math.min(r, 24) / 14 * 1.35); const { ball, cone, cyl, V, two, grp, soft } = Q, m = soft(0xa8803c, { roughness: 0.45 }), d = soft(0x4a3420), cl = soft(0x4a4a74, { roughness: 0.4 }), rd = soft(0xd04050), b = grp(0, 0, 0);
+      ball(5, m, 0, 3.6, -5, b, [1.1, 0.7, 1.4]); for (let i = 0; i < 4; i++) { ball(3.5 - i * 0.25, m, 0, 4 + i * 2.7, -0.8 + i * 0.3, b, [1, 0.55, 0.75]); ball(1.6, d, 0, 3.8 + i * 2.7, 1.6 + i * 0.2, b, [1, 0.6, 0.5]); } two(sx => [0, 1].forEach(i => K.chain([V(sx * 3, 3, -4 - i * 3), V(sx * 6.4, 4.6, -4 - i * 3.6), V(sx * 8, 0.3, -4 - i * 4)], 0.8 * Q.k, 0.35 * Q.k, m, b)));
+      const hd = grp(0, 15.4, 1.6, b); ball(2.7, m, 0, 0, 0, hd, [1.1, 0.75, 1]); ball(1.7, soft(0x4aa060), 0, 1.4, 0.5, hd, [1, 0.5, 1]); two(sx => { cone(0.9, V(sx * 1.6, -1, 1.6), V(sx * 5.4, 0.4, 3.4), S(0xd8d0c0), hd); cone(0.6, V(sx * 0.7, -1.4, 2), V(sx * 0.3, -3.8, 3), S(0xd8d0c0), hd); K.noSh(ball(0.4, eyeM(0xe0ffe0), sx * 1.2, 0.8, 2, hd)); });
+      const ar = two(sx => { const a = grp(sx * 3.4, 12, 0.4, b); K.chain([V(0, 0, 0), V(sx * 4, -2, 0), V(sx * 4.6, -6.4, 3)], 1.5 * Q.k, 1.2 * Q.k, m, a); const c = grp(sx * 4.2, -8, 5.4, a); ball(3.7, cl, 0, 0, 0, c, [1.15, 0.85, 1.25]); for (let i = 0; i < 9; i++) { const u = i * 2.4, v = 0.2 + (i % 3) * 0.55, x = Math.cos(u) * Math.cos(v), y = Math.sin(v), z = Math.sin(u) * Math.cos(v); cone(0.8, V(x * 3.6, y * 2.8, z * 4), V(x * 5.8, y * 5, z * 6.4), rd, c); } return a; });
+      anims.push(t => { hd.rotation.y = 0.16 * Math.sin(t + ph); ar.forEach((a, i) => { a.rotation.x = 0.06 * Math.sin(t * 1.3 + ph + i * 2); }); }); K.beast(); return { top: 21 * Q.k, ls: 7 }; }
+
+    /* ── 디시버: 날씬한 기계 여인 · 등 뒤 촉수에 달린 거대한 두 손 */
+    if (n === '디시버') { Q = kit(K, Math.min(r, 22) / 14 * 1.5); const { ball, cone, cyl, V, two, grp, soft } = Q, m = soft(0x6a5a88, { metalness: 0.5, roughness: 0.35 }), d = soft(0x2c2838, { metalness: 0.5, roughness: 0.4 }), b = grp(0, 2.4, 0);
+      two(sx => { cyl(1, 0.6, V(sx * 0.9, 7, 0), V(sx * 0.9, 3.4, 0.3), d, b); cone(0.6, V(sx * 0.9, 3.5, 0.3), V(sx * 0.6, -1.4, 0), d, b); cyl(0.55, 0.45, V(sx * 2, 11.4, 0), V(sx * 2.8, 7.4, 0.6), d, b); }); cyl(1.5, 1, V(0, 6.8, 0), V(0, 9, 0), m, b); cyl(1, 1.9, V(0, 9, 0), V(0, 12, 0), m, b).scale.z = 0.8; two(sx => K.noSh(ball(0.45, pk, sx * 1.3, 7.2, 0.9, b)));
+      const hd = grp(0, 13.8, 0, b); ball(1.25, m, 0, 0, 0, hd, [0.85, 1.15, 1]); K.noSh(Q.box(1.2, 0.3, 0.3, pk, 0, 0.1, 1.1, hd)); cone(1, V(0, 0.8, -0.3), V(0, 4.2, -1.4), d, hd);
+      const ar = two(sx => { const a = grp(sx * 1, 9, -1, b); K.chain([V(0, 0, 0), V(sx * 4, -1, -1.6), V(sx * 8.4, 1.6, -0.6), V(sx * 8.6, 6, 1)], 0.9 * Q.k, 1.4 * Q.k, d, a); const h = grp(sx * 8.4, 7.4, 1.4, a); ball(2.4, m, 0, 0, 0, h, [1.2, 0.5, 1.1]); for (let i = 0; i < 5; i++) { const u = (i - 2) * 0.55; K.chain([V(Math.sin(u) * 2, 0, Math.cos(u) * 1.8), V(Math.sin(u) * 4.4, 0.8, Math.cos(u) * 4.2), V(Math.sin(u) * 5.2, -1.2, Math.cos(u) * 5.6)], 0.62 * Q.k, 0.4 * Q.k, d, h); } K.noSh(ball(0.8, pr, 0, -0.9, 0.6, h)); return a; });
+      anims.push(t => { b.position.y = (2.4 + 0.5 * Math.sin(t * 1.5 + ph)) * Q.k; ar.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.1 * Math.sin(t * 1.2 + ph); a.rotation.y = 0.08 * Math.sin(t * 0.9 + i); }); }); return { top: 21 * Q.k, ls: 7 }; }
+
+    /* ── 실험체 앰브로즈: 키 큰 검은 기계 · 가슴의 분홍 핵 · 허리 뒤 고리 · 긴 창 */
+    if (n === '실험체 앰브로즈') { Q = kit(K, Math.min(r, 24) / 14 * 1.4); const { ball, cone, cyl, V, two, grp, box, tor } = Q, m = S(0x34323c, { metalness: 0.55, roughness: 0.35 }), gd = S(0xb09a60, { metalness: 0.6, roughness: 0.35 }), b = grp(0, 1, 0);
+      two(sx => { cyl(1.1, 0.9, V(sx * 1.2, 8.4, 0), V(sx * 1.7, 4.8, 0.6), m, b); cyl(1, 0.7, V(sx * 1.7, 4.8, 0.6), V(sx * 1.5, 1.4, 0), m, b); cone(0.7, V(sx * 1.5, 1.6, 0), V(sx * 1.4, -1, 0.6), gd, b); K.noSh(box(0.3, 2, 0.3, pk, sx * 1.5, 6.4, 1.4, b)); box(3.6, 1.4, 4, m, sx * 4.2, 15.4, 0, b).rotation.z = -sx * 0.35; }); cyl(1.4, 3, V(0, 8, 0), V(0, 14.6, 0), m, b).scale.z = 0.75; K.noSh(ball(1.6, neon(T, 0xff80c0, 1), 0, 12.4, 1.7, b));
+      const hd = grp(0, 16.6, 0.6, b); box(1.7, 2.6, 1.9, m, 0, 0, 0, hd); K.noSh(box(0.3, 1.4, 0.2, pk, 0, 0.1, 1, hd)); const ring = K.noSh(tor(6.4, 0.3, neon(T, 0xff50e0, 0.9), 0, 9.4, -1.6, b)); ring.rotation.x = 1.25;
+      const ar = two(sx => { const a = grp(sx * 4.2, 14, 0, b); cyl(1, 0.8, V(0, 0, 0), V(sx * 1.2, -4, 0), m, a); cyl(0.8, 0.9, V(sx * 1.2, -4, 0), V(sx * 1, -7.6, 2), gd, a); return a; }), h = grp(1, -7.8, 2.2, ar[1]); lance(K, Q, h, m, gd);
+      anims.push(t => { b.position.y = (1 + 0.45 * Math.sin(t * 1.3 + ph)) * Q.k; ring.rotation.z = t * 0.5; hd.rotation.y = 0.14 * Math.sin(t * 0.8 + ph); ar[1].rotation.x = 0.08 * Math.sin(t * 1.2 + ph); }); return { top: 21 * Q.k, ls: 7 }; }
+    if (n === '뇌창') { Q = kit(K, Math.max(r, 6) / 14 * 1.6); const h = Q.grp(0, 9, 0); h.rotation.x = Math.PI / 2; lance(K, Q, h, S(0x34323c, { metalness: 0.5 }), S(0xb09a60, { metalness: 0.6, roughness: 0.35 })); K.noSh(Q.ball(3, glowM(0xff60e0, 0.25), 0, 2, 0)); anims.push(t => { h.position.y = (9 + 0.4 * Math.sin(t * 2 + ph)) * Q.k; }); return { top: 18 * Q.k, ls: 4 }; }
+
+    /* ── 외눈 거인 둘: 아이보그는 몸 반쪽이 기계 */
+    if (/아이(클롭스|보그)$/.test(n)) { const cy = /보그$/.test(n); Q = kit(K, Math.max(r, 8) / 14 * 1.6); const { ball, cone, cyl, V, two, grp, soft } = Q, m = soft(0x8a7a90), mt = cy ? S(0x6a6a78, { metalness: 0.5, roughness: 0.4 }) : m, b = grp(0, 0, 0); two(sx => { cyl(1.6, 1.3, V(sx * 1.8, 6, 0), V(sx * 2.2, 0.8, 0.2), sx > 0 ? mt : m, b); ball(1.4, sx > 0 ? mt : m, sx * 2.2, 0.8, 0.8, b, [1, 0.6, 1.5]); });
+      ball(4, m, 0, 8.4, 0, b, [1.1, 1, 0.85]); ball(3.6, m, 0, 11.4, 0, b, [1.3, 0.8, 0.85]); const hd = grp(0, 14.6, 0.8, b); ball(2.1, m, 0, 0, 0, hd); K.noSh(ball(1, cy ? neon(T, 0xff4060) : S(0xf0e8c0), 0, 0.3, 1.6, hd)); K.noSh(ball(0.45, eyeM(0x201010), 0, 0.3, 2.45, hd)); cone(0.7, V(0, 1.6, 0.4), V(0, 4.2, 0.8), S(0xd8d0c0), hd);
+      const ar = two(sx => { const a = grp(sx * 4.6, 11.8, 0, b); cyl(1.4, 1.1, V(0, 0, 0), V(sx * 1.4, -4, 0.6), sx > 0 ? mt : m, a); cyl(1.2, 1.5, V(sx * 1.4, -4, 0.6), V(sx * 1.2, -7.6, 1.8), sx > 0 ? mt : m, a); ball(1.6, sx > 0 ? mt : m, sx * 1.2, -8, 2, a); return a; }); anims.push(t => { hd.rotation.y = 0.2 * Math.sin(t * 0.8 + ph); ar.forEach((a, i) => { a.rotation.x = 0.12 * Math.sin(t * 1.4 + i * 2 + ph); }); }); K.beast(); return { top: 19 * Q.k, ls: 4 }; }
+
+    if (n === '오리제닉스 카토블렙스') { Q = kit(K, Math.max(r, 8) / 14 * 1.6); const q = quad(K, Q, { m: 0x5a4a44, d: 0x3a302c, L: 6, H: 4.4, W: 3.2, neck: -1.6, hz: 1.8, head: 2, snout: 1.4, tail: 5, eye: 0xff5040 }); Q.two(sx => K.chain([Q.V(sx * 1.4, 1, 0), Q.V(sx * 3.4, 0.6, 1), Q.V(sx * 3.6, 2.6, 2.4)], 0.6 * Q.k, 0.15 * Q.k, S(0xd0c8b0), q.hd)); for (let i = 0; i < 5; i++) Q.cone(0.8, Q.V(0, 8.8, 4 - i * 2), Q.V(0, 11, 3 - i * 2.2), S(0x2a2020), q.b); return { top: 14 * Q.k, ls: 4 }; }
+    if (n === '오리제닉스 기계거북') { Q = kit(K, Math.max(r, 8) / 14 * 1.7); const q = quad(K, Q, { m: 0x6a7278, d: 0x4a5058, L: 5.4, H: 3, W: 2.6, leg: 1.3, neck: 0.4, hz: 1.4, head: 1.7, snout: 1, tail: 2.4, eye: 0x60ff90 }); Q.ball(5.4, S(0x56606a, { metalness: 0.5, roughness: 0.4 }), 0, 5.4, 0, q.b, [1, 0.72, 1.2]); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; K.noSh(Q.ball(0.6, neon(T, 0x60ff90), Math.sin(a) * 3.4, 8, Math.cos(a) * 4, q.b)); } Q.cyl(0.9, 0.7, Q.V(0, 8.6, 0), Q.V(0, 10.4, 5), S(0x3a4048), q.b); return { top: 13 * Q.k, ls: 4 }; }
+    return 0;
+  });
+  // 가짜: 비쳐 보이고 깜빡임
+  function faint(K) { const L = []; K.g.traverse(o => { if (o.material && !L.includes(o.material)) { o.material.transparent = true; o.material.depthWrite = false; L.push(o.material); o.castShadow = false; } }); K.anims.push(t => { const v = 0.3 + 0.12 * Math.sin(t * 9 + K.ph) * Math.sin(t * 3.1); L.forEach(m => { m.opacity = v; }); }); }
+  function grpAt(Q, x, y, z, par) { return Q.grp(x, y, z, par); }
+  // 잔더의 총검: 흰 몸체 + 주황 날
+  function blade(K, Q, h) { const { box, V } = Q; box(0.8, 1.3, 3.4, K.S(0xc8c0d0, { metalness: 0.4 }), 0, 0, 0.6, h); box(0.6, 1.5, 8, K.S(0x5a5468, { metalness: 0.5 }), 0, 0, 6, h); K.noSh(box(0.3, 2, 8.2, neon(K.T, 0xff8030, 0.7), 0, 0, 6.2, h)); Q.cone(0.8, V(0, 0, 10), V(0, 0, 12.4), neon(K.T, 0xff8030, 0.7), h); }
+  // 앰브로즈의 창
+  function lance(K, Q, h, m, gd) { const { cyl, cone, ball, V, two } = Q; cyl(0.35, 0.35, V(0, 0, -5), V(0, 0, 7), m, h); cone(1.3, V(0, 0, 7), V(0, 0, 13), gd, h).scale.x = 0.4; two(s => { const c = cone(0.8, V(0, s * 0.6, 7), V(0, s * 3, 10.6), gd, h); c.scale.z = 0.5; }); K.noSh(ball(0.8, neon(K.T, 0xff50a0, 1), 0, 0, 7.4, h)); }
 })();

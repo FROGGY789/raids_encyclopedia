@@ -3296,5 +3296,17 @@
   "ph": "워코 조모 사진",
   "n": 3,
   "img": "assets/raids/dun-worqor.webp"
+ },
+ {
+  "id": "dun-skydeep",
+  "kind": "dun",
+  "no": "304",
+  "code": "DG",
+  "name": "하늘심연 세노테",
+  "en": "The Skydeep Cenote",
+  "exp": "dt",
+  "ph": "하늘심연 세노테 사진",
+  "n": 3,
+  "img": "assets/raids/dun-skydeep.webp"
  }
 ]
