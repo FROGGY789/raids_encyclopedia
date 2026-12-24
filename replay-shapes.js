@@ -832,3 +832,17 @@ Object.assign(window.JAM_RSHAPE, {
   ['아르카디아 선수권: 헤비급 4', 'arh4'].forEach(z => { window.JAM_RSHAPE[z] = N; });
   ['아르카디아 선수권: 헤비급(영웅) 4', 'arhs4'].forEach(z => { window.JAM_RSHAPE[z] = S; });
 })();
+/* 멸 어둠의 구름 격투전 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의 + 공략 카드로 맞춤
+ *  준비 시전(보스가 이름만 띄우는 번호)은 장판 없음 → 실제 판정 번호에만 모양 */
+(() => {
+  const NO = { k: 'none' }, ring = (ri, ro) => ({ k: 'donut', ri, ro }), put = r => ({ k: 'c', r, at: 1 }), me = r => ({ k: 'c', r, self: 1 }), fan = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), bar = (w, l, o) => Object.assign({ k: 'line', w, l }, o), ids = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const many = (s, v) => Object.fromEntries(s.split(' ').map(i => [i, v])), off = s => Object.fromEntries(s.split('|').map(n => [n, NO]));
+  const T = Object.assign({
+    '어둠의 칼날': ids(Object.assign(many('9DFC 9DFE', ring(12, 60)), { '9E00': fan(30, 180) })), '음산한 포옹': ids({ '9E3C': bar(8, 8) }), '일제 사격식 파동포': ids({ '9E3F': bar(8, 45) }), '연사식 파동포': ids({ '9E42': bar(6, 50, { aim: 1 }) }),
+    '데스쟈': ids(Object.assign(many('9E45 9E48', me(6)), many('9E46 9E49', ring(6, 40)))), '에어로쟈': ids(many('9E4B 9E4E', me(8))), '플레어': ids({ '9E59': put(25) }), '다크 홀리': ids({ 'A12E': put(6) }),
+    '책살': ids({ '9E36': put(4) }), '어둠의 전투술': ids(many('9E22 9E25', fan(15, 180))), '저격식 파동포': ids({ '9E27': bar(5, 22, { aim: 1 }) }), '난격식 파동포': ids({ '9E29': put(3) }), '파동 폭발': ids(many('9E1A 9E1B 9E1C', put(3))),
+    '공포의 구름': ids({ '9E0A': { k: 'cross', w: 30, l: 40 }, '9E0C': ring(21, 40) }), '저주식 파동포': ids({ '9E34': fan(25, 15) }), '씨앗탄': ids({ '9E2B': put(5) }), '응축식 파동포': ids(many('9E0E 9E0F', bar(6, 50, { aim: 1 }))), '분산식 파동포': ids({ '9E11': put(7), '9E12': put(5) }),
+    '도약파동포': ids({ '9E31': fan(23, 60) }), '선회식 파동포': ids({ '9E17': bar(18, 80) }), '위장형 파동포': ids(many('9E1E 9E1F', put(3))),
+  }, off('어둠의 대범람|흡인|인데스쟈|인에어로쟈|브레크쟈|어둠의 범람|짙은 어둠의 영역|어둠의 전투술: 삼중|파동구|파동의 저주|가시덩굴|도약파동포: 정면 측면|도약파동포: 측면 정면|다가오는 혼돈|흩어지는 구름'));
+  ['멸 어둠의 구름 격투전', 'dtcod'].forEach(z => { window.JAM_RSHAPE[z] = T; });
+})();
