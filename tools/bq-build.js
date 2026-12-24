@@ -137,7 +137,7 @@ const Q = [], blue = [];
 for (const [id, e] of eQ.by) if (isBlue(id)) blue.push(id);
 blue.sort((a, b) => (+eQ.g(eQ.by.get(a), 'Expansion') - +eQ.g(eQ.by.get(b), 'Expansion')) || (+eQ.g(eQ.by.get(a), 'ClassJobLevel[0]') - +eQ.g(eQ.by.get(b), 'ClassJobLevel[0]')) || a - b);
 const GU = {}, CU = {}, need = new Set(), cnt = [0, 0, 0, 0, 0, 0], ccnt = {};
-for (const id of blue) {
+function rowOf(id, extra) {
   const e = eQ.by.get(id), g = +eQ.g(e, 'JournalGenre'), sec = secOf(g), ex = +eQ.g(e, 'Expansion');
   const u = unlocks(id), cjc = +eQ.g(e, 'ClassJobCategory0'), lv = +eQ.g(e, 'ClassJobLevel[0]');
   let cat = 0;
@@ -146,7 +146,7 @@ for (const id of blue) {
   if (sec === 4 || sec === 5) cat |= CAT.tribe;
   if (!(cat & (CAT.job | CAT.tribe)) && (u.sys || u.out.some(x => 'saeo'.includes(x[0])))) cat |= CAT.sys;
   if (!cat) cat = CAT.etc;
-  Object.entries(CAT).forEach(([k, v]) => { if (cat & v) ccnt[k] = (ccnt[k] || 0) + 1; });
+  if (!extra) Object.entries(CAT).forEach(([k, v]) => { if (cat & v) ccnt[k] = (ccnt[k] || 0) + 1; });
   const w = where(eQ.g(e, 'IssuerLocation')) || { zi: -1, x: 0, y: 0 };
   const npc = nm(kNpc, eQ.g(e, 'IssuerStart'));
   if (g) GU[g] = nm(kJG, g, 4);
@@ -155,8 +155,33 @@ for (const id of blue) {
   const pv = prevOf(id), nx = (NEXT.get(id) || []).sort((a, b) => a - b), mq = msqReq(id);
   pv.forEach(p => need.add(p)); nx.forEach(p => need.add(p)); mq.forEach(p => need.add(p));
   const gc = +eQ.g(e, 'GrandCompany'), fest = +eQ.g(e, 'Festival') ? 1 : 0;
-  cnt[ex]++;
-  Q.push([id, kname(id), ex, lv, cjc > 1 ? cjc : 0, g, cat, npc, w.zi, w.x, w.y, pv, joinOf(id), nx, u.out, mq, gc ? nm(kGC, gc) : '', fest]);
+  if (!extra) cnt[ex]++;
+  return [id, kname(id), ex, lv, cjc > 1 ? cjc : 0, g, cat, npc, w.zi, w.x, w.y, pv, joinOf(id), nx, u.out, mq, gc ? nm(kGC, gc) : '', fest];
+}
+for (const id of blue) Q.push(rowOf(id));
+// ── 직업마다 퀘스트 줄: J = [직업, 바탕 클래스, 시작 퀘스트, 직업을 얻는 퀘스트, [순서대로 모든 퀘스트]]
+//   장르 이름이 「<직업> 퀘스트」인 것 + 장르 없는 「…가 되려면?」(EventIconType 10). 파란 아이콘이 아닌 것은 QX 에 따로 (직업으로 찾을 때만 보임)
+const J = [], QX = [], BLQ = new Set(blue);
+{
+  const GID = new Map(); for (const [gid] of kJG) { const m = /^(.+) 퀘스트$/.exec(nm(kJG, gid, 4)); if (m) GID.set(m[1], gid); }
+  for (const [cj, r] of kCJ) {
+    const n = nm(kCJ, cj), gid = GID.get(n); if (!cj || !n || !gid) continue;
+    let L = []; for (const [id, e] of eQ.by) if (kname(id) && +eQ.g(e, 'JournalGenre') === gid) L.push(id);
+    // 처음부터 그 클래스로 시작한 캐릭터만 받는 같은 이름의 퀘스트는 뺌 (앞 퀘스트가 없고 클래스를 바로 줌)
+    L = L.filter(id => !(prevOf(id).length === 0 && +eQ.g(eQ.by.get(id), 'ClassJobUnlock') === cj && L.some(o => o !== id && kname(o) === kname(id))));
+    const set = new Set(L), door = [];
+    for (const id of L) for (const p of prevOf(id)) if (!set.has(p) && EI(p) === 10) door.push(p);
+    [...new Set(door)].forEach(p => { L.push(p); set.add(p); });
+    const dep = new Map(), deep = (id, seen) => { if (dep.has(id)) return dep.get(id); if (seen.has(id)) return 0; seen.add(id); const d = Math.max(-1, ...prevOf(id).filter(p => set.has(p)).map(p => deep(p, seen))) + 1; dep.set(id, d); return d; };
+    L.forEach(id => deep(id, new Set()));
+    const lv = id => +eQ.g(eQ.by.get(id), 'ClassJobLevel[0]');
+    L.sort((a, b) => dep.get(a) - dep.get(b) || lv(a) - lv(b) || a - b);
+    const par = +r[30]; // 바탕 클래스 (한글 시트 30번째 칸)
+    // 직업을 얻는 퀘스트: 잡만 (증표를 주는 퀘스트 = 「…가 되려면?」 바로 다음, 없으면 첫 퀘스트). 기본 클래스 · 제작 · 채집은 0
+    const start = L[0], job = (par && par !== cj) || cj >= 31, get = !job ? 0 : (EI(start) === 10 ? L[1] : start);
+    L.forEach(id => { if (!BLQ.has(id)) QX.push(rowOf(id, true).concat(1)); });
+    J.push([n, par && par !== cj ? nm(kCJ, par) : '', start, get, L]);
+  }
 }
 // 사슬: 파란 퀘스트가 아닌 퀘스트도 위로 끝까지 (펼칠 때 필요한 만큼)
 const P = {}, BL = new Set(blue);
@@ -171,10 +196,11 @@ while (stack.length) {
 }
 // 사슬 안 퀘스트의 「다음」 중 사슬에 있는 것만 (거꾸로 보기 · 펼침에 씀) — 무거워서 생략, 파란 퀘스트만 다음 목록을 가짐
 const CT = {}; [...CTU].forEach(c => { CT[c] = nm(kCT, c); });
-const out = { v: 1, X: XN, Z: ZL, G: GU, C: CU, T: CT, Q };
+const out = { v: 1, X: XN, Z: ZL, G: GU, C: CU, T: CT, Q, QX, J };
 const dir = path.join(__dirname, '..', 'data', 'bq'); fs.mkdirSync(dir, { recursive: true });
 fs.writeFileSync(path.join(dir, 'bq.json'), JSON.stringify(out));
 fs.writeFileSync(path.join(dir, 'chain.json'), JSON.stringify({ v: 1, P }));
 console.log('파란 퀘스트', Q.length, '확장팩별', XN.map((x, i) => x + ' ' + cnt[i]).join(' · '));
+console.log('직업', J.length, J.map(j => j[0] + ' ' + j[4].length).join(' · '), '· 파란 아이콘 아닌 직업 퀘스트', QX.length);
 console.log('분류', ccnt, '임무 종류', CT);
 console.log('bq.json', fs.statSync(path.join(dir, 'bq.json')).size, 'chain.json', fs.statSync(path.join(dir, 'chain.json')).size, '사슬 퀘스트', Object.keys(P).length);
