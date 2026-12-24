@@ -681,3 +681,53 @@ Object.assign(window.JAM_RSHAPE, {
   };
   ['극 에누오 토벌전', 'dtex8'].forEach(z => { window.JAM_RSHAPE[z] = T; });
 })();
+/* 황금 아르카디아 선수권 크루저급 1 (일반 · 영웅) — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(부채꼴 각도 · 안쪽 반지름) + 공략 카드로 맞춤
+ *  댄싱 필드 · 박자 타기는 바닥 칸(지형)으로 터지는 공격 → 번호에 모양이 없어 장판 없음. 「댄싱 그린」이 준비 시전만 하는 번호는 장판 없음 */
+(() => {
+  const NO = { k: 'none' }, dn = (ri, ro) => ({ k: 'donut', ri, ro }), at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), by = o => ({ byId: Object.assign({ '*': NO }, o) }), all = (s, v) => Object.fromEntries(s.split(' ').map(i => [i, v]));
+  const N = {
+    '신나게 춤추자': cone(50, 180), '숨은 명곡': by({ 'A6C7': cone(60, 45, { aim: 1 }) }),
+    '두 번 흔들고 포즈': by(Object.assign(all('A4D5 A4D6 A6CB A6CC A6CD A6CE A6CF A6D0', line(40, 20)), all('A6D1 A6D2', line(50, 25)))),
+    '네 번 흔들고 포즈': by(Object.assign(all('A4D9 A4DA A6DC A6DD A6DE A6DF A6E0 A6E1', line(40, 20)), all('A6E2 A6E3 A6E4 A6E5', line(50, 25)))),
+    '1비트': by({ 'A6FF': at(6) }), '8비트': by({ 'A703': at(5) }), '레츠 댄스!': by({ '9BDC': line(90, 25) }), '달볕 걸음': line(15, 40),
+    '댄싱 필드': NO, '박자 타기': NO, '디스코 지옥': NO, '야유 폭탄': NO, '이 순간을 즐기자': NO, '댄서 집합': NO, '아르카디아의 밤의 열기': NO, '레츠 포즈!': NO, '컴 온! 개구리 댄서': NO,
+  };
+  const S = {
+    '신나게 춤추자': cone(50, 180), '숨은 명곡': by({ 'A722': cone(60, 45, { aim: 1 }) }),
+    '두 번 흔들고 포즈 후 신청곡': by(Object.assign(all('A728 A729 A72A A72B A72C A72D A4DB A4DC', line(40, 20)), all('A72E A72F', line(50, 25)))),
+    '세 번 흔들고 포즈 후 신청곡': by(Object.assign(all('A4DD A4DE A730 A731 A732 A733 A734 A735', line(40, 20)), all('A736 A737 A738', line(50, 25)))),
+    '네 번 흔들고 포즈 후 신청곡': by(Object.assign(all('A4DF A4E0 A739 A73A A73B A73C A73D A73E', line(40, 20)), all('A73F A740 A741 A742', line(50, 25)))),
+    '신청곡 A': by({ 'A783': cone(60, 45, { aim: 1 }) }), '신청곡 B': by({ 'A784': line(8, 50, { aim: 1 }) }),
+    '안에서 밖으로': by({ '93C2': self(7), '93C3': dn(5, 40) }), '밖에서 안으로': by({ '93C4': dn(5, 40), '93C5': self(7) }),
+    '겟 다운!': by({ '9BE4': self(7), 'A762': self(7), 'A763': dn(5, 40), 'A764': cone(40, 45, { aim: 1 }), 'A765': cone(40, 45) }),
+    '레츠 댄스!': by({ '9BDD': line(50, 25) }), '레츠 댄스, 댄스, 댄스!': by({ 'A395': line(50, 25) }),
+    '무음 폭발': at(2), '4비트': by({ 'A75C': at(4) }), '8비트': by({ 'A75E': at(5) }), '달볕 걸음': line(15, 40), '백업 댄스': by({ 'A778': cone(60, 45, { aim: 1 }) }),
+    '신청곡 A 예약': NO, '신청곡 B 예약': NO, '댄싱 필드': NO, '박자 타기': NO, '디스코 지옥': NO, '야유 폭탄': NO, '이 순간을 즐기자': NO, '댄서 집합': NO, '아르카디아의 밤의 열기': NO, '밤의 열기 앙코르': NO,
+    '레츠 포즈!': NO, '컴 온! 개구리 댄서': NO, '음향 폭발': NO, '음향 대폭발': NO, '최종 집합': NO, '광적인 밤의 열기': NO,
+  };
+  ['아르카디아 선수권: 크루저급 1', 'arc1'].forEach(z => { window.JAM_RSHAPE[z] = N; });
+  ['아르카디아 선수권: 크루저급(영웅) 1', 'arcs1'].forEach(z => { window.JAM_RSHAPE[z] = S; });
+})();
+/* 황금 아르카디아 선수권 크루저급 2 (일반 · 영웅) — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(부채꼴 각도) + 공략 카드로 맞춤
+ *  「슈거 라이엇」이 준비 시전만 하는 번호는 장판 없음 → 실제 판정 번호에만 모양 */
+(() => {
+  const NO = { k: 'none' }, at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), by = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const N = {
+    '폭발': by({ 'A655': self(15), 'A657': at(15) }), '돌진': by({ 'A659': line(7, 40) }), '푸딩 파티': by({ 'A66E': at(6) }), '난색 물감폭탄': at(4), '한색 물감폭탄': at(4),
+    '바늘 날리기': by({ 'A66B': self(10) }), '작은 무스 세례': by({ 'A675': at(6) }), '슈거 선더': by({ 'A65E': at(6) }), '슈거 파이어': by({ 'A65C': at(6) }), '낙뢰': by({ 'A665': at(4) }), '계뢰': by({ 'A667': self(21) }),
+    '한손 그래피티': NO, '양손 그래피티': NO, '폭풍 색칠': NO, '풍경화': NO, '그림 가필': NO, '무스 세례': NO,
+  };
+  const S = {
+    '난색 물감폭탄': at(4), '한색 물감폭탄': at(4), '색칠탄': by({ 'A68F': at(6), 'A690': at(6) }),
+    '역한 입냄새': by({ 'A684': cone(50, 100), 'A6C0': cone(50, 100) }), '암흑의 안개': by({ 'A685': self(30), 'A6C1': self(30) }), '돌진': by({ 'A686': line(7, 40), 'A6C2': line(7, 40) }),
+    '폭발': by({ 'A679': self(15), 'A67B': at(15), 'A697': at(4), 'A6A3': self(3), 'A6BE': self(15), 'A6BF': at(15) }), '끈적끈적 무스': by({ 'A696': at(4) }),
+    '바늘 날리기': by({ 'A6A1': self(10), '9A2C': self(10) }), '열 발산': by({ 'A6A2': at(15) }), '고열 발산': by({ '9A2D': at(6) }), '팡팡 푸딩': by({ 'A6B6': at(6) }),
+    '내놔라냥': by({ 'A6B1': self(6) }), '워터가': by({ 'A6AF': at(8) }),
+    '슈거 선더': by({ 'A69D': at(3), 'A68A': at(6) }), '슈거 파이어': by({ 'A688': at(6) }), '계뢰': by({ 'A69B': self(21) }), '낙뢰': by({ 'A69A': at(4) }), '백뢰': by({ 'A69E': at(8) }),
+    '푸딩 파티': by({ 'A6B9': at(6) }), '철퍽철퍽 무스': by({ 'A6B8': at(5) }), '무스 대행진': by({ 'A6BB': cone(60, 45, { aim: 1 }) }),
+    '날개 낙서': NO, '양손 그래피티': NO, '한손 그래피티': NO, '폭풍 색칠': NO, '풍경화': NO, '그림 가필': NO, '무스 세례': NO, '슈거 소울': NO, '즉석 그리기': NO, '속박 사념': NO, '살인 바람': NO, '원석 줄게': NO, '원석 고마워!': NO,
+    '응원': NO, '짜증난다옹': NO, '투지를 내놔라냥': NO, '뇌류': NO, '강력 뇌류': NO, '대폭발': NO, '예술적 난동': NO,
+  };
+  ['아르카디아 선수권: 크루저급 2', 'arc2'].forEach(z => { window.JAM_RSHAPE[z] = N; });
+  ['아르카디아 선수권: 크루저급(영웅) 2', 'arcs2'].forEach(z => { window.JAM_RSHAPE[z] = S; });
+})();
