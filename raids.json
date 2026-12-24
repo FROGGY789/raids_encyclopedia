@@ -3630,5 +3630,31 @@
   "ph": "크루저급 영웅 3 사진",
   "n": 7,
   "img": "assets/raids/arcs3.webp"
+ },
+ {
+  "id": "arc4",
+  "kind": "raid",
+  "no": "286",
+  "code": "M8",
+  "name": "아르카디아 선수권: 크루저급 4",
+  "tag": "하울링 블레이드",
+  "en": "AAC Cruiserweight M4",
+  "exp": "dt",
+  "ph": "크루저급 4 사진",
+  "n": 4,
+  "img": "assets/raids/arc4.webp"
+ },
+ {
+  "id": "arcs4",
+  "kind": "raid",
+  "no": "287",
+  "code": "M8S",
+  "name": "아르카디아 선수권: 크루저급(영웅) 4",
+  "tag": "하울링 블레이드",
+  "en": "AAC Cruiserweight M4 (Savage)",
+  "exp": "dt",
+  "ph": "크루저급 영웅 4 사진",
+  "n": 11,
+  "img": "assets/raids/arcs4.webp"
  }
 ]
