@@ -130,7 +130,7 @@
   function stLabel(s, st) { return `${s.ds.length > 1 ? `${stName(s)} 외 ${s.ds.length - 1}곳` : stName(s)} · ${st.on ? '해금함' : st.ps ? '지나온 곳' : st.nx ? '다음에 할 수 있는 곳' : '아직'}`; }
   function stCell(s, P, H) {
     const st = stState(s, P), sel = selIs(s);
-    const cls = `ust${st.on ? ' on' : st.some ? ' pt' : st.ps ? ' ps' : ''}${st.nx ? ' nx' : ''}${s.tf.length || s.ko.length > 1 ? ' tf' : ''}${sel ? ' sel' : ''}${H && !H.has(s.q) ? ' dim' : ''}`;
+    const cls = `ust${st.on ? ' on' : st.some ? ' pt' : st.ps ? ' ps' : ''}${st.nx ? ' nx' : ''}${s.tf.length || s.ko.length > 1 ? ' tf' : ''}${s.ko.length > 1 ? ' br' : ''}${sel ? ' sel' : ''}${H && !H.has(s.q) ? ' dim' : ''}`;
     let e = '';
     if (s.pp) e += `<i class="ei${st.ps ? ' on' : ''}"></i><i class="em${st.ps ? ' on' : ''}${s.mt === s.pp.mt ? ' em0' : ''}" style="--dr:${s.mr - s.pp.mr};--dt:${s.mt - s.pp.mt}"></i>`;
     else if (U[s.q]) e += '<i class="ei rt"></i>';
@@ -581,6 +581,7 @@
 .jul .ugd{display:grid;grid-auto-rows:48px;grid-auto-columns:max-content;width:max-content}
 .jul .ust{position:relative;grid-row:var(--r);grid-column:var(--c);min-width:76px;transition:opacity .2s}
 .jul .usb{position:relative;z-index:2;display:block;box-sizing:border-box;width:100%;height:100%;margin:0;padding:23px 18px 0 6px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:10px}
+.jul .br>.usb{padding-left:24px} /* 아래로 갈라지는 역: 세로 선(13~17px)이 이름을 뚫지 않게 이름을 선 오른쪽에 */
 .jul .udot{position:absolute;left:8px;top:5px;box-sizing:border-box;width:14px;height:14px;border-radius:50%;border:3px solid var(--lc);background:var(--u-card);font-style:normal}
 .jul .tf .udot{left:6px;top:3px;width:18px;height:18px;border-color:var(--u-ink);box-shadow:inset 0 0 0 2px var(--u-card)}
 .jul .on>.usb .udot,.jul .uchp.on .udot,.jul .udot.lg.on{background:var(--lc)}.jul .ps>.usb .udot,.jul .uchp.ps .udot,.jul .udot.lg.ps{background:var(--lcl)}
@@ -620,7 +621,7 @@
 .jul .umap,.jul .umap.uop{display:block}.jul .ulgh{margin-left:0}
 .jul .ugd{grid-template-columns:repeat(var(--tk),22px) minmax(max-content,1fr);grid-auto-rows:40px;grid-auto-columns:auto;width:auto;min-width:max-content}
 .jul .ust{grid-row:var(--mr);grid-column:var(--mt)/-1;min-width:0}
-.jul .usb{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px 0 0}
+.jul .usb,.jul .br>.usb{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px 0 0}
 .jul .ust .udot{position:static;flex:none;margin:0 4px}.jul .ust.tf .udot{margin:0 2px}
 .jul .ei,.jul .eo,.jul .eb{display:none}
 .jul .em{display:block;left:calc(9px - var(--dt)*22px);top:calc(20px - var(--dr)*40px);width:calc(var(--dt)*22px + 2px);height:calc(var(--dr)*40px + 2px);border-left-width:4px;border-bottom-width:4px;border-bottom-left-radius:12px}.jul .em.em0{width:4px;border-bottom-width:0;border-radius:0}
