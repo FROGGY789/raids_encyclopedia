@@ -3718,6 +3718,18 @@
   "img": "assets/raids/dtva3.webp"
  },
  {
+  "id": "fru",
+  "kind": "ult",
+  "no": "300",
+  "code": "FRU",
+  "name": "절 또 하나의 미래",
+  "en": "Futures Rewritten (Ultimate)",
+  "exp": "dt",
+  "ph": "절 또 하나의 미래 사진",
+  "n": 9,
+  "img": "assets/raids/fru.webp"
+ },
+ {
   "id": "dun-ihuykatumu",
   "kind": "dun",
   "no": "302",
