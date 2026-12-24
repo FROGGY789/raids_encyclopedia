@@ -3272,5 +3272,17 @@
   "ph": "알로알로 섬 사진",
   "n": 3,
   "img": "assets/raids/dun-aloalo.webp"
+ },
+ {
+  "id": "dun-ihuykatumu",
+  "kind": "dun",
+  "no": "302",
+  "code": "DG",
+  "name": "이후이카 투무",
+  "en": "Ihuykatumu",
+  "exp": "dt",
+  "ph": "이후이카 투무 사진",
+  "n": 3,
+  "img": "assets/raids/dun-ihuykatumu.webp"
  }
 ]
