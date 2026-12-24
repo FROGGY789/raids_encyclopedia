@@ -401,7 +401,6 @@
     render();
     loadMeta().then(render, render);
     loadIcons();
-    autoTour();
     fcInit();
   }
   // 부대 확인되면 탭 버튼만 끼워 넣음 (화면 전체를 다시 그리지 않음 · 검색 중 입력 안 날아가게)
@@ -416,17 +415,8 @@
       else if (!v && tab !== 'fc') { const b = seg.querySelector('[data-tab="fc"]'); if (b) b.remove(); }
     })).catch(() => {});
   }
-  /* ---------- ❓ 사용법 둘러보기 (market-tour.js · 누를 때 · 이 브라우저에서 처음 한 번) ---------- */
-  const TOURKEY = 'jamkeon.mkt.tourSeen';
-  let tourTried = false;
+  /* ---------- ❓ 사용법 둘러보기 (market-tour.js · 누를 때만) ---------- */
   function tour(mode) { loadMod('tour').then(M => { if (host && !host.hidden && host.isConnected) M.open(API, mode); }, e => toast('둘러보기를 못 받았어요 · ' + e.message)); }
-  function autoTour() {
-    if (tourTried) return; tourTried = true; // 저장이 막힌 브라우저에서도 한 번 연 동안엔 한 번만
-    let seen = true;
-    try { seen = !!localStorage.getItem(TOURKEY); if (!seen) localStorage.setItem(TOURKEY, String(Date.now())); } catch (e) { seen = true; }
-    if (seen) return;
-    setTimeout(() => { if (host && !host.hidden && host.isConnected && !(window.JamMarketTour && window.JamMarketTour.isOpen())) tour('welcome'); }, 700);
-  }
   const API = { settings, saveSet, defaults: () => defaults(meta), meta: () => meta, getJSON, taxRate: S => taxRate(S || settings()), toast, BASE,
     icons: loadIcons, icon, iconUrl, iconsReady: () => !!icoMap, go, pending, mod: loadMod, track, cart, tab: () => tab, host: () => host };
   window.JamMarket = Object.assign({ mount, loadMeta }, API);
