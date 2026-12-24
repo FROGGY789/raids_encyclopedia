@@ -28,7 +28,13 @@
   const TE = (a, b, pa, pb, sq, gq, c = ORA) => Object.assign({ te: [pa, pb], teP: [a, b], c, sq }, gq ? { gq } : {});
   const S = (...o) => Object.assign({}, ...o);
   const CLK = d => ({ T1: P(0, d), D4: P(45, d), H2: P(90, d), D2: P(135, d), T2: P(180, d), D1: P(225, d), H1: P(270, d), D3: P(315, d) });
-  const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
+  // 장판을 쏘는 물체는 그 장판이 터지는 장면까지 남김(장판은 시전자에서)
+  const LAST = v => Array.isArray(v && v[0]) ? v[v.length - 1] : v;
+  const HOLD = c => { const n = c.steps.length; c.d.forEach(o => { if (!o || !o.b || !o.gq || o.gq === o.sq || /^사슬 물체/.test(o.b)) return;
+    const p = c.seq.slice(0, o.gq).reduce((a, s) => { const v = s.bm && s.bm[o.b]; const q = v && LAST(v.to || v); return Array.isArray(q) ? q : a; }, o.xy); if (!Array.isArray(p)) return;
+    const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; const q = LAST(z.a || z.xy); return !!q && (Math.hypot(q[0] - p[0], q[1] - p[1]) < 14 || (z.z === 'band' && (Math.abs(q[0] - p[0]) < 3 || Math.abs(q[1] - p[1]) < 3))); });
+    if (hit) { if (o.gq >= n) { delete o.gq; delete o.out; } else o.gq++; } }); };
+  const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { HOLD(c); const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
     if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
   const GO = (list, pts) => Object.fromEntries(list.map((r, i) => [r, pts[i]]));
 
@@ -82,7 +88,7 @@
   const CROSS0 = { T1: [48, -60], D4: [60, -48], H2: [60, 48], D2: [48, 60], T2: [-48, 60], D1: [-60, 48], H1: [-60, -48], D3: [-48, -60] };
   const NSN = { H1: [-24, -74], D3: [-8, -74], T1: [8, -74], D4: [24, -74], D1: [-24, 74], T2: [-8, 74], D2: [8, 74], H2: [24, 74] };
   const FOUR = [[0, -106], [106, 0], [0, 106], [-106, 0]];
-  const CL4 = (sq, gq) => FOUR.map((p, i) => Object.assign({ b: NM(IL, i), xy: p, r: 9, c: i % 2 ? LT : DK, sq, gq, face: C0, out: 'fade' }, i ? { nl: 1 } : {}));
+  const CL4 = (sq, gq) => FOUR.map((p, i) => Object.assign({ b: NM(IL, i), xy: p, r: 9, c: i % 2 ? LT : DK, sq, gq, look: C0, out: 'fade' }, i ? { nl: 1 } : {}));
 
   H.add({
     key: 'pdn11', raid: '마의 전당 판데모니움: 천옥편 3', en: ['anabaseios: the eleventh circle', 'p11n'], names: ['마의 전당 판데모니움: 천옥편 3', '천옥편 3층'], lv: 90,
@@ -347,18 +353,18 @@
       ['계율의 환영', '어디가 안전?', '대각에서 십자를 피한 뒤 보라 분신 앞.']
     ],
     EV: [
-      ['pd11n0', 12, '에우노미아', 'aoe', null, 0, 1],
-      ['pd11n0', 61, '에우노미아', 'aoe', null, 0, 1],
-      ['pd11n1', 100, '조정', 'aoe', null, 0, 1],
-      ['pd11n1', 133, '디케', 'tb', 'T1', 1, 0],
-      ['pd11n1', 174, '조정', 'aoe', null, 0, 1],
-      ['pd11n2', 186, '확정 집행', 'tb', 'T1', 1, 0],
-      ['pd11n2', 216, '스틱스', 'big', null, 0, 1],
-      ['pd11n3', 281, '조정', 'aoe', null, 0, 1],
-      ['pd11n3', 290, '디케', 'tb', 'T1', 1, 0],
-      ['pd11n3', 337, '에우노미아', 'aoe', null, 0, 1],
-      ['pd11n3', 381, '스틱스', 'big', null, 0, 1],
-      ['pd11n3', 432, '에우노미아', 'aoe', null, 0, 1]
+      ['pd11n0', 12, '에우노미아', 'aoe', null, 0, 2],
+      ['pd11n0', 61, '에우노미아', 'aoe', null, null, 0],
+      ['pd11n1', 100, '조정', 'aoe', null, 0, 7],
+      ['pd11n1', 133, '디케', 'tb', 'T1', null, 0],
+      ['pd11n1', 174, '조정', 'aoe', null, null, 0],
+      ['pd11n2', 186, '확정 집행', 'tb', 'T1', 0, 2],
+      ['pd11n2', 216, '스틱스', 'big', null, 2, 2],
+      ['pd11n3', 281, '조정', 'aoe', null, 0, 7],
+      ['pd11n3', 290, '디케', 'tb', 'T1', null, 0],
+      ['pd11n3', 337, '에우노미아', 'aoe', null, null, 0],
+      ['pd11n3', 381, '스틱스', 'big', null, null, 0],
+      ['pd11n3', 432, '에우노미아', 'aoe', null, null, 0]
     ],
     SRC: SRCS(false),
     VID: [],
@@ -381,19 +387,19 @@
   // 마법진 전개(거울): 북쪽 · 서쪽에 넷씩 · 폭 10m 줄
   const OFF = [-75, -25, 25, 75], NPA = ['어둠', '빛', '빛', '어둠'], WPA = ['빛', '어둠', '어둠', '빛'];
   const COL = { 빛: LT, 어둠: DK };
-  const MIR = (sq, gq, o = {}) => [...OFF.map((x, i) => ({ xy: [x, -108], el: NPA[i], face: [x, 0] })), ...OFF.map((y, i) => ({ xy: [-108, y], el: WPA[i], face: [0, y] }))].map((m, i) => Object.assign({ b: NM(SP, i), xy: m.xy, r: 6, c: COL[m.el], md: '거울' + m.el, face: m.face, sq, gq, out: 'fade' }, i ? { nl: 1 } : {}, o));
+  const MIR = (sq, gq, o = {}) => [...OFF.map((x, i) => ({ xy: [x, -108], el: NPA[i], look: [x, 0] })), ...OFF.map((y, i) => ({ xy: [-108, y], el: WPA[i], look: [0, y] }))].map((m, i) => Object.assign({ b: NM(SP, i), xy: m.xy, r: 6, c: COL[m.el], md: '거울' + m.el, look: m.look, sq, gq, out: 'fade' }, i ? { nl: 1 } : {}, o));
   const ARCH = (el, sq, k, gq) => [...OFF.filter((x, i) => NPA[i] === el).map(x => BQ([x, -106], [x, 106], 50, sq, k, gq, { c: COL[el] })), ...OFF.filter((x, i) => WPA[i] === el).map(y => BQ([-106, y], [106, y], 50, sq, k, gq, { c: COL[el] }))];
   const KBNS = S(GO(GA, [[-7, -20], [-7, -33], [7, -20], [7, -33]]), GO(GB, [[-7, 20], [-7, 33], [7, 20], [7, 33]]));
   // 계율의 환영: 북서 = 빛 분신 · 북동 = 어둠 분신
   const AX = (a, s, p) => { const u = [Math.sin(rad(a)), -Math.cos(rad(a))], n = [Math.cos(rad(a)), Math.sin(rad(a))]; return [r1(u[0] * s + n[0] * p), r1(u[1] * s + n[1] * p)]; };
-  const CL = (i, a, el, sq, gq) => Object.assign({ b: NM(IL, i), xy: P(a, 106), r: 9, c: COL[el], face: C0, sq, gq, out: 'fade' }, i ? { nl: 1 } : {});
+  const CL = (i, a, el, sq, gq) => Object.assign({ b: NM(IL, i), xy: P(a, 106), r: 9, c: COL[el], look: C0, sq, gq, out: 'fade' }, i ? { nl: 1 } : {});
   const SWNE = S(GO(GA, [[72, -7], [86, -7], [72, 7], [86, 7]].map(([s, p]) => AX(225, s, p))), GO(GB, [[72, -7], [86, -7], [72, 7], [86, 7]].map(([s, p]) => AX(45, s, p))));
   const SNF = S(GO(GA, S4), GO(GB, N4)); // MT조 남 · ST조 북
   const UPC = { T1: [-82, 0], H2: [24, 0], D1: [14, -17], D2: [14, 17], D3: [28, -20], D4: [28, 20], H1: [40, -9], T2: [40, 9] };
   const UPW = { T1: [-84, 0], D1: [-70, -9], D2: [-70, 9], D3: [-81, -15], D4: [-81, 15], H1: [-74, -27], T2: [-74, 27], H2: [-57, 0] };
   // 빛의 급류: 북서 · 북동(파랑 = 반시계) · 남(주황 = 시계)
   const CYA = [[300, -1], [60, -1], [180, 1]], CYP = a => P(a, 106);
-  const CYL = (sq, gq) => CYA.map(([a, d], i) => Object.assign({ b: NM(CY, i), xy: CYP(a), r: 7, c: d > 0 ? '#f08030' : '#3a86f0', md: d > 0 ? '시계' : '반시계', face: C0, sq, gq, out: 'fade' }, i ? { nl: 1 } : {}));
+  const CYL = (sq, gq) => CYA.map(([a, d], i) => Object.assign({ b: NM(CY, i), xy: CYP(a), r: 7, c: d > 0 ? '#f08030' : '#3a86f0', md: d > 0 ? '시계' : '반시계', look: C0, sq, gq, out: 'fade' }, i ? { nl: 1 } : {}));
   const BEAM = (i, sq, k = 'bad') => CYA.map(([a, d]) => { const o = CYP(a); return BQ(o, P(a + 180 + d * 10 * i, 250, o), 50, sq, k); });
   const LSW = { T1: [-60, 0], T2: [-72, 0], D1: [-83, -11.5], D2: [-83.5, 0], D4: [-83, 11.5], H1: [-92, -20], H2: [-92, 20], D3: [-95, 0] };
 
@@ -701,7 +707,7 @@
         wake: '탱커 · 힐러마다 딜러 한 명과 줄이 이어짐. 조정이 끝날 때까지 줄 길이를 지키며 앞에서 배운 기술을 풂.',
         cards: [
           { h: '빛과 어둠의 조정: 같은 색 줄 = 멀리 · 두 색 줄 = 가까이 → 구슬 피하기', en: 'Dark and Light · Arcane Revelation (orbs) · Unlucky Lot', cast: '빛과 어둠의 조정',
-            d: [...D0(), ...DLT(DL0, 1, 5), ...ORB(4, 5), RG(DK, 4, 5), ...LOT([90, 270], 4, 'warn'), ...LOT([90, 270], 5, 'bad')],
+            d: [...D0(), ...DLT(DL0, 1), ...ORB(4, 5), RG(DK, 4, 5), ...LOT([90, 270], 4, 'warn'), ...LOT([90, 270], 5, 'bad')],
             cap: '빛과 어둠의 조정 = 줄 넷 · 노란 줄(둘 다 빛) · 보라 줄(둘 다 어둠) = 약 20m 넘게 멀리 · 두 색 줄(하나는 빛 · 하나는 어둠) = 약 7m 안으로 가까이 → 길이가 틀리면 큰 지속 피해 · 자리(예시): 탱커 · 힐러는 빛 = 서쪽 / 어둠 = 동쪽 · 딜러는 빛 = 동쪽 / 어둠 = 서쪽 · 구슬 = 보스 고리와 같은 색이 반지름 15m로 터짐 → 안전한 쪽으로 늘 시계 방향',
             start: 0,
             steps: [
@@ -723,7 +729,7 @@
             kp: ['같은 색 = 멀리', '두 색 = 붙기', '이동은 시계 방향'] },
 
           { h: '조정 + 배심 강행 노란 고리(빛) = 빛은 동서남북 · 어둠은 대각 → 넷씩', en: 'Dark and Light + Jury Overruling (light)', cast: '배심 강행',
-            d: [...D0(), RG(LT, 1, 4), ...DLT(DJ, 1, 4), ...RAY(DJ, 1, 'warn'), ...RAY(DJ, 2), ...GLA(DJ, 3, 'warn'), ...GLA(DJ, 4), ...LAW(DJL.H1, DJL.H2, 4)],
+            d: [...D0(), RG(LT, 1, 4), ...DLT(DJ, 1), ...RAY(DJ, 1, 'warn'), ...RAY(DJ, 2), ...GLA(DJ, 3, 'warn'), ...GLA(DJ, 4), ...LAW(DJL.H1, DJL.H2, 4)],
             cap: '줄 길이를 지키며 여덟 방향으로 · 긴 노란 줄 = 있던 자리 바깥 · 긴 보라 줄 = 시계 방향 45도 바깥 · 두 색 줄은 안쪽에서 빛 = 시계 방향 90도 · 어둠 = 135도 → 직선 뒤 원을 피해 옆으로 넷씩',
             start: 0,
             steps: [
@@ -743,7 +749,7 @@
             kp: ['빛 = 동서남북', '어둠 = 대각'] },
 
           { h: '조정 + 배심 강행 보라 고리(어둠) = 도넛 사이에서 둘씩', en: 'Dark and Light + Jury Overruling (dark)', cast: '배심 강행',
-            d: [...D0(), RG(DK, 1, 4), ...DLT(DJ, 1, 4), ...RAY(DJ, 1, 'warn'), ...RAY(DJ, 2), ...GLO(DJ, 3, 'warn'), ...GLO(DJ, 4), ...SEN(DJD, 4)],
+            d: [...D0(), RG(DK, 1, 4), ...DLT(DJ, 1), ...RAY(DJ, 1, 'warn'), ...RAY(DJ, 2), ...GLO(DJ, 3, 'warn'), ...GLO(DJ, 4), ...SEN(DJD, 4)],
             cap: '같은 여덟 자리에서 직선을 받고 · 긴 줄 = 빛이 시계 방향 45도 옆 어둠의 도넛 구멍으로 가서 둘 · 두 색 줄 = 짝끼리 도넛 바깥 가장자리로 나가서 둘',
             start: 0,
             steps: [
@@ -899,26 +905,26 @@
       ['탑', '누구랑?', '2인 짝 그대로 대각 탑.']
     ],
     EV: [
-      ['pd11s0', 16, '에우노미아', 'aoe', null, 0, 1],
-      ['pd11s0', 26, '디케', 'tb', 'T1', 1, 0],
-      ['pd11s1', 62, '확정 강행', 'big', null, 0, 1],
-      ['pd11s1', 94, '스틱스', 'big', null, 0, 1],
-      ['pd11s2', 126, '추가 기소', 'aoe', null, 0, 1],
-      ['pd11s2', 174, '추가 기소', 'aoe', null, 0, 1],
-      ['pd11s2', 180, '확정 집행', 'tb', 'T1', 1, 0],
-      ['pd11s2', 203, '스틱스', 'big', null, 0, 1],
-      ['pd11s2', 257, '에우노미아', 'aoe', null, 0, 1],
-      ['pd11s2', 271, '확정 강행', 'big', null, 0, 1],
-      ['pd11s3', 361, '스틱스', 'big', null, 0, 1],
-      ['pd11s3', 380, '디케', 'tb', 'T1', 1, 0],
-      ['pd11s3', 412, '빛 폭탄', 'aoe', null, 0, 1],
-      ['pd11s3', 446, '확정 강행', 'big', null, 0, 1],
-      ['pd11s3', 484, '에우노미아', 'aoe', null, 0, 1],
-      ['pd11s4', 530, '확정 집행', 'tb', 'T1', 1, 0],
-      ['pd11s4', 538, '폭발', 'aoe', null, 0, 1],
+      ['pd11s0', 16, '에우노미아', 'aoe', null, 0, 2],
+      ['pd11s0', 26, '디케', 'tb', 'T1', 0, 4],
+      ['pd11s1', 62, '확정 강행', 'big', null, 0, 2],
+      ['pd11s1', 94, '스틱스', 'big', null, 4, 2],
+      ['pd11s2', 126, '추가 기소', 'stack', null, 0, 5],
+      ['pd11s2', 174, '추가 기소', 'stack', null, 1, 6],
+      ['pd11s2', 180, '확정 집행', 'tb', 'T1', 2, 2],
+      ['pd11s2', 203, '스틱스', 'big', null, null, 0],
+      ['pd11s2', 257, '에우노미아', 'aoe', null, null, 0],
+      ['pd11s2', 271, '확정 강행', 'big', null, null, 0],
+      ['pd11s3', 361, '스틱스', 'big', null, null, 0],
+      ['pd11s3', 380, '디케', 'tb', 'T1', null, 0],
+      ['pd11s3', 412, '빛 폭탄', 'aoe', null, 4, 4],
+      ['pd11s3', 446, '확정 강행', 'big', null, null, 0],
+      ['pd11s3', 484, '에우노미아', 'aoe', null, null, 0],
+      ['pd11s4', 530, '확정 집행', 'tb', 'T1', 0, 4],
+      ['pd11s4', 538, '폭발', 'aoe', null, 1, 2],
       ['pd11s5', 562, '스틱스', 'big', null, 0, 1],
-      ['pd11s5', 620, '디케', 'tb', 'T1', 1, 0],
-      ['pd11s5', 656, '에우노미아', 'aoe', null, 0, 1]
+      ['pd11s5', 620, '디케', 'tb', 'T1', 0, 3],
+      ['pd11s5', 656, '에우노미아', 'aoe', null, 0, 5]
     ],
     SRC: SRCS(true),
     VID: [],

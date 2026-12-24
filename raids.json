@@ -2860,5 +2860,31 @@
   "ph": "천옥편 영웅 3 사진",
   "n": 6,
   "img": "assets/raids/pdns11.webp"
+ },
+ {
+  "id": "pdn12",
+  "kind": "raid",
+  "no": "241",
+  "code": "P12",
+  "name": "마의 전당 판데모니움: 천옥편 4",
+  "tag": "아테나",
+  "en": "Anabaseios: The Twelfth Circle",
+  "exp": "ew",
+  "ph": "천옥편 4 사진",
+  "n": 6,
+  "img": "assets/raids/pdn12.webp"
+ },
+ {
+  "id": "pdns12",
+  "kind": "raid",
+  "no": "242",
+  "code": "P12S",
+  "name": "마의 전당 판데모니움: 천옥편(영웅) 4",
+  "tag": "아테나",
+  "en": "Anabaseios: The Twelfth Circle (Savage)",
+  "exp": "ew",
+  "ph": "천옥편 영웅 4 사진",
+  "n": 12,
+  "img": "assets/raids/pdns12.webp"
  }
 ]
