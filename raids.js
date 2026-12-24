@@ -34,7 +34,7 @@
       ['극 바르바리시아', "Storm's Crown (Extreme)", 'EX', 2], ['극 루비칸테', 'Mount Ordeals (Extreme)', 'EX', 2], ['극 골베자', 'The Voidcast Dais (Extreme)', 'EX', 2], ['극 제로무스', 'The Abyssal Fracture (Extreme)', 'EX', 2],
       // 황금
       ['극 발리가르만다', 'Worqor Lar Dor (Extreme)', 'EX', 2], ['극 조라쟈', 'Everkeep (Extreme)', 'EX', 2], ['극 이터널 퀸', "The Minstrel's Ballad: Sphene's Burden", 'EX', 2],
-      ['극 젤레니아', 'Recollection (Extreme)', 'EX', 2], ['극 수호룡 알슈베르도', 'The Windward Wilds (Extreme)', 'EX', 2], ['극 영원한 어둠', "The Minstrel's Ballad: Necron's Embrace", 'EX', 2]]),
+      ['극 젤레니아', 'Recollection (Extreme)', 'EX', 2], ['극 수호룡 알슈베르도', 'The Windward Wilds (Extreme)', 'EX', 2], ['극 영원한 어둠', "The Minstrel's Ballad: Necron's Embrace", 'EX', 2], ['극 글라시아 라볼라스', 'Hell on Rails (Extreme)', 'EX', 2], ['극 에누오', 'The Unmaking (Extreme)', 'EX', 2]]),
     D('raid', [
       ['대미궁 바하무트: 해후편', 'The Binding Coil of Bahamut', 'T1-T5', 5], ['대미궁 바하무트: 침공편', 'The Second Coil of Bahamut', 'T6-T9', 4], ['대미궁 바하무트: 침공편(영웅)', 'The Second Coil of Bahamut (Savage)', 'T6S-T9S', 4], ['대미궁 바하무트: 진성편', 'The Final Coil of Bahamut', 'T10-T13', 4],
       ['기공성 알렉산더: 기동편', 'Alexander: Gordias', 'A1-A4', 4], ['기공성 알렉산더: 기동편(영웅)', 'Alexander: Gordias (Savage)', 'A1S-A4S', 4], ['기공성 알렉산더: 율동편', 'Alexander: Midas', 'A5-A8', 4], ['기공성 알렉산더: 율동편(영웅)', 'Alexander: Midas (Savage)', 'A5S-A8S', 4],

@@ -3346,6 +3346,30 @@
   "img": "assets/raids/dtex6.webp"
  },
  {
+  "id": "dtex7",
+  "kind": "ex",
+  "no": "270",
+  "code": "EX7",
+  "name": "극 글라시아 라볼라스",
+  "en": "Hell on Rails (Extreme)",
+  "exp": "dt",
+  "ph": "극 글라시아 라볼라스 사진",
+  "n": 6,
+  "img": "assets/raids/dtex7.webp"
+ },
+ {
+  "id": "dtex8",
+  "kind": "ex",
+  "no": "271",
+  "code": "EX8",
+  "name": "극 에누오",
+  "en": "The Unmaking (Extreme)",
+  "exp": "dt",
+  "ph": "극 에누오 사진",
+  "n": 5,
+  "img": "assets/raids/dtex8.webp"
+ },
+ {
   "id": "arl1",
   "kind": "raid",
   "no": "272",
