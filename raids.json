@@ -3474,6 +3474,58 @@
   "img": "assets/raids/arls4.webp"
  },
  {
+  "id": "arc1",
+  "kind": "raid",
+  "no": "280",
+  "code": "M5",
+  "name": "아르카디아 선수권: 크루저급 1",
+  "tag": "댄싱 그린",
+  "en": "AAC Cruiserweight M1",
+  "exp": "dt",
+  "ph": "크루저급 1 사진",
+  "n": 4,
+  "img": "assets/raids/arc1.webp"
+ },
+ {
+  "id": "arcs1",
+  "kind": "raid",
+  "no": "281",
+  "code": "M5S",
+  "name": "아르카디아 선수권: 크루저급(영웅) 1",
+  "tag": "댄싱 그린",
+  "en": "AAC Cruiserweight M1 (Savage)",
+  "exp": "dt",
+  "ph": "크루저급 영웅 1 사진",
+  "n": 8,
+  "img": "assets/raids/arcs1.webp"
+ },
+ {
+  "id": "arc2",
+  "kind": "raid",
+  "no": "282",
+  "code": "M6",
+  "name": "아르카디아 선수권: 크루저급 2",
+  "tag": "슈거 라이엇",
+  "en": "AAC Cruiserweight M2",
+  "exp": "dt",
+  "ph": "크루저급 2 사진",
+  "n": 4,
+  "img": "assets/raids/arc2.webp"
+ },
+ {
+  "id": "arcs2",
+  "kind": "raid",
+  "no": "283",
+  "code": "M6S",
+  "name": "아르카디아 선수권: 크루저급(영웅) 2",
+  "tag": "슈거 라이엇",
+  "en": "AAC Cruiserweight M2 (Savage)",
+  "exp": "dt",
+  "ph": "크루저급 영웅 2 사진",
+  "n": 8,
+  "img": "assets/raids/arcs2.webp"
+ },
+ {
   "id": "dun-ihuykatumu",
   "kind": "dun",
   "no": "302",
