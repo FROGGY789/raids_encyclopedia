@@ -193,6 +193,21 @@ window.JAM_RSHAPE = {
     '월면 결빙': {k: "cone", r: 60, deg: 180}, // 7BCD · 7BCE · 7BD1 · 7BD2 · 7BDD · 7BDE · 7BEA · 7BEB CastType 13 · 60m
     '시린 달무리': {k: "donut", ri: 10, ro: 60}, // 7BC7 · 7BDF · 7BEC CastType 10 · 60m · 공개 장판 자료 안쪽 10m
   },
+  'ewmy3': {
+    '외곽 물너울': {k: "donut", ri: 6, ro: 70}, // 880D gl_sircle_7006x = 바깥 70m · 안쪽 6m
+    '투기 발양': { byId: { '8A1C': {k: "donut", ri: 8, ro: 50}, '8CE7': {k: "donut", ri: 8, ro: 50}, '8CEA': {k: "donut", ri: 8, ro: 50}, '*': {k: "cone", r: 50, deg: 180} } }, // 8A1A · 8A1B · 8CE5~8CE9 CastType 13 · 50m · 안쪽 8m 는 공개 장판 자료
+    '좌현 소탕': {k: "cone", r: 60, deg: 180}, // 8851 CastType 13 · 60m
+    '우현 소탕': {k: "cone", r: 60, deg: 180}, // 8852
+    '유람 화살': {k: "cone", r: 65, deg: 120}, // 898F · 8C44 CastType 13 · 65m
+    '무곡 화살': { byId: { '8A69': {k: "cone", r: 40, deg: 270}, '*': {k: "cone", r: 65, deg: 270} } }, // 8994 · 8D0E gl_fan270 · 8A69 은 40m
+    '천 갈래 찌르기': {k: "cone", r: 60, deg: 180}, // 8A59 gl_fan180 · 8A5A 는 이어지는 일격
+    '비레고의 강타': { byId: { '8A52': {k: "c", r: 8, at: 1}, '8A54': {k: "cone", r: 90, deg: 30}, '*': {k: "none"} } }, // 8A53 = 20m 넉백 판정
+    '고리 성천광': {k: "donut", ri: 8, ro: 30}, // 8A74 CastType 10 · 30m · 공개 장판 자료 안쪽 8m
+    '불부채': {k: "donut", ri: 20, ro: 30}, // 8A3F 둘레 20~30m 를 90도씩 지나감
+    '테트락티스': { byId: { '88CB': {k: "cone", r: 32, deg: 60}, '*': {k: "cone", r: 16, deg: 60} } }, // 88CA 한 변 16m · 88CB 32m 세모 = 꼭짓점에서 60도
+    '테트락티스 코스모스': { byId: { '88CD': {k: "line2", w: 16, l: 30}, '*': {k: "cone", r: 16, deg: 60} } }, // 88CE 기둥 밑면 세모 · 88CD 쓰러지는 옆면 30 × 16m
+    '방랑 사격': {k: "none"}, // 8CF6 · 8CF7 화살표가 날아가는 준비 동작
+  },
 };
 /* 레이드별 다시보기 「바닥 규칙」 — 판이 싸우는 중에 바뀌는 곳만 (replay.js floorTL)
  *  여기에 적은 레이드만 시간에 따라 판이 바뀜(안 적은 곳은 판 하나 그대로). 판 모양 · 칸 수(tiles) · 페이즈는 공략 카드(arena · tiles · PH)에서 읽음.

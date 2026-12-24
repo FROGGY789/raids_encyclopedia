@@ -2658,5 +2658,17 @@
   "ph": "환희의 신역 에우프로시네 사진",
   "n": 6,
   "img": "assets/raids/ewmy2.webp"
+ },
+ {
+  "id": "ewmy3",
+  "kind": "ally",
+  "no": "245",
+  "code": "MY3",
+  "name": "번영의 신역 탈레이아",
+  "en": "Thaleia",
+  "exp": "ew",
+  "ph": "번영의 신역 탈레이아 사진",
+  "n": 6,
+  "img": "assets/raids/ewmy3.webp"
  }
 ]
