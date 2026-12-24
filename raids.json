@@ -2848,6 +2848,19 @@
   "img": "assets/raids/ewmy3.webp"
  },
  {
+  "id": "dsr",
+  "kind": "ult",
+  "no": "246",
+  "code": "DSR",
+  "name": "절 용시전쟁",
+  "tag": "토벌전",
+  "en": "Dragonsong's Reprise (Ultimate)",
+  "exp": "ew",
+  "ph": "절 용시전쟁 사진",
+  "n": 7,
+  "img": "assets/raids/dsr.webp"
+ },
+ {
   "id": "dun-zot",
   "kind": "dun",
   "no": "248",
