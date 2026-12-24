@@ -3372,5 +3372,17 @@
   "ph": "극 젤레니아 사진",
   "n": 8,
   "img": "assets/raids/dtex4.webp"
+ },
+ {
+  "id": "dtex5",
+  "kind": "ex",
+  "no": "268",
+  "code": "EX5",
+  "name": "극 수호룡 알슈베르도",
+  "en": "The Windward Wilds (Extreme)",
+  "exp": "dt",
+  "ph": "극 수호룡 알슈베르도 사진",
+  "n": 8,
+  "img": "assets/raids/dtex5.webp"
  }
 ]

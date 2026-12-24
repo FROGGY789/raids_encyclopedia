@@ -534,3 +534,22 @@ Object.assign(window.JAM_RSHAPE, {
   };
   ['극 젤레니아 토벌전', 'dtex4'].forEach(z => { window.JAM_RSHAPE[z] = T; });
 })();
+/* 황금 극 수호룡 알슈베르도 — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(반쪽 폭 · 고리 안쪽 반지름) + 공략 카드로 맞춤
+ *  「용의 섬광」은 이름 하나에 모양이 열 가지라 번호마다 따로 · 시전만 하는 번호에는 모양 없음 */
+(() => {
+  const NO = { k: 'none' }, at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), dn = (ri, ro) => ({ k: 'donut', ri, ro }), by = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const all = (ids, v) => Object.fromEntries(ids.split(' ').map(i => [i, v]));
+  const T = {
+    '사슬날 매질': by(all('AB71 AB72 AB77 AB78 B015 B016 B017 B018 B01B B01C B01E B01F B023 B024 B026 B027', line(4, 40))),
+    '용의 섬광': by(Object.assign(all('AB73 AB74 AB79 AB7A B01D B020 B025 B028', line(28, 80)), all('AB80 AB81 B02E B02F', line(18, 40)), { 'AB87': self(8), 'AB88': dn(8, 14), 'AB89': dn(14, 20), 'AB8A': dn(20, 26) }, all('AB94 AF07 AF09 ABA6', self(6)), all('AB95 AF08 AF0A AB9D', self(12)), all('ABA4 ABA5', line(40, 8)), { 'ABA8': line(8, 40) }, all('ABA9 ABAA', line(4, 40)))),
+    '사슬날 비상 돌진: 수호룡 공명': by(all('AB7C B02B', line(8, 40))), '사슬날 비상 돌진: 용의 섬광': by(all('AB7F B02D', line(8, 40))),
+    '수호룡 공명': by(Object.assign(all('AB7D B02C', line(16, 40)), { 'AB90': self(2), 'AB91': self(4), 'AB93': self(6) })),
+    '백광': by({ 'AB82': at(6) }), '용빛': by({ 'AB83': at(6) }), '돌진': by({ 'AB85': line(12, 34, { aim: 1 }), 'AB86': line(12, 34, { aim: 1 }) }), // 길이 = 도착점까지(카드 예시 거리)
+    '회전 사슬날: 용의 섬광': by(all('AB8C AB8E B033 B034', cone(40, 180))), '용빛 발산': by({ 'AB9C': at(6) }),
+    '꼬리 내려치기': by(all('AF03 AF04 AF05 AF06', line(6, 60))), '사슬날 내리찍기': by(all('AF0B AF0C AF0F AF10', at(6))),
+    '파상 용섬': by(all('AB96 AB97 ABB0 ABB1', self(6))), '사슬날 약동': by(Object.assign(all('ABB4 ABB7', at(6)), all('ABB5 ABB8', cone(60, 180)))),
+    '용섬포': by(all('ABA1 ABA2', line(6, 60))),
+    '포효': NO, '지맥 공명': NO, '수호룡 대공명': NO, '수호룡 난격': NO, '쇄곡용섬': NO, '강화 쇄곡용섬': NO,
+  };
+  ['극 수호룡 알슈베르도 수렵전', 'dtex5'].forEach(z => { window.JAM_RSHAPE[z] = T; });
+})();
