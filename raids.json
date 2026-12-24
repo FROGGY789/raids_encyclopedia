@@ -3706,5 +3706,31 @@
   "ph": "헤비급 영웅 1 사진",
   "n": 7,
   "img": "assets/raids/arhs1.webp"
+ },
+ {
+  "id": "arh2",
+  "kind": "raid",
+  "no": "290",
+  "code": "M10",
+  "name": "아르카디아 선수권: 헤비급 2",
+  "tag": "익스트림즈",
+  "en": "AAC Heavyweight M2",
+  "exp": "dt",
+  "ph": "헤비급 2 사진",
+  "n": 5,
+  "img": "assets/raids/arh2.webp"
+ },
+ {
+  "id": "arhs2",
+  "kind": "raid",
+  "no": "291",
+  "code": "M10S",
+  "name": "아르카디아 선수권: 헤비급(영웅) 2",
+  "tag": "익스트림즈",
+  "en": "AAC Heavyweight M2 (Savage)",
+  "exp": "dt",
+  "ph": "헤비급 영웅 2 사진",
+  "n": 8,
+  "img": "assets/raids/arhs2.webp"
  }
 ]
