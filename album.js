@@ -605,12 +605,22 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
     const step = n => { t0 = t0 || n; const q = Math.min(1, (n - t0) / D), t = at(q); box.style.setProperty('--dk', (.5 * (1 - Math.min(1, t * 1.25))).toFixed(3)); if (q < 1 && wrap.isConnected) raf = requestAnimationFrame(step); else end(); };
     at(0); box.appendChild(wrap); raf = requestAnimationFrame(step); return end;
   }
+  /* 크게 볼 때 찍는 날짜: 사진에 같이 그려 넣어서 종이를 넘길 때도 붙어 다님 */
+  const timeOf = p => (S.D.ev.find(e => e.pt && e.pt[p]) || { pt: {} }).pt[p] || (S.D.pb.find(x => x.p === p) || {}).t || '';
+  async function stampUrl(src, t) {
+    const m = new Image(); m.src = src; await m.decode(); const w = m.naturalWidth, h = m.naturalHeight, k = Math.min(1, Math.min(1180, host.clientWidth * .92 - 20) / w, (host.clientHeight * .78 - 20) / h), z = Math.round(Math.max(15, Math.min(28, Math.max(w * .026, h * .03) * k)) / k), c = document.createElement('canvas'), g = c.getContext('2d'), font = `700 ${z}px ${getComputedStyle(root).getPropertyValue('--cam').trim() || 'monospace'}`; // 화면에 보일 때 15~28px
+    const tx = new DOMParser().parseFromString(stamp(t), 'text/html').body.textContent; try { await document.fonts.load(font, tx); } catch (e) {}
+    c.width = w; c.height = h; g.drawImage(m, 0, 0); g.font = font; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; try { g.letterSpacing = `${(z / 15).toFixed(1)}px`; } catch (e) {} g.fillStyle = '#ffa948';
+    for (const [q, b] of [['rgba(255,120,20,.65)', .53], ['rgba(50,16,0,.9)', .2], ['rgba(50,16,0,1)', .13]]) { g.shadowColor = q; g.shadowBlur = z * b * 2; g.fillText(tx, w - z * 1.1, h - z * 1.05); }
+    return new Promise((ok, no) => c.toBlob(b => b ? ok(URL.createObjectURL(b)) : no(new Error('stamp')), 'image/jpeg', .93));
+  }
   function lightbox(id) {
     let L = book(evs()); if (!L.some(x => x.p === id)) L = book(); let i = L.findIndex(x => x.p === id), fin = null, tick = 0; if (i < 0) return;
     const d = openDlg(`<figure class="a-lb"><div class="a-fl"></div><figcaption></figcaption></figure>${L.length > 1 ? '<button type="button" class="nv l" data-n="-1" aria-label="앞 사진">‹</button><button type="button" class="nv r" data-n="1" aria-label="다음 사진">›</button>' : ''}<button type="button" class="nv x" data-x aria-label="닫기">×</button>`, 'lb'), box = d.querySelector('.a-fl'), cap = d.querySelector('figcaption');
-    const near = () => [1, -1].forEach(n => picUrl(L[(i + n + L.length) % L.length].p).catch(() => {}));
+    const ST = new Map(), big = p => { if (!ST.has(p)) ST.set(p, picUrl(p).then(u => { const t = timeOf(p); return t ? stampUrl(u, t).catch(() => u) : u; }).catch(e => { ST.delete(p); throw e; })); return ST.get(p); };
+    const near = () => [1, -1].forEach(n => big(L[(i + n + L.length) % L.length].p).catch(() => {}));
     const words = () => { const x = L[i], ed = x.own && can('edit'); cap.innerHTML = ed ? `<input maxlength="40" value="${esc(x.c)}" placeholder="사진에 한 줄 적기" aria-label="사진 설명"><button type="button" class="a-ab pri" data-cs>저장</button><button type="button" class="a-ab" data-pr>빼기</button>` : `<span>${esc(x.c)}</span>`; cap.classList.remove('go'); void cap.offsetWidth; cap.classList.add('go'); };
-    const img = async p => { const m = new Image(); m.className = 'a-im on'; m.alt = L[i].c; m.draggable = false; try { m.src = await picUrl(p); await m.decode(); } catch (e) { m.alt = '사진을 못 받았어요'; } return m; };
+    const img = async p => { const m = new Image(); m.className = 'a-im on'; m.alt = L[i].c; m.draggable = false; try { m.src = await big(p); await m.decode(); } catch (e) { m.alt = '사진을 못 받았어요'; } return m; };
     const show = async n => { // n: 0 처음 · 1 다음 · -1 앞
       const my = ++tick, m = await img(L[i].p); if (my !== tick || !d.isConnected) return; if (fin) fin();
       const old = box.querySelector('.a-im'); if (!n || !old || calm() || !old.offsetWidth) { box.replaceChildren(m); words(); return near(); }
@@ -621,7 +631,7 @@ let x = 0, z = 0; P.forEach(([el, b], k) => { if (k) a += bend; const r = a * Ma
     const mv = n => { if (L.length < 2) return; i = (i + n + L.length) % L.length; show(n); };
     show(0);
     d.addEventListener('click', async ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.n) mv(+b.dataset.n);
-      try { if ('cs' in b.dataset) { const c = d.querySelector('input').value.trim(); await save('pb', S.D.pb.map(x => x.p === L[i].p ? { p: x.p, c } : x)); closeDlg(); }
+      try { if ('cs' in b.dataset) { const c = d.querySelector('input').value.trim(); await save('pb', S.D.pb.map(x => x.p === L[i].p ? { ...x, c } : x)); closeDlg(); }
         if ('pr' in b.dataset && await window.JamUI.confirm('이 사진을 뺄까요?', { ok: '빼기', danger: true })) { await save('pb', S.D.pb.filter(x => x.p !== L[i].p)); closeDlg(); } } catch (e) { window.JamUI.alert(e.message); } });
     let sx = null; box.addEventListener('pointerdown', ev => { sx = ev.clientX; }); d.addEventListener('pointerup', ev => { if (sx == null) return; const m = ev.clientX - sx; sx = null; if (Math.abs(m) > 45) mv(m < 0 ? 1 : -1); }); // 밀어서 넘기기
     d.tabIndex = -1; d.focus(); d.addEventListener('keydown', ev => { if (ev.target.tagName === 'INPUT') return; if (ev.key === 'ArrowLeft') mv(-1); if (ev.key === 'ArrowRight') mv(1); });
