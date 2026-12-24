@@ -760,3 +760,26 @@ Object.assign(window.JAM_RSHAPE, {
   ['아르카디아 선수권: 헤비급 3', 'arh3'].forEach(z => { window.JAM_RSHAPE[z] = N; });
   ['아르카디아 선수권: 헤비급(영웅) 3', 'arhs3'].forEach(z => { window.JAM_RSHAPE[z] = S; });
 })();
+/* 황금 아르카디아 선수권 헤비급 4 (일반 · 영웅 전반 + 후반) — 전투 기록 없음 · 게임 데이터(번호별 모양) + 전투 정의(부채꼴 각도 · 안쪽 반지름) + 공략 카드로 맞춤
+ *  준비 시전(보스가 이름만 띄우는 번호)은 장판 없음 → 실제 판정 번호에만 모양 */
+(() => {
+  const NO = { k: 'none' }, dn = (ri, ro) => ({ k: 'donut', ri, ro }), at = r => ({ k: 'c', r, at: 1 }), self = r => ({ k: 'c', r, self: 1 }), cone = (r, deg, o) => Object.assign({ k: 'cone', r, deg }, o), line = (w, l, o) => Object.assign({ k: 'line', w, l }, o), by = o => ({ byId: Object.assign({ '*': NO }, o) });
+  const all = (ids, v) => Object.fromEntries(ids.split(' ').map(i => [i, v])), none = names => Object.fromEntries(names.split('|').map(n => [n, NO]));
+  const N = Object.assign({
+    '재앙의 숨결': by({ 'B9BB': line(20, 30) }), '탐욕스러운 손길': by({ 'B46D': cone(35, 120) }), '대폭발': by({ 'B46F': at(12) }), '뱀껍질 균열': by({ 'B53C': dn(9, 13) }), '옥죄기': by({ 'B477': self(13) }), '내장 파열': by({ 'B493': at(6) }),
+    '세포 폭발': by(all('B483 BCF3', at(6))), '화려한 등장': by(all('B47A B47B', at(2))), '장내를 흔드는 갈채': by({ 'B47D': line(10, 15) }), '분열된 재앙': by({ 'B47F': line(10, 30) }), '재앙 투하': by({ 'B480': at(5) }),
+    '세포 겹폭발': by({ 'B484': at(6) }), '방향성 충격파': by({ 'B485': cone(60, 30) }), '세포 폭주': by(Object.assign(all('BBDA BBDB BBDC BBDD BBDE', line(8, 30)), { 'BBDF': line(35, 30) })),
+  }, none('아르카디아의 배후자|피의 허물|잔혹한 똬리|세포 부착|유혈의 허물|야성적인 분열|충격파'));
+  const S = Object.assign({
+    '죽음의 재앙': by(all('B496 B498', at(6))), '탐욕스러운 손길': by({ 'B49D': cone(35, 120) }), '세포 낙하': by(all('B49E B4B6', at(5))), '대폭발': by({ 'B49F': at(12) }), '화려한 등장': by(all('B4A0 B4A1 B4A2 B4A3', at(2))),
+    '장내를 흔드는 갈채': by({ 'B4A4': line(20, 10), 'B4A5': line(15, 10), 'B4A6': line(10, 10) }), '재앙 투하': by({ 'B4A8': at(5) }), '세포 폭발': by({ 'B4AA': at(6), 'B4D4': at(6), 'B4B0': at(9), 'B4B4': at(4) }), '분열된 재앙': by({ 'B4AB': line(10, 60, { aim: 1 }) }),
+    '세포 소실': by({ 'B4AC': at(6) }), '세포 겹폭발': by(all('B4AE B4D5 B9B9', at(6))), '방향성 충격파': by({ 'B4AF': cone(60, 30), 'B4EB': cone(50, 50), 'B922': cone(50, 45) }), '세포 변이': by(all('B4B3 B4B7', at(3))), '세포 살포': by({ 'B923': at(3) }),
+    '옥죄기': by({ 'B4C2': self(13) }), '뱀껍질 균열': by({ 'B53E': dn(9, 13) }), '내장 파열': by({ 'B4D6': at(6) }), '재앙의 숨결': by({ 'B9BC': line(20, 30) }),
+    '날개 돋친 재앙': by({ 'B4DC': cone(50, 30) }), '정상급 내려찍기': by({ 'B4DE': at(5) }), '만능 마법': by({ 'B4E0': at(5) }), '뱀발 후려차기': by(Object.assign({ 'B527': cone(40, 180), 'BE95': self(10) }, all('B511 BCAF', self(10)))), '연속 후려차기': by({ 'B521': cone(40, 180, { aim: 1 }), 'B522': cone(40, 180, { aim: 1 }), 'B523': cone(40, 180, { aim: 1 }), 'B524': cone(40, 180, { aim: 1 }), 'B525': cone(40, 180) }), '마나 연격': by({ 'B526': at(10) }),
+    '불꽃 하강': by(all('B4E4 B4ED', at(5))), '화염 파도': by(all('B4E5 B8E1', cone(50, 10))), '마나 폭발': by(all('B4E7 BBE3 B518', at(20))), '묵직한 내려찍기': by(Object.assign(all('B4E8 B519', at(5)), { 'BE5D': self(5) })), '지하의 분노: 파동': by({ 'B530': at(6) }),
+    '마력 발산': by({ 'B4FE': at(5) }), '린드블룸 워터가': by({ 'B501': self(8) }), '린드블룸 에어로가': by({ 'B502': dn(5, 60) }), '세로 선더라': by({ 'B503': cone(40, 120) }), '가로 파이라': by({ 'B504': cone(40, 120) }), '지하세계: 파동': by({ 'B52D': at(6) }),
+    '강력 분출': by(all('B512 B516', cone(60, 90))), '아르카디아의 신비': by({ 'B9D9': at(6) }), '착탄': by({ 'B4F4': self(3) }), '린드블룸 다라': by({ 'B4F6': line(10, 50, { aim: 1 }) }), '린드블룸 스톤가': by({ 'B4F7': self(4) }), '린드블룸 선더라': by({ 'B4FA': cone(60, 30, { aim: 1 }) }),
+  }, none('아르카디아의 배후자|세포 부착: 초기|세포 부착: 중기|세포 부착: 후기|세포 부착: 말기|세포 부착|잔혹한 똬리|유혈의 허물|야성적인 분열|살육의 허물|맹수의 주먹|과잉치료, 과잉치사|자가 복제|아르카디아의 화염|모방세포|재현|지하의 분노: 근거리|지하의 분노: 원거리|변이세포|마나 구체|마나 구체 각성|지하세계: 근거리|지하세계: 원거리|아르카디아의 꿈|심상 투영|린드블룸 메테오|운석 추락|린드블룸 글레어|공간 절단|아르카디아의 지옥|대충격'));
+  ['아르카디아 선수권: 헤비급 4', 'arh4'].forEach(z => { window.JAM_RSHAPE[z] = N; });
+  ['아르카디아 선수권: 헤비급(영웅) 4', 'arhs4'].forEach(z => { window.JAM_RSHAPE[z] = S; });
+})();

@@ -97,7 +97,7 @@
   });
 
   /* ═════════ 헤비급 4 ═════════
-   *   린드블룸(형태 '' = 무대 북쪽에 솟은 거대한 뱀 · 서머리 · 동머리 · 양머리 · 똬리(앞 = 트인 곳) · 사람(후반))
+   *   린드블룸(형태 '' = 무대 북쪽에 솟은 거대한 뱀 · 서머리 · 동머리 · 양머리 · 서초록(독이 감도는 팔) · 똬리(앞 = 트인 곳) · 사람(후반))
    *   머리 · 손 (md:'팔') · 살점(md:'덩이') · 구슬(md:'보라' · '초록') · 인간형 분열체(md:'분신') · 모방세포(md:'그림자' · '용')
    *   마나 구체(md:'빨강' · '초록' · '파랑' · '보라') · 블랙홀(md:'구멍') · 공간의 균열(md:'틈') · 극장 바닥 · 원형 바닥 · 이면 바닥 */
   const RCT = { '': [[-100, -75, 200, 150]],
@@ -143,7 +143,7 @@
       const h = grp(K, ...at(-0.4, 55, 11)); h.lookAt(new T.Vector3(...at(-4, 49, 11)).add(K.g.position)); const Q2 = KIT(K, 2.5); dragon(K, Q2, blood(Q2), h, 0.4); anims.push(t => { Q2.jw.rotation.x = 0.4 + 0.15 * Math.sin(t * 2 + ph); }); K.beast(); return { top: 34, ls: 5 }; }
 
     /* ── 전반의 린드블룸: 무대 북쪽 밖에서 솟은 은회색 뱀 인간 · 붉은 살결 · 세 갈래 뿔관 · 가슴의 노란 보석 · 붉은 날개 · 뒤로 뻗은 두 뱀 목 */
-    if (nm === '린드블룸' && fm !== '사람') { const Q = KIT(K, r / 8 * 1.75), C = blood(Q), { V, cyl, cone, ball, two, horn, blade, k } = Q, b = grp(K, 0, 0, 0), up = grp(K, 0, 0, 0, b);
+    if (nm === '린드블룸' && fm !== '사람') { const Q = KIT(K, (r < 10 ? 14 : r) / 8 * 1.75), C = blood(Q), { V, cyl, cone, ball, two, horn, blade, k } = Q, b = grp(K, 0, 0, 0), up = grp(K, 0, 0, 0, b);
       // 아래 몸통: 굽이치는 꼬리
       horn([[0, 9, 0], [0.6, 5, -1.4], [-1.2, 1.6, 0.4], [-5.5, 0.9, 1.2], [-9.5, 1.0, -1.4], [-12, 1.2, -5]], 2.7, C.sk, b, 14); for (let i = 0; i < 6; i++) ball(1.6 - i * 0.05, C.rd, (i % 2 ? 0.2 : -0.1), 8.2 - i * 1.15, 1.2, up, [1, 0.42, 0.75]);
       // 가슴 · 배 · 보석
@@ -153,7 +153,7 @@
       // 날개
       two(s => { const w = grp(K, s * 1.6 * k, 13.6 * k, -1.8 * k, up); w.rotation.y = -s * 0.3; const m = Q.soft(0x8a1c1a, { side: T.DoubleSide, roughness: 0.6 }); const q = blade([[0, 0], [s * 5, 5.4], [s * 11, 6.2], [s * 9.6, 1.4], [s * 7.4, 2.6], [s * 6.6, -1.6], [s * 4.4, 0.4], [s * 2.4, -2.6]], 0.12, m, w); q.castShadow = false; cyl(0.42, 0.24, V(0, 0, 0.1), V(s * 5, 5.4, 0.1), C.dk, w, 8); cyl(0.26, 0.1, V(s * 5, 5.4, 0.1), V(s * 11, 6.2, 0.1), C.dk, w, 8); cyl(0.2, 0.08, V(s * 5, 5.4, 0.1), V(s * 9.6, 1.4, 0.1), C.dk, w, 6); cyl(0.2, 0.08, V(s * 5, 5.4, 0.1), V(s * 6.6, -1.6, 0.1), C.dk, w, 6); anims.push(t => { w.rotation.y = -s * (0.3 + 0.12 * Math.sin(t * 1.4 + ph)); }); });
       // 팔: 손 또는 용의 머리 (화면 서쪽 = -x)
-      two(s => { const big = fm === '양머리' || (fm === '서머리' && s < 0) || (fm === '동머리' && s > 0), a = grp(K, s * 3.6 * k, 13.7 * k, 0, up); ball(1.7, C.sk, 0, 0, 0, a, [1.1, 1, 1]); if (big) { horn([[0, 0, 0], [s * 3.4, 1.6, 0.4], [s * 6.6, 0.2, 2.0], [s * 8.2, -2.2, 4.4]], 1.7, C.rk, a, 9); for (let i = 0; i < 5; i++) cone(0.45, V(s * (1.4 + i * 1.3), 1.5 - Math.abs(i - 1.4) * 0.4, 0.5 + i * 0.4), V(s * (1.2 + i * 1.3), 3.5 - Math.abs(i - 1.4) * 0.4, -0.2 + i * 0.4), C.dk, a, 5); const h = grp(K, s * 8.3 * k, -2.8 * k, 5.4 * k, a), Q3 = KIT(K, k * 1.15); h.rotation.x = 0.35; dragon(K, Q3, blood(Q3), h, 0.5); anims.push(t => { Q3.jw.rotation.x = 0.45 + 0.18 * Math.sin(t * 2.6 + ph); h.position.y = (-2.8 + 0.4 * Math.sin(t * 1.9)) * k; }); }
+      two(s => { const big = fm === '양머리' || ((fm === '서머리' || fm === '서초록') && s < 0) || (fm === '동머리' && s > 0), a = grp(K, s * 3.6 * k, 13.7 * k, 0, up); ball(1.7, C.sk, 0, 0, 0, a, [1.1, 1, 1]); if (big) { horn([[0, 0, 0], [s * 3.4, 1.6, 0.4], [s * 6.6, 0.2, 2.0], [s * 8.2, -2.2, 4.4]], 1.7, C.rk, a, 9); for (let i = 0; i < 5; i++) cone(0.45, V(s * (1.4 + i * 1.3), 1.5 - Math.abs(i - 1.4) * 0.4, 0.5 + i * 0.4), V(s * (1.2 + i * 1.3), 3.5 - Math.abs(i - 1.4) * 0.4, -0.2 + i * 0.4), C.dk, a, 5); const h = grp(K, s * 8.3 * k, -2.8 * k, 5.4 * k, a), Q3 = KIT(K, k * 1.15); h.rotation.x = 0.35; dragon(K, Q3, blood(Q3), h, 0.5); if (fm === '서초록') { const G = [[0, 1, 2], [1.6, 0, 0], [-1.6, 0.4, 1], [0, -1.4, 3.4], [0.8, 1.8, -1.6], [-0.6, -0.6, 5.4]].map(p => K.noSh(add(new T.SphereGeometry(1.5 * k, 12, 9), new T.MeshBasicMaterial({ color: 0x66e02c, transparent: true, opacity: 0.6, depthWrite: false }), ...p.map(q => q * k), h))); anims.push(t => G.forEach((o, i) => o.scale.setScalar(0.7 + 0.4 * Math.abs(Math.sin(t * 2.2 + i))))); } anims.push(t => { Q3.jw.rotation.x = 0.45 + 0.18 * Math.sin(t * 2.6 + ph); h.position.y = (-2.8 + 0.4 * Math.sin(t * 1.9)) * k; }); }
         else { const e = V(s * 3.2, -2.4, 0.8), h = V(s * 5.6, -4.6, 3.6); cyl(1.35, 1.0, V(0, 0, 0), e, C.sk, a, 12); ball(1.05, C.dk, ...e.map(q => q / k), a); cyl(1.1, 0.8, e, h, C.sk, a, 12); ball(1.0, C.sk, ...h.map(q => q / k), a, [1.1, 0.8, 1.1]); for (let i = 0; i < 4; i++) cone(0.3, V(h[0] / k - 0.75 + i * 0.5, h[1] / k - 0.2, h[2] / k + 0.7), V(h[0] / k - 1.1 + i * 0.75, h[1] / k - 1.0, h[2] / k + 2.4), C.bn, a, 5); } });
       anims.push(t => { up.position.y = Math.sin(t * 1.3 + ph) * 0.2 * k; hd.rotation.y = 0.12 * Math.sin(t * 0.8 + ph); jw.rotation.x = 0.35 + 0.12 * Math.sin(t * 1.9 + ph); }); K.beast(); return { top: 25 * k, ls: 5 }; }
 
