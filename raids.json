@@ -3504,5 +3504,17 @@
   "ph": "안개여로 사진",
   "n": 3,
   "img": "assets/raids/dun-mistwake.webp"
+ },
+ {
+  "id": "dun-clyteum",
+  "kind": "dun",
+  "no": "314",
+  "code": "DG",
+  "name": "클리테우스 마도 공장",
+  "en": "The Clyteum",
+  "exp": "dt",
+  "ph": "클리테우스 마도 공장 사진",
+  "n": 3,
+  "img": "assets/raids/dun-clyteum.webp"
  }
 ]
