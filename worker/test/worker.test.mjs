@@ -333,6 +333,14 @@ let MT = li.j.token;
   ok(db.prepare('SELECT k FROM settings ORDER BY k').all().map(r => r.k).join() === 'keep', '옮기기 SQL: 예전 역할 표만 지움');
   db.exec(readFileSync(path.join(dir, '..', 'migrate-3-raid-name.sql'), 'utf8'));
   ok(db.prepare('SELECT raid_name FROM users').all().every(r => r.raid_name === ''), '옮기기 SQL 3: 공대 안 이름 칸 추가 (모두 빈 값)'); }
+// 매크로 책
+{ const C = { t: '레이즈', i: 511, k: 'raise', j: 'WHM', n: 0, m: 1, v: { sw: '1', ch: '/파', tx: '<t> 님을 일으키겠습니다.', se: '2' } }, K = { t: '나막신', i: 46203, k: 'make', j: 'WHM', n: 0, m: 1, c: { t: 0, r: 1009, n: '나막신', i: 46203, me: [100, 5700, 5450, 640], sq: ['te', 'gw'] } };
+  const g0 = (await call('GET', '/api/macro', null, OT)).j; ok(g0.t === 0 && g0.b.length === 2, '매크로 책: 처음엔 빔');
+  const r = await call('PUT', '/api/macro', { b: [{ 0: C, 99: K }, {}], s: 0 }, OT); ok(r.s === 200 && r.j.t > 0, '매크로 책: 저장');
+  const x = await call('PUT', '/api/macro', { b: [{}, {}], s: 0 }, OT), g = (await call('GET', '/api/macro', null, OT)).j; ok(x.j.x === 1 && x.j.b[0][0].t === '레이즈' && g.b[0][99].c.sq[1] === 'gw', '매크로 책: 다른 기기가 먼저 저장했으면 안 덮고 돌려줌');
+  const bad = [{ 100: C }, { a: C }, { 0: { ...C, z: 1 } }, { 0: { ...C, k: 'A<b' } }, { 0: { ...C, v: { tx: 'a'.repeat(200) } } }, { 0: { ...K, c: { ...K.c, sq: ['<x>'] } } }, { 0: { ...C, v: undefined } }, { 0: { ...K, v: {} } }]; let n4 = 0; for (const b of bad) if ((await call('PUT', '/api/macro', { b: [b, {}], s: g.t }, OT)).s === 400) n4++; ok(n4 === bad.length, '매크로 책: 이상한 모양은 거절');
+  ok(!('mb' in (await call('GET', '/api/me', null, OT)).j.prefs) && (await call('GET', '/api/macro')).s === 401, '매크로 책: 내 정보에 안 실림 · 로그인해야 받음');
+  await call('PUT', '/api/macro', { b: [{}, {}], s: g.t }, OT); }
 // 옮기기 전 · 모르는 역할 값이어도 수호자로 다룸
 { const r = await env.DB.prepare("UPDATE users SET role = 'member' WHERE id = ?").bind(uid).run();
   const me = await call('GET', '/api/admin/user?id=' + uid, null, OT); ok(me.j.user.role === 'guard' && me.j.perms['notes.view'] === 'v' && me.j.perms['review.squad'] === 'v', '예전 역할 값(member)도 수호자로 다룸'); }

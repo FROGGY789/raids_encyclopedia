@@ -65,6 +65,7 @@
     if (k === 'gath.intu' && 'gath.fish' in P) return P['gath.fish']; // 워커를 다시 올리기 전에는 「도감 (낚시)」 권한을 따라가요
     if (k === 'gath.oach') return can('gath.ocean'); // 워커를 다시 올리기 전에는 「먼바다 낚시」 권한을 따라가요
     if (k === 'book.hunt' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
+    if (k === 'book.macro' && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전에는 「탐험수첩」 권한을 따라가요
     if (k === 'book.card') return can('book.coll'); // 워커를 다시 올리기 전에는 「수집 도감」 권한을 따라가요
     if ((k === 'book.craft' || k === 'book.coll') && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전: 제작수첩 · 수집 도감은 탐험수첩 권한을 따라가요
     if (['quest.ult', 'quest.jobgear', 'quest.bq', 'quest.unlock', 'quest.tribe', 'quest.dol'].includes(k) && 'quest.relic' in P) return P['quest.relic']; // 워커를 다시 올리기 전: 새 퀘스트 탭은 고대무기 권한을 따라가요
@@ -176,7 +177,7 @@
     ['tmap', '.jh-card[data-go="tmap"],.jnav button[data-go="tmap"],.jgt .seg [data-tab="tmap"]'],
     ['ach', '.jh-card[data-go="ach"],.jnav button[data-go="ach"]'],
     ['book', '.jh-card[data-go="book"],.jnav button[data-go="book"]'], ['book.sslog', '.jbk .seg [data-bt="sslog"]'],
-    ['book.hunt', '.jbk .seg [data-bt="hunt"]'], ['book.card', '.jbk .seg [data-bt="card"]'],
+    ['book.hunt', '.jbk .seg [data-bt="hunt"]'], ['book.card', '.jbk .seg [data-bt="card"]'], ['book.macro', '.jbk .seg [data-bt="macro"]'],
     ['mob', '.jh-card[data-go="mob"],.jnav button[data-go="mob"]'],
     ['mob.find', '.jmb .seg [data-mt="find"],.jmb .seg [data-mt="ab"]'], ['mob.zone', '.jmb .seg [data-mt="fate"]'], ['mob.hunt', '.jmb .seg [data-mt="s"]'],
     ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
@@ -997,6 +998,8 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     achGet: () => api('GET', '/api/ach'), achSave: d => api('PUT', '/api/ach', d),
     // 도감 체크 (본인 것만 · 권한 gath.sync)
     gathGet: () => api('GET', '/api/gath'), gathSave: d => api('PUT', '/api/gath', d),
+    // 매크로 책 100칸 × 2 (본인 것만 · 권한 book.sync)
+    macroGet: () => api('GET', '/api/macro'), macroSave: d => api('PUT', '/api/macro', d),
     // 퀘스트 진행 (본인 것만 · 권한 quest.sync)
     mobGet: () => api('GET', '/api/mob'), mobSave: d => api('PUT', '/api/mob', d),
     // 잠수함 (내 것 · 권한 sub.sync) / 부대 잠수함 4척 (같은 부대 한 벌 · 권한 sub.fc)

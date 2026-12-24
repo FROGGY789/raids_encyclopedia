@@ -24,7 +24,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; delete o.hc; delete o.ho; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; delete o.hc; delete o.ho; delete o.mb; delete o.mbt; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -86,6 +86,7 @@ export const PERMS = [
   { k: 'book.craft', p: 'book', t: '제작수첩', d: ['v', 'v', 'v'] },
   { k: 'book.coll', p: 'book', t: '수집 도감', d: ['v', 'v', 'v'] },
   { k: 'book.card', p: 'book', t: '카드첩', d: ['v', 'v', 'v'] },
+  { k: 'book.macro', p: 'book', t: '매크로', d: ['v', 'v', 'v'] },
   // 마물사전 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 보기만 (저장하는 것 없음) · 토벌수첩 체크는 book.sync 로 prefs.gh
   { k: 'mob', g: 1, t: '마물사전' },
   { k: 'mob.find', p: 'mob', t: '검색 · 지역 출현 지점', d: ['v', 'v', 'v'] },
@@ -623,6 +624,27 @@ const routes = {
     if (G) { p.gc = j.c || ''; p.gl = j.l || ''; } if (B && j.s !== undefined) p.gs = j.s; if (B && j.h !== undefined) p.gh = j.h; p.gt = Date.now();
     await putPrefs(env, u, p);
     return { t: p.gt };
+  },
+  /* 매크로 책 (본인 것만 · 권한 book.sync = 쓰기) — prefs.mb = [{ 칸 0~99: 칸 }, { … }] (캐릭터 · 공용) · prefs.mbt = 저장한 때
+   *   칸 = { t 이름, i 그림 번호, k 틀, j 직업, n 몇 번째, m 몇 개, l 'en'?, v 고른 값? , c 제작? { t, r, n, i, me: [레벨, 작업, 가공, CP], sq: [기술 열쇠] } }
+   *   s = 고치기 전에 알고 있던 저장한 때 — 그 사이 다른 기기가 저장했으면 안 덮고 지금 것을 돌려줌({ x: 1 }) → 화면이 합쳐서 다시 보냄 */
+  'GET /api/macro': async (env, req) => {
+    const u = await auth(env, req), P = await permsOf(env, u);
+    if (P['book.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {}); return { b: p.mb || [{}, {}], t: p.mbt || 0 };
+  },
+  'PUT /api/macro': async (env, req) => {
+    const u = await auth(env, req), P = await permsOf(env, u);
+    if (P['book.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), p = parseJ(u.prefs, {}), int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b, str = (x, n) => typeof x === 'string' && x.length <= n;
+    const val = x => x === null || str(x, 120) || int(x, 0, 1e7) || (Array.isArray(x) && x.length <= 60 && x.every(y => str(y, 40) || int(y, 0, 1e7)));
+    const craft = c => c && typeof c === 'object' && Object.keys(c).every(k => ['t', 'r', 'n', 'i', 'me', 'sq'].includes(k)) && int(c.t, 0, 7) && int(c.r, 0, 1e6) && str(c.n, 60) && int(c.i, 0, 1e6) && Array.isArray(c.me) && c.me.length === 4 && c.me.every(y => int(y, 1, 9999)) && Array.isArray(c.sq) && c.sq.length >= 1 && c.sq.length <= 60 && c.sq.every(y => typeof y === 'string' && /^[a-z0-9]{2,4}$/.test(y));
+    const cell = c => c && typeof c === 'object' && Object.keys(c).every(k => ['t', 'i', 'k', 'j', 'n', 'm', 'l', 'v', 'c'].includes(k)) && str(c.t, 40) && int(c.i, 0, 1e6) && typeof c.k === 'string' && /^[a-z]{2,10}$/.test(c.k) && typeof c.j === 'string' && /^[A-Z]{3}$/.test(c.j) && int(c.n, 0, 9) && int(c.m, 1, 10) && (c.l === undefined || c.l === 'en')
+      && (c.c === undefined ? c.v && typeof c.v === 'object' && !Array.isArray(c.v) && Object.keys(c.v).length <= 12 && Object.entries(c.v).every(([k, x]) => /^[a-z0-9]{1,4}$/.test(k) && val(x)) : c.v === undefined && craft(c.c));
+    const ok = Array.isArray(j.b) && j.b.length === 2 && j.b.every(b => b && typeof b === 'object' && !Array.isArray(b) && Object.entries(b).every(([k, c]) => /^\d{1,2}$/.test(k) && cell(c)));
+    if (!ok || JSON.stringify(j.b).length > 150000) throw new HttpError(400, 'bad_input', '매크로 모양이 이상해요');
+    if ((j.s || 0) !== (p.mbt || 0)) return { x: 1, b: p.mb || [{}, {}], t: p.mbt || 0 };
+    p.mb = j.b; p.mbt = Math.max(Date.now(), (p.mbt || 0) + 1); await putPrefs(env, u, p); return { t: p.mbt };
   },
   'PUT /api/ach': async (env, req) => {
     const u = await auth(env, req), P = await permsOf(env, u);
