@@ -3604,5 +3604,31 @@
   "ph": "클리테우스 마도 공장 사진",
   "n": 3,
   "img": "assets/raids/dun-clyteum.webp"
+ },
+ {
+  "id": "arc3",
+  "kind": "raid",
+  "no": "284",
+  "code": "M7",
+  "name": "아르카디아 선수권: 크루저급 3",
+  "tag": "브루트 어보미네이터",
+  "en": "AAC Cruiserweight M3",
+  "exp": "dt",
+  "ph": "크루저급 3 사진",
+  "n": 4,
+  "img": "assets/raids/arc3.webp"
+ },
+ {
+  "id": "arcs3",
+  "kind": "raid",
+  "no": "285",
+  "code": "M7S",
+  "name": "아르카디아 선수권: 크루저급(영웅) 3",
+  "tag": "브루트 어보미네이터",
+  "en": "AAC Cruiserweight M3 (Savage)",
+  "exp": "dt",
+  "ph": "크루저급 영웅 3 사진",
+  "n": 7,
+  "img": "assets/raids/arcs3.webp"
  }
 ]
