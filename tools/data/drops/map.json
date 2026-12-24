@@ -2365,5 +2365,473 @@
 "cfc": 961,
 "ic": 36003,
 "g": "Aloalo Island"
+},
+{
+"id": "dtex1",
+"kind": "ex",
+"name": "극 발리가르만다 토벌전",
+"en": "Worqor Lar Dor (Extreme)",
+"cfc": 833,
+"ic": 20094,
+"g": "Worqor Lar Dor (Extreme)"
+},
+{
+"id": "dtex2",
+"kind": "ex",
+"name": "극 조라쟈 토벌전",
+"en": "Everkeep (Extreme)",
+"cfc": 996,
+"ic": 20097,
+"g": "Everkeep (Extreme)"
+},
+{
+"id": "dtex3",
+"kind": "ex",
+"name": "극 이터널 퀸 토벌전",
+"en": "The Minstrel's Ballad: Sphene's Burden",
+"cfc": 1017,
+"ic": 20099,
+"g": "The Minstrel's Ballad: Sphene's Burden"
+},
+{
+"id": "dtex4",
+"kind": "ex",
+"name": "극 젤레니아 토벌전",
+"en": "Recollection (Extreme)",
+"cfc": 1031,
+"ic": 20101,
+"g": "Recollection (Extreme)"
+},
+{
+"id": "dtex5",
+"kind": "ex",
+"name": "극 수호룡 알슈베르도 수렵전",
+"en": "The Windward Wilds (Extreme)",
+"cfc": 1044,
+"ic": 20103,
+"g": "The Windward Wilds (Extreme)"
+},
+{
+"id": "dtex6",
+"kind": "ex",
+"name": "극 영원한 어둠 토벌전",
+"en": "The Minstrel's Ballad: Necron's Embrace",
+"cfc": 1062,
+"ic": 20105,
+"g": "The Minstrel's Ballad: Necron's Embrace"
+},
+{
+"id": "dtex7",
+"kind": "ex",
+"name": "극 글라시아 라볼라스 토벌전",
+"en": "Hell on Rails (Extreme)",
+"cfc": 1077,
+"ic": 20107,
+"g": "Hell on Rails (Extreme)"
+},
+{
+"id": "dtex8",
+"kind": "ex",
+"name": "극 에누오 토벌전",
+"en": "The Unmaking (Extreme)",
+"cfc": 1116,
+"ic": 20109,
+"g": "The Unmaking (Extreme)"
+},
+{
+"id": "arl1",
+"kind": "raid",
+"name": "아르카디아 선수권: 라이트헤비급 1",
+"en": "AAC Light-heavyweight M1",
+"cfc": 985,
+"ic": 30135,
+"g": "AAC Light-heavyweight M1"
+},
+{
+"id": "arls1",
+"kind": "raid",
+"name": "아르카디아 선수권: 라이트헤비급(영웅) 1",
+"en": "AAC Light-heavyweight M1 (Savage)",
+"cfc": 986,
+"ic": 30136,
+"g": "AAC Light-heavyweight M1 (Savage)"
+},
+{
+"id": "arl2",
+"kind": "raid",
+"name": "아르카디아 선수권: 라이트헤비급 2",
+"en": "AAC Light-heavyweight M2",
+"cfc": 987,
+"ic": 30137,
+"g": "AAC Light-heavyweight M2"
+},
+{
+"id": "arls2",
+"kind": "raid",
+"name": "아르카디아 선수권: 라이트헤비급(영웅) 2",
+"en": "AAC Light-heavyweight M2 (Savage)",
+"cfc": 988,
+"ic": 30138,
+"g": "AAC Light-heavyweight M2 (Savage)"
+},
+{
+"id": "arl3",
+"kind": "raid",
+"name": "아르카디아 선수권: 라이트헤비급 3",
+"en": "AAC Light-heavyweight M3",
+"cfc": 989,
+"ic": 30139,
+"g": "AAC Light-heavyweight M3"
+},
+{
+"id": "arls3",
+"kind": "raid",
+"name": "아르카디아 선수권: 라이트헤비급(영웅) 3",
+"en": "AAC Light-heavyweight M3 (Savage)",
+"cfc": 990,
+"ic": 30140,
+"g": "AAC Light-heavyweight M3 (Savage)"
+},
+{
+"id": "arl4",
+"kind": "raid",
+"name": "아르카디아 선수권: 라이트헤비급 4",
+"en": "AAC Light-heavyweight M4",
+"cfc": 991,
+"ic": 30141,
+"g": "AAC Light-heavyweight M4"
+},
+{
+"id": "arls4",
+"kind": "raid",
+"name": "아르카디아 선수권: 라이트헤비급(영웅) 4",
+"en": "AAC Light-heavyweight M4 (Savage)",
+"cfc": 992,
+"ic": 30142,
+"g": "AAC Light-heavyweight M4 (Savage)"
+},
+{
+"id": "arc1",
+"kind": "raid",
+"name": "아르카디아 선수권: 크루저급 1",
+"en": "AAC Cruiserweight M1",
+"cfc": 1019,
+"ic": 30145,
+"g": "AAC Cruiserweight M1"
+},
+{
+"id": "arcs1",
+"kind": "raid",
+"name": "아르카디아 선수권: 크루저급(영웅) 1",
+"en": "AAC Cruiserweight M1 (Savage)",
+"cfc": 1020,
+"ic": 30146,
+"g": "AAC Cruiserweight M1 (Savage)"
+},
+{
+"id": "arc2",
+"kind": "raid",
+"name": "아르카디아 선수권: 크루저급 2",
+"en": "AAC Cruiserweight M2",
+"cfc": 1021,
+"ic": 30147,
+"g": "AAC Cruiserweight M2"
+},
+{
+"id": "arcs2",
+"kind": "raid",
+"name": "아르카디아 선수권: 크루저급(영웅) 2",
+"en": "AAC Cruiserweight M2 (Savage)",
+"cfc": 1022,
+"ic": 30148,
+"g": "AAC Cruiserweight M2 (Savage)"
+},
+{
+"id": "arc3",
+"kind": "raid",
+"name": "아르카디아 선수권: 크루저급 3",
+"en": "AAC Cruiserweight M3",
+"cfc": 1023,
+"ic": 30149,
+"g": "AAC Cruiserweight M3"
+},
+{
+"id": "arcs3",
+"kind": "raid",
+"name": "아르카디아 선수권: 크루저급(영웅) 3",
+"en": "AAC Cruiserweight M3 (Savage)",
+"cfc": 1024,
+"ic": 30150,
+"g": "AAC Cruiserweight M3 (Savage)"
+},
+{
+"id": "arc4",
+"kind": "raid",
+"name": "아르카디아 선수권: 크루저급 4",
+"en": "AAC Cruiserweight M4",
+"cfc": 1025,
+"ic": 30151,
+"g": "AAC Cruiserweight M4"
+},
+{
+"id": "arcs4",
+"kind": "raid",
+"name": "아르카디아 선수권: 크루저급(영웅) 4",
+"en": "AAC Cruiserweight M4 (Savage)",
+"cfc": 1026,
+"ic": 30152,
+"g": "AAC Cruiserweight M4 (Savage)"
+},
+{
+"id": "arh1",
+"kind": "raid",
+"name": "아르카디아 선수권: 헤비급 1",
+"en": "AAC Heavyweight M1",
+"cfc": 1068,
+"ic": 30154,
+"g": "AAC Heavyweight M1"
+},
+{
+"id": "arhs1",
+"kind": "raid",
+"name": "아르카디아 선수권: 헤비급(영웅) 1",
+"en": "AAC Heavyweight M1 (Savage)",
+"cfc": 1069,
+"ic": 30155,
+"g": "AAC Heavyweight M1 (Savage)"
+},
+{
+"id": "arh2",
+"kind": "raid",
+"name": "아르카디아 선수권: 헤비급 2",
+"en": "AAC Heavyweight M2",
+"cfc": 1070,
+"ic": 30156,
+"g": "AAC Heavyweight M2"
+},
+{
+"id": "arhs2",
+"kind": "raid",
+"name": "아르카디아 선수권: 헤비급(영웅) 2",
+"en": "AAC Heavyweight M2 (Savage)",
+"cfc": 1071,
+"ic": 30157,
+"g": "AAC Heavyweight M2 (Savage)"
+},
+{
+"id": "arh3",
+"kind": "raid",
+"name": "아르카디아 선수권: 헤비급 3",
+"en": "AAC Heavyweight M3",
+"cfc": 1072,
+"ic": 30158,
+"g": "AAC Heavyweight M3"
+},
+{
+"id": "arhs3",
+"kind": "raid",
+"name": "아르카디아 선수권: 헤비급(영웅) 3",
+"en": "AAC Heavyweight M3 (Savage)",
+"cfc": 1073,
+"ic": 30159,
+"g": "AAC Heavyweight M3 (Savage)"
+},
+{
+"id": "arh4",
+"kind": "raid",
+"name": "아르카디아 선수권: 헤비급 4",
+"en": "AAC Heavyweight M4",
+"cfc": 1074,
+"ic": 30160,
+"g": "AAC Heavyweight M4"
+},
+{
+"id": "arhs4",
+"kind": "raid",
+"name": "아르카디아 선수권: 헤비급(영웅) 4",
+"en": "AAC Heavyweight M4 (Savage)",
+"cfc": 1075,
+"ic": 30161,
+"g": "AAC Heavyweight M4 (Savage)"
+},
+{
+"id": "dtva1",
+"kind": "ally",
+"name": "쥬노: 첫 번째 반향세계",
+"en": "Jeuno: The First Walk",
+"cfc": 1015,
+"ic": 30144,
+"g": "Jeuno: The First Walk"
+},
+{
+"id": "dtva2",
+"kind": "ally",
+"name": "산도리아: 두 번째 반향세계",
+"en": "San d'Oria: The Second Walk",
+"cfc": 1058,
+"ic": 30153,
+"g": "San d'Oria: The Second Walk"
+},
+{
+"id": "dtva3",
+"kind": "ally",
+"name": "윈더스: 세 번째 반향세계",
+"en": "Windurst: The Third Walk",
+"cfc": 1117,
+"ic": 30163,
+"g": "Windurst: The Third Walk"
+},
+{
+"id": "dtcod",
+"kind": "ally",
+"name": "멸 어둠의 구름 격투전",
+"en": "The Cloud of Darkness (Chaotic)",
+"cfc": 1010,
+"ic": 20098,
+"g": "The Cloud of Darkness (Chaotic)"
+},
+{
+"id": "fru",
+"kind": "ult",
+"name": "절 또 하나의 미래",
+"en": "Futures Rewritten (Ultimate)",
+"cfc": 1006,
+"ic": 30143,
+"g": "Futures Rewritten (Ultimate)"
+},
+{
+"id": "ysn",
+"kind": "ult",
+"name": "절 요성난무",
+"en": "Dancing Mad (Ultimate)",
+"cfc": 1094,
+"ic": 30162,
+"g": "Dancing Mad (Ultimate)"
+},
+{
+"id": "dun-ihuykatumu",
+"kind": "dun",
+"name": "이후이카 투무",
+"en": "Ihuykatumu",
+"cfc": 826,
+"ic": 94,
+"g": "Ihuykatumu"
+},
+{
+"id": "dun-worqor",
+"kind": "dun",
+"name": "워코 조모",
+"en": "Worqor Zormor",
+"cfc": 824,
+"ic": 92,
+"g": "Worqor Zormor"
+},
+{
+"id": "dun-skydeep",
+"kind": "dun",
+"name": "하늘심연 세노테",
+"en": "The Skydeep Cenote",
+"cfc": 829,
+"ic": 96,
+"g": "The Skydeep Cenote"
+},
+{
+"id": "dun-vanguard",
+"kind": "dun",
+"name": "뱅가드",
+"en": "Vanguard",
+"cfc": 831,
+"ic": 97,
+"g": "Vanguard"
+},
+{
+"id": "dun-origenics",
+"kind": "dun",
+"name": "오리제닉스",
+"en": "Origenics",
+"cfc": 825,
+"ic": 93,
+"g": "Origenics"
+},
+{
+"id": "dun-alexandria",
+"kind": "dun",
+"name": "알렉산드리아",
+"en": "Alexandria",
+"cfc": 827,
+"ic": 95,
+"g": "Alexandria"
+},
+{
+"id": "dun-tender",
+"kind": "dun",
+"name": "사보텐더 계곡",
+"en": "Tender Valley",
+"cfc": 834,
+"ic": 98,
+"g": "Tender Valley"
+},
+{
+"id": "dun-strayborough",
+"kind": "dun",
+"name": "헤매는 성",
+"en": "The Strayborough Deadwalk",
+"cfc": 981,
+"ic": 99,
+"g": "The Strayborough Deadwalk"
+},
+{
+"id": "dun-yuweyawata",
+"kind": "dun",
+"name": "유웨야와타",
+"en": "Yuweyawata Field Station",
+"cfc": 1008,
+"ic": 100,
+"g": "Yuweyawata Field Station"
+},
+{
+"id": "dun-underkeep",
+"kind": "dun",
+"name": "언더킵",
+"en": "The Underkeep",
+"cfc": 1027,
+"ic": 101,
+"g": "The Underkeep"
+},
+{
+"id": "dun-terminal",
+"kind": "dun",
+"name": "메인 터미널",
+"en": "The Meso Terminal",
+"cfc": 1028,
+"ic": 102,
+"g": "The Meso Terminal"
+},
+{
+"id": "dun-mistwake",
+"kind": "dun",
+"name": "안개여로",
+"en": "Mistwake",
+"cfc": 1064,
+"ic": 103,
+"g": "Mistwake"
+},
+{
+"id": "dun-clyteum",
+"kind": "dun",
+"name": "클리테우스 마도 공장",
+"en": "The Clyteum",
+"cfc": 1011,
+"ic": 104,
+"g": "The Clyteum"
+},
+{
+"id": "dun-merchant",
+"kind": "dun",
+"name": "상인 이야기",
+"en": "The Merchant's Tale",
+"cfc": 1066,
+"ic": 36004,
+"g": "The Merchant's Tale"
 }
 ]

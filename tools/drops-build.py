@@ -39,7 +39,8 @@ BOSS = {('rmwyd487n', 'Good King Moggle Mog XII'): 2752, ('bcob4', 'Clockwork Dr
         ('gord2', 'Boomtype Magitek Gobwalker G-VII'): 3758, ('gords2', 'Boomtype Magitek Gobwalker G-VII'): 3758,
         ('dun-sastasha', 'Captain Madison'): 1382, ('dun-sastasha-hard', 'Captain Madison'): 3015, ('dun-haukke', 'Manor Claviger'): 423,
         ('dun-hullbreaker', 'Tentacle'): 2906, ('dun-sastasha-hard', 'Tentacle'): 2906, ('dun-sohmal', 'Raskovnik'): 3791,
-        ('dun-arf', 'Lahabrea'): 2143, ('dun-baelsar', 'The Griffin'): 5564, ('dun-mocianne', 'Queen Hawk'): 4656, ('dun-babil', 'Anima'): 10285}
+        ('dun-arf', 'Lahabrea'): 2143, ('dun-baelsar', 'The Griffin'): 5564, ('dun-mocianne', 'Queen Hawk'): 4656, ('dun-babil', 'Anima'): 10285,
+        **{(k, 'Deep Blue'): 14369 for k in ('arh2', 'arhs2')}, **{(k, 'The Tyrant'): 14305 for k in ('arh3', 'arhs3')}, **{(k, 'Lindwurm'): 14378 for k in ('arh4', 'arhs4')}}
 
 
 def names(p, col):
@@ -186,7 +187,7 @@ for i in ITEM:
         if len(L) != 2: L = []
     if L: OPEN[i] = L; BYNAME[i] = len(L)
 # 공개 표에 직업 몇 개가 빠진 무기 궤짝 → 이름 · 아이템 레벨이 같은 무기로 채움 (나이트는 「나이트 장비」 묶음으로 나옴)
-for w, lv in (('공허의 제물', 655), ('승천', 665)):
+for w, lv in (('공허의 제물', 655), ('승천', 665), ('이터널 퀸', 725)):
     i, k = BYN[f'{w} 무기 궤짝[아이템 레벨 {lv}]'][0], BYN[f'{w} 나이트 장비[아이템 레벨 {lv}]'][0]
     OPEN[i] = list(dict.fromkeys(OPEN[i] + [k] + [x for x in ITEM if slot(x) == 1 and col(x, 'Level{Item}') == lv and iname(x).startswith(w + ' ') and jobs(x) and x not in OPEN[k]]))
 # 옛 무기 궤짝에 나중에 생긴 직업의 무기 채움 — 궤짝 설명글이 「사용 시점의 직업에 맞는 무기 입수」 · 같은 무기가 보스 상자(공식 문서)에도 있는 것만
