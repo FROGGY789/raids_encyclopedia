@@ -5,6 +5,8 @@
  *   Q = [id, 이름, 확장팩, 레벨, 클래스 묶음, 장르, 분류 비트, 시작 NPC, 지역, x, y, [앞 퀘스트], 앞 퀘스트 조건(1 모두 · 2 하나),
  *        [다음 퀘스트], [[종류, 임무 종류, 이름]...], [필요한 주요 퀘스트], 총사령부, 기간 한정]
  *     종류: d 열리는 임무 · v 퀘스트 중 들르는 임무 · j 클래스 · s 기능 · a 기술 · e 감정 표현 · o 해금
+ *   QX = 파란 아이콘이 아닌 직업 퀘스트 (직업 이름으로 찾을 때만 보임 · Q 와 같은 모양 + 끝에 1)
+ *   J = [직업, 바탕 클래스, 시작 퀘스트, 직업을 얻는 퀘스트, [순서대로 모든 퀘스트]]
  *     분류 비트: 1 임무 해금 · 2 시스템·기능 · 4 직업 · 8 우호부족 · 16 그 외
  *   data/bq/chain.json (펼칠 때만 받음) P{id: [이름, 확장팩, 레벨, 종류(1 주요 · 3 우호부족 · 4 직업 · 0 그 외), [앞 퀘스트], 조건]}
  *
@@ -36,7 +38,10 @@
   ];
   let host = null, root = null, body = null, C = {}, D = null, dP = null, dErr = null, P = null, pP = null, pErr = null;
   let BY = new Map(), SRCH = new Map();
-  const S = { exp: 0, cat: 0, q: '', open: 0, more: 0, ex: new Set() };
+  const S = { exp: 0, cat: 0, q: '', open: 0, more: 0, ex: new Set(), back: null, etc: false };
+  // 직업 줄임말로도 찾기
+  const JOBA = { 나이트: '나이트 기사', 음유시인: '음유 바드', 백마도사: '백마', 흑마도사: '흑마', 적마도사: '적마', 청마도사: '청마', 암흑기사: '암기 닥나', 건브레이커: '건브 총검사', 픽토맨서: '픽토 화가', 점성술사: '점성 점쟁이', 용기사: '용기사', 마수조련사: '마조 비스트마스터', 갑주제작사: '갑주사', 보석공예가: '보석사', 가죽공예가: '가죽사' };
+  const OWN = new Map(); // 여러 직업이 함께 쓰는 묶음 → 짧은 이름
   const isDone = () => false; // 찾아보기 전용 — 체크 기능 없음
   const base = () => C.base || './';
 
@@ -54,16 +59,29 @@
   const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '');
   function index() {
     BY = new Map(); SRCH = new Map();
-    D.Q.forEach(q => {
+    OWN.clear();
+    const JN = (D.J || []).map(j => j[0]);
+    Object.keys(D.C).forEach(k => { const w = D.C[k].split(/[,\s]+/).filter(x => JN.includes(x)); if (w.length > 3) OWN.set(k, `전투 직업 ${w.length}개`); else if (w.length > 1) OWN.set(k, w.join(' · ')); });
+    [...D.Q, ...(D.QX || [])].forEach(q => {
       BY.set(q[0], q);
       const z = D.Z[q[8]] || [];
-      SRCH.set(q[0], norm([q[1], q[7], z[0], z[1], D.G[q[5]], D.C[q[4]], q[16], ...q[14].map(u => u[2]), ...ALIAS.filter(x => x[0].test(q[1])).map(x => x[1])].join(' ')));
+      const gj = (D.J || []).find(j => j[3] === q[0]); if (gj && !q[14].some(u => u[0] === 'j')) q[14].unshift(['j', 0, gj[0]]); // 증표를 주는 퀘스트 = 그 직업이 열림
+      SRCH.set(q[0], norm([q[1], q[7], z[0], z[1], D.G[q[5]], OWN.has(String(q[4])) ? '' : D.C[q[4]], q[16], ...q[14].map(u => u[2]), ...ALIAS.filter(x => x[0].test(q[1])).map(x => x[1])].join(' ')));
     });
+  }
+  const clsName = c => OWN.get(String(c)) || D.C[c];
+  // 검색말이 직업 이름이면 그 직업(들) — 너무 넓은 말(「술사」 등 넷 이상 걸림)은 보통 검색으로
+  function jobsOf() {
+    const q = norm(S.q); if (q.length < 2 || !D.J) return [];
+    const core = q.replace(/(퀘스트|퀘|해금|직업|잡)$/, ''); if (core.length < 2) return [];
+    const ex = D.J.filter(j => j[0] === core); if (ex.length) return ex;
+    const L = D.J.filter(j => j[0].includes(core) || (JOBA[j[0]] || '').split(' ').some(a => a === core));
+    return L.length <= 3 ? L : [];
   }
   // 사슬 마디: 파란 퀘스트면 목록에서, 아니면 chain.json 에서
   function nodeOf(id) {
     const q = BY.get(id);
-    if (q) return { id, nm: q[1], ex: q[2], lv: q[3], k: 'b', pv: q[11], jn: q[12] };
+    if (q) return { id, nm: q[1], ex: q[2], lv: q[3], k: q[18] ? 4 : 'b', pv: q[11], jn: q[12] };
     const p = P && P[id];
     if (p) return { id, nm: p[0], ex: p[1], lv: p[2], k: p[3], pv: p[4], jn: p[5] };
     return null;
@@ -79,8 +97,8 @@
   const ctName = ct => (D.T[ct] || '임무');
   const ctCls = ct => ({ 2: 'cdn', 4: 'ctr', 5: 'crd', 21: 'cdd', 6: 'cpv' }[ct] || 'cot');
   const genericCls = n => !n || /^투사 마법사/.test(n);
-  function unlockTags(q, max) {
-    const o = [], L = q[14].filter(u => u[0] !== 'v');
+  function unlockTags(q, max, inJob) {
+    const o = [], L = q[14].filter(u => u[0] !== 'v' && !(inJob && u[0] === 'j'));
     L.slice(0, max).forEach(u => {
       if (u[0] === 'd') o.push(`<span class="bt ${ctCls(u[1])}" title="${esc(ctName(u[1]))} 해금">${esc(ctName(u[1]))} · ${esc(u[2])}</span>`);
       else o.push(`<span class="bt cun">${esc(UK[u[0]] || '해금')} · ${esc(u[2])}</span>`);
@@ -97,13 +115,13 @@
     return '';
   }
   const place = q => { const z = D.Z[q[8]]; return z ? `${z[0]}${q[9] ? ` ( ${q[9].toFixed(1)} , ${q[10].toFixed(1)} )` : ''}` : ''; };
-  function row(q) {
-    const id = q[0], on = S.open === id, cj = D.C[q[4]];
+  function row(q, no, mark) {
+    const id = q[0], on = S.open === id, cj = clsName(q[4]);
     return `<article class="br${on ? ' bop' : ''}" data-bid="${id}">
       <div class="brw">
       <span class="blv bn0" title="필요 레벨">${q[3] || '-'}</span>
-      <button type="button" class="bnm" data-bqop="${id}" aria-expanded="${on}"><b>${esc(q[1])}</b><span class="bsb">${esc(q[7] || '')}${q[7] && q[8] >= 0 ? ' · ' : ''}${esc(place(q))}</span></button>
-      <span class="btg">${!genericCls(cj) ? `<span class="bt kcl">${esc(cj)}</span>` : ''}${q[16] ? `<span class="bt kgc">${esc(q[16])}</span>` : ''}${q[17] ? '<span class="bt kfe">기간 한정</span>' : ''}${catTag(q)}${unlockTags(q, 2)}</span>
+      <button type="button" class="bnm" data-bqop="${id}" aria-expanded="${on}"><b>${mark ? `<i class="bno">${no}</i>` : ''}${esc(q[1])}</b><span class="bsb">${esc(q[7] || '')}${q[7] && q[8] >= 0 ? ' · ' : ''}${esc(place(q))}</span></button>
+      <span class="btg">${mark ? mark : ''}${mark == null && !genericCls(cj) ? `<span class="bt kcl">${esc(cj)}</span>` : ''}${q[16] ? `<span class="bt kgc">${esc(q[16])}</span>` : ''}${q[17] ? '<span class="bt kfe">기간 한정</span>' : ''}${mark ? '' : catTag(q)}${unlockTags(q, 2, !!mark)}</span>
       <span class="bcv" aria-hidden="true">${on ? '▾' : '▸'}</span></div>
       ${on ? detail(q) : ''}</article>`;
   }
@@ -120,7 +138,7 @@
       ${kindTag(n.k)}${nm}<span class="bmeta">${EXS[n.ex] || ''} · Lv ${n.lv || '-'}</span>${dn ? '<span class="bdk">✓</span>' : ''}</div>${kids}</li>`;
   }
   function detail(q) {
-    const id = q[0], z = D.Z[q[8]], cj = D.C[q[4]];
+    const id = q[0], z = D.Z[q[8]], cj = OWN.has(String(q[4])) && D.C[q[4]].indexOf(',') < 0 ? D.C[q[4]].split(' ').join(' · ') : D.C[q[4]];
     const need = [`<dt>레벨</dt><dd>${q[3] || '-'} 이상</dd>`];
     if (cj) need.push(`<dt>클래스</dt><dd>${esc(cj)}</dd>`);
     if (q[16]) need.push(`<dt>총사령부</dt><dd>${esc(q[16])} 소속</dd>`);
@@ -143,7 +161,7 @@
       const next = nx.length ? `<ul class="btr">${nx.map(n => { const m = nodeOf(n); if (!m) return ''; const blue = m.k === 'b'; return `<li><div class="bnd${blue && isDone(n) ? ' bndn' : ''}"><span class="btw0"></span>${kindTag(m.k)}${blue ? `<button type="button" class="bjl" data-bqjump="${n}">${esc(m.nm)}</button>` : `<span class="bcn">${esc(m.nm)}</span>`}<span class="bmeta">${EXS[m.ex] || ''} · Lv ${m.lv || '-'}</span></div></li>`; }).join('')}</ul>` : '<p class="bmt">이 퀘스트를 앞 퀘스트로 두는 퀘스트가 없어요.</p>';
       flow = `${msq.length ? `<div class="bmq"><b>먼저 마칠 주요 퀘스트</b>${msq.map(m => `<span class="bt kms">${EXS[m.ex] || ''}</span><span class="bmqn">${esc(m.nm)}</span>`).join('<span class="bor">또는</span>')}</div>` : ''}
         <div class="bfl"><section class="bfc"><h5>전제 <small>＋ 를 누르면 더 앞으로 펼쳐져요</small></h5>${prev}</section>
-        <div class="bfa" aria-hidden="true">→</div><section class="bfc bfm"><h5>이 퀘스트</h5><div class="bnd bme"><span class="bt kbq">중요</span><b>${esc(q[1])}</b></div></section>
+        <div class="bfa" aria-hidden="true">→</div><section class="bfc bfm"><h5>이 퀘스트</h5><div class="bnd bme">${kindTag(q[18] ? 4 : 'b')}<b>${esc(q[1])}</b></div></section>
         <div class="bfa" aria-hidden="true">→</div><section class="bfc"><h5>깨면 열리는 다음 퀘스트</h5>${next}</section></div>`;
     }
     return `<div class="bdt"><div class="bdg">
@@ -156,31 +174,57 @@
     D.Q.forEach(q => { ex[q[2]]++; all++; });
     return { ex, all };
   }
+  // 직업 이름으로 찾았을 때: 처음 받는 곳 → 그 직업 퀘스트를 순서대로
+  function jobHtml(j) {
+    const L = j[4].map(i => BY.get(i)).filter(Boolean), st = BY.get(j[2]), z = D.Z[st[8]];
+    const show = L.map((q, i) => [q, i + 1]).filter(([q]) => q[0] !== j[2] && (S.exp < 0 || q[2] === S.exp) && (!S.cat || (q[6] & S.cat)));
+    const msq = st[15].map(m => nodeOf(m)).filter(Boolean), pq = st[11].map(p => BY.get(p)).filter(q => q && (q[6] & 4) && q[5] && j[1] && D.G[q[5]] === j[1] + ' 퀘스트')[0];
+    const nd = [`<span>레벨 ${st[3]} 이상</span>`];
+    if (pq) nd.push(`<span>${esc(j[1])} 퀘스트 「${esc(pq[1])}」까지</span>`);
+    if (msq.length) nd.push(`<span>주요 퀘스트 「${esc(msq[0].nm)}」까지</span>`);
+    return `<section class="bjg"><div class="bjh"><h3>${esc(j[0])}</h3><span class="bjn2">퀘스트 ${L.length}개 · 받는 순서대로</span></div>
+      <article class="br bjst${S.open === st[0] ? ' bop' : ''}" data-bid="${st[0]}"><button type="button" class="bjs" data-bqop="${st[0]}" aria-expanded="${S.open === st[0]}"><span class="bt bfs">처음 받는 곳</span><span class="bjt"><b>${esc(st[1])}</b><span>${esc(st[7] || '')}${z ? ' · ' + esc(place(st)) : ''}</span></span><span class="bjc">${nd.join('')}</span></button>${S.open === st[0] ? detail(st) : ''}</article>
+      ${show.map(([q, n]) => row(q, n, q[0] === j[3] ? `<span class="bt bgt">마치면 ${esc(j[0])}</span>` : ' ')).join('')}</section>`;
+  }
   function listHtml() {
+    const JB = jobsOf();
+    if (JB.length) {
+      if (!P && !pErr) loadChain().then(drawList, () => {}); // 「주요 퀘스트 어디까지」 이름을 알려고
+      const mine = new Set(JB.flatMap(j => j[4])), nm0 = new Set([...mine].map(i => (BY.get(i) || [])[1])), E = visible(false).filter(q => !mine.has(q[0]) && !nm0.has(q[1]));
+      return JB.map(jobHtml).join('') + (E.length ? `<button type="button" class="bmo" data-bqetc aria-expanded="${S.etc}">${S.etc ? '접기' : '이 말이 들어간 다른 퀘스트'} <span class="bn0">${E.length}</span></button>${S.etc ? `<div class="bet">${E.slice(0, PAGE).map(q => row(q)).join('')}</div>` : ''}` : '');
+    }
     const L = visible(false);
     if (!L.length) return '<div class="bem">조건에 맞는 퀘스트가 없어요</div>';
     const n = Math.min(L.length, PAGE + S.more);
-    return `${L.slice(0, n).map(row).join('')}${n < L.length ? `<button type="button" class="bmo" data-bqmore>더 보기 <span class="bn0">${L.length - n}</span></button>` : ''}`;
+    return `${L.slice(0, n).map(q => row(q)).join('')}${n < L.length ? `<button type="button" class="bmo" data-bqmore>더 보기 <span class="bn0">${L.length - n}</span></button>` : ''}`;
+  }
+  function chipBase() { const JB = jobsOf(); return JB.length ? [...new Set(JB.flatMap(j => j[4]))].map(i => BY.get(i)).filter(q => q && (S.exp < 0 || q[2] === S.exp)) : visible(true); }
+  // 확장팩 버튼: 찾는 중이면 찾은 개수로
+  function tabN() {
+    if (!norm(S.q)) { const c = counts(); return [c.all, ...c.ex]; }
+    const JB = jobsOf(), q = norm(S.q), L = JB.length ? [...new Set(JB.flatMap(j => j[4]))].map(i => BY.get(i)).filter(Boolean) : D.Q.filter(x => SRCH.get(x[0]).includes(q));
+    return [L.length, ...EXS.map((t, i) => L.filter(x => x[2] === i).length)];
   }
   function draw() {
     if (!body) return;
     if (!D) { body.innerHTML = dErr ? `<div class="bem"><b>중요 퀘스트를 못 불러왔어요</b> ${esc(dErr.message)}</div>` : '<div class="bem">중요 퀘스트 불러오는 중…</div>'; return; }
     const c = counts();
-    const tabs = [[-1, '전체', c.all], ...EXS.map((t, i) => [i, t, c.ex[i]])].map(([k, t, v]) => `<button type="button" class="bex${S.exp === k ? ' on' : ''}" data-bqx="${k}" style="--c:${XCOL[k] || '#9aa9c4'}" title="${esc(k < 0 ? '전체 확장팩' : D.X[k])}" aria-pressed="${S.exp === k}"><span>${t}</span><span class="bxc">${v}</span></button>`).join('');
-    const base = visible(true);
+    const tn = tabN(), tabs = [[-1, '전체', tn[0]], ...EXS.map((t, i) => [i, t, tn[i + 1]])].map(([k, t, v]) => `<button type="button" class="bex${S.exp === k ? ' on' : ''}" data-bqx="${k}" style="--c:${XCOL[k] || '#9aa9c4'}" title="${esc(k < 0 ? '전체 확장팩' : D.X[k])}" aria-pressed="${S.exp === k}"><span>${t}</span><span class="bxc">${v}</span></button>`).join('');
+    const base = chipBase();
     const chips = CATS.map(([k, t]) => { const n = k ? base.filter(q => q[6] & k).length : base.length; return `<button type="button" class="bcp${S.cat === k ? ' on' : ''}" data-bqc="${k}" aria-pressed="${S.cat === k}"${!n && k ? ' disabled' : ''}>${t}<span class="bcc">${n}</span></button>`; }).join('');
     body.innerHTML = `<div class="bhd"><h2><img class="bqi" src="${C.base || './'}assets/icons/bq-quest.png" alt="" aria-hidden="true">중요 퀘스트 <small><b>${c.all}</b>개</small></h2></div>
       <p class="bin">게임에서 파란 「+」 아이콘이 붙는 퀘스트예요. 기능 · 임무 · 클래스를 열어 줘요. 퀘스트를 누르면 받는 곳과 전제 · 다음 퀘스트가 보여요.</p>
       <div class="bxs" role="group" aria-label="확장팩">${tabs}</div>
       <div class="bfl2"><div class="bcs" role="group" aria-label="분류">${chips}</div>
-      <input type="search" class="bq" data-bqq placeholder="퀘스트 · NPC · 지역 · 열리는 것" value="${esc(S.q)}" aria-label="검색"></div>
+      <input type="search" class="bq" data-bqq placeholder="직업 · 퀘스트 · NPC · 지역" value="${esc(S.q)}" aria-label="검색"></div>
       <div data-bqlist>${listHtml()}</div>`;
   }
   function drawList() { const el = body && body.querySelector('[data-bqlist]'); if (!el) return draw(); el.innerHTML = listHtml(); }
   function redrawKeep() { const y = host.scrollTop, wy = window.scrollY; draw(); host.scrollTop = y; if (window.scrollY !== wy) window.scrollTo(0, wy); }
   function refreshChipsAndList() {
     // 검색 칸 포커스를 지키려고 목록과 칩만 바꿈
-    const base = visible(true);
+    const base = chipBase(), tn = tabN();
+    body.querySelectorAll('[data-bqx]').forEach(b => { const k = +b.dataset.bqx; b.classList.toggle('on', S.exp === k); b.setAttribute('aria-pressed', S.exp === k); b.querySelector('.bxc').textContent = tn[k + 1]; });
     body.querySelectorAll('[data-bqc]').forEach(b => { const k = +b.dataset.bqc, n = k ? base.filter(q => q[6] & k).length : base.length; b.querySelector('.bcc').textContent = n; b.disabled = !n && !!k; });
     drawList();
   }
@@ -195,7 +239,8 @@
   }
   function jump(id) {
     const q = BY.get(id); if (!q) return;
-    S.exp = q[2]; S.cat = 0; S.q = ''; S.more = 0;
+    if (body.querySelector(`.br[data-bid="${id}"]`)) { S.open = 0; openQuest(id, true); return; } // 지금 목록에 있으면 그 자리에서
+    S.exp = q[2]; S.cat = 0; S.q = ''; S.back = null; S.more = 0;
     const L = visible(false), i = L.indexOf(q); if (i >= PAGE) S.more = i - PAGE + 20;
     S.open = 0; draw(); openQuest(id, true);
   }
@@ -203,13 +248,17 @@
     const t = ev.target;
     const x = t.closest('[data-bqx]'); if (x) { S.exp = +x.dataset.bqx; S.more = 0; S.open = 0; draw(); return; }
     const c = t.closest('[data-bqc]'); if (c) { S.cat = +c.dataset.bqc; S.more = 0; draw(); return; }
+    if (t.closest('[data-bqetc]')) { S.etc = !S.etc; drawList(); return; }
     if (t.closest('[data-bqmore]')) { S.more += PAGE; drawList(); return; }
     const ex = t.closest('[data-bqex]'); if (ex) { const k = ex.dataset.bqex; if (S.ex.has(k)) S.ex.delete(k); else S.ex.add(k); drawList(); return; }
     const jp = t.closest('[data-bqjump]'); if (jp) { jump(+jp.dataset.bqjump); return; }
     const op = t.closest('[data-bqop]'); if (op) { openQuest(+op.dataset.bqop); return; }
   }
   let qT = 0;
-  function onInput(ev) { if (ev.target.matches('[data-bqq]')) { S.q = ev.target.value; S.more = 0; clearTimeout(qT); qT = setTimeout(refreshChipsAndList, 120); } }
+  function onInput(ev) { if (ev.target.matches('[data-bqq]')) {
+    const had = !!norm(S.q); S.q = ev.target.value; S.more = 0; S.etc = false; const has = !!norm(S.q);
+    if (has && !had) { S.back = S.exp; S.exp = -1; S.open = 0; } else if (!has && had) { if (S.back != null) S.exp = S.back; S.back = null; S.open = 0; } // 찾을 때는 확장팩 전체에서
+    clearTimeout(qT); qT = setTimeout(refreshChipsAndList, 120); } }
 
   let css = null;
   function addCss() {
@@ -283,6 +332,14 @@
 :root[data-theme=dark] .jbq .cun,:root[data-theme=dark] .jbq .csy{background:#1d3442;color:#8fd0f0}
 :root[data-theme=dark] .jbq .kms{background:#3a301a;color:#f0cd78}:root[data-theme=dark] .jbq .ktr{background:#3b2232;color:#f0a2cf}:root[data-theme=dark] .jbq .kjb{background:#2b2950;color:#b7b0ff}:root[data-theme=dark] .jbq .ksd{background:#2c2f3a;color:#b3b9c8}:root[data-theme=dark] .jbq .kcl{background:#352f22;color:#dcc596}:root[data-theme=dark] .jbq .kgc{background:#29331f;color:#b6d39a}:root[data-theme=dark] .jbq .kfe{background:#3d261c;color:#f3a786}
 :root[data-theme=dark] .jbq .bmq{background:#332b1a;border-color:#56482a}:root[data-theme=dark] .jbq .bmq>b{color:#f0cd78}:root[data-theme=dark] .jbq .bch{border-left-color:#4a4f66}:root[data-theme=dark] .jbq .bmp{background:#2f3342}:root[data-theme=dark] .jbq .bmp i{border-color:#22232e}
+.jbq .bjg{margin-bottom:16px}.jbq .bjh{display:flex;align-items:baseline;gap:8px;margin:2px 2px 8px}.jbq .bjh h3{margin:0;font-size:17px;white-space:nowrap}.jbq .bjn2{font-size:12.5px;color:var(--sub);white-space:nowrap}
+.jbq .br.bjst{border:1.5px solid var(--prib);margin-bottom:8px}.jbq .br.bjst .bdt{padding-top:12px}.jbq .bjs{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;background:var(--pri2);color:inherit;font-family:inherit;text-align:left;cursor:pointer}
+.jbq .bjt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.jbq .bjt b{font-size:15px;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis}.jbq .bjt span{font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jbq .bjc{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--sub);text-align:right}.jbq .bjc span{white-space:nowrap;word-break:keep-all}
+.jbq .bt.bfs{background:var(--pri);color:#fff;flex:none}.jbq .bt.bgt{background:#fff1cf;color:#8a5f00}.jbq .bno{font-style:normal;font-weight:700;color:var(--sub);font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}.jbq .bet{margin-top:8px}
+@media(max-width:760px){.jbq .bjs{flex-wrap:wrap;gap:8px 10px}.jbq .bjt{flex:1 1 60%}.jbq .bjc{flex-basis:100%;text-align:left}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jbq .bt.bfs{color:#16203a}:root:not([data-theme=light]) .jbq .bt.bgt{background:#3a301a;color:#f0cd78}}
+:root[data-theme=dark] .jbq .bt.bfs{color:#16203a}:root[data-theme=dark] .jbq .bt.bgt{background:#3a301a;color:#f0cd78}
 /* 알약 글씨 가운데: 줄 높이 = 알약 높이 · 위 0.5px (Pretendard 로 80·90·100·125% 에서 잉크를 재서 정함 — 1.5px 은 1.2~1.6px 아래로 처짐) */
 .jbq .bt.bt,.jbq .bsv.bsv{padding-top:.5px;padding-bottom:0}.jbq .bt.bn0.bn0,.jbq .blv.blv{padding-top:0}.jbq .bex.bex{padding-top:.5px}
 `; document.head.appendChild(css);
