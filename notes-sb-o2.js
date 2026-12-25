@@ -14,6 +14,7 @@
   const DX = (xy, r1, r2, sq, k = 'bad', gq) => Object.assign({ z: 'donut', xy, r1, r2, k, flat: 1 }, sq ? { sq } : {}, G(gq));
   const BX = (a, b, w, sq, k = 'bad', gq) => Object.assign({ z: 'band', a, b, w, k }, sq ? { sq } : {}, G(gq));
   const CX = (xy, dir, w, len, sq, k = 'bad', gq) => Object.assign({ z: 'cone', xy, dir, w, len, k }, sq ? { sq } : {}, G(gq));
+  const BIG = (xy, r, sq, k = 'bad', gq) => Object.assign({ z: 'donut', xy, r1: 0.5, r2: r, k, clip: 88 }, sq ? { sq } : {}, G(gq));   // 발판 밖으로 넘치는 큰 원: 원은 못 잘라서 가운데가 막힌 도넛으로 발판 모양대로 자름
   const TX = (t, xy, sq, gq) => Object.assign({ t, xy }, sq ? { sq } : {}, G(gq));
   const R6 = ['H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
   const ALLX = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
@@ -32,6 +33,8 @@
   const QUAKE = (sq, gq) => ZX([0, 0], 88, sq, 'bad', gq);           // 땅 전체(대지진)
   const HOME = Object.assign(stack([0, 26], R6, 0.6), { T1: [-14, -44], T2: [14, -44] });   // 일반: 탱커를 보스 바로 뒤에서 비켜 세움(남쪽 카메라에서 보스가 가려지지 않게)
   const BXY = [0, -14];   // 일반 카드 보스 자리
+  // 안전한 서쪽 촉수를 바짝 둘러섬(촉수 몸속에 겹쳐 서지 않게)
+  const WEST = Object.fromEntries(['T1', 'D1', 'H1', 'D3', 'T2', 'D2', 'H2', 'D4'].map((r, i) => [r, [Math.round(-60 + 12 * Math.sin((i * 45 + 22) * Math.PI / 180)), Math.round(-12 * Math.cos((i * 45 + 22) * Math.PI / 180))]]));
   const NUDGE = (o, dx = 0.1) => Object.fromEntries(Object.entries(o).map(([k, xy]) => [k, [xy[0] + dx, xy[1]]]));   // 제자리 살짝 뛰기(뜨는 느낌)
   // 암흑광: 땅(빨강) · 공중(주황) 구슬 무늬
   const GRID = [[-50, -50], [0, -50], [50, -50], [-50, 0], [50, 0], [-50, 50], [0, 50], [50, 50], [-25, -25], [25, -25], [-25, 25], [25, 25]];
@@ -72,6 +75,7 @@
             kp: ['시작 = 바로 뜸', '중력 100 = 풀림'] },
 
           { h: '저주 파동 = 보스 앞 부채꼴 → 보스를 파티 반대로 · 악의 세력권 = 탱커 강공 · 악마의 눈동자 = 끝나기 전에 뒤돌기', en: 'Paranormal Wave · Evilsphere · Demon Eye', cast: '악마의 눈동자',
+            walkIn: 'avoid',
             d: [BOSS(BXY), EDGE, CX(BXY, 0, 90, 70, 1, 'bad', 2), ZX([-14, -50], 12, 2, 'bad', 3), ...MARKS],
             cap: '저주 파동 = 앞쪽 부채꼴 쪼개기 → 보스 얼굴을 파티 반대로 · 악의 세력권 = 보통 피해 탱커 강공 · 악마의 눈동자 = 시전이 끝날 때 보스를 보고 있으면 받는 피해량 증가 → 뒤돌기 · 암흑광과 같이 오는 일이 많음',
             start: HOME,
@@ -81,7 +85,7 @@
               '[악마의 눈동자] 모두 보스를 등지고 섬.'
             ],
             seq: [
-              { s: '앞', cast: '저주 파동', by: CA, mv: { T1: [-14, -50] }, face: 0, mk: ['T1'], mkc: '#d24545', dur: 1.2 },
+              { s: '앞', cast: '저주 파동', by: CA, mv: { T1: [-14, -50], T2: [30, -6] }, face: 0, mk: ['T1'], mkc: '#d24545', dur: 1.2 },
               { s: '강공', cast: '악의 세력권', by: CA, face: 0, mk: ['T1'], mkc: '#d24545' },
               { s: '등', cast: '악마의 눈동자', by: CA, pface: { '*': 'away:' + CA }, mk: ALLX, mkc: '#7a5ab0' }
             ],
@@ -94,7 +98,7 @@
         wake: '암흑광 결과 셋: ① 땅에 보라 구슬 = 뜸 ② 공중에 금색 구슬 = 땅에 있음 ③ 둘 다 = 가운데 안전 지대 → 금색이 터지기 전 중력 100이 떨어뜨려 줌. 침하 = 땅에 있으면 가라앉음 → 금색 구슬이 터진 뒤 뜸. 중력 폭발 = 한 명이 떠오르며 쉐어 → 모두 떠서 모임.',
         cards: [
           { h: '암흑광: 땅 구슬(빨강) = 뜸 · 공중 구슬(주황) = 땅에 있음 · 둘 다 = 가운데 → 중력 100이 땅으로 떨어뜨림', en: 'Antilight', cast: '암흑광',
-            d: [BOSS(BXY), EDGE, ...ANTI('bad', 1, 2), ...ANTI('warn', 2, 3, null, GOLD), ...ANTI('bad', 3, 0, [8, 9, 10, 11]), ...ANTI('warn', 3, 0, [8, 9, 10, 11], Object.assign({ r: 9 }, GOLD)), ZX([0, 0], 14, 3, 'safe'), ...MARKS],
+            d: [BOSS(BXY), EDGE, ...ANTI('bad', 1, 2), ...ANTI('warn', 2, 3, null, GOLD), ...ANTI('bad', 2, 3, null, Object.assign({ dl: 0.6 }, GOLD)), ...ANTI('bad', 3, 0, [8, 9, 10, 11]), ...ANTI('warn', 3, 0, [8, 9, 10, 11], Object.assign({ r: 9 }, GOLD)), ZX([0, 14], 13, 3, 'safe'), ...MARKS],
             cap: '암흑광 = 바닥 가득 구슬 · 보라(땅 높이) = 레비테트로 뜨면 안 맞음 · 금색(공중 높이) = 땅에 있으면 안 맞음 · 둘 다 나오면(보통 모두 떠 있을 때) 가운데 안전 지대로 → 금색이 터지기 전에 중력 100이 레비테트를 풀어 땅으로 떨어뜨림 · 그림은 땅 = 빨강 · 공중 = 주황',
             start: HOME,
             steps: [
@@ -104,8 +108,8 @@
             ],
             seq: [
               { s: '땅', cast: '암흑광', by: CA, mv: NUDGE(HOME), float: '*', mk: ALLX, mkc: '#6ab0e0' },
-              { s: '공중', cast: '암흑광', by: CA, mk: [] },
-              { s: '둘 다', cast: '암흑광', by: CA, mv: Object.assign(stack([0, 4], R6, 0.3), { T1: [-6, -6], T2: [6, -6] }), mk: ALLX, mkc: '#6ab0e0', dur: 1.6 },
+              { s: '공중', cast: '암흑광', by: CA, float: false, mk: [] },
+              { s: '둘 다', cast: '암흑광', by: CA, float: '*', mv: Object.assign(stack([0, 15], R6, 0.3), { T1: [[-22, -18], [-20, 4], [-8, 9]], T2: [[22, -18], [20, 4], [8, 9]] }), mk: ALLX, mkc: '#6ab0e0', dur: 1.6 },
               { s: '땅으로', cast: '중력 100', by: CA, float: false, mk: ALLX, mkc: '#8a8a9a', dur: 1.6 }
             ],
             seqMap: [1, 2, 3],
@@ -115,7 +119,8 @@
             kp: ['빨강 = 뜸', '주황 = 땅'] },
 
           { h: '중력 폭발 = 한 명이 떠오르며 쉐어 → 모두 떠서 모임 · 침하 = 땅이면 가라앉음 → 금색 구슬이 터진 뒤 뜸', en: 'Gravitational Explosion · Aetherial Rift', cast: '중력 폭발',
-            d: [BOSS(BXY), EDGE, ...ANTI('warn', 1, 3, null, GOLD), ...ANTI('bad', 2, 3, null, Object.assign({ dl: 0.5 }, GOLD)), { z: 'c', k: 'warn', xy: HOME.D3, on: 'D3', r: 12, sq: 4, gq: 4, fall: 0 }, ...MARKS],
+            walkIn: 'avoid',
+            d: [BOSS(BXY), EDGE, ...ANTI('warn', 1, 3, null, GOLD), ...ANTI('bad', 2, 3, null, Object.assign({ dl: 0.5 }, GOLD)), { z: 'c', k: 'safe', xy: HOME.D3, on: 'D3', r: 12, sq: 4, gq: 4, fall: 0 }, ...MARKS],
             cap: '중력 폭발 = 한 명을 띄우고 쉐어 → 모두 레비테트로 떠서 모여야 나눠짐(땅에 있으면 안 나눠짐) · 침하 = 땅에 있으면 천천히 가라앉음(0이 되면 죽음) → 레비테트로 풀림 · 금색 암흑광 바로 뒤에 오면 금색이 터진 뒤에 뜸 · 침하 기술 한글 이름은 못 찾아서 상태 이름(침하)으로 씀',
             start: HOME,
             steps: [
@@ -140,9 +145,10 @@
         wake: '촉수 난무 = 동서남북에 촉수 넷(둘레 장판) · 머리 위 파란 표시 → 진원 생성 뒤 표시가 사라진 촉수 위로 → 나머지는 큰 원 · 할 때마다 표시가 남는 촉수가 하나씩 늘어남. 중력 -100 = 암흑광 겹침 · 양 끝 안전 → 공중으로 던짐 → 착지 피해 + 전체 피해 연속.',
         cards: [
           { h: '촉수 난무 → 진원 생성 = 파란 표시가 사라진 촉수 위로 · 나머지 촉수 = 큰 원', en: 'Maniacal Probe · Epicenter', cast: '진원 생성',
-            d: [BOSS([0, 0]), EDGE, ...[0, 90, 180, 270].map((a, i) => TEN(i + 1, PT(a, 60), { sq: 1, r: 13, gq: 4, out: 'fade' })), ...[0, 90, 180, 270].map(a => ZX(PT(a, 60), 18, 1, 'bad', 2)),
+            walkIn: 'avoid',
+            d: [BOSS(BXY), EDGE, ...[0, 90, 180, 270].map((a, i) => TEN(i + 1, PT(a, 60), { sq: 1, r: 13, gq: 4, out: 'fade' })), ...[0, 90, 180, 270].map(a => ZX(PT(a, 60), 18, 1, 'bad', 2)),
               ...[0, 90, 180, 270].map(a => Object.assign({ z: 'c', k: 'buf', c: '#4a8ae0', xy: PT(a, 60), r: 5, sq: 1 }, a === 270 ? { gq: 1 } : { gq: 3 })),   // 촉수 머리 위 파란 표시 = seq mk(촉수 이름) · 서쪽만 2단계에 사라짐
-              ...[0, 90, 180].map(a => ZX(PT(a, 60), 44, 3, 'bad')), ZX(PT(270, 60), 14, 3, 'safe'), ...MARKS],
+              ...[0, 90, 180].map(a => BIG(PT(a, 60), 44, 3, 'bad')), ZX(PT(270, 60), 16, 3, 'safe'), ...MARKS],
             cap: '촉수 난무 = 동서남북에 촉수 넷 + 둘레 장판 · 머리 위 파란 화살표 → 진원 생성 뒤 한 촉수만 표시가 사라짐 → 그 촉수 위로 · 나머지는 큰 원 피해 · 다음번엔 표시가 남는 촉수가 하나 더 늘어남 · 안전 방향(서)은 예시',
             start: HOME,
             steps: [
@@ -151,8 +157,8 @@
               '[진원 생성] 나머지 셋이 큰 원: 서쪽은 안전.'
             ],
             seq: [
-              { s: '촉수', cast: '촉수 난무', by: CA, mv: Object.assign(stack([20, 20], R6, 0.5), { T1: [0, -24], T2: [12, -20] }), mk: [TN, TN + '#2', TN + '#3', TN + '#4'], mkc: '#4a8ae0', dur: 1.2 },
-              { s: '서쪽', cast: '진원 생성', by: CA, mv: Object.assign(stack([-60, 0], R6, 0.5), { T1: [-60, -12], T2: [-60, 12] }), tg: { T1: CA, T2: CA }, mk: ALLX.concat([TN, TN + '#2', TN + '#3']), mkc: { '*': '#4ab0a0', [TN]: '#4a8ae0', [TN + '#2']: '#4a8ae0', [TN + '#3']: '#4a8ae0' }, dur: 1.8 },
+              { s: '촉수', cast: '촉수 난무', by: CA, bm: { [CA]: [0, 0] }, mv: Object.assign(stack([20, 20], R6, 0.5), { T1: [[24, 0], [16, -20], [0, -25]], T2: [[-26, 2], [-16, -20]] }), mk: [TN, TN + '#2', TN + '#3', TN + '#4'], mkc: '#4a8ae0', dur: 1.2 },
+              { s: '서쪽', cast: '진원 생성', by: CA, mv: WEST, tg: { T1: CA, T2: CA }, mk: ALLX.concat([TN, TN + '#2', TN + '#3']), mkc: { '*': '#4ab0a0', [TN]: '#4a8ae0', [TN + '#2']: '#4a8ae0', [TN + '#3']: '#4a8ae0' }, dur: 1.8 },
               { s: '큰 원', cast: '진원 생성', by: CA, mk: [TN, TN + '#2', TN + '#3'], mkc: '#4a8ae0' }
             ],
             roles: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -160,8 +166,9 @@
             kp: ['표시 사라진 촉수 위로', '갈수록 하나씩 더'] },
 
           { h: '중력 -100 = 보라 · 금색 암흑광이 겹쳐 나옴 → 양 끝 두 곳만 안전 → 공중으로 던져짐 → 착지 피해 + 전체 피해 연속 = 광역 치유', en: '-100 Gs', cast: '중력 -100',
-            d: [BOSS([0, 0]), EDGE, ...ANTI('bad', 1, 3), ...[[-75, 0], [75, 0], [0, 0], [-25, -50], [25, -50], [-25, 50], [25, 50], [-70, -35], [70, -35], [-70, 35], [70, 35]].map(xy => Object.assign(ZX(xy, 15, 1, 'warn', 3), GOLD)),
-              ZX([0, -76], 12, 1, 'safe', 3), ZX([0, 76], 12, 1, 'safe', 3), ...[-72, 72].map(y => Object.assign(ZX([0, y], 14, 2, 'bad', 3), { dl: 0.6 })), ZX([0, 0], 88, 3, 'bad'), ...MARKS],
+            walkIn: 'avoid',
+            d: [BOSS([0, 0]), EDGE, ...ANTI('bad', 1, 3), ...[[-72, 0], [72, 0], [0, 0], [-25, -50], [25, -50], [-25, 50], [25, 50], [-62, -36], [62, -36], [-62, 36], [62, 36]].map(xy => Object.assign(ZX(xy, 15, 1, 'warn', 3), GOLD)),
+              ZX([0, -76], 12, 1, 'safe', 3), ZX([0, 76], 12, 1, 'safe', 3), ...MARKS],
             cap: '중력 -100 = 암흑광 보라 · 금색 넷이 겹쳐 나옴 → 서로 반대쪽 두 곳(그림 북 · 남)만 안전 · 곧 모두를 공중으로 던짐 → 착지 피해(만 단위) → 이어서 큰 전체 피해 두어 번 → 힐러 광역 치유 준비 · 안전 방향은 예시',
             start: HOME,
             steps: [
@@ -171,8 +178,8 @@
             ],
             seq: [
               { s: '양 끝', cast: '중력 -100', by: CA, mv: Object.assign(stack([0, -74], ['T1', 'H1', 'D1', 'D3'], 0.35), stack([0, 74], ['T2', 'H2', 'D2', 'D4'], 0.35)), mk: ALLX, mkc: '#4ab0a0', dur: 1.8 },
-              { s: '착지', cast: '중력 -100', by: CA, mv: Object.assign(stack([0, -71], ['T1', 'H1', 'D1', 'D3'], 0.35), stack([0, 71], ['T2', 'H2', 'D2', 'D4'], 0.35)), toss: { on: '*', h: 40 }, mk: ALLX, mkc: '#d24545' },
-              { s: '힐', cast: '중력파', by: CA, mk: ['H1', 'H2'], mkc: '#4ab0a0' }
+              { s: '착지', cast: '중력 -100', by: CA, mv: Object.assign(stack([0, -71], ['T1', 'H1', 'D1', 'D3'], 0.35), stack([0, 71], ['T2', 'H2', 'D2', 'D4'], 0.35)), toss: { on: '*', h: 40 }, tint: '#d24545', mk: ALLX, mkc: '#d24545' },
+              { s: '힐', cast: '중력파', by: CA, tint: '#a6f', mk: ['H1', 'H2'], mkc: '#4ab0a0' }
             ],
             roles: [['북', ''], ['남', ''], ['북 · 광역 치유', ''], ['남 · 광역 치유', ''], ['북', ''], ['남', ''], ['북', ''], ['남', '']],
             sw: { 0: '가운데 띠에 남으면 암흑광에 맞고 석화.' },
@@ -199,7 +206,7 @@
 
   /* =========================== 영웅 =========================== */
   const HOMES = Object.assign(stack([0, 26], R6, 0.6), { T1: [0, -42], T2: [16, -38] });
-  const ODS2W_END = Object.assign(stack([0, 4], R6, 0.25), { T1: [-5, -4], T2: [5, -4] });   // 암흑광 뒤 가운데 자리 → 중력 조작은 여기서 바로 이어짐
+  const ODS2W_END = Object.assign(stack([0, 5], R6, 0.25), { T1: [-7, 0], T2: [7, 0] });   // 암흑광 뒤 가운데 자리 → 중력 조작은 여기서 바로 이어짐
 
   H.add({
     key: 'dlts2', raid: '차원의 틈 오메가(영웅): 델타편 2', en: ['deltascape v2.0 (savage)', 'deltascape (v2.0) (savage)'], names: ['차원의 틈 오메가(영웅): 델타편 2', '차원의 틈 오메가 (영웅): 델타편 2'], lv: 70,
@@ -220,9 +227,9 @@
               '[암흑광] 땅에 있는 채로 가운데 작은 안전 지대로.'
             ],
             seq: [
-              { s: '지진', cast: '지진', by: CA, mk: ALLX, mkc: '#6ab0e0' },
+              { s: '지진', cast: '지진', by: CA, float: '*', mk: ALLX, mkc: '#6ab0e0' },
               { s: '대지진', cast: '대지진', by: CA, mk: ALLX, mkc: '#6ab0e0' },
-              { s: '파란 원', cast: '중력 100', by: CA, mv: Object.assign(stack([0, 2], R6, 0.35), { T1: [-12, -6], T2: [12, -6] }), mk: ['T1', 'T2'], mkc: '#3d8fe0', dur: 1.6 },
+              { s: '파란 원', cast: '중력 100', by: CA, float: false, mv: Object.assign(stack([0, 2], R6, 0.35), { T1: [-12, -6], T2: [12, -6] }), mk: ['T1', 'T2'], mkc: '#3d8fe0', dur: 1.6 },
               { s: '가운데', cast: '암흑광', by: CA, mv: ODS2W_END, mk: ALLX, mkc: '#4ab0a0', dur: 1.4 }
             ],
             seqMap: [1, 3, 4],
@@ -236,7 +243,7 @@
         wake: '중력 조작 = 힐러 하나 + 딜러 하나에게 4인 쉐어 · 한쪽은 고도 고정: 아래(땅 사람만 셈) · 다른 쪽은 고도 고정: 위(떠 있는 사람만 셈) · 둘 다 도넛 → 두 표식을 겹쳐 섬 → 탱힐은 늘 뜨고 딜러는 땅(4:4). 저주 파동 = 서서히 석화 쌓임 → 두 번마다 탱커 교대. 촉수 난무 → 진원 생성 = 멈춘 촉수 쪽 벽으로.',
         cards: [
           { h: '중력 조작 = 4인 쉐어 둘(땅 하나 · 공중 하나 · 둘 다 도넛) → 탱힐 넷은 뜨고 딜러 넷은 땅 · 두 표식을 한 자리에 겹침', en: 'Gravitational Manipulation', cast: '중력 조작',
-            d: [BOSS(), EDGE, { z: 'c', k: 'warn', on: 'H1', xy: ODS2W_END.H1, r: 6, c: '#e0c040', sq: 1, fall: 0 }, { z: 'c', k: 'warn', on: 'D3', xy: ODS2W_END.D3, r: 6, c: '#3d8fe0', sq: 1, fall: 0 }, DX([-10, 30], 14, 50, 3, 'bad'), ZX([-10, 30], 14, 3, 'safe'), TX('땅 4 · 공중 4', [-10, 64], 1), ...MARKS],
+            d: [BOSS(), EDGE, { z: 'c', k: 'warn', on: 'H1', xy: ODS2W_END.H1, r: 6, c: '#e0c040', sq: 1, fall: 0 }, { z: 'c', k: 'warn', on: 'D3', xy: ODS2W_END.D3, r: 6, c: '#3d8fe0', sq: 1, fall: 0 }, DX([-10, 30], 14, 50, 3, 'bad'), ZX([-10, 30], 14, 3, 'safe'), TX('땅 4 · 공중 4', [-10, 64], 2), ...MARKS],
             cap: '중력 조작 = 늘 힐러 한 명 + 딜러 한 명 · 한 명은 고도 고정: 아래(파란 표식 · 땅에 있는 사람만 셈) · 다른 한 명은 고도 고정: 위(노란 표식 · 떠 있는 사람만 셈) · 둘 다 정확히 네 명 + 도넛(밖에 있으면 피해) → 두 표식을 한 자리에 겹침 · 남는 사람이 늘 탱힐 셋 · 딜러 셋이라 탱힐은 뜨고 딜러는 땅으로 고정하면 4:4 · 표식 대상은 예시',
             start: ODS2W_END,
             steps: [
@@ -245,8 +252,8 @@
               '[중력 조작] H1 · D3이 한 자리에 겹쳐 서고 모두 모임.'
             ],
             seq: [
-              { s: '표식', cast: '중력 조작', by: CA, mk: ['H1', 'D3'], mkc: '#e08030' },
-              { s: '뜨기', mk: TH, mkc: '#6ab0e0' },
+              { s: '표식', cast: '중력 조작', by: CA, mk: ['H1', 'D3'], mkc: { H1: '#e0c040', D3: '#3d8fe0' } },
+              { s: '뜨기', float: TH, mk: TH, mkc: '#6ab0e0' },
               { s: '겹침', mv: Object.assign(stack([-10, 30], R6, 0.3), { T1: [-4, 22], T2: [-16, 22] }), mk: ALLX, mkc: '#4ab0a0', dur: 1.8 }
             ],
             roles: [['공중', ''], ['공중', ''], ['공중 · 위 표식 예시', ''], ['공중', ''], ['땅', ''], ['땅', ''], ['땅 · 아래 표식 예시', ''], ['땅', '']],
@@ -255,7 +262,8 @@
             kp: ['탱힐 = 공중 · 딜러 = 땅', '두 표식 겹치기'] },
 
           { h: '침하 = 쉐어가 끝나면 모두 뜸 · 저주 파동 ×2 → 탱커 교대 · 악의 세력권 = 방어 기술 · 세 번째 파동 전에 교대 안 하면 석화', en: 'Aetherial Rift · Paranormal Wave', cast: '저주 파동',
-            d: [BOSS(undefined, { occ: 0.6 }), EDGE, ...DD.map(r => ({ z: 'c', k: 'bad', on: r, xy: HOMES[r], r: 5, sq: 1, gq: 1, fall: 0 })), CX([0, -20], 0, 90, 70, 2, 'bad', 4), ZX([0, -50], 12, 4, 'bad'), ...MARKS],
+            walkIn: 'avoid',
+            d: [BOSS(undefined, { occ: 0.6 }), EDGE, ...DD.map(r => ({ z: 'c', k: 'bad', on: r, xy: HOMES[r], r: 5, sq: 1, gq: 1, fall: 0 })), Object.assign(CX([0, -20], 0, 90, 70, 2, 'bad', 4), { clip: 88 }), ZX([0, -50], 12, 4, 'bad'), ...MARKS],
             cap: '침하 = 땅에 있는 사람이 10초 동안 가라앉음(0이 되면 죽음) → 레비테트로 풀림 → 중력 조작이 끝나면 모두 뜸 · 저주 파동 = 쪼개기 + 서서히 석화 1겹 → 3겹 = 석화의 저주 → 두 번마다 탱커 교대 · 악의 세력권 = 마법 탱커 강공 · 침하 기술 한글 이름은 못 찾아 상태 이름으로 씀',
             start: HOMES,
             steps: [
@@ -265,9 +273,9 @@
               '[악의 세력권] T2 방어 기술 · 힐.'
             ],
             seq: [
-              { s: '뜨기', mv: NUDGE(Object.fromEntries(DD.map(r => [r, HOMES[r]]))), float: DD, mvAfter: true, mk: DD, mkc: '#6ab0e0' },
-              { s: '파동', cast: '저주 파동', by: CA, mv: { T1: [0, -50] }, face: 'T1', mk: { T1: 2 }, mkc: '#d24545', dur: 1.2 },
-              { s: '교대', cast: '저주 파동', by: CA, mv: { T1: [20, -40], T2: [0, -50] }, face: 'T2', mk: { T2: 1 }, mkc: '#3d8fe0', dur: 1.2 },
+              { s: '뜨기', mv: NUDGE(Object.fromEntries(DD.map(r => [r, HOMES[r]]))), float: '*', mvAfter: true, mk: DD, mkc: '#6ab0e0' },
+              { s: '파동', cast: '저주 파동', by: CA, mv: { T1: [0, -50], T2: [28, -18] }, face: 'T1', mk: { T1: 2 }, mkc: '#d24545', dur: 1.2 },
+              { s: '교대', cast: '저주 파동', by: CA, mv: { T1: [[-16, -46], [-28, -18]], T2: [[22, -44], [0, -50]] }, aggro: 'T2', face: 'T2', mk: { T2: 1 }, mkc: '#3d8fe0', dur: 1.2 },
               { s: '강공', cast: '악의 세력권', by: CA, face: 'T2', mk: ['T2', 'H1', 'H2'], mkc: '#d24545' }
             ],
             roles: [['파동 ×2', ''], ['교대 · 강공', '방어 기술'], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -276,7 +284,8 @@
             kp: ['침하 = 뜸', '파동 두 번 = 교대'] },
 
           { h: '촉수 난무 = 탱힐 넷(또는 딜러 넷) 산개 → 동서남북에 하나씩 · 사신의 눈동자 = 뒤돌기 · 진원 생성 = 멈춘 촉수 쪽 벽으로 · 중력 100 = 탱커와 같이 그 벽으로', en: 'Maniacal Probe · Death\'s Gaze · Epicenter', cast: '진원 생성',
-            d: [BOSS([0, 0]), EDGE, ...[0, 90, 180, 270].map(a => ZX(PT(a, 44), 10, 1, 'warn', 2)), ...[0, 90, 180, 270].map((a, i) => TEN(i + 1, PT(a, 44), { sq: 2, r: 12, gq: 5, out: 'fade' })), ...[0, 90, 180].map(a => ZX(PT(a, 44), 14, 2, 'warn', 4)), ZX(PT(270, 44), 14, 2, 'warn', 3), TX('멈춤', PT(270, 30), 3, 4), ...[0, 90, 180].map(a => Object.assign(ZX(PT(a, 60), 50, 3, 'bad', 4), { dl: 0.6 })), ZX(PT(270, 80), 10, 3, 'safe'), ZX([-74, -12], 14, 4, 'buf'), ZX([-74, 12], 14, 4, 'buf'), ...MARKS],
+            walkIn: 'avoid',
+            d: [BOSS(), EDGE, ...[0, 90, 180, 270].map(a => ZX(PT(a, 44), 10, 1, 'warn', 2)), ...[0, 90, 180, 270].map((a, i) => TEN(i + 1, PT(a, 44), { sq: 2, r: 12, gq: 5, out: 'fade' })), ...[0, 90, 180].map(a => ZX(PT(a, 44), 14, 2, 'warn', 4)), ZX(PT(270, 44), 14, 2, 'warn', 3), TX('멈춤', PT(270, 30), 3, 4), ...[0, 90, 180].map(a => Object.assign(BIG(PT(a, 60), 50, 3, 'bad', 4), { dl: 0.6 })), ZX(PT(270, 80), 10, 3, 'safe'), ZX([-74, -12], 14, 4, 'buf'), ZX([-74, 12], 14, 4, 'buf'), ...MARKS],
             cap: '촉수 난무 = 딜러 넷 또는 탱힐 넷에게 산개 원 → 밑에서 촉수 · 촉수를 동서남북 하나씩(벽까지 안 가고 중간쯤이면 딜 손해가 적음) · 사신의 눈동자 = 시선 → 석화의 저주 → 뒤돌기 · 진원 생성 = 동서남북 중 세 곳에 보이지 않는 큰 원 · 큰 원 옆 촉수는 계속 꿈틀 · 안전한 쪽 촉수는 몇 초 뒤 멈추고 머리 위 표시가 사라짐 → 그쪽 벽까지 · 이어서 중력 100 → 탱커와 함께 그 벽에서 원 안에 · 안전 방향(서)은 예시',
             start: HOMES,
             steps: [
@@ -286,10 +295,10 @@
               '[중력 100] T1 · T2 원 안에 모두 모여 레비테트 풂.'
             ],
             seq: [
-              { s: '깔기', cast: '촉수 난무', by: CA, mv: { T1: PT(0, 44), T2: PT(90, 44), H2: PT(180, 44), H1: PT(270, 44) }, mk: TH, mkc: '#7a5ab0', dur: 1.6 },
-              { s: '등', cast: '사신의 눈동자', by: CA, mv: Object.assign(stack([20, 20], DD, 0.5), { T1: [0, -24], T2: [20, -10], H1: [-20, 10], H2: [0, 26] }), pface: { '*': 'away:카타스트로피' }, idle: { [TN]: 'wiggle', [TN + '#2']: 'wiggle', [TN + '#3']: 'wiggle', [TN + '#4']: 'wiggle' }, mk: ALLX, mkc: '#7a5ab0', dur: 1.2 },
-              { s: '서쪽', cast: '진원 생성', by: CA, idle: { [TN + '#4']: 'still' }, mv: Object.assign(stack([-78, 0], R6, 0.35), { T1: [-72, -12], T2: [-72, 12] }), mk: ALLX, mkc: '#4ab0a0', dur: 1.8 },
-              { s: '중력 100', cast: '중력 100', by: CA, mv: Object.assign(stack([-74, 0], R6, 0.3), { T1: [-74, -12], T2: [-74, 12] }), mk: ['T1', 'T2'], mkc: '#3d8fe0', dur: 1 }
+              { s: '깔기', cast: '촉수 난무', by: CA, float: '*', pre: true, bm: { [CA]: [0, 0] }, mv: { T1: PT(0, 44), T2: PT(90, 44), H2: PT(180, 44), H1: PT(270, 44) }, mk: TH, mkc: '#7a5ab0', dur: 1.6 },
+              { s: '등', cast: '사신의 눈동자', by: CA, mv: Object.assign(stack([20, 20], DD, 0.5), { T1: [0, -24], T2: [20, -10], H1: [-20, 10], H2: [0, 26] }), pface: { '*': 'away:카타스트로피' }, idle: { [TN]: 'wiggle', [TN + '#2']: 'wiggle', [TN + '#3']: 'wiggle', [TN + '#4']: 'wiggle' }, mk: ALLX.concat([TN, TN + '#2', TN + '#3', TN + '#4']), mkc: { '*': '#7a5ab0', [TN]: '#4a8ae0', [TN + '#2']: '#4a8ae0', [TN + '#3']: '#4a8ae0', [TN + '#4']: '#4a8ae0' }, dur: 1.2 },
+              { s: '서쪽', cast: '진원 생성', by: CA, idle: { [TN + '#4']: 'still' }, mv: Object.assign(stack([-78, 0], R6, 0.35), { T1: [-72, -12], T2: [-72, 12] }), mk: ALLX.concat([TN, TN + '#2', TN + '#3']), mkc: { '*': '#4ab0a0', [TN]: '#4a8ae0', [TN + '#2']: '#4a8ae0', [TN + '#3']: '#4a8ae0' }, dur: 1.8 },
+              { s: '중력 100', cast: '중력 100', by: CA, float: false, mv: Object.assign(stack([-74, 0], R6, 0.3), { T1: [-74, -12], T2: [-74, 12] }), mk: ['T1', 'T2'], mkc: '#3d8fe0', dur: 1 }
             ],
             roles: [['북 촉수', ''], ['동 촉수', ''], ['서 촉수', ''], ['남 촉수', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             fx: [['d', '석화의 저주', '눈동자를 본 사람', '', '뒤돌기']],
@@ -301,7 +310,8 @@
         wake: '중력 -100 = 가운데 띠 암흑광 겹침 → 북 · 남만 안전 · 작은 산개 넷 → 둘은 북 · 둘은 남 → 착지 뒤 바로 사신의 눈동자. 자유낙하(쉐어 + 떠 있는 사람 넉백) + 중력 폭발(네 명 · 18초 뒤 큰 원) = 가운데 모이고 중력 폭발 대상만 떠서 담당 방향 쪽 쉐어 가장자리에 → 벽까지 밀려 흩어짐. 막판 = 금색 암흑광 + 대지진 → 암흑광이 사라진 뒤 마지막에 뜸 · 10분 15초 전멸.',
         cards: [
           { h: '중력 -100 = 가운데 띠가 땅 · 공중 모두 위험 → 북 · 남만 안전 · 산개 넷 중 둘은 북 둘은 남 → 착지하자마자 사신의 눈동자 = 뒤돌기', en: '-100 Gs · Death\'s Gaze', cast: '중력 -100',
-            d: [BOSS([0, 0], { occ: 0.6 }), EDGE, BX([-88, 0], [88, 0], 110, 1, 'bad', 4), ...['T1', 'H1', 'T2', 'H2'].map(r => ({ z: 'c', k: 'warn', on: r, xy: HOMES[r], r: 9, sq: 1, gq: 2, fall: 0 })), ZX([0, 0], 88, 3, 'warn', 4), ...MARKS],
+            walkIn: 'avoid',
+            d: [BOSS([0, 0], { occ: 0.6 }), EDGE, Object.assign(BX([-88, 0], [88, 0], 110, 1, 'bad', 4), { clip: 88 }), ...['T1', 'H1', 'T2', 'H2'].map(r => ({ z: 'c', k: 'warn', on: r, xy: HOMES[r], r: 9, sq: 1, gq: 2, fall: 0 })), ...MARKS],
             cap: '중력 -100 = 두 겹 암흑광이 가운데를 가로질러 높이와 상관없이 북 · 남만 안전 · 탱힐 넷(또는 딜러 넷)에게 작은 산개 → 둘은 북 · 둘은 남에서 떨어져 섬 · 끝에 모두 공중으로 던져져 착지 피해 → 착지하자마자 사신의 눈동자(뒤돌기) → 중력 100(탱커와 모임)',
             start: HOMES,
             steps: [
@@ -313,7 +323,7 @@
             seq: [
               { s: '북 · 남', cast: '중력 -100', by: CA, mv: { T1: [-18, -72], H1: [18, -72], D1: [0, -66], D3: [0, -78], T2: [-18, 72], H2: [18, 72], D2: [0, 66], D4: [0, 78] }, mk: TH, mkc: '#c0b040', dur: 1.8 },
               { s: '떨어짐', mk: DD, mkc: '#4ab0a0' },
-              { s: '착지', cast: '중력 -100', by: CA, mv: NUDGE({ T1: [-18, -72], H1: [18, -72], D1: [0, -66], D3: [0, -78], T2: [-18, 72], H2: [18, 72], D2: [0, 66], D4: [0, 78] }), hop: 24, mk: ALLX, mkc: '#d24545' },
+              { s: '착지', cast: '중력 -100', by: CA, mv: NUDGE({ T1: [-18, -72], H1: [18, -72], D1: [0, -66], D3: [0, -78], T2: [-18, 72], H2: [18, 72], D2: [0, 66], D4: [0, 78] }), toss: { on: '*', h: 40 }, tint: '#d24545', mk: ALLX, mkc: '#d24545' },
               { s: '등', cast: '사신의 눈동자', by: CA, pface: { '*': 'away:카타스트로피' }, mk: ALLX, mkc: '#7a5ab0' }
             ],
             roles: [['북 산개', ''], ['남 산개', ''], ['북 산개', ''], ['남 산개', ''], ['북', ''], ['남', ''], ['북', ''], ['남', '']],
@@ -321,7 +331,8 @@
             kp: ['북 · 남 = 안전', '착지 → 바로 뒤돌기'] },
 
           { h: '암흑광 + 중력 폭발(네 명) + 자유낙하 = 가운데 안전 지대에 모임 · 중력 폭발 대상만 떠서 쉐어 가장자리 담당 방향 쪽에 → 벽까지 밀려 흩어짐', en: 'Unstable Gravity · The Long Drop', cast: '자유낙하',
-            d: [BOSS([0, -30]), EDGE, ...ANTI('bad', 1, 3, [8, 9, 10, 11]), ...ANTI('warn', 1, 3, [8, 9, 10, 11], GOLD), ZX([0, 0], 12, 1, 'safe', 2), ZX([0, 0], 14, 2, 'warn', 4), ...[0, 90, 180, 270].map(a => ZX(PT(a, 78), 30, 4, 'bad')), ...MARKS],
+            walkIn: 'avoid',
+            d: [BOSS([0, 0]), EDGE, ...ANTI('bad', 1, 3, [8, 9, 10, 11]), ...ANTI('warn', 1, 3, [8, 9, 10, 11], GOLD), ZX([0, 0], 12, 1, 'safe', 2), ZX([0, 0], 14, 2, 'safe', 4), ...[0, 90, 180, 270].map(a => BIG(PT(a, 78), 30, 4, 'bad')), ...MARKS],
             cap: '중력 폭발 = 딜러 넷 또는 탱힐 넷에게 18초 · 끝나면 큰 원 폭발 · 자유낙하 = 쉐어 + 떠 있는 사람은 넉백 → 모두 가운데 안전 지대에서 쉐어 · 중력 폭발 대상만 레비테트 → 쉐어 원 가장자리에서 자기 담당 방향 쪽에 서서 넉백되면 동서남북 벽으로 고르게 흩어짐 → 큰 원이 서로 안 겹침 · 대상 묶음(딜러)은 예시',
             start: HOMES,
             steps: [
@@ -331,9 +342,9 @@
               '[중력 폭발] 벽에서 큰 원 폭발: 가운데는 안 맞음.'
             ],
             seq: [
-              { s: '가운데', cast: '암흑광', by: CA, mv: Object.assign(stack([0, 2], R6, 0.25), { T1: [-5, -6], T2: [5, -6] }), mk: [], dur: 1.4 },
-              { s: '가장자리', cast: '중력 폭발', by: CA, mv: { D1: PT(0, 10), D2: PT(90, 10), D4: PT(180, 10), D3: PT(270, 10) }, mk: DD, mkc: '#6ab0e0', dur: 1 },
-              { s: '넉백', cast: '자유낙하', by: CA, kb: { from: [0, 0], who: DD, d: 70 }, mk: DD, mkc: '#e08030', dur: 1.2 },
+              { s: '가운데', cast: '암흑광', by: CA, bm: { [CA]: { to: [-32, -32], end: 0.6 } }, mv: Object.assign(stack([0, 2], R6, 0.25), { T1: [-5, -6], T2: [5, -6] }), mk: [], dur: 1.4 },
+              { s: '가장자리', cast: '중력 폭발', by: CA, float: DD, mv: { D1: PT(0, 10), D2: PT(90, 10), D4: PT(180, 10), D3: PT(270, 10) }, mk: DD, mkc: '#6ab0e0', dur: 1 },
+              { s: '넉백', cast: '자유낙하', by: CA, kb: { from: [0, 0], who: DD, d: 70, arrow: true }, mk: DD, mkc: '#e08030', dur: 1.2 },
               { s: '폭발', cast: '중력 폭발', by: CA, mk: [] }
             ],
             roles: [['', ''], ['', ''], ['', ''], ['', ''], ['북', '레비테트'], ['동', '레비테트'], ['서', '레비테트'], ['남', '레비테트']],
@@ -342,7 +353,8 @@
             kp: ['대상만 뜸', '자기 방향 가장자리'] },
 
           { h: '금색 암흑광 + 대지진 = 암흑광이 사라질 때까지 땅 → 마지막 몇 초에 반중력 장치 · 10분 15초 = 중력파(10초 시전) 전멸', en: 'Antilight + Earthquake · Enrage', cast: '대지진',
-            d: [BOSS(), EDGE, Object.assign(ZX([0, 0], 88, 1, 'warn', 2), GOLD), QUAKE(3, 4), ZX([0, 0], 88, 4, 'warn'), ...MARKS],
+            walkIn: { avoid: true, via: { T1: [[20, -8], [18, -34]], D1: [[30, -44], [28, 0]] } },
+            d: [BOSS([-32, -32]), EDGE, Object.assign(ZX([0, 0], 88, 1, 'warn', 2), GOLD), QUAKE(3, 4), ...MARKS],
             cap: '막판 = 바닥 전체 금색(공중) 암흑광 + 지진 → 대지진 → 먼저 뜨면 금색에 맞고 늦으면 대지진에 맞음 → 금색이 사라진 뒤 마지막 몇 초에 레비테트 · 10분 15초 = 10초 시전 중력파 전멸',
             start: HOMES,
             steps: [
@@ -352,10 +364,10 @@
               '[중력파] 10분 15초 전에 처치.'
             ],
             seq: [
-              { s: '기다림', cast: '암흑광', by: CA, mk: [] },
+              { s: '기다림', cast: '암흑광', by: CA, bm: { [CA]: [0, -20] }, mk: [] },
               { s: '뜨기', cast: '지진', by: CA, mv: NUDGE(HOMES), float: '*', mvAfter: true, mk: ALLX, mkc: '#6ab0e0' },
               { s: '대지진', cast: '대지진', by: CA, mk: [] },
-              { s: '전멸', cast: '중력파', by: CA, mk: [] }
+              { s: '전멸', cast: '중력파', by: CA, tint: '#a6f', mk: [] }
             ],
             roles: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 1: '금색이 남아 있을 때 뜨면 석화의 저주.' },
