@@ -273,9 +273,9 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       <path d="M77.6 76.6 L89.4 88.4" stroke="#8a5f1c" stroke-width="13.4" stroke-linecap="round" fill="none"/><path d="M77.6 76.6 L89.4 88.4" stroke="#ffd64a" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M76.4 78.2 L86.6 88.4" stroke="#fff3c0" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".8"/>
       <path d="M54.5 38.5 C 55.8 48, 58 50.2, 67.5 51.5 C 58 52.8, 55.8 55, 54.5 64.5 C 53.2 55, 51 52.8, 41.5 51.5 C 51 50.2, 53.2 48, 54.5 38.5Z" fill="#ffd64a"/>`)
   };
-  // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S4 = Shift+1~4) · find 는 화면이 아니라 어디서든 뜨는 창 (find.js)
-  const DOCK = [['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제'], ['album', '연말 앨범'], ['find', '통합검색']];
-  const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2', 'S3', 'S4'];
+  // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S3 = Shift+1~3) · 맨 앞 find 는 화면이 아니라 어디서든 뜨는 창 (find.js · 단축키는 어디서나 되는 /)
+  const DOCK = [['find', '통합검색'], ['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제'], ['album', '연말 앨범']];
+  const KEYS = ['/', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2', 'S3'];
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '공격대', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
@@ -535,7 +535,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     const all = [...hub.querySelectorAll('.jh-dock .jh-card.sl')], vis = all.filter(c => !c.hidden && c.style.display !== 'none');
     all.forEach(c => { if (!vis.includes(c) && c.dataset.key) c.dataset.key = ''; });
     const dk = hub.querySelector('.jh-dock'), n = String(vis.length || 1); if (dk.style.getPropertyValue('--n') !== n) dk.style.setProperty('--n', n); // 보이는 칸 수에 맞춰 크기를 정함
-    vis.forEach((c, i) => { const k = KEYS[i] || ''; if (c.dataset.key === k) return; c.dataset.key = k; const b = c.querySelector('.k'); if (b) b.textContent = k; const nm = c.querySelector('.lb'); c.setAttribute('aria-label', `${nm ? nm.textContent : ''}${k ? ` (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})` : ''}`); });
+    let n1 = 0; vis.forEach(c => { const k = c.dataset.go === 'find' ? '/' : KEYS[++n1] || ''; if (c.dataset.key === k) return; c.dataset.key = k; const b = c.querySelector('.k'); if (b) b.textContent = k; const nm = c.querySelector('.lb'); c.setAttribute('aria-label', `${nm ? nm.textContent : ''}${k ? ` (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})` : ''}`); });
   }
   // 바로가기 카드: 다음 먼바다 배(한국 홀수 정각 승선 · 15분 뒤 출항) · 에오르제아 시간 · 업적 진행
   const hmK = t => new Date(t).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -554,12 +554,12 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     let SS = null; try { SS = JSON.parse(localStorage.getItem('jamkeon.gath.ss') || 'null'); } catch (e) {}
     const sn = SS ? Object.keys(SS).length : 0; set('book', sn ? `탐험수첩 ${sn}곳 봤어요` : '탐험수첩', sn ? '지금 볼 수 있는 곳 확인' : '언제 · 어디서 · 감정표현');
   }
-  // 숫자 키(1~0) · Shift+1/2/3/4 로 단축바 열기 (입구에서만)
+  // 숫자 키(1~0) · Shift+1/2/3 로 단축바 열기 (입구에서만)
   addEventListener('keydown', e => {
     if (cur !== 'hub' || !hub || hub.hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     const m = /^Digit(\d)$/.exec(e.code || ''); if (!m) return;
-    const k = e.shiftKey ? (/^[1234]$/.test(m[1]) ? 'S' + m[1] : '') : m[1]; if (!k) return;
+    const k = e.shiftKey ? (/^[123]$/.test(m[1]) ? 'S' + m[1] : '') : m[1]; if (!k) return;
     const el = hub.querySelector(`.sl[data-key="${k}"]`); if (!el || el.hidden || getComputedStyle(el).display === 'none') return;
     e.preventDefault(); if (el.dataset.go === 'find') openFind(); else go(el.dataset.go, el);
   });
