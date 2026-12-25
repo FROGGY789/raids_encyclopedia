@@ -46,7 +46,7 @@ const INJECT = () => {
     root() { return [...document.querySelectorAll('.jh,.jb,dialog.rv,.landing')].filter(e => e.offsetWidth && !e.hidden).map(e => e.className.replace(/\b(on|in|out|pg|rvc|hdh|upon|open)\b/g, '').trim().split(/\s+/).slice(0, 2).join('.')).join('|'); },
     find(seen, cap, ru) { const out = [], loc = {}; const V = all();
       for (const e of V) { const tg = e.tagName; if (!/^(BUTTON|SPAN|A|B|EM|SMALL|LABEL|KBD|I|DIV|STRONG|MARK|LI|TD|TH|P|SUMMARY|U|S|H\d|CODE|TIME|OUTPUT|SUP|SUB|DT|DD|FIGCAPTION)$/.test(tg)) continue;
-        const r = shown(e); if (!r || r.height > 64 * Z() || r.width > 420 * Z()) continue; if (!e.textContent.trim()) continue; const c = getComputedStyle(e);
+        const r = shown(e); if (!r || r.height > 64 * Z() || r.width > 420 * Z()) continue; if (!e.textContent.trim() || e.querySelector('button,a[href],select')) continue; const c = getComputedStyle(e);
         const clip = c.webkitBackgroundClip === 'text' || c.backgroundClip === 'text', bg = !clip && (alpha(c.backgroundColor) > .05 || /gradient/.test(c.backgroundImage) && !/no-repeat/.test(c.backgroundRepeat)), bd = parseFloat(c.borderTopWidth) > 0 && c.borderTopStyle !== 'none' && parseFloat(c.borderBottomWidth) > 0 && alpha(c.borderTopColor) > .05, sd = /inset/.test(c.boxShadow) || c.boxShadow !== 'none' && !clip, rad = parseFloat(c.borderTopLeftRadius) || 0, btn = tg === 'BUTTON' || e.getAttribute('role') === 'button' || e.getAttribute('role') === 'tab';
         if (!((bg || bd || sd) && rad >= 3 || btn) || r.width < 12 * Z() || r.height < 12 * Z()) continue;
         if (c.writingMode !== 'horizontal-tb' || c.transform !== 'none' && !/^matrix\(1, 0, 0, 1,/.test(c.transform)) continue;
