@@ -339,5 +339,14 @@
 `;
   let css = null;
   function init(ctx) { C = ctx; if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); } }
-  window.JamFieldBz = { init, html, tick, click, input, spread };
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'field' || o.tab !== 'bz' || !D || !C || !C.root() || !C.root().querySelector('[data-r="lost"]')) return; window.JamOpenAt = null; const s = B(), fl = q => { const e = C.root().querySelector(q); if (e) window.JamHub.flash(e); };
+    if ('cfm'.includes(o.kind || '-')) { s.z = o.z ? 1 : 0; s.a = 0; s.s = ''; s.k = o.kind; s.L[o.kind] = 1; Q = ''; C.save(); C.draw(); select(o.kind + o.id, 'link'); setTimeout(() => fl('.it.sel'), 60); }
+    else if (o.kind === 'a') { s.lv = 'a'; s.ar = -1; AQ = o.n || ''; C.save(); part('lost', lostHtml()); C.slide(); fl('[data-r="lost"] .act'); }
+    else if (o.kind === 'n') { s.nl = 0; part('note', noteHtml()); const b = C.root().querySelector(`[data-bn="${+o.id}"]`); if (b) window.JamHub.flash(b.parentNode); }
+    else if (o.kind === 'r') { const e = [...C.root().querySelectorAll('.bzrd > *')].find(x => x.textContent.includes(o.n)); if (e) window.JamHub.flash(e); }
+  }
+  addEventListener('jam:openat', openAt);
+  window.JamFieldBz = { init, html, tick, click, input, spread, openAt };
 })();

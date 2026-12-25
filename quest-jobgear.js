@@ -185,8 +185,14 @@
     el.innerHTML = '<div class="qjg"></div>'; root = el.firstChild;
     root.addEventListener('click', onClick);
     draw();
-    data().then(() => draw()).catch(e => { if (root) root.innerHTML = `<div class="card"><div class="src none">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+    data().then(() => { draw(); openAt(); }).catch(e => { if (root) root.innerHTML = `<div class="card"><div class="src none">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'quest' || o.tab !== 'jobgear' || !D || !root) return; window.JamOpenAt = null;
+    const j = o.job && D.jobs.find(x => x.ab === o.job || x.ko === o.job); if (j) { S.job = j.ab; S.exp = 'all'; save(); draw(); }
+  }
+  addEventListener('jam:openat', openAt);
   function unmount() { if (root) root.removeEventListener('click', onClick); host = root = null; }
   window.JamJobGear = { mount, unmount };
 })();

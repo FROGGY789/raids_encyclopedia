@@ -237,6 +237,14 @@
     if (scroll && innerWidth <= 1180) (id ? body.querySelector('.zsd') : body.querySelector('.zbk')).scrollIntoView({ behavior: RM() ? 'auto' : 'smooth', block: 'start' });
   }
 
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'book' || o.tab !== 'card' || !J || !body) return; window.JamOpenAt = null; const id = +o.id, c = LIST.find(x => x.id === id); if (!c) return;
+    Object.assign(B, { o: 'no', f: 'all', g: '', s: 0, q: '', c: 0, p: 0 }); relist(); B.p = Math.max(0, Math.floor(B.L.indexOf(c) / per())); const p = B.p; go('bind'); B.p = p; book(); pick(id, true);
+    if (innerWidth > 1180) { const e = body.querySelector(`.zpk[data-id="${id}"]`); if (e) window.JamHub.flash(e); }
+  }
+  addEventListener('jam:openat', openAt);
+
   /* ================= 한 바퀴 ================= */
   const LV = [15, 50, 60, 70, 80, 90, 100], DK = l => l <= 15 ? 0 : l <= 50 ? 1 : l <= 70 ? 2 : 3, RG = ['다날란', '검은장막 숲', '라노시아', '커르다스', '모르도나'], IND = 'w1ee/00';
   const V = { one: 0, all: false, q: '' }; // one: 목록에서 고른 상대 하나만 보기
@@ -371,7 +379,7 @@
 
   function start() {
     body.innerHTML = '<div class="zem">카드첩 불러오는 중…</div>';
-    load().then(() => { if (!root) return; readOwn(); go(); if (!SY && window.JamBookSync) { SY = window.JamBookSync('card', ['cd'], () => ({ cd: [...OWN] }), o => { OWN = new Set(o.cd.filter(i => C[i])); put(KEY, { v: 1, o: [...OWN].sort((a, b) => a - b) }); if (root) { if (U.t === 'learn') return; paint(); } }, note); note(); } if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root && U.t === 'bind') { fit('.zpk .nm', mob() ? 8.5 : 10); fit('.zpk .wy b', 10); } }); },
+    load().then(() => { if (!root) return; readOwn(); go(); openAt(); if (!SY && window.JamBookSync) { SY = window.JamBookSync('card', ['cd'], () => ({ cd: [...OWN] }), o => { OWN = new Set(o.cd.filter(i => C[i])); put(KEY, { v: 1, o: [...OWN].sort((a, b) => a - b) }); if (root) { if (U.t === 'learn') return; paint(); } }, note); note(); } if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root && U.t === 'bind') { fit('.zpk .nm', mob() ? 8.5 : 10); fit('.zpk .wy b', 10); } }); },
       e => { if (body) body.innerHTML = `<div class="zem"><b>카드첩을 못 불러왔어요</b>${esc(e.message)}<button type="button" class="zre" data-retry>다시 시도</button></div>`; });
   }
   function mount(el, ctx) {
@@ -394,7 +402,7 @@
 .jtt button:focus-visible,.jtt [role=button]:focus-visible{outline:2px solid #2f7fe4;outline-offset:2px}.jtt button:disabled{opacity:.4;cursor:default}
 .jtt h2,.jtt h3,.jtt h4,.jtt p{margin:0}
 .jtt .zhd{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin:4px 0 28px;border-bottom:1px solid var(--ln)}
-.jtt .zsub{display:flex;gap:26px}.jtt .zsub button{height:44px;line-height:44px;padding-top:0;font-size:18px;color:var(--sub);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px;transition:color .25s}.jtt .zsub button.on{color:var(--ink);font-weight:700}.jtt .zsub{position:relative}.jtt .zln{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--ink);pointer-events:none}.jtt .zln.mv{transition:transform .28s cubic-bezier(.3,.8,.3,1),width .28s cubic-bezier(.3,.8,.3,1)}@media(prefers-reduced-motion:reduce){.jtt .zln.mv{transition:none}}
+.jtt .zsub{display:flex;gap:26px}.jtt .zsub button{height:44px;line-height:44px;padding-top:0;font-size:18px;color:var(--sub);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px;transition:color .25s}.jtt .zsub button.on{color:var(--ink);font-weight:700}.jtt .zsub{position:relative}.jtt .zsub .zln{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--ink);pointer-events:none}.jtt .zsub .zln.mv{transition:transform .28s cubic-bezier(.3,.8,.3,1),width .28s cubic-bezier(.3,.8,.3,1)}@media(prefers-reduced-motion:reduce){.jtt .zsub .zln.mv{transition:none}}
 .jtt .znote{font-size:13px;color:var(--sub);white-space:nowrap}.jtt .znote.bad{color:var(--fot);font-weight:700}
 .jtt .zem{padding:60px 20px;text-align:center;color:var(--sub)}.jtt .zem b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}.jtt .zem .zre{display:block;margin:14px auto 0}
 .jtt .zno{color:var(--sub)}
@@ -411,7 +419,7 @@
 .jtt .zc .nb u:nth-child(1){left:50%;top:20%}.jtt .zc .nb u:nth-child(2){left:76%;top:51%}.jtt .zc .nb u:nth-child(3){left:50%;top:81%}.jtt .zc .nb u:nth-child(4){left:24%;top:51%}
 .jtt .zic{width:28px;height:28px;border-radius:6px;display:block;flex:none;transition:filter .45s,opacity .45s}
 .jtt .zri{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.jtt .zri .f{fill:currentColor;stroke:none}.jtt .zri .t{stroke-width:1.1}
-.jtt .zln{height:29px;line-height:27px;padding:0 11px;box-sizing:border-box;border:1px solid var(--pkl);border-radius:7px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--ink)}
+.jtt .zsub .zln{height:29px;line-height:27px;padding:0 11px;box-sizing:border-box;border:1px solid var(--pkl);border-radius:7px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--ink)}
 .jtt .zq{height:36px;border:1px solid var(--ln);border-radius:8px;background:var(--pap);color:inherit;font:inherit;font-size:14px;padding:0 13px;min-width:0;width:290px;max-width:100%}
 /* 모으기 */
 .jtt .ztop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:44px;align-items:end;margin-bottom:24px}

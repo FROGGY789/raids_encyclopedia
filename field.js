@@ -403,14 +403,17 @@
       .then(() => ddx(fresh)).catch(() => { ddP = null; const e = root && root.querySelector('[data-ddx] .none'); if (e) e.innerHTML = '딥던전 화면을 못 받았어요 <button type="button" class="bt gh" data-ddre>다시 받기</button>'; });
   }
   // 다른 화면에서 바로 오기
+  let aimF = false; // 통합검색에서 고른 돌발: 그려진 뒤 그 줄로
+  const aim = () => { if (!aimF || !D || !root) return; aimF = false; const e = root.querySelector('.it.sel') || root.querySelector('.mapc'); if (e && window.JamHub) window.JamHub.flash(e); };
   function openAt() {
     const o = window.JamOpenAt; if (!root || !o || o.k !== 'field') return false;
+    if (o.tab === 'bz') { S.tab = 'bz'; save(); return true; } // 어느 마물 · 기술인지는 field-bz.js 가 읽고 비움
     window.JamOpenAt = null;
     if (o.tab === 'dd' || o.dd) { const k = ['potd', 'hoh', 'eo', 'pt'].includes(o.dd) ? o.dd : S.dk; if (k === 'eo') { S.tab = 'eureka'; S.eo = 1; } else { S.tab = 'dd'; S.dk = k; } if (o.floor != null) S.df[k] = Math.max(0, o.floor | 0); }
-    else if (TABS.some(t => t[0] === o.tab)) { S.tab = o.tab; if (o.tab === 'eureka') S.eo = 0; }
+    else if (TABS.some(t => t[0] === o.tab)) { S.tab = o.tab; if (o.tab === 'eureka') { S.eo = 0; if (o.z != null) { S.z = +o.z; S.band = -1; S.q = ''; S.sel = +o.fate || 0; aimF = !!o.fate; } } }
     save(); return true;
   }
-  function onOpenAt() { if (openAt()) { draw(true); if (host) host.scrollTop = 0; } }
+  function onOpenAt() { if (openAt()) { draw(true); if (host) host.scrollTop = 0; aim(); } }
   function tabs() { return TABS.filter(t => t[0] === 'cr' || can('field.' + t[0])); }
   const TB = (T, no) => `<div class="tabs">${T.map(t => `<button type="button" class="tab${S.tab === t[0] ? ' on' : ''}" data-ft="${t[0]}">${no ? '' : t[1] + ' '}${esc(t[2])}${t[3] ? ' <small>준비 중</small>' : ''}</button>`).join('')}</div>`;
   function draw(fresh) {
@@ -427,6 +430,7 @@
     badge(); if (host) host.scrollTop = y; window.scrollTo(0, wy);
     wireMap(); placePop();
     slide(root, '.tabs', '.tab.on'); slide(root, '.zbar', '.zt.on'); slide(root, '.bands', '.lvb.on');
+    if (S.tab === 'bz' && window.JamOpenAt && BZ && BZ.openAt) BZ.openAt();
   }
   // 1분마다 시계 · 날씨 · 목록 · 지도만 다시 (검색칸 · 펼친 칸은 그대로)
   // 바뀐 곳만 고침 (지도 그림을 다시 받지 않아 깜빡이지 않음 · 확대 상태 · 스크롤 그대로)
@@ -684,7 +688,7 @@
     root.addEventListener('jampz', onResize); // 지도 확대 · 이동 뒤 이름표 · 창 자리 다시
     addEventListener('resize', onResize); addEventListener('jam:openat', onOpenAt);
     draw(at);
-    data().then(() => { draw(); pull(); }).catch(e => { if (root) root.innerHTML = `<div class="jfd"><div class="card"><div class="none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
+    data().then(() => { draw(); pull(); aim(); }).catch(e => { if (root) root.innerHTML = `<div class="jfd"><div class="card"><div class="none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
     clearInterval(tickT); tickT = setInterval(tick, 30000);
   }
   function unmount() { if (saveT) { clearTimeout(saveT); push(); } clearInterval(tickT); removeEventListener('resize', onResize); removeEventListener('jam:openat', onOpenAt); host = null; root = null; }

@@ -842,8 +842,16 @@
     addEventListener('resize', onResize);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(onResize);
     atTribe(); draw();
-    data().then(() => { draw(); pull(); }).catch(e => { root.innerHTML = `<div class="jqs"><div class="card"><div class="src none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
+    openAt(); data().then(() => { draw(); pull(); openAt(); }).catch(e => { root.innerHTML = `<div class="jqs"><div class="card"><div class="src none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  // 고대무기 · 절 무기만 여기서 끝냄 · 나머지 탭은 그 탭 파일이 이어서 엶
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'quest' || o.tab === 'tribe' || !root) return; if (o.tab && o.tab !== S.tab) { S.tab = o.tab; save(); draw(); } if (S.tab !== o.tab) { window.JamOpenAt = null; return; }
+    if (S.tab === 'relic' && D) { window.JamOpenAt = null; if (o.ser && D.series.some(x => x.key === o.ser)) { curSer = S.ser = o.ser; S.view = 'step'; S.job = ''; S.open = {}; save(); } draw(); }
+    if (S.tab === 'ult') { window.JamOpenAt = null; if (o.ult) { curUlt = o.ult; ultJob = ''; } draw(); }
+  }
+  addEventListener('jam:openat', openAt);
   function unmount() { xUnmount(); if (saveT) { clearTimeout(saveT); push(); } clearTimeout(ckT); removeEventListener('resize', onResize); removeEventListener('keydown', onKey); if (carRO) { carRO.disconnect(); carRO = null; } shown = null; host = null; root = null; }
   // 다른 화면에서 우호부족으로 바로 오기: 탭만 열어 주고, 어느 부족인지는 tribe.js 가 읽고 비움
   function atTribe() { const a = window.JamOpenAt; if (!a || a.k !== 'quest' || a.tab !== 'tribe' || !can('quest.tribe') || S.tab === 'tribe') return false; S.tab = 'tribe'; save(); return true; }

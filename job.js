@@ -158,8 +158,16 @@
     const sh = host.firstChild.attachShadow({ mode: 'open' });
     sh.innerHTML = `<style>:host{display:block}${CSS}</style><div class="jjb"></div>`;
     root = sh.lastChild; root.addEventListener('click', onClick);
-    draw(); data().then(draw);
+    draw(); data().then(() => { draw(); openAt(); });
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'gear' || (o.tab || 'guide') !== 'guide' || !root || !SK) return; window.JamOpenAt = null;
+    if (o.job && JN[o.job] && o.job !== S.j) { S.j = o.job; S.open = {}; if (onJob) try { onJob(S.j); } catch (e) {} }
+    const id = o.skill ? (o.trait ? 't' : 'a') + o.skill : ''; if (id) { S.tab = 'skill'; S.sl = '전체'; S.open[id] = true; } else S.tab = 'about';
+    keep(); draw(); if (id) setTimeout(() => { const b = root && root.querySelector(`[data-jo="${id}"]`); if (b) window.JamHub.flash(b.parentNode); }, 80);
+  }
+  addEventListener('jam:openat', openAt);
   function unmount() { if (root) root.removeEventListener('click', onClick); if (host) host.innerHTML = ''; host = root = onJob = null; }
 
   const P = 'height:22px;line-height:22px;padding:1.5px 10px 0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;white-space:nowrap;font-size:12px;font-weight:750';

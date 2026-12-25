@@ -350,8 +350,16 @@
     root = host.firstChild; body = root.querySelector('.bd');
     root.addEventListener('click', onClick); root.addEventListener('input', onInput);
     draw();
-    if (!D) load().then(() => draw(), () => draw());
+    if (!D) load().then(() => { draw(); openAt(); }, () => draw()); else openAt();
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'quest' || o.tab !== 'bq' || !D || !body) return; window.JamOpenAt = null; const id = +o.q || 0, q = BY.get(id), j = (D.J || []).find(x => o.job ? x[0] === o.job : q && q[18] && x[4].includes(id));
+    if (j) { S.back = 0; S.exp = -1; S.cat = 0; S.q = j[0]; S.open = 0; S.etc = false; draw(); if (id) openQuest(id, true); } // 직업 퀘스트: 그 직업 줄에서
+    else if (id && D.Q.includes(q)) { S.q = ''; jump(id); } else if (o.job || q) { S.back = 0; S.exp = -1; S.cat = 0; S.q = o.job || q[1]; S.open = 0; draw(); }
+    if (id) setTimeout(() => { const e = body && body.querySelector(`.br[data-bid="${id}"]`); if (e) window.JamHub.flash(e); }, 320);
+  }
+  addEventListener('jam:openat', openAt);
   function unmount() { clearTimeout(qT); if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); } root = body = null; }
   window.JamBlueQuest = { mount, unmount, load, _data: () => D };
 })();
