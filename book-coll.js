@@ -11,7 +11,7 @@
  *   window.JamBookColl.mount(el, ctx) — ctx 는 없어도 됨 ({ base: 데이터 폴더 주소 } 정도만 받음)
  *   window.JamBookColl.unmount()
  *
- * 가진 것 체크: localStorage 'jamkeon.coll' = { m: {id: 1}, c: {...}, o: {...} } (이 브라우저에만 · 계정 저장은 나중에)
+ * 가진 것 체크: localStorage 'jamkeon.coll' = { m: {id: 1}, c: {...}, o: {...} } · 로그인하면 계정에도 (book.js 의 JamBookSync · 묶음 cm · cc · co)
  * 확장팩 나누기는 게임 데이터(탈것·꼬마 친구·악보 시트)에 확장팩·패치 칸이 없어 넣지 않음.
  */
 (function () {
@@ -42,7 +42,9 @@
     const o = rd(KEY, {}); OWNED = { m: o.m || {}, c: o.c || {}, o: o.o || {} };
   }
   const saveUI = () => wr(UKEY, { t: S.t });
-  const saveOwn = () => wr(KEY, OWNED);
+  let SY = null; const KS = { cm: 'm', cc: 'c', co: 'o' };
+  const saveOwn = () => { wr(KEY, OWNED); if (SY) SY.save(); };
+  const syTxt = () => SY ? SY.text() : '💾 이 브라우저에만 저장돼요', syNote = () => { const e = body && body.querySelector('[data-sy]'); if (e) e.textContent = syTxt(); };
   const base = () => (C.base || './data/coll/').replace(/\/?$/, '/');
   const tabOf = k => TABS.find(t => t[0] === k);
 
@@ -112,7 +114,7 @@
   function chips(list, cur, attr) { return list.map(([k, t]) => `<button type="button" class="cfp${cur === k ? ' con' : ''}" data-${attr}="${k}" aria-pressed="${cur === k}">${t}</button>`).join(''); }
   function head() {
     const tabs = TABS.map(([k, , ic, t]) => { const j = D[k], n = j ? j.E.filter(e => OWNED[k][e[0]]).length : 0; return `<button type="button" class="ctb${S.t === k ? ' con' : ''}" data-ctab="${k}" aria-pressed="${S.t === k}"><span>${ic}</span>${t}${j ? `<span class="ctn">${n} / ${j.E.length}</span>` : ''}</button>`; }).join('');
-    return `<div class="chd"><h2>🎒 수집 도감</h2><span class="csp0"></span><span class="cnt" title="체크는 이 기기의 이 브라우저에만 남아요">💾 이 브라우저에만 저장돼요</span></div><div class="ctbs" role="tablist" aria-label="수집 종류">${tabs}</div>`;
+    return `<div class="chd"><h2>🎒 수집 도감</h2><span class="csp0"></span><span class="cnt" data-sy>${syTxt()}</span></div><div class="ctbs" role="tablist" aria-label="수집 종류">${tabs}</div>`;
   }
   function filters() {
     const j = D[S.t];
@@ -254,8 +256,9 @@
     root = host.firstChild; body = root.querySelector('.bd');
     root.addEventListener('click', onClick); root.addEventListener('input', onInput);
     draw();
+    SY = window.JamBookSync ? window.JamBookSync('coll', Object.keys(KS), () => Object.fromEntries(Object.entries(KS).map(([k, t]) => [k, Object.keys(OWNED[t])])), o => { Object.entries(KS).forEach(([k, t]) => { OWNED[t] = Object.fromEntries((o[k] || []).map(i => [i, 1])); }); wr(KEY, OWNED); if (body) { const y = host.scrollTop, q = document.activeElement && document.activeElement.matches('[data-cq]'); if (q) { drawList(); refreshCounts(); } else draw(); host.scrollTop = y; } }, syNote) : null; syNote();
     TABS.forEach(([k]) => { if (k !== S.t) load(k).then(() => { if (root && root.isConnected) refreshCounts(); }, () => {}); }); // 다른 탭 개수도 보이게
   }
-  function unmount() { clearTimeout(ownT); if (io) io.disconnect(); io = null; if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); } root = body = null; }
+  function unmount() { if (SY) SY.stop(); SY = null; clearTimeout(ownT); if (io) io.disconnect(); io = null; if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); } root = body = null; }
   window.JamBookColl = { mount, unmount, load, _data: k => D[k] };
 })();

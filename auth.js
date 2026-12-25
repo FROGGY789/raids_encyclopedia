@@ -1000,6 +1000,8 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     gathGet: () => api('GET', '/api/gath'), gathSave: d => api('PUT', '/api/gath', d),
     // 매크로 책 100칸 × 2 (본인 것만 · 권한 book.sync)
     macroGet: () => api('GET', '/api/macro'), macroSave: d => api('PUT', '/api/macro', d),
+    // 수첩 체크: 제작수첩 · 수집 도감 · 카드첩 (본인 것만 · 권한 book.sync)
+    bookGet: () => api('GET', '/api/book'), bookSave: d => api('PUT', '/api/book', d),
     // 퀘스트 진행 (본인 것만 · 권한 quest.sync)
     mobGet: () => api('GET', '/api/mob'), mobSave: d => api('PUT', '/api/mob', d),
     // 잠수함 (내 것 · 권한 sub.sync) / 부대 잠수함 4척 (같은 부대 한 벌 · 권한 sub.fc)

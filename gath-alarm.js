@@ -487,7 +487,7 @@
 :is(.jgt,.jbp) .gtm input{font:inherit;font-weight:650;color:var(--ink);height:32px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff}
 :is(.jgt,.jbp) .gtm input:disabled{opacity:.5}
 :is(.jgt,.jbp) .gam{margin:0;font-size:12.5px;line-height:19px;color:var(--sub);font-weight:600}
-:is(.jgt,.jbp) .gtest{all:unset;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;margin-top:16px;padding:0 18px;line-height:1;border-radius:999px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;width:100%;box-shadow:0 8px 18px -10px var(--ink)}
+:is(.jgt,.jbp) .gtest{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;margin-top:16px;padding:0 18px;line-height:40px;border-radius:999px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;width:100%;box-shadow:0 8px 18px -10px var(--ink)}
 :is(.jgt,.jbp) .gtest:hover{transform:translateY(-1px)}
 :is(.jgt,.jbp) .gdn{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;line-height:18px;color:var(--sub);font-weight:600}:is(.jgt,.jbp) .gdx{display:flex;align-items:baseline;gap:8px}:is(.jgt,.jbp) .gdx b{color:var(--ink);font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}:is(.jgt,.jbp) .gdx small{font-size:12.5px;font-variant-numeric:tabular-nums}
 @media(max-width:900px){:is(.jgt,.jbp) .gacol{grid-template-columns:minmax(0,1fr)}}
