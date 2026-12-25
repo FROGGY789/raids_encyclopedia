@@ -728,7 +728,7 @@
 .jhw .hd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:16px}
 .jhw h1{margin:0;font:700 50px/1 'Gowun Batang',serif;letter-spacing:-.04em;white-space:nowrap}
 .jhw .hd p{margin:10px 0 0;color:var(--sub);font-size:14px}
-.jhw.jhw .pl{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:1.5px 10px 0;border-radius:11px;font-size:12px;font-weight:600;white-space:nowrap;word-break:keep-all;flex:none}
+.jhw.jhw .pl{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:1.5px 10px 0;border-radius:11px;font-size:12px;font-weight:600;white-space:nowrap;word-break:keep-all;flex:none}@media(min-resolution:1.9dppx){.jhw.jhw .pl{padding-top:.5px}}
 .jhw .sv{background:#ffffffb0;border:1px solid var(--line);color:var(--sub);height:26px!important;line-height:24px!important;padding:0.5px 12px 0!important;border-radius:13px!important}
 .jhw .sv.ok{color:var(--ok)}.jhw .sv.warn{color:#c2410c}
 .jhw .sum{display:flex;align-items:center;gap:14px;margin:0 0 14px}
@@ -805,7 +805,7 @@
 .jhw .cc .tg2{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:0 12px 8px}
 .jhw .n{background:#f0eef6;color:var(--sub)}.jhw .rc{background:#dcfce7;color:#15803d}.jhw .cc .lv{font-size:12px;color:var(--sub)}
 .jhw .cc .rw{display:flex;flex-wrap:wrap;gap:4px;padding:0 12px 8px;align-items:center}.jhw .cc .rw em{font-style:normal;font-size:12px;font-weight:600;color:var(--sub);margin-right:2px}
-.jhw .cc .rw span{background:#f6f4fb;border-radius:8px;height:24px;line-height:24px;padding:1.5px 8px 0;box-sizing:border-box;display:inline-flex;align-items:center;font-size:12.5px;font-weight:500;white-space:nowrap}
+.jhw .cc .rw span{background:#f6f4fb;border-radius:8px;height:24px;line-height:24px;padding:1.5px 8px 0;box-sizing:border-box;display:inline-flex;align-items:center;font-size:12.5px;font-weight:500;white-space:nowrap}@media(min-resolution:1.9dppx){.jhw .cc .rw span{padding-top:.25px}}
 .jhw .cc .tip{font-size:13px;color:#4b4760;padding:0 12px 10px;margin:0;line-height:19px}
 .jhw .cc .put{all:unset;box-sizing:border-box;margin:auto 12px 12px;height:38px;line-height:32px;padding-top:0;border-radius:11px;border:1.5px dashed #cfc9de;background:#fff;font-weight:650;font-size:13.5px;color:var(--sub);text-align:center;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
 .jhw .cc.on .put{border:1.5px solid var(--c);background:var(--c);color:#fff}
@@ -852,7 +852,7 @@
 /* 얻는 법 꼬리표(.k-…): .5px 은 90% 에서 2칸 위로 치우친 것이 3개 → 1px 로 (80·90·100·125% 에서 24개씩 재서 기기 화소 1칸 안 · 12-23) */
 .jhw.jhw .pl:is(.k-shop,.k-craft,.k-exch,.k-loot,.k-q,.k-pay,.k-ev,.k-mb,.k-etc){padding-top:1px}
 .jhw.jhw .pl:is(.dlp,.wkp,.rc,.n){padding-top:1px}
-.jhw.jhw .cc .put,.jhw.jhw .cc .put.mk{display:flex;align-items:center;justify-content:center;line-height:36px;padding-top:.75px}.jhw.jhw .ak button{line-height:28px;padding-top:0}.jhw.jhw .fmo{padding-top:0}.jhw.jhw .bt{line-height:32px;padding-top:0.5px}.jhw.jhw .icb b{padding-top:0;line-height:42px;margin-top:-1px} /* 80·90·100·125% 잉크 측정 (12-24) */
+.jhw.jhw .cc .put,.jhw.jhw .cc .put.mk{display:flex;align-items:center;justify-content:center;line-height:36px;padding-top:1.5px}.jhw.jhw .ak button{line-height:28px;padding-top:0}.jhw.jhw .fmo{padding-top:0}.jhw.jhw .bt{line-height:32px;padding-top:0.5px}.jhw.jhw .icb b{padding-top:0;line-height:42px;margin-top:-1px} /* 80·90·100·125% 잉크 측정 (12-24) */
 .jhw.jhw .fced{padding-top:.75px}.jhw.jhw .fed .bt,.jhw.jhw .fcopt .bt{padding-top:1px}
 .jhw .k-shop{background:#e0f2fe;color:#0369a1}.jhw .k-craft{background:#fef3c7;color:#b45309}.jhw .k-exch{background:#ede9fe;color:#6d28d9}.jhw .k-loot{background:#fee2e2;color:#b91c1c}.jhw .k-ev{background:#fce7f3;color:#be185d}.jhw .k-q{background:#ccfbf1;color:#0f766e}.jhw .k-pay{background:#ffedd5;color:#c2410c}.jhw .k-mb{background:#dcfce7;color:#15803d}.jhw .k-etc{background:#f0eef6;color:var(--sub)}
 .jhw .fwk{background:#f3e8ff;color:#7e22ce}.jhw .fold{background:#ffedd5;color:#c2410c}.jhw .fsum{background:#f3e8ff;color:#7e22ce}.jhw .fsp{background:#f0eef6;color:#4b4760}.jhw .f100{background:#fef3c7;color:#b45309}.jhw .fcn2{background:#ffffffb8;color:var(--sub)}
