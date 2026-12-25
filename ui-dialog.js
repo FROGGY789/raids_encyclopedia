@@ -36,7 +36,7 @@
 .jui input{display:block;width:100%;box-sizing:border-box;margin:14px 0 0;padding:11px 14px;border-radius:14px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.85);font:inherit;color:inherit;outline:none;text-align:center}
 .jui input:focus{border-color:#7b68d6;box-shadow:0 0 0 3px rgba(123,104,214,.25)}
 .jui .bt{display:flex;gap:10px;justify-content:center;margin-top:20px}
-.jui button{all:unset;cursor:pointer;min-width:96px;padding:10px 18px;border-radius:999px;font-weight:800;font-size:14px;text-align:center;transition:transform .12s,box-shadow .2s,background .2s}
+.jui button{all:unset;cursor:pointer;min-width:96px;padding:10.5px 18px 9.5px;border-radius:999px;font-weight:800;font-size:14px;text-align:center;transition:transform .12s,box-shadow .2s,background .2s}
 .jui button:active{transform:scale(.96)}
 .jui button.no{background:rgba(0,0,0,.06);color:#3a3846}.jui button.no:hover{background:rgba(0,0,0,.1)}
 .jui button.yes{background:linear-gradient(140deg,#8f7be8,#6b4fd0);color:#fff;box-shadow:0 10px 22px -12px rgba(90,60,200,.8)}

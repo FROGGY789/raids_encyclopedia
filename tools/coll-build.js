@@ -61,6 +61,8 @@ function sheet(name) {
 // 칸 이름이 기대와 같은지 (값이 한 칸 밀린 시트가 있어서 아는 줄로 확인)
 function must(cond, msg) { if (!cond) throw new Error('확인 실패: ' + msg); }
 const clean = s => String(s || '').replace(/\r/g, '').trim();
+// 이야기 글: 들여쓰기 표시는 빼고, 캐릭터마다 이름이 갈리는 곳은 나올 수 있는 이름을 모두 적음
+const cleanL = s => clean(clean(s).replace(/<Switch\(.*?<\/Switch>/gs, m => [...new Set(m.replace(/<[^>]+>/g, '|').split('|').map(x => x.trim()).filter(Boolean))].join(' · ') + ' 중 하나').replace(/<br\s*\/?>/gi, ' ').replace(/<[A-Za-z/][^>]*>/g, ''));
 
 (async () => {
   fs.mkdirSync(DIR, { recursive: true });
@@ -184,7 +186,7 @@ const clean = s => String(s || '').replace(/\r/g, '').trim();
       if (!clean(r[mName]) || r[mOrder] === '-1' || r[mIcon] === '0') continue;
       const id = r[0], t = MT.by[id] || [], it = UNL.m[id];
       E.push([+id, clean(r[mName]), +r[mIcon], shortDesc(t[mtD]), unlockOf(it), howTo(it || []), +r[mSeat] || 0, evOf(it)]);
-      if (clean(t[mtL]) || clean(t[mtT])) L[id] = [clean(t[mtL]), clean(t[mtT])];
+      if (clean(t[mtL]) || clean(t[mtT])) L[id] = [cleanL(t[mtL]), cleanL(t[mtT])];
     }
     const C1 = {}; E.forEach(e => e[5].forEach(h => { if (h[0] === 's') for (let i = 1; i < h.length; i += 2) C1[h[i]] = C[h[i]]; }));
     stat.mount = { n: E.length, unlock: E.filter(e => e[4]).length, how: E.filter(e => e[5].length).length, ev: E.filter(e => e[7]).length, bytes: write('mount.json', { v: 1, n: day, C: C1, J, E }), lore: write('mount-lore.json', L) };
@@ -195,7 +197,7 @@ const clean = s => String(s || '').replace(/\r/g, '').trim();
       if (!clean(r[cName]) || r[cIcon] === '0') continue;
       const id = r[0], t = CT.by[id] || [], it = UNL.c[id];
       E.push([+id, clean(r[cName]), +r[cIcon], shortDesc(t[ctD]), unlockOf(it), howTo(it || []), 0, evOf(it)]);
-      if (clean(t[ctL]) || clean(t[ctT])) L[id] = [clean(t[ctL]), clean(t[ctT])];
+      if (clean(t[ctL]) || clean(t[ctT])) L[id] = [cleanL(t[ctL]), cleanL(t[ctT])];
     }
     const C1 = {}; E.forEach(e => e[5].forEach(h => { if (h[0] === 's') for (let i = 1; i < h.length; i += 2) C1[h[i]] = C[h[i]]; }));
     stat.minion = { n: E.length, unlock: E.filter(e => e[4]).length, how: E.filter(e => e[5].length).length, ev: E.filter(e => e[7]).length, bytes: write('minion.json', { v: 1, n: day, C: C1, J, E }), lore: write('minion-lore.json', L) };

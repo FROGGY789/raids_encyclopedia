@@ -368,6 +368,14 @@ let MT = li.j.token;
   let n = 0; for (const x of [{ a: { zz: '1' } }, { a: { cr: '1,,2' } }, { a: { cr: '<b>' } }, { a: { cr: 5 } }, { a: [] }, { r: { constructor: '1' } }, { a: { cd: Array.from({ length: 1600 }, (_, i) => i.toString(36)).join(',') } }]) if ((await call('PUT', '/api/book', x, OT)).s === 400) n++; ok(n === 7, '수첩 체크: 이상한 모양은 안 받음');
   ok((await call('GET', '/api/book', null, OT)).j.b.cr === '1,2,10', '수첩 체크: 이상한 것 뒤에도 그대로');
   { const v = [5057, 105111, 205106, 305058, 900004, 910100, 920001].map(x => x.toString(36)), k = await call('PUT', '/api/book', { a: { cb: v.join(',') } }, OT); ok(k.s === 200 && v.every(x => k.j.b.cb.split(',').includes(x)), '수첩 체크: 제작수첩 재료 고르기 번호(방법 · 한꺼번에 정하기)'); await call('PUT', '/api/book', { r: { cb: v.join(',') } }, OT); }
+  // 탈것 「내 목표」(cg): 이 서버가 받는 묶음을 알려 줌 · 넣고 빼기 · 개수 제한 · 남의 것은 안 보임 · 수집 도감을 끈 사람은 403
+  { const g0 = (await call('GET', '/api/book', null, OT)).j, z = await call('PUT', '/api/book', { a: { cg: '1,1b' } }, OT), y = await call('PUT', '/api/book', { r: { cg: '1' } }, OT); ok(g0.k.includes('cg') && g0.k.includes('cm') && z.j.b.cg === '1,1b' && y.j.b.cg === '1b' && y.j.b.cr === '1,2,10', '탈것 목표: 넣고 빼기 · 다른 묶음은 그대로');
+    ok((await call('PUT', '/api/book', { a: { cg: Array.from({ length: 1600 }, (_, i) => i.toString(36)).join(',') } }, OT)).s === 400 && (await call('PUT', '/api/book', { a: { cg: '<b>' } }, OT)).s === 400, '탈것 목표: 이상한 모양 · 너무 많은 것은 안 받음');
+    const su = (await call('POST', '/api/signup', { nick: '목표시험', server: '모그리', password: '12345678' })).j; await call('POST', '/api/admin/approve', { id: su.user.id }, OT);
+    ok(!('cg' in (await call('GET', '/api/book', null, su.token)).j.b) && (await call('PUT', '/api/book', { a: { cg: '5' } }, su.token)).s === 200 && (await call('GET', '/api/book', null, OT)).j.b.cg === '1b', '탈것 목표: 내 것만 보이고 바뀜');
+    await call('PUT', '/api/admin/overrides', { id: su.user.id, overrides: { 'book.coll': 'h' } }, OT);
+    ok((await call('PUT', '/api/book', { a: { cg: '6' } }, su.token)).s === 403 && (await call('PUT', '/api/book', { a: { cr: '6' } }, su.token)).s === 200, '탈것 목표: 수집 도감을 끄면 403 · 다른 수첩은 됨');
+    await call('PUT', '/api/book', { r: { cg: '1b' } }, OT); }
   ok(!('bk' in (await call('GET', '/api/me', null, OT)).j.prefs) && (await call('GET', '/api/book')).s === 401 && (await call('PUT', '/api/book', { a: { cr: '1' } })).s === 401, '수첩 체크: 내 정보에 안 실림 · 로그인해야 받음'); }
 // 옮기기 전 · 모르는 역할 값이어도 수호자로 다룸
 { const r = await env.DB.prepare("UPDATE users SET role = 'member' WHERE id = ?").bind(uid).run();

@@ -6,7 +6,7 @@
 //
 // 지어내지 않는다: 이름(임무 · 퀘스트 · 업적 · 상자 · 상인 · 지역)은 전부 한섭 게임 데이터에서 번호로 맞춘다. 번호가 없으면 버린다.
 //   크리스탈샵 · PC방 · 행사 · 한정 특전은 사람이 한국 공식 누리집에서 확인한 표 tools/data/coll-ko.json 만 쓴다.
-//     coll-ko.json: { x: {종류: {id: [빼는 갈래]}} (수집품별 목록에만 있고 다른 곳에서 확인되지 않은 것) · e: {종류: {id: 콜라보 이벤트 이름}}, m · c · o: {id: [[갈래(m 상점 · pc PC방 · pe 행사 · sp 특전 · pv PvP · wt 함께 얻음), 글, 덧말?]…]} }
+//     coll-ko.json: { y: {종류: [끝난 행사 화폐 번호]} (그 화폐로 바꾸는 길은 안 적음) · n: {종류: {id: {갈래: 덧말}}} · x: {종류: {id: [빼는 갈래]}} (수집품별 목록에만 있고 다른 곳에서 확인되지 않은 것) · e: {종류: {id: 콜라보 이벤트 이름}}, m · c · o: {id: [[갈래(m 상점 · pc PC방 · pe 행사 · sp 특전 · pv PvP · wt 함께 얻음), 글, 덧말?]…]} }
 //
 // E 한 줄에 더하는 것 (book-coll.js 가 읽음)
 //   얻는 법 한 칸 = [갈래, T 번호…] — T = 그 파일의 글 표(j.T). 글이 없으면(악보: 게임 속 안내 글에 이미 있음) [갈래] 만.
@@ -244,13 +244,14 @@ const rng = (n, f) => Array.from({ length: n }, (_, i) => f(i));
       const put = kd => {
         const L = G[kd], n = H.length; H.push([kd, ...L.map(x => tx(x[0]))]);
         if (['q', 'fa'].includes(kd)) { const a = L.map(x => x[1] == null ? -1 : x[1]); if (a.some(x => x >= 0)) w[n] = [a]; } else if (L.some(x => x[1])) w[n] = L.map(x => x[1] ? (L.length > 1 ? x[0] + ' — ' : '') + x[1] : '').filter(Boolean).join('\n');
+        const nt = (((HM.n || {})[k] || {})[id] || {})[kd]; if (nt) w[n] = nt;
         if (src[kd].size === 1 && (src[kd].has('C') || src[kd].has('L') || src[kd].has('I') || src[kd].has('V') || src[kd].has('Y') || src[kd].has('F'))) one.push([file, e[1], kd, [...src[kd]][0], ord.length]);
       };
       big.forEach(put);
       const npc = (n, shops, cur) => { const b = bestNpc(shops, cur); if (Array.isArray(b)) w[n] = b; else { if (b) w[n] = b; (noNpc[[...shops].slice(0, 2).join(',') + (b ? ' ' + b : '')] = noNpc[[...shops].slice(0, 2).join(',') + (b ? ' ' + b : '')] || []).push(e[1]); } };
       const gs = new Set(); let gv = 0; its.forEach(it => { if (gil[it]) { gil[it].forEach(s => gs.add(s)); gv = +I.by[it][I.c('Price{Mid}')] || 0; } }); if (gs.size) { npc(H.length, gs); H.push(['g', gv]); }
       const tr = {}; its.forEach(it => { for (const x in trade[it] || {}) { const o = trade[it][x]; if (!tr[x]) tr[x] = [o[0], new Set()]; o[1].forEach(s => tr[x][1].add(s)); } });
-      Object.values(tr).slice(0, 6).forEach(([cs, shops]) => { npc(H.length, shops, nm(cs[0][0])); H.push(['s', ...cs.flat()]); cs.forEach(c => { used[c[0]] = [nm(c[0]), +I.by[c[0]][I.c('Icon')]]; }); });
+      Object.values(tr).filter(([cs]) => !cs.some(c => ((HM.y || {})[k] || []).includes(c[0]))).slice(0, 6).forEach(([cs, shops]) => { npc(H.length, shops, nm(cs[0][0])); H.push(['s', ...cs.flat()]); cs.forEach(c => { used[c[0]] = [nm(c[0]), +I.by[c[0]][I.c('Icon')]]; }); });
       e[5].filter(h => h[0] === 'r').forEach(h => H.push(h));
       rest.forEach(put);
       e[5] = H; const ce = (HM.e[k] || {})[id]; if (ce) e[7] = e[7] ? [e[7][0] === '기간 한정 이벤트' ? ce : e[7][0], e[7][1] + 'k'] : [ce, 'k'];

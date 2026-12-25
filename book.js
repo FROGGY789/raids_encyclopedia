@@ -43,29 +43,31 @@
   /* 수첩 체크를 계정에 (제작수첩 · 수집 도감 · 카드첩이 같이 씀) — /api/book · 권한 book.sync · 본인 것만
    *   화면은 지금처럼 이 브라우저에도 적고, 여기서는 「지난번 서버와 같았던 때」(jamkeon.book.sync.<이름> = { u, b })와 견줘 바뀐 번호만 보냄
    *   → 다른 기기에서 켠 것을 덮지 않음 · 못 보낸 것은 다음에 열 때 다시 보냄 · 같은 브라우저에서 다른 사람이 로그인하면 그 사람 것으로 바꿈
+   *   soft = 새로 생긴 묶음: 서버가 받을 수 있다고 알려 준 때(r.k)만 보냄 · 옛 서버면 이 브라우저에만 남김 (한꺼번에 보내는 다른 묶음이 튕기지 않게)
    *   ks 묶음 이름들 · get() → { 묶음: [번호] } · set({ 묶음: [번호] }) 화면에 넣기 · note() 저장 상태가 바뀜 */
-  window.JamBookSync = (name, ks, get, set, note) => {
+  window.JamBookSync = (name, ks, get, set, note, soft = []) => {
     const K = 'jamkeon.book.sync.' + name, uid = () => { const a = window.JamAuth, u = a && a.active && a.ready && a.user; return u && a.bookGet && a.can('book.sync') === 'w' ? String(u.id) : ''; };
     const par = s => new Set(String(s || '').split(',').filter(Boolean)), now = () => { const g = get(), o = {}; ks.forEach(k => { o[k] = new Set((g[k] || []).map(n => Number(n).toString(36))); }); return o; };
     const rd = () => { try { return JSON.parse(localStorage.getItem(K) || 'null') || {}; } catch (e) { return {}; } }, wr = v => { try { localStorage.setItem(K, JSON.stringify(v)); } catch (e) { try { localStorage.removeItem(K); } catch (x) {} } };
-    let id = '', on = false, live = true, st = 'lo', T = 0, busy = false, again = false, at = 0, B = {};
+    let id = '', on = false, live = true, st = 'lo', T = 0, busy = false, again = false, at = 0, B = {}, SK = [];
     const say = s => { if (st !== s) { st = s; if (live) note(); } };
     const pick = b => Object.fromEntries(ks.filter(k => b && b[k]).map(k => [k, b[k]]));
     const diff = () => { const n = now(), a = {}, r = {}; ks.forEach(k => { const o = par(B[k]), x = [...n[k]].filter(v => !o.has(v)), y = [...o].filter(v => !n[k].has(v)); if (x.length) a[k] = x.join(','); if (y.length) r[k] = y.join(','); }); return Object.keys(a).length || Object.keys(r).length ? { a, r } : null; };
+    const knows = k => !soft.includes(k) || SK.includes(k), out = d => { if (!d) return null; const f = o => Object.fromEntries(Object.entries(o).filter(([k]) => knows(k))), a = f(d.a), r = f(d.r); return Object.keys(a).length || Object.keys(r).length ? { a, r } : null; };
     // 서버 것 + 내가 바꾼 것(d)을 합쳐 화면에
     function take(b, d) { const o = {}; ks.forEach(k => { const s = par(b[k]); if (d) { par(d.a[k]).forEach(v => s.add(v)); par(d.r[k]).forEach(v => s.delete(v)); } o[k] = s; }); B = pick(b); wr({ u: id, b: B }); const n = now(); if (ks.some(k => n[k].size !== o[k].size || [...o[k]].some(v => !n[k].has(v)))) set(Object.fromEntries(ks.map(k => [k, [...o[k]].map(v => parseInt(v, 36))]))); }
     const off = e => { if (e && (e.status === 404 || e.status === 403)) { on = false; say('lo'); } else say('er'); };
     async function push() {
-      if (!on || uid() !== id) return; if (busy) { again = true; return; } const d = diff(); if (!d) { say('ok'); return; }
+      if (!on || uid() !== id) return; if (busy) { again = true; return; } const d = out(diff()); if (!d) { say('ok'); return; }
       busy = true; say('wt'); const me = id;
-      try { const r = await window.JamAuth.bookSave(d); if (id !== me) return; const was = B; B = {}; ks.forEach(k => { const s = par(was[k]); par(d.a[k]).forEach(v => s.add(v)); par(d.r[k]).forEach(v => s.delete(v)); B[k] = [...s].join(','); }); take(r.b || {}, diff()); at = Date.now(); say(diff() ? 'wt' : 'ok'); if (diff()) again = true; }
+      try { const r = await window.JamAuth.bookSave(d); if (id !== me) return; const was = B; B = {}; ks.forEach(k => { const s = par(was[k]); par(d.a[k]).forEach(v => s.add(v)); par(d.r[k]).forEach(v => s.delete(v)); B[k] = [...s].join(','); }); take(r.b || {}, diff()); at = Date.now(); say(out(diff()) ? 'wt' : 'ok'); if (out(diff())) again = true; }
       catch (e) { if (e.status === 400) say('er'); else { off(e); if (on) { clearTimeout(T); T = setTimeout(push, 15000); } } }
       finally { busy = false; if (again) { again = false; clearTimeout(T); T = setTimeout(push, 300); } }
     }
     async function pull() {
       id = uid(); if (!id) { on = false; say('lo'); return; } const me = id, o = rd(), same = !o.u || o.u === id; B = o.u === id ? o.b || {} : {};
       if (busy) return; if (!on) say('wt');
-      try { const r = await window.JamAuth.bookGet(); if (id !== me || uid() !== me || busy) return; on = true; at = Date.now(); take(r.b || {}, same ? diff() : null); if (diff()) push(); else say('ok'); }
+      try { const r = await window.JamAuth.bookGet(); if (id !== me || uid() !== me || busy) return; on = true; at = Date.now(); SK = Array.isArray(r.k) ? r.k : []; take(r.b || {}, same ? diff() : null); if (out(diff())) push(); else say('ok'); }
       catch (e) { if (id === me) off(e); }
     }
     const back = () => { if (document.visibilityState === 'visible' && id && Date.now() - at > 30000) pull(); }, auth = () => { if (uid() !== id) pull(); };
@@ -73,7 +75,7 @@
     return {
       save() { if (on) { say('wt'); clearTimeout(T); T = setTimeout(push, 700); } },
       text: () => st === 'lo' ? '💾 이 브라우저에만 저장돼요' : st === 'er' ? '⚠️ 계정에 못 넣었어요 · 다시 할게요' : st === 'wt' ? '☁️ 계정에 저장하는 중' : '☁️ 내 계정에 저장돼요',
-      state: () => st,
+      state: () => st, knows,
       stop() { live = false; clearTimeout(T); push(); document.removeEventListener('visibilitychange', back); removeEventListener('jam:auth', auth); }
     };
   };
@@ -83,7 +85,7 @@
   window.JamMapZoom = (() => {
     const ZM = {}, PT = new Map(); let mvAt = 0, DG = null, st = null;
     const css = () => { if (st) return; st = document.createElement('style'); st.textContent = `.jmz{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.jmz.zd{touch-action:none}.jmz.dg,.jmz.dg *{cursor:grabbing!important}.jmz-l{position:absolute;inset:0;transform-origin:0 0}.jmz.ez .jmz-l{transition:transform .3s ease}.jmz img{-webkit-user-drag:none}
-.jmz .jmz-0.jmz-0{all:unset;box-sizing:border-box;position:absolute;right:8px;top:8px;z-index:5;display:inline-flex;align-items:center;justify-content:center;height:22px;line-height:22px;padding:1px 9px 0;border-radius:999px;background:#fff;color:#5a3fd0;font-size:11.5px;font-weight:800;white-space:nowrap;box-shadow:0 1px 4px #0003;cursor:pointer}.jmz:not(.zd) .jmz-0.jmz-0{display:none}.jmz .jmz-0.jmz-0:focus-visible{outline:2px solid #6d4fe0;outline-offset:2px}
+.jmz .jmz-0.jmz-0{all:unset;box-sizing:border-box;position:absolute;right:8px;top:8px;z-index:5;display:inline-flex;align-items:center;justify-content:center;height:22px;line-height:22px;padding:0 9px;border-radius:999px;background:#fff;color:#5a3fd0;font-size:11.5px;font-weight:800;white-space:nowrap;box-shadow:0 1px 4px #0003;cursor:pointer}.jmz:not(.zd) .jmz-0.jmz-0{display:none}.jmz .jmz-0.jmz-0:focus-visible{outline:2px solid #6d4fe0;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.jmz.ez .jmz-l{transition:none}}`; document.head.appendChild(st); };
     const S0 = { z: 1, x: 0, y: 0 }, V = m => m.dataset.v.split(',').map(Number), cl = (v, a, b) => Math.min(Math.max(v, a), b);
     const lim = m => { const [, , sx, sy] = V(m); return [Math.min(1, Math.max(sx, sy) / 100), Math.max(sx / 7, 1)]; };
@@ -146,7 +148,7 @@
 .jbk .hd p{margin:10px 0 0;color:var(--sub);font-size:14px}
 .jbk .seg{display:flex;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;gap:3px;padding:4px;border-radius:999px;background:#ffffff80;border:1px solid #fff;box-shadow:0 10px 30px -22px #2a2a6a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .jbk .seg::-webkit-scrollbar{display:none}
-.jbk .seg button{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;box-sizing:border-box;padding:1px 16px 0;line-height:34px;border-radius:999px;font-size:13.5px;font-weight:650;color:#4b4760;cursor:pointer;white-space:nowrap;word-break:keep-all;transition:background .25s,color .25s}
+.jbk .seg button{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;box-sizing:border-box;padding:0 16px;line-height:34px;border-radius:999px;font-size:13.5px;font-weight:650;color:#4b4760;cursor:pointer;white-space:nowrap;word-break:keep-all;transition:background .25s,color .25s}
 .jbk .seg button.on{background:var(--ink);color:#fff;box-shadow:0 8px 18px -10px var(--ink)}
 .jbk .seg button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jbk .seg button span{font-size:14px;margin-top:-1px}
@@ -227,7 +229,7 @@
 .jbk .hzm{display:none;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:16px}
 .jbk .hcn{all:unset;display:inline-flex;align-items:center;justify-content:center;height:28px;min-width:52px;box-sizing:border-box;padding:1px 8px 0;line-height:28px;border-radius:8px;border:1px solid var(--line);background:#faf9fd;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:default}
 .jbk .hcn.full{background:var(--okb);border-color:#bfe8d3;color:#0f7a4f}
-.jbk .hmb{all:unset;display:inline-flex;align-items:center;justify-content:center;height:26px;box-sizing:border-box;padding:0.5px 10px 0;line-height:26px;border-radius:999px;background:#e6f0ff;color:#1f5fb8;font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer}
+.jbk .hmb{all:unset;display:inline-flex;align-items:center;justify-content:center;height:26px;box-sizing:border-box;padding:1px 10px 0;line-height:26px;border-radius:999px;background:#e6f0ff;color:#1f5fb8;font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer}
 .jbk .hmb[aria-expanded="true"]{background:#1f5fb8;color:#fff}
 .jbk .hmap{padding:4px 12px 14px;border-top:1px dashed var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
 .jbk .tip{background:#fff8e8;border:1px solid #f3dfb0;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:20px;color:#6b4d00}
@@ -253,7 +255,7 @@
 @media(prefers-reduced-motion:reduce){.jbk .pf{transition:none}.jbk .pf::before{animation:none}}
 .jbk .hlh{display:flex;align-items:center;gap:10px;padding:10px 12px;white-space:nowrap}.jbk .hla{font-size:13px;font-weight:800;cursor:pointer}.jbk .hlh>b{margin-left:auto;font-size:13px;color:var(--sub)}
 
-.jbk .hall{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:1px 14px 0;line-height:30px;border-radius:999px;font-size:12.5px;font-weight:800;background:#ecfdf3;color:#15803d;border:1px solid #bbf7d0;cursor:pointer;white-space:nowrap}
+.jbk .hall{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 14px;line-height:30px;border-radius:999px;font-size:12.5px;font-weight:800;background:#ecfdf3;color:#15803d;border:1px solid #bbf7d0;cursor:pointer;white-space:nowrap}
 .jbk .hall.on{background:#fff;color:var(--sub);border-color:var(--line)}
 .jbk .hall:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jbk .hside{grid-template-columns:minmax(0,1fr) minmax(360px,44%)!important}
