@@ -14,13 +14,16 @@
 
   const FB = '페이트브레이커', FBC = '#e0a040', IM = '페이트브레이커의 환영', GK = '데미구쿠마츠', GKC = '#4fbf8a', HF = '화염 빛무리', HV = '번개 빛무리';
   const R8 = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
-  const FLASH = { c: '#ffd8a0', a: 0.16 }, FIRE = { c: '#ff6a3a', a: 0.13 }, LEV = { c: '#7a9cff', a: 0.13 }, HOLY = { c: '#fff2b0', a: 0.16 };
+  const FLASH = { c: '#ffd8a0', a: 0.16 };
   const RED = '#e8553a', BLU = '#6f8cff', WHT = '#f4f0d8', ORA = '#e0a030', SQF = '#c8603a', SQL = '#5a74c8';
+  // 보스가 두른 기운 = 몸 색(그 장면부터 다음에 바꿀 때까지) · Q0 = 원래 색 · INM = 환영 이름표를 기운 이름으로
+  const QC = (c, k) => ({ [FB]: { c, k } }), QF = QC('#ff4a20', 0.6), QL = QC('#3f6cff', 0.6), QH = QC('#fff8dc', 0.7), Q0 = QC('', 0);
+  const INM = (ns) => Object.fromEntries(ns.map((lb, i) => [i ? IM + '#' + (i + 1) : IM, { lb, t: 0 }]));
   const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k }, sq ? { sq, gq: gq || sq } : {}, o);
   const BQ = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const CQ = (xy, dir, w, len, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const DN = (xy, r1, r2, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1, r2, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
-  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq: gq || sq, fall: 0 }, o);
+  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq: gq || sq, fall: 0, clip: 1 }, o);
   const TGT = r => Object.fromEntries(R8.map(x => [x, r]));
   const rad = a => a * Math.PI / 180;
   const r1 = v => +v.toFixed(1);
@@ -29,7 +32,7 @@
   const C0 = [0, 0];
   const NM = (n, i) => i ? n + '#' + (i + 1) : n;
   const BOSS = (xy = C0, o = {}) => Object.assign({ b: FB, xy, r: 8, c: FBC }, o);
-  const IMG = (i, xy, c, sq, gq, o = {}) => Object.assign({ b: NM(IM, i), xy, r: 7, c }, sq ? { sq } : {}, gq ? { gq, out: 'fade' } : {}, i ? { nl: 1 } : {}, o);
+  const IMG = (i, xy, c, sq, gq, o = {}) => Object.assign({ b: NM(IM, i), xy, r: 7, c }, [RED, BLU, WHT].includes(c) ? { paint: { c, k: 0.7 } } : {}, sq ? { sq } : {}, gq ? { gq, out: 'fade' } : {}, i ? { nl: 1 } : {}, o);
   const FLOOR = [DN(C0, 49.4, 50.6, 0, 'shade'), ...[22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5].map(a => DN(P(a, 50), 49.4, 50.6, 0, 'shade'))];
   const MARKS = [{ m: 'A', xy: P(0, 80) }, { m: 'B', xy: P(90, 80) }, { m: 'C', xy: P(180, 80) }, { m: 'D', xy: P(270, 80) }, { m: '1', xy: P(315, 40) }, { m: '2', xy: P(45, 40) }, { m: '3', xy: P(135, 40) }, { m: '4', xy: P(225, 40) }];
   const D0 = (xy = C0, o) => [...FLOOR, BOSS(xy, o), ...MARKS];
@@ -38,7 +41,7 @@
   const CUT = (PH) => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [];
     d.forEach((o, i) => { if (!o || o.z !== 'c' || o.on || o.k === 'shade' || o.k === 'safe' || !o.xy) return;
       if (Math.hypot(o.xy[0], o.xy[1]) + o.r - 100 <= 3) return;
-      const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1 }); delete n.r; d[i] = n; }); })); return PH; };
+      d[i] = Object.assign({}, o, { clip: 1 }); }); })); return PH; };
   // 둘레에 고르게 (각도 a0 부터 step 씩)
   const ARC = (roles, a0, step, d, o = C0) => Object.fromEntries(roles.map((r, i) => [r, P(a0 + i * step, d, o)]));
   const ROUND = (c, rr, roles, off = 0) => Object.fromEntries(roles.map((r, i) => [r, P(off + i * 360 / roles.length, rr, c)]));
@@ -133,9 +136,9 @@
             seq: [
               { s: '징', mv: HOME, tg: TGT(FB), face: 'T1' },
               { s: '전체', cast: '광염광배', by: FB, tint: FLASH, mk: [] },
-              { s: '불꽃 직선', cast: '연소 공격', by: FB, mv: N1, face: 90, tint: FIRE, mk: [] },
+              { s: '불꽃 직선', cast: '연소 공격', by: FB, mv: N1, face: 90, recolor: QF, mk: [] },
               { s: '넉백', cast: '연소 폭발', by: FB, mv: N2, face: 90, kb: KB2(68), mk: [] },
-              { s: '번개 직선', cast: '연소 공격', by: FB, mv: WE, face: 0, tint: LEV, mk: [] },
+              { s: '번개 직선', cast: '연소 공격', by: FB, mv: WE, face: 0, recolor: QL, mk: [] },
               { s: '두 배 폭', cast: '완전 연소', by: FB, face: 0, mk: [] }
             ],
             roles: [['', ''], ['', ''], ['광역 치유', ''], ['광역 치유', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -154,10 +157,10 @@
               '[죄의 번개] 보스가 D3에게 달려와 강한 지속 피해(감전): H1 · H2가 다가가 D3을 회복.'
             ],
             seq: [
-              { s: '불꽃 줄', cast: '죄의 소일 일격', by: FB, mv: STK1, face: 'T1', tint: FIRE, mk: ['H2'] },
+              { s: '불꽃 줄', cast: '죄의 소일 일격', by: FB, mv: STK1, face: 'T1', recolor: QF, mk: ['H2'] },
               { s: '돌진', cast: '돌진격', by: FB, bm: { [FB]: { to: BF1 } }, face: 'H2', mk: ['H2'] },
               { s: '쉐어', cast: '죄의 화염', by: FB, mk: ['H2'], mkc: ORA },
-              { s: '번개 줄', cast: '죄의 소일 일격', by: FB, mv: LGT1, face: 'T1', tint: LEV, mk: ['D3'] },
+              { s: '번개 줄', cast: '죄의 소일 일격', by: FB, mv: LGT1, face: 'T1', recolor: QL, mk: ['D3'] },
               { s: '지속 피해', cast: '죄의 번개', by: FB, mv: LGT2, bm: { [FB]: { to: P(270, 44) } }, face: 'D3', mk: ['D3'], mkc: '#9fb0ff' }
             ],
             roles: [['', ''], ['', ''], ['', 'D3 회복'], ['줄 대상(예시)', 'D3 회복'], ['', ''], ['', ''], ['', '줄 대상(예시)'], ['', '']],
@@ -177,7 +180,7 @@
             ],
             seq: [
               { s: '탱버', cast: '폭인각', by: FB, mv: PM1, bm: { [FB]: { to: C0 } }, face: 'T1', mk: ['T1'] },
-              { s: '번개 직선', cast: '연소 공격', by: FB, mv: PM2, face: 90, tint: LEV, mk: ['T1'] },
+              { s: '번개 직선', cast: '연소 공격', by: FB, mv: PM2, face: 90, recolor: QL, mk: ['T1'] },
               { s: '폭인', cast: '폭인', by: FB, face: 90, mk: ['T1'] },
               { s: '두 배 폭', cast: '완전 연소', by: FB, face: 90, mk: [] }
             ],
@@ -200,9 +203,9 @@
               '[광염광배] 피할 수 없는 전체 피해: 광역 치유 · 모두 보스 둘레로 돌아옴.'
             ],
             seq: [
-              { s: '빛무리', cast: '빛무리 소환', by: FB, mv: EARC, face: 'T1', tint: FIRE, mk: [] },
+              { s: '빛무리', cast: '빛무리 소환', by: FB, mv: EARC, face: 'T1', recolor: QF, mk: [] },
               { s: '광염', cast: '광염', by: HF, face: 'T1', mk: [] },
-              { s: '전체', cast: '광염광배', by: FB, mv: AROUND, face: 'T1', tint: FLASH, mk: [] }
+              { s: '전체', cast: '광염광배', by: FB, mv: Object.assign({}, AROUND, { D3: [[48, 52], [0, 46], AROUND.D3] }), face: 'T1', recolor: Q0, tint: FLASH, mk: [] }
             ],
             roles: [['', ''], ['', ''], ['', '광역 치유'], ['', '광역 치유'], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 1: '번개 기운이면 반대로 서쪽 화염 빛무리 바깥이 안전.' },
@@ -227,7 +230,7 @@
             kp: ['넉백 = 가운데', '마난류 = 꼬리 쪽'] },
 
           { h: '환영 둘의 연소 공격 = 번개 환영 먼저(완전 연소) → 불꽃 환영(연소 폭발)', en: "Fatebreaker's Image · Burnt Strike · Burnout · Blastburn", cast: '연소 폭발',
-            d: [...DX(), IMG(0, IL, BLU, 1, 4, { look: 135 }), IMG(1, IF, RED, 1, 4, { look: 225 }),
+            d: [...DX(), IMG(0, IL, BLU, 1, 4, { look: 135 }), IMG(1, IF, RED, 1, 4, { look: 225, nl: 0 }),
               BQ(IL, P(135, 100), 50, 1), BQ(IL, P(135, 100), 100, 2), BQ(IF, P(225, 100), 50, 3)],
             cap: '데미구쿠마츠가 떠나고 가장자리에 페이트브레이커의 환영 둘(예시: 북서 = 번개 · 북동 = 불꽃) · 번개 환영이 먼저 연소 공격 → 완전 연소(폭 20m) → 동서남북 가장자리가 안전 · 이어서 불꽃 환영의 연소 공격 → 연소 폭발(넉백) → 직선이 사라지면 그 자리로 들어가 밀림 · 자리는 예시',
             start: TAIL,
@@ -238,9 +241,9 @@
               '[연소 폭발] 직선이 사라진 뒤 양옆으로 크게 밀어냄: 직선 자리(가운데)로 들어가 있어 밀려도 발판 안.'
             ],
             seq: [
-              { s: '번개 환영', cast: '연소 공격', by: IM, mv: SCX, tint: LEV, mk: [] },
+              { s: '번개 환영', cast: '연소 공격', by: IM, mv: SCX, form: INM(['번개 환영', '불꽃 환영']), mk: [] },
               { s: '두 배 폭', cast: '완전 연소', by: IM, mk: [] },
-              { s: '불꽃 환영', cast: '연소 공격', by: IM + '#2', tint: FIRE, mk: [] },
+              { s: '불꽃 환영', cast: '연소 공격', by: IM + '#2', mk: [] },
               { s: '넉백', cast: '연소 폭발', by: IM + '#2', mv: FKB, kb: FKBK(72), mk: [] }
             ],
             roles: RL(),
@@ -261,7 +264,7 @@
               '[빛나는 칼날] 원이 터짐: 이미 비켜서 무사.'
             ],
             seq: [
-              { s: '빛 직선', cast: '연소 공격', by: FB, mv: LT1, face: 0, tint: HOLY, mk: [] },
+              { s: '빛 직선', cast: '연소 공격', by: FB, mv: LT1, face: 0, recolor: QH, mk: [] },
               { s: '원 예고', cast: '빛나는 칼날', by: FB, mv: LT2, face: 'T1', mk: [] },
               { s: '터짐', cast: '빛나는 칼날', by: FB, face: 'T1', mk: [] }
             ],
@@ -280,10 +283,10 @@
               '[대폭인] 조금 뒤 전체 피해: 광역 치유 · 모두 보스 곁으로 돌아옴.'
             ],
             seq: [
-              { s: '빛 줄', cast: '죄의 소일 일격', by: FB, mv: LB1, face: 'T1', tint: HOLY, mk: ['D2'] },
+              { s: '빛 줄', cast: '죄의 소일 일격', by: FB, mv: LB1, face: 'T1', recolor: QH, mk: ['D2'] },
               { s: '돌진', cast: '돌진격', by: FB, bm: { [FB]: { to: P(90, 48) } }, face: 'D2', mk: ['D2'] },
               { s: '원', cast: '죄의 빛', by: FB, face: 'D2', mk: ['D2'] },
-              { s: '전체', cast: '대폭인', by: FB, mv: LB2, bm: { [FB]: { to: C0 } }, face: 'T1', tint: FLASH, mk: [] }
+              { s: '전체', cast: '대폭인', by: FB, mv: LB2, bm: { [FB]: { to: C0 } }, face: 'T1', recolor: Q0, tint: FLASH, mk: [] }
             ],
             roles: [['', ''], ['', ''], ['', '광역 치유'], ['', '광역 치유'], ['', ''], ['줄 대상(예시)', ''], ['', ''], ['', '']],
             sw: { 2: '대상 곁에 있으면 함께 원에 맞음.' },
@@ -322,7 +325,7 @@
             seq: [
               { s: '전체', cast: '광염광배', by: FB, bm: { [FB]: { to: C0, leap: 1 } }, mv: BACK, face: 'T1', tint: FLASH, mk: [] },
               { s: '탱버', cast: '폭인각', by: FB, mv: { T1: [0, -30] }, face: 'T1', mk: ['T1'] },
-              { s: '빛무리', cast: '빛무리 소환', by: FB, mv: WARC, face: 'T1', tint: LEV, mk: ['T1'] },
+              { s: '빛무리', cast: '빛무리 소환', by: FB, mv: Object.assign({}, WARC, { D2: [[10, 44], [-40, 24], WARC.D2] }), face: 'T1', recolor: QL, mk: ['T1'] },
               { s: '폭인', cast: '폭인', by: FB, face: 'T1', mk: ['T1'] },
               { s: '광염', cast: '광염', by: HV, face: 'T1', mk: [] }
             ],
@@ -351,7 +354,7 @@
     audit: '재생편 3층 새로 씀(칠흑 레이드). 이름은 한섭 게임 데이터 번호로 맞춤: 콘텐츠 751 희망의 낙원 에덴: 재생편 3 · 페이트브레이커(BNpcName 9707) · 페이트브레이커의 환영(9708) · 데미구쿠마츠(9709) · 화염 빛무리(9710) · 번개 빛무리(9711) · 광염광배(5650) · 연소 공격(562C · 562E · 5630 직선 80m × 10m) · 연소 폭발(562D 직선 폭 50m = 넉백) · 완전 연소(562F 직선 폭 20m) · 빛나는 칼날(5631 원 6m) · 죄의 소일 일격(4B18 · 4B19 · 4B1B) · 부유 구속(58F4 · Status 2304) · 돌진격(5632 · 5634 · 5636) · 죄의 화염(5633 원 6m) · 죄의 번개(5635) · 죄의 빛(5637 원 6m) · 대폭인(5638) · 폭인각(564E) · 폭인(564F 원 10m · Status 2451) · 빛무리 소환(5639 · 563A) · 광염(563B 원 5m · 563C 원 10m) · 지천절기(563F) · 용두용미(564C) · 마난류(564D 부채꼴 270°) · 분광 은신(563D) · 발파 지대(563E 직선 50m × 16m) · 환영의 연소 공격(5643 · 5645) · 완전 연소(5646) · 연소 폭발(5644) · 감전.'
       + ' 자료: 영문 위키(일반 기술 설명 · 영웅 페이지의 발판 크기) · 공개 타임라인(cactbot e11n). 영상은 자막을 못 봐서(봇 확인) 영상 내용은 안 씀. 한섭 글 공략은 찾지 못함.'
       + ' 확인 못 함: 빛무리 자리 · 색 배치(그림은 바닥 원 여덟 자리 + 가운데 · 서쪽 화염 넷 · 동쪽과 가운데 번개 다섯 예시) · 연소 폭발이 미는 거리(일반 값 없음 · 그림 약 14m) · 용두용미 넉백 거리(그림 약 9m) · 데미구쿠마츠가 언제 떠나는지 · 지천절기 환영 자리(그림 북서 · 북동) · 분광 은신 숨는 자리와 직선 방향(그림 북서 · 북 · 북동) · 죄의 번개 감전 시간 · 일반 격노 시간 · 줄 대상과 징 자리는 예시.'
-      + ' 엔진 바람: 보스가 두른 기운 색(붉은 · 푸른 · 흰 빛)을 몸에 보이기(지금은 화면 색으로 대신) · 분광 은신 환영이 가까이 갈 때만 보이는 모습 · 원 장판도 가장자리에서 자르기(clip).'
+      + ' 엔진 바람: 분광 은신 환영이 가까이 갈 때만 보이는 모습.'
   });
 
   /* =========================== 영웅 =========================== */
@@ -365,7 +368,7 @@
   const BS1 = { D4: D4S, T1: [-26, 64], T2: [26, 64], H1: [-24, -64], H2: [24, -64], D1: [-12, -78], D2: [12, -78], D3: [0, -62] };
   // 광염광배 · 폭인각 · 빛무리(불꽃)
   const SAR = RING8(30, 22.5);
-  const SEARC = Object.assign({ T1: P(25, 84) }, Object.fromEntries(['T2', 'D2', 'H2', 'D4', 'D3', 'H1', 'D1'].map((r, i) => [r, P(80 + i * 13, i % 2 ? 76 : 88)])));
+  const SEARC = Object.assign({ T1: P(25, 84) }, Object.fromEntries(['T2', 'D2', 'H2', 'D4', 'D3', 'H1', 'D1'].map((r, i) => [r, P(80 + i * 13, i % 2 ? 80 : 91)])));
   // 지천절기(영웅)
   const SG1 = { T1: P(20, 22), T2: P(55, 22), D2: P(90, 22), H2: P(125, 22), D4: P(160, 22), H1: P(40, 44), D3: P(90, 44), D1: P(140, 44) };
   const SSH1 = [20, -18], SSD2 = [22, 30];
@@ -379,7 +382,7 @@
     ...RIML.map(p => ZC(p, 25, 3, 'warn', 3, { c: BLU })), ...RIML.map(p => ZC(p, 25, 4))];
   // 지천절기 환영 연소 공격(번개 북서 · 불꽃 북동) → 동서남북 가장자리
   // 빛 기운
-  const L3 = { H1: P(270, 60), D1: P(258, 66), D3: P(282, 66), H2: P(90, 60), D2: P(102, 66), D4: P(78, 66), T1: P(352, 44), T2: P(8, 46) };
+  const L3 = { H1: P(270, 60), D1: P(258, 66), D3: P(280, 86), H2: P(90, 60), D2: P(102, 66), D4: P(80, 86), T1: P(352, 44), T2: P(8, 46) };
   const SLT1 = { T1: [-32, -12], D1: [-36, 12], H1: [-56, -4], D3: [-58, 20], T2: [32, -12], D2: [36, 12], H2: [56, -4], D4: [58, 20] };
   const SLT2 = { T1: [0, -44], D1: [-26, -58], H1: [26, -62], D3: [0, -78], T2: [0, 44], D2: [26, 58], H2: [-26, 62], D4: [0, 78] };
   const D3N = [0, -86], SLB = Object.assign({ D3: D3N }, ROUND([0, 52], 18, ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D4']));
@@ -390,11 +393,14 @@
   const RH = (wide, narrow, sq, gq, lev) => [...wide.map(a => SQ(a, lev ? SQL : SQF, sq, gq)), ...narrow.map(a => SQ(a, lev ? SQF : SQL, sq, gq)),
     ...wide.map(a => SQL1(a, 110, sq, 'warn', gq - 1, { c: lev ? BLU : RED })), ...narrow.map(a => SQL1(a, 50, sq, 'warn', gq - 1, { c: lev ? RED : BLU })),
     ...wide.map(a => SQL1(a, 110, gq)), ...narrow.map(a => SQL1(a, 50, gq))];
-  const BOX7 = Object.assign({ H1: [-18, 17] }, ROUND([-18, 17], 15, ['T2', 'D1', 'D2', 'D3', 'D4', 'H2'], 0));
+  // 가운데 남서 틈(x -35~5 · y -5~35) · 보스 몸은 비움
+  const BOX7 = { H1: [-17, 16], T2: [-30, 1], D1: [-19, 0], D2: [-30, 16], D3: [-30, 31], D4: [-15, 31], H2: [0, 31] };
   const RH1 = Object.assign({}, BOX7, { T1: [-88, 14] });
   // 타옥절기
   const SNE = { T1: P(30, 22), T2: P(55, 34), D1: P(78, 22), D2: P(36, 52), H1: P(62, 56), H2: P(12, 40), D3: P(84, 44), D4: P(50, 76) };
-  const SUN = Object.assign({ H1: [-18, 17], D3: [-14, 89] }, ROUND([-18, 17], 12, ['T1', 'T2', 'D1', 'D2', 'D4', 'H2'], 0));
+  const SUN = { H1: [-17, 16], T1: [-30, 6], T2: [-19, 5], D1: [-5, 31], D2: [-17, 31], D4: [-30, 31], H2: [-30, 18], D3: [-14, 89] };
+  // 가운데 데미구쿠마츠와 웅덩이를 북서 · 남동으로 나눠 돌아서 감
+  const SUNW = Object.fromEntries(R8.map(r => [r, [...(['T1', 'D2', 'H2', 'D4'].includes(r) ? [[-2, -34], [-32, -20]] : [[38, 2], [16, 34]]), SUN[r]]]));
   // 환영 셋(빛 북서 · 번개 북 · 불꽃 남동)
   const NNE = ROUND(P(40, 74), 16, R8, 0);
   const ENE = { T1: [66, -12], T2: [80, -16], H1: [88, -6], H2: [58, 2], D1: [73, 2], D2: [86, 10], D3: [64, 18], D4: [78, 22] };
@@ -403,7 +409,7 @@
   const FA3 = [22.5, 112.5, 202.5, 292.5], LA3 = [67.5, 157.5, 247.5, 337.5];
   const CL96 = CLK(96);
   // 사천 소환(번개 · 남 · 서 넓음)
-  const BOX7B = Object.assign({ H1: [18, -17] }, ROUND([18, -17], 15, ['T2', 'D1', 'D2', 'D3', 'H2'], 0));
+  const BOX7B = { H1: [17, -16], T2: [30, -1], D1: [19, 0], D2: [30, -16], D3: [30, -31], H2: [15, -31] };
   const RH3 = Object.assign({}, BOX7B, { T1: [88, -14], D4: [14, -89] });
   // 분광 은신(영웅)
   const PDS = CLK(80), PD3 = Object.assign({}, CLK(80), { T1: [0, -22], D1: [-14, -12], D2: [14, -12], T2: [0, 22], D3: [-14, 12], D4: [14, 12] });
@@ -436,9 +442,9 @@
             ],
             seq: [
               { s: '시계 자리', mv: CL60, tg: TGT(FB), face: 'T1' },
-              { s: '불꽃 부채꼴', cast: '원소 파괴', by: FB, face: 'T1', tint: FIRE, mk: [] },
+              { s: '불꽃 부채꼴', cast: '원소 파괴', by: FB, face: 'T1', recolor: QF, mk: [] },
               { s: '쉐어', cast: '죄의 화염', by: FB, mv: PAIR, face: 'T1', mk: ['D1', 'D2', 'D3', 'D4'], mkc: ORA },
-              { s: '번개 부채꼴', cast: '원소 파괴', by: FB, mv: CL82, face: 'T1', tint: LEV, mk: [] },
+              { s: '번개 부채꼴', cast: '원소 파괴', by: FB, mv: CL82, face: 'T1', recolor: QL, mk: [] },
               { s: '산개', cast: '죄의 번개', by: FB, face: 'T1', mk: R8, mkc: '#9fb0ff' }
             ],
             roles: [['북 → D2 곁', ''], ['남 → D3 곁', ''], ['서 → D1 곁', ''], ['동 → D4 곁', ''], ['북서 · 쉐어', ''], ['북동 · 쉐어', ''], ['남서 · 쉐어', ''], ['남동 · 쉐어', '']],
@@ -456,9 +462,9 @@
               '[완전 연소] 같은 직선이 폭 20m로 한 번 더: 가장자리라 무사.'
             ],
             seq: [
-              { s: '불꽃 직선', cast: '연소 공격', by: FB, mv: N1, face: 90, tint: FIRE, mk: [] },
+              { s: '불꽃 직선', cast: '연소 공격', by: FB, mv: N1, face: 90, recolor: QF, mk: [] },
               { s: '넉백', cast: '연소 폭발', by: FB, mv: N2, face: 90, kb: KB2(68), mk: [] },
-              { s: '번개 직선', cast: '연소 공격', by: FB, mv: WE, face: 0, tint: LEV, mk: [] },
+              { s: '번개 직선', cast: '연소 공격', by: FB, mv: WE, face: 0, recolor: QL, mk: [] },
               { s: '두 배 폭', cast: '완전 연소', by: FB, face: 0, mk: [] }
             ],
             roles: RL(),
@@ -477,9 +483,9 @@
               '[원형충격파] 보스가 D4에게 달려와 가장 가까운 T1 · T2에게 120° 부채꼴: 바깥(동 · 서)으로 향해 무리는 무사 · D4는 감전.'
             ],
             seq: [
-              { s: '불꽃 줄', cast: '죄의 소일 일격', by: FB, mv: SSTK, face: 'T1', tint: FIRE, mk: ['H1'] },
+              { s: '불꽃 줄', cast: '죄의 소일 일격', by: FB, walkIn: 'avoid', mv: SSTK, face: 'T1', recolor: QF, mk: ['H1'] },
               { s: '쉐어', cast: '죄의 화염', by: FB, bm: { [FB]: { to: P(250, 20) } }, face: 'H1', mk: ['H1'], mkc: ORA },
-              { s: '번개 줄', cast: '죄의 소일 일격', by: FB, mv: BS1, bm: { [FB]: { to: C0 } }, face: 'T1', tint: LEV, mk: ['D4'] },
+              { s: '번개 줄', cast: '죄의 소일 일격', by: FB, mv: BS1, bm: { [FB]: { to: C0 } }, face: 'T1', recolor: QL, mk: ['D4'] },
               { s: '120°', cast: '원형충격파', by: FB, bm: { [FB]: { to: BSB } }, face: 'D4', mk: ['D4'], mkc: '#9fb0ff' }
             ],
             roles: [['D4 왼쪽 · 탱버', ''], ['D4 오른쪽 · 탱버', ''], ['줄 대상(예시)', 'D4 회복'], ['', 'D4 회복'], ['', ''], ['', ''], ['', ''], ['줄 대상(예시)', '']],
@@ -499,9 +505,9 @@
               '[광염] 빛무리 원이 터짐: 동쪽 바깥이라 무사.'
             ],
             seq: [
-              { s: '전체', cast: '광염광배', by: FB, bm: { [FB]: { to: C0 } }, mv: SAR, face: 'T1', tint: FLASH, mk: [] },
+              { s: '전체', cast: '광염광배', by: FB, bm: { [FB]: { to: C0 } }, walkIn: 'avoid', mv: SAR, face: 'T1', tint: FLASH, mk: [] },
               { s: '교대', cast: '폭인각', by: FB, mv: { T1: P(30, 34), T2: P(0, 30) }, aggro: 'T2', face: 'T2', mk: ['T1'] },
-              { s: '빛무리', cast: '빛무리 소환', by: FB, mv: SEARC, face: 'T2', tint: FIRE, mk: ['T1'] },
+              { s: '빛무리', cast: '빛무리 소환', by: FB, mv: Object.assign({}, SEARC, { D1: [P(270, 32), P(200, 48), SEARC.D1] }), face: 'T2', recolor: QF, mk: ['T1'] },
               { s: '폭인', cast: '폭인', by: FB, face: 'T2', mk: ['T1'] },
               { s: '광염', cast: '광염', by: HF, face: 'T2', mk: [] }
             ],
@@ -511,8 +517,8 @@
             kp: ['경감 = 시전 중', '폭인 = 다른 틈 혼자'] },
 
           { h: '지천절기(불꽃 예시) = 넉백 → 빛무리 · 소일 일격 둘 · 마선풍(도넛) → 죄의 화염 · 원형충격파', en: 'Shifting Sky · Ageless Serpent · Brightfire · Resonant Winds · Sinsmoke · Bow Shock', cast: '마선풍',
-            d: [...D0(), { b: GK, xy: C0, r: 9, c: GKC, sq: 2, gq: 7, out: 'fade', look: 0 }, ZC(C0, 14, 2, 'bad', 7, { c: '#3f8f6a' }), ...SSKY,
-              IMG(0, P(180, 96), '#f0c070', 3, 7, { look: 0 }), IMG(1, P(0, 96), '#f0c070', 3, 7, { look: 180 }),
+            d: [...D0(C0, { paint: QF[FB] }), { b: GK, xy: C0, r: 9, c: GKC, sq: 2, gq: 7, out: 'fade', look: 0 }, ZC(C0, 14, 2, 'bad', 7, { c: '#3f8f6a' }), ...SSKY,
+              IMG(0, P(180, 96), BLU, 3, 7, { look: 0 }), IMG(1, P(0, 96), RED, 3, 7, { look: 180, nl: 0 }),
               TE(P(0, 96), SSH1, IM + '#2', 'H1', 3, 6), TE(P(180, 96), SSD2, IM, 'D2', 3, 7, '#9fb0ff'),
               DN(C0, 50, 100, 5), ON('H1', SSH1, 30, 6, 'buf', 6, { c: ORA }),
               CQ(IMB, 90, 120, 200, 7, 'buf', 7, { c: '#e0503a' }), CQ(IMB, 270, 120, 200, 7, 'buf', 7, { c: '#e0503a' })],
@@ -528,9 +534,9 @@
               '[원형충격파] D2에게서 가까운 T1 · T2에게 120° 부채꼴: T1은 동쪽 · T2는 서쪽으로 비켜 서 부채꼴을 바깥으로 · D2는 감전.'
             ],
             seq: [
-              { s: '사라짐', cast: '지천절기', by: FB, hide: [FB], mv: SG1, tint: FIRE, mk: [] },
+              { s: '사라짐', cast: '지천절기', by: FB, hide: [FB], mv: SG1, mk: [] },
               { s: '넉백', cast: '용두용미', by: GK, kb: { from: GK, d: 40, arrow: true }, mk: [] },
-              { s: '줄 둘', cast: '죄의 소일 일격', by: IM, mv: SG3, mk: ['H1', 'D2'] },
+              { s: '줄 둘', cast: '죄의 소일 일격', by: IM, mv: Object.assign({}, SG3, { D4: [[40, 14], [36, -4], SG3.D4] }), form: INM(['번개 환영', '불꽃 환영']), mk: ['H1', 'D2'] },
               { s: '빛무리', cast: '광염', by: HF, mk: ['H1', 'D2'] },
               { s: '도넛', cast: '마선풍', by: GK, bm: { [IM]: { to: IMB }, [IM + '#2']: { to: [46, -40] } }, mk: ['H1', 'D2'] },
               { s: '쉐어', cast: '죄의 화염', by: IM + '#2', mk: ['H1'], mkc: ORA },
@@ -541,7 +547,7 @@
             kp: ['밀리는 쪽 = 기운과 반대 빛무리', '도넛 = 가운데 원 안'] },
 
           { h: '지천절기 마지막 = 환영 둘의 연소 공격(번개 먼저 → 불꽃) → 보스 돌아옴', en: "Fatebreaker's Image · Burnt Strike · Burnout · Blastburn", cast: '연소 폭발',
-            d: [...DX(), IMG(0, IL, BLU, 1, 4, { look: 135 }), IMG(1, IF, RED, 1, 4, { look: 225 }),
+            d: [...DX(), IMG(0, IL, BLU, 1, 4, { look: 135 }), IMG(1, IF, RED, 1, 4, { look: 225, nl: 0 }),
               BQ(IL, P(135, 100), 50, 1), BQ(IL, P(135, 100), 100, 2), BQ(IF, P(225, 100), 50, 3)],
             cap: '소일 일격 환영이 동서남북이면 연소 공격 환영은 대각(반대도 같음) · 번개 환영이 먼저 연소 공격 → 완전 연소 · 동서남북 가장자리(소일 일격 환영이 있던 곳)가 안전 · 이어서 불꽃 환영 → 연소 폭발 → 직선 자리로 들어가 밀림(넉백 방지 기술도 됨) · 자리는 예시',
             start: SG7,
@@ -552,9 +558,9 @@
               '[연소 폭발] 직선이 사라진 뒤 양옆으로 15m 넉백: 직선 자리(가운데)로 들어가 밀려도 발판 안.'
             ],
             seq: [
-              { s: '번개 환영', cast: '연소 공격', by: IM, mv: SCX, tint: LEV, mk: [] },
+              { s: '번개 환영', cast: '연소 공격', by: IM, mv: SCX, form: INM(['번개 환영', '불꽃 환영']), mk: [] },
               { s: '두 배 폭', cast: '완전 연소', by: IM, mk: [] },
-              { s: '불꽃 환영', cast: '연소 공격', by: IM + '#2', tint: FIRE, mk: [] },
+              { s: '불꽃 환영', cast: '연소 공격', by: IM + '#2', mk: [] },
               { s: '넉백', cast: '연소 폭발', by: IM + '#2', mv: FKB, kb: FKBK(72), mk: [] }
             ],
             roles: RL(),
@@ -574,7 +580,7 @@
               '[죄의 빛] 이어서 H1 · H2 · T1에게 부채꼴 쉐어 셋: D1 · D3은 H1 곁 · D2 · D4는 H2 곁 · T2는 보스 옆을 돌아 T1 곁으로.'
             ],
             seq: [
-              { s: '빛 부채꼴', cast: '원소 파괴', by: FB, mv: CL60, face: 'T1', tint: HOLY, mk: [] },
+              { s: '빛 부채꼴', cast: '원소 파괴', by: FB, mv: CL60, face: 'T1', recolor: QH, mk: [] },
               { s: '쉐어 셋', cast: '죄의 빛', by: FB, mv: Object.assign({}, L3, { T2: [[30, 40], [36, -20], L3.T2] }), face: 'T1', mk: ['H1', 'H2', 'T1'], mkc: ORA }
             ],
             roles: [['쉐어 대상', ''], ['T1 곁으로', ''], ['쉐어 대상', ''], ['쉐어 대상', ''], ['H1 곁', ''], ['H2 곁', ''], ['H1 곁', ''], ['H2 곁', '']],
@@ -595,12 +601,12 @@
               '[대폭인] 4초 뒤 모두에게 큰 피해: 경감 · 광역 치유 · 모두 보스 곁으로.'
             ],
             seq: [
-              { s: '빛 직선', cast: '연소 공격', by: FB, mv: SLT1, face: 0, tint: HOLY, mk: [] },
+              { s: '빛 직선', cast: '연소 공격', by: FB, mv: SLT1, face: 0, recolor: QH, mk: [] },
               { s: '90°', cast: '빛나는 칼날', by: FB, mv: SLT2, face: 'T1', mk: [] },
               { s: '터짐', cast: '빛나는 칼날', by: FB, face: 'T1', mk: [] },
-              { s: '빛 줄', cast: '죄의 소일 일격', by: FB, mv: SLB, face: 'T1', mk: ['D3'] },
+              { s: '빛 줄', cast: '죄의 소일 일격', by: FB, mv: Object.assign({}, SLB, { T1: [[24, -16], [24, 16], SLB.T1] }), face: 'T1', mk: ['D3'] },
               { s: '원', cast: '죄의 빛', by: FB, bm: { [FB]: { to: [0, -58] } }, face: 'D3', mk: ['D3'] },
-              { s: '전체', cast: '대폭인', by: FB, mv: SLB2, bm: { [FB]: { to: C0 } }, face: 'T1', tint: FLASH, mk: [] }
+              { s: '전체', cast: '대폭인', by: FB, mv: Object.assign({}, SLB2, { T1: [[26, 18], [26, -14], SLB2.T1] }), bm: { [FB]: { to: C0 } }, face: 'T1', recolor: Q0, tint: FLASH, mk: [] }
             ],
             roles: [['', ''], ['', ''], ['', '광역 치유'], ['', '광역 치유'], ['', ''], ['', ''], ['', '줄 대상(예시)'], ['', '']],
             sw: { 1: '보이지 않는 원이라 직선 뒤 바로 옮겨야 함.', 4: '대상 둘레에 있으면 대폭인이 늘어 전멸.' },
@@ -620,8 +626,8 @@
             ],
             seq: [
               { s: '전체', cast: '광염광배', by: FB, mv: SAR, face: 'T1', tint: FLASH, mk: [] },
-              { s: '교대', cast: '폭인각', by: FB, mv: { T1: P(300, 30), T2: P(0, 26) }, aggro: 'T2', face: 'T2', mk: ['T1'] },
-              { s: '네모', cast: '사천 소환', by: FB, mv: RH1, face: 'T2', tint: FIRE, mk: ['T1'] },
+              { s: '교대', cast: '폭인각', by: FB, mv: { T1: P(30, 34), T2: P(0, 30) }, aggro: 'T2', face: 'T2', mk: ['T1'] },
+              { s: '네모', cast: '사천 소환', by: FB, mv: RH1, face: 'T2', recolor: QF, mk: ['T1'] },
               { s: '직선', cast: '섬광', by: FB, face: 'T2', mk: ['T1'] },
               { s: '폭인', cast: '폭인', by: FB, face: 'T2', mk: ['T1'] }
             ],
@@ -630,10 +636,10 @@
             kp: ['가운데 틈 = 무리', '다른 기운 네모 바깥 = 폭인 탱커'] },
 
           { h: '타옥절기(불꽃 예시) = 사천 네모 · 넉백 → 소일 일격 둘 · 마난류(270°) → 반대쪽 틈으로', en: 'Sundered Sky · Ageless Serpent · Bright Pulse · Resounding Crack · Sinsmoke · Sinsight', cast: '마난류',
-            d: [...D0(), ...RH([0, 90], [180, 270], 1, 4), { b: GK, xy: C0, r: 9, c: GKC, sq: 2, look: 45 }, ZC(C0, 9, 2, 'bad', 7, { c: '#3f8f6a' }),
-              IMG(0, P(180, 96), '#f0c070', 3, 0, { look: 0 }), IMG(1, P(270, 96), '#f0c070', 3, 0, { look: 90 }),
-              TE(P(270, 96), [-18, 17], IM + '#2', 'H1', 3, 6), TE(P(180, 96), [-14, 89], IM, 'D3', 3, 7, WHT),
-              CQ(C0, 45, 270, 150, 5), ON('H1', [-18, 17], 30, 6, 'buf', 6, { c: ORA }), ON('D3', [-14, 89], 30, 7)],
+            d: [...D0(C0, { paint: QF[FB] }), ...RH([0, 90], [180, 270], 1, 4), { b: GK, xy: C0, r: 9, c: GKC, sq: 2, look: 45 }, ZC(C0, 9, 2, 'bad', 7, { c: '#3f8f6a' }),
+              IMG(0, P(180, 96), WHT, 3, 0, { look: 0 }), IMG(1, P(270, 96), RED, 3, 0, { look: 90, nl: 0 }),
+              TE(P(270, 96), [-17, 16], IM + '#2', 'H1', 3, 6), TE(P(180, 96), [-14, 89], IM, 'D3', 3, 7, WHT),
+              CQ(C0, 45, 270, 150, 5), ON('H1', [-17, 16], 30, 6, 'buf', 6, { c: ORA }), ON('D3', [-14, 89], 30, 7)],
             cap: '타옥절기 = 보스가 기운을 두르고 사라짐 · 사천 네모가 먼저 생기고 가운데 넉백 → 기운과 같은 네모 사이로 밀림 · 데미구쿠마츠가 내려앉아 웅덩이 · 한 사람 쪽을 보고 마난류(270°) 준비 → 안전 틈과 반대쪽을 보게 · 환영 둘이 불꽃 줄 · 빛 줄 → 모두 반대쪽 틈으로 달림(질주 추천) · 무리는 불꽃 대상과 가운데 틈 · 빛 대상은 다른 바깥 혼자 · 자리는 예시',
             start: RH1,
             steps: [
@@ -646,9 +652,9 @@
               '[죄의 빛] 환영이 D3에게 달려와 D3 둘레 원 → 대폭인: D3 혼자라 대폭인 하나 · 경감 · 광역 치유.'
             ],
             seq: [
-              { s: '사라짐', cast: '타옥절기', by: FB, hide: [FB], mv: SNE, tint: FIRE, mk: [] },
+              { s: '사라짐', cast: '타옥절기', by: FB, hide: [FB], mv: SNE, mk: [] },
               { s: '넉백', cast: '용두용미', by: GK, kb: { from: GK, d: 46, arrow: true }, mk: [] },
-              { s: '줄 둘', cast: '죄의 소일 일격', by: IM, mv: SUN, mk: ['H1', 'D3'] },
+              { s: '줄 둘', cast: '죄의 소일 일격', by: IM, mv: SUNW, form: INM(['빛 환영', '불꽃 환영']), mk: ['H1', 'D3'] },
               { s: '직선', cast: '섬광', by: GK, mk: ['H1', 'D3'] },
               { s: '270°', cast: '마난류', by: GK, mk: ['H1', 'D3'] },
               { s: '쉐어', cast: '죄의 화염', by: IM + '#2', bm: { [IM + '#2']: { to: [-46, 40] } }, mk: ['H1'], mkc: ORA },
@@ -659,7 +665,7 @@
             kp: ['넉백 = 같은 기운 네모 사이', '그 뒤 반대쪽 틈'] },
 
           { h: '환영 셋의 연소 공격 = 빛 → 번개 → 불꽃 (돌며 피하기)', en: "Fatebreaker's Image · Burnt Strike · Shining Blade · Burnout · Blastburn", cast: '연소 폭발',
-            d: [...DX(), IMG(0, P(315, 96), WHT, 1, 6, { look: 135 }), IMG(1, P(0, 96), BLU, 1, 6, { look: 180 }), IMG(2, P(135, 96), RED, 1, 6, { look: 315 }),
+            d: [...DX(), IMG(0, P(315, 96), WHT, 1, 6, { look: 135 }), IMG(1, P(0, 96), BLU, 1, 6, { look: 180, nl: 0 }), IMG(2, P(135, 96), RED, 1, 6, { look: 315, nl: 0 }),
               BQ(P(315, 96), P(135, 100), 50, 1), BQ(P(0, 96), P(180, 100), 50, 2), ...Object.values(NNE).map(p => ZC(p, 30, 2, 'warn', 2)), ...Object.values(NNE).map(p => ZC(p, 30, 3)),
               BQ(P(0, 96), P(180, 100), 100, 4), BQ(P(135, 96), P(315, 100), 50, 5)],
             cap: '환영 셋(빛 · 번개 · 불꽃)이 가장자리에 · 빛 → 번개 → 불꽃 차례 · 빛 환영과 불꽃 환영은 늘 정반대 · 빛 직선은 좁으니 가장자리 동서남북과 대각 사이에 모임 → 빛나는 칼날 원과 번개 직선을 함께 피해 한 방향으로 돎 → 마지막 불꽃은 가운데로 들어가 밀림 · 자리는 예시(빛 북서 · 번개 북 · 불꽃 남동)',
@@ -673,11 +679,11 @@
               '[연소 폭발] 직선이 사라진 뒤 15m 넉백: 직선 자리(가운데)로 들어가 북동으로 밀림.'
             ],
             seq: [
-              { s: '빛', cast: '연소 공격', by: IM, mv: NNE, tint: HOLY, mk: [] },
-              { s: '번개', cast: '연소 공격', by: IM + '#2', mv: ENE, tint: LEV, mk: [] },
+              { s: '빛', cast: '연소 공격', by: IM, mv: NNE, form: INM(['빛 환영', '번개 환영', '불꽃 환영']), mk: [] },
+              { s: '번개', cast: '연소 공격', by: IM + '#2', mv: ENE, mk: [] },
               { s: '원', cast: '빛나는 칼날', by: IM, mk: [] },
               { s: '두 배 폭', cast: '완전 연소', by: IM + '#2', mk: [] },
-              { s: '불꽃', cast: '연소 공격', by: IM + '#3', tint: FIRE, mk: [] },
+              { s: '불꽃', cast: '연소 공격', by: IM + '#3', mk: [] },
               { s: '넉백', cast: '연소 폭발', by: IM + '#3', mv: FK3, kb: { dir: 45, d: 72, arrow: true }, mk: [] }
             ],
             roles: RL(),
@@ -699,7 +705,7 @@
               '[죄의 화염] 딜러 넷에게 쉐어: 지원이 시계 방향 옆 딜러에게 붙음.'
             ],
             seq: [
-              { s: '빛무리', cast: '빛무리 소환', by: FB, mv: CL96, face: 'T1', tint: FIRE, mk: [] },
+              { s: '빛무리', cast: '빛무리 소환', by: FB, mv: CL96, face: 'T1', recolor: QF, mk: [] },
               { s: '광염', cast: '광염', by: HF, face: 'T1', mk: [] },
               { s: '부채꼴', cast: '원소 파괴', by: FB, face: 'T1', mk: [] },
               { s: '쉐어', cast: '죄의 화염', by: FB, mv: PAIR, face: 'T1', mk: ['D1', 'D2', 'D3', 'D4'], mkc: ORA }
@@ -722,11 +728,11 @@
             ],
             seq: [
               { s: '교대', cast: '폭인각', by: FB, mv: Object.assign({}, CF1, { T1: P(60, 30), T2: P(0, 26) }), aggro: 'T2', face: 'T2', mk: ['T1'] },
-              { s: '네모', cast: '사천 소환', by: FB, mv: RH3, face: 'T2', tint: LEV, mk: ['T1'] },
-              { s: '빛 줄', cast: '죄의 소일 일격', by: FB, face: 'T2', tint: HOLY, mk: ['D4'] },
+              { s: '네모', cast: '사천 소환', by: FB, mv: Object.assign({}, RH3, { D3: [[6, 34], [32, 10], RH3.D3] }), face: 'T2', recolor: QL, mk: ['T1'] },
+              { s: '빛 줄', cast: '죄의 소일 일격', by: FB, face: 'T2', recolor: QH, mk: ['D4'] },
               { s: '직선', cast: '섬광', by: FB, face: 'T2', mk: ['T1', 'D4'] },
               { s: '폭인', cast: '폭인', by: FB, face: 'T2', mk: ['T1'] },
-              { s: '대폭인', cast: '죄의 빛', by: FB, bm: { [FB]: { to: [14, -60] } }, face: 'D4', tint: FLASH, mk: ['D4'] }
+              { s: '대폭인', cast: '죄의 빛', by: FB, bm: { [FB]: { to: [[-4, -34], [14, -60]] } }, face: 'D4', tint: FLASH, mk: ['D4'] }
             ],
             roles: [['폭인 → 동쪽 바깥', ''], ['도발', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['빛 줄(예시) → 북쪽 바깥', '']],
             sw: { 2: '불꽃 줄이면 D4도 가운데 틈에서 무리와 쉐어.' },
@@ -744,7 +750,7 @@
               '[발파 지대] 칼 든 셋이 넓은 직선: 서 · 동이라 무사.'
             ],
             seq: [
-              { s: '안개', cast: '분광 은신', by: FB, hide: [FB], mv: PDS, tint: { c: '#c8c8d8', a: 0.22 }, mk: [] },
+              { s: '안개', cast: '분광 은신', by: FB, hide: [FB], mv: PDS, tint: { c: '#f2f2fa', a: 0.22 }, mk: [] },
               { s: '가운데', mv: PDS3, mk: [] },
               { s: '나뉨', mv: PDS4, hide: [IM, IM + '#2', IM + '#3', IM + '#4', IM + '#5', IM + '#6', IM + '#7', IM + '#8'], mk: [] },
               { s: '직선', cast: '발파 지대', by: IM, mk: [] }
@@ -768,7 +774,7 @@
             ],
             seq: [
               { s: '전체', cast: '광염광배', by: FB, mv: CF1, face: 'T1', tint: FLASH, mk: [] },
-              { s: '표식', cast: '마장 연속검', by: FB, face: 'T1', tint: FIRE, mk: ['H2'] },
+              { s: '표식', cast: '마장 연속검', by: FB, face: 'T1', recolor: QF, mk: ['H2'] },
               { s: '부채꼴', cast: '원소 파괴', by: FB, face: 'T1', mk: [] },
               { s: '쉐어 넷', cast: '죄의 화염', by: FB, mv: PAIR, face: 'T1', mk: ['D1', 'D2', 'D3', 'D4'], mkc: ORA },
               { s: '직선', cast: '연소 공격', by: FB, mv: { T1: [-34, -14], D1: [-36, -36], H1: [-58, -4], D3: [-40, 26], T2: [34, -14], D2: [36, -36], H2: [58, -4], D4: [40, 26] }, face: 0, mk: [] },
@@ -801,6 +807,6 @@
     audit: '재생편 영웅 3층 새로 씀(칠흑 레이드). 이름은 한섭 게임 데이터 번호로 맞춤: 콘텐츠 752 희망의 낙원 에덴: 재생편(영웅) 3 · 페이트브레이커(BNpcName 9707) · 페이트브레이커의 환영(9708) · 데미구쿠마츠(9709) · 화염 빛무리(9710) · 번개 빛무리(9711) · 원소 파괴(5663 · 5664 부채꼴 · 5666 · 5668) · 죄의 화염(5665 · 565A · 5681 원 6m) · 죄의 번개(5667 원 6m · 565D · 5684) · 죄의 빛(5669 부채꼴 · 5661 · 5BC7 원 6m) · 연소 공격(5652 · 5654 · 5656 · 5679 · 567B · 567D) · 연소 폭발(5653 · 567A) · 완전 연소(5655 · 567C) · 빛나는 칼날(5657 · 567E 원 6m) · 죄의 소일 일격(5658 · 565B · 565F) · 돌진격(5659 · 565C · 5660) · 원형충격파(565E · 5685 부채꼴) · 대폭인(5662 · 5BC8) · 광염광배(56A4 · 격노 5529) · 폭인각(56A2) · 폭인(56A3 원 10m) · 빛무리 소환(566A · 566B) · 광염(566C 5m · 566D 10m) · 사천 소환(566E · 566F) · 섬광(5670 직선 10m · 5671 직선 22m) · 분광 은신(5672) · 발파 지대(5673 · 5674 직선 16m) · 지천절기(5675 · 5676) · 타옥절기(5677 · 5678) · 용두용미(5687) · 마난류(5688 부채꼴) · 마선풍(5689 도넛 30m) · 마장 연속검(568A · 5692 · 569A) · 부유 구속(58F4). 디버프: 폭인(Status 2451) · 대폭인(2487 · 번호는 같은 이름 중 이 시기 것으로 짐작) · 부유 구속(2304) · 고통 · 감전 · 받는 물리 피해량 증가.'
       + ' 자료: 영문 위키(기술표 · 페이즈별 대처 · 순서 · 발판 크기) · 공개 타임라인(cactbot e11s). 영상은 자막을 못 봐서(봇 확인) 영상 내용은 안 씀. 한섭 글 공략은 찾지 못함.'
       + ' 확인 못 함: 죄의 화염 · 죄의 번개 크기(게임 데이터 6m · 위키 8m · 5m · 그림 6m) · 죄의 빛 부채꼴 쉐어 폭(그림 40°) · 빛무리 자리(1 · 3페이즈 바닥 원 자리 예시 · 지천절기는 위키 설명대로 가운데 원 안이 안전하게 보이도록 가장자리에 그림) · 데미구쿠마츠 웅덩이 크기(그림 3m · 2m) · 용두용미 넉백 거리 · 사천 소환 네모 자리(반지름 12m 예시)와 직선 방향 · 원형충격파 시작점(그림은 돌진한 보스 · 환영) · 분광 은신 칼 든 환영 자리(예시) · 3페이즈 가장자리 틈이 아주 좁아 그림의 사람이 가장자리에 걸쳐 보임 · 마장 연속검 기운 순서(무작위) · 줄 대상과 징 자리는 예시.'
-      + ' 엔진 바람: 보스가 두른 기운 색을 몸에 보이기 · 분광 은신 안개와 가까이 가야 보이는 환영 · 칼을 든 모습 · 원 장판도 가장자리에서 자르기(clip) · 사천 소환 네모를 바닥 타일로 그리기.'
+      + ' 엔진 바람: 분광 은신 안개와 가까이 가야 보이는 환영 · 칼을 든 모습 · 사천 소환 네모를 바닥 타일로 그리기.'
   });
 })();

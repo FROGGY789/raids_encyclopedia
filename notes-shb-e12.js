@@ -23,7 +23,7 @@
   const BQ = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const CQ = (xy, dir, w, len, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
   const DN = (xy, r1, r2, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1, r2, k, clip: 1 }, sq ? { sq, gq: gq || sq } : {}, o);
-  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq: gq || sq, fall: 0 }, o);
+  const ON = (r, xy, rad, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq: gq || sq, fall: 0, clip: 1 }, o);
   const TGT = r => Object.fromEntries(R8.map(x => [x, r]));
   const rad = a => a * Math.PI / 180;
   const r1 = v => +v.toFixed(1);
@@ -37,12 +37,16 @@
   const CUT = (PH) => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [];
     d.forEach((o, i) => { if (!o || o.z !== 'c' || o.on || o.k === 'shade' || o.k === 'safe' || !o.xy) return;
       if (Math.hypot(o.xy[0], o.xy[1]) + o.r - 100 <= 3) return;
-      const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1 }); delete n.r; d[i] = n; }); })); return PH; };
+      d[i] = Object.assign({}, o, { clip: 1 }); }); })); return PH; };
   const ROUND = (c, rr, roles, off = 0) => Object.fromEntries(roles.map((r, i) => [r, P(off + i * 360 / roles.length, rr, c)]));
   const CLK = d => ({ T1: P(0, d), D2: P(45, d), H2: P(90, d), D4: P(135, d), T2: P(180, d), D3: P(225, d), H1: P(270, d), D1: P(315, d) });
   const FLOOR = [DN(C0, 24.4, 25.6, 0, 'shade'), DN(C0, 49.4, 50.6, 0, 'shade'), DN(C0, 69.4, 70.6, 0, 'shade')];
   const MARKS = [{ m: 'A', xy: P(0, 80) }, { m: 'B', xy: P(90, 80) }, { m: 'C', xy: P(180, 80) }, { m: 'D', xy: P(270, 80) }, { m: '1', xy: P(315, 40) }, { m: '2', xy: P(45, 40) }, { m: '3', xy: P(135, 40) }, { m: '4', xy: P(225, 40) }];
   const BOSS = (xy = C0, o = {}) => Object.assign({ b: EP, xy, r: 8, c: EPC }, o);
+  // 끌어온 기억 · 접속 = 보스 몸 색(그 장면부터 다음에 바꿀 때까지) · 두 기억을 함께 쓸 때 = 보스 양옆 작은 원 둘(왼쪽 · 오른쪽) 두 색
+  const ICEC = '#8fd0ff', EARC = '#c08a30';
+  const QC = (c, t) => ({ [EP]: Object.assign({ c, k: 0.65 }, t != null ? { t } : {}) });
+  const MEM2 = (xy, a, b, sq, gq) => [[-14, a], [14, b]].map(([x, c]) => ZC([xy[0] + x, xy[1]], 10, sq, 'shade', gq, { c }));
   const D0 = (xy = C0, o) => [...FLOOR, BOSS(xy, o), ...MARKS];
   // 발현 기억(보스 자리 · 보스가 보는 방향 f 기준): 리바이어선 = 좌우 띠(가운데 10m 남김) · 이프리트 = 앞뒤 150° · 가루다 = 동서남북 45° · 라무 = 발판 가운데 10m 원
   const LEV = (b, f, sq, gq) => [-1, 1].map(s => { const c = P(f + 90 * s, 112.5, b); return BQ(P(f, 220, c), P(f + 180, 220, c), 175, sq, 'bad', gq, { c: LEVC }); });
@@ -67,17 +71,17 @@
   const GEP = [0, 118];
   const ESK = { H1: [0, 34], T1: [-12, 26], T2: [12, 26], D3: [-12, 42], D4: [12, 42], H2: [0, 50], D1: P(270, 84), D2: P(90, 84) };
   const ESK2 = { H1: [0, 34], T1: [-12, 26], T2: [12, 26], D3: [-12, 42], D4: [12, 42], H2: [0, 50], D1: [-12, 58], D2: [12, 58] };
-  const ST1 = Object.assign({ H1: [-34, 30] }, ROUND([-34, 30], 16, ['T1', 'D1', 'D3'], 0)), ST2 = Object.assign({ H2: [34, 30] }, ROUND([34, 30], 16, ['T2', 'D2', 'D4'], 0));
+  const ST1 = Object.assign({ H1: [-34, 30] }, ROUND([-34, 30], 16, ['T1', 'D1', 'D3'], 60)), ST2 = Object.assign({ H2: [34, 30] }, ROUND([34, 30], 16, ['T2', 'D2', 'D4'], 60));
   const STK2 = Object.assign({}, ST1, ST2);
-  const PALMW = { T1: [-84, -26], D1: [-88, -12], H1: [-74, -6], D3: [-88, 4], T2: [-74, 10], D2: [-88, 20], H2: [-74, 26], D4: [-80, 36] };
+  const PALMW = { T1: [-78, -39], D1: [-86, -28], H1: [-76, -17], D3: [-90, -15], D4: [-90, 15], T2: [-76, 17], D2: [-86, 28], H2: [-78, 39] };
   const PALMK = Object.fromEntries(Object.entries(PALMW).map(([r, p]) => [r, [r1(p[0] + 140), p[1]]]));
   const LEYE = ROUND(C0, 18, ['T1', 'D2', 'H2', 'D4', 'T2', 'D3', 'H1', 'D1'], 22.5);
   const LEYEK = ROUND(C0, 82, ['T1', 'D2', 'H2', 'D4', 'T2', 'D3', 'H1', 'D1'], 22.5);
   // 3단계
   const IN_IC = { T1: [10, -14], D2: [18, -26], H2: [12, 14], D4: [20, 26], T2: [-10, 14], D3: [-18, 26], H1: [-12, -14], D1: [-20, -26] };
   const SPR60 = CLK(60);
-  const STKH1 = Object.assign({ H1: P(270, 50) }, ROUND(P(270, 50), 22, ['T1', 'T2', 'H2', 'D1', 'D2', 'D3', 'D4'], 0));
-  const WSPR = { T1: P(300, 30), D1: P(240, 34), H1: P(270, 86), D3: P(232, 86), T2: P(308, 86), D2: P(205, 62), H2: P(335, 62), D4: P(260, 62) };
+  const STKH1 = Object.assign({ H1: P(270, 50) }, ROUND(P(270, 50), 22, ['T1', 'D1', 'T2', 'H2', 'D3', 'D4', 'D2'], 0));
+  const WSPR = { T1: P(337, 45), D1: P(270, 45), D2: P(203, 45), T2: P(335, 90), H2: P(302.5, 90), H1: P(270, 90), D4: P(237.5, 90), D3: P(205, 90) };
   const OUTIC = { T1: P(45, 62), D2: P(45, 86), H2: P(135, 62), D4: P(135, 86), T2: P(225, 62), D3: P(225, 86), H1: P(315, 62), D1: P(315, 86) };
   // 대지의 분노(일반): 거대 바위폭탄 서쪽 둘 · 바위폭탄 셋 · 동쪽 가장자리
   const TBP = [P(250, 60), P(290, 60)], BBP = [P(20, 60), P(160, 60), P(90, 30)];
@@ -112,9 +116,9 @@
             seq: [
               { s: '징', mv: HOME, tg: TGT(EP), face: 'T1' },
               { s: '전체', cast: '마녀의 사술', by: EP, tint: FLASH, face: 'T1', mk: [] },
-              { s: '라무', cast: '발현', by: EP, mv: OUT10, tint: { c: RAMC, a: 0.14 }, face: 'T1', mk: [] },
+              { s: '라무', cast: '발현', by: EP, mv: OUT10, recolor: QC(RAMC), face: 'T1', mk: [] },
               { s: '10m 원', cast: '심판의 계뢰', by: EP, face: 'T1', mk: [] },
-              { s: '리바이어선', cast: '발현', by: EP, mv: MIDCOL, tint: { c: LEVC, a: 0.14 }, face: 'T1', mk: [] },
+              { s: '리바이어선', cast: '발현', by: EP, mv: MIDCOL, recolor: QC(LEVC), face: 'T1', mk: [] },
               { s: '좌우 띠', cast: '순간 해류', by: EP, face: 'T1', mk: [] }
             ],
             roles: [['', ''], ['', ''], ['광역 치유', ''], ['광역 치유', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -135,9 +139,9 @@
             ],
             seq: [
               { s: '탱버', cast: '천벌 파동', by: EP, mv: HOME, face: 'T1', mk: ['T1', 'T2'] },
-              { s: '이프리트', cast: '발현', by: EP, mv: EWN, tint: { c: IFRC, a: 0.13 }, face: 'T1', mk: [] },
+              { s: '이프리트', cast: '발현', by: EP, mv: EWN, recolor: QC(IFRC), face: 'T1', mk: [] },
               { s: '150°', cast: '대화재', by: EP, face: 0, mk: [] },
-              { s: '가루다', cast: '발현', by: EP, mv: ICN, tint: { c: GARC, a: 0.13 }, face: 0, mk: [] },
+              { s: '가루다', cast: '발현', by: EP, mv: ICN, recolor: QC(GARC), face: 0, mk: [] },
               { s: '45°', cast: '사나운 폭풍', by: EP, face: 0, mk: [] },
               { s: '전체', cast: '마녀의 사술', by: EP, mv: HOME, hide: [EP], tint: FLASH, mk: [] }
             ],
@@ -162,7 +166,7 @@
               '[말소] 에덴의 수호자의 직선 쉐어: 모두 일렬로 함께 맞음.'
             ],
             seq: [
-              { s: '이동', cast: '영원한 망각', by: EP, hide: [EP], mv: ROUND(P(180, 64), 18, R8, 22.5), tint: { c: '#ffe9a0', a: 0.16 }, mk: [] },
+              { s: '이동', cast: '영원한 망각', by: EP, hide: [EP], mv: ROUND(P(180, 64), 18, R8, 22.5), tint: { c: '#fffbee', a: 0.3 }, mk: [] },
               { s: '표식', mv: ESK, mk: ['H1', 'D1', 'D2'], mkc: { H1: ORA, D1: '#e0503a', D2: '#e0503a' } },
               { s: '대상 둘', cast: '요동치는 대지', by: EP, show: [EP], face: 'D1', mk: ['H1', 'D1', 'D2'], mkc: { H1: ORA, D1: '#e0503a', D2: '#e0503a' } },
               { s: '돌아옴', cast: '요동치는 대지', by: EP, mv: ESK2, mk: ['H1'], mkc: ORA },
@@ -174,9 +178,9 @@
 
           { h: '영원한 망각 → 거병 창조(힐러 쉐어 둘 → 창조된 남자) → 거절의 손(한쪽에서 넉백)', en: 'Eternal Oblivion · Classical Sculpture · Palm of Temperance', cast: '거절의 손',
             d: [...FLOOR, BOSS(C0, { sq: 0 }), ...MARKS, { b: GE, xy: GEP, r: 14, c: GEC, look: 0 }, ZC(P(270, 64), 24, 1, 'safe', 1, { c: '#ffe9a0' }),
-              ON('H1', ST1.H1, 30, 3, 'buf', 3, { c: ORA }), ON('H2', ST2.H2, 30, 3, 'buf', 3, { c: ORA }),
-              { b: CS, xy: ST1.H1, r: 6, c: '#c8b890', sq: 3, gq: 4, out: 'fade' }, { b: CS + '#2', xy: ST2.H2, r: 6, c: '#c8b890', sq: 3, gq: 4, out: 'fade', nl: 1 },
-              BQ([-130, 0], [70, 0], 150, 5, 'warn', 6, { c: '#b070e0' })],
+              ZC(ST1.H1, 30, 3, 'buf', 3, { c: ORA }), ZC(ST2.H2, 30, 3, 'buf', 3, { c: ORA }),
+              { b: CS, xy: ST1.H1, r: 6, c: '#c8b890', sq: 3, gq: 3 }, { b: CS + '#2', xy: ST2.H2, r: 6, c: '#c8b890', sq: 3, gq: 3, nl: 1 },
+              BQ([-130, 0], [70, 0], 150, 4, 'warn', 5, { c: '#b070e0' })],
             cap: '다시 영원한 망각으로 다음 발판 · 거병 창조 = 힐러 둘에게 쉐어 표식 → 그 자리에 창조된 남자가 내려앉으며 가벼운 피해(약해지는 디버프 없음 → 둘을 겹쳐도 됨) · 창조된 남자를 잡음 · 거절의 손 = 한쪽(예시 서쪽)에서 발판을 넘는 넓은 넉백 → 그쪽 가장자리 가운데에 붙어 서면 밀려도 발판 안(넉백 방지 기술도 됨)',
             start: ESK2,
             steps: [
@@ -187,9 +191,9 @@
               '[거절의 손] 동쪽으로 크게 밀어냄: 서쪽 끝에서 밀려 발판 안에 남음.'
             ],
             seq: [
-              { s: '이동', cast: '영원한 망각', by: EP, mv: ROUND(P(270, 64), 18, R8, 22.5), tint: { c: '#ffe9a0', a: 0.16 }, mk: [] },
-              { s: '쉐어 표식', cast: '거병 창조', by: EP, mv: STK2, mk: ['H1', 'H2'], mkc: ORA },
-              { s: '내려앉음', cast: '거병 창조', by: CS, tg: TGT(CS), mk: ['H1', 'H2'], mkc: ORA },
+              { s: '이동', cast: '영원한 망각', by: EP, mv: ROUND(P(270, 64), 18, R8, 22.5), tint: { c: '#fffbee', a: 0.3 }, mk: [] },
+              { s: '쉐어 표식', cast: '거병 창조', by: EP, mv: Object.assign({}, STK2, { T2: [[-24, 36], [4, 44], STK2.T2] }), mk: ['H1', 'H2'], mkc: ORA },
+              { s: '내려앉음', cast: '거병 창조', by: CS, mv: { H1: [-22, 14], H2: [22, 14] }, dur: 2.6, tg: TGT(CS), mk: ['H1', 'H2'], mkc: ORA },
               { s: '예고', cast: '거절의 손', by: EP, mv: PALMW, mk: [] },
               { s: '넉백', cast: '거절의 손', by: EP, kb: { dir: 90, d: 140, arrow: true }, mk: [] }
             ],
@@ -198,7 +202,7 @@
             kp: ['거병 창조 = 쉐어 둘', '거절의 손 = 오는 쪽 가장자리'] },
 
           { h: '영원한 망각 → 광선안(가운데에서 넉백) → 실낙원(2단계 끝)', en: 'Eternal Oblivion · Laser Eye · Paradise Lost', cast: '실낙원',
-            d: [...FLOOR, BOSS(C0, { sq: 0 }), ...MARKS, { b: GE, xy: GEP, r: 14, c: GEC, gq: 3, out: 'fade', look: 0 }, ZC(P(90, 64), 24, 1, 'safe', 1, { c: '#ffe9a0' })],
+            d: [...FLOOR, BOSS(C0, { sq: 0 }), ...MARKS, { b: GE, xy: GEP, r: 14, c: GEC, gq: 3, out: 'fade', look: 0 }, ZC(C0, 100, 2, 'warn', 2, { c: '#c8a0e8' }), ZC(P(90, 64), 24, 1, 'safe', 1, { c: '#ffe9a0' })],
             cap: '다음 발판 · 광선안 = 발판 가운데에서 넉백 예고 → 가운데 가까이 모이면 밀려도 발판 안(넉백 방지 기술도 됨) · 마지막 영원한 망각 뒤 실낙원 → 보스가 원래 발판으로 돌아와 3단계',
             start: PALMK,
             steps: [
@@ -208,10 +212,10 @@
               '[실낙원] 보스가 돌아와 피할 수 없는 전체 피해: 광역 치유 · 3단계로.'
             ],
             seq: [
-              { s: '이동', cast: '영원한 망각', by: EP, mv: ROUND(P(90, 64), 18, R8, 22.5), tint: { c: '#ffe9a0', a: 0.16 }, mk: [] },
-              { s: '예고', cast: '광선안', by: EP, mv: LEYE, mk: [] },
+              { s: '이동', cast: '영원한 망각', by: EP, mv: ROUND(P(90, 64), 18, R8, 22.5), tint: { c: '#fffbee', a: 0.3 }, mk: [] },
+              { s: '예고', cast: '광선안', by: EP, mv: Object.assign({}, LEYE, { D3: [[20, 26], [-2, 26], LEYE.D3], H1: [[20, -26], [-2, -26], LEYE.H1] }), mk: [] },
               { s: '넉백', cast: '광선안', by: EP, kb: { from: C0, d: 64, arrow: true }, mk: [] },
-              { s: '전체', cast: '실낙원', by: EP, show: [EP], mv: HOME, tint: FLASH, face: 'T1', mk: [] }
+              { s: '전체', cast: '실낙원', by: EP, show: [EP], mv: Object.assign({}, HOME, { T2: [[26, 24], HOME.T2] }), tint: FLASH, face: 'T1', mk: [] }
             ],
             roles: [['', ''], ['', ''], ['', '광역 치유'], ['', '광역 치유'], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 2: '가장자리에 있다가 밀리면 떨어짐.' },
@@ -222,7 +226,7 @@
         wake: '기억 보존 = 기억 두 개를 저장(색 두 개를 기억) → 기억 방출 때 두 공격이 한꺼번에. 접속: 시바 / 타이탄 = 다음 큰 기술의 예고.',
         cards: [
           { h: '기억 보존(리바이어선 + 가루다 예시) · 천벌 파동 → 기억 방출 = 순간 해류 + 사나운 폭풍 → 가운데 대각', en: 'Initialize Recall · Stock · Formless Judgment · Release · Temporary Current · Ferostorm', cast: '순간 해류',
-            d: [...D0(), ...LEV(C0, 0, 4, 4), ...GAR(C0, 0, 4, 4)],
+            d: [...D0(), ...LEV(C0, 0, 4, 4), ...GAR(C0, 0, 4, 4), ...MEM2(C0, LEVC, GARC, 1), ...MEM2(C0, LEVC, GARC, 3)],
             cap: '기억 보존 = 보스가 환상 두 개의 기억을 끌어와 저장만 함(색 두 개를 기억) → 그 사이 천벌 파동 · 기억 방출 = 저장한 두 공격이 한꺼번에 → 두 안전 자리가 겹치는 곳 · 리바이어선 + 가루다 = 가운데 폭 10m 안의 대각(보스 가까이) · 리바이어선 + 라무 = 남북 가장자리 · 리바이어선 + 이프리트 = 보스 바로 옆 아주 좁은 곳 · 가루다 + 라무 = 바깥 대각 · 이프리트 + 라무 = 바깥 동서 · 그림은 리바이어선 + 가루다',
             start: HOME,
             steps: [
@@ -232,9 +236,9 @@
               '[순간 해류] 좌우 띠 + 동서남북 45° 부채꼴(사나운 폭풍): 가운데 대각이라 무사.'
             ],
             seq: [
-              { s: '저장', cast: '기억 보존', by: EP, tint: { c: '#9fd0c0', a: 0.14 }, face: 'T1', mk: [] },
+              { s: '저장', cast: '기억 보존', by: EP, face: 'T1', mk: [] },
               { s: '탱버', cast: '천벌 파동', by: EP, face: 'T1', mk: ['T1', 'T2'] },
-              { s: '방출', cast: '기억 방출', by: EP, mv: IN_IC, face: 0, mk: [] },
+              { s: '방출', cast: '기억 방출', by: EP, mv: Object.assign({}, IN_IC, { T2: [[24, 6], [4, 22], IN_IC.T2] }), face: 0, mk: [] },
               { s: '두 공격', cast: '순간 해류', by: EP, face: 0, mk: [] }
             ],
             roles: [['경감', ''], ['경감', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -252,7 +256,7 @@
               '[유빙] H1에게 쉐어(반지름 6m, 예시): 모두 서쪽 H1에게 미끄러져 모여 함께 맞음.'
             ],
             seq: [
-              { s: '접속', cast: '접속: 시바', by: EP, mv: SPR60, tint: ICE, face: 'T1', mk: [] },
+              { s: '접속', cast: '접속: 시바', by: EP, mv: SPR60, recolor: QC(ICEC), face: 'T1', mk: [] },
               { s: '얼음 바닥', cast: '다이아몬드 더스트', by: EP, tint: ICE, face: 'T1', mk: [] },
               { s: '산개 넷', cast: '얼음돌', by: EP, face: 'T1', mk: ['D1', 'D2', 'D3', 'D4'], mkc: '#9fd0ff' },
               { s: '쉐어', cast: '유빙', by: EP, mv: STKH1, slide: 1, face: 'H1', mk: ['H1'], mkc: ORA }
@@ -262,7 +266,7 @@
             kp: ['더스트 전에 흩어짐', '쉐어는 미끄러져 모임'] },
 
           { h: '열락의 손(210°) + 얼음돌(모두 산개) → 기억 방출 = 심판의 계뢰 + 순간 해류', en: 'Rapturous Reach · Frigid Stone · Release · Judgment Jolt · Temporary Current', cast: '열락의 손',
-            d: [...D0(), ZC(C0, 100, 0, 'shade', 3, { c: '#bfe6ff' }), CQ(C0, 90, 210, 220, 1, 'warn', 1), CQ(C0, 90, 210, 220, 2), ...R8.map(r => ON(r, WSPR[r], 25, 3, 'buf', 3, { c: '#9fd0ff' })), ...RAM(5, 5), ...LEV(C0, 0, 5, 5)],
+            d: [...D0(), ZC(C0, 100, 1, 'shade', 3, { c: '#bfe6ff' }), CQ(C0, 90, 210, 220, 1, 'warn', 1), CQ(C0, 90, 210, 220, 2), ...R8.map(r => ON(r, WSPR[r], 25, 3, 'buf', 3, { c: '#9fd0ff' })), ...RAM(5, 5), ...LEV(C0, 0, 5, 5), ...MEM2(C0, RAMC, LEVC, 4)],
             cap: '열락의 손 = 보스의 한쪽 팔(예시 동쪽)이 빛남 → 그쪽으로 발판 반을 넘는 210° 부채꼴 → 반대쪽(서쪽)으로 · 얼음돌 = 이번에는 모두에게 산개 원(5m) → 서쪽에서 서로 떨어짐 · 그 뒤 얼음이 녹고 기억 방출(저장한 두 기억 · 예시 라무 + 리바이어선) → 남북 가장자리',
             start: STKH1,
             steps: [
@@ -273,10 +277,10 @@
               '[심판의 계뢰] 가운데 10m 원 + 좌우 띠(순간 해류): 남북 가장자리라 무사.'
             ],
             seq: [
-              { s: '팔', cast: '열락의 손', by: EP, mv: WSPR, slide: 1, face: 'T1', mk: [] },
+              { s: '팔', cast: '열락의 손', by: EP, mv: WSPR, slide: 1, recolor: QC(ICEC, 0), face: 'T1', mk: [] },
               { s: '210°', cast: '열락의 손', by: EP, face: 'T1', mk: [] },
               { s: '산개', cast: '얼음돌', by: EP, face: 'T1', mk: R8, mkc: '#9fd0ff' },
-              { s: '방출', cast: '기억 방출', by: EP, mv: NSOUT, face: 'T1', mk: [] },
+              { s: '방출', cast: '기억 방출', by: EP, recolor: QC(''), mv: NSOUT, face: 'T1', mk: [] },
               { s: '두 공격', cast: '심판의 계뢰', by: EP, face: 0, mk: [] }
             ],
             roles: RL(),
@@ -300,7 +304,7 @@
               '[대지의 중압] 북쪽 210° 부채꼴과 함께 D2 쉐어(반지름 6m): 남쪽에 모여 함께 맞음.'
             ],
             seq: [
-              { s: '접속', cast: '접속: 타이탄', by: EP, mv: HOME, tint: EARTH, face: 'T1', mk: [] },
+              { s: '접속', cast: '접속: 타이탄', by: EP, mv: HOME, recolor: QC(EARC), face: 'T1', mk: [] },
               { s: '전체', cast: '대지의 분노', by: EP, tint: EARTH, face: 'T1', mk: [] },
               { s: '떨어짐', cast: '충격', by: TB, mv: EED, face: 'T1', mk: [] },
               { s: '거대', cast: '폭산', by: TB, face: 'T1', mk: [] },
@@ -313,7 +317,7 @@
             kp: ['거대 바위폭탄 반대쪽', '그 뒤 쉐어'] },
 
           { h: '반복 · 기억 방출 · 발현 둘 · 마녀의 사술 → 기억 보존 · 접속(다른 쪽) · 천벌 파동', en: 'Release · Cast · Maleficium · Stock · Junction · Formless Judgment', cast: '사나운 폭풍',
-            d: [...D0(), ...RAM(2, 2), ...GAR(C0, 0, 2, 2), ...IFR(C0, 0, 4, 4)],
+            d: [...D0(), ...RAM(2, 2), ...GAR(C0, 0, 2, 2), ...IFR(C0, 0, 4, 4), ...MEM2(C0, GARC, RAMC, 1)],
             cap: '기억 방출(저장한 기억 · 예시 가루다 + 라무 → 바깥 대각) · 발현 하나씩 두 번 · 마녀의 사술 · 다시 기억 보존과 접속(앞에서 안 나온 쪽 · 시바면 다이아몬드 더스트 · 타이탄이면 대지의 분노) · 천벌 파동 · 기억 방출을 되풀이 · 처치할 때까지 계속',
             start: STKD2,
             steps: [
@@ -326,9 +330,9 @@
             seq: [
               { s: '방출', cast: '기억 방출', by: EP, mv: OUTIC, face: 'T1', mk: [] },
               { s: '두 공격', cast: '사나운 폭풍', by: EP, face: 0, mk: [] },
-              { s: '이프리트', cast: '발현', by: EP, mv: EWN, tint: { c: IFRC, a: 0.13 }, face: 0, mk: [] },
+              { s: '이프리트', cast: '발현', by: EP, mv: EWN, recolor: QC(IFRC), face: 0, mk: [] },
               { s: '150°', cast: '대화재', by: EP, face: 0, mk: [] },
-              { s: '전체', cast: '마녀의 사술', by: EP, mv: HOME, tint: FLASH, face: 'T1', mk: [] }
+              { s: '전체', cast: '마녀의 사술', by: EP, mv: HOME, recolor: QC(''), tint: FLASH, face: 'T1', mk: [] }
             ],
             roles: [['', ''], ['', ''], ['', '광역 치유'], ['', '광역 치유'], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 0: '저장한 색을 잊으면 안전 자리를 못 찾음.' },
@@ -355,13 +359,13 @@
     audit: '재생편 4층 새로 씀(칠흑 레이드). 이름은 한섭 게임 데이터 번호로 맞춤: 콘텐츠 758 희망의 낙원 에덴: 재생편 4 · 에덴의 약속(BNpcName 9813) · 에덴의 수호자(9814) · 바위폭탄(9815) · 거대 바위폭탄(9816) · 창조된 남자(9818) · 마녀의 사술(5872) · 기억 상기(5859) · 발현(585B · 4E2C) · 순간 해류(585C 직선 폭 80) · 대화재(585D 부채꼴 150°) · 사나운 폭풍(585E 부채꼴 45°) · 심판의 계뢰(585F 원 10m) · 천벌 파동(5873) · 영원한 망각(587A~587D) · 말소(4B43 · 5884 직선 폭 6m) · 요동치는 대지(5885 부채꼴 30°) · 거병 창조(5886 원 6m) · 거절의 손(4B44 · 5889 직선 30m × 30m) · 광선안(4B47) · 실낙원(4B48 · 587E · 587F) · 기억 보존(5860) · 기억 방출(5861) · 접속: 시바(5862) · 접속: 타이탄(5863) · 다이아몬드 더스트(5864 · 5865) · 얼음돌(5867 · 5869 원 5m) · 유빙(5868 원 6m) · 대지의 분노(586A · 586B) · 충격(586C · 586E 원 4m) · 폭산(586D 10m · 586F 22m) · 대지의 중압(5870 원 6m) · 열락의 손(5877 · 5878 부채꼴 210°).'
       + ' 자료: 영문 위키(단계별 대처 · 발현 안전 자리 · 기억 방출 조합) · 공개 타임라인(cactbot e12n). 발판 크기는 영웅 페이지(반지름 20m · 고리 5 · 10 · 14m)를 따름. 영상은 자막을 못 봐서(봇 확인) 영상 내용은 안 씀. 한섭 글 공략은 찾지 못함.'
       + ' 확인 못 함: 2단계 발판마다 나타나는 적 · 가운데 기억 결정의 한섭 이름(게임 데이터에서 번호를 하나로 못 맞춤 → 글과 그림에 안 넣음) · 2단계 새 발판의 크기와 모양(그림은 같은 둥근 발판) · 빛나는 원 자리(예시) · 요동치는 대지 부채꼴이 나오는 곳(그림은 보스) · 거절의 손 방향과 미는 거리(예시 서쪽 · 그림 약 28m) · 광선안 미는 거리(그림 약 13m) · 바위폭탄 자리와 수(그림은 거대 둘 · 작은 것 셋 예시) · 얼음돌 대상(예시 딜러) · 쉐어 대상 · 기억 조합은 예시 · 일반 격노 여부.'
-      + ' 엔진 바람: 발판을 옮겨 가는 장면(옛 발판이 무너지고 새 발판이 나타남) · 남쪽 거대 수호자 모습 · 보스가 끌어오는 환상 수정 색을 몸에 보이기 · 얼음 바닥에서 미끄러지는 움직임.'
+      + ' 엔진 바람: 발판을 옮겨 가는 장면(옛 발판이 무너지고 새 발판이 나타남) · 남쪽 거대 수호자 모습 · 얼음 바닥에서 미끄러지는 움직임.'
   });
 
   /* ============================== 영웅 ============================== */
   // --- 1페이즈 자리 ---
   const SH0 = { T1: [0, -24], T2: [20, -26], D1: [-24, 16], D2: [24, 16], H1: [-40, 40], H2: [40, 40], D3: [-56, 14], D4: [56, 14] };
-  const WARC = Object.fromEntries(['T1', 'D1', 'H1', 'D3', 'T2', 'D2', 'H2', 'D4'].map((r, i) => [r, P(210 + i * 17, i % 2 ? 84 : 58)]));
+  const WARC = { T1: P(337, 45), D1: P(270, 45), D2: P(203, 45), T2: P(335, 90), D4: P(302.5, 90), D3: P(270, 90), H1: P(237.5, 90), H2: P(205, 90) };
   const PAIRIC = { T1: P(45, 56), D2: P(45, 86), H2: P(135, 56), D4: P(135, 86), T2: P(225, 56), D3: P(225, 86), H1: P(315, 56), D1: P(315, 86) };
   // 다이아몬드 더스트(영웅): 가장자리 여덟 자리(반지름 14m) 중 둘만 비는 원
   const DDA = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -375,7 +379,7 @@
   const PIL = { H1: DDS2.H1, D3: DDS2.D3, T1: DDS2.T1, D1: DDS2.D1, H2: DDS2.H2, D4: DDS2.D4, T2: DDS2.T2, D2: DDS2.D2 };
   const FIN = { T1: 22.5, D1: 67.5, H2: 112.5, D3: 157.5, T2: 202.5, D2: 247.5, H1: 292.5, D4: 337.5 };
   const TETH = { T1: 'T2', D1: 'D2', H2: 'D4', D3: 'H1', T2: 'T1', D2: 'D1', H1: 'D3', D4: 'H2' }; // 대상 ← 기둥 주인(그 사람이 서 있던 자리의 기둥)
-  const EWS = Object.assign(ROUND(P(90, 70), 13, LP1, 0), ROUND(P(270, 70), 13, LP2, 0));
+  const EWS = Object.assign(ROUND(P(90, 70), 13, LP1, 45), ROUND(P(270, 70), 13, LP2, 45));
   const KBS = Object.fromEntries(R8.map(r => [r, P(FIN[r], 16)])), KBE = Object.fromEntries(R8.map(r => [r, P(FIN[r], 88)]));
   const PILU = R8.map((r, i) => Object.assign({ b: NM(IP, i), xy: PIL[r], r: 4, c: '#bfe6ff', sq: 1, gq: 5, out: 'fade' }, i ? { nl: 1 } : {}));
   const PILT = R8.map(r => TE(PIL[r], KBE[TETH[r]], IP + (R8.indexOf(r) ? '#' + (R8.indexOf(r) + 1) : ''), TETH[r], 1, 5, '#bfe6ff'));
@@ -396,7 +400,7 @@
   const CL1 = Object.assign({ H1: CSS }, { T2: P(295, 18, CSS), D4: P(65, 18, CSS), D2: P(0, 20, CSS) }, { H2: CSC }, ROUND(CSC, 18, ['T1', 'D1', 'D3'], 90));
   const CL2 = { T1: [22, 16], D1: [40, -12], D2: [36, 78], H1: [40, 30], H2: [54, 30], T2: [68, 30], D3: [40, 46], D4: [56, 48] };
   const CL3 = { T1: [22, 16], D1: [40, 30], D2: [56, 48], H1: [30, 54], H2: [54, 30], T2: [68, 30], D3: [-40, -12], D4: [-36, 78] };
-  const SEP = Object.fromEntries(['D4', 'H1', 'D1', 'H2', 'T1', 'T2', 'D3', 'D2'].map((r, i) => { const t = 30 - i * 60 / 7, dp = i % 2 ? -5 : 5; return [r, [r1(56 + t * 0.707 + dp * 0.707), r1(56 - t * 0.707 + dp * 0.707)]]; }));
+  const SEP = Object.fromEntries(['D4', 'H1', 'D1', 'H2', 'T1', 'T2', 'D3', 'D2'].map((r, i) => { const t = 40 - i * 52 / 7, dp = i % 2 ? -5 : 5; return [r, [r1(53 + t * 0.707 + dp * 0.707), r1(53 - t * 0.707 + dp * 0.707)]]; })); // 보스를 스치지 않게 동쪽으로 치우쳐 섬
   const SEPK = Object.fromEntries(Object.entries(SEP).map(([r, p]) => [r, [r1(p[0] - 106), r1(p[1] - 106)]]));
   const RELW = { T1: [62, 22], D1: [-62, 22], H1: [-76, 30], D3: [-62, 40], T2: [76, 30], D2: [62, 40], H2: [-56, 30], D4: [56, 30] };
   // 사자
@@ -405,11 +409,11 @@
   const LN1 = Object.assign({}, LDST, { T1: [0, -66], T2: [0, 66], H1: [-15, -78], H2: [15, 78] });
   const LN2 = Object.assign({}, LDST, { H1: [-20, -60], H2: [20, 60], T1: [-44, -62], T2: [44, 62] });
   const LN3 = Object.assign({}, LDST, { T1: [20, -60], T2: [-20, 60], H1: [-44, -62], H2: [44, 62] });
-  const RELIN = IN_IC;
+  const RELIN = Object.assign({}, IN_IC, { D1: [-18, 26], D2: [-20, -26], D3: [18, -26] });
   const LCONE = (pos, sq) => LTGT.map((r, i) => CQ(LIONP[i], ANG(LIONP[i], pos[r]), 30, 220, sq, 'buf', sq, { c: '#ff7a3a' }));
   const RCONE = (tN, tS, pos, sq) => [CQ(REGP[0], ANG(REGP[0], pos[tN]), 30, 220, sq, 'buf', sq, { c: '#ff5030' }), CQ(REGP[1], ANG(REGP[1], pos[tS]), 30, 220, sq, 'buf', sq, { c: '#ff5030' })];
   // 1.2
-  const EWT = { T1: [10, -12], D1: [22, -18], H1: [16, -30], D3: [23, -42], T2: [-10, 12], D2: [-22, 18], H2: [-16, 30], D4: [-23, 42] };
+  const EWT = { T1: [-10, -12], D1: [-22, -18], H1: [-16, -30], D3: [-23, -42], T2: [10, 12], D2: [22, 18], H2: [16, 30], D4: [23, 42] };
 
   // --- 2페이즈(어둠의 무녀) ---
   const OBOSS = (xy = C0, o = {}) => Object.assign({ b: OD, xy, r: 8, c: ODC }, o);
@@ -417,8 +421,10 @@
   const FLOOR2 = [...FLOOR, ...RINGC.map(p => DN(p, 59.4, 60.6, 0, 'shade', 0, { c: '#7a60a0' }))];
   const D2B = (xy = C0, o) => [...FLOOR2, OBOSS(xy, o), ...MARKS];
   const SIG = [C0, ...DDA.map(a => P(a, 70))]; // 대재앙 표식 아홉(가운데 · 반지름 14m 여덟)
-  const SIGZ = (sq, gq) => SIG.map(p => ZC(p, 50, sq, 'shade', gq, { c: '#e8e0ff' }));
+  const SIGZ = (sq, gq) => SIG.map(p => ZC(p, 50, sq, 'shade', gq, { c: '#e8e0ff', clip: 1 }));
   const AP = (idx, sq, gq = sq) => idx.map(i => ZC(SIG[i], 50, sq, 'bad', gq));
+  // 빛이 지나간 차례 = 표식 위 숫자(원이 터지는 차례)
+  const SEQN = (gs) => gs.flatMap((g, n) => g.map(i => ({ t: String(n + 1), xy: SIG[i], c: '#c08a20', fs: 15, sq: 1, gq: 1 })));
   // 지연술 첫 카드
   const O1A = CLK(80);
   const O1B = { T1: [0, -86], T2: [-10, -18], H1: [10, -18], H2: [-20, -6], D1: [20, -6], D2: [-10, 6], D3: [10, 6], D4: [0, 18] };
@@ -445,17 +451,17 @@
   const OS6 = { T1: [15, -75], T2: [45, -65], H1: [70, -30], H2: [80, 10], D1: [65, 45], D2: [35, 70], D3: [10, 35], D4: [30, 0] };
   // 시간 압축: 전개
   const IR1 = { T1: [0, -14], H2: [14, 0], T2: [0, 14], H1: [-14, 0], D1: [-24, -12], D2: P(60, 86), D3: P(180, 86), D4: P(300, 86) };
-  const IR2 = { T1: P(0, 86), H2: P(90, 86), T2: P(180, 86), H1: P(270, 86), D1: [0, -9], D2: [9, 0], D3: [0, 9], D4: [-9, 0] };
-  const IR3 = CLK(86);
+  const IR2 = { T1: P(10, 86), H2: P(90, 86), T2: P(180, 86), H1: P(270, 86), D1: [0, -9], D2: [9, 0], D3: [0, 9], D4: [-9, 0] };
+  const IR3 = Object.assign(CLK(86), { T1: P(10, 86) }); // 북쪽 끝의 보스 몸 옆
   // 대재앙 둘
   const ODE = [90, 0];
   const DA1 = { T1: [-86, 0], T2: [-78, -30], H1: [-78, 30], H2: [-60, -50], D1: [-60, 50], D2: [-64, -14], D3: [-64, 14], D4: [-54, 0] };
   const DA2 = ROUND(C0, 14, ['T1', 'D2', 'H2', 'D4', 'T2', 'D3', 'H1', 'D1'], 22.5);
-  const DA3 = Object.assign({}, DA2, { T1: [0, 0], T2: [0, -62] });
+  const DA3 = Object.assign({}, DA2, { T1: [0, 0], T2: [0, -59] });
   const DA4 = Object.assign(ROUND(C0, 13, ['T1', 'D2', 'H2', 'D4', 'D3', 'H1', 'D1'], 0), { T2: [10, -56] });
   const DA5 = { T1: [70, 8], T2: [80, -26], H1: [-70, 8], H2: [64, 46], D1: [-80, -26], D2: [-64, 46], D3: [30, 0], D4: [-30, 0] };
   // 시간 압축: 절정 · 슬픔의 모래시계 여섯(노랑 = 북 · 남 · 파랑 = 60° · 240°)
-  const SHU = RINGC.map((p, i) => Object.assign({ b: NM(SH, i), xy: p, r: 5, c: '#80a8f0', sq: 1, gq: 7, out: 'fade' }, i ? { nl: 1 } : {}));
+  const SHU = RINGC.map((p, i) => Object.assign({ b: NM(SH, i), xy: p, r: 5, c: '#80a8f0', sq: 1, gq: [4, 6, 5, 4, 6, 5][i], out: 'fade' }, i ? { nl: 1 } : {}));
   const AR1 = { D1: [0, -75], T1: [-14, -80], H1: [14, -80], D3: [0, -90], D2: [0, 75], T2: [-14, 80], H2: [14, 80], D4: [0, 90] };
   const AR3 = { D1: P(312, 88), D3: P(48, 88), H1: [22, 0], T1: [88, 0], D2: P(228, 88), D4: P(132, 88), H2: [-22, 0], T2: [-88, 0] };
   const AR5 = { D1: [0, 76], T1: [-14, 66], H1: [14, 66], D3: [0, -90], D2: [0, -76], T2: [-14, -66], H2: [14, -66], D4: [0, 90] };
@@ -463,9 +469,9 @@
   // 대재앙 셋
   const TA1 = { T1: [60, 8], T2: [72, 20], H1: [84, 8], H2: [58, 30], D1: [70, 42], D2: [84, 32], D3: [56, 52], D4: [74, -4] };
   const TA2 = TA1;
-  const KAN = [0, 6, 13, 20, 27, 33, 39, 45];
-  const TA3 = Object.fromEntries(['D1', 'H1', 'D3', 'T2', 'H2', 'D2', 'D4', 'T1'].map((r, i) => [r, P(180 + KAN[i], i % 2 ? 30 : 18, [0, -80])]));
-  const TAK = Object.fromEntries(Object.entries(TA3).map(([r, p]) => { const b = [0, -80], a = ANG(b, p), d = Math.hypot(p[0] - b[0], p[1] - b[1]); return [r, P(a, d + 96, b)]; }));
+  const TAB = [0, -72]; // 내려찍은 보스 자리 → 등 뒤(남남서) 세 줄
+  const TA3 = Object.fromEntries([['D1', 8, 16], ['T1', 36, 16], ['H1', 8, 25], ['T2', 26, 25], ['D2', 44, 25], ['D3', 12, 34], ['H2', 26, 34], ['D4', 40, 34]].map(([r, a, d]) => [r, P(180 + a, d, TAB)]));
+  const TAK = Object.fromEntries(Object.entries(TA3).map(([r, p]) => { const b = TAB, a = ANG(b, p), d = Math.hypot(p[0] - b[0], p[1] - b[1]); return [r, P(a, d + 96, b)]; }));
 
   H.add({
     key: 'edns12', raid: '희망의 낙원 에덴: 재생편(영웅) 4', en: ["eden's promise: eternity (savage)", 'e12s'], names: ['희망의 낙원 에덴: 재생편(영웅) 4', '재생편 영웅 4층'], lv: 80,
@@ -494,7 +500,7 @@
             seq: [
               { s: '징', mv: SH0, tg: TGT(EP), face: 'T1' },
               { s: '전체', cast: '마녀의 사술', by: EP, tint: FLASH, face: 'T1', mk: [] },
-              { s: '접속', cast: '접속: 시바', by: EP, tint: ICE, face: 'T1', mk: [] },
+              { s: '접속', cast: '접속: 시바', by: EP, recolor: QC(ICEC), face: 'T1', mk: [] },
               { s: '팔', cast: '열락의 손', by: EP, mv: WARC, face: 'T1', mk: [] },
               { s: '210°', cast: '열락의 손', by: EP, face: 'T1', mk: [] },
               { s: '산개', cast: '얼음돌', by: EP, face: 'T1', mk: R8, mkc: '#9fd0ff' }
@@ -504,7 +510,7 @@
             kp: ['시바 = 뒤에 산개', '타이탄 = 뒤에 힐러 쉐어'] },
 
           { h: '발현(기억 둘) + 얼음돌 · 천벌 파동(두 번 · 교대)', en: 'Cast · Ferostorm · Judgment Jolt · Frigid Stone · Formless Judgment', cast: '사나운 폭풍',
-            d: [...D0(), ...GAR(C0, 0, 2, 2), ...RAM(2, 2), ...R8.map(r => ON(r, PAIRIC[r], 25, 3, 'buf', 3, { c: '#9fd0ff' }))],
+            d: [...D0(), ...GAR(C0, 0, 2, 2), ...RAM(2, 2), ...R8.map(r => ON(r, PAIRIC[r], 25, 3, 'buf', 3, { c: '#9fd0ff' })), ...MEM2(C0, GARC, RAMC, 1)],
             cap: '영웅의 발현 = 기억 둘을 한꺼번에(가루다와 이프리트는 함께 안 나옴) · 리바이어선 = 좌우 띠 · 가루다 = 동서남북 45° · 라무 = 가운데 10m 원 · 이프리트 = 앞뒤 150° · 그림은 가루다 + 라무 → 바깥 대각 · 시바 접속이니 둘씩 대각에 안팎으로 서서 산개 · 천벌 파동 = 적개심 1 · 2위에게 두 번(베기 · 찌르기 저항 감소) → 탱커는 경감을 모두 쓰고 시전 중 교대',
             start: WARC,
             steps: [
@@ -514,10 +520,10 @@
               '[천벌 파동] T1 · T2에게 강한 일격 두 번: 경감을 모두 쓰고 T2가 시전 중 도발해 교대.'
             ],
             seq: [
-              { s: '두 기억', cast: '발현', by: EP, mv: PAIRIC, tint: { c: GARC, a: 0.12 }, face: 'T1', mk: [] },
+              { s: '두 기억', cast: '발현', by: EP, walkIn: 'avoid', mv: PAIRIC, face: 'T1', mk: [] },
               { s: '두 공격', cast: '사나운 폭풍', by: EP, face: 0, mk: [] },
               { s: '산개', cast: '얼음돌', by: EP, face: 0, mk: R8, mkc: '#9fd0ff' },
-              { s: '교대', cast: '천벌 파동', by: EP, mv: SH0, aggro: 'T2', face: 'T2', mk: ['T1', 'T2'] }
+              { s: '교대', cast: '천벌 파동', by: EP, mv: Object.assign({}, SH0, { T2: [[4, 32], [28, 6], SH0.T2] }), aggro: 'T2', face: 'T2', mk: ['T1', 'T2'] }
             ],
             roles: [['경감', ''], ['경감 · 도발', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             sw: { 3: '교대하지 않으면 저항 감소가 겹쳐 쓰러짐.' },
@@ -537,7 +543,7 @@
               '[유빙] 원과 산개가 터짐: 흩어져 있어 무사.'
             ],
             seq: [
-              { s: '가운데', cast: '접속: 시바', by: EP, mv: CEN8, tint: ICE, face: 'T1', mk: [] },
+              { s: '가운데', cast: '접속: 시바', by: EP, walkIn: 'avoid', mv: CEN8, recolor: QC(ICEC), face: 'T1', mk: [] },
               { s: '빈 두 곳', cast: '다이아몬드 더스트', by: EP, mv: DDS1, slide: 1, tint: ICE, face: 'T1', mk: ['H1', 'H2'], mkc: ORA },
               { s: '쉐어', mk: ['H1', 'H2'], mkc: ORA },
               { s: '산개 예고', cast: '유빙', by: EP, mv: DDS2, slide: 1, mk: R8, mkc: '#9fd0ff' },
@@ -561,7 +567,7 @@
             seq: [
               { s: '기둥 · 줄', cast: '고드름', by: IP, mv: EWS, mk: [] },
               { s: '원', cast: '고드름', by: EP, mk: [] },
-              { s: '예고', cast: '낙수 충격', by: EP, mv: KBS, mk: [] },
+              { s: '예고', cast: '낙수 충격', by: EP, mv: Object.assign({}, KBS, { H1: [[20, -24], [0, -26], KBS.H1], H2: [[-20, 26], [2, 24], KBS.H2] }), mk: [] },
               { s: '넉백', cast: '낙수 충격', by: EP, kb: { from: C0, d: 72, arrow: true }, mk: [] },
               { s: '직선', cast: '격돌', by: IP, mk: [] }
             ],
@@ -585,7 +591,7 @@
               '[대지의 고동] 마지막으로 터짐: 바위폭탄을 모두 부숨 · 광역 치유.'
             ],
             seq: [
-              { s: '접속', cast: '접속: 타이탄', by: EP, bm: { [EP]: { to: [0, -40] } }, mv: { T1: [0, -56] }, tint: EARTH, face: 'T1', mk: [] },
+              { s: '접속', cast: '접속: 타이탄', by: EP, walkIn: 'avoid', bm: { [EP]: { to: [0, -40] } }, mv: { T1: [0, -56] }, recolor: QC(EARC), face: 'T1', mk: [] },
               Object.assign({ s: '첫째', cast: '충격', by: BB, mv: EF1, tint: EARTH, face: 'T1' }, MK1),
               Object.assign({ s: '터짐', cast: '대지의 고동', by: EP, face: 'T1' }, MK1),
               Object.assign({ s: '둘째', cast: '충격', by: BB, mv: EF2, face: 'T1' }, MK2),
@@ -599,7 +605,7 @@
             kp: ['칸 아홉을 모두 부숨', '주황 = 쉐어'] },
 
           { h: '발현 + 말소(남쪽에서 직선 쉐어) → 기억 보존', en: 'Cast · Temporary Current · Judgment Jolt · Obliteration Laser · Stock', cast: '순간 해류',
-            d: [...D0(), { b: GE, xy: GEP, r: 14, c: GEC, look: 0, sq: 1 }, ...LEV(C0, 0, 3, 3), ...RAM(3, 3), BQ(GEP, [0, -100], 30, 3, 'buf', 3, { c: ORA })],
+            d: [...D0([0, -40]), { b: GE, xy: GEP, r: 14, c: GEC, look: 0, sq: 1 }, ...LEV(C0, 0, 3, 3), ...RAM(3, 3), BQ(GEP, [0, -100], 30, 3, 'buf', 3, { c: ORA }), ...MEM2(C0, LEVC, RAMC, 1, 2), ...MEM2(C0, IFRC, RAMC, 4)],
             cap: '발현(기억 둘 · 예시 리바이어선 + 라무 → 남북 가장자리) + 말소 = 남쪽 밖의 에덴의 수호자가 한 사람에게 직선 쉐어 → 모두 일렬로 · 리바이어선 + 라무면 T1은 북쪽 · 나머지는 남쪽에서 같은 남북 일렬 · 그 뒤 기억 보존(다음 기억 방출용 두 기억 저장)',
             start: SH0,
             steps: [
@@ -609,10 +615,10 @@
               '[기억 보존] 두 기억을 저장(예시 붉은빛 + 보라빛): 색 두 개를 기억.'
             ],
             seq: [
-              { s: '두 기억', cast: '발현', by: EP, mv: OBL, face: 'T1', mk: [] },
+              { s: '두 기억', cast: '발현', by: EP, walkIn: 'avoid', bm: { [EP]: { to: C0 } }, mv: OBL, face: 'T1', mk: [] },
               { s: '쉐어 표식', cast: '말소', by: GE, face: 'T1', mk: ['D2'], mkc: ORA },
               { s: '두 공격', cast: '순간 해류', by: EP, face: 0, mk: ['D2'], mkc: ORA },
-              { s: '저장', cast: '기억 보존', by: EP, mv: SH0, tint: { c: '#ff9a7a', a: 0.12 }, face: 'T1', mk: [] }
+              { s: '저장', cast: '기억 보존', by: EP, mv: SH0, face: 'T1', mk: [] }
             ],
             roles: [['북쪽 혼자', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['쉐어 대상(예시)', ''], ['', ''], ['', '']],
             sw: { 2: '일렬에서 벗어나면 쉐어가 모자라 대상이 쓰러짐.' },
@@ -632,8 +638,8 @@
               '[열락의 손] 서쪽 210° 부채꼴 + 1번 직선 둘(거병의 광염): 다른 사람은 직선 밖 동쪽이라 무사.'
             ],
             seq: [
-              { s: '쉐어 표식', cast: '거병 창조', by: EP, bm: { [EP]: { to: BS } }, mv: CL1, face: 'T1', mk: ['H1', 'H2'], mkc: ORA },
-              { s: '번호 줄', cast: '거병 창조', by: CS, mv: { H1: [40, 30], T2: [68, 30], D4: [56, 48], H2: [54, 30], D3: [40, 46], T1: [22, 16], D1: [24, -20], D2: [24, 70] }, face: 'T1', mk: ['D1', 'D2'], mkc: '#ff9a5a' },
+              { s: '쉐어 표식', cast: '거병 창조', by: EP, walkIn: 'avoid', bm: { [EP]: { to: BS } }, mv: CL1, face: 'T1', mk: ['H1', 'H2'], mkc: ORA },
+              { s: '번호 줄', cast: '거병 창조', by: CS, mv: { H1: [40, 30], T2: [68, 30], D4: [56, 48], H2: [54, 30], D3: [[18, -30], [34, 6], [40, 46]], T1: [22, 16], D1: [24, -20], D2: [24, 70] }, face: 'T1', mk: ['D1', 'D2'], mkc: '#ff9a5a' },
               { s: '팔', cast: '열락의 손', by: EP, mv: CL2, face: 'T1', mk: ['D1', 'D2'], mkc: '#ff9a5a' },
               { s: '1번', cast: '열락의 손', by: EP, face: 'T1', mk: [] }
             ],
@@ -643,9 +649,9 @@
             kp: ['번호 차례로 직선을 바깥으로', '빛나는 팔 반대쪽'] },
 
           { h: '거병의 광염 2 · 3 · 4번 → 거절의 손(남동 또는 남서에서 30m 넉백) → 기억 방출', en: 'Blade of Flame · Palm of Temperance · Release · Conflag Strike · Judgment Jolt', cast: '대화재',
-            d: [...D0(BS), { b: GE, xy: GEP, r: 14, c: GEC, look: 0 }, { b: CS, xy: CSS, r: 6, c: '#c8b890', gq: 3, out: 'fade' }, { b: CS + '#2', xy: CSC, r: 6, c: '#c8b890', gq: 3, out: 'fade', nl: 1 },
+            d: [...D0(BS), { b: GE, xy: GEP, r: 14, c: GEC, look: 0, gq: 4, out: 'fade' }, { b: CS, xy: CSS, r: 6, c: '#c8b890', gq: 3, out: 'fade' }, { b: CS + '#2', xy: CSC, r: 6, c: '#c8b890', gq: 3, out: 'fade', nl: 1 },
               TE(CSS, CL3.D4, CS, 'D4', 1, 1, '#ff9a5a'), TE(CSC, CL3.D3, CS + '#2', 'D3', 1, 1, '#ff9a5a'), LASER(CSS, CL3.D4, 1), LASER(CSC, CL3.D3, 1),
-              BQ(P(135, 130), P(315, 100), 200, 3, 'warn', 4, { c: '#b070e0' }), ...IFR(BS, 0, 6, 6), ...RAM(6, 6)],
+              BQ(P(135, 130), P(315, 100), 200, 3, 'warn', 4, { c: '#b070e0' }), ...IFR(BS, 0, 6, 6), ...RAM(6, 6), ...MEM2(BS, IFRC, RAMC, 5)],
             cap: '2번(예시 D3 · D4)은 서쪽으로 · 3 · 4번(지원)도 같은 방식으로 차례로 직선을 바깥으로 · 2번 때 남쪽 에덴의 수호자의 한쪽 손이 보랏빛 → 4번 2초쯤 뒤 거절의 손 = 그 대각(예시 남동)에서 30m 넉백 → 그쪽 가장자리에 붙어 서면 반대편에 남음 · 이어 기억 방출(저장한 두 기억 · 예시 이프리트 + 라무 → 바깥 동서)',
             start: CL2,
             steps: [
@@ -669,10 +675,10 @@
             kp: ['손이 빛나는 대각 가장자리', '방출 = 저장한 두 색'] },
 
           { h: '천벌 파동(교대) · 기억 보존 → 사자 조각상(창조된 사자 넷 · 사자왕 둘) → 열락의 손 → 사자의 업화 1', en: 'Formless Judgment · Stock · Lion Sculptures · Rapturous Reach · Lionsblaze', cast: '사자의 업화',
-            d: [...D0(), ...LIONP.map((p, i) => Object.assign({ b: NM(BL, i), xy: p, r: 6, c: '#e08a50', sq: 3, out: 'fade', look: ANG(p, C0) }, i ? { nl: 1 } : {})),
+            d: [...D0(BS), ...LIONP.map((p, i) => Object.assign({ b: NM(BL, i), xy: p, r: 6, c: '#e08a50', sq: 3, out: 'fade', look: ANG(p, C0) }, i ? { nl: 1 } : {})),
               ...REGP.map((p, i) => Object.assign({ b: NM(RG, i), xy: p, r: 9, c: '#e06040', sq: 3, out: 'fade', look: ANG(p, C0) }, i ? { nl: 1 } : {})),
               ...LTGT.map((r, i) => TE(LIONP[i], LDST[r], NM(BL, i), r, 3, 5, '#ff9a5a')),
-              CQ(C0, 90, 210, 220, 3, 'warn', 3), CQ(C0, 90, 210, 220, 4), ...LCONE(LN1, 5), ...RCONE('T1', 'T2', LN1, 5)],
+              CQ(C0, 90, 210, 220, 3, 'warn', 3), CQ(C0, 90, 210, 220, 4), ...LCONE(LN1, 5), ...RCONE('T1', 'T2', LN1, 5), ...MEM2(C0, LEVC, GARC, 2)],
             cap: '천벌 파동(교대) 뒤 기억 보존 → 창조된 사자 넷(동 둘 · 서 둘)과 창조된 사자왕 둘(북 · 남) · 창조된 사자는 딜러 넷 또는 지원 넷에게 줄 → 30° 부채꼴(불속성 저항 감소 3초 → 둘 맞으면 쓰러짐) · 창조된 사자왕은 가장 가까운 사람에게 30° 부채꼴 + 그 자리에 닿으면 죽는 웅덩이 → 줄 없는 넷이 번갈아 맞음 · 세 번 공격 · 줄 대상은 자기 사자 반대쪽 10m 대각(교차 자리) · 열락의 손 2초 뒤 첫 공격 · 예시 = 딜러 줄',
             start: SH0,
             steps: [
@@ -683,8 +689,8 @@
               '[사자의 업화] 끝나자마자 줄 대상은 사자 반대쪽 10m 대각 · T1 · T2는 북 · 남 사자왕에 가장 가까이 → 사자 부채꼴 넷 + 사자왕 부채꼴 둘: 서로 안 겹침 · T1 · T2 자리에 웅덩이가 남음.'
             ],
             seq: [
-              { s: '교대', cast: '천벌 파동', by: EP, aggro: 'T1', face: 'T1', mk: ['T1', 'T2'] },
-              { s: '저장', cast: '기억 보존', by: EP, tint: { c: '#7ab0ff', a: 0.12 }, face: 'T1', mk: [] },
+              { s: '교대', cast: '천벌 파동', by: EP, bm: { [EP]: { to: C0 } }, aggro: 'T1', face: 'T1', mk: ['T1', 'T2'] },
+              { s: '저장', cast: '기억 보존', by: EP, face: 'T1', mk: [] },
               { s: '조각상', cast: '열락의 손', by: EP, mv: { T1: [-30, -12], T2: [-30, 12], H1: [-46, -20], H2: [-46, 20], D1: [-62, -10], D2: [-62, 10], D3: [-48, 0], D4: [-76, 0] }, face: 'T1', mk: LTGT, mkc: '#ff9a5a' },
               { s: '210°', cast: '열락의 손', by: EP, face: 'T1', mk: LTGT, mkc: '#ff9a5a' },
               { s: '첫 공격', cast: '사자의 업화', by: BL, mv: LN1, face: 'T1', mk: [] }
@@ -697,10 +703,10 @@
           { h: '광선안(넉백 방지 · 교대) → 사자의 업화 2 → 기억 방출 → 사자의 업화 3 → 열락의 손', en: 'Laser Eye · Lionsblaze · Release · Temporary Current · Ferostorm · Rapturous Reach', cast: '사나운 폭풍',
             d: [...D0(), ...LIONP.map((p, i) => Object.assign({ b: NM(BL, i), xy: p, r: 6, c: '#e08a50', gq: 5, out: 'fade', look: ANG(p, C0) }, i ? { nl: 1 } : {})),
               ...REGP.map((p, i) => Object.assign({ b: NM(RG, i), xy: p, r: 9, c: '#e06040', gq: 5, out: 'fade', look: ANG(p, C0) }, i ? { nl: 1 } : {})),
-              ...LTGT.map((r, i) => TE(LIONP[i], LDST[r], NM(BL, i), r, 0, 5, '#ff9a5a')),
-              ZC(LN1.T1, 12, 1, 'bad', 6, { c: '#a03020' }), ZC(LN1.T2, 12, 1, 'bad', 6, { c: '#a03020' }),
+              ...LTGT.map((r, i) => TE(LIONP[i], LDST[r], NM(BL, i), r, 1, 5, '#ff9a5a')),
+              ZC(C0, 100, 1, 'warn', 1, { c: '#c8a0e8' }), ZC(LN1.T1, 12, 1, 'bad', 6, { c: '#a03020' }), ZC(LN1.T2, 12, 1, 'bad', 6, { c: '#a03020' }),
               ...LCONE(LN2, 2), ...RCONE('H1', 'H2', LN2, 2), ZC(LN2.H1, 12, 3, 'bad', 6, { c: '#a03020' }), ZC(LN2.H2, 12, 3, 'bad', 6, { c: '#a03020' }), ZC(LN3.T1, 12, 6, 'bad', 6, { c: '#a03020' }), ZC(LN3.T2, 12, 6, 'bad', 6, { c: '#a03020' }),
-              ...LEV(C0, 0, 3, 3), ...GAR(C0, 0, 3, 3), ...LCONE(LN3, 5), ...RCONE('T1', 'T2', LN3, 5), CQ(C0, 270, 210, 220, 6)],
+              ...LEV(C0, 0, 4, 4), ...GAR(C0, 0, 4, 4), ...LCONE(LN3, 5), ...RCONE('T1', 'T2', LN3, 5), CQ(C0, 270, 210, 220, 6), ...MEM2(C0, LEVC, GARC, 3)],
             cap: '광선안 = 가운데에서 15m 넉백(예고 5초) → 넉백 방지 기술을 바로 씀 · 그 사이 첫 사자왕을 맞은 T1 · T2와 H1 · H2가 자리를 바꿈 · 사자의 업화 2 · 기억 방출(저장한 두 기억 · 예시 리바이어선 + 가루다 → 가운데 대각)이 끝나자마자 제자리로(질주 추천) · 사자의 업화 3(다시 T1 · T2 · 웅덩이를 피해 섬) · 마지막 열락의 손',
             start: LN1,
             steps: [
@@ -717,7 +723,7 @@
               { s: '방출', cast: '기억 방출', by: EP, mv: RELIN, face: 0, mk: [] },
               { s: '두 공격', cast: '순간 해류', by: EP, face: 0, mk: [] },
               { s: '셋째', cast: '사자의 업화', by: BL, mv: LN3, face: 0, mk: [] },
-              { s: '210°', cast: '열락의 손', by: EP, mv: { T1: [26, -14], T2: [26, 14], H1: [44, -22], H2: [44, 22], D1: [62, -10], D2: [62, 10], D3: [44, 0], D4: [76, 0] }, face: 'T1', mk: [] }
+              { s: '210°', cast: '열락의 손', by: EP, mv: { T1: [26, -14], T2: [26, 14], H1: [[-30, -34], [0, -30], [44, -22]], H2: [44, 22], D1: [62, -10], D2: [62, 10], D3: [44, 0], D4: [76, 0] }, face: 'T1', mk: [] }
             ],
             roles: RL(),
             sw: { 0: '넉백 방지를 늦게 쓰면 가장자리로 밀림.', 3: '방출 뒤 늦게 돌아오면 사자 부채꼴이 엉뚱한 사람에게 감.' },
@@ -725,12 +731,12 @@
 
           { h: '마무리 · 기억 보존 · 접속: 타이탄 → 발현 + 대지의 중압 · 접속: 시바 → 기억 방출 + 얼음돌 · 천벌 파동 → 실낙원', en: 'Stock · Junction Titan · Cast · Under the Weight · Junction Shiva · Release · Frigid Stone · Paradise Lost', cast: '대지의 중압',
             d: [...D0(), ...LEV(C0, 0, 3, 3), ...GAR(C0, 0, 3, 3), ON('H1', EWT.H1, 30, 4, 'buf', 4, { c: ORA }), ON('H2', EWT.H2, 30, 4, 'buf', 4, { c: ORA }),
-              ...GAR(C0, 0, 6, 6), ...RAM(6, 6), ...R8.map(r => ON(r, PAIRIC[r], 25, 7, 'buf', 7, { c: '#9fd0ff' }))],
+              ...GAR(C0, 0, 6, 6), ...RAM(6, 6), ...R8.map(r => ON(r, PAIRIC[r], 25, 7, 'buf', 7, { c: '#9fd0ff' })), ...MEM2(C0, GARC, RAMC, 1), ...MEM2(C0, LEVC, GARC, 2), ...MEM2(C0, GARC, RAMC, 5)],
             cap: '마지막 구간 · 기억 보존 뒤 발현을 먼저 써서 헷갈리게 함 · 접속은 시바 · 타이탄 중 하나 → 발현에 붙음 · 그다음 반대 접속 → 기억 방출에 붙음 · 그림은 타이탄 + 발현(리바이어선 + 가루다 → 가운데 대각 둘에서 힐러 쉐어) → 시바 + 방출(가루다 + 라무 → 바깥 대각 둘씩 산개) · 천벌 파동 · 마녀의 사술 두 번 뒤 처치 못 하면 격노 · 처치하면 실낙원 → 2페이즈',
             start: { T1: [26, -14], T2: [26, 14], H1: [44, -22], H2: [44, 22], D1: [62, -10], D2: [62, 10], D3: [44, 0], D4: [76, 0] },
             steps: [
               '[기억 보존] 두 기억을 저장(예시 초록빛 + 보라빛) · 접속: 타이탄: 색을 기억하고 쉐어 준비.',
-              '[발현] 지금 보이는 기억(파란빛 + 초록빛, 예시): 라이트 파티별로 보스 가까이 북동 · 남서 대각.',
+              '[발현] 지금 보이는 기억(파란빛 + 초록빛, 예시): 라이트 파티별로 보스 가까이 북서 · 남동 대각.',
               '[순간 해류] 좌우 띠 + 동서남북 45°(사나운 폭풍): 가운데 대각이라 무사.',
               '[대지의 중압] 5초 뒤 H1 · H2에게 쉐어: 라이트 파티별로 함께 맞음.',
               '[접속: 시바] 보스가 시바와 접속 · 기억 방출 시전: 대각 네 곳으로 둘씩.',
@@ -739,11 +745,11 @@
               '[실낙원] 천벌 파동 · 마녀의 사술 두 번 뒤 쓰러뜨리면 실낙원: 2페이즈로.'
             ],
             seq: [
-              { s: '저장', cast: '기억 보존', by: EP, mv: SH0, tint: EARTH, face: 'T1', mk: [] },
+              { s: '저장', cast: '기억 보존', by: EP, mv: SH0, walkIn: 'avoid', recolor: QC(EARC), face: 'T1', mk: [] },
               { s: '두 기억', cast: '발현', by: EP, mv: EWT, face: 'T1', mk: [] },
               { s: '두 공격', cast: '순간 해류', by: EP, face: 0, mk: [] },
               { s: '쉐어', cast: '대지의 중압', by: EP, face: 0, mk: ['H1', 'H2'], mkc: ORA },
-              { s: '접속', cast: '접속: 시바', by: EP, mv: PAIRIC, tint: ICE, face: 0, mk: [] },
+              { s: '접속', cast: '접속: 시바', by: EP, mv: PAIRIC, recolor: QC(ICEC), face: 0, mk: [] },
               { s: '방출', cast: '사나운 폭풍', by: EP, face: 0, mk: [] },
               { s: '산개', cast: '얼음돌', by: EP, face: 0, mk: R8, mkc: '#9fd0ff' },
               { s: '끝', cast: '실낙원', by: EP, mv: SH0, hide: [EP], tint: FLASH, mk: [] }
@@ -775,8 +781,8 @@
               { s: '전체', cast: '맥동 충격파', by: OD, tint: DARK, face: 'T1', mk: [] },
               { s: '저장', cast: '지연술', by: OD, mv: O1A, face: 'T1', mk: [] },
               { s: '산개', cast: '어둠의 불기둥', by: OD, face: 'T1', mk: R8, mkc: '#b080f0' },
-              { s: '내려찍기', cast: '암야의 무도기', by: OD, mv: Object.assign({}, O1B, O1C), bm: { [OD]: { to: ODJ, leap: 1 } }, face: 'T1', mk: ['T1'] },
-              { s: '넉백', cast: '암야의 무도기', by: OD, kb: { from: OD, d: 92, arrow: true }, mk: [] },
+              { s: '내려찍기', cast: '암야의 무도기', by: OD, mv: Object.assign({}, O1C, { T1: [0, -94] }), bm: { [OD]: { to: ODJ, leap: 1 } }, face: 'T1', mk: ['T1'] },
+              { s: '넉백', cast: '암야의 무도기', by: OD, mv: { T1: [[16, -86], O1C.T1] }, kb: { from: OD, d: 92, arrow: true }, mk: [] },
               { s: '쉐어 둘', cast: '다크 워터가', by: OD, mv: O1W, mk: ['T1', 'T2'], mkc: ORA }
             ],
             roles: [['북쪽 끝', ''], ['', ''], ['광역 치유', ''], ['광역 치유', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -837,7 +843,7 @@
             kp: ['20m 원 → 북쪽', '리턴 뒤 넉백 → 쉐어 둘'] },
 
           { h: '대재앙 하나 = 흰 빛이 가운데 → 북 → 둘레 한 바퀴 · 대격변(북쪽 끝으로 뛰어 원) → 검은 빛무리(탱커 부채꼴 쉐어)', en: 'Singular Apocalypse · Cataclysm · Black Halo', cast: '대격변',
-            d: [...FLOOR2, OBOSS(ODJ), ...MARKS, ...SIGZ(1, 0), ...SIG.map(p => ZC(p, 50, 1, 'warn', 1, { c: '#fff2c0' })),
+            d: [...FLOOR2, OBOSS(ODJ), ...MARKS, ...SIGZ(1, 0), ...SEQN([[0], [1], [2], [3], [4], [5], [6], [7], [8]]),
               ZC(ODN, 125, 3, 'bad', 3), CQ(ODN, 114, 45, 220, 4, 'buf', 4, { c: '#e0503a' })],
             cap: '대재앙 하나 = 가운데 · 동서남북 · 대각에 표식 아홉 · 흰 빛 하나가 가운데에서 동서남북 중 한 곳(예시 북)으로 가서 둘레를 한 바퀴(시계 또는 반시계) → 빛이 사라진 뒤 지나간 표식마다 차례로 10m 원이 터짐 · 그 사이 대격변 = 빛이 처음 닿은 쪽 끝으로 뛰어 큰 원(게임 데이터 25m) → 반대쪽 끝으로 · 검은 빛무리 = 적개심 1위에게 45° 부채꼴 쉐어(탱커 둘이 함께) → 무리 반대로 · 표식 자리(반지름 14m) · 빛 방향은 예시',
             start: BR5,
@@ -849,7 +855,7 @@
             ],
             seq: [
               { s: '빛', cast: '대재앙 하나', by: OD, bm: { [OD]: { to: C0 } }, mv: OS1, face: 'T1', mk: [] },
-              { s: '북쪽을 봄', cast: '대격변', by: OD, mv: OS2, face: 0, mk: [] },
+              { s: '북쪽을 봄', cast: '대격변', by: OD, mv: Object.assign({}, OS2, { T1: [[18, -14], [18, 30], OS2.T1] }), face: 0, mk: [] },
               { s: '큰 원', cast: '대격변', by: OD, bm: { [OD]: { to: ODN, leap: 1 } }, face: 180, mk: [] },
               { s: '탱커 쉐어', cast: '검은 빛무리', by: OD, mv: OS3, face: 'T1', mk: ['T1'], mkc: '#e0503a' }
             ],
@@ -909,9 +915,9 @@
             kp: ['긴 것부터 자리', '마지막에 바깥 보기'] },
 
           { h: '대재앙 둘 = 빛 둘(남북 → 반 바퀴) · 대격변 · 어스름 무도기(두 번) · 외피 파쇄 · 영혼 탈취', en: 'Dual Apocalypse · Cataclysm · Somber Dance · Shell Crusher · Spirit Taker', cast: '어스름 무도기',
-            d: [...FLOOR2, OBOSS(ODN), ...MARKS, ...SIGZ(1, 0), ...SIG.map(p => ZC(p, 50, 1, 'warn', 1, { c: '#fff2c0' })), ZC(ODE, 125, 2, 'bad', 2),
+            d: [...FLOOR2, OBOSS(ODN), ...MARKS, ...SIGZ(1, 0), ...SEQN([[0], [1, 5], [2, 6], [3, 7], [4, 8]]), ZC(ODE, 125, 2, 'bad', 2),
               ...AP([0], 3), ...AP([1, 5], 4), ...AP([2, 6], 5), ...AP([3, 7], 6), ...AP([4, 8], 7),
-              ZC([0, -86], 40, 5, 'buf', 5, { c: '#e0503a' }), ZC([0, -62], 40, 6, 'buf', 6, { c: '#e0503a' }), ON('D3', DA4.D3, 37, 7, 'buf', 7, { c: ORA }), ...R8.map(r => ON(r, DA5[r], 25, 8, 'buf', 8, { c: '#b080f0' }))],
+              ZC([0, -91], 40, 5, 'buf', 5, { c: '#e0503a' }), ZC([0, -59], 40, 6, 'buf', 6, { c: '#e0503a' }), ON('D3', DA4.D3, 37, 7, 'buf', 7, { c: ORA }), ...R8.map(r => ON(r, DA5[r], 25, 8, 'buf', 8, { c: '#b080f0' }))],
             cap: '대재앙 둘 = 가운데 빛이 둘로 나뉘어 남북(또는 동서)으로 가서 반 바퀴씩(시계 또는 반시계) · 대격변 = 무작위 동서남북 끝(예시 동쪽)으로 뛰어 큰 원 → 반대쪽 · 가운데가 터지면 모두 가운데로 · 어스름 무도기 = 가장 먼 사람 → 3초 뒤 가장 가까운 사람에게 차례로 뛰어 내려찍음(물리 받는 피해 증가) → T1이 먼 끝 · T2가 보스 밑 · 외피 파쇄(쉐어) → 영혼 탈취(산개) · 빛 방향은 예시(북 → 동쪽 반 바퀴 · 남 → 서쪽 반 바퀴)',
             start: Object.assign({}, OS6),
             steps: [
@@ -929,8 +935,8 @@
               { s: '큰 원', cast: '대격변', by: OD, bm: { [OD]: { to: ODE, leap: 1 } }, face: 270, mk: [] },
               { s: '가운데', cast: '대재앙', by: OD, face: 270, mk: [] },
               { s: '북 · 남', cast: '대재앙', by: OD, mv: DA2, face: 270, mk: [] },
-              { s: '먼 사람', cast: '어스름 무도기', by: OD, mv: { T1: [0, -86] }, bm: { [OD]: { to: [0, -76], leap: 1 } }, mk: ['T1'], mkc: '#e0503a' },
-              { s: '가까운 사람', cast: '어스름 무도기', by: OD, mv: DA3, mk: ['T2'], mkc: '#e0503a' },
+              { s: '먼 사람', cast: '어스름 무도기', by: OD, mv: { T1: [0, -91] }, bm: { [OD]: { to: [0, -75], leap: 1 } }, mk: ['T1'], mkc: '#e0503a' },
+              { s: '가까운 사람', cast: '어스름 무도기', by: OD, mv: Object.assign({}, DA3, { T1: [[18, -76], [16, -30], DA3.T1] }), mk: ['T2'], mkc: '#e0503a' },
               { s: '쉐어', cast: '외피 파쇄', by: OD, mv: DA4, mk: ['D3'], mkc: ORA },
               { s: '산개', cast: '영혼 탈취', by: OD, mv: DA5, mk: R8, mkc: '#b080f0' }
             ],
@@ -969,8 +975,8 @@
             kp: ['노란 줄 뒤에 샌드위치', '되돌아간 뒤 반대편으로 날아감'] },
 
           { h: '대재앙 셋 = 빛 셋 · 암야의 무도기(넉백을 마지막 원 반대로) → 시간 압축: 결말 → 기억의 끝(격노)', en: 'Triple Apocalypse · Darkest Dance · Terminal Relativity · Shockwave Pulsar · Memory\'s End', cast: '암야의 무도기',
-            d: [...FLOOR2, OBOSS(C0, { sq: 1 }), ...MARKS, ...SIGZ(1, 0), ...AP([1, 2, 3], 1, 1).map(z => Object.assign({}, z, { k: 'warn', c: '#fff2c0' })), ...AP([6, 7, 8], 1, 1).map(z => Object.assign({}, z, { k: 'warn', c: '#fff2c0' })), ...AP([0, 5, 4], 1, 1).map(z => Object.assign({}, z, { k: 'warn', c: '#fff2c0' })),
-              ...AP([1, 6, 0], 2), ...AP([2, 7, 5], 3), ZC([0, -80], 100, 4, 'warn', 4, { c: '#b080f0' }), ...AP([3, 8, 4], 5)],
+            d: [...FLOOR2, OBOSS(C0, { sq: 1 }), ...MARKS, ...SIGZ(1, 0), ...SEQN([[1, 6, 0], [2, 7, 5], [3, 8, 4]]),
+              ...AP([1, 6, 0], 2), ...AP([2, 7, 5], 3), ZC(TAB, 100, 4, 'warn', 4, { c: '#b080f0' }), ...AP([3, 8, 4], 5)],
             cap: '어둠의 무녀가 다시 나타남 → 보스를 가운데로 · 대재앙 셋 = 빛 셋(가운데 · 동서남북 하나 · 먼 대각 하나)이 표식 셋씩만 지남 · 대각 빛은 동서남북 빛 쪽으로 돌고 동서남북 빛도 같은 방향 · 가운데 빛은 동서남북 빛 반대로 가서 반대 방향으로 돎 · 원이 터지는 동안 암야의 무도기 → T1이 가장 먼 사람 · 나머지는 내려찍은 보스 곁에서 마지막 원 반대쪽으로 넉백 · 그 뒤 시간 압축: 결말 = 아주 큰 전체 + 지연술: 종지부 셋(피할 수 없는 피해 · 둘 셋씩 아홉 차례) · 맥동 충격파 세 번(보스 피해 증가 쌓임) · 기억의 끝 = 격노(10초) · 빛 = 예시(북 → 동 · 남서 → 북서 · 가운데 → 남 → 남동)',
             start: Object.assign({}, AR6),
             steps: [
@@ -985,8 +991,8 @@
             seq: [
               { s: '빛 셋', cast: '대재앙 셋', by: OD, mv: TA1, face: 'T1', mk: [] },
               { s: '첫째', cast: '대재앙', by: OD, face: 'T1', mk: [] },
-              { s: '내려찍기', cast: '암야의 무도기', by: OD, bm: { [OD]: { to: [0, -80], leap: 1 } }, mv: Object.assign({}, TA3, { T1: [0, -88] }), mk: ['T1'] },
-              { s: '넉백', cast: '암야의 무도기', by: OD, mv: { T1: TA3.T1 }, kb: { from: OD, d: 96, arrow: true }, mk: [] },
+              { s: '내려찍기', cast: '암야의 무도기', by: OD, bm: { [OD]: { to: TAB, leap: 1 } }, mv: Object.assign({}, TA3, { T1: [0, -89] }), mk: ['T1'] },
+              { s: '넉백', cast: '암야의 무도기', by: OD, mv: { T1: [[-17, -80], TA3.T1] }, kb: { from: OD, d: 96, arrow: true }, mk: [] },
               { s: '셋째', cast: '대재앙', by: OD, mk: [] },
               { s: '결말', cast: '시간 압축: 결말', by: OD, tint: DARK, mk: [] },
               { s: '격노', cast: '기억의 끝', by: OD, tint: { c: '#402060', a: 0.3 }, mk: [] }
@@ -1023,6 +1029,6 @@
       + ' 어둠의 무녀: 황천의 심판(58EF) · 맥동 충격파(58D5 · 58F0) · 지연술(58C8) · 어둠의 불기둥(58CC · 58CD) · 다크 워터가(58C9 · 58CA) · 암야의 무도기(58BE · 58C1) · 어스름 무도기(58BD · 58BF · 58C0) · 시간 압축: 발단(58E0) · 전개(58E1) · 절정(58E2) · 결말(58E3) · 가속(58DE) · 감속(58DF) · 어둠의 급류(58D7 · 58D8 직선 폭 6m) · 공허한 적의(58DB 원 20m) · 공허한 악의(58DC) · 대격동(58DA 원 12m) · 리턴(58D6) · 리턴쟈(4E59) · 다크 파이가(58CF 원 8m) · 다크 블리자가(58D3 도넛 12m) · 다크 에어로가(58D4 원 15m) · 그림자 시선(58D2) · 다크 홀리(58D0) · 플레어(58D1) · 대재앙 하나(58E5) · 대재앙 둘(501C) · 대재앙 셋(501D) · 대재앙(58E6 원 10m) · 대격변(58C2 원 25m) · 검은 빛무리(58C7 부채꼴) · 외피 파쇄(58C3 · 58C5) · 영혼 탈취(58C4 · 58C6) · 종지부(501E) · 기억의 끝(58E4). 디버프: 지연술: 리턴 · 지연술: 리턴쟈 · 지연술: 종지부 · 파멸의 각인 · 베기속성 저항 감소 · 찌르기속성 저항 감소 · 빛속성 저항 감소 · 불속성 저항 감소 · 주는 피해량 감소 · 받는 물리 피해량 증가.'
       + ' 자료: 영문 위키(발판 · 기술표 · 페이즈별 대처) · 공개 타임라인(cactbot e12s). 영상은 자막을 못 봐서(봇 확인) 영상 내용은 안 씀. 한섭 글 공략은 찾지 못함.'
       + ' 확인 못 함: 다이아몬드 더스트 가장자리 원의 기술 이름과 크기(그림 6m · 반지름 14m 자리) · 빈 자리 · 기둥 줄 대상(예시) · 대지의 분노 칸 크기와 표식별 차이(게임 데이터는 셋 다 10m 원 · 위키는 서 있는 칸 또는 이웃 칸) · 표식 자리(예시) · 거병 창조 자리와 번호 대상 · 거절의 손 방향 · 사자 조각상 자리(동 둘 · 서 둘 · 북 · 남 · 가장자리 예시) · 사자왕 웅덩이 크기(그림 2.4m) · 2페이즈 바닥 고리 여섯의 중심(그림 반지름 12.8m) · 대재앙 표식 자리(반지름 14m 예시) · 빛 방향 · 대격변 원 크기(게임 데이터 25m · 위키 약 30m) · 모래시계 자리(가장자리 예시) · 공허한 악의가 미는 거리(그림 약 22m) · 다크 블리자가 안쪽 틈 크기(그림 4m) · 다크 파이가 · 다크 에어로가 범위는 절정 그림에서 자리만 표시 · 암야의 무도기 넉백 거리(그림 약 18~19m) · 디버프 시간 배정 · 쉐어 대상 · 기억 조합은 모두 예시 · 대지의 분노 표식 디버프 이름.'
-      + ' 엔진 바람: 보스가 끌어오는 환상 수정 색을 몸에 보이기 · 얼음 바닥 미끄러짐 · 리턴 자리 표시와 순간이동(되돌아감) · 흰 빛이 표식을 따라 움직이는 모습 · 모래시계 가속/감속 줄 색 · 그림자 시선(바라보면 안 되는 방향) 표시 · 원 장판도 가장자리에서 자르기(clip).'
+      + ' 엔진 바람: 얼음 바닥 미끄러짐 · 리턴 자리 표시와 순간이동(되돌아감) · 흰 빛이 표식을 따라 움직이는 모습 · 모래시계 가속/감속 줄 색 · 그림자 시선(바라보면 안 되는 방향) 표시.'
   });
 })();
