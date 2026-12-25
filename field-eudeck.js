@@ -565,9 +565,9 @@
 .jeu .lbn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px;line-height:40px;padding:0 18px;border-radius:999px;color:#c9cde0;font-weight:800;font-size:14.5px;white-space:nowrap;flex:none}.jeu .lbn:hover{background:#ffffff10}.jeu .lbn.p{color:#0b0c14;background:var(--a);min-width:92px}.jeu .lbn.p:hover{filter:brightness(1.08)}.jeu .lbn:disabled{opacity:.3;cursor:default;background:none}
 .jeu .lb:focus-visible,.jeu .lbn:focus-visible,.jeu .seg button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .jeu .sdt{display:flex;gap:5px;flex:none}.jeu .sdt i{width:8px;height:8px;border-radius:50%;background:#ffffff2e;transition:background .25s}.jeu .sdt i.on{background:var(--a)}
-.jeu .lst{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:18px;cursor:pointer;touch-action:pan-y pinch-zoom}
+.jeu .lst{flex:1;min-height:0;position:relative;overflow:hidden;overflow:clip;border-radius:18px;cursor:pointer;touch-action:pan-y pinch-zoom}
 /* 장 넘김: 옆에서 스르륵 밀려 들어옴 */
-.jeu .ls{position:absolute;inset:0;overflow:hidden;visibility:hidden;transform:translateX(calc(100% + 20px));transition:transform .6s cubic-bezier(.33,.9,.3,1),visibility 0s .6s;color:var(--ink)}
+.jeu .ls{position:absolute;inset:0;overflow:hidden;overflow:clip;visibility:hidden;transform:translateX(calc(100% + 20px));transition:transform .6s cubic-bezier(.33,.9,.3,1),visibility 0s .6s;color:var(--ink)}
 .jeu .ls.past{transform:translateX(calc(-100% - 20px))}.jeu .ls.mv{visibility:visible;transition:transform .6s cubic-bezier(.33,.9,.3,1)}.jeu .ls.cur{transform:none}.jeu .ls.mv{will-change:transform}.jeu.sl .ls *{animation-play-state:paused!important}
 .jeu .sg{position:absolute;transform-origin:0 0;font-size:44px;line-height:1.4;word-break:keep-all}
 @media(max-height:480px) and (orientation:landscape){.jeu{padding:3px 8px;gap:3px}.jeu .lt{min-height:26px}.jeu .lb{height:26px}.jeu .lnv{min-height:28px}.jeu .lbn{height:28px;line-height:28px;font-size:13px}}
