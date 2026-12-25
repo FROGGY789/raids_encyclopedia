@@ -49,7 +49,7 @@
   const nz = s => String(s || '').replace(/\s*\(나\)\s*$/, '').trim().normalize('NFC').toLowerCase();
   const RANK = { h: 0, v: 1, w: 2 }, MAXV = a => a.reduce((m, x) => (RANK[x] > RANK[m] ? x : m), 'h');
   const groupOf = k => k.startsWith('fight.') ? 'review' : k === 'squad.edit' ? 'admin' : k.split('.')[0];
-  const SOFT = ['gath', 'tmap', 'ach', 'book', 'mob', 'sub', 'quest', 'gear', 'field', 'hw']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
+  const SOFT = ['gath', 'tmap', 'ach', 'book', 'mob', 'sub', 'quest', 'gear', 'field', 'hw', 'find']; // 서버 권한 표에 없으면 「보기」로 치는 묶음 (Worker 를 다시 올리기 전에도 안 사라지게)
   const ALIAS = { logs: 'review.logs', squad: 'review.squad', dash: 'review.dash', board: 'review.board', live: 'review.live', share: 'review.share',
     price: 'market.price', craft: 'market.craft', gather: 'market.gather', exchange: 'market.exchange', track: 'market.track', fav: 'market.favcart', cart: 'market.favcart',
     party: 'fight.basic', coach: 'fight.basic', fb: 'fight.fb', prog: 'fight.prog', tl: 'fight.timeline', rp: 'fight.timeline', tutor: 'fight.tutor' };
@@ -183,6 +183,7 @@
     ['mob.find', '.jmb .seg [data-mt="find"],.jmb .seg [data-mt="ab"]'], ['mob.zone', '.jmb .seg [data-mt="fate"]'], ['mob.hunt', '.jmb .seg [data-mt="s"]'],
     ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
     ['quest', '.jh-card[data-go="quest"],.jnav button[data-go="quest"]'], ['quest.relic', '.jqs [data-qt="relic"]'], ['quest.ult', '.jqs [data-qt="ult"]'], ['quest.jobgear', '.jqs [data-qt="jobgear"]'],
+    ['find', '.jh-card[data-go="find"],.jh-find'],
     ['hw', '.jh-card[data-go="hw"],.jnav button[data-go="hw"],.jpip'], ['hw.fc', '.jhw .seg [data-tab="fc"]'], ['hw.fcedit', '.jhw .fced'],
     ['album', '.jh-card[data-go="album"],.jnav button[data-go="album"]'], // 앨범 안쪽(앙케이트 · 롤링페이퍼 · 적기)은 서버가 준 can 값으로 album.js 가 가림
     ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.bz', '.jfd [data-ft="bz"]'], ['field.dd', '.jfd [data-ft="dd"]'],

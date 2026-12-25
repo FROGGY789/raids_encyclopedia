@@ -542,6 +542,7 @@
     badge(); if (host) host.scrollTop = y; window.scrollTo(0, wy);
     wireMap(); placePop();
     slide(root, '.tabs', '.tab.on'); slide(root, '.zbar', '.zt.on'); slide(root, '.bands', '.lvb.on');
+    if (S.tab === 'bz' && window.JamOpenAt && BZ && BZ.openAt) BZ.openAt();
   }
   // 1분마다 시계 · 날씨 · 목록 · 지도만 다시 (검색칸 · 펼친 칸은 그대로)
   // 바뀐 곳만 고침 (지도 그림을 다시 받지 않아 깜빡이지 않음 · 확대 상태 · 스크롤 그대로)
@@ -829,9 +830,17 @@
     root.addEventListener('jampz', onResize); // 지도 확대 · 이동 뒤 이름표 · 창 자리 다시
     addEventListener('resize', onResize);
     draw();
-    data().then(() => { draw(); pull(); }).catch(e => { if (root) root.innerHTML = `<div class="jfd"><div class="card"><div class="none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
+    data().then(() => { openAt(); draw(); pull(); }).catch(e => { if (root) root.innerHTML = `<div class="jfd"><div class="card"><div class="none">${esc(e.message)} — 새로고침 해 주세요.</div></div></div>`; });
     clearInterval(tickT); tickT = setInterval(tick, 30000);
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  // 딥던전(dd)은 탭만 고르고 그쪽 파일이 이어서 엶 · 보즈야는 field-bz.js 의 goAt
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'field' || !root || !D) return; if (o.tab && tabs().some(t => t[0] === o.tab)) S.tab = o.tab;
+    if (o.tab === 'eureka') { window.JamOpenAt = null; S.eo = 0; if (o.z != null) S.z = +o.z; S.sel = +o.fate || 0; S.band = -1; S.q = ''; }
+    save(); draw(); if (o.tab === 'eureka' && o.fate) { const e = root.querySelector('.it.sel') || root.querySelector('.mapc'); if (e) window.JamHub.flash(e); }
+  }
+  addEventListener('jam:openat', openAt);
   function unmount() { if (saveT) { clearTimeout(saveT); push(); } clearInterval(tickT); removeEventListener('resize', onResize); host = null; root = null; }
   window.JamField = { mount, unmount };
 })();

@@ -237,6 +237,14 @@
     if (scroll && innerWidth <= 1180) (id ? body.querySelector('.zsd') : body.querySelector('.zbk')).scrollIntoView({ behavior: RM() ? 'auto' : 'smooth', block: 'start' });
   }
 
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'book' || o.tab !== 'card' || !J || !body) return; window.JamOpenAt = null; const id = +o.id, c = LIST.find(x => x.id === id); if (!c) return;
+    Object.assign(B, { o: 'no', f: 'all', g: '', s: 0, q: '', c: 0, p: 0 }); relist(); B.p = Math.max(0, Math.floor(B.L.indexOf(c) / per())); const p = B.p; go('bind'); B.p = p; book(); pick(id, true);
+    if (innerWidth > 1180) { const e = body.querySelector(`.zpk[data-id="${id}"]`); if (e) window.JamHub.flash(e); }
+  }
+  addEventListener('jam:openat', openAt);
+
   /* ================= 한 바퀴 ================= */
   const LV = [15, 50, 60, 70, 80, 90, 100], DK = l => l <= 15 ? 0 : l <= 50 ? 1 : l <= 70 ? 2 : 3, RG = ['다날란', '검은장막 숲', '라노시아', '커르다스', '모르도나'], IND = 'w1ee/00';
   const V = { one: 0, all: false, q: '' }; // one: 목록에서 고른 상대 하나만 보기
@@ -371,7 +379,7 @@
 
   function start() {
     body.innerHTML = '<div class="zem">카드첩 불러오는 중…</div>';
-    load().then(() => { if (!root) return; readOwn(); go(); if (!SY && window.JamBookSync) { SY = window.JamBookSync('card', ['cd'], () => ({ cd: [...OWN] }), o => { OWN = new Set(o.cd.filter(i => C[i])); put(KEY, { v: 1, o: [...OWN].sort((a, b) => a - b) }); if (root) { if (U.t === 'learn') return; paint(); } }, note); note(); } if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root && U.t === 'bind') { fit('.zpk .nm', mob() ? 8.5 : 10); fit('.zpk .wy b', 10); } }); },
+    load().then(() => { if (!root) return; readOwn(); go(); openAt(); if (!SY && window.JamBookSync) { SY = window.JamBookSync('card', ['cd'], () => ({ cd: [...OWN] }), o => { OWN = new Set(o.cd.filter(i => C[i])); put(KEY, { v: 1, o: [...OWN].sort((a, b) => a - b) }); if (root) { if (U.t === 'learn') return; paint(); } }, note); note(); } if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root && U.t === 'bind') { fit('.zpk .nm', mob() ? 8.5 : 10); fit('.zpk .wy b', 10); } }); },
       e => { if (body) body.innerHTML = `<div class="zem"><b>카드첩을 못 불러왔어요</b>${esc(e.message)}<button type="button" class="zre" data-retry>다시 시도</button></div>`; });
   }
   function mount(el, ctx) {

@@ -468,8 +468,15 @@
     if ((b = t.closest('.hr[data-row]')) && !t.closest('button')) { huPick(+b.dataset.row); return true; }
     return false;
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  // 탭만 고르고, 그 안의 항목은 각 탭 파일이 이어서 엶 (그래서 토벌수첩 말고는 JamOpenAt 을 지우지 않음)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'book' || !root || !root.isConnected) return; if (o.tab && o.tab !== tab && tabOk(o.tab)) { tab = o.tab; draw(true); }
+    if (tab === 'hunt') window.JamOpenAt = null;
+  }
+  addEventListener('jam:openat', openAt);
   function mount(el, o) {
-    css(); if (o && o.tab) tab = o.tab;
+    css(); if (o && o.tab) tab = o.tab; else if (window.JamOpenAt && window.JamOpenAt.k === 'book' && window.JamOpenAt.tab) tab = window.JamOpenAt.tab;
     if (host !== el || !root || !root.isConnected) { host = el; host.classList.add('jbk-host'); shell(); }
     draw(true);
     if (!GA) loadGA().then(() => { if (root && root.isConnected && (tab === 'sslog' || tab === 'hunt')) draw(false); }, () => {});

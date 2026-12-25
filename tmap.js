@@ -632,7 +632,13 @@
     const ft = fixT(F.tab); if (ft !== F.tab && TABS.some(x => x[0] === ft)) { if (root && root.isConnected && host === el) setTab(ft); else F.tab = ft; }
     if (host !== el || !root || !root.isConnected) { host = el; shell(); }
     draw(false);
-    if (!S) loadS().then(() => draw(true), () => draw(false));
+    if (!S) loadS().then(() => { draw(true); openAt(); }, () => draw(false)); else openAt();
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'gath' || o.tab !== 'tmap' || !o.map || !S || !root || !root.isConnected) return; window.JamOpenAt = null;
+    const r = rankBy(o.map); if (r) { setTab('gath'); setRank(r.id); }
+  }
+  addEventListener('jam:openat', openAt);
   window.JamTmap = { mount, mounted: () => !!(root && root.isConnected) };
 })();

@@ -1425,8 +1425,23 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     draw(false); loop();
     if (GA) takePend();
     else loadGA().then(() => { const c = root.querySelector('[data-ac]'); if (c) { c.textContent = acN(); c.hidden = !acN(); } if (F.tab === 'crystal') gcK = ''; if (F.tab === 'dmc') gdK = ''; if (F.tab === 'ocean') goK = ''; fixFish(); draw(false); takePend(); }, () => { if (F.tab === 'alarm') draw(false); });
-    if (!D) load().then(() => { draw(true); if (GA) GA.setData(D); openPend(); }, () => draw());
-    if (!(GF && GF.ready())) loadGF().then(() => { fixFish(); draw(false); openPend(); }, () => { if (F.tab === 'log') draw(false); });
+    if (!D) load().then(() => { draw(true); if (GA) GA.setData(D); openPend(); openAt(); }, () => draw());
+    else openAt();
+    if (!(GF && GF.ready())) loadGF().then(() => { fixFish(); draw(false); openPend(); openAt(); }, () => { if (F.tab === 'log') draw(false); });
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  // 제작 도우미(page:'craft')는 그쪽이 받음 · 보물지도(tmap)는 급까지 tmap.js 가 이어서 엶
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'gath' || o.page || !root || !root.isConnected || host.hidden) return;
+    if (o.tab === 'tmap' && o.map) { if (F.tab !== 'tmap') setTab('tmap'); return; }
+    if ((o.q || o.id >= FID) && !(GF && GF.ready())) return; // 낚시 자료가 다 오면 다시 부름
+    window.JamOpenAt = null;
+    if (o.q) { Object.assign(F, { lj: 'fsh', lv: 'spot', lq: o.q, lx: [], ll: false, lb: false, lc: true, lo: false, lnz: '' }); saveF(); } // 낚시터 이름: 어부 도감에서 그 낚시터만
+    else if (o.tab === 'log' && o.id) F.lj = 'fsh';
+    if (o.tab && o.tab !== F.tab) setTab(o.tab); else draw(false);
+    if (o.item) loadGL().then(() => { const e = GL.byId(2000000 + o.item) || GL.byId(2100000 + o.item); if (!e || !root) return; F.lj = e.job; draw(false); openDlg(e.id); }, () => {}); // 광부 · 원예가 도감
+    else if (o.id) show({ id: o.id });
+  }
+  addEventListener('jam:openat', openAt);
   window.JamGath = { mount, upCount, load, show, mounted: () => !!(root && root.isConnected) };
 })();

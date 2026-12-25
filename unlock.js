@@ -644,8 +644,17 @@
     root.addEventListener('click', onClick); root.addEventListener('input', onInput); root.addEventListener('keydown', onKey); root.addEventListener('toggle', onToggle, true); root.addEventListener('focusin', onFocus);
     document.addEventListener('click', onDoc); addEventListener('resize', onSize);
     draw();
-    if (!D) load().then(draw, draw);
+    if (!D) load().then(() => { draw(); openAt(); }, draw); else openAt();
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'quest' || o.tab !== 'unlock' || !D || !body) return; window.JamOpenAt = null; const q = +o.q || 0; if (!q) return;
+    const ds = byQ.get(q); if (ds && ds.length) { select(selOf(ds[0]), true); return; } // 임무를 바로 여는 퀘스트: 노선도의 그 역
+    // 가는 길에 있는 퀘스트: 그 퀘스트를 지나는 가장 짧은 길을 펼치고 그 칸을 표시
+    let b = null; D.D.forEach(d => { if (!d[6]) return; const s = route(d[0]).steps, i = s.findIndex(x => x.q === q); if (i >= 0 && (!b || s.length - i < b[1])) b = [d[0], s.length - i, i]; });
+    if (b) { S.past = true; pickGoal(b[0]); S.past = true; drawRoute(); setTimeout(() => { const e = body && [...body.querySelectorAll('[data-uroute] .ukp')].find(x => { const n = x.querySelector('.ugq'); return n && n.textContent.includes('「' + D.Q[q][0] + '」'); }); if (e) window.JamHub.flash(e); }, 350); }
+  }
+  addEventListener('jam:openat', openAt);
   function unmount() {
     if (io) { io.disconnect(); io = null; } clearTimeout(qT); clearTimeout(gT); clearTimeout(zT); document.removeEventListener('click', onDoc); removeEventListener('resize', onSize);
     if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); root.removeEventListener('keydown', onKey); root.removeEventListener('toggle', onToggle, true); root.removeEventListener('focusin', onFocus); }

@@ -1762,9 +1762,17 @@ ${TCARD('.jgr')}
     if (!tw.isConnected) document.body.appendChild(tw);
     root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('keydown', onKey); root.addEventListener('mousedown', onBg);
     draw();
-    data().then(() => { draw(); pull(); checkHash(); }).catch(e => { root.innerHTML = `<div class="jgr"><div class="card emp">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+    data().then(() => { draw(); pull(); checkHash(); openAt(); }).catch(e => { root.innerHTML = `<div class="jgr"><div class="card emp">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
   function onHash() { if (K && root) checkHash(); }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  // 직업 가이드(guide) 안쪽은 job.js 가 이어서 엶
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'gear' || !root || !K) return; const t = o.tab || 'guide';
+    if (t !== 'guide') window.JamOpenAt = null; else if (S.tab === 'guide' && root.querySelector('.jjb-host')) return; // 이미 가이드면 job.js 가 받음
+    S.tab = t; if (o.job && K.J[o.job]) S.job = o.job; if (t === 'lect') lecOpen = 0; save(); draw();
+  }
+  addEventListener('jam:openat', openAt);
   function unmount() { window.removeEventListener('resize', onResize); window.removeEventListener('hashchange', onHash); clearTimeout(fitT); if (saveT) { clearTimeout(saveT); push(); } clearTimeout(toastT); if (tw) { tw.remove(); const el = tw.querySelector('.toast'); if (el) el.classList.remove('on', 'act'); } undoF = null; dlgId = 0; lecClose(1); host = null; root = null; }
   window.JamGear = { mount, unmount, open: mount, hide: unmount, calc: () => K };
 })();

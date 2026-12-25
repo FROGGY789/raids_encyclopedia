@@ -237,9 +237,18 @@
       me.innerHTML = `<div class="qd-pk"><div class="qd-jb" role="group" aria-label="직업">${Object.keys(JOB).map(j => `<button type="button" data-j="${j}"><img src="${BASE}assets/jobs/dol/${j}.webp" alt="">${JOB[j]}</button>`).join('')}</div>
 <div class="qd-rg"><div class="qd-bar"><span><i></i></span><input class="qd-ra" type="range" min="1" max="100" aria-label="지금 레벨"><input class="qd-rb" type="range" min="1" max="100" aria-label="올릴 레벨"></div><div class="qd-lb">${[1, 25, 50, 75, 100].map(v => `<span style="left:${(v - 1) / .99}%">${v}</span>`).join('')}</div></div></div>
 <div class="qd-sum"></div><div class="qd-co"><div class="qd-rt"></div><aside class="qd-sd"><div class="qd-opt" role="group" aria-label="마련하는 방법"><button type="button" data-s="0">살 수 있으면 사기</button><button type="button" data-s="1">직접 캐고 만들기</button></div><div class="qd-rc"></div><button type="button" class="qd-go" data-copy>살 것 목록 복사</button><p class="qd-pg"></p></aside></div>`;
-      me.addEventListener('click', onClick); me.addEventListener('input', onInput); draw();
+      me.addEventListener('click', onClick); me.addEventListener('input', onInput); draw(); openAt();
     }).catch(e => { if (root === me) me.innerHTML = `<p class="qd-no0">${esc(e.message)} — 새로고침 해 주세요.</p>`; });
   }
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  // 그 퀘스트의 직업 · 레벨만 골라서 낼 물건을 보여 줌 (저장된 레벨 칸은 직접 누를 때까지 안 바꿈)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'quest' || o.tab !== 'dol' || !D || !root || !root.querySelector('.qd-ra')) return; window.JamOpenAt = null;
+    const q = o.q && D.Q.find(x => x.id === +o.q), j = o.job && Object.keys(JOB).find(k => JOB[k] === o.job); if (j) S.jobs = new Set([+j]); if (!q) { if (j) { paint(); wantPrices(); } return; }
+    const L = G[q.g] || []; if (!L.some(x => S.jobs.has(x)) && L.length) S.jobs = new Set([L[0]]); S.a = S.b = Math.max(1, Math.min(100, q.lv)); paint(); wantPrices();
+    const n = (q.need || [])[0], e = n && root.querySelector(`[data-k^="${n.i}"]`); if (e) window.JamHub.flash(e);
+  }
+  addEventListener('jam:openat', openAt);
   function unmount() { clearTimeout(prT); root = null; cur = null; }
   window.JamQuestDol = { mount, unmount };
 })();

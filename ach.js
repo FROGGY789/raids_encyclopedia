@@ -548,11 +548,18 @@
   addEventListener('jam:auth', () => { if (root && root.isConnected) pull(); });
   addEventListener('focus', () => { if (root && root.isConnected && canSync() && !syBusy && SY !== 'wait') pull(); });
 
+  // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
+  function openAt() {
+    const o = window.JamOpenAt; if (!o || o.k !== 'ach' || !D || !root || !root.isConnected) return; window.JamOpenAt = null; const a = o.id && D.byId.get(+o.id); if (!a) return;
+    Object.assign(S, { view: 'ach', cat: 'all', q: a.n, undone: false, rw: '', near: false, noS: false, noL: false }); const q = root.querySelector('input[type="search"]'); if (q) q.value = S.q; draw();
+    const el = root.querySelector(`.it[data-id="${a.id}"]`); if (el) window.JamHub.flash(el);
+  }
+  addEventListener('jam:openat', openAt);
   function mount(el) {
     addCss(); DONE = new Set(rd(LS, [])); // 먼바다 업적 가이드에서 완료를 바꿨을 수 있어요
-    if (host === el && root && root.isConnected) { draw(true); pull(); return; }
+    if (host === el && root && root.isConnected) { draw(true); pull(); openAt(); return; }
     host = el;
-    load().then(() => { shell(); draw(); pull(); }).catch(e => { el.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
+    load().then(() => { shell(); draw(); pull(); openAt(); }).catch(e => { el.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; });
   }
   window.JamAch = { mount, summary, load };
 })();
