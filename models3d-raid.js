@@ -2580,7 +2580,7 @@
       const c = add(new T.OctahedronGeometry(4.6 * k, 0), m, 0, 10.5 * k, 0, q); c.scale.set(0.8, 2.2, 0.8); for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.5, d = add(new T.OctahedronGeometry(1.9 * k, 0), m, Math.cos(a) * 3.4 * k, 3.2 * k, Math.sin(a) * 3.4 * k, q); d.scale.y = 1.9; d.rotation.z = Math.cos(a) * -0.35; d.rotation.x = Math.sin(a) * 0.35; }
       const g = K.noSh(add(new T.CylinderGeometry(3 * k, 3 * k, 26 * k, 12, 1, true), glowM(0xffe890, 0.16), 0, 13 * k, 0)); g.material.side = T.DoubleSide; anims.push(t => { m.emissiveIntensity = 0.5 + 0.2 * Math.sin(t * 2.2 + ph); }); return { top: 22 * k }; }
     // 빛의 파도: 너비 16m 로 밀려오는 빛의 물결 (앞쪽이 +z)
-    if (/^빛의 파도$/.test(n)) { const w = 78, m = new T.MeshStandardMaterial({ color: 0xfff2b0, emissive: 0xffc830, emissiveIntensity: 0.6, roughness: 0.25, transparent: true, opacity: 0.82, side: T.DoubleSide }), rows = [];
+    if (/^빛의 파도$/.test(n)) { const w = 78, m = new T.MeshStandardMaterial({ color: 0xfff2b0, emissive: 0xffc830, emissiveIntensity: 0.45, roughness: 0.25, transparent: true, opacity: 0.42, depthWrite: false, side: T.DoubleSide }), rows = [];
       for (let i = 0; i < 3; i++) { const h = 17 - i * 4.5, q = grp(K, 0, 0, 4 - i * 9), g = K.noSh(add(new T.CylinderGeometry(h * 0.62, h * 0.62, w, 18, 1, true, 0, Math.PI * 1.15), m, 0, h * 0.3, 0, q)); g.rotation.z = Math.PI / 2; g.scale.x = 1.5; for (let u = 0; u < 7; u++) { const d = K.noSh(add(new T.SphereGeometry(1.5, 8, 6), glowM(0xffffff, 0.75), (u - 3) * w / 7, h * 1.15, 1.5, q)); void d; } rows.push(q); }
       anims.push(t => rows.forEach((q, i) => { q.position.y = 0.9 * Math.sin(t * 2.4 + i * 1.3 + ph); })); return { top: 25 }; }
     // 무리해: 바닥 끝에 멈춰 도는 붉은 차크람
