@@ -27,10 +27,21 @@
   const ang = p => (Math.atan2(p[0], -p[1]) * 180 / Math.PI + 360) % 360;
   const r1 = v => +v.toFixed(1);
   const V = [0, 0];
+  // 걷는 길이 보스 · 쫄 몸을 뚫지 않게: 첫 장면은 walkIn 'avoid' · 뒤 장면은 몸 옆을 지나는 자리를 길에 넣음 (넉백 장면은 그대로)
+  const ROUND = PH => { const end = v => { while (v && !Array.isArray(v) && v.to !== undefined) v = v.to; return !Array.isArray(v) ? null : Array.isArray(v[0]) ? v[v.length - 1] : v; }, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const go = (a, b, U, dep) => { let hit = null; if (dep < 3) U.forEach(u => { const R = Math.min(u.r + 6, D(a, u.p) - 0.5, D(b, u.p) - 0.5), L = D(a, b); if (R < u.r * 0.9 || L < 1) return;
+        const t = Math.max(0, Math.min(1, ((u.p[0] - a[0]) * (b[0] - a[0]) + (u.p[1] - a[1]) * (b[1] - a[1])) / L / L)), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; if (D(q, u.p) < u.r && (!hit || t < hit.t)) hit = { u, R, t, q }; });
+      if (!hit) return [b]; const { u, R, q } = hit; let x = q[0] - u.p[0], y = q[1] - u.p[1], l = Math.hypot(x, y); if (l < 0.5) { l = D(a, b); x = -(b[1] - a[1]); y = b[0] - a[0]; }
+      const w = [+(u.p[0] + x / l * R * 1.12).toFixed(1), +(u.p[1] + y / l * R * 1.12).toFixed(1)]; return [...go(a, w, U, dep + 1), ...go(w, b, U, dep + 1)]; };
+    PH.forEach(ph => ph.cards.forEach(c => { if (!c.seq || !c.start) return; if (c.walkIn === undefined) c.walkIn = 'avoid'; let pos = Object.assign({}, c.start);
+      const U = c.d.filter(o => o && typeof o.b === 'string' && !/머리털|바람타래|구체|마법진|불덩이|거품|던진/.test(o.b) && !o.on && Array.isArray(o.xy) && (o.r || 11) >= 6).map(o => ({ n: o.b, p: o.xy, r: o.r || 11, a: o.sq || 0, z: o.gq == null ? 99 : o.gq }));
+      c.seq.forEach((f, i) => { const near = U.filter(u => u.a <= i + 1 && u.z > i && !(f.bm && f.bm[u.n])), mv = {};
+        if (i) Object.entries(f.mv || {}).forEach(([r, v]) => { if (!pos[r] || !Array.isArray(v) || Array.isArray(v[0])) return; const w = go(pos[r], v, near, 0); if (w.length > 1) mv[r] = w; });
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = U.find(x => x.n === k), q = end(v); if (u && q) u.p = q; });
+        if (Object.keys(mv).length) f.mv = Object.assign({}, f.mv, mv); Object.entries(f.mv || {}).forEach(([r, v]) => { pos[r] = end(v); }); if (f.kb) pos = {}; }); })); return PH; };
   // 경기장 밖으로 넘치는 장판 자르기(원형 경기장 · 반지름 100)
-  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [];
-    d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.on) return; if (o.z !== 'c') { o.clip = 1; return; }
-      const p = o.xy; if (!p || Math.hypot(p[0], p[1]) + o.r - 100 <= 3) return; const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; d[i] = n; }); })); return PH; };
+  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect');
+    d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim) return; if (o.on && !(o.z === 'c' && o.xy && (A ? Math.max(Math.abs(o.xy[0]) + o.r - A.w, Math.abs(o.xy[1]) + o.r - A.h) : Math.hypot(...o.xy) + o.r - 100) > 1)) return; o.clip = 1; }); })); return PH; };
 
   const BOSS = (xy = V, o = {}) => XB(BB, xy, BC, Object.assign({ r: 12 }, o));
   // 시계 자리: 북 T1 · 북동 D4 · 동 H2 · 남동 D2 · 남 T2 · 남서 D1 · 서 H1 · 북서 D3
@@ -53,7 +64,7 @@
   const ZONE = (sq, gq) => TC.map(p => ZC(p, 40, sq, 'buf', gq));
   const BREEZE = (sq, k = 'bad', gq) => [0, 90, 180, 270].map(a => CQ(V, a, 45, 100, sq, k, gq || sq));
   // 바람 갑옷이 풀린 동안: 가장자리 회오리
-  const RIM = (sq, gq) => DQ(V, 97, 103, sq, 'buf', gq, { c: '#7fd8a0', clip: 0 });
+  const RIM = (sq, gq) => Object.assign(DQ(V, 97, 103, sq > 1 ? sq : 0, 'buf', gq, { c: '#7fd8a0', clip: 0 }), sq > 1 ? {} : { env: 1 });
   // 휘도는 큰바람: 가운데에서 휘어 나가는 띠(팔) 넷 → 곧은 띠 여섯 개로 이어 그림
   const ARMS = (sq, k, gq, base = 14.4, o = {}) => [0, 90, 180, 270].flatMap(q => { const f = base + q, C = P(f, 50), pt = t => { const v = P(f + 180 + t, 50); return [r1(C[0] + v[0]), r1(C[1] + v[1])]; };
     return [0, 1, 2, 3, 4].map(i => BQ(pt(20 + i * 32), pt(20 + (i + 1) * 32), 10, sq, k, gq, o)); });
@@ -81,7 +92,7 @@
       lines: ['**난폭한 이발** = 검을 내리면 도넛(붙기) · 검을 들면 직선(옆으로) → 둘 다 검이 꽂힌 쪽 반대', '**머리칼 급습** = 떠 있으면 도넛(붙기) · 웅크리면 부채꼴(검 양옆 가장자리)', '**머리털 구속 · 주박** = 묶인 자리 밖으로 나가면 가운데로 끌려가 지속 피해', '바람 구간은 **시전 막대가 없음** → 순서를 외움', '**충격** = 가운데 원 바로 바깥에서 넉백'],
       wipe: '짝 쉐어 비움 · 산개 겹침 · 11분 14초 전멸기', text: '1페이즈: 보이드 에어로쟈 · 성난 폭풍 · 난폭한 이발 + 머리칼 급습(두 번) · 보이드 에어로가(탱커 교대) · 머리털 구속 + 은밀한 바람 · 머리털 갑옷 → 카타바시스. 2페이즈(바람): 사나운 돌격 · 휘도는 큰바람 + 무거운 바윗덩이 · 바윗덩이 + 작은 바윗덩이 · 연속 회오리 + 머리털 용오름 · 주먹 연타 · 융기격 · 충격 + 큰 바윗덩이 + 짓밟기 · 머리털 구속 + 바람의 지배자 · 머리털 복원. 3페이즈: 머리털 주박 두 번 · 1페이즈 되풀이. 4페이즈(바람): 섞여서 되풀이. 5페이즈: 머리털 주박 · 난폭한 이발 → 대소용돌이(전멸).',
       flow: [['1페이즈', '검 자세 읽기', '머리털 구속', BC], ['2페이즈', '바람 · 돌격', '충격 넉백', '#58b080'], ['3페이즈', '머리털 주박', '이발 되풀이', '#d08a50'], ['4페이즈', '바람 섞어 치기', '산개 많음', '#4a90a0'], ['5페이즈', '주박 한 번 더', '대소용돌이', '#a05a90']] },
-    PH: CUT(chain([
+    PH: CUT(ROUND(chain([
       /* ---------------- 준비 ---------------- */
       { id: 'bbr0', name: '준비 · 추천 징 · 자리 정하기', color: '#b8a070',
         wake: '들어가기 전에: 시계 자리 · 네 명씩 두 조 · 둘씩 짝을 정해 둠. 바람 구간에는 시전 막대가 없어서 자리를 몸으로 외워 두는 것이 가장 중요.',
@@ -116,7 +127,7 @@
         wake: '검을 든 자세 하나로 도넛인지 직선인지, 웅크렸는지로 부채꼴인지 도넛인지가 정해짐. 네 기술이 두 번에 걸쳐 모두 한 번씩 나옴.',
         cards: [
           { h: '보이드 에어로쟈 · 성난 폭풍 · 난폭한 이발(검을 내림 = 도넛) · 머리칼 급습(웅크림 = 부채꼴) · 머리털 송곳(4명 쉐어)', en: 'Void Aero IV · Raging Storm · Savage Barbery (donut) · Hair Raid (cone) · Deadly Twist', cast: '난폭한 이발',
-            d: [BOSS(), SW([0, -90], 3, 4), DQ(V, 30, 100, 3, 'bad', 3, { dl: 0.2 }), ZC([0, -100], 100, 4, 'bad', 4, { dl: 0.2 }),
+            d: [BOSS(), SW([0, -90], 3, 5), { z: 'arrow', a: [0, -34], b: [0, -76], w: 10, k: 'warn', sq: 2, gq: 2 }, DQ(V, 30, 100, 3, 'bad', 3, { dl: 0.2 }), ZC([0, -100], 100, 4, 'bad', 4, { dl: 0.2 }),
               CQ([0, -88], 180, 120, 200, 5, 'warn', 5), CQ([0, -88], 180, 120, 200, 6, 'bad', 6), ON('H1', GW.H1, 30, 7, 'safe'), ON('H2', GE.H2, 30, 7, 'safe')],
             cap: '난폭한 이발 = 검을 던질 준비 → 검을 아래로 내리면 도넛(6m 안만 안전), 위로 들면 앞뒤 직선(폭 12m) · 그 뒤 검이 꽂힌 자리에서 20m 원 → 검 반대쪽 반이 안전 · 머리칼 급습 = 머리칼이 검과 이어지고, 웅크리면 검 자리로 뛰어가 안쪽으로 120° 부채꼴, 떠 있으면 도넛 · 머리털 송곳 = 힐러 둘에게 6m 원 4명 쉐어 · 검이 꽂히는 쪽과 순서는 무작위(그림은 북쪽 예시)',
             start: HOME,
@@ -316,7 +327,7 @@
             kp: ['탱커 둘 = 북쪽', '끝나면 한가운데'] },
 
           { h: '바윗덩이(발밑 큰 원) · 작은 바윗덩이(8명 산개) · 머리털 용오름(짝 쉐어) + 연속 회오리(안 → 밖)', en: 'Boulder · Brittle Boulder · Upbraid · Tornado Chain', cast: '바윗덩이',
-            d: [BOSS(), RIM(1), ZC(V, 30, 1, 'warn', 3), ...ARMS(2, 'warn', 2), ...ARMS(3, 'bad', 3), ZC(V, 55, 2, 'warn', 2), ZC(V, 55, 3, 'bad', 3), ...R8.map(r => ON(r, CK(80)[r], 25, 3, 'bad')),
+            d: [BOSS(), RIM(1), ZC(V, 30, 1, 'warn', 3), ...ARMS(2, 'warn', 2), ...ARMS(3, 'bad', 3), ZC(V, 50, 2, 'warn', 2), ZC(V, 50, 3, 'bad', 3), ...R8.map(r => ON(r, CK(80)[r], 25, 3, 'bad')),
               ZC(V, 55, 4, 'bad', 4, { dl: 0.25 }), DQ(V, 55, 100, 5, 'bad', 5, { dl: 0.25 }), ...['T1', 'H2', 'T2', 'H1'].map(r => ON(r, CK(40)[r], 15, 6, 'safe'))],
             cap: '모두 머리 위에 바위 표시 → 사라지는 순간 발밑에 10m 원(바윗덩이) → 한가운데에 겹쳐 놓고 시계 자리로 뛰며 작은 바윗덩이(5m 원 산개)를 받음 · 바로 머리털 용오름 = 탱커 · 힐러 넷에게 3m 원 2명 쉐어 → 딜러가 시계 방향으로 한 칸 돌아 들어감 · 연속 회오리 = 가운데 11m 원 → 2.5초 뒤 그 바깥 도넛 → 밖에 있다가 안으로',
             start: Object.fromEntries(R8.map(r => [r, P(CA[r], 19)])),
@@ -360,7 +371,7 @@
               { s: '둘째 D2', cast: '사나운 돌풍', by: BB, bm: { [BB]: [56, 49] }, face: 180, mv: { D2: DODD.D2 }, mvAfter: true },
               { s: '셋째 D1', cast: '사나운 돌풍', by: BB, bm: { [BB]: [-49, 56] }, face: 270, mv: { D1: DODD.D1 }, mvAfter: true },
               { s: '넷째 D3', cast: '사나운 돌풍', by: BB, bm: { [BB]: [-56, -49] }, face: 0, mv: { D3: DODD.D3 }, mvAfter: true },
-              { s: '남쪽 모임', bm: { [BB]: V }, face: 180, mv: GRP(0) },
+              { s: '남쪽 모임', bm: { [BB]: V }, face: 180, mv: Object.assign({}, GRP(0), { T1: [[-24, 0], GRP(0).T1], D4: [[26, 6], GRP(0).D4] }) },
               { s: '연타', cast: '주먹 연타', by: BB, tint: FLASH, tg: TGT(BB) }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7],
@@ -519,7 +530,7 @@
             kp: ['자세로 판단', '탱버 뒤 교대'] },
 
           { h: '머리털 주박(두 번째) · 머리털 용오름(2명 쉐어 넷) → 반대 묶음의 난폭한 이발 · 머리칼 급습 → 머리털 갑옷', en: 'Entanglement 2 · Upbraid · Savage Barbery · Curling Iron', cast: '머리털 용오름',
-            d: [BOSS(V, { gq: 7, out: 'fade' }), ...LINK(SPLIT, 2, 3), ...ZONE(2, 3), ...['T1', 'D3', 'T2', 'D2'].map(r => ON(r, NEAR[r], 15, 3, 'safe')), SW([0, -90], 4, 6), BQ([0, -100], [0, 100], 60, 4, 'bad', 4, { dl: 0.2 }), ZC([0, -100], 100, 5, 'bad', 5, { dl: 0.15 }),
+            d: [BOSS(), ...LINK(SPLIT, 2, 3), ...ZONE(2, 3), ...['T1', 'D3', 'T2', 'D2'].map(r => ON(r, NEAR[r], 15, 3, 'safe')), SW([0, -90], 4, 6), BQ([0, -100], [0, 100], 60, 4, 'bad', 4, { dl: 0.2 }), ZC([0, -100], 100, 5, 'bad', 5, { dl: 0.15 }),
               CQ([0, -88], 180, 120, 200, 6, 'bad', 6, { dl: 0.35 }), ZC(V, 30, 7, 'bad', 7)],
             cap: '두 번째 주박에는 부채꼴 대신 두 짝(네 사람)에게 2명 쉐어 → 지원 반시계 · 딜러 시계로 가면 대각선 네 곳에서 징 있는 사람과 없는 사람이 만남 · 맞은편 두 짝에 징이 붙은 예시 · 옆 짝끼리 붙어 한곳에 징이 둘 모이면, 그 옆 사람과 엇갈려 바꿈 · 곧바로 난폭한 이발 · 머리칼 급습(3페이즈 첫 묶음과 반대) → 전체 피해 두 번 → 머리털 갑옷 · 이번에는 카타바시스 없이 바로 4페이즈로 이어짐',
             start: HOME,
@@ -552,7 +563,7 @@
         wake: '2페이즈 기술이 순서를 바꿔 겹쳐 나옴. 가장 사고가 많은 곳은 융기격 네 번 뒤의 다섯 번째(한가운데) 원.',
         cards: [
           { h: '사나운 돌격(탱커 · 힐러) · 주먹 연타 · 융기격 네 번 → 바윗덩이(한가운데) → 작은 바윗덩이 + 사나운 돌격(딜러)', en: 'Knuckle Drum · Blow Away · Boulder · Brittle Boulder · Brutal Rush', cast: '바윗덩이',
-            d: [BOSS(), RIM(1), ...GUST(QT, 1).map(o => Object.assign({}, o, { sq: 1, gq: 1 })), PUD(G4[0], 3, 'bad'), PUD(G4[1], 4, 'warn', 4), PUD(G4[2], 4, 'warn', 4), PUD(G4[3], 4, 'warn', 4), PUD(G4[3], 5, 'bad'), ZC(V, 50, 5, 'warn', 5), ZC(V, 50, 6, 'bad', 6), ...R8.map(r => ON(r, CK(80)[r], 25, 6, 'bad')), ...GUST(QD, 7).map(o => Object.assign({}, o, { sq: 7, gq: 7 }))],
+            d: [BOSS(), Object.assign(RIM(), { sq: 1, env: 0 }), ...GUST(QT, 1).map(o => Object.assign({}, o, { sq: 1, gq: 1 })), PUD(G4[0], 3, 'warn'), PUD(G4[0], 4, 'bad'), PUD(G4[1], 4, 'warn', 4), PUD(G4[2], 4, 'warn', 4), PUD(G4[3], 4, 'warn', 4), PUD(G4[3], 5, 'bad'), ZC(V, 50, 5, 'warn', 5), ZC(V, 50, 6, 'bad', 6), ...R8.map(r => ON(r, CK(80)[r], 25, 6, 'bad')), ...GUST(QD, 7).map(o => Object.assign({}, o, { sq: 7, gq: 7 }))],
             cap: '2페이즈와 달리 융기격이 도는 동안 돌격이 없고, 네 번째 원 뒤에 머리 위 바위 표시 → 다섯 번째 원(바윗덩이 10m)을 한가운데에 깔고 시계 자리로 산개 · 산개 자리에서 바로 딜러 넷에게 돌격이 오니 부딪힌 뒤 옆으로 비킴',
             start: { T1: [0, -48], T2: [34, -34], D1: [-44, 28], D2: [44, 28], H1: [-28, 48], H2: [28, 48], D3: [-10, 56], D4: [10, 56] },
             steps: [
@@ -567,9 +578,9 @@
             seq: [
               { s: '돌격(지원)', cast: '사나운 돌풍', by: BB, tg: {}, mv: Object.assign(CK(88), DODT) },
               { s: '연타', cast: '주먹 연타', by: BB, tint: FLASH, face: 180, tg: TGT(BB), mv: GRP(0) },
-              { s: '첫째 · 남', cast: '융기격', by: BB, mv: GRP(1), mvAfter: false },
+              { s: '첫째 · 남', cast: '융기격', by: BB, mv: GRP(1), mvAfter: true },
               { s: '둘 · 셋 · 넷', cast: '융기격', by: BB, mk: R8, mkc: YEL, mv: Object.fromEntries(R8.map(r => [r, [GRP(2)[r], GRP(3)[r]]])) },
-              { s: '한가운데 → 산개', cast: '바윗덩이', by: BB, mk: [], mv: Object.fromEntries(R8.map(r => [r, [P(CA[r], 17), P(CA[r], 80)]])) },
+              { s: '한가운데 → 산개', cast: '바윗덩이', by: BB, mk: [], mv: Object.fromEntries(R8.map(r => [r, [...(r === 'H1' || r === 'D1' ? [[4, 24]] : r === 'D3' ? [[4, -24]] : []), P(CA[r], 17), P(CA[r], 80)]])) },
               { s: '산개', cast: '작은 바윗덩이', by: BB },
               { s: '돌격(딜러)', cast: '사나운 돌풍', by: BB, mv: { D4: DODD.D4, D2: DODD.D2, D1: DODD.D1, D3: DODD.D3, T1: [0, -34], H2: [34, 0], T2: [0, 34], H1: [-34, 0] }, mvAfter: true }
             ],
@@ -702,7 +713,7 @@
             roles: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             kp: ['시전 9초 안에 마무리'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['난폭한 이발', '어디?', '검 내림 = 6m 안 · 검 듦 = 앞뒤 직선 밖 → 둘 다 검이 꽂힌 쪽 반대.'],
       ['머리칼 급습', '어디?', '웅크림 = 검 양옆 가장자리 · 떠오름 = 6m 안.'],
