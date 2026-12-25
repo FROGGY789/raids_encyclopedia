@@ -94,11 +94,9 @@
 /* ❓ 사용법 둘러보기 (market-tour.js) */
 .jmk .segw{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:0 0 16px;min-width:0}.jmk .segw .seg{margin:0}
 .jmk .tabq{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:#5a4fb0;padding:5px 9px;border-radius:999px;white-space:nowrap;opacity:.8;transition:opacity .2s,background .2s}
-.jmk .tabq:hover{opacity:1;background:#efecff}.jmk .tabq:focus-visible,.jmk .tourq:focus-visible{outline:2px solid #4b3bd6;outline-offset:2px}
-.jmk .tourq{all:unset;box-sizing:border-box;position:fixed;right:20px;bottom:20px;z-index:60;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font-size:19px;line-height:1;background:#ffffffb3;border:1px solid #fff;box-shadow:0 12px 30px -14px #2a2a6a99,inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);transition:transform .2s,box-shadow .2s}
-.jmk .tourq:hover{transform:translateY(-2px);box-shadow:0 16px 34px -14px #4b3bd6aa,inset 0 1px 0 #fff}
+.jmk .tabq:hover{opacity:1;background:#efecff}.jmk .tabq:focus-visible{outline:2px solid #4b3bd6;outline-offset:2px}
 @media(max-width:820px){.jmk .sets{grid-template-columns:minmax(0,1fr)}.jmk .stat{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.jmk{position:relative}.jmk .tourq{position:absolute;right:16px;top:74px;bottom:auto;width:36px;height:36px;font-size:16px}.jmk .top{padding-right:44px}.jmk .tabq{padding:2px 4px;font-size:11.5px}}
+@media(max-width:600px){.jmk{position:relative}.jmk .tabq{padding:2px 4px;font-size:11.5px}}
 @media(max-width:560px){.jmk{padding-top:70px}.jmk .upd{margin-left:0}.jmk .soon{grid-template-columns:minmax(0,1fr);padding:24px 20px}.jmk .soon .big{font-size:38px}.jmk .seg button{padding:8px 12px;font-size:13px}}
 @media(prefers-color-scheme:dark){
 .jmk-host{background:radial-gradient(60% 50% at 0% 0%,#2a2347,transparent 70%),radial-gradient(50% 50% at 100% 10%,#3a2a24,transparent 70%),#15141b!important}
@@ -109,7 +107,7 @@
 .jmk select,.jmk input[type=number]{background:#15141b;color:var(--ink)}.jmk .jobs label{background:#262330}
 .jmk .msg button,.jmk .btn{color:#16151a}.jmk .btn.ghost{background:#1f1d28;color:var(--ac)}.jmk .toast{color:#16151a}.jmk .toast button{color:#4b3bd6}
 .jmk .seg .tcnt{background:#2e2950;color:#cfc6ff}.jmk .seg button.on .tcnt{background:#16151a33;color:#16151a}
-.jmk .tabq{color:#cfc6ff}.jmk .tabq:hover{background:#2e2950}.jmk .tourq{background:#1f1d28b3;border-color:#3a3650;box-shadow:0 12px 30px -14px #000c}}
+.jmk .tabq{color:#cfc6ff}.jmk .tabq:hover{background:#2e2950}}
 /* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
 .jmk .seg .tcnt.tcnt{line-height:18px;padding-top:1.5px;padding-bottom:0;transform:none}
 .jmk .jobs-all.jobs-all button{line-height:25px;padding-top:1.5px;padding-bottom:0}
@@ -327,7 +325,7 @@
     const prevOn = host.querySelector('.seg .on'), from = prevOn ? [prevOn.offsetLeft, prevOn.offsetWidth] : null, swapped = drawnTab !== tab; drawnTab = tab;
     host.innerHTML = `<div class="jmk"><div class="top"><div><h1>장터</h1><p class="lead">한국 서버 거래소 시세로 뭘 만들어 팔면 남는지 알려 줘요. 시세는 매시간 새로 받아요.</p></div>${updHtml()}</div>
       <div class="segw"><nav class="seg ind-on" aria-label="장터 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.filter(tabVis).map(t => `<button type="button" data-tab="${t.k}" class="${t.k === tab ? 'on' : ''}"${t.k === tab ? ' aria-current="page"' : ''}>${tabLabel(t)}</button>`).join('')}</nav></div>
-      <div class="jmk-body${swapped && from ? ' mk-in' : ''}">${body}</div><p class="jmk-cr">FINAL FANTASY XIV 의 아이템 이름 · 아이콘 등 게임 이미지와 데이터의 저작권은 SQUARE ENIX 에 있어요. © SQUARE ENIX CO., LTD. All Rights Reserved.</p><div class="toast" role="status" aria-live="polite"></div><button type="button" class="tourq" data-tour="welcome" title="튜토리얼" data-jsm aria-label="튜토리얼 · 장터 사용법 둘러보기">❓</button></div>`;
+      <div class="jmk-body${swapped && from ? ' mk-in' : ''}">${body}</div><p class="jmk-cr">FINAL FANTASY XIV 의 아이템 이름 · 아이콘 등 게임 이미지와 데이터의 저작권은 SQUARE ENIX 에 있어요. © SQUARE ENIX CO., LTD. All Rights Reserved.</p><div class="toast" role="status" aria-live="polite"></div></div>`;
     // 탭 밑 동그란 표시가 이전 탭 자리에서 새 탭으로 미끄러짐
     const ind = host.querySelector('.seg .ind'), nb = host.querySelector('.seg .on');
     if (ind && nb) { const to = [nb.offsetLeft, nb.offsetWidth], put = a => { ind.style.transform = `translateX(${a[0]}px)`; ind.style.width = a[1] + 'px'; };
@@ -374,7 +372,6 @@
   function syncRange(S, k) { const a = host.querySelector(`[data-num="${k}.levelMin"]`), z = host.querySelector(`[data-num="${k}.levelMax"]`); if (a) a.value = S[k].levelMin; if (z) z.value = S[k].levelMax; }
   function bind() {
     host.addEventListener('click', e => {
-      const tq = e.target.closest('[data-tour]'); if (tq) { tour(tq.dataset.tour); return; }
       const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; try { localStorage.setItem('jamkeon.mkt.tab', JSON.stringify(tab)); } catch (x) {} render(); return; }
       if (e.target.closest('[data-retry]')) { metaErr = null; render(); loadMeta(true).then(render, render); return; }
       const m = e.target.closest('[data-mini] [data-v]'); if (m) { const S = settings(); setPath(S, m.closest('[data-mini]').dataset.mini, m.dataset.v); saveSet(S); setBody(); return; }
@@ -415,8 +412,6 @@
       else if (!v && tab !== 'fc') { const b = seg.querySelector('[data-tab="fc"]'); if (b) b.remove(); }
     })).catch(() => {});
   }
-  /* ---------- ❓ 사용법 둘러보기 (market-tour.js · 누를 때만) ---------- */
-  function tour(mode) { loadMod('tour').then(M => { if (host && !host.hidden && host.isConnected) M.open(API, mode); }, e => toast('둘러보기를 못 받았어요 · ' + e.message)); }
   const API = { settings, saveSet, defaults: () => defaults(meta), meta: () => meta, getJSON, taxRate: S => taxRate(S || settings()), toast, BASE,
     icons: loadIcons, icon, iconUrl, iconsReady: () => !!icoMap, go, pending, mod: loadMod, track, cart, tab: () => tab, host: () => host };
   window.JamMarket = Object.assign({ mount, loadMeta }, API);
