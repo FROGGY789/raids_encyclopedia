@@ -43,6 +43,7 @@
 .r3 .wl{font-size:15px;font-weight:900;text-shadow:0 0 3px #000;transform:translate(-50%,-50%)}
 .r3 .vw{position:absolute;right:10px;top:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%;pointer-events:auto}
 .r3 .vw button,.r3 .vw select{font:inherit;font-size:12px;font-weight:800;border:1px solid rgba(255,255,255,.25);background:rgba(20,18,28,.85);color:#fff;border-radius:999px;padding:5px 11px;cursor:pointer}
+.r3 .vw button{padding:6px 11px 5px;line-height:1.3}
 .r3 .vw button[aria-pressed=true]{background:#2a6fd0;border-color:#2a6fd0}
 .r3 .hint{position:absolute;left:10px;bottom:8px;color:rgba(255,255,255,.55);font-size:11.5px;pointer-events:none}
 `;
