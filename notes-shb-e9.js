@@ -25,6 +25,7 @@
   const DQ = (xy, r1, r2, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1, r2, k }, sq ? { sq } : {}, gq ? { gq } : {}, o);
   const CQ = (xy, dir, w, len, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len, k }, sq ? { sq } : {}, gq ? { gq } : {}, o);
   const ON = (r, xy, rad, sq, k, gq, o = {}) => Object.assign({ z: 'c', on: r, xy, r: rad, k, sq, gq, fall: 0 }, o);
+  const SHR = (r, xy, rad, sq) => ON(r, xy, rad, sq, 'buf', sq, { c: '#ff9b2e' }); // 쉐어 = 주황
   const MK = (m, xy, o = {}) => Object.assign({ m, xy }, o);
   const TE = (a, b, pa, pb, c, sq, gq, o = {}) => Object.assign({ te: [a, b], teP: [pa, pb], c, sq, gq }, o);
   const TGT = r => Object.fromEntries(R8.map(x => [x, r]));
@@ -35,26 +36,43 @@
   const r1 = v => +v.toFixed(1);
   const PP = (a, d, c = [0, 0]) => { const q = P(a, d); return [r1(c[0] + q[0]), r1(c[1] + q[1])]; };
 
-  // 경기장 밖으로 넘치는 장판 자르기(공명편과 같은 방법): 부채꼴 · 띠 · 도넛은 clip:1 · 넘치는 원은 안쪽 0.5 도넛(clip:1)
-  const CUT = (PH, rect = [100, 100]) => {
-    const pt = v => !v ? null : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? pt(v[v.length - 1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
-    const over = (p, r) => Math.max(Math.abs(p[0]) + r - rect[0], Math.abs(p[1]) + r - rect[1]);
-    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [];
-      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
-      (c.seq || []).forEach((f, j) => { Object.entries(f.mv || {}).forEach(([r, v]) => { const q = v !== 'home' && pt(v); if (q) cur[r] = q; }); AT[j + 1] = Object.assign({}, cur); });
-      d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim) return;
-        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on];
-        if (o.z === 'cone' || o.z === 'band') { if (!o.on) o.clip = 1; return; }
-        if (o.z === 'donut') { if (o.on && !who) return; if (who) o.xy = who; o.clip = 1; return; }
-        if (o.z !== 'c') return; const p = who || o.xy; if (!p || over(p, o.r) <= 3) return;
-        const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.on; d[i] = n; }); }));
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
     return PH; };
 
   /* 징 · 칸 */
   const MARKS = (sq) => [MK('A', [0, -90], sq ? { sq } : {}), MK('B', [90, 0], sq ? { sq } : {}), MK('C', [0, 90], sq ? { sq } : {}), MK('D', [-90, 0], sq ? { sq } : {}),
     MK('1', [90, -90], sq ? { sq } : {}), MK('2', [90, 90], sq ? { sq } : {}), MK('3', [-90, 90], sq ? { sq } : {}), MK('4', [-90, -90], sq ? { sq } : {})];
   // 한 칸(8m = 40): 가운데 (x, y)
-  const TILE = (x, y, sq, k = 'bad', gq) => BQ([x, y - 20], [x, y + 20], 40, sq, k, gq, { clip: 1 });
+  const TILE = (x, y, sq, k = 'bad', gq, c) => BQ([x, y - 20], [x, y + 20], 40, sq, k, gq, Object.assign({ clip: 1 }, c ? { c } : {}));
   const CORNER1 = [[-80, -80], [80, -80], [80, 80], [-80, 80]];
   const CORNER3 = [...CORNER1, [-40, -80], [40, -80], [80, -40], [80, 40], [40, 80], [-40, 80], [-80, 40], [-80, -40]];
 
@@ -89,8 +107,8 @@
   const NWALL = { T1: [-30, -86], T2: [30, -86], D1: [-50, -90], D2: [50, -90], H1: [-70, -86], H2: [70, -86], D3: [-88, -90], D4: [88, -90] };
   // 활성탄(동 · 서 나무) → 남 · 북 벽 가운데 나무 곁
   const NSBALM = { T1: [20, -84], D1: [-20, -90], D2: [34, -96], H1: [-34, -97], T2: [0, 70], D3: [-14, 88], D4: [14, 88], H2: [27, 96] };
-  // 파동구: 탑 넷(사이 방향 · 자리 · 크기는 예시)
-  const TOWER4 = [[-42, -42], [42, -42], [42, 42], [-42, 42]];
+  // 파동구: 탑 넷(가운데에서 동서 8m · 남북 8m)
+  const TOWER4 = [[-40, -40], [40, -40], [40, 40], [-40, 40]];
   const INTOWER = { T1: [-48, -48], D1: [-36, -36], T2: [48, -48], D2: [36, -36], H2: [48, 48], D4: [36, 36], H1: [-48, 48], D3: [-36, 36] };
   // 소환: 환영의 구름 북서 · 남동 구석(예시) → 직선은 서쪽 · 동쪽 줄 · 보스 13m 원 밖 북 · 남 칸
   const ROWS = { D1: [-48, -82], T1: [-16, -90], T2: [16, -82], D2: [48, -90], H1: [-48, 82], D3: [-16, 90], D4: [16, 82], H2: [48, 90] };
@@ -182,6 +200,7 @@
             d: [ARENAT, ...MARKS(), BOSS(),
               ...CORNER1.map(([x, y]) => TILE(x, y, 2, 'warn', 2)), TILE(0, 0, 2, 'warn', 2),
               ...CORNER1.map(([x, y]) => TILE(x, y, 3, 'bad')), TILE(0, 0, 3, 'bad'),
+              ...[[0, -40], [-40, -40], [40, -40], [-80, 0], [80, 0], [-40, 40], [0, 40], [40, 40]].map(([x, y]) => TILE(x, y, 4, 'warn', 4, '#f0d040')),
               CQ([0, 0], 270, 180, 300, 5, 'warn', 5), CQ([0, 0], 270, 180, 300, 6, 'bad', 6)],
             cap: '암흑의 하늘 = 전체 피해 · 바닥이 5 × 5 칸(한 칸 8m)으로 바뀜 · 어둠의 범람 = 구석 칸(붕괴식 파동포)과 보스 밑 가운데 칸(어둠의 늪)이 무너짐 · 서 있는 칸은 노랑 → 빨간 테두리로 바뀌니 모두 비켜 칸을 비움 · 무너지는 구석 칸 수 · 전투술 방향은 예시',
             start: SOUTH,
@@ -215,18 +234,18 @@
             d: [ARENA, ...MARKS(), BOSS(), ...TREES(1),
               ZC([0, 0], 20, 2, 'warn', 2), ...SEEDS.map(p => ZC(p, 20, 2, 'warn', 3)), ...SEEDS.map(p => ZC(p, 20, 4, 'bad', 4)),
               ...UNITS(ST, SEEDS, STC, { r: 5, sq: 4 }), ...SEEDS.map(p => ZC(p, 14, 4, 'bad', null, { c: STC }))],
-            cap: '암흑의 숲 = 전체 피해 · 숲 바닥으로 바뀌고 네 벽 가운데에 어둠의 나무 · 메마름 = 어둠의 구름에게서 바깥으로 넉백 · 씨앗탄 = 바닥 원 8개(4m)가 터진 자리에 어둠의 가시덤불(닿으면 죽음) · 넉백 거리 · 원 자리는 예시',
+            cap: '암흑의 숲 = 전체 피해 · 숲 바닥으로 바뀌고 네 벽 가운데에 어둠의 나무 · 메마름 = 어둠의 구름에게서 바깥으로 넉백 12m · 씨앗탄 = 바닥 원 8개(4m)가 터진 자리에 어둠의 가시덤불(닿으면 죽음) · 원 자리는 예시',
             start: TILE3,
             steps: [
               '[암흑의 숲] 피할 수 없는 전체 피해 · 바닥이 숲으로 바뀌고 네 벽 가운데에 어둠의 나무: 힐러가 회복.',
               '[메마름] 보스 둘레에 바깥으로 미는 표시 · 바닥에 원 8개(씨앗탄) 예고: 보스 바로 곁, 원과 원 사이 방향에 섬.',
-              '[메마름] 어둠의 구름에게서 바깥으로 밀려남(거리는 예시): 원 사이로 밀리면 괜찮음.',
+              '[메마름] 어둠의 구름에게서 바깥으로 12m 밀려남: 원 사이로 밀리면 괜찮음.',
               '[씨앗탄] 원 8개가 터지고 그 자리에 어둠의 가시덤불이 생김(닿으면 죽음): 가시덤불에 닿지 않게 섬.'
             ],
             seq: [
               { s: '전체 피해 · 숲', cast: '암흑의 숲', by: CD, tint: DARK, mv: BASE, tg: TGT(CD), face: 'T1' },
-              { s: '넉백 · 원 예고', cast: '메마름', by: CD, mv: RING(30, NEAR) },
-              { s: '넉백', cast: '메마름', by: CD, kb: { from: [0, 0], d: 42, who: R8, arrow: true } },
+              { s: '넉백 · 원 예고', cast: '메마름', by: CD, mv: RING(26, NEAR) },
+              { s: '넉백', cast: '메마름', by: CD, kb: { from: [0, 0], d: 60, who: R8, arrow: true } },
               { s: '가시덤불', cast: '씨앗탄', by: CD }
             ],
             seqMap: [1, 2, 3, 4],
@@ -240,7 +259,7 @@
               ...Object.entries(OWN).map(([r, a]) => TE(PP(a, 60), BYST[r], NM(ST, SEEDA.indexOf(a)), r, GOLD, 1, 1)),
               ...Object.entries(OWN).map(([r, a]) => TE(PP(a, 60), BYST[r], NM(ST, SEEDA.indexOf(a)), r, TEV, 2, 2))],
             cap: '가시덤불마다 한 사람에게 줄 · 처음엔 빛줄기(아직 끊지 않음) → 밧줄로 바뀌면 멀리 달려 끊음 · 끊지 못하면 가시덤불로 끌려 들어가 죽음 · 누가 어느 가시덤불에 이어지는지는 예시(가까운 것)',
-            start: Object.fromEntries(Object.entries(NEAR).map(([k, a]) => [k, PP(a, 72)])),
+            start: RING(86, NEAR),
             steps: [
               '[어둠의 가시덤불] 가시덤불마다 한 사람에게 빛줄기 줄이 이어짐: 자기 가시덤불 바로 곁(바깥쪽 · 안은 아님)에서 기다림.',
               '[어둠의 가시덤불] 빛줄기가 밧줄로 바뀜: 자기 가시덤불에서 멀리(예: 모두 시계 방향으로 크게) 달려 줄을 끊음 · 늦으면 가시덤불로 당겨져 죽음.'
@@ -258,8 +277,8 @@
             d: [ARENA, ...MARKS(), BOSS(), ...TREES(),
               ...UNITS(ST, SEEDS, STC, { r: 5 }), ...SEEDS.map(p => ZC(p, 14, 1, 'bad', null, { c: STC })),
               TE([0, -14], [0, -94], CD, NM(SA, 2), GOLD, 1, 2),
-              CQ([0, -78], 180, 120, 225, 2, 'warn', 2), CQ([0, -78], 180, 120, 225, 3, 'bad', 3)],
-            cap: '광각식 도약파동포 = 어둠의 구름이 한 벽 가운데의 어둠의 나무에 금빛 줄 → 그 벽으로 날아가 방 안쪽으로 아주 빠른 큰 부채꼴 · 그 벽에 붙은 나무 양옆이 안전 · 벽 방향 · 부채꼴 각도(120°)는 예시',
+              CQ([0, -78], 180, 130, 225, 2, 'warn', 2), CQ([0, -78], 180, 130, 225, 3, 'bad', 3)],
+            cap: '광각식 도약파동포 = 어둠의 구름이 한 벽 가운데의 어둠의 나무에 금빛 줄 → 그 벽으로 날아가 방 안쪽으로 아주 빠른 큰 부채꼴 · 그 벽에 붙은 나무 양옆이 안전 · 부채꼴 130° · 벽 방향은 예시',
             start: BREAK,
             steps: [
               '[광각식 도약파동포] 어둠의 구름이 한 벽(예: 북쪽)의 어둠의 나무에 금빛 줄: 바로 그 벽으로 달려가 나무 양옆 벽에 붙음.',
@@ -323,12 +342,12 @@
             kp: ['큰 전체 = 미리 회복', '0식 = T1만 북쪽'] },
 
           { h: '파동구(탑 넷) · 파동 폭발 · 어둠의 전투술', en: 'Particle Concentration · Particle Beam · The Art of Darkness', cast: '파동구',
-            d: [ARENA, ...MARKS(), BOSS(), ...TOWER4.map(p => ZC(p, 18, 1, 'safe', 2)), ...TOWER4.map(p => ZC(p, 20, 2, 'warn', 2)),
+            d: [ARENA, ...MARKS(), BOSS(), ...TOWER4.map(p => ZC(p, 20, 1, 'safe', 2)), ...TOWER4.map(p => ZC(p, 20, 2, 'warn', 2)),
               CQ([0, 0], 90, 180, 300, 3, 'warn', 3), CQ([0, 0], 90, 180, 300, 4, 'bad', 4)],
-            cap: '파동구 = 바닥에 탑 넷 · 탑마다 한 명 이상 들어가 작은 운석(파동 폭발 4m)을 맞을 때까지 버팀 · 빈 탑이 있으면 위험 · 그 뒤 어둠의 전투술 · 탑 자리 · 크기 · 전투술 방향은 예시',
+            cap: '파동구 = 바닥에 탑 넷 · 탑마다 한 명 이상 들어가 작은 운석(파동 폭발 4m)을 맞을 때까지 버팀 · 빈 탑이 있으면 위험 · 그 뒤 어둠의 전투술 · 전투술 방향은 예시',
             start: { T1: [0, -82], T2: [30, 20], D1: [-24, 26], D2: [24, 26], H1: [-46, 40], H2: [46, 40], D3: [-16, 52], D4: [16, 52] },
             steps: [
-              '[파동구] 바닥에 탑 넷이 나타남(예: 네 사이 방향): 탑마다 두 명씩 들어감.',
+              '[파동구] 바닥에 탑 넷이 나타남(네 사이 방향): 탑마다 두 명씩 들어감.',
               '[파동 폭발] 탑 위로 작은 운석이 떨어짐: 맞을 때까지 탑 안에서 버팀.',
               '[어둠의 전투술] 오른손이 빛나며 오른쪽(동쪽) 반 예고(예시): 서쪽으로.',
               '[어둠의 전투술] 동쪽 반이 터짐: 서쪽이면 안전.'
@@ -415,7 +434,7 @@
       ['공개 타임라인 · 트리거(cactbot) · e9n', CB('e9n.txt'), '기술 번호 · 시간 순서 · 반복 순서']
     ],
     VID: [],
-    audit: '재생편 1층 새로 씀(칠흑 레이드 3차). 이름은 한섭 게임 데이터 번호로 맞춤: 레이드 「희망의 낙원 에덴: 재생편 1」(ContentFinderCondition 749) · 어둠의 구름(BNpcName 9764) · 환영의 구름(9765) · 파동운(9766) · 어둠의 가시덤불(9767) · 어둠의 나무(9768) · 방사식 파동포(55ED) · 어둠의 전투술(5223 · 5224 부채꼴 60m) · 광각식 파동포(5AFF 부채꼴 45m · 예고 모양 130°) · 0식 파동포(55EB 직선 60m × 8m) · 암흑의 하늘(4FC6) · 어둠의 범람: 암흑의 하늘(5132) · 어둠의 늪(5B07 네모 8m × 8m) · 붕괴식 파동포(5225 네모 8m × 8m) · 암흑의 숲(4FA2) · 어둠의 범람: 암흑의 숲(58F1) · 메마름(55DE 넉백) · 씨앗탄(55E7 원 4m) · 광각식 도약파동포(55DF · 55E0 · 55E1 부채꼴 45m) · 활성탄(55E2 · 55E3) · 강력한 진동(55E6 부채꼴 22m · 예고 모양 180° · 시전자 어둠의 나무) · 어둠의 대범람(5155 · 5159) · 파동구(55E8) · 파동 폭발(55E9 원 4m) · 파동운 흡인(532E) · 흡수됨(532F) · 소환(5330) · 고공식 파동포(55DC 원 13m). 순서는 cactbot e9n 타임라인, 경기장 40m × 40m · 칸 5 × 5 · 대처는 영문 위키(영웅 설명 포함). 모르는 것: 일반에서 무너지는 구석 칸 수(그림은 구석마다 1칸), 칸이 빨간 테두리 뒤 어떻게 되는지(일반 위키에 없음 · 영웅은 무너짐), 씨앗탄 원 자리(그림은 가운데에서 12m 사이 방향 8곳) · 메마름 넉백 거리(그림은 약 10m) · 가시덤불 줄 상대(그림은 가까운 것) · 줄이 끊기는 거리, 가시덤불 죽음 지대 크기(그림은 원 2.8m), 광각식 도약파동포 부채꼴 각도(위키 영웅 설명의 120°를 씀) · 벽 방향(무작위 · 그림은 북쪽) · 보스가 벽에서 돌아오는 때(그림은 다음 카드에서 가운데), 활성탄 벽 방향(그림은 동 · 서), 파동구 탑 자리 · 크기(그림은 네 사이 방향), 파동운이 나오는 자리(그림은 동 · 서 끝), 환영의 구름 구석 · 보는 방향(그림은 북서 남쪽 · 남동 북쪽) · 직선 모양(타임라인에서 숨긴 55DB 0식 파동포 직선 60m × 8m와 시전 시간이 같아 그것으로 봄 · 확실하지 않음), 어둠의 전투술 방향(무작위). 「탑」「그림자」 같은 일반 말은 설명. 영상 · 한섭 공략 글은 못 봄.'
+    audit: '재생편 1층 새로 씀(칠흑 레이드 3차). 이름은 한섭 게임 데이터 번호로 맞춤: 레이드 「희망의 낙원 에덴: 재생편 1」(ContentFinderCondition 749) · 어둠의 구름(BNpcName 9764) · 환영의 구름(9765) · 파동운(9766) · 어둠의 가시덤불(9767) · 어둠의 나무(9768) · 방사식 파동포(55ED) · 어둠의 전투술(5223 · 5224 부채꼴 60m) · 광각식 파동포(5AFF 부채꼴 45m · 예고 모양 130°) · 0식 파동포(55EB 직선 60m × 8m) · 암흑의 하늘(4FC6) · 어둠의 범람: 암흑의 하늘(5132) · 어둠의 늪(5B07 네모 8m × 8m) · 붕괴식 파동포(5225 네모 8m × 8m) · 암흑의 숲(4FA2) · 어둠의 범람: 암흑의 숲(58F1) · 메마름(55DE 넉백) · 씨앗탄(55E7 원 4m) · 광각식 도약파동포(55DF · 55E0 · 55E1 부채꼴 45m) · 활성탄(55E2 · 55E3) · 강력한 진동(55E6 부채꼴 22m · 예고 모양 180° · 시전자 어둠의 나무) · 어둠의 대범람(5155 · 5159) · 파동구(55E8) · 파동 폭발(55E9 원 4m) · 파동운 흡인(532E) · 흡수됨(532F) · 소환(5330) · 고공식 파동포(55DC 원 13m). 순서는 cactbot e9n 타임라인, 경기장 40m × 40m · 칸 5 × 5 · 대처는 영문 위키(영웅 설명 포함). 메마름 넉백 12m · 광각식 도약파동포 130° · 파동구 탑 자리(가운데에서 가로 8m · 세로 8m · 원 4m)는 공개 전투 모듈 값. 모르는 것: 일반에서 무너지는 구석 칸 수(그림은 구석마다 1칸), 칸이 빨간 테두리 뒤 어떻게 되는지(일반 위키에 없음 · 영웅은 무너짐), 씨앗탄 원 자리(그림은 가운데에서 12m 사이 방향 8곳) · 가시덤불 줄 상대(그림은 가까운 것) · 줄이 끊기는 거리, 가시덤불 죽음 지대 크기(그림은 원 2.8m), 광각식 도약파동포 부채꼴 각도(위키 영웅 설명의 120°를 씀) · 벽 방향(무작위 · 그림은 북쪽) · 보스가 벽에서 돌아오는 때(그림은 다음 카드에서 가운데), 활성탄 벽 방향(그림은 동 · 서), 파동구 탑 자리 · 크기(그림은 네 사이 방향), 파동운이 나오는 자리(그림은 동 · 서 끝), 환영의 구름 구석 · 보는 방향(그림은 북서 남쪽 · 남동 북쪽) · 직선 모양(타임라인에서 숨긴 55DB 0식 파동포 직선 60m × 8m와 시전 시간이 같아 그것으로 봄 · 확실하지 않음), 어둠의 전투술 방향(무작위). 「탑」「그림자」 같은 일반 말은 설명. 영상 · 한섭 공략 글은 못 봄.'
   });
   /* =========================== 영웅 =========================== */
   // 시계 자리(지원 = 네 방향 · 딜러 = 사이 방향) · 짝 = 지원의 시계 방향 다음 딜러(T1–D1 · H1–D2 · T2–D3 · H2–D4) · 경타대 = 동쪽 반(T1 · D1 · H1 · D2) · 서쪽 반(T2 · D3 · H2 · D4)
@@ -455,7 +474,7 @@
   const WEDGE = { T1: [-10, -42], D1: [-10, -66], H1: [-28, -56], D2: [-10, -90], T2: [-28, -80], D3: [-46, -74], H2: [-46, -94], D4: [-64, -90] };
   const EAST7 = { T1: [12, -64], D1: [45, -45], H1: [64, 0], D2: [45, 45], T2: [12, 64], D3: [22, 40], H2: [30, -18], D4: [24, -40] };
   const WEST7 = Object.fromEntries(Object.entries(EAST7).map(([k, [x, y]]) => [k, [-x, y]]));
-  // 파동구(영웅): 탑 8개 = 안쪽 사이 방향 넷 + 바깥 구석 넷(자리 · 크기는 예시) · 자기 가시덤불에서 먼 탑
+  // 파동구(영웅): 탑 8개 = 안쪽 사이 방향 넷 + 바깥 구석 넷(원 4m · 자리는 예시) · 자기 가시덤불에서 먼 탑
   const TW8 = { T1: [24, 24], T2: [24, -24], D1: [-24, -24], D2: [-24, 24], H1: [-76, 76], H2: [-76, -76], D3: [76, -76], D4: [76, 76] };
   const VINE = { T1: 'D3', T2: 'D4', H1: 'D1', H2: 'D2' };
   // 활성탄(동 · 서 나무) + 이중(오른쪽 반): 북 · 남 나무 서쪽 곁에 바짝
@@ -501,7 +520,7 @@
         wake: '어둠의 전투술은 5초 시전 동안 무엇이 빛나는지로 종류를 앎: 금빛 촉수 둘 = 딜러 넷 쉐어 · 몸 = 8명 직선 · 촉수 하나 = 그쪽 반.',
         cards: [
           { h: '방사식 파동포(전체) · 어둠의 전투술 · 난격식 파동포(딜러 넷 쉐어)', en: 'Ground-razing Particle Beam · The Art of Darkness · Multi-pronged Particle Beam', cast: '어둠의 전투술',
-            d: [ARENA, ...MARKS(), BOSS(), ...DPS.map(r => ON(r, STACK4[r], 30, 3, 'bad', 3))],
+            d: [ARENA, ...MARKS(), BOSS(), ...DPS.map(r => SHR(r, STACK4[r], 30, 3))],
             cap: '어둠의 전투술(5초) · 금빛 촉수 둘이 빛나면 = 딜러 넷에게 예고 없는 쉐어(난격식 파동포 6m) · 맞으면 받는 마법 피해량 증가 · 지원은 시계 방향으로 한 칸 돌아 짝 딜러와 둘이 맞음 · 종류는 무작위(이 카드는 쉐어 예시)',
             start: BASE,
             steps: [
@@ -618,7 +637,7 @@
               TE([0, -14], [0, -94], CD, NM(SA, 2), GOLD, 1, 1),
               CQ([0, -78], 180, 120, 225, 2, 'bad', 2),
               LN([0, -78], [30, -10], 40, 225, 3, 'bad', 3), LN([0, -78], [-30, -10], 40, 225, 3, 'bad', 3),
-              LN([0, -78], [92, -92], 40, 225, 3, 'bad', 3), LN([0, -78], [-92, -92], 40, 225, 3, 'bad', 3),
+              ...[[92, -92], [-92, -92]].map(p => Object.assign(LN([0, -78], p, 40, 225, 3, 'buf', 3), { c: '#ff9b2e' })),
               ZC([0, -78], 65, 4, 'bad', 4)],
             cap: '광각식 도약파동포 0식 = 어둠의 구름이 한 벽(예: 북쪽)의 어둠의 나무에 줄을 걸고 그 벽으로 옮겨 감 → 차례로 ① 방 안쪽 120° 부채꼴 ② 탱커 둘에게 직선 탱버(광각식 고출력 파동포) + 힐러 둘에게 직선 쉐어(광각식 고압파동포) ③ 자기 둘레 13m 원(고공식 파동포) · 벽 방향 · 직선 너비는 예시',
             start: EWBALM,
@@ -642,7 +661,7 @@
             d: [ARENA, ...MARKS(), BOSS(), ...TREES(), ...BRAMBLES(null, 1),
               TE([14, 0], [94, 0], CD, NM(SA, 1), GOLD, 1, 1),
               ZC([78, 0], 65, 2, 'bad', 2),
-              ON('T1', [-6, -40], 65, 3, 'bad', 3), ON('T2', [-6, 40], 65, 3, 'bad', 3), ON('H1', [92, -92], 30, 3, 'bad', 3), ON('H2', [92, 92], 30, 3, 'bad', 3),
+              ON('T1', [-6, -40], 65, 3, 'bad', 3), ON('T2', [-6, 40], 65, 3, 'bad', 3), SHR('H1', [92, -92], 30, 3), SHR('H2', [92, 92], 30, 3),
               CQ([78, 0], 270, 120, 225, 4, 'warn', 4), CQ([78, 0], 270, 120, 225, 5, 'bad', 5)],
             cap: '고공식 도약파동포 0식 = 어둠의 구름이 한 벽(예: 동쪽)의 나무에 줄을 걸고 그 벽으로 옮겨 감 → 차례로 ① 자기 둘레 13m 원 ② 탱커 둘에게 13m 원 탱버(고공식 고출력 파동포) + 힐러 둘에게 쉐어 6m(고공식 고압파동포) ③ 방 안쪽 120° 부채꼴(광각식 파동포) · 벽 방향은 예시',
             start: { T1: [30, -10], T2: [-30, -10], H1: [92, -92], D1: [72, -92], D2: [88, -76], H2: [-92, -92], D4: [-72, -92], D3: [-88, -76] },
@@ -667,7 +686,7 @@
 
           { h: '방사식 파동포 · 어둠의 전투술: 이중(반쪽 → 쉐어 또는 직선)', en: 'Ground-razing Particle Beam · The Second Art of Darkness', cast: '어둠의 전투술: 이중',
             d: [ARENA, ...MARKS(), BOSS(), CQ([0, 0], 90, 180, 300, 2, 'warn', 2), CQ([0, 0], 90, 180, 300, 3, 'bad', 3),
-              ...DPS.map(r => ON(r, WPAIR[r], 30, 4, 'bad', 4))],
+              ...DPS.map(r => SHR(r, WPAIR[r], 30, 4))],
             cap: '어둠의 전투술: 이중 = 전투술 둘을 미리 보여 준 뒤 차례로 · 첫째는 언제나 한쪽 반 · 둘째는 딜러 쉐어 또는 8명 직선 · 쉐어면 안전한 반에서 짝끼리 미리 모이고, 직선이면 시계 자리 그대로(반쪽에 걸린 셋만 돌아감) · 그 뒤 어둠의 침식(교대)으로 1페이즈 끝 · 방향 · 둘째 종류는 예시',
             start: { T1: [84, -20], T2: [84, 20], H1: [92, -92], D1: [72, -92], D2: [92, -72], H2: [92, 92], D3: [92, 72], D4: [72, 92] },
             steps: [
@@ -739,8 +758,8 @@
             kp: ['네 방향 = 파동운 안', '저주 = 빈 쪽 보기'] },
 
           { h: '소사식 파동포(도넛) · 어둠의 전투술(10초 · 8칸) · 난격식 파동포 · 어둠의 대범람', en: 'Full-perimeter Particle Beam · The Art of Darkness · Deluge of Darkness', cast: '소사식 파동포',
-            d: [ARENAT, ...MARKS(), BOSS(), ...HOLE13(1, 'bad'), DQ([0, 0], 50, 300, 1, 'warn', 1), DQ([0, 0], 50, 300, 2, 'bad', 2),
-              CQ([0, 0], 90, 180, 300, 3, 'warn', 3), CQ([0, 0], 90, 180, 300, 4, 'bad', 4), ...DPS.map(r => ON(r, TSTACK[r], 30, 5, 'bad', 5))],
+            d: [ARENAT, ...MARKS(), BOSS(), ...HOLE13(1, 'bad', 5), DQ([0, 0], 50, 300, 1, 'warn', 1), DQ([0, 0], 50, 300, 2, 'bad', 2),
+              CQ([0, 0], 90, 180, 300, 3, 'warn', 3), CQ([0, 0], 90, 180, 300, 4, 'bad', 4), ...DPS.map(r => SHR(r, TSTACK[r], 30, 5))],
             cap: '소사식 파동포 = 어둠의 구름 둘레 도넛(안쪽 10m만 안전) · 어둠의 전투술(10초) = 한쪽 반 · 안전한 칸이 꼭 8칸 → 한 칸에 한 명씩 그 반으로 · 그 뒤 딜러 쉐어 또는 8명 직선 · 쉐어면 짝 쪽 칸 가장자리로 붙되 칸은 따로 · 어둠의 대범람 = 아주 큰 전체 피해 · 바닥이 처음으로 · 방향 · 종류는 예시',
             start: TCLK,
             steps: [
@@ -840,7 +859,7 @@
 
           { h: '파동구(탑 8개) · 가시덩굴(줄 둘) · 파동 폭발', en: 'Particle Concentration · Thorny Vine · Particle Beam', cast: '파동구',
             d: [ARENA, ...MARKS(), BOSS(), ...TREES(), ...BRAMBLES(null, 1),
-              ...Object.values(TW8).map(p => ZC(p, 14, 1, 'safe', 3)),
+              ...Object.values(TW8).map(p => ZC(p, 20, 1, 'safe', 3)),
               ...BRL.map((r, i) => TE(BRP[r], GROUPS[r], NM(ST, i), r, '#7a9a3a', 1, 2)),
               ...Object.entries(VINE).map(([a, b]) => TE(GROUPS[a], GROUPS[b], a, b, '#a0c050', 1, 2))],
             cap: '파동구 = 탑 8개(안쪽 사이 방향 넷 · 바깥 구석 넷) · 탑마다 한 명 · 가시덩굴 줄 둘을 가진 채로 나옴 → 자기 가시덤불 · 줄 상대에게서 먼 탑으로 달려 줄을 끊고 들어감 · 탱커 · 근딜 = 안쪽 · 힐러 · 원딜 = 바깥(위키 추천) · 탑 자리 · 배정은 예시',
@@ -864,7 +883,7 @@
               TE([14, 0], [94, 0], CD, NM(SA, 1), PURP, 1, 3), TE([-14, 0], [-94, 0], CD, NM(SA, 3), PURP, 1, 3),
               CQ([0, 0], 90, 180, 300, 2, 'warn', 2),
               CQ([100, 0], 270, 180, 110, 3, 'bad', 3), CQ([-100, 0], 90, 180, 110, 3, 'bad', 3), CQ([0, 0], 90, 180, 300, 3, 'bad', 3),
-              ...DPS.map(r => ON(r, STACK2[r], 30, 4, 'bad', 4))],
+              ...DPS.map(r => SHR(r, STACK2[r], 30, 4))],
             cap: '활성탄 + 어둠의 전투술: 이중 = 줄 없는 두 벽 가운데(안전 자리)가 첫째 반쪽에 반으로 잘림 → 경타대 둘이 각 안전 자리의 남은 반에 바짝 모임 · 그 뒤 둘째(쉐어 또는 직선) · 어둠의 침식 뒤 4페이즈 = 2페이즈를 늘린 것(칸 전투술이 두 번씩) · 10분이면 어둠의 대범람(전멸) · 방향 · 종류는 예시',
             start: TW8,
             steps: [

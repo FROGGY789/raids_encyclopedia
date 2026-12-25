@@ -22,7 +22,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let p = null;
   const fresh = async () => { if (p) await p.close(); p = await b.newPage({ viewport: { width: 900, height: 600 } }); p.setDefaultTimeout(0);
     await p.addInitScript(() => { sessionStorage.setItem('jamkeon.guest', '1'); sessionStorage.setItem('j7', '1'); localStorage.setItem('jamkeon.tour', '{"x":1}'); window.JAM_AUTH_URL = ''; });
-    await p.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.JamNotes && window.UWU && window.Arena3D && window.JamMit, null, { timeout: 60000 });
+    await p.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.JamLater, null, { timeout: 60000 }); await p.evaluate(() => JamLater.root()); await p.waitForFunction(() => JamLater.done && window.JamNotes && window.UWU && window.Arena3D && window.JamMit, null, { timeout: 60000 });
     await p.addScriptTag({ url: './cover.js' });
     await p.evaluate(() => { // 찍는 쪽 (사이트에는 안 실림)
       const { load, clip, world, TW, TH, COLS, AR } = JamCover._k; let W = null; const HOLD = []; // 다 찍은 장면은 조금 뒤에 버림: 바로 버리면 셰이더를 매번 새로 만들어 10배 느림
@@ -39,6 +39,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   const read = () => { try { return JSON.parse(fs.readFileSync(IDX, 'utf8')); } catch (e) { return {}; } }; const I = read();
   const save = () => fs.writeFileSync(IDX, '{\n' + Object.keys(I).sort().map(k => JSON.stringify(k) + ':' + JSON.stringify(I[k])).join(',\n') + '\n}\n');
   const keys = await p.evaluate(() => [...new Set((window.JAM_RAIDS || []).map(r => { const s = JamNotes.forRaid(r.id); return s && s.key; }).filter(Boolean))]);
+  if (keys.length < Object.keys(I).length * 0.9) { console.error(`✖ 공략을 ${keys.length}개만 읽음 (목록 ${Object.keys(I).length}개) → 덜 받은 것으로 보고 아무것도 바꾸지 않음. 다시 돌리세요.`); await b.close(); srv.close(); process.exit(2); }
   let made = 0, same = 0, left = 0, bytes = 0; const bad = [], T0 = Date.now();
   for (const k of ONLY.length ? ONLY : keys) {
     if (!keys.includes(k)) { bad.push(k + ': 없는 열쇠'); continue; }

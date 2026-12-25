@@ -28,19 +28,36 @@
   const WK = n => 'https://ffxiv.consolegameswiki.com/wiki/' + n;
   const CB = f => 'https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/05-shb/raid/' + f;
 
-  // 경기장 밖으로 넘치는 장판 자르기(각성편과 같은 방법): 부채꼴 · 띠 · 도넛은 clip:1 · 넘치는 원은 안쪽 0.5 도넛(clip:1)
-  const CUT = (PH, rect) => {
-    const pt = v => !v ? null : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? pt(v[v.length - 1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
-    const over = (p, r) => Math.max(Math.abs(p[0]) + r - rect[0], Math.abs(p[1]) + r - rect[1]);
-    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [];
-      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
-      (c.seq || []).forEach((f, j) => { Object.entries(f.mv || {}).forEach(([r, v]) => { const q = v !== 'home' && pt(v); if (q) cur[r] = q; }); AT[j + 1] = Object.assign({}, cur); });
-      d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim) return;
-        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on];
-        if (o.z === 'cone' || o.z === 'band') { if (!o.on) o.clip = 1; return; }
-        if (o.z === 'donut') { if (o.on && !who) return; if (who) o.xy = who; o.clip = 1; return; }
-        if (o.z !== 'c') return; const p = who || o.xy; if (!p || over(p, o.r) <= 3) return;
-        const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.on; d[i] = n; }); }));
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
     return PH; };
 
   /* 바닥 선 · 징 (한 번 찍은 징은 끝까지) */
@@ -263,7 +280,7 @@
               '[전기 충격] 4명(예: T2 · H1 · D2 · D3) 발밑에 큰 원 예고: 원을 남에게 겹치지 않게 그 자리를 떠남.',
               '[전기 충격] 큰 원이 터짐: 자리를 옮겼으면 맞지 않음.',
               '[전기 충격] 다른 4명(예: T1 · H2 · D1 · D4) 발밑에 한 번 더 예고: 다시 자리를 떠남.',
-              '[전기 충격] 두 번째 원이 터짐: 자리를 옮겼으면 맞지 않음 · 끝나면 라무 곁으로.'
+              '[전기 충격] 두 번째 원이 터짐: 자리를 옮겼으면 맞지 않음.'
             ],
             seq: [
               { s: '흩어짐', cast: '번개 폭풍', by: RM, mv: { T1: [0, -34], T2: [44, -30], D1: [-44, -20], D2: [48, 26], H1: [-56, 30], H2: [18, 44], D3: [-24, 58], D4: [-14, 18] }, face: 'T1' },
@@ -340,7 +357,7 @@
             sw: { 4: '익시온 길을 피하려고 동쪽 끝까지 가면 라무의 환영 넉백에 떨어짐. 틈 안에서 가운데 길 바로 옆에 섬.' },
             kp: ['창 쪽 = 구름 둘 + 본대', '둘이 같이 = 틈 + 길 옆'] }
         ] }
-    ]), [100, 75]),
+    ])),
     GL: [
       ['무기 생성', '어디?', '짧은 창 쪽(넷이면 짧은 창 구석).'],
       ['피뢰 구슬', '몇 개?', '하나씩 · 많아야 둘(넷째는 축전).'],
@@ -403,7 +420,7 @@
               { s: '발판' },
               { s: '징 찍기' },
               { s: '바닥 선', mv: { T1: [-30, -30], T2: [30, -30], D1: [-48, 0], D2: [48, 0], H1: [-30, 30], H2: [30, 30], D3: [-48, 50], D4: [48, 50] } },
-              { s: '구름 자리', mv: { H1: [-44, 52], H2: [44, 52], D3: [-44, -52], D4: [44, -52] } },
+              { s: '구름 자리', mv: { H1: [-DOT, 66], H2: [DOT, 66], D3: [-DOT, -66], D4: [DOT, -66] } },
               { s: '시계 자리', mv: CLOCK(50) },
               { s: '기본 자리', mv: SMID, tg: TGT(RM), face: 'T1' }
             ],
@@ -480,7 +497,7 @@
             d: [ARENA, ...FLOOR, ...MARKS(), BOSS(),
               ...CLOUD(SCLOUD, 2, 5), ...BOLT(SCLOUD, 4, 4),
               ...['T1', 'T2', 'D1', 'D2'].map(r => ON(r, [0, 0], 25, 3, 'warn', 3, { c: ORNG }))],
-            cap: '번개구름 생성 = 먼 4명 보라 화살표(선 자리에 적란운 · 7.5m 원이 계속 떨어짐 · 구름끼리 15m 안이면 합쳐져 전멸급) · 가까운 4명 주황(뇌신의 저주 9초 · 5m 원을 계속 뿜어 남을 마비 · 구름 원에 맞으면 지워짐 · 안 지우면 공황) · 천둥의 기세 = 라무 둘레 12.5m 넉백(넉백 방지 가능)',
+            cap: '번개구름 생성 = 먼 4명 보라 화살표(선 자리에 적란운 · 8m 원이 계속 떨어짐 · 구름끼리 15m 안이면 합쳐져 전멸급) · 가까운 4명 주황(뇌신의 저주 9초 · 5m 원을 계속 뿜어 남을 마비 · 구름 원에 맞으면 지워짐 · 안 지우면 공황) · 천둥의 기세 = 라무 둘레 12.5m 넉백(넉백 방지 가능)',
             start: { T1: [0, -30], T2: [44, 26], D1: [-24, 20], D2: [24, -10], H1: [-50, 30], H2: [56, 0], D3: [-30, 50], D4: [-10, 40] },
             steps: [
               '[번개구름 생성] 라무에게서 먼 4명(H1 · H2 · D3 · D4)에게 보라 화살표 · 가까운 4명(T1 · T2 · D1 · D2)에게 주황 표식: 힐러 · 원딜은 미리 멀리.',
@@ -494,7 +511,7 @@
               { s: '적란운', mk: ['T1', 'T2', 'D1', 'D2'], mkc: ORNG, mv: { H1: [-76, 10], H2: [76, 10], D3: [-62, -14], D4: [62, -14] } },
               { s: '주황 → 구름 가장자리', mv: { T1: [-24, -32], T2: [24, -32], D1: [-24, 32], D2: [24, 32] } },
               { s: '낙뢰로 지움', cast: '낙뢰', by: SC, mk: [] },
-              { s: '넉백 방지', cast: '천둥의 기세', by: RM, mv: { T1: [0, -30], T2: [24, -24], D1: [-24, 20], D2: [24, 20], H1: [-50, 30], H2: [50, 30], D3: [-30, 50], D4: [30, 50] }, kb: { from: RM, d: 62, who: R8, resist: R8 }, face: 'T1' }
+              { s: '넉백 방지', cast: '천둥의 기세', by: RM, mv: { T1: [0, -30], T2: [24, -24], D1: [-24, 20], D2: [24, 20], H1: [-50, 30], H2: [50, 30], D3: [-30, 50], D4: [30, 50] }, kb: { from: RM, d: 62, who: [], resist: R8 }, face: 'T1' }
             ],
             seqMap: [1, 2, 3, 4, 5],
             roles: [['주황', '구름 원에 한 번'], ['주황', '구름 원에 한 번'], ['보라 · 구름', ''], ['보라 · 구름', ''], ['주황', '구름 원에 한 번'], ['주황', '구름 원에 한 번'], ['보라 · 구름', ''], ['보라 · 구름', '']],
@@ -505,7 +522,7 @@
           { h: '번개 충전(나올 때만) · 사념체 생성(실선 · 점선) · 죽음의 방전 · 습보 · 통타 · 심판의 열뢰', en: "Fury's Bolt · Tribunal Summons · Deadly Discharge · Gallop · Crippling Blow · Judgment Volts", cast: '사념체 생성',
             d: [ARENA, ...FLOOR, ...MARKS(), BOSS(),
               XB(WR, [0, -86], WRC, { r: 9, sq: 2, gq: 4, out: 'fade' }), BQ([0, -75], [0, 75], SOLID * 2, 2, 'warn', 3), BQ([0, -75], [0, 75], SOLID * 2, 4, 'bad', 4),
-              ...IXN(IXY, -94, 2, 5), ...ILANE(2, 'warn', 4), ...ILANE(5, 'bad', 5)],
+              ...IXN(IXY, -106, 2, 5), ...ILANE(2, 'warn', 4), ...ILANE(5, 'bad', 5)],
             cap: '사념체 생성 = 북 또는 남 끝에 라무의 환영(실선 사이로 돌진 · 약 10m 넉백 · 번개 충전이 있으면 약 13m) · 가장자리에 익시온의 환영(길 따라 달림 · 받는 피해량 증가) · 번개 충전이 없으면 실선과 점선 사이(점선 밖으로 나가지 않음) · 있으면 실선 바깥쪽 곁 · 그림은 번개 충전이 없을 때 · 환영 자리는 예시',
             start: SMID,
             steps: [
@@ -521,7 +538,7 @@
               { s: '환영 둘', cast: '사념체 생성', by: RM },
               { s: '점선 곁 · 틈', mv: { T1: [43, -26], T2: [26, -18], D1: [43, 18], D2: [26, 26], H1: [43, -68], H2: [26, 62], D3: [43, 68], D4: [26, -62] } },
               { s: '돌진 · 넉백', cast: '죽음의 방전', by: WR, bm: { [WR]: [0, 86] }, kb: { dir: 90, d: 50, who: R8, arrow: true } },
-              { s: '습보', cast: '습보', by: WI, bm: IXM(IXY, 96) },
+              { s: '습보', cast: '습보', by: WI, bm: IXM(IXY, 106) },
               { s: '탱버 · 전체', cast: '통타', by: RM, mk: ['T1'], mkc: REDM, tint: FLASH, mv: SMID, face: 'T1' }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
@@ -592,7 +609,7 @@
               { s: '환영 · 동쪽으로', cast: '사념체 생성', by: RM, mv: { T1: [40, 40], T2: [44, -56], D1: [56, -36], D2: [44, -16], H1: [56, 4], H2: [44, 24], D3: [56, 44], D4: [44, 62] } },
               { s: '라무 남쪽 · 노란 원', cast: '켄타우로스 돌진', by: RM, bm: { [RM]: [0, 66] }, mv: { T1: [0, 50] }, face: 0, pface: { T1: 180 } },
               { s: '창과 같은 높이', mv: LINEUP },
-              { s: '돌진 → 버티기', cast: '켄타우로스 돌진', by: RM, face: 0, pface: { T1: 180 } },
+              { s: '돌진 → 버티기', cast: '켄타우로스 돌진', by: RM, dash: { [RM]: { to: [0, -60], t: 0.6 } }, face: 0, pface: { T1: 180 } },
               { s: '넉백 → 창 부숨', cast: '죽음의 방전', by: WR, bm: { [WR]: [0, 86] }, kb: { dir: 90, d: 65, who: ['T1', 'T2', 'D1', 'D2', 'H1', 'H2', 'D3', 'D4'], arrow: true }, pface: { T1: null } },
               { s: '습보 · 계뢰', cast: '습보', by: WI, bm: IXSM(WEST4, 84), mv: { T1: [56, 46] } }
             ],
@@ -642,7 +659,7 @@
               ...SPEARS(SPY.map(y => [86, y]), SPN, 1, 4), ...SPEARS(SPY.map(y => [-86, y]), SPN, 1, 6).map((o, i) => Object.assign(o, { b: SPN + '#' + (i + 8), nl: 1 })),
               XB(WR, [0, -86], WRC, { r: 9, sq: 1, gq: 4, out: 'fade' }), BQ([0, -75], [0, 75], SOLID * 2, 1, 'warn', 3),
               ...IXNS(WEST4, 2, 6), ...WLANE(2, 'warn', 5),
-              ...IXN([-62.5, -37.5, 37.5, 62.5], 94, 2, 6, 4), ...[-62.5, -37.5, 37.5, 62.5].map(y => BQ([100, y], [-100, y], 25, 2, 'warn', 5)),
+              ...IXN([-62.5, -37.5, 37.5, 62.5], 106, 2, 6, 4), ...[-62.5, -37.5, 37.5, 62.5].map(y => BQ([100, y], [-100, y], 25, 2, 'warn', 5)),
               ZC([0, 50], 9, 1, 'safe', 3, { c: YEL }), BQ([0, 64], [0, -75], 200, 3, 'warn', 3),
               BQ([0, -75], [0, 75], SOLID * 2, 4, 'bad', 4),
               ...WLANE(6, 'bad', 6), ...[-62.5, -37.5, 37.5, 62.5].map(y => BQ([100, y], [-100, y], 25, 6, 'bad', 6)), ...SPY.map(y => ZC([-86, y], 110, 6, 'bad', 6))],
@@ -659,10 +676,10 @@
             seq: [
               { s: '14겹 · 창 · 노란 원', cast: '14연속 번개 충전', by: RM, face: 0, pface: { T1: 180 } },
               { s: '익시온 두 무리', cast: '사념체 생성', by: RM },
-              { s: '버티기', cast: '켄타우로스 돌진', by: RM, face: 0, pface: { T1: 180 } },
+              { s: '버티기', cast: '켄타우로스 돌진', by: RM, dash: { [RM]: { to: [0, -60], t: 0.6 } }, face: 0, pface: { T1: 180 } },
               { s: '넉백 → 창 부숨', cast: '죽음의 방전', by: WR, bm: { [WR]: [0, 86] }, kb: { dir: 90, d: 65, who: ['T1', 'T2', 'D1', 'D2', 'H1', 'H2', 'D3', 'D4'], arrow: true }, pface: { T1: null } },
               { s: '빈 길로', mv: { T2: [40, -18], D1: [62, -18], D2: [84, -18], H1: [52, 2], H2: [74, 2], D3: [94, 2], D4: [62, 20], T1: [30, 2] } },
-              { s: '습보 · 계뢰', cast: '습보', by: WI, bm: Object.assign(IXSM(WEST4, 84), IXM([-62.5, -37.5, 37.5, 62.5], -96, 4)) }
+              { s: '습보 · 계뢰', cast: '습보', by: WI, bm: Object.assign(IXSM(WEST4, 84), IXM([-62.5, -37.5, 37.5, 62.5], -106, 4)) }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             roles: [['노란 원 · 버티기', '무적'], ['북쪽 첫째', ''], ['넷째', ''], ['다섯째', ''], ['둘째', ''], ['셋째', ''], ['여섯째', ''], ['일곱째', '']],
@@ -681,8 +698,8 @@
               '[심판의 계뢰] 창이 모두 터지는 전멸기: 그 전에 라무를 쓰러뜨려야 함.'
             ],
             seq: [
-              { s: '구름 · 사슬 둘째', cast: '번개구름 생성', by: RM, mk: R8, mkc: { T1: ORNG, T2: ORNG, D1: ORNG, D2: ORNG, '*': PURP }, face: 'T1' },
-              { s: '열뢰 여러 번', cast: '심판의 열뢰', by: RM, mk: [], tint: VOLT },
+              { s: '구름 · 사슬 둘째', cast: '번개구름 생성', by: RM, mk: R8, mkc: { T1: ORNG, T2: ORNG, D1: ORNG, D2: ORNG, '*': PURP }, mv: { T1: [0, -24], T2: [20, -18], D1: [-18, 18], D2: [18, 18], H1: [-DOT, 66], H2: [DOT, 66], D3: [-DOT, -66], D4: [DOT, -66] }, face: 'T1' },
+              { s: '열뢰 여러 번', cast: '심판의 열뢰', by: RM, mk: [], tint: VOLT, mv: SMID },
               { s: '창 14개', cast: '14연속 번개 충전', by: RM },
               { s: '전멸기', cast: '심판의 계뢰', by: RM, tint: DARK }
             ],
@@ -690,7 +707,7 @@
             roles: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             kp: ['열뢰마다 피뢰', '14연속 셋째 = 전멸기'] }
         ] }
-    ]), [100, 75]),
+    ])),
     GL: [
       ['피뢰 구슬', '몇 개?', 'T2만 셋 · 나머지는 하나씩.'],
       ['번개구름', '어디?', '보라 = 점선 양끝 · 주황 = 구름 원에 한 번.'],
@@ -712,6 +729,6 @@
       ['공개 트리거(cactbot) · e5s', CB('e5s.ts'), '번개구름 · 계단형 선도 · 사념체 생성 대처']
     ],
     VID: [],
-    audit: '공명편(영웅) 1층 새로 씀(칠흑 레이드 2차). 이름은 한섭 게임 데이터 번호로 맞춤: 레이드 「희망의 낙원 에덴: 공명편(영웅) 1」(ContentFinderCondition 716) · 라무(9281) · 적란운(9282) · 라무의 환영(9284) · 익시온의 환영(9285) · 뇌전(9286) · 무기 생성(4BA5 · 4BA8) · 심판의 계뢰(4BA6 · 4BA7 원 22m · 4BA9 · 4D54 · 전멸기 4E4E) · 번개 충전(4BAA) · 14연속 번개 충전(4BAB) · 사념체 생성(4BAC) · 켄타우로스 돌진(4BAD · 4BAE 직선 40m × 40m) · 죽음의 방전(4BAF~4BB2) · 습보(4BB3 · 4BB4) · 심판의 열뢰(4BB5~4BB7) · 번개구름 생성(4BB8) · 낙뢰(4BB9 원 8m) · 구름 방전(4BBA) · 분리체 생성(4BBC) · 번개 충격파(4BBE) · 번개 폭풍(4BBF) · 번개 충격(4BC0 · 4BC1 원 3m) · 전기 충격(4BC2 · 4BC3 원 5m) · 번개 사슬(4BC4 · 4BC5) · 계단형 선도(4BC6 · 4BC7 원 2m · 4BC8 도넛 5m) · 통타(4BCA) · 천둥의 기세(4BCC) · 충격(4E3B) · 버티기(4E1A) · 상태 피뢰(2228) · 축전(2229) · 번개 충전(2231) · 전기 충격(2232) · 과잉 충전(2233) · 뇌신의 저주(2245) · 공황 · 마비 · 주는 피해량 감소 · 받는 피해량 증가. 순서 · 시간은 cactbot e5s 타임라인, 경기장 40m × 30m · 실선 15m · 점선 11.25m · 구름 7.5m · 15m · 저주 5m · 넉백 10m / 13m / 12.5m · 과잉 충전 8겹 · 전기 충격 9초 · 대처는 영문 위키. 모르는 것: 피뢰 구슬 수 · 자리(그림은 10개), 짧은 창 구석(무작위 · 그림은 북동), 익시온의 환영 수 · 길 자리(그림은 예시), 14연속 때 서쪽 절반 익시온 길(그림은 넷) · 둘째 때 동서 길(그림은 넷 · 가운데 빈 길), 창 7개의 높이 간격(그림은 4m), 켄타우로스 돌진 노란 원 크기, 계단형 선도 원 크기(게임 데이터 2m를 씀) · 도넛 안쪽 크기, 혼돈의 일격(4BBB)이 하는 일(글에 안 씀), 번개 폭풍 작은 원 자리, 뇌전이 사라지는 때. 「긴 창 · 짧은 창 · 창」「피뢰 구슬」은 설명 이름. 영상 · 한섭 공략 글은 못 봄.'
+    audit: '공명편(영웅) 1층 새로 씀(칠흑 레이드 2차). 이름은 한섭 게임 데이터 번호로 맞춤: 레이드 「희망의 낙원 에덴: 공명편(영웅) 1」(ContentFinderCondition 716) · 라무(9281) · 적란운(9282) · 라무의 환영(9284) · 익시온의 환영(9285) · 뇌전(9286) · 무기 생성(4BA5 · 4BA8) · 심판의 계뢰(4BA6 · 4BA7 원 22m · 4BA9 · 4D54 · 전멸기 4E4E) · 번개 충전(4BAA) · 14연속 번개 충전(4BAB) · 사념체 생성(4BAC) · 켄타우로스 돌진(4BAD · 4BAE 직선 40m × 40m) · 죽음의 방전(4BAF~4BB2) · 습보(4BB3 · 4BB4) · 심판의 열뢰(4BB5~4BB7) · 번개구름 생성(4BB8) · 낙뢰(4BB9 원 8m) · 구름 방전(4BBA) · 분리체 생성(4BBC) · 번개 충격파(4BBE) · 번개 폭풍(4BBF) · 번개 충격(4BC0 · 4BC1 원 3m) · 전기 충격(4BC2 · 4BC3 원 5m) · 번개 사슬(4BC4 · 4BC5) · 계단형 선도(4BC6 · 4BC7 원 2m · 4BC8 도넛 5m) · 통타(4BCA) · 천둥의 기세(4BCC) · 충격(4E3B) · 버티기(4E1A) · 상태 피뢰(2228) · 축전(2229) · 번개 충전(2231) · 전기 충격(2232) · 과잉 충전(2233) · 뇌신의 저주(2245) · 공황 · 마비 · 주는 피해량 감소 · 받는 피해량 증가. 순서 · 시간은 cactbot e5s 타임라인, 경기장 40m × 30m · 실선 15m · 점선 11.25m · 구름 8m · 15m · 저주 5m · 넉백 10m / 13m / 12.5m · 과잉 충전 8겹 · 전기 충격 9초 · 대처는 영문 위키. 모르는 것: 피뢰 구슬 수 · 자리(그림은 10개), 짧은 창 구석(무작위 · 그림은 북동), 익시온의 환영 수 · 길 자리(그림은 예시), 14연속 때 서쪽 절반 익시온 길(그림은 넷) · 둘째 때 동서 길(그림은 넷 · 가운데 빈 길), 창 7개의 높이 간격(그림은 4m), 켄타우로스 돌진 노란 원 크기, 계단형 선도 원 크기(게임 데이터 2m를 씀) · 도넛 안쪽 크기, 혼돈의 일격(4BBB)이 하는 일(글에 안 씀), 번개 폭풍 작은 원 자리, 뇌전이 사라지는 때. 「긴 창 · 짧은 창 · 창」「피뢰 구슬」은 설명 이름. 영상 · 한섭 공략 글은 못 봄.'
   });
 })();

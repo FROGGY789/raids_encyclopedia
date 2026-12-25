@@ -1483,7 +1483,7 @@
       add(new T.SphereGeometry(1.45 * k, 12, 9, 0, Math.PI), S(0xf8f4f0), h[0], h[1], h[2] + 0.05 * k).rotation.y = -Math.PI / 2; K.noSh(add(new T.CircleGeometry(0.4 * k, 10), glowM(c, 1), 0, h[1] + 0.3 * k, h[2] + 1.42 * k)); ring(K, 1.8 * k, 0.12 * k, met(0xd8b048), h[0], h[1] + 1.6 * k, h[2], null, Math.PI / 2);
       K.bob(0.3 * k, 1.5); return { top: H.top + 1.5 * k }; }
     // 주르반 — 귀신: 근육질 붉은 몸 · 숫양 뿔 · 흰 수염 · 네 팔(칼 · 창 · 활 · 불꽃) · 호랑이 하체 · 금 장신구
-    if (/^주르반$|^zurvan$/i.test(n)) { const k = B * 1.75, sk = S(0x9a3a2a, { flatShading: false, roughness: 0.55 }), dk = S(0x2a1a1a), gd = met(0xd8b048), wh = S(0xf0ece4, { flatShading: false });
+    if (/^주르반( 분신)?$|^zurvan$/i.test(n)) { const k = B * 1.75, sk = S(0x9a3a2a, { flatShading: false, roughness: 0.55 }), dk = S(0x2a1a1a), gd = met(0xd8b048), wh = S(0xf0ece4, { flatShading: false });
       const Q = quad(K, { k: k * 0.9, m: S(0xd8a040, { flatShading: false }), bel: S(0xf0e0c0), hm: dk }); for (let i = 0; i < 6; i++) add(new T.BoxGeometry(0.3 * k, 2.4 * k, 0.2 * k), dk, (i % 2 ? 1 : -1) * 3.4 * k * 0.9, 9 * k * 0.9, (2 - i * 1.4) * k * 0.9).rotation.z = (i % 2 ? -1 : 1) * 0.2;
       const by = Q.neck[1] - 1 * k, bz = Q.neck[2] - 1 * k; const bb = grp(K, 0, by, bz); const tor = add(new T.CylinderGeometry(3.2 * k, 2.4 * k, 7 * k, 12), sk, 0, 3.5 * k, 0, bb); tor.scale.z = 0.75; add(new T.CylinderGeometry(2.6 * k, 2.6 * k, 0.8 * k, 12), gd, 0, 0.4 * k, 0, bb);
       const hd = grp(K, 0, 8.6 * k, 0.6 * k, bb); add(new T.SphereGeometry(1.6 * k, 12, 9), sk, 0, 0, 0, hd); add(new T.ConeGeometry(1.2 * k, 3.6 * k, 10), wh, 0, -2.2 * k, 1 * k, hd).rotation.x = Math.PI + 0.2;

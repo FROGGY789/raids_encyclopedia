@@ -25,7 +25,7 @@
         animators.push(t => { const q = 0.55 + 0.45 * Math.sin(t * 3 + ph * 7); vein.material.opacity = 0.45 + q * 0.5; lava.opacity = 0.3 + q * 0.35; });
         return { top: H, ls: 5 };
       }
-      if (/이프리트|ifrit|분신/i.test(n)) {
+      if (/이프리트|ifrit|^분신( \d+)?$/i.test(n)) { // 이름이 「분신」 · 「분신 1」 뿐일 때만 불 분신 (다른 보스의 「○○ 분신」은 제외)
         const ghost = /분신/.test(n), k = r / 14 * 1.9;
         const fur = ghost ? track(new T.MeshStandardMaterial({ color: 0xff6a2a, emissive: 0xff4a10, emissiveIntensity: 0.9, transparent: true, opacity: 0.55, roughness: 0.4, depthWrite: false })) : S(0x8e2a18, { roughness: 0.55 });
         const horn = ghost ? fur : S(0x2a201c, { roughness: 0.4 }), eye = track(new T.MeshBasicMaterial({ color: 0xffe066 }));
