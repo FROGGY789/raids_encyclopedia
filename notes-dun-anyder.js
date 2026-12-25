@@ -159,7 +159,7 @@
 
           { h: '교대 · 돌리오두스가 올라와 대양의 도끼날 = 정면 부채꼴 + 넉백 → 옆으로 · 클라도셀라케는 물속을 헤엄치다 뛰어들어 해일 단두대 → 헤엄치는 상어에게서 떨어지기', cast: '대양의 도끼날',
             cap: '클라도셀라케가 물속으로 들어가고 돌리오두스가 올라옴 · 대양의 도끼날 = 돌리오두스 정면 큰 부채꼴 → 맞으면 넉백 → 정면을 비우고 옆으로 · 헤엄치는 클라도셀라케가 가장자리에서 기운을 모은 뒤 뛰어들어 해일 단두대 → 뛰어드는 자리 둘레 원 → 그 상어에게서 먼 쪽으로',
-            d: [B(CL, BXY, BC[CL], { r: 14, gq: 1, out: 'fade' }), B(DO, DXY, BC[DO], { r: 14, sq: 1 }), B(NM(CL, 1), SWC, BC[CL], { r: 14, sq: 1, plain: 1 }),
+            d: [B(CL, BXY, BC[CL], { r: 14, gq: 1, out: 'fade' }), B(DO, DXY, BC[DO], { r: 14, sq: 1 }), B(NM(CL, 1), SWC, BC[CL], { r: 14, sq: 1 }),
               ZC(LNX, LNR, 0, 'bad', false, { c: WATER }),
               CN(DXY, 90, DCW, 200, 2, 'warn', 2), CN(DXY, 90, DCW, 200, 3, 'bad', 3, { c: WATER }),
               ZC(JMC, TGR, 4, 'warn', 4), ZC(JMC, TGR, 5, 'bad', 5, { c: WATER })],
@@ -184,8 +184,8 @@
 
           { h: '다시 교대 · 헤엄치는 돌리오두스의 대양의 도끼날 = 가장자리에서 큰 부채꼴 → 그 상어 옆(남북)으로 · 바다의 파괴력 = 전체 · 끝 무렵 상어의 기백 뒤 바다의 파괴력', cast: '바다의 파괴력',
             cap: '클라도셀라케가 다시 올라오고 돌리오두스가 물속으로 · 헤엄치는 돌리오두스가 동쪽 가장자리에서 기운을 모은 뒤 대양의 도끼날 → 그 상어 앞쪽 큰 부채꼴 → 상어의 옆(남북 가장자리)으로 · 바다의 파괴력 = 파티 전체 피해 · 끝 무렵 두 상어가 상어의 기백을 쓴 뒤 바다의 파괴력',
-            d: [B(NM(CL, 1), JMC, BC[CL], { r: 14, plain: 1, gq: 1, out: 'fade' }), B(DO, DXY, BC[DO], { r: 14, gq: 1, out: 'fade' }),
-              B(CL, BXY, BC[CL], { r: 14, sq: 1 }), B(NM(DO, 1), [94, -34], BC[DO], { r: 14, sq: 1, plain: 1 }),
+            d: [B(NM(CL, 1), JMC, BC[CL], { r: 14, gq: 1, out: 'fade' }), B(DO, DXY, BC[DO], { r: 14, gq: 1, out: 'fade' }),
+              B(CL, BXY, BC[CL], { r: 14, sq: 1 }), B(NM(DO, 1), [94, -34], BC[DO], { r: 14, sq: 1 }),
               ZC(LNX, LNR, 0, 'bad', 1, { c: WATER }),
               CN(SWD, 270, DCW2, 220, 2, 'warn', 2), CN(SWD, 270, DCW2, 220, 3, 'bad', 3, { c: WATER })],
             start: AWAY,
