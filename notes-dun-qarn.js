@@ -29,10 +29,10 @@
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
   const homeScene = n => ({ s: '기본 자리', mv: HOME, tg: { T1: n, D1: n, D2: n } });
 
-  // 죽음의 광선: 사각 발판 3개(보스는 그 사이 중앙) · 이번에 빛나는 발판 = 남서쪽(예시)
-  const PL = [0, 120, 240].map(a => add(BXY, P(a, 44)));
+  // 죽음의 광선: 사각 발판 3개(보스는 그 사이 중앙 · 북쪽에 두면 보스에 가려 북동 · 북서 · 남쪽) · 이번에 빛나는 발판 = 남쪽(예시)
+  const PL = [60, 180, 300].map(a => add(BXY, P(a, 44)));
   const PLATE = (xy, sq, k, c, gq) => BD(add(xy, [0, -8]), add(xy, [0, 8]), 16, sq, k, gq, { c });
-  const LIT = PL[2];
+  const LIT = PL[1];
 
   // 아제마 심판관: 주술막대 자리(그림 예시)
   const MV2 = [[-44, -40], [44, -40]];
@@ -96,21 +96,21 @@
 
           { h: '죽음의 광선 = 죽음의 선고 (12초 뒤 즉사) → 시전 중 기절 · 주황색 발판 밟기', cast: '죽음의 광선',
             cap: '방 전체에 죽음의 선고(12초 뒤 즉사) · 시전 중 보스를 기절시켜 막거나, 걸렸다면 주황색으로 빛나는 사각 발판(한 번에 하나만 빛남)을 밟아 해제 · 보스를 세 발판 사이 중앙에',
-            d: [BOSS(TE), PLATE(PL[0], 0, 'buf', '#8a8070'), PLATE(PL[1], 0, 'buf', '#8a8070'), PLATE(LIT, 0, 'buf', '#8a8070'),
-              PLATE(LIT, 3, 'safe', '#f08a30')],
+            d: [BOSS(TE), ...PL.map(xy => Object.assign(PLATE(xy, 0, 'buf', '#8a8070'), { env: 1 })),
+              PLATE(LIT, 3, 'safe', '#f08a30', 4)],
             start: HOME,
             steps: [
               '[죽음의 광선 대비] 보스 자리: 보스를 세 발판 사이 중앙에 두면 편합니다.',
               '[죽음의 광선 전조] 시전 중: 기절 기술이 있는 사람(예: D1)이 보스를 기절시켜 막을 수 있습니다.',
               '[죽음의 선고] 막지 못하면 방 전체에: 12초가 지나면 즉사합니다.',
-              '[주황색 발판] 밟아서 해제: 한 번에 하나만 빛나는 주황색 사각 발판(예: 남서쪽)을 밟습니다.',
+              '[주황색 발판] 밟아서 해제: 한 번에 하나만 빛나는 주황색 사각 발판(예: 남쪽)을 밟습니다.',
               '[기본 자리] 돌아가기: 해제했으면 제자리로 돌아가 공격합니다.'
             ],
             seq: [
               homeScene(TE),
               { s: '기절로 막기', cast: '죽음의 광선', by: TE, mk: ['D1'], mkc: CUT },
               { s: '죽음의 선고', mk: RN, mkc: DOOM },
-              { s: '발판 밟기', mv: stack(LIT, RN, 0.3) },
+              { s: '발판 밟기', mv: stack(LIT, RN, 0.7) },
               { s: '제자리로', mv: HOME, mk: [] }
             ],
             seqMap: [1, 2, 3, 4, 5],
@@ -157,8 +157,8 @@
               '[리미트 브레이크] 첫 취약 시간에: 딜러(가급적 근접, 예: D1)가 리미트 브레이크를 쓰면 시간을 줄일 수 있습니다.'
             ],
             seq: [
-              { s: '영혼석', face: 0 },
-              { s: '대상 바꾸기', mv: { D1: [14, -18] }, tg: { T1: GS, D1: GS, D2: GS } },
+              { s: '영혼석', face: 0, mv: { T1: [0, -50] } },
+              { s: '대상 바꾸기', mv: { D1: [21, -18] }, tg: { T1: GS, D1: GS, D2: GS } },
               { s: '기절 · 취약', mk: [TG], mkc: '#e0c040' },
               { s: '리미트 브레이크', tg: { T1: TG, D1: TG, D2: TG }, mk: ['D1'], mkc: '#e0b040' }
             ],
@@ -223,7 +223,7 @@
             ],
             seq: [
               { s: '주술막대 소환', face: 0 },
-              { s: '직선 예고', mk: ['D2'], mkc: BLUE, mv: { D2: [34, 22] } },
+              { s: '직선 예고', mk: ['D2'], mkc: BLUE, mv: { D1: [8, 11], D2: [34, 22] } },
               { s: '파란 직선', cast: '파멸의 선', by: MV + '#2', mk: [] },
               { s: '막대 처치', mv: { D1: [32, -26], D2: [-30, -26] }, tg: { D1: MV + '#2', D2: MV } },
               { s: '보스로', mv: { D1: HOME.D1, D2: HOME.D2 }, mvAfter: true, tg: { D1: AD, D2: AD } }
@@ -246,9 +246,9 @@
             seq: [
               { s: '막대 4개', face: 0 },
               { s: '사슬로 끌려감', cast: '다가오는 속박', by: RODN.T1, beam: RN.map(r => ({ from: RODN[r], to: r, c: '#8a5cff' })),
-                kb: RN.map(r => ({ who: [r], from: CORNER[r], d: -40 })) },
+                kb: RN.map(r => ({ who: [r], from: CORNER[r], d: { T1: -50, D1: -66, D2: -32, H1: -32 }[r] })) },
               { s: '자기 막대 공격', beam: RN.map(r => ({ from: RODN[r], to: r, c: '#8a5cff' })), tg: { T1: RODN.T1, D1: RODN.D1, D2: RODN.D2 } },
-              { s: '다른 막대 돕기', beam: ['T1', 'H1'].map(r => ({ from: RODN[r], to: r, c: '#8a5cff' })), mv: { D1: [-44, -48], D2: [-44, 38] }, tg: { D1: RODN.T1, D2: RODN.H1 } },
+              { s: '다른 막대 돕기', beam: ['T1', 'H1'].map(r => ({ from: RODN[r], to: r, c: '#8a5cff' })), mv: { D1: [-62, -44], D2: [-60, 34] }, tg: { D1: RODN.T1, D2: RODN.H1 } },
               { s: '보스로', mv: HOME, mvAfter: true, tg: { T1: AD, D1: AD, D2: AD } }
             ],
             seqMap: [1, 2, 3, 4, 5],

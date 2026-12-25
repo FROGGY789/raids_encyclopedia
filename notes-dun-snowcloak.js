@@ -37,7 +37,7 @@
   const SAFE6 = { T1: P(0, 18), D1: P(120, 18), H1: P(180, 18), D2: P(300, 18) };
   const YHOME = { T1: [0, -24], D1: [16, 10], H1: [-14, 24], D2: [14, 26] };
   const FAR = { T1: [0, -40], D1: [36, 8], H1: [-24, 36], D2: [24, 38] };
-  const NEAR = { T1: [0, -20], D1: [12, -2], H1: [-8, 10], D2: [8, 10] };
+  const NEAR = { T1: [0, -20], D1: [19, -4], H1: [-12, 15], D2: [12, 15] };
   // 펜리르: 고드름 4개 마름모(예시)
   const ICX = [[0, 10], [22, 30], [0, 50], [-22, 30]];
   const behind = (xy, d) => add(xy, P(dirTo(BXY, xy), d));
@@ -77,7 +77,7 @@
             seq: [
               { s: '기본 자리', mv: SPREAD, tg: { T1: WD, D1: WD, D2: WD } },
               { s: '동결 중첩', mk: RN, mkc: ICE },
-              { s: '각자 밖으로', cast: '냉기 충격', by: WD, mk: [], mv: { T1: [10, -40], D1: [40, 10], H1: [-40, 18], D2: [40, 40] } },
+              { s: '각자 밖으로', cast: '냉기 충격', by: WD, mk: [], mv: { T1: [12, -40], D1: [54, -2], H1: [-53, 22], D2: [46, 46] } },
               { s: '원 터짐', mk: RN, mkc: CUT },
               { s: '계속 움직이기', cast: '눈바람', by: WD, mk: [], mv: { T1: [0, -36], D1: [36, 0], H1: [-34, 30], D2: [30, 34] } }
             ],
@@ -128,8 +128,8 @@
 
           { h: '거친 눈보라 = 눈덩이 6개 · 입김을 맞은 1~2개는 커짐 → 뜀뛰기 전에 미리 범위 밖으로', cast: '뜀뛰기',
             cap: '대상 지정이 불가능한 눈덩이 6개 · 각자 자기 중심 범위 공격 · 보스가 1~2개에 입김을 불면 커져 범위도 넓어짐 · 직후 뜀뛰기(띄워 피해 · 이동 불가) → 띄워지기 전에 눈덩이 범위 밖으로 미리 이동',
-            d: [B(YT, C0, BC[YT], { r: 14 }), ...SBX.map((xy, i) => B(NM(SB, i), xy, BC[SB], { r: BIG.includes(i) ? 9 : 6, sq: 1, plain: 1 })),
-              ...SBX.map((xy, i) => ZC(xy, BIG.includes(i) ? 30 : 14, 2, 'warn', 3, { c: ICE })), ...SBX.map((xy, i) => ZC(xy, BIG.includes(i) ? 30 : 14, 4, 'bad', 4, { c: ICE }))],
+            d: [BOSS(YT), ...SBX.map((xy, i) => B(NM(SB, i), xy, BC[SB], { r: BIG.includes(i) ? 9 : 6, sq: 1, plain: 1 })),
+              ...SBX.map((xy, i) => ZC(xy, BIG.includes(i) ? 30 : 14, 2, 'warn', 2, { c: ICE })), ...SBX.map((xy, i) => ZC(xy, BIG.includes(i) ? 30 : 14, 3, 'warn', 3, { c: ICE })), ...SBX.map((xy, i) => ZC(xy, BIG.includes(i) ? 30 : 14, 4, 'bad', 4, { c: ICE }))],
             start: { T1: [0, -24], D1: HOME.D1, H1: HOME.H1, D2: [40, 24] },
             steps: [
               `[거친 눈보라] ${SB} 6개: 대상 지정이 불가능하며, 각자 자기 중심 범위 공격을 합니다.`,
@@ -138,7 +138,7 @@
               `[${SB}] 범위 터짐: 미리 밖으로 나와 있었다면 맞지 않습니다.`
             ],
             seq: [
-              { s: '눈덩이 6개', cast: '거친 눈보라', by: YT, mv: YHOME, tg: { T1: YT, D1: YT, D2: YT } },
+              { s: '눈덩이 6개', cast: '거친 눈보라', by: YT, bm: { [YT]: C0 }, mv: YHOME, tg: { T1: YT, D1: YT, D2: YT } },
               { s: '입김 · 커짐', mk: [NM(SB, 1), NM(SB, 4)], mkc: RED },
               { s: '미리 밖으로', cast: '뜀뛰기', by: YT, mk: [], mv: SAFE6 },
               { s: '범위 터짐', mk: RN, mkc: CUT }
@@ -148,7 +148,7 @@
 
           { h: '마구 돌리기 = 보스 중심 원 → 이어서 도넛 → 멀리 있다가 가까이', cast: '마구 돌리기',
             cap: '보스 중심 원형 범위 직후 도넛형 범위 → 처음에는 보스에게서 떨어졌다가 원형 범위가 터지면 보스 가까이로',
-            d: [B(YT, C0, BC[YT], { r: 14 }), ZC(C0, 30, 1, 'warn', 1), ZC(C0, 30, 2, 'bad', 2, { c: ICE }), DN(C0, 16, 90, 2, 'warn', 2), DN(C0, 16, 90, 3, 'bad', 3, { c: ICE })],
+            d: [B(YT, C0, BC[YT], { r: 14 }), ZC(C0, 30, 1, 'warn', 1), ZC(C0, 30, 2, 'bad', 2, { c: ICE }), DN(C0, 28, 100, 2, 'warn', 2), DN(C0, 28, 100, 3, 'bad', 3, { c: ICE })],
             start: SAFE6, walkIn: false,
             steps: [
               '[마구 돌리기 전조] 보스 중심 원형 범위: 보스에게서 떨어집니다.',
@@ -211,8 +211,8 @@
 
           { h: '두 번째부터 · 파란 고드름 1개만 남음 → 그 뒤에 숨기 · 포효 뒤 펜리르가 탱커에게 뛰어듦', cast: '달을 향한 포효',
             cap: '두 번째부터는 4개 모두 파랗게 시작하지만 3개가 분홍색으로 변하며 깨짐 → 계속 파란 고드름 뒤에 숨기 · 시전이 끝나면 그 고드름 폭발 → 범위 밖에 서거나 끝나자마자 벗어나기 · 포효 뒤 펜리르가 예고 없이 탱커에게 뛰어들어 중간 피해',
-            d: [BOSS(FN), ...ICX.map((xy, i) => B(NM(IC, i), xy, BC[IC], Object.assign({ r: 5, plain: 1 }, i !== BLUE ? { gq: 3, out: 'fade' } : {}))),
-              ZC(ICX[BLUE], 12, 4, 'bad', 4, { c: ICE })],
+            d: [BOSS(FN), ...ICX.map((xy, i) => B(NM(IC, i), xy, BC[IC], { r: 5, plain: 1, gq: i !== BLUE ? 2 : 3, out: 'fade' })),
+              ZC(ICX[BLUE], 12, 3, 'bad', 3, { c: ICE })],
             start: HIDE,
             steps: [
               `[${IC}] 두 번째부터 4개 모두 파랗게 시작: 3개가 분홍색으로 변하며 깨집니다.`,
@@ -224,7 +224,7 @@
               { s: '3개가 분홍색으로', mk: ICX.map((_, i) => NM(IC, i)).filter((_, i) => i !== BLUE), mkc: PINK },
               { s: '파란 고드름 뒤', cast: '달을 향한 포효', by: FN, mk: [NM(IC, BLUE)], mkc: CUT, mv: HIDE2 },
               { s: '고드름 폭발', mk: [] },
-              { s: '탱커에게 뛰어듦', bm: { [FN]: { to: add(HIDE2.T1, [-12, -8]), leap: 1 } }, mk: ['T1'], mkc: RED, tg: { T1: FN, D1: FN, D2: FN } }
+              { s: '탱커에게 뛰어듦', bm: { [FN]: { to: add(HIDE2.T1, [-17, -9]), leap: 1 } }, mk: ['T1'], mkc: RED, tg: { T1: FN, D1: FN, D2: FN } }
             ],
             seqMap: [1, 2, 3, 4],
             kp: ['두 번째부터 = 파란 고드름 뒤', '포효 뒤 = 탱커 체력 관리'] }
