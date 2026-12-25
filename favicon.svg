@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#c9bff5"/>
-      <stop offset="1" stop-color="#8f7fe0"/>
-    </linearGradient>
-  </defs>
-  <!-- 몽실한 구름 -->
-  <path fill="url(#g)" stroke="#6f5fc4" stroke-width="2.5" stroke-linejoin="round"
-        d="M17 50h31a11 11 0 0 0 1.5-21.9A15 15 0 0 0 21.3 23 12 12 0 0 0 17 50z"/>
-  <path fill="#fff" fill-opacity=".55" d="M22 30a8 8 0 0 1 9-6 2 2 0 0 1-.6 3.9 4.6 4.6 0 0 0-5 3.2A2 2 0 0 1 22 30z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#1d5a2c" d="M3 2h3v1h-3zM10 2h3v1h-3zM2 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM13 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h4v1h-4zM11 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM10 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM6 9h4v1h-4zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM1 11h1v1h-1zM14 11h1v1h-1zM2 12h2v1h-2zM12 12h2v1h-2zM4 13h8v1h-8z"/><path fill="#86db62" d="M3 3h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM2 5h2v1h-2zM5 5h6v1h-6zM12 5h2v1h-2zM2 6h12v1h-12zM1 7h14v1h-14zM1 8h1v1h-1zM3 8h2v1h-2zM6 8h4v1h-4zM11 8h2v1h-2zM14 8h1v1h-1zM1 9h1v1h-1zM3 9h3v1h-3zM10 9h3v1h-3zM14 9h1v1h-1zM1 10h14v1h-14zM4 11h8v1h-8z"/><path fill="#d2f8a8" d="M4 3h1v1h-1zM11 3h1v1h-1z"/><path fill="#4fae48" d="M2 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM2 11h2v1h-2zM12 11h2v1h-2zM4 12h8v1h-8z"/></svg>
