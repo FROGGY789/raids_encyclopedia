@@ -14,6 +14,7 @@
   const RN = ['T1', 'H1', 'D1', 'D2'];
   const B = (b, xy, c, o = {}) => Object.assign({ b, xy, r: 12, c }, o);
   const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k }, sq ? { sq } : {}, gq ? { gq } : {}, o);
+  const CN = (xy, dir, w, len, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len, k, clip: 1 }, sq ? { sq } : {}, gq ? { gq } : {}, o);
   const CC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1: 0.5, r2: r, k, clip: 1 }, sq ? { sq } : {}, gq ? { gq } : {}, o); // 바닥에 맞춰 자른 원
   const BD = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k, clip: 1 }, sq ? { sq } : {}, gq ? { gq } : {}, o);
   const NM = (n, i) => n + (i ? '#' + (i + 1) : '');
@@ -29,7 +30,7 @@
   const RED = '#d24545', CUT = '#3d7ad0', FIRE = '#e07040', DARK = '#9070c0', GOLD = '#e0b030', PINK = '#e070b0', TET = '#c86a50';
   const FLASH = { c: '#f66', a: 0.16 };
   const C0 = [0, 0];
-  const ENTRY = stack([0, 70], RN, 0.8);
+  const ENTRY = stack([0, 70], RN, 0.8), ENTRYS = stack([0, 52], RN, 0.8);
 
   /* ═════ 가는 길 · 첫 번째 재앙 ═════ */
   const PUX = [[-10, -30], [10, -30]], DTX = [40, 30], RLX = [-40, 40], DTN = [36, -2], RLN = [-40, -2];
@@ -44,17 +45,16 @@
   const FBB = (o = {}) => B(FB, BXY, BC[FB], Object.assign({ r: 16 }, o));
   const HOME = { T1: [0, -48], D1: [26, -10], H1: [-16, 30], D2: [16, 30] };
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const MRX = { D1: [54, -54], D2: [54, 54], H1: [-54, 54] };
+  const MRX = { D1: [44, -44], D2: [44, 44], H1: [-44, 44] };
   const CORN = { T1: [-20, -46], D1: MRX.D1, H1: MRX.H1, D2: MRX.D2 };
   const AWAYM = { T1: [-20, -46], D1: [-44, -60], H1: [-62, -36], D2: [-24, -14] };
   const FSX = [MRX.D1, MRX.D2, MRX.H1];
   const FSU = (i, o = {}) => B(NM(FS, i), FSX[i], BC[FS], Object.assign({ r: 7, plain: 1 }, i !== 2 ? { nl: 1 } : {}, o));
   const FALL = [AWAYM.H1, AWAYM.D2];
-  const FALLOK = { H1: [-50, -4], D2: [6, 12] };
+  const FALLOK = { H1: [-40, 16], D2: [6, 12] };
   const BWEST = [-58, 0];
-  const HIDE = { T1: BEHIND(BWEST, FSX[0], 10), D1: BEHIND(BWEST, FSX[0], 20), H1: BEHIND(BWEST, FSX[1], 10), D2: BEHIND(BWEST, FSX[1], 20) };
-  HIDE.T1 = [HIDE.T1[0] - 6, HIDE.T1[1] + 2]; HIDE.H1 = [HIDE.H1[0] - 6, HIDE.H1[1] - 2];
-  const HIDE_P = { T1: [[20, -40], HIDE.T1], D1: HIDE.D1, H1: [[20, 30], HIDE.H1], D2: HIDE.D2 };
+  const HIDE = { T1: BEHIND(BWEST, FSX[0], 12), D1: BEHIND(BWEST, FSX[0], 22), H1: BEHIND(BWEST, FSX[1], 12), D2: BEHIND(BWEST, FSX[1], 22) };
+  const HIDE_P = { T1: [[10, -56], [44, -61], HIDE.T1], D1: [[44, -63], HIDE.D1], H1: [[10, 50], [44, 61], HIDE.H1], D2: [[64, 30], HIDE.D2] };
   const STRIP = { T1: [62, -26], D1: [62, -8], H1: [62, 10], D2: [62, 28] };
   const QR = 36;
   const QOUT = { T1: [0, -64], D1: [46, -10], H1: [-26, 40], D2: [26, 40] };
@@ -65,9 +65,10 @@
   const BWB = (o = {}) => B(BW, BWX, BC[BW], Object.assign({ r: 14 }, o));
   const HOMEB = { T1: [0, -48], D1: [24, -10], H1: [-16, 30], D2: [16, 30] };
   const ADX = [[-14, -40], [14, -40], [40, 30]];
-  const WAVE = { T1: [0, -60], D1: [-22, -26], H1: [-14, 30], D2: [24, 16] };
-  const CMX = [[-22, -26], [24, 16], [0, 20]];
-  const CMOK = { D1: [-40, -14], D2: [40, 4], H1: [-24, 44] };
+  const WAVE = { T1: [0, -60], D1: [-22, -26], H1: [-14, 30], D2: [28, 8] };
+  const WAVE_P = Object.assign({}, WAVE, { D1: [[10, 10], [-18, 2], WAVE.D1] });
+  const CMX = [[-22, -26], [28, 8], [-14, 30]];
+  const CMOK = { D1: [-40, -14], D2: [42, -10], H1: [-30, 46] };
 
   /* ═════ 메가테리온 (긴 발판) ═════ */
   const W3 = 36, H3 = 90;
@@ -93,9 +94,9 @@
   const GAPW = { T1: [-6, 8], D1: [16, 8], H1: [-14, 48], D2: [14, 48] };
   const GAPE = { T1: [-6, 28], D1: [16, 28], H1: [-14, 68], D2: [14, 68] };
   const MFX = [[-14, 30], [14, 44]];
-  const MFOK = { H1: [-20, 56], D2: [22, 66] };
-  const RAY1 = [6, 40], RAY2 = [-20, 56];
-  const ROK1 = { D1: [26, 24] }, ROK2 = { H1: [-6, 70] };
+  const MFOK = { H1: [-20, 56], D2: [12, 70] };
+  const RAY1 = [14, 4], RAY2 = [-20, 56];
+  const ROK1 = { D1: [30, -4] }, ROK2 = { H1: [-6, 70] };
   const ONL2 = { T1: [40, -16], D1: [53, -16], H1: [-48, 40], D2: [46, 44] };
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름 · 범위 모양', Status: '상태 이름', ContentFinderCondition: '던전 정보', InstanceContentTextData: '진행 목표', PlaceName: '지명', Quest: '퀘스트 이름' };
@@ -125,8 +126,8 @@
         cards: [
           { h: '준비 · 가는 길 · 종말의 기폭자 · 종말의 교란자 = 1명에게 붙어 따라오며 약화 → 묶인 사람이 무리 쪽으로 끌고 와 먼저 처치', cast: '도발',
             cap: '종말의 기폭자 · 종말의 교란자 = 무리 가운데 1명에게 붙어 따라오며 약화를 거는 몹(교란자는 주로 힐러에게) → 묶인 사람은 그 몹을 탱커가 모은 무리 쪽으로 끌고 와 범위 공격에 함께 맞히기 · 이 두 몹부터 처치',
-            d: [...PUX.map((xy, i) => B(NM(PU, i), xy, BC[PU], Object.assign({ r: 9, gq: 5, out: 'fade' }, i ? { nl: 1 } : {}))),
-              B(DT, DTX, BC[DT], { r: 8, gq: 3, out: 'fade' }), B(RL, RLX, BC[RL], { r: 8, gq: 4, out: 'fade' })],
+            d: [...PUX.map((xy, i) => B(NM(PU, i), xy, BC[PU], Object.assign({ r: 9, gq: 5 }, i ? { nl: 1 } : {}))),
+              B(DT, DTX, BC[DT], { r: 8, gq: 3 }), B(RL, RLX, BC[RL], { r: 8, gq: 4 })],
             start: ENTRY,
             steps: [
               `[가는 길] 몹 무리: T1이 도발 등으로 ${PU}를 붙잡아 모읍니다.`,
@@ -148,12 +149,12 @@
 
           { h: '기본 자리 · 독 숨결 = 탱커 쪽 부채꼴 · 유성군 = 3명에게 따라다니는 큰 원 → 서로 다른 귀퉁이 → 그 자리에 별똥별(거리 감쇠) → 멀리 · 재앙의 유성 = 발밑 큰 원', cast: '유성군',
             cap: '독 숨결 = 탱커 쪽 부채꼴(독) · 유성군 = 딜러 둘과 힐러에게 따라다니는 큰 원 표식 → 서로 다른 귀퉁이로 가서 내려놓기 → 표식이 사라진 자리에 별똥별이 떨어짐(착탄 · 가까울수록 아픔) → 그 자리에서 멀리 · 별똥별은 바위처럼 남음 · 재앙의 유성 = 두 사람 발밑에 큰 원 → 비키기',
-            d: [FIELD(), FBB(),
+            d: [FIELD(), FBB(), CN(BXY, 0, 120, 40, 2, 'bad', 2, { c: '#8aa050' }),
               ...Object.keys(MRX).map(r => ZC(HOME[r], 22, 3, 'warn', 3, { on: r, c: FIRE })),
               ...FSX.map(xy => CC(xy, 70, 4, 'warn', 4)), ...FSX.map(xy => CC(xy, 70, 5, 'bad', 5, { c: FIRE })),
               ...FSX.map((_, i) => FSU(i, { sq: 5 })),
               ...FALL.map(xy => CC(xy, 24, 6, 'warn', 6)), ...FALL.map(xy => CC(xy, 24, 7, 'bad', 7, { c: FIRE }))],
-            start: STEP,
+            start: ENTRYS,
             steps: [
               homeLine(FB),
               '[독 숨결] T1 쪽으로 부채꼴: T1은 방어 기술을 쓰고, 나머지는 보스 정면에 서지 않습니다.',
@@ -164,7 +165,7 @@
               '[재앙의 유성] 원 터짐: 비켜 있으면 맞지 않습니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: HOME, tg: { T1: FB, D1: FB, D2: FB } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: FB, D1: FB, D2: FB } },
               { s: '탱커 쪽 부채꼴', cast: '독 숨결', by: FB, mk: ['T1'], mkc: RED },
               { s: '귀퉁이로', cast: '유성군', by: FB, mv: CORN, mk: ['H1', 'D1', 'D2'], mkc: FIRE },
               { s: '멀리', cast: '착탄', by: FB, mv: AWAYM, mk: RN, mkc: CUT },
@@ -203,7 +204,7 @@
             cap: '지진 = 보스 둘레 원 → 원 밖으로 · 변재의 유성 = 네 명 모두에게 따라다니는 원 표식 → 서로 겹치지 않게 흩어지기',
             d: [FIELD(), FBB(),
               ZC(BXY, QR, 1, 'warn', 1), ZC(BXY, QR, 2, 'bad', 2, { c: FIRE }),
-              ...RN.map(r => ZC(QOUT[r], 20, 3, 'warn', 3, { on: r, c: FIRE })), ...RN.map(r => ZC(SPREAD[r], 20, 4, 'bad', 4, { c: FIRE }))],
+              ...RN.map(r => ZC(QOUT[r], 20, 3, 'warn', 3, { on: r, c: FIRE, clip: 1 })), ...RN.map(r => ZC(SPREAD[r], 20, 4, 'bad', 4, { c: FIRE, clip: 1 }))],
             start: HOME,
             steps: [
               '[지진] 보스 둘레 원: T1 · H1 · D1 · D2 모두 원 밖으로 나갑니다.',
@@ -228,7 +229,7 @@
           { h: '기본 자리 · 절규 = 전체 → 보스가 날아가고 몹 물결 → 묶인 종말의 교란자부터 · 혜성 = 바닥 작은 원 → 비키기', cast: '절규',
             cap: '절규 = 파티 전체 피해 → 보스는 공격할 수 없게 되어 날아가고 몹이 여러 차례 몰려옴 → 1명에게 붙는 종말의 교란자부터 처치 · 혜성 = 곳곳 바닥에 작은 원 → 비키면서 공격',
             d: [BWB({ gq: 2, out: 'fade' }),
-              B(PU, ADX[0], BC[PU], { r: 9, sq: 2, gq: 5, out: 'fade' }), B(NM(PU, 1), ADX[1], BC[PU], { r: 9, sq: 2, gq: 5, out: 'fade', nl: 1 }), B(RL, ADX[2], BC[RL], { r: 8, sq: 2, gq: 3, out: 'fade' }),
+              B(PU, ADX[0], BC[PU], { r: 9, sq: 2, gq: 5 }), B(NM(PU, 1), ADX[1], BC[PU], { r: 9, sq: 2, gq: 5, nl: 1 }), B(RL, ADX[2], BC[RL], { r: 8, sq: 2, gq: 3 }),
               ...CMX.map(xy => ZC(xy, 14, 4, 'warn', 4)), ...CMX.map(xy => ZC(xy, 14, 5, 'bad', 5, { c: DARK }))],
             start: ENTRY,
             steps: [
@@ -239,8 +240,8 @@
               `[혜성] 원 터짐 · [${PU}] 남은 몹 처치: 몹 물결이 여러 번 오니 같은 방법으로 처치합니다.`
             ],
             seq: [
-              { s: '기본 자리', mv: HOMEB, tg: { T1: BW, D1: BW, D2: BW } },
-              { s: '몹 물결', cast: '절규', by: BW, tint: FLASH, aggro: { [PU]: 'T1', [NM(PU, 1)]: 'T1' }, mv: WAVE, bm: { [RL]: [20, 22] }, beam: { from: RL, to: 'H1', c: TET, w: 2 }, mk: [RL], mkc: RED },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOMEB, tg: { T1: BW, D1: BW, D2: BW } },
+              { s: '몹 물결', cast: '절규', by: BW, tint: FLASH, aggro: { [PU]: 'T1', [NM(PU, 1)]: 'T1' }, mv: WAVE_P, bm: { [RL]: [6, 16] }, beam: { from: RL, to: 'H1', c: TET, w: 2 }, mk: [RL], mkc: RED },
               { s: '교란자 처치', beam: { from: RL, to: 'H1', c: TET, w: 2 }, mk: [RL], mkc: RED, tg: { T1: PU, D1: RL, D2: RL, H1: RL } },
               { s: '작은 원 비키기', cast: '혜성', by: PU, mv: CMOK, mk: ['D1', 'D2', 'H1'], mkc: CUT, tg: { T1: PU, D1: PU, D2: PU } },
               { s: '원 터짐 · 처치', mk: [PU, NM(PU, 1)], mkc: RED }
@@ -250,7 +251,7 @@
 
           { h: '폭발 = 몹을 다 잡으면 보스가 돌아와 아주 긴 시전 · 점점 커지며 주고받는 피해가 늘어남 → 시전이 끝나기 전에 처치 · 쓰러질 때도 전체 피해', cast: '폭발',
             cap: '폭발 = 보스가 돌아와 아주 긴 시전(약 45초) → 시전하는 동안 점점 부풀어 주고받는 피해가 늘어남 → 시전이 끝나면 전멸에 가까운 피해이니 그 전에 처치 · 쓰러질 때도 폭발해 파티 전체 피해 → 미리 회복',
-            d: [BWB({ sq: 1 }), BWB({ b: NM(BW, 1), r: 20, sq: 3, gq: 4, out: 'fade', nl: 1 })],
+            d: [BWB({ sq: 1, gq: 4 })],
             start: Object.assign({}, WAVE, CMOK),
             steps: [
               `[폭발] ${BW}가 돌아와 아주 긴 시전: T1이 다시 잡고 모두 강한 기술을 몰아 씁니다.`,
@@ -259,9 +260,9 @@
               '[폭발] 쓰러지며 파티 전체 피해: H1은 미리 회복해 둡니다.'
             ],
             seq: [
-              { s: '몰아 공격', cast: '폭발', by: BW, mv: HOMEB, mk: [BW], mkc: RED, tg: { T1: BW, D1: BW, D2: BW, H1: BW } },
-              { s: '회복 넉넉히', mk: ['T1'], mkc: CUT },
-              { s: '크게 부풂', mk: [BW], mkc: RED },
+              { s: '몰아 공격', cast: '폭발', by: BW, mv: Object.assign({}, HOMEB, { D1: [[-22, 10], [16, 12], HOMEB.D1] }), mk: [BW], mkc: RED, tg: { T1: BW, D1: BW, D2: BW, H1: BW } },
+              { s: '회복 넉넉히', size: { [BW]: 1.2 }, mk: ['H1', 'T1'], mkc: CUT },
+              { s: '크게 부풂', size: { [BW]: 1.5 }, mk: [BW], mkc: RED },
               { s: '쓰러짐', tint: FLASH, mk: ['H1'], mkc: CUT }
             ],
             seqMap: [1, 2, 3, 4],
@@ -275,9 +276,9 @@
         cards: [
           { h: '기본 자리 · 그림자 파멸 = 전체 · 묵시록 = 발판 전체에 오래 남는 직선 → 양옆 돌출부 · 테리온 돌격 = 보스 앞 거리 감쇠 → 남쪽 멀리 · 보스가 뛰어나와 발판이 줄어듦', cast: '묵시록',
             cap: '발판에서 떨어지면 전투 불능 · 그림자 파멸 = 파티 전체 피해 · 묵시록 = 보스 앞 발판 전체에 오래 남는 넓은 직선 → 양옆의 작은 돌출부로 피하기 · 테리온 돌격 = 보스 앞에 거리 감쇠 표식 → 남쪽 멀리 → 보스가 앞으로 뛰어나오고 보스 뒤쪽 발판은 위험 지대가 됨',
-            d: [FIELD3(), ...LG, THB(TXY, { gq: 7 }), APOK(3, 'warn', 3), APOK(4, 'bad', 5, { c: DARK }),
+            d: [FIELD3(), ...LG, THB(TXY), APOK(3, 'warn', 3), APOK(4, 'bad', 5, { c: DARK }),
               CC([0, -30], 84, 6, 'warn', 6), CC([0, -30], 84, 7, 'bad', 7, { c: DARK }),
-              THB(TXY2, { b: NM(TH, 1), sq: 7, nl: 1 }), GONE(-58, { sq: 7 })],
+              GONE(-58, { sq: 7 })],
             start: ENTRY,
             steps: [
               `[${TH}] 기본 자리: 북쪽 끝 보스를 T1이 정면에서 잡고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`,
@@ -289,13 +290,13 @@
               '[테리온 돌격] 보스가 앞으로 뛰어나옴: 보스 뒤쪽 발판은 위험 지대가 되니 들어가지 않습니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: HOMET, tg: { T1: TH, D1: TH, D2: TH } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOMET, tg: { T1: TH, D1: TH, D2: TH } },
               { s: '전체 공격', cast: '그림자 파멸', by: TH, tint: FLASH, mk: ['H1'], mkc: CUT },
               { s: '돌출부로', cast: '묵시록', by: TH, mv: ONL_P, mk: RN, mkc: CUT },
               { s: '직선 남음', mk: [] },
               { s: '기다리기', mk: RN, mkc: CUT },
               { s: '남쪽 멀리', cast: '테리온 돌격', by: TH, mv: SOUTH, mk: RN, mkc: CUT },
-              { s: '뛰어나옴', mk: [NM(TH, 1)], mkc: DARK }
+              { s: '뛰어나옴', bm: { [TH]: { to: TXY2, leap: 1 } }, mk: [TH], mkc: DARK }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7],
             sw: { 2: '돌출부는 발판 양옆에 작게 튀어나온 곳입니다. 한 곳에 두 명씩 나뉘어 서면 비좁지 않습니다.', 6: '테리온 돌격을 쓸 때마다 발판이 줄어듭니다. 오래 끌면 설 자리가 없어지니 공격을 서두릅니다.' },
@@ -328,8 +329,8 @@
             cap: '죽음 광선(보스) = 이번에는 얼굴 없이 보스 머리 하나가 무작위 1명 쪽으로 오래 남는 직선 → 그 사람은 옆으로 · 불운 = 두 사람 발밑에 원 → 비키기 · 다른 머리로 한 번 더 직선',
             d: [FIELD3(), ...LG, THB(TXY2), GONE(-58),
               ...MFX.map(xy => ZC(xy, 18, 1, 'warn', 1)), ...MFX.map(xy => ZC(xy, 18, 2, 'bad', 2, { c: DARK })),
-              BD(TXY2, [R1(RAY1[0] * 3), R1(TXY2[1] + (RAY1[1] - TXY2[1]) * 3)], 18, 3, 'bad', 4, { c: DARK }),
-              BD(TXY2, [R1(RAY2[0] * 3), R1(TXY2[1] + (RAY2[1] - TXY2[1]) * 3)], 18, 5, 'bad', 6, { c: DARK })],
+              BD(TXY2, [R1(RAY1[0] * 3), R1(TXY2[1] + (RAY1[1] - TXY2[1]) * 3)], 18, 3, 'bad', 4, { c: DARK, dl: 0.4 }),
+              BD(TXY2, [R1(RAY2[0] * 3), R1(TXY2[1] + (RAY2[1] - TXY2[1]) * 3)], 18, 5, 'bad', 6, { c: DARK, dl: 0.4 })],
             start: GAPE,
             steps: [
               '[불운] 두 사람(예: H1 · D2) 발밑에 원: H1 · D2는 원 밖으로 비킵니다.',
@@ -340,12 +341,12 @@
               '[죽음 광선] 두 번째 직선이 남음: 끝나면 기본 자리로 돌아갑니다.'
             ],
             seq: [
-              { s: '발밑 원 비키기', cast: '불운', by: TH, mv: { T1: HOMET2.T1, D1: RAY1, H1: MFOK.H1, D2: MFOK.D2 }, mk: ['H1', 'D2'], mkc: CUT, tg: { T1: TH, D1: TH, D2: TH } },
+              { s: '발밑 원 비키기', cast: '불운', by: TH, mv: { T1: [-20, -28], D1: RAY1, H1: MFOK.H1, D2: [[24, 58], MFOK.D2] }, mk: ['H1', 'D2'], mkc: CUT, tg: { T1: TH, D1: TH, D2: TH } },
               { s: '원 터짐', mk: [] },
               { s: 'D1 비키기', cast: '죽음 광선', by: TH, mv: ROK1, mk: ['D1'], mkc: CUT },
               { s: '직선 남음', mk: [] },
-              { s: 'H1 비키기', cast: '죽음 광선', by: TH, mv: Object.assign({ H1: RAY2 }, {}), mk: ['H1'], mkc: CUT },
-              { s: '두 번째 남음', mv: ROK2, mk: [] }
+              { s: 'H1 비키기', cast: '죽음 광선', by: TH, mv: ROK2, mk: ['H1'], mkc: CUT },
+              { s: '두 번째 남음', mk: [], tg: { T1: TH, D1: TH, D2: TH } }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             kp: ['보스 죽음 광선 = 옆으로', '불운 = 비키기'] },
@@ -353,7 +354,7 @@
           { h: '묵시록(뒷부분) = 돌출부 하나가 금 가서 분홍빛 → 다음 묵시록 때 무너짐 → 금 가지 않은 돌출부로', cast: '묵시록',
             cap: '묵시록을 쓸 때마다 돌출부 하나에 금이 가고 분홍빛으로 빛남 → 다음 묵시록 때 그 돌출부가 무너져 서 있던 사람은 떨어져 전투 불능 → 빛나는 돌출부를 피해 다른 돌출부로',
             d: [FIELD3(), ...LG, THB(TXY2), GONE(-58), ZC(LEDGE[0], 12, 0, 'bad', false, { c: PINK }),
-              APOK(1, 'warn', 1), APOK(2, 'bad', 3, { c: DARK })],
+              APOK(1, 'warn', 1), APOK(2, 'bad', 2, { c: DARK })],
             start: Object.assign({}, HOMET2),
             steps: [
               '[묵시록 전조] 북서쪽 돌출부가 금 가서 분홍빛: 그 돌출부를 피해 T1 · D1은 북동, H1 · D2는 남서 · 남동 돌출부로 갑니다.',
