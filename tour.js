@@ -60,12 +60,12 @@
 .jtr .tx b{display:block;font-size:14.5px;white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(currentColor,currentColor) 0 55%/0 1.5px no-repeat;transition:background-size .45s ease,color .3s}
 .jtr .it.ok .tx b{background-size:100% 1.5px;color:#a19eae}
 .jtr .tx small{display:block;color:#7a7787;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jtr .go{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:1.5px 10px 0;border-radius:11px;border:0;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;background:#6d4fe0;color:#fff;cursor:pointer;flex:none}
+.jtr .go{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:1px 10px 0;border-radius:11px;border:0;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;background:#6d4fe0;color:#fff;cursor:pointer;flex:none}
 .jtr .it.ok .go{background:#e4e2ee;color:#77748a;padding-top:0}
 .jtr .ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:12px;color:#9693a3}
 .jtr .ft button{border:0;background:none;color:#8a87a0;font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline;padding:4px}
 .jtr .more{margin-top:10px;padding-top:10px;border-top:1px dashed #dddbe8}.jtr .more b{display:block;font-size:12.5px;color:#6b6878;margin-bottom:7px;white-space:nowrap}.jtr .chs{display:flex;flex-wrap:wrap;gap:6px}
-.jtr .chs button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:1.5px 9px 0;border-radius:11px;border:0;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;word-break:keep-all;background:#ecebf5;color:#4a4666;cursor:pointer}.jtr .chs button:hover{background:#ddd6fb;color:#3a2bb8}
+.jtr .chs button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:.5px 9px 0;border-radius:11px;border:0;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;word-break:keep-all;background:#ecebf5;color:#4a4666;cursor:pointer}.jtr .chs button:hover{background:#ddd6fb;color:#3a2bb8}
 .jtr .done{margin:4px 0 10px;padding:12px 14px;border-radius:14px;background:#eaf7f0;color:#237a52;font-weight:700;font-size:14px}
 .jtr-hi{position:fixed;z-index:71;display:flex;align-items:center;gap:12px;box-sizing:border-box;max-width:calc(100vw - 20px);padding:11px 12px 11px 15px;border-radius:14px;background:#2b2550;color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.32);opacity:0;transform:translateY(-6px);transition:opacity .3s ease,transform .3s ease}
 .jtr-hi.on{opacity:1;transform:none}.jtr-hi:before{content:"";position:absolute;top:-5px;right:var(--ax,14px);width:12px;height:12px;border-radius:3px 0 0 0;background:inherit;transform:rotate(45deg)}
