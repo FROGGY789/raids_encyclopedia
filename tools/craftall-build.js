@@ -271,11 +271,13 @@ for (const it of MATS) {
   if (o.s) st.상점++; if (o.x) st.교환++; if (o.g) st.구하기++; if (o.r) st.만들기++; if (!o.s && !o.x && !o.g && !o.r) { if (o.t) { st.모름++; lost.push(o.n); } else { st.장터만++; only.push(o.n); } }
   M[it] = o;
 }
-const cut = (ids, row, size) => { const S = []; let cur = null, n = 0; for (const id of ids) { const v = JSON.stringify(row(id)); if (!cur || n > size) { cur = []; n = 0; S.push(cur); } cur.push([id, v]); n += Buffer.byteLength(v) + 9; } return S; };
+// 만들 물건 · 재료 목록이 그대로면 조각 경계도 앞서 만든 그대로 (통합 검색 색인 data/find 가 p 조각 경계를 들고 있음). 목록이 바뀌면 새로 자르고 tools/find-build.py 도 다시 돌릴 것
+const OLD = (() => { try { const o = J('craftall/index.json'); let a = 0; return o.i.map(d => (a += d)).join() === PRODS.join() && o.ms.every(i => MSET.has(i)) ? o : null; } catch (e) { return null; } })(); if (!OLD) console.log('조각 경계가 바뀜 → 통합 검색 색인도 다시 만들어야 함');
+const cut = (ids, row, size, at) => { if (at) { const S = []; for (const id of ids) { if (!S.length || at.includes(id)) S.push([]); S[S.length - 1].push([id, JSON.stringify(row(id))]); } return S; } const S = []; let cur = null, n = 0; for (const id of ids) { const v = JSON.stringify(row(id)); if (!cur || n > size) { cur = []; n = 0; S.push(cur); } cur.push([id, v]); n += Buffer.byteLength(v) + 9; } return S; };
 const wr = (f, s) => { fs.writeFileSync(path.join(OUT, f), s); return Buffer.byteLength(s); }; let tot = 0;
-const mS = cut(MATS, id => M[id], 24e3), mAt = new Map(); mS.forEach((L, k) => { L.forEach(([id]) => mAt.set(id, k)); tot += wr(`m-${k}.json`, '{' + L.map(([id, v]) => `"${id}":${v}`).join(',') + '}'); });
+const mS = cut(MATS, id => M[id], 24e3, OLD && OLD.ms), mAt = new Map(); mS.forEach((L, k) => { L.forEach(([id]) => mAt.set(id, k)); tot += wr(`m-${k}.json`, '{' + L.map(([id, v]) => `"${id}":${v}`).join(',') + '}'); });
 const shards = p => { const S = new Set(), seen = new Set(), go = r => { for (let k = 0; k < r.i.length; k += 2) { const i = r.i[k]; if (seen.has(i) || !mAt.has(i)) continue; seen.add(i); S.add(mAt.get(i)); if (M[i].r) go(M[i].r); } }; go(best.get(p)); return [...S].sort((a, b) => a - b); };
-const pS = cut(PRODS, id => ({ r: recOf(best.get(id)), h: shards(id) }), 24e3); pS.forEach((L, k) => { tot += wr(`p-${k}.json`, '{' + L.map(([id, v]) => `"${id}":${v}`).join(',') + '}'); });
+const pS = cut(PRODS, id => ({ r: recOf(best.get(id)), h: shards(id) }), 24e3, OLD && OLD.ps); pS.forEach((L, k) => { tot += wr(`p-${k}.json`, '{' + L.map(([id, v]) => `"${id}":${v}`).join(',') + '}'); });
 let last = 0; const di = PRODS.map(i => { const d = i - last; last = i; return d; });
 const B = BK.map(id => { const s = shopP[id] ? pickPlaces(shopP[id], 1).map(plc) : []; let x = tradeOf(id); if (!x.length && !s.length) x = bookX(id); const o = { n: nm(id), i: icon(id) }; if (s.length) { o.p = +I.by[id][I.c('Price{Mid}')]; o.s = s; } if (x.length) o.x = x; return o; });
 const idx = wr('index.json', JSON.stringify({ v: 1, J: JOBS, i: di, n: PRODS.map(nm).join('|'), c: PRODS.map(icon), l: PRODS.map(i => best.get(i).j * 1000 + best.get(i).l), ps: pS.map(L => L[0][0]), ms: mS.map(L => L[0][0]) }));
