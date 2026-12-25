@@ -162,7 +162,7 @@
 <div class="dk"><div class="rl" tabindex="0" role="slider" aria-label="장면 넘기기" aria-valuemin="1"><div class="fr"></div><div class="hd"></div><div class="pv"><div></div><b></b><ul></ul></div></div><div class="nm"></div>
 <div class="bt"><button type="button" class="q r pl"></button><small></small><span class="sp"></span><button type="button" class="q r fd" aria-label="표지 접기">${IC.up}</button><button type="button" class="q al">전체 재생</button><button type="button" class="gv">공략 보기</button></div></div>`;
     const $ = s => root.querySelector(s), st = $('.st'), wp = $('.wp'), ps = $('.ps'), tl = $('.tl'), cv = $('canvas'), rl = $('.rl'), fr = $('.fr'), hd = $('.hd'), nm = $('.nm'), pv = $('.pv'), pl = $('.pl'), tt = $('.tt');
-    const raws = L.map(x => Math.max(3.4, (x.c.steps.length || 3) * 0.85)), sum = raws.reduce((a, b) => a + b, 0), secs = raws.map(s => sum > 105 ? Math.max(1.8, s * 100 / sum) : s), tot = secs.reduce((a, b) => a + b, 0); // 약 100초 안에 훑기 (기믹이 아주 많으면 한 장면 1.8초까지만 줄임)
+    const raws = L.map(x => Math.max(3.4, (x.c.steps.length || 3) * 0.85)), sum = raws.reduce((a, b) => a + b, 0), secs = raws.map(s => sum > 105 ? Math.max(1.8, s * 100 / sum) : s); // 약 100초 안에 훑기 (기믹이 아주 많으면 한 장면 1.8초까지만 줄임)
     const brief = P.map(p => { const q = p.name.split(' · '), same = P.filter(x => x.name.split(' · ')[0] === q[0]).length > 1; return q[same && q[1] ? 1 : 0]; }); // 자리가 좁을 때 쓰는 짧은 이름 (앞말이 같은 페이즈가 여럿이면 둘째 말)
     let I = null, SRC = '', dead = false, W3 = null, no3d = false, waking = null, live = null, cur = -1, want = -1, pos = 0, play = false, tm = 0, w = 0, h = 0, m = false, drag = null, shake = 0, hit = '', lnK = '', touched = false, seen = true, Hs = 1, G = [], raf = 0, tmo = 0, brk = -1, t0 = 0, act = 0;
     const cache = new Map(), PK = new Map();
@@ -174,7 +174,7 @@
     // 띠 칸 · 페이즈 이름
     const fs = L.map((x, n) => { const d = mk('div', 'f' + (x.j ? '' : ' a')); d.style.setProperty('--pc', x.p.color); for (let j = 0; j < K; j++) d.appendChild(mk('i')); fr.appendChild(d); return d; });
     const pb = P.map((p, i) => { const b = mk('button', '', '<i></i><span></span>'); b.type = 'button'; b.style.setProperty('--pc', p.color); b.setAttribute('aria-label', p.name); b.onclick = () => { touched = true; pos = L.findIndex(x => x.i === i) + 0.001; wake(); sync(); kick(); }; nm.appendChild(b); return b; });
-    tt.textContent = o.title || ''; $('small').textContent = `기믹 ${M}개를 ${tot >= 20 ? Math.round(tot / 10) * 10 : Math.round(tot)}초로 훑습니다`;
+    tt.textContent = o.title || ''; $('small').textContent = '주요 기믹을 간단히 보여드려요';
     host.appendChild(root);
     // 뒤에 까는 배경: 그곳의 실제 화면을 흐리게 (tools/cover-bg.js 가 만든 작은 그림 · 못 받으면 페이즈 색 그대로)
     const BG = `./assets/cover/bg/${D.key}.webp${VER ? '?v=' + VER : ''}`; { const im = new Image(); im.onload = () => { if (dead) return; $('.bg').style.backgroundImage = `url("${BG}")`; root.classList.add('pho'); }; im.src = BG; }
