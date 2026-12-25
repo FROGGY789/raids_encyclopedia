@@ -43,7 +43,7 @@
 /* 상자 장부 */
 .jdr-bxs{margin-top:18px}.jdr-bx{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0 24px;padding:20px 0 18px;border-top:1px solid var(--line)}.jdr-bxs>.jdr-bx:first-child{border-top:2px solid var(--ink)}
 .jdr-bx h3{margin:0;font-size:17px;line-height:1.35;font-weight:650;letter-spacing:-.025em}.jdr-bx h3 span{white-space:nowrap}
-.jdr-w{margin:4px 0 0;font-size:12.5px;line-height:1.7;color:var(--sub)}.jdr-w span{display:block;white-space:nowrap}
+.jdr-w{margin:4px 0 0;font-size:12.5px;line-height:1.7;color:var(--sub)}.jdr-w span{display:block;white-space:nowrap}.jdr-w b{color:var(--ink);font-weight:700}
 .jdr-src{display:flex;gap:10px;align-items:flex-start}.jdr-src .jdr-ic{margin-top:1px}.jdr-src h3{font-size:14.5px}
 .jdr-gh{margin:26px 0 12px;font-size:19px;font-weight:650;letter-spacing:-.025em}.jdr-gh+.jdr-bx{border-top:2px solid var(--ink)}
 .jdr-r{display:grid;gap:6px;align-content:start}
@@ -84,6 +84,9 @@
   // 긴 이름의 꼬리표(「… 궤짝[아이템 레벨 95]」 · 「오케스트리온 악보: …」)는 작은 둘째 줄로 → 이름은 언제나 한 줄
   const split = i => { const n = G(i)[0]; let m; return (m = n.match(/^(.+?)\s*\[(아이템 레벨.+)\]$/)) ? [m[1], m[2].replace(/레벨(?=\d)/, '레벨 ')] : (m = n.match(/^(오케스트리온 악보|낡은 악보): (.+)$/)) ? [m[2], m[1]] : [n, '']; };
   const long = (i, fx) => [...split(i)[0]].reduce((w, c) => w + (c > '\u2fff' ? 12.3 : c === ' ' ? 3.4 : 7.8), fx ? 92 : 0) > 184; // 한 칸(264px)에 안 들어가는 긴 이름은 두 칸
+  // 던전 보스 순서 (1넴 · 2넴 …): 상자는 만나는 순서대로 들어 있음 · 한 보스가 상자를 둘 주면(c: 1 · 2) 같은 번호 · 앞 보스가 상자를 안 주는 곳은 시작 번호를 적음 · 길을 골라 가는 던전은 정해진 순서가 없어 뺌
+  const NEM0 = { 'dun-castrum': 3, 'dun-praetorium': 3 }, NEMX = ['dun-aloalo', 'dun-rokkon', 'dun-sildihn', 'dun-merchant'];
+  function nems() { const m = new Map(); if (!/^dun-/.test(id) || NEMX.includes(id)) return m; let n = (NEM0[id] || 1) - 1; D.box.forEach(b => { if (b.k !== 'b') return; if (!(b.c > 1)) n++; m.set(b, n); }); return m; }
   const boxT = b => b.k === 'b' ? b.n + (b.c ? ` 상자 ${b.c}` : '') : b.k === 'r' ? '클리어 보상' : b.k === 'm' ? b.n + ' 갈무리' : b.n;
   const pack = L => { const o = []; L.forEach(n => { const m = n.match(/^(.*상자) (\d+)$/), p = o[o.length - 1]; if (m && p && p.startsWith(m[1] + ' ')) o[o.length - 1] = p + ' · ' + m[2]; else o.push(n); }); return o; };
 
@@ -163,13 +166,13 @@
     const best = {}; gear.forEach(i => { best[G(i)[2]] = Math.max(best[G(i)[2]] || 0, G(i)[4]); });
     const S = ORD.filter(s => s && s in best), can = S.filter(s => best[s]), no = S.filter(s => !best[s]), nms = L => L.map(s => SL[s]).join(' · ');
     const parts = !S.length ? '' : can.length ? `<p class="jdr-pt"><b>염색되는 부위</b> ${nms(can)}${no.length ? ` <span><i>&nbsp;/&nbsp; </i>안 되는 부위 ${nms(no)}</span>` : ''}</p>` : `<p class="jdr-pt"><b>염색되는 장비가 없어요.</b> <span>${nms(no)} 모두 염색 불가예요.</span></p>`;
-    const boxes = D.box.map(b => {
+    const nem = nems(), boxes = D.box.map(b => {
       const w = b.k === 'b' ? [b.it.length ? '보스 상자' + (b.c ? ' ' + b.c : '') : '상자 없음'] : b.k === 'c' ? ['길목 상자'] : b.k === 'm' ? ['갈무리로 얻는 재료'] : ['상자 없이 바로 받아요'];
       if (b.t) w.push(`알라그 석판: 시학 ${b.t}개`);
       if (b.xy) w.push(`X ${b.xy[0]} · Y ${b.xy[1]}`);
       if (b.it.length && 'bc'.includes(b.k)) w.push(`나올 수 있는 템 ${b.it.length}종`);
       const t = b.k === 'r' ? '클리어 보상' : b.n;
-      return `<section class="jdr-bx"><div><h3>${t.split(' ').map(x => `<span>${esc(x)}</span>`).join(' ')}</h3><p class="jdr-w">${w.map(x => `<span>${esc(x)}</span>`).join('')}</p></div><div class="jdr-r">${b.it.length ? list(b.it, seen, boxT(b), b) : '<div class="jdr-sa"><em>이 보스는 석판만 줘요.</em></div>'}</div></section>`;
+      return `<section class="jdr-bx"><div><h3>${t.split(' ').map(x => `<span>${esc(x)}</span>`).join(' ')}</h3><p class="jdr-w">${w.map((x, i) => `<span>${!i && nem.has(b) ? `<b>${nem.get(b)}넴</b> ` : ''}${esc(x)}</span>`).join('')}</p></div><div class="jdr-r">${b.it.length ? list(b.it, seen, boxT(b), b) : '<div class="jdr-sa"><em>이 보스는 석판만 줘요.</em></div>'}</div></section>`;
     }).join('');
     const E = D.ex || [], o = E.filter(e => e.k === 'o'), x = E.filter(e => e.k === 'x');
     host.innerHTML = `<div class="jdr"><div class="jdr-hd"><div class="jdr-ph"><i></i><div><small>${gear.length ? `장비 ${gear.length} · 그 밖 ${all.length - gear.length}` : `템 ${all.length}`}</small><h2>드랍템</h2></div></div>${gear.length ? `<div class="jdr-lg"><span>${dy(1)}염색 1칸</span><span>${dy(2)}염색 2칸</span><span>${dy(0)}염색 불가</span></div>` : ''}</div>
