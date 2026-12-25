@@ -135,13 +135,13 @@
 .st .t{font-size:12px;color:var(--sub);font-weight:600}.st .nm{font-size:15.5px;font-weight:800;margin-top:1px}.st .d{font-size:12.5px;color:var(--sub);margin-top:2px;line-height:1.45}
 .note{margin-top:12px;display:grid;gap:10px}
 .nt{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#fbfafd;border:1px solid var(--line)}
-.nt .cnt{flex:none;min-width:52px;height:29px;padding:1.5px 10px 0;border-radius:15px;background:#fde8ec;color:var(--D);font-weight:800;font-size:13px;line-height:29px;display:inline-flex;align-items:center;justify-content:center}
+.nt .cnt{flex:none;min-width:52px;height:29px;padding:0 10px;border-radius:15px;background:#fde8ec;color:var(--D);font-weight:800;font-size:13px;line-height:29px;display:inline-flex;align-items:center;justify-content:center}
 .nt .h{font-weight:800;font-size:15px}.nt .w{font-size:13.5px;color:var(--sub);margin-top:3px;line-height:1.55}.nt .fix{margin-top:6px;font-size:13.5px;line-height:1.55}.nt .fix b{color:var(--A)}
 .grid{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
 .grid th{font-size:12px;color:var(--sub);font-weight:600;text-align:center;padding:8px 6px;border-bottom:1px solid var(--line)}.grid th:first-child,.grid td:first-child{text-align:left}
 .grid td{padding:10px 6px;border-bottom:1px solid #f3f0f8;text-align:center;font-variant-numeric:tabular-nums}
 .sb{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:26px;border-radius:13px;font-weight:800;font-size:13px;line-height:26px;color:#fff}
-.role{display:inline-flex;align-items:center;justify-content:center;width:30px;height:22px;border-radius:7px;font-size:11.5px;font-weight:800;line-height:22px;color:#fff;margin-right:8px;vertical-align:middle;padding-top:1.5px;padding-bottom:0}
+.role{display:inline-flex;align-items:center;justify-content:center;width:30px;height:22px;border-radius:7px;font-size:11.5px;font-weight:800;line-height:22px;color:#fff;margin-right:8px;vertical-align:middle;padding-top:0;padding-bottom:0}
 .empty{margin:12px 0 0;color:var(--sub);font-size:14px}
 .foot{margin-top:18px;text-align:center;color:var(--sub);font-size:12px}
 .bar2{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;background:#f4f2f9cc;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}

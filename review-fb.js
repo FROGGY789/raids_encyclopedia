@@ -273,7 +273,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
 .fbrp .og{margin:0 0 10px}
 .fbrp .rh{position:relative}
 .onx .rh{position:relative}
-.fbrp .fbstop{all:unset;box-sizing:border-box;position:absolute;left:50%;bottom:150px;transform:translate(-50%,6px);opacity:0;z-index:5;display:flex;align-items:center;gap:8px;height:36px;padding:1.5px 14px 0;border-radius:999px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 0 0 2px #e5484d,0 10px 28px -10px rgba(229,72,77,.6);font-size:13.5px;line-height:36px;color:#221d3d;cursor:pointer;white-space:nowrap;transition:opacity .25s,transform .25s;max-width:92%}
+.fbrp .fbstop{all:unset;box-sizing:border-box;position:absolute;left:50%;bottom:150px;transform:translate(-50%,6px);opacity:0;z-index:5;display:flex;align-items:center;gap:8px;height:36px;padding:1px 14px 0;border-radius:999px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 0 0 2px #e5484d,0 10px 28px -10px rgba(229,72,77,.6);font-size:13.5px;line-height:36px;color:#221d3d;cursor:pointer;white-space:nowrap;transition:opacity .25s,transform .25s;max-width:92%}
 .fbrp .fbstop.on{opacity:1;transform:translate(-50%,0);animation:fbstopP 1.4s ease-in-out 2}
 .fbrp .fbstop b{color:#e5484d;font-variant-numeric:tabular-nums}
 .fbrp .fbstop span{overflow:hidden;text-overflow:ellipsis}
@@ -317,7 +317,7 @@ html.dark .jf .mv,.dark .jf .mv{background:#1e1d2b}
 .fbppt .bar .vol{display:flex;align-items:center;gap:6px;color:#fff;font-weight:800;flex:none}
 .fbppt .bar .vol button{width:30px;height:30px;padding:0!important;display:grid;place-items:center;font-size:14px!important}
 .fbppt .bar .vol input{width:90px;accent-color:#ffd23f}
-.fbppt .bar button{flex:none;white-space:nowrap;border:1px solid #ffffff40;background:#ffffff14;color:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;cursor:pointer}
+.fbppt .bar button{flex:none;white-space:nowrap;border:1px solid #ffffff40;background:#ffffff14;color:#fff;border-radius:999px;padding:6.5px 14px 5.5px;font:inherit;font-weight:800;cursor:pointer}
 .fbppt .dots{flex:1;display:flex;gap:4px;justify-content:center}.fbppt .dots{align-items:center}.fbppt .dots i{cursor:pointer;position:relative;width:7px;height:7px;border-radius:50%;background:#ffffff40;transition:all .3s}.fbppt .dots i::after{content:"";position:absolute;inset:-7px -3px}.fbppt .dots i:hover{background:#ffffffaa}.fbppt .dots i.on{background:#fff;width:20px;border-radius:4px}
 .fbppt .ld{font-size:20px;font-weight:800;opacity:.85}
 `;
