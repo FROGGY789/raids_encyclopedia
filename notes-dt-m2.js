@@ -31,8 +31,39 @@
   const GO = (list, pts) => Object.fromEntries(list.map((r, i) => [r, pts[i]]));
   const SHIFT = (m, o) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, [r1(v[0] + o[0]), r1(v[1] + o[1])]]));
   // sq = 나타나는 장면 · gq = 그 장면이 끝날 때 사라짐 (날것 그대로)
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r })).concat(d.filter(o => o && o.z === 'c' && o.k === 'bad' && !o.on && o.r <= 22 && end(o) && (o.sq || 0) < j && (o.gq == null || o.gq >= j)).map(o => ({ c: end(o), r: o.r })));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.env || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
-    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return CUT(PH); };
 
   /* ---- 바닥 · 보스 · 징 ---- */
   const FLOOR = [{ z: 'donut', xy: C0, r1: 97.4, r2: 100.6, k: 'bad', c: '#ffd040', env: 1 }, DN(C0, 71.4, 72.6, 0, 'shade', 0, { c: '#d8b8d0', env: 1 }), DN(C0, 34.4, 35.6, 0, 'shade', 0, { c: '#d8b8d0', env: 1 })];
@@ -52,7 +83,7 @@
   const SPZ = (pos, r, sq, c, k) => Object.keys(pos).map(x => ON(x, pos[x], r, sq, k || 'bad', sq, { ok: [x], c: c || ORA }));
   // 허니 회오리(도넛 7~30m) · 허니 폭발(폭 14m 직선)
   const TW = (sq, k, gq, o) => DN(C0, 35, 150, sq, k, gq, o), BL = (sq, k, gq, o) => BQ([0, -130], [0, 130], 70, sq, k, gq, o);
-  const UNDER = QUAD(19, 29), SIDEW = { T1: [-44, -22], D3: [-58, -34], H1: [-58, 12], D1: [-42, 24], H2: [58, -12], D4: [44, -26], T2: [44, 22], D2: [58, 34] };
+  const UNDER = CLK(28), SIDEW = { T1: [-44, -22], D3: [-58, -34], H1: [-58, 12], D1: [-42, 24], H2: [58, -12], D4: [44, -26], T2: [44, 22], D2: [58, 34] };
   // 독 덩어리 자리: 회오리 뒤 = 십자 넷 + 가운데 셋 → 대각이 비고 · 폭발 뒤 = 양옆 넷씩 → 가운데 세로줄이 빔
   const BT = [[0, -80], [76, 0], [0, 80], [-76, 0], [-20, -12], [20, -12], [0, 18]], BB = [-67, 67].flatMap(x => [-68, -21, 26, 70].map(y => [x, y]));
   const BLOB = (L, sq, gq, nm = PO, c = POC) => L.map((p, i) => ({ b: NM(nm, i), xy: p, r: 5, c, sq, gq, nl: i ? 1 : 0, out: 'fade' }));
@@ -60,10 +91,9 @@
   // 회오리 뒤 산개(대각마다 둘) · 둘씩 / 폭발 뒤 산개(두 줄) · 둘씩
   const TWS = { T1: [-46, -80], D3: [-60, -46], H2: [80, -46], D4: [46, -60], T2: [46, 80], D2: [60, 46], H1: [-80, 46], D1: [-46, 60] };
   const TWP = DIAP(76, 90), PTW = [315, 45, 135, 225].map(a => P(a, 83));
-  const BLS = { D3: [-18, -83], D4: [18, -83], T1: [-18, -35], H2: [18, -35], H1: [-18, 29], T2: [18, 29], D1: [-18, 79], D2: [18, 79] };
-  const BLW = Object.fromEntries(Object.entries(BLS).map(([k, v]) => [k, [v[0] < 0 ? -31 : 31, v[1]]])); // 파열이 끝난 뒤 양옆으로 벌어진 산개 자리
-  const BLP = { T1: [-20, -34], D3: [-20, -48], H2: [20, -34], D4: [20, -48], H1: [-20, 32], D1: [-20, 46], T2: [20, 32], D2: [20, 46] }, PBL = [[-31, -41], [31, -41], [31, 39], [-31, 39]];
-  const BLQ = Object.fromEntries(Object.entries(BLP).map(([k, v]) => [k, [v[0] < 0 ? -31 : 31, v[1]]])); // 둘씩 맞는 자리(파열이 끝난 뒤 조금 벌어짐)
+  const BLS = { D3: [-22, -83], D4: [22, -83], T1: [-22, -35], H2: [22, -35], H1: [-22, 29], T2: [22, 29], D1: [-22, 79], D2: [22, 79] };
+  const BLW = { D3: [-31, -86], D4: [31, -86], T1: [-53, -30], H2: [53, -30], H1: [-53, 30], T2: [53, 30], D1: [-31, 86], D2: [31, 86] }; // 일반: 파열이 끝나고 몇 초 뒤라 원이 겹치지 않게 넓게 벌어진 자리
+  const BLP = { T1: [-22, -34], D3: [-22, -48], H2: [22, -34], D4: [22, -48], H1: [-22, 32], D1: [-22, 46], T2: [22, 32], D2: [22, 46] }, PBL = [[-22, -41], [22, -41], [22, 39], [-22, 39]]; // 영웅: 파열과 거의 동시에 맞으므로 가운데 줄 안에서 받음
   // 넷씩: 보스 북쪽 탱커 · 힐러 / 남쪽 딜러
   // 탑: sq 에 생겨 gq(밟는 장면)까지 — 밟는 장면은 따로 한 번 번쩍
   const TOWER = (p, sq, gq) => [...(gq > sq ? [ZC(p, 20, sq, 'buf', gq - 1, { c: PNK })] : []), ZC(p, 20, gq, 'buf', gq, { c: PNK })];
@@ -87,7 +117,7 @@
 
   /* =========================== 일반 =========================== */
   // 구애 뒤 하트: 가운데에서 나가는 다섯(남쪽은 비움) + 가장자리에서 들어오는 셋
-  const HL = [[P(0, 18), P(0, 104)], [P(60, 18), P(60, 104)], [P(115, 18), P(115, 104)], [P(245, 18), P(245, 104)], [P(300, 18), P(300, 104)], [P(28, 100), P(208, 40)], [P(85, 100), P(265, 60)], [P(330, 100), P(150, 40)]];
+  const HL = [[P(245, 18), P(245, 93)], [P(0, 18), P(0, 93)], [P(60, 18), P(60, 93)], [P(115, 18), P(115, 93)], [P(300, 18), P(300, 93)], [P(28, 93), P(208, 40)], [P(85, 93), P(265, 60)], [P(330, 93), P(150, 40)]];
   const SPT = GO(R8, [[-11, 68], [11, 68], [-22, 80], [22, 78], [0, 80], [-8, 92], [8, 92], [0, 60]]); // 작은 · 중간 원 사이 남쪽
   const HS = [[[-2, 34], 20], [[-46, 62], 20], [[52, 14], 20]], HM = [[[58, 58], 30], [[-66, 6], 30], [[10, -64], 30]], HLG = [[[-42, -52], 50], [[54, -44], 50]];
   const CIR = (L, sq, k, gq, dl) => L.map(([p, r]) => ZC(p, r, sq, k, gq, { clip: 1, dl }));
@@ -115,10 +145,10 @@
         cards: [
           { h: '준비 · 추천 징 · 러블리한 인사 = 전체', en: 'Waymarks · Call Me Honey', cast: '러블리한 인사',
             d: [...D0()],
-            cap: '반지름 20m 둥근 무대 · 가장자리 전기 = 감전 · 추천 징(예시): A~D = 동서남북 · 1~4 = 북서부터 시계 방향 대각 · 러블리한 인사 = 피할 수 없는 전체 피해',
+            cap: '반지름 20m 둥근 무대 · 가장자리 전기 = 감전 · 추천 징(예시): A~D = 북동남서 · 1~4 = 북서부터 시계 방향 대각 · 러블리한 인사 = 피할 수 없는 전체 피해',
             start: HOME,
             steps: [
-              '[추천 징] A~D = 동서남북 · 1~4 = 북서부터 시계 방향 대각(예시): 모두 보스 둘레로 모임.',
+              '[추천 징] A~D = 북동남서 · 1~4 = 북서부터 시계 방향 대각(예시): 모두 보스 둘레로 모임.',
               '[러블리한 인사] 피할 수 없는 전체 피해: 경감 · 광역 치유.'
             ],
             seq: [
@@ -178,7 +208,7 @@
         wake: '맞을 때마다 하트가 한 칸 참. 세 칸이 차면 매료돼 몇 초 동안 움직이지 못함. 피날레에서 모두 사라짐.',
         cards: [
           { h: '허니 B. 라이브 → 러브 미 텐더: 저마다 산개 → 탑 넷', en: 'Honey B. Live · Heartsore · Fracture', cast: '허니 B. 라이브',
-            d: [...D0(), ...SPZ(CLK(64), 30, 3, PNK), ...[45, 135, 225, 315].flatMap(a => TOWER(P(a, 50), 4, 5))],
+            d: [...D0(), ...SPZ(CLK(80), 30, 3, PNK), ...[45, 135, 225, 315].flatMap(a => TOWER(P(a, 50), 4, 5))],
             cap: '허니 B. 라이브 = 전체 피해 + 머리 위 빈 하트 세 칸 · 러브 미 텐더 = 저마다 반지름 6m 산개(상심 · 하트 1칸은 반드시 참) → 탑 넷(작렬 · 반지름 4m)에 한 명씩 · 그림은 딜러가 밟는 예시',
             start: 0,
             steps: [
@@ -190,7 +220,7 @@
             ],
             seq: [
               { s: '라이브', cast: '허니 B. 라이브', by: HB, mv: HOME, face: 'T1', tint: { c: '#ff8ac0', a: 0.2 }, mk: [] },
-              { s: '산개 표식', cast: '러브 미 텐더', by: HB, mv: CLK(64), face: 0, mk: R8, mkc: PNK },
+              { s: '산개 표식', cast: '러브 미 텐더', by: HB, mv: CLK(80), face: 0, mk: R8, mkc: PNK },
               { s: '산개', cast: '상심', by: HB, face: 0, mk: R8, mkc: PNK },
               { s: '탑 넷', mv: S(CRS(26), DIA(30)), face: 0, mk: [] },
               { s: '밟기', cast: '작렬', by: HB, mv: DIA(50), face: 0 }
@@ -199,7 +229,7 @@
             kp: ['세 칸 = 매료', '탑 하나 = 한 명'] },
 
           { h: '구애 → 하트 비 + 애통: 작은 원부터 차례로', en: 'Loveseeker → Heart-struck', cast: '구애',
-            d: [...D0(), ZC(C0, 50, 1, 'warn'), ZC(C0, 50, 2, 'bad'), ...HRT(HL, 2, 7), ...CIR(HS, 3, 'warn', 3), ...CIR(HM, 3, 'warn', 3), ...CIR(HM, 4, 'warn', 4), ...CIR(HLG, 3, 'warn', 4), ...CIR(HLG, 5, 'warn', 5), ...CIR(HS, 4, 'bad'), ...CIR(HM, 5, 'bad'), ...CIR(HLG, 6, 'bad')],
+            d: [...D0(), ZC(C0, 50, 1, 'warn'), ZC(C0, 50, 2, 'bad'), ...HRT(HL, 2, 6), ...CIR(HS, 3, 'warn', 3), ...CIR(HM, 3, 'warn', 3), ...CIR(HM, 4, 'warn', 4), ...CIR(HLG, 3, 'warn', 4), ...CIR(HLG, 5, 'warn', 5), ...CIR(HS, 4, 'bad'), ...CIR(HM, 5, 'bad'), ...CIR(HLG, 6, 'bad')],
             cap: '구애 = 보스 발밑 반지름 10m → 가운데와 가장자리에서 하트가 떠다니고 크기가 다른 원이 차례로 떨어짐(애통 4m · 6m · 10m) → 작은 원이 가장 먼저, 큰 원이 가장 늦게 터짐 · 그림의 자리는 예시',
             start: 0,
             steps: [
@@ -222,7 +252,7 @@
             kp: ['작은 원 → 큰 원'] },
 
           { h: '손키스 → 애통 아홉 개 → 손키스 → 허니 B. 피날레', en: 'Blow Kiss → Heart-struck ×9 → Honey B. Finale', cast: '손키스',
-            d: [...D0(), CN(C0, 0, 120, 1, 'warn'), CN(C0, 0, 120, 2, 'bad'), ...NN.map((p, i) => ZC(p, 50, 3, 'warn', i ? 4 : 3, { clip: 1, dl: r1(i * 0.09) })), ZC(NN[0], 50, 4, 'bad', 4, { clip: 1 }), ...NN.slice(1).map(p => ZC(p, 50, 5, 'warn', 5, { clip: 1 })), ...NN.slice(1).map((p, i) => ZC(p, 50, 6, 'bad', 6, { clip: 1, dl: r1(i * 0.09) })), CN(C0, 0, 120, 7, 'bad')],
+            d: [...D0(), CN(C0, 0, 120, 1, 'warn'), CN(C0, 0, 120, 2, 'bad'), ...NN.map((p, i) => ZC(p, 50, 3, 'warn', i ? 6 : 3, { clip: 1, dl: r1(i * 0.09) })), ZC(NN[0], 50, 4, 'bad', 4, { clip: 1 }), ...NN.slice(1).map((p, i) => ZC(p, 50, 6, 'bad', 6, { clip: 1, dl: r1(i * 0.09) })), CN(C0, 0, 120, 7, 'bad')],
             cap: '손키스 = 보스 앞 120도 부채꼴 → 애통 반지름 10m 원 아홉 개가 차례로(둘레 여덟 + 가운데) → 첫 원 옆에서 기다렸다가 터지면 그 자리로 → 손키스 한 번 더 → 피날레로 하트가 모두 사라짐 · 도는 방향은 예시',
             start: 0,
             steps: [
@@ -310,15 +340,15 @@
             ],
             seq: [
               { s: '첫 벌 옆', cast: '페로몬 경보', by: HB, mv: BSIDE, face: 0, mk: [] },
-              { s: '첫 줄', cast: '맹목적인 사랑', by: BE, face: 0, bm: { [BE]: C0 } },
-              { s: '그 자리로', mv: BIN, face: 0, bm: { [BE]: P(0, 110) } },
-              { s: '나머지 줄', cast: '맹목적인 사랑', by: BE, face: 0 }
+              { s: '첫 줄', cast: '맹목적인 사랑', by: BE, face: 0, bm: { [BE]: P(0, 110) } },
+              { s: '그 자리로', mv: BIN, face: 0 },
+              { s: '나머지 줄', cast: '맹목적인 사랑', by: BE, face: 0, bm: Object.fromEntries(BA.slice(1).map((a, i) => [NM(BE, i + 1), { to: P(a + 180, 110), dl: r1(i * 0.16) }])) }
             ],
             roles: RL(), sw: { 0: '첫 벌만 찾으면 됨 → 벌이 나타나는 방향으로 마지막 줄 쪽에 서면 여유가 큼.' },
             kp: ['첫 벌 옆 → 첫 줄 자리'] },
 
           { h: '줄로 이어진 꿀벌 + 허니 폭발: 벌이 없는 쪽', en: 'Blinding Love (quadrants) + Honey Beeline', cast: '맹목적인 사랑',
-            d: [...D0(), ...BEEU([-28, 0, 28], 1), ...[-28, 0, 28].map(a => BR(a, 1, 'warn', 1)), ...[-28, 0, 28].map(a => BR(a, 2, 'warn', 2)), BL(2, 'warn', 2), ...[-28, 0, 28].map(a => BR(a, 3, 'bad')), BL(3, 'bad')],
+            d: [...D0(), ...BEEU([-28, 0, 28], 1), TE(BE, NM(BE, 1), BEE(-28), BEE(0), 1, 0, GRN), TE(NM(BE, 1), NM(BE, 2), BEE(0), BEE(28), 1, 0, GRN), ...[-28, 0, 28].map(a => BR(a, 1, 'warn', 1)), ...[-28, 0, 28].map(a => BR(a, 2, 'warn', 2)), BL(2, 'warn', 2), ...[-28, 0, 28].map(a => BR(a, 3, 'bad')), BL(3, 'bad')],
             cap: '초록 줄로 이어진 꿀벌 무리가 한쪽에 몰림 → 그쪽과 맞은편이 한꺼번에 터지고 양옆 두 곳이 안전 · 그 사이 보스는 허니 폭발 → 벌이 없는 쪽이면서 보스 옆인 자리로 · 방향은 예시',
             start: 0,
             steps: [
@@ -426,7 +456,7 @@
   // 개막 탑: 안쪽 = 근접 · 바깥 = 원거리 (예시 자리)
   const TI = { T1: P(330, 34), D1: P(210, 34), T2: P(30, 34), D2: P(150, 34) }, TO = { H1: P(265, 74), D3: P(310, 74), H2: P(95, 74), D4: P(50, 74) };
   // 구애 뒤 하트: 가운데에서 세 갈래로 돌며 나감 + 바깥에서 들어옴
-  const HS3 = [0, 120, 240].flatMap(a => [[P(a, 16), P(a + 40, 100)], [P(a - 25, 12), P(a + 15, 70)]]).concat([[P(75, 100), P(255, 30)], [P(200, 100), P(20, 30)]]);
+  const HS3 = [0, 120, 240].flatMap(a => [[P(a, 16), P(a + 40, 93)], [P(a - 25, 12), P(a + 15, 70)]]).concat([[P(75, 93), P(255, 30)], [P(200, 93), P(20, 30)]]);
   const LSP = GO(R8, [P(332, 78), P(92, 78), P(278, 78), P(108, 78), P(262, 78), P(212, 78), P(320, 86), P(222, 86)]);
   const LST = GO(R8, [P(262, 62), P(332, 78), P(320, 88), P(90, 78), P(272, 76), P(268, 50), P(212, 82), P(100, 88)]); // T1 · T2 · D1 · D2 자리는 아래에서 덮어씀
   // 페로몬 2: 벌 넷이 # 모양 직선(폭 10m)
@@ -464,10 +494,10 @@
         cards: [
           { h: '준비 · 추천 징 · 여덟 방향 · 2인 짝 → 러블리한 인사', en: 'Waymarks · Positions · Call Me Honey', cast: '러블리한 인사',
             d: [...D0(), ...PZ([315, 45, 135, 225].map(a => P(a, 54)), 3)],
-            cap: '추천 징(예시): A~D = 동서남북 · 1~4 = 북서부터 시계 방향 대각 · 십자 = 탱커 · 힐러(T1 북 · H2 동 · T2 남 · H1 서) · 대각 = 딜러 · 2인 짝 = 북서 T1 · D3 / 북동 H2 · D4 / 남동 T2 · D2 / 남서 H1 · D1',
+            cap: '추천 징(예시): A~D = 북동남서 · 1~4 = 북서부터 시계 방향 대각 · 십자 = 탱커 · 힐러(T1 북 · H2 동 · T2 남 · H1 서) · 대각 = 딜러 · 2인 짝 = 북서 T1 · D3 / 북동 H2 · D4 / 남동 T2 · D2 / 남서 H1 · D1',
             start: HOME,
             steps: [
-              '[추천 징] A~D = 동서남북 · 1~4 = 북서부터 시계 방향 대각(예시): 보스 둘레로 모임.',
+              '[추천 징] A~D = 북동남서 · 1~4 = 북서부터 시계 방향 대각(예시): 보스 둘레로 모임.',
               '[자리 정하기] 여덟 방향: 십자는 탱커와 힐러 · 대각은 딜러.',
               '[자리 정하기] 2인 짝: 대각마다 십자 한 명과 대각 한 명이 한 짝.',
               '[러블리한 인사] 피할 수 없는 전체 피해: 경감 · 광역 치유.'
@@ -504,14 +534,14 @@
 
           { h: '허니 회오리 뒤: 독성 비 = 대각마다 둘이 벌어져 산개', en: 'Splash of Venom + Tempting Twist', cast: '독성 비',
             d: [...D0(), TW(2, 'warn'), TW(3, 'bad'), ...BLOB(BT, 3, 4), ...POP(BT, 4, 'bad'), ...SPZ(TWS, 30, 5, POC)],
-            cap: '독성 비 = 저마다 반지름 6m 원 → 대각 바깥쪽에서 짝 둘이 벽을 따라 양옆으로 벌어짐 · 원 두 개가 겹치면 독 저항이 떨어져 둘 다 위험',
+            cap: '독성 비 = 저마다 반지름 6m 원 → 대각 바깥쪽에서 짝 둘이 벽을 따라 양옆으로 벌어짐 · 파열과 거의 동시에 터짐 · 남의 원에 들어가면 독 저항이 떨어져 둘 다 위험',
             start: 0,
             steps: [
               '[독성 비] 보스가 독침에 독을 바름: 「비 = 흩어지기」로 기억.',
               '[기술 전조] 창 그림이 보스 둘레를 돎 = 허니 회오리: 보스 발밑으로.',
               '[허니 회오리] 반지름 7m 바깥이 터지고 독 덩어리 일곱이 나타남: 대각으로 나갈 준비.',
               '[파열] 독 덩어리가 터짐: 대각 바깥쪽에서 짝과 양옆으로 벌어짐.',
-              '[독성 비] 저마다 반지름 6m 원: 벌어진 자리에서 겹치지 않게 받음.'
+              '[독성 비] 파열과 거의 동시에 저마다 반지름 6m 원: 짝과 6m 넘게 떨어져 서로의 원에 들지 않음.'
             ],
             seq: [
               { s: '저장', cast: '독성 비', by: HB, mv: HOME, face: 'T1', mk: [] },
@@ -539,13 +569,13 @@
               { s: '창 줄', cast: '허니 폭발', by: HB, mv: SIDEW, face: 0 },
               { s: '직선', cast: '허니 폭발', by: HB, face: 0 },
               { s: '가운데로', cast: '파열', by: PO, mv: BLP, face: 0 },
-              { s: '둘씩', cast: '독성 빗방울', by: HB, mv: BLQ, face: 0, mk: R8, mkc: PRC }
+              { s: '둘씩', cast: '독성 빗방울', by: HB, face: 0, mk: R8, mkc: PRC }
             ],
             roles: RL(), sw: { 3: '직선이 터지는 모습을 보고 들어감 → 먼저 들어가면 직선에 맞음.' },
             kp: ['폭발 = 옆 → 가운데', '빗방울 = 둘씩'] },
 
           { h: '허니 폭발 뒤: 독성 비 = 가운데 두 줄로 산개', en: 'Splash of Venom + Honey Beeline', cast: '독성 비',
-            d: [...D0(), BL(2, 'warn'), BL(3, 'bad'), ...BLOB(BB, 3, 4), ...POP(BB, 4, 'bad'), ...SPZ(BLW, 30, 5, POC)],
+            d: [...D0(), BL(2, 'warn'), BL(3, 'bad'), ...BLOB(BB, 3, 4), ...POP(BB, 4, 'bad'), ...SPZ(BLS, 30, 5, POC)],
             cap: '독성 비 + 허니 폭발 = 가운데 세로줄에서 두 줄 네 칸으로 산개 · 북쪽부터 D3 D4 / T1 H2 / H1 T2 / D1 D2 (예시) · 근접은 보스 가까이 · 원거리는 끝 쪽',
             start: 0,
             steps: [
@@ -553,20 +583,20 @@
               '[기술 전조] 창 그림이 앞뒤로 줄지어 섬 = 허니 폭발: 보스 옆으로.',
               '[허니 폭발] 앞뒤 직선이 터지고 양옆에 독 덩어리가 나타남: 자기 칸을 떠올림.',
               '[파열] 독 덩어리가 터짐: 가운데 세로줄에서 북쪽부터 D3 D4 / T1 H2 / H1 T2 / D1 D2(예시).',
-              '[독성 비] 저마다 반지름 6m 원: 두 줄 네 칸에서 겹치지 않게 받음.'
+              '[독성 비] 파열과 거의 동시에 저마다 반지름 6m 원: 두 줄 네 칸에 떨어져 서서 서로의 원에 들지 않음.'
             ],
             seq: [
               { s: '저장', cast: '독성 비', by: HB, mv: HOME, face: 'T1', mk: [] },
               { s: '창 줄', cast: '허니 폭발', by: HB, mv: SIDEW, face: 0 },
               { s: '직선', cast: '허니 폭발', by: HB, face: 0 },
               { s: '두 줄로', cast: '파열', by: PO, mv: BLS, face: 0 },
-              { s: '산개', cast: '독성 비', by: HB, mv: BLW, face: 0, mk: R8, mkc: PUR }
+              { s: '산개', cast: '독성 비', by: HB, face: 0, mk: R8, mkc: PUR }
             ],
-            roles: RL(), sw: { 4: '파열이 끝난 뒤라면 양옆으로 조금 더 벌어져도 됨.' },
+            roles: RL(), sw: { 4: '파열을 보고 나서 벌어지면 늦음 → 처음부터 자기 칸으로 바로 들어감.' },
             kp: ['비 = 두 줄 네 칸'] },
 
           { h: '탱커 기술 둘: 살인 참격 = 갈라서기 · 살인 벌침 = 둘이 함께', en: 'Stinging Slash · Killer Sting', cast: '살인 참격',
-            d: [...D0(), CN(C0, 315, 90, 2, 'bad', 2, { ok: ['T1'], c: '#e05a40' }), CN(C0, 45, 90, 2, 'bad', 2, { ok: ['T2'], c: '#e05a40' }), ON('T1', [-5, -34], 30, 4, 'bad', 4, { ok: ['T1', 'T2'], c: '#e05a40' })],
+            d: [...D0(), CN(C0, 315, 90, 2, 'bad', 2, { ok: ['T1'], c: '#e05a40' }), CN(C0, 45, 90, 2, 'bad', 2, { ok: ['T2'], c: '#e05a40' }), ON('T1', [-5, -34], 30, 4, 'buf', 4, { ok: ['T1', 'T2'], c: ORA })],
             cap: '살인 참격 = 적개심 1 · 2위를 향한 90도 부채꼴 둘 → 북서 · 북동으로 갈라섬 · 살인 벌침 = 적개심 1위에게 반지름 6m 쉐어 → 두 탱커가 겹쳐서 받음 · 둘 중 하나만 나오고 나머지는 늘 남쪽',
             start: 0,
             steps: [
@@ -631,7 +661,7 @@
             kp: ['안쪽 = 근접 · 바깥 = 원거리', '3개면 멈춤'] },
 
           { h: '구애 → 떠다니는 하트 → 가슴앓이 = 하트 2개 넷', en: 'Loveseeker · Heartsick', cast: '구애',
-            d: [...D0(), ZC(C0, 50, 1, 'warn'), ZC(C0, 50, 2, 'bad'), ...HRT(HS3, 2, 5), ON('T1', P(180, 64), 30, 4, 'buf', 4, { c: GRN, ok: ['T1', 'T2', 'D1', 'D2'] })],
+            d: [...D0(), ZC(C0, 50, 1, 'warn'), ZC(C0, 50, 2, 'bad'), ...HRT(HS3, 2, 4), ON('T1', P(180, 64), 30, 4, 'buf', 4, { c: GRN, ok: ['T1', 'T2', 'D1', 'D2'] })],
             cap: '구애 = 보스 중심 반지름 10m → 하트가 가운데에서 세 갈래로 돌며 나가고 바깥에서도 들어옴 → 하트 2개인 한 명에게 쉐어(가슴앓이 · 반지름 6m · 하트 넷을 나눔) → 2개인 넷만 모이고 3개인 사람은 비켜섬 · 자리는 예시',
             start: 0,
             steps: [
@@ -701,7 +731,7 @@
         wake: '둘째 라이브. 탱힐 둘 · 딜러 둘은 하트 1개, 나머지 넷은 0개로 시작.',
         cards: [
           { h: '라이브: 절정 → 0개 조 = 장판 다섯 번 유도 + 쉐어 둘', en: 'Honey B. Live: 2nd Beat · Heart-struck ×5 · Heartsick ×2', cast: '허니 B. 라이브: 절정',
-            d: [...D0(), ...PUDS(168, 3, 'warn', 3), ...PUDS(168, 4, 'bad'), ...PUDS(190, 5, 'bad'), ...PUDS(211, 5, 'bad', 5, 0.35), ...PUDS(232, 6, 'bad'), ...PUDS(253, 6, 'bad', 6, 0.35), ON('T2', G0P(294).T2, 30, 7, 'buf', 7, { c: GRN }), ON('D2', G0P(294).D2, 30, 7, 'buf', 7, { c: GRN })],
+            d: [...D0(), ...PUDS(168, 3, 'warn', 3), ...PUDS(168, 4, 'bad'), ...PUDS(190, 4, 'warn', 4, 0.3), ...PUDS(211, 4, 'warn', 4, 0.6), ...PUDS(190, 5, 'bad'), ...PUDS(211, 5, 'bad', 5, 0.35), ...PUDS(232, 5, 'warn', 5, 0.3), ...PUDS(253, 5, 'warn', 5, 0.6), ...PUDS(232, 6, 'bad'), ...PUDS(253, 6, 'bad', 6, 0.35), ON('T2', G0P(294).T2, 30, 7, 'buf', 7, { c: GRN }), ON('D2', G0P(294).D2, 30, 7, 'buf', 7, { c: GRN })],
             cap: '절정 = 전체 피해 + 하트 1개 넷(탱힐 둘 · 딜러 둘) · 0개 넷 → 사랑비(산개) 또는 사랑 방울(둘씩)을 저장 → 0개 조는 남쪽에서 시작해 발밑 원(애통) 다섯 번을 시계 방향으로 유도 → 끝에 탱힐 한 명 · 딜러 한 명에게 쉐어(가슴앓이) → 넷이 겹쳐서 둘 다 맞아 하트 2개 · 1개 조는 북쪽에서 같은 방향으로 비켜 줌 · 하트 배정은 예시',
             start: 0,
             steps: [
@@ -780,7 +810,7 @@
             kp: ['가운데 작은 네모', '웅덩이는 바깥 끝에'] },
 
           { h: '벌침 = 역할별 4인 쉐어 → 살인 벌침 → 저장한 독', en: 'Bee Sting · Killer Sting · stored venom', cast: '벌침',
-            d: [...D0(), ...[0, 90, 120, 150, 180, 270, 300, 330].map(a => ZC(P(a, 90), 30, 1, 'bad', 2, { c: '#7a3ab0', clip: 1 })), ...BXU(45, 1, 2, 0), ...BOX(45, 1, 'warn', 1), ...BOX(45, 2, 'bad'), ON('H1', [0, -26], 30, 2, 'buf', 2, { c: GRN }), ON('D1', [0, 26], 30, 2, 'buf', 2, { c: ORA }), ON('T1', [-5, -34], 30, 3, 'bad', 3, { ok: ['T1', 'T2'], c: '#e05a40' }), BL(4, 'bad'), ...BLOB(BB, 4, 5), ...POP(BB, 5, 'bad'), ...SPZ(BLW, 30, 6, POC)],
+            d: [...D0(), ...[0, 90, 120, 150, 180, 270, 300, 330].map(a => ZC(P(a, 90), 30, 0, 'bad', 0, { env: 1, gq: 2, c: '#7a3ab0', clip: 1 })), ...BXU(45, 1, 2, 0), ...BOX(45, 1, 'warn', 1), ...BOX(45, 2, 'bad'), ON('H1', [0, -26], 30, 2, 'buf', 2, { c: GRN }), ON('D1', [0, 26], 30, 2, 'buf', 2, { c: ORA }), ON('T1', [-5, -34], 30, 3, 'buf', 3, { ok: ['T1', 'T2'], c: ORA }), BL(4, 'bad'), ...BLOB(BB, 4, 5), ...POP(BB, 5, 'bad'), ...SPZ(BLS, 30, 6, POC)],
             cap: '벌침 = 탱커 · 힐러 넷과 딜러 넷이 따로 쉐어(반지름 6m) → 가운데 네모의 마주 보는 두 모서리로 갈라져 겹치지 않게 → 살인 벌침 또는 살인 참격 → 페로몬 직전에 저장한 독성 비 · 독성 빗방울을 회오리 · 폭발과 함께 처리 · 그림은 폭발 + 독성 비 예시',
             start: 0,
             steps: [
@@ -797,7 +827,7 @@
               { s: '탱커 둘', cast: '살인 벌침', by: HB, mv: S(HOME, { T1: [-5, -34], T2: [7, -34] }), face: 0, mk: ['T1'], mkc: TBC },
               { s: '폭발', cast: '허니 폭발', by: HB, mv: SIDEW, face: 0, mk: [] },
               { s: '가운데로', cast: '파열', by: PO, mv: BLS, face: 0 },
-              { s: '산개', cast: '독성 비', by: HB, mv: BLW, face: 0, mk: R8, mkc: PUR }
+              { s: '산개', cast: '독성 비', by: HB, face: 0, mk: R8, mkc: PUR }
             ],
             roles: RL(), sw: { 1: '두 쉐어가 겹치면 관통 저항이 떨어져 위험 → 모서리 끝까지 벌어짐.' },
             kp: ['탱힐 넷 · 딜러 넷', '독은 1분 전에 저장'] }
@@ -834,7 +864,7 @@
             kp: ['짧은 조 = 끝', '폭발 보고 탑'] },
 
           { h: '반대 연격 → 긴 조 폭발 → 짧은 조 탑 → 저장한 사랑', en: 'Outerstage Combo · Big Burst · Fracture · stored love', cast: '사랑의 연격: 내측',
-            d: [...D0(), ...SC(1, 'bad'), ...SB(2, 'bad'), ...SA(3, 'bad'), ...DP.flatMap(r => TOWER(T4N[r], 4, 6)), ...BIG(TH, 92, 5), BL(7, 'bad'), ...BLOB(BB, 7, 8, HT, HTC), ...POP(BB, 8, 'bad'), ...SPZ(BLW, 30, 9, PNK)],
+            d: [...D0(), ...SC(1, 'bad'), ...SB(2, 'bad'), ...SA(3, 'bad'), ...DP.flatMap(r => TOWER(T4N[r], 4, 6)), ...BIG(TH, 92, 5), BL(7, 'bad'), ...BLOB(BB, 7, 8, HT, HTC), ...POP(BB, 8, 'bad'), ...SPZ(BLS, 30, 9, PNK)],
             cap: '첫 번째와 반대쪽 연격 → 이번에는 긴 조가 자기 방향 끝에서 폭발 · 짧은 조가 보스 밑에서 기다렸다가 탑 넷(이번엔 북 · 남쪽) → 회오리 또는 폭발 + 저장한 사랑비 · 사랑 방울 → 피날레 · 그림은 내측 · 허니 폭발 · 사랑비 예시',
             start: 0,
             steps: [
@@ -857,7 +887,7 @@
               { s: '짧은 조 탑', cast: '작렬', by: HB, mv: S(T4N, CRS(80)), face: 0, mk: [] },
               { s: '폭발', cast: '허니 폭발', by: HB, mv: SIDEW, face: 0 },
               { s: '가운데로', cast: '파열', by: HT, mv: BLS, face: 0 },
-              { s: '산개', cast: '사랑비', by: HB, mv: BLW, face: 0, mk: R8, mkc: PNK }
+              { s: '산개', cast: '사랑비', by: HB, face: 0, mk: R8, mkc: PNK }
             ],
             roles: RL(), sw: { 3: '두 번째 탑은 첫 번째 탑이 없던 쪽에 생김.' },
             kp: ['긴 조 = 끝', '사랑비 = 산개'] }
@@ -875,7 +905,7 @@
               '[사랑의 독 α] 글자는 몰라도 됨: 여덟 방향 자기 자리에서 남은 시간만 봄.',
               '[흑심] 첫 쌍 T1 · D3가 6초 남음(예시): 보스 밑으로 들어가 서로 닿음 → 중화되며 전체 피해.',
               '[러블리한 인사] 받는 마법 피해 증가 7초가 끝난 뒤 전체 피해: 첫 쌍은 제자리로 돌아가고 힐러가 채움.',
-              '[흑심] 둘째 쌍 H2 · D4가 6초 남음(예시): 같은 방법으로 보스 밑에서 만남.'
+              '[흑심] 둘째 쌍 H2 · D4가 6초 남음(예시): 같은 방법으로 보스 밑에서 만나 전체 피해.'
             ],
             seq: [
               { s: '흑심', cast: '흑심', by: HB, mv: HOME, face: 'T1', tint: { c: '#7a3ab0', a: 0.2 }, mk: [] },
@@ -895,7 +925,7 @@
             steps: [
               '[흑심] 셋째 쌍 T2 · D2가 보스 밑에서 만남(예시): 중화되며 전체 피해.',
               '[러블리한 인사] 7초 뒤 세 번째 전체 피해: 광역 치유로 체력을 가득.',
-              '[흑심] 넷째 쌍 H1 · D1이 만남(예시): 마지막 중화.',
+              '[흑심] 넷째 쌍 H1 · D1이 만남(예시): 마지막 중화와 전체 피해.',
               '[러블리한 인사] 네 번째 전체 피해: 여기까지 버티면 기믹이 끝남.',
               '[심쿵사] 마지막 시전: 보스에게 모여 남은 공격 기술을 모두 씀.',
               '[심쿵사] 시전이 끝나면 전원 하트 네 칸: 약 10분 9초 안에 처치.'
