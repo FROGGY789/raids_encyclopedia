@@ -37,12 +37,39 @@
   const MARKS = [{ m: 'A', xy: P(0, 56) }, { m: 'B', xy: P(90, 56) }, { m: 'C', xy: P(180, 56) }, { m: 'D', xy: P(270, 56) }, { m: '1', xy: P(45, 56) }, { m: '2', xy: P(135, 56) }, { m: '3', xy: P(225, 56) }, { m: '4', xy: P(315, 56) }];
   const D0 = (md, xy, o) => [...FLOOR, BOSS(md, xy, o), ...MARKS];
   const TE = (a, b, pa, pb, sq, gq, c = '#ffb040') => ({ te: [pa, pb], teP: [a, b], c, sq, gq });
-  const CUT = (PH) => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [];
-    d.forEach((o, i) => { if (!o || o.z !== 'c' || o.on || o.k === 'shade' || o.k === 'safe' || !o.xy) return;
-      if (Math.hypot(o.xy[0], o.xy[1]) + o.r - 100 <= 3) return;
-      const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1 }); delete n.r; d[i] = n; }); })); return PH; };
-  // 사람을 따라가는 큰 원(바닥 밖으로 넘치는 것)은 자른 고리로
-  const BIG = (xy, r, sq, k = 'bad', gq, o = {}) => DN(xy, 0.5, r, sq, k, gq, o);
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
+  // 바닥 밖으로 넘치는 큰 원은 가장자리에서 자름
+  const BIG = (xy, r, sq, k = 'bad', gq, o = {}) => ZC(xy, r, sq, k, gq, Object.assign({ clip: 1 }, o));
 
   const SRCS = (savage) => [
     ['한섭 게임 데이터 · Action / BNpcName / Status / ContentFinderCondition (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '기술 이름(번호로 맞춤) · 범위 · 몹 이름 · 디버프 이름 · 콘텐츠 이름'],
@@ -125,7 +152,7 @@
             start: 0,
             steps: [
               '[파이가] 넷에게 원 표식(예시 H1 · D1 · D2 · H2): 북쪽 가장자리로 넓게 벌어지고 나머지는 남쪽으로.',
-              '[파이가] 터지기 직전 반지름 12m로 커짐: 넉넉히 벌어져 있어 겹치지 않음.',
+              '[파이가] 터지기 직전 반지름 12m로 커짐: 넉넉히 벌어져 있어 서로의 원에 닿지 않음.',
               '[블리자가] 바깥이 모두 위험한 고리: 처음 보이는 안전 원(14m)보다 더 안쪽, 보스 바로 옆까지 모임.',
               '[블리자가] 안전 원이 반지름 8m로 작아진 뒤 터짐: 보스에게 붙어 있어 무사.'
             ],
@@ -412,7 +439,7 @@
   const PILES = (d, R, sq, k = 'buf', off = 0) => PC(d, off).map(([r, p]) => d + R > 103 ? BIG(p, R, sq, k, sq, { c: ORA, ok: R8 }) : ZC(p, R, sq, k, sq, { c: ORA, ok: R8 }));
   const THU = (w, sq, k = 'bad') => [0, 45, 90, 135, 180, 225, 270, 315].map(a => BQ(C0, P(a, 140), w, sq, k, sq, { c: '#8a5ae0', ok: R8 }));
   const WALLA = off => [0, 90, 180, 270].map(a => a + off);
-  const WALL = (off, sq, gq) => WALLA(off).map((a, i) => Object.assign({ b: NM(WL, i), xy: P(a, 95), r: 9, c: '#9aa8b8', sq, gq, out: 'fade', look: a + 180 }, { nl: 1 }));
+  const WALL = (off, sq, gq) => WALLA(off).map((a, i) => Object.assign({ b: NM(WL, i), xy: P(a, 95), r: 9, c: '#9aa8b8', look: a + 180, nl: 1 }, sq ? { sq } : { env: 1 }, gq ? { gq, out: 'fade' } : {}));
   const WALZ = (off, sq, k = 'warn') => WALLA(off).map(a => BQ(P(a, 87.5), P(a, 108), 80, sq, k));
   const SHAKE = { T1: P(330, 60), T2: P(30, 60) };
   const PSH = d => ({ T1: P(0, d), T2: P(180, d) });
@@ -429,7 +456,7 @@
   const O_ = i => NM(BL, i);
   const NUMS = Object.fromEntries([1, 3, 5, 7].map((v, i) => [O_(i), { lb: v + '번' }]));
   const DICE = { D1: 2, D3: 4, D2: 6, D4: 8 };
-  const BALLS = (sq, gqs) => ORB4.map((p, i) => ({ b: O_(i), xy: p, r: 7, c: '#9a6af0', sq, gq: gqs[i], out: 'fade' }));
+  const BALLS = (sq, gqs) => ORB4.map((p, i) => Object.assign({ b: O_(i), xy: p, r: 7, c: '#9a6af0' }, sq ? { sq } : { env: 1 }, gqs[i] ? { gq: gqs[i], out: 'fade' } : {}));
   // 야수
   const PUD = [P(0, 71), P(90, 71), P(180, 71), P(270, 71)], CQ4 = [P(315, 71), P(45, 71), P(135, 71), P(225, 71)]; // 혜성: 북서 · 북동(멀쩡) · 남동 · 남서(금)
   const CARD4 = (L, d) => Object.fromEntries(L.map((r, i) => [r, P(i * 90, d)]));
@@ -520,7 +547,7 @@
         wake: '붉은 격투가로 바뀌면 바닥 가장자리 네 곳에 돌벽이 솟음. 넉백 → 짝 쉐어 → 금 끝 폭발과 발차기가 쉬지 않고 이어짐.',
         cards: [
           { h: '천승권 = 탱버 후 교대 · 융기 = 벽 넷 → 고대 지열참 = 짝끼리 벽으로 21m 넉백 · 쉐어', en: 'Ascendant Fist · Uplift · Archaic Rockbreaker · Shockwave', cast: '고대 지열참',
-            d: [...D0(FG), ZC([0, -34], 9, 1, 'bad', 1, { c: TBC, ok: ['T1'] }), ...WALZ(0, 2), ...WALL(0, 3, 5), ZC(C0, 30, 3), ...PRS.map(([a, b, ang]) => ZC(P(ang, 82), 30, 5, 'buf', 5, { c: ORA, ok: R8 }))],
+            d: [...D0(FG), ZC([0, -34], 9, 1, 'bad', 1, { c: TBC, ok: ['T1'] }), ...WALZ(0, 2), ...WALL(0, 3), ZC(C0, 30, 3), ...PRS.map(([a, b, ang]) => ZC(P(ang, 82), 30, 5, 'buf', 5, { c: ORA, ok: R8 }))],
             cap: '천승권 = 적개심 1위에게 아주 강한 공격 + 절상 · 받는 물리 피해 증가 → 시전 중 교대 · 융기 = 십자 또는 대각 네 곳에 돌벽(폭 16m) · 고대 지열참 = 가운데 원(6m)을 피해 벽 앞에 짝끼리 → 충격파 21m 넉백(넉백 방지가 듣지 않음) → 벽에 막혀 멈춘 자리에서 바로 2인 쉐어(탱커 · 힐러 넷 또는 딜러 넷)',
             start: 0,
             steps: [
@@ -542,7 +569,7 @@
             kp: ['짝끼리 벽 정면', '밀려난 자리에서 쉐어'] },
 
           { h: '지열참 금 끝 + 전방 / 후방 연속 돌려차기 1 = 도넛 먼저: 보스 곁 빈 틈 → 반쪽 → 바깥', en: 'Archaic Rockbreaker · Front Combination (in first)', cast: '전방 연속 돌려차기',
-            d: [...D0(FG), ...WALL(0, 1, 3), ...CRACK(1, 1), DN(C0, 40, 100, 1), ...L1(1, 'warn'), CQ(C0, 0, 180, 200, 2), ...CRACK2(2, 2), ...L2(3), ZC(C0, 60, 3)],
+            d: [...D0(FG), ...WALL(0, 0), ...CRACK(1, 1), DN(C0, 40, 100, 1), ...L1(1, 'warn'), CQ(C0, 0, 180, 200, 2), ...CRACK2(2, 2), ...L2(3), ZC(C0, 60, 3)],
             cap: '바닥의 금 열두 개 가운데 긴 금 여섯 · 짧은 금 둘에 먼저 빛이 달리고 끝에서 8m 원이 터짐 → 6초 뒤 남은 긴 금 둘 · 짧은 금 둘 · 그 사이 발차기 세 번: 도넛 → 이름대로 반쪽 → 원 · 도넛 먼저면 빛이 안 달린 짧은 금 쪽 보스 곁에 틈 둘이 남음 · 금의 방향은 때마다 다름(그림은 예시)',
             start: 0,
             steps: [
@@ -560,7 +587,7 @@
             kp: ['도넛 = 빛 없는 짧은 금 옆', '그다음 = 터진 자리 바깥'] },
 
           { h: '연속 돌려차기 2 = 원 먼저: 빛 없는 긴 금 옆 가장자리 → 반쪽 → 보스 곁', en: 'Archaic Rockbreaker · Rear Combination (out first)', cast: '후방 연속 돌려차기',
-            d: [...D0(FG), ...WALL(0, 1, 3), ...CRACK(1, 1), ZC(C0, 60, 1), ...L1(1, 'warn'), CQ(C0, 180, 180, 200, 2), ...CRACK2(2, 2), ...L2(3), DN(C0, 40, 100, 3)],
+            d: [...D0(FG), ...WALL(0, 0), ...CRACK(1, 1), ZC(C0, 60, 1), ...L1(1, 'warn'), CQ(C0, 180, 180, 200, 2), ...CRACK2(2, 2), ...L2(3), DN(C0, 40, 100, 3)],
             cap: '첫 표시가 원(12m)이면 순서가 반대: 원 → 이름대로 반쪽 → 도넛 · 처음에는 빛이 안 달린 긴 금 쪽 가장자리 두 곳이 비어 있음 · 마지막에는 도넛 안쪽, 둘째 금 끝 사이 틈 둘로 · 그림은 「후방」 예시',
             start: 0,
             steps: [
@@ -578,7 +605,7 @@
             kp: ['원 = 빛 없는 긴 금 끝', '마지막 = 보스 곁'] },
 
           { h: '고대 파쇄권 = 넷씩 쉐어 → 폭식의 전조(벽 사라짐) → 천승권 = 교대', en: "Archaic Demolish · Gluttony's Augur · Ascendant Fist", cast: '고대 파쇄권',
-            d: [...D0(FG), ...WALL(0, 1, 1), ON('H1', LP.H1, 30, 1, 'buf', 1, { c: ORA }), ON('H2', LP.H2, 30, 1, 'buf', 1, { c: ORA }), ZC([0, -34], 9, 3, 'bad', 3, { c: TBC, ok: ['T2'] })],
+            d: [...D0(FG), ...WALL(0, 0, 2), ON('H1', LP.H1, 30, 1, 'buf', 1, { c: ORA }), ON('H2', LP.H2, 30, 1, 'buf', 1, { c: ORA }), ZC([0, -34], 9, 3, 'bad', 3, { c: TBC, ok: ['T2'] })],
             cap: '고대 파쇄권 = 힐러 둘에게 쉐어 원(6m) → 서쪽 T1 · H1 · D1 · D3 / 동쪽 T2 · H2 · D2 · D4(예시) · 폭식의 전조 = 전체 + 벽이 사라짐 · 천승권 = 다시 한 번 탱버 → 교대',
             start: 0,
             steps: [
@@ -599,7 +626,7 @@
         wake: '마법사와 격투가를 함께 삼킨 보랏빛 모습. 번호가 붙은 구체 넷과 번호가 붙은 네 사람을 순서대로 처리함.',
         cards: [
           { h: '번개 소환 = 구체 1 · 3 · 5 · 7번 + 네 사람 2 · 4 · 6 · 8번 → 본진은 5번과 7번 사이', en: 'Levinstrike Summoning · Scrambled Succession', cast: '번개 소환',
-            d: [...D0(MX), ...WALL(0, 1, 3), ...BALLS(2, [3, 3, 3, 3])],
+            d: [...D0(MX), ...WALL(0, 1), ...BALLS(2, [])],
             cap: '벽 넷 앞에 번개 구체 넷 · 1번에서 시계 또는 반시계 방향으로 3 · 5 · 7번 · 무작위 네 사람에게 2 · 4 · 6 · 8번 · 번호 없는 넷에게는 파란 표식(빙결 충격 20m)이 하나씩 차례로 옴 · 본진은 5번과 7번 구체 사이 → 네 번 처리한 뒤가 아니라 두 번 처리한 뒤 반대편(1번과 3번 사이)으로 옮김 · 탑 순서 6 → 8 → 2 → 4번 · 화염 충격 순서 2 → 4 → 6 → 8번',
             start: 0,
             steps: [
@@ -617,7 +644,7 @@
             kp: ['본진 = 5번과 7번 사이', '탑 = 6 → 8 → 2 → 4번'] },
 
           { h: '뒤죽박죽 연격 1~4번 = 구체가 반대편에서 터짐 → 탑 · 불 원 · 얼음 큰 원을 동시에', en: 'Scrambled Succession 1–4 · Shock · Firemeld · Icemeld', cast: '방전',
-            d: [...D0(MX), ...WALL(0, 1, 4), ...BALLS(1, [1, 3, 4, 4]), ZC([0, 80], 30, 1), ZC([0, 80], 15, 2, 'safe', 2, { c: '#5a8aff' }), BIG(ICS, 100, 2, 'bad', 2, { ok: ['T1'] }), ON('D1', FRS, 30, 2, 'bad', 2), ZC([-80, 0], 30, 3), ZC([-80, 0], 15, 4, 'safe', 4, { c: '#5a8aff' }), BIG(ICS, 100, 4, 'bad', 4, { ok: ['H1'] }), ON('D3', FRS, 30, 4, 'bad', 4)],
+            d: [...D0(MX), ...WALL(0, 0), ...BALLS(0, [1, 3]), ZC([0, 80], 30, 1), ZC([0, 80], 15, 2, 'safe', 2, { c: '#5a8aff' }), BIG(ICS, 100, 2, 'bad', 2, { ok: ['T1'] }), ON('D1', FRS, 30, 2, 'bad', 2), ZC([-80, 0], 30, 3), ZC([-80, 0], 15, 4, 'safe', 4, { c: '#5a8aff' }), BIG(ICS, 100, 4, 'bad', 4, { ok: ['H1'] }), ON('D3', FRS, 30, 4, 'bad', 4)],
             cap: '한 묶음 = ① 보스가 홀수 구체를 반대편 벽으로 참 → 벽 앞에서 6m 폭발 → 탑(3m · 한 명) ② 파란 표식 = 빙결 충격 20m · 짝수 번호 = 화염 충격 6m가 동시에 · 얼음은 본진 맞은편 끝(북동) · 불은 본진 바깥(남서 끝) · 탑은 폭발을 보고 나서 들어감 · 탑이 비면 전체 피해 + 마비',
             start: 0,
             steps: [
@@ -627,9 +654,9 @@
               '[빙결 충격] H1에게 큰 원 · D3에게 불 원: 그동안 8번 D4가 서쪽 탑을 밟음.'
             ],
             seq: [
-              { s: '1번 구체', cast: '방전', by: BL, form: NUMS, bm: { [KK]: { to: [0, -84], leap: true }, [O_(0)]: { to: [0, 76] } }, mv: { T1: ICS, D1: FRS }, face: 180, mk: S(DICE, { T1: '얼음' }), mkc: PUR },
+              { s: '1번 구체', cast: '방전', by: BL, form: NUMS, bm: { [KK]: { to: [0, -72], leap: true }, [O_(0)]: { to: [0, 76] } }, mv: { T1: ICS, D1: FRS }, face: 180, mk: S(DICE, { T1: '얼음' }), mkc: PUR },
               { s: '얼음 · 불 · 탑', cast: '빙결 충격', by: KK, bm: { [KK]: { to: [-44, 44], leap: true } }, mv: { D2: [0, 80] }, face: 'D1', mk: S(DICE, { T1: '얼음' }), mkc: PUR },
-              { s: '3번 구체', cast: '방전', by: BL, bm: { [KK]: { to: [84, 0], leap: true }, [O_(1)]: { to: [-76, 0] } }, mv: { H1: ICS, D3: FRS, T1: CORE.T1, D1: CORE.D1, D2: CORE.D2 }, face: 270, mk: S(DICE, { H1: '얼음' }), mkc: PUR },
+              { s: '3번 구체', cast: '방전', by: BL, bm: { [KK]: { to: [72, 0], leap: true }, [O_(1)]: { to: [-76, 0] } }, mv: { H1: ICS, D3: FRS, T1: CORE.T1, D1: CORE.D1, D2: CORE.D2 }, face: 270, mk: S(DICE, { H1: '얼음' }), mkc: PUR },
               { s: '얼음 · 불 · 탑', cast: '빙결 충격', by: KK, bm: { [KK]: { to: [-44, 44], leap: true } }, mv: { D4: [-80, 0] }, face: 'D3', mk: S(DICE, { H1: '얼음' }), mkc: PUR }
             ],
             roles: [['첫 얼음(예시)', '북동 끝'], ['본진', ''], ['둘째 얼음(예시)', '북동 끝'], ['본진', ''], ['2번 · 첫 불', '남서 끝'], ['6번 · 첫 탑', '남'], ['4번 · 둘째 불', '남서 끝'], ['8번 · 둘째 탑', '서']],
@@ -637,7 +664,7 @@
             kp: ['얼음 = 본진 맞은편 끝', '불 = 본진 바깥 · 탑 = 터진 뒤'] },
 
           { h: '뒤죽박죽 연격 5~8번 = 본진을 반대편(1번과 3번 사이)으로 옮겨 똑같이', en: 'Scrambled Succession 5–8', cast: '방전',
-            d: [...D0(MX, [-44, 44]), ...WALL(0, 1, 4), ...[2, 3].map(i => ({ b: O_(i), xy: ORB4[i], r: 7, c: '#9a6af0', sq: 1, gq: i === 2 ? 1 : 3, out: 'fade' })), ZC([0, -80], 30, 1), ZC([0, -80], 15, 2, 'safe', 2, { c: '#5a8aff' }), BIG(ICW, 100, 2, 'bad', 2, { ok: ['T2'] }), ON('D2', FRN, 30, 2, 'bad', 2), ZC([80, 0], 30, 3), ZC([80, 0], 15, 4, 'safe', 4, { c: '#5a8aff' }), BIG(ICW, 100, 4, 'bad', 4, { ok: ['H2'] }), ON('D4', FRN, 30, 4, 'bad', 4)],
+            d: [...D0(MX, [-44, 44]), ...WALL(0, 0), ...[2, 3].map(i => ({ b: O_(i), xy: ORB4[i], r: 7, c: '#9a6af0', env: 1, gq: i === 2 ? 1 : 3, out: 'fade' })), ZC([0, -80], 30, 1), ZC([0, -80], 15, 2, 'safe', 2, { c: '#5a8aff' }), BIG(ICW, 100, 2, 'bad', 2, { ok: ['T2'] }), ON('D2', FRN, 30, 2, 'bad', 2), ZC([80, 0], 30, 3), ZC([80, 0], 15, 4, 'safe', 4, { c: '#5a8aff' }), BIG(ICW, 100, 4, 'bad', 4, { ok: ['H2'] }), ON('D4', FRN, 30, 4, 'bad', 4)],
             cap: '두 번째 얼음까지 끝나면 본진을 얼음이 터진 쪽(북동)으로 옮김 · 이번에는 얼음 표식이 남서 끝 · 불(6번 · 8번)은 북동 끝 · 탑은 2번이 북 · 4번이 동 · 움직이는 거리가 긴 2번과 6번은 전력 질주를 써도 좋음 · 끝나면 보스가 다시 나타남',
             start: 0,
             steps: [
@@ -647,9 +674,9 @@
               '[빙결 충격] H2에게 큰 원 · D4에게 불 원: 그동안 4번 D3이 동쪽 탑을 밟음.'
             ],
             seq: [
-              { s: '5번 구체', cast: '방전', by: BL, form: { [O_(2)]: { lb: '5번' }, [O_(3)]: { lb: '7번' } }, bm: { [KK]: { to: [0, 84], leap: true }, [O_(2)]: { to: [0, -76] } }, mv: S(COREN, { T2: ICW, D2: FRN }), face: 0, mk: S(DICE, { T2: '얼음' }), mkc: PUR },
+              { s: '5번 구체', cast: '방전', by: BL, form: { [O_(2)]: { lb: '5번' }, [O_(3)]: { lb: '7번' } }, bm: { [KK]: { to: [0, 72], leap: true }, [O_(2)]: { to: [0, -76] } }, mv: S(COREN, { T2: ICW, D2: FRN }), face: 0, mk: S(DICE, { T2: '얼음' }), mkc: PUR },
               { s: '얼음 · 불 · 탑', cast: '빙결 충격', by: KK, bm: { [KK]: { to: [44, -44], leap: true } }, mv: { D1: [0, -80] }, face: 'D2', mk: S(DICE, { T2: '얼음' }), mkc: PUR },
-              { s: '7번 구체', cast: '방전', by: BL, bm: { [KK]: { to: [-84, 0], leap: true }, [O_(3)]: { to: [76, 0] } }, mv: { H2: ICW, D4: FRN, T2: COREN.T2, D2: COREN.D2, D1: COREN.D1 }, face: 90, mk: S(DICE, { H2: '얼음' }), mkc: PUR },
+              { s: '7번 구체', cast: '방전', by: BL, bm: { [KK]: { to: [-72, 0], leap: true }, [O_(3)]: { to: [76, 0] } }, mv: { H2: ICW, D4: FRN, T2: COREN.T2, D2: COREN.D2, D1: COREN.D1 }, face: 90, mk: S(DICE, { H2: '얼음' }), mkc: PUR },
               { s: '얼음 · 불 · 탑', cast: '빙결 충격', by: KK, bm: { [KK]: { to: [44, -44], leap: true } }, mv: { D3: [80, 0] }, face: 'D4', mk: S(DICE, { H2: '얼음' }), mkc: PUR }
             ],
             roles: [['본진', ''], ['셋째 얼음(예시)', '남서 끝'], ['본진', ''], ['넷째 얼음(예시)', '남서 끝'], ['2번 · 셋째 탑', '북'], ['6번 · 셋째 불', '북동 끝'], ['4번 · 넷째 탑', '동'], ['8번 · 넷째 불', '북동 끝']],
@@ -657,7 +684,7 @@
             kp: ['둘째 얼음 뒤 본진 이동', '탑 = 2번 북 · 4번 동'] },
 
           { h: '빙의 쌍격 = 보스가 돌아오자마자 이중 시전과 같은 기술 → 폭식의 전조', en: "Two Minds · Gluttony's Augur", cast: '빙의 쌍격',
-            d: [...D0(MX, [44, -44]), ...WALL(0, 1, 2), DN(C0, 70, 150, 1), ...THU(80, 1), DN(C0, 40, 150, 2), ...PILES(34, 30, 2)],
+            d: [...D0(MX, [44, -44]), ...WALL(0, 0, 3), DN(C0, 70, 150, 1), ...THU(80, 1), DN(C0, 40, 150, 2), ...PILES(34, 30, 2)],
             cap: '이중 시전과 같은 규칙: 불이면 짝 쉐어 · 번개면 8방향 산개 · 번쩍인 쪽이 강해짐 → 보스가 가운데로 돌아오는 순간 손의 색부터 확인 · 이어서 폭식의 전조 = 전체 + 벽이 사라짐',
             start: 0,
             steps: [
@@ -716,7 +743,7 @@
             kp: ['벼락 = 소용돌이 쪽 십자', '담즙 = 금 간 혜성 앞'] },
 
           { h: '황도 메테오 = 표식 없는 혜성 뒤에 숨기 → 산산조각 → 짐승의 격분 = 전체', en: 'Ecliptic Meteor · Burst · Beastly Fury', cast: '황도 메테오',
-            d: [...D0(BT), ...MANY(VT, PUD, 4, '#4a9a8a', 0, 2), ...PUD.map(p => ZC(p, 30, 0, 'bad', 0, { gq: 2 })), { b: CM, xy: CQ4[0], r: 9, c: CMC, gq: 3, out: 'fade' }, { b: CM + '#2', xy: CQ4[1], r: 9, c: CMC, gq: 2, out: 'fade', nl: 1 }, ZC(CQ4[1], 22, 1, 'warn', 1, { c: '#ff3a2a' }), { z: 'shadow', from: CQ4[1], block: [CQ4[0]], br: 20, len: 210, clip: 1, k: 'bad', sq: 2, gq: 2 }, ZC(CQ4[0], 50, 3)],
+            d: [...D0(BT), ...MANY(VT, PUD, 4, '#4a9a8a', 0, 2), ...PUD.map(p => ZC(p, 30, 0, 'bad', 0, { env: 1, gq: 2 })), { b: CM, xy: CQ4[0], r: 9, c: CMC, gq: 3, out: 'fade' }, { b: CM + '#2', xy: CQ4[1], r: 9, c: CMC, gq: 2, out: 'fade', nl: 1 }, ZC(CQ4[1], 22, 1, 'warn', 1, { c: '#ff3a2a' }), { z: 'shadow', from: CQ4[1], block: [CQ4[0]], br: 20, len: 210, clip: 1, k: 'bad', sq: 2, gq: 2 }, ZC(CQ4[0], 50, 3)],
             cap: '남은 멀쩡한 혜성 둘 가운데 하나에 붉은 표식 → 거기로 메테오가 떨어짐 → 표식 → 다른 혜성 → 나 순서로 한 줄이 되게 숨음 · 곧이어 숨었던 혜성도 터지므로(10m) 바로 물러남 · 짐승의 격분 = 전체 · 그림은 북동 혜성에 표식 예시',
             start: 0,
             steps: [
@@ -740,7 +767,7 @@
         wake: '다시 보랏빛 혼합 모습. 앞에서 배운 지열참과 이중 시전이 겹치고, 두 번째 번호 기술이 나옴.',
         cards: [
           { h: '거듭되는 죽음 → 고대 지열참(짝 넉백) + 이중 시전 = 금 끝을 피하며 내 자리로', en: 'Duality of Death · Archaic Rockbreaker + Dualspell', cast: '이중 시전',
-            d: [...D0(MX), ON('T1', SHAKE.T1, 30, 1, 'bad', 1, { c: '#e8702a' }), ON('T2', SHAKE.T2, 30, 1, 'bad', 1, { c: '#5ab870' }), ...WALL(45, 2, 6), ZC(C0, 30, 2), ...PRS.map(([a, b, ang]) => ZC(P(ang - 45, 82), 30, 3, 'buf', 3, { c: ORA, ok: R8 })), ...CRACK(4, 4), ...L1(4), ...CRACK2(5, 5), ...L2(5), DN(C0, 70, 150, 6), ...PILES(62, 60, 6)],
+            d: [...D0(MX), ON('T1', SHAKE.T1, 30, 1, 'bad', 1, { c: '#e8702a' }), ON('T2', SHAKE.T2, 30, 1, 'bad', 1, { c: '#5ab870' }), ...WALL(45, 2), ZC(C0, 30, 2), ...PRS.map(([a, b, ang]) => ZC(P(ang - 45, 82), 30, 3, 'buf', 3, { c: ORA, ok: R8 })), ...CRACK(4, 4), ...L1(4), ...CRACK2(5, 5), ...L2(5), DN(C0, 70, 150, 6), ...PILES(62, 60, 6)],
             cap: '거듭되는 죽음 = 탱커 둘 원 두 번(교대) → 벽이 대각이면(예시) 짝은 시계 반대 방향 벽으로: 북 짝 → 북서 · 서 짝 → 남서 · 남 짝 → 남동 · 동 짝 → 북동 · 이번에는 발차기가 없고 이중 시전(항상 불 + 얼음)이 겹침 → 둘째 금 끝을 피하자마자 번쩍인 그림대로 짝 쉐어라 처음부터 자기 자리 근처에서 피하기',
             start: 0,
             steps: [

@@ -39,10 +39,10 @@
   const BOSS = md => Object.assign({ b: PD, xy: M(0, -25), r: 19, c: PDC }, md ? { md } : {});
   const D0 = md => [...GND, BOSS(md), ...MARKS];
   const BR = (sq, gq, only) => [-16.9, 16.9].map((x, i) => Object.assign({ b: NM(BRN, i), xy: M(x, -7.5), r: 14.4, c: '#e8e4f8', nl: 1 }, sq ? { sq } : {}, gq ? { gq, out: 'fade' } : {})).filter((o, i) => only == null || only === i);
-  // 경기장 밖으로 넘치는 큰 원은 자른 고리로
-  const BIG = (xy, r, sq, k = 'bad', gq, o = {}) => DN(xy, 0.15, r, sq, k, gq, o);
-  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || []; d.forEach((o, i) => { if (!o || o.z !== 'c' || o.k === 'safe' || !o.xy || Math.abs(o.xy[0]) > W) return;
-    if (Math.abs(o.xy[0]) + o.r - W <= 3 && Math.abs(o.xy[1]) + o.r - HH <= 3) return; if (o.on) return; const n = S(o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1 }); delete n.r; d[i] = n; }); })); return PH; };
+  // 가운데 발판 밖으로 넘치는 원은 가장자리에서 자름 (옆 발판 위의 원은 그대로)
+  const BIG = (xy, r, sq, k = 'bad', gq, o = {}) => ZC(xy, r, sq, k, gq, Object.assign({ clip: 1 }, o));
+  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => (c.d || []).forEach(o => { if (!o || o.z !== 'c' || o.clip != null || !o.xy || Math.abs(o.xy[0]) > W) return;
+    if (Math.abs(o.xy[0]) + o.r > W + 1 || Math.abs(o.xy[1]) + o.r > HH + 1) o.clip = 1; }))); return PH; };
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
     if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
 
@@ -81,7 +81,7 @@
   const CROSS = MM(Object.fromEntries(Object.entries(LRN).map(([r, p]) => [r, p[0] < 0 ? VIAW(p) : VIAE(p)])));
   const HM = { T1: [-1.8, -4.5], T2: [1.8, -4.5], D1: [-5, -2.6], D2: [5, -2.6], H1: [-5.4, 5], H2: [5.4, 5], D3: [-1.9, 6.6], D4: [1.9, 6.6] };
   const BACK = MM(Object.fromEntries(Object.entries(HM).map(([r, p]) => [r, LRN[r][0] < 0 ? BKW(p) : BKE(p)])));
-  const NTH = MM({ T1: [-1.7, -14.2], T2: [1.7, -14.2], D1: [-5.1, -14.2], D2: [5.1, -14.2], H1: [-3.4, -11.6], H2: [3.4, -11.6], D3: [0, -11.6], D4: [6.8, -11.6] });
+  const NTH = MM({ T1: [-2.7, -14.2], T2: [2.7, -14.2], D1: [-8.1, -14.2], D2: [8.1, -14.2], H1: [-5.4, -11.2], H2: [5.4, -11.2], D3: [0, -11.2], D4: [10.6, -11.2] });
 
   H.add({
     key: 'pdn10', raid: '마의 전당 판데모니움: 천옥편 2', en: ['anabaseios: the tenth circle', 'p10n'], names: ['마의 전당 판데모니움: 천옥편 2', '천옥편 2층'], lv: 90,
@@ -170,7 +170,7 @@
         wake: '거미줄은 해롭기만 한 것이 아님. 말뚝끼리 이으면 옆 발판으로 건너가는 다리가 됨.',
         cards: [
           { h: '거대 거미줄 = 말뚝 쪽 원에서 비키기 → 다리 완성 → 옆 발판까지 써서 거미줄 뱉기', en: 'Entangling Web · Silkspit', cast: '거대 거미줄',
-            d: [...D0(), ...[-16.9, 16.9].map(x => ZC([x, -7.5], 10, 1, 'warn', 2, { c: WEB })), ON('H1', [-9, 2.5], 5, 1, 'bad', 1, { c: WEB }), ON('H2', [9, 2.5], 5, 1, 'bad', 1, { c: WEB }), ZC([-9, 2.5], 5, 2, 'bad', 2, { c: WEB }), ZC([9, 2.5], 5, 2, 'bad', 2, { c: WEB }), ...BR(3), ...Object.entries({ H1: [-26, -16], H2: [26, -16], D3: [0, 12.6], D4: [0, -12] }).map(([r, p]) => ON(r, p, 7, 4, 'bad', 4, { c: WEB }))],
+            d: [...D0(), ...[-16.9, 16.9].map(x => ZC([x, -7.5], 10, 1, 'warn', 3, { c: WEB, clip: 0 })), ON('H1', [-9, 2.5], 5, 1, 'bad', 1, { c: WEB }), ON('H2', [9, 2.5], 5, 1, 'bad', 1, { c: WEB }), ZC([-9, 2.5], 5, 2, 'bad', 2, { c: WEB }), ZC([9, 2.5], 5, 2, 'bad', 2, { c: WEB }), ...BR(3), ...Object.entries({ H1: [-26, -16], H2: [26, -16], D3: [0, 12.6], D4: [0, -12] }).map(([r, p]) => ON(r, p, 7, 4, 'bad', 4, { c: WEB }))],
             cap: '말뚝 쪽에 큰 원(10m) · 몇 사람에게 원(5m · 그림은 두 명 예시) → 원에서 비키면 말뚝끼리 이어져 서 · 동 거미줄 다리가 생김 · 다리는 폭이 좁으니(2m) 가운데로 곧게 건너기 · 이어지는 거미줄 뱉기는 옆 발판까지 쓰면 넓게 산개할 수 있음',
             start: 0,
             steps: [
@@ -205,7 +205,7 @@
             kp: ['고개 돌린 쪽 = 위험'] },
 
           { h: '깃털 분리 = 가운데 큰 원 + 돌아가는 부채꼴 → 마지막에 켜진 곳에서 첫 자리로', en: 'Parted Plumes', cast: '깃털 분리',
-            d: [...D0(), { b: RODN, xy: [0, 0], r: 5, c: '#c89a3a', sq: 1, gq: 3, out: 'fade' }, VOID(1, 3), ...PLU(PA, 1, 'warn'), ...PLU(PB, 1, 'warn'), ...PLU(PA, 2), ...PLU(PB, 2, 'warn'), ...PLU(PB, 3)],
+            d: [...D0(), { b: RODN, xy: [0, 0], r: 5, c: '#c89a3a', sq: 1, gq: 4, til: 0.12, out: 'fade' }, S(VOID(1, 4), { til: 0.12 }), ...PLU(PA, 1, 'warn'), ...PLU(PB, 1, 'warn'), ...PLU(PA, 2), ...PLU(PB, 2, 'warn'), ...PLU(PB, 3)],
             cap: '가운데에 날개 지팡이와 8m 장판이 남음 · 20° 부채꼴이 마주 보는 두 방향부터 차례로 돌아가며 켜지고 켜진 순서대로 터짐(방향 · 시작 각도는 때마다 다름 · 그림은 시계 방향 예시) · 마지막에 켜진 곳에 섰다가 첫 부채꼴이 터진 자리로 · 맞으면 마비(에스나로 풀 수 있음)',
             start: 0,
             steps: [
@@ -271,7 +271,7 @@
         wake: '새 기술은 뾰족다리 하나뿐. 이후에는 기둥 → 거대 거미줄 → 착지 → 멜튼 → 거미줄 뱉기 → 광선 + 깃털 분리가 되풀이됨.',
         cards: [
           { h: '뾰족다리 = 탱커 탑 둘 → 기둥 = 투옥과 산탄포를 보고 피하기', en: 'Wicked Step · Pandæmoniac Pillars', cast: '뾰족다리',
-            d: [...D0(), ZC([-7.5, 0], 4, 1, 'buf', 1, { c: TBC }), ZC([7.5, 0], 4, 1, 'buf', 2, { c: TBC }), ...TWRS(TPOS, 3), ...MANY(TW, [TPOS[0], TPOS[2], TPOS[4]], 5, TWC, 4, 4, { md: '산탄포' }), ...MANY(TW, [TPOS[1], TPOS[3], TPOS[5]], 5, TWC, 4, 4, { md: '투옥' }, 3), ...[0, 2, 4].map(i => CAN(7)(TPOS[i], 4)), ...[1, 3, 5].map(i => JAIL(TPOS[i], 4))],
+            d: [...D0(), ZC([-7.5, 0], 4, 1, 'buf', 1, { c: TBC }), ZC([7.5, 0], 4, 1, 'buf', 3, { c: TBC }), ...TWRS(TPOS, 3), ...MANY(TW, [TPOS[0], TPOS[2], TPOS[4]], 5, TWC, 4, 4, { md: '산탄포' }), ...MANY(TW, [TPOS[1], TPOS[3], TPOS[5]], 5, TWC, 4, 4, { md: '투옥' }, 3), ...[0, 2, 4].map(i => CAN(7)(TPOS[i], 4)), ...[1, 3, 5].map(i => JAIL(TPOS[i], 4))],
             cap: '좌 · 우 탑(4m)에 탱커 한 명씩 → 왼쪽이 먼저 · 오른쪽이 약 2.4초 뒤에 터짐 · 아주 강한 공격이라 경감 필수 · 탱커가 한 명뿐이면 왼쪽이 터진 뒤 오른쪽으로 뛰어 둘 다 받을 수 있음 · 뒤의 기둥은 한 번에 투옥 또는 산탄포(그림은 섞인 예시) → 어느 쪽이든 탑 없던 남쪽 모서리가 안전',
             start: 0,
             steps: [
@@ -546,7 +546,7 @@
             start: 0,
             steps: [
               '[착지] 가운데 발판 전체가 위험: 다리로 모두 동쪽 발판에 건너감.',
-              '[판데모니움 결속] 산개가 먼저라면(예시): 두 줄로 벌어져 6m 원이 안 겹치게.',
+              '[판데모니움 결속] 산개가 먼저라면(예시): 두 줄로 벌어져 서로의 6m 원에 닿지 않게.',
               '[판데모니움 이중 결속] 이어서 2인 쉐어(예시 탱커 · 힐러 넷): 옆 사람과 가운데로 모임.',
               '[알테마] 가운데로 돌아와 전체 + 고통: 이때 거미줄 다리가 사라짐.',
               '[영혼 장악] T1에게 4m 원 네 번: 탱커 둘이 겹치고 나머지는 남쪽.'
@@ -595,7 +595,7 @@
             cap: '포탑이 끝나면 결속 둘이 차례로(순서는 디버프 시간) · 산개 자리(예시 · 북쪽부터): T1 D1 / T2 D2 / H1 D3 / H2 D4 · 2인은 옆 사람과 가운데로 · 광선 = 보스가 고개 돌린 쪽 반 전체(맞으면 히스테리로 바닥 밖까지 달려 나감) · 광선 뒤 가운데 세로줄에 초록 구체가 줄지어 나와 가로 직선 → 구체와 구체 사이 높이에 섬 · 이어서 알테마 · 영혼 장악',
             start: 0,
             steps: [
-              '[판데모니움 결속] 산개가 먼저라면(예시): 좌우 두 줄 · 앞뒤 네 칸으로 6m 원이 안 겹치게.',
+              '[판데모니움 결속] 산개가 먼저라면(예시): 좌우 두 줄 · 앞뒤 네 칸으로 서로의 6m 원에 닿지 않게.',
               '[판데모니움 이중 결속] 이어서 2인 쉐어(예시 탱커 · 힐러 넷): 옆 사람과 가운데 줄에서 만남.',
               '[판데모니움 광선] 보스가 서쪽을 봄(예시): 모두 동쪽 반으로 · 가운데 줄에 초록 구체가 나타남.',
               '[제이드 통로] 구체마다 가로 직선: 구체 사이 높이에 서면 안전.'
@@ -655,7 +655,7 @@
             kp: ['광선 때 첫 결속 · 통로 때 둘째', '4인 = 틈 두 줄에 둘씩'] },
 
           { h: '날개 분리 2 + 착지 = 탱커 · 힐러 서쪽 · 딜러 동쪽 발판 → 셋 쉐어 → 거미줄 끊기 → 멜튼', en: 'Dividing Wings 2 · Steel Web · Touchdown · Meltdown', cast: '날개 분리',
-            d: [...D0(), ...BR(), ...RODS([[-25, -8.7], [25, -8.7]], 1, 2), TE(RODN, 'T2', [-25, -8.7], W2L.T2, 1, 2, '#ffb020'), TE(NM(RODN, 1), 'D3', [25, -8.7], W2R.D3, 1, 2, '#ffb020'), CQ([-25, -8.7], 225, 120, 14, 2, 'bad', 2, { ok: ['T2'] }), CQ([25, -8.7], 135, 120, 14, 2, 'bad', 2, { ok: ['D3'] }), ON('T1', W2L.T1, 6, 2, 'buf', 2, { c: ORA }), ON('D1', W2R.D1, 6, 2, 'buf', 2, { c: ORA }), BIG([0, 0], 20, 2), ...TRI('T1', 'H1', 'H2', W2L, 3, 3), ...TRI('D1', 'D2', 'D4', W2R, 3, 3), ...COC(['T1', 'H1', 'H2', 'D1', 'D2', 'D4'], S(W2L, W2R), 3, 3), ...MLT(4), ON('T1', [-1.6, -10.8], 4, 5, 'buf', 5, { c: TBC })],
+            d: [...D0(), ...BR(), ...RODS([[-25, -8.7], [25, -8.7]], 1, 2), TE(RODN, 'T2', [-25, -8.7], W2L.T2, 1, 2, '#ffb020'), TE(NM(RODN, 1), 'D3', [25, -8.7], W2R.D3, 1, 2, '#ffb020'), CQ([-25, -8.7], 225, 120, 10, 2, 'bad', 2, { ok: ['T2'], clip: 103 }), CQ([25, -8.7], 135, 120, 10, 2, 'bad', 2, { ok: ['D3'], clip: 103 }), ON('T1', W2L.T1, 6, 2, 'buf', 2, { c: ORA }), ON('D1', W2R.D1, 6, 2, 'buf', 2, { c: ORA }), BIG([0, 0], 20, 2), ...TRI('T1', 'H1', 'H2', W2L, 3, 3), ...TRI('D1', 'D2', 'D4', W2R, 3, 3), ...COC(['T1', 'H1', 'H2', 'D1', 'D2', 'D4'], S(W2L, W2R), 3, 3), ...MLT(4), ON('T1', [-1.6, -10.8], 4, 5, 'buf', 5, { c: TBC })],
             cap: '이번 지팡이는 옆 발판 남쪽에 하나씩 · 착지까지 겹쳐 옆 발판에서 모두 처리 · 줄 대상은 역할과 상관없이 자기 줄이 이어진 발판으로(그림은 T2 · D3 예시) → 부채꼴을 남쪽 바깥으로 빼고, 쉐어 셋은 북쪽에서 살짝 벌어짐 · 끝나면 줄 대상이 거미줄 셋을 끊고 가운데로 돌아와 멜튼 · 영혼 장악',
             start: 0,
             steps: [
@@ -725,7 +725,7 @@
             kp: ['탱커 둘 맨 앞', '넉백 끝나면 바로 산개 자리'] },
 
           { h: '깃털 분리 → 광선 → 제이드 통로 → 홀리 · 고리를 이어서 피하기', en: 'Parted Plumes · Pandæmoniac Ray · Jade Passage', cast: '깃털 분리',
-            d: [...D0(), ...BR(), { b: RODN, xy: [0, 0], r: 5, c: '#c89a3a', sq: 1, gq: 3, out: 'fade' }, VOID(1, 3), ...PLU(PA, 1, 'warn'), ...PLU(PB, 1, 'warn'), ...PLU(PA, 2), ...PLU(PB, 2, 'warn'), ...PLU(PB, 3), ...HALF(1, 4), ...JAD(4, 5), RING(6, 6)],
+            d: [...D0(), ...BR(), { b: RODN, xy: [0, 0], r: 5, c: '#c89a3a', sq: 1, gq: 4, til: 0.12, out: 'fade' }, S(VOID(1, 4), { til: 0.12 }), ...PLU(PA, 1, 'warn'), ...PLU(PB, 1, 'warn'), ...PLU(PA, 2), ...PLU(PB, 2, 'warn'), ...PLU(PB, 3), ...HALF(1, 4), ...JAD(4, 5), RING(6, 6)],
             cap: '알테마 · 영혼 장악 · 뾰족다리 · 거대 거미줄(다리)을 한 번 더 처리한 뒤 이어짐 · 가운데 8m 장판 + 20° 부채꼴이 돌아가며 켜지고 켜진 순서로 터짐(방향 · 각도는 예시) → 마지막에 켜진 곳에서 첫 자리로 · 부채꼴이 끝날 즈음 보스가 고개를 돌리니 안전한 반쪽에 있는 쪽을 고름 · 맞으면 마비(에스나로 풀 수 있음)',
             start: 0,
             steps: [
