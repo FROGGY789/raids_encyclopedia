@@ -211,11 +211,16 @@
       return `<li><b class="${m.ko ? '' : 'en'}">${esc(nm)}</b>${m.unverified || !m.ko ? chk : ''}${d ? `<span> — ${esc(d)}</span>` : ''}</li>`; }).join('');
     return `<div class="sec"><div class="st">⚔️ 기믹${M.length && un ? chk : ''}</div>${M.length ? `<ul class="mech">${rows}</ul>` : '<div class="none">기믹 설명 준비 중</div>'}</div>`;
   }
+  // 생김새 사진 (assets/eumob/<돌발 번호>.webp · 부르는 몹은 t<번호>.webp · ph: 1 마물 / 2 부르는 몹 / 3 둘 다)
+  function phHtml(n) {
+    const f = (b, k, nm, l) => n.ph & b ? `<figure class="${k}"><img src="${BASE}assets/eumob/${k === 't' ? 't' : ''}${n.fate}.webp?v=${VER}" alt="${esc(nm)} 생김새" loading="lazy" draggable="false"><figcaption class="nw">${l}</figcaption></figure>` : '';
+    return n.ph ? `<div class="mph">${f(1, 'm', n.ko, '이 마물')}${f(2, 't', n.trig && n.trig.ko || '', '부르는 몹')}</div>` : '';
+  }
   function popHtml(z, n, now) {
     const s = stat(z, n, now), t = n.trig, d = !!S.done[n.fate];
     const tip = Array.isArray(n.tip) ? n.tip.join(' ') : n.tip;
     return `<div class="pop" role="region" aria-label="${esc(n.ko)}"><div class="ph1">${dots(n)}<b class="nw">${esc(n.ko)}</b>${pill('', 'Lv ' + n.lv0)}<button type="button" class="px" data-close aria-label="닫기">✕</button></div>
-      <div class="fk">돌발 「${esc(n.fk || '')}」${n.x ? ' ' + xy(n.x, n.y) : ''}</div>
+      ${phHtml(n)}<div class="fk">돌발 「${esc(n.fk || '')}」${n.x ? ' ' + xy(n.x, n.y) : ''}</div>
       ${t && t.ko ? `<div class="rw"><span class="nw sub">부르는 몹</span><b class="nw">${esc(t.ko)}</b>${t.lv ? pill('', 'Lv ' + t.lv) : ''}${xy(t.x, t.y)}</div>` : '<div class="rw sub">부르는 몹 없이 조건이 맞으면 나타나요</div>'}
       <div class="rw">${condPills(n) || pill('', '조건 없음')}${stPill(s, now)}</div>
       ${n.respawnMin ? `<div class="rw sub ka">한 번 나오면 같은 인스턴스에서 실제 ${Math.round(n.respawnMin / 60)}시간 뒤에 다시 나올 수 있어요</div>` : ''}
@@ -688,6 +693,7 @@
 .jfd .mrow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
 .jfd .mrow .mbox{min-width:0;width:100%}
 .jfd .phint{border:1.5px dashed var(--ln);border-radius:16px;padding:16px;color:var(--sub);font-size:13px;word-break:keep-all}
+.jfd .mph{display:flex;gap:6px;margin:10px 0 4px}.jfd .mph figure{position:relative;margin:0;min-width:0;height:170px;border-radius:12px;overflow:hidden;background:#17151f}.jfd .mph .m{flex:1.7}.jfd .mph .t{flex:1}.jfd .mph img{display:block;width:100%;height:100%;object-fit:cover}.jfd .mph figcaption{position:absolute;left:6px;bottom:6px;height:20px;line-height:20px;padding:1px 8px 0;box-sizing:border-box;border-radius:10px;background:rgba(20,17,30,.72);color:#fff;font-size:11px;font-weight:600}
 .jfd .pop{position:static;z-index:5;width:auto;max-height:calc(100vh - 150px);overflow:auto;background:var(--card);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--in);border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.2);padding:12px 14px;font-size:12.5px;left:14px;top:14px}
 .jfd .ph1{display:flex;align-items:center;gap:7px}.jfd .ph1 b{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis}.jfd .ph1 .pl{margin-left:auto}
 .jfd .px{all:unset;cursor:pointer;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;flex:none}.jfd .px:hover{background:var(--soft)}

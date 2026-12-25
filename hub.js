@@ -780,6 +780,9 @@ html.jgated body{overflow:hidden}`;
     else { cur = 'hub'; document.documentElement.style.overflow = 'hidden'; requestAnimationFrame(deal); }
     addEventListener('popstate', e => { const s = e.state || {}; if (s.rv) return; show(s.jh || 'hub', false); });
     addEventListener('jam:review-close', () => { if (cur === 'review') { try { history.back(); } catch (e) { show('hub'); } } });
+    // 연말 앨범을 볼 수 있는 사람이면 손글씨 글꼴을 한가할 때 미리 받아 둠 (album-font.js)
+    let wN = 0; const warmAl = () => { if (xOff('album')) { if (++wN < 6) setTimeout(warmAl, 2500); return; } const q = document.createElement('script'); q.src = './album-font.js?v=' + ((document.querySelector('script[src*="hub.js?v="]') || { src: '' }).src.split('v=')[1] || ''); q.onload = () => window.JamAlbumFont.warm(); document.head.appendChild(q); };
+    setTimeout(() => window.requestIdleCallback ? requestIdleCallback(warmAl, { timeout: 1500 }) : warmAl(), 900);
     // QR 주소(#survey): 로그인하고 권한이 확인되면 연말 앨범의 앙케이트로 바로 (로그인하며 새로고침해도 주소에 남아 있음)
     if (location.hash === '#survey') {
       const open = () => { if (location.hash !== '#survey' || xOff('album')) return false; try { history.replaceState({ jh: 'hub' }, '', location.pathname + location.search); } catch (e) {} window.JamAlbumGo = 's2'; show('album'); return true; };
