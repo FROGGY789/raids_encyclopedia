@@ -208,7 +208,7 @@
     // 채집 도우미 탭 (.jgt 안만 · 장터 .jmk 탭과 이름이 겹쳐요)
     ['gath.timed', '.jgt .seg [data-tab="now"],.jgt .seg [data-tab="all"],.jgt .seg [data-tab="fav"]'], ['gath.alarm', '.jbell'],
     ['gath.fish', '.jgt .seg [data-tab="log"],.jgo .odx'], ['gath.crystal', '.jgt .seg [data-tab="crystal"]'], ['gath.dmc', '.jgt .seg [data-tab="dmc"]'], ['gath.ocean', '.jgt .seg [data-tab="ocean"],.jgt .seg .osub'], ['gath.oach', '.jgt .seg [data-osub="ach"]'],
-    ['gath.craft', '.jgp [data-pg="craft"]', '', el => [el.closest('.jgp')]], // 제작 도우미를 숨기면 고를 게 하나뿐이라 전환 줄째 숨김
+    ['gath.craft', '.jh-card[data-go="craft"],.jnav button[data-go="craft"]'],
     ['gath.intu', '.jgt .seg [data-tab="intu"],.jgt .fz-igo,.jgi-flo'],
     // 보물지도 탭 (.jtm 안만)
     ['tmap.gath', '.jtm .seg [data-tab="gath"]'], ['tmap.spot', '.jtm .seg [data-tab="spot"]'], ['tmap.kind', '.jtm .seg [data-tab="kind"]'], ['tmap.reward', '.jtm .seg [data-tab="reward"]'], ['tmap.ach', '.jtm .seg [data-tab="ach"]'],
