@@ -396,6 +396,33 @@
       return `<div class="trw" title="${esc(SN[k])} ${r.st[k]} — 다음 계단까지 +${t.next}, 지금 계단을 넘고 남는 값 ${t.over}"><span class="k c-${k} nw">${SS[k]}</span><span class="tb2"><i class="b-${k}" style="width:${w.toFixed(1)}%"></i></span><span class="num sm nw">다음 +${t.next}</span><span class="num sm nw mut">남는 ${t.over}</span></div>`; }).join('')}</div>`;
   }
 
+  /* ---------- 미끄러지는 바탕 ---------- */
+  //   고르기 줄(탭 · 직업 · 레벨)에서 고른 칸 아래로 바탕이 미끄러져 감 · 다시 그려도 아까 자리에서 이어 감 · 움직임 줄이기면 바로 (job.js 도 같이 씀)
+  const SLM = {};
+  function slide(el, still) {
+    if (!el) return; SLE.add(el);
+    const rm = still || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    [...(el.matches('.seg,.lvp,.pk') ? [el] : []), ...el.querySelectorAll('.seg,.lvp,.pk')].forEach(g => {
+      const b1 = g.querySelector('button'); if (!b1) return;
+      const key = (g.getAttribute('aria-label') || '') + '|' + Object.keys(b1.dataset)[0], b = g.querySelector('button.on');
+      let k = g.querySelector(':scope>.sld'); const had = !!k;
+      if (!b || !b.offsetWidth) { if (k) k.remove(); delete SLM[key]; return; }
+      const to = [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight], fr = SLM[key];
+      if (had && fr && fr.join() === to.join()) return;
+      if (!had) { k = document.createElement('i'); k.className = 'sld'; k.setAttribute('aria-hidden', 'true'); g.prepend(k); }
+      const cs = getComputedStyle(b), mv = fr && !rm && fr.join() !== to.join();
+      const put = p => { k.style.transform = `translate(${p[0]}px,${p[1]}px)`; k.style.width = p[2] + 'px'; k.style.height = p[3] + 'px'; };
+      k.style.borderRadius = cs.borderRadius; k.style.setProperty('--rc', cs.getPropertyValue('--rc'));
+      if (!had || !mv) { k.style.transition = 'none'; put(mv ? fr : to); void k.offsetWidth; k.style.transition = ''; }
+      if (mv) { put(to); b.classList.remove('sld-go'); void b.offsetWidth; b.classList.add('sld-go'); }
+      SLM[key] = to;
+    });
+  }
+  window.JamGearSlide = slide;
+  const SLE = new Set();   // 창 크기 · 글꼴이 바뀌면 자리만 다시 맞춤
+  let slT = 0; const slAgain = () => { cancelAnimationFrame(slT); slT = requestAnimationFrame(() => { SLE.forEach(e => { if (!e.isConnected) SLE.delete(e); else slide(e, true); }); }); };
+  addEventListener('resize', slAgain); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', slAgain);
+
   /* ---------- 큰 틀 ---------- */
   function shell() {
     const tabs = TABS.map(([k, e, t]) => `<button type="button" data-gt="${k}" class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}"><span>${e}</span>${t}</button>`).join('');
@@ -408,11 +435,12 @@
     const bd = root.querySelector('.jgr .bd');
     if (S.tab === 'calc' && D && !vis('gear.calc')) S.tab = 'bis';
     root.querySelectorAll('.jgr .seg [data-gt]').forEach(b => { const on = b.dataset.gt === S.tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    slide(root.querySelector('.jgr>.seg'));
     if (S.tab === 'guide') { guideView(bd); return; }
     if (window.JamJob) try { window.JamJob.unmount(); } catch (e) {}
     if (!D) { bd.innerHTML = '<div class="card emp">장비 자료를 불러오는 중입니다…</div>'; return; }
     bd.innerHTML = S.tab === 'lect' ? lectView() : S.tab === 'bis' ? bisView() : !job() ? needJob() : S.tab === 'calc' ? calcView() : cmpView();
-    fit(); badge();
+    fit(); badge(); slide(bd);
     if (window.JamAuth && window.JamAuth.apply) try { window.JamAuth.apply(root); } catch (e) {}
   }
 
@@ -1423,6 +1451,10 @@ ${p} .gt tfoot tr{background:var(--th)}`;
 .jgr button:focus-visible,.jgr select:focus-visible,.jgr input:focus-visible,.jgr summary:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .jgr .seg{display:flex;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;gap:3px;padding:4px;border-radius:999px;background:#ffffff80;border:1px solid var(--bd);box-shadow:0 10px 30px -22px #2a2a6a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);margin-bottom:14px}
 .jgr .seg::-webkit-scrollbar{display:none}
+.jgr .seg{position:relative}.jgr .sld{position:absolute;left:0;top:0;z-index:0;pointer-events:none;background:var(--ink);box-shadow:0 8px 18px -10px var(--ink);transition:transform .28s cubic-bezier(.3,.9,.35,1),width .28s cubic-bezier(.3,.9,.35,1),height .28s}
+.jgr .seg:has(>.sld) button{position:relative;z-index:1}.jgr .seg>.sld~button.on.on{background:transparent;box-shadow:none}
+.jgr .sld-go{animation:jgrSl .28s ease}@keyframes jgrSl{from{color:var(--pillt)}}@media(prefers-reduced-motion:reduce){.jgr .sld{transition:none}.jgr .sld-go{animation:none}}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .jgr .sld{background:#eceaf3}}
 .jgr .seg button{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;box-sizing:border-box;padding:1px 16px 0;line-height:1;border-radius:999px;font-size:13.5px;font-weight:650;color:var(--pillt);cursor:pointer;white-space:nowrap;flex:none}
 .jgr .seg button span{font-size:14px;margin-top:-1px}
 .jgr .seg button.on{background:var(--ink);color:#fff;box-shadow:0 8px 18px -10px var(--ink)}
