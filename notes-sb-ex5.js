@@ -189,7 +189,7 @@
     EV: [
       ['rt1', 0, '포효', 'big', null, 0, 0],
       ['rt2', 150, '포효', 'big', null, 0, 1],
-      ['rt3', 240, '화염구', 'big', null, 0, 1]
+      ['rt3', 240, '화염구', 'big', null, 1, 3]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · The Great Hunt (Extreme)', 'https://ffxiv.consolegameswiki.com/wiki/The_Great_Hunt_(Extreme)', '1 · 2 · 3페이즈 동작 설명과 대처(왼쪽 옆구리 · 포효 40% · 커얼 먼저 · 가루라 + 탑승 딜 체크 · 시체 뒤 하늘의 왕 · 화룡의 영역 · 다운 게이지 · 꼬리 끊기 · 화염구 쉐어 3번)'],

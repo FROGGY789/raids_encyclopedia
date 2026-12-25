@@ -320,9 +320,9 @@
       ['알라그 필드', '무피해?', '끝날 때 받은 피해 × 2를 파티 전체에. 대상은 구석에서 보호막을 받고 아무것도 안 맞음.']
     ],
     EV: [
-      ['hc3a', 30, '방어 반응', 'aoe', null, 1, 0],
+      ['hc3a', 30, '방어 반응', 'aoe', null, 0, 5],
       ['hc3a', 60, '기화폭탄', 'aoe', null, 1, 1],
-      ['hc3b', 0, '탄도 미사일', 'big', null, 1, 0],
+      ['hc3b', 0, '탄도 미사일', 'big', null, 0, 1],
       ['hc3c', 30, '알라그 필드', 'big', null, 1, 1]
     ],
     SRC: [
@@ -468,7 +468,7 @@
     EV: [
       ['hs3a', 20, '탄도 미사일', 'big', null, 1, 0],
       ['hs3a', 60, '알라그 필드', 'big', null, 1, 1],
-      ['hs3b', 60, '원자 파동', 'big', null, 1, 1]
+      ['hs3b', 60, '원자 파동', 'big', null, 0, 4]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · The Second Coil of Bahamut (Savage) - Turn 3', WK('The_Second_Coil_of_Bahamut_(Savage)_-_Turn_3'), '영웅 탑 네 종류(빛 모양) · 처음 두 웨이브만 고정 · 드레드노트 줄 · 지뢰 넷 · 필드 둘 · 생기 감퇴 3겹 즉사 · 6번째 세트 뒤 격노'],

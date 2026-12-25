@@ -481,11 +481,11 @@
       ['테라플레어', '?', '넬 · 트윈 피 맞추기.']
     ],
     EV: [
-      ['ucb1', 6, '사형 선고', 'tb', 'T1', 1, 0],
-      ['ucb2', 4, '천지 붕괴', 'aoe', null, 1, 0],
+      ['ucb1', 6, '사형 선고', 'tb', 'T1', 0, 4],
+      ['ucb2', 4, '천지 붕괴', 'aoe', null, 0, 1],
       ['ucb3', 40, '기가플레어', 'aoe', null, 1, 0],
-      ['ucb4', 30, '에테르 홍수', 'aoe', null, 1, 0],
-      ['ucb5', 60, '몬 아파', 'aoe', null, 1, 0]
+      ['ucb4', 30, '에테르 홍수', 'aoe', null, 0, 3],
+      ['ucb5', 60, '몬 아파', 'aoe', null, 2, 1]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · The Unending Coil of Bahamut (Ultimate)', WK('The_Unending_Coil_of_Bahamut_(Ultimate)'), '페이즈 1~5 기술 · 넬 대사표(두 기술 · 세 기술) · 3중주 다섯 · 용들의 8중주 · 테라플레어 · 황금 바하무트']

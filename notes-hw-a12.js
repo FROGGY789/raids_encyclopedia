@@ -181,9 +181,9 @@
       ['시간 정지', '무엇?', '연대 = 모임 · 중벌 = 떨어짐 · 풀리면 성례 피함.']
     ],
     EV: [
-      ['ma12w', 10, '징벌의 열선', 'tb', 'T1', 1, 0],
-      ['ma12w', 20, '메가 홀리', 'aoe', null, 1, 0],
-      ['ma12a', 90, '신성한 심판', 'aoe', null, 1, 0]
+      ['ma12w', 10, '징벌의 열선', 'tb', 'T1', 0, 2],
+      ['ma12w', 20, '메가 홀리', 'aoe', null, 0, 3],
+      ['ma12a', 90, '신성한 심판', 'aoe', null, 0, 7]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · Alexander - The Soul of the Creator', WK('Alexander_-_The_Soul_of_the_Creator'), '1~3단계 기술 · 쫄 세 무리 · 시간 정지 · 시간 차원문 · 중력 이상 · 성체 배령'],
@@ -480,12 +480,12 @@
       ['참회의 방', '순서?', '힐러 → 딜러 둘 → 두 탱커.']
     ],
     EV: [
-      ['ms12a', 5, '징벌의 열선', 'tb', 'T1', 1, 0],
-      ['ms12a', 40, '메가 홀리', 'aoe', null, 1, 0],
-      ['ms12b', 90, '신성한 심판', 'aoe', null, 1, 0],
-      ['ms12c', 40, '메가 홀리', 'aoe', null, 1, 0],
+      ['ms12a', 5, '징벌의 열선', 'tb', 'T1', 0, 2],
+      ['ms12a', 40, '메가 홀리', 'aoe', null, null, 0],
+      ['ms12b', 90, '신성한 심판', 'aoe', null, 0, 10],
+      ['ms12c', 40, '메가 홀리', 'aoe', null, null, 0],
       ['ms12e', 30, '성스러운 폭발', 'aoe', null, 1, 0],
-      ['ms12e', 40, '성광의 채찍', 'tb', 'T1', 1, 0]
+      ['ms12e', 40, '성광의 채찍', 'tb', 'T1', 0, 5]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · Alexander - The Soul of the Creator (Savage)', WK('Alexander_-_The_Soul_of_the_Creator_(Savage)'), '미리 정할 것 · 1~5단계 기술표 · 순서표 · 시간 정지 판결 배정 · 차원문 쫄 · 결정체 · 시공 잠행 · 참회의 방'],

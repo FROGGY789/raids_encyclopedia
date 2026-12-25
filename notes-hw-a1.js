@@ -278,9 +278,9 @@
       ['두 억압자', '떼기?', '가까우면 강화가 계속 쌓임. 억압자 = 남쪽 A · 미완성 = 북쪽 C.']
     ],
     EV: [
-      ['ga1a', 20, '기관총 발사', 'aoe', null, 1, 0],
+      ['ga1a', 20, '기관총 발사', 'aoe', null, 0, 4],
       ['ga1b', 10, '초대형 미사일', 'big', null, 1, 0],
-      ['ga1b', 40, '경착륙', 'aoe', null, 1, 0]
+      ['ga1b', 40, '경착륙', 'aoe', null, 2, 1]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · Alexander - The Fist of the Father', WK('Alexander_-_The_Fist_of_the_Father'), '증기 미로 · 파우스트 · 1 · 2단계 기술 · 90초 미완성 억압자(북쪽) · 빛줄기 아래 경보기 · 경착륙 반대편 · 같이 처치 + 자폭'],
@@ -535,10 +535,10 @@
       ['초플라스마', '탱커?', '두 탱커 동시 강타. 무적을 번갈아.']
     ],
     EV: [
-      ['gs1a', 10, '기관총 발사', 'aoe', null, 1, 0],
-      ['gs1b', 50, '초플라스마', 'tb', 'T1', 1, 0],
-      ['gs1b', 30, '증기 미사일', 'aoe', null, 1, 0],
-      ['gs1c', 0, '경착륙', 'aoe', null, 1, 0]
+      ['gs1a', 10, '기관총 발사', 'aoe', null, 0, 4],
+      ['gs1b', 50, '초플라스마', 'tb', 'T1', 2, 4],
+      ['gs1b', 30, '증기 미사일', 'aoe', null, 2, 1],
+      ['gs1c', 0, '경착륙', 'aoe', null, 0, 5]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · Alexander - The Fist of the Father (Savage)', WK('Alexander_-_The_Fist_of_the_Father_(Savage)'), '파우스트 160초 · 억압자 기술표 · 1 · 2단계 순서 · 85초 구원 요청 · 빛줄기 넷 · 경보기 압축 입자 6겹 · 긴급 상승 가운데 · 8분 30초 · 3~5%'],
