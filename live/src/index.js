@@ -20,7 +20,7 @@ export default {
     if (url.pathname === '/') return new Response(J({ ok: 1 }), { headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, okOrigin(o) ? { 'Access-Control-Allow-Origin': o, 'Vary': 'Origin' } : {}) });
     if (!['/make', '/lobby', '/album'].includes(url.pathname)) return no(404, 'not found');
     if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return no(426, 'websocket only');
-    if (!okOrigin(o)) return no(403, 'origin');
+    if (!okOrigin(o) || (/^http:/.test(o) && /\.workers\.dev$/.test(url.hostname))) return no(403, 'origin'); // 진짜 서버에는 시험용 localhost 가 못 붙음 (접속자 수가 부풀지 않게)
     const pr = (req.headers.get('Sec-WebSocket-Protocol') || '').split(',').map(x => x.trim());
     if (pr[0] !== 'jam') return no(400, 'protocol');
     let me = null;
