@@ -46,7 +46,7 @@
   const ORBA = [67.5, 157.5, 247.5, 337.5];
   const ORBX = ORBA.map(a => P(a, 76));
   const ORBR = [16, 30, 16, 30];
-  const ORBU = i => B(i % 2 ? NM(SLV, i >> 1) : NM(LV, i >> 1), ORBX[i], i % 2 ? BC[SLV] : BC[LV], Object.assign({ r: i % 2 ? 8 : 6, plain: 1, sq: 1 }, i > 1 ? { nl: 1 } : {}));
+  const ORBU = i => B(i % 2 ? NM(SLV, i >> 1) : NM(LV, i >> 1), ORBX[i], i % 2 ? BC[SLV] : BC[LV], Object.assign({ r: i % 2 ? 8 : 6, plain: 1, sq: 1 }, i === 1 || i === 2 ? { nl: 1 } : {}));
   const MID1 = { T1: [0, 22], D1: [20, -6], H1: [-18, 30], D2: [18, 30] };
   const SIDE = { T1: [-42, -4], H1: [-60, 12], D1: [42, -4], D2: [60, 12] };
 
@@ -87,7 +87,7 @@
   const MEGA = { T1: P(200, 84), H1: P(240, 84), D1: P(120, 84), D2: P(160, 84) };
   const MEGA2 = { T1: P(184, 84), H1: P(256, 84), D1: P(104, 84), D2: P(140, 64) };
   const DN1 = [[-66, -50], [66, 50]], DN2 = [[-66, 50], [66, -50]], DR = 44;
-  const DNU = (k, s, o = {}) => B(NM(NAIL, k * 2 + s), (k ? DN2 : DN1)[s], BC[NAIL], Object.assign({ r: 5, plain: 1 }, k * 2 + s !== 1 ? { nl: 1 } : {}, o));
+  const DNU = (k, s, o = {}) => B(NM(NAIL, k * 2 + s), (k ? DN2 : DN1)[s], BC[NAIL], Object.assign({ r: 5, plain: 1 }, k * 2 + s !== 0 ? { nl: 1 } : {}, o));
   const WAITD = { T1: [-78, 42], H1: [-52, 64], D1: [52, -64], D2: [78, -42] };
   const GOTOD = { T1: [-74, -50], H1: [-58, -50], D1: [34, 60], D2: [48, 76] };
   const KRX = [56, 58];
@@ -252,7 +252,7 @@
 
           { h: '마도핵 = 빛나는 곳에서 날아올라 공격 · 방어 반응 = 전체가 되풀이 · 절반에서 아래로 튕겨 남 → 2단계 몹 무리 · 고갈 = 직선 · 에테르탄 = 원', cast: '방어 반응',
             cap: '빛나는 곳에 올라서면 모두 위로 날아올라 마도핵 앞에 섬 → 빨리 공격 · 마도핵이 공격받는 동안 방어 반응(파티 전체 피해)을 되풀이 · 체력 절반에서 모두 아래로 튕겨 나고 방어막이 다시 켜짐 → 2단계 몹 무리(매료된 제국 병사 · 텔로포로이 스카이아머 · 텔로포로이 콜로서스 II) · 고갈 = 콜로서스 II가 한 사람 쪽으로 직선 · 에테르탄 = 스카이아머가 한 사람 발밑에 원',
-            d: [FIELD(), MFB(), ...TUBE.map((_, i) => ZC([TUBE[i], -84], 8, 0, 'shade', 0, { c: '#8a8a9a' })), ZC(SPOTX, 22, 0, 'safe', 1, { c: SPOT }),
+            d: [FIELD(), MFB(), ...TUBE.map((_, i) => ZC([TUBE[i], -84], 8, 0, 'shade', 0, { c: '#8a8a9a' })), ZC(SPOTX, 22, 1, 'safe', 1, { c: SPOT }),
               B(CORE, [0, -76], BC[CORE], { r: 9, sq: 1, gq: 3, out: 'fade' }),
               ...W2(4, 7),
               BD([0, 64], [72, -10], 34, 5, 'warn', 5, { c: RED }), BD([0, 64], [72, -10], 34, 6, 'bad', 6, { c: RED }),
@@ -427,7 +427,7 @@
             ],
             seq: [
               { s: '모양 보기', cast: '루나 플레어', by: LB, mk: [], tg: { T1: LB, D1: LB, D2: LB } },
-              { s: '가운데로', face: { [LB]: 0 }, mv: { T1: [0, -26], H1: [-26, 2], D1: [26, 2], D2: [0, 26] }, mk: RN, mkc: CUT },
+              { s: '가운데로', face: { [LB]: 0 }, mv: { T1: [0, -23], H1: [-22, 0], D1: [22, 0], D2: [0, 23] }, mk: RN, mkc: CUT },
               { s: '원 터짐', mk: [] },
               { s: '전체 공격', cast: '기가플레어', by: LB, tint: FLASH, mv: { T1: [0, -30], D1: [30, 8], H1: [-26, 56], D2: [26, 56] }, mk: ['H1'], mkc: CUT },
               { s: '탱커 강공격', cast: '짓뭉개기', by: LB, mk: ['T1'], mkc: RED }
