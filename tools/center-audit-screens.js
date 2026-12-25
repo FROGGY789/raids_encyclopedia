@@ -26,7 +26,11 @@ const fight = (i, t, kill) => { const dur = 2e5 + i * 3e4, P = PLY(dur, kill), b
   return { v: 2, pv: 99, src: 'act', id: 'act-' + t, zin: now - 3 * day, month: new Date(t).toISOString().slice(0, 7), start: t, dur, phases: 1, zone: { id: 733, name: '절 바하무트 토벌전' }, kind: '레이드', ab: {}, ea: [], tu: [], enemies: [{ id: '4000A', name: '트윈타니아', max: 1e7, dmg: 1e6, boss: true }], pos: {}, ec: [], er: [], mk: [], te: [], wm: [], title: '절 바하무트 토벌전 · 트윈타니아', boss: '트윈타니아', bossPct: kill ? 0 : 60 - i * 12, result: kill ? 'kill' : 'wipe', wiped: !kill, me: NM[0], players: P, deaths: P.flatMap(p => p.deaths.map(d => Object.assign({ name: p.name, id: p.id }, d))), bossCasts: bc }; };
 const FT = [0, 1, 2, 3, 4].map(i => fight(i, now - 3 * day + i * 9e5, i === 4));
 const LIST = [{ k: now - 3 * day, t: now - 3 * day, zone: FT[0].zone.name, day: '12/22', g: 'fk1', ids: FT.map(f => ({ id: f.id, m: f.month, start: f.start, dur: f.dur, pct: f.bossPct, kill: f.result === 'kill' ? 1 : 0, deaths: f.deaths.length, pt: NM.map((n, i) => [n, JB[i]]) })) }];
+// 공략 한 편: n 번째 공략을 열고 그 안의 단추(글)를 차례로 누름
+const guide = (n, ...t) => ({ open: async (p, b, boot) => { await boot(p); await p.evaluate(() => window.JamHub.go('notes')); await p.waitForTimeout(2500); await p.evaluate(n => { const L = [...document.querySelectorAll('button')].filter(e => /기믹 노트 열기/.test(e.textContent)); (L.at(n) || L[0]).click(); }, n); await p.waitForTimeout(4000);
+  for (const x of t) { await p.evaluate(x => { const e = [...document.querySelectorAll('button')].filter(e => e.offsetWidth).find(e => e.textContent.trim() === x); if (e) e.click(); }, x); await p.waitForTimeout(2500); } } });
 module.exports = {
+  guide: guide(0, '공략 보기'), guideraid: guide(-3, '공략 보기'), guidedrop: guide(0, '공략 보기', '드랍템'), guide3d: guide(0, '공략 보기', '3D로 보기'),
   auth: { init: account({ out: 1 }), open: async (p, b, boot) => { await boot(p); await p.addStyleTag({ content: '.jgate{display:flex!important}' }); await p.evaluate(() => window.JamAuth.need('로그인하면 저장돼요')); await p.waitForTimeout(700); } },
   admin: { init: account({ owner: 1 }), open: async (p, b, boot) => { await boot(p); await p.evaluate(() => window.JamAuth.openAdmin()); await p.waitForTimeout(1200); } },
   review: { init: account({ owner: 1 }), open: async (p, b, boot) => { await boot(p);
