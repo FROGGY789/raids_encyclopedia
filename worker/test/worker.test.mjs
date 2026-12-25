@@ -365,6 +365,7 @@ let MT = li.j.token;
   { await call('PUT', '/api/book', { a: { tr: 'k,2h' } }, OT); const z = await call('PUT', '/api/book', { a: { tr: 'l' }, r: { tr: 'k' } }, OT); ok(z.s === 200 && z.j.b.tr === 'l,2h' && z.j.b.cr === '1,2,10', '우호부족 단계: 바뀐 단계만 바꿔 넣음'); await call('PUT', '/api/book', { r: { tr: 'l,2h' } }, OT); }
   let n = 0; for (const x of [{ a: { zz: '1' } }, { a: { cr: '1,,2' } }, { a: { cr: '<b>' } }, { a: { cr: 5 } }, { a: [] }, { r: { constructor: '1' } }, { a: { cd: Array.from({ length: 1600 }, (_, i) => i.toString(36)).join(',') } }]) if ((await call('PUT', '/api/book', x, OT)).s === 400) n++; ok(n === 7, '수첩 체크: 이상한 모양은 안 받음');
   ok((await call('GET', '/api/book', null, OT)).j.b.cr === '1,2,10', '수첩 체크: 이상한 것 뒤에도 그대로');
+  { const v = [5057, 105111, 205106, 305058, 900004, 910100, 920001].map(x => x.toString(36)), k = await call('PUT', '/api/book', { a: { cb: v.join(',') } }, OT); ok(k.s === 200 && v.every(x => k.j.b.cb.split(',').includes(x)), '수첩 체크: 제작수첩 재료 고르기 번호(방법 · 한꺼번에 정하기)'); await call('PUT', '/api/book', { r: { cb: v.join(',') } }, OT); }
   ok(!('bk' in (await call('GET', '/api/me', null, OT)).j.prefs) && (await call('GET', '/api/book')).s === 401 && (await call('PUT', '/api/book', { a: { cr: '1' } })).s === 401, '수첩 체크: 내 정보에 안 실림 · 로그인해야 받음'); }
 // 옮기기 전 · 모르는 역할 값이어도 수호자로 다룸
 { const r = await env.DB.prepare("UPDATE users SET role = 'member' WHERE id = ?").bind(uid).run();
