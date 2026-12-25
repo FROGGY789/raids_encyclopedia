@@ -23,6 +23,7 @@
   const dec = document.createElement('textarea'), plain = h => { let t = String(h == null ? '' : h).replace(/<[^>]+>/g, ''); if (t.includes('&')) { dec.innerHTML = t; t = dec.value; } return t.replace(/\*\*|!!/g, '').trim(); };
   // 카드 제목 → 짧은 기믹 이름: 괄호 설명 · 「→」「—」 뒤를 빼고, 그래도 길면 「:」 → 「 · 」 → 「 + 」 앞까지만
   const short = h => { let t = plain(h).replace(/\([^)]*\)/g, '').split(/→|—/)[0].replace(/\s+/g, ' ').trim() || plain(h);
+    { const q = t.split(' · '); while (q.length > 1 && /^(탱커 외|탱커|힐러|딜러|쫄|전원|(\d인 )?기본 자리)( =.*)?$/.test(q[0].trim()) && !/^(탱커|힐러|딜러)/.test(q[1].trim())) q.shift(); t = q.join(' · '); } // 혼자서는 뜻이 없는 첫 말은 건너뜀
     if (t.length > 13 && t.includes(' = ')) t = t.split(' = ')[0].trim();
     if (t.length > 13) { const q = t.split(' · '); t = (q[0].trim().length > 2 ? q[0] : q.slice(0, 2).join(' · ')).trim(); } // 「준비」처럼 두 글자면 다음 말까지
     if (t.length > 16) { const q = t.split(/:\s/)[0].trim(); if (q.length > 1) t = q; }
@@ -32,13 +33,16 @@
   const cut = (name, n) => { const p = String(name).split(' · '); while (p.length > 1 && p.join(' · ').length > n) p.pop(); const t = p.join(' · '); return t.length > n ? t.slice(0, n - 1).trim() + '…' : t; };
 
   /* ---------- 공략 자료 읽기 (있는 것만) ---------- */
+  // 「준비 · …」 칸: 준비 · 자리 카드만 빼고, 같이 든 진짜 기믹(던전 1넴 · 레이드 앞부분)은 남김 — 던전은 1넴이 통째로 빠지지 않게 준비 카드뿐이어도 남김
+  const PRE = /^준비/, fightCards = (set, ph) => { const C = (ph.cards || []).filter(c => c.d && c.d.length); if (!PRE.test(plain(ph.name))) return C; const F = C.filter(c => !/^(준비|추천 바닥징)/.test(plain(c.h))); return F.length || !/^dun-/.test(set.key) ? F : C; };
+  const phName = n => plain(n).replace(/^준비( · 추천 징)?( · )?/, '') || '시작', cardH = h => { const t = plain(h).replace(/^준비 · /, '').replace(/^(\d인 )?기본 자리 · /, ''); return t === plain(h) ? h : t; };
   function load(set) {
     const EV = (window.JamMit && window.JamMit._EV && window.JamMit._EV[set.key]) || null;
-    const all = set.PH.filter(p => p.cards && p.cards.length).map(ph => ({ id: ph.id, name: plain(ph.name), color: '#' + rgb(ph.color || '#8a7bd0').map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''),
-      cards: ph.cards.map((c, ci) => { const name = short(c.h), ev = EV ? EV.ev.filter(e => e[0] === ph.id && e[5] === ci && !e[7] && e[1] != null) : [], seen = new Set();
+    const row = (ph, C) => ({ id: ph.id, name: phName(ph.name), color: '#' + rgb(ph.color || '#8a7bd0').map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''),
+      cards: C.map(c => { const ci = ph.cards.indexOf(c), name = short(cardH(c.h)), ev = EV ? EV.ev.filter(e => e[0] === ph.id && e[5] === ci && !e[7] && e[1] != null) : [], seen = new Set();
         return { name, d: c.d, steps: c.steps || [], t: (ev.find(e => e[2] && name.includes(e[2])) || [])[1], // 이름이 같은 공격의 시각만. 없으면 비움(지어내지 않음)
-          ev: ev.filter(e => !seen.has(e[2]) && seen.add(e[2])).slice(0, 3).map(e => [mmss(e[1]), e[2]]) }; }).filter(c => c.d && c.d.length) })).filter(p => p.cards.length);
-    const fight = all.filter(p => !/^준비/.test(p.name)), P = fight.length ? fight : all; // 「준비」 칸은 싸움이 아니라 뺌
+          ev: ev.filter(e => !seen.has(e[2]) && seen.add(e[2])).slice(0, 3).map(e => [mmss(e[1]), e[2]]) }; }) });
+    const has = set.PH.filter(p => p.cards && p.cards.length), fight = has.map(p => row(p, fightCards(set, p))).filter(p => p.cards.length), P = fight.length ? fight : has.map(p => row(p, p.cards.filter(c => c.d && c.d.length))).filter(p => p.cards.length);
     const L = P.flatMap((p, i) => p.cards.map((c, j) => ({ p, i, c, j })));
     return { key: set.key, P, L, k: L.length >= 12 ? 1 : Math.min(6, Math.ceil(12 / Math.max(1, L.length))), sig: P.map(p => p.cards.length).join() }; // k = 기믹이 적은 공략은 한 기믹을 여러 칸으로
   }
@@ -147,7 +151,7 @@
       if (!o.set) return none(el);
       el.textContent = ''; el.classList.toggle('off', folded()); index();
       // 공략 글이 먼저 그려지게 한 번 쉬고 시작. 그동안은 무대 색만
-      const c0 = (o.set.PH.find(p => !/^준비/.test(p.name)) || o.set.PH[0] || {}).color; el.style.background = folded() ? '' : `linear-gradient(${c0} calc(100% - ${innerWidth <= 760 ? 219 : 279}px),transparent 0)`;
+      const c0 = (o.set.PH.find(p => fightCards(o.set, p).length) || o.set.PH[0] || {}).color; el.style.background = folded() ? '' : `linear-gradient(${c0} calc(100% - ${innerWidth <= 760 ? 219 : 279}px),transparent 0)`;
       await new Promise(r => requestAnimationFrame(() => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 250 }) : r(), 20))); if (now !== me) return; const D = load(o.set); if (!D.L.length) return none(el);
       if (folded()) { const b = mk('button', 'jcv-open', IC.dn + '3D 요약 표지 펼치기'); b.type = 'button'; b.onclick = () => { setFold(false); mount(el, o); }; el.appendChild(b); }
       else { const v = view(el, D, o, () => { setFold(true); mount(el, o); }); me.stop = v.stop; el.style.background = ''; const I = (await index())[D.key]; if (now !== me) return; if (!I) { v.stop(); me.stop = null; return none(el); } v.pics(I); return; }
@@ -162,7 +166,7 @@
 <div class="dk"><div class="rl" tabindex="0" role="slider" aria-label="장면 넘기기" aria-valuemin="1"><div class="fr"></div><div class="hd"></div><div class="pv"><div></div><b></b><ul></ul></div></div><div class="nm"></div>
 <div class="bt"><button type="button" class="q r pl"></button><small></small><span class="sp"></span><button type="button" class="q r fd" aria-label="표지 접기">${IC.up}</button><button type="button" class="q al">전체 재생</button><button type="button" class="gv">공략 보기</button></div></div>`;
     const $ = s => root.querySelector(s), st = $('.st'), wp = $('.wp'), ps = $('.ps'), tl = $('.tl'), cv = $('canvas'), rl = $('.rl'), fr = $('.fr'), hd = $('.hd'), nm = $('.nm'), pv = $('.pv'), pl = $('.pl'), tt = $('.tt');
-    const raws = L.map(x => Math.max(3.4, (x.c.steps.length || 3) * 0.85)), sum = raws.reduce((a, b) => a + b, 0), secs = raws.map(s => sum > 105 ? Math.max(1.8, s * 100 / sum) : s), tot = secs.reduce((a, b) => a + b, 0); // 약 100초 안에 훑기 (기믹이 아주 많으면 한 장면 1.8초까지만 줄임)
+    const raws = L.map(x => Math.max(3.4, (x.c.steps.length || 3) * 0.85)), sum = raws.reduce((a, b) => a + b, 0), secs = raws.map(s => sum > 105 ? Math.max(1.8, s * 100 / sum) : s); // 약 100초 안에 훑기 (기믹이 아주 많으면 한 장면 1.8초까지만 줄임)
     const brief = P.map(p => { const q = p.name.split(' · '), same = P.filter(x => x.name.split(' · ')[0] === q[0]).length > 1; return q[same && q[1] ? 1 : 0]; }); // 자리가 좁을 때 쓰는 짧은 이름 (앞말이 같은 페이즈가 여럿이면 둘째 말)
     let I = null, SRC = '', dead = false, W3 = null, no3d = false, waking = null, live = null, cur = -1, want = -1, pos = 0, play = false, tm = 0, w = 0, h = 0, m = false, drag = null, shake = 0, hit = '', lnK = '', touched = false, seen = true, Hs = 1, G = [], raf = 0, tmo = 0, brk = -1, t0 = 0, act = 0;
     const cache = new Map(), PK = new Map();
@@ -174,7 +178,7 @@
     // 띠 칸 · 페이즈 이름
     const fs = L.map((x, n) => { const d = mk('div', 'f' + (x.j ? '' : ' a')); d.style.setProperty('--pc', x.p.color); for (let j = 0; j < K; j++) d.appendChild(mk('i')); fr.appendChild(d); return d; });
     const pb = P.map((p, i) => { const b = mk('button', '', '<i></i><span></span>'); b.type = 'button'; b.style.setProperty('--pc', p.color); b.setAttribute('aria-label', p.name); b.onclick = () => { touched = true; pos = L.findIndex(x => x.i === i) + 0.001; wake(); sync(); kick(); }; nm.appendChild(b); return b; });
-    tt.textContent = o.title || ''; $('small').textContent = `기믹 ${M}개를 ${tot >= 20 ? Math.round(tot / 10) * 10 : Math.round(tot)}초로 훑습니다`;
+    tt.textContent = o.title || ''; $('small').textContent = '주요 기믹을 간단히 보여드려요';
     host.appendChild(root);
     // 뒤에 까는 배경: 그곳의 실제 화면을 흐리게 (tools/cover-bg.js 가 만든 작은 그림 · 못 받으면 페이즈 색 그대로)
     const BG = `./assets/cover/bg/${D.key}.webp${VER ? '?v=' + VER : ''}`; { const im = new Image(); im.onload = () => { if (dead) return; $('.bg').style.backgroundImage = `url("${BG}")`; root.classList.add('pho'); }; im.src = BG; }

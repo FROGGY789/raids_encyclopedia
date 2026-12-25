@@ -528,7 +528,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       if (!d) return `<div class="sl em" aria-hidden="true"><b class="k">${k}</b></div>`;
       return `<button type="button" class="jh-card sl" data-go="${d[0]}"${shut(d[0])} data-key="${k}" aria-label="${d[1]} (${k[0] === 'S' ? 'Shift+' + k.slice(1) : k})"><span class="ic">${ART[d[0]]}</span><span class="shine"></span>${d[0] === 'find' || d[0] === 'album' ? '<i class="nw">NEW</i>' : ''}<b class="k">${k}</b><span class="lb">${d[1]}</span></button>`; }).join('');
     hub.innerHTML = `<div class="jh-bg" aria-hidden="true"><i></i></div><div class="jh-clk" role="timer" aria-label="에오르제아 시간 · 내 시간"><span class="t">ET</span><b class="et">0:00</b><span class="t">LT</span><b class="lt">0:00</b></div><div class="jh-in jd">
-      <div class="jh-fw"><button type="button" class="jh-find" aria-keyshortcuts="/ Control+K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M20 20l-4.6-4.6"/></svg><span>뭐든 찾아보세요</span><i aria-hidden="true">/</i></button></div>
+      <div class="jh-fw"><button type="button" class="jh-find" aria-label="검색" aria-keyshortcuts="/ Control+K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M20 20l-4.6-4.6"/></svg><span></span><i aria-hidden="true">/</i></button></div>
       <div class="jh-dock jh-cards" role="toolbar" aria-label="단축바">${slots}</div></div>`;
     document.body.appendChild(hub);
     clkTick(); setInterval(clkTick, 1000);

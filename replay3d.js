@@ -43,6 +43,7 @@
 .r3 .wl{font-size:15px;font-weight:900;text-shadow:0 0 3px #000;transform:translate(-50%,-50%)}
 .r3 .vw{position:absolute;right:10px;top:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%;pointer-events:auto}
 .r3 .vw button,.r3 .vw select{font:inherit;font-size:12px;font-weight:800;border:1px solid rgba(255,255,255,.25);background:rgba(20,18,28,.85);color:#fff;border-radius:999px;padding:5px 11px;cursor:pointer}
+.r3 .vw button{padding:6px 11px 5px;line-height:1.3}
 .r3 .vw button[aria-pressed=true]{background:#2a6fd0;border-color:#2a6fd0}
 .r3 .hint{position:absolute;left:10px;bottom:8px;color:rgba(255,255,255,.55);font-size:11.5px;pointer-events:none}
 `;
@@ -64,12 +65,12 @@
     const cam = new T.PerspectiveCamera(42, 1, 0.1, 800);
     const ctl = new OC(cam, renderer.domElement); ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minDistance = 6; ctl.maxDistance = R * 6;
     // 시점: 판 전체(+방위 글자)가 화면 비율에 맞게 꼭 들어오도록 거리를 계산
-    let curView = 'free', moved = false, fitR = R, fitT = R;
+    let curView = 'free', moved = false, fitR = R, fitT = R; const fcT = [0, 0], fcC = [0, 0]; // fcT = 확대해서 볼 가운데(판 가운데 기준 m) — focus()
     const FT = o.arT && o.arT.segs && o.arT.segs.length ? o.arT : null, vC = new T.Vector3(); let vHW = HW, vHH = HH; // 바뀌는 판: 지금 판 가운데 · 크기 (update 에서 바꿈)
-    const view = v => { curView = v; moved = false; ctl.target.copy(vC);
+    const view = v => { curView = v; moved = false; const vC0 = vC; { const vC = fcC[0] || fcC[1] ? vC0.clone().add(new T.Vector3(fcC[0], 0, fcC[1])) : vC0; ctl.target.copy(vC);
       const asp = Math.max(0.3, cam.aspect || 1), half = Math.tan(cam.fov * Math.PI / 360), need = FT ? Math.max((vHH + 3) / half, (vHW + 3) / half / asp) : AR ? Math.max((HH * fitR / R + 3) / half, (HW * fitR / R + 3) / half / asp) : (fitR + 3) / half / Math.min(1, asp);
       const dir = v === 'top' ? [0, 1, 0.0001] : v === 'low' ? [0, 0.28, 1] : [0, 0.78, 0.82], L = Math.hypot(...dir), k = v === 'top' ? need : need * (v === 'low' ? 0.95 : 1.05);
-      cam.position.set(vC.x + dir[0] / L * k, dir[1] / L * k, vC.z + dir[2] / L * k); cam.lookAt(vC); };
+      cam.position.set(vC.x + dir[0] / L * k, dir[1] / L * k, vC.z + dir[2] / L * k); cam.lookAt(vC); } };
     ctl.addEventListener('start', () => { moved = true; });
     // 빛
     scene.add(new T.HemisphereLight(0xffffff, 0x3a3550, 1.15));
@@ -469,7 +470,7 @@
               if (sd != null) { const q = sd / 2200; y = 0.6 + q * 4.2; a = q < .15 ? q / .15 : 1 - Math.max(0, (q - .55) / .45); sc = 0.6 + Math.min(1, q * 3) * 0.4; u.soul.position.x = Math.sin(now * 5 + q * 6) * 0.35 * q; }
               else { const q = sr / 1300, e = 1 - Math.pow(1 - q, 2); y = 4.6 - e * 3.9; a = q < .2 ? q / .2 : q > .85 ? (1 - q) / .15 : 1; sc = 1 - q * 0.35; u.soul.position.x = Math.sin(now * 6) * 0.2 * (1 - q); }
               u.soul.position.y = y; u.soul.scale.setScalar(sc); u.soul.rotation.y = -g.rotation.y; u.soulM[0].opacity = 0.75 * a; u.soulM[1].opacity = 0.9 * a; } } }
-        const dbs = p.db && p.db.length && !p.dd ? `<div class="dbs">${p.db.map(d => `<span class="db">${esc(d.n)}<b>${d.r}</b></span>`).join('')}</div>` : '';
+        const dbs = p.db && p.db.length && !p.dd ? `<div class="dbs">${p.db.map(d => `<span class="db">${esc(d.n)}${d.r === '' || d.r == null ? '' : `<b>${d.r}</b>`}</span>`).join('')}</div>` : '';
         const top = (p.jl ? `<div class="jl">🔒 감옥</div>` : '') + (mx.has(p.id) ? `<div class="mk mx">${esc(mx.get(p.id))}</div>` : '') + (mk.has(p.id) ? `<div class="mk" style="background:${mkC.get(p.id)};color:${mkF[mkC.get(p.id)] || '#1a1200'}">${esc(mk.get(p.id))}</div>` : '');
         const pk = [p.slot || p.job, p.name, p.role, !!p.dd, !!p.fo].join('|'); if (u.pk !== pk) { u.pk = pk; const o = plateTex(p.dd ? '✕' : (p.slot || p.job), p.fo ? p.name : (Array.from(String(p.name || ''))[0] || ''), p.role, p.dd); if (u.plate.material.map) u.plate.material.map.dispose(); u.plate.material.map = o.tx; u.plate.material.needsUpdate = true; u.plate.scale.set(0.0145 * o.ar, 0.0145, 1); u.ar = o.ar; }
         u.base0 = 0.02; u.plate.position.y = 0.02; u.plate.visible = S.nm !== false || p.fo;
@@ -519,13 +520,16 @@
     function frame() {
       raf = requestAnimationFrame(frame);
       if (fol && last) { const p = (last.pl || []).find(q => q.id === fol); if (p) { ctr.copy(P3(p.x, p.y, 0)); const d = ctr.clone().sub(ctl.target).multiplyScalar(0.15); ctl.target.add(d); cam.position.add(d); } }
-      if (Math.abs(fitT - fitR) > 0.02) { fitR += (fitT - fitR) * 0.08; if (!moved && !fol) view(curView); }
+      if (Math.abs(fitT - fitR) > 0.02 || Math.abs(fcT[0] - fcC[0]) + Math.abs(fcT[1] - fcC[1]) > 0.02) { fitR += (fitT - fitR) * 0.08; fcC[0] += (fcT[0] - fcC[0]) * 0.08; fcC[1] += (fcT[1] - fcC[1]) * 0.08; if (!moved && !fol) view(curView); }
       { const tt = performance.now() / 1000; EN.forEach(g => { if (g.visible && g.userData.anim) g.userData.anim(tt); }); }
       ctl.update(); const cp0 = shake ? cam.position.clone() : null; if (shake) { cam.position.x += (Math.random() - .5) * shake; cam.position.y += (Math.random() - .5) * shake; } renderer.render(scene, cam); if (cp0) cam.position.copy(cp0); placeLabels();
     }
     frame();
     return {
       update, setTheme: theme,
+      // 심화 피드백(중계 화면): 한 곳을 확대해 보기 · 바닥 자리(게임 좌표)를 화면 점으로
+      focus(x, y, r, now) { fitT = Math.min(R * 1.5, r || R); fcT[0] = x || 0; fcT[1] = y || 0; if (now) { fitR = fitT; fcC[0] = fcT[0]; fcC[1] = fcT[1]; view(curView); } },
+      project(x, y, h) { const q = P3(x, y, h || 0).project(cam); return [(q.x + 1) / 2 * root.clientWidth, (1 - q.y) / 2 * root.clientHeight, q.z]; },
       dispose() { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); renderer.dispose(); root.remove(); scene.traverse(x => { try { if (x.geometry) x.geometry.dispose(); [].concat(x.material || []).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } catch (e) {} }); }
     };
   }

@@ -33,6 +33,13 @@ const base = n => String(n).replace(/#\d+$/, '').trim();
 const out = []; let nCard = 0; const seenSet = new Set();
 const add = (lv, id, msg) => out.push({ lv, id, msg });
 
+// 페이즈 id 는 공략 전체에서 하나뿐이어야 함: 겹치면 3D 옆 설명(notes-say-*.js)이 다른 공략 글로 뜸
+const phOwn = {}; raw.forEach(def => { if (def && def.key) (def.PH || []).forEach(ph => { if (ph && ph.id) (phOwn[ph.id] = phOwn[ph.id] || new Set()).add(def.key); }); });
+raw.forEach(def => { if (def && def.key && (WANT === 'all' || def.key === WANT)) (def.PH || []).forEach(ph => {
+  if (ph && ph.id && phOwn[ph.id].size > 1) add('E', def.key + '/' + ph.id, '페이즈 id 가 다른 공략과 겹침: ' + [...phOwn[ph.id]].join(' · '));
+  (ph && ph.cards || []).forEach((c, ci) => { if (c && c.sw && c.steps) Object.keys(c.sw).forEach(k => { if (!(+k < c.steps.length)) add('E', `${def.key}/${ph.id}:${ci}`, `sw 의 줄 번호 ${k} 가 steps 밖 (0부터 셈 · 마지막 줄 = ${c.steps.length - 1})`); }); });
+}); });
+
 raw.forEach(def => {
   if (!def || !def.key || (WANT !== 'all' && def.key !== WANT)) return;
   if (seenSet.has(def.key)) return; seenSet.add(def.key);
@@ -124,6 +131,7 @@ raw.forEach(def => {
     // 6) 시작 자리
     if (!Object.keys(start).length) add('W', id, '파티 시작 자리(start)가 없음');
     else Object.keys(start).forEach(r => { if (!ROLES.has(r)) add('W', id, `start 에 모르는 역할 「${r}」`); });
+    if (Object.keys(start).length) { const miss = [...new Set(seq.flatMap(st => st && st.mv && typeof st.mv === 'object' ? Object.keys(st.mv) : []))].filter(r => ROLES.has(r) && !start[r]); if (miss.length) add('W', id, `움직이는 사람 ${miss.join(' · ')} 이(가) 시작 자리(start)에 없음`); }
     // 7) 글에 나오는 몹·물건이 그림에 있는지 (칩 이름 기준)
     steps.forEach((l, i) => { const m = l.match(/^\s*\[([^\]]+)\]/); if (!m) return;
       m[1].split(/\s*·\s*/).forEach(k => { k = k.replace(/\s+(전조|대비)$/, ''); if (/사하긴|골렘|쫄|분신|혜성|폭탄|말뚝|구슬|탑|기둥|감옥|회오리/.test(k) && !seq.some(s => s && s.cast && String(s.cast).includes(k)) && !units.has(k) && ![...units.keys()].some(u => u.includes(k) || k.includes(u))) add('W', id, `${i + 1}번 줄 칩 「${k}」 가 그림에 없음`); }); });

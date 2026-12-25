@@ -1082,14 +1082,20 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
 
     /* --- 말(롤) / 보스 --- */
     const pawns = {};
+    let DUCK = null; const duckKit = () => DUCK || (DUCK = { base: track(new T.CylinderGeometry(5.4, 5.8, 0.8, 36)), body: track(new T.CapsuleGeometry(4, 8, 6, 24)), beak: track(new T.ConeGeometry(2.05, 4.8, 16).rotateX(Math.PI / 2).translate(0, 0, 4.9)), eye: track(new T.SphereGeometry(1.25, 16, 12)), pupil: track(new T.SphereGeometry(0.62, 12, 10)), tip: track(new T.CylinderGeometry(3.1, 3.3, 0.8, 3).translate(0, 0, 6.2)),
+      mBeak: track(new T.MeshStandardMaterial({ color: 0xffa928, roughness: 0.4 })), mEye: track(new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })), mPupil: track(new T.MeshBasicMaterial({ color: 0x111111 })) });
     function pawn(role, p) {
       const col = RC[role[0]] || '#666';
       const g = new T.Group();
       const mat = track(new T.MeshStandardMaterial({ color: col, roughness: 0.45, metalness: 0.05, transparent: true }));
-      const base = new T.Mesh(track(new T.CylinderGeometry(5.2, 5.6, 1.6, 32)), mat); base.position.y = 0.8;
-      const body = new T.Mesh(track(new T.CylinderGeometry(2.6, 4.2, 9, 24)), mat); body.position.y = 6;
-      const head = new T.Mesh(track(new T.SphereGeometry(3.3, 24, 16)), mat); head.position.y = 13;
-      [base, body, head].forEach(m => { m.castShadow = true; m.userData.role = role; g.add(m); });
+      // 다시보기(replay3d.js playerMesh)와 같은 오리: 둥근 몸 + 눈 + 부리(앞) + 발밑 고리
+      const D = duckKit();
+      const base = new T.Mesh(D.base, mat); base.position.y = 0.4;
+      const body = new T.Mesh(D.body, mat); body.position.y = 8.4;
+      const face = new T.Mesh(D.beak, D.mBeak); face.position.set(0, 10.1, 0); // 부리 + 눈 = 앞. 이 묶음이 바라보는 쪽으로 돎(몸은 둥글어서 그대로 둬도 됨)
+      [-1, 1].forEach(sx => { const ew = new T.Mesh(D.eye, D.mEye); ew.position.set(sx * 1.6, 2.2, 3.15); face.add(ew); const pu = new T.Mesh(D.pupil, D.mPupil); pu.position.set(sx * 1.6, 2.3, 4.2); face.add(pu); });
+      const tip = new T.Mesh(D.tip, mat); tip.position.y = -9.7; face.add(tip); // 발밑 고리의 앞 표시: 뒤에서 봐도 어디를 보는지 보임
+      [base, body, face].forEach(m => { m.castShadow = true; m.userData.role = role; g.add(m); });
       const ringMat = track(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false }));
       const ring = new T.Mesh(track(new T.RingGeometry(7, 9, 48)), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.6;
       g.add(ring);
@@ -1100,7 +1106,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       hit.position.y = 14; hit.userData.role = role; g.add(hit);
       g.position.copy(W3(p));
       G.units.add(g);
-      pawns[role] = { g, mat, ring, ringMat, tag, topY: 27, body: [base, body, head] };
+      pawns[role] = { g, mat, ring, ringMat, tag, topY: 27, body: [base, body, face], face };
       return g;
     }
     function boss(name, p, o) {
@@ -1305,7 +1311,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     ON_AT = k => { const st = (items.find(x => x && x.seq && x.start) || {}).start, v = st && st[k]; if (v) return !Array.isArray(v) && v.at ? P(v.at[0], v.at[1]) : xy(v);
       const q = items.find(x => x && (x.p === k || x.b === k) && (x.at || x.xy)); return q ? (q.xy || P(q.at[0], q.at[1])) : null; };
     /* 17-d P4 장판 모양 도우미
-     *  clip:1 → 부채꼴 · 도넛 · 띠가 경기장 밖으로 넘치지 않게 바닥 모양(원 · 네모 갑판)으로 잘라 냄 · clip:80 = 반지름 80 원으로 자름
+     *  clip:1 → 원 · 부채꼴 · 도넛 · 띠가 경기장 밖으로 넘치지 않게 바닥 모양(원 · 네모 갑판)으로 잘라 냄 · clip:80 = 반지름 80 원으로 자름
      *  z:'arrow' {a, b, w:폭(기본 10)} → 바닥에 그린 화살표(밀리는 방향 · 바닥 화살 표시). k 기본 'warn'
      *  z:'shadow' {from:'보스'|[x,y]|{at}, block:['바위', [x,y], …], len:반지름(기본 110), br:가리는 반지름} → from 에서 퍼지는 큰 장판에서
      *          가리는 것 뒤쪽 그림자만 도려냄(초록 = 숨는 자리) · safe:0 이면 초록 없이 구멍만
@@ -1352,7 +1358,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       ZCOL = o.z && o.c ? o.c : null;
       const FO = o.falloff ? Math.max(0, Math.min(0.85, typeof o.falloff === 'number' && o.falloff < 1 ? o.falloff : 0.15)) : null;
       if (o.z === 'c') {
-        const [x, y] = at(o); const s = new T.Shape(); s.absarc(x, y, o.r, 0, Math.PI * 2, false); const g = zone(s, k); if (FO != null) falloffZone(g, x, y, o.r, FO); add('zone', g, { idx });
+        const [x, y] = at(o); let s; if (o.clip) s = polyShape(clipPoly(ringPts(x, y, o.r, 96), clipArea(o))); else { s = new T.Shape(); s.absarc(x, y, o.r, 0, Math.PI * 2, false); } const g = zone(s, k); if (FO != null) falloffZone(g, x, y, o.r, FO); add('zone', g, { idx });
       } else if (o.z === 'donut') {
         const [x, y] = at(o); let s;
         if (o.clip) { const C = clipArea(o), out = clipPoly(ringPts(x, y, o.r2, 144), C), hole = clipPoly(ringPts(x, y, o.r1, 96), C.map(p => [p[0] * 0.995, p[1] * 0.995])); s = polyShape(out, [hole.reverse()]); }
@@ -2239,15 +2245,27 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const HASBEAM = STEPS.some(x => x.beamS), HASPART = STEPS.some(x => x.partE), HASCOIL = STEPS.some(x => x.coilS);
     const PFROLES = new Set(); STEPS.forEach(x => { if (x.pfE) x.pfE.forEach((v, r) => { if (v != null) PFROLES.add(r); }); });
     const pfaceAt = (r, k) => { for (let j = Math.min(k, STEPS.length - 1); j >= 0; j--) { const m = STEPS[j] && STEPS[j].pfE; if (m && m.has(r)) return m.get(r); } return null; };
-    // 방향 표시: 머리 앞 눈 두 개 + 이마 띠 + 발밑 앞쪽 삼각(롤 색) → 몸통은 둥글어서 이것으로 앞뒤를 봄
+    // 바라보는 쪽을 카드가 정한 사람(pface): 발밑 앞쪽에 삼각(롤 색)을 더해 또렷하게
     PFROLES.forEach(r => { const pw = pawns[r]; if (!pw) return; const fg = new T.Group(), col = RC[r[0]] || '#666';
-      const dk = track(new T.MeshStandardMaterial({ color: '#1b2233', roughness: 0.5 })), wh = track(new T.MeshBasicMaterial({ color: '#ffffff' }));
-      const visor = new T.Mesh(track(new T.BoxGeometry(4.6, 1.5, 1.4)), dk); visor.position.set(0, 13.6, 2.7); fg.add(visor);
-      [-1, 1].forEach(sx => { const ey = new T.Mesh(track(new T.SphereGeometry(0.55, 10, 8)), wh); ey.position.set(sx * 1.15, 13.6, 3.45); fg.add(ey); });
       const ts = new T.Shape(); ts.moveTo(0, 4.2); ts.lineTo(-3.2, 0); ts.lineTo(3.2, 0); ts.lineTo(0, 4.2);
       const tri = new T.Mesh(track(new T.ShapeGeometry(ts)), track(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false, side: T.DoubleSide })));
-      tri.rotation.x = -Math.PI / 2; tri.position.set(0, 0.9, 6.4); tri.renderOrder = 4; fg.add(tri);
+      tri.rotation.x = -Math.PI / 2; tri.position.set(0, 0.9, 6.8); tri.renderOrder = 4; fg.add(tri);
       fg.visible = false; pw.g.add(fg); pw.fg = fg; });
+    /* 사람(오리)이 보는 쪽: 카드가 정한 pface → 걷는 중이면 가는 쪽 → 그 사람의 대상(tg) → 가장 큰 보스. 시선 피하기는 카드에 pface:'away:이름' 으로 적음 */
+    const mainUnit = () => { let b = null, br = -1; ENT.forEach(e => { if (e.kind !== 'unit' || !e.g.visible || e.g.userData.down) return; const R = (items[e.idx] || {}).r || 0; if (R > br) { br = R; b = e; } }); return b; };
+    const DUCKS = Object.keys(pawns), turnBy = d => { while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+    const setYaw = pw => { pw.face.rotation.y = pw.g.userData.pyaw; if (pw.fg) pw.fg.rotation.y = pw.g.userData.pyaw; };
+    function duckFace(i, u) { let M; DUCKS.forEach(r => { const pw = pawns[r], g = pw.g, ud = g.userData; if (!g.visible) { ud.lpx = null; if (pw.fg) pw.fg.visible = false; return; }
+        const v = PFROLES.has(r) ? pfaceAt(r, i) : null, dx = ud.lpx == null ? 0 : g.position.x - ud.lpx, dz = ud.lpx == null ? 0 : g.position.z - ud.lpz, d2 = dx * dx + dz * dz; ud.lpx = g.position.x; ud.lpz = g.position.z;
+        if (pw.fg) pw.fg.visible = v != null && !ud.down;
+        let want = v != null ? yawTo(g, v) : null;
+        if (want == null && ud.down) return;
+        if (want == null && ud.kbLean) return; // 밀려나는 중엔 몸을 안 돌림
+        if (want == null && d2 > 0.0025 && d2 < 400 && u != null && u < 0.97) want = Math.atan2(dx, dz);
+        else if (want == null) { const TG = tgAt(i), t = TG && TG[r], te = typeof t === 'string' ? unitBy(t) : null;
+          const e = te && te.g.visible && !te.g.userData.down ? te : (M === undefined ? (M = mainUnit()) : M); if (e) { const ex = e.g.position.x - g.position.x, ez = e.g.position.z - g.position.z; if (ex * ex + ez * ez > 1) want = Math.atan2(ex, ez); } }
+        if (want == null) { if (ud.pyaw == null) { ud.pyaw = Math.atan2(-g.position.x, -g.position.z || 1e-6); setYaw(pw); } return; }
+        ud.pyWant = want; if (ud.pyaw == null || REDUCED) { ud.pyaw = want; setYaw(pw); } }); }
     /* 장판 움직임(17-d P3) ─ 장판 항목에 붙이는 값 (2D 그림은 원래 자리 그대로)
      *  aim:'D3' | '유닛' → 띠(a 쪽 끝) · 부채꼴(꼭짓점)을 축으로 매 순간 대상 쪽으로 돎 (on 과 같이 쓰면 축도 그 유닛 · 사람을 따라감)
      *  rot:{from:0, to:180} | {by:90} → 띠 · 부채꼴 방향(나침반 각도)이 보이는 동안(gq 없으면 나온 단계 동안) from → to 로 돎 · by = 처음 방향에서 시계 방향으로
@@ -2335,9 +2353,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       TETHB.forEach(e => { const TT = i + uu; if (e.brkAt != null && TT < e.brkAt - 1e-6) e.brkAt = null; if (!e.g.visible) return;
         if (e.brkAt == null) { const [a, b] = e.te.pos(); if (a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > e.brk) e.brkAt = TT; }
         if (e.brkAt != null) { const q = clamp01((TT - e.brkAt) / 0.12); if (q >= 1) e.g.visible = false; else e.g.userData.reveal(1 - q); } });
-      // 사람 방향
-      PFROLES.forEach(r => { const pw = pawns[r]; if (!pw || !pw.fg) return; const v = pfaceAt(r, i), ud = pw.g.userData; const on = v != null && pw.g.visible && !ud.down;
-        pw.fg.visible = on; if (!on) return; const want = yawTo(pw.g, v); if (want == null) return; ud.pyWant = want; if (ud.pyaw == null || REDUCED) { ud.pyaw = want; pw.fg.rotation.y = want; } });
+      duckFace(i, u);
       // 광선
       let nb = 0; const BS = HASBEAM && i > 0 && STEPS[i] && STEPS[i].beamS;
       if (BS) BS.forEach(B => { if (uu < B.t || uu > B.t1) return; const A = endPos(B.from, v3a, B.part, true), Bp = endPos(B.to, v3b, null, false); if (!A || !Bp) return;
@@ -3829,10 +3845,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const airPost = () => FLYU.forEach(F => { if (!F.faded) return; F.faded = 0; F.mats.forEach((m, j) => { m.opacity = F.op[j]; }); });
     if (COVER) return { scene, G, ENT, STEPS, LBL, items, lineOnAt, renderStep,
       tick(t, dt) { const k = f => 1 - Math.pow(1 - f, dt * 60), turn = (d, f) => { while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d * k(f); };
-        PFROLES.forEach(r => { const pw = pawns[r], ud = pw && pw.g.userData; if (!ud || !pw.fg || ud.pyWant == null || ud.pyaw == null) return; ud.pyaw += turn(ud.pyWant - ud.pyaw, 0.14); pw.fg.rotation.y = ud.pyaw; });
+        DUCKS.forEach(r => { const pw = pawns[r], ud = pw.g.userData; if (ud.pyWant == null || ud.pyaw == null) return; ud.pyaw += turn(ud.pyWant - ud.pyaw, 0.14); setYaw(pw); });
         ENT.forEach(e => { if (e.kind !== 'unit') return; const ud = e.g.userData; if (!(ud.beast || ud.uyaw) || ud.yawWant == null || ud.yaw == null) return; ud.yaw += turn(ud.yawWant - ud.yaw, 0.12); e.g.rotation.y = ud.yaw; });
         animators.forEach(f => { if (!REDUCED || f.always) f(t); }); },
-      settle() { ENT.forEach(e => { const ud = e.g.userData; if (e.kind === 'unit' && ud.yawWant != null) { ud.yaw = ud.yawWant; if (ud.beast || ud.uyaw) e.g.rotation.y = ud.yaw; } }); },
+      settle() { DUCKS.forEach(r => { const ud = pawns[r].g.userData; if (ud.pyWant != null) { ud.pyaw = ud.pyWant; setYaw(pawns[r]); } }); ENT.forEach(e => { const ud = e.g.userData; if (e.kind === 'unit' && ud.yawWant != null) { ud.yaw = ud.yawWant; if (ud.beast || ud.uyaw) e.g.rotation.y = ud.yaw; } }); },
       dispose() { ro.disconnect(); controls.dispose(); disposables.forEach(d => d.dispose && d.dispose()); } };
     (function loop() {
       raf = requestAnimationFrame(loop);
@@ -3854,7 +3870,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       tickPlay(performance.now());
       if (tintCur !== cur) applyTint(cur, !!(anim && anim.rev)); // ← · ◀ (cur 만 줄고 startStep 을 안 거침): 계속 덮는 색만 맞추고 번쩍은 다시 안 터뜨림
       // 보스 얼굴: 장면이 멈춰 있어도 어그로 탱커(또는 가는 쪽)로 끝까지 돌아감
-      PFROLES.forEach(r => { const pw = pawns[r], ud = pw && pw.g.userData; if (!ud || !pw.fg || ud.pyWant == null || ud.pyaw == null) return; let d = ud.pyWant - ud.pyaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 0.002) return; ud.pyaw += REDUCED ? d : d * 0.14; pw.fg.rotation.y = ud.pyaw; }); // 사람 방향(pface)도 천천히 돎
+      DUCKS.forEach(r => { const pw = pawns[r], ud = pw.g.userData; if (ud.pyWant == null || ud.pyaw == null) return; const d = turnBy(ud.pyWant - ud.pyaw); if (Math.abs(d) < 0.002) return; ud.pyaw += REDUCED ? d : d * 0.14; setYaw(pw); }); // 사람(오리)도 천천히 돎
       ENT.forEach(e => { if (e.kind !== 'unit') return; const ud = e.g.userData; if (!(ud.beast || ud.uyaw) || ud.yawWant == null || ud.yaw == null) return; let d = ud.yawWant - ud.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 0.002) return; ud.yaw += REDUCED ? d : d * 0.12; e.g.rotation.y = ud.yaw; });
       if (strokes.length) drawInk(performance.now()); else if (ink._dirty !== 0) { ictx.clearRect(0, 0, W(), H()); ink._dirty = 0; }
       if (strokes.length) ink._dirty = 1;

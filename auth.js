@@ -56,7 +56,7 @@
     price: 'market.price', craft: 'market.craft', gather: 'market.gather', exchange: 'market.exchange', track: 'market.track', fav: 'market.favcart', cart: 'market.favcart',
     party: 'fight.basic', coach: 'fight.basic', fb: 'fight.fb', prog: 'fight.prog', tl: 'fight.timeline', rp: 'fight.timeline', tutor: 'fight.tutor' };
   // 손님(로그인 안 함 · 수락 전): 계정이나 소속이 있어야 하는 것만 숨김 · 이 브라우저에 저장하는 것은 고칠 수 있음 · 모르는 칸은 숨김
-  const G_OPEN = SOFT.concat('notes', 'market'), G_ACC = /\.sync$|^(gath\.craftsync|gear\.save|gear\.bis|market\.fc|sub\.fc|hw\.fcedit)$/, G_EDIT = ['market', 'market.favcart', 'market.set', 'gear', 'gear.calc', 'sub', 'sub.make'];
+  const G_OPEN = SOFT.concat('notes', 'market'), G_ACC = /\.sync$|^(gath\.craftsync|gear\.save|gear\.bis|market\.fc|sub\.fc)$/, G_EDIT = ['market', 'market.favcart', 'market.set', 'gear', 'gear.calc', 'sub', 'sub.make'];
   const guestCan = k => { k = ALIAS[k] || k; return !G_OPEN.includes(groupOf(k)) || G_ACC.test(k) ? 'h' : G_EDIT.includes(k) ? 'w' : 'v'; };
   function can(k) {
     if (!ready()) return guestCan(k);
@@ -77,7 +77,7 @@
     if ((k === 'book.craft' || k === 'book.coll') && 'book.sslog' in P) return P['book.sslog']; // 워커를 다시 올리기 전: 제작수첩 · 수집 도감은 탐험수첩 권한을 따라가요
     if (['quest.ult', 'quest.jobgear', 'quest.bq', 'quest.unlock', 'quest.tribe', 'quest.dol'].includes(k) && 'quest.relic' in P) return P['quest.relic']; // 워커를 다시 올리기 전: 새 퀘스트 탭은 고대무기 권한을 따라가요
     if (k === 'field.bz' && 'field.eureka' in P) return P['field.eureka']; // 워커를 다시 올리기 전: 보즈야 탭은 에우레카 탭 권한을 따라가요
-    if (k === 'hw.fc' && !(k in P)) return 'hw.view' in P && P['hw.view'] === 'h' ? 'h' : 'v'; // 워커를 다시 올리기 전: 패션체크 탭은 숙제 보기를 따라가요 (정답 넣기 hw.fcedit 는 칸이 없으면 숨김)
+    if (k === 'hw.fc' && !(k in P)) return 'hw.view' in P && P['hw.view'] === 'h' ? 'h' : 'v'; // 워커를 다시 올리기 전: 패션체크 탭은 숙제 보기를 따라가요
     if (k === 'sub.make') return P['sub.route'] === 'h' ? 'h' : 'w'; // 워커를 다시 올리기 전: 잠수함 제작은 이 브라우저에만 저장
     if (k === 'sub.fc' && !(k in P)) return 'sub.sync' in P ? (P['sub.sync'] === 'h' ? 'h' : 'v') : 'v'; // 워커를 다시 올리기 전: 부대 잠수함은 「보기」로 (계정 서버에 주소가 없으면 화면이 알아서 이 브라우저 저장으로 돌아가요)
     if (groupOf(k) === 'album' && !Object.keys(P).some(x => groupOf(x) === 'album')) return st.me.user.owner ? 'w' : 'h'; // 연말 앨범: 공개 전까지 주인만 (워커를 올리기 전에도 · 기본값도 전부 숨김)
@@ -191,7 +191,7 @@
     ['sub', '.jh-card[data-go="sub"],.jnav button[data-go="sub"]'],
     ['quest', '.jh-card[data-go="quest"],.jnav button[data-go="quest"]'], ['quest.relic', '.jqs [data-qt="relic"]'], ['quest.ult', '.jqs [data-qt="ult"]'], ['quest.jobgear', '.jqs [data-qt="jobgear"]'],
     ['find', '.jh-card[data-go="find"],.jnav button[data-go="find"],.jh-find'],
-    ['hw', '.jh-card[data-go="hw"],.jnav button[data-go="hw"],.jpip'], ['hw.fc', '.jhw .seg [data-tab="fc"]'], ['hw.fcedit', '.jhw .fced'],
+    ['hw', '.jh-card[data-go="hw"],.jnav button[data-go="hw"],.jpip'], ['hw.fc', '.jhw .seg [data-tab="fc"]'],
     ['album', '.jh-card[data-go="album"],.jnav button[data-go="album"]'], // 앨범 안쪽(앙케이트 · 롤링페이퍼 · 적기)은 서버가 준 can 값으로 album.js 가 가림
     ['field', '.jh-card[data-go="field"],.jnav button[data-go="field"]'], ['field.eureka', '.jfd [data-ft="eureka"]'], ['field.bz', '.jfd [data-ft="bz"]'], ['field.dd', '.jfd [data-ft="dd"]'],
     ['gear', '.jh-card[data-go="gear"],.jnav button[data-go="gear"]'], ['gear.calc', '.jgr .seg [data-gt="calc"]'], ['gear.macro', '.jgr .seg [data-gt="macro"]'], ['gear.bis', '.jgr .bisurl'],
