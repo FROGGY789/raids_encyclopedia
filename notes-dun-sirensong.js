@@ -144,7 +144,7 @@
 
           { h: '그림자 분열 = 작은 분신 여럿 → 이어지는 그림자 흐름이 더 넓게(분신 주변까지) → 남은 안전한 곳 미리 찾기', cast: '그림자 분열',
             cap: '그림자 분열로 보스의 작은 분신을 여럿 불러냄 · 이어지는 그림자 흐름은 분신 주변까지 덮어 더 넓어짐 → 남은 안전한 곳을 미리 찾아 그 자리로',
-            d: [BOSS(GV), ...CLX.map((xy, i) => B(NM(CL, i), xy, BC[CL], { r: 8, plain: 1, sq: 1 })),
+            d: [BOSS(GV), ...CLX.map((xy, i) => B(NM(CL, i), xy, BC[CL], { r: 8, sq: 1 })),
               ZC(BXY, 30, 2, 'warn', 2), ...CLX.map(xy => ZC(xy, 24, 2, 'warn', 2)),
               ZC(BXY, 30, 3, 'bad', 3, { c: DARK }), ...CLX.map(xy => ZC(xy, 24, 3, 'bad', 3, { c: DARK }))],
             start: GEND,

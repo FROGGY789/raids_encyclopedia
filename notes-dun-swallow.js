@@ -344,7 +344,7 @@
 
           { h: '분신술 = 제천대성의 분신 2마리 · 본체 HP를 나눠 가짐 · 한 마리만 남으면 다시 나뉨 → 고르게 공격해 거의 동시에 처치', cast: '분신술',
             cap: '분신술 = 제천대성이 분신 2마리로 나뉨 · 분신은 본체의 기술을 그대로 쓰고 본체의 HP를 나눠 가짐 · 둘 다 처치해야 끝나며, 한 마리만 남으면 그 분신이 다시 나뉨 → 두 분신을 고르게 공격해 거의 동시에 처치',
-            d: [BOSS(QD, { gq: 1, out: 'fade' }), RINGZ(), ...SHX.map((xy, i) => B(NM(SH, i), xy, BC[SH], Object.assign({ r: 12, sq: 1, gq: 3, plain: 1 }, i ? { nl: 1 } : {})))],
+            d: [BOSS(QD, { gq: 1, out: 'fade' }), RINGZ(), ...SHX.map((xy, i) => B(NM(SH, i), xy, BC[SH], Object.assign({ r: 12, sq: 1, gq: 3 }, i ? { nl: 1 } : {})))],
             start: HOME,
             steps: [
               `[분신술] ${QD}이 ${SH} 2마리로 나뉨: 분신은 본체의 기술을 그대로 쓰고, 본체의 HP를 나눠 가집니다.`,
