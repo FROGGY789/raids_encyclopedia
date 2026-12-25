@@ -538,6 +538,7 @@
       const r = await window.JamAuth.achGet(), m = rd(LSM, {}), lt = rd(LST, 0);
       const take = () => { DONE = dec(r.d); FAV = dec(r.f); wr(LS, [...DONE]); wr(LSF, [...FAV]); wr(LSM, { u: syMe, t: r.t }); wr(LST, 0); saveSum(); if (root && root.isConnected) draw(true); SY = 'ok'; };
       if (!r.t) { if (DONE.size || FAV.size) { push(); return; } SY = 'ok'; }          // 계정에 아직 없음 → 이 브라우저 것을 올림
+      else if (!m.u && (DONE.size || FAV.size)) { const a = new Set(DONE), b = new Set(FAV); take(); a.forEach(x => DONE.add(x)); b.forEach(x => FAV.add(x)); wr(LS, [...DONE]); wr(LSF, [...FAV]); saveSum(); if (root && root.isConnected) draw(true); if (enc(DONE).length !== enc(dec(r.d)).length || enc(FAV).length !== enc(dec(r.f)).length) { push(); return; } } // 로그인 전에 체크한 것 + 계정 것
       else if (m.u !== syMe) take();                                                       // 다른 계정이 쓰던 브라우저 → 계정 것으로
       else if (lt > (m.t || 0)) { push(); return; }                                        // 맞춘 뒤 이 브라우저에서 바꿈 → 올림
       else if (r.t > (m.t || 0)) take();                                                   // 다른 기기에서 바꿈 → 받아옴

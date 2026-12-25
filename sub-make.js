@@ -100,7 +100,7 @@ function smOp(S, op) {
   function join() {
     const my = ++ses, AU = window.JamAuth; con = { st: 'wait', w: 0, why: '', who: [], me: '', fc: null, nick: '', bak: 0 };
     if (sock) { sock.close(); sock = null; }
-    if (!AU || !AU.active || !AU.user) return local('로그인하면 부대원이랑 같이 써요');
+    if (!AU || !AU.active || !AU.user) return local('부대원이랑 같이 쓰려면 사용자 등록이 필요해요');
     con.nick = AU.user.nick || '';
     if (!window.JamRT || !AU.liveMe) return local('실시간 연결 준비 중이에요');
     draw();
@@ -161,7 +161,7 @@ function smOp(S, op) {
   function headH(R) {
     const n = R.reduce((s, r) => s + r.n, 0), g = R.reduce((s, r) => s + r.g, 0), W = [...new Set(con.who.map(x => x.n))];
     const live = con.st === 'on' ? `<span class="k-lv">${P('live', '<i class="k-dot"></i>실시간')}<span class="k-avs">${W.slice(0, 6).map(w => av(w, 'on')).join('')}</span><span class="k-mu k-nw">${W.length > 1 ? `지금 ${W.length}명이 같이 보는 중` : '지금 나만 보는 중'}</span></span>`
-      : con.st === 'loc' ? `<span class="k-lv">${P('gd', '이 브라우저에만 저장')}<span class="k-mu">${esc(con.why)}</span></span>`
+      : con.st === 'loc' ? `<span class="k-lv">${P('gd', '이 브라우저에만 저장')}<span class="k-mu">${window.JamAuth && window.JamAuth.guest && window.JamAuth.needHtml(con.why) || esc(con.why)}</span></span>`
       : `<span class="k-lv">${P('no', con.st === 'cut' ? '끊겼어요 · 다시 잇는 중' : '연결하는 중')}<span class="k-mu">이어지면 고칠 수 있어요</span></span>`;
     return `<div class="k-smh"><h2>잠수함 제작</h2>${R.length ? P('ok', `전체 ${Math.floor(g / n * 100)}%`) + P('', `${R.filter(r => r.s === 4).length} / ${R.length}가지 완료`) : ''}${con.fc && con.st !== 'loc' ? P('', esc(con.fc.name)) : ''}${con.w === 0 && con.st === 'on' ? P('no', '보기만') : ''}<span class="k-sp"></span>${live}</div>`;
   }

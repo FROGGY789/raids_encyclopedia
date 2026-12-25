@@ -151,7 +151,7 @@
   function badge() { const b = root && root.querySelector('.pl.save'); if (b) b.outerHTML = saveHtml(); }
   function fcText() {
     if (fcInfo) return `🏠 <b>${esc(fcInfo.name)}</b>${fcInfo.n ? ` <span class="muted">· 부대원 ${fcInfo.n}명</span>` : ''}`;
-    if (!AU() || !window.JamAuth.user) return '🏠 <span class="muted">로그인하면 부대원과 같이 봐요</span>';
+    if (!AU() || !window.JamAuth.user) return '🏠 ' + (AU() && window.JamAuth.needHtml ? window.JamAuth.needHtml('부대원과 같이 보려면 사용자 등록이 필요해요') : '<span class="muted">로그인하면 부대원과 같이 봐요</span>');
     return !pulled ? '🏠 <span class="muted">부대 확인 중…</span>' : fcKnown ? '🏠 <span class="muted">아직 부대에 안 들어갔어요</span>' : '🏠 <span class="muted">부대 잠수함은 준비 중이에요 · 지금은 내 것만 저장해요</span>';
   }
   function bandFc() { const b = root && root.querySelector('.band .fcn'); if (b) b.innerHTML = fcText(); }

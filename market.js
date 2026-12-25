@@ -293,6 +293,7 @@
     const R = meta.taxRates || {};
     const jobs = (k, list) => `<div class="jobs">${(list || []).map(j => `<label>${esc(j)}${num(k + '.jobLevels.' + j, S[k].jobLevels[j] != null ? S[k].jobLevels[j] : 100, 1, 100)}</label>`).join('')}</div>
       <div class="jobs-all">${[40, 50, 60, 70, 80, 90, 100].map(lv => `<button type="button" data-all="${k}" data-lv="${lv}">전부 ${lv}</button>`).join('')}</div>`;
+    const gu = window.JamAuth && window.JamAuth.guest && window.JamAuth.needHtml ? `<section class="card"><h3>🏠 우리 부대</h3><p class="hint">부대원끼리 무엇을 팔고 있는지 같이 보는 곳이에요.</p>${window.JamAuth.needHtml()}</section>` : '';
     return `<div class="sets">
       <section class="card"><h3>💱 판매 기준</h3><p class="hint">순위 · 남는 돈 계산에 쓰는 기본값이에요. 로그인 없이 이 브라우저에만 저장돼요 (다른 기기엔 따로).</p>
         <div class="fld"><span>기준 서버<small>통합 = 데이터센터 전체에서 제일 좋은 값</small></span><select data-sel="server">${(meta.servers || []).map(x => `<option value="${esc(x.key)}"${x.key === S.server ? ' selected' : ''}>${esc(x.name)}${x.home ? ' (기본)' : ''}</option>`).join('')}</select></div>
@@ -308,7 +309,7 @@
         <div class="fld"><span>채집 레벨</span><span class="rng">${num('gather.levelMin', S.gather.levelMin, 1, 100)} ~ ${num('gather.levelMax', S.gather.levelMax, 1, 100)}</span></div>
         ${jobs('gather', meta.gatherJobs)}
       </section>
-      <section class="card"><h3>🧹 되돌리기</h3><p class="hint">설정을 처음 값으로 돌려요. 장바구니 · 트래킹 · 즐겨찾기는 그대로 남아요.</p>
+      ${gu}<section class="card"><h3>🧹 되돌리기</h3><p class="hint">설정을 처음 값으로 돌려요. 장바구니 · 트래킹 · 즐겨찾기는 그대로 남아요.</p>
         <button type="button" class="btn ghost" data-reset="1">기본값으로 되돌리기</button>
         <div class="foot">원본 계산: 에오르제아에서 장사꾼으로 살아남기</div>
       </section></div>`;

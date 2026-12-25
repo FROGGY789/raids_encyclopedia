@@ -46,7 +46,8 @@
   const hasQ = () => !!(S && S.q && PARTS.some(k => S.q[k] && Object.keys(S.q[k]).length));
   let last = null, seenAt = 0, ver = 0, busy = null, waitN = 0;
   function mark() { // 마지막으로 본 상태와 달라진 항목을 적음
-    const now = maps(), old = last || now; last = now; if (!tok()) return; ver++;
+    const now = maps(), old = last || now; last = now; if (!AU() && !tok()) return; ver++; // 로그인 전(손님)에 바꾼 것도 적어 둠 → 가입 · 로그인하면 계정 것 위에 얹음
+   
     const q = S.q || (S.q = {}); if (!q.w) q.w = who();
     for (const k of PARTS) for (const id of new Set([...now[k].keys(), ...old[k].keys()])) if (now[k].get(id) !== old[k].get(id)) (q[k] = q[k] || {})[id] = 1;
   }

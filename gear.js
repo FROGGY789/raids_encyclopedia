@@ -239,6 +239,7 @@
       for (const n of o.read || []) if (!S.read.includes(n)) S.read.push(n);
       try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
       draw(); badge();
+      if (K && (Object.keys(S.my).some(a => K.J[a] && S.my[a].some(s => Object.keys(s.it).length) && !normMy(o.my[a]).length) || S.read.some(n => n >= 1 && n <= 10 && !(o.read || []).includes(n)))) { clearTimeout(saveT); saveT = setTimeout(push, 600); } // 이 브라우저에만 있던 것(가입 전에 넣은 것)을 계정에도
     }).catch(() => badge());
   }
   function badge(err) {
