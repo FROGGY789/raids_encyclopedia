@@ -57,11 +57,11 @@
 .jnav .cn{display:inline-flex;align-items:center;height:38px;box-sizing:border-box;padding-top:1.5px;line-height:38px;font-size:13px;font-weight:700;white-space:nowrap;word-break:keep-all}
 .jnav .cv{width:11px;height:11px;flex:none;opacity:.55;transition:transform .2s}
 .jnav.jnav .row{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-wrap:nowrap;width:max-content;margin:0;gap:6px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s,visibility 0s .14s}
-.jnav.jnav .t{position:relative;display:block;flex:none;width:36px;height:36px}
-.jnav .ic{position:relative;display:block;width:36px;height:36px;transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s;filter:drop-shadow(0 3px 5px rgba(3,20,48,.28))}
+.jnav.jnav .t{position:relative;display:block;flex:none;width:42px;height:42px}
+.jnav .ic{position:relative;display:block;width:42px;height:42px;transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s;filter:drop-shadow(0 3px 5px rgba(3,20,48,.28))}
 .jnav .t[aria-current="page"] .ic::before{content:'';position:absolute;inset:-4px;border-radius:12px;background:#0f2a47;z-index:-1}
-.jnav .nm{position:absolute;left:50%;top:calc(100% + 13px);transform:translate(-50%,-4px);height:22px;line-height:22px;box-sizing:border-box;padding:0 9px;border-radius:999px;background:#0f2a47;color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap;word-break:keep-all;opacity:0;pointer-events:none;transition:opacity .12s,transform .16s}
-.jnav.open{width:var(--w1);height:48px;top:8px}.jnav.open .cur{opacity:0;pointer-events:none;transition-delay:0s}
+.jnav .nm{position:absolute;left:50%;top:calc(100% + 13px);transform:translate(-50%,-4px);height:24px;line-height:24px;box-sizing:border-box;padding:.3px 10px 0;border-radius:999px;background:#0f2a47;color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap;word-break:keep-all;opacity:0;pointer-events:none;transition:opacity .12s,transform .16s}
+.jnav.open{width:var(--w1);height:56px;top:8px}.jnav.open .cur{opacity:0;pointer-events:none;transition-delay:0s}
 .jnav.jnav.open .row{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s .12s}
 .jnav:not(.gd) .t:hover,.jnav:not(.gd) .t:focus-visible{z-index:3}
 .jnav:not(.gd) .t:hover .ic,.jnav:not(.gd) .t:focus-visible .ic{transform:scale(1.16);filter:drop-shadow(0 4px 8px rgba(3,20,48,.35)) drop-shadow(0 0 8px rgba(109,79,224,.55))}
@@ -600,10 +600,10 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     nav = document.createElement('nav'); nav.className = 'jnav'; nav.setAttribute('aria-label', '사이트 메뉴'); nav.hidden = true;
     const tile = (k, t, x) => `<button type="button" class="t" data-go="${k}" aria-label="${t}"${x}><span class="ic">${navIc(k, '_n')}</span><span class="nm" aria-hidden="true">${t}</span></button>`;
     nav.innerHTML = `<button type="button" class="cur" aria-expanded="false" aria-controls="jnav-row"><span class="ci" aria-hidden="true"></span><span class="cn"></span><svg class="cv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="row" id="jnav-row">${tile('hub', '처음으로', '')}${PAGES.map(p => tile(p.k, p.t, shut(p.k))).join('')}</div>`;
+      <div class="row" id="jnav-row">${tile('hub', '처음으로', '')}${tile('find', '통합검색', shut('find'))}${PAGES.map(p => tile(p.k, p.t, shut(p.k))).join('')}</div>`;
     document.body.appendChild(nav);
     const cb = nav.querySelector('.cur');
-    nav.querySelectorAll('.t').forEach(b => b.addEventListener('click', () => { navOpen(false); b.blur(); go(b.dataset.go); }));
+    nav.querySelectorAll('.t').forEach(b => b.addEventListener('click', () => { navOpen(false); b.blur(); if (b.dataset.go === 'find') openFind(); else go(b.dataset.go); }));
     // 마우스: 올리면 펼침 · 벗어나면 잠깐 뒤 접힘 / 손가락 · 키보드: 누르면 펼침
     nav.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; clearTimeout(navT); navOpen(true); });
     nav.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; clearTimeout(navT); navT = setTimeout(() => navOpen(false), 260); });
@@ -618,7 +618,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   // 폭 맞추기: 접힌 폭 = 지금 게시판 이름 · 펼친 폭 = 보이는 아이콘 수(권한으로 숨은 칸 빼고)
   function navFit() {
     if (!nav || nav.hidden) return;
-    const n = [...nav.querySelectorAll('.t')].filter(b => getComputedStyle(b).display !== 'none').length, w1 = n * 42 - 6 + 28;
+    const n = [...nav.querySelectorAll('.t')].filter(b => getComputedStyle(b).display !== 'none').length, w1 = n * 48 - 6 + 30;
     nav.classList.toggle('gd', innerWidth < w1 + 330); // 오른쪽 위 🔔 · 숙제 · ❓ 와 안 겹치게
     const c0 = nav.querySelector('.cur'); let w0 = 2 + 19 + 7 * 2; for (const x of c0.children) w0 += x.offsetWidth || +x.getAttribute('width') || 11; if (!nav.classList.contains('slim')) w0 = c0.offsetWidth + 2; // 막대로 접혀 있을 땐 안쪽 글자로 셈
     nav.style.setProperty('--w0', w0 + 'px'); nav.style.setProperty('--w1', w1 + 'px');

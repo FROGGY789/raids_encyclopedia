@@ -120,6 +120,7 @@
     const click = ev => { const b = ev.target.closest('.jmz-0'); if (!b) return; ev.stopPropagation(); const m = b.closest('.jmz'); m.classList.add('ez'); set(m, 1, 0, 0); };
     return {
       on(root) { css(); if (root._jmz) return; root._jmz = 1; PT.clear(); DG = null; root.addEventListener('wheel', wheel, { passive: false }); root.addEventListener('pointerdown', down); root.addEventListener('pointermove', move); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up); root.addEventListener('click', click, true); },
+      to(m, px, py, z) { css(); m.classList.add('ez'); void m.offsetWidth; z = Math.max(z || 1, zOf(m).z); set(m, z, 50 - px * z, 54 - py * z); }, // 층 안의 (px%, py%) 자리를 칸 가운데로 부드럽게
       sty: k => sty(ZM[k] || S0), cls: k => ZM[k] ? ' zd' : ''
     };
   })();
