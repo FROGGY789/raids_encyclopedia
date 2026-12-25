@@ -379,7 +379,7 @@
             kp: ['가운데 고리 먼저', '남은 둘 중 하나만 세기'] },
 
           { h: '엘렝코스 + 에이로네이아 → 휴브리스', en: 'Elenchos · Eironeia · Hubris', cast: '엘렝코스',
-            d: [BOSS(), ...MARKS(), FACE(MOUTH, 1, 2), MID(1, 'warn', 1), MID(2), ON('H1', GRS.H1, 30, 1, 'safe', 2), ON('H2', GRS.H2, 30, 1, 'safe', 2), FACE(TEAR, 3, 3), ...SIDES(3), ON('H1', GRM.H1, 30, 3, 'safe', 3), ON('H2', GRM.H2, 30, 3, 'safe', 3), ON('T1', HUB.T1, 30, 4, 'bad', 4), ON('T2', HUB.T2, 30, 4, 'bad', 4)],
+            d: [BOSS(), ...MARKS(), FACE(MOUTH, 1, 2), MID(1, 'warn', 1), MID(2), ON('H1', GRS.H1, 30, 1, 'safe', 3), ON('H2', GRS.H2, 30, 1, 'safe', 3), FACE(TEAR, 3, 3), ...SIDES(3), ON('H1', GRM.H1, 30, 3, 'safe', 3), ON('H2', GRM.H2, 30, 3, 'safe', 3), ON('T1', HUB.T1, 30, 4, 'bad', 4), ON('T2', HUB.T2, 30, 4, 'bad', 4)],
             cap: '엘렝코스와 에이로네이아가 같은 때에 터짐 · 벌린 입 = 양옆에서 H1 조 서쪽 · H2 조 동쪽 · 눈물 = 가운데 줄에서 H1 조 북쪽 · H2 조 남쪽 · 이어 휴브리스 = 어그로 1 · 2위 탱커에게 6m 원',
             start: TS4,
             steps: [
@@ -423,7 +423,7 @@
             kp: ['플레어 = X자 끝', '나머지 = 정확히 가운데'] },
 
           { h: '둘째 표시(반대로) → 엘렝코스', en: 'Despair Unforgotten 2 · Elenchos', cast: '절망 침식: 현상 기록',
-            d: [BOSS(), ...MARKS(), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, FLT[r], 55, 1, 'warn', 1)), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, FLT[r], 55, 2, 'bad', 2)), ON('D1', FLT.D1, 30, 1, 'safe', 2), ...['D2', 'D3', 'D4'].map(r => Object.assign(DQ(FLT[r], 30, 75, 2, 'bad', 2), { on: r })), FACE(TEAR, 3, 4), ...SIDES(3, 'warn', 3), ...SIDES(4)],
+            d: [BOSS(), ...MARKS(), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, FLT[r], 55, 1, 'warn', 1)), ...['T1', 'T2', 'H1', 'H2'].map(r => ON(r, FLT[r], 55, 2, 'bad', 2)), ON('D1', FLT.D1, 30, 1, 'safe', 3), ...['D2', 'D3', 'D4'].map(r => Object.assign(DQ(FLT[r], 30, 75, 2, 'bad', 2), { on: r })), FACE(TEAR, 3, 4), ...SIDES(3, 'warn', 3), ...SIDES(4)],
             cap: '이번에는 탱커 · 힐러가 플레어, 딜러가 가운데(예시) · T1 북서 · T2 북동 · H1 남서 · H2 남동 · 터지고 약 5초 뒤 엘렝코스 → 플레어를 맡은 사람은 가장자리에 있으므로 표정을 보고 곧바로 움직여야 함',
             start: FLD,
             steps: [
