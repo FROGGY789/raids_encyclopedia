@@ -1,11 +1,14 @@
 /* book-macro.js — 🧾 매크로: 한 문장으로 만들고 100칸 책에 꽂기 (수첩 → 매크로)
- *   문장에서 밑줄 친 말을 눌러 바꾸면 매크로가 바로 나옴 · 묶음 6개(직업별 · 제작 · 쓸데없는 · 마물런 · 마물 전파 · 전장)
+ *   직업별 = 전 직업을 한 화면에 (직업마다 한 줄 · 그림을 누르면 그 자리에서 펼쳐짐 · 글은 data/macro/jobs.json) · 책은 오른쪽 아래 단추
+ *   나머지 묶음(제작 · 쓸데없는 · 마물런 · 마물 전파 · 전장) = 문장에서 밑줄 친 말을 눌러 바꾸면 매크로가 바로 나옴
+ *   예전 직업별 틀(raise · ground · over …)은 화면에는 없지만, 책에 꽂아 둔 칸을 복사하고 다시 여는 데 쓰니 지우지 말 것 (ST.old)
  *   제작 = 내 능력치로 만들 수 있는 가장 좋은 차례를 계산 (macro-craft.js 를 따로 도는 일꾼으로 돌림 · 그 묶음을 열 때만 받음)
  *
- * 데이터: data/macro/base.json (기술 · 감정 표현 · 처음 열 때) · data/macro/r-N.json (제작 종류별 레시피 · 고를 때만) · 그림 assets/macro/ — 모두 tools/macro/build.py 가 한섭 게임 데이터로 만듦
+ * 데이터: data/macro/base.json (기술 · 감정 표현 · 처음 열 때) · data/macro/jobs.json (직업별 매크로 · 처음 열 때 · tools/macro/check.py 로 검사) · data/macro/r-N.json (제작 종류별 레시피 · 고를 때만) · 그림 assets/macro/ — 모두 tools/macro/build.py 가 한섭 게임 데이터로 만듦
  *   ※ 감정 표현은 base.json 의 순서 번호로 저장되니 EM 목록은 뒤에만 더할 것
  *
  * ── 붙이는 법 ── window.JamBookMacro.mount(el, { toast }) · unmount()   (book.js 가 처음 누를 때 받아 부름 · 권한 book.macro)
+ *   바로 가기: window.JamOpenAt = { k: 'book', tab: 'macro', job: 'DRK' } + 'jam:openat' → 그 직업 줄로
  *
  * 저장: 로그인 + 권한 book.sync = 계정(/api/macro · 본인 것만) · 아니면 이 브라우저('jamkeon.macro')
  *   계정 것도 이 브라우저에 한 벌 둠('jamkeon.macro.u<번호>') → 못 보낸 것은 다음에 다시 보내고, 다른 기기 것과 다르면 빈 칸에 합침 (한쪽을 말없이 버리지 않음)
@@ -311,17 +314,28 @@ const words = parts => { const L = parts.flatMap(p => p.lines); return WD.filter
   /* ================= 화면 ================= */
   const nn = i => String(i).padStart(2, '0'), cap = a => a.map(nn).slice(0, 2).join(', ') + (a.length > 2 ? '…' : '');
   const SV0 = { g: 'job', job: 'WHM', k: 'raise', p: 0 }, ST = { ...SV0, bk: 0, sel: null, aim: null, ed: null, mv: null, sq: null, cr: null };
-  let PARTS = [], RT = [], root = null, LAY = null, note = '';
+  let PARTS = [], RT = [], root = null, LAY = null, BKE = null, FAB = null;
   { const u = rd(UKEY, {}); if (GR.some(g => g[0] === u.g)) ST.g = u.g; if (D.JOBS.some(j => j[0] === u.job)) ST.job = u.job; ST.k = (kindsOf(ST.g, ST.job).find(k => k.k === u.k) || kindsOf(ST.g, ST.job)[0]).k; if (u.lang === 'en') LANG = 'en'; if (u.bk === 1) ST.bk = 1; if (u.me) for (const m of ['cr', 'co', 'cp', 'lv']) if (Number.isInteger(u.me[m]) && u.me[m] > 0) ME[m] = Math.min(m === 'lv' ? 100 : 9999, u.me[m]); if (u.r && u.r.length === 2) ST.r0 = u.r; if (u.open) ST.open = 1; }
   const keep = () => wr(UKEY, { g: ST.g, job: ST.job, k: ST.k, lang: LANG, bk: ST.bk, me: ME, r: RCP ? [RCP.t, RCP.id] : ST.r0, open: ST.open });
 
+  const wallOn = () => ST.g === 'job' && !ST.old;
+  // 고르기 줄: 고른 칸 아래로 바탕(또는 밑줄)이 미끄러져 감 · 다시 그려도 아까 자리에서 이어 감
+  const GP = {};
+  function glide(g, key, still) {
+    if (!g) return; const b = g.querySelector('button.on'); let k = g.querySelector(':scope>.gl'); if (!k) { k = document.createElement('i'); k.className = 'gl'; k.setAttribute('aria-hidden', 'true'); g.prepend(k); }
+    if (!b || !b.offsetWidth) { k.style.opacity = '0'; delete GP[key]; return; }
+    const to = [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight], put = p => { k.style.transform = `translate(${p[0]}px,${p[1]}px)`; k.style.width = p[2] + 'px'; k.style.height = p[3] + 'px'; };
+    k.style.transition = 'none'; put(still || !GP[key] ? to : GP[key]); void k.offsetWidth; k.style.transition = ''; put(to); GP[key] = to;
+  }
+
   function nav() {
     $('.jm-gr').innerHTML = GR.map(g => `<button type="button" data-g="${g[0]}" class="${g[0] === ST.g ? 'on' : ''}">${g[1]}</button>`).join('');
+    glide($('.jm-gr'), 'gr'); root.classList.toggle('wallv', wallOn());
     const L = kindsOf(ST.g, ST.job), kd = $('.jm-kd'); [root, LAY].forEach(e => { e.style.setProperty('--g', GR.find(g => g[0] === ST.g)[2]); e.style.setProperty('--gd', GR.find(g => g[0] === ST.g)[3]); });
-    kd.innerHTML = ST.g === 'craft' ? D.CJ.map((n, i) => `<button type="button" class="qchip${RCP && RCP.t === i ? ' on' : ''}" data-cj0="${i}">${n}</button>`).join('') : L.length > 1 ? L.map(k => `<button type="button" class="qchip${k.k === ST.k ? ' on' : ''}" data-k="${k.k}">${k.n}</button>`).join('') : '';
+    kd.innerHTML = ST.g === 'job' ? '<button type="button" class="qchip" data-g="job">직업별 모두 보기</button>' : ST.g === 'craft' ? D.CJ.map((n, i) => `<button type="button" class="qchip${RCP && RCP.t === i ? ' on' : ''}" data-cj0="${i}">${n}</button>`).join('') : L.length > 1 ? L.map(k => `<button type="button" class="qchip${k.k === ST.k ? ' on' : ''}" data-k="${k.k}">${k.n}</button>`).join('') : '';
     const on = $('.on', kd); if (on && kd.scrollWidth > kd.clientWidth) kd.scrollLeft = on.offsetLeft - 60;
   }
-  function pickG(g) { if (ST.g === g) return; ST.g = g; ST.k = kindsOf(g, ST.job)[0].k; fresh(); all(); }
+  function pickG(g) { if (ST.g === g && !ST.old) return; ST.old = 0; ST.g = g; ST.k = kindsOf(g, ST.job)[0].k; fresh(); all(); }
   const fresh = () => { ST.p = 0; ST.aim = null; ST.ed = null; };
   // 문장: 고른 값 바로 뒤 토씨는 붙어 다님
   function sayIt() {
@@ -365,7 +379,7 @@ const words = parts => { const L = parts.flatMap(p => p.lines); return WD.filter
     m.innerHTML = `<div class="mh"><img src="${p.craft ? ICO(p.i) : IC(p.i)}" alt=""><div class="mt0"><h2>${esc(p.t)}</h2><small>${p.lines.length}줄 / 15줄${n > 1 ? (p.of ? ` · 15줄이 넘어 ${n}개로 나눴습니다` : ` · 단추 ${n}개`) : ''}</small></div><div class="r">${langHTML()}</div></div>${n > 1 ? `<div class="pts">${PARTS.map((q, i) => `<button type="button" class="qchip${i === ST.p ? ' on' : ''}" data-p="${i}">${q.of ? `${q.no}/${q.of}` : esc(q.t)}</button>`).join('')}</div>` : ''}<div class="code">${codeHTML(p, 1)}</div><div class="mf"><button type="button" class="qbtn dk" data-cp>${COPYI}복사</button><button type="button" class="qbtn" data-put ${canPut() ? '' : 'disabled'}>${putLabel()}</button></div>`;
     aimShow();
   }
-  function aimShow() { if (!root) return; const t = PARTS.length ? target() : [], b = $('.jm-mac [data-put]'); if (b) { b.textContent = putLabel(); b.disabled = !t.length; } $$('.g100 [data-n]').forEach(x => x.classList.toggle('aim', (ST.aim != null || ST.ed != null) && t.includes(+x.dataset.n))); }
+  function aimShow() { if (!root || wallOn()) return; const t = PARTS.length ? target() : [], b = $('.jm-mac [data-put]'); if (b) { b.textContent = putLabel(); b.disabled = !t.length; } $$('.g100 [data-n]', BKE).forEach(x => x.classList.toggle('aim', (ST.aim != null || ST.ed != null) && t.includes(+x.dataset.n))); }
   function stop() { RT.forEach(clearTimeout); RT = []; }
   function meta(r) { return `<span>${D.CJ[r.t]}</span><span>레벨 ${r.lv}${r.st ? ' ' + '★'.repeat(r.st) : ''}</span><span>작업량 ${num(r.P)}</span>${r.nq ? '' : `<span>품질 ${num(r.Q)}</span>`}<span>내구도 ${r.D}</span>${need() ? `<em>${need()}</em>` : ''}${r.ex ? '<em>고난도 제작이라 상태가 자주 바뀝니다. 매크로는 「보통」일 때만 맞습니다.</em>' : ''}`; }
   function chat() {
@@ -382,36 +396,38 @@ const words = parts => { const L = parts.flatMap(p => p.lines); return WD.filter
   }
 
   /* ---- 내 매크로 책 (100칸 × 2) ---- 한 칸 = { t 이름, i 그림, k 틀, j 직업, v 고른 값, n 몇 번째, m 몇 개, l 'en', c 제작 { t 종류, r 레시피, i, me, sq } } · 글은 열 때마다 틀에서 다시 만듦 */
-  function cellParts(c) { if (c.c) return craftParts(c.c.sq, c.c.n, c.c.i); const kd = kind(c.k); if (!kd) return []; const v = { ...c.v, J: JOB(c.j) }; fixVals(kd, v); const m = kd.mk(v); return m.many || split(m.t.slice(0, 18), m.i, m.h || [], m.b); }
+  function cellParts(c) { if (c.k === 'own') { const p = oPart(c.v.id, c.v); return p ? [p] : []; } if (c.c) return craftParts(c.c.sq, c.c.n, c.c.i); const kd = kind(c.k); if (!kd) return []; const v = { ...c.v, J: JOB(c.j) }; fixVals(kd, v); const m = kd.mk(v); return m.many || split(m.t.slice(0, 18), m.i, m.h || [], m.b); }
   function cellPart(c) { try { const p = cellParts(c); return p[c.n] || p[0] || null; } catch (e) { return null; } }
   function cells() { const cr = kind(ST.k).craft, v = cr ? null : clone({ ...values(ST.k, ST.job), J: undefined }); return PARTS.map((p, i) => ({ t: p.t, i: p.i, k: ST.k, j: ST.job, n: i, m: PARTS.length, ...(LANG === 'en' ? { l: 'en' } : {}), ...(cr ? { c: { t: RCP.t, r: RCP.id, n: RCP.n, i: RCP.i, me: [ME.lv, ME.cr, ME.co, ME.cp], sq: ST.sq.slice() } } : { v }) })); }
   function put(force) {
     const t = target(), b = BK.b[ST.bk]; if (!t.length) return; const own = i => ST.ed != null && b[i] && same(b[i], ST.edc), hit = t.filter(i => b[i] && !own(i));
     if (hit.length && !force) { const at = $('.jm-mac [data-put]'); pop(at, `<div class="cf"><p>${hit.map(i => `<b>${nn(i)}번 「${esc(b[i].t)}」</b>`).slice(0, 3).join(', ')}${hit.length > 3 ? ` 외 ${hit.length - 3}칸` : ''} 자리입니다.<br>덮어쓸까요?</p><div><button type="button" class="qbtn sm dk" data-y>덮어쓰기</button><button type="button" class="qbtn sm" data-no>그만두기</button></div></div>`, el => { $('[data-y]', el).onclick = () => { closePop(); put(1); }; $('[data-no]', el).onclick = closePop; }); return; }
-    const old = clone(b); cells().forEach((c, i) => { b[t[i]] = c; }); ST.aim = null; ST.ed = null; ST.sel = t[0]; BKsave(); book(); aimShow(); t.forEach(i => { const e = $(`.g100 [data-n="${i}"]`); if (e) e.classList.add('new'); }); say(`${cap(t)}번 칸에 꽂았습니다`, () => { BK.b[ST.bk] = old; ST.sel = null; BKsave(); book(); aimShow(); });
+    const old = clone(b); cells().forEach((c, i) => { b[t[i]] = c; }); ST.aim = null; ST.ed = null; ST.sel = t[0]; BKsave(); book(); aimShow(); t.forEach(popIn); say(`${cap(t)}번 칸에 꽂았습니다`, () => { BK.b[ST.bk] = old; ST.sel = null; BKsave(); book(); aimShow(); });
   }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), clone = x => JSON.parse(JSON.stringify(x));
+  const popIn = i => { const e = $(`.g100 [data-n="${i}"]`, BKE); if (e) e.classList.add('new'); };
   function book() {
-    const e = $('.jm-bk'), b = BK.b[ST.bk], c = ST.sel != null ? b[ST.sel] : null, n = Object.keys(b).length, p = c && cellPart(c);
+    const w = wallOn(), nx = w ? nextSlot() : -1, e = BKE, b = BK.b[ST.bk], c = ST.sel != null ? b[ST.sel] : null, n = Object.keys(b).length, p = c && cellPart(c);
     e.innerHTML = `<button type="button" class="bh" data-fold aria-expanded="${!!ST.open}"><h3>내 매크로 책</h3><span>${n}칸 / 100칸</span><i aria-hidden="true"></i></button><div class="bb"><div class="qseg s" role="group" aria-label="어느 책">${['캐릭터 매크로', '공용 매크로'].map((x, i) => `<button type="button" data-b="${i}" class="${ST.bk === i ? 'on' : ''}">${x}</button>`).join('')}</div>
-      <div class="g100${ST.mv != null ? ' mv' : ''}">${seq(0, 100).map(i => `<button type="button" data-n="${i}" class="${ST.sel === i ? 'on' : ''}${ST.mv === i ? ' from' : ''}" ${b[i] ? `draggable="true" title="${nn(i)} ${esc(b[i].t)}"` : ''} aria-label="${nn(i)}번 ${b[i] ? esc(b[i].t) : '빈 칸'}">${b[i] ? `<img src="${b[i].c ? ICO(b[i].i) : IC(b[i].i)}" alt="" draggable="false">` : nn(i)}</button>`).join('')}</div>
-      <div class="sl">${ST.mv != null ? `<p class="hint">옮길 칸을 눌러 주세요. 다른 매크로가 있으면 자리를 바꿉니다. <button type="button" class="link" data-mvx>그만두기</button></p>` : c ? `<div class="s1"><img src="${c.c ? ICO(c.i) : IC(c.i)}" alt=""><div><b>${esc(c.t)}</b><small>${nn(ST.sel)}번 · ${p ? p.lines.length : 0}줄</small></div></div><div class="s2"><button type="button" class="qbtn sm dk" data-cc>${COPYI}복사</button><button type="button" class="qbtn sm" data-op>열기</button><button type="button" class="qbtn sm" data-mv>옮기기</button><button type="button" class="qbtn sm" data-del>빼기</button></div>` : `<p class="hint">${n ? '칸을 누르면 복사하거나 다시 열 수 있습니다.' : '만든 매크로를 여기에 꽂아 두면 게임의 매크로 창과 같은 번호로 모입니다.'}</p>`}</div>
+      <div class="g100${ST.mv != null ? ' mv' : ''}">${seq(0, 100).map(i => `<button type="button" data-n="${i}" class="${ST.sel === i ? 'on' : ''}${ST.mv === i ? ' from' : ''}${i === nx ? ' nx' : ''}${w && OK && b[i] && b[i].k === 'own' && b[i].v.id === OK ? ' cur' : ''}" ${b[i] ? `draggable="true" title="${nn(i)} ${esc(b[i].t)}"` : ''} aria-label="${nn(i)}번 ${b[i] ? esc(b[i].t) : '빈 칸'}">${b[i] ? `<img src="${b[i].c ? ICO(b[i].i) : IC(b[i].i)}" alt="" draggable="false">` : nn(i)}</button>`).join('')}</div>
+      <div class="sl">${ST.mv != null ? `<p class="hint">옮길 칸을 눌러 주세요. 다른 매크로가 있으면 자리를 바꿉니다. <button type="button" class="link" data-mvx>그만두기</button></p>` : c ? `<div class="s1"><img src="${c.c ? ICO(c.i) : IC(c.i)}" alt=""><div><b>${esc(c.t)}</b><small>${nn(ST.sel)}번 · ${p ? p.lines.length : 0}줄</small></div></div><div class="s2"><button type="button" class="qbtn sm dk" data-cc>${COPYI}복사</button><button type="button" class="qbtn sm" data-op>열기</button><button type="button" class="qbtn sm" data-mv>옮기기</button><button type="button" class="qbtn sm" data-del>빼기</button></div>` : `<p class="hint">${w ? '빈 칸을 누르면 지금 펼친 매크로가 그 자리에 꽂힙니다. 꽂힌 칸을 누르면 바로 복사합니다.' : n ? '칸을 누르면 복사하거나 다시 열 수 있습니다.' : '만든 매크로를 여기에 꽂아 두면 게임의 매크로 창과 같은 번호로 모입니다.'}</p>`}</div>
       <div class="bf"><span class="where">${where()}</span><button type="button" class="link" data-how>게임에 넣는 법</button></div></div>`;
-    e.classList.toggle('open', !!ST.open);
+    e.classList.toggle('open', !!ST.open); glide($('.qseg', e), 'bk'); if (w) fab();
   }
   const where = () => BK.full ? '<b class="bad">저장 공간이 꽉 차 저장하지 못했습니다</b>' : BK.acc ? '내 계정에 저장됩니다' : '이 브라우저에만 저장됩니다';
   function openCell(i) {
-    const c = BK.b[ST.bk][i]; if (!c) return; const a = i - c.n, all0 = a >= 0 && seq(a, c.m).every((x, n) => { const y = BK.b[ST.bk][x]; return y && y.n === n && y.m === c.m && same({ ...y, n: 0, t: 0, i: 0 }, { ...c, n: 0, t: 0, i: 0 }); });
+    const c = BK.b[ST.bk][i]; if (!c) return; if (c.k === 'own') return openOwn(c); const a = i - c.n, all0 = a >= 0 && seq(a, c.m).every((x, n) => { const y = BK.b[ST.bk][x]; return y && y.n === n && y.m === c.m && same({ ...y, n: 0, t: 0, i: 0 }, { ...c, n: 0, t: 0, i: 0 }); });
     const go = () => { ST.p = c.n; ST.aim = null; ST.ed = all0 ? a : c.m === 1 ? i : null; ST.edc = c; if (ST.ed != null && c.m > 1) ST.ed = a; };
     LANG = c.l === 'en' ? 'en' : 'ko';
-    if (c.c) { ST.g = 'craft'; ST.k = 'make'; [ME.lv, ME.cr, ME.co, ME.cp] = c.c.me; go(); recipes(c.c.t).then(L => { const r = L.find(r => r.id === c.c.r); if (!root) return; if (!r) { say('이 레시피를 찾지 못했습니다'); return; } RCP = r; FOUND[ckey()] = { sq: c.c.sq }; all(); top0(); }, () => say('레시피를 받지 못했습니다')); return; }
-    const kd = kind(c.k); if (!kd) { say('이제 없는 매크로입니다'); return; } ST.g = kd.g; ST.k = c.k; ST.job = c.j; const v = values(c.k, c.j); Object.assign(v, clone(c.v)); go(); all(); top0();
+    if (c.c) { ST.old = 0; ST.g = 'craft'; ST.k = 'make'; [ME.lv, ME.cr, ME.co, ME.cp] = c.c.me; go(); recipes(c.c.t).then(L => { const r = L.find(r => r.id === c.c.r); if (!root) return; if (!r) { say('이 레시피를 찾지 못했습니다'); return; } RCP = r; FOUND[ckey()] = { sq: c.c.sq }; all(); top0(); }, () => say('레시피를 받지 못했습니다')); return; }
+    const kd = kind(c.k); if (!kd) { say('이제 없는 매크로입니다'); return; } ST.g = kd.g; ST.old = kd.g === 'job' ? 1 : 0; ST.k = c.k; ST.job = c.j; const v = values(c.k, c.j); Object.assign(v, clone(c.v)); go(); all(); top0();
   }
   const top0 = () => { const s = root.closest('.jbk-host') || document.scrollingElement, y = root.getBoundingClientRect().top; if (y < 0) (s.scrollBy ? s : window).scrollBy({ top: y - 90, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
-  function swap(a, b) { const s = BK.b[ST.bk], x = s[a], y = s[b]; if (a === b || !x) return; s[b] = x; if (y) s[a] = y; else delete s[a]; ST.sel = b; ST.ed = null; BKsave(); }
+  function swap(a, b) { const s = BK.b[ST.bk], x = s[a], y = s[b]; if (a === b || !x) return; s[b] = x; if (y) s[a] = y; else delete s[a]; ST.sel = b; ST.ed = null; BKsave(); if (wallOn()) putLab(); }
 
   function click(e) {
-    const b = e.target.closest('button'); if (!b || !root.contains(b)) return; const d = b.dataset;
+    const b = e.target.closest('button'); if (!b || !(root.contains(b) || FAB.contains(b))) return; const d = b.dataset;
+    if (wallOn() && wallClick(b, d)) return;
     if (d.g) return pickG(d.g);
     if (d.cj0) { const t = +d.cj0; if (RCP && RCP.t === t) return; fresh(); recipes(t).then(L => { if (!root) return; RCP = L[0]; all(); }, () => say('레시피를 받지 못했습니다')); return; }
     if (d.k) { if (d.k !== ST.k) { ST.k = d.k; fresh(); all(); } return; }
@@ -419,33 +435,107 @@ const words = parts => { const L = parts.flatMap(p => p.lines); return WD.filter
     if (d.lang) { LANG = d.lang; keep(); draw(); if (!kind(ST.k).craft) chat(); return; }
     if ('cp' in d) return void copy(PARTS[ST.p], b); if ('put' in d) return put(); if ('run' in d) return play();
     if ('halt' in d) return halt(1); if ('again' in d) return craft(); if ('how' in d) return guide();
-    if ('fold' in d) { ST.open = !ST.open; keep(); $('.jm-bk').classList.toggle('open', !!ST.open); b.setAttribute('aria-expanded', !!ST.open); return; }
+    if ('fold' in d) { ST.open = !ST.open; keep(); BKE.classList.toggle('open', !!ST.open); b.setAttribute('aria-expanded', !!ST.open); return; }
     if (d.b) { ST.bk = +d.b; ST.sel = ST.aim = ST.ed = ST.mv = null; keep(); book(); aimShow(); return; }
-    if (d.n) { const i = +d.n, has = BK.b[ST.bk][i]; if (ST.mv != null) { const a = ST.mv; ST.mv = null; swap(a, i); } else if (has) { ST.sel = ST.sel === i ? null : i; ST.aim = null; } else { ST.aim = ST.aim === i ? null : i; ST.ed = null; ST.sel = null; } book(); aimShow(); const f = $(`.g100 [data-n="${i}"]`); if (f) f.focus({ preventScroll: true }); return; }
+    if (d.n) { const i = +d.n, has = BK.b[ST.bk][i]; if (ST.mv != null) { const a = ST.mv; ST.mv = null; swap(a, i); } else if (has) { ST.sel = ST.sel === i ? null : i; ST.aim = null; } else { ST.aim = ST.aim === i ? null : i; ST.ed = null; ST.sel = null; } book(); aimShow(); const f = $(`.g100 [data-n="${i}"]`, BKE); if (f) f.focus({ preventScroll: true }); return; }
     if ('cc' in d) { const c = BK.b[ST.bk][ST.sel], p = c && cellPart(c); if (p) copy(p, b, c.l === 'en' ? 'en' : 'ko'); return; }
     if ('op' in d) return openCell(ST.sel); if ('mv' in d) { ST.mv = ST.sel; book(); return; } if ('mvx' in d) { ST.mv = null; book(); return; }
-    if ('del' in d) { const i = ST.sel, bk = ST.bk, c = BK.b[bk][i]; delete BK.b[bk][i]; ST.sel = null; ST.ed = null; BKsave(); book(); aimShow(); say(`${nn(i)}번 「${c.t}」${jo(c.t, '을', '를')} 뺐습니다`, () => { if (!BK.b[bk][i]) BK.b[bk][i] = c; BKsave(); book(); aimShow(); }); }
+    if ('del' in d) { const i = ST.sel, bk = ST.bk, c = BK.b[bk][i]; delete BK.b[bk][i]; ST.sel = null; ST.ed = null; BKsave(); book(); putLab(); aimShow(); say(`${nn(i)}번 「${c.t}」${jo(c.t, '을', '를')} 뺐습니다`, () => { if (!BK.b[bk][i]) BK.b[bk][i] = c; BKsave(); book(); putLab(); aimShow(); }); }
   }
+
+  /* ================= 직업별: 전 직업 한눈에 ================= */
+  // 매크로 열쇠 = '직업/id' · 역할이 함께 쓰는 것은 '역할/id' · 모든 직업은 'all/id' — 책 칸 = { k: 'own', j, v: { id: 열쇠, w: 대상, e0…: 바꿔 쓴 값 } }
+  const OW = D.OW, OJ = Object.fromEntries(OW.jobs.map(j => [j[0], { id: j[0], n: j[1], role: j[2], m: j[3] }])), OV = {}, OC = { gath: 'MIN', craft: 'CRP' }, OG = { gath: [['MIN', 'BTN'], ['FSH']], craft: [['CRP', 'BSM', 'ARM', 'GSM', 'LTW', 'WVR', 'ALC', 'CUL']] };
+  let OK = '', OR = '';
+  const JG = c => `<img src="./assets/macro/j/${c}.webp" alt="">`;
+  const oFind = k => { const [a, b] = String(k).split('/'); return (OJ[a] ? OJ[a].m : OW.common[a] || []).find(m => m.id === b); };
+  const oRole = k => { const a = k.split('/')[0]; return OJ[a] ? OJ[a].role : a; };
+  const oVal = k => { const m = oFind(k), v = OV[k] = OV[k] || {}, W = m.who || ['']; if (!W.includes(v.w)) v.w = W[0]; (m.ed || []).forEach((x, i) => { if (v['e' + i] == null) v['e' + i] = x; }); return v; };
+  const oWho = (m, w) => w === '<me>' && !(m.who.includes(GOFF) || m.id === 'fairy') ? '나' : OW.who[w] || w;
+  function oPart(k, v) { const m = oFind(k); if (!m) return null; const w = v.w || (m.who || [''])[0]; return { t: m.s, i: m.ic, lines: m.b.map(l => l.replaceAll('{T}', w).replace(/\{(\d)\}/g, (x, i) => v['e' + i] || m.ed[i])) }; }
+  const nextSlot = () => { const b = BK.b[ST.bk]; for (let i = 0; i < 100; i++) if (!b[i]) return i; return -1; };
+  const oMc = (o, m) => `<button type="button" class="wc" data-s="${o}/${m.id}" aria-expanded="false"><img src="${IC(m.ic)}" alt="">${`<span>${esc(m.s)}</span>`}</button>`;
+  const oRow = j => `<div class="wr" data-row="${j.id}"><div class="wn">${JG(j.id)}${j.n}</div>${j.m.length ? `<div class="ws">${j.m.map(m => oMc(j.id, m)).join('')}</div>` : '<p class="we">널리 쓰이는 매크로가 없습니다</p>'}</div>`;
+  const oMulti = (g, r) => { const j = OJ[g.includes(OC[r]) ? OC[r] : g[0]]; return `<div class="wr mu" data-row="${j.id}"><div class="wt" role="group" aria-label="${r === 'craft' ? '제작' : '채집'} 직업">${g.map(c => `<button type="button" data-oc="${r}|${c}" class="${c === j.id ? 'on' : ''}">${JG(c)}${OJ[c].n}</button>`).join('')}</div><div class="ws">${j.m.map(m => oMc(j.id, m)).join('')}</div></div>`; };
+  const oSec = ([r, n], i) => { const cm = OW.common[r] || []; return `<section class="wsc r-${r}" style="--i:${i}"><h2>${n}</h2>${cm.length ? `<div class="wr"><div class="wn">${n} 모두</div><div class="ws">${cm.map(m => oMc(r, m)).join('')}</div></div>` : ''}${OG[r] ? OG[r].map(g => g.length > 1 ? oMulti(g, r) : oRow(OJ[g[0]])).join('') : OW.jobs.filter(j => j[2] === r).map(j => oRow(OJ[j[0]])).join('')}</section>`; };
+  // 화면 전체 · fresh = 처음이거나 역할을 바꿨을 때(떠오르는 움직임)
+  function wall(fresh) {
+    const S = L => OW.roles.filter(x => L.includes(x[0])).map(oSec).join(''), ALL = `<section class="wsc r-all" style="--i:4"><h2>모든 직업</h2><div class="wr mu"><div class="ws">${OW.common.all.map(m => oMc('all', m)).join('')}</div></div></section>`, e = $('.jw');
+    if (!$('.wf', e)) e.innerHTML = `<div class="wf" role="group" aria-label="역할">${[['', '전체'], ...OW.roles, ['all', '모든 직업']].map(x => `<button type="button" data-or="${x[0]}">${x[1]}</button>`).join('')}</div><div class="ww"></div>`;
+    $$('.wf button', e).forEach(b => { b.classList.toggle('on', b.dataset.or === OR); b.setAttribute('aria-pressed', b.dataset.or === OR); }); glide($('.wf', e), 'or');
+    const w = $('.ww', e); w.className = 'ww' + (OR ? ' one' : '') + (fresh ? ' in' : '');
+    w.innerHTML = OR === 'all' ? `<div>${ALL}</div>` : OR ? `<div>${S([OR])}</div>` : `<div>${S(['tank', 'heal', 'melee'])}</div><div>${S(['range', 'cast', 'gath', 'craft'])}${ALL}</div>`;
+    $$('.wt', w).forEach((g, i) => glide(g, 'wt' + g.getAttribute('aria-label'))); unfold(1);
+  }
+  const PH = /(&lt;[^&]+&gt;|지면조준끄기)/g;
+  function oBody() {
+    const m = oFind(OK), v = oVal(OK), n = nextSlot();
+    const ln = m.b.map((l, i) => { const h = esc(l.replaceAll('{T}', v.w)).replace(PH, '<i class="ph">$1</i>').replace(/(&quot;.*?&quot;)/g, '<i class="qt">$1</i>').replace(/^(\/\S+)/, '<i class="cm">$1</i>').replace(/\{(\d)\}/g, (x, j) => /^\/아이콘/.test(l) ? `<span data-eo="${j}">${esc(v['e' + j] || m.ed[j])}</span>` : `<input type="text" data-ed="${j}" maxlength="12" value="${esc(v['e' + j])}" aria-label="바꿔 쓸 숫자" style="--w:${Math.max(2.2, m.ed[j].length * .75 + .8)}em">`); return `<div><b>${i + 1}</b><span>${h}</span></div>`; }).join('');
+    return `<div class="wp"><h3>${esc(m.t)}</h3><p>${esc(m.why)}</p>${m.who && m.who.length > 1 ? `<div class="wh" role="group" aria-label="누구에게">${m.who.map(w => `<button type="button" data-ow="${esc(w)}" class="${w === v.w ? 'on' : ''}" aria-pressed="${w === v.w}">${esc(oWho(m, w))}</button>`).join('')}</div>` : ''}<div class="wcd">${ln}</div>${m.warn ? `<p class="wx">${esc(m.warn)}</p>` : ''}<div class="wo"><button type="button" class="qbtn dk" data-ocp>복사</button><button type="button" class="qbtn" data-opt${n < 0 ? ' disabled' : ''}>${n < 0 ? '빈 칸이 없습니다' : nn(n) + '번 칸에 꽂기'}</button></div></div>`;
+  }
+  const SCR = () => root.closest('.jbk-host') || document.scrollingElement, CALM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const arrow = () => { const b = OK && $(`.wc[data-s="${OK}"]`), r = b && b.closest('.wr'), p = r && r.nextElementSibling && $('.wp', r.nextElementSibling); if (p) p.style.setProperty('--x', b.getBoundingClientRect().left + b.offsetWidth / 2 - r.getBoundingClientRect().left + 'px'); };
+  // 고른 매크로를 그 줄 바로 아래에 펼침 (still = 움직임 없이)
+  function unfold(still) {
+    $$('.wc').forEach(x => { const on = x.dataset.s === OK; x.classList.toggle('on', on); x.setAttribute('aria-expanded', on); });
+    const b = OK && $(`.wc[data-s="${OK}"]`), row = b && b.closest('.wr'), old = $('.wdx.on'); if (old && (!row || old.previousElementSibling !== row)) { old.classList.remove('on'); setTimeout(() => { if (!old.classList.contains('on')) old.remove(); }, 320); } if (!row) return;
+    let d = row.nextElementSibling; if (!d || !d.classList.contains('wdx')) { d = document.createElement('div'); d.className = 'wdx'; row.after(d); }
+    d.innerHTML = '<div>' + oBody() + '</div>'; arrow(); if (!still) void d.offsetHeight; d.classList.add('on');
+    if (!still) setTimeout(() => { if (!root || !d.isConnected || !d.classList.contains('on')) return; const z = d.getBoundingClientRect(), H = innerHeight - (innerWidth < 1080 ? 60 : 0); if (z.bottom > H - 16) SCR().scrollBy({ top: Math.min(z.bottom - H + 24, z.top - 130), behavior: CALM() ? 'auto' : 'smooth' }); }, 300);
+  }
+  const putLab = () => { const b = $('.wdx.on [data-opt]'), n = nextSlot(); if (b) { b.disabled = n < 0; b.textContent = n < 0 ? '빈 칸이 없습니다' : nn(n) + '번 칸에 꽂기'; } };
+  function oPut(k, n) {
+    const m = oFind(k), b = BK.b[ST.bk], bk = ST.bk; if (n < 0 || b[n]) return; const a = k.split('/')[0], v = oVal(k), c = { t: m.s, i: m.ic, k: 'own', j: OJ[a] ? a : 'ALL', n: 0, m: 1, v: { id: k, ...(v.w ? { w: v.w } : {}), ...Object.fromEntries((m.ed || []).map((x, i) => ['e' + i, v['e' + i] || x])) } };
+    b[n] = c; ST.sel = null; BKsave(); book(); putLab(); popIn(n);
+    say(`${nn(n)}번 칸에 「${m.s}」${jo(m.s, '을', '를')} 꽂았습니다`, () => { if (BK.b[bk][n] && same(BK.b[bk][n], c)) delete BK.b[bk][n]; ST.sel = null; BKsave(); book(); putLab(); });
+  }
+  function openOwn(c) { const k = c.v.id, m = oFind(k); if (!m) { say('이제 없는 매크로입니다'); return; } OV[k] = { ...c.v }; delete OV[k].id; ST.old = 0; ST.g = 'job'; OR = ''; OK = k; const a = k.split('/')[0]; if (OJ[a] && OC[OJ[a].role]) if (a !== 'FSH') OC[OJ[a].role] = a; fabOpen(0); all(); toRow($(`.wc[data-s="${k}"]`)); }
+  function toRow(e, flash) { const r = e && e.closest('.wr'); if (!r) return; const y = r.getBoundingClientRect(), s = SCR(); s.scrollBy({ top: y.top - Math.max(90, (innerHeight - y.height) * .3), behavior: 'auto' }); if (flash) { r.classList.remove('fl'); void r.offsetWidth; r.classList.add('fl'); } }
+  function goAt(q) {
+    if (!root || !q || q.k !== 'book' || q.tab !== 'macro') return false; window.JamOpenAt = null; const j = OJ[q.job]; if (!j) return false;
+    ST.old = 0; ST.g = 'job'; OR = ''; OK = ''; if (OC[j.role] && j.id !== 'FSH') OC[j.role] = j.id; all(); const el = root; toRow($(`.wr[data-row="${j.id}"] *`), 1); setTimeout(() => { if (root === el) toRow($(`.wr[data-row="${j.id}"] *`)); }, 480); return true;
+  }
+  function fab() { const n = Object.keys(BK.b[ST.bk]).length, L = Object.values(BK.b[ST.bk]).slice(-3); $('.fb', FAB).innerHTML = `${L.length ? `<span class="st">${L.map(c => `<img src="${c.c ? ICO(c.i) : IC(c.i)}" alt="">`).join('')}</span>` : ''}<span>내 매크로 책</span><em>${n} / 100</em>`; }
+  function fabOpen(on) { FAB.classList.toggle('on', !!on); $('.fb', FAB).setAttribute('aria-expanded', !!on); if (!on && ST.mv != null) { ST.mv = null; book(); } if (on) glide($('.qseg', BKE), 'bk', 1); }
+  function refit() { if (!root) return; glide($('.jm-gr'), 'gr', 1); if (!wallOn()) return; glide($('.wf'), 'or', 1); $$('.wt').forEach(g => glide(g, 'wt' + g.getAttribute('aria-label'), 1)); arrow(); }
+  function oInput(e) { const i = e.target.dataset && e.target.dataset.ed; if (i == null || !OK) return; const x = e.target.value.replace(/[<>"{}\/]/g, '').trim(); oVal(OK)['e' + i] = x || oFind(OK).ed[i]; $$('.wdx.on [data-eo="' + i + '"]').forEach(s => { s.textContent = x || oFind(OK).ed[i]; }); }
+  function wallClick(b, d) {
+    if ('or' in d) { if (d.or !== OR) { OR = d.or; if (OR && OK && oRole(OK) !== OR) OK = ''; wall(1); book(); } return true; }
+    if (d.oc) { const [r, c] = d.oc.split('|'); if (OC[r] === c) return true; OC[r] = c; if (OK && b.closest('.wr').querySelector('.wc.on')) { const n = c + '/' + OK.split('/')[1]; OK = oFind(n) ? n : ''; } wall(); book(); const f = $(`[data-oc="${d.oc}"]`); if (f) f.focus({ preventScroll: true }); return true; }
+    if (d.s) { OK = OK === d.s ? '' : d.s; unfold(); book(); return true; }
+    if ('ow' in d) { oVal(OK).w = d.ow; unfold(1); const f = $$('.wdx.on [data-ow]').find(x => x.dataset.ow === d.ow); if (f) f.focus({ preventScroll: true }); return true; }
+    if ('ocp' in d) { copy(oPart(OK, oVal(OK)), b, 'ko'); return true; }
+    if ('opt' in d) { oPut(OK, nextSlot()); return true; }
+    if ('fab' in d) { fabOpen(!FAB.classList.contains('on')); return true; }
+    if (d.n && ST.mv == null) { const i = +d.n, c = BK.b[ST.bk][i]; if (c) { ST.sel = i; const p = cellPart(c); book(); if (p) copy(p, null, c.l === 'en' ? 'en' : 'ko'); else say('이제 없는 매크로입니다'); } else if (OK) oPut(OK, i); else say('먼저 매크로를 하나 골라 주세요'); const f = $(`.g100 [data-n="${i}"]`, BKE); if (f) f.focus({ preventScroll: true }); return true; }
+    if (d.b) { ST.bk = +d.b; ST.sel = ST.mv = null; keep(); book(); putLab(); return true; }
+    return false;
+  }
+
   let DG = null;
   function drag(e) {
     const b = e.target.closest && e.target.closest('.g100 [data-n]');
     if (e.type === 'dragstart') { if (!b || !BK.b[ST.bk][b.dataset.n]) return; DG = +b.dataset.n; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', ''); } catch (x) {} return; }
-    if (DG == null) return; if (e.type === 'dragend') { DG = null; $$('.g100 .over').forEach(x => x.classList.remove('over')); return; }
-    if (e.type === 'dragover') { if (b) { e.preventDefault(); $$('.g100 .over').forEach(x => x !== b && x.classList.remove('over')); b.classList.add('over'); } return; }
+    if (DG == null) return; if (e.type === 'dragend') { DG = null; $$('.g100 .over', BKE).forEach(x => x.classList.remove('over')); return; }
+    if (e.type === 'dragover') { if (b) { e.preventDefault(); $$('.g100 .over', BKE).forEach(x => x !== b && x.classList.remove('over')); b.classList.add('over'); } return; }
     if (e.type === 'drop' && b) { e.preventDefault(); swap(DG, +b.dataset.n); DG = null; book(); aimShow(); }
   }
-  function all() { closePop(); keep(); nav(); sayIt(); make(); book(); aimShow(); }
-  const away = e => { if (POP && !POP.el.contains(e.target) && !POP.at.contains(e.target)) closePop(); }, esck = e => { if (e.key === 'Escape') { const s = LAY && $('.sheet.on', LAY); if (POP) closePop(); else if (s) s.classList.remove('on'); else if (ST.mv != null) { ST.mv = null; book(); } else return; e.stopPropagation(); } }, up = () => { PEN = null; };
-  function start(el) {
-    root = el; LAY = document.createElement('div'); LAY.className = 'jmc jm-lay'; document.body.appendChild(LAY);
-    el.innerHTML = `<div class="jm-top"><div class="qseg jm-gr" role="group" aria-label="무슨 매크로"></div></div><nav class="jm-kd" aria-label="무엇을 할지"></nav><p class="jm-say"></p><section class="jm-res"><div class="qcard jm-mac"></div><aside class="qcard jm-bk" aria-label="내 매크로 책"></aside><div class="jm-side"></div></section>`;
-    el.addEventListener('click', click); for (const t of ['dragstart', 'dragover', 'drop', 'dragend']) el.addEventListener(t, drag);
-    addEventListener('pointerdown', away, true); addEventListener('keydown', esck, true); addEventListener('pointerup', up);
-    all(); BKload(() => { if (root) { book(); aimShow(); } }, say);
+  function all() {
+    closePop(); keep(); nav(); const w = wallOn(), home = w ? $('.bkp', FAB) : $('.jm-res'); if (BKE.parentNode !== home) home.appendChild(BKE); FAB.hidden = !w; if (!w) FAB.classList.remove('on');
+    if (w) { stop(); halt(); wall(1); book(); return; } sayIt(); make(); book(); aimShow();
   }
-  function end() { stop(); halt(); closePop(); removeEventListener('pointerdown', away, true); removeEventListener('keydown', esck, true); removeEventListener('pointerup', up); if (LAY) LAY.remove(); LAY = root = null; ST.mv = null; }
+  const away = e => { if (POP && !POP.el.contains(e.target) && !POP.at.contains(e.target)) closePop(); if (FAB && FAB.classList.contains('on') && !LAY.contains(e.target)) fabOpen(0); }, esck = e => { if (e.key === 'Escape') { const s = LAY && $('.sheet.on', LAY); if (POP) closePop(); else if (s) s.classList.remove('on'); else if (ST.mv != null) { ST.mv = null; book(); } else if (FAB && FAB.classList.contains('on')) fabOpen(0); else if (wallOn() && OK && !/^(input|textarea)$/i.test(e.target.tagName)) { OK = ''; unfold(); } else return; e.stopPropagation(); } }, up = () => { PEN = null; };
+  function start(el) {
+    root = el; LAY = document.createElement('div'); LAY.className = 'jmc jm-lay'; LAY.innerHTML = '<aside class="jm-fab" aria-label="내 매크로 책" hidden><div class="bkp"></div><button type="button" class="fb" data-fab aria-expanded="false"></button></aside>'; document.body.appendChild(LAY); FAB = $('.jm-fab', LAY);
+    el.innerHTML = `<div class="jm-top"><div class="qseg jm-gr" role="group" aria-label="무슨 매크로"></div></div><nav class="jm-kd" aria-label="무엇을 할지"></nav><p class="jm-say"></p><section class="jm-res"><div class="qcard jm-mac"></div><aside class="qcard jm-bk" aria-label="내 매크로 책"></aside><div class="jm-side"></div></section><div class="jw"></div>`; BKE = $('.jm-bk');
+    for (const x of [el, FAB]) { x.addEventListener('click', click); for (const t of ['dragstart', 'dragover', 'drop', 'dragend']) x.addEventListener(t, drag); }
+    el.addEventListener('input', oInput); addEventListener('resize', refit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root === el) refit(); });
+    addEventListener('pointerdown', away, true); addEventListener('keydown', esck, true); addEventListener('pointerup', up);
+    const q = window.JamOpenAt; if (!goAt(q)) all(); BKload(() => { if (root) { book(); if (wallOn()) putLab(); aimShow(); } }, say);
+  }
+  function end() { stop(); halt(); closePop(); removeEventListener('pointerdown', away, true); removeEventListener('keydown', esck, true); removeEventListener('pointerup', up); removeEventListener('resize', refit); if (LAY) LAY.remove(); LAY = root = BKE = FAB = null; ST.mv = null; }
   function say(t, undo) { let e = $('.jm-toast', LAY); if (!e) { e = document.createElement('div'); e.className = 'jm-toast'; e.setAttribute('role', 'status'); LAY.appendChild(e); void e.offsetWidth; } e.innerHTML = `<span>${esc(t)}</span>${undo ? '<button type="button">되돌리기</button>' : ''}`; if (undo) $('button', e).onclick = () => { e.classList.remove('on'); undo(); }; e.classList.add('on'); clearTimeout(TT); TT = setTimeout(() => e.classList.remove('on'), undo ? 5000 : 1900); }
-  return { start, end, reload: () => BKload(() => { if (root) { book(); aimShow(); } }), T: { K, GR, kindsOf, values, build, setVal, tr: l => { LANG = 'en'; const x = tr(l); LANG = 'ko'; return x; }, MAXC, D } };
+  return { start, end, goAt, reload: () => BKload(() => { if (root) { book(); aimShow(); } }), T: { K, GR, kindsOf, values, build, setVal, tr: l => { LANG = 'en'; const x = tr(l); LANG = 'ko'; return x; }, MAXC, D } };
   }
 
   let A = null, AP = null, on = null;
@@ -457,6 +547,7 @@ const words = parts => { const L = parts.flatMap(p => p.lines); return WD.filter
 .jmc .qseg{display:inline-flex;gap:2px;padding:4px;border-radius:99px;background:var(--bx);border:1px solid var(--line)}
 .jmc .qseg button{display:inline-flex;align-items:center;justify-content:center;height:34px;line-height:34px;padding:0 15px;border-radius:99px;font-weight:700;font-size:13.5px;color:var(--say);white-space:nowrap;transition:background .15s,color .15s}
 .jmc .qseg button:hover{background:var(--hv)}.jmc .qseg button.on{background:var(--g);color:#fff}
+.jmc .gl{position:absolute;left:0;top:0;z-index:0;border-radius:99px;pointer-events:none;transition:transform .26s cubic-bezier(.3,.8,.3,1),width .26s cubic-bezier(.3,.8,.3,1),height .26s,background .26s}.jmc .jm-gr,.jmc .jm-bk .qseg{position:relative}.jmc .jm-gr button,.jmc .jm-bk .qseg button{position:relative;z-index:1}.jmc .jm-gr .gl{background:var(--g)}.jmc .jm-gr button.on,.jmc .jm-bk .qseg.s button.on{background:transparent;box-shadow:none}.jmc .jm-bk .qseg .gl{background:var(--fld);box-shadow:0 1px 4px #3a2f6e22}
 .jmc .qseg.s{padding:3px;background:var(--tk);border-color:var(--tk)}.jmc .qseg.s button{height:26px;line-height:26px;padding:1px 11px 0;font-size:12.5px}.jmc .qseg.s button.on{background:var(--fld);color:var(--ink);box-shadow:0 1px 4px #3a2f6e22}
 .jmc .qchip{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;line-height:28px;padding:1px 12px 0;border-radius:99px;border:1px solid var(--line);background:var(--bx);font-weight:650;font-size:13px;white-space:nowrap;transition:background .15s,border-color .15s}
 .jmc .qchip:hover{border-color:#bdb2e2}.jmc .qchip.on{background:color-mix(in srgb,var(--g) 12%,var(--fld));border-color:color-mix(in srgb,var(--g) 45%,var(--fld));color:var(--g)}
@@ -510,19 +601,45 @@ const words = parts => { const L = parts.flatMap(p => p.lines); return WD.filter
 .jmc .sheet{position:fixed;inset:0;z-index:2147483300;display:grid;place-items:center;padding:16px;background:#1d193366;opacity:0;visibility:hidden;transition:.18s}.jmc .sheet.on{opacity:1;visibility:visible}.jmc .sh{width:min(920px,100%);max-height:100%;overflow:auto;background:var(--pp);border-radius:22px;padding:24px 28px}.jmc .shh{display:flex;align-items:center;justify-content:space-between}.jmc .sh h2{margin:0;font:700 26px/34px 'Gowun Batang',serif;letter-spacing:-.03em}.jmc .x{width:36px;height:36px;border-radius:50%;background:var(--tk);font-size:14px}
 .jmc .sh ol{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.jmc .sh li{display:grid;gap:4px;align-content:start}.jmc .sh li b{font-size:15px;margin-top:8px}.jmc .sh li span{color:var(--sub);font-size:13px}.jmc .sh svg{width:100%;background:var(--tk);border-radius:14px}.jmc .sh .sw{fill:var(--fld);stroke:#a59dbf80}.jmc .sh .sl1{fill:#a59dbf60}.jmc .sh .sp{fill:#6d4fe0}.jmc .sh .sa{fill:none;stroke:#6d4fe0;stroke-width:2;stroke-dasharray:3 3}.jmc .shn{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);color:var(--sub);font-size:13px}
 .jmc .jm-toast{position:fixed;left:50%;bottom:34px;z-index:2147483400;transform:translate(-50%,16px);display:flex;align-items:center;gap:12px;height:40px;line-height:40px;padding:0 20px;border-radius:99px;background:#221d3df2;color:#fff;font-weight:650;font-size:13.5px;white-space:nowrap;opacity:0;visibility:hidden;transition:.2s}.jmc .jm-toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}.jmc .jm-toast button{color:#c9bdff;font-weight:700}
+.jmc:not(.wallv)>.jw,.jmc.wallv>.jm-kd,.jmc.wallv>.jm-say,.jmc.wallv>.jm-res{display:none}.jmc.wallv .jm-top{margin-bottom:0}
+.jmc .jw{--wl:#dfd9ee;--pn:#fff;letter-spacing:-.01em;line-height:22px;padding-bottom:70px}.jmc .jw button{white-space:nowrap}
+.jmc .r-tank{--rc:#3f5fc4}.jmc .r-heal{--rc:#3d8a4c}.jmc .r-melee{--rc:#b14444}.jmc .r-range{--rc:#a85a2c}.jmc .r-cast{--rc:#8d3f8e}.jmc .r-gath{--rc:#5d7a2e}.jmc .r-craft{--rc:#6b6480}.jmc .r-all{--rc:#4a3b8f}
+.jmc .wf{position:relative;display:flex;gap:18px;margin-top:20px;border-bottom:1px solid var(--wl)}.jmc .wf button{height:38px;line-height:38px;padding:0 1px;font-weight:700;font-size:14.5px;color:var(--sub);transition:color .2s}.jmc .wf button:hover,.jmc .wf button.on{color:var(--ink)}.jmc .wf .gl{top:auto;bottom:-1px;height:2.5px!important;border-radius:0;background:var(--pri);transform-origin:0 0}
+.jmc .ww{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 46px;margin-top:22px;align-items:start}.jmc .ww.one{grid-template-columns:minmax(0,760px)}
+.jmc .wsc{margin-bottom:26px}.jmc .ww.in .wsc{animation:jmup .24s ease-out calc(var(--i)*35ms) backwards}@keyframes jmup{from{opacity:0;transform:translateY(6px)}}.jmc .wsc h2{margin:0 0 4px;font:700 21px/30px 'Gowun Batang',serif;letter-spacing:-.03em;color:var(--rc)}
+.jmc .wr{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:start;padding:11px 0 9px;border-top:1px solid var(--wl)}.jmc .wr.mu{grid-template-columns:minmax(0,1fr)}.jmc .wr.fl{animation:jmfl 1.8s ease-out}@keyframes jmfl{0%,45%{background:color-mix(in srgb,var(--pri) 13%,transparent);box-shadow:0 0 0 8px color-mix(in srgb,var(--pri) 13%,transparent);border-radius:10px}}
+.jmc .wn{display:flex;align-items:center;gap:8px;height:46px;font-weight:750;font-size:14px;letter-spacing:-.03em;white-space:nowrap}.jmc .wn img{width:32px;height:32px}
+.jmc .wt{position:relative;display:flex;flex-wrap:wrap;gap:2px}.jmc .wt button{position:relative;z-index:1;display:flex;align-items:center;gap:6px;height:36px;padding:0 8px 0 4px;border-radius:10px;font-weight:650;font-size:13px;color:var(--say);transition:color .2s}.jmc .wt button:hover{color:var(--ink)}.jmc .wt button.on{color:var(--ink)}.jmc .wt img{width:26px;height:26px}.jmc .wt .gl{border-radius:10px;background:var(--pn);box-shadow:0 0 0 1px #cbbff2}
+.jmc .ws{display:flex;flex-wrap:wrap;gap:6px 2px}
+.jmc .wc{width:64px;text-align:center;font-size:11.5px;line-height:17px;font-weight:600;letter-spacing:-.055em;color:var(--say)}.jmc .wc span{display:block;margin:0 -9px}.jmc .wc img{width:46px;height:46px;margin:0 auto 3px;border-radius:10px;transition:transform .16s,box-shadow .16s}.jmc .wc:hover img{transform:translateY(-2px);box-shadow:0 5px 12px #221d3d33}.jmc .wc.on{color:var(--g);font-weight:750}.jmc .wc.on img{box-shadow:0 0 0 2px var(--pn),0 0 0 4.5px var(--pri)}
+.jmc .we{margin:0;padding:13px 0 13px 9px;color:var(--sub);font-size:13px;line-height:20px}
+.jmc .wdx{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s cubic-bezier(.3,.8,.3,1)}.jmc .wdx.on{grid-template-rows:1fr}.jmc .wdx>div{overflow:hidden;min-height:0;margin:0 -30px;padding:0 30px;visibility:hidden;transition:visibility .28s}.jmc .wdx.on>div{visibility:visible}
+.jmc .wp{position:relative;margin:7px 0 22px;background:var(--pn);border-radius:16px;box-shadow:0 0 0 1px var(--line),0 8px 20px #221d3d12;padding:17px 18px 18px}.jmc .wp::before{content:'';position:absolute;top:-6px;left:var(--x,150px);width:13px;height:13px;margin-left:-6px;background:var(--pn);rotate:45deg;box-shadow:-1px -1px 0 var(--line)}
+.jmc .wp h3{margin:0;font:750 16.5px/24px 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:-.02em}.jmc .wp p{margin:0;color:var(--say);font-size:13.5px;line-height:22px}.jmc .wp .wx{margin-top:9px;font-size:12.5px;line-height:20px}
+.jmc .wh{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 4px}.jmc .wh button{display:inline-flex;align-items:center;justify-content:center;height:26px;line-height:24px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--pn);font-weight:650;font-size:12.5px;color:var(--say);transition:.15s}.jmc .wh button:hover{border-color:#b9ade3}.jmc .wh button.on{background:var(--on);border-color:#b7a6ee;color:var(--g)}
+.jmc .wcd{margin-top:8px;font-size:13.5px;line-height:25px;font-variant-numeric:tabular-nums}.jmc .wcd div{display:flex;gap:12px;border-bottom:1px dashed var(--line)}.jmc .wcd div:last-child{border:0}.jmc .wcd b{flex:none;width:16px;text-align:right;font-weight:500;font-size:11.5px;color:var(--cn);user-select:none}.jmc .wcd span{min-width:0;overflow-wrap:anywhere}.jmc .wcd i{font-style:normal}.jmc .wcd .cm{color:var(--cm);font-weight:700}.jmc .wcd .qt{color:var(--qt)}.jmc .wcd .ph{color:var(--ph);font-weight:600}
+.jmc .wcd input{width:var(--w,2.4em);height:21px;padding:0;border:0;border-bottom:2px solid var(--g);border-radius:4px 4px 0 0;background:var(--hv);color:var(--g);font-weight:700;text-align:center}
+.jmc .wo{display:flex;gap:7px;margin-top:14px}.jmc .wo .qbtn{flex:1;height:36px;line-height:34px;border-radius:11px;font-size:13.5px;letter-spacing:-.01em}.jmc .qbtn.did.did{background:var(--ok);border-color:var(--ok);color:#fff}
+.jmc .jm-fab{position:fixed;right:28px;bottom:26px;z-index:58;letter-spacing:-.01em}.jmc .jm-fab[hidden]{display:none}.jmc .fb{display:flex;align-items:center;gap:9px;height:48px;padding:0 18px;border-radius:99px;background:#221d3d;color:#fff;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:0 10px 28px #221d3d40}.jmc .fb>span,.jmc .fb em{line-height:20px}.jmc .fb em{font-style:normal;font-variant-numeric:tabular-nums;color:#cbbdfb}.jmc .fb .st{display:flex;padding:0}.jmc .fb .st img{width:26px;height:26px;border-radius:7px;margin-left:-9px;box-shadow:0 0 0 2px #221d3d}.jmc .fb .st img:first-child{margin-left:0}
+.jmc .bkp{position:absolute;right:0;bottom:58px;width:372px;max-width:calc(100vw - 32px);max-height:calc(100vh - 110px);overflow:auto;background:var(--pp);border-radius:20px;padding:17px;box-shadow:0 0 0 1px var(--line),0 22px 60px #221d3d33;transform-origin:100% 100%;transition:.2s;opacity:0;visibility:hidden;transform:scale(.95) translateY(8px)}.jmc .jm-fab.on .bkp{opacity:1;visibility:visible;transform:none}
+.jmc .bkp .jm-bk{padding:0;border:0;background:none;border-radius:0}.jmc .bkp .bh{display:none}.jmc .bkp .bb{display:block!important}.jmc .bkp .g100{gap:4px}.jmc .bkp .g100 button{border-radius:7px;font-size:11px}.jmc .bkp .sl{min-height:0}.jmc .bkp .g100 .nx{box-shadow:inset 0 0 0 1.5px #a897e6;color:var(--g)}.jmc .bkp .g100 .cur{box-shadow:0 0 0 2px var(--pri)}.jmc .bkp .hint{font-size:12.5px;line-height:20px}
+@media(max-width:1080px){.jmc .ww{grid-template-columns:minmax(0,760px)}}
+@media(max-width:760px){.jmc .wf{gap:16px;overflow-x:auto;margin:12px -16px 0;padding:0 16px;scrollbar-width:none}.jmc .wf::-webkit-scrollbar{display:none}.jmc .wf .gl{bottom:0}.jmc .wf button{flex:none}.jmc .ww,.jmc .ww.one{margin-top:16px;grid-template-columns:minmax(0,1fr)}.jmc .wr{grid-template-columns:94px minmax(0,1fr);gap:6px}.jmc .wn{gap:6px;font-size:13px;letter-spacing:-.045em}.jmc .wn img{width:28px;height:28px}.jmc .ws{gap:6px 0}.jmc .wp{padding:15px 14px}.jmc .wdx>div{margin:0 -16px;padding:0 16px}.jmc .jm-fab{right:16px;bottom:16px}}
 @media(max-width:1280px){.jmc .jm-res{height:auto;grid-template-columns:minmax(0,1fr) 336px;grid-template-areas:"m b" "s s"}.jmc .jm-mac{height:540px}.jmc .jm-side{height:auto}.jmc .jm-side .chat{max-height:300px;min-height:150px}.jmc .jm-say{font-size:29px;line-height:48px;min-height:96px}.jmc .jm-say .w.gw{line-height:48px}}
 @media(max-width:760px){.jmc .jm-top{margin:0 -16px 12px;padding:0 16px;overflow-x:auto;scrollbar-width:none}.jmc .jm-top .qseg{flex:none}.jmc .jm-gr button{padding-left:12px;padding-right:12px}.jmc .jm-kd{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 12px;padding:0 16px 4px;scrollbar-width:none;position:relative}.jmc .jm-kd .qchip{flex:none}.jmc .jm-say{font-size:23px;line-height:40px;min-height:0}.jmc .jm-say .w img{width:25px;height:25px;vertical-align:-5px}.jmc .jm-say input{height:34px}
 .jmc .jm-res{grid-template-columns:minmax(0,1fr);grid-template-areas:"m" "b" "s";gap:12px}.jmc .jm-mac{height:auto;padding:12px}.jmc .mh{flex-wrap:wrap}.jmc .ln.gh{display:none}.jmc .bh{cursor:pointer;margin:0}.jmc .bh i{display:block;width:8px;height:8px;margin:-4px 4px 0 2px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}.jmc .jm-bk.open .bh i{transform:rotate(225deg);margin-top:4px}.jmc .jm-bk:not(.open) .bb{display:none}.jmc .jm-bk.open .bh{margin-bottom:11px}.jmc .sl{min-height:0}
 .jmc .sh{padding:18px}.jmc .sh ol{grid-template-columns:1fr;gap:12px}.jmc .sh li{grid-template-columns:104px 1fr;column-gap:14px}.jmc .sh svg{grid-row:1/3}.jmc .sh li b{margin-top:2px}.jmc .jm-toast{bottom:84px}.jmc .ops.wide .op small{display:none}}
 @media(max-width:480px){.jmc .jr{align-items:flex-start;gap:1px}.jmc .jr em{width:34px;padding-top:12px}.jmc .jb1{width:50px;font-size:10px}.jmc .jr{flex-wrap:nowrap}}
 @media(prefers-reduced-motion:reduce){.jmc *{animation:none!important;transition:none!important}}
-@media(prefers-color-scheme:dark){.jmc{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--pp:#211f2b;--bx:#1f1d28e0;--fld:#2a2734;--hv:#2a2735;--on:#373150;--tk:#2a2734;--cell:#292633;--cn:#7d778f;--dk:#eceaf3;--dkt:#15141b;--say:#c0bbd0;--cm:#b3a2ff;--ph:#6fd3e0;--qt:#f0a48f;--ok:#4ade9b}.jmc,.jmc.jm-lay{--g:var(--gd)!important}.jmc .qseg button.on{color:#15141b}.jmc .qseg.s button.on{color:var(--ink);background:#45405a}.jmc .jm-rq em{color:#f0a060}.jmc .bad{color:#ff9d6c}.jmc .qbtn:hover,.jmc .qchip:hover{border-color:#5a5470}}
+@media(prefers-color-scheme:dark){.jmc{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--pp:#211f2b;--bx:#1f1d28e0;--fld:#2a2734;--hv:#2a2735;--on:#373150;--tk:#2a2734;--cell:#292633;--cn:#7d778f;--dk:#eceaf3;--dkt:#15141b;--say:#c0bbd0;--cm:#b3a2ff;--ph:#6fd3e0;--qt:#f0a48f;--ok:#4ade9b}.jmc,.jmc.jm-lay{--g:var(--gd)!important}.jmc .qseg button.on{color:#15141b}.jmc .qseg.s button.on{color:var(--ink);background:#45405a}.jmc .jm-rq em{color:#f0a060}.jmc .bad{color:#ff9d6c}.jmc .qbtn:hover,.jmc .qchip:hover{border-color:#5a5470}
+.jmc .jw{--wl:#34313f;--pn:#211f2b}.jmc .jm-gr button.on{color:#15141b}.jmc .jm-bk .qseg .gl{background:#45405a}.jmc .wt .gl{box-shadow:0 0 0 1px #5a5470}.jmc .wh button.on{border-color:#6d6396}.jmc .r-tank{--rc:#93a9f5}.jmc .r-heal{--rc:#82cc90}.jmc .r-melee{--rc:#ee9090}.jmc .r-range{--rc:#e6a878}.jmc .r-cast{--rc:#d597d7}.jmc .r-gath{--rc:#b0cf7c}.jmc .r-craft{--rc:#b5adcf}.jmc .r-all{--rc:#b9aef5}.jmc .fb{background:#322d4a}.jmc .fb .st img{box-shadow:0 0 0 2px #322d4a}.jmc .qbtn.did.did{color:#15141b}}
 `; document.head.appendChild(st); }
-  const load = () => A ? Promise.resolve(A) : AP || (AP = getJ('base.json').then(d => (A = app(d)), e => { AP = null; throw e; }));
+  const load = () => A ? Promise.resolve(A) : AP || (AP = Promise.all([getJ('base.json'), getJ('jobs.json')]).then(([d, w]) => { d.OW = w; return (A = app(d)); }, e => { AP = null; throw e; }));
   function mount(el) {
     unmount(); css(); const box = document.createElement('div'); box.className = 'jmc'; el.appendChild(box); on = box; box.innerHTML = '<p class="jm-wait">매크로를 불러오고 있습니다.</p>';
     load().then(a => { if (on !== box) return; box.innerHTML = ''; a.start(box); }, e => { if (on !== box) return; box.innerHTML = `<p class="jm-wait">${e.message} <button type="button" class="link">다시 시도</button></p>`; box.querySelector('button').onclick = () => { box.remove(); mount(el); }; });
   }
   function unmount() { if (!on) return; on = null; if (A) A.end(); if (BK.id && BK.d) { clearTimeout(BT); push(); } }
+  addEventListener('jam:openat', () => { if (on && A) A.goAt(window.JamOpenAt); });
   window.JamBookMacro = { mount, unmount, load };
 })();
