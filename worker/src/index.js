@@ -130,7 +130,6 @@ export const PERMS = [
   { k: 'hw.view', p: 'hw', t: '숙제 보기 (이 브라우저에 체크)', d: ['v', 'v', 'v'] },
   { k: 'hw.sync', p: 'hw', t: '고른 숙제 · 체크 계정에 저장', d: ['w', 'w', 'w'] },
   { k: 'hw.fc', p: 'hw', t: '패션체크 탭 보기', d: ['v', 'v', 'v'] },
-  { k: 'hw.fcedit', p: 'hw', t: '이번 주 패션체크 정답 넣기', d: ['h', 'h', 'h'] },
   // 검색 (2026-12 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 못 보는 게시판의 결과는 화면에서 빠짐 (저장하는 것 없음)
   { k: 'find', g: 1, t: '검색' },
   { k: 'find.use', p: 'find', t: '검색 쓰기', d: ['v', 'v', 'v'] },
@@ -730,23 +729,6 @@ const routes = {
     p.hp = j.p; p.hd = j.d; if (j.c !== undefined) p.hc = j.c.map(x => { const r = [x[0], x[1], x[2].trim()]; if (x[3] || x[4]) r.push(x[3] || ''); if (x[4]) r.push(x[4]); return r; }); if (j.o !== undefined) p.ho = j.o; p.ht = Date.now();
     await putPrefs(env, u, p);
     return { t: p.ht };
-  },
-  /* 이번 주 패션체크 정답 (모두 읽기 · 권한 hw.fcedit = 쓰기) — settings 'fc'
-   *   w: { th: 테마 번호, at: 저장한 때, s: [{ sl: 부위, k: 키워드 번호, e: [쉬운 템 번호], h: [100점 템 번호], n: { 템 번호: 메모 } }] } */
-  'GET /api/fashion': async (env) => ({ w: (await getSetting(env, 'fashion')) || null }),
-  'PUT /api/fashion': async (env, req) => {
-    const u = await auth(env, req), P = await permsOf(env, u);
-    if (P['hw.fcedit'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
-    const j = await body(req), w = j && j.w;
-    const SL = ['head', 'body', 'hands', 'legs', 'feet', 'ears', 'neck', 'wrist', 'ring'];
-    const ids = a => Array.isArray(a) && a.length <= 8 && a.every(x => Number.isInteger(x) && x > 0 && x < 1e7);
-    const ok = w === null || (w && typeof w === 'object' && Number.isInteger(w.th) && w.th >= 0 && w.th < 100000 && Array.isArray(w.s) && w.s.length <= 6 &&
-      w.s.every(x => x && SL.includes(x.sl) && Number.isInteger(x.k) && x.k >= 0 && x.k < 100000 && ids(x.e || []) && ids(x.h || []) &&
-        (x.n === undefined || (x.n && typeof x.n === 'object' && Object.keys(x.n).length <= 16 && Object.entries(x.n).every(([k, v]) => /^[0-9]{1,7}$/.test(k) && typeof v === 'string' && v.length <= 60 && !/[<>]/.test(v))))));
-    if (!ok) throw new HttpError(400, 'bad_input', '패션체크 정답 모양이 이상해요');
-    const v = w === null ? null : { th: w.th, at: Date.now(), s: w.s.map(x => ({ sl: x.sl, k: x.k, e: x.e || [], h: x.h || [], n: x.n || {} })) };
-    await putSetting(env, 'fashion', v);
-    return { w: v };
   },
   /* 연말 앨범 — 한 해를 한 번에 읽기 (못 보는 칸은 서버에서 뺌) · 사진은 번호만 (한 장씩 따로 받음) */
   'GET /api/album': async (env, req, url) => {
