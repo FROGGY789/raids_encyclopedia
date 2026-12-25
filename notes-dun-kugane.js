@@ -177,7 +177,7 @@
 
           { h: '꼭두각시 소환 = 분신 등장 · 앞쪽 일직선으로 장판 뒤집기 → 직선 밖 · 분신은 최대한 빨리 처치', cast: '꼭두각시 소환',
             cap: '꼭두각시 소환 = 분신을 불러냄 · 분신은 자기 앞쪽 일직선으로 장판을 뒤집음 → 직선 밖으로 · 오래 살려 두면 파티 전체에 큰 피해 → 최대한 빨리 처치',
-            d: [BOSS(DJ), ...CLX.map((xy, i) => B(NM(CL, i), xy, BC[CL], { r: 11, plain: 1, sq: 1, gq: 5 - i, nl: i ? 1 : 0 })),
+            d: [BOSS(DJ), ...CLX.map((xy, i) => B(NM(CL, i), xy, BC[CL], { r: 11, sq: 1, gq: 5 - i, nl: i ? 1 : 0 })),
               ...CLX.map((xy, i) => BD(xy, CLEND[i], 14, 2, 'warn', 2)), ...CLX.map((xy, i) => BD(xy, CLEND[i], 14, 3, 'bad', 3, { c: STEEL }))],
             start: DSIDE,
             steps: [
