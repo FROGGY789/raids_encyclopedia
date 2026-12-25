@@ -481,7 +481,8 @@
   function stop() { S.status = 'stopped'; clearTimeout(S.retry); if (S.ws) try { S.ws.close(); } catch (e) {} S.ws = null; emit(); }
 
   // 이 PC를 "게임 PC"로 정해 두면 페이지를 열 때마다 자동 연결
-  addEventListener('load', () => { if (window.JAM_OVERLAY) { if (!useOverlay()) setTimeout(useOverlay, 800); return; } if (lsGet(AUTO_KEY, false)) setTimeout(connect, 1500); });
+  const onLoad = () => { if (window.JAM_OVERLAY) { if (!useOverlay()) setTimeout(useOverlay, 800); return; } if (lsGet(AUTO_KEY, false)) setTimeout(connect, 1500); };
+  if (document.readyState === 'complete') setTimeout(onLoad, 0); else addEventListener('load', onLoad);
 
   /* ---------- 화면 ---------- */
   const mmss = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };

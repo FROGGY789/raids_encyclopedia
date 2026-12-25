@@ -879,6 +879,7 @@ ul.ja-pts{margin:6px 0 0;padding-left:18px;color:#3d3760;line-height:1.7;font-si
     const r = pre || await api('GET', '/api/admin/user?id=' + id); if (!A || A.sel !== id) return;
     const u = r.user, T = treeOf(R.perms), base = r.base || {}, W = canAdminWrite() && !(u.owner && !meOwner()), self = u.id === st.me.user.id, G = R.groups || [];
     let ov = Object.assign({}, r.overrides);
+    if (window.JamLater) window.JamLater.need();
     let RN = []; try { RN = ((window.JamLive && window.JamLive.members && window.JamLive.members()) || []).filter(n => typeof n === 'string' && n).slice(0, 80); } catch (e) { RN = []; } // 고르기 쉽게: 이 브라우저가 아는 공대원 이름
     const out = p => !u.owner && r.fc === false && fcRow(R, p); // 우연 부대원이 아니면 앨범 줄은 늘 숨김
     const val = k => u.owner ? 'w' : (ov[k] || base[k]);
