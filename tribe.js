@@ -1,478 +1,445 @@
-/* tribe.js — 🤝 우호부족 정리 (어디서 시작 · 퀘스트 받는 곳 · 조건 · 우호도 단계 · 퀘스트 보상 · 맹우 퀘스트 · 교환품 전부)
+/* tribe.js — 🤝 우호부족 (퀘스트 → 우호부족 탭)
  *
- * 데이터: data/tribe/tribe.json (tools/tribe-build.js 가 한섭 게임 데이터로 만듦)
- *   X = 확장팩 이름 · R = 우호도 단계 [{id, n(이름 · 신생), a(창천부터 쓰는 이름 · 8단계만 다름), q(그 단계에서 채우는 우호도)}]
- *   G = 길 {n, ic} · U = 아이템 분류 이름 목록 · I = 아이템 표 {id: [이름, 아이콘, 종류, U 번호]} · Q = 퀘스트 이름 표 {id: 이름}
- *     종류: m 탈것 · p 꼬마 친구 · o 오케스트리온 · pt 초상화 · em 감정 표현 · fa 패션 소품 · tt 카드 · d 염료 · e 장비 · mt 마테리아 · h 가구 · t 재료
- *   A = 외전(맹우) 퀘스트 줄 [{g(일지 묶음 이름), c(일지 분류 이름), x(확장팩), lv, cj, tr[부족 id], end(마지막 퀘스트 id), up(1 = 마지막 퀘스트에 우호도 상승),
- *        need[{t 부족, q 퀘스트, rk 그 퀘스트를 끝낸 단계}] 받는 조건(선행 퀘스트 칸에 적힌 것만 · 없으면 비어 있음),
- *        q[{id, n, lv, at, gc(1 = 서로 잠긴 첫 퀘스트), g 길, it[[아이템, 개수]], op, em{n, ic}, ach[{n, ti[칭호]}]}]}]
- *   T = 부족 [{id, n(공식 이름), s(짧은 이름), x(확장팩), mr(우호도 퀘스트로 닿는 단계), top(최고 단계), ic(문장 아이콘), cur{id,n,ic},
- *        tq(최고 단계가 되는 우호도 퀘스트 id) | ta(1 = 외전 퀘스트 줄을 끝내야 최고 단계), al(A 번호 · 없으면 외전 없음),
- *        first{id,n,lv,cj,at{npc,z,r,sub,x,y,map,sf}}, pre[선행 퀘스트, 가까운 것부터 · msq=메인 퀘스트],
- *        st[{id,n,rk(받는 단계),to(끝낸 뒤 단계), g, it, op, em}] 우호도 퀘스트와 한 번 보상, ach[{rk, n, ti}] 단계 업적,
- *        dn 반복 퀘스트 수, dr{단계:수}, cj[반복 퀘스트 클래스], dg 반복 퀘스트 받는 곳, dgl[길 작은 값, 큰 값],
- *        dq[{r[단계 처음, 끝], n 퀘스트 수, rep[우호도], cur[화폐 개수], cb[지금 단계별 화폐 개수], tm[석판 아이템, 개수],
- *            it[{i | u+ic, c[개수], k(1 = 일부 퀘스트만), w(클래스 묶음)}], op{u, k 고르는 가짓수, c, m 종류 수, n}}] 반복 퀘스트 보상,
- *        v[교환 상인], sh[{n 상점 이름, g(1 = 길 상점)}],
- *        rw[{i 아이템, s 상점 번호, c 값, g(1 = 길), q 개수, oc[[아이템, 개수]] 다른 값, gq 필요한 퀘스트, rk 살 수 있는 우호도 단계, al 외전 줄 번호}]}]
+ * 화면: 확장팩 탭 → 맨 위 맹우 퀘스트 한 번(없는 확장팩은 칸 없음) → 큰 사진 카드 → 누르면 그 줄 아래가 펼쳐짐
+ *   펼친 칸 = 우호도 단계 막대(직접 누름 · 지금 단계를 다시 누르면 한 단계 내려감) · 다음에 열리는 템 · 지금 살 수 있는 템 · 지도 핀 · 좌표
+ *   작은 단추 뒤에 둔 것: 찾기(글 · 상태 거르기) · 교환품 모아 보기 · 먼저 끝낼 퀘스트 · 단계 퀘스트 보상 · 반복 퀘스트 보상 · 업적과 칭호 · 맹우 퀘스트 조건과 보상
  *
- * ── 붙이는 법 ──
- *   window.JamTribe.mount(el, ctx) — ctx 는 없어도 됨. ctx.dataUrl 로 데이터 주소를 바꿀 수 있음
- *   window.JamTribe.unmount()
+ * 데이터 (탭을 처음 열 때 받음)
+ *   data/tribe/tribe.json (tools/tribe-build.js — 한섭 게임 데이터)
+ *     X = 확장팩 이름 · R = 우호도 단계 [{id, n, a, q(그 단계에서 채우는 우호도)}] · G = 길 {n, ic} · U = 아이템 분류 이름 · I = 아이템 표 {id: [이름, 아이콘, 종류, U 번호]}
+ *       종류: m 탈것 · p 꼬마 친구 · o 오케스트리온 · pt 초상화 · em 감정 표현 · fa 패션 소품 · tt 카드 · d 염료 · e 장비 · mt 마테리아 · h 가구 · t 재료
+ *     A = 외전(맹우) 퀘스트 줄 [{g(일지 묶음 이름), x(확장팩), lv, tr[부족 id], q[{id, n, at, gc(1 = 서로 잠긴 첫 퀘스트), g 길, it[[아이템, 개수]], op, em{n, ic}, ach[{n, ti[칭호]}]}]}]
+ *     T = 부족 [{id, n(공식 이름), s(짧은 이름), x(확장팩), cur{id,n,ic}, al(A 번호), first{n,lv,cj,at{npc,z,x,y,map,sf}}, pre[선행 퀘스트 · msq = 메인 퀘스트],
+ *          st[{id,n,rk(받는 단계),to(끝낸 뒤 단계), g, it, op, em}] 우호도 퀘스트, ach[{rk, n, ti}] 단계 업적, dn 반복 퀘스트 수, cj[클래스], dg 반복 퀘스트 받는 곳, dgl[길 작은 값, 큰 값],
+ *          dq[{r[단계 처음, 끝], rep[우호도], cur[화폐], cb[지금 단계별 화폐], tm[석판, 개수], it[{i | u+ic, c, k(1 = 일부 퀘스트만), w(클래스 묶음)}], op{u, k, c, m, n}}] 반복 퀘스트 보상, v[교환 상인]}]
+ *   data/tribe/steps.json · look.json (tools/tribe-steps-build.py — 단계마다 열리는 상점템 · 룩템 사진 · 외전 조건 · 모양은 그 파일 머리말)
+ *   그림: assets/tribe/<부족 id>.webp · assets/tribe/look/<사진 번호>.webp · a<템 번호>.webp (바탕 없는 도감 그림) · s<번호>.webp (한 벌로 입은 모습) — 보일 때 받음
  *
- * 진행 체크: localStorage 'jamkeon.tribe' = { p: { 부족 id: 1(진행 중) | 2(완료) } } — 이 브라우저에만 (계정 저장 · 권한은 나중에)
+ * 저장: localStorage 'jamkeon.tribe' = { v: 2, r: { 부족 id: 단계 번호 } } (단계 번호는 steps.json 의 all · 없으면 시작 전)
+ *   예전 모양 { p: { 부족 id: 1(진행 중) | 2(완료) } } 은 읽을 때 옮김: 진행 중 → 첫 단계 · 완료 → 마지막 단계
+ *   로그인하면 계정에도 (book.js 의 JamBookSync · 묶음 tr = 부족 id × 16 + 단계 번호 · 권한 book.sync) · 워커가 옛것이거나 권한이 없으면 이 브라우저에만
+ * 권한: quest.tribe (보기)
+ * 바로 가기: window.JamOpenAt = { k: 'quest', tab: 'tribe', tribe: 부족 id } + 'jam:openat'
+ *
+ *   window.JamTribe.mount(el) · unmount() · load() · _data()
  */
 (function () {
   'use strict';
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex&format=png`; };
+  const IC = n => { if (!n) return ''; const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex&format=png`; };
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m;
-  const KEY = 'jamkeon.tribe';
-  const EXS = ['신생', '창천', '홍련', '칠흑', '효월', '황금'];
+  const LOOK = n => `./assets/tribe/look/${n}.webp`;
+  const KEY = 'jamkeon.tribe', EXS = ['신생', '창천', '홍련', '칠흑', '효월', '황금'];
   const KN = { m: '탈것', p: '꼬마 친구', o: '오케스트리온', pt: '초상화', em: '감정 표현', fa: '패션 소품', tt: '카드', d: '염료', h: '가구', e: '장비', mt: '마테리아', t: '재료' };
-  const KCH = [['all', '모든 교환품'], ['m', '탈것'], ['p', '꼬마 친구'], ['o', '오케스트리온'], ['pt', '초상화'], ['d', '염료'], ['h', '가구'], ['e', '장비'], ['t', '재료'], ['etc', '그 밖']];
-  const KMAIN = new Set(['m', 'p', 'o', 'pt', 'd', 'h', 'e', 't']);
-  const kindOk = (r, k) => k === 'all' || (k === 'etc' ? !KMAIN.has(r.k) : r.k === k);
-  const CHUNK = 80, FOLD = 24;
-  let host = null, root = null, body = null, C = {}, D = null, dP = null, dErr = null, io = null;
-  let S = { view: 'tribe', exp: -1, st: 'all', q: '', open: {}, aopen: {}, kind: 'all' };
-  const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
-  const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
-  let P = {};
-  const readP = () => { const o = rd(KEY, {}); P = o && typeof o.p === 'object' && o.p ? o.p : {}; };
-  const saveP = () => wr(KEY, { p: P });
-  const stOf = id => P[id] === 2 ? 2 : P[id] === 1 ? 1 : 0;
+  const KCH = [['all', '전체'], ['m', '탈것'], ['p', '꼬마 친구'], ['e', '장비'], ['h', '가구'], ['o', '오케스트리온'], ['pt', '초상화'], ['d', '염료'], ['mt', '마테리아'], ['t', '재료'], ['etc', '그 밖']];
+  const KMAIN = new Set(KCH.map(k => k[0])), kindOk = (o, k) => k === 'all' || (k === 'etc' ? !KMAIN.has(o.k) : o.k === k);
+  const STF = [['all', '모든 상태'], ['ing', '진행 중'], ['full', '다 채움'], ['none', '시작 전']];
+  const LOOKK = new Set(['m', 'p', 'fa', 'e']); // 외형이 있는 것
+  // 한 벌로 입은 모습 {대표 템: [이름, 템 번호 …]}
+  const SETS = { 15453: ['바누바누 군두', 15452, 15453, 15454, 15455, 15456], 17487: ['바누바누 준두', 17486, 17487, 17488, 17489, 17618], 15458: ['그나스', 15457, 15458, 15459, 15460, 15461] };
+  const SETOF = {}; Object.entries(SETS).forEach(([k, v]) => v.slice(1).forEach(i => { SETOF[i] = +k; }));
+  const CHUNK = 80, GEARMAX = 6, TILEMAX = 8, TILEALL = 12;
+  const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fmt = n => Number(n || 0).toLocaleString('ko-KR');
   const rng = a => !a ? '' : a[0] === a[1] ? fmt(a[0]) : fmt(a[0]) + '~' + fmt(a[1]);
-  // 받침에 따라 조사 고르기 (맹우가 · 맹약이)
+  const norm = s => String(s || '').replace(/\s+/g, '').toLowerCase();
   const jo = (w, a, b) => { const c = String(w || '').charCodeAt(String(w || '').length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b; };
-  const qn = n => `<span class="tsq" title="${esc(n)}">「${esc(n)}」</span>`;
+
+  let D = null, SP = null, LK = null, dP = null, dErr = null, root = null, body = null, io = null, qT = 0, rzT = 0, SY = null;
+  let ART = new Set(), PET = {}, R = {}; // R = { 부족 id: 단계 번호 }
+  const S = { view: 'tribe', x: 0, open: null, find: false, q: '', st: 'all', kind: 'all', rx: -1 };
+  const $ = (s, r) => (r || body).querySelector(s), $$ = (s, r) => [...(r || body).querySelectorAll(s)];
 
   /* ---------- 데이터 ---------- */
-  function load(url) {
+  const T = id => D.T.find(t => t.id === id), chain = x => D.A.find(a => a.x === x);
+  const rk = (t, r) => (t.x > 0 ? SP.RA : SP.R)[r] || '';
+  const itm = id => { const a = D.I[id] || SP.I[id] || ['', 0, '', -1]; return { i: +id, n: a[0], ic: a[1], k: a[2] || '', u: typeof a[3] === 'number' ? D.U[a[3]] || '' : a[3] || '' }; };
+  function load() {
     if (D) return Promise.resolve(D);
-    return dP || (dP = fetch(url || C.dataUrl || './data/tribe/tribe.json?v=' + VER).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(j => { prep(j); D = j; dErr = null; return j; }, e => { dErr = e; dP = null; throw e; }));
+    const get = f => fetch(`./data/tribe/${f}.json?v=${VER}`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    return dP || (dP = Promise.all([get('tribe'), get('steps'), get('look')]).then(([d, s, l]) => { SP = s; LK = l.it; ART = new Set(l.a); PET = l.c; prep(d); D = d; dErr = null; return d; }).catch(e => { dErr = e; dP = null; throw e; }));
   }
-  const norm = s => String(s || '').replace(/\s+/g, '').toLowerCase();
-  // 8단계 이름: 신생 부족은 이름(맹우) · 창천부터는 a(맹약)
-  const rkName = (j, t, rk) => { const r = j.R.find(x => x.id === rk); return !r ? '' : t.x > 0 ? r.a : r.n; };
-  function prep(j) {
-    j.I = j.I || {}; j.U = j.U || []; j.Q = j.Q || {}; j.A = j.A || []; j.G = j.G || { n: '길', ic: 0 };
-    const item = id => { const a = j.I[id] || ['', 0, '', -1]; return { i: id, n: a[0], ic: a[1], k: a[2] || '', u: a[3] >= 0 ? j.U[a[3]] || '' : '' }; };
-    j.item = item;
-    const pl = (w, a) => { if (a) w.push(a.npc, a.z, a.r, a.sub); };
-    const once = (w, o) => { (o.it || []).concat(o.op || []).forEach(x => w.push(item(x[0]).n)); if (o.em) w.push(o.em.n); (o.ach || []).forEach(a => w.push(a.n, (a.ti || []).join('|'))); };
-    j.A.forEach(L => { const w = [L.g, L.c]; L.q.forEach(q => { w.push(q.n); pl(w, q.at); once(w, q); }); L._q = norm(w.filter(Boolean).join('|')); });
-    j.T.forEach(t => {
-      t.rw = t.rw || []; t.sh = t.sh || []; t.top = t.top || t.mr;
-      const w = [t.n, t.s, t.cur && t.cur.n];
+  function prep(d) {
+    D = d; const pl = (w, a) => { if (a) w.push(a.npc, a.z, a.r, a.sub); };
+    const once = (w, o) => { (o.it || []).concat(o.op || []).forEach(x => w.push(itm(x[0]).n)); if (o.em) w.push(o.em.n); (o.ach || []).forEach(a => w.push(a.n, ...(a.ti || []))); };
+    d.A.forEach((L, i) => { const w = [L.g, L.c]; L.q.forEach(q => { w.push(q.n); pl(w, q.at); once(w, q); }); L._q = norm(w.filter(Boolean).join('|')); L.need = SP.A[i].need; L.msq = SP.A[i].msq; });
+    d.T.forEach(t => {
+      const s = SP.T[t.id], w = [t.n, t.cur && t.cur.n, EXS[t.x]]; t.all = s.all; t.top = s.all[s.all.length - 1];
+      const mk = (z, r) => { const o = itm(z[0]); o.t = t; o.rk = r; o.b = z[1]; o.c = z[2]; o.need = z[3] || ''; o._q = norm([o.n, o.u, KN[o.k], o.need, r ? rk(t, r) : '', t.s, ...o.c.map(c => c[1].map(v => SP.C[v[0]][0]).join('|'))].join('|')); w.push(o.n); return o; };
+      const pri = o => o.k === 'm' ? 0 : o.k === 'p' ? 1 : o.k === 'fa' ? 2 : o.k === 'e' ? 3 : 4;
+      const ord = a => a.map((o, i) => [o, i]).sort((x, y) => pri(x[0]) - pri(y[0]) || x[1] - y[1]).map(x => x[0]);
+      t.g = {}; s.s.forEach(([r, a]) => { t.g[r] = ord(a.map(z => mk(z, r))); }); t.x0 = (s.x || []).map(z => mk(z, 0));
+      t.items = [].concat(...t.all.map(r => t.g[r] || []), t.x0);
       if (t.first) { w.push(t.first.n); pl(w, t.first.at); }
-      (t.pre || []).forEach(p => { w.push(p.n); pl(w, p.at); });
-      (t.st || []).forEach(q => { w.push(q.n); once(w, q); });
-      (t.ach || []).forEach(a => w.push(a.n, (a.ti || []).join('|')));
-      (t.dq || []).forEach(d => { if (d.tm) w.push(item(d.tm[0]).n); (d.it || []).forEach(x => w.push(x.i ? item(x.i).n : x.u)); });
-      pl(w, t.dg); (t.v || []).forEach(v => pl(w, v)); t.sh.forEach(s => w.push(s.n));
-      t.rw.forEach(r => {
-        const a = item(r.i); r.n = a.n; r.ic = a.ic; r.k = a.k; r.u = a.u; r._t = t;
-        r.gqn = r.gq ? j.Q[r.gq] || '' : '';
-        if (r.oc) r.oc = r.oc.map(x => { const b = item(x[0]); return { n: b.n, ic: b.ic, c: x[1] }; });
-        r._q = norm([r.n, r.u, KN[r.k], r.gqn, r.rk ? rkName(j, t, r.rk) : '', r.g ? j.G.n : t.cur && t.cur.n].filter(Boolean).join('|'));
-        w.push(r.n);
-      });
-      if (t.al != null && j.A[t.al]) { w.push(j.A[t.al].g); j.A[t.al].q.forEach(q => w.push(q.n)); }
+      (t.pre || []).forEach(p => { w.push(p.n); pl(w, p.at); }); (t.st || []).forEach(q => { w.push(q.n); once(w, q); }); (t.ach || []).forEach(a => w.push(a.n, ...(a.ti || [])));
+      (t.dq || []).forEach(q => { if (q.tm) w.push(itm(q.tm[0]).n); (q.it || []).forEach(x => w.push(x.i ? itm(x.i).n : x.u)); }); pl(w, t.dg); (t.v || []).forEach(v => pl(w, v)); w.push(...(t.cj || []));
       t._q = norm(w.filter(Boolean).join('|'));
-      t._battle = (t.cj || []).some(c => /투사/.test(c));
     });
-    j.RW = [].concat(...j.T.map(t => t.rw));
   }
 
-  /* ---------- 작은 조각 ---------- */
-  const typeOf = t => { const c = (t.cj || []).join(' '); if (/투사/.test(c)) return ['전투', 'bt']; if (/제작자/.test(c) && /채집가/.test(c)) return ['제작 · 채집', 'mx']; if (/제작자/.test(c)) return ['제작', 'cr']; if (/채집가/.test(c)) return ['채집', 'ga']; return null; };
-  const rankName = (t, rk) => rkName(D, t, rk);
-  const rankPill = (t, rk, cls) => `<span class="tpl ${cls || 'trk'}${rk >= t.top ? ' ttop' : ''}">${esc(rankName(t, rk))}</span>`;
-  const img = (ic, cls, alt) => ic ? `<img class="${cls}" src="${ICO(ic)}" alt="${esc(alt || '')}" loading="lazy" decoding="async" width="40" height="40">` : `<span class="${cls} tnoi"></span>`;
-  const xy = a => a && a.x != null ? `<span class="tpl tnum">${a.x.toFixed(1)}, ${a.y.toFixed(1)}</span>` : '';
-  function placeLine(a, label) {
-    if (!a) return '';
-    return `<div class="tpla"><span class="tlb">${esc(label)}</span><span class="tnpc">${esc(a.npc || '')}</span>${a.z ? `<span class="tzn">${esc(a.z)}${a.sub ? ' · ' + esc(a.sub) : ''}</span>${xy(a)}` : ''}</div>`;
+  /* ---------- 저장 ---------- */
+  // 그 부족에 있는 단계로 맞추기 (없는 번호면 바로 아래 단계)
+  const fit = (t, r) => { let v = 0; t.all.forEach(x => { if (x <= r) v = x; }); return v; };
+  function readR() {
+    let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    const n = {}, src = o && typeof o === 'object' ? o : {};
+    if (src.v === 2 && src.r && typeof src.r === 'object') D.T.forEach(t => { const v = fit(t, +src.r[t.id] || 0); if (v) n[t.id] = v; });
+    else if (src.p && typeof src.p === 'object') { D.T.forEach(t => { const v = src.p[t.id]; if (v === 1) n[t.id] = t.all[0]; else if (v === 2) n[t.id] = t.top; }); R = n; write(); return; }
+    R = n;
   }
-  function mapMini(a) {
-    if (!a || !a.map || a.x == null) return '';
-    const sf = a.sf || 100, px = v => Math.max(0, Math.min(100, (v - 1) * sf / 100 / 41 * 100));
-    return `<div class="tmap" aria-label="${esc(a.z)} 지도"><img src="${MAPURL(a.map)}" alt="" loading="lazy" decoding="async"><i style="left:${px(a.x).toFixed(2)}%;top:${px(a.y).toFixed(2)}%"></i></div>`;
+  function write() { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, r: R })); } catch (e) {} }
+  function save() { write(); if (SY) SY.save(); }
+  const cur = t => R[t.id] || 0, stOf = t => { const c = cur(t); return !c ? 'none' : c === t.top ? 'full' : 'ing'; };
+  const first = x => (D.T.find(t => t.x === x) || {}).id || 0;
+  function setRank(t, r) { const o = cur(t), i = t.all.indexOf(r), v = o === r ? (i ? t.all[i - 1] : 0) : r; if (v) R[t.id] = v; else delete R[t.id]; save(); }
+  let bkP = null; const book = () => window.JamMapZoom && window.JamBookSync ? Promise.resolve() : bkP || (bkP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './book.js?v=' + VER; s.onload = ok; s.onerror = () => { bkP = null; no(new Error('book')); }; document.head.appendChild(s); }));
+  const svText = () => { const s = SY && SY.state(); return s === 'ok' ? '내 계정에 저장돼요' : s === 'wt' ? '계정에 저장하는 중이에요' : '이 브라우저에만 저장돼요'; };
+  function badge() { const e = body && $('[data-sv]'); if (e) e.textContent = svText(); }
+  function syncOn() {
+    if (SY || !window.JamBookSync) return;
+    SY = window.JamBookSync('tribe', ['tr'], () => ({ tr: Object.entries(R).map(([i, r]) => i * 16 + r) }), o => {
+      const n = {}; (o.tr || []).forEach(v => { const t = T(v >> 4); if (t) { const r = fit(t, v & 15); if (r > (n[t.id] || 0)) n[t.id] = r; } });
+      R = n; write(); if (body) draw();
+    }, badge); badge();
   }
-  function statusBtns(t) {
-    const s = stOf(t.id);
-    return `<span class="tstb" role="group" aria-label="${esc(t.s)} 진행 상태">
-      <button type="button" class="tsb${s === 1 ? ' on' : ''}" data-tst="${t.id}:1" aria-pressed="${s === 1}">진행 중</button><button type="button" class="tsb tsd${s === 2 ? ' on' : ''}" data-tst="${t.id}:2" aria-pressed="${s === 2}">${s === 2 ? '✓ ' : ''}완료</button></span>`;
-  }
-  // 보상 알약: 아이콘 + 이름 + 개수 (+ 작은 덧말)
-  const chip = (ic, name, cnt, note) => `<span class="tpl trc">${ic ? img(ic, 'tci', '') : ''}<span>${esc(name)}</span>${cnt ? `<b>×${esc(cnt)}</b>` : ''}${note ? `<small>${esc(note)}</small>` : ''}</span>`;
-  const itemChip = (x, note) => { const a = D.item(x[0]); return chip(a.ic, a.n, x[1] > 1 || note ? fmt(x[1]) : '', note); };
-  const gilChip = v => `<span class="tpl trc">${img(D.G.ic, 'tci', '')}<span>${esc(D.G.n)}</span><b>${esc(v)}</b></span>`;
-  // 한 번 보상 (우호도 퀘스트 · 외전 퀘스트): 아이템 · 고르는 보상 · 감정 표현 · 업적 칭호
-  function onceChips(o, withGil) {
-    const a = [];
-    if (withGil && o.g) a.push(gilChip(fmt(o.g)));
-    (o.it || []).forEach(x => a.push(itemChip(x)));
-    if (o.op) a.push(`<span class="tlb">하나 선택</span>` + o.op.map(x => itemChip(x)).join(''));
-    if (o.em) a.push(chip(o.em.ic, o.em.n, '', KN.em));
-    (o.ach || []).forEach(x => a.push(`<span class="tpl tachv">업적</span>${qn(x.n)}${x.ti ? `<span class="tpl tti">칭호</span>${qn(x.ti.join(' / '))}` : ''}`));
-    return a.join('');
-  }
-  const hasOnce = o => !!((o.it && o.it.length) || o.op || o.em || (o.ach && o.ach.length));
-  function costHtml(r) {
-    const t = r._t, a = [];
-    if (r.g) a.push(`${img(D.G.ic, 'tci', D.G.n)}<span class="tpl tnum">${fmt(r.c)}</span><span class="tun">${esc(D.G.n)}</span>`);
-    else if (r.c) a.push(`${t.cur ? img(t.cur.ic, 'tci', t.cur.n) : ''}<span class="tpl tnum">${fmt(r.c)}</span>`);
-    (r.oc || []).forEach(o => a.push(`${img(o.ic, 'tci', o.n)}<span class="tpl tnum">${fmt(o.c)}</span>`));
-    return `<span class="tcost">${a.join('<span class="tplus">+</span>')}</span>`;
-  }
-  // 살 수 있는 조건: 우호도 단계 알약은 줄마다 꼭 보임 (데이터에 없으면 「조건 없음」)
-  // 단계를 올리는 퀘스트 이름은 「우호도 단계」 칸에 있어서 여기서는 단계 알약만 · 맹우 퀘스트나 다른 퀘스트가 조건이면 이름도 적음
-  function gateHtml(r) {
-    const t = r._t; let p = '';
-    if (r.rk) p += rankPill(t, r.rk, 'trq');
-    if (r.al != null) p += `<span class="tpl tal">맹우 퀘스트</span>`;
-    if (!r.rk && r.al == null) p += `<span class="tpl tno">${r.gq ? '단계 조건 없음' : '조건 없음'}</span>`;
-    return `<div class="tgate"><span class="tlb">필요 단계</span>${p}${r.gqn && (!r.rk || r.al != null) ? `<span class="tgq" title="${esc('「' + r.gqn + '」 완료 후')}">「${esc(r.gqn)}」 완료 후</span>` : ''}</div>`;
-  }
-  function rewardCard(r, showTribe, qq) {
-    const kn = KN[r.k], k = (kn ? `<span class="tpl tk-${r.k}">${kn}</span>` : '') + (r.u && r.u !== kn && (!kn || r.k === 'e' || r.k === 'h' || r.k === 't') ? `<span class="tpl tku">${esc(r.u)}</span>` : '');
-    return `<div class="trw${r.k === 'm' || r.k === 'p' ? ' thi thi-' + r.k : ''}${qq && r._q.includes(qq) ? ' tqm' : ''}">${img(r.ic, 'tri', r.n)}<div class="trx"><div class="trn"><b title="${esc(r.n)}">${esc(r.n)}</b>${r.q ? `<small>×${r.q}</small>` : ''}</div>
-      <div class="trm">${k}${showTribe ? `<span class="tpl ttr">${esc(r._t.s)}</span>` : ''}${costHtml(r)}</div>${gateHtml(r)}</div></div>`;
-  }
-  const pri = r => (r.k === 'm' ? 0 : r.k === 'p' ? 1 : 2);
-  const sortRows = a => a.map((o, i) => [o, i]).sort((x, y) => pri(x[0]) - pri(y[0]) || x[1] - y[1]).map(x => x[0]);
 
-  /* ---------- 부족 자세히 ---------- */
-  function secStart(t) {
-    const f = t.first, pre = (t.pre || []).slice().reverse(); if (!f) return '';
-    const preHtml = pre.length ? `<details class="tpre"><summary>먼저 끝낼 퀘스트 <span class="tpl tnum">${pre.length}</span></summary><ol>
-      ${pre.map(p => `<li class="${p.msq ? 'tmsq' : ''}"><div class="tqn">${p.msq ? '<span class="tpl tmq">메인 퀘스트</span>' : ''}<b>${esc(p.n)}</b>${p.lv ? `<span class="tpl tlv">Lv ${p.lv}</span>` : ''}</div>
-        ${p.at ? `<div class="tqa">${esc(p.at.npc || '')}${p.at.z ? ' · ' + esc(p.at.z) : ''} ${xy(p.at)}</div>` : ''}${p.more && p.more.length ? `<div class="tqa">함께 필요: ${p.more.map(esc).join(', ')}</div>` : ''}</li>`).join('')}
-      <li class="tnow"><div class="tqn"><b>${esc(f.n)}</b><span class="tpl tst0">이 부족 첫 퀘스트</span></div></li></ol></details>` : '';
-    return `<section class="tbx"><h4>시작하기</h4>
-      <div class="tfq"><div class="tqn"><b>「${esc(f.n)}」</b>${f.lv ? `<span class="tpl tlv">Lv ${f.lv}</span>` : ''}${f.cj ? `<span class="tpl tcj">${esc(f.cj)}</span>` : ''}</div>
-      ${placeLine(f.at, '받는 곳')}</div>${mapMini(f.at)}${preHtml}</section>`;
+  /* ---------- 단계 막대 (연두 → 짙은 초록) ---------- */
+  const G4 = [[214, 238, 170], [134, 204, 110], [63, 160, 86], [22, 112, 62]];
+  const mix = p => { p = Math.max(0, Math.min(1, p)) * 3; const i = Math.min(2, Math.floor(p)), f = p - i; return G4[i].map((v, k) => Math.round(v + (G4[i + 1][k] - v) * f)).join(','); };
+  const tint = t => { const i = t.all.indexOf(cur(t)); return i < 0 ? '' : `rgba(${mix((i + .7) / t.all.length)},.42)`; };
+  function bar(t) {
+    const s = t.all, c = cur(t), n = s.length;
+    return `<div class="rb${n > 7 ? ' nine' : ''}${c === t.top ? ' full' : ''}" role="group" aria-label="${esc(t.s)} 우호도 단계">${s.map((r, i) => `<button type="button" data-rk="${t.id}:${r}" class="${r <= c ? 'f' : ''}${r === c ? ' tcur' : ''}" aria-pressed="${r === c}" style="--g:linear-gradient(90deg,rgb(${mix(i / n)}),rgb(${mix((i + 1) / n)}));--t:${i / n < .5 ? '#23471c' : '#fff'}"><span>${esc(rk(t, r))}</span></button>`).join('')}</div>`;
   }
-  const secDaily = t => t.dn ? `<section class="tbx"><h4>반복 퀘스트 <span class="tsub">모두 ${t.dn}개</span></h4>${placeLine(t.dg, '받는 곳')}${t.cj ? `<div class="tcjl">${t.cj.map(c => `<span class="tpl tcj">${esc(c)}</span>`).join('')}</div>` : ''}</section>` : '';
-  function secLadder(t) {
-    const L = t.al != null ? D.A[t.al] : null, rows = [];
-    const tos = (t.st || []).map(q => q.to).filter(Boolean), start = tos.length ? Math.min(...tos) : 1; // 첫 퀘스트를 끝낸 뒤 단계부터
-    for (let r = start; r <= t.top; r++) {
-      const qs = (t.st || []).filter(q => q.rk === r), dn = t.dr && t.dr[r], R = D.R.find(x => x.id === r);
-      if (r > t.mr && !(r === t.top && t.ta && L)) continue;
-      const allied = r > t.mr ? `<span class="tpl tal">맹우 퀘스트</span>${qn(D.Q[L.end] || L.q[L.q.length - 1].n)}` : '';
-      rows.push(`<li>${rankPill(t, r)}<div class="tlq">${R && R.q && r < t.mr ? `<span class="tpl tnum trep" title="이 단계에서 채우는 우호도">${fmt(R.q)}</span>` : ''}${qs.map(q => qn(q.n)).join('')}${dn ? `<span class="tdn">반복 퀘스트 ${dn}개</span>` : ''}${allied}${!qs.length && !dn && !allied ? '<span class="tdn">—</span>' : ''}</div></li>`);
+  const mini = t => { const s = t.all, c = cur(t); return `<span class="rm">${s.map((r, i) => `<i${r <= c ? ` class="f" style="background:rgb(${mix((i + .5) / s.length)})"` : ''}></i>`).join('')}</span>`; };
+  const rname = t => cur(t) ? rk(t, cur(t)) : '시작 전';
+  function next(t) {
+    const s = t.all, c = cur(t), to = s[s.indexOf(c) + 1]; if (!to) return `<b>${esc(rk(t, c))}</b>까지 다 채웠어요`;
+    const nm = `<b>${esc(rk(t, to))}</b>`; if (!c) return `첫 퀘스트를 끝내면 ${nm}`;
+    const q = (t.st || []).find(z => z.to === to); if (!q) return `다음 ${nm} · <button type="button" class="lnk" data-chain>맹우 퀘스트</button>를 끝내면 돼요`;
+    const F = D.R.find(x => x.id === c);
+    return `다음 ${nm}${F && F.q ? ` · 우호도 <b class="num">${fmt(F.q)}</b> 채우고` : ' ·'} 「${esc(q.n)}」`;
+  }
+
+  /* ---------- 템 ---------- */
+  let IL = []; // 누르면 크게 볼 템 (그릴 때마다 새로)
+  const reg = o => { const k = IL.indexOf(o); return k < 0 ? IL.push(o) - 1 : k; };
+  const pic = o => LK[o.i] || 0, isLook = o => LOOKK.has(o.k) && LK[o.i] != null;
+  const kd = o => o.k === 'e' ? o.u.replace(' 방어구', '') : KN[o.k] || o.u;
+  const coin = v => { const c = SP.C[v[0]]; return `<img src="${IC(c[1])}" alt="${esc(c[0])}" title="${esc(c[0])}" loading="lazy" width="17" height="17">${fmt(v[1])}`; };
+  const price = o => `<span class="pr">${o.c.map(c => c[1].map(coin).join('<em>+</em>') + (c[0] > 1 ? `<em>(${c[0]}개)</em>` : '')).join('<em>또는</em>')}</span>`;
+  const phot = o => ART.has(o.i) ? `<span class="ph"><img src="${LOOK('a' + o.i)}" alt="${esc(o.n)}" loading="lazy" decoding="async"></span>`
+    : pic(o) ? `<span class="ph tg1${o.k === 'e' ? '' : ' v'}"><img src="${LOOK(pic(o))}" alt="${esc(o.n)}" loading="lazy" decoding="async"></span>`
+      : `<span class="ph no"><img src="${IC(o.ic)}" alt="" loading="lazy" decoding="async"><small>외형 그림 없음</small></span>`;
+  const tile = (o, sub) => `<button type="button" class="tlk" data-it="${reg(o)}">${phot(o)}<span class="n" title="${esc(o.n)}">${esc(o.n)}</span><span class="ln"><span class="kd">${esc(kd(o))}</span>${price(o)}</span>${sub ? `<span class="ln"><span class="kd">${sub}</span></span>` : ''}</button>`;
+  const setTile = k => `<button type="button" class="tlk" data-set="${k}"><span class="ph s"><img src="${LOOK('s' + k)}" alt="${SETS[k][0]} 한 벌로 입은 모습" loading="lazy" decoding="async"></span><span class="n">${SETS[k][0]} 한 벌</span><span class="ln"><span class="kd">${SETS[k].length - 1}부위를 다 입은 모습</span></span></button>`;
+  // 한 단계의 템 나누기: 사진 칸(look) · 장비가 많으면 한 묶음(gear) · 나머지(rest)
+  function split(a) {
+    const g = a.filter(o => o.k === 'e' && isLook(o)), many = g.length > GEARMAX, look = a.filter(o => isLook(o) && !(many && o.k === 'e')), sets = [...new Set(look.map(o => SETOF[o.i]).filter(Boolean))];
+    const h = look.filter(o => !SETOF[o.i]).map(o => tile(o)).concat(...sets.map(k => [setTile(k), ...look.filter(o => SETOF[o.i] === k).map(o => tile(o))]));
+    return { h, look, gear: many ? g : [], rest: a.filter(o => !isLook(o)) };
+  }
+  const bagName = a => { const u = {}; a.forEach(o => { const n = { t: '재료', h: '가구', d: '염료', mt: '마테리아', o: '악보', pt: '초상화' }[o.k] || '그 밖'; u[n] = (u[n] || 0) + 1; }); const e = Object.entries(u).filter(x => x[0] !== '그 밖').sort((x, y) => y[1] - x[1]); const top = e.slice(0, 2), left = a.length - top.reduce((s, x) => s + x[1], 0); if (left) top.push(['그 밖', left]); return top.map(([n, c]) => `${n} ${c}`).join(' · '); };
+  let BG = []; const bag = (a, title, label) => { if (!a.length) return ''; BG.push({ a, title }); return `<button type="button" class="bag" data-bag="${BG.length - 1}"><span class="is">${a.slice(0, 4).map(o => `<img src="${IC(o.ic)}" alt="" loading="lazy" width="30" height="30">`).join('')}</span><span class="tx">${label || bagName(a)}</span></button>`; };
+  const bags = (s, title) => { const h = bag(s.gear, '장비 · ' + title, `장비 ${s.gear.length}`) + bag(s.rest, title); return h ? `<div class="bgs">${h}</div>` : ''; };
+
+  /* ---------- 곳 · 지도 ---------- */
+  let PL = []; const place = (a, w, nm) => { PL.push([a, w]); return `<button type="button" class="tpl" data-pl="${PL.length - 1}"><b>${esc(a.npc)}</b><span>${esc(nm || a.z)}</span><i>${a.x.toFixed(1)}, ${a.y.toFixed(1)}</i></button>`; };
+  const px = (v, sf) => (v - 1) * sf / 100 / 41;
+  let mapN = 0;
+  function map(pts, ar, z) { // pts [{a, l}] · 가까운 핀은 하나로 · 휠 확대와 끌기는 book.js 의 JamMapZoom
+    const m = pts[0].a, sf = m.sf || 100, P = [];
+    pts.forEach(p => { const x = px(p.a.x, sf), y = px(p.a.y, sf), q = P.find(o => Math.hypot(o.x - x, o.y - y) < .05); if (q) q.l += ' · ' + p.l; else P.push({ x, y, l: p.l }); });
+    const mm = k => [Math.min(...P.map(p => p[k])), Math.max(...P.map(p => p[k]))], [xa, xb] = mm('x'), [ya, yb] = mm('y'); z = Math.max(1, Math.min(z, .66 / (xb - xa || 1e-9), .6 / ar / (yb - ya || 1e-9))); // 핀이 모두 들어오게
+    const cx = (xa + xb) / 2, cy = (ya + yb) / 2, L = Math.min(0, Math.max(1 - z, .5 - cx * z)), h = z * ar, Tp = Math.min(0, Math.max(1 - h, .55 - cy * h));
+    const v = [-L / z, -Tp / h, 1 / z, 1 / h].map(n => (n * 100).toFixed(3)).join();
+    return `<div class="mp jmz" data-k="tribe${++mapN}" data-v="${v}" style="aspect-ratio:${ar}"><div class="jmz-l" style="--z:1"><img src="${MAPURL(m.map)}" alt="${esc(m.z)} 지도" decoding="async" loading="lazy" draggable="false" style="width:${z * 100}%;left:${L * 100}%;top:${Tp * 100}%">${P.map(p => `<span class="pin" style="left:${((L + p.x * z) * 100).toFixed(2)}%;top:${((Tp + p.y * h) * 100).toFixed(2)}%"><b>${esc(p.l)}</b></span>`).join('')}</div><button type="button" class="jmz-0">원래 크기</button></div>`;
+  }
+  const zoomOn = el => { book().then(() => { if (el && window.JamMapZoom) window.JamMapZoom.on(el); }, () => {}); };
+
+  /* ---------- 창 ---------- */
+  let dlg = null, dIn = null;
+  let BK = null; // 창 안의 목록에서 템을 눌렀을 때 돌아갈 목록 [내용, 굴린 자리]
+  function show(h, s, b, sub) {
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.className = 'jtb jtb-d'; dIn = document.createElement('div'); dIn.className = 'dw'; dlg.appendChild(dIn); document.body.appendChild(dlg);
+      dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-x]')) { dlg.close(); return; }
+        if (e.target.closest('[data-bk]') && BK) { const k = BK; BK = null; dIn.innerHTML = k[0]; dIn.querySelector('.db').scrollTop = k[1]; paintImg(dIn); return; } onClick(e); });
+      zoomOn(dIn);
     }
-    return `<section class="tbx"><h4>우호도 단계 <span class="tsub">숫자는 그 단계에서 채우는 우호도</span></h4><ol class="tlad">${rows.join('')}</ol>${start > 1 ? `<div class="tnote">첫 퀘스트를 끝내면 ${esc(rankName(t, start))} 단계에서 시작해요.</div>` : ''}</section>`;
+    const p = dIn.querySelector('.db'); BK = sub && dlg.open && p ? BK || [dIn.innerHTML, p.scrollTop] : null;
+    dIn.innerHTML = `<div class="dh${BK ? ' hb' : ''}">${BK ? '<button type="button" class="bk" aria-label="목록으로" data-bk><i class="chv"></i></button>' : ''}<h3>${h}</h3><span>${s || ''}</span><button type="button" aria-label="닫기" data-x></button></div><div class="db">${b}</div>`; if (!dlg.open) dlg.showModal(); dIn.querySelector('.db').scrollTop = 0; paintImg(dIn);
   }
-  // 최대 우호도 · 맹우 조건
-  function secMax(t) {
-    const L = t.al != null ? D.A[t.al] : null, top = rankName(t, t.top), fq = t.tq ? (t.st || []).find(q => q.id === t.tq) : null;
-    let how = '';
-    if (fq) how = `${rankPill(t, fq.rk)} 단계에서 마지막 우호도 퀘스트 ${qn(fq.n)} 하나를 끝내면 ${esc(top)}${jo(top, '이', '가')} 돼요.`;
-    else if (t.ta && L) how = `맹우 퀘스트(우호부족 외전)를 마지막 ${qn(L.q[L.q.length - 1].n)}까지 끝내면 ${esc(top)}${jo(top, '이', '가')} 돼요. 반복 퀘스트와 우호도 퀘스트만으로는 ${esc(rankName(t, t.mr))}에서 멈춰요.`;
-    else how = '최고 단계가 되는 길은 게임 데이터에 적혀 있지 않아요.';
-    const need = L && L.need ? L.need.filter(n => n.t === t.id)[0] : null;
-    return `<section class="tbx"><h4>최대 우호도 · 맹우 조건</h4>
-      <div class="tmx2"><span class="tlb">반복 · 우호도 퀘스트로</span>${rankPill(t, t.mr)}<span class="tpl tnum">${t.mr}</span><span class="tun">단계</span></div>
-      <div class="tmx2"><span class="tlb">최고 단계</span>${rankPill(t, t.top)}<span class="tpl tnum">${t.top}</span><span class="tun">단계</span></div>
-      <p class="tp">${how}</p>
-      ${t.x > 0 ? `<p class="tp tmut">창천부터는 8단계 이름이 「${esc(top)}」이에요. 신생 부족의 8단계는 「${esc(D.R.find(x => x.id === t.top).n)}」예요.</p>` : ''}
-      ${L ? `<p class="tp">${need ? `이 부족이 ${rankPill(t, need.rk || t.top)} 단계여야 맹우 퀘스트를 받을 수 있어요.` : '맹우 퀘스트를 받는 곳과 조건은 「맹우 퀘스트」 칸을 봐 주세요.'}</p>` : `<p class="tp tmut">${esc(EXS[t.x] || '')} 부족에는 외전(맹우) 퀘스트가 게임 데이터에 없어요.</p>`}</section>`;
+  function itemDlg(o) {
+    const p = pic(o), src = p ? LOOK(p) : ART.has(o.i) ? LOOK('a' + o.i) : '';
+    show(esc(o.n), '', `${src ? `<img class="bigp" src="${src}" alt="${esc(o.n)}">` : `<div class="bno"><img src="${IC(o.ic)}" alt="" width="80" height="80">${LOOKK.has(o.k) ? '<p>외형 그림 없음</p>' : ''}</div>`}
+      <p class="cap"><span class="kd">${esc(kd(o))}</span>${o.t ? `<span>${esc(o.t.s)}${o.rk ? ' · ' + esc(rk(o.t, o.rk)) : ''}</span>` : ''}${o.c ? price(o) : ''}</p>${o.need ? `<p class="cap">「${esc(o.need)}」 퀘스트를 끝내야 살 수 있어요</p>` : ''}`, true);
   }
-  // 퀘스트 보상: 반복 퀘스트 단계별 · 우호도 퀘스트 한 번 보상 · 단계 업적
-  function secRewards(t) {
-    const cur = t.cur, tiers = (t.dq || []).map(d => {
+  const rowLi = (o, tr) => `<li${tr ? ' class="w"' : ''}><button type="button" class="tb" data-it="${reg(o)}" aria-label="${esc(o.n)} 크게 보기">${pic(o) || ART.has(o.i) ? `<img class="tth ph2" src="${LOOK(ART.has(o.i) ? 'a' + o.i : pic(o))}" alt="" loading="lazy" decoding="async">` : `<img class="tth" src="${IC(o.ic)}" alt="" loading="lazy" decoding="async">`}</button><span class="tnm"><b title="${esc(o.n)}">${esc(o.n)}</b>${tr ? `<small>${esc(o.t.s)} · ${o.rk ? esc(rk(o.t, o.rk)) : '단계 모름'}</small>` : o.need ? `<small>「${esc(o.need)}」 완료 후</small>` : ''}</span>${price(o)}</li>`;
+  function bagDlg(g) { const gear = g.a.every(isLook); show(esc(g.title), `${g.a.length}가지`, gear ? `<div class="gr dg">${g.a.map(o => tile(o)).join('')}</div>` : `<ul class="il">${g.a.map(o => rowLi(o)).join('')}</ul>`); }
+  // 한 번만 받는 보상
+  const once = q => [...(q.it || []).map(x => `${esc(itm(x[0]).n)}${x[1] > 1 ? ` ${fmt(x[1])}개` : ''}`), q.op ? `고르는 보상 ${q.op.length}가지` : '', q.em ? `감정 표현 「${esc(q.em.n)}」` : '', ...(q.ach || []).map(a => `업적 「${esc(a.n)}」${a.ti ? ` · 칭호 「${esc(a.ti.join(' / '))}」` : ''}`)].filter(Boolean).join(' · ');
+  const at = a => a ? `${esc(a.npc)}, ${esc(a.z)} ${a.x.toFixed(1)}, ${a.y.toFixed(1)}` : '';
+  function preDlg(t) {
+    show(esc(t.s), esc(t.n.replace(/^[^:]*:\s*/, '')), `<h4 class="tmh">먼저 끝낼 퀘스트</h4><ul class="ml">${(t.pre || []).slice().reverse().map(p => `<li><b>${esc(p.n)}</b><em>${p.msq ? '메인 퀘스트 · ' : ''}Lv ${p.lv}${p.at ? ' · ' + at(p.at) : ''}</em></li>`).join('')}</ul>
+      <h4 class="tmh">단계마다 하는 우호도 퀘스트</h4><ul class="ml">${(t.st || []).map(q => `<li><u>${esc(rk(t, q.to))}</u><b>${esc(q.n)}</b>${once(q) ? `<em>${once(q)}</em>` : ''}</li>`).join('')}</ul>`);
+  }
+  function dayDlg(t) {
+    const li = (t.dq || []).map(d => {
       const a = [];
-      if (d.rep) a.push(`<span class="tpl trp">우호도 +${rng(d.rep)}</span>`);
-      if (d.cur && cur) a.push(chip(cur.ic, cur.n, rng(d.cur)));
-      if (d.tm) { const x = D.item(d.tm[0]); a.push(chip(x.ic, x.n, fmt(d.tm[1]))); }
-      (d.it || []).forEach(x => { const o = x.i ? D.item(x.i) : { n: x.u, ic: x.ic }; a.push(chip(o.ic, o.n, rng(x.c), [x.w, x.k ? '일부 퀘스트' : ''].filter(Boolean).join(' · '))); });
-      if (d.op) a.push(`<span class="tpl trc"><span>선택 보상</span><small>${esc(d.op.u || '아이템')} ${d.op.k}가지 가운데 하나${d.op.n ? ' · 일부 퀘스트' : ''}</small></span>`);
-      const cb = d.cb ? (() => { const g = []; d.cb.forEach((n, i) => { const l = g[g.length - 1]; if (l && l.n === n) l.b = i + 1; else g.push({ n, a: i + 1, b: i + 1 }); }); return `<div class="tnote">${esc(cur ? cur.n : '화폐')} 개수는 지금 단계에 따라 달라요: ${g.map(x => `${esc(rankName(t, x.a))}${x.b > x.a ? '~' + esc(rankName(t, x.b)) : ''} ${x.n}개`).join(' · ')}</div>`; })() : '';
-      return `<li><span class="tdr">${rankPill(t, d.r[0])}${d.r[1] > d.r[0] ? `<span class="ttil">~</span>${rankPill(t, d.r[1])}` : ''}</span><div class="tdw">${a.join('')}${cb}</div></li>`;
+      if (d.rep) a.push(`우호도 ${rng(d.rep)}`);
+      if (d.cur && t.cur) a.push(`${esc(t.cur.n)} ${rng(d.cur)}개`);
+      if (d.tm) a.push(`${esc(itm(d.tm[0]).n)} ${fmt(d.tm[1])}개`);
+      (d.it || []).forEach(x => { const w = [x.w, x.k ? '일부 퀘스트' : ''].filter(Boolean).join(' · '); a.push(`${esc(x.i ? itm(x.i).n : x.u)} ${rng(x.c)}개${w ? ` (${esc(w)})` : ''}`); });
+      if (d.op) a.push(`${esc(d.op.u || '아이템')} ${d.op.k}가지 가운데 하나${d.op.n ? ' (일부 퀘스트)' : ''}`);
+      return `<li><u>${esc(rk(t, d.r[0]))}${d.r[1] > d.r[0] ? '~' + esc(rk(t, d.r[1])) : ''}</u><span>${a.map(x => `<i>${x}</i>`).join('')}</span></li>`;
     }).join('');
-    const once = (t.st || []).filter(hasOnce), gl = (t.st || []).map(q => q.g).filter(Boolean);
-    const ach = (t.ach || []).filter(a => a.ti);
-    if (!tiers && !once.length && !ach.length && !gl.length) return '';
-    return `<section class="tbx twide"><h4>퀘스트 보상</h4>
-      ${tiers ? `<h5>반복 퀘스트 한 번마다 <span class="tsub">퀘스트를 받는 단계별</span></h5><ul class="tdq">${tiers}</ul>${t.dgl ? `<div class="tnote">${esc(D.G.n)} ${rng(t.dgl)} (퀘스트마다 달라요)</div>` : ''}` : ''}
-      ${(once.length || gl.length) ? `<h5>우호도 퀘스트 <span class="tsub">한 번만 · 알약은 끝낸 뒤 단계</span></h5>${once.length ? `<ul class="tdq">${once.map(q => `<li><span class="tdr">${rankPill(t, q.to)}</span><div class="tdw">${qn(q.n)}${onceChips(q)}</div></li>`).join('')}</ul>` : ''}${gl.length ? `<div class="tnote">우호도 퀘스트마다 ${esc(D.G.n)} ${rng([Math.min(...gl), Math.max(...gl)])}${once.length ? '' : ' · 다른 아이템 보상은 없어요'}</div>` : ''}` : ''}
-      ${ach.length ? `<h5>업적 · 칭호</h5><ul class="tdq">${ach.map(a => `<li><span class="tdr">${rankPill(t, a.rk)}</span><div class="tdw"><span class="tpl tachv">업적</span>${qn(a.n)}<span class="tpl tti">칭호</span>${qn(a.ti.join(' / '))}</div></li>`).join('')}</ul>` : ''}</section>`;
+    const cb = (t.dq || []).filter(d => d.cb).map(d => { const g = []; d.cb.forEach((n, i) => { const l = g[g.length - 1]; if (l && l.n === n) l.b = i + 1; else g.push({ n, a: i + 1, b: i + 1 }); }); return `<p class="tmn">${esc(t.cur ? t.cur.n : '화폐')} 개수는 지금 단계에 따라 달라요: ${g.map(x => `${esc(rk(t, x.a))}${x.b > x.a ? '~' + esc(rk(t, x.b)) : ''} ${x.n}개`).join(' · ')}</p>`; }).join('');
+    show(esc(t.s), '반복 퀘스트 보상 · 칭호', `<h4 class="tmh">반복 퀘스트 한 번마다</h4><ul class="ml dr">${li}</ul>${cb}<p class="tmn">${esc((t.cj || []).join(' · '))}${t.dn ? ` · 반복 퀘스트 ${t.dn}가지` : ''}${t.dgl ? ` · ${esc(D.G.n)} ${rng(t.dgl)}` : ''}</p>
+      ${(t.ach || []).length ? `<h4 class="tmh">업적 · 칭호</h4><ul class="ml">${t.ach.map(a => `<li><u>${esc(rk(t, a.rk))}</u><b>${esc(a.n)}</b>${a.ti ? `<em>칭호 「${esc(a.ti.join(' / '))}」</em>` : ''}</li>`).join('')}</ul>` : ''}`);
   }
-  // 맹우 퀘스트(우호부족 외전) 줄: 조건 · 받는 곳 · 순서
-  function alliedBody(L) {
-    const gc = L.q.filter(q => q.gc), first = gc.length ? gc : [L.q[0]];
-    const need = L.need ? `<div class="tneed"><span class="tlb">받는 조건</span>${L.need.map(n => { const T = D.T.find(x => x.id === n.t); return T ? `<span class="tnd"><span class="tpl ttr">${esc(T.s)}</span>${rankPill(T, n.rk || T.top)}${qn(D.Q[n.q] || '')}</span>` : ''; }).join('')}</div>`
-      : `<div class="tneed"><span class="tlb">받는 조건</span><span class="tdn">게임 데이터의 선행 퀘스트 칸이 비어 있어서 적지 못했어요.</span></div>`;
-    let n = 0;
-    const li = q => `<li><div class="tqn"><b>${esc(q.n)}</b></div>${q.at ? `<div class="tqa">${esc(q.at.npc || '')}${q.at.z ? ' · ' + esc(q.at.z) : ''} ${xy(q.at)}</div>` : ''}</li>`;
-    const list = (gc.length ? `<li><div class="tqa">아래 셋 가운데 하나만 받을 수 있어요.</div><ul class="tgc">${gc.map(li).join('')}</ul></li>` : '') + L.q.filter(q => !q.gc).map(li).join('');
-    return `<div class="tqn"><b>${esc(L.g)}</b>${L.lv ? `<span class="tpl tlv">Lv ${L.lv}</span>` : ''}${L.cj ? `<span class="tpl tcj">${esc(L.cj)}</span>` : ''}</div>
-      ${need}${first.map(q => placeLine(q.at, n++ ? '또는' : '받는 곳')).join('')}${gc.length ? '' : mapMini(first[0].at)}
-      <ol class="talq">${list}</ol>`;
-  }
-  const alliedN = L => L.q.length - Math.max(0, L.q.filter(q => q.gc).length - 1);
-  const alliedHead = L => `<h4>맹우 퀘스트 <span class="tsub">${esc(L.c)} · 퀘스트 ${alliedN(L)}개</span></h4>`;
-  const secAllied = t => { const L = t.al != null ? D.A[t.al] : null; return L ? `<section class="tbx">${alliedHead(L)}${alliedBody(L)}</section>` : ''; };
-  function alliedRewards(L) {
-    const gl = L.q.filter(q => !q.gc).reduce((a, q) => a + (q.g || 0), 0) + (L.q.find(q => q.gc) || { g: 0 }).g;
-    const rows = L.q.filter(hasOnce).map(q => `<li><div class="tdw">${qn(q.n)}${onceChips(q)}</div></li>`).join('');
-    return `${rows ? `<ul class="tdq tdq1">${rows}</ul>` : '<div class="tnote">아이템 보상은 게임 데이터에 없어요.</div>'}${gl ? `<div class="tnote">퀘스트 줄을 다 끝내면 ${esc(D.G.n)} ${fmt(gl)}</div>` : ''}`;
-  }
-  // 맹우 보상: 외전 퀘스트 보상 + 최고 단계가 되는 퀘스트 보상 + 최고 단계 · 외전을 끝내야 살 수 있는 것
-  function secTop(t) {
-    const L = t.al != null ? D.A[t.al] : null, fq = t.tq ? (t.st || []).find(q => q.id === t.tq) : null;
-    const rows = sortRows(t.rw.filter(r => r.rk >= t.top || r.al != null)), tn = rankName(t, t.top);
-    if (!L && !rows.length && !(fq && hasOnce(fq))) return '';
-    return `<section class="tbx twide"><h4>맹우 보상 <span class="tsub">${esc(tn)}${jo(tn, '이', '가')} 되면</span></h4>
-      ${fq ? `<h5>${esc(tn)}${jo(tn, '이', '가')} 되는 퀘스트 <span class="tsub">「${esc(fq.n)}」</span></h5>${hasOnce(fq) ? `<div class="tdw">${onceChips(fq, true)}</div>` : `<div class="tnote">${fq.g ? `${esc(D.G.n)} ${fmt(fq.g)} · ` : ''}아이템 보상은 없어요</div>`}` : ''}
-      ${L ? `<h5>맹우 퀘스트 보상 <span class="tsub">${esc(L.g)}</span></h5>${alliedRewards(L)}` : ''}
-      <h5>${esc(tn)}${jo(tn, '이', '가')} ${L ? '되거나 맹우 퀘스트를 끝내면' : '되면'} 살 수 있는 것 <span class="tsub">${rows.length}가지</span></h5>
-      ${rows.length ? `<div class="trg">${rows.map(r => rewardCard(r, false)).join('')}</div>` : '<div class="tnote">그런 조건이 붙은 교환품은 게임 데이터에 없어요.</div>'}</section>`;
-  }
-  // 교환품 전부: 상점별 (긴 상점은 접어 둠 · 찾는 글이 있으면 펼침)
-  function secShop(t) {
-    if (!t.rw.length) return '';
-    const qq = norm(S.q), vend = (t.v || []).map(v => placeLine(v, '교환 상인')).join('');
-    const shops = t.sh.map((s, si) => {
-      const rows = sortRows(t.rw.filter(r => r.s === si)); if (!rows.length) return '';
-      const hit = qq ? rows.filter(r => r._q.includes(qq)).length : 0;
-      const cu = s.g ? `<span class="tpl tcu">${img(D.G.ic, 'tci', '')}${esc(D.G.n)}</span>` : t.cur ? `<span class="tpl tcu">${img(t.cur.ic, 'tci', '')}${esc(t.cur.n)}</span>` : '';
-      return `<details class="tshop"${rows.length <= FOLD || hit ? ' open' : ''}><summary><b>${esc(s.n)}</b>${cu}<span class="tpl tnum">${rows.length}</span>${hit ? `<span class="tpl tqh">찾은 것 ${hit}</span>` : ''}</summary><div class="trg">${rows.map(r => rewardCard(r, false, qq)).join('')}</div></details>`;
-    }).join('');
-    return `<section class="tbx twide"><h4>교환품 <span class="tsub">모두 ${t.rw.length}가지 · 상점 ${t.sh.length}곳</span></h4>${vend}${t.rw.some(r => !r.rk && r.al == null && !r.gq) ? '<div class="tnote">「조건 없음」은 게임 데이터에 필요한 단계가 적혀 있지 않은 교환품이에요.</div>' : ''}${shops}</section>`;
-  }
-  // 위 세 칸: 시작하기 | 반복 퀘스트 · 우호도 단계 · 최대 우호도 | 맹우 퀘스트 (외전이 없으면 최대 우호도가 셋째 칸)
-  const detail = t => { const al = secAllied(t); return `<div class="tdt">${secStart(t)}<div class="tcol">${secDaily(t)}${secLadder(t)}${al ? secMax(t) : ''}</div>${al || secMax(t)}${secRewards(t)}${secTop(t)}${secShop(t)}</div>`; };
-  const uniq = (t, k) => new Set(t.rw.filter(r => r.k === k).map(r => r.i)).size;
-  function card(t) {
-    const s = stOf(t.id), on = !!S.open[t.id], ty = typeOf(t), f = t.first;
-    const hm = uniq(t, 'm'), hp = uniq(t, 'p');
-    const qq = norm(S.q), rq = qq ? t.rw.filter(r => r._q.includes(qq)).length : 0;
-    return `<article class="tc${s === 2 ? ' tdn' : s === 1 ? ' tip' : ''}${on ? ' top' : ''}" data-tid="${t.id}">
-      <div class="trow">${img(t.ic, 'tem', t.s)}
-        <button type="button" class="tnm" data-top="${t.id}" aria-expanded="${on}"><b>${esc(t.s)}</b><span class="tfull">${esc(t.n.replace(/^[^:]*:\s*/, ''))}</span></button>
-        <span class="ttags">${ty ? `<span class="tpl tty-${ty[1]}">${ty[0]}</span>` : ''}<span class="tpl tmx">최대 ${esc(rankName(t, t.top))}</span>${t.cur ? `<span class="tpl tcu">${img(t.cur.ic, 'tci', '')}${esc(t.cur.n)}</span>` : ''}${hm ? `<span class="tpl tk-m">탈것 ${hm}</span>` : ''}${hp ? `<span class="tpl tk-p">꼬마 친구 ${hp}</span>` : ''}${t.rw.length ? `<span class="tpl tku">교환품 ${t.rw.length}</span>` : ''}${rq ? `<span class="tpl tqh">찾은 교환품 ${rq}</span>` : ''}</span>
-        ${statusBtns(t)}</div>
-      ${f ? `<button type="button" class="tsum" data-top="${t.id}" aria-expanded="${on}"><span class="tlb">첫 퀘스트</span><b>「${esc(f.n)}」</b>${f.lv ? `<span class="tpl tlv">Lv ${f.lv}</span>` : ''}${f.at && f.at.z ? `<span class="tzn">${esc(f.at.npc)} · ${esc(f.at.z)}</span>${xy(f.at)}` : ''}<span class="tchev" aria-hidden="true">${on ? '▴' : '▾'}</span></button>` : ''}
-      ${on ? detail(t) : ''}</article>`;
-  }
-  // 확장팩마다 맹우 퀘스트 카드 (목록 맨 아래)
-  function alliedCard(L, li) {
-    const on = !!S.aopen[li], f = L.q[0], rows = sortRows(D.RW.filter(r => r.al === li));
-    return `<article class="tc tac${on ? ' top' : ''}" data-lid="${li}">
-      <button type="button" class="tsum tasum" data-tal="${li}" aria-expanded="${on}"><span class="tpl tal">맹우 퀘스트</span><b>${esc(L.g)}</b>${L.lv ? `<span class="tpl tlv">Lv ${L.lv}</span>` : ''}${f.at && f.at.z ? `<span class="tlb">받는 곳</span><span class="tzn">${esc(f.at.npc)} · ${esc(f.at.z)}</span>${xy(f.at)}` : ''}<span class="tchev" aria-hidden="true">${on ? '▴' : '▾'}</span></button>
-      ${on ? `<div class="tdt"><section class="tbx">${alliedHead(L)}${alliedBody(L)}</section>
-        <section class="tbx"><h4>맹우 퀘스트 보상</h4>${alliedRewards(L)}</section>
-        ${rows.length ? `<section class="tbx twide"><h4>끝내면 살 수 있는 것 <span class="tsub">${rows.length}가지</span></h4><div class="trg">${rows.map(r => rewardCard(r, true)).join('')}</div></section>` : ''}</div>` : ''}</article>`;
+  function chainDlg(L) {
+    const gil = L.q.filter(q => !q.gc).reduce((a, q) => a + (q.g || 0), 0) + (L.q.find(q => q.gc) || { g: 0 }).g, rw = L.q.filter(q => once(q));
+    show('맹우 퀘스트', esc(L.g), `<h4 class="tmh">받는 조건</h4><ul class="ml">${L.need.map(([i, r]) => { const t = T(i), q = (t.st || []).find(z => z.to === r); return `<li><u>${esc(rk(t, r))}</u><b>${esc(t.s)}</b>${q ? `<em>「${esc(q.n)}」까지 완료</em>` : ''}</li>`; }).join('')}${L.msq ? `<li><u>메인</u><b>${esc(L.msq)}</b></li>` : ''}</ul>
+      <h4 class="tmh">한 번만 받는 보상</h4><ul class="ml">${rw.map(q => `<li><b>${esc(q.n)}</b><em>${once(q)}</em></li>`).join('')}${gil ? `<li><b>퀘스트 줄 모두</b><em>${esc(D.G.n)} ${fmt(gil)}</em></li>` : ''}</ul>`);
   }
 
-  /* ---------- 목록 ---------- */
-  function tribeList() {
-    const q = norm(S.q);
-    const L = D.T.filter(t => (S.exp < 0 || t.x === S.exp) && (S.st === 'all' || (S.st === 'none' ? stOf(t.id) === 0 : stOf(t.id) === +S.st)) && (!q || t._q.includes(q)));
-    const AL = D.A.map((a, i) => [a, i]).filter(([a]) => (S.exp < 0 || a.x === S.exp) && S.st === 'all' && (q ? a._q.includes(q) : true));
-    if (!L.length && !AL.length) return '<div class="tem0">조건에 맞는 부족이 없어요</div>';
-    return D.X.map((xn, xi) => {
-      const G = L.filter(t => t.x === xi), A = AL.filter(([a]) => a.x === xi); if (!G.length && !A.length) return '';
-      const none = G.length && !D.A.some(a => a.x === xi) && S.st === 'all' && !q ? `<div class="tnol"><span class="tpl tno">맹우 퀘스트 없음</span>${esc(EXS[xi] || xn)} 부족에는 외전(맹우) 퀘스트가 게임 데이터에 없어요.</div>` : '';
-      return `<section class="tgp"><h3>${esc(xn)} <span class="tpl tnum tcn">${G.length}</span></h3>${G.map(card).join('')}${A.map(([a, i]) => alliedCard(a, i)).join('')}${none}</section>`;
-    }).join('');
+  /* ---------- 맹우 퀘스트 (확장팩마다 한 번) ---------- */
+  // 총사령부마다 다른 첫 퀘스트는 한 칸으로
+  function chainSteps(L) { const gc = L.q.filter(q => q.gc), o = []; if (gc.length) o.push({ n: gc[0].n.replace(/\s*\(.*\)$/, ''), alt: gc.map(q => [(q.n.match(/\((.*)\)/) || [])[1] || q.at.z, q.at]) }); L.q.filter(q => !q.gc).forEach(q => o.push({ n: q.n, at: q.at })); return o; }
+  function chainHtml(x) {
+    const L = chain(x); if (!L) return '';
+    const cs = chainSteps(L), get = [].concat(...D.T.filter(t => L.tr.includes(t.id)).map(t => t.g[t.top] || [])).filter(o => !SETOF[o.i] || SETOF[o.i] === o.i), its = get.length ? [] : [].concat(...L.q.map(q => (q.it || []).map(i => itm(i[0]))));
+    const th = o => SETOF[o.i] ? `<button type="button" data-set="${o.i}" title="${SETS[o.i][0]} 한 벌"><img src="${LOOK('s' + o.i)}" alt="${SETS[o.i][0]} 한 벌" loading="lazy" decoding="async"></button>` : `<button type="button" data-it="${reg(o)}" title="${esc(o.n)}"><img src="${o.k === 'e' && pic(o) ? LOOK(pic(o)) : IC(PET[o.i] || o.ic)}" alt="${esc(o.n)}" loading="lazy" decoding="async"></button>`;
+    return `<section class="ch" data-ch="${x}"><div><h3>맹우 퀘스트</h3><p class="tg1">${esc(L.g)} · Lv ${L.lv}</p><div class="e"><p>${get.length ? '끝내면 살 수 있어요' : '끝내면 받아요'}</p>${(get.length ? get : its).map(th).join('')}</div><button type="button" class="cn" data-cond="${x}">받는 조건 · 보상</button><button type="button" class="tg" data-tg aria-expanded="false">순서 ${cs.length}개 보기<i class="chv"></i></button></div>
+      <ol class="tcs${cs.length < 4 ? ' few' : ''}">${cs.map((s, i) => `<li><span class="i">${i + 1}</span><div><h4>${esc(s.n)}</h4>${s.alt ? `<div class="alt">${s.alt.map(([n, a]) => place(a, '1', n)).join('')}</div>` : place(s.at, '여기')}</div></li>`).join('')}</ol></section>`;
   }
+
+  /* ---------- 펼친 칸 ---------- */
+  function shop(t) {
+    const s = t.all, c = cur(t), i = s.indexOf(c), has = r => (t.g[r] || []).length, nx = s.slice(i + 1).find(has), later = nx ? s.slice(s.indexOf(nx) + 1).filter(has) : [];
+    const box = p => p.h.length ? `<div class="gr">${p.h.join('')}</div>` : '';
+    const N = nx ? split(t.g[nx]) : null, now = s.slice(0, i + 1).reverse().map(r => split(t.g[r] || [])), nh = [].concat(...now.map(p => p.h)), nAll = [].concat(...now.map(p => p.look));
+    const nr = { gear: [].concat(...now.map(p => p.gear)), rest: [].concat(...now.map(p => p.rest)) }, over = nh.length > TILEALL;
+    const more = over ? bag(nAll, `지금 살 수 있는 것 · ${t.s}`, `사진 모두 보기 ${nAll.length}`) : '', x0 = bag(t.x0, `단계를 확인하지 못한 것 · ${t.s}`, `단계를 모르는 것 ${t.x0.length}`), rest = bag(nr.gear, `장비 · ${t.s}`, `장비 ${nr.gear.length}`) + bag(nr.rest, `지금 살 수 있는 것 · ${t.s}`) + more + x0;
+    return `${N ? `<section class="nxt"><h4>${nx === s[i + 1] ? '다음 ' : ''}<em>${esc(rk(t, nx))}</em>${nx === s[i + 1] ? '에서' : '까지 가면'} 열려요</h4>${box(N)}${bags(N, `${rk(t, nx)} · ${t.s}`)}</section>` : ''}
+      <section class="tnow"><h4>지금 살 수 있는 것</h4>${nh.length ? `<div class="gr">${nh.slice(0, over ? TILEMAX : nh.length).join('')}</div>` : ''}${rest ? `<div class="bgs">${rest}</div>` : ''}${c ? '' : '<p class="em0">첫 퀘스트를 끝내면 살 수 있어요</p>'}</section>
+      ${later.length ? `<details class="mo"${N && !N.h.length ? ' open' : ''}><summary><i class="chv"></i>그다음 단계도 보기</summary><div class="ps">${later.map(r => { const p = split(t.g[r]); return `<div><h5>${esc(rk(t, r))}</h5>${box(p)}${bags(p, `${rk(t, r)} · ${t.s}`)}</div>`; }).join('')}</div></details>` : ''}`;
+  }
+  function panel(t) {
+    const v = t.v[0], pts = [['시작', t.first.at], ['반복', t.dg], ['상점', v]].filter(p => p[1]), base = (t.dg || t.first.at).map;
+    return `<div class="pt"><div class="bw">${bar(t)}</div><p class="nx" data-nx>${next(t)}</p></div>
+      <div class="pb"><section class="ps1">${map(pts.filter(p => p[1].map === base).map(([l, a]) => ({ a, l })), 1.4, 1.7)}<ol class="tgo"><li><span class="k">시작</span><div>「${esc(t.first.n)}」 <span class="lv">Lv ${t.first.lv}</span><br>${place(t.first.at, '시작')}</div></li>${t.dg ? `<li><span class="k">반복</span>${place(t.dg, '반복')}</li>` : ''}${v ? `<li><span class="k">상점</span>${place(v, '상점')}</li>` : ''}<li class="tmb"><button type="button" data-pre="${t.id}">먼저 끝낼 퀘스트 ${(t.pre || []).length}개 · 단계 퀘스트 보상</button><button type="button" data-day="${t.id}">반복 퀘스트 보상 · 칭호</button></li></ol></section><div class="sh">${shop(t)}</div></div>`;
+  }
+
+  /* ---------- 카드 ---------- */
+  const colN = n => innerWidth <= 760 ? 2 : innerWidth <= 1180 ? 3 : Math.max(3, Math.min(5, n));
+  const card = t => { const b = tint(t); return `<button type="button" class="tcd${t.id === S.open ? ' on' : ''}" data-t="${t.id}" aria-expanded="${t.id === S.open}"${b ? ` style="--b:${b}"` : ''}><img class="timg" src="./assets/tribe/${t.id}.webp" alt="${esc(t.s)} 생김새" decoding="async"><span class="r"><b>${esc(t.s)}</b><em data-rn>${esc(rname(t))}</em></span><span data-mini>${mini(t)}</span></button>`; };
+  const finding = () => S.find && (norm(S.q) || S.st !== 'all');
+  function list() {
+    IL = []; BG = []; PL = [];
+    const q = norm(S.q), fd = finding(), grid = L => `<div class="gd" style="--n:${colN(L.length)}" data-n="${L.length}">${L.map(card).join('')}</div>`;
+    if (!fd) return chainHtml(S.x) + grid(D.T.filter(t => t.x === S.x));
+    const hit = q ? [].concat(...D.T.map(t => t.items)).filter(o => o._q.includes(q)).length : 0;
+    const h = EXS.map((n, x) => { const L = D.T.filter(t => t.x === x && (S.st === 'all' || stOf(t) === S.st) && (!q || t._q.includes(q))), A = chain(x), c = q && S.st === 'all' && A && A._q.includes(q) ? chainHtml(x) : ''; return L.length || c ? `<section class="fg"><h3>${n}</h3>${c}${L.length ? grid(L) : ''}</section>` : ''; }).join('');
+    return `${hit ? `<button type="button" class="hit" data-rwq>교환품에서도 ${hit}개 찾았어요 · 모아 보기</button>` : ''}${h || '<p class="tnone">조건에 맞는 부족이 없어요</p>'}`;
+  }
+  // 펼친 칸을 고른 카드 줄 바로 아래로
+  function putPanel() {
+    $$('.pn').forEach(e => e.remove()); $$('.tcd').forEach(b => { const on = +b.dataset.t === S.open; b.classList.toggle('on', on); b.setAttribute('aria-expanded', on); });
+    const c = S.open && $(`.tcd[data-t="${S.open}"]`); if (!c) return;
+    const g = c.parentNode, L = $$('.tcd', g), n = colN(L.length), i = L.indexOf(c), e = L[Math.min(L.length, (Math.floor(i / n) + 1) * n) - 1], p = document.createElement('article');
+    p.className = 'pn'; p.style.setProperty('--ax', (i % n + .5) / n * 100 + '%'); p.innerHTML = panel(T(S.open)); e.after(p); paintImg(p);
+  }
+
+  /* ---------- 교환품 모아 보기 ---------- */
   let RL = [], RN = 0;
-  function rewardRows() {
-    const q = norm(S.q);
-    RL = D.RW.filter(r => (S.exp < 0 || r._t.x === S.exp) && kindOk(r, S.kind) && (S.st === 'all' || (S.st === 'none' ? stOf(r._t.id) === 0 : stOf(r._t.id) === +S.st)) && (!q || r._q.includes(q) || norm(r._t.s).includes(q)));
-    RN = 0;
-    if (!RL.length) return '<div class="tem0">조건에 맞는 교환품이 없어요</div>';
-    return `<div class="trg trall" data-trall></div><div class="tsent" data-tsent></div>`;
+  function rwList() {
+    IL = []; BG = []; PL = []; const q = norm(S.q); RN = 0;
+    RL = [].concat(...D.T.filter(t => (S.rx < 0 || t.x === S.rx) && (S.st === 'all' || stOf(t) === S.st)).map(t => t.items)).filter(o => kindOk(o, S.kind) && (!q || o._q.includes(q)));
+    return RL.length ? '<ul class="il tall" data-all></ul><p class="tnone" data-end></p>' : '<p class="tnone">조건에 맞는 교환품이 없어요</p>';
   }
-  function moreRows() {
-    const box = body && body.querySelector('[data-trall]'); if (!box || RN >= RL.length) return;
-    const n = Math.min(RL.length, RN + CHUNK);
-    box.insertAdjacentHTML('beforeend', RL.slice(RN, n).map(r => rewardCard(r, true)).join('')); RN = n;
-    const s = body.querySelector('[data-tsent]'); if (s) s.textContent = RN < RL.length ? `${RN} / ${RL.length} · 내리면 더 보여요` : '';
+  function rwMore() {
+    const b = $('[data-all]'); if (!b || RN >= RL.length) return; const n = Math.min(RL.length, RN + CHUNK);
+    b.insertAdjacentHTML('beforeend', RL.slice(RN, n).map(o => rowLi(o, 1)).join('')); RN = n; paintImg(b); $('[data-end]').textContent = RN < RL.length ? `${RN} / ${RL.length}` : `모두 ${RL.length}개`;
   }
-  function wireMore() {
-    if (io) { io.disconnect(); io = null; }
-    moreRows();
-    const s = body && body.querySelector('[data-tsent]'); if (!s) return;
-    if ('IntersectionObserver' in window) { io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) moreRows(); }, { rootMargin: '600px 0px' }); io.observe(s); }
-    else while (RN < RL.length) moreRows();
-  }
+  function rwWire() { if (io) { io.disconnect(); io = null; } rwMore(); const e = $('[data-end]'); if (!e) return; io = new IntersectionObserver(a => { if (a.some(x => x.isIntersecting)) rwMore(); }, { rootMargin: '700px 0px' }); io.observe(e); }
 
   /* ---------- 그리기 ---------- */
-  function chips() {
-    const ex = [[-1, '전체']].concat(D.X.map((x, i) => [i, EXS[i] || x])).map(([k, t]) => { const n = k < 0 ? D.T.length : D.T.filter(x => x.x === k).length; return n || k < 0 ? `<button type="button" class="tch${S.exp === k ? ' on' : ''}" data-tex="${k}" aria-pressed="${S.exp === k}">${esc(t)}<span class="tcnt">${n}</span></button>` : ''; }).join('');
-    const cnt = v => D.T.filter(t => stOf(t.id) === v).length;
-    const st = [['all', '모든 상태', D.T.length], ['1', '진행 중', cnt(1)], ['2', '완료', cnt(2)], ['none', '시작 전', cnt(0)]].map(([k, t, n]) => `<button type="button" class="tch${S.st === k ? ' on' : ''}" data-tss="${k}" aria-pressed="${S.st === k}">${t}<span class="tcnt">${n}</span></button>`).join('');
-    const kd = S.view === 'rw' ? `<div class="tfl">${KCH.map(([k, t]) => { const n = D.RW.filter(r => kindOk(r, k)).length; return `<button type="button" class="tch${S.kind === k ? ' on' : ''}" data-tkd="${k}" aria-pressed="${S.kind === k}">${t}<span class="tcnt">${n}</span></button>`; }).join('')}</div>` : '';
-    return `<div class="tfl">${ex}</div><div class="tfl">${st}<input type="search" class="tq" data-tq placeholder="부족 · 퀘스트 · NPC · 지역 · 교환품 · 보상" value="${esc(S.q)}" aria-label="검색"></div>${kd}`;
+  // 고른 칸으로 미끄러지는 바탕 · 밑줄
+  const SL = {};
+  function slide(still) {
+    $$('.sl').forEach(g => {
+      const b = g.querySelector('.on'), k = g.querySelector(':scope>.tind'); if (!k) return; if (!b) { k.style.opacity = 0; return; }
+      const to = [b.offsetLeft, b.offsetWidth], fr = SL[g.dataset.sl], put = p => { k.style.transform = `translateX(${p[0]}px)`; k.style.width = p[1] + 'px'; }; k.style.opacity = '';
+      if (!still && fr && fr.join() !== to.join() && !RM()) { k.style.transition = 'none'; put(fr); void k.offsetWidth; k.style.transition = ''; put(to); } else if (!k.style.width || still) { k.style.transition = 'none'; put(to); void k.offsetWidth; k.style.transition = ''; } else put(to);
+      SL[g.dataset.sl] = to;
+    });
   }
+  const FIND = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.6 10.6 14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  function head() {
+    const rw = S.view === 'rw', on = i => rw ? S.rx === i : !finding() && S.x === i, tabs = (rw ? [[-1, '전체']] : []).concat(EXS.map((n, i) => [i, n]));
+    return `<header class="top"><h2>우호부족</h2><nav class="xt sl" data-sl="${rw ? 'rx' : 'x'}" aria-label="확장팩">${tabs.map(([i, n]) => `<button type="button" data-xp="${i}" class="${on(i) ? 'on' : ''}" aria-pressed="${on(i)}">${n}</button>`).join('')}<i class="tind"></i></nav>
+      <div class="ttl"><button type="button" data-find aria-expanded="${rw || S.find}" class="${S.find && !rw ? 'on' : ''}"${rw ? ' hidden' : ''}>${FIND}찾기</button><button type="button" data-view class="${rw ? 'on' : ''}">${rw ? '부족 카드로 보기' : '교환품 모아 보기'}</button></div></header>
+      ${rw || S.find ? `<div class="fd"><input type="search" data-q placeholder="${rw ? '템 이름 · 종류 · 부족' : '부족 · 퀘스트 · 사람 · 지역 · 템'}" value="${esc(S.q)}" aria-label="찾기"><div class="sg sl" data-sl="st" role="group" aria-label="상태">${STF.map(([k, n]) => `<button type="button" data-st="${k}" class="${S.st === k ? 'on' : ''}" aria-pressed="${S.st === k}">${n}<small>${k === 'all' ? D.T.length : D.T.filter(t => stOf(t) === k).length}</small></button>`).join('')}<i class="tind"></i></div></div>` : ''}
+      ${rw ? `<div class="sgw"><div class="sg sl" data-sl="kd" role="group" aria-label="종류">${KCH.map(([k, n]) => `<button type="button" data-kd="${k}" class="${S.kind === k ? 'on' : ''}" aria-pressed="${S.kind === k}">${n}</button>`).join('')}<i class="tind"></i></div></div>` : ''}`;
+  }
+  function paintImg(r) { $$('img', r).forEach(i => { if (!i._e) { i._e = 1; i.addEventListener('error', () => { i.style.visibility = 'hidden'; }, { once: true }); } }); }
+  function drawList() { const e = $('[data-ls]'); if (!e) return draw(); if (io) { io.disconnect(); io = null; } if (S.view === 'rw') { e.innerHTML = rwList(); rwWire(); } else { e.innerHTML = list(); putPanel(); paintImg(e); } }
   function draw() {
     if (!body) return;
-    if (!D) { body.innerHTML = dErr ? `<div class="tem0"><b>우호부족 정보를 못 불러왔어요</b> ${esc(dErr.message)}</div>` : '<div class="tem0">우호부족 정보를 불러오는 중이에요…</div>'; return; }
-    const done = D.T.filter(t => stOf(t.id) === 2).length, ing = D.T.filter(t => stOf(t.id) === 1).length;
-    body.innerHTML = `<div class="thd"><h2>🤝 우호부족</h2><span class="tpl tnum tprog" title="완료 / 전체">${done} / ${D.T.length}</span>${ing ? `<span class="tpl tip2">진행 중 ${ing}</span>` : ''}<span class="tsp"></span><span class="tloc">이 브라우저에만 저장돼요</span></div>
-      <div class="tvw" role="tablist" aria-label="보기"><button type="button" role="tab" class="tvb${S.view === 'tribe' ? ' on' : ''}" data-tvw="tribe" aria-selected="${S.view === 'tribe'}">부족별</button><button type="button" role="tab" class="tvb${S.view === 'rw' ? ' on' : ''}" data-tvw="rw" aria-selected="${S.view === 'rw'}">교환품 모아 보기</button></div>
-      ${chips()}<div data-tlist>${S.view === 'rw' ? rewardRows() : tribeList()}</div>`;
-    if (S.view === 'rw') wireMore();
+    if (!D) { body.innerHTML = dErr ? '<p class="tnone">우호부족 정보를 못 불러왔어요 <button type="button" class="lnk" data-re>다시 시도</button></p>' : '<p class="tnone">불러오는 중이에요…</p>'; return; }
+    if (S.open == null) S.open = first(S.x);
+    body.innerHTML = `<div data-hd>${head()}</div><div data-ls></div><p class="sv2" data-sv>${svText()}</p>`; drawList(); slide();
   }
-  function drawList() {
-    const el = body && body.querySelector('[data-tlist]'); if (!el) return draw();
-    el.innerHTML = S.view === 'rw' ? rewardRows() : tribeList();
-    if (S.view === 'rw') wireMore();
+  function drawHead() { const h = $('[data-hd]'); if (h) { h.innerHTML = head(); slide(); } }
+  // 막대 · 카드 색만 바꿔서 부드럽게 채움
+  function paint(t) {
+    const c = cur(t), s = t.all, k = $(`.tcd[data-t="${t.id}"]`), b = tint(t);
+    $$(`.rb button[data-rk^="${t.id}:"]`).forEach(x => { const r = +x.dataset.rk.split(':')[1], f = r <= c, was = x.classList.contains('f'); x.style.setProperty('--dl', f && !was ? s.indexOf(r) * .05 + 's' : '0s'); x.classList.toggle('f', f); x.classList.toggle('tcur', r === c); x.setAttribute('aria-pressed', r === c); x.parentNode.classList.toggle('full', c === t.top); });
+    if (k) { if (b) k.style.setProperty('--b', b); else k.style.removeProperty('--b'); $('[data-mini]', k).innerHTML = mini(t); $('[data-rn]', k).textContent = rname(t); }
+    const n = $('[data-nx]'); if (n) n.innerHTML = next(t); const o = $('.sh'), op = o && $('.mo', o) && $('.mo', o).open; if (o) { const m = o.cloneNode(false); m.innerHTML = shop(t); o.replaceWith(m); const d = $('.mo', m); if (d && op) d.open = true; paintImg(m); }
+    if (S.find) drawHeadCounts();
   }
-  function keep(fn) { const y = host ? host.scrollTop : 0, wy = window.scrollY; fn(); if (host) host.scrollTop = y; if (window.scrollY !== wy) window.scrollTo(0, wy); }
+  function drawHeadCounts() { $$('[data-st]').forEach(b => { const k = b.dataset.st, e = b.querySelector('small'); if (e) e.textContent = k === 'all' ? D.T.length : D.T.filter(t => stOf(t) === k).length; }); slide(true); }
+  const scr = () => { let e = root; while (e && e !== document.body) { if (/auto|scroll/.test(getComputedStyle(e).overflowY)) return e; e = e.parentElement; } return document.scrollingElement; };
+  function keepAt(sel, fn) { const a = $(sel), y = a && a.getBoundingClientRect().top; fn(); const b = $(sel); if (a && b) scr().scrollTop += b.getBoundingClientRect().top - y; }
+
+  /* ---------- 누르기 ---------- */
   function onClick(ev) {
-    const t = ev.target;
-    const v = t.closest('[data-tvw]'); if (v) { S.view = v.dataset.tvw; draw(); return; }
-    const x = t.closest('[data-tex]'); if (x) { S.exp = +x.dataset.tex; keep(draw); return; }
-    const s = t.closest('[data-tss]'); if (s) { S.st = s.dataset.tss; keep(draw); return; }
-    const k = t.closest('[data-tkd]'); if (k) { S.kind = k.dataset.tkd; keep(draw); return; }
-    const b = t.closest('[data-tst]'); if (b) { const [id, val] = b.dataset.tst.split(':').map(Number); if (stOf(id) === val) delete P[id]; else P[id] = val; saveP(); keep(draw); return; }
-    const a = t.closest('[data-tal]'); if (a) { const li = +a.dataset.tal; S.aopen[li] = !S.aopen[li]; keep(() => { const c = body.querySelector(`.tc[data-lid="${li}"]`); if (c && D.A[li]) c.outerHTML = alliedCard(D.A[li], li); else drawList(); }); return; }
-    const o = t.closest('[data-top]'); if (o) { const id = +o.dataset.top; S.open[id] = !S.open[id]; keep(() => { const c = body.querySelector(`.tc[data-tid="${id}"]`), T = D.T.find(z => z.id === id); if (c && T) c.outerHTML = card(T); else drawList(); }); return; }
+    const b = ev.target.closest('button'); if (!b || b.hasAttribute('data-x')) return; const d = b.dataset;
+    if (d.re != null) { draw(); start(); }
+    else if (d.xp != null) { const i = +d.xp; if (S.view === 'rw') { if (S.rx === i) return; S.rx = i; } else { if (S.x === i && !finding()) return; const f = finding(); S.x = i; S.open = first(i); if (f || S.find) { S.find = false; S.q = ''; S.st = 'all'; drawHead(); } }
+      $$('[data-xp]').forEach(x => { const o = +x.dataset.xp === i; x.classList.toggle('on', o); x.setAttribute('aria-pressed', o); }); slide(); drawList(); }
+    else if (d.find != null) { S.find = !S.find; if (!S.find) { const f = S.q || S.st !== 'all'; S.q = ''; S.st = 'all'; if (f) { S.open = first(S.x); drawList(); } } drawHead(); const q = $('[data-q]'); if (q) q.focus({ preventScroll: true }); }
+    else if (d.view != null) { S.view = S.view === 'rw' ? 'tribe' : 'rw'; if (S.view === 'tribe') { if (!S.open) S.open = first(S.x); S.q = ''; S.st = 'all'; S.find = false; } draw(); }
+    else if (d.rwq != null) { S.view = 'rw'; S.rx = -1; S.kind = 'all'; draw(); }
+    else if (d.st) { S.st = d.st; $$('[data-st]').forEach(x => { const o = x === b; x.classList.toggle('on', o); x.setAttribute('aria-pressed', o); }); slide(); if (S.view !== 'rw') { const f = finding(); S.open = f ? 0 : first(S.x); $$('[data-xp]').forEach(x => { const o = !f && +x.dataset.xp === S.x; x.classList.toggle('on', o); x.setAttribute('aria-pressed', o); }); slide(); } drawList(); }
+    else if (d.kd) { S.kind = d.kd; $$('[data-kd]').forEach(x => { const o = x === b; x.classList.toggle('on', o); x.setAttribute('aria-pressed', o); }); slide(); drawList(); }
+    else if (d.tg != null) b.setAttribute('aria-expanded', b.closest('.ch').classList.toggle('op'));
+    else if (d.t) { const id = +d.t; S.open = S.open === id ? 0 : id; keepAt(`.cd[data-t="${id}"]`, putPanel); }
+    else if (d.rk) { const [i, r] = d.rk.split(':').map(Number), t = T(i); setRank(t, r); paint(t); }
+    else if (d.it) itemDlg(IL[+d.it]);
+    else if (d.set) show(SETS[d.set][0] + ' 한 벌', '', `<img class="bigp" src="${LOOK('s' + d.set)}" alt="${SETS[d.set][0]} 한 벌로 입은 모습">`);
+    else if (d.bag) bagDlg(BG[+d.bag]);
+    else if (d.pl) { const [a, w] = PL[+d.pl]; show(esc(a.npc), `${esc(a.z)} <b class="num">${a.x.toFixed(1)}, ${a.y.toFixed(1)}</b>`, map([{ a, l: w === '1' ? '1' : w || '여기' }], 1, 1)); }
+    else if (d.pre) preDlg(T(+d.pre));
+    else if (d.day) dayDlg(T(+d.day));
+    else if (d.cond) chainDlg(chain(+d.cond));
+    else if (d.chain != null) { const t = T(S.open); if (finding()) { S.x = t.x; S.find = false; S.q = ''; S.st = 'all'; draw(); } const c = $('.ch'); if (c) { c.classList.add('op'); const g = $('.tg', c); if (g) g.setAttribute('aria-expanded', true); c.scrollIntoView({ block: 'center', behavior: RM() ? 'auto' : 'smooth' }); } }
   }
-  let qT = 0;
-  function onInput(ev) { if (ev.target.matches('[data-tq]')) { S.q = ev.target.value; clearTimeout(qT); qT = setTimeout(drawList, 120); } }
+  function onInput(ev) {
+    if (!ev.target.matches('[data-q]')) return; S.q = ev.target.value; clearTimeout(qT);
+    qT = setTimeout(() => { if (S.view !== 'rw') { const f = finding(); S.open = f ? 0 : first(S.x); $$('[data-xp]').forEach(x => { const o = !f && +x.dataset.xp === S.x; x.classList.toggle('on', o); x.setAttribute('aria-pressed', o); }); slide(); } drawList(); }, 140);
+  }
+  let lastN = 0;
+  function onSize() { cancelAnimationFrame(rzT); rzT = requestAnimationFrame(() => { if (!body || !D) return; slide(true); const n = innerWidth <= 760 ? 2 : innerWidth <= 1180 ? 3 : 5; if (n === lastN) return; lastN = n; $$('.gd').forEach(g => g.style.setProperty('--n', colN(+g.dataset.n))); if (S.view === 'tribe') putPanel(); }); }
+  // 다른 화면에서 바로 가기
+  function goAt() {
+    const a = window.JamOpenAt; if (!a || a.k !== 'quest' || a.tab !== 'tribe' || !D || !body) return; window.JamOpenAt = null;
+    const t = T(+a.tribe); if (!t) return; Object.assign(S, { view: 'tribe', x: t.x, open: t.id, find: false, q: '', st: 'all' }); draw();
+    requestAnimationFrame(() => { const c = $(`.tcd[data-t="${t.id}"]`); if (c) scr().scrollTop += c.getBoundingClientRect().top - 90; });
+  }
+  addEventListener('jam:openat', goAt);
+  addEventListener('storage', e => { if (e.key === KEY && D && body && root.isConnected) { readR(); draw(); } });
 
   /* ---------- 모양 ---------- */
   let css = null;
   function addCss() {
-    if (css) return; css = document.createElement('style'); css.id = 'jtb-css'; css.textContent = `
-.jtb{--tk:#16151a;--tsub:#6f6c78;--tcard:#fff;--tbg2:#f6f5f8;--tline:#e7e3f3;--tpri:#6d4fe0;--tac:#efedff;--tacb:#d6cffc;--tok:#16a36a;--tokb:#effaf4;--tokl:#b9e6cf;--tipb:#fff6e3;--tipc:#a86a00;--tipl:#f4e2b5;
- --tm:#fdebd3;--tmc:#a2560a;--tml:#f3c98f;--tp:#e3f3ff;--tpc:#1f6fae;--tpL:#b6dbf7;color:var(--tk)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jtb{--tk:#eceaf3;--tsub:#a09cb0;--tcard:#24212f;--tbg2:#2b2838;--tline:#3a3550;--tac:#2c2750;--tacb:#4a3f8a;--tpri:#b3a3ff;--tokb:#1d3329;--tokl:#2f5a45;--tok:#4fd39a;--tipb:#3a2f17;--tipc:#f0c46a;--tipl:#57452a;--tm:#3d2a14;--tmc:#f5b56a;--tml:#6b4a22;--tp:#16304a;--tpc:#8cc6f5;--tpL:#2b557a}}
-:root[data-theme=dark] .jtb{--tk:#eceaf3;--tsub:#a09cb0;--tcard:#24212f;--tbg2:#2b2838;--tline:#3a3550;--tac:#2c2750;--tacb:#4a3f8a;--tpri:#b3a3ff;--tokb:#1d3329;--tokl:#2f5a45;--tok:#4fd39a;--tipb:#3a2f17;--tipc:#f0c46a;--tipl:#57452a;--tm:#3d2a14;--tmc:#f5b56a;--tml:#6b4a22;--tp:#16304a;--tpc:#8cc6f5;--tpL:#2b557a}
-.jtb *{box-sizing:border-box}
-.jtb .thd{display:flex;align-items:center;gap:8px;margin:2px 0 10px;flex-wrap:wrap}.jtb .thd h2{margin:0;font-size:19px;line-height:24px;white-space:nowrap}.jtb .tsp{flex:1}
-.jtb .tloc{font-size:11.5px;color:var(--tsub);white-space:nowrap}
-.jtb .tvw{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--tbg2);margin-bottom:10px}
-.jtb .tvb,.jtb .tch,.jtb .tsb,.jtb .tsum{font-family:inherit;color:inherit;cursor:pointer}
-.jtb .tvb{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;line-height:30px;padding:1.5px 14px 0;border:0;border-radius:999px;background:transparent;font-size:13px;font-weight:700;white-space:nowrap;word-break:keep-all;color:var(--tsub)}
-.jtb .tvb.on{background:var(--tcard);color:var(--tk);box-shadow:0 1px 4px rgba(40,30,90,.14)}
-.jtb .tfl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
-.jtb .tch{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:30px;line-height:30px;padding:1.5px 12px 0;border-radius:999px;border:1px solid var(--tline);background:var(--tcard);font-size:13px;font-weight:700;white-space:nowrap;word-break:keep-all}
-.jtb .tch.on{background:var(--tac);border-color:var(--tacb);color:var(--tpri)}
-.jtb .tcnt{font-size:11px;color:var(--tsub);font-weight:700;font-variant-numeric:tabular-nums}.jtb .tch.on .tcnt{color:var(--tpri)}
-.jtb .tq{height:30px;border-radius:999px;border:1px solid var(--tline);padding:0 14px;font-family:inherit;font-size:13px;min-width:200px;flex:1;max-width:320px;background:var(--tcard);color:inherit}
-.jtb .tgp h3{display:flex;align-items:center;gap:8px;font-size:15px;margin:16px 0 8px;white-space:nowrap}
-.jtb .tc{background:var(--tcard);border:1px solid var(--tline);border-radius:14px;margin-bottom:8px;overflow:hidden}
-.jtb .tc.tdn{background:var(--tokb);border-color:var(--tokl)}.jtb .tc.tip{border-color:var(--tipl)}.jtb .tc.top{box-shadow:0 4px 14px rgba(60,40,140,.12)}
-.jtb .trow{display:grid;grid-template-columns:40px minmax(130px,auto) minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px 6px}
-.jtb .tem{width:40px;height:40px;border-radius:9px;object-fit:contain}
-.jtb .tnm{display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:none;border:0;padding:0;font-family:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
-.jtb .tnm b{font-size:15px;white-space:nowrap;word-break:keep-all}.jtb .tnm:hover b{color:var(--tpri)}
-.jtb .tfull{font-size:12px;color:var(--tsub);white-space:nowrap;word-break:keep-all;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.jtb .ttags{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
-.jtb .tpl{display:inline-flex;align-items:center;justify-content:center;gap:3px;box-sizing:border-box;height:22px;line-height:22px;padding:1.5px 8px 0;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;word-break:keep-all;background:var(--tbg2);color:var(--tsub);vertical-align:middle}
-.jtb .tpl.tnum{font-variant-numeric:tabular-nums}
-.jtb .tpl.tcu{background:var(--tcard);border:1px solid var(--tline);color:inherit;padding-left:4px}
-.jtb .tpl.tmx{background:var(--tac);color:var(--tpri)}
-.jtb .tpl.tty-bt{background:#fde8ea;color:#b4323f}.jtb .tpl.tty-cr{background:#e9f0ff;color:#3657b5}.jtb .tpl.tty-ga{background:#e6f6ec;color:#23804a}.jtb .tpl.tty-mx{background:#f2ecff;color:#6b45c9}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jtb .tpl.tty-bt{background:#47222a;color:#ff9aa6}:root:not([data-theme=light]) .jtb .tpl.tty-cr{background:#1f2c4d;color:#9fb8ff}:root:not([data-theme=light]) .jtb .tpl.tty-ga{background:#1b3a28;color:#86e0a8}:root:not([data-theme=light]) .jtb .tpl.tty-mx{background:#2e2550;color:#c4b0ff}}
-:root[data-theme=dark] .jtb .tpl.tty-bt{background:#47222a;color:#ff9aa6}:root[data-theme=dark] .jtb .tpl.tty-cr{background:#1f2c4d;color:#9fb8ff}:root[data-theme=dark] .jtb .tpl.tty-ga{background:#1b3a28;color:#86e0a8}:root[data-theme=dark] .jtb .tpl.tty-mx{background:#2e2550;color:#c4b0ff}
-.jtb .tpl.tk-m{background:var(--tm);color:var(--tmc)}.jtb .tpl.tk-p{background:var(--tp);color:var(--tpc)}.jtb .tpl.tk-o,.jtb .tpl.tk-pt,.jtb .tpl.tku{background:var(--tbg2);color:var(--tsub)}
-.jtb .tpl.tlv{background:var(--tcard);border:1px solid var(--tline);color:inherit}.jtb .tpl.tcj{background:var(--tbg2)}
-.jtb .tpl.tmq{background:var(--tac);color:var(--tpri)}.jtb .tpl.tst0{background:var(--tokb);color:var(--tok)}.jtb .tpl.trk{background:var(--tac);color:var(--tpri);min-width:52px}
-.jtb .tpl.tprog{background:var(--tokb);color:var(--tok)}.jtb .tpl.tip2{background:var(--tipb);color:var(--tipc)}.jtb .tpl.tcn{background:var(--tbg2)}
-.jtb .tpl.ttr{background:var(--tac);color:var(--tpri)}.jtb .tpl.tqh{background:var(--tipb);color:var(--tipc)}
-.jtb .tci{width:18px;height:18px;object-fit:contain;flex:none;vertical-align:middle}
-.jtb .tstb{display:inline-flex;gap:4px}
-.jtb .tsb{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:28px;line-height:28px;padding:1.5px 11px 0;border-radius:999px;border:1px solid var(--tline);background:var(--tcard);font-size:12.5px;font-weight:700;white-space:nowrap;word-break:keep-all;color:var(--tsub)}
-.jtb .tsb.on{background:var(--tipb);border-color:var(--tipl);color:var(--tipc)}.jtb .tsb.tsd.on{background:var(--tok);border-color:var(--tok);color:#fff}
-.jtb .tsum{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;background:none;border:0;border-top:1px dashed var(--tline);padding:7px 12px 9px 62px;font-size:13px;text-align:left}
-.jtb .tsum b{white-space:nowrap;word-break:keep-all}.jtb .tsum:hover b{color:var(--tpri)}
-.jtb .tlb{font-size:11.5px;color:var(--tsub);font-weight:700;white-space:nowrap}
-.jtb .tzn{font-size:12.5px;color:var(--tsub);white-space:nowrap;word-break:keep-all}
-.jtb .tchev{margin-left:auto;color:var(--tsub);font-size:12px}
-.jtb .tdt{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;padding:4px 12px 14px;animation:jtbIn .22s ease}
-@keyframes jtbIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.jtb .tdt{animation:none}}
-.jtb .tbx{background:var(--tbg2);border-radius:12px;padding:11px 13px;min-width:0}.jtb .tbx.twide{grid-column:1/-1}.jtb .tcol{display:grid;gap:10px;align-content:start;min-width:0}
-.jtb .tbx h4{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13.5px;white-space:nowrap}.jtb .tsub{font-size:12px;color:var(--tsub);font-weight:600}
-.jtb .tqn{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.jtb .tqn b{font-size:13.5px;word-break:keep-all}
-.jtb .tpla{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 2px;font-size:13px}.jtb .tnpc{font-weight:700;white-space:nowrap;word-break:keep-all}
-.jtb .tmap{position:relative;margin-top:8px;width:100%;max-width:260px;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--tline)}
-.jtb .tmap img{width:100%;height:100%;object-fit:cover;display:block}
-.jtb .tmap i{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ff4d6a;border:2px solid #fff;box-shadow:0 0 0 3px rgba(255,77,106,.35)}
-.jtb .tpre{margin-top:10px}.jtb .tpre summary{cursor:pointer;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap;list-style:none}
-.jtb .tpre summary::-webkit-details-marker{display:none}.jtb .tpre summary::before{content:'▸';color:var(--tsub);font-size:11px}.jtb .tpre[open] summary::before{content:'▾'}
-.jtb .tpre ol{margin:8px 0 0;padding:0 0 0 18px;display:grid;gap:7px}.jtb .tpre li{font-size:13px}.jtb .tpre li::marker{color:var(--tsub);font-size:11.5px}
-.jtb .tqa{font-size:12px;color:var(--tsub);margin-top:2px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.jtb .tlad{list-style:none;margin:0;padding:0;display:grid;gap:6px}.jtb .tlad li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start}
-.jtb .tlq{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12.5px;padding-top:3px}.jtb .tsq{word-break:keep-all}.jtb .tdn{color:var(--tsub)}
-.jtb .tcjl{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.jtb .trg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin-top:8px}
-.jtb .trw{display:grid;grid-template-columns:40px minmax(0,1fr);gap:9px;align-items:start;background:var(--tcard);border:1px solid var(--tline);border-radius:11px;padding:8px 10px}
-.jtb .trw.thi-m{border-color:var(--tml);box-shadow:inset 3px 0 0 var(--tmc)}.jtb .trw.thi-p{border-color:var(--tpL);box-shadow:inset 3px 0 0 var(--tpc)}
-.jtb .tri{width:40px;height:40px;border-radius:8px;object-fit:contain}.jtb .tnoi{display:inline-block;background:var(--tline)}
-.jtb .trn b{font-size:13px;word-break:keep-all}.jtb .trn small{font-size:11.5px;color:var(--tsub)}
-.jtb .trm{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}
-.jtb .tcost{display:inline-flex;align-items:center;gap:3px}.jtb .tplus{font-size:11px;color:var(--tsub)}
-.jtb .tgate{font-size:11.5px;color:var(--tsub);margin-top:4px;word-break:keep-all}.jtb .tgr{color:var(--tpri);font-weight:700;white-space:nowrap}
-.jtb .tsent{padding:14px;text-align:center;font-size:12px;color:var(--tsub)}
-.jtb .tem0{padding:30px;text-align:center;color:var(--tsub)}
-@media(max-width:760px){.jtb .trow{grid-template-columns:40px minmax(0,1fr) auto;gap:6px 10px}.jtb .ttags{grid-column:1/-1;grid-row:2}.jtb .tsum{padding-left:12px}.jtb .tq{max-width:none;min-width:0;flex-basis:100%}.jtb .tdt{grid-template-columns:minmax(0,1fr)}.jtb .tfull{max-width:150px}}
-/* ── 교환품 전부 · 퀘스트 보상 · 맹우 퀘스트 ── */
-.jtb .tbx h5{display:flex;align-items:center;gap:6px;margin:12px 0 6px;font-size:12.5px;white-space:nowrap;word-break:keep-all}.jtb .tbx h4+h5{margin-top:2px}
-.jtb .tp{margin:7px 0 0;font-size:12.5px;line-height:22px;word-break:keep-all}.jtb .tp.tmut,.jtb .tnote{color:var(--tsub)}.jtb .tp .tpl{vertical-align:top}
-.jtb .tnote{font-size:12px;margin-top:6px;word-break:keep-all;line-height:19px}
-.jtb .tun{font-size:12px;color:var(--tsub);font-weight:700;white-space:nowrap}
-.jtb .tmx2{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:5px}.jtb .tmx2 .tlb{min-width:118px}
-.jtb .tpl.ttop{background:var(--tm);color:var(--tmc)}
-.jtb .tpl.trq{background:var(--tac);color:var(--tpri)}.jtb .tpl.trq.ttop{background:var(--tm);color:var(--tmc)}
-.jtb .tpl.tal{background:var(--tpri);color:#fff}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jtb .tpl.tal{color:#16151a}}:root[data-theme=dark] .jtb .tpl.tal{color:#16151a}
-.jtb .tpl.tno{background:var(--tbg2);color:var(--tsub);border:1px dashed var(--tline)}
-.jtb .tpl.trp{background:var(--tokb);color:var(--tok)}
-.jtb .tpl.tachv{background:var(--tipb);color:var(--tipc)}.jtb .tpl.tti{background:var(--tp);color:var(--tpc)}
-.jtb .tpl.trep{background:var(--tcard);border:1px solid var(--tline);color:var(--tsub)}
-.jtb .tpl.trc{background:var(--tcard);border:1px solid var(--tline);color:inherit;padding-left:5px;gap:4px}
-.jtb .tpl.trc b{font-weight:800;font-variant-numeric:tabular-nums}.jtb .tpl.trc small{font-size:10.5px;color:var(--tsub);font-weight:700}
-.jtb .tpl.tk-d,.jtb .tpl.tk-h,.jtb .tpl.tk-e,.jtb .tpl.tk-t,.jtb .tpl.tk-mt,.jtb .tpl.tk-em,.jtb .tpl.tk-fa,.jtb .tpl.tk-tt{background:var(--tbg2);color:var(--tsub)}
-.jtb .tpl.tk-em,.jtb .tpl.tk-fa{background:var(--tp);color:var(--tpc)}
-.jtb .tdq{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.jtb .tdq li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start}.jtb .tdq.tdq1 li{grid-template-columns:minmax(0,1fr)}
-.jtb .tdr{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.jtb .ttil{font-size:11px;color:var(--tsub)}
-.jtb .tdw{display:flex;flex-wrap:wrap;gap:4px 5px;align-items:center;font-size:12.5px;min-width:0}.jtb .tdw .tnote{flex-basis:100%;margin-top:0}
-.jtb .tsq{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.jtb .tneed{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center;margin:7px 0 2px;font-size:12.5px}.jtb .tnd{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.jtb .talq{margin:9px 0 0;padding:0 0 0 18px;display:grid;gap:7px}.jtb .talq li{font-size:13px}.jtb .talq li::marker{color:var(--tsub);font-size:11.5px}
-.jtb .tgc{list-style:disc;margin:5px 0 0;padding:0 0 0 16px;display:grid;gap:5px}
-.jtb .tqn b{white-space:nowrap}
-.jtb .tshop{margin-top:10px}.jtb .tshop summary{cursor:pointer;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;list-style:none}
-.jtb .tshop summary b{white-space:nowrap;word-break:keep-all}
-.jtb .tshop summary::-webkit-details-marker{display:none}.jtb .tshop summary::before{content:'▸';color:var(--tsub);font-size:11px}.jtb .tshop[open] summary::before{content:'▾'}
-.jtb .trg{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
-.jtb .trn{display:flex;align-items:baseline;gap:4px;min-width:0}.jtb .trn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.jtb .trn small{flex:none;white-space:nowrap}
-.jtb .trw.tqm{border-color:var(--tipc);box-shadow:0 0 0 2px var(--tipl)}
-.jtb .tgate{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap}.jtb .tgate .tlb{font-size:11px}
-.jtb .tgq{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 0}
-.jtb .tac{border-style:dashed}.jtb .tsum.tasum{border-top:0;padding:10px 12px}
-.jtb .tnol{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--tsub);padding:6px 4px 2px;word-break:keep-all}
-@media(max-width:760px){.jtb .tmx2 .tlb{min-width:0}.jtb .trg{grid-template-columns:minmax(0,1fr)}}
-/* 글씨 가운데: 줄 높이 = 상자 높이 · 11.5px 알약은 위 0.5px (80·90·100·125% 잉크 측정으로 맞춤) · 숫자만 든 알약은 아래 1px · 줄 높이는 정수 px 로 (소수면 알약 자리가 어긋남) */
-.jtb .tpl.tpl{line-height:22px;padding-top:.5px;padding-bottom:0}.jtb .tpl.tpl.tnum{padding-top:0;padding-bottom:1px}.jtb .tsb.tsb{line-height:28px;padding-top:1.5px;padding-bottom:0}.jtb .tch.tch{line-height:30px}.jtb .tvb.tvb{line-height:30px}
+    if (css) return; css = document.createElement('style'); css.id = 'jtb-css';
+    const DK = '--ink:#eceaf3;--sub:#aaa5bc;--faint:#8a849e;--line:#3a3550;--soft:#2a2638;--pri:#b3a3ff;--pbd:#54488f;--cd:#24212f;--cd0:#6d6689;--cdb:#373148;--ch:#2e2850;--chs:#b3abd0;--off:#37324a;--offt:#a39db8;--rm:#4a4460;--rmw:#ffffff2e;--ph1:#5a5474;--ph2:#38334c;--hvb:#35482b;--hvt:#b9dd9f;--pin:#6d4fe0;--dsh:0 24px 80px rgba(0,0,0,.6)';
+    css.textContent = `
+.jqs-root:has(.jtb){max-width:1744px}.jqs:has(.jtb){max-width:none}.jqs:has(.jtb)>.hd .sv{display:none}
+.jtb{--ink:#1b1726;--sub:#716b82;--faint:#a29cb3;--line:#e8e4f2;--soft:#f7f5fc;--pri:#6d4fe0;--pbd:#cfc4fa;--cd:#fff;--cd0:#fff;--cdb:#e9e4f8;--ch:#e6defd;--chs:#6d6294;--off:#ebe8f2;--offt:#82799a;--rm:#e4e0ee;--rmw:#ffffffc0;--ph1:#fff;--ph2:#efecf8;--hvb:#dfeed0;--hvt:#4f7a3a;--pin:#6d4fe0;--dsh:0 24px 80px rgba(40,20,90,.35);
+ color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif;font-size:14.5px;line-height:1.5;word-break:keep-all}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jtb{${DK}}}:root[data-theme=dark] .jtb{${DK}}
+.jtb *,.jtb *::before,.jtb *::after{box-sizing:border-box}
+.jtb button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}.jtb button[hidden]{display:none}
+.jtb button:focus-visible,.jtb summary:focus-visible,.jtb input:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.jtb img{display:block}.jtb h2,.jtb h3,.jtb h4,.jtb h5,.jtb p,.jtb ol,.jtb ul{margin:0;padding:0}.jtb ol,.jtb ul{list-style:none}.jtb .num{font-variant-numeric:tabular-nums}
+.jtb .top{display:flex;align-items:flex-end;gap:12px 36px;margin:26px 0 22px}.jtb .top h2{font:700 40px/1.1 "Gowun Batang",serif;letter-spacing:-.04em;white-space:nowrap}
+.jtb .sl{position:relative}.jtb .tind{position:absolute;left:0;pointer-events:none;transition:transform .32s cubic-bezier(.3,.8,.3,1),width .32s cubic-bezier(.3,.8,.3,1),opacity .2s}
+.jtb .xt{display:flex;gap:26px}.jtb .xt button{height:36px;line-height:37px;font-weight:650;font-size:16px;color:var(--faint);white-space:nowrap;transition:color .2s}.jtb .xt button:hover,.jtb .xt button.on{color:var(--ink)}.jtb .xt .tind{bottom:-1px;height:2.5px;background:var(--pri);border-radius:2px}
+.jtb .ttl{display:flex;gap:18px;margin-left:auto}.jtb .ttl button{display:inline-flex;align-items:center;gap:6px;height:36px;line-height:36px;font-weight:600;font-size:14px;color:var(--sub);white-space:nowrap}.jtb .ttl button[hidden]{display:none}.jtb .ttl button:hover,.jtb .ttl button.on{color:var(--pri)}
+.jtb .fd{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;margin-bottom:18px;animation:jtbUp .25s}.jtb .fd input{flex:0 1 380px;min-width:0;height:40px;border:1px solid var(--line);border-radius:20px;background:var(--cd);color:var(--ink);font:500 14.5px/38px inherit;font-family:inherit;padding:0 18px}.jtb .fd input::placeholder{color:var(--faint)}
+.jtb .sg{display:inline-flex;gap:2px;padding:3px;border-radius:20px;background:var(--off)}.jtb .sg button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:34px;line-height:34px;padding:0 14px;font-weight:650;font-size:13.5px;color:var(--sub);white-space:nowrap;flex:none;transition:color .2s}.jtb .sg button.on{color:var(--ink)}.jtb .sg small{font-size:12px;color:var(--faint);font-weight:600;font-variant-numeric:tabular-nums}.jtb .sg .tind{top:3px;height:34px;border-radius:17px;background:var(--cd);box-shadow:0 1px 5px rgba(60,40,130,.14)}
+.jtb .sgw{margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
+.jtb .lnk{color:var(--pri);font-weight:650}.jtb .tnone{padding:36px 0;text-align:center;color:var(--sub)}.jtb .sv2{margin-top:26px;text-align:right;font-size:13px;color:var(--faint)}.jtb .hit{display:block;margin:0 0 16px;font-weight:650;color:var(--pri)}
+.jtb .fg+.fg{margin-top:28px}.jtb .fg>h3{font:700 22px/1.3 "Gowun Batang",serif;margin-bottom:12px}
+/* 맹우 퀘스트 */
+.jtb .ch{display:grid;grid-template-columns:300px minmax(0,1fr);gap:40px;background:var(--ch);border-radius:26px;padding:28px 34px;margin-bottom:26px}.jtb .ch h3{font:700 27px/1.25 "Gowun Batang",serif;letter-spacing:-.03em}.jtb .ch .tg1{color:var(--chs);margin:6px 0 16px;font-size:14px;white-space:nowrap}
+.jtb .ch .e{display:flex;gap:6px;flex-wrap:wrap}.jtb .ch .e p{width:100%;color:var(--chs);font-size:13px;margin-bottom:4px}.jtb .ch .e img{width:48px;height:48px;border-radius:11px;object-fit:cover;object-position:50% 12%;background:var(--cd);transition:transform .2s}.jtb .ch .e button:hover img{transform:translateY(-2px)}
+.jtb .cn{display:inline-block;margin-top:14px;color:var(--chs);font-weight:600;font-size:13px;white-space:nowrap;border-bottom:1px solid var(--pbd)}.jtb .cn:hover{color:var(--pri)}.jtb .tg{display:none}
+.jtb .tcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 26px;align-content:center}.jtb .tcs.few{grid-template-columns:repeat(2,minmax(0,1fr))}.jtb .tcs li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px}.jtb .tcs .i{font-family:"Gowun Batang",serif;font-size:22px;line-height:1.1;color:var(--pri)}.jtb .tcs h4{font-weight:650;font-size:14.5px;line-height:1.4}
+.jtb .tcs .tpl{display:flex;gap:7px;font-size:13px}.jtb .tcs .tpl b{display:none}.jtb .tcs .tpl span{color:var(--chs)}.jtb .tcs .tpl i{border-color:#b5a4f3}
+.jtb .tpl{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap;max-width:100%}.jtb .tpl b{font-weight:650}.jtb .tpl span{color:var(--sub)}.jtb .tpl i{font-style:normal;color:var(--pri);font-weight:600;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--pbd)}.jtb .tpl:hover i{border-color:var(--pri)}
+/* 카드 */
+.jtb .gd{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:18px}
+.jtb .tcd{position:relative;border-radius:24px;padding:18px 20px 20px;background:linear-gradient(180deg,var(--cd0) 20%,var(--b,var(--cdb))) var(--cd);transition:background .4s,box-shadow .25s,transform .25s;min-width:0;overflow:hidden}.jtb .tcd:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(80,55,150,.12)}.jtb .tcd.on{box-shadow:0 0 0 2.5px var(--pri)}
+.jtb .tcd .timg{width:100%;height:240px;object-fit:contain;margin-bottom:14px;transition:transform .4s cubic-bezier(.2,.7,.3,1)}.jtb .tcd.on .timg,.jtb .tcd:hover .timg{transform:scale(1.04)}
+.jtb .tcd .r{display:flex;align-items:baseline;justify-content:space-between;gap:8px;white-space:nowrap;margin-bottom:10px}.jtb .tcd .r b{font:700 25px/1.1 "Gowun Batang",serif;letter-spacing:-.03em}.jtb .tcd .r em{font-style:normal;font-weight:650;color:var(--sub);font-size:14px}
+.jtb .rm{display:flex;gap:2px;width:100%}.jtb .rm i{flex:1;height:8px;background:var(--rmw);box-shadow:inset 0 0 0 1px #0000000a;border-radius:2px;transition:background .3s}.jtb .rm i.f{box-shadow:none}.jtb .rm i:first-child{border-radius:4px 2px 2px 4px}.jtb .rm i:last-child{border-radius:2px 4px 4px 2px}
+/* 펼친 칸 */
+.jtb .pn{grid-column:1/-1;position:relative;background:var(--cd);border-radius:26px;padding:32px 36px 30px;animation:jtbUp .35s cubic-bezier(.2,.7,.3,1);min-width:0}.jtb .pn::before{content:"";position:absolute;top:-10px;left:var(--ax);width:22px;height:22px;background:var(--cd);transform:translateX(-50%) rotate(45deg);border-radius:5px 0 0 0}
+.jtb .pt{display:flex;align-items:center;gap:30px;margin-bottom:30px}.jtb .pt .bw{flex:1;min-width:0}.jtb .nx{color:var(--sub);font-size:14px;white-space:nowrap}.jtb .nx b{color:var(--ink);font-weight:650}
+.jtb .rb{display:flex;gap:3px;width:100%}.jtb .rb button{position:relative;flex:1 1 0;min-width:0;height:44px;line-height:44px;background:var(--off);color:var(--offt);font-weight:650;font-size:15px;text-align:center;white-space:nowrap;overflow:hidden;border-radius:6px;transition:color .3s,background .2s}
+.jtb .rb button::before{content:"";position:absolute;inset:0;background:var(--g);transform:scaleX(0);transform-origin:left;transition:transform .32s cubic-bezier(.3,.7,.3,1);transition-delay:var(--dl,0s)}.jtb .rb button.f::before{transform:none}.jtb .rb button.f{color:var(--t)}.jtb .rb button span{position:relative}
+.jtb .rb button:first-child{border-radius:22px 6px 6px 22px}.jtb .rb button:last-child{border-radius:6px 22px 22px 6px}.jtb .rb button:hover:not(.f){background:var(--hvb);color:var(--hvt)}.jtb .rb button.tcur{font-weight:800}
+.jtb .rb.full button:last-child span::before{content:"";display:inline-block;width:10px;height:6px;border:solid currentColor;border-width:0 0 2.4px 2.4px;transform:translateY(-3.5px) rotate(-45deg);margin-right:6px}
+.jtb .pb{display:grid;grid-template-columns:420px minmax(0,1fr);gap:40px}.jtb .ps1{min-width:0}
+.jtb .tgo{margin-top:16px;display:grid;gap:9px}.jtb .tgo li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px}.jtb .tgo .k{color:var(--pri);font-weight:700}.jtb .lv{color:var(--sub);white-space:nowrap}
+.jtb .tgo .tmb{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:4px}.jtb .tmb button{color:var(--sub);font-weight:600;font-size:13.5px;white-space:nowrap;border-bottom:1px solid var(--pbd)}.jtb .tmb button:hover{color:var(--pri)}
+.jtb .sh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px 34px;align-content:start;animation:jtbFd .35s;min-width:0}.jtb .sh h4{font-size:17px;line-height:1.5;font-weight:750;margin-bottom:14px;white-space:nowrap}.jtb .sh h4 em{font-style:normal;color:var(--pri)}
+.jtb .nxt{background:var(--soft);border-radius:20px;padding:20px 22px 22px}.jtb .tnow{padding:20px 0 0}.jtb .tnow:only-of-type,.jtb .mo{grid-column:1/-1}.jtb .em0{color:var(--sub)}
+.jtb .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:20px 16px;align-items:start}.jtb .bgs{display:flex;flex-wrap:wrap;gap:12px 30px}.jtb .gr+.bgs{margin-top:16px}
+.jtb .mo summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:9px;white-space:nowrap;font-weight:650;color:var(--sub)}.jtb .mo summary::-webkit-details-marker{display:none}.jtb .ps{display:flex;flex-wrap:wrap;gap:22px 40px;padding-top:18px}.jtb .ps>div{min-width:0;max-width:100%}.jtb .ps .gr.gr{display:flex;flex-wrap:wrap}.jtb .ps .tlk{width:156px}.jtb .ps h5{font-size:14.5px;font-weight:700;margin-bottom:12px;color:var(--sub)}
+.jtb .chv{display:inline-block;width:8px;height:8px;border:solid var(--faint);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .25s;flex:none}.jtb details[open]>summary .chv,.jtb [aria-expanded=true] .chv{transform:rotate(225deg) translate(-2px,-2px)}
+/* 템 */
+.jtb .tlk{display:block;min-width:0;width:100%;text-align:left}.jtb .ph{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:14px;background:radial-gradient(circle at 50% 38%,var(--ph1),var(--ph2));overflow:hidden}.jtb .ph img{width:92%;height:92%;object-fit:contain;transition:transform .35s cubic-bezier(.2,.7,.3,1)}
+.jtb .ph.tg1{background:#6f6f6d}.jtb .ph.tg1 img{width:100%;height:100%;object-fit:cover;object-position:50% 22%}.jtb .ph.v img{object-position:50% 14%}.jtb .ph.s{background:#474747}.jtb .ph.s img{width:auto;height:100%}.jtb .ph.no{flex-direction:column;gap:8px}.jtb .ph.no img{width:56px;height:56px;border-radius:12px}.jtb .ph.no small{font-size:12px;color:var(--sub);white-space:nowrap}.jtb .tlk:hover .ph img{transform:scale(1.06)}
+.jtb .tlk .n{display:block;margin-top:8px;font-weight:650;font-size:14px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jtb .ln{display:flex;align-items:center;flex-wrap:wrap;gap:1px 8px}.jtb .kd{color:var(--faint);font-size:13px;white-space:nowrap}
+.jtb .pr{display:inline-flex;align-items:center;gap:4px;color:var(--sub);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}.jtb .pr img{width:17px;height:17px;object-fit:contain}.jtb .pr em{font-style:normal;color:var(--faint);margin:0 1px}
+.jtb .bag{display:inline-flex;align-items:center;gap:10px;min-width:0;max-width:100%}.jtb .bag .is{display:flex}.jtb .bag .is img{width:30px;height:30px;border-radius:7px;border:1.5px solid var(--cd);margin-left:-8px;background:var(--cd)}.jtb .bag .is img:first-child{margin-left:0}.jtb .bag .tx{font-weight:600;font-size:13.5px;color:var(--sub);white-space:nowrap}.jtb .bag:hover .tx{color:var(--pri)}
+/* 지도 */
+.jtb .mp{position:relative;border-radius:16px;overflow:hidden;background:#d9cda4;width:100%}.jtb .mp .jmz-l{position:absolute;inset:0;transform-origin:0 0}.jtb .mp .jmz-l img{position:absolute;max-width:none}
+.jtb .pin{position:absolute;transform-origin:0 0;scale:calc(1/var(--z,1));transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 2px 5px rgba(40,20,80,.35))}.jtb .pin b{height:26px;min-width:26px;line-height:27px;padding:0 9px;border-radius:13px;background:var(--pin);color:#fff;font-size:13px;font-weight:750;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}.jtb .pin::after{content:"";width:0;height:0;border:6px solid transparent;border-top:8px solid var(--pin);border-bottom:0;margin-top:-1px}
+/* 창 */
+.jtb-d{border:0;border-radius:22px;padding:0;max-width:min(860px,94vw);max-height:90vh;color:var(--ink);background:var(--cd);box-shadow:var(--dsh);overflow:hidden}.jtb-d::backdrop{background:rgba(38,28,66,.45);backdrop-filter:blur(3px)}.jtb-d[open]{animation:jtbPop .24s cubic-bezier(.2,.8,.3,1)}
+.jtb .dw{display:flex;flex-direction:column;max-height:90vh}.jtb .dh{display:flex;align-items:center;gap:12px;padding:18px 20px 14px 24px;flex:none}.jtb .dh h3{font-size:18px;line-height:1.4;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jtb .dh>span{color:var(--sub);white-space:nowrap}.jtb .dh>span b{color:var(--pri)}
+.jtb .dh [data-x]{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--soft);position:relative;flex:none}.jtb .dh [data-x]::before,.jtb .dh [data-x]::after{content:"";position:absolute;left:10px;top:16px;width:14px;height:2px;background:var(--sub);transform:rotate(45deg)}.jtb .dh [data-x]::after{transform:rotate(-45deg)}
+.jtb .bk{width:34px;height:34px;border-radius:50%;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:-6px}.jtb .bk .chv{transform:rotate(135deg) translate(-2px,-2px)}
+.jtb .db{padding:4px 24px 24px;overflow:auto;overscroll-behavior:contain;min-height:0}.jtb .bigp{width:min(560px,86vw);height:min(560px,86vw,66vh);object-fit:contain;border-radius:14px;margin:0 auto}.jtb .db .mp{width:min(600px,86vw,72vh)}
+.jtb .bno{width:min(360px,80vw);padding:44px 0;display:grid;justify-items:center;gap:14px;color:var(--sub);background:var(--soft);border-radius:14px;margin:0 auto}.jtb .bno img{border-radius:16px}.jtb .cap{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 12px;margin-top:12px;color:var(--sub)}
+.jtb .dg{width:min(780px,86vw);grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.jtb .dg .kd{width:100%}
+.jtb .il{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 28px;width:min(720px,86vw)}.jtb .il li{display:flex;align-items:center;gap:10px;padding:6px 0;min-width:0}.jtb .il .tb{flex:none}.jtb .il .tth{width:34px;height:34px;border-radius:7px}.jtb .il .tnm{flex:1;min-width:0}.jtb .il b{display:block;font-weight:600;font-size:14px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jtb .il small{display:block;font-size:12.5px;line-height:1.35;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jtb .il.tall{width:auto;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:4px 34px;background:var(--cd);border-radius:26px;padding:18px 28px}.jtb .il.tall .tth{width:46px;height:46px;border-radius:10px;object-fit:contain}.jtb .il.tall .ph2{object-fit:cover;object-position:50% 25%}
+.jtb .tmh{font-size:14px;font-weight:700;color:var(--pri);margin:4px 0 8px}.jtb .ml{display:grid;gap:8px;width:min(620px,86vw);margin-bottom:20px}.jtb .ml li{display:flex;flex-wrap:wrap;gap:1px 12px;align-items:baseline}.jtb .ml b{font-weight:650}.jtb .ml u{text-decoration:none;color:var(--faint);font-weight:650;min-width:30px;white-space:nowrap}.jtb .ml em{font-style:normal;color:var(--sub);font-size:13.5px}
+.jtb .ml.dr li{flex-wrap:nowrap}.jtb .ml.dr u{min-width:66px}.jtb .ml.dr span{display:flex;flex-wrap:wrap;gap:1px 16px}.jtb .ml.dr i{font-style:normal;white-space:nowrap}.jtb .tmn{width:min(620px,86vw);color:var(--sub);font-size:13.5px;margin:-10px 0 20px}
+@keyframes jtbUp{from{opacity:0;transform:translateY(10px)}}@keyframes jtbFd{from{opacity:0}}@keyframes jtbPop{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@media(max-width:1180px){.jtb .ch,.jtb .pb{grid-template-columns:minmax(0,1fr);gap:22px}.jtb .tcs{grid-template-columns:repeat(2,minmax(0,1fr))}.jtb .pt{flex-direction:column;align-items:stretch;gap:12px}}
+@media(max-width:760px){.jtb .top{flex-wrap:wrap;gap:12px;margin:6px 0 16px}.jtb .top h2{font-size:31px}.jtb .ttl{gap:14px;order:1}.jtb .xt{order:2;flex:0 0 100%;gap:18px;overflow-x:auto;scrollbar-width:none;padding-bottom:3px}.jtb .xt button{font-size:15px;flex:none}.jtb .xt .tind{bottom:0}
+.jtb .fd input{flex:1 1 100%}.jtb .fd .sg{max-width:100%;overflow-x:auto;scrollbar-width:none}.jtb .sg button{padding:0 11px;font-size:13px}
+.jtb .ch{padding:20px 18px;border-radius:22px;gap:18px;margin-bottom:16px}.jtb .ch h3{font-size:23px}.jtb .tg{display:flex;align-items:center;gap:9px;margin-top:14px;font-weight:650;color:var(--pri)}.jtb .ch:not(.op) .tcs{display:none}.jtb .ch.op .tcs li{animation:jtbUp .3s}.jtb .tcs,.jtb .tcs.few{grid-template-columns:minmax(0,1fr);gap:11px}.jtb .tcs .alt{display:grid}
+.jtb .gd{gap:10px}.jtb .tcd{padding:12px 13px 14px;border-radius:20px}.jtb .tcd .timg{height:118px;margin-bottom:8px}.jtb .tcd .r{margin-bottom:8px;gap:4px}.jtb .tcd .r b{font-size:20px}.jtb .tcd .r em{font-size:12.5px}.jtb .rm i{height:6px}
+.jtb .pn{padding:20px 16px;border-radius:22px}.jtb .pt{margin-bottom:20px}.jtb .rb{gap:2px}.jtb .rb button{height:38px;line-height:38px;font-size:12.5px}.jtb .rb.full button:last-child span::before{display:none}.jtb .nx{white-space:normal}
+.jtb .ps{display:grid;grid-template-columns:minmax(0,1fr)}.jtb .ps .gr.gr{display:grid}.jtb .ps .tlk{width:100%}.jtb .sh{order:-1;grid-template-columns:minmax(0,1fr)}.jtb .tnow{padding-top:0}.jtb .nxt{margin:0 -4px;padding:16px 14px}.jtb .gr{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}.jtb .tgo .tpl{flex-wrap:wrap;gap:0 7px}
+.jtb .dh{padding:16px 16px 12px 20px;display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:2px 10px}.jtb .dh.hb{grid-template-columns:34px minmax(0,1fr) 34px}.jtb .dh.hb .bk{grid-row:1/3}.jtb .dh.hb h3{align-self:center}.jtb .dh [data-x]{grid-column:-2;grid-row:1/3}.jtb .dh>span:empty{display:none}.jtb .db{padding:4px 20px 20px}.jtb .il{grid-template-columns:minmax(0,1fr)}.jtb .il.tall{grid-template-columns:minmax(0,1fr);padding:12px 16px;border-radius:22px}}
+@media(max-width:520px){.jqs:has(.jtb){padding-left:0;padding-right:0}}
+@media(max-width:420px){.jtb .rb.nine button{font-size:11.5px}}
+@media(min-width:761px){.jtb .sh .gr:not(:has(.tlk:nth-child(3))){grid-template-columns:repeat(2,minmax(0,212px))}}
+@media(prefers-reduced-motion:reduce){.jtb,.jtb *,.jtb *::before,.jtb *::after{animation:none!important;transition:none!important}}
 `; document.head.appendChild(css);
   }
 
-  function mount(el, ctx) {
-    C = Object.assign({}, ctx || {}); readP(); addCss(); host = el;
-    host.innerHTML = '<div class="jtb"><div class="tbd" aria-live="polite"></div></div>';
-    root = host.firstChild; body = root.querySelector('.tbd');
-    root.addEventListener('click', onClick); root.addEventListener('input', onInput);
-    draw();
-    if (!D) load().then(() => draw(), () => draw());
+  function start() { load().then(() => { if (!body) return; readR(); draw(); goAt(); book().then(() => { if (!body) return; syncOn(); window.JamMapZoom.on(body); }, () => {}); }, () => draw()); }
+  function mount(el) {
+    addCss(); el.innerHTML = '<div class="jtb"><div class="tbd"></div></div>'; root = el.firstChild; body = root.firstChild;
+    root.addEventListener('click', onClick); root.addEventListener('input', onInput); addEventListener('resize', onSize); draw(); start();
   }
-  function unmount() { if (io) { io.disconnect(); io = null; } clearTimeout(qT); if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); } root = body = null; }
-  addEventListener('storage', e => { if (e.key === KEY && root && root.isConnected) { readP(); draw(); } });
+  function unmount() {
+    if (io) { io.disconnect(); io = null; } clearTimeout(qT); cancelAnimationFrame(rzT); removeEventListener('resize', onSize); if (dlg && dlg.open) dlg.close(); if (SY) { SY.stop(); SY = null; } root = body = null;
+  }
   window.JamTribe = { mount, unmount, load, _data: () => D };
 })();

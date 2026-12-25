@@ -24,7 +24,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.bk; delete o.bkt; delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; delete o.hc; delete o.ho; delete o.mb; delete o.mbt; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.bk; delete o.bkt; delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; delete o.hc; delete o.ho; delete o.mb; delete o.mbt; delete o.cl; delete o.clt; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -66,6 +66,8 @@ export const PERMS = [
   { k: 'gath.oach', p: 'gath', t: '먼바다 업적 가이드', d: ['v', 'v', 'v'] },
   { k: 'gath.intu', p: 'gath', t: '직감 낚시', d: ['v', 'v', 'v'] },
   { k: 'gath.wx', p: 'gath', t: '날씨', d: ['v', 'v', 'v'] },
+  { k: 'gath.craft', p: 'gath', t: '제작 도우미', d: ['v', 'v', 'v'] },
+  { k: 'gath.craftsync', p: 'gath', t: '제작 도우미 리스트 계정에 저장', d: ['w', 'w', 'w'] },
   { k: 'gath.sync', p: 'gath', t: '도감 체크 계정에 저장 (낚시 · 광부 · 원예)', d: ['w', 'w', 'w'] },
   // 보물지도 (2026-12 추가) — 채집 도우미처럼 저장된 표에 이 키가 없으면 아래 기본값을 씀. DB 바꿀 것 없음
   { k: 'tmap', g: 1, t: '보물지도' },
@@ -81,7 +83,7 @@ export const PERMS = [
   // 수첩 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 본 곳 체크는 prefs.gs (도감 체크와 같은 /api/gath 로 · 본인 것만)
   { k: 'book', g: 1, t: '수첩' },
   { k: 'book.sslog', p: 'book', t: '탐험수첩', d: ['v', 'v', 'v'] },
-  { k: 'book.sync', p: 'book', t: '수첩 체크 계정에 저장', d: ['w', 'w', 'w'] },
+  { k: 'book.sync', p: 'book', t: '수첩 · 우호부족 체크 계정에 저장', d: ['w', 'w', 'w'] },
   { k: 'book.hunt', p: 'book', t: '토벌수첩', d: ['v', 'v', 'v'] },
   { k: 'book.craft', p: 'book', t: '제작수첩', d: ['v', 'v', 'v'] },
   { k: 'book.coll', p: 'book', t: '수집 도감', d: ['v', 'v', 'v'] },
@@ -647,8 +649,28 @@ const routes = {
     if ((j.s || 0) !== (p.mbt || 0)) return { x: 1, b: p.mb || [{}, {}], t: p.mbt || 0 };
     p.mb = j.b; p.mbt = Math.max(Date.now(), (p.mbt || 0) + 1); await putPrefs(env, u, p); return { t: p.mbt };
   },
+  /* 제작 도우미 리스트 (본인 것만 · 권한 gath.craftsync = 쓰기) — prefs.cl = { l: [리스트], d: { 지운 리스트: 지운 때 } } · prefs.clt = 저장한 때
+   *   리스트 = { i 열쇠, n 이름, u 고친 때, p 고른 방법 묶음, it [[물건, 개수]], w { 재료: 방법 }, hv { 재료: 가진 수 }, ck { 재료: 1 } }
+   *   s = 고치기 전에 알고 있던 저장한 때 — 그 사이 다른 기기가 저장했으면 안 덮고 지금 것을 돌려줌({ x: 1 }) → 화면이 리스트마다 합쳐서 다시 보냄 */
+  'GET /api/craftlist': async (env, req) => {
+    const u = await auth(env, req), P = await permsOf(env, u);
+    if (P['gath.craftsync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {}), c = p.cl || {}; return { l: c.l || [], d: c.d || {}, t: p.clt || 0 };
+  },
+  'PUT /api/craftlist': async (env, req) => {
+    const u = await auth(env, req), P = await permsOf(env, u);
+    if (P['gath.craftsync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), p = parseJ(u.prefs, {}), int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b, obj = x => x && typeof x === 'object' && !Array.isArray(x);
+    const id = x => typeof x === 'string' && /^[a-z0-9]{4,12}$/.test(x), map = (o, v) => obj(o) && Object.keys(o).length <= 600 && Object.entries(o).every(([k, x]) => /^\d{1,7}$/.test(k) && v(x));
+    const list = l => obj(l) && Object.keys(l).every(k => ['i', 'n', 'u', 'p', 'it', 'w', 'hv', 'ck'].includes(k)) && id(l.i) && typeof l.n === 'string' && l.n.length >= 1 && l.n.length <= 20 && int(l.u, 1, 1e14) && ['save', 'mix', 'fast'].includes(l.p)
+      && Array.isArray(l.it) && l.it.length <= 60 && l.it.every(x => Array.isArray(x) && x.length === 2 && int(x[0], 1, 1e7) && int(x[1], 1, 9999)) && map(l.w, x => ['shop', 'mkt', 'get', 'craft'].includes(x)) && map(l.hv, x => int(x, 1, 9999)) && map(l.ck, x => x === 1);
+    const ok = Array.isArray(j.l) && j.l.length <= 20 && j.l.every(list) && new Set(j.l.map(l => l.i)).size === j.l.length && obj(j.d) && Object.keys(j.d).length <= 40 && Object.entries(j.d).every(([k, x]) => id(k) && int(x, 1, 1e14));
+    if (!ok || JSON.stringify([j.l, j.d]).length > 120000) throw new HttpError(400, 'bad_input', '제작 리스트 모양이 이상해요');
+    if ((j.s || 0) !== (p.clt || 0)) { const c = p.cl || {}; return { x: 1, l: c.l || [], d: c.d || {}, t: p.clt || 0 }; }
+    p.cl = { l: j.l, d: j.d }; p.clt = Math.max(Date.now(), (p.clt || 0) + 1); await putPrefs(env, u, p); return { t: p.clt };
+  },
   /* 수첩 체크 (본인 것만 · 권한 book.sync = 쓰기) — prefs.bk = { 묶음: '번호,번호…' (36진수 · 작은 것부터) } · prefs.bkt = 저장한 때
-   *   묶음: cr 만든 레시피 · cs 길안내에서 뺀 재료 · cb 사기로 한 중간 재료 / cm 탈것 · cc 꼬마 친구 · co 오케스트리온 / cd 카드
+   *   묶음: cr 만든 레시피 · cs 길안내에서 뺀 재료 · cb 사기로 한 중간 재료 / cm 탈것 · cc 꼬마 친구 · co 오케스트리온 / cd 카드 / tr 우호부족 단계(부족 번호 × 16 + 단계)
    *   보내는 것은 바뀐 번호만 { a: { 묶음: 켠 것 }, r: { 묶음: 끈 것 } } — 다른 기기에서 켠 것을 덮지 않음 · 돌려주는 것은 합친 전체 */
   'GET /api/book': async (env, req) => {
     const u = await auth(env, req), P = await permsOf(env, u);
@@ -658,7 +680,7 @@ const routes = {
   'PUT /api/book': async (env, req) => {
     const u = await auth(env, req), P = await permsOf(env, u);
     if (P['book.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
-    const j = await body(req), p = parseJ(u.prefs, {}), MAX = { cr: 8000, cs: 3000, cb: 3000, cm: 1500, cc: 2000, co: 2500, cd: 1500 }, B = Object.assign({}, p.bk);
+    const j = await body(req), p = parseJ(u.prefs, {}), MAX = { cr: 8000, cs: 3000, cb: 3000, cm: 1500, cc: 2000, co: 2500, cd: 1500, tr: 200 }, B = Object.assign({}, p.bk);
     const bad = () => { throw new HttpError(400, 'bad_input', '수첩 기록 모양이 이상해요'); };
     for (const side of ['a', 'r']) {
       const o = j[side]; if (o === undefined) continue; if (!o || typeof o !== 'object' || Array.isArray(o)) bad();

@@ -9,6 +9,8 @@
  * 5단계 💎 크리스탈 루트: gath-crystal.js(같은 ?v=) 를 탭을 처음 열 때 받아 .bd 안에 붙임 (지도 버튼 → 이 파일의 상세 창).
  * 🌑 암흑물질: gath-dmc.js(같은 ?v=) 를 탭을 처음 열 때 받아 .bd 안에 붙임 (데이터 data/gather/darkmatter.json · 자기 1초 시계).
  * 7단계 🚢 먼바다 낚시: gath-ocean.js(같은 ?v=) 를 탭을 처음 열 때 받아 .bd 안에 붙임 (자기 1초 시계 · 출항 알람은 gath-alarm.js 엔진).
+ * 맨 위 전환 「채집 도우미 | 제작 도우미」: 제작 도우미는 craft-helper.js(같은 ?v=) 를 처음 고를 때 받음 (마지막에 본 쪽 = jamkeon.gath.page).
+ *   제작 쪽만 보면 채집 자료는 받지 않음 · 다른 화면에서 JamOpenAt = { k:'gath', page:'craft', item } 으로 부르면 그 물건을 넣을지 물음.
  * 6단계 권한: 계정 모드(auth.js)면 JamAuth.fixTab('gath', 탭) 으로 숨긴 탭을 피함. 탭 · 버튼 숨김은 auth.js RULES 가 맡음.
  */
 (function () {
@@ -49,6 +51,10 @@
 .jgt-host{background:radial-gradient(60% 50% at 0% 0%,#efe9ff,transparent 70%),radial-gradient(50% 50% at 100% 10%,#e6f3ff,transparent 70%),radial-gradient(60% 60% at 50% 100%,#eafaf1,transparent 70%),#f7f6fb!important}
 .jgt{--ink:#221d3d;--sub:#6b6585;--line:#e7e3f3;--pri:#6d4fe0;--ok:#16a36a;--warn:#c27c00;--min:#a8641c;--btn:#23874a;--card:#ffffffd0;color:var(--ink);max-width:1480px;margin:0 auto;padding:78px clamp(16px,3vw,40px) 70px;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:14px;line-height:20px}
 .jgt *{box-sizing:border-box}
+.jgp-w{padding:70px 16px 0;text-align:center}.jgp-w+.jgt,.jgp-w~.jgt{padding-top:14px}
+.jgp{position:relative;display:inline-flex;gap:3px;padding:4px;border-radius:999px;background:#ffffffb0;border:1px solid #fff;box-shadow:0 10px 30px -22px #2a2a6a;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
+.jgp button{all:unset;box-sizing:border-box;position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;height:36px;line-height:36px;padding:.5px 20px 0;border-radius:999px;font-size:14px;font-weight:700;color:#4b4760;white-space:nowrap;cursor:pointer;transition:color .25s}.jgp button.on{color:#fff}.jgp button:focus-visible{outline:2px solid #6d4fe0;outline-offset:1px}
+.jgp i{position:absolute;left:0;top:4px;height:36px;border-radius:999px;background:#221d3d;transition:transform .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1)}
 .jgt [hidden]{display:none!important}
 .jgt button{font-family:inherit}
 .jgt .card{background:var(--card);border:1px solid #fff;border-radius:22px;box-shadow:0 18px 44px -30px #2a2a6a88;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -314,8 +320,9 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 .jgt.jgt button{box-sizing:border-box}
 /* 탭 6개가 한 줄에 안 들어가면 3개씩 두 줄 (가운데 · 같은 너비) */
 @media(max-width:700px){.jgt .seg{flex-wrap:wrap;justify-content:center;width:100%;border-radius:22px}.jgt .seg button{flex:1 1 30%;min-width:0;padding:1px 6px 0}}
-@media(prefers-reduced-motion:reduce){.jgt *,.jgt-host{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.jgp i{transition:none}.jgt *,.jgt-host{animation:none!important;transition:none!important}}
 @media(prefers-color-scheme:dark){
+.jgp{background:#1f1d28d0;border-color:#2e2b3a}.jgp button{color:#c9c5d8}.jgp button.on{color:#16151a}.jgp i{background:#eceaf3}
 .jgt .tmx{background:#1f1d28c0;border-color:#34313f;color:#c9c5d8}.jgt .tmx:hover{background:#2a2734}.jgt .zh.tz:hover{background:#ffffff0a}.jgt .zh.tz .tzc i{background:#5a4a1a55;color:#f0d68a}.jgt .zh.tz .tzc i.g{background:#2f7a4c44;color:#8fd6a9}
 .jgt-host{background:radial-gradient(60% 50% at 0% 0%,#2a2347,transparent 70%),radial-gradient(50% 50% at 100% 10%,#1d2d3f,transparent 70%),#15141b!important}
 .jgt{--ink:#eceaf3;--sub:#a09cb0;--line:#34313f;--card:#1f1d28d8}
@@ -694,7 +701,8 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     const fx = (k, list) => `<div class="chs" role="group">${list.map(([v, t]) => `<button type="button" class="ch${String(F[k]) === String(v) ? ' on' : ''}" data-f="${k}" data-v="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`).join('')}</div>`;
     // 확장팩: 여러 개 켜고 끄기 · 아무것도 안 고르면 「전체」
     const fxE = () => `<div class="chs" role="group" aria-label="확장팩 · 여러 개 고를 수 있어요">${[[-1, '전체']].concat(EXP.map((t, i) => [i, t])).map(([v, t]) => { const on = v < 0 ? !F.exp.length : F.exp.includes(v); return `<button type="button" class="ch${on ? ' on' : ''}" data-f="exp" data-v="${v}" aria-pressed="${on}">${t}</button>`; }).join('')}</div>`;
-    host.innerHTML = `<div class="jgt"><div class="top"><div><h1>채집 도우미</h1><p class="lead">시간제 채집물이 언제 어디서 뜨는지 · 광부 · 원예가 · 어부</p></div>
+    if (root) root.remove();
+    host.insertAdjacentHTML('beforeend', `<div class="jgt"><div class="top"><div><h1>채집 도우미</h1><p class="lead">시간제 채집물이 언제 어디서 뜨는지 · 광부 · 원예가 · 어부</p></div>
       <div class="card clk"><div class="et" data-et>--:--</div><small>에오르제아 시간<br>현실 <b data-rt>--:--</b> · 1시간 = 현실 2분 55초</small></div></div>
       <nav class="seg" aria-label="채집 도우미 메뉴"><i class="ind" aria-hidden="true"></i>${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${F.tab === k ? 'on' : ''}"${F.tab === k ? ' aria-current="page"' : ''}>${k === 'fav' ? STAR.replace('width="16" height="16"', 'width="15" height="15" class="ts"') : k === 'alarm' ? BELL.replace('width="16" height="16"', 'width="15" height="15" class="tb"') : k === 'log' ? '<span class="te" aria-hidden="true">📖</span>' : k === 'crystal' ? '<span class="te" aria-hidden="true">💎</span>' : k === 'dmc' ? '<span class="te" aria-hidden="true">🌑</span>' : k === 'ocean' ? '<span class="te" aria-hidden="true">🚢</span>' : k === 'intu' ? '<span class="te" aria-hidden="true">⚡</span>' : k === 'tmap' ? '<span class="te" aria-hidden="true">🗺️</span>' : k === 'wx' ? '<span class="te" aria-hidden="true">🌦️</span>' : ''}${t}${k === 'fav' ? `<b class="cnt" data-fc${FAV.size ? '' : ' hidden'}>${FAV.size}</b>` : k === 'alarm' ? `<b class="cnt" data-ac${acN() ? '' : ' hidden'}>${acN()}</b>` : ''}</button>`).join('')}${osubHtml()}</nav>
       <div class="card flt"${noFlt() ? ' hidden' : ''}>
@@ -704,8 +712,8 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
         <label class="q"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" placeholder="품목 · 지역 · 미끼 이름으로 찾기" aria-label="품목 · 지역 · 미끼 이름으로 찾기" value="${esc(F.q)}"></label></div>
       <div class="bd"></div>
       <p class="cr">FINAL FANTASY XIV 의 아이템 이름 · 아이콘 · 지도 등 게임 이미지와 데이터의 저작권은 SQUARE ENIX 에 있어요. © SQUARE ENIX CO., LTD. All Rights Reserved.</p>
-      <div class="card sbar" role="toolbar" aria-label="고른 줄로 하기" hidden></div><div class="toast" role="status" aria-live="polite"></div><div class="dlg" hidden></div><div class="dlg vdlg" hidden></div></div>`;
-    root = host.firstChild; body = root.querySelector('.bd');
+      <div class="card sbar" role="toolbar" aria-label="고른 줄로 하기" hidden></div><div class="toast" role="status" aria-live="polite"></div><div class="dlg" hidden></div><div class="dlg vdlg" hidden></div></div>`);
+    root = host.lastElementChild; body = root.querySelector('.bd');
     placeInd(false);
     bind();
   }
@@ -1415,10 +1423,39 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
   // 권한이 바뀌면(auth.js 가 다시 확인) 숨긴 탭에 있지 않게
   addEventListener('jam:auth', () => { if (root && root.isConnected) setTab(F.tab); });
 
-  function takePend() { const p = GA && GA.take(); if (p) show(p); }
+  let pq = null; // 알람을 눌러 들어온 것 (제작 도우미를 보고 있었으면 채집 쪽으로 바꾼 뒤 엶)
+  function takePend() { const p = pq || (GA && GA.take()); pq = null; if (p) show(p); }
+
+  /* ---------- 맨 위 전환: 채집 도우미 | 제작 도우미 (craft-helper.js) ---------- */
+  const PGK = 'jamkeon.gath.page'; let pg = null, chP = null;
+  const crOk = () => { const A = window.JamAuth; return !(A && A.active && A.ready && A.can('gath.craft') === 'h'); };
+  const loadCH = () => window.JamCraftHelp ? Promise.resolve(window.JamCraftHelp) : chP || (chP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './craft-helper.js?v=' + VER; s.onload = () => ok(window.JamCraftHelp); s.onerror = () => { chP = null; no(new Error('제작 도우미 코드를 못 받았어요')); }; document.head.appendChild(s); }));
+  function pgBar(anim) {
+    let w = host.querySelector(':scope>.jgp-w');
+    if (!w) { host.innerHTML = '<div class="jgp-w"><nav class="jgp" aria-label="도우미 고르기"><i aria-hidden="true"></i><button type="button" data-pg="gath">채집 도우미</button><button type="button" data-pg="craft">제작 도우미</button></nav></div>'; w = host.firstChild; root = null; w.addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b && b.dataset.pg !== pg) { setPg(b.dataset.pg, null, true); host.scrollTop = 0; } }); if (window.ResizeObserver) new ResizeObserver(() => pgInd(false)).observe(w.firstChild); }
+    w.querySelectorAll('[data-pg]').forEach(b => { const on = b.dataset.pg === pg; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); pgInd(anim);
+  }
+  function pgInd(anim) { const w = host && host.querySelector(':scope>.jgp-w'), i = w && w.querySelector('i'), b = w && w.querySelector('.on'); if (!b) return; if (!anim) i.style.transition = 'none'; i.style.width = b.offsetWidth + 'px'; i.style.transform = `translateX(${b.offsetLeft}px)`; if (!anim) { void i.offsetWidth; i.style.transition = ''; } }
+  function setPg(k, o, anim) {
+    if (k === 'craft' && !crOk()) k = 'gath'; pg = k; try { localStorage.setItem(PGK, k); } catch (e) {} pgBar(anim); let c = host.querySelector(':scope>.jch');
+    if (root) root.hidden = k === 'craft';
+    if (k === 'craft') {
+      clearInterval(tick); tick = 0; if (!c) { c = document.createElement('div'); c.className = 'jch'; host.appendChild(c); }
+      loadCH().then(H => { if (pg === 'craft' && c.isConnected) H.mount(c, o || undefined); }, e => { c.innerHTML = `<div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div>`; c.classList.add('er'); });
+    } else { if (c) { if (window.JamCraftHelp) window.JamCraftHelp.unmount(); c.remove(); } open(o); }
+  }
+  // 다른 화면에서 { k:'gath', page:'craft', item } 으로 부름 → 넣을지 묻는 모습으로
+  function takeAt() { const a = window.JamOpenAt; if (!a || a.k !== 'gath' || a.page !== 'craft') return null; window.JamOpenAt = null; return a; }
+  addEventListener('jam:openat', () => { if (!host || !host.isConnected || host.hidden) return; const a = takeAt(); if (a) setPg('craft', { item: a.item }, true); });
+  addEventListener('jam:auth', () => { if (pg === 'craft' && host && host.isConnected && !crOk()) setPg('gath'); });
 
   function mount(el, o) {
-    addCss();
+    addCss(); if (host !== el) { host = el; root = null; }
+    const at = takeAt(); if (window.JamGathAlarm && !pq) pq = window.JamGathAlarm.take(); let k = pg; if (!k) try { k = localStorage.getItem(PGK); } catch (e) {}
+    setPg(at ? 'craft' : k === 'craft' && !pq && !(o && o.tab) ? 'craft' : 'gath', at ? { item: at.item } : o);
+  }
+  function open(o) {
+    const el = host;
     if (o && o.tab && TABS.some(x => x[0] === o.tab)) { if (root && root.isConnected && host === el) setTab(o.tab); else F.tab = o.tab; } // 입구 바로가기 카드에서 탭을 골라 열기
     const ft = fixT(F.tab); if (ft !== F.tab && TABS.some(x => x[0] === ft)) { if (root && root.isConnected && host === el) setTab(ft); else F.tab = ft; }
     if (host !== el || !root || !root.isConnected) { host = el; shell(); }
@@ -1428,5 +1465,5 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (!D) load().then(() => { draw(true); if (GA) GA.setData(D); openPend(); }, () => draw());
     if (!(GF && GF.ready())) loadGF().then(() => { fixFish(); draw(false); openPend(); }, () => { if (F.tab === 'log') draw(false); });
   }
-  window.JamGath = { mount, upCount, load, show, mounted: () => !!(root && root.isConnected) };
+  window.JamGath = { mount, upCount, load, show: o => { if (pg === 'craft') { pq = o; setPg('gath'); } else show(o); }, mounted: () => !!(host && pg && host.isConnected) };
 })();
