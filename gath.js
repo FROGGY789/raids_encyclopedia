@@ -281,7 +281,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
 .jgt .map text{font-weight:800;font-size:2.9px;paint-order:stroke;stroke:#fff;stroke-width:.9px;stroke-linejoin:round;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
 .jgt .map .pu{transform-box:fill-box;transform-origin:center;animation:jgtPu 1.8s ease-out infinite}@keyframes jgtPu{from{transform:scale(.6);opacity:.9}to{transform:scale(2.2);opacity:0}}
 .jgt .mmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:13px;font-weight:650;color:#6b5a32}
-.jgt .mlb{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;height:28px;padding:1.5px 12px 0;line-height:1;border-radius:999px;background:#ffffffde;font-size:12px;font-weight:700;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.jgt .mlb{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;height:28px;padding:1.5px 12px 0;line-height:1;border-radius:999px;background:#ffffffde;font-size:12px;font-weight:700;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}@media(min-resolution:1.9dppx){.jgt .mlb{padding-top:.5px}}
 .jgt .dh{display:flex;align-items:center;gap:14px;padding-right:40px}
 .jgt .dh .ic{width:56px;height:56px;border-radius:12px}
 .jgt .dh .t1{font-size:19px;line-height:26px;flex-wrap:wrap;row-gap:6px}

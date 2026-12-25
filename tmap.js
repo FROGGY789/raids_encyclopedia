@@ -136,7 +136,7 @@
 .jtm .bl{margin:0;padding:0;list-style:none;font-size:13px;line-height:20px;color:#4b4760}
 .jtm .bl li{position:relative;padding-left:12px}.jtm .bl li+li{margin-top:3px}
 .jtm .bl li::before{content:"";position:absolute;left:1px;top:8px;width:4px;height:4px;border-radius:50%;background:#a59fc0}
-.jtm .src{display:inline-flex;align-items:center;justify-content:center;height:18px;margin-left:6px;padding:1px 6px 0;line-height:1;border-radius:6px;background:#f1eff7;color:#8a85a0;font-size:10.5px;font-weight:700;vertical-align:1.5px;white-space:nowrap}
+.jtm .src{display:inline-flex;align-items:center;justify-content:center;height:18px;margin-left:6px;padding:1px 6px 0;line-height:1;border-radius:6px;background:#f1eff7;color:#8a85a0;font-size:10.5px;font-weight:700;vertical-align:1.5px;white-space:nowrap}@media(min-resolution:1.9dppx){.jtm .src{padding-top:.25px}}
 .jtm .kt{padding:4px 16px}
 .jtm .kx{display:flex;align-items:center;gap:8px;margin:16px 2px 4px;font-size:15px;font-weight:800}
 .jtm .kx:first-child{margin-top:8px}
