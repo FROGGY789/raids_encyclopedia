@@ -30,7 +30,7 @@
   const RED = '#d24545', CUT = '#3d7ad0', WIND = '#9ad0c0', LIGHT = '#f0e0a0', GOLD = '#e0b030';
   const FLASH = { c: '#f66', a: 0.16 };
   const C0 = [0, 0];
-  const ENTRY = stack([0, 70], RN, 0.8);
+  const ENTRY = stack([0, 70], RN, 0.8), ENTRYS = stack([0, 52], RN, 0.8);
 
   /* ═════ 가는 길 · 면죄된 잔혹 (둥근 방) ═════ */
   const PJX = [-26, -26], AMX = [26, -26];
@@ -42,7 +42,7 @@
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
   const LUM = DIR(BXY, HOME.H1);
   const LUMOK = { H1: [-42, 30] };
-  const TRI1 = [0, 120, 240], TRI2 = [60, 180, 300], TRV = 24, TCW = 90;
+  const TRI1 = [0, 120, 240], TRI2 = [60, 180, 300], TRV = 24, TCW = 60;
   const TCN = (degs, sq, k, gq, o) => degs.map(a => CN(P(a, TRV), a, TCW, 130, sq, k, gq, o));
   const TMK = (degs, sq, gq) => degs.map(a => ZC(P(a, TRV), 6, sq, 'warn', gq, { c: WIND }));
   const SAFE1 = { T1: P(50, 50), D1: P(72, 62), H1: P(180, 54), D2: P(300, 54) };
@@ -50,7 +50,7 @@
   const SAFE2_P = { T1: SAFE2.T1, D1: SAFE2.D1, H1: [P(300, 60), SAFE2.H1], D2: [P(180, 60), SAFE2.D2] };
   const ORX = [P(0, 80), P(120, 80), P(240, 80)];
   const ORU = (i, o = {}) => B(NM(OR, i), ORX[i], BC[OR], Object.assign({ r: 6, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
-  const SAFE3 = { T1: P(50, 48), D1: P(70, 56), H1: P(180, 50), D2: P(300, 50) };
+  const SAFE3 = { T1: P(50, 48), D1: P(70, 56), H1: P(300, 50), D2: P(180, 50) };
 
   /* ═════ 가는 길 · 면죄된 냉담 ═════ */
   const APX = [0, -90];
@@ -66,7 +66,7 @@
   const WXY = [0, -60];
   const WHB = (o = {}) => B(WH, WXY, BC[WH], Object.assign({ r: 10 }, o));
   const HOMEW = { T1: [0, -38], D1: [20, -30], H1: [-22, 10], D2: [22, 10] };
-  const homeSceneW = { s: '기본 자리', mv: HOMEW, tg: { T1: WH, D1: WH, D2: WH } };
+  const homeSceneW = { s: '기본 자리', walkIn: 'avoid', mv: HOMEW, tg: { T1: WH, D1: WH, D2: WH } };
   const FACE_A = [[TC[0], TC[0]], [TC[2], TC[0]], [0, 0], [TC[0], TC[2]], [TC[2], TC[2]]];
   const FACE_B = [[0, TC[0]], [TC[0], 0], [0, 0], [TC[2], 0], [0, TC[2]]];
   const SAFEA = { T1: [0, -36], D1: [TC[2], -6], H1: [TC[0], 6], D2: [0, TC[2] + 6] };
@@ -92,7 +92,7 @@
   const FIELD3 = () => ({ arena: 'rect', w: W3, h: W3, rail: false });
   const OBB = (o = {}) => B(OB, C0, BC[OB], Object.assign({ r: 12 }, o));
   const HOMEO = { T1: [0, -26], D1: [24, 6], H1: [-18, 40], D2: [18, 40] };
-  const homeSceneO = { s: '기본 자리', mv: HOMEO, tg: { T1: OB, D1: OB, D2: OB } };
+  const homeSceneO = { s: '기본 자리', walkIn: 'avoid', mv: HOMEO, tg: { T1: OB, D1: OB, D2: OB } };
   const DIMR = 37, RG1 = [45, 75], RG2 = [80, 160];
   const OUT1 = { T1: [0, -46], D1: [44, 10], H1: [-24, 50], D2: [24, 50] };
   const EDGE1 = { T1: P(0, 41), D1: P(90, 41), H1: P(200, 41), D2: P(160, 41) };
@@ -145,12 +145,12 @@
         cards: [
           { h: '준비 · 가는 길 · 면죄된 편견 처벌의 빛 = 끊기 · 면죄된 야망 꼬리 매타작 = 표시 없는 뒤쪽 부채꼴 → 뒤에서 비키기', cast: '처벌의 빛',
             cap: '처벌의 빛 = 면죄된 편견 둘레 큰 원 → 말참견 · 머리 쏘기로 끊기 · 꼬리 매타작 = 면죄된 야망 뒤쪽 부채꼴(바닥 표시 없음) → 야망 뒤에 서 있지 않기',
-            d: [B(PJ, PJX, BC[PJ], { r: 9, gq: 5, out: 'fade' }), B(AM, AMX, BC[AM], { r: 9, gq: 5, out: 'fade' }),
+            d: [B(PJ, PJX, BC[PJ], { r: 9, gq: 5 }), B(AM, AMX, BC[AM], { r: 9, gq: 5 }),
               ZC(PJX, 40, 2, 'warn', 2), CN(AMX, 180, 90, 48, 4, 'bad', 4)],
             start: ENTRY,
             steps: [
               `[가는 길] 몹 무리: T1이 도발 등으로 ${PJ} · ${AM}을 붙잡아 한곳에 모읍니다.`,
-              `[처벌의 빛] ${PJ}가 시전: 둘레 큰 원이 예고되면 말참견 · 머리 쏘기로 끊습니다.`,
+              `[처벌의 빛] ${PJ}이 시전: 둘레 큰 원이 예고되면 말참견 · 머리 쏘기로 끊습니다.`,
               `[꼬리 매타작] ${AM}이 꼬리를 듦: 표시가 없으니 ${AM} 뒤에 있던 D2 · H1은 옆으로 비킵니다.`,
               '[꼬리 매타작] 뒤쪽 부채꼴 터짐: 옆에 있으면 맞지 않습니다.',
               '[가는 길] 몹 처치: 모두 쓰러지면 다음 무리로 갑니다.'
@@ -178,7 +178,7 @@
               '[회오리 날개] 파티 전체 피해: H1은 회복을 준비합니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: HOME, tg: { T1: CR, D1: CR, D2: CR } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: CR, D1: CR, D2: CR } },
               { s: '탱커 강공격', cast: '할퀴기', by: CR, mk: ['T1'], mkc: RED },
               { s: '정면 비키기', cast: '무한 섬광', by: CR, face: { [CR]: LUM }, mv: LUMOK, mk: ['H1'], mkc: CUT },
               { s: '직선 터짐', face: { [CR]: LUM }, mk: [] },
@@ -193,8 +193,8 @@
             d: [CRB({ xy: BXY }), ...TMK(TRI1, 1, 2), ...TCN(TRI1, 1, 'warn', 1), ...TCN(TRI1, 2, 'bad', 2, { c: WIND }),
               ...TMK(TRI2, 3, 4), ...TCN(TRI2, 3, 'warn', 3), ...TCN(TRI2, 4, 'bad', 4, { c: WIND }),
               ...ORX.map((_, i) => ORU(i, { sq: 5, gq: 6, out: 'fade' })),
-              ...TMK(TRI1, 5, 6), ...TCN(TRI1, 5, 'warn', 5), ZC(C0, 28, 5, 'warn', 5), ...ORX.map(xy => DN(xy, 0.5, 36, 5, 'warn', 5)),
-              ...TCN(TRI1, 6, 'bad', 6, { c: WIND }), ZC(C0, 28, 6, 'bad', 6, { c: WIND }), ...ORX.map(xy => DN(xy, 0.5, 36, 6, 'bad', 6, { c: WIND }))],
+              ...TMK(TRI1, 5, 6), ...TCN(TRI1, 5, 'warn', 5), ZC(C0, 28, 5, 'warn', 5), ...ORX.map(xy => DN(xy, 0.5, 36, 5, 'warn', 5, { clip: 1 })),
+              ...TCN(TRI1, 6, 'bad', 6, { c: WIND }), ZC(C0, 28, 6, 'bad', 6, { c: WIND }), ...ORX.map(xy => DN(xy, 0.5, 36, 6, 'bad', 6, { c: WIND, clip: 1 }))],
             start: HOME,
             steps: [
               '[태풍 날개] 보스가 가운데로 가며 둘레에 삼각형 꼭짓점 표시 3개: T1 · H1 · D1 · D2 모두 꼭짓점 사이(변 쪽)로 갑니다.',
@@ -221,25 +221,25 @@
       { id: 'dgu2', name: '면죄된 변덕', color: '#d8d0c0',
         wake: '두 번째 보스. 보스는 북쪽에 고정되어 있고 바닥은 3×3 칸입니다. 설교 때 보스 몸의 얼굴 자리와 같은 칸이 터지니 얼굴 없는 칸에 섭니다. 단죄 의례 원은 한 명이 꼭 밟습니다.',
         cards: [
-          { h: '가는 길 · 면죄된 냉담 = 벽에 박혀 길을 막음 · 아무 방향으로 큰 부채꼴 → 계속 옮겨 가며 공격', cast: '면죄된 냉담',
-            cap: '면죄된 냉담 = 벽에 박혀 길을 막는 몹(두 번 만남) → 여러 방향으로 큰 부채꼴을 번갈아 뿜음 → 예고를 보고 부채꼴 밖으로 옮겨 가며 공격',
-            d: [B(AP, APX, BC[AP], { r: 14, gq: 6, out: 'fade' }),
-              CN(APX, 150, 70, 140, 2, 'warn', 2), CN(APX, 150, 70, 140, 3, 'bad', 3, { c: LIGHT }),
-              CN(APX, 210, 70, 140, 4, 'warn', 4), CN(APX, 210, 70, 140, 5, 'bad', 5, { c: LIGHT })],
+          { h: '가는 길 · 면죄된 냉담 = 벽에 박혀 길을 막음 · 요동치는 대지 = 아무 방향으로 큰 부채꼴 → 계속 옮겨 가며 공격', cast: '요동치는 대지',
+            cap: '면죄된 냉담 = 벽에 박혀 길을 막는 몹(두 번 만남) → 요동치는 대지 = 여러 방향으로 큰 부채꼴을 번갈아 뿜음 → 예고를 보고 부채꼴 밖으로 옮겨 가며 공격',
+            d: [B(AP, APX, BC[AP], { r: 14, gq: 6 }),
+              CN(APX, 150, 60, 140, 2, 'warn', 2), CN(APX, 150, 60, 140, 3, 'bad', 3, { c: LIGHT }),
+              CN(APX, 210, 60, 140, 4, 'warn', 4), CN(APX, 210, 60, 140, 5, 'bad', 5, { c: LIGHT })],
             start: SAFE3,
             steps: [
               `[${AP}] 벽에 박혀 길을 막음: T1 · D1 · D2는 다가가 공격하고, H1은 조금 떨어져 회복합니다.`,
-              '[부채꼴 전조] 동남쪽으로 큰 부채꼴 예고: T1 · H1 · D1 · D2 모두 서쪽으로 옮깁니다.',
-              '[부채꼴] 터짐: 서쪽에 있으면 맞지 않습니다.',
-              '[부채꼴 전조] 이번에는 서남쪽으로 예고: 모두 동쪽으로 옮깁니다.',
-              '[부채꼴] 터짐: 동쪽에 있으면 맞지 않습니다.',
+              '[요동치는 대지 전조] 동남쪽으로 큰 부채꼴 예고: T1 · H1 · D1 · D2 모두 서쪽으로 옮깁니다.',
+              '[요동치는 대지] 부채꼴 터짐: 서쪽에 있으면 맞지 않습니다.',
+              '[요동치는 대지 전조] 이번에는 서남쪽으로 예고: 모두 동쪽으로 옮깁니다.',
+              '[요동치는 대지] 부채꼴 터짐: 동쪽에 있으면 맞지 않습니다.',
               `[${AP}] 처치: 벽이 열리면 다음으로 갑니다.`
             ],
             seq: [
               { s: '다가가기', mv: APW, mk: [AP], mkc: RED, tg: { T1: AP, D1: AP, D2: AP } },
-              { s: '서쪽으로', cast: '면죄된 냉담', by: AP, mv: APL, mk: RN, mkc: CUT },
+              { s: '서쪽으로', cast: '요동치는 대지', by: AP, mv: APL, mk: RN, mkc: CUT },
               { s: '부채꼴 터짐', mk: [] },
-              { s: '동쪽으로', cast: '면죄된 냉담', by: AP, mv: APR, mk: RN, mkc: CUT },
+              { s: '동쪽으로', cast: '요동치는 대지', by: AP, mv: APR, mk: RN, mkc: CUT },
               { s: '부채꼴 터짐', mk: [] },
               { s: '처치', mv: APW, mk: [AP], mkc: RED }
             ],
@@ -250,7 +250,7 @@
             cap: '보스는 북쪽에 고정 · 은사의 기적 = 파티 전체 피해 · 형태 변화 = 보스 몸의 얼굴(3×3)이 자리를 바꿈 → 설교 = 얼굴이 있는 자리와 같은 바닥 칸이 터짐 → 얼굴이 없는 칸으로 · 무늬는 좌우 대칭 · 성구 = 탱커 강공격',
             d: [FIELD(), WHB(), ...FACE_A.map(([x, y]) => TILE(x, y, 3, 'warn', 3)), ...FACE_A.map(([x, y]) => TILE(x, y, 4, 'bad', 4, { c: LIGHT })),
               ...FACE_B.map(([x, y]) => TILE(x, y, 5, 'warn', 5)), ...FACE_B.map(([x, y]) => TILE(x, y, 6, 'bad', 6, { c: LIGHT }))],
-            start: ENTRY,
+            start: ENTRYS,
             steps: [
               `[${WH}] 기본 자리: 보스는 북쪽에 고정이라 T1은 보스 앞, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`,
               '[은사의 기적] 파티 전체 피해: H1은 회복을 준비합니다.',
@@ -298,7 +298,7 @@
               { s: '기다리기', mk: ['D1'], mkc: GOLD },
               { s: '두 번째 터짐', mk: [] },
               { s: '구체 · 얼굴', cast: '고해 의례', by: WH, mv: HOMEW, mk: BSX.map((_, i) => NM(BS, i)), mkc: LIGHT },
-              { s: '구체 옆으로', cast: '참회', by: BS, mv: { T1: NEAR.D1, D1: NEAR.D2, H1: NEAR.H1, D2: NEAR.T1 }, mk: RN, mkc: CUT },
+              { s: '구체 옆으로', cast: '참회', by: BS, mv: { T1: NEAR.D1, D1: [[62, -16], NEAR.D2], H1: NEAR.H1, D2: NEAR.T1 }, mk: RN, mkc: CUT },
               { s: '함께 터짐', mk: [] }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7, 8],
@@ -312,15 +312,15 @@
         cards: [
           { h: '가는 길 · 큰 무리 = 탱커 방어 기술 이어 쓰기 · 면죄된 환락 = 손을 든 쪽 큰 직선 → 반대쪽 · 구슬 빛 발사 = 1명에게 직선 → 비키기', cast: '빛나는 오른손',
             cap: '보스 앞 길은 센 몹이 크게 몰려옴 → 탱커는 방어 기술을 하나씩 이어 쓰기 · 면죄된 환락 = 한 손을 들어 올림 → 든 쪽 절반에 큰 직선 → 반대쪽으로 · 구슬 = 무작위 1명에게 빛 발사 직선 → 옆으로 비키기',
-            d: [B(RV, RVX, BC[RV], { r: 16, gq: 6, out: 'fade' }), Object.assign({}, PALM, { k: 'warn', sq: 2, gq: 2 }), Object.assign({}, PALM, { k: 'bad', sq: 3, gq: 3, c: LIGHT }),
+            d: [B(RV, RVX, BC[RV], { r: 16, gq: 6 }), Object.assign({}, PALM, { k: 'warn', sq: 2, gq: 2 }), Object.assign({}, PALM, { k: 'bad', sq: 3, gq: 3, c: LIGHT }),
               B(OR, OSX, BC[OR], { r: 6, plain: 1, sq: 4, gq: 5, out: 'fade' }),
               BD(OSX, P(DIR(OSX, RVE.D2), 200, OSX), 18, 4, 'warn', 4), BD(OSX, P(DIR(OSX, RVE.D2), 200, OSX), 18, 5, 'bad', 5, { c: LIGHT })],
             start: ENTRY,
             steps: [
               `[가는 길] 큰 무리와 ${RV}: T1은 도발 등으로 붙잡고 방어 기술을 하나씩 이어 쓰며, H1은 T1 회복에 집중합니다.`,
-              `[빛나는 오른손] ${RV}가 한 손을 듦(예: 서쪽): 든 쪽 절반이 위험하니 T1 · H1 · D1 · D2 모두 동쪽으로 갑니다.`,
+              `[빛나는 오른손] ${RV}이 한 손을 듦(예: 서쪽): 든 쪽 절반이 위험하니 T1 · H1 · D1 · D2 모두 동쪽으로 갑니다.`,
               '[빛나는 오른손] 큰 직선 터짐: 반대쪽에 있으면 맞지 않습니다.',
-              `[빛 발사] ${OR}가 무작위 1명(예: D2)에게 직선 예고: D2는 옆으로 비킵니다.`,
+              `[빛 발사] ${OR}이 무작위 1명(예: D2)에게 직선 예고: D2는 옆으로 비킵니다.`,
               '[빛 발사] 직선 터짐: 비켜 있으면 맞지 않습니다.',
               `[${RV}] 처치: 다음 방이 마지막 보스입니다.`
             ],
@@ -341,7 +341,7 @@
             d: [FIELD3(), OBB(), ZC(C0, DIMR, 3, 'warn', 3), ZC(C0, DIMR, 4, 'bad', 4, { c: LIGHT }),
               ZC(C0, DIMR, 5, 'warn', 5), DN(C0, RG1[0], RG1[1], 5, 'warn', 5), DN(C0, RG2[0], RG2[1], 5, 'warn', 5),
               ZC(C0, DIMR, 6, 'bad', 6, { c: LIGHT }), DN(C0, RG1[0], RG1[1], 6, 'bad', 6, { c: LIGHT }), DN(C0, RG2[0], RG2[1], 6, 'bad', 6, { c: LIGHT })],
-            start: ENTRY,
+            start: ENTRYS,
             steps: [
               `[${OB}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`,
               '[기도의 포르티시모] 파티 전체 피해: H1은 회복을 준비합니다.',
@@ -393,7 +393,7 @@
               ...TRIS(5, 'bad', 5, { c: LIGHT }), RAY(C0, 0, 120, 23, 5, 'bad', 5, { c: LIGHT }), ...[45, 135, 225, 315].map((a, i) => RAY(DISC[i], a, 120, 23, 5, 'bad', 5, { c: LIGHT }))],
             start: INNER,
             steps: [
-              `[깃털 꼭두각시] 네 귀퉁이에 ${CL} 4개: 무기와 머리 위가 빛나는 ${CL}(예: 북동쪽)를 찾습니다.`,
+              `[깃털 꼭두각시] 네 귀퉁이에 ${CL} 4개: 무기와 머리 위가 빛나는 ${CL}(예: 북동쪽)을 찾습니다.`,
               `[신성한 디미누엔도 전조] ${CL} 넷 모두 원 · 빛나는 ${CL}만 고리 두 겹: T1 · H1 · D1 · D2 모두 빛나는 ${CL}의 원 가장자리에 바짝 섭니다.`,
               '[신성한 디미누엔도] 원과 고리 터짐: 빛나는 분신의 원 가장자리에 있으면 맞지 않습니다.',
               '[신념의 마르카토] 분신들의 비스듬한 직선으로 귀퉁이가 막히고 보스도 정면 · 대각선 직선: 모두 가운데 마름모 안 동서남 쪽으로 갑니다.',
