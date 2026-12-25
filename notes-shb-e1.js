@@ -33,19 +33,36 @@
   const WK = n => 'https://ffxiv.consolegameswiki.com/wiki/' + n;
   const CB = f => 'https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/05-shb/raid/' + f;
 
-  // 경기장 밖으로 넘치는 장판 자르기(극 티타니아와 같은 방법): 부채꼴 · 띠 · 도넛은 clip:1 · 넘치는 원은 안쪽 0.5 도넛(clip:1)
-  const CUT = (PH, rect) => {
-    const pt = v => !v ? null : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? pt(v[v.length - 1]) : v) : v.to !== undefined ? pt(v.to) : v.at ? P(v.at[0], v.at[1]) : v.xy || null;
-    const over = (p, r) => Math.max(Math.abs(p[0]) + r - rect[0], Math.abs(p[1]) + r - rect[1]);
-    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], cur = {}, AT = [];
-      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = pt(v); });
-      (c.seq || []).forEach((f, j) => { Object.entries(f.mv || {}).forEach(([r, v]) => { const q = v !== 'home' && pt(v); if (q) cur[r] = q; }); AT[j + 1] = Object.assign({}, cur); });
-      d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim) return;
-        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on];
-        if (o.z === 'cone' || o.z === 'band') { if (!o.on) o.clip = 1; return; }
-        if (o.z === 'donut') { if (o.on && !who) return; if (who) o.xy = who; o.clip = 1; return; }
-        if (o.z !== 'c') return; const p = who || o.xy; if (!p || over(p, o.r) <= 3) return;
-        const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.on; d[i] = n; }); }));
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
     return PH; };
 
   /* 지형 · 징 (한 번 찍은 징은 끝까지) */
@@ -55,7 +72,7 @@
   const BASEP = (sq, gq) => [...EDGE, ...MARKS(sq)];
 
   /* 자리 */
-  const BASE = { T1: [0, -34], T2: [20, -30], D1: [-18, 24], D2: [18, 24], H1: [-36, 46], H2: [36, 46], D3: [-14, 60], D4: [14, 60] };
+  const BASE = { T1: [0, -34], T2: [20, -30], D1: [-18, 24], D2: [18, 24], H1: [-34, 60], H2: [34, 60], D3: [-14, 60], D4: [14, 60] };
   // 델타 공격 구석 짝(예시): 4 북서 T1 · D1 · 1 북동 T2 · D2 · 3 남서 H1 · D3 · 2 남동 H2 · D4 (짝끼리 한 명은 가로 변 · 한 명은 세로 변 쪽)
   const CORNER = { T1: [-40, -86], D1: [-86, -40], T2: [40, -86], D2: [86, -40], H1: [-86, 40], D3: [-40, 86], H2: [86, 40], D4: [40, 86] };
   // 에덴 플레어: 발밑 5m(25)만 안전 → 보스 둘레 반지름 23 안쪽에 줄을 나눠 섬(이름표 겹침 방지)
@@ -152,7 +169,7 @@
               '[제자리] 에덴 프라임이 가운데로 돌아옴: T1이 다시 북쪽에서 잡음.'
             ],
             seq: [
-              { s: '탱커 줄', cast: '선과 악', by: EP, mv: { T1: [-60, -76], T2: [60, -76], D1: [-18, 30], D2: [18, 30], H1: [-36, 46], H2: [36, 46], D3: [-14, 60], D4: [14, 60] }, mk: ['T1', 'T2'], mkc: '#f08a30', face: 0 },
+              { s: '탱커 줄', cast: '선과 악', by: EP, mv: { T1: [-60, -76], T2: [60, -76], D1: [-18, 30], D2: [18, 30], H1: [-34, 60], H2: [34, 60], D3: [-14, 60], D4: [14, 60] }, mk: ['T1', 'T2'], mkc: '#f08a30', face: 0 },
               { s: '직선 둘', cast: '허영의 악덕', by: EP, mk: [] },
               { s: '탱버 두 번', cast: '낙원의 창', by: EP, mv: { T1: [0, -34], T2: [20, -30] }, mk: ['T1'], mkc: '#d24545', face: 'T1' },
               { s: '구석 → 뒤로', cast: '완전한 빛', by: EP, bm: { [EP]: { to: CNR(1), tp: 1 } }, face: 315, mv: BEHN(1), mk: [] },
@@ -185,10 +202,10 @@
 
           { h: '차원 전환 · 완전한 광선(구슬 직선) · 실낙원(발밑 원) · 완전한 빛(구석) · 차원 전환', en: 'Dimensional Shift · Pure Beam · Paradise Lost · Pure Light', cast: '완전한 광선',
             d: [ARENA, ...BASEP(), BOSS(), ...ORBS([45, 135, 225, 315], 72, 1, 5),
-              RAY(P(45, 72), ang(P(45, 72), [18, 24]), 300, 20, 2, 'warn', 2), RAY(P(225, 72), ang(P(225, 72), [-36, 46]), 300, 20, 2, 'warn', 2),
-              RAY(P(45, 72), ang(P(45, 72), [18, 24]), 300, 20, 3, 'bad', 3), RAY(P(225, 72), ang(P(225, 72), [-36, 46]), 300, 20, 3, 'bad', 3),
-              ...[[14, 60], [-14, 60], [36, 46]].map((p, i) => ZC(p, 30, 3, 'warn', 3, { dl: i * 0.3 })),
-              ...[[14, 60], [-14, 60], [36, 46]].map((p, i) => ZC(p, 30, 4, 'bad', 4, { dl: i * 0.3 })),
+              RAY(P(45, 72), ang(P(45, 72), [18, 24]), 300, 20, 2, 'warn', 2), RAY(P(225, 72), ang(P(225, 72), [-34, 60]), 300, 20, 2, 'warn', 2),
+              RAY(P(45, 72), ang(P(45, 72), [18, 24]), 300, 20, 3, 'bad', 3), RAY(P(225, 72), ang(P(225, 72), [-34, 60]), 300, 20, 3, 'bad', 3),
+              ...[[14, 60], [-14, 60], [34, 60]].map((p, i) => ZC(p, 30, 3, 'warn', 3, { dl: i * 0.3 })),
+              ...[[14, 60], [-14, 60], [34, 60]].map((p, i) => ZC(p, 30, 4, 'bad', 4, { dl: i * 0.3 })),
               LIGHT(2, 5, 'warn', 5), LIGHT(2, 6, 'bad', 6)],
             cap: '차원 전환 = 전체 피해 + 경기장이 붉게 바뀜 → 그 동안 완전한 광선(빛 구슬에서 사람 쪽으로 4m 너비 직선이 여러 번) + 실낙원(사람 발밑에 6m 원이 연달아)이 섞여 쏟아짐 → 맞으면 받는 피해량 증가가 쌓임 · 그 사이 완전한 빛(구석) · 다시 차원 전환으로 원래 경기장 · 구슬 자리 · 대상은 예시',
             start: BASE,
@@ -204,7 +221,7 @@
             seq: [
               { s: '붉은 경기장', cast: '차원 전환', by: EP, tint: RED },
               { s: '직선 예고', cast: '완전한 광선', by: EP, mk: ['D2', 'H1'], mkc: '#f4e27a' },
-              { s: '원 예고 · 비킴', cast: '실낙원', by: EP, mv: { D2: [-2, 14], H1: [-60, 24], D4: [48, 76], D3: [-50, 80], H2: [70, 40] }, mk: ['D4', 'D3', 'H2'], mkc: '#d24545' },
+              { s: '원 예고 · 비킴', cast: '실낙원', by: EP, mv: { D2: [-2, 14], H1: [-60, 24], D4: [64, 78], D3: [-52, 84], H2: [70, 40] }, mk: ['D4', 'D3', 'H2'], mkc: '#d24545' },
               { s: '원이 터짐', cast: '실낙원', by: EP, mk: [] },
               { s: '구석 → 뒤로', cast: '완전한 빛', by: EP, bm: { [EP]: { to: CNR(2), tp: 1 } }, face: 45, mv: BEHN(2) },
               { s: '앞쪽 전체', cast: '완전한 빛', by: EP, face: 45 },
@@ -223,8 +240,8 @@
         cards: [
           { h: '우주 탄생(전체 · 우주로) · 낙원 강하(수호자 둘 착지) · 마나 베기(부채꼴) · 마나 폭발 · 폭렬(시간 끝 전멸)', en: 'Fragor Maximus · Paradisal Dive · Mana Slice · Mana Burst · Unto Dust', cast: '마나 베기',
             d: [ARENA, ...BASEP(), BOSS({ gq: 1, out: 'fade' }),
-              ZC([-24, 0], 40, 2, 'bad', 2, { dl: 0.6 }), ZC([24, 0], 40, 2, 'bad', 2, { dl: 0.6 }),
-              XB(GD, [-24, 0], GDC, { r: 11, sq: 2, gq: 6, out: 'fade' }), XB(GD + '#2', [24, 0], GDC, { r: 11, sq: 2, gq: 6, out: 'fade', nl: 1 }),
+              ZC([-24, 0], 40, 2, 'bad', 2, { dl: 0.25 }), ZC([24, 0], 40, 2, 'bad', 2, { dl: 0.25 }),
+              XB(GD, [-24, 0], GDC, { r: 11, sq: 2, gq: 6, dl: 0.7, out: 'fade' }), XB(GD + '#2', [24, 0], GDC, { r: 11, sq: 2, gq: 6, dl: 0.7, out: 'fade', nl: 1 }),
               CQ([-40, -40], 315, 90, 70, 4, 'bad', 4), CQ([40, -40], 45, 90, 70, 4, 'bad', 4)],
             cap: '우주 탄생 = 강한 전체 피해 + 경기장이 우주로 · 낙원 강하 = 가운데 양옆 착지 예고 둘(가까울수록 아픔) → 에덴의 수호자 둘이 떨어짐 · 마나 베기 = 수호자가 탱커 쪽으로 부채꼴 · 마나 폭발 = 전체 피해 · 시간 안에 못 잡으면 폭렬(전멸) · 둘을 붙여 놓아도 됨(일반)',
             start: BASE,
@@ -286,7 +303,7 @@
             roles: [['직선 · 창', '경감'], ['직선', '경감'], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             kp: ['1페이즈 기술 반복', '빛 = 뒤로 · 델타 = 구석'] }
         ] }
-    ]), [100, 100]),
+    ])),
     GL: [
       ['선과 악', '무엇을 봄?', '4명 구름 구슬 = 바깥에서 원 · 탱커 둘 줄 = 직선.'],
       ['에덴 플레어', '어디?', '에덴 프라임 발밑 5m 안.'],
@@ -322,8 +339,8 @@
   const REG = { D4: [0, 24], H1: [-26, 16], H2: [26, 16], D1: [-22, 40], D2: [22, 40], D3: [0, 46], T1: [-28, -34], T2: [28, -34] };
   // 완전한 광선(도는 직선): 구슬 넷 — 북 · 남 가장자리 둘 · 가운데 양옆 둘(예시) · 갈래 셋은 ±20°(예시)
   const RB = [{ p: [-30, 0], a0: 270, a1: 180, who: 'D3', st: [-46, 0] }, { p: [0, -84], a0: 270, a1: 360, who: 'H1', st: [-24, -84] }, { p: [0, 84], a0: 90, a1: 180, who: 'H2', st: [24, 84] }, { p: [30, 0], a0: 90, a1: 0, who: 'D4', st: [46, 0] }];
-  const RBL = (key, sq, k, gq) => RB.flatMap(o => [-20, 0, 20].map(off => RAY(o.p, o[key] + off, 300, 20, sq, k, gq)));
-  const RSAFE = { T1: [-24, -34], D1: [-60, -30], H1: [-30, -66], D3: [-56, -58], T2: [24, 34], D2: [60, 30], H2: [30, 66], D4: [56, 58] };
+  const RBL = (t, sq, k, gq, o2) => RB.flatMap(o => [-20, 0, 20].map(off => RAY(o.p, o.a0 + (o.a1 - o.a0) * t + off, 300, 20, sq, k, gq, o2)));
+  const RSAFE = { T1: [-24, -34], D1: [-60, -30], H1: [-34, -58], D3: [-64, -46], T2: [24, 34], D2: [60, 30], H2: [34, 58], D4: [64, 46] };
   const SPHS = (sq, gq) => [135, 225, 315, 45].map((a, i) => XB(SPH + (i ? '#' + (i + 1) : ''), P(a, 96), '#9a70d0', Object.assign({ r: 6, sq, gq, out: 'fade' }, i ? { nl: 1 } : {})));
 
   H.add({
@@ -380,7 +397,7 @@
             ],
             seq: [
               { s: '70% 피해', cast: '에덴 그라비데', by: EP, tint: FLASH, tg: TGT(EP), face: 'T1' },
-              { s: '딜러 표식 → 가장자리', cast: '선과 악', by: EP, mv: { D1: [-86, -30], D2: [86, -30], D3: [-50, 86], D4: [50, 86] }, mk: DPS, mkc: '#3d8fe0' },
+              { s: '딜러 표식 → 가장자리', cast: '선과 악', by: EP, mv: { D1: [-86, -30], D2: [86, -30], D3: [-50, 86], D4: [50, 86], H1: [-40, 42], H2: [40, 42] }, mk: DPS, mkc: '#3d8fe0' },
               { s: '지뢰', cast: '냉담의 악덕', by: EP, mv: { D1: [-30, 10], D2: [30, 10], D3: [-14, 46], D4: [14, 46] }, mvAfter: true, mk: [] },
               { s: '발밑으로', cast: '에덴 플레어', by: EP, mv: UNDER, face: 'T1' }
             ],
@@ -403,7 +420,7 @@
               '[표식 넘기기] H1 → T1 · H2 → T2로 넘김(넘긴 사람은 6초 동안 표식 대상 제외): 탱커는 20초 고통 → 힐러가 크게 회복.'
             ],
             seq: [
-              { s: '탱커 표식', cast: '선과 악', by: EP, mv: { T1: [-60, -76], T2: [60, -76], D1: [-18, 30], D2: [18, 30], H1: [-36, 46], H2: [36, 46], D3: [-14, 60], D4: [14, 60] }, mk: ['T1', 'T2'], mkc: '#3d8fe0', face: 0 },
+              { s: '탱커 표식', cast: '선과 악', by: EP, mv: { T1: [-60, -76], T2: [60, -76], D1: [-18, 30], D2: [18, 30], H1: [-34, 60], H2: [34, 60], D3: [-14, 60], D4: [14, 60] }, mk: ['T1', 'T2'], mkc: '#3d8fe0', face: 0 },
               { s: '직선 둘', cast: '허영의 악덕', by: EP, mk: [] },
               { s: '탱커 교대', cast: '낙원의 창', by: EP, mv: { T1: [-20, -32], T2: [6, -36] }, aggro: 'T2', face: 'T2', mk: ['T2'], mkc: '#d24545' },
               { s: '힐러 표식', cast: '선과 악', by: EP, mk: ['H1', 'H2'], mkc: '#3d8fe0' },
@@ -418,7 +435,7 @@
           { h: '완전한 빛(구석) · 델타 공격(십자 · 구석 산개 · 바닥 예고 없음)', en: "Pure Light · Delta Attack (Eden's Thunder III · Blizzard III · Fire III)", cast: '델타 공격',
             d: [ARENA, ...BASEP(), BOSS(), LIGHT(1, 1, 'warn', 1), LIGHT(1, 2, 'bad', 2), ...DELTA(3, 'warn', 3), ...DELTA(4, 'bad', 4)],
             cap: '완전한 빛 = 구석 쪽으로 순간이동 → 앞쪽 전체 · 델타 공격 = 둘레 원(에덴 블리자가) + 네 방향 직선(에덴 선더가) + 모두에게 5m 원(에덴 파이가) · 영웅은 바닥 예고가 없음(그림의 점선은 이해를 돕는 표시) · 구석은 무작위(그림은 남동)',
-            start: { T1: [-26, -28], T2: [6, -36], D1: [-18, 30], D2: [18, 30], H1: [-36, 46], H2: [36, 46], D3: [-14, 60], D4: [14, 60] },
+            start: { T1: [-20, -32], T2: [6, -36], D1: [-18, 30], D2: [18, 30], H1: [-26, -28], H2: [14, -34], D3: [-14, 60], D4: [14, 60] },
             steps: [
               '[완전한 빛] 남동 구석 쪽으로 순간이동해 가운데를 봄: 모두 뒤(구석 쪽)로.',
               '[완전한 빛] 앞쪽 전체에 큰 빛: 뒤에 선 사람만 안전.',
@@ -438,12 +455,12 @@
 
           { h: '차원 전환 · 실낙원(먼 4명 · 5번) · 완전한 광선(구슬 8개 → 가까운 사람) · 완전한 빛 · 차원 전환', en: 'Dimensional Shift · Paradise Lost · Pure Beam · Pure Light', cast: '완전한 광선',
             d: [ARENA, ...BASEP(), BOSS(),
-              ...Object.values(PLP).flatMap(ps => ps.map((p, i) => ZC(p, 30, 2, 'bad', 2, { dl: 0.2 + i * 0.3 }))),
+              ...Object.values(PLP).flatMap(ps => ps.map((p, i) => ZC(p, 30, 2, 'bad', 2, { dl: +(0.18 * (i + 1)).toFixed(2) }))),
               ...ORBS([0, 45, 90, 135, 180, 225, 270, 315], 46, 3, 4),
               ...[0, 45, 90, 135, 180, 225, 270, 315].map(a => RAY(P(a, 46), a, 300, 20, 3, 'warn', 3)),
               ...[0, 45, 90, 135, 180, 225, 270, 315].map(a => RAY(P(a, 46), a, 300, 20, 4, 'bad', 4)),
               LIGHT(2, 5, 'warn', 5), LIGHT(2, 6, 'bad', 6)],
-            cap: '차원 전환 = 전체 피해 + 붉은 경기장 · 실낙원 = 가장 먼 4명을 따라 10m 원이 5번 이어서 떨어짐(게임 데이터 범위는 6m) · 완전한 광선 = 빛 구슬 8개가 각자 가장 가까운 사람 쪽으로 직선(받는 마법 피해량 증가 2초) → 시계 자리 구슬 바로 바깥에 서면 직선이 경기장 밖을 향함 · 그 사이 완전한 빛(구석) · 구슬 자리 · 크기는 예시',
+            cap: '차원 전환 = 전체 피해 + 붉은 경기장 · 실낙원 = 가장 먼 4명을 따라 6m 원이 5번 이어서 떨어짐 · 완전한 광선 = 빛 구슬 8개가 각자 가장 가까운 사람 쪽으로 직선(받는 마법 피해량 증가 2초) → 시계 자리 구슬 바로 바깥에 서면 직선이 경기장 밖을 향함 · 그 사이 완전한 빛(구석) · 구슬 자리 · 크기는 예시',
             start: { T1: [-40, -86], D1: [-86, -40], T2: [40, -86], D2: [86, -40], H1: [-86, 40], D3: [-40, 86], H2: [86, 40], D4: [40, 86] },
             steps: [
               '[차원 전환] 전체 피해 + 붉은 경기장: H1 · H2 · D3 · D4는 에덴 프라임에게서 멀리(네 변), T1 · T2 · D1 · D2는 가까이.',
@@ -476,8 +493,8 @@
         cards: [
           { h: '우주 탄생 · 낙원 강하 · 에덴의 수호자 둘(떼어 놓기) · 마나 강화(끊기) · 마나 베기 · 마나 폭발 · 폭렬', en: 'Fragor Maximus · Paradisal Dive · Guardian of Paradise · Mana Boost · Mana Slice · Mana Burst · Unto Dust', cast: '마나 베기',
             d: [ARENA, ...BASEP(), BOSS({ gq: 1, out: 'fade' }),
-              ZC([-24, 0], 40, 2, 'bad', 2, { dl: 0.6 }), ZC([24, 0], 40, 2, 'bad', 2, { dl: 0.6 }),
-              XB(GD, [-24, 0], GDC, { r: 11, sq: 2, gq: 6, out: 'fade' }), XB(GD + '#2', [24, 0], GDC, { r: 11, sq: 2, gq: 6, out: 'fade', nl: 1 }),
+              ZC([-24, 0], 40, 2, 'bad', 2, { dl: 0.25 }), ZC([24, 0], 40, 2, 'bad', 2, { dl: 0.25 }),
+              XB(GD, [-24, 0], GDC, { r: 11, sq: 2, gq: 6, dl: 0.7, out: 'fade' }), XB(GD + '#2', [24, 0], GDC, { r: 11, sq: 2, gq: 6, dl: 0.7, out: 'fade', nl: 1 }),
               CQ([-70, 0], 270, 90, 70, 5, 'bad', 5), CQ([70, 0], 90, 90, 70, 5, 'bad', 5)],
             cap: '우주 탄생 = 강한 전체 피해 + 우주로 · 낙원 강하 = 착지 예고 둘(가까울수록 아픔) → 에덴의 수호자 둘 · 둘이 가까우면 받는 피해량 감소 → 서 · 동으로 떼어 놓음 · 마나 강화 = 5초 시전 · 끊지 못하면 주는 피해량 증가 · 마나 베기 = 탱커 쪽 부채꼴 · 마나 폭발 = 강한 전체 피해 두 번 · 50초 안에 못 잡으면 폭렬(전멸)',
             start: BASE,
@@ -566,7 +583,7 @@
           { h: '차원 전환 · 입체마법진(처치) · 완전한 광선(도는 직선) · 완전한 빛 · 차원 전환', en: 'Dimensional Shift · Arcane Sphere · Pure Beam (rotating) · Pure Light', cast: '완전한 광선',
             d: [ARENA, ...BASEP(), BOSS(), ...SPHS(1, 2),
               ...RB.map((o, i) => XB(ORB + (i ? '#' + (i + 1) : ''), o.p, '#f4e27a', Object.assign({ r: 5, sq: 3, gq: 4, out: 'fade', dl: i * 0.2 }, i ? { nl: 1 } : {}))),
-              ...RBL('a0', 3, 'warn', 3), ...RBL('a1', 4, 'bad', 4),
+              ...RBL(0, 3, 'warn', 3), ...RBL(0, 4, 'bad', 4, { dl: 0.25, til: 0.5 }), ...RBL(0.5, 4, 'bad', 4, { dl: 0.5, til: 0.75 }), ...RBL(1, 4, 'bad', 4, { dl: 0.75 }),
               LIGHT(1, 5, 'warn', 5), LIGHT(1, 6, 'bad', 6)],
             cap: '차원 전환 = 전체 피해 + 입체마법진 넷 → 늦게 잡으면 운석이 떨어짐 · 완전한 광선 = 빛 구슬 넷(가장자리 둘 · 가운데 둘)이 각자 가장 가까운 사람 쪽으로 직선 3갈래 → 화살표 방향으로 90도 돌며 여러 번(받는 마법 피해량 증가) · 가운데 구슬은 가까운 가장자리 쪽, 가장자리 구슬은 가운데에서 멀어지는 쪽으로 돌게 겨눔 · 구슬 · 마법진 자리와 도는 방향은 예시',
             start: { T1: [0, -34], T2: [20, -30], D1: [-18, 30], D2: [18, 30], H1: [-10, 30], H2: [16, 36], D3: [-14, 60], D4: [14, 60] },
@@ -612,7 +629,7 @@
             seq: [
               { s: '70% 피해', cast: '에덴 그라비데', by: EP, tint: FLASH, face: 'T1' },
               { s: '발밑으로', cast: '에덴 플레어', by: EP, mv: UNDER, face: 'T1' },
-              { s: '탱커 직선', cast: '허영의 악덕', by: EP, mv: { T1: [-60, -76], T2: [60, -76], D1: [-18, 30], D2: [18, 30], H1: [-36, 46], H2: [36, 46], D3: [-14, 60], D4: [14, 60] }, mk: ['T1', 'T2'], mkc: '#3d8fe0', face: 0 },
+              { s: '탱커 직선', cast: '허영의 악덕', by: EP, mv: { T1: [-60, -76], T2: [60, -76], D1: [-18, 30], D2: [18, 30], H1: [-34, 60], H2: [34, 60], D3: [-14, 60], D4: [14, 60] }, mk: ['T1', 'T2'], mkc: '#3d8fe0', face: 0 },
               { s: '변 가운데 지뢰', cast: '냉담의 악덕', by: EP, mv: { D1: [-86, 0], D2: [86, 0], D3: [0, 86], D4: [0, -86], T1: [-20, -34], T2: [20, -34] }, mk: DPS, mkc: '#3d8fe0', face: 'T1' },
               { s: '구석으로', cast: '에덴 선더가', by: EP, mv: { T1: [-40, -86], D1: [-86, -44], T2: [40, -86], D2: [86, -44], H1: [-86, 44], D3: [-60, 88], H2: [86, 44], D4: [60, 88] }, mk: [] },
               { s: '전멸기', cast: '우주 탄생', by: EP, mv: BASE, face: 'T1' }
@@ -622,7 +639,7 @@
             sw: { 3: '이번엔 지뢰 뒤에 델타 공격이 바로 옴. 지뢰를 구석에 깔면 델타 때 설 구석이 없어져서 변 가운데에 깔음.' },
             kp: ['지뢰 = 변 가운데', '시간 끝 = 우주 탄생'] }
         ] }
-    ]), [100, 100]),
+    ])),
     GL: [
       ['선과 악', '무엇을 봄?', '처음 표식이 붙은 롤 · 복낙원이 있는지.'],
       ['복낙원', '어떻게?', '선과 악 · 델타 공격이 거꾸로(쉐어 · 안쪽 모임).'],
@@ -644,6 +661,6 @@
       ['공개 트리거(cactbot) · e1s', CB('e1s.ts'), '선과 악 롤별 판단 · 델타 공격 대처']
     ],
     VID: [],
-    audit: '각성편(영웅) 1층 새로 씀(칠흑 레이드 1차). 이름은 한섭 게임 데이터 번호로 맞춤: 레이드 「희망의 낙원 에덴: 각성편(영웅) 1」(ContentFinderCondition 654) · 에덴 프라임(8345) · 에덴의 수호자(8344) · 입체마법진(8342) · 에덴 그라비데(3D70) · 에덴 플레어(3D73 · 도넛) · 선과 악(44EE 탱커 · 44EF 딜러 · 44F0 힐러 · 복낙원 3D78 · 3D7A · 3D7D) · 허영의 악덕(44F1 · 직선 6m) · 냉담의 악덕(44F2 · 6m) · 절도의 악덕(44F3) · 교만의 악덕(3D79 · 직선 8m) · 나태의 악덕(3D7C · 6m) · 탐욕의 악덕(3D7E) · 차원 전환(3D7F) · 완전한 광선(3D80 · 3D82 · 직선 3D81 · 3D83 · 3D84 너비 4m) · 실낙원(3D86 · 원 3D87 6m) · 낙원의 창(3D88) · 천국의 절단(3D89) · 완전한 빛(3D8A) · 우주 탄생(3D8B · 전멸기 45E4) · 영원의 숨결(3D8C) · 마나 강화(3D8D) · 마나 베기(3D8E) · 마나 폭발(3D8F) · 폭렬(3D90) · 낙원 강하(3D91) · 델타 공격(44F4 · 44F8) · 에덴 파이가 · 블리자가 · 선더가(44F5~44F7) · 되찾은 파이가(44F9 · 쉐어 6m) · 되찾은 블리자가(44FA · 도넛) · 되찾은 선더가(44FB · 5m) · 복낙원(44FC · 버프 1974) · 디버프: 표식(2112) · 표식 대상 제외 · 받는 물리 피해량 증가 · 받는 마법 피해량 증가 · 고통 · 독. 순서는 cactbot e1s 타임라인 · 영문 위키 순서표. 실낙원 크기는 위키 10m · 게임 데이터 6m(글에 둘 다 적음 · 그림은 6m). 모르는 것: 빛 구슬 자리(그림은 시계 자리 46 · 도는 광선 넷은 예시) · 도는 방향 · 갈래 사이 각도(그림 ±20도), 입체마법진 자리와 「운석」 기술 이름, 지뢰 남는 시간, 마나 베기 각도(그림 90도), 시간 끝 전멸 시각(위키 약 10분), 「빛 구슬」은 설명 이름. 영상 · 한섭 공략 글은 못 봄(유튜브 봇 확인).'
+    audit: '각성편(영웅) 1층 새로 씀(칠흑 레이드 1차). 이름은 한섭 게임 데이터 번호로 맞춤: 레이드 「희망의 낙원 에덴: 각성편(영웅) 1」(ContentFinderCondition 654) · 에덴 프라임(8345) · 에덴의 수호자(8344) · 입체마법진(8342) · 에덴 그라비데(3D70) · 에덴 플레어(3D73 · 도넛) · 선과 악(44EE 탱커 · 44EF 딜러 · 44F0 힐러 · 복낙원 3D78 · 3D7A · 3D7D) · 허영의 악덕(44F1 · 직선 6m) · 냉담의 악덕(44F2 · 6m) · 절도의 악덕(44F3) · 교만의 악덕(3D79 · 직선 8m) · 나태의 악덕(3D7C · 6m) · 탐욕의 악덕(3D7E) · 차원 전환(3D7F) · 완전한 광선(3D80 · 3D82 · 직선 3D81 · 3D83 · 3D84 너비 4m) · 실낙원(3D86 · 원 3D87 6m) · 낙원의 창(3D88) · 천국의 절단(3D89) · 완전한 빛(3D8A) · 우주 탄생(3D8B · 전멸기 45E4) · 영원의 숨결(3D8C) · 마나 강화(3D8D) · 마나 베기(3D8E) · 마나 폭발(3D8F) · 폭렬(3D90) · 낙원 강하(3D91) · 델타 공격(44F4 · 44F8) · 에덴 파이가 · 블리자가 · 선더가(44F5~44F7) · 되찾은 파이가(44F9 · 쉐어 6m) · 되찾은 블리자가(44FA · 도넛) · 되찾은 선더가(44FB · 5m) · 복낙원(44FC · 버프 1974) · 디버프: 표식(2112) · 표식 대상 제외 · 받는 물리 피해량 증가 · 받는 마법 피해량 증가 · 고통 · 독. 순서는 cactbot e1s 타임라인 · 영문 위키 순서표. 실낙원 크기는 위키 10m · 게임 데이터 6m(글 · 그림은 게임 데이터 값 6m). 모르는 것: 빛 구슬 자리(그림은 시계 자리 46 · 도는 광선 넷은 예시) · 도는 방향 · 갈래 사이 각도(그림 ±20도), 입체마법진 자리와 「운석」 기술 이름, 지뢰 남는 시간, 마나 베기 각도(그림 90도), 시간 끝 전멸 시각(위키 약 10분), 「빛 구슬」은 설명 이름. 영상 · 한섭 공략 글은 못 봄(유튜브 봇 확인).'
   });
 })();

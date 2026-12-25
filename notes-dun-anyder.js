@@ -46,11 +46,12 @@
   const BACK1 = { T1: [0, -40], D1: [24, 0], H1: [-14, 36], D2: [30, 44] };
   // 돌리오두스(땅 위)
   const DXY = [0, -10];
-  const DCW = 90;
+  const DCW = 60;
   const DSIDE = { T1: [[20, -40], [-30, -34]], D1: [-40, 0], H1: [-34, 40], D2: [-14, 50] };
   // 헤엄치는 클라도셀라케
   const SWC = [-96, 30], JMC = [-50, 30];
   const AWAY = { T1: [26, -40], D1: [44, -6], H1: [22, 36], D2: [2, 56] };
+const AWAY_P = Object.assign({}, AWAY, { D1: [[-4, 16], [24, 12], AWAY.D1] });
   // 헤엄치는 돌리오두스
   const SWD = [96, 0];
   const DCW2 = 60;
@@ -83,7 +84,7 @@
   const EDGE = [0, -84];
   const KBD = 128;
   const GRW = [[-46, -20], [46, -20], [-46, 40], [46, 40]];
-  const HUG = { T1: [-5, -69], D1: [5, -69], H1: [-15, -74], D2: [15, -74] };
+  const HUG = { T1: [-7, -64], D1: [7, -64], H1: [-19, -73], D2: [19, -73] };
   const HUG_P = { T1: [[-3, 20], HUG.T1], D1: [[3, 20], HUG.D1], H1: [[-9, 20], HUG.H1], D2: [[9, 20], HUG.D2] };
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름 · 범위 모양', Status: '상태 이름', ContentFinderCondition: '던전 정보', InstanceContentTextData: '진행 목표', PlaceName: '지명', Quest: '퀘스트 이름' };
@@ -112,16 +113,16 @@
         cards: [
           { h: '준비 · 가는 길 · 사악한 갑옷 노아히온토 = 방 전체에 닿는 원 → 반드시 끊기', cast: '노아히온토',
             cap: '가는 길의 사악한 갑옷 · 노아히온토 = 방 전체에 닿는 넓은 원 → 피할 곳이 없으니 말참견 · 머리 쏘기 또는 기절 기술로 끊기',
-            d: [B(EA, EAX, BC[EA], { r: 12, gq: 4, out: 'fade' }), CC(EAX, 100, 2, 'warn', 2)],
+            d: [B(EA, EAX, BC[EA], { r: 12, gq: 4 }), CC(EAX, 165, 2, 'warn', 2, { clip: 1 })],
             start: ENTRY,
             steps: [
               `[가는 길] ${EA}: T1이 도발로 붙잡고, D1 · D2 · H1은 둘레에서 공격합니다.`,
-              `[노아히온토] ${EA}가 시전: 방 전체에 닿으니 피하지 말고 말참견 · 머리 쏘기 또는 기절 기술로 끊습니다.`,
+              `[노아히온토] ${EA}이 시전: 방 전체에 닿으니 피하지 말고 말참견 · 머리 쏘기 또는 기절 기술로 끊습니다.`,
               '[노아히온토] D2가 머리 쏘기로 끊음: 시전이 멈추면 공격을 이어 갑니다.',
               `[가는 길] ${EA} 처치: 쓰러지면 다음 무리로 갑니다.`
             ],
             seq: [
-              { s: '붙잡기', cast: '도발', by: 'T1', aggro: { [EA]: 'T1' }, mv: PULL, mk: [EA], mkc: RED, tg: { T1: EA, D1: EA, D2: EA } },
+              { s: '붙잡기', walkIn: 'avoid', cast: '도발', by: 'T1', aggro: { [EA]: 'T1' }, mv: PULL, mk: [EA], mkc: RED, tg: { T1: EA, D1: EA, D2: EA } },
               { s: '끊기', cast: '노아히온토', by: EA, mk: ['D2', 'T1'], mkc: GOLD },
               { s: '끊음', cast: '머리 쏘기', by: 'D2', mk: [] },
               { s: '처치', mv: PULL, mk: [] }
@@ -145,7 +146,7 @@
               '[클라도셀라케] 다시 공격: D2는 장판을 피해 보스 곁으로 돌아옵니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: HOME, tg: { T1: CL, D1: CL, D2: CL } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: CL, D1: CL, D2: CL } },
               { s: '탱커 강공격', cast: '원시 찌르기', by: CL, mk: ['T1'], mkc: RED },
               { s: '원 밖으로', cast: '해일 단두대', by: CL, mv: TGOUT, mk: RN, mkc: CUT },
               { s: '원 터짐', mk: [] },
@@ -159,7 +160,7 @@
 
           { h: '교대 · 돌리오두스가 올라와 대양의 도끼날 = 정면 부채꼴 + 넉백 → 옆으로 · 클라도셀라케는 물속을 헤엄치다 뛰어들어 해일 단두대 → 헤엄치는 상어에게서 떨어지기', cast: '대양의 도끼날',
             cap: '클라도셀라케가 물속으로 들어가고 돌리오두스가 올라옴 · 대양의 도끼날 = 돌리오두스 정면 큰 부채꼴 → 맞으면 넉백 → 정면을 비우고 옆으로 · 헤엄치는 클라도셀라케가 가장자리에서 기운을 모은 뒤 뛰어들어 해일 단두대 → 뛰어드는 자리 둘레 원 → 그 상어에게서 먼 쪽으로',
-            d: [B(CL, BXY, BC[CL], { r: 14, gq: 1, out: 'fade' }), B(DO, DXY, BC[DO], { r: 14, sq: 1 }), B(NM(CL, 1), SWC, BC[CL], { r: 14, sq: 1 }),
+            d: [B(CL, BXY, BC[CL], { r: 14 }), B(DO, SWD, BC[DO], { r: 14 }),
               ZC(LNX, LNR, 0, 'bad', false, { c: WATER }),
               CN(DXY, 90, DCW, 200, 2, 'warn', 2), CN(DXY, 90, DCW, 200, 3, 'bad', 3, { c: WATER }),
               ZC(JMC, TGR, 4, 'warn', 4), ZC(JMC, TGR, 5, 'bad', 5, { c: WATER })],
@@ -172,11 +173,11 @@
               `[해일 단두대] ${CL}가 뛰어들어 원 터짐: 떨어져 있으면 맞지 않습니다.`
             ],
             seq: [
-              { s: '교대', aggro: { [DO]: 'T1' }, face: { [DO]: 90 }, mv: { T1: [32, -12], D1: [-22, 2] }, mk: [DO], mkc: RED, tg: { T1: DO, D1: DO, D2: DO } },
+              { s: '교대', aggro: { [DO]: 'T1' }, face: { [DO]: 90 }, bm: { [CL]: { to: SWC, leap: 1 }, [DO]: { to: DXY, leap: 1 } }, mv: { T1: [32, -12], D1: [[2, 16], [-24, 2]] }, mk: [DO], mkc: RED, tg: { T1: DO, D1: DO, D2: DO } },
               { s: '뒤쪽으로', cast: '대양의 도끼날', by: DO, mv: DSIDE, mk: RN, mkc: CUT },
               { s: '부채꼴 터짐', mk: [] },
-              { s: '헤엄치는 상어에게서 떨어지기', cast: '해일 단두대', by: NM(CL, 1), bm: { [NM(CL, 1)]: [-90, 30] }, mv: AWAY, mk: RN, mkc: CUT },
-              { s: '뛰어들어 터짐', bm: { [NM(CL, 1)]: JMC }, mk: [] }
+              { s: '헤엄치는 상어에게서 떨어지기', cast: '해일 단두대', by: CL, bm: { [CL]: [-90, 30] }, mv: AWAY_P, mk: RN, mkc: CUT },
+              { s: '뛰어들어 터짐', bm: { [CL]: { to: JMC, leap: 1 } }, mk: [] }
             ],
             seqMap: [1, 2, 3, 4, 5],
             sw: { 3: '헤엄치는 상어는 대상으로 잡을 수 없습니다. 기운을 모으는 안내가 나오면 그 상어가 어디 있는지 먼저 봅니다.' },
@@ -184,9 +185,7 @@
 
           { h: '다시 교대 · 헤엄치는 돌리오두스의 대양의 도끼날 = 가장자리에서 큰 부채꼴 → 그 상어 옆(남북)으로 · 바다의 파괴력 = 전체 · 끝 무렵 상어의 기백 뒤 바다의 파괴력', cast: '바다의 파괴력',
             cap: '클라도셀라케가 다시 올라오고 돌리오두스가 물속으로 · 헤엄치는 돌리오두스가 동쪽 가장자리에서 기운을 모은 뒤 대양의 도끼날 → 그 상어 앞쪽 큰 부채꼴 → 상어의 옆(남북 가장자리)으로 · 바다의 파괴력 = 파티 전체 피해 · 끝 무렵 두 상어가 상어의 기백을 쓴 뒤 바다의 파괴력',
-            d: [B(NM(CL, 1), JMC, BC[CL], { r: 14, gq: 1, out: 'fade' }), B(DO, DXY, BC[DO], { r: 14, gq: 1, out: 'fade' }),
-              B(CL, BXY, BC[CL], { r: 14, sq: 1 }), B(NM(DO, 1), [94, -34], BC[DO], { r: 14, sq: 1 }),
-              ZC(LNX, LNR, 0, 'bad', 1, { c: WATER }),
+            d: [B(CL, JMC, BC[CL], { r: 14 }), B(DO, DXY, BC[DO], { r: 14 }),
               CN(SWD, 270, DCW2, 220, 2, 'warn', 2), CN(SWD, 270, DCW2, 220, 3, 'bad', 3, { c: WATER })],
             start: AWAY,
             steps: [
@@ -197,8 +196,8 @@
               '[상어의 기백] 끝 무렵 두 상어가 함께 시전: 이어서 바다의 파괴력이 오니 H1은 미리 회복합니다.'
             ],
             seq: [
-              { s: '교대', aggro: { [CL]: 'T1' }, mv: { T1: [20, -44] }, mk: [CL], mkc: RED, tg: { T1: CL, D1: CL, D2: CL } },
-              { s: '상어 옆으로', cast: '대양의 도끼날', by: NM(DO, 1), bm: { [NM(DO, 1)]: SWD }, mv: DSIDE2, mk: RN, mkc: CUT },
+              { s: '교대', aggro: { [CL]: 'T1' }, bm: { [CL]: { to: BXY, leap: 1 }, [DO]: { to: SWD, leap: 1 } }, mv: { T1: [20, -44] }, mk: [CL], mkc: RED, tg: { T1: CL, D1: CL, D2: CL } },
+              { s: '상어 옆으로', cast: '대양의 도끼날', by: DO, mv: DSIDE2, mk: RN, mkc: CUT },
               { s: '부채꼴 터짐', mk: [] },
               { s: '전체 공격', cast: '바다의 파괴력', by: CL, tint: FLASH, mv: AFTER, mk: ['H1'], mkc: CUT },
               { s: '상어의 기백', cast: '상어의 기백', by: CL, mk: ['H1'], mkc: CUT }
@@ -225,7 +224,7 @@
               '[나무 폭풍] 파티 전체 피해: H1은 회복을 준비하고, 모두 보스 곁으로 돌아갑니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: HOMEM, tg: { T1: MO, D1: MO, D2: MO } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOMEM, tg: { T1: MO, D1: MO, D2: MO } },
               { s: '탱커 공격', cast: '채찍', by: MO, mk: ['T1'], mkc: RED },
               { s: '흩어지기', cast: '수액 세례', by: MO, mv: SAPS, mk: ['H1', 'D1', 'D2'], mkc: SAP },
               { s: '원 터짐', mk: [] },
@@ -253,7 +252,7 @@
               { s: '첫 내려치기', mk: [] },
               { s: '따라 돌기', face: { [MO]: 30 }, mv: GAP(30), mk: RN, mkc: CUT },
               { s: '다시 내려침', face: { [MO]: 60 }, mv: GAP(60), mk: [] },
-              { s: '보스 뒤로', cast: '불길한 탄식', by: MO, mv: BEHM, mk: RN, mkc: CUT },
+              { s: '보스 뒤로', cast: '불길한 탄식', by: MO, mv: Object.assign({}, BEHM, { T1: [P(315, 32), BEHM.T1] }), mk: RN, mkc: CUT },
               { s: '부채꼴 터짐', mk: [], tg: { T1: MO, D1: MO, D2: MO } }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
@@ -278,7 +277,7 @@
             seq: [
               { s: '꽃밭 보기', cast: '개화', by: MO, mv: BLOK, mk: RN, mkc: CUT },
               { s: '장판 남음', mk: [] },
-              { s: '흩어지기', cast: '수액 세례', by: MO, mv: SAPS2, mk: ['H1', 'D1', 'D2'], mkc: SAP },
+              { s: '흩어지기', cast: '수액 세례', by: MO, mv: Object.assign({}, SAPS2, { H1: [[-14, 28], [-26, 6], SAPS2.H1] }), mk: ['H1', 'D1', 'D2'], mkc: SAP },
               { s: '원 터짐', mk: [] },
               { s: '다음 개화', cast: '개화', by: MO, mv: BLOK, mk: RN, mkc: CUT, tg: { T1: MO, D1: MO, D2: MO } }
             ],
@@ -308,7 +307,7 @@
               `[${ORB}] 한 명씩 닿아 줍기: 주운 사람은 주는 피해량 증가를 받고 구슬은 사라집니다.`
             ],
             seq: [
-              { s: '기본 자리', mv: HOMEQ, tg: { T1: QZ, D1: QZ, D2: QZ } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOMEQ, tg: { T1: QZ, D1: QZ, D2: QZ } },
               { s: '탱커 강공격', cast: '충격 전류', by: QZ, mk: ['T1'], mkc: RED },
               { s: '전체 공격', cast: '벼락', by: QZ, tint: FLASH, mk: ['H1'], mkc: CUT },
               { s: '흩어지기', cast: '번개 폭풍', by: QZ, mv: TSS, mk: RN, mkc: ELEC },
@@ -340,8 +339,8 @@
           { h: '역전류 = 보스가 가장자리로 날아가 반대쪽으로 밀어냄 · 원형전류 = 보스 몸 안쪽만 빼고 방 전체 고리 + 점점 커지는 원 4개 → 커지는 원을 피해 보스 발밑으로', cast: '원형전류',
             cap: '역전류 = 보스가 한쪽 가장자리로 날아간 뒤 일행을 반대쪽 가장자리로 밀어냄 · 원형전류 = 시전이 긴 고리 공격 → 보스 몸 안쪽만 빼고 방 전체에 닿음 → 점점 커지는 원 4개도 함께 → 원 사이 길로 보스 발밑까지 달려가기',
             d: [B(QZ, QXY, BC[QZ], { r: 16 }),
-              DN(EDGE, 14, 200, 3, 'warn', 4), DN(EDGE, 14, 200, 5, 'bad', 5, { c: ELEC }),
-              ...GRW.map(xy => ZC(xy, 30, 3, 'warn', 4, { grow: true })), ...GRW.map(xy => ZC(xy, 30, 5, 'bad', 5, { c: ELEC }))],
+              DN(EDGE, 26, 200, 3, 'warn', 5), DN(EDGE, 26, 200, 5, 'bad', 5, { c: ELEC }),
+              ...GRW.map(xy => ZC(xy, 30, 3, 'warn', 5, { grow: true })), ...GRW.map(xy => ZC(xy, 30, 5, 'bad', 5, { c: ELEC }))],
             start: PLG,
             steps: [
               '[역전류] 보스가 북쪽 가장자리로 날아감: 모두 보스 곁에 모입니다.',

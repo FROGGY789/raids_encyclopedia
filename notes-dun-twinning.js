@@ -58,7 +58,7 @@
   const LBX = [[-40, -30], [40, -30], [-30, 40], [36, 36]];
   const LBU = (i, o = {}) => B(NM(LB, i), LBX[i], BC[LB], Object.assign({ r: 6, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
   const SHR = 28;
-  const LBOK = { T1: [0, -40], D1: [10, -2], H1: [0, 66], D2: [-62, 0] };
+  const LBOK = { T1: [0, -40], D1: [22, 4], H1: [0, 66], D2: [-62, 0] };
   const LZ = [-36, 36], LW = 24;
   const LASERS = (sq, k, gq, o) => LZ.map(x => BD([x, -100], [x, 100], LW, sq, k, gq, o)).concat(LZ.map(y => BD([-100, y], [100, y], LW, sq, k, gq, o)));
   const LZOK = { T1: [0, -64], D1: [64, 0], H1: [-64, 0], D2: [0, 64] };
@@ -106,7 +106,7 @@
         cards: [
           { h: '준비 · 가는 길 · 자동제어 미노타우로스 128톤즈 휘두르기 = 끊기 · 양산형 칼리야 가운뎃머리 = 기절로 끊기 · 활성된 파충류 광포 = 끊기', cast: '128톤즈 휘두르기',
             cap: '가는 길 곳곳의 끊을 몹(그림은 한데 모음) · 128톤즈 휘두르기 = 자동제어 미노타우로스 둘레 원 → 말참견 · 머리 쏘기로 끊기 · 끊지 못하면 원 밖으로 · 가운뎃머리 = 양산형 칼리야 → 기절 기술로 끊기 · 광포 = 활성된 파충류 → 말참견 · 머리 쏘기로 끊기',
-            d: [B(MN, MNX, BC[MN], { r: 10, gq: 5, out: 'fade' }), B(KL, KLX, BC[KL], { r: 10, gq: 5, out: 'fade' }), B(RP, RPX, BC[RP], { r: 9, gq: 5, out: 'fade' }),
+            d: [B(MN, MNX, BC[MN], { r: 10, gq: 5 }), B(KL, KLX, BC[KL], { r: 10, gq: 5 }), B(RP, RPX, BC[RP], { r: 9, gq: 5 }),
               ZC(MNX, 36, 2, 'warn', 2)],
             start: ENTRY,
             steps: [
@@ -129,7 +129,7 @@
 
           { h: '기본 자리 · 공격 조짐 = 보스 정면 부채꼴(탱커도 옆으로 비켜 피할 수 있음) · 야수의 포효 = 전체 · XXX 덮치기 = 모두에게 원 → 남북 쪽에 흩어지기 · 우리에 닿지 않기', cast: 'XXX 덮치기',
             cap: '공격 조짐 = 보스 정면 부채꼴 강공격 → 땅을 노리는 공격이라 T1도 옆으로 비키면 피할 수 있음 · 야수의 포효 = 파티 전체 피해 · XXX 덮치기 = 모두에게 큰 원 → 보스가 차례로 뛰어듦 → 서로 겹치지 않게, 동서의 우리에 원이 닿지 않게 남북 쪽에 흩어지기',
-            d: [AZB(), ...CAGES(), CN(BXY, 0, 90, 50, 3, 'bad', 3),
+            d: [AZB(), ...CAGES(), CN(BXY, 0, 120, 50, 3, 'bad', 3),
               ...RN.map(r => ZC(HOME[r], PSR, 5, 'warn', 5, { on: r, c: GOLD })), ...RN.map((r, i) => ZC(PS[r], PSR, 6, 'bad', 6, { c: GOLD, dl: i * 0.2 }))],
             start: PULL,
             steps: [
@@ -141,7 +141,7 @@
               `[XXX 덮치기] 보스가 차례로 뛰어듦: 겹치지 않고 ${CG}에 닿지 않으면 자기 피해만 받습니다.`
             ],
             seq: [
-              { s: '기본 자리', mv: HOME, tg: { T1: AZ, D1: AZ, D2: AZ } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: AZ, D1: AZ, D2: AZ } },
               { s: '옆으로', cast: '공격 조짐', by: AZ, mv: AUGOK, mk: ['T1'], mkc: RED },
               { s: '부채꼴 터짐', mk: [] },
               { s: '전체 공격', cast: '야수의 포효', by: AZ, mv: { T1: HOME.T1 }, tint: FLASH, mk: ['H1'], mkc: CUT },
@@ -173,7 +173,7 @@
               { s: '갈라 서기', cast: '쓸쓸한 충격', by: AZ, mv: FPOS, mk: RN, mkc: GOLD },
               { s: '1 → 2', mk: ['D1', 'H1'], mkc: GOLD },
               { s: '3 → 4', mk: ['D2', 'T1'], mkc: GOLD },
-              { s: '모이기', cast: '박멸', by: AZ, mv: STK1, mk: ['H1'], mkc: STACK },
+              { s: '모이기', cast: '박멸', by: AZ, mv: Object.assign({}, STK1, { T1: [[-34, -34], [-42, 6], STK1.T1] }), mk: ['H1'], mkc: STACK },
               { s: '쉐어 · 불 장판', mk: [] },
               { s: '다시 모이기', cast: '박멸', by: AZ, mv: STK2_P, mk: ['D1'], mkc: STACK },
               { s: '두 번째 터짐', mk: [] }
@@ -205,7 +205,7 @@
               '[알라그 선더] 원 터짐: 겹치지 않았으면 자기 피해만 받습니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: HOME, tg: { T1: MI, D1: MI, D2: MI } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: MI, D1: MI, D2: MI } },
               { s: '탱커 강공격', cast: '번개 광선', by: MI, mk: ['T1'], mkc: RED },
               { s: '뇌탄에서 떨어지기', cast: '전류 방출', by: MI, mv: LBOK, mk: LBX.map((_, i) => NM(LB, i)), mkc: ELEC },
               { s: '방전', cast: '방전', by: LB, mk: [] },
@@ -219,18 +219,18 @@
 
           { h: '뒷부분 = 전류 방출 · 레이저 칼날 · 알라그 선더가 한꺼번에 · 알라그 선더는 T1 · H1에게만 → 뇌탄 · 줄 · 원을 모두 피하는 빈칸', cast: '전류 방출',
             cap: '전투 뒷부분에는 탱커 강공격을 뺀 기술을 한꺼번에 씀 · 이때 알라그 선더는 탱커와 힐러에게만 → 뇌탄 둘레 원 · 레이저 칼날 줄 · 서로의 원을 모두 피하는 빈칸 찾기',
-            d: [MIB(), ...LBX2.map((xy, i) => B(NM(LB, i), xy, BC[LB], Object.assign({ r: 6, plain: 1, gq: 2, out: 'fade' }, i !== 3 ? { nl: 1 } : {}))),
+            d: [MIB(), ...LBX2.map((xy, i) => B(NM(LB, i), xy, BC[LB], Object.assign({ r: 6, plain: 1, sq: 1, gq: 2, out: 'fade' }, i !== 3 ? { nl: 1 } : {}))),
               ...LBX2.map(xy => ZC(xy, SHR, 1, 'warn', 1)), ...LASERS(1, 'warn', 1),
               ZC(ATS.T1, ATR, 1, 'warn', 1, { on: 'T1', c: ELEC }), ZC(ATS.H1, ATR, 1, 'warn', 1, { on: 'H1', c: ELEC }),
               ...LBX2.map(xy => ZC(xy, SHR, 2, 'bad', 2, { c: ELEC })), ...LASERS(2, 'bad', 2, { c: LASER }),
               ZC(ALL.T1, ATR, 2, 'bad', 2, { c: ELEC }), ZC(ALL.H1, ATR, 2, 'bad', 2, { c: ELEC })],
             start: ATS,
             steps: [
-              `[전류 방출 · 레이저 칼날 · 알라그 선더] 한꺼번에 예고: 원은 T1 · H1에게만 오니 T1 · H1은 서로 떨어진 귀퉁이 빈칸, D1 · D2는 ${LB}와 레이저가 없는 빈칸으로 갑니다.`,
+              `[전류 방출 · 레이저 칼날 · 알라그 선더] 한꺼번에 예고: 원은 T1 · H1에게만 오니 T1 · H1은 서로 떨어진 귀퉁이 빈칸, D1 · D2는 ${LB}과 레이저가 없는 빈칸으로 갑니다.`,
               '[방전 · 레이저 칼날 · 알라그 선더] 모두 터짐: 빈칸에 흩어져 있으면 맞지 않습니다.'
             ],
             seq: [
-              { s: '빈칸 찾기', cast: '전류 방출', by: MI, mv: ALL, mk: RN, mkc: CUT },
+              { s: '빈칸 찾기', cast: '전류 방출', by: MI, mv: Object.assign({}, ALL, { D1: [[44, 16], ALL.D1] }), mk: RN, mkc: CUT },
               { s: '모두 터짐', mk: [], tg: { T1: MI, D1: MI, D2: MI } }
             ],
             seqMap: [1, 2],
@@ -255,7 +255,7 @@
               '[전자기포] T1에게 강공격: T1은 보스 앞으로 돌아와 방어 기술을 씁니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: HOMET, tg: { T1: TY, D1: TY, D2: TY } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOMET, tg: { T1: TY, D1: TY, D2: TY } },
               { s: '대각선으로', cast: '마도 십자 레이저', by: TY, mv: DIAG, mk: RN, mkc: CUT },
               { s: '밟지 않기', mk: RN, mkc: CUT },
               { s: '해제 안내', mk: [] },

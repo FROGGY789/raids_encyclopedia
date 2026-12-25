@@ -46,30 +46,30 @@
   const ORBA = [67.5, 157.5, 247.5, 337.5];
   const ORBX = ORBA.map(a => P(a, 76));
   const ORBR = [16, 30, 16, 30];
-  const ORBU = i => B(i % 2 ? NM(SLV, i >> 1) : NM(LV, i >> 1), ORBX[i], i % 2 ? BC[SLV] : BC[LV], Object.assign({ r: i % 2 ? 8 : 6, plain: 1, sq: 1 }, i > 1 ? { nl: 1 } : {}));
+  const ORBU = i => B(i % 2 ? NM(SLV, i >> 1) : NM(LV, i >> 1), ORBX[i], i % 2 ? BC[SLV] : BC[LV], Object.assign({ r: i % 2 ? 8 : 6, plain: 1, sq: 1 }, i === 1 || i === 2 ? { nl: 1 } : {}));
   const MID1 = { T1: [0, 22], D1: [20, -6], H1: [-18, 30], D2: [18, 30] };
   const SIDE = { T1: [-42, -4], H1: [-60, 12], D1: [42, -4], D2: [60, 12] };
 
   /* ═════ 마도 요새 ═════ */
   const MOBX = [10, -40], BLUE = [-40, 20], BLR = 26;
-  const PULL = { T1: [-40, 14], D1: [-8, 30], H1: [0, 66], D2: [14, 44] };
+  const PULL = { T1: [-58, 10], D1: [-8, 30], H1: [0, 66], D2: [14, 44] };
   const MFB = (o = {}) => B(MF, [0, -92], BC[MF], Object.assign({ r: 22 }, o));
-  const TUBE = [-60, 0, 60], LW = 40;
+  const TUBE = [-67, 0, 67], LW = 64;
   const TB = (i, sq, gq) => ZC([TUBE[i], -84], 8, sq, 'shade', gq, { c: GLOW });
   const LANE = (i, sq, k, gq) => BD([TUBE[i], -84], [TUBE[i], 100], LW, sq, k, gq, { c: GLOW });
   const W1X = [[-18, 30], [0, 32], [18, 30], [-10, 46], [12, 48]];
-  const W1 = (sq, gq) => W1X.map((xy, i) => i < 3 ? B(NM(IMP, i), xy, BC[IMP], Object.assign({ r: 7, plain: 1, sq, gq, out: 'fade' }, i ? { nl: 1 } : {}))
-    : B(NM(PRD, i - 3), xy, BC[PRD], Object.assign({ r: 8, plain: 1, sq, gq, out: 'fade' }, i !== 4 ? { nl: 1 } : {})));
-  const WEST1 = { T1: [-60, 12], D1: [-46, 46], D2: [-74, 46], H1: [-60, 74] };
-  const W1W = [[-60, 26], [-50, 32], [-66, 36], [-56, 40], [-70, 26]];
+  const W1 = (sq, gq) => W1X.map((xy, i) => i < 3 ? B(NM(IMP, i), xy, BC[IMP], Object.assign({ r: 7, plain: 1, sq, gq }, i ? { nl: 1 } : {}))
+    : B(NM(PRD, i - 3), xy, BC[PRD], Object.assign({ r: 8, plain: 1, sq, gq }, i !== 4 ? { nl: 1 } : {})));
+  const WEST1 = { T1: [-60, 10], D1: [-40, 46], D2: [-82, 46], H1: [-60, 74] };
+  const W1W = [[-60, 27], [-45, 28], [-75, 28], [-53, 44], [-68, 44]];
   const SPOTX = [0, 40];
   const ONSPOT = { T1: [-21, 40], H1: [-7, 40], D1: [7, 40], D2: [21, 40] };
   const ATCORE = { T1: [-27, -46], H1: [-9, -46], D1: [9, -46], D2: [27, -46] };
-  const W2X = [[-42, 18], [-26, 20], [-10, 18], [8, 20], [24, 18], [40, 20], [-26, 40], [26, 40], [0, 72]];
-  const W2 = (sq, gq) => W2X.map((xy, i) => i < 6 ? B(NM(IMP, i), xy, BC[IMP], Object.assign({ r: 6, plain: 1, sq, gq, out: 'fade' }, i !== 5 ? { nl: 1 } : {}))
-    : i < 8 ? B(NM(SKY, i - 6), xy, BC[SKY], Object.assign({ r: 7, plain: 1, sq, gq, out: 'fade' }, i !== 6 ? { nl: 1 } : {}))
-      : B(COL, xy, BC[COL], { r: 10, plain: 1, sq, gq, out: 'fade' }));
-  const W2P = { T1: [0, -14], D1: [56, 0], H1: [-40, 74], D2: [-56, 0] };
+  const W2X = [[-46, -12], [-31, -10], [-16, -12], [16, -10], [31, -12], [46, -10], [-28, 5], [28, 5], [0, 64]];
+  const W2 = (sq, gq) => W2X.map((xy, i) => i < 6 ? B(NM(IMP, i), xy, BC[IMP], Object.assign({ r: 6, plain: 1, sq, gq }, i !== 5 ? { nl: 1 } : {}))
+    : i < 8 ? B(NM(SKY, i - 6), xy, BC[SKY], Object.assign({ r: 7, plain: 1, sq, gq }, i !== 6 ? { nl: 1 } : {}))
+      : B(COL, xy, BC[COL], { r: 10, plain: 1, sq, gq }));
+  const W2P = { T1: [[0, 22], [0, -36]], D1: [58, 6], H1: [-40, 74], D2: [66, 40] };
   const LY = [-60, -30, 0, 30, 60], LFROM = [-1, 1, -1, 1, -1];
   const MSLU = (i, o = {}) => B(NM(MSL, i), [LFROM[i] * 96, LY[i]], BC[MSL], Object.assign({ r: 6, plain: 1, sq: 1, gq: 4, out: 'fade' }, i !== 1 ? { nl: 1 } : {}, o));
   const ROWE = { T1: [36, 0], H1: [52, 0], D1: [68, 0], D2: [84, 0] };
@@ -87,8 +87,8 @@
   const MEGA = { T1: P(200, 84), H1: P(240, 84), D1: P(120, 84), D2: P(160, 84) };
   const MEGA2 = { T1: P(184, 84), H1: P(256, 84), D1: P(104, 84), D2: P(140, 64) };
   const DN1 = [[-66, -50], [66, 50]], DN2 = [[-66, 50], [66, -50]], DR = 44;
-  const DNU = (k, s, o = {}) => B(NM(NAIL, k * 2 + s), (k ? DN2 : DN1)[s], BC[NAIL], Object.assign({ r: 5, plain: 1 }, k * 2 + s !== 1 ? { nl: 1 } : {}, o));
-  const WAITD = { T1: [-74, 74], H1: [-58, 74], D1: [58, -74], D2: [74, -74] };
+  const DNU = (k, s, o = {}) => B(NM(NAIL, k * 2 + s), (k ? DN2 : DN1)[s], BC[NAIL], Object.assign({ r: 5, plain: 1 }, k * 2 + s !== 0 ? { nl: 1 } : {}, o));
+  const WAITD = { T1: [-78, 42], H1: [-52, 64], D1: [52, -64], D2: [78, -42] };
   const GOTOD = { T1: [-74, -50], H1: [-58, -50], D1: [34, 60], D2: [48, 76] };
   const KRX = [56, 58];
   const KRO = [36, 38];
@@ -122,7 +122,7 @@
         cards: [
           { h: '준비 · 가는 길 · 티아마트 = 바닥에 파란 공격 표시 → 몹 무리를 그 안으로 끌고 가기', cast: '티아마트',
             cap: '첫 보스를 지난 뒤부터 가는 길에서 티아마트가 가끔 바닥에 파란 공격 표시를 그림 → T1이 몹 무리를 파란 표시 안으로 끌고 가면 티아마트의 공격이 몹에게 맞음 · 끊어야 하는 몹 기술은 자료에서 찾지 못함',
-            d: [FIELD(), B(MOB, MOBX, BC[MOB], { r: 12, gq: 4, out: 'fade' }), B(TIA, [80, -84], BC[TIA], { r: 16, sq: 2 }),
+            d: [FIELD(), B(MOB, MOBX, BC[MOB], { r: 12, gq: 4 }), B(TIA, [80, -84], BC[TIA], { r: 16, sq: 2 }),
               ZC(BLUE, BLR, 2, 'shade', 3, { c: ALLY })],
             start: ENTRY,
             steps: [
@@ -132,10 +132,10 @@
               `[가는 길] ${MOB} 처치: 다음 무리로 갑니다.`
             ],
             seq: [
-              { s: '몹 잡기', cast: '도발', by: 'T1', aggro: { [MOB]: 'T1' }, mv: { T1: [10, -26], D1: [34, -44], H1: [0, 50], D2: [30, 24] }, mk: [MOB], mkc: RED, tg: { T1: MOB, D1: MOB, D2: MOB } },
+              { s: '몹 잡기', cast: '도발', by: 'T1', aggro: { [MOB]: 'T1' }, mv: { T1: [10, -20], D1: [34, -44], H1: [0, 50], D2: [30, 24] }, mk: [MOB], mkc: RED, tg: { T1: MOB, D1: MOB, D2: MOB } },
               { s: '파란 표시로', bm: { [MOB]: [-40, 26] }, mv: PULL, mk: ['T1'], mkc: ALLY },
               { s: '표시 터짐', tint: { c: '#4a8ae0', a: 0.14 }, mk: [] },
-              { s: '처치', mv: ENTRY, mk: [] }
+              { s: '처치', mv: Object.assign({}, ENTRY, { T1: [[-62, 46], ENTRY.T1] }), mk: [] }
             ],
             seqMap: [1, 2, 3, 4],
             sw: { 1: '파란 표시는 티아마트의 공격이라 일행은 맞지 않습니다. 몹을 표시 한가운데로 끌어다 둡니다.' },
@@ -157,12 +157,12 @@
               '[전하 폭발] 파티 전체 피해: H1은 회복합니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: HOME1, tg: { T1: AM, D1: AM, D2: AM } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOME1, tg: { T1: AM, D1: AM, D2: AM } },
               { s: '탱커 강공격', cast: '찢어가르기', by: AM, mk: ['T1'], mkc: RED },
-              { s: '피뢰침으로', cast: '낙뢰', by: AM, mv: ATROD, mk: RN, mkc: BOLT },
+              { s: '피뢰침으로', cast: '낙뢰', by: AM, mv: Object.assign({}, ATROD, { T1: [[30, 20], [34, -20], ATROD.T1] }), mk: RN, mkc: BOLT },
               { s: '원 옮김', mv: OFFROD, mk: [] },
               { s: '피뢰침 터짐', mk: [] },
-              { s: '전체 공격', cast: '전하 폭발', by: AM, tint: FLASH, mv: HOME1, mk: ['H1'], mkc: CUT }
+              { s: '전체 공격', cast: '전하 폭발', by: AM, tint: FLASH, mv: Object.assign({}, HOME1, { T1: [[34, -14], [28, 18], HOME1.T1] }), mk: ['H1'], mkc: CUT }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             sw: { 2: '두 사람이 같은 피뢰침으로 가면 한 사람은 옮기지 못합니다. 미리 방향을 나눠 두면 편합니다.' },
@@ -187,10 +187,10 @@
             seq: [
               { s: '구체 피하기', cast: '초뢰', by: AM, mv: MID1, mk: [LV, SLV], mkc: BOLT, tg: { T1: AM, D1: AM, D2: AM } },
               { s: '방전', cast: '방전', by: LV, mk: [] },
-              { s: '피뢰침으로', cast: '낙뢰', by: AM, mv: ATROD, mk: RN, mkc: BOLT },
+              { s: '피뢰침으로', cast: '낙뢰', by: AM, mv: Object.assign({}, ATROD, { T1: [[30, 20], [34, -20], ATROD.T1] }), mk: RN, mkc: BOLT },
               { s: '원 옮김', mv: OFFROD, mk: [] },
               { s: '함께 터짐', mk: [] },
-              { s: '전체 공격', cast: '전하 폭발', by: AM, tint: FLASH, mv: MID1, mk: ['H1'], mkc: CUT }
+              { s: '전체 공격', cast: '전하 폭발', by: AM, tint: FLASH, mv: Object.assign({}, MID1, { T1: [[34, -14], [26, 14], MID1.T1] }), mk: ['H1'], mkc: CUT }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             sw: { 2: '구체 곁의 피뢰침에 원을 옮기러 가면 구체의 방전에 함께 맞습니다. 구체와 구체 사이 피뢰침을 고릅니다.' },
@@ -234,17 +234,17 @@
               `[${MF}] ${IMP} 셋 · ${PRD} 둘: T1이 모두 붙잡아 한곳에 모읍니다.`,
               '[요새 대포] 북쪽 벽 대포 셋 가운데 가운데 · 동쪽 둘이 빛남: 몹을 데리고 빛나지 않는 서쪽 대포 앞으로 옮깁니다.',
               '[요새 대포] 빛나는 대포 앞으로 직선 터짐: 서쪽 줄에 있으면 맞지 않습니다.',
-              '[대형 마도 미사일] H1 발밑에 큰 원: H1은 동북쪽으로 원 밖에 나갑니다.',
+              '[대형 마도 미사일] H1 발밑에 큰 원: H1은 서쪽으로 원 밖에 나갑니다.',
               '[대형 마도 미사일] 원 터짐: 다른 사람도 원 밖이라 맞지 않습니다.',
               `[${MF}] 몹 무리를 모두 처치 → 대포가 멈추고 바닥에 빛나는 곳: 모두 빛나는 곳에 올라섭니다.`
             ],
             seq: [
-              { s: '몹 모으기', cast: '도발', by: 'T1', aggro: { [IMP]: 'T1' }, mv: { T1: [0, 12], D1: [34, 40], H1: [0, 76], D2: [-34, 40] }, mk: [IMP, PRD], mkc: RED, tg: { T1: IMP, D1: IMP, D2: IMP } },
-              { s: '빛나지 않는 줄로', cast: '요새 대포', by: MF, bm: Object.fromEntries(W1X.map((_, i) => [i < 3 ? NM(IMP, i) : NM(PRD, i - 3), W1W[i]])), mv: WEST1, mk: RN, mkc: CUT },
+              { s: '몹 모으기', cast: '도발', by: 'T1', aggro: { [IMP]: 'T1' }, mv: { T1: [[-38, 52], [-36, 14], [0, 10]], D1: [34, 40], H1: [0, 76], D2: [-34, 40] }, mk: [IMP, PRD], mkc: RED, tg: { T1: IMP, D1: IMP, D2: IMP } },
+              { s: '빛나지 않는 줄로', cast: '요새 대포', by: MF, bm: Object.fromEntries(W1X.map((_, i) => [i < 3 ? NM(IMP, i) : NM(PRD, i - 3), W1W[i]])), mv: Object.assign({}, WEST1, { D1: [[24, 62], [-24, 62], WEST1.D1], D2: [[-46, 62], [-74, 62], WEST1.D2] }), mk: RN, mkc: CUT },
               { s: '대포 터짐', mk: [] },
-              { s: '원 밖으로', cast: '대형 마도 미사일', by: MF, mv: { H1: [-38, 50] }, mk: ['H1'], mkc: FIRE },
+              { s: '원 밖으로', cast: '대형 마도 미사일', by: MF, mv: { H1: [-87, 61] }, mk: ['H1'], mkc: FIRE },
               { s: '원 터짐', mk: [] },
-              { s: '빛나는 곳으로', mv: ONSPOT, mk: RN, mkc: SPOT }
+              { s: '빛나는 곳으로', mv: Object.assign({}, ONSPOT, { T1: [[-24, 14], ONSPOT.T1], D2: [[-70, 66], [10, 64], ONSPOT.D2], H1: [[-40, 66], [-14, 56], ONSPOT.H1] }), mk: RN, mkc: SPOT }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             sw: { 1: '대포가 빛나기 시작하면 북쪽 벽을 봅니다. 몹을 데리고 빛나지 않는 대포 앞 줄로 함께 옮겨야 몹도 놓치지 않습니다.' },
@@ -252,10 +252,10 @@
 
           { h: '마도핵 = 빛나는 곳에서 날아올라 공격 · 방어 반응 = 전체가 되풀이 · 절반에서 아래로 튕겨 남 → 2단계 몹 무리 · 고갈 = 직선 · 에테르탄 = 원', cast: '방어 반응',
             cap: '빛나는 곳에 올라서면 모두 위로 날아올라 마도핵 앞에 섬 → 빨리 공격 · 마도핵이 공격받는 동안 방어 반응(파티 전체 피해)을 되풀이 · 체력 절반에서 모두 아래로 튕겨 나고 방어막이 다시 켜짐 → 2단계 몹 무리(매료된 제국 병사 · 텔로포로이 스카이아머 · 텔로포로이 콜로서스 II) · 고갈 = 콜로서스 II가 한 사람 쪽으로 직선 · 에테르탄 = 스카이아머가 한 사람 발밑에 원',
-            d: [FIELD(), MFB(), ...TUBE.map((_, i) => ZC([TUBE[i], -84], 8, 0, 'shade', 0, { c: '#8a8a9a' })), ZC(SPOTX, 22, 0, 'safe', 1, { c: SPOT }),
+            d: [FIELD(), MFB(), ...TUBE.map((_, i) => ZC([TUBE[i], -84], 8, 0, 'shade', 0, { c: '#8a8a9a' })), ZC(SPOTX, 22, 1, 'safe', 1, { c: SPOT }),
               B(CORE, [0, -76], BC[CORE], { r: 9, sq: 1, gq: 3, out: 'fade' }),
               ...W2(4, 7),
-              BD([0, 72], [70, -6], 21, 5, 'warn', 5, { c: RED }), BD([0, 72], [70, -6], 21, 6, 'bad', 6, { c: RED }),
+              BD([0, 64], [72, -10], 34, 5, 'warn', 5, { c: RED }), BD([0, 64], [72, -10], 34, 6, 'bad', 6, { c: RED }),
               ZC([-40, 70], 18, 5, 'warn', 5, { c: FIRE }), ZC([-40, 70], 18, 6, 'bad', 6, { c: FIRE })],
             start: ONSPOT,
             steps: [
@@ -272,9 +272,9 @@
               { s: '전체 되풀이', cast: '방어 반응', by: CORE, tint: FLASH, mk: ['H1'], mkc: CUT },
               { s: '튕겨 남', kb: { from: [0, -76], dir: 180, d: 70, arrow: true }, mk: [] },
               { s: '몹 모으기', cast: '도발', by: 'T1', aggro: { [IMP]: 'T1' }, mv: W2P, mk: [IMP, SKY, COL], mkc: RED, tg: { T1: COL, D1: COL, D2: COL } },
-              { s: '직선 · 원 비키기', cast: '고갈', by: COL, face: { [COL]: 42 }, mv: { D1: [26, -14], H1: [-66, 50] }, mk: ['D1', 'H1'], mkc: RED },
+              { s: '직선 · 원 비키기', cast: '고갈', by: COL, face: { [COL]: 44 }, mv: { D1: [86, 14], H1: [-66, 50] }, mk: ['D1', 'H1'], mkc: RED },
               { s: '터짐', mk: [] },
-              { s: '처치', mv: { T1: [0, 20], D1: [26, 30], H1: [-30, 50], D2: [-26, 26] }, mk: [] }
+              { s: '처치', mv: { T1: [0, 20], D1: [[60, 26], [26, 32]], H1: [-30, 50], D2: [24, 48] }, mk: [] }
             ],
             seqMap: [1, 2, 3, 4, 5, 6, 7],
             sw: { 0: '처음 올라갔을 때는 체력 절반에서 내려오므로, 리미트 브레이크는 두 번째로 올라갈 때 씁니다.' },
@@ -287,7 +287,7 @@
               TB(0, 4, 5), TB(2, 4, 5), LANE(0, 4, 'warn', 4), LANE(2, 4, 'warn', 4), LANE(0, 5, 'bad', 5), LANE(2, 5, 'bad', 5),
               ZC(C0, 8, 4, 'warn', 4, { c: RED }),
               ZC(SPOTX, 22, 6, 'safe', 0, { c: SPOT }), B(CORE, [0, -76], BC[CORE], { r: 9, sq: 7 })],
-            start: { T1: [0, 20], D1: [26, 30], H1: [-30, 50], D2: [-26, 26] },
+            start: { T1: [0, 20], D1: [26, 32], H1: [-30, 50], D2: [24, 48] },
             steps: [
               `[${MSL}] 동 · 서 가장자리에 미사일 다섯 줄: 모두 서쪽에서 미사일이 오는 가운데 줄의 동쪽 끝에 섭니다.`,
               `[${MSL}] 천천히 가로지름: 동쪽에서 온 북쪽 둘째 미사일이 지나가면, 그 미사일이 지나간 자리로 옮깁니다.`,
@@ -319,7 +319,7 @@
           { h: '기본 자리 · 기괴한 포효 = 전체 + 기괴한 말뚝이 두 개씩 꽂힘 → 꽂힌 순서대로 큰 원 폭발 → 마지막 말뚝 곁에서 기다렸다가 먼저 터진 자리로', cast: '기괴한 포효',
             cap: '기괴한 포효 = 파티 전체 피해 + 바닥에 작은 원(돌출)이 두 개씩 이어서 떨어지고 그 자리에 기괴한 말뚝이 꽂힘 → 말뚝마다 큰 원(대폭발)이 꽂힌 순서대로 터짐 → 마지막에 꽂힌 말뚝 곁에서 기다렸다가, 앞쪽 말뚝이 터지고 나면 이미 터진 자리로 옮기기 · 세 번째부터는 말뚝이 더 많아짐',
             d: [LBB(),
-              ...[0, 1].map(s => NAILU(0, s, { sq: 2, gq: 7, out: 'fade' })), ...[1, 2, 3].map(k => [0, 1].map(s => NAILU(k, s, { sq: 3, gq: 7, out: 'fade' }))).flat(),
+              ...[0, 1].map(s => NAILU(0, s, { sq: 2, gq: 4, out: 'fade' })), ...[1, 2, 3].map(k => [0, 1].map(s => NAILU(k, s, { sq: 3, gq: 4 + k, out: 'fade' }))).flat(),
               ...[0, 1].map(s => ZC([NXC[0], s ? NYY : -NYY], 8, 2, 'bad', 2, { c: PURP })),
               ...[1, 2, 3].map(k => [0, 1].map(s => ZC([NXC[k], s ? NYY : -NYY], 8, 3, 'bad', 3, { c: PURP }))).flat(),
               ...[0, 1, 2, 3].map(k => [0, 1].map(s => CC([NXC[k], s ? NYY : -NYY], NR, 4, 'warn', 4 + k, { c: PURP }))).flat(),
@@ -330,16 +330,16 @@
               `[기괴한 포효] 파티 전체 피해 + 서쪽에 작은 원 둘 → ${NAIL} 첫 쌍: H1은 회복하고, 모두 첫 쌍이 어디인지 봅니다.`,
               `[돌출] 동쪽으로 이어서 작은 원 → ${NAIL} 둘째 · 셋째 · 넷째 쌍: 모두 마지막 넷째 쌍(동쪽 끝) 곁으로 갑니다.`,
               '[대폭발] 말뚝마다 큰 원 예고 → 첫 쌍 터짐: 동쪽 끝에서 기다립니다.',
-              '[대폭발] 둘째 쌍 터짐: 모두 이미 터진 서쪽 첫 쌍 자리로 걸어갑니다.',
+              '[대폭발] 둘째 쌍이 터지면: 모두 이미 터진 서쪽 첫 쌍 자리로 걸어갑니다.',
               '[대폭발] 셋째 쌍 터짐: 서쪽에 있으면 맞지 않습니다.',
               '[대폭발] 넷째 쌍 터짐: 그대로 서쪽에서 기다립니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: HOME3, tg: { T1: LB, D1: LB, D2: LB } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOME3, tg: { T1: LB, D1: LB, D2: LB } },
               { s: '첫 쌍', cast: '기괴한 포효', by: LB, tint: FLASH, mk: [NAIL], mkc: PURP },
               { s: '마지막 쌍 곁으로', cast: '돌출', by: NAIL, mv: WAITS, mk: [NM(NAIL, 6)], mkc: PURP },
               { s: '첫 쌍 터짐', cast: '대폭발', by: NAIL, mk: [] },
-              { s: '터진 자리로', mv: GOTO1, mk: RN, mkc: CUT },
+              { s: '터진 자리로', mv: Object.assign({}, GOTO1, { T1: [[30, -36], [-30, -30], GOTO1.T1], H1: [[30, -26], [-30, -26], GOTO1.H1], D1: [[30, 26], [-30, 26], GOTO1.D1], D2: [[30, 32], [-30, 32], GOTO1.D2] }), mvAfter: true, mk: RN, mkc: CUT },
               { s: '셋째 쌍', mk: [] },
               { s: '넷째 쌍', mk: [] }
             ],
@@ -350,7 +350,7 @@
           { h: '근지점 입김 = 한 사람 쪽 부채꼴 · 아크 몬 = 쉐어가 네 번 이어짐 → 끝까지 모여 있기 · 메가플레어 = 모두에게 원 → 가장자리로 흩어지기 → 터진 자리에 원이 한 번 더 → 비키기', cast: '아크 몬',
             cap: '근지점 입김 = 보스가 한 사람 쪽으로 큰 부채꼴 → 다른 사람은 그 사람과 떨어지기 · 아크 몬 = 한 사람에게 쉐어 표식 → 네 번 이어서 맞으니 끝까지 모여 있기 · 메가플레어 = 모두에게 원 → 겹치지 않게 가장자리로 흩어지기 → 터진 자리마다 원이 한 번 더 생겨 곧 터짐 → 옆으로 비키기',
             d: [LBB(),
-              CN(C0, 54, 60, 96, 2, 'warn', 2, { c: PURP }), CN(C0, 54, 60, 96, 3, 'bad', 3, { c: PURP }),
+              CN(C0, 54, 90, 96, 2, 'warn', 2, { c: PURP }), CN(C0, 54, 90, 96, 3, 'bad', 3, { c: PURP }),
               ZC(AKH.H1, 21, 4, 'warn', 4, { on: 'H1', c: STACK }), ZC(AKH.H1, 21, 5, 'bad', 5, { c: STACK }),
               ...RN.map(r => ZC(MEGA[r], 16, 6, 'warn', 6, { on: r, c: FIRE })), ...RN.map(r => CC(MEGA[r], 16, 7, 'bad', 7, { c: FIRE, clip: 94 })),
               ...RN.map(r => CC(MEGA[r], 18, 7, 'warn', 7, { c: FIRE, clip: 94 })), ...RN.map(r => CC(MEGA[r], 18, 8, 'bad', 8, { c: FIRE, clip: 94 }))],
@@ -366,10 +366,10 @@
               '[메가플레어] 두 번째 원 터짐: 비켰으면 맞지 않습니다.'
             ],
             seq: [
-              { s: '보스 잡기', mv: HOME3, tg: { T1: LB, D1: LB, D2: LB } },
+              { s: '보스 잡기', mv: Object.assign({}, HOME3, { D1: [[-34, -26], [14, -34], HOME3.D1] }), tg: { T1: LB, D1: LB, D2: LB } },
               { s: '부채꼴 밖으로', cast: '근지점 입김', by: LB, face: { [LB]: 54 }, mv: { D1: [44, -32], T1: [-10, 34], H1: [-36, 50], D2: [10, 56] }, mk: ['D1'], mkc: PURP },
               { s: '부채꼴 터짐', mk: [] },
-              { s: '모이기', cast: '아크 몬', by: LB, face: { [LB]: 200 }, mv: AKH, mk: ['H1'], mkc: STACK },
+              { s: '모이기', cast: '아크 몬', by: LB, face: { [LB]: 200 }, mv: Object.assign({}, AKH, { D1: [[-10, -38], [-46, -6], AKH.D1] }), mk: ['H1'], mkc: STACK },
               { s: '네 번 쉐어', tint: { c: '#e0a040', a: 0.12 }, mk: [] },
               { s: '가장자리로', cast: '메가플레어', by: LB, mv: MEGA, mk: RN, mkc: FIRE },
               { s: '옆으로', mv: MEGA2, mk: RN, mkc: CUT },
@@ -382,7 +382,7 @@
           { h: '기괴한 포효 + 메가플레어 다이브 = 보스가 북쪽 가장자리로 가서 남쪽으로 직선 돌진 · 안전한 쪽의 말뚝도 꽂힌 순서대로 터짐 · 칸 라이 = 한 사람 십자 → 가장자리로 → 끝나면 바로 나오기', cast: '메가플레어 다이브',
             cap: '메가플레어 다이브 = 보스가 공격할 수 없게 되어 가장자리로 간 뒤 반대쪽으로 직선 돌진(맞으면 큰 피해 + 넉백) · 바로 앞의 기괴한 포효로 직선 밖 안전한 쪽에 기괴한 말뚝이 꽂힘 → 말뚝도 꽂힌 순서대로 터지니 직선과 말뚝 원을 함께 피하기 · 칸 라이 = 한 사람에게 짧은 십자 표식 → 가장자리로 가서 받고, 시전이 끝나면 십자가 그 자리에 남아 계속 터지니 바로 빠져나오기',
             d: [LBB(),
-              ...[0, 1].map(k => [0, 1].map(s => DNU(k, s, { sq: 1, gq: 6, out: 'fade' }))).flat(),
+              ...[0, 1].map(k => [0, 1].map(s => DNU(k, s, { sq: 1, gq: 3 + k * 2, out: 'fade' }))).flat(),
               ...[0, 1].map(k => [0, 1].map(s => CC((k ? DN2 : DN1)[s], DR, 2, 'warn', 3 + k * 2, { c: PURP }))).flat(),
               ...[0, 1].map(s => CC(DN1[s], DR, 3, 'bad', 3, { c: PURP })), ...[0, 1].map(s => CC(DN2[s], DR, 5, 'bad', 5, { c: PURP })),
               BD([0, -88], [0, 100], 36, 2, 'warn', 4, { c: RED }), BD([0, -88], [0, 100], 36, 5, 'bad', 5, { c: RED }),
@@ -427,9 +427,9 @@
             ],
             seq: [
               { s: '모양 보기', cast: '루나 플레어', by: LB, mk: [], tg: { T1: LB, D1: LB, D2: LB } },
-              { s: '가운데로', face: { [LB]: 180 }, mv: { T1: [0, 28], H1: [-28, 2], D1: [28, 2], D2: [0, -30] }, mk: RN, mkc: CUT },
+              { s: '가운데로', face: { [LB]: 0 }, mv: { T1: [0, -23], H1: [-22, 0], D1: [22, 0], D2: [0, 23] }, mk: RN, mkc: CUT },
               { s: '원 터짐', mk: [] },
-              { s: '전체 공격', cast: '기가플레어', by: LB, tint: FLASH, mv: HOME3, mk: ['H1'], mkc: CUT },
+              { s: '전체 공격', cast: '기가플레어', by: LB, tint: FLASH, mv: { T1: [0, -30], D1: [30, 8], H1: [-26, 56], D2: [26, 56] }, mk: ['H1'], mkc: CUT },
               { s: '탱커 강공격', cast: '짓뭉개기', by: LB, mk: ['T1'], mkc: RED }
             ],
             seqMap: [1, 2, 3, 4, 5],

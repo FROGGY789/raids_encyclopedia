@@ -41,13 +41,38 @@
   const CLOCK = Object.fromEntries(['T1', 'D2', 'H2', 'D4', 'T2', 'D3', 'H1', 'D1'].map((r, i) => [r, i * 45]));
   const ON8 = (d, add = 0) => Object.fromEntries(R8.map(r => [r, P(CLOCK[r] + add, d)]));
 
-  // 경기장 밖으로 넘치는 장판 자르기: 부채꼴 · 띠 · 도넛은 clip:1 · 크게 넘치는 원은 안쪽 0.5 도넛(clip:1)으로 바꿔 가장자리에서 자름
-  const CUT = (PH) => {
-    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [];
-      d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.on) return;
-        if (o.z === 'cone' || o.z === 'band' || o.z === 'donut') { o.clip = 1; return; }
-        if (o.z !== 'c') return; const p = o.xy || (o.at ? P(o.at[0], o.at[1]) : null); if (!p || Math.max(Math.abs(p[0]), Math.abs(p[1])) + o.r - 100 <= 3) return;
-        const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; delete n.at; d[i] = n; }); }));
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  // 빛나는 가장자리(닿으면 감옥 · 즉사): 카드마다 얇은 빨간 테두리
+  const EDGE = [BQ([-97, -97], [97, -97], 4), BQ([97, -97], [97, 97], 4), BQ([97, 97], [-97, 97], 4), BQ([-97, 97], [-97, -97], 4)];
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
     return PH; };
 
   H.add({
@@ -63,11 +88,11 @@
         wake: '들어가기 전에: 알티우스 때 모일 곳 · 바라볼 방향(남쪽)과 가벼운 파티 둘을 정해 둠. 징 A 북 · B 동 · C 남 · D 서(예시).',
         cards: [
           { h: '준비 · 추천 징 · 가장자리가 빛나는 네모 경기장 · 알티우스 모임 · 기본 자리', en: 'Arena · Waymarks · Altius stack · Default spots', cast: '',
-            d: [ARENA, VARIS(), MK('A', [0, -80], { sq: 2 }), MK('B', [80, 0], { sq: 2 }), MK('C', [0, 80], { sq: 2 }), MK('D', [-80, 0], { sq: 2 })],
+            d: [ARENA, ...EDGE, VARIS(), MK('A', [0, -80], { sq: 2 }), MK('B', [80, 0], { sq: 2 }), MK('C', [0, 80], { sq: 2 }), MK('D', [-80, 0], { sq: 2 })],
             cap: '네모 경기장(시작하면 가장자리 5m가 빛나 40m로 줄어듦 · 빛에 닿으면 추억의 감옥에 갇혀 계속 아픔 → 다른 사람이 꺼내 줌) · 바리스는 대상이 멀어져도 뛰지 않고 천천히 걸어옴 · 알티우스 모임(예시): 징 C 쪽(남쪽)에 모여 모두 남쪽을 봄 · 가벼운 파티: H1 쪽 = T1 · D1 · D3 / H2 쪽 = T2 · D2 · D4',
             start: stack([0, 70], R8, 1.2),
             steps: [
-              '[경기장] 네모 경기장, 가장자리 5m가 빛남: 빛에 닿으면 감옥에 갇히니 끝으로 밀리지 않게.',
+              '[경기장] 네모 경기장, 가장자리 5m가 빛남(빨간 테두리): 빛에 닿으면 감옥에 갇히니 끝으로 밀리지 않게.',
               '[추천 징] A 북 · B 동 · C 남 · D 서(예시): 알티우스 때 모일 곳 · 바라볼 방향을 부를 때 씀.',
               '[알티우스 모임] C 쪽(남쪽)에 모두 모여 남쪽을 봄(예시): 이 버릇을 1페이즈부터 끝까지 씀.',
               '[기본 자리] T1이 북쪽에서 잡고 나머지는 남쪽: 바리스는 T1을 봄.'
@@ -88,10 +113,10 @@
         wake: '1페이즈에서 거의 모든 기술을 한 번씩 보여 줌. 미리 걸어 둔 기술이 나중에 다른 기술과 같이 터지는 것이 핵심.',
         cards: [
           { h: '알티우스(파멸의 종착역 여덟) · 알레아 이악타 에스트(210° 네 번 → 반대 한 번) · 파멸의 종착역 발사 · 키티우스(탱커 둘 쉐어)', en: 'Altius · Alea Iacta Est · Terminus Est · Citius', cast: '알레아 이악타 에스트',
-            d: [ARENA, VARIS(), ...XS(1, 4),
-              CQ(V, 180, 210, 100, 2, 'bad', 2), CQ(V, 0, 210, 100, 3, 'bad', 3),
+            d: [ARENA, ...EDGE, VARIS(), ...XS(1, 4),
+              CQ(V, 180, 210, 250, 2, 'bad', 2), CQ(V, 0, 210, 250, 3, 'bad', 3),
               XFIRE(4),
-              CQ(V, 0, 90, 100, 5, 'warn', 5)],
+              CQ(V, 0, 90, 250, 5, 'warn', 5)],
             cap: '알티우스 = 전체 피해 + 시전이 끝날 때 각자 바라보는 방향으로 파멸의 종착역(X)이 하나씩 → 모여서 같은 방향을 보면 직선이 하나로 겹침 · 알레아 이악타 에스트 = 한 사람 쪽을 보고 210° 부채꼴 네 번 → 잠깐 멈춘 뒤 반대쪽으로 다섯 번째 · 파멸의 종착역 = X가 늦게 앞으로 직선(폭 8m) · 키티우스 = 탱커 둘이 같이 맞는 90° 부채꼴 탱버',
             start: BASE,
             steps: [
@@ -114,7 +139,7 @@
             kp: ['알티우스 = 모여서 남쪽 보기', '알레아 = 뒤 → 다섯 번째에 앞'] },
 
           { h: '파멸의 화염(원 + 붉은 직선) · 페스티나 렌테(힐러 쉐어 둘) · 건실드: 마도 쇼크(충전) · 알티우스 · 파멸의 화염 + 마도 쇼크(넉백)', en: 'Ignis Est · Festina Lente · Electrified Gunshield · Magitek Shock', cast: '마도 쇼크',
-            d: [ARENA, VARIS(),
+            d: [ARENA, ...EDGE, VARIS(),
               XB(TE, [8, 20], '#e06030', { r: 7, sq: 1, gq: 2 }), ZC(V, 50, 1, 'warn', 2), BQ(V, [40, 100], 40, 1, 'warn', 2),
               ZC(V, 50, 2, 'bad', 2), BQ(V, [40, 100], 40, 2, 'bad', 2),
               ON('H1', [-60, 20], 30, 3, 'warn'), ON('H2', [60, 20], 30, 3, 'warn'),
@@ -148,8 +173,8 @@
             kp: ['파멸의 화염 = 원 밖 · 직선 옆', '마도 쇼크 = 바로 붙기'] },
 
           { h: '건실드: 마도 카운터(충전) · 키티우스 · 받아넘기기(방패 쪽 치지 않기) · 건실드: 마도 버스트(충전) · 파멸의 바람(도넛 + 초록 직선) · 마도 버스트(산개)', en: 'Reinforced Gunshield · Citius · Directional Parry · Loaded Gunshield · Ventus Est · Magitek Burst', cast: '마도 카운터',
-            d: [ARENA, VARIS(),
-              CQ(V, 0, 90, 100, 2, 'warn', 2),
+            d: [ARENA, ...EDGE, VARIS(),
+              CQ(V, 0, 90, 250, 2, 'warn', 2),
               CQ(V, 0, 90, 34, 3, 'warn', 3), CQ(V, 180, 90, 34, 3, 'warn', 3),
               XB(TE, [12, 10], '#40b060', { r: 7, sq: 5, gq: 6 }), DQ(V, 50, 150, 5, 'warn', 6), BQ(V, [70, 70], 40, 5, 'warn', 6),
               DQ(V, 50, 150, 6, 'bad', 6), BQ(V, [70, 70], 40, 6, 'bad', 6),
@@ -181,7 +206,7 @@
             kp: ['마도 카운터 = 무기 넣기 → 막지 않은 쪽', '파멸의 바람 = 10m 안'] },
 
           { h: '막간: 위웨레 밀리타레 에스트(큰 파멸의 종착역) · 칼 막기(탱커 둘) · 검기 부수기', en: 'Vivere Militare Est · Clashing · Bladesblood', cast: '위웨레 밀리타레 에스트',
-            d: [ARENA, VARIS({ gq: 3 }),
+            d: [ARENA, ...EDGE, VARIS({ gq: 3 }),
               XB(TE, [0, -84], '#d0c0a0', { r: 16, sq: 1, gq: 3 }),
               ZC([-34, -46], 8, 1, 'warn', 1), ZC([34, -46], 8, 1, 'warn', 1),
               XB(BB, [-34, -60], '#c04040', { r: 10, sq: 2, gq: 3 }), XB(BB + '#2', [34, -60], '#c04040', { r: 10, sq: 2, gq: 3, nl: 1 })],
@@ -208,13 +233,13 @@
         wake: '바리스가 돌아와 세 묶음(마도 쇼크 · 마도 카운터 · 마도 버스트)을 무작위 순서로 씀. 셋이 끝나면 막간 2.',
         cards: [
           { h: '마도 쇼크 묶음: 지원 명령(마도 포탑 다섯 · 맹공포 줄 둘) · 바리스의 환영 넷(한 길만 안전) · 마도 쇼크 · 알레아 이악타 에스트', en: 'Reinforcements · Assault Cannon · Terminus Est clones · Magitek Shock · Alea Iacta Est', cast: '지원 명령',
-            d: [ARENA, VARIS({ sq: 1 }),
+            d: [ARENA, ...EDGE, VARIS({ sq: 1 }),
               XB(TUR, [-80, 80], '#6a7a8a', { r: 9, sq: 1, gq: 3 }), XB(TUR + '#2', [0, 88], '#6a7a8a', { r: 9, sq: 1, gq: 3, nl: 1 }), XB(TUR + '#3', [80, 80], '#6a7a8a', { r: 9, sq: 1, gq: 3, nl: 1 }),
               XB(TUR + '#4', [-88, -40], '#6a7a8a', { r: 9, sq: 1, gq: 3, nl: 1 }), XB(TUR + '#5', [88, -40], '#6a7a8a', { r: 9, sq: 1, gq: 3, nl: 1 }),
               { te: [[-88, -40], [-30, 24]], teP: [TUR + '#4', 'D1'], c: '#e04040', sq: 1, gq: 3, pass: { 2: 'T1' }, passU: 0.4 }, { te: [[88, -40], [30, 24]], teP: [TUR + '#5', 'D2'], c: '#e04040', sq: 1, gq: 3, pass: { 2: 'T2' }, passU: 0.4 },
               BQ([-88, -40], [-30, -60], 10, 2, 'warn', 2, { dl: 0.6 }), BQ([88, -40], [30, -60], 10, 2, 'warn', 2, { dl: 0.6 }),
               ...CLONES(40, 4, 5), ...CLW(40, 4, 5), ...CLB(40, 5),
-              CQ(V, 180, 210, 100, 7, 'bad', 7), CQ(V, 0, 210, 100, 8, 'bad', 8)],
+              CQ(V, 180, 210, 250, 7, 'bad', 7), CQ(V, 0, 210, 250, 8, 'bad', 8)],
             cap: '지원 명령 = 마도 포탑 다섯: 셋은 부술 수 있고 사람에게 작은 직선을 쏨(35초 안에 못 부수면 자가폭발 → 아픈 전체 피해) · 둘은 사람에게 줄 → 6초 뒤 맹공포(탱버 직선) → 탱커가 넘겨받음 · 바리스의 환영 = 북쪽에 넷이 서서 파멸의 종착역 넷 → 한 길만 남음 → 10초쯤 뒤 발사 · 마도 쇼크 = 직선 뒤 바로 넉백 · 알레아 이악타 에스트 = 뒤 → 다섯 번째에 앞',
             start: Object.fromEntries(R8.map(r => [r, { T1: [-34, -46], T2: [34, -46], D1: [-48, -40], D3: [-20, -40], D2: [48, -40], D4: [20, -40], H1: [-40, 10], H2: [40, 10] }[r]])),
             steps: [
@@ -243,11 +268,11 @@
             kp: ['줄 = 탱커', '포탑 셋 35초', '환영 없는 칸 = 길'] },
 
           { h: '마도 카운터 묶음: 알티우스 · 파멸의 바람 + 받아넘기기 · 키티우스', en: 'Altius · Ventus Est + Directional Parry · Citius', cast: '파멸의 바람',
-            d: [ARENA, VARIS(), ...XS(1, 2),
+            d: [ARENA, ...EDGE, VARIS(), ...XS(1, 2),
               XFIRE(2), XB(TE + '#9', [-14, 0], '#40b060', { r: 7, sq: 2, gq: 4, nl: 1 }), DQ(V, 50, 150, 2, 'warn', 4), BQ(V, [-100, 0], 40, 2, 'warn', 4),
               CQ(V, 90, 90, 34, 4, 'warn', 4), CQ(V, 270, 90, 34, 4, 'warn', 4),
               DQ(V, 50, 150, 4, 'bad', 4), BQ(V, [-100, 0], 40, 4, 'bad', 4),
-              CQ(V, 0, 90, 100, 5, 'warn', 5)],
+              CQ(V, 0, 90, 250, 5, 'warn', 5)],
             cap: '알티우스 = 모여 같은 방향 · 파멸의 바람 = 초록 X · 도넛(바리스 둘레 10m만 안전) · 건실드: 마도 카운터 = 파멸의 바람 뒤 무기를 넣고, 받아넘기기가 생기면 도넛 안 막지 않은 쪽 + 초록 직선 피하기 · 키티우스 = 탱커 둘 쉐어',
             start: SIDES,
             steps: [
@@ -261,7 +286,7 @@
               { s: '모여서 남쪽', cast: '알티우스', by: VA, tint: FLASH, mv: STK, pface: Object.fromEntries(R8.map(r => [r, 'away:' + VA])), tg: TGT(VA) },
               { s: '초록 X', cast: '파멸의 바람', by: VA, face: 'T1', pface: null, mv: { T1: [-36, 30], T2: [36, 30], D1: [-50, 40], D2: [50, 40], H1: [-30, 54], H2: [30, 54], D3: [-56, 60], D4: [56, 60] } },
               { s: '10m 안', cast: '건실드: 마도 카운터', by: VA, mv: { T1: [0, -26], T2: [12, -24], D1: [-12, -26], D2: [22, -16], H1: [26, 14], H2: [12, 26], D3: [0, 28], D4: [28, 2] } },
-              { s: '앞 · 뒤', cast: '마도 카운터', by: VA, face: 'T1', mv: { T1: [-4, -28], T2: [8, -28], D1: [-12, -24], D2: [16, -22], H1: [14, 24], H2: [4, 28], D3: [22, 18], D4: [-10, -28] } },
+              { s: '앞 · 뒤', cast: '마도 카운터', by: VA, face: 'T1', mv: { T1: [-4, -28], T2: [8, -28], D1: [-12, -24], D2: [16, -22], H1: [9, 29], H2: [-3, 30], D3: [20, 24], D4: [-20, -25] } },
               { s: '탱커 쉐어', cast: '키티우스', by: VA, mv: { T1: [-6, -30], T2: [6, -30], D1: [-24, 22], D2: [24, 22], H1: [-36, 44], H2: [36, 44], D3: [-18, 52], D4: [18, 52] }, mk: ['T1', 'T2'], mkc: '#e0c040' }
             ],
             seqMap: [1, 2, 3, 4, 5],
@@ -270,11 +295,11 @@
             kp: ['파멸의 바람 + 카운터 = 10m 안 막지 않은 쪽'] },
 
           { h: '마도 버스트 묶음: 파멸의 화염 + 마도 버스트 · 바리스의 환영 넷 · 페스티나 렌테 · 키티우스', en: 'Ignis Est + Magitek Burst · Terminus Est clones · Festina Lente · Citius', cast: '마도 버스트',
-            d: [ARENA, VARIS(),
+            d: [ARENA, ...EDGE, VARIS(),
               XB(TE, [10, 12], '#e06030', { r: 7, sq: 1, gq: 2 }), ZC(V, 50, 1, 'warn', 2), BQ(V, [60, 80], 40, 1, 'warn', 2),
-              ZC(V, 50, 2, 'bad', 2), BQ(V, [60, 80], 40, 2, 'bad', 2), ...[5, 46, 87, 160, 201, 242, 283, 324].map(a => DQ(P(a, 90), 0.5, 30, 2, 'warn', 2)),
+              ZC(V, 50, 2, 'bad', 2), BQ(V, [60, 80], 40, 2, 'bad', 2), ...Object.entries({ T1: 5, D2: 46, H2: 87, D4: 160, T2: 201, D3: 242, H1: 283, D1: 324 }).map(([r, a]) => ON(r, P(a, 90), 30, 2, 'warn')),
               ...CLONES(-40, 3, 5), ...CLW(-40, 3, 5), ON('H1', [-40, -34], 30, 4, 'warn'), ON('H2', [-40, 44], 30, 4, 'warn'), ...CLB(-40, 5),
-              CQ(V, 0, 90, 100, 6, 'warn', 6)],
+              CQ(V, 0, 90, 250, 6, 'warn', 6)],
             cap: '파멸의 화염 = 원 + 붉은 직선 → 터질 때 마도 버스트(산개 원)가 같이 옴 → 원 바로 바깥 둘레에 고르게 퍼짐 · 바리스의 환영 = 한 길만 안전 · 페스티나 렌테 = 힐러 쉐어 둘 → 빈 길 안에서 북 · 남으로 넷씩 · 키티우스 = 탱커 둘 쉐어',
             start: { T1: [-6, -30], T2: [6, -30], D1: [-24, 22], D2: [24, 22], H1: [-36, 44], H2: [36, 44], D3: [-18, 52], D4: [18, 52] },
             steps: [
@@ -299,9 +324,9 @@
             kp: ['화염 + 버스트 = 원 둘레 산개', '환영 길 안에서 쉐어 둘'] },
 
           { h: '막간 2: 건실드(부수기) · 마도 플레임(직선 쉐어) · 마도 스파크(가는 부채꼴 산개) · 알티우스(50초 전멸)', en: 'Gunshield · Magitek Torch · Magitek Spark · Altius', cast: '알티우스',
-            d: [ARENA, VARIS(), XB(GS, [0, -66], '#7a7a8a', { r: 14, sq: 1, gq: 4 }),
+            d: [ARENA, ...EDGE, VARIS(), XB(GS, [0, -66], '#7a7a8a', { r: 14, sq: 1, gq: 4 }),
               BQ([0, -66], [0, 100], 40, 2, 'warn', 2),
-              ...R8.map(r => CQ([0, -66], { D3: 110, D1: 130, H1: 150, T1: 170, T2: 190, H2: 210, D2: 230, D4: 250 }[r], 10, 140, 3, 'warn', 3))],
+              ...R8.map(r => CQ([0, -66], { D3: 110, D1: 130, H1: 150, T1: 170, T2: 190, H2: 210, D2: 230, D4: 250 }[r], 10, 250, 3, 'warn', 3))],
             cap: '건실드 = 바리스가 북쪽으로 뛰어 건실드로 몸을 막고 50초 알티우스(전멸) → 그 전에 건실드를 부숨 · 건실드는 마도 플레임 · 마도 스파크 둘만 무작위로 씀 · 마도 플레임 = 예고 없는 직선 쉐어(한 사람) → 모두 한곳에 · 마도 스파크 = 모두에게 가는 부채꼴(받는 마법 피해량 증가 2초) → 건실드 둘레 반원에 고르게 퍼짐',
             start: { T1: [-6, -30], T2: [6, -30], D1: [-24, 22], D2: [24, 22], H1: [-36, 44], H2: [36, 44], D3: [-18, 52], D4: [18, 52] },
             steps: [
@@ -328,12 +353,12 @@
         wake: '마지막 페이즈. 새 기술은 포르티우스 하나이고, 앞의 기술들을 더 빨리 겹쳐 씀. 12분쯤 알티우스로 전멸.',
         cards: [
           { h: '건실드: 마도 버스트(충전) · 포르티우스(부채꼴 + 웅덩이, 네 번) · 마도 버스트 · 페스티나 렌테 · 키티우스', en: 'Fortius · Magitek Burst · Festina Lente · Citius', cast: '포르티우스',
-            d: [ARENA, VARIS(),
-              ...R8.map(r => CQ(V, CLOCK[r], 22.5, 130, 2, 'warn', 2)), ...R8.map(r => ZC(P(CLOCK[r], 88), 25, 3, 'bad', 7)),
-              ...R8.map(r => CQ(V, CLOCK[r] + 22.5, 22.5, 130, 4, 'bad', 4)), ...R8.map(r => CQ(V, CLOCK[r] + 45, 22.5, 130, 5, 'bad', 5)), ...R8.map(r => CQ(V, CLOCK[r] + 67.5, 22.5, 130, 6, 'bad', 6)),
+            d: [ARENA, ...EDGE, VARIS(),
+              ...R8.map(r => CQ(V, CLOCK[r], 22.5, 250, 2, 'warn', 2)), ...R8.map(r => ZC(P(CLOCK[r], 88), 25, 3, 'bad', 7)),
+              ...R8.map(r => CQ(V, CLOCK[r] + 22.5, 22.5, 250, 4, 'bad', 4)), ...R8.map(r => CQ(V, CLOCK[r] + 45, 22.5, 250, 5, 'bad', 5)), ...R8.map(r => CQ(V, CLOCK[r] + 67.5, 22.5, 250, 6, 'bad', 6)),
               ...R8.map(r => ON(r, P(CLOCK[r] + 22.5, 82), 30, 7)),
               ON('H1', [-32, 34], 30, 8, 'warn'), ON('H2', [32, 34], 30, 8, 'warn'),
-              CQ(V, 0, 90, 100, 9, 'warn', 9)],
+              CQ(V, 0, 90, 250, 9, 'warn', 9)],
             cap: '포르티우스 = 바리스 둘레에 도는 화살표 → 모두에게 22.5° 부채꼴(받는 마법 피해량 증가 1초) + 발밑에 5m 웅덩이(고통) → 부채꼴 자리를 기억해 화살표 쪽으로 22.5°씩 돌려 세 번 더 → 시계 자리 가장자리에 웅덩이를 떨어뜨리고 같은 자리 그대로 안쪽으로 → 첫 회전은 그대로 안 맞고, 다음부터는 바로 전 부채꼴 자리로 옮김 · 마도 버스트 = 산개 · 페스티나 렌테 = 힐러 쉐어 둘',
             start: BASE,
             steps: [
@@ -365,12 +390,12 @@
             kp: ['웅덩이 = 가장자리', '두 번째 그대로 → 다음부터 반 칸씩'] },
 
           { h: '겹쳐 쓰기: 마도 쇼크 + 환영 · 포르티우스 · 알티우스 + 환영 · 페스티나 렌테 · 파멸의 바람 + 알레아 · 키티우스 · 파멸의 화염 + 알레아 → 알티우스(전멸)', en: 'Mixed rotation · Altius (enrage)', cast: '알레아 이악타 에스트',
-            d: [ARENA, VARIS(),
-              ...CLONES(80, 1, 3), ...CLW(80, 1, 3), ...R8.map(r => CQ(V, CLOCK[r], 22.5, 130, 2, 'warn', 2)), ...CLB(80, 3),
-              ...XS(5, 6, stack([76, 20], R8, 2)), ...CLONES(-80, 5, 7), ...CLW(-80, 5, 7), BQ([80, 20], [-100, 20], 40, 6, 'bad', 6), ON('H1', [-80, -34], 30, 7, 'warn'), ON('H2', [-80, 44], 30, 7, 'warn'), ...CLB(-80, 7),
-              XB(TE + '#9', [-10, -10], '#40b060', { r: 7, sq: 8, gq: 8, nl: 1 }), DQ(V, 50, 150, 8, 'bad', 8), CQ(V, 180, 210, 100, 8, 'bad', 8, { dl: 0.3 }),
-              CQ(V, 0, 90, 100, 9, 'warn', 9),
-              ZC(V, 50, 10, 'bad', 10), CQ(V, 0, 210, 100, 10, 'bad', 10, { dl: 0.3 })],
+            d: [ARENA, ...EDGE, VARIS(),
+              ...CLONES(80, 1, 3), ...CLW(80, 1, 3), ...R8.map(r => CQ(V, CLOCK[r], 22.5, 250, 2, 'warn', 2)), ...CLB(80, 3),
+              ...XS(5, 6, stack([72, 20], R8, 1.7)), ...CLONES(-80, 5, 7), ...CLW(-80, 5, 7), BQ([80, 20], [-100, 20], 40, 6, 'bad', 6), ON('H1', [-80, -34], 30, 7, 'warn'), ON('H2', [-80, 44], 30, 7, 'warn'), ...CLB(-80, 7),
+              XB(TE + '#9', [-10, -10], '#40b060', { r: 7, sq: 8, gq: 8, nl: 1 }), DQ(V, 50, 150, 8, 'bad', 8), CQ(V, 180, 210, 250, 8, 'bad', 8, { dl: 0.3 }),
+              CQ(V, 0, 90, 250, 9, 'warn', 9),
+              ZC(V, 50, 10, 'bad', 10), CQ(V, 0, 210, 250, 10, 'bad', 10, { dl: 0.3 })],
             cap: '앞 기술들을 겹쳐 씀 · 마도 쇼크 게이지 + 환영 넷 → 환영은 포르티우스가 끝난 뒤에 쏨 → 포르티우스를 먼저 처리하고 빈 길로 · 알티우스 + 환영 = X를 빈 길과 다른 쪽으로 겨눔 · 파멸의 바람 + 알레아 = 도넛 안(바리스 가까이)에서 칼 반대쪽 · 파멸의 화염 + 알레아 = 원 때문에 붙을 수 없으니 칼 끝 바로 바깥 왼쪽/오른쪽 · 다 쓰고 나면 같은 흐름을 되풀이하다 12분쯤 알티우스로 전멸',
             start: { T1: [-6, -30], T2: [6, -30], D1: [-30, 24], D2: [30, 24], H1: [-20, 30], H2: [20, 30], D3: [-24, 38], D4: [24, 38] },
             steps: [
@@ -390,7 +415,7 @@
               { s: '포르티우스', cast: '포르티우스', by: VA, mv: ON8(70) },
               { s: '빈 길', cast: '파멸의 종착역', by: PH0, mv: { T1: [70, -40], T2: [90, -28], D1: [70, -14], D2: [90, 0], H1: [70, 14], H2: [90, 26], D3: [70, 40], D4: [90, 52] } },
               { s: '넉백', cast: '마도 쇼크', by: VA, mv: { T1: [16, -12], T2: [22, -4], D1: [18, 8], D2: [24, 16], H1: [10, 20], H2: [-10, 20], D3: [-20, 6], D4: [-18, -12] }, kb: { from: V, d: 50, who: R8, arrow: true } },
-              { s: '모여서 서쪽', cast: '알티우스', by: VA, tint: FLASH, mv: stack([76, 20], R8, 2), pface: Object.fromEntries(R8.map(r => [r, 'away:' + VA])) },
+              { s: '모여서 서쪽', cast: '알티우스', by: VA, tint: FLASH, mv: stack([72, 20], R8, 1.7), pface: Object.fromEntries(R8.map(r => [r, 'away:' + VA])) },
               { s: 'X 발사', cast: '파멸의 종착역', by: TE, pface: null, mv: { T1: [74, -30], T2: [86, -20], D1: [74, -16], D2: [86, -6], H1: [74, 54], H2: [86, 64], D3: [74, 68], D4: [86, 78] } },
               { s: '빈 길 쉐어', cast: '페스티나 렌테', by: VA, mv: { T1: [-68, -22], D1: [-92, -22], D3: [-80, -50], H1: [-80, -34], T2: [-68, 32], D2: [-92, 32], D4: [-80, 60], H2: [-80, 44] }, mk: ['H1', 'H2'], mkc: '#e0c040' },
               { s: '도넛 안 북쪽', cast: '알레아 이악타 에스트', by: VA, face: 'D3', mk: [], mv: { H1: P(290, 36), D1: P(310, 36), T1: P(330, 36), D3: P(350, 36), D4: P(10, 36), T2: P(30, 36), D2: P(50, 36), H2: P(70, 36) } },

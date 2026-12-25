@@ -36,10 +36,10 @@
 
   /* ═════ 가는 길 · 환상빛의 도적 ═════ */
   const WMX = [24, -44], PAX = [-46, -40];
-  const PULL = { T1: [-6, -14], D1: [30, -36], H1: [0, 44], D2: [24, 32] };
+  const PULL = { T1: [-6, -14], D1: [44, -34], H1: [0, 44], D2: [24, 32] };
   const THB = (o = {}) => B(TH, C0, BC[TH], Object.assign({ r: 13 }, o));
   const DMK = [40, 40], VBR = 38;
-  const AWAY = { T1: [-30, -40], D1: [-50, -10], H1: [-60, 34], D2: [-20, 30] };
+  const AWAY = { T1: [-30, -40], D1: [-50, -10], H1: [-60, 34], D2: [-24, 34] };
   const GST = { T1: [-40, -50], D1: [50, -50], H1: [-50, 50], D2: [50, 50] };
   const CKX = [[-94, -94], [94, -94], [-94, 94], [94, 94]];
   const CKU = (i, o = {}) => B(NM(CK, i), CKX[i], BC[CK], Object.assign({ r: 6, plain: 1 }, i !== 3 ? { nl: 1 } : {}, o));
@@ -61,21 +61,21 @@
   const FAR = { T1: [-10, -40], D1: [10, 20], D2: [-6, 20], H1: [-30, -16] };
   const PMX = [P(30, 55), P(100, 60), P(170, 55), P(250, 62), P(320, 58)], PMR = 30;
   const SPR2 = { T1: [0, -80], D1: [80, 0], H1: [-80, 0], D2: [0, 82] };
-  const CZX = [[-10, -36], [-36, -8], [36, -12], [-14, 34]];   // T1 · H1 · D1 · D2 순
+  const CZX = [[-14, -28], [-22, -17], [20, -20], [-25, 17]];   // T1 · H1 · D1 · D2 순
   const CZTO = { T1: P(355, 70), D1: P(65, 72), H1: P(285, 70), D2: P(210, 70) };   // 웅덩이 사이
 
   /* ═════ 환상빛의 광전사 (네모난 방 → 십자 모양) ═════ */
   const BEB = (o = {}) => B(BE, C0, BC[BE], Object.assign({ r: 15 }, o));
-  const CS = 44, CR = 100 - CS;
+  const CS = 56, CR = 100 - CS;
   const CORNER = (sx, sy, sq, gq) => BD([sx * (CR + CS / 2), sy * CR], [sx * (CR + CS / 2), sy * 100], CS, sq, 'bad', gq, { c: BLOOD });
   const CORNERS = (sq, gq) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => CORNER(x, y, sq, gq));
   const STK3 = { D2: [22, 46], T1: [8, 50], D1: [36, 50], H1: [22, 62] };
   const SIDES = { T1: [-30, 2], D1: [30, 6], H1: [-46, 10], D2: [46, 12] };
   const WRX = [30, -30], WRR = 20;
   const NEARWR = { T1: [24, -8], D2: [40, -8], H1: [50, -16], D1: [52, -30] }; // 원의 남쪽 · 동쪽 곁: 밀려난 끝이 구석 웅덩이와 보스 이름표에서 떨어지게
-  const FRK = { T1: [-40, -40], D1: [72, -36], H1: [-40, 40], D2: [40, 40] };
-  const RBX = { T1: [-40, -40], D1: [72, -36], H1: [-40, 40], D2: [40, 40] };
-  const BYRB = { T1: [-52, -40], D1: [60, -38], H1: [-52, 40], D2: [52, 40] };
+  const FRK = { T1: [-10, -76], D1: [76, -20], H1: [-62, 12], D2: [18, 60] };
+  const RBX = FRK;
+  const BYRB = { T1: [-28, -76], D1: [76, -4], H1: [-46, 12], D2: [2, 60] };
   const RBU = (r, i, o = {}) => B(NM(RB, i), RBX[r], BC[RB], Object.assign({ r: 8, plain: 1 }, i !== 1 ? { nl: 1 } : {}, o));
   const INC = { T1: [18, -36], D1: [34, -36], H1: [26, -22], D2: [42, -22] };
   const OUTC = { T1: [-30, -24], D1: [30, 0], H1: [-34, 10], D2: [-10, 30] };
@@ -107,7 +107,7 @@
         cards: [
           { h: '준비 · 가는 길 · 환상빛의 백마도사 앱솔루트 프로테스 = 끊기', cast: '앱솔루트 프로테스',
             cap: '가는 길에는 환상빛의 나이트 · 몽크 · 흑마도사 · 백마도사 등이 무리로 나옴 → 환상빛의 백마도사의 앱솔루트 프로테스는 시전 끊기 기술(말참견 · 머리 쏘기)로 끊기 · 그림은 나이트와 한데 모은 예시',
-            d: [FIELD(), B(WM, WMX, BC[WM], { r: 10, gq: 3, out: 'fade' }), B(PA, PAX, BC[PA], { r: 10, gq: 3, out: 'fade' })],
+            d: [FIELD(), B(WM, WMX, BC[WM], { r: 10, gq: 3 }), B(PA, PAX, BC[PA], { r: 10, gq: 3 })],
             start: ENTRY,
             steps: [
               `[가는 길] 몹 무리: T1이 도발 등으로 ${WM} · ${PA}를 붙잡아 모읍니다.`,
@@ -123,10 +123,10 @@
             sw: { 1: '끊기 기술은 다시 쓰기까지 시간이 걸립니다. 백마도사가 둘이면 누가 어느 쪽을 맡을지 미리 정합니다.' },
             kp: ['앱솔루트 프로테스 = 끊기'] },
 
-          { h: '기본 자리 · 환광삼단 = 탱커 3연타 · 달음질 = 보스 둘레 원 표시 + 바닥 화살 표식 → 표식 자리로 옮겨 가서 진공날 · 환광대선풍 = 전체', cast: '달음질',
+          { h: '기본 자리 · 환광삼단 = 탱커 3연타 · 달음질 = 보스 둘레 원 표시 + 바닥 화살 표식 → 표식 자리로 옮겨 가서 진공날 · 환광대선풍 = 전체', cast: '달음질', walkIn: false,
             cap: '환광삼단 = 탱커에게 강공격 세 번 · 달음질 = 보스 둘레에 공격 표시(진공날 = 큰 원 · 채썰기 = 긴 직선)가 나오고, 바닥에 화살 표식이 생김 → 보스 둘레 점이 다 사라지면 보스가 화살 표식 자리로 옮겨 가 그 자리에서 공격 → 표시는 보스 자리지만 피할 곳은 화살 표식 둘레 · 환광대선풍 = 파티 전체 피해',
             d: [FIELD(), THB(), CC(C0, VBR, 3, 'warn', 3, { c: LIGHT }), ZC(DMK, 8, 3, 'shade', 3, { c: GOLD }), CC(DMK, VBR, 4, 'bad', 4, { c: LIGHT })],
-            start: PULL,
+            start: ENTRY,
             steps: [
               homeLine(TH),
               '[환광삼단] T1에게 강공격 세 번: T1은 방어 기술을 씁니다.',
@@ -135,11 +135,11 @@
               '[환광대선풍] 파티 전체 피해: H1은 회복을 준비합니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: HOME, tg: { T1: TH, D1: TH, D2: TH } },
+              { s: '기본 자리', mv: Object.assign({}, HOME, { T1: [[-34, 26], [-30, -26], HOME.T1] }), tg: { T1: TH, D1: TH, D2: TH } },
               { s: '탱커 3연타', cast: '환광삼단', by: TH, mk: ['T1'], mkc: RED },
-              { s: '표식에서 멀리', cast: '달음질', by: TH, mv: AWAY, mk: RN, mkc: CUT },
+              { s: '표식에서 멀리', cast: '달음질', by: TH, mv: Object.assign({}, AWAY, { D1: [[6, 26], [-26, 18], AWAY.D1] }), mk: RN, mkc: CUT },
               { s: '표식 자리에서 원', cast: '진공날', by: TH, bm: { [TH]: DMK }, mk: [] },
-              { s: '전체 공격', cast: '환광대선풍', by: TH, bm: { [TH]: C0 }, tint: FLASH, mv: HOME, mk: ['H1'], mkc: CUT }
+              { s: '전체 공격', cast: '환광대선풍', by: TH, bm: { [TH]: C0 }, tint: FLASH, mv: Object.assign({}, HOME, { D1: [[-28, 24], [4, 28], HOME.D1] }), mk: ['H1'], mkc: CUT }
             ],
             seqMap: [1, 2, 3, 4, 5],
             sw: { 2: '보스 둘레 표시만 보고 보스에게서 멀어지면 오히려 맞을 수 있습니다. 바닥 화살 표식이 어디에 있는지 먼저 봅니다.' },
@@ -162,7 +162,7 @@
               `[치킨 나이프 던지기] 네 구석에 ${CK} · [분신 달음질] 보스 둘레 남북 직선 + 동서 바닥 화살 표식 둘: 직선은 방향 그대로 두 표식 자리로 옮겨 간다는 뜻입니다.`,
               `[겁쟁이의 일격] ${CK}가 한 사람씩 노린 가는 직선: 노려진 사람은 옆으로 한 걸음 비킵니다.`,
               '[겁쟁이의 일격] 직선 터짐: 곧바로 방 가운데 남북 줄(처음 표시 자리)로 모입니다.',
-              `[채썰기] 보스가 둘로 갈라져(${TH2}) 동서 표식 자리에서 남북 직선 둘: 가운데에 있으면 맞지 않습니다.`
+              `[채썰기] 보스가 둘로 갈라져 동서 표식 자리에서 남북 직선 둘: 가운데에 있으면 맞지 않습니다.`
             ],
             seq: [
               { s: '흩어지기', cast: '환광선풍', by: TH, mv: GST, mk: RN, mkc: LIGHT },
@@ -184,8 +184,8 @@
         cards: [
           { h: '가는 길 · 동료의 파란 범위 안으로 몹을 끌기 · 기본 자리 · 추악한 손길 = 탱커 · 혼돈의 폭풍 = 전체 · 앱솔루트 다라 = 큰 부채꼴 + 죽음의 선고 · 검은 파도 = 모두에게 원', cast: '앱솔루트 다라',
             cap: '가는 길에는 동료가 나타나 바닥에 파란 공격 범위를 그림 → 몹을 그 범위 안으로 끌어오면 동료의 공격이 함께 맞음 · 추악한 손길 = 탱커 강공격 · 혼돈의 폭풍 = 파티 전체 피해 · 앱솔루트 다라 = 보스 앞 아주 큰 부채꼴 → 맞으면 죽음의 선고(시간이 끝나면 전투 불능 · 에스나로 풀 수 있음) → 보스 뒤로 · 검은 파도 = 모두에게 원 → 비키기',
-            d: [ZC(ALLYZ, 30, 1, 'shade', 1, { c: ALLY }), B('몹 무리', [30, -10], '#7a6a5a', { r: 11, gq: 2, out: 'fade' }), NEB({ sq: 2 }),
-              CN(C0, 0, 140, 110, 4, 'warn', 4, { c: DARK }), CN(C0, 0, 140, 110, 5, 'bad', 5, { c: DARK }),
+            d: [ZC(ALLYZ, 30, 1, 'shade', 1, { c: ALLY }), B('몹 무리', [30, -10], '#7a6a5a', { r: 11, gq: 2 }), NEB({ sq: 2 }),
+              CN(C0, 0, 120, 110, 4, 'warn', 4, { c: DARK }), CN(C0, 0, 120, 110, 5, 'bad', 5, { c: DARK }),
               ...RN.map(r => ZC(BEHIND[r], 16, 6, 'warn', 6, { c: DARK })), ...RN.map(r => ZC(BEHIND[r], 16, 7, 'bad', 7, { c: DARK }))],
             start: ENTRY,
             steps: [
@@ -199,7 +199,7 @@
             ],
             seq: [
               { s: '파란 범위로', aggro: { '몹 무리': 'T1' }, bm: { '몹 무리': [-24, -60] }, mv: { T1: [-20, -40], D1: [0, -30], H1: [-10, 20], D2: [16, 10] }, mk: ['T1'], mkc: ALLY, tg: { D1: '몹 무리', D2: '몹 무리' } },
-              { s: '기본 자리', mv: HOME, tg: { T1: NE, D1: NE, D2: NE } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: NE, D1: NE, D2: NE } },
               { s: '탱커 · 전체', cast: '혼돈의 폭풍', by: NE, tint: FLASH, mk: ['T1', 'H1'], mkc: RED },
               { s: '보스 뒤로', cast: '앱솔루트 다라', by: NE, mv: BEHIND, mk: RN, mkc: CUT },
               { s: '부채꼴 터짐', mk: ['H1'], mkc: CUT },
@@ -214,7 +214,7 @@
             cap: '강령술 = 바닥 네 곳의 검은 원에서 사령 폭탄(공격할 수 없음)이 하나씩 나와 한 사람씩 밝은 줄로 이어짐 → 줄로 이어진 사람에게 걸어와 약하게 때림 → 잠시 뒤 쓰러져 빛남 → 표시 없이 그 둘레 원으로 터짐(사령 폭발) → 쓰러진 좀비에게서 멀리',
             d: [NEB(), ...ZX.map(xy => ZC(xy, 10, 1, 'shade', 1, { c: DARK })),
               ...RN.map((r, i) => NBU(i, ZTO[r], { sq: 1, gq: 4, out: 'fade' })),
-              ...RN.map(r => ZC(NEAR[r], 24, 3, 'warn', 3, { c: DARK })), ...RN.map(r => CC(NEAR[r], 24, 4, 'bad', 4, { c: DARK }))],
+              ...RN.map(r => ZC(NEAR[r], 24, 3, 'warn', 3, { c: DARK, clip: 1 })), ...RN.map(r => CC(NEAR[r], 24, 4, 'bad', 4, { c: DARK }))],
             start: DLG,
             steps: [
               `[강령술] 바닥 검은 원 넷에서 ${NB} 넷이 나와 저마다 한 사람과 줄로 이어짐: 줄을 확인하고 자기 좀비를 봅니다.`,
@@ -241,14 +241,14 @@
             steps: [
               '[고통의 수렁] 바닥에 큰 원 다섯 개: 원 사이 빈 곳(예: 보스 곁)으로 갑니다.',
               '[고통의 수렁] 원 터짐 → 그 자리에 웅덩이가 남음: 웅덩이는 밟지 않습니다.',
-              `[강령술] ${NB}가 어두운 줄로 이어져 천천히 기어옴: 웅덩이와 웅덩이 사이 빈 곳으로 서로 떨어집니다.`,
-              `[물귀신 작전] ${NB}가 단숨에 달려들어 붙잡음: 그 자리에서 움직일 수 없습니다.`,
+              `[강령술] ${NB}이 어두운 줄로 이어져 천천히 기어옴: 웅덩이와 웅덩이 사이 빈 곳으로 서로 떨어집니다.`,
+              `[물귀신 작전] ${NB}이 단숨에 달려들어 붙잡음: 그 자리에서 움직일 수 없습니다.`,
               '[사령 폭발] 붙잡은 좀비가 터짐: 서로 떨어져 있으면 자기 좀비 폭발만 받습니다.'
             ],
             seq: [
-              { s: '원 사이로', cast: '고통의 수렁', by: NE, mv: { T1: [0, -26], D1: [22, 4], H1: [-22, 4], D2: [0, 26] }, mk: RN, mkc: CUT },
+              { s: '원 사이로', cast: '고통의 수렁', by: NE, mv: { T1: [0, -26], D1: [22, 4], H1: [-22, 4], D2: [-4, 24] }, mk: RN, mkc: CUT },
               { s: '웅덩이 남음', mk: [] },
-              { s: '서로 떨어지기', cast: '강령술', by: NE, mv: CZTO, beam: RN.map((r, i) => ({ from: NM(NB, i), to: r, c: DARK })), mk: [NB], mkc: DARK },
+              { s: '서로 떨어지기', cast: '강령술', by: NE, mv: Object.assign({}, CZTO, { D1: [[30, -14], CZTO.D1], D2: [[-18, 32], CZTO.D2] }), beam: RN.map((r, i) => ({ from: NM(NB, i), to: r, c: DARK })), mk: [NB], mkc: DARK },
               { s: '붙잡힘', cast: '물귀신 작전', by: NB, bm: Object.fromEntries(RN.map((r, i) => [NM(NB, i), [CZTO[r][0] * 0.8, CZTO[r][1] * 0.8]])), beam: RN.map((r, i) => ({ from: NM(NB, i), to: r, c: DARK })), mk: RN, mkc: DARK },
               { s: '좀비 폭발', cast: '사령 폭발', by: NE, tint: { c: '#a070d0', a: 0.12 }, mk: [], tg: { T1: NE, D1: NE, D2: NE } }
             ],
@@ -279,9 +279,9 @@
               '[성난 베기] 북쪽 직선 터짐: 옆에 있으면 두 번 모두 맞지 않습니다.'
             ],
             seq: [
-              { s: '기본 자리', mv: HOME, tg: { T1: BE, D1: BE, D2: BE } },
+              { s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: BE, D1: BE, D2: BE } },
               { s: '전체 + 구석 웅덩이', cast: '짐승의 격분', by: BE, tint: FLASH, mk: ['H1'], mkc: CUT },
-              { s: '모이기', cast: '야수의 고통', by: BE, mv: STK3, mk: ['D2'], mkc: STACK },
+              { s: '모이기', cast: '야수의 고통', by: BE, mv: Object.assign({}, STK3, { T1: [[-28, -8], [-22, 26], STK3.T1] }), mk: ['D2'], mkc: STACK },
               { s: '쉐어 터짐', mk: [] },
               { s: '보스 옆으로', cast: '성난 베기', by: BE, face: { [BE]: 180 }, mv: SIDES, mk: RN, mkc: CUT },
               { s: '첫 직선', mk: [] },
@@ -297,7 +297,7 @@
             d: [FIELD(), BEB(), ...CORNERS(0, 0),
               CC(WRX, WRR, 1, 'warn', 1), CC(WRX, WRR, 2, 'bad', 2), ZC(WRX, WRR, 3, 'shade', 0, { c: BROWN }),
               ...RN.map(r => ZC(OUTC[r], 20, 3, 'warn', 3, { on: r, c: ROCK })), ...RN.map(r => CC(FRK[r], 20, 4, 'bad', 4, { c: ROCK })),
-              ...RN.map((r, i) => RBU(r, i, { sq: 4 })),
+              ...RN.map((r, i) => RBU(r, i, { sq: 4, gq: 6, out: 'fade' })),
               ...RN.map(r => ZC(BYRB[r], 14, 5, 'warn', 5, { on: r, c: STACK })), ...RN.map(r => ZC(BYRB[r], 14, 6, 'bad', 6, { c: STACK }))],
             start: SIDES,
             steps: [
@@ -309,9 +309,9 @@
               '[야수의 고통] 네 번 터짐: 잔해더미 곁에서 받으면 버틸 수 있습니다.'
             ],
             seq: [
-              { s: '원 곁으로', cast: '야수의 분노', by: BE, mv: NEARWR, mk: RN, mkc: CUT },
+              { s: '원 곁으로', cast: '야수의 분노', by: BE, mv: Object.assign({}, NEARWR, { T1: [[-20, 26], [14, 26], NEARWR.T1], H1: [[-26, 34], [28, 28], NEARWR.H1] }), mk: RN, mkc: CUT },
               { s: '밀려남', kb: { from: WRX, d: 22, arrow: true }, mk: [] },
-              { s: '흩어지기', cast: '낙석', by: BE, mv: FRK, mk: RN, mkc: ROCK },
+              { s: '흩어지기', cast: '낙석', by: BE, mv: Object.assign({}, FRK, { T1: [[-4, 28], [-34, 8], [-30, -40], FRK.T1], H1: [[40, 28], [-20, 34], FRK.H1] }), mk: RN, mkc: ROCK },
               { s: '잔해더미 곁으로', mv: BYRB, mvAfter: true, mk: [RB], mkc: ROCK },
               { s: '쉐어 넷', cast: '야수의 고통', by: BE, mk: RN, mkc: STACK },
               { s: '네 번 터짐', mk: [], tg: { T1: BE, D1: BE, D2: BE } }
@@ -336,10 +336,10 @@
               '[성난 베기] 직선 터짐: 옆에 있으면 몇 번이든 맞지 않습니다.'
             ],
             seq: [
-              { s: '분화구 곁으로', cast: '야수의 격노', by: BE, mv: { T1: [22, -6], H1: [38, -6], D1: [52, -18], D2: [54, -34] }, mk: RN, mkc: CUT },
+              { s: '분화구 곁으로', cast: '야수의 격노', by: BE, mv: { T1: [[-38, 8], [-8, 28], [24, 14], [22, -6]], H1: [[0, 34], [34, 18], [38, -6]], D1: [52, -18], D2: [54, -34] }, mk: RN, mkc: CUT },
               { s: '분화구 안으로', mv: INC, mk: RN, mkc: CUT },
               { s: '방 전체 터짐', mk: [] },
-              { s: '바로 나오기', mv: SIDES, mk: RN, mkc: CUT },
+              { s: '바로 나오기', mv: Object.assign({}, SIDES, { T1: [[-6, -32], [-30, -14], SIDES.T1], H1: [[28, 8], [2, 30], [-30, 24], SIDES.H1] }), mk: RN, mkc: CUT },
               { s: '세 번 연달아', cast: '성난 베기', by: BE, face: { [BE]: 180 }, mk: [] },
               { s: '직선 터짐', mk: [], tg: { T1: BE, D1: BE, D2: BE } }
             ],
