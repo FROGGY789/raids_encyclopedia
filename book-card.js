@@ -6,7 +6,7 @@
  *
  * ── 붙이는 법 ── window.JamBookCard.mount(el, { toast }) · unmount()   (book.js 가 처음 누를 때 받아 부름 · 권한 book.card)
  *
- * 저장 (이 브라우저에만): 'jamkeon.card' = { v: 1, o: [가진 카드 번호] } · 'jamkeon.card.ui' = 보던 탭 · 짜 둔 한 바퀴 · 배운 규칙
+ * 저장: 로그인하면 가진 카드는 계정에도 (book.js 의 JamBookSync · 묶음 cd) · 이 브라우저: 'jamkeon.card' = { v: 1, o: [가진 카드 번호] } · 'jamkeon.card.ui' = 보던 탭 · 짜 둔 한 바퀴 · 배운 규칙
  * 모의 대결 %: tools/card/sim.js 의 가정으로 둔 추정값이라 화면에 늘 「추정」을 붙임 · 드랍 확률은 공개된 숫자가 없어 적지 않음
  */
 (function () {
@@ -30,9 +30,10 @@
   function readOwn() { const v = rd(KEY, {}); OWN = new Set((Array.isArray(v.o) ? v.o : []).map(Number).filter(i => C[i])); }
   function readUi() { const v = rd(UKEY, {}); U = { t: TABS.some(t => t[0] === v.t) ? v.t : 'bind', lv: LV.includes(v.lv) ? v.lv : 50, k: v.k >= 3 && v.k <= 12 ? Math.floor(v.k) : 8, T: v.T && Array.isArray(v.T.m) ? v.T : null, ok: Array.isArray(v.ok) ? v.ok.map(String).slice(0, 40) : [] }; }
   function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
-  function saveOwn() { const ok = put(KEY, { v: 1, o: [...OWN].sort((a, b) => a - b) }); if (!ok) toast('저장 공간이 꽉 차 저장하지 못했어요'); if (bad !== !ok) { bad = !ok; note(); } }
+  function saveOwn() { const ok = put(KEY, { v: 1, o: [...OWN].sort((a, b) => a - b) }); if (!ok) toast('저장 공간이 꽉 차 저장하지 못했어요'); if (bad !== !ok) { bad = !ok; note(); } if (SY) SY.save(); }
+  let SY = null;
   function saveUi() { const ok = put(UKEY, U); if (!ok && !badUi) toast('저장 공간이 꽉 차 저장하지 못했어요'); if (badUi !== !ok) { badUi = !ok; note(); } }
-  function note() { const e = root && root.querySelector('.znote'); if (!e) return; const b = bad || badUi; e.classList.toggle('bad', b); e.textContent = b ? '저장 공간이 꽉 차 저장하지 못했어요' : '이 브라우저에만 저장돼요'; }
+  function note() { const e = root && root.querySelector('.znote'); if (!e) return; const b = bad || badUi; e.classList.toggle('bad', b); e.textContent = b ? '저장 공간이 꽉 차 저장하지 못했어요' : SY ? SY.text() : '💾 이 브라우저에만 저장돼요'; }
 
   /* ---------- 자료 ---------- */
   function load() {
@@ -140,9 +141,12 @@
     const on = OWN.has(c.id), h = hows(c)[0];
     return `<div class="zpk ${on ? '' : 'off'} ${B.c === c.id ? 'on' : ''}" data-id="${c.id}"><button type="button" class="zop" data-c="${c.id}" title="${esc(c.nm)}">${card(c)}<span class="wy" aria-hidden="true"><b>${esc(h.t)}</b><span>${esc(h.n ? h.n.z : h.k)}</span></span><span class="nm"><i>${esc(c.no.replace('No. ', ''))} </i>${esc(c.nm)}</span></button><button type="button" class="zck" data-t="${c.id}" aria-pressed="${on}" aria-label="${esc(ckL(c.id, on))}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg></button></div>`;
   }
-  const mapBox = n => `<div class="zmp" data-m="${n.m}" data-x="${n.x}" data-y="${n.y}" title="${esc(n.z)} ${n.x}, ${n.y}"><i></i></div>`;
+  const mapBox = n => `<div class="zmp jmz" data-m="${n.m}" data-x="${n.x}" data-y="${n.y}" title="${esc(n.z)} ${n.x}, ${n.y} · 휠로 확대 · 축소, 끌어서 옮기기"><div class="jmz-l"><i></i></div><button type="button" class="jmz-0">원래 크기</button></div>`;
   const PT = (m, x, y) => { const w = 41 / (J.sf[m] || 1); return [(x - 1) / w, (y - 1) / w]; };
-  function place() { body.querySelectorAll('.zmp').forEach(e => { const [x, y] = PT(e.dataset.m, +e.dataset.x, +e.dataset.y), z = 640, cl = (v, s) => Math.min(0, Math.max(s - z, v)), W = e.clientWidth, H = e.clientHeight, ox = cl(W / 2 - x * z, W), oy = cl(H / 2 - y * z, H); e.style.background = `url(${small(e.dataset.m)}) ${ox}px ${oy}px/${z}px`; const i = e.firstChild; i.style.left = x * z + ox + 'px'; i.style.top = y * z + oy + 'px'; }); }
+  function place() { body.querySelectorAll('.zmp').forEach(e => { const W = e.clientWidth, H = e.clientHeight; if (!W) return; const [x, y] = PT(e.dataset.m, +e.dataset.x, +e.dataset.y), z = Math.max(820, W, H), cl = (v, s) => Math.min(0, Math.max(s - z, v)), ox = cl(W / 2 - x * z, W), oy = cl(H / 2 - y * z, H), l = e.firstChild, i = l.querySelector('i');
+    e.dataset.v = [-ox / z * 100, -oy / z * 100, W / z * 100, H / z * 100].map(n => n.toFixed(3)).join(); e.dataset.k = e.dataset.m + '|' + e.dataset.x + ',' + e.dataset.y + '|' + W; const MZ = window.JamMapZoom; if (MZ) { l.style.cssText = MZ.sty(e.dataset.k); e.classList.toggle('zd', !!MZ.cls(e.dataset.k)); }
+    const p = v => v.toFixed(3) + '%'; if (!l.querySelector('img')) { l.insertAdjacentHTML('afterbegin', `<img alt="" src="${small(e.dataset.m)}"><img alt="" class="hi">`); const h = l.querySelector('.hi'); h.onload = () => h.classList.add('ok'); h.src = BIGMAP(e.dataset.m); }
+    l.querySelectorAll('img').forEach(g => { g.style.cssText = `width:${p(z / W * 100)};height:${p(z / H * 100)};left:${p(ox / W * 100)};top:${p(oy / H * 100)}`; }); i.style.left = p((x * z + ox) / W * 100); i.style.top = p((y * z + oy) / H * 100); }); }
   const seg = (L, cur, k) => L.map(([v, t]) => `<button type="button" class="${cur === v ? 'on' : ''}" data-${k}="${v}" aria-pressed="${cur === v}">${t}</button>`).join('');
 
   function bind() {
@@ -333,7 +337,10 @@
   }
 
   /* ---------- 틀 ---------- */
-  function go(t, o) { if (turnEnd) turnEnd(); if (U.t === 'learn' && window.JamBookCardLearn) window.JamBookCardLearn.unmount(); if (t) { U.t = t; saveUi(); } root.querySelectorAll('[data-sub]').forEach(b => { const on = b.dataset.sub === U.t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); body.className = 'zb z-' + U.t; if (U.t === 'bind') bind(); else if (U.t === 'tour') tour(); else learn(o); }
+  // 고른 작은 탭 밑줄: 다음 탭으로 미끄러짐 (처음 · 창 크기가 바뀔 때는 바로)
+  let lnRO = null;
+  function lnGo(mv) { const u = root && root.querySelector('.zsub'), on = u && u.querySelector('.on'), l = u && u.querySelector('.zln'); if (!on || !on.offsetWidth) return; l.classList.toggle('mv', !!mv && !!l.offsetWidth); l.style.width = on.offsetWidth + 'px'; l.style.transform = `translateX(${on.offsetLeft}px)`; }
+  function go(t, o) { if (turnEnd) turnEnd(); if (U.t === 'learn' && window.JamBookCardLearn) window.JamBookCardLearn.unmount(); if (t) { U.t = t; saveUi(); } root.querySelectorAll('[data-sub]').forEach(b => { const on = b.dataset.sub === U.t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); lnGo(!!t); body.className = 'zb z-' + U.t; if (U.t === 'bind') bind(); else if (U.t === 'tour') tour(); else learn(o); }
   function onClick(ev) {
     const b = ev.target.closest('button'); if (!b || !root.contains(b)) return; const d = b.dataset;
     if (d.sub) { if (d.sub !== U.t) { V.one = 0; go(d.sub); } return; }
@@ -364,17 +371,17 @@
 
   function start() {
     body.innerHTML = '<div class="zem">카드첩 불러오는 중…</div>';
-    load().then(() => { if (!root) return; readOwn(); go(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root && U.t === 'bind') { fit('.zpk .nm', mob() ? 8.5 : 10); fit('.zpk .wy b', 10); } }); },
+    load().then(() => { if (!root) return; readOwn(); go(); if (!SY && window.JamBookSync) { SY = window.JamBookSync('card', ['cd'], () => ({ cd: [...OWN] }), o => { OWN = new Set(o.cd.filter(i => C[i])); put(KEY, { v: 1, o: [...OWN].sort((a, b) => a - b) }); if (root) { if (U.t === 'learn') return; paint(); } }, note); note(); } if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root && U.t === 'bind') { fit('.zpk .nm', mob() ? 8.5 : 10); fit('.zpk .wy b', 10); } }); },
       e => { if (body) body.innerHTML = `<div class="zem"><b>카드첩을 못 불러왔어요</b>${esc(e.message)}<button type="button" class="zre" data-retry>다시 시도</button></div>`; });
   }
   function mount(el, ctx) {
     C0 = ctx || {}; host = el; css(); readUi(); tw = innerWidth; B.c = 0; V.one = 0;
-    host.innerHTML = `<div class="jtt"><div class="zhd"><div class="zsub" role="tablist" aria-label="카드첩">${TABS.map(([k, t]) => `<button type="button" role="tab" data-sub="${k}">${t}</button>`).join('')}</div><span class="znote"></span></div><div class="zb"></div></div>`;
-    root = host.firstChild; body = root.lastChild; note();
-    root.addEventListener('click', onClick); root.addEventListener('input', onInput); root.addEventListener('keydown', onKey); root.addEventListener('touchstart', onTs, { passive: true }); root.addEventListener('touchend', onTe, { passive: true });
+    host.innerHTML = `<div class="jtt"><div class="zhd"><div class="zsub" role="tablist" aria-label="카드첩">${TABS.map(([k, t]) => `<button type="button" role="tab" data-sub="${k}">${t}</button>`).join('')}<i class="zln" aria-hidden="true"></i></div><span class="znote"></span></div><div class="zb"></div></div>`;
+    root = host.firstChild; body = root.lastChild; note(); if ('ResizeObserver' in window) { let w = 0; lnRO = new ResizeObserver(e => { const x = Math.round(e[0].contentRect.width); if (x !== w) { w = x; lnGo(false); } }); lnRO.observe(root.querySelector('.zsub')); }
+    root.addEventListener('click', onClick); root.addEventListener('input', onInput); root.addEventListener('keydown', onKey); if (window.JamMapZoom) window.JamMapZoom.on(root); root.addEventListener('touchstart', onTs, { passive: true }); root.addEventListener('touchend', onTe, { passive: true });
     start();
   }
-  function unmount() { if (turnEnd) turnEnd(); clearTimeout(qT); if (window.JamBookCardLearn) window.JamBookCardLearn.unmount(); root = body = null; }
+  function unmount() { if (lnRO) lnRO.disconnect(); lnRO = null; if (SY) SY.stop(); SY = null; if (turnEnd) turnEnd(); clearTimeout(qT); if (window.JamBookCardLearn) window.JamBookCardLearn.unmount(); root = body = null; }
   addEventListener('resize', onSize); addEventListener('storage', onStore);
   Object.assign(X, { esc, num, card, rico, josa, fit, mob, deckOwn, own: () => OWN, ui: () => U, saveUi, IMG, VER });
 
@@ -387,7 +394,7 @@
 .jtt button:focus-visible,.jtt [role=button]:focus-visible{outline:2px solid #2f7fe4;outline-offset:2px}.jtt button:disabled{opacity:.4;cursor:default}
 .jtt h2,.jtt h3,.jtt h4,.jtt p{margin:0}
 .jtt .zhd{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin:4px 0 28px;border-bottom:1px solid var(--ln)}
-.jtt .zsub{display:flex;gap:26px}.jtt .zsub button{height:44px;line-height:44px;padding-top:0;font-size:18px;color:var(--sub);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}.jtt .zsub button.on{color:var(--ink);font-weight:700;border-color:currentColor}
+.jtt .zsub{display:flex;gap:26px}.jtt .zsub button{height:44px;line-height:44px;padding-top:0;font-size:18px;color:var(--sub);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px;transition:color .25s}.jtt .zsub button.on{color:var(--ink);font-weight:700}.jtt .zsub{position:relative}.jtt .zln{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--ink);pointer-events:none}.jtt .zln.mv{transition:transform .28s cubic-bezier(.3,.8,.3,1),width .28s cubic-bezier(.3,.8,.3,1)}@media(prefers-reduced-motion:reduce){.jtt .zln.mv{transition:none}}
 .jtt .znote{font-size:13px;color:var(--sub);white-space:nowrap}.jtt .znote.bad{color:var(--fot);font-weight:700}
 .jtt .zem{padding:60px 20px;text-align:center;color:var(--sub)}.jtt .zem b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}.jtt .zem .zre{display:block;margin:14px auto 0}
 .jtt .zno{color:var(--sub)}
@@ -439,12 +446,12 @@
 .jtt .zsd{min-width:0;scroll-margin-top:80px}.jtt .zsd h3{margin:0 0 4px;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}.jtt .zsd>p{margin:0 0 14px;color:var(--sub)}
 .jtt .zall,.jtt .zow{display:block;width:100%;height:40px;line-height:38px;text-align:center;border-radius:8px;border:1px solid var(--cvt);color:var(--cvt);font-weight:600;font-size:14.5px;white-space:nowrap;margin-bottom:14px}.jtt .zow{height:44px;line-height:42px;font-size:15px;background:var(--cv);border-color:var(--cv);color:#fff;transition:background .3s,color .3s}.jtt .zow.y{background:none;border-color:var(--cvt);color:var(--cvt)}
 .jtt .zwho{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--ln);width:100%}.jtt .zwho .a{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jtt .zwho .b{grid-column:1;color:var(--sub);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jtt .zwho .c{grid-row:1/3;grid-column:2;display:flex;gap:4px;align-items:center}.jtt .zwho .zic{width:38px;height:38px}.jtt .zwho:hover .a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-.jtt .zmp{position:relative;height:150px;border-radius:8px;overflow:hidden;margin:0 0 10px;box-shadow:inset 0 0 0 1px #0002}.jtt .zmp i{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:#d6452f;border:3px solid #fff;box-shadow:0 1px 4px #0008}
+.jtt .zmp img{position:absolute;max-width:none;pointer-events:none}.jtt .zmp .hi{opacity:0;transition:opacity .3s}.jtt .zmp .hi.ok{opacity:1}.jtt .zmp i{scale:calc(1/var(--z,1))}.jtt .zmp{position:relative;height:300px;border-radius:8px;overflow:hidden;margin:0 0 10px;box-shadow:inset 0 0 0 1px #0002}.jtt .zmp i{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:#d6452f;border:3px solid #fff;box-shadow:0 1px 4px #0008}
 .jtt .zbck{color:var(--sub);font-size:14px;height:30px;margin-bottom:8px;white-space:nowrap;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .jtt .zpic{display:flex;gap:18px;margin-bottom:16px}.jtt .zpic .zc{--w:136px}.jtt .zpic dl{margin:0;font-size:15px}.jtt .zpic dt{color:var(--sub);font-size:12.5px;margin-top:8px}.jtt .zpic dd{margin:0;white-space:nowrap}
 .jtt .zhw{padding:10px 0;border-top:1px solid var(--ln);display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 10px}.jtt .zhw i{font-style:normal;color:var(--sub);font-size:13px;line-height:22px;white-space:nowrap}.jtt .zhw b{font-weight:600}.jtt .zhw span{grid-column:2;color:var(--sub);font-size:13.5px}.jtt .zhw .zln{grid-column:2;justify-self:start;margin-top:7px}
 .jtt .zlow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:56px;margin-top:46px}.jtt .zlow h2,.jtt .zbot h3{font-size:24px;line-height:32px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}.jtt .zlow section>p{margin:0 0 16px;color:var(--sub)}
-.jtt .zfan{display:flex;gap:10px}.jtt .zfan .zc{--w:108px;flex:0 1 108px}.jtt .zst{display:flex;align-items:baseline;gap:14px;padding:11px 0;border-top:1px solid var(--ln)}.jtt .zst b{font-size:26px;font-weight:300;color:var(--cvt);width:24px;flex:none}.jtt .zst strong{font-weight:600;font-size:16px;white-space:nowrap}.jtt .zst span{color:var(--sub);font-size:14px}
+.jtt .zfan{display:flex;gap:10px}.jtt .zfan .zc{--w:108px;flex:0 1 108px}.jtt .zst{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--ln)}.jtt .zst b{font-size:26px;font-weight:300;color:var(--cvt);width:24px;flex:none}.jtt .zst strong{font-weight:600;font-size:16px;white-space:nowrap}.jtt .zst span{color:var(--sub);font-size:14px}
 /* 한 바퀴 */
 .jtt .zsay{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 30px;flex-wrap:wrap}.jtt .zsay h2{font-size:46px;line-height:56px;font-weight:300;letter-spacing:-.045em}.jtt .zsay h2 b{font-weight:700;color:var(--rtt);font-variant-numeric:tabular-nums}
 .jtt .zctl{display:flex;gap:12px 24px;align-items:center;color:var(--sub);flex-wrap:wrap}.jtt .zctl .g{display:flex;align-items:center;gap:4px}.jtt .zctl .g>span{margin-right:8px;white-space:nowrap}.jtt .zctl .g button{min-width:38px;height:34px;line-height:34px;padding:0 8px;border-radius:6px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}.jtt .zctl .g button.on{background:var(--ink);color:var(--pap)}.jtt .zctl .g .st{padding:0 0 2px;line-height:28px;box-sizing:border-box;width:34px;min-width:34px;border:1px solid var(--ln);font-size:18px}.jtt .zctl b{min-width:38px;text-align:center;color:var(--ink);font-weight:600;font-size:17px;white-space:nowrap}

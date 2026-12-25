@@ -40,6 +40,89 @@
       .catch(e => { if (xCur === k) body.innerHTML = `<div class="emp"><b>못 불러왔어요</b>${esc(e.message)}<br><button type="button" data-bkretry>다시 시도</button></div>`; });
   }
   const AU = () => !!(window.JamAuth && window.JamAuth.active);
+  /* 수첩 체크를 계정에 (제작수첩 · 수집 도감 · 카드첩이 같이 씀) — /api/book · 권한 book.sync · 본인 것만
+   *   화면은 지금처럼 이 브라우저에도 적고, 여기서는 「지난번 서버와 같았던 때」(jamkeon.book.sync.<이름> = { u, b })와 견줘 바뀐 번호만 보냄
+   *   → 다른 기기에서 켠 것을 덮지 않음 · 못 보낸 것은 다음에 열 때 다시 보냄 · 같은 브라우저에서 다른 사람이 로그인하면 그 사람 것으로 바꿈
+   *   ks 묶음 이름들 · get() → { 묶음: [번호] } · set({ 묶음: [번호] }) 화면에 넣기 · note() 저장 상태가 바뀜 */
+  window.JamBookSync = (name, ks, get, set, note) => {
+    const K = 'jamkeon.book.sync.' + name, uid = () => { const a = window.JamAuth, u = a && a.active && a.ready && a.user; return u && a.bookGet && a.can('book.sync') === 'w' ? String(u.id) : ''; };
+    const par = s => new Set(String(s || '').split(',').filter(Boolean)), now = () => { const g = get(), o = {}; ks.forEach(k => { o[k] = new Set((g[k] || []).map(n => Number(n).toString(36))); }); return o; };
+    const rd = () => { try { return JSON.parse(localStorage.getItem(K) || 'null') || {}; } catch (e) { return {}; } }, wr = v => { try { localStorage.setItem(K, JSON.stringify(v)); } catch (e) { try { localStorage.removeItem(K); } catch (x) {} } };
+    let id = '', on = false, live = true, st = 'lo', T = 0, busy = false, again = false, at = 0, B = {};
+    const say = s => { if (st !== s) { st = s; if (live) note(); } };
+    const pick = b => Object.fromEntries(ks.filter(k => b && b[k]).map(k => [k, b[k]]));
+    const diff = () => { const n = now(), a = {}, r = {}; ks.forEach(k => { const o = par(B[k]), x = [...n[k]].filter(v => !o.has(v)), y = [...o].filter(v => !n[k].has(v)); if (x.length) a[k] = x.join(','); if (y.length) r[k] = y.join(','); }); return Object.keys(a).length || Object.keys(r).length ? { a, r } : null; };
+    // 서버 것 + 내가 바꾼 것(d)을 합쳐 화면에
+    function take(b, d) { const o = {}; ks.forEach(k => { const s = par(b[k]); if (d) { par(d.a[k]).forEach(v => s.add(v)); par(d.r[k]).forEach(v => s.delete(v)); } o[k] = s; }); B = pick(b); wr({ u: id, b: B }); const n = now(); if (ks.some(k => n[k].size !== o[k].size || [...o[k]].some(v => !n[k].has(v)))) set(Object.fromEntries(ks.map(k => [k, [...o[k]].map(v => parseInt(v, 36))]))); }
+    const off = e => { if (e && (e.status === 404 || e.status === 403)) { on = false; say('lo'); } else say('er'); };
+    async function push() {
+      if (!on || uid() !== id) return; if (busy) { again = true; return; } const d = diff(); if (!d) { say('ok'); return; }
+      busy = true; say('wt'); const me = id;
+      try { const r = await window.JamAuth.bookSave(d); if (id !== me) return; const was = B; B = {}; ks.forEach(k => { const s = par(was[k]); par(d.a[k]).forEach(v => s.add(v)); par(d.r[k]).forEach(v => s.delete(v)); B[k] = [...s].join(','); }); take(r.b || {}, diff()); at = Date.now(); say(diff() ? 'wt' : 'ok'); if (diff()) again = true; }
+      catch (e) { if (e.status === 400) say('er'); else { off(e); if (on) { clearTimeout(T); T = setTimeout(push, 15000); } } }
+      finally { busy = false; if (again) { again = false; clearTimeout(T); T = setTimeout(push, 300); } }
+    }
+    async function pull() {
+      id = uid(); if (!id) { on = false; say('lo'); return; } const me = id, o = rd(), same = !o.u || o.u === id; B = o.u === id ? o.b || {} : {};
+      if (busy) return; if (!on) say('wt');
+      try { const r = await window.JamAuth.bookGet(); if (id !== me || uid() !== me || busy) return; on = true; at = Date.now(); take(r.b || {}, same ? diff() : null); if (diff()) push(); else say('ok'); }
+      catch (e) { if (id === me) off(e); }
+    }
+    const back = () => { if (document.visibilityState === 'visible' && id && Date.now() - at > 30000) pull(); }, auth = () => { if (uid() !== id) pull(); };
+    document.addEventListener('visibilitychange', back); addEventListener('jam:auth', auth); pull();
+    return {
+      save() { if (on) { say('wt'); clearTimeout(T); T = setTimeout(push, 700); } },
+      text: () => st === 'lo' ? '💾 이 브라우저에만 저장돼요' : st === 'er' ? '⚠️ 계정에 못 넣었어요 · 다시 할게요' : st === 'wt' ? '☁️ 계정에 저장하는 중' : '☁️ 내 계정에 저장돼요',
+      state: () => st,
+      stop() { live = false; clearTimeout(T); push(); document.removeEventListener('visibilitychange', back); removeEventListener('jam:auth', auth); }
+    };
+  };
+  /* 지도 확대 · 옮기기 (제작수첩 길안내 · 카드첩 · 수집 도감이 같이 씀) — 휠 · 두 손가락 · 끌기, 지도 밖(빈 곳)은 안 보이게
+   *   <div class="jmz" data-k="자리를 기억할 이름" data-v="x0,y0,sx,sy(지도에서 지금 보이는 네모 · %)"><div class="jmz-l" style="…sty(k)">지도 그림 · 핀</div><button class="jmz-0">원래 크기</button></div>
+   *   핀은 크기가 그대로이게 scale:calc(1/var(--z)) · 목록을 굴리다 지도 위를 지날 때는 목록이 이어서 굴러감 */
+  window.JamMapZoom = (() => {
+    const ZM = {}, PT = new Map(); let mvAt = 0, DG = null, st = null;
+    const css = () => { if (st) return; st = document.createElement('style'); st.textContent = `.jmz{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.jmz.zd{touch-action:none}.jmz.dg,.jmz.dg *{cursor:grabbing!important}.jmz-l{position:absolute;inset:0;transform-origin:0 0}.jmz.ez .jmz-l{transition:transform .3s ease}.jmz img{-webkit-user-drag:none}
+.jmz .jmz-0.jmz-0{all:unset;box-sizing:border-box;position:absolute;right:8px;top:8px;z-index:5;display:inline-flex;align-items:center;justify-content:center;height:22px;line-height:22px;padding:1px 9px 0;border-radius:999px;background:#fff;color:#5a3fd0;font-size:11.5px;font-weight:800;white-space:nowrap;box-shadow:0 1px 4px #0003;cursor:pointer}.jmz:not(.zd) .jmz-0.jmz-0{display:none}.jmz .jmz-0.jmz-0:focus-visible{outline:2px solid #6d4fe0;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.jmz.ez .jmz-l{transition:none}}`; document.head.appendChild(st); };
+    const S0 = { z: 1, x: 0, y: 0 }, V = m => m.dataset.v.split(',').map(Number), cl = (v, a, b) => Math.min(Math.max(v, a), b);
+    const lim = m => { const [, , sx, sy] = V(m); return [Math.min(1, Math.max(sx, sy) / 100), Math.max(sx / 7, 1)]; };
+    const sty = z => `--z:${z.z.toFixed(4)};transform:translate(${z.x.toFixed(3)}%,${z.y.toFixed(3)}%) scale(var(--z))`;
+    const zOf = m => m._z && m._k === m.dataset.k ? m._z : ZM[m.dataset.k] || S0;
+    function set(m, z, x, y) {
+      const [x0, y0, sx, sy] = V(m), [lo, hi] = lim(m), L = -x0 / sx * 100, T = -y0 / sy * 100, W = 1e4 / sx, H = 1e4 / sy; z = cl(z, lo, hi); // 층 안에서 지도 그림의 왼쪽 · 위 · 폭 · 높이(%)
+      x = cl(x, 100 - (L + W) * z, -L * z); y = cl(y, 100 - (T + H) * z, -T * z);
+      const o = { z, x, y }, same = Math.abs(z - 1) < .004 && Math.abs(x) < .4 && Math.abs(y) < .4; if (same) delete ZM[m.dataset.k]; else ZM[m.dataset.k] = o;
+      m.querySelector('.jmz-l').style.cssText = sty(o); m.classList.toggle('zd', !same); m._z = o; m._k = m.dataset.k;
+    }
+    function at(m, cx, cy, k) { const r = m.getBoundingClientRect(), o = zOf(m), px = (cx - r.left) / r.width * 100, py = (cy - r.top) / r.height * 100, [lo, hi] = lim(m), z = cl(o.z * k, lo, hi); set(m, z, px - (px - o.x) * z / o.z, py - (py - o.y) * z / o.z); }
+    function wheel(ev) {
+      const m = ev.target.closest && ev.target.closest('.jmz'), t = Date.now(); if (!m || t - mvAt < 220) { mvAt = t; return; }
+      ev.preventDefault(); m.classList.remove('ez'); at(m, ev.clientX, ev.clientY, Math.exp(-(ev.deltaMode === 1 ? ev.deltaY * 33 : ev.deltaY) * (ev.ctrlKey ? .01 : .0016)));
+    }
+    function down(ev) {
+      const m = ev.target.closest('.jmz'); if (!m || ev.button > 0 || ev.target.closest('.jmz-0') || (DG && DG.m !== m)) return;
+      m.classList.remove('ez'); PT.set(ev.pointerId, [ev.clientX, ev.clientY]); DG = { m, mv: !!(DG && DG.mv), o: zOf(m), sx: ev.clientX, sy: ev.clientY, d: 0 };
+      if (PT.size === 2) { const [a, b] = [...PT.values()]; DG.d = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    }
+    function move(ev) {
+      if (!DG || !PT.has(ev.pointerId)) return; PT.set(ev.pointerId, [ev.clientX, ev.clientY]); const m = DG.m, r = m.getBoundingClientRect();
+      if (PT.size === 2) { const [a, b] = [...PT.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (DG.d > 0) at(m, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / DG.d); DG.d = d; DG.mv = true; DG.o = zOf(m); return; }
+      const dx = ev.clientX - DG.sx, dy = ev.clientY - DG.sy; if (!DG.mv && (Math.hypot(dx, dy) < 5 || (ev.pointerType === 'touch' && !m.classList.contains('zd')))) return; // 폰: 확대하기 전 한 손가락은 화면 굴리기
+      if (!DG.mv) { DG.mv = true; m.classList.add('dg'); try { m.setPointerCapture(ev.pointerId); } catch (e) {} }
+      set(m, DG.o.z, DG.o.x + dx / r.width * 100, DG.o.y + dy / r.height * 100);
+    }
+    function up(ev) {
+      if (!PT.delete(ev.pointerId) || !DG) return; const g = DG;
+      if (PT.size) { const [a] = [...PT.values()]; DG = { m: g.m, mv: true, o: zOf(g.m), sx: a[0], sy: a[1], d: 0 }; return; }
+      DG = null; g.m.classList.remove('dg'); if (!g.mv) return; const stop = e => { e.stopPropagation(); e.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 60); // 끌고 난 뒤의 누르기는 무시
+    }
+    const click = ev => { const b = ev.target.closest('.jmz-0'); if (!b) return; ev.stopPropagation(); const m = b.closest('.jmz'); m.classList.add('ez'); set(m, 1, 0, 0); };
+    return {
+      on(root) { css(); if (root._jmz) return; root._jmz = 1; PT.clear(); DG = null; root.addEventListener('wheel', wheel, { passive: false }); root.addEventListener('pointerdown', down); root.addEventListener('pointermove', move); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up); root.addEventListener('click', click, true); },
+      sty: k => sty(ZM[k] || S0), cls: k => ZM[k] ? ' zd' : ''
+    };
+  })();
   const tabOk = k => !AU() || !window.JamAuth.ready || window.JamAuth.can('book.' + k) !== 'h';
   const HKEY = 'jamkeon.book.hunt';
   let AEM = null, aeP = null; const aeLoad = () => aeP || (aeP = getJ('ae.json').then(j => { AEM = j; }, () => { AEM = {}; }));

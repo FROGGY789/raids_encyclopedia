@@ -24,7 +24,7 @@ export const SERVERS = ['모그리', '초코보', '카벙클', '톤베리', '펜
 export const JOBS = ['목수', '대장장이', '갑주제작', '보석공예', '가죽공예', '재봉사', '연금술사', '요리사', '광부', '원예가', '어부'];
 const LV = ['h', 'v', 'w'];
 // 무거운 개인 기록(업적 체크)은 /api/me · /api/prefs 응답에서 뺌 — 따로 /api/ach 로만 주고받음
-const slimPrefs = p => { const o = Object.assign({}, p); delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; delete o.hc; delete o.ho; delete o.mb; delete o.mbt; return o; };
+const slimPrefs = p => { const o = Object.assign({}, p); delete o.bk; delete o.bkt; delete o.ach; delete o.achf; delete o.acht; delete o.gc; delete o.gl; delete o.gt; delete o.gh; delete o.qr; delete o.qm; delete o.qt; delete o.gm; delete o.gr; delete o.gmt; delete o.sb; delete o.sbt; delete o.fe; delete o.fet; delete o.mh; delete o.mht; delete o.hp; delete o.hd; delete o.ht; delete o.hc; delete o.ho; delete o.mb; delete o.mbt; return o; };
 
 /* 메뉴 · 탭 하나하나 (관리 화면의 권한 표 순서 그대로)
  * g: 큰 메뉴(묶음) · p: 위 칸(바꾸면 아래 칸이 같이 바뀜) · d: [수호자, 공대원, 공대장] 기본값 (h 숨김 · v 보기 · w 쓰기)
@@ -645,6 +645,31 @@ const routes = {
     if (!ok || JSON.stringify(j.b).length > 150000) throw new HttpError(400, 'bad_input', '매크로 모양이 이상해요');
     if ((j.s || 0) !== (p.mbt || 0)) return { x: 1, b: p.mb || [{}, {}], t: p.mbt || 0 };
     p.mb = j.b; p.mbt = Math.max(Date.now(), (p.mbt || 0) + 1); await putPrefs(env, u, p); return { t: p.mbt };
+  },
+  /* 수첩 체크 (본인 것만 · 권한 book.sync = 쓰기) — prefs.bk = { 묶음: '번호,번호…' (36진수 · 작은 것부터) } · prefs.bkt = 저장한 때
+   *   묶음: cr 만든 레시피 · cs 길안내에서 뺀 재료 · cb 사기로 한 중간 재료 / cm 탈것 · cc 꼬마 친구 · co 오케스트리온 / cd 카드
+   *   보내는 것은 바뀐 번호만 { a: { 묶음: 켠 것 }, r: { 묶음: 끈 것 } } — 다른 기기에서 켠 것을 덮지 않음 · 돌려주는 것은 합친 전체 */
+  'GET /api/book': async (env, req) => {
+    const u = await auth(env, req), P = await permsOf(env, u);
+    if (P['book.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const p = parseJ(u.prefs, {}); return { b: p.bk || {}, t: p.bkt || 0 };
+  },
+  'PUT /api/book': async (env, req) => {
+    const u = await auth(env, req), P = await permsOf(env, u);
+    if (P['book.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
+    const j = await body(req), p = parseJ(u.prefs, {}), MAX = { cr: 8000, cs: 3000, cb: 3000, cm: 1500, cc: 2000, co: 2500, cd: 1500 }, B = Object.assign({}, p.bk);
+    const bad = () => { throw new HttpError(400, 'bad_input', '수첩 기록 모양이 이상해요'); };
+    for (const side of ['a', 'r']) {
+      const o = j[side]; if (o === undefined) continue; if (!o || typeof o !== 'object' || Array.isArray(o)) bad();
+      for (const [k, v] of Object.entries(o)) if (!Object.hasOwn(MAX, k) || typeof v !== 'string' || v.length > 60000 || !/^[0-9a-z]{1,5}(,[0-9a-z]{1,5})*$/.test(v)) bad();
+    }
+    for (const k of Object.keys(MAX)) {
+      const a = j.a && j.a[k], r = j.r && j.r[k]; if (!a && !r) continue;
+      const s = new Set(B[k] ? B[k].split(',') : []); if (a) a.split(',').forEach(x => s.add(x)); if (r) r.split(',').forEach(x => s.delete(x));
+      if (s.size > MAX[k]) bad();
+      B[k] = [...s].map(x => parseInt(x, 36)).sort((x, y) => x - y).map(x => x.toString(36)).join(','); if (!B[k]) delete B[k];
+    }
+    p.bk = B; p.bkt = Date.now(); await putPrefs(env, u, p); return { b: B, t: p.bkt };
   },
   'PUT /api/ach': async (env, req) => {
     const u = await auth(env, req), P = await permsOf(env, u);

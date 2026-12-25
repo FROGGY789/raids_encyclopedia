@@ -418,6 +418,7 @@ fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ v: V, J: JOBS.ma
 // 상점 위치는 재료(레시피에 들어가는 것)로 쓰이고 상점 가격이 있는 것만 (완성품 장비는 뺌 · 크리스탈은 가격이 없음)
 const VD = buildVendors([...seen].filter(it => I[it] && I[it][2] && !I[it][7]).sort((a, b) => a - b));
 fs.writeFileSync(path.join(OUT, 'items.json'), JSON.stringify({ v: V, I, S, V: VD }));
+require('./craft-tribe.js'); // 우호부족 상점이면 필요한 우호도 붙이기 (V.B · V.U · V.R)
 buildWhere();
 
 const sz = f => fs.statSync(path.join(OUT, f)).size;
