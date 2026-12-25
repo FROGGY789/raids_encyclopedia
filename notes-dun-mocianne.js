@@ -38,7 +38,7 @@
   const NE = { T1: add(BXY, P(30, 34)), D1: add(BXY, P(58, 26)), H1: add(BXY, P(45, 50)), D2: add(BXY, P(74, 44)) };
   const NW = { T1: add(BXY, P(330, 34)), D1: add(BXY, P(302, 26)), H1: add(BXY, P(315, 50)), D2: add(BXY, P(286, 44)) };
   const RHX = [[-24, 34], [24, 34]];
-  const HIT = { D1: [-12, 22], D2: [12, 22] };
+  const HIT = { D1: [-8, 20], D2: [8, 20] };
 
   // 여왕벌매: 벌 4마리(예시 · 가장자리) · 연계 지시 = 두 무리가 대각선으로 큰 직선(예시)
   const BEEX = [300, 60, 150, 200].map(a => P(a, 74));
@@ -81,21 +81,21 @@
         cards: [
           { h: '준비 · 4인 기본 자리 · 장미 봉오리 = 대상 지정 불가 · 정면 숨결 피하기 · 비릿한 입냄새 = 회전 숨결 → 도는 방향 보고 반대쪽으로', cast: '비릿한 입냄새',
             cap: '회전 숨결 직전에 대상 지정이 불가능한 장미 봉오리 여러 마리 → 봉오리도 돌지 않는 작은 숨결 → 정면 피하기 · 회전 숨결 = 숨결을 내뿜으며 시계 방향 또는 반시계 방향으로 회전(매번 무작위) → 보스가 도는 방향을 보고 숨결이 지나가는 반대쪽으로',
-            d: [BOSS(RG), ...RBX.map((xy, i) => B(NM(RB, i), xy, BC[RB], Object.assign({ r: 6, sq: 2, plain: 1 }, i ? { nl: 1 } : {}))),
+            d: [BOSS(RG), ...RBX.map((xy, i) => B(NM(RB, i), xy, BC[RB], Object.assign({ r: 18, sq: 2 }, i ? { nl: 1 } : {}))),
               ...RBC(3, 'warn', 3), CN(BXY, 180, 180, 60, 4, 'warn', 4), CN(BXY, 180, 180, 60, 5, 'bad', 5, { c: BREATH, sweep: 40 }), ...RBC(5, 'bad', 5, { c: BREATH })],
             start: ENTRY,
             steps: [
               homeLine(RG),
               `[${RB}] 회전 숨결 직전에 여러 마리(예: 3마리)가 나타남: 대상으로 지정할 수 없습니다.`,
-              `[${RB}] 돌지 않는 작은 숨결: 봉오리의 정면을 피해 섭니다.`,
+              `[${RB}] 돌지 않는 작은 숨결: 봉오리의 정면을 피해 섭니다(예: H1).`,
               '[비릿한 입냄새 전조] 보스가 한쪽(예: 동쪽)으로 숨결을 시작 · 도는 방향(예: 시계 방향)을 확인: T1도 함께 숨결이 지나가는 반대쪽(북동쪽)으로 이동합니다.',
               '[비릿한 입냄새] 시계 방향으로 회전: 반대쪽에 있으면 맞지 않습니다.'
             ],
             seq: [
               homeScene(RG),
               { s: '봉오리 등장', mk: RBX.map((_, i) => NM(RB, i)), mkc: RED },
-              { s: '정면 피하기', mk: [] },
-              { s: '반대쪽으로', face: { [RG]: 90 }, mv: NE, tg: { T1: RG, D1: RG, D2: RG } },
+              { s: '정면 피하기', mk: ['H1'], mkc: CUT, mv: { H1: [0, 38] } },
+              { s: '반대쪽으로', mk: [], face: { [RG]: 90 }, mv: NE, tg: { T1: RG, D1: RG, D2: RG } },
               { s: '회전 숨결', face: { [RG]: 180 }, mk: RN, mkc: CUT }
             ],
             seqMap: [1, 2, 3, 4, 5],
@@ -104,8 +104,8 @@
 
           { h: '두 번째 회전 숨결부터 · 장미 열매 = 터지면 파티 전체 피해 → 터지기 전에 처치', cast: '',
             cap: '두 번째 회전 숨결부터 풍선처럼 생긴 장미 열매가 나타남 · 그대로 두면 터지면서 파티 전체에 피해 → 숨결을 피한 뒤 터지기 전에 최대한 빨리 처치',
-            d: [BOSS(RG), ...RBX.map((xy, i) => B(NM(RB, i), xy, BC[RB], Object.assign({ r: 6, plain: 1 }, i ? { nl: 1 } : {}))),
-              ...RHX.map((xy, i) => B(NM(RH, i), xy, BC[RH], Object.assign({ r: 10, sq: 1, gq: 5 }, i ? { nl: 1 } : {}))),
+            d: [BOSS(RG), ...RBX.map((xy, i) => B(NM(RB, i), xy, BC[RB], Object.assign({ r: 18 }, i ? { nl: 1 } : {}))),
+              ...RHX.map((xy, i) => B(NM(RH, i), xy, BC[RH], Object.assign({ r: 16, sq: 1, gq: 5 }, i ? { nl: 1 } : {}))),
               CN(BXY, 180, 180, 60, 2, 'warn', 2), CN(BXY, 180, 180, 60, 3, 'bad', 3, { c: BREATH, sweep: { w: 40, rev: 1 } }), ...RBC(3, 'bad', 3, { c: BREATH })],
             start: NE,
             steps: [
@@ -113,7 +113,7 @@
               '[비릿한 입냄새 전조] 이번에는 서쪽에서 시작 · 반시계 방향(예시): 숨결이 지나가는 반대쪽(북서쪽)으로 이동하고, 봉오리의 정면도 피합니다.',
               '[비릿한 입냄새] 반시계 방향으로 회전: 반대쪽에 있으면 맞지 않습니다.',
               `[${RH}] 그대로 두면 터지면서 파티 전체에 피해: D1 · D2가 터지기 전에 최대한 빨리 처치합니다.`,
-              `[${RH}] 처치: 다시 ${RG}를 공격합니다.`
+              `[${RH}] 처치: 다시 ${RG}을 공격합니다.`
             ],
             seq: [
               { s: '장미 열매', mk: RHX.map((_, i) => NM(RH, i)), mkc: RED },
@@ -200,7 +200,7 @@
         cards: [
           { h: '기본 자리 · 유독성 포자 = 보스 바로 옆만 안전한 도넛 → 시전이 보이면 보스 곁으로', cast: '유독성 포자',
             cap: '유독성 포자 = 큰 도넛 범위 → 보스 바로 옆에 붙어야만 피할 수 있음 · 시전이 보이면 보스 곁으로 달려가기(시간은 충분)',
-            d: [BOSS(BL), DN(BXY, 26, 100, 2, 'warn', 2), DN(BXY, 26, 100, 3, 'bad', 3, { c: PUR })],
+            d: [BOSS(BL), DN(BXY, 26, 130, 2, 'warn', 2, { clip: 1 }), DN(BXY, 26, 130, 3, 'bad', 3, { c: PUR, clip: 1 })],
             start: ENTRY,
             steps: [
               homeLine(BL),
@@ -238,7 +238,7 @@
 
           { h: '부푼 구근 = 노란 원형 장판 · 닿으면 받는 마법 피해량 증가 · 매혹의 눈길 = 시전이 짧음 → 바로 등 돌리기', cast: '매혹의 눈길',
             cap: '구근을 불러 바닥에 노란 원형 장판 → 원 안에 들어가지 않기(닿으면 받는 마법 피해량 증가가 쌓임) · 함께 매혹의 눈길 = 보스를 보고 있으면 매혹되어 구근 장판 안으로 들어가게 됨 · 시전 시간이 짧음 → 시전이 시작되면 바로 보스에게서 등 돌리기',
-            d: [BOSS(BL), ...BUX.map((xy, i) => B(NM(BU, i), xy, BC[BU], Object.assign({ r: 6, sq: 1, plain: 1 }, i ? { nl: 1 } : {}))),
+            d: [BOSS(BL), ...BUX.map((xy, i) => B(NM(BU, i), xy, BC[BU], Object.assign({ r: 9, sq: 1 }, i ? { nl: 1 } : {}))),
               ...BUX.map(xy => ZC(xy, 12, 1, 'bad', 0, { c: YEL }))],
             start: HOME,
             steps: [
