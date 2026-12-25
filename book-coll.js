@@ -71,7 +71,7 @@
   function loadWhere() { return WH ? Promise.resolve(WH) : whP || (whP = fetch(base() + 'where.json?v=' + VER).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => (WH = j), e => { whP = null; throw e; })); }
   const srcKinds = e => { const s = new Set(e[5].map(h => KD[h[0]] ? KD[h[0]][1] : h[0])); if (e[7]) s.add('e'); if (e[8]) s.add('t'); if (!s.size) s.add('-'); return s; };
   const evTitle = v => EVG + (v[0] !== EVG ? ' · ' + v[0] : '');
-  const trTxt = t => { const n = t[0] + (/족$/.test(t[0]) ? '' : '족'); return t[1] ? `${n} 우호도 ${t[1]}단계 「${t[2]}」부터` : t[2] ? `${n} 맹우 퀘스트 「${t[2]}」 뒤` : `${n} 상점`; };
+  const trTxt = t => { const n = t[0] + (/족$/.test(t[0]) ? '' : '족'); return t[1] ? `${n} 우호도 ${t[2] === '맹우' ? '' : t[1] + '단계 '}「${t[2]}」부터` : t[2] ? `${n} 맹우 퀘스트 「${t[2]}」 뒤` : `${n} 상점`; };
   const names = (j, h) => h.slice(1).map(i => j.T[i]);
   function hTxt(j, h) {
     if (KD[h[0]]) return KD[h[0]][0] + ' ' + names(j, h).join(' ');
@@ -107,7 +107,7 @@
   function mapHtml(p) {
     const z = WH.Z[p[1]], AR = matchMedia('(max-width:760px)').matches ? 1.35 : 2.1, sx = 62, sy = sx / AR, cl = (v, hi) => Math.min(Math.max(v, 0), hi), f = v => v.toFixed(2) + '%';
     const x = pc(p[2], z[2]), y = pc(p[3], z[2]), x0 = cl(x - sx / 2, 100 - sx), y0 = cl(y - sy / 2, 100 - sy), v = [x0, y0, sx, sy].map(n => n.toFixed(3)).join(','), k = 'coll|' + z[1] + '|' + v, MZ = window.JamMapZoom;
-    return `<div class="cmap jmz${MZ ? MZ.cls(k) : ''}" data-k="${esc(k)}" data-v="${v}" style="aspect-ratio:${AR}" title="휠로 확대 · 축소, 끌어서 옮기기"><div class="jmz-l" style="${MZ ? MZ.sty(k) : ''}"><img src="${MAPURL(z[1])}" alt="${esc(z[0])} 지도" decoding="async" style="width:${f(1e4 / sx)};left:${f(-x0 / sx * 100)};top:${f(-y0 / sy * 100)}"><span class="cpin" style="left:${f((x - x0) / sx * 100)};top:${f((y - y0) / sy * 100)}"><i></i><b>${esc(p[0])}</b></span></div><span class="cmz">${esc(z[0])}</span><button type="button" class="jmz-0">원래 크기</button></div>`;
+    return `<div class="cmap jmz${MZ ? MZ.cls(k) : ''}" data-k="${esc(k)}" data-v="${v}" style="aspect-ratio:${AR}"><div class="jmz-l" style="${MZ ? MZ.sty(k) : ''}"><img src="${MAPURL(z[1])}" alt="${esc(z[0])} 지도" decoding="async" style="width:${f(1e4 / sx)};left:${f(-x0 / sx * 100)};top:${f(-y0 / sy * 100)}"><span class="cpin" style="left:${f((x - x0) / sx * 100)};top:${f((y - y0) / sy * 100)}"><i></i><b>${esc(p[0])}</b></span></div><span class="cmz">${esc(z[0])}</span><button type="button" class="jmz-0">원래 크기</button></div>`;
   }
   function howFull(j, e) {
     if (!e[5].length && !e[8]) return '';

@@ -84,7 +84,7 @@
   const vHtml = pi => { const p = vP(pi); return `<span class="vn">${esc(p.n)}</span><span class="vz">· ${esc(p.z)}${p.has ? ` <span class="tn">${vXY(p)}</span>` : ''}</span>`; };
   // 우호부족 상점이면 필요한 우호도 [부족 이름, 단계 번호, 단계 이름] (V.U · tools/craft-tribe.js) — 여러 재료면 가장 높은 단계
   const vFr = (pi, ids) => { const V = IT.V; let b = null; if (V.U) ids.forEach(i => { const u = V.U[i] && V.U[i][pi]; if (u && (!b || u[1] > b[1])) b = u; }); return b && [V.B[b[0]], b[1], V.R[b[1] - 1] || '']; };
-  const frTxt = f => `${f[0]} 우호도 ${f[1]}단계${f[2] ? ` 「${f[2]}」` : ''}부터`;
+  const frTxt = f => `${f[0]} 우호도 ${f[2] === '맹우' ? '' : f[1] + '단계'}${f[2] ? ` 「${f[2]}」` : ''}부터`.replace('  ', ' ');
   const frHtml = (pi, ids) => { const f = vFr(pi, ids); return f ? `<span class="pl fr">🤝 ${esc(frTxt(f))}</span>` : ''; };
   // 재료 줄 아래: 가장 편한 곳 + 「외 n곳」(나머지는 올리는 동안 아래로 보이고, 누르면 펼쳐 둠 — 긴 글이라 말풍선(title)은 쓰지 않음)
   function vendHtml(id) {
