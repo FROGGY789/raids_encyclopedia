@@ -34,17 +34,17 @@
   const TRX = [[-60, 10], [60, 10]];
   // 쇼름: 3×3 거품 격자(예시)
   const GRIDX = [-40, 0, 40].flatMap(y => [-40, 0, 40].map(x => [x, y]));
-  const BUB = (sq, gq, k = 'warn') => GRIDX.map(xy => ZC(xy, 11, sq, k, gq, { c: WATER }));
+  const BUB = (sq, gq, k = 'warn') => GRIDX.map(xy => ZC(xy, 11, sq, k, gq, k === 'safe' ? {} : { c: WATER }));
   const GAPS = { T1: [-20, -22], D1: [20, -22], H1: [-20, 20], D2: [20, 20] };
   const INBUB = { T1: [-40, -40], D1: [40, -40], H1: [-40, 40], D2: [40, 40] };
   // 크라켄: 발판 4개(예시) · 파티는 북서쪽 발판
-  const PL = [315, 45, 135, 225].map(a => P(a, 40));
-  const PLATS = PL.map((xy, i) => ({ plat: 'round', xy, r: 22, h: 1, lb: '발판' + (i + 1) }));
-  const ONP = { T1: add(PL[0], [-10, -10]), D1: add(PL[0], [10, -4]), H1: add(PL[0], [-4, 12]), D2: add(PL[0], [10, 10]) };
-  const ARMX = add(PL[0], [-14, -18]);
-  const TENX = add(PL[0], [14, -18]);
-  const FARW = { T1: add(PL[0], [-14, -12]), D1: add(PL[0], [-8, -16]), D2: add(PL[0], [-16, -4]) };
-  const DROP = add(PL[2], [8, 8]);
+  const PL = [315, 45, 135, 225].map(a => P(a, 50));
+  const PLATS = PL.map((xy, i) => ({ plat: 'round', xy, r: 31, h: 1, lb: '발판' + (i + 1) }));
+  const ONP = { T1: add(PL[0], [-14, -9]), D1: add(PL[0], [16, 0]), H1: add(PL[0], [-6, 20]), D2: add(PL[0], [18, 14]) };
+  const ARMX = add(PL[0], [-20, -24]);
+  const TENX = add(PL[0], [20, -24]);
+  const FARW = { T1: add(PL[0], [-28, -7]), D1: add(PL[0], [-15, -9]), D2: add(PL[0], [-18, 4]) };
+  const DROP = add(PL[2], [16, 16]);
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름', ContentFinderCondition: '던전 정보', PlaceName: '지명', Quest: '퀘스트 이름', Status: '상태 이름', LogMessage: '메시지' };
   const SRC = [['공개 위키 · 던전 문서', 'https://ffxiv.consolegameswiki.com/wiki/Hullbreaker_Isle']]
@@ -82,7 +82,7 @@
 
           { h: '북치기 = 방 전체 피해 → 야생 바나나나무 조사 · 작은발 시파카 = 먼저 처치 · 바나나 = 보스 피해 증가 중첩', cast: '북치기',
             cap: '배가 고파지면 몸을 젖히고 가슴을 계속 두드려 방 전체 피해 → 방 가장자리 야생 바나나나무를 조사해 바나나를 떨어뜨림(한 번에 하나만) · 북치기 때 작은발 시파카가 나와 바나나를 먹음 → 먼저 처치하거나 멀리 끌기 · 보스는 시전을 멈추고 바나나를 먹으러 감',
-            d: [BOSS(SQ), ...TRX.map((xy, i) => B(NM(TREE, i), xy, BC[TREE], { r: 7, plain: 1 })), { t: '바나나', xy: [-50, 22], sq: 2 },
+            d: [BOSS(SQ), ...TRX.map((xy, i) => B(NM(TREE, i), xy, BC[TREE], { r: 7, plain: 1 })), { t: '바나나', xy: [-42, 34], sq: 2 },
               B(SF, [-20, 54], BC[SF], { r: 6, sq: 3, gq: 4 }), B(NM(SF, 1), [20, 54], BC[SF], { r: 6, sq: 3, gq: 4 })],
             start: { T1: HOME.T1, D1: HOME.D1, H1: HOME.H1, D2: [44, 30] },
             steps: [
@@ -143,7 +143,7 @@
             seq: [
               { s: '거품 사이', cast: '수중 감옥', by: SJ, mv: GAPS },
               { s: '땅속으로', mk: RN, mkc: CUT },
-              { s: '경로 피하기', mk: ['H1'], mkc: RED, mv: { H1: [-2, 20] } },
+              { s: '경로 피하기', mk: ['H1'], mkc: RED, mv: { H1: [6, 20] } },
               { s: '지나감', mk: [] },
               { s: '대분출', cast: '대분출', by: NM(SJ, 1), mk: RN, mkc: RED }
             ],
@@ -152,7 +152,7 @@
 
           { h: '두 번째 땅속 · 거대 소용돌이 = 방 전체 큰 피해 → 타이밍에 맞춰 거품 안으로', cast: '거대 소용돌이',
             cap: '보스가 두 번째로 땅속에 들어간 뒤 방 중앙에 크게 맥동하는 파란 범위 · 방 전체 큰 피해 → 타이밍에 맞춰 수중 감옥 거품 안으로 · 거품 밖이거나 너무 이르거나 늦으면 중간 피해와 함께 중앙으로 빨려 들어가 보스가 나올 때 한 번 더 맞음',
-            d: [...BUB(0, 0), ZC(C0, 20, 1, 'warn', 2, { c: WATER }), ZC(C0, 90, 3, 'bad', 3, { c: WATER, dl: 0.4 }), B(SJ, C0, BC[SJ], { r: 14, sq: 4 })],
+            d: [...BUB(0, 1, 'bad'), ...BUB(1, 1, 'bad'), ...BUB(2, 2, 'safe'), ...BUB(3, 3, 'safe'), ZC(C0, 20, 1, 'warn', 2, { c: WATER }), { z: 'donut', xy: C0, r1: 0.1, r2: 100, k: 'bad', sq: 3, gq: 3, c: WATER }, B(SJ, C0, BC[SJ], { r: 14, sq: 4 })],
             start: GAPS,
             steps: [
               '[거대 소용돌이] 두 번째 땅속 뒤: 방 중앙에 크게 맥동하는 파란 범위가 생깁니다.',
@@ -176,7 +176,7 @@
         cards: [
           { h: '발판 4개 · 열화상 · 크라켄의 다리 = 매질 · 먹물 뿌리기 · 휩쓸기 → 다리 히트박스 안쪽', cast: '휩쓸기',
             cap: '발판 사이를 물줄기로 이동할 때마다 15초 열화상(받는 피해 증가) 중첩 · 발판마다 다리 1개 · 처치하면 같은 발판에 1개 더 · 매질 = 앞쪽 직선 · 먹물 뿌리기 = 무작위 큰 범위(둔화 + 지속 피해) · 휩쓸기 = 주변 범위(맞으면 물줄기 쪽으로 날아갈 수 있음) → 다리 히트박스 안쪽',
-            d: [...PLATS, B(ARM, ARMX, BC[ARM], { r: 8 }), BD(ARMX, add(ARMX, P(dirTo(ARMX, [0, -90]), 30)), 9, 2, 'bad', 2), ZC(ONP.H1, 18, 3, 'warn', 3), ZC(ONP.H1, 18, 4, 'bad', 4, { c: INK })],
+            d: [...PLATS, B(ARM, ARMX, BC[ARM], { r: 8 }), BD(ARMX, add(PL[0], [18, 21.6]), 9, 2, 'bad', 2), ZC(ONP.H1, 18, 3, 'warn', 3), ZC(ONP.H1, 18, 4, 'bad', 4, { c: INK }), ZC(ARMX, 14, 5, 'safe', 5)],
             start: ENTRY, walkIn: false,
             steps: [
               '[발판] 전장은 발판 4개: 물줄기로 이동할 때마다 15초짜리 열화상이 쌓여 받는 피해가 늘어납니다. 짧은 시간에 여러 번 이동하지 않습니다.',
@@ -187,10 +187,10 @@
             ],
             seq: [
               { s: '발판 4개', mv: ONP, tg: { T1: ARM, D1: ARM, D2: ARM } },
-              { s: '정면 피하기', cast: '매질', by: ARM, mk: [] },
-              { s: '큰 범위 밖으로', cast: '먹물 뿌리기', by: ARM, mk: ['H1'], mkc: RED, mv: { H1: add(PL[0], [12, 14]) } },
+              { s: '정면 피하기', cast: '매질', by: ARM, mk: [], mv: { T1: add(PL[0], [-22, -4]), D2: add(PL[0], [24, 7]) } },
+              { s: '큰 범위 밖으로', cast: '먹물 뿌리기', by: ARM, mk: ['H1'], mkc: RED, mv: { H1: add(PL[0], [-24, 7]) } },
               { s: '범위 터짐', mk: [] },
-              { s: '히트박스 안쪽', cast: '휩쓸기', by: ARM, mv: { T1: add(ARMX, [2, 4]), D1: add(ARMX, [6, 2]), H1: add(ARMX, [0, 7]), D2: add(ARMX, [6, 6]) } }
+              { s: '히트박스 안쪽', cast: '휩쓸기', by: ARM, mv: { T1: add(ARMX, [-2, 11]), D1: add(ARMX, [11, -2]), H1: add(ARMX, [5, 10]), D2: add(ARMX, [10, 5]) } }
             ],
             seqMap: [1, 2, 3, 4, 5],
             fx: [['d', '열화상', '발판을 건넌 사람', '15초 · 받는 피해 증가 중첩', '자주 건너지 않기'], ['d', '둔화', '먹물에 맞은 사람', '먹물 뿌리기 · 지속 피해 함께', '—']],
@@ -198,7 +198,7 @@
 
           { h: '크라켄의 촉수 = 다리 4개 처치 뒤 · 먼저 집중 · 붙잡아 다른 발판으로 던지기 → 탱커 발판으로', cast: '매질',
             cap: '다리 4개를 처치하면 촉수가 나타나고, 처치하면 마지막 촉수 하나 더 · 체력이 많음 → 다리보다 촉수 먼저 · 매질 = 앞쪽 직선 · 파티원을 붙잡아 다른 발판으로 던짐(「크라켄이 ○○ 님을 붙잡아 내던집니다!」) → 탱커가 있는 발판으로 따라가기',
-            d: [...PLATS, B(ARM, ARMX, BC[ARM], { r: 8 }), B(TEN, TENX, BC[TEN], { r: 10, sq: 1 })],
+            d: [...PLATS, B(ARM, ARMX, BC[ARM], { r: 8 }), B(TEN, TENX, BC[TEN], { r: 10, sq: 1 }), BD(TENX, add(PL[0], [-18, 22]), 9, 4, 'bad', 4)],
             start: ONP,
             steps: [
               `[${TEN}] 다리 4개를 처치하면 나타남: 처치하면 마지막 촉수가 하나 더 나옵니다. 체력이 많으니 다리보다 먼저 집중 공격합니다.`,
@@ -210,15 +210,16 @@
               { s: '촉수 먼저', tg: { T1: TEN, D1: TEN, D2: TEN } },
               { s: '붙잡아 던짐', mk: ['D2'], mkc: RED, mv: { D2: add(PL[1], [-4, 6]) } },
               { s: '탱커 발판으로', mk: [], mv: { D2: ONP.D2 } },
-              { s: '정면 피하기', cast: '매질', by: TEN, mk: RN, mkc: CUT }
+              { s: '정면 피하기', cast: '매질', by: TEN, mk: RN, mkc: CUT, mv: { H1: add(PL[0], [4, 24]) } }
             ],
             seqMap: [1, 2, 3, 4],
             kp: ['촉수 = 먼저 집중', '던져지면 탱커 발판으로'] },
 
           { h: '세상의 끝에서 = 초록 표식 → 다른 발판 먼 가장자리에 회오리 → 폭발 · 나머지는 먼 벽 쪽', cast: '세상의 끝에서',
             cap: '1~2명 머리 위 커다란 초록 표식 · 몇 초 뒤 그 자리에 회오리 · 다시 몇 초 뒤 폭발(넓은 범위 큰 피해 · 다른 발판까지 닿을 수 있음) → 대상자는 다른 발판으로 건너가 먼 가장자리에 떨어뜨린 뒤 돌아오기 · 나머지는 남은 발판의 먼 벽 쪽',
-            d: [...PLATS, B(TEN, TENX, BC[TEN], { r: 10 }), B(TW, DROP, BC[TW], { r: 8, sq: 3 }), ZC(DROP, 40, 3, 'warn', 3), ZC(DROP, 40, 4, 'bad', 4, { c: '#5ac07a' })],
-            start: ONP,
+            d: [...PLATS, B(ARM, ARMX, BC[ARM], { r: 8 }), B(TEN, TENX, BC[TEN], { r: 10 }), B(TW, DROP, BC[TW], { r: 8, sq: 3 }),
+              ...['warn', 'bad'].map((k, i) => ({ z: 'donut', xy: DROP, r1: 0.1, r2: 62, k, sq: 3 + i, gq: 3 + i, clip: 1 }))],   // 꽉 찬 원 · 전장 밖은 잘라 냄
+            start: Object.assign({}, ONP, { H1: add(PL[0], [4, 24]) }),
             steps: [
               '[세상의 끝에서] 1~2명(예: H1) 머리 위에 커다란 초록 표식: 대상자는 다른 발판으로 건너가 먼 가장자리로 갑니다.',
               '[세상의 끝에서] 나머지: 남은 발판의 먼 벽 쪽으로 이동합니다.',
@@ -228,7 +229,7 @@
             seq: [
               { s: '초록 표식 · 건너가기', cast: '세상의 끝에서', mk: ['H1'], mkc: '#5ac07a', mv: { H1: DROP } },
               { s: '먼 벽 쪽', mk: [], mv: FARW },
-              { s: '회오리 · 돌아오기', mv: { H1: add(PL[0], [-12, 0]) }, mvAfter: true, mk: ['H1'], mkc: CUT },
+              { s: '회오리 · 돌아오기', mv: { H1: add(PL[0], [-25, 12]) }, mvAfter: true, mk: ['H1'], mkc: CUT },
               { s: '폭발', mk: [] }
             ],
             seqMap: [1, 2, 3, 4],

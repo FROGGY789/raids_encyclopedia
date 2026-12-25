@@ -41,11 +41,11 @@
   // 가이우스: 남북으로 긴 네모 전장(예시 · 긴 변 = 동서쪽 벽)
   const RECT = { arena: 'rect', w: 50, h: 80, rail: false };
   const ROWS = [-40, 0, 40];
-  const BETWEEN = { T1: [-10, -20], D1: [10, -20], H1: [-10, 20], D2: [10, 20] };
+  const BETWEEN = { T1: [-18, -20], D1: [18, -20], H1: [-14, 20], D2: [14, 20] };
   const COLS = [-30, 0, 30];
   const LANE = { T1: [-15, -34], D1: [15, -34], H1: [-15, 30], D2: [15, 30] };
   const SPREAD = { T1: [-30, -40], D1: [30, -40], H1: [-30, 40], D2: [30, 40] };
-  const PGX = [[-36, -44], [36, -44], [-36, 44], [36, 44]];
+  const PGX = [[-40, -58], [40, -58], [-40, 58], [40, 58]];
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름', ContentFinderCondition: '던전 정보', PlaceName: '지명', Quest: '퀘스트 이름', Status: '상태 이름' };
   const SRC = [['공개 위키 · 던전 문서', 'https://ffxiv.consolegameswiki.com/wiki/The_Praetorium']]
@@ -77,7 +77,7 @@
             seq: [
               homeScene(MC),
               { s: '전체 공격', cast: '청린 방출', by: MC, mk: RN, mkc: CER },
-              { s: '부채꼴 밖으로', cast: '웅장한 검격', by: MC, mk: ['D2'], mkc: RED, mv: { D2: [44, 18] } },
+              { s: '부채꼴 밖으로', cast: '웅장한 검격', by: MC, mk: ['D2'], mkc: RED, mv: { D1: [28, -6], D2: [44, 18] } },
               { s: '부채꼴 터짐', mk: [] }
             ],
             seqMap: [1, 2, 3, 4],
@@ -88,7 +88,7 @@
             d: [BOSS(MC),
               ...DIAG.map(a => ZC(P(a, 8), 10, 1, 'bad', 1, { c: RED })), ...DIAG.map(a => ZC(P(a, 30), 10, 2, 'bad', 2, { c: RED })), ...DIAG.map(a => ZC(P(a, 52), 10, 3, 'bad', 3, { c: RED })),
               ...RN.map(r => ZC(CARD[r], 14, 4, 'warn', 4)), ...RN.map(r => ZC(CARD[r], 14, 5, 'bad', 5))],
-            start: { T1: HOME.T1, D1: HOME.D1, H1: HOME.H1, D2: [44, 18] },
+            start: { T1: HOME.T1, D1: [28, -6], H1: HOME.H1, D2: [44, 18] },
             steps: [
               '[시험작 마도 레이저 α] 중앙에 원형 범위 4개: 이동 경로를 피할 자리(예: 원과 원 사이)로 이동합니다.',
               '[시험작 마도 레이저 α] 바깥쪽으로 이동: 경로에 서 있지 않으면 맞지 않습니다.',
@@ -185,7 +185,7 @@
             seq: [
               { s: '한쪽으로 · 부채꼴 밖으로', cast: '강화 상승격', by: NE, bm: { [NE]: { to: SIDEE, leap: 1 } }, mv: SAFE_N },
               { s: '부채꼴 터짐', mk: RN, mkc: CUT },
-              { s: '중앙으로 모이기', cast: '강화 회전베기', by: NE, mk: [], bm: { [NE]: { to: C0, leap: 1 } }, mv: { T1: [-6, -14], D1: [6, -14], H1: [-6, 14], D2: [6, 14] } },
+              { s: '중앙으로 모이기', cast: '강화 회전베기', by: NE, mk: [], bm: { [NE]: { to: C0, leap: 1 } }, mv: { T1: [-8, -17], D1: [8, -17], H1: [-8, 17], D2: [8, 17] } },
               { s: '넉백', kb: [{ from: C0, d: 18 }], mk: RN, mkc: VOLT },
               { s: '제자리로', mk: [], mv: { T1: [0, -24], D1: [18, 0], H1: [-14, 30], D2: [14, 30] } }
             ],
@@ -199,7 +199,7 @@
         cards: [
           { h: '기본 자리 · 순수 = 탱커 강공격 · 호리다 벨라 = 전체 공격 · 페스티나 렌테 = 쉐어', cast: '페스티나 렌테',
             cap: '순수 = 탱커 대상 강공격 → 방어 기술 · 호리다 벨라 = 피할 수 없는 전체 공격 → 힐러가 회복 · 페스티나 렌테 = 무작위 파티원 쉐어 표식 → 대상자에게 모여 나눠 맞기',
-            d: [RECT, BOSS(GA), ZC([-6, 30], 12, 4, 'safe', 4)],
+            d: [RECT, BOSS(GA), ZC([-6, 30], 15, 4, 'safe', 4)],
             start: ENTRY, walkIn: false,
             steps: [
               homeLine(GA),
@@ -211,16 +211,16 @@
               homeScene(GA),
               { s: '탱커 강공격', cast: '순수', by: GA, mk: ['T1'], mkc: RED },
               { s: '전체 공격', cast: '호리다 벨라', by: GA, mk: RN, mkc: VOLT },
-              { s: '쉐어 · 모이기', cast: '페스티나 렌테', by: GA, mk: ['H1'], mkc: RED, mv: { H1: [-6, 30], D1: [2, 26], D2: [-2, 36] } }
+              { s: '쉐어 · 모이기', cast: '페스티나 렌테', by: GA, mk: ['H1'], mkc: RED, mv: { H1: [-6, 30], D1: [5, 26], D2: [2, 38] } }
             ],
             seqMap: [1, 2, 3, 4],
             kp: ['순수 = 방어 기술', '페스티나 렌테 = 모이기'] },
 
           { h: '파멸의 종착역 = 파랗게 불타는 X 표식 → 몇 초 뒤 직선 → 경로 피하기', cast: '파멸의 종착역',
             cap: '파랗게 불타는 X 표식이 여러 개 생기고 몇 초 뒤 각 X에서 직선 범위(큰 피해) → X 표식의 직선 경로 피하기',
-            d: [RECT, BOSS(GA), ...ROWS.map(y => ({ t: 'X', xy: [-40, y], sq: 1, gq: 2 })),
+            d: [RECT, BOSS(GA), ...ROWS.map(y => ({ t: 'X', xy: [-40, y], c: BLUE, fs: 14, sq: 1, gq: 2 })),
               ...ROWS.map(y => BD([-50, y], [50, y], 16, 1, 'warn', 1, { c: BLUE })), ...ROWS.map(y => BD([-50, y], [50, y], 16, 2, 'bad', 2, { c: BLUE }))],
-            start: { T1: HOME.T1, D1: [2, 26], H1: [-6, 30], D2: [-2, 36] },
+            start: { T1: HOME.T1, D1: [5, 26], H1: [-6, 30], D2: [2, 38] },
             steps: [
               '[파멸의 종착역 전조] 파랗게 불타는 X 표식 여러 개: X에서 나갈 직선 경로를 보고 사이로 피합니다.',
               '[파멸의 종착역] 몇 초 뒤 직선 범위: 경로 밖에 있으면 맞지 않습니다.',
@@ -236,7 +236,7 @@
 
           { h: '환영격 = 긴 변에 가이우스의 분신 · 각각 파멸의 종착역 → 분신 두 개 사이로', cast: '환영격',
             cap: '환영격 = 전장의 긴 변에 가이우스의 분신이 나타나 각각 파멸의 종착역 · 경로는 불타는 X로 표시 → 분신 두 개 사이로 들어가 경로 피하기',
-            d: [RECT, BOSS(GA),
+            d: [RECT, BOSS(GA), ...ROWS.map(y => ({ t: 'X', xy: [-30, y], c: BLUE, fs: 14, sq: 1, gq: 2 })),
               ...ROWS.flatMap((y, i) => [B(NM(CL, i * 2), [-46, y], BC[CL], { r: 7, sq: 1, gq: 3, out: 'fade' }), B(NM(CL, i * 2 + 1), [46, y], BC[CL], { r: 7, sq: 1, gq: 3, out: 'fade' })]),
               ...ROWS.map(y => BD([-50, y], [50, y], 16, 1, 'warn', 1, { c: BLUE })), ...ROWS.map(y => BD([-50, y], [50, y], 16, 2, 'bad', 2, { c: BLUE }))],
             start: HOME,
@@ -278,7 +278,7 @@
 
           { h: '체력 5% · 웨니 위디 위키 = 환영 4체 · 힘 100%면 전멸 → 환영 모두 처치 · 이후 강화 호리다 벨라', cast: '웨니 위디 위키',
             cap: '체력 5%에서 가이우스의 환영 4체를 불러내고 힘을 모음 · 100%가 되면 파티 즉시 전멸 · 환영은 제IX호(무작위 중간 피해) · 통솔 · 환영격도 계속 → 범위를 피하면서 환영 모두 처치 · 버텨 낸 뒤 더 강한 호리다 벨라',
-            d: [RECT, BOSS(GA), ...PGX.map((xy, i) => B(NM(PG, i), xy, BC[PG], { r: 8, sq: 1, gq: 4 }))],
+            d: [RECT, BOSS(GA), ...PGX.map((xy, i) => B(NM(PG, i), xy, BC[PG], { r: 8, sq: 1, gq: i < 2 ? 3 : 4 }))],
             start: SPREAD,
             steps: [
               `[${PG}] 체력 5%: 가이우스의 환영 4체가 나타나고 가이우스가 힘을 모읍니다.`,
@@ -289,8 +289,8 @@
             ],
             seq: [
               { s: '환영 4체', cast: '웨니 위디 위키', by: GA, tg: { T1: GA, D1: GA, D2: GA } },
-              { s: '환영 처치', tg: { T1: PG, D1: PG, D2: NM(PG, 1) }, mv: { T1: [-26, -38], D1: [-24, -30], D2: [26, -36] } },
-              { s: '무작위 피해', cast: '제IX호', by: NM(PG, 2), mk: ['H1'], mkc: RED, tg: { T1: NM(PG, 2), D1: NM(PG, 2), D2: NM(PG, 3) }, mv: { T1: [-26, 38], D1: [-24, 30], D2: [26, 36] } },
+              { s: '환영 처치', tg: { T1: PG, D1: PG, D2: NM(PG, 1) }, mv: { T1: [-27, -54], D1: [-20, -46], D2: [27, -52] } },
+              { s: '무작위 피해', cast: '제IX호', by: NM(PG, 2), mk: ['H1'], mkc: RED, tg: { T1: NM(PG, 2), D1: NM(PG, 2), D2: NM(PG, 3) }, mv: { T1: [-27, 54], D1: [-18, 46], D2: [27, 52] } },
               { s: '모두 처치', mk: [], mv: HOME, tg: { T1: GA, D1: GA, D2: GA } },
               { s: '강화 전체 공격', cast: '호리다 벨라 (강화)', by: GA, mk: RN, mkc: VOLT }
             ],
