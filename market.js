@@ -41,7 +41,7 @@
 @keyframes jmkP{50%{box-shadow:0 0 0 7px #1f9d5500}}
 .jmk .seg{display:flex;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;gap:3px;padding:4px;border-radius:999px;background:#ffffff80;border:1px solid #fff;box-shadow:0 10px 30px -22px #2a2a6a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);margin:0 0 16px}
 .jmk .seg::-webkit-scrollbar{display:none}
-.jmk .seg button{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.2;border-radius:999px;padding:8px 15px;font-size:13.5px;font-weight:600;color:#4b4760;cursor:pointer;white-space:nowrap}
+.jmk .seg button{all:unset;display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.2;border-radius:999px;padding:8.25px 15px 7.75px;font-size:13.5px;font-weight:600;color:#4b4760;cursor:pointer;white-space:nowrap}
 .jmk .seg button:focus-visible{outline:2px solid #4b3bd6;outline-offset:1px}
 .jmk .seg button.on{background:var(--ac);color:#fff;box-shadow:0 8px 18px -10px var(--ac)}
 .jmk .seg{position:relative}.jmk .seg .ind{position:absolute;left:0;top:4px;bottom:4px;border-radius:999px;background:var(--ac);box-shadow:0 8px 18px -10px var(--ac);transition:transform .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1);pointer-events:none}
@@ -80,14 +80,14 @@
 .jmk .jobs label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px 6px 11px;border-radius:12px;background:#f6f4fb;font-size:12.5px;font-weight:600}
 .jmk .jobs input{width:58px;padding:5px 7px}
 .jmk .jobs-all{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.jmk .jobs-all button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:25px;font-size:12px;line-height:normal;font-weight:600;color:#5a4fb0;background:#efecff;border-radius:999px;padding:1px 11px 0 11px;font-variant-numeric:tabular-nums}
+.jmk .jobs-all button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:25px;font-size:12px;line-height:normal;font-weight:600;color:#5a4fb0;background:#efecff;border-radius:999px;padding:2px 11px 0 11px;font-variant-numeric:tabular-nums}
 .jobs-all button:hover{background:#e2dcff;color:#3a2bb8}
 .jmk .rate{font-size:12px;font-weight:600;color:var(--up);margin-left:8px}
 .jmk .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ac);color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;transition:.3s;z-index:80}
 .jmk .toast.on{opacity:1;transform:translate(-50%,0)}
 .jmk .toast{z-index:95}.jmk .toast.lk{pointer-events:auto;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px 10px;width:max-content;max-width:calc(100vw - 32px);text-align:center;border-radius:18px}.jmk .toast:not(.on){pointer-events:none}
 .jmk .toast button{all:unset;cursor:pointer;color:#cdb8ff;text-decoration:underline;text-underline-offset:3px;font-weight:700}
-.jmk .seg .tcnt{display:inline-flex;align-items:center;justify-content:center;height:18px;box-sizing:border-box;line-height:1;min-width:18px;padding:.5px 6.5px 0 5.5px;transform:translateY(.25px);border-radius:999px;background:#efecff;color:#4b3bd6;font-size:11px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.jmk .seg .tcnt{display:inline-flex;align-items:center;justify-content:center;height:18px;box-sizing:border-box;line-height:1;min-width:18px;padding:1px 6.5px 0 5.5px;transform:translateY(.25px);border-radius:999px;background:#efecff;color:#4b3bd6;font-size:11px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
 .jmk .seg button.on .tcnt{background:#ffffff33;color:#fff}
 .jmk img.ii{width:100%;height:100%;object-fit:contain;border-radius:inherit;display:block}
 .jmk .foot{margin-top:16px;font-size:12px;color:var(--sub);line-height:1.6}
@@ -110,7 +110,7 @@
 .jmk .tabq{color:#cfc6ff}.jmk .tabq:hover{background:#2e2950}}
 /* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
 .jmk .seg .tcnt.tcnt{line-height:18px;padding-top:1.5px;padding-bottom:0;transform:none}
-.jmk .jobs-all.jobs-all button{line-height:25px;padding-top:1.5px;padding-bottom:0}
+.jmk .jobs-all.jobs-all button{line-height:25px;padding-top:2px;padding-bottom:0}
 `;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let drawnTab = null;

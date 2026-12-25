@@ -38,7 +38,7 @@
   const css = `
 .mkt .vw{position:relative;display:inline-flex;align-items:center;gap:3px;padding:4px;border-radius:999px;background:#ffffffb0;border:1px solid #fff;margin:0 0 12px;max-width:100%;box-shadow:0 10px 30px -24px #2a2a6a}
 .mkt .vw .vi{position:absolute;left:0;top:4px;bottom:4px;width:0;border-radius:999px;background:var(--ac);box-shadow:0 8px 18px -10px var(--ac);transition:transform .32s cubic-bezier(.3,.9,.3,1),width .32s cubic-bezier(.3,.9,.3,1);pointer-events:none}
-.vw button{all:unset;position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2;cursor:pointer;padding:8px 16px;border-radius:999px;font-size:13.5px;font-weight:700;color:#5d5870;white-space:nowrap;transition:background .2s,color .2s}
+.vw button{all:unset;position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2;cursor:pointer;padding:8.75px 16px 7.25px;border-radius:999px;font-size:13.5px;font-weight:700;color:#5d5870;white-space:nowrap;transition:background .2s,color .2s}
 .mkt .vw button:focus-visible{outline:2px solid #4b3bd6;outline-offset:1px}
 .mkt .vw button.on{color:#fff}.mkt .vw b{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:1px 5px 0;box-sizing:border-box;border-radius:999px;background:#0000000f;font-size:11px;font-weight:800;line-height:normal;font-variant-numeric:tabular-nums}.vw button.on b{background:#ffffff2e}
 .mkt .sg{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}
@@ -76,7 +76,7 @@
 .mkt .sigbox .e{font-size:26px;line-height:1}.mkt .sigbox b{display:block;font-size:17px;color:#147a43;letter-spacing:-.02em}
 .mkt .sigbox.ok b{color:#8a6200}.mkt .sigbox.wait b{color:#b4233c}.mkt .sigbox.none b{color:var(--sub)}
 .mkt .sigbox p{margin:3px 0 0;font-size:13px;line-height:1.55;color:#3b3650}
-.mkt .tr2{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:#fff}.mkt .tr2.up{color:#b4233c}.mkt .tr2.dn{color:#147a43}
+.mkt .tr2{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;border-radius:999px;padding:2.25px 9px 1.75px;background:#fff}.mkt .tr2.up{color:#b4233c}.mkt .tr2.dn{color:#147a43}
 .mkt .tch{position:relative}.mkt .tools input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}.mkt .facts b{white-space:normal;line-height:1.25}.mkt .vs{color:var(--sub)}
 .mkt .legend2{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:11.5px;color:var(--sub);font-weight:600;margin-top:6px}.mkt .legend2 i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .mkt .plan{display:grid;gap:6px}
@@ -121,7 +121,7 @@
   .mkt .row.tr{grid-template-columns:24px 38px minmax(0,1fr) auto}
   .mkt .row.tr .sgw{grid-column:4;grid-row:1/3}.mkt .row.tr .pr .vs{display:inline;margin:0}
   .mkt .row.tr .sg{padding:4px 8px;font-size:11.5px}
-  .mkt .vw button{padding:8px 12px;font-size:13px}
+  .mkt .vw button{padding:8.5px 12px 7.5px;font-size:13px}
   .mkt .tsrv>div{grid-template-columns:minmax(0,1fr) 82px 40px 64px;gap:4px 6px;padding:8px 4px;font-size:12.5px}
   .mkt .mr{grid-template-columns:minmax(0,1fr) 46px 64px auto;gap:6px;padding:8px}.mkt .mr.d1{margin-left:12px}
   .mkt .mr .c4 .sg span{display:none}.mkt .mr .c4 .sg{padding:4px 6px}
@@ -141,7 +141,7 @@
   .mkt .uc.mine{background:#2f2450;color:#cdb8ff;border-color:#4a4378}.mkt .lots i.bait{background:#3d1d22;color:#ff9ea2}.mkt .lots i.hq{background:#3b3214;color:#f2d27a}
 }
 /* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
-.mkt .vw.vw b{line-height:18px;padding-top:0;padding-bottom:0}
+.mkt .vw.vw b{line-height:18px;padding-top:1px;padding-bottom:0}
 .mkt .prod .x2.x2{box-sizing:border-box;width:34px;height:34px;padding-top:1px}
 `;
   let st = null;
