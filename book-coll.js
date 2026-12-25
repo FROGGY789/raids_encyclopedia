@@ -16,6 +16,8 @@
  *   window.JamBookColl.unmount()
  *
  * 가진 것 체크: localStorage 'jamkeon.coll' = { m: {id: 1}, c: {...}, o: {...} } · 로그인하면 계정에도 (book.js 의 JamBookSync · 묶음 cm · cc · co)
+ * 탈것 「내 목표」: localStorage 'jamkeon.coll.goal' = [번호] · 계정 묶음 cg (서버가 cg 를 알 때만 보냄 — 모르면 이 브라우저에만)
+ * 탈것 화면은 book-mount.js (그 탭을 열 때 받음 · 못 받으면 아래 목록으로 보여 줌)
  * 확장팩 나누기는 게임 데이터(탈것·꼬마 친구·악보 시트)에 확장팩·패치 칸이 없어 넣지 않음.
  */
 (function () {
@@ -23,7 +25,7 @@
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
-  const KEY = 'jamkeon.coll', UKEY = 'jamkeon.coll.ui';
+  const KEY = 'jamkeon.coll', UKEY = 'jamkeon.coll.ui', GKEY = 'jamkeon.coll.goal';
   const TABS = [['m', 'mount', '🐎', '탈것'], ['c', 'minion', '🐣', '꼬마 친구'], ['o', 'orch', '🎵', '오케스트리온']];
   const SRC = [['', '전체'], ['g', '길 상점'], ['s', '교환'], ['t', '우호부족'], ['r', '제작'], ['D', '던전 · 토벌'], ['q', '퀘스트'], ['a', '업적'], ['X', '탐험 · 상자'], ['v', 'PvP'], ['P', '유료 · 특전'], ['e', '이벤트'], ['-', '안내 없음']];
   // 얻는 법 갈래 → [라벨, 거르기 묶음(= 알약 색)]
@@ -42,16 +44,18 @@
   const D = {}, DP = {}, DE = {}, LORE = {}, LP = {}; let WH = null, whP = null; // WH = 위치 표 (펼칠 때 받음)
   let whBad = false;
   let S = { t: 'm', src: '', own: '', g: -1, q: '', open: 0, pl: 0 }; // pl = 펼친 줄에서 지도에 보이는 자리
-  let OWNED = { m: {}, c: {}, o: {} };
+  let OWNED = { m: {}, c: {}, o: {} }, GOAL = {};
   let shown = 0, cur = [], ownT = 0;
 
   function readS() {
     const u = rd(UKEY, {}); if (TABS.some(t => t[0] === u.t)) S.t = u.t;
     const o = rd(KEY, {}); OWNED = { m: o.m || {}, c: o.c || {}, o: o.o || {} };
+    const g = rd(GKEY, []); GOAL = Object.fromEntries((Array.isArray(g) ? g : []).filter(i => Number.isInteger(i) && i > 0).map(i => [i, 1]));
   }
   const saveUI = () => wr(UKEY, { t: S.t });
   let SY = null; const KS = { cm: 'm', cc: 'c', co: 'o' };
   const saveOwn = () => { wr(KEY, OWNED); if (SY) SY.save(); };
+  const wrGoal = () => wr(GKEY, Object.keys(GOAL).map(Number));
   const syTxt = () => SY ? SY.text() : '💾 이 브라우저에만 저장돼요', syNote = () => { const e = body && body.querySelector('[data-sy]'); if (e) e.textContent = syTxt(); };
   const base = () => (C.base || './data/coll/').replace(/\/?$/, '/');
   const tabOf = k => TABS.find(t => t[0] === k);
@@ -104,8 +108,8 @@
   }
   /* 펼친 곳: 얻는 법마다 한 줄 + 위치가 있으면 📍 단추 → 아래 지도 */
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m, pc = (v, sf) => (v - 1) * sf / 100 / 41 * 100;
-  function mapHtml(p) {
-    const z = WH.Z[p[1]], AR = matchMedia('(max-width:760px)').matches ? 1.35 : 2.1, sx = 62, sy = sx / AR, cl = (v, hi) => Math.min(Math.max(v, 0), hi), f = v => v.toFixed(2) + '%';
+  function mapHtml(p, ar) {
+    const z = WH.Z[p[1]], AR = ar || (matchMedia('(max-width:760px)').matches ? 1.35 : 2.1), sx = 62, sy = sx / AR, cl = (v, hi) => Math.min(Math.max(v, 0), hi), f = v => v.toFixed(2) + '%';
     const x = pc(p[2], z[2]), y = pc(p[3], z[2]), x0 = cl(x - sx / 2, 100 - sx), y0 = cl(y - sy / 2, 100 - sy), v = [x0, y0, sx, sy].map(n => n.toFixed(3)).join(','), k = 'coll|' + z[1] + '|' + v, MZ = window.JamMapZoom;
     return `<div class="cmap jmz${MZ ? MZ.cls(k) : ''}" data-k="${esc(k)}" data-v="${v}" style="aspect-ratio:${AR}"><div class="jmz-l" style="${MZ ? MZ.sty(k) : ''}"><img src="${MAPURL(z[1])}" alt="${esc(z[0])} 지도" decoding="async" style="width:${f(1e4 / sx)};left:${f(-x0 / sx * 100)};top:${f(-y0 / sy * 100)}"><span class="cpin" style="left:${f((x - x0) / sx * 100)};top:${f((y - y0) / sy * 100)}"><i></i><b>${esc(p[0])}</b></span></div><span class="cmz">${esc(z[0])}</span><button type="button" class="jmz-0">원래 크기</button></div>`;
   }
@@ -175,17 +179,32 @@
       return;
     }
     if (openAt()) return;
-    body.innerHTML = head() + filters() + '<div class="cls" data-clist></div><div class="csn" data-csent></div>';
+    body.setAttribute('aria-live', k === 'm' && !MTX ? 'off' : 'polite');
+    if (k === 'm' && !MTX) { drawMt(); return; }
+    offMt(); body.innerHTML = head() + filters() + '<div class="cls" data-clist></div><div class="csn" data-csent></div>';
     for (const gc of body.querySelectorAll('.cfg .cfp.con')) // 좁은 화면에서 옆으로 밀리는 줄: 고른 칸이 보이게
     if (gc.parentElement.scrollWidth > gc.parentElement.clientWidth) { const p = gc.parentElement; p.scrollLeft += gc.getBoundingClientRect().left - p.getBoundingClientRect().left - 60; }
     drawList();
+  }
+  /* 탈것: 따로 받은 화면(book-mount.js)에 맡김 — 못 받으면 MTX = 1 → 예전 목록 */
+  let MTX = 0, mtP = null, mtOn = false;
+  const mtFile = () => window.JamBookMount ? Promise.resolve() : mtP || (mtP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './book-mount.js?v=' + VER; s.onload = () => window.JamBookMount ? ok() : no(); s.onerror = no; document.head.appendChild(s); }).catch(e => { mtP = null; throw e; }));
+  const offMt = () => { if (mtOn) { mtOn = false; window.JamBookMount.unmount(); } };
+  const mtX = () => ({ j: D.m, VER, base, ICO, esc, num, norm, RM, KD, SRC, OWN, EVW, evTitle, trTxt, names, mapHtml, loadLore: () => loadLore('m'), loadWhere, lore: () => LORE.m, where: () => WH, own: () => OWNED.m, goal: () => GOAL,
+    set: (id, on) => { if (on) OWNED.m[id] = 1; else delete OWNED.m[id]; saveOwn(); refreshCounts(); },
+    setGoal: (id, on) => { if (on) GOAL[id] = 1; else delete GOAL[id]; wrGoal(); if (SY) SY.save(); },
+    goalTxt: () => SY && SY.state() !== 'lo' && !SY.knows('cg') ? '목표는 이 브라우저에만 저장돼요' : '' });
+  function drawMt(id) {
+    const was = mtOn; if (was && body.querySelector('[data-cmt]')) { refreshCounts(); window.JamBookMount.refresh(); if (id) window.JamBookMount.openId(id); return; }
+    body.innerHTML = head() + '<div data-cmt><div class="cem">도감 불러오는 중…</div></div>'; const el = body.querySelector('[data-cmt]');
+    mtFile().then(() => { if (!body || !el.isConnected) return; mtOn = true; return window.JamBookMount.mount(el, mtX()).then(() => { if (id && el.isConnected) window.JamBookMount.openId(id); }); }).catch(() => { if (!body || !el.isConnected) return; mtOn = false; MTX = 1; draw(); });
   }
   // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
   function openAt() {
     const o = window.JamOpenAt; if (!o || o.k !== 'book' || o.tab !== 'coll' || !body) return false; window.JamOpenAt = null;
     if (TABS.some(t => t[0] === o.t)) S.t = o.t; if (!o.id) { draw(); return true; }
     const k = S.t, id = +o.id; Object.assign(S, { src: '', own: '', g: -1, q: '', open: 0, pl: 0 });
-    load(k).then(() => { if (!body || S.t !== k) return; draw(); let e; while (!(e = body.querySelector(`[data-cop="${id}"]`)) && shown < cur.length) more(); if (e) { e.click(); const r = body.querySelector(`.cr[data-cid="${id}"]`); if (r) window.JamHub.flash(r); } }, () => draw());
+    load(k).then(() => { if (!body || S.t !== k) return; if (k === 'm' && !MTX) { body.setAttribute('aria-live', 'off'); drawMt(id); return; } draw(); let e; while (!(e = body.querySelector(`[data-cop="${id}"]`)) && shown < cur.length) more(); if (e) { e.click(); const r = body.querySelector(`.cr[data-cid="${id}"]`); if (r) window.JamHub.flash(r); } }, () => draw());
     return true;
   }
   addEventListener('jam:openat', openAt);
@@ -220,14 +239,14 @@
     b.classList.toggle('con', own); b.setAttribute('aria-pressed', own); b.setAttribute('aria-label', ckLabel(e, own)); b.textContent = own ? '✓' : '';
   }
   function refreshCounts() {
-    const tb = body.querySelector('.ctbs'); if (tb) tb.outerHTML = head().replace(/^[\s\S]*?(<div class="ctbs")/, '$1');
+    if (!body) return; const tb = body.querySelector('.ctbs'); if (tb) tb.outerHTML = head().replace(/^[\s\S]*?(<div class="ctbs")/, '$1');
     const sm = body.querySelector('[data-csum]'); if (sm) sm.innerHTML = sumHtml(cur);
   }
 
   /* ---------- 손 ---------- */
   function onClick(ev) {
     const t = ev.target;
-    const tb = t.closest('[data-ctab]'); if (tb) { if (S.t !== tb.dataset.ctab) { S.t = tb.dataset.ctab; S.g = -1; S.open = 0; saveUI(); draw(); } return; }
+    const tb = t.closest('[data-ctab]'); if (!tb && t.closest('.jmq')) return; if (tb) { if (S.t !== tb.dataset.ctab) { offMt(); S.t = tb.dataset.ctab; S.g = -1; S.open = 0; saveUI(); draw(); } return; }
     const sr = t.closest('[data-csrc]'); if (sr) { S.src = sr.dataset.csrc; draw(); return; }
     const ow = t.closest('[data-cown]'); if (ow) { S.own = ow.dataset.cown; draw(); return; }
     const g = t.closest('[data-cg]'); if (g) { S.g = +g.dataset.cg; draw(); return; }
@@ -248,7 +267,7 @@
     }
   }
   function onInput(ev) { if (ev.target.matches('[data-cq]')) { S.q = ev.target.value; drawList(); } }
-  addEventListener('storage', ev => { if (ev.key === KEY && root && root.isConnected) { readS(); draw(); } });
+  addEventListener('storage', ev => { if ((ev.key === KEY || ev.key === GKEY) && root && root.isConnected) { readS(); draw(); } });
 
   /* ---------- 모양 ---------- */
   let css = null;
@@ -317,10 +336,10 @@
     host.innerHTML = '<div class="jcol"><div class="bd" aria-live="polite"></div></div>';
     root = host.firstChild; body = root.querySelector('.bd');
     root.addEventListener('click', onClick); root.addEventListener('input', onInput); if (window.JamMapZoom) window.JamMapZoom.on(root);
-    draw();
-    SY = window.JamBookSync ? window.JamBookSync('coll', Object.keys(KS), () => Object.fromEntries(Object.entries(KS).map(([k, t]) => [k, Object.keys(OWNED[t])])), o => { Object.entries(KS).forEach(([k, t]) => { OWNED[t] = Object.fromEntries((o[k] || []).map(i => [i, 1])); }); wr(KEY, OWNED); if (body) { const y = host.scrollTop, q = document.activeElement && document.activeElement.matches('[data-cq]'); if (q) { drawList(); refreshCounts(); } else draw(); host.scrollTop = y; } }, syNote) : null; syNote();
+    if (S.t === 'm') mtFile().catch(() => {}); draw();
+    SY = window.JamBookSync ? window.JamBookSync('coll', [...Object.keys(KS), 'cg'], () => Object.assign(Object.fromEntries(Object.entries(KS).map(([k, t]) => [k, Object.keys(OWNED[t])])), { cg: Object.keys(GOAL) }), o => { GOAL = Object.fromEntries((o.cg || []).map(i => [i, 1])); wrGoal(); Object.entries(KS).forEach(([k, t]) => { OWNED[t] = Object.fromEntries((o[k] || []).map(i => [i, 1])); }); wr(KEY, OWNED); if (body) { const y = host.scrollTop, q = document.activeElement && document.activeElement.matches('[data-cq]'); if (q) { drawList(); refreshCounts(); } else draw(); host.scrollTop = y; } }, syNote, ['cg']) : null; syNote();
     TABS.forEach(([k]) => { if (k !== S.t) load(k).then(() => { if (root && root.isConnected) refreshCounts(); }, () => {}); }); // 다른 탭 개수도 보이게
   }
-  function unmount() { if (SY) SY.stop(); SY = null; clearTimeout(ownT); if (io) io.disconnect(); io = null; if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); } root = body = null; }
+  function unmount() { offMt(); if (SY) SY.stop(); SY = null; clearTimeout(ownT); if (io) io.disconnect(); io = null; if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); } root = body = null; }
   window.JamBookColl = { mount, unmount, load, _data: k => D[k] };
 })();

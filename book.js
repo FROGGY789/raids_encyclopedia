@@ -43,29 +43,31 @@
   /* 수첩 체크를 계정에 (제작수첩 · 수집 도감 · 카드첩이 같이 씀) — /api/book · 권한 book.sync · 본인 것만
    *   화면은 지금처럼 이 브라우저에도 적고, 여기서는 「지난번 서버와 같았던 때」(jamkeon.book.sync.<이름> = { u, b })와 견줘 바뀐 번호만 보냄
    *   → 다른 기기에서 켠 것을 덮지 않음 · 못 보낸 것은 다음에 열 때 다시 보냄 · 같은 브라우저에서 다른 사람이 로그인하면 그 사람 것으로 바꿈
+   *   soft = 새로 생긴 묶음: 서버가 받을 수 있다고 알려 준 때(r.k)만 보냄 · 옛 서버면 이 브라우저에만 남김 (한꺼번에 보내는 다른 묶음이 튕기지 않게)
    *   ks 묶음 이름들 · get() → { 묶음: [번호] } · set({ 묶음: [번호] }) 화면에 넣기 · note() 저장 상태가 바뀜 */
-  window.JamBookSync = (name, ks, get, set, note) => {
+  window.JamBookSync = (name, ks, get, set, note, soft = []) => {
     const K = 'jamkeon.book.sync.' + name, uid = () => { const a = window.JamAuth, u = a && a.active && a.ready && a.user; return u && a.bookGet && a.can('book.sync') === 'w' ? String(u.id) : ''; };
     const par = s => new Set(String(s || '').split(',').filter(Boolean)), now = () => { const g = get(), o = {}; ks.forEach(k => { o[k] = new Set((g[k] || []).map(n => Number(n).toString(36))); }); return o; };
     const rd = () => { try { return JSON.parse(localStorage.getItem(K) || 'null') || {}; } catch (e) { return {}; } }, wr = v => { try { localStorage.setItem(K, JSON.stringify(v)); } catch (e) { try { localStorage.removeItem(K); } catch (x) {} } };
-    let id = '', on = false, live = true, st = 'lo', T = 0, busy = false, again = false, at = 0, B = {};
+    let id = '', on = false, live = true, st = 'lo', T = 0, busy = false, again = false, at = 0, B = {}, SK = [];
     const say = s => { if (st !== s) { st = s; if (live) note(); } };
     const pick = b => Object.fromEntries(ks.filter(k => b && b[k]).map(k => [k, b[k]]));
     const diff = () => { const n = now(), a = {}, r = {}; ks.forEach(k => { const o = par(B[k]), x = [...n[k]].filter(v => !o.has(v)), y = [...o].filter(v => !n[k].has(v)); if (x.length) a[k] = x.join(','); if (y.length) r[k] = y.join(','); }); return Object.keys(a).length || Object.keys(r).length ? { a, r } : null; };
+    const knows = k => !soft.includes(k) || SK.includes(k), out = d => { if (!d) return null; const f = o => Object.fromEntries(Object.entries(o).filter(([k]) => knows(k))), a = f(d.a), r = f(d.r); return Object.keys(a).length || Object.keys(r).length ? { a, r } : null; };
     // 서버 것 + 내가 바꾼 것(d)을 합쳐 화면에
     function take(b, d) { const o = {}; ks.forEach(k => { const s = par(b[k]); if (d) { par(d.a[k]).forEach(v => s.add(v)); par(d.r[k]).forEach(v => s.delete(v)); } o[k] = s; }); B = pick(b); wr({ u: id, b: B }); const n = now(); if (ks.some(k => n[k].size !== o[k].size || [...o[k]].some(v => !n[k].has(v)))) set(Object.fromEntries(ks.map(k => [k, [...o[k]].map(v => parseInt(v, 36))]))); }
     const off = e => { if (e && (e.status === 404 || e.status === 403)) { on = false; say('lo'); } else say('er'); };
     async function push() {
-      if (!on || uid() !== id) return; if (busy) { again = true; return; } const d = diff(); if (!d) { say('ok'); return; }
+      if (!on || uid() !== id) return; if (busy) { again = true; return; } const d = out(diff()); if (!d) { say('ok'); return; }
       busy = true; say('wt'); const me = id;
-      try { const r = await window.JamAuth.bookSave(d); if (id !== me) return; const was = B; B = {}; ks.forEach(k => { const s = par(was[k]); par(d.a[k]).forEach(v => s.add(v)); par(d.r[k]).forEach(v => s.delete(v)); B[k] = [...s].join(','); }); take(r.b || {}, diff()); at = Date.now(); say(diff() ? 'wt' : 'ok'); if (diff()) again = true; }
+      try { const r = await window.JamAuth.bookSave(d); if (id !== me) return; const was = B; B = {}; ks.forEach(k => { const s = par(was[k]); par(d.a[k]).forEach(v => s.add(v)); par(d.r[k]).forEach(v => s.delete(v)); B[k] = [...s].join(','); }); take(r.b || {}, diff()); at = Date.now(); say(out(diff()) ? 'wt' : 'ok'); if (out(diff())) again = true; }
       catch (e) { if (e.status === 400) say('er'); else { off(e); if (on) { clearTimeout(T); T = setTimeout(push, 15000); } } }
       finally { busy = false; if (again) { again = false; clearTimeout(T); T = setTimeout(push, 300); } }
     }
     async function pull() {
       id = uid(); if (!id) { on = false; say('lo'); return; } const me = id, o = rd(), same = !o.u || o.u === id; B = o.u === id ? o.b || {} : {};
       if (busy) return; if (!on) say('wt');
-      try { const r = await window.JamAuth.bookGet(); if (id !== me || uid() !== me || busy) return; on = true; at = Date.now(); take(r.b || {}, same ? diff() : null); if (diff()) push(); else say('ok'); }
+      try { const r = await window.JamAuth.bookGet(); if (id !== me || uid() !== me || busy) return; on = true; at = Date.now(); SK = Array.isArray(r.k) ? r.k : []; take(r.b || {}, same ? diff() : null); if (out(diff())) push(); else say('ok'); }
       catch (e) { if (id === me) off(e); }
     }
     const back = () => { if (document.visibilityState === 'visible' && id && Date.now() - at > 30000) pull(); }, auth = () => { if (uid() !== id) pull(); };
@@ -73,7 +75,7 @@
     return {
       save() { if (on) { say('wt'); clearTimeout(T); T = setTimeout(push, 700); } },
       text: () => st === 'lo' ? '💾 이 브라우저에만 저장돼요' : st === 'er' ? '⚠️ 계정에 못 넣었어요 · 다시 할게요' : st === 'wt' ? '☁️ 계정에 저장하는 중' : '☁️ 내 계정에 저장돼요',
-      state: () => st,
+      state: () => st, knows,
       stop() { live = false; clearTimeout(T); push(); document.removeEventListener('visibilitychange', back); removeEventListener('jam:auth', auth); }
     };
   };
