@@ -29,7 +29,7 @@
   const RED = '#d24545', CUT = '#3d7ad0', FIRE = '#e0662a', WIND = '#9ab8c0', WATER = '#3a8ad0', GOLD = '#d0a040', THUN = '#a06ad0', RING = '#4a8ac0';
   const FLASH = { c: '#f66', a: 0.16 };
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const homeScene = n => ({ s: '기본 자리', mv: HOME, tg: { T1: n, D1: n, D2: n } });
+  const homeScene = n => ({ s: '기본 자리', walkIn: 'avoid', mv: HOME, tg: { T1: n, D1: n, D2: n } });
 
   // 대텐구: 회오리바람 = 보스 주위 넓은 원 · 산타령 = H1 쪽 직선(예시) · 텐구불 4개(예시)
   const FAR = { T1: [0, -64], D1: [50, 4], H1: [-30, 46], D2: [24, 50] };
@@ -150,7 +150,7 @@
 
           { h: '텐구불 = 여러 개가 전장을 돌아다님 · 닿으면 「열화상」 → 닿지 않기 · 시간이 지나면 남은 불이 중간 원으로 폭발 → 불에서 떨어지기', cast: '',
             cap: '텐구불 여러 개가 나타나 전장을 돌아다님 · 닿으면 약한 피해와 「열화상」(최대 HP 감소 · 받는 피해 증가) 1중첩 → 닿지 않게 움직이기 · 시간이 지나면 남은 불이 중간 크기 원형 범위로 폭발 → 불에서 떨어지기',
-            d: [BOSS(OT), ...EMX0.map((xy, i) => B(NM(EM, i), xy, BC[EM], Object.assign({ r: 7, sq: 1, gq: 4, out: 'fade' }, i ? { nl: 1 } : {}))),
+            d: [BOSS(OT), ...EMX0.map((xy, i) => B(NM(EM, i), xy, BC[EM], Object.assign({ r: 10, sq: 1, gq: 4, out: 'fade' }, i ? { nl: 1 } : {}))),
               ...EMX.map(xy => ZC(xy, 16, 3, 'warn', 3)), ...EMX.map(xy => ZC(xy, 16, 4, 'bad', 4, { c: FIRE }))],
             start: HOME,
             steps: [
@@ -177,7 +177,7 @@
         cards: [
           { h: '준비 · 기본 자리 · 시전 바 없음 · 「힘을 모읍니다」 알림 = 한쪽 팔을 들어 내려치기 → 팔을 든 쪽의 반대편으로', cast: '',
             cap: '다이다라봇치의 공격은 시전 바가 없음 → 화면 알림과 대사로 구분 · 「다이다라봇치가 힘을 모읍니다……!」 알림 뒤 한쪽 팔을 들어 바닥을 내려침 · 맞으면 중간 피해와 「받는 피해량 증가」 1중첩 → 팔을 든 쪽의 반대편에 서기',
-            d: [BOSS(DB, { r: DBR }), CN(BXY, 90, 180, 80, 2, 'warn', 3), CN(BXY, 90, 180, 80, 4, 'bad', 4, { c: WATER })],
+            d: [BOSS(DB, { r: DBR }), CN(BXY, 90, 180, 120, 2, 'warn', 3, { clip: 1 }), CN(BXY, 90, 180, 120, 4, 'bad', 4, { c: WATER, clip: 1 })],
             start: ENTRY,
             steps: [
               homeLine(DB),
@@ -199,7 +199,7 @@
           { h: '「산 만든다, 산 늘린다, 점점 늘린다……!」 대사 = 표식 대상을 따라오는 범위 → 대상자는 계속 움직여 파티에게서 멀리', cast: '',
             cap: '「산 만든다, 산 늘린다, 점점 늘린다……!」 대사 뒤 표식이 붙은 파티원을 따라다니는 범위 공격 → 대상자는 멈추지 말고 움직여 범위를 파티에게서 멀리 끌고 가기',
             d: [BOSS(DB, { r: DBR }), ZC(WESTEND.D2, 12, 1, 'warn', 1, { on: 'D2' }),
-              ZC(WESTEND.D2, 12, 2, 'bad', 2, { c: WATER, chase: 'D2', trail: { every: 0.2, life: 2.5 } })],
+              ZC(WESTEND.D2, 12, 2, 'bad', 2, { c: WATER, chase: 'D2', trail: { every: 0.2, life: 1.5 } })],
             start: WESTEND,
             steps: [
               '[따라오는 범위 전조] 「산 만든다, 산 늘린다, 점점 늘린다……!」 대사: 파티원 한 명(예: D2)에게 표식이 붙습니다.',
@@ -291,7 +291,7 @@
 
           { h: '여의 대선풍(크고 전기가 흐르는 여의봉을 내림) = 보스 가까이만 안전 → 붙기', cast: '여의 대선풍',
             cap: '크고 전기가 흐르는 여의봉을 내리면 보스 가까이만 안전한 범위 · 맞으면 바깥쪽 푸른 고리로 밀려남 → 보스에게 붙기',
-            d: [BOSS(QD), RINGZ(), DN(BXY, 26, 82, 1, 'warn', 2), DN(BXY, 26, 82, 3, 'bad', 3, { c: THUN })],
+            d: [BOSS(QD), RINGZ(), DN(BXY, 26, 120, 1, 'warn', 2, { clip: 1 }), DN(BXY, 26, 120, 3, 'bad', 3, { c: THUN, clip: 1 })],
             start: OUT,
             steps: [
               '[여의 대선풍 전조] 크고 전기가 흐르는 여의봉을 내림: 보스 가까이만 안전합니다.',
@@ -324,7 +324,7 @@
 
           { h: '쫄 단계 = 제천대성의 부하 · 충전 게이지가 가득 차기 전에 모두 처치 → 삼십삼천 피해는 게이지만큼', cast: '삼십삼천',
             cap: '쫄 단계 = 제천대성의 부하가 나타나 범위 공격을 자주 씀 · 충전 게이지가 가득 차기 전에 부하를 모두 처치 · 게이지가 가득 차거나 부하를 모두 처치하면 삼십삼천 · 피해량은 게이지가 찬 만큼 → 부하를 빨리 처치해 게이지를 낮게',
-            d: [BOSS(QD), RINGZ(), ...SVX.map((xy, i) => B(NM(SV, i), xy, BC[SV], Object.assign({ r: 7, sq: 1, gq: 3 }, i ? { nl: 1 } : {})))],
+            d: [BOSS(QD), RINGZ(), ...SVX.map((xy, i) => B(NM(SV, i), xy, BC[SV], Object.assign({ r: 10, sq: 1, gq: 3 }, i ? { nl: 1 } : {})))],
             start: HOME,
             steps: [
               `[${SV}] 쫄 단계: 부하(예: 3마리)가 나타나고 충전 게이지가 차기 시작합니다.`,

@@ -88,7 +88,7 @@
   const GAP = { T1: [0, -32], D1: [50, 0], H1: [-50, 0], D2: [0, 50] };
   const RIP2 = [1, 2, 5, 6];           // 손이 향하는 배수구
   const ON8 = { T1: VX[0], D1: VX[3], H1: VX[4], D2: VX[7] }; // 손이 향하지 않는 배수구
-  const QHU = (i, o = {}) => B(NM(QH, i), VX[RIP2[i]], BC[QH], Object.assign({ r: 7, plain: 1 }, i !== 3 ? { nl: 1 } : {}, o));
+  const QHU = (i, o = {}) => B(NM(QH, i), VX[RIP2[i]], BC[QH], Object.assign({ r: 7 }, i !== 3 ? { nl: 1 } : {}, o));
   const H2X = RIP2.map(v => [VX[v][0] < 0 ? -RW + 4 : RW - 4, VX[v][1]]);
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름 · 범위 모양', Status: '상태 이름', ContentFinderCondition: '던전 정보', InstanceContentTextData: '진행 목표', Quest: '퀘스트 이름' };

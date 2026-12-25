@@ -32,7 +32,7 @@
   const C0 = [0, 0];
   const ENTRY = stack([0, 70], RN, 0.8);
   const homeLine = n => `[${n}] 기본 자리: T1이 보스를 잡고 정면에 서고, D1은 옆, H1 · D2는 조금 떨어져서 공격합니다.`;
-  const mob = (n, i, xy, o = {}) => B(NM(n, i), xy, BC[n], Object.assign({ r: 8 }, n === ED || n === NS ? {} : { plain: 1 }, i ? { nl: 1 } : {}, o));
+  const mob = (n, i, xy, o = {}) => B(NM(n, i), xy, BC[n], Object.assign({ r: 8 }, n === ED || n === NS || n === FOO ? {} : { plain: 1 }, i ? { nl: 1 } : {}, o));
 
   /* ═════ 몽마 ═════ */
   const LANEX = [-72, -24, 24, 72], EDGE = x => -R1(Math.sqrt(92 * 92 - x * x));
