@@ -444,7 +444,7 @@ dialog.jauth-d::backdrop{background:rgba(20,16,50,.32);-webkit-backdrop-filter:b
 .ja-bar .ja-del{margin-left:auto}
 .ja-menu .ja-msep{display:block;height:1px;margin:4px 8px;background:var(--line)}
 .ja-menu p{margin:4px 10px 6px;font-size:11.5px;color:var(--sub)}
-.ja-menu button{display:flex;align-items:center;width:100%;height:36px;padding:1.5px 12px 0;border:0;border-radius:10px;background:transparent;font:inherit;font-size:13.5px;font-weight:600;line-height:36px;color:var(--ink);cursor:pointer;text-align:left}
+.ja-menu button{display:flex;align-items:center;width:100%;height:36px;padding:1.5px 12px 0;border:0;border-radius:10px;background:transparent;font:inherit;font-size:13.5px;font-weight:600;line-height:36px;color:var(--ink);cursor:pointer;text-align:left}@media(min-resolution:1.9dppx){.ja-menu button{padding-top:.5px}}
 .ja-menu button:hover{background:#efeaff}
 /* 회초리 설정 › 계정 */
 .ja-acct{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 18px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.6);border:1px solid var(--line,#e7e3f3)}
@@ -467,7 +467,7 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-tabs button.on{background:var(--ink);color:#fff}
 .ja-tabs button>span.t{display:block;transform:translateY(-.4px)}
 .ja-tabs button em[hidden]{display:none}
-.ja-tabs button em{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:2px 5px 0;border-radius:999px;background:var(--no);color:#fff;font-style:normal;font-size:11px;line-height:18px}
+.ja-tabs button em{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:2px 5px 0;border-radius:999px;background:var(--no);color:#fff;font-style:normal;font-size:11px;line-height:18px}@media(min-resolution:1.9dppx){.ja-tabs button em{padding-top:.5px}}
 .ja-x{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font:inherit;font-size:15px;line-height:1;cursor:pointer;color:var(--ink);flex:none}
 .ja-ab{flex:1;overflow:auto;padding:16px 18px 30px}
 .ja-sec{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);box-shadow:0 8px 30px rgba(60,40,140,.08);border-radius:18px;padding:16px}
@@ -513,7 +513,7 @@ dialog.jauth-adm{width:min(1180px,calc(100vw - 24px));height:calc(100dvh - 24px)
 .ja-pn b{display:block;font-size:13.5px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ja-pn small{display:block;font-size:11.5px;line-height:16px;color:var(--sub,#8a85a0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ja-pr{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .ja-plist th:first-child,.ja-plist td:first-child{width:36%;max-width:140px}
-.ja-plist .ja-pr .ja-chip{height:22px;padding:1.5px 8px 0;font-size:11px;line-height:22px}
+.ja-plist .ja-pr .ja-chip{height:22px;padding:1.5px 8px 0;font-size:11px;line-height:22px}@media(min-resolution:1.9dppx){.ja-plist .ja-pr .ja-chip{padding-top:.25px}}
 .ja-user{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .ja-user .ja-av{width:42px;height:42px;font-size:16px;line-height:42px}
 .ja-user b{font-size:15.5px}
