@@ -212,8 +212,7 @@
 
   /* ---------- UI ---------- */
   const css = `
-.adm-fab{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;gap:6px;align-items:center;font:600 12px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;
-  padding:8px 12px;min-height:34px;border-radius:999px;border:1px solid var(--line,#dddbe2);background:color-mix(in srgb,var(--bg,#f6f5f8) 88%,transparent);color:var(--sub,#6f6c78);cursor:pointer;backdrop-filter:blur(6px)}
+.adm-fab{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;gap:6px;align-items:center;font:600 12px/1 "Pretendard Variable",Pretendard,system-ui,sans-serif;padding:8.5px 12px 7.5px;min-height:34px;border-radius:999px;border:1px solid var(--line,#dddbe2);background:color-mix(in srgb,var(--bg,#f6f5f8) 88%,transparent);color:var(--sub,#6f6c78);cursor:pointer;backdrop-filter:blur(6px)}
 .adm-fab:hover{color:var(--ink,#16151a)}
 html.jauth-acct .adm-main,html.jauth-acct .adm-page,html.jauth-acct .adm-stats{display:none!important} /* 계정으로 들어오면 관리자 버튼은 「내 계정」 메뉴 안으로 */
 .adm-fab.on{background:var(--ink,#16151a);color:var(--bg,#f6f5f8);border-color:transparent}

@@ -115,7 +115,7 @@
 .jcv .pv{position:absolute;bottom:calc(100% + 16px);left:0;width:264px;background:#fff;color:#19171d;opacity:0;pointer-events:none;transition:opacity .15s;box-shadow:0 10px 30px rgba(25,23,29,.28);z-index:4}.jcv .pv.on{opacity:1}
 .jcv .pv div{height:149px;background-repeat:no-repeat}.jcv .pv b{display:block;padding:10px 14px 1px;font-size:15px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jcv .pv ul{list-style:none;margin:0;padding:0 14px 11px;font-size:13.5px;line-height:1.55;color:#5a5764;font-variant-numeric:tabular-nums}.jcv .pv li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jcv .bt{display:flex;gap:10px;margin-top:20px;align-items:center}.jcv .bt .sp{flex:1}
-.jcv .bt button{font:700 16px/50px "Pretendard Variable",Pretendard,system-ui,sans-serif;height:50px;padding:1.5px 26px 0;border-radius:25px;border:0;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;background:var(--ci);color:var(--bg,#fff);transition:transform .15s}
+.jcv .bt button{font:700 16px/50px "Pretendard Variable",Pretendard,system-ui,sans-serif;height:50px;padding:0 26px;border-radius:25px;border:0;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;background:var(--ci);color:var(--bg,#fff);transition:transform .15s}
 .jcv .bt button.q{background:transparent;color:var(--ci);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ci) 40%,transparent)}.jcv .bt button:hover{transform:translateY(-1px)}.jcv .bt button:active{transform:translateY(1px)}
 .jcv .bt .r{width:50px;flex:none;padding:0}.jcv .bt .r svg{display:block}
 .jcv .bt .ld{animation:jcvld 1s ease-in-out infinite alternate}@keyframes jcvld{to{opacity:.4}}
@@ -127,7 +127,7 @@
 .jcv.m .dk{padding:0 0 20px;overflow:hidden}.jcv.m .fr{height:84px;width:max-content;will-change:transform}.jcv.m .f{flex:none;width:calc(58px*var(--k,1));height:84px}.jcv.m .hd{left:50%;height:100px;top:-8px;transform:none!important}
 .jcv.m .nm{height:44px;margin-top:14px;padding:0 20px;overflow-x:auto;scrollbar-width:none;gap:18px;display:flex}.jcv.m .nm::-webkit-scrollbar{display:none}.jcv.m .nm button{position:static;flex:none;transform:none!important;height:44px;line-height:44px}.jcv.m .pv{display:none}
 .jcv.m .bt{padding:0 20px;margin-top:8px}.jcv.m .bt small,.jcv.m .bt .sp{display:none}.jcv.m .bt button:not(.r){flex:1;padding:1.5px 10px 0}
-.jcv-open{border:0;cursor:pointer;height:35px;line-height:35px;padding:.8px 14px 0 12px;border-radius:18px;background:var(--card,#ececef);color:var(--ink,#16151a);font-size:13px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box}
+.jcv-open{border:0;cursor:pointer;height:35px;line-height:35px;padding:0 14px 0 12px;border-radius:18px;background:var(--card,#ececef);color:var(--ink,#16151a);font-size:13px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){.jcv *{transition:none!important;animation:none!important}}`; document.head.appendChild(css);
   }
   const svg = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${d}</svg>`;
