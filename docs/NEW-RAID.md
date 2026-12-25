@@ -142,7 +142,7 @@ node tools/guide-dump.js <열쇠>        # 카드 글 + 3D 데이터를 JSON 으
 
 | 파일 | 넣을 것 |
 |---|---|
-| `index.html` | `<script src="notes-….js?v=…">` · 난이도 별표 (`DIFF_EX` / `DIFF_RAID`: 별 · 정중한 「~입니다」 소개글 · 근거) |
+| `index.html` | 맨 아래 「뒤에 받는 것들」 목록에 `<script src="./notes-….js" type="text/later"></script>` (`type` 을 빼면 첫 화면이 느려짐 · `?v=` 는 배포할 때 `tools/ver-later.py` 가 붙임) · 난이도 별표 (`DIFF_EX` / `DIFF_RAID`: 별 · 정중한 「~입니다」 소개글 · 근거) |
 | `notes-say-raid-*.js` / `notes-say-*.js` | 줄별 긴 설명 `'페이즈id:카드번호': [줄마다 설명]` |
 | `notes-more.js` | 카드에 더 붙일 기술 메모 (선택) |
 | `models3d-raid.js` | 보스 · 몹 3D 모델 (이름 정규식으로 붙음) |

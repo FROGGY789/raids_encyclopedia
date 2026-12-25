@@ -654,7 +654,22 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   }
 
   /* ---------- 페이지 이동 ---------- */
+  // 공략 · 공격대 코드는 입구가 뜬 뒤에 받음(index.html 의 JamLater): 아직이면 「여는 중」을 띄우고 다 받은 뒤 이어서 엶
+  let laterEl = null, laterK = null;
+  const lateK = k => (k === 'notes' ? !!(window.JamLater && !window.JamLater.rootOn()) : (k === 'review' || k === 'board') && !window.JamReview);
+  function later(k, then) {
+    laterK = k;
+    if (!laterEl) { laterEl = document.createElement('div'); laterEl.className = 'jb jlater'; laterEl.style.zIndex = 2147483000; document.body.appendChild(laterEl); }
+    laterEl.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(PNAME(k === 'board' ? 'review' : k))} 여는 중…</div></div>`; laterEl.hidden = false;
+    (k === 'notes' ? window.JamLater.root() : window.JamLater.need()).then(() => {
+      if (laterK !== k) return; laterK = null;
+      if (lateK(k)) { laterEl.innerHTML = '<div class="jb-in"><div class="jb-empty">인터넷이 끊겨서 못 받았어요 — 새로고침 해 주세요.</div></div>'; return; }
+      laterEl.hidden = true; then();
+    });
+  }
   function show(k, push, keep) {
+    if (window.JamLater && lateK(k) && !(k !== 'notes' && locked())) { later(k, () => show(k, push, keep)); return; }
+    if (laterK) { laterK = null; laterEl.hidden = true; }
     if (k === 'board') { if (locked()) { if (!AU() && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; } show('review', push, keep); if (window.JamReview && window.JamReview.isOpen()) window.JamReview.open('board'); return; }
     if (k === 'tmap') { if (tmapOff()) return; gTab = 'tmap'; if (cur === 'gath' && window.JamGath && gath) { window.JamGath.mount(gath, { tab: 'tmap' }); gTab = null; return; } k = 'gath'; } // 보물지도는 채집 도우미 탭으로 옮김 (예전 링크도 그리로)
     if (k === cur) return;
@@ -665,7 +680,8 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     if (k === 'mob' && mobOff()) return;
     if (k === 'sub' && subOff()) return;
     if (XP[k] && xOff(k)) return;
-    const prev = cur; cur = k; if (window.JamTour) window.JamTour.seen(k);
+    const prev = cur; cur = k; { const n = k === 'notes', H = document.documentElement; if (H.classList.contains('jp-notes') !== n) { H.classList.toggle('jp-notes', n); if (n) dispatchEvent(new Event('resize')); } } // 공략 화면은 볼 때만 그림 (안 볼 땐 사진도 안 받음)
+    if (window.JamTour) window.JamTour.seen(k);
     if (push !== false) try { history.pushState({ jh: k }, '', location.pathname + location.search); } catch (e) {}
     if (k === 'hub') {
       if (window.JamReview && window.JamReview.isOpen()) window.JamReview.close(true);
@@ -761,6 +777,7 @@ html.jgated body{overflow:hidden}`;
     if (XP[k] && xOff(k)) return;
     if (k === 'review' && noSq()) return;
     if ((k === 'review' || k === 'board') && locked()) { if (AU()) return; if (isGuest()) gate(true); else if (k === 'review' && window.JamAdmin && window.JamAdmin.login) window.JamAdmin.login(); return; }
+    if (window.JamLater && lateK(k)) { later(k, () => go(k, card)); return; }
     if (!card || RM) { show(k); return; }
     const r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const R = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 80;
@@ -795,7 +812,7 @@ html.jgated body{overflow:hidden}`;
     try { const a = JSON.parse(localStorage.getItem('jamkeon.gath.alarm') || 'null'); if (a && a.list && a.list.length) loadGathAlarm().catch(() => {}); } catch (e) {}
     try { history.replaceState({ jh: 'hub' }, '', location.pathname + location.search + (location.hash && location.hash !== '#회초리' ? location.hash : '')); } catch (e) {}
     // FFLogs 로그인에서 돌아온 경우(?code=)엔 회초리가 바로 열리니 입구는 건너뜀
-    if (new URLSearchParams(location.search).get('code')) { cur = 'review'; hub.hidden = true; navMark('review'); }
+    if (new URLSearchParams(location.search).get('code')) { cur = 'review'; hub.hidden = true; document.documentElement.classList.add('jp-notes'); navMark('review'); }
     else { cur = 'hub'; document.documentElement.style.overflow = 'hidden'; requestAnimationFrame(deal); }
     addEventListener('popstate', e => { const s = e.state || {}; if (s.rv) return; show(s.jh || 'hub', false); });
     addEventListener('jam:review-close', () => { if (cur === 'review') { try { history.back(); } catch (e) { show('hub'); } } });

@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1300, height: 820 } });
   let errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/support\.js/.test(m.text())) errs.push('console: ' + m.text().slice(0, 300)); });
   await p.addInitScript(() => { sessionStorage.setItem('jamkeon.guest', '1'); localStorage.setItem('jamkeon.motion', 'off'); });
-  await p.goto(`http://127.0.0.1:${port}/?a3ddebug`); await p.waitForTimeout(1500);
+  await p.goto(`http://127.0.0.1:${port}/?a3ddebug`); await p.evaluate(() => window.JamLater && window.JamLater.root()); await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelectorAll('.jgate').forEach(x => x.remove()));
   await p.click('.jh-card[data-go=notes]').catch(() => {}); await p.waitForTimeout(2500);
   const list = await p.evaluate(() => { const A = window.JamNotes.all(); const r = [];

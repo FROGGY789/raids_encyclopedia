@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1300, height: 820 } });
   let errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource|jamkeon-live/.test(m.text())) errs.push(m.text()); });
   await p.addInitScript(() => { sessionStorage.setItem('jamkeon.guest', '1'); localStorage.setItem('jamkeon.motion', 'off'); });
-  await p.goto(`http://127.0.0.1:${port}/`); await p.waitForTimeout(1500);
+  await p.goto(`http://127.0.0.1:${port}/`); await p.evaluate(() => window.JamLater && window.JamLater.root()); await p.waitForTimeout(1500);
   const list = await p.evaluate(key => { const s = window.JamNotes && window.JamNotes.bySet(key); return s ? s.PH.flatMap(ph => ph.cards.map((c, ci) => [ph.id, ci, String(c.h || '').replace(/<[^>]+>/g, '').slice(0, 40)])) : null; }, key);
   if (!list) { console.log(`열쇠 「${key}」 공략을 못 찾음`); await b.close(); process.exit(2); }
   let bad = 0;
