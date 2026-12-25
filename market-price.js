@@ -125,7 +125,7 @@
   .mkp .sbig button:not(.x),.mkp .btn2{color:#16151a}
 }
 /* 글씨 가운데: 줄 높이 = 알약 높이. padding-top 은 배율 80·90·100·125% 에서 픽셀로 재어 고름 (기본 1.5px · 잰 결과 짝수 높이 작은 글씨는 0 이 맞음) */
-.mkp .btn2.rf{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:23px;line-height:23px;padding:1.5px 10px 0;font-size:12px;white-space:nowrap;vertical-align:middle}
+.mkp .btn2.rf{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:23px;line-height:23px;padding:2px 10px 0;font-size:12px;white-space:nowrap;vertical-align:middle}
 `;
 
   let A = null, host = null, st = null;

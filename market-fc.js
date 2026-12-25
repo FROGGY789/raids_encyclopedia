@@ -126,7 +126,7 @@
     el.textContent = `
 .fcb{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;padding:1.5px 9px 0;border-radius:999px;background:#7c5cff;color:#fff;font-size:11.5px;font-weight:800;line-height:1;white-space:nowrap;word-break:keep-all;vertical-align:middle}
 .fcb.me{background:#efeaff;color:#5b3fd9;box-shadow:inset 0 0 0 1px #d6cbff}
-.fsb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:1.5px 12px 0;border-radius:999px;border:1px solid #d6cbff;background:#f6f3ff;color:#5b3fd9;font-size:13px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;flex:none}
+.fsb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:1px 12px 0;border-radius:999px;border:1px solid #d6cbff;background:#f6f3ff;color:#5b3fd9;font-size:13px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;flex:none}
 .fsb:hover{background:#ece6ff}.fsb.on{background:#7c5cff;border-color:#7c5cff;color:#fff}.fsb:focus-visible{outline:2px solid #4b3bd6;outline-offset:1px}
 .fcw{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#f1edff;color:#3d2d9c;font-size:13px;font-weight:700;line-height:1.45;margin:0 0 10px}
 .fcw i{font-style:normal;font-size:16px;flex:none}
@@ -137,7 +137,7 @@
 .mkf .fch{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--fcb)}
 .mkf .fch b{font-size:15px;white-space:nowrap}.mkf .fch small{color:var(--sub);font-size:12px}
 .mkf .mem{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.mkf .mem span{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;padding:1.5px 10px 0;border-radius:999px;background:#fff;border:1px solid #ddd5ff;font-size:12.5px;font-weight:700;line-height:1;white-space:nowrap}
+.mkf .mem span{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;padding:0.5px 10px 0;border-radius:999px;background:#fff;border:1px solid #ddd5ff;font-size:12.5px;font-weight:700;line-height:1;white-space:nowrap}
 .mkf .mem span.no{color:#a6a1b5;border-style:dashed}
 .mkf .rrow{display:grid;grid-template-columns:minmax(0,1fr) 120px 38px;gap:8px;margin-bottom:8px}
 .mkf .rrow input,.mkf .rrow select{height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:14px;background:#fbfaff;color:inherit;min-width:0;box-sizing:border-box}
@@ -151,7 +151,7 @@
 .mkf .sum div{border-radius:14px;background:#f8f7fc;padding:12px 14px}.mkf .sum b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.mkf .sum small{color:var(--sub);font-size:12px;white-space:nowrap}
 .mkf .sum .lo b{color:var(--up)}.mkf .sum .un b{color:var(--dn)}
 .mkf .fil{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.mkf .fil button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;padding:1.5px 12px 0;border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;line-height:1;border:1px solid var(--line);color:var(--sub);background:none;cursor:pointer;white-space:nowrap}
+.mkf .fil button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;padding:0.5px 12px 0;border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;line-height:1;border:1px solid var(--line);color:var(--sub);background:none;cursor:pointer;white-space:nowrap}
 .mkf .fil button.on{border-color:var(--fc);color:var(--fc);background:var(--fcb)}
 .mkf .st{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid #f1eff6;cursor:pointer}
 .mkf .st:hover{background:#faf9fd}

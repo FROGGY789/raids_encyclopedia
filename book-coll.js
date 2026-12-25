@@ -16,6 +16,8 @@
  *   window.JamBookColl.unmount()
  *
  * 가진 것 체크: localStorage 'jamkeon.coll' = { m: {id: 1}, c: {...}, o: {...} } · 로그인하면 계정에도 (book.js 의 JamBookSync · 묶음 cm · cc · co)
+ * 탈것 「내 목표」: localStorage 'jamkeon.coll.goal' = [번호] · 계정 묶음 cg (서버가 cg 를 알 때만 보냄 — 모르면 이 브라우저에만)
+ * 탈것 화면은 book-mount.js (그 탭을 열 때 받음 · 못 받으면 아래 목록으로 보여 줌)
  * 확장팩 나누기는 게임 데이터(탈것·꼬마 친구·악보 시트)에 확장팩·패치 칸이 없어 넣지 않음.
  */
 (function () {
@@ -23,7 +25,7 @@
   const VER = ((document.currentScript && document.currentScript.src || '').match(/[?&]v=([0-9a-z]+)/) || [])[1] || String(Date.now());
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ICO = n => { const s = String(n).padStart(6, '0'); return `https://v2.xivapi.com/api/asset?format=png&path=ui/icon/${s.slice(0, 3)}000/${s}_hr1.tex`; };
-  const KEY = 'jamkeon.coll', UKEY = 'jamkeon.coll.ui';
+  const KEY = 'jamkeon.coll', UKEY = 'jamkeon.coll.ui', GKEY = 'jamkeon.coll.goal';
   const TABS = [['m', 'mount', '🐎', '탈것'], ['c', 'minion', '🐣', '꼬마 친구'], ['o', 'orch', '🎵', '오케스트리온']];
   const SRC = [['', '전체'], ['g', '길 상점'], ['s', '교환'], ['t', '우호부족'], ['r', '제작'], ['D', '던전 · 토벌'], ['q', '퀘스트'], ['a', '업적'], ['X', '탐험 · 상자'], ['v', 'PvP'], ['P', '유료 · 특전'], ['e', '이벤트'], ['-', '안내 없음']];
   // 얻는 법 갈래 → [라벨, 거르기 묶음(= 알약 색)]
@@ -42,16 +44,18 @@
   const D = {}, DP = {}, DE = {}, LORE = {}, LP = {}; let WH = null, whP = null; // WH = 위치 표 (펼칠 때 받음)
   let whBad = false;
   let S = { t: 'm', src: '', own: '', g: -1, q: '', open: 0, pl: 0 }; // pl = 펼친 줄에서 지도에 보이는 자리
-  let OWNED = { m: {}, c: {}, o: {} };
+  let OWNED = { m: {}, c: {}, o: {} }, GOAL = {};
   let shown = 0, cur = [], ownT = 0;
 
   function readS() {
     const u = rd(UKEY, {}); if (TABS.some(t => t[0] === u.t)) S.t = u.t;
     const o = rd(KEY, {}); OWNED = { m: o.m || {}, c: o.c || {}, o: o.o || {} };
+    const g = rd(GKEY, []); GOAL = Object.fromEntries((Array.isArray(g) ? g : []).filter(i => Number.isInteger(i) && i > 0).map(i => [i, 1]));
   }
   const saveUI = () => wr(UKEY, { t: S.t });
   let SY = null; const KS = { cm: 'm', cc: 'c', co: 'o' };
   const saveOwn = () => { wr(KEY, OWNED); if (SY) SY.save(); };
+  const wrGoal = () => wr(GKEY, Object.keys(GOAL).map(Number));
   const syTxt = () => SY ? SY.text() : '💾 이 브라우저에만 저장돼요', syNote = () => { const e = body && body.querySelector('[data-sy]'); if (e) e.textContent = syTxt(); };
   const base = () => (C.base || './data/coll/').replace(/\/?$/, '/');
   const tabOf = k => TABS.find(t => t[0] === k);
@@ -104,8 +108,8 @@
   }
   /* 펼친 곳: 얻는 법마다 한 줄 + 위치가 있으면 📍 단추 → 아래 지도 */
   const MAPURL = m => 'https://v2.xivapi.com/api/asset/map/' + m, pc = (v, sf) => (v - 1) * sf / 100 / 41 * 100;
-  function mapHtml(p) {
-    const z = WH.Z[p[1]], AR = matchMedia('(max-width:760px)').matches ? 1.35 : 2.1, sx = 62, sy = sx / AR, cl = (v, hi) => Math.min(Math.max(v, 0), hi), f = v => v.toFixed(2) + '%';
+  function mapHtml(p, ar) {
+    const z = WH.Z[p[1]], AR = ar || (matchMedia('(max-width:760px)').matches ? 1.35 : 2.1), sx = 62, sy = sx / AR, cl = (v, hi) => Math.min(Math.max(v, 0), hi), f = v => v.toFixed(2) + '%';
     const x = pc(p[2], z[2]), y = pc(p[3], z[2]), x0 = cl(x - sx / 2, 100 - sx), y0 = cl(y - sy / 2, 100 - sy), v = [x0, y0, sx, sy].map(n => n.toFixed(3)).join(','), k = 'coll|' + z[1] + '|' + v, MZ = window.JamMapZoom;
     return `<div class="cmap jmz${MZ ? MZ.cls(k) : ''}" data-k="${esc(k)}" data-v="${v}" style="aspect-ratio:${AR}"><div class="jmz-l" style="${MZ ? MZ.sty(k) : ''}"><img src="${MAPURL(z[1])}" alt="${esc(z[0])} 지도" decoding="async" style="width:${f(1e4 / sx)};left:${f(-x0 / sx * 100)};top:${f(-y0 / sy * 100)}"><span class="cpin" style="left:${f((x - x0) / sx * 100)};top:${f((y - y0) / sy * 100)}"><i></i><b>${esc(p[0])}</b></span></div><span class="cmz">${esc(z[0])}</span><button type="button" class="jmz-0">원래 크기</button></div>`;
   }
@@ -175,17 +179,32 @@
       return;
     }
     if (openAt()) return;
-    body.innerHTML = head() + filters() + '<div class="cls" data-clist></div><div class="csn" data-csent></div>';
+    body.setAttribute('aria-live', k === 'm' && !MTX ? 'off' : 'polite');
+    if (k === 'm' && !MTX) { drawMt(); return; }
+    offMt(); body.innerHTML = head() + filters() + '<div class="cls" data-clist></div><div class="csn" data-csent></div>';
     for (const gc of body.querySelectorAll('.cfg .cfp.con')) // 좁은 화면에서 옆으로 밀리는 줄: 고른 칸이 보이게
     if (gc.parentElement.scrollWidth > gc.parentElement.clientWidth) { const p = gc.parentElement; p.scrollLeft += gc.getBoundingClientRect().left - p.getBoundingClientRect().left - 60; }
     drawList();
+  }
+  /* 탈것: 따로 받은 화면(book-mount.js)에 맡김 — 못 받으면 MTX = 1 → 예전 목록 */
+  let MTX = 0, mtP = null, mtOn = false;
+  const mtFile = () => window.JamBookMount ? Promise.resolve() : mtP || (mtP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './book-mount.js?v=' + VER; s.onload = () => window.JamBookMount ? ok() : no(); s.onerror = no; document.head.appendChild(s); }).catch(e => { mtP = null; throw e; }));
+  const offMt = () => { if (mtOn) { mtOn = false; window.JamBookMount.unmount(); } };
+  const mtX = () => ({ j: D.m, VER, base, ICO, esc, num, norm, RM, KD, SRC, OWN, EVW, evTitle, trTxt, names, mapHtml, loadLore: () => loadLore('m'), loadWhere, lore: () => LORE.m, where: () => WH, own: () => OWNED.m, goal: () => GOAL,
+    set: (id, on) => { if (on) OWNED.m[id] = 1; else delete OWNED.m[id]; saveOwn(); refreshCounts(); },
+    setGoal: (id, on) => { if (on) GOAL[id] = 1; else delete GOAL[id]; wrGoal(); if (SY) SY.save(); },
+    goalTxt: () => SY && SY.state() !== 'lo' && !SY.knows('cg') ? '목표는 이 브라우저에만 저장돼요' : '' });
+  function drawMt(id) {
+    const was = mtOn; if (was && body.querySelector('[data-cmt]')) { refreshCounts(); window.JamBookMount.refresh(); if (id) window.JamBookMount.openId(id); return; }
+    body.innerHTML = head() + '<div data-cmt><div class="cem">도감 불러오는 중…</div></div>'; const el = body.querySelector('[data-cmt]');
+    mtFile().then(() => { if (!body || !el.isConnected) return; mtOn = true; return window.JamBookMount.mount(el, mtX()).then(() => { if (id && el.isConnected) window.JamBookMount.openId(id); }); }).catch(() => { if (!body || !el.isConnected) return; mtOn = false; MTX = 1; draw(); });
   }
   // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
   function openAt() {
     const o = window.JamOpenAt; if (!o || o.k !== 'book' || o.tab !== 'coll' || !body) return false; window.JamOpenAt = null;
     if (TABS.some(t => t[0] === o.t)) S.t = o.t; if (!o.id) { draw(); return true; }
     const k = S.t, id = +o.id; Object.assign(S, { src: '', own: '', g: -1, q: '', open: 0, pl: 0 });
-    load(k).then(() => { if (!body || S.t !== k) return; draw(); let e; while (!(e = body.querySelector(`[data-cop="${id}"]`)) && shown < cur.length) more(); if (e) { e.click(); const r = body.querySelector(`.cr[data-cid="${id}"]`); if (r) window.JamHub.flash(r); } }, () => draw());
+    load(k).then(() => { if (!body || S.t !== k) return; if (k === 'm' && !MTX) { body.setAttribute('aria-live', 'off'); drawMt(id); return; } draw(); let e; while (!(e = body.querySelector(`[data-cop="${id}"]`)) && shown < cur.length) more(); if (e) { e.click(); const r = body.querySelector(`.cr[data-cid="${id}"]`); if (r) window.JamHub.flash(r); } }, () => draw());
     return true;
   }
   addEventListener('jam:openat', openAt);
@@ -220,14 +239,14 @@
     b.classList.toggle('con', own); b.setAttribute('aria-pressed', own); b.setAttribute('aria-label', ckLabel(e, own)); b.textContent = own ? '✓' : '';
   }
   function refreshCounts() {
-    const tb = body.querySelector('.ctbs'); if (tb) tb.outerHTML = head().replace(/^[\s\S]*?(<div class="ctbs")/, '$1');
+    if (!body) return; const tb = body.querySelector('.ctbs'); if (tb) tb.outerHTML = head().replace(/^[\s\S]*?(<div class="ctbs")/, '$1');
     const sm = body.querySelector('[data-csum]'); if (sm) sm.innerHTML = sumHtml(cur);
   }
 
   /* ---------- 손 ---------- */
   function onClick(ev) {
     const t = ev.target;
-    const tb = t.closest('[data-ctab]'); if (tb) { if (S.t !== tb.dataset.ctab) { S.t = tb.dataset.ctab; S.g = -1; S.open = 0; saveUI(); draw(); } return; }
+    const tb = t.closest('[data-ctab]'); if (!tb && t.closest('.jmq')) return; if (tb) { if (S.t !== tb.dataset.ctab) { offMt(); S.t = tb.dataset.ctab; S.g = -1; S.open = 0; saveUI(); draw(); } return; }
     const sr = t.closest('[data-csrc]'); if (sr) { S.src = sr.dataset.csrc; draw(); return; }
     const ow = t.closest('[data-cown]'); if (ow) { S.own = ow.dataset.cown; draw(); return; }
     const g = t.closest('[data-cg]'); if (g) { S.g = +g.dataset.cg; draw(); return; }
@@ -248,7 +267,7 @@
     }
   }
   function onInput(ev) { if (ev.target.matches('[data-cq]')) { S.q = ev.target.value; drawList(); } }
-  addEventListener('storage', ev => { if (ev.key === KEY && root && root.isConnected) { readS(); draw(); } });
+  addEventListener('storage', ev => { if ((ev.key === KEY || ev.key === GKEY) && root && root.isConnected) { readS(); draw(); } });
 
   /* ---------- 모양 ---------- */
   let css = null;
@@ -257,15 +276,15 @@
 .jcol{--pri:#6d4fe0;--ac2:#efedff;--acb:#d6cffc;--line:#e7e3f3;--card:#fff;--soft:#f6f5f8;--ok:#16a36a;--okb:#effaf4;--cs:var(--sub,#6f6c78);color:var(--ink,#16151a);font-size:14px}
 .jcol *{box-sizing:border-box}
 .jcol .chd{display:flex;align-items:center;gap:10px;margin:2px 0 10px}.jcol .chd h2{margin:0;font-size:19px;white-space:nowrap}.jcol .csp0{flex:1}
-.jcol .cnt{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:1.5px 9px 0;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--cs);background:var(--soft);white-space:nowrap;word-break:keep-all}
+.jcol .cnt{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--cs);background:var(--soft);white-space:nowrap;word-break:keep-all}
 .jcol .ctbs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.jcol .ctb{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;height:36px;padding:1.5px 14px 0;line-height:34px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;word-break:keep-all;cursor:pointer}
+.jcol .ctb{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;height:36px;padding:0 14px;line-height:34px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;word-break:keep-all;cursor:pointer}
 .jcol .ctb.con{background:var(--ac2);border-color:var(--acb);color:var(--pri)}
 .jcol .ctn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:800;background:var(--soft);color:var(--cs);font-variant-numeric:tabular-nums;white-space:nowrap}
 .jcol .ctb.con .ctn{background:var(--card);color:var(--pri)}
 .jcol .cfl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
 .jcol .cfk{font-size:12px;font-weight:800;color:var(--cs);white-space:nowrap;margin-right:2px}
-.jcol .cfp{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:28px;line-height:28px;padding:1.5px 12px 0;border-radius:999px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;word-break:keep-all;cursor:pointer}
+.jcol .cfp{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:28px;line-height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;word-break:keep-all;cursor:pointer}
 .jcol .cfp.con{background:var(--ac2);border-color:var(--acb);color:var(--pri)}
 .jcol .cq{height:34px;border-radius:999px;border:1px solid var(--line);padding:0 14px;font:inherit;font-size:13px;flex:1;min-width:200px;max-width:360px;background:var(--card);color:inherit}
 .jcol .csm{font-size:12.5px;color:var(--cs);white-space:nowrap}.jcol .csm b{color:inherit;font-variant-numeric:tabular-nums}
@@ -281,7 +300,7 @@
 .jcol .cr.cdn .cn1 b{background-size:100% 1.5px;color:var(--cs)} /* 가진 것: 왼쪽에서 오른쪽으로 그어지는 취소선 (지우면 거꾸로) */
 .jcol .cds{font-size:12px;color:var(--cs);line-height:1.45;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
 .jcol .chw{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center;max-width:460px}
-.jcol .cpl{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:22px;line-height:22px;padding:1.5px 8px 0;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;word-break:keep-all;background:var(--soft);color:var(--cs)}
+.jcol .cpl{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;height:22px;line-height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;word-break:keep-all;background:var(--soft);color:var(--cs)}
 .jcol .cpl b{font-weight:800}
 .jcol .cpl.cgl{background:#fff6e3;color:#8a5a00}.jcol .cpl.csp{background:#eef4ff;color:#2a56a8}.jcol .cpl.crc{background:#ecf8f1;color:#1f7a4c}.jcol .cpl.cno{background:transparent;color:var(--cs);font-weight:600}
 .jcol .cpl.cst{background:var(--ac2);color:var(--pri);flex:none}.jcol .cpl.cev{background:#fdecf4;color:#b02a68;flex:none}
@@ -296,10 +315,10 @@
 .jcol .cdx{display:flex;flex-direction:column;gap:6px}
 .jcol .chf{display:flex;flex-direction:column;gap:7px}.jcol .chf>small{font-size:11px;color:var(--cs)}.jcol .chf ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.jcol .chf li{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;min-width:0}
 .jcol .cwt{font-size:13px;line-height:22px;word-break:keep-all;min-width:0}.jcol .cwn{font-size:12.5px;line-height:20px;color:var(--cs);word-break:keep-all}
-.jcol .cwb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:28px;padding:3px 11px 3px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:12.5px;line-height:20px;cursor:pointer;word-break:keep-all}.jcol .cwb b{font-weight:800}.jcol .cwb em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--cs)}.jcol .cwb.con{border-color:var(--acb);background:var(--ac2)}.jcol .cwb:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.jcol .cwb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:28px;padding:2.5px 11px 3.5px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:12.5px;line-height:20px;cursor:pointer;word-break:keep-all}.jcol .cwb b{font-weight:800}.jcol .cwb em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--cs)}.jcol .cwb.con{border-color:var(--acb);background:var(--ac2)}.jcol .cwb:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .jcol .cmap{position:relative;width:100%;min-height:230px;border-radius:12px;overflow:hidden;background:#e9e3d4;margin-top:3px}.jcol .cmap img{position:absolute;max-width:none;height:auto}
 .jcol .cpin{position:absolute;width:0;height:0;scale:calc(1/var(--z,1));z-index:2;pointer-events:none}.jcol .cpin i{position:absolute;left:-10px;top:-10px;width:20px;height:20px;box-sizing:border-box;border-radius:50%;background:#e0442f;border:3px solid #fff;box-shadow:0 0 0 6px #e0442f40,0 2px 6px #0006}
-.jcol .cpin b{position:absolute;top:18px;left:0;transform:translateX(-50%);display:block;box-sizing:border-box;height:22px;line-height:22px;padding:.5px 9px 0;border-radius:999px;background:#221d3d;color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap}
+.jcol .cpin b{position:absolute;top:18px;left:0;transform:translateX(-50%);display:block;box-sizing:border-box;height:22px;line-height:22px;padding:0 9px;border-radius:999px;background:#221d3d;color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap}
 .jcol .cmz.cmz{position:absolute;left:8px;top:8px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;line-height:22px;padding:.5px 9px 0;border-radius:999px;background:#fff;color:#221d3d;font-size:11.5px;font-weight:800;white-space:nowrap;box-shadow:0 1px 4px #0003}
 .jcol .cem{padding:30px;text-align:center;color:var(--cs)}
 .jcol .csn{height:1px}
@@ -308,7 +327,7 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .jcol{--line:#3a3550;--card:#24212f;--soft:#2d2a3a;--ac2:#2c2750;--acb:#4a3f8a;--pri:#b9a8ff;--okb:#1d3329;--cs:var(--sub,#a9a4b8);color:var(--ink,#ece9f5)}:root:not([data-theme=light]) .jcol .cpl.cgl{background:#3a2f17;color:#f0c46a}:root:not([data-theme=light]) .jcol .cpl.csp{background:#1f2a44;color:#9cbcff}:root:not([data-theme=light]) .jcol .cpl.crc{background:#1b3328;color:#8fdcb2}:root:not([data-theme=light]) .jcol .cpl.cno{background:transparent}:root:not([data-theme=light]) .jcol .cck{border-color:#4d4766}:root:not([data-theme=light]) .jcol .cpl.cev{background:#3a1f2d;color:#f5a6c8}:root:not([data-theme=light]) .jcol .clo.cevp b{color:#f5a6c8}:root:not([data-theme=light]) .jcol .cpl.kD{background:#2c2750;color:#c3b5ff}:root:not([data-theme=light]) .jcol .cpl.kq{background:#17303f;color:#8fcdf0}:root:not([data-theme=light]) .jcol .cpl.ka{background:#3a2f17;color:#f0c46a}:root:not([data-theme=light]) .jcol .cpl.kX{background:#20321f;color:#a3d6a6}:root:not([data-theme=light]) .jcol .cpl.kv{background:#3d2220;color:#f5aaa4}:root:not([data-theme=light]) .jcol .cpl.kP{background:#32273f;color:#d2b4ee}:root:not([data-theme=light]) .jcol .cpl.ke{background:#3a1f2d;color:#f5a6c8}:root:not([data-theme=light]) .jcol .cpl.cfr0{background:#17332f;color:#7fd6c8}}
 :root[data-theme=dark] .jcol{--line:#3a3550;--card:#24212f;--soft:#2d2a3a;--ac2:#2c2750;--acb:#4a3f8a;--pri:#b9a8ff;--okb:#1d3329;--cs:var(--sub,#a9a4b8);color:var(--ink,#ece9f5)}:root[data-theme=dark] .jcol .cpl.cgl{background:#3a2f17;color:#f0c46a}:root[data-theme=dark] .jcol .cpl.csp{background:#1f2a44;color:#9cbcff}:root[data-theme=dark] .jcol .cpl.crc{background:#1b3328;color:#8fdcb2}:root[data-theme=dark] .jcol .cpl.cno{background:transparent}:root[data-theme=dark] .jcol .cck{border-color:#4d4766}:root[data-theme=dark] .jcol .cpl.cev{background:#3a1f2d;color:#f5a6c8}:root[data-theme=dark] .jcol .clo.cevp b{color:#f5a6c8}:root[data-theme=dark] .jcol .cpl.kD{background:#2c2750;color:#c3b5ff}:root[data-theme=dark] .jcol .cpl.kq{background:#17303f;color:#8fcdf0}:root[data-theme=dark] .jcol .cpl.ka{background:#3a2f17;color:#f0c46a}:root[data-theme=dark] .jcol .cpl.kX{background:#20321f;color:#a3d6a6}:root[data-theme=dark] .jcol .cpl.kv{background:#3d2220;color:#f5aaa4}:root[data-theme=dark] .jcol .cpl.kP{background:#32273f;color:#d2b4ee}:root[data-theme=dark] .jcol .cpl.ke{background:#3a1f2d;color:#f5a6c8}:root[data-theme=dark] .jcol .cpl.cfr0{background:#17332f;color:#7fd6c8}
 /* 알약 글씨 가운데: 줄 높이 = 상자 높이 + 위 1.5px (숫자만 든 알약은 0) — 공통 규칙이 덮지 않게 선택자를 세게 */
-.jcol .cpl.cpl,.jcol .cnt.cnt{height:22px;line-height:22px;padding-top:.5px;padding-bottom:0}.jcol .cfp.cfp{padding-top:.5px;padding-bottom:0} /* 80·90·100·125% 잉크 측정 */@media(max-resolution:.95dppx){.jcol .cpl.kD.kD,.jcol .cpl.kq.kq,.jcol .cpl.ka.ka,.jcol .cpl.kv.kv,.jcol .cpl.ke.ke{padding-top:.7px}}.jcol .cpl.cfr0.cfr0{padding-top:1.1px}.jcol .ctn.ctn{height:22px;line-height:22px;padding-top:0;padding-bottom:0}
+.jcol .cpl.cpl,.jcol .cnt.cnt{height:22px;line-height:22px;padding-top:0;padding-bottom:0}.jcol .cfp.cfp{padding-top:0;padding-bottom:0} /* 80·90·100·125% 잉크 측정 */@media(max-resolution:.95dppx){.jcol .cpl.kD.kD,.jcol .cpl.kq.kq,.jcol .cpl.ka.ka,.jcol .cpl.kv.kv,.jcol .cpl.ke.ke{padding-top:.7px}}.jcol .cpl.cfr0.cfr0{padding-top:0}.jcol .ctn.ctn{height:22px;line-height:22px;padding-top:0;padding-bottom:0}
 `; document.head.appendChild(css);
   }
 
@@ -317,10 +336,10 @@
     host.innerHTML = '<div class="jcol"><div class="bd" aria-live="polite"></div></div>';
     root = host.firstChild; body = root.querySelector('.bd');
     root.addEventListener('click', onClick); root.addEventListener('input', onInput); if (window.JamMapZoom) window.JamMapZoom.on(root);
-    draw();
-    SY = window.JamBookSync ? window.JamBookSync('coll', Object.keys(KS), () => Object.fromEntries(Object.entries(KS).map(([k, t]) => [k, Object.keys(OWNED[t])])), o => { Object.entries(KS).forEach(([k, t]) => { OWNED[t] = Object.fromEntries((o[k] || []).map(i => [i, 1])); }); wr(KEY, OWNED); if (body) { const y = host.scrollTop, q = document.activeElement && document.activeElement.matches('[data-cq]'); if (q) { drawList(); refreshCounts(); } else draw(); host.scrollTop = y; } }, syNote) : null; syNote();
+    if (S.t === 'm') mtFile().catch(() => {}); draw();
+    SY = window.JamBookSync ? window.JamBookSync('coll', [...Object.keys(KS), 'cg'], () => Object.assign(Object.fromEntries(Object.entries(KS).map(([k, t]) => [k, Object.keys(OWNED[t])])), { cg: Object.keys(GOAL) }), o => { GOAL = Object.fromEntries((o.cg || []).map(i => [i, 1])); wrGoal(); Object.entries(KS).forEach(([k, t]) => { OWNED[t] = Object.fromEntries((o[k] || []).map(i => [i, 1])); }); wr(KEY, OWNED); if (body) { const y = host.scrollTop, q = document.activeElement && document.activeElement.matches('[data-cq]'); if (q) { drawList(); refreshCounts(); } else draw(); host.scrollTop = y; } }, syNote, ['cg']) : null; syNote();
     TABS.forEach(([k]) => { if (k !== S.t) load(k).then(() => { if (root && root.isConnected) refreshCounts(); }, () => {}); }); // 다른 탭 개수도 보이게
   }
-  function unmount() { if (SY) SY.stop(); SY = null; clearTimeout(ownT); if (io) io.disconnect(); io = null; if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); } root = body = null; }
+  function unmount() { offMt(); if (SY) SY.stop(); SY = null; clearTimeout(ownT); if (io) io.disconnect(); io = null; if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); } root = body = null; }
   window.JamBookColl = { mount, unmount, load, _data: k => D[k] };
 })();
