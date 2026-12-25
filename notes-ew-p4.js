@@ -32,10 +32,40 @@
   const TE = (a, b, pa, pb, sq, gq, c = '#ffb040') => Object.assign({ te: [pa, pb], teP: [a, b], c, sq }, gq ? { gq } : {});
   const S = (...o) => Object.assign({}, ...o);
   const CLK = (d, off = 0) => ({ T1: P(0 + off, d), D4: P(45 + off, d), H2: P(90 + off, d), D2: P(135 + off, d), T2: P(180 + off, d), D1: P(225 + off, d), H1: P(270 + off, d), D3: P(315 + off, d) });
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r })).concat(d.filter(o => o && o.z === 'c' && o.k === 'bad' && !o.on && o.r <= 22 && end(o) && (o.sq || 0) < j && (o.gq == null || o.gq >= j)).map(o => ({ c: end(o), r: o.r })));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   // 시작 자리를 안 적은 카드(start: 0)는 첫 장면 자리로 두고 chain 이 앞 카드 끝 자리에서 이어 줌
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
-    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
-  const MIRX = o => Object.fromEntries(Object.entries(o).map(([r, v]) => [r, [-v[0], v[1]]]));
+    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return CUT(PH); };
 
   /* ---- 전반: 네모 ---- */
   const SQ = { arena: 'rect', w: 100, h: 100, rail: false };
@@ -85,7 +115,7 @@
   const TWN = { T1: [-44, -50], H1: [-32, -36], T2: [44, -50], H2: [32, -36], D1: [-32, 36], D3: [-44, 50], D2: [32, 36], D4: [44, 50] };
   // 이동 공격: 북쪽 끝
   const WALLN = { D3: [-64, -92], H1: [-50, -92], D1: [-36, -92], T1: [-22, -92], T2: [22, -92], D2: [36, -92], H2: [50, -92], D4: [64, -92] };
-  const KBN = S(FAN(['D1', 'T1', 'T2', 'D2'], 215, -23.3, 32, [0, -100]), FAN(['D3', 'H1', 'H2', 'D4'], 212, -21.3, 47, [0, -100]));
+  const KBN = S(FAN(['D1', 'T1', 'T2', 'D2'], 204, -16, 34, [0, -100]), FAN(['D3', 'H1', 'H2', 'D4'], 204, -16, 49, [0, -100])); // 25m 밀려도 옆 벽 가시에 안 닿는 각도
   const OBA = [0, 45, 90, 135, 180, 225, 270, 315], OBX = OBA.map(a => a % 90 ? P(a, 118) : P(a, 88)), OBN = OBA.map(a => P(a, 52));
   const OBC = i => ({ c: [CD, CT, CD, CH, CD, CT, CD, CH][i] });
   const OR0 = { D3: P(0, 30), T1: P(45, 30), D4: P(90, 30), H2: P(135, 30), D2: P(180, 30), T2: P(225, 30), D1: P(270, 30), H1: P(315, 30) };
@@ -321,17 +351,17 @@
       ['벨로네', '어떻게?', '내 역할 금지 표시가 없는 원 · 구슬.']
     ],
     EV: [
-      ['pd4n0', 15, '우아한 적출', 'tb', 'T1', 1, 0],
-      ['pd4n0', 65, '집단 참수', 'aoe', null, 0, 1],
-      ['pd4n0', 121, '우아한 적출', 'tb', 'T1', 1, 0],
+      ['pd4n0', 15, '우아한 적출', 'tb', 'T1', 0, 3],
+      ['pd4n0', 65, '집단 참수', 'aoe', null, 0, 4],
+      ['pd4n0', 121, '우아한 적출', 'tb', 'T1', 0, 3],
       ['pd4n1', 199, '피갈퀴', 'aoe', null, 0, 1],
-      ['pd4n1', 232, '집단 참수', 'aoe', null, 0, 1],
-      ['pd4n1', 292, '피갈퀴', 'aoe', null, 0, 1],
-      ['pd4n1', 324, '우아한 적출', 'tb', 'T1', 1, 0],
-      ['pd4n2', 349, '피갈퀴', 'aoe', null, 0, 1],
-      ['pd4n2', 428, '집단 참수', 'aoe', null, 0, 1],
-      ['pd4n2', 438, '피갈퀴', 'aoe', null, 0, 1],
-      ['pd4n2', 491, '우아한 적출', 'tb', 'T1', 1, 0]
+      ['pd4n1', 232, '집단 참수', 'aoe', null, null, 0],
+      ['pd4n1', 292, '피갈퀴', 'aoe', null, 2, 1],
+      ['pd4n1', 324, '우아한 적출', 'tb', 'T1', null, 0],
+      ['pd4n2', 349, '피갈퀴', 'aoe', null, null, 0],
+      ['pd4n2', 428, '집단 참수', 'aoe', null, 1, 5],
+      ['pd4n2', 438, '피갈퀴', 'aoe', null, 1, 5],
+      ['pd4n2', 491, '우아한 적출', 'tb', 'T1', null, 0]
     ],
     SRC: SRCS(false),
     VID: [],
@@ -352,11 +382,11 @@
   // 배경판 묶음 1: 북서 번개 · 북동 용암 · 남서 독 · 남동 물
   const PSET = (m, sq, gq) => Object.entries(m).flatMap(([q, el]) => PANEL(q, el, sq, typeof gq === 'object' ? gq[el] : gq));
   const M1 = { NW: '번개', NE: '용암', SW: '독', SE: '물' }, M2 = { NW: '물', NE: '독', SW: '번개', SE: '용암' }, M3 = { NW: '번개', NE: '물', SW: '용암', SE: '독' };
-  const EH = { T1: [40, -90], D1: [92, -90], H1: [92, -30], D3: [64, -62], T2: [64, 62], D2: [40, 90], H2: [92, 30], D4: [92, 90] };
-  const EHW = MIRX({ T2: [40, -90], D2: [92, -90], H2: [92, -30], D4: [64, -62], T1: [64, 62], D1: [40, 90], H1: [92, 30], D3: [92, 90] });
+  const EH = { D1: [1, -96], T1: [50.5, -96], T2: [96, -75], D2: [96, -25], H2: [96, 25], D4: [96, 75], D3: [50.5, 96], H1: [1, 96] }; // 번개(16m) 밖이면서 서로 10m 간격
+  const EHW = { T1: [-40, -66], D1: [-40, -14], D2: [-40, 38], T2: [-40, 92], H1: [-92, -92], D3: [-92, -40], D4: [-92, 12], H2: [-92, 64] };
   const ZIG = (a0, st, lo, hi) => Object.fromEntries(['H1', 'D3', 'D1', 'T1', 'T2', 'D2', 'D4', 'H2'].map((r, i) => [r, P(a0 + i * st, i % 2 ? lo : hi)]));
   const WKN = ZIG(-63, 18, 17, 30); // 물 넉백 13m: 북쪽으로 밀리게
-  const LAVW = { H1: [-76, -76], T1: [-63, -84], D1: [-88, -66], D3: [-78, -91], H2: [-22, -56], T2: [-10, -64], D2: [-10, -46], D4: [-32, -44] };
+  const LAVW = { H1: [-76, -76], T1: [-63, -84], D1: [-88, -66], D3: [-78, -91], H2: [-31, -32], T2: [-17, -40], D2: [-19, -19], D4: [-43, -22] };
   const GRPD = (g, a) => ({ [g[1]]: P(a - 12, 25), [g[0]]: P(a - 36, 22), [g[2]]: P(a + 36, 22), [g[3]]: P(a + 12, 25) });
   const LV2 = { H1: [64, -64], T1: [49, -69], D1: [77, -53], D3: [73, -79], H2: [-64, 64], T2: [-49, 69], D2: [-77, 53], D4: [-73, 79] }; // 밀려난 뒤 넷씩 모임
   const WLE = { D3: [92, -64], H1: [92, -50], D1: [92, -36], T1: [92, -22], T2: [92, 22], D2: [92, 36], H2: [92, 50], D4: [92, 64] };
@@ -865,7 +895,7 @@
 
           { h: '극한 충격 → 작열 기류 → 가시의 비극: 종막 = 순간 충격 순서대로 탑 여덟', en: 'Ultimate Impulse · Akanthai: Finale · Fleeting Impulse · Wreath of Thorns 6', cast: '순간 충격',
             d: [...D2(), ...THN(F8, 2, 0), ...TOW(F8, 2, 2), ...MANY(TN, [G1, G2], 3.2, GRN, 3, 4, {}, 8), ...TH.map(r => TE(NM(TN, 8), r, G1, FSP[r], 3, 4, GRN)), ...DP.map(r => TE(NM(TN, 9), r, G2, FSP[r], 3, 4, GRN)),
-              ...R8.map(r => ON(r, FSP[r], 25, 4, 'bad', 4, { c: GRN })), ...F8.map((p, i) => TE(HS, NM(TN, i), C0, p, 5, 5, PNK)), ...TOW(F8, 5, 7)],
+              ...FO.map((r, i) => ON(r, FSP[r], 25, 4, 'bad', 4, { c: GRN, dl: 0.1 + i * 0.09 })), ...F8.map((p, i) => TE(HS, NM(TN, i), C0, p, 5, 5, PNK)), ...F8.map((p, i) => ZC(p, 20, 5, 'safe', 6, { c: '#5ad0b0', til: 0.24 + i * 0.1 }))],
             cap: '종막 = 가운데에서 12m에 탑 여덟의 자리 · 바깥에 가시 둘이 더 생겨 넷씩 줄 · 순간 충격 = 여덟에게 하나씩 차례로 검은 구슬(반지름 5m) → 내가 몇 번째인지 기억 · 약 1.3초 간격 · 이어서 보스가 탑 여덟에 차례로 줄 → 첫 줄이 이어진 탑이 1번 · 시계 방향으로 내 번호의 탑을 밟음 · 그림: 서쪽이 1번 · 순서는 T1 · H1 · D1 · D3 · T2 · H2 · D2 · D4(예시)',
             start: 0,
             steps: [
@@ -912,10 +942,10 @@
               { s: '12초 딜러', cast: '헤미테오스 다쟈', by: HS, mv: OUTC('D1'), face: 0, tint: DARK, mk: ['D1'], mkc: PUR },
               { s: '첫 할퀴기', cast: '지옥 할퀴기', by: HS, mv: S(INC('D1'), OUTC('T1')), face: 0, mk: ['T1'], mkc: PUR },
               { s: '둘째', cast: '지옥 할퀴기', by: HS, mv: TURN(CR, 22.5), face: 0, mk: [] },
-              { s: '22초 둘', cast: '헤미테오스 다쟈', by: HS, mv: S(CR, OUTC('D2', 'T2')), face: 0, tint: DARK, mk: ['D2', 'T2'], mkc: PUR },
-              { s: '첫 할퀴기', cast: '지옥 할퀴기', by: HS, mv: S(INC('D2', 'T2'), OUTC('D3', 'H1')), face: 0, mk: ['D3', 'H1'], mkc: PUR },
+              { s: '22초 둘', cast: '헤미테오스 다쟈', by: HS, mv: S(CR, OUTC('D2', 'T2')), mvAfter: ['T2'], face: 0, tint: DARK, mk: ['D2', 'T2'], mkc: PUR },
+              { s: '첫 할퀴기', cast: '지옥 할퀴기', by: HS, mv: S(INC('D2', 'T2'), OUTC('D3', 'H1')), mvAfter: ['H1'], face: 0, mk: ['D3', 'H1'], mkc: PUR },
               { s: '둘째', cast: '지옥 할퀴기', by: HS, mv: TURN(CR, 22.5), face: 0, mk: [] },
-              { s: '42초 둘', cast: '헤미테오스 다쟈', by: HS, mv: S(CR, OUTC('D4', 'H2')), face: 0, tint: DARK, mk: ['D4', 'H2'], mkc: PUR }
+              { s: '42초 둘', cast: '헤미테오스 다쟈', by: HS, mv: S(CR, OUTC('D4', 'H2')), mvAfter: ['H2'], face: 0, tint: DARK, mk: ['D4', 'H2'], mkc: PUR }
             ],
             roles: [['12초 둘째(예시)', ''], ['22초 둘째(예시)', ''], ['32초 둘째(예시)', ''], ['42초 둘째(예시)', ''], ['12초 첫째(예시)', ''], ['22초 첫째(예시)', ''], ['32초 첫째(예시)', ''], ['42초 첫째(예시)', '']],
             sw: { 1: '두 명이 동시에 끊으면 늘어난 마법 피해로 전멸.', 2: '틈이 좁아 보스에 붙으면 옆 부채꼴에 걸림.' },
@@ -954,29 +984,29 @@
       ['커튼콜', '순서는?', '12 · 22 · 32 · 42초 · 딜러 → 탱커 · 힐러.']
     ],
     EV: [
-      ['pd4s0', 15, '집단 참수', 'aoe', null, 0, 1],
-      ['pd4s0', 73, '집단 참수', 'aoe', null, 0, 1],
-      ['pd4s0', 82, '우아한 적출', 'tb', 'T1', 1, 0],
-      ['pd4s1', 156, '우아한 적출', 'tb', 'T1', 1, 0],
+      ['pd4s0', 15, '집단 참수', 'aoe', null, 0, 2],
+      ['pd4s0', 73, '집단 참수', 'aoe', null, 0, 2],
+      ['pd4s0', 82, '우아한 적출', 'tb', 'T1', 0, 4],
+      ['pd4s1', 156, '우아한 적출', 'tb', 'T1', null, 0],
       ['pd4s2', 168, '피갈퀴', 'aoe', null, 0, 1],
-      ['pd4s2', 208, '피갈퀴', 'big', null, 0, 1],
-      ['pd4s2', 231, '삼면 배경', 'big', null, 0, 1],
+      ['pd4s2', 208, '피갈퀴', 'big', null, 0, 5],
+      ['pd4s2', 231, '삼면 배경', 'big', null, 1, 6],
       ['pd4s3', 243, '피갈퀴', 'big', null, 0, 1],
-      ['pd4s3', 276, '피갈퀴', 'big', null, 0, 1],
-      ['pd4s3', 323, '집단 참수', 'aoe', null, 0, 1],
-      ['pd4s3', 332, '우아한 적출', 'tb', 'T1', 1, 0],
-      ['pd4s3', 403, '집단 참수', 'aoe', null, 0, 1],
-      ['pd4s3', 412, '집단 참수', 'aoe', null, 0, 1],
-      ['pd4s3', 422, '집단 참수', 'aoe', null, 0, 1],
-      ['pd4s4', 1016, '작열 기류', 'aoe', null, 0, 1],
-      ['pd4s4', 1092, '반신의 쌍격', 'tb', 'T1', 0, 1],
-      ['pd4s4', 1129, '극한 충격', 'big', null, 0, 1],
-      ['pd4s5', 1201, '심장 말뚝', 'tb', 'T1', 1, 0],
-      ['pd4s6', 1240, '작열 기류', 'aoe', null, 0, 1],
-      ['pd4s6', 1275, '극한 충격', 'big', null, 0, 1],
-      ['pd4s6', 1374, '반신의 쌍격', 'tb', 'T1', 0, 1],
-      ['pd4s7', 1440, '극한 충격', 'big', null, 0, 1],
-      ['pd4s7', 1489, '극한 충격', 'big', null, 0, 1]
+      ['pd4s3', 276, '피갈퀴', 'big', null, 1, 2],
+      ['pd4s3', 323, '집단 참수', 'aoe', null, 2, 1],
+      ['pd4s3', 332, '우아한 적출', 'tb', 'T1', 2, 2],
+      ['pd4s3', 403, '집단 참수', 'aoe', null, 2, 5],
+      ['pd4s3', 412, '집단 참수', 'aoe', null, 2, 5],
+      ['pd4s3', 422, '집단 참수', 'aoe', null, 2, 5],
+      ['pd4s4', 1016, '작열 기류', 'aoe', null, 0, 2],
+      ['pd4s4', 1092, '반신의 쌍격', 'tb', 'T1', 2, 2],
+      ['pd4s4', 1129, '극한 충격', 'big', null, 3, 7],
+      ['pd4s5', 1201, '심장 말뚝', 'tb', 'T1', 1, 2],
+      ['pd4s6', 1240, '작열 기류', 'aoe', null, 0, 3],
+      ['pd4s6', 1275, '극한 충격', 'big', null, 1, 1],
+      ['pd4s6', 1374, '반신의 쌍격', 'tb', 'T1', null, 0],
+      ['pd4s7', 1440, '극한 충격', 'big', null, 1, 1],
+      ['pd4s7', 1489, '극한 충격', 'big', null, 1, 4]
     ],
     SRC: SRCS(true),
     VID: [],
