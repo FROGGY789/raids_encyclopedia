@@ -468,8 +468,10 @@
     if ((b = t.closest('.hr[data-row]')) && !t.closest('button')) { huPick(+b.dataset.row); return true; }
     return false;
   }
+  // 바로 가기(window.JamOpenAt = { k: 'book', tab, … }): 여기서는 탭만 옮기고, 내용은 그 탭이 받아 비움
+  const atTab = () => { const q = window.JamOpenAt; return q && q.k === 'book' && TABS.some(([k]) => k === q.tab) ? q.tab : ''; };
   function mount(el, o) {
-    css(); if (o && o.tab) tab = o.tab;
+    css(); if (o && o.tab) tab = o.tab; { const t = atTab(); if (t) tab = t; }
     if (host !== el || !root || !root.isConnected) { host = el; host.classList.add('jbk-host'); shell(); }
     draw(true);
     if (!GA) loadGA().then(() => { if (root && root.isConnected && (tab === 'sslog' || tab === 'hunt')) draw(false); }, () => {});
@@ -477,5 +479,6 @@
   function unmount() { if (SS && SS.unmount) SS.unmount(); xUnmount(); }
   addEventListener('jam:auth', () => { if (root && root.isConnected && host && !host.hidden) draw(false); });
   addEventListener('jam:hunt-sync', () => { if (root && root.isConnected && host && !host.hidden && tab === 'hunt' && HU) huDraw(); });
+  addEventListener('jam:openat', () => { const t = atTab(); if (t && t !== tab && root && root.isConnected && host && !host.hidden) { tab = t; draw(true); } });
   window.JamBook = { mount, unmount };
 })();
