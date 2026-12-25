@@ -446,6 +446,13 @@
   }
 
   /* ---------- 입력 ---------- */
+  // 마우스로 바탕(역 위에서 눌러도 됨)을 누른 채 끌면 노선도가 따라 움직임 · 5px 넘게 끌었으면 누르기로 안 침 · 폰은 원래 손가락으로 밀림
+  let PAN = null;
+  function onDown(ev) { if (ev.pointerType !== 'mouse' || ev.button) return; const sc = ev.target.closest('.usc'); if (!sc || sc.scrollWidth <= sc.clientWidth || ev.clientY > sc.getBoundingClientRect().top + sc.clientHeight) return; PAN = { sc, x: ev.clientX, y: ev.clientY, l: sc.scrollLeft, on: 0, v: 0, t: ev.timeStamp, px: ev.clientX }; addEventListener('pointermove', onPan); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp); }
+  function onPan(ev) { const p = PAN; if (!p) return; if (!p.on) { if (Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < 5) return; p.on = 1; p.sc.classList.add('dg'); } p.sc.scrollLeft = p.l - (ev.clientX - p.x); const d = ev.timeStamp - p.t; if (d > 0) { p.v = p.v * .6 + (ev.clientX - p.px) / d * .4; p.t = ev.timeStamp; p.px = ev.clientX; } }
+  function onUp(ev) { const p = PAN; PAN = null; removeEventListener('pointermove', onPan); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp); if (!p || !p.on) return; p.sc.classList.remove('dg');
+    const stop = e => { e.stopPropagation(); e.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 60);
+    if (ev.timeStamp - p.t < 80 && Math.abs(p.v) > .2 && !matchMedia('(prefers-reduced-motion:reduce)').matches) { let v = p.v * 16; const go = () => { if (PAN || !p.sc.isConnected || Math.abs(v) < .4) return; p.sc.scrollLeft -= v; v *= .93; requestAnimationFrame(go); }; requestAnimationFrame(go); } }
   function onClick(ev) {
     const t = ev.target;
     const vw = t.closest('[data-uvw]'); if (vw) { if (S.view !== vw.dataset.uvw) { S.view = vw.dataset.uvw; drawView(); } return; }
@@ -577,7 +584,7 @@
 .jul .ulh{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:14px;box-sizing:border-box}
 .jul .ull{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:24px;line-height:24px;padding:0 10px;border-radius:7px;background:var(--lc);color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap;word-break:keep-all;flex:none}
 .jul .uls{font-size:12px;line-height:18px;color:var(--u-sub);white-space:nowrap}.jul .ulmo{display:none;font-size:12px;line-height:18px;font-weight:700;color:var(--lc);white-space:nowrap}.jul .uov .ulmo{display:inline}.jul .ulf{font-size:12px;line-height:18px;font-weight:700;color:var(--u-sub);white-space:nowrap}
-.jul .usc{overflow-x:auto;padding:4px 10px 8px;scrollbar-width:thin}
+.jul .usc{overflow-x:auto;padding:4px 10px 8px;scrollbar-width:thin}@media(hover:hover){.jul .usc{cursor:grab;user-select:none;-webkit-user-select:none}.jul .usc.dg,.jul .usc.dg *{cursor:grabbing!important}}
 .jul .ugd{display:grid;grid-auto-rows:48px;grid-auto-columns:max-content;width:max-content}
 .jul .ust{position:relative;grid-row:var(--r);grid-column:var(--c);min-width:76px;transition:opacity .2s}
 .jul .usb{position:relative;z-index:2;display:block;box-sizing:border-box;width:100%;height:100%;margin:0;padding:23px 18px 0 6px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:10px}
@@ -641,7 +648,7 @@
     addCss(); host = el;
     host.innerHTML = '<div class="jul"><div class="ubd"></div></div>';
     root = host.firstChild; body = root.querySelector('.ubd');
-    root.addEventListener('click', onClick); root.addEventListener('input', onInput); root.addEventListener('keydown', onKey); root.addEventListener('toggle', onToggle, true); root.addEventListener('focusin', onFocus);
+    root.addEventListener('click', onClick); root.addEventListener('pointerdown', onDown); root.addEventListener('input', onInput); root.addEventListener('keydown', onKey); root.addEventListener('toggle', onToggle, true); root.addEventListener('focusin', onFocus);
     document.addEventListener('click', onDoc); addEventListener('resize', onSize);
     draw();
     if (!D) load().then(() => { draw(); openAt(); }, draw); else openAt();
@@ -659,7 +666,7 @@
   addEventListener('jam:openat', openAt);
   function unmount() {
     if (io) { io.disconnect(); io = null; } clearTimeout(qT); clearTimeout(gT); clearTimeout(zT); document.removeEventListener('click', onDoc); removeEventListener('resize', onSize);
-    if (root) { root.removeEventListener('click', onClick); root.removeEventListener('input', onInput); root.removeEventListener('keydown', onKey); root.removeEventListener('toggle', onToggle, true); root.removeEventListener('focusin', onFocus); }
+    if (root) { root.removeEventListener('click', onClick); root.removeEventListener('pointerdown', onDown); root.removeEventListener('input', onInput); root.removeEventListener('keydown', onKey); root.removeEventListener('toggle', onToggle, true); root.removeEventListener('focusin', onFocus); }
     root = body = null; if (host) host.innerHTML = ''; host = null;
   }
   addEventListener('storage', e => { if (e.key === KEY && root && D) { done = rd(KEY, {}); if (!done || typeof done !== 'object' || Array.isArray(done)) done = {}; PS = null; drawRoute(); drawView(); } });

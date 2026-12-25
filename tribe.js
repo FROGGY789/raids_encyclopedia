@@ -154,9 +154,17 @@
     const mm = k => [Math.min(...P.map(p => p[k])), Math.max(...P.map(p => p[k]))], [xa, xb] = mm('x'), [ya, yb] = mm('y'); z = Math.max(1, Math.min(z, .66 / (xb - xa || 1e-9), .6 / ar / (yb - ya || 1e-9))); // 핀이 모두 들어오게
     const cx = (xa + xb) / 2, cy = (ya + yb) / 2, L = Math.min(0, Math.max(1 - z, .5 - cx * z)), h = z * ar, Tp = Math.min(0, Math.max(1 - h, .55 - cy * h));
     const v = [-L / z, -Tp / h, 1 / z, 1 / h].map(n => (n * 100).toFixed(3)).join();
-    return `<div class="mp jmz" data-k="tribe${++mapN}" data-v="${v}" style="aspect-ratio:${ar}"><div class="jmz-l" style="--z:1"><img src="${MAPURL(m.map)}" alt="${esc(m.z)} 지도" decoding="async" loading="lazy" draggable="false" style="width:${z * 100}%;left:${L * 100}%;top:${Tp * 100}%">${P.map(p => `<span class="pin" style="left:${((L + p.x * z) * 100).toFixed(2)}%;top:${((Tp + p.y * h) * 100).toFixed(2)}%"><b>${esc(p.l)}</b></span>`).join('')}</div><button type="button" class="jmz-0">원래 크기</button></div>`;
+    return `<div class="mp jmz" data-m="${esc(m.map)}" data-k="tribe${++mapN}" data-v="${v}" style="aspect-ratio:${ar}"><div class="jmz-l" style="--z:1"><img src="${MAPURL(m.map)}" alt="${esc(m.z)} 지도" decoding="async" loading="lazy" draggable="false" style="width:${z * 100}%;left:${L * 100}%;top:${Tp * 100}%">${P.map(p => `<span class="pin" data-l="${esc(p.l)}" style="left:${((L + p.x * z) * 100).toFixed(2)}%;top:${((Tp + p.y * h) * 100).toFixed(2)}%"><b>${esc(p.l)}</b></span>`).join('')}</div><button type="button" class="jmz-0">원래 크기</button></div>`;
   }
   const zoomOn = el => { book().then(() => { if (el && window.JamMapZoom) window.JamMapZoom.on(el); }, () => {}); };
+
+  // 카드 안 지도가 옆에 있으면 창을 띄우지 않고 그 칸 안에서만 움직임 (다른 지역이면 칸 크기는 그대로, 그림만 그 지역 지도로)
+  function panTo(b, a, w) {
+    const sec = b.closest('.ps1'); let m = sec && sec.querySelector('.mp'); if (!m) return false;
+    if (m.dataset.m !== a.map) { const S = [...sec.querySelectorAll('[data-pl]')].map(e => PL[+e.dataset.pl]).filter(p => p[0].map === a.map), t = document.createElement('template'); t.innerHTML = map(S.map(([a, l]) => ({ a, l })), 1.4, 1.7); const n = t.content.firstElementChild; m.replaceWith(n); m = n; if (!matchMedia('(prefers-reduced-motion:reduce)').matches) m.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); }
+    const P = [...m.querySelectorAll('.pin')], q = P.find(p => p.dataset.l.split(' · ').includes(w)) || P[0]; P.forEach(p => p.classList.toggle('on', p === q)); sec.querySelectorAll('[data-pl]').forEach(e => e.classList.toggle('on', e === b));
+    book().then(() => { if (q && m.isConnected && window.JamMapZoom.to) window.JamMapZoom.to(m, parseFloat(q.style.left), parseFloat(q.style.top), 1.25); }, () => {}); return true;
+  }
 
   /* ---------- 창 ---------- */
   let dlg = null, dIn = null;
@@ -323,7 +331,7 @@
     else if (d.it) itemDlg(IL[+d.it]);
     else if (d.set) show(SETS[d.set][0] + ' 한 벌', '', `<img class="bigp" src="${LOOK('s' + d.set)}" alt="${SETS[d.set][0]} 한 벌로 입은 모습">`);
     else if (d.bag) bagDlg(BG[+d.bag]);
-    else if (d.pl) { const [a, w] = PL[+d.pl]; show(esc(a.npc), `${esc(a.z)} <b class="num">${a.x.toFixed(1)}, ${a.y.toFixed(1)}</b>`, map([{ a, l: w === '1' ? '1' : w || '여기' }], 1, 1)); }
+    else if (d.pl) { const [a, w] = PL[+d.pl]; if (panTo(b, a, w)) return; show(esc(a.npc), `${esc(a.z)} <b class="num">${a.x.toFixed(1)}, ${a.y.toFixed(1)}</b>`, map([{ a, l: w === '1' ? '1' : w || '여기' }], 1, 1)); }
     else if (d.pre) preDlg(T(+d.pre));
     else if (d.day) dayDlg(T(+d.day));
     else if (d.cond) chainDlg(chain(+d.cond));
@@ -373,7 +381,7 @@
 .jtb .cn{display:inline-block;margin-top:14px;color:var(--chs);font-weight:600;font-size:13px;white-space:nowrap;border-bottom:1px solid var(--pbd)}.jtb .cn:hover{color:var(--pri)}.jtb .tg{display:none}
 .jtb .tcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 26px;align-content:center}.jtb .tcs.few{grid-template-columns:repeat(2,minmax(0,1fr))}.jtb .tcs li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px}.jtb .tcs .i{font-family:"Gowun Batang",serif;font-size:22px;line-height:1.1;color:var(--pri)}.jtb .tcs h4{font-weight:650;font-size:14.5px;line-height:1.4}
 .jtb .tcs .tpl{display:flex;gap:7px;font-size:13px}.jtb .tcs .tpl b{display:none}.jtb .tcs .tpl span{color:var(--chs)}.jtb .tcs .tpl i{border-color:#b5a4f3}
-.jtb .tpl{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap;max-width:100%}.jtb .tpl b{font-weight:650}.jtb .tpl span{color:var(--sub)}.jtb .tpl i{font-style:normal;color:var(--pri);font-weight:600;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--pbd)}.jtb .tpl:hover i{border-color:var(--pri)}
+.jtb .tpl{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap;max-width:100%}.jtb .tpl b{font-weight:650}.jtb .tpl span{color:var(--sub)}.jtb .tpl i{font-style:normal;color:var(--pri);font-weight:600;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--pbd)}.jtb .tpl:hover i,.jtb .tpl.on i{border-color:var(--pri)}
 /* 카드 */
 .jtb .gd{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:18px}
 .jtb .tcd{position:relative;border-radius:24px;padding:18px 20px 20px;background:linear-gradient(180deg,var(--cd0) 20%,var(--b,var(--cdb))) var(--cd);transition:background .4s,box-shadow .25s,transform .25s;min-width:0;overflow:hidden}.jtb .tcd:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(80,55,150,.12)}.jtb .tcd.on{box-shadow:0 0 0 2.5px var(--pri)}

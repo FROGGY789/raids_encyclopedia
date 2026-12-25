@@ -87,7 +87,7 @@
     T.all.forEach(x => {
       const b = document.createElement('button'); b.type = 'button'; x.el = b;
       if (x.more) { b.className = 'n mo'; b.dataset.more = x.ek; b.innerHTML = `<span>외 ${x.more}가지 더 보기</span>`; }
-      else { const g = G.N.get(x.gid); b.className = 'n ' + (x.p ? g.t : 'c') + (g.off ? ' off' : ''); b.dataset.n = x.gid; if (x.p) b.title = nm(g.item); b.innerHTML = x.p ? `${X.img(g.item, 'ni')}<span class="t">${esc(nm(g.item))}</span><span class="q">${g.t === 'res' && x.side > 0 ? QN(x.link) + '개' : '×' + QN(x.side > 0 ? g.q : x.amt)}</span>` : `${X.img(g.item, 'ni')}<span class="cx"><span class="t">${esc(nm(g.item))}</span> <span class="q">×${QN(g.q)}</span><small>${esc(subT(g))}</small></span>`; }
+      else { const g = G.N.get(x.gid); b.className = 'n ' + (x.p ? g.t : 'c') + (g.off ? ' off' : ''); b.dataset.n = x.gid; b.innerHTML = x.p ? `${X.img(g.item, 'ni')}<span class="t">${esc(nm(g.item))}</span><span class="q">${g.t === 'res' && x.side > 0 ? QN(x.link) + '개' : '×' + QN(x.side > 0 ? g.q : x.amt)}</span>` : `${X.img(g.item, 'ni')}<span class="cx"><span class="t">${esc(nm(g.item))}</span> <span class="q">×${QN(g.q)}</span><small>${esc(subT(g))}</small></span>`; }
       nd.append(b); if (x.p) { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', x.side < 0 ? 'in' : 'ou'); p.setAttribute('stroke-width', mob() ? 2 : Math.min(9, 1.6 + Math.sqrt(x.link) * .75)); sv.append(p); x.path = p; }
     });
     st.style.setProperty('--h', '38px'); T.all.forEach(x => { x.w = x.el.offsetWidth; }); const L = layout(T); st.style.setProperty('--h', L.h + 'px'); st.style.height = L.H + 'px'; st.style.width = L.W + 'px'; T.all.forEach(x => { x.w = x.el.offsetWidth; });

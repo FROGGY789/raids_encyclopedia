@@ -94,6 +94,8 @@
 .jcv{--ci:var(--ink,#19171d);--cs:var(--sub,#5a5764);height:100vh;min-height:600px;display:grid;grid-template-rows:minmax(0,1fr) auto;color:var(--ci);word-break:keep-all;position:relative;overflow:hidden;contain:layout paint}
 .jcv .st{position:relative;overflow:hidden;background:var(--c0);color:var(--on);min-height:0;transition:color .3s;isolation:isolate}
 .jcv .wp{position:absolute;inset:0;background:var(--c1);transform:translateX(101%)}.jcv .wp.go{transform:none;transition:transform .55s cubic-bezier(.7,0,.2,1)}
+.jcv .bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .4s}.jcv .bg::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,10,20,.74),rgba(12,10,20,.42) 38%,rgba(12,10,20,.2) 70%),color-mix(in srgb,var(--c0) 20%,transparent);transition:background-color .5s}
+.jcv.pho .bg{opacity:1}.jcv.pho .st{color:#fff;background:#16131f}.jcv.pho .wp{display:none}.jcv.pho .tt,.jcv.pho .cp{text-shadow:0 1px 14px rgba(8,6,16,.55)}
 .jcv .ps{position:absolute;background-repeat:no-repeat;opacity:0;transition:opacity .35s}.jcv .ps.on{opacity:1}
 .jcv .ps.tl{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 9%,#000 91%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect;transition:none}
 .jcv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .35s}.jcv canvas.on{opacity:1}
@@ -103,10 +105,10 @@
 .jcv .cp .ph{display:flex;gap:12px;font-size:17px;font-weight:700;line-height:26px;white-space:nowrap;margin-bottom:8px;font-variant-numeric:tabular-nums}.jcv .cp .ph span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .jcv .cp p{margin:0;font-size:17px;line-height:28px;height:84px;font-weight:500;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.jcv .cp p em{font-style:normal;font-weight:800}
 .jcv .dk{padding:0 48px 56px;position:relative;min-width:0}
-.jcv .rl{position:relative;margin-top:-1px;touch-action:pan-y;cursor:ew-resize;outline:0;user-select:none;-webkit-user-select:none}
+.jcv .rl{position:relative;margin-top:-1px;touch-action:pan-y;cursor:pointer;outline:0;user-select:none;-webkit-user-select:none}
 .jcv .fr{display:flex;height:112px}
 .jcv .f{flex:1 1 0;min-width:0;height:112px;background:var(--pc);position:relative;display:flex;overflow:hidden;filter:saturate(.45) brightness(1.02);transition:filter .25s}.jcv .f i{flex:1 1 0;min-width:0;background-repeat:no-repeat}
-.jcv .f::after{content:'';position:absolute;inset:0 auto 0 0;width:1px;background:rgba(255,255,255,.55)}.jcv .f.a::after{content:none}.jcv .f.a{margin-left:8px}.jcv .f.a:first-child{margin-left:0}.jcv .f.done{filter:none}
+.jcv .f::after{content:'';position:absolute;inset:0 auto 0 0;width:1px;background:rgba(255,255,255,.55)}.jcv .f.a:first-child::after{content:none}.jcv .f.done{filter:none}
 .jcv .hd{position:absolute;top:-10px;left:0;width:3px;height:132px;background:var(--ci);will-change:transform;pointer-events:none;margin-left:-1.5px}.jcv .hd::before{content:'';position:absolute;left:50%;top:-7px;width:15px;height:15px;transform:translateX(-50%) rotate(45deg);background:var(--ci)}
 .jcv .nm{position:relative;margin-top:12px;height:30px}.jcv .nm button{all:unset;cursor:pointer;position:absolute;left:0;top:0;height:30px;font-size:15px;line-height:30px;white-space:nowrap;color:var(--cs);box-sizing:border-box;display:flex;align-items:center;gap:8px;font-weight:600;transition:opacity .2s}
 .jcv .nm button i{flex:none;width:9px;height:9px;transform:rotate(45deg);background:var(--pc);margin:-1.5px 2px 0 2px}.jcv .nm button[aria-current=true]{color:var(--ci);font-weight:800}.jcv .nm button.o span{display:none}.jcv .nm button.x{opacity:0;pointer-events:none}
@@ -156,7 +158,7 @@
   /* ---------- 화면 ---------- */
   function view(host, D, o, onFold) {
     const { P, L, k: K } = D, M = L.length, root = mk('section', 'jcv'); root.setAttribute('aria-label', '3D 요약 표지'); root.style.setProperty('--k', K);
-    root.innerHTML = `<div class="st"><div class="wp"></div><div class="ps"></div><div class="ps tl"></div><canvas aria-hidden="true"></canvas><div class="tt"></div><div class="cp"><div class="ph"><span></span><time></time></div><h2></h2><p></p></div></div>
+    root.innerHTML = `<div class="st"><div class="bg"></div><div class="wp"></div><div class="ps"></div><div class="ps tl"></div><canvas aria-hidden="true"></canvas><div class="tt"></div><div class="cp"><div class="ph"><span></span><time></time></div><h2></h2><p></p></div></div>
 <div class="dk"><div class="rl" tabindex="0" role="slider" aria-label="장면 넘기기" aria-valuemin="1"><div class="fr"></div><div class="hd"></div><div class="pv"><div></div><b></b><ul></ul></div></div><div class="nm"></div>
 <div class="bt"><button type="button" class="q r pl"></button><small></small><span class="sp"></span><button type="button" class="q r fd" aria-label="표지 접기">${IC.up}</button><button type="button" class="q al">전체 재생</button><button type="button" class="gv">공략 보기</button></div></div>`;
     const $ = s => root.querySelector(s), st = $('.st'), wp = $('.wp'), ps = $('.ps'), tl = $('.tl'), cv = $('canvas'), rl = $('.rl'), fr = $('.fr'), hd = $('.hd'), nm = $('.nm'), pv = $('.pv'), pl = $('.pl'), tt = $('.tt');
@@ -174,6 +176,8 @@
     const pb = P.map((p, i) => { const b = mk('button', '', '<i></i><span></span>'); b.type = 'button'; b.style.setProperty('--pc', p.color); b.setAttribute('aria-label', p.name); b.onclick = () => { touched = true; pos = L.findIndex(x => x.i === i) + 0.001; wake(); sync(); kick(); }; nm.appendChild(b); return b; });
     tt.textContent = o.title || ''; $('small').textContent = `기믹 ${M}개를 ${tot >= 20 ? Math.round(tot / 10) * 10 : Math.round(tot)}초로 훑습니다`;
     host.appendChild(root);
+    // 뒤에 까는 배경: 그곳의 실제 화면을 흐리게 (tools/cover-bg.js 가 만든 작은 그림 · 못 받으면 페이즈 색 그대로)
+    const BG = `./assets/cover/bg/${D.key}.webp${VER ? '?v=' + VER : ''}`; { const im = new Image(); im.onload = () => { if (dead) return; $('.bg').style.backgroundImage = `url("${BG}")`; root.classList.add('pho'); }; im.src = BG; }
 
     const xOf = q => { const n = clamp(Math.floor(q), 0, M - 1); return G[n][0] + G[n][1] * clamp(q - n); }, qOf = x => { for (let n = 0; n < M; n++) if (x < G[n][0] + G[n][1] || n === M - 1) return n + clamp((x - G[n][0]) / Math.max(1, G[n][1]), 0, 0.999); return 0; };
     // 띠 그림 한 칸을 cw×ch 안에 꽉 차게
