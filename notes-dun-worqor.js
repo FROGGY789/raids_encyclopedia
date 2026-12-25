@@ -14,7 +14,7 @@
   const B = (b, xy, c, o = {}) => Object.assign({ b, xy, r: 12, c }, o);
   const G = (sq, gq) => Object.assign(sq ? { sq } : {}, gq ? { gq } : {});
   const ZC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k }, G(sq, gq), o);
-  const CC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1: 0.5, r2: r, k, clip: 1 }, G(sq, gq), o); // 바닥에 맞춰 자른 원
+  const CC = (xy, r, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'c', xy, r, k, clip: 1 }, G(sq, gq), o); // 바닥에 맞춰 자른 원
   const CN = (xy, dir, w, len, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'cone', xy, dir, w, len, k, clip: 1 }, G(sq, gq), o);
   const BD = (a, b, w, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'band', a, b, w, k, clip: 1 }, G(sq, gq), o);
   const DN = (xy, r1, r2, sq, k = 'bad', gq, o = {}) => Object.assign({ z: 'donut', xy, r1, r2, k, clip: 1 }, G(sq, gq), o);
@@ -52,9 +52,10 @@
   const SW15 = (i, sq, k) => CC(KOW[i], 75, sq, k, sq, { c: ICE });
   const FACE4 = Object.fromEntries(ROD.map((a, i) => [NM(RO, i), a]));
   const ICED = l => l.map(b => ({ from: RT, to: b, c: '#8ad8ff' }));
-  const SB1 = [-66, 0, 66], SB2 = [-33, 33], RIM = v => R1(Math.sqrt(90 * 90 - v * v));
-  const SBL = L => L.flatMap(v => [[[v, -RIM(v)], [v, 100]], [[RIM(v), v], [-100, v]]]);
+  const SB1 = [-66, 0, 66], SB2 = [-33, 33], RIM = (v, R = 100) => R1(Math.sqrt(R * R - v * v));
+  const SBL = L => L.flatMap(v => [[[v, -RIM(v, 86)], [v, 100]], [[RIM(v), v], [-100, v]]]); // 북쪽 · 동쪽 가장자리에서 굴러옴
   const BALLS = (L, i0, sq, gq) => SBL(L).map(([a], i) => mob(SN, i0 + i, a, { r: 5, sq, gq, out: 'fade' }));
+  const BROLL = (L, i0) => Object.fromEntries(L.flatMap(v => [[v, RIM(v, 86)], [-RIM(v), v]]).map((b, i) => [NM(SN, i0 + i), b])); // 방을 가로질러 반대쪽 끝까지
   const ROLL = (L, sq, k) => SBL(L).map(([a, b]) => BD(a, b, 30, sq, k, sq, { c: ICE }));
 
   /* ═════ 카데요 ═════ (100칸 = 19.5m · 1m = 5.13칸) */
@@ -75,12 +76,12 @@
   const G4 = [-75, -25, 25, 75];
   // 대분화: 석판이 놓인 구석(남서)에서 가까운 칸부터 4 → 5 → 7칸
   const TIER = (s, cx, cy) => G4.flatMap((x, i) => G4.map((y, j) => { const a = cx < 0 ? i : 3 - i, b = cy < 0 ? j : 3 - j, m = Math.max(a, b); return (s === 1 ? m <= 1 : s === 2 ? m === 2 : m === 3) ? [x, y] : null; })).filter(Boolean);
-  const BURN = (s, cx, cy, sq, k) => TIER(s, cx, cy).map(([x, y]) => BD([x, y - 25], [x, y + 25], 50, sq, k, sq, { c: FIRE }));
+  const BURN = (s, cx, cy, sq, k, gq = sq, o = {}) => TIER(s, cx, cy).map(([x, y]) => BD([x, y - 25], [x, y + 25], 50, sq, k, gq, Object.assign({ c: FIRE }, o)));
   const FLOW = (sq, gq) => [-66, -22, 22, 66].map(x => ({ z: 'arrow', a: [x, -92], b: [x, 0], w: 9, k: 'warn', c: WATER, sq, gq }));
   const IMP = (xy, sq, k) => BD([xy[0], xy[1] - 10], [xy[0], xy[1] + 10], 20, sq, k, sq);
-  const DROP = { T1: [-26, 30], D1: [26, -30], H1: [-72, 66], D2: [40, 40] };
+  const DROP = { T1: [-26, 30], D1: [26, -30], H1: [-74, 68], D2: [40, 40] };
   const ORB = [[-84, -60], [-40, -88], [40, -88], [84, -60], [88, 20], [50, 88], [-50, 88], [-88, 20]];
-  const TORN = [[80, -75, -1], [-80, -25, 1], [80, 25, -1], [-80, 75, 1]];
+  const TORN = [[94, -75, -1], [-94, -25, 1], [94, 25, -1], [-94, 75, 1]];
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름 · 범위 모양', Status: '상태 이름', ContentFinderCondition: '던전 정보', InstanceContentTextData: '진행 목표', Quest: '퀘스트 이름' };
   const SRC = [['공개 위키 · 던전 문서', 'https://ffxiv.consolegameswiki.com/wiki/Worqor_Zormor'],
@@ -176,7 +177,7 @@
 
           { h: '눈덩이 생성 = 가장자리 눈덩이가 폭 6m 줄로 굴러옴 두 번 → 줄 사이 칸에 한 사람씩 → 서리 = 흩어지기', cast: '눈덩이 생성',
             cap: '눈덩이 생성 = 방 가장자리에 눈덩이가 줄지어 나타남 → 거대 눈덩이 = 눈덩이마다 폭 6m 직선이 방을 가로지름 → 첫 묶음 사이 칸 → 둘째 묶음 사이 칸 · 곧바로 서리 = 모두에게 5m 원 → 처음부터 한 칸에 한 사람씩 나눠 서기',
-            d: [RTB(), ...BALLS(SB1, 0, 1, 3), ...BALLS(SB2, 6, 1, 4), ...ROLL(SB1, 2, 'warn'), ...ROLL(SB1, 3, 'bad'), ...ROLL(SB2, 3, 'warn'), ...ROLL(SB2, 4, 'bad'), ...RN.map(r => ZC(C0, 25, 4, 'warn', 4, { on: r, c: STACK })), ...[[-66, 0], [66, 0], [0, 66], [0, -66]].map(xy => ZC(xy, 25, 5, 'bad', 5, { c: STACK }))],
+            d: [RTB(), ...BALLS(SB1, 0, 1, 4), ...BALLS(SB2, 6, 1, 5), ...ROLL(SB1, 2, 'warn'), ...ROLL(SB1, 3, 'bad'), ...ROLL(SB2, 3, 'warn'), ...ROLL(SB2, 4, 'bad'), ...RN.map(r => ZC(C0, 25, 4, 'warn', 4, { on: r, c: STACK })), ...[[-66, 0], [66, 0], [0, 66], [0, -66]].map(xy => ZC(xy, 25, 5, 'bad', 5, { c: STACK }))],
             start: { T1: [-36, -35], D1: [-34, -66], H1: [-66, -36], D2: [-50, -70] },
             steps: [
               '[눈덩이 생성] 가장자리에 눈덩이가 줄지어 나타남: 모두 보스 둘레로 나눠 섭니다.',
@@ -188,8 +189,8 @@
             seq: [
               { s: '눈덩이 등장', cast: '눈덩이 생성', by: RT, mv: { T1: [0, 30], D1: [[-26, -40], [26, -18]], H1: [-30, 6], D2: [[-10, -60], [8, -40]] }, mk: [SN], mkc: ICE },
               { s: '직선 사이로', cast: '거대 눈덩이', by: SN, mv: { T1: [33, 33], D1: [33, -33], H1: [-33, 33], D2: [-33, -33] }, mk: RN, mkc: CUT },
-              { s: '지나간 자리로', cast: '거대 눈덩이', by: NM(SN, 6), mv: { T1: [0, 66], D1: [66, 0], H1: [-66, 0], D2: [0, -66] }, mvAfter: true, mk: RN, mkc: CUT },
-              { s: '둘째 직선 터짐', cast: '서리', by: RT, mk: [] },
+              { s: '지나간 자리로', cast: '거대 눈덩이', by: NM(SN, 6), bm: BROLL(SB1, 0), mv: { T1: [0, 66], D1: [66, 0], H1: [-66, 0], D2: [0, -66] }, mvAfter: true, mk: RN, mkc: CUT },
+              { s: '둘째 직선 터짐', cast: '서리', by: RT, bm: BROLL(SB2, 6), mk: [] },
               { s: '원 터짐', mk: [] }
             ],
             seqMap: [1, 2, 3, 4, 5],
@@ -259,8 +260,8 @@
 
           { h: '바람 발사 = 발밑 도넛 → 결정석 한가운데에 모두 모이기 · 대지 발사 = 발밑 원 → 결정석에서 멀리 흩어지기', cast: '바람 발사',
             cap: '바람 발사 = 모두에게 도넛(안쪽 5m만 안전)이 붙고, 결정석도 둘레 8m 밖을 전부 터뜨림 → 결정석 한가운데에 모두 겹쳐 서기 · 대지 발사 = 모두에게 6m 원이 붙고, 결정석도 둘레 15m를 터뜨림 → 결정석 반대쪽으로 가서 서로 떨어지기 · 결정석이 초록이면 모이고 노랑이면 떨어지기',
-            d: [KAB(), ...CRY(TW, 5, CG, 1, 2, 30), ...CRY(TW, 5, CY, 3, 4, 30), DN(TW, 41, 205, 1, 'warn', 1, { c: GREEN }), DN(TW, 41, 205, 2, 'bad', 2, { c: GREEN }), DN(TW, 27, 41, 1, 'warn', 1, { c: STACK }), DN(TW, 27, 41, 2, 'bad', 2, { c: STACK }),
-              CC(TW, 77, 3, 'warn', 3, { c: GOLD }), CC(TW, 77, 4, 'bad', 4, { c: GOLD }), ...RN.map(r => ZC(C0, 31, 3, 'warn', 3, { on: r, c: STACK })), ...[[-40, -4], [-34, -64], [-86, 10], [-36, 60]].map(xy => ZC(xy, 31, 4, 'bad', 4, { c: STACK }))],
+            d: [KAB(), ...CRY(TW, 5, CR, 0, 1, 30), ...CRY(TW, 5, CG, 1, 3, 30), ...CRY(TW, 5, CY, 3, undefined, 30), DN(TW, 41, 205, 1, 'warn', 1), DN(TW, 41, 205, 2, 'bad', 2), DN(TW, 27, 41, 1, 'warn', 1, { c: STACK }), DN(TW, 27, 41, 2, 'bad', 2, { c: STACK }),
+              CC(TW, 77, 3, 'warn', 3, { c: GOLD }), CC(TW, 77, 4, 'bad', 4, { c: GOLD }), ...RN.map(r => ZC({ T1: [-40, 22], D1: [-20, -66], H1: [-88, -20], D2: [-16, 88] }[r], 31, 3, 'warn', 3, { on: r, c: STACK, clip: 1 })), ...[[-40, 22], [-20, -66], [-88, -20], [-16, 88]].map(xy => ZC(xy, 31, 4, 'bad', 4, { c: STACK, clip: 1 }))],
             start: { T1: [40, 8], D1: [48, -11], H1: [52, 16], D2: [64, 2] },
             steps: [
               '[바람 발사] 초록 결정석 + 모두에게 도넛: 모두 결정석 한가운데에 바짝 모입니다.',
@@ -271,7 +272,7 @@
             seq: [
               { s: '한가운데에 모이기', cast: '바람 발사', by: KA, mv: { T1: [43, 5], D1: [47, -10], H1: [55, 11], D2: [61, -4] }, mk: RN, mkc: GREEN },
               { s: '바깥이 터짐', mk: [], tg: { D1: KA, D2: KA } },
-              { s: '반대쪽으로 흩어지기', cast: '대지 발사', by: KA, mv: { T1: [[20, 26], [-20, 26], [-40, -4]], D1: [[10, -40], [-34, -64]], H1: [[24, 40], [-40, 36], [-86, 10]], D2: [[40, 50], [0, 60], [-36, 60]] }, mk: RN, mkc: STACK },
+              { s: '반대쪽으로 흩어지기', cast: '대지 발사', by: KA, mv: { T1: [[20, 26], [-20, 26], [-40, 22]], D1: [[10, -40], [-20, -66]], H1: [[24, 40], [-40, 44], [-88, -20]], D2: [[40, 50], [0, 70], [-16, 88]] }, mk: RN, mkc: STACK },
               { s: '함께 터짐', mk: [], tg: { T1: KA, D1: KA } }
             ],
             seqMap: [1, 2, 3, 4],
@@ -280,9 +281,9 @@
 
           { h: '결정석 비 = 가는 직선 셋 → 줄 모양 결정석이 남음 → 대지 발사 = 줄에서 떨어진 빈틈에 한 사람씩 → 바람 발사 = 두 줄이 만나는 곳에 모두', cast: '결정석 비',
             cap: '결정석 비 = 폭 2m 직선 셋이 바닥을 긋고 그 줄마다 결정석이 남음 → 대지 발사 = 줄마다 양옆 7m씩 터짐 + 모두에게 6m 원 → 줄에서 떨어진 좁은 빈틈에 한 사람씩 → 바람 발사 = 줄 위(폭 2m)만 안전 + 모두에게 도넛 → 두 줄이 만나는 곳에 모두 모이기 · 순서는 원과 도넛이 바뀔 수 있음',
-            d: [KAB(), ...STORM(10.3, 1, 'warn', 1, PURP), ...STORM(10.3, 2, 'bad', 2, PURP), ...LCR(CR, 2, 2), ...LCR(CY, 3, 4), ...LCR(CG, 5, 6), ...STORM(72, 3, 'warn', 3, GOLD), ...STORM(72, 4, 'bad', 4, GOLD), ...RN.map(r => ZC(SPOT[r], 31, 3, 'warn', 3, { on: r, c: STACK })), ...RN.map(r => ZC(SPOT[r], 31, 4, 'bad', 4, { c: STACK })),
-              CC(C0, 100, 5, 'warn', 6, { c: GREEN }), ...STORM(10.3, 5, 'safe', 6), DN([16, -60], 27, 51, 5, 'warn', 5, { c: STACK }), DN([16, -60], 27, 51, 6, 'bad', 6, { c: STACK })],
-            start: { T1: [-40, -4], D1: [-34, -64], H1: [-86, 10], D2: [-36, 60] },
+            d: [KAB(), ...STORM(10.3, 1, 'warn', 1, PURP), ...STORM(10.3, 2, 'bad', 2, PURP), ...LCR(CR, 2, 3), ...LCR(CY, 3, 5), ...LCR(CG, 5), ...STORM(72, 3, 'warn', 3, GOLD), ...STORM(72, 4, 'bad', 4, GOLD), ...RN.map(r => ZC(SPOT[r], 31, 3, 'warn', 3, { on: r, c: STACK, clip: 1 })), ...RN.map(r => ZC(SPOT[r], 31, 4, 'bad', 4, { c: STACK, clip: 1 })),
+              CC(C0, 100, 5, 'warn', 5), CC(C0, 100, 6, 'bad', 6), ...STORM(10.3, 5, 'safe'), DN([16, -60], 27, 51, 5, 'warn', 5, { c: STACK }), DN([16, -60], 27, 51, 6, 'bad', 6, { c: STACK })],
+            start: { T1: [-40, 22], D1: [-20, -66], H1: [-88, -20], D2: [-16, 88] },
             steps: [
               '[결정석 비] 가는 직선 셋 예고: 직선 위에 있던 사람은 옆으로 비킵니다.',
               '[결정석 비] 직선 터짐: 줄마다 결정석이 남으니 줄이 지나간 자리를 봅니다.',
@@ -297,7 +298,7 @@
               { s: '빈틈에 한 사람씩', cast: '대지 발사', by: KA, mv: { T1: SPOT.T1, D1: [[-20, -30], [24, -30], [84, -33]], H1: [[-84, -30], [-60, -69]], D2: SPOT.D2 }, mk: RN, mkc: STACK },
               { s: '함께 터짐', mk: [], tg: { T1: KA } },
               { s: '두 줄이 만나는 곳', cast: '바람 발사', by: KA, mv: { T1: [[-26, -24], X4.H1], D1: X4.D1, H1: X4.D2, D2: [[46, 40], [36, -20], X4.T1] }, mk: RN, mkc: GREEN },
-              { s: '줄 밖이 터짐', tint: { c: '#4c8', a: 0.14 }, mk: [], tg: { T1: KA, D1: KA, D2: KA } }
+              { s: '줄 밖이 터짐', mk: [], tg: { T1: KA, D1: KA, D2: KA } }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             kp: ['원 = 줄에서 멀리 · 도넛 = 줄 위'] },
@@ -315,15 +316,15 @@
             seq: [
               { s: '네 방향으로', cast: '결정 부착', by: KA, mv: { T1: [[-30, -24], [-24, 24], SEED.T1], D1: SEED.D1, H1: [[-40, -44], SEED.H1], D2: SEED.D2 }, mk: RN, mkc: STACK },
               { s: '결정석에 갇힘', mk: [CR], mkc: RED },
-              { s: '자기 결정석부터', down: [CR, NM(CR, 2), NM(CR, 3)], mk: [], tg: { T1: CR } },
-              { s: '힐러 도와주기', down: [NM(CR, 1)], mv: { T1: [-16, 36], D1: [[30, 24], [-26, 14]], D2: [-30, -30] }, mk: ['H1'], mkc: CUT }
+              { s: '자기 결정석부터', down: [CR, NM(CR, 2), NM(CR, 3)], mk: [], tg: { T1: CR, D1: NM(CR, 2), D2: NM(CR, 3) } },
+              { s: '힐러 도와주기', down: [NM(CR, 1)], mv: { T1: [-16, 36], D1: [[30, 24], [-26, 14]], D2: [-30, -30] }, mk: ['H1'], mkc: CUT, tg: ALL(NM(CR, 1)) }
             ],
             seqMap: [1, 2, 3, 4],
             kp: ['자기 것 → 옆 사람 것'] },
 
           { h: '예리한 눈빛 → 원형 융기 = 멀리 + 보스 등지기 · 고리 돌개바람 = 보스 옆 + 보스 등지기', cast: '예리한 눈빛',
             cap: '예리한 눈빛 뒤의 두 공격에는 맹금류의 눈(시선)이 함께 붙음 → 터지는 순간 보스를 등지기 · 원형 융기 = 보스 둘레 15m 원 → 벽 쪽으로 · 고리 돌개바람 = 보스 둘레 8m만 안전 → 보스 옆으로 · 어느 것이 먼저인지는 매번 다름 → 예고를 보고 정하기 · 이 뒤로 바람 해방 · 결정석 비 · 결정 부착이 되풀이',
-            d: [KAB(), ...WB((s, k, g) => CC(C0, 77, s, k, g, { c: GOLD }), 2), DN(C0, 41, 205, 4, 'warn', 4, { c: GREEN }), DN(C0, 41, 205, 5, 'bad', 5, { c: GREEN })],
+            d: [KAB(), ...WB((s, k, g) => CC(C0, 77, s, k, g, { c: GOLD }), 2), DN(C0, 41, 205, 4, 'warn', 4), DN(C0, 41, 205, 5, 'bad', 5)],
             start: { T1: [-16, 36], D1: [-26, 14], H1: [-52, 0], D2: [-30, -30] },
             steps: [
               '[예리한 눈빛] 다음 두 공격에 시선이 붙음: 모두 보스 둘레로 돌아와 예고를 기다립니다.',
@@ -333,11 +334,11 @@
               '[맹금류의 눈] 도넛과 시선이 함께 터짐: 터진 뒤 보스 쪽으로 돌아 공격합니다.'
             ],
             seq: [
-              { s: '시선 예고', cast: '예리한 눈빛', by: KA, mv: { T1: [0, 34], D1: [34, 4], H1: [-46, 30], D2: [[-10, -40], [34, -30]] }, mk: [KA], mkc: PURP, tg: ALL(KA) },
+              { s: '시선 예고', cast: '예리한 눈빛', by: KA, mv: { T1: [0, 34], D1: [[-22, -20], [4, -30], [34, 4]], H1: [-46, 30], D2: [[-10, -46], [34, -34]] }, mk: [KA], mkc: PURP, tg: ALL(KA) },
               { s: '벽 쪽에서 등지기', cast: '원형 융기', by: KA, mv: OUTP, pface: AWAY(OUTP), tg: null, mk: RN, mkc: CUT },
-              { s: '시선이 터짐', cast: '맹금류의 눈', by: KA, pface: AWAY(OUTP), tint: { c: '#a060d0', a: 0.14 }, mk: [] },
+              { s: '시선이 터짐', cast: '맹금류의 눈', by: KA, pface: AWAY(OUTP), mk: [] },
               { s: '보스 옆에서 등지기', cast: '고리 돌개바람', by: KA, mv: { T1: INP.T1, D1: INP.D1, H1: INP.H1, D2: [[70, 0], [40, -30], INP.D2] }, pface: AWAY(INP), mk: RN, mkc: CUT },
-              { s: '시선이 터짐', cast: '맹금류의 눈', by: KA, pface: AWAY(INP), tint: { c: '#a060d0', a: 0.14 }, mk: [] }
+              { s: '시선이 터짐', cast: '맹금류의 눈', by: KA, pface: AWAY(INP), mk: [] }
             ],
             seqMap: [1, 2, 3, 4, 5],
             kp: ['자리 잡고 보스 등지기'] }
@@ -364,15 +365,15 @@
               { s: '부채꼴 터짐', face: { [PW]: 0, [IG]: 0 }, mk: [], tg: { T1: PW, D1: PW, D2: IG } },
               { s: '원 밖으로', cast: '혐오스러운 돌진', by: TU, down: [PW, IG], aggro: { [TU]: 'T1' }, bm: { [TU]: [0, -48] }, mv: { T1: [-4, 0], D1: [-44, -8], D2: [44, 0] }, mk: ['T1'], mkc: CUT },
               { s: '원 터짐', mk: [], tg: { T1: TU, D1: TU, D2: TU } },
-              { s: '처치', down: [TU], mv: { T1: [0, -24], D1: [-26, -14], D2: [26, -10], H1: [2, 26] }, mk: [] }
+              { s: '처치', down: [TU], mv: { T1: [0, -24], D1: [-46, -2], D2: [46, 6], H1: [2, 26] }, mk: [] }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
             kp: ['부채꼴은 옆 · 원은 밖'] },
 
-          { h: '묵직한 강타 = 전체 피해 + 가장자리 위험 · 석판 투척 = 화산 그림 → 대분화 = 석판 가까운 칸부터 세 번 → 먼저 터진 칸으로 → 화산탄 = 흩어지기', cast: '석판 투척',
+          { h: '묵직한 강타 = 전체 피해 + 가장자리 위험 · 석판 투척 = 화산 그림 → 대분화 = 석판 가까운 칸부터 세 번 → 먼저 터진 칸으로 → 화산탄 = 흩어지기', cast: '석판 투척', walkIn: false,
             cap: '묵직한 강타 = 파티 전체 피해 + 방 가장자리가 위험해짐 · 석판 투척 = 석판이 작은 네모로 떨어지며 그림이 뜸 → 화산 그림이면 대분화 = 석판이 있는 구석에서 가까운 칸부터 10m 칸이 넷 → 다섯 → 일곱 순서로 터짐 → 바로 옆 칸에 섰다가 첫 칸이 터지면 들어가기 · 이어서 화산탄 = 모두에게 6m 원',
             d: [FIELD(), GUB(), BD([-104, -100], [-104, 100], 8, 1, 'warn', 1, { c: FIRE, clip: 0 }), BD([104, -100], [104, 100], 8, 1, 'warn', 1, { c: FIRE, clip: 0 }), BD([-108, -104], [108, -104], 8, 1, 'warn', 1, { c: FIRE, clip: 0 }), BD([-108, 104], [108, 104], 8, 1, 'warn', 1, { c: FIRE, clip: 0 }),
-              IMP([-50, 50], 2, 'warn'), mob(SL, 0, [-50, 50], { r: 9, c: FIRE, sq: 3, gq: 5 }), ...BURN(1, -1, 1, 3, 'warn'), ...BURN(1, -1, 1, 4, 'bad'), ...BURN(2, -1, 1, 4, 'warn'), ...BURN(3, -1, 1, 4, 'warn'), ...BURN(2, -1, 1, 5, 'bad'), ...BURN(3, -1, 1, 5, 'bad'), ...RN.map(r => ZC(C0, 30, 6, 'warn', 6, { on: r, c: STACK })), ...RN.map(r => ZC(DROP[r], 30, 7, 'bad', 7, { c: STACK }))],
+              IMP([-50, 50], 2, 'warn'), mob(SL, 0, [-50, 50], { r: 9, c: FIRE, sq: 3, gq: 5 }), ...BURN(1, -1, 1, 3, 'warn'), ...BURN(1, -1, 1, 4, 'bad'), ...BURN(2, -1, 1, 4, 'warn'), ...BURN(3, -1, 1, 4, 'warn', 6), ...BURN(2, -1, 1, 5, 'bad'), ...BURN(3, -1, 1, 5, 'bad', 5, { dl: 0.5 }), ...RN.map(r => ZC(C0, 30, 6, 'warn', 6, { on: r, c: STACK, clip: 1 })), ...RN.map(r => ZC(DROP[r], 30, 7, 'bad', 7, { c: STACK, clip: 1 }))],
             start: ENTRY,
             steps: [
               '[묵직한 강타] 파티 전체 피해 + 가장자리가 위험해짐: T1이 보스를 잡고, H1은 파티를 회복합니다.',
@@ -435,21 +436,21 @@
 
           { h: '석판 투척 = 바람 그림 → 대풍 = 가운데에서 15m 밀어냄 두 번 → 가운데에 붙기 → 폭풍 넷이 지나가면 다시 가운데로', cast: '대풍',
             cap: '바람 그림이면 대풍 = 방 가운데에서 사방으로 15m 밀어냄 → 가운데 석판 옆에 붙어 있기 · 밀려난 뒤 폭풍(회오리바람) 넷이 줄마다 하나씩 방을 가로지름 → 닿지 않게 지나간 뒤쪽으로 다시 가운데 → 두 번째 대풍 = 폭풍이 없는 방향으로 밀려나기 · 넉백 방지 기술로도 막을 수 있음',
-            d: [FIELD(), GUB({ sq: 1 }), IMP([0, 0], 1, 'warn'), ...[45, 135, 225, 315].map(a => ({ z: 'arrow', a: P(a, 26), b: P(a, 72), w: 9, k: 'warn', c: GREEN, sq: 2, gq: 2 })), ...TORN.map(([x, y], i) => mob(TD, i, [x, y], { r: 20, sq: 3 })), ...[195, 15, 285, 105].map(a => ({ z: 'arrow', a: P(a, 26), b: P(a, 72), w: 9, k: 'warn', c: GREEN, sq: 4, gq: 4 }))],
+            d: [FIELD(), GUB(), IMP([0, 0], 1, 'warn'), ...[45, 135, 225, 315].map(a => ({ z: 'arrow', a: P(a, 26), b: P(a, 72), w: 9, k: 'warn', c: GREEN, sq: 2, gq: 2 })), ...TORN.map(([x, y], i) => mob(TD, i, [x, y], { r: 20, sq: 3, gq: 5, out: 'fade' })), ...[195, 15, 285, 105].map(a => ({ z: 'arrow', a: P(a, 26), b: P(a, 72), w: 9, k: 'warn', c: GREEN, sq: 4, gq: 4 }))],
             start: HOMEG,
             steps: [
               '[석판 투척] 가운데에 작은 네모와 바람 그림: 네모가 떨어질 때까지 조금 떨어져 기다립니다.',
               '[대풍] 가운데에서 바깥으로 화살표: 모두 가운데 바로 옆에 붙어 대각선 네 방향으로 섭니다.',
               '[대풍] 15m 밀려남 + 양옆 벽에 폭풍 넷: 폭풍이 어느 줄로 오는지 봅니다.',
               '[폭풍] 폭풍 넷이 줄을 따라 지나감: 폭풍 뒤로 돌아 다시 가운데로 가고, 폭풍이 없는 방향에 맞춰 섭니다.',
-              '[대풍] 두 번째로 밀려남: 폭풍이 지나간 빈 곳에 멈춥니다.'
+              '[대풍] 두 번째로 밀려남: 폭풍이 지나가고 사라진 빈 곳에 멈춥니다.'
             ],
             seq: [
               { s: '바람 그림', cast: '석판 투척', by: GU, mk: [GU], mkc: GREEN, tg: ALL(GU) },
               { s: '가운데에 붙기', cast: '대풍', by: GU, mv: { T1: P(135, 20), D1: P(45, 20), H1: P(225, 20), D2: [[34, 20], [30, -24], P(315, 20)] }, mk: RN, mkc: CUT },
-              { s: '밀려남', kb: { who: RN, from: C0, d: 65, arrow: true }, mk: [TD], mkc: GREEN },
-              { s: '다시 가운데로', cast: '대풍', by: GU, bm: Object.fromEntries(TORN.map(([x, y, d], i) => [NM(TD, i), [d * 60, y]])), mv: { H1: P(195, 20), T1: P(105, 20), D1: P(15, 20), D2: P(285, 20) }, mvAfter: true, mk: RN, mkc: CUT },
-              { s: '한 번 더 밀려남', kb: { who: RN, from: C0, d: 70, arrow: true }, bm: Object.fromEntries(TORN.map(([x, y, d], i) => [NM(TD, i), [d * 84, y]])), mk: [] }
+              { s: '밀려남', kb: { who: RN, from: C0, d: 75, arrow: true }, mk: [TD], mkc: GREEN },
+              { s: '다시 가운데로', cast: '대풍', by: GU, bm: Object.fromEntries(TORN.map(([x, y, d], i) => [NM(TD, i), [d * 94, y]])), mv: { H1: P(195, 20), T1: P(105, 20), D1: P(15, 20), D2: P(285, 20) }, mvAfter: true, mk: RN, mkc: CUT },
+              { s: '한 번 더 밀려남', kb: { who: RN, from: C0, d: 75, arrow: true }, mk: [] }
             ],
             seqMap: [1, 2, 3, 4, 5],
             sw: { 3: '가운데에서 어느 쪽에 서느냐에 따라 밀려나는 방향이 정해집니다. 폭풍이 이미 지나간 쪽을 등지고 섭니다.' },
@@ -457,8 +458,8 @@
 
           { h: '석판 둘 = 화산 + 물이 한꺼번에 → 대홍수에 밀려 「먼저 터진 네 칸」에 들어가기 → 화산탄 = 흩어지기', cast: '대홍수',
             cap: '석판이 둘 떨어져 화산과 물 그림이 함께 → 대홍수의 넉백과 대분화의 첫 네 칸이 같은 순간에 터짐 → 물이 오는 벽에 붙되, 밀려났을 때 첫 네 칸에 들어가는 줄에 서기 → 나머지 칸이 터지는 동안 그대로 → 화산탄 = 흩어지기 · 이 뒤로 묵직한 강타 · 삼연속 망치 주먹 · 바람 · 화산과 물이 되풀이',
-            d: [FIELD(), GUB(), mob(SL, 0, [0, -88], { r: 8, c: WATER, sq: 1, gq: 2 }), mob(SL, 1, [50, 50], { r: 8, c: FIRE, sq: 1, gq: 3, nl: 1 }), ...FLOW(1, 1), ...BURN(1, 1, 1, 1, 'warn'), ...BURN(1, 1, 1, 2, 'bad'), ...BURN(2, 1, 1, 2, 'warn'), ...BURN(3, 1, 1, 2, 'warn'), ...BURN(2, 1, 1, 3, 'bad'), ...BURN(3, 1, 1, 3, 'bad'), ...RN.map(r => ZC(C0, 30, 4, 'warn', 4, { on: r, c: STACK })), ...[[-14, 34], [34, -28], [-40, 74], [70, 64]].map(xy => ZC(xy, 30, 5, 'bad', 5, { c: STACK }))],
-            start: { T1: [87, 23], D1: [23, -87], H1: [-23, 87], D2: [-87, -23] },
+            d: [FIELD(), GUB(), mob(SL, 0, [0, -88], { r: 8, c: WATER, sq: 1, gq: 2 }), mob(SL, 1, [50, 50], { r: 8, c: FIRE, sq: 1, gq: 3, nl: 1 }), ...FLOW(1, 1), ...BURN(1, 1, 1, 1, 'warn'), ...BURN(1, 1, 1, 2, 'bad'), ...BURN(2, 1, 1, 2, 'warn'), ...BURN(3, 1, 1, 2, 'warn', 4), ...BURN(2, 1, 1, 3, 'bad'), ...BURN(3, 1, 1, 3, 'bad', 3, { dl: 0.5 }), ...RN.map(r => ZC(C0, 30, 4, 'warn', 4, { on: r, c: STACK, clip: 1 })), ...[[-14, 34], [34, -28], [-66, 72], [70, 64]].map(xy => ZC(xy, 30, 5, 'bad', 5, { c: STACK, clip: 1 }))],
+            start: { T1: [91.8, 24.6], D1: [24.6, -91.8], H1: [-24.6, 91.8], D2: [-91.8, -24.6] },
             steps: [
               '[대홍수] 북쪽에 물 그림 + [대분화] 남동쪽 네 칸 예고: 모두 북쪽 벽에서 남동쪽 네 칸과 같은 줄에 섭니다.',
               '[대홍수] 네 칸이 터지면서 남쪽으로 밀려남: 방금 터진 남동쪽 칸 안에서 멈춥니다.',
@@ -467,10 +468,10 @@
               '[화산탄] 원 터짐: 겹치지 않았으면 자기 피해만 받습니다.'
             ],
             seq: [
-              { s: '같은 줄에 서기', cast: '대홍수', by: SL, mv: { T1: [[92, -40], [34, -92]], D1: [18, -90], H1: [[-60, 50], [-60, -70], [52, -90]], D2: [[-70, -60], [70, -90]] }, mk: RN, mkc: CUT },
+              { s: '같은 줄에 서기', cast: '대홍수', by: SL, mv: { T1: [[92, -40], [34, -92]], D1: [18, -90], H1: [[-60, 50], [-50, -50], [20, -64], [52, -90]], D2: [[-60, -60], [20, -70], [70, -90]] }, mk: RN, mkc: CUT },
               { s: '밀려나 네 칸 안으로', kb: { who: RN, dir: 180, d: 125, arrow: true }, mk: [] },
               { s: '나머지 칸 터짐', cast: '대분화', by: NM(SL, 1), mk: [] },
-              { s: '흩어지기', cast: '화산탄', by: GU, mv: { T1: [-14, 34], D1: [34, -28], H1: [[20, 66], [-40, 74]], D2: [70, 64] }, mk: RN, mkc: STACK },
+              { s: '흩어지기', cast: '화산탄', by: GU, mv: { T1: [-14, 34], D1: [34, -28], H1: [[20, 66], [-66, 72]], D2: [70, 64] }, mk: RN, mkc: STACK },
               { s: '원 터짐', mk: [], tg: ALL(GU) }
             ],
             seqMap: [1, 2, 3, 4, 5],
