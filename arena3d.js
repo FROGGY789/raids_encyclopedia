@@ -1316,6 +1316,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
      *  z:'arrow' {a, b, w:폭(기본 10)} → 바닥에 그린 화살표(밀리는 방향 · 바닥 화살 표시). k 기본 'warn'
      *  z:'shadow' {from:'보스'|[x,y]|{at}, block:['바위', [x,y], …], len:반지름(기본 110), br:가리는 반지름} → from 에서 퍼지는 큰 장판에서
      *          가리는 것 뒤쪽 그림자만 도려냄(초록 = 숨는 자리) · safe:0 이면 초록 없이 구멍만
+     *  clip:1 → 전장 모양대로 자름 · clip:'plat' (원 · 부채꼴 · 띠) → 가운데 바닥과 발판 위에만 그림
      *  falloff:1 (원 · 도넛 · 부채꼴) → 가운데가 진하고 멀수록 옅어지는 장판(거리 감쇠) · 경계 벽 없음 · falloff:0.3 = 안쪽 30% 까지는 꽉 찬 색 */
     const pt0 = v => v && !Array.isArray(v) && v.at ? at(v) : xy(v);
     const clipArea = o => { const R = typeof o.clip === 'number' && o.clip > 1 ? o.clip : 100;
@@ -1328,6 +1329,10 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         for (let j = 0; j < inp.length; j++) { const P0 = inp[j], Q0 = inp[(j + 1) % inp.length], cp = cr(P0), cq = cr(Q0);
           if (cp >= 0) out.push(P0); if ((cp >= 0) !== (cq >= 0)) { const t = cp / (cp - cq); out.push([P0[0] + (Q0[0] - P0[0]) * t, P0[1] + (Q0[1] - P0[1]) * t]); } } }
       return out; };
+    // clip:'plat' → 가운데 바닥과 네모 · 둥근 발판 위에만 그림(발판 사이 허공은 비움). 바닥마다 한 조각씩
+    const platAreas = () => [clipArea({ clip: 1 }), ...PLATS.filter(p => p.o.plat !== 'pit' && p.o.plat !== 'path').map(p => p.o.plat === 'box' ? [[p.x - p.w / 2, p.z - p.d / 2], [p.x + p.w / 2, p.z - p.d / 2], [p.x + p.w / 2, p.z + p.d / 2], [p.x - p.w / 2, p.z + p.d / 2]] : ringPts(p.x, p.z, p.r, 48))];
+    const polyArea = q => Math.abs(q.reduce((t, a, i) => { const b = q[(i + 1) % q.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
+    const platZones = (pts, k, idx) => platAreas().forEach(C => { const q = clipPoly(pts, C); if (q.length > 2 && polyArea(q) > 1) add('zone', zone(polyShape(q), k), { idx }); });
     const polyShape = (pts, holes) => { const s = new T.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); s.lineTo(pts[0][0], pts[0][1]);
       (holes || []).forEach(h => { if (h.length < 3) return; const hp = new T.Path(); h.forEach((p, i) => i ? hp.lineTo(p[0], p[1]) : hp.moveTo(p[0], p[1])); hp.lineTo(h[0][0], h[0][1]); s.holes.push(hp); }); return s; };
     const ringPts = (x, y, r, n, rev) => Array.from({ length: n }, (_, i) => { const a = (rev ? -1 : 1) * i / n * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
@@ -1358,7 +1363,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const k = o.k || 'bad';
       ZCOL = o.z && o.c ? o.c : null;
       const FO = o.falloff ? Math.max(0, Math.min(0.85, typeof o.falloff === 'number' && o.falloff < 1 ? o.falloff : 0.15)) : null;
-      if (o.z === 'c') {
+      if (o.clip === 'plat' && (o.z === 'c' || o.z === 'cone' || o.z === 'band')) {
+        platZones(o.z === 'c' ? ringPts(at(o)[0], at(o)[1], o.r, 96) : o.z === 'cone' ? conePts(o) : bandPts(o), k, idx);
+      } else if (o.z === 'c') {
         const [x, y] = at(o); let s; if (o.clip) s = polyShape(clipPoly(ringPts(x, y, o.r, 96), clipArea(o))); else { s = new T.Shape(); s.absarc(x, y, o.r, 0, Math.PI * 2, false); } const g = zone(s, k); if (FO != null) falloffZone(g, x, y, o.r, FO); add('zone', g, { idx });
       } else if (o.z === 'donut') {
         const [x, y] = at(o); let s;

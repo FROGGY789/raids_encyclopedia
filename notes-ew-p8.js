@@ -33,7 +33,38 @@
   // 여덟 방향: D3 T1 D4 / H1 · T2 / D1 H2 D2 (북서부터 시계 방향)
   const CLK = d => ({ D3: P(315, d), T1: P(0, d), D4: P(45, d), T2: P(90, d), D2: P(135, d), H2: P(180, d), D1: P(225, d), H1: P(270, d) });
 
-  const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {}); if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r })).concat(d.filter(o => o && o.z === 'c' && o.k === 'bad' && !o.on && o.r <= 22 && end(o) && (o.sq || 0) < j && (o.gq == null || o.gq >= j)).map(o => ({ c: end(o), r: o.r })));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
+  const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {}); if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return CUT(PH); };
 
   /* ---- 지형 ---- */
   const SQ = { arena: 'rect', w: 100, h: 100, rail: false, tiles: 4 };
@@ -167,7 +198,7 @@
         wake: '보스가 쇠사슬을 풀고 모습을 바꿈. 팔 쪽이 풀리면 고르곤 · 다리 쪽이 풀리면 켄타우로스. 어느 쪽이 먼저 올지는 때마다 다르고, 한 번씩 모두 나옴.',
         cards: [
           { h: '신체 변이(고르곤) → 그림자 속으로 = 시선 등지기 → 고르곤 둘 처치 → 고르곤의 침 → 폭염 파동', en: 'Reforged Reflection · Into the Shadows · Petrifaction · Gorgospit · Ektothermos', cast: '그림자 속으로',
-            d: [...D0('뱀'), ...EYE(['S', 'W'], 1, 2), ...MANY(GO, [GP.S, GP.W], 10, GOC, 3, 4), LINEB(C0, 135, 5, 50, 'warn'), LINEB(C0, 135, 6, 50)],
+            d: [...D0('뱀'), ...EYE(['S', 'W'], 1, 3), ...MANY(GO, [GP.S, GP.W], 10, GOC, 3, 4), LINEB(C0, 135, 5, 50, 'warn'), LINEB(C0, 135, 6, 50)],
             cap: '눈 표시 둘이 땅속을 돌다가 멈춤 → 고르곤이 솟는 순간 그쪽을 보고 있으면 석화 → 등을 돌림 · 솟은 고르곤 둘은 처치 대상(고르곤의 머리 시전 15초 안에) → 고르곤의 침 = 아무나 한 사람 쪽으로 폭 10m 직선, 두 번 → 폭염 파동 = 전체 · 고르곤 자리는 예시',
             steps: [
               '[그림자 속으로] 눈 표시 둘이 땅속을 돌아다님: 어디서 멈추는지 보며 보스 둘레에 있음.',
@@ -192,7 +223,7 @@
             kp: ['솟을 때 등지기', '15초 안에 처치'] },
 
           { h: '신체 변이(켄타우로스) → 맹렬한 발걸음 = 넉백 연속 → 난폭한 앞발질', en: 'Reforged Reflection · Blazing Footfalls · Quadrupedal Impact · Rearing Rampage', cast: '맹렬한 발걸음',
-            d: [...D0('켄타우로스', [0, -82]), ...PATHV(1, 'warn', 1), ...PSHV(1, 1), KSP([94, 0], 2, 4), KSP([0, 94], 2, 5), ...PATHV(3), ...PSHV(3, 3), ...PATHV(2, 'warn', 2)],
+            d: [...D0('켄타우로스', [0, -82]), ...PATHV(1, 'warn', 1), ...PSHV(1, 1), KSP([94, 0], 2, 5), KSP([0, 94], 2, 6), ...PATHV(3), ...PSHV(3, 3), ...PATHV(2, 'warn', 2)],
             cap: '보스가 북쪽 끝으로 뛰고 갈 길을 순서대로 보여 줌: 첫째 = 가운데 길(불꽃 발자국: 길 양옆으로 10m 밀림) · 둘째 = 동쪽 표시 · 셋째 = 남쪽 표시(발구름 충격: 표시에서 22m 밀림) → 넉백 저항이 듣지 않으니 표시에 바짝 붙어 넓은 쪽으로 밀림 → 마지막에 난폭한 앞발질 = 전체 · 표시 방향은 예시',
             steps: [
               '[맹렬한 발걸음] 보스가 북쪽 끝으로 뜀 · 첫 표시 = 남북으로 난 가운데 길: 길 바로 옆에 섬.',
@@ -207,7 +238,7 @@
               { s: '길 표시', cast: '맹렬한 발걸음', by: HP, mv: S(PUT(LP, [[-46, -26], [-46, 30], [-46, 2], [-60, 16]]), PUT(RP, [[46, -26], [46, 30], [46, 2], [60, 16]])), face: 180, mk: [] },
               { s: '순서', cast: '맹렬한 발걸음', by: HP, mv: PUT(LN2, [[41, -34], [41, -20], [41, -6], [41, 8], [41, 22], [41, 36], [53, -13], [53, 15]]), face: 180, mk: [] },
               { s: '길 돌진', cast: '불꽃 발자국', by: HP, bm: { [HP]: [0, 82] }, mv: PUT(LN2, [[91, -34], [91, -20], [91, -6], [91, 8], [91, 22], [91, 36], [80, -13], [80, 15]]), slide: 1, face: 180, mk: [] },
-              { s: '동쪽에 붙음', cast: '발걸음 충격', by: HP, bm: { [HP]: { to: [90, -36], leap: 1 } }, mv: ELN(84), face: 270, mk: [] },
+              { s: '동쪽에 붙음', cast: '발걸음 충격', by: HP, bm: { [HP]: { to: [90, -62], leap: 1 } }, mv: ELN(84), face: 270, mk: [] },
               { s: '서쪽으로', cast: '발구름 충격', by: HP, bm: { [HP]: { to: [90, 0], leap: 1 } }, kb: { from: [100, 0], d: 110, arrow: true }, face: 270, mk: [] },
               { s: '남쪽에 붙음', cast: '발구름 충격', by: HP, mv: SLN(84), face: 270, mk: [] },
               { s: '북쪽으로', cast: '난폭한 앞발질', by: HP, bm: { [HP]: { to: [0, 88], leap: 1 } }, kb: { from: [0, 100], d: 110, arrow: true }, face: 0, tint: FLASH, mk: [] }
@@ -248,7 +279,7 @@
         wake: '배운 기술이 둘씩 겹쳐 나옴. 고르곤 쪽과 넉백 쪽의 순서는 때마다 다르고, 처치할 때까지 되풀이됨.',
         cards: [
           { h: '고르곤 + 환영 넷의 고르곤의 침(가장자리) + 단불 창조', en: 'Into the Shadows · Illusory Hephaistos · Gorgospit · Volcanic Torches', cast: '그림자 속으로',
-            d: [...D0('뱀'), ...MANY(IL, [[-75, -112], [112, -75], [75, 112], [-112, 75]], 8, ILC, 1, 3), ...EYE(['S', 'E'], 1, 2), ...RING4(2, 'warn'), ...MANY(GO, [GP.S, GP.E], 10, GOC, 3, 5), ...RING4(3), FL([0, -100], [0, 100], 3, 4), FL([-100, 0], [100, 0], 3, 4), FA([-20, 0], [-60, 0], 3, 3), FA([0, -20], [0, -60], 3, 3), ...TL(GRID.filter(([x, y]) => x < 0 && y < 0), 4, 'warn'), ...TL(GRID.filter(([x, y]) => x < 0 && y < 0), 5)],
+            d: [...D0('뱀'), ...MANY(IL, [[-75, -112], [112, -75], [75, 112], [-112, 75]], 8, ILC, 1, 3), ...EYE(['S', 'E'], 1, 3), ...RING4(2, 'warn'), ...MANY(GO, [GP.S, GP.E], 10, GOC, 3, 5), ...RING4(3), FL([0, -100], [0, 100], 3, 4), FL([-100, 0], [100, 0], 3, 4), FA([-20, 0], [-60, 0], 3, 3), FA([0, -20], [0, -60], 3, 3), ...TL(GRID.filter(([x, y]) => x < 0 && y < 0), 4, 'warn'), ...TL(GRID.filter(([x, y]) => x < 0 && y < 0), 5)],
             cap: '바깥 네 모서리에 헤파이스토스의 환영 넷 → 가장자리를 따라 고르곤의 침(폭 10m) 넷 → 가운데 20m 네모만 안전 · 그 안에서 고르곤 시선을 등짐 · 같은 때 파란 불 둘이 달리기 시작 → 가장자리가 끝나면 불에 둘러싸이지 않은 쪽에서 고르곤 둘을 처치 · 단불 자리는 예시(때마다 다름)',
             steps: [
               '[그림자 속으로] 바깥 네 모서리에 환영 넷 + 눈 표시 둘: 가운데 네 칸 안으로 모임.',
@@ -542,7 +573,7 @@
               '[내려찍기 4] 가운데의 4번 둘에게 뛰어듦: 끝나면 원래 모습으로 돌아옴.'
             ],
             seq: [
-              { s: '자리', cast: '치명적인 내려찍기', by: HP, mv: { D3: [-58, -40], T2: [-42, -40], H1: [-9, 22], D1: [9, 22], T1: [-7, -58], D2: [7, -58], D4: [7, -44], H2: [-7, -44] }, face: 0, mk: ['D3', 'T2'], mkc: ORA },
+              { s: '자리', cast: '치명적인 내려찍기', by: HP, mv: { D3: [-58, -40], T2: [-42, -40], H1: [-9, 22], D1: [9, 22], T1: [-7, -52], D2: [7, -52], D4: [7, -38], H2: [-7, -38] }, face: 0, mk: ['D3', 'T2'], mkc: ORA },
               { s: '1번', cast: '치명적인 내려찍기', by: HP, bm: { [HP]: { to: [-50, -66], leap: 1 } }, face: 180, mk: ['D3', 'T2'], mkc: ORA },
               { s: '2번', cast: '치명적인 내려찍기', by: HP, bm: { [HP]: { to: [0, -10], leap: 1 } }, mv: { D3: [-7, -58], T2: [7, -58], T1: [-58, -40], D2: [-42, -40] }, face: 180, mk: ['H1', 'D1'], mkc: ORA },
               { s: '3번', cast: '치명적인 내려찍기', by: HP, bm: { [HP]: { to: [-50, -66], leap: 1 } }, mv: { H1: [-7, -44], D1: [7, -44], H2: [-9, 22], D4: [9, 22] }, face: 180, mk: ['T1', 'D2'], mkc: ORA },
@@ -856,7 +887,7 @@
             steps: [
               '[기술 전조] 느린 α(T1) 북쪽 · 느린 β(H2) 동쪽 · 느린 γ(D3) 남쪽: T2는 북쪽, D4는 동쪽을 채우고 남은 γ(D2)는 남쪽 · 1차 탑을 밟은 둘은 서쪽 끝.',
               '[개념 변이] 큰 원 셋(반지름 20m): 맡은 여섯만 안에 있고 둘은 밖 · α · β · γ가 둘씩 완성됨.',
-              '[마법진 기동] 물 탑 넷(예시): 물 = α + γ · 느린 T1과 D3는 북쪽에서, 나머지 T2와 D2는 남쪽에서 합침.',
+              '[마법진 기동] 물 탑 넷(예시): 물 = α + γ · 느린 T1과 D3은 북쪽에서, 나머지 T2와 D2는 남쪽에서 합침.',
               '[재의 불길] 서쪽 절반이 위험(예시): 탑마다 한 명씩 동쪽 끝에 서고 나머지 넷은 동쪽에 흩어짐.',
               '[마법진 파동] 절반이 터지며 탑 넷이 발동: 이어서 영원한 불꽃 · 폭군의 다크 홀리.'
             ],
@@ -881,9 +912,9 @@
               '[폭군의 파이가 2] H1 · D4에게 원 + 두 번째 탑: 그사이 T1 · D1은 선을 따라 북쪽 대기 자리로.',
               '[폭군의 파이가 3] T2 · D3에게 원 + 세 번째 탑: H1 · D4는 가운데 줄 대기 자리로.',
               '[폭발 1] 북쪽 대기 자리에 큰 원(반지름 8m)이 터짐: T1 · D1은 자기 탑의 바깥쪽에서 밟음.',
-              '[폭군의 파이가 4] H2 · D2에게 원 + 네 번째 탑: T2 · D3는 비워진 북쪽 대기 자리로.',
+              '[폭군의 파이가 4] H2 · D2에게 원 + 네 번째 탑: T2 · D3은 비워진 북쪽 대기 자리로.',
               '[폭발 2] 가운데 줄에 큰 원: H1 · D4가 자기 탑을 밟고 끝난 둘은 가운데로.',
-              '[폭발 3] 북쪽 대기 자리에 큰 원: T2 · D3가 탑을 밟고 H2 · D2는 가운데 줄 대기 자리로.',
+              '[폭발 3] 북쪽 대기 자리에 큰 원: T2 · D3이 탑을 밟고 H2 · D2는 가운데 줄 대기 자리로.',
               '[폭발 4] 가운데 줄에 큰 원: H2 · D2가 마지막 탑을 밟고 모두 가운데로 모여 회복.'
             ],
             seq: [
@@ -942,7 +973,7 @@
               '[기술 전조] 글자 자리로 이동: 빠른 셋은 북쪽 · 동쪽 · 남쪽 끝, D3 · D4는 북쪽 α 가까이 · 단상식(H2)은 서쪽 위에 혼자, 복상식(T1)은 T2와 서쪽 아래.',
               '[개념 변이] 큰 원 셋(반지름 20m) + 반발 개념: D3 · D4도 북쪽 원 하나만 맞아 α를 얻음.',
               '[마법진 기동] 물 탑 둘(예시): α(D1)와 γ(D2)가 가운데로 달려와 합침 · 나머지는 닿지 않게 회복을 받음.',
-              '[재의 불길] 동쪽 절반이 위험(예시): 서쪽으로 · 이때 D3와 D4가 붙어 α + α = 불 정령.',
+              '[재의 불길] 동쪽 절반이 위험(예시): 서쪽으로 · 이때 D3과 D4가 붙어 α + α = 불 정령.',
               '[마법진 파동] 절반이 터지며 탑 둘이 발동: 수생 생물 D1 · D2가 북쪽 · 남쪽 탑을 밟음.'
             ],
             seq: [

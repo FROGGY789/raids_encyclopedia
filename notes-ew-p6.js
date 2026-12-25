@@ -12,7 +12,7 @@
   const { chain } = H;
 
   const HG = '헤게모네', HGC = '#c0507a', PL = '십자 표식', CR = '엑스 표식', FU = '꽉 찬 표식';
-  const PUR = '#8a5ad8', GRN = '#3fae5a', ORA = '#e0a030', TBC = '#e0503a', MAG = '#d85aa0', YEL = '#f0c040', BLU = '#4a90e0';
+  const PUR = '#8a5ad8', GRN = '#3fae5a', ORA = '#4ab0f0', TBC = '#e0503a', MAG = '#d85aa0', YEL = '#f0c040', BLU = '#4a90e0';
   const R8 = ['T1', 'T2', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
   const FLASH = { c: '#9a70ff', a: 0.17 };
   const M = 5; // 1m
@@ -32,6 +32,38 @@
   // 시작 자리를 안 적은 카드(start: 0)는 첫 장면 자리로 두고 chain 이 앞 카드 끝 자리에서 이어 줌
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
     if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r }));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.k === 'lit' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
 
   /* ---- 바닥 · 칸 ---- */
   const SQ = { arena: 'rect', w: 100, h: 100, rail: false };
@@ -73,7 +105,7 @@
   const SIDE = { T1: [-30, -20], D1: [-30, 20], H1: [-62, 46], D3: [-62, -46], T2: [30, -20], D2: [30, 20], H2: [62, 46], D4: [62, -46] };
   const FB = MAP(SIDE, ([x, y]) => [Math.sign(x) * Math.abs(y), Math.sign(y) * Math.abs(x)]);
   // 산개(어둠의 잿더미 · 반지름 6m)
-  const ASH1 = { T1: [-34, -46], D3: [-70, -82], T2: [34, -46], D4: [70, -82], D1: [-34, 46], H1: [-70, 82], D2: [34, 46], H2: [70, 82] };
+  const ASH1 = { T1: [-31, -41], D3: [-75, -86], T2: [31, -41], D4: [75, -86], D1: [-31, 41], H1: [-75, 86], D2: [31, 41], H2: [75, 86] };
   const ASH2 = MAP(ASH1, ([x, y]) => [Math.sign(x) * Math.abs(y), Math.sign(y) * Math.abs(x)]);
   const CH = (fb, sq, k, gq, o) => (fb ? [0, 180] : [90, 270]).map(d => CQ(C0, d, 90, 200, sq, k, gq, o));
   // 서쪽 안쪽 두 칸(서쪽 부채꼴 안)에 여덟
@@ -88,7 +120,7 @@
   const m3 = { NW: '+', NE: 'x', SW: '#', SE: '+' }, m3a = { NW: 'x', NE: '+', SW: '+', SE: '#' };
   const m4 = { NW: '#', NE: 'x', SW: 'x', SE: '+' }, m4a = { NW: 'x', NE: '#', SW: '+', SE: 'x' };
   const m5 = { NW: '+', NE: 'x', SW: 'x', SE: '+' }, m5a = { NW: 'x', NE: '+', SW: '+', SE: 'x' };
-  const EIGHT = { T1: CC(1, 1), T2: CC(2, 1), D1: CC(1, 2), D2: CC(2, 2), D3: CC(0, 0), D4: CC(3, 0), H1: CC(0, 3), H2: CC(3, 3) };
+  const EIGHT = { T1: [-31, -31], T2: [31, -31], D1: [-31, 31], D2: [31, 31], D3: [-77, -77], D4: [77, -77], H1: [-77, 77], H2: [77, 77] }; // 안쪽 넷 · 구석 넷 (반지름 6m 원이 서로 안 겹치게)
   const OUTA = { T1: 340, T2: 20, D1: 200, D2: 160, D3: 315, D4: 45, H1: 225, H2: 135 };
   const REEK = (list, pos, ang, sq, k, gq, o) => list.map(r => CQ(pos[r], ang[r], 30, 300, sq, k || 'bad', gq, S({ ok: [r] }, o)));
   const G1 = ['T1', 'H1', 'D1', 'D3'], G2 = ['T2', 'H2', 'D2', 'D4'];
@@ -103,7 +135,7 @@
       wipe: '표식 자리 바뀜을 못 읽음 · 기생 부채꼴을 안쪽으로 쏨 · 협동 공격에 탱커 아닌 사람이 맞음',
       text: '한 변 40m 네모 바닥(10m 칸 열여섯) · 떨어지는 곳 없음. 에테르 폴리오미노 → 기생체의 춤 세 번 → 헤미테오스 다쟈 → 기생 → 협동 공격 → 폴리오미노 + 춤 → 기생체의 회전 → 기생 + 춤 + 어둠의 잿더미 → 에테르 변환(폴리오미노Σ)을 춤 · 회전 · 잿더미와 섞어 반복.',
       flow: [['앞부분', '에테르 폴리오미노', '기생체의 춤 · 기생', HGC], ['가운데', '기생체의 회전', '기생 + 어둠의 잿더미', PUR], ['뒷부분 반복', '에테르 변환 · 폴리오미노Σ', '춤 · 회전 · 잿더미와 겹침', MAG]] },
-    PH: LINK([
+    PH: CUT(LINK([
       { id: 'pd6n0', name: '준비 · 폴리오미노 · 춤', color: '#7d8aa0',
         wake: '한 변 40m 네모 바닥 · 10m 칸 열여섯 · 떨어지는 곳은 없음. 보스는 큰 기술 전에 늘 가운데로 돌아옴.',
         cards: [
@@ -320,7 +352,7 @@
             sw: { 1: '빈 칸이 더 적은 배치도 있음 → 같은 칸이면 양끝으로 벌어짐.' },
             kp: ['한 칸에 한 명', '바꿔 읽기 먼저'] }
         ] }
-    ]),
+    ])),
     // 시각 = 공개 타임라인(초) · 544초 뒤는 360초부터 반복 · 카드 번호 null = 그 페이즈 카드에 없는 기술(표에만 나옴)
     EV: [
       ['pd6n0', 63, '헤미테오스 다쟈', 'aoe', null, 0, 2],
@@ -388,7 +420,7 @@
       wipe: '바뀐 표식을 못 읽음 · 큰 원이 겹침 · 악액질에서 같은 속성을 또 맞음 · 탱커 교대 실패 · 약 10분 40초 격노',
       text: '한 변 40m 네모 바닥(10m 칸 열여섯). 다쟈 · 갈퀴 협동 공격 → 폴리오미노 1 + 외측 살육 → 연체세포류 → 변환 폭격 1 → 기생 → Σ1 + 반구 → 변환 폭격 2 → Σ2 + 쉐어 → 잿더미 + 춤 → 악액질 1 → 폴리오미노 2 + 구체 → 변환 폭격 3 → Σ3 + 춤 → 악액질 2 → 폴리오미노 3 · 4 → 격노. 큰 묶음이 끝날 때마다 협동 공격(둘 가운데 하나) → 다쟈.',
       flow: [['앞부분', '폴리오미노 1 · 연체세포류', '변환 폭격 1', HGC], ['가운데', '기생 · Σ1 · Σ2', '변환 폭격 2 · 악액질 1', PUR], ['뒷부분', '폴리오미노 2 · Σ3 · 악액질 2', '폴리오미노 3 · 4 → 격노', MAG]] },
-    PH: LINK([
+    PH: CUT(LINK([
       { id: 'pd6s0', name: '준비 · 폴리오미노 1 · 세포류 · 변환 폭격 1', color: '#7d8aa0',
         wake: '한 변 40m 네모 바닥 · 10m 칸 열여섯 · 떨어지는 곳은 없음. 라이트 파티 둘(예시 1조 = T1 · H1 · D1 · D3 서쪽 / 2조 = T2 · H2 · D2 · D4 동쪽)을 정해 둠.',
         cards: [
@@ -406,7 +438,7 @@
             seq: [
               { s: '징', mv: HOME, tg: TGT(HG), face: 'T1' },
               { s: '전체', cast: '헤미테오스 다쟈', by: HG, face: 'T1', tint: FLASH, mk: [] },
-              { s: '둘이 쉐어', cast: '갈퀴 협동 공격', by: HG, mv: { T1: [-6, -40], T2: [7, -40] }, face: 0, mk: ['T1', 'T2'], mkc: TBC },
+              { s: '둘이 쉐어', cast: '갈퀴 협동 공격', by: HG, mv: { T1: [-6, -40], T2: [7, -40] }, face: 0, mk: ['T1'], mkc: TBC },
               { s: '둘로 갈라짐', cast: '협동 공격', by: HG, mv: TB2, face: 0, mk: ['T1', 'T2'], mkc: TBC },
               { s: '교대', mv: { T1: [-48, -30], T2: [-17, -30] }, face: 'T2', aggro: { [HG]: 'T2' }, mk: ['T2'], mkc: BLU }
             ],
@@ -462,7 +494,7 @@
 
           { h: '변환 폭격 1 = 줄로 이어진 표식끼리 바뀜 → 큰 원은 네 구석 · 도넛과 쉐어는 가운데 + 춤', en: 'Exchange of Agonies · Choros Ixou', cast: '변환 폭격',
             d: [...D0(), LN(X0.D3, X0.H2, 2, 2), LN(X0.D1, X0.T2, 2, 2), ...BLAST([DD, CNR(DD)], [TH, CTW(TH)], 'H2', 5), ...CH(1, 4), ...CH(0, 6)],
-            cap: '여덟에게 표식: 큰 원(노랑 · 반지름 15m) 넷 · 도넛(분홍 · 안쪽 6m만 안전) 셋 · 쉐어 하나 · 두 쌍이 줄로 이어져 시전이 끝날 때 표식이 서로 바뀜 → 바뀐 뒤에는 늘 큰 원 넷이 탱커 · 힐러 전부이거나 딜러 전부 · 그림은 딜러가 큰 원인 경우(예시)',
+            cap: '여덟에게 표식: 큰 원(노랑 · 반지름 15m) 넷 · 도넛(분홍 · 안쪽 6m만 안전) 셋 · 쉐어(하늘색) 하나 · 두 쌍이 줄로 이어져 시전이 끝날 때 표식이 서로 바뀜 → 바뀐 뒤에는 늘 큰 원 넷이 탱커 · 힐러 전부이거나 딜러 전부 · 그림은 딜러가 큰 원인 경우(예시)',
             start: 0,
             steps: [
               '[에테르 변환] 표식이 뜨기 전에 엑스 모양으로 벌어짐: 누구와 줄이 이어지는지 잘 보이게.',
@@ -490,7 +522,7 @@
         wake: '협동 공격(둘 가운데 하나) → 다쟈로 시작. 이번 층의 기생은 두 가지: 뱀(연체 기생)은 앞으로, 날개(갑각 기생)는 뒤로 뿜음.',
         cards: [
           { h: '기생 + 기생체의 춤 = 뱀은 바깥 보기 · 날개는 안쪽 보기', en: 'Transmission · Choros Ixou', cast: '기생',
-            d: [...D0(), ...TIE(R8, SIDE, 1, 1), ...CH(1, 2), ...REEK(R8, SIDE, OUTA, 3), ...CH(0, 4)],
+            d: [...D0(), ...TIE(['T1', 'H1', 'D2', 'D4'], SIDE, 1, 1), ...TIE(['T2', 'H2', 'D1', 'D3'], SIDE, 1, 1, GRN), ...CH(1, 2), ...REEK(R8, SIDE, OUTA, 3), ...CH(0, 4)],
             cap: '뱀에 이어지면(연체 기생) 몸 앞쪽으로 30° · 날개에 이어지면(갑각 기생) 몸 뒤쪽으로 30° → 뱀은 바깥을 보고 날개는 보스를 봄 → 여덟 줄기가 모두 바깥으로 나감 · 그림: 보라 = 뱀 T1 · H1 · D2 · D4 / 초록 = 날개 T2 · H2 · D1 · D3(예시)',
             start: 0,
             steps: [
@@ -509,7 +541,7 @@
             sw: { 2: '근접이 원거리 쪽으로 뿜지 않게 살짝 옆으로 비껴 봄.' },
             kp: ['뱀 = 바깥 보기', '날개 = 보스 보기'] },
 
-          { h: '폴리오미노Σ 1 + 어둠의 반구 = 가운데에 원을 버리고 하나뿐인 안쪽 칸으로', en: 'Polyominoid Sigma 1 · Dark Dome', cast: '에테르 폴리오미노Σ',
+          { h: '폴리오미노Σ 1 + 어둠의 반구 = 맞은편에 원을 버리고 하나뿐인 안쪽 칸으로', en: 'Polyominoid Sigma 1 · Dark Dome', cast: '에테르 폴리오미노Σ',
             d: [...D0(), ...MKV([[0, 0], [3, 2]], [[3, 0], [0, 3]], 1, 4), LN(CC(0, 0), CC(3, 0), 1, 3), LN(CC(0, 3), CC(3, 2), 1, 3), ...DOME(DR1, 3, 4), ...CELLS(HIT([[3, 0], [0, 3]], [[0, 0], [3, 2]]), 3, 'warn'), ...CELLS(HIT([[3, 0], [0, 3]], [[0, 0], [3, 2]]), 4)],
             cap: '표식 넷이 둘씩 줄로 이어짐 → 바꿔 읽으면 안쪽 네 칸 가운데 하나만 남음(그림 = 안쪽 남서 · 예시) · 어둠의 반구 = 시전이 끝나는 순간 발밑에 보이지 않는 반지름 5m 원 → 남는 칸의 대각 맞은편에 버리고 이동',
             start: 0,
@@ -531,7 +563,7 @@
 
           { h: '변환 폭격 2 + 외측 살육 = 서쪽 탱커 · 힐러 / 동쪽 딜러 → 원은 위 · 쉐어는 아래', en: 'Exchange of Agonies 2 · Exocleaver', cast: '변환 폭격',
             d: [...D0(), LN(B2.T1, B2.D2, 2, 2), LN(B2.H1, B2.D1, 2, 2), ...EX(0, 3, 'warn'), ...EX(0, 4), ON('T1', B2.T1, 15 * M, 4, 'bad', 4, { c: YEL, ok: ['T1'] }), ON('D1', B2.D1, 15 * M, 4, 'bad', 4, { c: YEL, ok: ['D1'] }), STK('H1', B2.H1, 4, 4), STK('D2', B2.D2, 4, 4), ...EX(30, 5)],
-            cap: '이번 표식은 넷뿐: 탱커 · 힐러 가운데 큰 원 하나 · 쉐어 하나 / 딜러 가운데 큰 원 하나 · 쉐어 하나 · 탱커 · 힐러와 딜러가 줄로 이어져 서로 바뀜 → 서쪽 = 탱커 · 힐러 · 동쪽 = 딜러 · 큰 원은 북쪽 · 쉐어와 표식 없는 사람은 남쪽(예시) · 부채꼴 사이에 섬',
+            cap: '이번 표식은 넷뿐: 탱커 · 힐러 가운데 큰 원(노랑) 하나 · 쉐어(하늘색) 하나 / 딜러 가운데 큰 원 하나 · 쉐어 하나 · 탱커 · 힐러와 딜러가 줄로 이어져 서로 바뀜 → 서쪽 = 탱커 · 힐러 · 동쪽 = 딜러 · 큰 원은 북쪽 · 쉐어와 표식 없는 사람은 남쪽(예시) · 부채꼴 사이에 섬',
             start: 0,
             steps: [
               '[에테르 변환] 표식이 뜨기 전에 좌우로 나뉨: 탱커 · 힐러는 서쪽 · 딜러는 동쪽.',
@@ -714,8 +746,8 @@
             kp: ['바깥 두 칸 먼저 찾기', '춤 보고 하나 고르기'] },
 
           { h: '악액질 2 = 색으로 좌우 · Σ4로 네 칸 · 구체는 북 / 쉐어는 남 · 기생은 바깥으로', en: 'Cachexia 2 · Transmission · Sigma 4 · Ptera Ixou', cast: '기생체의 날갯짓',
-            d: [...D0(), ...TIE(R8, KT0, 2, 2), ...MKV([[1, 0], [2, 0]], [[2, 2], [1, 2]], 3, 5), LN(CC(1, 0), CC(2, 2), 3, 4), ...CELLS(HIT([[2, 2], [2, 0]], [[1, 0], [1, 2]]), 4, 'warn'), ...CELLS(HIT([[2, 2], [2, 0]], [[1, 0], [1, 2]]), 5), ...PTERA(5), ON('T1', K2.T1, 10 * M, 5, 'bad', 5, { c: MAG, ok: ['T1'] }), ON('D2', K2.D2, 10 * M, 5, 'bad', 5, { c: MAG, ok: ['D2'] }), STK('H1', K2.H1, 5, 5), STK('H2', K2.H2, 5, 5), ...REEK(R8, K2, K2A, 6)],
-            cap: '이번에는 쌍격 없이 색만 → 보라 = 서쪽(날개 쪽) · 초록 = 동쪽(뱀 쪽)이 바로 날갯짓 자리 · 색마다 한 명은 어둠의 구체(반지름 10m) · 한 명은 쉐어(반지름 6m) → 구체는 북쪽 칸에 혼자 · 쉐어와 나머지는 남쪽 칸에 셋이 함께 · 맞은 직후 기생이 터짐 → 뱀은 바깥 · 날개는 안쪽을 봄 · 그림: 보라 = T1 · H1 · D1 · D3 / 초록 = T2 · H2 · D2 · D4(예시)',
+            d: [...D0(), ...TIE(['T1', 'H1', 'D2', 'D4'], KT0, 2, 2, MAG), ...TIE(['T2', 'H2', 'D1', 'D3'], KT0, 2, 2, YEL), ...MKV([[1, 0], [2, 0]], [[2, 2], [1, 2]], 3, 5), LN(CC(1, 0), CC(2, 2), 3, 4), ...CELLS(HIT([[2, 2], [2, 0]], [[1, 0], [1, 2]]), 4, 'warn'), ...CELLS(HIT([[2, 2], [2, 0]], [[1, 0], [1, 2]]), 5), ...PTERA(5), ON('T1', K2.T1, 10 * M, 5, 'bad', 5, { c: MAG, ok: ['T1'] }), ON('D2', K2.D2, 10 * M, 5, 'bad', 5, { c: MAG, ok: ['D2'] }), STK('H1', K2.H1, 5, 5), STK('H2', K2.H2, 5, 5), ...REEK(R8, K2, K2A, 6)],
+            cap: '이번에는 쌍격 없이 색만 → 보라 = 서쪽(날개 쪽) · 초록 = 동쪽(뱀 쪽)이 바로 날갯짓 자리 · 색마다 한 명은 어둠의 구체(반지름 10m) · 한 명은 쉐어(반지름 6m) → 구체는 북쪽 칸에 혼자 · 쉐어와 나머지는 남쪽 칸에 셋이 함께 · 맞은 직후 기생이 터짐 → 뱀은 바깥 · 날개는 안쪽을 봄 · 그림: 보라 = T1 · H1 · D1 · D3 / 초록 = T2 · H2 · D2 · D4 · 기생 줄은 분홍 = 뱀 T1 · H1 · D2 · D4 / 노랑 = 날개 T2 · H2 · D1 · D3(예시)',
             start: 0,
             steps: [
               '[악액질] 색 확인: 보라는 서쪽 · 초록은 동쪽 절반으로 → 끝까지 이쪽에만 있음.',
@@ -727,10 +759,10 @@
             ],
             seq: [
               { s: '색 확인', cast: '악액질', by: HG, mv: PG0, face: 0, mk: R8, mkc: PGC },
-              { s: '기생', cast: '기생', by: HG, mv: KT0, face: 0, mk: [] },
+              { s: '기생', cast: '기생', by: HG, mv: KT0, face: 0, mk: R8, mkc: { T1: MAG, H1: MAG, D2: MAG, D4: MAG, T2: YEL, H2: YEL, D1: YEL, D3: YEL } },
               { s: '표식 · 줄', cast: '에테르 폴리오미노Σ', by: HG, face: 0, mk: [] },
               { s: '북 · 남', mv: K2, face: 0, mk: ['T1', 'D2', 'H1', 'H2'], mkc: { T1: MAG, D2: MAG, H1: ORA, H2: ORA } },
-              { s: '한꺼번에', cast: '기생체의 날갯짓', by: HG, bm: { [PL]: CC(2, 2), [CR]: CC(1, 0) }, pface: K2A, face: 0, mk: ['T1', 'D2', 'H1', 'H2'], mkc: { T1: MAG, D2: MAG, H1: ORA, H2: ORA } },
+              { s: '한꺼번에', cast: '기생체의 날갯짓', by: HG, bm: { [PL]: CC(2, 2), [CR]: CC(1, 0) }, pface: S(K2A, { T2: 270, H2: 270, D1: 0, D3: 0 }), face: 0, mk: ['T1', 'D2', 'H1', 'H2'], mkc: { T1: MAG, D2: MAG, H1: ORA, H2: ORA } },
               { s: '입김', cast: '입김', by: HG, face: 0, mk: [] }
             ],
             roles: [['구체면 북쪽 칸', '아니면 남쪽 칸'], ['구체면 북쪽 칸', '아니면 남쪽 칸'], ['구체면 북쪽 칸', '아니면 남쪽 칸'], ['구체면 북쪽 칸', '아니면 남쪽 칸'], ['구체면 북쪽 칸', '아니면 남쪽 칸'], ['구체면 북쪽 칸', '아니면 남쪽 칸'], ['구체면 북쪽 칸', '아니면 남쪽 칸'], ['구체면 북쪽 칸', '아니면 남쪽 칸']],
@@ -801,7 +833,7 @@
             roles: [['북서', ''], ['북동 · 교대', ''], ['광역 치유', ''], ['광역 치유', ''], ['', ''], ['', ''], ['', ''], ['', '']],
             kp: ['다쟈 두 번째 = 격노', '그 전에 처치'] }
         ] }
-    ]),
+    ])),
     // 시각 = 공개 타임라인(초) · 협동 공격은 때마다 둘 중 하나(갈퀴 협동 공격 = 겹쳐 맞음) · 카드 번호 null = 그 페이즈 카드에 없는 기술(표에만 나옴)
     EV: [
       ['pd6s0', 14, '헤미테오스 다쟈', 'big', null, 0, 2],
