@@ -10,13 +10,16 @@
       템 줄 = [템 번호, 근거, [[개수, [[화폐 번호, 값] …]] …](사는 방법이 여럿이면 여러 줄), 따로 끝내야 하는 퀘스트 이름?]
       근거: 1 게임 데이터에 단계 퀘스트가 적힘 · 2 게임 데이터 칸은 비었고 공개 자료의 상인 문서에 단계가 적힘(tools/data/tribe/rank-ref.json · {부족: {템: [길 단계, 화폐 단계]}} · 0 = 조건 없음 · -1 = 안 봄)
             3 게임 데이터 · 공개 자료 모두 조건이 없음 = 상인이 열리는 첫 퀘스트 단계부터
+    A [{need [[부족 id, 필요한 단계] …], msq 먼저 끝낼 메인 퀘스트?}] 외전(맹우) 퀘스트를 받는 조건 (순서는 tribe.json 의 A 와 같음)
+      홍련 · 효월 · 황금 = 게임 데이터의 선행 퀘스트 칸 · 신생 · 창천 = 그 칸이 비어 있어 공개 자료의 안내(모든 부족의 우호도 퀘스트를 끝냄)대로
   look.json {템 번호: 사진 번호} → assets/tribe/look/<사진 번호>.webp  (겉모습이 같은 템은 한 장을 같이 씀)
+  look.json 의 c {템 번호: 도감 작은 아이콘} (맹우 퀘스트 줄) · a [템 번호] = 바탕 없는 도감 그림 a<번호>.webp 가 있는 것 (목록 칸에는 이것, 크게 볼 때는 사진)
       0 = 룩템(장비 · 탈것 · 꼬마 친구 · 패션 소품)인데 외형 그림을 못 구한 것
 """
 import collections, json, os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 jl = lambda p: json.load(open(os.path.join(ROOT, p), encoding='utf8'))
-D, REF, PIC = jl('data/tribe/tribe.json'), jl('tools/data/tribe/rank-ref.json'), jl('tools/data/tribe/pics.json')['it']
+D, REF, PICS = jl('data/tribe/tribe.json'), jl('tools/data/tribe/rank-ref.json'), jl('tools/data/tribe/pics.json'); PIC = PICS['it']
 I, Q, U = D['I'], D['Q'], D['U']
 cur = {1: [D['G']['n'], D['G']['ic']]}; items, look, T, stat = {}, {}, {}, collections.Counter()
 for t in D['T']:
@@ -47,9 +50,14 @@ for t in D['T']:
     assert set(by) <= set(steps), (t['s'], set(by) - set(steps))
     T[t['id']] = {'st': st, 'all': steps, 's': [[k, list(by[k].values())] for k in sorted(by)]}
     if no: T[t['id']]['x'] = list(no.values())
+# 창천 · 홍련 외전에 필요한 메인 퀘스트: 한섭 게임 데이터 퀘스트 번호로 맞춘 이름
+MSQ = {67918: '창천의 이슈가르드', 68697: '홍련의 해방자'}  # 67205 · 68089
+mr = {t['id']: t['mr'] for t in D['T']}
+A = [{'need': [[i, next((n['rk'] for n in a.get('need', []) if n['t'] == i), mr[i])] for i in a['tr']], **({'msq': MSQ[a['q'][0]['id']]} if a['q'][0]['id'] in MSQ else {})} for a in D['A']]
 R = {r['id']: r['n'] for r in D['R']}; RA = {**{r['id']: r['a'] for r in D['R']}, 9: D['R'][7]['n']}
+pet = {str(x[4][0]): x[2] for g in ('minion', 'mount') for x in jl(f'data/coll/{g}.json')['E'] if x[4]}
 for i, p in look.items(): assert not p or os.path.exists(os.path.join(ROOT, f'assets/tribe/look/{p}.webp')), (i, p)
-for f, o in (('steps', {'v': 1, 'R': R, 'RA': RA, 'C': cur, 'I': items, 'T': T}), ('look', {'v': 1, 'it': look})):
+for f, o in (('steps', {'v': 1, 'R': R, 'RA': RA, 'C': cur, 'I': items, 'T': T, 'A': A}), ('look', {'v': 1, 'it': look, 'a': PICS['art'], 'c': {i: pet[i] for i in look if i in pet}})):
     p = os.path.join(ROOT, f'data/tribe/{f}.json'); open(p, 'w', encoding='utf8').write(json.dumps(o, ensure_ascii=False, separators=(',', ':'))); print(f, os.path.getsize(p), 'B')
 print('교환 줄', sum(stat.values()), '근거', dict(sorted(stat.items())), '· 룩템', len(look), '사진 있음', sum(1 for v in look.values() if v))
 for t in D['T']: print(t['s'], 'x' if 'x' in T[t['id']] else '', [(k, len(v)) for k, v in T[t['id']]['s']], [items[str(z[0])][0] for z in T[t['id']].get('x', [])])

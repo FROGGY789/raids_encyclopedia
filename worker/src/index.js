@@ -81,7 +81,7 @@ export const PERMS = [
   // 수첩 (2027-01 추가) — 저장된 표에 이 키가 없으면 아래 기본값. 본 곳 체크는 prefs.gs (도감 체크와 같은 /api/gath 로 · 본인 것만)
   { k: 'book', g: 1, t: '수첩' },
   { k: 'book.sslog', p: 'book', t: '탐험수첩', d: ['v', 'v', 'v'] },
-  { k: 'book.sync', p: 'book', t: '수첩 체크 계정에 저장', d: ['w', 'w', 'w'] },
+  { k: 'book.sync', p: 'book', t: '수첩 · 우호부족 체크 계정에 저장', d: ['w', 'w', 'w'] },
   { k: 'book.hunt', p: 'book', t: '토벌수첩', d: ['v', 'v', 'v'] },
   { k: 'book.craft', p: 'book', t: '제작수첩', d: ['v', 'v', 'v'] },
   { k: 'book.coll', p: 'book', t: '수집 도감', d: ['v', 'v', 'v'] },
@@ -648,7 +648,7 @@ const routes = {
     p.mb = j.b; p.mbt = Math.max(Date.now(), (p.mbt || 0) + 1); await putPrefs(env, u, p); return { t: p.mbt };
   },
   /* 수첩 체크 (본인 것만 · 권한 book.sync = 쓰기) — prefs.bk = { 묶음: '번호,번호…' (36진수 · 작은 것부터) } · prefs.bkt = 저장한 때
-   *   묶음: cr 만든 레시피 · cs 길안내에서 뺀 재료 · cb 사기로 한 중간 재료 / cm 탈것 · cc 꼬마 친구 · co 오케스트리온 / cd 카드
+   *   묶음: cr 만든 레시피 · cs 길안내에서 뺀 재료 · cb 사기로 한 중간 재료 / cm 탈것 · cc 꼬마 친구 · co 오케스트리온 / cd 카드 / tr 우호부족 단계(부족 번호 × 16 + 단계)
    *   보내는 것은 바뀐 번호만 { a: { 묶음: 켠 것 }, r: { 묶음: 끈 것 } } — 다른 기기에서 켠 것을 덮지 않음 · 돌려주는 것은 합친 전체 */
   'GET /api/book': async (env, req) => {
     const u = await auth(env, req), P = await permsOf(env, u);
@@ -658,7 +658,7 @@ const routes = {
   'PUT /api/book': async (env, req) => {
     const u = await auth(env, req), P = await permsOf(env, u);
     if (P['book.sync'] !== 'w') throw new HttpError(403, 'forbidden', '권한이 없어요');
-    const j = await body(req), p = parseJ(u.prefs, {}), MAX = { cr: 8000, cs: 3000, cb: 3000, cm: 1500, cc: 2000, co: 2500, cd: 1500 }, B = Object.assign({}, p.bk);
+    const j = await body(req), p = parseJ(u.prefs, {}), MAX = { cr: 8000, cs: 3000, cb: 3000, cm: 1500, cc: 2000, co: 2500, cd: 1500, tr: 200 }, B = Object.assign({}, p.bk);
     const bad = () => { throw new HttpError(400, 'bad_input', '수첩 기록 모양이 이상해요'); };
     for (const side of ['a', 'r']) {
       const o = j[side]; if (o === undefined) continue; if (!o || typeof o !== 'object' || Array.isArray(o)) bad();

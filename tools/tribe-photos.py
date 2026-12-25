@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """우호부족 생김새 · 상점 룩템 사진 받기 (내부 도구 · 화면에는 출처 이름을 쓰지 않음)
 
-  python3 -I tools/tribe-photos.py <받을 빈 폴더> [tribe|look]
+  python3 -I tools/tribe-photos.py <받을 빈 폴더> [tribe|look|art]
 
   tools/data/tribe/pics.json (사람이 눈으로 보고 고른 표)
     tribe {부족 id: [사진 이름, 자르기 [왼 · 위 · 오른 · 아래 비율] | null, 긴 쪽 px]}   → assets/tribe/<id>.webp (45KB 이하)
     look  {템 번호: [사진 이름 | 'game' = 게임 도감 그림, 자르기, 긴 쪽 px]}              → assets/tribe/look/<템 번호>.webp
     it    {템 번호: 사진 번호}  겉모습(부위 · 모델)이 같은 템은 한 장을 같이 씀
+    cut   [부족 id]  바탕이 있는 사진을 손으로 오려 넣은 부족 (키타리 · 오미크론) → 이 도구가 덮어쓰지 않음
+    art   [템 번호]  목록 칸에 쓰는 바탕 없는 도감 그림 (탈것 전부 · 사진이 작거나 넓은 꼬마 친구) → assets/tribe/look/a<템 번호>.webp
   받은 파일은 믿지 않는 자료: 그림으로 열리는 것만 다시 저장한다. 받기 실패는 끝에 적고 파일을 만들지 않는다.
 """
 import hashlib, io, json, os, sys, time, urllib.parse, urllib.request
@@ -29,7 +31,7 @@ def get(u, data=None):
             time.sleep(3 * (t + 1))
 
 
-jobs = [('tribe', k, *v) for k, v in P['tribe'].items() if MODE != 'look'] + [('look', k, *v) for k, v in P['look'].items() if MODE != 'tribe']
+jobs = [('tribe', k, *v) for k, v in P['tribe'].items() if MODE not in ('look', 'art') and k not in P['cut']] + [('look', k, *v) for k, v in P['look'].items() if MODE not in ('tribe', 'art')] + [('art', str(k), 'game', None, 320) for k in P['art'] if MODE != 'tribe']
 names = sorted({j[2] for j in jobs if j[2] != 'game'}); url = {}
 for k in range(0, len(names), 40):
     q = {'action': 'query', 'titles': '|'.join('File:' + n for n in names[k:k + 40]), 'prop': 'imageinfo', 'iiprop': 'url|size', 'iiurlwidth': 1100, 'format': 'json'}
@@ -90,5 +92,5 @@ for (kind, k, name, crop, side), p in zip(jobs, got):
             f = io.BytesIO(); im.save(f, 'WEBP', quality=q, method=6, alpha_quality=80)
             if f.tell() <= 45 * 1024: b = f.getvalue(); break
         if b: break
-    open(os.path.join(OUT, *(['look'] if kind == 'look' else []), f'{k}.webp'), 'wb').write(b); size += len(b)
+    open(os.path.join(OUT, *([] if kind == 'tribe' else ['look']), f"{'a' if kind == 'art' else ''}{k}.webp"), 'wb').write(b); size += len(b)
 print(f'사진 {len(jobs) - len(bad)} / {len(jobs)} · {size / 1048576:.1f}MB · 못 받음 {bad}')
