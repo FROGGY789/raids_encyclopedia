@@ -25,9 +25,20 @@
   const TGT = r => Object.fromEntries(R8.map(x => [x, r]));
   const ARENA = { arena: 'rect', w: 100, h: 100, rail: false };
   const V = [0, 0];
-  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [];
-    d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.on) return; if (o.z !== 'c') { o.clip = 1; return; }
-      const p = o.xy; if (!p || Math.max(Math.abs(p[0]), Math.abs(p[1])) + o.r - 100 <= 3) return; const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; d[i] = n; }); })); return PH; };
+  // 걷는 길이 보스 · 쫄 몸을 뚫지 않게: 첫 장면은 walkIn 'avoid' · 뒤 장면은 몸 옆을 지나는 자리를 길에 넣음 (넉백 장면은 그대로)
+  const ROUND = PH => { const end = v => { while (v && !Array.isArray(v) && v.to !== undefined) v = v.to; return !Array.isArray(v) ? null : Array.isArray(v[0]) ? v[v.length - 1] : v; }, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const go = (a, b, U, dep) => { let hit = null; if (dep < 3) U.forEach(u => { const R = Math.min(u.r + 6, D(a, u.p) - 0.5, D(b, u.p) - 0.5), L = D(a, b); if (R < u.r * 0.9 || L < 1) return;
+        const t = Math.max(0, Math.min(1, ((u.p[0] - a[0]) * (b[0] - a[0]) + (u.p[1] - a[1]) * (b[1] - a[1])) / L / L)), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; if (D(q, u.p) < u.r && (!hit || t < hit.t)) hit = { u, R, t, q }; });
+      if (!hit) return [b]; const { u, R, q } = hit; let x = q[0] - u.p[0], y = q[1] - u.p[1], l = Math.hypot(x, y); if (l < 0.5) { l = D(a, b); x = -(b[1] - a[1]); y = b[0] - a[0]; }
+      const w = [+(u.p[0] + x / l * R * 1.12).toFixed(1), +(u.p[1] + y / l * R * 1.12).toFixed(1)]; return [...go(a, w, U, dep + 1), ...go(w, b, U, dep + 1)]; };
+    PH.forEach(ph => ph.cards.forEach(c => { if (!c.seq || !c.start) return; if (c.walkIn === undefined) c.walkIn = 'avoid'; let pos = Object.assign({}, c.start);
+      const U = c.d.filter(o => o && typeof o.b === 'string' && !/머리털|바람타래|구체|마법진|불덩이|거품|던진/.test(o.b) && !o.on && Array.isArray(o.xy) && (o.r || 11) >= 6).map(o => ({ n: o.b, p: o.xy, r: o.r || 11, a: o.sq || 0, z: o.gq == null ? 99 : o.gq }));
+      c.seq.forEach((f, i) => { const near = U.filter(u => u.a <= i + 1 && u.z > i && !(f.bm && f.bm[u.n])), mv = {};
+        if (i) Object.entries(f.mv || {}).forEach(([r, v]) => { if (!pos[r] || !Array.isArray(v) || Array.isArray(v[0])) return; const w = go(pos[r], v, near, 0); if (w.length > 1) mv[r] = w; });
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = U.find(x => x.n === k), q = end(v); if (u && q) u.p = q; });
+        if (Object.keys(mv).length) f.mv = Object.assign({}, f.mv, mv); Object.entries(f.mv || {}).forEach(([r, v]) => { pos[r] = end(v); }); if (f.kb) pos = {}; }); })); return PH; };
+  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect');
+    d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim) return; if (o.on && !(o.z === 'c' && o.xy && (A ? Math.max(Math.abs(o.xy[0]) + o.r - A.w, Math.abs(o.xy[1]) + o.r - A.h) : Math.hypot(...o.xy) + o.r - 100) > 1)) return; o.clip = 1; }); })); return PH; };
 
   const BOSS = (xy = V, o = {}) => XB(BB, xy, BC, Object.assign({ r: 15 }, o));
   const HOME = { T1: [0, -34], T2: [28, -26], D1: [-26, 24], D2: [26, 24], H1: [-40, 46], H2: [40, 46], D3: [-15, 58], D4: [15, 58] };
@@ -61,7 +72,7 @@
       lines: ['**연속 현월검** = 앞 반쪽 → 뒤 반쪽 → 뒤에 있다가 앞으로', '**흑룡검 아주다야** = 작은 고리면 「밖 → 4명 쉐어」 · 큰 고리면 「안 → 산개」 → 나중에 나오니 기억', '**바람 구체** = 한 변마다 두 줄이 비어 있음 → 환영이 나타난 순서대로 네 번', '**더블 메테오** = 딜러 북쪽 · 탱커와 힐러 남쪽', '**흑룡염** = 세 번 → 두 번째 뒤 탱커 교대'],
       wipe: '탑 비움 · 흑룡염 3중첩 · 약 10분 50초 전멸기', text: '전반: 잔존 암석 · 잔존 벼락 · 연속 현월검 · 주박의 냉기 · 바람 구체 · 보이드 메테오 · 검은 이빨. 이어서 흑룡검 아주다야(예고) → 흑룡염 → 연속 현월 흑룡검, 더블 메테오. 중반: 보이드 혜성우 · 심연의 퀘이사 · 삼연속/집속 흑룡섬 · 잔존 암석과 냉기 작렬 · 바람 구체에 쉐어가 더해짐. 후반은 같은 기술이 섞여 되풀이되고, 주박의 냉기 두 번과 보이드 메테오 뒤 검은 이빨(전멸).',
       flow: [['전반', '암석 · 바람 구체', '검은 이빨', '#6a5a9a'], ['흑룡검', '연속 현월 흑룡검', '더블 메테오', '#8a4a9a'], ['중반', '혜성우 · 흑룡섬', '쉐어 섞인 바람 구체', '#4a7ab0'], ['후반', '혜성우 + 벼락', '검은 이빨(전멸)', '#b04a5a']] },
-    PH: CUT(chain([
+    PH: CUT(ROUND(chain([
       /* ---------------- 준비 ---------------- */
       { id: 'gbz0', name: '준비 · 추천 징 · 자리 정하기', color: '#b8a070',
         wake: '들어가기 전에: 시계 자리 · 4명씩 두 조 · 2명 짝의 줄 서는 순서를 정해 둠. 방향은 모두 북쪽 기준.',
@@ -246,7 +257,7 @@
         wake: '가장 많이 무너지는 기술. 딜러는 북쪽, 탱커와 힐러는 남쪽. 넉백을 가운데에서 받아 네 모서리로 한 번에 날아감.',
         cards: [
           { h: '더블 메테오(거리 감쇠 둘) · 강룡폭화(가운데 넉백) · 폭발(3인 탑 · 2인 탑) · 인두질(직선)', en: 'Double Meteor · Dragon\'s Descent · Explosion · Cauterize', cast: '더블 메테오',
-            d: [ARENA, BOSS([0, -76]), ZC([87, -87], 26.7, 1, 'safe', 4), ZC([-87, 87], 26.7, 1, 'safe', 4), ON('D3', [-87, -87], 100, 5, 'warn'), ON('T2', [87, 87], 100, 5, 'warn'), XB(DR, V, '#4a4070', { r: 11, sq: 3, gq: 6 }), BQ(V, [0, 333], 80, 6)],
+            d: [ARENA, BOSS(), ZC([87, -87], 26.7, 1, 'safe', 4), ZC([-87, 87], 26.7, 1, 'safe', 4), ON('D3', [-87, -87], 100, 5, 'warn'), ON('T2', [87, 87], 100, 5, 'warn'), XB(DR, [0, -22], '#4a4070', { r: 11, sq: 3, gq: 6 }), BQ([0, -22], [0, 333], 80, 6)],
             cap: '골베자가 북쪽 끝으로 감 · 3인 탑은 늘 북쪽 두 모서리 가운데 하나, 2인 탑은 남쪽 두 모서리 가운데 하나 · 표시: 힐러 한 명 강룡폭화(가운데 넉백 13m), 딜러 한 명과 탱커 · 힐러 가운데 한 명 더블 메테오(거리 감쇠) · 표시 없는 딜러 셋 = 3인 탑, 표시 없는 탱커 · 힐러 둘 = 2인 탑 · 표시 있는 사람은 탑 없는 모서리 · 넉백 방지 기술 쓰지 않기 · 그림은 예시(3인 탑 북동 · 2인 탑 남서)',
             start: CLK,
             steps: [
@@ -258,7 +269,7 @@
               '[인두질] 흑룡이 H1 쪽으로 폭 12m 직선 돌진: H1은 남쪽으로 유도하고 나머지는 남쪽 가운데를 비움.'
             ],
             seq: [
-              { s: '탑 · 표시', cast: '더블 메테오', by: BB, mk: ['H1', 'D3', 'T2'], mkc: { H1: GRN, D3: RED, T2: RED }, face: 180, mv: { T1: [-28, 20], T2: [26, 26], H1: [0, 8], H2: [-44, 26], D1: [18, -36], D2: [32, -20], D3: [-28, -34], D4: [42, -36] } },
+              { s: '탑 · 표시', cast: '더블 메테오', by: BB, bm: { [BB]: { to: [0, -76], leap: 1 } }, mk: ['H1', 'D3', 'T2'], mkc: { H1: GRN, D3: RED, T2: RED }, face: 180, mv: { T1: [-28, 20], T2: [26, 26], H1: [0, 8], H2: [-44, 26], D1: [18, -36], D2: [32, -20], D3: [-28, -34], D4: [42, -36] } },
               { s: '자리 잡기', cast: '더블 메테오', by: BB, mk: ['H1', 'D3', 'T2'], mkc: { H1: GRN, D3: RED, T2: RED }, face: 180, mv: { H1: [0, 0], D3: [-26, -26], T2: [26, 26], D1: [17, -24], D2: [24, -17], D4: [28, -28], T1: [-23, 27], H2: [-28, 23] } },
               { s: '밀려남', cast: '강룡폭화', by: DR, mk: ['D3', 'T2'], mkc: RED, kb: { from: V, who: R8.filter(r => r !== 'H1'), d: 86.7, arrow: true }, face: 180 },
               { s: '탑', cast: '폭발', by: BB, mk: ['D3', 'T2'], mkc: RED, face: 180 },
@@ -406,7 +417,7 @@
             kp: ['쉐어 뒤에도 기다리기', '시전 끝 = 이동'] },
 
           { h: '더블 메테오 2회차(탑 위치가 반대인 예시) → 보이드 메테오 → 바람 구체 3회차', en: 'Double Meteor 2 · Void Meteor · Gale Sphere 3', cast: '더블 메테오',
-            d: [ARENA, BOSS([0, -76], { gq: 4 }), ZC([-87, -87], 26.7, 1, 'safe', 3), ZC([87, 87], 26.7, 1, 'safe', 3), ON('D2', [87, -87], 100, 3, 'warn'), ON('H1', [-87, 87], 100, 3, 'warn'), XB(DR, V, '#4a4070', { r: 11, sq: 2, gq: 4 }), BQ(V, [0, 333], 80, 4), BOSS(V, { sq: 5 }), ON('T1', [-50, -58], 40, 5, 'bad'), ON('T2', [50, -58], 40, 5, 'bad'), ...SHAD(['N', 'S', 'E', 'W'], 6, 6)],
+            d: [ARENA, BOSS(), ZC([-87, -87], 26.7, 1, 'safe', 3), ZC([87, 87], 26.7, 1, 'safe', 3), ON('D2', [87, -87], 100, 3, 'warn'), ON('H1', [-87, 87], 100, 3, 'warn'), XB(DR, [0, -22], '#4a4070', { r: 11, sq: 2, gq: 4 }), BQ([0, -22], [0, 333], 80, 4), ON('T1', [-50, -58], 40, 5, 'bad'), ON('T2', [50, -58], 40, 5, 'bad'), ...SHAD(['N', 'S', 'E', 'W'], 6, 6)],
             cap: '탑 위치와 표시만 바뀜: 3인 탑은 늘 북쪽 · 2인 탑은 늘 남쪽 · 이번 그림은 3인 탑 북서 · 2인 탑 남동, 넉백 H2 · 거리 감쇠 D2와 H1인 예시',
             start: G2([-48, 0], [48, 0], 0.7),
             steps: [
@@ -418,11 +429,11 @@
               '[바람 구체] 3회차 환영이 나타남: 2회차처럼 첫 번째와 네 번째에 쉐어. 이어서 연속 현월검 · 주박의 냉기.'
             ],
             seq: [
-              { s: '표시 · 자리', cast: '더블 메테오', by: BB, mk: ['H2', 'D2', 'H1'], mkc: { H2: GRN, D2: RED, H1: RED }, face: 180, tg: {}, mv: { H2: [0, 0], D2: [26, -26], H1: [-26, 26], D1: [-17, -24], D3: [-24, -17], D4: [-28, -28], T1: [23, 27], T2: [28, 23] } },
+              { s: '표시 · 자리', cast: '더블 메테오', by: BB, bm: { [BB]: { to: [0, -76], leap: 1 } }, mk: ['H2', 'D2', 'H1'], mkc: { H2: GRN, D2: RED, H1: RED }, face: 180, tg: {}, mv: { H2: [0, 0], D2: [26, -26], H1: [-26, 26], D1: [-17, -24], D3: [-24, -17], D4: [-28, -28], T1: [23, 27], T2: [28, 23] } },
               { s: '밀려남', cast: '강룡폭화', by: DR, mk: ['D2', 'H1'], mkc: RED, kb: { from: V, who: R8.filter(r => r !== 'H2'), d: 86.7, arrow: true }, face: 180 },
               { s: '탑 · 감쇠', cast: '폭발', by: BB, mk: ['D2', 'H1'], mkc: RED, beam: [[DR, 'H2']], face: 180, mv: { H2: [0, 16] } },
               { s: '남쪽 직선', cast: '인두질', by: DR, mk: ['H2'], mkc: GRN, face: 180, mv: { H2: [0, 66] } },
-              { s: '탱커 둘', cast: '보이드 메테오', by: BB, mk: ['T1', 'T2'], mkc: RED, tg: TGT(BB), face: 'T1', mv: { T1: [-50, -58], T2: [50, -58], D1: [-24, 24], D2: [24, 24], H1: [-30, 46], H2: [30, 46], D3: [-12, 56], D4: [12, 56] } },
+              { s: '탱커 둘', cast: '보이드 메테오', by: BB, bm: { [BB]: { to: V, leap: 1 } }, mk: ['T1', 'T2'], mkc: RED, tg: TGT(BB), face: 'T1', mv: { T1: [[-26, 34], [-50, -58]], T2: [50, -58], D1: [-24, 24], D2: [24, 24], H1: [-30, 46], H2: [30, 46], D3: [-12, 56], D4: [12, 56] } },
               { s: '환영 넷', cast: '바람 구체', by: BB, mk: [], face: 0, mv: HOME }
             ],
             seqMap: [1, 2, 3, 4, 5, 6],
@@ -451,7 +462,7 @@
             roles: [['북서 · 탱버', '남은 경감'], ['북동 · 탱버', '남은 경감'], ['보호막 · 회복', ''], ['보호막 · 회복', ''], ['남은 강공격', ''], ['남은 강공격', ''], ['남은 강공격', ''], ['남은 강공격', '']],
             kp: ['동상이 겹침', '흑룡 = 전멸기 예고'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['잔존 암석', '어디?', '큰 원 둘 사이 골짜기 → 냉기 작렬이 같이 오면 얼지 않는 쪽 골짜기 하나.'],
       ['잔존 벼락', '언제 움직여?', '시전 막대가 끝나는 순간.'],

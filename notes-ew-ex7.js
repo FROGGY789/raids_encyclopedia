@@ -23,9 +23,20 @@
   const TE = (a, b, pa, pb, sq, gq, c = '#f0c850') => ({ te: [a, b], teP: [pa, pb], c, sq, gq });
   const TGT = r => Object.fromEntries(R8.map(x => [x, r]));
   const ARENA = { arena: 'rect', w: 100, h: 100, rail: false };
-  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [];
-    d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.on) return; if (o.z !== 'c') { o.clip = 1; return; }
-      const p = o.xy; if (!p || Math.max(Math.abs(p[0]), Math.abs(p[1])) + o.r - 100 <= 3) return; const n = Object.assign({}, o, { z: 'donut', r1: 0.5, r2: o.r, clip: 1, xy: p }); delete n.r; d[i] = n; }); })); return PH; };
+  // 걷는 길이 보스 · 쫄 몸을 뚫지 않게: 첫 장면은 walkIn 'avoid' · 뒤 장면은 몸 옆을 지나는 자리를 길에 넣음 (넉백 장면은 그대로)
+  const ROUND = PH => { const end = v => { while (v && !Array.isArray(v) && v.to !== undefined) v = v.to; return !Array.isArray(v) ? null : Array.isArray(v[0]) ? v[v.length - 1] : v; }, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const go = (a, b, U, dep) => { let hit = null; if (dep < 3) U.forEach(u => { const R = Math.min(u.r + 6, D(a, u.p) - 0.5, D(b, u.p) - 0.5), L = D(a, b); if (R < u.r * 0.9 || L < 1) return;
+        const t = Math.max(0, Math.min(1, ((u.p[0] - a[0]) * (b[0] - a[0]) + (u.p[1] - a[1]) * (b[1] - a[1])) / L / L)), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; if (D(q, u.p) < u.r && (!hit || t < hit.t)) hit = { u, R, t, q }; });
+      if (!hit) return [b]; const { u, R, q } = hit; let x = q[0] - u.p[0], y = q[1] - u.p[1], l = Math.hypot(x, y); if (l < 0.5) { l = D(a, b); x = -(b[1] - a[1]); y = b[0] - a[0]; }
+      const w = [+(u.p[0] + x / l * R * 1.12).toFixed(1), +(u.p[1] + y / l * R * 1.12).toFixed(1)]; return [...go(a, w, U, dep + 1), ...go(w, b, U, dep + 1)]; };
+    PH.forEach(ph => ph.cards.forEach(c => { if (!c.seq || !c.start) return; if (c.walkIn === undefined) c.walkIn = 'avoid'; let pos = Object.assign({}, c.start);
+      const U = c.d.filter(o => o && typeof o.b === 'string' && !/머리털|바람타래|구체|마법진|불덩이|거품|던진/.test(o.b) && !o.on && Array.isArray(o.xy) && (o.r || 11) >= 6).map(o => ({ n: o.b, p: o.xy, r: o.r || 11, a: o.sq || 0, z: o.gq == null ? 99 : o.gq }));
+      c.seq.forEach((f, i) => { const near = U.filter(u => u.a <= i + 1 && u.z > i && !(f.bm && f.bm[u.n])), mv = {};
+        if (i) Object.entries(f.mv || {}).forEach(([r, v]) => { if (!pos[r] || !Array.isArray(v) || Array.isArray(v[0])) return; const w = go(pos[r], v, near, 0); if (w.length > 1) mv[r] = w; });
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = U.find(x => x.n === k), q = end(v); if (u && q) u.p = q; });
+        if (Object.keys(mv).length) f.mv = Object.assign({}, f.mv, mv); Object.entries(f.mv || {}).forEach(([r, v]) => { pos[r] = end(v); }); if (f.kb) pos = {}; }); })); return PH; };
+  const CUT = PH => { PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect');
+    d.forEach((o, i) => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim) return; if (o.on && !(o.z === 'c' && o.xy && (A ? Math.max(Math.abs(o.xy[0]) + o.r - A.w, Math.abs(o.xy[1]) + o.r - A.h) : Math.hypot(...o.xy) + o.r - 100) > 1)) return; o.clip = 1; }); })); return PH; };
 
   const S0 = [0, -118], AP = [0, -106]; // 보스 자리 · 장판이 나오는 곳
   const BOSS = (o = {}) => XB(BB, S0, BC, Object.assign({ r: 20 }, o));
@@ -64,7 +75,7 @@
       lines: ['**심연의 암야** = 모두 HP 1 + 죽음의 선고 → 10초 안에 HP를 가득', '**본능의 상흔 → 독기 폭발** = 세모 안전지대 → 반대편 벽 위쪽', '**운석 낙하** = 파란 줄을 길게, 돌이나 다른 줄에 닿으면 빨강 = 전멸', '**블랙홀 + 흑룡섬** = 제로무스가 보는 쪽 위 구석에 모두 · 블랙홀은 그쪽 아래 구석', '**2페이즈(약 25%)** = 망향(7연속 전체 피해) → 심연의 흐름 → 심연의 손톱 되풀이'],
       wipe: '운석 줄 · 플레어 탑 비움 · 약 11분 8초 전멸기', text: '전반: 심연의 암야 · 칠흑의 열선 · 암흑물질 · 본능의 상흔 · 플레어 · 보이드 바이오. 빅뱅으로 어두운 경기장이 되면 보이드 메테오 → 운석 낙하 → 어둠의 침식 처리 → 블랙홀과 흑룡섬, 빅 크런치로 돌아옴. 그 뒤 심연의 암야 · 플레어 불꽃/횃불과 암야 추적 · 보이드 바이오를 되풀이. HP 약 25%에 차원 간섭 → 2페이즈: 망향 · 심연의 흐름 · 심연의 손톱을 쓰러질 때까지 되풀이.',
       flow: [['전반', '심연의 암야 · 상흔', '플레어 · 바이오', '#6a5a9a'], ['빅뱅 구간', '운석 · 침식', '블랙홀', '#8a4a9a'], ['되풀이', '플레어 불꽃/횃불', '암야 추적', '#b0703a'], ['2페이즈', '망향 · 흐름', '심연의 손톱', '#b04a5a']] },
-    PH: CUT(chain([
+    PH: CUT(ROUND(chain([
       /* ---------------- 준비 ---------------- */
       { id: 'zrm0', name: '준비 · 추천 징 · 자리 정하기', color: '#b8a070',
         wake: '들어가기 전에: 네 모서리 짝 · 서쪽/동쪽 조 · 운석 순서를 정해 둠. 방향은 모두 북쪽 기준.',
@@ -469,7 +480,7 @@
             sw: { 0: '옆 부채꼴끼리는 살짝 겹치기 때문에, 두 번째가 터지자마자 가운데까지 들어가야 안전함.' },
             kp: ['네 번째 → 두 번째 자리', '띠 높이 같이 보기'] }
         ] }
-    ])),
+    ]))),
     GL: [
       ['심연의 암야', '왜 죽어?', '죽음의 선고가 끝나기 전에 HP를 가득 못 채움 → 자기 회복기까지 같이 씀.'],
       ['본능의 상흔', '어디?', '북쪽 벽 한쪽 절반 · 그 반대편 옆 벽 남쪽 절반의 세모.'],
