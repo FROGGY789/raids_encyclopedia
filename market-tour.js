@@ -120,7 +120,7 @@
 .mt-need .ng{transition:transform .2s cubic-bezier(.2,.8,.3,1.3),background .18s,color .18s,box-shadow .18s}
 .mt-need:hover .ng{background:#4b3bd6;color:#fff;transform:scale(1.08);box-shadow:0 6px 16px -6px #4b3bd6,0 0 0 4px #4b3bd61f}
 .mt-need:hover .ng em{transform:translateY(-.5px)}
-.mt-act .mt-b,.mt-nav .mt-b{padding-top:0;padding-bottom:.5px}
+.mt-act .mt-b,.mt-nav .mt-b{padding-top:.5px;padding-bottom:0}
 .mt-modal:focus{outline:none}
 @media(prefers-color-scheme:dark){.mt-need .ng{background:#24212e;box-shadow:0 0 0 1px #3a3650}}
 
