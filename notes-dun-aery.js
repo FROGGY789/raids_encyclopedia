@@ -34,7 +34,7 @@
   const CLOSE = { T1: [0, -30], D1: [18, -4], H1: [-16, 0], D2: [12, 6] };
   const PLX = [45, 135, 225, 315].map(a => P(a, 70));
   const PREY = P(135, 58);
-  const LYX = [[40, -30], [48, -8]];
+  const LYX = [[42, -22], [52, 8]];
   // 그야스쿠투스: 원형 발화 = 보스 주변 원 · 고리형 발화 = 방 가장자리 도넛 · 가연성 가스 4개(예시)가 보스 주위를 돎
   const PYRE = 30, OURO = 40, RING = 80;
   const GFAR = { T1: [0, -52], D1: [44, 10], H1: [-30, 44], D2: [30, 44] };
@@ -77,7 +77,7 @@
         cards: [
           { h: '준비 · 4인 기본 자리 · 번개 방사 = 시전이 긴 공격 · 보스 근접 범위 밖 전원 → 시전이 끝나기 전에 보스 바로 옆으로', cast: '번개 방사',
             cap: '번개 방사 = 시전 시간이 긴 공격 · 보스 근접 범위 밖에 있는 모든 인원을 공격 → 시전이 끝나기 전에 모두 보스 바로 옆으로 붙기',
-            d: [BOSS(RA), DN(BXY, 25, 100, 2, 'warn', 2), DN(BXY, 25, 100, 3, 'bad', 3, { c: BOLT })],
+            d: [BOSS(RA), DN(BXY, 25, 130, 2, 'warn', 2, { clip: 1 }), DN(BXY, 25, 130, 3, 'bad', 3, { c: BOLT, clip: 1 })],
             start: ENTRY,
             steps: [
               homeLine(RA),
@@ -107,9 +107,9 @@
               `[${LY}] 처치: 나오는 대로 처치한 뒤 보스로 돌아갑니다.`
             ],
             seq: [
-              { s: '조각상으로', cast: '번개 축전', by: RA, mk: ['D2'], mkc: PUR, mv: { D2: PREY } },
-              { s: '디버프 넘김', mk: [NM(PL, 1)], mkc: PUR, beam: { from: 'D2', to: NM(PL, 1), c: PUR } },
-              { s: '레야크', mk: [], mv: { D1: [26, -24], D2: [34, 0] }, tg: { D1: LY, D2: NM(LY, 1) } },
+              { s: '조각상으로', cast: '번개 축전', by: RA, mk: ['D2'], mkc: PUR, beam: { from: RA, to: 'D2', c: PUR }, mv: { D2: PREY } },
+              { s: '디버프 넘김', mk: [NM(PL, 1)], mkc: PUR, beam: { from: RA, to: NM(PL, 1), c: PUR } },
+              { s: '레야크', mk: [], mv: { D1: [26, -24], D2: [34, 12] }, tg: { D1: LY, D2: NM(LY, 1) } },
               { s: '처치 · 보스로', mv: HOME, tg: { D1: RA, D2: RA }, mvAfter: true }
             ],
             seqMap: [1, 2, 3, 4],
@@ -216,9 +216,9 @@
 
           { h: '뜨거운 날개 = 날개 아래 전장 양쪽 직선 두 개 → 가운데로 · 무작위 인원 발밑 눈알 모양 원 → 비켜서 피하기', cast: '뜨거운 날개',
             cap: '뜨거운 날개 = 보스 양 날개 아래 전장 양쪽에 직선 공격 두 개 → 양쪽 범위 밖(가운데)으로 · 뜨거운 날개 · 뜨거운 꼬리 때 무작위 인원 발밑에 눈알 모양 원형 장판이 함께 생기기도 함 → 발밑 원도 피하기',
-            d: [NBOSS(), BD([-60, 100], [-60, -100], 76, 1, 'warn', 1), BD([60, 100], [60, -100], 76, 1, 'warn', 1),
+            d: [NBOSS(), BD([-60, 100], [-60, -100], 80, 1, 'warn', 3, { clip: 1 }), BD([60, 100], [60, -100], 80, 1, 'warn', 3, { clip: 1 }),
               ZC(NMID.H1, 12, 2, 'warn', 2), ZC(NMID.H1, 12, 3, 'bad', 3, { c: FIRE }),
-              BD([-60, 100], [-60, -100], 76, 3, 'bad', 3, { c: FIRE }), BD([60, 100], [60, -100], 76, 3, 'bad', 3, { c: FIRE })],
+              BD([-60, 100], [-60, -100], 80, 3, 'bad', 3, { c: FIRE, clip: 1 }), BD([60, 100], [60, -100], 80, 3, 'bad', 3, { c: FIRE, clip: 1 })],
             start: NSIDE,
             steps: [
               '[뜨거운 날개 전조] 보스 양 날개 아래 전장 양쪽에 직선 두 개: 모두 양쪽 범위 밖인 가운데로 모입니다.',
@@ -253,7 +253,7 @@
 
           { h: '인두질 = 보스가 전장 밖에서 발판 끝까지 불길 직선 → 밖으로 · 소름 끼치는 포효 = 모든 인원 발밑 원 → 흩어지기', cast: '인두질',
             cap: '인두질 = 니드호그가 전장 밖으로 나가 발판 끝까지 불길 직선 → 직선 밖으로 · 소름 끼치는 포효 = 함께 모든 인원에게 원형 장판 → 서로 겹치지 않게 흩어지기',
-            d: [NBOSS(), BD(NOUT, [0, 100], 36, 1, 'warn', 1), BD(NOUT, [0, 100], 36, 3, 'bad', 3, { c: FIRE }),
+            d: [NBOSS(), BD(NOUT, [0, 100], 36, 1, 'warn', 3), BD(NOUT, [0, 100], 36, 3, 'bad', 3, { c: FIRE }),
               ...RN.map(r => ZC(SPRD[r], 16, 2, 'warn', 2, { on: r })), ...RN.map(r => ZC(SPRD[r], 16, 3, 'bad', 3, { c: FIRE, on: r }))],
             start: { T1: [0, -36], D1: HOME.D1, H1: HOME.H1, D2: HOME.D2 },
             steps: [
@@ -263,9 +263,9 @@
               `[${NH}] 전장으로 돌아옴: 모두 기본 자리로 돌아가 공격합니다.`
             ],
             seq: [
-              { s: '전장 밖 · 직선 밖으로', cast: '인두질', by: NH, bm: { [NH]: NOUT }, mv: LOUT, tg: { T1: null, D1: null, D2: null } },
-              { s: '흩어지기', cast: '소름 끼치는 포효', by: NH, mk: RN, mkc: RED, mv: SPRD },
-              { s: '함께 터짐', mk: [] },
+              { s: '전장 밖 · 직선 밖으로', cast: '인두질', by: NH, face: { [NH]: 180 }, bm: { [NH]: NOUT }, mv: LOUT, tg: { T1: null, D1: null, D2: null } },
+              { s: '흩어지기', cast: '소름 끼치는 포효', by: NH, face: { [NH]: 180 }, mk: RN, mkc: RED, mv: SPRD },
+              { s: '함께 터짐', face: { [NH]: 180 }, mk: [] },
               { s: '돌아옴', bm: { [NH]: BXY }, mv: HOME, tg: { T1: NH, D1: NH, D2: NH } }
             ],
             seqMap: [1, 2, 3, 4],

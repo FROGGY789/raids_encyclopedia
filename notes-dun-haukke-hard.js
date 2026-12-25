@@ -35,7 +35,7 @@
   const SWX = [-30, 20];
   // 할리카르나소스: 쫄은 방 동 · 서(예시)
   const ADD1 = [-50, -20], ADD2 = [[-50, -20], [50, -20]], AMX = [50, 20];
-  const SIDE = { T1: [0, -34], D1: [-36, -14], H1: [-14, 34], D2: [-34, -2] };
+  const SIDE = { T1: [0, -34], D1: [-36, -14], H1: [-14, 34], D2: [-44, 2] };
 
   const KN = { BNpcName: '몹 이름', Action: '기술 이름', ContentFinderCondition: '던전 정보', InstanceContentTextData: '진행 목표', Quest: '퀘스트 이름', Status: '상태 이름' };
   const SRC = [['공개 위키 · 던전 문서', 'https://ffxiv.consolegameswiki.com/wiki/Haukke_Manor_(Hard)']]
@@ -76,7 +76,7 @@
 
           { h: '별궁 집사 = 전투 중 나타남 → 처치', cast: '',
             cap: '전투 중 별궁 집사가 나타남 → 처치한 뒤 다시 보스',
-            d: [BOSS(JS), B(BT, [-50, -30], BC[BT], { r: 9, sq: 1, gq: 2, out: 'fade' })],
+            d: [BOSS(JS), B(BT, [-50, -30], BC[BT], { r: 9, sq: 1, gq: 2 })],
             start: { T1: [0, -34], D1: [34, -8], H1: [-14, 34], D2: [14, 34] },
             steps: [
               `[${BT}] 전투 중 나타남: T1이 붙잡고 D1 · D2가 처치합니다.`,
@@ -116,7 +116,7 @@
             cap: '푸르게 빛나는 검기와 보스가 만드는 회전하는 검이 나타남 → 언제든 움직일 준비를 하고 피하기 · 보스가 쫄을 불러냄 → 최대한 빨리 처치',
             d: [BOSS(AS), BD([-60, -40], [60, 40], 14, 1, 'warn', 2, { c: SPIRIT }), BD([-60, -40], [60, 40], 14, 2, 'bad', 2, { c: SPIRIT, dl: 0.4 }),
               B(SW, SWX, BC[SW], { r: 6, sq: 3, gq: 5, out: 'fade' }), ZC(SWX, 16, 3, 'bad', 5, { c: SPIRIT }),
-              B(AD, [50, -30], BC[AD], { r: 9, sq: 5, gq: 6, out: 'fade' })],
+              B(AD, [50, -30], BC[AD], { r: 9, sq: 5, gq: 6 })],
             start: HOME,
             steps: [
               '[푸른 검기] 푸르게 빛나는 검기: 지나갈 자리(예: 대각선)를 보고 미리 비켜섭니다.',
@@ -165,7 +165,7 @@
 
           { h: '쫄 1마리 → 흡수 → 핏빛 비 = 흡수한 쫄 체력이 많을수록 큼 → 흡수 전에 체력 0 (딜 체크)', cast: '핏빛 비',
             cap: '쫄을 1마리, 2마리, 1마리 순서로 불러냄 · 잠시 후 흡수 · 이어서 피할 수 없는 핏빛 비 · 흡수할 때 쫄의 체력이 많을수록 피해가 큼 → 쫄이 나올 때마다 흡수 전에 체력을 0으로 · 쫄은 완전히 죽지 않으므로 0이 되면 무시 · 별궁 석상이 흡수되면 보스가 기절 · 침묵 면역',
-            d: [BOSS(HC, { r: 16 }), B(AD, ADD1, BC[AD], { r: 9, sq: 1, gq: 3, out: 'fade' })],
+            d: [BOSS(HC, { r: 16 }), B(AD, ADD1, BC[AD], { r: 9, sq: 1 }), B(ST, ADD2[1], BC[ST], { r: 9, sq: 5 })],
             start: { T1: [0, -50], D1: [36, 4], H1: [-14, 38], D2: [20, 38] },
             steps: [
               `[${AD}] 첫 쫄 1마리: 잠시 뒤 보스가 흡수하니 D1 · D2가 바로 공격합니다.`,
@@ -177,9 +177,9 @@
             seq: [
               { s: '쫄 1마리', mk: [AD], mkc: RED, mv: SIDE, tg: { D1: AD, D2: AD } },
               { s: '체력 0', mk: [], tg: { D1: HC, D2: HC }, mv: HOME },
-              { s: '흡수', cast: '흡수', by: HC, mk: [HC], mkc: BLOOD },
+              { s: '흡수', cast: '흡수', by: HC, eat: { [HC]: { on: [AD], g: 1.06 } }, mk: [HC], mkc: BLOOD },
               { s: '전체 공격', cast: '핏빛 비', by: HC, mk: RN, mkc: BLOOD },
-              { s: '기절 · 침묵 면역', mk: [HC], mkc: CUT }
+              { s: '기절 · 침묵 면역', cast: '흡수', by: HC, eat: { [HC]: { on: [ST], g: 1.06, t: 0.55 } }, mk: [HC], mkc: CUT }
             ],
             seqMap: [1, 2, 3, 4, 5],
             sw: { 1: '쫄은 완전히 죽지 않고 흡수될 때 남은 체력만큼 핏빛 비가 강해지므로, 0까지만 깎으면 할 일은 끝입니다.' },
@@ -187,7 +187,7 @@
 
           { h: '별궁의 하녀 2마리 → 하나가 0이면 즉시 흡수 · 체력 가득 찬 쪽 흡수 = 전멸 위험 → 한 마리씩 0으로', cast: '흡수',
             cap: '하녀 2마리 중 하나가 0이 되면 즉시 흡수 · 둘 다 0이 아니면 무작위로 하나를 흡수 · 체력이 가득 찬 쪽을 흡수하면 전멸할 수 있음 · 흡수하면 보스의 주는 피해 증가 → 한 마리를 먼저 0으로 만든 뒤 다른 한 마리에 집중',
-            d: [BOSS(HC, { r: 16 }), ...ADD2.map((xy, i) => B(NM(MS, i), xy, BC[MS], { r: 9, sq: 1, gq: i ? 4 : 2, out: 'fade' }))],
+            d: [BOSS(HC, { r: 16 }), ...ADD2.map((xy, i) => B(NM(MS, i), xy, BC[MS], { r: 9, sq: 1 }))],
             start: HOME,
             steps: [
               `[${MS}] 2마리: 둘 다 0이 아니면 보스가 무작위로 하나를 흡수합니다. 체력이 가득 찬 쪽을 흡수하면 전멸할 수 있습니다.`,
@@ -197,9 +197,9 @@
             ],
             seq: [
               { s: '하녀 2마리', mk: [MS, NM(MS, 1)], mkc: RED },
-              { s: '서쪽 먼저', mk: [MS], mkc: RED, mv: SIDE, tg: { D1: MS, D2: MS } },
-              { s: '동쪽 집중', mk: [NM(MS, 1)], mkc: RED, mv: { D1: [36, -14], D2: [34, -2] }, tg: { D1: NM(MS, 1), D2: NM(MS, 1) } },
-              { s: '흡수 · 피해 증가', cast: '흡수', by: HC, mk: ['T1'], mkc: RED, mv: HOME, tg: { D1: HC, D2: HC } }
+              { s: '서쪽 먼저', mk: [MS], mkc: RED, eat: { [HC]: { on: [MS], g: 1.06, t: 0.55 } }, mv: SIDE, tg: { D1: MS, D2: MS } },
+              { s: '동쪽 집중', mk: [NM(MS, 1)], mkc: RED, mv: { D1: [36, -14], D2: [44, 2] }, tg: { D1: NM(MS, 1), D2: NM(MS, 1) } },
+              { s: '흡수 · 피해 증가', cast: '흡수', by: HC, eat: { [HC]: { on: [NM(MS, 1)], g: 1.12 } }, mk: ['T1'], mkc: RED, mv: HOME, tg: { D1: HC, D2: HC } }
             ],
             seqMap: [1, 2, 3, 4],
             sw: { 1: '둘 다 체력이 남아 있으면 무작위로 하나를 흡수해 가득 찬 쪽이 걸릴 수 있으므로, 한 마리를 먼저 0으로 만들어 흡수 대상을 정해 둡니다.' },
