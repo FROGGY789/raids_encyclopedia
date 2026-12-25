@@ -35,8 +35,39 @@
     const p = c.seq.slice(0, o.gq).reduce((a, s) => { const v = s.bm && s.bm[o.b]; const q = v && LAST(v.to || v); return Array.isArray(q) ? q : a; }, o.xy); if (!Array.isArray(p)) return;
     const hit = c.d.some(z => { if (!z || !z.z || z.sq !== o.gq || z.k === 'warn' || z.k === 'shade') return false; const q = LAST(z.a || z.xy); return !!q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14; });
     if (hit) { if (o.gq >= n) { delete o.gq; delete o.out; } else o.gq++; } }); };
+  // 카드 마무리(모든 카드에 한 번): ① 걷는 길이 보스 · 쫄 몸(r 7 이상)을 뚫으면 둘레를 돌아가는 경로점을 넣음 ② 경기장 밖으로 넘치는 장판은 clip:1 로 자름(사람을 따라다니는 원은 그 장면의 사람 자리에서)
+  const CUT = PH => {
+    const pts = v => !v || v === 'home' ? [] : Array.isArray(v) ? (Array.isArray(v[0]) || (v[0] && v[0].at) ? v.map(x => pts(x)[0]) : [v.pol ? P(v[0], v[1]) : v]) : v.to !== undefined ? pts(v.to) : v.at ? [P(v.at[0], v.at[1])] : v.xy ? [v.xy] : [];
+    const end = v => { const q = pts(v); return q[q.length - 1] || null; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    PH.forEach(ph => ph.cards.forEach(c => { const d = c.d || [], A = d.find(o => o && o.arena === 'rect'), cur = {}, AT = [];
+      const out = p => A ? Math.max(Math.abs(p[0]) - (A.w || 64), Math.abs(p[1]) - (A.h || 96)) : Math.hypot(p[0], p[1]) - 100;
+      const U = d.filter(o => o && o.b && (o.r || 11) >= 7 && !o.on && end(o)).map(o => ({ n: String(o.b), p: end(o), r: o.r || 11, sq: o.sq || 0, gq: o.gq == null ? 99 : o.gq }));
+      const unit = k => U.find(u => u.n === k);
+      const go = (a, b, obs, dep) => { if (dep > 4) return [b]; let hit = null; const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 16) return [b];
+        obs.forEach(O => { const R = Math.min(O.r + 5, dist(a, O.c) - 0.5, dist(b, O.c) - 0.5); if (R < O.r * 0.75) return;
+          const t = Math.max(0, Math.min(1, ((O.c[0] - a[0]) * dx + (O.c[1] - a[1]) * dy) / L2)), q = [a[0] + dx * t, a[1] + dy * t], D = dist(q, O.c); if (t > 0.01 && t < 0.99 && D < R - 0.6 && (!hit || t < hit.t)) hit = { O, R, t, q, D }; });
+        if (!hit) return [b];
+        const L = Math.sqrt(L2), n = hit.D < 0.5 ? [-dy / L, dx / L] : [(hit.q[0] - hit.O.c[0]) / hit.D, (hit.q[1] - hit.O.c[1]) / hit.D], at = s => [+(hit.O.c[0] + n[0] * s).toFixed(1), +(hit.O.c[1] + n[1] * s).toFixed(1)];
+        const w = [1.14, -1.14, 1.7, -1.7].map(k => at(hit.R * k)).find(w => out(w) <= -5 && !obs.some(O => O !== hit.O && dist(w, O.c) < O.r)) || at(hit.R * 1.14); return [...go(a, w, obs, dep + 1), ...go(w, b, obs, dep + 1)]; };
+      Object.entries(c.start || {}).forEach(([r, v]) => { cur[r] = end(v); });
+      (c.seq || []).forEach((f, j0) => { const j = j0 + 1, live = U.filter(u => u.sq <= j && u.gq >= j), obs = live.map(u => ({ c: u.p, r: u.r })).concat(d.filter(o => o && o.z === 'c' && o.k === 'bad' && !o.on && o.r <= 22 && end(o) && (o.sq || 0) < j && (o.gq == null || o.gq >= j)).map(o => ({ c: end(o), r: o.r })));
+        Object.entries(f.bm || {}).forEach(([k, v]) => { const u = unit(k), q = u && end(v); if (q) { u.p = q; if (live.includes(u)) obs.push({ c: q, r: u.r }); } });
+        const mv = {}; let ch = 0;
+        Object.entries(f.mv || {}).forEach(([r, v]) => { mv[r] = v; const q = pts(v); if (!q.length) return; const a = cur[r]; cur[r] = q[q.length - 1]; if (!a || f.hop || f.slide || (v.to !== undefined && (v.hop || v.slide || v.split))) return;
+          const way = []; let s = a; q.forEach(b => { way.push(...go(s, b, obs, 0)); s = b; }); if (way.length === q.length) return; ch = 1; mv[r] = v.to !== undefined ? Object.assign({}, v, { to: way }) : way; });
+        if (ch) f.mv = mv;
+        [].concat(f.kb || []).forEach(K => { if (!K) return; const fr = K.from !== undefined ? K.from : f.by, s = typeof fr === 'string' ? cur[fr] || (unit(fr) || {}).p || [0, 0] : end(fr) || [0, 0], no = [].concat(K.resist || []);
+          (K.who && K.who !== '*' ? [].concat(K.who) : Object.keys(cur)).forEach(r => { const q = cur[r]; if (!q || no.includes(r) || r === fr) return; const L = dist(q, s) || 1; if (K.r != null && L > K.r) return;
+            const u = K.dir != null ? [Math.sin(K.dir * Math.PI / 180), -Math.cos(K.dir * Math.PI / 180)] : [(q[0] - s[0]) / L, (q[1] - s[1]) / L]; let n = K.d != null ? +K.d : 20; if (n < 0) n = -Math.min(-n, Math.max(0, L - 4));
+            const to = n => [q[0] + u[0] * n, q[1] + u[1] * n]; if (K.wall !== false) while (n > 0 && out(to(n)) > -5) n -= 1; cur[r] = to(n).map(x => +x.toFixed(1)); }); });
+        AT[j] = Object.assign({}, cur); });
+      d.forEach(o => { if (!o || !o.z || o.clip || o.k === 'shade' || o.rot || o.path || o.aim || o.chase) return;
+        const s = o.sq == null ? 1 : +o.sq, who = o.on && AT[s] && AT[s][o.on]; if (o.on && !(who && (o.z === 'c' || o.z === 'donut'))) return;
+        if (o.on) for (let k = s; k <= Math.min(AT.length - 1, o.gq == null ? 99 : o.gq); k++) if (dist(AT[k][o.on], who) > 1) return; // 도중에 자리가 바뀌면 자르지 않음
+        const p = who || end(o); if (o.z === 'c' && !(p && out(p) + o.r > 3)) return; if (who) { o.xy = who; delete o.at; } o.clip = 1; }); }));
+    return PH; };
   const LINK = PH => { let pv = null; PH.forEach(ph => ph.cards.forEach(c => { HOLD(c); const z = !c.start, m = c.seq[0].mv; if (z) c.start = Object.assign({}, HOME, m || {});
-    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return PH; };
+    if (pv) { const s0 = c.start; chain([{ cards: [pv, c] }]); if (z && c.start !== s0) { if (m) c.seq[0].mv = m; else delete c.seq[0].mv; } } pv = c; })); return CUT(PH); };
 
   /* ---- 바닥 · 보스 · 징 ---- */
   const SQ = { arena: 'rect', w: 100, h: 100, rail: false, tiles: 4 };
@@ -44,8 +75,10 @@
   const D0 = (o = {}) => [SQ, Object.assign({ b: BK, xy: C0, r: 11, c: BKC }, o), ...MKS];
   // 칸: 가운데 좌표 ±25 · ±75
   const TL = ([x, y], sq, k = 'bad', gq, o) => BQ([x, y - 25], [x, y + 25], 50, sq, k, gq, o);
-  const HOLE = (L, sq, gq) => L.map(p => Object.assign(BQ([p[0], p[1] - 24.6], [p[0], p[1] + 24.6], 49.2, sq, 'shade', gq || 99, { c: '#10141c', fall: 0 })));
-  const CRK = (L, sq, gq) => L.map(p => BQ([p[0], p[1] - 22], [p[0], p[1] + 22], 44, sq, 'shade', gq || 99, { c: '#a8602c', fall: 0 }));
+  // 때(sq)가 0 이면 처음부터 있는 바닥(env) · gq 를 주면 그 장면에서 사라짐
+  const PRE = (sq, gq) => sq ? {} : gq ? { env: 1, gq } : { env: 1 };
+  const HOLE = (L, sq, gq) => L.map(p => BQ([p[0], p[1] - 24.6], [p[0], p[1] + 24.6], 49.2, sq, 'shade', gq || 99, Object.assign({ c: '#10141c', fall: 0 }, PRE(sq, gq))));
+  const CRK = (L, sq, gq) => L.map(p => BQ([p[0], p[1] - 22], [p[0], p[1] + 22], 44, sq, 'shade', gq || 99, Object.assign({ c: '#a8602c', fall: 0 }, PRE(sq, gq))));
   // 장면 수를 넘는 gq 는 지움(끝까지 남음) · 첫 장면부터 있는 바닥 상태는 처음부터 보이게
   const FIX = PH => { PH.forEach(ph => ph.cards.forEach(c => { const n = c.seq.length; c.d.forEach(o => { if (o && o.gq > n) delete o.gq; if (o && o.sq === 0) { delete o.sq; } }); })); return PH; };
   const GRID = [-75, -25, 25, 75].flatMap(x => [-75, -25, 25, 75].map(y => [x, y]));
@@ -218,10 +251,10 @@
             kp: ['두 번 맞는 칸 = 구멍'] },
 
           { h: '고양이 주먹: 쳐올려져 앞으로 한 칸 → 멀쩡한 칸에 착지', en: 'Elevate and Eviscerate · Impact', cast: '고양이 주먹',
-            d: [...D0(), ...HOLE(NH2, 1), ...CRK(N10, 1),
-              TE(BK, 'D3', C0, [-25, -25], 1, 2, TBC), AW([-25, -25], [-72, -25], 2, 3), TL([-75, -25], 4, 'bad'), ...CRK([[-75, -25]], 5),
-              TE(BK, 'D4', C0, [25, 25], 5, 5, TBC), AW([25, 25], [72, 25], 5, 5), TL([75, 25], 6, 'bad'), ...CRK([[75, 25]], 7),
-              TE(BK, 'D1', C0, [-75, 25], 7, 7, TBC), AW([-75, 25], [-75, 72], 7, 7)],
+            d: [...D0(), ...HOLE(NH2, 0), ...CRK(N10, 0),
+              TE(BK, 'D3', C0, [-25, -25], 1, 2, TBC), AW([-25, -25], [-72, -25], 2, 3), TL([-75, -25], 4, 'bad', 4, { ok: ['D3'], c: ORA }), ...CRK([[-75, -25]], 5),
+              TE(BK, 'D4', C0, [25, 25], 5, 5, TBC), AW([25, 25], [72, 25], 5, 5), TL([75, 25], 6, 'bad', 6, { ok: ['D4'], c: ORA }), ...CRK([[75, 25]], 7),
+              TE(BK, 'D1', C0, [-75, 25], 7, 7, TBC), AW([-75, 25], [-75, 72], 7, 7), TE(BK, 'D2', C0, [75, -25], 7, 7, TBC), AW([75, -25], [75, -72], 7, 7)],
             cap: '고양이 주먹 = 줄이 이어진 한 명을 쳐올려 바라보는 방향으로 한 칸(10m) 날림 → 떨어진 칸에 금이 감 → 이미 금 간 칸에 떨어지면 부서지며 낙사 · 딜러 넷 또는 탱커 · 힐러 넷이 한 명씩 네 번 · 그림의 대상과 칸은 예시',
             start: 0,
             steps: [
@@ -238,15 +271,15 @@
               { s: '화살표', face: 'T1', pface: { D3: 270 }, mk: ['D3'], mkc: TBC },
               { s: '쳐올림', cast: '고양이 주먹', by: BK, bm: { [BK]: { to: [-4, -20], leap: 1 } }, mk: [], kb: { from: [-5, -25], d: 50, who: ['D3'], arrow: true } },
               { s: '충격', cast: '충격', by: BK, bm: { [BK]: C0 }, face: 'T1' },
-              { s: 'D4 줄', cast: '고양이 주먹', by: BK, mv: { D4: [25, 25], D2: [18, 40], D3: [-46, -26] }, face: 'T1', pface: { D4: 90, D3: null }, mk: ['D4'], mkc: TBC },
+              { s: 'D4 줄', cast: '고양이 주먹', by: BK, mv: { D4: [25, 25], D2: [10, 26], D3: [-46, -26] }, face: 'T1', pface: { D4: 90, D3: null }, mk: ['D4'], mkc: TBC },
               { s: '충격', cast: '충격', by: BK, face: 'T1', mk: [], kb: { from: [5, 25], d: 50, who: ['D4'], arrow: true, t: 0.1 } },
-              { s: 'D1 · D2', cast: '고양이 주먹', by: BK, mv: { D1: [-75, 25], D4: [44, 30] }, face: 'T1', pface: { D1: 180, D4: null }, mk: ['D1'], mkc: TBC }
+              { s: 'D1 · D2', cast: '고양이 주먹', by: BK, mv: { D1: [-75, 25], D2: [75, -25], D4: [44, 30] }, face: 'T1', pface: { D1: 180, D2: 0, D4: null }, mk: ['D1', 'D2'], mkc: TBC }
             ],
             roles: RL(), sw: { 1: '화살표와 칸이 빨갛게 바뀌면 부서지는 칸이라는 뜻 → 방향을 바꿈.' },
             kp: ['화살표 = 멀쩡한 칸으로'] },
 
           { h: '충격파 = 가운데에서 넉백 → 바닥 복구', en: 'Shockwave', cast: '충격파',
-            d: [...D0(), ...HOLE(NH2, 1, 3), ...CRK([...N10, ...NEW4], 1, 3)],
+            d: [...D0(), ...HOLE(NH2, 0, 3), ...CRK([...N10, ...NEW4], 0, 3)],
             cap: '충격파 = 가운데에서 바깥으로 크게 밀려남(넉백 방지로 막을 수 있음) → 보스에게 붙어 구멍이 없는 대각을 등지고 섬 → 끝나면 바닥이 모두 복구',
             start: 0,
             steps: [
@@ -335,7 +368,7 @@
         cards: [
           { h: '카피 캣의 고양이 주먹 + 보스의 그림자 드리우기(직선 쉐어)', en: 'Copycat · Elevate and Eviscerate + Overshadow', cast: '카피 캣',
             d: [...D0(), ...HOLE(NH2, 1), ...CRK(N10, 1), { b: CP, xy: [0, -112], r: 10, c: CPC, sq: 1, look: C0 },
-              TE(CP, 'H1', [0, -112], [-25, -25], 2, 2, TBC), AW([-25, -25], [-72, -25], 2, 2), BQ(C0, [0, 100], 25, 2, 'warn', 2, { c: GRN }), BQ(C0, [0, 100], 25, 3, 'buf', 3, { c: GRN }), TL([-75, -25], 4, 'bad'), ...CRK([[-75, -25]], 5)],
+              TE(CP, 'H1', [0, -112], [-25, -25], 2, 2, TBC), AW([-25, -25], [-72, -25], 2, 2), BQ(C0, [0, 100], 25, 2, 'warn', 2, { c: GRN }), BQ(C0, [0, 100], 25, 3, 'buf', 3, { c: GRN }), TL([-75, -25], 4, 'bad', 4, { ok: ['H1'], c: ORA }), ...CRK([[-75, -25]], 5)],
             cap: '다시 생쥐 몰이로 칸이 부서진 뒤 · 카피 캣 = 고양이 주먹(처음과 반대 역할 넷) · 보스 = 그림자 드리우기(무작위 한 명 쪽으로 폭 5m 직선 쉐어) → 주먹 대상은 착지 칸만 보고 나머지는 한 줄로 · 네 번 되풀이',
             start: 0,
             steps: [
@@ -394,7 +427,7 @@
               '[고양이 돌풍] 저마다 반지름 5m 원: 건너간 자리에서 여덟 방향으로 흩어짐.'
             ],
             seq: [
-              { s: '동쪽 줄', cast: '도약 2연속 손톱', by: BK, mv: WST(48), face: 0, mk: R8, mkc: ORA },
+              { s: '동쪽 줄', cast: '도약 2연속 손톱', by: BK, mv: WST(50), face: 0, mk: R8, mkc: ORA },
               { s: '동쪽', cast: '도약 2연속 손톱', by: BK, bm: { [BK]: { to: [50, 0], leap: 1 } }, face: 0, mk: R8, mkc: ORA },
               { s: '서쪽', cast: '도약 2연속 손톱', by: BK, mv: { T1: [66, -28], T2: [80, -28], D1: [70, -8], D2: [84, -8], H1: [70, 26], H2: [84, 26], D3: [70, 9], D4: [84, 9] }, face: 0, mk: R8, mkc: ORA },
               { s: '산개', cast: '고양이 돌풍', by: BK, mv: ALLSP, face: 0, mk: R8, mkc: ORA }
@@ -458,6 +491,7 @@
   const WED = GO(['T1', 'T2', 'D1', 'D2', 'H1', 'H2', 'D3', 'D4'], [P(157.5, 34), P(150, 48), P(165, 48), P(149, 62), P(166, 62), P(145, 77), P(157.5, 77), P(170, 77)]);
   const SHN = [0, -88], SHSE = [78, 78];
   const JE = [50, 0], JW = [-50, 0], NC = [0, -50], SC0 = [0, 50], J1 = [-50, -50], J4 = [-50, 50];
+  const NLP = SHIFT(S(CRS(17), DPC(45), { H2: [19, 0], H1: [-21, 0], D4: [46, 0], D1: [-47, 0] }), J4); // 십자 안 = 탱커 · 힐러 / 바깥 = 표식 있는 딜러
   const NWK = GO(GA, [P(302, 18), P(328, 18), P(308, 31), P(322, 31)]), SEK = GO(GB, [P(122, 18), P(148, 18), P(128, 31), P(142, 31)]);
   const NEK = GO(GB, [P(32, 18), P(58, 18), P(38, 31), P(52, 31)]), SWK = GO(GA, [P(212, 18), P(238, 18), P(218, 31), P(232, 31)]);
   const GALE1 = { T1: [-30, -34], H1: [-80, -30], D3: [-32, -80], D1: [-80, -80], T2: [30, 34], H2: [80, 30], D4: [32, 80], D2: [80, 80] };
@@ -611,7 +645,7 @@
               '[피묻은 손톱자국] 이어지는 강한 전체 피해: 경감 · 보호막.'
             ],
             seq: [
-              { s: '서쪽 줄', cast: '도약 4연속 손톱', by: BK, mv: Q1(JW), face: 0, mk: [] },
+              { s: '서쪽 줄', cast: '도약 4연속 손톱', by: BK, mv: S(Q1(JW), { H2: [-6, 14.5] }), face: 0, mk: [] },
               { s: '첫째', cast: '도약 4연속 손톱', by: BK, bm: { [BK]: { to: JW, leap: 1 } }, face: 0, mk: DP, mkc: TBC },
               { s: '교대', mv: Q2(JW), face: 0, mk: [] },
               { s: '둘째', cast: '도약 4연속 손톱', by: BK, face: 0, mk: TH, mkc: TBC },
@@ -657,7 +691,7 @@
 
           { h: '고양이 주먹 보는 법: 새 칸 모서리에서 맞은편 모서리 보기', en: 'Copycat · Elevate and Eviscerate', cast: '고양이 주먹',
             d: [...D0(), ...STRIP(0), { b: CP, xy: CPN, r: 10, c: CPC, sq: 1, look: C0 },
-              TE(CP, 'D4', CPN, [41, -91], 2, 4, TBC), TL([25, -75], 2, 'safe', 4), AW([41, -91], [12, -62], 3, 3), ...CROSS([25, -75], 4), TL([25, -75], 5, 'bad'), ...CRK([[25, -75]], 6),
+              TE(CP, 'D4', CPN, [41, -91], 2, 4, TBC), TL([25, -75], 2, 'safe', 4), AW([41, -91], [12, -62], 3, 3), ...CROSS([25, -75], 4), TL([25, -75], 5, 'bad', 5, { ok: ['D4'], c: ORA }), ...CRK([[25, -75]], 6),
               TE(CP, 'D3', CPN, [-41, 91], 6, 6, TBC), TL([-25, 75], 6, 'safe', 6), ...CROSS([-25, 75], 7)],
             cap: '고양이 주먹 = 발바닥 표식 한 명 뒤에 카피 캣이 나타나 침 · 숙이고 오른팔이 빛남 = 바라보는 쪽으로 10m 날림 · 서서 왼팔이 빛남 = 제자리 → 둘이 두 번씩 무작위 → 새 칸 모서리에서 맞은편 모서리를 보면 어느 쪽이든 같은 칸 안에서 끝남 · 맞은 칸의 가로줄 · 세로줄 전체에 충격파 → 닿으면 낙사',
             start: 0,
@@ -672,9 +706,9 @@
             ],
             seq: [
               { s: '분신', cast: '카피 캣', by: BK, mv: S(CELL([-27, 27]), { T1: [27, -27] }), face: 'T1', mk: [] },
-              { s: 'D4 표식', cast: '고양이 주먹', by: CP, mv: { D4: [41, -91], T1: [-13, 27] }, face: 'T1', mk: ['D4'], mkc: TBC },
+              { s: 'D4 표식', cast: '고양이 주먹', by: CP, mv: { D4: [41, -91], T1: [-13, 13], H1: [-41, 13] }, face: 'T1', mk: ['D4'], mkc: TBC },
               { s: '대각', face: 'T1', pface: { D4: 225 }, mk: ['D4'], mkc: TBC },
-              { s: '날림', cast: '고양이 주먹', by: CP, bm: { [CP]: { to: [54, -104], leap: 1 } }, face: 'T1', mk: [], kb: { from: [54, -104], d: 45, who: ['D4'], arrow: true } },
+              { s: '날림', cast: '고양이 주먹', by: CP, bm: { [CP]: { to: [54, -104], leap: 1 } }, face: 'T1', mk: [], kb: { from: [54, -104], d: 50, who: ['D4'], arrow: true } },
               { s: '충격', cast: '충격', by: CP, bm: { [CP]: CPN }, face: 'T1' },
               { s: 'D3 표식', cast: '고양이 주먹', by: CP, mv: S(CELL([27, 27]), { D3: [-41, 91] }), face: 'T1', pface: { D3: 45, D4: null }, mk: ['D3'], mkc: TBC },
               { s: '제자리', cast: '고양이 주먹', by: CP, bm: { [CP]: { to: [-54, 104], leap: 1 } }, face: 'T1', mk: [] }
@@ -685,7 +719,7 @@
 
           { h: '고양이 주먹 셋째 · 넷째: 근접은 안쪽 새 칸', en: 'Elevate and Eviscerate ×2', cast: '고양이 주먹',
             d: [...D0(), ...STRIP(0), ...CRK([[25, -75], [-25, 75]], 0), { b: CP, xy: CPN, r: 10, c: CPC, look: C0 },
-              TE(CP, 'D1', CPN, [-41, -41], 1, 1, TBC), TL([-25, -25], 1, 'safe', 1), ...CROSS([-25, -25], 2), TL([-25, -25], 3, 'bad'), ...CRK([[-25, -25]], 4),
+              TE(CP, 'D1', CPN, [-46, -46], 1, 1, TBC), TL([-25, -25], 1, 'safe', 1), ...CROSS([-25, -25], 2), TL([-25, -25], 3, 'bad', 3, { ok: ['D1'], c: ORA }), ...CRK([[-25, -25]], 4),
               TE(CP, 'D2', CPN, [41, 41], 4, 4, TBC), TL([25, 25], 4, 'safe', 4), ...CROSS([25, 25], 5)],
             cap: '대상은 언제나 같은 역할 넷(그림: 딜러) · 원거리와 힐러는 바깥 새 칸 · 근접과 탱커는 보스 옆 안쪽 새 칸 → 나머지는 매번 대상과 가로 · 세로가 겹치지 않는 대각 칸으로',
             start: 0,
@@ -697,8 +731,8 @@
               '[고양이 주먹] D2 칸의 가로줄 · 세로줄 충격파: 북서 칸에서 무사 → T1 체력을 채움.'
             ],
             seq: [
-              { s: 'D1 표식', cast: '고양이 주먹', by: CP, bm: { [CP]: CPN }, mv: S(CELL([27, 27]), { D1: [-41, -41] }), face: 'T1', pface: { D1: 135, D3: null }, mk: ['D1'], mkc: TBC },
-              { s: '날림', cast: '고양이 주먹', by: CP, bm: { [CP]: { to: [-54, -54], leap: 1 } }, face: 'T1', mk: [], kb: { from: [-54, -54], d: 45, who: ['D1'], arrow: true, wall: false } },
+              { s: 'D1 표식', cast: '고양이 주먹', by: CP, bm: { [CP]: CPN }, mv: S(CELL([27, 27]), { D1: [-46, -46] }), face: 'T1', pface: { D1: 135, D3: null }, mk: ['D1'], mkc: TBC },
+              { s: '날림', cast: '고양이 주먹', by: CP, bm: { [CP]: { to: [-59, -59], leap: 1 } }, face: 'T1', mk: [], kb: { from: [-59, -59], d: 50, who: ['D1'], arrow: true, wall: false } },
               { s: '충격', cast: '충격', by: CP, bm: { [CP]: CPN }, face: 'T1' },
               { s: 'D2 표식', cast: '고양이 주먹', by: CP, mv: S(CELL([-27, -27]), { D2: [41, 41] }), face: 'T1', pface: { D2: 315, D1: null }, mk: ['D2'], mkc: TBC },
               { s: '제자리', cast: '고양이 주먹', by: CP, bm: { [CP]: { to: [54, 54], leap: 1 } }, face: 'T1', mk: [] }
@@ -708,8 +742,8 @@
             kp: ['원거리 바깥 · 근접 안쪽'] },
 
           { h: '꾹꾹이 → 충격파 21m 넉백 = 먼저 복구되는 대각 구석 → 고양이 돌풍', en: 'Biscuit Maker → Shockwave → Grimalkin Gale', cast: '충격파',
-            d: [...D0(), ...STRIP(0, 2), ...CRK(FRESH, 0, 2), TE(BK, 'T1', C0, [-16, -26], 1, 1, TBC),
-              ...HOLE([[75, -75], [75, -25], [-75, 25], [-75, 75]], 2, 4), ...CRK([...OLD4, ...FRESH], 2, 4), ...[[-75, -75], [-75, -25], [75, 75], [75, 25]].map(p => TL(p, 2, 'safe', 4)), ...SPZ(GALE1, 25, 4)],
+            d: [...D0(), ...HOLE([[-75, -75], [-75, -25], [75, 75], [75, 25]], 0, 2), TE(BK, 'T1', C0, [-16, -26], 1, 1, TBC),
+              ...HOLE([[75, -75], [75, -25], [-75, 25], [-75, 75]], 0, 4), ...CRK([...OLD4, ...FRESH], 0, 4), ...[[-75, -75], [-75, -25], [75, 75], [75, 25]].map(p => TL(p, 2, 'safe', 4)), ...SPZ(GALE1, 25, 4)],
             cap: '꾹꾹이 두 번 → 충격파 = 가운데에서 21m 넉백(넉백 방지로 막을 수 없음) · 대각으로 마주 보는 구석 네 칸만 먼저 복구됨(빛줄기가 촘촘한 쪽) → 서쪽 조와 동쪽 조가 나뉘어 밀린 뒤 저마다 반지름 5m 산개(고양이 돌풍)',
             start: 0,
             steps: [
@@ -768,7 +802,7 @@
               '[그림자 영혼] 남쪽에 잠든 분신 · 보스와 줄: 「남쪽 = 왼쪽으로 뜀 · 4연속」으로 기억.'
             ],
             seq: [
-              { s: '서쪽 줄', cast: '도약 4연속 손톱', by: BK, bm: { [BK]: C0 }, mv: Q1(JW), face: 0, mk: [] },
+              { s: '서쪽 줄', cast: '도약 4연속 손톱', by: BK, bm: { [BK]: C0 }, mv: S(Q1(JW), { H2: [-6, 14.5] }), face: 0, mk: [] },
               { s: '첫째', cast: '도약 4연속 손톱', by: BK, bm: { [BK]: { to: JW, leap: 1 } }, face: 0, mk: DP, mkc: TBC },
               { s: '교대', mv: Q2(JW), face: 0, mk: [] },
               { s: '둘째', cast: '도약 4연속 손톱', by: BK, face: 0, mk: TH, mkc: TBC },
@@ -804,7 +838,7 @@
 
           { h: '4연속 분신 + 손톱 갈기: 표식 넷은 밖 · 나머지가 안에서 유도', en: 'Soulshade Leaping Quadruple Crossing + Nailchipper', cast: '손톱 갈기',
             d: [...D0({ xy: J1 }), { b: SH, xy: SC0, r: 9, c: SHC, look: C0 }, TE(BK, SH, J1, SC0, 1, 1, SHC), ZC(J4, 11, 1, 'buf', 2, { c: ORA }),
-              ...X4(J4, 45, 3, 'bad', 3, { ok: DP }), ...TH.map(r => ON(r, SHIFT(CRS(44), J4)[r], 25, 3, 'bad', 3, { ok: [r], c: ORA })), ...X4(J4, 45, 5, 'bad', 5, { ok: TH }), ...X4(J4, 45, 6, 'warn'), ...X4(J4, 45, 7, 'bad'), ...DP.map(r => ON(r, SHIFT(DPC(44), J4)[r], 25, 7, 'bad', 7, { ok: [r], c: ORA }))],
+              ...X4(J4, 45, 3, 'bad', 3, { ok: DP }), ...TH.map(r => ON(r, r === 'H2' ? [-6, 64.5] : SHIFT(CRS(44), J4)[r], 25, 3, 'bad', 3, { ok: [r], c: ORA })), ...X4(J4, 45, 5, 'bad', 5, { ok: TH }), ...X4(J4, 45, 6, 'warn'), ...X4(J4, 45, 7, 'bad'), ...DP.map(r => ON(r, NLP[r], 25, 7, 'bad', 7, { ok: [r], c: ORA }))],
             cap: '4연속 손톱을 저장한 분신이면 손톱 갈기가 함께 옴 = 한 역할 넷에게 주황 표식(반지름 5m · 첫째 부채꼴과 함께) → 다른 역할 넷에게 표식(넷째 부채꼴과 함께) → 표식이 없는 넷이 먼저 대각 안쪽에서 부채꼴을 맞고, 표식을 받은 넷은 십자 바깥 끝',
             start: 0,
             steps: [
@@ -818,11 +852,11 @@
             ],
             seq: [
               { s: '남쪽 줄', cast: '그림자 영혼', by: BK, bm: { [BK]: J4 }, mv: { T1: [-50, 24], T2: [-30, 30], D1: [-72, 60], D2: [-30, 66], H1: [-76, 40], H2: [-20, 48], D3: [-66, 26], D4: [-50, 80] }, face: 'T1', aggro: { [BK]: 'T1' }, mk: [] },
-              { s: '탱힐 표식', cast: '손톱 갈기', by: BK, mv: Q1(J4), face: 0, mk: TH, mkc: ORA },
-              { s: '첫째', cast: '도약 4연속 손톱', by: SH, bm: { [SH]: { to: [-37, 50], leap: 1 } }, face: 0, mk: TH, mkc: ORA },
+              { s: '탱힐 표식', cast: '손톱 갈기', by: BK, mv: S(Q1(J4), { H2: [-6, 64.5] }), face: 0, mk: TH, mkc: ORA },
+              { s: '첫째', cast: '도약 4연속 손톱', by: SH, bm: { [SH]: { to: [-44, 50], leap: 1 }, [BK]: [-56, 50] }, face: 0, mk: TH, mkc: ORA },
               { s: '교대', mv: Q2(J4), face: 0, mk: DP, mkc: ORA },
               { s: '둘째', cast: '도약 4연속 손톱', by: SH, face: 0, mk: DP, mkc: ORA },
-              { s: '십자', cast: '도약 4연속 손톱', by: SH, mv: SHIFT(S(CRS(17), DPC(45)), J4), face: 0, mk: DP, mkc: ORA },
+              { s: '십자', cast: '도약 4연속 손톱', by: SH, mv: NLP, face: 0, mk: DP, mkc: ORA },
               { s: '넷째 + 원', cast: '손톱 갈기', by: BK, face: 0, mk: DP, mkc: ORA }
             ],
             roles: [['보스를 4번 징으로', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']],
@@ -835,7 +869,7 @@
         cards: [
           { h: '고양이 주먹 + 그림자 드리우기 = 나머지 일곱이 직선 쉐어', en: 'Copycat · Elevate and Eviscerate + Overshadow', cast: '그림자 드리우기',
             d: [...D0(), ...STRIP(1), { b: CP, xy: CPN, r: 10, c: CPC, sq: 1, look: C0 }, TE(CP, 'H1', CPN, [41, -91], 2, 2, TBC), TL([25, -75], 2, 'safe', 2),
-              BQ(C0, [-100, 100], 25, 2, 'warn', 2, { c: GRN }), BQ(C0, [-100, 100], 25, 3, 'buf', 3, { c: GRN }), ...CROSS([25, -75], 3), TL([25, -75], 4, 'bad'), ...CRK([[25, -75]], 5)],
+              BQ(C0, [-100, 100], 25, 2, 'warn', 2, { c: GRN }), BQ(C0, [-100, 100], 25, 3, 'buf', 3, { c: GRN }), ...CROSS([25, -75], 3), TL([25, -75], 4, 'bad', 4, { ok: ['H1'], c: ORA }), ...CRK([[25, -75]], 5)],
             cap: '생쥐 몰이(두 번째)도 처음과 같은 방법으로 여덟 칸 → 카피 캣의 고양이 주먹 네 번(처음과 반대 역할) · 보스는 매번 그림자 드리우기나 손톱 분리 가운데 하나(둘씩 · 무작위 순서) → 그림자 드리우기 = 폭 5m 직선 쉐어를 주먹 대상을 뺀 일곱이',
             start: 0,
             steps: [
@@ -846,7 +880,7 @@
               '[카피 캣] 네 번이 끝날 때까지: 대상은 새 칸 · 나머지는 매번 대각 칸에서 보스 기술을 처리.'
             ],
             seq: [
-              { s: '두 줄 바닥', cast: '카피 캣', by: BK, bm: { [BK]: C0 }, mv: S(CELL([-27, 27]), { T1: [-20, 14] }), face: 'T1', mk: [] },
+              { s: '두 줄 바닥', cast: '카피 캣', by: BK, bm: { [BK]: C0 }, mv: S(CELL([-27, 27]), { T1: [-13, 13], H1: [-41, 13] }), face: 'T1', mk: [] },
               { s: 'H1 · 직선', cast: '그림자 드리우기', by: BK, mv: S({ H1: [41, -91] }, GO(['T1', 'T2', 'D1', 'D2', 'H2', 'D3', 'D4'], [P(225, 21), P(214, 34), P(236, 34), P(217, 47), P(233, 47), P(219, 60), P(231, 60)])), face: 225, pface: { H1: 225 }, mk: ['H1', 'D4'], mkc: { H1: TBC, D4: GRN } },
               { s: '쉐어 + 주먹', cast: '그림자 드리우기', by: BK, bm: { [CP]: { to: [54, -104], leap: 1 } }, face: 225, mk: ['D4'], mkc: GRN },
               { s: '충격', cast: '충격', by: CP, bm: { [CP]: CPN }, face: 225, mk: [] },
@@ -857,7 +891,7 @@
 
           { h: '고양이 주먹 + 손톱 분리 = 역할끼리 부채꼴', en: 'Elevate and Eviscerate + Splintering Nails', cast: '손톱 분리',
             d: [...D0(), ...STRIP(0), ...CRK([[25, -75]], 0), { b: CP, xy: CPN, r: 10, c: CPC, look: C0 }, TE(CP, 'T1', CPN, [-41, -41], 1, 1, TBC), TL([-25, -25], 1, 'safe', 1),
-              ...[169, 135, 101].map(a => CN(C0, a, 50, 1, 'warn', 1, { c: SKY })), CN(C0, 169, 50, 2, 'buf', 2, { c: '#4a8ae8' }), CN(C0, 135, 50, 2, 'buf', 2, { c: GRN }), CN(C0, 101, 50, 2, 'buf', 2, { c: TBC }), ...CROSS([-25, -25], 2), TL([-25, -25], 3, 'bad'), ...CRK([[-25, -25]], 4)],
+              ...[169, 135, 101].map(a => CN(C0, a, 50, 1, 'warn', 1, { c: SKY })), CN(C0, 169, 50, 2, 'buf', 2, { c: '#4a8ae8' }), CN(C0, 135, 50, 2, 'buf', 2, { c: GRN }), CN(C0, 101, 50, 2, 'buf', 2, { c: TBC }), ...CROSS([-25, -25], 2), TL([-25, -25], 3, 'bad', 3, { ok: ['T1'], c: ORA }), ...CRK([[-25, -25]], 4)],
             cap: '손톱 분리 = 탱커 · 힐러 · 딜러 역할마다 한 명 쪽으로 부채꼴 → 맞으면 참격 저항이 떨어져 두 부채꼴에 걸리면 쓰러짐 → 안전한 칸에서 보스를 보고 왼쪽부터 탱커 · 힐러 · 딜러로 벌려 섬(주먹 대상은 빠짐)',
             start: 0,
             steps: [
@@ -877,7 +911,7 @@
             kp: ['왼쪽부터 탱 · 힐 · 딜'] },
 
           { h: '충격파 · 고양이 돌풍 두 번째 = 반대쪽 대각일 수도 있음', en: 'Shockwave → Grimalkin Gale', cast: '충격파',
-            d: [...D0(), ...HOLE([[-75, -75], [-75, -25], [75, 25], [75, 75]], 1, 3), ...CRK([...OLD4, ...FRESH], 1, 3), ...[[75, -75], [75, -25], [-75, 25], [-75, 75]].map(p => TL(p, 1, 'safe', 3)), ...SPZ(GALE2, 25, 3)],
+            d: [...D0(), ...HOLE([[75, -75], [75, -25], [-75, 25], [-75, 75]], 0, 1), ...HOLE([[-75, -75], [-75, -25], [75, 25], [75, 75]], 0, 3), ...CRK([...OLD4, ...FRESH], 0, 3), ...[[75, -75], [75, -25], [-75, 25], [-75, 75]].map(p => TL(p, 1, 'safe', 3)), ...SPZ(GALE2, 25, 3)],
             cap: '처음과 같은 21m 넉백 → 이번 그림은 북동 · 남서 구석이 먼저 복구되는 예시 → 서쪽 조는 남서 · 동쪽 조는 북동 → 밀린 뒤 저마다 반지름 5m 산개',
             start: 0,
             steps: [
@@ -959,7 +993,7 @@
             kp: ['구석 → 보스 손 확인'] },
 
           { h: '격노 = 생쥐 몰이로 모든 칸이 부서짐 → 10:02 전에 처치', en: 'Mouser (enrage)', cast: '생쥐 몰이',
-            d: [...D0(), ...HITS(GRID, 2, 'bad', 4), ...CRK(GRID, 3)],
+            d: [...D0(), ...HITS(GRID.filter(p => p[0] !== 25), 2, 'bad', 4), ...CRK(GRID, 3)],
             cap: '마지막 생쥐 몰이는 네 칸씩 여덟 번 → 열여섯 칸이 모두 두 번 맞아 부서짐 → 시전(8초)과 부서지는 동안이 마지막 기회 · 전멸은 전투 시작 뒤 약 10분 2초',
             start: 0,
             steps: [
@@ -969,7 +1003,7 @@
             ],
             seq: [
               { s: '마지막 시전', cast: '생쥐 몰이', by: BK, mv: HOME, face: 'T1', tg: TGT(BK), mk: [] },
-              { s: '네 칸씩', cast: '생쥐 몰이', by: BK, face: 'T1', tint: { c: '#c02030', a: 0.14 } },
+              { s: '네 칸씩', cast: '생쥐 몰이', by: BK, mv: S(CELL([27, 27]), { T1: [27, -27] }), face: 'T1', tint: { c: '#c02030', a: 0.14 } },
               { s: '격노', cast: '생쥐 몰이', by: BK, face: 'T1', tint: { c: '#c02030', a: 0.26 }, tg: TGT(BK) }
             ],
             roles: RL(), kp: ['10:02 전 처치'] }
