@@ -26,7 +26,7 @@
     [AS]: '#5ac0e0', [GA]: '#8a8a7a', [KU]: '#d8c890', [HP]: '#f0d070', [LP]: '#6a5a8a' };
   const BXY = [0, -10];
   const BOSS = (n, o = {}) => B(n, BXY, BC[n], Object.assign({ r: 14 }, o));
-  const LION = () => BOSS(WL, { md: '임두구드', paint: { c: '#c8a860', k: 0.85 } }); // 이름만으로는 날개 한 짝 모형이 붙어서, 날개 달린 네발짐승 모형으로
+  const LION = () => BOSS(WL);
   const HOME = { T1: [0, -34], D1: [16, 8], H1: [-14, 34], D2: [14, 34] };
   const ENTRY = stack([0, 44], RN, 0.8);
   const RED = '#d24545', CUT = '#3d7ad0', PUR = '#8a4ab0', POI = '#6aa040', GOLD = '#e0b040', LIGHT = '#f0e8a0', DARK = '#5a3a7a', REGEN = '#6ac07a';
