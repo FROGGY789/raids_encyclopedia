@@ -711,6 +711,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   }
 
   /* ---------- 상태 (카드를 넘겨도 유지) ---------- */
+  let COVER = null;        // 표지(cover.js)용으로 장면만 만드는 중
   let R = null;            // 현재 장면
   let CUR = null;          // 현재 카드 items
   let OPTS = {};           // 메타 없을 때 넘겨받은 제목 등
@@ -861,7 +862,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
   function build({ T, OrbitControls }, items, pal, { meta, autoplay, atEnd }) {
     GLOW = new Set();
     const W = () => stage.clientWidth || 800, H = () => stage.clientHeight || 600;
-    if (!RENDERER) {
+    if (!COVER && !RENDERER) {
       RENDERER = new T.WebGLRenderer({ antialias: true, alpha: false });
       RENDERER.setPixelRatio(prFor(stage.clientWidth || 800, stage.clientHeight || 600));
       RENDERER.shadowMap.enabled = !LOWQ;
@@ -869,7 +870,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       RENDERER.domElement.tabIndex = 0;
       RENDERER.domElement.setAttribute('aria-label', '기믹 3D 필드. 드래그해서 회전');
     }
-    const renderer = RENDERER;
+    const renderer = COVER ? COVER.fake() : RENDERER;
     { const sz = renderer.getSize(new T.Vector2()); if (sz.x !== W() || sz.y !== H()) renderer.setSize(W(), H(), false); } // 같은 크기면 캔버스를 비우지 않음
     if (renderer.domElement.parentElement !== stage) stage.prepend(renderer.domElement);
     // 연속 재생으로 넘어온 경우: 이전 기믹 끝 위치에서 이어서 움직임
@@ -3824,6 +3825,13 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       if (on !== !!F.on) { F.on = on; F.mats.forEach(m => { if (on) { m.userData.airT = m.transparent; m.transparent = true; } else if (m.userData.airT != null) { m.transparent = m.userData.airT; delete m.userData.airT; } m.needsUpdate = true; }); }
       if (on) { F.mats.forEach((m, j) => { F.op[j] = m.opacity; m.opacity *= k; }); F.faded = 1; } });
     const airPost = () => FLYU.forEach(F => { if (!F.faded) return; F.faded = 0; F.mats.forEach((m, j) => { m.opacity = F.op[j]; }); });
+    if (COVER) return { scene, G, ENT, STEPS, LBL, items, lineOnAt, renderStep,
+      tick(t, dt) { const k = f => 1 - Math.pow(1 - f, dt * 60), turn = (d, f) => { while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d * k(f); };
+        PFROLES.forEach(r => { const pw = pawns[r], ud = pw && pw.g.userData; if (!ud || !pw.fg || ud.pyWant == null || ud.pyaw == null) return; ud.pyaw += turn(ud.pyWant - ud.pyaw, 0.14); pw.fg.rotation.y = ud.pyaw; });
+        ENT.forEach(e => { if (e.kind !== 'unit') return; const ud = e.g.userData; if (!(ud.beast || ud.uyaw) || ud.yawWant == null || ud.yaw == null) return; ud.yaw += turn(ud.yawWant - ud.yaw, 0.12); e.g.rotation.y = ud.yaw; });
+        animators.forEach(f => { if (!REDUCED || f.always) f(t); }); },
+      settle() { ENT.forEach(e => { const ud = e.g.userData; if (e.kind === 'unit' && ud.yawWant != null) { ud.yaw = ud.yawWant; if (ud.beast || ud.uyaw) e.g.rotation.y = ud.yaw; } }); },
+      dispose() { ro.disconnect(); controls.dispose(); disposables.forEach(d => d.dispose && d.dispose()); } };
     (function loop() {
       raf = requestAnimationFrame(loop);
       const t = clock.getElapsedTime();
@@ -3915,6 +3923,24 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       }
     };
   }
+
+  /* ---------- 표지: 카드 하나를 재생창 없이 「장면 덩어리」로 돌려줌 (cover.js · tools/cover-build.js 가 씀) ----------
+   * const S = await Arena3D.sceneOf(items, { pal }) → S.scene 을 다른 three 장면에 붙이고 S.renderStep(i, u) · S.tick(t, dt) 로 움직임.
+   * 재생창이 쓰는 값(stage · bar · CUR …)은 부르는 동안만 바꿨다가 그대로 돌려놓음 */
+  const coverCall = (items, sv, fn) => { const k = [stage, bar, CUR, OPTS, camState, EDIT, GLOW, CARRY]; stage = sv.stage; bar = sv.bar; CUR = items; OPTS = {}; camState = null; EDIT = false; GLOW = sv.glow || GLOW;
+    try { return fn(); } finally { sv.glow = GLOW; [stage, bar, CUR, OPTS, camState, EDIT, GLOW, CARRY] = k; } };
+  window.Arena3D.libs = () => loadLibs().then(L => L, e => { libs = null; throw e; });
+  window.Arena3D.isOpen = () => !!(dlg && dlg.open);
+  window.Arena3D.sceneOf = async (items, o = {}) => {
+    const L = await loadLibs(), pal = Object.assign({}, palette()); ensureDialog(); Object.keys(o.pal || {}).forEach(k => { pal[k] = parseRGBA(o.pal[k]); });
+    const sv = { stage: document.createElement('div'), bar: document.createElement('div') }; sv.stage.innerHTML = '<div class="a3d-hint"></div><div class="a3d-cast"></div>';
+    const fake = () => { const c = document.createElement('canvas'); sv.stage.appendChild(c); return { domElement: c, getSize: v => v.set(800, 600), setSize() {}, setPixelRatio() {}, render() {}, shadowMap: {} }; };
+    const S = coverCall(items, sv, () => { COVER = { fake }; try { return build(L, items, pal, { meta: metaOf(items), autoplay: false }); } finally { COVER = null; } });
+    ['renderStep', 'tick'].forEach(k => { const f = S[k]; S[k] = (...a) => coverCall(items, sv, () => f(...a)); });
+    S.STEPS.forEach(x => { x.mit = null; }); // 외생기 아이콘은 표지에 안 그림
+    S.scene.background = null; S.scene.fog = null; S.scene.children.filter(c => c.isLight).forEach(l => S.scene.remove(l));
+    return S;
+  };
 
   function teardown() { if (R) { R.dispose(); R = null; } }
   function dropRenderer() { if (RENDERER) { RENDERER.dispose(); RENDERER.forceContextLoss && RENDERER.forceContextLoss(); RENDERER.domElement.remove(); RENDERER = null; } }
