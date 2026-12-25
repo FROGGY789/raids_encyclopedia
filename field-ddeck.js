@@ -255,9 +255,9 @@
 .jdd .d-lbn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px;line-height:40px;padding:0 18px;border-radius:999px;color:#c9cde0;font-weight:800;font-size:14.5px;white-space:nowrap;flex:none}.jdd .d-lbn:hover{background:#ffffff10}.jdd .d-lbn.d-p{color:#0b0c14;background:var(--a);min-width:92px}.jdd .d-lbn.d-p:hover{filter:brightness(1.08)}.jdd .d-lbn:disabled{opacity:.3;cursor:default;background:none}
 .jdd .d-lb:focus-visible,.jdd .d-lbn:focus-visible,.jdd .d-seg button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .jdd .d-sdt{display:flex;gap:5px;flex:none}.jdd .d-sdt i{width:8px;height:8px;border-radius:50%;background:#ffffff2e;transition:background .25s}.jdd .d-sdt i.d-on{background:var(--a)}
-.jdd .d-lst{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:18px;cursor:pointer;touch-action:pan-y pinch-zoom}
+.jdd .d-lst{flex:1;min-height:0;position:relative;overflow:hidden;overflow:clip;border-radius:18px;cursor:pointer;touch-action:pan-y pinch-zoom}
 /* 장 넘김: 옆에서 스르륵 밀려 들어옴 */
-.jdd .d-ls{position:absolute;inset:0;overflow:hidden;visibility:hidden;transform:translateX(calc(100% + 20px));transition:transform .6s cubic-bezier(.33,.9,.3,1),visibility 0s .6s;color:var(--ink)}
+.jdd .d-ls{position:absolute;inset:0;overflow:hidden;overflow:clip;visibility:hidden;transform:translateX(calc(100% + 20px));transition:transform .6s cubic-bezier(.33,.9,.3,1),visibility 0s .6s;color:var(--ink)}
 .jdd .d-ls.d-past{transform:translateX(calc(-100% - 20px))}.jdd .d-ls.d-mv{visibility:visible;transition:transform .6s cubic-bezier(.33,.9,.3,1)}.jdd .d-ls.d-cur{transform:none}.jdd .d-ls.d-mv{will-change:transform}.jdd.d-sl .d-ls *{animation-play-state:paused!important}
 .jdd .d-sg{position:absolute;transform-origin:0 0;font-size:44px;line-height:1.4;word-break:keep-all}
 @media(max-height:480px) and (orientation:landscape){.jdd{padding:3px 8px;gap:3px}.jdd .d-lt{min-height:26px}.jdd .d-lb{height:26px}.jdd .d-lnv{min-height:28px}.jdd .d-lbn{height:28px;line-height:28px;font-size:13px}}
