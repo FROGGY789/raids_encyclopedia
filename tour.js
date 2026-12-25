@@ -31,6 +31,7 @@
     ['gath', '채집 도우미 열어 보기', '시간 맞춰 나오는 채집물 · 물고기'],
     ['hw', '내 숙제 고르기', '일일 · 주간 숙제만 모아 봐요'],
     ['bell', '🔔 내 알람 열어 보기', '오른쪽 위 종 모양 버튼'],
+    ['find', '통합검색으로 찾아보기', '어느 화면에서든 / 를 누르면 열려요'],
   ];
   // 게시판별 둘러보기가 있는 곳 (체크리스트 아래 알약 · 이름은 hub.js 의 페이지 이름과 같게)
   const PGN = { notes: '공략일지', review: '공격대', market: '장터', gath: '채집 도우미', ach: '업적', book: '수첩', mob: '마물사전', sub: '잠수함', quest: '퀘스트', gear: '직업', field: '특수필드', hw: '숙제' };
@@ -143,6 +144,7 @@ body:has(.jal:not([hidden])) .jtr-q,body:has(.fbppt,.fbrp,.jdpp,.jlec,.jgl,.tppt
       const c = t.closest('[data-pt]'); if (c) { goTour(c.dataset.pt); return; }
       const g = t.closest('[data-go]'); if (!g) return; const k = g.dataset.go; hl(k, false);
       if (k === 'bell') { const b = document.querySelector('.jbell:not(.jpip)'); if (b) b.click(); return; }
+      if (k === 'find') { const b = document.querySelector('.jh-find'); if (b) b.click(); return; }
       goTour(k);
     });
     dr.addEventListener('mouseover', e => { const it = e.target.closest('.it'); dr.querySelectorAll('.it').forEach(x => hl(x.dataset.k, x === it)); });
@@ -196,7 +198,7 @@ body:has(.jal:not([hidden])) .jtr-q,body:has(.fbppt,.fbrp,.jdpp,.jlec,.jgl,.tppt
     autoT = setTimeout(() => { if (cur === k && !tourOpen()) pageTour(k, 'full'); }, 800);
   }
   function seen(k) {
-    if (k !== 'bell') { if (cur !== k && tourOpen()) window.JamMarketTour.close(); cur = k; auto(k); } // 다른 게시판으로 넘어가면 둘러보기는 닫음
+    if (k !== 'bell' && k !== 'find') { if (cur !== k && tourOpen()) window.JamMarketTour.close(); cur = k; auto(k); } // 다른 게시판으로 넘어가면 둘러보기는 닫음
     if (!TODO.some(([x]) => x === k)) { vis(); return; } S.d = S.d || {}; if (S.d[k]) { vis(); return; } S.d[k] = 1; wr(S); drawDr();
     vis();
   }

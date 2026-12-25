@@ -172,6 +172,7 @@ let MT = li.j.token;
 // 역할 기본값
 { const g = await call('GET', '/api/admin/roles', null, OT);
   ok(g.s === 200 && g.j.perms.length === PERMS.length && g.j.roles.join() === 'guard,sqm,sql,fcm' && g.j.matrix.guard['notes.view'] === 'v' && g.j.matrix.guard['review.squad'] === 'h' && g.j.groups.length === 2, '권한 표 읽기 (수호자 · 공대원 · 공대장 · 공대 목록)');
+  ok(['guard', 'sqm', 'sql'].every(r => g.j.matrix[r]['find.use'] === 'v') && PERMS.some(p => p.k === 'find' && p.g) && LEAVES.some(p => (p.k || p) === 'find.use'), '권한 표: 통합검색은 누구나 볼 수 있게 시작');
   g.j.matrix.sqm['review.dash'] = 'h';
   const p = await call('PUT', '/api/admin/roles', { matrix: g.j.matrix, scopes: { sqm: { tutor: 'all' }, guard: { score: 'all' } } }, OT);
   ok(p.j.matrix.sqm['review.dash'] === 'h' && p.j.scopes.sqm.tutor === 'all' && p.j.scopes.sqm.score === 'mine' && !p.j.scopes.guard, '권한 표 · 기록 범위 저장 (수호자 기록 범위는 없음)');
