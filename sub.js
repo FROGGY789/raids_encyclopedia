@@ -382,7 +382,7 @@
 .jsb .sc:hover{transform:translateY(-1px)}
 .jsb .sc.on{box-shadow:inset 0 0 0 2px var(--sea),0 16px 34px -22px var(--sea)}
 .jsb .sc .top{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}
-.jsb .sc .no{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:26px;height:26px;flex:none;border-radius:9px;background:var(--soft);font-size:13px;font-weight:800;line-height:26px;padding-top:2px;padding-bottom:0}
+.jsb .sc .no{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:26px;height:26px;flex:none;border-radius:9px;background:var(--soft);font-size:13px;font-weight:800;line-height:26px;padding-top:2px;padding-bottom:0}@media(min-resolution:1.9dppx){.jsb .sc .no{padding-top:.75px}}
 .jsb .sc.on .no{background:var(--sea);color:#fff}
 .jsb .sc .nm{flex:1;min-width:0;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jsb .sc .nm.no-n{color:var(--sub);font-weight:650}
