@@ -33,6 +33,13 @@ const base = n => String(n).replace(/#\d+$/, '').trim();
 const out = []; let nCard = 0; const seenSet = new Set();
 const add = (lv, id, msg) => out.push({ lv, id, msg });
 
+// 페이즈 id 는 공략 전체에서 하나뿐이어야 함: 겹치면 3D 옆 설명(notes-say-*.js)이 다른 공략 글로 뜸
+const phOwn = {}; raw.forEach(def => { if (def && def.key) (def.PH || []).forEach(ph => { if (ph && ph.id) (phOwn[ph.id] = phOwn[ph.id] || new Set()).add(def.key); }); });
+raw.forEach(def => { if (def && def.key && (WANT === 'all' || def.key === WANT)) (def.PH || []).forEach(ph => {
+  if (ph && ph.id && phOwn[ph.id].size > 1) add('E', def.key + '/' + ph.id, '페이즈 id 가 다른 공략과 겹침: ' + [...phOwn[ph.id]].join(' · '));
+  (ph && ph.cards || []).forEach((c, ci) => { if (c && c.sw && c.steps) Object.keys(c.sw).forEach(k => { if (!(+k < c.steps.length)) add('E', `${def.key}/${ph.id}:${ci}`, `sw 의 줄 번호 ${k} 가 steps 밖 (0부터 셈 · 마지막 줄 = ${c.steps.length - 1})`); }); });
+}); });
+
 raw.forEach(def => {
   if (!def || !def.key || (WANT !== 'all' && def.key !== WANT)) return;
   if (seenSet.has(def.key)) return; seenSet.add(def.key);
