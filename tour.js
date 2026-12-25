@@ -34,7 +34,7 @@
     ['find', '통합검색으로 찾아보기', '어느 화면에서든 / 를 누르면 열려요'],
   ];
   // 게시판별 둘러보기가 있는 곳 (체크리스트 아래 알약 · 이름은 hub.js 의 페이지 이름과 같게)
-  const PGN = { notes: '공략일지', review: '공격대', market: '장터', gath: '채집 도우미', ach: '업적', book: '수첩', mob: '마물사전', sub: '잠수함', quest: '퀘스트', gear: '직업', field: '특수필드', hw: '숙제' };
+  const PGN = { notes: '공략일지', review: '공격대', market: '장터', gath: '채집 도우미', craft: '제작 도우미', ach: '업적', book: '수첩', mob: '마물사전', sub: '잠수함', quest: '퀘스트', gear: '직업', field: '특수필드', hw: '숙제' };
   let cur = 'hub', want = null, autoT = 0, lastC = null, hint = null, hintT = 0;
   let A = null, S = rd(); let dr = null, toast = null, qb = null, onHub = false, open = false, away = false, dgT = 0;
 

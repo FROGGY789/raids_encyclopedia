@@ -3,6 +3,7 @@
  *   전체 보기: 가져올 재료 → 중간 재료 → 결과물로 흐르는 띠 (굵기 = 나뉘는 몫 · 누르면 그 줄기만)
  * 셈은 하지 않음: 재료 고르기와 같은 calc 결과(ctx.data().c 의 L · mid · edges)를 그대로 그림 → 개수가 늘 맞음
  *   사기로 정했거나 구한 중간 재료는 아래 재료 없이 「가져올 재료」 쪽에 섬 · 결과물이 다른 결과물의 재료이면 결과물에서 바로 이어짐
+ *   제작 도우미(craft-helper.js)도 같이 씀: ctx.tot = 결과물을 정한 개수만큼 만드는 셈 · 결과물 줄의 j = 그 결과물의 직업
  * window.JamBookTree = { mount(el, ctx, 아이템), update(), unmount(), on() } */
 (function () {
   'use strict';
@@ -18,7 +19,7 @@
   /* ---------- 이어짐 ---------- */
   function graph() {
     const D = X.data(), C = D.c; if (!C) return null; const N = new Map(), node = (id, o) => { let n = N.get(id); if (!n) { n = { id, in: [], out: [], ...o }; N.set(id, n); } return n; };
-    C.list.forEach(r => node('R' + r[0], { item: r[2], t: 'res', q: r[5], lv: r[3], ct: D.job }));
+    C.list.forEach(r => node('R' + r[0], { item: r[2], t: 'res', q: r[5], lv: r[3], ct: r.j != null ? r.j : D.job }));
     C.L.forEach(o => { const m = C.mid.get(o.id), l = m && D.lv(o.id); node(o.id, { item: o.id, t: m ? 'mid' : 'raw', q: o.q, o, off: o.off, ...(m ? { make: m.make, ct: l[0], lv: l[1] } : {}) }); });
     C.cry.forEach(o => node(o.id, { item: o.id, t: 'cry', q: o.q }));
     C.edges.forEach(e => { const a = N.get(e.a), b = N.get(e.b); if (!a || !b) return; a.out.push({ to: b.id, q: e.q }); b.in.push({ from: a.id, q: e.q }); });
@@ -32,7 +33,7 @@
   // 「철 광석 99개는 …에 쓰여요」
   function sentence(id) {
     const n = G.N.get(id), b = (x, q) => `<b>${esc(x)}</b> ${QN(q)}개`, name = `<b>${esc(jo(NM(id), '은', '는'))}</b>`;
-    if (n.t === 'res') { const m = n.in.filter(e => !cry(G.N.get(e.from).item)), t = m.length ? `<b>${esc(jo(NM(id), '을', '를'))}</b> 한 번 만들려면 ${m.map(e => b(NM(e.from), e.q)).join(', ')}가 들어가요.` : `<b>${esc(jo(NM(id), '은', '는'))}</b> 크리스탈만으로 만들어요.`; return t + (n.out.length ? ` 만든 것은 ${n.out.map(e => b(NM(e.to), e.q)).join(', ')}로 다시 들어가요.` : ''); }
+    if (n.t === 'res') { const m = n.in.filter(e => !cry(G.N.get(e.from).item)), t = m.length ? `<b>${esc(jo(NM(id), '을', '를'))}</b> ${X.tot ? num(n.q) + '개' : '한 번'} 만들려면 ${m.map(e => b(NM(e.from), e.q)).join(', ')}가 들어가요.` : `<b>${esc(jo(NM(id), '은', '는'))}</b> 크리스탈만으로 만들어요.`; return t + (n.out.length ? ` 만든 것은 ${n.out.map(e => b(NM(e.to), e.q)).join(', ')}로 다시 들어가요.` : ''); }
     const d = [...n.out].sort((a, c) => c.q - a.q); if (!d.length) return name;
     if (d.length === 1 && G.N.get(d[0].to).t === 'mid') { const m = G.N.get(d[0].to), z = Object.keys(G.share(id)).length; return `${name} ${QN(n.q)}개 모두 <b>${esc(NM(m.id))}</b> ${num(m.make)}개가 되고, 결과물 <b>${z}가지</b>에 들어가요.`; }
     if (d.length === 1) return `${name} ${QN(n.q)}개는 모두 <b>${esc(NM(d[0].to))}</b>에 쓰여요.`;
@@ -144,7 +145,7 @@
     const n = G.N.get(id), up = G.up(id), dn = G.dn(id), S = new Set([id, ...up, ...dn]); LK.forEach(l => { const d = l.a.id === id || dn.has(l.a.id), on = ((l.b.id === id || up.has(l.b.id)) || d) && S.has(l.a.id) && S.has(l.b.id); l.p.style.opacity = on ? .72 : .05; l.p.setAttribute('fill', on && d ? n.c : l.a.c); });
     $$('.f,.fb').forEach(e => e.classList.toggle('lit', S.has(key(e.dataset.n || e.dataset.fb))));
     const E = n.t === 'res' ? [...needOf(id)] : Object.entries(G.share(id)); E.forEach(([k, v]) => { if (String(k) === String(id)) return; const e = $(`.f[data-n="${k}"]`); if (e) e.insertAdjacentHTML('beforeend', `<span class="got">${QN(v)}개</span>`); });
-    $('.jt-say').innerHTML = sentence(id) + (mob() ? '' : `<small>검은 숫자는 ${n.t === 'res' ? '한 번 만들 때 드는 개수' : `거기에 드는 ${esc(NM(id))} 개수`}</small>`); side(id, E);
+    $('.jt-say').innerHTML = sentence(id) + (mob() ? '' : `<small>검은 숫자는 ${n.t === 'res' ? (X.tot ? '만드는 데 드는 개수' : '한 번 만들 때 드는 개수') : `거기에 드는 ${esc(NM(id))} 개수`}</small>`); side(id, E);
   }
   function side(id, E) { const b = $('.jt-ls'); if (id == null || !mob()) { b.innerHTML = ''; return; } const n = G.N.get(id); b.innerHTML = `<h4>${n.t === 'res' ? '들어가는 재료' : '쓰이는 결과물'} ${E.length}가지</h4>` + E.sort((a, c) => c[1] - a[1]).map(([k, v]) => `<button type="button" data-n="${k}">${X.img(G.N.get(key(String(k))).item, 'ni')}<span class="t">${esc(NM(key(String(k))))}</span><em>${QN(v)}개</em></button>`).join(''); }
 
@@ -152,8 +153,8 @@
   function frame(anim) {
     X.title(view === 'tree' ? '무엇으로, 무엇을 만드나요?' : '재료가 흘러가는 길');
     const sw = `<div class="vseg jt-vw" data-s="vw" role="tablist" aria-label="나무 모양">${X.SLD}<button type="button" role="tab" class="vs${view === 'tree' ? ' on' : ''}" data-v="tree" aria-selected="${view === 'tree'}">나무</button><button type="button" role="tab" class="vs${view === 'flow' ? ' on' : ''}" data-v="flow" aria-selected="${view === 'flow'}">전체 보기</button></div>`;
-    const why = '안 한 레시피를 한 번씩 만들 때 드는 개수이고, 재료 고르기에서 정한 방법대로 셌어요. 사기로 한 중간 재료는 그 아래 재료가 빠져요.';
-    el.innerHTML = view === 'tree' ? `<div class="jt jt-t"><nav class="jt-pk"><div class="vseg jt-tb" data-s="tb" role="tablist"></div><div class="jt-pl"></div></nav><section class="jt-cv"><div class="jt-top"><button type="button" class="jt-bk" aria-label="앞에 보던 것으로"><i></i></button><p class="jt-say" aria-live="polite"></p><button type="button" class="jt-btn" data-tomat>구하는 방법 고르기</button>${sw}</div><div class="cry jt-cr"></div><div class="jt-sc"><div class="jt-cap"></div><div class="jt-st"><svg class="jt-sv" aria-hidden="true"></svg><div class="jt-nd"></div></div></div><p class="foot">칸을 누르면 그것이 가운데로 와요. 결과물 옆 숫자는 그 결과물을 한 번 만들 때 드는 개수예요. ${why}</p></section></div>`
+    const why = (X.tot ? '재료 고르기에서 정한 방법대로 셌어요.' : '안 한 레시피를 한 번씩 만들 때 드는 개수이고, 재료 고르기에서 정한 방법대로 셌어요.') + ' 사기로 한 중간 재료는 그 아래 재료가 빠져요.';
+    el.innerHTML = view === 'tree' ? `<div class="jt jt-t"><nav class="jt-pk"><div class="vseg jt-tb" data-s="tb" role="tablist"></div><div class="jt-pl"></div></nav><section class="jt-cv"><div class="jt-top"><button type="button" class="jt-bk" aria-label="앞에 보던 것으로"><i></i></button><p class="jt-say" aria-live="polite"></p><button type="button" class="jt-btn" data-tomat>구하는 방법 고르기</button>${sw}</div><div class="cry jt-cr"></div><div class="jt-sc"><div class="jt-cap"></div><div class="jt-st"><svg class="jt-sv" aria-hidden="true"></svg><div class="jt-nd"></div></div></div><p class="foot">칸을 누르면 그것이 가운데로 와요. 결과물 옆 숫자는 ${X.tot ? '거기에 들어가는' : '그 결과물을 한 번 만들 때 드는'} 개수예요. ${why}</p></section></div>`
       : `<div class="jt jt-f"><div class="jt-top"><p class="jt-say" aria-live="polite"></p><button type="button" class="jt-btn jt-all" hidden>고른 것 풀기</button>${sw}</div><div class="jt-hdr"></div><div class="jt-fw"><div class="jt-st"><svg class="jt-sv" aria-hidden="true"></svg><div class="jt-nd"></div></div></div><section class="jt-ls"></section><p class="foot">띠의 굵기는 그 재료가 나뉘는 몫이에요. ${why} 크리스탈은 뺐어요.</p></div>`;
     slide($('.jt-vw')); last = null; hov = null; if (view === 'tree') { if (cur == null) cur = first(); tab = G.N.get(cur).t === 'cry' ? 'raw' : G.N.get(cur).t; drawTree(true); } else drawFlow(anim);
   }

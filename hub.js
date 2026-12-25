@@ -224,6 +224,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       <circle cx="60" cy="63" r="18"/><circle cx="60" cy="63" r="13" fill="#ffd56b"/><circle cx="60" cy="63" r="13" fill="none" stroke="#c98a12" stroke-width="1.6"/>
       <text x="60" y="69.5" font-size="18" font-weight="900" text-anchor="middle" fill="#8a5400" font-family="Pretendard Variable,system-ui,sans-serif">G</text>`),
     // 채집 도우미: 자명종(종 두 개 + 시계 + 다리), 분침은 노란색
+    craft: badge('c', `<g transform="translate(6 -10) rotate(-28 60 50)"><rect x="55.8" y="44" width="8.4" height="40" rx="4"/><rect x="40" y="28" width="40" height="18" rx="4"/></g><path d="M30 72h50c4 0 9-1 12-4 .5 8-6 13-14 14l-6 2v5h6c2 0 3.5 1.5 3.5 3.5V95H40v-2.5c0-2 1.5-3.5 3.5-3.5H50v-5c-9 0-17-4-20-12z"/>`), // 망치 + 모루
     gath: badge('g', `<path d="M35.5 38.5 A12 12 0 0 1 50.5 30" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M84.5 38.5 A12 12 0 0 0 69.5 30" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
       <circle cx="60" cy="63" r="27" fill="none" stroke="#fff" stroke-width="5"/>
       <path d="M60 41.5v4.5M60 80v4.5M38.5 63h4.5M77 63h4.5" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>
@@ -274,14 +275,15 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
       <path d="M77.6 76.6 L89.4 88.4" stroke="#8a5f1c" stroke-width="13.4" stroke-linecap="round" fill="none"/><path d="M77.6 76.6 L89.4 88.4" stroke="#ffd64a" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M76.4 78.2 L86.6 88.4" stroke="#fff3c0" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".8"/>
       <path d="M54.5 38.5 C 55.8 48, 58 50.2, 67.5 51.5 C 58 52.8, 55.8 55, 54.5 64.5 C 53.2 55, 51 52.8, 41.5 51.5 C 51 50.2, 53.2 48, 54.5 38.5Z" fill="#ffd64a"/>`)
   };
-  // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S3 = Shift+1~3) · 맨 앞 find 는 화면이 아니라 어디서든 뜨는 창 (find.js · 단축키는 어디서나 되는 /)
-  const DOCK = [['find', '통합검색'], ['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제'], ['album', '연말 앨범']];
-  const KEYS = ['/', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2', 'S3'];
+  // 입구 단축바 (파판 단축키 바 느낌 · 1~0, S1~S4 = Shift+1~4) · 맨 앞 find 는 화면이 아니라 어디서든 뜨는 창 (find.js · 단축키는 어디서나 되는 /)
+  const DOCK = [['find', '통합검색'], ['notes', '공략일지'], ['review', '공격대'], ['market', '장터'], ['gath', '채집 도우미'], ['craft', '제작 도우미'], ['ach', '업적'], ['book', '수첩'], ['mob', '마물'], ['sub', '잠수함'], ['quest', '퀘스트'], ['gear', '직업'], ['field', '특수필드'], ['hw', '숙제'], ['album', '연말 앨범']];
+  const KEYS = ['/', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'S1', 'S2', 'S3', 'S4'];
   const PAGES = [
     { k: 'notes', no: '01', t: '공략일지', d: '절·극 기믹 노트, 3D 동선. 부대가 함께 쌓아 온 공략 기록.', to: '#f6f5f8' },
     { k: 'review', no: '02', t: '공격대', d: '전투가 끝나면 바로 점수와 고칠 것 한 가지. 공대원 각자의 성장 기록.', to: '#f6f5f8' },
     { k: 'market', no: '03', t: '장터', d: '한국 서버 거래소 시세로 뭘 만들어 팔면 남는지. 매시간 새 시세.', to: '#f6f5f8' },
-    { k: 'gath', no: '04', t: '채집 도우미', d: '채집물이 언제 어디서 뜨는지, 만들 물건의 재료는 어떻게 구할지. 지도로 길안내까지.', to: '#f6f5f8' },
+    { k: 'gath', no: '04', t: '채집 도우미', d: '채집물이 언제 어디서 뜨는지. 시간제 채집 · 낚시 · 크리스탈 루트 · 날씨.', to: '#f6f5f8' },
+    { k: 'craft', no: '05', t: '제작 도우미', d: '만들 물건을 담으면 재료를 캘지 살지 고르고, 들를 곳을 지도로 한 곳씩.', to: '#f6f5f8' },
     { k: 'ach', no: '06', t: '업적', d: '모든 업적을 항목별로. 달성 비율 · 태그 검색 · 어디서 하는지.', to: '#f6f5f8' },
     { k: 'book', no: '07', t: '수첩', d: '탐험수첩 — 언제 어디서 볼 수 있는지, 본 곳 체크와 알람.', to: '#f6f5f8' },
     { k: 'mob', no: '08', t: '마물사전', d: '마물 이름으로 위치 찾기 · 지역별 A·B급 출현 지점 · S급 소환 조건.', to: '#f6f5f8' },
@@ -375,7 +377,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
   }
   function hideSub() { if (sub) { sub.hidden = true; if (window.JamSub) window.JamSub.unmount(); } }
   // 퀘스트 · 장비 · 특수필드도 처음 누를 때만 받음 (quest.js · gear.js · field.js — mount(el)/unmount() 구조)
-  const XP = { quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '직업' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' }, hw: { f: 'hw.js', g: 'JamHw', c: 'jhw-host', t: '숙제' }, album: { f: 'album.js', g: 'JamAlbum', c: 'jal', t: '연말 앨범' } };
+  const XP = { quest: { f: 'quest.js', g: 'JamQuest', c: 'jqs-host', t: '퀘스트' }, gear: { f: 'gear.js', g: 'JamGear', c: 'jgr-host', t: '직업' }, field: { f: 'field.js', g: 'JamField', c: 'jfd-host', t: '특수필드' }, hw: { f: 'hw.js', g: 'JamHw', c: 'jhw-host', t: '숙제' }, album: { f: 'album.js', g: 'JamAlbum', c: 'jal', t: '연말 앨범' }, craft: { f: 'craft-helper.js', g: 'JamCraftHelp', c: 'jch-host', t: '제작 도우미', pk: 'gath.craft' } };
   function loadX(k) { const x = XP[k];
     if (window[x.g]) return Promise.resolve(window[x.g]);
     return x.p || (x.p = new Promise((ok, no) => { const s = document.createElement('script'); s.src = './' + x.f + '?v=' + VER; s.onload = () => ok(window[x.g]); s.onerror = () => { x.p = null; no(new Error(x.t + ' 코드를 못 받았어요')); }; document.head.appendChild(s); })); }
@@ -384,7 +386,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     x.el.hidden = false; x.el.classList.remove('in'); void x.el.offsetWidth; x.el.classList.add('in');
     loadX(k).then(M => { if (cur === k && M) M.mount(x.el); }).catch(e => { x.el.innerHTML = `<div class="jb-in"><div class="jb-empty">${esc(e.message)} — 새로고침 해 주세요.</div></div>`; }); }
   function hideX(k) { const x = XP[k]; if (x && x.el) { x.el.hidden = true; if (window[x.g]) window[x.g].unmount(); } }
-  const xOff = k => AU() && !(window.JamAuth.ready && window.JamAuth.can(k) !== 'h');
+  const xOff = k => AU() && !(window.JamAuth.ready && window.JamAuth.can(XP[k] && XP[k].pk || k) !== 'h');
   /* ---------- 🔔 공용 알람: 오른쪽 위 늘 떠 있는 버튼 → 알람 창 (채집 · 먼바다 · 탐험수첩을 한 목록으로) ---------- */
   const BELLSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.6a6.2 6.2 0 0 1 4.6 6v3.9l1.7 2.3c.5.7 0 1.6-.8 1.6H4.9c-.8 0-1.3-.9-.8-1.6l1.7-2.3v-3.9a6.2 6.2 0 0 1 4.6-6v-.6A1.6 1.6 0 0 1 12 2.5zM9.6 19.6h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg>';
   let bellEl = null, bpEl = null, bpT = 0, pipEl = null;
@@ -454,6 +456,7 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     if (k === 'quest') return '고대무기 · 재료 · 교환처';
     if (k === 'gear') return '능력치 계산 · BiS 비교';
     if (k === 'field') return '에우레카 · 보즈야 지도 · 마물 · 날씨';
+    if (k === 'craft') return '재료 고르기 · 길안내';
     if (k === 'hw') { const n = window.JamHw && window.JamHw.left && window.JamHw.left(); return n ? `남은 숙제 ${n}개` : '일일 · 주간 숙제'; }
     if (k === 'gath') { const n = window.JamGath && window.JamGath.upCount && window.JamGath.upCount(); return n ? `지금 뜨는 채집물 ${n}개` : '시간제 채집물'; }
     return '';
@@ -555,12 +558,12 @@ html.jtop-lift .jbell,html.jtop-lift .jbp,html.jtop-lift .jhw-panel{z-index:2147
     let SS = null; try { SS = JSON.parse(localStorage.getItem('jamkeon.gath.ss') || 'null'); } catch (e) {}
     const sn = SS ? Object.keys(SS).length : 0; set('book', sn ? `탐험수첩 ${sn}곳 봤어요` : '탐험수첩', sn ? '지금 볼 수 있는 곳 확인' : '언제 · 어디서 · 감정표현');
   }
-  // 숫자 키(1~0) · Shift+1/2/3 로 단축바 열기 (입구에서만)
+  // 숫자 키(1~0) · Shift+1~4 로 단축바 열기 (입구에서만)
   addEventListener('keydown', e => {
     if (cur !== 'hub' || !hub || hub.hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     const m = /^Digit(\d)$/.exec(e.code || ''); if (!m) return;
-    const k = e.shiftKey ? (/^[123]$/.test(m[1]) ? 'S' + m[1] : '') : m[1]; if (!k) return;
+    const k = e.shiftKey ? (/^[1-4]$/.test(m[1]) ? 'S' + m[1] : '') : m[1]; if (!k) return;
     const el = hub.querySelector(`.sl[data-key="${k}"]`); if (!el || el.hidden || getComputedStyle(el).display === 'none') return;
     e.preventDefault(); if (el.dataset.go === 'find') openFind(); else go(el.dataset.go, el);
   });
@@ -842,6 +845,7 @@ html.jgated body{overflow:hidden}`;
   let oaT = 0;
   function openAt(k, o) {
     if (k === 'find') { openFind(o && o.q); return; }
+    if (k === 'gath' && o && o.page === 'craft') { k = 'craft'; o = o.item ? { item: o.item } : null; } // 예전 연결 (채집 도우미 안에 있던 때)
     if (k === 'market' && o && o.go) { loadMarket().then(M => { if (M && M.go) M.go(o.go, o.data); }).catch(() => {}); show(k); return; }
     if (o) { window.JamOpenAt = Object.assign({}, o, { k }); clearTimeout(oaT); oaT = setTimeout(() => { window.JamOpenAt = null; }, 15000); }
     if (k === 'notes' && o && o.raid) { window.JamOpenAt = null; show(k); setTimeout(() => { if (window.JamOpenRaid) window.JamOpenRaid(o.raid); }, 150); return; }
