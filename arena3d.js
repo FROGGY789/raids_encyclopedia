@@ -1623,7 +1623,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
         });
         Object.entries(f.bm || {}).forEach(([k, v0]) => { const e = k !== '*' && unitBy(k); if (!e) return; const O = optOf(v0), v = O ? O.to : v0; if (v == null) return;
           if (isPathV(v)) { const pts = v.map(p => !Array.isArray(p) && p.at ? at(p) : xy(p)); e.upos[i] = pts[pts.length - 1]; (e.upaths || (e.upaths = []))[i] = [e.upos[i - 1], ...pts]; }
-          else { e.upos[i] = !Array.isArray(v) && v.at ? at(v) : xy(v); if (e.upaths) e.upaths[i] = undefined; }
+          else { e.upos[i] = v === 'home' ? e.home : !Array.isArray(v) && v.at ? at(v) : xy(v); if (e.upaths) e.upaths[i] = undefined; }
           const late = isLate(k) || f.bmAfter === true, tw = twin(O, late && !(O && O.dl != null), false);
           if (O && +O.leap) { leapE.set(e, { m: 'jump', h: O.h, dl: tw.t0 > 0 ? tw.t0 : null }); if (e.upaths) e.upaths[i] = undefined; }
           else if (O && +O.tp) { tpE.set(e, { t: O.dl != null ? tw.t0 : late ? 0.5 : f.cast ? 0.45 : 0.25, c: O.c || '#c9a8ff' }); if (e.upaths) e.upaths[i] = undefined; }
@@ -1908,7 +1908,9 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     PDROP.forEach(d => { d.at = Math.min(LAST, d.sq + 1); }); // 떨어지는 발판도 sq → 단계 번호(장판 단계 빼기 · 강조 끼우기 때 같이 옮김)
     // 지형(env:1): 물·돌기둥처럼 처음부터 그대로 있음. 등장 애니메이션 없음, 연속 재생 때도 안 사라짐
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.dl != null && !o.env) { e.delay = Math.min(0.9, +o.dl); e.span = Math.max(0.1, Math.min(e.span, 1 - e.delay)); } }); // 개별 등장 지연
-    ENT.forEach(e => { const o = items[e.idx]; if (o && o.env) { e.env = true; e.at = -1; e.delay = 0; e.span = 1e-4; } });
+    // 장면(seq)이 있는 카드에서 때를 안 적은 가장자리 벽(바깥 80 이상 도넛 · 띠) · 지형 무늬(shade)는 처음부터 있던 바닥 → 배치부터 보임(빈 「장판」 단계가 안 생김)
+    const FLOOR = o => !!(seq && seq.length && o && o.z && !o.sq && o.gq == null && o.dl == null && o.til == null && o.at0 == null && (o.k === 'shade' || o.z === 'band' || (o.z === 'donut' && +o.r2 >= 80 && (P => !P || (Array.isArray(P) && !+P[0] && !+P[1]))(o.at || o.xy))));
+    ENT.forEach(e => { const o = items[e.idx]; if (o && (o.env || (e.kind === 'zone' && e.at === 1 && FLOOR(o)))) { e.env = true; e.at = -1; e.delay = 0; e.span = 1e-4; } });
     while ((pawnsE[0] || unitsE[0]) && (pawnsE[0] ? pawnsE[0].pos : unitsE[0].upos).length < STEPS.length) extend();
     ENT.forEach(e => { const o = items[e.idx]; if (o && o.gone) e.goneAt = o.gone - 1; });
     // til:0.6 = 그 단계 안에서 60% 때 사라짐(dl 의 반대 · 번쩍 터지고 걷힌 뒤 들어감). gq 가 있으면 gq 단계 안에서, 없으면 나온 단계 안에서
