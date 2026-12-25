@@ -2,6 +2,7 @@
 /* 제작 도우미 자료 만들기 → data/craftall/*.json (craft-helper.js 가 읽음)
  *
  *   node tools/craftall-build.js <받을 폴더> [--report]
+ *   node tools/craftall-build.js <받을 폴더> --wiki   ← 「검색」 화면의 아이템 자료 → data/wiki/ (같은 방법으로 모든 아이템 · 갯수를 자르지 않음 · 쓰기는 wiki-build.js · 먼저 find-build.py)
  *     <받을 폴더>/csv/*.csv = 한국 서버 게임 데이터 (없으면 받음) · <받을 폴더>/pub/*.json = 공개 자료 (없으면 받음)
  *
  * 만들 수 있는 모든 것: Recipe 표 전부(비전서 · 단골 거래 · 우호부족 · 우주 개척 포함) + 부대 제작(CompanyCraftSequence · 재료만 다 더함)
@@ -26,7 +27,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const ARG = process.argv.slice(2).filter(a => a[0] !== '-'), REPORT = process.argv.includes('--report');
+const ARG = process.argv.slice(2).filter(a => a[0] !== '-'), REPORT = process.argv.includes('--report'), WIKI = process.argv.includes('--wiki') && require('./wiki-build.js');
 if (!ARG[0]) { console.error('사용법: node tools/craftall-build.js <받을 폴더> [--report]'); process.exit(1); }
 const DIR = path.resolve(ARG[0]), CSV = path.join(DIR, 'csv'), PUBD = path.join(DIR, 'pub'), ROOT = path.join(__dirname, '..'), DATA = path.join(ROOT, 'data'), OUT = path.join(DATA, 'craftall');
 const KO = 'https://raw.githubusercontent.com/Ra-Workspace/ffxiv-datamining-ko/master/csv/';
@@ -85,6 +86,7 @@ for (const x of ALL) { const o = best.get(x.it); if (!o || less(x, o)) best.set(
 for (const x of ALL) { const o = best.get(x.it); if (o !== x && x.j !== o.j && x.j < 8 && x.y === o.y && x.i.join() === o.i.join() && x.b === 0) (o.a = o.a || new Set()).add(x.j); }
 const PRODS = [...best.keys()].filter(i => !isCry(i)).sort((a, b) => a - b);
 const MSET = new Set(), CRY = new Set(); PRODS.forEach(p => { const L = best.get(p).i; for (let k = 0; k < L.length; k += 2) (isCry(L[k]) ? CRY : MSET).add(L[k]); });
+if (WIKI) WIKI.ids(DATA).forEach(i => { if (nm(i)) MSET.add(i); }); // 검색 화면: 재료만이 아니라 찾을 수 있는 아이템 전부
 const MATS = [...MSET].sort((a, b) => a - b), want = MSET;
 const recOf = x => { const o = { j: x.j, l: x.l, y: x.y, i: x.i }; if (x.s) o.s = x.s; if (x.a) o.a = [...x.a].sort(); if (x.q) o.q = x.q; if (x.sp) o.sp = 1;
   if (x.b) { if (!(x.b in bkI)) { bkI[x.b] = BK.length; BK.push(+SB.by[x.b][SB.c('Item')]); } o.b = bkI[x.b]; } return o; };
@@ -153,7 +155,7 @@ GSI.rows.forEach(r => { const it = +r[GSI.c('Item')]; if (!KGIL.has(it) || !(+I.
   const c = q ? `퀘스트 「${q}」 뒤` : a ? `업적 「${a}」 뒤` : 0, m = gil[it] = gil[it] || new Map(); if (!m.has(sid) || !c) m.set(sid, c); });
 const shopP = {}, sells = {};
 for (const it of KGIL) { if (!gil[it]) continue; const L = places([...gil[it]]); L.forEach(p => { const t = tcond(it, p, true); if (t) p.c = t; (sells[p.k] = sells[p.k] || new Set()).add(it); }); shopP[it] = L; }
-const pickPlaces = (L, n) => { L.sort((a, b) => !!a.c - !!b.c || a.t - b.t || (sells[b.k] ? sells[b.k].size : 0) - (sells[a.k] ? sells[a.k].size : 0) || aeDist(mapOf[a.m], a.x, a.y) - aeDist(mapOf[b.m], b.x, b.y) || (a.k < b.k ? -1 : 1)); const z = new Set(), o = []; for (const p of L) { if (z.has(p.m) || o.length >= n) continue; z.add(p.m); o.push(p); } return o; };
+const pickPlaces = (L, n) => { const all = WIKI && n > 1; L.sort((a, b) => !!a.c - !!b.c || a.t - b.t || (sells[b.k] ? sells[b.k].size : 0) - (sells[a.k] ? sells[a.k].size : 0) || aeDist(mapOf[a.m], a.x, a.y) - aeDist(mapOf[b.m], b.x, b.y) || (a.k < b.k ? -1 : 1)); const z = new Set(), o = []; for (const p of L) { if (!all && (z.has(p.m) || o.length >= n)) continue; z.add(p.m); o.push(p); } return o; };
 const plc = p => { const r = [p.n, useZ(p.m), p.x, p.y]; if (p.c) r.push(p.c); return r; };
 
 /* ---------- 화폐로 교환 ---------- */
@@ -164,11 +166,11 @@ const trade = {}, K = {}; { const sR = SS.c('Item{Receive}[0][0]'), sR2 = SS.c('
   for (const r of SS.rows) { if (/테스트|기간 한정/.test(r[SS.c('Name')])) continue; const ty = r[SS.c('UseCurrencyType')];
     for (let i = 0; i < 60; i++) for (const [b, nb] of [[sR, nR], [sR2, nR2]]) { const it = +r[b + i]; if (!KGIL.has(it)) continue; const cs = []; let bad = false;
       for (let j = 0; j < 3; j++) { const c = r[sC[j] + i]; if (!c || c === '0') continue; const u = curOf(c, ty); if (!u || u === it) { bad = true; break; } cs.push([u, +r[sK[j] + i]]); }
-      if (bad || cs.length !== 1 || !cs[0][1]) continue; const n = +r[nb + i] || 1, k = cs[0].join('x') + 'x' + n, o = trade[it] = trade[it] || {}, q = qN(r[sQ + i]) || qN(r[sU]); (o[k] = o[k] || { c: cs[0][0], a: cs[0][1], n, s: new Map() }).s.set(r[0], q ? `퀘스트 「${q}」 뒤` : 0); } }
+      if (bad || !cs.length || (cs.length !== 1 && !WIKI) || !cs[0][1]) continue; const n = +r[nb + i] || 1, k = cs.map(c => c.join('x')).join('+') + 'x' + n, o = trade[it] = trade[it] || {}, q = qN(r[sQ + i]) || qN(r[sU]); (o[k] = o[k] || { c: cs[0][0], a: cs[0][1], n, s: new Map(), z: cs.slice(1) }).s.set(r[0], q ? `퀘스트 「${q}」 뒤` : 0); } }
   const GI = sheet('GCScripShopItem'), GK = sheet('GCScripShopCategory'); must(nm(20) === '흑와단 군표', '군표 번호');
   GI.rows.forEach(r => { const it = +r[GI.c('Item')], g = GK.by[r[0].split('.')[0]], n = +r[GI.c('Cost{GCSeals}')]; if (!KGIL.has(it) || !g || !n) return; const gc = +g[GK.c('GrandCompany')]; (trade[it] = trade[it] || {})['gc' + gc] = { c: 19 + gc, a: n, n: 1, s: new Map([[SN.gc[gc], 0]]), gc: 1 }; }); }
 const CORD = c => /석판/.test(nm(c)) ? 0 : /화폐/.test(nm(c)) ? 1 : /군표/.test(nm(c)) ? 2 : 3;
-const tradeOf = it => { const L = Object.values(trade[it] || {}).map(t => { const p = places([...t.s]); p.forEach(q => { const c = tcond(it, q, false); if (c) q.c = c; }); return Object.assign({ p: pickPlaces(p, 1)[0] }, t); }).filter(t => t.p); L.sort((a, b) => !!a.p.c - !!b.p.c || CORD(a.c) - CORD(b.c) || a.a / a.n - b.a / b.n); const seen = new Set(), o = [];
+const tradeOf = it => { const L = Object.values(trade[it] || {}).map(t => { const p = places([...t.s]); p.forEach(q => { const c = tcond(it, q, false); if (c) q.c = c; }); return Object.assign({ p: pickPlaces(p, 1)[0], P: WIKI ? pickPlaces(p, 99) : 0 }, t); }).filter(t => t.p); L.sort((a, b) => !!a.p.c - !!b.p.c || CORD(a.c) - CORD(b.c) || a.a / a.n - b.a / b.n); const seen = new Set(), o = []; if (WIKI) return L.map(t => [t.c, t.a, t.n, t.P, t.z]);
   for (const t of L) { const k = t.gc ? '군표' : t.c; if (seen.has(k) || o.length >= 3) continue; seen.add(k); K[t.c] = [nm(t.c), icon(t.c)]; o.push([t.c, t.a, t.n, ...plc(t.p)]); } return o; };
 
 /* ---------- 구하기 ---------- */
@@ -176,7 +178,7 @@ const LG = J('gather/log.json'), ND = J('gather/nodes.json'), FI = J('gather/fis
 const gadd = (it, e) => { (G[it] = G[it] || []).push(e); };
 const TN = new Map(ND.nodes.map(n => [n.id, n])), zi = (tb, z) => { const o = tb.zones[z] || ND.zones[z] || FI.zones[z] || LG.zones[z]; return o ? zById(o.map) : 0; };
 const gRow = (n, id, lv, st, job, red) => { const z = zi(LG, n[0]); if (!z) return null; const t = TN.get(id), tm = t && t.t && t.t.length; const e = ['g', z, n[1], n[2], lv, st, job, id, tm ? t.t : 0, tm ? t.up : 0]; const fk = n[8] || (t && t.folklore && t.folklore.ko) || ''; if (fk || red) e.push(fk || 0); if (red) e.push(red); return e; };
-LG.items.forEach(x => { if (!want.has(x[1])) return; let k = 0; x[9].forEach(nid => { const n = LG.nodes[nid]; if (!n || k >= 4) return; const e = gRow(n, +nid, x[4], x[5], x[0]); if (e) { gadd(x[1], e); k++; } }); });
+LG.items.forEach(x => { if (!want.has(x[1])) return; let k = 0; x[9].forEach(nid => { const n = LG.nodes[nid]; if (!n || k >= (WIKI ? 12 : 4)) return; const e = gRow(n, +nid, x[4], x[5], x[0]); if (e) { gadd(x[1], e); k++; } }); });
 ND.nodes.forEach(n => n.items.forEach(x => (x.reduce || []).forEach(r => { if (!want.has(r.id) || !nm(x.id) || (G[r.id] || []).length >= 4) return; const z = zi(ND, n.z); if (z) gadd(r.id, ['g', z, n.x, n.y, n.lv, n.stars || 0, n.job === 'min' ? 0 : 1, n.id, n.t && n.t.length ? n.t : 0, n.up || 0, (n.folklore && n.folklore.ko) || 0, nm(x.id)]); })));
 const bait = id => nm(id);
 FI.fish.forEach(f => { if (!want.has(f.id)) return; f.s.slice(0, 3).forEach(s => { const sp = FI.spots[s.s]; if (!sp) return; const z = zi(FI, sp.z); if (!z) return; const b = s.b && s.b[0] && s.b[0][0]; gadd(f.id, ['f', z, sp.x, sp.y, sp.lv || f.lv || 0, sp.ko, b ? bait(b) : '', s.t ? s.t[0] : -1, s.t ? s.t[1] : -1, s.w || s.pw ? 1 : 0, sp.cat > 4 ? 1 : 0]); }); });
@@ -191,20 +193,20 @@ FI.fish.forEach(f => { if (!want.has(f.id)) return; f.s.slice(0, 3).forEach(s =>
 { // 던전 · 토벌전 · 레이드: 우리 드랍 자료 → 없으면 공개 자료의 임무 번호
   const CF = sheet('ContentFinderCondition'), dN = i => clean(CF.by[i] && CF.by[i][CF.c('Name')]), icf = {}; CF.rows.forEach(r => { if (r[CF.c('ContentLinkType')] === '1' && dN(r[0])) icf[r[CF.c('Content')]] = r[0]; });
   const DM = JSON.parse(fs.readFileSync(path.join(__dirname, 'data/drops/map.json'), 'utf8')), D = {};
-  for (const d of DM) { const f = path.join(DATA, 'drops', d.id + '.json'); if (!fs.existsSync(f) || !dN(d.cfc)) continue; for (const b of J('drops/' + d.id + '.json').box) for (const i of b.it) if (want.has(i)) { const o = D[i] = D[i] || new Map(), n = dN(d.cfc); if (!o.has(n)) o.set(n, new Set()); o.get(n).add(b.k === 'b' ? `「${b.n}」` : b.k === 'c' ? '길목 상자' : '클리어 보상'); } }
-  for (const it of MATS) { const L = D[it] ? [...D[it]].map(([n, w]) => ['d', n, [...w].slice(0, 2).join(' · ')]) : [];
-    if (!L.length) ((EX[it] || {}).sources || []).filter(s => s.type === 6).flatMap(s => s.data).forEach(i => { const n = dN(icf[i]); if (n && !L.some(x => x[1] === n)) L.push(['d', n, '']); }); L.slice(0, 4).forEach(e => gadd(it, e)); } }
+  for (const d of DM) { const f = path.join(DATA, 'drops', d.id + '.json'); if (!fs.existsSync(f) || !dN(d.cfc)) continue; for (const b of J('drops/' + d.id + '.json').box) for (const i of b.it) if (want.has(i)) { const o = D[i] = D[i] || new Map(), n = dN(d.cfc); if (!o.has(n)) o.set(n, Object.assign(new Set(), { id: d.id })); o.get(n).add(b.k === 'b' ? `「${b.n}」` : b.k === 'c' ? '길목 상자' : '클리어 보상'); } }
+  for (const it of MATS) { const L = D[it] ? [...D[it]].map(([n, w]) => WIKI ? ['d', n, [...w].slice(0, 3).join(' · '), w.id] : ['d', n, [...w].slice(0, 2).join(' · ')]) : [];
+    if (!L.length) ((EX[it] || {}).sources || []).filter(s => s.type === 6).flatMap(s => s.data).forEach(i => { const n = dN(icf[i]); if (n && !L.some(x => x[1] === n)) L.push(['d', n, '']); }); L.slice(0, WIKI ? 40 : 4).forEach(e => gadd(it, e)); } }
 { // 그 밖: 정제 · 분해 · 보물지도 · 텃밭 · 집사 · 탐사
   const FT = sheet('Fate'), SX = sheet('SubmarineExploration'), AX = sheet('AirshipExplorationPoint'), RT = sheet('RetainerTask'), RR = sheet('RetainerTaskRandom');
   const voN = v => clean((v.type === 1 ? (SX.by[v.id] || [])[SX.c('Destination')] : (AX.by[v.id] || [])[AX.c('Name')]) || '').replace(/^[A-Z]{1,2}\s+/, '');
   for (const it of MATS) for (const s of (EX[it] || {}).sources || []) {
-    const nms = L => [...new Set(L.map(nm).filter(Boolean))].slice(0, 2).join(' · ');
+    const nms = L => WIKI ? L.filter(i => nm(i)).length && { ids: [...new Set(L)].filter(i => nm(i)) } : [...new Set(L.map(nm).filter(Boolean))].slice(0, 2).join(' · ');
     if (s.type === 4) { const t = nms(s.data); if (t && !(G[it] || []).some(e => e[0] === 'g')) gadd(it, ['o', '정제', t]); }
     if (s.type === 5) { const t = nms(s.data); if (t) gadd(it, ['o', '분해', t]); }
-    if (s.type === 13) { const t = nms(s.data); if (t) gadd(it, ['o', /지도/.test(t) ? '보물지도' : '상자', t]); }
+    if (s.type === 13) { const t = nms(s.data); if (t) if (!WIKI) gadd(it, ['o', /지도/.test(t) ? '보물지도' : '상자', t]); else for (const [k, f] of [['보물지도', i => /지도/.test(nm(i))], ['상자', i => !/지도/.test(nm(i))]]) if (t && t.ids.some(f)) gadd(it, ['o', k, { ids: t.ids.filter(f) }]); }
     if (s.type === 14) { const t = [...new Set(s.data.map(d => clean((FT.by[d.id] || [])[FT.c('Name')])).filter(Boolean))].slice(0, 2).join(' · '); if (t) gadd(it, ['o', '돌발 임무', t]); }
-    if (s.type === 18) { const t = [...new Set(s.data.map(qN).filter(Boolean))]; if (t.length) gadd(it, ['o', '퀘스트', `「${t[0]}」` + (t.length > 1 ? ` 외 ${t.length - 1}개` : '')]); }
-    if (s.type === 8 && s.data && nm(s.data.seedItemId)) gadd(it, ['o', '텃밭', nm(s.data.seedItemId)]);
+    if (s.type === 18) { const t = [...new Set(s.data.map(qN).filter(Boolean))]; if (WIKI && t.length) gadd(it, ['o', '퀘스트', { q: [...new Set(s.data)].filter(qN).map(i => [+i, qN(i)]) }]); else if (t.length) gadd(it, ['o', '퀘스트', `「${t[0]}」` + (t.length > 1 ? ` 외 ${t.length - 1}개` : '')]); }
+    if (s.type === 8 && s.data && nm(s.data.seedItemId)) gadd(it, ['o', '텃밭', WIKI ? { ids: [s.data.seedItemId] } : nm(s.data.seedItemId)]);
     if (s.type === 9) { const t = [...new Set(s.data.map(voN).filter(Boolean))].slice(0, 2).join(' · '); if (t) gadd(it, ['o', '탐사', t]); }
     if (s.type === 15) { const d = s.data[0], r = d && RT.by[d.id]; if (r) { const rn = r[RT.c('IsRandom')] === 'True' && RR.by[r[RT.c('Task')]]; gadd(it, ['o', '집사', rn ? clean(rn[RR.c('Name')]) : '조달 의뢰']); } }
   }
@@ -260,8 +262,9 @@ const npc = (id, n) => { must(npN(id) === n && POS[id], '상인 ' + n); return {
 const bookX = it => { for (const r of SS.rows) for (let i = 0; i < 60; i++) { if (+r[SS.c('Item{Receive}[0][0]') + i] !== it) continue; const cs = rng(3, j => [+curOf(r[SS.c(`Item{Cost}[0][${j}]`) + i], r[SS.c('UseCurrencyType')]), +r[SS.c(`Count{Cost}[0][${j}]`) + i]]).filter(c => c[0] && c[1]); if (cs.length < 2) continue; const q = qN(r[SS.c('Quest{Item}[0]') + i]) || qN(r[SS.c('Quest{Unlock}')]), p = pickPlaces(places([[r[0], q ? `퀘스트 「${q}」 뒤` : 0]]), 1)[0]; if (!p) continue; cs.forEach(c => { K[c[0]] = [nm(c[0]), icon(c[0])]; }); return [[...cs[0], +r[SS.c('Count{Receive}[0][0]') + i] || 1, p.n, useZ(p.m), p.x, p.y, p.c || 0, cs.slice(1)]]; } return []; };
 
 const ORD = { g: 0, f: 1, m: 2, d: 3, o: 4 }, OO = ['정제', '돌발 임무', '퀘스트', '보물지도', '상자', '집사', '텃밭', '교배', '집 상인', '우주 임무', '분해', '탐사'];
-for (const it in G) G[it] = G[it].filter((e, i) => e[0] !== 'o' || i === G[it].findIndex(q => q[0] === 'o' && q[1] === e[1])).sort((a, b) => ORD[a[0]] - ORD[b[0]] || (a[0] === 'g' ? !!a[11] - !!b[11] || !!a[8] - !!b[8] : 0) || (a[0] === 'o' ? OO.indexOf(a[1]) - OO.indexOf(b[1]) : 0)).slice(0, 7);
+for (const it in G) G[it] = G[it].filter((e, i) => e[0] !== 'o' || i === G[it].findIndex(q => q[0] === 'o' && q[1] === e[1])).sort((a, b) => ORD[a[0]] - ORD[b[0]] || (a[0] === 'g' ? !!a[11] - !!b[11] || !!a[8] - !!b[8] : 0) || (a[0] === 'o' ? OO.indexOf(a[1]) - OO.indexOf(b[1]) : 0)).slice(0, WIKI ? 99 : 7);
 
+if (WIKI) { WIKI.write({ I, C: k => I.c(k), nm, icon, isCry, onMkt, ALL, best, recOf, BK, MATS, shopP, pickPlaces, tradeOf, XT2, G, Z, JOBS, RANK, AC, aN, sheet, clean, DATA, LG, ND, gRow, inLog, useZ }); return; }
 /* ---------- 쓰기 ---------- */
 for (const f of fs.readdirSync(OUT)) if (/^(p|m)-\d+\.json$/.test(f)) fs.unlinkSync(path.join(OUT, f));
 const M = {}, st = { 상점: 0, 교환: 0, 구하기: 0, 만들기: 0, 장터만: 0, 모름: 0 }, lost = [], only = [];

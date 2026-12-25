@@ -1,4 +1,4 @@
-/* find.js — 🔍 통합검색 (어디서든 부르는 창)
+/* find.js — 🔍 검색 (어디서든 부르는 창)
  *
  * 누가 부르나: hub.js 가 처음 부를 때만 받음 (독 위 검색 막대 · 독 마지막 아이콘 · 어느 화면에서든 / 와 Ctrl+K)
  *   window.JamFind = { open(말), close(), isOpen() }
@@ -203,6 +203,7 @@
     const d = e.d, o = [];
     switch (e.k) {
       case 'item': {
+        o.push(['find', 'find', { item: e.id }, '자세히 보기']); // 아이템은 「검색」 화면의 그 아이템 장으로 (wiki.js)
         const f = d.f, nt = d.nt || '', mk = ['market.price', 'market', { go: 'price', data: { id: e.id, n: e.n } }, '장터에서 보기'];
         if (f & 4) { const x = nextOf(e.id); o.push(['gath.timed', 'gath', x ? { tab: 'now', id: x.n.id } : { tab: 'now' }, '채집 도우미에서 보기']); }
         if (f & 1) o.push(['book.craft', 'book', { tab: 'craft', item: e.id }, '제작수첩에서 보기']);
@@ -286,7 +287,8 @@
   }
   function paintAl() { if (!R) return; R.querySelectorAll('[data-al]').forEach(b => { const on = alOn(+b.dataset.al), t = b.querySelector('.tx'), x = b.dataset.tx; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (t) t.textContent = on ? (x === '알람 추가' ? '알람 켜짐' : x.replace(/알람$/, '알람 켜짐')) : x; }); }
   let toT = 0;
-  function toast(a, b) { if (!R) return; let t = R.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); R.appendChild(t); void t.offsetWidth; } t.innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`; t.classList.add('on'); clearTimeout(toT); toT = setTimeout(() => t.classList.remove('on'), 2600); }
+  let tell = null; // 창이 닫혀 있을 때 알림을 대신 띄울 곳 (wiki.js)
+  function toast(a, b) { if (!R) { if (tell) tell(a, b); return; } let t = R.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); R.appendChild(t); void t.offsetWidth; } t.innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`; t.classList.add('on'); clearTimeout(toT); toT = setTimeout(() => t.classList.remove('on'), 2600); }
 
   /* ---------- 장터 값 (고른 것 하나만 · 10분 기억) ---------- */
   const PC = new Map(); let prT = 0, prW = 0;
@@ -578,7 +580,7 @@
     addCss(); if (window.JamHub && window.JamHub.bellClose) window.JamHub.bellClose(); last = document.activeElement;
     const ds = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch (e) { return false; } });
     IN = ds.length ? null : bar(); // 입구에서는 창을 띄우지 않고 검색 막대 자리에서 아래로 펼침
-    R = document.createElement('div'); R.className = 'jfn' + (IN ? ' inl' : ''); R.innerHTML = `${IN ? '' : '<div class="veil"></div>'}<div class="pal" role="${IN ? 'search' : 'dialog'}"${IN ? '' : ' aria-modal="true"'} aria-label="통합검색"><div class="qr">${LENS}<span class="crs"></span><input type="text" role="combobox" aria-expanded="true" aria-controls="jfn-bd" aria-label="찾을 말" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="xx" aria-label="닫기">${wide() ? 'Esc' : '✕'}</button></div><div class="mid"><div class="bd" id="jfn-bd" role="listbox" aria-label="결과"></div><div class="ans" aria-live="polite"></div></div><div class="ft"><span><i class="key kv" aria-label="↑"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i><i class="key kv" aria-label="↓"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9.5M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>고르기</span><span><i class="key kv" aria-label="→"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>안으로 들어가기</span><span><i class="key">Tab</i>버튼으로</span><span class="r"></span></div></div>`;
+    R = document.createElement('div'); R.className = 'jfn' + (IN ? ' inl' : ''); R.innerHTML = `${IN ? '' : '<div class="veil"></div>'}<div class="pal" role="${IN ? 'search' : 'dialog'}"${IN ? '' : ' aria-modal="true"'} aria-label="${esc((window.JamHub && window.JamHub.findName) || '검색')}"><div class="qr">${LENS}<span class="crs"></span><input type="text" role="combobox" aria-expanded="true" aria-controls="jfn-bd" aria-label="찾을 말" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="xx" aria-label="닫기">${wide() ? 'Esc' : '✕'}</button></div><div class="mid"><div class="bd" id="jfn-bd" role="listbox" aria-label="결과"></div><div class="ans" aria-live="polite"></div></div><div class="ft"><span><i class="key kv" aria-label="↑"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i><i class="key kv" aria-label="↓"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9.5M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>고르기</span><span><i class="key kv" aria-label="→"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>안으로 들어가기</span><span><i class="key">Tab</i>버튼으로</span><span class="r"></span></div></div>`;
     (IN || ds[ds.length - 1] || document.body).appendChild(R); if (IN) { IN.classList.add('on'); room(); sz = [IN.offsetWidth, IN.offsetHeight]; }
     q = typeof q0 === 'string' ? q0 : ''; stack = []; HIS = []; sel = 0; mapOn = 0; keyed = 0;
     const i = $('input'); i.value = q; i.addEventListener('input', () => { q = i.value; sel = stack.length && big ? -1 : 0; mapOn = 0; clearTimeout(inT); inT = setTimeout(draw, E.length > 2e4 ? 30 : 0); });
@@ -644,9 +646,9 @@
     const o = bd.querySelector('.it.on'); if (o && sel > 0) o.scrollIntoView({ block: 'nearest' }); else bd.scrollTop = 0; grow();
   }
   // 자료가 늦게 오면: 치는 것 · 고른 것 · 굴린 자리는 그대로 두고 답만 다시
-  let snT = 0, snA = 0;
+  let snT = 0, snA = 0; const LS = new Set(); // 자료가 새로 오면 알려 줄 곳 (wiki.js)
   function soon(all) {
-    if (all) snA = 1; if (!R || snT) return;
+    if (all) snA = 1; LS.forEach(f => f(all)); if (!R || snT) return;
     snT = setTimeout(() => {
       snT = 0; if (!R) return; const a = snA; snA = 0; const bd = $('.bd'), an = $('.ans'), y = bd.scrollTop, y2 = an.scrollTop, F = document.activeElement, bs = [...R.querySelectorAll('.ex button,.ans button')], fi = bs.indexOf(F);
       const key = sel >= 0 && L[sel] && (sel > 0 || keyed) ? L[sel].key : ''; if (a || (stack.length && !L.length) || big !== (huge() && !!(stack.length || norm(q)))) { if (key) { const g = groups().flatMap(x => x[1]), k = g.findIndex(e => e.key === key); if (k >= 0) sel = k; } draw(); }
@@ -765,5 +767,8 @@
 @media(prefers-reduced-motion:reduce){.jfn *{animation:none!important;transition:none!important}}`; document.head.appendChild(st);
   }
 
-  window.JamFind = { open, close, isOpen: () => !!R };
+  // 「검색」 화면(wiki.js)이 같은 목차 · 권한 · 알람을 그대로 씀
+  const api = { boot, find, near, mark, norm, jong, dests, dest, can, seen, shown, ans, inside, eIco, ICO, MAPU, nodes, nextOf, hoursOf, etNow, lt, left, zK, jobK, starT, alOk, alOn, alarm, recent, openNow, need, E, BY, IT, DROPM, KIND, CLS, RK, LENS, BELL,
+    get A() { return A; }, get B() { return B; }, get stage() { return stage; }, get err() { return bootErr; }, get rec() { return REC8.map(k => BY.get(k)).filter(e => e && seen(e)); }, boost(l) { l.forEach(([i, v]) => { const e = IT.get(i); if (e) e.w += v; }); fQ = null; }, on(f, t) { LS.add(f); tell = t || null; }, off(f) { LS.delete(f); tell = null; } };
+  window.JamFind = { open, close, isOpen: () => !!R, api };
 })();
