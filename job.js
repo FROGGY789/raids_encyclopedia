@@ -136,6 +136,7 @@
     const body = S.tab === 'about' ? aboutV(g, M) : S.tab === 'cycle' ? cycleV(g, M) : S.tab === 'skill' ? skillV() : missV(g, M);
     const y = window.scrollY;
     root.innerHTML = picker() + hero(g, M) + tabs() + `<div class="body">${body}</div>`;
+    if (window.JamGearSlide) window.JamGearSlide(root);
     window.scrollTo(0, y);
   }
   function onClick(e) {
@@ -205,6 +206,10 @@
 .jjb .gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .jjb .gc{background:var(--th);border-radius:14px;padding:12px 14px}.jjb .gc h4{margin:0 0 4px;font-size:14px}.jjb .gc p{margin:0;font-size:13px;line-height:1.65}
 .jjb .lvp{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.jjb .seg,.jjb .lvp,.jjb .pk{position:relative}.jjb .sld{position:absolute;left:0;top:0;z-index:0;pointer-events:none;background:var(--ink);transition:transform .28s cubic-bezier(.3,.9,.35,1),width .28s cubic-bezier(.3,.9,.35,1),height .28s,box-shadow .28s}
+.jjb .seg:has(>.sld) button,.jjb .lvp:has(>.sld) button,.jjb .pk:has(>.sld) .jb{position:relative;z-index:1}.jjb .seg>.sld~button.on.on,.jjb .lvp>.sld~button.on.on{background:transparent;box-shadow:none}
+.jjb .pk>.sld{background:transparent;box-shadow:0 0 0 2.5px var(--rc),0 10px 24px -14px var(--rc)}.jjb .pk>.sld~.pg .jb.on{box-shadow:0 8px 20px -16px #2a2a6a}.jjb .pk>.sld~.pg .jb.on:hover{transform:none}
+.jjb .sld-go{animation:jjbSl .28s ease}.jjb .jb.sld-go{animation:none}@keyframes jjbSl{from{color:var(--pillt)}}@media(prefers-reduced-motion:reduce){.jjb .sld{transition:none}.jjb .sld-go{animation:none}}
 .jjb .tl{display:flex;gap:10px;background:var(--th);border-radius:16px;padding:12px 14px}
 .jjb .tl .lb{display:flex;flex-direction:column;justify-content:flex-start;gap:0;padding-top:22px;font-size:12px;color:var(--sub)}.jjb .tl .lb b{height:40px;line-height:40px;margin-bottom:28px}.jjb .tl .lb b.o{margin:0}
 .jjb .tls{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}

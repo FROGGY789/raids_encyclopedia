@@ -343,8 +343,11 @@
   function eureka(now) {
     if (!D) return '<div class="card"><div class="none">에우레카 자료 받는 중…</div></div>';
     const z = zone();
-    return `<div class="lecbar"><div><b class="nw">🌀 에우레카가 처음이라면</b><span class="sub">10부 54장 · 그림을 넘기면서 하나씩 따라가는 첫 여행</span></div><button type="button" class="lecgo" data-lec>📖 강의 시작</button></div>
-      <div class="zbar" role="tablist">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${i === (S.z | 0)}" class="zt${i === (S.z | 0) ? ' on' : ''}" data-z="${i}"><span class="nw">${esc(x.short)}</span><i>Lv ${x.lv[0]}–${x.lv[1]}</i></button>`).join('')}</div>
+    // 에우레카 오르토스 = 딥던전이지만 에우레카 쪽에 둠 (S.eo)
+    const top = `<div class="lecbar"><div><b class="nw">🌀 에우레카가 처음이라면</b><span class="sub">10부 54장 · 그림을 넘기면서 하나씩 따라가는 첫 여행</span></div><button type="button" class="lecgo" data-lec>📖 강의 시작</button></div>
+      <div class="zbar" role="tablist">${D.zones.map((x, i) => `<button type="button" role="tab" aria-selected="${!S.eo && i === (S.z | 0)}" class="zt${!S.eo && i === (S.z | 0) ? ' on' : ''}" data-z="${i}"><span class="nw">${esc(x.short)}</span><i>Lv ${x.lv[0]}–${x.lv[1]}</i></button>`).join('')}<button type="button" role="tab" aria-selected="${!!S.eo}" class="zt${S.eo ? ' on' : ''}" data-zeo><span class="nw">오르토스</span><i>Lv 81–90</i></button></div>`;
+    if (S.eo) { const c = ddGet('common'), j = ddGet('eo'); return top + (c && j ? ddOne(j, ddList(c).find(d => d.key === 'eo')) : ddLoad(c ? 'eo' : 'common', '에우레카 오르토스')); }
+    return top + `
       <div class="card now" data-r="strip">${strip(z, now)}</div>
       <div class="grid"><div class="card side">${sideHtml(z, now)}</div><div class="card mapc" data-r="map">${mapCard(z, now)}</div></div>
       <div class="row2"><div class="card"><h3 class="nw h3l">📈 이 구간에서 할 일<button type="button" class="lecz" data-lec="${[12, 34, 37, 38][S.z | 0] || 12}">📖 이 섬 처음 순서</button></h3>${stepsHtml(z)}</div><div class="card"><h3 class="nw">📘 알아 두기</h3>${knowHtml()}</div></div>
@@ -372,7 +375,7 @@
   function ddGet(k) {
     if (DDC[k]) return DDC[k];
     if (!DDP[k]) DDP[k] = fetch(BASE + 'data/field/dd/' + k + '.json?v=' + VER).then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then(j => { DDC[k] = j; }).catch(() => { DDP[k] = 'err'; }).then(() => { if (root && S.tab === 'dd') draw(); });
+      .then(j => { DDC[k] = j; }).catch(() => { DDP[k] = 'err'; }).then(() => { if (root && (S.tab === 'dd' || S.eo)) draw(); });
     return null;
   }
   const ddErr = k => DDP[k] === 'err';
@@ -419,7 +422,7 @@
   function dd() {
     const c = ddGet('common');
     if (!c) return ddLoad('common');
-    const L = ddList(c); if (S.dk !== 'start' && !L.some(d => d.key === S.dk)) S.dk = 'start';
+    const L = ddList(c).filter(d => d.key !== 'eo'); if (S.dk !== 'start' && !L.some(d => d.key === S.dk)) S.dk = 'start';
     const bar = `<div class="zbar ddz" role="tablist" aria-label="딥던전 고르기"><button type="button" class="zt${S.dk === 'start' ? ' on' : ''}" data-dk="start">🔰 처음이라면</button>${L.map(d => `<button type="button" class="zt${S.dk === d.key ? ' on' : ''}" data-dk="${d.key}">${esc(d.name)} <i>${esc(d.lv)}</i></button>`).join('')}</div>`;
     if (S.dk === 'start') return bar + ddStart(c, L);
     const cur = L.find(d => d.key === S.dk), j = ddGet(S.dk);
@@ -451,6 +454,8 @@
       ${(c.rewards || []).length ? `<section class="card dds"><h3>🎁 어느 던전에서나 받는 것</h3><div class="ddg">${c.rewards.map(r => `<div class="ddi"><h4>${esc(r.name)}</h4><div class="ddw"><span class="pl">${esc(r.kind)}</span></div><p>${esc(r.how)}</p></div>`).join('')}</div></section>` : ''}
     </div>`;
   }
+  // 마물 사진 (assets/ddmob/<번호>.webp · 자료의 ph)
+  const ddPh = (x, c) => (x.ph || []).length ? `<div class="ddph ${c}${x.ph.length > 1 ? ' n' + x.ph.length : ''}">${x.ph.map(f => `<img src="${BASE}assets/ddmob/${esc(f)}.webp?v=${VER}" alt="${esc(x.name)}" loading="lazy" decoding="async">`).join('')}</div>` : '';
   // 던전 하나
   function ddOne(j, cur) {
     const k = j.key, max = +j.floors || 100, nb = Math.ceil(max / 10), u = j.unlock || {}, q = (cur && cur.quest) || {};
@@ -480,15 +485,15 @@
     const bands = `<div class="bands ddbs" aria-label="층 구간">${Array.from({ length: nb }, (_, i) => `<button type="button" class="lvb ddb${i === bi ? ' on' : ''}" data-ddb="${i}"${boss.has(i * 10 + 10) || boss.has(i * 10 + 9) ? '' : ' data-nb="1"'}>${k === 'pt' ? '제' : ''}${i * 10 + 1}~${Math.min(max, i * 10 + 10)}</button>`).join('')}</div>`;
     // 구간 안 내용
     const bs = (j.bosses || []).filter(x => ddBand(+x.floor) === bi);
-    const bossHtml = bs.length ? bs.map(x => `<div class="ddboss"><div class="ddbh"><span class="pl warn">${esc(ddFl(k, x.floor))} 보스</span>${x.same ? `<span class="pl">${esc(ddFl(k, x.same))} 보스와 같은 기술</span>` : ''}<h3>${esc(x.name)}</h3></div>
+    const bossHtml = bs.length ? bs.map(x => `<div class="ddboss"><div class="ddbh"><span class="pl warn">${esc(ddFl(k, x.floor))} 보스</span>${x.same ? `<span class="pl">${esc(ddFl(k, x.same))} 보스와 같은 기술</span>` : ''}<h3>${esc(x.name)}</h3></div>${ddPh(x, 'bs')}
         <ol class="ddm">${(x.mech || []).map((m, i) => `<li><div class="ddmh"><span class="ddn">${i + 1}</span>${m.name ? `<b>${esc(m.name)}</b>` : `<span class="ddnn">${esc(m.what || '')}</span>`}</div>${m.desc ? `<p>${esc(m.desc)}</p>` : ''}${m.how ? `<div class="how"><b class="nw">피하는 법</b><span>${esc(m.how)}</span></div>` : ''}</li>`).join('')}</ol>
         ${(x.adds || []).length ? `<h5 class="ddh5">같이 나오는 쫄</h5><div class="ddw">${x.adds.map(d => `<span class="pl">${esc(d.name)}</span>`).join('')}</div>${x.adds.filter(d => d.note).map(d => `<p class="note sub">${esc(d.note)}</p>`).join('')}` : ''}
         ${(x.tips || []).length ? `<div class="tip"><b>💡 요령</b>${ddTips(x.tips, 'ddt tp2')}</div>` : ''}</div>`).join('')
       : `<div class="ddboss none2"><h3>이 구간에는 보스가 없어요</h3><p>마지막 층의 출구까지 가면 이 묶음이 끝납니다. 아래 위험한 마물만 조심하세요.</p></div>`;
     const dz = (j.dangers || []).map(d => ({ d, r: ddRng(d.floors, max) })).filter(o => ov(o.r)).sort((x, y) => (x.r[1] - x.r[0]) - (y.r[1] - y.r[0]) || x.r[0] - y.r[0]);
-    const dzHtml = dz.length ? dz.map(({ d }) => `<div class="ddi dz"><div class="ddbh"><h4>${esc(d.name)}</h4><span class="pl">${esc(/층|순례길|구간|\(/.test(String(d.floors)) ? d.floors : d.floors + (k === 'pt' ? '순례길' : '층'))}</span></div>
+    const dzHtml = dz.length ? dz.map(({ d }) => `<div class="ddi dz${(d.ph || []).length === 1 ? ' wp' : ''}">${ddPh(d, 'dg')}<div class="dzt"><div class="ddbh"><h4>${esc(d.name)}</h4><span class="pl">${esc(/층|순례길|구간|\(/.test(String(d.floors)) ? d.floors : d.floors + (k === 'pt' ? '순례길' : '층'))}</span></div>
         ${d.why ? `<p><b>왜 위험한가요</b> ${esc(d.why)}</p>` : ''}${d.how ? `<div class="how"><b class="nw">대처법</b><span>${esc(d.how)}</span></div>` : ''}
-        ${(d.skills || []).length ? `<div class="ddw">${d.skills.map(s => `<span class="pl warn">${esc(s.name)}</span>`).join('')}</div>` : ''}</div>`).join('')
+        ${(d.skills || []).length ? `<div class="ddw">${d.skills.map(s => `<span class="pl warn">${esc(s.name)}</span>`).join('')}</div>` : ''}</div></div>`).join('')
       : `<div class="none">이 구간에 따로 적어 둔 위험한 마물은 없어요.</div>`;
     const span = (max - 1) - 5, notes = [];
     for (const s of j.sections || []) for (const it of s.items || []) { if (it.floor == null) continue; const r = ddRng(it.floor, max); if (r && r[1] - r[0] < span && ov(r)) notes.push(it); }
@@ -565,9 +570,10 @@
     const d = b.dataset;
     if (d.ft) { S.tab = d.ft; save(); draw(); return; }
     if (d.dk) { S.dk = d.dk; save(); draw(); if (!b.closest('.zbar')) { const z = root.querySelector('.jfd .ddz'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
-    if (d.ddb != null) { S.db[S.dk] = +d.ddb; save(); draw(); return; }
+    if (d.ddb != null) { S.db[S.tab === 'eureka' ? 'eo' : S.dk] = +d.ddb; save(); draw(); return; }
     if (d.ddre) { delete DDP[d.ddre]; draw(); return; }
-    if (d.z != null) { S.z = +d.z; S.sel = 0; S.band = -1; S.q = ''; save(); draw(); return; }
+    if (d.zeo != null) { S.eo = 1; S.sel = 0; save(); draw(); return; }
+    if (d.z != null) { S.eo = 0; S.z = +d.z; S.sel = 0; S.band = -1; S.q = ''; save(); draw(); return; }
     if (d.done) { const k = +d.done; if (S.done[k]) delete S.done[k]; else S.done[k] = 1; save(true); const y = host ? host.scrollTop : 0; tick(); if (host) host.scrollTop = y; return; }
     if (d.sel) { const k = +d.sel; S.sel = S.sel === k && b.classList.contains('nm') ? 0 : k; save(); tick();
       if (S.sel && b.classList.contains('ib')) { const mc = root.querySelector('.jfd .mapc'), r = mc && mc.getBoundingClientRect(); if (r && (r.top < 0 || r.top > innerHeight * .5) && getComputedStyle(root.querySelector('.jfd .grid')).gridTemplateColumns.split(' ').length < 2) mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -768,6 +774,8 @@
 .jfd .ddcur{margin:16px 0 0;font-size:18px;font-weight:800;letter-spacing:-.01em}
 .jfd .ddband{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin-top:10px;align-items:start}
 .jfd .ddl,.jfd .ddr{display:flex;flex-direction:column;gap:12px;min-width:0}
+.jfd .ddph{display:flex;gap:4px;border-radius:12px;overflow:hidden;background:#17151f}.jfd .ddph img{display:block;flex:1;min-width:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}.jfd .ddph.bs{width:max-content;max-width:100%;height:290px;margin:10px 0 4px;border-radius:14px}.jfd .ddph.bs img{flex:0 1 auto;width:auto;max-width:100%;object-position:50% 30%}
+.jfd .ddph.dg{height:150px;margin:0 0 10px}.jfd .ddi.dz.wp{display:grid;grid-template-columns:172px minmax(0,1fr);gap:4px 16px;align-items:start}.jfd .ddi.dz.wp .ddph{height:132px;margin:0}
 .jfd .ddboss{background:var(--in);border:1px solid var(--ln);border-radius:18px;padding:16px 18px}
 .jfd .ddbh{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}.jfd .ddbh h3{margin:0;font-size:20px;line-height:28px;flex-basis:100%;white-space:nowrap;word-break:keep-all}.jfd .ddbh h4{margin-right:auto}
 .jfd .ddi.dz .ddbh h4{margin-right:auto}
@@ -781,7 +789,8 @@
 .jfd .ddbox{display:flex;flex-direction:column;gap:8px}.jfd .ddbt{margin:0;font-size:14.5px;display:flex;align-items:center;gap:6px}
 .jfd .dds .acc summary .pl{margin-left:2px}
 @media(max-width:1100px){.jfd .ddband{grid-template-columns:1fr}}
-@media(max-width:520px){.jfd .zbar.ddz{display:flex;width:100%;overflow-x:auto}.jfd .ddz>.zt{flex-direction:row;height:36px;padding:1.5px 12px 0;gap:6px}.jfd .ddh h2{font-size:21px}.jfd .ddq,.jfd .ddg,.jfd .ddg.sm{grid-template-columns:1fr}.jfd .ddk .kl{width:78px}.jfd .ddboss{padding:14px}.jfd .ddbh h3{font-size:18px}}
+@media(max-width:520px){.jfd .zbar:not(.ddz){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.jfd .zbar:not(.ddz) .zt{padding-left:0;padding-right:0;width:auto;min-width:0}}
+@media(max-width:520px){.jfd .ddi.dz.wp{grid-template-columns:1fr}.jfd .ddi.dz.wp .ddph{height:170px;margin:0 0 6px}.jfd .ddph.bs{height:230px}.jfd .zbar.ddz{display:flex;width:100%;overflow-x:auto}.jfd .ddz>.zt{flex-direction:row;height:36px;padding:1.5px 12px 0;gap:6px}.jfd .ddh h2{font-size:21px}.jfd .ddq,.jfd .ddg,.jfd .ddg.sm{grid-template-columns:1fr}.jfd .ddk .kl{width:78px}.jfd .ddboss{padding:14px}.jfd .ddbh h3{font-size:18px}}
 @media(max-width:1279px){.jfd .mrow{display:block}.jfd .phint{display:none}.jfd .mrow .mbox{max-width:min(100%,calc(100vh - 150px))}.jfd .pop{position:absolute;width:320px;max-height:calc(100% - 20px)}}
 @media(max-width:1100px){.jfd .grid{grid-template-columns:1fr}.jfd .mapc{order:-1}.jfd .row2{grid-template-columns:1fr}.jfd .bag{grid-template-columns:1fr}.jfd .mbox{max-width:100%;min-width:0}}
 @media(max-width:1100px){.jfd .pop{position:static;width:auto;max-height:none;margin-top:10px;box-shadow:none;background:var(--in);border:1px solid var(--ln)}}
