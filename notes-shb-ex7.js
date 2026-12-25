@@ -547,9 +547,9 @@
       ['파멸의 종착역 II', '어디?', '+ 는 구석 · x 는 변 가운데 → 가운데로.']
     ],
     EV: [
-      ['emw1', 8, '에메랄드 발사', 'tb', 'T1', 1, 1],
+      ['emw1', 8, '에메랄드 발사', 'tb', 'T1', 0, 1],
       ['emw1', 15, '마도 알테마', 'big', null, 0, 1],
-      ['emw2', 10, '분할 통치', 'tb', 'T1', 1, 1]
+      ['emw2', 10, '분할 통치', 'tb', 'T1', 0, 2]
     ],
     SRC: [
       ['한섭 게임 데이터 · Action / BNpcName / Status / ContentFinderCondition (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '기술 이름(번호로 맞춤) · 몹 이름 · 디버프 이름 · 콘텐츠 이름 · 크기'],

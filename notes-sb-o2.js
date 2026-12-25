@@ -382,7 +382,7 @@
     ],
     EV: [
       ['ods2a', 50, '악의 세력권', 'tb', 'T2', 1, 0],
-      ['ods2b', 30, '중력 -100', 'aoe', null, 1, 0]
+      ['ods2b', 30, '중력 -100', 'aoe', null, 0, 1]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · Deltascape V2.0 (Savage)', WK('Deltascape_V2.0_(Savage)'), '기술표 · 방향 담당 · 암흑광 · 중력 조작 4:4 · 촉수 · 자유낙하 + 중력 폭발 · 순서표 · 10분 15초 전멸'],

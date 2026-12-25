@@ -203,7 +203,7 @@
     ],
     EV: [
       ['ma11a', 30, 'GA-100', 'tb', 'T2', 1, 0],
-      ['ma11b', 30, '암흑의 운명', 'aoe', null, 1, 0]
+      ['ma11b', 30, '암흑의 운명', 'aoe', null, 0, 5]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · Alexander - The Heart of the Creator', WK('Alexander_-_The_Heart_of_the_Creator'), '조준 세 모양 · 광자 · 추진 돌풍 · GA-100 · 발진 · 청금석 · 암흑의 운명 · 방어막 · 표적'],
@@ -523,11 +523,11 @@
       ['4단계', '핵심?', '적층과학 필드 셋을 안 부수기 · 산개 = 기둥 사이.']
     ],
     EV: [
-      ['ms11a', 10, '회오리바람', 'aoe', null, 1, 0],
-      ['ms11b', 60, '레이저 교차베기', 'tb', 'T1', 1, 0],
-      ['ms11b', 90, '암흑의 운명', 'aoe', null, 1, 0],
-      ['ms11c', 40, '레이저 교차베기', 'tb', 'T1', 1, 0],
-      ['ms11d', 30, '레이저 교차베기', 'tb', 'T1', 1, 0]
+      ['ms11a', 10, '회오리바람', 'aoe', null, null, 0],
+      ['ms11b', 60, '레이저 교차베기', 'tb', 'T1', 2, 1],
+      ['ms11b', 90, '암흑의 운명', 'aoe', null, 2, 4],
+      ['ms11c', 40, '레이저 교차베기', 'tb', 'T1', 0, 2],
+      ['ms11d', 30, '레이저 교차베기', 'tb', 'T1', 2, 1]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · Alexander - The Heart of the Creator (Savage)', WK('Alexander_-_The_Heart_of_the_Creator_(Savage)'), '미리 정할 것 · 1~4단계 기술표 · 순서표 · 조준 세 모양 · 리미터 해제 자리 · 적층과학 필드 피해표']

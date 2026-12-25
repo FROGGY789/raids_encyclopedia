@@ -721,20 +721,20 @@
       ['스틱스', '몇 번?', '6 → 7 → 8 → 9 → 9번 · 힐러 둘레 5m.']
     ],
     EV: [
-      ['zka', 11, '코퀴토스', 'big', null, 1, 0],
-      ['zka', 37, '스틱스 6번', 'aoe', null, 1, 0],
-      ['zka', 50, '핍박', 'tb', 'T1', 2, 0],
-      ['zka', 106, '포보스', 'aoe', null, 5, 0],
-      ['zka', 149, '핍박', 'tb', 'T2', 6, 0],
+      ['zka', 11, '코퀴토스', 'big', null, 0, 1],
+      ['zka', 37, '스틱스 6번', 'aoe', null, 0, 0],
+      ['zka', 50, '핍박', 'tb', 'T1', 1, 1],
+      ['zka', 106, '포보스', 'aoe', null, 4, 1],
+      ['zka', 149, '핍박', 'tb', 'T2', 5, 1],
       ['zkb', 326, '기억들', 'big', null, 1, 0],
-      ['zkc', 425, '핍박', 'tb', 'T1', 4, 0],
-      ['zkc', 487, '스틱스 7번', 'aoe', null, 5, 0],
-      ['zkd', 578, '핍박', 'tb', 'T2', 2, 0],
-      ['zkd', 623, '스틱스 8번', 'aoe', null, 3, 0],
-      ['zkd', 694, '포보스', 'aoe', null, 5, 0],
+      ['zkc', 425, '핍박', 'tb', 'T1', 3, 1],
+      ['zkc', 487, '스틱스 7번', 'aoe', null, 4, 0],
+      ['zkd', 578, '핍박', 'tb', 'T2', 1, 8],
+      ['zkd', 623, '스틱스 8번', 'aoe', null, 2, 0],
+      ['zkd', 694, '포보스', 'aoe', null, 4, 6],
       ['zkd', 738, '스틱스 9번', 'aoe', null, 6, 0],
-      ['zkd', 782, '스틱스 9번', 'aoe', null, 7, 0],
-      ['zkd', 804, '기억들(전멸)', 'big', null, 7, 0]
+      ['zkd', 782, '스틱스 9번', 'aoe', null, 5, 0],
+      ['zkd', 804, '기억들(전멸)', 'big', null, 6, 7]
     ],
     SRC: [
       ['한섭 게임 데이터 · ContentFinderCondition / Action / BNpcName / Status (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '토벌전 · 기술 · 몹 · 상태 이름(번호로 맞춤) · 장판 모양과 크기'],

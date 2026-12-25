@@ -437,9 +437,9 @@
       ['포르티우스', '어디?', '가장자리에서 웅덩이 → 안쪽 → 두 번째 그대로 → 반 칸씩.']
     ],
     EV: [
-      ['vrs1', 30, '키티우스', 'tb', 'T1', 1, 1],
+      ['vrs1', 30, '키티우스', 'tb', 'T1', 0, 5],
       ['vrs1', 6, '알티우스', 'big', null, 0, 1],
-      ['vrs2', 400, '맹공포', 'tb', 'T1', 1, 2]
+      ['vrs2', 400, '맹공포', 'tb', 'T1', 0, 2]
     ],
     SRC: [
       ['한섭 게임 데이터 · Action / BNpcName / Status / ContentFinderCondition (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '기술 이름(번호로 맞춤) · 몹 이름 · 디버프 이름 · 콘텐츠 이름'],

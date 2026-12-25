@@ -175,7 +175,7 @@
     ],
     EV: [
       ['ma6a', 40, '양손 버스터', 'big', null, 1, 0],
-      ['ma6b', 10, '고도', 'aoe', null, 1, 0],
+      ['ma6b', 10, '고도', 'aoe', null, 0, 4],
       ['ma6b', 60, '초섬광', 'big', null, 1, 0]
     ],
     SRC: [
@@ -508,10 +508,10 @@
       ['교반자', '순서?', '첫 물 = 서(얼림) · 번개 = 동(둘만) · 둘째 물 = 북(광선으로 부숨) · 초섬광 = 덩어리 뒤.']
     ],
     EV: [
-      ['ms6a', 10, '정신파괴', 'aoe', null, 1, 0],
-      ['ms6b', 20, '양손 버스터', 'big', null, 1, 0],
-      ['ms6c', 10, '생명계산술', 'aoe', null, 1, 0],
-      ['ms6d', 70, '초섬광', 'big', null, 1, 0]
+      ['ms6a', 10, '정신파괴', 'aoe', null, 0, 1],
+      ['ms6b', 20, '양손 버스터', 'big', null, 0, 2],
+      ['ms6c', 10, '생명계산술', 'aoe', null, null, 0],
+      ['ms6d', 70, '초섬광', 'big', null, 3, 4]
     ],
     SRC: [
       ['영문 위키(consolegameswiki) · Alexander - The Cuff of the Son (Savage)', WK('Alexander_-_The_Cuff_of_the_Son_(Savage)'), '10분 30초 · 보스 넷 기술표와 순서표 · 지뢰 · 환영 · 플라스마 · 계산 규칙 · 하수인 처리 두 방법 · 교반자 자리와 물 · 번개 돌리기'],

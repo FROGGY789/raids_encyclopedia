@@ -421,12 +421,12 @@
       ['활성탄', '어디?', '보라 줄이 없는 두 벽 가운데.']
     ],
     EV: [
-      ['e9a', 15, '방사식 파동포', 'aoe', null, 1, 0],
+      ['e9a', 15, '방사식 파동포', 'aoe', null, 0, 1],
       ['e9a', 45, '0식 파동포', 'tb', 'T1', 1, 0],
-      ['e9b', 57, '암흑의 하늘', 'aoe', null, 1, 0],
-      ['e9c', 112, '암흑의 숲', 'aoe', null, 1, 0],
-      ['e9d', 192, '어둠의 대범람', 'big', null, 1, 0],
-      ['e9d', 206, '0식 파동포', 'tb', 'T1', 1, 0]
+      ['e9b', 57, '암흑의 하늘', 'aoe', null, 0, 1],
+      ['e9c', 112, '암흑의 숲', 'aoe', null, 0, 1],
+      ['e9d', 192, '어둠의 대범람', 'big', null, 0, 1],
+      ['e9d', 206, '0식 파동포', 'tb', 'T1', 0, 2]
     ],
     SRC: [
       ['한섭 게임 데이터 · ContentFinderCondition / Action / BNpcName / Status (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '레이드 · 기술 · 몹 · 상태 이름(번호로 맞춤)'],
@@ -915,12 +915,12 @@
       ['소환', '어디?', '셋이 덮지 않는 한 조각.']
     ],
     EV: [
-      ['es9a', 17, '방사식 파동포', 'aoe', null, 1, 0],
-      ['es9a', 48, '어둠의 침식', 'tb', 'T1', 1, 0],
-      ['es9b', 63, '암흑의 숲', 'aoe', null, 1, 0],
-      ['es9c', 198, '암흑의 하늘', 'aoe', null, 1, 0],
-      ['es9c', 279, '어둠의 대범람', 'big', null, 1, 0],
-      ['es9d', 597, '어둠의 대범람', 'big', null, 1, 0]
+      ['es9a', 17, '방사식 파동포', 'aoe', null, 0, 1],
+      ['es9a', 48, '어둠의 침식', 'tb', 'T1', 2, 1],
+      ['es9b', 63, '암흑의 숲', 'aoe', null, 0, 1],
+      ['es9c', 198, '암흑의 하늘', 'aoe', null, 0, 1],
+      ['es9c', 279, '어둠의 대범람', 'big', null, 2, 6],
+      ['es9d', 597, '어둠의 대범람', 'big', null, 4, 0]
     ],
     SRC: [
       ['한섭 게임 데이터 · ContentFinderCondition / Action / BNpcName / Status (ffxiv-datamining-ko)', 'https://github.com/Ra-Workspace/ffxiv-datamining-ko', '레이드 · 기술 · 몹 · 상태 이름(번호로 맞춤)'],
