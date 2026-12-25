@@ -23,6 +23,7 @@
   const dec = document.createElement('textarea'), plain = h => { let t = String(h == null ? '' : h).replace(/<[^>]+>/g, ''); if (t.includes('&')) { dec.innerHTML = t; t = dec.value; } return t.replace(/\*\*|!!/g, '').trim(); };
   // 카드 제목 → 짧은 기믹 이름: 괄호 설명 · 「→」「—」 뒤를 빼고, 그래도 길면 「:」 → 「 · 」 → 「 + 」 앞까지만
   const short = h => { let t = plain(h).replace(/\([^)]*\)/g, '').split(/→|—/)[0].replace(/\s+/g, ' ').trim() || plain(h);
+    { const q = t.split(' · '); while (q.length > 1 && /^(탱커 외|탱커|힐러|딜러|쫄|전원|(\d인 )?기본 자리)( =.*)?$/.test(q[0].trim()) && !/^(탱커|힐러|딜러)/.test(q[1].trim())) q.shift(); t = q.join(' · '); } // 혼자서는 뜻이 없는 첫 말은 건너뜀
     if (t.length > 13 && t.includes(' = ')) t = t.split(' = ')[0].trim();
     if (t.length > 13) { const q = t.split(' · '); t = (q[0].trim().length > 2 ? q[0] : q.slice(0, 2).join(' · ')).trim(); } // 「준비」처럼 두 글자면 다음 말까지
     if (t.length > 16) { const q = t.split(/:\s/)[0].trim(); if (q.length > 1) t = q; }
