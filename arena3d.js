@@ -1312,6 +1312,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const q = items.find(x => x && (x.p === k || x.b === k) && (x.at || x.xy)); return q ? (q.xy || P(q.at[0], q.at[1])) : null; };
     /* 17-d P4 장판 모양 도우미
      *  clip:1 → 원 · 부채꼴 · 도넛 · 띠가 경기장 밖으로 넘치지 않게 바닥 모양(원 · 네모 갑판)으로 잘라 냄 · clip:80 = 반지름 80 원으로 자름
+     *  z:'cone' + r1:안쪽 반지름 → 안쪽이 빈 부채꼴(고리 한 조각)
      *  z:'arrow' {a, b, w:폭(기본 10)} → 바닥에 그린 화살표(밀리는 방향 · 바닥 화살 표시). k 기본 'warn'
      *  z:'shadow' {from:'보스'|[x,y]|{at}, block:['바위', [x,y], …], len:반지름(기본 110), br:가리는 반지름} → from 에서 퍼지는 큰 장판에서
      *          가리는 것 뒤쪽 그림자만 도려냄(초록 = 숨는 자리) · safe:0 이면 초록 없이 구멍만
@@ -1330,7 +1331,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
     const polyShape = (pts, holes) => { const s = new T.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); s.lineTo(pts[0][0], pts[0][1]);
       (holes || []).forEach(h => { if (h.length < 3) return; const hp = new T.Path(); h.forEach((p, i) => i ? hp.lineTo(p[0], p[1]) : hp.moveTo(p[0], p[1])); hp.lineTo(h[0][0], h[0][1]); s.holes.push(hp); }); return s; };
     const ringPts = (x, y, r, n, rev) => Array.from({ length: n }, (_, i) => { const a = (rev ? -1 : 1) * i / n * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
-    const conePts = o => { const [x, y] = at(o), n = Math.max(8, Math.ceil(o.w / 4)), pts = [[x, y]]; for (let i = 0; i <= n; i++) { const [dx, dy] = P(o.dir - o.w / 2 + o.w * i / n, o.len); pts.push([x + dx, y + dy]); } return pts; };
+    const conePts = o => { const [x, y] = at(o), n = Math.max(8, Math.ceil(o.w / 4)), pts = []; /* r1 = 안쪽이 빈 부채꼴(고리 한 조각) */ if (o.r1 > 0) for (let i = n; i >= 0; i--) { const [dx, dy] = P(o.dir - o.w / 2 + o.w * i / n, o.r1); pts.push([x + dx, y + dy]); } else pts.push([x, y]); for (let i = 0; i <= n; i++) { const [dx, dy] = P(o.dir - o.w / 2 + o.w * i / n, o.len); pts.push([x + dx, y + dy]); } return pts; };
     const bandPts = o => { const [x1, y1] = xy(o.a), [x2, y2] = xy(o.b), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L * o.w / 2, ny = dx / L * o.w / 2;
       return [[x1 + nx, y1 + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x1 - nx, y1 - ny]]; };
     const arrowPts = o => { const [x1, y1] = xy(o.a), [x2, y2] = xy(o.b), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, w = (o.w || 10) / 2, hl = Math.min(L * 0.45, w * 3.2), hw = w * 2.1, mx = x2 - ux * hl, my = y2 - uy * hl;
@@ -1368,6 +1369,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       } else if (o.z === 'cone') {
         const [x, y] = at(o); let s;
         if (o.clip) s = polyShape(clipPoly(conePts(o), clipArea(o)));
+        else if (o.r1 > 0) s = polyShape(conePts(o));
         else { s = new T.Shape(); s.moveTo(x, y);
           const n = Math.max(8, Math.ceil(o.w / 4));
           for (let i = 0; i <= n; i++) { const [dx, dy] = P(o.dir - o.w / 2 + o.w * i / n, o.len); s.lineTo(x + dx, y + dy); }
@@ -1460,7 +1462,7 @@ li[data-why].has-why::marker{content:counter(list-item) ".* ";color:#d49a00;font
       const mat = (c, op) => track(new T.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide }));
       if (o.grow && (o.z === 'c' || o.z === 'donut' || o.z === 'cone')) {
         const G0 = o.grow === true ? {} : o.grow, [cx, cz] = at(o), a0 = o.z === 'cone' ? o.dir - o.w / 2 : 0, a1 = o.z === 'cone' ? o.dir + o.w / 2 : 360;
-        const rIn = o.z === 'donut' ? o.r1 : 0, R = o.z === 'c' ? o.r : o.z === 'donut' ? o.r2 : o.len, from = G0.from != null ? +G0.from : rIn, w = G0.w != null ? +G0.w : 0, n = w ? Math.max(1, Math.min(6, +G0.n || 1)) : 1;
+        const rIn = o.z === 'donut' || (o.z === 'cone' && o.r1 > 0) ? o.r1 : 0, R = o.z === 'c' ? o.r : o.z === 'donut' ? o.r2 : o.len, from = G0.from != null ? +G0.from : rIn, w = G0.w != null ? +G0.w : 0, n = w ? Math.max(1, Math.min(6, +G0.n || 1)) : 1;
         const waves = Array.from({ length: n }, () => { const f = new T.Mesh(sectorGeo(a0, a1), mat(fillC, Math.min(0.85, Z.baseOp * 1.25))), cr = new T.Mesh(sectorGeo(a0, a1), mat(lineC, 0.95)), wl = crestWall(a0, a1, parseRGBA(lineC), ZH[o.k || 'bad'] || 8);
           [f, cr, wl].forEach(m => { m.position.set(cx, y0, cz); m.visible = false; m.renderOrder = 2; G.zones.add(m); }); return { f, cr, wl }; });
         e.grow = { waves, rIn, R, from, w, n, gap: G0.gap != null ? +G0.gap : 0.18, t: G0.t != null ? Math.max(0.05, +G0.t) : 0 }; }
