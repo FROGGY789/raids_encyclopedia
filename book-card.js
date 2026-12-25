@@ -402,7 +402,7 @@
 .jtt button:focus-visible,.jtt [role=button]:focus-visible{outline:2px solid #2f7fe4;outline-offset:2px}.jtt button:disabled{opacity:.4;cursor:default}
 .jtt h2,.jtt h3,.jtt h4,.jtt p{margin:0}
 .jtt .zhd{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin:4px 0 28px;border-bottom:1px solid var(--ln)}
-.jtt .zsub{display:flex;gap:26px}.jtt .zsub button{height:44px;line-height:44px;padding-top:0;font-size:18px;color:var(--sub);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px;transition:color .25s}.jtt .zsub button.on{color:var(--ink);font-weight:700}.jtt .zsub{position:relative}.jtt .zln{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--ink);pointer-events:none}.jtt .zln.mv{transition:transform .28s cubic-bezier(.3,.8,.3,1),width .28s cubic-bezier(.3,.8,.3,1)}@media(prefers-reduced-motion:reduce){.jtt .zln.mv{transition:none}}
+.jtt .zsub{display:flex;gap:26px}.jtt .zsub button{height:44px;line-height:44px;padding-top:0;font-size:18px;color:var(--sub);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px;transition:color .25s}.jtt .zsub button.on{color:var(--ink);font-weight:700}.jtt .zsub{position:relative}.jtt .zsub .zln{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--ink);pointer-events:none}.jtt .zsub .zln.mv{transition:transform .28s cubic-bezier(.3,.8,.3,1),width .28s cubic-bezier(.3,.8,.3,1)}@media(prefers-reduced-motion:reduce){.jtt .zsub .zln.mv{transition:none}}
 .jtt .znote{font-size:13px;color:var(--sub);white-space:nowrap}.jtt .znote.bad{color:var(--fot);font-weight:700}
 .jtt .zem{padding:60px 20px;text-align:center;color:var(--sub)}.jtt .zem b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}.jtt .zem .zre{display:block;margin:14px auto 0}
 .jtt .zno{color:var(--sub)}
@@ -419,7 +419,7 @@
 .jtt .zc .nb u:nth-child(1){left:50%;top:20%}.jtt .zc .nb u:nth-child(2){left:76%;top:51%}.jtt .zc .nb u:nth-child(3){left:50%;top:81%}.jtt .zc .nb u:nth-child(4){left:24%;top:51%}
 .jtt .zic{width:28px;height:28px;border-radius:6px;display:block;flex:none;transition:filter .45s,opacity .45s}
 .jtt .zri{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.jtt .zri .f{fill:currentColor;stroke:none}.jtt .zri .t{stroke-width:1.1}
-.jtt .zln{height:29px;line-height:27px;padding:0 11px;box-sizing:border-box;border:1px solid var(--pkl);border-radius:7px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--ink)}
+.jtt .zsub .zln{height:29px;line-height:27px;padding:0 11px;box-sizing:border-box;border:1px solid var(--pkl);border-radius:7px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--ink)}
 .jtt .zq{height:36px;border:1px solid var(--ln);border-radius:8px;background:var(--pap);color:inherit;font:inherit;font-size:14px;padding:0 13px;min-width:0;width:290px;max-width:100%}
 /* 모으기 */
 .jtt .ztop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:44px;align-items:end;margin-bottom:24px}

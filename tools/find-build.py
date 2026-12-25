@@ -13,7 +13,7 @@
 import json, os, re, sys, gzip, collections
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OPEN = ('raids.json', 'data/ach.json', 'data/sub.json', 'data/bq/', 'data/card/', 'data/coll/', 'data/craft/', 'data/drops/', 'data/field/', 'data/gather/',
-        'data/gear/food.json', 'data/gear/materia.json', 'data/hw/', 'data/job/', 'data/mob/', 'data/quest/', 'data/tmap/', 'data/tribe/', 'data/unlock/')
+        'data/gear/food.json', 'data/gear/materia.json', 'data/hw/', 'data/job/', 'data/macro/jobs.json', 'data/mob/', 'data/quest/', 'data/tmap/', 'data/tribe/', 'data/unlock/')
 
 def L(p):
     if not p.startswith(OPEN) or '..' in p: raise SystemExit('열 수 없는 파일: ' + p)
@@ -169,9 +169,9 @@ for e in dol['Q']:
     p = e.get('p'); c = cat(GJ.get(e['g'], '').replace(' 퀘스트', ''))
     if e['id'] in q: q[e['id']][4] = 1; continue
     q[e['id']] = [clean(e['t']), e['lv'], c, dol['Z'][p[0]] if p else '', 1, 1]
-un = L('data/unlock/unlock.json')
+un = L('data/unlock/unlock.json'); unq = {d[6] for d in un['D']}
 for i, v in un['Q'].items():
-    if int(i) not in q: q[int(i)] = [clean(v[0]), v[1], 0, un['P'][v[3]] if v[3] < len(un['P']) else '', 2, 3]
+    if int(i) not in q: q[int(i)] = [clean(v[0]), v[1], 0, un['P'][v[3]] if v[3] < len(un['P']) else '', 2, 4 if v[9] == 1 and int(i) not in unq else 3]   # 4 = 메인 퀘스트 (해금 화면에 따로 한 칸이 없음)
 trq = {}
 for t in tr['T']:
     if t.get('first'): trq[t['first']['id']] = t['id']
@@ -269,7 +269,8 @@ NT = sorted(set(note[i] for i in note if not flag(i)))
 qs = sorted(q)
 def cpack(j): return {'i': delta([e[0] for e in j['E']]), 'k': '|'.join(clean(e[1]) for e in j['E']), 'c': delta([e[2] for e in j['E']]), 't': [e[4][0] if e[4] else 0 for e in j['E']]}
 sl = sorted(sks.values(), key=lambda s: (s[5], s[0]))
-a = {'v': 1, 'help': 1 if has('craft-helper.js') else 0,
+mc = [[j[0], j[1], [clean(m['s']) for m in j[3]]] for j in L('data/macro/jobs.json')['jobs']] if has('data/macro/jobs.json') else []   # 직업별 매크로 [약자, 이름, [매크로 이름]]
+a = {'v': 1, 'help': 1 if has('craft-helper.js') else 0, 'mc': mc,
      'Z': [[n] + Z[n] for n in names],
      'it': pack(core),
      'q': {'i': delta(qs), 'k': '|'.join(q[i][0] for i in qs), 'l': delta([q[i][1] for i in qs]), 'c': [q[i][2] for i in qs], 'z': [zx(q[i][3]) for i in qs], 's': ''.join(str(q[i][4]) for i in qs), 't': ''.join(str(q[i][5]) for i in qs)}, 'C': CATN,

@@ -828,14 +828,16 @@ html.jgated body{overflow:hidden}`;
     if (k === 'market' && o && o.go) { loadMarket().then(M => { if (M && M.go) M.go(o.go, o.data); }).catch(() => {}); show(k); return; }
     if (o) { window.JamOpenAt = Object.assign({}, o, { k }); clearTimeout(oaT); oaT = setTimeout(() => { window.JamOpenAt = null; }, 15000); }
     if (k === 'notes' && o && o.raid) { window.JamOpenAt = null; show(k); setTimeout(() => { if (window.JamOpenRaid) window.JamOpenRaid(o.raid); }, 150); return; }
-    let same = cur === k;
+    const same = cur === k;
     if (k === 'gath' && o && o.tab) { gTab = o.tab; if (cur === 'gath' && window.JamGath && gath) { window.JamGath.mount(gath, { tab: gTab }); gTab = null; } }
     if (k === 'mob' && o) { if (cur === 'mob' && window.JamMob && mob) { window.JamMob.mount(mob, o); } else mbOpt = o; }
     if (!same) show(k);
-    if (o) try { dispatchEvent(new CustomEvent('jam:openat')); } catch (e) {}
+    if (!o) return; if (same) { document.querySelectorAll('.jb').forEach(e => { if (!e.hidden) e.scrollTop = 0; }); }
+    const say = () => { if (cur === k) try { dispatchEvent(new CustomEvent('jam:openat')); } catch (e) {} };
+    if (XP[k] && !same) loadX(k).then(() => setTimeout(say, 0), () => {}); else say(); // 화면이 새로 그려진 다음에 알림 (앞서 닫힌 화면이 대신 받지 않게)
   }
   function flash(el) {
-    if (!el) return; el.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' });
+    if (!el) return; const tall = el.offsetHeight > innerHeight * .6; if (tall) el.style.scrollMarginTop = '84px'; el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: RM ? 'auto' : 'smooth' });
     if (el.animate) el.animate([{ boxShadow: '0 0 0 3px rgba(109,79,224,.95)' }, { boxShadow: '0 0 0 3px rgba(109,79,224,.95)', offset: .6 }, { boxShadow: '0 0 0 3px rgba(109,79,224,0)' }], { duration: 2200, easing: 'ease' });
   }
   window.JamHub = { go: k => go(k), show, open: openAt, flash, art: (k, x) => ART[k] ? navIc(k, x) : '', renderBoard: (el, pick) => buildBoard(pick, el), bellClose, bellOpen, gathAlarm: loadGathAlarm };

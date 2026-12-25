@@ -1106,7 +1106,7 @@
 
   // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
   function openAt() {
-    const o = window.JamOpenAt; if (!o || o.k !== 'hw' || !root || !D) return; window.JamOpenAt = null;
+    const o = window.JamOpenAt; if (!o || o.k !== 'hw' || !root || !root.isConnected || !D) return; window.JamOpenAt = null;
     const t = o.id != null && D.T.find(x => x.id === o.id); pick = null; addP = null; open = null; tab = o.tab || 'mine';
     if (t) { const m = S.p != null && S.p.includes(t.id); tab = m ? 'mine' : 'pick'; if (m) open = t.id; else pk = KD(t); }
     draw(); if (t) setTimeout(() => { const b = root && root.querySelector(`.it[data-id="${window.CSS.escape(t.id)}"],[data-pk="${window.CSS.escape(t.id)}"]`); if (b) window.JamHub.flash(b.closest('.it') || b.parentNode); }, 80);

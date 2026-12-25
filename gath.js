@@ -967,7 +967,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
         <ul class="its">${(n.items || []).map(x => `<li>${img(x.icon)}<div class="nmx">${esc(x.ko)}<div class="fl">${flags(x)}</div>${(x.reduce || []).map(r => `<div class="rd">정제 → ${img(r.icon, 's')}${esc(r.ko)}</div>`).join('')}</div></li>`).join('')}</ul>
         <div class="dact">${favBig(n)}${dBell(n)}</div>
         <div class="gslot" data-gaslot="${n.id}">${GA ? GA.slotHtml(n.id) : ''}</div></div></div>`}`;
-    if (window.ResizeObserver) new ResizeObserver(placeDlg).observe(dl.firstChild);
+    if (window.ResizeObserver) { const ro = new ResizeObserver(placeDlg); ro.observe(dl.firstChild); ro.observe(dl); } // 화면이 막 열리는 중(움직임 중)에 떠도 자리를 다시 잡음
     // 물고기: 넓은 화면에선 '자세한 정보'를 지도 아래 빈 칸으로 (오른쪽 = 낚는 법·전략 / 왼쪽 = 지도·지금·어디서·언제)
     if (fsh) { const sd = dl.querySelector('.fz-side'), lc = dl.querySelector('.map') && dl.querySelector('.map').parentElement;
       const put = () => { if (!sd || !lc || !sd.isConnected) return; const wide = !matchMedia('(max-width:900px)').matches, rc = lc.nextElementSibling; if (wide && sd.parentElement !== lc) lc.appendChild(sd); else if (!wide && rc && sd.parentElement === lc) rc.appendChild(sd); };
@@ -1441,6 +1441,7 @@ button.prc:hover b{text-decoration:underline;text-underline-offset:3px}.jgt .prc
     if (o.tab && o.tab !== F.tab) setTab(o.tab); else draw(false);
     if (o.item) loadGL().then(() => { const e = GL.byId(2000000 + o.item) || GL.byId(2100000 + o.item); if (!e || !root) return; F.lj = e.job; draw(false); openDlg(e.id); }, () => {}); // 광부 · 원예가 도감
     else if (o.id) show({ id: o.id });
+    else if (o.q) setTimeout(() => { const e = root && [...root.querySelectorAll('b,.zn')].find(x => x.textContent.trim().startsWith(o.q) && x.getBoundingClientRect().height); if (e) window.JamHub.flash(e.parentNode); }, 120);
   }
   addEventListener('jam:openat', openAt);
   window.JamGath = { mount, upCount, load, show, mounted: () => !!(root && root.isConnected) };

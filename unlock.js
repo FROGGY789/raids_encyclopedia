@@ -651,8 +651,10 @@
     const o = window.JamOpenAt; if (!o || o.k !== 'quest' || o.tab !== 'unlock' || !D || !body) return; window.JamOpenAt = null; const q = +o.q || 0; if (!q) return;
     const ds = byQ.get(q); if (ds && ds.length) { select(selOf(ds[0]), true); return; } // 임무를 바로 여는 퀘스트: 노선도의 그 역
     // 가는 길에 있는 퀘스트: 그 퀘스트를 지나는 가장 짧은 길을 펼치고 그 칸을 표시
-    let b = null; D.D.forEach(d => { if (!d[6]) return; const s = route(d[0]).steps, i = s.findIndex(x => x.q === q); if (i >= 0 && (!b || s.length - i < b[1])) b = [d[0], s.length - i, i]; });
-    if (b) { S.past = true; pickGoal(b[0]); S.past = true; drawRoute(); setTimeout(() => { const e = body && [...body.querySelectorAll('[data-uroute] .ukp')].find(x => { const n = x.querySelector('.ugq'); return n && n.textContent.includes('「' + D.Q[q][0] + '」'); }); if (e) window.JamHub.flash(e); }, 350); }
+    let b = null; D.D.forEach(d => { if (!d[6]) return; const s = route(d[0]).steps, i = s.findIndex(x => x.q === q); if (i >= 0 && (!b || s.length - i < b[1])) b = [d[0], s.length - i]; });
+    // 메인 퀘스트는 한 줄로 접혀 있으니, 그 뒤로 가장 먼저 열리는 곳을 보여 줌
+    if (!b && D.Q[q] && D.Q[q][9]) D.D.forEach(d => { if (!d[6]) return; const m = route(d[0]).steps[0], n = m && m.m ? D.Q[m.q][10] : 0; if (n >= D.Q[q][10] && (!b || n < b[1])) b = [d[0], n]; });
+    if (b) { S.past = true; pickGoal(b[0]); S.past = true; drawRoute(); setTimeout(() => { const e = body && [...body.querySelectorAll('[data-uroute] .ukp')].find(x => { const n = x.querySelector('.ugq'); return n && n.textContent.includes('「' + D.Q[q][0] + '」'); }) || body.querySelector('[data-uroute] .ukp'); if (e) window.JamHub.flash(e); }, 350); }
   }
   addEventListener('jam:openat', openAt);
   function unmount() {

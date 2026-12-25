@@ -136,8 +136,9 @@
   function build1() {
     A.Z.forEach((z, i) => ZN.set(z[0], i)); TMI = new Set(A.tm.map(t => t[0]));
     PG().forEach((p, i) => { const e = put('page', 'etc', p[0] + ':' + p[1], p[1], 0, p[2] + ' 화면', 92, p[2] + ' ' + p[5], p, 1); if (e) e.dk = p[0]; });
+    (A.mc || []).forEach(m => { const e = put('page', 'etc', 'book:macro:' + m[0], m[1] + ' 매크로', 0, `수첩 · 매크로 ${m[2].length}개`, 30, '매크로 ' + m[2].join(' '), ['book', m[1] + ' 매크로', '수첩', { tab: 'macro', job: m[0] }, 'book.macro', '', m[2]]); if (e) e.dk = 'book'; });
     items(A.it);
-    { const q = A.q, id = undelta(q.i), nm = q.k.split('|'), lv = undelta(q.l); id.forEach((i, n) => { const c = A.C[q.c[n]] || '', t = +q.t[n]; put('quest', 'quest', i, nm[n], 0, [['퀘스트', '직업 퀘스트', '우호부족', '콘텐츠 해금'][t], c && c.length < 9 ? c : '', lv[n] ? 'Lv' + lv[n] : ''].filter(Boolean).join(' · '), t === 1 ? 30 : 24, c, { s: +q.s[n], t, c, lv: lv[n], z: q.z[n] }); }); }
+    { const q = A.q, id = undelta(q.i), nm = q.k.split('|'), lv = undelta(q.l); id.forEach((i, n) => { const c = A.C[q.c[n]] || '', t = +q.t[n]; put('quest', 'quest', i, nm[n], 0, [['퀘스트', '직업 퀘스트', '우호부족', '콘텐츠 해금', '메인 퀘스트'][t], c && c.length < 9 ? c : '', lv[n] ? 'Lv' + lv[n] : ''].filter(Boolean).join(' · '), t === 1 ? 30 : 24, c, { s: +q.s[n], t, c, lv: lv[n], z: q.z[n] }); }); }
     A.ra.forEach((r, i) => put('raid', 'raid', r[0], r[1], 0, [r[3], RK[r[2]], r[4]].filter(Boolean).join(' · '), r[2] === 'ult' ? 66 : 58, [r[4], r[5], ...r[9], RK[r[2]]].join(' '), { r, i }, 1));
     for (const k of ['m', 'c']) colls(k, A[k]);
     { const c = A.cd, id = undelta(c.i); c.k.split('|').forEach((n, i) => put('card', 'coll', id[i], n, 0, '트리플 트라이어드 카드 · ' + starT(+c.s[i]), -6, '카드', { s: +c.s[i] })); }
@@ -221,7 +222,7 @@
       case 'bz': o.push(['field.bz', 'field', { tab: 'bz', kind: d[0], id: d[1], z: d[3], n: e.n }, '보즈야에서 보기']); break;
       case 'dd': o.push(['field.dd', 'field', { tab: 'dd', dd: A.dk[d[0]][0], floor: parseInt(d[2], 10) }, '딥던전에서 보기']); break;
       case 'dk': o.push(['field.dd', 'field', { tab: 'dd', dd: e.id, floor: 1 }, '딥던전에서 보기']); break;
-      case 'quest': { const t = ['bq', 'dol', 'unlock', 'tribe'][d.s]; o.push(['quest.' + t, 'quest', { tab: t, q: e.id }, '퀘스트로 바로 가기']); break; }
+      case 'quest': { const t = ['bq', 'dol', 'unlock', 'tribe'][d.s]; o.push(['quest.' + t, 'quest', { tab: t, q: e.id }, d.t === 4 ? '다음에 열리는 곳 보기' : '퀘스트로 바로 가기']); break; }
       case 'raid': o.push(['notes.view', 'notes', { raid: e.id }, '공략 보기']); break;
       case 'coll': o.push(['book.coll', 'book', { tab: 'coll', t: d.k, id: d.id }, '수집 도감에서 보기']); break;
       case 'card': o.push(['book.card', 'book', { tab: 'card', id: e.id }, '카드첩에서 보기']); break;
@@ -451,7 +452,7 @@
       case 'ss': return { t: `${zn(d[4])}의 탐험수첩 자리예요`, l: [] };
       case 'hw': return { t: d[4] || d[2], l: d[5] ? [d[5]] : [], h: '여는 곳' };
       case 'dk': return { t: `모두 ${d[2]}층이에요. 층마다 조심할 것과 보스를 볼 수 있어요`, l: [] };
-      case 'page': return { t: '이 화면을 바로 열어요', l: [] };
+      case 'page': return { t: d[6] ? d[6].join(' · ') : '이 화면을 바로 열어요', l: [] };
       case 'bz': {
         j = need('data/field/bozja.json'); const [k, id, , z] = d, o = { t: '', l: [], f: z >= 0 ? [['지역', zn(A.bn[z])]] : [] }; if (!j) return o;
         if (k === 'a') { const a = j.acts.find(x => x.i === id); if (a) { o.t = a.d.join('\n'); o.f = [['시전', a.cast ? a.cast + '초' : '바로'], ['재사용', a.cd + '초'], ['무게', a.w]]; } }
@@ -485,14 +486,14 @@
     else if (e.k === 'mob' || e.k === 'eu') { const P = mobP(e); add('공략', P.raids.map(i => BY.get('raid:' + A.ra[i][0]))); add('떨어뜨려요', P.drop.map(x => withN(I(x[0]), x[1]))); const z = e.k === 'mob' ? d.zs[0] : d[3]; if (z !== undefined) add(`${e.k === 'mob' ? zn(MD[z]) : zn(A.ez[z])}의 다른 마물`, E.filter(x => x !== e && x.k === e.k && (e.k === 'mob' ? x.d.rk && x.d.zs[0] === z : x.d[3] === z)).slice(0, 8)); }
     else if (e.k === 'quest') { const P = questP(e); add('먼저 할 퀘스트', P.prev.map(Q)); add('다음 퀘스트', P.next.map(Q)); add('내야 하는 것', P.need.map(x => withN(I(x[0]), x[1]))); }
     else if (e.k === 'raid') { const P = raidP(e); if (P.uq) add('여는 퀘스트', [Q(P.uq)]); add('드랍템', P.drop.slice(0, 60).map(I)); }
-    else if (e.k === 'job') { add('직업 퀘스트', d[4].map(Q)); if (d[1]) add('기술', E.filter(x => x.k === 'skill' && x.d.J.some(j => j[0] === d[1]))); if (d[1] && can('book.macro')) add('매크로', [macroE(d)]); }
+    else if (e.k === 'job') { add('직업 퀘스트', d[4].map(Q)); if (d[1]) add('기술', E.filter(x => x.k === 'skill' && x.d.J.some(j => j[0] === d[1]))); add('매크로', [macroE(d)]); }
     else if (e.k === 'spot') add('낚이는 물고기', d[6].map(I));
     else if (e.k === 'zone') { const z = B && B.mz[0][B.mz[1].indexOf(e.id)]; if (z) add('마물', E.filter(x => x.k === 'mob' && x.d.rk && x.d.zs[0] === z)); if (B) add('낚시터', B.sp.filter(s => s[2] === e.id).map(s => shown('spot:' + s[0]))); }
     else if (e.k === 'tribe') add('첫 퀘스트', [Q(d[5])]); else if (e.k === 'dk') { const n = A.dk.indexOf(d); add('보스', E.filter(x => x.k === 'dd' && x.d[0] === n && x.d[1] === 'b')); add('조심할 마물', E.filter(x => x.k === 'dd' && x.d[0] === n && x.d[1] !== 'b')); if (d[3]) add('여는 퀘스트', [Q(d[3])]); }
     else if (e.k === 'ultw' && d[4]) add('공략', [shown('raid:' + d[4])]);
     return o;
   }
-  const macroE = d => { const k = 'page:book:macro:' + d[1]; if (!BY.has(k)) { const p = ['book', d[0] + ' 매크로', '수첩', { tab: 'macro', job: d[1] }, 'book.macro', '']; BY.set(k, { k: 'page', g: 'etc', id: 'book:macro:' + d[1], n: p[1], s: '매크로', w: 0, m: norm(p[1]), x: '', d: p, dk: 'book', key: k }); } return BY.get(k); };
+  const macroE = d => { const m = (A.mc || []).find(x => x[1] === d[0]); return m && shown('page:book:macro:' + m[0]); };
 
   /* ---------- 펼친 답 (B · 좁은 화면) ---------- */
   const fcs = l => l.length ? `<div class="fcs">${l.map(f => `<div><span>${esc(f[0])}</span>${f[2] ? f[1] : esc(f[1])}</div>`).join('')}</div>` : '';
@@ -547,7 +548,7 @@
       const P = raidP(e); w = ' wide'; L = shot(P.photo, e.n) + facts(P.facts); Q = bk('나오는 보스', P.boss.length ? `<p class="tx1">${P.boss.map(esc).join(' · ')}</p>` : '') + bk('여는 퀘스트', P.uq ? rows(eRow(BY.get('quest:' + P.uq), '')) : '') + bk('드랍템', P.drop.length ? uic(P.drop.map(i => IT.get(i)), 18) : '', P.n + '개');
     } else if (e.k === 'job') {
       const d = e.d, i = Math.max(0, d[4].indexOf(d[3])), l = d[4].slice(i, i + 6).map(i => shown('quest:' + i)).filter(Boolean); L = (d[2] ? `<p class="tx1">${esc(d[2])}</p>` : '') + bk('직업 퀘스트', l.length ? `<div class="chain">${l.map((q, n) => eRow(q, n ? '' : '처음')).join('')}</div>` : '', d[4].length + '개');
-      const q = l[0] && questP(l[0]); Q = (q ? mapH(q.pos, { r: .7 }) : '') + (d[1] ? bk('기술', uic(E.filter(x => x.k === 'skill' && x.d.J.some(j => j[0] === d[1])), 24)) + bk('매크로', can('book.macro') ? rows(eRow(macroE(d), '')) : '') : '');
+      const q = l[0] && questP(l[0]); Q = (q ? mapH(q.pos, { r: .7 }) : '') + (d[1] ? bk('기술', uic(E.filter(x => x.k === 'skill' && x.d.J.some(j => j[0] === d[1])), 24)) + '' : '') + bk('매크로', rows(eRow(macroE(d), '')));
     } else {
       const t = otherP(e); L = (t.t ? `<p class="tx1">${esc(t.t).replace(/\n/g, '<br>')}</p>` : '') + (t.f && t.f.length ? facts(t.f) : '') + (t.l.length ? bk(t.h || '자세히', `<div class="lns">${t.l.slice(0, 5).map(s => `<div class="ln"><b>${esc(s)}</b></div>`).join('')}</div>`) : '') + (t.items ? bk(t.ih, uic(t.items.map(i => IT.get(i)).filter(Boolean), 14)) : '');
       if (!t.items) L += inside(e).map(g => bk(esc(g[0]), rows(g[1].slice(0, 8).map(x => eRow(x, '')).join('')), g[1].length > 1 ? g[1].length + '개' : '')).join('');

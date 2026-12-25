@@ -1768,7 +1768,7 @@ ${TCARD('.jgr')}
   // 통합검색 등에서 바로 올 때 (약속: hub.js 의 JamHub.open)
   // 직업 가이드(guide) 안쪽은 job.js 가 이어서 엶
   function openAt() {
-    const o = window.JamOpenAt; if (!o || o.k !== 'gear' || !root || !K) return; const t = o.tab || 'guide';
+    const o = window.JamOpenAt; if (!o || o.k !== 'gear' || !root || !root.isConnected || !K) return; const t = o.tab || 'guide';
     if (t !== 'guide') window.JamOpenAt = null; else if (S.tab === 'guide' && root.querySelector('.jjb-host')) return; // 이미 가이드면 job.js 가 받음
     S.tab = t; if (o.job && K.J[o.job]) S.job = o.job; if (t === 'lect') lecOpen = 0; save(); draw();
   }
